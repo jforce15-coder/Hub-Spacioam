@@ -1,0 +1,185 @@
+/* ═══ CÓDIGO DE EMERGENCIA: UNA SOLA PUERTA ═══════════════════════════════════════════════════════════════════════════
+   Este mensaje abre una casa. emergenciaEnviar_ es la ÚNICA función que se lo manda sola a un huésped (el de emergencia o,
+   si ya tiene uno vigente que no dijo que falla, el suyo otra vez). Las dos rutas pasan por ella: verificarRojo_ («no puedo
+   entrar») y verificarCodigo_ («no tengo mi código»). Todas las reglas viven aquí y se miran al momento de enviar; si una
+   no se cumple, no sale nada y se avisa a una persona. Lo cuida .github/codigos-acceso.js (casos «174»).
+   Decisión 174 (docs/decisiones/174-codigo-de-emergencia.md). */
+var EMERG_ENTRA_ = '15:00', EMERG_SALE_ = '11:00';
+var EMERG_ESTADOS_ = ['accepted', 'confirmed', 'checked_in'];   // comparados completos: «not_accepted» no es «accepted» y «checkpoint» está en revisión
+var EMERG_YA_ENTRO_ = 'parece que el huésped ya entró';
+function emergenciaMarca_(d) { return 'emerg_' + s_(d.resId); }   // una por reserva: cambiar las fechas no da otro código
+function emergenciaMin_() { return Number(cfg_('EMERGENCIA_MIN')) || 0; }
+/* Lo que falta (ms) para los 15 minutos, contados desde la contención. 5 s de holgura: la revisión se agenda antes de anotarla. */
+function emergenciaFalta_(d) { return new Date(d.contencionAt).getTime() + emergenciaMin_() * 60000 - 5000 - ahora_().getTime(); }
+
+/* ── Lo que dice el huésped, frase por frase ── */
+var EMERG_EDIF_ = '(?:edificio|condominio|torre|porter[ií]a|lobby|garita|recepci[oó]n|parqueo|s[oó]tano|elevador|ascensor|pasillo|building|gate|reception|garage|parking|elevator|hallway|corridor|pr[eé]dio|portaria)';
+var EMERG_EN_EDIF_RX_ = new RegExp('\\b(?:al?|la|el|en|por|del?|into|in|inside|to|at|the|no|na|do)\\s+(?:\\w+\\s+)?' + EMERG_EDIF_, 'i');
+var EMERG_PUERTA_EDIF_RX_ = new RegExp('(?:puerta|port[oó]n|entrada|c[oó]digo|clave|door|entrance|code)\\s+(?:principal\\s+)?(?:del?|de la|for the|of the|to the|en la|en el)\\s+(?:\\w+\\s+)?' + EMERG_EDIF_ + '|\\b(?:building|lobby|gate|garage|parking)(?:\'s)?\\s+(?:door|code|entrance|gate)', 'i');
+var EMERG_APTO_RX_ = /(apartamento|\bapto?\b|apartment|\bunit\b|cerradura|\block\b|keypad|teclado)/i;
+var EMERG_PUERTA_RX_ = /(puerta|\bdoor\b|cerradura|\block\b|c[oó]digo|\bcode\b|clave|\bpin\b|candado|teclado|keypad|entrar|abr(e|ir|i[oó])\b|open|get in)/i;
+var EMERG_OTRA_COSA_RX_ = /(wi-?fi|internet|\btv\b|televis|\baire\b|a\/c|\bac\b|agua|water|ducha|shower|calentador|heater|estufa|stove|horno|oven|nevera|refri|fridge|lavadora|secadora|washer|dryer|microondas|microwave|piscina|pool|jacuzzi|cafetera)/i;
+var EMERG_AFUERA_RX_ = /(\b(no|not|n[aã]o|nadie|nobody|sin|never|unable|cannot|can not|\w+n't)\s+(?:[\wáéíóúãõ]+\s+){0,3}(entrar|ingresar|abrir|abre|abren|abri[oó]|puedo|podemos|pude|pudimos|logr\w*|consig\w*|consegu\w*|open|opened|get in|got in|get inside)\b|\bafuera\b|\boutside\b|locked out|\bstuck\b|trouble (getting|opening|with the (door|lock|code)))/i;
+var EMERG_ENTRO_RX_ = /(\bya (entr[eéoó]|entramos|entraron|ingres[eé]|ingresamos|(estoy|estamos) (a)?dentro|abri[oó]|funcion[oó]|(nos|me) abrieron)(?![a-záéíóú])|\b(pude|pudimos|logr[eé]|logramos) (ya |por fin |al fin )?(entrar|ingresar|abrir)\b|\bgot (in|inside)\b(?! (touch|front|contact|line|trouble|a|an|my|our)\b)|\b(we're|we are|i'm|i am) (now |already )?(in|inside)( now| already)?( the (apartment|apt|unit|room))?( thanks| thank you)?\s*$|\bit (finally )?(worked|opened)\b|\bj[aá] (entrei|entramos|abriu|estou dentro|estamos dentro)\b|\b(consegui|conseguimos) (entrar|abrir)\b)/i;
+function emergenciaFrases_(t) {
+  return String(t || '').replace(/[’‘`´]/g, "'").replace(/\bno (problem|worries|hay problema|te preocupes|se preocupen)\b/gi, ' ')
+    .split(/[.,;:!?¡¿\n()]+|\b(?:pero|but|mas|aunque|although|though)\b/i).map(function (x) { return x.trim(); }).filter(Boolean);
+}
+/* ¿La frase dice que el código o la puerta fallan? «El wifi no funciona» no. */
+function emergenciaFallaFrase_(x) { return COD_FALLA_RX_.test(x) && (EMERG_PUERTA_RX_.test(x) || !EMERG_OTRA_COSA_RX_.test(x)); }
+/* 'sigue' (afuera), 'entro' o '' (no lo dice). Manda la última frase que hable de eso. */
+function emergenciaDice_(texto) {
+  var dice = '';
+  emergenciaFrases_(texto).forEach(function (x) {
+    if (emergenciaFallaFrase_(x) || EMERG_AFUERA_RX_.test(x)) dice = 'sigue';
+    else if (EMERG_ENTRO_RX_.test(x) && (!EMERG_EN_EDIF_RX_.test(x) || EMERG_APTO_RX_.test(x))) dice = 'entro';
+  });
+  return dice;
+}
+/* El código que tiene ya le falló: lo dijo al pedir ayuda o en cualquier mensaje desde que se le mandó. */
+function emergenciaFalla_(d, hilo, desdeCodigo) {
+  if (emergenciaFrases_(d.texto).some(emergenciaFallaFrase_)) return true;
+  var desde = new Date(desdeCodigo).getTime() || 0, ini = new Date(d.contencionAt).getTime();
+  return (hilo || []).some(function (m) {
+    var t = new Date(m.created).getTime();
+    return m.tipo === 'guest' && t > desde && emergenciaFrases_(m.texto).some(function (x) { return emergenciaFallaFrase_(x) && (t > ini || EMERG_PUERTA_RX_.test(x)); });
+  });
+}
+
+/* ── Las reglas ── Cada una devuelve '' o el motivo por el que el código no sale. */
+/* Alma encendida en general y en esta conversación, y en AUTO: las mismas condiciones con las que procesarTurno_ responde. */
+function emergenciaAlmaNo_(d) {
+  var c = leerControl_(), solo = String(c.soloReserva || '').toUpperCase();
+  if (c.toggle !== 'ON') return 'Alma está apagada';
+  if (c.modo !== 'AUTO') return 'Alma no está en automático';
+  if (solo && solo !== String(d.resId).toUpperCase() && solo !== String(d.codigo).toUpperCase()) return 'Alma solo responde sola en la reserva de prueba';
+  if (c.horario && !solo && !enVentana_(ahora_())) return 'Alma está fuera de su horario';
+  if (autoConv_(d.resId).estado === 'off') return 'Alma está apagada en esta conversación';
+  return '';
+}
+function emergenciaNo_(d, hilo) {
+  var min = emergenciaMin_(); if (!(min > 0)) return 'el envío está apagado en Ajustes';
+  if (!(emergenciaFalta_(d) <= 0)) return 'todavía no pasan ' + min + ' minutos';
+  if (!d.resId || /^[a-z]+:/i.test(String(d.resId))) return 'esta conversación no tiene una reserva';
+  var almaNo = emergenciaAlmaNo_(d); if (almaNo) return almaNo;
+  if (equipoRespondioCodigo_(hilo, d)) return 'una persona ya le contestó';
+  var ini = new Date(d.contencionAt).getTime();
+  if (hitoResuelta_(d.resId) > ini) return 'la conversación se marcó como resuelta';
+  var ahora = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd HH:mm'), entra = s_(d.checkin).slice(0, 10), sale = s_(d.checkout).slice(0, 10);
+  if (!entra || ahora < entra + ' ' + EMERG_ENTRA_) return 'todavía no es su hora de entrada';
+  if (!sale || ahora >= sale + ' ' + EMERG_SALE_) return 'su estadía ya terminó';
+  var marca = s_(vGet_(emergenciaMarca_(d)));
+  if (marca) return /^enviando/.test(marca) ? 'uno anterior se quedó a medio enviar y pudo haber salido' : 'ya se le envió uno en esta estadía';
+  var suyos = (hilo || []).filter(function (m) { return m.tipo === 'guest' && new Date(m.created).getTime() > ini; }).map(function (m) { return s_(m.texto); });
+  /* La puerta: en ROJO ya lo decidió el clasificador; al pedir el código se mira lo que escribió. */
+  if (d.acceso !== true && d.acceso !== 'apartamento' && !d.codigoPendiente) return 'el problema no es la puerta del apartamento';
+  var puerta = (d.codigoPendiente ? [s_(d.texto)] : []).concat(suyos).filter(function (t) { return EMERG_PUERTA_EDIF_RX_.test(t) || EMERG_APTO_RX_.test(t); }).pop() || '';
+  if (EMERG_PUERTA_EDIF_RX_.test(puerta) && !EMERG_APTO_RX_.test(puerta)) return 'el problema es la puerta del edificio';
+  if (suyos.map(emergenciaDice_).filter(Boolean).pop() === 'entro') return EMERG_YA_ENTRO_;
+  return '';
+}
+/* La reserva, otra vez y directo de Hospitable (guest,properties en ese orden: así nunca toma la lectura adelantada de
+   jobhospitable.js): confirmada, misma propiedad y mismas fechas. Trae los teléfonos del titular. */
+function emergenciaReserva_(d) {
+  var r = hosp_('get', '/reservations/' + d.resId + '?include=guest,properties'), res = r.code === 200 && r.json && r.json.data;
+  if (!res) return { motivo: 'no pude comprobar su reserva en Hospitable' };
+  var estados = [res.status, ((res.reservation_status || {}).current || {}).category].map(function (x) { return s_(x).toLowerCase(); }).filter(Boolean);
+  if (!estados.length || !estados.every(function (x) { return EMERG_ESTADOS_.indexOf(x) >= 0; })) return { motivo: 'su reserva ya no está confirmada' };
+  var b = bandejaDatosReserva_(res), g = res.guest || {};
+  if (!b.propiedad || b.propiedad.trim() !== s_(d.propiedad).trim()) return { motivo: 'su reserva cambió de propiedad' };
+  if (b.checkin !== s_(d.checkin).slice(0, 10) || b.checkout !== s_(d.checkout).slice(0, 10)) return { motivo: 'su reserva cambió de fechas' };
+  return { motivo: '', tels: [].concat(g.phone_numbers || [], g.phone || [], g.phone_number || []).map(function (x) { return String(x && typeof x === 'object' ? x.number || x.phone || '' : x).replace(/\D/g, ''); }) };
+}
+/* Por la plataforma de la reserva, o por WhatsApp solo si el número es el del titular. */
+function emergenciaCanalNo_(d, tels) {
+  if (d.canal !== 'whatsapp' || !d.wa) return '';
+  var wa = String(d.wa).replace(/\D/g, '');
+  var es = (tels || []).some(function (t) { return t.length >= 8 && wa.length >= 8 && (wa.slice(-t.length) === t || t.slice(-wa.length) === wa); });
+  return es ? '' : 'escribe por WhatsApp desde un número que no es el del titular de la reserva';
+}
+
+/* ── LA PUERTA ── Devuelve { ok, tipo: 'reenvio'|'emergencia', msg, cual } o { ok: false, motivo, fallo }. */
+function emergenciaEnviar_(d, hilo) {
+  var no = emergenciaNo_(d, hilo); if (no) return { ok: false, motivo: no };
+  var res = emergenciaReserva_(d); if (res.motivo) return { ok: false, motivo: res.motivo };
+  no = emergenciaCanalNo_(d, res.tels); if (no) return { ok: false, motivo: no };
+  var mandar = function (msg) { var e; try { e = enviarCanal_(d, msg) || {}; } catch (x) { console.error('emergenciaEnviar_: ' + x); e = { code: 0 }; } e.bien = e.code >= 200 && e.code < 300; return e; };
+  var ult = codigoUltimoEnviado_(hilo), falla = !!ult && emergenciaFalla_(d, hilo, ult.created), msg, env;
+  /* Su propio código, si sigue vigente y no dijo que falla (Juan, 12-nov-2026). No gasta la marca. */
+  var vig = falla ? null : codigoVigenteEnHilo_(hilo, { checkout: d.checkout, propiedad: d.propiedad });
+  if (vig) {
+    if (d.reenvioAt) return { ok: false, motivo: 'ya se le reenvió su código' };
+    msg = codigoReenvioTexto_(d.idioma, vig.codigo); env = mandar(msg);
+    return env.bien ? { ok: true, tipo: 'reenvio', msg: msg, cual: vig.por_que } : { ok: false, fallo: true, motivo: 'el mensaje con su código no salió (' + env.code + ')' };
+  }
+  var ce = codigoEmergencia_(d.propiedad, d.checkin);
+  if (!ce || !ce.codigo) return { ok: false, motivo: 'no encontré en Epi un código vigente para esta casa' };
+  if (falla && ult.codigo === ce.codigo) return { ok: false, motivo: 'el de la casa es el mismo que dijo que no funciona' };
+  /* La marca se guarda ANTES de mandar y se vuelve a leer: sin ella no hay envío (vSet_ calla si no consigue el candado). */
+  var k = emergenciaMarca_(d), v = 'enviando · ' + ahora_().toISOString();
+  try { vSet_(k, v); } catch (x) { console.error('emergenciaEnviar_ marca: ' + x); }
+  if (vGet_(k) !== v) return { ok: false, motivo: 'no pude anotar el envío y sin eso podría salir dos veces' };
+  msg = mensajeEmergencia_(d.idioma, ce.codigo); env = mandar(msg);
+  try { vSet_(k, env.bien ? 'enviado · ' + ahora_().toISOString() : ''); } catch (x) { console.error('emergenciaEnviar_ marca: ' + x); }
+  if (!env.bien) return { ok: false, fallo: true, motivo: 'el mensaje con el código no salió (' + env.code + ')' };
+  return { ok: true, tipo: 'emergencia', msg: msg, cual: emergenciaCual_(ce) };
+}
+/* Cómo se nombra en los avisos: nunca con el número. */
+function emergenciaCual_(ce) { var o = String((ce && ce.origen) || ''); return /permanente/.test(o) ? 'el permanente' : /semana/.test(o) ? 'el de la semana' : /trabajo/.test(o) ? 'el del trabajo programado' : 'el de la quincena'; }
+
+/* ── Los pasos de la espera, iguales en las dos rutas ── */
+/* Ya pasaron los 15 minutos y nadie contestó. true: hizo algo con la fila. false: toca la última revisión. */
+function emergenciaPaso_(sh, f, d, hilo, ruta) {
+  if (!d.emergenciaAt && !d.reenvioAt) return emergenciaResolver_(sh, f, d, hilo, ruta);
+  /* Se le reenvió el suyo y dijo que falla: ahí sí toca el de emergencia. */
+  if (d.reenvioAt && !d.emergenciaAt && !d.otraVez && emergenciaFalla_(d, hilo, d.reenvioAt)) { d.otraVez = true; return emergenciaResolver_(sh, f, d, hilo, ruta); }
+  return false;
+}
+function emergenciaResolver_(sh, f, d, hilo, ruta) {
+  var r = emergenciaEnviar_(d, hilo), min = emergenciaMin_(), quien = '\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo;
+  if (r.ok) {
+    var em = r.tipo === 'emergencia', ahora = ahora_().getTime();
+    d[em ? 'emergenciaAt' : 'reenvioAt'] = new Date(ahora).toISOString();
+    /* La última revisión sigue viva: a los 30 minutos avisa si ninguna persona contestó. */
+    var fin = Math.max(ahora + min * 60000, new Date(d.contencionAt).getTime() + (Number(cfg_('ESPERA_ROJO_SEG')) || 0) * 1000);
+    set_(sh, f, { proximo: new Date(fin).toISOString(), nota: ruta + (em ? ' · código de emergencia enviado' : ' · código ya enviado: reenviado'), datos: JSON.stringify(d) });
+    if (em) emergenciaTarea_(d, r.cual);
+    escalar_(em ? '🔑 ALMA · código de emergencia enviado · ' + d.propiedad : '🔑 ALMA · código reenviado · ' + d.propiedad,
+      'Nadie respondió en ' + min + ' min y el huésped no podía entrar. ' + (em ? 'ALMA le envió ' + r.cual + '.' : 'Ya tenía un código vigente en su conversación (' + r.cual + '): ALMA se lo reenvió.') + quien +
+      (em ? '\nRevisa que haya entrado y cambia el código de esta casa.' : '\nRevisa que haya entrado.'), { sinWa: true, conv: d.resId });
+    log_(d, r.msg, em ? 'EMERGENCIA: código enviado al huésped (' + r.cual + ')' : 'ENVIADO al huésped · código ya enviado y vigente (' + r.cual + '): reenviado');
+    return true;
+  }
+  /* No salió: siempre lo sabe una persona. En el registro no va la palabra «emergencia»: el Hub la lee como «enviado». */
+  var entro = r.motivo === EMERG_YA_ENTRO_;
+  set_(sh, f, { estado: 'escalado', nota: ruta + ' · sin código: ' + r.motivo, datos: JSON.stringify(d) });
+  escalar_(entro ? '🔑 ALMA · confirma que el huésped entró · ' + d.propiedad : r.fallo ? '🔑🔴 ALMA · el código no salió · ' + d.propiedad : '🔑🔴 ALMA · huésped sin poder entrar · ' + d.propiedad,
+    'Nadie respondió en ' + min + ' min. ALMA no le envió un código: ' + r.motivo + '. ' + (entro ? 'Confírmalo con él.' : 'Hay que atenderlo ya.') + quien, { sinWa: entro, conv: d.resId });
+  log_(d, '', ruta + ': no se envió un código · ' + r.motivo + ' · persona avisada');
+  return true;
+}
+/* La tarea para el equipo, en el Centro de mando del principal, como la de una extensión (extTarjeta_). push: false, no manda nada. */
+function emergenciaTarea_(d, cual) {
+  try {
+    var jefe = chatPrincipal_(); if (!jefe || !jefe.email) return;
+    var ctx = { pasaba: 'Un huésped de ' + d.propiedad + ' llevaba ' + emergenciaMin_() + ' min sin poder entrar y nadie contestó: ALMA le envió ' + cual + '.', problema: 'Ese código abre la casa también después de su salida (' + s_(d.checkout).slice(0, 10) + ').',
+      necesito: 'Que se cambie en la cerradura y en Epi.', opciones: ['Ya lo cambié', 'Dejarlo así'], recomendada: { texto: 'Ya lo cambié', porque: 'nadie más debe poder entrar con el código que recibió' } };
+    pendCrear_(jefe, { tipo: 'atencion', contexto: ctx, area: 'proposito', proyecto: 'Huéspedes', importancia: 3, titulo: 'Cambiar el código de esta casa · ' + d.propiedad,
+      resumen: 'ALMA le envió a un huésped ' + cual + ' porque no podía entrar y nadie contestó. Cámbialo en la cerradura y en Epi.',
+      acciones: [{ texto: 'Abrir su conversación', url: pushDestino_('', { conv: d.resId }).url }] }, { origen: 'emergencia', detalle: 'Reserva ' + d.codigo + ' · sale el ' + d.checkout, push: false });
+  } catch (e) { console.error('emergenciaTarea_: ' + e); }
+}
+/* ¿Otra fila de esta reserva ya cuenta los 15 minutos? Entonces un mensaje nuevo no abre otra ni reinicia el reloj. */
+function emergenciaEsperaAbierta_(sh, resId, fila) {
+  try {
+    var n = sh.getLastRow(), desde = Math.max(2, n - 499); if (n < 2) return false;
+    return sh.getRange(desde, 1, n - desde + 1, COLA_HEADERS.length).getValues().some(function (v, i) {
+      if (desde + i === fila || String(v[C.reservation_id]) !== String(resId)) return false;
+      if (v[C.estado] === 'esperando_codigo') return true;
+      if (v[C.estado] !== 'esperando_rojo') return false;
+      try { return !!JSON.parse(v[C.datos] || '{}').acceso; } catch (e) { return false; }
+    });
+  } catch (e) { console.error('emergenciaEsperaAbierta_: ' + e); return false; }
+}
+/* ¿Lo mandó Alma sola o estaba programado? No es una persona contestando. «ALMA · pedido de Ana» sí: lo ordenó Ana. */
+function emergenciaAutorSolo_(quien) { var q = String(quien || ''); return /·\s*programado$/i.test(q) || (/^\s*alma\b/i.test(q) && !/pedido de/i.test(q)); }

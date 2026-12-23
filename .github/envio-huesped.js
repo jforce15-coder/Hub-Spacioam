@@ -165,6 +165,7 @@ function cajaCodigo(hilo) {
     codigoEmergencia_: () => null, mensajeEmergencia_: () => '', escalar_() {},
     hiloConv_: () => ({ code: 200, hilo: hilo() })
   });
+  vm.runInContext(leer('codigoemergencia.js'), X, { filename: 'codigoemergencia.js' }); X.esContencion_ = (t) => t === CONT;
   vm.runInContext(['codigoEnviadoEnHilo_', 'manejarCodigo_', 'verificarCodigo_'].map(sacar).join('\n') + '\nvar RX_CODIGO_ENVIADO_ = /(c[oó]digo|clave|contrase[nñ]a|\\bpin\\b|\\bcode\\b|passcode)[^\\d\\n]{0,48}\\d{4,8}\\b/i;', X);
   return { X, cache, avisos, estados };
 }

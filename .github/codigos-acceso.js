@@ -27,10 +27,13 @@ const fmt = (d, tz, f) => { const g = new Date(new Date(d).getTime() - 6 * 3600e
   if (f === 'HH:mm') return p(g.getUTCHours()) + ':' + p(g.getUTCMinutes());
   if (f === 'd') return String(g.getUTCDate()); if (f === 'M') return String(g.getUTCMonth() + 1); return g.toISOString(); };
 
+/* Las plantillas de acceso, tal como están en Código.js. */
+const PLANTILLA = {}; ['ACCESO_FORM_ES', 'ACCESO_FORM_EN', 'ACCESO_EDIFICIO_ES', 'ACCESO_EDIFICIO_EN'].forEach((k) => {
+  PLANTILLA[k] = vm.runInNewContext((new RegExp('\\n    ' + k + ": ('[^\\n]*'|\"[^\\n]*\"),?\\n").exec(COD) || [])[1]); });
 function caja(o) {
   const marcas = (o && o.marcas) || {};
   o = o || {};
-  const cache = {}, props = {}, wa = [], guest = [], avisos = [], estados = [], logs = [];
+  const cache = {}, props = {}, wa = [], guest = [], avisos = [], estados = [], logs = [], tareas = [], pedidas = [];
   let nId = 0;
   const X = {
     console: { log() {}, warn() {}, error() {} }, JSON, Math, String, Number, Object, Array, RegExp, isNaN, Boolean, encodeURIComponent, decodeURIComponent,
@@ -47,20 +50,27 @@ function caja(o) {
     hiloConv_: (id) => ({ code: 200, hilo: (o.hilos || {})[id] || [] }),
     adminPorTel_: (t) => ({ '55550001': { nombre: 'Juan Ovalle' }, '55550002': { nombre: 'Gabriel' } })[String(t).replace(/\D/g, '').slice(-8)] || null,
     waEnviar_: (to, texto) => { const id = 'wamid.' + (++nId); wa.push({ to: String(to).replace(/\D/g, ''), texto, id }); return { ok: true, id }; },
-    enviarCanal_: (d, texto) => { guest.push({ resId: d.resId, texto }); return { code: o.falla ? 500 : 201, error: o.falla ? 'Hospitable 500' : '' }; },
+    enviarCanal_: (d, texto) => { if (o.alEnviar) o.alEnviar(marcas); if (o.revienta) throw new Error('red caída'); guest.push({ resId: d.resId, texto }); return { code: o.falla ? 500 : 201, error: o.falla ? 'Hospitable 500' : '' }; },
     pushA_() {}, log_: (d, t, a) => logs.push(a), set_: (sh, f, c) => { estados.push(c); Object.assign(f.est = f.est || {}, c); },
-    avisarAdmins_: (asunto, texto) => avisos.push({ asunto, texto }), escalar_: (asunto, texto) => avisos.push({ asunto, texto }),
-    cfg_: (k) => ({ EMERGENCIA_MIN: 15, ESPERA_ROJO_SEG: 1800, CODIGO_REVISION_MIN: 6 })[k] || 0,
-    codigoEmergencia_: () => (o.sinEmergencia ? null : { codigo: '5050', origen: 'quincena' }), mensajeEmergencia_: (i, c) => 'Código temporal de acceso: ' + c,
+    avisarAdmins_: (asunto, texto) => avisos.push({ asunto, texto }), escalar_: (asunto, texto, q) => avisos.push({ asunto, texto, sinWa: !!(q && q.sinWa) }),
+    cfg_: (k) => Object.assign({ EMERGENCIA_MIN: 15, ESPERA_ROJO_SEG: 600, CODIGO_REVISION_MIN: 6 }, o.cfg)[k] || 0,
+    /* La reserva como la da Hospitable al momento de enviar; o.reserva cambia lo que contesta. */
+    hosp_: (m, ruta) => { pedidas.push(m + ' ' + ruta); return o.hosp || { code: 200, json: { data: Object.assign({ code: 'HM5TWHD8KK', reservation_status: { current: { category: 'accepted' } }, check_in: '2026-10-31T15:00:00-06:00', check_out: '2026-11-08T11:00:00-06:00',
+      properties: [{ name: 'Z10 - Ignacio - 1206' }], guest: { first_name: 'Estrella', phone_numbers: ['+502 5555 0100'] } }, o.reserva) } }; },
+    leerControl_: () => Object.assign({ toggle: 'ON', modo: 'AUTO', horario: false, soloReserva: '' }, o.control), autoConv_: () => (o.apagada ? { estado: 'off' } : {}), enVentana_: () => !o.fueraDeHora,
+    hitoResuelta_: () => o.resuelta || 0, canalPlat_: (x) => x, pushDestino_: () => ({ url: 'https://hub.example/c' }), pendCrear_: (a, c, q) => { tareas.push(Object.assign({}, c, q)); return { id: 'pd1' }; },
+    COLA_HEADERS: ['estado', 'datos'], hubInbox_: () => o.bandeja || [], prompt_: (k) => PLANTILLA[k] || '',
+    codigoEmergencia_: () => (o.sinEmergencia ? null : { codigo: '5050', origen: o.origen || 'quincena 2026-11-01 al 2026-11-14' }), mensajeEmergencia_: (i, c) => 'Código temporal de acceso: ' + c,
     codigoEquipo_: () => (o.epi ? { codigo: o.epi, tipo: 'quincena' } : null),
-    vGet_: (k) => marcas[k] || null, vSet_: (k, v) => { marcas[k] = v; },
+    vGet_: (k) => marcas[k] || null, vSet_: (k, v) => { if (!o.sinCandado) marcas[k] = v; },   // sin candado calla, como el de verdad
     reintentar_() { throw new Error('no debía reintentar'); }
   };
   vm.createContext(X);
-  ['horaalma.js', 'codigoaviso.js', 'codigoextension.js'].forEach((f) => vm.runInContext(leer(f), X, { filename: f }));
-  vm.runInContext(['RX_PIDE_CODIGO_', 'codigoEnviadoEnHilo_', 'codigoPendiente_', 'EMERG_ENTRA_', 'EMERG_SALE_', 'EMERG_ENTRO_RX_', 'EMERG_SIGUE_RX_', 'emergenciaMarca_', 'emergenciaNo_', 'aplicaEmergencia_', 'verificarRojo_', 'codigosEnHilo_', 'textoCodigos_'].map(sacar).join('\n'), X, { filename: 'Código.js (extracto)' });
+  ['horaalma.js', 'codigoaviso.js', 'codigoextension.js', 'codigoemergencia.js', 'bandejareserva.js'].forEach((f) => vm.runInContext(leer(f), X, { filename: f }));
+  vm.runInContext(['RX_PIDE_CODIGO_', 'codigoEnviadoEnHilo_', 'codigoPendiente_', 'aplicaEmergencia_', 'verificarRojo_', 'verificarCodigo_', 'manejarCodigo_', 'manejarRojo_', 'contencionAcceso_', 'variantes_', 'contencionPool_', 'esContencion_', 'compacto_', 'reservaEstadoOk_', 'procesarTurno_', 'codigosEnHilo_', 'textoCodigos_'].map(sacar).join('\n'), X, { filename: 'Código.js (extracto)' });
   X.PropertiesService.getScriptProperties().getProperty = (k) => (k in props ? props[k] : null);
-  return { X, wa, guest, avisos, estados, logs, props, cache };
+  vm.runInContext('CONTENCION_BANCO_ = { ES: ["Ya avisé al equipo y te escriben por aquí."] };', X);
+  return { X, wa, guest, avisos, estados, logs, props, cache, marcas, tareas, pedidas };
 }
 
 /* ═════════ Pedido 11 · código ya enviado ═════════ */
@@ -115,7 +125,7 @@ const ctxPide = (texto, extra) => Object.assign({}, ESTRELLA, { texto, hoy: '202
 /* ROJO sin respuesta del equipo (verificarRojo_): con un código vigente se reenvía ese; si dice que no funciona, o no hay
    ninguno vigente, sale el de emergencia. */
 { AHORA = gt('2026-11-07 18:00');
-  const fila = (texto) => ({ fila: 9, v: ['esperando_rojo', JSON.stringify(Object.assign({}, ESTRELLA, { texto, acceso: true, contencionAt: '2026-11-07T23:40:00Z', razon: 'no puede entrar' }))] });
+  const fila = (texto) => ({ fila: 9, v: ['esperando_rojo', JSON.stringify(Object.assign({}, ESTRELLA, { texto, acceso: true, contencionAt: '2026-11-07T23:45:00Z', razon: 'no puede entrar' }))] });
   const corre = (o, texto) => { const k = caja(o); Object.assign(k.X, { C: { estado: 0, datos: 1 } }); k.X.verificarRojo_({}, fila(texto)); return k; };
   let k = corre({ hilos: { 'uuid-HM5TWHD8KK': hiloCon(PIN_E) } }, 'Ya llegamos, no podemos entrar, cuál es el código?');
   ok(k.guest.length === 1 && /con gusto te lo enviamos de nuevo: 111222333/.test(k.guest[0].texto) && !k.logs.some((l) => /EMERGENCIA/.test(l)), '11 · ROJO sin respuesta y con PIN vigente: reenvía el PIN, sin código de emergencia');
@@ -205,31 +215,178 @@ const pedidos = (k) => k.wa.filter((w) => /Código para una extensión/.test(w.t
   ok(k.wa.some((w) => /^No le salió el código a Estrella/.test(w.texto)) && /"estado":"pedido"/.test(k.props.EXT_CODIGOS), '1 · si no sale, se lo dice con el enlace al Hub y la solicitud sigue abierta');
 }
 
-/* ═════════ Código de emergencia (Decisión 174): sale solo cuando debe ═════════ */
-{ const base = { texto: 'No puedo entrar al apartamento', acceso: true, razon: 'no puede entrar' };
-  const G = (texto, created) => ({ tipo: 'guest', texto, created });
-  const corre = (cuando, o, extra) => { AHORA = gt(cuando); const k = caja(Object.assign({ hilos: {} }, o)); Object.assign(k.X, { C: { estado: 0, datos: 1 } });
-    k.X.verificarRojo_({}, { fila: 9, v: ['esperando_rojo', JSON.stringify(Object.assign({}, ESTRELLA, base, { contencionAt: new Date(AHORA - 15 * 60000).toISOString() }, extra || {}))] }); return k; };
-  const con = (cuando, ...textos) => ({ hilos: { 'uuid-HM5TWHD8KK': textos.map((t, i) => G(t, new Date(gt(cuando) - (10 - i) * 60000).toISOString())) } });
-  const salio = (k) => k.guest.length === 1 && /5050/.test(k.guest[0].texto), nada = (k) => k.guest.length === 0;
-  let k = corre('2026-11-03 22:00');
-  ok(salio(k) && k.avisos.length === 1 && /código de emergencia enviado/.test(k.avisos[0].asunto), '174 · 15 min sin respuesta en su estadía: sale una vez y avisa');
-  const marcas = {}; corre('2026-11-03 22:00', { marcas }); k = corre('2026-11-04 22:00', { marcas });
-  ok(nada(k) && k.avisos.length === 1 && /ya se le envió uno/.test(k.avisos[0].texto), '174 · un solo envío por estadía; el siguiente caso avisa a una persona');
-  k = corre('2026-10-31 09:00'); ok(nada(k) && /hora de entrada/.test(k.avisos[0].texto), '174 · llegó a las 9:00, antes de su entrada: no sale, avisa');
-  ok(salio(corre('2026-10-31 15:00')), '174 · a las 15:00 de su llegada sí sale');
-  ok(salio(corre('2026-11-08 10:59')), '174 · a las 10:59 de su salida sí sale');
-  k = corre('2026-11-08 11:00'); ok(nada(k) && /ya terminó/.test(k.avisos[0].texto), '174 · desde las 11:00 de su salida no sale, avisa');
-  k = corre('2026-11-03 22:00', {}, { checkout: '' }); ok(nada(k) && k.avisos.length === 1, '174 · sin fecha de salida no sale, avisa');
-  ['Ya entramos, gracias', 'Listo, ya pude abrir', 'We are in, thanks!', 'It worked', 'Já consegui entrar'].forEach((t) => { k = corre('2026-11-03 22:00', con('2026-11-03 22:00', t)); ok(nada(k) && !k.avisos.length, '174 · ya entró, no sale: ' + t); });
-  ['Ya entramos al edificio pero la puerta no abre', 'Todavía no pude entrar', "I still can't get in", 'Hola?? sigo afuera', 'ya entré al lobby'].forEach((t) => { ok(salio(corre('2026-11-03 22:00', con('2026-11-03 22:00', t))), '174 · sigue afuera, sale: ' + t); });
-  ok(salio(corre('2026-11-03 22:00', con('2026-11-03 22:00', 'ya pude abrir', 'mentira, no abre'))), '174 · manda lo último que dijo');
-  const m2 = {}; k = corre('2026-11-03 22:00', { falla: true, marcas: m2 });
-  ok(k.avisos.length === 1 && /no salió/.test(k.avisos[0].asunto) && !k.avisos.some((a) => /enviado ·/.test(a.asunto)) && !Object.keys(m2).length, '174 · si el envío falla: avisa que no salió y no cuenta como enviado');
-  const hilo = [{ tipo: 'host', texto: 'Voy para allá', created: '2026-11-04T03:55:00Z' }]; k = corre('2026-11-03 22:00', { hilos: { 'uuid-HM5TWHD8KK': hilo } });
-  ok(nada(k) && !k.avisos.length, '174 · si una persona ya contestó, no sale');
-  const ap = (x) => caja({}).X.aplicaEmergencia_(Object.assign({}, ESTRELLA, { hoy: '2026-11-03', acceso: 'apartamento' }, x));
+/* ═════════ Código de emergencia (Decisión 174): una sola puerta, por las dos rutas ═════════ */
+const NOCHE = '2026-11-03 22:00', RID = 'uuid-HM5TWHD8KK';
+const min = (n) => new Date(gt(NOCHE) + n * 60000).toISOString();   // minutos desde que empezó la espera de la prueba (NOCHE - 15)
+const H = (tipo, texto, haceMin, x) => Object.assign({ tipo, texto, created: new Date(AHORA - haceMin * 60000).toISOString() }, x || {});
+const MENSAJES = 'mensajeLimpio_ = (x, n) => String(x || "").trim().slice(0, n);' + /\nfunction decisionContexto_\([\s\S]*?\n\}/.exec(leer('mensajes.js'))[0];   // la tarjeta sin contexto completo no se crea
+const RUTAS = { ROJO: { fn: 'verificarRojo_', estado: 'esperando_rojo', datos: { texto: 'No puedo entrar al apartamento', acceso: true, razon: 'no puede entrar' } },
+  'CÓDIGO': { fn: 'verificarCodigo_', estado: 'esperando_codigo', datos: { texto: 'estoy en la puerta, cuál es el código?', codigoPendiente: true, avisoAt: '2026-11-04T03:51:00Z' } } };
+/* Corre la ruta de verdad a los `min` minutos de espera. h: el hilo, con lo que hace cuántos minutos pasó. */
+function corre(ruta, o, extra, cuando) {
+  o = o || {}; AHORA = gt(cuando || NOCHE); const R0 = RUTAS[ruta], h = typeof o.h === 'function' ? o.h() : o.h || [];
+  const k = caja(Object.assign({}, o, { hilos: { [RID]: h } })); k.X.C = { estado: 0, datos: 1 }; k.X.chatPrincipal_ = () => ({ email: 'principal@example.com' });
+  k.f = { fila: 9, v: [R0.estado, JSON.stringify(Object.assign({}, ESTRELLA, R0.datos, { contencionAt: new Date(AHORA - 15 * 60000).toISOString() }, extra || {}))] };
+  vm.runInContext(MENSAJES, k.X); k.X[R0.fn]({}, k.f); return k;
+}
+const salio = (k) => k.guest.length === 1 && /5050/.test(k.guest[0].texto), nada = (k) => k.guest.length === 0;
+const avisa = (k, rx) => k.avisos.length === 1 && rx.test(k.avisos[0].texto);
+const limpio = (k) => !k.avisos.concat(k.tareas).some((a) => /5050|111222333/.test(JSON.stringify(a))) && (salio(k) || !k.logs.some((l) => /emergencia/i.test(l)));   // el Hub lee «emergencia» en el registro como «enviado»
+Object.keys(RUTAS).forEach((ruta) => {
+  const T = '174 · ' + ruta + ' · '; let k;
+  const no = (que, o, rx, extra, cuando) => { const q = corre(ruta, o, extra, cuando); ok(nada(q) && avisa(q, rx) && limpio(q) && q.estados.some((e) => e.estado === 'escalado'), T + 'no sale y avisa: ' + que + (nada(q) && avisa(q, rx) ? '' : ' → ' + JSON.stringify([q.guest, q.avisos]))); return q; };
+  const si = (que, o, extra, cuando) => { const q = corre(ruta, o, extra, cuando); ok(salio(q) && limpio(q), T + 'sale: ' + que + (salio(q) ? '' : ' → ' + JSON.stringify([q.guest, q.avisos]))); return q; };
+
+  k = si('15 min sin respuesta, reserva confirmada, en su estadía');
+  ok(k.avisos.length === 1 && /código de emergencia enviado/.test(k.avisos[0].asunto) && /el de la quincena/.test(k.avisos[0].texto) && /cambia el código/.test(k.avisos[0].texto), T + 'avisa al equipo para cambiarlo, sin el número');
+  ok(/el permanente/.test(corre(ruta, { origen: 'código permanente' }).avisos[0].texto), T + 'el aviso dice «el permanente» cuando lo es');
+  ok(k.tareas.length === 1 && /^Cambiar el código de esta casa/.test(k.tareas[0].titulo) && k.tareas[0].push === false && !!k.X.decisionContexto_(k.tareas[0].contexto), T + 'crea la tarea «Cambiar el código de esta casa» sin mandar nada');
+  ok(k.pedidas.length === 1 && /^get \/reservations\/uuid-HM5TWHD8KK\?/.test(k.pedidas[0]), T + 'vuelve a pedir la reserva a Hospitable antes de enviar');
+
+  /* Tiempo, estadía y una sola vez */
+  k = corre(ruta, {}, { contencionAt: new Date(gt(NOCHE) - 14 * 60000).toISOString() }); ok(nada(k), T + 'a los 14 min todavía no');
+  no('llegó a las 9:00, antes de su entrada', {}, /hora de entrada/, {}, '2026-10-31 09:00');
+  si('a las 15:00 de su llegada', {}, {}, '2026-10-31 15:00');
+  si('a las 10:59 de su salida', {}, {}, '2026-11-08 10:59');
+  no('a las 11:00 de su salida', {}, /ya terminó/, {}, '2026-11-08 11:00');
+  no('sin fecha de salida', {}, /ya terminó/, { checkout: '' });
+  const marcas = {}; corre(ruta, { marcas }); no('ya salió uno en esta estadía', { marcas }, /ya se le envió uno/, {}, '2026-11-04 22:00');
+  no('uno se quedó a medio enviar', { marcas: { ['emerg_' + RID]: 'enviando · x' } }, /a medio enviar/);
+
+  /* La reserva, otra vez */
+  const est = (c) => ({ reserva: { reservation_status: { current: { category: c } } } });
+  ['not_accepted', 'not accepted', 'cancelled', 'request', 'checkpoint', ''].forEach((c) => no('estado «' + c + '»', est(c), /ya no está confirmada/));
+  no('status viejo y categoría cancelada', { reserva: { status: 'accepted', reservation_status: { current: { category: 'cancelled' } } } }, /ya no está confirmada/);
+  no('cambió de propiedad', { reserva: { properties: [{ name: 'Z10 - Ignacio - 904' }] } }, /cambió de propiedad/);
+  no('cambió de fechas', { reserva: { check_out: '2026-11-05T11:00:00-06:00' } }, /cambió de fechas/);
+  no('cambió la llegada', { reserva: { check_in: '2026-11-01T15:00:00-06:00' } }, /cambió de fechas/);
+  no('Hospitable no responde', { hosp: { code: 0, json: null } }, /no pude comprobar/);
+
+  /* Alma encendida y en AUTO */
+  no('Alma apagada', { control: { toggle: 'OFF' } }, /Alma está apagada/);
+  no('Alma en BORRADOR', { control: { modo: 'BORRADOR' } }, /no está en automático/);
+  no('Alma apagada en esta conversación', { apagada: true }, /apagada en esta conversación/);
+  no('solo la reserva de prueba', { control: { soloReserva: 'HMOTRA0001' } }, /reserva de prueba/);
+  no('fuera de su horario', { control: { horario: true }, fueraDeHora: true }, /fuera de su horario/);
+  no('la conversación se marcó como resuelta', { resuelta: gt(NOCHE) - 60000 }, /resuelta/);
+
+  /* ¿Ya entró? */
+  ['Ya entramos, gracias', 'Listo, ya pude abrir', 'We are in, thanks!', 'We’re in', 'It worked', 'Já consegui entrar', 'Ya entramos, todo bien, muy bonito edificio', 'Ya entramos pero no funciona el wifi', 'We got in, thanks for the help'].forEach((t) => {
+    k = no('dice que ya entró: ' + t, { h: () => [H('guest', t, 5)] }, /ya entró/); ok(k.avisos[0].sinWa && /confirma/i.test(k.avisos[0].asunto), T + 'y le pide a una persona confirmarlo'); });
+  ["I'm in front of the door, please help", "I'm having trouble getting in", 'We are in the hallway', 'ya logré llegar al piso, ayuda', 'Ya entramos al edificio pero la puerta no abre', 'Todavía no pude entrar', "I still can’t get in", 'Hola?? sigo afuera', 'ya entré al lobby', 'I got in touch with security', 'we are in the building'].forEach((t) =>
+    si('sigue afuera: ' + t, { h: () => [H('guest', t, 5)] }));
+  si('manda lo último que dijo', { h: () => [H('guest', 'ya pude abrir', 8), H('guest', 'mentira, no abre', 5)] });
+
+  /* La puerta del edificio la ve una persona */
+  if (ruta === 'CÓDIGO') { no('pide el código de la puerta del edificio', {}, /puerta del edificio/, { texto: 'cuál es el código de la puerta del edificio?' });
+    si('está en el edificio y le falta el del apartamento', {}, { texto: 'Ya estamos en el edificio, cuál es el código de la puerta?' }); }
+  else no('después aclara que es la del edificio', { h: () => [H('guest', 'es la puerta del edificio la que no abre', 5)] }, /puerta del edificio/);
+
+  /* Atendido = una persona */
+  const cierra = (que, m, x) => { const q = corre(ruta, Object.assign({ h: () => [m()] }, x)); ok(nada(q) && !q.avisos.length && q.estados.some((e) => e.estado === 'escalado'), T + 'una persona ya contestó, se cierra: ' + que); };
+  cierra('desde la plataforma', () => H('host', 'Voy para allá', 5, { fuente: 'platform' }));
+  cierra('por WhatsApp', () => H('host', 'Voy para allá', 5, { canal: 'whatsapp', nombre: 'Gabriel' }));
+  cierra('se lo pidió a Alma', () => H('host', 'Voy para allá', 5, { canal: 'whatsapp', nombre: 'ALMA · pedido de Ana' }));
+  si('un automático de la plataforma no cuenta', { h: () => [H('host', 'How was your first night?', 5, { auto: true, fuente: 'platform' })] });
+  si('Alma por la plataforma no cuenta', { h: () => [H('host', 'Seguimos en eso', 5, { fuente: 'public_api' })] });
+  si('Alma por WhatsApp no cuenta, tampoco en la bandeja', { h: () => [H('host', 'Seguimos en eso', 5, { canal: 'whatsapp', alma: true })], bandeja: [{ conv_id: RID, ultimo_de: 'host', ultimo_texto: 'Seguimos en eso', ultimo_host_ts: min(-5) }] });
+  si('una rutina de Alma no cuenta', { h: () => [H('host', 'Tu salida es mañana', 5, { canal: 'whatsapp', nombre: 'Alma (rutina de cada hora)' })] });
+
+  /* Por dónde sale */
+  const W = { canal: 'whatsapp', wa: '50255550100' };
+  si('por WhatsApp al número del titular', {}, W);
+  no('por WhatsApp desde otro número', {}, /no es el del titular/, { canal: 'whatsapp', wa: '50255550199' });
+  no('por WhatsApp y la reserva no trae teléfono', { reserva: { guest: {} } }, /no es el del titular/, W);
+
+  /* La marca */
+  let vio = ''; corre(ruta, { alEnviar: (m) => { vio = m['emerg_' + RID] || ''; } }); ok(/^enviando/.test(vio), T + 'la marca «enviando» está puesta antes de mandar');
+  no('no se pudo guardar la marca', { sinCandado: true }, /no pude anotar/);
+  [{ falla: true }, { revienta: true }].forEach((x) => { const m = {}, q = corre(ruta, Object.assign({ marcas: m }, x));
+    ok(q.avisos.length === 1 && /no salió/.test(q.avisos[0].asunto) && !m['emerg_' + RID] && !q.tareas.length && !/emergenciaAt/.test(q.f.est.datos) && !q.logs.some((l) => /emergencia/i.test(l)), T + 'si el envío falla, suelta la marca, avisa que no salió y no cuenta como enviado'); });
+  no('no hay código en Epi', { sinEmergencia: true }, /no encontré en Epi/);
+
+  /* A los 30 min: sigue viva */
+  k = corre(ruta); ok(Math.abs(Date.parse(k.f.est.proximo) - gt(NOCHE) - 15 * 60000) < 1000 && !k.estados.some((e) => e.estado), T + 'tras enviar queda una revisión a los 30 min');
+  const otra = (h) => { AHORA = gt(NOCHE) + 15 * 60000; const q = caja({ hilos: { [RID]: h }, marcas: k.marcas }); q.X.C = { estado: 0, datos: 1 }; q.X[RUTAS[ruta].fn]({}, { fila: 9, v: [RUTAS[ruta].estado, k.f.est.datos] }); return q; };
+  AHORA = gt(NOCHE) + 15 * 60000;
+  let q = otra([H('host', 'Código temporal de acceso: 5050', 15, { fuente: 'public_api' })]);
+  ok(nada(q) && avisa(q, /confirma que pudo entrar|Confirma que pudo entrar/), T + 'a los 30 min nadie contestó: avisa (el mensaje de Alma no cuenta como atendido)');
+  q = otra([H('host', 'Ya voy', 3, { fuente: 'platform' })]); ok(nada(q) && !q.avisos.length, T + 'a los 30 min ya contestó una persona: se cierra');
+});
+
+/* Su propio código vigente: solo llega a la puerta por la ruta ROJO (si ya hay uno, la del código se cierra). */
+{ const pin = () => ({ tipo: 'host', auto: true, texto: PIN_E, created: '2026-10-31T20:04:40Z', fuente: 'platform' }), PINRX = /con gusto te lo enviamos de nuevo: 111222333/;
+  let k = corre('ROJO', { h: () => [pin()] });
+  ok(k.guest.length === 1 && PINRX.test(k.guest[0].texto) && !Object.keys(k.marcas).length && !k.tareas.length && limpio(k), '174 · ya tiene uno vigente: se le reenvía ese y no gasta la marca');
+  [['su estadía terminó', {}, '2026-11-08 11:00'], ['la reserva se canceló', { reserva: { status: 'cancelled' } }], ['ya salió uno de emergencia', { marcas: { ['emerg_' + RID]: 'enviado' } }], ['Alma apagada', { control: { toggle: 'OFF' } }]].forEach(([q, o, c]) => {
+    k = corre('ROJO', Object.assign({ h: () => [pin()] }, o), {}, c); ok(nada(k) && k.avisos.length === 1, '174 · las reglas van antes del reenvío: ' + q); });
+  ['el código no funciona', 'the code didn’t work', 'marca rojo'].forEach((t) => ok(salio(corre('ROJO', { h: () => [pin(), H('guest', t, 5)] })), '174 · lo dijo después de la contención, no se reenvía el que falla: ' + t));
+  ok(salio(corre('ROJO', { h: () => [pin(), H('guest', 'el código no abre', 40)] })), '174 · lo dijo antes: tampoco se reenvía');
+  k = corre('ROJO', { h: () => [pin(), H('guest', 'el wifi no funciona', 40)] }); ok(PINRX.test(k.guest[0].texto), '174 · «el wifi no funciona» no es el código: se reenvía el suyo');
+  k = corre('ROJO', { epi: '5050', h: () => [H('host', 'Código temporal de acceso: 5050', 60, { fuente: 'platform' }), H('guest', 'ese código no funciona', 5)] });
+  ok(nada(k) && avisa(k, /el mismo que dijo que no funciona/), '174 · si el de la casa es el que falla, no se manda otra vez');
+  /* Tras reenviarle el suyo dice que falla: a los 30 min sale el de emergencia. */
+  k = corre('ROJO', { h: () => [pin()] }); AHORA = gt(NOCHE) + 15 * 60000;
+  const q = caja({ hilos: { [RID]: [pin(), H('host', 'Tu código de acceso ya se había enviado: ' + PIN, 15, { fuente: 'public_api' }), H('guest', 'no funciona', 5)] } }); q.X.C = { estado: 0, datos: 1 };
+  q.X.verificarRojo_({}, { fila: 9, v: ['esperando_rojo', k.f.est.datos] }); ok(salio(q), '174 · tras el reenvío dice que falla: sale el de emergencia');
+}
+/* A los 6 min (código) y a los 10 (ROJO) solo se avisa. */
+{ let k = corre('CÓDIGO', {}, { avisoAt: undefined, contencionAt: new Date(gt(NOCHE) - 6 * 60000).toISOString() });
+  ok(nada(k) && k.avisos.length === 1 && /sigue sin su código/.test(k.avisos[0].texto) && !k.estados.some((e) => e.estado) && Date.parse(k.f.est.proximo) === gt(NOCHE) + 9 * 60000, '174 · CÓDIGO · a los 6 min solo avisa al equipo y vuelve a los 15');
+  k = corre('ROJO', {}, { contencionAt: new Date(gt(NOCHE) - 10 * 60000).toISOString() });
+  ok(nada(k) && k.avisos.length === 1 && /SIN ATENDER/.test(k.avisos[0].asunto) && Date.parse(k.f.est.proximo) === gt(NOCHE) + 5 * 60000, '174 · ROJO · a los 10 min avisa al respaldo y vuelve a los 15');
+  k = corre('ROJO', { cfg: { EMERGENCIA_MIN: 0 } }); ok(nada(k) && k.avisos.length === 1, '174 · con el envío apagado en Ajustes no sale');
+}
+{ const X = caja({}).X, ap = (x) => X.aplicaEmergencia_(Object.assign({}, ESTRELLA, { hoy: '2026-11-03', acceso: 'apartamento' }, x));
   ok(ap({}) && !ap({ acceso: 'edificio' }) && !ap({ acceso: true }) && !ap({ reservaConfirmada: false }) && !ap({ hoy: '2026-10-30' }), '174 · solo la puerta del apartamento, reserva confirmada y en sus fechas');
+  ok(X.reservaEstadoOk_('accepted') && X.reservaEstadoOk_('Confirmed') && !X.reservaEstadoOk_('not_accepted') && !X.reservaEstadoOk_('not accepted') && !X.reservaEstadoOk_('') && /reservaConfirmada: reservaEstadoOk_\(estado\)/.test(COD) && !/some\(x => estado\.indexOf\(x\)/.test(COD), '174 · «not_accepted» no cuenta como confirmada en ninguna parte del turno');
+  const env = (k, c) => PLANTILLA[k].replace('{{CODIGO_RESERVA}}', c);
+  ok(Object.keys(PLANTILLA).every((k) => X.esContencion_(env(k, 'HM5TWHD8KK'))) && !X.esContencion_('Gracias por avisarnos.') && !X.esContencion_(env('ACCESO_FORM_ES', 'HM5TWHD8KK') + ' Ya va Gabriel con la llave.'), '174 · la contención de acceso se reconoce con el código de la reserva puesto; lo que agrega una persona, no');
+  ok(X.emergenciaAutorSolo_('ALMA · early check-in') && X.emergenciaAutorSolo_('Alma (gestión)') && X.emergenciaAutorSolo_('Ana · programado') && !X.emergenciaAutorSolo_('ALMA · pedido de Ana') && !X.emergenciaAutorSolo_('Gabriel') && /esperando_\(rojo\|codigo\)\$\/\.test\(v\[C\.estado\]\) && emergenciaAutorSolo_\(quien\)\) return;/.test(sacar('hubResponder_')), '174 · lo que Alma manda sola desde el Hub no cierra la espera');
+}
+
+/* Completa: procesarTurno_ con acceso «apartamento» hasta el envío, sobre una hoja de mentira y con dos mensajes. */
+{ const CAB = vm.runInNewContext('[' + /const COLA_HEADERS = \[([\s\S]*?)\];/.exec(COD)[1] + ']'), hoja = [CAB.slice()];
+  const sh = { getLastRow: () => hoja.length, getRange: (r, c, n, m) => ({ getValues: () => hoja.slice(r - 1, r - 1 + (n || 1)).map((v) => v.slice(c - 1, c - 1 + (m || 1))), setValue: (v) => { hoja[r - 1][c - 1] = v; } }) };
+  const hilo = [], k = caja({ hilos: { [RID]: hilo } }), X = k.X; X.C = {}; CAB.forEach((h, i) => { X.C[h] = i; }); X.COLA_HEADERS = CAB;
+  const envia = X.enviarCanal_; X.enviarCanal_ = (d, texto) => { hilo.push({ tipo: 'host', texto, created: new Date(AHORA).toISOString(), fuente: 'public_api' }); return envia(d, texto); };
+  X.set_ = (s, f, c) => Object.keys(c).forEach((q) => { f.v[X.C[q]] = c[q]; s.getRange(f.fila, X.C[q] + 1).setValue(c[q]); });
+  const rojos = []; ['pasoIni_', 'paso_', 'observar_', 'espaciadoAplica_', 'redesDelicado_', 'direccionHuesped_', 'despedida_', 'reporteDanoEpi_', 'registroDichoAplica_', 'holaAccesoAplica_'].forEach((n) => { X[n] = () => null; });
+  Object.assign(X, { USO_REF_: '', USO_DET_: '', PASO_NIVEL_: {}, SpreadsheetApp: { flush() {} }, avisarRojo_: (c, a, t, sinWa) => rojos.push({ a, sinWa: !!sinWa }), pausarProgramados_: () => '', contencion_: () => 'Ya avisé al equipo y te escriben por aquí.',
+    turnoPendiente_: () => ({ pendiente: true, turno: hilo.filter((m) => m.tipo === 'guest') }), clasificar_: (c) => ({ nivel: 'ROJO', razon: 'no puede entrar', acceso: c.puertaDe || 'apartamento' }),
+    contexto_: (id, h, modo) => Object.assign({}, ESTRELLA, { modo, hoy: '2026-11-03', formStatus: 'pendiente', fotos: [], texto: h.filter((m) => m.tipo === 'guest').pop().texto, contencionReciente: h.some((m) => m.tipo !== 'guest' && X.esContencion_(m.texto)) }) });
+  const llega = (texto) => { hilo.push({ tipo: 'guest', texto, created: new Date(AHORA).toISOString() }); const v = CAB.map(() => ''); v[X.C.recibido] = new Date(AHORA).toISOString(); v[X.C.reservation_id] = RID; v[X.C.huesped] = 'Estrella'; v[X.C.estado] = 'pendiente'; hoja.push(v);
+    const f = { fila: hoja.length, v: v.slice() }; X.procesarTurno_(sh, [f], { toggle: 'ON', modo: 'AUTO' }, new Date(AHORA)); };
+  const pasa = () => hoja.forEach((v, i) => { const e = v[X.C.estado], fn = { esperando_rojo: 'verificarRojo_', esperando_codigo: 'verificarCodigo_' }[e]; if (i && fn && Date.parse(v[X.C.proximo]) <= AHORA) X[fn](sh, { fila: i + 1, v: v.slice() }); });
+  const T0 = gt('2026-11-03 21:00'), a = (m) => { AHORA = T0 + m * 60000; pasa(); }, est = () => hoja.slice(1).map((v) => v[X.C.estado]);
+  AHORA = T0; llega('No puedo abrir la puerta del apartamento');
+  ok(k.guest.length === 1 && /registro de llegada/.test(k.guest[0].texto) && est()[0] === 'esperando_rojo', '174 · completa · minuto 0: pide el registro, avisa al equipo y empieza la espera');
+  a(4); llega('Hola? sigo afuera');
+  ok(k.guest.length === 1 && est().join() === 'esperando_rojo,escalado' && rojos[1].sinWa, '174 · completa · minuto 4: otro mensaje no repite la contención ni abre otra espera');
+  a(10); a(14.8); ok(k.guest.length === 1 && k.avisos.length === 1 && /SIN ATENDER/.test(k.avisos[0].asunto), '174 · completa · minuto 10: avisa al respaldo; el código todavía no');
+  a(15); ok(k.guest.length === 2 && /5050/.test(k.guest[1].texto), '174 · completa · minuto 15 del primer mensaje: sale el código, el reloj no se reinició');
+  a(20); llega('gracias, voy a probar'); a(29); ok(k.guest.length === 2, '174 · completa · no sale otro');
+  a(30); ok(k.guest.length === 2 && k.avisos.some((x) => /confirma que pudo entrar/.test(x.texto)), '174 · completa · minuto 30: nadie contestó, avisa');
+  a(36); ok(k.guest.length === 2, '174 · completa · el mensaje de después abre su espera, pero no gasta otro código');
+}
+{ /* La contención fue por otra cosa: al decir que no puede entrar, la espera del código sí empieza. */
+  AHORA = gt(NOCHE); const k = caja({}), f = { fila: 3, v: [] }, sh = { getLastRow: () => 1 }; Object.assign(k.X, { C: { estado: 0, datos: 1, reservation_id: 2 }, avisarRojo_() {}, pausarProgramados_: () => '', contencion_: () => 'x' });
+  const ctx = (x) => Object.assign({}, ESTRELLA, { hoy: '2026-11-03', acceso: 'apartamento', texto: 'No puedo entrar', contencionReciente: true, formStatus: 'completo' }, x);
+  k.X.manejarRojo_(sh, f, [], ctx()); ok(f.est.estado === 'esperando_rojo' && Date.parse(f.est.proximo) === gt(NOCHE) + 15 * 60000 && nada(k), '174 · contención reciente sin espera abierta: no se repite el mensaje y empiezan los 15 min');
+  const g = { fila: 4, v: [] }; k.X.manejarRojo_(sh, g, [], ctx({ acceso: 'edificio' })); ok(g.est.estado === 'escalado', '174 · la puerta del edificio no abre esa espera');
+}
+
+/* La puerta es una: ninguna otra función manda un código sola. */
+{ const quien = (rx) => { const out = []; fs.readdirSync(DIR).filter((f) => /\.js$/.test(f)).forEach((f) => { let fn = ''; leer(f).split('\n').forEach((l) => { const m = /^(?:async )?function (\w+)\(/.exec(l); if (m) fn = m[1];
+    if (rx.test(l.replace(/^(?:async )?function \w+\(/, '').replace(/\/\*.*?\*\/|\/\/ .*$/g, '')) && !/^\s*(\*|\/\*)/.test(l)) out.push(f + ':' + fn); }); }); return [...new Set(out)].sort().join(); };
+  const uno = (rx, debe, m) => { const v = quien(rx); ok(v === debe, '174 · ' + m + (v === debe ? '' : ' → se usa en ' + v + '. Un código solo sale por emergenciaEnviar_ (apps-script/codigoemergencia.js, Decisión 174).')); };
+  uno(/\bmensajeEmergencia_\b/, 'codigoemergencia.js:emergenciaEnviar_', 'el mensaje de emergencia solo lo arma la puerta');
+  uno(/\bcodigoEmergencia_\b(?!:)/, 'codigoemergencia.js:emergenciaEnviar_', 'solo la puerta busca el código de emergencia');
+  uno(/['"`]EMERGENCIA_(ES|EN|['"`])/, 'Código.js:mensajeEmergencia_', 'nadie más lee la plantilla de emergencia');
+  uno(/\bcodigoReenvioTexto_\b/, 'codigoaviso.js:codigoReenviar_,codigoemergencia.js:emergenciaEnviar_', 'el reenvío sale por la puerta o cuando el huésped pide su código');
+  uno(/\bcodigoReenviar_\b/, 'Código.js:procesarTurno_', 'la respuesta directa solo se usa en el turno del huésped');
+  uno(/\bemergenciaEnviar_\b(?!:| marca:| es la)/, 'codigoemergencia.js:emergenciaResolver_', 'a la puerta se llega por un solo camino');
+  ok(!/enviarCanal_|hosp_\(|waEnviar_|waResponder_/.test(sacar('verificarRojo_') + sacar('verificarCodigo_')), '174 · las dos rutas no mandan nada por su cuenta');
   ok(/ctx\.acceso = cls\.acceso \|\| false;/.test(COD) && !/ctx\.acceso = !!/.test(COD), '174 · el turno guarda qué puerta es (un sí/no apagaba el código de emergencia)');
 }
 

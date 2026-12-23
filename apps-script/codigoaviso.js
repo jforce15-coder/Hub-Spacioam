@@ -26,14 +26,18 @@ function codigoTextoNorm_(t) { return String(t || '').toLowerCase().replace(/[^a
 /* ¿Alguien del equipo contestó después de la contención? Un mensaje nuestro (no del huésped) que no es automático ni de
    ALMA: ni la contención, ni lo que salió por la API (public_api, ALMA; lo que el equipo manda desde el Hub ya cierra la
    revisión en hubResponder_), ni lo que ALMA acaba de enviar (env_, cacheEnvio_). También cuenta la bandeja
-   (ultimo_host_ts, que escribe el webhook) por si Hospitable todavía no lo devuelve en el hilo. */
+   (ultimo_host_ts, que escribe el webhook) por si Hospitable todavía no lo devuelve en el hilo. Por WhatsApp, lo de ALMA
+   viene con alma o con su nombre de autor; una llamada con ella tampoco es una persona. Decisión 174 (docs/decisiones/174-codigo-de-emergencia.md). */
 function equipoRespondioCodigo_(hilo, d) {
   var desde = new Date(d && d.contencionAt).getTime(); if (isNaN(desde)) return false;
   desde += 5000;
   var env = []; try { env = JSON.parse(CacheService.getScriptCache().get('env_' + d.resId) || '[]'); } catch (e) {}
   var propios = [d.borrador].concat(env.map(function (m) { return m && m.texto; })).filter(Boolean).map(codigoTextoNorm_);
-  var deEquipo = function (texto, ts) { return ts > desde && propios.indexOf(codigoTextoNorm_(texto)) < 0; };
-  if ((hilo || []).some(function (m) { return m.tipo !== 'guest' && !m.auto && m.fuente !== 'public_api' && deEquipo(m.texto, new Date(m.created).getTime()); })) return true;
+  var solo = function (m) { return m.auto || m.alma || m.hito || m.llamada || m.fuente === 'public_api' || (m.canal === 'whatsapp' && emergenciaAutorSolo_(m.nombre)); };
+  (hilo || []).forEach(function (m) { if (m.tipo !== 'guest' && solo(m)) propios.push(codigoTextoNorm_(m.texto)); });   // la bandeja puede traer ese mismo texto como «host»
+  propios = propios.filter(Boolean);
+  var deEquipo = function (texto, ts) { return ts > desde && propios.indexOf(codigoTextoNorm_(texto)) < 0 && !esContencion_(texto); };
+  if ((hilo || []).some(function (m) { return m.tipo !== 'guest' && !solo(m) && deEquipo(m.texto, new Date(m.created).getTime()); })) return true;
   try {
     var ib = hubInbox_().filter(function (x) { return String(x.conv_id) === String(d.resId); })[0];
     if (ib && ib.ultimo_de === 'host' && deEquipo(ib.ultimo_texto, new Date(ib.ultimo_host_ts || ib.ultimo_ts).getTime())) return true;
@@ -133,7 +137,7 @@ function codigoReenvioTexto_(idioma, codigo) {
     : 'Tu código de acceso ya se había enviado en un mensaje anterior, pero con gusto te lo enviamos de nuevo: ' + codigo + '\n\nMárcalo en la cerradura y confirma con la tecla del candado (o #).';
 }
 /* El huésped dice que el código NO funciona: repetirle el mismo no ayuda (ahí sí va el de emergencia si nadie responde). */
-var COD_FALLA_RX_ = /(no (me |nos )?(funciona|sirve|abre|jala|acepta|deja)|marca (en )?rojo|sigue (en |marcando )?rojo|incorrect|inv[aá]lid|(doesn'?t|does not|isn'?t|is not|won'?t|not) (work|open|accept)|red light|bloque[oó]|blocked|locked)/i;
+var COD_FALLA_RX_ = /(\bn(o|ão) (me |nos )?(funcion|sirv|abre|abri[oó]|jal[aó]|acept|deja|dej[oó])|marca (en )?rojo|sigue (en |marcando )?rojo|incorrect|inv[aá]lid|(doesn['’]?t|does not|didn['’]?t|did not|isn['’]?t|is not|won['’]?t|not) (work|open|accept)|red light|bloque[oó]|blocked|locked)/i;
 var COD_PIDE_RX_ = /(\?|cu[aá]l (es|era)|me (lo |la )?(puede|podr[ií]a|pued|pas|mand|envi|compart|recuerd|das|da)|(m[aá]nd|env[ií]|pas|compart|d)[aá]?(me|nos)(lo|la)?\b|no (me |nos )?(ha )?(lleg|tengo|tenemos|encuentro|encontramos|veo|aparece)|necesit|olvid|perd[ií]|what('?s| is)|send|resend|share|forgot|lost|can'?t find|need)/i;
 function codigoPideDeNuevo_(texto) {
   var t = String(texto || '');
@@ -155,20 +159,8 @@ function codigoReenviar_(sh, lider, otros, ctx, vig) {
   ctx.nivel = 'VERDE'; ctx.razon = 'Pide el código y ya se le había enviado (' + vig.por_que + '): se le reenvía el mismo';
   set_(sh, lider, { estado: bien ? 'respondido' : 'escalado', nota: 'CÓDIGO · ya enviado y vigente · ' + (bien ? 'reenviado' : 'FALLÓ ' + env.code) });
   if (!bien) avisarAdmins_('🔑 ALMA · no pude reenviar el código · ' + ctx.propiedad, 'El huésped ' + ctx.huesped + ' (' + ctx.codigo + ') pidió su código; ya se le había enviado (' + vig.por_que + ') pero el reenvío falló (' + env.code + '). Mándaselo tú.', false, ctx.resId);
-  return log_(ctx, msg, bien ? 'ENVIADO al huésped · código ya enviado y vigente: reenviado con la frase, sin emergencia' : 'NO ENVIADO · reenvío del código falló ' + env.code);
+  return log_(ctx, msg, bien ? 'ENVIADO al huésped · código ya enviado y vigente: reenviado con la frase' : 'NO ENVIADO · reenvío del código falló ' + env.code);
 }
-/* Antes del código de emergencia (verificarCodigo_ y verificarRojo_): si hay uno vigente y el huésped no dijo que falla,
-   se reenvía ESE. Devuelve true si lo atendió. */
-function codigoReenvioAntesDeEmergencia_(d, hilo) {
-  if (COD_FALLA_RX_.test(String(d.texto || ''))) return false;
-  var vig = codigoVigenteEnHilo_(hilo, { checkout: d.checkout, propiedad: d.propiedad });
-  if (!vig) return false;
-  var msg = codigoReenvioTexto_(d.idioma, vig.codigo), env = enviarCanal_(d, msg);
-  d.reenvioAt = new Date().toISOString();
-  log_(d, msg, (env.code < 300 ? 'ENVIADO al huésped' : 'NO ENVIADO (' + env.code + ')') + ' · código ya enviado y vigente (' + vig.por_que + '): reenviado en vez del de emergencia');
-  return true;
-}
-
 /* El PIN vence antes de la salida: { hasta, texto } o null. */
 function pinVenceAntes_(hilo, checkout) {
   var sale = String(checkout || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(sale)) return null;

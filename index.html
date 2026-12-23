@@ -8259,7 +8259,7 @@ class Component extends DCLogic {
       var cuando, cuandoColor = "#3E3F3F", puedeEnviar = false, clasInfo = { on: false, pct: "0%", txt: "" };
       if (est === "esperando_envio" || est === "pendiente") self._enColaTs = Date.now();
       if (est === "esperando_envio") { puedeEnviar = true; cuando = min != null && min <= 0 ? "Se envía en este minuto" : "Se envía a las " + hora + (min != null ? " · en " + min + " min" : ""); cuandoColor = "#B54D36"; }
-      else if (est === "esperando_codigo") { cuando = "Código de acceso pendiente · ambos administradores avisados · si sigue sin enviarse, ALMA manda el de emergencia a las " + hora; cuandoColor = "#B54D36"; }
+      else if (est === "esperando_codigo") { cuando = "Código de acceso pendiente · ambos administradores avisados · " + (d.emergenciaAt || d.reenvioAt ? "ALMA ya le mandó uno · última revisión a las " : d.avisoAt ? "si nadie contesta, ALMA manda el de emergencia a las " : "si sigue sin enviarse, otro aviso a las ") + hora; cuandoColor = "#B54D36"; }
       else if (est === "esperando_rojo") { cuando = "Contención enviada · si nadie responde, avisa al respaldo a las " + hora; cuandoColor = "#C0392B"; }
       else {
         /* Clasifica tras AGRUPAR_SEG de silencio del huésped + el siguiente latido del hub (≤ 15 s). */

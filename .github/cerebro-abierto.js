@@ -244,7 +244,7 @@ const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","oc
   ok(!sinDecir.length, '10 · toda llamada a iaMensajes_ dice su función del Modelo Alma (opc.funcion): sin eso su examen no cuenta ' + sinDecir.join(' | '));
   const TAREAS = [].concat(...fs.readdirSync(DIR).filter(f => f.endsWith('.js')).map(f => [...leer(f).matchAll(/(?:undefined, |\btarea: |ctx\.fotos, )'(\w+)'(?=\)| \})/g)].map(m => m[1])));
   ok(TAREAS.length > 12 && TAREAS.every(t => FN.includes(t)), '10 · la tarea que dice una llamada a claude_ o claudeTools_ existe en el Modelo Alma');
-  { const vio = []; w = mundo({ uf: ambos }); const im = w.c.iaMensajes_; w.c.iaMensajes_ = (q, o) => { vio.push(o.funcion); return im(q, o); }; try { w.c.claude_(w.c.CFG.MODELO_CLASIFICADOR, 120, 's', 'u', 0); } catch (e) {} try { w.c.claude_(w.c.CFG.MODELO_CLASIFICADOR, 120, 's', 'u', 0, undefined, undefined, 'clasificar'); } catch (e) {} w.c.iaMensajes_ = im;
+  { const vio = []; w = mundo({ uf: ambos }); const im = w.c.iaMensajes_; w.c.iaMensajes_ = (q, o) => { vio.push(o.funcion); return im(q, o); }; try { w.c.claude_(vm.runInContext('CFG.MODELO_CLASIFICADOR', w.c), 120, 's', 'u', 0); } catch (e) {} try { w.c.claude_(vm.runInContext('CFG.MODELO_CLASIFICADOR', w.c), 120, 's', 'u', 0, undefined, undefined, 'clasificar'); } catch (e) {} w.c.iaMensajes_ = im;
     ok(vio.join() === 'redactar,clasificar', '10 · una llamada corta que no dice su tarea cuenta con la más exigente, aunque use el clasificador'); }
   ok(malas('x', 'iaMensajes_(cuerpo)').length && malas('x', "iaMensajes_(c, { funcion: 'otra' })").length && !malas('x', "iaMensajes_(f(c), { funcion: 'buscar' })").length, '10 · y el check ve la que no la dice o dice una que no existe');
 

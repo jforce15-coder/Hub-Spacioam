@@ -821,6 +821,9 @@ jobs:
       - name: Ver video, el enlace de una red o un archivo de la carpeta se ve en GitHub y el resultado queda privado en el Hub (dobles)
         # 18-nov: Juan quiere pasarle a Claudio un enlace de TikTok o Instagram y que lo vea, sin bajarlo él.
         run: node .github/ver-video.js apps-script
+      - name: Buscador en paralelo, solo páginas públicas y permitidas, nada inventado, una respuesta y nada a la vista en los registros (dobles)
+        # Juan, 23-dic-2026: «optimizar tiempo abriendo varias pestañas al mismo tiempo». Decisión 188. Cada regla se quita una vez y su caso tiene que fallar.
+        run: node .github/buscador-paralelo.js . && python3 -I .github/buscador/prueba.py
       - name: Estudio de motion, un guion se vuelve video con la voz de Alma, sus topes de gasto y una sola puerta del arte (dobles)
         # Juan, 18-dic-2026: «Deberíamos de armar esto para cuando tengamos que armar videos, o para cuando tengamos que
         # desarrollar motions o graphics». Decisión 119.

@@ -9,21 +9,28 @@ su límite, `clasificar_` devuelve AMARILLO por defecto. Una queja dejaba de ver
 salía un correo de error.
 
 ## Decisión
-- **Aviso sin IA** (`CHICO_AVISO`, apagado de fábrica): reglas fijas en español, inglés y portugués leen el mensaje antes de
-  `clasificar_` y al primer fallo de `reintentar_`. Si ven una queja o una urgencia, avisan por `escalar_` a quien está de
-  turno y al principal en su app. Uno por conversación y motivo cada 2 h, reservado con el candado antes de mandar.
+- **Dos interruptores** en Ajustes › Llaves (1 enciende, 0 apaga):
+  - `CHICO_RED`, la IA no contesta: **encendido de fábrica**. Todo lo que Alma no pudo leer termina en una persona.
+  - `CHICO_AVISO`, reglas con la IA sana: **apagado de fábrica**. Solo seguridad y «no puedo entrar» avisan antes de `clasificar_`;
+    los demás motivos esperan a la IA, porque las reglas confunden frases inocentes («no tengo internet, llego en uber»).
+- **Al primer fallo de la IA**, lo que las reglas fijas (español, inglés y portugués) reconocen avisa por `escalar_` a quien está de
+  turno y al principal en su app. Uno por conversación y motivo cada 2 h. Agua, luz y gas son tres motivos: uno no calla al otro.
 - **La red**: las reglas reconocen lo conocido, pero en tres tandas a ciegas se les escaparon de 16 a 26 quejas. Con la IA caída el
   lado seguro es avisar: todo lo que Alma no pudo leer y sigue sin respuesta en el segundo intento, o a los 5 minutos, avisa
-  con «Alma no pudo leer este mensaje» y su texto. Solo se calla un mensaje que entero es un gracias, un ok, un saludo o un
-  emoji amable (lista cerrada).
+  con su texto. Solo se calla un mensaje que entero es un gracias, un ok, un saludo o un emoji amable (lista cerrada).
 - Da igual por qué falló: límite de la cuenta, saldo, 5xx, tiempo, respuesta vacía o que no se pudo leer el hilo. Las consultas
   sin reserva no tienen segundo intento, y por eso la red tiene su propio reloj, cada minuto, aunque la cola esté dormida.
-- Una caída con muchos no es una lluvia: uno por conversación, hasta 3 sueltos en 10 minutos y, del cuarto en adelante, uno que
-  junta a los que esperan. Los que no caben salen en el siguiente; ninguno se suelta. Lo que reconoce la regla no cuenta en ese
-  tope: sale siempre, al primer fallo.
-- Si la IA vuelve o alguien contesta antes, no se avisa.
-- Si la IA después lo marca ROJO, ese mensaje no vuelve a avisar: se abre el caso con sus opciones y, si es de acceso, sale
-  solo el dato nuevo.
+- **Insiste**: sin respuesta en `ESPERA_ROJO_SEG` sale «SIN ATENDER», también al WhatsApp de respaldo; si el huésped vuelve a
+  escribir y pasa otro rato igual, el tercero y último. En seguridad y acceso solo cuenta la respuesta del equipo, no la de Alma.
+- **Con el equipo gestionando** (los 30 minutos en que Alma se aparta), seguridad y acceso avisan sin esperar. Lo demás, con la IA
+  caída, queda en la red y avisa si el equipo no contesta ese mensaje en 5 minutos.
+- **Un aviso cuenta solo si un canal confirmó que salió**: `escalar_` lo dice, y si ninguno salió se prueba cada minuto. Se reserva
+  con el candado antes de mandar; con el candado ocupado no se manda, y la espera se guarda aparte y se junta después.
+- Una caída con muchos no es una lluvia: hasta 3 sueltos en 10 minutos y, del cuarto en adelante, uno que junta a los que
+  esperan. Los que no caben salen en el siguiente. Seguridad y acceso, y lo que la regla reconoce al primer fallo, salen siempre solos.
+- El aviso cierra con «Contéstale tú» y el enlace a la conversación.
+- **Si la IA después lo marca ROJO**: el push general y el correo de alertas salen como siempre, y el caso se abre con sus opciones;
+  solo no se repite el WhatsApp, y eso si TODOS los mensajes del turno ya habían avisado. Con uno nuevo, el ROJO sale completo.
 - **Agente chico en sombra** (`CHICO_SOMBRA`, apagado de fábrica): anota qué habría contestado o subido, el nivel de hoy y los
   tiempos. Sin IA, sin mandar y sin nada del huésped.
 - **El contrato** del agente chico: devuelve `{ tema, motivo }` con un tema de la lista o «sube». El código rechaza lo demás y
@@ -36,16 +43,17 @@ menos, horas sin que nadie se entere. La sombra da números de verdad antes de q
 ## Lo que no se toca
 - Al huésped no se le manda nada desde aquí. `verificar_`, la guardia de envíos y ElevenLabs siguen igual.
 - Lo privado, la familia, el equipo y los contactos con ficha quedan fuera. Una regla sola no avisa de un WhatsApp sin reserva
-  (espera al router); la red sí, porque Alma lo iba a contestar. Costo aceptado: si alguien personal escribe por primera vez
-  con la IA caída, quien está de turno y puede ver todo recibe ese texto. En un aviso junto van contados, sin su texto.
+  (espera al router). La red sí avisa, pero **sin nombre ni texto**: con la IA caída nadie revisó si es algo personal y el router
+  lo da por «reserva». Dice «Alguien sin reserva escribió», con el enlace; en un aviso junto van contados, aunque sean todos.
+- En un aviso junto, el permiso se mira conversación por conversación: cada quien recibe solo las que puede ver.
 - En MODO SOMBRA Alma no avisa a nadie, tampoco por aquí.
 - Las reglas nunca bajan un nivel: solo agregan un aviso.
 
 ## Dónde vive
 - `apps-script/agentechico.js`: las reglas, la red, el contrato, el aviso, la sombra y su robot.
-- `apps-script/Código.js`: los puntos de entrada en procesarTurno_, reintentar_ y avisarRojo_, el minuto de la red en procesarCola y procesarColaPronto, y el robot chico_sombra.
-- `apps-script/llaves.js`: los dos interruptores en Ajustes › Llaves.
+- `apps-script/Código.js`: los puntos de entrada en procesarTurno_, reintentar_ y avisarRojo_, lo que escalar_ y correo_ devuelven, el minuto de la red en procesarCola y procesarColaPronto, y el robot chico_sombra.
+- `apps-script/llaves.js`: los tres interruptores en Ajustes › Llaves.
 
 ## Cómo se cuida
 - `.github/agente-chico.js` (en `estandares.yml`): la tabla de frases de queja y de inocentes parecidas, la IA caída, un solo
-  aviso, la cola minuto a minuto con el límite de la cuenta, que ningún camino del aviso llegue a la IA, que apagado sea igual que sin el archivo y que cada caso caiga sin su arreglo.
+  aviso, la cola minuto a minuto con el límite de la cuenta, la insistencia, el equipo gestionando, canales que no salen, el candado ocupado, que ningún camino del aviso llegue a la IA, que apagado sea igual que sin el archivo y que cada caso caiga sin su arreglo.

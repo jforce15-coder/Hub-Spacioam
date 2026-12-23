@@ -1128,6 +1128,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
      20:20 y nadie volvió a mirarlo; esperó 44 min hasta que Juan contestó a mano. MIN_EQUIPO_ACTIVO dice que Alma
      «reactiva sus respuestas» al terminar la ventana: ahora el turno espera a que termine y se revisa otra vez. Si el
      equipo ya contestó, queda «omitido» (turnoPendiente_); si no, Alma lo atiende como cualquier turno. */
+  if (ctx.equipoActivo && typeof chicoEquipo_ === 'function') chicoEquipo_(ctx);   // seguridad y acceso no esperan a que termine la ventana (agentechico.js)
   if (ctx.equipoActivo && Number(ctx.equipoActivo) > Date.now()) {
     paso_(pKey, 'El equipo está gestionando · lo reviso de nuevo cuando termine su ventana');
     return set_(sh, lider, { proximo: new Date(Number(ctx.equipoActivo) + 60000).toISOString(), nota: 'equipo gestionando: reviso de nuevo al terminar su ventana' });
@@ -2793,12 +2794,13 @@ function hojaCrear_(nombre, cab) {
   if (!sh) { sh = ss.insertSheet(nombre); sh.appendRow(cab); sh.setFrozenRows(1); }
   return sh;
 }
-function correo_(para, asunto, texto) {
+/* enlace: a dónde abre el botón (sin él, el Hub). → { ok }: false si Gmail no lo aceptó. */
+function correo_(para, asunto, texto, enlace) {
   texto = acortarEnTexto_(String(texto || ''), 'correo');   // los enlaces largos salen cortos (enlaces.js)
   const tipo = tipoCorreo_(asunto), t = TIPOS_CORREO_[tipo], p = partirAlerta_(texto);
   const fila = k => (p.rows.find(r => r[0].toLowerCase() === k) || [])[1] || '';
   const built = emailShell_({ eyebrow: t.eyebrow, heading: t.heading, image: t.image, imageAlt: t.heading, preheader: sinEmoji_(asunto),
-    paras: p.paras, rows: p.rows, cta: { label: 'Abrir en el hub', url: CFG.HUB_URL }, footerNote: 'Este aviso lo envía ALMA cuando una conversación necesita al equipo.' });
+    paras: p.paras, rows: p.rows, cta: { label: enlace ? 'Abrir la conversación' : 'Abrir en el hub', url: enlace || CFG.HUB_URL }, footerNote: 'Este aviso lo envía ALMA cuando una conversación necesita al equipo.' });
   const yo = Session.getEffectiveUser().getEmail();
   let desde = yo, estado = 'enviado';
   try {
@@ -2814,6 +2816,7 @@ function correo_(para, asunto, texto) {
     sh.appendRow([new Date().toISOString(), tipo, para, desde, sinEmoji_(asunto), fila('propiedad'), fila('código') || fila('codigo'), estado, sinEmoji_(texto).slice(0, 4000), built.html.slice(0, 45000)]);
     if (sh.getLastRow() > 3000) sh.deleteRows(2, 500);
   } catch (e) { console.error('log correo: ' + e); }
+  return { ok: estado === 'enviado' };
 }
 /* ── Escalamiento a una persona (ALMA_ESCALAMIENTO, editable desde el hub) ──
    Cada fila es una persona con su ventana: desde/hasta en hora de Guatemala (si hasta < desde cruza la medianoche)
@@ -2906,32 +2909,42 @@ function waPrincipalEs_(wa) {
   } catch (e) { return false; }
 }
 /* Escala a quien esté de turno ahora (correo + WhatsApp si está configurado). Sin nadie de turno → correo de alertas. */
+/* → { ok, push, correo, wa }: qué canal salió de verdad. pushA_, correo_ y waEnviar_ no lanzan cuando fallan: devuelven
+   { ok: false }. o.enlace: a dónde abre el botón del correo. */
 function escalar_(asunto, texto, o) {
   o = o || {};
+  const sale = { ok: false, push: false, correo: false, wa: false };
+  const listo = (canal, r) => { if (r && r.ok && !r.omitido && (canal !== 'push' || r.id)) sale[canal] = sale.ok = true; };
   /* o.conv: la conversación del caso. Privada (privado.js): solo al principal, nunca a quien esté de turno. */
   if (o.conv && privadoEs_(o.conv)) {
-    pushA_(null, asunto, texto, '', { origen: 'escalado', nivel: o.sinWa ? 2 : 1, conv: o.conv });
-    const emP = privadoCorreo_(o.conv, ''); if (emP) { try { correo_(emP, asunto, texto); } catch (e) {} }
+    listo('push', pushA_(null, asunto, texto, '', { origen: 'escalado', nivel: o.sinWa ? 2 : 1, conv: o.conv }));
+    const emP = privadoCorreo_(o.conv, ''); if (emP) { try { listo('correo', correo_(emP, asunto, texto, o.enlace)); } catch (e) {} }
     const telP = ((adminsOp_().find(a => a.principal) || {}).tels || [])[0];
-    if (!o.sinWa && !o.waPorDecision && telP) waEnviar_(telP, asunto + '\n\n' + texto);
-    return;
+    if (!o.sinWa && !o.waPorDecision && telP) listo('wa', waEnviar_(telP, asunto + '\n\n' + texto));
+    return sale;
   }
   /* Informativo (sinWa): notificación del Hub y correo, sin WhatsApp. */
   /* El alcance (privado.js): de turno solo cuenta quien puede ver esta conversación (alcance «huespedes»: solo huéspedes). */
   const turnoVe = p => privadoPuedeVer_(p, o.conv);
-  if (o.sinWa) { const tn = deTurno_().filter(turnoVe); pushA_(tn.length ? tn.map(p => p.email).filter(Boolean) : null, asunto, texto, '', { origen: 'escalado', nivel: 2, conv: o.conv }); tn.forEach(p => { if (p.email) { try { correo_(p.email, asunto, texto); } catch (e) {} } }); return; }
+  if (o.sinWa) { const tn = deTurno_().filter(turnoVe); listo('push', pushA_(tn.length ? tn.map(p => p.email).filter(Boolean) : null, asunto, texto, '', { origen: 'escalado', nivel: 2, conv: o.conv })); tn.forEach(p => { if (p.email) { try { listo('correo', correo_(p.email, asunto, texto, o.enlace)); } catch (e) {} } }); return sale; }
   /* waPorDecision (#446 T6): el WhatsApp lo manda el aviso del caso con sus botones (decisiones.js); aquí, push y correo. */
   const turno = deTurno_().filter(turnoVe);
-  if (!turno.length) { pushA_(null, asunto, texto, '', { origen: 'escalado', nivel: 1, conv: o.conv }); return notificar_(o.waPorDecision ? '' : CFG.WHATSAPP_NOCTURNO, asunto + ' · sin nadie de turno', texto, o.conv); }
-  pushA_(turno.map(p => p.email).filter(Boolean), asunto, texto, '', { origen: 'escalado', nivel: 1, conv: o.conv });
+  if (!turno.length) {
+    listo('push', pushA_(null, asunto, texto, '', { origen: 'escalado', nivel: 1, conv: o.conv }));
+    const n = notificar_(o.waPorDecision ? '' : CFG.WHATSAPP_NOCTURNO, asunto + ' · sin nadie de turno', texto, o.conv) || {};
+    if (n.correo) sale.correo = sale.ok = true; if (n.wa) sale.wa = sale.ok = true;
+    return sale;
+  }
+  listo('push', pushA_(turno.map(p => p.email).filter(Boolean), asunto, texto, '', { origen: 'escalado', nivel: 1, conv: o.conv }));
   turno.forEach(p => {
-    if (p.email) { try { correo_(p.email, asunto, texto); } catch (e) { console.error('escalar email: ' + e); } }
-    if (!o.waPorDecision) waEnviar_(p.telefono, asunto + '\n\n' + texto);
+    if (p.email) { try { listo('correo', correo_(p.email, asunto, texto, o.enlace)); } catch (e) { console.error('escalar email: ' + e); } }
+    if (!o.waPorDecision) listo('wa', waEnviar_(p.telefono, asunto + '\n\n' + texto));
   });
+  return sale;
 }
 function avisarRojo_(ctx, asunto, texto, sinWa) {
   const conv = String((ctx && (ctx.resId || ctx.conv_id)) || '');   // privado.js: una conversación privada solo se le avisa al principal
-  if (typeof chicoRojoYa_ === 'function') { if (chicoRojoYa_(ctx, texto, sinWa)) return; chicoRojoAnotar_(ctx); }   // el mismo mensaje ya avisó sin esperar a la IA (agentechico.js)
+  if (typeof chicoRojoYa_ === 'function') { if (chicoRojoYa_(ctx, asunto, texto, sinWa)) return; chicoRojoAnotar_(ctx); }   // el mismo mensaje ya avisó sin esperar a la IA (agentechico.js)
   if (sinWa) { pushA_(null, asunto, texto, '', { origen: 'rojo', nivel: 2, conv: conv }); return; }   // seguimiento de un ROJO ya avisado: no repite el WhatsApp
   /* Escalado (#446 T6): el WhatsApp a quien está de turno lo lleva el aviso del caso, con sus botones A/B/C (decisiones.js,
      en la misma pasada de procesarCola). Aquí solo salen el push y el correo; si el caso ya estaba abierto, todo como antes. */
@@ -3081,26 +3094,31 @@ function hubSetEscalamiento_(lista) {
 }
 
 /* conv: la conversación de la que se avisa. Privada (privado.js): el correo va al principal y el WhatsApp solo a su número. */
+/* → { ok, correo, wa }: qué salió. */
 function notificar_(whatsapp, asunto, texto, conv) {
   texto = acortarEnTexto_(String(texto || ''), 'aviso');   // los enlaces largos salen cortos (enlaces.js)
   if (whatsapp && !privadoWa_(conv, whatsapp)) whatsapp = '';
   if (whatsapp && waPrincipalEs_(whatsapp)) whatsapp = '';   // al principal, avisos solo en la app (Decisión 025)
+  const sale = { ok: false, correo: false, wa: false };   // qué canal salió de verdad
   try {
     const email = privadoCorreo_(conv, CFG.EMAIL_ALERTAS || Session.getEffectiveUser().getEmail());
-    if (email) correo_(email, asunto, texto);
+    if (email) sale.correo = (correo_(email, asunto, texto) || {}).ok === true;
   } catch (e) { console.error('email: ' + e); }
 
   const p = PropertiesService.getScriptProperties();
   const token = p.getProperty('WA_TOKEN'), phoneId = p.getProperty('WA_PHONE_ID');
-  if (!token || !phoneId || !whatsapp) return;
+  sale.ok = sale.correo;
+  if (!token || !phoneId || !whatsapp) return sale;
   try {
     const r = uf_('https://graph.facebook.com/v21.0/' + phoneId + '/messages', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + token },
       payload: JSON.stringify({ messaging_product: 'whatsapp', to: whatsapp.replace(/\D/g, ''), type: 'text', text: { body: texto.slice(0, 4000) } })
     });
-    if (r.getResponseCode() >= 300) console.error('WhatsApp ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+    if (r.getResponseCode() < 300) sale.ok = sale.wa = true;
+    else console.error('WhatsApp ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
   } catch (e) { console.error('WhatsApp: ' + e); }
+  return sale;
 }
 
 /* ═══════════════════════════════ 7. HOJAS ═══════════════════════════════ */

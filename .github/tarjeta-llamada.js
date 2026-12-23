@@ -177,7 +177,7 @@ const INBOX = [{ conv_id: 'r-1', codigo: 'HM4K2Q9XAB', huesped: 'Mariana López'
 { const src = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), f = src.slice(src.indexOf('function agEjecutar_'));
   ok(/tvCandidata_\('conversacion'/.test(f) && /tvCandidata_\('apartamento'/.test(f) && /tvCandidata_\('reserva'/.test(f), '7 · agEjecutar_ deja las tres candidatas');
   const voz = fs.readFileSync(path.join(DIR, 'vozcierre.js'), 'utf8');   // el cierre de la secretaria (vozSecretariaCerrar_)
-  ok(/tvCerrar_\(b\.conv_id, esApp, conf\)/.test(voz) && /opGuardar_\(adm, 'alma', 'llamada', r\.respuesta, r\.hechas, turno\.clas, tv \? tv\.celda : ''\)/.test(voz), '7 · vozSecretaria_ cierra la tarjeta y la guarda en la fila de la llamada');
+  ok(/tvCerrar_\(b\.conv_id, esApp, conf\)/.test(voz) && /opGuardar_\(adm, 'alma', 'llamada', r\.respuesta, r\.hechas, turno\.clas, tv \? tv\.celda : '', r\.ui \|\| null\)/.test(voz), '7 · vozSecretaria_ cierra la tarjeta y la guarda en la fila de la llamada');
 }
 
 /* 8 · tablero bento de la reserva */
@@ -301,7 +301,7 @@ const INBOX = [{ conv_id: 'r-1', codigo: 'HM4K2Q9XAB', huesped: 'Mariana López'
   ok(X.tvSinTel_('Lobby (+502 5555 1234) 24h') === 'Lobby 24h' && X.tvSinTel_('Recepción WhatsApp: 55551234') === 'Recepción' && X.tvSinTel_('Nivel 3, apto 1203') === 'Nivel 3, apto 1203', '9 · los teléfonos se quitan y los números cortos quedan');
   /* agEjecutar_ deja la candidata del edificio sin cambiar lo que devuelve ver_propiedad */
   const src = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), vp = src.slice(src.indexOf("case 'ver_propiedad'"), src.indexOf("case 'codigo_acceso'"));
-  ok(/edifP = exactaP \? null : tvEdificioDe_\(inp\.propiedad, \[\], todasP\)/.test(vp) && /if \(edifP\) tvCandidata_\('edificio'/.test(vp) && /return \{ propiedad: hitP\.property_name, campos: plano \};/.test(vp) && /return \{ error: 'No encontré esa propiedad exacta\.', opciones: opP \};/.test(vp),
+  ok(/edifP = exactaP \? null : tvEdificioDe_\(inp\.propiedad, \[\], todasP\)/.test(vp) && /if \(edifP\) tvCandidata_\('edificio'/.test(vp) && /var outP = \{ propiedad: hitP\.property_name, campos: plano \};/.test(vp) && /return outP;/.test(vp) && /return \{ error: 'No encontré esa propiedad exacta\.', opciones: opP \};/.test(vp),
     '9 · ver_propiedad deja la candidata del edificio y devuelve lo mismo de antes');
   /* el acomodo de la app */
   const html = fs.readFileSync(path.join(DIR, '..', 'alma', 'inicio.html'), 'utf8');

@@ -1,6 +1,6 @@
 ---
 name: equipo-menu-arriba
-description: "Equipo Menú de arriba de Spacio AM: mejora continua de la Barra de arriba del inicio (Tarjeta de la hora, el saludo, Archivos, Navegador y Ajustes) y de las pestañas de arriba del Centro de mando. Úsalo cuando un pedido toca cómo se ve, se mueve o reacciona el menú de arriba, o para su ronda de mejora: revisa, encuentra efectos nuevos, propone con banco A/B/C y entrega lo invisible en un PR corto."
+description: "Equipo Menú de arriba de Spacio AM: mejora continua de la Barra de arriba del inicio (Tarjeta de la hora, el saludo, Archivos, Notas y Ajustes) y de las pestañas de arriba del Centro de mando. Úsalo cuando un pedido toca cómo se ve, se mueve o reacciona el menú de arriba, o para su ronda de mejora: revisa, encuentra efectos nuevos, propone con banco A/B/C y entrega lo invisible en un PR corto."
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 

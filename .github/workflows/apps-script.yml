@@ -37,19 +37,7 @@ jobs:
         run: |
           set -e
           for f in apps-script/*.js; do cp "$f" /tmp/x.js; node --check /tmp/x.js; done
-          python3 - <<'EOF'
-          import re, glob, collections, sys
-          d = collections.defaultdict(list)
-          for f in glob.glob('apps-script/*.js'):
-              for i, l in enumerate(open(f, encoding='utf-8')):
-                  m = re.match(r'(?:function\s+([A-Za-z_$][\w$]*)|(?:var|let|const)\s+([A-Za-z_$][\w$]*))', l)
-                  if m: d[m.group(1) or m.group(2)].append(f + ':' + str(i + 1))
-          dup = {k: v for k, v in d.items() if len(v) > 1}
-          if dup:
-              for k, v in dup.items(): print('::error::Nombre declarado dos veces: ' + k + ' → ' + ', '.join(v))
-              sys.exit(1)
-          print('Sin nombres duplicados.')
-          EOF
+          python3 .github/nombres-repetidos.py
 
       - name: Dónde se publica
         # Desde el corte a alma@ (docs/specs/traslado-workspace.md) el Hub ya no se publica con clasp ni con la cuenta vieja:

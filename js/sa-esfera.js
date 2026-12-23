@@ -249,6 +249,7 @@
     if (bt) bt.disabled = true;
     esfera(op, Object.assign({ id: b.id }, extra)).then(function (r) {
       if (!r || !r.ok) { if (bt) bt.disabled = false; decir((r && r.error) || "No pude guardar la decisión."); return; }
+      if (op === "elegir" || (extra && extra.si === true)) try { if (w.SANav && SANav.sonido) SANav.sonido("clave"); } catch (e) {}   // la decisión ya llegó al Hub: botón clave (Sonidos de Alma; Decisión 158 (docs/decisiones/158-sonidos-de-alma.md))
       cerrarHoja(); if (r.dice) decir(r.dice); recibir(r.esferas);
     });
   }
@@ -296,12 +297,29 @@
     ag.forEach(function (a) {
       var toca = /^(persona|pago|aprobacion)$/.test(a.espera || "") || !!a.pausa, col = w.AlmaCuatroColores ? w.AlmaCuatroColores.punto(a.color || a.rol) : "";
       var v = d.createElement("div"); v.className = "esf-v"; v.setAttribute("data-rol", a.rol || ""); v.setAttribute("data-e", toca || a.pide ? "toca" : a.estado === "trabajando" ? "trabaja" : "quieto"); if (col) v.style.setProperty("--c", col);
-      v.innerHTML = '<div class="esf-v-bar"><i></i><span class="esf-v-url"></span></div><button type="button" class="esf-v-pag"><b></b><span></span></button><span class="esf-v-pil"><i></i><span></span></span>';
+      v.innerHTML = '<div class="esf-v-bar"><i></i><span class="esf-v-url"></span></div><button type="button" class="esf-v-pag"><b></b><span></span></button><span class="esf-v-pil"><span class="esf-v-q"></span></span>';
+      /* su punto es la pieza de Los 4 (Una pieza por cosa, Decisión 136): el mismo dibujo de la isla, en su estado */
+      if (w.SAPiezas && w.SAPiezas.los4) v.querySelector(".esf-v-pil").insertBefore(w.SAPiezas.los4(a.color || a.rol, { tam: "pequeno", estado: a.estado === "trabado" ? "trabado" : toca || a.pide ? "te_toca" : a.estado === "trabajando" ? "trabaja" : "descansa", claro: true }), v.querySelector(".esf-v-q"));
       v.querySelector(".esf-v-url").textContent = a.sitio || a.url || "Navegador";
       v.querySelector(".esf-v-pag b").textContent = a.titulo || a.nombre || "";
       v.querySelector(".esf-v-pag span").textContent = toca ? (a.pausa && a.pausa.aviso) || "Te toca a ti en esta pantalla." : a.paso || "";
-      v.querySelector(".esf-v-pil span").textContent = (a.nombre || a.rol) + " · " + (toca || a.pide ? "te toca" : a.estado === "trabajando" ? "trabajando" : a.estado || "");
+      v.querySelector(".esf-v-q").textContent = (a.nombre || a.rol) + " · " + (toca || a.pide ? "te toca" : a.estado === "trabajando" ? "trabajando" : a.estado || "");
       v.querySelector(".esf-v-pag").addEventListener("click", verNavegador);
+      /* La cola del carril, B · «Un renglón bajo cada pestaña» (Juan lo eligió en Pruebas; specs/2026-12-13-cola-del-carril,
+         T4): el sello sobre la página que te espera y abajo lo que sigue en esa pestaña (sigue, de sesSigueEn_). */
+      if (toca || a.pide) {
+        v.querySelector(".esf-v-q").textContent = (a.nombre || a.rol) + " · " + (a.estado === "trabado" ? "trabada" : a.pausa ? "te toca" : "espera tu sí");
+        var se = d.createElement("em"); se.className = "esf-v-sello"; se.textContent = a.estado === "trabado" ? "Trabada" : a.pausa ? "Te toca a ti" : "Espera tu sí";
+        v.querySelector(".esf-v-pag").appendChild(se);
+      }
+      var sg = Array.isArray(a.sigue) ? a.sigue : [], pie;
+      if (a.rol === "coordinador") pie = { k: "Cola", t: (x.vista && x.vista.pendiente) || "vacía", vacio: !(x.vista && x.vista.pendiente) };
+      else if (toca || a.pide) pie = sg.length ? { k: "Luego", t: sg[0], n: sg.length - 1 } : { k: "Vuelve", t: "al frente con tu sí" };
+      else pie = sg.length ? { k: "Sigue", t: sg[0], n: sg.length - 1 } : { k: "Sigue", t: "nada", vacio: true };
+      var pe = d.createElement("div"); pe.className = "esf-v-pie" + (pie.vacio ? " vacio" : "");
+      pe.innerHTML = "<small></small><span></span>"; pe.querySelector("small").textContent = pie.k; pe.querySelector("span").textContent = pie.t;
+      if (pie.n > 0) { var mas = d.createElement("em"); mas.textContent = "+" + pie.n; pe.appendChild(mas); }
+      v.appendChild(pe);
       if (toca) {
         var s = d.createElement("button"); s.type = "button"; s.className = "esf-v-sigue"; s.textContent = "Listo, sigue";
         s.addEventListener("click", function () {
@@ -486,19 +504,24 @@
     ".esf-v-bar{flex:none;display:flex;align-items:center;gap:6px;padding:5px 7px;background:#F3F1EE;border-bottom:1px solid #ECE8E3}",
     ".esf-v-bar i{width:18px;height:7px;border-radius:4px;background:#D9D4CE;flex:none}",
     ".esf-v-url{flex:1;min-width:0;text-align:center;font-size:11px;color:#57524D;background:#fff;border-radius:999px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".esf-v-pag{flex:1;min-height:0;border:0;background:none;text-align:left;padding:8px 10px 34px;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}",
+    ".esf-v-pag{position:relative;flex:1;min-height:0;border:0;background:none;text-align:left;padding:8px 10px 34px;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}",
     ".esf-v-pag b{font-weight:600;font-size:13px}",
     ".esf-v-pag span{font-size:12px;color:#77716C}",
-    ".esf-v-pil{position:absolute;right:6px;bottom:6px;display:inline-flex;align-items:center;gap:5px;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F3F1EE}",
-    ".esf-v-pil i{width:7px;height:7px;border-radius:50%;background:var(--c,#999);flex:none}",
-    ".esf-v[data-e=trabaja] .esf-v-pil i{animation:esf-late 1.2s ease-in-out infinite}",
-    ".esf-v[data-e=toca]{border-color:var(--cuatro-azul);box-shadow:0 0 0 2px var(--cuatro-azul)}",
-    ".esf-v[data-e=toca] .esf-v-pil{background:var(--cuatro-azul);color:#fff}",
-    ".esf-v-pide{position:absolute;left:8px;right:8px;bottom:6px;display:flex;gap:8px;justify-content:flex-start}",
+    ".esf-v-pil{position:absolute;right:6px;bottom:30px;display:inline-flex;align-items:center;gap:5px;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F3F1EE}",
+    ".esf-v[data-e=toca]{border-color:#B3553E}",
+    ".esf-v[data-e=toca] .esf-v-pag span{display:none}",
+    /* B · el sello sobre la página que te espera y el renglón de abajo con lo que sigue en esa pestaña */
+    ".esf-v-sello{position:absolute;right:8px;bottom:36px;transform:rotate(-4deg);font-style:normal;padding:2px 8px;border:2px solid #B3553E;border-radius:7px;background:rgba(255,255,255,.92);color:#B3553E;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}",
+    ".esf-v-pie{flex:none;display:flex;align-items:center;gap:6px;min-height:24px;padding:2px 8px;background:#F7F4F0;border-top:1px solid #ECE8E3;font-size:11px;line-height:1.25;color:#57524D;white-space:nowrap;overflow:hidden}",
+    ".esf-v-pie small{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#B3553E}",
+    ".esf-v-pie span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}",
+    ".esf-v-pie em{flex:none;font-style:normal;font-weight:700;padding:0 5px;border-radius:999px;background:#E9E4DD}",
+    ".esf-v-pie.vacio{color:#A39C95}",
+    ".esf-v-pide{position:absolute;left:8px;right:8px;bottom:30px;display:flex;gap:8px;justify-content:flex-start}",
     ".esf-v-pide button{min-height:36px;border:0;border-radius:999px;padding:0 14px;background:var(--cuatro-azul);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}",
     ".esf-v-pide button.no{background:#F3F1EE;color:#57524D}",
     ".esf-v-pide button:disabled{opacity:.55}",
-    ".esf-v-sigue{position:absolute;left:8px;bottom:6px;min-height:32px;border:0;border-radius:999px;padding:0 12px;background:var(--cuatro-azul);color:#fff;font:700 12px Montserrat,system-ui,sans-serif;cursor:pointer}",
+    ".esf-v-sigue{position:absolute;left:8px;bottom:30px;min-height:32px;border:0;border-radius:999px;padding:0 12px;background:var(--cuatro-azul);color:#fff;font:700 12px Montserrat,system-ui,sans-serif;cursor:pointer}",
     ".esf-v.zoom .esf-v-pag{justify-content:center}",
     ".esf-v-zona{box-sizing:border-box;transform-origin:50% 40%;display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto;max-width:340px;width:100%;padding:12px 14px;border-radius:14px;background:#fff;box-shadow:0 0 0 2px var(--cuatro-azul),0 0 0 600px rgba(46,45,44,.08);text-align:center}",
     ".esf-v-zona small{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#B3553E}",
@@ -519,7 +542,7 @@
     ".esf-m-ped{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 0}",
     ".esf-m-ped .pestado{color:#6B655F;max-width:150px;font-size:12px}",
     "@media (max-width:640px){.esf-mesa{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}.esf-m-vs{flex-direction:row;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory}.esf-v{flex:0 0 82%;scroll-snap-align:start}}",
-    "@media (prefers-reduced-motion: reduce){.esf .aro,.esf .mat,.esf-dicho .mic,.esf-v-pil i{animation:none!important}.esf-hoja,.esf-velo,.esf-mesa,.esf-dicho{transition:none!important}}"
+    "@media (prefers-reduced-motion: reduce){.esf .aro,.esf .mat,.esf-dicho .mic{animation:none!important}.esf-hoja,.esf-velo,.esf-mesa,.esf-dicho{transition:none!important}}"
   ].join("\n");
 
   function montar() {

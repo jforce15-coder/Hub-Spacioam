@@ -43,6 +43,10 @@ function publicarKvTipo_(f) { return f === PUBLICAR_KV_AASA_ ? 'application/json
                                         comprobación de .github/publicar-paginas.py); con marcar, si todo subió, anota `sha`;
    · { sha, lista:1 }                → los archivos servidos en `sha` (para que la comprobación compare lo servido);
    · { estado:1 }                    → { bueno }: el último publicado entero.
+   · { donde:1, tiene_llave }        → { donde, bueno, kv }: ¿sube GitHub o el Hub? (cupoDonde_, Decisión 133). Con el cupo
+                                        de Google en 40 % o más y la llave de Cloudflare en los secretos de GitHub, el workflow
+                                        sube él mismo (.github/cupo_kv.py) y el Hub no gasta una llamada por archivo;
+   · { sha, marcar_github:1 }        → GitHub ya subió todo lo de `sha`: el Hub solo lo anota (una llamada, la comparación).
    → { ok, subidos, archivos, errores, faltan, desde }. Decisión 006 (docs/decisiones/006-hub-desde-kv.md). */
 function publicarKv_(b) {
   b = b || {};
@@ -50,8 +54,12 @@ function publicarKv_(b) {
   if (!paraAlmaLlaveIgual_(String(b.llave || ''), llave)) return { ok: false, error: 'llave incorrecta' };
   var p = PropertiesService.getScriptProperties();
   if (b.estado) return { ok: true, bueno: String(p.getProperty(PUBLICAR_KV_BUENO_) || '') };
+  if (b.donde) return publicarKvDonde_(b, 'publicarKv_', { bueno: String(p.getProperty(PUBLICAR_KV_BUENO_) || ''), prefijo: PUBLICAR_KV_V_ });
+  if (b.fallo_github) { cupoGithubAnotar_('kv_hub', { fallo: true, sin_llave: !!b.sin_llave }); return { ok: true }; }   // GitHub no pudo: el Hub sube
   var sha = String(b.sha || ''), antes = String(b.antes || '');
   if (!PUBLICAR_KV_SHA_RE_.test(sha)) return { ok: false, error: 'sha' };
+  /* GitHub subió bien: «listo». sin_probar: no había nada que subir y no se pudo confirmar la llave; anota el commit, no el «listo». */
+  if (b.marcar_github) { if (!b.sin_probar) cupoGithubAnotar_('kv_hub', { ok: true }); return { ok: true, marcado: publicarKvMarcar_(sha), sha: sha }; }
   if (b.lista) {
     var arbol = publicarKvArbol_(sha);
     return arbol ? { ok: true, sha: sha, archivos: Object.keys(arbol).sort() } : { ok: false, error: 'GitHub no dio el árbol de ' + sha.slice(0, 7) };
@@ -170,4 +178,57 @@ function publicarKvLote_(tok, repo, prefijo, archivos, plazo) {
   });
   enviar();
   return { subidos: subidos, errores: errores, faltan: faltan };
+}
+
+/* ── GitHub sube a KV (Juan, 18-dic-2026: «si ya estamos al límite, mejor que todo se ejecute por GitHub, que es gratis») ──
+   Subir a KV costaba una llamada de Google por archivo (pedirle el archivo a GitHub) más la de Cloudflare: el 18-dic,
+   ~1 000 al día entre el Hub y las web apps. GitHub ya tiene los archivos: con la llave de Cloudflare en sus secretos
+   (CLOUDFLARE_KV_TOKEN) los sube él (.github/cupo_kv.py) y el Hub solo anota el commit. Quién sube lo decide cupoDonde_
+   (cupodonde.js): con el cupo bajo, el Hub como siempre. El workflow dice en cada pregunta si tiene la llave; sin ella, el
+   Hub sigue subiendo. Al workflow que pregunta se le deja probar; el Hub solo le deja el trabajo (pubSoloRevisar_) si GitHub
+   subió bien hace poco (cupoGithubListo_). Si GitHub falla, lo dice (fallo_github / fallo) y el Hub vuelve a subir.
+   Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
+function publicarKvDonde_(b, tarea, extra) {
+  cupoGithubAnotar_(CUPO_TAREAS_[tarea][1], { llave: !!b.tiene_llave });   // kv_hub o kv_web: cada camino con su estado
+  var d = cupoDondeHoy_(tarea, true);
+  return Object.assign({ ok: true, donde: d.donde, por: d.por, kv: { cuenta: PUBLICAR_KV_CUENTA_, espacio: PUBLICAR_KV_ESPACIO_ }, tipos: PUBLICAR_KV_TIPOS_ }, extra || {});
+}
+/* doPost { publicar:'web', llave, … } desde .github/workflows/publicar-web.yml:
+   · { donde:1, tiene_llave } → { donde, apps: { hola: { repo, v, sha } }, dueno }: lo último publicado de cada web app;
+   · { marcar: { hola: sha } }  → GitHub subió esas apps enteras: el Hub anota sus commits (sin llamadas) y borra los fallos
+                                   de esas apps (solo de esas);
+   · { marcar: {}, ok:1 }       → al final de una corrida en que ninguna app falló (o Cloudflare confirmó la llave y no había
+                                   cambios): GitHub está listo para las web apps (kv_web);
+   · { fallo:1, apps, sin_llave } → GitHub no pudo subir esas apps (401/403: sin_llave): el Hub vuelve a subir. */
+function pubWebApi_(b) {
+  b = b || {};
+  var llave = paraAlmaAvisoLlave_(); if (!llave) return { ok: false, error: 'el Hub no tiene la llave compartida' };
+  if (!paraAlmaLlaveIgual_(String(b.llave || ''), llave)) return { ok: false, error: 'llave incorrecta' };
+  var p = PropertiesService.getScriptProperties(), antes = {}; try { antes = JSON.parse(p.getProperty(PUB_WEB_PROP_) || '{}') || {}; } catch (e) {}
+  if (b.donde) {
+    var apps = {}; Object.keys(PUB_WEB_).forEach(function (k) { apps[k] = { repo: PUB_WEB_[k].repo, v: PUB_WEB_[k].v, sha: String(antes[k] || '') }; });
+    return publicarKvDonde_(b, 'pubWebRevisar_', { apps: apps, dueno: pubSoloDueno_() });
+  }
+  if (b.marcar && typeof b.marcar === 'object') {
+    var hecho = cupoCandado_(function () {   // con el candado y la propiedad fresca: dos corridas no se pisan
+      var h = [], ya = {}; try { ya = JSON.parse(p.getProperty(PUB_WEB_PROP_) || '{}') || {}; } catch (e) {}
+      Object.keys(b.marcar).forEach(function (k) { var sha = String(b.marcar[k] || ''); if (PUB_WEB_[k] && PUBLICAR_KV_SHA_RE_.test(sha)) { ya[k] = sha; h.push(k); } });
+      if (h.length) p.setProperty(PUB_WEB_PROP_, JSON.stringify(ya));
+      return h;
+    });
+    hecho.forEach(function (k) { cupoGithubAnotar_('kv_web', { app_ok: k }); });
+    if (b.ok) cupoGithubAnotar_('kv_web', { ok: true });
+    return { ok: true, marcadas: hecho };
+  }
+  if (b.fallo) {
+    var malas = (Array.isArray(b.apps) ? b.apps : []).map(String).filter(function (k) { return !!PUB_WEB_[k]; });
+    cupoGithubAnotar_('kv_web', { fallo: true, apps: malas, sin_llave: !!b.sin_llave }); return { ok: true };
+  }
+  return { ok: false, error: 'pedido' };
+}
+/* Con el cupo alto y GitHub listo, el aviso de una app al unir ya no sube nada desde aquí: le pide a GitHub que lo haga
+   (una llamada en vez de una por archivo). Sin aviso, el workflow mira solo cada 30 min. */
+function pubWebDespachar_() {
+  var r = paraAlmaGh_('POST', '/repos/' + pubSoloDueno_() + '/' + PUB_SOLO_HUB_ + '/dispatches', { event_type: 'publicar-web' });
+  return { ok: !!(r && r.code === 204), github: true };
 }

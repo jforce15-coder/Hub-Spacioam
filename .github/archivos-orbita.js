@@ -97,6 +97,6 @@ const subir = (c, ses, nombre, texto) => c.ctx.archivoEnOrbita_(ses, { ok: true,
   ok(/archivosInteraccion_\(adm\.email, 'voz:' \+ convId\)/.test(vinc), '5 · cada llamada que empieza cuenta una vuelta (vozWebVincular_)');
   const nav = fs.readFileSync(path.join(RAIZ, 'js/sa-nav.js'), 'utf8'), ini = fs.readFileSync(path.join(RAIZ, 'alma/inicio.html'), 'utf8');
   ok(/adjuntar: function/.test(nav) && /san-adj/.test(nav) && /archivosOrbita/.test(nav), '5 · el chat deja el archivo cargado hasta el próximo mensaje (SANav.adjuntar) y cuenta el chat');
-  ok(/AlmaArchivos/.test(ini) && /id="b-arch"/.test(ini) && /id="b-nav"/.test(ini) && /addEventListener\("drop"/.test(ini), '5 · el inicio pinta los archivos en órbita, la Carpeta de archivos, el Navegador y recibe lo que se suelta');
+  ok(/AlmaArchivos/.test(ini) && /id="b-arch"/.test(ini) && /id="b-notas"/.test(ini) && /addEventListener\("drop"/.test(ini), '5 · el inicio pinta los archivos en órbita, la Carpeta de archivos, Notas y recibe lo que se suelta');
 }
 process.exit(fallo);

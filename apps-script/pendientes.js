@@ -10,7 +10,7 @@
    no frenar la respuesta) o por pendAvisar_ (encargos, Claude, correos, entregas, programados).
    Algunos traen tarjeta (un vuelo: ruta, fecha, aerolínea, precio) y acciones («Comprar» abre la página; Juan paga ahí).
    Hoja ALMA_PENDIENTES. */
-var PEND_CAB_ = ['id', 'ts', 'email', 'tipo', 'area', 'proyecto', 'titulo', 'resumen', 'detalle', 'tarjeta', 'acciones', 'estado', 'origen', 'ret_id', 'importancia', 'tema_id', 'motivo', 'repregunta'];   // tema_id: temas.js (#526) · motivo y repregunta: pendlimpieza.js (#567)
+var PEND_CAB_ = ['id', 'ts', 'email', 'tipo', 'area', 'proyecto', 'titulo', 'resumen', 'detalle', 'tarjeta', 'acciones', 'estado', 'origen', 'ret_id', 'importancia', 'tema_id', 'motivo', 'repregunta', 'contexto'];   // tema_id: temas.js (#526) · motivo y repregunta: pendlimpieza.js (#567)
 var PEND_HORA_ = 3600000;
 var PEND_TIPOS_ = ['atencion', 'aviso', 'hecho'];
 
@@ -112,16 +112,33 @@ function pendVueloUrl_(v) {
   return 'https://www.google.com/travel/flights?hl=es&curr=' + encodeURIComponent(v.moneda || 'USD') + '&q=' + encodeURIComponent('Vuelos de ' + a + ' a ' + b + (v.fecha ? ' el ' + v.fecha : '') + ' solo ida');
 }
 
+/* o.aviso: lo que el aviso de la app lleva además (tipo, titulo, datos): el resultado de Los 4 se abre solo (cuatrolanzar.js). */
 function pendCrear_(adm, c, o) {
   if (!c || c.tipo === 'nada') return null;
+  /* La decisión con su recomendada (mensajes.js, decisionContexto_): si trae contexto, completo o no se crea.
+     Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
+  var ctx = null;
+  if (c.contexto) { ctx = decisionContexto_(c.contexto); if (!ctx) { console.error('pendCrear_: contexto incompleto (qué pasó, el problema, qué necesito, opciones y la recomendada con su porqué) · ' + String(c.titulo || '').slice(0, 60)); return null; } }
+  /* Lo que siempre debe traer (contextoaprende.js): una decisión de promesa sale solo completa (promContextoCompleto_) y
+     toda decisión se revisa contra la lista de su tipo antes de entregarse. Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
+  if (ctx && o && o.origen === 'promesa' && c.tipo === 'atencion' && !/^promesa/.test(ctx.tipo || '')) { console.error('pendCrear_: una decisión de promesa sin lo que pidió, lo que prometimos, la regla y su lista (promContextoCompleto_) · ' + String(c.titulo || '').slice(0, 60)); return null; }
+  if (ctx && typeof contextoAntesDeEntregar_ === 'function') { try { ctx = decisionContexto_(contextoAntesDeEntregar_(ctx, { origen: o && o.origen, resumen: c.resumen, detalle: o && o.detalle, conv: c.tarjeta && c.tarjeta.envio && c.tarjeta.envio.conv })) || ctx; } catch (e) { console.error('pendCrear_ lista: ' + e); } }
+  /* Lo que pide algo y llega sin contexto se arma aquí, una vez (decisionpieza.js). Si el modelo dice
+     que no pide decidir nada, queda la marca sin_decision y sale en Notificaciones, pero sigue siendo «atencion»: como aviso
+     se borraría en una hora, y el modelo se puede equivocar con algo serio. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+  var marca = null;
+  if (!ctx && c.tipo === 'atencion' && typeof decisionOrigen_ === 'function') {
+    var dor = decisionOrigen_(c, o || {}); ctx = dor.ctx; marca = dor.marca;
+  }
+  if (ctx) { o = Object.assign({}, o || {}); o.aviso = Object.assign({ contexto: ctx }, o.aviso || {}); }
   var it = null, av = null;   // av: el aviso que quedó para la app (fila._aviso: spTarjeta_ sabe si hace falta la red)
   /* Lo que necesita a Juan también queda como tema por retomar (Alma empieza por ahí en la próxima llamada). */
   if (c.tipo === 'atencion' && o.push) {
-    try { it = retPoner_(adm, { texto: c.aviso || c.resumen, tema: c.titulo, detalle: o.detalle, importancia: c.importancia, origen: o.origen }); av = vozAvisoPoner_(adm, c.aviso || c.resumen, it && it.id, Object.assign(o.conf ? { resultado: true, conferencia: true, nivel: 1 } : { resultado: o.origen === 'segundo_plano' }, { pedidos: o.pedidos || [], origen: o.origen || '' })); } catch (e) { console.error('pendCrear_ aviso: ' + e); }
+    try { it = retPoner_(adm, { texto: c.aviso || c.resumen, tema: c.titulo, detalle: o.detalle, importancia: c.importancia, origen: o.origen }); av = vozAvisoPoner_(adm, c.aviso || c.resumen, it && it.id, Object.assign(o.conf ? { resultado: true, conferencia: true, nivel: 1 } : { resultado: o.origen === 'segundo_plano' }, { pedidos: o.pedidos || [], origen: o.origen || '' }, o.aviso || {})); } catch (e) { console.error('pendCrear_ aviso: ' + e); }
   }
   var fila = { id: 'pd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), ts: Date.now(), email: adm.email, tipo: c.tipo, area: c.area, proyecto: String(c.proyecto || '').slice(0, 60),
     titulo: tituloCorto_(c.titulo, 100), resumen: String(c.resumen || '').slice(0, 300), detalle: String(o.detalle || '').slice(0, 4000),
-    tarjeta: c.tarjeta ? JSON.stringify(c.tarjeta).slice(0, 1500) : '', acciones: JSON.stringify(c.acciones || []), estado: 'abierto', origen: o.origen || '', ret_id: it ? it.id : '', importancia: c.importancia || 2, tema_id: o.tema || '', motivo: '', repregunta: '' };
+    tarjeta: c.tarjeta ? JSON.stringify(c.tarjeta) : '', acciones: JSON.stringify(c.acciones || []), estado: 'abierto', origen: o.origen || '', ret_id: it ? it.id : '', importancia: c.importancia || 2, tema_id: o.tema || '', motivo: '', repregunta: '', contexto: ctx || marca ? JSON.stringify(ctx || marca) : '' };
   /* Lo que espera a Juan es un tema (temas.js): el del turno o uno propio que se cierra cuando la tarjeta se resuelve. */
   if (c.tipo === 'atencion' && !fila.tema_id) { try { fila.tema_id = temaCrear_(adm, { tipo: 'pendiente', titulo: fila.titulo, origen: 'pendiente', origen_id: fila.id, ultimo_paso: fila.resumen.slice(0, 200), espera: 'juan' }).id; } catch (e) { console.error('pendCrear_ tema: ' + e); } }
   /* Si la hoja no se puede escribir (candado ocupado), la notificación igual sale (25-nov-2026: antes se perdía todo). */
@@ -134,7 +151,7 @@ function pendCrear_(adm, c, o) {
      de la tarjeta; no entra al historial porque Notificaciones ya la muestra. */
   /* Solo avisa lo que TERMINÓ (segundo plano); lo demás queda en la tarjeta sin notificación (Juan, 2-nov: nada de «ya se envió»). */
   /* Lo que pidió en una llamada del modo conferencia se dice y suena siempre (nivel 1, salvo «Silencio»; Juan, 3-nov). */
-  if (c.tipo !== 'atencion' && o.origen === 'segundo_plano') { try { av = vozAvisoPoner_(adm, c.aviso || c.resumen || c.titulo, fila.id, Object.assign(o.conf ? { nivel: 1, historial: false, resultado: true, conferencia: true } : { nivel: 3, historial: false, resultado: true }, { pedidos: o.pedidos || [], origen: o.origen || '' })); } catch (e) { console.error('pendCrear_ aviso 3: ' + e); } }
+  if (c.tipo !== 'atencion' && o.origen === 'segundo_plano') { try { av = vozAvisoPoner_(adm, c.aviso || c.resumen || c.titulo, fila.id, Object.assign(o.conf ? { nivel: 1, historial: false, resultado: true, conferencia: true } : { nivel: 3, historial: false, resultado: true }, { pedidos: o.pedidos || [], origen: o.origen || '' }, o.aviso || {})); } catch (e) { console.error('pendCrear_ aviso 3: ' + e); } }
   if (av) fila._aviso = av;
   return fila;
 }
@@ -157,10 +174,12 @@ function pendResolver_(ses, id, o) {
   return { ok: true };
 }
 /* Cierra una tarjeta sin sesión (lo hace Alma sola, p. ej. una pregunta del chat que ya se respondió: chat.js). */
-function pendCerrar_(id) {
+/* motivo: quién la resolvió y cómo (se ve al tocar su notificación ya resuelta, pushdestino.js); sin él, la del chat.
+   Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md). */
+function pendCerrar_(id, motivo) {
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x || String(x.estado) !== 'abierto') return false;
   hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto'); try { pcSucio_(); } catch (e) {}
-  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue('ya se respondió en el chat'); } catch (e) {}
+  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(String(motivo || 'ya se respondió en el chat').slice(0, 200)); } catch (e) {}
   if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
   try { temaTarjetaResuelta_(x); } catch (e) { console.error('temaTarjetaResuelta_: ' + e); }
   return true;
@@ -190,18 +209,19 @@ function pendItems_(ses, adm, noti) {
     /* en Notificaciones, lo que es para leer o ya quedó listo se queda lo que dice su tipo (PEND_VENCE_H_: 3 días o 1) */
     var vivo = pendVivo_(x, ahora) || (noti && String(x.estado) === 'abierto' && x.tipo !== 'atencion' && ahora - x.ts < pendVenceH_(x) * 3600000);
     if (String(x.email).toLowerCase() !== String(adm.email).toLowerCase() || !vivo) return;
-    var tj = null, ac = []; try { tj = x.tarjeta ? JSON.parse(x.tarjeta) : null; } catch (e) {} try { ac = JSON.parse(x.acciones || '[]'); } catch (e) {}
+    var tj = null, ac = [], cx = null; try { tj = x.tarjeta ? JSON.parse(x.tarjeta) : null; } catch (e) {} try { ac = JSON.parse(x.acciones || '[]'); } catch (e) {}
+    try { cx = x.contexto ? JSON.parse(x.contexto) : null; } catch (e) {} if (cx && !cx.pasaba) cx = null;   // una marca de decisionpieza.js no es contexto · qué pasó · el problema · la recomendada (decisionContexto_)
     /* Una pregunta que trae opciones en el texto se contesta en un toque, como la del chat (#567, js/sa-nav.js). */
     if (!tj && x.tipo === 'atencion') { var ops = pendOpcionesDe_(x); if (ops.length >= 2) tj = { tipo: 'pregunta', opciones: ops, esfera: '', subcategoria: x.proyecto || '' }; }
-    items.push({ id: String(x.id), fuente: 'alma', seccion: PEND_SECCION_[x.tipo] || 'leer', area: x.area, proyecto: x.proyecto, titulo: x.titulo, resumen: x.resumen,
+    items.push({ id: String(x.id), fuente: 'alma', seccion: pendEncargoSoloAvisa_(x) ? 'leer' : PEND_SECCION_[x.tipo] || 'leer', area: x.area, proyecto: x.proyecto, titulo: x.titulo, resumen: x.resumen,
       detalle: x.detalle, tarjeta: tj, acciones: ac, ts: x.ts, importancia: Number(x.importancia) || 2, resolver: x.tipo === 'atencion', responder: x.tipo === 'atencion', resultado: x.origen === 'segundo_plano',
-      nivel: pendNivel_(x) });
+      nivel: pendNivel_(x), origen: x.origen || '', contexto: cx || undefined, recomendada: cx && cx.recomendada ? cx.recomendada.texto : undefined });
   });
   /* Lo que Alma está vigilando (vigilancias.js): «Vigilando: …» con «Dejar de vigilar». */
-  try { if (!noti) vigTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ vigilancias: ' + e); }
+  try { vigTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ vigilancias: ' + e); }
   /* Registro de proyectos (registro.js): lo de una sesión de Claude Code que espera a Juan, una tarjeta por proyecto en su
      esfera. Lo de Claudio de la app no: ya tiene su tarjeta de microproyecto. */
-  try { if (!noti) regTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ proyectos: ' + e); }
+  try { regTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ proyectos: ' + e); }
   /* Lo de Claude y los cambios abiertos: Propósito · Desarrollo */
   /* Una sola vez por minuto como mucho, compartida con Notificaciones y el Modo compañero: es lo que va a GitHub (pendcache.js). */
   var claude = []; try { var rc = pcDesarrollo_(ses, adm); claude = rc && rc.ok ? rc.lista : []; } catch (e) { console.error('pendientesTodo_ claude: ' + e); }
@@ -209,15 +229,18 @@ function pendItems_(ses, adm, noti) {
     var sec = pendDesarrolloSeccion_(p);
     items.push({ id: p.id, fuente: p.pr ? 'pr' : 'claude', seccion: sec, area: 'proposito', proyecto: 'Desarrollo', titulo: p.titulo, resumen: p.resumen, etiqueta: p.fecha, estado: p.estado,
       pasos: p.pasos, pregunta: p.pregunta, original: p.original, enlaces: p.enlaces, unir: p.unir, progreso: p.progreso, ts: 0, importancia: 2, hecho: !p.pr,
-      tarjeta: p.tarjeta || null, ajustes: p.ajustes || null, micro: p.micro || '', modelo: p.modelo || '',
+      tarjeta: p.tarjeta || null, contexto: p.contexto || undefined, recomendada: p.contexto && p.contexto.recomendada ? p.contexto.recomendada.texto : undefined, ajustes: p.ajustes || null, micro: p.micro || '', modelo: p.modelo || '',
       responder: !p.pr && (p.estado === 'pregunta' || p.estado === 'fallo') });
   });
+  /* Solo entra a Decidir lo que se puede decidir ahí mismo: qué pasa y sus opciones (decisionpieza.js). Lo demás, a
+     Notificaciones. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+  if (typeof decisionRepartir_ === 'function') decisionRepartir_(items);
   /* Cada pregunta con opciones lleva su superficie pend:<id> (A2UI v1.0, ui.js): la pinta SAUi y su respuesta vuelve como
      action pendiente.responder con la opción exacta. Las opciones salen de su tarjeta o, si no trae, de lo que dijo Claudio. */
   items.forEach(function (it) {
     if (!it.responder) return;
     try {
-      var ops = it.tarjeta && it.tarjeta.tipo === 'pregunta' ? it.tarjeta.opciones || [] : [];
+      var ops = it.decision ? it.decision.opciones.map(function (o) { return o.texto; }) : it.tarjeta && it.tarjeta.tipo === 'pregunta' ? it.tarjeta.opciones || [] : [];
       if (!ops.length && it.estado === 'pregunta' && it.original) { var co = chatOpciones_(it.original); if (co) ops = co.opciones; }
       var sup = uiPendiente_(it.id, it.pregunta || it.titulo, ops); if (sup) it.ui = sup;
     } catch (e) { console.error('pendItems_ ui: ' + e); }
@@ -226,11 +249,12 @@ function pendItems_(ses, adm, noti) {
 }
 /* Desarrollo en Pendientes (Juan, 17-nov-2026, pc1794936657400): «Claudio recibe la instrucción, valida y publica
    directamente». Un cambio listo, por unir, que choca o cuya publicación falló NO es un pendiente de Juan: lo une y lo
-   arregla Claudio. Solo es pendiente lo que pide algo explícito de Juan: Claudio pregunta, o Claudio no pudo y necesita
-   que le diga cómo seguir (un PR suelto de GitHub que falla o choca no cuenta: es de Claudio). Lo demás va a
-   Notificaciones (publicado → «Listo hoy»; en trabajo, listo o publicando → «Para leer»). */
+   arregla Claudio. Solo es pendiente lo que pide algo explícito de Juan: Claudio pregunta. «Claudio no pudo» es técnico y no
+   es de Juan (22-dic-2026: 39 de 46 cosas que «lo esperaban» eran eso); si lo que falta solo lo da él, llega como pregunta
+   (decisionFalloTecnico_). Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md). Lo demás va a Notificaciones
+   (publicado → «Listo hoy»; en trabajo, sin terminar, listo o publicando → «Para leer»). */
 function pendDesarrolloSeccion_(p) {
-  if (p.estado === 'pregunta' || (p.estado === 'fallo' && !p.pr)) return 'atencion';
+  if (p.estado === 'pregunta') return 'atencion';
   return p.estado === 'publicado' ? 'listo' : 'leer';
 }
 var PEND_ORDEN_ = function (a, b) { return (b.importancia - a.importancia) || (b.ts - a.ts); };
@@ -248,10 +272,180 @@ function pendientesTodo_(ses, v) {
     var items = pendItems_(ses, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_);
     /* Pruebas guiadas (#1063, pruebaguiada.js): aparte, en su pestaña. No entran en items, areas ni total: ni el número,
        ni el arco de esferas, ni el globo las cuentan. */
-    var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pruebaTarjetas_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
+    var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pendPruebasDeJuan_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
     proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
-    return { ok: true, areas: pendAreas_(items), proyectos: proyectoGrupos_(items.concat(pruebas.lista || [])), total: items.length, atencion: items, leer: [], listo: [], pruebas: pruebas };
+    items.concat(pruebas.lista || []).forEach(pendVestir_);
+    items = pendAgrupar_(items);
+    var respondidas = []; try { respondidas = pendRespondidas_(); } catch (e) { console.error('pendientesTodo_ respondidas: ' + e); }
+    return { ok: true, areas: pendAreas_(items), proyectos: proyectoGrupos_(items.concat(pruebas.lista || [])), total: pendParaTiTarjetas_(items).length, atencion: items, leer: [], listo: [], pruebas: pruebas, respondidas: respondidas };
   });
+}
+/* El CTA de cada tarjeta de «Lo que necesito de ti» (Juan, 17-dic-2026: «tiene que estar súper claro cuál es el CTA que tú
+   necesitas de mí»): un verbo que dice qué hacer. Puro (lo prueba .github/pendientes-para-ti.js); la app lo pinta en grande. */
+function pendCta_(x) {
+  x = x || {}; var tj = x.tarjeta || {}, ops = tj.tipo === 'pregunta' ? tj.opciones || [] : [], url = ((x.acciones || [])[0] || {}).url || '';
+  if (x.tipo === 'elegir') return 'Mira la prueba y elige';
+  if (x.tipo_tarjeta === 'desbloquear') return /ajustes-llaves|llaves/i.test(url + ' ' + (x.resumen || '')) ? 'Pon la llave' : 'Hazlo tú';
+  if (x.tipo_tarjeta === 'revisar') return 'Revisa y aprueba';
+  if ((x.unir || []).length) return 'Di «une»';
+  if (tj.tipo === 'vuelo' || tj.precio) return 'Decide la compra';
+  if (ops.length >= 2 || x.ui) return 'Elige una';
+  if (x.responder) return 'Responde';
+  if (x.resolver) return 'Avísame cuando esté';
+  return 'Revísalo';
+}
+/* Lo que pinta la tarjeta de «Para ti»: su CTA y su título corto (4 palabras o menos, en una línea, nunca con «…»:
+   Juan, 17-dic-2026). Si ya trae uno (el del proyecto o el guion.titulo de la prueba), se queda; si no, tituloEnCuatro_
+   del título (pruebaguiada.js, la única regla). Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). */
+function pendVestir_(x) {
+  x.cta = pendCta_(x);
+  /* «Ticket T-3898 listo» no dice qué es: el título corto sale de lo que se encargó (Decisión 076). */
+  x.titulo_corto = x.titulo_corto && tituloValidar_(x.titulo_corto).ok ? x.titulo_corto : tituloEnCuatro_(String(x.titulo || '').replace(/^Ticket T-\w+ listo\s*·\s*(?=\S)/, ''));
+  return x;
+}
+/* ── «Ya respondiste» (Juan, 17-dic-2026: «si yo ya tomé una decisión, ya elegí, en la tarjeta debería verse muy claro… como
+   leído»): lo que Juan contestó HOY, venga de donde venga (la tarjeta, la prueba A · B · C, la voz o el chat). Una sola fuente:
+   los ajustes de Juan en el registro (su respuesta, o la anotaciones.eleccion de la prueba) y, para las tarjetas de Alma y de
+   Claudio, lo que pasó por pendResponderAnotado_. La app las pinta leídas con una sola pieza (pvLeida) y el número del botón
+   no las cuenta. Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). ── */
+var PEND_RESP_ = 'PEND_RESPONDIDAS';
+function pendDia_(ts) { return Utilities.formatDate(new Date(Number(ts) || 0), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+/* Puro: el texto grande de una respuesta. Elección de prueba: «Elegiste B · Lista»; lo demás: «Respondiste: …». */
+function pendRespTexto_(a, grupos) {
+  if (a.tipo === 'eleccion') {
+    if (a.opcion === PRUEBA_OTRA_) return 'Pediste otra versión';
+    var o = ((grupos || {})[a.grupo] || []).filter(function (z) { return z && z.k === a.opcion; })[0];
+    return 'Elegiste ' + a.opcion + (o && o.t ? ' · ' + o.t : '');
+  }
+  var t = String(a.texto || '').replace(/^A «[^»]*»:\s*/, '').trim();
+  return /^(Ya lo hice|Ya lo probé|Ya está)\.?$/.test(t) ? 'Dijiste: ' + t.replace(/\.$/, '') : 'Respondiste: ' + t.slice(0, 240);
+}
+function pendRespAnotar_(r) {
+  try {
+    var pp = PropertiesService.getScriptProperties(), hoy = pendDia_(Date.now()), l = JSON.parse(pp.getProperty(PEND_RESP_) || '[]');
+    l = l.filter(function (z) { return z.id !== r.id && pendDia_(z.ts) === hoy; }).concat([r]).slice(-40);
+    pp.setProperty(PEND_RESP_, JSON.stringify(l));
+  } catch (e) { console.error('pendRespAnotar_: ' + e); }
+}
+/* Las tres puertas de una respuesta a una tarjeta (Código.js, ui.js, calle.js) pasan por aquí: responde y la anota para «Ya
+   respondiste». Las del registro (pj:) no se anotan: ya quedan en sus ajustes. */
+function pendResponderAnotado_(ses, b) {
+  b = b || {}; var id = String(b.id || ''), x = null;
+  try { if (/^mp:/.test(id)) { var mm = microLeer_(id.slice(3)); x = mm && { titulo: mm.nombre || mm.titulo, proyecto: 'Desarrollo', area: 'proposito' }; }
+        else if (!/^pj:/.test(id)) x = pendFilas_().filter(function (z) { return String(z.id) === id; })[0]; } catch (e) {}
+  var r = pendResponder_(ses, b);
+  if (r && r.ok && x && x.titulo) pendRespAnotar_({ id: id, titulo: String(x.titulo), proyecto: x.proyecto || '', area: x.area || '', tipo: 'respuesta', respuesta: pendRespTexto_({ texto: b.texto }), ts: Date.now() });
+  return r;
+}
+/* Lo respondido hoy, lo más nuevo primero: [{ id, titulo, titulo_corto, ruta, respuesta, tipo, ts }]. */
+function pendRespondidas_() {
+  var hoy = pendDia_(Date.now()), por = {};
+  var pon = function (r) { if (!r || pendDia_(r.ts) !== hoy) return; if (r.quitar) { delete por[r.id]; return; } if (!por[r.id] || por[r.id].ts <= r.ts) por[r.id] = r; };
+  try { JSON.parse(PropertiesService.getScriptProperties().getProperty(PEND_RESP_) || '[]').forEach(pon); } catch (e) {}
+  microFilasTodas_().forEach(function (m) {
+    if (m.origen !== REG_ORIGEN_SESION_) return;
+    var ve = null, ruta = function () { return (ve = ve || regVista_(m)).ruta; }, grupos = {};
+    ((phGuion_(m) || {}).opciones || []).forEach(function (g) { grupos[g.grupo] = g.opciones || []; });
+    (m.ajustes || []).forEach(function (a) {
+      if (a.de !== 'juan' || a.tipo === 'nota' || pendDia_(a.ts) !== hoy) return;
+      var el = a.tipo === 'eleccion', id = (el ? 'pr:' : 'pj:') + m.id;
+      if (el && !a.opcion) { pon({ id: id, quitar: true, ts: Number(a.ts) }); return; }   // la deshizo
+      pon({ id: id, titulo: m.nombre, titulo_corto: el ? pruebaTituloDe_(m.guion, m.nombre) : tituloEnCuatro_(m.nombre), ruta: ruta(), tipo: el ? 'eleccion' : 'respuesta', respuesta: pendRespTexto_(a, grupos), ts: Number(a.ts) || 0 });
+    });
+  });
+  var l = Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 20);
+  proyectoRutaPoner_(l.filter(function (z) { return !z.ruta; }));
+  l.forEach(function (z) { if (!z.titulo_corto) z.titulo_corto = tituloEnCuatro_(z.titulo); });
+  return l;
+}
+/* Robot: para_juan → lo mismo que Juan ve en Pendientes › Para ti, en corto: { total, items: [{ id, cta, titulo, ruta }] }. */
+function pendParaJuanRobot_() {
+  var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
+  var items = pendItems_(null, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_), pr = pendPruebasDeJuan_(adm);
+  proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
+  items.concat(pr.lista || []).forEach(function (x) { pendVestir_(x); });
+  var crudas = items.length + (pr.lista || []).length, l = pendParaTiTarjetas_(pendAgrupar_(items).concat(pr.lista || []));
+  var ya = []; try { ya = pendRespondidas_().map(function (r) { return { id: r.id, titulo: r.titulo_corto, respuesta: r.respuesta }; }); } catch (e) {}
+  return { ok: true, total: l.length, sin_agrupar: crudas, items: l, avisos: pendParaTiAvisos_(l), respondidas_hoy: ya };
+}
+/* ── Para ti agrupado (Juan, 17-dic-2026: que ahí esté todo lo que necesitamos de él, «ordenado, claro y fácil»; con 66
+   tarjetas casi iguales no se cumplía). Decisión 076 (docs/decisiones/076-para-ti-agrupado.md). Puro: lo prueba
+   .github/pendientes-para-ti.js.
+   · Promesa vencida (promesadueno.js): UNA tarjeta por subproyecto, «N promesas vencidas», con cada promesa adentro y sus
+     opciones: lo que se le manda a un huésped pide el sí de Juan para ese texto exacto, así que no hay «sí a todas».
+   · «Ticket … listo» (segundoplano.js): UNA tarjeta por subproyecto, «N encargos listos», la lista adentro y una acción
+     para todos («Ya los revisé»).
+   · Red de salidas (redsalidas.js): solo la revisión más nueva; las viejas ya no dicen la verdad (y redSalidasRevisar_ las
+     cierra al hacer la siguiente).
+   · Dos tarjetas con el mismo título y subproyecto: juntas también, nunca dos iguales una debajo de la otra. ── */
+var PEND_PARA_TI_MAX_ = 15;
+/* Un encargo de segundo plano ya terminado («Ticket … listo») que solo avisa no le pide nada a Juan: va a Notificaciones
+   (Leer), no a Para ti. Se queda en Para ti si su resumen pregunta o pide algo, o si quedó un borrador sin enviar (sin su
+   sí, segundoplano.js) o falló. Puro. */
+var PEND_PIDE_ALGO_ = /\?|borrador|no sali[óo]|no (pude|se pudo|se envi)|fall[óo]|error|necesito|tu s[ií]\b|confirm|decid|elig|elij|aprueb|autoriz|revisa(r|lo|la)?\b|responde|¿/i;
+var PEND_SIN_SI_ = /borrador|no sali[óo] nada|¿\s*(?:te |se |le )?(?:lo|la|los|las) (?:env[ií]o|mando)|fall[óo]|no pude/i;
+function pendEncargoSoloAvisa_(x) {
+  if (x.tipo !== 'atencion' || x.origen !== 'segundo_plano' || !/^Ticket T-/.test(String(x.titulo || ''))) return false;
+  var tj = null; try { tj = x.tarjeta ? (typeof x.tarjeta === 'string' ? JSON.parse(x.tarjeta) : x.tarjeta) : null; } catch (e) {}
+  if (tj && tj.tipo === 'pregunta' && (tj.opciones || []).length >= 2) return false;
+  return !PEND_PIDE_ALGO_.test(String(x.resumen || '')) && !PEND_SIN_SI_.test(String(x.detalle || '').slice(0, 1500));
+}   // más tarjetas sueltas que esto y para_juan avisa: algo se repite sin agrupar
+function pendGrupoDe_(x) {
+  var sub = (x.ruta && x.ruta.texto) || x.proyecto || '';
+  if (x.origen === 'promesa') return { k: 'promesa|' + sub, tipo: 'promesa' };
+  if (x.origen === 'segundo_plano' && /^Ticket T-/.test(String(x.titulo || ''))) return { k: 'encargo|' + sub, tipo: 'encargo' };
+  return { k: 'igual|' + (x.titulo_corto || x.titulo) + '|' + sub, tipo: 'igual' };
+}
+function pendAgrupar_(items) {
+  var sal = items.filter(function (x) { return x.origen === 'red_salidas'; }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })[0];
+  var l = items.filter(function (x) { return x.origen !== 'red_salidas' || x === sal; }), n = {};
+  l.forEach(function (x) { var k = pendGrupoDe_(x).k; n[k] = (n[k] || 0) + 1; });
+  l.forEach(function (x) {
+    var g = pendGrupoDe_(x), c = n[g.k]; if (c < 2) { delete x.grupo; return; }
+    x.grupo = { k: g.k, n: c, titulo: g.tipo === 'promesa' ? c + ' promesas vencidas' : g.tipo === 'encargo' ? c + ' encargos listos' : x.titulo_corto,
+      cta: g.tipo === 'promesa' ? 'Elige en cada una' : g.tipo === 'encargo' ? 'Revísalos' : 'Revísalas', todas: g.tipo === 'encargo' ? 'Ya los revisé' : '' };
+  });
+  return l;
+}
+/* Lo que Juan ve: una tarjeta por grupo (con sus ids) y las sueltas. */
+function pendParaTiTarjetas_(l) {
+  var out = [], por = {};
+  l.forEach(function (x) {
+    var ruta = x.ruta && x.ruta.texto || '';
+    if (!x.grupo) { out.push({ id: x.id, cta: x.cta, titulo: x.titulo_corto || x.titulo, ruta: ruta }); return; }
+    if (por[x.grupo.k]) { por[x.grupo.k].ids.push(x.id); return; }
+    out.push(por[x.grupo.k] = { id: 'g:' + x.grupo.k, cta: x.grupo.cta, titulo: x.grupo.titulo, ruta: ruta, n: x.grupo.n, ids: [x.id] });
+  });
+  return out;
+}
+/* La pirámide: avisa si hay más de PEND_PARA_TI_MAX_ tarjetas sueltas o dos con el mismo título y subproyecto. */
+function pendParaTiAvisos_(t) {
+  var av = [], vistos = {}, sueltas = t.filter(function (x) { return !x.n; }).length;
+  if (sueltas > PEND_PARA_TI_MAX_) av.push(sueltas + ' tarjetas sueltas en Para ti (más de ' + PEND_PARA_TI_MAX_ + '): agrupa lo que se repite en pendAgrupar_.');
+  t.forEach(function (x) { var k = x.titulo + '|' + x.ruta; if (vistos[k]) av.push('Dos tarjetas iguales: «' + x.titulo + '» en ' + (x.ruta || 'sin subproyecto') + '.'); vistos[k] = 1; });
+  return av;
+}
+/* Cierra las tarjetas abiertas de un origen, salvo una (la red de salidas: la revisión nueva reemplaza a las viejas). */
+function pendReemplazar_(origen, salvo, motivo) {
+  var sh = hojaPend_(), ce = PEND_CAB_.indexOf('estado') + 1, cm = PEND_CAB_.indexOf('motivo') + 1, n = 0;
+  pendFilas_().forEach(function (x) {
+    if (x.origen !== origen || String(x.estado) !== 'abierto' || String(x.id) === String(salvo || '')) return;
+    sh.getRange(x.fila, ce).setValue('resuelto'); sh.getRange(x.fila, cm).setValue(motivo); n++;
+    if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
+    try { temaTarjetaResuelta_(x); } catch (e) {}
+  });
+  if (n) { try { pcSucio_(); } catch (e) {} }
+  return n;
+}
+/* Lo que Juan tiene que probar en Pendientes (Juan, 17-dic-2026: «quiero quitar de ahí todas las pruebas de cosas que ya se
+   implementaron; solo las pruebas de ABC»): solo las de elegir que de verdad lo esperan, las mismas de pruebas_para_juan
+   (pruebahistorial.js). Las de producto no entran: las prueban los bots después de unir. Decisión 075. */
+function pendPruebasDeJuan_(adm) {
+  var t = pruebaTarjetas_(adm), pj = pruebasParaJuan_(), si = {};
+  ((pj && pj.pruebas) || []).forEach(function (x) { si['pr:' + x.id] = x.tipo || 'elegir'; });
+  var lista = (t.lista || []).filter(function (p) { return si[p.id] === 'elegir'; });
+  lista.forEach(function (p) { p.tipo = 'elegir'; });
+  return { lista: lista, probadas: t.probadas || [], total: lista.length };
 }
 /* Notificaciones (la campana): lo que no pide nada —para leer, ya listo, lo que Claude está trabajando o publicando— y
    el historial de avisos de Alma (3 días), cada uno en su esfera. Los avisos de algo que sí pide acción se marcan
@@ -266,7 +460,7 @@ function notificacionesArmar_(ses) {
   if (adm) {
     pendItems_(ses, adm, true).filter(function (x) { return x.seccion !== 'atencion'; }).forEach(function (x) {
       items.push({ id: String(x.id), ts: x.ts || Date.now(), area: x.area, proyecto: x.proyecto || '', titulo: x.titulo || '', texto: x.resumen || '', estado: x.estado || '',
-        detalle: x.detalle || x.original || '', enlaces: x.enlaces || [], fuente: x.fuente, enlace: ((x.acciones || [])[0] || {}).url || '' });
+        detalle: x.detalle || x.original || '', responder: x.responder || undefined, resolver: x.resolver || undefined, resolver_texto: x.resolver_texto || undefined, enlaces: x.enlaces || [], fuente: x.fuente, enlace: ((x.acciones || [])[0] || {}).url || '' });
     });
     var porRet = {}, ahora = Date.now(), filas = pendFilas_(), rets = []; filas.forEach(function (r) { if (r.ret_id) porRet[String(r.ret_id)] = r; porRet[String(r.id)] = r; });   // la re-pregunta lleva el id de la tarjeta
     try { rets = retLeer_(adm); } catch (e) {}
@@ -292,12 +486,20 @@ function pendResponder_(ses, b) {
   var notaUi = uiNotaPendiente_(b.accion, id);
   /* La tarjeta de un microproyecto (#374): una opción o «Responder» a lo que Claude preguntó es un ajuste del mismo
      microproyecto y le llega a Claude con el historial (microproyectos.js). */
-  if (/^mp:/.test(id)) return microResponder_(adm, id.slice(3), texto);
-  if (/^pj:/.test(id)) return regResponder_(adm, id.slice(3), texto);   // un proyecto de una sesión de Claude Code (registro.js)
+  if (/^mp:/.test(id)) {
+    var mSuelto = microLeer_(id.slice(3));
+    if (microSiSueltoConOpciones_(mSuelto, texto)) return { ok: false, error: 'Claudio te preguntó con opciones: toca una (' + mSuelto.opciones.slice(0, 5).join(' · ') + ') o escribe tu respuesta.' };
+    return microResponder_(adm, id.slice(3), texto);
+  }
+  if (/^pj:/.test(id)) return regResponder_(adm, id.slice(3), texto, b);   // un proyecto de una sesión de Claude Code (registro.js)
   var x = pendFilas_().filter(function (r) { return String(r.id) === id; })[0];
   /* El canal del chat: «app» por defecto; el Hub manda «hub» y el modo calle (calle.js, respuesta hablada a una notificación) «calle». */
   var canal = { hub: 'hub', calle: 'calle' }[String(b.canal || '')] || 'app';
   if (x) {
+    /* «No puedo decidir, me falta X» (o «ya no me traigas X»), escrito, en Otra respuesta o con voz: X entra a la lista de
+       ese tipo de decisión y la misma decisión vuelve completa (contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
+    var pide = x.tipo === 'atencion' && String(x.estado) === 'abierto' && typeof contextoPideFalta_ === 'function' ? contextoPideFalta_(texto) : null;
+    if (pide) { var rCtx = contextoFaltaRecibida_(ses, adm, x, pide); if (rCtx) return rCtx; }
     /* Una pregunta de la vara («cerrada»: ¿A o B?): la respuesta vuelve a quien preguntó, sin un turno de Alma (vara.js).
        Decisión 020 (docs/decisiones/020-la-vara-con-puntaje.md) */
     if (x.origen === 'vara') return varaRespondida_(ses, x, texto, b.accion);
@@ -307,6 +509,9 @@ function pendResponder_(ses, b) {
       var rPm = (typeof amenTarjetaRespondida_ === 'function' ? amenTarjetaRespondida_(ses, adm, x, texto) : null) || promTarjetaRespondida_(ses, adm, x, texto);
       if (rPm) return rPm;
     }
+    /* La respuesta pública de una reseña difícil: publicar, otra versión, no responder, o la suya (resenas.js).
+       Decisión 168 (docs/decisiones/168-resenas-dificiles-se-responden-solas.md) */
+    if (x.origen === 'resenas' && typeof resenaTarjetaRespondida_ === 'function') { var rRs = resenaTarjetaRespondida_(ses, adm, x, texto); if (rRs) return rRs; }
     /* Un borrador para Claude sin enviar (chat.js): «Mándalo», «Agregar algo» o «No lo envíes» desde la tarjeta. */
     if (x.origen === 'claude_borrador') {
       var rb = chatBorradorTurno_(adm, null, texto, canal, { desdeTarjeta: true });
@@ -317,13 +522,18 @@ function pendResponder_(ses, b) {
       ? 'Juan responde desde el Centro de mando a la pregunta que le dejaste en este chat: «' + String(x.detalle || x.titulo).slice(0, 1500) + '»\nAtiende su respuesta como respuesta a esa pregunta.'
       : 'Juan responde desde el Centro de mando a esta tarjeta tuya: «' + x.titulo + '». ' + (x.resumen || '') + (x.detalle ? '\nLo que habías dicho: ' + String(x.detalle).slice(0, 1500) : '') +
         '\nAtiende su respuesta como siguiente paso de ese tema.';
-    nota += notaUi;
+    nota += notaUi; nota = envioSinMarca_(nota);
+    /* Las opciones que armó el modelo dicen qué hacer, no aprueban un texto. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+    var cxR = null; try { cxR = JSON.parse(String(x.contexto || 'null')); } catch (e) {}
+    var armada = typeof decisionEsArmada_ === 'function' && decisionEsArmada_(cxR, texto);
+    if (armada) nota = ENVIO_ARMADA_FRASE_ + ' Haz lo que dice, pero no es su sí a ningún mensaje, pago ni borrado: si hay que escribirle a alguien, muéstrale primero el texto exacto y espera su sí.\n' + nota;
     if (x.tema_id) { try { nota += temaNotaTarjeta_(String(x.tema_id)); } catch (e) {} }   // un pedido de socio: escribirle y cerrar al resolverse (temas.js)
     /* La respuesta de Juan a un socio queda en su tema («espera: alma») antes del turno: si Alma no le escribe, la tarjeta
        vuelve (socioresponde.js). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
     if (x.tema_id) { try { socioJuanRespondio_(String(x.tema_id), texto); } catch (e) { console.error('socioJuanRespondio_: ' + e); } }
     /* Pendientes vive en la app de Alma: su respuesta entra a su Chat con Alma con canal «app» (el Hub puede mandar «hub»). */
-    var r = opProcesar_(adm, texto, canal, [], nota, x.tema_id ? { tema: String(x.tema_id), por: 'tarjeta' } : null);
+    var r; if (armada) { ENVIO_ARMADA_TURNO_ = true; envioArmadaRecordar_(texto); }   // el freno de envíos lo mira (envioArmadaTurno_, envioconfirma.js)
+    try { r = opProcesar_(adm, texto, canal, [], nota, x.tema_id ? { tema: String(x.tema_id), por: 'tarjeta' } : null); } finally { ENVIO_ARMADA_TURNO_ = false; }
     if (!r.ok) return r;
     try { pendResolver_(ses, id, { sinTema: true }); } catch (e) {}
     var out = { ok: true, a: 'alma', respuesta: r.alma && r.alma.texto || '' };

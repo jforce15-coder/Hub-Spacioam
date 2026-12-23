@@ -31,7 +31,7 @@ const SONNET = 'claude-sonnet-4-6', RAPIDO = 'claude-haiku-5-5';
 /* Las que escriben o mandan algo: ninguna puede estar en el camino rápido. */
 const ESCRIBEN = ['cancelar_programados_reserva', 'crear_evento', 'mover_evento', 'cancelar_evento', 'preparar_uber', 'marcar_resuelta', 'enviar_a_huesped',
   'escribir_a_equipo', 'crear_tarea', 'cerrar_tarea', 'agendar_en_epi', 'cambiar_dato_propiedad', 'encargar_conversacion', 'cerrar_encargo', 'grow_crear_proyecto',
-  'grow_mover_etapa', 'grow_agendar_visita', 'grow_presupuesto_pdf', 'actualizar_dato', 'recordar_en_propiedad', 'olvidar_memoria', 'mensaje_personal',
+  'grow_mover_etapa', 'grow_agendar_visita', 'grow_presupuesto_pdf', 'grow_cuentas', 'actualizar_dato', 'recordar_en_propiedad', 'olvidar_memoria', 'mensaje_personal',
   'asignar_a_proyecto', 'cerrar_proyecto', 'programar_mensaje', 'cancelar_programado', 'musica', 'pedir_a_agente', 'enviar_archivo', 'unir_cambio',
   'ajustar_playbook', 'decidir_propuestas', 'responder_correo', 'enviar_correo', 'guardar_familia', 'dar_acceso_mi_ayudante', 'guardar_nota', 'vigilar',
   'dejar_de_vigilar', 'avisar_aterrizaje', 'buscar_reuniones', 'buscar_contacto', 'ver_proyecto'];
@@ -285,7 +285,8 @@ const LEER = 'Verificar si Ana Ruiz ya llegó';
   const dur = +(voz.match(/var VOZ_PLAZO_DURO_ = (\d+)/) || [])[1], res = +(voz.match(/VOZ_RESERVA_CORTE_ = (\d+)/) || [])[1];
   ok(!/vozPlazoConferencia_|conf \? t0 \+/.test(sec), '5d · la conferencia no tiene un plazo aparte (guardia 22-nov-2026)');
   ok(/VOZ_MS_\.plazo_fin = /.test(sec), '5d · voz_traza guarda plazo_fin (el plazo que de verdad tuvo la secretaria)');
-  ok(dur <= 15000 && res >= 3000 && /llego \+ VOZ_PLAZO_DURO_ - VOZ_RESERVA_CORTE_/.test(sec) && /llego = VOZ_T0_/.test(sec),
+  /* La reserva aprende (vozReservaCorte_, mínimo VOZ_RESERVA_CORTE_). Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+  ok(dur <= 15000 && res >= 3000 && /llego \+ VOZ_PLAZO_DURO_ - reserva/.test(sec) && /reserva = vozReservaCorte_\(\)/.test(sec) && /Math\.max\(VOZ_RESERVA_CORTE_, corteReservaAprendida_\(\)\)/.test(voz) && /llego = VOZ_T0_/.test(sec),
     '5d · la secretaria: 15 s como mucho desde que el pedido llegó al Hub (VOZ_T0_), con reserva para pasar a segundo plano'); }
 
 /* 6 · fijo */
@@ -470,7 +471,7 @@ const prepCaja = () => {
   const sp = k2.turno('llamada', false);
   ok(!sp.ms.prep_salto, '9 · sin plazo (no es la secretaria por voz) nada se salta'); }
 { const src = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), op = src.slice(src.indexOf('function opAgente_('), src.indexOf('function opAgenteBucle_('));
-  ok(!/\breturn (mc\.salida|memo\.salida|inst);/.test(op) && !/temaPreguntaSalida_/.test(op) && (op.match(/agPrepFin_\(/g) || []).length === 5 && !/tPrep/.test(op),
+  ok(!/\breturn (mc\.salida|memo\.salida|inst);/.test(op) && !/temaPreguntaSalida_/.test(op) && (op.match(/agPrepFin_\(/g) || []).length === 7 && !/tPrep/.test(op),
     '9 · opAgente_ cierra la medición de prep en todas sus salidas (agPrepFin_)'); }
 
 process.exit(fallo);

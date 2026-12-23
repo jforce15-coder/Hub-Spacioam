@@ -10,7 +10,7 @@
       ubican junto a otro miden su lugar sin la física). La roca flota en su lugar. Con reducir movimiento, nada de eso.
    3. Con la roca minimizada (tarjeta, tablero bento o Tu día) la barra Tablero/Pendientes se esconde y los botones redondos
       no se enciman con la roca ni con la píldora «en curso».
-   4. Notificaciones vive dentro de Pendientes (una pestaña) y su número se suma al de Pendientes: sin botón suelto.
+   4. Notificaciones vive dentro de Pendientes (una pestaña), sin botón suelto; su número ya no suma al de Pendientes (Decisión 075).
    5. Tablero y Pendientes de la barra abren al soltar el dedo (pointerup), como la burbuja de Pendientes.
    6. Bento real en el teléfono: 2 columnas; la tarjeta del GIF siempre en 1 columna, nunca la fila completa.
    node .github/inicio-limpio.js [raíz] */
@@ -21,16 +21,23 @@ const leer = (f) => fs.readFileSync(path.join(R, f), 'utf8');
 const INI = leer('alma/inicio.html'), NAV = leer('js/sa-nav.js'), FIS = leer('js/alma-fisica.js'), BEN = leer('js/alma-bento.js'), TUD = leer('js/alma-tudia.js'), TAB = leer('js/alma-tablero.js');
 
 /* 1 · la apertura */
-ok(/<body class="[^"]*\babriendo\b[^"]*">/.test(INI) && /body\.abriendo > \*, body\.abriendo > \* \* \{ visibility: hidden !important; \}/.test(INI),
-  '1 · la página empieza con solo el fondo (body.abriendo esconde todo lo demás)');
+ok(/<body class="[^"]*\babriendo\b[^"]*">/.test(INI) && /body\.abriendo > \*:not\(\.sa-destino-mensaje\), body\.abriendo > \*:not\(\.sa-destino-mensaje\) \* \{ visibility: hidden !important; \}/.test(INI),
+  '1 · la página empieza con solo el fondo (body.abriendo esconde todo lo demás, menos el aviso que Juan tocó)');
 const tope = +((INI.match(/TOPE = (\d+)/) || [])[1] || 0);
 ok(tope > 0 && tope <= 2500 && /falta = \{ fuentes: 1, fondo: 1, nav: 1, datos: 1, fisica: 1 \}/.test(INI), `1 · se abre cuando están fuentes, fondo, sa-nav, datos y física, o a los ${tope} ms como mucho (≤ 2500)`);
 ok(/function abrir\(\) \{[\s\S]{0,900}AlmaFisica\.gravedad\(\)[\s\S]{0,200}requestAnimationFrame\(function \(\) \{ requestAnimationFrame\(function \(\) \{\s*b\.classList\.remove\("abriendo"/.test(INI),
   '1 · la caída se arma antes de mostrar (los botones ya están arriba cuando se quita abriendo)');
 ok(/AlmaApertura\.marca\("fisica"\)/.test(INI) && !/AlmaFisica\.iniciar\(\{[^}]*gravedad:/.test(INI), '1 · el drop ya no sale solo a los 900 ms: lo da la apertura');
 ok(!/SANav\.portal\("in"/.test(INI), '1 · sin el portal gigante de la roca al entrar al inicio');
+/* El arranque de la app (Decisión 105 (docs/decisiones/105-arranque-aterriza-en-la-roca.md)): el portal nativo aterriza en la roca del inicio. La página le dice dónde quedó su
+   roca (centro y diámetro de la piedra, SANav.aterriza: la misma medida que SANav.tapada) en el mismo cuadro en que empieza
+   su fundido, y en la app la roca no hace su propia entrada (si no, se verían dos rocas). Los tiempos son ROCA.arranque. */
+ok(/b\.classList\.add\("abre"\); aterriza\(\);/.test(INI) && /var r = SANav\.aterriza && SANav\.aterriza\(\); if \(r\) webkit\.messageHandlers\.alma\.postMessage\(\{ accion: "arranque", que: "listo", roca: r \}\)/.test(INI) &&
+  /SANav\.apertura\(APP \? \{ aterriza: true \} : null\)/.test(INI) && /AF\.entradaRoca && !op\.aterriza \? es : null/.test(NAV) &&
+  /aterriza: function \(\) \{ return rocaAterriza\(\); \}/.test(NAV) && /RMq \? A\.quieto_ms : A\.aterriza_ms/.test(NAV) && /transition:opacity " \+ ROCA\.arranque\.cruce_ms \+ "ms/.test(NAV),
+  '1 · en la app el portal aterriza en la roca del inicio: la página dice dónde quedó (centro y diámetro) al empezar su fundido y la roca no hace su propia entrada (Decisión 105)');
 ok(/body:is\(\.abriendo, \.abre\) #sa-nav-root \.san-ov-ui, body:is\(\.abriendo, \.abre\) \.ajustes \{ transition: none !important; \}/.test(INI), '1 · «Pregúntale a Alma», «Iniciar llamada» y los redondos de vidrio no hacen su propio fundido tarde: entran con todo');
-ok(/@media \(prefers-reduced-motion: reduce\) \{ body\.abre > \*:not\(script\) \{ animation-duration: \.25s; \} \}/.test(INI), '1 · con reducir movimiento, solo un fundido corto');
+ok(/@media \(prefers-reduced-motion: reduce\) \{ body\.abre > \*:not\(script\):not\(\.sa-destino-mensaje\) \{ animation-duration: \.25s; \} \}/.test(INI), '1 · con reducir movimiento, solo un fundido corto');
 
 /* 2 · la caída, el aplastón, el rebote y la órbita (Juan, 4-dic-2026: «los objetos no caen desde arriba de la pantalla,
    sino desde el centro […] Los sólidos deben tener peso […] los semitransparentes flotan, ligeramente nada más, y que no
@@ -79,7 +86,7 @@ const LUG = (INI.match(/function lugares\(\) \{[\s\S]*?\n  \}\n/) || [''])[0], C
 ok(/caja: function \(el\)/.test(FIS) && /window\.AlmaCaja = function \(el\)/.test(INI) && LUG && CONFU && MUDOU &&
   !/\b(c|i|b|aj)\s*&&\s*\w+\.getBoundingClientRect\(\)|var r = b\.getBoundingClientRect\(\)/.test(LUG) && /AlmaCaja\(c\)/.test(CONFU) && /AlmaCaja\(c\)/.test(MUDOU) && /function visible\(c\) \{ var r = AlmaCaja\(c\);/.test(INI),
   '2 · los botones que se ubican junto a otros (Compañero, Carpeta, Navegador, Conferencia, Modo calle, Silencio) miden su lugar sin la física: no saltan');
-ok(/antes\.forEach\(function \(fn\) \{ try \{ fn\(\); \} catch \(e\) \{\} \}\);\s*(\/\*[\s\S]{0,600}?\*\/\s*)?try \{ if \(!\(window\.SANav && SANav\.apertura && SANav\.apertura\(\)\)\) \{ if \(window\.AlmaFisica\) AlmaFisica\.gravedad\(\); \}/.test(INI) && /AlmaApertura\.antes\(colUbicar\)/.test(INI) && /AlmaApertura\.antes\(confUbicar\)/.test(INI),
+ok(/antes\.forEach\(function \(fn\) \{ try \{ fn\(\); \} catch \(e\) \{\} \}\);\s*(\/\*[\s\S]{0,600}?\*\/\s*)?try \{ if \(!\(window\.SANav && SANav\.apertura && SANav\.apertura\((APP \? \{ aterriza: true \} : null)?\)\)\) \{ if \(window\.AlmaFisica\) AlmaFisica\.gravedad\(\); \}/.test(INI) && /AlmaApertura\.antes\(colUbicar\)/.test(INI) && /AlmaApertura\.antes\(confUbicar\)/.test(INI),
   '2 · antes de caer, cada botón ya está en su lugar (nunca cae en la esquina y salta después)');
 ok(/if \(RM \|\| F\.corre\) return !RM;/.test(FIS), '2 · con reducir movimiento la física no corre: sin caída, rebote ni levitación');
 /* Juan, 7-dic-2026: en su lugar del inicio la roca se queda quieta, lista para usarse (antes levitaba con cfg.flota).
@@ -98,7 +105,7 @@ ok(/classList\.contains\("tvb-on"\)\) x = -1;/.test(INI), '3 · la píldora «en
 /* 4 · Notificaciones dentro de Pendientes */
 ok(/function notiUnida\(\) \{ return !!\(cfg && cfg\.pendientes && cfg\.notificaciones\); \}/.test(NAV) && /b\.hidden = notiUnida\(\);/.test(NAV), '4 · con Pendientes en la página no hay botón suelto de Notificaciones');
 ok(/tabs\.push\(\["noti", "Notificaciones"/.test(NAV) && /function pendNoti\(l\)/.test(NAV), '4 · Notificaciones es una pestaña de Pendientes');
-ok(/n = n0 \+ nn/.test(NAV), '4 · lo nuevo de Notificaciones se suma al número de Pendientes');
+ok(/n = pendNumero\(\)/.test(NAV) && !/n = n0 \+ nn/.test(NAV), '4 · el número de Pendientes es solo lo que espera a Juan; lo nuevo de Notificaciones ya no suma (Decisión 075)');
 
 /* 5 · la barra abre al soltar el dedo */
 ok(/function toque\(b, fn\)[\s\S]{0,600}pointerup/.test(INI) && /function boton\(\) \{ return d\.getElementById\("tb-b-tablero"\); \}/.test(TAB) && /toque\(boton\(\), abrir\)/.test(TAB) && /toque\(\$\("tb-b-pend"\), function \(\) \{[^\n]*SANav\.pendientes\(\)/.test(INI),

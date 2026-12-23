@@ -1,0 +1,129 @@
+# Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)
+# IA local en la nube: crea o actualiza la máquina «ia-local» (g2-standard-4 con una L4, SPOT, sin IP pública,
+# apagada por defecto). Entra a Google Cloud por federación de identidad (sin llave en JSON), como cloud-run-casa.yml.
+# Lo lanza el robot del Hub (nube_ia_preparar → repository_dispatch «nube-ia») o una persona (workflow_dispatch).
+# Antes: docs/infra/nube-ia-setup.sh en Cloud Shell (red sin entradas, disco de datos, cuentas, llave, presupuesto, cupo).
+# Si falta esa guía o la configuración del repo, termina en verde sin hacer nada y dice qué falta.
+# Al crearla, la máquina arranca, instala el kit (instalar/nube-ia-local, ~45 min la primera vez) y se apaga sola a los
+# 15 min sin trabajo. Al actualizarla solo cambia sus metadatos (el commit del kit): lo nuevo entra en el próximo encendido.
+name: IA local en la nube
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "crear-o-actualizar o borrar-maquina (los discos de datos nunca se borran)"
+        default: crear-o-actualizar
+        type: choice
+        options: [crear-o-actualizar, borrar-maquina]
+      packs_extra:
+        description: "packs opcionales, p. ej. 90 (modelo creativo con uai)"
+        default: ""
+  repository_dispatch:
+    types: [nube-ia]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: nube-ia-local
+  cancel-in-progress: false
+
+env:
+  VM: ia-local
+  DISCO: ia-datos
+  SA_N: nube-ia
+  TIPO: g2-standard-4
+  MAX_HORAS: "3"
+
+jobs:
+  maquina:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ vars.NUBE_IA_PROYECTO || vars.GCP_PROJECT_ID }}
+      WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      SA_DESPLIEGUE: ${{ vars.GCP_SA_DESPLIEGUE }}
+      ACCION: ${{ github.event.inputs.accion || github.event.client_payload.accion || 'crear-o-actualizar' }}
+      PACKS_EXTRA: ${{ github.event.inputs.packs_extra || github.event.client_payload.packs_extra || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar el kit (sin internet)
+        run: node .github/nube-ia-local.js .
+
+      - name: ¿Ya está la configuración?
+        id: cfg
+        run: |
+          falta=""
+          for v in PROJECT_ID WIF_PROVIDER SA_DESPLIEGUE; do [ -n "${!v}" ] || falta="$falta $v"; done
+          [[ "$PACKS_EXTRA" =~ ^([0-9]{2}(,[0-9]{2})*)?$ ]] || { echo "::error::packs_extra: números de dos cifras separados por coma"; exit 1; }
+          [[ "$ACCION" =~ ^(crear-o-actualizar|borrar-maquina)$ ]] || { echo "::error::acción desconocida"; exit 1; }
+          if [ -n "$falta" ]; then echo "::notice::Sin hacer nada: faltan las variables del repo$falta."; echo "listo=false" >> "$GITHUB_OUTPUT"; else echo "listo=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: google-github-actions/auth@v2
+        if: steps.cfg.outputs.listo == 'true'
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_DESPLIEGUE }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.cfg.outputs.listo == 'true'
+
+      - name: ¿Ya corrió la guía? (el disco de datos dice la zona)
+        id: zona
+        if: steps.cfg.outputs.listo == 'true'
+        run: |
+          Z=$(gcloud compute disks list --project "$PROJECT_ID" --filter="name=$DISCO" --format="value(zone.basename())" 2>/dev/null | head -1 || true)
+          if [ -z "$Z" ]; then
+            echo "::notice::Sin hacer nada: no existe el disco $DISCO (o hub-despliegue no lo puede ver). Falta pegar docs/infra/nube-ia-setup.sh en Cloud Shell."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "zona=$Z" >> "$GITHUB_OUTPUT"; echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Crear o actualizar la máquina
+        if: steps.zona.outputs.listo == 'true' && env.ACCION == 'crear-o-actualizar'
+        env:
+          ZONA: ${{ steps.zona.outputs.zona }}
+        run: |
+          set -euo pipefail
+          HUB=$(grep -o "https://script.google.com/macros/s/[A-Za-z0-9_-]*/exec" js/alma-client.js | head -1)
+          [ -n "$HUB" ] || { echo "::error::No encontré la dirección del Hub en js/alma-client.js"; exit 1; }
+          if gcloud compute instances describe "$VM" --project "$PROJECT_ID" --zone "$ZONA" >/dev/null 2>&1; then
+            gcloud compute instances add-metadata "$VM" --project "$PROJECT_ID" --zone "$ZONA" \
+              --metadata-from-file startup-script=instalar/nube-ia-local/arranque.sh \
+              --metadata "^|^kit-commit=$GITHUB_SHA|kit-repo=$GITHUB_REPOSITORY|hub-url=$HUB|max-horas=$MAX_HORAS|packs-extra=$PACKS_EXTRA|enable-oslogin=TRUE"
+            echo "::notice::Máquina actualizada al commit $GITHUB_SHA (entra en el próximo encendido). Estado: $(gcloud compute instances describe "$VM" --project "$PROJECT_ID" --zone "$ZONA" --format='value(status)')"
+          else
+            if ! gcloud compute instances create "$VM" --project "$PROJECT_ID" --zone "$ZONA" \
+              --machine-type "$TIPO" --provisioning-model SPOT --instance-termination-action STOP \
+              --maintenance-policy TERMINATE --no-restart-on-failure \
+              --network-interface "subnet=ia-local,no-address" --tags ia-local \
+              --image-family ubuntu-2404-lts-amd64 --image-project ubuntu-os-cloud \
+              --boot-disk-size 30GB --boot-disk-type pd-balanced \
+              --disk "name=$DISCO,device-name=$DISCO,mode=rw,boot=no,auto-delete=no" \
+              --service-account "$SA_N@$PROJECT_ID.iam.gserviceaccount.com" --scopes cloud-platform \
+              --labels alma=nube-ia \
+              --metadata-from-file startup-script=instalar/nube-ia-local/arranque.sh \
+              --metadata "^|^kit-commit=$GITHUB_SHA|kit-repo=$GITHUB_REPOSITORY|hub-url=$HUB|max-horas=$MAX_HORAS|packs-extra=$PACKS_EXTRA|enable-oslogin=TRUE" 2> crear.err; then
+              cat crear.err
+              if grep -qiE "quota|QUOTA" crear.err; then echo "::error::Sin cupo de GPU L4 spot: la guía docs/infra/nube-ia-setup.sh dice qué pedir y dónde."; fi
+              if grep -qiE "ZONE_RESOURCE_POOL_EXHAUSTED|enough resources|stockout" crear.err; then echo "::error::Google no tiene una L4 spot libre en $ZONA ahora. Vuelve a lanzar el workflow en un rato."; fi
+              exit 1
+            fi
+            gcloud compute disks add-labels "$VM" --project "$PROJECT_ID" --zone "$ZONA" --labels alma=nube-ia >/dev/null || true
+            echo "::notice::Máquina creada en $ZONA. Está instalando (~45 min la primera vez) y se apaga sola a los 15 min sin trabajo."
+          fi
+
+      - name: Borrar la máquina (los discos de datos quedan)
+        if: steps.zona.outputs.listo == 'true' && env.ACCION == 'borrar-maquina'
+        env:
+          ZONA: ${{ steps.zona.outputs.zona }}
+        run: |
+          if gcloud compute instances describe "$VM" --project "$PROJECT_ID" --zone "$ZONA" >/dev/null 2>&1; then
+            gcloud compute instances delete "$VM" --project "$PROJECT_ID" --zone "$ZONA" --keep-disks data --quiet
+            echo "::notice::Máquina borrada; el disco $DISCO queda con los modelos."
+          else
+            echo "::notice::No había máquina."
+          fi

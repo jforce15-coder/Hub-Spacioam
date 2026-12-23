@@ -18,7 +18,7 @@ const INI = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8'), FIS = fs.
 
 /* 1 · el inicio marca sus menús */
 const tag = (id) => (INI.match(new RegExp('<[a-z]+[^>]*\\sid="' + id + '"[^>]*>')) || [''])[0];
-const arriba = ['ini-arriba', 'hola', 'tb-hora', 'b-ajustes', 'b-arch', 'b-nav'].filter((id) => !/\sdata-fisica-grupo="arriba"/.test(tag(id)));
+const arriba = ['ini-arriba', 'hola', 'tb-hora', 'b-ajustes', 'b-arch', 'b-notas'].filter((id) => !/\sdata-fisica-grupo="arriba"/.test(tag(id)));
 ok(!arriba.length, '1 · la barra de arriba es un solo objeto (data-fisica-grupo="arriba")' + (arriba.length ? ': falta en #' + arriba.join(', #') + '.' + QUE : ''));
 const vidrioMenu = ['ini-arriba', 'hola', 'tb-hora', 'tb-apps'].filter((id) => !/\sdata-fisica="menu"/.test(tag(id)));
 ok(!vidrioMenu.length, '1 · el vidrio de arriba, el saludo, la hora y la píldora del menú de abajo son menús (data-fisica="menu")' + (vidrioMenu.length ? ': falta en #' + vidrioMenu.join(', #') + '.' + QUE : ''));

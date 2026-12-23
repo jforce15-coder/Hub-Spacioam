@@ -51,6 +51,7 @@ function caja(o) {
   const inst = leer('instantaneas.js');
   vm.runInContext(inst.slice(inst.indexOf('function instNorm_('), inst.indexOf('/* Arma una regla de frase completa')), ctx);   // instNorm_ tal cual
   const pr = leer('promesas.js'); vm.runInContext(pr.slice(pr.indexOf('var PROM_TIPOS_'), pr.indexOf('/* Palabras con contenido')), ctx);   // solo el tipo (promTipo_, promTipoNombre_): los dobles de la hoja siguen
+  { const de = leer('decisiones.js'), m = /\nfunction decMotivoLegible_\([^)]*\) \{[\s\S]*?\n\}/.exec(de); vm.runInContext(m[0] + '\n' + /\nfunction decCtx_\([^)]*\) \{[^\n]*\}/.exec(de)[0], ctx); }   // el motivo en palabras, tal cual (decisiones.js)
   vm.runInContext(leer('lista.js'), ctx);
   return { X: ctx, props, cache, cerradas, marcas };
 }

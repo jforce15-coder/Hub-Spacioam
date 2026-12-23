@@ -181,4 +181,14 @@ const TOCAR = '¿Qué pasó con «Salida anticipada Brunelo»? Cuéntame qué se
   const c = caja({ micros: [FISICA] }); const v = c.vivoEstado_(JUAN, '¿Cómo va la revisión de física?');
   ok(v && /^Casi/.test(v.hablar) && /Física/.test(v.hablar), 'su tema de verdad («física») sí se contesta con su estado: ' + (v && v.hablar));
 }
+{
+  const ONB = { id: 'mp10', nombre: 'Preparar el proceso de onboarding', estado: 'unido', actualizado: Date.now() - 28 * 60 * MIN, ajustes: [{ de: 'juan', texto: 'Preparar el proceso de onboarding de asociados' }] };
+  ['¿Cómo va el proceso de mi trámite?', '¿Cómo va el proceso?', '¿Qué pasó con el avance del trámite?'].forEach(t => {
+    const c = caja({ micros: [ONB] });
+    const v = c.vivoEstado_(JUAN, t);
+    ok(!(v && /onboarding/.test(v.hablar)), 'guardia 18-dic: «proceso» o «trámite» solos no empatan con «Preparar el proceso de onboarding»: «' + t + '»');
+  });
+  const c = caja({ micros: [ONB] }); const v = c.vivoEstado_(JUAN, '¿Cómo va lo del onboarding?');
+  ok(v && /onboarding/.test(v.hablar), 'su tema de verdad («onboarding») sí se contesta: ' + (v && v.hablar));
+}
 process.exit(fallo);

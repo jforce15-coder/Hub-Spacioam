@@ -262,8 +262,9 @@ function rapidoIntentar_(adm, texto, system, msgs, tools, ctx, o) {
       if (Date.now() > limite) { motivo = 'tiempo'; break; }
       var resultados = usos.map(function (u) {
         ctx.usoHerr = true;   // sin texto al final, no fue un «ok» (agRespuestaVacia_, agente.js)
-        var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('rapido ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
+        var nH = (ctx.hechas || []).length, res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('rapido ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
         agMsHerr_(u.name, Date.now() - th, 'r');
+        if (typeof pasosAnota_ === 'function') { try { pasosAnota_(ctx, u.name, nH, res); } catch (e) { console.error('pasosAnota_: ' + e); } }   // su paso, para el resumen (pasosresumen.js)
         if (ctx.llamadas) ctx.llamadas.push({ tool: u.name, input: u.input || {}, ok: !!res && !res.error && res.ok !== false });
         if (res && res._imgs) delete res._imgs;   // en la voz las fotos no se miran: quedan sus enlaces (formlimpieza.js)
         return { type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(res).slice(0, 12000), is_error: !!(res && res.error) };

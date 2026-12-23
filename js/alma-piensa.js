@@ -31,11 +31,27 @@
   function hace(ts) { if (!ts) return ""; var m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + " d"; }
   function nombre(q) { return q === "claudio" ? "Claudio" : "Alma"; }
 
+  /* La piel de Escucha lo que pienso, una sola fuente (Hub, chat de voz, 17-dic-2026): el velo sobre el atardecer, la
+     burbuja de vidrio claro de Alma, la oscura tuya, su cabecera, su texto y las nubes. El chat de voz de la llamada
+     (js/alma-chatvoz.js) arma sus burbujas con esto mismo (AlmaPiensa.piel): nadie copia los colores. */
+  var PIEL = {
+    velo: "background:linear-gradient(180deg,rgba(60,42,44,.28),rgba(60,42,44,.12) 40%,rgba(60,42,44,.34));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25)",
+    burbuja: "box-sizing:border-box;padding:14px 16px 15px;border-radius:22px;color:#3E3F3F;box-shadow:0 24px 50px -28px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7)",
+    claro: "background:rgba(250,248,246,.8);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)",
+    /* sin vidrio (un hilo largo de burbujas no aguanta un blur en cada una en el iPhone): el mismo tono, más tupido */
+    claroLiviano: "background:rgba(250,248,246,.9)",
+    yo: "background:rgba(62,63,63,.82);color:#FFFDFB",
+    cabeza: "display:flex;align-items:center;gap:8px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867",
+    punto: "width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.8)",
+    texto: "margin:6px 0 0;font:500 15px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;min-height:1.5em",
+    cursor: "display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#B3553E",
+    nube: "position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,250,246,.55) 45%,rgba(255,250,246,0) 100%);will-change:transform"
+  };
   var CSS = [
     ".ap{position:fixed;inset:0;z-index:2147483100;color:#FFFDFB;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;opacity:0;pointer-events:none;transition:opacity .5s ease;overflow:hidden}",
     ".ap.on{opacity:1;pointer-events:auto}",
     /* el fondo es el del inicio (detrás), más velado: estamos dentro de su cabeza */
-    ".ap-velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(60,42,44,.28),rgba(60,42,44,.12) 40%,rgba(60,42,44,.34));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25)}",
+    ".ap-velo{position:absolute;inset:0;" + PIEL.velo + "}",
     ".ap-x{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,calc(env(safe-area-inset-top) + 6px));z-index:6;width:40px;height:40px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#FFFDFB;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35)}",
     ".ap-x::after{content:'';position:absolute;inset:-2px;border-radius:50%}",
     ".ap-parar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,calc(env(safe-area-inset-top) + 6px));z-index:6;height:40px;border:0;border-radius:20px;padding:0 16px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#FFFDFB;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s}",
@@ -56,7 +72,7 @@
     ".ap-nubes{position:absolute;inset:-20%;pointer-events:none;opacity:0;transition:opacity 1.6s ease}",
     ".ap.oye .ap-nubes{opacity:1}",
     ".ap-nubes.atras{z-index:2}.ap-nubes.medio{z-index:3}.ap-nubes.delante{z-index:5}",
-    ".ap-nube{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,250,246,.55) 45%,rgba(255,250,246,0) 100%);will-change:transform}",
+    ".ap-nube{" + PIEL.nube + "}",
     ".ap-nubes.atras .ap-nube{filter:blur(18px);opacity:.55}.ap-nubes.medio .ap-nube{filter:blur(10px);opacity:.42}.ap-nubes.delante .ap-nube{filter:blur(30px);opacity:.5}",
     "@keyframes ap-deriva{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(var(--dx),var(--dy),0) scale(var(--ds))}100%{transform:translate3d(0,0,0) scale(1)}}",
     ".ap.oye .ap-nube{animation:ap-deriva var(--t) ease-in-out infinite}",
@@ -66,7 +82,7 @@
     /* las burbujas: una pila como las notificaciones del iPhone */
     ".ap-pila{position:absolute;left:0;right:0;z-index:4;top:calc(max(14px,env(safe-area-inset-top)) + 96px);bottom:calc(env(safe-area-inset-bottom) + 24px);padding:0 16px;pointer-events:none}",
     ".ap.abierta .ap-pila{overflow:auto;pointer-events:auto;-webkit-overflow-scrolling:touch}",
-    ".ap-b{position:absolute;left:16px;right:16px;bottom:34%;max-width:520px;margin:0 auto;box-sizing:border-box;padding:14px 16px 15px;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.8);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 24px 50px -28px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7);transform-origin:50% 100%;",
+    ".ap-b{position:absolute;left:16px;right:16px;bottom:34%;max-width:520px;margin:0 auto;" + PIEL.burbuja + ";" + PIEL.claro + ";transform-origin:50% 100%;",
     "transition:transform .75s cubic-bezier(.3,1.2,.5,1),opacity .6s ease,filter .6s ease;opacity:0;transform:translateY(46px) scale(.94);filter:blur(6px)}",
     ".ap-b.k0{opacity:1;transform:none;filter:none}",
     /* como las notificaciones del iPhone: las anteriores se pliegan detrás, del alto de la nueva, y asoman abajo */
@@ -76,10 +92,10 @@
     /* abierta (acordeón): todas en lista, de la primera a la última */
     ".ap.abierta .ap-b{position:relative;left:auto;right:auto;bottom:auto;margin:0 auto 10px;opacity:1;transform:none;filter:none;height:auto!important}",
     ".ap.abierta .ap-b .ap-bx{visibility:visible}",
-    ".ap-bh{display:flex;align-items:center;gap:8px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
-    ".ap-bh i{width:14px;height:14px;border-radius:50%;flex:none;background:var(--ap-halo);box-shadow:0 0 0 2px rgba(255,255,255,.8)}",
-    ".ap-bt{margin:6px 0 0;font:500 15px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;min-height:1.5em}",
-    ".ap-bt .cur{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#B3553E;animation:ap-cur 1s steps(2) infinite}",
+    ".ap-bh{" + PIEL.cabeza + "}",
+    ".ap-bh i{" + PIEL.punto + ";background:var(--ap-halo)}",
+    ".ap-bt{" + PIEL.texto + "}",
+    ".ap-bt .cur{" + PIEL.cursor + ";animation:ap-cur 1s steps(2) infinite}",
     "@keyframes ap-cur{50%{opacity:0}}",
     ".ap-esc{display:inline-flex;gap:5px;padding:8px 2px 2px}.ap-esc i{width:7px;height:7px;border-radius:50%;background:#B9B0A8;animation:ap-esc 1.2s ease-in-out infinite}.ap-esc i:nth-child(2){animation-delay:.18s}.ap-esc i:nth-child(3){animation-delay:.36s}",
     "@keyframes ap-esc{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}",
@@ -92,7 +108,7 @@
     ".ap.habla .ap-pila{overflow:auto;pointer-events:auto;bottom:calc(env(safe-area-inset-bottom) + 130px);-webkit-overflow-scrolling:touch}",
     ".ap.habla .ap-b{position:relative;left:auto;right:auto;bottom:auto;margin:0 auto 10px;opacity:1;transform:none;filter:none;height:auto!important}",
     ".ap.habla .ap-b .ap-bx{visibility:visible}",
-    ".ap-b.yo{margin-right:0!important;margin-left:18%!important;width:auto;background:rgba(62,63,63,.82);color:#FFFDFB}.ap-b.yo .ap-bt{color:#FFFDFB}.ap-b.yo .ap-bh{color:rgba(255,253,251,.7);justify-content:flex-end}.ap-b.yo .ap-bh i{display:none}",
+    ".ap-b.yo{margin-right:0!important;margin-left:18%!important;width:auto;" + PIEL.yo + "}.ap-b.yo .ap-bt{color:#FFFDFB}.ap-b.yo .ap-bh{color:rgba(255,253,251,.7);justify-content:flex-end}.ap-b.yo .ap-bh i{display:none}",
     ".ap.habla .ap-tu{display:flex}",
     ".ap-tu{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;flex-direction:column;align-items:center;padding:12px 16px calc(env(safe-area-inset-bottom) + 18px)}",
     "@media (prefers-reduced-motion:reduce){.ap-b,.ap-roca,.ap-est,.ap-img{transition-duration:.01s!important}.ap.oye .ap-nube{animation:none}}"
@@ -210,15 +226,8 @@
     ".ap-info p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:pre-line;overflow-wrap:anywhere}",
     ".ap-dos{display:flex;gap:10px;width:100%;align-items:center}.ap-dos .ap-oir{flex:1}",
     ".ap-oir.otro{background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}",
-    /* narrar (fase 1): los títulos de sus últimos pasos, uno por uno; el de ahora se queda latiendo con el halo */
-    ".ap-pasos{list-style:none;margin:16px 0 0;padding:6px 16px;width:100%;max-width:400px;box-sizing:border-box;text-align:left;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.86);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}",
-    ".ap-pasos:empty{display:none}.ap-pasos li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(62,63,63,.08);transition:opacity .4s ease}.ap-pasos li:first-child{border-top:0}",
-    ".ap-pasos li>i{flex:none;width:10px;height:10px;border-radius:50%;background:#C9C0B8}.ap-pasos li.fin>i{background:#7DA383}",
-    ".ap-pasos li.ahora>i{background:var(--ap-halo,#E9826A);animation:ap-ahora 1.6s ease-out infinite}@keyframes ap-ahora{0%{box-shadow:0 0 0 0 rgba(233,130,106,.55)}100%{box-shadow:0 0 0 9px rgba(233,130,106,0)}}",
-    ".ap-pasos li .t{flex:1;min-width:0;font:500 14.5px/1.4 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}",
-    ".ap-pasos li.ahora .t{font-weight:600}.ap-pasos li em{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:10px;background:#F7E3D4;color:#9A4A22}",
-    ".ap.narra .ap-pasos li:not(.suena){opacity:.62}",
-    "@media (prefers-reduced-motion:reduce){.ap-pasos li.ahora>i{animation:none}}",
+    /* el resumen de pasos (js/sa-pasos.js), siempre a la vista: Narrar marca en él el punto que suena */
+    ".ap-linea{width:100%;display:flex;justify-content:center;margin:16px 0 0}.ap-linea:empty{display:none}",
     /* la nube «Escucha lo que pienso» del inicio (nube(), abajo): dentro de la capa que le da el inicio, sin z-index propio.
        Los fundidos salen de NUBE (nubeTiempos): se va sin pedidos (--ap-n-va), entra suave (--ap-n-entra) y, si la roca sale
        de su lugar, se va rápido (.fuera, --ap-n-sale). */
@@ -270,7 +279,8 @@
     /* Narrar y Conversar siempre a la vista, fuera de lo que se desliza: si la información es larga, se desliza arriba de ellos */
     ".ap-pie{display:none;position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:5;margin:0 auto;padding:0 28px;box-sizing:border-box;max-width:416px;transition:opacity .6s ease}",
     ".ap.pedido .ap-pie{display:flex}.ap.oye .ap-pie{opacity:0;pointer-events:none}",
-    ".ap.pedido .ap-est{bottom:calc(env(safe-area-inset-bottom) + 92px);padding-bottom:16px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}",
+    ".ap.pedido .ap-est{bottom:max(calc(env(safe-area-inset-bottom) + 92px),calc(var(--sa-teclado,0px) + 8px));padding-bottom:16px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}",
+    ".ap.pedido .sa-pasos .sa-pasos-f{scroll-margin-bottom:28px}",   // el campo de «Seguir» queda arriba del borde que se desvanece (22 px)
     ".ap-dos .ap-oir{font-size:15px;gap:8px;white-space:nowrap;padding:0 12px}"
   ];
   /* La nube de pensamiento (Juan, 8-dic-2026: la de las tiras cómicas, con lóbulos redondos y borde fino): un trazo de
@@ -314,7 +324,7 @@
       '<div class="ap-lis"><header><b>Lo que pienso</b><small>Lo que está en proceso y lo que ya tiene resultado</small></header><div class="ap-lis-l"></div>' +
       '<div class="ap-atajos"><button type="button" class="pr">Pruebas</button><button type="button" class="de">Necesita tu decisión</button></div></div>' +
       '<div class="ap-roca"></div>' +
-      '<div class="ap-est"><span class="ap-quien"></span><h2 class="ap-tit"></h2><span class="ap-meta"></span><p class="ap-res"></p><ol class="ap-pasos" aria-label="Sus últimos pasos" aria-live="polite"></ol><div class="ap-info"></div></div>' +
+      '<div class="ap-est"><span class="ap-quien"></span><h2 class="ap-tit"></h2><span class="ap-meta"></span><p class="ap-res"></p><div class="ap-linea"></div><div class="ap-info"></div></div>' +
       '<div class="ap-pie"><div class="ap-dos"><button type="button" class="ap-oir narrar">' + ICO.oir + '<span>Narrar</span></button><button type="button" class="ap-oir otro conversar">' + ICO.habla + '<span>Conversar</span></button></div></div>' +
       '<div class="ap-pila" aria-live="polite"></div><div class="ap-nubes delante"></div><div class="ap-niebla"></div>' +
       '<div class="ap-tu"></div>' +
@@ -352,6 +362,22 @@
     if (r.classList.contains("on") && r.classList.contains("pedido")) rc.setAttribute("data-sa-hueco", r.classList.contains("oye") ? "boton" : "portal");
     else rc.removeAttribute("data-sa-hueco");
   }
+  /* El resumen de sus últimos 5 pasos, siempre a la vista, sin tocar Narrar (Juan, 18-dic-2026). Lo arma el Hub (x.linea) y lo
+     pinta SAPasos, la misma pieza del chat. «Seguir» lleva lo que escribes al chat con Alma, dentro de este mismo pedido:
+     ahí queda guardado y se hace de verdad (Conversar solo contesta). Sin chat en la página, se conversa aquí.
+     Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md) */
+  function pintarLinea(x) {
+    var c = $(".ap-linea", A.root); c.textContent = "";
+    var t = w.SAPasos && x.linea ? SAPasos.pintar(x.linea, { doc: d, vacio: true, alSeguir: x.estado === "cerrado" ? null : seguir }) : null;
+    if (t) c.appendChild(t);
+  }
+  function suena(i) { var t = A.root && $(".ap-linea .sa-pasos", A.root); if (t && w.SAPasos) SAPasos.suena(t, i); }
+  function seguir(texto) {
+    var x = A.dato || {}, ok = false;
+    try { ok = !!(x.id && w.SANav && SANav.chat && SANav.chat({ texto: texto, orbita: x.id, seguir: true })); } catch (e) {}
+    if (ok) { cerrar(); return; }
+    conversar(); preguntar(texto);
+  }
   function pintarEstado(x) {
     var r = A.root, q = x.quien === "claudio" ? "claudio" : "alma", hl = haloDe(q);
     r.style.setProperty("--ap-halo", hl || (q === "claudio" ? "#F5821F" : "#E9826A"));
@@ -361,7 +387,8 @@
     $(".ap-quien", r).textContent = nombre(q) + (x.en_curso === false ? (x.estado === "cerrado" ? " lo cerró" : x.estado === "no se pudo" || x.estado === "fallo" ? " no pudo terminar" : " ya terminó") : " está pensando");
     $(".ap-tit", r).textContent = x.nombre || "Pedido";
     var meta = []; if (x.paso) meta.push(x.paso); if (x.desde) meta.push("empezó " + hace(x.desde)); $(".ap-meta", r).textContent = meta.join(" · ");
-    $(".ap-res", r).textContent = x.resumen || (x.paso ? nombre(q) + " va en «" + String(x.paso).toLowerCase() + "»." : "Todavía no hay pasos guardados.");
+    $(".ap-res", r).textContent = x.resumen || (x.paso ? nombre(q) + " va en «" + String(x.paso).toLowerCase() + "»." : x.linea ? "" : "Todavía no hay pasos guardados.");   // con el resumen de pasos, él lo dice
+    pintarLinea(x);
     var inf = $(".ap-info", r); inf.innerHTML = "";
     [["Lo que pediste", x.pidio], ["Resultado", x.resultado && x.resultado !== x.resumen ? x.resultado : ""], ["Qué falta", x.falta && x.falta !== "Nada" ? x.falta : ""]].forEach(function (k) {
       if (!k[1]) return; var dv = el("div"); dv.appendChild(el("b", "", k[0])); dv.appendChild(el("p", "", k[1])); inf.appendChild(dv);
@@ -372,8 +399,8 @@
   function abrir(x) {
     x = x || {}; var r = montar(); A.corre++; callar(); A.hilo = [];
     A.desdeLista = !!x.desdeLista;
-    A.dato = { id: x.id, quien: x.quien, nombre: x.nombre, paso: x.paso, desde: x.desde, en_curso: x.estado ? x.estado === "en_curso" : true, estado: x.estado || "", resumen: x.resultado || "", pensamientos: [], pasos: [] };
-    r.classList.remove("oye", "abierta", "corta", "habla", "lis", "narra"); r.classList.add("pedido"); $(".ap-pila", r).innerHTML = ""; $(".ap-pasos", r).innerHTML = "";
+    A.dato = { id: x.id, quien: x.quien, nombre: x.nombre, paso: x.paso, desde: x.desde, en_curso: x.estado ? x.estado === "en_curso" : true, estado: x.estado || "", resumen: x.resultado || "", pensamientos: [] };
+    r.classList.remove("oye", "abierta", "corta", "habla", "lis", "narra"); r.classList.add("pedido"); $(".ap-pila", r).innerHTML = ""; A.narrado = false;
     pintarEstado(A.dato); botonNarrar(); $(".ap-est", r).scrollTop = 0; r.classList.add("on");
     var n = A.corre;
     if (x.id) pedir({ id: x.id }).then(function (j) {
@@ -384,46 +411,44 @@
   }
 
   /* ── Narrar (fase 1): «un resumen de títulos … describe los últimos 5 … y se queda en el último que está en proceso» ──
-     Una línea por paso, en orden: aparece escrita mientras quien lo hace la dice con su voz (decir y escribir, los de
-     siempre), y la de ahora se queda latiendo con su halo. Uno terminado cierra con «Listo» o «No pude terminar».
+     Lee los pasos del resumen que ya está a la vista (x.linea, js/sa-pasos.js), en orden y con la voz de quien lo hace, y
+     marca el punto que suena; en curso, se queda en el de ahora. Uno terminado cierra con «quedó listo» o «no pude terminar».
+     No hay otra lista. Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md)
      narracion es pura (la prueba .github/lo-que-pienso.js la corre sin página). */
   function narracion(pasos, enCurso, fallo) {
-    var t = (pasos || []).map(function (p) { return String((p && p.titulo) || (typeof p === "string" ? p : "") || "").trim(); })
-      .filter(function (x) { return x && !/^(listo|actualizando|no se pudo)$/i.test(x); }).slice(-5);
-    if (!t.length && enCurso) return [{ titulo: "Empezando", dicho: "Apenas estoy empezando: todavía no hay pasos.", ahora: true }];
-    var out = t.map(function (ti, k) {
-      var ultimo = k === t.length - 1, ahora = !!enCurso && ultimo, g = /^\S+(ando|endo)(\s|$)/i.test(ti), bajo = ti.charAt(0).toLowerCase() + ti.slice(1);
-      var con = t.length === 1 ? "" : k === 0 ? "primero " : ahora ? "y ahora " : "luego ";
-      var frase = ahora ? (g ? "estoy " + bajo : "voy en «" + bajo + "»") : (g ? "estuve " + bajo : "pasé por «" + bajo + "»");
-      if (ahora && !con) frase = "ahora " + frase;
-      var dicho = con + frase; dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1) + ".";
-      return { titulo: ti, dicho: dicho, ahora: ahora };
+    var L = (pasos || []).filter(function (p) { return p && p.t; }).slice(-5);
+    if (!L.length && enCurso) return [{ dicho: "Apenas estoy empezando: todavía no hay pasos.", ahora: true, punto: -1 }];
+    var out = L.map(function (p, k) {
+      var ultimo = k === L.length - 1, ahora = !!enCurso && ultimo, q = p.a && p.a !== "Tú" ? p.a : "", f = p.t.charAt(0).toLowerCase() + p.t.slice(1);
+      if (q && /^(le |quise escribirle)/.test(f)) f += " a " + q;
+      else if (q && f === "me respondió") f += " " + q;
+      else if (q && f === "quedé esperando su respuesta") f = "quedé esperando la respuesta de " + q;
+      var con = p.error && ultimo ? (L.length > 1 ? "y al final " : "") : ahora ? (L.length > 1 ? "y ahora " : "ahora ") : L.length === 1 ? "" : k === 0 ? "primero " : "luego ";
+      f = con + f; return { dicho: f.charAt(0).toUpperCase() + f.slice(1) + ".", ahora: ahora, punto: k };
     });
-    if (!enCurso) out.push({ titulo: fallo ? "No pude terminar" : "Listo", dicho: fallo ? "Y al final no pude terminar." : (out.length ? "Y al final quedó listo." : "Ya quedó listo."), fin: true });
+    var ult = L[L.length - 1];
+    if (!enCurso && !(fallo && ult && ult.error)) out.push({ dicho: fallo ? "Y al final no pude terminar." : out.length ? "Y al final quedó listo." : "Ya quedó listo.", fin: true, punto: -1 });
     return out;
   }
   function botonNarrar() {
     var r = A.root, b = r && $(".ap-oir.narrar span", r); if (!b) return;
-    b.textContent = r.classList.contains("narra") ? "Parar" : $(".ap-pasos", r).childNodes.length ? "Narrar otra vez" : "Narrar";
+    b.textContent = r.classList.contains("narra") ? "Parar" : A.narrado ? "Narrar otra vez" : "Narrar";
   }
-  function callarNarra() { A.corre++; callar(); if (A.root) { A.root.classList.remove("narra"); Array.prototype.forEach.call(A.root.querySelectorAll(".ap-pasos li.suena"), function (li) { li.classList.remove("suena"); }); } botonNarrar(); }
+  function callarNarra() { A.corre++; callar(); suena(-1); if (A.root) A.root.classList.remove("narra"); botonNarrar(); }
   function narrar() {
     var r = A.root, x = A.dato || {}; if (!r) return;
-    var q = x.quien === "claudio" ? "claudio" : "alma", n = ++A.corre, ol = $(".ap-pasos", r);
-    var L = narracion(x.pasos, x.en_curso !== false, x.estado === "fallo" || x.estado === "no se pudo");
-    callar(); ol.innerHTML = ""; r.classList.add("narra"); botonNarrar();
+    var q = x.quien === "claudio" ? "claudio" : "alma", n = ++A.corre;
+    var L = narracion((x.linea || {}).pasos, x.en_curso !== false, x.estado === "fallo" || x.estado === "no se pudo");
+    callar(); A.narrado = true; r.classList.add("narra"); botonNarrar();
     var cadena = espera(RM ? 100 : 450);
     L.forEach(function (ln) {
       cadena = cadena.then(function () {
         if (n !== A.corre) return;
-        var li = el("li", ln.ahora ? "ahora" : ln.fin ? "fin" : ""), t = el("span", "t");
-        li.appendChild(el("i")); li.appendChild(t); if (ln.ahora) li.appendChild(el("em", "", "Ahora")); ol.appendChild(li);
-        try { li.scrollIntoView({ block: "nearest", behavior: RM ? "auto" : "smooth" }); } catch (e) {}
-        /* el renglón se enciende y su título se escribe cuando la voz suena (Decisión 019) */
-        return conVoz(ln.dicho, q, { en: t, texto: ln.titulo, empieza: function () { if (n === A.corre) li.classList.add("suena"); } }).then(function () { li.classList.remove("suena"); return n === A.corre ? espera(RM ? 50 : 250) : null; });
+        /* el punto se marca cuando la voz suena, no antes (Decisión 019) */
+        return conVoz(ln.dicho, q, { empieza: function () { if (n === A.corre) suena(ln.punto); } }).then(function () { return n === A.corre ? espera(RM ? 50 : 250) : null; });
       });
     });
-    cadena.then(function () { if (n !== A.corre) return; r.classList.remove("narra"); botonNarrar(); });
+    cadena.then(function () { if (n !== A.corre) return; suena(-1); r.classList.remove("narra"); botonNarrar(); });
   }
   /* La lista: lo que sigue en curso arriba, lo que ya trajo resultado abajo; tocar uno abre todo lo que se sabe */
   function lista() {
@@ -477,7 +502,9 @@
       /* una orden de cerrar («Descartar. Ya se resolvió»): el Hub ya lo cerró de verdad; el pedido deja de estar en proceso
          y la órbita del inicio se actualiza ya */
       if (j && j.ok && j.cerrado) {
-        A.dato = Object.assign({}, A.dato, { en_curso: false, estado: "cerrado", resumen: a, falta: "" }); pintarEstado(A.dato);
+        var li = A.dato.linea;   // y su línea también se cierra: nada queda «ahora»
+        if (li) li = Object.assign({}, li, { estado: "cerrado", pasos: (li.pasos || []).filter(function (p) { return !p.ahora; }).concat([{ t: "Quedó cerrado", a: "", ts: Date.now() }]).slice(-5) });
+        A.dato = Object.assign({}, A.dato, { en_curso: false, estado: "cerrado", resumen: a, falta: "", linea: li }); pintarEstado(A.dato);
         try { if (w.AlmaOrbita && AlmaOrbita.pedir) AlmaOrbita.pedir(); } catch (e) {}
       }
       return dicho(q, a, n);
@@ -665,8 +692,17 @@
 
   function nube(g, n) {
     var on = !!(A.nube && A.nube.classList.contains("on"));
-    if (!g || !n || !g.capa) { A.nubeEsta = false; if (on) A.nube.classList.remove("on", "fuera"); return null; }
+    var Pa = w.AlmaPantalla && w.AlmaPantalla.poner ? w.AlmaPantalla : null;
+    if (!g || !n || !g.capa) { A.nubeEsta = false; if (on) A.nube.classList.remove("on", "fuera"); if (Pa) Pa.quitar("piensa"); return null; }
     A.nubeEsta = true;
+    /* La Pantalla de Alma (js/alma-pantalla.js; Decisión 167 (docs/decisiones/167-pantalla-de-alma.md)): en el inicio «Escucha lo que pienso» es su widget (una
+       píldora arriba de la roca) y abre la misma lista; se va mientras la roca está fuera de su lugar. La nube de abajo
+       queda solo de respaldo, si la Pantalla no cargó. */
+    if (Pa) {
+      if (on) A.nube.classList.remove("on", "fuera");
+      Pa.poner("piensa", nubeRocaQuieta(g) ? { texto: "Escucha lo que pienso", toca: function () { lista(); } } : null);
+      return null;
+    }
     var tm = nubeTiempos();
     if (!A.nube) {
       if (!d.getElementById("ap-css")) { var s = el("style"); s.id = "ap-css"; s.textContent = CSS + "\n" + NUEVO_CSS.join("\n"); d.head.appendChild(s); }
@@ -716,5 +752,7 @@
     nubeVer: nubeVer, nubeEstilo: nubeEstilo, nubeRocaQuieta: nubeRocaQuieta, nubePresente: nubePresente,
     abierto: function () { return !!(A.root && A.root.classList.contains("on")); },
     /* las reglas de la pantalla, para la revisión sin navegador (.github/lo-que-pienso.js) */
-    estilos: function () { return CSS + "\n" + NUEVO_CSS.join("\n"); } };
+    estilos: function () { return CSS + "\n" + NUEVO_CSS.join("\n"); },
+    /* la piel (velo, burbujas, nubes) para el chat de voz de la llamada (js/alma-chatvoz.js): una sola fuente */
+    piel: PIEL };
 })(window, document);

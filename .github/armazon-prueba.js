@@ -74,7 +74,7 @@ ok(/proyecto_id: S\.prueba\.proyecto_id \|\| ""/.test(nota) && /prueba_id: Strin
 /* 4 · Elegir: tocar solo muestra */
 const ops = cuerpo('pintarOpciones'), conf = cuerpo('confirmar'), oir = cuerpo('montarPagina');
 ok(ops && !/api\.elegir/.test(ops) && /confirmar\(gr, o\.k, bE\)/.test(ops) && /confirmar\(gr, "", bD\)/.test(ops) && /"Deshacer"/.test(ops), '4 · tocar una opción solo la muestra; «Elegir» y «Deshacer» son botones aparte', 'la píldora solo llama S.pagina.elegir (mostrar); api.elegir va solo en confirmar()');
-ok(/api\.elegir\(Object\.assign\(pv \? \{ prueba_id: S\.prueba\.id, grupo: g, opcion: k \} : \{ proyecto_id: S\.prueba\.proyecto_id, grupo: g, opcion: k \}, extra\)\)/.test(conf) && (UI.match(/api\.elegir\(/g) || []).length === 1, '4 · solo confirmar() manda la elección al registro (o, en un prototipo solo, con su id pv:)', 'toda elección, también tu versión escrita, pasa por confirmar()');
+ok(/Object\.assign\(pv \? \{ prueba_id: S\.prueba\.id, grupo: g, opcion: k \} : \{ proyecto_id: S\.prueba\.proyecto_id, grupo: g, opcion: k \}, extra\)/.test(conf) && /elegirGuardar\(cuerpo, /.test(conf) && (UI.match(/= elegirGuardar\(cuerpo, /g) || []).length === 1 && (UI.match(/api\.elegir\(/g) || []).length === 1 && /api\.elegir\(cuerpo\)/.test(cuerpo('elegirGuardar')), '4 · solo confirmar() manda la elección al registro (o, en un prototipo solo, con su id pv:), por elegirGuardar (la cola sin pérdidas)', 'toda elección, también tu versión escrita, pasa por confirmar() → elegirGuardar()');
 ok(oir && !/confirmar\(|api\.elegir/.test(oir), '4 · lo que se toca dentro del banco solo se muestra (no se manda)');
 
 const regla = sel => (UI.match(new RegExp('"\\' + sel + '\\{[^"]*"')) || [''])[0];
@@ -121,6 +121,16 @@ ok(/armazon/.test(v), '5 · inicio.html carga la versión del armazón (sa-prueb
   ok(/closest\("button,a,input,\[role=button\]"\)\) \{ p = null; return; \}/.test(dc), '6 · en la barra, los botones siguen siendo toques (Atrás, la píldora, Listo)');
   ok(/pointermove/.test(dc) && /translateY\(/.test(dc) && /prefers-reduced-motion/.test(dc) && /regresa\(\)/.test(dc), '6 · C: la prueba sigue al dedo, regresa a su lugar si no cierra, y con «reducir movimiento» no se mueve');
 }
+
+/* 7 · Pruebas v2 (Juan, 16-dic-2026): solo dos pestañas, Instrucciones (los pasos que Alma narra, nunca el «Debería») y
+   Ajustes (todas las pestañas del banco juntas); las decisiones pegadas debajo del prototipo; tocarlo lo agranda */
+const li = cuerpo('lista'), ni = cuerpo('narrarInstr'), pd = cuerpo('pintarDec'), pi = cuerpo('pintarInstr');
+ok(/t: "Instrucciones"/.test(li) && /t: "Ajustes"/.test(li) && (li.match(/L\.push\(/g) || []).length === 2, '7 · la tira tiene solo «Instrucciones» y «Ajustes»', 'no agregues pestañas en lista(): lo del banco va junto en Ajustes (pintarBOps)');
+ok(ni && !/deberia/i.test(ni) && /"Paso " \+ \(k \+ 1\)/.test(ni) && /narrar\(/.test(ni) && /marcarDice\(k\)/.test(ni), '7 · Alma narra «Paso 1», «Paso 2»… con lo que haces (nunca el «Debería») y resalta el que dice', 'usa narrarInstr()');
+ok(/botonVoz\(\)/.test(pi) && /"sap-callar"/.test(cuerpo('botonVoz')) && /if \(S\.callado\)/.test(cuerpo('hablar')), '7 · un botón calla a Alma (o la vuelve a escuchar) y se recuerda', 'usa botonVoz() y S.callado');
+ok(/pintarOpciones\(gr\)/.test(pd) && /A\.dec/.test(pd) && !/pintarOpciones\(/.test(cuerpo('pintarPanel')), '7 · las decisiones van pegadas debajo del prototipo (A.dec), no en una pestaña', 'pinta las tarjetas con pintarDec()');
+ok(/m\.que === "toque"\) \{ if \([^)]*\) plegar\(true\)/.test(UI) && /manda\(\{ que: "toque" \}\)/.test(cuerpo('adaptador')) && /if \(S\.min\) plegar\(false\)/.test(UI), '7 · tocar el prototipo lo agranda (los Ajustes se minimizan) y tocarlos los abre', 'usa plegar()');
+ok(PROTO && PROTO.ajustes > 0.3 && PROTO.ajustes < 0.5 && /height:" \+ Math\.round\(PROTO\.ajustes \* 100\) \+ "dvh/.test(UI), '7 · Instrucciones y Ajustes ocupan un poco menos de la mitad (PROTO.ajustes = ' + (PROTO && PROTO.ajustes) + ')', 'deja PROTO.ajustes entre 0.3 y 0.5');
 
 if (fallo) process.exit(1);
 console.log('Armazón de las pruebas: OK.');

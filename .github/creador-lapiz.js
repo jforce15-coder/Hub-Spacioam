@@ -91,11 +91,11 @@ ok(!/<path\b|<ellipse\b|<polyline\b/.test(pag.replace(/<svg class="ic"[\s\S]*?<\
 ok(/js\/creador-lapiz\.js/.test(pag) && /var L = window\.CreadorLapiz;/.test(pag) && ['tarjeta', 'hoja', 'giroGrande', 'aplicarCambios', 'tope', 'validarEscena'].every(f => pag.includes('L.' + f + '(')), 'La página dibuja con CreadorLapiz (tarjeta, hoja, aplicarCambios y tope)');
 ok(/js\/sa-microfono\.js/.test(pag) && /SAMicrofono\.oir/.test(pag), 'El micrófono de Describir va por SAMicrofono');
 ok(/data-una-pantalla/.test(pag) || /name="viewport"/.test(pag), 'La página tiene su etiqueta viewport');
-ok(/pronto/.test(pag) && /Tomas/.test(pag) && /Animación gris/.test(pag) && /Referencias/.test(pag) && /Indicación/.test(pag) && /Video/.test(pag), 'Los pasos 1 a 5 se ven como «pronto»');
+ok(/Storyboard/.test(pag) && /Movie still/.test(pag) && /Creación/.test(pag) && /Video <small>pronto/.test(pag), 'Las fases: Storyboard · Movie still · Creación; Video dice «pronto» (Juan, 18-dic-2026; lo revisa a fondo .github/storyboard-estilo.js)');
 ok(/CreadorMaterialApp/.test(pag) && /type="file"/.test(pag) && /accept="video\/\*,image\/\*"/.test(pag), 'Tu material: del carrete (input de archivo) y del rollo de la app (CreadorMaterialApp)');
 ok(!/higgsfield|gemini|openai|replicate|stability/i.test(pag + gas), 'Sin servicios de imágenes ni de video de pago en este paso');
 const ctx = { PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) } };
-vm.createContext(ctx); vm.runInContext(gas, ctx);
+vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(RAIZ, 'apps-script/storyboardestilo.js'), 'utf8'), ctx); vm.runInContext(gas, ctx);
 const LS = vm.runInContext('CREADOR_LISTAS_', ctx);
 ok(JSON.stringify(LS) === JSON.stringify(L.ESQUEMA), 'Las listas del prompt (CREADOR_LISTAS_) son las del lápiz (ESQUEMA)');
 const pr = vm.runInContext('creadorPrompt_()', ctx);

@@ -298,8 +298,8 @@
     var halo = el('span', 'ov-halo' + (nd.k === 'cuatro' ? ' cuatro' : ''), E.capa); halo.style.setProperty('--c', c);
     var cu = el('span', 'ov-cuerpo', g);
     if (nd.tipo === 'persona') el('span', 'ov-ini', cu).textContent = nd.n;
-    else if (nd.ico === 'cuatro') { var s4 = svgEl('svg', { viewBox: '0 0 24 24' }, cu); [[8, 8, 'naranja'], [16, 8, 'verde'], [8, 16, 'azul'], [16, 16, 'blanco']].forEach(function (x) { svgEl('circle', { cx: x[0], cy: x[1], r: 3, fill: 'none', stroke: x[2] === 'blanco' ? '#CBC4BC' : col('cuatro-' + x[2]), 'stroke-width': 1.6 }, s4); }); }
-    else if (nd.ico === 'punto') { var sp = svgEl('svg', { viewBox: '0 0 24 24' }, cu); svgEl('circle', { cx: 12, cy: 12, r: 4.2, fill: /blanco/.test(nd.c) ? '#CBC4BC' : c }, sp); }
+    else if (nd.ico === 'cuatro') { var s4 = svgEl('svg', { viewBox: '0 0 24 24' }, cu); [[8, 8, 'naranja'], [16, 8, 'verde'], [8, 16, 'azul'], [16, 16, 'amarillo']].forEach(function (x) { svgEl('circle', { cx: x[0], cy: x[1], r: 3, fill: 'none', stroke: col('cuatro-' + x[2]), 'stroke-width': 1.6 }, s4); }); }
+    else if (nd.ico === 'punto') { var sp = svgEl('svg', { viewBox: '0 0 24 24' }, cu); svgEl('circle', { cx: 12, cy: 12, r: 4.2, fill: c }, sp); }
     else if (ICO[nd.ico]) { var si = svgEl('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, cu); svgEl('path', { d: ICO[nd.ico] }, si); }
     else el('span', 'ov-ini', cu).textContent = String(nd.n).split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p[0]; }).join('').toUpperCase();
     var nom = el('span', 'ov-nom', E.capa); nom.textContent = nd.n;
@@ -391,10 +391,10 @@
   function hash(s) { var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003; return h; }
   function pintarEstado(m) {
     var k = m.e; if (m.pinta === k) return; m.pinta = k;
-    var atr = m.e === 'atorada', pen = m.e === 'pendiente', blanco = /blanco/.test(m.t.c || '');
+    var atr = m.e === 'atorada', pen = m.e === 'pendiente';   // el Revisor ya es amarillo (Decisión 062): sin el borde gris del blanco
     m.star.setAttribute('fill', pen ? 'none' : atr ? '#A39B94' : '#FFFDFB');
-    m.star.setAttribute('stroke', pen ? m.c : blanco ? '#B9B1A8' : 'none'); m.star.setAttribute('stroke-width', pen ? 2.2 : 1);
-    var gc = atr ? '#E9826A' : blanco ? '#E8ECF9' : m.c;
+    m.star.setAttribute('stroke', pen ? m.c : 'none'); m.star.setAttribute('stroke-width', pen ? 2.2 : 1);
+    var gc = atr ? '#E9826A' : m.c;
     m.glow.style.background = 'radial-gradient(circle, ' + gc + 'D9 0%, ' + gc + '4D 45%, transparent 70%)';
     m.est.forEach(function (x) { x.style.background = m.c; });
     m.marca.style.display = atr ? '' : 'none';

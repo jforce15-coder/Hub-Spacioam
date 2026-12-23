@@ -30,10 +30,14 @@ function redSalidasRevisar_() {
   var tarjeta = redSalidasTarjeta_(momento, fecha, r, error);
   /* La última revisión, para el paquete de limpieza de A la mano (amano.js). */
   try { P.setProperty('RED_SAL_ULTIMA', JSON.stringify({ fecha: fecha, momento: momento, ts: new Date().toISOString(), ok: !!(r && r.ok), faltan: ((r && r.faltan) || []).slice(0, 20).map(function (f) { return { propiedad: f.propiedad, propuesta: f.propuesta || '' }; }) })); } catch (e) {}
+  var nueva = null;
   if (tarjeta) {
     var jefe = adminsOp_().filter(function (a) { return a.principal; })[0];
-    if (jefe) pendCrear_(jefe, tarjeta.c, { origen: 'red_salidas', detalle: tarjeta.detalle, push: true });
+    if (jefe) nueva = pendCrear_(jefe, tarjeta.c, { origen: 'red_salidas', detalle: tarjeta.detalle, push: true });
   }
+  /* La revisión nueva reemplaza a las viejas (Juan, 17-dic-2026: Para ti juntaba cinco «Hoy/Mañana: N salidas…» de días
+     pasados). Si todo quedó cubierto, también se cierran. Decisión 076 (docs/decisiones/076-para-ti-agrupado.md). */
+  try { if (typeof pendReemplazar_ === 'function') pendReemplazar_('red_salidas', nueva && nueva.id, 'la revisión nueva de la red de salidas la reemplaza'); } catch (e) { console.error('redSalidas reemplazar: ' + e); }
   hechas[clave] = Date.now();
   var claves = Object.keys(hechas).sort(function (a, b) { return hechas[b] - hechas[a]; }).slice(0, 10), corto = {};
   claves.forEach(function (k) { corto[k] = hechas[k]; });
@@ -41,6 +45,8 @@ function redSalidasRevisar_() {
   return { ok: true, fecha: fecha, momento: momento, tarjeta: !!tarjeta, faltan: r && r.faltan ? r.faltan.length : null };
 }
 
+var RED_SAL_OPS_CUBRIR_ = ['Yo las confirmo en Programación', 'Propón quién cubre cada una', 'Ya están cubiertas'];
+var RED_SAL_OPS_REVISAR_ = ['Yo lo reviso en Programación', 'Dime qué salidas ves tú', 'Ya lo revisé'];
 /* La tarjeta (o null si todo está cubierto). Solo nombres de propiedades y del equipo: nunca datos de huéspedes. */
 function redSalidasTarjeta_(momento, fecha, r, error) {
   var cuando = momento === 'noche' ? 'Mañana' : 'Hoy', faltan = (r && r.faltan) || [], L = [], resumen, titulo;
@@ -66,7 +72,12 @@ function redSalidasTarjeta_(momento, fecha, r, error) {
         (f.propuesta ? 'tentativa con ' + f.propuesta + ': confírmala y envía la ruta' : 'sin persona (' + (f.razon || 'sin razón') + '): asígnala a mano'));
     });
   }
-  return { c: { tipo: 'atencion', area: 'proposito', proyecto: 'Operaciones', importancia: 3, titulo: titulo, resumen: resumen, aviso: resumen,
+  /* Sus opciones están en el código: una salida sin limpieza no depende de que un modelo entienda que hay que decidir.
+     Ninguna le escribe a nadie. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+  var sinEpi = !faltan.length, ops = sinEpi ? RED_SAL_OPS_REVISAR_ : RED_SAL_OPS_CUBRIR_;
+  var cx = { pasaba: resumen, problema: sinEpi ? 'No sé si cada salida del ' + fecha + ' tiene su limpieza.' : 'Sin confirmar, esos apartamentos pueden quedar sin limpiar el ' + fecha + '.',
+    necesito: sinEpi ? '¿Cómo lo revisamos?' : '¿Quién las cubre?', opciones: ops, recomendada: { texto: ops[0], porque: sinEpi ? 'En Programación se ve al momento qué falta.' : 'En Programación quedan confirmadas y con su ruta.' } };
+  return { c: { contexto: cx, tarjeta: { tipo: 'pregunta', esfera: '', subcategoria: 'Operaciones', opciones: ops }, tipo: 'atencion', area: 'proposito', proyecto: 'Operaciones', importancia: 3, titulo: titulo, resumen: resumen, aviso: resumen,
                 acciones: [{ texto: 'Abrir Programación', url: RED_SAL_EPI_URL_ }] },
            detalle: L.join('\n') };
 }

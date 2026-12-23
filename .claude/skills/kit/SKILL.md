@@ -32,9 +32,10 @@ Para cada fase del kit, en orden:
    - en la fase decidir, si el veredicto toca dinero o lo que Juan ve;
    - cuando la decisión es visual.
 
-   Al parar, pregunta una sola cosa, con la opción recomendada (y un Artifact si es visual). Anota el trabajo como `quien_espera: juan` en el registro. Lo demás sigue en «En cola».
+   Al parar, pregunta una sola cosa, con la opción recomendada (y su banco en Alma › Pruebas si es visual). Anota el trabajo como `quien_espera: juan` en el registro.
 
-Las fases marcadas `"opcional": true` se saltan si no aportan. Las que dicen `"repite_hasta"` (converger) vuelven a
+En construir y arreglar se trabaja con las guías del Consejo (`/consejo`, Decisión 114): se leen al empezar la fase
+**construir** y se comprueban en la fase **consejo**; nada se entrega sin su bloque. Las fases marcadas `"opcional": true` se saltan si no aportan. Las que dicen `"repite_hasta"` (converger) vuelven a
 construir hasta que salga ese veredicto.
 
 `/kit seguir <nombre>` retoma la fase de `estado.json` en `specs/*-<nombre>/`. `/kit lista` corre

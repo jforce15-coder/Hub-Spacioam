@@ -15,8 +15,11 @@
       s.onerror = function (e) { cargado = null; errInit = 'no se pudo descargar el SDK de OneSignal (red o bloqueador)'; ko(e); };
       document.head.appendChild(s);
       g.OneSignalDeferred.push(function (OS) { OS.init({ appId: APP_ID, serviceWorkerPath: 'OneSignalSDKWorker.js', serviceWorkerParam: { scope: '/' }, notifyButton: { enable: false }, allowLocalhostAsSecureOrigin: true,
-        /* Si el hub ya está abierto, se enfoca esa ventana y el hub abre la conversación (evento sa-push-click). */
-        notificationClickHandlerMatch: 'origin', notificationClickHandlerAction: 'focus' }).then(function () {
+        /* Al tocarla, la ventana abierta del Hub VA a su destino (pushDestino_, apps-script/pushdestino.js: la tarjeta, la
+           conversación o la página). Con «focus» solo se enfocaba y, si estaba en el inicio de Alma (que no escucha
+           sa-push-click), no pasaba nada (Juan, 17-dic-2026).
+           Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md). */
+        notificationClickHandlerMatch: 'origin', notificationClickHandlerAction: 'navigate' }).then(function () {
         try { OS.Notifications.addEventListener('click', function (ev) { var n = (ev && ev.notification) || {}; var u = ev && ev.result && ev.result.url || n.launchURL || n.url || ''; try { g.dispatchEvent(new CustomEvent('sa-push-click', { detail: u })); } catch (e) {} }); } catch (e) {}
         /* Mensajes nuevos: activado por defecto; solo se apaga si el usuario lo desactivó (sa_push_nuevos = '0'). */
         try { OS.User.addTag('nuevos', localStorage.getItem('sa_push_nuevos') === '0' ? '0' : '1'); } catch (e) {}

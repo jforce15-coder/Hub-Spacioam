@@ -13,8 +13,10 @@
       archivos de Drive los pide por trozos (verVideo «trozo»): la llave de Google nunca sale del Hub, y solo da archivos
       que se pidieron y que están en la carpeta de desarrollo.
    3. RESULTADO: se guarda en el Drive de alma@ («Claudio · Videos vistos», una carpeta por video: transcripción, hojas y
-      datos), Claude arma un resumen mirando las hojas y leyendo la transcripción, y Claudio se lo cuenta a Juan en su hilo
-      (y una notificación). Con el mismo enlace, ver_video devuelve el resumen y la transcripción para decidir.
+      datos) y Claude arma un resumen mirando las hojas y leyendo la transcripción. El resumen es de QUIEN LO PIDIÓ (vvContar_):
+      una sesión de Claude lo lee ella misma con ver_video_estado (a Juan no le llega nada); si lo pidió Juan desde Alma,
+      Claudio se lo cuenta en esa conversación (su hilo), nunca como notificación. Con el mismo enlace, ver_video devuelve el
+      resumen y la transcripción para decidir.
    Privado: nada de esto pasa por el repo (es público); el workflow no imprime ni deja artefactos.
    «Mira lo nuevo»: los archivos que Juan subió hoy a la carpeta de desarrollo (vvCarpetaNuevo_): los videos se ven y lo
    demás (fotos, documentos) se lista para que Claude los lea con el robot «drive_archivo». */
@@ -149,7 +151,7 @@ function vvCarpetaRaiz_() {
   var c = DriveApp.createFolder(VV_CARPETA_NOMBRE_); p.setProperty(VV_CARPETA_PROP_, c.getId()); return c;
 }
 function vvHora_(s) { s = Math.round(Number(s) || 0); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
-/* El resultado: Drive de alma@ + resumen + aviso a Juan en el hilo de Claudio. */
+/* El resultado: Drive de alma@ + resumen; se entera quien lo pidió (vvContar_). */
 function vvListo_(b) {
   var x = vvFilas_().filter(function (v) { return v.id === String(b.id || ''); })[0];
   if (!x) return { ok: false, error: 'no conozco ese pedido' };
@@ -159,7 +161,7 @@ function vvListo_(b) {
     var mot = String(b.error).replace(/\s+/g, ' ').slice(0, 300);
     vvGuardar_(x, { estado: 'error', error: mot, listo: new Date().toISOString() });
     var pista = /login|log in|cookies|sign in|private|privad|rate|inicia sesi/i.test(mot) ? ' Esa red pide iniciar sesión: súbelo a la carpeta de desarrollo en Drive y dime «mira lo nuevo».' : '';
-    vvContar_(adm, 'No pude ver el video' + (x.url ? ' (' + x.url + ')' : '') + ': ' + mot + '.' + pista, { titulo: 'No pude ver el video', detalle: mot });
+    vvContar_(adm, 'No pude ver el video' + (x.url ? ' (' + x.url + ')' : '') + ': ' + mot + '.' + pista, { titulo: 'No pude ver el video', detalle: mot, fallo: true }, x.origen);
     return { ok: true, error_guardado: true };
   }
   var meta = b.meta || {}, res = b.resultado || {}, segs = Array.isArray(res.segmentos) ? res.segmentos : [], hojas = Array.isArray(b.hojas) ? b.hojas.slice(0, 6) : [];
@@ -181,19 +183,28 @@ function vvListo_(b) {
   if (!resumen) resumen = segs.length ? 'Dice: ' + texto.replace(/\[[\d:]+\]\s*/g, '').replace(/\s+/g, ' ').slice(0, 400) : 'No pude armar el resumen; las fotos y los datos quedaron guardados.';
   vvGuardar_(x, { estado: 'listo', titulo: titulo, plataforma: meta.plataforma || (x.drive ? 'drive' : ''), duracion: String(res.duracion || ''), idioma: res.idioma || '', resumen: resumen,
     carpeta: c.getId(), transcripcion: tf.getId(), hojas: JSON.stringify(ids), listo: new Date().toISOString(), error: '' });
-  vvContar_(adm, 'Ya vi el video «' + titulo + '» (' + vvHora_(res.duracion) + '). ' + resumen, { titulo: titulo, detalle: resumen });
+  vvContar_(adm, 'Ya vi el video «' + titulo + '» (' + vvHora_(res.duracion) + '). ' + resumen, { titulo: titulo, detalle: resumen }, x.origen);
   return { ok: true, id: x.id, hojas: ids.length, frases: segs.length };
 }
 function vvResumir_(user, hojas) {
   var imgs = hojas.slice(0, 4).map(function (h) { return 'data:image/jpeg;base64,' + h.jpg; });
   return claude_(CFG.MODELO_REDACTOR, 700, VV_RESUMEN_SYS_, user, 0.2, imgs, 4);
 }
-/* Claudio se lo cuenta a Juan en su hilo (Propósito · Desarrollo, canal claudio: lo ve también en su siguiente turno) y una notificación. */
-function vvContar_(adm, texto, d) {
-  if (!adm) return;
+/* Quién se entera (Juan, 18-dic-2026: «Notificaciones donde me dices que ya viste el video. No tiene ningún sentido. No me
+   mandes ese tipo de notificaciones»). El resumen es de quien pidió el video:
+   · una sesión de Claude (origen «claude», robot ver_video o carpeta_nuevo): lo lee ella misma con ver_video_estado; a Juan
+     no le llega nada, ni en el hilo ni como notificación.
+   · Juan desde Alma (Claudio, voz o chat): la respuesta va en esa conversación (el hilo de Claudio, Propósito · Desarrollo),
+     nunca como notificación. Solo si NO se pudo ver, además una notificación («video_fallo»): él está esperando y tiene
+     algo que hacer (subirlo a la carpeta).
+   «Ya vi el video» como notificación no existe (avisoPoner_ y vozAvisoPoner_ lo niegan: AVISO_TIPOS_FUERA_, voz.js; hay una
+   regla en .github/correcciones.js). */
+function vvContar_(adm, texto, d, origen) {
+  if (!adm || vvDeSesion_(origen)) return;
   try { opGuardar_(adm, 'alma', 'claudio', String(texto).slice(0, 790), [], CHAT_DESARROLLO_); } catch (e) { console.error('vvContar_ hilo: ' + e); }
-  try { avisoPoner_(adm, d.titulo === 'No pude ver el video' ? 'video_fallo' : 'video_visto', d, null, { nivel: 3 }); } catch (e) { console.error('vvContar_ aviso: ' + e); }
+  if (d && d.fallo) { try { avisoPoner_(adm, 'video_fallo', d, null, { nivel: 3 }); } catch (e) { console.error('vvContar_ aviso: ' + e); } }
 }
+function vvDeSesion_(origen) { return String(origen || '') === 'claude'; }
 
 /* ── Leer un video visto: resumen, transcripción y (si se pide) las hojas en base64, para Claudio y el robot ── */
 function vvLeer_(x, o) {

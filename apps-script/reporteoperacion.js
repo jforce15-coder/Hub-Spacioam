@@ -16,7 +16,9 @@
      anterior. Las páginas no vencen (repPaginaGuardar_): los reportes se guardan para siempre (Juan, 7-dic-2026).
    · No corre dentro de aprender (ya hace mucho): aprender solo programa un disparador de una vez (reporteOperacion) y el
      armado va en su propia ejecución. Si falla, la hora siguiente lo vuelve a programar (hasta ROP_ULTIMA_H_).
-   · Alma no le escribe a nadie al armarlo. Solo el administrador principal lo ve (Reportes ya es solo suyo). */
+   · Alma no le escribe a nadie al armarlo. Solo el administrador principal lo ve (Reportes ya es solo suyo).
+   · La semana (16-dic-2026, pedido pc1797453190519): reporte_operacion suma los días guardados de un rango (7 por defecto),
+     compara con el anterior y escribe bien · mal · fallas con código; página sin IA. */
 var ROP_HOJA_ = 'ALMA_OPERACION_DIAS';
 var ROP_CAB_ = ['periodo', 'tipo', 'creado', 'datos', 'pagina'];
 var ROP_HORA_ = 7;          // a qué hora (Guatemala, CFG.TZ) se arma el de ayer; el del mes, el día 1 a la misma hora
@@ -325,23 +327,58 @@ function ropSumar_(dias) {
   });
   return orden.map(function (k) { var s = por[k]; if (!s.conDato) s.sin = 'sin dato todavía'; return s; });
 }
-function ropMesDe_(mes, dias, antes, consultas, consultasAntes) {
+/* Suma los días, pone consultas (ya calculada para el período) y compara con el anterior; para el mes y la semana. */
+function ropComparado_(dias, antes, consultas, consultasAntes, en) {
   var ind = ropSumar_(dias).filter(function (x) { return x.id !== 'consultas'; });
   if (consultas) ind.push(consultas);
   var prev = {};
   ropSumar_(antes).forEach(function (x) { if (x.n != null && x.id !== 'consultas') prev[x.id] = x.n; });
   if (consultasAntes && consultasAntes.n != null) prev.consultas = consultasAntes.n;
-  var d0 = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate();
   ind.forEach(function (x) {
     if (x.id in prev && x.n != null) x.antes = prev[x.id];
     /* Las que pesan por porcentaje se recalculan del total, no se suman. */
-    if (x.id === 'equipo_limpieza' && x.n) { var at = (x.partes.filter(function (p) { return /^A tiempo/.test(p.k); })[0] || {}).n; if (at != null) x.nota = Math.round(at * 100 / x.n) + ' % a tiempo en el mes.'; }
+    if (x.id === 'equipo_limpieza' && x.n) { var at = (x.partes.filter(function (p) { return /^A tiempo/.test(p.k); })[0] || {}).n; if (at != null) x.nota = Math.round(at * 100 / x.n) + ' % a tiempo en ' + en + '.'; }
   });
-  /* Por propiedad: dónde se repitió más (los detalles que nombran una propiedad). */
+  return ind;
+}
+function ropMesDe_(mes, dias, antes, consultas, consultasAntes) {
+  var ind = ropComparado_(dias, antes, consultas, consultasAntes, 'el mes');
+  var d0 = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate();
+  return { tipo: 'mes', periodo: mes, dias: (dias || []).length, diasMes: d0, diasAntes: (antes || []).length, ind: ind, top: ropTop_(ind) };
+}
+/* Por propiedad: dónde se repitió más (los detalles que nombran una propiedad). */
+function ropTop_(ind) {
   var cuenta = {};
-  ind.forEach(function (x) { if (/^(sin_respuesta|preguntas|sin_entrar|limpieza_huesped|danios|cancelaciones)$/.test(x.id)) (x.det || []).forEach(function (e) { if (e.p && e.p.charAt(0) !== '(') cuenta[e.p] = (cuenta[e.p] || 0) + 1; }); });
-  var top = Object.keys(cuenta).sort(function (a, b) { return cuenta[b] - cuenta[a] || a.localeCompare(b); }).slice(0, 5).map(function (k) { return { p: k, n: cuenta[k] }; });
-  return { tipo: 'mes', periodo: mes, dias: (dias || []).length, diasMes: d0, diasAntes: (antes || []).length, ind: ind, top: top };
+  (ind || []).forEach(function (x) { if (/^(sin_respuesta|preguntas|sin_entrar|limpieza_huesped|danios|cancelaciones)$/.test(x.id)) (x.det || []).forEach(function (e) { if (e.p && e.p.charAt(0) !== '(') cuenta[e.p] = (cuenta[e.p] || 0) + 1; }); });
+  return Object.keys(cuenta).sort(function (a, b) { return cuenta[b] - cuenta[a] || a.localeCompare(b); }).slice(0, 5).map(function (k) { return { p: k, n: cuenta[k] }; });
+}
+
+/* ── La semana o un rango (pura): como el mes, sobre los días guardados entre desde y hasta (AAAA-MM-DD), comparado con
+   el mismo largo justo antes. Lo bien, lo mal y las fallas los escribe el código con números que ya están en ind. ── */
+function ropSemanaDe_(desde, hasta, dias, antes, consultas, consultasAntes) {
+  dias = dias || []; antes = antes || [];
+  var rango = [], d = desde;
+  while (d <= hasta && rango.length < 62) { rango.push(d); d = ropMasDias_(d, 1); }
+  var hay = {}; dias.forEach(function (r) { hay[String(r.periodo)] = 1; });
+  var faltan = rango.filter(function (x) { return !hay[x]; });
+  var ind = ropComparado_(dias, antes, consultas, consultasAntes, 'la semana');
+  var frase = function (x) { return x.titulo + ': ' + x.n + (x.antes != null ? ' (antes ' + x.antes + ')' : '') + (x.n === 0 ? ' · ninguno en ' + dias.length + ' días' : ''); };
+  var bien = [], mal = [], fallas = [];
+  ind.forEach(function (x) {
+    if (x.n == null || x.id === 'cancelaciones') return;   // cancelaciones: neutra, solo su número
+    var tono = ropTono_(x), hayAntes = x.antes != null && x.n !== x.antes;
+    var mejoro = hayAntes && (x.id === 'consultas' ? x.n > x.antes : x.n < x.antes), empeoro = hayAntes && !mejoro;
+    if (tono === 'mal' || (empeoro && tono !== 'bien')) mal.push(frase(x) + (mejoro ? ' · mejoró, pero todavía hay' : ''));
+    else if (tono === 'bien' || mejoro) bien.push(frase(x));
+  });
+  var det = function (id, re) { var x = ind.filter(function (y) { return y.id === id; })[0]; return ((x && x.det) || []).filter(function (e) { return !re || re.test(e.t); }); };
+  [['sin_entrar'], ['danios', /grave/i], ['promesas', /venci/i], ['sin_respuesta'], ['limpieza_huesped']].forEach(function (q) {
+    det(q[0], q[1]).forEach(function (e) { if (fallas.length < 12) fallas.push(e.p + ' · ' + e.t); });
+  });
+  if (faltan.length) fallas.push('Sin reporte guardado: ' + faltan.join(', '));
+  ind.forEach(function (x) { if (x.n == null) fallas.push(x.titulo + ' sin dato todavía'); });
+  return { tipo: 'semana', periodo: desde + '/' + hasta, desde: desde, hasta: hasta, dias: dias.length, diasPeriodo: rango.length, diasAntes: antes.length,
+    faltan: faltan, ind: ind, top: ropTop_(ind), bien: bien, mal: mal, fallas: fallas };
 }
 
 /* ── El análisis (la única IA): números del reporte → 3 a 5 frases simples. El texto no puede traer un número que no
@@ -394,7 +431,10 @@ function ropAnalisis_(rep) {
 function ropEsc_(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function ropFechaLarga_(dia) { var d = new Date(Date.parse(dia + 'T12:00:00Z')); return ROP_DIAS_[d.getUTCDay()] + ' ' + d.getUTCDate() + ' de ' + ROP_MESES_[d.getUTCMonth()] + ' de ' + d.getUTCFullYear(); }
 function ropNombreMes_(mes) { return ROP_MESES_[Number(mes.slice(5, 7)) - 1] + ' de ' + mes.slice(0, 4); }
-function ropTitulo_(rep) { return rep.tipo === 'mes' ? 'Operación de ' + ropNombreMes_(rep.periodo) : 'Operación del ' + ropFechaLarga_(rep.periodo); }
+function ropDiaMes_(dia) { return Number(dia.slice(8, 10)) + ' de ' + ROP_MESES_[Number(dia.slice(5, 7)) - 1]; }
+function ropTitulo_(rep) {
+  if (rep.tipo === 'semana') return 'Operación del ' + (rep.desde.slice(0, 7) === rep.hasta.slice(0, 7) ? Number(rep.desde.slice(8, 10)) : ropDiaMes_(rep.desde)) + ' al ' + ropDiaMes_(rep.hasta);
+  return rep.tipo === 'mes' ? 'Operación de ' + ropNombreMes_(rep.periodo) : 'Operación del ' + ropFechaLarga_(rep.periodo); }
 /* Qué tan mal está (para el color): 'mal', 'ojo' o 'bien'. */
 function ropTono_(x) {
   if (x.n == null) return 'sin';
@@ -405,7 +445,8 @@ function ropTono_(x) {
   return x.n ? (x.id === 'cancelaciones' ? 'ojo' : 'mal') : 'bien';
 }
 function ropHtml_(rep, analisis) {
-  var titulo = ropTitulo_(rep), sub = rep.tipo === 'mes' ? rep.dias + ' de ' + rep.diasMes + ' días con reporte' + (rep.diasAntes ? ' · comparado con el mes anterior' : ' · sin mes anterior para comparar') : 'Lo que pasó ayer en la operación';
+  var sem = rep.tipo === 'semana';
+  var titulo = ropTitulo_(rep), sub = sem ? rep.dias + ' de ' + rep.diasPeriodo + ' días con reporte' + (rep.diasAntes ? ' · comparado con los ' + rep.diasPeriodo + ' días anteriores' : ' · sin período anterior para comparar') : rep.tipo === 'mes' ? rep.dias + ' de ' + rep.diasMes + ' días con reporte' + (rep.diasAntes ? ' · comparado con el mes anterior' : ' · sin mes anterior para comparar') : 'Lo que pasó ayer en la operación';
   var tarjetas = (rep.ind || []).map(function (x) {
     var tono = ropTono_(x), num = x.n == null ? '—' : x.n + (x.pct ? ' %' : '');
     var cmp = x.antes != null && x.n != null ? '<span class="cmp">antes ' + ropEsc_(x.antes + (x.pct ? ' %' : '')) + '</span>' : '';
@@ -417,7 +458,8 @@ function ropHtml_(rep, analisis) {
       (x.nota ? '<p class="nota">' + ropEsc_(x.nota) + '</p>' : '') + det + '</section>';
   }).join('');
   var top = rep.top && rep.top.length ? '<section class="ind neutro"><header><h2>Dónde se repitió</h2></header><ul class="partes">' + rep.top.map(function (t) { return '<li><span>' + ropEsc_(t.p) + '</span><b>' + t.n + '</b></li>'; }).join('') + '</ul></section>' : '';
-  var an = analisis ? '<p class="an">' + ropEsc_(analisis).replace(/\n+/g, '<br>') + '</p>' : '<p class="an vacio">El análisis corto no salió esta vez; los números de abajo sí están completos.</p>';
+  var lista = function (clase, t, L) { return '<section class="ind ' + clase + '"><header><h2>' + t + '</h2></header><ul class="partes">' + ((L || []).length ? L.map(function (f) { return '<li><span>' + ropEsc_(f) + '</span></li>'; }).join('') : '<li><span>Nada esta vez.</span></li>') + '</ul></section>'; };
+  var an = sem ? '<div class="g" style="margin-bottom:14px">' + lista('bien', 'Lo que salió bien', rep.bien) + lista('mal', 'Lo que salió mal', rep.mal) + lista('neutro', 'Fallas a revisar', rep.fallas) + '</div>' : analisis ? '<p class="an">' + ropEsc_(analisis).replace(/\n+/g, '<br>') + '</p>' : '<p class="an vacio">El análisis corto no salió esta vez; los números de abajo sí están completos.</p>';
   return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + ropEsc_(titulo) + '</title><style>' +
     ':root{--f:#F6F3EE;--c:#fff;--t:#3E3F3F;--s:#7A7672;--l:#E7E1D8;--mal:#C8553D;--ojo:#D99A3A;--bien:#5B8C6A;--k:#E9826A}' +
     '@media(prefers-color-scheme:dark){:root{--f:#1C1B1A;--c:#26241F;--t:#EEE9E2;--s:#A9A39B;--l:#3A3631}}' +
@@ -518,6 +560,28 @@ function ropArmarMes_(mes) {
   return { ok: true, periodo: mes, pagina: pag, rep: rep };
 }
 
+/* Con fuentes: la semana (o un rango de hasta 31 días) sobre los días ya guardados. No regenera los que faltan (los lista). */
+function ropArmarSemana_(desde, hasta) {
+  var re = /^\d{4}-\d\d-\d\d$/;
+  hasta = String(hasta || '').trim() || ropMasDias_(ropDiaDe_(Date.now()), -1);
+  desde = String(desde || '').trim() || ropMasDias_(hasta, -6);
+  var largo = Math.round((Date.parse(hasta + 'T12:00:00Z') - Date.parse(desde + 'T12:00:00Z')) / 864e5) + 1;
+  if (!re.test(desde) || !re.test(hasta) || !(largo > 0 && largo <= 31)) return { ok: false, error: 'desde y hasta: AAAA-MM-DD, de 1 a 31 días.' };
+  var aHasta = ropMasDias_(desde, -1), aDesde = ropMasDias_(desde, -largo);
+  var F = ropFilas_().filter(function (r) { return r.tipo === 'dia'; });
+  var de = function (a, b) { return F.filter(function (r) { var p = String(r.periodo).slice(0, 10); return p >= a && p <= b; }).map(ropRepDe_).filter(Boolean); };
+  var msgs = null, inbox = null;
+  try { msgs = leerTablaHoja_(ssAlma_().getSheetByName('ALMA_MSG_INQ')); } catch (e) {}
+  try { inbox = ropInbox_(); } catch (e) {}
+  var antes = de(aDesde, aHasta);
+  var rep = ropSemanaDe_(desde, hasta, de(desde, hasta), antes, ropConsultas_(msgs, inbox, desde, hasta), antes.length ? ropConsultas_(msgs, inbox, aDesde, aHasta) : null);
+  rep.generado = new Date().toISOString();
+  var pag = repPaginaGuardar_(agPrincipal_(), ropTitulo_(rep), ropHtml_(rep, ''), 'sistema');
+  return { ok: true, desde: desde, hasta: hasta, dias_con_reporte: rep.dias, faltan: rep.faltan, bien: rep.bien, mal: rep.mal, fallas: rep.fallas,
+    ind: rep.ind.map(function (x) { return { id: x.id, titulo: x.titulo, n: x.n, antes: x.antes, sin: x.sin, partes: x.partes }; }), top: rep.top,
+    abrir: CFG.HUB_URL + '/alma/pagina.html?id=' + pag, nota: 'Repite estas cifras tal cual; no calcules otras. Pega el enlace.' };
+}
+
 /* ── Cuándo: aprender (cada hora) programa un disparador de una vez; el armado corre en su propia ejecución. ── */
 function ropEstado_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(ROP_PROP_) || '{}') || {}; } catch (e) { return {}; } }
 function ropEstadoPoner_(o) { PropertiesService.getScriptProperties().setProperty(ROP_PROP_, JSON.stringify(o)); }
@@ -550,10 +614,11 @@ function reporteOperacion() {
 }
 
 /* Robot reporte_operacion: { dia: 'AAAA-MM-DD' } o { mes: 'AAAA-MM' } lo arma ya (otra vez, si existía: reemplaza su
-   entrega); { ver: true } con dia: solo los números, sin guardar. Devuelve solo números (sin detalle ni nombres). */
+   entrega); { ver: true } con dia: solo los números, sin guardar; { desde, hasta } o { semana: true }: el de un rango (ropArmarSemana_). Devuelve solo números (sin detalle ni nombres). */
 function ropRobot_(b) {
   b = b || {};
   var corto = function (rep) { return (rep.ind || []).map(function (x) { return { id: x.id, n: x.n, sin: x.sin, partes: x.partes }; }); };
+  if (b.desde || b.hasta || b.semana) return ropArmarSemana_(b.desde, b.hasta);
   if (b.mes) { if (!/^\d{4}-\d\d$/.test(String(b.mes))) return { ok: false, error: 'mes: AAAA-MM' }; var rm = ropArmarMes_(String(b.mes)); return { ok: true, periodo: rm.periodo, pagina: rm.pagina, dias: rm.rep.dias, ind: corto(rm.rep) }; }
   var dia = String(b.dia || ropMasDias_(ropDiaDe_(Date.now()), -1));
   if (!/^\d{4}-\d\d-\d\d$/.test(dia)) return { ok: false, error: 'dia: AAAA-MM-DD' };

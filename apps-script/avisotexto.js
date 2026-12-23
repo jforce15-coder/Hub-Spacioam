@@ -20,9 +20,22 @@ function avisoSinDatos_(s) {
   return String(s == null ? '' : s)
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '')                                   // correos
     .replace(/(^|[^\w/=.-])(?!\d{4}-\d{2}-\d{2}\b)\+?\d(?:[\s().-]?\d){7,}(?![\w/])/g, '$1')   // teléfonos y números largos (no fechas ni enlaces)
-    .replace(/\b(c[oó]digo|pin|clave|contrase[nñ]a)(\s+de acceso)?\s*:?\s*(?=[A-Za-z#*-]*\d)[A-Za-z0-9#*-]{3,}/gi, '$1$2')   // «código 4821#», «PIN: 0912»
+    .replace(/(^|[^\wáéíóúñ])(c[oó]digos?|code|pin|clave|contrase[nñ]a|password|wifi)((?:\s+(?:de|del|la|el|al|para|acceso|puerta|caja|wifi|edificio|port[oó]n|entrada|nuevo|temporal|es|son|is|the|door|for|to))*)\s*[:=]?\s*(?=[A-Za-z#*-]*\d)[A-Za-z0-9#*-]{3,}/gi, '$1$2$3')   // «código 4821#», «el código de la puerta es 4821»
+    .replace(/(^|[^\w])\d{3,8}#(?!\w)/g, '$1')                                   // «entra con 4821#»
     .replace(/\b(sk|xi|key|ghp|github_pat)[-_][A-Za-z0-9_-]{8,}/gi, '')
     .replace(/\(\s*\)/g, '').replace(/\s+([,.;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+}
+/* LO QUE SALE DE ALMA en una notificación, local (vozAvisos) o push (pushAppCuerpo_): la única limpieza. s: vozAvisoSalida_; a: el
+   aviso. Sin correos, teléfonos ni códigos; lo de tarjetas (Decisión 131), además, sin título, líneas ni los 4 dígitos. Lo completo
+   se lee en la ventanita (mensajeVestir_). Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+function avisoFuera_(s, a) {
+  var priv = !!(a && a.privado) || /^tarjetas_/.test(String((a && a.tipo) || ''));
+  var l = function (x) { x = avisoSinDatos_(x); return priv ? x.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim() : x; };
+  var o = Object.assign({}, s, { texto: l(s.texto) || 'Alma te dejó un mensaje' });
+  if (priv) { delete o.titulo; delete o.lineas; return o; }
+  if (s.titulo) o.titulo = l(s.titulo);
+  if (s.lineas) o.lineas = s.lineas.map(l).filter(Boolean);
+  return o;
 }
 /* Lo que el usuario o un sistema escribió, cortado en una línea limpia. */
 function avisoCorto_(s, n) {
@@ -48,24 +61,27 @@ function avisoTexto_(tipo, d) {
     /* Lo que respondió el desarrollo (paraclaude.js). Sin «Claudio»: lo dice Alma, como trabajo suyo. */
     case 'claude_pregunta': out = { titulo: 'Necesito tu respuesta',
       texto: 'Revisé lo que me pediste de ' + q(d.titulo) + ' y tengo una duda antes de seguir; necesito tu respuesta.',
-      datos: [lin('Pedido', d.titulo), lin('La duda', det), 'Dónde: en el Centro de mando, con las opciones'], voz: det }; break;
+      datos: [lin('Pedido', d.titulo), lin('La duda', det), d.opciones ? 'Dónde: aquí mismo, elige una' : 'Dónde: en el Centro de mando, con las opciones'], voz: det }; break;
     /* Claudio une y publica solo (Juan, 17-nov-2026, pc1794936657400): no se le pide a Juan que lo una. */
     case 'claude_listo': out = { titulo: 'Cambio listo',
       texto: 'Ya quedó el cambio para ' + q(d.titulo) + '; se publica solo en cuanto pasa sus revisiones.',
       datos: [lin('Pedido', d.titulo), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
     case 'claude_fallo': out = { titulo: 'No se pudo',
-      texto: 'Intenté ' + q(d.titulo) + ', pero no se pudo terminar; necesito que lo revises para ver cómo seguimos.',
-      datos: [lin('Pedido', d.titulo), lin('Qué pasó', det || 'no quedó terminado'), 'Qué falta: que me digas cómo seguir'], voz: det ? 'El motivo: ' + det : '' }; break;
+      texto: 'Intenté ' + q(d.titulo) + ', pero no se pudo terminar. No tienes nada que decidir.',
+      datos: [lin('Pedido', d.titulo), lin('Qué pasó', det || 'no quedó terminado'), 'Qué falta: nada que decidir'], voz: det ? 'El motivo: ' + det : '' }; break;
+    /* Un paso de un trámite de Los 4 le toca a Juan (tramitepasos.js): qué paso, qué hace él y dónde.
+       Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
+    case 'tramite_te_toca': out = { titulo: 'Te toca a ti',
+      texto: 'En ' + q(d.titulo) + ' ya te toca a ti: ' + avisoCorto_(d.paso, 60) + '.',
+      datos: [lin('Tu paso', d.paso), lin('Qué haces', d.que), d.sitio ? lin('Dónde', d.sitio) : 'Dónde: en Los 4, en la app'], voz: d.que ? 'Lo que haces: ' + avisoCorto_(d.que, 100) : '' }; break;
     case 'claude_unido': out = { titulo: 'Cambio unido',
       texto: 'Ya quedó unido el cambio de ' + q(d.titulo) + '; en unos minutos está publicado.',
       datos: [lin('Pedido', d.titulo), 'Estado: unido'] }; break;
     case 'claude_consulta': out = { titulo: 'Ya tengo la respuesta',
       texto: 'Ya tengo la respuesta a lo que preguntaste de ' + q(d.titulo) + '.',
       datos: [lin('Pedido', d.titulo), lin('Respuesta', det), 'Dónde: en tu chat con Alma'], voz: det ? 'En corto: ' + det : '' }; break;
-    /* Ver video (vervideo.js): ya se vio el video que Juan pasó, o no se pudo (sin «Claudio», como los de arriba). */
-    case 'video_visto': out = { titulo: 'Ya vi el video',
-      texto: 'Ya vi el video ' + q(d.titulo) + '; el resumen está en el hilo de desarrollo.',
-      datos: [lin('Resumen', det), 'Dónde: en el hilo de desarrollo'], voz: det ? 'En corto: ' + det : '' }; break;
+    /* Ver video (vervideo.js): «Ya vi el video» no es una notificación (Juan, 18-dic-2026; AVISO_TIPOS_FUERA_, voz.js).
+       Solo existe «no pude verlo» cuando lo pidió Juan. */
     /* «Avísame 10 min antes» de Tu día (tudia.js): sale 10 min antes de la hora de salir (o de empezar, sin trayecto). */
     case 'agenda_salir': out = { titulo: d.salir ? 'Hora de salir' : 'Ya casi empieza',
       texto: d.salir ? 'En 10 minutos es hora de salir para ' + q(d.titulo) + '; empieza a las ' + avisoCorto_(d.hora, 8) + '.' : 'En 10 minutos empieza ' + q(d.titulo) + '.',
@@ -87,9 +103,15 @@ function avisoTexto_(tipo, d) {
     case 'huesped_espera': out = { titulo: d.escalado ? 'Huésped escalado' : 'Huésped en rojo',
       texto: 'Hay un huésped' + (d.propiedad ? ' en ' + avisoCorto_(d.propiedad, 40) : '') + ' esperando al equipo' + (d.escalado ? ': su caso está escalado' : ': está en rojo') + '; alguien tiene que responderle ya.',
       datos: [lin('Propiedad', d.propiedad), 'Estado: ' + (d.escalado ? 'escalado' : 'en rojo'), 'Qué falta: que alguien del equipo le responda'] }; break;
-    case 'promesa_vencida': out = { titulo: 'Promesa sin cumplir',
-      texto: Number(d.n) > 1 ? 'Hay ' + d.n + ' cosas que le prometimos a huéspedes y nadie ha cumplido todavía.' : 'Le prometimos algo a un huésped y nadie lo ha cumplido todavía.',
-      datos: [lin(Number(d.n) > 1 ? 'La más reciente' : 'Qué prometimos', d.que), Number(d.n) > 1 ? 'Promesas vencidas: ' + d.n : '', 'Qué falta: que el equipo lo cumpla'] }; break;
+    /* UNA promesa vencida sin dueño (promesauna.js): quién, qué le prometimos, cuándo y por qué sigue viva. Nunca un conteo
+       (Juan, 17-dic-2026: «Esos mensajes de que hay 16 no me sirven de nada»): con n o sin la promesa, se niega.
+       Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md) */
+    case 'promesa_vencida':
+      if (d.n != null || !String(d.que || '').trim() || !(d.huesped || d.propiedad)) throw new Error('promesa_vencida: va UNA promesa con sus datos (huesped o propiedad, que, cuando), nunca un conteo');
+      out = { titulo: 'Promesa sin cumplir' + (Number(d.quedan) > 0 ? ' · quedan ' + Number(d.quedan) : ''),
+        texto: 'Le prometimos algo a ' + avisoCorto_(d.huesped || 'un huésped', 22) + (d.propiedad ? ' de ' + avisoCorto_(d.propiedad, 24) : '') + (d.hace ? ' ' + avisoCorto_(d.hace, 14) : '') + ' y nadie lo ha cumplido.',
+        datos: [lin('Qué prometimos', d.que), d.cuando ? lin('Cuándo', 'el ' + d.cuando + (d.hace ? ', ' + d.hace : '')) : '', lin('Sigue viva porque', d.porque)],
+        voz: 'Le prometimos: ' + avisoCorto_(d.que, 120) }; break;
     /* Una promesa con dueño que venció (promesadueno.js): una por conversación, con lo que preguntó y si hay respuesta lista. */
     case 'promesa_sube': out = { titulo: 'Un huésped espera',
       texto: 'Le dijimos a ' + avisoCorto_(d.huesped || 'un huésped', 22) + (d.propiedad ? ' de ' + avisoCorto_(d.propiedad, 24) : '') + ' que le escribíamos y nadie lo ha hecho.' + (d.propuesta ? ' Hay respuesta lista.' : ' Me falta un dato.'),
@@ -148,6 +170,55 @@ function avisoTexto_(tipo, d) {
     case 'kindle_nuevo': out = { titulo: 'Kindle nuevo',
       texto: 'Tu Kindle ' + q(d.nombre || 'Kindle') + ' acaba de leer tus pantallas por primera vez; si no fuiste tú, revócalo.',
       datos: [lin('Kindle', d.nombre), lin('Equipo', [d.equipo, d.hora].filter(Boolean).join(' · ')), 'Dónde: Ajustes → Avanzado → Kindle'] }; break;
+    /* La cola de sesión (colasesion.js, Decisión 098 (docs/decisiones/098-cola-de-sesion-cada-3-horas.md)): lo que retomó sola; nombra el pedido, no un conteo suelto. */
+    case 'cola_sesion': { var ns = (d.nombres || []).map(function (x) { return avisoCorto_(x, 36); }).filter(Boolean);
+      out = { titulo: 'Pedidos retomados',
+        texto: 'Retomé ' + q(ns[0] || 'un pedido') + (ns.length > 1 ? ' y ' + (ns.length - 1) + (ns.length === 2 ? ' pedido más' : ' pedidos más') : '') + ' que esperaban; te aviso cuando cada uno quede.',
+        datos: [lin('Pedidos', ns.join(' · ')), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break; }
+    /* La cadena de respaldo de Claudio (claudiodonde.js, Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md)):
+       un pedido cambió de nivel (avance, va en la línea de tiempo) o no tiene dónde trabajar (pide algo, una vez al día). */
+    case 'claudio_nivel': out = { titulo: 'Cambió de camino',
+      texto: 'Tu pedido ' + q(avisoCorto_(d.titulo, 40)) + ' sigue por ' + (d.nivel || 'otro camino') + '.',
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
+    case 'claudio_espera': out = { titulo: 'Pedidos en espera',
+      texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), /límite de uso/.test(String(d.por || '')) ? 'Qué falta: esperar, o subir el límite de tu cuenta de Claude' : 'Qué falta: subir el tope del mes o esperar',
+        /límite de uso/.test(String(d.por || '')) ? 'Dónde: platform.claude.com › Settings › Limits' : 'Dónde: Ajustes → Gasto de Alma'] }; break;
+    /* La cuenta de Claude llegó a su límite de uso (ia.js, iaLimiteAnotar_): una vez por episodio, sin IA. */
+    case 'ia_limite': out = { titulo: 'Límite de Claude',
+      texto: 'Tu cuenta de Claude llegó a su límite de uso; ' + (d.vuelve ? 'vuelve sola el ' + d.vuelve + ' (hora de Guatemala).' : 'no dice cuándo vuelve.'),
+      datos: [lin('Desde', d.desde + ' (cuando lo noté)'), 'Qué falta: esperar (mientras, puedo no contestar) o subir el límite', 'Dónde: platform.claude.com › Settings › Limits'] }; break;
+    /* Pago de tarjetas (tarjetas.js): las que faltan por pagar, la más urgente primero; por tarjeta el contado en Q y en US$
+       (la moneda en 0 no sale), el mínimo y la fecha límite. Si ya venció, lo dice claro. Solo el banco y los últimos 4
+       dígitos. Sin montos en la voz: al oído solo cuántas son y cuál vence primero.
+       Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
+    case 'tarjetas_pago': { var tj = (d.tarjetas || []).slice(0, 3), t0 = tj[0] || {};
+      var cuando = function (x) { return x.dias < 0 ? 'venció el ' + x.dia : x.dias === 0 ? 'vence hoy' : x.dias === 1 ? 'vence mañana' : 'vence el ' + x.dia; };
+      var par = function (q, u) { return [q ? 'Q ' + q : '', u ? 'US$ ' + u : ''].filter(Boolean).join(' + '); };
+      out = { titulo: tj.some(function (x) { return x.dias < 0; }) ? 'Tarjeta vencida' : 'Pago de tarjetas',
+        texto: t0.dias < 0 ? 'La tarjeta ' + avisoCorto_(t0.nombre, 20) + ' venció el ' + t0.dia + ' y no me has dicho que la pagaste.'
+          : (tj.length > 1 ? 'Tienes ' + tj.length + ' tarjetas por pagar; la ' : 'Tienes que pagar la tarjeta ') + avisoCorto_(t0.nombre, 20) + ' ' + cuando(t0) + '.',
+        datos: tj.map(function (x) { var mn = par(x.minq, x.minusd); return lin(avisoCorto_(x.nombre, 20), 'contado ' + par(x.q, x.usd) + (mn ? ' · mínimo ' + mn : '') + ' · ' + cuando(x)); }) }; break; }
+    /* El estado de cuenta más nuevo de un banco no se pudo leer dos veces seguidas (tarjetas.js): Juan lo revisa él. */
+    case 'tarjetas_error': out = { titulo: 'No pude leer tu tarjeta',
+      texto: 'No pude leer el estado de cuenta de ' + avisoCorto_(d.banco, 20) + ' dos veces seguidas; revísalo tú en el correo.',
+      datos: [lin('Banco', d.banco), lin('Qué pasó', d.error || 'no encontré los montos'), 'Dónde: en tu correo, con «Ver el estado de cuenta»'] }; break;
+    /* La reserva de cupo para huéspedes en peligro (cupodonde.js, Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md)):
+       pide algo (mirar qué gasta), una vez al día como mucho. */
+    case 'cupo_huespedes': out = { titulo: 'Cupo de Google',
+      texto: 'El cupo de Google va en ' + (Number(d.pct) || 0) + ' %; cuido lo último para responder a huéspedes.',
+      datos: [lin('Desde', (Number(d.desde) || 94) + ' %: esperan lo de fondo, lo pedido y el Modo inicio; huéspedes, la voz y el chat siguen'),
+        d.hora ? lin('A este ritmo', 'se llega cerca de las ' + d.hora) : (d.dura !== '' && d.dura != null ? lin('A este ritmo', 'la reserva dura ' + d.dura + ' h') : ''), 'Dónde: Centro de mando → Reportes → Cupos de Google e IA'] }; break;
+    /* El Resumen de la isla (resumenisla.js): dos veces al día, callado; la frase y sus renglones. Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
+    case 'resumen_isla': out = { titulo: d.franja === 'tarde' ? 'Resumen de la tarde' : 'Resumen de la mañana',
+      texto: 'Tu resumen de la ' + (d.franja === 'tarde' ? 'tarde' : 'mañana') + ': ' + (Number(d.n) === 1 ? '1 cosa.' : (Number(d.n) || 0) + ' cosas.'),
+      datos: (d.lineas || []).map(function (x) { return lin(x && x.k, x && x.v); }) }; break;
+    /* Nada se queda callado 24 h (registroquieto.js; Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md)): UN aviso al día con lo
+       que alguien estaba haciendo y lleva 24 h sin avance; pide Ver · Reintentar · Cerrar (mensajes.js). */
+    case 'proyecto_quieto': { var nq = (d.nombres || []).map(function (x) { return avisoCorto_(x, 36); }).filter(Boolean), tq = Math.max(Number(d.total) || 0, nq.length), mq = tq - 1;
+      out = { titulo: 'Sin avance en 24 h',
+        texto: 'Sin avance en 24 h: ' + q(nq[0] || 'un trabajo') + (mq > 0 ? ' y ' + mq + ' más' : '') + '. ¿Lo reintento o lo cierro?',
+        datos: [lin('Trabajos', nq.join(' · ')), lin('Quieto', 'el más viejo lleva ' + (d.dias || 1) + (Number(d.dias) > 1 ? ' días' : ' día')), d.enlace ? 'Dónde: ' + d.enlace : ''] }; break; }
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);
@@ -162,4 +233,11 @@ function avisoPoner_(adm, tipo, d, retId, o) {
   var a = avisoTexto_(tipo, d);
   vozAvisoPoner_(adm, a.texto, retId, Object.assign({}, o || {}, { datos: a.datos, titulo: a.titulo, voz: a.voz, tipo: tipo }));
   return a.texto;
+}
+/* Igual que avisoPoner_, pero dice si el aviso de verdad quedó puesto (vozAvisoPoner_ lo niega sin contexto, por tipo fuera,
+   privado…): quien marca «ya avisé» solo lo marca si quedó. → { texto, puesto } */
+function avisoPonerPuesto_(adm, tipo, d, retId, o) {
+  var a = avisoTexto_(tipo, d);
+  var r = vozAvisoPoner_(adm, a.texto, retId, Object.assign({}, o || {}, { datos: a.datos, titulo: a.titulo, voz: a.voz, tipo: tipo }));
+  return { texto: a.texto, puesto: !!r };
 }

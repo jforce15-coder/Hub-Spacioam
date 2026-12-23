@@ -1,0 +1,8 @@
+# Causa: barra-abajo-vuelve
+**Síntoma (cómo se reproduce):** Playwright, iPhone 13, sensor simulado (devicemotion): tocar el menú (da el permiso), inclinar a 60 grados y quedarse así sin que la pantalla gire → el menú desaparece (html.ini-inclina, #tb-apps visibility hidden, solo queda el Centro de mando) y sigue sin verse a los 4 s y a los 10 s. Inclinar y que el sensor deje de hablar → 8 s después sigue escondido, para siempre.
+**Causa raíz (con su evidencia):**
+1. js/alma-tablero.js inclinaOye/inclinaPaso: el menú guardado por la inclinación solo volvía con otro evento del sensor que dijera «derecho» o con el Giro (la pantalla que gira). Con el bloqueo de rotación del iPhone, la pantalla no gira: inclinado, el menú queda guardado; con el sensor callado (la app al fondo y de vuelta), para siempre.
+2. inclinaPaso salía (GI.corre, BI.gi.corre) dejando el títere y la clase; y el bucle (tarea) suelta sin aviso la tarea que lanza un error: html.ini-inclina o ini-girando quedaban puestas.
+3. Diseño: cinco lugares ponían y quitaban esas clases a mano, sin nada que las devolviera.
+**Arreglo mínimo:** una sola función, menuGuardar(clase, on), esconde el menú de verdad; mientras hay una clase puesta corre la guardia (guardiaMenu, con su propio reloj) que pregunta a menuVuelve (pura): la pantalla que no gira en 2,5 s o el sensor callado 1 s → el menú se abre solo con el mismo acordeón; la tarea muerta, la página al fondo o abrirse que no llega → se suelta; un Giro sin terminar en 6 s se cierra.
+**Escalón de la pirámide:** diseño (una sola función con salida segura), con su revisión (.github/menu-siempre-vuelve.js en estandares.yml). Decisión 068.

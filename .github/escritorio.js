@@ -94,8 +94,9 @@ ok(/\.sa-chat-hilo--msn \.sa-chat-burbuja--mia\{[^}]*background:var\(--msn-tuya\
 const pan = leer('alma/index.html');
 ok(/id="llamar"[^>]*aria-label="Llamar a Alma"/.test(pan) && /id="mas3"[^>]*aria-haspopup="menu"/.test(pan), 'Panel: cabecera con llamar y «⋯»');
 ok(['historial', 'fijar', 'desfijar', 'cerrar'].every((m) => new RegExp('data-m="' + m + '"').test(pan)) && />Cargar historial</.test(pan) && />Fijar este tema</.test(pan) && />Quitar lo fijado</.test(pan) && />Cerrar</.test(pan), 'Panel: «⋯» con Cargar historial, Fijar este tema, Quitar lo fijado y Cerrar');
-const pil = (pan.match(/<div class="caja sa-chat-pil"[\s\S]*?<\/div>\s*<\/div>/) || [''])[0], orden = ['id="cam"', 'id="txt"', 'id="mic"', 'id="emo"', 'id="mas"'].map((x) => pil.indexOf(x));
-ok(orden.every((n) => n > 0) && orden.every((n, k) => !k || n > orden[k - 1]), 'Panel: píldora con la cámara a la izquierda y micrófono, emoji e imagen a la derecha');
+const pil = (pan.match(/<div class="caja sa-chat-pil"[\s\S]*?<\/div>\s*<\/div>/) || [''])[0], orden = ['id="cam"', 'id="txt"', 'id="emo"', 'id="mas"', 'id="enviar"'].map((x) => pil.indexOf(x));
+/* El micrófono es Nota de voz y va junto a Enviar con Mejorar (el trío, SAComp.trio, antes de #enviar). Decisión 162 (docs/decisiones/162-trio-junto-a-enviar.md) */
+ok(orden.every((n) => n > 0) && orden.every((n, k) => !k || n > orden[k - 1]) && /SAComp\.trio\(/.test(pan) && /insertBefore\(trio\.el, \$\("enviar"\)\)/.test(pan), 'Panel: píldora con la cámara a la izquierda, emoji e imagen a la derecha y, junto a Enviar, Nota de voz y Mejorar');
 ok(/id="mas"[^>]*aria-label="Foto, archivo y plantillas"/.test(pan) && /SAComp\.mas\(\{[\s\S]*?txt: "Foto"[\s\S]*?txt: "Archivo"/.test(pan), 'Panel: la imagen abre foto, archivo y plantillas (lo que abría el «+»)');
 ok(/SAChat\.emojis\(/.test(pan) && /SAChat\.desplegable\(/.test(pan) && /SAChat\.fijado\.(leer|poner)/.test(pan) && /SAChat\.leerAdjunto\(/.test(pan) && /id="fijado"/.test(pan), 'Panel: emojis, «⋯», lo fijado y los adjuntos con las piezas de js/sa-chat.js');
 ok(JSON.stringify(S.EMOJIS) === JSON.stringify(['👍', '🙏', '😊', '😂', '❤️', '🙌', '👌', '✅', '🎉', '🔥', '🤔', '😅', '👀', '💪', '🏠', '🧹', '🔑', '📅']) && /sa_chat_fijado:/.test(nav) && S.fijado.clave('Juan@Ejemplo.com') === 'sa_chat_fijado:juan@ejemplo.com', 'Lo fijado se guarda con la misma clave que el chat del inicio');
@@ -111,7 +112,7 @@ const A2 = FJ.mezclar(A1, { id: 'tm2', nombre: 'Narama 633 · socio', esfera: 'F
 V = FJ.elegir(null, A2, T0 + 130000);
 ok(V && V.texto === 'Narama 633 · socio' && V.esfera === 'Finanzas', '7 · la barra cambia sola cuando cambia el tema');
 ok(FJ.mezclar(A2, null, T0) === null && FJ.elegir(null, null, T0) === null, '7 · sin tema claro no hay barra');
-V = FJ.elegir({ texto: 'Remodelación Rue 301', tipo: 'pedido' }, A2, T0 + 130000);
+V = FJ.elegir({ texto: 'Remodelación Rue 301', tipo: 'pedido', motivo: 'falta la cotización del plomero' }, A2, T0 + 130000);   // un pedido fijado lleva su motivo (Decisión 127)
 ok(V && V.mano && !V.auto && V.texto === 'Remodelación Rue 301', '7 · lo fijado a mano gana sobre el de Alma');
 const oc = Object.assign({}, A2, { oculto: 1 });
 ok(FJ.elegir(null, oc, T0 + 130000) === null && FJ.mezclar(oc, { id: 'tm2', nombre: 'Narama 633 · socio' }, T0).oculto === 1 && !FJ.mezclar(oc, { id: 'tm3', nombre: 'Otra cosa' }, T0).oculto, '7 · la «×» sobre el de Alma lo esconde hasta que cambie el tema');
@@ -121,7 +122,7 @@ ok(FJ.elegir(null, A1, T0 + 7 * 3600000) === null, '7 · un tema de hace más de
   const mem = {}; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
   const yo = 'juan@ejemplo.com';
   ok(FJ.auto(yo, { id: 'tm1', nombre: 'Cupos de Google', esfera: 'Propósito' }) === true && FJ.auto(yo, undefined) === false, '7 · solo repinta si la respuesta trae otro tema (undefined = no cambia)');
-  FJ.poner(yo, { texto: 'Mi pedido', tipo: 'pedido' });
+  FJ.poner(yo, { texto: 'Mi pedido', tipo: 'pedido', motivo: 'espera tu respuesta para seguir' });
   ok(FJ.ver(yo).mano, '7 · fijado a mano: se ve lo tuyo');
   FJ.quitar(yo); V = FJ.ver(yo);
   ok(V && V.auto && V.texto === 'Cupos de Google', '7 · al quitar lo tuyo con la «×» vuelve el automático');

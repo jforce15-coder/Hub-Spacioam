@@ -155,7 +155,7 @@
     C.appendChild(g);
     C.appendChild(el("p", "nota-g", NATIVA
       ? "Siri anuncia con su voz solo con la app cerrada o el teléfono bloqueado, fuera de conferencia y del Modo calle. Si Alma está activa, te lo dice ella."
-      : "En el Hub web cuenta si llega y la vista previa («solo desbloqueado» se ve como «nunca»). Sonido, número, Siri y agrupar son de la app de Alma."));
+      : "En el Hub web cuenta si llega y la vista previa (con «Solo desbloqueado», el texto lo tapa tu teléfono según sus propios ajustes). Sonido, número, Siri y agrupar son de la app de Alma."));
     pintarPrueba(C);
   }
 
@@ -254,10 +254,15 @@
     g2.appendChild(selector("vista", "Vista previa", VISTAS, a.vista, cambia("vista")));
     g2.appendChild(selector("agrupar", "Agrupar", AGRUPAR, a.agrupar, cambia("agrupar")));
     C.appendChild(g2);
-    C.appendChild(el("p", "nota-g", "Sin vista previa llega «Alma te dejó un mensaje». Agrupar por tipo junta en el centro las de este tipo; «No» las deja separadas."));
+    var nVista = el("p", "nota-g", ""); nVista.id = "n-vista"; C.appendChild(nVista);
+    C.appendChild(el("p", "nota-g", "Agrupar por tipo junta en el centro las de este tipo; «No» las deja separadas."));
     apagado();
   }
-  function apagado() { var t = tipoDe(abierto), n = $("n-apagado"); if (t && n) n.hidden = !!(t.ajuste.bloqueada || t.ajuste.centro || t.ajuste.banner); }
+  /* Solo la nota de lo que está elegido. */
+  var NOTA_VISTA = { siempre: "El aviso dice qué pasó, también con el teléfono bloqueado si tu iPhone lo permite.",
+    desbloqueado: "En el iPhone no se lee con el teléfono bloqueado. En la web y en Android depende de los ajustes de tu teléfono. En el iPhone lo decide también Ajustes › Notificaciones › Mostrar previsualizaciones.",
+    nunca: "El aviso solo dice de qué tipo es. Al tocarlo, lo lees en Alma." };
+  function apagado() { var t = tipoDe(abierto), n = $("n-apagado"), v = $("n-vista"); if (t && v) v.textContent = NOTA_VISTA[t.ajuste.vista] || NOTA_VISTA.siempre; if (t && n) n.hidden = !!(t.ajuste.bloqueada || t.ajuste.centro || t.ajuste.banner); }
   function estado(txt, mal) { var e = $("estado"); if (!e) return; e.textContent = txt || ""; e.className = "estado" + (mal ? " mal" : ""); }
   /* Cada cambio se guarda solo (un momento después del último toque). */
   function guardar(k) {
@@ -282,7 +287,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-13-esfera"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

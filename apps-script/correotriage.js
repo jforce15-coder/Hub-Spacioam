@@ -89,6 +89,7 @@ function ctriLeerHub_(dias) {
       var o = ctriOrigen_(m, propias), id = o.cuenta + '|' + m.getId();
       if (de === CTRI_REENVIO_GMAIL_) { especiales.push(ctriConfirmacion_(m, h.getId())); return; }
       if (guardadas[id]) return;
+      if (ccopEsCopia_(o.cuenta) || ccopPara_(m)) return;   // la copia de un buzón del cPanel ya entra a Correos por el puente de copias (correocopias.js): ahí la lee el triage
       var mid = ''; try { mid = String(m.getHeader('Message-ID') || '').replace(/^<|>$/g, '').trim(); } catch (e) {}
       var cuerpo = ''; try { cuerpo = correoTextoPlano_(m).slice(0, 1500); } catch (e) {}
       (nuevos[o.cuenta] = nuevos[o.cuenta] || []).push({ id: m.getId(), hilo: h.getId(), mid: mid, de: de, de_nombre: correoNombre_(m.getFrom()), asunto: String(m.getSubject() || ''),
@@ -154,7 +155,7 @@ function ctriLeerPuente_(dias) {
 /* El enlace al hilo en Gmail, armado con los datos (nunca con lo que diga el modelo). Una copia se abre en la cuenta de
    origen buscando su Message-ID; lo de la bandeja del Hub o de un puente, por su hilo. */
 function ctriEnlace_(it, propias) {
-  var base = 'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(it.cuenta || correoCuentaHub_());
+  var base = 'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(ccopEsCopia_(it.cuenta) ? correoCuentaHub_() : (it.cuenta || correoCuentaHub_()));   // la copia de un buzón del cPanel vive en alma@
   if (it.fuente === 'hub' && it.mid && (propias || []).indexOf(String(it.cuenta).toLowerCase()) < 0) return base + '#search/' + encodeURIComponent('rfc822msgid:' + it.mid);
   if (it.fuente === 'hub') return 'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(correoCuentaHub_()) + '#all/' + encodeURIComponent(it.hilo);
   return base + '#all/' + encodeURIComponent(it.hilo);
@@ -337,6 +338,22 @@ function ctriProgramado_() {
   if (!r.total && !r.decision) return { ok: true, vacio: true };
   ctriPendiente_(adm, r, ctriTexto_(r), true);
   return { ok: true, tarjetas: r.en_cola.length + (r.decision ? 1 : 0) };
+}
+
+/* ── La fila Correos de la Carpeta de archivos (Ordenar todo, B; Juan, 14-dic-2026): solo números de la hoja del triage,
+   sin Gmail ni IA. Alma solo lee; ordenar dentro de Gmail (etiquetas, archivar) espera el sí de Juan (regla del 5-dic-2026).
+   «Clasificados hoy» = lo que Alma clasificó hoy (columna visto) en la zona de Juan; «por responder» = de esos, los que
+   piden respuesta. Lo pide alma/inicio.html por archivosOrbita { que: "correos" }, solo para el principal. */
+function ctriConteo_() {
+  if (!ctriOn_()) return { ok: true, apagado: true };
+  var zona = CFG.TZ; try { var adm = agPrincipal_(); if (adm) zona = jornadaZona_(adm); } catch (e) {}
+  var dia = function (t) { var d = new Date(t); return isNaN(d.getTime()) ? '' : Utilities.formatDate(d, zona, 'yyyy-MM-dd'); };
+  var hoy = dia(new Date()), n = 0, responder = 0;
+  agFilas_(hojaCtri_(), CTRI_CAB_).forEach(function (f) {
+    if (dia(f.visto || f.fecha) !== hoy) return;
+    n++; if (f.accion === 'responder') responder++;
+  });
+  return { ok: true, hoy: n, responder: responder };
 }
 
 /* ── Robot: correo_cuentas (nombrar las cuentas), correo_diag (qué llega hoy a alma@) y correo_triage (solo números) ──

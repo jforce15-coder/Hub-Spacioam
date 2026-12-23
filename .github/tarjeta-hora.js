@@ -52,7 +52,7 @@ ok(/background: var\(--vid-barra\)/.test(arr) && /backdrop-filter: var\(--vid-fi
   '2 · la barra de arriba (.ini-arriba) lleva el vidrio de la barra de abajo (--vid-barra, --vid-filtro, --vid-luz, --vid-sombra: Decisión 035)');
 ok(/background: none;/.test(th) && /backdrop-filter: none;/.test(th) && /color: var\(--tbo-tx/.test(th), '2 · la tarjeta va dentro de la barra sin vidrio propio (background: none) y su letra es la del Tablero (--tbo-tx)');
 ok(/<div class="ini-arriba" id="ini-arriba"[^>]*><\/div>\n<div class="hola" id="hola"[^>]*><\/div>\n<div id="tb-hora"/.test(INI), '4 · el vidrio de la barra va antes que el saludo, la hora y los botones (los botones quedan encima)');
-ok(/:is\(#b-arch, #b-nav, #b-ajustes\) \{ background: var\(--vid-tono\); -webkit-backdrop-filter: none; backdrop-filter: none;/.test(CSS), '4 · Archivos, Navegador y Ajustes van dentro del vidrio sin vidrio propio');
+ok(/:is\(#b-arch, #b-notas, #b-ajustes\) \{ background: var\(--vid-tono\); -webkit-backdrop-filter: none; backdrop-filter: none;/.test(CSS), '4 · Archivos, Notas y Ajustes van dentro del vidrio sin vidrio propio');
 const forma = (/\n  function arribaForma\(papel, W, H\) \{[^\n]*\}/.exec(INI) || [''])[0];
 let fo = null; try { fo = vm.runInNewContext(forma + '; arribaForma'); } catch (e) {}
 ok(!!fo && fo('calle', 390, 844) === 'compacta' && fo('calle', 844, 390) === 'linea' && fo('casa', 820, 1180) === 'linea' && fo('casa', 1180, 820) === 'linea' && !/userAgent|matchMedia|>=\s*\d/.test(forma),

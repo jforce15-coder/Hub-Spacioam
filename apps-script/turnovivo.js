@@ -36,10 +36,12 @@ var VIVO_ALMA_PIDE_SI_RE_ = /lo env[ií]o|lo mando|se lo (?:mando|env[ií]o)|esp
 var VIVO_VACIAS_ = {}; ('alma que con del los las una uno para por pase paso como esta este eso esto cuentame cuenta estado quedo hizo hiciste ' +
   'escribiste mandaste enviaste respondiste mensaje mensajes huesped huespeda pendiente envio enviar salio salida pedido tema sobre ' +
   'tienes tiene listo lista listos listas habia pedi pediste encargue terminaste terminado acabaste claudio').split(' ').forEach(function (w) { VIVO_VACIAS_[w] = 1; });
-var VIVO_MICRO_GENERICAS_RE_ = /^(?:revis|arregl|cambi|mejor|correg|ajust|error|falla|fallo|problem|guardi|prueb|verific|chequ|pendient|asunto|cosas?$)/;
+var VIVO_MICRO_GENERICAS_RE_ = /^(?:revis|arregl|cambi|mejor|correg|ajust|error|falla|fallo|problem|guardi|prueb|verific|chequ|pendient|asunto|cosas?$|proces|tramit|avanc|progres|gestion|situacion|seguimient|status|estatus|prepar|preparativ|hacer$|hecho$)/;
 /* Un pedido a Claudio se empata por su TEMA, nunca por un verbo común ni por las 4 primeras letras (guardia 10-dic-2026,
    conv_4301m9g13s9veqda6m6bmwppnrkn: «¿qué pasó con la mala calificación…? revísalo» se contestó con el estado de
-   «Revisión de Física»). La palabra tiene que estar entera al inicio de una palabra del texto. */
+   «Revisión de Física»). La palabra tiene que estar entera al inicio de una palabra del texto.
+   Guardia 18-dic-2026 (conv_1201ma4zwbtne3qrpxmvs9fjcy6y): «¿cómo va el proceso de mi trámite?» se contestó con
+   «ya quedó Preparar el proceso de onboarding»: «proceso», «trámite», «avance» y parecidas tampoco son un tema. */
 function vivoMicroCoincide_(w, texto) { return (' ' + vivoNorm_(texto) + ' ').indexOf(' ' + w) >= 0; }
 
 function vivoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -175,16 +177,29 @@ function vivoSi_(adm, texto, canal, filas) {
   var malo = ctx.hechas.filter(function (h) { return h && h.error; })[0];
   var nom = vivoNombre1_(b.para);
   if (salio) return { por: 'sí a un borrador', hechas: ctx.hechas, hablar: 'Listo, salió a ' + nom + '.', texto: 'Listo, salió a ' + b.para + '.' };
+  /* Hoy no se activa (la conversación en vivo no es la llamada); queda lista para cuando el Modo calle mande veredictos. */
+  if (r && r.voz_id === 'otra') return { por: 'sí a un borrador (Voice ID)', hechas: ctx.hechas, hablar: 'No reconocí tu voz, así que no lo envié. Escríbemelo en el chat.', texto: 'No salió el mensaje para ' + b.para + ': no reconocí tu voz (Voice ID). Quedó como borrador; confírmalo por escrito.' };   // Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   var porque = (malo && malo.error) || (r && (r.error || r.nota)) || 'no se envió';
   return { por: 'sí a un borrador (no salió)', hechas: ctx.hechas, hablar: 'No salió el mensaje para ' + nom + '. ' + String(porque).split(/[.:]/)[0] + '.', texto: 'No salió el mensaje para ' + b.para + ': ' + String(porque).slice(0, 300) };
 }
 /* ¿Contesta a lo que Alma acaba de preguntar? (no es otra pregunta ni un sí a un borrador) */
 var VIVO_CIERRE_RE_ = /^(?:y\s+)?(?:algo\s+m[aá]s|necesitas\s+algo(?:\s+m[aá]s)?|te\s+ayudo\s+con\s+algo(?:\s+m[aá]s)?|qu[eé]\s+m[aá]s|en\s+qu[eé]\s+(?:m[aá]s\s+)?te\s+ayudo)/i;
+/* La pregunta con que termina un mensaje de Alma (sin «¿?»; '' si sus opciones no traen pregunta) o null si no pregunta.
+   Una pregunta con opciones debajo (viñetas «• » o [[opciones]], chatOpciones_) también espera respuesta: un «vale» a ella
+   va a la secretaria, no al modelo rápido, que volvía a preguntar (Juan, 18-dic-2026, #1948). */
+function vivoPreguntaDe_(texto) {
+  var t = String(texto || '').replace(/\[\[[^\]]*\]\]/g, '').trim();
+  if (!/\?$/.test(t)) {
+    var op = null; try { op = typeof chatOpciones_ === 'function' ? chatOpciones_(texto) : null; } catch (e) { console.error('vivoPreguntaDe_: ' + e); }
+    if (!op) return null;
+    t = String(op.pregunta || '').trim(); if (!/\?$/.test(t)) return '';
+  }
+  return (t.match(/¿([^¿]*)\?$/) || [])[1] || '';
+}
 function vivoRespondeAlma_(adm, texto) {
   var p = typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : String(texto || ''); if (!p || /[¿?]/.test(p)) return false;
   var u = vivoUltimaAlma_(adm); if (!u || Date.now() - u.ts > VIVO_RESPONDE_MIN_ * 60000) return false;
-  var t = u.texto.replace(/\[\[[^\]]*\]\]/g, '').trim(); if (!/\?$/.test(t)) return false;
-  var q = (t.match(/¿([^¿]*)\?$/) || [])[1] || '';
+  var q = vivoPreguntaDe_(u.texto); if (q === null) return false;
   return !VIVO_CIERRE_RE_.test(q.trim());   // «¿Algo más?» no es una pregunta que pida un dato
 }
 
@@ -194,7 +209,7 @@ function vivoTurno_(adm, yo, texto, canal) {
   var filas = null; try { filas = opFilas_(adm.email, 80).filter(function (m) { return !yo || m.id !== yo.id; }); } catch (e) {}
   var v = vivoSi_(adm, texto, canal, filas) || vivoEstado_(adm, texto, { filas: filas });
   if (!v) return null;
-  var alma = opGuardar_(adm, 'alma', canal, canal === 'calle' ? v.hablar : v.texto, v.hechas || []);
+  var alma = opGuardar_(adm, 'alma', canal, canal === 'calle' ? v.hablar : v.texto, v.hechas || [], typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_ && SEGUIR_TURNO_.tema ? { tema: SEGUIR_TURNO_.tema } : null);
   return { ok: true, yo: yo, alma: alma, hablar: v.hablar, vivo: v.por };
 }
 /* La respuesta rápida (calleRapida): el estado se dice ya; el sí y la respuesta a Alma pasan sin intentar el modelo rápido.

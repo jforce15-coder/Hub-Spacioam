@@ -15,7 +15,7 @@
      estado, su hora y si ya la revisaste (el título, el proyecto y la línea son texto libre: rayas); de un mapa, sus números
      y, solo si es el publicado en el repo (alma/mapas.json, público), su título, su esfera y su resumen.
    API: SACopia.titulo(fuente, t) · SACopia.pend(r) · SACopia.noti(r) · SACopia.areas(r) · SACopia.vida(v) ·
-        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) ·
+        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) · SACopia.progreso(r) ·
         SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
 (function (w) {
   "use strict";
@@ -129,19 +129,20 @@
     Object.keys(INICIO).forEach(function (k) { var p = r[k]; if (p && cifra(p.v) !== null && num(p.t) > 0) o[k] = { v: cifra(p.v), t: num(p.t) }; });
     return o;
   }
-  /* Pendientes › Pruebas (apps-script/pruebahistorial.js, { primeros }): las Recientes y las primeras de cada tipo, sin id
-     (sin botón) ni texto libre; los tipos (nombres fijos) y cuántas hay de cada uno. */
+  /* Pendientes › Pruebas (apps-script/pruebahistorial.js, { primeros }): lo de elegir y lo primero de Ya elegiste, sin id
+     (sin botón) ni texto libre; los tipos (nombres fijos) y cuántas hay en cada sección. */
   var PR_TIPOS = { elegir: 1, funciona: 1, ver: 1 };
   var PR_ESTADOS = { "por probar": 1, revisa: 1, pregunta: 1, arreglo: 1, revisado: 1, probada: 1, cerrada: 1, preparando: 1, visual: 1 };
   function pruebas(r) {
     if (!r || !r.ok || !Array.isArray(r.lista)) return null;
-    var cu = {};
-    Object.keys(r.cuantos || {}).forEach(function (k) { if (PR_TIPOS[k]) cu[k] = { n: num((r.cuantos[k] || {}).n), nuevas: num((r.cuantos[k] || {}).nuevas) }; });
-    return { ok: true, copia: true, recientes: num(r.recientes), parcial: !!r.parcial, total: num(r.total), cuantos: cu,
+    var se = {}; ["sin", "abiertas", "elegidas"].forEach(function (k) { var q = (r.secciones || {})[k]; if (q) se[k] = { n: num(q.n), nuevas: num(q.nuevas) }; });
+    return { ok: true, copia: true, recientes: num(r.recientes), parcial: !!r.parcial, total: num(r.total), secciones: se,
       tipos: [].concat(r.tipos || []).slice(0, 6).filter(function (t) { return t && PR_TIPOS[t.k]; }).map(function (t) { return { k: t.k, n: txt(t.n).slice(0, 40) }; }),
       lista: r.lista.slice(0, 60).map(function (x) {
-        x = x || {}; var o = { tipo: PR_TIPOS[x.tipo] ? x.tipo : "ver", ts: num(x.ts), revisado: !!x.revisado, titulo: null, proyecto: null, linea: null, copia: true };
+        x = x || {}; var o = { tipo: PR_TIPOS[x.tipo] ? x.tipo : "ver", ts: num(x.ts), revisado: !!x.revisado, abierta: !!x.abierta, titulo: null, proyecto: null, linea: null, copia: true };
         if (PR_ESTADOS[x.estado]) o.estado = x.estado;
+        /* Ya elegiste (16-dic-2026): solo la letra, «tu versión» o «nota»; cualquier otro texto, «sí» (nada libre en la copia) */
+        if (x.eligio) o.eligio = /^(?:[A-F](?: · [A-F])*|tu versión|nota)$/.test(String(x.eligio)) ? String(x.eligio) : "sí";
         return o;
       }) };
   }
@@ -153,6 +154,23 @@
       m = m || {}; var pub = m.publico === true;
       return { titulo: pub ? txt(m.titulo) : null, esfera: pub ? txt(m.esfera).slice(0, 40) : "", resumen: pub ? txt(m.resumen) : null, pasos: num(m.pasos), ajustes: num(m.ajustes), enviado: !!m.enviado, copia: true };
     }) };
+  }
+  /* Progreso de cada pedido (alma/progreso.html; Decisión 143 (docs/decisiones/143-progreso-por-secciones.md)): la forma de
+     la pantalla y nada más. De cada pedido, su sección, su lugar, su turno y su etapa (claves y nombres de una tabla fija);
+     el nombre, la frase, el motivo y lo que se puede hacer son texto libre: rayas y sin botón hasta que llegue lo fresco. */
+  var PG_GRUPOS = { trabajando: 1, cola: 1, decision: 1, frenada: 1, lista: 1 };
+  var PG_ROLES = { coordinador: 1, buscador: 1, revisor: 1, navegador: 1 };
+  function progreso(r) {
+    if (!r || !r.ok || !Array.isArray(r.pedidos)) return null;
+    var et = [].concat(r.etapas || []).slice(0, 20).filter(function (e) { return e && clave(e.k); }).map(function (e) { return { k: e.k, t: txt(e.t).slice(0, 40), rol: PG_ROLES[e.rol] ? e.rol : "coordinador", n: num(e.n) }; });
+    var tEt = {}; et.forEach(function (e) { tEt[e.k] = e; });
+    return { ok: true, copia: true, lugares: num(r.lugares), usados: num(r.usados), etapas: et, linea: [].concat(r.linea || []).slice(0, 7).filter(function (k) { return tEt[k]; }),
+      grupos: [].concat(r.grupos || []).filter(function (g) { return PG_GRUPOS[g]; }),
+      pedidos: r.pedidos.slice(0, 80).map(function (x) {
+        x = x || {}; var e = x.etapa || {}, f = tEt[e.k] || { k: "", t: "", rol: "coordinador" };
+        return { id: "", nombre: null, grupo: PG_GRUPOS[x.grupo] ? x.grupo : "trabajando", lugar: num(x.lugar), turno: num(x.turno), log: [], copia: true,
+          etapa: { k: f.k, t: f.t, rol: PG_ROLES[e.rol] ? e.rol : f.rol, quien: "", n: num(e.n), tono: clave(e.tono), frase: null, hecho: !!e.hecho } };
+      }) };
   }
   /* La única puerta para escribir y leer una copia en el teléfono. */
   var DIA = 864e5;
@@ -166,6 +184,6 @@
     if (!/^sa_foto:/.test(String(k || ""))) return null;
     try { var f = JSON.parse(w.localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < DIA && f.datos ? f : null; } catch (e) { return null; }
   }
-  var LISTA = { pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
-  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, guardar: guardar, leer: leer };
+  var LISTA = { progreso: progreso, pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
+  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, progreso: progreso, guardar: guardar, leer: leer };
 })(window);

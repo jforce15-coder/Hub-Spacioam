@@ -28,7 +28,7 @@
   /* Lo que el GIF nunca tapa. Con la Pantalla de cocción abierta, solo lo de ella (lo de abajo está tapado). */
   var EVITAR_DOC = ".rc .escenaC .sub, .rc .linea, .rc .jchip, .rc .atras, .rc .escenaC.joulev .media, .rc .escenaC.termino .media, .rc .jbar, .ingredientes, [data-ingredientes]";
   var EVITAR_CC = ".cc-alma, .cc-txt, .cc-lista, .cc-ctl, .cc-fin";
-  var EVITAR_SIEMPRE = "#sa-nav-root .san-btn, #sa-nav-root .san-rock, #sa-nav-root .san-ov-cap, #tb-hora";
+  var EVITAR_SIEMPRE = "#sa-nav-root .san-btn, #sa-nav-root .san-rock, #sa-nav-root .san-ov-cap, #tb-hora, .cjam, .cjam-panel";   // la pastilla y el aviso de la Jam session (js/alma-cocina-jam.js)
   var V = { o: null, a: undefined, activo: false, gifs: null, pidiendo: null, vistos: [], el: null, tempo: { cuenta: false, suena: "" } };
 
   /* ── Reglas puras ── */

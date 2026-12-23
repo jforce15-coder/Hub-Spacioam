@@ -20,7 +20,8 @@ mañana orquestación Claude Code y todas las ejecuciones con tokens».
   - `tokens`: todo por la API (lo que era 010).
 - De fábrica: `claude_code` hasta el 6-dic-2026 y `hibrido` desde el 7-dic-2026 (Guatemala), solo, sin que nadie lo cambie.
   Lo que Juan elija gana sobre el de fábrica.
-- El tope de US$100 al mes sigue igual y cuenta solo lo que pasa por la API.
+- El tope del mes (US$500 desde el 22-dic-2026, Juan; se cambia en Ajustes → Gasto de Alma) cuenta solo lo que pasa por la API. Con el tope lleno, el pedido lo hace completo
+  la rutina del plan (Decisión 129, cadena de respaldo).
 - Respaldo con tokens (Juan, 6-dic-2026, opción A): si el plan está lleno, el pedido sale por la API completo, dentro del
   tope, y la respuesta lo dice. La rutina avisa «empecé» (action 'empece'); sin esa señal, ni plan ni respuesta en 12 min,
   se da por caída, sale con tokens y el plan queda «lleno» 3 h (lo que llegue va directo a tokens). Si el disparo falla
@@ -37,6 +38,7 @@ tokens queda chico.
 - La llave del pedido se revisa en `ejecutar` sin gastarla: la usa la ejecución para responderle a Alma una sola vez.
 - No quites el aviso de fallo ni el reporte de costo.
 - No quites el «empecé» de la rutina ni la revisión de cada minuto: sin ellos, un plan lleno vuelve a callar los pedidos.
+- En `hibrido`, un pedido de una app cuyo repo no está en `CLAUDIO_GH_TOKEN` (hoy: todo menos Hub-Spacioam y alma-app) no va en «orquestar»: la rutina lo hace completo (`claudioFueraDelToken_` en `apps-script/paraclaude.js`). Sin esto, la ejecución por API choca con 403 y el pedido da vueltas (Mi, 14-dic-2026).
 
 ## Dónde vive
 - `apps-script/claudioapi.js`

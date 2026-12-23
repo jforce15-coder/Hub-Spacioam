@@ -104,7 +104,7 @@ function caja() {
     vozHablarConClaudio_: () => ({ type: 'client', name: 'hablar_con_claudio' }), vozPasarAMaricarmen_: () => ({ type: 'client', name: 'pasar_a_maricarmen' }),
     /* La guardia de envíos lee la llamada (envioconfirma.js): aquí Juan acaba de decir que sí. */
     envioLlamadaLeer_: () => [{ role: 'agent', message: '¿Lo envío?' }, { role: 'user', message: 'Sí, mándalo' }],
-    vozManosHerramientas_: () => [], vozAnilloHerramientas_: () => [], guiaHerramienta_: () => [], vozGuiaHerramientas_: () => []
+    vozManosHerramientas_: () => [], vozAnilloHerramientas_: () => [], guiaHerramienta_: () => [], vozGuiaHerramientas_: () => [], vozTransporteHerramientas_: () => []
   });
   return ctx;
 }

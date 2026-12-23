@@ -1,0 +1,8 @@
+# Causa: alma-promete-y-los4-no
+**Síntoma (cómo se reproduce):** en una llamada, Juan pide «que Los 4 se pongan a trabajar en …». Alma lo confirma, pasa el pedido a la secretaria (primero en el momento y después en segundo plano) y contesta «quedó pedido». Los 4 siguen libres y no hay ningún pedido nuevo en cuatro_estado.
+**Causa raíz (con su evidencia):**
+1. El oído escribió «a los 40 agentes a gestionar…». `cuatroOidoNorm_` (apps-script/cuatrooido.js:12) solo cambia «a los 40» por «a Los 4» si después viene fin de frase, puntuación, «fantásticos» o «que/y/no/ya/también»; «agentes» no estaba. El pedido llegó al bucle como «40 agentes».
+2. En el chat y en el segundo plano, `los_4` (apps-script/agente.js:415) no estaba entre las herramientas fijas (`AG_NUCLEO_`, agente.js:176) y quedaba a demanda (`agHerrDemanda_`, agente.js:203-209). Con «40 agentes» el modelo no la buscó: lo trató como un pedido para Desarrollo y contestó «quedó pedido». La guardia al colgar lo volvió a mandar y pasó lo mismo.
+3. Diseño: nada en el servidor hacía que un «me encargo de que Los 4…» tuviera detrás un pedido de Los 4. Dependía de que el modelo eligiera la herramienta.
+**Arreglo mínimo:** el servidor reconoce un pedido de trabajo para Los 4 (`cuatroPideTrabajo_`) y lo lanza antes del modelo: en la voz (`cuatroVozAtajo_` → `cuatroVozPedido_`) y en el chat, WhatsApp y el segundo plano (`cuatroChatAtajo_` en `opAgente_`). Alma confirma con el id del pedido o dice el error en el momento. «a los 40 agentes» se lee como Los 4. Lo mismo dos veces (la voz y la guardia al colgar) no se lanza dos veces.
+**Escalón de la pirámide:** diseño (el pedido existe antes de que Alma hable), con su check (.github/cuatro-oido.js) y la función en docs/mapa-funciones.json.

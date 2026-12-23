@@ -22,6 +22,9 @@ const fs = require('fs'), path = require('path');
 
 /* Las únicas pantallas sin la roca de sa-nav, con su razón. Agregar una aquí es una decisión de Juan. */
 const EXCEPCIONES = {
+  'pagar/index.html': 'Pagar a Spacio AM (14-dic-2026): la abren socios y clientes sin sesión con un Enlace de pago; sin menú del Hub ni roca, para que nadie de fuera entre al Hub. Los 4 están en su isla liviana (AlmaIslaReglas.forma).',
+  'sala/index.html': 'Sala de Alma (videollamada, 14-dic-2026; v3 15-dic-2026, Decisión 060): la abren invitados externos sin sesión con un enlace; sin menú del Hub ni botón roca, para que nadie de fuera entre al Hub. Carga js/sa-nav.js sin montarlo solo para usar las piezas de la roca (gelatina, pulso, ritmo) en los halos de las personas. Alma toma notas en el escenario y todos las ven en la isla; el iPad entra como control (?rol=control).',
+  'alma/base-los4.html': 'La Base de Los 4 (Decisión 083): la abre la pestaña de un agente de Los 4 que se trabó, adentro de la app, que ya pone la roca y el menú alrededor de la pestaña; liviana a propósito (sin sa-nav ni datos del Hub: lo suyo viene en el #).',
   'alma/google.html': 'Puente de «Continuar con Google»: en el mismo instante manda a Google o de vuelta a la app (alma://), dentro de la hoja segura de Safari que abre la app; no se queda en pantalla ni hay sesión todavía.',
   'alma/kindle-bienvenida.html': 'Configuración en el celular de un Kindle de familia (#1170 T4): es para alguien que no es del equipo y Juan decidió que va sin menú del Hub ni entrar al Hub; el botón roca de sa-nav trae el menú (.github/kindle-pantalla.js, paso 13, lo prohíbe). Cómo queda la ley aquí lo decide Juan.',
   'docs/plantillas/banco-prueba.html': 'Plantilla para las sesiones de Claude (la copian a su scratchpad); no es una pantalla de la app. La prueba guiada la muestra dentro de una página que ya tiene la roca.',
@@ -95,7 +98,7 @@ function revisar(R) {
     '3 · tapada en un hueco de la página (ranura o editor), sale a su capa y no vuelve mientras algo la tape');
   ok(/TP\.hoja = cp\.fija && rr\.width \* rr\.height >= TP_HOJA \* VW\(\) \* VH\(\)/.test(NAV) && /var TP_ESQ = \["br", "bl", "tr", "tl"\]/.test(NAV) && /function rocaLibreEn\(p, r\)/.test(NAV),
     '3 · con una hoja encima se va a una esquina sin botones de la hoja (rocaLibreEn)');
-  ok(/function piedraDosTiempos\(t\)[\s\S]{0,900}if \(t\.s < aS\.x\) \{[^\n]*aS\.to\(t\.s, P\[0\], P\[1\]\)[^\n]*cuandoQuieta\([^\n]*piedraPorLinea\(t, R, R\[2\]\)/.test(NAV) && /function navDosTiempos\(a\)[\s\S]{0,700}zoom\.to\(K\(\)[^\n]*cuandoQuieta/.test(NAV) && /var tn = stoneTarget\(\);[\s\S]{0,400}\) piedraViaje\(tn\);[^\n]*\n\s*else piedraDosTiempos\(tn\);/.test(NAV) && /function piedraViaje\(t\)[\s\S]{0,1200}fc: cm \/ \(plan\.ms \+ cm\)/.test(NAV),
+  ok(/function piedraDosTiempos\(t\)[\s\S]{0,900}if \(t\.s < aS\.x\) \{[^\n]*aS\.to\(t\.s, P\[0\], P\[1\]\)[^\n]*cuandoQuieta\([^\n]*piedraPorLinea\((?:t|rocaDestinoSigue\(t, q\) \? t : q), R, R\[2\]\)/.test(NAV) && /function navDosTiempos\(a\)[\s\S]{0,700}zoom\.to\(K\(\)[^\n]*cuandoQuieta/.test(NAV) && /var tn = stoneTarget\(\);[\s\S]{0,400}\) piedraViaje\(tn\);[^\n]*\n\s*else piedraDosTiempos\(tn\);/.test(NAV) && /function piedraViaje\(t\)[\s\S]{0,1200}fc: cm \/ \(plan\.ms \+ cm\)/.test(NAV),
     '3 · nunca cambia de tamaño mientras se mueve: se achica quieta y viaja (o viaja y crece quieta), también cuando la página la cambia de lugar (SANav.escena; en la llamada y al colgar, con su viaje: el tamaño quieto aparte, piedraViaje)');
   ok(/if \(TP\.pt\) return TP\.pt;/.test(NAV) && /function viajePuede\(casa\) \{\n\s*return !TP\.pt && /.test(NAV) && /function siestaPuede\(\) \{\n\s*return !TP\.pt && /.test(NAV),
     '3 · con la hoja encima la piedra se queda en su esquina: ni siesta ni viaje por la línea');
@@ -115,9 +118,9 @@ function revisar(R) {
     const ov = num(/"\.san-scope \.san-ov\{position:fixed;inset:0;z-index:calc\(var\(--san-z\) \+ (\d+)\)/);
     const vuelo = num(/capa: function \(\) \{ return \{ tope: CAPA\.tope, roca: CAPA\.z \+ 3, vuelo: CAPA\.base \+ (\d+) \}; \}/);
     const velo = num(/"\.san-scope \.san-velo\{position:fixed;inset:0;z-index:" \+ \(CAPA\.base \+ (\d+)\)/);
-    ok(/"\.san-scope\{[^"]*--san-z:" \+ CAPA\.base \+ "/.test(NAV) && velo < vuelo && vuelo < ov && BASE + ov < TOPE,
-      '5 · las capas en orden: el velo de la escena (base + ' + velo + ') < la capa de vuelo (base + ' + vuelo + ', SANav.capa().vuelo) < la escena de la roca (base + ' + ov + ')' +
-      (velo < vuelo && vuelo < ov ? '' : ' — lo que cae tiene que ir debajo de la escena de la roca y encima de su velo'));
+    ok(/"\.san-scope\{[^"]*--san-z:" \+ CAPA\.base \+ "/.test(NAV) && velo < vuelo - 1 && vuelo < ov && BASE + ov < TOPE,
+      '5 · las capas en orden: el velo de la escena (base + ' + velo + ') < lo que vuela sin grupo (vuelo − 1) < la capa de vuelo de un grupo (base + ' + vuelo + ', SANav.capa().vuelo; Decisión 141) < la escena de la roca (base + ' + ov + ')' +
+      (velo < vuelo - 1 && vuelo < ov ? '' : ' — lo que cae tiene que ir debajo de la escena de la roca y encima de su velo, con un escalón libre entre los dos'));
     ok(/"\.san-scope \.san-ov\.escena \.san-ov-bg\{background:none\}"/.test(NAV) && /"\.san-scope\.san-escena>:not\(\.san-ov\)[^"{]*:not\(\.san-velo\)[^"{]*\{display:none/.test(NAV) &&
       /velo\.className = "san-velo"; [^\n]*root\.appendChild\(velo\)/.test(NAV),
       '5 · el velo de la escena va en su capa (afuera de la escena): lo que cae detrás de la roca no se oscurece al pasar ni cambia de color al llegar');

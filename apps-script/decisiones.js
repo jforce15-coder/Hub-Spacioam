@@ -306,8 +306,15 @@ function decisionApi_(ses, b) {
    SAUi.pintar). El texto es el de respaldo (voz, historial, apps viejas): sin [[opciones]] ni enlace que haya que releer.
    Elegir ahí vuelve como action decision.elegir { id, letra } (decisionDesdeAccion_) y deja el borrador en su conversación. ── */
 function decTextoChat_(f) {
-  var c = decCtx_(f);
-  return 'Un caso espera tu decisión: ' + (c.huesped || 'huésped') + (c.propiedad ? ' · ' + c.propiedad : '') + '.' + (f.motivo ? '\n' + f.motivo : '');
+  var c = decCtx_(f), mot = decMotivoLegible_(f, c);
+  return 'Un caso espera tu decisión: ' + (c.huesped || 'huésped') + (c.propiedad ? ' · ' + c.propiedad : '') + '.' + (mot ? '\n' + mot : '');
+}
+/* El motivo en palabras: a veces es una clave interna («urgente_sin_solucion»); entonces, lo que pasó (el texto del caso)
+   o nada. Nunca la clave en el chat ni en La lista (Juan, 18-dic-2026: el chat es 100 % conversacional). */
+function decMotivoLegible_(f, c) {
+  var m = String((f && f.motivo) || '').trim();
+  if (!/^[a-z0-9_]+$/.test(m)) return m;
+  return String(((c || decCtx_(f)) || {}).texto || '').replace(/\s+/g, ' ').trim().slice(0, 160);
 }
 function decisionAvisarChat_(f) {
   var turno = []; try { turno = deTurno_().map(function (p) { return String(p.email || '').toLowerCase(); }).filter(Boolean); } catch (e) {}

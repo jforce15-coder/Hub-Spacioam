@@ -1,0 +1,12 @@
+{
+  "plantilla": "titulo-logo",
+  "titulo": "Logo animado de Spacio AM",
+  "formato": "1:1",
+  "estilo": "claro",
+  "voz": false,
+  "subtitulos": false,
+  "escenas": [
+    { "tipo": "3d", "texto": "Hecho con calma", "segundos": 3 },
+    { "tipo": "logo", "texto": "Estadías con alma", "segundos": 3.5 }
+  ]
+}

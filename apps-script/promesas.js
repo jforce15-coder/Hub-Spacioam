@@ -85,7 +85,7 @@ function promTipo_(que) {
    y las repetidas. Se comparan por sus 5 primeras letras (televisión / televisores). */
 var PROM_VACIAS_ = ' confirmar confirma confirmo confirmacion equipo escribir escribira escribiran escribe respuesta respuestas responder huesped cliente revisar revisara revisa consultar consulta enviar envia avisar avisara plataforma cuando sobre para con mensaje tiene tienen hay puede pueden posible posibilidad detalles detalle informacion comunicar resultado resultados manana temprano hoy mismo todos todas este esta estos estas cual cuales donde como luego pasar paso solicitud tema dato datos opciones disponible disponibilidad confirme confirmen tenga tengan una uno unos unas los las del que por mas muy ver hacer queda quedara saber caso chat whatsapp llamada entre desde hasta despues antes ';
 function promClaves_(t) {
-  var s = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ ]/g, ' ');
+  var s = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\ba\/?c\b/g, 'aire acondicionado').replace(/[^a-z0-9ñ ]/g, ' ');   // «ninguno tiene AC» contesta «si tienen aire acondicionado»
   var vis = {}, out = [];
   s.split(/\s+/).forEach(function (w) {
     if (w.length < 4 || /^\d+$/.test(w) || PROM_VACIAS_.indexOf(' ' + w + ' ') >= 0) return;
@@ -94,6 +94,11 @@ function promClaves_(t) {
   return out;
 }
 function promComparten_(a, b) { return a.some(function (k) { return b.indexOf(k) >= 0; }); }
+
+/* «Te enviamos el acceso cuando confirmes la reserva» no es una promesa: depende del huésped y sale solo por la plataforma
+   (22-dic-2026: dos consultas quedaron como vencidas sin que nadie debiera nada). */
+var PROM_AL_RESERVAR_RX_ = /(una vez|cuando|en cuanto|al|tras|despu[eé]s de|si)\b[^.]{0,40}(confirm|reserv)/i;
+function promAlReservar_(que) { return promTipo_(que) === 'acceso' && PROM_AL_RESERVAR_RX_.test(String(que || '')); }
 
 /* Un mensaje que solo vuelve a prometer («lo confirmo con el equipo», «queda anotado») no es la respuesta.
    Mejor dejarla abierta que cerrarla por un «queda anotado»: ante la duda, el mensaje cuenta como otra promesa. */
@@ -219,7 +224,7 @@ function promDueno_(convId) {
 function promesaRegistrar_(c, texto, origen, pYa) {
   c = c || {}; var convId = String(c.resId || c.conv_id || ''); if (!convId || /^op:/.test(convId)) return null;
   if (promEsInterna_({ conv_id: convId, huesped: c.huesped, propiedad: c.propiedad })) return null;
-  var p = pYa || promesaDetectar_(texto, c.texto || c.pregunta || ''); if (!p) return null;
+  var p = pYa || promesaDetectar_(texto, c.texto || c.pregunta || ''); if (!p || promAlReservar_(p.que)) return null;
   /* Dueño y plazo los pone el código, no el modelo (promesadueno.js, Decisión 050): sin dueño no hay promesa y la frase no sale. */
   var ahora = Date.now(), dueno = promDueno_(convId), plazoMin = promPlazoMin_(promReservaRapida_(convId, c, ahora), ahora);
   if (!dueno) { console.error('promesaRegistrar_: sin dueño posible · ' + convId); return null; }
@@ -271,6 +276,7 @@ function promesaAsegurar_(c, texto) {
   var det = promesaDetectarDetalle_(texto, c.texto || c.pregunta || '');
   if (det.no) return { texto: texto, ok: true };   // el modelo vio que no promete nada
   var p = det.p || { que: promFrase_(texto) || 'responderle lo que quedó pendiente', canal: 'plataforma', horas: 2 };
+  if (promAlReservar_(p.que)) return { texto: texto, ok: true };   // sale solo al reservar: la frase es cierta y nadie queda debiendo
   var r = null; try { r = promesaRegistrar_(c, texto, 'texto', p); } catch (e) { console.error('promesaAsegurar_: ' + e); }
   if (r && r.id) return { texto: texto, ok: true, promesa: r };
   console.error('promesaAsegurar_: la promesa no quedó registrada; se quita la frase · ' + convId);
@@ -338,6 +344,7 @@ function promEvidencia_(f, hilo, res) {
 /* ¿Dejó de tener sentido? → {estado: 'ya no aplica', motivo} o null. */
 function promNoAplica_(f, res) {
   if (promEsInterna_(f)) return { estado: PROM_NO_APLICA_, motivo: 'conversación interna del equipo, no es un huésped' };
+  if (promAlReservar_(f.que)) return { estado: PROM_NO_APLICA_, motivo: 'el acceso sale solo cuando la reserva se confirma' };
   if (!res) return null;
   var tipo = f.tipo || promTipo_(f.que), despues = !!PROM_DESPUES_[tipo];
   if (PROM_CANCELADA_RX_.test(res.status || '') && !despues) return { estado: PROM_NO_APLICA_, motivo: res.tipo === 'consulta' ? 'la consulta no se convirtió en reserva (' + res.status + ')' : 'la reserva se canceló' };
@@ -447,16 +454,22 @@ function promesasRepasar_(o) {
   return { conversaciones: hechas, quedan: Math.max(0, convs.length - hechas), estados: cuenta };
 }
 
-/* Revisión periódica (procesarCola): repaso de las vivas y, como mucho cada PROM_AVISO_HORAS (6 h por defecto) y solo de
-   7:00 a 21:00 en Guatemala, UN resumen con las vencidas de verdad (ya repasadas). Nada de un aviso por promesa.
+/* Revisión periódica (procesarCola): repaso de las vivas y, de 7:00 a 21:00 en Guatemala, la siguiente promesa vencida
+   para Juan, UNA por mensaje (promUnaSiguiente_, promesauna.js).
    La primera vez limpia el historial acumulado en tandas (PROM_LIMPIEZA_V1), sin esperar a nadie. */
 function promesasRevisar_() {
+  /* Cada parte con su nombre en «Uso» (cupoFuncion_): el 18-dic «promesasRevisar_» era lo que más gastaba del cupo de Google
+     (2 880 llamadas al día) y no se sabía qué parte. Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
+  var parte = function (n) { if (typeof cupoFuncion_ === 'function') cupoFuncion_(n); };
   /* Lo nuevo (promesadueno.js): cada promesa con dueño que venció sube a Juan como urgencia, y si nadie responde Alma resuelve
      con las reglas de la casa. Va antes de la espera de 10 min del repaso: un plazo de 15 min no puede esperar 10 más. */
+  parte('promesasEscalar_');
   if (typeof promesasEscalar_ === 'function') { try { promesasEscalar_(); } catch (e) { console.error('promesasEscalar_: ' + e); } }
+  parte('amenAvisosLlegada_');
   if (typeof amenAvisosLlegada_ === 'function') { try { amenAvisosLlegada_(); } catch (e) { console.error('amenAvisosLlegada_: ' + e); } }   // una vez al día (amenidades.js)
   var c = CacheService.getScriptCache(); if (c.get('prom_rev')) return; c.put('prom_rev', '1', 600);
   var P = PropertiesService.getScriptProperties(), ahora = Date.now();
+  parte('promesasRepasar_');
   /* Leer los hilos va a Hospitable: con el cupo de Google en pausa de fondo (cupo.js) se espera a la siguiente pasada. */
   var leer = typeof cupoPermite_ !== 'function' || cupoPermite_('fondo');
   if (leer && !P.getProperty('PROM_LIMPIEZA_V1')) {
@@ -469,16 +482,12 @@ function promesasRevisar_() {
   if (leer && P.getProperty('PROM_LIMPIEZA_DIA') !== hoyL) {
     try { var lim = promesasLimpiar_({ hasta: ahora + 30000 }); if (!lim.sin_tiempo) P.setProperty('PROM_LIMPIEZA_DIA', hoyL); } catch (e) { console.error('promesasLimpiar_: ' + e); }
   }
-  var cada = Math.max(1, Number(P.getProperty('PROM_AVISO_HORAS') || 6)), ult = Number(P.getProperty('PROM_ULT_AVISO') || 0);
-  var h = +Utilities.formatDate(new Date(ahora), CFG.TZ, 'H');   // la misma hora que «ahora» (la prueba fija el reloj; de noche fallaba)
-  if (h < 7 || h >= 21 || ahora - ult < cada * 3600000) return;
-  var dV = promFilas_(), venc = (typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dV.filas, { sh: dV.sh, filas: dV.filas }) : dV.filas).filter(function (f) { return f.estado === 'vencida' && f.revisada && !f.dueno; });   // vigencia.js · las que tienen dueño ya subieron una por una (promesadueno.js)
-  if (!venc.length) return;
-  P.setProperty('PROM_ULT_AVISO', String(ahora));
-  var vencEq = venc.filter(function (f) { return !privadoEs_(f.conv_id); });   // lo privado no va en el resumen al equipo (privado.js); al principal le llega su aviso
-  var lineas = vencEq.slice(-8).reverse().map(function (f) { return '· ' + (f.huesped || 'Huésped') + (f.propiedad ? ' (' + f.propiedad + ')' : '') + ': ' + String(f.que).slice(0, 140); });
-  try { var jefe = chatPrincipal_(); if (jefe) avisoPoner_(jefe, 'promesa_vencida', { n: venc.length, que: venc[venc.length - 1].que }, '', { nivel: 1 }); } catch (e) {}   // notificación de nivel 1 (calle.js), con texto humano (avisotexto.js)
-  if (vencEq.length) try { escalar_('Promesas pendientes · ' + vencEq.length, 'Resumen de lo que ALMA prometió, sigue teniendo sentido y nadie cumplió (' + vencEq.length + '):\n\n' + lineas.join('\n') + (vencEq.length > 8 ? '\n· …y ' + (vencEq.length - 8) + ' más' : '') + '\n\nSe cierran solas cuando la conversación muestra que ya se cumplió (también lo que contesten directo en Hospitable o WhatsApp), al responderle desde el Hub o al marcar la conversación como resuelta. Próximo resumen en ' + cada + ' h como mínimo.\nhttps://hub.spacioam.com/', { sinWa: true }); } catch (e) { console.error('promesas resumen: ' + e); }   // sin conv: el resumen de varias, sin las privadas
+  /* A Juan le llega UNA promesa por mensaje, la más urgente, con su decisión A · B · C (promesauna.js); al resolverla llega la
+     siguiente. Nunca un conteo («Hay 16 cosas que le prometimos…»; Juan, 17-dic-2026: «Esos mensajes de que hay 16 no me
+     sirven de nada»). También se quitó el resumen con el número al equipo: su fallback sin nadie de turno le llegaba a Juan.
+     Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md) */
+  parte('promUnaSiguiente_');
+  if (typeof promUnaSiguiente_ === 'function') { try { promUnaSiguiente_({ ahora: ahora }); } catch (e) { console.error('promUnaSiguiente_: ' + e); } }
 }
 
 /* Limpieza del historial acumulado, a mano desde el editor (se puede correr las veces que haga falta: solo toca las vivas

@@ -19,6 +19,7 @@ const ctx = { console, JSON, Date, Math, String, Number, Object, Array, RegExp, 
   chatSesAdm_: s => (s ? { email: 'juan@x' } : null) };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'guia.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(DIR, 'transporte.js'), 'utf8'), ctx);   // «a casa» = la Casa guardada (Decisión 111)
 const G = (b) => ctx.guiaCamino_('s', Object.assign({ lat: 14.55, lng: -90.73 }, b));
 ok(ctx.guiaTexto_('Gira a la <b>derecha</b><div style="x">El destino está a la izquierda</div>') === 'Gira a la derecha. El destino está a la izquierda.', 'el HTML de Google queda como frase para el oído');
 ok(ctx.guiaModo_('voy en Uber') === 'carro' && ctx.guiaModo_('a pie') === 'caminando' && ctx.guiaModo_('en camioneta') === 'bus' && ctx.guiaModo_('bicicleta') === 'bici', 'entiende el medio como lo dice Juan');

@@ -52,8 +52,16 @@ function spTicket_(id) {
 /* ── La salida ──
    o: { pedido, r ({ respuesta, hechas, fallo, avisado }), conf, orbs, tema, tel, id, t_guardado, t_inicio, herramientas,
         prueba (sin tarjeta ni WhatsApp: el robot) } → la traza de esta salida. */
+/* Lo de las tarjetas de Juan (r.privado, lo marca tarjHerramienta_): el resultado entero queda en su chat; en el anillo, el
+   tema, la tarjeta del Centro de mando y el aviso (OneSignal, la pantalla bloqueada, la voz) va solo este texto fijo.
+   Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
+var SP_PRIVADO_ = 'Ya tengo lo de tus tarjetas. Está en tu chat con Alma.', SP_PRIVADO_PEDIDO_ = 'Tus tarjetas', SP_PRIVADO_FALLO_ = 'No pude terminar lo de tus tarjetas. Pídemelo otra vez.';
 function spSalida_(adm, o) {
   o = o || {};
+  if (o.r && o.r.privado) {
+    o = Object.assign({}, o, { pedido: SP_PRIVADO_PEDIDO_, r: { privado: true, respuesta: o.r.fallo ? SP_PRIVADO_FALLO_ : SP_PRIVADO_, hechas: [], fallo: o.r.fallo ? 'no se terminó' : '', avisado: o.r.avisado, sin_si: o.r.sin_si } });
+    if (SP_SALIDA_) SP_SALIDA_.texto = '';
+  }
   var t0 = Date.now(), r = o.r || {}, orbs = (o.orbs || []).filter(Boolean);
   var tr = { t: new Date(t0).toISOString(), id: String(o.id || ''), orb: orbs[0] || '', pasos: [] };
   if (o.t_guardado) tr.espera_s = Math.round(((o.t_inicio || t0) - o.t_guardado) / 1000);   // del corte a que empezó (el disparador)
@@ -74,7 +82,8 @@ function spSalida_(adm, o) {
      aunque no sea conferencia (la app lo deja pasar solo con encargo en espera; si ya colgó, queda la notificación). */
   var enLlamada = false; try { enLlamada = !!(o.conv && CacheService.getScriptCache().get('vozsigue_' + o.conv)); if (o.conv) CacheService.getScriptCache().remove('vozsigue_' + o.conv); } catch (e) {}
   if (enLlamada) paso('en la llamada');
-  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf || enLlamada, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id) });
+  if (enLlamada && o.t_guardado) tr.en_llamada_s = Math.round((Date.now() - o.t_guardado) / 1000);   // del corte a que el resultado quedó listo para decirse en la llamada (luego la app espera un silencio)
+  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf || enLlamada, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id), privado: !!r.privado });
   if (o.sin_si || r.sin_si) tr.sin_si = 1;   // algo quedó como borrador: faltó su sí (envioconfirma.js)
   a.pasos.forEach(paso);
   tr.tipo = a.tipo; tr.aviso = a.aviso_id; tr.tarjeta = a.tarjeta_id; tr.hablable = a.hablable;
@@ -93,7 +102,8 @@ function spConHechas_(r) {
 function spTarjeta_(adm, pedido, texto, o) {
   o = o || {};
   var out = { tipo: '', tarjeta_id: '', aviso_id: '', texto: '', hablable: false, pasos: [] }, c = null;
-  try { c = pendClasificar_(pedido, texto, o.fallo || ''); out.pasos.push('clasificado'); } catch (e) { out.pasos.push('clasificar falló'); console.error('spTarjeta_ clasificar: ' + e); }
+  if (o.privado) { c = { tipo: 'aviso', area: 'finanzas', proyecto: '', titulo: SP_PRIVADO_PEDIDO_, resumen: texto, aviso: texto, importancia: 2, acciones: [] }; out.pasos.push('privado'); }   // sin IA y sin lo que pidió
+  else try { c = pendClasificar_(pedido, texto, o.fallo || ''); out.pasos.push('clasificado'); } catch (e) { out.pasos.push('clasificar falló'); console.error('spTarjeta_ clasificar: ' + e); }
   if (!c) c = { tipo: o.fallo ? 'atencion' : 'aviso', area: 'proposito', proyecto: '', titulo: tituloCorto_(pedido || texto, 70), resumen: spHablable_(texto).slice(0, 160), aviso: '', importancia: 2, acciones: [] };
   if (o.fallo) c.tipo = 'atencion';
   if (o.ticket) c.titulo = 'Ticket ' + o.ticket + ' listo · ' + String(c.titulo || '');   // solo el título: el aviso hablable no lo lleva
@@ -104,7 +114,7 @@ function spTarjeta_(adm, pedido, texto, o) {
   out.tipo = c.tipo; out.texto = c.aviso;
   var fila = null;
   if (!o.prueba) {
-    try { fila = pendCrear_(adm, c, { origen: 'segundo_plano', detalle: texto, push: true, conf: !!o.conf, pedidos: o.orbs || [], tema: o.tema || '' }); if (fila) out.pasos.push('tarjeta'); }
+    try { fila = pendCrear_(adm, c, { origen: 'segundo_plano', detalle: texto, push: true, conf: !!o.conf, pedidos: o.orbs || [], tema: o.tema || '', aviso: o.privado ? { privado: true } : {} }); if (fila) out.pasos.push('tarjeta'); }
     catch (e) { out.pasos.push('tarjeta falló'); console.error('spTarjeta_ tarjeta: ' + e); }
   }
   out.tarjeta_id = fila ? String(fila.id) : '';
@@ -113,7 +123,7 @@ function spTarjeta_(adm, pedido, texto, o) {
   else {
     /* La red: el aviso sale aunque la tarjeta (o su aviso) no salieran. Con el id de la tarjeta, si la hay (así la app la abre). */
     var id = fila ? String(fila.ret_id || fila.id) : 'sp' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
-    var op = Object.assign(o.conf ? { nivel: 1, resultado: true, conferencia: true } : { resultado: true }, { pedidos: o.orbs || [], origen: 'segundo_plano', historial: c.tipo === 'atencion' });
+    var op = Object.assign(o.conf ? { nivel: 1, resultado: true, conferencia: true } : { resultado: true }, { pedidos: o.orbs || [], origen: 'segundo_plano', historial: c.tipo === 'atencion' }, o.privado ? { privado: true } : {});
     if (o.prueba) { op.sinVoz = true; op.historial = false; }   // la prueba del robot no gasta ElevenLabs ni deja historial
     for (var i = 0; i < 2 && !av; i++) {
       try { av = vozAvisoPoner_(adm, c.aviso, id, op); } catch (e) { console.error('spTarjeta_ aviso: ' + e); if (!i) { try { Utilities.sleep(1500); } catch (x) {} } }
@@ -199,9 +209,18 @@ function pedidoParecido_(a, b) {
   return corto.length >= 30 && largo.indexOf(corto) >= 0;
 }
 /* Lo que sigue en segundo plano para él (los anillos, orbita.js): de la voz, en curso y de los últimos 15 min. */
+/* El pedido «en fila»: vozSeguirGuardar_ lo deja aquí y vozSeguirPronto crea su anillo unos segundos después (guardia
+   18-dic-2026, Decisión 070). Una clave por persona, 10 min. */
+function spFilaClave_(email) { return 'sp_fila_' + orbitaClave_(email); }
 function spEnCurso_(adm) {
   var l = []; try { l = orbitaLeer_(adm.email, false); } catch (e) {}
   var ahora = Date.now();
+  try {
+    var f = JSON.parse(CacheService.getScriptCache().get(spFilaClave_(adm.email)) || '[]') || [];
+    (Array.isArray(f) ? f : []).forEach(function (x) {
+      if (x && x.id && ahora - Number(x.desde || 0) < ORBITA_VIVO_MS_ && !l.some(function (y) { return y && y.id === x.id; })) l.push(x);
+    });
+  } catch (e) {}
   return l.filter(function (x) { return x && x.estado === 'en_curso' && (x.fuente || 'segundo_plano') === 'segundo_plano' && ahora - Number(x.desde || 0) < ORBITA_VIVO_MS_; });
 }
 function spEstado_(adm, texto) {

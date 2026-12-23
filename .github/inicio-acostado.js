@@ -84,7 +84,7 @@ if (PRUEBA) {
   ok(revisar(viejo).some((e) => /no cabe Alma con lo suyo debajo/.test(e)), 'prueba · el teléfono acostado con lo de antes (todo abajo) falla');
   const porAncho = html.replace(/\n  function iniJunto\(m\) \{/, '\n  function iniJunto(m) {\n    if (innerWidth < 1000) {}');
   ok(revisar(porAncho).some((e) => /nunca por el ancho/.test(e)), 'prueba · decidir por el ancho falla');
-  const espejo = html.replace('p["b-calle"] = [2 * cf - xc - 40, y0 - 56];', 'p["b-calle"] = [W - xc - 40, y0 - 56];');
+  const espejo = html.replace('pon("b-calle", [', 'pon("b-calle", [[W - xc - T, y0 - 56], ');
   ok(revisar(espejo).some((e) => /Modo calle/.test(e)), 'prueba · el Modo calle en espejo de la pantalla (cae sobre Alma) falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
 }

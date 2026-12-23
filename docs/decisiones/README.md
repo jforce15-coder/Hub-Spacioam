@@ -99,3 +99,111 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 056 | [La nube «Escucha lo que pienso» pegada a Alma y de vidrio líquido](056-nube-pegada-a-alma-vidrio.md) | vigente |
 | 057 | [Los 4 preparan el bloqueo del calendario y se ejecuta con un sí de Juan](057-bloqueo-calendario-con-si.md) | vigente |
 | 058 | [Los 4 viven en la isla de arriba y sus avisos son de una sola línea (altos solo con imagen o archivo)](058-los-4-en-la-isla.md) | vigente |
+| 059 | [Alma vive en la isla: chiquita cuando escucha, un poco más grande cuando acompaña](059-alma-vive-en-la-isla.md) | vigente (la 060 la enmienda para la Sala) |
+| 060 | [La Sala de Alma v3: un enlace que no cambia, cada persona en su círculo y la reunión guardada en el Hub](060-sala-enlace-reunion-isla.md) | vigente (la 061 la enmienda para la isla del iPhone) |
+| 061 | [Nunca dos islas: en el iPhone la isla de la Sala va encima de la de verdad o no va, y la Sala se ve completa desde inicio](061-nunca-dos-islas.md) | vigente (la 063 la enmienda: la llave del escenario) |
+| 062 | [Los 4 viven en la isla: salen de ella a trabajar, descansan en ella y ahí reciben lo que se archiva](062-los-4-viven-en-la-isla.md) | vigente (amplía la 058) |
+| 063 | [La llave del escenario: en la Sala solo es escenario quien trae la llave de esa sala](063-llave-del-escenario.md) | vigente |
+| 064 | [En la Barra del inicio la elegida va al centro, al empezar es la Cámara y mantenerla abre Moments](064-camara-al-centro.md) | vigente |
+| 065 | [Cada módulo del Ecosistema de Alma vive dentro de Alma y también es una app aparte; lo social se junta en Clubs](065-cada-modulo-tambien-es-app-aparte.md) | vigente (la 067 la enmienda: Clubs ya se desarrolla) |
+| 066 | [Todos nuestros QR llevan arte de dominio público, cambian de obra y solo salen si se leyeron](066-qr-con-arte.md) | vigente |
+| 067 | [Clubs › Grupo privado: un módulo nativo en su carpeta, con el servidor detrás de una interfaz y primero un grupo de ejemplo](067-clubs-grupo-privado.md) | vigente |
+| 068 | [El menú siempre vuelve: una sola función lo esconde mientras gira o se inclina, y una guardia lo devuelve](068-el-menu-siempre-vuelve.md) | vigente |
+| 069 | [La Isla simulada: todo aparato sin isla de verdad tiene una barrita arriba al centro, súper elástica, que siempre vuelve](069-isla-simulada.md) | vigente (enmienda la 059, la 060 y la 061) |
+| 070 | [La reserva del corte aprende en la llamada y el tema nuevo se crea fuera de ella](070-reserva-del-corte-aprende.md) | vigente |
+| 071 | [Tarjeta de Alma: el Hub (nunca el agente) ve la tarjeta, y Alma solo paga sola lo que el dueño le encargó](071-tarjeta-de-alma.md) | vigente (enmienda la regla de tarjetas de Los 4) |
+| 072 | [La Agencia de especialistas: los lee el Hub desde hub.spacioam.com y quien orquesta elige uno por parte, con su sombrero](072-agencia-de-especialistas.md) | vigente |
+| 073 | [Early check-in del día: llegada hoy con la noche anterior libre se aprueba sola](073-early-checkin-del-dia.md) | vigente |
+| 074 | [Cierre automático de proyectos: Alma cierra sola lo terminado, con su motivo y «Reabrir»](074-cierre-automatico-de-proyectos.md) | vigente |
+| 075 | [Para ti: Pendientes abre en «Lo que necesito de ti» y solo trae pruebas de elegir](075-para-ti-lo-que-necesito-de-ti.md) | vigente (enmienda la regla de Pruebas de #1063) |
+| 076 | [Para ti agrupado: lo que se repite va en una sola tarjeta](076-para-ti-agrupado.md) | vigente (amplía la 075) |
+| 077 | [Los 4 grandes y a la vista, adentro de la isla (la fila de Los 4)](077-los-4-grandes-en-la-isla.md) | vigente |
+| 078 | [Lo que Juan eligió no se queda quieto: a las 12 h sin sesión, Alma se lo pasa a Claude](078-lo-elegido-no-se-queda-quieto.md) | vigente |
+| 079 | [El Mapa del Coordinador: el Coordinador arriba como destello y 3 filas de 4 pantallas](079-mapa-del-coordinador.md) | vigente |
+| 080 | [Lo privado lo trae Alma: Los 4 nunca buscan en el correo](080-lo-privado-lo-trae-alma.md) | vigente |
+| 081 | [Lo de OpenUltron: los secretos se tachan antes de la IA, y la hora y el día salen sin la IA](081-lo-de-ultron.md) | vigente |
+| 082 | [Abrir con un toque: de pie, recorrer el menú no abre nada](082-abrir-con-un-toque.md) | vigente |
+| 083 | [La Base de Los 4: el agente que se traba vuelve a una pantalla intermedia](083-base-de-los-4.md) | vigente |
+| 084 | [Navegación por voz en el Navegador de Alma: «Navega con la voz» en el lugar del obturador](084-navegacion-por-voz.md) | vigente |
+| 085 | [Kit de la Mac de IA local y Puente de escritorio](085-kit-mac-ia-local.md) | vigente (preparado; espera la Mac) |
+| 086 | [Mi cocina: Herramientas por persona, el Diseñador de cocina con una más sana y los Logros en el Núcleo común](086-cocina-herramientas-y-disenador.md) | vigente |
+| 087 | [Los 4 del tamaño de los semáforos, al lado de la isla](087-los-4-del-tamano-de-los-semaforos.md) | vigente |
+| 088 | [Perfil de oficio: el perfil de la persona en Cocina y Música, con una sola pieza](088-perfil-de-oficio.md) | vigente (la línea espera a Juan) |
+| 089 | [Toda notificación lleva a su contexto y su decisión](089-toda-notificacion-lleva-a-su-decision.md) | vigente |
+| 090 | [El mensaje de Alma se abre con su contexto](090-el-mensaje-de-alma-con-su-contexto.md) | vigente |
+| 091 | [La decisión con su recomendada, y el mensaje que sale de la isla](091-la-decision-con-su-recomendada.md) | vigente |
+| 092 | [La ventanita cuelga de la isla y el número va dentro del texto](092-la-ventanita-cuelga-de-la-isla.md) | vigente |
+| 093 | [Para después y responder desde la ventanita](093-para-despues-y-responder-desde-la-ventanita.md) | vigente |
+| 094 | [Una promesa por mensaje, nunca un conteo](094-una-promesa-por-mensaje.md) | vigente |
+| 095 | [El contexto que aprende, y la tarjeta de decisión con un solo scroll](095-el-contexto-que-aprende.md) | vigente |
+| 096 | [Rust solo donde conviene, nunca una migración de todo](096-rust-solo-donde-conviene.md) | vigente |
+| 097 | [Un sitio no seguro pide el sí de Juan, con sus riesgos](097-sitio-no-seguro-pide-permiso.md) | vigente |
+| 098 | [Cola de sesión: cada 3 horas, los 3 proyectos más viejos que esperan a una sesión](098-cola-de-sesion-cada-3-horas.md) | vigente |
+| 099 | [La ventanita solo sale sola con una decisión, se esconde de verdad y Alma tiene su lugar en ella](099-la-ventanita-solo-sale-con-una-decision.md) | vigente |
+| 100 | [El progreso de cada pedido lo calcula una sola función y Los 4 son sus puntos](100-progreso-de-cada-pedido.md) | vigente |
+| 101 | [El aviso de logro: primero C (el sello) y luego A (arriba)](101-aviso-de-logro-c-y-luego-a.md) | vigente |
+| 102 | [Ruta propia: una sola puerta para generar, y Higgsfield solo para lo complejo](102-ruta-propia-higgsfield-solo-lo-complejo.md) | vigente |
+| 103 | [Las tres formas del aviso: C en una reunión, B en lo demás y A al tocar](103-las-tres-formas-del-aviso.md) | vigente |
+| 104 | [Los 4 no se apagan con trabajo: la hora vencida nunca mata un pedido](104-los-4-no-se-apagan-con-trabajo.md) | vigente |
+| 105 | [El arranque de la app aterriza en la roca del inicio](105-arranque-aterriza-en-la-roca.md) | vigente |
+| 106 | [La llamada del inicio es un chat de voz; el tablero de la llamada se vuelve burbujas ricas](106-chat-de-voz.md) | vigente |
+| 107 | [La ventanita y el banner empiezan debajo de la isla y del área segura](107-la-ventanita-debajo-de-la-isla.md) | vigente |
+| 108 | [En el iPad, el aviso de la isla va debajo de la hora y nada desenfoca la isla](108-el-aviso-del-ipad-debajo-de-la-hora.md) | vigente |
+| 109 | [Antialgoritmo: las ideas de Alma salen fuera de la caja](109-antialgoritmo-ideas-fuera-de-la-caja.md) | vigente |
+| 110 | [Nadie de Los 4 queda «trabajando» sin su turno real](110-retomar-lanza-el-turno-real.md) | vigente |
+| 111 | [«Llévame a casa»: Alma pregunta el transporte en el inicio y el Uber queda listo](111-mandado-transporte.md) | vigente |
+| 112 | [El astro tiene vida propia: su carácter sale del movimiento de la siesta](112-astro-con-vida-propia.md) | vigente |
+| 114 | [Todo trabajo lleva el criterio del Consejo de expertos: sus guías al trabajar y su auditoría después](114-consejo-de-expertos.md) | vigente |
+| 113 | [Reseñas difíciles: análisis el mismo día, respuesta pública a los 10 días con el sí de Juan](113-resenas-dificiles.md) | vigente |
+| 115 | [Lo trabado de Juan se retoma solo: Los 4 no se quedan atorados](115-los-4-retoman-lo-trabado.md) | vigente |
+| 116 | [Los 4 bloquean el valor de una llave, no la palabra](116-los-4-bloquean-el-valor-de-una-llave.md) | vigente |
+| 117 | [La isla solo pide algo o muestra el avance](117-la-isla-solo-pide-o-muestra-el-avance.md) | vigente |
+| 118 | [Los mapas de la app siguen la Fase del día (versión E)](118-mapas-por-fase-del-dia.md) | vigente |
+| 119 | [Estudio de motion: los videos se hacen con HyperFrames en GitHub, y el arte pasa por una sola puerta](119-estudio-de-motion-hyperframes.md) | vigente |
+| 120 | [IA local en la nube: una L4 spot en nuestro Google Cloud, apagada sin trabajo y con tope de US$30 al mes](120-ia-local-en-la-nube.md) | vigente |
+| 121 | [Alma guía: la frase de Alma con la música y el Moment arriba de la roca](121-alma-guia.md) | vigente |
+| 122 | [En vivo de Jam Studio: solo cuentas de Alma, lo abre el principal, PeerJS como la Sala y se graba por la reunión](122-en-vivo-de-jam-studio.md) | vigente |
+| 123 | [La Jam session en la Cocina nace en la isla y la marca el anfitrión](123-jam-session-cocina.md) | vigente |
+| 124 | [Trámites: el paso previo arranca ya, cada paso con su estado y se fija en la isla](124-tramites-con-paso-previo.md) | vigente |
+| 125 | [Storyboards al estilo Disney 80 y 90 y Pixar en una sola pieza; Storyboard → Movie still → Creación](125-estilo-de-storyboards-y-proceso-del-creador.md) | vigente |
+| 126 | [Ordenar el teléfono puede quitar los álbumes que Alma armó (y solo esos)](126-quitar-los-albumes-de-alma.md) | vigente |
+| 127 | [El chat con Alma: la roca no tapa la caja, nada se fija sin título y motivo, «Escribiendo…» con tiempo límite y la piel C](127-la-roca-no-tapa-la-caja-del-chat.md) | vigente |
+| 128 | [El camino del pedido en las órbitas: procesando → plan → Los 4](128-camino-del-pedido-en-las-orbitas.md) | vigente |
+| 129 | [Cadena de respaldo de Claudio: una sola función decide dónde corre cada pedido](129-cadena-de-respaldo-de-claudio.md) | vigente |
+| 135 | [El chat escrito es una réplica del chat de voz; colgar vuelve al chat con la conversación (cambia en parte la 106 y la 127)](135-el-chat-escrito-es-replica-del-chat-de-voz.md) | vigente |
+| 132 | [Alma y su entorno: todo reacciona a su paso](132-alma-y-su-entorno.md) | vigente |
+| 131 | [Pago de tarjetas: un lector fijo por banco, sin IA, y Alma nunca paga](131-tarjetas-sin-ia.md) | vigente |
+| 133 | [Reserva de cupo para huéspedes y lo de fondo por GitHub: una sola función decide](133-reserva-de-huespedes-y-fondo-en-github.md) | vigente |
+| 138 | [El inicio queda vivo: volver al inicio nunca lo carga de cero](138-el-inicio-queda-vivo.md) | vigente |
+| 136 | [Una pieza por cosa: Los 4 con una sola pieza en todas las pantallas y la roca en la escala común](136-una-pieza-por-cosa.md) | vigente |
+| 142 | [En la isla, o Los 4 o el texto; una pantalla de la app nunca la deja borrosa debajo](142-o-los-4-o-el-texto.md) | vigente |
+| 144 | [El aviso del inicio va dentro de la Tarjeta de la hora: Carpeta, Navegador y Ajustes no se mueven](144-el-aviso-va-en-la-hora.md) | vigente |
+| 137 | [Elegir en una prueba es instantáneo: se guarda primero en el aparato y nunca se pierde](137-elegir-se-guarda-primero-en-el-aparato.md) | vigente |
+| 134 | [Director automático del En vivo de Jam Studio: corta al compás a donde hay acción, dice por qué y se puede fijar](134-director-automatico-del-en-vivo.md) | vigente |
+| 140 | [La roca no tapa los botones de una hoja, y los nombres de la órbita no se congelan encima de nada](140-la-roca-no-tapa-los-botones-de-una-hoja.md) | vigente |
+| 141 | [Una sola regla de capas mientras algo vuela: la barra de arriba nunca tapa sus botones](141-un-grupo-baja-entero.md) | vigente |
+| 143 | [El progreso va por secciones, con filtros que filtran y la decisión ahí mismo; GitHub no se ve](143-progreso-por-secciones.md) | vigente |
+| 145 | [En el chat, Enviar siempre se ve al final del cuadro y la roca queda en su lugar junto al cuadro, nunca encima de un botón](145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) (cambia en parte la 106 y la 135) | vigente |
+| 146 | [Cuando la respuesta son datos que se siguen, Alma pone una Tarjeta de datos; la primera es «Tus tarjetas», por banco y con «Pagado» por moneda](146-tarjeta-de-datos.md) | vigente |
+| 147 | [El resumen de los últimos 5 pasos va siempre a la vista, en el chat y en Lo que pienso, y desde ahí se sigue](147-el-resumen-de-pasos.md) | vigente |
+| 148 | [Notas: el aparato guarda primero, Alma ordena por temas y «Implementar» va al cerebro activo; el Navegador baja al menú](148-notas.md) (cambia en parte la 047 y la 144) | vigente |
+| 149 | [Un solo Claudio: las mismas instrucciones en todo cerebro, y un relevo para seguir donde quedó el otro](149-un-solo-claudio.md) | vigente |
+| 150 | [El aviso dice qué pasó, al tocarlo sale ya, y nadie habla encima mientras se revisa](150-el-aviso-dice-lo-que-paso.md) (cambia en parte la 090 y la 117) | vigente |
+| 151 | [Voice ID: Alma reconoce la voz de Juan solo para lo que actúa](151-voice-id-solo-para-lo-que-actua.md) | vigente |
+| 152 | [El reparto de Jam Studio: 20 % neto para Alma y el 80 % por algoritmo entre quienes tocaron](152-reparto-de-jam-studio.md) | vigente |
+| 153 | [El Sistema del público: una sola pieza, hecha con el sistema del inicio, para las páginas que ven terceros](153-sistema-del-publico.md) | vigente |
+| 154 | [El Resumen de la isla: dos veces al día, callado, y lo urgente sigue al momento](154-el-resumen-de-la-isla.md) (cambia en parte la 117) | vigente |
+| 167 | [La Pantalla de Alma: una pieza, con píldoras y formas combinadas, y las barras que no se van](167-pantalla-de-alma.md) (cambia en parte la 056 y la 121) | vigente |
+| 155 | [El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado](155-el-progreso-dice-la-verdad.md) (cambia en parte la 143) | vigente |
+| 156 | [La caída de vuelta: al volver al inicio, las barras quietas y la roca cae a su lugar](156-volver-quietas-cae.md) (completa el punto 5 de la 138) | vigente |
+| 158 | [Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada](158-sonidos-de-alma.md) | vigente |
+| 160 | [A los socios no se les contacta por lo operativo (ni mensajes, ni tareas, ni propuestas), salvo que Juan lo pida; si escriben, se les contesta](160-socios-sin-contacto-operativo.md) | vigente |
+| 161 | [La Ficha de mis datos: Alma la arma sola, lo que tú corriges manda y el correo solo sugiere](161-ficha-de-mis-datos.md) | vigente |
+| 162 | [En todo chat, junto a Enviar, siempre Nota de voz y Mejorar](162-trio-junto-a-enviar.md) (cambia en parte la 145, la 106 y la 135) | vigente |
+| 164 | [Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas](164-red-de-dispositivos.md) (amplía la 085) | vigente |
+| 165 | [Publicar el Hub sin versiones: una Entrada fija publicada una vez y el Código vivo en modo desarrollo](165-publicar-sin-versiones.md) (el corte espera el sí de Juan) | vigente |
+| 166 | [Toda decisión trae sus opciones, y lo que no se puede decidir es una notificación](166-toda-decision-con-opciones.md) (cambia en parte la 075 y completa la 091) | vigente |
+| 169 | [Los rótulos sobre el cielo del inicio se quedan como están](169-rotulos-del-inicio-como-estan.md) | vigente |
+| 168 | [Las reseñas difíciles se responden solas: agradecen, dicen que ya tomamos medidas y nunca se disculpan](168-resenas-dificiles-se-responden-solas.md) (cambia en parte la 113) | vigente |
+| 170 | [Nada se queda callado 24 h: un aviso al día con lo que lleva 24 h sin avance](170-nada-se-queda-callado-24-h.md) | vigente |
+| 171 | [Línea sin confianza: por la línea nueva nadie es administrador ni huésped solo por su número](171-linea-sin-confianza.md) | vigente |

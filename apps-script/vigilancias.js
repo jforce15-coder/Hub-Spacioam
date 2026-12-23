@@ -255,11 +255,11 @@ function vigVencer_(v, adm) {
   try { avisoPoner_(adm, 'vigilancia_vencio', { resumen: v.resumen }, 'vg:' + v.id, { nivel: 3 }); } catch (e) {}
 }
 
-/* ── Pendientes: «Vigilando: …» con «Dejar de vigilar» ── */
+/* ── Notificaciones: «Vigilando: …» con «Dejar de vigilar» (no pide decidir nada: Decisión 166, docs/decisiones/166-toda-decision-con-opciones.md) ── */
 function vigTarjetas_(adm) {
   return vigActivas_(adm && adm.email).map(function (v) {
     var vence = Utilities.formatDate(new Date(v.vence), CFG.TZ, 'd/M HH:mm');
-    return { id: 'vg:' + v.id, fuente: 'vigilancia', seccion: 'atencion', area: 'proposito', proyecto: '', titulo: 'Vigilando: ' + v.resumen,
+    return { id: 'vg:' + v.id, fuente: 'vigilancia', seccion: 'leer', area: 'proposito', proyecto: '', titulo: 'Vigilando: ' + v.resumen,
       resumen: 'Te aviso cuando pase' + (v.al_pasar.pedido ? ' y sigo con: ' + v.al_pasar.pedido : '') + '. Reviso cada ' + v.cada_min + ' min, sin gastar IA, hasta el ' + vence + '.',
       ts: new Date(v.creada).getTime() || 0, importancia: 1, resolver: true, resolver_texto: 'Dejar de vigilar', estado: 'vigilando' };
   });

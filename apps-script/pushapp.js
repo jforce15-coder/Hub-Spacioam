@@ -15,8 +15,8 @@
      · Sin duplicados: el aviso queda marcado (push: true) en la cola y la app, al leerlo en vozAvisos, no arma otra
        notificación; push y local usan el mismo identificador (collapse_id = id del aviso): una reemplaza a la otra. Si el
        envío falla, la marca se quita y todo sigue como antes (la app lo muestra al despertar; el respaldo por WhatsApp).
-     · Ajustes por tipo (notifajustes.js): el tipo apagado no sale; con vista previa «nunca» o «solo desbloqueado» sale
-       «Alma te dejó un mensaje» (la extensión no sabe si el teléfono está bloqueado, como la web). El ajuste del tipo
+     · Ajustes por tipo (notifajustes.js): el tipo apagado no sale; con vista previa «nunca» dice solo de qué
+       tipo es (notifGenerico_); «solo desbloqueado» va con su texto y lo tapa el iPhone (Decisión 150). El ajuste del tipo
        viaja con el push y la extensión lo aplica (Siri, sonido, hilo, urgente) con la misma lógica de la app.
      · Registro (ALMA_PUSH): solo «app», el tipo, el id del aviso y lo que respondió OneSignal; nunca el texto.
      · En una llamada, nunca (pushAppEnLlamada_, Juan 27-nov-2026): espera a que cuelgue, así no corta la llamada.
@@ -91,22 +91,41 @@ function pushAppCuerpo_(adm, a, ll) {
   var rets = [], pends = [];
   try { rets = retLeer_(adm); } catch (e) {}
   try { pends = pendFilas_(); } catch (e) {}
-  var s = vozAvisoSalida_(a, rets, pends, adm.nombre);   // lo mismo que la app recibiría en vozAvisos
+  var s = avisoFuera_(vozAvisoSalida_(a, rets, pends, adm.nombre), a);   // lo mismo que la app recibiría en vozAvisos
   var tipo = notifTipo_({ tipo: a.tipo, origen: a.origen, nivel: s.nivel, conferencia: a.conferencia });
   var aj = notifAjustesDe_(adm.email)[tipo];
   if (!a.prueba && !notifLlega_(aj)) return { tipo: tipo, apagado: true };
-  var ver = !!a.prueba || aj.vista === 'siempre';
-  var texto = ver ? String(s.texto || '').replace(/\s+/g, ' ').trim().slice(0, 700) : NOTIF_GENERICO_;
+  /* «Solo desbloqueado»: va con su texto y con vista «siempre» (las versiones viejas de la app lo cambiaban por el genérico);
+     vista_real le dice a la nueva lo elegido: si el iPhone muestra las previsualizaciones siempre, la tapa ella. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+  var ver = !!a.prueba || notifVeTexto_(aj);
+  var real = aj && aj.vista; if (ver && real !== 'siempre') aj = Object.assign({}, aj, { vista: 'siempre' });
+  var texto = ver ? String(s.texto || '').replace(/\s+/g, ' ').trim().slice(0, 700) : notifGenerico_(tipo);
   var datos = { id: String(a.id), tipo: tipo, aj: aj };
+  if (real === 'desbloqueado') datos.vista_real = real;
   if (a.prueba) datos.prueba = true;
   if (s.orbita) datos.orbita = s.orbita;   // al tocarla, la app abre el chat con ese id (#583 T1.3, lo mismo que un anillo)
   if (s.abrir) datos.abrir = s.abrir;      // al tocarla, la conversación, la tarjeta o el renglón exacto (avisoAbrir_, voz.js)
+  /* Las tres formas del aviso (Decisión 103): con la app en segundo plano, la app pone el aviso en la isla (la Actividad en
+     vivo de Alma) como el banner B; necesita saber si es una decisión y si es de un trámite de Los 4.
+     Decisión 103 (docs/decisiones/103-las-tres-formas-del-aviso.md) */
+  if (s.decide) datos.decide = true;
+  /* Fuera de la app, la isla del iPhone solo lleva lo que pide algo: «accion» o «progreso» (mensajeIsla_, mensajes.js); «resumen»
+     sale callado y sin Actividad en vivo (Decisión 154).
+     Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
+  var isla = s.decide ? 'accion' : (typeof mensajeIsla_ === 'function' ? mensajeIsla_(a, null) : '');
+  if (isla) datos.isla = isla;
+  if (a.rol && /^[a-z]{3,20}$/.test(String(a.rol))) datos.rol = String(a.rol);
+  if (a.origen === 'encargo' || datos.rol) datos.los4 = true;
+  /* Pago de tarjetas (tarjetas.js): avisoFuera_ ya quitó título, líneas y dígitos: ni montos ni dígitos de la tarjeta en la
+     pantalla bloqueada ni en OneSignal. Los montos se ven dentro de la app. Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
   if (ver && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }
   return { tipo: tipo, body: {
     app_id: ll.app, target_channel: 'push', include_aliases: { external_id: [pushAppExterno_(adm)] },
     headings: { en: 'Alma', es: 'Alma' }, contents: { en: texto || NOTIF_GENERICO_, es: texto || NOTIF_GENERICO_ },
     data: { alma: datos }, mutable_content: true, thread_id: 'alma.retomar',
-    ios_interruption_level: tipo === 'urgentes' || a.prueba ? 'time_sensitive' : 'active',
+    content_available: true,   // despierta a la app en segundo plano: pone el aviso en la isla (alma-app, IslaActividades.aviso)
+    /* El Resumen de la isla sale callado: sin sonido ni vibración (Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md)) */
+    ios_interruption_level: isla === 'resumen' && !a.prueba ? 'passive' : tipo === 'urgentes' || a.prueba ? 'time_sensitive' : 'active',
     collapse_id: String(a.id).slice(0, 64), idempotency_key: pushAppUuid_(pushAppClave_(adm) + '|' + a.id), ttl: PUSH_APP_TTL_ } };
 }
 

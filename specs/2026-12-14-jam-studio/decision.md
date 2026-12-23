@@ -1,5 +1,7 @@
 # Decisión: jam-studio
-**Veredicto:** falta aclarar (toca dinero y leyes: el veredicto lo da Juan).
+**Veredicto:** va. Juan respondió las 3 preguntas el 14-dic-2026: (1) A, todo a cuentas de Alma, primero la canción; (2) el 20 %
+sobre lo neto; (3) el 80 % por algoritmo, no a partes iguales (quien abrió 25 % fijo y siempre lo más, el resto 40 % tiempo +
+60 % reacciones, piso 5 %). Lo programado: Decisión 152 (`js/jam-reparto-reglas.js`). Lo de abajo queda como estaba al preguntar.
 
 **Por qué (3 líneas):**
 1. La idea es viable por etapas: la canción ya tiene reparto automático hecho por distribuidores (Alma 20 % sin construir pagos).

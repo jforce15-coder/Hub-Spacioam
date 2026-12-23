@@ -1,0 +1,14 @@
+{
+  "plantilla": "explica-funcion",
+  "titulo": "Alma te ayuda a ordenar tu teléfono",
+  "formato": "9:16",
+  "estilo": "claro",
+  "voz": true,
+  "subtitulos": true,
+  "escenas": [
+    { "tipo": "titulo", "texto": "Tu teléfono, en orden", "voz": "¿Mil fotos y nada en su lugar?", "segundos": 2.6 },
+    { "tipo": "arte", "texto": "Alma las mira por ti", "arte": "Un teléfono sobre una mesa de madera clara, con fotos que flotan y se acomodan solas en carpetas de papel, luz de mañana", "voz": "Alma mira tus fotos y las acomoda por ti." },
+    { "tipo": "lista", "texto": "Así de fácil", "puntos": ["Crea los álbumes", "Mueve cada foto", "Tú solo dices sí"], "voz": "Crea los álbumes, mueve cada foto, y tú solo dices que sí." },
+    { "tipo": "roca", "texto": "Pídeselo a Alma", "voz": "Pídeselo a Alma.", "segundos": 2.4 }
+  ]
+}

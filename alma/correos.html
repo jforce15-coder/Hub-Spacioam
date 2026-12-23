@@ -73,6 +73,41 @@
   .msg { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: #3E3F3F; color: #FAF8F6; padding: 10px 16px; border-radius: 999px;
     font: 500 13px Montserrat, sans-serif; opacity: 0; transition: opacity .3s; pointer-events: none; max-width: calc(100% - 32px); }
   .msg.on { opacity: 1; }
+  /* Revisar deslizando (Juan, 16-dic-2026): a la derecha Listo (también en Gmail), a la izquierda Después, hacia arriba Responder */
+  .vista { height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: #fff; color: var(--tinta); font: 600 13px Montserrat, sans-serif; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); cursor: pointer; }
+  .vista svg { width: 18px; height: 18px; }
+  .pila-tit { display: flex; align-items: baseline; gap: 10px; margin: 14px 4px 12px; font: 400 30px/1 Valky, Georgia, serif; }
+  .pila-tit em { font: 600 14px Montserrat, sans-serif; font-style: normal; color: var(--suave); }
+  .pila { position: relative; height: min(52vh, 440px); margin: 0 2px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .ficha { position: absolute; inset: 0; background: #fff; border-radius: 28px; padding: 20px 20px 18px; box-shadow: 0 24px 44px -30px rgba(70,50,40,.55); display: flex; flex-direction: column; gap: 10px; overflow: hidden; will-change: transform; }
+  .ficha.atras { transform: scale(.95) translateY(14px); opacity: .7; }
+  .ficha .quien { display: flex; align-items: center; gap: 12px; }
+  .ficha .ini { width: 46px; height: 46px; border-radius: 50%; background: #F3EFEA; display: grid; place-items: center; font: 600 15px Montserrat, sans-serif; flex: none; }
+  .ficha .quien b { display: block; font: 600 15px/1.3 Montserrat, sans-serif; } .ficha .quien small { color: var(--suave); font: 500 12.5px Montserrat, sans-serif; }
+  .ficha h3 { margin: 4px 0 0; font: 400 25px/1.15 Valky, Georgia, serif; overflow-wrap: anywhere; }
+  .ficha p { margin: 0; color: #5A5856; font: 500 14px/1.55 Montserrat, sans-serif; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  .ficha .tipo { align-self: flex-start; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .06em; padding: 4px 10px; border-radius: 999px; background: #EFEBE6; color: var(--suave); }
+  .ficha .tipo.urg { background: #F7E1DA; color: #96432F; }
+  .ficha .tinte { position: absolute; inset: 0; border-radius: 28px; display: flex; flex-direction: column; justify-content: flex-start; padding: 26px; color: #fff; opacity: 0; pointer-events: none; font: 600 26px/1.1 Montserrat, sans-serif; }
+  .ficha .tinte small { font: 500 15px/1.3 Montserrat, sans-serif; margin-top: 6px; }
+  .ficha .tinte.listo { background: #3E6B52; } .ficha .tinte.despues { background: #8C8580; align-items: flex-end; text-align: right; } .ficha .tinte.responder { background: var(--durazno); justify-content: flex-end; align-items: center; text-align: center; }
+  .acciones { display: flex; gap: 8px; justify-content: center; margin: 16px 0 6px; }
+  .acciones button { flex: 1 1 0; min-width: 0; justify-content: center; min-height: 54px; padding: 0 10px; border-radius: 999px; border: 0; font: 600 15px Montserrat, sans-serif; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; background: #fff; color: var(--tinta); box-shadow: 0 10px 22px -14px rgba(70,50,40,.5); }
+  .acciones button svg { width: 18px; height: 18px; flex: none; }
+  .acciones .a-listo { background: #3E6B52; color: #fff; }   /* fondo sólido: el blanco se lee siempre */
+  .acciones .a-resp { background: #F7E1DA; box-shadow: inset 0 0 0 1px var(--durazno); }
+  .acciones button.on { transform: scale(1.06); transition: transform .15s; }
+  .pista { text-align: center; color: var(--suave); font: 500 12.5px Montserrat, sans-serif; margin: 4px 0 18px; }
+  .hecho { text-align: center; padding: 34px 16px; } .hecho h3 { margin: 0 0 6px; font: 400 30px/1.1 Valky, Georgia, serif; } .hecho p { margin: 0; color: var(--suave); }
+  .velo { position: fixed; inset: 0; background: rgba(40,32,28,.38); z-index: 40; opacity: 0; transition: opacity .25s; }
+  .velo.on { opacity: 1; }
+  .hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: #FAF8F6; border-radius: 28px 28px 0 0; padding: 12px 18px max(18px, env(safe-area-inset-bottom)); max-width: 680px; margin: 0 auto; transform: translateY(105%); transition: transform .35s cubic-bezier(.3,1.15,.55,1); max-height: 88vh; overflow-y: auto; }
+  .hoja.on { transform: none; }
+  .hoja .asa { width: 42px; height: 5px; border-radius: 3px; background: #DDD6CF; margin: 0 auto 12px; }
+  .hoja h3 { margin: 0; font: 400 24px/1.15 Valky, Georgia, serif; } .hoja .para { margin-top: 4px; }
+  .hoja textarea { width: 100%; min-height: 170px; margin-top: 12px; font: 500 15px/1.5 Montserrat, sans-serif; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--linea); background: #fff; resize: vertical; }
+  .hoja .bt { justify-content: flex-start; } .hoja .deshacer { background: none; border: 0; color: var(--durazno-t); font: 600 12.5px Montserrat, sans-serif; padding: 8px 2px; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .hoja, .velo { transition: none; } }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
 </head>
@@ -80,13 +115,15 @@
 <main>
   <header>
     <div class="t"><h1>Correos</h1><small>Alma los ordena por ti</small></div>
+    <button class="vista" id="vista" type="button" hidden></button>
     <a class="redondo" href="inicio.html" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
   </header>
   <div id="todo"><div class="sa-esq" aria-label="Cargando tus correos"><i class="corta"></i><i class="c"></i><i class="c"></i><i class="c"></i></div></div>
 </main>
 <div class="msg" id="msg"></div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
+<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
+<script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script>
 (function () {
   "use strict";
@@ -97,6 +134,25 @@
   function abrir(url) { if (url) location.href = url; }
   function sec(t, n) { var s = el("div", "sec", t); if (n) s.appendChild(el("em", "", String(n))); return s; }
   var D = null, raiz = $("todo");
+  /* GESTO-INICIO · Revisar deslizando (Juan, 16-dic-2026, specs/2026-12-17-correo-deslizar). Funciones puras: las corre
+     .github/correo-deslizar.js. Derecha = Listo (se archiva en Alma y en Gmail: Juan eligió «En Gmail y en Alma»),
+     izquierda = Después (vuelve mañana a las 8), arriba = Responder (abre la hoja; ahí también «Mejorar con Alma»). */
+  var CORREO_GESTO = (function () {
+    /* los gestos son los de js/sa-deslizar.js (la regla única: Correos y la ventanita de los mensajes). Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) */
+    var G = (typeof window !== "undefined" ? window : globalThis).SADeslizar, UMBRAL = G.UMBRAL, decidir = G.decidir, tinte = G.tinte;
+    /* la pila: primero lo que pide respuesta, luego lo que pide tu autorización y lo que es para leer; sin repetidos */
+    function pila(D) {
+      var ya = {}, out = [];
+      function poner(lista, tipo) { (lista || []).forEach(function (m) { if (m && m.id && !ya[m.id]) { ya[m.id] = 1; out.push(Object.assign({}, m, { tipo: tipo })); } }); }
+      if (!D) return out;
+      poner(D.responder, "responder"); poner(D.autorizacion, "autorizacion");
+      (D.proyectos || []).forEach(function (g) { poner(g.correos, "leer"); });
+      return out;
+    }
+    function iniciales(t) { var p = String(t || "").replace(/<[^>]*>|["']/g, "").trim().split(/[\s@._-]+/).filter(Boolean); return ((p[0] || "?").charAt(0) + (p[1] ? p[1].charAt(0) : "")).toUpperCase(); }
+    return { UMBRAL: UMBRAL, decidir: decidir, tinte: tinte, pila: pila, iniciales: iniciales };
+  })();
+  /* GESTO-FIN */
 
   function boton(t, cls, fn) { var b = el("button", "btn" + (cls ? " " + cls : ""), t); b.type = "button"; b.onclick = function (e) { e.stopPropagation(); fn(b); }; return b; }
   function hacer(o, b, despues) {
@@ -142,6 +198,10 @@
       if (h.estado === "borrador") {
         bt.appendChild(boton("Enviar", "si", function (b) { b.disabled = true; ALMA.correos(Object.assign({ que: "enviar", texto: ta.value }, base)).then(function (r) { if (r && r.ok) { aviso("Enviada: sale en unos minutos desde " + h.cuenta); setTimeout(cargar, 600); } else { b.disabled = false; aviso((r && r.error) || "No se pudo"); } }); }));
         bt.appendChild(boton("Descartar", "", function (b) { b.disabled = true; ALMA.correos(Object.assign({ que: "descartar" }, base)).then(function () { quitar(c); }); }));
+        bt.appendChild(boton("Mejorar con Alma", "", function (b) {   // la respuesta siempre se puede mejorar con Alma (Juan, 16-dic-2026)
+          var t = ta.value.trim(); if (!t) return; b.disabled = true;
+          ALMA.correos({ accion: "mejorar", cuenta: h.cuenta, hilo: h.hilo, texto: t }).then(function (r) { b.disabled = false; if (r && r.ok) { ta.value = r.texto; aviso("Así la mejoró Alma. Revísala antes de enviar."); } else aviso((r && r.error) || "No se pudo"); }, function () { b.disabled = false; aviso("Sin conexión"); });
+        }));
       }
       if (h.seguimiento) { c.insertBefore(el("span", "urg", "Sin respuesta hace días"), bt); bt.appendChild(boton("Que Alma dé seguimiento", "si", function (b) { b.disabled = true; ALMA.correos(Object.assign({ que: "seguimiento" }, base)).then(function (r) { if (r && r.ok) { aviso("Alma te deja el seguimiento listo en unos minutos"); setTimeout(cargar, 600); } else { b.disabled = false; aviso((r && r.error) || "No se pudo"); } }); })); }
       bt.appendChild(boton("Dejar de seguirlo", "", function (b) { b.disabled = true; ALMA.correos(Object.assign({ que: "soltar" }, base)).then(function () { aviso("Alma ya no sigue ese hilo"); quitar(c); }); }));
@@ -177,8 +237,141 @@
     return c;
   }
 
+
+  /* ── Revisar deslizando: la pila, los tres gestos y la hoja de responder ── */
+  var VISTA_K = "correos-vista", vista = "deslizar";
+  try { vista = localStorage.getItem(VISTA_K) || "deslizar"; } catch (e) {}
+  var ICO = {
+    lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    pila: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="7" width="14" height="13" rx="3"/><path d="M8 4h8"/></svg>',
+    listo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    despues: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    resp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8L5 12.5l5 4.5"/><path d="M5.5 12.5H14a5 5 0 0 1 5 5V19"/></svg>'
+  };
+  function ponerVista(v) { vista = v; try { localStorage.setItem(VISTA_K, v); } catch (e) {} pintar(); window.scrollTo(0, 0); }
+  function botonVista(hay) {
+    var b = $("vista"); if (!b) return;
+    b.hidden = !hay && vista === "deslizar";
+    b.innerHTML = vista === "deslizar" ? ICO.lista + "Ver lista" : ICO.pila + "Revisar";
+    b.onclick = function () { ponerVista(vista === "deslizar" ? "lista" : "deslizar"); };
+  }
+  var TIPO = { responder: "Por responder", autorizacion: "Pide tu autorización", leer: "Para leer" };
+  function ficha(m) {
+    var f = el("div", "ficha"), q = el("div", "quien"), ini = el("div", "ini", CORREO_GESTO.iniciales(m.de_nombre || m.de)), t = el("div");
+    t.appendChild(el("b", "", m.de_nombre || m.de)); t.appendChild(el("small", "", "Para: " + m.cuenta + " · " + cuando(m.fecha)));
+    q.appendChild(ini); q.appendChild(t); f.appendChild(q);
+    f.appendChild(el("span", "tipo" + (m.urgente === "si" ? " urg" : ""), m.urgente === "si" ? "Urgente · " + TIPO[m.tipo] : TIPO[m.tipo]));
+    f.appendChild(el("h3", "", m.asunto || "(sin asunto)"));
+    if (m.fragmento) f.appendChild(el("p", "", m.fragmento));
+    [["listo", "Listo", "y archivado en Gmail"], ["despues", "Después", "vuelve mañana a las 8"], ["responder", "Responder", "con Alma a la mano"]].forEach(function (x) {
+      var k = el("div", "tinte " + x[0], x[1]); k.appendChild(el("small", "", x[2])); f.appendChild(k);
+    });
+    return f;
+  }
+  function pilaVista() {
+    var P = CORREO_GESTO.pila(D);
+    botonVista(P.length > 0);
+    if (!P.length) return false;
+    var tit = el("div", "pila-tit", "Nuevos"); tit.appendChild(el("em", "", String(P.length))); raiz.appendChild(tit);
+    var caja = el("div", "pila"), acc = el("div", "acciones"), pista = el("div", "pista", "Desliza: derecha Listo · izquierda Después · arriba Responder");
+    raiz.appendChild(caja); raiz.appendChild(acc); raiz.appendChild(pista);
+    var bD = el("button", "a-desp"), bR = el("button", "a-resp"), bL = el("button", "a-listo");
+    bD.type = bR.type = bL.type = "button";
+    bD.innerHTML = ICO.despues + "Después"; bR.innerHTML = ICO.resp + "Responder"; bL.innerHTML = ICO.listo + "Listo";
+    acc.appendChild(bD); acc.appendChild(bR); acc.appendChild(bL);
+    var i = 0, top = null, ocupado = false;
+    function montar() {
+      caja.innerHTML = "";
+      if (i >= P.length) {
+        raiz.innerHTML = ""; $("vista").hidden = true;
+        var h = el("div", "hecho"), hb = el("div", "bt"); h.appendChild(el("h3", "", "Todo revisado")); h.appendChild(el("p", "", "No queda nada nuevo por revisar."));
+        hb.style.justifyContent = "center"; hb.appendChild(boton("Ver la lista", "si", function () { vista = "lista"; cargar(); })); h.appendChild(hb); raiz.appendChild(h); return;
+      }
+      if (P[i + 1]) caja.appendChild(Object.assign(ficha(P[i + 1]), { className: "ficha atras" }));
+      top = ficha(P[i]); caja.appendChild(top); arrastre(top);
+      tit.lastChild.textContent = String(P.length - i);
+    }
+    function pintarTinte(f, dx, dy) {
+      var t = CORREO_GESTO.tinte(dx, dy);
+      Array.prototype.forEach.call(f.querySelectorAll(".tinte"), function (x) { x.style.opacity = x.classList.contains(t.k) ? String(t.f * .92) : "0"; });
+      bL.classList.toggle("on", t.k === "listo" && t.f >= 1); bD.classList.toggle("on", t.k === "despues" && t.f >= 1); bR.classList.toggle("on", t.k === "responder" && t.f >= 1);
+    }
+    function volver(f) { f.style.transition = "transform .35s cubic-bezier(.3,1.4,.5,1)"; f.style.transform = ""; pintarTinte(f, 0, 0); }
+    /* lo que ya se fue de la pila tampoco sale en la lista hasta la próxima carga */
+    function sacar(id) { ["responder", "autorizacion"].forEach(function (k) { D[k] = (D[k] || []).filter(function (x) { return x.id !== id; }); }); (D.proyectos || []).forEach(function (g) { g.correos = g.correos.filter(function (x) { return x.id !== id; }); }); }
+    function salir(k) {
+      if (ocupado || !top) return; var f = top, m = P[i];
+      if (k === "responder") { volver(f); responder(m, function () { sacar(m.id); irse(f, "arriba"); }); return; }
+      ocupado = true; pintarTinte(f, k === "listo" ? 999 : -999, 0); irse(f, k === "listo" ? "derecha" : "izquierda");
+      var o = k === "listo" ? { que: "archivar", id: m.id } : { que: "posponer", id: m.id, dias: 1 };
+      ALMA.correos(Object.assign({ accion: "hacer" }, o)).then(function (r) {
+        ocupado = false;
+        if (!r || !r.ok) { aviso((r && r.error) || "No se pudo"); i--; montar(); return; }
+        sacar(m.id); aviso(k === "listo" ? "Listo · archivado también en Gmail" : "Te lo recuerdo mañana a las 8");
+      }, function () { ocupado = false; aviso("Sin conexión"); i--; montar(); });
+    }
+    function irse(f, hacia) {
+      var x = hacia === "derecha" ? 1 : hacia === "izquierda" ? -1 : 0, y = hacia === "arriba" ? -1 : 0;
+      f.style.transition = "transform .32s ease-in, opacity .32s"; f.style.transform = "translate(" + x * 130 + "%," + y * 110 + "%) rotate(" + x * 14 + "deg)"; f.style.opacity = "0";
+      i++; setTimeout(montar, 300);
+    }
+    function arrastre(f) {
+      var x0 = 0, y0 = 0, dx = 0, dy = 0, va = false;
+      f.addEventListener("pointerdown", function (e) { if (ocupado) return; va = true; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; f.style.transition = "none"; try { f.setPointerCapture(e.pointerId); } catch (er) {} });
+      f.addEventListener("pointermove", function (e) { if (!va) return; dx = e.clientX - x0; dy = e.clientY - y0; f.style.transform = "translate(" + dx + "px," + Math.min(dy, 40) + "px) rotate(" + dx / 22 + "deg)"; pintarTinte(f, dx, dy); });
+      function fin() { if (!va) return; va = false; var k = CORREO_GESTO.decidir(dx, dy); if (k) salir(k); else volver(f); }
+      f.addEventListener("pointerup", fin); f.addEventListener("pointercancel", function () { va = false; volver(f); });
+    }
+    bL.onclick = function () { salir("listo"); }; bD.onclick = function () { salir("despues"); }; bR.onclick = function () { salir("responder"); };
+    montar();
+    return true;
+  }
+  /* La hoja de responder: tu texto, «Mejorar con Alma» (te devuelve el texto mejorado; nunca envía), «Que Alma la escriba»
+     (lee el hilo completo y te deja la respuesta en «Alma responde») y «Enviar» (sale en el hilo, desde esa cuenta). */
+  function responder(m, alEnviar) {
+    var velo = el("div", "velo"), h = el("div", "hoja"); h.setAttribute("role", "dialog"); h.setAttribute("aria-label", "Responder");
+    h.appendChild(el("div", "asa")); h.appendChild(el("h3", "", "Re: " + (m.asunto || "(sin asunto)"))); h.appendChild(el("div", "para", "Para " + (m.de_nombre || m.de) + " · desde " + m.cuenta));
+    var ta = el("textarea"); ta.placeholder = "Escribe tu respuesta. Alma la puede mejorar, o escribe qué quieres que diga y toca «Que Alma la escriba»."; h.appendChild(ta);
+    var antes = null, des = el("button", "deshacer", "Volver a mi versión"); des.type = "button"; des.hidden = true; h.appendChild(des);
+    var bt = el("div", "bt"); h.appendChild(bt);
+    function cerrar() { velo.classList.remove("on"); h.classList.remove("on"); setTimeout(function () { velo.remove(); h.remove(); }, 350); }
+    velo.onclick = cerrar;
+    bt.appendChild(boton("Mejorar con Alma", "si", function (b) {
+      var t = ta.value.trim(); if (!t) { aviso("Escribe algo primero y Alma lo mejora"); ta.focus(); return; }
+      b.disabled = true; b.textContent = "Alma la está mejorando…";
+      ALMA.correos({ accion: "mejorar", id: m.id, texto: t }).then(function (r) {
+        b.disabled = false; b.textContent = "Mejorar con Alma";
+        if (!r || !r.ok) { aviso((r && r.error) || "No se pudo"); return; }
+        antes = t; ta.value = r.texto; des.hidden = false; aviso("Así la mejoró Alma. Revísala antes de enviar.");
+      }, function () { b.disabled = false; b.textContent = "Mejorar con Alma"; aviso("Sin conexión"); });
+    }));
+    des.onclick = function () { if (antes != null) { ta.value = antes; antes = null; des.hidden = true; } };
+    bt.appendChild(boton("Enviar", "", function (b) {
+      var t = ta.value.trim(); if (!t) { aviso("No hay nada que enviar"); ta.focus(); return; }
+      b.disabled = true;
+      ALMA.correos({ accion: "contestar", id: m.id, texto: t }).then(function (r) {
+        if (!r || !r.ok) { b.disabled = false; aviso((r && r.error) || "No se pudo"); return; }
+        aviso("Enviada: sale en unos minutos desde " + m.cuenta); cerrar(); if (alEnviar) alEnviar();
+      }, function () { b.disabled = false; aviso("Sin conexión"); });
+    }));
+    bt.appendChild(boton("Que Alma la escriba", "", function (b) {
+      b.disabled = true;
+      ALMA.correos({ accion: "involucrar", id: m.id, instruccion: ta.value }).then(function (r) {
+        if (!r || !r.ok) { b.disabled = false; aviso((r && r.error) || "No se pudo"); return; }
+        aviso("Alma lee el hilo y te deja la respuesta en «Alma responde» en unos minutos"); cerrar(); if (alEnviar) alEnviar();
+      }, function () { b.disabled = false; aviso("Sin conexión"); });
+    }));
+    bt.appendChild(boton("Cerrar", "", cerrar));
+    document.body.appendChild(velo); document.body.appendChild(h);
+    requestAnimationFrame(function () { velo.classList.add("on"); h.classList.add("on"); setTimeout(function () { ta.focus(); }, 360); });
+  }
   function pintar() {
     raiz.innerHTML = "";
+    if (vista === "deslizar" && pilaVista()) return;
+    botonVista(CORREO_GESTO.pila(D).length > 0);
+    pintarLista();
+  }
+  function pintarLista() {
     var rs = D.resumen || {}, chips = [[rs.responder, "por responder", true], [rs.autorizacion, "autorización", true], [rs.seguimiento, "sin respuesta", false], [rs.leer, "para leer", false], [rs.fyi, "solo para que sepas", false]].filter(function (x) { return x[0]; });
     if (chips.length) { var rz = el("div", "resumen"); chips.forEach(function (x) { rz.appendChild(el("span", x[2] ? "fuerte" : "", x[0] + " " + x[1])); }); raiz.appendChild(rz); }
     else if (D.cuentas.length) raiz.appendChild(el("div", "resumen")).appendChild(el("span", "", "Bandeja en cero ✓"));
@@ -313,7 +506,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-13-esfera"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

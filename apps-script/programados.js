@@ -5,8 +5,12 @@
    · personal → personalEnviar_ («Alma, la asistente de Juan»; nunca Spacio AM)
    La hora se guarda en hora de Guatemala salvo que se indique otra zona. Si el envío falla, se le avisa a quien lo pidió. */
 
-var WAPROG_CAB_ = ['id', 'creado', 'solicitante', 'persona', 'tel', 'texto', 'cuando', 'zona', 'tipo', 'estado', 'resultado', 'enviado'];
-function hojaWaProg_() { return hojaCrear_('ALMA_WA_PROGRAMADOS', WAPROG_CAB_); }
+var WAPROG_CAB_ = ['id', 'creado', 'solicitante', 'persona', 'tel', 'texto', 'cuando', 'zona', 'tipo', 'estado', 'resultado', 'enviado', 'tema_id'];   // tema_id: la solicitud de la que salió (resumen de pasos, Decisión 147)
+function hojaWaProg_() {
+  var sh = hojaCrear_('ALMA_WA_PROGRAMADOS', WAPROG_CAB_);
+  if (sh.getLastColumn && sh.getLastColumn() < WAPROG_CAB_.length) sh.getRange(1, 1, 1, WAPROG_CAB_.length).setValues([WAPROG_CAB_]);   // una columna nueva en una hoja que ya existía
+  return sh;
+}
 
 /* "2026-10-24 07:00" en la zona dada → Date */
 function progFecha_(txt, zona) {
@@ -26,8 +30,8 @@ function progCrear_(adm, o) {
   if (d.getTime() < Date.now() - 60000) return { error: 'Esa hora ya pasó (' + Utilities.formatDate(d, zona, 'd MMM HH:mm') + ' ' + zona + ').' };
   if (d.getTime() > Date.now() + 60 * 86400000) return { error: 'Solo programo hasta 60 días adelante.' };
   var tel = normTel_(o.tel); if (!tel) return { error: 'Falta el número de WhatsApp de ' + (o.persona || 'esa persona') + '.' };
-  var id = 'pg' + Date.now();
-  hojaWaProg_().appendRow([id, new Date().toISOString(), (adm && adm.email) || '', o.persona || '', tel, String(o.texto).slice(0, 3500), d.toISOString(), zona, o.tipo === 'personal' ? 'personal' : 'equipo', 'pendiente', '', '']);
+  var id = 'pg' + Date.now(), tema = ''; try { if (typeof temaActualId_ === 'function') tema = temaActualId_(adm) || ''; } catch (e) { console.error('progCrear_ tema: ' + e); }
+  hojaWaProg_().appendRow([id, new Date().toISOString(), (adm && adm.email) || '', o.persona || '', tel, String(o.texto).slice(0, 3500), d.toISOString(), zona, o.tipo === 'personal' ? 'personal' : 'equipo', 'pendiente', '', '', tema]);
   progProximo_();
   return { ok: true, id: id, para: o.persona || '+' + tel, cuando: Utilities.formatDate(d, zona, "EEEE d 'de' MMMM, HH:mm") + ' (' + (zona === CFG.TZ ? 'hora de Guatemala' : zona) + ')',
     en_espana: Utilities.formatDate(d, 'Europe/Madrid', 'd MMM HH:mm') + ' hora de España' };
@@ -76,7 +80,7 @@ function progProcesar_() {
       var quien = r[3] || ('+' + r[4]);
       if (adm) {
         var aviso = res.ok ? 'Mensaje programado enviado a ' + quien + (res.modo === 'plantilla' ? ' (no había escrito en 24 h: le llegó el primer contacto y el mensaje sale cuando responda).' : '.') : 'No pude enviar el mensaje programado a ' + quien + ': ' + (res.error || 'error') ;
-        try { opGuardar_(adm, 'alma', 'whatsapp', aviso, [{ tipo: 'programado', resumen: (res.ok ? 'Programado enviado · ' : 'Programado falló · ') + quien, error: res.ok ? '' : (res.error || 'error') }]); } catch (e) {}
+        try { opGuardar_(adm, 'alma', 'whatsapp', aviso, [{ tipo: 'programado', resumen: (res.ok ? 'Programado enviado · ' : 'Programado falló · ') + quien, error: res.ok ? '' : (res.error || 'error') }], r[12] ? { tema: String(r[12]) } : null); } catch (e) {}
         var enPend = pendAvisar_(adm, aviso, { origen: 'programado', tipo: res.ok ? 'hecho' : 'atencion', push: !res.ok });   // al principal: a Pendientes
         if (!enPend && !res.ok && adm.tels && adm.tels[0]) { try { waEnviar_(adm.tels[0], aviso); } catch (e) {} }
       }

@@ -7,12 +7,15 @@
    3. De la más nueva a la más vieja, y la lista es perezosa: no trae la página (el html) ni los pasos.
    4. Revisado por administrador y por id: se marca, se lee igual desde otra pantalla y una prueba que cambió después de
       abrirla vuelve a verse nueva. Abrir sin probar trae la página, las opciones y lo anotado.
-   5. La pantalla: Recientes (5) y los demás por tipo, plegados (phOrdenar, pura); la vista Pruebas en Pendientes; las filas
+   5. La pantalla: Por elegir arriba (lo nuevo primero, luego lo abierto sin elegir) y Ya elegiste aparte, plegada, con
+      el chip «Elegiste B» (phOrdenar, pura); la vista Pruebas en el Centro de mando; las filas
       de Pendientes y de las pruebas, revisadas o no; ?prueba=<id> abre esa prueba; lo que sube una sesión aparece solo.
    6. Rápido (Juan, 7-dic-2026: «debería ya estar de hecho precargado… los últimos 10 de cada cosa. Y ya después el resto»):
       el historial sale de la caché mientras nada cambió (un cambio del registro o un prototipo nuevo lo renueva); { primeros }
-      trae las Recientes y las primeras de cada tipo con cuántas hay; la copia del teléfono (SACopia.pruebas y .mapas) no
+      trae todo lo Por elegir y las primeras de Ya elegiste con cuántas hay; la copia del teléfono (SACopia.pruebas y .mapas) no
       guarda ids ni textos libres; sa-nav precarga Pruebas y Mapas y pide el resto al abrir un grupo.
+   10. Solo pruebas de elegir (Juan, 22-dic-2026: «Solo quiero ver pruebas ABC o de diferentes opciones múltiples en donde yo
+      pueda escoger»): un filtro único en el Hub (phEsperaEleccion_) para la pantalla, Novedades y pruebas_para_juan.
    node .github/pruebas-historial.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..');
@@ -51,7 +54,8 @@ ctx.phPvLista_ = () => PV_LISTA.slice();
 const U = b => { ctx.B_ = b; return R('regUpsert_(B_)'); };
 const SES = { email: 'juan@x' };
 const pasos = [{ haces: 'Toca el botón', deberia: 'Se abre el menú', donde: 'app' }, { haces: 'Toca fuera', deberia: 'Se cierra', donde: 'app' }];
-const HIST = () => { ctx.S_ = SES; return R('pruebaHistorialApi_(S_)'); };
+const HIST = () => { ctx.S_ = SES; ctx.TODO_ = { todo: 1 }; return R('pruebaHistorialApi_(S_, TODO_)'); };   // el Historial entero (el de Novedades)
+const PANT = b => { ctx.S_ = SES; ctx.PB_ = b || {}; return R('pruebaHistorialApi_(S_, PB_)'); };   // lo que ve Juan en Pruebas
 const esperar = ms => { const t = Date.now() + ms; while (Date.now() < t) { /* el reloj avanza */ } };
 
 /* 1 · nada se borra al terminarse */
@@ -72,7 +76,7 @@ ok(cerr && cerr.estado === 'cerrada' && /Cerrada/.test(cerr.linea), '1 · una pr
 ctx.ID_ = r1.id; R('var M_ = microFilasTodas_().filter(function (m) { return m.id === ID_; })[0]; M_.prueba = { estado: "funciono", ts: Date.now() }; M_.ajustes.push({ ts: Date.now(), de: "juan", tipo: "eleccion", grupo: "tono", opcion: "B", texto: "Eligió B" }); microGuardar_(M_);');
 H = HIST();
 const prob = H.lista.find(x => x.id === 'pr:' + r1.id);
-ok(prob && prob.estado === 'probada' && /Funcionó/.test(prob.linea) && /Elegiste B/.test(prob.linea), '1 · una prueba que funcionó sigue, con lo que elegiste («Funcionó · Elegiste B»)');
+ok(prob && prob.estado === 'probada' && /Funcionó/.test(prob.linea) && prob.eligio === 'B' && !/Elegiste/.test(prob.linea), '1 · una prueba que funcionó sigue, con lo que elegiste (línea «Funcionó» y el chip «Elegiste B»: eligio)');
 ok(!/function\s+pruebaHistorial_[\s\S]{0,1500}(deleteRow|clearContent|\.splice\()/.test(fs.readFileSync(path.join(DIR, 'pruebahistorial.js'), 'utf8')), '1 · el historial no borra filas');
 
 /* 2 · el tipo, de los datos */
@@ -111,7 +115,7 @@ const det2 = R('pruebaDetalle_(A_, B_)');
 ok(det2.ok && det2.prueba.banco === SUELTO && !det2.prueba.proyecto_id, '4 · un prototipo suelto se abre con su página (sin elegir ni anotar: no tiene proyecto)');
 ctx.B_ = { id: 'pr:' + r3.id };
 ok(!R('pruebaDetalle_(A_, B_)').ok, '4 · una prueba que no es de Juan no se abre');
-const rD = U({ nombre: 'Decisión que espera', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'espera a Juan', espera: '¿Color A o B?' });
+const rD = U({ nombre: 'Decisión que espera', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'espera a Juan', pregunta: '¿Color A o B?', opciones: ['A', 'B'] });
 ctx.B_ = { id: rD.id };
 const detD = R('pruebaDetalle_(A_, B_)');
 ok(rD.ok && !detD.ok && detD.sin_guion === true && detD.proyecto_id === rD.id, '4 · un proyecto sin guion (una decisión) no es «Ya no encuentro esa prueba»: el Hub dice sin_guion y su id');
@@ -129,14 +133,18 @@ const fOrd = fuente(NAV, 'phOrdenar'), fRev = fuente(NAV, 'revEs');
 ok(!!fOrd && !!fRev, '5 · una sola phOrdenar y una sola revEs en sa-nav.js');
 if (fOrd) {
   const ord = new Function(fOrd + '; return phOrdenar;')();
-  const L = [];
-  for (let i = 0; i < 9; i++) L.push({ id: 'x' + i, tipo: ['elegir', 'funciona', 'ver'][i % 3], ts: 1000 + i });
-  const O = ord(L, [{ k: 'elegir', n: 'Elegir diseño', clase: 'proto' }, { k: 'ver', n: 'Ver en pantalla', clase: 'proto' }, { k: 'funciona', n: 'Probar que funciona', clase: 'app' }], 5);
-  ok(O.recientes.map(x => x.id).join(',') === 'x8,x6,x5,x3,x2', '5 · Recientes: los 5 prototipos más nuevos, el más nuevo arriba; lo ya hecho nunca va ahí (Juan, 8-dic-2026)');
-  ok(O.grupos.map(g => g.k + ':' + g.clase + ':' + g.items.map(x => x.id).join('/')).join(' ') === 'elegir:proto:x0 funciona:app:x7/x4/x1', '5 · las demás, TODAS, por tipo, con su clase y de la más nueva a la más vieja (' + O.grupos.map(g => g.k + ':' + g.items.map(x => x.id).join('/')).join(' ') + ')');
-  const O2 = ord(L, [{ k: 'elegir', n: 'E' }, { k: 'ver', n: 'V' }, { k: 'app', n: 'A' }, { k: 'funciona', n: 'F' }], 5);
-  ok(O2.recientes.every(x => x.tipo !== 'funciona'), '5 · sin clase en los tipos, Probar que funciona igual cuenta como ya hecho');
-  ok(O.recientes.length + O.grupos.reduce((n, g) => n + g.items.length, 0) === L.length, '5 · ninguna se pierde entre Recientes y los grupos');
+  const L = [
+    { id: 'v1', tipo: 'ver', ts: 9 }, { id: 'e1', tipo: 'elegir', ts: 8 }, { id: 'e2', tipo: 'elegir', ts: 7, abierta: true },
+    { id: 'e3', tipo: 'elegir', ts: 6, abierta: true, eligio: 'B' }, { id: 'e5', tipo: 'elegir', ts: 5, eligio: 'nota' },
+    { id: 'e4', tipo: 'elegir', ts: 4, revisado: true, abierta: false }, { id: 'f1', tipo: 'funciona', ts: 3, revisado: true },
+    { id: 'f4', tipo: 'app', ts: 0, eligio: 'A' }, { id: 'e6', tipo: 'elegir', ts: 10, revisado: true }];
+  const O = ord(L), ids = a => a.map(x => x.id).join(',');
+  ok(ids(O.porElegir) === 'e1,e4,e6,e2', '5 · Por elegir: lo que no abriste desde su último guion primero (el más nuevo arriba) y luego lo abierto sin elegir (sin abierta, cuenta revisado) (' + ids(O.porElegir) + ')');
+  ok(ids(O.elegidas) === 'e3,e5', '5 · Ya elegiste: lo contestado sale de arriba (' + ids(O.elegidas) + ')');
+  ok(!O.porElegir.concat(O.elegidas).some(x => x.tipo !== 'elegir') && Object.keys(O).length === 2, '5 · la pantalla no tiene dónde poner una prueba que no es de elegir (ni la de una copia vieja del teléfono)');
+  /* la misma regla en el Hub (phSeccion_) */
+  const E = L.filter(x => x.tipo === 'elegir'); ctx.L5_ = E;
+  ok(R('L5_.map(function (x) { return phSeccion_(x) === "elegidas"; }).join(",")') === E.map(x => O.elegidas.includes(x)).join(',') && R('phSeccion_({ abierta: true })') === 'abiertas' && R('phSeccion_({ revisado: true, abierta: false })') === 'sin', '5 · phSeccion_ (Hub) y phOrdenar (pantalla) dicen lo mismo');
 }
 if (fRev) {
   const rv = new Function(fRev + '; return revEs;')();
@@ -144,15 +152,19 @@ if (fRev) {
 }
 ok(/\["temas", "Temas", '[^']*'\], \["tareas", "Tareas", '[^']*'\],\s*\["pruebas", "Pruebas", /.test(NAV) && /if \(PV\.vista === "pruebas"\) \{ pvPruebas\(l\); pvEntra\(l\); return; \}/.test(NAV), '5 · Pendientes tiene la vista Pruebas (Temas · Tareas · Pruebas)');
 const fPv = fuente(NAV, 'pvPruebas');
-ok(!!fPv && /phOrdenar\(H\.lista, H\.tipos, H\.recientes\)/.test(fPv) && /"Recientes"/.test(fPv) && /createElement|pvEl\("details"/.test(fPv) && /if \(PV\.phAb\[g\.k\]\) dt\.open = true/.test(fPv) && /g\.clase === "proto"/.test(fPv) && /phValidar\(grid, H, O\.grupos\.filter\(function \(g\) \{ return g\.clase === "app"; \}\)/.test(fPv), '5 · pvPruebas: Recientes arriba y cada tipo de prototipo plegado (details); lo ya hecho va a phValidar');
-const fVal = fuente(NAV, 'phValidar');
-ok(!!fVal && /pvEl\("details", "san-pv-card san-vidrio san-prh san-prh-g san-prh-val"\)/.test(fVal) && /if \(PV\.phAb\.validar\) dt\.open = true/.test(fVal) && !/dt\.open = true;?\s*$/m.test(fVal.replace(/if \(PV\.phAb\.validar\) dt\.open = true/, '')) && /\.san-prh-val\{opacity:\.86\}/.test(NAV),
-  '5c · lo ya hecho (Ya en la app y Probar que funciona) va en UN bloque plegado y apagado debajo de los prototipos, y solo se abre si lo abriste (Juan, 8-dic-2026)');
+ok(!!fPv && /phOrdenar\(H\.lista\)/.test(fPv) && /pvCabeza\(c, "Por elegir"/.test(fPv) && /pvClave\("Ya elegiste"/.test(fPv) && /pvEl\("details"/.test(fPv) && /if \(PV\.phAb\.elegidas\) dt\.open = true/.test(fPv)
+  && fPv.indexOf('"Por elegir"') < fPv.indexOf('"Ya elegiste"') && !/Solo validar|"Archivo"|Abiertas, sin elegir/.test(fPv) && !/phValidar|phArchivo/.test(NAV),
+  '5 · pvPruebas: Por elegir arriba (siempre abierto) y Ya elegiste (plegada, como la dejaste); nada más (Juan, 22-dic-2026)');
+const fEli = fuente(NAV, 'phElegiste'), fFila5 = fuente(NAV, 'phFila');
+ok(!!fEli && /"Dejaste una nota"/.test(fEli) && /"Elegiste tu versión"/.test(fEli) && /"Elegiste " \+ e/.test(fEli) && /if \(x\.eligio\) dv\.appendChild\(phElegiste\(x\.eligio\)\)/.test(fFila5 || '') && /\.san-prh-eli\{[^}]*background:#5B3F86;color:#fff;font:700 12\.5px/.test(NAV),
+  '5 · cada prueba contestada lleva un chip grande y de color: «Elegiste B», «Elegiste tu versión» o «Dejaste una nota» (no texto gris pequeño)');
+ok(/x\.revisado = true; x\.abierta = true;/.test(fuente(NAV, 'phAbrir') || ''), '5 · al abrir una prueba sin elegir, baja en Por elegir');
+ok(/x\.eligio \? "Ver ›" : "Elegir ›"/.test(fFila5 || ''), '5c · el botón de la fila dice qué te toca: «Elegir ›» (o «Ver ›» si ya elegiste)');
 ok(/san-pv-fila" \+ \(abierta \? " abierta" : ""\) \+ \(revDe\(x\) \? " rev" : " nuevo"\)/.test(NAV) && /revMarcar\(\[x\.id\], w2\)/.test(NAV), '5 · las filas de Pendientes: no revisadas (nuevo) o revisadas (rev), y se marcan al abrirlas');
 ok(/revEs\(REV\.mapa, p\.id, p\.desde\) \? " rev" : " nuevo"/.test(NAV), '5 · las filas de las pruebas en Temas y Tareas también');
 ok(/\.san-prh-f\.nuevo b\{font-weight:700;color:#3E3F3F\}/.test(NAV) && /\.san-prh-f b\{[^}]*font:500[^}]*color:#6F6867/.test(NAV) && /\.san-prh-f \.pt\{[^}]*background:#E9826A/.test(NAV), '5 · como Gmail: no revisado en ink y negrita con el punto peach; revisado en graphite');
-ok(/var PH_ICONO = \{\s*app: \{ c: "#2F6B47"[^\n]*\n\s*proto: \{ c: "#7E5FA6"/.test(NAV) && /b\.appendChild\(phIcono\(phClase\(/.test(NAV) && /insertBefore\(phIcono\("app"\)/.test(NAV) && !/conTipo/.test(NAV),
-  '5b · la clase de cada prueba es un ícono con su color, sin nombre: verde con check (prueba de resultados) y morado con lápiz (prototipo)');
+ok(/var PH_ICONO = \{ c: "#7E5FA6"/.test(NAV) && /b\.appendChild\(phIcono\(\)\)/.test(NAV) && !/conTipo/.test(NAV),
+  '5b · la marca de cada prueba es un ícono con su color, sin nombre: morado con lápiz (prototipo)');
 /* Enlace directo (Juan, 11-dic-2026): ?prueba=<id> abre esa prueba sola, sin el Centro de mando ni la lista de Pruebas de por medio */
 const PRUEBA_FN = (NAV.match(/prueba: function \(id\) \{[\s\S]*?\n    \},/) || [''])[0];
 ok(/PV\.irA = String\(id\)/.test(PRUEBA_FN) && /phIrA\(\)|prHistCargar\(true\)/.test(PRUEBA_FN) && !/pendDesdeBoton/.test(PRUEBA_FN) && /\[\?&\]prueba=\(\[\^&#\]\+\)/.test(INI) && /SANav\.prueba\(decodeURIComponent\(prQ\[1\]\)\)/.test(INI),
@@ -176,31 +188,37 @@ ok(/location\.replace\("prueba\.html\?id=" \+ m\[1\]\)/.test(INI) && INI.indexOf
   ok(armadas === a0 + 2 && HIST().lista.some(x => x.id === 'pv:protoNuevo999'), '6 · un prototipo nuevo (prueba_visual_subir → phPvRenovar_) la renueva');
   ctx.pruebaHistorial_ = orig;
   /* primeros: con datos inventados de sobra */
-  const L = []; for (let i = 0; i < 40; i++) L.push({ id: 'x' + i, tipo: ['elegir', 'funciona', 'ver'][i % 3], ts: 100000 - i, revisado: i % 4 === 0 });
-  ctx.L_ = L; const P = R('phPrimeros_(L_, 5, 10)');
-  const REC = 'x0,x2,x3,x5,x6';   // los 5 prototipos más nuevos (elegir y ver); funciona es lo ya hecho
-  const resto = L.filter(x => REC.split(',').indexOf(x.id) < 0), porTipo = k => resto.filter(x => x.tipo === k);
-  ok(P.parcial && P.total === 40 && P.lista.length === 5 + 30 && P.lista.slice(0, 5).map(x => x.id).join() === REC, '6 · primeros: las 5 Recientes (solo prototipos) y las 10 más nuevas de cada tipo (' + P.lista.length + ' de 40)');
-  ok(['elegir', 'funciona', 'ver'].every(k => P.cuantos[k].n === porTipo(k).length && P.cuantos[k].nuevas === porTipo(k).filter(x => !x.revisado).length), '6 · primeros: cuántas hay de cada tipo y cuántas nuevas, para el número del grupo');
+  const L = []; for (let i = 0; i < 90; i++) L.push({ id: 'x' + i, tipo: 'elegir', ts: 100000 - i, revisado: i % 4 === 0, abierta: i % 4 === 0, eligio: i % 3 === 0 ? 'B' : undefined });
+  L.forEach(x => { if (!x.eligio) delete x.eligio; });
+  ctx.L_ = L; const P = R('phPrimeros_(L_, 50, 10)');
+  const sec = x => R('phSeccion_(' + JSON.stringify(x) + ')'), en = k => L.filter(x => sec(x) === k);
+  const porIds = en('sin').concat(en('abiertas')).map(x => x.id);
+  ok(P.parcial && P.total === 90 && porIds.every(id => P.lista.some(x => x.id === id)) && P.lista.length === porIds.length + 10,
+    '6 · primeros: TODO lo Por elegir (nuevo o abierto) y las 10 más nuevas de Ya elegiste (' + P.lista.length + ' de 90)');
+  ok(['sin', 'abiertas', 'elegidas'].every(k => P.secciones[k].n === en(k).length && P.secciones[k].nuevas === en(k).filter(x => !x.revisado).length),
+    '6 · primeros: cuántas hay en cada sección, para su número');
+  ok(R('phPrimeros_(L_, 3, 10)').lista.filter(x => sec(x) === 'sin').length === 3, '6 · lo Por elegir tiene tope (PH_PRIMEROS_MAX_), el resto llega al pedirlo');
   if (fOrd) {
-    const ord = new Function(fOrd + '; return phOrdenar;')(), T = [{ k: 'elegir', n: 'E', clase: 'proto' }, { k: 'ver', n: 'V', clase: 'proto' }, { k: 'funciona', n: 'F', clase: 'app' }];
-    const todo = ord(L, T, 5), parte = ord(P.lista, T, 5);
-    ok(todo.recientes.map(x => x.id).join() === parte.recientes.map(x => x.id).join() && todo.grupos.every((g, i) => parte.grupos[i] && g.items.slice(0, 10).map(x => x.id).join() === parte.grupos[i].items.map(x => x.id).join()),
+    const ord = new Function(fOrd + '; return phOrdenar;')();
+    const todo = ord(L), parte = ord(P.lista), ids = a => a.map(x => x.id).join();
+    ok(ids(todo.porElegir) === ids(parte.porElegir) && ids(todo.elegidas.slice(0, 10)) === ids(parte.elegidas),
       '6 · con la parte, la pantalla muestra arriba lo mismo que con la lista entera');
   }
-  const P2 = R('phPrimeros_(L_.slice(0, 8), 5, 10)');
+  const P2 = R('phPrimeros_(L_.slice(0, 8), 50, 10)');
   ok(!P2.parcial && P2.lista.length === 8, '6 · si caben todas, no es parcial');
-  ctx.S_ = SES; ctx.B_ = { primeros: 10 }; const AP = R('pruebaHistorialApi_(S_, B_)');
-  ok(AP.ok && typeof AP.parcial === 'boolean' && AP.cuantos && AP.total === HIST().lista.length && Array.isArray(AP.tipos) && AP.recientes === 5, '6 · pruebasHistorial { primeros } mantiene { ok, tipos, recientes, lista } y suma parcial, cuantos y total');
-  ok(!('parcial' in HIST()), '6 · sin primeros, la lista entera como antes (el robot y los bots)');
+  const AP = PANT({ primeros: 10 });
+  ok(AP.ok && typeof AP.parcial === 'boolean' && AP.secciones && AP.total === PANT().lista.length && Array.isArray(AP.tipos) && AP.recientes === 5 && AP.lista.every(x => typeof x.abierta === 'boolean'), '6 · pruebasHistorial { primeros } mantiene { ok, tipos, recientes, lista } y suma parcial, secciones, total y abierta en cada una');
+  ok(!('parcial' in PANT()), '6 · sin primeros, todas las de elegir de una');
   /* la copia del teléfono: lista cerrada (js/sa-copia.js) */
   const COPIA = fs.readFileSync(path.join(RAIZ, 'js/sa-copia.js'), 'utf8'), wv = { localStorage: { setItem() {}, getItem() { return null; } } }; wv.window = wv;
   vm.createContext(wv); vm.runInContext(COPIA, wv);
-  const cp = wv.SACopia.pruebas({ ok: true, parcial: true, total: 3, recientes: 5, tipos: H.tipos, cuantos: { elegir: { n: 2, nuevas: 1 }, raro: { n: 1 } },
-    lista: [{ id: 'pr:mp1', proyecto_id: 'mp1', titulo: 'Responder a Mariana Quetzal', proyecto: 'Casa de Rodrigo Tzunun', linea: 'Claudio la revisa · algo raro con Inés', tipo: 'elegir', estado: 'por probar', ts: 5, revisado: true, banco: true }] });
+  const cp = wv.SACopia.pruebas({ ok: true, parcial: true, total: 3, recientes: 5, tipos: H.tipos, 
+    secciones: { sin: { n: 1, nuevas: 1 }, raro: { n: 9 } },
+    lista: [{ id: 'pr:mp1', proyecto_id: 'mp1', titulo: 'Responder a Mariana Quetzal', proyecto: 'Casa de Rodrigo Tzunun', linea: 'Claudio la revisa · algo raro con Inés', tipo: 'elegir', estado: 'por probar', ts: 5, revisado: true, abierta: true, eligio: 'B', banco: true },
+      { id: 'pr:mp2', titulo: 'x', tipo: 'ver', ts: 4, eligio: 'Mariana dijo que sí' }] });
   const cps = JSON.stringify(cp);
-  ok(cp && cp.copia && cp.lista[0].copia && !/Mariana|Quetzal|Rodrigo|Tzunun|Inés|mp1|"id"|banco/.test(cps) && cp.lista[0].titulo === null && cp.lista[0].estado === 'por probar' && cp.lista[0].tipo === 'elegir' && !cp.cuantos.raro,
-    '6 · SACopia.pruebas: tipo, estado, hora y revisado; ni id, ni título, ni proyecto, ni la línea (' + cps.slice(0, 160) + ')');
+  ok(cp && cp.copia && cp.lista[0].copia && !/Mariana|Quetzal|Rodrigo|Tzunun|Inés|mp1|"id"|banco/.test(cps) && cp.lista[0].titulo === null && cp.lista[0].estado === 'por probar' && cp.lista[0].tipo === 'elegir' && cp.lista[0].eligio === 'B' && cp.lista[0].abierta === true && cp.lista[1].eligio === 'sí' && cp.secciones.sin.n === 1 && !cp.secciones.raro,
+    '6 · SACopia.pruebas: tipo, estado, hora, revisado, abierta y la letra elegida; ni id, ni título, ni proyecto, ni la línea, ni un texto libre en eligio (' + cps.slice(0, 160) + ')');
   const cm = wv.SACopia.mapas({ ok: true, mapas: [{ id: 'm1', titulo: 'Cómo llega un mensaje', esfera: 'Alma', resumen: 'De WhatsApp a Alma', pasos: 7, ajustes: 0, publico: true },
     { id: 'm2', titulo: 'Borrador de Ximena Batz', esfera: 'Alma', resumen: 'lo que dijo Juan', pasos: 3, ajustes: 2 }] });
   ok(cm && cm.mapas[0].titulo === 'Cómo llega un mensaje' && cm.mapas[1].titulo === null && cm.mapas[1].resumen === null && !/Ximena|Batz|lo que dijo|"id"/.test(JSON.stringify(cm)),
@@ -238,7 +256,7 @@ ok(/location\.replace\("prueba\.html\?id=" \+ m\[1\]\)/.test(INI) && INI.indexOf
 
 /* 8 · pruebas_para_juan (Juan, 12-dic-2026: «nunca mandarme una prueba que ya revisé»): los enlaces a Juan salen solo de aquí */
 {
-  const G = (b, extra) => Object.assign({ banco: b, pasos }, extra || {});
+  const G = (b, extra) => Object.assign({ banco: b, pasos, opciones: [{ grupo: 'p', titulo: 'Prototipo', opciones: ['A · Uno', 'B · Dos'] }] }, extra || {});   // de elegir: las únicas que van a Juan (Decisión 075)
   const P8 = (nombre, b, extra) => { esperar(5); return U(Object.assign({ nombre, esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: G(b) }, extra || {})); };
   const pa = P8('Espera de verdad', 'bancoEspera1234'), pb = P8('Ya elegida', 'bancoElegida123', { guion: G('bancoElegida123', { opciones: [{ grupo: 'tono', titulo: 'Tono', opciones: ['A · Cálido', 'B · Frío'] }] }) });
   const pc = P8('Con nota', 'bancoNota123456'), pd = P8('Ya abierta', 'bancoAbierta123'), pe = P8('Espera a la sesión', 'bancoSesion1234', { quien_espera: 'sesión' });
@@ -258,14 +276,50 @@ ok(/location\.replace\("prueba\.html\?id=" \+ m\[1\]\)/.test(INI) && INI.indexOf
   ok(!ids().includes(pd.id) && mot(pd.id) === 'ya la abrió', '8 · la que ya abrió (Revisado) no sale');
   ok(!ids().includes(pe.id) && /espera a sesión/.test(mot(pe.id)), '8 · la que espera a la sesión no sale');
   ok(!ids().includes(r3.id) && !ids().includes(r1.id) && !ids().includes(r2.id), '8 · ni las del robot, ni las probadas, ni las cerradas');
+  const pp = P8('De producto', 'bancoProduct123', { guion: { banco: 'bancoProduct123', pasos } }); PJ = R('pruebasParaJuan_()');
+  ok(pp.ok && /Prueba de producto/.test(pp.aviso || '') && !ids().includes(pp.id) && /prueba de producto/.test(mot(pp.id)), '8 · una prueba de producto no va a Juan (Decisión 075): proyecto_upsert lo avisa y pruebas_para_juan la quita');
   ok(PJ.pruebas.length && PJ.pruebas.every(x => x.enlace === 'https://hub.spacioam.com/alma/prueba.html?id=' + x.id && x.prueba === 'pr:' + x.id), '8 · cada una con su enlace directo listo (alma/prueba.html?id=<id>)');
+  /* 9 · Ya elegiste (Juan, 16-dic-2026): lo contestado desde el último guion lleva eligio y sale de Sin revisar */
+  ok(R('phEligio_({ g: { k: "B", ts: 10 } }, [], 5)') === 'B' && R('phEligio_({ g: { k: "B", ts: 4 } }, [], 5)') === '' && R('phEligio_({ g: { k: PRUEBA_OTRA_, ts: 9 } }, [], 5)') === 'tu versión'
+    && R('phEligio_({ a: { k: "A", ts: 9 }, b: { k: "B", ts: 9 } }, [], 5)') === 'A · B' && R('phEligio_({}, [{ ts: 7 }], 5)') === 'nota' && R('phEligio_({}, [{ ts: 3 }], 5, [{ ts: 6 }])') === 'nota' && R('phEligio_({}, [{ ts: 3 }], 5, [{ ts: 2 }])') === '',
+    '9 · phEligio_: la letra, «tu versión» o «nota», solo de lo contestado desde el último guion (también en su banco)');
+  let H9 = HIST(); const h9 = id => H9.lista.find(x => x.id === 'pr:' + id) || {};
+  ok(h9(pb.id).eligio === 'B' && h9(pc.id).eligio === 'nota' && h9(pf.id).eligio === 'nota' && !h9(pa.id).eligio && !h9(pd.id).eligio, '9 · el historial dice qué contestaste: «B», «nota», la nota en su banco; nada en las que no contestaste');
+  ok(h9(pd.id).abierta === true && h9(pa.id).abierta === false, '9 · abierta: la abriste desde su último guion (la regla de pruebas_para_juan)');
+  ok(R('phSeccion_(' + JSON.stringify(h9(pb.id)) + ')') === 'elegidas' && R('phSeccion_(' + JSON.stringify(h9(pa.id)) + ')') === 'sin', '9 · la elegida va a Ya elegiste; la que no abriste, arriba');
+  const sv = H9.lista.find(x => x.id === 'pv:' + SUELTO) || {};
+  ok(sv.eligio === 'nota', '9 · un prototipo solo con tu nota también dice que contestaste (' + sv.eligio + ')');
+  ctx.A_ = JUAN; ctx.B_ = { prueba_id: 'pv:' + SUELTO, grupo: 'prototipo', opcion: 'C' }; R('pruebaElegir_(A_, B_)');
+  ok((HIST().lista.find(x => x.id === 'pv:' + SUELTO) || {}).eligio === 'C', '9 · al elegir en un prototipo solo, el historial guardado se renueva al instante: «C»');
+  esperar(3); PV_LISTA = PV_LISTA.map(f => f.id === SUELTO ? Object.assign({}, f, { ts: Date.now() + 5 }) : f); R('phPvRenovar_()'); esperar(8);
+  ok(!(HIST().lista.find(x => x.id === 'pv:' + SUELTO) || {}).eligio, '9 · un prototipo reemplazado después de elegir vuelve a estar sin elegir (arriba, como nuevo)');
   esperar(1100);
   U({ id: pb.id, guion: G('bancoElegida123', { pasos: pasos.concat([{ haces: 'Mira la versión 2', deberia: 'Debería verse la 2', donde: 'app' }]), opciones: [{ grupo: 'tono', titulo: 'Tono', opciones: ['A · Cálido', 'B · Frío'] }] }) });
   PJ = R('pruebasParaJuan_()');
   ok(ids().includes(pb.id), '8 · con un guion nuevo (otra versión), vuelve a esperar a Juan');
+  const nb = HIST().lista.find(x => x.id === 'pr:' + pb.id) || {};
+  ok(!nb.eligio && /Antes elegiste B/.test(nb.linea || ''), '9 · con un guion nuevo, sale de Ya elegiste y vuelve arriba; la línea recuerda «Antes elegiste B» (' + nb.linea + ')');
+  /* 10 · solo pruebas de elegir en la pantalla */
+  const SOLO3 = 'protoConLetras12', LETRAS = { protoNuevo999: {}, [SOLO3]: { A: 1, B: 1, C: 1 }, [SUELTO]: {}, protoSoloUna1234: { A: 1 }, protoSaltado1234: { B: 1, C: 1 } }; let leidas = 0;
+  ctx.pruebaBancoBotones_ = id => { leidas++; return LETRAS[id] || null; };
+  PV_LISTA = PV_LISTA.concat([SOLO3, 'protoSoloUna1234', 'protoSaltado1234', 'protoIlegible123'].map((id, i) => ({ id, n: 'Solo ' + i, ts: Date.now() - 5000 }))); esperar(3); R('phPvRenovar_()'); esperar(3);
+  let T10 = PANT(), H10 = HIST(); const en10 = id => T10.lista.some(x => x.id === id);
+  ok(T10.lista.length && T10.lista.every(x => x.tipo === 'elegir' && x.opciones_n >= 2 && (x.elige || x.eligio)), '10 · todo lo que llega a Pruebas trae 2 o más opciones, y espera tu elección o ya la tiene (' + T10.lista.length + ')');
+  ok(en10('pr:' + pa.id) && en10('pr:' + pd.id) && T10.lista.find(x => x.id === 'pr:' + pd.id).elige, '10 · la que abriste sin elegir sigue ahí hasta que elijas');
+  ok(!en10('pr:' + pp.id) && !en10('pr:' + r2.id) && !en10('pr:' + pe.id), '10 · no salen: una de producto, una cerrada ni una que espera a la sesión');
+  ok(en10('pv:' + SOLO3) && !en10('pv:' + SUELTO) && !en10('pv:protoSoloUna1234') && !en10('pv:protoSaltado1234') && !en10('pv:protoIlegible123'), '10 · un prototipo solo sale solo si trae A · B… para escoger');
+  ok([pp.id, r2.id, pe.id].every(id => H10.lista.some(x => x.id === 'pr:' + id && x.elige === false)) && H10.lista.some(x => x.id === 'pv:' + SUELTO), '10 · nada se borra: las demás siguen en el Historial entero');
+  ok(PJ.pruebas.every(x => en10('pr:' + x.id)), '10 · pruebas_para_juan nunca trae una que la pantalla no muestra (el mismo filtro)');
+  const antes10 = leidas; esperar(3); R('phPvRenovar_()'); esperar(3); PANT();
+  ok(leidas - antes10 <= 1, '10 · cada prototipo se lee una sola vez (queda anotado en pv_opciones); solo el que falló se intenta otra vez');
+  ctx.OL_ = [{ id: SOLO3, ts: 1000 }]; ok(JSON.stringify(R('phOpcionesPv_(OL_, "{}", -1)')) === '{}' && R('phOpcionesPv_(OL_, "{}", 1000)')[SOLO3] === 3, '10 · con el tiempo agotado no adivina: lo deja para la próxima vuelta');
+  ok(['x.eligio = "B"', 'x.archivada = "mano"', 'x.opciones_n = 1', 'x.espera = "sesión"', 'x.estado = "cerrada"'].every(m => R('(function () { var x = { opciones_n: 2, estado: "por probar", espera: "Juan" }; if (!phEsperaEleccion_(x)) return true; ' + m + '; return phEsperaEleccion_(x); })()') === false), '10 · phEsperaEleccion_: contestada, archivada, de una sola opción, de la sesión o cerrada, no');
+  const PHJ = fs.readFileSync(path.join(DIR, 'pruebahistorial.js'), 'utf8'), NOV = fs.readFileSync(path.join(RAIZ, 'js/sa-novedades.js'), 'utf8'), CLI = fs.readFileSync(path.join(RAIZ, 'js/alma-client.js'), 'utf8');
+  ok((PHJ.match(/function phEsperaEleccion_\(/g) || []).length === 1 && /phEsperaEleccion_\(x\)/.test(fuente(PHJ, 'pruebasParaJuan_') || '') && /x\.elige = phEsperaEleccion_\(x\)/.test(PHJ) && /typeof x\.elige === "boolean"\) return x\.elige/.test(NOV), '10 · un solo filtro para la pantalla, pruebas_para_juan y el número de Novedades');
+  ok((INI.match(/pruebasHistorial\(\{ todo: 1 \}\)/g) || []).length === 1 && !/todo: 1/.test(NAV) && /o && o\.todo \? \{ todo: 1 \}/.test(CLI), '10 · solo Novedades pide el Historial entero; el Centro de mando, nunca');
   ok(/case 'pruebas_para_juan': return json_\(pruebasParaJuan_\(\)\)/.test(COD), '8 · la acción pruebas_para_juan existe en el robot');
   ok(/pruebaEnlace_\('pr:' \+ m\.id\)/.test(fs.readFileSync(path.join(DIR, 'registro.js'), 'utf8')), '8 · proyecto_upsert arma su enlace con la misma función (pruebaEnlace_)');
 }
 
-if (fallo) { console.log('\nPlataforma de pruebas: algo de arriba falló. Arréglalo en apps-script/pruebahistorial.js, js/sa-nav.js (pvPruebas, revEs) o alma/inicio.html; una prueba terminada nunca se borra del historial.'); process.exit(1); }
+if (fallo) { console.log('\nPlataforma de pruebas: algo de arriba falló. Arréglalo en apps-script/pruebahistorial.js, js/sa-nav.js (pvPruebas, revEs) o alma/inicio.html; en Pruebas solo entra lo que Juan puede elegir (phEsperaEleccion_) y una prueba terminada nunca se borra del historial.'); process.exit(1); }
 console.log('\nPlataforma de pruebas: OK');

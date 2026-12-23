@@ -149,7 +149,7 @@
     d.documentElement.classList.add('cc-abierta');
     try { w.SANav.hide(true); } catch (x) {}   // nunca dos rocas: la del botón se esconde mientras esta está
     V.roca = $('.cc-salto');
-    V.piedra = w.SANav.roca(V.roca, { tam: ipad() ? 'alice' : 'llamada' });
+    V.piedra = w.SAPiezas.roca(V.roca, { tam: ipad() ? 'alice' : 'grande' });   // la roca en la escala común (Decisión 136): grande = la de la llamada
     reiniciar();
     pintar(); seguir();
     if (w.CocinaCambio) w.CocinaCambio();
@@ -196,10 +196,12 @@
   }
 
   /* ── El Pan de oro ── */
-  var P = [], L = { w: 0, h: 0, dpr: 1, cx: 0 };
+  /* La lluvia de hojas, compartida (Mandado de transporte, Decisión 111: js/alma-transporte.js la usa al llegar; ninguna
+     copia; Decisión 111 (docs/decisiones/111-mandado-transporte.md)). AlmaOro.hojas(canvas, { hojas: n, … lo de fin_oro }) → { caer(cx, dt) → quedan hojas cayendo }. */
   function azar(a, b) { return a + Math.random() * (b - a); }
-  function hojas() {
-    var F = tok().fin_oro, n = F.hojas, lista = [];
+  function oro(cv, op) {
+    var F = Object.assign({}, tok().fin_oro, op || {}), n = F.hojas, lista = [], P, L = { dpr: Math.min(2, w.devicePixelRatio || 1), w: w.innerWidth, h: w.innerHeight };
+    L.cx = L.w / 2; cv.width = L.w * L.dpr; cv.height = L.h * L.dpr;
     for (var i = 0; i < n; i++) lista.push(azar(-.04, 1.04) * L.w);
     lista.sort(function (a, b) { return Math.abs(a - L.cx) - Math.abs(b - L.cx); });
     P = lista.map(function (x, i) {
@@ -208,29 +210,31 @@
         masa: sol ? 3 : F.masa, arr: sol ? .058 : F.arrastre, vai: sol ? 0 : F.vaiven, hz: F.vaiven_hz, tam: sol ? azar(1.6, 2.8) : azar(3, 6.5),
         ang: azar(0, 360), gira: (sol ? 70 : F.giro) * azar(.5, 1) * (Math.random() < .5 ? -1 : 1), flip: azar(0, 6.28), fase: azar(0, 1), forma: Math.floor(azar(0, 3)) };
     });
-  }
-  /* a = g − (arrastre / masa) · v · |v| (la cuenta de AlmaFisica), en px de la pantalla de referencia. */
-  function caer(cx, dt) {
-    var F = tok().fin_oro, s = dt / 1000, u = L.h / F.ref, g = F.g * u, vivas = 0;
-    cx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); cx.clearRect(0, 0, L.w, L.h);
-    for (var i = 0; i < P.length; i++) {
-      var p = P[i]; p.t += s; if (p.t < p.sale) { vivas++; continue; }
-      if (p.y > L.h + 20) continue; vivas++;
-      var tt = p.t - p.sale, a = g - (p.arr / p.masa) * p.vy * Math.abs(p.vy) / u;
-      p.vy += a * s; p.y += p.vy * s; p.ang += p.gira * s;
-      var x = p.x0 + p.vai * u * 2.2 * Math.sin(2 * Math.PI * (p.hz * tt + p.fase)), fl = Math.cos(p.flip + tt * (p.sol ? 3 : 5.5)), luz = .55 + .45 * Math.abs(fl);
-      var al = Math.min(1, tt / .25) * (p.y > L.h * .8 ? Math.max(0, 1 - (p.y - L.h * .8) / (L.h * .2)) : 1), T2 = p.tam * Math.max(1, L.h / 700);
-      cx.save(); cx.translate(x, p.y); cx.rotate(p.ang * Math.PI / 180); cx.scale(Math.max(.18, Math.abs(fl)), 1);
-      cx.fillStyle = 'rgba(' + Math.round(200 + 50 * luz) + ',' + Math.round(150 + 60 * luz) + ',' + Math.round(70 + 40 * luz) + ',' + (al * .92).toFixed(3) + ')';
-      cx.beginPath();
-      if (p.sol) cx.rect(-T2 / 2, -T2 / 2, T2, T2);
-      else if (p.forma === 0) { cx.moveTo(-T2, -T2 * .35); cx.lineTo(T2 * .7, -T2 * .6); cx.lineTo(T2, T2 * .4); cx.lineTo(-T2 * .5, T2 * .55); }
-      else if (p.forma === 1) { cx.moveTo(-T2 * .8, 0); cx.lineTo(0, -T2 * .7); cx.lineTo(T2 * .9, -T2 * .1); cx.lineTo(T2 * .2, T2 * .6); }
-      else { cx.moveTo(-T2, -T2 * .2); cx.lineTo(T2 * .3, -T2 * .5); cx.lineTo(T2 * .8, T2 * .3); cx.lineTo(-T2 * .4, T2 * .45); }
-      cx.closePath(); cx.fill(); cx.restore();
+    /* a = g − (arrastre / masa) · v · |v| (la cuenta de AlmaFisica), en px de la pantalla de referencia. */
+    function caer(cx, dt) {
+      var s = dt / 1000, u = L.h / F.ref, g = F.g * u, vivas = 0;
+      cx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); cx.clearRect(0, 0, L.w, L.h);
+      for (var i = 0; i < P.length; i++) {
+        var p = P[i]; p.t += s; if (p.t < p.sale) { vivas++; continue; }
+        if (p.y > L.h + 20) continue; vivas++;
+        var tt = p.t - p.sale, a = g - (p.arr / p.masa) * p.vy * Math.abs(p.vy) / u;
+        p.vy += a * s; p.y += p.vy * s; p.ang += p.gira * s;
+        var x = p.x0 + p.vai * u * 2.2 * Math.sin(2 * Math.PI * (p.hz * tt + p.fase)), fl = Math.cos(p.flip + tt * (p.sol ? 3 : 5.5)), luz = .55 + .45 * Math.abs(fl);
+        var al = Math.min(1, tt / .25) * (p.y > L.h * .8 ? Math.max(0, 1 - (p.y - L.h * .8) / (L.h * .2)) : 1), T2 = p.tam * Math.max(1, L.h / 700);
+        cx.save(); cx.translate(x, p.y); cx.rotate(p.ang * Math.PI / 180); cx.scale(Math.max(.18, Math.abs(fl)), 1);
+        cx.fillStyle = 'rgba(' + Math.round(200 + 50 * luz) + ',' + Math.round(150 + 60 * luz) + ',' + Math.round(70 + 40 * luz) + ',' + (al * .92).toFixed(3) + ')';
+        cx.beginPath();
+        if (p.sol) cx.rect(-T2 / 2, -T2 / 2, T2, T2);
+        else if (p.forma === 0) { cx.moveTo(-T2, -T2 * .35); cx.lineTo(T2 * .7, -T2 * .6); cx.lineTo(T2, T2 * .4); cx.lineTo(-T2 * .5, T2 * .55); }
+        else if (p.forma === 1) { cx.moveTo(-T2 * .8, 0); cx.lineTo(0, -T2 * .7); cx.lineTo(T2 * .9, -T2 * .1); cx.lineTo(T2 * .2, T2 * .6); }
+        else { cx.moveTo(-T2, -T2 * .2); cx.lineTo(T2 * .3, -T2 * .5); cx.lineTo(T2 * .8, T2 * .3); cx.lineTo(-T2 * .4, T2 * .45); }
+        cx.closePath(); cx.fill(); cx.restore();
+      }
+      return vivas > 0;
     }
-    return vivas > 0;
+    return { caer: caer, n: P.length };
   }
+  w.AlmaOro = { hojas: oro };
   function resorte(dt) {
     var h = Math.min(.032, dt / 1000), n = Math.max(1, Math.ceil(dt / 1000 / h)), k = 30, c = 9.5;
     for (var i = 0; i < n; i++) {
@@ -247,16 +251,14 @@
     if (V.piedra) w.SANav.rocaTemporizador(V.piedra, V.E);   // el anillo se cierra en coral y late
     sonar(true);
     setTimeout(function () { if (V.on) $('.cc-lista').textContent = F.frase; }, 650);
-    L.dpr = Math.min(2, w.devicePixelRatio || 1); L.w = w.innerWidth; L.h = w.innerHeight; L.cx = L.w / 2;
-    cv.width = L.w * L.dpr; cv.height = L.h * L.dpr;
-    P = []; if (!rm && cx) hojas();
+    var lluvia = !rm && cx ? oro(cv) : null;
     PS.x = PS.y = PS.vx = PS.vy = PS.vs = 0; PS.s = 1; PS.tx = PS.ty = 0; PS.ts = 1;
     var t0 = 0, prev = 0, ce = F.celebra_ms, pasa = false, salto = V.roca, a = $('.cc-alma');
     function cuadro(ahora) {
       V.raf = 0; if (!V.on) return;
       if (!t0) t0 = prev = ahora;
       var dt = Math.min(100, ahora - prev), t = ahora - t0; prev = ahora;
-      var hay = cx && P.length ? caer(cx, dt) : false;
+      var hay = lluvia ? lluvia.caer(cx, dt) : false;
       /* tres saltitos con aplastón mientras celebra */
       if (!rm && t < ce) {
         var per = 620, q = (t - 200) / per, k = q - Math.floor(q), alto = Math.min(w.innerHeight * .06, 46);

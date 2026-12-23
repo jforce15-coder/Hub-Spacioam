@@ -60,6 +60,60 @@ function pruebaDonde_(x) {
   if (/^ipad/.test(n)) return 'ipad';
   return PRUEBA_DONDE_.hasOwnProperty(n) ? n : 'otro';
 }
+/* ── EL TÍTULO CORTO, para todo lo que Juan lee como título de una tarjeta o de una prueba (Juan, 17-dic-2026: «tenemos que
+   asegurarnos que sean títulos que quepan en el espacio… ponerlo como regla para que esos títulos siempre tengan 4 palabras»;
+   y vale también para las tarjetas del Centro de mando). Una sola función para validar (tituloValidar_: el robot se niega con un mensaje que dice
+   qué hacer) y una para mostrar lo viejo que no la cumple (tituloEnCuatro_: recorta por palabras, sin cortar a la mitad). No confundir con tituloCorto_ (pendientes.js), que solo corta por letras. Las
+   usan la prueba (arriba, junto a Alma: js/sa-prueba.js .sap-h), prueba_visual_subir, proyecto_upsert con guion,
+   prueba_titulo y Pendientes. Lo revisa .github/titulo-prueba.js.
+   Para ti la usa en titulo_corto: Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). ── */
+var TITULO_MAX_PALABRAS_ = 4;   // Juan
+var TITULO_MAX_LETRAS_ = 24;    // lo que cabe en la cápsula de la prueba a 390 px de ancho con la letra de 14 px
+var TITULO_FORMA_ = 'Pon un título de ' + TITULO_MAX_PALABRAS_ + ' palabras o menos (hasta ' + TITULO_MAX_LETRAS_ + ' letras), en español simple, como «Ícono de Alma» o «Correo: deslizar»: es lo que Juan ve como título, en una sola línea.';
+function tituloPalabras_(t) { return String(t || '').split(/\s+/).filter(function (w) { return /[0-9A-Za-zÀ-ÿ]/.test(w); }).length; }
+function tituloValidar_(t) {
+  var x = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(), n = tituloPalabras_(x);
+  if (!x) return { ok: false, error: 'Falta el título. ' + TITULO_FORMA_ };
+  if (n > TITULO_MAX_PALABRAS_ || x.length > TITULO_MAX_LETRAS_) return { ok: false, error: 'El título «' + x + '» no cabe (' + n + ' palabras, ' + x.length + ' letras). ' + TITULO_FORMA_ };
+  return { ok: true, titulo: x };
+}
+/* Para mostrar: el final del nombre (lo de después de «›»), y si no cabe, recortado por palabras. Nunca termina en una palabra
+   débil (Juan, 17-dic-2026: «Mañana: 2 salidas sin» queda cojo): se quitan del final las de TITULO_DEBIL_ hasta que
+   termina en una que dice algo («Mañana: 2 salidas»). Decisión 076 (docs/decisiones/076-para-ti-agrupado.md). */
+var TITULO_DEBIL_ = /\s+(de|del|sin|con|para|por|a|al|el|la|los|las|lo|le|y|e|o|u|ni|en|un|una|que|se|no|su|sus)$/i;
+function tituloEnCuatro_(nombre) {
+  var n = String(nombre || '').split('›').pop().replace(/\s+/g, ' ').trim(), o = [];
+  if (tituloValidar_(n).ok) return n;
+  var ws = n.split(' ');
+  for (var i = 0; i < ws.length && tituloValidar_(o.concat([ws[i]]).join(' ')).ok; i++) o.push(ws[i]);
+  var t = o.join(' '), a = '';
+  while (t !== a) { a = t; t = t.replace(/[\s·:,—–-]+$/, '').replace(TITULO_DEBIL_, ''); }
+  return t || (ws[0] || '').slice(0, TITULO_MAX_LETRAS_) || 'Sin título';
+}
+/* El de una prueba: su guion.titulo; lo viejo sin título, tituloEnCuatro_ del nombre. */
+function pruebaTituloDe_(g, nombre) { return g && g.titulo && tituloValidar_(g.titulo).ok ? String(g.titulo) : tituloEnCuatro_(nombre); }
+/* Robot dsBot · prueba_titulo { id: "<proyecto>" | "pr:<proyecto>" | "pv:<prueba visual>", titulo }: le pone (o le cambia) el
+   título a una prueba que ya existe, sin tocar su guion ni su banco. */
+function pruebaTituloRobot_(b) {
+  b = b || {}; var tt = tituloValidar_(b.titulo); if (!tt.ok) return tt;
+  var id = String(b.id || '').trim(); if (!id) return { ok: false, error: 'Falta id: el del proyecto (o pr:<id>) o pv:<id de la prueba visual>.' };
+  var malo = regPersonal_(tt.titulo); if (malo) return { ok: false, error: 'Nada personal en el título: trae ' + malo + '.' };
+  if (/^pv:/.test(id)) {
+    var f = pvArchivo_(id.slice(3)); if (!f) return { ok: false, error: 'No encuentro esa prueba visual.' };
+    f.setDescription(tt.titulo); phPvRenovar_(); return { ok: true, id: id, titulo: tt.titulo };
+  }
+  var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  try {
+    MICRO_LEIDAS_ = null;
+    var pid = id.replace(/^pr:/, ''), m = microFilasTodas_().filter(function (x) { return x.id === pid; })[0];
+    if (!m) return { ok: false, error: 'No existe ese id.' };
+    if (!m.guion) return { ok: false, error: 'Ese proyecto no tiene prueba (guion): el título es solo de las pruebas.' };
+    var antes = m.guion.titulo || ''; m.guion.titulo = tt.titulo;
+    m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: 'Título de la prueba: «' + tt.titulo + '»' + (antes ? ' (antes «' + antes + '»)' : '') }]);
+    microGuardar_(m);
+    return { ok: true, id: m.id, titulo: tt.titulo };
+  } finally { try { if (soltar) soltar(); } catch (e) {} }
+}
 /* op.banco (proyecto_upsert, #1213): la prueba nueva se hace ahí mismo: lleva su banco y ningún paso pide salir de la
    pantalla. Sin op (lo guardado, el guion de Claudio): como antes; el banco, si viene, se guarda igual. */
 function pruebaGuion_(g, op) {
@@ -87,6 +141,12 @@ function pruebaGuion_(g, op) {
   var o = { pasos: pasos, necesita: String(g.necesita || '').replace(/\s+/g, ' ').trim().slice(0, 120), minutos: Math.max(1, Math.min(60, Math.round(Number(g.minutos) || pasos.length * 2))),
     build: String(g.build || '').replace(/[^\w .#-]/g, '').trim().slice(0, 30) };
   if (banco) o.banco = banco;   // el banco de prueba (una prueba visual): la escena y sus opciones, arriba de la prueba guiada
+  /* La intro de Alma (Pruebas v2, Juan 16-dic-2026: «que me hablara de la prueba… que me diera contexto»): dos frases de
+     para qué es el prototipo, atadas a su vida. Se dice al abrir, antes de orientar y despedirse (js/sa-prueba.js bienvenida). */
+  var intro = String(g.intro || '').replace(/\s+/g, ' ').trim().slice(0, 320); if (intro) o.intro = intro;
+  /* El título (arriba, junto a Alma): de TITULO_MAX_PALABRAS_ palabras o menos o no se guarda. Sin él, regUpsert_ le pone
+     tituloEnCuatro_ del nombre del proyecto y lo avisa en la respuesta (así nunca se ve uno largo). */
+  if (g.titulo != null && String(g.titulo).trim()) { var tt = tituloValidar_(g.titulo); if (!tt.ok) return { ok: false, error: tt.error.replace('El título', 'guion.titulo: el título') }; o.titulo = tt.titulo; }
   if (enApp) o.en_app = true;   // se hace en la app misma: la pantalla de instrucciones, sin prototipo (pintarApp)
   var mu = pruebaMuestra_(g.muestra, op); if (mu.error) return { ok: false, error: mu.error };
   if (mu.muestra) {
@@ -142,9 +202,11 @@ function pruebaBancoLetras_(banco) {
 /* Las claves de los botones del banco que el armazón sabe tocar: los que empiezan con su letra o número y un separador
    («B · Tinta», «2. Lista»), igual que letra() y sola() de js/sa-prueba.js, o los de una sola letra de la A a la F («C»). → { A: 1, B: 1, … }, o null si no se pudo leer */
 function pruebaBancoBotones_(banco) {
-  var r = null; try { r = pvLeer_(banco); } catch (e) {} var hay = {}; if (!r || !r.ok) return null;   // sin leerlo, no se juzga
-  var re = /<button\b[^>]*>\s*(?:<[^>]+>\s*)*(?:([A-Z0-9]{1,2})\s*[·.:)–—-]\s|([A-F])\s*<\/button>)/g, m;
-  while ((m = re.exec(r.html))) hay[m[1] || m[2]] = 1;
+  var r = null; try { r = pvLeer_(banco); } catch (e) {} return r && r.ok ? pruebaBancoBotonesDe_(r.html) : null;   // sin leerlo, no se juzga
+}
+function pruebaBancoBotonesDe_(html) {
+  var hay = {}, re = /<button\b[^>]*>\s*(?:<[^>]+>\s*)*(?:([A-Z0-9]{1,2})\s*[·.:)–—-]\s|([A-F])\s*<\/button>)/g, m;
+  while ((m = re.exec(html))) hay[m[1] || m[2]] = 1;
   return hay;
 }
 /* «Prueba de Juan», «Llamada de prueba de Juan», «Pruébalo»…: lo que falta es SOLO probar (sin decidir, sin una llave,
@@ -183,10 +245,11 @@ function pruebaGuardarFila_(x) {
 }
 
 /* ── Lo que dice Alma y lo que oye: una sola función para cada cosa (pantalla, voz de la app y Modo calle) ── */
+/* Lo que Alma dice en cada paso. Con la pantalla a la vista NO lee el «Debería…» (Juan, 16-dic-2026: «lo que Alma narra no
+   tiene sentido»): ya está escrito debajo del paso. Solo en Modo calle, sin pantalla, lo dice. */
 function pruebaFrase_(paso, i, n, calle) {
   var punto = function (s) { s = String(s || '').trim().replace(/\.+$/, ''); return /[?!»)]$/.test(s) ? s + ' ' : s + '. '; };
-  return 'Paso ' + (i + 1) + ' de ' + n + '. ' + punto(paso.haces) + 'Debería pasar: ' + punto(paso.deberia) +
-    (calle ? 'Luego dime: Alma, funcionó, no o algo raro.' : '¿Funcionó?');
+  return 'Paso ' + (i + 1) + ' de ' + n + '. ' + punto(paso.haces) + (calle ? 'Debería pasar: ' + punto(paso.deberia) + 'Luego dime: Alma, funcionó, no o algo raro.' : 'Cuando lo veas, dime si funcionó.');
 }
 /* «funcionó», «no», «algo raro» (con lo que siguió, si dijo qué pasó). null si no es una respuesta. */
 function pruebaOido_(texto) {
@@ -249,7 +312,7 @@ function pruebaTarjetas_(adm) {
     var e = pruebaEstadoDe_(m, porId); if (!e) return;
     var v = regVista_(m), g = m.guion || {}, n = (e.pasos || g.pasos || []).length;
     var donde = []; (e.pasos || g.pasos || []).forEach(function (p) { var d = PRUEBA_DONDE_[p.donde]; if (d && donde.indexOf(d) < 0) donde.push(d); });
-    var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta, estado: e.k,
+    var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, titulo_corto: pruebaTituloDe_(g, m.nombre), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta, estado: e.k,
       pasos: n, donde: donde.slice(0, 2).join(' · '), necesita: g.necesita || '', minutos: g.minutos || 0, build: g.build || '', ts: e.ts || Number(m.actualizado) || 0,
       desde: Number(m.actualizado) || 0 };
     if (e.medias) { o.medias = true; o.paso = e.paso; }
@@ -321,11 +384,12 @@ function pruebaEmpezar_(adm, b) {
   }
   pruebaActivaPoner_(adm, { id: x.id, proyecto: m.id, desde: x.inicio, paso: desde, n: n, canal: b.canal === 'calle' ? 'calle' : 'app' });
   var g = m.guion || {}, ng = m.prueba && m.prueba.nuevo_guion;
-  return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
+  return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, titulo: pruebaTituloDe_(ng && ng.titulo ? ng : g, m.nombre), sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
     banco: (ng && ng.banco) || g.banco || '',   // el banco de prueba: la pantalla lo pone arriba y el paso debajo (#1213)
     en_app: !!((ng && ng.en_app) || g.en_app),   // se hace en la app misma: instrucciones, sin prototipo
     muestra: (ng && ng.muestra) || g.muestra || null,   // la Muestra (foto o video) arriba de los pasos; sin ella, nada
     opciones: (ng && ng.opciones) || g.opciones || [], anotaciones: pruebaAnotaciones_(m),   // Pruebas v2 (#1220)
+    intro: (ng && ng.intro) || g.intro || '',   // lo que Alma cuenta al abrir (pruebaGuion_)
     pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '', respuesta: p.respuesta || '' }; }) },
     decir: (desde ? 'Seguimos donde quedaste. ' : '') + pruebaFrase_(x.pasos[desde], desde, n, b.canal === 'calle') };
 }
@@ -524,7 +588,7 @@ function pruebaSimularRobot_(b) {
   var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
   var out = { ok: true, pasos: [] }, nombre = 'Prueba simulada del robot ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm');
   var g = { pasos: [{ haces: 'Abre el Centro de mando y toca la pestaña Pruebas', deberia: 'Ves esta prueba agrupada en Propósito', donde: 'app', senal: 'pendientes' },
-    { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada', banco: 'banco-simulado-del-robot' };
+    { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada', titulo: 'Prueba simulada', banco: 'banco-simulado-del-robot' };
   var u = regUpsert_({ nombre: nombre, ruta: 'Alma App › Centro de mando', estado: 'por probar', guion: g, nota: 'Prueba simulada del robot (se cierra sola al final)' });
   out.upsert = { ok: u.ok, error: u.error || '', estado: u.proyecto && u.proyecto.estado };
   if (!u.ok) return out;
@@ -737,6 +801,30 @@ function pruebaNotaRetranscribir_(b) {
   } finally { if (soltar) soltar(); }
   return { ok: true, proyecto_id: pid, adjunto_id: aid, largo: texto.length, donde: donde, texto: texto };
 }
+/* RECUPERAR «TU VERSIÓN» (Juan, 17-dic-2026: «había mandado una respuesta de una versión personalizada, pero después la quité
+   por error»). «Deshacer» no borra nada: agrega una elección vacía al historial (m.ajustes) y la versión sigue ahí. El robot
+   prueba_version_recuperar { proyecto_id, grupo?, restaurar? } busca la ÚLTIMA «Tu versión» de Juan (de ese grupo, o de
+   cualquiera) y devuelve su texto entero y su audio; con restaurar:true la vuelve a dejar como su elección (una copia con la
+   hora de ahora y restaurada:true; pruebaAnotaciones_ la toma como la vigente). No avisa a la sesión: quien lo pide ya la lee. */
+function pruebaVersionRecuperar_(b) {
+  b = b || {};
+  var pid = String(b.proyecto_id || '').replace(/^pr:/, '').replace(/[^\w-]/g, '').slice(0, 40), grupo = String(b.grupo || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (!pid) return { ok: false, error: 'Falta proyecto_id.' };
+  var es = function (a) { return a && a.de === 'juan' && a.tipo === 'eleccion' && a.opcion === PRUEBA_OTRA_ && (!grupo || a.grupo === grupo); };
+  var ultima = function (m) { var l = ((m && m.ajustes) || []).filter(es); return l.length ? l[l.length - 1] : null; };
+  var m = pruebaProyecto_(pid); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+  var v = ultima(m); if (!v) return { ok: false, error: 'Esa prueba no tiene ninguna «Tu versión» de Juan' + (grupo ? ' en ese grupo' : '') + '.' };
+  var vigente = (pruebaAnotaciones_(m).eleccion || {})[v.grupo] || null, ya = !!(vigente && vigente.k === PRUEBA_OTRA_ && Number(vigente.ts) === Number(v.ts));
+  var out = { ok: true, proyecto_id: pid, grupo: v.grupo, ts: Number(v.ts) || 0, version: String(v.version || ''), adjunto_id: v.adjunto && v.adjunto.id || '', vigente: ya, restaurada: false };
+  if (!(b.restaurar === true || b.restaurar === 'true') || ya) return out;
+  var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { out.error = String(e.message || e); return out; }
+  try {
+    m = pruebaProyecto_(pid); v = ultima(m); if (!v) return out;
+    var c = Object.assign({}, v, { ts: Date.now(), restaurada: true, cid: undefined }); delete c.cid;
+    m.ajustes.push(c); microGuardar_(m); out.restaurada = true; out.ts = c.ts;
+  } finally { if (soltar) soltar(); }
+  return out;
+}
 /* La foto o el audio de una nota o de «Tu versión»: primero a Drive (pruebaArchivo_) y, si se pide y no hay texto, después a
    texto (si eso falla, queda el audio). Una sola regla para los dos caminos. → { adj, texto } | { error } */
 function pruebaAdjuntoTexto_(b, texto, pid) {
@@ -807,27 +895,35 @@ function notasVozDiag_(n) {
    opcion «otra» = TU VERSIÓN (Juan, 10-dic-2026: «queda guardado en la prueba como que no se eligió ni A, ni B, ni C, sino
    que se eligió una opción alternativa»): con texto (hasta 1500) y/o audio (las mismas reglas, Drive y transcripción que una
    nota: pruebaAdjuntoTexto_), y su cid para que un reintento no la guarde dos veces. Llega por aquí (texto) o por pruebaNota_
-   (audio, por la cola sin pérdidas). pruebaParaSesion_ decide si le avisa a la sesión. */
+   (audio, por la cola sin pérdidas). pruebaParaSesion_ decide si le avisa a la sesión.
+   Toda elección trae su cid (la cola sin pérdidas del aparato, js/alma-client.js; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)): si ya llegó, no se guarda
+   otra vez ni se le avisa dos veces a la sesión (se mira antes y, en el proyecto, otra vez dentro del candado). */
 function pruebaElegir_(adm, b) {
   var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';
   var k = String(b.opcion || ''), otra = k === PRUEBA_OTRA_, version = '', adj = null, cid = String(b.cid || '').replace(/[^\w-]/g, '').slice(0, 40);
+  /* creada: cuándo la eligió en el aparato. Si la pregunta ya tiene una elección más nueva, esta llegó tarde (un reintento
+     viejo): ok con vieja, sin guardarla (el orden también se cuida aquí; Decisión 137) */
+  var creada = Math.max(0, Number(b.creada) || 0);
+  var repetida = function (m) { return { ok: true, repetida: true, anotaciones: pv ? { notas: pvNotas_(pv), eleccion: pvEleccion_(pv) } : pruebaAnotaciones_(m || pruebaProyecto_(b.proyecto_id)) }; };
+  if (cid && pruebaNotaPorCid_(b.proyecto_id, pv, cid)) return repetida();
   if (otra) {
-    if (cid && pruebaNotaPorCid_(b.proyecto_id, pv, cid)) return { ok: true, repetida: true, anotaciones: pv ? { notas: pvNotas_(pv), eleccion: pvEleccion_(pv) } : pruebaAnotaciones_(pruebaProyecto_(b.proyecto_id)) };
     version = pruebaTextoLimpio_(b.texto);
     if (!version && !b.audio) return { ok: false, error: 'Escribe o narra tu versión.' };
     var at = pruebaAdjuntoTexto_({ audio: b.audio, audio_mime: b.audio_mime, transcribir: b.transcribir }, version, String(b.proyecto_id || pv || '').replace(/[^\w-]/g, '').slice(0, 40));
     if (at.error) return { ok: false, error: at.error }; adj = at.adj; version = at.texto;
   }
-  if (pv) return pvElegir_(pv, otra ? { grupo: b.grupo, opcion: k, version: version, adjunto: adj, cid: cid } : b);   // un prototipo solo (pruebahistorial.js)
+  if (pv) return pvElegir_(pv, otra ? { grupo: b.grupo, opcion: k, version: version, adjunto: adj, cid: cid, creada: creada } : { grupo: b.grupo, opcion: k, cid: cid, creada: creada });   // un prototipo solo (pruebahistorial.js)
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
-    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
-    var gr = pruebaGrupos_(m).filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, error: 'Esa prueba no tiene ese grupo de opciones.' };
-    var op = k && !otra ? gr.opciones.filter(function (o) { return o.k === k; })[0] : null; if (k && !otra && !op) return { ok: false, error: 'Esa opción no existe.' };
+    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, definitivo: true, error: 'Ya no encuentro esa prueba.' };   // definitivo: la cola del aparato la suelta (Decisión 137)
+    if (cid && (m.ajustes || []).some(function (x) { return x && x.cid === cid; })) return repetida(m);   // llegó dos veces a la vez
+    var gr = pruebaGrupos_(m).filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, definitivo: true, error: 'Esa prueba no tiene ese grupo de opciones.' };
+    var op = k && !otra ? gr.opciones.filter(function (o) { return o.k === k; })[0] : null; if (k && !otra && !op) return { ok: false, definitivo: true, error: 'Esa opción no existe.' };
+    if (creada && (m.ajustes || []).some(function (x) { return x && x.tipo === 'eleccion' && x.grupo === gr.grupo && (Number(x.creada) || 0) > creada; })) return { ok: true, vieja: true, anotaciones: pruebaAnotaciones_(m) };
     var a = otra ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: PRUEBA_OTRA_, version: version, texto: 'Eligió su versión' + (gr.titulo ? ' en ' + gr.titulo : '') + ': ' + (version ? '«' + version.slice(0, 400) + '»' : 'nota de voz sin texto') }
       : op ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: op.k, texto: 'Eligió ' + (gr.titulo ? gr.titulo + ': ' : '') + op.k + (op.t ? ' · ' + op.t : '') }
       : { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: '', texto: 'Deshizo su elección' + (gr.titulo ? ' en ' + gr.titulo : '') + ': vuelve a estar sin elegir' };
-    if (adj) { a.adjunto = adj; a.voz = true; } if (otra && cid) a.cid = cid;
+    if (adj) { a.adjunto = adj; a.voz = true; } if (cid) a.cid = cid; if (creada) a.creada = creada;
     m.ajustes = m.ajustes || []; m.ajustes.push(a); pruebaParaSesion_(m, a); microGuardar_(m);   // la elección le llega a la sesión
     return { ok: true, texto: a.texto, anotaciones: pruebaAnotaciones_(m) };
   } finally { if (soltar) soltar(); }

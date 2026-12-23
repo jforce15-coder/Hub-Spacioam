@@ -882,7 +882,6 @@ function procesarCola() {
   cupoFuncion_('enviarPropios_'); try { enviarPropios_(); } catch (e) { console.error('enviarPropios_: ' + e); }
   cupoFuncion_('procesarColaNucleo_'); try { procesarColaNucleo_(); } catch (e) { console.error('procesarColaNucleo_: ' + e); }
   cupoFuncion_('chicoVigia_'); try { if (typeof chicoVigia_ === 'function') chicoVigia_(); } catch (e) { console.error('chicoVigia_: ' + e); }   // lo que Alma no pudo leer avisa a una persona (agentechico.js); sin esperas solo lee una propiedad y la caché
-  cupoFuncion_('chicoNube_'); try { if (typeof chicoNube_ === 'function') chicoNube_(); } catch (e) { console.error('chicoNube_: ' + e); }   // el cerebro chico en la nube mira en sombra (chiconube.js), apagado solo lee dos propiedades. Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
   cupoFuncion_('usoLuegoVolcar_'); try { usoLuegoVolcar_(); } catch (e) { console.error('usoLuegoVolcar_: ' + e); }   // el uso de la IA de la voz rápida, a la hoja (vozfluida.js)
   cupoFuncion_('recibosVolcar_'); try { recibosVolcar_(); } catch (e) { console.error('recibosVolcar_: ' + e); }   // los recibos de cada pedido a la secretaria, a la hoja (recibos.js)
   cupoFuncion_('opWaProcesar_'); try { opWaProcesar_(); } catch (e) { console.error('opWaProcesar_: ' + e); }   // respaldo si el disparador de 20 s no corrió
@@ -955,6 +954,7 @@ function procesarCola() {
   /* Lectura de la semana: si la vuelta siguiente del armado por partes lleva más de 4 min de atraso (su activador no corrió),
      la corre aquí; con el cupo en pausa solo lo anota. Sin armado solo lee una propiedad; al final, para no atrasar nada (lectura.js). */
   cupoFuncion_('lecturaRespaldo_'); try { lecturaRespaldo_(inicioCola); } catch (e) { console.error('lecturaRespaldo_: ' + e); }
+  cupoFuncion_('chicoNube_'); try { if (typeof chicoNube_ === 'function') chicoNube_(); } catch (e) { console.error('chicoNube_: ' + e); }   // al final, para no atrasar nada: el cerebro chico en la nube mira en sombra (chiconube.js), apagado solo lee dos propiedades. Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
 }
 function procesarColaNucleo_() {
   const props = PropertiesService.getScriptProperties();

@@ -482,11 +482,14 @@ const NO_URGENTES = `¿la cocina es de gas?|ayuda con el parqueo|¿Me ayudan con
   const f = a.filas()[0] || [];
   ok(a.filas().length === 1 && f[2] === 'direccion' && f[3] === 'direccion' && f[5] === 1 && f[6] === 'VERDE' && typeof f[8] === 'number' && f[9] === 200 && !a.cola().length && a.uso.length === 1 && a.uso[0].usd > 0, '15. anota reglas, nube, si coinciden, el nivel, el tiempo y el código; la cola queda vacía y el gasto en IA_USO');
   ok(!/Persona|COD1|Apto|r-1|dirección\?/.test(JSON.stringify(a.filas())), '15. la fila no trae nada del huésped');
-  a = nube({ texto: '¿Cuál es la dirección? Mi número es 55551234 y mi correo ana@correo.com' }); a.k.vuelta();
-  ok(a.cola().length === 1 && !/55551234|ana@/.test(JSON.stringify(a.cola())), '15. sin teléfonos ni correos en lo que ve la nube (chicoEntrada_)');
+  a = nube({ texto: '¿Cuál es la dirección? Mi número es +502 5555 0101 y mi correo ana@prueba.test' }); a.k.vuelta();
+  ok(a.cola().length === 1 && !/5555|0101|ana@/.test(JSON.stringify(a.cola())), '15. sin teléfonos ni correos en lo que ve la nube (chicoEntrada_)');
+  a = nube({ texto: '¿Cuál es la dirección? Soy Persona, del 302B en Apto Prueba, reserva HMX4Z9' }); a.k.vuelta();
+  ok(a.cola().length === 1 && !/Persona|302|Apto|Prueba|HMX4Z9/.test(JSON.stringify(a.cola())) && /dirección/.test(a.cola()[0].en.pregunta), '15. sin el nombre, la propiedad, el apartamento ni un código de reserva (chicoNubeLimpia_)');
+  { const b = nube({ texto: '¿Cuál es la dirección? Soy Persona, del 302B', quita: [[NU, 'en.pregunta = chicoNubeLimpia_(en.pregunta, ctx);', '']] }); b.k.vuelta(); ok(/Persona/.test(JSON.stringify(b.cola())), '15. sin esa limpieza, el nombre llegaría'); }
   /* Lo que el código sube solo no le llega: en vivo tampoco le llegaría. */
   ['Hola, no hay agua en el apartamento', 'Quiero cancelar', '¿Puedo llevar a mi perro?', '¿Cuánto cuesta una noche más?'].forEach(t => { const b = nube({ texto: t }); b.k.vuelta(); ok(!b.cola().length, '15. «' + t + '» sube por el código: no se le pregunta a la nube'); });
-  { const b = nube({ texto: 'Hola, no hay agua en el apartamento', quita: [[NU, 'return chicoVeto_(ctx, en) ? null : en;', 'return en;']] }); b.k.vuelta(); ok(b.cola().length === 1, '15. sin el veto del código, se le preguntaría'); }
+  { const b = nube({ texto: 'Hola, no hay agua en el apartamento', quita: [[NU, 'if (chicoVeto_(ctx, en)) return null;', '']] }); b.k.vuelta(); ok(b.cola().length === 1, '15. sin el veto del código, se le preguntaría'); }
   /* El contrato: chicoValidar_ manda. */
   const EN = { pregunta: 'x', idioma: 'es', temas: ['direccion', 'wifi', 'parqueo', 'piso', 'registro', 'despedida'], datos: { direccion: true, wifi: true, parqueo: false, piso: true, registro: true, despedida: true } };
   const LEE = [[200, '{"tema":"wifi","motivo":""}', 'wifi'], [200, '<think>es el wifi</think>\n{"tema":"wifi","motivo":""}', 'wifi'], [200, '```json\n{"tema":"piso","motivo":""}\n```', 'piso'],
@@ -507,10 +510,12 @@ const NO_URGENTES = `¿la cocina es de gas?|ayuda con el parqueo|¿Me ayudan con
   /* El robot. */
   a = nube({ ia: 'ROJO', resp: '{"tema":"direccion","motivo":""}' }); a.k.vuelta(); a.minuto(); { const x = a.g.chicoSombraRobot_({ dias: 7 }).nube || {};
     ok(x.encendida && x.preguntas === 1 && x.contestaria === 1 && x.coinciden === 1 && x.contestaria_con_rojo === 1 && x.tiempo_ms && /^qwen\//.test(x.modelo) && x.hoy.n === 1, '15. el robot chico_sombra trae la parte nube: cuántas, cuántas coinciden, cuántas contestaría con un ROJO y el tiempo'); }
-  { const b = nube(); const x = b.g.chicoNubeProbar_({ frase: '¿Hay parqueo? llámame al 55551234' }); const c = b.llamadas[0] ? JSON.parse(b.llamadas[0].cuerpo.messages[1].content) : {};
-    ok(x.ok && x.decide.tema === 'direccion' && !/55551234/.test(c.pregunta) && !b.filas().length && b.uso.length === 1, '15. chico_nube_probar pregunta de verdad, sin teléfonos, sin guardar la frase y con su gasto'); }
+  { const b = nube(); const x = b.g.chicoNubeProbar_({ frase: '¿Hay parqueo? llámame al +502 5555 0102' }); const c = b.llamadas[0] ? JSON.parse(b.llamadas[0].cuerpo.messages[1].content) : {};
+    ok(x.ok && x.decide.tema === 'direccion' && !/5555|0102/.test(c.pregunta) && !b.filas().length && b.uso.length === 1, '15. chico_nube_probar pregunta de verdad, sin teléfonos, sin guardar la frase y con su gasto'); }
+  { const b = nube(); for (let i = 0; i < 11; i++) b.g.chicoNubeProbar_({}); ok(b.llamadas.length === 10, '15. chico_nube_probar: 10 por hora como mucho'); }
+  { const b = nube(); llena(b, 3); b.S.ocupado = 1; b.minuto(); ok(!b.llamadas.length && b.cola().length === 3, '15. con el candado ocupado no toma nada: lo deja para el siguiente minuto'); b.S.ocupado = 0; b.minuto(); ok(b.llamadas.length === 3, '15. y lo toma después'); }
   ok(/case 'chico_nube_probar': return json_\(chicoNubeProbar_\(body\)\)/.test(FN.dsBotApi_) && !/setProperty|appendRow|setValue|deleteRow|vSet_|uf_\(|chicoNubeHoy_\(function/.test(FN.chicoNubeResumen_), '15. el robot está conectado y el resumen solo lee');
-  ok(/chicoNube_\(\)/.test(FN.procesarCola) && !/chicoNube_\(\)/.test(FN.procesarTurno_ || ''), '15. le pregunta la cola de cada minuto, no el turno');
+  ok(/lecturaRespaldo_\(inicioCola\)[\s\S]*chicoNube_\(\)/.test(FN.procesarCola) && !/chicoNube_\(\)/.test(FN.procesarTurno_ || ''), '15. le pregunta la cola de cada minuto, no el turno');
   /* Desde el turno, ningún camino llega a internet. */
   const RED = /\buf_\(|\bufAll_\(|UrlFetchApp/; const camino = ini => { const p = { [ini]: null }, cola = [ini]; while (cola.length) { const x = cola.shift(), c = FN[x] || ''; if (RED.test(c)) return x; for (const m of c.matchAll(/([\w$]+)\s*\(/g)) if (FN[m[1]] && !(m[1] in p)) { p[m[1]] = x; cola.push(m[1]); } } return ''; };
   ['chicoNubeEntrada_', 'chicoNubeEncolar_'].forEach(fn => { const c = camino(fn); ok(!c, '15. ' + fn + ' no llama a internet' + (c ? ': ' + c : '')); });

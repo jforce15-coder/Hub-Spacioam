@@ -15,16 +15,18 @@ segundos. Lo del iPhone y el iPad va aparte, en la app (su cerebro local, apagad
 - **El mismo contrato que el agente chico**: recibe lo que da `chicoEntrada_` (la pregunta sin correos, teléfonos ni códigos; los datos,
   solo si existen) y lo que devuelve pasa por `chicoValidar_`. Un texto alrededor del JSON, un campo de más o un tema inventado suben.
   Nunca escribe nada para el huésped. La pregunta va como dato en un JSON, aparte de las instrucciones.
+- **Más limpia que un aviso** (`chicoNubeLimpia_`): sin el nombre del huésped, la propiedad ni el apartamento del turno, sin tiras de
+  3 dígitos o más y sin palabras que mezclan letras y dígitos (un código de reserva). Al modelo le basta el tema.
 - **Solo lo que el código no subió antes** (`chicoVeto_`): en vivo el código va primero, así que medir lo demás no dice nada.
-- **Fuera del turno**: el turno solo aparta la pregunta limpia en una cola de la caché (15 min, 20 como mucho) y la cola de cada minuto
-  le pregunta a la nube, 6 por minuto y 25 s como mucho. El huésped no espera más por esto.
+- **Fuera del turno**: el turno solo aparta la pregunta limpia en una cola de la caché (5 min como mucho, 20 preguntas, con candado al
+  tomarla) y, al final de la cola de cada minuto, se le pregunta a la nube: 6 por minuto y 9 s como mucho. El huésped no espera más.
 - **Solo números**: `ALMA_CHICO_NUBE` anota qué dijeron las reglas y la nube, si coinciden, el nivel que dio la IA de hoy, el estado,
-  cuánto tardó y el código. La cola se borra al leerla; ni la pregunta ni nada del huésped se guarda.
+  cuánto tardó y el código. La pregunta limpia vive solo en la caché, como mucho 5 min, y se borra al leerla; en la hoja no queda.
 - **Con tope**: `CHICO_NUBE_TOPE_DIA` (300 de fábrica) y el gasto en IA_USO. Va por el canal «Mejoras y fondo», que la reserva del
   cupo de Google para antes que a los huéspedes.
 - **Apagado de fábrica**: `CHICO_SOMBRA_IA` en Ajustes › Llaves, y solo con `CHICO_SOMBRA` también encendido.
 - El robot `chico_sombra` trae su parte «nube»: cuántas, cuántas coinciden, cuántas habría contestado con un ROJO de la IA y el tiempo.
-  `chico_nube_probar` hace una pregunta de verdad para ver si el modelo responde, sin guardar la frase.
+  `chico_nube_probar` hace una pregunta de verdad para ver si el modelo responde, sin guardar la frase (10 por hora, con el cupo de fondo).
 
 ## Por qué
 Para que un agente chico conteste solo hace falta saber, con números, que acierta y que tarda segundos. Medirlo en la cola de cada
@@ -45,5 +47,5 @@ está cerrado. Cambiar de modelo es cambiar una propiedad: el proceso es el mism
 
 ## Cómo se cuida
 `.github/agente-chico.js`, parte 15: el turno de verdad con dobles. Apagado no se apunta ni se llama; lo apuntado no trae nombre, código,
-propiedad ni conversación; lo que el código sube no llega; el contrato con 12 respuestas; los topes; sin cuenta y sin red; el robot; y que,
-desde el turno, ningún camino llegue a internet. Quitar el veto, `chicoValidar_` o el tope hace caer su caso.
+propiedad, apartamento, código de reserva ni conversación; el candado; lo que el código sube no llega; el contrato con 12 respuestas; los topes; sin cuenta y sin red; el robot; y que,
+desde el turno, ningún camino llegue a internet. Quitar el veto, la limpieza, `chicoValidar_` o el tope hace caer su caso.

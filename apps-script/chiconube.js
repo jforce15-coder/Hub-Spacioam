@@ -9,19 +9,22 @@
      pregunta sin correos, teléfonos ni códigos; datos dice qué existe, nunca su valor) y lo que devuelve pasa por chicoValidar_:
      solo { tema, motivo } entero, o sube. Nunca escribe nada para el huésped.
    · Solo se le pregunta lo que el código no subió antes (chicoVeto_): en vivo también va primero, así que lo demás no cuenta.
-   · Fuera del turno: el turno solo apunta la pregunta limpia en una cola corta de la caché (15 min, 20 como mucho) y la cola de
-     cada minuto (procesarCola) le pregunta a la nube, hasta 6 por minuto y 25 s. El huésped no espera ni un milisegundo más.
+   · La pregunta va más limpia que en un aviso (chicoNubeLimpia_): sin el nombre del huésped, la propiedad ni el apartamento, sin
+     tiras de 3 dígitos o más y sin palabras que mezclan letras y dígitos.
+   · Fuera del turno: el turno solo apunta la pregunta limpia en una cola corta de la caché (5 min como mucho, 20 preguntas; se
+     borra al leerla) y, al final de la cola de cada minuto (procesarCola), se le pregunta a la nube: hasta 6 por minuto y 9 s.
+     El huésped no espera ni un milisegundo más.
    · Anota en ALMA_CHICO_NUBE solo números y temas: qué dijeron las reglas, qué dijo la nube, si coinciden, el nivel que dio la
-     IA de hoy y cuánto tardó la nube. Ni la pregunta ni nada del huésped se guarda; la cola se borra al leerla.
+     IA de hoy y cuánto tardó la nube. En la hoja no queda la pregunta ni nada del huésped.
    · Tope por día (CHICO_NUBE_TOPE_DIA, 300 de fábrica) y el gasto en IA_USO («Agente chico · sombra en la nube»). Va por el
      canal «Mejoras y fondo»: la reserva del cupo de Google lo para antes que a los huéspedes.
    Robot chico_sombra: su parte «nube» resume. Robot chico_nube_probar { frase? }: una pregunta de verdad a la nube, para ver
-   si el modelo responde, sin guardar la frase.
+   si el modelo responde, sin guardar la frase (10 por hora y con el cupo de fondo).
    Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md). Prueba: .github/agente-chico.js (parte 10). */
 
 var CHICO_NUBE_MODELO_ = 'qwen/qwen3-next-80b-a3b-instruct-maas';
-var CHICO_NUBE_COLA_ = 'chico_nube_cola', CHICO_NUBE_COLA_MAX_ = 20, CHICO_NUBE_COLA_S_ = 900;
-var CHICO_NUBE_POR_VEZ_ = 6, CHICO_NUBE_TIEMPO_MS_ = 25000, CHICO_NUBE_TOPE_DIA_ = 300;
+var CHICO_NUBE_COLA_ = 'chico_nube_cola', CHICO_NUBE_COLA_MAX_ = 20, CHICO_NUBE_COLA_S_ = 300;
+var CHICO_NUBE_POR_VEZ_ = 6, CHICO_NUBE_TIEMPO_MS_ = 9000, CHICO_NUBE_TOPE_DIA_ = 300;
 var CHICO_NUBE_PRECIO_ = [0.15, 1.2];   // US$ por millón de tokens (entrada, salida): estimado, para IA_USO
 var CHICO_NUBE_TAB_ = 'ALMA_CHICO_NUBE', CHICO_NUBE_MAX_ = 4000;
 var CHICO_NUBE_CAB_ = ['fecha', 'canal', 'reglas', 'nube', 'motivo', 'coincide', 'nivel', 'estado', 'nube_ms', 'codigo'];
@@ -50,7 +53,22 @@ function chicoNubeUrl_(c, region) {
 
 /* ── En el turno (chicoAntes_ y chicoCierre_, agentechico.js): solo apuntar ── */
 /* La entrada que vería la nube, o null si el código ya sube solo (lo que en vivo nunca le llegaría). */
-function chicoNubeEntrada_(ctx) { var en = chicoEntrada_(ctx); return chicoVeto_(ctx, en) ? null : en; }
+function chicoNubeEntrada_(ctx) {
+  var en = chicoEntrada_(ctx); if (chicoVeto_(ctx, en)) return null;
+  en.pregunta = chicoNubeLimpia_(en.pregunta, ctx);
+  return en;
+}
+/* Más fuerte que avisoSinDatos_: al modelo le basta el tema. Fuera el nombre del huésped, la propiedad y el apartamento que trae
+   el turno, toda tira de 3 dígitos o más y toda palabra que mezcla letras y dígitos (un código de reserva, «302B»). */
+function chicoNubeLimpia_(t, ctx) {
+  t = String(t || ''); ctx = ctx || {};
+  [ctx.huesped, ctx.propiedad, ctx.apartamento].forEach(function (x) {
+    String(x || '').split(/\s+/).filter(function (w) { return w.replace(/[^\p{L}\p{N}]/gu, '').length >= 3; }).forEach(function (w) {
+      var e = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); t = t.replace(new RegExp('(^|[^\\p{L}\\p{N}])' + e + '(?![\\p{L}\\p{N}])', 'giu'), '$1•');
+    });
+  });
+  return t.replace(/[\p{L}\p{N}]*\p{N}[\p{L}\p{N}]*\p{L}[\p{L}\p{N}]*|[\p{L}\p{N}]*\p{L}[\p{L}\p{N}]*\p{N}[\p{L}\p{N}]*/gu, '•').replace(/\d{3,}/g, '•').slice(0, 1000);
+}
 function chicoNubeLista_(c) { var l = []; try { l = JSON.parse(c.get(CHICO_NUBE_COLA_) || '[]') || []; } catch (e) {} var ahora = Date.now(); return (Array.isArray(l) ? l : []).filter(function (x) { return x && x.en && x.v > ahora; }); }
 /* x: { t, canal, reglas ('sube' o el tema), nivel, estado, en }. Sin candado: si dos turnos apuntan a la vez se pierde uno de
    la medición, nunca nada del huésped. */
@@ -107,8 +125,13 @@ function chicoNube_() {
   if (!chicoNubeOn_()) return;
   var c = CacheService.getScriptCache(), l = chicoNubeLista_(c); if (!l.length) return;
   if (!cupoPermite_('fondo')) return;   // con el cupo de Google apretado, la medición espera (y lo viejo vence solo en la caché)
-  var toma = l.splice(0, CHICO_NUBE_POR_VEZ_);   // se saca antes de preguntar: otra ejecución no la repite
-  if (l.length) c.put(CHICO_NUBE_COLA_, JSON.stringify(l), CHICO_NUBE_COLA_S_); else c.remove(CHICO_NUBE_COLA_);
+  /* Se saca con el candado y antes de preguntar: dos ejecuciones a la vez no repiten la misma. Ocupado: al siguiente minuto. */
+  var toma = conCandado_(function () {
+    var r = chicoNubeLista_(c), t = r.splice(0, CHICO_NUBE_POR_VEZ_);
+    if (r.length) c.put(CHICO_NUBE_COLA_, JSON.stringify(r), CHICO_NUBE_COLA_S_); else c.remove(CHICO_NUBE_COLA_);
+    return t;
+  }, { espera: 0, ocupado: null });
+  if (!toma || !toma.length) return;
   var cfg = null; try { cfg = cerConfig_(); } catch (e) {}
   if (!cfg) { chicoNubeHoy_(function (h) { h.sin_config += toma.length; }); return; }
   var tope = chicoNubeTopeDia_(), t0 = Date.now(), sh = null, h = chicoNubeHoy_();
@@ -150,7 +173,11 @@ function chicoNubeProbar_(body) {
   var cfg = null; try { cfg = cerConfig_(); } catch (e) {}
   if (!cfg) return { ok: false, error: 'Falta la cuenta de servicio de Google (BQ_PROYECTO y BQ_CUENTA): es la misma del cerebro.' };
   if (chicoNubeHoy_().n >= chicoNubeTopeDia_()) return { ok: false, error: 'Ya se llegó al tope de hoy (CHICO_NUBE_TOPE_DIA).' };
-  var frase = avisoSinDatos_(String((body && body.frase) || '¿Cuál es la dirección del apartamento?')).slice(0, 300);
+  if (!cupoPermite_('fondo')) return { ok: false, error: 'El cupo de Google está apretado: la prueba espera.' };
+  var cc = CacheService.getScriptCache(), hora = Number(cc.get('chico_nube_probar') || 0);
+  if (hora >= 10) return { ok: false, error: 'Ya van 10 pruebas en esta hora: espera un rato.' };
+  cc.put('chico_nube_probar', String(hora + 1), 3600);
+  var frase = chicoNubeLimpia_(avisoSinDatos_(String((body && body.frase) || '¿Cuál es la dirección del apartamento?')), {}).slice(0, 300);
   var en = { pregunta: frase, idioma: 'es', temas: CHICO_TEMAS_.slice(), datos: { direccion: true, wifi: true, parqueo: true, piso: true, registro: true, despedida: true } };
   var r = chicoNubePreguntar_(cfg, en);
   chicoNubeHoy_(function (h) { h.n++; }); chicoNubeUso_(r);

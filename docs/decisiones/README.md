@@ -206,4 +206,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 169 | [Los rótulos sobre el cielo del inicio se quedan como están](169-rotulos-del-inicio-como-estan.md) | vigente |
 | 168 | [Las reseñas difíciles se responden solas: agradecen, dicen que ya tomamos medidas y nunca se disculpan](168-resenas-dificiles-se-responden-solas.md) (cambia en parte la 113) | vigente |
 | 170 | [Nada se queda callado 24 h: un aviso al día con lo que lleva 24 h sin avance](170-nada-se-queda-callado-24-h.md) | vigente |
+| 171 | [Línea sin confianza: por la línea nueva nadie es administrador ni huésped solo por su número](171-linea-sin-confianza.md) | vigente |
 | 172 | [Una queja o una urgencia avisa a una persona sin esperar a la IA, y el agente chico empieza en sombra](172-una-queja-avisa-sin-ia.md) | vigente |

@@ -30,12 +30,16 @@ const LIMITE = { normal: 4.5, grande: 3, centro_px: 2, peor: 0.1 };
 const QUE_USAR = 'usa SATinta.aplicar(el) de js/sa-nav.js si el fondo cambia (foto, halo, vidrio, fase del día) o la pareja --sa-sobre-claro / --sa-sobre-oscuro (y su -suave) si el fondo es fijo; un aviso, .sa-aviso (Tema insignia, ds/readme.md)';
 /* Pantallas que otro trabajo está rehaciendo: se informan sin fallar hasta la fecha. Nada de quitar una escena para pasar. */
 const PENDIENTES = [
-  { escena: /^sala/, hasta: '2026-12-22', por: 'otro trabajo rehace sala/index.html (pantalla completa); la Sala entra a esta revisión cuando se una' },
-  /* Decisión de diseño de Juan (15-dic-2026): los rótulos que flotan sobre el cielo del inicio, sin superficie («Toca a Alma»,
-     «Pregúntale a Alma», «Iniciar llamada»), no pasan ni en blanco ni en tinta sobre la foto del día (luz 0.18 a 0.56):
-     necesitan una cápsula de vidrio o cambiar de tinta con SATinta. Hasta que Juan elija, se informan sin fallar. */
-  { escena: /^inicio/, que: /san-ov-st|san-ob/, hasta: '2026-12-22', por: 'decisión de Juan: los rótulos sobre el cielo del inicio (cápsula de vidrio o tinta que cambia con SATinta)' }
+  { escena: /^sala/, hasta: '2026-12-22', por: 'otro trabajo rehace sala/index.html (pantalla completa); la Sala entra a esta revisión cuando se una' }
 ];
+/* Lo que Juan vio y eligió dejar así: se informa siempre, sin fallar. Solo estos rótulos, en su elemento y su escena; otro texto
+   que no se lea falla igual. No se agrega nada aquí sin su decisión escrita. Decisión 169 (docs/decisiones/169-rotulos-del-inicio-como-estan.md) */
+const DECIDIDOS = [
+  { escena: /^inicio(-noche)?$/, por: 'Juan eligió dejarlos como están (22-dic-2026)',
+    rotulos: { 'Toca a Alma': /\.san-ov-st$/, 'Pregúntale a Alma': /button\.san-ob > span$/, 'Iniciar llamada': /button\.san-ob\.start > span$/,
+      'En silencio': /button\.san-ob\.silencio > span$/ } }
+];
+const decidido = (id, texto, que) => DECIDIDOS.find((d) => d.escena.test(id) && Object.prototype.hasOwnProperty.call(d.rotulos, texto) && d.rotulos[texto].test(que));
 const hoy = new Date().toISOString().slice(0, 10);
 const pendiente = (id, que) => PENDIENTES.find((p) => p.escena.test(id) && (!p.que || (que != null && p.que.test(que))) && hoy <= p.hasta);
 
@@ -188,7 +192,7 @@ function medirFondo(arg) {
   const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const medidor = await (await b.newContext()).newPage();
   const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
-  let fallo = 0, total = 0, malos = 0, pendientesN = 0; const resumen = [];
+  let fallo = 0, total = 0, malos = 0, pendientesN = 0, decididosN = 0; const resumen = [];
   const esc = ESCENAS.filter((e) => !SOLO.length || SOLO.includes(e.id));
   for (const E of esc) for (const vp of [TEL, IPAD]) for (const esquema of E.esquemas || ['light']) {
     const nom = E.titulo + ' · ' + vp.width + '×' + vp.height + (esquema === 'dark' ? ' · oscuro' : '');
@@ -216,16 +220,18 @@ function medirFondo(arg) {
     await p.addStyleTag({ content: ESCONDER }); await p.waitForTimeout(120);
     const png = (await p.screenshot()).toString('base64');
     const ratios = await medidor.evaluate(medirFondo, { textos: datos.textos, png, peor: LIMITE.peor });
-    const pend = pendiente(E.id), malosAqui = [], anotados = [];
+    const pend = pendiente(E.id), malosAqui = [], anotados = [], decididos = [];
     datos.textos.forEach((t, i) => {
       const r = ratios[i]; if (r == null) return; total++;
       const lim = t.grande ? LIMITE.grande : LIMITE.normal;
       if (r >= lim) return;
       const m = '«' + t.texto + '» ' + r + ':1 (pide ' + lim + ':1, ' + (t.grande ? 'grande' : 'normal') + ' ' + Math.round(t.fs) + ' px) en ' + t.que, pq = pendiente(E.id, t.que);
-      if (pq && pq.que) anotados.push(m + ' · pendiente hasta ' + pq.hasta + ': ' + pq.por); else malosAqui.push(m);
+      const dec = decidido(E.id, t.texto, t.que);
+      if (dec) decididos.push(m + ' · ' + dec.por); else if (pq && pq.que) anotados.push(m + ' · pendiente hasta ' + pq.hasta + ': ' + pq.por); else malosAqui.push(m);
     });
     if (anotados.length) { console.log('::warning::' + nom + ' · ' + anotados.length + ' texto(s) anotados en PENDIENTES (no fallan hasta su fecha):'); anotados.forEach((m) => console.log('   · ' + m)); }
-    pendientesN += anotados.length;
+    if (decididos.length) { console.log('::warning::' + nom + ' · ' + decididos.length + ' rótulo(s) que Juan decidió dejar así (Decisión 169, no fallan):'); decididos.forEach((m) => console.log('   · ' + m)); }
+    pendientesN += anotados.length; decididosN += decididos.length;
     datos.pil.forEach((x) => {
       if (x.fuera || x.sinCorte) malosAqui.push('el título de píldora «' + x.texto + '» se sale de su píldora (' + x.que + '): usa .sa-titulo-pildora con su .sa-titulo-pildora-tx, que corta con «…»');
       if (Math.abs(x.dy) > LIMITE.centro_px || Math.abs(x.dx) > LIMITE.centro_px) malosAqui.push('el título de píldora «' + x.texto + '» queda descentrado ' + x.dy.toFixed(1) + ' px a lo alto y ' + x.dx.toFixed(1) + ' px a lo ancho (' + x.que + '): usa .sa-titulo-pildora, que lo centra');
@@ -244,7 +250,7 @@ function medirFondo(arg) {
     await ctx.close();
   }
   await b.close(); srv.close();
-  console.log('Contraste: ' + malos + ' problema(s) en ' + total + ' textos medidos, ' + resumen.length + ' vistas' + (pendientesN ? '; ' + pendientesN + ' anotado(s) en PENDIENTES' : '') + '.');
+  console.log('Contraste: ' + malos + ' problema(s) en ' + total + ' textos medidos, ' + resumen.length + ' vistas' + (pendientesN ? '; ' + pendientesN + ' anotado(s) en PENDIENTES' : '') + (decididosN ? '; ' + decididosN + ' por decisión de Juan' : '') + '.');
   if (ARG.includes('--json')) console.log(JSON.stringify(resumen));
   process.exit(fallo);
 })().catch((e) => { console.log('::error::' + (e && e.stack || e)); process.exit(1); });

@@ -52,10 +52,19 @@
      · cada reencolo, y el paso que vuelve a su aparato después de más de 90 s sin latir, deja su fila «reencolado»: el
        reporte cuenta la entrega desde ahí (el tiempo con el aparato dormido no es un freno de la página).
      El paso es UNO solo y conserva su id: solo el aparato que lo tiene (p.a) puede devolver su resultado, así que nunca
-     corre dos veces. */
+     corre dos veces.
+   Despertar, plazo y causa (Mejora de navegación, 23-dic-2026; Hub #2115):
+     · al repartir una parte nueva, gana el aparato que latió en los últimos SES_FRESCO_S_ (30 s): uno que lleva más sin
+       latir suele estar al fondo. El latido ES el ping: el paso espera en la cola y la app lo recoge en cuanto late, así
+       que no hace falta un paso «ping» aparte (iOS no deja que una notificación traiga la app al frente);
+     · el plazo para dar por perdido el aparato de un paso (TTL) es max(SES_DEVUELVE_S_, 45 s × aparatos vivos, 60 s)
+       (sesTtl_), se guarda en el paso al encolarlo y va en su fila (ttl_s);
+     · cada «vencido» o «devuelta» dice por qué (motivo: sin_heartbeat | ttl_expirado | aparato_desconocido), cuánto
+       llevaba su aparato sin latir (latido_hace_s, del último latido que se guarda 6 h en la caché, aunque la app se
+       haya cerrado) y el plazo usado (ttl_s). Las columnas nuevas van al final: las filas viejas siguen leyéndose. */
 
 var SES_PROP_ = 'SESIONES_ESTADO', SES_HOJA_ = 'ALMA_SESIONES';
-var SES_CAB_ = ['ts', 'rol', 'aparato', 'tipo', 'paso', 'resultado', 'id'];   // id al final: las filas viejas siguen leyéndose
+var SES_CAB_ = ['ts', 'rol', 'aparato', 'tipo', 'paso', 'resultado', 'id', 'motivo', 'latido_hace_s', 'ttl_s'];   // lo nuevo siempre al final: las filas viejas siguen leyéndose
 var SES_APARATOS_ = ['ipad', 'iphone', 'safari'], SES_APPS_ = ['ipad', 'iphone'];
 var SES_NOMBRE_AP_ = { ipad: 'iPad', iphone: 'iPhone', safari: 'Safari' };
 var SES_SAFARI_PROP_ = 'SESIONES_SAFARI_LLAVE';   // la llave de las pestañas de Safari (Ajustes › Llaves; nunca en el repo)
@@ -70,6 +79,10 @@ var SES_VIEJO_S_ = 600;
 /* Reencolo (arriba): inactivo sin latir 45 s; 30 s más de gracia antes de pasar un «abrir» al otro aparato; lo que se
    puede mover de aparato (no depende de la página abierta en esa pestaña); una pausa tras no_disponible. */
 var SES_INACTIVO_S_ = 45, SES_REENCOLA_S_ = 30, SES_MOVIBLES_ = ['abrir'], SES_NO_DISP_S_ = 20;
+/* Despertar, plazo y causa (arriba): fresco = latió en 30 s; el plazo crece 45 s por aparato vivo, nunca menos de 60 s;
+   el último latido se guarda 6 h en la caché (lo más que deja Apps Script) para saber cuánto llevaba sin latir. */
+var SES_FRESCO_S_ = 30, SES_TTL_POR_AP_S_ = 45, SES_TTL_MIN_S_ = 60, SES_ULT_CACHE_S_ = 21600;
+var SES_MOTIVOS_VENCE_ = ['sin_heartbeat', 'ttl_expirado', 'aparato_desconocido'];
 var SES_HIST_ = 5, SES_HIST_LARGO_ = 90, SES_TEXTO_MAX_ = 500, SES_URL_MAX_ = 2000, SES_ARCHIVOS_MAX_ = 20;
 var SES_CADA_ACTIVO_S_ = 3, SES_CADA_QUIETO_S_ = 20;
 /* Navegación sin saltos ni esperas (Juan, 13-dic-2026: «nos estamos demorando mucho en navegación»). Con la app abierta en
@@ -194,6 +207,16 @@ function sesOcupado_(s, ahora) {
 function sesVivos_(lat, ahora) { return SES_APPS_.filter(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_) && !sesInactivo_(lat, a, ahora); }); }
 /* Inactivo: sin latido en SES_INACTIVO_S_ (aunque su ritmo dijera más): no recibe pasos nuevos hasta volver a latir. */
 function sesInactivo_(lat, ap, ahora) { var x = lat && lat[ap]; return !x || ahora - Number(x.ts || 0) >= SES_INACTIVO_S_ * 1000; }
+/* El plazo (TTL) de un paso: max(SES_DEVUELVE_S_, 45 s × aparatos vivos, 60 s). n: cuántas apps laten. */
+function sesTtl_(n) { return Math.max(SES_DEVUELVE_S_, SES_TTL_POR_AP_S_ * Math.max(0, Number(n) || 0), SES_TTL_MIN_S_); }
+/* ¿Latió en los últimos SES_FRESCO_S_? */
+function sesFresco_(lat, ap, ahora) { var x = lat && lat[ap]; return !!(x && ahora - Number(x.ts || 0) < SES_FRESCO_S_ * 1000); }
+/* Cuántos segundos lleva un aparato sin latir: del latido vivo y, si ya salió de la caché, del último guardado (ult: { ap: ts }).
+   '' si nunca latió (o no se sabe). */
+function sesHace_(lat, ult, ap, ahora) {
+  var ts = Number((lat && lat[ap] || {}).ts || 0) || Number(ult && ult[ap] || 0);
+  return ts ? Math.max(0, Math.round((ahora - ts) / 1000)) : '';
+}
 function sesCarrilesNombre_(L) { return L.length ? L.map(function (a) { return SES_NOMBRE_AP_[a]; }).join(' y ') : 'ninguno'; }
 /* Los carriles de trabajo (antes un solo turno). Anota en s.turno el aparato principal (el primero vivo, para la vista) y
    la lista de carriles; devuelve la fila de la bitácora si cambió. Ya no frena a nadie: cada carril recibe lo suyo. */
@@ -228,6 +251,8 @@ function sesCarril_(s, lat, ahora, rol, ctx, ocupados) {
     if (!seguro || (misma && (aqui !== 'safari' || !vivos.length))) return aqui;
   }
   if (!vivos.length) return 'safari';
+  /* Despertar (23-dic-2026): una parte nueva va a un aparato que latió hace poco, si hay uno; el otro puede estar al fondo. */
+  var frescos = vivos.filter(function (a) { return sesFresco_(lat, a, ahora); }); if (frescos.length) vivos = frescos;
   var carga = {}; vivos.forEach(function (a) { carga[a] = 0; });
   SES_ROLES_.forEach(function (k) { var o = s.roles[k]; if (k !== rol && carga[o.carril] != null && (o.pasos.length || ocupados.indexOf(k) >= 0)) carga[o.carril]++; });
   var mejor = vivos[0]; vivos.forEach(function (a) { if (carga[a] < carga[mejor]) mejor = a; });
@@ -295,26 +320,27 @@ function sesFilasReencolo_(ahora, L) { return (L || []).map(function (x) { retur
      · su aparato dejó de latir SES_DEVUELVE_S_ y otro sí late: salen con devuelta (su parte vuelve a la cola). */
 function sesVencidos_(s, lat, ahora) {
   var nadie = !SES_APARATOS_.some(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_); }), out = [];
+  var ttlHoy = sesTtl_(sesVivos_(lat, ahora).length);
   var alFrente = sesSafariRoles_(lat, ahora);
   SES_ROLES_.forEach(function (k) {
     var R = s.roles[k];
     R.pasos = R.pasos.filter(function (p) {
-      var edad = ahora - Number(p.ts || 0);
+      var edad = ahora - Number(p.ts || 0), ttl = Number(p.ttl) || ttlHoy;
       /* En Safari, la pestaña de ese agente tiene que estar al frente (iOS duerme las de atrás). */
       var sinPestana = p.ap === 'safari' && alFrente.indexOf(k) < 0;
       if (!p.a && edad >= SES_VIEJO_S_ * 1000) {
-        out.push({ rol: k, ref: p.ref, ap: p.ap, id: p.id, error: 'Tu paso esperó más de 10 min sin que un aparato lo recogiera y no corrió. Si todavía hace falta, pídelo otra vez.' });
+        out.push({ rol: k, ref: p.ref, ap: p.ap, id: p.id, motivo: 'ttl_expirado', ttl: SES_VIEJO_S_, error: 'Tu paso esperó más de 10 min sin que un aparato lo recogiera y no corrió. Si todavía hace falta, pídelo otra vez.' });
         return false;
       }
       if ((nadie || sinPestana) && edad >= SES_SIN_APARATO_S_ * 1000) {
-        out.push({ rol: k, ref: p.ref, ap: p.ap, id: p.id, error: nadie ? 'Ninguna app de Alma ni pestaña de Safari estuvo abierta en ' + Math.round(SES_SIN_APARATO_S_ / 60) + ' min: el paso no corrió. Usa el respaldo o duerme hasta que Juan abra la app.'
+        out.push({ rol: k, ref: p.ref, ap: p.ap, id: p.id, motivo: 'sin_heartbeat', ttl: SES_SIN_APARATO_S_, error: nadie ? 'Ninguna app de Alma ni pestaña de Safari estuvo abierta en ' + Math.round(SES_SIN_APARATO_S_ / 60) + ' min: el paso no corrió. Usa el respaldo o duerme hasta que Juan abra la app.'
           : 'Tu pestaña de Safari no estuvo al frente en ' + Math.round(SES_SIN_APARATO_S_ / 60) + ' min (iOS duerme las de atrás): el paso no corrió. Entrega lo que tienes o duerme hasta que Juan la abra en Los 4 en Safari.' });
         return false;
       }
       /* Un «abrir» sin recoger espera 30 s más: sesReencolar_ lo pasa al otro aparato sin que el agente empiece de cero. */
       var gracia = sesMovible_(p) && edad < (SES_DEVUELVE_S_ + SES_REENCOLA_S_) * 1000;
-      if (!nadie && !gracia && p.ap && p.ap !== 'safari' && edad >= SES_DEVUELVE_S_ * 1000 && !sesLate_(lat, p.ap, ahora, SES_DEVUELVE_S_)) {
-        out.push({ rol: k, ref: p.ref, ap: p.ap, id: p.id, devuelta: true, error: 'El ' + SES_NOMBRE_AP_[p.ap] + ' dejó de latir: el paso no corrió y tu parte vuelve a la cola para que la siga un aparato que late (su pestaña empieza de cero: abre la página otra vez).' });
+      if (!nadie && !gracia && p.ap && p.ap !== 'safari' && edad >= ttl * 1000 && !sesLate_(lat, p.ap, ahora, ttl)) {
+        out.push({ rol: k, ref: p.ref, ap: p.ap, id: p.id, devuelta: true, motivo: SES_APPS_.indexOf(p.ap) >= 0 ? 'sin_heartbeat' : 'aparato_desconocido', ttl: ttl, error: 'El ' + SES_NOMBRE_AP_[p.ap] + ' dejó de latir: el paso no corrió y tu parte vuelve a la cola para que la siga un aparato que late (su pestaña empieza de cero: abre la página otra vez).' });
         if (R.carril === p.ap) R.carril = '';
         if (R.pausa && R.pausa.ap === p.ap) R.pausa = null;
         return false;
@@ -338,7 +364,17 @@ function sesPasoCorto_(p) {
   return p.accion + (d.url ? ' ' + sesSitio_(d.url) : '') + (d.numero ? ' #' + d.numero : '') + (d.texto && p.accion === 'escribir' ? ' (' + String(d.texto).length + ' letras)' : '') +
     (d.archivos ? ' (' + d.archivos.length + ' archivos)' : '') + (d.confirmado ? ' con permiso' : '');
 }
-function sesFila_(ahora, rol, ap, tipo, paso, res, id) { return { ts: ahora, rol: rol || '', aparato: ap || '', tipo: tipo, paso: sesCorta_(paso, 120), resultado: sesCorta_(res, 120), id: sesCorta_(id || '', 40) }; }
+/* extra (opcional): { motivo, hace, ttl } para un «vencido» o «devuelta», o { hace, ttl } para un «paso» (solo números y la
+   palabra de la lista cerrada SES_MOTIVOS_VENCE_: nada de texto de páginas). */
+function sesFila_(ahora, rol, ap, tipo, paso, res, id, extra) {
+  var f = { ts: ahora, rol: rol || '', aparato: ap || '', tipo: tipo, paso: sesCorta_(paso, 120), resultado: sesCorta_(res, 120), id: sesCorta_(id || '', 40) };
+  if (extra) {
+    if (SES_MOTIVOS_VENCE_.indexOf(extra.motivo) >= 0) f.motivo = extra.motivo;
+    if (extra.hace !== '' && extra.hace != null && isFinite(Number(extra.hace))) f.latido_hace_s = Math.max(0, Math.round(Number(extra.hace)));
+    if (Number(extra.ttl) > 0) f.ttl_s = Math.round(Number(extra.ttl));
+  }
+  return f;
+}
 
 /* El resultado de un paso que manda la app. r = { id, ok, titulo, url, texto, elementos, cambio, error, te_toca: { motivo,
    sitio }, necesita_permiso, que, archivo: { id, nombre, bytes }, archivos, enlaces }. → { ok, rol, ref, dato (lo que le
@@ -632,11 +668,17 @@ function sesLatidos_() {
   SES_APARATOS_.forEach(function (a) { try { o[a] = JSON.parse(c.get('ses_lat_' + a) || 'null'); } catch (e) { o[a] = null; } });
   return o;
 }
+/* El último latido de cada app, guardado 6 h (sobrevive a la caché de 120 s del latido vivo). → { ipad: ts, iphone: ts } */
+function sesUltimos_() {
+  var c = CacheService.getScriptCache(), o = {};
+  SES_APPS_.forEach(function (a) { o[a] = Number(c.get('ses_ult_' + a) || 0) || 0; });
+  return o;
+}
 function sesBitacora_(filas) {
   filas = (filas || []).filter(Boolean); if (!filas.length) return;
   try {
     var sh = hojaCrear_(SES_HOJA_, SES_CAB_);
-    if (sh.getLastColumn() < SES_CAB_.length) sh.getRange(1, SES_CAB_.length).setValue('id');   // hojaCrear_ no agrega columnas a una hoja que ya existe
+    for (var cc = sh.getLastColumn() + 1; cc <= SES_CAB_.length; cc++) sh.getRange(1, cc).setValue(SES_CAB_[cc - 1]);   // hojaCrear_ no agrega columnas a una hoja que ya existe
     var v = filas.map(function (f) { return SES_CAB_.map(function (k) { return k === 'ts' ? new Date(f.ts).toISOString() : f[k] == null ? '' : f[k]; }); });
     sh.getRange(sh.getLastRow() + 1, 1, v.length, SES_CAB_.length).setValues(v);
   } catch (e) { console.error('sesBitacora_: ' + e); }
@@ -685,10 +727,14 @@ function sesHerramienta_(rol, inp, ctx) {
   var ce = sesCuatroEstado_(), ocupados = ce && ce.agentes ? SES_ROLES_.filter(function (k) { var a = ce.agentes[k]; return a && (a.estado === 'trabajando' || a.estado === 'durmiendo'); }) : [];
   var r = sesCon_(function (s, t) {
     var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, v.paso, null, ap);
-    if (e.ok) { s.roles[rol].parte = ctx.parte || ''; sesHist_(s, rol, inp.paso || sesPasoCorto_(v.paso), t, 'pestana'); }
+    if (e.ok) {
+      s.roles[rol].parte = ctx.parte || ''; sesHist_(s, rol, inp.paso || sesPasoCorto_(v.paso), t, 'pestana');
+      /* El plazo de este paso queda fijo desde ahora (sesVencidos_ lo usa y la fila lo dice). */
+      e.ttl = sesTtl_(sesVivos_(lat, t).length); s.roles[rol].pasos.forEach(function (p) { if (p.id === e.pid) p.ttl = e.ttl; });
+    }
     return e;
   });
-  if (r.ok) sesBitacora_([sesFila_(r.ahora, rol, r.ap, 'paso', sesPasoCorto_(v.paso), 'en cola', r.pid)]);
+  if (r.ok) sesBitacora_([sesFila_(r.ahora, rol, r.ap, 'paso', sesPasoCorto_(v.paso), 'en cola', r.pid, { hace: r.ap === 'safari' ? '' : sesHace_(lat, null, r.ap, r.ahora), ttl: r.ttl })]);
   return { ok: r.ok, id: r.id, ap: r.ap, error: r.error };
 }
 /* Lo que hizo un agente (cada herramienta que el motor aceptó): a su historial. */
@@ -712,7 +758,7 @@ function sesVencer_(ce) {
     if (ce && ce.agentes) SES_ROLES_.forEach(function (k) {   // duerme esperando un paso que ya no está
       var a = ce.agentes[k];
       if (a && a.estado === 'durmiendo' && a.espera && a.espera.que === 'pagina' && /^ps/.test(String(a.espera.ref || '')) && !s.roles[k].pasos.some(function (p) { return p.ref === a.espera.ref; }) && ahora - Number(a.espera.desde || 0) > 60000)
-        vencidos.push({ rol: k, ref: a.espera.ref, error: 'El paso de tu pestaña se perdió. Vuelve a pedirlo o usa el respaldo.' });
+        vencidos.push({ rol: k, ref: a.espera.ref, motivo: 'aparato_desconocido', error: 'El paso de tu pestaña se perdió. Vuelve a pedirlo o usa el respaldo.' });
     });
     return {};
   });
@@ -725,7 +771,8 @@ function sesVencer_(ce) {
     sesDespertar_('pagina', v.ref, { ok: false, error: v.error });
   });
   if (movidos.length) sesBitacora_(sesFilasReencolo_(r.ahora, movidos));
-  if (vencidos.length) sesBitacora_(vencidos.map(function (v) { return sesFila_(r.ahora, v.rol, v.ap || '', v.devuelta ? 'devuelta' : 'vencido', '', v.error, v.id || ''); }));
+  var ult = vencidos.length ? sesUltimos_() : {};
+  if (vencidos.length) sesBitacora_(vencidos.map(function (v) { return sesFila_(r.ahora, v.rol, v.ap || '', v.devuelta ? 'devuelta' : 'vencido', '', v.error, v.id || '', { motivo: v.motivo, hace: v.ap && v.ap !== 'safari' ? sesHace_(lat, ult, v.ap, r.ahora) : '', ttl: v.ttl }); }));
   return vencidos.length;
 }
 
@@ -790,6 +837,7 @@ function sesOp_(adm, b, rolSafari) {
     var c = CacheService.getScriptCache(), ahora0 = Date.now(), s0 = sesLeer_(), volvio = false;
     /* ¿Vuelve a latir después de estar inactivo? (para la fila «reencolado» del paso que lo esperaba) */
     if (!rolSafari) { var prev = null; try { prev = JSON.parse(c.get('ses_lat_' + ap) || 'null'); } catch (e) {} volvio = sesInactivo_({ x: prev }, 'x', ahora0); }
+    if (!rolSafari) try { c.put('ses_ult_' + ap, String(ahora0), SES_ULT_CACHE_S_); } catch (e) {}   // el último latido, 6 h (sesUltimos_)
     try { c.put('ses_lat_' + ap, JSON.stringify(rolSafari ? sesLatidoSafari_(c, rolSafari, ahora0, b) : { ts: ahora0, v: sesCorta_(b.version, 20), seguro: b.seguro === true, bandeja: Math.max(0, Math.round(Number(b.bandeja) || 0)), cada: sesCada_(s0, activos, ahora0) }), 120); } catch (e) {}
     var lat = sesLatidos_(), copia = JSON.parse(JSON.stringify(s0)), solo = rolSafari ? [rolSafari] : null;
     /* Sin el candado si no hay nada que hacer (late cada pocos segundos): solo se toma si cambia el turno o hay pasos. */

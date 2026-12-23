@@ -555,7 +555,35 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   s = c.sesNuevo_();
   const e3 = c.sesEncolar_(s, t, 'navegador', paso('leer'), 'ref-x', 'ipad'), sac = [];
   ok(c.sesCancelar_(s, 'ref-x', sac) && sac.length === 1 && sac[0].id === e3.pid && sac[0].paso === 'leer', 'sesCancelar_ junta lo que saca (para su fila «cancelado»)');
-  ok(c.SES_CAB_[c.SES_CAB_.length - 1] === 'id', 'la columna id va al final de la bitácora (las filas viejas siguen leyéndose)');
+  ok(c.SES_CAB_.slice(0, 7).join(',') === 'ts,rol,aparato,tipo,paso,resultado,id', 'las 7 columnas de siempre no se mueven: lo nuevo va al final (las filas viejas siguen leyéndose)');
+}
+
+/* 15b. Despertar, plazo y causa (Mejora de navegación, 23-dic-2026; Hub #2115). */
+{
+  const c = caja(), t = 1797600000000;
+  const paso = (acc, d) => c.sesValidarPaso_('navegador', acc, d || {}).paso;
+  ok(c.sesTtl_(0) === 90 && c.sesTtl_(1) === 90 && c.sesTtl_(2) === 90 && c.sesTtl_(3) === 135, 'el plazo es max(90 s, 45 s × aparatos vivos, 60 s)');
+  ok(c.SES_CAB_.slice(7).join(',') === 'motivo,latido_hace_s,ttl_s', 'motivo, latido_hace_s y ttl_s van al final de la bitácora');
+  /* Una parte nueva va al aparato que latió hace poco: el iPad lleva 35 s sin latir (sigue vivo, pero al fondo). */
+  const s = c.sesNuevo_(), lat = { ipad: { ts: t - 35000, cada: 20 }, iphone: { ts: t - 2000, cada: 3 } };
+  ok(c.sesVivos_(lat, t).length === 2 && c.sesCarril_(s, lat, t, 'buscador', { parte: 'p1' }, []) === 'iphone', 'una parte nueva va al aparato que latió en los últimos 30 s');
+  const lat2 = { ipad: { ts: t - 35000, cada: 20 }, iphone: { ts: t - 36000, cada: 20 } };
+  ok(c.sesCarril_(s, lat2, t, 'buscador', { parte: 'p1' }, []) === 'ipad', 'si ninguno latió en 30 s, sigue el reparto de siempre (el iPad si empatan)');
+  /* El plazo guardado en el paso manda: un paso de 135 s no se devuelve a los 100 s. */
+  const s2 = c.sesNuevo_(), e = c.sesEncolar_(s2, t, 'navegador', paso('tocar', { numero: 2 }), 'r', 'iphone');
+  s2.roles.navegador.pasos[0].ttl = 135;
+  const latV = { ipad: { ts: t + 100000, cada: 3 }, iphone: { ts: t - 5000, cada: 20 } };
+  ok(c.sesVencidos_(s2, latV, t + 100000).length === 0, 'con plazo de 135 s el paso no se devuelve a los 100 s');
+  latV.ipad.ts = t + 136000; const dv = c.sesVencidos_(s2, latV, t + 136000);
+  ok(dv.length === 1 && dv[0].devuelta && dv[0].motivo === 'sin_heartbeat' && dv[0].ttl === 135 && dv[0].id === e.pid, 'a los 136 s sale devuelta con motivo sin_heartbeat y el plazo usado');
+  const s3 = c.sesNuevo_(); c.sesEncolar_(s3, t, 'navegador', paso('leer'), 'r3', 'iphone');
+  const vj = c.sesVencidos_(s3, { ipad: { ts: t + 601000, cada: 3 }, iphone: { ts: t + 601000, cada: 3 } }, t + 601000);
+  ok(vj.length === 1 && vj[0].motivo === 'ttl_expirado' && vj[0].ttl === 600, 'el paso viejo (10 min) sale con motivo ttl_expirado');
+  const f = c.sesFila_(t, 'navegador', 'iphone', 'devuelta', '', 'x', 'ps1', { motivo: 'sin_heartbeat', hace: 97.4, ttl: 90 });
+  ok(f.motivo === 'sin_heartbeat' && f.latido_hace_s === 97 && f.ttl_s === 90, 'la fila lleva motivo, segundos sin latir y plazo');
+  const g = c.sesFila_(t, 'navegador', 'iphone', 'vencido', '', 'x', 'ps1', { motivo: '<b>texto</b>', hace: 'abc', ttl: -1 });
+  ok(!('motivo' in g) && !('latido_hace_s' in g) && !('ttl_s' in g), 'un motivo fuera de la lista cerrada o un número raro no se escribe');
+  ok(c.sesHace_({}, { iphone: t - 400000 }, 'iphone', t) === 400 && c.sesHace_({}, {}, 'iphone', t) === '', 'sin latido vivo, los segundos salen del último latido guardado; si nunca latió, vacío');
 }
 
 /* 15. Reencolo (Mejora de navegación, 15-dic-2026): inactivo a los 45 s; un «abrir» sin recoger pasa al otro aparato a los

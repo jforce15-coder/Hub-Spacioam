@@ -119,7 +119,8 @@ function tarjLimiteBueno_(l, contado, minimo) {
 /* El cuadro de pago de Promerica por columnas: el orden en que su PDF guarda el texto (comprobado con un estado de cuenta real,
    23-dic-2026, issue #1999): primero los tres montos en Q (contado, mínimo, límite) y luego los tres en US$
    («Pago al Contado Qtz.(Q) 1,111.11 Pago Mínimo * LÍMITE DE CRÉDITO 150.00 … 99,000.00 Dls.($) 22.22 15.00 Dls.($) 9,000.00»).
-   Solo con las etiquetas en orden, un solo monto antes de «Pago Mínimo» y exactamente seis hasta «Tasa de interés»; si no,
+   Solo con las etiquetas en orden, un solo monto antes de «Pago Mínimo», exactamente seis hasta «Tasa de interés» y «Dls.($)»
+   entre el 3.º y el 4.º; si no,
    null y se lee por filas. Así el contado no se toma de la fila de otra columna (el disponible al corte). Pura. */
 function tarjPromColumnas_(t) {
   var i = t.search(/pago al contado/i); if (i < 0) return null;
@@ -127,8 +128,11 @@ function tarjPromColumnas_(t) {
   r = r.slice(0, j);
   var mi = r.search(/pago m[ií]nimo/i), li = r.search(/l[ií]mite de cr[eé]dito/i);
   if (mi < 0 || li < mi || (r.slice(0, mi).match(TARJ_MONTO_RE_) || []).length !== 1) return null;
-  var n = (r.match(TARJ_MONTO_RE_) || []).map(tarjNumero_);
+  var re = new RegExp(TARJ_MONTO_RE_.source, 'g'), m, n = [], fin = [];
+  while ((m = re.exec(r))) { n.push(tarjNumero_(m[0])); fin.push([m.index, m.index + m[0].length]); }
   if (n.length !== 6 || n.some(function (x) { return x == null; })) return null;
+  /* la columna en US$ empieza en el 4.º monto: «Dls.($)» va entre el 3.º y el 4.º */
+  if (!/dls|us\$|d[oó]lares/i.test(r.slice(fin[2][1], fin[3][0]))) return null;
   return { contado: [n[0], n[3]], minimo: [n[1], n[4]], limite: [n[2], n[5]] };
 }
 /* Promerica: el texto del PDF adjunto («FECHA DE CORTE 02/01/2027 FECHA DE PAGO 25/01/2027 … Pago al Contado 1,111.11

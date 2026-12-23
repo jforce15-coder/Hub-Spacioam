@@ -60,6 +60,7 @@ ok(T.tarjLeerPromerica_('FECHA DE PAGO 25/01/2027 Pago Mínimo * 150.00 15.00') 
   ok(lim(P_COLUMNAS) === '99000/9000', '1 · Promerica por columnas, como el PDF real: el límite en Q y en US$, sin tomar el disponible al corte');
   ok(lim(P_COLUMNAS.replace('Dls.($) 9,000.00', 'Dls.($)')) !== '99000/9000' && T.tarjLeerPromerica_(P_COLUMNAS.replace('Dls.($) 22.22', 'Dls.($)')) === null,
     '2 · por columnas con un monto de menos: no se leen por columnas ni se toma el disponible al corte como contado');
+  ok(lim(P_COLUMNAS.replace('99,000.00 Dls.($) 22.22', '99,000.00 22.22')) !== '99000/9000', '2 · seis montos sin «Dls.($)» entre la columna en Q y la de US$: no se leen por columnas');
   ok(lim(P_FILA.replace('99,000.00 9,000.00', '1,111.11 22.22')) === null && lim(P_FILA.replace('99,000.00 9,000.00', '150.00 9,000.00')) === null && lim(P_FILA.replace('99,000.00 9,000.00', '99,000.00')) === null, '2 · un par igual al contado, un límite menor que lo que se debe o un solo monto: null');
   ok(lim(P_FILA.replace('Límite de crédito 99,000.00 9,000.00', 'Límite de crédito Qtz.(Q) 99,000.00 Dls.($) 9,000.00')) === '99000/9000', '1 · con las monedas entre la etiqueta y los montos');
   ok(T.tarjLeerBac_(BAC).credito === undefined && T.TARJ_BANCOS_.map(x => !!x.credito).join() === 'false,true', '1 · BAC no trae el límite: ese lo escribe Juan'); }

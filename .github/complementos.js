@@ -76,7 +76,7 @@ const mudos = { AGENTE_PLAZO_: 0, agCerrarTurno_: (a, f) => ({ respuesta: f, hec
   empieza(JUAN, PED); empieza(JUAN, 'Revisa las llegadas de mañana y el código de Brunelo');
   const leer = ['dime las llegadas de hoy', 'dame el código de Brunelo', 'me dices las llegadas', 'el clima', 'cuéntame cómo vamos', '¿Qué hora es en Madrid?', 'cuánto falta para el vuelo', 'gracias', 'las llegadas de hoy', 'muéstrame la agenda', 'cómo va todo', 'los pendientes', 'necesito el código del apartamento', 'quiero saber quién llega', 'busca el teléfono de recepción', '¿ya llegó el huésped?', 'repite eso', 'me das la ruta', 'oye, dime el código', 'buenos días', 'qué torre es', 'eso es todo', 'cuál es el apartamento de Ana', '¿la entrada es a las 3?', 'léeme los mensajes', 'me puedes decir el clima'];
   const lentas = leer.filter(t => ctx.complPuede_(JUAN, t)); ok(!lentas.length, '3 · ' + leer.length + ' frases de leer o de charla, ninguna por el camino lento' + (lentas.length ? ': ' + lentas.join(' · ') : ''));
-  const dar = ['El apartamento es el 1204', 'es el 1204', 'doce cero cuatro', 'es doce cero cuatro', 'torre norte', '¿le agregas que es el 1204?', 'agrégale que es para dos', 'cámbiale la hora a las 9', 'que sea a las nueve', 'corrígelo, son dos', 'ya averigüé el número, 1204', 'se me olvidó decirte la torre', 'queda en la torre 2', 'el 1204', 'es para Pilar', '¿me le sumas la torre norte?'];
+  const dar = ['El apartamento es el 1204', 'es el 1204', 'doce cero cuatro', 'es doce cero cuatro', 'torre norte', '¿le agregas que es el 1204?', 'agrégale que es para dos', 'cámbiale la hora a las 9', 'que sea a las nueve', 'corrígelo, son dos', 'ya averigüé el número, 1204', 'se me olvidó decirte la torre', 'queda en la torre 2', 'el 1204', 'es para Pilar', '¿me le sumas la torre norte?', 'no lo mandes todavía', 'espera', 'cancela eso', 'detente', 'muéstramelo antes', 'mejor no', 'corrige la hora'];
   const perdidas = dar.filter(t => !ctx.complPuede_(JUAN, t)); ok(!perdidas.length, '3 · ' + dar.length + ' datos o ajustes, todos a quien los puede sumar' + (perdidas.length ? ': falta ' + perdidas.join(' · ') : ''));
   ok(ctx.spEstado_(JUAN, 'Crea una tarea de limpieza para mañana a las 10') === null && !buzon().length, '3 · un pedido nuevo sigue su camino y no se le suma a otro');
   ok(/es un pedido nuevo/.test(ctx.complBloque_(JUAN)) && /Si dudas, pregunta en una frase/.test(ctx.complBloque_(JUAN)), '3 · la regla dice cuándo es nuevo y que pregunte si duda');
@@ -127,9 +127,28 @@ const mudos = { AGENTE_PLAZO_: 0, agCerrarTurno_: (a, f) => ({ respuesta: f, hec
     trabaja('es el 1204', fondo);
     const pasa = ['mensaje_personal', 'programar_mensaje', 'avisar_aterrizaje', 'cerrar_encargo', 'grow_agendar_visita', 'crear_tarea', 'sumar_a_pedido'].filter(n => { const r = herr(n, { persona: 'Ana', texto: 'hola', fecha: '2026-12-24' }); return !(r && r.falta_confirmar); });
     ok(!pasa.length, '7 · y las herramientas sin freno propio se frenan de verdad en agEjecutar_' + (pasa.length ? ': pasa ' + pasa.join(' · ') : ''));
-    ctx.envioFreno_(JUAN); const r = ctx.envioFondoCerrar_({ respuesta: 'Listo.' }); ok(/¿Lo envío\?/.test(r.respuesta) && r.sin_si && !ctx.ENVIO_TARDE_, '7 · al cerrar pregunta «¿Lo envío?» y la marca se apaga');
+    const r = ctx.envioFondoCerrar_({ respuesta: 'Listo.' }); ok(/¿Lo envío\?/.test(r.respuesta) && r.sin_si && !ctx.ENVIO_TARDE_, '7 · al cerrar pregunta «¿Lo envío?» y la marca se apaga');
   }
   trabaja('es el 1204', false, true); ok(ctx.VOZID_FONDO_VOZ_ === true && /ENVIO_TARDE_/.test(sacar(lee('vozid.js'), 'vozIdFreno_')), '7 · si vino de una llamada, Voice ID mira, también sin guardia');
+  /* «Mejor no lo mandes» mientras la IA piensa: la herramienta de esa misma vuelta, con el bucle y agEjecutar_ de verdad. */
+  const carrera = (nombre, fondo, llega, leer) => {
+    limpia(); const id = empieza(JUAN, ORD); if (fondo) ctx.envioFondoPoner_([ORD]); ctx.ORBITA_ACTUAL_ = { email: JUAN.email, ids: [id] }; ctx.AGENTE_CANAL_ = 'segundo_plano'; ctx.AGENTE_TEXTO_ = ORD;
+    let n = 0, visto = '', marca; const real = ctx.agEjecutar_, ps = ctx.PropertiesService;
+    Object.assign(ctx, mudos, { claudeTools_: (m, sy, msgs) => { if (++n > 1) { visto = JSON.stringify(msgs); return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Listo.' }] }; }
+      if (llega) props.COMPLEMENTOS = JSON.stringify([{ orb: id, email: JUAN.email, pedido: ORD, dato: 'mejor no lo mandes', voz: 1, t: reloj }]);
+      if (leer) ctx.PropertiesService = { getScriptProperties: () => { throw new Error('no se pudo leer'); } };
+      return { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't', name: nombre, input: {} }] }; },
+      agEjecutar_: (a, nom, inp) => { marca = { tarde: ctx.ENVIO_TARDE_, voz: ctx.VOZID_FONDO_VOZ_, sale: !ctx.envioNotaFreno_(nom, inp) && !ctx.envioFreno_(JUAN) }; ctx.PropertiesService = ps; return { ok: true }; } });
+    try { bucleReal(JUAN, 'sys', [{ role: 'user', content: ORD }], [], { hechas: [] }, 0, false); } finally { ctx.agEjecutar_ = real; ctx.PropertiesService = ps; }
+    return Object.assign(marca, { visto });
+  };
+  for (const fondo of [true, false]) for (const h of ['escribir_a_equipo', 'mensaje_personal']) { const c = carrera(h, fondo, true); ok(!c.sale && c.voz && c.visto.includes('mejor no lo mandes'), '7 · llega «mejor no lo mandes» mientras piensa (' + h + (fondo ? '' : ', sin guardia') + '): esa misma herramienta no envía, Voice ID mira y el dato entra en la vuelta que sigue'); }
+  ok(carrera('escribir_a_equipo', true, false).sale, '7 · sin dato nuevo, la herramienta corre como siempre');
+  ok(!carrera('escribir_a_equipo', true, false, true).sale, '7 · si el buzón no se puede leer, se frena');
+  ok(!carrera('buscar_reservas', true, true).tarde, '7 · una herramienta de solo mirar no lee el buzón ni se frena');
+  { limpia(); const i = empieza(JUAN, ORD); ctx.envioFondoPoner_([ORD]); ctx.ORBITA_ACTUAL_ = { email: JUAN.email, ids: [i] }; ctx.AGENTE_CANAL_ = 'segundo_plano'; ctx.AGENTE_TEXTO_ = ORD; let guardado = null;
+    Object.assign(ctx, mudos, { claudeTools_: () => { props.COMPLEMENTOS = JSON.stringify([{ orb: i, email: JUAN.email, pedido: ORD, dato: 'mejor no lo mandes', t: reloj }]); return null; }, iaSinCerebro_: () => { guardado = [ctx.AGENTE_TEXTO_, ctx.ENVIO_TURNO_]; return 'x'; } });
+    bucleReal(JUAN, 'sys', [{ role: 'user', content: ORD }], [], { hechas: [] }, 0, false); ok(guardado[0].includes('mejor no lo mandes') && guardado[1] === '', '7 · y si la IA se cae en esa vuelta, a su cola va con el dato y sin el sí'); }
   /* La cola de la llamada de verdad: el trabajo se cae después de recoger el dato. */
   limpia(); const id = empieza(JUAN, ORD); suma(JUAN, id, 'es el 1204', 'es el 1204', true); let dentro = '', salida = null;
   Object.assign(ctx, { opFilas_: () => [], spSalida_: (a, o) => { salida = { o, marca: ctx.ENVIO_TARDE_ }; }, vozEnvioFallo_() {}, opAgente_: () => { ctx.complEntra_([{ role: 'user', content: 'a' }], {}); dentro = ctx.ENVIO_TARDE_; throw new Error('se cayó'); } });
@@ -162,7 +181,7 @@ const mudos = { AGENTE_PLAZO_: 0, agCerrarTurno_: (a, f) => ({ respuesta: f, hec
 /* 9 · Conectado, y cuánto pesa en la ficha. */
 {
   const ag = lee('agente.js'), vz = lee('voz.js'), sec = sacar(vz, 'vozSecretaria_');
-  ok(/complBloque_\(adm\)/.test(sacar(ag, 'opAgente_')) && (sacar(ag, 'opAgenteBucle_').match(/complEntra_\(/g) || []).length === 2, '9 · el turno trae la lista y el bucle mira el buzón antes de pensar y antes de cerrar');
+  ok(/complBloque_\(adm\)/.test(sacar(ag, 'opAgente_')) && (sacar(ag, 'opAgenteBucle_').match(/complEntra_\(/g) || []).length === 3, '9 · el turno trae la lista y el bucle mira el buzón antes de pensar, si la IA se cae y antes de cerrar');
   ok(sec.indexOf('spEstado_(') < sec.indexOf('vozSecEncolar_(') && /!spE && !puedeCompl && [^\n]*segundo_plano[^\n]*vozSecEncolar_/.test(sec) && /palabras: function \(\) \{ return envioPalabrasLlamada_/.test(sec), '9 · en la llamada, el modo segundo_plano mira primero si es algo que ya sigue');
   ok(/complFicha_\(admI\)/.test(sacar(vz, 'vozInicio_')) && /complSobrante_\(adm\.email, orbs, r\.fallo\)/.test(sacar(lee('segundoplano.js'), 'spSalida_')) && /complRevisar_\(\)/.test(lee('Código.js')) && /complPuede_\(/.test(sacar(lee('vozfluida.js'), 'calleRapidaNucleo_')) && /complChico_\(/.test(lee('vozchico.js')), '9 · la ficha, la salida, la pasada por minuto, la voz rápida y el Hub chico');
   const fm = sacar(lee('vozfluida.js'), 'fluidaModelo_'); ok(fm.indexOf('FLUIDA_CORTE_') < fm.indexOf('complChico_('), '9 · el modelo rápido de la voz lo ve después del corte de la caché');

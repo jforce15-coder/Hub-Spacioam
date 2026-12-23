@@ -221,10 +221,12 @@ var ENVIO_TARDE_CORRE_ = { explicar_en_pagina: 1 };   // la página o el reporte
 function envioAjenoTurno_() { return ENVIO_TARDE_ || (envioArmadaTurno_() ? ENVIO_POR_ARMADA_ : envioEsNotaTurno_() ? ENVIO_POR_NOTA_ : ''); }
 var ENVIO_NOTA_CON_FRENO_ = { enviar_a_huesped: 1, escribir_a_equipo: 1, responder_correo: 1, enviar_correo: 1, encargar_conversacion: 1 };   // su freno guarda el borrador (envioFreno_, envioFrenoPregunta_)
 var ENVIO_NOTA_ESCRIBEN_ = { mensaje_personal: 1, programar_mensaje: 1, avisar_aterrizaje: 1, cerrar_encargo: 1, grow_agendar_visita: 1, dar_acceso_mi_ayudante: 1, decidir_propuestas: 1, unir_cambio: 1 };   // una herramienta nueva que le escriba a alguien va aquí
+var ENVIO_NOTA_MENSAJE_ = { mensaje_personal: 1, programar_mensaje: 1, avisar_aterrizaje: 1 };
 function envioNotaFreno_(nombre, inp) {
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_ && !ENVIO_TARDE_) return null;
   if (ENVIO_TARDE_ ? ENVIO_NOTA_CON_FRENO_[nombre] || ENVIO_TARDE_CORRE_[nombre] || herrSoloLee_(nombre, inp) : ENVIO_NOTA_CON_FRENO_[nombre] || !(ENVIO_NOTA_ESCRIBEN_[nombre] || (inp && (inp.confirmado || inp.aplicar)))) return null;
   var por = envioAjenoTurno_(); if (!por) return null;
+  if (ENVIO_NOTA_MENSAJE_[nombre] && (ENVIO_FONDO_ || ENVIO_TARDE_)) ENVIO_FONDO_FRENOS_.push(por);   // por detrás, «¿Lo envío?» lo pone el código (envioFondoCerrar_)
   return { ok: false, falta_confirmar: true, error: 'Todavía NO se hizo (' + por + '). Dile a Juan qué harías, a quién y con qué texto, y pregúntale si lo haces. Nunca digas que ya salió.' };
 }
 /* El freno de las herramientas que envían: '' = puede salir; si no, el porqué (para la nota a Alma). adm: quien habla. */

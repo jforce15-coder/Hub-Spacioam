@@ -75,12 +75,13 @@ function complChico_(adm) {
    que no lo pueden sumar. Pedir algo de leer («dime las llegadas», «el clima») sigue por el camino rápido. La tabla de
    frases está en el check. Lo que no se reconoce aquí todavía lo decide el modelo, con la lista delante. */
 var COMPL_AJUSTA_RE_ = /\b(?:agreg|anad|sum|corrig|cambi|quit|pon)[a-z]*(?:l[eoa]s?)\b|\bl[eoa]s? (?:agreg|anad|sum|corrig|cambi|quit|pon)[a-z]+\b|\bque (?:sea|sean|vaya|vayan)\b|\ben vez de\b|\bme (?:falto|equivoque)\b|\bse me (?:olvido|paso)\b|\bya (?:averigue|encontre|tengo) (?:el|la|los|las)\b/;
+var COMPL_PARA_RE_ = /^(?:(?:y|oye|alma|pero|ya|mejor) )*(?:no (?:se )?(?:l[eoa]s? )?(?:mand|envi|escrib|hag)[a-z]+|espera(?:te|me)?|detente|corrige|cancel(?:a (?:eso|esto|ese|esta?)|alo|ala)|(?:muestra|ensena)(?:me)?l[oa]s? (?:antes|primero))\b|^mejor no\b/;   // «no lo mandes todavía», «espera», «cancela eso»: también es para lo que sigue
 var COMPL_LEE_RE_ = /^(?:(?:y|oye|alma|a|bueno|por favor|porfa) )*(?:que|cual|cuales|cuando|como|quien|quienes|donde|cuanto|cuantos|cuanta|cuantas|hay|tienes|tenemos|dime|dame|diga|cuentame|muestrame|ensename|leeme|lee|recuerdame|repite|repiteme|busca|buscame|revisa|revisame|resume|resumeme|explicame|(?:me|nos) (?:dices|das|cuentas|puedes|lees|muestras|repites|recuerdas|buscas|revisas|explicas)|puedes|podrias|quiero (?:saber|ver)|necesito (?:saber|ver|el|la|los|las)|gracias)\b/;
 var COMPL_ES_RE_ = /\b(?:es|son|era|eran|sera|queda|quedan|se llama) (?:(?:el|la|los|las|en|a|al|para|del|de la) |[a-z]?\d)/;
 function complPuede_(adm, texto) {
   var n = complNorm_(texto); if (!n) return false;
   var curso = complCurso_(adm); if (!curso.length) return false;
-  if (COMPL_AJUSTA_RE_.test(n)) return true;
+  if (COMPL_AJUSTA_RE_.test(n) || COMPL_PARA_RE_.test(n)) return true;
   if (/\?/.test(n) || COMPL_LEE_RE_.test(n)) return false;
   if (COMPL_ES_RE_.test(n) || new RegExp('\\b(?:es|son|era|queda) ' + COMPL_NUM_ + '\\b').test(n)) return true;
   var p = complPalabras_(n); if (!p.length || p.length > 5 || /^(?:(?:el|la|los|las|mi|mis) )?(?:clima|llegadas|salidas|agenda|pendientes|ruta|tareas|codigo|mensajes|correos|reservas|noticias|pagos)\b/.test(n)) return false;
@@ -155,6 +156,18 @@ function complEntra_(msgs, ctx, cerrar) {
   else ul.content = (Array.isArray(ul.content) ? ul.content : [{ type: 'text', text: String(ul.content || '') }]).concat([b]);
   if (ctx) ctx.webBusco = true;   // lo que haga depende de algo que el pedido no decía: no se aprende como receta
   return true;
+}
+
+/* Antes de cada herramienta del trabajo por detrás (opAgenteBucle_): el dato que llegó mientras la IA pensaba («mejor no lo
+   mandes») también le quita el sí a la de esta misma vuelta; se recoge en la que sigue. Solo en las que actúan, y es una sola
+   lectura. Si el buzón no se puede leer, se frena. */
+function complAntes_(nombre, inp) {
+  var a = ORBITA_ACTUAL_; if (!a || !(a.ids || []).length || ENVIO_TARDE_ || herrSoloLee_(nombre, inp)) return;
+  try {
+    var mios = JSON.parse(PropertiesService.getScriptProperties().getProperty('COMPLEMENTOS') || '[]').filter(function (c) { return c.email === a.email && a.ids.indexOf(c.orb) >= 0 && !c.tomado; });
+    if (!mios.length) return;
+    ENVIO_TARDE_ = ENVIO_POR_COMPL_; if (mios.some(function (c) { return c.voz; })) VOZID_FONDO_VOZ_ = true;
+  } catch (e) { console.error('complAntes_: ' + e); ENVIO_TARDE_ = 'no pude revisar si agregaste algo a este pedido'; }
 }
 
 /* ── Nunca perdido ── */

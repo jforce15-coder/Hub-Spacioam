@@ -468,10 +468,15 @@ function autoResuelve_(pregunta, auto) {
     .some(pr => pr[0].test(p) && pr[1].test(a));
 }
 /* Turno pendiente del huésped: sus últimos mensajes seguidos, ignorando los automáticos que cayeron después.
-   Un automático solo cuenta como respuesta si entrega lo que el huésped pidió. */
+   Un automático solo cuenta como respuesta si entrega lo que el huésped pidió.
+   La contención (el aviso de urgencia de Alma, esContencion_) nunca es una respuesta: sale enseguida, armada con el hilo
+   de antes, y lo que el huésped escribió mientras Alma la preparaba quedaba antes de ella en el hilo y se cerraba solo
+   («omitido: el equipo ya respondió»; 23-dic-2026). Ahora ese turno sigue pendiente y se clasifica con
+   CONTENCION_YA_ENVIADA: si solo insiste es SILENCIO; si trae algo nuevo, se atiende. Lo revisa .github/contencion-turno.js. */
 function turnoPendiente_(hilo) {
   let i = hilo.length - 1; const autos = [];
-  while (i >= 0 && hilo[i].tipo !== 'guest' && hilo[i].auto) { autos.unshift(hilo[i]); i--; }
+  const contencion = m => typeof esContencion_ === 'function' && esContencion_(m.texto);
+  while (i >= 0 && hilo[i].tipo !== 'guest' && (hilo[i].auto || contencion(hilo[i]))) { if (hilo[i].auto) autos.unshift(hilo[i]); i--; }
   if (i < 0 || hilo[i].tipo !== 'guest') return { pendiente: false, turno: [], autos: autos };
   /* El turno son sus mensajes seguidos, pero un hueco de más de 12 h lo corta: un "Hola" de hoy no revive una pregunta de hace días. */
   let j = i; while (j >= 0 && hilo[j].tipo === 'guest' && (j === i || new Date(hilo[j + 1].created) - new Date(hilo[j].created) < 12 * 3600000)) j--;
@@ -1593,6 +1598,10 @@ function contexto_(resId, hilo, modo) {
   if (ctx.canal === 'whatsapp') ctx.instrucciones = (ctx.instrucciones || '') + '\n· Este turno llegó por WhatsApp, no por la plataforma de la reserva. Responde como en WhatsApp: breve, cálido, párrafos cortos, sin despedidas largas ni firma.';
   return ctx;
 }
+/* ¿Ya le mandamos la contención hace poco? Una sola cuenta para la plataforma y para WhatsApp (CONTENCION_YA_ENVIADA). */
+function contencionReciente_(hilo) {
+  return (hilo || []).some(m => m.tipo !== 'guest' && esContencion_(m.texto) && Date.now() - new Date(m.created).getTime() < cfg_('CONTENCION_HORAS') * 3600000);
+}
 function contextoWA_(convId, hilo, modo) {
   let turno = turnoPendiente_(hilo).turno;
   if (!turno.length) { let k = hilo.length - 1; while (k >= 0 && hilo[k].tipo === 'guest') k--; turno = hilo.slice(k + 1); }
@@ -1610,7 +1619,7 @@ function contextoWA_(convId, hilo, modo) {
     momento: 'sin reserva: persona que escribe por WhatsApp (posible huésped futuro, proveedor u otro)',
     disponibilidad: null, conocimiento: conocimiento_('*'), reservaConfirmada: false, formStatus: 'pendiente',
     texto: turno.map(m => m.texto).join('\n'), fotos: [].concat.apply([], turno.map(m => m.fotos || [])),
-    equipoActivo: equipoActivo_(hilo, ''), contencionReciente: false,
+    equipoActivo: equipoActivo_(hilo, ''), contencionReciente: contencionReciente_(hilo),   // también por WhatsApp: si no, el turno que siguió pendiente tras la contención pedía otra (turnoPendiente_)
     ultimosNuestros: hilo.filter(m => m.tipo !== 'guest').slice(-3).map(m => m.texto),
     yaSaludado: hilo.some(m => m.tipo !== 'guest' && !m.auto && Date.now() - new Date(m.created).getTime() < 24 * 3600000),   // saludo solo una vez (Juan, 3-nov)
     ultimoGuestAt: turno.length ? turno[turno.length - 1].created : '',
@@ -1665,7 +1674,7 @@ function contextoHosp_(resId, hilo, modo) {
     texto: turno.map(m => m.texto).join('\n'),
     fotos: [].concat.apply([], turno.map(m => m.fotos || [])),
     equipoActivo: equipoActivo_(hilo, codigo),
-    contencionReciente: hilo.some(m => m.tipo !== 'guest' && esContencion_(m.texto) && Date.now() - new Date(m.created).getTime() < cfg_('CONTENCION_HORAS') * 3600000),
+    contencionReciente: contencionReciente_(hilo),
     ultimosNuestros: hilo.filter(m => m.tipo !== 'guest' && !m.auto).slice(-3).map(m => m.texto),
     /* Saludo (Juan, 3-nov): «Hola, <nombre>» solo en el primer mensaje personal; los automáticos de Hospitable no cuentan.
        Si ya le escribimos en persona en las últimas 24 h, se responde directo, sin saludo ni nombre al inicio. */

@@ -1364,6 +1364,9 @@ jobs:
       - name: Modelos nuevos con interruptor por función, apagados de fábrica y sin nada que el modelo rechace (dobles)
         # 23-dic-2026: temperature, thinking apagado y obligar una herramienta dan error 400 en los modelos nuevos.
         run: node .github/modelo-nuevo.js apps-script
+      - name: Modelo Alma - el puntaje por función, solo Claude donde hay huéspedes, el último dato bueno y nada de Artificial Analysis fuera del Hub (dobles)
+        # 23-dic-2026 (Juan: un puntaje propio con 4 fuentes). Decisión 182 (docs/decisiones/182-modelo-alma.md)
+        run: node .github/modelo-alma.js apps-script
       - name: Saludos grabados con la voz nivelada, una exclamación como mucho y solo al saludar, ningún tono con picos (dobles)
         # 27-nov-2026: Juan aprobó la voz nivelada («A»); los tonos alegre y juguetón tenían poca estabilidad y mucho style.
         run: node .github/saludos-nivelados.js apps-script

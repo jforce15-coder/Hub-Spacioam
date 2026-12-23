@@ -39,6 +39,8 @@ Ya regía la Decisión 099: solo una decisión sale sola, una a la vez, y cerrar
 - Esto cambia una parte de la Decisión 092: la ventanita (A) ya no cuelga debajo de la isla, crece desde ella; el que
   cuelga es el banner (B). Sigue siendo una hoja (data-sa-hoja), nunca un aviso que se aparta de la roca.
 
+- **Nota (18-dic-2026):** la Decisión 144 pone B dentro de la Tarjeta de la hora en el inicio, sin el hueco de Alma ni data-sa-hoja; en las demás pantallas (y con la barra apartada) sigue colgando de la isla. Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md)
+
 ## Por qué
 Cada momento pide algo distinto: en una reunión, nada que interrumpa; en el día a día, enterarse sin que tape; y para
 decidir, ver más. Si la forma la decide una sola regla con su tabla, la página y la app no se contradicen y un cambio se

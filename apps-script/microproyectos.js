@@ -17,7 +17,7 @@
    los ajustes lo heredan salvo que Juan o Alma digan otro, y la tarjeta lo muestra como chip. Filas viejas: complejo.
    «Súbelo» (microSubir_) vuelve a mandar el más reciente como complejo, con su historial, como ajuste del mismo. */
 
-var MICRO_CAB_ = ['id', 'nombre', 'estado', 'creado', 'actualizado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ajustes', 'ultima_pregunta', 'opciones', 'parte', 'unido', 'nivel', 'tema_id', 'esfera', 'area', 'origen', 'que_falta', 'quien_espera', 'donde', 'guion', 'prueba', 'accion'];   // accion: lo que se le pide a Juan en una tarjeta inteligente (pregunta con opciones, pasos o qué revisar; registro.js, 15-dic-2026); tema_id: temas.js (#526); esfera…donde: Registro de proyectos (registro.js; Juan, 24-nov-2026); guion y prueba: Pruebas guiadas (pruebaguiada.js, #1063)
+var MICRO_CAB_ = ['id', 'nombre', 'estado', 'creado', 'actualizado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ajustes', 'ultima_pregunta', 'opciones', 'parte', 'unido', 'nivel', 'tema_id', 'esfera', 'area', 'origen', 'que_falta', 'quien_espera', 'donde', 'guion', 'prueba', 'accion', 'relevo'];   // relevo: por dónde va Claudio y qué cerebro lo tiene (claudiorelevo.js) · accion: lo que se le pide a Juan en una tarjeta inteligente (pregunta con opciones, pasos o qué revisar; registro.js, 15-dic-2026); tema_id: temas.js (#526); esfera…donde: Registro de proyectos (registro.js; Juan, 24-nov-2026); guion y prueba: Pruebas guiadas (pruebaguiada.js, #1063)
 var MICRO_ABIERTO_DIAS_ = 7;   // un microproyecto unido o cerrado sigue «abierto» para ajustes 7 días
 var MICRO_ESTADOS_ = { trabajo: 'en trabajo', pregunta: 'Claude pregunta', listo: 'listo para unir', unido: 'unido', cerrado: 'cerrado' };
 var MICRO_VACIAS_ = ('para como esta este esto estos estas tambien ademas cuando donde porque quiero quieres puedes puede ' +
@@ -41,6 +41,7 @@ function microDe_(r, fila) {
   try { o.guion = o.guion ? JSON.parse(String(o.guion)) : null; } catch (e) { o.guion = null; }   // la prueba: { pasos, necesita, minutos, build } (pruebaguiada.js)
   try { o.prueba = o.prueba ? JSON.parse(String(o.prueba)) : null; } catch (e) { o.prueba = null; }   // cómo le fue: { estado, id, paso, fallidos, micro, … }
   try { o.accion = o.accion ? JSON.parse(String(o.accion)) : null; } catch (e) { o.accion = null; }   // tarjeta inteligente: { preguntas, pasos, url, revisar, pasa, si_no } (registro.js · regAccion_)
+  try { o.relevo = o.relevo ? JSON.parse(String(o.relevo)) : null; } catch (e) { o.relevo = null; }
   o.parte = Number(o.parte) || 1;
   o.nivel = claudeNivel_(o.nivel);   // filas viejas (sin nivel): complejo
   o.creado = Number(o.creado) || 0; o.actualizado = Number(o.actualizado) || o.creado;
@@ -83,12 +84,16 @@ function microGuardar_(m) {
   var v = MICRO_CAB_.map(function (k) {
     if (k === 'ajustes') return microAjustesJson_(m.ajustes);
     if (k === 'opciones') return JSON.stringify((m.opciones || []).slice(0, 5));
+    if (k === 'relevo') return '';
     if (k === 'ultima_pregunta') return String(m.ultima_pregunta || '').slice(0, 3000);
     if (k === 'guion' || k === 'prueba' || k === 'accion') return m[k] ? JSON.stringify(m[k]).slice(0, 45000) : '';
     return m[k] == null ? '' : m[k];
   });
   var sh = microHoja_();
-  if (m.fila) sh.getRange(m.fila, 1, 1, MICRO_CAB_.length).setValues([v]);
+  /* «relevo» es la última columna y aquí no se toca: esta fila pudo leerse antes de que otro cerebro anotara por dónde va. La escribe
+     solo claudioRelevoEscribir_ (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
+  var sinRelevo = MICRO_CAB_.indexOf('relevo');
+  if (m.fila) sh.getRange(m.fila, 1, 1, sinRelevo).setValues([v.slice(0, sinRelevo)]);
   else { sh.appendRow(v); m.fila = sh.getLastRow(); }
   try { pcSucio_(true); } catch (e) {}   // Pendientes y Notificaciones lo ven en su próxima consulta (pendcache.js)
   /* Unido (o cerrado) es su resultado: su tema se cierra con eso (temas.js). */
@@ -191,20 +196,18 @@ function microComoSeguir_(m, segunda, prAnterior) {
   if (m.ajustes.length > 1) return 'Claude ya empezó este microproyecto pero todavía no dejó rama ni PR: búscalos por el issue antes de empezar otra rama. No abras otro issue.';
   return 'Es un microproyecto nuevo: trabájalo en una rama nueva con su PR.';
 }
-/* LA FORMA DE RESPONDER A JUAN (Juan, 18-dic-2026: «me estás repitiendo y repitiendo el mismo texto múltiples veces…
-   algunos se van quedando como en ejecución y nunca tenemos un update»). La única copia en el código de la regla para lo
-   que Claudio le escribe en texto (el detalle de su respuesta, en el hilo de Claudio); .github/claudio/instrucciones.md
-   lleva la misma y .github/forma-de-responder.js revisa que las dos digan lo mismo y que nadie vuelva a pedir «En cola».
-   Lo de «nada se queda callado 24 h» no es prosa: lo hace la revisión diaria del registro (registroquieto.js).
-   Decisión 128 (docs/decisiones/128-la-forma-de-responder-a-juan.md) */
-var CLAUDIO_FORMA_JUAN_ = 'FORMA DE RESPONDER A JUAN (Decisión 128): ' +
+/* Cómo le responde Claudio a Juan: la misma lista, palabra por palabra, que la sección 5 de claudio/CLAUDIO.md (la fuente; lo
+   revisa .github/un-solo-claudio.js). Aquí la usa el hilo de Claudio en la app, que no puede leer el repo.
+   Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
+var CLAUDIO_FORMA_JUAN_ = 'FORMA DE RESPONDER A JUAN: ' +
   '1) Solo lo nuevo: trae únicamente lo que cambió; nunca repitas tarjetas, listas ni enlaces que no cambiaron. ' +
   '2) Sin lista «En cola»: lo abierto vive en el registro de proyectos (hub.spacioam.com/alma/proyectos.html). ' +
   '3) Pedido nuevo: una línea «Anotado: X»; se vuelve a nombrar solo cuando avanza, se traba o necesita a Juan. ' +
   '4) Cada decisión se pregunta UNA vez y queda en el Centro de mando; como mucho una pregunta abierta por respuesta. ' +
   '5) De 5 a 10 líneas si no hay nada grande; tarjetas «Proyecto › Subproyecto» breves: Qué pasaba → Qué hice → Qué necesito. ' +
-  '6) Nunca prometas «va en un PR» sin lanzarlo en ese mismo turno.';
-var MICRO_RESPONDER_ = CLAUDIO_FORMA_JUAN_ + ' ' +
+  '6) Nunca prometas «va en un PR» sin lanzarlo en ese mismo turno. ' +
+  '7) Cada enlace abre justo donde se hace la acción. Al final, siempre «Acciones».';
+var MICRO_RESPONDER_ = 'Si al avisar «empecé» Alma responde que la llave no vale, espera 1 minuto y prueba otra vez; si sigue igual, para sin cambiar nada: otra sesión ya tomó este pedido. ' +
   'Al responder a Alma (respuesta_url) manda también «rama» (el nombre de tu rama) y el enlace del PR en «enlaces»: ' +
   'así el siguiente ajuste sigue en el mismo PR. Si preguntas algo, pon las opciones como viñetas «• » debajo de la pregunta (2 a 5, cortas): Juan las toca como botones. ' +
   'Si Juan tiene que hacer algo él (abrir una página, copiar o pegar algo, tocar Permitir, ir a una pantalla de la app, elegir entre diseños con capturas, revisar una captura), mándalo en «acciones» (hasta 5, en orden): ' +
@@ -236,6 +239,15 @@ function microPrTermino_(m) {
   return !!(i && (i.estado === 'unido' || i.estado === 'cerrado'));
 }
 
+/* Su PR ya se unió: lo nuevo es la «segunda parte», con rama y PR nuevos. Lo usan el pedido recién hecho y el que esperó su turno
+   (paraClaudeArmarFila_). Devuelve el PR anterior, o null si no toca. */
+function microSegundaParte_(m, id) {
+  if (!microPrTermino_(m)) return null;
+  var pr = m.pr; m.parte = (Number(m.parte) || 1) + 1; m.pr = ''; m.rama = ''; m.unido = ''; m.estado = MICRO_ESTADOS_.trabajo;
+  try { claudioRelevoNuevaParte_(m.id, id); } catch (e) { console.error('claudioRelevoNuevaParte_: ' + e); }
+  return { pr: pr };
+}
+
 /* ── Claude respondió (paraClaudeRespuesta_): su respuesta entra al historial y cambia el estado ── */
 function microRespuesta_(id, b, texto) {
   var m = microLeer_(id); if (!m) return null;
@@ -250,7 +262,8 @@ function microRespuesta_(id, b, texto) {
     var cuerpo = String(b.detalle || '').trim(), op = chatOpciones_(cuerpo) || chatOpciones_(String(b.voz || '') + '\n' + cuerpo);
     m.estado = MICRO_ESTADOS_.pregunta;
     m.ultima_pregunta = (estado === 'fallo' ? 'Claudio no pudo: ' : '') + (op && op.pregunta ? op.pregunta : String(b.voz || cuerpo).trim()).slice(0, 600);
-    m.opciones = op && estado === 'pregunta' ? op.opciones.slice(0, 5) : [];
+    m.opciones = op && op.opciones.length >= 2 ? op.opciones.slice(0, 5) : [];
+    if (m.opciones.length >= 2) m.ultima_pregunta = m.ultima_pregunta.replace(/^Claudio no pudo: /, '');   // trae opciones: es una pregunta, no un fallo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   } else {
     m.ultima_pregunta = ''; m.opciones = [];
     m.estado = m.pr && !microPrTermino_(m) ? MICRO_ESTADOS_.listo : m.pr ? MICRO_ESTADOS_.unido : MICRO_ESTADOS_.cerrado;
@@ -304,6 +317,7 @@ function microSiSueltoConOpciones_(m, texto) {
   if (!/^(si|no|ok|dale|va)$/.test(t)) return false;
   return !ops.some(function (o) { return chatNorm_(o) === chatNorm_(texto); });
 }
+var MICRO_ARMADA_NOTA_ = '\n(Juan tocó esta opción, pero la redactó un modelo: dice qué camino seguir, pero no aprueba borrar datos, pagar, cambiar llaves o permisos ni escribirle a terceros. Si hace falta algo de eso, pregúntaselo con sus palabras.)';
 /* Juan responde a lo que Claude preguntó (botón de opción o «Responder» en Pendientes, o la opción en su chat):
    es un ajuste del mismo microproyecto y sale directo a Claude con el historial (el toque ya es su «sí»). */
 function microResponder_(adm, id, texto, o) {
@@ -312,8 +326,10 @@ function microResponder_(adm, id, texto, o) {
   texto = String(texto || '').trim(); if (!texto) return { ok: false, error: 'faltan datos' };
   if (microEsSubelo_(texto)) return microSubir_(adm, m, o);   // «Súbelo» en la tarjeta: lo mismo, pero con Opus
   var q = m.ultima_pregunta;
+  /* La opción que redactó un modelo no le llega a Claudio como palabra de Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+  var armada = typeof decisionEsArmada_ === 'function' && decisionEsArmada_(decisionMicroCtx_(m), texto);
   var r = paraClaudeCrear_(adm, { micro: m.id, titulo: m.nombre, app: 'Otro', tipo: 'mejora', prioridad: 'normal', sinChat: !!o.sinChat, nivel: o.nivel || '',
-    que_quiere: (q ? 'Juan responde a tu pregunta («' + q + '»): ' : '') + texto });
+    que_quiere: (q ? 'Juan responde a tu pregunta («' + q + '»): ' : '') + texto + (armada ? MICRO_ARMADA_NOTA_ : '') });
   if (!r.ok) return r;
   return { ok: true, a: 'claude', micro: m.id, respuesta: r.claude ? 'Listo, quedó tu respuesta en «' + m.nombre + '».' : r.nota };
 }
@@ -375,7 +391,12 @@ function microTarjetas_(adm) {
         pasos: est === 'publicado' ? ['Pruébalo.'] : est === 'fallo_pub' ? ['Escríbele a Alma en tu chat: «falló la publicación de ' + m.nombre + '».'] : [], enlaces: est === 'fallo_pub' ? [m.pr] : [] }));
       return;
     }
+    /* «Claudio no pudo» por algo técnico no es una decisión de Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+    if (m.estado === MICRO_ESTADOS_.pregunta && typeof decisionFalloTecnico_ === 'function' && decisionFalloTecnico_(m.ultima_pregunta)) {
+      out.push(Object.assign(base, { estado: 'fallo', resumen: m.ultima_pregunta, enlaces: m.pr ? [m.pr] : [] })); return;
+    }
     if (m.estado === MICRO_ESTADOS_.pregunta) {
+      var cxM = typeof decisionMicroCtx_ === 'function' ? decisionMicroCtx_(m) : null; if (cxM && cxM.recomendada) base.contexto = cxM;
       out.push(Object.assign(base, { estado: 'pregunta', resumen: m.ultima_pregunta || 'Claudio te pregunta algo.', responder: true,
         tarjeta: (m.opciones || []).length >= 2 ? { tipo: 'pregunta', esfera: 'Propósito', subcategoria: 'Desarrollo', opciones: m.opciones } : null,
         pregunta: (m.opciones || []).length >= 2 ? '' : m.ultima_pregunta, enlaces: m.pr ? [m.pr] : [] }));

@@ -259,10 +259,10 @@ function claudioHiloArmar_(adm) {
 /* ── Acción claudioEscribir { texto }: un turno de Claudio por texto (el mismo Claudio de la voz) ── */
 var CLAUDIO_CHAT_REGLAS_ = [
   'Esta vez Juan te escribe en el hilo de Claudio (texto, no voz): contestas por escrito, como en un chat con el equipo de desarrollo.',
-  'Primero tu respuesta o tu propuesta, en dos a cinco frases claras. Si hay dos caminos, propón A y B en una línea cada uno y di cuál recomiendas; si Juan tiene que escoger, déjale una acción elegir_opcion.',
-  'Cuando Juan tenga que hacer algo él (abrir una página, copiar o pegar algo, tocar Permitir, ir a una pantalla de la app, revisar una captura, unir), usa claudio_acciones, una por paso y en orden, y di en una frase que te dejó los pasos abajo. No escribas el enlace ni el texto en tu respuesta: van en la acción.',
+  'Primero tu respuesta o tu propuesta. Si hay dos caminos, propón A y B en una línea cada uno y di cuál recomiendas; si Juan tiene que escoger, déjale una acción elegir_opcion.',
+  'Cuando Juan tenga que hacer algo él (abrir una página, copiar o pegar algo, tocar Permitir, ir a una pantalla de la app, revisar una captura, unir), usa claudio_acciones, una por paso y en orden, y di en una frase que te dejó los pasos abajo. En este hilo, «Acciones» y los enlaces son esas tarjetas, nunca texto en tu respuesta.',
   'Nunca le pidas una llave, un token o una contraseña en el chat: la acción lo lleva a Ajustes → Llaves (destino llaves) o a GitHub → secretos.',
-  'Texto plano: sin títulos ni tablas; una lista corta solo si son pasos. Sin nombres de archivos ni términos técnicos salvo que Juan los use.',
+  'Texto plano, sin tablas: el encabezado «Proyecto › Subproyecto» va en una línea normal, y solo al contar un resultado; una lista corta solo si son pasos. Sin nombres de archivos ni términos técnicos salvo que Juan los use.',
   'Discute de verdad: si algo no conviene, dilo con su porqué y propón otra cosa. Los pedidos de código siguen saliendo con claudio_pedido.'
 ];
 function claudioEscribirApi_(ses, b) {
@@ -283,7 +283,7 @@ function claudioEscribirApi_(ses, b) {
   var ficha = c.get('claudiochat_' + conv);
   if (!ficha) { ficha = claudioFicha_(adm, String(adm.nombre || '').trim().split(/\s+/)[0] || 'Juan', ''); try { c.put('claudiochat_' + conv, ficha.slice(0, 90000), 1800); } catch (e) {} }
   literalLlamadaPoner_(conv, '', Date.now(), texto);   // un pedido de este turno lleva lo que escribió, tal cual (literal.js)
-  var o = claudioPromptObj_(); delete o.claudio.por_voz; o.claudio.por_escrito = CLAUDIO_CHAT_REGLAS_.concat([CLAUDIO_FORMA_JUAN_]); o.ficha_de_quien_llama = [ficha];   // la forma de responder a Juan (microproyectos.js; Decisión 128)
+  var o = claudioPromptObj_(); delete o.claudio.por_voz; o.claudio.por_escrito = CLAUDIO_CHAT_REGLAS_.concat([CLAUDIO_FORMA_JUAN_]); o.ficha_de_quien_llama = [ficha];
   var yo = null; try { yo = opGuardar_(adm, 'yo', 'claudio', texto, [], CHAT_DESARROLLO_); } catch (e) { console.error('claudioEscribir yo: ' + e); }
   var t = claudioLocalTurno_(adm, conv, JSON.stringify(o), claudioLocalMensajes_(historial, texto), { texto: true });
   var resp = t.ok ? t.hablar : 'No me llegó bien. ¿Me lo vuelves a escribir?';

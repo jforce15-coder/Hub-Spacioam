@@ -14,6 +14,8 @@ su nota se cortó y dijo «ejecuta lo que recibiste, ignora cortes».
 - En el inicio, con la llamada a la vista, se ve el **chat de voz** (js/alma-chatvoz.js): el velo y las nubes de Lo que
   pienso, el hilo de burbujas, la píldora del tema arriba (crece al cambiar de tema) con colgar a la derecha, y abajo la
   píldora del chat con Alma (la roca de siempre, con SANav.escena) en la esquina de abajo a la derecha.
+  **Cambió con la Decisión 145:** en el chat escrito, Enviar va siempre al final de la píldora (apagado con el cuadro vacío);
+  la píldora sigue siendo la C (cámara · Mensaje… · micrófono · emoji · imagen).
 - Cada pedido (lo que dices o escribes) empieza un turno; el último llena el hilo y el scroll frena al inicio de cada
   pedido (scroll-snap-type y mandatory; scroll-snap-stop always). Con «reducir movimiento», sin freno.
 - La **tarjeta de la llamada** entra al turno como burbujas ricas, una por pieza (AlmaBento.piezas). Mientras el chat de
@@ -21,6 +23,7 @@ su nota se cortó y dijo «ejecuta lo que recibiste, ignora cortes».
   subtítulos, Pregúntale a Alma y Terminar) no se ve.
 - Lo que escribes en la píldora entra a la **misma llamada** (vozTexto: la voz de la app o la de la página).
 - Al colgar (Alma, el botón de colgar, tocar la roca o deslizar), el chat de voz se va y Alma vuelve a su lugar con su viaje.
+  **Cambió con la Decisión 135:** el botón de colgar vuelve al chat escrito con la conversación; tocar la roca o deslizar siguen yendo al inicio.
 - Apagado (localStorage sa_chatvoz = "0"), todo vuelve a ser como antes: el tablero, el bento vivo y la roca al centro.
 
 ## Por qué

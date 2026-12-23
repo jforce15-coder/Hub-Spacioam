@@ -5,7 +5,7 @@
    · Cada aviso (vozAvisoPoner_, voz.js, la única puerta) guarda su contexto con mensajeContexto_: qué pasó, por qué te llega,
      las opciones (la recomendada marcada) y dónde se decide. Sin qué pasó, vozAvisoPoner_ no lo guarda. El por qué sale
      del tipo del aviso (notifTipo_) si quien avisa no lo dio; quien pide una decisión pasa sus opciones en o.contexto.
-   · En la pantalla bloqueada sigue saliendo lo que dicen los ajustes (sin vista previa, «Alma te dejó un mensaje»): el
+   · En la pantalla bloqueada sigue saliendo lo que dicen los ajustes (sin vista previa, solo de qué tipo es): el
      contexto completo vive DENTRO de la app.
    · Al tocar la notificación, la app abre ese mensaje (SADestino, js/sa-destino.js: ?ver=noti:av:<id>:<ts>) y al abrir
      Alma con mensajes sin leer de las últimas MENSAJE_VENTANA_H_ horas aparece el más reciente en una ventanita hasta que
@@ -28,7 +28,11 @@ function mensajeContexto_(texto, o) {
   var tipo = typeof notifTipo_ === 'function' ? notifTipo_({ tipo: o.tipo, origen: o.origen, nivel: o.nivel, conferencia: o.conferencia }) : 'pendientes';
   var porque = mensajeLimpio_(c.porque, 200) || MENSAJE_PORQUE_[tipo] || '';
   var opciones = (Array.isArray(c.opciones) ? c.opciones : []).map(function (x) {
-    return typeof x === 'string' ? { texto: mensajeLimpio_(x, 120) } : { texto: mensajeLimpio_(x && x.texto, 120), recomendada: !!(x && x.recomendada) };
+    if (typeof x === 'string') return { texto: mensajeLimpio_(x, 120) };
+    var y = { texto: mensajeLimpio_(x && x.texto, 120), recomendada: !!(x && x.recomendada) };
+    if (x && x.ir) y.ir = true;            // la respuesta rápida que abre (Decisión 117): se conserva al guardar
+    if (x && x.despues) y.despues = true;  // «Más tarde»: la pospone la página
+    return y;
   }).filter(function (x) { return x.texto; }).slice(0, 4);
   /* La recomendada de una decisión (decisionContexto_): marcada en sus opciones y con su porqué en una línea. */
   var rec = c.recomendada && typeof c.recomendada === 'object' ? c.recomendada : null;
@@ -56,6 +60,7 @@ function decisionContexto_(x) {
   var r = typeof x.recomendada === 'string' ? { texto: x.recomendada } : (x.recomendada || {});
   var out = { pasaba: L(x.pasaba, 360), problema: L(x.problema, 240), necesito: L(x.necesito, 240), opciones: ops, recomendada: { texto: L(r.texto, 100), porque: L(r.porque, 200) } };
   if (!out.pasaba || !out.problema || !out.necesito || !ops.length || !out.recomendada.texto || !out.recomendada.porque || ops.indexOf(out.recomendada.texto) < 0) return null;
+  if (x.armada) out.armada = 1;   // la armó el modelo barato (decisionpieza.js)
   if (x.si) out.si = L(x.si, 200);
   if (x.no) out.no = L(x.no, 200);
   /* El contexto completo y lo que siempre debe traer (contextoaprende.js; Juan, 17-dic-2026: «el huésped, ¿qué es lo que
@@ -100,6 +105,9 @@ function mensajeVestir_(a, adm, leidos) {
   var s = {}; try { s = vozAvisoSalida_(a, rets, pends, adm.nombre) || {}; } catch (e) {}
   var ctx = mensajeContexto_(a.texto, { contexto: a.ctx || null, origen: a.origen, tipo: a.tipo, nivel: a.nivel });
   var donde = s.abrir && s.abrir.t !== 'noti' ? s.abrir : null;   // el renglón en Notificaciones es este mismo mensaje
+  if (!donde && !s.orbita && s.pendiente) donde = { t: 'noti', id: String(s.pendiente) };   // su tarjeta para leer, con el detalle completo
+  /* «Ver el estado de cuenta» del Pago de tarjetas abre el correo del banco (tarjetas.js; irDonde 'correo', js/sa-destino.js). */
+  if (/^tarjetas_/.test(String(a.tipo || '')) && typeof tarjDonde_ === 'function') { try { donde = tarjDonde_(a.id) || donde; } catch (e) {} }
   var out = { id: 'av:' + a.id + ':' + a.ts, ts: a.ts, titulo: mensajeLimpio_(a.titulo || s.titulo || '', 80), texto: a.texto, datos: a.datos || s.lineas || [],
     contexto: ctx, donde: donde, orbita: s.orbita || '', leido: (leidos || []).indexOf(String(a.id)) >= 0 };
   /* SOLO UNA DECISIÓN SALE SOLA (Juan, 17-dic-2026: «Ahí están en 1000 notificaciones todo el tiempo»): decide = tiene
@@ -141,10 +149,11 @@ function mensajePedido_(m) {
        rápidas (mensajeRapidas_). Nunca sale con solo «Entendido».
      · 'progreso': es un avance de una solicitud (MENSAJE_PROGRESO_: cambio listo, unido, retomado, entregado…). No es aviso:
        el avance va en la línea de tiempo de esa solicitud (apps-script/progreso.js), que la isla muestra sola (progresoAuto_).
+     · 'resumen': el Resumen de la isla (MENSAJE_RESUMEN_, resumenisla.js), dos veces al día y callado.
      · '': lo demás (para leer). Se queda en Notificaciones; la isla no lo cuenta ni lo abre.
    Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
 var MENSAJE_PROGRESO_ = { claude_listo: 1, claude_unido: 1, escalar_entregado: 1, escalar_no_unido: 1, escalar_no_publico: 1,
-  cola_sesion: 1, cuatro_listo: 1 };
+  cola_sesion: 1, cuatro_listo: 1, claudio_nivel: 1 };
 /* Las respuestas rápidas de lo que pide algo sin traer opciones. ir: abre su conversación o su tarjeta (y queda leído);
    despues: vuelve mañana a las 8 (mensajePosponer_). Las demás son la respuesta de Juan (mensajeResponder_). */
 var MENSAJE_LUEGO_ = { texto: 'Más tarde', despues: true };
@@ -152,8 +161,12 @@ var MENSAJE_ACCION_ = {
   huesped_espera: [{ texto: 'Abrir la conversación', ir: true, recomendada: true }, { texto: 'Ya lo atiendo yo' }, { texto: 'Que lo vea el equipo' }],
   promesa_sube: [{ texto: 'Ver la conversación', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   promesa_vencida: [{ texto: 'Ver la conversación', ir: true, recomendada: true }, MENSAJE_LUEGO_],
-  claude_pregunta: [{ texto: 'Ver la duda', ir: true, recomendada: true }, MENSAJE_LUEGO_],
-  claude_fallo: [{ texto: 'Ver qué pasó', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* Claudio sin dónde trabajar: ni el plan ni la API (claudiodonde.js). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
+  claudio_espera: [{ texto: 'Ver el gasto', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* La cuenta de Claude llegó a su límite de uso (ia.js) */
+  ia_limite: [{ texto: 'Ver el aviso', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* La reserva de cupo para huéspedes del cupo de Google en peligro (cupodonde.js). Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
+  cupo_huespedes: [{ texto: 'Ver qué gasta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   cuatro_necesita: [{ texto: 'Ver y decidir', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_autorizacion: [{ texto: 'Ver el correo', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_respuesta: [{ texto: 'Revisar la respuesta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
@@ -161,16 +174,27 @@ var MENSAJE_ACCION_ = {
   /* Un paso de un trámite le toca a Juan (tramitepasos.js): «Ya lo hice» lo marca y Los 4 siguen.
      Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
   tramite_te_toca: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_, { texto: 'Ya lo hice' }],
+  /* Pago de tarjetas (tarjetas.js): el aviso trae «Ya pagué <banco>» por tarjeta en su contexto; esto es por si llega sin él.
+     Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
+  tarjetas_pago: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, { texto: 'Ya pagué todas' }, MENSAJE_LUEGO_],
+  tarjetas_error: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* Lo que alguien estaba haciendo y lleva 24 h sin avance (registroquieto.js): Reintentar y Cerrar los hace regQuietoResponder_.
-     Decisión 128 (docs/decisiones/128-la-forma-de-responder-a-juan.md) */
+     Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md) */
   proyecto_quieto: [{ texto: 'Ver', ir: true, recomendada: true }, { texto: 'Reintentar' }, { texto: 'Cerrar' }]
 };
-/* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las tres
-   listas: lo revisa .github/notif-ajustes.js (bloque 14). */
-var MENSAJE_SOLO_LEER_ = ['claude_consulta', 'agenda_salir', 'video_fallo', 'vigilancia_paso', 'vigilancia_error', 'vigilancia_vencio',
+/* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las cuatro
+   listas (MENSAJE_ACCION_, MENSAJE_PROGRESO_, MENSAJE_RESUMEN_ o esta): lo revisa .github/notif-ajustes.js (bloque 14). */
+/* claude_pregunta solo sale en la isla con sus opciones de verdad (contexto, decisionpieza.js); sin ellas se lee en
+   Notificaciones. claude_fallo es técnico: nunca le pide nada a Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+var MENSAJE_SOLO_LEER_ = ['claude_pregunta', 'claude_fallo', 'claude_consulta', 'agenda_salir', 'video_fallo', 'vigilancia_paso', 'vigilancia_error', 'vigilancia_vencio',
   'vuelo_sin_hora', 'vuelo_cancelado', 'vuelo_aterrizo', 'vuelo_fallo', 'voz_uso_80', 'voz_local', 'voz_iphone', 'voz_hibrida_reporte', 'kindle_nuevo'];
+/* El Resumen de la isla (resumenisla.js): una cuarta clase, 'resumen'. No pide algo ni es avance: sale dos veces al día,
+   callado, y trae sus propios botones (los pide la página con «resumen_isla»). Va ANTES de 'accion'.
+   Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
+var MENSAJE_RESUMEN_ = { resumen_isla: 1 };
 function mensajeIsla_(a, ctx) {
   var tipo = String((a && a.tipo) || '');
+  if (MENSAJE_RESUMEN_[tipo]) return 'resumen';
   if ((ctx && ctx.opciones && ctx.opciones.length) || MENSAJE_ACCION_[tipo]) return 'accion';
   if (MENSAJE_PROGRESO_[tipo]) return 'progreso';
   return '';
@@ -201,17 +225,39 @@ function mensajeCara_(m) {
 }
 function mensajeIdDe_(id) { var m = /^av:(.+):(\d+)$/.exec(String(id || '')); return m ? { id: m[1], ts: Number(m[2]) } : { id: String(id || ''), ts: 0 }; }
 
-/* SADestino: un mensaje por su id (av:<id>:<ts> o el id del aviso). */
+/* Lo que terminó en segundo plano no va al historial (su tarjeta ya está en Notificaciones): se lee desde la tarjeta, con la misma
+   ventanita. Solo la suya. null si no es una tarjeta para leer. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+function mensajeDeTarjeta_(adm, id) {
+  if (!/^pd/.test(id)) return null;
+  var x = pendFilas_().filter(function (r) { return String(r.id) === id && String(r.email).toLowerCase() === String(adm.email).toLowerCase(); })[0];
+  if (!x || x.tipo === 'atencion') return null;
+  var texto = String(x.resumen || x.titulo || ''), det = String(x.detalle || '');
+  var m = { id: id, ts: Number(x.ts) || 0, titulo: mensajeLimpio_(x.titulo, 80), texto: texto, datos: det && det !== texto ? avisoLineas_(det, 3) : [], contexto: { pasaba: texto },
+    donde: { t: 'noti', id: id }, orbita: '', leido: false, decide: false, urgente: false, isla: '' };
+  m.cara = mensajeCara_(m);
+  return m;
+}
+/* SADestino: un mensaje por su id (av:<id>:<ts>, el id del aviso o el de una tarjeta para leer). */
 function mensajeVerApi_(ses, b) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   var q = mensajeIdDe_(b && b.id), a = mensajeHistorial_(adm).filter(function (x) { return String(x.id) === q.id && (!q.ts || Number(x.ts) === q.ts); })[0];
+  if (!a && !q.ts) { var tj = mensajeDeTarjeta_(adm, q.id); if (tj) return { ok: true, estado: 'ok', mensaje: tj }; }
+  if (!a) a = mensajeHistorial_(adm).filter(function (x) { return String(x.id) === q.id; }).slice(-1)[0];   // se repitió después: el de ahora
   if (!a) return { ok: true, estado: 'no_existe' };
   return { ok: true, estado: 'ok', mensaje: mensajeVestir_(a, adm, mensajeLeidos_(adm)) };
 }
 /* SADestino al abrir Alma: los mensajes sin leer de las últimas horas, el más reciente primero. */
 function mensajesSinLeerApi_(ses) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
-  var leidos = mensajeLeidos_(adm), lim = Date.now() - MENSAJE_VENTANA_H_ * 3600000, desp = mensajeDespues_(adm), ahora = Date.now();
+  var leidos = mensajeLeidos_(adm), desp = mensajeDespues_(adm), l = mensajesPorAtender_(adm, leidos, desp);
+  var vs = l.slice(0, 5).map(function (a) { return mensajeVestir_(a, adm, leidos); }).filter(function (m) { return m.isla === 'accion'; });
+  return { ok: true, total: l.length, para_despues: mensajeParaDespues_(adm, leidos, desp), mensajes: vs };
+}
+/* LO QUE ESPERA A JUAN, la única cuenta: lo que pide algo, sin leer, de las últimas horas (o pospuesto que ya llegó a su hora),
+   sin lo ya atendido (vigencia). La usan la isla (mensajesSinLeerApi_) y el Resumen de la isla (resumenisla.js). */
+function mensajesPorAtender_(adm, leidos, desp) {
+  leidos = leidos || mensajeLeidos_(adm); desp = desp || mensajeDespues_(adm);
+  var lim = Date.now() - MENSAJE_VENTANA_H_ * 3600000, ahora = Date.now();
   /* lo pospuesto no sale hasta su hora; al llegar, vuelve aunque ya no sea de las últimas horas (Decisión 093) */
   var l = mensajeHistorial_(adm).filter(function (a) {
     var h = desp[String(a.id)]; if (a.prueba || leidos.indexOf(String(a.id)) >= 0 || h > ahora) return false;
@@ -220,16 +266,18 @@ function mensajesSinLeerApi_(ses) {
   /* Lo ya atendido se cierra solo (vigencia.js, vigAvisos_): el caso del huésped que alguien respondió, la tarjeta que se
      cerró, el tema que ya no está. Y a la isla solo llega lo que pide algo (mensajeIsla_, Decisión 117). */
   if (typeof vigFiltrar_ === 'function' && l.length) { try { var vr = [], vp = []; try { vr = retLeer_(adm); } catch (e) {} try { vp = pendFilas_(); } catch (e) {} l = vigFiltrar_('aviso', l, { rets: vr, pends: vp }); } catch (e) { console.error('mensajesSinLeer vigencia: ' + e); } }
-  var vs = l.slice(0, 5).map(function (a) { return mensajeVestir_(a, adm, leidos); }).filter(function (m) { return m.isla === 'accion'; });
-  return { ok: true, total: l.length, para_despues: mensajeParaDespues_(adm, leidos, desp), mensajes: vs };
+  return l;
 }
 /* «Entendido» o «Ir a decidir»: queda leído (solo su id). */
 function mensajeLeidoApi_(ses, b) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   var id = mensajeIdDe_(b && b.id).id; if (!/^[A-Za-z0-9:_.-]{1,120}$/.test(id)) return { ok: false, error: 'id' };
+  mensajeLeidoPoner_(adm, id);
+  return { ok: true };
+}
+function mensajeLeidoPoner_(adm, id) {
   var p = PropertiesService.getScriptProperties(), k = mensajeLeidosK_(adm), l = mensajeLeidos_(adm);
   if (l.indexOf(id) < 0) { l.push(id); p.setProperty(k, JSON.stringify(l.slice(-MENSAJE_LEIDOS_MAX_))); }
-  return { ok: true };
 }
 
 /* ═══ PARA DESPUÉS Y RESPONDER DESDE LA VENTANITA (Juan, 17-dic-2026) ════════════════════════════════════════════════
@@ -318,9 +366,16 @@ function mensajeResponder_(ses, b) {
     if (!r.ok) return r;
     r.respuesta = r.dice;
   }
-  /* «Reintentar» o «Cerrar» del aviso «Sin avance en 24 h» (registroquieto.js; Decisión 128). */
+  /* «Reintentar» o «Cerrar» del aviso «Sin avance en 24 h» (registroquieto.js; Decisión 170). */
   var rq = a.tipo === 'proyecto_quieto' && typeof regQuietoResponder_ === 'function' ? regQuietoResponder_(adm, a.id, out.opcion) : null;
   if (rq) { if (!rq.ok) return rq; r = { respuesta: rq.dice }; }
+  /* «Ya pagué …» del aviso de tarjetas (tarjetas.js): deja de recordar esa tarjeta hasta el estado de cuenta siguiente. */
+  if (a.tipo === 'tarjetas_pago' && typeof tarjYaPague_ === 'function' && /^\s*ya pagu[eé]/i.test(out.opcion || out.texto)) {
+    if (typeof tarjEsPrincipal_ === 'function' && !tarjEsPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal marca sus tarjetas.' };
+    r = tarjYaPague_(out.opcion || out.texto, a.id, adm);
+    if (!r.ok) return r;   // no se sabe cuál: la pregunta vuelve y el mensaje sigue abierto
+  }
+  var sigue = !!(r && r.sigue);   // «Ya pagué» de una y no se pudo reponer el aviso con las otras: este queda abierto
   if (m.donde && m.donde.t === 'pend' && m.donde.id) {
     var dice = out.opcion || (out.texto + (out.audio ? ' · Nota de voz: ' + out.audio : ''));
     try { r = pendResponderAnotado_(ses, { id: m.donde.id, texto: dice }); } catch (e) { console.error('mensajeResponder_ pend: ' + e); }
@@ -331,7 +386,7 @@ function mensajeResponder_(ses, b) {
   l.push(Object.assign({ titulo: m.titulo }, out)); l = l.slice(-30);
   while (JSON.stringify(l).length > 8500 && l.length > 1) l.shift();
   p.setProperty(k, JSON.stringify(l));
-  mensajeLeidoApi_(ses, { id: q.id });
+  if (!sigue) mensajeLeidoApi_(ses, { id: q.id });
   return { ok: true, opcion: out.opcion, texto: out.texto, audio: out.audio, respuesta: r && r.respuesta || '' };
 }
 /* Lo que Juan respondió desde la ventanita (para Alma, Claudio o una sesión): el más nuevo primero. */

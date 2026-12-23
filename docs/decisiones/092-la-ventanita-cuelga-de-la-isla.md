@@ -24,6 +24,8 @@ crecer, la isla quedaba debajo de la señal.
   - La señal aparte solo sale donde no hay isla.
   - Al abrir la ventanita, el estado se quita.
 
+- **Nota (18-dic-2026):** la Decisión 144 pone B dentro de la Tarjeta de la hora en el inicio, sin el hueco de Alma ni data-sa-hoja; en las demás pantallas (y con la barra apartada) sigue colgando de la isla. Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md)
+
 ## Por qué
 La ventanita viene de la isla. Si otra pieza la puede mover, en el iPhone termina abajo, lejos de la isla, y tapa la
 mitad de la pantalla. Que el número viva dentro del texto evita que dos piezas se peleen el mismo lugar.

@@ -1,4 +1,4 @@
-/* ═══ NADA SE QUEDA CALLADO 24 H (Juan, 18-dic-2026; Decisión 128 (docs/decisiones/128-la-forma-de-responder-a-juan.md)) ═════
+/* ═══ NADA SE QUEDA CALLADO 24 H (Juan, 18-dic-2026; Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md)) ═════
    Juan: «algunos se van quedando como en ejecución y nunca tenemos un update». La regla que aprobó: si algo pasa 24 h sin
    avance, se le avisa sin que pregunte. No es prosa en un prompt: lo hace esta revisión, una vez al día, desde la Rutina de
    cada hora (rutinahora.js, paso 3d), sin disparador nuevo.

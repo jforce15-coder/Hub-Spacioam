@@ -9,8 +9,16 @@
       burbujas ricas, una por pieza, y el tablero de la llamada no se pinta.
    3. El hilo frena por pedido (scroll-snap-type y mandatory) y lo viejo sube: el último pedido queda arriba del hilo.
    4. Lo que escribes en la píldora va a la misma llamada (la app recibe «texto») y su eco no se pinta dos veces.
-   5. El botón de colgar cuelga (la app recibe «colgar»); el chat de voz se va y Alma vuelve al centro con su viaje: nunca
-      más de ROCA.viajes.colgar.max_px_cuadro px por cuadro.
+   5. El botón de colgar cuelga (la app recibe «colgar») y vuelve al chat escrito con la conversación (Decisión 135): el
+      chat de voz se va, el chat escrito se ve vestido con las mismas piezas (cabeza en modo texto, la píldora) y su hilo
+      tiene lo que se dijo en la llamada; la roca va a su lugar del chat sin saltos (ROCA.viajes.colgar.max_px_cuadro).
+   6. En el chat, llamar cambia la cabeza a modo llamada en la misma pantalla; colgar la vuelve a texto y el hilo sigue igual.
+   7. Atrás vuelve al inicio, y una llamada nueva empieza con los últimos turnos del chat (un solo hilo).
+   8. Enviar nunca queda bajo la roca (Juan, 18-dic-2026: «Alma tapa el botón de Send»; Decisión 145): en el chat escrito, con
+      el cuadro vacío y con texto, sin teclado y con el teclado abierto (la ventana baja como en la app), en el iPhone de
+      390×844 (teclado: 508) y el iPad de 820×1180 (teclado: 700), Enviar se ve dentro del cuadro (apagado si está vacío),
+      lo de arriba en su centro es Enviar (o su píldora, si está apagado) y ni el borde visible de la roca (anillo incluido)
+      lo toca; «Mensaje…» va en un renglón.
    Uso:  node .github/chat-voz-navegador.js
    Necesita playwright (npm i playwright; npx playwright install chromium). */
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -87,7 +95,7 @@ function salto(f) {
       await p.waitForFunction(([W, H]) => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(); return r.left + r.width / 2 > W - 70 && r.top + r.height / 2 > H - 110; }, [W, H], { timeout: 8000 }).catch(() => {});
       /* 1 */
       const v = await p.evaluate(() => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(), cv = document.querySelector('.cv'), ui = document.querySelector('#sa-nav-root .san-ov-ui');
-        return { on: !!(cv && cv.classList.contains('on')), x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, ui: ui ? +getComputedStyle(ui).opacity : 1, pil: !!document.querySelector('.cv-pil input'), cab: !!document.querySelector('.cv-pt') }; });
+        return { on: !!(cv && cv.classList.contains('on')), x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, ui: ui ? +getComputedStyle(ui).opacity : 1, pil: !!document.querySelector('.cv-pil .cv-campo'), cab: !!document.querySelector('.cv-pt') }; });
       ok(v.on && v.pil && v.cab, `${n} 1 · en la llamada se ve el chat de voz: la píldora del tema arriba y la del chat abajo`);
       ok(v.x > W - 70 && v.y > H - 110 && v.x + v.d / 2 <= W && v.y + v.d / 2 <= H, `${n} 1 · Alma (la roca de siempre) está abajo a la derecha y entera (${Math.round(v.x)}, ${Math.round(v.y)})`);
       ok(v.ui < .05, `${n} 1 · el estado, los subtítulos y los botones de la llamada de siempre no se ven`);
@@ -110,7 +118,7 @@ function salto(f) {
       ok(/y mandatory/.test(sc.snap) && sc.stop === 'always', `${n} 3 · el hilo frena por pedido (${sc.snap}; cada turno: ${sc.stop})`);
       ok(sc.arriba && sc.top < 120, `${n} 3 · lo viejo sube y se esconde: el último pedido queda arriba del hilo (${sc.top} px)`);
       /* 4 */
-      await p.fill('.cv-pil input', 'Escrito de prueba.'); await p.click('.cv-env'); await p.waitForTimeout(500);
+      await p.fill('.cv-pil .cv-campo', 'Escrito de prueba.'); await p.click('.cv-env'); await p.waitForTimeout(500);
       await ev(p, { tipo: 'yo', texto: 'Escrito de prueba.' }); await p.waitForTimeout(300);
       const es = await p.evaluate(() => ({ texto: window.__nativa.filter((m) => m && m.accion === 'voz' && m.que === 'texto' && m.texto === 'Escrito de prueba.').length, burbujas: [...document.querySelectorAll('.cv-yo .cv-bt')].filter((x) => x.textContent === 'Escrito de prueba.').length }));
       ok(es.texto === 1 && es.burbujas === 1, `${n} 4 · lo escrito va a la misma llamada (la app recibe «texto»: ${es.texto}) y su eco no se repite (${es.burbujas} burbuja)`);
@@ -121,10 +129,56 @@ function salto(f) {
       ok(colgo === 1, `${n} 5 · el botón de colgar cuelga la llamada (la app recibe «colgar»: ${colgo})`);
       await ev(p, { tipo: 'estado', estado: 'lista', pausada: false });
       const r = salto(await g);
-      const fin = await p.evaluate(() => ({ on: document.querySelector('.cv').classList.contains('on'), cvon: document.documentElement.classList.contains('cv-on') }));
-      ok(!fin.on && !fin.cvon, `${n} 5 · al colgar, el chat de voz se va`);
-      ok(r.total > 150 && r.peor <= MAX, `${n} 5 · y Alma vuelve al centro con su viaje (${r.total} px; el peor cuadro ${r.peor} px, máximo ${MAX})`);
+      const fin = await p.evaluate(() => { const c = document.querySelector('#sa-nav-root .san-chat'), cab = c && c.querySelector('.cv-arriba');
+        return { on: document.querySelector('.cv').classList.contains('on'), cvon: document.documentElement.classList.contains('cv-on'), chat: document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'),
+          vestido: !!(c && c.classList.contains('cvt')), modo: cab ? cab.getAttribute('data-modo') : '', pil: !!(c && c.querySelector('form .cv-pil .san-in.cv-campo')),
+          hilo: /Una cuna\. Ya está lista\./.test(c ? c.querySelector('.san-msgs').textContent : '') }; });
+      ok(!fin.on && !fin.cvon && fin.chat, `${n} 5 · al colgar, el chat de voz se va y se abre el chat escrito`);
+      ok(fin.vestido && fin.modo === 'texto' && fin.pil, `${n} 5 · el chat escrito es la réplica: las mismas piezas (cabeza en modo texto y la píldora)`);
+      ok(fin.hilo, `${n} 5 · y su hilo tiene lo que se dijo en la llamada (una sola conversación)`);
+      ok(r.peor <= MAX, `${n} 5 · la roca va a su lugar del chat sin saltos (el peor cuadro ${r.peor} px, máximo ${MAX})`);
+      /* 6 */
+      const n0 = await p.evaluate(() => document.querySelectorAll('#sa-nav-root .san-msgs .sa-chat-burbuja').length);
+      await p.evaluate(() => document.querySelector('#sa-nav-root .san-chat .cv-llamar').click()); await p.waitForTimeout(400); await llamar(p); await p.waitForTimeout(1200);
+      const ll = await p.evaluate(() => ({ modo: document.querySelector('#sa-nav-root .san-chat .cv-arriba').getAttribute('data-modo'), chat: document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'), cv: document.querySelector('.cv').classList.contains('on') }));
+      ok(ll.modo === 'llamada' && ll.chat && !ll.cv, `${n} 6 · llamar desde el chat cambia la cabeza a modo llamada en la misma pantalla`);
+      await p.evaluate(() => document.querySelector('#sa-nav-root .san-chat .cv-colgar').click()); await p.waitForTimeout(600);
+      const tx = await p.evaluate(() => ({ modo: document.querySelector('#sa-nav-root .san-chat .cv-arriba').getAttribute('data-modo'), chat: document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'), n: document.querySelectorAll('#sa-nav-root .san-msgs .sa-chat-burbuja').length }));
+      ok(tx.modo === 'texto' && tx.chat && tx.n >= n0, `${n} 6 · colgar vuelve la cabeza a texto y el hilo sigue (${tx.n} burbujas)`);
+      /* 7 */
+      await p.evaluate(() => document.querySelector('#sa-nav-root .san-chat .cv-atras').click()); await p.waitForTimeout(900);
+      const ini = await p.evaluate(() => !document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'));
+      ok(ini, `${n} 7 · atrás vuelve al inicio`);
+      await p.waitForTimeout(1500); await p.evaluate(() => SANav.alma()); await llamar(p); await p.waitForTimeout(1500);
+      const sem = await p.evaluate(() => ({ on: document.querySelector('.cv').classList.contains('on'), cuna: /Una cuna\. Ya está lista\./.test(document.querySelector('.cv-in').textContent) }));
+      ok(sem.on && sem.cuna, `${n} 7 · un solo hilo: la llamada nueva empieza con los últimos turnos del chat`);
       ok(!p._errores.length, `${n} · sin errores en la página` + (p._errores.length ? ': ' + p._errores[0] : ''));
+      await ctx.close();
+    }
+    /* 8 · Enviar nunca bajo la roca. Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) */
+    const ANILLO = 1 + T.halo.anillo.afuera + T.halo.anillo.banda;
+    for (const [W, H, TEC, n] of [[390, 844, 508, 'iPhone'], [820, 1180, 700, 'iPad']]) {
+      const { p, ctx } = await pagina(b, base, W, H);
+      await p.locator('#sa-nav-root [data-a=chat]').first().click({ timeout: 4000 }); await p.waitForTimeout(1500);
+      const enviar = () => p.evaluate((ANILLO) => {
+        const e = [...document.querySelectorAll('#sa-nav-root .san-chat form .cv-env, #sa-nav-root .san-chat form .san-env')].find((x) => x.getBoundingClientRect().width), s = document.querySelector('#sa-nav-root .san-ov .san-rock');
+        if (!e || !s) return { sin: !e ? 'Enviar' : 'roca' };
+        const r = e.getBoundingClientRect(), q = s.getBoundingClientRect(), c = { x: q.left + q.width / 2, y: q.top + q.height / 2 }, R = q.width / 2 * ANILLO;
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), nx = Math.max(r.left, Math.min(c.x, r.right)), ny = Math.max(r.top, Math.min(c.y, r.bottom));
+        const cp = document.querySelector('#sa-nav-root .san-chat form .san-in'), lh = cp ? parseFloat(getComputedStyle(cp).lineHeight) || 20 : 20;
+        return { arriba: !!(top && !top.closest('.san-rock, .san-send') && (top === e || e.contains(top) || (e.getAttribute('aria-disabled') === 'true' && top.closest('.cv-pil, .san-pil')))),
+          toca: Math.hypot(c.x - nx, c.y - ny) < R, apagado: e.getAttribute('aria-disabled') === 'true', renglon: !cp || cp.value || cp.scrollHeight <= lh * 1.5 + 24, top: top ? top.tagName + '.' + top.className : '' };
+      }, ANILLO);
+      const campo = p.locator('#sa-nav-root .san-chat form .san-in');
+      for (const [teclado, alto] of [['sin teclado', H], ['con teclado', TEC]]) {
+        await p.setViewportSize({ width: W, height: alto }); await p.waitForTimeout(900);
+        for (const [cn, t] of [['vacío', ''], ['con texto', 'Hola Alma, ¿qué hay hoy?']]) {
+          await campo.fill(t); await campo.dispatchEvent('input'); await p.waitForTimeout(900);
+          const v = await enviar(), bien = !v.sin && v.arriba && !v.toca && v.apagado === !t && v.renglon;
+          ok(bien, `${n} 8 · cuadro ${cn}, ${teclado}: Enviar se ve${t ? '' : ' (apagado)'}, la roca no lo tapa${t ? '' : ' y «Mensaje…» va en un renglón'}` + (bien ? '' : ' (' + JSON.stringify(v) + ')'));
+        }
+      }
+      ok(!p._errores.length, `${n} 8 · sin errores en la página` + (p._errores.length ? ': ' + p._errores[0] : ''));
       await ctx.close();
     }
   } finally { await b.close(); s.close(); }

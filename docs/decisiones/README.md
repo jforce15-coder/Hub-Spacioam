@@ -153,7 +153,7 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 110 | [Nadie de Los 4 queda «trabajando» sin su turno real](110-retomar-lanza-el-turno-real.md) | vigente |
 | 111 | [«Llévame a casa»: Alma pregunta el transporte en el inicio y el Uber queda listo](111-mandado-transporte.md) | vigente |
 | 112 | [El astro tiene vida propia: su carácter sale del movimiento de la siesta](112-astro-con-vida-propia.md) | vigente |
-| 114 | [Todo trabajo pasa por el Consejo de expertos antes de llegarle a Juan](114-consejo-de-expertos.md) | vigente |
+| 114 | [Todo trabajo lleva el criterio del Consejo de expertos: sus guías al trabajar y su auditoría después](114-consejo-de-expertos.md) | vigente |
 | 113 | [Reseñas difíciles: análisis el mismo día, respuesta pública a los 10 días con el sí de Juan](113-resenas-dificiles.md) | vigente |
 | 115 | [Lo trabado de Juan se retoma solo: Los 4 no se quedan atorados](115-los-4-retoman-lo-trabado.md) | vigente |
 | 116 | [Los 4 bloquean el valor de una llave, no la palabra](116-los-4-bloquean-el-valor-de-una-llave.md) | vigente |
@@ -168,4 +168,41 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 125 | [Storyboards al estilo Disney 80 y 90 y Pixar en una sola pieza; Storyboard → Movie still → Creación](125-estilo-de-storyboards-y-proceso-del-creador.md) | vigente |
 | 126 | [Ordenar el teléfono puede quitar los álbumes que Alma armó (y solo esos)](126-quitar-los-albumes-de-alma.md) | vigente |
 | 127 | [El chat con Alma: la roca no tapa la caja, nada se fija sin título y motivo, «Escribiendo…» con tiempo límite y la piel C](127-la-roca-no-tapa-la-caja-del-chat.md) | vigente |
-| 128 | [La forma de responder a Juan: solo lo nuevo, y nada se queda callado 24 h](128-la-forma-de-responder-a-juan.md) | vigente |
+| 128 | [El camino del pedido en las órbitas: procesando → plan → Los 4](128-camino-del-pedido-en-las-orbitas.md) | vigente |
+| 129 | [Cadena de respaldo de Claudio: una sola función decide dónde corre cada pedido](129-cadena-de-respaldo-de-claudio.md) | vigente |
+| 135 | [El chat escrito es una réplica del chat de voz; colgar vuelve al chat con la conversación (cambia en parte la 106 y la 127)](135-el-chat-escrito-es-replica-del-chat-de-voz.md) | vigente |
+| 132 | [Alma y su entorno: todo reacciona a su paso](132-alma-y-su-entorno.md) | vigente |
+| 131 | [Pago de tarjetas: un lector fijo por banco, sin IA, y Alma nunca paga](131-tarjetas-sin-ia.md) | vigente |
+| 133 | [Reserva de cupo para huéspedes y lo de fondo por GitHub: una sola función decide](133-reserva-de-huespedes-y-fondo-en-github.md) | vigente |
+| 138 | [El inicio queda vivo: volver al inicio nunca lo carga de cero](138-el-inicio-queda-vivo.md) | vigente |
+| 136 | [Una pieza por cosa: Los 4 con una sola pieza en todas las pantallas y la roca en la escala común](136-una-pieza-por-cosa.md) | vigente |
+| 142 | [En la isla, o Los 4 o el texto; una pantalla de la app nunca la deja borrosa debajo](142-o-los-4-o-el-texto.md) | vigente |
+| 144 | [El aviso del inicio va dentro de la Tarjeta de la hora: Carpeta, Navegador y Ajustes no se mueven](144-el-aviso-va-en-la-hora.md) | vigente |
+| 137 | [Elegir en una prueba es instantáneo: se guarda primero en el aparato y nunca se pierde](137-elegir-se-guarda-primero-en-el-aparato.md) | vigente |
+| 134 | [Director automático del En vivo de Jam Studio: corta al compás a donde hay acción, dice por qué y se puede fijar](134-director-automatico-del-en-vivo.md) | vigente |
+| 140 | [La roca no tapa los botones de una hoja, y los nombres de la órbita no se congelan encima de nada](140-la-roca-no-tapa-los-botones-de-una-hoja.md) | vigente |
+| 141 | [Una sola regla de capas mientras algo vuela: la barra de arriba nunca tapa sus botones](141-un-grupo-baja-entero.md) | vigente |
+| 143 | [El progreso va por secciones, con filtros que filtran y la decisión ahí mismo; GitHub no se ve](143-progreso-por-secciones.md) | vigente |
+| 145 | [En el chat, Enviar siempre se ve al final del cuadro y la roca queda en su lugar junto al cuadro, nunca encima de un botón](145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) (cambia en parte la 106 y la 135) | vigente |
+| 146 | [Cuando la respuesta son datos que se siguen, Alma pone una Tarjeta de datos; la primera es «Tus tarjetas», por banco y con «Pagado» por moneda](146-tarjeta-de-datos.md) | vigente |
+| 147 | [El resumen de los últimos 5 pasos va siempre a la vista, en el chat y en Lo que pienso, y desde ahí se sigue](147-el-resumen-de-pasos.md) | vigente |
+| 148 | [Notas: el aparato guarda primero, Alma ordena por temas y «Implementar» va al cerebro activo; el Navegador baja al menú](148-notas.md) (cambia en parte la 047 y la 144) | vigente |
+| 149 | [Un solo Claudio: las mismas instrucciones en todo cerebro, y un relevo para seguir donde quedó el otro](149-un-solo-claudio.md) | vigente |
+| 150 | [El aviso dice qué pasó, al tocarlo sale ya, y nadie habla encima mientras se revisa](150-el-aviso-dice-lo-que-paso.md) (cambia en parte la 090 y la 117) | vigente |
+| 151 | [Voice ID: Alma reconoce la voz de Juan solo para lo que actúa](151-voice-id-solo-para-lo-que-actua.md) | vigente |
+| 152 | [El reparto de Jam Studio: 20 % neto para Alma y el 80 % por algoritmo entre quienes tocaron](152-reparto-de-jam-studio.md) | vigente |
+| 153 | [El Sistema del público: una sola pieza, hecha con el sistema del inicio, para las páginas que ven terceros](153-sistema-del-publico.md) | vigente |
+| 154 | [El Resumen de la isla: dos veces al día, callado, y lo urgente sigue al momento](154-el-resumen-de-la-isla.md) (cambia en parte la 117) | vigente |
+| 167 | [La Pantalla de Alma: una pieza, con píldoras y formas combinadas, y las barras que no se van](167-pantalla-de-alma.md) (cambia en parte la 056 y la 121) | vigente |
+| 155 | [El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado](155-el-progreso-dice-la-verdad.md) (cambia en parte la 143) | vigente |
+| 156 | [La caída de vuelta: al volver al inicio, las barras quietas y la roca cae a su lugar](156-volver-quietas-cae.md) (completa el punto 5 de la 138) | vigente |
+| 158 | [Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada](158-sonidos-de-alma.md) | vigente |
+| 160 | [A los socios no se les contacta por lo operativo (ni mensajes, ni tareas, ni propuestas), salvo que Juan lo pida; si escriben, se les contesta](160-socios-sin-contacto-operativo.md) | vigente |
+| 161 | [La Ficha de mis datos: Alma la arma sola, lo que tú corriges manda y el correo solo sugiere](161-ficha-de-mis-datos.md) | vigente |
+| 162 | [En todo chat, junto a Enviar, siempre Nota de voz y Mejorar](162-trio-junto-a-enviar.md) (cambia en parte la 145, la 106 y la 135) | vigente |
+| 164 | [Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas](164-red-de-dispositivos.md) (amplía la 085) | vigente |
+| 165 | [Publicar el Hub sin versiones: una Entrada fija publicada una vez y el Código vivo en modo desarrollo](165-publicar-sin-versiones.md) (el corte espera el sí de Juan) | vigente |
+| 166 | [Toda decisión trae sus opciones, y lo que no se puede decidir es una notificación](166-toda-decision-con-opciones.md) (cambia en parte la 075 y completa la 091) | vigente |
+| 169 | [Los rótulos sobre el cielo del inicio se quedan como están](169-rotulos-del-inicio-como-estan.md) | vigente |
+| 168 | [Las reseñas difíciles se responden solas: agradecen, dicen que ya tomamos medidas y nunca se disculpan](168-resenas-dificiles-se-responden-solas.md) (cambia en parte la 113) | vigente |
+| 170 | [Nada se queda callado 24 h: un aviso al día con lo que lleva 24 h sin avance](170-nada-se-queda-callado-24-h.md) | vigente |

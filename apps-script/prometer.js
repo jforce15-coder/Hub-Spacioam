@@ -53,11 +53,11 @@ function prometerFreno_(texto, ctx) {
 var EQUIPO_BORRADOR_SEG_ = 3 * 3600;
 var EQUIPO_SI_RE_ = /^[^\p{L}\p{N}]*(s[ií]|sip|dale|ok|okay|claro|perfecto|adelante|m[aá]nd[ae]lo|m[aá]ndaselo|env[ií]a(lo|selo)?|enviar|de acuerdo|correcto|as[ií] est[aá] bien)(?![\p{L}\p{N}_])/iu;   // \b no ve la í: con \b, «sí» no contaba como sí
 function equipoBorradorClave_(adm) { return 'EQUIPO_BORR_' + String((adm && adm.email) || '').toLowerCase(); }
-function equipoBorradorPendiente_(adm) { try { return JSON.parse(CacheService.getScriptCache().get(equipoBorradorClave_(adm)) || 'null'); } catch (e) { return null; } }
+function equipoBorradorPendiente_(adm) { try { var b = JSON.parse(CacheService.getScriptCache().get(equipoBorradorClave_(adm)) || 'null'); return typeof borradorVale_ !== 'function' || borradorVale_(b) ? b : null; } catch (e) { return null; } }   // desde «Seguir», solo el de esa solicitud (Decisión 147)
 function equipoBorradorGuardar_(adm, destinos, texto, o) {
   o = o || {};
   var b = { destinos: destinos.map(function (c) { return { tel: c.tel, nombre: c.nombre, rol: c.rol || '', propiedad: c.propiedad || '', fuente: c.fuente || '' }; }),
-    texto: String(texto || ''), propiedad: o.propiedad || '', al_responder: o.al_responder || '', turno: String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || ''), ts: Date.now() };
+    texto: String(texto || ''), propiedad: o.propiedad || '', al_responder: o.al_responder || '', turno: String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || ''), ts: Date.now(), tema: typeof borradorTemaTurno_ === 'function' ? borradorTemaTurno_(adm) : '' };
   if (o.adjuntos && o.adjuntos.length) b.adjuntos = o.adjuntos;   // [{ id, nombre }] del chat con Alma (adjuntos.js)
   try { CacheService.getScriptCache().put(equipoBorradorClave_(adm), JSON.stringify(b), EQUIPO_BORRADOR_SEG_); } catch (e) { console.error('equipoBorradorGuardar_: ' + e); }
   return b;

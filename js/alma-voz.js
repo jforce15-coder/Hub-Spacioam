@@ -258,7 +258,7 @@
   }
   /* Panel de Claudio: la página (alma/inicio.html) lo pide al Hub con la conversación de Claudio. */
   function avisoClaudio(que, conv) { try { w.dispatchEvent(new CustomEvent("sa-voz-claudio", { detail: { que: que, conv: conv || "" } })); } catch (e) {} }
-  function sonido(n, pagina) { try { if (!pagina && w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) { w.webkit.messageHandlers.alma.postMessage({ accion: "voz", que: "sonido", n: n }); return; } } catch (e) {}
+  function sonido(n, pagina) { try { if (w.SANav && SANav.campana) SANav.campana(); } catch (e) {} try { if (!pagina && w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) { w.webkit.messageHandlers.alma.postMessage({ accion: "voz", que: "sonido", n: n }); return; } } catch (e) {}
     try { var a = new Audio(SONIDOS + n + ".wav"); a.volume = 0.9; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   /* Notas de actuación del modelo de voz ([warm], [softly], [laughs]…): se oyen como tono, no se leen. */
   function limpiar(t) { return String(t || "").replace(/\[[^\]\n]{1,40}\]/g, "").replace(/\s{2,}/g, " ").replace(/\s+([,.;:!?…])/g, "$1").trim(); }

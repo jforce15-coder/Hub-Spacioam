@@ -15,7 +15,7 @@
       registroseguir.js lo pasa a «unido» o «cerrado». Si no salió, el proyecto vuelve a como estaba (y espera 6 h).
    4. Un aviso corto a Juan (avisoPoner_, tipo cola_sesion) con lo que tomó. Los resultados llegan por la respuesta de la
       rutina, como cualquier pedido.
-   Con el tope del mes de Claudio lleno (claudioapi.js) no dispara y lo anota en COLA_SESION_ULTIMA.
+   Sin dónde trabajar (ni el plan ni la API, claudioDonde_ en claudiodonde.js) no dispara y lo anota en COLA_SESION_ULTIMA.
    Apagar: COLA_SESION_ENCENDIDA = 0 en Ajustes › Llaves (de fábrica, encendida). Robot: cola_sesion { ensayo: true por
    defecto; ensayo:false corre ya } y cola_sesion_instalar. Lo revisa .github/cola-sesion.js. */
 var COLA_SESION_FN_ = 'colaSesionHora';
@@ -29,8 +29,17 @@ var COLA_SESION_PROP_ = 'COLA_SESION_ULTIMA';
 /* Puro (lo prueba .github/cola-sesion.js con dobles). filas: las del registro (microFilasTodas_); prs: los PR abiertos
    ({ url, titulo }); o: { max, repetirH, chico }. → { elegidos: [filas], saltados: [{ id, nombre, por }] } */
 function colaSesionElegir_(filas, ahora, prs, o) {
+  var r = colaSesionOrden_(filas, ahora, prs, o);
+  return { elegidos: r.elegibles.slice(0, Number((o || {}).max) || 3), saltados: r.saltados };
+}
+/* LA cola entera, en su orden (pura): la usan la corrida (colaSesionElegir_) y el Progreso de cada pedido (progreso.js:
+   el turno de «En cola» y el motivo de lo que la cola salta; Decisión 143 (docs/decisiones/143-progreso-por-secciones.md)).
+   → { elegibles: [filas, cada una con cola_chico], saltados: [{ id, nombre, k, por }] }. k es el código de por qué la
+   salta (quien lo lee decide con el código, nunca con la frase): tomado (otra corrida, una sesión lo tocó o espera a
+   Claudio) · pasado (ya se lo pasaron a Claude) · pr (tiene un PR abierto) · quieto (en pausa, bloqueado, listo…) · juan. */
+function colaSesionOrden_(filas, ahora, prs, o) {
   o = o || {};
-  var H = 3600000, max = Number(o.max) || 3, repetir = (Number(o.repetirH) || 6) * H, chico = Number(o.chico) || 140;
+  var H = 3600000, repetir = (Number(o.repetirH) || 6) * H, chico = Number(o.chico) || 140;
   var norm = function (t) { return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
   var quietos = ['en pausa', 'bloqueado', 'espera externa', 'espera a claudio', 'espera a juan', 'listo', 'unido', 'cerrado', 'archivado'];
   /* Lo que pide algo de Juan: un pago, una contraseña o una llave, o mandarle algo a alguien de fuera. */
@@ -39,34 +48,35 @@ function colaSesionElegir_(filas, ahora, prs, o) {
   var elegibles = [], saltados = [];
   (filas || []).forEach(function (m) {
     if (!m || m.origen !== 'sesion_claude_code' || norm(m.quien_espera).indexOf('ses') !== 0) return;   // solo lo de una sesión que espera a una sesión
-    var salta = function (por) { saltados.push({ id: m.id, nombre: String(m.nombre || ''), por: por }); };
+    var salta = function (k, por) { saltados.push({ id: m.id, nombre: String(m.nombre || ''), k: k, por: por }); };
     var aj = Array.isArray(m.ajustes) ? m.ajustes : [];
-    if (quietos.indexOf(norm(m.estado)) >= 0) return salta('está ' + norm(m.estado));
-    if (/^mp:/.test(String(m.sesion || ''))) return salta('ya se lo pasaron a Claude');
+    if (quietos.indexOf(norm(m.estado)) >= 0) return salta(norm(m.estado) === 'espera a claudio' ? 'tomado' : 'quieto', 'está ' + norm(m.estado));
+    if (/^mp:/.test(String(m.sesion || ''))) return salta('pasado', 'ya se lo pasaron a Claude');
     var cola = /^cola:(\d+)/.exec(String(m.sesion || ''));
     var marca = aj.some(function (a) { return a && ahora - (Number(a.ts) || 0) < repetir && String(a.texto || '').indexOf('Lo tomó la sesión automática') === 0; });
-    if ((cola && ahora - Number(cola[1]) < repetir) || marca) return salta('otra corrida lo tomó hace menos de ' + (repetir / H) + ' h');
+    if ((cola && ahora - Number(cola[1]) < repetir) || marca) return salta('tomado', 'otra corrida lo tomó hace menos de ' + (repetir / H) + ' h');
+    if (m.relevo && claudioRelevoDueno_(filas, m, ahora)) return salta('tomado', 'lo tiene otro cerebro de Claudio ahora');   // un trabajo, un cerebro a la vez. Decisión 149 (docs/decisiones/149-un-solo-claudio.md)
     var ultSes = aj.filter(function (a) { return a && a.de === 'sesion'; }).slice(-1)[0];
-    if (ultSes && ahora - (Number(ultSes.ts) || 0) < repetir) return salta('una sesión lo tocó hace menos de ' + (repetir / H) + ' h');
+    if (ultSes && ahora - (Number(ultSes.ts) || 0) < repetir) return salta('tomado', 'una sesión lo tocó hace menos de ' + (repetir / H) + ' h');
     var donde = String(m.donde || ''), id = norm(m.id);
     var pr = abiertos.filter(function (p) { return donde.indexOf(p.url) >= 0 || (id && p.titulo.indexOf(id) >= 0); })[0];
-    if (pr) return salta('tiene un PR abierto (' + pr.url + ')');
+    if (pr) return salta('pr', 'tiene un PR abierto (' + pr.url + ')');
     var texto = norm([m.nombre, m.que_falta].concat(aj.slice(-3).map(function (a) { return a && a.texto; })).join(' \n '));
-    if (pideJuan.test(texto)) return salta('pide algo de Juan (pago, contraseña o mensaje a alguien de fuera)');
+    if (pideJuan.test(texto)) return salta('juan', 'pide algo de Juan (pago, contraseña o mensaje a alguien de fuera)');
     var eleccion = aj.some(function (a) { return a && a.de === 'juan' && a.tipo === 'eleccion' && a.opcion; });
     var falta = String(m.que_falta || '').replace(/\s+/g, ' ').trim();
     m.cola_chico = eleccion || (falta.length > 0 && falta.length <= chico);
     elegibles.push(m);
   });
   elegibles.sort(function (a, b) { return (b.cola_chico ? 1 : 0) - (a.cola_chico ? 1 : 0) || (Number(a.actualizado) || 0) - (Number(b.actualizado) || 0); });
-  return { elegidos: elegibles.slice(0, max), saltados: saltados };
+  return { elegibles: elegibles, saltados: saltados };
 }
 
 /* Puro: la marca de «tomado». Devuelve lo que había antes, para volverlo atrás si no salió. */
 function colaSesionMarcar_(m, ahora, fecha) {
   var antes = { estado: m.estado, quien_espera: m.quien_espera, que_falta: m.que_falta, sesion: m.sesion };
   m.estado = 'espera a Claudio'; m.quien_espera = 'Claudio'; m.sesion = 'cola:' + ahora;
-  m.que_falta = 'Claude lo está construyendo (lo tomó la sesión automática ' + fecha + ')';
+  m.que_falta = 'Lo tiene Claudio (lo tomó la sesión automática ' + fecha + ')';
   m.ajustes = (m.ajustes || []).concat([{ ts: ahora, de: 'sesion', texto: 'Lo tomó la sesión automática ' + fecha + ' y se lo pasa a Claude para que lo construya y lo una.' }]);
   return antes;
 }
@@ -121,11 +131,14 @@ function colaSesionTomar_(o) {
     if (!ensayo) { try { P.setProperty(COLA_SESION_PROP_, JSON.stringify({ ts: ahora, motivo: out.motivo, tomados: out.pasados.map(function (x) { return x.id; }), fallos: out.fallos.map(function (x) { return x.id; }) })); } catch (e) {} }
     return out;
   };
-  /* El tope del mes de Claudio (claudioapi.js): lleno, no se dispara nada. */
+  /* ¿Hay dónde trabajar? Lo decide claudioDonde_ (claudiodonde.js): con el tope de la API lleno, la rutina del plan lo hace
+     completo; solo si ni el plan ni la API pueden, no se dispara nada (el 17-dic el tope lleno la tuvo parada con el plan
+     libre). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   try {
-    var mes = claudioApiMes_(), usado = claudioApiUsado_(mes), tope = claudioApiTope_();
-    if (usado + CLAUDIO_API_RESERVA_ > tope) { out.sin_tope = true; out.motivo = 'tope de Claudio lleno (US$' + usado + ' de ' + tope + ')'; if (!ensayo) { console.log('colaSesionTomar_: ' + out.motivo); return anotar(); } }   // el ensayo igual muestra qué tomaría
-  } catch (e) { console.error('colaSesionTomar_ tope: ' + e); }
+    var donde = claudioDonde_(claudioDondeEstado_('pedido', null));
+    out.nivel = donde.nivel;
+    if (donde.nivel === 'espera') { out.sin_tope = true; out.motivo = 'Claudio en espera: ' + donde.por; if (!ensayo) { console.log('colaSesionTomar_: ' + out.motivo); return anotar(); } }   // el ensayo igual muestra qué tomaría
+  } catch (e) { console.error('colaSesionTomar_ donde: ' + e); }
   var prs = []; try { prs = prsAbiertos_() || []; } catch (e) { console.error('colaSesionTomar_ prs: ' + e); }
   var fecha = Utilities.formatDate(new Date(ahora), CFG.TZ, 'd MMM HH:mm'), marcados = [];
   /* Pirámide, escalón 1: elegir y marcar van juntos, con el candado único; otra corrida ve la marca y lo salta. */

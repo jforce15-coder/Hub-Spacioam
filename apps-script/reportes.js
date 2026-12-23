@@ -28,6 +28,10 @@ var REP_FIJOS_ = [
   { id: 'cupos', titulo: 'Cupos de Google e IA', proyecto: 'Alma app', tema: 'Gasto', cada: 'al momento, por hora', abrir: 'uso.html', linea: 'Cuánto queda del cupo de hoy y qué lo gasta' },
   { id: 'llamadas', titulo: 'Calidad de las llamadas', proyecto: 'Alma app', tema: 'Voz', cada: 'cada lunes', abrir: 'reporte.html', linea: 'Cómo salieron las llamadas de la semana y qué mejorar' },
   { id: 'navegacion', titulo: 'Navegación de Los 4', proyecto: 'Alma app', tema: 'Navegación', cada: 'cada día a las 8', abrir: 'reporte-navegacion.html', linea: 'Qué frenó a Los 4 ayer en sus pestañas y qué mejorar' },
+  /* Cambios por pedido (Juan, 18-dic-2026: «quitar la parte de ver la unión de GitHub y el número… es un registro interno…
+     pongámoslo en alguna parte para que se pueda revisar, como algún reporte»): la misma página de Progreso en su vista
+     interna (progreso_lista con cambios), con los cambios de GitHub de cada pedido. Decisión 143 (docs/decisiones/143-progreso-por-secciones.md) */
+  { id: 'cambios', titulo: 'Cambios por pedido', proyecto: 'Alma app', tema: 'Desarrollo', cada: 'al momento', abrir: 'progreso.html?cambios=1', linea: 'Los cambios de GitHub de cada pedido, con su número y en qué quedó' },
   /* Reporte de la operación (Juan, 7-dic-2026; reporteoperacion.js): lo arma el Hub con código. hoja: sus entregas salen de su
      fila en ALMA_REPORTES_LISTA (mismo id); no sale hasta su primera entrega y no se vuelve recurrente (ya llega solo). */
   { id: 'operacion-dia', titulo: 'Operación de ayer', proyecto: 'Spacio AM', tema: 'Operación', cada: 'cada día a las 7', hoja: true, linea: 'Cancelaciones, huéspedes sin respuesta, promesas, entradas, limpieza, daños y consultas' },

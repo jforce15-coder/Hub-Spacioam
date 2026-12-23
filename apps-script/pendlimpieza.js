@@ -210,6 +210,7 @@ function pendLimpiar_() {
   var out = { v1: null, cuenta: null, unir: null, repregunta: null };
   out.v1 = pendLimpiezaV1_(ahora);
   if (!out.v1) { out.cuenta = pendLimpiarFilas_(pendFilas_(), ahora); if (out.cuenta.total) pendRegistrar_('ultima', out.cuenta); }
+  if (typeof decisionArmarPendientes_ === 'function') { try { out.armadas = decisionArmarPendientes_(); } catch (e) { console.error('decisionArmarPendientes_: ' + e); } }   // lo viejo sin opciones, una sola vez (decisionpieza.js)
   try { out.unir = pendLimpiezaUnirV1_(ahora); } catch (e) { console.error('pendLimpiezaUnirV1_: ' + e); }
   try { out.repregunta = pendRepreguntar_(ahora); } catch (e) { console.error('pendRepreguntar_: ' + e); }
   return out;

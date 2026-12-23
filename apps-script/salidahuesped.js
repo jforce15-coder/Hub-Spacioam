@@ -15,6 +15,10 @@
      pidiendo», «el usuario quiere»), cita sus fuentes o reglas («según la base de conocimiento», «mis instrucciones»,
      «system prompt»), habla de sí misma en tercera persona («ALMA no puede»), nombra herramientas o trae rótulos de análisis
      («Análisis:», «Razonamiento:», <thinking>). Prueba: .github/salida-huesped.js. */
+/* Un bloque de razonamiento con etiqueta (<thinking>…</thinking>), o abierto y sin cierre hasta el final. Lo comparten la
+   salida al huésped y lo que se ve en el chat (chatdicho.js): una sola regla para las dos puertas. */
+var RAZONAMIENTO_BLOQUE_RX_ = /<(thinking|analysis|reasoning|scratchpad)>[\s\S]*?(?:<\/\1>|$)\s*/gi;
+function razonamientoSinBloques_(t) { return String(t == null ? '' : t).replace(new RegExp(RAZONAMIENTO_BLOQUE_RX_.source, 'gi'), '').trim(); }
 var SALIDA_H_SEP_ = /^[ \t]*(?:-{3,}|\*{3,}|_{3,}|={3,}|—{2,}|–{3,})[ \t]*$/m;
 var SALIDA_H_ROTULO_ = /^[ \t]*(?:\*\*)?(?:respuesta(?: final)?(?: (?:al|para el) (?:hu[eé]sped|cliente|interesad[oa]))?|mensaje (?:al|para el) (?:hu[eé]sped|cliente)|borrador(?: final)?|texto (?:a enviar|final)|final (?:answer|response|reply)|reply|response(?: to (?:the )?guest)?|message to (?:the )?guest)(?:\*\*)?[ \t]*:[ \t]*(?:\*\*)?[ \t]*(?:\n|$)/im;
 var SALIDA_H_SENALES_ = [
@@ -35,8 +39,8 @@ function salidaHuespedLimpio_(t) { t = String(t || '').trim(); return t.replace(
 function salidaHuesped_(texto) {
   var t = String(texto == null ? '' : texto), motivo = salidaHuespedSenal_(t);
   if (!motivo) return { ok: true, texto: t, recortado: false, motivo: '' };
-  /* 1) <thinking>…</thinking> completo: se quita el bloque. */
-  var sinBloque = t.replace(/<(thinking|analysis|reasoning|scratchpad)>[\s\S]*?<\/\1>/gi, '').trim();
+  /* 1) <thinking>…</thinking> (o abierto hasta el final): se quita el bloque. */
+  var sinBloque = razonamientoSinBloques_(t);
   if (sinBloque !== t.trim() && salidaHuespedLimpio_(sinBloque)) return { ok: true, texto: sinBloque, recortado: true, motivo: motivo };
   /* 2) Análisis + separador + respuesta: sale lo que queda después del último separador. */
   var partes = t.split(new RegExp(SALIDA_H_SEP_.source, 'gm'));

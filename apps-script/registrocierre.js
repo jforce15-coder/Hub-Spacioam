@@ -149,7 +149,7 @@ function regCierreAuto_(o) {
 
 /* Cierra con el candado y la lectura fresca, deja la tanda para Reabrir y avisa una vez. o: { texto (quién lo cerró, en el
    historial; de fábrica «Alma lo cerró sola»), sinAviso } — Cerrar del aviso «Sin avance en 24 h» (registroquieto.js) lo
-   cierra Juan y ya tiene su respuesta. */
+   cierra Juan y ya tiene su respuesta. Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md) */
 function regCierreAplicar_(cerrar, tanda, P, o) {
   o = o || {};
   var soltar = null; try { soltar = candadoTomar_(20000, { lanzar: true }); } catch (e) { console.error('regCierreAplicar_: ' + e); return 0; }

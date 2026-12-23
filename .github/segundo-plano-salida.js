@@ -158,5 +158,18 @@ const JUAN = { email: 'juan@x', nombre: 'Juan', principal: true, tels: [] };
   ok(/spTicket_\(r\.id\)/.test(VOZ) && /\(ticket ' \+ tk \+ '\)/.test(VOZ), '8 · la llamada deja el ticket en el chat al cortarse');
 }
 
+/* 9 · Lo de sus tarjetas (r.privado): ni montos ni dígitos fuera del chat (Decisiones 131 y 146) */
+for (const tarjeta of ['', 'falla', 'sin_aviso']) for (const fallo_ of ['', 'api 1,111.11']) {
+  const c = caja({ tarjeta }), visto = []; let clasif = 0;
+  c.ctx.pendClasificar_ = () => { clasif++; return null; }; c.ctx.orbitaTermina_ = (...a) => visto.push(a); c.ctx.temaSumarResultado_ = (...a) => visto.push(a);
+  const crear = c.ctx.pendCrear_; c.ctx.pendCrear_ = (a, x, op) => { visto.push([x, op]); return crear(a, x, op); };
+  c.ctx.SP_SALIDA_ = { texto: 'BAC 9876: Q 3,210.45' };
+  c.ctx.spSalida_(JUAN, { pedido: 'ya pagué la 9876', tema: 't1', orbs: ['ob1'], r: { privado: true, respuesta: 'Debes Q 3,210.45 en la 9876', hechas: [{ tipo: 'tarjetas', resumen: 'BAC 9876' }], fallo: fallo_ } });
+  const todo = JSON.stringify([visto, c.cuenta.avisos]), a = c.cuenta.avisos[0], op = a.op.aviso || a.op;
+  ok(!clasif && c.cuenta.avisos.length === 1 && !/9876|3,210|1,111/.test(todo) && op.privado === true && (fallo_ ? /No pude terminar lo de tus tarjetas/ : /^Ya tengo lo de tus tarjetas/).test(a.texto), '9 · privado' + (tarjeta ? ' (tarjeta: ' + tarjeta + ')' : '') + (fallo_ ? ', con falla' : '') + ': aviso, tarjeta, anillo y tema con el texto fijo, sin IA');
+}
+{ const vsp = sacar(RET, 'vozSeguirPronto'), cierre = sacar(AG, 'agCerrarTurno_');
+  ok(/privado: !!ctx\.privado, app:/.test(AG) && /privado: !!o\.privado/.test(vsp) && /r\.privado = !!\(r\.privado \|\| cx\.privado\)/.test(vsp) && /privado: !!ctx\.privado \}/.test(cierre) && /ctx\.privado \? SP_PRIVADO_ :/.test(cierre) && /ctx\.privado \? SP_PRIVADO_PEDIDO_ :/.test(cierre), '9 · la marca pasa del turno cortado a la cola, a quien lo sigue y a la salida'); }
+
 if (fallo) process.exit(1);
 console.log('OK');

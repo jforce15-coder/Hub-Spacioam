@@ -6,7 +6,10 @@
    2. El paso sale de la herramienta que Alma usa («Revisando», «Redactando», «Agendando»), nunca un porcentaje.
    3. Terminado → «listo» (o «fallo») con su hora, y a los 10 min ya no viene. Un «en curso» de hace más de 15 min no viene.
    4. Nunca datos sensibles: ni teléfonos, ni correos, ni enlaces, ni códigos, ni el pedido completo; solo los campos
-      id, nombre, paso, tipo, estado, desde y fin. Sin sesión de administrador, nada.
+      id, nombre, paso, tipo, fase, estado, desde y fin. Sin sesión de administrador, nada.
+   8. El camino del pedido (Juan, 18-dic-2026): la fase sale del estado real. Segundo plano: procesando (órbita 1);
+      desarrollo: plan (órbita 2); Los 4: sin plan procesando, plan con partes libres plan, alguna parte tomada o hecha
+      los4 (se entrega). Lo apartado, pendiente o terminado de Los 4 no orbita; Los 4 solo del principal.
    5. Los ganchos: vozSecEncolar_ y vozSeguirGuardar_ lo anotan, el bucle del agente pone el paso, al terminar se cierra,
       la acción pedidosOrbita existe y cuenta en el canal «inicio».
    7. El nombre es un título de 2 o 3 palabras (Juan, 14-nov-2026): lo escribe el modelo una vez por pedido (caché), máximo
@@ -15,6 +18,8 @@
       prefers-reduced-motion (sin giro, sin pulso, anillos quietos).
    7. Explicar (Juan, 14-nov-2026, #539): al tocar un anillo o preguntar por él, Alma cuenta qué pasó, qué se hizo y en qué
       estado va (pedidos_en_orbita → orbitaExplicar_). El detalle se queda en el Hub: nunca va en la lista de la app.
+   9. Sin la roca a la vista el cuadro de las órbitas no se cae (los nombres se congelaban encima de Alma guía) y, si un
+      cuadro falla, el bucle sigue (Juan, 18-dic-2026; Decisión 140). Lo de Alma guía lo prueba roca-siempre-navegador (2c).
    node .github/orbita.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -28,13 +33,14 @@ const GABY = { email: 'gaby@x.com', nombre: 'Gabriel', principal: false, tels: [
 function caja() {
   const cache = {}; let ahora = Date.parse('2026-11-13T15:00:00Z');
   const D = class extends Date { constructor(...a) { super(...(a.length ? a : [ahora])); } static now() { return ahora; } };
-  const dobles = { escalar: [], micros: [], titulos: [], llamadas: 0 };
+  const dobles = { escalar: [], micros: [], titulos: [], llamadas: 0, cuatro: [] };
   const ctx = {
     console: { log() {}, error() {}, warn() {} }, JSON, Math, String, Number, Object, Array, RegExp, isNaN, Date: D, CFG: { TZ: 'America/Guatemala' },
     Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 16), base64EncodeWebSafe: b => Buffer.from(b).toString('base64url'), computeDigest: (a, t) => Array.from(require('crypto').createHash('md5').update(String(t)).digest()), DigestAlgorithm: { MD5: 'md5' } },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
     vozColaLock_: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }),
     esAdminPrincipal_: a => !!(a && a.principal),
+    CUATRO_PROP_: 'CUATRO_ESTADO', cuatroLeer_: () => ({ pedidos: dobles.cuatro }),
     vozWebAdmin_: ses => (ses && ses.email === JUAN.email ? JUAN : ses && ses.email === GABY.email ? GABY : null),
     CFG: { MODELO_CLASIFICADOR: 'modelo-rapido' },
     claude_: (modelo, max, sys, user) => { dobles.llamadas++; const t = dobles.titulos.filter(x => x[0].test(user))[0]; return t ? t[1] : ''; },
@@ -117,7 +123,7 @@ function caja() {
   const s = JSON.stringify(ctx.orbitaApi_({ email: JUAN.email }));
   ok(!/@|https?:|5555|1234|4821|50255551234/.test(s), 'Ni correos, ni teléfonos, ni enlaces, ni códigos en lo que va a la app: ' + s.slice(0, 160));
   const campos = new Set(); ctx.orbitaLista_(JUAN).forEach(x => Object.keys(x).forEach(k => campos.add(k)));
-  ok([...campos].every(k => ['id', 'nombre', 'paso', 'tipo', 'estado', 'desde', 'fin'].indexOf(k) >= 0), 'Solo id, nombre, paso, tipo, estado, desde y fin (nunca el pedido completo): ' + [...campos].join(', '));
+  ok([...campos].every(k => ['id', 'nombre', 'paso', 'tipo', 'fase', 'estado', 'desde', 'fin'].indexOf(k) >= 0), 'Solo id, nombre, paso, tipo, fase, estado, desde y fin (nunca el pedido completo): ' + [...campos].join(', '));
   ok(ctx.orbitaLista_(JUAN).every(x => x.nombre.length <= 40), 'El nombre es corto');
 }
 
@@ -167,7 +173,7 @@ function caja() {
   ok(/classList\.contains\("tvb-on"\)[^\n]*return "contador"/.test(h), 'Con el tablero abierto, un contador junto a la roca');
   const rm = (h.match(/@media \(prefers-reduced-motion: reduce\) \{\s*\.pob-s[^}]*animation: none;/) || [])[0] || '';
   ok(/\.pob-s \.resp/.test(rm) && /svg\.arco/.test(rm) && /angulo\(x, now\) \{ return RM \? x\.a0/.test(h), 'prefers-reduced-motion: sin giro, sin pulso y los anillos quietos en su lugar');
-  ok(/x\.a0 \+ 2 \* Math\.PI \* \(\(now - x\.nace\) \/ x\.per\)/.test(h), 'Los anillos giran conforme a las agujas del reloj (el ángulo sube; en pantalla la «y» va hacia abajo)');
+  ok(/x\.a0 \+ 2 \* Math\.PI \* \(\(now - \(x\.t0 \|\| x\.nace\)\) \/ x\.per\)/.test(h), 'Los anillos giran conforme a las agujas del reloj (el ángulo sube; en pantalla la «y» va hacia abajo)');
   ok(/AV\.a0 \+ 2 \* Math\.PI \* \(\(now - AV\.nace\) \/ AV\.per\)/.test(h), 'El avión de «Tu viaje» gira en el mismo sentido que los pedidos (a favor de las agujas del reloj)');
   ok(/dataset\.orbita = !vs\.length \? "" : viene \? "cerca" : "lejos"/.test(h) && /o === "lejos" \? "largo" : "rapido"/.test(h) && /andar: andar/.test(h),
     'El avión de «Tu viaje» orbita: vuelo cercano por salir o en el aire en la cercana, ya aterrizado en la lejana');
@@ -219,10 +225,57 @@ function caja() {
   ok(/orbitaTermina_\(adm\.email, orbs, r\.fallo, r\)/.test(leer('segundoplano.js')) && /spSalida_\(adm, \{[^\n]*orbs: orbs/.test(leer('voz.js')) && /spSalida_\(adm, \{[^\n]*orbs: \[o\.orb\]/.test(leer('retomar.js')), 'Al terminar se guarda lo que respondió (para explicarlo)');
   ok(/SANav\.chat\(\{ texto: pregunta\(x\), orbita: x \? x\.id : ""(?:, mensaje: ped)? \}\)/.test(h) && /addEventListener\("click", toca\)/.test(h) && /\.pob\.orbita \.pob-s:not\(\.sale\) \.an/.test(h), 'Tocar un anillo abre el chat y le pregunta a Alma por ese pedido');
   ok(/if \(o\.texto\) chatEnviar\(o\.texto\)/.test(nav), 'SANav.chat({ texto }) manda la pregunta al abrir el chat');
-  ok(/E\.orb = \(o\.texto \|\| o\.mensaje\) && o\.orbita \?/.test(nav) && /w\.ALMA\.opEnviar\(chatConOrbita\(\{ texto: t, canal: chatCanal\(\) \}\)\)/.test(nav) && /q\.orbita = o\.id/.test(nav),
+  ok(/E\.orb = \(o\.texto \|\| o\.mensaje\) && o\.orbita \?/.test(nav) && /w\.ALMA\.opEnviar\(chatConOrbita\(\{ texto: t, canal: chatCanal\(\)(?:, seguir: seguir \|\| "")? \}\)\)/.test(nav) && /q\.orbita = o\.id/.test(nav),
     'SANav.chat({ texto, orbita }) manda el id del anillo con ese texto, una vez (#583 T1)');
   const cli = fs.readFileSync(path.join(RAIZ, 'js', 'alma-client.js'), 'utf8');
   ok(/if \(o\.orbita\) q\.orbita = String\(o\.orbita\)/.test(cli) && /orbitaTurno_\(adm, String\(b\.orbita\)/.test(leer('chat.js')), 'alma-client lo lleva al Hub y chatEnviar_ lo pasa a orbitaTurno_');
+}
+
+/* 8. El camino del pedido: la fase sale del estado real */
+{
+  const { ctx, dobles, ahora } = caja();
+  const F = ctx.orbitaFaseCuatro_;
+  ok(F({ estado: 'en_curso' }) === 'procesando' && F({ estado: 'en_curso', plan: { solo_previos: 1, partes: [] } }) === 'procesando',
+    'Los 4 sin plan (el Coordinador lo lee y lo arma) → procesando');
+  ok(F({ estado: 'en_curso', plan: { partes: [{ estado: 'libre' }, { estado: 'libre' }] } }) === 'plan', 'Plan con sus partes sin tomar → plan');
+  ok(F({ estado: 'en_curso', plan: { partes: [{ estado: 'libre' }, { estado: 'tomada' }] } }) === 'los4' && F({ estado: 'en_curso', plan: { partes: [{ estado: 'hecha' }] } }) === 'los4',
+    'Una parte tomada o hecha → los4 (en ejecución: se entrega)');
+  ok(F({ estado: 'pendiente', plan: { partes: [] } }) === '' && F({ estado: 'en_curso', aparte: 1 }) === '' && F({ estado: 'hecho' }) === '', 'Pendiente, apartado o terminado: no orbita');
+  ctx.orbitaEmpieza_(JUAN.email, 'Revisa los pagos de Amalfi', 'segundo_plano');
+  dobles.cuatro = [{ id: 'c4pa', objetivo: 'Busca hotel en Antigua', estado: 'en_curso', creado: ahora() - 60000 },
+    { id: 'c4pb', objetivo: 'Reserva la cena del viernes', estado: 'en_curso', creado: ahora() - 60000, plan: { partes: [{ estado: 'libre' }] } },
+    { id: 'c4pc', objetivo: 'Compara vuelos a Madrid', estado: 'en_curso', creado: ahora() - 60000, plan: { partes: [{ estado: 'tomada' }] } },
+    { id: 'c4pd', objetivo: 'Algo de ayer', estado: 'en_curso', creado: ahora() - 30 * 3600000 }];
+  const l = ctx.orbitaLista_(JUAN), por = id => l.filter(x => x.id === id)[0] || {};
+  const sp = l.filter(x => /^ob/.test(x.id))[0] || {};
+  ok(sp.fase === 'procesando' && sp.tipo === 'rapido', 'Segundo plano: procesando, órbita 1 (cercana)');
+  ok(por('c4pa').fase === 'procesando' && por('c4pa').tipo === 'rapido' && por('c4pb').fase === 'plan' && por('c4pb').tipo === 'largo' && por('c4pc').fase === 'los4',
+    'Los 4: procesando en la órbita 1, plan en la órbita 2, los4 para entregar (' + l.map(x => x.id + ':' + x.fase).join(' ') + ')');
+  ok(!por('c4pd').id, 'Un pedido de Los 4 de hace más de 24 h no orbita');
+  ok(!ctx.orbitaLista_(GABY).some(x => /^c4p/.test(x.id)), 'Los pedidos de Los 4 solo los ve el principal');
+  ok(!/Antigua|cena|Madrid/.test(JSON.stringify(l.map(x => x.paso))), 'El paso de Los 4 es la fase en palabras, nunca el pedido');
+}
+
+/* 9. Sin roca, el cuadro sigue; Alma guía en cada cuadro. Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md) */
+{
+  const ini = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8');
+  const i = ini.indexOf('function cuadro(now)'), cu = i >= 0 ? ini.slice(i, ini.indexOf('\n  function nubecita', i)) : '';
+  const sueltas = cu.split('\n').filter(l => /orbitas\(g\)/.test(l) && !/g \? orbitas\(g\)/.test(l) && !/var o = orbitas\(g\)/.test(l));
+  ok(cu && !sueltas.length, 'cuadro: orbitas(g) solo con la roca a la vista (g ? … o dentro de modo «orbita»); sin ella no tira error' + (sueltas.length ? ' — ' + sueltas[0].trim().slice(0, 90) : ''));
+  ok(/var o = orbitas\(g\)/.test(cu) && cu.indexOf('if (modo === "orbita")') >= 0 && cu.indexOf('if (modo === "orbita")') < cu.indexOf('var o = orbitas(g)'), 'cuadro: la órbita se dibuja solo en modo «orbita» (queModo da «nada» sin roca)');
+  /* la prueba de consola: el cuadro de verdad con un paso que falla siempre, 20 veces: anota una vez, relanza una vez
+     (los bots lo ven como pageerror) y reintenta con 250 ms, nunca en el cuadro siguiente */
+  {
+    const j = ini.indexOf('  function cuadro(now)'), fin = ini.indexOf('\n  function cuadroPaso', j);
+    const log = [], lanza = [], esperas = []; let pendiente = null;
+    const caja = { P: { raf: 0 }, Date, performance: { now: () => 0 }, console: { error: (m) => log.push(m) },
+      cuadroPaso: () => { throw new Error('falla de prueba'); },
+      requestAnimationFrame: () => { esperas.push('raf'); return 1; },
+      setTimeout: (f, ms) => { if (ms === 0) lanza.push(f); else { esperas.push(ms); pendiente = f; } return 7; } };
+    vm.runInNewContext(ini.slice(j, fin) + '\ncuadro(0); for (var k = 0; k < 19; k++) { var f = __p(); if (f) f(); }', Object.assign(caja, { __p: () => { const f = pendiente; pendiente = null; return f; } }));
+    ok(j >= 0 && log.length === 1 && lanza.length === 1 && esperas.length >= 19 && esperas.every(m => m === 250), 'cuadro: si un cuadro falla, se anota una vez, se relanza una vez y se reintenta en 250 ms (el bucle nunca muere en silencio) — ' + log.length + ' anotado(s), ' + esperas.length + ' reintento(s)');
+  }
+  /* que ningún nombre caiga encima de Alma guía lo prueba el navegador: .github/roca-siempre-navegador.js (2c) */
 }
 
 process.exit(fallo);

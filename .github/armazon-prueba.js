@@ -74,7 +74,7 @@ ok(/proyecto_id: S\.prueba\.proyecto_id \|\| ""/.test(nota) && /prueba_id: Strin
 /* 4 · Elegir: tocar solo muestra */
 const ops = cuerpo('pintarOpciones'), conf = cuerpo('confirmar'), oir = cuerpo('montarPagina');
 ok(ops && !/api\.elegir/.test(ops) && /confirmar\(gr, o\.k, bE\)/.test(ops) && /confirmar\(gr, "", bD\)/.test(ops) && /"Deshacer"/.test(ops), '4 · tocar una opción solo la muestra; «Elegir» y «Deshacer» son botones aparte', 'la píldora solo llama S.pagina.elegir (mostrar); api.elegir va solo en confirmar()');
-ok(/api\.elegir\(Object\.assign\(pv \? \{ prueba_id: S\.prueba\.id, grupo: g, opcion: k \} : \{ proyecto_id: S\.prueba\.proyecto_id, grupo: g, opcion: k \}, extra\)\)/.test(conf) && (UI.match(/api\.elegir\(/g) || []).length === 1, '4 · solo confirmar() manda la elección al registro (o, en un prototipo solo, con su id pv:)', 'toda elección, también tu versión escrita, pasa por confirmar()');
+ok(/Object\.assign\(pv \? \{ prueba_id: S\.prueba\.id, grupo: g, opcion: k \} : \{ proyecto_id: S\.prueba\.proyecto_id, grupo: g, opcion: k \}, extra\)/.test(conf) && /elegirGuardar\(cuerpo, /.test(conf) && (UI.match(/= elegirGuardar\(cuerpo, /g) || []).length === 1 && (UI.match(/api\.elegir\(/g) || []).length === 1 && /api\.elegir\(cuerpo\)/.test(cuerpo('elegirGuardar')), '4 · solo confirmar() manda la elección al registro (o, en un prototipo solo, con su id pv:), por elegirGuardar (la cola sin pérdidas)', 'toda elección, también tu versión escrita, pasa por confirmar() → elegirGuardar()');
 ok(oir && !/confirmar\(|api\.elegir/.test(oir), '4 · lo que se toca dentro del banco solo se muestra (no se manda)');
 
 const regla = sel => (UI.match(new RegExp('"\\' + sel + '\\{[^"]*"')) || [''])[0];

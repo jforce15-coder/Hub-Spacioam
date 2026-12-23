@@ -9,6 +9,7 @@
    5. trasladoTraer copia solo las Propiedades que faltan (nunca pisa) y corre lo de instalar.
    8. El aviso de versiones llega al Centro de mando: UNA tarjeta para Juan (registro.js de verdad, por el robot), sin
       duplicar, también cuando Google ya no deja crear la versión (200 de 200), y se cierra sola cuando hay lugar.
+   9. «subir» (el Código vivo, Decisión 165): solo PUT /content, nunca /versions ni /deployments; publicar se niega con él.
    node .github/traslado.js */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const RAIZ = path.join(__dirname, '..');
@@ -171,6 +172,43 @@ const est = post({ llave: 'llave-maestra', accion: 'estado' });
 const txt = JSON.stringify(est) + JSON.stringify(mud.d.MUD_REGISTRO) + logs.join('\n');
 ok(est.ok && est.proyectos.docs && est.proyectos.docs.url && est.proyectos.docs.traido, 'estado dice qué proyecto hay, su URL y si ya trajo');
 ok(!txt.includes('llave-maestra') && !txt.includes(SECRETO) && !txt.includes(K2) && !/kHash/.test(JSON.stringify(est)), 'estado y registro sin llaves ni valores');
+
+/* La huella con la marca del acortador (Decisión 021): cambia → publica una vez; igual → sin cambios; forzar → publica. */
+{
+  const v = x => { const r = pub(x); return r.ok && (r.sin_cambios ? 'igual' : 'publica'); };
+  const pasos = [{ sha: 'arbol' }, { sha: 'arbol' }, { sha: 'arbol-a1' }, { sha: 'arbol-a1' }, { sha: 'arbol-a2' }, { sha: 'arbol-a2', forzar: true }, { sha: 'arbol-a2' }, { sha: 'arbol' }, { sha: 'arbol' }].map(v).join(' ');
+  ok(pasos === 'publica igual publica igual publica publica igual publica igual', 'el Mudador publica al poner, cambiar o quitar el acortado y al forzar, una sola vez cada uno: ' + pasos);
+}
+
+/* 9. «subir», Decisión 165 (docs/decisiones/165-publicar-sin-versiones.md): el Código vivo solo sube el código, nunca versión ni app web. */
+{
+  const sube = (extra) => post(Object.assign({ llave: 'llave-maestra', accion: 'subir', proyecto: 'vivo', titulo: 'Código vivo', viejo: VIEJO,
+    copiar: 'todas', excluir: ['CUPO_*'], al_traer: [], sha: 'v1', archivos }, extra || {}));
+  ok(post({ llave: 'mala', accion: 'subir', proyecto: 'vivo', archivos, crear: true }).error === 'llave', '9. subir sin la llave del Mudador no hace nada');
+  const antes = api.length;
+  const s1 = sube({ crear: true });
+  const nuevas = api.slice(antes);
+  ok(s1.ok && s1.creado && s1.subido && !s1.url && !('version' in s1), '9. subir crea el Código vivo y sube el código');
+  ok(nuevas.some(x => /\/content$/.test(x.ruta)) && !nuevas.some(x => /\/versions|\/deployments/.test(x.ruta)), '9. subir nunca llama a /versions ni a /deployments');
+  ok(nuevas.filter(x => /\/content$/.test(x.ruta))[0].cuerpo.files.some(f => f.name === 'traslado_traer'), '9. con viejo sin traer, subir también agrega traslado_traer');
+  const p1 = post({ llave: 'llave-maestra', accion: 'publicar', proyecto: 'vivo', sha: 'v9', archivos });
+  ok(p1.ok === false && /es_biblioteca/.test(p1.error), '9. publicar se niega con el Código vivo (nunca gasta versiones)');
+  const st = JSON.parse(mud.d.MUD_P_vivo); st.traido = 'ya'; mud.d.MUD_P_vivo = JSON.stringify(st);
+  const n2 = api.length, s2 = sube({ sha: 'v1' });
+  ok(s2.ok && s2.sin_cambios && api.length === n2, '9. subir lo mismo responde sin_cambios y no llama a la API');
+  const s3 = sube({ sha: 'v2' }), st3 = JSON.parse(mud.d.MUD_P_vivo);
+  ok(s3.ok && !s3.sin_cambios && st3.sha === 'v2' && st3.sha_anterior === 'v1' && st3.biblioteca === true, '9. subir guarda la huella anterior para volver atrás desde git');
+  ok(!api.slice(n2).some(x => /\/versions|\/deployments/.test(x.ruta)) && !api.slice(n2).filter(x => /\/content$/.test(x.ruta))[0].cuerpo.files.some(f => f.name === 'traslado_traer'), '9. ya traído, subir no agrega traslado_traer ni versiones');
+  const sd = post({ llave: 'llave-maestra', accion: 'subir', proyecto: 'docs', sha: 'zz', archivos });
+  ok(sd.ok === false && /tiene_app_web/.test(sd.error), '9. subir se niega con un proyecto que ya tiene app web (no lo vuelve biblioteca)');
+  const e9 = post({ llave: 'llave-maestra', accion: 'estado' });
+  ok(e9.proyectos.vivo && e9.proyectos.vivo.biblioteca === true && e9.proyectos.vivo.sha_anterior === 'v1' && !JSON.stringify(e9).includes('llave-maestra'), '9. estado dice que es biblioteca y su huella anterior, sin llaves');
+  const { armar: armar9 } = require(path.join(RAIZ, 'traslado', 'empacar.js'));
+  const cfg = JSON.parse(fs.readFileSync(path.join(RAIZ, 'traslado', 'proyectos.json'), 'utf8'));
+  const a9 = armar9(['publicar', 'hub-vivo', path.join(RAIZ, 'traslado'), 'sha1', '/dev/null'], { MUDADOR_LLAVE: 'x' });
+  ok(a9.cuerpo.accion === 'subir' && cfg['hub-vivo'].biblioteca === true && armar9(['publicar', 'hub', path.join(RAIZ, 'traslado'), 'sha1', '/dev/null'], { MUDADOR_LLAVE: 'x' }).cuerpo.accion === 'publicar',
+    '9. empacar arma «subir» para hub-vivo y «publicar» para hub');
+}
 
 /* El empaque del workflow: la llave va al archivo, nunca a la pantalla */
 const { armar } = require(path.join(RAIZ, 'traslado', 'empacar.js'));

@@ -283,7 +283,8 @@
     ".sap.mat .sap-resp .si,.sap.mat .sap-fin button,.sap.mat .sap-nota button{background:var(--negro);color:var(--sobre-negro)}",
     ".sap.mat .sap-aviso{background:var(--negro)}.sap.mat .sap-menu button svg{color:var(--naranja)}",
     ".sap.mat .sap-lente .sap-no{overflow-wrap:normal;word-break:normal;hyphens:none}",   // nunca partir una palabra a la mitad
-    "@media (min-width:700px){.sap.mat .sap-lente .sap-op,.sap.mat .sap-lente .sap-op.on{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:64px;padding:6px 8px}}",   // en el iPad la columna es angosta y sobra alto: la letra arriba, el nombre debajo
+    "@media (max-width:389px){.sap.mat .sap-lente{gap:6px}.sap.mat .sap-lente .sap-op:not(.sap-otra){padding:5px 3px;gap:4px}}",   // en el iPhone angosto cada opción se lee entera
+    "@media (min-width:700px){.sap.mat .sap-lente .sap-op:not(.sap-otra){flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:64px;padding:6px 8px}.sap.mat .sap-lente .sap-otra{align-self:stretch}}",   // en el iPad la columna es angosta y sobra alto: la letra arriba, el nombre debajo
     /* La distribución de Pruebas v2 (Juan, 16-dic-2026): arriba el prototipo; JUSTO debajo, pegadas, las decisiones (.sap-dec);
        abajo Instrucciones o Ajustes con PROTO.ajustes del alto. Tocar el prototipo lo agranda y minimiza los Ajustes (.grande);
        tocarlos los abre. Un resorte suave, una sola pantalla sin bajar (la lista de Ajustes se desliza por dentro). */
@@ -315,7 +316,14 @@
     ".sap.mat .sap-q.on{background:var(--negro);color:var(--sobre-negro);border-color:var(--negro)}.sap.mat .sap-q i{font-style:normal;color:var(--naranja)}",
     "@media (prefers-reduced-motion:reduce){.sap.mat .sap-lado,.sap.mat .sap-pi{transition:none}}",
     "@media (prefers-reduced-motion:reduce){.sap-latch .tapa,.sap-latch .ico svg,.sap.mat .sap-lente .sap-op{transition:none}}",
-    "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i{animation:none}.sap-mi{transition:opacity .2s}.sap-elige{animation:none}}"
+    "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i{animation:none}.sap-mi{transition:opacity .2s}.sap-elige{animation:none}}",
+    /* YA ELEGISTE: VUELVE (Juan, 18-dic-2026: «una vez que ya seleccionamos, debería orientarnos con algún circulito o el botón
+       de regresar se empieza a iluminar»). Con todas las preguntas elegidas, Atrás se ilumina en coral con un pulso suave (un
+       anillo que sale y se desvanece, solo opacidad y escala de su ::after); con «reducir movimiento», el anillo quieto. */
+    ".sap-atras{position:relative}.sap-atras.invita,.sap.mat .sap-atras.invita{background:#E9826A;color:var(--sa-sobre-oscuro,#fff)}",
+    ".sap-atras.invita::after{content:'';position:absolute;inset:-4px;border-radius:inherit;border:2px solid #E9826A;pointer-events:none;animation:sapInvita 1.8s cubic-bezier(.3,0,.4,1) infinite}",
+    "@keyframes sapInvita{0%{opacity:.75;transform:scale(.92)}70%,100%{opacity:0;transform:scale(1.28)}}",
+    "@media (prefers-reduced-motion:reduce){.sap-atras.invita::after{animation:none;opacity:.6;transform:none}}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   /* El ícono del micrófono: el micrófono y, encima, el cuadrado de detener (se ve mientras graba: .sap-para). */
@@ -893,7 +901,7 @@
       var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false,
         plegado: (w.innerHeight || 800) < 700, ops: [], lee: [], anot: { notas: [], eleccion: {} }, ver: {}, herr: "", modo: "", fin: false,
         bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], par: {}, parTab: {}, pil: {}, aparato: "", zoom: 1, full: false, pide: null, rec: null, para: false, borrador: "", otraTx: {},
-        bTodas: [], min: false, gVe: "", dice: -1, callado: callada() };
+        bTodas: [], min: false, gVe: "", dice: -1, callado: callada(), previa: {}, esperaOk: {} };
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
       /* Abajo, minimizado al abrir (Juan, 17-dic-2026: «la sección de ajustes en la parte de abajo siempre tiene que estar
@@ -907,7 +915,7 @@
          va en el acto: no espera al Hub (Juan, 7-dic-2026: «el botón de regresar no funciona… especialmente cuando Alma
          empieza a hablar»: esperaba la respuesta del Hub, de 2 a 5 s, sin mostrar nada, y la voz seguía). */
       var cerrar = function (despues) {
-        if (!S.vivo) return; S.vivo = false; S.turno++; if (S.muUrl) { try { URL.revokeObjectURL(S.muUrl); } catch (e) {} S.muUrl = ""; } NV.avisar = null; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
+        if (!S.vivo) return; S.vivo = false; S.turno++; if (S.colaNo) { S.colaNo(); S.colaNo = null; } if (S.muUrl) { try { URL.revokeObjectURL(S.muUrl); } catch (e) {} S.muUrl = ""; } NV.avisar = null; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
         huecoEn(null);   // la roca vuelve a su lugar mientras la prueba se desvanece
         d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
         if (S.tapa) { S.tapa = false; tapar(false, root); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
@@ -934,7 +942,7 @@
           if (!S.vivo) return;
           if (!r || !r.ok || !r.prueba) { aviso((r && r.error) || "No pude abrir la prueba. Intenta otra vez."); return; }
           S.prueba = r.prueba; S.lee = r.prueba.pasos || []; S.prueba.pasos = []; S.resp = [];
-          S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
+          S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || []; enCola();
           S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";
           A.h.textContent = r.prueba.titulo || r.prueba.nombre || p.titulo || "Prueba"; encajarTitulo(); yaRevisada();
           if (esEnApp(r.prueba, S.lee)) { enApp(); return; }
@@ -944,7 +952,7 @@
         if (!S.vivo) return;
         if (!r || !r.ok) { aviso((r && r.error) || "No pude abrir la prueba. Intenta otra vez."); return; }
         S.prueba = r.prueba; S.i = r.prueba.paso || 0; S.resp = r.prueba.pasos.map(function (x) { return x.respuesta || ""; });
-        S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];   // Pruebas v2 (#1220)
+        S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || []; enCola();   // Pruebas v2 (#1220)
         S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";   // la prueba se hace ahí mismo, en su banco (#1213)
         A.h.textContent = r.prueba.titulo || r.prueba.nombre || p.titulo || "Prueba"; encajarTitulo(); yaRevisada();
         if (esEnApp(r.prueba, S.prueba.pasos)) { enApp(); return; }
@@ -998,7 +1006,7 @@
         var A = {}, root = el("div", "sap mat" + (soloVer ? " ver" : "")); root.style.setProperty("--grano", GRANO); root.style.setProperty("--grano-n", GRANO_N); root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Prueba: " + titulo);
         A.root = root;
         var top = el("div", "sap-top");
-        var at = el("button", "sap-atras"); at.type = "button"; at.setAttribute("aria-label", "Salir de la prueba"); at.innerHTML = svg(ICO.atras, 22); at.onclick = function () { salir(); }; top.appendChild(at);
+        var at = el("button", "sap-atras"); at.type = "button"; at.setAttribute("aria-label", "Salir de la prueba"); at.innerHTML = svg(ICO.atras, 22); at.onclick = function () { salir(); }; top.appendChild(at); A.atras = at;
         top.appendChild(el("span", "sap-asa")); deslizarCierra(top, root, function () { salir(); }, { asoma: asoma });   // C: desde la barra de arriba, la prueba sigue al dedo (deslizarCierra)
         /* LA ROCA DE VERDAD (Juan, 7-dic-2026: «Alma está como estática en esta pantalla… deberíamos de poder moverla del
            lugar, poder interactuar con ella como lo hacemos en cualquier otra pantalla»). Aquí no se dibuja otra piedra: este
@@ -1541,21 +1549,74 @@
       /* Solo este botón guarda en el registro (api.elegir). opcion "" = deshacer; opcion OTRA con extra { texto } = tu versión
          escrita (la narrada va por la cola de notas de voz: grabar(gr)). */
       function vuelve(bt) { if (bt && bt.classList.contains("sap-latch")) { var abajo = bt.getAttribute("aria-pressed") === "true"; bt.classList.toggle("no", abajo); bt.classList.toggle("si", !abajo); } }   // el Hub no guardó: el botón vuelve a como estaba
+      /* ELEGIR ES INSTANTÁNEO (Juan, 18-dic-2026: «se está tardando mucho en guardarse una opción… al seleccionar ya quisiera
+         salir de esa pantalla»). Antes esperaba al Hub (de 2 a 5 s, y hasta 25 s sin red) con «Guardando…» y el botón
+         apagado. Ahora la elección queda marcada en el acto, se guarda primero en el aparato y sale al Hub atrás por la cola
+         sin pérdidas (ALMA.cola en js/alma-client.js: reintentos y cid; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)); se puede salir enseguida. Nada de
+         esperar a la respuesta del Hub aquí: lo revisa .github/elegir-instantaneo.js. */
       function confirmar(gr, k, bt, extra) {
-        var g = gr.grupo, antes = S.anot.eleccion[g] && S.anot.eleccion[g].k;
+        var g = gr.grupo, previa = S.anot.eleccion[g] ? Object.assign({}, S.anot.eleccion[g]) : null, antes = previa && previa.k;
         var pv = !!S.prueba && !S.prueba.proyecto_id && gr.auto && /^pv:/.test(String(S.prueba.id || ""));   // un prototipo solo
-        if (!api.elegir || !S.prueba || !(S.prueba.proyecto_id || pv)) { aviso("Esta prueba no guarda elecciones.", 4000); return; }
-        bt.disabled = true; aviso("Guardando…");
-        Promise.resolve(api.elegir(Object.assign(pv ? { prueba_id: S.prueba.id, grupo: g, opcion: k } : { proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k }, extra))).then(function (r) {
-          if (!S.vivo) return;
-          if (!r || !r.ok) { bt.disabled = false; vuelve(bt); aviso((r && r.error) || "No se guardó la elección.", 5000); return; }
-          S.anot = r.anotaciones || S.anot; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
-          if (!k) delete S.anot.eleccion[g];
-          else if (!(S.anot.eleccion[g] && S.anot.eleccion[g].k === k)) S.anot.eleccion[g] = Object.assign({ k: k }, extra && extra.texto ? { texto: extra.texto } : {});
-          S.ver[g] = k ? "" : antes || ""; if (k === OTRA) S.otraTx[g] = "";
-          aviso(k === OTRA ? "Elegiste tu versión. ↺ lo deshace." : k ? "Elegiste " + k + ". ↺ lo deshace." : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", 4600);
-          herramientas();
-        }, function () { if (S.vivo) { bt.disabled = false; vuelve(bt); aviso("No se guardó la elección. Intenta otra vez.", 5000); } });
+        if (!S.prueba || !(S.prueba.proyecto_id || pv) || !elegirGuardar(null)) { vuelve(bt); aviso("Esta prueba no guarda elecciones.", 4000); return; }
+        var cuerpo = Object.assign(pv ? { prueba_id: S.prueba.id, grupo: g, opcion: k } : { proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k }, extra);
+        var futuro = Object.assign({}, S.anot.eleccion); if (k) futuro[g] = { k: k }; else delete futuro[g];
+        var completa = S.ops.every(function (x) { return futuro[x.grupo] && futuro[x.grupo].k; });   // la misma regla que invitarVolver: la lista la marca elegida solo así
+        var r = elegirGuardar(cuerpo, (pv ? S.prueba.id : S.prueba.proyecto_id) + "|" + g, completa), cid = r.cid;
+        if (cid) S.previa[cid] = previa;   // si el Hub la rechaza, vuelve lo de antes (con el texto de tu versión)
+        if (cid && !r.enAparato) S.esperaOk[cid] = 1;   // el aparato no la pudo guardar: Atrás no invita hasta el ok del Hub
+        if (!k) delete S.anot.eleccion[g];
+        else S.anot.eleccion[g] = Object.assign({ k: k, ts: Date.now(), cid: cid }, extra && extra.texto ? { texto: extra.texto } : {});
+        S.ver[g] = k ? "" : antes || ""; if (k === OTRA) S.otraTx[g] = "";
+        var todas = k && S.ops.every(function (x) { return S.anot.eleccion[x.grupo] && S.anot.eleccion[x.grupo].k; });
+        aviso(cid && !r.enAparato ? "Quédate un momento hasta que se guarde." : k ? (k === OTRA ? "Elegiste tu versión." : "Elegiste " + k + ".") + (todas ? " Ya puedes volver ‹" : " ↺ lo deshace.") : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", cid && !r.enAparato ? 0 : 4600);
+        if (k) try { if (w.SANav && SANav.sonido) SANav.sonido("clave"); } catch (e) {}   // Elegir confirma (es instantáneo: Decisión 137): botón clave; deshacer no suena (Decisión 158 (docs/decisiones/158-sonidos-de-alma.md))
+        herramientas(); invitarVolver();
+      }
+      /* La única salida de una elección: ALMA.cola.mandar (guarda en el aparato y reintenta). Sin ella (una página sin
+         js/alma-client.js), api.elegir sin esperarlo. elegirGuardar(null) dice si hay cómo guardar. → { cid, enAparato } */
+      function elegirGuardar(cuerpo, clave, completa) {
+        var cola = w.ALMA && w.ALMA.cola && w.ALMA.cola.mandar ? w.ALMA.cola : null;
+        if (!cuerpo) return !!(cola || api.elegir);
+        if (cola) {
+          var enlace = "prueba.html?id=" + encodeURIComponent(S.prueba.proyecto_id ? "pr:" + S.prueba.proyecto_id : String(S.prueba.id || ""));
+          var r = cola.mandar("pruebaElegir", cuerpo, { clave: clave, titulo: (A.h && A.h.textContent) || p.titulo || "", enlace: enlace, completa: !!completa }); colaOir();
+          return { cid: (r && r.cid) || "", enAparato: !r || r.en_aparato !== false };
+        }
+        try { Promise.resolve(api.elegir(cuerpo)).then(function (r) { if (!r || !r.ok) noLlego(cuerpo, (r && r.error) || ""); }, function () { noLlego(cuerpo, ""); }); } catch (e) {}
+        return { cid: "", enAparato: true };
+      }
+      /* Lo que aún no llega al Hub ya cuenta como elegido al volver a abrir la prueba (en orden: vale lo último) */
+      function enCola() {
+        var cola = w.ALMA && w.ALMA.cola && w.ALMA.cola.pendientes ? w.ALMA.cola : null; if (!cola || !S.prueba) { invitarVolver(); return; }
+        cola.pendientes("pruebaElegir").forEach(function (x) {
+          var b = x.body || {}, mia = S.prueba.proyecto_id ? b.proyecto_id === S.prueba.proyecto_id : b.prueba_id === S.prueba.id; if (!mia || !b.grupo) return;
+          if (!b.opcion) delete S.anot.eleccion[b.grupo]; else S.anot.eleccion[b.grupo] = Object.assign({ k: b.opcion, ts: x.creada, cid: x.cid }, b.texto ? { texto: b.texto } : {});
+        });
+        colaOir(); invitarVolver();
+      }
+      /* Lo que dice la cola: llegó (si el aparato no la pudo guardar, ahora sí invita a volver) o se soltó (se dice y vuelve lo de antes) */
+      function colaOir() {
+        if (S.colaNo || !(w.ALMA && w.ALMA.cola && w.ALMA.cola.oir)) return;
+        S.colaNo = w.ALMA.cola.oir(function (x) {
+          if (!x || x.action !== "pruebaElegir" || !S.vivo) return;
+          if (x.ok) { if (S.esperaOk[x.cid]) { delete S.esperaOk[x.cid]; aviso("Listo, quedó guardada. Ya puedes volver ‹", 4000); invitarVolver(); } return; }
+          delete S.esperaOk[x.cid]; noLlego(x.body || {}, x.error, x.cid);
+        });
+      }
+      function noLlego(b, error, cid) {
+        var g = b.grupo, e = S.anot.eleccion[g], previa = cid && (cid in S.previa) ? S.previa[cid] : undefined;
+        var esta = cid ? (b.opcion ? e && e.cid === cid : !e) : (b.opcion ? e && e.k === b.opcion : !e);   // sigue siendo lo que se ve (nada más nuevo encima)
+        if (esta) {
+          if (previa && previa.k) S.anot.eleccion[g] = previa; else if (b.opcion) delete S.anot.eleccion[g];   // un Deshacer rechazado repinta lo de antes, con su texto
+          herramientas(); invitarVolver();
+        }
+        aviso((error ? error + " " : "") + "No se guardó la elección.", 6000);
+      }
+      /* Ya no queda nada por elegir y todo quedó a salvo: Atrás se ilumina (.sap-atras.invita) para invitar a volver al inicio */
+      function invitarVolver() {
+        if (!A.atras) return;
+        var todas = !!S.ops.length && S.ops.every(function (x) { return S.anot.eleccion[x.grupo] && S.anot.eleccion[x.grupo].k; }) && !Object.keys(S.esperaOk).length;
+        A.atras.classList.toggle("invita", todas); A.atras.setAttribute("aria-label", todas ? "Listo: volver al inicio" : "Salir de la prueba");
       }
       /* ── Probar: el paso de la prueba guiada (Paso n de N, lo que haces, «Debería…», Funcionó · No · Algo raro) ── */
       function barra() {
@@ -1950,5 +2011,29 @@
   }
   /* Cierra las pruebas abiertas (SADestino.inicio, al ir a una notificación o volver al inicio) y quita la tapa. */
   function cerrarTodas() { var l = CIERRES; CIERRES = []; l.forEach(function (f) { try { f(); } catch (e) {} }); TAPAN = []; tapaMirar(); }
-  w.SAPrueba = { cerrarTodas: cerrarTodas, notas: notas, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, narrar: narrar, PROTO: PROTO };
+  /* NO LLEGÓ (Consejo de #1922; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)): lo que la cola
+     del aparato tuvo que soltar (el Hub lo rechazó de verdad, pasaron 7 días o no cupo) el inicio lo dice con el nombre de
+     la prueba y «Elegir otra vez», que la abre. Fuera de una prueba abierta (ahí la prueba misma lo dice). Se quita al
+     tocarlo; uno a la vez. El inicio llama SAPrueba.noLlego() al cargar; la cola avisa si algo se suelta después. */
+  function noLlegoAvisar() {
+    var c = w.ALMA && w.ALMA.cola; if (!c || !c.noLlego) return;
+    if (!NL.oye && c.oir) { NL.oye = true; c.oir(function (x) { if (x && !x.ok) setTimeout(noLlegoAvisar, 400); }); }
+    var l = c.noLlego(); if (!l.length || d.querySelector(".sap-nollego") || d.querySelector(".sap.on")) return;
+    var x = l[l.length - 1], a = el("div", "sa-aviso sap-nollego"); a.setAttribute("role", "alert");
+    a.style.cssText = "position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2147482990;max-width:420px;margin:0 auto;padding:14px 16px;border-radius:18px;font:15px/1.35 Montserrat,system-ui,sans-serif;display:grid;gap:10px";
+    a.appendChild(el("b", "", "No llegó tu elección"));
+    a.appendChild(el("div", "", (x.titulo ? "En «" + x.titulo + "»" : "En una prueba") + (x.opcion ? " elegiste " + (x.opcion === OTRA ? "tu versión" : x.opcion) : "") + ", pero no se pudo guardar." + (x.error ? " " + x.error : "")));
+    var fila = el("div"); fila.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
+    var ya = el("button", "", "Cerrar"), ir = el("button", "", "Elegir otra vez"); ya.type = ir.type = "button";
+    ya.style.cssText = "min-height:44px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:600 14px Montserrat,system-ui,sans-serif";
+    ir.style.cssText = "min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#E9826A;color:#fff;font:600 14px Montserrat,system-ui,sans-serif";
+    var fuera = function () { c.noLlegoVisto(x.cid); a.remove(); };
+    ya.onclick = function () { fuera(); setTimeout(noLlegoAvisar, 300); };
+    ir.onclick = function () { fuera(); if (x.enlace) location.href = x.enlace; };
+    var sinPrueba = /Ya no encuentro esa prueba/.test(x.error || "");   // la prueba ya no existe: no hay a dónde volver, solo «Cerrar»
+    fila.appendChild(ya); if (x.enlace && !sinPrueba) fila.appendChild(ir); a.appendChild(fila);
+    (d.body || d.documentElement).appendChild(a);
+  }
+  var NL = { oye: false };
+  w.SAPrueba = { cerrarTodas: cerrarTodas, notas: notas, noLlego: noLlegoAvisar, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, narrar: narrar, PROTO: PROTO };
 })(window, document);

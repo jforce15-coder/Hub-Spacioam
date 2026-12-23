@@ -28,6 +28,19 @@ puede **fijar** el estado de un trámite que inició para que se quede en la isl
   («Te toca a ti» es la espera de Juan, atorado es detenido, «Paso 3 de 5» en curso). Se **fija y se quita** con el mismo
   botón «Fijar en la Isla» (`progreso_fijar`, Decisión 100): fijo, se queda en la isla del Hub y en la Actividad en vivo
   de la app (que alerta al pasar a «Te toca a ti»). Sin fijarlo, la isla lo muestra sola mientras se mueve o le toca a Juan.
+- **Dicho por voz o chat, arranca ya** (Juan, 18-dic-2026: pidió por voz «tramitemos los antecedentes policíacos» y Los 4
+  solo buscaron): `caminoEsTramite_` (caminos.js) reconoce la orden de tramitar, sacar, pedir o renovar un documento
+  oficial (no las preguntas, los resúmenes ni lo que se le pide a otra persona) y la voz (`cuatroPedidoYa_`) y el chat
+  (`cuatroHerramienta_`) lo lanzan con `cuatroTramiteDicho_` por el mismo `cuatroTramiteLanzar_` que «Empezar»: sus
+  pasos van a la isla, su previo sale ya como parte del **Navegador** (abre la página oficial y avanza hasta donde le toca
+  a Juan) y el pedido queda marcado como trámite. Repetido, no se lanza otra vez: dice qué le toca a Juan.
+- **Un trámite se hace**: `caminoPlan_` sugiere el Navegador y `caminoRevisar_` devuelve un plan sin parte del Navegador;
+  sin un paso de pestaña o Safari del Navegador (`cuatroTramitePagina_`) el Coordinador no lo cierra «hecho».
+- **Espera a Juan, no cierra**: si el Coordinador termina con «necesito», duerme con la espera `necesito-<pedido>` (la de
+  «Te toca a ti»; nota fija por tipo, `cuatroNecesitoTexto_`), cede su lugar a otro pedido, despierta con «Ya lo hice» o
+  «Listo, sigue» (`cuatroNecesitoListo_` en `cuatroListoJuan_`; apagados, sigue al tocar «Seguir»), como mucho 3 veces
+  por pedido, y a las 24 h sin respuesta cierra con su tarjeta y «Qué necesito». «Abrir» lleva al sitio del paso o al que
+  abrió el Navegador; si no hay, a Los 4.
 - **La app** (alma-app `TramiteReglas.swift`): la pantalla de la acción se minimiza (queda la barra del trámite en la
   isla), se cierra y al volver retoma donde estaba; lo que guarda es solo el id del trámite, el paso y cómo estaba.
 
@@ -37,9 +50,17 @@ espera a que termine la investigación, se pierden días. Con el previo primero 
 el plan termina. Con un estado por paso, Juan ve dónde va y solo lo interrumpen cuando le toca; fijarlo es la forma de
 tenerlo siempre a la vista sin abrir la app.
 
-## Lo que no se decide aquí
-- **Cómo se ve** la pantalla minimizada, la Actividad en vivo del trámite y el botón de fijar: va al banco A · B · C
-  «Trámite en la isla» para que Juan elija mirando.
+## Cómo se ve (Juan, 18-dic-2026, banco «Trámite en la isla»)
+- **A · píldora**: el trámite fijo en la isla es la píldora de siempre (el mini universo del que trabaja y su anillo de
+  pasos). Si se atoró, se ve roja.
+- **Tocarla muestra más**: abre la hoja de ese trámite con **todos sus pasos** (Progreso en el Hub, la hoja del pedido en
+  la app): cada paso con su estado, «Paso previo» si lo es y, en «Te toca a ti» o «Atorado», el porqué.
+- **La línea del trámite** usa el mismo estilo de la línea de Progreso (Decisión 100): un punto por paso (no los 7 de un
+  pedido), cada punto es el mini universo del de Los 4 que lo hace (`tramitePasoRol_`), el que trabaja grande y moviéndose,
+  lila = te toca a ti, rojo con aro = atorado, aro tenue = por venir. Tras un «te toca» o un atorado nadie trabaja: lo que
+  sigue espera.
+- El Hub decide todo (`tramiteVista_` el estado, `tramitePasoRol_` el rol, `progresoPasosIsla_` la línea corta para la isla y
+  la Actividad en vivo: como mucho 8 puntos, una letra por estado). La página y la app solo dibujan.
 
 ## Lo que no se toca
 - Los 4 nunca manejan contraseñas ni tarjetas, nunca pagan, envían ni firman sin el sí de Juan: «ejecutar» es investigar,
@@ -51,6 +72,9 @@ tenerlo siempre a la vista sin abrir la app.
 - `apps-script/cuatro.js`: cuatroPreviosPoner_, cuatroPreviosEncargar_, cuatroPlanPoner_ (suma), cuatroArrancarToca_.
 - `apps-script/cuatrolanzar.js`: cuatroPaginaPedir_ y cuatroLanzarPedido_ (previos), cuatroTic (tramitesRevisar_).
 - `apps-script/tramitepasos.js`: tramiteVista_, tramitesRevisar_, tramiteYaLoHice_.
+- `apps-script/caminos.js`: caminoEsTramite_, caminoPlan_, caminoRevisar_ (el Navegador en un trámite).
+- `apps-script/cuatrolanzar.js`: cuatroTramiteLanzar_, cuatroTramiteDicho_, cuatroTramitePagina_; `apps-script/cuatrooido.js`:
+  cuatroPedidoYa_ y cuatroListoJuan_; `apps-script/cuatro.js`: cuatroTerminar_ (necesito), cuatroCede_, cuatroNecesitoListo_.
 - `apps-script/progreso.js` (etapa del trámite), `apps-script/mensajes.js` y `apps-script/avisotexto.js` (el aviso).
 
 ## Cómo se cuida

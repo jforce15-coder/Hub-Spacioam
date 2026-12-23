@@ -147,9 +147,9 @@ function lugaresEn(fn, W, H) {
   vm.createContext(cx); vm.runInContext(fn + '\nthis.L = lugares();', cx);
   const L = cx.L; if (!L || !L.p) return { L, rel: null };
   const p = new Proxy(L.p, { get: (o, k) => o[k] || [NaN, NaN] }), c = el.chat, s = el.start, a = el.aj, r = (v) => (isNaN(v) ? 'falta' : Math.round(v));
-  /* cada botón respecto de su ancla: la Carpeta en espejo de Ajustes, el Navegador junto a Ajustes, el Silencio y el Compañero
+  /* cada botón respecto de su ancla: la Carpeta en espejo de Ajustes, Notas junto a Ajustes, el Silencio y el Compañero
      junto a «Pregúntale a Alma», Conferencia y Modo calle junto a «Iniciar llamada» */
-  const rel = { 'b-arch': [r(p['b-arch'][0] - (W - a.right)), r(p['b-arch'][1] - a.top)], 'b-nav': [r(p['b-nav'][0] - a.left), r(p['b-nav'][1] - a.top)],
+  const rel = { 'b-arch': [r(p['b-arch'][0] - (W - a.right)), r(p['b-arch'][1] - a.top)], 'b-notas': [r(p['b-notas'][0] - a.left), r(p['b-notas'][1] - a.top)],
     'b-mudo': [r(p['b-mudo'][0] - c.left), r(p['b-mudo'][1] - c.top)], 'comp-ind': [r(p['comp-ind'][0] - c.left), r(p['comp-ind'][1] - c.top)],
     'b-conf': [r(p['b-conf'][0] - s.right), r(p['b-conf'][1] - s.top)], 'b-calle': [r(p['b-calle'][0] - s.right), r(p['b-calle'][1] - s.top)] };
   return { L, rel };
@@ -169,7 +169,7 @@ if (PRUEBA) {
   ok(!revisarBarra('<nav class="tb-barra"><div class="tb-apps"><button type="button" id="tb-b-tablero"></button><button data-app="x"></button></div><button id="tb-b-pend"></button><button id="tb-b-musica"></button></nav>').ok, 'prueba · un botón suelto de más en la barra falla');
   ok(revisarBarra('<nav class="tb-barra"><div class="tb-apps" id="tb-apps"><button type="button" id="tb-b-tablero"></button><button data-app="x"></button></div><button id="tb-b-pend"></button></nav>').ok, 'prueba · el menú (con el Tablero primero) y el Centro de mando aparte pasan');
   ok(!revisarBarra('<nav class="tb-barra"><button type="button" id="tb-b-tablero"></button><div class="tb-apps"><button data-app="x"></button></div><button id="tb-b-pend"></button></nav>').ok, 'prueba · el Tablero suelto fuera del menú falla');
-  const viejo = 'function lugares() { var W = innerWidth, H = innerHeight, p = {}, L = { ancha: W >= 700 && H >= 500, p: p }; if (L.ancha) { ["b-arch","b-nav","comp-ind","b-mudo","b-conf","b-calle"].forEach(function (id, k) { p[id] = [38, 300 + k * 74]; }); return L; } ["b-arch","b-nav","comp-ind","b-mudo","b-conf","b-calle"].forEach(function (id) { p[id] = [16, 14]; }); return L; }';
+  const viejo = 'function lugares() { var W = innerWidth, H = innerHeight, p = {}, L = { ancha: W >= 700 && H >= 500, p: p }; if (L.ancha) { ["b-arch","b-notas","comp-ind","b-mudo","b-conf","b-calle"].forEach(function (id, k) { p[id] = [38, 300 + k * 74]; }); return L; } ["b-arch","b-notas","comp-ind","b-mudo","b-conf","b-calle"].forEach(function (id) { p[id] = [16, 14]; }); return L; }';
   const t = lugaresEn(viejo, 390, 844), i = lugaresEn(viejo, 1180, 820);
   ok(JSON.stringify(t.rel) !== JSON.stringify(i.rel), 'prueba · unos rieles en el iPad (otra cuenta) se notan: los lugares no coinciden');
   const franjaBien = '<nav class="tb-barra"><div class="tb-apps" id="tb-apps"><button type="button" id="tb-b-tablero"></button></div></nav><script>\n  function papelAparato(n, mm) {\n    var ua = n.userAgent, t = n.maxTouchPoints;\n    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && t > 1)) return "casa";\n    if (/iPhone|Android.*Mobile/.test(ua)) return "calle";\n    return !t || mm("(pointer: fine)").matches ? "casa" : "calle";\n  }\n</script>';

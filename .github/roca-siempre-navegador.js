@@ -141,11 +141,14 @@ const avisoFuera = (page) => page.evaluate(() => {
   const ctx = await contexto(browser);
   const page = await ctx.newPage();
   const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+  /* También los errores anotados en la consola (el cuadro de las órbitas anota el suyo y sigue): menos los de red. */
+  const consola = (pg, que) => pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_/.test(m.text())) errores.push(que + 'consola: ' + m.text()); });
+  consola(page, '');
 
   /* 0 · la apertura cuadro a cuadro: lo que cae pasa por debajo de la roca (la capa de vuelo), en el iPhone y en el iPad */
   for (const vp of [{ width: 390, height: 844 }, { width: 1024, height: 1366 }]) {
     const c0 = await contexto(browser, vp); await c0.addInitScript(grabarApertura, { ms: 7000, porDelanteTxt: porDelante.toString() });
-    const p0 = await c0.newPage(); p0.on('pageerror', (e) => errores.push('apertura: ' + e.message));
+    const p0 = await c0.newPage(); p0.on('pageerror', (e) => errores.push('apertura: ' + e.message)); consola(p0, 'apertura: ' + '');
     await p0.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(p0, 7500);
     const L = await p0.evaluate(() => window.__apertura || []), mal = L.filter((c) => c.d.length);
     const cayo = await p0.evaluate(() => { const e = window.AlmaFisica && AlmaFisica.estado(); return !!(e && e.plan && e.plan.cuerpos.length); });
@@ -225,7 +228,7 @@ const avisoFuera = (page) => page.evaluate(() => {
 
   /* 2 · otras páginas con la roca de siempre: una hoja y un aviso encima */
   for (const pag of ['alma/proyectos.html', 'alma/claudio.html', 'usuarios.html']) {
-    const c2 = await contexto(browser), p2 = await c2.newPage(); p2.on('pageerror', (e) => errores.push(pag + ': ' + e.message));
+    const c2 = await contexto(browser), p2 = await c2.newPage(); p2.on('pageerror', (e) => errores.push(pag + ': ' + e.message)); consola(p2, pag + ': ' + '');
     await p2.goto(srv.base + pag, { waitUntil: 'load' }); await espera(p2, 2500);
     let b = await arriba(p2);
     if (b.sinNav || b.sinRoca) { ok(false, pag + ': no tiene la roca'); await c2.close(); continue; }
@@ -239,10 +242,123 @@ const avisoFuera = (page) => page.evaluate(() => {
     await c2.close();
   }
 
+  /* 2b · La roca no tapa los botones de una hoja (Juan, 18-dic-2026, captura de Progreso de cada pedido; Decisión 140):
+     la hoja de la página queda debajo de la roca (z-index más bajo) y la roca se aparta de sus botones; al cerrarla, vuelve.
+     Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md) */
+  {
+    const c5 = await contexto(browser);
+    await c5.addInitScript(() => {
+      window.ALMA_PROGRESO = (a) => a !== 'progreso_lista' ? { ok: true } : { ok: true, max: 5, fijados: [], linea: ['recibido', 'analizando', 'construyendo', 'probando', 'unido', 'publicado', 'en_app'], etapas: [], roles: {},
+        pedidos: [{ id: 'p1', nombre: 'Pedido de prueba', etapa: { n: 6, t: 'En tu app', quien: 'Navegador', rol: 'navegador', frase: 'Ya está en tu app', tono: 'listo', hecho: true },
+          log: [{ k: 'recibido', t: 'Recibido', frase: 'Lo recibí', ts: Date.now() - 3e6 }, { k: 'en_app', t: 'En tu app', frase: 'Ya está', ts: Date.now() - 1e6 }], prs: ['https://github.com/o/r/pull/1'] }] };
+    });
+    const p5 = await c5.newPage(); p5.on('pageerror', (e) => errores.push('progreso: ' + e.message)); consola(p5, 'progreso: ' + '');
+    await p5.goto(srv.base + 'alma/progreso.html', { waitUntil: 'load' }); await espera(p5, 2500);
+    const antes5 = (await arriba(p5)).t.roca;
+    /* La lista llena el ancho: la roca vive en su ranura del encabezado y, bajando, nunca queda sobre una tarjeta a la vista
+       (Juan, 22-dic-2026, foto del Progreso; Decisión 155 (docs/decisiones/155-el-progreso-dice-la-verdad.md)). */
+    await p5.evaluate(() => { const f = document.querySelector('button.fila'); for (let i = 0; i < 24; i++) f.parentNode.appendChild(f.cloneNode(true)).classList.add('de-prueba'); });
+    const sobre = [];
+    for (const y of [0, 500, 1100, 1e6]) {
+      await p5.evaluate((v) => window.scrollTo(0, v), y); await espera(p5, 900);
+      const q = await p5.evaluate(() => { const t = window.SANav.tapada().roca, cab = document.getElementById('cab').getBoundingClientRect().bottom; if (!t) return 'sin roca';
+        const hay = [...document.querySelectorAll('.fila, .fil, .redondo, #titulo, #por-que-espera')].filter((e) => { const b = e.getBoundingClientRect(), arr = e.classList.contains('fila') ? Math.max(b.top, cab) : b.top; if (!b.width || b.bottom <= arr) return false;
+          const x = Math.max(b.left, Math.min(t.x, b.right)), yy = Math.max(arr, Math.min(t.y, b.bottom)); return Math.hypot(x - t.x, yy - t.y) < t.d / 2 - 1; });
+        return hay.length ? hay[0].textContent.slice(0, 40) || hay[0].className : ''; });
+      if (q) sobre.push(y + ': ' + q);
+    }
+    ok(!sobre.length, 'progreso · lista larga, arriba, en medio y al final: la roca no tapa ninguna tarjeta' + (sobre.length ? ' (' + sobre.join(' · ') + ')' : ''));
+    await foto(p5, '5a-progreso-lista');
+    await p5.evaluate(() => { document.querySelectorAll('.de-prueba').forEach((e) => e.remove()); window.scrollTo(0, 0); }); await espera(p5, 900);
+    await p5.evaluate(() => document.querySelector('button.fila').click()); await espera(p5, 2500);
+    const bajo = await p5.evaluate(() => {
+      const t = window.SANav.tapada(); if (!t.roca) return ['sin roca'];
+      const r = t.roca.d / 2;
+      return [...document.querySelectorAll('#det-bot .boton')].filter((b) => { const q = b.getBoundingClientRect(), x = Math.max(q.left, Math.min(t.roca.x, q.right)), y = Math.max(q.top, Math.min(t.roca.y, q.bottom)); return Math.hypot(x - t.roca.x, y - t.roca.y) < r; }).map((b) => b.textContent);
+    });
+    ok(!bajo.length, 'progreso · hoja con botones: la roca no tapa ninguno' + (bajo.length ? ' (tapa: ' + bajo.join(', ') + ')' : ''));
+    await foto(p5, '5b-progreso-hoja');
+    await p5.evaluate(() => document.getElementById('det-cerrar').click()); await espera(p5, 2500);
+    const desp5 = (await arriba(p5)).t.roca;
+    ok(antes5 && desp5 && Math.hypot(antes5.x - desp5.x, antes5.y - desp5.y) < 12, 'progreso · hoja cerrada: la roca vuelve a su lugar');
+    /* Una hoja de abajo (la mitad de la pantalla, sin fondo, como la de health/): la roca se aparta y se QUEDA en su esquina
+       (antes iba y venía cada segundo: la hoja no cubre la esquina); al quitarla, vuelve. */
+    await p5.evaluate(() => {
+      const h = document.createElement('div'); h.id = 'prueba-media'; h.setAttribute('role', 'dialog');
+      h.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:50vh;z-index:5;background:#fff;border-radius:24px 24px 0 0;padding:20px;display:flex;align-items:flex-end;justify-content:center';
+      h.innerHTML = '<button style="width:220px;height:48px;margin-bottom:40px">Botón de la hoja</button>'; document.body.appendChild(h);
+      const b = h.querySelector('button'), t = window.SANav.tapada().roca; b.style.position = 'fixed'; b.style.left = (t.x - 110) + 'px'; b.style.top = (t.y - 24) + 'px';
+    });
+    await espera(p5, 2500); const m1 = (await arriba(p5)).t.roca; await espera(p5, 2000); const m2 = (await arriba(p5)).t.roca;
+    const lejos = (q) => q && antes5 && Math.hypot(q.x - antes5.x, q.y - antes5.y) > 40;
+    ok(lejos(m1) && lejos(m2) && Math.hypot(m1.x - m2.x, m1.y - m2.y) < 6, 'progreso · hoja de abajo (50 %): la roca se aparta y se queda en la misma esquina (no va y viene)' + (m1 && m2 ? ' (' + Math.round(m1.x) + ',' + Math.round(m1.y) + ' → ' + Math.round(m2.x) + ',' + Math.round(m2.y) + ')' : ''));
+    await p5.evaluate(() => document.getElementById('prueba-media').remove()); await espera(p5, 2500);
+    const m3 = (await arriba(p5)).t.roca;
+    ok(m3 && Math.hypot(antes5.x - m3.x, antes5.y - m3.y) < 12, 'progreso · hoja de abajo quitada: la roca vuelve a su lugar');
+    /* Una hoja corta (30 %: una confirmación en el iPhone): también cuenta; la roca no se queda sobre su botón. */
+    await p5.evaluate(() => {
+      const h = document.createElement('div'); h.id = 'prueba-corta'; h.setAttribute('role', 'alertdialog');
+      h.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:30vh;z-index:5;background:#fff;border-radius:24px 24px 0 0';
+      h.innerHTML = '<button style="position:fixed;width:200px;height:48px">Confirmar</button>'; document.body.appendChild(h);
+      const b = h.querySelector('button'), t = window.SANav.tapada().roca; b.style.left = (t.x - 100) + 'px'; b.style.top = (t.y - 24) + 'px';
+    });
+    await espera(p5, 2500);
+    const corta = await p5.evaluate(() => { const t = window.SANav.tapada().roca, q = document.querySelector('#prueba-corta button').getBoundingClientRect(); if (!t) return false;
+      const x = Math.max(q.left, Math.min(t.x, q.right)), y = Math.max(q.top, Math.min(t.y, q.bottom)); return Math.hypot(x - t.x, y - t.y) >= t.d / 2; });
+    ok(corta, 'progreso · hoja corta (30 %): la roca no tapa su botón');
+    await p5.evaluate(() => document.getElementById('prueba-corta').remove()); await espera(p5, 2500);
+    await c5.close();
+  }
+  /* 2c · Las órbitas sin la roca a la vista (una escena, la apertura): el cuadro sigue y los nombres no se congelan encima
+     de lo que nace después (Juan, 18-dic-2026: «Moment» debajo de «Imagen de cabañas»; Decisión 140). */
+  {
+    const c6 = await contexto(browser), p6 = await c6.newPage(); p6.on('pageerror', (e) => errores.push('órbitas sin roca: ' + e.message)); consola(p6, 'órbitas sin roca: ' + '');
+    await p6.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(p6, 4500);
+    await p6.evaluate(() => window.AlmaOrbita && AlmaOrbita.probar([{ id: 'mp1', nombre: 'Pedido de prueba', paso: 'En desarrollo', fuente: 'desarrollo', estado: 'en_curso', fase: 'plan', desde: Date.now() }]));
+    await espera(p6, 2500);
+    const sigue = await p6.evaluate(() => new Promise((fin) => {
+      const st = document.createElement('style'); st.textContent = '#sa-nav-root .san-rock { visibility: hidden !important; }'; document.head.appendChild(st);
+      setTimeout(() => { st.remove(); const s = document.querySelector('.pob-s'), t1 = s && s.style.transform; setTimeout(() => fin(!!s && s.style.transform !== t1), 1500); }, 800);
+    }));
+    ok(sigue, 'inicio · órbitas: sin la roca a la vista un momento, los anillos y sus nombres siguen andando');
+    await c6.close();
+    /* Con Alma guía encendida (#guia-demo cambia sus botones cada 4 s): ningún nombre de la órbita se queda encima de su
+       frase o de sus botones más de 0,8 s (lo que tarda el nombre en apartarse), ni cuando un botón nace justo encima. */
+    const c7 = await contexto(browser), p7 = await c7.newPage(); p7.on('pageerror', (e) => errores.push('órbitas y Alma guía: ' + e.message)); consola(p7, 'órbitas y Alma guía: ' + '');
+    await p7.goto(srv.base + 'alma/inicio.html#guia-demo', { waitUntil: 'load' }); await espera(p7, 4500);
+    await p7.evaluate(() => window.AlmaOrbita && AlmaOrbita.probar([{ id: 'mp1', nombre: 'Imagen de cabañas', paso: 'En desarrollo', fuente: 'desarrollo', estado: 'en_curso', fase: 'plan', desde: Date.now() },
+      { id: 'ob2', nombre: 'Revisa los pagos', paso: 'Revisando', fuente: 'segundo_plano', estado: 'en_curso', fase: 'procesando', desde: Date.now() }]));
+    await espera(p7, 2000);
+    const choques = await p7.evaluate(() => new Promise((fin) => {
+      const letras = (e) => { if (e.tagName === 'BUTTON') return e.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+      const toca = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      const desde = {}, malos = [], t0 = performance.now(); let puesto = false;
+      (function paso() {
+        const t = performance.now() - t0, g = document.getElementById('alma-guia');
+        /* a los 6 s, un botón de Alma guía nace justo encima del primer nombre que se vea */
+        if (!puesto && t > 6000 && g && g.classList.contains('ag-on')) {
+          const et = [...document.querySelectorAll('.pob-s .et')].find((e) => +getComputedStyle(e).opacity > .5);
+          if (et) { const a = et.getBoundingClientRect(), G = g.getBoundingClientRect(), b = document.createElement('button'); b.className = 'ag-b ag-vidrio'; b.textContent = 'Moment';
+            b.style.cssText = 'position:absolute;left:' + (a.left - 10 - G.left) + 'px;top:' + (a.top - 6 - G.top) + 'px;width:100px;height:44px'; g.querySelector('.ag-fila').appendChild(b); puesto = true; }
+        }
+        const vis = g && g.classList.contains('ag-on') && getComputedStyle(g).visibility !== 'hidden';
+        document.querySelectorAll('.pob-s .et').forEach((et, i) => {
+          const a = et.getBoundingClientRect(), op = +getComputedStyle(et).opacity;
+          const hay = vis && op > .1 && [...g.querySelectorAll('.ag-b, .ag-frase')].some((x) => toca(a, letras(x)));
+          if (!hay) { delete desde[i]; return; }
+          if (desde[i] == null) desde[i] = t; else if (t - desde[i] > 800 && malos.length < 3) { malos.push(Math.round(t) + ' ms: ' + et.textContent.slice(0, 30)); desde[i] = t; }
+        });
+        if (t < 16000) requestAnimationFrame(paso); else fin({ malos, puesto });
+      })();
+    }));
+    ok(choques.puesto && !choques.malos.length, 'inicio · órbitas y Alma guía: ningún nombre se queda encima de su frase o sus botones' + (choques.puesto ? '' : ' (no se pudo poner el botón encima)') + (choques.malos.length ? ' — ' + choques.malos.join(' · ') : ''));
+    await c7.close();
+  }
+
   /* 3 · las páginas que antes no tenían roca */
   for (const pag of ['404.html', 'privacidad.html', 'diagnostico.html', 'design-system.html', 'alma/instalar.html', 'anillo/index.html', 'alma/creator-prueba.html']) {
     if (EXCEPCIONES[pag]) continue;
-    const c3 = await contexto(browser), p3 = await c3.newPage(); p3.on('pageerror', (e) => errores.push(pag + ': ' + e.message));
+    const c3 = await contexto(browser), p3 = await c3.newPage(); p3.on('pageerror', (e) => errores.push(pag + ': ' + e.message)); consola(p3, pag + ': ' + '');
     try { await p3.goto(srv.base + pag, { waitUntil: 'load', timeout: 20000 }); } catch (e) {}
     await espera(p3, 2500);
     const b = await arriba(p3);

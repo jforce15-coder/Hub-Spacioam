@@ -156,10 +156,13 @@ function biblioOn_() { return PropertiesService.getScriptProperties().getPropert
 function bibliotecaParaClaude_(url) {
   if (!biblioOn_()) return '';
   var docs = []; try { docs = biblioActivos_(); } catch (e) { console.error('bibliotecaParaClaude_: ' + e); return ''; }
+  /* La Memoria privada va siempre primera, fuera del tope de la lista (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
+  var mem = typeof claudioMemoriaDoc_ === 'function' ? claudioMemoriaDoc_(docs) : null; if (mem) docs = docs.filter(function (d) { return d !== mem; });
   var lineas = docs.slice(0, BIBLIO_LISTA_PEDIDO_).map(function (d) {
     return '- ' + d.id + ' · ' + d.tipo + ' · «' + d.nombre + '»' + (d.para_que ? ' · ' + d.para_que : '') + ' · ' + (d.texto_id ? d.caracteres + ' caracteres' : 'PDF, pide "crudo":1');
   });
   return '### Biblioteca de Claudio (skills y documentos que Juan te compartió desde la app)\n' +
+    (mem ? '- memoria · «' + mem.nombre + '» · LÉELA SIEMPRE antes de empezar · ' + mem.caracteres + ' caracteres\n' : '') +
     (lineas.length ? lineas.join('\n') + (docs.length > lineas.length ? '\n- (y ' + (docs.length - lineas.length) + ' más: pide la lista sin "doc")' : '') : '- (todavía vacía)') + '\n' +
     'Si uno sirve para este pedido, léelo antes de programar: curl -sL -H "Content-Type: text/plain;charset=utf-8" --data-binary ' +
     '\'{"mejora":1,"action":"biblioteca","id":"<id del pedido>","lector":"<biblioteca.lector del payload>","doc":"<id>"}\' "' + (url || '<respuesta_url>') + '" ' +
@@ -214,7 +217,7 @@ function bibliotecaClaude_(b) {
   }
   var docs = biblioActivos_();
   if (!b.doc) return { ok: true, documentos: docs.map(biblioPublico_) };
-  var d = docs.filter(function (x) { return x.id === String(b.doc); })[0];
+  var d = String(b.doc) === 'memoria' ? claudioMemoriaDoc_(docs) : docs.filter(function (x) { return x.id === String(b.doc); })[0];
   if (!d) return { ok: false, error: 'No está en la biblioteca (o Juan lo quitó).' };
   try {
     if (b.crudo) { var fb = DriveApp.getFileById(d.drive_id).getBlob(); return { ok: true, id: d.id, nombre: d.nombre, archivo: d.archivo, mime: d.mime, base64: Utilities.base64Encode(fb.getBytes()) }; }

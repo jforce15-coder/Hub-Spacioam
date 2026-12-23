@@ -17,7 +17,7 @@
   "use strict";
   if (w.ProgresoIsla) return;
   var HUB = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
-  var ID = "progreso", ROTAR_MS = 6000, CADA_TICS = 10, CARGADA = Date.now();
+  var ID = "progreso", ROJO = "#B03A2E", ROTAR_MS = 6000, CADA_TICS = 10, CARGADA = Date.now();
   var S = { fijados: [], tic: 0, reloj: null, puesto: "", pidiendo: false };
 
   function pedir(accion, extra) {
@@ -30,7 +30,8 @@
   /* el turno: el mismo para todos los que miran a la misma hora (la app usa la misma cuenta) */
   function turno(n) { return n ? Math.floor(Date.now() / ROTAR_MS) % n : 0; }
   function isla() { return w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa() ? w.AlmaIsla : null; }
-  function libre(I) { var de = I.estadoDe ? I.estadoDe() : ""; return !de || de === ID; }
+  /* El Resumen de la isla (js/resumen-isla.js) le cede el lugar al avance. Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
+  function libre(I) { var de = I.estadoDe ? I.estadoDe() : ""; return !de || de === ID || de === "resumen"; }
   function quitar() { var I = isla(); if (I && S.puesto && I.estadoDe && I.estadoDe() === ID) I.quitar(ID); S.puesto = ""; }
 
   function pintar() {
@@ -41,7 +42,10 @@
     var texto = (e.quien ? e.quien + " · " : "") + (e.t || "") + (l.length > 1 ? "  " + (l.indexOf(f) + 1) + "/" + l.length : "");
     var clave = f.id + "|" + texto + "|" + (e.tono || "");
     if (clave === S.puesto) return;
-    var r = I.estado({ id: ID, quien: f.corto || "Pedido", texto: texto, color: (C4 && C4.punto(e.rol)) || "", tocar: function () { tocar(f); } });
+    /* Un trámite atorado se ve rojo en la píldora (Juan, 18-dic-2026: «que nos dé visualmente esa indicación»); tocarla abre
+       su hoja con todos los pasos. El estado lo manda el Hub (tramiteVista_ → progresoEtapa_). Decisión 124 */
+    var color = e.tramite && e.tono === "detenido" ? ROJO : (C4 && C4.punto(e.rol)) || "";
+    var r = I.estado({ id: ID, quien: f.corto || "Pedido", texto: texto, color: color, tocar: function () { tocar(f); } });
     S.puesto = r ? clave : "";
   }
   function tocar(f) {
@@ -50,6 +54,8 @@
       pedir("progreso_visto", { id: f.id });
       return;
     }
+    /* Ir a la página (no abrir una hoja encima): en la app el inicio queda vivo detrás y «Volver al inicio» lo destapa en
+       el mismo cuadro, sin cargarlo de cero (alma-app InicioVivoReglas). Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
     w.location.href = "progreso.html#" + encodeURIComponent(f.id);
   }
   function traer() {
@@ -64,6 +70,7 @@
   function encender() { if (!S.reloj) { S.reloj = setInterval(vuelta, ROTAR_MS); traer(); } }
   function apagar() { if (S.reloj) { clearInterval(S.reloj); S.reloj = null; } }
   d.addEventListener("visibilitychange", function () { if (d.hidden) apagar(); else encender(); });
+  w.addEventListener("alma:volver-inicio", function () { if (S.reloj) traer(); else encender(); });   // el inicio vivo vuelve: los fijados, ya (Decisión 138)
 
   w.ProgresoIsla = { traer: traer, pintar: pintar, fijados: function () { return vivos().slice(); } };
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", encender); else encender();

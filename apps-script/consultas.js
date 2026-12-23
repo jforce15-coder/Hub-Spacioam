@@ -64,7 +64,7 @@ function consultaBorrador_(adm, ficha, texto, confirmado, directo) {
     return { enviar: true, texto: prev.texto };
   }
   if (!texto) return { error: prev ? 'Falta el texto (el borrador pendiente era: «' + prev.texto.slice(0, 200) + '»).' : 'Falta el texto del mensaje.' };
-  c.put(k, JSON.stringify({ conv_id: ficha.conv_id, texto: texto, turno: turno }), CONSULTA_BORRADOR_SEG_);
+  c.put(k, JSON.stringify({ conv_id: ficha.conv_id, texto: texto, turno: turno, t: Date.now(), tema: typeof borradorTemaTurno_ === 'function' ? borradorTemaTurno_(adm) : '' }), CONSULTA_BORRADOR_SEG_);
   return { ok: true, falta_confirmar: true,
     borrador: { codigo: ficha.conv_id, para: ficha.huesped + ' (consulta, sin reserva)', propiedad: ficha.propiedad, fechas: [ficha.entrada, ficha.salida].filter(Boolean).join(' al '), por: (TV_CANAL_[String(ficha.canal).toLowerCase()] || 'la plataforma'), texto: texto },
     nota: 'Todavía NO salió.' + (confirmado === true ? ' El sí tiene que llegar en un mensaje nuevo de Juan, después de ver este borrador.' : '') +
@@ -72,5 +72,5 @@ function consultaBorrador_(adm, ficha, texto, confirmado, directo) {
 }
 /* El borrador que espera el sí de este administrador (para «sí, envíalo» sin repetir a quién). */
 function consultaPendiente_(adm) {
-  try { return JSON.parse(CacheService.getScriptCache().get('CONSULTA_BORR_' + String((adm && adm.email) || '').toLowerCase()) || 'null'); } catch (e) { return null; }
+  try { var b = JSON.parse(CacheService.getScriptCache().get('CONSULTA_BORR_' + String((adm && adm.email) || '').toLowerCase()) || 'null'); return typeof borradorVale_ !== 'function' || borradorVale_(b) ? b : null; } catch (e) { return null; }   // desde «Seguir», solo el de esa solicitud (Decisión 147)
 }

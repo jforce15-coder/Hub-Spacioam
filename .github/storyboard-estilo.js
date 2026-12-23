@@ -77,6 +77,15 @@ const pag = leer('alma/creador.html'), cod = leer('apps-script/Código.js');
 ok(/data-fase="storyboard"/.test(pag) && /data-fase="still"[^>]*>.*Movie still/.test(pag) && /data-fase="creacion"[^>]*>.*Creación/.test(pag) && /data-fase="video"[^>]*>.*pronto/.test(pag), 'La página muestra Storyboard · Movie still · Creación (y Video, pronto)');
 ok(['L.puedeFase(', 'L.fichaDeStoryboard(', 'L.aplicarFicha(', 'L.agregarNota(', '"creadorFicha"'].every(x => pag.includes(x)) && /SAMicrofono\.oir/.test(pag), 'La página cuida el orden, cambia el movie still por voz y pega las notas dictadas con el micrófono único');
 ok(['creadorFicha', 'creadorPrompts'].every(x => cod.includes("case '" + x + "'")) && (gas.match(/creadorQuien_\(ses\)/g) || []).length >= 6, 'El Hub conoce creadorFicha y creadorPrompts, solo para el principal');
+// La Ficha del movie still va anclada abajo (Juan eligió A · Ficha abajo, 18-dic-2026; Decisión 125): nunca flotando sobre el corcho.
+const css = (/<style>([\s\S]*?)<\/style>/.exec(pag) || ['', ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
+const js = pag.replace(/<style>[\s\S]*?<\/style>/, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+const reglaFicha = (/(?:^|[}\n])\s*\.ficha\s*\{([^}]*)\}/.exec(css) || ['', ''])[1];
+const dec = k => ((new RegExp('(?:^|;)\\s*' + k + '\\s*:\\s*([^;]+)').exec(reglaFicha) || [])[1] || '').trim();
+const fn = nombre => (new RegExp('function ' + nombre + '\\([^)]*\\)\\s*\\{[\\s\\S]*?\\n  \\}').exec(js) || [''])[0];
+ok(dec('position') === 'absolute' && dec('left') === '0' && dec('right') === '0' && dec('bottom') === '0' && /var\(--ficha-h/.test(dec('height')) && /\.corcho\s*\{[^}]*padding-bottom:\s*calc\(var\(--ficha-h/.test(css)
+  && /--ficha-h/.test(fn('medirFicha')) && /medirFicha\(/.test(fn('pintarFicha')) && /scrollIntoView\(/.test(fn('alVista')) && /alVista\(/.test(fn('enfocar')),
+  'La ficha del movie still va anclada abajo (Juan eligió A, Decisión 125): no la pongas flotando sobre el corcho. La regla .ficha lleva left: 0, right: 0, bottom: 0 y height: var(--ficha-h); el corcho deja ese alto libre y enfocar() lleva el panel a la vista (alVista)');
 ok(!/generate_image|generarImagen_|higgsfield/i.test(gas + leer('apps-script/storyboardestilo.js')), 'Aquí no se genera ninguna imagen: generar espera el sí de Juan al costo');
 
 if (fallas) { console.log('::error::Storyboards: ' + fallas + ' revisión(es) fallaron. El estilo vive solo en apps-script/storyboardestilo.js; arma los prompts con storyboardPromptCuadro_ y storyboardPromptStill_.'); process.exit(1); }

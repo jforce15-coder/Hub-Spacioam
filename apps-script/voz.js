@@ -378,7 +378,7 @@ function vozTraza_(herr, b, out) {
    en los silencios y el resultado se lo pasa la app en la misma llamada (seccortada.js, vozSigue).
    Decisión 054 (docs/decisiones/054-encargo-en-espera.md): docs/decisiones/054-encargo-en-espera.md.
    13-dic-2026 (#1660): «estoy bien» con un encargo en espera no cuelga; Alma pregunta (sin tocar end_call). */
-var VOZ_ESPERA_REGLA_ = 'MIENTRAS ESPERAS ESTE RESULTADO: a cada silencio («...») responde solo con skip_turn, sin hablar. Si Juan dice que espera («me quedo esperando», «me urge»), di UNA vez «Va; en cuanto llegue te lo digo aquí mismo» y luego skip_turn. Nunca digas «sigo en eso», «ya casi» ni «casi tengo la respuesta»: no sabes cuánto falta. Si Juan pregunta por el contenido de lo que esperas («¿cuáles serían?», «¿qué dice?», «¿cuántas son?»), NO lo armes de memoria ni con lo que recuerdes de antes de la llamada: no tienes esas cifras todavía. Dile en una frase que aún no te llega y que se lo dices en cuanto esté. No pidas autorización ni permisos sin decir exactamente para qué. El resultado te lo pasa la app en esta llamada. «Estoy bien» o algo ambiguo no es despedida: pregunta UNA vez «¿Cuelgo o esperas el resultado?»; end_call solo si pide colgar o se despide. ';
+var VOZ_ESPERA_REGLA_ = 'MIENTRAS ESPERAS ESTE RESULTADO: a cada silencio («...») responde solo con skip_turn, sin hablar. Si Juan dice que espera («me quedo esperando», «me urge»), di UNA vez «Va; en cuanto llegue te lo digo aquí mismo» y luego skip_turn. Si Juan solo asiente («vale», «está bien», «gracias»), contesta UNA vez muy corto («Va») o skip_turn, y nunca le preguntes «¿quieres que te avise?»: el aviso le llega solo (guardia 18-dic-2026, #1951). Nunca digas «sigo en eso», «ya casi» ni «casi tengo la respuesta»: no sabes cuánto falta. Si Juan pregunta por el contenido de lo que esperas («¿cuáles serían?», «¿qué dice?», «¿cuántas son?»), NO lo armes de memoria ni con lo que recuerdes de antes de la llamada: no tienes esas cifras todavía. Dile en una frase que aún no te llega y que se lo dices en cuanto esté. No pidas autorización ni permisos sin decir exactamente para qué. El resultado te lo pasa la app en esta llamada. «Estoy bien» o algo ambiguo no es despedida: pregunta UNA vez «¿Cuelgo o esperas el resultado?»; end_call solo si pide colgar o se despide. ';
 var VOZ_PRESENCIA_ = ['¿Me escuchas?', '¿Sigues ahí?', '¿Todo bien por ahí?', '¿Te perdí?', '¿Se cortó?', '¿Me oyes bien?',
   '¿Estás conmigo?', '¿Andas por ahí?', '¿Sigues por ahí?', '¿Hola, me oyes?'];
 var SEMILLA_VOZ_ = [
@@ -1189,7 +1189,7 @@ function vozFamilia_(tel, q, b) {
     'Si pide que se lo mandes, mándaselo a su WhatsApp (' + wa + ') con mensaje_personal, como Alma, la asistente de Juan, ' +
     (est ? 'en su estilo de habla (' + est.nombre + ', con estilo = "' + est.id + '"). ' + est.regla : 'en el idioma en que habla.') +
     ' Responde en una o dos frases para decírselo por voz' + (est ? ', en ' + est.nombre : '') + '.\n\n' + pedido;
-  var previos = opFilas_(jefe.email, 30);
+  var previos = historialSinPrivado_(opFilas_(jefe.email, 30));   // nunca los montos de sus tarjetas (tarjetadatos.js)
   var yoF = opGuardar_(jefe, 'yo', 'llamada', q.nombre + ' (por llamada): ' + pedido);
   AGENTE_PERMITIDAS_ = FAMILIA_HERR_;
   var r; try { r = opAgente_(jefe, texto, 'llamada', [], previos); } finally { AGENTE_PERMITIDAS_ = null; }
@@ -1255,6 +1255,8 @@ function vozEnviarConfirmado_(b) {
   var tel = normTel_(b.caller_id || b.system__caller_id || ''), adm = tel ? adminPorTel_(tel) : null;
   if (!adm) return { ok: false, error: 'NO SE ENVIÓ NADA: no pude confirmar que hablas con un administrador. Díselo y que lo pida por WhatsApp.' };
   var pedido = String(b.pedido || '').trim(); if (!pedido) return { ok: false, error: 'NO SE ENVIÓ NADA: falta qué enviar y a quién.' };
+  /* Voice ID (vozid.js): si la última frase no fue la voz de Juan, no se pone en la cola. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md). */
+  var vozNo = typeof vozIdFrenoLlamada_ === 'function' ? vozIdFrenoLlamada_(adm) : ''; if (vozNo) return { ok: false, voz_id: 'otra', error: vozNo };
   /* «El borrador que se preparó» (6-dic 17:37 UTC): sale el borrador guardado, con su texto (vozPedidoBorrador_). El juez
      sigue buscando en la transcripción lo que la voz pasó (pedido); lo que sale y se compara es envio. */
   var envio = pedido; try { envio = vozPedidoBorrador_(pedido, vivoBorradores_(adm)); } catch (e) { console.error('vozPedidoBorrador_: ' + e); }
@@ -1431,13 +1433,13 @@ function vozSecProcesar_() {
       var previos = opFilas_(adm.email, 20);
       var yoF = opGuardar_(adm, 'yo', 'llamada', pedido + ' (en segundo plano)');
       AGENTE_CONF_ = grupo.some(function (x) { return x.conf; });
-      if (fondo) envioFondoPoner_(fondo);
+      if (fondo) { envioFondoPoner_(fondo); VOZID_FONDO_VOZ_ = true; }   // viene de la llamada: Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
       try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
       var turno = chatTurnoCerrar_(adm, [yoF.id], pedido, r); r.respuesta = turno.texto || r.respuesta;
-      opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas);
+      opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, '', r.ui || null);
     } catch (e) { r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos por aquí?', hechas: [], fallo: String(e).slice(0, 150) }; }
     finally { ORBITA_ACTUAL_ = null; }
-    try { if (grupo.some(function (x) { return x.envio; })) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }
+    try { if (grupo.some(function (x) { return x.envio; }) && !(r && r.sin_cerebro === 'cola')) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }
     /* Una sola salida (segundoplano.js): anillo, tarjeta y notificación que no se pierde; a otro administrador, su WhatsApp. */
     try { spSalida_(adm, { pedido: pedido, r: r, conf: grupo.some(function (x) { return x.conf; }), orbs: orbs, tel: grupo[0].tel, id: 'sec', t_guardado: grupo[0].t, t_inicio: tIni, sin_si: r && r.sin_si }); }
     catch (e) { console.error('spSalida_: ' + (e.stack || e)); }
@@ -1990,6 +1992,8 @@ function vozAvisoPoner_(adm, texto, retId, o) {
        la cola (VOZ_AVISOS, de todos los administradores) no lo lleva. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
     var ctxG = null; try { ctxG = typeof mensajeContextoGuardar_ === 'function' ? mensajeContextoGuardar_(o) : null; } catch (e) {}
     if (ctxG && ctxG.opciones && ctxG.opciones.length) nuevo.decide = true;   // espera una decisión: lo único que sale solo (Decisión 099)
+    if (o.historial === false) nuevo.sin_historial = true;   // no se guarda: al tocarlo abre su tarjeta, no su ventanita (avisoAbrir_)
+    if (o.privado) nuevo.privado = true;   // lo de sus tarjetas: el push va sin título, líneas ni dígitos (pushAppCuerpo_)
     if (o.prueba) nuevo.prueba = true;   // «Probar con Siri» desde el Hub web (notifPruebaApi_): la app la arma con Siri y no la dice
     try { var ped = abrePedidosDe_(adm, o); if (ped.length) nuevo.pedidos = ped; } catch (e) {}
     /* Notificación push (pushapp.js): con la app dormida y su push listo, sale también por OneSignal; la marca hace que la
@@ -2005,12 +2009,12 @@ function vozAvisoPoner_(adm, texto, retId, o) {
       /* Historial (botón «Notificaciones» de la app): la cola de arriba se vacía al entregarse; esta se queda 3 días. */
       var hk = 'VOZ_AVISOS_H_' + retClave_(adm).slice(8), h = []; try { h = JSON.parse(p.getProperty(hk) || '[]'); } catch (e) {}
       h = h.filter(function (a) { return Date.now() - a.ts < 3 * 86400000; });
-      if (!h.some(function (a) { return retId && String(a.id) === String(retId); })) {
-        h.push(ctxG ? Object.assign({}, nuevo, { ctx: ctxG }) : nuevo); h = h.slice(-30);
-        /* Cada valor de las Propiedades llega hasta 9 KB: primero se suelta el contexto de los más viejos, luego los más viejos. */
-        while (h.length > 1 && JSON.stringify(h).length > 8500) { var vj = -1; h.forEach(function (a, i) { if (vj < 0 && a.ctx && i < h.length - 1) vj = i; }); if (vj >= 0) delete h[vj].ctx; else h.shift(); }
-        p.setProperty(hk, JSON.stringify(h)); try { pcSucio_(); } catch (e) {}
-      }   // Notificaciones lo muestra en su próxima consulta (pendcache.js)
+      /* El mismo aviso otra vez (un tema por retomar que se repite): queda el nuevo; con el viejo, tocar la notificación no lo encontraba. */
+      if (retId) h = h.filter(function (a) { return String(a.id) !== String(retId); });
+      h.push(ctxG ? Object.assign({}, nuevo, { ctx: ctxG }) : nuevo); h = h.slice(-30);
+      /* Cada valor de las Propiedades llega hasta 9 KB: primero se suelta el contexto de los más viejos, luego los más viejos. */
+      while (h.length > 1 && JSON.stringify(h).length > 8500) { var vj = -1; h.forEach(function (a, i) { if (vj < 0 && a.ctx && i < h.length - 1) vj = i; }); if (vj >= 0) delete h[vj].ctx; else h.shift(); }
+      p.setProperty(hk, JSON.stringify(h)); try { pcSucio_(); } catch (e) {}   // Notificaciones lo muestra en su próxima consulta (pendcache.js)
     }
   } finally { soltar(); }
   /* La voz lista antes (#509 T1, calle.js): su audio se arma en segundo plano, sin hacer esperar a quien la creó. */
@@ -2060,6 +2064,8 @@ function vozAvisos_(ses, b) {
   try { pushAppAlPreguntar_(adm, b, resp); } catch (e) { console.error('pushAppAlPreguntar_: ' + e); }
   /* Ajustes por tipo (#551, notifajustes.js): el tipo de cada aviso, los ajustes de quien pregunta y el número del ícono. */
   try { notifAvisos_(adm, mios, salida, rets, resp); } catch (e) { console.error('notifAvisos_: ' + e); }
+  var deId = {}; mios.forEach(function (a) { deId[String(a.id)] = a; });
+  resp.avisos = (resp.avisos || []).map(function (o) { return avisoFuera_(o, deId[String(o.id)]); });   // la notificación local, tan limpia como la push
   /* Diagnóstico del anillo (anillo.js): los pasos nuevos de la voz de la app, ya sin datos personales. */
   if (b && Array.isArray(b.pasos) && b.pasos.length) { try { anilloPasosGuardar_(adm, b.pasos, b.anillo); } catch (e) { console.error('anilloPasosGuardar_: ' + e); } }
   return resp;
@@ -2105,8 +2111,12 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
    (vozAvisos) y la push (pushapp.js), y la app solo la sigue (alma-app NotifPush.destino):
      · conv: un huésped (su conversación en el Hub, ?conv=<reserva o conversación>);
      · pend: una tarjeta que necesita su sí (Pendientes, abierta en esa tarjeta);
-     · orbita: el resultado de un pedido o un tema (el chat de la roca con ese id, #583);
-     · noti: lo demás, en Notificaciones, abierto en su renglón (la tarjeta para leer o el aviso).
+     · noti: lo demás, el aviso mismo en su ventanita, con lo que pasó (av:<id>:<hora>); desde ahí, «Ver todo» lleva al chat de
+       su pedido o a su tarjeta. Antes el resultado de un pedido abría el chat y le preguntaba a Alma qué había pasado: se
+       esperaba una respuesta para leer lo que el aviso ya decía (Juan, 22-dic-2026).
+       Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)
+     · si el aviso no se guardó (lo que terminó en segundo plano), su tarjeta para leer, también en la ventanita
+       (mensajeDeTarjeta_); sin tarjeta, el chat de su pedido.
    Solo ids con letras, números y «:_.-» (nunca llegan a la página otra cosa). → { t, id } o null. */
 var AVISO_ABRIR_ID_RE_ = /^[A-Za-z0-9:_.\-]{1,120}$/;
 function avisoAbrir_(a, pd, orb) {
@@ -2115,9 +2125,10 @@ function avisoAbrir_(a, pd, orb) {
   if (a.prueba) return null;
   return (a.conv && de('conv', a.conv))
     || (pd && pd.tipo === 'atencion' && de('pend', pd.id))
-    || (orb && de('orbita', orb))
+    || (a.tipo === 'claude_pregunta' && a.decide && (a.pedidos || [])[0] && de('pend', 'mp:' + a.pedidos[0]))   // su respuesta va al mismo trabajo (pendResponder_)
+    || (a.lista || a.sin_historial ? null : de('noti', 'av:' + a.id + ':' + a.ts))
     || (pd && de('noti', pd.id))
-    || (a.lista ? null : de('noti', 'av:' + a.id + ':' + a.ts));
+    || (orb && de('orbita', orb));
 }
 /* Cuántas cosas está trabajando Alma en segundo plano para él (delta +1 al empezar, −1 al terminar; 0 solo consulta).
    Cada una caduca a los 30 min por si algo se cayó a medio camino. */

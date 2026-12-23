@@ -23,6 +23,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # La misma versión con que publica traslado.yml (el acortado usa el acorn de Node; Decisión 021).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+
       - name: Si cambió sa-nav.js o alma-client.js, su versión subió en las páginas
         run: |
           git fetch -q origin "$BASE"
@@ -46,6 +51,18 @@ jobs:
           node .github/correcciones.js
           node .github/correcciones.js --prueba
 
+      - name: Sin marcas de choque de git (<<<<<<<, =======, >>>>>>>) en ningún archivo
+        # 18-dic-2026: un choque mal resuelto en docs/GLOSARIO.md llegó a main dentro de una unión con squash.
+        run: |
+          if git grep -nE '^(<<<<<<< |>>>>>>> )' -- . ':!*.png' ':!*.jpg' ; then
+            echo "Hay marcas de choque de git sin resolver. Deja las dos versiones bien unidas y borra las marcas."; exit 1
+          fi
+      - name: Nada de dependencias ni cachés en el repo (node_modules, .pyc, .DS_Store)
+        # 22-dic-2026: en 10 de los últimos 75 PR el Consejo encontró archivos ajenos colados (y dos .pyc ya vivían en main).
+        run: |
+          if git ls-files | grep -E '(^|/)(node_modules|__pycache__)/|\.pyc$|(^|/)\.DS_Store$'; then
+            echo "::error::Esos archivos no van al repo: git rm -r --cached <carpeta> y sube solo los tuyos (git add con sus nombres, nunca git add -A)."; exit 1
+          fi
       - name: Registros de decisión completos, con su línea en el código y sin punteros rotos (docs/decisiones)
         # 1-dic-2026 (el video del prompt de Matt Pocock): las decisiones grandes viven en docs/decisiones y el código guarda
         # su comentario y una línea que apunta ahí; si el código se mueve o la línea se borra, falla.
@@ -89,6 +106,10 @@ jobs:
       - name: La nube «Escucha lo que pienso» se puede tocar - en su capa, dibujos propios y en su lugar sin tapar nada
         # 8-dic-2026: Juan tocaba la nube del inicio y no pasaba nada (la escena de la roca la tapaba).
         run: node .github/nube-piensa.js .
+
+      - name: La Pantalla de Alma - una pieza con píldoras y la música combinada, un solo latido, y las barras que no se van
+        # 18-dic-2026: Juan eligió A · Una pieza en el banco «Inicio con widgets» (#1970). Decisión 167.
+        run: node .github/pantalla-alma.js .
 
       - name: Los anillos de la órbita se pueden tocar siempre - con un anillo en vuelo, los quietos abren su chat (iPhone e iPad, 3 corridas)
         # 8-dic-2026: Juan tocaba un anillo quieto mientras otro volaba y no pasaba nada (capaVuelo bajaba #pob entero debajo de la escena).
@@ -152,7 +173,7 @@ jobs:
         run: node .github/registro-seguir.js .
 
       - name: Forma de responder - solo lo nuevo, sin lista En cola, y lo que lleva 24 h sin avance sale en UN aviso al día con Ver, Reintentar y Cerrar
-        # 18-dic-2026 (Decisión 128): Juan, «me estás repitiendo y repitiendo el mismo texto… algunos se van quedando como en ejecución y nunca tenemos un update».
+        # 18-dic-2026 (Decisión 170): Juan, «me estás repitiendo y repitiendo el mismo texto… algunos se van quedando como en ejecución y nunca tenemos un update».
         run: node .github/registro-quieto.js .
 
       - name: Cola de sesión - cada 3 horas los 3 proyectos más viejos que esperan a una sesión, chicos primero, sin tomar dos veces el mismo
@@ -222,6 +243,10 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Sistema del público, las páginas que ven terceros usan la pieza del inicio (ds/publico.css y js/sa-publico.js) con Modo calma y sin paleta propia
+        # 22-dic-2026: Juan pidió unificar Cocina y Jam Studio con el sistema del inicio (Decisión 153).
+        run: node .github/sistema-publico.js
+
       - name: Jam session en la Cocina, entra solo quien acepta que se graba, el anfitrión marca el paso y el temporizador, ningún correo sale a los demás (dobles)
         # 18-dic-2026: Juan pidió la Jam session en Cocina (nace en la isla, banco C).
         run: node .github/cocina-jam.js
@@ -241,6 +266,10 @@ jobs:
       - name: El Tablero oficial (un solo tablero, el botón redondo que se vuelve el menú, 6 columnas en el iPad y 2 en el teléfono, la roca a la vista, 12 horas, la acción tablero, el clima, la barra del teléfono que dice su nombre) (dobles)
         # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
         run: node .github/tablero.js
+
+      - name: "Notas: el aparato guarda primero, el tema que pides manda, la IA no pierde ideas y «Implementar» va una sola vez (Decisión 148) (dobles)"
+        # 22-dic-2026: Juan pidió Notas en el lugar del Navegador, con internet y sin internet, con cerebro y sin cerebro.
+        run: node .github/notas-alma.js
 
       - name: "La Tarjeta de la hora: una fila de botones que cambia de día a noche sin depender del ancho"
         # 11-dic-2026: Juan eligió B «Una fila» (versión día de día y noche de noche; todo se puede tocar y abre su información).
@@ -316,6 +345,10 @@ jobs:
       - name: "Kit de la Mac de IA local y Puente de escritorio: Freefall fijado, sin llaves, sin puertos, la cola con dobles (Decisión 085)"
         # 17-dic-2026: Juan pidió dejar listo el kit de la Mac de IA local, con Freefall entre los primeros packs.
         run: node .github/mac-ia-local.js .
+
+      - name: "Red de dispositivos: cifrado v1 cruzado con Python, solo computadoras enchufadas, anillos con el público cerrado (Decisión 164)"
+        # 22-dic-2026: Juan pidió empezar la Red con nuestros equipos, cifrada, y dejar lista la infraestructura para un rollout. Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
+        run: node .github/red-dispositivos.js .
 
       - name: "IA local en la nube: todo fijado, sin puertos, tope de US$30, texto local solo interno, una sola puerta (Decisión 120)"
         # 18-dic-2026: Juan eligió Google Cloud con una L4 spot y un tope de US$30 al mes para todo lo audiovisual.
@@ -526,6 +559,10 @@ jobs:
         # 17-nov-2026: traslado a alma@spacioam.com sin computadora (Juan solo usa iPad): el Mudador reemplaza a clasp.
         run: node .github/traslado.js
 
+      - name: Entrada fija del Hub al día, cada activador tiene su función y ninguna es privada (dobles)
+        # 22-dic-2026, Decisión 165 (Publicar sin versiones): la Entrada fija se publica una vez y reenvía al Código vivo.
+        run: node .github/entrada-fija.js
+
       - name: Vigía de ALMA en Cloudflare, un aviso por caída y uno al volver, correo desde un script aparte con llave y tope, WhatsApp solo si sigue siendo cierto (dobles)
         # 30-nov-2026, Juan eligió «A: correo + WhatsApp»: GitHub no corre sus horarios y el Vigía de GitHub dejó de vigilar.
         run: node .github/vigia-alma.js
@@ -557,11 +594,11 @@ jobs:
           node .github/como-probarlo.js --prueba
           CUERPO="$CUERPO" node .github/como-probarlo.js
 
-      - name: Consejo de expertos, una sola lista de miembros y su revisión antes de entregar (dobles de la IA)
-        # 18-dic-2026 (Decisión 114): todo trabajo pasa por el Consejo antes de llegarle a Juan, en las sesiones (/consejo) y en Alma.
+      - name: Consejo de expertos, una sola lista de miembros, sus guías y su revisión en Alma (dobles de la IA)
+        # 18-dic-2026 (Decisión 114): en las sesiones se trabaja con las guías del Consejo (/consejo); lo que Alma entrega, lo revisa el Consejo.
         run: node .github/consejo.js
 
-      - name: El PR trae el bloque «Consejo» en su Evidencia (o «Consejo no aplica» con su porqué)
+      - name: El PR trae el bloque «Consejo» en su Evidencia (guías usadas y qué se comprobó, o «no aplica» con su porqué) y Seguridad si toca sus casos
         run: CUERPO="$CUERPO" node .github/consejo.js --pr
 
       - name: El PR trae evidencia (aviso)
@@ -731,6 +768,9 @@ jobs:
       - name: El contexto que aprende, la decisión de una promesa trae lo que pidió, lo prometido, la regla y si es viable, y «me falta X» lo agrega a su tipo (dobles)
         # 17-dic: a Juan le llegó una promesa de huésped adicional sin qué pidió, sin la regla ni la capacidad. Decisión 095.
         run: node .github/contexto-aprende.js apps-script
+      - name: Toda decisión trae qué pasa, sus opciones y «Tu propia versión»; lo que no se puede decidir va a Notificaciones; tres clases (dobles)
+        # 22-dic: la isla decía «Ver la duda» y Decidir, «Háblalo con Claudio»; ninguna traía opciones. Decisión 166.
+        run: node .github/decision-con-opciones.js apps-script
       - name: La tarjeta de decisión tiene un solo scroll y nada tapa su texto (sin sticky, sin scroll anidado, touchmove pasivo)
         # 17-dic: en el Centro de mando el pie con A · B · C tapaba «Si dices sí» y el scroll se quedaba atorado. Decisión 095.
         run: node .github/decision-un-scroll.js
@@ -740,6 +780,9 @@ jobs:
       - name: Reporte del mes, la ocupación y el neto salen de la hoja de Mi, nunca de un cálculo, y un mes que no está no se estima (dobles)
         # 7-nov: Alma dijo 26 % de ocupación de Rue 301 en octubre (eran 26 noches; la real, 83.9 %).
         run: node .github/reporte-mes.js apps-script
+      - name: Probar pedidos de factura, cada uno con su reserva y una sola vez (dobles)
+        # 22-dic: 42 filas de la hoja de Hola quedaron sin reserva y repetidas.
+        run: node .github/facturas-pedidas.js apps-script
       - name: Probar reseñas negativas, Alma las lee de Epi, da el reporte con la apelación y avisa a Juan una sola vez (dobles)
         # 10-dic: la reseña negativa de Bonadiez 1001 nunca le llegó a Juan (#1524).
         run: node .github/resenas.js apps-script
@@ -803,6 +846,8 @@ jobs:
       - name: Limpieza de mañana sin código del equipo, nunca urgente; la limpieza que falta sí (dobles)
         # 5-dic: Juan (#1329): «una limpieza sin códigos del día de mañana nunca debe ser considerada como urgente… La limpieza, sí.»
         run: node .github/limpieza-sin-codigo.js apps-script
+      - name: Ajustes de Epi por el robot, la hora de un solo trabajo y el código permanente sin mostrarlo ni pisar los demás (dobles)
+        run: node .github/epi-ajustes.js
       - name: Pedidos en órbita, rápido cerca y largo lejos, check que se va, sin porcentajes ni datos sensibles y sin movimiento si se pide (dobles)
         # 13-nov: Juan quiere ver en el inicio lo que Alma sigue trabajando en segundo plano (#509 T3, prototipo «C · Órbita»).
         run: node .github/orbita.js apps-script
@@ -915,6 +960,12 @@ jobs:
       - name: Salida al huésped, el razonamiento interno de Alma se recorta o no sale, por Hospitable, WhatsApp y redes (dobles)
         # 18-nov-2026: un huésped de una consulta recibió el análisis interno de Alma antes de la respuesta (caso anonimizado).
         run: node .github/salida-huesped.js apps-script
+      - name: Chat conversacional, el acta de la llamada, el pedido de Claude y el preámbulo interno no se ven en ningún camino a la pantalla (dobles)
+        # 18-dic-2026: Juan leía en el chat el acta de ElevenLabs y el pedido de Claude a Alma; el chat es 100 % conversacional.
+        run: node .github/chat-dicho.js apps-script
+      - name: Resumen de pasos, los últimos 5 (qué hizo, a quién y cuándo) en el chat y en Lo que pienso, y «Seguir» va a esa misma solicitud (dobles)
+        # 18-dic-2026: Juan quiere ver qué hizo, qué asignó y a quién, sin tocar Narrar (Decisión 147).
+        run: node .github/resumen-pasos.js
       - name: Cola en error, cola_errores y cola_reprocesar buscan en toda la hoja por bloques y un 400 de Hospitable trae su motivo (dobles)
         # 21-nov-2026: solo se miraban las últimas 500 filas y las del 16-17 nov no se podían ver ni reprocesar.
         run: node .github/cola-reproceso.js apps-script
@@ -955,6 +1006,14 @@ jobs:
       - name: Modos de Claudio, piensa en Claude Code y ejecuta con tokens, la llave del pedido sin gastarla, tres modos y el de fábrica (dobles)
         # 6-dic: Juan quiere pensar en el plan y ejecutar con tokens, y poder cambiarlo en Ajustes (Decisión 011).
         run: node .github/claudio-modos.js apps-script
+      - name: Cadena de respaldo de Claudio, una sola función decide dónde corre cada pedido y nada se queda en No se pudo por el tope (dobles)
+        # 18-dic: Juan quiere que Claudio siempre pueda ejecutar; el tope lleno por reservas perdidas paró 4 planes y la cola de sesión (Decisión 129).
+        run: node .github/claudio-respaldo.js apps-script
+      - name: Un solo Claudio (instrucciones únicas y relevo, Decisión 149)
+        run: node .github/un-solo-claudio.js apps-script
+      - name: Cupo de Google, una sola función decide si lo de fondo corre en Google, en GitHub o espera, y el último 6 % es para responder a huéspedes (dobles)
+        # 18-dic: Juan no acepta que Alma deje de contestar a huéspedes por cupo; lo pesado con camino en GitHub se va a GitHub (Decisión 133).
+        run: node .github/cupo-donde.js apps-script
       - name: Publicar páginas, el Hub sube a Cloudflare solo lo servido que cambió y su llave no sale del Hub (dobles)
         # 6-dic: lo que unen Claudio por la API o Alma tiene que salir en hub.spacioam.com sin una sesión de Claude Code (Decisión 006).
         run: node .github/publicar-kv.js apps-script
@@ -1015,6 +1074,10 @@ jobs:
         # 18-dic-2026: Juan eligió en el banco «C · Escenario» y que el En vivo se grabe por defecto (Decisión 122; js/jam-vivo.js,
         # js/jam-vivo-reglas.js, apps-script/jamvivo.js).
         run: node .github/jam-vivo.js
+      - name: El reparto de Jam Studio, Alma 20 por ciento de lo neto, quien abrio 25 por ciento fijo y siempre lo mas, 40 tiempo y 60 reacciones sin propias ni bots, piso 5 por ciento y todos aceptan antes de publicar
+        # 14-dic-2026: Juan eligio las reglas del reparto (registro «Jam Studio › Monetización»; Decisión 152 (docs/decisiones/152-reparto-de-jam-studio.md);
+        # js/jam-reparto-reglas.js).
+        run: node .github/jam-reparto.js
       - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
         # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
         # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».
@@ -1031,6 +1094,12 @@ jobs:
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».
         run: node .github/armazon-prueba.js
+      - name: Sonidos de Alma, una sola puerta, sus reglas de calma y los 9 sonidos de Madera tibia
+        # 18-dic-2026: «minimalistas, no intrusivos, sutiles… sólo para algunos momentos importantes» (Decisión 158).
+        run: node .github/sonidos-alma.js
+      - name: Elegir es instantáneo y nunca se pierde, la cola sin pérdidas del aparato y el Hub sin duplicar
+        # 18-dic-2026: «al seleccionar ya quisiera salir de esa pantalla… esa elección nunca la perdemos» (Decisión 137).
+        run: node .github/elegir-instantaneo.js
       - name: Título corto de 4 palabras, Alma con aire en el título, abajo minimizado, blanco hueso y el marco completo
         # 17-dic-2026: «tenemos que asegurarnos que sean títulos que quepan… que esos títulos siempre tengan 4 palabras»,
         # «siempre tiene que estar minimizada… no se muestran las instrucciones hasta que el usuario hace clic» y
@@ -1143,6 +1212,12 @@ jobs:
       - name: Alma empuja los menús - la barra de arriba y el menú de abajo son de líquido duro, se apartan sin encimarse y vuelven con un rebote amortiguado
         # 12-dic: Juan vio a Alma pasar por encima o por detrás de los menús de navegación en la siesta (Decisión 040).
         run: node .github/menus-blandos.js .
+      - name: Al paso de Alma - cada botón, barra, isla y aviso del inicio dice su material y solo la física los deforma
+        # 18-dic: Juan pidió que la isla reaccione como líquido y las barras como algo squishy, y que todo el entorno reaccione a Alma (Decisión 132).
+        run: node .github/al-paso.js .
+      - name: La misma versión de cada js en todas las páginas - si subes un ?v=, súbelo en todas
+        # 18-dic: el Consejo de #1921 vio la Sala con un ?v= viejo de js/alma-fisica.js (habría cargado la física de antes).
+        run: node .github/misma-version.js .
       - name: Bandeja A3, cada conversación con su esfera y su foto (o null), los colores exactos del inicio, lo personal pendiente arriba y los filtros (dobles)
         # 16-nov: Juan eligió el diseño A3 para la bandeja del Hub (#567 T1): círculos arriba con el aro partido (estado y esfera)
         # y la lista como WhatsApp con un fondo muy tenue del color exacto de su esfera.
@@ -1314,6 +1389,9 @@ jobs:
       - name: Guardia de envíos, un mensaje a terceros sale solo con el sí de este turno o la orden de enviar; una pregunta nunca confirma (dobles)
         # 25-nov-2026: «¿Qué pasó con … pendiente de envío? Cuéntame…» mandó un borrador a una huésped sin el sí de Juan.
         run: node .github/envio-confirma.js apps-script
+      - name: Voice ID, enviar, pagar o dar el código de una puerta por voz se frena solo si la voz claramente no es la de Juan; lo escrito, lo aprobado y sin dato no frenan (dobles)
+        # 22-dic-2026 (#2011, Decisión 151): Juan eligió que Alma reconozca su voz «solo para lo que actúa: enviar, pagar, abrir puertas».
+        run: node .github/voz-id.js apps-script
       - name: Los 4 Fantásticos, el motor - bandera que vence sola, máximo 4, topes del Hub, foco, Modo descanso con su ahorro, Aprobar pago, Hora loca y apagar todo de golpe, sin lanzar nada (dobles)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T1; Decisiones 038 y 039): el equipo de 4 agentes que el principal enciende desde Alma.
         run: node .github/cuatro.js apps-script
@@ -1331,9 +1409,18 @@ jobs:
       - name: Find by ALMA, la navegación ideal - una sola regla de sitio seguro (los mismos casos que la app), el Plan del trámite limpio y sin claves, el plan aprobado entra al pedido, cancelar una tarea deja seguir a las demás y la pestaña no abre un sitio no seguro sin el sí de Juan (dobles)
         # 17-dic-2026 (specs/2026-12-17-navegacion-ideal; Decisión 095): Juan quiere decir «tengo que hacer el trámite de la nacionalidad» y ver los pasos antes, oficiales primero y nunca un sitio no seguro sin su sí.
         run: node .github/navegacion-ideal.js apps-script
+      - name: Pago de tarjetas - el lector de cada banco saca contado y mínimo en Q y US$ y la fecha límite (textos inventados), avisa al llegar, 3 y 1 día antes y una vez si venció, «Ya pagué» calla esa tarjeta, sin IA y sin mandar nada (dobles)
+        # 18-dic-2026: Juan pidió un aviso con lo que debe de cada tarjeta, sacado de los estados de cuenta del correo. Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md)
+        run: node .github/tarjetas-pago.js apps-script
+      - name: Tus tarjetas en el chat - la Tarjeta de datos (cualquier dato con filas), un bloque por banco, Pagado por moneda y Pagué todo, las marcas viejas se conservan, marcar calla el aviso, el récord por estado de cuenta, solo el dueño y nunca en un issue público (dobles)
+        # 18-dic-2026: Juan pidió sus tarjetas por banco, en Q y US$, con Pagado en cada una y que guarde el récord. Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md)
+        run: node .github/tus-tarjetas.js apps-script
       - name: Trámites con paso previo - el previo va primero y arranca ya como su propia parte, el plan del Coordinador se suma sin repetirlo, cada paso dice Los 4 · te toca · listo · atorado, el aviso trae Ya lo hice y el trámite se fija en la isla (dobles)
         # 18-dic-2026: la nacionalidad tardó días y nunca empezó los antecedentes de Guatemala. Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md)
         run: node .github/tramites.js apps-script
+      - name: Ficha de mis datos - se arma sola desde tu usuario y tu correo, lo que corriges manda, sugiere corregir o dejar lo que otra fuente tiene distinto, nunca claves ni tarjetas, y Rellenar mis datos de Los 4 la usa (dobles)
+        # 20-dic-2026: Juan pidió una ficha ordenada desde las conexiones que ya tenemos y que le sugiera corregir lo que está mal en otro lado.
+        run: node .github/ficha-mia.js apps-script
       - name: El Mapa del Coordinador - las 4 pantallas de cada fila, los destellos de quién le manda a quién, la banda cuando necesita a Juan, el arranque rápido y sin colores escritos
         # 17-dic-2026 (Decisión 079; Juan eligió «C · Carril» el 14-dic en pjmxmayhmb134): el Coordinador arriba como destello y 3 filas de 4 pantallas.
         run: node .github/cuatro-mapa.js
@@ -1361,9 +1448,15 @@ jobs:
       - name: Los 4 viven en la isla - salen de ella, descansan visibles en ella y vuelven; un pedido resuelto se vuelve destello y Alma lo manda a la isla (como mucho 3 por segundo), nunca dos islas
         # 15-dic-2026 (Decisión 062; Juan: «salen siempre del Island Bar… cuando descansan van y se posicionan en el Island Bar, disponibles» y «pum, se va para allá, como que se convierte en un destello»).
         run: node .github/los4-isla.js
+      - name: Una pieza por cosa - Los 4 se dibujan con una sola pieza en todas las pantallas (SAPiezas.los4, sus 6 estados y la escala común) y la roca entra a la escala sin cambiar su dibujo; nadie copia su punto (dobles)
+        # 18-dic-2026 (Decisión 136): «Los mismos Cuatro Fantásticos que vemos en el navegador, en el área de fotos, en la isla, en el Centro de mando: exactamente los mismos en todas las pantallas».
+        run: node .github/piezas.js
       - name: Progreso de cada pedido - una sola función da la etapa desde el registro y GitHub, Los 4 son los puntos de la línea, Fijar en la Isla rota y se quita solo a la hora de completado (dobles)
         # 17-dic-2026 (Decisión 100; Juan eligió B · Línea de tiempo): «que los reemplacemos por los círculos de Los Cuatro Fantásticos… cada proceso debe tener un botoncito para fijar algo en la Isla».
         run: node .github/progreso.js apps-script
+      - name: Resumen de la isla - dos veces al dia (8 y 18 de su zona), callado, como mucho 4 renglones con su boton, nunca vacio ni en Descanso, y lo urgente no lo espera (dobles)
+        # 22-dic-2026 (Decisión 154; Juan eligió la C · Resumen en el banco «El ritmo de los avisos del día»).
+        run: node .github/resumen-isla.js apps-script
       - name: Los 4 grandes y a la vista en la isla - adentro de lo negro, de al menos 32 pt en el iPhone y 40 en el iPad, con su estado, una sola capa por encima de toda barra y tocarlos abre sus pestañas
         # 17-dic-2026 (Decisión 077; Juan): «no se mira porque el fondo se mira borroso… me los estás poniendo atrás de la barra de navegación» y «tienen que ser un poco más grandes… apenas si se miran».
         run: node .github/los4-fila.js
@@ -1383,6 +1476,9 @@ jobs:
       - name: A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta antes de salir y Alma vuelve con la respuesta (dobles)
         # 8-dic-2026 (Decisión 017): un socio pidió subir precios, Alma dijo «lo reviso con Juan» y Juan no se enteró.
         run: node .github/socios-respuesta.js apps-script
+      - name: A un socio no se le contacta por lo operativo (ni mensajes, ni tareas, ni propuestas de los agentes) salvo que Juan lo pida; si el socio escribió, se le contesta (dobles)
+        # 18-dic-2026 (Decisión 160; #1957): «nunca tienes que comunicarte con los socios ni sugerir comunicarte con ellos».
+        run: node .github/socios-no-operativo.js apps-script
       - name: Idioma de la respuesta al huésped, el de lo que escribió (palabras o sus letras) y no el de la reserva; la contención sale en ese idioma (dobles)
         # 2-dic-2026: «buenos días, toda vía no va agua caliente» recibió la contención en inglés (la reserva decía zh).
         run: node .github/idioma-huesped.js apps-script
@@ -1422,6 +1518,9 @@ jobs:
       - name: Correo con Alma, el triage de todas las cuentas solo lee (nada que envíe, responda, reenvíe, archive ni marque como leído), con el formato de Juan y los enlaces de los datos (dobles)
         # 5-dic-2026: «Me gustaría que también los estuvieses leyendo y dándome resúmenes, similar a como lo tenemos aquí en el chat».
         run: node .github/correo-triage.js apps-script
+      - name: Puente de copias, los buzones del cPanel entran a Correos y nunca sale un correo desde alma@ a nombre de otra cuenta (dobles)
+        # 18-dic-2026: «Necesito configurar estos correos para poder verlos desde el app de Alma en la sección de correos».
+        run: node .github/correo-copias.js apps-script
       - name: La captura que Juan le mandó a Alma (30 min) llega a Claudio en la instrucción privada del pedido, nunca en el issue (dobles)
         # 18-nov-2026 (pedido pc1795009527355): «Mira esta pantalla. Hay un ícono mal posicionado.» y el pedido salió sin la captura.
         run: node .github/pantalla-claudio.js apps-script
@@ -1509,3 +1608,10 @@ jobs:
           if [ -z "$GITHUB_ACTIONS" ]; then echo "Contraste: solo en GitHub (a mano: node .github/contraste.js)"; exit 0; fi
           (cd pruebas && npm install --no-audit --no-fund && npx playwright install --with-deps chromium)
           node .github/contraste.js
+
+      - name: Los bots avisan de un botón tapado y solo esperan a lo que vuela o se desvanece (página de ejemplo)
+        # 22-dic-2026: la espera de pruebas/revisar.mjs (Hub #1856) no puede dejar pasar un botón tapado por algo opaco.
+        # Solo en GitHub: usa el navegador del paso anterior; en local se corre a mano con node .github/bots-tapados.js.
+        run: |
+          if [ -z "$GITHUB_ACTIONS" ]; then echo "Botones tapados: solo en GitHub (a mano: node .github/bots-tapados.js)"; exit 0; fi
+          node .github/bots-tapados.js

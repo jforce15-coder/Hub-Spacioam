@@ -1,14 +1,16 @@
 # Fase: Consejo
 
-**Qué hace:** Pasar lo construido por el Consejo de expertos (`/consejo`, Decisión 114): los miembros del tipo de trabajo revisan en paralelo con contexto limpio y la presidencia dice qué arreglar; lo CRÍTICO y ALTO se arregla antes de entregar (como mucho 2 rondas).
+**Qué hace:** Comprobar lo construido con las guías del Consejo de expertos que se leyeron al empezar (`/consejo`, Decisión 114): cada guía contra el diff, una vez; lo CRÍTICO y ALTO se arregla antes de entregar. Con llaves, dinero, envíos, datos privados, sesiones o roles, revisa además `revisor-seguridad`.
 
-**Hecha cuando:** El «Resultado» del Consejo dice OK, sin CRÍTICO ni ALTO abiertos, y su bloque está en la Evidencia del PR.
+**Hecha cuando:** El «Resultado» dice OK, sin CRÍTICO ni ALTO abiertos, y su bloque está en la Evidencia del PR.
 
 **Deja:** `consejo.md` en la carpeta del trabajo, con esta forma:
 
 ```markdown
 # Consejo: <nombre>
-Consejo · <tipo> · <N> expertos · <R> ronda(s)
-<Nombre> · <título>   OK | <GRAVEDAD> arreglado: … | <GRAVEDAD> anotado: …
-Resultado             OK, listo para entregar | NO: …
+Guías · <tipo>
+<Guía>       <qué se comprobó y cómo>
+Toca         nada delicado | <llaves, envíos…>
+Seguridad    OK: … (solo si toca algo)
+Resultado    OK, listo para entregar | NO: …
 ```

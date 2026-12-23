@@ -20,7 +20,7 @@ const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 const sinComentarios = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
 
 /* ── 1. Solo lee: lo que el triage puede llamar ── */
-const PERMITIDAS = ['hojaCrear_', 'agFilas_', 'ssAlma_', 'adminsOp_', 'agPrincipal_', 'esAdminPrincipal_', 'areaOk_', 'norm_', 'hubInbox_',
+const PERMITIDAS = ['ccopEsCopia_', 'ccopPara_', 'ccopCfg_', 'hojaCrear_', 'agFilas_', 'ssAlma_', 'adminsOp_', 'agPrincipal_', 'esAdminPrincipal_', 'areaOk_', 'norm_', 'hubInbox_',
   'correoCuentas_', 'correoHilo_', 'correoPropias_', 'correoCuentaHub_', 'correoDir_', 'correoNombre_', 'correoAsuntoBase_', 'correoTextoPlano_',
   'correoClasificar_', 'claude_', 'pendAvisar_', 'jornadaZona_', 'proyectoRuta_'];
 const ESCRIBE = /\.(sendEmail|reply|replyAll|forward|createDraft\w*|markRead|markUnread|markThreadRead|markThreadsRead|markMessageRead|markMessagesRead|moveToArchive|moveToSpam|moveToTrash|moveToInbox|moveThread\w*|moveMessage\w*|addLabel|removeLabel|star|unstar|createLabel|deleteLabel|refresh)\s*\(|\bMailApp\b|\bGmail\.Users\b|\bcorreo_\s*\(|\bcorreoEncolar_\s*\(|\bcorreoResponder_\s*\(|\bcorreoSimple_\s*\(|\bcorreoAccion_\s*\(|\bcorreoInvolucrar_\s*\(/;
@@ -110,7 +110,7 @@ function caja(o = {}) {
     }
   };
   vm.createContext(ctx);
-  ['proyectoruta.js', 'correohilo.js', 'correo.js', 'correotriage.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['proyectoruta.js', 'correohilo.js', 'correo.js', 'correocopias.js', 'correotriage.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   if (o.puente) { const sh = ctx.hojaCorreos_(); o.puente.forEach(p => sh.appendRow(ctx.CORREOS_CAB_.map(k => p[k] != null ? p[k] : ''))); }
   const poner = l => { hilos = l.map((ms, i) => espia({ getId: () => 't' + i, getMessages: () => ms.map(m => espia(m, 'msg')) }, 'hilo')); };
   return { ctx, props, hojas, pend, claudes, poner };

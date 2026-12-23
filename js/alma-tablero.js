@@ -127,11 +127,11 @@
     entretenimiento: { nombre: "Entretenimiento", abre: { pantalla: "entretenimiento" } }
   };
   var ORDEN_MENU = {
-    casa: ["cocina", "musica", "camara", "lectura", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav", "clubs"],
+    casa: ["cocina", "musica", "camara", "lectura", "nav", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "clubs"],
     calle: ["musica", "camara", "nav", "clubs", "entretenimiento", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
-  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1, entretenimiento: 1 };
+  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1, entretenimiento: 1, notas: 1 };
   var FALTA_P = {};
   /* El papel del aparato: el de alma/inicio.html (papelAparato, en html[data-aparato]); sin él, por el tamaño */
   function papel() { var p = d.documentElement.getAttribute("data-aparato"); return p === "casa" || p === "calle" ? p : cabe() ? "casa" : "calle"; }
@@ -761,6 +761,7 @@
         '<section class="tbo-pantalla tbo-mus tbo-ent" data-p="entretenimiento" aria-label="Entretenimiento"><div class="tbo-mus-in">' +
           '<header class="tbo-mus-cab"><h1>Entretenimiento</h1><span>Busca o toca uno</span></header>' +
           '<div class="tbo-ent-b">' + entBuscador() + ENT.map(entCuadro).join("") + "</div></div></section>" +
+        '<section class="tbo-pantalla" data-p="notas" aria-label="Notas"></section>' +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
       "</div>";
     T.el = r;
@@ -894,7 +895,12 @@
   /* La barra de arriba (alma/inicio.html, .ini-arriba): compacta o en una línea (html[data-arriba], de arribaForma) */
   function thCompacta() { return d.documentElement.getAttribute("data-arriba") === "compacta"; }
   function thCrece() { return d.documentElement.classList.contains("arriba-crece"); }
-  function thCrecer(si) { d.documentElement.classList.toggle("arriba-crece", !!si); var v = TH.el && TH.el.querySelector('[data-th="valencia"]'); if (v) v.setAttribute("aria-expanded", String(!!si || TH.abierto === "valencia")); }
+  /* Sonidos de Alma (Hub specs/2026-12-18-sonidos-de-alma): la barra de arriba abierta = TH.abierto o arriba-crece; al pasar
+     de cerrada a abierta suena la gota que sube y al revés la que baja, por la única puerta (SANav.sonido).
+     Decisión 158 (docs/decisiones/158-sonidos-de-alma.md) */
+  function thAbiertaYa() { return !!TH.abierto || thCrece(); }
+  function thSonar(antes) { var ahora = thAbiertaYa(); if (ahora === antes) return; try { if (w.SANav && SANav.sonido) SANav.sonido(ahora ? "arriba-crece" : "arriba-encoge"); } catch (e) {} }
+  function thCrecer(si) { var antes = thAbiertaYa(); d.documentElement.classList.toggle("arriba-crece", !!si); thSonar(antes); var v = TH.el && TH.el.querySelector('[data-th="valencia"]'); if (v) v.setAttribute("aria-expanded", String(!!si || TH.abierto === "valencia")); }
   function thPintar(ahora, v, g, forzar) {
     var ar = thArmar(); if (!ar) return;
     var H = hora(), q = function (s) { return ar.querySelector(s); }, pon = function (el, t) { if (el && el.textContent !== t) el.textContent = t; };
@@ -925,7 +931,7 @@
   function cieloDe(c) { return CIELO[c.icono === "sol" && c.dia === 0 ? "luna" : c.icono] || CIELO.nube; }
   function thAbrir(k) {
     var ar = TH.el; if (!ar) return;
-    TH.abierto = k || "";
+    var antes = thAbiertaYa(); TH.abierto = k || ""; thSonar(antes);
     [].forEach.call(ar.querySelectorAll("[data-th]"), function (b) { var a = b.getAttribute("data-th"); b.setAttribute("aria-expanded", String(!!k && a === k)); });
     ar.classList.toggle("th-abierta", !!k);
     thDetalle();
@@ -1426,6 +1432,7 @@
     if (id === "musica") { pintarMusica(); traer(); holoVa(); }
     if (id === "lectura") { pintarLectura(); lecCargar(); }
     $$(".tbo-rail [data-p]").forEach(function (b) { var on = b.getAttribute("data-p") === p; b.classList.toggle("tbo-on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    if (id === "notas" && w.AlmaNotas) AlmaNotas.montar($('.tbo-pantalla[data-p="notas"]'));   // js/alma-notas.js
     /* el menú sigue a lo elegido también desde el API, las tarjetas y Ajustes (con su movimiento al azar si está abierto) */
     if (T.menu && !desdeBarra) T.menu.elegir(idxDe(p), { animar: T.abierto });
     $$(".tbo-pantalla").forEach(function (s) { s.classList.toggle("tbo-on", s.getAttribute("data-p") === id); });
@@ -2133,6 +2140,9 @@
     abrir: abrir, cerrar: cerrar, abierto: abierto, cabe: cabe, disposicion: disposicion,
     acomodo: function (k) { return k ? acomodo(k) : T.aco; },
     ir: ir, pagina: pagina,
+    /* Una pantalla del Tablero que se abre con su propio botón y por eso no va en el menú: Notas (#b-notas, en la Barra de
+       arriba). Decisión 148 (docs/decisiones/148-notas.md) */
+    pantalla: function (p) { if (!T.abierto) abrir(); if (T.abierto) ir(p); },
     menuVer: menuVer,   // la app avisó qué sabe abrir (camara en su estado): el menú se rehace sin esperar
     datos: function () { if (T.abierto) pintar(); },
     areas: function (r) { if (r && r.ok && r.areas) { T.areas = r; if (T.abierto) pintar(); } },

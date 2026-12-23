@@ -527,7 +527,7 @@
       "como_verificar": ["En la app, un toque largo en el botón de calle lo enciende.", "Di «Alma, ¿quién llega hoy?».", "Contesta en 12 palabras o menos y sigue escuchando."],
       "bot": null,
       "sin_bot": "Vive en la app de iPhone (TestFlight) y necesita micrófono.",
-      "revisiones": [".github/calle-rapida.js", ".github/calle-comandos.js", ".github/calle-voz.js"]
+      "revisiones": [".github/calle-rapida.js", ".github/calle-comandos.js", ".github/calle-voz.js", ".github/pedido-una-vez.js"]
     },
     {
       "id": "navegador",

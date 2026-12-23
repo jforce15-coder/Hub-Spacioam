@@ -219,7 +219,7 @@ function calle_(ses, b) {
     }
     catch (e) { console.error('calle_: ' + (e.stack || e)); r = { ok: false, error: String(e) }; }
     finally { USO_LUEGO_ = usoAntes; AGENTE_PLAZO_ = 0; AGENTE_SUAVE_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
-    if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'error', hablar: 'Tuve un problema. ¿Lo intentas otra vez?', conversar: false, ms: calleMs_(t0, tA, ms, 0) };
+    if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'error', hablar: 'Tuve un problema. ¿Lo intentas otra vez?', conversar: false, hizo: ms.nh > 0, ms: calleMs_(t0, tA, ms, 0) };
     out = typeof vrTramo_ === 'function' ? vrTramo_('respuesta', function () { return calleRespuesta_(adm, r); }, ms) : calleRespuesta_(adm, r);
     if (out.seguira && ms.envio_fondo) out.hablar = CALLE_ENVIANDO_;   // el envío al huésped sigue por detrás: «Lo estoy enviando», nunca «enviado» (vozlocaltope.js)
     if (r.vivo) { ms.via = 'en vivo'; ms.motivo = r.vivo; }   // turnovivo.js

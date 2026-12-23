@@ -46,8 +46,14 @@ voces de Kokoro son provisionales (Alex para Claudio, Dora para Maricarmen); una
 **Voz de respaldo** (17-nov-2026, #657): cuando la señal falla, Alma sigue la llamada sin ElevenLabs, como Claudio local: la
 oye el dictado del iPhone, contesta el Hub por la acción `calle` (sin audio) y habla la voz de mujer del iPhone. La app vigila
 la señal y solo entra cuando no hay internet o la voz de ElevenLabs se corta o no conecta; con la señal de vuelta (20 s
-estable, en un silencio), regresa sola a su voz de siempre. Sin internet, lo que Juan pide se guarda y se manda al volver la
-señal (30 min como mucho). Evitar: «Alma offline», «modo avión».
+estable, en un silencio), regresa sola a su voz de siempre. Sin internet entra el **Modo limitado**.
+Evitar: «Alma offline», «modo avión».
+**Modo limitado** (23-dic-2026): Alma sin internet, en la app. Lo dice una vez y hace en el teléfono, por reglas y sin modelo, lo
+básico: hora y fecha, temporizadores, linterna, abrir la cámara, parar o seguir la música y la guía de camino. Nunca manda
+mensajes. Lo demás queda como **Pedido guardado**.
+**Pedido guardado** (23-dic-2026, Decisión 171): lo que se pidió sin internet, con su id, cifrado en el iPhone (20 como mucho; no
+vence). Al volver la señal Alma pregunta una vez «Guardé N. ¿Los mando?»; sin un sí no sale nada. El Hub lo hace una sola vez
+(`apps-script/pedidounavez.js`) y la app lo quita cuando el Hub confirma ese id. Evitar: «pendiente» (eso es del Centro de mando).
 **Respaldo de voz local** (23-nov-2026; Juan: «cuando los créditos de ElevenLabs llegan a su límite, deberíamos pasar
 inmediatamente a voz local. No la del iPhone, sino la local que estuvimos desarrollando»): sin créditos de ElevenLabs, Alma
 sigue en todos los modos (llamada, Modo calle y conferencia) con su voz local en el teléfono: la voz gratis (con su propia voz,

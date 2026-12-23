@@ -206,3 +206,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 169 | [Los rótulos sobre el cielo del inicio se quedan como están](169-rotulos-del-inicio-como-estan.md) | vigente |
 | 168 | [Las reseñas difíciles se responden solas: agradecen, dicen que ya tomamos medidas y nunca se disculpan](168-resenas-dificiles-se-responden-solas.md) (cambia en parte la 113) | vigente |
 | 170 | [Nada se queda callado 24 h: un aviso al día con lo que lleva 24 h sin avance](170-nada-se-queda-callado-24-h.md) | vigente |
+| 171 | [Un pedido guardado sin internet sale solo con un sí y se hace una sola vez](171-pedido-guardado-una-sola-vez.md) | vigente |

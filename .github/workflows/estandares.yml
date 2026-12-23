@@ -176,6 +176,10 @@ jobs:
         # 18-dic-2026 (Decisión 170): Juan, «me estás repitiendo y repitiendo el mismo texto… algunos se van quedando como en ejecución y nunca tenemos un update».
         run: node .github/registro-quieto.js .
 
+      - name: Lo de hoy y los accesos en el teléfono - solo el principal, apagado de fábrica, sin códigos ni claves en lo de hoy, y los accesos aparte y sin rastro
+        # 23-dic-2026 (Decisión 173): Juan, «WiFi y códigos permanentes o de emergencia sí debe tener… al igual que los códigos del equipo de limpieza».
+        run: node .github/hojita.js . --mutar
+
       - name: Cola de sesión - cada 3 horas los 3 proyectos más viejos que esperan a una sesión, chicos primero, sin tomar dos veces el mismo
         # 17-dic-2026 (Decisión 098): Juan, «Sí» a la sesión automática que cada 3 horas toma los 3 pedidos más viejos y los construye y une.
         run: node .github/cola-sesion.js .
@@ -973,6 +977,9 @@ jobs:
       - name: Cola en error, cola_errores y cola_reprocesar buscan en toda la hoja por bloques y un 400 de Hospitable trae su motivo (dobles)
         # 21-nov-2026: solo se miraban las últimas 500 filas y las del 16-17 nov no se podían ver ni reprocesar.
         run: node .github/cola-reproceso.js apps-script
+      - name: Aviso sin IA y agente chico en sombra, una queja avisa a una persona aunque la IA esté caída, una sola vez y sin escribirle al huésped (dobles)
+        # 23-dic-2026: con la API en su límite, la queja de un huésped quedaba en AMARILLO y nadie se enteraba (Decisión 172).
+        run: node .github/agente-chico.js apps-script
       - name: Consultas atrasadas, sin mensaje doble, disculpa por la demora, piso y precio de la plataforma, promesas con dueño y cola_descartar (dobles)
         # 21-nov-2026: al reprocesar 4 consultas atrasadas un huésped recibió el mismo texto dos veces, nadie pidió disculpa,
         # no se dio el piso y una promesa de precio quedó sin dueño (casos anonimizados).
@@ -1149,6 +1156,9 @@ jobs:
       - name: La secretaria en paralelo con la respuesta rápida, su veredicto en la caché, lo que calienta mientras espera y la llegada en el turno (dobles)
         # 26-nov: guardia, la app pedía la rápida y luego la secretaria en serie: de 3 a 7 s se iban fuera del Hub (dos llegadas).
         run: node .github/voz-paralelo.js apps-script
+      - name: Un pedido, una sola vez, con su id, en curso, repetido, en duda, y como siempre sin id (dobles)
+        # 23-dic: la app guarda lo que se pide sin internet y lo manda después; repetir uno ya hecho mandaría dos veces el mismo mensaje.
+        run: node .github/pedido-una-vez.js apps-script
       - name: La secretaria en el respaldo de voz local, el resto desglosado, buscar_reservas con tope, la conversación de la copia y la adaptación después (dobles)
         # 26-nov: guardia, la secretaria tardaba 16-20 s por turno (buscar_reservas 8,7 s, prep 4-5 s, un resto de 6-7 s sin desglose).
         run: node .github/voz-local-tope.js apps-script
@@ -1341,6 +1351,12 @@ jobs:
       - name: Dialecto medido, cuenta tokens con count_tokens, prueba de calidad con tope fijo de US$5 y la caché por función (dobles)
         # Juan, 5-dic-2026: el idioma entre agentes solo cambia si se mide primero y ahorra al menos 25 % sin bajar la calidad.
         run: node .github/dialecto.js apps-script
+      - name: Lo guardado en la caché es idéntico entre dos huéspedes, la base general va primero y nada se pierde (dobles)
+        # 23-dic-2026: la mitad de lo que lee el redactor se pagaba completo, porque iba detrás de la hora y el nivel.
+        run: node .github/cache-prefijo.js apps-script
+      - name: Modelos nuevos con interruptor por función, apagados de fábrica y sin nada que el modelo rechace (dobles)
+        # 23-dic-2026: temperature, thinking apagado y obligar una herramienta dan error 400 en los modelos nuevos.
+        run: node .github/modelo-nuevo.js apps-script
       - name: Saludos grabados con la voz nivelada, una exclamación como mucho y solo al saludar, ningún tono con picos (dobles)
         # 27-nov-2026: Juan aprobó la voz nivelada («A»); los tonos alegre y juguetón tenían poca estabilidad y mucho style.
         run: node .github/saludos-nivelados.js apps-script
@@ -1561,6 +1577,10 @@ jobs:
         # 25-nov-2026: Juan pidió «revisa los ingresos de anoche», Alma dijo «toma un rato» y nunca le avisó por voz; «¿alguna
         # noticia?» lanzó otro trabajo igual. Regla de Juan: el aviso hablado solo en Modo calle o conferencia, tras 30 s de silencio.
         run: node .github/segundo-plano-salida.js apps-script
+
+      - name: Las conversaciones se hablan entre sí - el dato de una segunda llamada se suma al pedido que sigue por detrás, un pedido nuevo o terminado sigue su camino, nadie ve los de otro y nada se pierde (dobles)
+        # 23-dic-2026: Juan dio el número del apartamento en una segunda llamada y Alma no sabía de qué hablaba (Decisión 176).
+        run: node .github/complementos.js apps-script
 
       - name: Lo que sigue por detrás usa las herramientas del turno (la caché de la llamada sirve)
         run: node .github/segundo-plano-cache.js apps-script

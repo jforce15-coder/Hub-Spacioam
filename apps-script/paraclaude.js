@@ -76,6 +76,8 @@ function paraClaudeHuella_(t) {
 function esAdminPrincipal_(adm) { return !!adm && (adm.principal || !adminsOp_().some(function (a) { return a.principal; })); }
 
 function paraClaudeCrear_(adm, inp) {
+  var freno = typeof envioGuardadoFrena_ === 'function' ? envioGuardadoFrena_() : '';   // un pedido en GitHub es público. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
+  if (freno) return { ok: false, error: freno };
   inp = inp || {};
   if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal puede pedir cambios al sistema. Dile que se lo pida a Juan.' };
   var titulo = String(inp.titulo || '').trim().slice(0, 100); if (!titulo || !String(inp.que_quiere || '').trim()) return { ok: false, error: 'Falta el título o qué se quiere.' };

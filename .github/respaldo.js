@@ -131,6 +131,7 @@ const BASE = {
 {
   const cod = leer(path.join(DIR, 'Código.js'));
   const apr = (cod.match(/function aprender\(\) \{[\s\S]*?if \(!cupoPermite_\('fondo'\)\)/) || [''])[0];
+  ok(caja({}, '2026-12-03T03:30:00Z').rspEsSecreta_('PEDIDOS_HECHOS_abc', '[]') === true, '6. los pedidos hechos (30 días) no van al respaldo');
   ok(/rspSiToca_\(\)/.test(apr), '6. aprender llama a rspSiToca_ antes de la pausa por cupo');
   ok(['respaldo_estado', 'respaldo_hacer', 'respaldo_restaurar'].every(a => cod.includes("case '" + a + "'")), '6. el robot tiene respaldo_estado, respaldo_hacer y respaldo_restaurar');
 }

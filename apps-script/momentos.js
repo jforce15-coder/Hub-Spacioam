@@ -20,7 +20,11 @@
    · Robot de solo lectura momentos_hoy: los momentos de hoy, cuántas personas tiene cada uno, las llamadas y el costo.
      momentos_pasar corre la pasada ya (cuenta para el tope; no manda nada a nadie). */
 
-var MOM_CAB_ = ['persona', 'convs', 'firma', 'momento', 'necesita', 'urgencia', 'ts'];
+var MOM_CAB_ = ['persona', 'convs', 'firma', 'momento', 'necesita', 'urgencia', 'ts', 'resumen'];
+/* La frase para el teléfono sin internet (hojita.js): va en la MISMA llamada, solo con HOJITA_RESUMEN = 1, y se guarda si
+   pasa hojitaResumenOk_. Decisión 173 (docs/decisiones/173-lo-de-hoy-en-el-telefono.md) */
+function momResumenOn_() { return PropertiesService.getScriptProperties().getProperty('HOJITA_RESUMEN') === '1'; }
+function momFirmaTs_(f) { return String(f || '').split('|')[1] || ''; }
 var MOM_TOPE_DIA_ = 24;            // llamadas a la IA por día
 var MOM_LOTE_ = 30;                // conversaciones por llamada (una llamada por pasada)
 var MOM_VENTANA_H_ = 72;           // lo que se movió en las últimas 72 h (o espera algo) entra a la pasada
@@ -80,15 +84,17 @@ function momLeerRespuesta_(t) {
   var m = String(t || '').match(/\[[\s\S]*\]/); if (!m) return [];
   var a = []; try { a = JSON.parse(m[0]); } catch (e) { return []; }
   return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.i != null; }).map(function (x) {
-    return { i: Number(x.i), momento: String(x.momento || ''), necesita: x.necesita === true || x.necesita === 'si' || x.necesita === 'sí', urgencia: Math.max(1, Math.min(3, Number(x.urgencia) || 2)) };
+    var o = { i: Number(x.i), momento: String(x.momento || ''), necesita: x.necesita === true || x.necesita === 'si' || x.necesita === 'sí', urgencia: Math.max(1, Math.min(3, Number(x.urgencia) || 2)) };
+    if (x.resumen) o.resumen = String(x.resumen);
+    return o;
   });
 }
 function momPreguntar_(personas, existentes) {
   var lineas = personas.map(function (p, i) { return momLinea_(p, i + 1); });
   USO_DET_ = 'momentos'; USO_REF_ = '';
-  var r = '';
+  var r = '', res = momResumenOn_();
   try {
-    r = claude_(CFG.MODELO_CLASIFICADOR, 1800, JSON.stringify({
+    r = claude_(CFG.MODELO_CLASIFICADOR, res ? 3000 : 1800, JSON.stringify({
       rol: 'Ordenas la bandeja de Spacio AM (apartamentos de estancia corta) por lo que está pasando en cada conversación.',
       tarea: 'Para cada conversación numerada, di su momento: qué está pasando, en 2 a 6 palabras concretas, y si necesita algo de alguien del equipo.',
       contexto: 'Momentos que ya existen hoy (si el caso es el mismo, usa el mismo nombre exacto): ' + (existentes.length ? existentes.join(' · ') : 'ninguno') + '.',
@@ -98,8 +104,8 @@ function momPreguntar_(personas, existentes) {
         'Sin nombres de personas (ni de la persona ni del equipo), teléfonos, correos ni códigos de reserva en el momento.',
         'Di qué pasa, no en qué estado está: nunca «Escalado…» ni «Pendiente…».',
         'necesita = false si nadie tiene que hacer nada: llega sin pedir nada, Alma ya lo respondió y no falta nada, está resuelto o solo agradece.',
-        'urgencia: 1 = ahora (alguien no puede entrar, algo roto, está esperando en la puerta); 2 = hoy; 3 = puede esperar.'],
-      formato_de_respuesta: 'Solo un arreglo JSON: [{"i":1,"momento":"…","necesita":true,"urgencia":2}, …], uno por conversación.'
+        'urgencia: 1 = ahora (alguien no puede entrar, algo roto, está esperando en la puerta); 2 = hoy; 3 = puede esperar.'].concat(res ? ['resumen: una frase de hasta 12 palabras sobre qué quiere la persona y en qué quedó, con tus palabras. Sin números (ni escritos en letras), claves, códigos, nombres de red, nombres propios, enlaces ni comillas. Si no se puede sin eso, déjalo vacío.'] : []),
+      formato_de_respuesta: 'Solo un arreglo JSON: [{"i":1,"momento":"…","necesita":true,"urgencia":2' + (res ? ',"resumen":"…"' : '') + '}, …], uno por conversación.'
     }), lineas.join('\n'), 0) || '';
   } catch (e) { console.error('momPreguntar_: ' + e); }
   finally { USO_DET_ = ''; }
@@ -109,6 +115,13 @@ function momPreguntar_(personas, existentes) {
    decisión abierta o una prioridad 1 (promesa vencida, llegada sin respuesta) dicen que necesita algo, pero la urgencia la
    da la IA; solo lo que Alma escaló como urgente va a urgencia 1 (primera pasada del 27-nov: «Confirma horario del
    gimnasio» salía urgente por una promesa vencida). */
+/* La frase nueva si pasa la revisión y no copia a la persona; la de antes solo si la conversación no siguió. De lo personal no se guarda. */
+function momResumenDe_(p, r, previo) {
+  if (p.personal || !momResumenOn_()) return '';
+  var s = hojitaResumenOk_(r && r.resumen);
+  if (s && hojitaCopia_(s, [p.texto].concat((p.convs || []).map(function (c) { return c.ultimo_texto; })))) s = '';
+  return s || (previo && momFirmaTs_(previo.firma) === String(p.ultimo_ts || '') ? previo.resumen || '' : '');
+}
 function momUrgente_(p) { return p.razon === 'Urgente'; }
 function momDecidir_(p, r, previo) {
   var n = momNombreOk_(r && r.momento, p.nombre) || momNombreOk_(previo && previo.momento, p.nombre);
@@ -157,7 +170,7 @@ function momFilasDe_(v) {
   (v || []).forEach(function (r) {
     var id = String(r[0] || ''); if (!id) return;
     var convs = []; try { convs = JSON.parse(String(r[1] || '[]')) || []; } catch (e) {}
-    out[id] = { persona: id, convs: convs, firma: String(r[2] || ''), momento: String(r[3] || ''), necesita: r[4] === true || String(r[4]) === 'true', urgencia: Number(r[5]) || 4, ts: Number(r[6]) || momMs_(r[6]) };
+    out[id] = { persona: id, convs: convs, firma: String(r[2] || ''), momento: String(r[3] || ''), necesita: r[4] === true || String(r[4]) === 'true', urgencia: Number(r[5]) || 4, ts: Number(r[6]) || momMs_(r[6]), resumen: String(r[7] || '') };
   });
   return out;
 }
@@ -168,7 +181,8 @@ function momFilasLeer_() {
 function momFilasGuardar_(filas, ahora) {
   var sh = momHoja_(), viejo = ahora - MOM_GUARDA_D_ * 86400000;
   var v = Object.keys(filas).map(function (k) { return filas[k]; }).filter(function (f) { return f.ts >= viejo; })
-    .map(function (f) { return [f.persona, JSON.stringify(f.convs || []).slice(0, 2000), f.firma, celdaTexto_(f.momento), f.necesita ? 'true' : 'false', f.urgencia, f.ts]; });
+    .map(function (f) { return [f.persona, JSON.stringify(f.convs || []).slice(0, 2000), f.firma, celdaTexto_(f.momento), f.necesita ? 'true' : 'false', f.urgencia, f.ts, celdaTexto_(f.resumen || '')]; });
+  if (sh.getRange(1, MOM_CAB_.length).getValue() !== 'resumen') sh.getRange(1, MOM_CAB_.length).setValue('resumen');   // la hoja de antes no tenía la columna
   var n = sh.getLastRow(); if (n >= 2) sh.getRange(2, 1, n - 1, MOM_CAB_.length).clearContent();
   if (v.length) sh.getRange(2, 1, v.length, MOM_CAB_.length).setValues(v);
   try { CacheService.getScriptCache().remove(MOM_CACHE_); } catch (e) {}
@@ -177,6 +191,7 @@ function momFilasGuardar_(filas, ahora) {
 function momentosLeer_() {
   var c = null; try { c = CacheService.getScriptCache(); var h = c.get(MOM_CACHE_); if (h) return JSON.parse(h); } catch (e) {}
   var f = {}; try { f = momFilasLeer_(); } catch (e) { console.error('momentosLeer_: ' + e); }
+  Object.keys(f).forEach(function (k) { delete f[k].resumen; });   // la frase no va a la caché: la bandeja no la usa
   try { var t = JSON.stringify(f); if (c && t.length < 95000) c.put(MOM_CACHE_, t, 300); } catch (e) {}
   return f;
 }
@@ -216,7 +231,7 @@ function momentosPasada_(o) {
       cambiaron.forEach(function (p, i) {
         var r = resp.filter(function (x) { return x.i === i + 1; })[0]; if (!r) return;   // sin respuesta: se vuelve a intentar la próxima hora
         var d = momDecidir_(p, r, filas[p.id]);
-        filas[p.id] = { persona: p.id, convs: (p.convs || []).map(function (c) { return c.conv_id; }), firma: momFirma_(p), momento: d.momento, necesita: d.necesita, urgencia: d.urgencia, ts: ahora };
+        filas[p.id] = { persona: p.id, convs: (p.convs || []).map(function (c) { return c.conv_id; }), firma: momFirma_(p), momento: d.momento, necesita: d.necesita, urgencia: d.urgencia, ts: ahora, resumen: momResumenDe_(p, r, filas[p.id]) };
         if (d.momento) out.nombradas++;
       });
     }

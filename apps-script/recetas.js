@@ -241,6 +241,10 @@ function recPasosListos_(r, cambios) {
 /* ── Repetir: antes de llamar a la IA ──
    Devuelve null (no hay receta: sigue la IA), { ok: true, salida } (se hizo de memoria, sin IA) o
    { fallo: true, hechas, nota } (un paso falló: la receta se olvidó y la IA sigue con la nota de lo que ya quedó). */
+function recetaFrenada_(p) {
+  if (typeof complAntes_ === 'function') { try { complAntes_(p.tool, p.input); } catch (e) { console.error('complAntes_: ' + e); ENVIO_TARDE_ = ENVIO_TARDE_ || 'no pude revisar si agregaste algo a este pedido'; } }
+  return !!ENVIO_TARDE_ && !(typeof herrSoloLee_ === 'function' && herrSoloLee_(p.tool, p.input));
+}
 function recetaIntentar_(adm, texto, canal) {
   if (!recetasOn_() || !adm || !esAdminPrincipal_(adm) || AGENTE_PERMITIDAS_) return null;
   texto = String(texto || '').trim(); if (!texto || texto.length > 220 || /\n/.test(texto) || RECETAS_NOMBRADA_.test(texto)) return null;
@@ -251,6 +255,9 @@ function recetaIntentar_(adm, texto, canal) {
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } }, hechos = [];
   for (var i = 0; i < pasos.length; i++) {
     var p = pasos[i], antes = ctx.hechas.length, res;
+    /* Un dato que llegó a este pedido por detrás (complementos.js) le quita el sí también a la receta: sin nada hecho, sigue la IA
+       con el dato; con algo hecho, lo dice y no lo repite. Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md) */
+    if (recetaFrenada_(p)) return i ? { fallo: true, hechas: ctx.hechas, nota: 'Lo empecé de memoria y llegó algo nuevo para este pedido. Ya quedó hecho: ' + hechos.join('; ') + '. No lo repitas; sigue tú con lo nuevo.' } : null;
     try { res = agEjecutar_(adm, p.tool, p.input, ctx); } catch (e) { res = { error: String(e.message || e).slice(0, 200) }; }
     var malo = !res || res.error || res.ok === false || ctx.hechas.slice(antes).some(function (h) { return h && h.error; });
     if (malo) {

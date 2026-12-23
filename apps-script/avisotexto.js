@@ -100,7 +100,8 @@ function avisoTexto_(tipo, d) {
       texto: 'Uní el cambio para ' + q(d.nombre) + ', pero falló al publicarse; hay que revisarlo: ' + d.url,
       datos: [lin('Pedido', d.nombre), 'Estado: unido, sin publicar', 'Qué falta: revisar la publicación'] }; break;
     /* Huéspedes (Código.js, promesas.js). */
-    case 'huesped_espera': out = { titulo: d.escalado ? 'Huésped escalado' : 'Huésped en rojo',
+    case 'huesped_espera': if (Number(d.varios) > 1) { out = { titulo: 'Huéspedes sin leer', texto: 'Hay ' + Number(d.varios) + ' conversaciones de huéspedes que Alma no pudo leer: alguien tiene que contestarlas ya.', datos: ['Estado: escalado', 'Qué falta: que alguien del equipo les responda'] }; break; }
+      out = { titulo: d.escalado ? 'Huésped escalado' : 'Huésped en rojo',
       texto: 'Hay un huésped' + (d.propiedad ? ' en ' + avisoCorto_(d.propiedad, 40) : '') + ' esperando al equipo' + (d.escalado ? ': su caso está escalado' : ': está en rojo') + '; alguien tiene que responderle ya.',
       datos: [lin('Propiedad', d.propiedad), 'Estado: ' + (d.escalado ? 'escalado' : 'en rojo'), 'Qué falta: que alguien del equipo le responda'] }; break;
     /* UNA promesa vencida sin dueño (promesauna.js): quién, qué le prometimos, cuándo y por qué sigue viva. Nunca un conteo

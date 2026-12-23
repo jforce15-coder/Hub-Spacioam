@@ -55,7 +55,12 @@ ok(c.total.n === 13 && !f('Viejo'), '3 · solo cuenta lo de los días pedidos');
 ok(/bajo el mínimo/.test(f('Clasificar').nota) && f('Clasificar').minimo_cache === 4096, '3 · Haiku 4.5 con 3400 tokens por llamada: bajo el mínimo de 4096, la marca no hace nada');
 ok(/escribe más de lo que lee/.test(f('Redactar').nota), '3 · escribe más de lo que lee: lo marca');
 ok(f('Chat').lee_pct > 50 && !f('Chat').nota, '3 · el chat que lee de la caché no lleva nota');
-ok(R('iaCacheMinimo_', 'claude-haiku-5-5') === 512 && R('iaCacheMinimo_', 'claude-sonnet-4-6') === 1024 && R('iaCacheMinimo_', 'claude-opus-4-7') === 2048, '3 · los mínimos de caché por modelo');
+ok(R('iaCacheMinimo_', 'claude-haiku-5-5') === 512 && R('iaCacheMinimo_', 'claude-sonnet-5-6') === 512 && R('iaCacheMinimo_', 'claude-sonnet-5') === 1024 && R('iaCacheMinimo_', 'claude-sonnet-4-6') === 1024 && R('iaCacheMinimo_', 'claude-opus-4-7') === 2048, '3 · los mínimos de caché por modelo');
+
+/* 3b · cuántos arranques en frío salvaría la caché de 1 h (IA_CHAT_CACHE_1H) */
+const fria = (min, canal, lee) => { const v = fila('Chat frío', 'claude-sonnet-4-6', 0, lee, lee ? 100 : 20000, 0.03); v[0] = new Date(ahora - 5 * 3600000 + min * 60000); v[3] = canal; return v; };
+const cf = R('iaCacheResumen_', [fria(0, 'canal hub', 0), fria(2, 'canal hub', 20000), fria(30, 'canal whatsapp', 0), fria(32, 'canal hub', 0), fria(200, 'canal hub', 0)], ahora - 7 * 86400000).funciones[0];
+ok(cf.frias === 4 && cf.frias_que_salva_1h === 1, '3b · 4 arranques en frío y solo 1 a menos de una hora del anterior de su canal');
 
 /* 4 · el robot */
 const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');

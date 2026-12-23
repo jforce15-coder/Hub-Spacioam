@@ -925,6 +925,7 @@ function vozInicio_(b) {
       else if (cr) { ficha += '\n\n' + cr.bloque; paraRapida += '\n\n' + cr.bloque; }
       pasos.jornada = Date.now() - t1;
       if (admI && sigue('memoria')) ficha += mide('memoria', function () { return mfBloque_(admI); });   // memoria fresca: las últimas 5 llamadas del principal (memoriafresca.js)
+      if (admI) { try { ficha += mide('pedidos', function () { return complFicha_(admI); }); } catch (e) { console.error('complFicha_: ' + e); } }   // sus últimos pedidos por detrás, de la caché. Decisión 170 (docs/decisiones/170-las-conversaciones-se-hablan.md)
       if (admI && typeof amanoFicha_ === 'function' && sigue('amano')) { try { var am = mide('amano', function () { return amanoFicha_(admI); }); ficha += am; paraRapida += am || ''; } catch (e) { console.error('amanoFicha_: ' + e); } }   // A la mano: lo cercano, ya preparado (amano.js)
       if (admI && typeof fluidaFichaGuardar_ === 'function') fluidaFichaGuardar_(admI, paraRapida);   // solo la caché: la lee cada turno de calleRapida
     } catch (e) { console.error('contextoReciente_: ' + e); }
@@ -1111,10 +1112,14 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   VOZ_MS_.plazo_fin = plazoFin - llego; if (conf) VOZ_MS_.conf = 1;   // en voz_traza: el plazo que de verdad tuvo y si era conferencia
   /* Segundo plano: con las palabras de Juan de este turno (la transcripción, no lo que escribió la voz), para que lo que
      salga después pase por el mismo juez de envíos (envioconfirma.js). */
-  if (String(b.modo || '').toLowerCase() === 'segundo_plano') return vozSecEncolar_(tel, pedido, conf, false, envioPalabrasLlamada_(b.conv_id, pedido));
   AGENTE_APP_ = !!(b.conv_id && CacheService.getScriptCache().get('vozapp_' + String(b.conv_id)));   // música y casa solo desde la app de Alma
+  /* «¿Alguna noticia?» mientras algo sigue por detrás, el mismo pedido otra vez o con un dato nuevo: antes de encolar y de los
+     atajos, para no abrir otro trabajo (segundoplano.js, complementos.js). Lo que suma son las palabras de Juan, no las de la voz. */
+  var spE = null; try { spE = spEstado_(adm, pedido, { voz: !AGENTE_APP_, palabras: function () { return envioPalabrasLlamada_(b.conv_id, pedido); } }); } catch (e) { console.error('spEstado_: ' + e); }
+  var puedeCompl = !spE && typeof complPuede_ === 'function' && complPuede_(adm, pedido);   // la secretaria lo suma en este turno
+  if (!spE && !puedeCompl && String(b.modo || '').toLowerCase() === 'segundo_plano') { AGENTE_APP_ = false; return vozSecEncolar_(tel, pedido, conf, false, envioPalabrasLlamada_(b.conv_id, pedido)); }
   /* Música sin dispositivo de Spotify despierto: se contesta en 1 a 2 s, sin la IA (musica.js, Hub #793). */
-  var mp = null; try { mp = musicaPrevia_(adm, pedido); } catch (e) { console.error('musicaPrevia_: ' + e); }
+  var mp = null; if (!spE) try { mp = musicaPrevia_(adm, pedido); } catch (e) { console.error('musicaPrevia_: ' + e); }
   if (mp) {
     AGENTE_APP_ = false;
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', mp.error); } catch (e) {}
@@ -1123,15 +1128,13 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   }
   /* A la mano (amano.js, 21-nov-2026): un pedido de leer limpieza, socio o reserva con paquete listo se contesta con él,
      sin la IA (~1 s en vez de ~27 s). La voz casi nunca llama a a_mano: el atajo vive aquí, donde sí llegan los pedidos. */
-  var at = null; try { at = typeof amanoAtajo_ === 'function' ? amanoAtajo_(adm, pedido, b.conv_id) : null; } catch (e) { console.error('amanoAtajo_: ' + e); }
+  var at = null; try { at = typeof amanoAtajo_ === 'function' && !spE && !puedeCompl ? amanoAtajo_(adm, pedido, b.conv_id) : null; } catch (e) { console.error('amanoAtajo_: ' + e); }
   if (at) {
     AGENTE_APP_ = false;
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', at.corto + ' (' + at.de + ')'); } catch (e) {}
     try { reciboRapido_(adm, pedido, 'llamada', 'a_la_mano', at.corto); } catch (e) {}
     return { ok: true, a_la_mano: true, resultado: at.resultado, regla: at.regla };
   }
-  /* «¿Alguna noticia?» mientras algo sigue por detrás (o el mismo pedido otra vez): su estado, sin otro trabajo (segundoplano.js). */
-  var spE = null; try { spE = spEstado_(adm, pedido); } catch (e) { console.error('spEstado_: ' + e); }
   if (spE) {
     AGENTE_APP_ = false; VOZ_MS_.via = 'estado de segundo plano';
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', spE.hablar); } catch (e) {}
@@ -1365,7 +1368,7 @@ function vozEnvioFallo_(adm, r, pedido, orbs) {
    sin el parámetro (encargo después, vigilancias: pedidos que Juan dejó antes) sigue como siempre. */
 function vozSecEncolar_(tel, pedido, conf, envio, juan) {
   var admE = null; try { admE = adminPorTel_(tel); } catch (e) {}
-  var orb = ''; try { if (admE) orb = orbitaEmpieza_(admE.email, pedido, 'segundo_plano', 'En fila'); } catch (e) {}   // su anillo en el inicio (orbita.js)
+  var orb = ''; try { if (admE) orb = orbitaEmpieza_(admE.email, pedido, 'segundo_plano', 'En fila', '', '', juan !== undefined ? 'llamada' : ''); } catch (e) {}   // su anillo en el inicio (orbita.js)
   var soltar = candadoTomar_(10000, { usuario: true, lanzar: true });   // retomar.js: el del script lo tiene procesarCola con los huéspedes
   try {
     var p = PropertiesService.getScriptProperties(), cola = []; try { cola = JSON.parse(p.getProperty('VOZ_SEC_COLA') || '[]'); } catch (e) {}
@@ -1434,12 +1437,12 @@ function vozSecProcesar_() {
       var yoF = opGuardar_(adm, 'yo', 'llamada', pedido + ' (en segundo plano)');
       AGENTE_CONF_ = grupo.some(function (x) { return x.conf; });
       if (fondo) { envioFondoPoner_(fondo); VOZID_FONDO_VOZ_ = true; }   // viene de la llamada: Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
-      try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
+      try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo || ENVIO_TARDE_) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
       var turno = chatTurnoCerrar_(adm, [yoF.id], pedido, r); r.respuesta = turno.texto || r.respuesta;
       opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, '', r.ui || null);
     } catch (e) { r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos por aquí?', hechas: [], fallo: String(e).slice(0, 150) }; }
     finally { ORBITA_ACTUAL_ = null; }
-    try { if (grupo.some(function (x) { return x.envio; })) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }
+    try { if (grupo.some(function (x) { return x.envio; }) && !(r && r.sin_cerebro === 'cola')) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }
     /* Una sola salida (segundoplano.js): anillo, tarjeta y notificación que no se pierde; a otro administrador, su WhatsApp. */
     try { spSalida_(adm, { pedido: pedido, r: r, conf: grupo.some(function (x) { return x.conf; }), orbs: orbs, tel: grupo[0].tel, id: 'sec', t_guardado: grupo[0].t, t_inicio: tIni, sin_si: r && r.sin_si }); }
     catch (e) { console.error('spSalida_: ' + (e.stack || e)); }

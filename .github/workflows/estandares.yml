@@ -1557,6 +1557,10 @@ jobs:
         # noticia?» lanzó otro trabajo igual. Regla de Juan: el aviso hablado solo en Modo calle o conferencia, tras 30 s de silencio.
         run: node .github/segundo-plano-salida.js apps-script
 
+      - name: Las conversaciones se hablan entre sí - el dato de una segunda llamada se suma al pedido que sigue por detrás, un pedido nuevo o terminado sigue su camino, nadie ve los de otro y nada se pierde (dobles)
+        # 23-dic-2026: Juan dio el número del apartamento en una segunda llamada y Alma no sabía de qué hablaba (Decisión 170).
+        run: node .github/complementos.js apps-script
+
       - name: Lo que sigue por detrás usa las herramientas del turno (la caché de la llamada sirve)
         run: node .github/segundo-plano-cache.js apps-script
 

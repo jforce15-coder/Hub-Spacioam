@@ -132,6 +132,7 @@
     cifra(cf, es.format((D.devueltas || 0) + (D.vencidos || 0)), "pasos se perdieron porque un aparato dejó de latir");
     cifra(cf, es.format(D.tapado || 0), "toques que algo tapaba");
     cifra(cf, es.format(D.reintentos || 0), "veces repitió el mismo paso 3 veces");
+    if (D.reencola_por_reconexion != null) cifra(cf, es.format(D.reencola_por_reconexion), "pasos que iban a vencer y volvieron a salir porque su aparato regresó a tiempo");
     cifra(cf, es.format(D.pide_otra_vez || 0), "permisos que se volvieron a pedir porque el sí venció");
     cifra(cf, seg((D.espera_resultado_s || {}).mediana), "tarda un paso en volver (la mitad); el 10 % más lento, " + seg((D.espera_resultado_s || {}).p90));
     cifra(cf, seg((D.espera_juan_s || {}).mediana), "esperó tu respuesta (permiso o «Te toca»)");

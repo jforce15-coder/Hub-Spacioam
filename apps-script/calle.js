@@ -177,7 +177,8 @@ function calle_(ses, b) {
   /* Lo que Juan dijo, sin la nota que agrega la app («(Nota de la app: Modo conferencia…)»): la nota no decide la ruta
      (25-nov-2026: su «contesta solo lo que te piden» mandaba un «revisa…» al completo como «pide hacer algo»). */
   var dicho = (typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : '') || texto;
-  if (!b.aviso_id && !out) {
+  var guardadoC = !!b.guardado && typeof ENVIO_GUARDADO_ !== 'undefined' && ENVIO_GUARDADO_;   // la cola de la app: ni atajos ni elegir opciones (pedidounavez.js). Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
+  if (!b.aviso_id && !out && !guardadoC) {
     /* Prueba guiada (#1063, pruebaguiada.js): «Alma, hagamos una prueba» y luego «Alma, funcionó / no / algo raro», sin la
        IA. Lo dice la voz local de la app (voz_local): ni aquí ni en calleVoz se pide audio a ElevenLabs. */
     var pgC = null; if (esAdminPrincipal_(adm) && typeof pruebaCalle_ === 'function') { try { pgC = pruebaCalle_(adm, dicho); } catch (e) { console.error('pruebaCalle_: ' + (e.stack || e)); } }
@@ -212,10 +213,10 @@ function calle_(ses, b) {
     /* «La B», «la segunda» o el título, justo después de una pregunta con opciones: cuenta como tocarla (uiCalleAccion_, ui.js). */
     var porVoz = null;
     try {
-      if (!b.aviso_id) { try { porVoz = uiCalleAccion_(adm, dicho); } catch (e) { console.error('uiCalleAccion_: ' + (e.stack || e)); } }
+      if (!b.aviso_id && !guardadoC) { try { porVoz = uiCalleAccion_(adm, dicho); } catch (e) { console.error('uiCalleAccion_: ' + (e.stack || e)); } }
       if (porVoz) ms.via = 'opción por voz';
       (ms.tramos || (ms.tramos = {})).entrada = Math.max(0, Date.now() - tA - (ms.par || 0));   // lo de calle_ antes del agente (vozlocaltope.js, parte 5)
-      r = porVoz || (b.aviso_id ? calleAviso_(ses, adm, texto, String(b.aviso_id)) : opProcesar_(adm, texto, 'calle', []));
+      r = porVoz || (b.aviso_id ? calleAviso_(ses, adm, texto, String(b.aviso_id)) : opProcesar_(adm, texto, 'calle', [], guardadoC ? pedidoNota_(b, Date.now()) : ''));
     }
     catch (e) { console.error('calle_: ' + (e.stack || e)); r = { ok: false, error: String(e) }; }
     finally { USO_LUEGO_ = usoAntes; AGENTE_PLAZO_ = 0; AGENTE_SUAVE_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }

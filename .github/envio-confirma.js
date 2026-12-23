@@ -106,6 +106,32 @@ function caja() {
     ok(/finally \{[^\n]*if \(ENVIO_FONDO_ \|\| ENVIO_TARDE_\) envioFondoCerrar_\(r\); \}/.test(leer('ia.js')), 'iaColaRetomar la apaga siempre (finally)');
     ok(['envioEsperaAtajo_', 'cuatroChatAtajo_'].every(a => AG.includes("if (!deCola && !AGENTE_PERMITIDAS_ && typeof " + a)) && /if \(!deCola && !\(fotos && fotos\.length\)\) \{ try \{ memo =/.test(AG), 'un pedido de la cola no usa los atajos que hacen cosas sin pasar por agEjecutar_');
   }
+  /* Pedido guardado sin internet (Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)): no le manda nada a nadie, con agEjecutar_ de verdad. */
+  {
+    const AG = leer('agente.js'), i0 = AG.indexOf('function agEjecutar_('), cuerpo = AG.slice(i0, AG.indexOf('\n}\n', i0) + 2), sw = cuerpo.indexOf('  switch (nombre) {');
+    const todas = [...cuerpo.slice(sw).matchAll(/^    ((?:case '[a-z_0-9]+': ?)+)/gm)].flatMap(m => [...m[1].matchAll(/'([a-z_0-9]+)'/g)].map(x => x[1]));
+    const e = caja(), corrio = []; Object.assign(e, { CFG: { TZ: 'x' }, Utilities: { formatDate: () => '2026-12-23' }, ahora_: () => new Date(), CORRE: (n, inp) => { corrio.push(n); return { ok: true, freno: e.envioFreno_(juan), pregunta: e.envioFrenoPregunta_(), directo: e.envioDirecto_(juan) }; } });
+    vm.runInContext(cuerpo.slice(0, sw) + '  return CORRE(nombre, inp);\n}', e);
+    const BORR = ['enviar_a_huesped', 'escribir_a_equipo', 'responder_correo', 'enviar_correo', 'encargar_conversacion'], SUYAS = ['guardar_nota', 'temporizador', 'recordar_en_propiedad', 'calcular_distancia', 'crear_tarea', 'crear_evento', 'explicar_en_pagina'];
+    const LEE = e.HERR_LEE_.concat(['ver_resenas', 'ficha_socio', 'ver_proyecto', 'grow_cuentas']);
+    const frena = (n, inp) => { corrio.length = 0; const r = e.agEjecutar_(juan, n, inp || {}, { hechas: [] }); return !corrio.length && r.falta_confirmar === true && r.ok === false; };
+    const revisa = donde => {
+      const corren = todas.filter(h => !frena(h));
+      ok(corren.length > 20 && corren.every(h => LEE.includes(h) || BORR.includes(h) || SUYAS.includes(h)), 'guardado (' + donde + '): solo corre lo que mira, lo que deja borrador y lo suyo ' + corren.filter(h => !LEE.includes(h) && !BORR.includes(h) && !SUYAS.includes(h)).join(', '));
+      ok(['mensaje_personal', 'programar_mensaje', 'avisar_aterrizaje', 'enviar_archivo', 'preparar_uber', 'pago_enlace', 'codigo_acceso', 'decidir_propuestas', 'unir_cambio', 'herramienta_nueva'].every(h => frena(h) && frena(h, { confirmado: true })), 'guardado (' + donde + '): las otras formas de enviar, y una nueva, se frenan');
+      ok(frena('crear_tarea', { texto: 'x', quien: 'Flor' }) && frena('crear_evento', { invitar: 'ana@ejemplo.com' }) && frena('crear_evento', { confirmado: true }) && !frena('crear_tarea', { texto: 'x' }) && !frena('guardar_nota', { texto: 'x' }), 'guardado (' + donde + '): su nota y su tarea sí; con otra persona o una invitación, no');
+      ok(BORR.every(h => { const r = e.agEjecutar_(juan, h, { confirmado: true }, { hechas: [] }); return r.freno && r.pregunta && !r.directo; }), 'guardado (' + donde + '): huésped, equipo, correo y encargo corren con su freno: queda el borrador');
+    };
+    ['Sí, mándalo', 'Escríbele a Rosa que ya está listo', 'Dale'].forEach(t => { e.AGENTE_CANAL_ = 'calle'; e.ENVIO_TURNO_ = t; e.AGENTE_TEXTO_ = t; e.ENVIO_GUARDADO_ = true; revisa('en el turno, «' + t + '»');
+      const viaja = e.envioPalabrasTurno_(); e.CONSULTA_APROBADA_ = true; ok(frena('mensaje_personal') && !!e.envioFreno_(juan), 'guardado: ni con una aprobación a medias'); e.CONSULTA_APROBADA_ = false;
+      e.ENVIO_GUARDADO_ = false; ok(!e.envioFreno_(juan) && !frena('mensaje_personal'), 'sin la marca, «' + t + '» en vivo sí vale');
+      ok(viaja.includes(t) && viaja.includes(e.ENVIO_GUARDADO_FRASE_), 'sus palabras viajan con la marca');
+      e.AGENTE_CANAL_ = 'segundo_plano'; e.AGENTE_APP_ = true; e.AGENTE_TEXTO_ = t; e.ENVIO_TURNO_ = ''; e.envioFondoPoner_([viaja]); revisa('por detrás, otra ejecución, «' + t + '»');
+      ok(/¿Lo envío\?/.test(e.envioFondoCerrar_({ respuesta: 'Listo.' }).respuesta), 'y al terminar pregunta «¿Lo envío?»'); ok(!e.envioGuardadoTurno_(), 'la marca no pasa al siguiente'); });
+    e.ENVIO_GUARDADO_ = true; e.AGENTE_TEXTO_ = ''; ok(e.envioOrdenAntes_([{ de: 'yo', ts: new Date().toISOString(), texto: 'Respóndele al huésped del 1808' }, { de: 'alma', ts: new Date().toISOString(), texto: '¿Qué le digo?' }], 'que ya está listo') === '', 'guardado: no contesta «¿Qué le digo?»'); e.ENVIO_GUARDADO_ = false;
+    ok(e.envioSinMarca_(e.ENVIO_GUARDADO_FRASE_ + ' (una nota.)\n\nAnota jabón') === 'Anota jabón', 'la marca y su nota no se le muestran');
+    ok(/envioGuardadoTurno_\(\)\) pedido = ENVIO_GUARDADO_FRASE_/.test(leer('ia.js')) && /IA_COLA_ACTUAL_ \|\| typeof envioGuardadoTurno_/.test(AG), 'la cola sin IA conserva la marca, y el agente no usa los atajos que actúan solos');
+  }
   c.ENVIO_TURNO_ = 'Escríbele a Rosa que ya está listo'; ok(!c.envioFreno_(juan), 'la orden escrita en el chat sigue siendo su sí');
   c.ENVIO_TURNO_ = '¿Qué pasó con lo de Rosa?\n(Nota de la app: Lo último que se dijo: Juan: escríbele a Rosa)'; ok(!!c.envioFreno_(juan), 'la nota de la app no vuelve orden una pregunta');
   c.ENVIO_TURNO_ = '';

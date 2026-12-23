@@ -9,14 +9,19 @@ cualquier respuesta del Hub (también «inicia sesión») los borraba. Un pedido
 
 ## Decisión
 - Cada pedido lleva un id desde que sale la primera vez (`pedido_id`). Si se guarda, conserva el mismo.
-- La app no manda nada sola: al volver la señal estable pregunta una vez «Guardé N. ¿Los mando?».
+- La app no manda nada sola: al volver la señal estable los lee de a 3 y pregunta «¿Los mando?». El sí vale 2 min y solo para los que leyó.
+- **Un pedido guardado nunca le manda nada a un tercero** (WhatsApp, huésped, correo, equipo): queda en borrador y Juan lo confirma en
+  vivo viendo el texto. Tampoco confirma un borrador ni elige una opción: un «sí» de hace rato no sabía qué había pendiente. La marca
+  sigue puesta si el turno pasa a segundo plano. Corre solo lo que mira y lo que queda para él (notas, sus tareas, su agenda sin
+  invitados, temporizadores); una herramienta nueva queda frenada de fábrica.
+- Se calcula desde la hora en que lo dijo («en 10 minutos»); si ese momento ya pasó, Alma lo dice.
 - El Hub anota el id antes de hacerlo. La segunda vez contesta lo mismo sin hacerlo.
 - Si empezó y no se sabe si terminó, no se repite: Alma lo dice y la persona lo revisa.
 - La app quita un pedido solo cuando el Hub confirma ese id. Las apps sin id siguen igual.
 
 ## Por qué
 Repetir de más manda dos veces el mismo mensaje a un huésped; repetir de menos se nota y se pide otra vez. Ante la duda, no se
-repite. La conversación en vivo solo usa la caché para no sumar espera; lo guardado usa además el candado y las propiedades.
+repite. La conversación en vivo solo usa la caché para no sumar espera; lo guardado usa además el candado y las propiedades (30 días; solo id, estado y hora, y fuera del respaldo).
 
 ## Lo que no se toca
 - El prompt, los turnos, la voz y las protecciones de ElevenLabs.
@@ -24,5 +29,6 @@ repite. La conversación en vivo solo usa la caché para no sumar espera; lo gua
 
 ## Dónde vive
 - `apps-script/pedidounavez.js`: pedidoUnaVez_, que envuelve la acción calle.
-- `.github/pedido-una-vez.js`: la revisión con dobles.
+- `apps-script/envioconfirma.js`: envioGuardadoTurno_ y guardadoCorre_, el freno de lo guardado.
+- `.github/pedido-una-vez.js` y `.github/envio-confirma.js`: las revisiones con dobles.
 - alma-app (otro repo): Alma/PedidosGuardados.swift y Alma/PedidosGuardadosReglas.swift

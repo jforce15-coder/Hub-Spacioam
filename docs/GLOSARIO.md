@@ -52,7 +52,8 @@ Evitar: «Alma offline», «modo avión».
 básico: hora y fecha, temporizadores, linterna, abrir la cámara, parar o seguir la música y la guía de camino. Nunca manda
 mensajes. Lo demás queda como **Pedido guardado**.
 **Pedido guardado** (23-dic-2026, Decisión 175): lo que se pidió sin internet, con su id, cifrado en el iPhone (20 como mucho; no
-vence). Al volver la señal Alma pregunta una vez «Guardé N. ¿Los mando?»; sin un sí no sale nada. El Hub lo hace una sola vez
+vence). Al volver la señal Alma los lee y pregunta «¿Los mando?»; sin un sí (vale 2 min) no sale nada, y nunca le manda nada a un
+tercero: deja el borrador. El Hub lo hace una sola vez
 (`apps-script/pedidounavez.js`) y la app lo quita cuando el Hub confirma ese id. Evitar: «pendiente» (eso es del Centro de mando).
 **Respaldo de voz local** (23-nov-2026; Juan: «cuando los créditos de ElevenLabs llegan a su límite, deberíamos pasar
 inmediatamente a voz local. No la del iPhone, sino la local que estuvimos desarrollando»): sin créditos de ElevenLabs, Alma

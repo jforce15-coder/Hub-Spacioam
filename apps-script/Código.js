@@ -6036,10 +6036,11 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   try { vigResueltoAnotar_(texto, 'chat'); } catch (e) { console.error('vigResueltoAnotar_: ' + e); }   // «lo de X ya se resolvió» cierra lo de X (Decisión 026)
   /* Hay un borrador para Claude esperando su sí y este mensaje lo responde («mándalo», «agrégale…», «no lo envíes»):
      se resuelve aquí, sin la IA, en cualquier canal (chat.js). */
-  try { const bc = agPrep_('borrador', () => chatBorradorTurno_(adm, yo, texto, canal)); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }
+  const guardadoT = typeof ENVIO_GUARDADO_ !== 'undefined' && ENVIO_GUARDADO_;   // un «sí» guardado sin internet no confirma ningún borrador. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
+  if (!guardadoT) try { const bc = agPrep_('borrador', () => chatBorradorTurno_(adm, yo, texto, canal)); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }
   /* En vivo (turnovivo.js): «¿qué pasó con X?», «¿le escribiste?» con los hechos, y el «sí» al único borrador que Alma acaba
      de preguntar, sin el modelo ni el segundo plano. */
-  try { const vv = agPrep_('vivo', () => vivoTurno_(adm, yo, texto, canal)); if (vv) return vv; } catch (e) { console.error('vivoTurno_: ' + (e.stack || e)); }
+  if (!guardadoT) try { const vv = agPrep_('vivo', () => vivoTurno_(adm, yo, texto, canal)); if (vv) return vv; } catch (e) { console.error('vivoTurno_: ' + (e.stack || e)); }
   let notaSoc = ''; try { notaSoc = agPrep_('socio', () => socioDatosEnMensaje_(adm, texto)); } catch (e) { console.error('socioDatosEnMensaje_: ' + e); }   // números de socios: a su ficha al llegar (sociosmi.js)
   /* «¿Cómo va X?» (#583 T1.4): pregunta de estado, con lo que ya se sabe de X; no va a Claude (orbita.js). Que es una
      pregunta de estado se sabe siempre (sin leer nada); buscar X en la órbita es opcional con plazo (estado_busca). */
@@ -6088,7 +6089,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   } else {
     const raw = claude_(CFG.MODELO_REDACTOR, 900, prompt_('OPERATIVO'), user, 0.2, fotos || []);
     try { r = JSON.parse(String(raw).match(/\{[\s\S]*\}/)[0]); } catch (e) { r = { respuesta: s_(raw) || 'No pude procesarlo. Intenta de nuevo.', acciones: [] }; }
-    hechas = errEpi ? [] : opEjecutar_(adm, Array.isArray(r.acciones) ? r.acciones : [], cfg, props);
+    hechas = errEpi || guardadoT ? [] : opEjecutar_(adm, Array.isArray(r.acciones) ? r.acciones : [], cfg, props);
   }
   /* Con plazo (modo calle, calle.js): no alcanzó el tiempo y el agente lo sigue en segundo plano (retomar.js). */
   if (ag && ag.seguira) return (typeof vrTramo_ === 'function' ? vrTramo_ : (n, f) => f())('seguira', () => {   // pasar a segundo plano, en resto_det (vozlocaltope.js, parte 5)

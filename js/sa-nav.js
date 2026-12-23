@@ -8433,8 +8433,10 @@
       if (nav.audioSession) nav.audioSession.type = "ambient";
       var c = SND.ctx = new AC(); if (c.resume) c.resume();
       SND.m.forEach(function (m) {
-        fetch(SND.url + m + ".wav").then(function (r) { return r.arrayBuffer(); })
-          .then(function (b) { c.decodeAudioData(b, function (x) { SND.buf[m] = x; }, function () {}); }).catch(function () {});
+        /* Un sonido que no llega (404) no se decodifica, y la promesa de decodeAudioData se devuelve para que el .catch la
+           calle: sin eso, «Unable to decode audio data» salía como error de la página en todas (bots de prueba, #1856). */
+        fetch(SND.url + m + ".wav").then(function (r) { if (r.ok === false) throw 0; return r.arrayBuffer(); })
+          .then(function (b) { return c.decodeAudioData(b, function (x) { SND.buf[m] = x; }, function () {}); }).catch(function () {});
       });
     } catch (x) {}
   }

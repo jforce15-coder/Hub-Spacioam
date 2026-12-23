@@ -14,7 +14,7 @@ import base64, json, os, re, subprocess, sys, tempfile, time, urllib.error, urll
 
 LOTE_MAX = 20000000   # ~20 MB por subida, como el Hub (publicarKvLote_)
 AASA = '.well-known/apple-app-site-association'
-EXT_HUB = re.compile(r'\.(html|js|css|json|svg|png|jpg|webp|mp4|woff2?)$')
+EXT_HUB = re.compile(r'\.(html|js|css|json|svg|png|jpg|webp|jpeg|mp4|wav|mp3|m4a|woff2?)$')
 FUERA_HUB = re.compile(r'^(\.github|apps-script|tools|kits|specs|docs|trabajos|playbooks)/')
 FUERA_WEB = re.compile(r'^(\.github|apps-script|tools|node_modules)/')
 OCULTO = re.compile(r'(^|/)\.')

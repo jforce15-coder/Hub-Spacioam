@@ -207,7 +207,14 @@ ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_
   ok(/pubSoloWeb_\(/.test(cuerpo(SOLO, 'pubSoloRevisar_')) && !/pubWebRevisar_\(/.test(cuerpo(SOLO, 'pubSoloRevisar_')) && /cupoDondeHoy_\('pubWebRevisar_'\)/.test(cuerpo(SOLO, 'pubSoloWeb_')), '5 · pubSoloRevisar_ sube las web apps solo por pubSoloWeb_, que pregunta a cupoDondeHoy_');
   /* Los filtros de lo servido: los de Python son los del Hub. */
   const RUTAS = ['alma/inicio.html', 'js/sa-nav.js', 'apps-script/x.js', 'docs/y.html', '.well-known/apple-app-site-association', '.clasp.json', '.claude/a.json',
-    'README.md', 'img/a.PNG', 'fuentes/a.woff2', 'node_modules/x.js', 'kits/a.json', 'tools/b.js', 'a.jsx', 'b.mp3', 'c.pdf', 'app.build.v', 'specs/x.html', 'trabajos/a.js'];
+    'README.md', 'img/a.PNG', 'fuentes/a.woff2', 'node_modules/x.js', 'kits/a.json', 'tools/b.js', 'a.jsx', 'b.mp3', 'c.pdf', 'app.build.v', 'specs/x.html', 'trabajos/a.js',
+    'assets/alma/sonidos/a.wav', 'assets/b.m4a', 'assets/c.jpeg'];
+  /* Todo lo de assets/ se sirve en hub.spacioam.com (#1856: los .wav, .mp3 y .m4a de los Sonidos de Alma daban 404 porque
+     publicarKvServido_ no los subía). Una extensión nueva en assets/ se suma a publicarKvServido_, a PUBLICAR_KV_TIPOS_ y a
+     EXT_HUB de .github/cupo_kv.py. */
+  const enAssets = spawnSync('git', ['ls-files', 'assets'], { cwd: path.join(DIR, '..'), encoding: 'utf8' }).stdout.split('\n').filter(f => /\/[^/]+\.[^/]+$/.test(f));   // los «1» sin extensión guardan la carpeta
+  const sinServir = enAssets.filter(f => !c.R('publicarKvServido_(' + JSON.stringify(f) + ')') || !c.R('publicarKvTipo_(' + JSON.stringify(f) + ')'));
+  ok(enAssets.length > 0 && !sinServir.length, '5 · todo lo de assets/ se sube a hub.spacioam.com con su tipo' + (sinServir.length ? ': no se sirven ' + sinServir.slice(0, 8).join(', ') + ' (suma su extensión a publicarKvServido_, PUBLICAR_KV_TIPOS_ y EXT_HUB de .github/cupo_kv.py)' : ''));
   const tipos = c.R('PUBLICAR_KV_TIPOS_');
   const py = spawnSync('python3', ['-I', path.join(__dirname, 'cupo_kv.py'), 'probar'], { input: RUTAS.join('\n'), env: Object.assign({}, process.env, { KV_TIPOS: JSON.stringify(tipos) }), encoding: 'utf8' });
   const filas = (py.stdout || '').trim().split('\n').map(l => l.split('\t'));

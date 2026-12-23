@@ -727,7 +727,6 @@ function cuatroEsperar_(e, ahora, rol, w) {
     if (String(pg.que || '').trim().length < 3 || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(sitio) || !(monto > 0)) return { ok: false, error: 'Aprobar pago necesita qué se paga, el sitio (ej. booking.com) y el monto.' };
     var s2 = cuatroSecreto_(JSON.stringify(pg)); if (s2) return { ok: false, error: s2 };
     esp.pago = { que: cuatroCorta_(pg.que, 120), sitio: sitio, monto: Math.round(monto * 100) / 100, moneda: /^[A-Z]{3}$/.test(String(pg.moneda || '')) ? String(pg.moneda) : 'USD' };
-    if (Number(pg.monto_usd) > 0) esp.pago.monto_usd = Math.round(Number(pg.monto_usd) * 100) / 100;
     if (pg.tarjeta === true) esp.pago.tarjeta = true;   // «Aprobar compra»: el sí del dueño paga con la Tarjeta de Alma (Decisión 071, tarjetaalma.js)
     aviso = { tipo: 'aprobar_pago', rol: rol, que: esp.pago.que, sitio: esp.pago.sitio, monto: esp.pago.monto, moneda: esp.pago.moneda, tarjeta: !!esp.pago.tarjeta };
   }

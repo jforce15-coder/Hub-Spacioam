@@ -391,6 +391,11 @@
   #panel .aj-ico.arena { --c: #D99A6C; } #panel .aj-ico.azul { --c: #7F98C2; } #panel .aj-ico.azul2 { --c: #5F7BA8; } #panel .aj-ico.malva { --c: #A98C93; }
   #panel .aj-ico.gris { --c: #8E8A86; } #panel .aj-ico.tinta { --c: #3E3F3F; }
   @media (prefers-color-scheme: dark) { #panel .aj-ico.tinta { --c: #5A5858; } }
+  /* Tarjeta (C, Juan 22-dic-2026): la mini tarjeta cuando ya hay una y «Agregar» cuando no */
+  #panel .aj-mini { flex: none; width: 54px; aspect-ratio: 1.586; border-radius: 6px; background: radial-gradient(circle at 92% 4%, rgba(233,130,106,.7), rgba(233,130,106,0) 52%), linear-gradient(135deg, #59504B 0%, #393534 48%, #262423 100%); }
+  #panel #g-tarjeta [hidden] { display: none; }
+  #panel #aj-sub-tarjeta { white-space: normal; }   /* el monto se lee entero */
+  #panel .aj-agrega { flex: none; color: var(--aj-accion); font-weight: 600; font-size: 15px; }
   /* el perfil arriba: la foto grande, el nombre y «Cuenta, Face ID y sesión» */
   #panel .aj-perfil { display: block; width: 100%; padding: 0; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   #panel .aj-perfil:active { background: var(--aj-toque); }
@@ -2176,6 +2181,9 @@ window.AlmaLatido = (function () {
       <!-- Cocina (Juan, 12-dic-2026): el sous vide Joule por Bluetooth (alma/cocina.html; alma-app Joule.swift); solo el principal -->
       <div class="fila aj-enlace" id="p-cocina-f" hidden><a href="cocina.html" id="p-cocina"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5h15v6a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3z"/><path d="M2.5 10.5h2M19.5 10.5h2"/><path d="M9 4.5v3M12 3.5v4M15 4.5v3"/></svg></i><span class="et"><b>Cocina</b><small>Recetario y tu Joule</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       </div>
+      <!-- Tarjeta (Juan, 22-dic-2026: la C del banco; Decisión 071): solo el principal y solo con la app que la guarda en el aparato. La hoja es
+           de la app (alma-app TarjetaTelefonoVista.swift); aquí llegan sus últimos 4 y los montos (AlmaTuTarjeta.evento) -->
+      <div class="grupo aj-lista" data-grupo="tu" hidden><div class="fila aj-enlace" id="g-tarjeta" hidden><button type="button" class="aj-toque" id="b-tarjeta"><i class="aj-ico tinta" id="aj-tj-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 10h18M7 14.8h4"/></svg></i><span class="aj-mini" id="aj-tj-mini" aria-hidden="true" hidden></span><span class="et"><b>Tarjeta</b><small id="aj-sub-tarjeta">Alma la llena, tú tocas Pagar</small></span><span class="aj-agrega" id="aj-tj-agrega">Agregar</span><span class="aj-chev" aria-hidden="true"></span></button></div></div>
       <div class="grupo aj-lista" data-auto data-grupo="tu">
       <!-- Mis datos: la Ficha de mis datos (alma/mis-datos.html, Decisión 161); solo el principal -->
       <div class="fila aj-enlace" id="p-misdatos-f" hidden><a href="mis-datos.html" id="p-misdatos"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h3.5"/></svg></i><span class="et"><b>Mis datos</b><small>Para rellenar formularios</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
@@ -2449,11 +2457,11 @@ window.AlmaLatido = (function () {
     <!-- Tarjeta de Alma (Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md), apps-script/tarjetaalma.js): los montos viven en el Hub, nunca en esta página -->
     <p class="tit-g" data-auto>Tarjeta de Alma</p>
     <div class="grupo" id="g-c4-tja" hidden>
-      <div class="fila"><span class="et n" id="et-tja-dia">Monto sin preguntar al día (US$)</span><input type="number" class="nuevo c4-num tja-in" id="i-tja-dia" inputmode="decimal" min="0" max="5000" step="1" aria-labelledby="et-tja-dia"></div>
+      <div class="fila"><span class="et n" id="et-tja-dia">Hasta cuánto prepara Alma al día (US$)</span><input type="number" class="nuevo c4-num tja-in" id="i-tja-dia" inputmode="decimal" min="0" max="5000" step="1" aria-labelledby="et-tja-dia"></div>
       <div class="fila"><span class="et n" id="et-tja-mes">Máximo al mes (US$)</span><input type="number" class="nuevo c4-num tja-in" id="i-tja-mes" inputmode="decimal" min="0" max="5000" step="1" aria-labelledby="et-tja-mes"></div>
-      <div class="fila"><span class="et n" id="et-tja-id">Tarjeta de agente (id de Mercury)</span><input type="text" class="nuevo tja-in" id="i-tja-id" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="et-tja-id"></div>
+      <div class="fila" id="f-tja-id"><span class="et n" id="et-tja-id">Tarjeta de agente (id de Mercury)</span><input type="text" class="nuevo tja-in" id="i-tja-id" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="et-tja-id"></div>
       <div class="fila boton" id="b-tja-guardar" role="button" tabindex="0">Guardar</div>
-      <p class="nota-g" id="n-tja">Alma paga sola solo lo que le pediste y cabe en el monto sin preguntar; lo demás te lo pregunta. El máximo al mes nunca se pasa.</p>
+      <p class="nota-g" id="n-tja">Son hasta cuánto puede Alma preparar una compra que le pediste, al día y al mes; lo que pase del día te lo pregunta y el máximo al mes nunca se pasa. Con la tarjeta de tu teléfono, Alma solo la llena y tú tocas Pagar.</p>
     </div>
     </div>
   </section>
@@ -5536,7 +5544,9 @@ window.SAPulso = {
       .then(function (r) { return r.json(); }).then(function (j) { if (window.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j; })
       .catch(function () { return { ok: false, error: "red" }; });
   }
-  function mostrar(on) { $("g-c4-ahora").hidden = !on; $("g-c4-topes").hidden = !on; $("g-c4-tja").hidden = !on; }
+  function mostrar(on) { $("g-c4-ahora").hidden = !on; $("g-c4-topes").hidden = !on; C4.on = on; tjaVer(); }
+  /* La única que decide si se ve la sección de Mercury: con Los 4 a la vista y, si la app guarda la tarjeta en el aparato, solo si ya había una de Mercury. */
+  function tjaVer() { $("g-c4-tja").hidden = !C4.on || !!C4.tjaL && !(C4.tjaT && C4.tjaT.tarjeta); }
   function nota(t, error) { var n = $("n-c4"); n.textContent = t; n.classList.toggle("error", !!error); if (error && window.SAMov && SAMov.sacudir) SAMov.sacudir(n); }
   function usd(n) { return (Number(n) || 0).toFixed(2) + " US$"; }
   function estadoTexto(v) {
@@ -5621,9 +5631,13 @@ window.SAPulso = {
   $("b-ajustes").addEventListener("click", function () { cargar(true); });
   /* Tarjeta de Alma: el Hub valida y guarda (tjaAjustes_); el id vuelve solo con sus últimos 4 y el campo vacío no lo cambia. */
   function tjaPintar(t) {
+    C4.tjaT = t;
+    /* Con la app que guarda la tarjeta en el aparato, todo va en la fila «Tarjeta»; esta sección solo sigue si ya había una de Mercury. */
+    var L = C4.tjaL, lista = !!(L && L.hay && !L.vencida); tjaVer(); tjaFila();
+    var falta = !lista && t.seco ? (L ? " · tu tarjeta falta o venció: Ajustes › Tú › Tarjeta." : " · en seco: agrega tu tarjeta desde Alma App.") : lista && !(t.mes > 0) ? " · falta tu máximo al mes." : ".";
     if (!C4.tja) { $("i-tja-dia").value = t.dia; $("i-tja-mes").value = t.mes; $("i-tja-id").value = ""; $("i-tja-id").placeholder = t.tarjeta || "sin tarjeta"; }
     var n = $("n-tja");
-    n.textContent = t.error ? t.error : (t.guardado ? "Guardado. " : "") + "Hoy: " + t.gasto_dia + " US$ · este mes: " + t.gasto_mes + " US$" + (t.seco ? " · en seco: falta la llave MERCURY_TOKEN (Ajustes › Llaves) o la tarjeta." : ".");
+    n.textContent = t.error ? t.error : (t.guardado ? "Guardado. " : "") + "Hoy: " + t.gasto_dia + " US$ · este mes: " + t.gasto_mes + " US$" + falta;
     n.classList.toggle("error", !!t.error);
   }
   function tjaGuardar() {
@@ -5631,6 +5645,21 @@ window.SAPulso = {
     C4.tja = false; hacer({ tarjeta: { guardar: g } }, "Guardando la Tarjeta de Alma…");
   }
   toque($("b-tja-guardar"), tjaGuardar);
+  /* La fila «Tarjeta»: termina en… y cuánto paga sin preguntar. Los montos son los del Hub; si la app los acaba de cambiar, los suyos. */
+  function tjaFila() {
+    var L = C4.tjaL, t = C4.tjaT, hay = !!(L && L.hay), f = $("g-tarjeta"); f.hidden = f.parentNode.hidden = !L || !!L.ajena || !principal(); if (!L) return;
+    $("aj-tj-ico").hidden = hay; $("aj-tj-mini").hidden = !hay; $("aj-tj-agrega").hidden = hay;
+    $("aj-sub-tarjeta").textContent = !hay ? "Alma la llena, tú tocas Pagar" : "Termina en " + L.ultimos4 + (L.vencida ? " · ya venció" : !t ? "" : !(t.mes > 0) ? " · falta tu máximo al mes" : t.dia > 0 ? " · US$" + Number(t.dia).toLocaleString("en-US") + " al día" : " · siempre pregunta");
+  }
+  /* La app contesta con { hay, ultimos4, nombre, vence, vencida, ajena?, dia?, mes? } (nunca el número; ajena: la agregó otra cuenta y la fila no sale) al abrir Ajustes y cada vez que cambia; sin la app no contesta y la fila no sale. */
+  function tjaApp(que) { try { webkit.messageHandlers.alma.postMessage({ accion: "tarjetaAlma", que: que }); } catch (e) {} }
+  window.AlmaTuTarjeta = { evento: function (e) {
+    if (!e || e.tipo !== "estado") return;
+    C4.tjaL = e; if (C4.tjaT && e.dia != null && e.mes != null) { C4.tjaT.dia = e.dia; C4.tjaT.mes = e.mes; }
+    if (C4.tjaT) tjaPintar(C4.tjaT); else { tjaVer(); tjaFila(); }
+  } };
+  toque($("b-tarjeta"), function () { tjaApp("abrir"); });
+  $("b-ajustes").addEventListener("click", function () { tjaApp("estado"); });
   ["i-tja-dia", "i-tja-mes", "i-tja-id"].forEach(function (id) { $(id).oninput = function () { C4.tja = true; }; });
 
   /* ── T3 · Los 4 en la barra de arriba (el CSS «Los 4 Fantásticos en la barra de arriba» dice cómo se ve; banco

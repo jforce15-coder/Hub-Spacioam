@@ -2,11 +2,10 @@
 // Leerla pide el secreto LISTA_LLAVE (solo en Cloudflare).
 import { DurableObject } from 'cloudflare:workers';
 import PAGINA from './index.html';
-import NUEVA from './nueva.html';
-import f0 from './f/cierre-1200.webp';
-import f1 from './f/cierre-720.webp';
-import f2 from './f/comedor-1200.webp';
-import f3 from './f/comedor-720.webp';
+import f0 from './f/carpinteria-1200.webp';
+import f1 from './f/carpinteria-720.webp';
+import f2 from './f/cierre-1200.webp';
+import f3 from './f/cierre-720.webp';
 import f4 from './f/compartir.jpg';
 import f5 from './f/emprendedor-1200.webp';
 import f6 from './f/emprendedor-720.webp';
@@ -18,7 +17,7 @@ import f11 from './f/tienda-1200.webp';
 import f12 from './f/tienda-720.webp';
 import f13 from './f/veterinaria-1200.webp';
 import f14 from './f/veterinaria-720.webp';
-const FOTOS = { '/f/cierre-1200.webp': f0, '/f/cierre-720.webp': f1, '/f/comedor-1200.webp': f2, '/f/comedor-720.webp': f3, '/f/compartir.jpg': f4, '/f/emprendedor-1200.webp': f5, '/f/emprendedor-720.webp': f6, '/f/negocios-1200.webp': f7, '/f/negocios-720.webp': f8, '/f/panaderia-1200.webp': f9, '/f/panaderia-720.webp': f10, '/f/tienda-1200.webp': f11, '/f/tienda-720.webp': f12, '/f/veterinaria-1200.webp': f13, '/f/veterinaria-720.webp': f14 };
+const FOTOS = { '/f/carpinteria-1200.webp': f0, '/f/carpinteria-720.webp': f1, '/f/cierre-1200.webp': f2, '/f/cierre-720.webp': f3, '/f/compartir.jpg': f4, '/f/emprendedor-1200.webp': f5, '/f/emprendedor-720.webp': f6, '/f/negocios-1200.webp': f7, '/f/negocios-720.webp': f8, '/f/panaderia-1200.webp': f9, '/f/panaderia-720.webp': f10, '/f/tienda-1200.webp': f11, '/f/tienda-720.webp': f12, '/f/veterinaria-1200.webp': f13, '/f/veterinaria-720.webp': f14 };
 const SEG = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'DENY',
   'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" };
 const js = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SEG } });
@@ -64,8 +63,8 @@ export default { async fetch(req, env) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return js({ ok: false }, 405);
   if (u.pathname === '/robots.txt') return new Response(u.hostname === 'ontai.app' ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n', { headers: SEG });
   if (Object.hasOwn(FOTOS, u.pathname)) return new Response(req.method === 'HEAD' ? null : FOTOS[u.pathname], { headers: { 'content-type': u.pathname.endsWith('.jpg') ? 'image/jpeg' : 'image/webp', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
-  if (u.pathname !== '/' && u.pathname !== '/nueva') return Response.redirect(u.origin + '/', 302);
+  if (u.pathname !== '/') return Response.redirect(u.origin + '/', 302);
   const h = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', ...SEG };
   if (u.hostname !== 'ontai.app' || u.pathname !== '/') h['x-robots-tag'] = 'noindex';
-  return new Response(req.method === 'HEAD' ? null : u.pathname === '/nueva' ? NUEVA : PAGINA, { headers: h });
+  return new Response(req.method === 'HEAD' ? null : PAGINA, { headers: h });
 } };

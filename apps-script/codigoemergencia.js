@@ -109,7 +109,7 @@ function emergenciaSigue_(sh, f) {
 /* Una persona contestó desde el Hub (por la plataforma o por WhatsApp): cierra la espera ya, para que la vea la pasada en curso. */
 function emergenciaAtendida_(resId, quien, cerrada) {
   if (emergenciaAutorSolo_(quien)) return;
-  if (typeof chicoResuelto_ === 'function') { try { chicoResuelto_(String(resId)); } catch (e) { console.error('chicoResuelto_: ' + e); } }   // y el Aviso sin IA deja de insistir (agentechico.js)
+  if (typeof chicoResuelto_ === 'function') { try { chicoResuelto_(String(resId)); } catch (e) { console.error('chicoResuelto_: ' + e); } }   // y el Aviso sin IA deja de insistir (agentechico.js). Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
   try {
     var sh = hoja_(CFG.TAB_COLA), n = sh.getLastRow(), desde = Math.max(2, n - 499);
     if (n >= 2) sh.getRange(desde, 1, n - desde + 1, COLA_HEADERS.length).getValues().forEach(function (v, i) {

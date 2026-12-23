@@ -65,8 +65,8 @@ menos, horas sin que nadie se entere. La sombra da números de verdad antes de q
 ## Dónde vive
 - `apps-script/agentechico.js`: las reglas, la red, el contrato, el aviso, la sombra y su robot.
 - `apps-script/Código.js`: los puntos de entrada en procesarTurno_, reintentar_ y avisarRojo_, lo que escalar_ y correo_ devuelven, el minuto de la red en procesarCola y procesarColaPronto, y el robot chico_sombra.
-- `apps-script/codigoaviso.js`: `contestoPersona_`, la única regla de si un mensaje nuestro lo mandó una persona.
-- `apps-script/codigoemergencia.js`: `emergenciaAtendida_`, que cierra el caso cuando alguien responde desde el Hub.
+- `apps-script/codigoaviso.js`: contestoPersona_, la única regla de si un mensaje nuestro lo mandó una persona.
+- `apps-script/codigoemergencia.js`: emergenciaAtendida_, que cierra el caso cuando alguien responde desde el Hub.
 - `apps-script/llaves.js`: los tres interruptores en Ajustes › Llaves.
 
 ## Cómo se cuida

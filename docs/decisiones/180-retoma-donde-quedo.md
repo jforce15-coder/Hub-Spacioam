@@ -19,7 +19,7 @@ herramienta: seguir desde ahí no repite nada.
 - **Mientras espera cuenta como pedido en curso** (`spEnCurso_`): repetirlo no abre otro.
   Sigue contando desde que sale de la cola hasta que tiene su anillo; ya vencido, no.
 - **Si la persona escribió algo más mientras esperaba, su sí ya no vale**: al retomar se lee su chat (`seguirDijoOtra_`), así entra lo que dijo
-  por cualquier canal; lo que falte por mandar o cambiar se pregunta. Si el chat no se puede leer, también se pregunta.
+  por cualquier canal; lo que falte por mandar o cambiar se pregunta. Si el chat no se puede leer, también se pregunta. Vale igual para un pedido entero que esperaba en la cola.
 - **Un envío que terminó en error pudo haber salido**: al retomar, el código no deja mandar nada sin preguntar (`envioConError_`).
 - **Nada se pierde callado**: antes de salir de la cola, el turno queda anotado en la propiedad `IA_SIGUE` (corta) y se borra tras su salida. Si
   Google corta la ejecución o el estado vence, se avisa una vez con lo hecho y no se repite, aunque la IA siga caída.

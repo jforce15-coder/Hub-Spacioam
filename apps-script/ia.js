@@ -602,6 +602,7 @@ function iaColaRetomar() {
     SP_SALIDA_ = {};
     AGENTE_CANAL_ = 'segundo_plano'; AGENTE_TEXTO_ = it.pedido; AGENTE_PEDIDO_ = it.pedido;
     IA_COLA_ACTUAL_ = 'lee'; envioFondoPoner_([tarde ? '' : it.juan !== undefined ? it.juan : it.pedido], tarde); if (it.voz) VOZID_FONDO_VOZ_ = true;   // vacío = no hay sí; la guardia de envíos, con sus palabras de ese pedido (envioconfirma.js)
+    if (!tarde && typeof seguirDijoOtra_ === 'function' && seguirDijoOtra_(adm, { pedido: it.pedido, t_guardado: it.t })) ENVIO_TARDE_ = ENVIO_POR_DIJO_;   // escribió algo más después de pedirlo, o no se pudo leer su chat (retomar.js). Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
     try {
       r = viejo ? { respuesta: 'Tu pedido «' + envioSinMarca_(it.pedido).slice(0, 120) + '» quedó sin hacer: mi inteligencia estuvo caída más de ' + IA_COLA_HORAS_ + ' horas. ¿Lo hago ahora?', hechas: [], fallo: 'sin IA' }
         : opAgente_(adm, (tarde ? '(Este pedido es del ' + iaLimiteFecha_(it.t) + ', hora de Guatemala, y esperó a que volviera la IA. Si ya pasó su momento, no lo hagas: dilo y pregunta.)\n\n' : '') + it.pedido, 'segundo_plano', [], opFilas_(adm.email, 20));   // la nota, antes: lo último es lo que pidió (estadoTurnoEs_)

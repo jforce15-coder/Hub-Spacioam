@@ -39,7 +39,7 @@ function mundo(guion, o) {
   Object.assign(c, {
     candadoTomar_: (ms, op) => { if (ocupado && op && op.usuario) { if (op.lanzar) throw new Error('Candado ocupado'); return null; } return () => {}; },
     Utilities: Object.assign({}, c.Utilities, { formatDate: (d, z, f) => new Date(d.getTime() - 6 * H).toISOString().slice(0, 16).replace('T', ' ') }),
-    adminsOp_: () => [JUAN], agPrincipal_: () => JUAN, avisoPonerPuesto_: () => ({ puesto: true }), registrarUso_() {}, opFilas_: () => { if (o.sinChat) throw new Error('hoja'); return filas; }, temaActualId_: () => 'tm1',
+    adminsOp_: () => [JUAN], agPrincipal_: () => JUAN, avisoPonerPuesto_: () => ({ puesto: true }), registrarUso_() {}, opFilas_: () => { if (o.sinChat) { if (o.sinChat === 'una') o.sinChat = 0; throw new Error('hoja'); } return filas; }, temaActualId_: () => 'tm1',
     orbitaEmpieza_: (e, p, f, paso, id) => { c.anillo = id; }, orbitaLeer_: () => [], corteReservaGuardar_() {}, complLeer_: () => [], epiSnap_: () => ({}), pendEncolar_() {}, cupoCanal_() {},
     envioJuzgar_: t => c.envioTurnoConfirma_(t), vozIdUltimaOtra_: () => o.otraVoz || null,
     opGuardar_: (a, de, canal, texto) => chat.push({ canal, texto }), spSalida_: (a, x) => salidas.push(x),
@@ -185,6 +185,13 @@ const base = o => mundo([uso('crear_tarea'), 'cae', uso('enviar_a_huesped', { te
   w = base(); w.turno(ENV); w.vuelve(); const orb = w.cola()[0].orb, visto = [], mira = () => visto.push(w.c.spEnCurso_(JUAN).filter(x => x.id === orb).length);
   const P0 = w.c.PropertiesService.getScriptProperties(); w.c.PropertiesService = { getScriptProperties: () => Object.assign({}, P0, { setProperty: (k, v) => { P0.setProperty(k, v); if (!w.c.anillo && /^(IA_COLA|IA_COLA_CURSO|IA_SIGUE|VOZ_SEGUIR)$/.test(k)) mira(); }, deleteProperty: k => { P0.deleteProperty(k); if (!w.c.anillo && k !== 'IA_RETOMA') mira(); } }) };
   w.corre(); ok(visto.length > 3 && visto.every(n => n === 1), '8 · entre la cola y el anillo nunca deja de estar en curso (' + visto.join('') + ')');
+}
+/* 8b · un pedido entero en la cola, sin nada hecho: el mismo freno */
+{
+  const PED = 'mándale un mensaje a Rosa Pérez que la llave está en recepción', entero = (dice, o) => { const w = mundo(['cae', uso('enviar_a_huesped', { texto: 'hola' }), fin('Quedó.')], o); w.r = w.turno(PED); w.c.IA_ULTIMO_ = null; w.antes = w.cola(); if (dice) w.dice(dice); w.vuelve(); w.corre(); return w; };
+  let w = entero(''); ok(w.antes.length === 1 && !w.antes[0].sg && veces(w, 'sale:enviar_a_huesped') === 1, '8 · un pedido entero en la cola: si no dijo nada más, su orden vale');
+  w = entero(NO); ok(!veces(w, 'sale:enviar_a_huesped') && veces(w, 'borrador:enviar_a_huesped') === 1 && w.salidas.length === 1 && w.salidas[0].r.sin_si && !w.c.ENVIO_TARDE_, '8 · un pedido entero en la cola y «mejor no» después: queda como borrador y le pregunta');
+  w = entero('', { sinChat: 'una' }); ok(!veces(w, 'sale:enviar_a_huesped') && veces(w, 'borrador:enviar_a_huesped') === 1, '8 · pedido entero: si no se puede leer su chat, también pregunta');
 }
 /* 9 */
 {

@@ -14,6 +14,7 @@
    9. con la IA caída, lo que las reglas NO reconocen también avisa (la red, chicoVigia_), con la cola de verdad minuto a minuto
       y la llamada de verdad a la IA: límite de la cuenta, saldo, 5xx, tiempo y vacío; si la IA vuelve o alguien contesta, nada;
       muchos a la vez salen juntos sin perder ninguno.
+   15. el cerebro chico en la nube (chiconube.js, Decisión 178): apunta fuera del turno, sin datos, con su contrato y sus topes.
    node .github/agente-chico.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -450,6 +451,70 @@ const NO_URGENTES = `¿la cocina es de gas?|ayuda con el parqueo|¿Me ayudan con
   /* Responder desde el Hub cierra el caso en el momento; una rutina de Alma, no. */
   const hub = (quien, quita) => { const a = red(REGLA, { quita }).corre(3); a.g.emergenciaAtendida_(U(R), quien); return a.espera().length; }; ok(!hub('Ana') && hub('Alma (rutina de cada hora)') === 1 && hub('Ana', [['codigoemergencia.js', 'chicoResuelto_(String(resId));', '']]) === 1, '14. emergenciaAtendida_ cierra también el Aviso sin IA'); }
 { const a = red(REGLA); a.g.chicoVigia_ = () => { throw new Error('x'); }; let t = 0; try { a.corre(1); } catch (e) { t = 1; } ok(!t, '14. si el vigía falla, procesarColaPronto no se cae'); }
+
+/* ── 15. El cerebro chico en la nube, en sombra (chiconube.js; Decisión 178) ── */
+{ const NU = 'chiconube.js';
+  /* Una caja con la sombra encendida, una caché de verdad, hojas por nombre y la nube como doble. resp: lo que contesta la nube. */
+  const nube = (q) => {
+    q = Object.assign({ ia: 'VERDE', texto: '¿Cuál es la dirección?', prendida: true, resp: '{"tema":"direccion","motivo":""}', code: 200 }, q);
+    const k = caja({ sombra: 1, ia: q.ia, texto: q.texto, quita: q.quita, ctx: q.ctx }), g = k.g, S = k.S, mem = {}, hojas = {}, llamadas = [], uso = [];
+    if (q.prendida) S.props.CHICO_SOMBRA_IA = '1';
+    if (q.tope != null) S.props.CHICO_NUBE_TOPE_DIA = String(q.tope);
+    g.CacheService = { getScriptCache: () => ({ get: x => x in mem ? mem[x] : null, put: (x, v) => { mem[x] = String(v); }, remove: x => { delete mem[x]; } }) };
+    const hoja = nom => hojas[nom] = hojas[nom] || { filas: [], appendRow(r) { this.filas.push(r); }, getLastRow() { return this.filas.length + 1; }, deleteRows() {}, getRange(f, c, a) { const t = this; return { getValues: () => t.filas.slice(f - 2, f - 2 + a) }; } };
+    g.hojaCrear_ = nom => hoja(nom); g.ssAlma_ = () => ({ getSheetByName: nom => hojas[nom] || null });
+    g.cerConfig_ = () => (q.sinConfig ? null : { proyecto: 'proyecto-prueba', email: 'x@prueba', llave: 'k' }); g.cerToken_ = () => 'tok';
+    g.registrarUso_ = o => uso.push(o);
+    g.uf_ = (url, op, canal) => { llamadas.push({ url, cuerpo: JSON.parse(op.payload), canal }); if (q.lanza) throw new Error('sin red'); const r = typeof q.resp === 'function' ? q.resp(JSON.parse(op.payload)) : q.resp;
+      return { getResponseCode: () => q.code, getContentText: () => JSON.stringify({ choices: [{ message: { content: r } }], usage: { prompt_tokens: 300, completion_tokens: 12 } }) }; };
+    const cola = () => { try { return JSON.parse(mem.chico_nube_cola || '[]'); } catch (e) { return []; } };
+    const minuto = () => { vm.runInContext('CHICO_FLAGS_ = null', g); g.chicoNube_(); };
+    return { k, g, S, mem, hojas, llamadas, uso, cola, minuto, filas: () => (hojas.ALMA_CHICO_NUBE || { filas: [] }).filas };
+  };
+  let a = nube({ prendida: false }); a.k.vuelta(); a.minuto();
+  ok(!a.cola().length && !a.llamadas.length && !a.hojas.ALMA_CHICO_NUBE && a.hojas.ALMA_CHICO_SOMBRA, '15. apagada de fábrica: la sombra de reglas anota y la nube ni se apunta ni se llama');
+  a = nube(); a.k.vuelta();
+  ok(a.cola().length === 1 && !a.llamadas.length && !a.S.red, '15. el turno solo apunta la pregunta en la caché: a la nube se le pregunta fuera del turno');
+  ok(!/Persona|COD1|Apto|r-1|m1|Calle Inventada|clave|"y"/.test(JSON.stringify(a.cola())) && a.cola()[0].en.pregunta === '¿Cuál es la dirección?' && a.cola()[0].reglas === 'direccion' && a.cola()[0].nivel === 'VERDE', '15. lo apuntado: la pregunta, lo que dijeron las reglas y el nivel; sin nombre, código, propiedad, conversación ni valores de la ficha');
+  a.minuto(); const L = a.llamadas[0] || { cuerpo: { messages: [{}, {}] } };
+  ok(a.llamadas.length === 1 && /^https:\/\/aiplatform\.googleapis\.com\/v1\/projects\/proyecto-prueba\/locations\/global\/endpoints\/openapi\/chat\/completions$/.test(L.url) && /^qwen\//.test(L.cuerpo.model) && L.canal === 'Mejoras y fondo', '15. el minuto le pregunta a Qwen en Vertex AI, con la cuenta del cerebro y por el canal de fondo');
+  ok(JSON.parse(L.cuerpo.messages[1].content).pregunta === '¿Cuál es la dirección?' && !/dirección\?/.test(L.cuerpo.messages[0].content.split('Temas:')[0]) && L.cuerpo.max_tokens <= 60 && L.cuerpo.temperature === 0, '15. la pregunta va como dato en un JSON, aparte de las instrucciones, y la respuesta es corta');
+  const f = a.filas()[0] || [];
+  ok(a.filas().length === 1 && f[2] === 'direccion' && f[3] === 'direccion' && f[5] === 1 && f[6] === 'VERDE' && typeof f[8] === 'number' && f[9] === 200 && !a.cola().length && a.uso.length === 1 && a.uso[0].usd > 0, '15. anota reglas, nube, si coinciden, el nivel, el tiempo y el código; la cola queda vacía y el gasto en IA_USO');
+  ok(!/Persona|COD1|Apto|r-1|dirección\?/.test(JSON.stringify(a.filas())), '15. la fila no trae nada del huésped');
+  a = nube({ texto: '¿Cuál es la dirección? Mi número es 55551234 y mi correo ana@correo.com' }); a.k.vuelta();
+  ok(a.cola().length === 1 && !/55551234|ana@/.test(JSON.stringify(a.cola())), '15. sin teléfonos ni correos en lo que ve la nube (chicoEntrada_)');
+  /* Lo que el código sube solo no le llega: en vivo tampoco le llegaría. */
+  ['Hola, no hay agua en el apartamento', 'Quiero cancelar', '¿Puedo llevar a mi perro?', '¿Cuánto cuesta una noche más?'].forEach(t => { const b = nube({ texto: t }); b.k.vuelta(); ok(!b.cola().length, '15. «' + t + '» sube por el código: no se le pregunta a la nube'); });
+  { const b = nube({ texto: 'Hola, no hay agua en el apartamento', quita: [[NU, 'return chicoVeto_(ctx, en) ? null : en;', 'return en;']] }); b.k.vuelta(); ok(b.cola().length === 1, '15. sin el veto del código, se le preguntaría'); }
+  /* El contrato: chicoValidar_ manda. */
+  const EN = { pregunta: 'x', idioma: 'es', temas: ['direccion', 'wifi', 'parqueo', 'piso', 'registro', 'despedida'], datos: { direccion: true, wifi: true, parqueo: false, piso: true, registro: true, despedida: true } };
+  const LEE = [[200, '{"tema":"wifi","motivo":""}', 'wifi'], [200, '<think>es el wifi</think>\n{"tema":"wifi","motivo":""}', 'wifi'], [200, '```json\n{"tema":"piso","motivo":""}\n```', 'piso'],
+    [200, 'Claro: {"tema":"wifi","motivo":""}', 'sube:contrato'], [200, '{"tema":"precio","motivo":""}', 'sube:contrato'], [200, '{"tema":"parqueo","motivo":""}', 'sube:sin_dato'], [200, '{"tema":"wifi","motivo":"","texto":"La clave es..."}', 'sube:contrato'],
+    [200, '{"tema":"sube","motivo":"inventado"}', 'sube:duda'], [200, '{"tema":"sube","motivo":"dinero"}', 'sube:dinero'], [200, '', 'sube:contrato'], [500, '{"tema":"wifi","motivo":""}', 'sube:contrato'], [429, '', 'sube:contrato']];
+  const leer = (g, c, t) => { const r = g.chicoNubeLeer_(c, JSON.stringify({ choices: [{ message: { content: t } }] }), EN); return r.tema === 'sube' ? 'sube:' + r.motivo : r.tema; };
+  LEE.forEach(([c, t, e]) => ok(leer(a.g, c, t) === e, '15. la nube contesta ' + c + ' ' + JSON.stringify(t).slice(0, 50) + ' → ' + e));
+  ok(a.g.chicoNubeLeer_(200, 'no es json', EN).motivo === 'contrato', '15. una respuesta que no es JSON sube');
+  { const b = nube({ quita: [[NU, 'return chicoValidar_(s, en);', 'try { return JSON.parse(s); } catch (e) { return { tema: "sube", motivo: "contrato" }; }']] }); ok(leer(b.g, 200, '{"tema":"precio","motivo":""}') === 'precio', '15. sin chicoValidar_, un tema inventado pasaría'); }
+  /* Topes: por vez, por día, sin cuenta y sin red. */
+  const llena = (b, n) => { for (let i = 0; i < n; i++) b.g.chicoNubeEncolar_({ t: Date.now(), canal: 'hospitable', reglas: 'wifi', nivel: 'VERDE', estado: 'enviado', en: EN }); };
+  a = nube(); llena(a, 25); ok(a.cola().length === 20, '15. la cola guarda 20 como mucho'); a.minuto(); ok(a.llamadas.length === 6 && a.cola().length === 14, '15. 6 por minuto; lo demás espera al siguiente'); a.minuto(); ok(a.llamadas.length === 12, '15. y sale en el siguiente minuto');
+  a = nube({ tope: 2 }); llena(a, 5); a.minuto(); ok(a.llamadas.length === 2 && a.g.chicoNubeHoy_().tope === 3 && !a.cola().length, '15. con el tope del día no pregunta más: cuenta lo que dejó y no lo guarda');
+  a = nube({ tope: 2, quita: [[NU, 'if (h.n >= tope)', 'if (false)']] }); llena(a, 5); a.minuto(); ok(a.llamadas.length === 5, '15. sin el tope, preguntaría todo');
+  a = nube({ sinConfig: true }); llena(a, 2); a.minuto(); ok(!a.llamadas.length && a.g.chicoNubeHoy_().sin_config === 2, '15. sin la cuenta de Google no llama y lo cuenta');
+  a = nube({ lanza: true }); llena(a, 1); let cayo = 0; try { a.minuto(); } catch (e) { cayo = 1; } ok(!cayo && a.filas().length === 1 && a.filas()[0][3] === 'sube' && a.filas()[0][9] === 0, '15. sin red, anota el fallo y la cola de cada minuto no se cae');
+  a = nube({ resp: '{"tema":"wifi","motivo":""}' }); a.k.vuelta(); a.minuto(); ok(a.filas()[0][5] === 0 && a.filas()[0][3] === 'wifi', '15. si la nube no coincide con las reglas, queda anotado');
+  /* El robot. */
+  a = nube({ ia: 'ROJO', resp: '{"tema":"direccion","motivo":""}' }); a.k.vuelta(); a.minuto(); { const x = a.g.chicoSombraRobot_({ dias: 7 }).nube || {};
+    ok(x.encendida && x.preguntas === 1 && x.contestaria === 1 && x.coinciden === 1 && x.contestaria_con_rojo === 1 && x.tiempo_ms && /^qwen\//.test(x.modelo) && x.hoy.n === 1, '15. el robot chico_sombra trae la parte nube: cuántas, cuántas coinciden, cuántas contestaría con un ROJO y el tiempo'); }
+  { const b = nube(); const x = b.g.chicoNubeProbar_({ frase: '¿Hay parqueo? llámame al 55551234' }); const c = b.llamadas[0] ? JSON.parse(b.llamadas[0].cuerpo.messages[1].content) : {};
+    ok(x.ok && x.decide.tema === 'direccion' && !/55551234/.test(c.pregunta) && !b.filas().length && b.uso.length === 1, '15. chico_nube_probar pregunta de verdad, sin teléfonos, sin guardar la frase y con su gasto'); }
+  ok(/case 'chico_nube_probar': return json_\(chicoNubeProbar_\(body\)\)/.test(FN.dsBotApi_) && !/setProperty|appendRow|setValue|deleteRow|vSet_|uf_\(|chicoNubeHoy_\(function/.test(FN.chicoNubeResumen_), '15. el robot está conectado y el resumen solo lee');
+  ok(/chicoNube_\(\)/.test(FN.procesarCola) && !/chicoNube_\(\)/.test(FN.procesarTurno_ || ''), '15. le pregunta la cola de cada minuto, no el turno');
+  /* Desde el turno, ningún camino llega a internet. */
+  const RED = /\buf_\(|\bufAll_\(|UrlFetchApp/; const camino = ini => { const p = { [ini]: null }, cola = [ini]; while (cola.length) { const x = cola.shift(), c = FN[x] || ''; if (RED.test(c)) return x; for (const m of c.matchAll(/([\w$]+)\s*\(/g)) if (FN[m[1]] && !(m[1] in p)) { p[m[1]] = x; cola.push(m[1]); } } return ''; };
+  ['chicoNubeEntrada_', 'chicoNubeEncolar_'].forEach(fn => { const c = camino(fn); ok(!c, '15. ' + fn + ' no llama a internet' + (c ? ': ' + c : '')); });
+  ok(!!camino('chicoNube_'), '15. y la revisión sí ve que chicoNube_ llama'); }
 
 console.log(fallo ? 'Falla' : 'OK agente-chico (' + n + ' casos)');
 process.exit(fallo);

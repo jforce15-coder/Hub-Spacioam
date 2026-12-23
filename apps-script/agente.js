@@ -1573,6 +1573,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (typeof vrVuelta_ === 'function') vrVuelta_(iaUltimaMs, j && j.usage, typeof PETICION_T0_ !== 'undefined' ? PETICION_T0_ : 0);   // cada vuelta en voz_traza (d.vd)
       /* Peldaño 3 de la escalera (ia.js): ninguna IA contestó. En todo canal: lo dice y, si no alcanzó a
          hacer nada, guarda el pedido y lo termina cuando vuelva; con algo hecho nunca lo guarda (se haría dos veces). */
+      if (!j && typeof complEntra_ === 'function') { try { complEntra_(msgs, ctx); } catch (e) { console.error('complEntra_: ' + e); } }   // si pasa a la cola de la IA, va con el dato y sin el sí
       if (!j) { final = iaSinCerebro_(adm, ctx, msgs); break; }
       var bloques = j.content || [];
       msgs.push({ role: 'assistant', content: bloques });
@@ -1614,6 +1615,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
       ctx.usoHerr = true;   // usó herramientas: si al final no hay texto, no fue un «ok» (agRespuestaVacia_)
+      if (typeof complAntes_ === 'function') complAntes_(u.name, u.input);   // un dato que llegó mientras pensaba frena esta misma herramienta (complementos.js, Decisión 170)
       var nH = (ctx.hechas || []).length, res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
       agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
       if (typeof pasosAnota_ === 'function') { try { pasosAnota_(ctx, u.name, nH, res); } catch (e) { console.error('pasosAnota_: ' + e); } }   // su paso, para el resumen (pasosresumen.js, Decisión 147)

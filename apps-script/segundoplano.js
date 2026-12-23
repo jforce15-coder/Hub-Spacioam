@@ -111,7 +111,7 @@ function spTarjeta_(adm, pedido, texto, o) {
   if (c.tipo === 'nada' || PEND_TIPOS_.indexOf(c.tipo) < 0) c.tipo = 'aviso';   // lo que pidió y terminó por detrás siempre deja su resultado
   c.aviso = spHablable_(c.aviso || '') || spHablable_(c.resumen || '') || spHablable_(vozAvisoCorto_(texto)) || 'Ya terminé lo que me pediste.';
   /* Sin su sí (envioconfirma.js): nada salió, quedó un borrador; la tarjeta pide su atención y el aviso le pregunta. */
-  if (o.sin_si) { c.tipo = 'atencion'; if (!ENVIO_LO_ENVIO_RE_.test(c.aviso)) c.aviso = c.aviso.replace(/[\s.]*$/, '') + '. Quedó como borrador, no salió nada: ¿lo envío?'; }
+  if (o.sin_si) { c.tipo = 'atencion'; if (!ENVIO_LO_ENVIO_RE_.test(c.aviso)) c.aviso = c.aviso.replace(/[\s.]*$/, '') + '. No salió nada: ¿lo envío?'; }
   out.tipo = c.tipo; out.texto = c.aviso;
   var fila = null;
   if (!o.prueba) {

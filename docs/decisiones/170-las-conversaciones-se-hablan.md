@@ -18,6 +18,7 @@ contaba como «ya estoy en eso» y el número se tiraba.
 - `sumar_a_pedido` va en la lista solo si hay algo en proceso. Si el mensaje era solo el dato, cierra con una frase fija.
 - **Entra un dato, se va el sí.** Un trabajo que recibe un complemento, diga lo que diga, sigue y lo usa, pero lo que le
   escriba a alguien o cambie algo se pregunta. Es la barrera del turno tardío (`ENVIO_TARDE_`, envioconfirma.js) con otro motivo.
+- Si el dato llega mientras la IA piensa, frena también la herramienta de esa misma vuelta. Si el buzón no se puede leer, se frena.
 - Solo se suma lo que Juan dijo en ese turno, con él delante. Un correo, una nota, una opción armada o un trabajo por detrás no.
 - Si el trabajo falla, el dato queda en su pedido y no se repite solo. Si se cortó después de hacer algo, se le avisa.
 - Si el número del dueño lleva a otra persona, no se encola: se le avisa al dueño.

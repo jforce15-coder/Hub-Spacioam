@@ -172,6 +172,10 @@ jobs:
         # 17-dic-2026 (Decisión 078): Juan, «eso ya lo habíamos escogido, no sé qué ha pasado» (Los 4 · Carril, elegido el 14-dic y sin construir).
         run: node .github/registro-seguir.js .
 
+      - name: Forma de responder - solo lo nuevo, sin lista En cola, y lo que lleva 24 h sin avance sale en UN aviso al día con Ver, Reintentar y Cerrar
+        # 18-dic-2026 (Decisión 170): Juan, «me estás repitiendo y repitiendo el mismo texto… algunos se van quedando como en ejecución y nunca tenemos un update».
+        run: node .github/registro-quieto.js .
+
       - name: Cola de sesión - cada 3 horas los 3 proyectos más viejos que esperan a una sesión, chicos primero, sin tomar dos veces el mismo
         # 17-dic-2026 (Decisión 098): Juan, «Sí» a la sesión automática que cada 3 horas toma los 3 pedidos más viejos y los construye y une.
         run: node .github/cola-sesion.js .
@@ -455,6 +459,10 @@ jobs:
       - name: Inicio de la llamada con lecturas lentas, un número de registros no busca reserva, el encargo se lee una vez y con tope de 8 s contesta con lo que haya (dobles)
         # 25-nov: una llamada de un número de registros no abrió (error 1011): el Hub tardó 60 s en el webhook de inicio.
         run: node .github/voz-inicio-tope.js apps-script
+
+      - name: Línea sin confianza, por esa línea nadie es administrador ni huésped solo por su número (dobles)
+        # Línea de Guatemala (22-dic-2026): el número de quien llama por SIP se puede falsear. Decisión 171.
+        run: node .github/linea-sin-confianza.js apps-script
 
       - name: Ficha por adelantado, la ficha de la llamada sale en menos de 8 s aunque la Conversación del día y La lista sean lentas (dobles)
         # 2-dic-2026 (#1193): la ficha de la app tardaba 16-18 s (Jornada 4-9 s, La lista 2-7 s sin tope).

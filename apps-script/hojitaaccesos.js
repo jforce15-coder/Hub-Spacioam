@@ -5,7 +5,7 @@
    Nunca va dentro de lo de hoy (hojita.js): la app la guarda en el Llavero y pide Face ID (docs/specs/hojita-sin-internet.md).
    Por casa, y solo de su fuente:
      · wifi        red y clave de la ficha (PropiedadesInfo: wifiNet/wifiPass y sus dos alternas);
-     · permanente  el código que Epi tiene marcado permanente (es también el de emergencia, codigoEmergencia_);
+     · permanente  el código que Epi tiene marcado permanente (es también el de emergencia, Decisión 174);
      · equipo      el código del equipo de limpieza que Epi rota cada quincena: el de hoy y, si ya está, el que sigue.
    Lo que no dice qué es no sale ni se adivina: va en sin_clasificar con la casa y cuántos son. Los códigos de los huéspedes
    viven en sus conversaciones y en los trabajos de Epi (codigoAcceso): aquí no se leen.

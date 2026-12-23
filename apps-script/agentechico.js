@@ -8,6 +8,9 @@
       escalar_ (push, correo y WhatsApp) y al principal en su app, como un ROJO. Una vez por conversación y motivo cada
       CHICO_CASO_MS_. Al huésped no se le manda nada desde aquí. Lo que ese mismo turno iba a avisar después no se repite
       (chicoRojoYa_).
+      Las reglas no entienden todo, así que con la IA caída no son la red: TODO lo que Alma no pudo leer y sigue sin respuesta
+      en el segundo intento, o a los CHICO_ESPERA_MS_, avisa a una persona con su texto (chicoVigia_, cada minuto). Solo se
+      queda callado un mensaje que entero es un gracias, un ok, un saludo o un emoji amable (chicoInocente_).
    2. CHICO_SOMBRA = 1 · el agente chico mirando. En cada turno anota qué tema habría contestado o si habría subido a una
       persona, el nivel que dio la IA de hoy y cuánto tardó cada tramo. No llama a la IA, no manda nada y no guarda textos,
       nombres, códigos ni la conversación (ALMA_CHICO_SOMBRA). Robot chico_sombra { dias }: el resumen, solo lectura.
@@ -242,6 +245,17 @@ function chicoReservar_(conv, motivos, ids) {
 function chicoSoltar_(conv, motivos) {
   conCandado_(function () { var c = chicoCasoLeer_(conv); motivos.forEach(function (k) { delete c[k]; }); vSet_('chico_' + conv, JSON.stringify(c)); }, { espera: 5000, ocupado: null });
 }
+/* Push, correo y WhatsApp a quien está de turno (escalar_) y, al principal, en su app (nivel 1), igual que en un ROJO
+   (avisarRojo_): con él WhatsApp es solo conversación. → false si no salió nada. */
+function chicoEscalar_(asunto, texto, conv, app) {
+  try { escalar_(asunto, texto, { conv: conv }); }
+  catch (e) {
+    console.error('chicoEscalar_ escalar_: ' + e);
+    try { notificar_(CFG.WHATSAPP_NOCTURNO, asunto, texto, conv); } catch (e2) { console.error('chicoEscalar_ notificar_: ' + e2); return false; }
+  }
+  try { var jefe = chatPrincipal_(); if (jefe) avisoPoner_(jefe, 'huesped_espera', Object.assign({ escalado: true }, app), '', { nivel: 1, conv: conv }); } catch (e) { console.error('chicoEscalar_ app: ' + e); }
+  return true;
+}
 /* d: { conv, texto, ids, huesped, propiedad, apartamento, codigo, modo }. → true si este turno ya tiene su aviso. */
 function chicoAvisar_(d) {
   if (!chicoOn_('aviso')) return false;
@@ -255,15 +269,155 @@ function chicoAvisar_(d) {
   var texto = 'Huésped: ' + (quien || 'sin nombre') + (prop ? '\nPropiedad: ' + prop + (d.apartamento ? ' (' + d.apartamento + ')' : '') : '') + (cod ? '\nCódigo: ' + cod : '') +
     '\nMotivo: ' + motivos.map(function (k) { return CHICO_MOTIVOS_[k].dice; }).join(' · ') + '\n\nMensaje:\n' + String(d.texto || '').slice(0, 1500) +
     '\n\nEste aviso sale al llegar el mensaje, antes de que Alma conteste.';
-  try { escalar_(asunto, texto, { conv: conv }); }
-  catch (e) {
-    console.error('chicoAvisar_ escalar_: ' + e);
-    try { notificar_(CFG.WHATSAPP_NOCTURNO, asunto, texto, conv); }
-    catch (e2) { console.error('chicoAvisar_ notificar_: ' + e2); chicoSoltar_(conv, r.nuevos); return false; }   // no salió nada: el siguiente intento avisa
-  }
-  /* Al principal, en su app (nivel 1), igual que en un ROJO (avisarRojo_): con él WhatsApp es solo conversación. */
-  try { var jefe = chatPrincipal_(); if (jefe) avisoPoner_(jefe, 'huesped_espera', { propiedad: prop, escalado: true }, '', { nivel: 1, conv: conv }); } catch (e) { console.error('chicoAvisar_ app: ' + e); }
+  if (!chicoEscalar_(asunto, texto, conv, { propiedad: prop })) { chicoSoltar_(conv, r.nuevos); return false; }   // no salió nada: el siguiente intento avisa
   return true;
+}
+
+/* ── La red: lo que Alma no pudo leer ──
+   Da igual por qué falló: el límite de la cuenta, el saldo, un 5xx, el tiempo o una respuesta vacía llegan aquí como un turno
+   sin contestar. La cola de huéspedes NO espera a la fecha de regreso del límite (esa es IA_COLA, los pedidos del chat): se
+   reintenta al minuto. Las consultas sin reserva no se reintentan, y por eso esta lista tiene su propio reloj. */
+var CHICO_ESPERA_MS_ = 5 * 60000;     // sin respuesta desde que escribió: avisa aunque no haya segundo intento
+var CHICO_SEGUNDO_MS_ = 90000;        // pero si acaba de fallar por primera vez, se deja pasar su segundo intento
+var CHICO_TOMADO_MS_ = 7 * 60000;     // lo tomó una ejecución que se cortó: otra lo retoma (duran 6 min como mucho)
+var CHICO_JUNTOS_MS_ = 10 * 60000, CHICO_SUELTOS_ = 3;   // hasta 3 avisos sueltos cada 10 min; del cuarto en adelante, uno que los junta
+var CHICO_LISTA_MAX_ = 70;            // lo que cabe holgado en una propiedad; más que eso sale ya, junto
+
+/* Lo único que se queda callado con la IA caída: el mensaje ENTERO es una de estas frases o solo emojis amables. Una pregunta
+   («¿hola?») o un emoji de enojo o de ayuda no están. */
+var CHICO_INOCENTES_ = ('gracias|muchas gracias|mil gracias|ok|okay|okey|vale|listo|perfecto|entendido|ok gracias|listo gracias|perfecto gracias|gracias perfecto|' +
+  'thanks|thank you|thank you so much|thanks a lot|got it|perfect|ok thanks|ok thank you|perfect thanks|perfect thank you|obrigado|obrigada|muito obrigado|muito obrigada|ok obrigado|ok obrigada|perfeito|' +
+  'hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hola buenas|hola buen dia|hola buenos dias|hola buenas tardes|hola buenas noches|hi|hello|good morning|good afternoon|good evening|ola|oi|bom dia|boa tarde|boa noite').split('|');
+var CHICO_EMOJI_RX_ = /[\u{1F44D}\u{1F44C}\u{1F64F}\u{1F64C}\u{1F44F}\u{1F44B}\u{1F91D}\u{1F917}\u{1F60A}\u{1F642}\u{1F600}\u{1F603}\u{1F604}\u{1F601}\u{1F609}\u{1F60D}\u{1F970}\u{1F618}\u{263A}\u{2764}\u{1F9E1}\u{1F49B}\u{1F49A}\u{1F499}\u{1F49C}\u{1F90D}\u{2728}\u{1F389}\u{1F3FB}-\u{1F3FF}\u{FE0F}\u{200D}]/gu;
+/* textos: cada mensaje sin respuesta. Todos tienen que ser inocentes. */
+function chicoInocente_(textos) {
+  return textos.length > 0 && textos.every(function (t) {
+    if (!String(t || '').trim()) return false;
+    var x = chicoNorm_(t).replace(CHICO_EMOJI_RX_, ' ').replace(/[.!¡,\s]+/g, ' ').trim();
+    return !x || CHICO_INOCENTES_.indexOf(x) >= 0;
+  });
+}
+
+/* CHICO_ESPERA: { e: { conversación: [escribió, primer fallo, intentos, sin otro intento, tomado] }, i: [avisos sueltos], g: último junto }. Sin textos. */
+function chicoEsperaLeer_() {
+  var E = null; try { E = JSON.parse(PropertiesService.getScriptProperties().getProperty('CHICO_ESPERA') || 'null'); } catch (e) {}
+  E = E || {}; return { e: E.e || {}, i: E.i || [], g: E.g || 0 };
+}
+/* Con el candado ocupado, anotar se hace igual (perder una espera es peor); tomar para avisar no (soloConCandado). */
+function chicoEspera_(fn, soloConCandado) {
+  var hacer = function () {
+    var E = chicoEsperaLeer_(), ahora = Date.now(); fn(E, ahora);
+    E.i = E.i.filter(function (t) { return ahora - t < CHICO_JUNTOS_MS_; });
+    PropertiesService.getScriptProperties().setProperty('CHICO_ESPERA', JSON.stringify(E)); return true;
+  };
+  return conCandado_(hacer, { espera: 5000, ocupado: soloConCandado ? false : hacer });
+}
+function chicoNoLeyo_(conv, escribio, intentos, sinOtro) {
+  chicoEspera_(function (E, ahora) {
+    var x = E.e[conv] || [escribio || ahora, ahora, 0, 0, 0];
+    E.e[conv] = [x[0], x[1], Math.max(x[2], intentos), sinOtro || x[3] ? 1 : 0, x[4]];
+    if (Object.keys(E.e).length >= CHICO_LISTA_MAX_) E.g = 0;
+  });
+}
+function chicoResuelto_(conv) { if (conv && chicoEsperaLeer_().e[conv]) chicoEspera_(function (E) { delete E.e[conv]; }); }
+function chicoConv_(f) { var c = s_(f.v[C.conversation_id]); return s_(f.v[C.reservation_id]) || (c ? 'inq:' + c.replace(/^inq:/, '') : ''); }
+
+/* ¿Alma la iba a contestar? El mismo criterio de privado.js (fuera lo privado, la familia, el equipo y los contactos con ficha);
+   un WhatsApp sin reserva entra, salvo que el router ya lo hubiera puesto en otra ruta. */
+function chicoAtiende_(conv) {
+  var m = privadoMapas_(), fila = privadoInbox_(m)[conv] || {}, red = /^(wa|ig|fb):/.test(conv);
+  if (red) { var ruta = vGet_('waruta_' + fin8_(conv.slice(3))); if (ruta && ruta !== 'huesped' && !fila.codigo && !fila.checkin) return null; }
+  if (!privadoEsHuesped_(m, conv, red ? Object.assign({}, fila, { tipo: 'huesped' }) : fila)) return null;
+  return { fila: fila, conocido: !red || !!(fila.codigo || fila.checkin) };
+}
+/* Lo que se avisa de una espera, o null si ya no hace falta (contestada, inocente, ya avisada, apagada a mano o no es de un huésped). */
+function chicoMirar_(conv, x) {
+  var h = chicoAtiende_(conv); if (!h || autoConv_(conv).estado === 'off') return null;
+  var ms = function (m) { return new Date(m.created).getTime() || 0; }, sale = function (m) { return m.tipo !== 'guest'; };
+  var r = {}, hilo = [], msgs = null, salio = 0;
+  try { r = hiloConv_(conv); } catch (e) { console.error('chicoMirar_ hilo: ' + e); }
+  if (r.code === 200) hilo = r.hilo || [];
+  if (hilo.length) {
+    var tp = turnoPendiente_(hilo); salio = Math.max.apply(null, [0].concat(hilo.filter(function (m) { return sale(m) && !m.auto; }).map(ms)));
+    if (tp.pendiente) { msgs = tp.turno.filter(function (m) { return ms(m) >= x[0] - 120000; }); if (!msgs.length) msgs = tp.turno; }
+    else if (hilo.some(function (m) { return sale(m) && ms(m) > x[0]; })) return null;
+  }
+  if (!msgs) msgs = chicoDeLaCola_(conv, x[0]);   // el hilo no se pudo leer o todavía no trae su mensaje
+  var fotos = msgs.some(function (m) { return (m.fotos || []).length; }), textos = msgs.map(function (m) { return s_(m.texto); });
+  if (!fotos && chicoInocente_(textos)) return null;
+  var c = chicoCasoLeer_(conv);
+  if (Object.keys(c).some(function (k) { return c[k].t > salio && Date.now() - c[k].t < CHICO_CASO_MS_; })) return null;   // una persona ya sabe y nadie ha contestado desde entonces
+  return { conv: conv, conocido: h.conocido, quien: s_(h.fila.huesped) || 'sin nombre', prop: s_(h.fila.propiedad), cod: s_(h.fila.codigo), texto: textos.filter(Boolean).join('\n') || (fotos ? '(mandó una foto)' : '(mensaje sin texto)') };
+}
+function chicoFilasCola_() {
+  var sh = hoja_(CFG.TAB_COLA), n = sh.getLastRow(), de = Math.max(2, n - 499);
+  return n < 2 ? [] : sh.getRange(de, 1, n - de + 1, COLA_HEADERS.length).getValues().map(function (v, i) { return { fila: de + i, v: v }; });
+}
+function chicoDeLaCola_(conv, desde) {
+  try {
+    return chicoFilasCola_().filter(function (f) { return chicoConv_(f) === conv && new Date(f.v[C.recibido]).getTime() >= desde - 1000; })
+      .map(function (f) { var d = {}; try { d = JSON.parse(f.v[C.datos] || '{}'); } catch (e) {} return { texto: s_(f.v[C.texto]), fotos: d.fotos || [] }; });
+  } catch (e) { console.error('chicoDeLaCola_: ' + e); return []; }
+}
+/* Con la IA caída, lo que lleva 5 min en la cola sin su primer intento (muchos a la vez, o una consulta que espera el
+   automático de Hospitable) también entra. Sin la IA caída solo mira la caché. */
+function chicoAtrasados_() {
+  if (!iaCaido_()) return;
+  var ct = leerControl_(), ahora = Date.now(); if (!chicoPermite_(ct, '') || ct.horario && !ct.soloReserva && !enVentana_(new Date())) return;
+  var E = chicoEsperaLeer_().e, cabe = CHICO_LISTA_MAX_ - Object.keys(E).length, visto = {};
+  chicoFilasCola_().forEach(function (f) {
+    var t = new Date(f.v[C.recibido]).getTime(), conv = chicoConv_(f);
+    if (f.v[C.estado] !== 'pendiente' || Number(f.v[C.intentos] || 0) || !t || ahora - t < CHICO_ESPERA_MS_ || !conv || E[conv] || visto[conv]) return;
+    if (!/^($|⏳|inquiry: esperando|esperando primer)/.test(s_(f.v[C.nota])) || !chicoPermite_(ct, conv)) return;
+    visto[conv] = 1; var y = chicoCasoLeer_(conv).sin_leer; if (y && ahora - y.t < CHICO_CASO_MS_) return;
+    if (cabe-- > 0) chicoNoLeyo_(conv, t, 0, true);
+  });
+}
+function chicoPermite_(ct, conv) { return ct.toggle === 'ON' && ct.modo !== 'SOMBRA' && !(conv && ct.soloReserva && conv.toUpperCase() !== ct.soloReserva); }
+
+/* Cada minuto, después de la cola (procesarCola y procesarColaPronto). Sin esperas solo lee una propiedad y la caché. */
+function chicoVigia_() {
+  if (!chicoOn_('aviso')) return;
+  try { chicoAtrasados_(); } catch (e) { console.error('chicoAtrasados_: ' + e); }
+  var toca = function (x, ahora) { return !(x[4] && ahora - x[4] < CHICO_TOMADO_MS_) && (x[2] >= 2 || (ahora - x[0] >= CHICO_ESPERA_MS_ && (!!x[3] || ahora - x[1] >= CHICO_SEGUNDO_MS_))); };
+  var E0 = chicoEsperaLeer_().e; if (!Object.keys(E0).some(function (k) { return toca(E0[k], Date.now()); })) return;
+  var mios = {}, inicio = Date.now();
+  if (!chicoEspera_(function (E, ahora) { Object.keys(E.e).forEach(function (k) { if (toca(E.e[k], ahora)) { E.e[k][4] = ahora; mios[k] = E.e[k]; } }); }, true)) return;
+  var fuera = [], luego = [], lista = [];
+  Object.keys(mios).sort(function (a, b) { return mios[a][0] - mios[b][0]; }).forEach(function (k) {
+    if (Date.now() - inicio > 150000) return luego.push(k);   // Hospitable lento: el resto, en la próxima vuelta
+    try { var d = chicoMirar_(k, mios[k]); if (d) lista.push(d); else fuera.push(k); } catch (e) { console.error('chicoMirar_: ' + e); luego.push(k); }
+  });
+  var sueltos = [], juntos = [];
+  chicoEspera_(function (E, ahora) {
+    var libres = Math.max(0, CHICO_SUELTOS_ - E.i.filter(function (t) { return ahora - t < CHICO_JUNTOS_MS_; }).length);
+    if (lista.length > 1 && ahora - E.g >= CHICO_JUNTOS_MS_ && ahora - E.g < 2 * CHICO_JUNTOS_MS_) libres = 0;   // la caída sigue: los que esperaban turno salen juntos, no sueltos otra vez
+    sueltos = lista.slice(0, libres); juntos = lista.slice(libres);
+    if (juntos.length && ahora - E.g < CHICO_JUNTOS_MS_) { juntos.forEach(function (d) { luego.push(d.conv); }); juntos = []; }   // siguen en la lista: salen en el próximo aviso junto
+    sueltos.forEach(function () { E.i.push(ahora); }); if (juntos.length) E.g = ahora;
+    fuera.forEach(function (k) { delete E.e[k]; }); luego.forEach(function (k) { if (E.e[k]) E.e[k][4] = 0; });
+  });
+  sueltos.map(function (d) { return [d]; }).concat(juntos.length ? [juntos] : []).forEach(function (ds) {
+    var salio = chicoSinLeer_(ds);
+    if (salio) ds.forEach(function (d) { chicoReservar_(d.conv, ['sin_leer'], []); });
+    chicoEspera_(function (E) {
+      ds.forEach(function (d) { if (salio) delete E.e[d.conv]; else if (E.e[d.conv]) E.e[d.conv][4] = 0; });
+      if (!salio) { if (ds === juntos) E.g = 0; else E.i.pop(); }   // no salió nada: la próxima vuelta lo prueba otra vez
+    });
+  });
+}
+/* Un aviso de una conversación o uno que junta varias. Si se mezclan huéspedes con reserva y WhatsApp sin reserva, los segundos
+   van contados y sin su texto: quien solo ve huéspedes también lo recibe (alcance, privado.js). */
+function chicoSinLeer_(ds) {
+  var fin = '\n\nAlma no pudo leerlo ni contestar. Contesta tú.', dato = function (d) { return d.quien + (d.prop ? ' · ' + d.prop : '') + (d.cod ? ' · ' + d.cod : ''); };
+  if (ds.length === 1) {
+    var d = ds[0];
+    return chicoEscalar_('Alma no pudo leer este mensaje' + (d.prop ? ' · ' + d.prop : ''), 'Huésped: ' + d.quien + (d.prop ? '\nPropiedad: ' + d.prop : '') + (d.cod ? '\nCódigo: ' + d.cod : '') + '\n\nMensaje:\n' + d.texto.slice(0, 1500) + fin, d.conv, { propiedad: d.prop });
+  }
+  var si = ds.filter(function (d) { return d.conocido; }), no = ds.filter(function (d) { return !d.conocido; }); if (!si.length) { si = no; no = []; }
+  var largo = Math.max(40, Math.floor(2400 / si.length));
+  return chicoEscalar_('Alma no pudo leer ' + ds.length + ' conversaciones', si.map(function (d, i) { return (i + 1) + '. ' + dato(d) + '\n«' + d.texto.replace(/\s+/g, ' ').slice(0, largo) + '»'; }).join('\n\n') +
+    (no.length ? '\n\nY ' + no.length + ' por WhatsApp o redes sin reserva: ábrelas en el Hub.' : '') + '\n\nEstán esperando: Alma no pudo leerlas ni contestar. Contesta tú.', si[0].conv, { varios: ds.length });
 }
 
 /* ── Los puntos donde entra (Código.js). Ninguno puede tumbar el turno. ── */
@@ -273,28 +427,42 @@ function chicoTurno_(grupo) {
   if (!chicoOn_('aviso') && !chicoOn_('sombra')) return;
   var lider = grupo[grupo.length - 1];
   CHICO_TURNO_ = { fila: lider.fila, texto: grupo.map(function (f) { return s_(f.v[C.texto]); }).join('\n'), ids: grupo.map(function (f) { return s_(f.v[C.message_id]) || 'fila' + f.fila; }),
+    desde: Math.min.apply(null, grupo.map(function (f) { return new Date(f.v[C.recibido]).getTime() || Date.now(); })),
     recibido: Math.max.apply(null, grupo.map(function (f) { return new Date(f.v[C.recibido]).getTime() || 0; })), t0: Date.now(), aviso: false };
 }
 /* Justo antes de clasificar_. */
 function chicoAntes_(ctx) {
   var T = CHICO_TURNO_; if (!T) return;
-  T.tCtx = Date.now();
+  T.tCtx = Date.now(); if (s_(ctx.texto)) T.texto = ctx.texto;   // lo que de verdad escribió (una fila reactivada a mano no lo trae)
   try { ctx.chicoAviso = T.aviso = chicoAvisar_({ conv: ctx.resId, texto: ctx.texto, ids: T.ids, huesped: ctx.huesped, propiedad: ctx.propiedad, apartamento: ctx.apartamento, codigo: ctx.codigo, modo: ctx.modo }); } catch (e) { console.error('chicoAvisar_: ' + e); }
   if (chicoOn_('sombra')) { try { T.canal = String(ctx.canal || ''); T.dice = chicoDecidir_(ctx); } catch (e) { console.error('chicoDecidir_: ' + e); } }
   T.tIA = Date.now();
 }
 /* Justo después de clasificar_. */
 function chicoDespues_(nivel) { if (CHICO_TURNO_) { CHICO_TURNO_.nivel = String(nivel || ''); CHICO_TURNO_.tCls = Date.now(); } }
+/* claude_ no trajo nada en este turno (límite, saldo, 5xx, tiempo o respuesta vacía). */
+function chicoSinIA_() { if (CHICO_TURNO_) CHICO_TURNO_.sinIA = true; }
 /* reintentar_ con un turno sin contestar: el primer fallo ya avisa, aunque el turno no haya llegado a leer la reserva. */
-function chicoEnFallo_(f, estadoBase) {
+function chicoEnFallo_(f, estadoBase, sinOtro) {
   if (!chicoOn_('aviso') || /^esperando_/.test(String(estadoBase || ''))) return;   // esperando_*: ese caso ya se le avisó a una persona o ya tiene respuesta
   try {
-    var T = CHICO_TURNO_ && CHICO_TURNO_.fila === f.fila ? CHICO_TURNO_ : null, conv = s_(f.v[C.reservation_id]); if (!conv) return;
-    var ct = leerControl_(); if (ct.toggle !== 'ON') return;
-    var otra = ct.soloReserva && conv.toUpperCase() !== ct.soloReserva;   // modo prueba: el resto va en SOMBRA
-    var ya = chicoAvisar_({ conv: conv, texto: T ? T.texto : f.v[C.texto], ids: T ? T.ids : [s_(f.v[C.message_id]) || 'fila' + f.fila], huesped: s_(f.v[C.huesped]), modo: otra ? 'SOMBRA' : ct.modo });
-    if (T && ya) T.aviso = true;
+    var T = CHICO_TURNO_ && CHICO_TURNO_.fila === f.fila ? CHICO_TURNO_ : null, conv = chicoConv_(f); if (!conv) return;
+    if (T) T.fallo = true;
+    var ct = leerControl_(); if (!chicoPermite_(ct, conv)) return;   // modo prueba: el resto va en SOMBRA
+    var ya = chicoAvisar_({ conv: conv, texto: T ? T.texto : f.v[C.texto], ids: T ? T.ids : [s_(f.v[C.message_id]) || 'fila' + f.fila], huesped: s_(f.v[C.huesped]), modo: ct.modo });
+    if (ya) { if (T) T.aviso = true; return chicoResuelto_(conv); }
+    chicoNoLeyo_(conv, T ? T.desde : new Date(f.v[C.recibido]).getTime(), Number(f.v[C.intentos] || 0) + 1, sinOtro);   // las reglas no lo reconocen: la red (chicoVigia_)
   } catch (e) { console.error('chicoEnFallo_: ' + e); }
+}
+/* Cómo terminó el turno: lo que se cerró sin contestar por culpa de la IA y no se reintenta entra a la red; lo demás sale de ella. */
+function chicoCierreRed_(T, lider) {
+  if (T.fallo || !chicoOn_('aviso')) return;
+  try {
+    var estado = s_(lider.v[C.estado]), nota = s_(lider.v[C.nota]), consulta = !s_(lider.v[C.reservation_id]);
+    var perdido = (consulta && estado === 'omitido' && (T.sinIA || nota === 'inquiry sin conversación')) || (estado === 'borrador' && T.sinIA && /retenido por QA/.test(nota));
+    if (perdido) chicoEnFallo_(lider, '', true);
+    else if (estado !== 'pendiente' || /^equipo gestionando/.test(nota)) chicoResuelto_(chicoConv_(lider));
+  } catch (e) { console.error('chicoCierreRed_: ' + e); }
 }
 /* avisarRojo_: si este mismo mensaje ya avisó, el ROJO no repite push, correo ni WhatsApp. Se abre el caso con sus opciones,
    como siempre, y del acceso sale solo lo que el primer aviso no traía. → true si ya quedó atendido aquí. */
@@ -316,7 +484,8 @@ function chicoRojoAnotar_(ctx) {
 var CHICO_SOMBRA_TAB_ = 'ALMA_CHICO_SOMBRA', CHICO_SOMBRA_MAX_ = 4000;
 var CHICO_SOMBRA_CAB_ = ['fecha', 'canal', 'tema', 'haria', 'motivo', 'nivel', 'estado', 'aviso', 'espera_s', 'contexto_ms', 'reglas_ms', 'ia_ms', 'resto_ms'];
 function chicoCierre_(lider) {
-  var T = CHICO_TURNO_; CHICO_TURNO_ = null;
+  var T = CHICO_TURNO_; if (T) chicoCierreRed_(T, lider);
+  CHICO_TURNO_ = null;
   if (!T || !T.dice || !chicoOn_('sombra')) return;
   try {
     var estado = s_(lider.v[C.estado]); if (estado === 'pendiente') return;   // se va a reintentar: cuenta una vez, al terminar

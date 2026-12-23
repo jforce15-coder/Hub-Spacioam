@@ -859,7 +859,8 @@ function procesarColaPronto() {
   cupoCanal_('Huéspedes'); cupoFuncion_('procesarColaPronto');
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'procesarColaPronto').forEach(t => ScriptApp.deleteTrigger(t));
   if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return;   // Hub apagado tras el corte: no atiende la cola aunque un webhook lo despierte (trasladocorte.js)
-  procesarColaNucleo_();   // solo la cola: el mantenimiento lo hace el disparador de cada minuto
+  try { procesarColaNucleo_(); }   // solo la cola: el mantenimiento lo hace el disparador de cada minuto
+  finally { if (typeof chicoVigia_ === 'function') chicoVigia_(); }
 }
 
 /* ═══════════════════════════════ 2. COLA (cada minuto) ═══════════════════════════════ */
@@ -880,6 +881,7 @@ function procesarCola() {
   /* Cada paso dice su nombre (cupoFuncion_): «Uso» muestra cuánto gasta cada uno (cupo.js, por función). */
   cupoFuncion_('enviarPropios_'); try { enviarPropios_(); } catch (e) { console.error('enviarPropios_: ' + e); }
   cupoFuncion_('procesarColaNucleo_'); try { procesarColaNucleo_(); } catch (e) { console.error('procesarColaNucleo_: ' + e); }
+  cupoFuncion_('chicoVigia_'); try { if (typeof chicoVigia_ === 'function') chicoVigia_(); } catch (e) { console.error('chicoVigia_: ' + e); }   // lo que Alma no pudo leer avisa a una persona (agentechico.js); sin esperas solo lee una propiedad y la caché
   cupoFuncion_('usoLuegoVolcar_'); try { usoLuegoVolcar_(); } catch (e) { console.error('usoLuegoVolcar_: ' + e); }   // el uso de la IA de la voz rápida, a la hoja (vozfluida.js)
   cupoFuncion_('recibosVolcar_'); try { recibosVolcar_(); } catch (e) { console.error('recibosVolcar_: ' + e); }   // los recibos de cada pedido a la secretaria, a la hoja (recibos.js)
   cupoFuncion_('opWaProcesar_'); try { opWaProcesar_(); } catch (e) { console.error('opWaProcesar_: ' + e); }   // respaldo si el disparador de 20 s no corrió
@@ -2487,8 +2489,10 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
       system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] }));
   let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
-  if (r.getResponseCode() !== 200) { console.error('Claude ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300)); return ''; }
-  return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  const sale = r.getResponseCode() === 200 ? (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('') : '';
+  if (!sale.trim() && typeof chicoSinIA_ === 'function') chicoSinIA_();   // el turno del huésped se quedó sin IA (agentechico.js)
+  if (r.getResponseCode() !== 200) console.error('Claude ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+  return sale;
 }
 
 
@@ -2766,7 +2770,7 @@ function tipoCorreo_(asunto) {
   if (/SIN ATENDER/i.test(a)) return 'sin_atender';
   if (/código de emergencia enviado/i.test(a)) return 'codigo';
   if (/sin código/i.test(a)) return 'sin_codigo';
-  if (/ROJO|necesita a una persona/i.test(a)) return 'urgente';
+  if (/ROJO|necesita a una persona|Alma no pudo leer/i.test(a)) return 'urgente';
   if (/retenido/i.test(a)) return 'retenido';
   if (/borrador/i.test(a)) return 'borrador';
   if (/seguimiento/i.test(a)) return 'seguimiento';
@@ -4553,6 +4557,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
     (occ.libre === true ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.' : occ.libre === false ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches YA ESTÁN RESERVADAS (ya se le avisó). Nunca digas que se revisará la disponibilidad.' : '') +
     '\n\nFICHA:\n' + ficha + '\n\nBASE DE CONOCIMIENTO:\n' + kb + '\n\nMENSAJE DEL HUÉSPED:\n' + pregunta, 0);
   let ev = null; try { ev = hor ? { hay_pregunta: true, puede_responder: true, pregunta: 'pide ' + (HORARIO_NOMBRE_[hor.tipo] || hor.tipo), respuesta: (!prog && !segInq ? horarioSaludo_(hor.idioma, base.huesped) + '\n\n' : '') + hor.texto, idioma: hor.idioma } : JSON.parse(String(evalTxt).match(/\{[\s\S]*\}/)[0]); } catch (e) { }
+  if (!ev && typeof chicoSinIA_ === 'function') chicoSinIA_();   // contestó algo que no se entiende: igual que si no contestara
   const previo = segInq;
   /* Quiere reservar: nunca queda como «sin pregunta»; se responde cómo reservar (solo, o al final de la respuesta). Con un
      pedido de horario no: «para confirmar, toca Reservar» sonaría a que el horario pedido quedó aceptado. */

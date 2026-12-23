@@ -74,7 +74,7 @@ var CUATRO_OBJ_MAX_ = 280, CUATRO_NOTA_MAX_ = 500, CUATRO_PASO_MAX_ = 120, CUATR
    muestra en errores_por_sitio con «salió de la pantalla». */
 var CUATRO_SITIOS_SALIDA_ = ['airbnb.com'];
 function cuatroRiesgoSalida_(url) {
-  var m = String(url || '').match(/^https?:\/\/([^\/?#:@]+)/i), h = m ? m[1].toLowerCase().replace(/\.$/, '') : '';
+  var m = String(url || '').match(/^https?:\/\/(?:[^\/?#@]*@)?([^\/?#:@]+)/i), h = m ? m[1].toLowerCase().replace(/\.$/, '') : '';
   return !!h && CUATRO_SITIOS_SALIDA_.some(function (d) { return h === d || h.slice(-(d.length + 1)) === '.' + d; });
 }
 var CUATRO_SIN_AVANCE_MIN_ = 10, CUATRO_NEGADOS_MAX_ = 3, CUATRO_PASO_USD_MAX_ = 50;

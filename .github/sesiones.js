@@ -652,7 +652,7 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const mv = c.sesReencolar_(s, latF, t + 21000);
   ok(mv.length === 1 && mv[0].id === e5.pid && s.roles.navegador.pasos[0].ap === 'ipad', 'su «abrir» pasa ya al iPad (sin esperar los 120 s)');
   /* 3) sitio con riesgo de salida */
-  ok(c.cuatroRiesgoSalida_('https://www.airbnb.com/hosting') && c.cuatroRiesgoSalida_('https://es.airbnb.com/x') && !c.cuatroRiesgoSalida_('https://notairbnb.com/') && !c.cuatroRiesgoSalida_('https://airbnb.com.ejemplo.test/'), 'airbnb.com y sus subdominios tienen riesgo de salida; un parecido, no');
+  ok(c.cuatroRiesgoSalida_('https://www.airbnb.com/hosting') && c.cuatroRiesgoSalida_('https://es.airbnb.com/x') && !c.cuatroRiesgoSalida_('https://notairbnb.com/') && !c.cuatroRiesgoSalida_('https://airbnb.com.ejemplo.test/') && !c.cuatroRiesgoSalida_('https://airbnb.com@ejemplo.test/'), 'airbnb.com y sus subdominios tienen riesgo de salida; un parecido, no');
   s = c.sesNuevo_();
   c.sesEncolar_(s, t, 'navegador', paso('abrir', { url: 'https://www.airbnb.com/hosting' }), 'a1', 'iphone');
   c.sesEncolar_(s, t, 'buscador', c.sesValidarPaso_('buscador', 'abrir', { url: 'https://www.example.com/' }).paso, 'a2', 'iphone');

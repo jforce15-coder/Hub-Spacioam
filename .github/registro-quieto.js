@@ -60,16 +60,19 @@ if (elegir) {
     { id: 'mp3', nombre: 'Voz más grave', origen: 'app_claudio', estado: 'en trabajo', actualizado: ahora - 26 * H, ajustes: [] },
     { id: 'p4', nombre: 'Algo reciente', origen: 'sesion_claude_code', estado: 'en trabajo', quien_espera: 'sesión', actualizado: ahora - 2 * H, ajustes: [] }
   ];
-  const avisos = [], claude = [], cierre = [];
+  const avisos = [], claude = [], cierre = []; let rechaza = false;
   Object.assign(ctx, {
     microFilasTodas_: () => filas.map(f => JSON.parse(JSON.stringify(f))), chatPrincipal_: () => ({ email: 'juan@x', nombre: 'Juan' }),
-    vozAvisoPoner_: (adm, texto, id, o) => avisos.push({ texto, id, o }),
+    vozAvisoPoner_: (adm, texto, id, o) => (rechaza ? null : avisos.push({ texto, id, o })),
     paraClaudeCrear_: (adm, inp) => { claude.push(inp); return { ok: true }; },
     colaSesionGuardar_: (id, cambiar) => { const f = filas.find(x => x.id === id); if (f && cambiar(f)) f.guardado = true; },
-    regCierreAplicar_: (l, tanda, P, o) => { cierre.push({ l, tanda, o }); return l.length; }
+    regCierreAplicar_: (l, tanda, P, o) => { cierre.push({ l, tanda, o }); return l.length; },
+    candadoTomar_: () => () => {}
   });
   const r0 = X('regQuietoRevisar_({ ensayo: true, ahora: ' + ahora + ' })');
   ok(r0.quietos === 3 && !avisos.length && !mem.RQZ_DIA, '2 · el ensayo cuenta 3 y no avisa ni marca el día');
+  rechaza = true; const rn = X('regQuietoRevisar_({ ahora: ' + ahora + ' })'); rechaza = false;
+  ok(rn.no_puesto && !mem.RQZ_DIA && !mem.RQZ_AVISADOS, '2 · si el aviso no quedó puesto, no marca el día ni lo avisado (lo intenta la hora siguiente)');
   const r1 = X('regQuietoRevisar_({ ahora: ' + ahora + ' })');
   ok(r1.quietos === 3 && avisos.length === 1 && /^rq:q/.test(avisos[0].id) && avisos[0].o.tipo === 'proyecto_quieto', '2 · UN aviso proyecto_quieto con los 3');
   ok(/^Sin avance en 24 h: «Carril de Los 4» y 2 más\./.test(avisos[0].texto) && avisos[0].o.titulo === 'Sin avance en 24 h' && avisos[0].o.contexto && avisos[0].o.contexto.pasaba, '2 · dice «Sin avance en 24 h: X y N más», con su contexto (' + avisos[0].texto + ')');

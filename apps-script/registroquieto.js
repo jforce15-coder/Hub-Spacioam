@@ -55,12 +55,15 @@ function regQuietoRevisar_(o) {
   var avisados = regQuietoProp_(P, RQZ_AVISADOS_), quietos = regQuietoElegir_(microFilasTodas_(), ahora, avisados, RQZ_HORAS_);
   var out = { ok: true, ensayo: !!o.ensayo, quietos: quietos.length, lista: quietos.slice(0, RQZ_LISTA_MAX_).map(function (x) { return { id: x.id, nombre: x.nombre, horas: x.horas }; }) };
   if (o.ensayo) return out;
-  P.setProperty(RQZ_DIA_, hoy);
-  if (!quietos.length) return out;
+  if (!quietos.length) { P.setProperty(RQZ_DIA_, hoy); return out; }
   var tanda = 'q' + ahora.toString(36), toma = quietos.slice(0, RQZ_LISTA_MAX_);
   var jefe = chatPrincipal_(); if (!jefe) return out;
-  avisoPoner_(jefe, 'proyecto_quieto', { nombres: toma.map(function (x) { return x.nombre; }), total: quietos.length, dias: Math.max(1, Math.floor(quietos[0].horas / 24)), enlace: REG_PAGINA_ },
+  /* Solo se marca «ya avisé» (el día y lo avisado) si el aviso de verdad quedó puesto (avisoPonerPuesto_): si no quedó, la
+     Rutina lo vuelve a intentar la hora siguiente, sin IA. */
+  var ap = avisoPonerPuesto_(jefe, 'proyecto_quieto', { nombres: toma.map(function (x) { return x.nombre; }), total: quietos.length, dias: Math.max(1, Math.floor(quietos[0].horas / 24)), enlace: REG_PAGINA_ },
     'rq:' + tanda, { nivel: 2, contexto: { pasaba: 'Llevan más de 24 h sin avance y nadie te había avisado.' } });
+  if (!ap.puesto) { out.no_puesto = true; return out; }
+  P.setProperty(RQZ_DIA_, hoy);
   /* Lo avisado no vuelve a salir hasta que se mueva; la tanda guarda qué ids toman Reintentar y Cerrar. */
   toma.forEach(function (x) { avisados[x.id] = x.desde; });   // lo que no cupo sale mañana
   var ks = Object.keys(avisados); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(function (k) { delete avisados[k]; });
@@ -76,9 +79,15 @@ function regQuietoRevisar_(o) {
 function regQuietoResponder_(adm, avisoId, opcion) {
   if (opcion !== 'Reintentar' && opcion !== 'Cerrar') return null;
   var m = /^rq:(q[a-z0-9]{3,20})$/.exec(String(avisoId || '')); if (!m) return null;
-  var P = PropertiesService.getScriptProperties(), t = regQuietoProp_(P, RQZ_TANDAS_P_), tanda = t[m[1]];
+  /* Un solo toque: la tanda se toma con el candado y se borra antes de actuar, así dos toques a la vez no reintentan ni cierran
+     dos veces. El candado se suelta antes de cerrar (regCierreAplicar_ toma el suyo). */
+  var P = PropertiesService.getScriptProperties(), soltar = null, tanda = null;
+  try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: 'Estoy ocupada; tócalo otra vez en un momento.' }; }
+  try {
+    var t = regQuietoProp_(P, RQZ_TANDAS_P_); tanda = t[m[1]];
+    if (tanda && (tanda.ids || []).length) { delete t[m[1]]; P.setProperty(RQZ_TANDAS_P_, JSON.stringify(t)); }
+  } finally { try { if (soltar) soltar(); } catch (e) {} }
   if (!tanda || !(tanda.ids || []).length) return { ok: false, error: 'Ese aviso ya se atendió.' };
-  delete t[m[1]]; P.setProperty(RQZ_TANDAS_P_, JSON.stringify(t));   // un solo toque: no se reintenta ni se cierra dos veces
   if (opcion === 'Cerrar') {
     var n = regCierreAplicar_(tanda.ids.map(function (id) { return { id: id, motivo: 'llevaba más de 24 h sin avance' }; }), m[1], P, { texto: 'Juan lo cerró', sinAviso: true });
     return { ok: true, dice: n ? 'Cerré ' + n + (n === 1 ? ' proyecto' : ' proyectos') + '. Si alguno no estaba terminado, en Proyectos puedes reabrirlo.' : 'Ya estaban cerrados.' };

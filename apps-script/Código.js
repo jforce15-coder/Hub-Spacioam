@@ -3956,6 +3956,7 @@ function hubApi_(body) {
       case 'progreso_reintentar': return json_(progresoReintentarApi_(ses, body));        // { id: "mo:<id>" } → Reintentar un video del Estudio atorado, solo el principal (progreso.js · motion.js)
       case 'progreso_visto': return json_(progresoVistoApi_(ses, body));                   // { id } → Juan tocó un fijado ya en su app: se quita de la Isla (progreso.js)
       case 'resumen_isla': return json_(resumenIslaApi_(ses, body));                      // El Resumen de la isla { visto? }: el vigente (8 y 18 h, callado) o null, solo el principal (resumenisla.js, Decisión 154)
+      case 'hojita': return json_(hojitaApi_(ses, body));                                  // Lo de hoy en el teléfono { hash?, solo? } o { que: 'accesos', sobre }: solo el principal, apagado de fábrica (hojita.js · hojitaaccesos.js, Decisión 173)
       case 'proyectosVer': return json_(regVerApi_(ses, body));                            // Registro de proyectos { todos }: por esfera, área y proyecto, solo el principal (registro.js · alma/proyectos.html)
       case 'claudioHilo': return json_(claudioHiloApi_(ses, body));                         // Hilo de Claudio: chat de Desarrollo, acciones y estado de cada trabajo, solo el principal (claudioacciones.js)
       case 'claudioEscribir': return json_(claudioEscribirApi_(ses, body));                 // Hilo de Claudio { texto }: un turno de Claudio por escrito (claudioacciones.js)
@@ -6601,6 +6602,7 @@ function dsBotApi_(body) {
       case 'temas_ver': return json_(temasVerRobot_(body));   // los últimos temas del principal { n } o uno con su hilo { id }; solo lectura (temas.js)
       case 'tema_separar': return json_(temaSepararRobot_(body));   // { de, titulo, desde, hasta?, buscar?, aplicar? }: un hilo que cayó en otro tema pasa a uno propio; sin aplicar solo muestra el plan (temas.js)
       case 'momentos_hoy': return json_(momentosHoyRobot_({}));   // los momentos de la conversación de hoy, cuántas personas, llamadas y costo; solo lectura (momentos.js, #1102 T4)
+      case 'hojita_accesos_cuantos': return json_(hojitaAccesosCuantos_());   // cuántas personas pueden pedir los accesos en el teléfono: solo el número (hojitaaccesos.js)
       case 'momentos_pasar': return json_(momentosHoyRobot_({ pasar: true }));   // corre la pasada de momentos ya (no manda nada; cuenta para el tope) y devuelve lo de momentos_hoy
       case 'temas_movidos': return json_(torRobot_(body));   // { dias ≤ 14 }: lo que la reclasificación de la noche movió o ligó, y si se deshizo; solo lectura (temasorden.js, #1102 T6)
       case 'temas_salud': return json_(temasSaludRobot_(body));   // { dias ≤ 7 }: por canal, filas del principal con y sin tema, y el material suelto que abrió un tema nuevo; solo números (temas.js)
@@ -6747,10 +6749,18 @@ function vSet_(k, v) {
    El login (Apps Script de «Control de usuarios») firma la sesión. Aquí se comprueba con su acción verify
    y se guarda 1 hora en caché (10 min si es inválida). Devuelve el perfil vigente o null. */
 const LOGIN_URL_ = 'https://script.google.com/macros/s/AKfycbyX_ON7wF0Logs2EfL-K13MJXPDAGADWizVxJt_DP2ZAvSscS1qirYeZYOP5n-zfhnO/exec';
+function sesionClave_(session) { return 'ses_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(session))).slice(0, 40); }
+/* La sesión comprobada ahora mismo, sin lo guardado en la última hora (accesos en el teléfono, hojitaaccesos.js).
+   Decisión 173 (docs/decisiones/173-lo-de-hoy-en-el-telefono.md) */
+function sesionFresca_(session) {
+  session = String(session || ''); if (session.indexOf('.') < 1 || session.length > 4000) return null;
+  CacheService.getScriptCache().remove(sesionClave_(session));
+  return sesionLogin_(session);
+}
 function sesionLogin_(session) {
   session = String(session || ''); if (session.indexOf('.') < 1 || session.length > 4000) return null;
   const cache = CacheService.getScriptCache();
-  const k = 'ses_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, session)).slice(0, 40);
+  const k = sesionClave_(session);
   let hit = cache.get(k);
   if (hit) { try { return hit === '-' ? null : JSON.parse(hit); } catch (e) {} }
   /* Al abrir el Hub salen muchas llamadas a la vez: solo la primera consulta al login, las demás esperan su resultado. */
@@ -6798,7 +6808,7 @@ function sesionLocal_(session) {
     if (dif !== 0) return null;
     const d = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(cuerpo + '==='.slice((cuerpo.length + 3) % 4))).getDataAsString());
     if (!d || !d.e || !d.exp || d.exp < Date.now()) return null;
-    return d.p && d.p.email ? d.p : { email: d.e, nombre: d.n || '', apps: d.apps || {} };
+    return Object.assign({}, d.p && d.p.email ? d.p : { email: d.e, nombre: d.n || '', apps: d.apps || {} }, { firma_local: true });   // firma_local: el login no contestó; los accesos en el teléfono no la aceptan (hojitaaccesos.js)
   } catch (e) { console.warn('sesionLocal_: ' + e); return null; }
 }
 /* Última vez que se entró con sesión y con la llave antigua: sirve para saber cuándo se puede apagar la llave. */

@@ -890,7 +890,8 @@ function cuatroHerramienta_(adm, inp) {
    derecha) le pregunta a Juan qué ayuda quiere y manda { pagina: { modo, url, titulo, que } } por cuatroApi_ con su sesión de
    principal: su toque es su canal. Modos: rellenar (sus datos en los campos; nunca contraseñas, códigos, llaves ni tarjeta,
    y nada se envía ni se paga sin su sí), navegar (encontrar y mostrar lo que busca), trabajar (se quedan con su
-   instrucción), explicar (la página en simple) y falta (qué le falta para terminar el trámite). Los 4 abren la misma
+   instrucción), explicar (la página en simple), falta (qué le falta para terminar el trámite) y, según la situación de
+   la página, comparar y barato (una compra), mejores (una búsqueda) y resumir (algo que analizar). Los 4 abren la misma
    página en su propia pestaña: nunca la sesión ni la pestaña de Juan. Decisión 079. ── */
 var CUATRO_L_PAGINA_ = {
   rellenar: { obj: 'Rellenar el formulario de ', pide: false, regla: 'Rellena con la Ficha de mis datos de este contexto y con lo que Juan dio; lo que falte, y cualquier clave o dato de tarjeta, queda como «Te toca a ti». No envíes ni pagues: déjalo listo y pide su sí. En tu resumen di qué campos llenaste y de qué fuente, sin repetir los valores: Juan los ve en la página.' },
@@ -898,6 +899,14 @@ var CUATRO_L_PAGINA_ = {
   trabajar: { obj: 'Desde ', pide: true, regla: 'Trabaja con la instrucción de Juan; nada se envía, se paga ni se borra sin su sí.' },
   explicar: { obj: 'Explicarle a Juan en simple ', pide: false, regla: 'Lee la página y explícala en 3 a 5 líneas simples: qué es, qué pide y qué sigue.' },
   falta: { obj: 'Decirle a Juan qué le falta para terminar el trámite de ', pide: false, regla: 'Revisa los pasos del trámite en esa página y di en una lista corta qué ya está y qué falta, sin enviar nada.' },
+  /* La Tarjeta de ayuda inteligente (Juan, 20-dic-2026: «tiene que ser una tarjeta inteligente que se adapte a la búsqueda y
+     al objetivo del usuario… si es una búsqueda de productos, si estamos haciendo un trámite, si estamos buscando algo, si
+     estamos analizando algo, debería darnos diferentes opciones»). La app reconoce la situación de la página (compra,
+     trámite, búsqueda o análisis; alma-app Alma/Los4AyudaReglas.swift) y ofrece estos usos según ella. Decisión 079 */
+  comparar: { obj: 'Comparar los productos de ', pide: false, regla: 'Compara los productos u opciones de esa página: precio total con envío, opiniones, entrega y lo que Juan pidió. Deja las 3 mejores en una tabla corta con la que recomiendas primero y por qué. No agregues al carrito ni compres.' },
+  barato: { obj: 'Buscar más barato lo que Juan ve en ', pide: false, regla: 'Busca el mismo producto en otras tiendas confiables y di dónde sale más barato con envío incluido, con su enlace. No compres ni abras cuentas.' },
+  mejores: { obj: 'Elegir las mejores opciones de la búsqueda en ', pide: false, regla: 'Revisa los resultados de esa página y deja las 3 mejores para lo que Juan busca, numeradas, con una línea de por qué cada una y su enlace.' },
+  resumir: { obj: 'Resumir y analizar ', pide: false, regla: 'Lee la página y saca lo importante: 3 a 5 puntos con las cifras clave, qué cambió o qué llama la atención, y una conclusión en una línea. Si hay tablas o gráficas, dilas en palabras.' },
   /* La tarea compuesta de la Pregunta de Los 4 (Juan, 17-dic-2026: «si digo quiero hacer el trámite de la nacionalidad ya es
      una tarea compuesta, no una navegación, y la ejecutamos como la estamos haciendo ahora»): sin página; el pedido es lo
      que Juan dijo. La app la clasifica (alma-app Alma/Los4ToqueReglas.swift). */
@@ -933,7 +942,7 @@ function cuatroTramiteDicho_(adm, texto, origen, ctxAlma, especialista) {
 function cuatroPaginaPedir_(adm, pg) {
   pg = pg && typeof pg === 'object' ? pg : {};
   var m = CUATRO_L_PAGINA_[String(pg.modo || '')], url = String(pg.url || '').trim(), que = String(pg.que || '').replace(/\s+/g, ' ').trim();
-  if (!m) return { ok: false, error: 'modo: rellenar, navegar, trabajar, explicar, falta o tarea.' };
+  if (!m) return { ok: false, error: 'modo: rellenar, navegar, trabajar, explicar, falta, comparar, barato, mejores, resumir o tarea.' };
   if (m.sinPagina) url = '';
   else if (!/^https:\/\/[^\s]{4,}$/.test(url) || url.length > 600) return { ok: false, error: 'Falta la página (una dirección https).' };
   if (m.pide && que.length < 4) return { ok: false, error: 'Dime qué buscas o qué quieres que hagan.' };

@@ -177,7 +177,10 @@ var MENSAJE_ACCION_ = {
   /* Pago de tarjetas (tarjetas.js): el aviso trae «Ya pagué <banco>» por tarjeta en su contexto; esto es por si llega sin él.
      Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
   tarjetas_pago: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, { texto: 'Ya pagué todas' }, MENSAJE_LUEGO_],
-  tarjetas_error: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, MENSAJE_LUEGO_]
+  tarjetas_error: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* Lo que alguien estaba haciendo y lleva 24 h sin avance (registroquieto.js): Reintentar y Cerrar los hace regQuietoResponder_.
+     Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md) */
+  proyecto_quieto: [{ texto: 'Ver', ir: true, recomendada: true }, { texto: 'Reintentar' }, { texto: 'Cerrar' }]
 };
 /* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las cuatro
    listas (MENSAJE_ACCION_, MENSAJE_PROGRESO_, MENSAJE_RESUMEN_ o esta): lo revisa .github/notif-ajustes.js (bloque 14). */
@@ -363,6 +366,9 @@ function mensajeResponder_(ses, b) {
     if (!r.ok) return r;
     r.respuesta = r.dice;
   }
+  /* «Reintentar» o «Cerrar» del aviso «Sin avance en 24 h» (registroquieto.js; Decisión 170). */
+  var rq = a.tipo === 'proyecto_quieto' && typeof regQuietoResponder_ === 'function' ? regQuietoResponder_(adm, a.id, out.opcion) : null;
+  if (rq) { if (!rq.ok) return rq; r = { respuesta: rq.dice }; }
   /* «Ya pagué …» del aviso de tarjetas (tarjetas.js): deja de recordar esa tarjeta hasta el estado de cuenta siguiente. */
   if (a.tipo === 'tarjetas_pago' && typeof tarjYaPague_ === 'function' && /^\s*ya pagu[eé]/i.test(out.opcion || out.texto)) {
     if (typeof tarjEsPrincipal_ === 'function' && !tarjEsPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal marca sus tarjetas.' };

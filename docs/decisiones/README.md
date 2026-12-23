@@ -205,4 +205,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 166 | [Toda decisión trae sus opciones, y lo que no se puede decidir es una notificación](166-toda-decision-con-opciones.md) (cambia en parte la 075 y completa la 091) | vigente |
 | 169 | [Los rótulos sobre el cielo del inicio se quedan como están](169-rotulos-del-inicio-como-estan.md) | vigente |
 | 168 | [Las reseñas difíciles se responden solas: agradecen, dicen que ya tomamos medidas y nunca se disculpan](168-resenas-dificiles-se-responden-solas.md) (cambia en parte la 113) | vigente |
-| 170 | [Las conversaciones se hablan entre sí: el dato que llega después se suma al pedido en proceso](170-las-conversaciones-se-hablan.md) (completa la 070) | vigente |
+| 171 | [Las conversaciones se hablan entre sí: el dato que llega después se suma al pedido en proceso](171-las-conversaciones-se-hablan.md) (completa la 070) | vigente |
+| 170 | [Nada se queda callado 24 h: un aviso al día con lo que lleva 24 h sin avance](170-nada-se-queda-callado-24-h.md) | vigente |

@@ -172,6 +172,10 @@ jobs:
         # 17-dic-2026 (Decisión 078): Juan, «eso ya lo habíamos escogido, no sé qué ha pasado» (Los 4 · Carril, elegido el 14-dic y sin construir).
         run: node .github/registro-seguir.js .
 
+      - name: Forma de responder - solo lo nuevo, sin lista En cola, y lo que lleva 24 h sin avance sale en UN aviso al día con Ver, Reintentar y Cerrar
+        # 18-dic-2026 (Decisión 170): Juan, «me estás repitiendo y repitiendo el mismo texto… algunos se van quedando como en ejecución y nunca tenemos un update».
+        run: node .github/registro-quieto.js .
+
       - name: Cola de sesión - cada 3 horas los 3 proyectos más viejos que esperan a una sesión, chicos primero, sin tomar dos veces el mismo
         # 17-dic-2026 (Decisión 098): Juan, «Sí» a la sesión automática que cada 3 horas toma los 3 pedidos más viejos y los construye y une.
         run: node .github/cola-sesion.js .
@@ -1552,7 +1556,7 @@ jobs:
         run: node .github/segundo-plano-salida.js apps-script
 
       - name: Las conversaciones se hablan entre sí - el dato de una segunda llamada se suma al pedido que sigue por detrás, un pedido nuevo o terminado sigue su camino, nadie ve los de otro y nada se pierde (dobles)
-        # 23-dic-2026: Juan dio el número del apartamento en una segunda llamada y Alma no sabía de qué hablaba (Decisión 170).
+        # 23-dic-2026: Juan dio el número del apartamento en una segunda llamada y Alma no sabía de qué hablaba (Decisión 171).
         run: node .github/complementos.js apps-script
 
       - name: Lo que sigue por detrás usa las herramientas del turno (la caché de la llamada sirve)

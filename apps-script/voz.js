@@ -925,7 +925,7 @@ function vozInicio_(b) {
       else if (cr) { ficha += '\n\n' + cr.bloque; paraRapida += '\n\n' + cr.bloque; }
       pasos.jornada = Date.now() - t1;
       if (admI && sigue('memoria')) ficha += mide('memoria', function () { return mfBloque_(admI); });   // memoria fresca: las últimas 5 llamadas del principal (memoriafresca.js)
-      if (admI) { try { ficha += mide('pedidos', function () { return complFicha_(admI); }); } catch (e) { console.error('complFicha_: ' + e); } }   // sus últimos pedidos por detrás, de la caché. Decisión 170 (docs/decisiones/170-las-conversaciones-se-hablan.md)
+      if (admI) { try { ficha += mide('pedidos', function () { return complFicha_(admI); }); } catch (e) { console.error('complFicha_: ' + e); } }   // sus últimos pedidos por detrás, de la caché. Decisión 171 (docs/decisiones/171-las-conversaciones-se-hablan.md)
       if (admI && typeof amanoFicha_ === 'function' && sigue('amano')) { try { var am = mide('amano', function () { return amanoFicha_(admI); }); ficha += am; paraRapida += am || ''; } catch (e) { console.error('amanoFicha_: ' + e); } }   // A la mano: lo cercano, ya preparado (amano.js)
       if (admI && typeof fluidaFichaGuardar_ === 'function') fluidaFichaGuardar_(admI, paraRapida);   // solo la caché: la lee cada turno de calleRapida
     } catch (e) { console.error('contextoReciente_: ' + e); }

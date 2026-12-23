@@ -293,7 +293,7 @@ function calleRapidaNucleo_(ses, b) {
   var sTipo = solicitudTipo_(texto), camino = fluidaDecide_(texto, sTipo.tipo); paso('decide');   // el tipo, una vez (Jev primero; solicitudtipo.js)
   ms.tipo = sTipo.tipo; ms.portero = sTipo.por; if (sTipo.ms != null) ms.jev_ms = sTipo.ms;
   if (camino !== 'rapida') return pasar(camino === 'hacer' ? 'hacer' : 'leer', camino);
-  if (typeof complPuede_ === 'function' && complPuede_(adm, pedido)) return pasar('hacer', 'puede completar un pedido en proceso', !b.especulativo);   // la secretaria sí lo puede sumar (complementos.js). Decisión 170 (docs/decisiones/170-las-conversaciones-se-hablan.md)
+  if (typeof complPuede_ === 'function' && complPuede_(adm, pedido)) return pasar('hacer', 'puede completar un pedido en proceso', !b.especulativo);   // la secretaria sí lo puede sumar (complementos.js). Decisión 171 (docs/decisiones/171-las-conversaciones-se-hablan.md)
   /* Las preguntas instantáneas (ruta, operación, una reserva, un código, tareas), sin IA. */
   try {
     var inst = instResponder_(adm, pedido, 'calle', b.compuerta ? { soloLeer: true } : null); paso('inst');   // la compuerta no mueve La lista

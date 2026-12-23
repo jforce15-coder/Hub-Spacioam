@@ -23,6 +23,7 @@ function vozApi_(e, body) {
   VOZ_T0_ = Date.now(); VOZ_MS_ = null;
   try {
     var out;
+    vozLineaGuardia_(body, herr);   // línea sin confianza: sin número de quien llama, nadie queda identificado (vozlinea.js; Decisión 171 (docs/decisiones/171-linea-sin-confianza.md))
     vozWebIdentificar_(body);   // llamada desde el botón de Alma del Hub: sin número, se reconoce por su conversación
     if (herr === 'lookup_reservation') out = vozLookup_(body);
     else if (herr === 'property_info') out = vozPropertyInfo_(body);
@@ -266,10 +267,15 @@ function vozPostCall_(body) {
   }
   var tel = normTel_(pc.external_number || dv.system__caller_id || '');
   if (!convEL) return { ok: false, error: 'sin conversation_id' };
+  /* Línea sin confianza (vozlinea.js; Decisión 171): el número que mostró no se cree. La llamada no va al chat ni a la memoria
+     de nadie, no busca reserva ni encargo por ese número: queda como una llamada suelta y el número, «sin verificar». */
+  var sinConf = false, telMostrado = '';
+  try { sinConf = vozLineaAlColgar_(pc); } catch (x) { console.error('vozLineaAlColgar_: ' + x); }
+  if (sinConf) { telMostrado = tel; tel = ''; }
   /* Llamada sin número (prueba desde el navegador o el panel de ElevenLabs): es del administrador principal y va a su conversación. */
   var prueba = false;
-  if (!tel) { var tw = vozWebTel_(convEL); if (tw) tel = normTel_(tw); }
-  if (!tel) { try { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal && ppal.tels && ppal.tels[0]) { tel = normTel_(ppal.tels[0]); prueba = true; } } catch (x) {} }
+  if (!tel && !sinConf) { var tw = vozWebTel_(convEL); if (tw) tel = normTel_(tw); }
+  if (!tel && !sinConf) { try { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal && ppal.tels && ppal.tels[0]) { tel = normTel_(ppal.tels[0]); prueba = true; } } catch (x) {} }
   if (!vozMarcar_(convEL)) return { ok: true, duplicado: true };
   try { vozAlColgarDesdeApi_(convEL); } catch (x) { console.error('vozAlColgarDesdeApi_: ' + x); }   // los envíos que esperaban al colgar: con la transcripción leída de ElevenLabs (envioalcolgar.js)
   var t0 = Number(md.start_time_unix_secs || 0) * 1000 || Date.now(), dur = Number(md.call_duration_secs || 0);
@@ -291,9 +297,10 @@ function vozPostCall_(body) {
   (d.transcript || []).forEach(function (m) { (m.tool_results || []).forEach(function (tr) { if (nomTool) return; try { var j = JSON.parse(tr.result_value || '{}'); nomTool = s_(j.guest_name || j.caller_name).trim(); } catch (e) {} }); });
   var nomDC = dcv('nombre'), motivo = dcv('motivo') || s_((d.analysis || {}).call_summary_title), propDC = dcv('propiedad');
   if (!pre.huesped && (nomDC || nomTool) && !/^(desconocid|no se|n\/a|vac)/i.test(nomDC || nomTool)) pre.huesped = (nomDC || nomTool).slice(0, 60);
+  if (sinConf) pre.huesped = (pre.huesped ? pre.huesped + ' · ' : '') + 'sin verificar';   // dijo quién es, pero por esa línea no se le cree (Decisión 171)
   if (!pre.propiedad && (motivo || propDC)) pre.propiedad = [propDC, motivo].filter(Boolean).join(' · ').slice(0, 90);
   var mmss = Math.floor(dur / 60) + ':' + ('0' + (dur % 60)).slice(-2);
-  var canal = /sip/i.test(s_(pc.type)) || s_(pc.agent_number).replace(/\D/g, '').slice(-8) === '31280966' ? 'WhatsApp' : prueba ? 'navegador (prueba)' : 'teléfono';
+  var canal = sinConf ? 'la línea sin confianza' : /sip/i.test(s_(pc.type)) || s_(pc.agent_number).replace(/\D/g, '').slice(-8) === '31280966' ? 'WhatsApp' : prueba ? 'navegador (prueba)' : 'teléfono';
   /* Un administrador: la llamada va a SU chat con Alma (el mismo de Hub y WhatsApp), no a la lista de conversaciones. */
   var admC = null; try { admC = tel ? (adminPorTel_(tel) || (quien.tipo === 'juan' ? adminsOp_().filter(function (a) { return a.principal; })[0] || null : null)) : null; } catch (x) {}
   var convHilo = admC ? 'op:' + admC.email : convId;
@@ -305,7 +312,7 @@ function vozPostCall_(body) {
   if (admC) { try { prometerAuditarLlamada_(admC, d.transcript, convEL); } catch (x) { console.error('prometerAuditarLlamada_: ' + x); } }   // ¿dijo «le llegó» sin un envío hecho? (prometer.js, #583)
   if (admC) { try { guardiaAlColgar_(admC, tel, d.transcript, convEL); } catch (x) { console.error('guardiaAlColgar_: ' + x); } }   // ¿dijo «me encargo» sin pedirlo? se pide ya con sus palabras (guardia.js, #879)
   var sh = hojaWA_(), filas = [];
-  filas.push([new Date(t0).toISOString(), tel, pre.huesped || '', 'in', '📞 Llamada por ' + canal + ' · ' + mmss + (motivo ? ' · ' + motivo : '') + (resumen ? '\n' + resumen : ''), convEL + '#0', convHilo, 'llamada', 'sistema', '']);
+  filas.push([new Date(t0).toISOString(), tel, pre.huesped || '', 'in', '📞 Llamada por ' + canal + ' · ' + mmss + (telMostrado ? ' · número que mostró, sin verificar: …' + telMostrado.slice(-4) : '') + (motivo ? ' · ' + motivo : '') + (resumen ? '\n' + resumen : ''), convEL + '#0', convHilo, 'llamada', 'sistema', '']);
   (d.transcript || []).forEach(function (m, i) {
     var txt = s_(m.message).trim(); if (m.role === 'agent') txt = vozSinNotas_(txt); if (!txt) return;
     var ts = new Date(t0 + Number(m.time_in_call_secs || 0) * 1000).toISOString();
@@ -353,7 +360,7 @@ function vozTraza_(herr, b, out) {
   }
   try {
     var c = CacheService.getScriptCache(), l = []; try { l = JSON.parse(c.get('voz_traza') || '[]'); } catch (x) {}
-    l.unshift({ t: new Date().toISOString(), h: herr, tel: fin8_(b.caller_id || b.telefono || '').slice(-4), ok: !!(out && out.ok), found: out && out.found, verified: out && out.verified, ask: out && out.ask_next, metodo: out && out.metodo, tipo: out && out.caller_type, err: out && (out.error || out.motivo) || '',
+    l.unshift({ t: new Date().toISOString(), h: herr, tel: fin8_(b.caller_id || b.telefono || '').slice(-4), ok: !!(out && out.ok), found: out && out.found, verified: out && out.verified, ask: out && out.ask_next, metodo: out && out.metodo, tipo: out && out.caller_type, ln: b && b._linea_sin_confianza ? 1 : undefined, err: out && (out.error || out.motivo) || '',
       ms: VOZ_T0_ ? Date.now() - VOZ_T0_ : undefined, d: VOZ_MS_ || undefined, en_proceso: out && out.en_proceso || undefined });
     VOZ_MS_ = null;
     c.put('voz_traza', JSON.stringify(l.slice(0, 30)), 21600);
@@ -905,6 +912,8 @@ function vozInicio_(b) {
     ficha = 'Huésped con reserva YA VALIDADA por su número (no le pidas nombre, apellido ni fecha): ' + r.guest_name + '. Propiedad: ' + r.property + '. Entrada ' + r.check_in + ', salida ' + r.check_out + '. Hoy ' + r.today + ' (' + r.stay + '). Registro de llegada: ' + r.form_status + '. code = ' + r.code + ' (úsalo en property_info).' + (r.momento ? ' Momento: ' + r.momento : '') + VOZ_YA_IDENTIFICADO_;
     saludo = '¡Hola' + (nom(r.guest_name) ? ' ' + nom(r.guest_name) : '') + '! Te saluda Alma, de Spacio A eme… Cuéntame, ¿en qué te ayudo?';
   }
+  /* Línea sin confianza (vozlinea.js; Decisión 171): sin número no hay nadie identificado; la ficha lo dice claro. */
+  if (b._linea_sin_confianza) { ficha = VOZ_LINEA_FICHA_; saludo = ''; }
   /* La Conversación del día (jornada.js, #1036): lo de hoy por todos sus canales, AHORA (fase o Urgencia) y Con otros, en
      lugar del contexto de 60 min. Alma no abre retomando (Juan, 25-nov-2026: primero escucha y atiende); si volvió a
      hablar enseguida, no se presenta otra vez. Sin la Jornada (JORNADA_ON = 0), el contexto reciente de siempre.
@@ -1791,6 +1800,7 @@ function vozEsperaAudio_(hz) {
 }
 function vozWebTel_(convId) { convId = String(convId || '').trim(); return convId ? (CacheService.getScriptCache().get('vozweb_' + convId) || '') : ''; }
 function vozWebIdentificar_(b) {
+  if (b._linea_sin_confianza) return;   // llamada por la línea sin confianza: nunca toma un vínculo pendiente (vozlinea.js; Decisión 171)
   if (normTel_(b.caller_id || b.system__caller_id || '')) return;
   var conv = String(b.conv_id || '').trim(); if (!conv) return;
   var c = CacheService.getScriptCache(), tel = c.get('vozweb_' + conv);

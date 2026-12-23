@@ -6447,6 +6447,7 @@ function dsBotApi_(body) {
       case 'voz_turnos': return json_(vozTurnos_(body.eagerness));
       case 'voz_inicio': return json_(vozConfigInicio_(body.k));
       case 'voz_inicio_off': return json_(vozInicioOff_());
+      case 'voz_lineas': return json_(vozLineasRobot_(body));   // { agregar?, quitar? }: líneas donde el número de quien llama no identifica a nadie (vozlinea.js; Decisión 171)
       case 'voz_conv': return json_(vozConv_(body.n, body.agente));
       case 'voz_transcript': return json_(vozTranscript_(body.id));
       case 'envio_fondo_prueba': return json_(envioFondoPrueba_(body));   // la guardia de envíos en segundo plano y en el «me encargo», contra una llamada real o textos de prueba, sin encolar ni enviar nada (envioconfirma.js)

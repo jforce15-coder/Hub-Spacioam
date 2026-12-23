@@ -6447,6 +6447,7 @@ function dsBotApi_(body) {
       case 'voz_turnos': return json_(vozTurnos_(body.eagerness));
       case 'voz_inicio': return json_(vozConfigInicio_(body.k));
       case 'voz_inicio_off': return json_(vozInicioOff_());
+      case 'voz_lineas': return json_(vozLineasRobot_(body));   // { agregar?, quitar? }: líneas donde el número de quien llama no identifica a nadie (vozlinea.js; Decisión 171)
       case 'voz_conv': return json_(vozConv_(body.n, body.agente));
       case 'voz_transcript': return json_(vozTranscript_(body.id));
       case 'envio_fondo_prueba': return json_(envioFondoPrueba_(body));   // la guardia de envíos en segundo plano y en el «me encargo», contra una llamada real o textos de prueba, sin encolar ni enviar nada (envioconfirma.js)
@@ -6492,6 +6493,7 @@ function dsBotApi_(body) {
       case 'proyectos_cerrar_solos': return json_(regCierreAuto_({ ensayo: body.ensayo !== false, sin_ia: !!body.sin_ia }));   // { ensayo: true por defecto } → lo que el cierre automático cierra y lo dudoso (registrocierre.js)
       case 'cola_sesion': return json_(colaSesionTomar_({ ensayo: body.ensayo !== false }));   // { ensayo: true por defecto } → los 3 más viejos que esperan a una sesión; sin ensayo se los pasa a Claude ya (colasesion.js, Decisión 098 (docs/decisiones/098-cola-de-sesion-cada-3-horas.md))
       case 'cola_sesion_instalar': return json_({ ok: true, creado: colaSesionAsegurarActivador_(), ultima: colaSesionUltima_(), encendida: colaSesionEncendida_() });
+      case 'proyectos_quietos': return json_(regQuietoRevisar_({ ensayo: body.ensayo !== false, forzar: true }));   // { ensayo: true por defecto } → lo que lleva 24 h sin avance; sin ensayo deja ya el aviso del día (registroquieto.js, Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md))
       case 'proyectos_seguir': return json_(regSeguirSolos_({ ensayo: body.ensayo !== false, ids: body.ids }));   // { ensayo: true por defecto, ids? } → lo que Juan contestó y ninguna sesión tomó en 12 h; sin ensayo se lo pasa a Claude (registroseguir.js, Decisión 078 (docs/decisiones/078-lo-elegido-no-se-queda-quieto.md))
       case 'proyectos_limpiar': return json_(regLimpiar_(body));   // { ensayo: true por defecto, dias } → cuenta (y sin ensayo archiva) lo claramente terminado; lo quieto y lo sin pregunta solo se propone (registro.js)
       case 'esfera_estado': case 'esfera_seco': return json_(esferaRobot_(body));   // La esfera de encargo en seco: leer (lo real y el simulacro) o un paso del simulacro (ESFERA_SECO sobre CUATRO_SECO); nada se lanza ni se gasta (esfera.js)

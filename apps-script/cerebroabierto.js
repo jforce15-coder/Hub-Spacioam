@@ -29,6 +29,11 @@ var ABIERTO_MS_ = 60000, ABIERTO_EMPIEZA_MS_ = 150000, ABIERTO_VUELTAS_ = 3, ABI
 var ABIERTO_CANALES_ = { hub: 1, app: 1, whatsapp: 1 };   // por escrito: la voz no puede esperar a los supervisores
 var ABIERTO_FRASE_ = 'Te contesto con mi cerebro de respaldo: puede no estar perfecto.';
 var ABIERTO_FRASE_PARCIAL_ = 'Te contesto con mi cerebro de respaldo. Esto es lo único que pude comprobar:';
+/* El reporte del mes va propiedad por propiedad (reporteMes_ no tiene el conjunto): sin una nombrada, se pregunta cuál, sin gastar modelo. */
+var ABIERTO_CUAL_ = 'El reporte del mes lo tengo apartamento por apartamento, no de todos juntos. Escríbeme la pregunta completa, con el nombre del apartamento y el mes.';
+/* Qué playbook toca, por la palabra de la pregunta: lo decide esta tabla, no el modelo. */
+var ABIERTO_PLAYBOOKS_ = Object.assign(Object.create(null), { limpieza: 'operaciones', limpiezas: 'operaciones', operaciones: 'operaciones', finanzas: 'finanzas', crecimiento: 'crecimiento', marketing: 'marketing',
+  mantenimiento: 'mantenimiento', archivo: 'archivo', correos: 'correos', desarrollo: 'desarrollo', hub: 'hub', app: 'app-alma', epi: 'epi', hola: 'hola', grow: 'grow', docs: 'docs' });
 /* LOS TEMAS QUE ENTRAN (una sola tabla). re: sobre la pregunta sin tildes y en minúsculas. voc: las palabras propias del tema. herr: lo único
    que puede usar. funcion: la del Modelo Alma (Decisión 182). guias: los dos miembros del Consejo que lo supervisan. */
 var ABIERTO_TEMAS_ = [
@@ -97,10 +102,36 @@ function abiertoPregunta_(texto, propios) {
   var L = n.split(/[\s¿?¡!.,;:«»"()-]+/).filter(Boolean), num = /^\d+$/;
   var raras = L.filter(function (x, i) { return num.test(x) && num.test(L[i + 1] || '') || !(si[x] || ABIERTO_VOCABLOS_[x] || /^(\d{1,2}|20\d\d)$/.test(x)); });
   if (raras.length) return { motivo: 'palabra' };
+  /* Lo que nombra de las propiedades y a qué playbook va: lo fija el código. Cómo se hace un reporte o un cierre no es pedir sus cifras. */
+  var props = abiertoNombradas_(n, propios), pb = [], es = function (id) { return temas.some(function (x) { return x.id === id; }); };
+  if (es('proceso')) {
+    L.forEach(function (x) { var k = ABIERTO_PLAYBOOKS_[x]; if (k && pb.indexOf(k) < 0) pb.push(k); }); if (!pb.length) return { motivo: 'qué proceso' };
+    if (!props.length) temas = temas.filter(function (x) { return x.id !== 'mes'; });
+  }
   /* Una pregunta de dos temas usa lo de los dos; la supervisa el primero. */
   var herr = []; temas.forEach(function (x) { x.herr.forEach(function (k) { if (herr.indexOf(k) < 0) herr.push(k); }); });
-  return { tema: { id: temas[0].id, funcion: temas[0].funcion, guias: temas[0].guias, herr: herr } };
+  return { tema: { id: temas[0].id, funcion: temas[0].funcion, guias: temas[0].guias, herr: herr, props: props, playbooks: pb, falta: es('mes') && !props.length } };
 }
+/* Pura. Las propiedades que nombra la pregunta (n, sin tildes y en minúsculas): un grupo de palabras por cada una. Un número de día o de año
+   solo cuenta pegado a un nombre. */
+function abiertoNombradas_(n, propios) {
+  var de = Object.create(null), G = [], pega = false; (propios || []).forEach(function (p) { abiertoPalabras_(p).forEach(function (x) { de[x] = 1; }); });
+  n.split(/[,;]|\b(?:y|o|con|contra|entre)\b/).forEach(function (trozo) {
+    var g = []; pega = false;
+    abiertoPalabras_(trozo).forEach(function (x) { var corto = /^(\d{1,2}|20\d\d)$/.test(x); if (de[x] && !abiertoGenerica_(x) && (!corto || pega)) { g.push(x); pega = true; } else pega = false; });
+    if (g.length) G.push(g);
+  });
+  return G;
+}
+function abiertoGenerica_(x) { return !!ABIERTO_VOCABLOS_[x] || x === 'propiedad' || x === 'apartamento'; }
+/* La propiedad que pide el modelo es una de las nombradas (o todas juntas, si el nombre lleva «y»), palabra por palabra; y la que contestó
+   la herramienta las lleva todas. Si no, lanza: se para todo. → las palabras pedidas. */
+function abiertoPropiedadPedida_(cx, propiedad) {
+  var w = abiertoPalabras_(propiedad).filter(function (x) { return !abiertoGenerica_(x); }), igual = function (g) { return g.length === w.length && g.every(function (x) { return w.indexOf(x) >= 0; }); };
+  if (!w.length || !(cx.tema.props.some(igual) || igual([].concat.apply([], cx.tema.props)))) throw new Error('abierto: otra propiedad');
+  return w;
+}
+function abiertoPropiedadDada_(w, propiedad) { var p = abiertoPalabras_(propiedad), junto = p.join(''); if (!w.every(function (x) { return p.indexOf(x) >= 0 || /\d/.test(x) && /[a-z]/.test(x) && junto.indexOf(x) >= 0; })) throw new Error('abierto: otra propiedad'); }
 /* Las palabras con mayúscula que no empiezan una frase, sin tildes y en minúsculas. */
 function abiertoNombres_(t) {
   var out = [], re = /[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu, m; t = String(t || '').replace(/[*_`]/g, '');
@@ -203,7 +234,10 @@ function abiertoCuerpo_(cx, msgs, cierra) {
 function abiertoHerr_(cx, f) {
   var inp = f.input || {};
   if (cx.tema.herr.indexOf(f.name) < 0 || !ABIERTO_CAMPOS_[f.name] || !herrSoloLee_(f.name, inp)) return JSON.stringify({ error: 'Esa herramienta no está disponible.' });
+  var w = f.name === 'reporte_mes' ? abiertoPropiedadPedida_(cx, inp.propiedad) : null;
+  if (f.name === 'leer_playbook') inp = { nombre: cx.tema.playbooks.indexOf(inp.nombre) >= 0 ? inp.nombre : cx.tema.playbooks[0] };
   var res; try { res = agEjecutar_(cx.adm, f.name, inp, { adm: cx.adm, hechas: [], llamadas: [] }); } catch (e) { return JSON.stringify({ error: 'No contestó.' }); }
+  if (w && res && res.propiedad) abiertoPropiedadDada_(w, res.propiedad);
   var t = JSON.stringify(abiertoLimpia_(f.name, res, cx.hu)).slice(0, Math.max(0, ABIERTO_RECORTE_ - cx.fuentes.join('\n').length));
   cx.fuentes.push(t); return t;
 }
@@ -285,6 +319,7 @@ function abiertoCorrer_(o) {
   var cx = { adm: o.adm, texto: o.texto, tema: o.tema, hu: o.hu, fuera: o.fuera || [], t0: Date.now(), hoy: Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), fuentes: [] };
   var sal = { estado: 'no', texto: '', motivo: '', corrigio: false, supervisores: [] };
   var fin = function (estado, motivo, texto) { sal.estado = estado; sal.motivo = motivo || ''; sal.texto = texto || ''; sal.ms = Date.now() - cx.t0; return sal; };
+  if (o.tema.falta) return fin(o.primero ? 'no' : 'pasa', 'falta la propiedad', o.primero ? '' : ABIERTO_CUAL_);   // sin una caída, sigue el turno de siempre
   try {
     var orden = o.ruta ? [o.ruta] : abiertoRutas_(cx, o.tema.funcion), texto = '';
     for (var i = 0; i < orden.length && !texto; i++) { if (iaRutaEnPausa_(orden[i])) continue; cx.escribe = orden[i]; texto = abiertoEscribir_(cx); }

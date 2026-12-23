@@ -24,7 +24,11 @@ destello, que se mire cómo le manda información a uno de los buscadores o al n
 - **Seguir al momento** (Juan, 23-dic-2026: «es demasiado lento»): la misma ruta sirve para cualquier agente que despertó con
   lo que le llegó (el resultado de su página, el «Listo» o el sí de Juan). El disparador queda de respaldo.
 - **Lo que trae una página** llega en orden: el resultado, los elementos con su número (los 60, siempre), lo que cambió y, al
-  final, el texto con lo que quede (hasta 9000 letras; lo demás sigue en 1500).
+  final, el texto con lo que quede (hasta 9000 letras; lo demás sigue en 1500). Es del pedido y la parte del agente que la
+  pidió, se guarda 15 min como mucho y se borra al usarla, al terminar o al cancelar.
+- **Freno de pasos:** cada parte da hasta 40 pasos seguidos sin que Juan intervenga (`CUATRO_PASOS_SEGUIDOS_`). Al llegar va
+  a la Base con lo que falta y «Seguir» le da otros 40. Entre dos acciones en el mismo sitio pasan 2 s o más
+  (`SES_PAUSA_SITIO_MS_`). Los topes en dólares van aparte.
 
 ## Contrato con la app: seguir al momento
 1. La app entrega como siempre: `{ action: "sesiones", op: "resultado", aparato, id, … }`. La respuesta trae ahora `turno`:
@@ -51,6 +55,8 @@ Script, no por el modelo: arrancarlo desde la página que ya está mirando no cu
 - No corras el arranque sin `cuatroArrancarToca_`: un turno nunca se corre dos veces (el candado del tic, y lo que le llegó
   al agente se toma una sola vez, `cuatroLDespTomar_`).
 - No quites el disparador de respaldo ni borres uno más próximo (`cuatroTicProgramar_`): si la app se cierra, él sigue.
+- No encoles un paso de la pestaña fuera del candado en que el agente se duerme (`sesHerramienta_`, `dormir`): un resultado
+  muy rápido no encontraría a nadie esperando.
 - La palabra es «Mapa del Coordinador», no «carril» (ya es el movimiento de la roca y el Carril por ventana).
 
 ## Dónde vive

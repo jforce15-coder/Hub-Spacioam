@@ -651,6 +651,20 @@ function cuatroRepiteClave_(t) {
 }
 /* El tope de la tarea de un pedido: el de Ajustes o, si el pedido trae uno propio más bajo (la prueba real), ese. */
 function cuatroTopeTarea_(ped, topes) { return ped && Number(ped.tope) > 0 ? Math.min(Number(ped.tope), topes.tope_tarea_usd) : topes.tope_tarea_usd; }
+/* PASOS SEGUIDOS SIN JUAN (23-dic-2026: sin la espera de cada paso, uno que da vueltas gasta más rápido). Cada parte del plan
+   (o el agente, sin parte) da como mucho CUATRO_PASOS_SEGUIDOS_ pasos sin que Juan intervenga; al pasar, a la Base con lo que
+   falta (cuatroLUsar_). Por lo que costaron las últimas
+   entregas, una tarea normal queda muy por debajo. Entregar, trabado y llegar al pago siempre se puede. Vuelve a 0
+   cuando Juan responde, corrige, navega él o toca «Seguir». Los topes en dólares siguen aparte.
+   Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md) */
+var CUATRO_PASOS_SEGUIDOS_ = 40, CUATRO_PASOS_LIBRES_ = ['entregar', 'trabado', 'llegue_al_pago'];
+function cuatroPasosDe_(e, a) { return cuatroPlanParte_(cuatroPedido_(e, a.pedido), a.parte) || a; }
+function cuatroPasosCuenta_(e, rol, nombre) {
+  if (rol === 'coordinador' || CUATRO_PASOS_LIBRES_.indexOf(nombre) >= 0) return true;
+  var x = cuatroPasosDe_(e, e.agentes[rol]), n = Number(x.pasos) || 0;
+  if (n >= CUATRO_PASOS_SEGUIDOS_) return false;
+  x.pasos = n + 1; return true;
+}
 /* Lo gastado de verdad (T4: costoIA_ de cada llamada al modelo) se anota SIEMPRE, también si el agente ya no trabaja
    (lo apagaron mientras el modelo contestaba): el tope del día y el del pedido cuentan cada centavo. */
 function cuatroGastar_(e, rol, usd, contexto) {
@@ -753,6 +767,7 @@ function cuatroDespertar_(e, ahora, s, precio) {
   a.ahorro = cuatroUsd_(a.ahorro + ah); e.ahorro_dia = cuatroUsd_(e.ahorro_dia + ah); if (ped) ped.ahorro = cuatroUsd_(ped.ahorro + ah);
   var encargo = { rol: a.rol, objetivo: a.objetivo, objetivo_del_pedido: ped ? ped.objetivo : '', nota: a.nota, llego: { que: que, ref: ref, dato: s.dato == null ? null : s.dato } };
   a.estado = 'trabajando'; a.espera = null; a.negados = 0; a.ultimo = ahora;
+  if (CUATRO_JUAN_.indexOf(que) >= 0 || (s.dato && s.dato.listo === true)) cuatroPasosDe_(e, a).pasos = 0;   // Juan intervino
   if (CUATRO_JUAN_.indexOf(que) >= 0) cuatroVolver_(e, ahora, ped);   // Juan respondió: si su pedido había cedido el lugar, vuelve al frente
   return { ok: true, rol: a.rol, encargo: encargo, ahorro_usd: ah };
 }
@@ -877,7 +892,9 @@ function cuatroPorSeguir_(e, ahora) {
   var L = CUATRO_ROLES_.filter(function (r) { var a = e.agentes[r.rol]; return a && a.estado === 'trabajando' && ahora - (Number(a.ultimo) || 0) <= CUATRO_ARRANCAR_MS_; });
   if (!L.length || typeof cuatroLTrabajo_ !== 'function') return '';
   var d = {}; try { d = cuatroLTrabajo_().desp; } catch (x) {}
-  L = L.filter(function (r) { return d[r.rol]; });
+  /* Lo de un encargo anterior no despierta a nadie: se borra con su caché, con el estado de ahora. */
+  if (L.some(function (r) { return d[r.rol] && !cuatroLDespSuya_(d[r.rol], e.agentes[r.rol]); })) conCandado_(function () { return cuatroLDespLimpiar_(cuatroLeer_(CUATRO_PROP_)); }, { espera: 10000 });
+  L = L.filter(function (r) { return cuatroLDespSuya_(d[r.rol], e.agentes[r.rol]); });
   return L.length ? L[0].rol : '';
 }
 function cuatroTicCorre_(ahora) {
@@ -1014,7 +1031,9 @@ function cuatroCon_(prop, fn, seco) {
     inf = inf.concat(r.informes || []); if (r.informe) inf.push(r.informe);
     cuatroGuardar_(prop, e);
     if (seco) r.informes = inf; else { cuatroInformesEscribir_(inf); delete r.informes; delete r.informe; }
-    lanzar = !seco && cuatroEncendido_(e, ahora) && cuatroLanzaToca_(firma, cuatroFirmaCorre_(e));
+    var firma2 = cuatroFirmaCorre_(e);
+    lanzar = !seco && cuatroEncendido_(e, ahora) && cuatroLanzaToca_(firma, firma2);
+    if (!seco && firma !== firma2 && typeof cuatroLDespLimpiar_ === 'function') cuatroLDespLimpiar_(e);   // lo que le llegó a un encargo que ya no corre
     r.estado = e; r.ahora = ahora; r.topes = topes;
     return r;
   }, { espera: 10000 });

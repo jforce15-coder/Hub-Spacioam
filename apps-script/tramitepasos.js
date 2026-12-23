@@ -13,7 +13,7 @@
        atorado  · su parte se trabó, o el pedido se cerró sin terminar (trabado, apagado, tope).
      Un paso previo (Decisión 124) sigue a su propia parte del plan; los demás van en orden.
    · tramitesRevisar_ (en cada tic de Los 4 y al pedir la lista) guarda cuándo se movió cada trámite y, cuando aparece un
-     «te toca» nuevo, deja UN aviso «tramite_te_toca» con sus respuestas rápidas (Abrir · Más tarde · Ya lo hice): con la
+     «te toca» nuevo (también «Abre Alma» cuando ninguna app está abierta: toca «app», Decisión 180), deja UN aviso «tramite_te_toca» con sus respuestas rápidas (Abrir · Más tarde · Ya lo hice): con la
      app abierta sale en la isla y con la app cerrada en el push con isla «accion» (Decisión 117). «Ya lo hice» pasa por
      tramiteYaLoHice_ (mensajeResponder_, mensajes.js).
    · El avance va a la isla como cualquier solicitud (progreso.js): cada trámite es un pedido «tr:<pedido>» de
@@ -56,7 +56,7 @@ function tramiteVista_(tr, ped, ag) {
   var termino = est === 'hecho', atoradoPed = !termino && est !== 'en_curso' && est !== 'pendiente';
   var agentes = Object.keys(ag).map(function (k) { return ag[k]; }).filter(function (a) { return a && a.pedido === pid; });
   var espera = function (a) { return (a.estado === 'durmiendo' || a.estado === 'trabado') && a.espera && ['aprobacion', 'pago', 'persona'].indexOf(a.espera.que) >= 0; };
-  var porque = function (a) { return String((a.espera && a.espera.pago && ('Aprobar pago: ' + a.espera.pago.que)) || a.nota || a.paso || '').replace(/\s+/g, ' ').trim().slice(0, 140); };
+  var porque = function (a) { return String((a.espera && a.espera.pago && ('Aprobar pago: ' + a.espera.pago.que)) || (a.espera && a.espera.aviso) || a.nota || a.paso || '').replace(/\s+/g, ' ').trim().slice(0, 140); };
   var pasos = (tr.pasos || []).map(function (p, i) { return { i: i, t: p.t, sitio: p.sitio || '', toca: p.toca || '', previo: !!p.previo, nivel: p.nivel || '', estado: 'los4', rol: '', ag: '', porque: '' }; });
   /* 1 · los previos: cada uno sigue a su parte del plan */
   pasos.forEach(function (p) {
@@ -93,13 +93,16 @@ function tramiteVista_(tr, ped, ag) {
   /* El rol del agente que espera va en te_toca (y en la clave del aviso: tramiteAvisoToca_); los pasos llevan todos su rol de
      Los 4 para dibujar la línea del trámite. */
   var rolAg = tt ? tt.ag : '';
+  /* Ninguna app de Alma abierta (sesSinAppEsperar_): lo que le toca a Juan es abrir Alma, no ir al sitio.
+     Decisión 180 (docs/decisiones/180-sin-app-sigue-por-alma.md) */
+  var sinApp = !!(tt && tt.ag && typeof sesSinAppEspera_ === 'function' && sesSinAppEspera_(ag[tt.ag]));
   pasos.forEach(function (p) { p.rol = tramitePasoRol_(p, ped); });
   var sigue = pasos.filter(function (p) { return p.estado === 'los4'; })[0] || null, listos = pasos.filter(function (p) { return p.estado === 'listo'; }).length;
   var estado = tt ? 'te_toca' : at ? 'atorado' : listos === pasos.length && pasos.length ? 'listo' : 'los4';
   var ahora = (tt || at || sigue || pasos[pasos.length - 1] || { i: 0 }).i;
   return { id: 'tr:' + pid, pedido: pid, que: String(tr.que || ''), pasos: pasos, estado: estado, ahora: ahora, hechos: listos, total: pasos.length,
     cancelado: est === 'cancelado',
-    te_toca: tt ? { i: tt.i, t: tt.t, toca: tt.toca, rol: rolAg, porque: tt.porque, abrir: tt.sitio && tt.nivel !== 'no_seguro' ? 'https://' + tt.sitio : ped && ped.sitio ? 'https://' + ped.sitio : TRAMITE_ABRIR_LOS4_ } : null };
+    te_toca: tt ? { i: tt.i, t: tt.t, toca: sinApp ? 'app' : tt.toca, rol: rolAg, porque: tt.porque, app: sinApp, abrir: sinApp ? TRAMITE_ABRIR_LOS4_ : tt.sitio && tt.nivel !== 'no_seguro' ? 'https://' + tt.sitio : ped && ped.sitio ? 'https://' + ped.sitio : TRAMITE_ABRIR_LOS4_ } : null };
 }
 /* LA LÍNEA DEL TRÁMITE (Juan, 18-dic-2026, banco «Trámite en la isla»: la píldora A y, al tocarla, los pasos con el mismo
    estilo de la línea de Progreso, para ver dónde va y cuál se quedó atorado). Cada punto es el mini universo del de Los 4
@@ -121,7 +124,7 @@ function tramitePasoRol_(p, ped) {
 function tramiteFirma_(v) { return v.estado + ':' + v.ahora + ':' + v.hechos + ':' + v.pasos.map(function (p) { return p.estado.charAt(0); }).join(''); }
 function tramiteAvisoToca_(tr, v) {
   if (!v || !v.te_toca || v.cancelado) return null;
-  var k = v.te_toca.i + ':' + (v.te_toca.rol || 'j');
+  var k = v.te_toca.i + ':' + (v.te_toca.rol || 'j') + (v.te_toca.app ? ':app' : '');   // «Abre Alma» es otro aviso (Decisión 180)
   return (tr.avisado || {})[k] ? null : { clave: k, i: v.te_toca.i };
 }
 
@@ -161,7 +164,7 @@ function tramitesRevisar_() {
       if (!adm) adm = typeof agPrincipal_ === 'function' ? agPrincipal_() : null;
       var p = vista.pasos[av.i] || {};
       try {
-        if (adm) avisoPoner_(adm, 'tramite_te_toca', { titulo: vista.que, paso: p.t, que: p.porque, sitio: vista.te_toca.abrir !== TRAMITE_ABRIR_LOS4_ ? vista.te_toca.abrir.replace(/^https:\/\//, '') : '' }, 'tr:' + tr.id + ':' + av.i, { nivel: 2, origen: 'los4' });
+        if (adm) avisoPoner_(adm, 'tramite_te_toca', { titulo: vista.que, paso: p.t, que: p.porque, app: !!vista.te_toca.app, sitio: vista.te_toca.abrir !== TRAMITE_ABRIR_LOS4_ ? vista.te_toca.abrir.replace(/^https:\/\//, '') : '' }, 'tr:' + tr.id + ':' + av.i, { nivel: 2, origen: 'los4' });
         tr.avisado[av.clave] = ahora; cambio = true;
       } catch (x) { console.error('tramite aviso: ' + x); }
     }
@@ -177,6 +180,11 @@ function tramiteYaLoHice_(adm, pedido, i) {
   var tr = tramiteCargar_(pedido); if (!tr || !(i >= 0 && i < tr.pasos.length)) return { ok: false, error: 'Ese paso del trámite ya no está.' };
   var v = cuatroCon_(CUATRO_PROP_, function () { return {}; }), vista = tramiteVista_(tr, cuatroPedido_(v.estado, pedido), v.estado.agentes), p = vista.pasos[i];
   var dice = [];
+  /* Esperaba una app de Alma abierta (Decisión 180): despierta y pide su página otra vez; el paso no queda hecho. */
+  if (vista.te_toca && vista.te_toca.app && vista.te_toca.i === i) {
+    var n = typeof sesSinAppDespertar_ === 'function' ? sesSinAppDespertar_(v.estado, { pedido: pedido }) : 0;
+    return { ok: true, dice: n ? 'Listo: Los 4 siguen con la página en la app de Alma.' : 'Los 4 ya siguen solos.' };
+  }
   if (p.ag && typeof cuatroListoJuan_ === 'function') { var r = cuatroListoJuan_(adm); if (r && r.dice) dice.push(r.dice); }
   if (!p.ag || (p.toca && !p.previo)) { tr.hechos[i] = Date.now(); tramiteGuardar_(tr); dice.push('Anoté «' + String(p.t).slice(0, 60) + '» como hecho.'); }
   return { ok: true, dice: dice.join(' ') };

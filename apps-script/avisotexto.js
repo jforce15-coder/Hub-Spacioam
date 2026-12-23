@@ -71,8 +71,11 @@ function avisoTexto_(tipo, d) {
       datos: [lin('Pedido', d.titulo), lin('Qué pasó', det || 'no quedó terminado'), 'Qué falta: nada que decidir'], voz: det ? 'El motivo: ' + det : '' }; break;
     /* Un paso de un trámite de Los 4 le toca a Juan (tramitepasos.js): qué paso, qué hace él y dónde.
        Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
-    case 'tramite_te_toca': out = { titulo: 'Te toca a ti',
-      texto: 'En ' + q(d.titulo) + ' ya te toca a ti: ' + avisoCorto_(d.paso, 60) + '.',
+    /* d.app: ninguna app de Alma estaba abierta y Los 4 la necesitan para la página : lo que hace Juan es abrir Alma.
+       Decisión 180 (docs/decisiones/180-sin-app-sigue-por-alma.md) */
+    case 'tramite_te_toca': out = { titulo: d.app ? 'Abre Alma' : 'Te toca a ti',
+      texto: d.app ? 'Abre Alma para que Los 4 sigan con ' + q(d.titulo) + ': la página necesita la app abierta.'
+        : 'En ' + q(d.titulo) + ' ya te toca a ti: ' + avisoCorto_(d.paso, 60) + '.',
       datos: [lin('Tu paso', d.paso), lin('Qué haces', d.que), d.sitio ? lin('Dónde', d.sitio) : 'Dónde: en Los 4, en la app'], voz: d.que ? 'Lo que haces: ' + avisoCorto_(d.que, 100) : '' }; break;
     case 'claude_unido': out = { titulo: 'Cambio unido',
       texto: 'Ya quedó unido el cambio de ' + q(d.titulo) + '; en unos minutos está publicado.',

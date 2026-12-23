@@ -8306,7 +8306,7 @@ class Component extends DCLogic {
         fecha: fmtDia(r.recibido) + " " + fmtHora(r.recibido),
         pregunta: self.limpiaImg(r.texto), hayPregunta: !!self.limpiaImg(r.texto), hayRespuesta: !!String(d.borrador || "").trim(), respuesta: d.borrador || "",
         burbujaBg: "#FFFFFF", burbujaBorde: "1.5px dashed #E9826A", sentidoColor: "#B54D36",
-        sentido: est === "esperando_rojo" || est === "esperando_codigo" ? "Contención · ya enviada" : puedeEnviar ? "Respuesta preparada · sale a las " + hora : "Respuesta preparada",
+        sentido: est === "esperando_rojo" || est === "esperando_codigo" ? "Contención · ya enviada" : puedeEnviar ? "Respuesta preparada · sale a las " + hora : d.sinRevision ? "ALMA · no salió, falta revisarla" : "Respuesta preparada",
         modoHilo: enHilo, modoResumen: !enHilo, hiloLabel: enHilo ? "Ver resumen" : "Conversación completa", hiloBtnBg: enHilo ? "#F5F3F0" : "#FFFFFF",
         toggleHilo: function () { var abre = !enHilo; self.setState(function (s) { var o = Object.assign({}, s.convHilo); o[convKey] = abre; return { convHilo: o }; }); if (abre) cargarHilo(); },
         hiloNoDisponible: enHilo && (!resId || !(window.ALMA && ALMA.hasApi()) || !!(hiloSt && hiloSt.error)),
@@ -8325,7 +8325,8 @@ class Component extends DCLogic {
         colaPos: st.almaAbierto === key ? "absolute" : "relative", colaInset: st.almaAbierto === key ? "0" : "auto", colaZ: st.almaAbierto === key ? "6" : "auto",
         colaRad: st.almaAbierto === key ? "18px" : "0", colaAnim: st.almaAbierto === key ? "sa-rise .36s cubic-bezier(.22,.61,.36,1) backwards" : "none",
         hayBorrador: !!d.borrador, borrador: d.borrador || "",
-        borradorLabel: est === "esperando_rojo" ? "Contención · ya enviada" : puedeEnviar ? "Respuesta preparada · sale a las " + hora : "Respuesta preparada",
+        /* La que espera otra revisión no es una «Respuesta preparada». Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
+        borradorLabel: est === "esperando_rojo" ? "Contención · ya enviada" : puedeEnviar ? "Respuesta preparada · sale a las " + hora : d.sinRevision ? "ALMA · no salió, falta revisarla" : "Respuesta preparada",
         hayRazon: !!d.razon, razon: d.razon || "",
         ajustable: est === "esperando_envio" || est === "pendiente",
         puedeEnviar: puedeEnviar,

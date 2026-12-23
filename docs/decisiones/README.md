@@ -212,3 +212,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 174 | [El código de emergencia sale solo cuando un huésped lleva 15 minutos sin poder entrar](174-codigo-de-emergencia.md) | vigente |
 | 175 | [Un pedido guardado sin internet sale solo con un sí y se hace una sola vez](175-pedido-guardado-una-sola-vez.md) | vigente |
 | 176 | [Las conversaciones se hablan entre sí: el dato que llega después se suma al pedido en proceso](176-las-conversaciones-se-hablan.md) (completa la 070) | vigente |
+| 177 | [Sin revisión no sale: si el revisor falla, la respuesta espera](177-sin-revision-no-sale.md) | vigente |

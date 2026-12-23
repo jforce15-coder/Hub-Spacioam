@@ -241,7 +241,7 @@ function caja() {
     vozEnvioFallo_() {}, VOZ_ENVIO_TRAS_MS_: 5000, spSalida_: (a, o) => salidas.push(o), AGENTE_CONF_: false, ORBITA_ACTUAL_: null, SP_SALIDA_: null,
     /* El agente intenta mandarle a Rosa: sale solo si la guardia lo deja (como enviar_a_huesped). */
     opAgente_: (adm, pedido, canal) => { q.AGENTE_CANAL_ = canal; q.AGENTE_TEXTO_ = pedido; const f = q.envioFreno_(adm); corridas.push({ pedido, canal, sale: !f }); return { respuesta: f ? 'Te dejé el borrador para Rosa.' : 'Listo, salió a Rosa.', hechas: [] }; } });
-  vm.runInContext(fs.readFileSync(path.join(DIR, 'candado.js'), 'utf8') + fn('vozSecEncolar_') + fn('vozSecProcesar_') + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0], q);
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'candado.js'), 'utf8') + fn('vozSecEncolar_') + fn('vozSecProcesar_') + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0] + '\n' + (/\nvar VOZ_SEC_WA_RX_[\s\S]*?\nfunction vozSecParaMiWhatsApp_[\s\S]*?\n\}/.exec(VOZ) || [''])[0], q);
   const viejo = () => { const l = JSON.parse(props.VOZ_SEC_COLA || '[]'); l.forEach(x => { x.t -= 60000; }); props.VOZ_SEC_COLA = JSON.stringify(l); };
   q.vozSecEncolar_('502555', 'Mándale a Rosa que devuelva la tarjeta', false, false, '¿Qué pasó con lo de Rosa?'); viejo();
   const enCola = JSON.parse(props.VOZ_SEC_COLA)[0];
@@ -269,7 +269,7 @@ function caja() {
 
   /* Cableado */
   const sec = fn('vozSecretaria_'), ag = leer('agente.js'), ret = leer('retomar.js'), ficha = leer('vozficha.js'), sp = leer('segundoplano.js');
-  ok(/return vozSecEncolar_\(tel, pedido, conf, false, envioPalabrasLlamada_\(b\.conv_id, pedido\)\)/.test(sec), 'secretaria con modo segundo_plano: encola con lo que dijo Juan en la llamada');
+  ok(/return vozSecEncolar_\(tel, pedido, conf, false, envioPalabrasLlamada_\(b\.conv_id, pedido\), b\.conv_id\)/.test(sec), 'secretaria con modo segundo_plano: encola con lo que dijo Juan en la llamada');
   ok(/vozSecEncolar_\(tel, String\(b\.pedido\), vozEsConferencia_\(b\.conv_id\), false, envioPalabrasLlamada_\(b\.conv_id/.test(ficha), 'la secretaria que se cayó y pasó a segundo plano, también');
   ok(/vozSeguirGuardar_\(\{[^\n]*juan: typeof envioPalabrasTurno_ === .function. \? envioPalabrasTurno_\(\) : ../.test(ag), 'el turno que no alcanzó el plazo guarda las palabras de Juan');
   const vsp = (/\nfunction vozSeguirPronto\(\) \{[\s\S]*?\n\}/.exec(ret) || [''])[0];

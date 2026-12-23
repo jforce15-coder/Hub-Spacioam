@@ -1435,7 +1435,7 @@ function vozSecProcesar_() {
     var pedido = grupo.length === 1 ? grupo[0].pedido : 'Me pediste varias cosas en la misma llamada; resuélvelas juntas y respóndeme en un solo mensaje:\n' + grupo.map(function (x, i) { return (i + 1) + ') ' + x.pedido; }).join('\n');
     /* «Mándamelo a mí por WhatsApp» (guardia 16-dic-2026, Hub #1526): el destino es quien llamó, no un tercero; lo manda el
        Hub al terminar (abajo), sin «¿Lo envío?». */
-    var aMiWa = !grupo[0].envio && esAdminPrincipal_(adm) && grupo.some(function (x) { return vozSecParaMiWhatsApp_(x.pedido) || vozSecParaMiWhatsApp_(x.juan); });
+    var aMiWa = !grupo[0].envio && grupo.some(function (x) { return vozSecParaMiWhatsApp_(x.pedido) || vozSecParaMiWhatsApp_(x.juan); }) && esAdminPrincipal_(adm);
     if (aMiWa) pedido += '\n\n(Juan quiere el resultado por WhatsApp para él mismo: eso no se lo envíes ni preguntes «¿Lo envío?» por eso; el Hub se lo manda al terminar. Lo que sea para otra persona sigue como siempre.)';
     var conv = (grupo.filter(function (x) { return x.conv; })[0] || {}).conv || '';
     var r, orbs = grupo.map(function (x) { return x.orb; }).filter(Boolean), tIni = Date.now();

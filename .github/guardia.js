@@ -151,7 +151,7 @@ const LLAMADA = [
 { const VOZ = leer('voz.js');
   const pc = (/\nfunction vozPostCall_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0];
   ok(/if \(admC\) \{ try \{ guardiaAlColgar_\(admC, tel, d\.transcript, convEL\)/.test(pc), 'vozPostCall_ corre la guardia con un administrador');
-  const enc = (/\nfunction vozSecEncolar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0], pro = (/\nfunction vozSecProcesar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0] + '\n' + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0];
+  const enc = (/\nfunction vozSecEncolar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0], pro = (/\nfunction vozSecProcesar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0] + '\n' + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0] + '\n' + (/\nvar VOZ_SEC_WA_RX_[\s\S]*?\nfunction vozSecParaMiWhatsApp_[\s\S]*?\n\}/.exec(VOZ) || [''])[0];
   /* Encolar y procesar un pedido largo con dobles: la propiedad lleva 3000 caracteres y la caché el pedido completo. */
   const props = {}, cache = {}, hechos = [];
   const ctx = { console: { log() {}, error() {} }, JSON, Math, String, Number, Object, Array, Date,

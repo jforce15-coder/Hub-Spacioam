@@ -2486,7 +2486,7 @@ function borradorFuera_(t, nota) {
   const FECHA = '(?:' + ANO + '-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])|' + DIA + '/' + NMES + '/' + ANO + '|' + DIA + '-' + NMES + '-' + ANO + '|' + DIA + '/' + NMES + '|' + NMES + '/' + DIA + ')';
   const FECHAMES = '(?:' + DIA + '\\s(?:de\\s)?' + MES + '(?:,?\\s(?:del?\\s)?' + ANO + ')?|' + MES + '\\s(?:' + DIA + '(?:st|nd|rd|th)?,?\\s)?(?:del?\\s)?' + ANO + ')';
   const APTO = '(?<![\\p{L}\\p{Nd}])(?:(?:apartamentos?|aptos?|apartments?|apt|departamentos?|deptos?)\\.?\\s*(?:n[úu]mero\\s|n[.º°]o?\\s?|#)?\\s*(?:\\p{L}-?)?\\d{1,4}|(?:torre|tower|piso|floor|nivel|edificio|building|habitaci[óo]n|room|unidad|unit)\\s*(?:#\\s?)?\\d{1,3})(?:-?\\p{L})?(?!,\\s?\\p{Nd})' + LUEGO;
-  const CODIGO = /(?<!\p{L})(?:c[oó]digos?|codes?|passcodes?|pins?|claves?|contrase[nñ]as?|passwords?|wi-?fi|cerraduras?|teclados?|keypad|lock|unlock|teclea\w*|digita\w*|marca\w*|presiona\w*|press|abrir|entrar? con|ingresar? con|desbloque\w*|llaves?)(?!\p{L})/iu;
+  const CODIGO = /(?<!\p{L})(?:c[oó]digos?|codes?|passcodes?|pins?|claves?|contrase[nñ]as?|passwords?|wi-?fi|cerraduras?|teclados?|keypad|lock|unlock|teclas?|teclea\w*|digit[ae]\w*|mar(?:ca|que)\w*|presion[ae]\w*|press|abr(?:ir|e|es|en|a|an)|puertas?|chapas?|accesos?|access|cajas?|combinaci[oó]n(?:es)?|combination|doors?|lockbox|entrar? con|ingresar? con|desbloque\w*|llaves?)(?!\p{L})/iu;
   const deja = (s, re) => s.replace(new RegExp(re, 'giu'), x => { guarda.push(x); return String.fromCharCode(0xE100 + guarda.length - 1); });
   const tapa = s => {
     const cod = CODIGO.test(s), junta = u => ANTES + u + '(?:\\s?(?:-|–|a|to|y|,)?\\s?' + u + ')*' + LUEGO;

@@ -20,7 +20,8 @@ retenía sin otro intento, con un correo por mensaje.
   huésped haya escrito mientras tanto. Al tercer intento queda retenido, con su borrador en el Hub.
 - **Avisa la red de la Decisión 172**, no un correo por mensaje: suelto con el borrador dentro, y junto si son muchos. Un «gracias» no avisa.
 - **Si el revisor leyó y rechazó dos veces, avisa la misma red** (`chicoRetenido_`): en el mismo minuto, una vez, con el reparo, e insiste si
-  nadie contesta. Si la conversación ya tenía su aviso, no sale otro. Lo que la red no atiende (apagada, un «gracias») sigue con su correo;
+  nadie contesta. Si la conversación ya tenía su aviso y nadie contestó, no sale otro, salvo
+  que lo nuevo sea urgente; si ya le habían contestado, es un caso nuevo y avisa al momento (hasta 3 sueltos en 20 min; lo demás, junto). Lo que la red no atiende (apagada, un «gracias») sigue con su correo;
   de quien escribe sin reserva también, y la red solo insiste, sin nombre ni texto.
 - **El borrador sale en el aviso con •••• donde hay un código o un dato de contacto** (`borradorFuera_`). Quedan las fechas, las horas y el
   número de apartamento o torre si es claro que lo son y la frase no habla de un código; en duda, tapa.

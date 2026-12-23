@@ -438,7 +438,7 @@ function chicoInocente_(textos) {
 /* CHICO_ESPERA: { e: { conversación: caso }, i: [avisos sueltos], g: último junto, b: último al respaldo }. Sin textos. Un caso (lo que vale 0 no se
    guarda): e cuándo escribió · f primer fallo · n intentos · s sin otro intento · t tomado · a avisos · u último aviso ·
    w volvió a escribir · q solo cuenta la respuesta del equipo · r se reservó y no salió · v ya mirado ·
-   b falta decirle al respaldo que sigue sin atender. */
+   b falta decirle al respaldo que sigue sin atender · j el revisor la rechazó (chicoRetenido_). */
 function chicoEsperaLeer_() {
   var E = null; try { E = JSON.parse(PropertiesService.getScriptProperties().getProperty('CHICO_ESPERA') || 'null'); } catch (e) {}
   E = E || {}; return { e: E.e || {}, i: E.i || [], g: E.g || 0, b: E.b || 0 };
@@ -453,7 +453,13 @@ function chicoGoteo_(E, ahora, suelto) {
 /* Los que tocan ahora. Lo que espera el resumen no se toma ni se lee en Hospitable hasta que toque. */
 function chicoTocan_(E, ahora) {
   var espera = chicoGoteo_(E, ahora) && ahora - chicoUltimo_(E) < CHICO_JUNTOS_MS_;
-  return Object.keys(E.e).filter(function (k) { return (E.e[k].q || !espera) && chicoToca_(E.e[k], ahora); });
+  var cupo = chicoCupo_(E, ahora) > 0; return Object.keys(E.e).filter(function (k) { return (E.e[k].q || !espera || (cupo && E.e[k].j)) && chicoToca_(E.e[k], ahora); });
+}
+/* Un rechazo es de UNA conversación, no una caída: no espera el resumen mientras no pasen de 3 avisos en 20 min (el resumen cuenta
+   como uno). Si esperan más de los que caben, ninguno se adelanta: un suelto correría la hora del resumen de los demás. */
+function chicoCupo_(E, ahora) {
+  var n = CHICO_SUELTOS_ - E.i.concat(E.g).filter(function (t) { return ahora - t < 2 * CHICO_JUNTOS_MS_; }).length;
+  return Object.keys(E.e).filter(function (k) { return E.e[k].f && !E.e[k].q; }).length > n ? 0 : Math.max(0, n);
 }
 /* Todo cambio de la lista pasa por aquí, con el candado: sin él no se guarda ni se borra nada. → true si quedó guardado. */
 function chicoEspera_(fn, espera) {
@@ -490,7 +496,7 @@ function chicoSumar_(E, conv, y) {
   if (z && x.a && (y.f - x.u >= CHICO_REPITE_MS_ || z.split('').some(function (k) { return m.indexOf(k) < 0; }))) x = { e: y.e };
   if (z) x.m = z.split('').reduce(function (l, k) { return l.indexOf(k) < 0 ? l + k : l; }, m);
   if (x.a && y.y > x.u) x.y = 1;
-  x.f = x.f || y.f; x.n = Math.max(x.n || 0, y.n || 0); if (y.s) x.s = 1; if (y.q) x.q = 1; if (y.r) x.r = 1; if (x.a) x.w = Math.max(x.w || 0, y.e);
+  x.f = x.f || y.f; x.n = Math.max(x.n || 0, y.n || 0); if (y.s) x.s = 1; if (y.q) x.q = 1; if (y.r) x.r = 1; x.j = y.j ? 1 : 0; if (x.a) x.w = Math.max(x.w || 0, y.e);
   E.e[conv] = x;
 }
 /* o: { n: intentos, s: no habrá otro intento, q: solo cuenta el equipo, r: se reservó y no salió, z: los motivos urgentes de un
@@ -628,18 +634,18 @@ function chicoPasada_(vistos) {
   var orden = function (x) { return x.q ? 0 : x.a ? 2 : 1; }, n = 0;
   Object.keys(mios).sort(function (a, b) { return orden(mios[a]) - orden(mios[b]) || mios[a].e - mios[b].e; }).forEach(function (k) {
     if (Date.now() - inicio > 150000 || n >= CHICO_SUELTOS_ + CHICO_JUNTOS_N_) return luego.push(k);   // Hospitable lento o no caben más: el resto, en la próxima
-    try { var m = chicoMirar_(k, mios[k]); if (m.que === 'avisar') { lista.push(m.d); if (!m.d.solo) n++; } else (m.que === 'fuera' ? fuera : guardar).push(k); } catch (e) { console.error('chicoMirar_: ' + e); luego.push(k); }
+    try { var m = chicoMirar_(k, mios[k]); if (m.que === 'avisar') { m.d.j = !!mios[k].j && !m.d.van; lista.push(m.d); if (!m.d.solo) n++; } else (m.que === 'fuera' ? fuera : guardar).push(k); } catch (e) { console.error('chicoMirar_: ' + e); luego.push(k); }
   });
   /* Seguridad y acceso salen siempre solos y ya; el tope es para lo demás. */
   var sueltos = [], juntos = [], ya = lista.filter(function (d) { return d.solo; }), resto = lista.filter(function (d) { return ya.indexOf(d) < 0; });
   var antes = 0, quedo = chicoEspera_(function (E, ahora) {
     var goteo = chicoGoteo_(E, ahora), libres = goteo ? 0 : Math.max(0, CHICO_SUELTOS_ - E.i.length); antes = E.g;
-    sueltos = resto.slice(0, libres); juntos = resto.slice(libres);
+    sueltos = goteo ? resto.filter(function (d) { return d.j; }).slice(0, chicoCupo_(E, ahora)) : resto.slice(0, libres); juntos = resto.filter(function (d) { return sueltos.indexOf(d) < 0; });
     var tarde = goteo && ahora - chicoUltimo_(E) < CHICO_JUNTOS_MS_ ? juntos : juntos.slice(CHICO_JUNTOS_N_);   // siguen en la lista: salen en el próximo resumen
     tarde.forEach(function (d) { luego.push(d.conv); }); juntos = juntos.filter(function (d) { return tarde.indexOf(d) < 0; });
     sueltos.forEach(function () { E.i.push(ahora); }); if (juntos.length) E.g = ahora;
     fuera.forEach(function (k) { delete E.e[k]; }); luego.forEach(function (k) { if (E.e[k]) E.e[k].t = 0; });
-    guardar.forEach(function (k) { var x = E.e[k]; if (x) { x.t = x.f = x.n = x.s = 0; x.v = ahora; } });
+    guardar.forEach(function (k) { var x = E.e[k]; if (x) { x.t = x.f = x.n = x.s = x.j = 0; x.v = ahora; } });
     ya.concat(sueltos, juntos).forEach(function (d) { E.e[d.conv] = { e: d.e, a: d.van + 1, u: ahora, q: d.solo, b: d.van && !d.solo ? 1 : 0, m: (E.e[d.conv] || {}).m || '' }; });
   }, 20000);
   if (!quedo) return;   // sin candado no se manda nada: las tomó esta ejecución y otra las retoma
@@ -787,7 +793,8 @@ function chicoSigue_(f) {
   } catch (e) { console.error('chicoSigue_: ' + e); return false; }
 }
 /* El revisor leyó el borrador y lo rechazó dos veces (procesarTurno_): entra a la red para que avise ya (n: 2) e insista si nadie
-   contesta. Si la conversación ya tenía su aviso, no sale otro: cuenta para el siguiente. De quien escribe sin reserva la red no dice
+   contesta. Lo urgente que todavía no avisó sale primero por las reglas (chicoAvisar_), como en chicoEnFallo_. Si la conversación ya
+   tenía su aviso y nadie contestó, no sale otro: cuenta para el siguiente. De quien escribe sin reserva la red no dice
    nada de lo escrito, así que el primer aviso es el de siempre (avisar) y ella solo insiste. → false: la red no lo atiende (apagada,
    privada, un «gracias») y avisa quien llama. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
 function chicoRetenido_(f, ctx, avisar) {
@@ -796,8 +803,12 @@ function chicoRetenido_(f, ctx, avisar) {
     if (!conv || !chicoOn_('red') || !chicoPermite_(leerControl_(), conv) || autoConv_(conv).estado === 'off') return false;
     if (!(ctx.fotos || []).length && chicoInocente_(texto.split('\n').filter(function (x) { return x.trim(); }))) return false;
     var h = chicoAtiende_(conv); if (!h) return false;
-    var escribio = T ? T.desde : new Date(f.v[C.recibido]).getTime(), q = chicoUrge_(texto, conv) ? 1 : 0, x = chicoEsperaLeer_().e[conv];
-    if (h.conocido || (x && x.a)) chicoNoLeyo_(conv, escribio, { n: 2, s: 1, q: q }); else { chicoAvisado_(conv, escribio, q); avisar(); }
+    var escribio = T ? T.desde : new Date(f.v[C.recibido]).getTime(), id = s_(f.v[C.message_id]) || 'fila' + f.fila, filas = T ? T.filas : [[id, texto, escribio]];
+    var caida = !!(T && T.sinIA) || chicoSinCabeza_(), q = chicoUrge_(texto, conv, caida) ? 1 : 0, x = chicoEsperaLeer_().e[conv];
+    var solas = chicoYa_(chicoMotivos_(filas.map(function (y) { return y[1]; }).join('\n'), caida));
+    if (h.conocido && chicoAvisar_({ filas: filas, conv: conv, texto: texto, ids: T ? T.ids : [id], huesped: ctx.huesped, propiedad: ctx.propiedad, apartamento: ctx.apartamento, codigo: ctx.codigo, modo: ctx.modo, sinIA: caida, escribio: escribio, bor: chicoBorradorFila_(f.v) })) { if (T) T.aviso = true; }
+    else if (h.conocido || (x && x.a)) chicoNoLeyo_(conv, escribio, { n: 2, s: 1, q: q, j: 1, z: h.conocido ? '' : solas.map(function (k) { return CHICO_YA_.indexOf(k); }).join('') });   // z: sin reserva, lo urgente nuevo es un caso nuevo
+    else { chicoAvisado_(conv, escribio, q); avisar(); }
     if (T) T.fallo = true;   // chicoCierreRed_ no lo saca de la lista
     return true;
   } catch (e) { console.error('chicoRetenido_: ' + e); return false; }

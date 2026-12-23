@@ -61,8 +61,8 @@ en la pantalla de Los 4 (los apaga a todos y se retoman desde la Base).
   autorizado para el examen de la nacionalidad). Quién la amplía → **niebla**: ver P2.
 - Cómo se ve la tarjeta de «página no segura» → **tinta** (Juan eligió «B · Pantalla completa» en el banco, 17-dic-2026):
   tapa toda la página con «Mejor no entres aquí», el sitio, sus riesgos, «Volver a lo seguro» · «Entiendo los riesgos, entrar».
-- Renombrar «Navegador de Alma» a «Find by ALMA» en los textos que Juan ya ve → **niebla**: ver P1. Hoy solo los textos
-  nuevos dicen Find by ALMA.
+- Renombrar «Navegador de Alma» a «Find by ALMA» en los textos que Juan ya ve → **tinta** (Juan, 20-dic-2026: P1 · A,
+  «Sí, todo de una vez»; Decisión 180).
 
 ## Mapa: lo que ya existía y lo que faltaba
 | Pieza | Ya existía | Faltaba (este trabajo) |

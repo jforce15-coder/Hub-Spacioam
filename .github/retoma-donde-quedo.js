@@ -47,6 +47,7 @@ function mundo(guion, o) {
     cerConfig_: () => (o.google ? { proyecto: 'p', email: 'x', llave: 'y' } : null), cerToken_: () => 'tok',
     agEjecutar_: (a, n, i, ctx) => {
       const freno = c.envioNotaFreno_(n, i); if (freno) { corridas.push('frenada:' + n); return freno; }
+      if ((o.noOk || []).includes(n) && !corridas.includes(n)) { corridas.push(n); return { ok: false, nota: 'no contestó' }; }
       if ((o.falla || []).includes(n) && !corridas.includes(n)) { corridas.push(n); return { ok: false, error: 'tiempo agotado' }; }
       if (n === 'enviar_a_huesped') { const por = c.envioFreno_(a); corridas.push((por ? 'borrador:' : 'sale:') + n); if (por) return { ok: false, borrador: true, error: por }; }
       else corridas.push(n);
@@ -60,11 +61,12 @@ function mundo(guion, o) {
       if (cola[0] === 'cae') { cola.shift(); caida = true; return resp(o.error ? 400 : 529, o.error || {}); }
       if (c.soloGoogle && !g) return resp(529, {});
       pedidos.push({ g, cuerpo });
+      if (o.alPensar && pedidos.length === o.alPensar[0]) w.dice(o.alPensar[1]);   // le escribe mientras la IA piensa
       if (g && /"(redacted_)?thinking"/.test(JSON.stringify(cuerpo.messages))) return resp(400, { error: { message: 'Invalid `signature` in `thinking` block' } });
       return resp(200, cola.shift() || fin('listo'));
     }
   });
-  const TOOLS = R('agHerramientas_()').filter(t => ['crear_tarea', 'enviar_a_huesped', 'buscar_reservas', 'mensaje_personal', 'guardar_nota', 'grow_agendar_visita'].includes(t.name));
+  const TOOLS = R('agHerramientas_()').filter(t => ['crear_tarea', 'enviar_a_huesped', 'buscar_reservas', 'mensaje_personal', 'crear_evento', 'guardar_nota', 'grow_agendar_visita'].includes(t.name));
   const w = { c, props, cache, disp, corridas, pedidos, salidas, chat, prog, TOOLS,
     mover: ms => { ahora += ms; }, vuelve: () => { caida = false; caidos = []; }, cae: (...m) => { caidos = m; }, ocupar: x => { ocupado = x; }, sinDisparador: () => { sinDisp = true; },
     cola: () => JSON.parse(props.IA_COLA || '[]'),
@@ -193,11 +195,23 @@ const base = o => mundo([uso('crear_tarea'), 'cae', uso('enviar_a_huesped', { te
   w = entero(NO); ok(!veces(w, 'sale:enviar_a_huesped') && veces(w, 'borrador:enviar_a_huesped') === 1 && w.salidas.length === 1 && w.salidas[0].r.sin_si && !w.c.ENVIO_TARDE_, '8 · un pedido entero en la cola y «mejor no» después: queda como borrador y le pregunta');
   w = entero('', { sinChat: 'una' }); ok(!veces(w, 'sale:enviar_a_huesped') && veces(w, 'borrador:enviar_a_huesped') === 1, '8 · pedido entero: si no se puede leer su chat, también pregunta');
 }
+/* 8c · escribe después de la primera lectura, mientras la IA piensa */
+{
+  let w = base({ alPensar: [2, NO] }); w.turno(ENV); w.vuelve(); w.corre();
+  ok(!veces(w, 'sale:enviar_a_huesped') && veces(w, 'borrador:enviar_a_huesped') === 1 && w.salidas.length === 1 && !w.c.SEGUIR_MIRA_, '8 · lo que llega al chat después de la primera lectura también frena el envío');
+  w = mundo(['cae', uso('enviar_a_huesped', { texto: 'hola' }), fin('Quedó.')], { alPensar: [1, NO] }); w.turno('mándale un mensaje a Rosa Pérez que la llave está en recepción'); w.vuelve(); w.corre();
+  ok(!veces(w, 'sale:enviar_a_huesped') && veces(w, 'borrador:enviar_a_huesped') === 1 && !w.c.SEGUIR_MIRA_, '8 · y en un pedido entero de la cola');
+  w = mundo(['cae']); w.turno('mándale un mensaje a Rosa Pérez que la llave está en recepción'); const r = w.turno(NO);
+  ok(!/no lo pude guardar/.test(r.respuesta) && /antes de mandar o cambiar algo, te pregunto/.test(r.respuesta), '8 · con un pedido entero en espera, «mejor no» se contesta con lo que va a pasar');
+}
 /* 9 */
 {
   const w = mundo([uso('mensaje_personal'), 'cae', uso('mensaje_personal'), fin('ya')], { falla: ['mensaje_personal'] });
   w.turno('escríbele a mi socio que llego tarde a la reunión'); w.vuelve(); w.corre();
   ok(veces(w, 'mensaje_personal') === 1 && veces(w, 'frenada:mensaje_personal') === 1, '9 · un envío que dio error pudo salir: el código no lo repite sin preguntar');
+  for (const [n, inp, o, q] of [['mensaje_personal', {}, { noOk: ['mensaje_personal'] }, 'un envío con ok: false y sin error'], ['crear_evento', { invitar: 'x' }, { falla: ['crear_evento'] }, 'una invitación que dio error']]) {
+    const y = mundo([uso(n, inp), 'cae', uso('enviar_a_huesped'), fin('ya')], o); y.turno(ENV); y.vuelve(); y.corre(); ok(!veces(y, 'sale:enviar_a_huesped') && veces(y, 'borrador:enviar_a_huesped') === 1, '9 · ' + q + ' también pregunta');
+  }
   const x = mundo([uso('buscar_reservas'), uso('crear_tarea'), 'cae', uso('enviar_a_huesped'), fin('ya')], { falla: ['buscar_reservas'] }); x.turno(ENV); x.vuelve(); x.corre();
   ok(veces(x, 'sale:enviar_a_huesped') === 1, '9 · un error al leer no frena nada');
 }

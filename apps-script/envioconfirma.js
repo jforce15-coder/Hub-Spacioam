@@ -234,8 +234,8 @@ function envioConError_(msgs) {
   var manda = {};
   return (msgs || []).some(function (m) {
     return (m && Array.isArray(m.content) ? m.content : []).some(function (b) {
-      if (b && b.type === 'tool_use' && (ENVIO_HERRAMIENTAS_.indexOf(b.name) >= 0 || ENVIO_NOTA_ESCRIBEN_[b.name])) manda[b.id] = 1;
-      return !!b && b.type === 'tool_result' && !!b.is_error && !!manda[b.tool_use_id];
+      if (b && b.type === 'tool_use' && (ENVIO_HERRAMIENTAS_.indexOf(b.name) >= 0 || ENVIO_NOTA_ESCRIBEN_[b.name] || (b.name === 'crear_evento' && String((b.input || {}).invitar || '').trim()))) manda[b.id] = 1;
+      return !!b && b.type === 'tool_result' && (!!b.is_error || /"ok":false/.test(String(b.content))) && !!manda[b.tool_use_id];
     });
   });
 }

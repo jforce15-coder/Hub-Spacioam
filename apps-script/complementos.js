@@ -162,6 +162,7 @@ function complEntra_(msgs, ctx, cerrar) {
    mandes») también le quita el sí a la de esta misma vuelta; se recoge en la que sigue. Solo en las que actúan, y es una sola
    lectura. Si el buzón no se puede leer, se frena. */
 function complAntes_(nombre, inp) {
+  if (SEGUIR_MIRA_ && !ENVIO_TARDE_ && !herrSoloLee_(nombre, inp) && seguirDijoOtra_(SEGUIR_MIRA_.adm, SEGUIR_MIRA_.o)) ENVIO_TARDE_ = ENVIO_POR_DIJO_;   // lo que esperó a la IA: su chat se mira otra vez antes de cada acción (retomar.js). Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
   var a = ORBITA_ACTUAL_; if (!a || !(a.ids || []).length || ENVIO_TARDE_ || herrSoloLee_(nombre, inp)) return;
   try {
     var mios = JSON.parse(PropertiesService.getScriptProperties().getProperty('COMPLEMENTOS') || '[]').filter(function (c) { return c.email === a.email && a.ids.indexOf(c.orb) >= 0 && !c.tomado; });

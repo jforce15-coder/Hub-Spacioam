@@ -307,7 +307,7 @@ function vozSeguirPronto() {
       var dijo = seguirDijoOtra_(adm, o);
       ENVIO_TARDE_ = o.tarde || (Date.now() - o.retoma > IA_COLA_HORAS_ * 3600000 ? ENVIO_POR_TARDE_ : dijo ? ENVIO_POR_DIJO_ : envioConError_(o.msgs) ? ENVIO_POR_ERROR_ : '');   // su sí era para ese momento
       ENVIO_FONDO_FRENOS_ = o.frenos || [];   // lo que quedó por preguntar en una caída anterior
-      seguirRetomaMsgs_(o, dijo);
+      seguirRetomaMsgs_(o, dijo); SEGUIR_MIRA_ = { adm: adm, o: o };
     }
     var callada = false;   // otra caída del mismo turno: ya se le dijo que se sigue
     try {
@@ -322,7 +322,7 @@ function vozSeguirPronto() {
       callada = !!(o.retoma && r.sin_cerebro === 'cola');
       if (!callada) opGuardar_(adm, 'alma', o.retoma && !o.voz ? 'hub' : 'llamada', r.respuesta, r.hechas, { esfera: r.esfera, subcategoria: r.subcategoria, tema: o.tema || '' }, '', r.ui || null);   // la esfera del turno (chat.js) y su tema
     } catch (e) { AGENTE_APP_ = false; r = { respuesta: 'No pude terminar lo que me pediste' + (o.retoma ? '' : ' en la llamada') + ': ' + String(e).slice(0, 150) + '. ¿Lo intentamos de nuevo?', hechas: [], fallo: String(e).slice(0, 150) }; }
-    finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; ORBITA_ACTUAL_ = null; if (ENVIO_FONDO_ || ENVIO_TARDE_) envioFondoCerrar_(r); }
+    finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; ORBITA_ACTUAL_ = null; SEGUIR_MIRA_ = null; if (ENVIO_FONDO_ || ENVIO_TARDE_) envioFondoCerrar_(r); }
     r.privado = !!(r.privado || cx.privado);   // lo de sus tarjetas: el aviso sale sin montos ni dígitos (spSalida_), también si falló
     if (callada) {   // el anillo se quita: mientras espera, el pedido en curso lo da la cola (iaColaEsperan_, ia.js)
       orbitaCambiar_(adm.email, function (l) { for (var i = l.length - 1; i >= 0; i--) if (l[i].id === o.orb) l.splice(i, 1); });
@@ -337,6 +337,7 @@ function vozSeguirPronto() {
 }
 /* Lo que la persona escribió en su chat después de este pedido (o de la última vez que se miró), por cualquier canal: ['…'], o null si
    nada. Si no se puede leer, cuenta como que sí dijo algo. Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md) */
+var SEGUIR_MIRA_ = null;   // { adm, o } mientras corre algo que esperó a la IA: complAntes_ (complementos.js) vuelve a mirar antes de cada acción
 function seguirDijoOtra_(adm, o) {
   try {
     var ped = String(o.pedido || '').trim(), es = function (x) { var t = String(x.texto || '').replace(/ \(en segundo plano\)$/, '').trim(); return !!t && ped.slice(-t.length) === t; };

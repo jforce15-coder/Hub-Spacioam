@@ -29,9 +29,9 @@ var IA_SIN_CEREBRO_SUELTO_ = 'Ahora mismo mi inteligencia no responde: ni la pri
 var IA_COLA_ACTUAL_ = '';   // corre un pedido de la cola: 'lee' o, cuando ya hizo algo, 'hizo' (iaColaActua_)
 var IA_COLA_TOPE_MS_ = 180000;   // pasados 3 min no se empieza otro pedido: la ejecución dura como mucho 6
 var IA_COLA_CORTE_MS_ = 31 * 60000;   // más que lo que puede durar cualquier ejecución: el pedido en curso ya no corre
-/* Lo que dice mientras un turno suyo a medias espera: lo leerá al retomarlo (seguirDijoOtra_, retomar.js) y pregunta antes. */
-var IA_ESPERA_MAS_ = ' Y de lo que dejé a medias: ya vi que me escribiste, así que antes de mandar o cambiar algo, te pregunto.';
-var IA_ESPERA_SOLO_ = 'Ahora mismo mi inteligencia no responde: ni la principal ni la de respaldo. Esto que me dices lo tomo en cuenta para lo que dejé a medias: antes de mandar o cambiar algo, te pregunto. Si es un pedido nuevo, pídemelo completo más tarde.';
+/* Lo que dice mientras algo suyo espera en la cola: lo leerá al retomarlo (seguirDijoOtra_, retomar.js) y pregunta antes. */
+var IA_ESPERA_MAS_ = ' Y de lo que ya tenía en espera: ya vi que me escribiste, así que antes de mandar o cambiar algo, te pregunto.';
+var IA_ESPERA_SOLO_ = 'Ahora mismo mi inteligencia no responde: ni la principal ni la de respaldo. Esto que me dices lo tomo en cuenta para lo que ya tengo en espera: antes de mandar o cambiar algo, te pregunto. Si es un pedido nuevo, pídemelo completo más tarde.';
 var IA_NO_PUDE_ = 'No pude procesarlo ahora. Intenta de nuevo en un momento.';
 var IA_ULTIMO_ = null;   // { peldano, codigo } de la última llamada de esta ejecución (lo leen el chat y el robot)
 
@@ -367,10 +367,11 @@ function iaSinCerebro_(adm, ctx, msgs, est) {
   if (AGENTE_PERMITIDAS_) return IA_SIN_CEREBRO_LLENA_;   // un turno con herramientas limitadas: la cola corre con todas
   var canal = AGENTE_CANAL_, fondo = !!ENVIO_FONDO_, voz = !!VOZID_FONDO_VOZ_ || !!VOZID_CANALES_[canal];
   var dicho = !fondo && canal !== 'llamada' && ENVIO_TURNO_ ? ENVIO_TURNO_ : AGENTE_TEXTO_;   // en la voz, el pedido que armó ella
-  var espera = !fondo && canal !== 'segundo_plano' && canal !== PARA_ALMA_CANAL_ && iaColaEsperan_(adm.email).some(function (x) { return x.pedido !== envioSinMarca_(AGENTE_TEXTO_); });   // Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
+  var suyo = !fondo && canal !== 'segundo_plano' && canal !== PARA_ALMA_CANAL_, otro = function (x) { return envioSinMarca_(x.pedido) !== envioSinMarca_(AGENTE_TEXTO_); };   // Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
+  var medias = suyo && iaColaEsperan_(adm.email).some(otro), espera = medias || suyo && iaColaLeer_().some(function (x) { return x.email === adm.email && otro(x); });
   if (SEGUIR_TURNO_ || AGENTE_TEXTO_.length > IA_PEDIDO_MAX_ || iaTraeAdjunto_(msgs) || iaPedidoSuelto_(dicho, fondo || canal === 'segundo_plano' ? '' : iaUltimaDeAlma_(msgs))) return espera ? IA_ESPERA_SOLO_ : IA_SIN_CEREBRO_SUELTO_;
   if (voz && vozIdUltimaOtra_(adm)) return IA_SIN_CEREBRO_LLENA_;   // pudo pedirlo otra voz, y esa huella dura 10 min. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
-  if (!iaColaPoner_(adm, AGENTE_TEXTO_, canal, { juan: iaJuanTurno_(), voz: voz, privado: !!ctx.privado })) return espera ? IA_ESPERA_SOLO_ : IA_SIN_CEREBRO_LLENA_;
+  if (!iaColaPoner_(adm, AGENTE_TEXTO_, canal, { juan: iaJuanTurno_(), voz: voz, privado: !!ctx.privado })) return medias ? IA_ESPERA_SOLO_ : IA_SIN_CEREBRO_LLENA_;
   ctx.sinCerebro = 'cola'; return IA_SIN_CEREBRO_ + (espera ? IA_ESPERA_MAS_ : '');
 }
 /* Las palabras de Juan de este turno, para la guardia de envíos cuando se haga después. */
@@ -405,8 +406,9 @@ function iaTurnoCompleto_(msgs) {
 }
 /* Lo que espera a que vuelva la IA para seguir donde quedó, como un pedido en curso (spEnCurso_, segundoplano.js): el repetido no
    se trabaja dos veces y un dato nuevo se le suma. */
+function iaColaLeer_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) { return []; } }
 function iaColaEsperan_(email) {
-  var l = []; try { l = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) {}
+  var l = iaColaLeer_();
   l = l.filter(function (x) { return x.sg && x.orb && x.email === email && seguirEstadoHay_(x.sg); });   // sin su estado ya venció: no se dice que sigue
   iaSigueLeer_().forEach(function (x) { if (x.orb && x.email === email && Date.now() - x.t < IA_COLA_CORTE_MS_ && !l.some(function (y) { return y.orb === x.orb; })) l.push(x); });
   return l.map(function (x) {
@@ -602,13 +604,14 @@ function iaColaRetomar() {
     SP_SALIDA_ = {};
     AGENTE_CANAL_ = 'segundo_plano'; AGENTE_TEXTO_ = it.pedido; AGENTE_PEDIDO_ = it.pedido;
     IA_COLA_ACTUAL_ = 'lee'; envioFondoPoner_([tarde ? '' : it.juan !== undefined ? it.juan : it.pedido], tarde); if (it.voz) VOZID_FONDO_VOZ_ = true;   // vacío = no hay sí; la guardia de envíos, con sus palabras de ese pedido (envioconfirma.js)
-    if (!tarde && typeof seguirDijoOtra_ === 'function' && seguirDijoOtra_(adm, { pedido: it.pedido, t_guardado: it.t })) ENVIO_TARDE_ = ENVIO_POR_DIJO_;   // escribió algo más después de pedirlo, o no se pudo leer su chat (retomar.js). Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
+    if (!tarde && typeof seguirDijoOtra_ === 'function') SEGUIR_MIRA_ = { adm: adm, o: { pedido: it.pedido, t_guardado: it.t } };
+    if (!tarde && typeof seguirDijoOtra_ === 'function' && seguirDijoOtra_(adm, SEGUIR_MIRA_.o)) ENVIO_TARDE_ = ENVIO_POR_DIJO_;   // escribió algo más después de pedirlo, o no se pudo leer su chat (retomar.js). Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
     try {
       r = viejo ? { respuesta: 'Tu pedido «' + envioSinMarca_(it.pedido).slice(0, 120) + '» quedó sin hacer: mi inteligencia estuvo caída más de ' + IA_COLA_HORAS_ + ' horas. ¿Lo hago ahora?', hechas: [], fallo: 'sin IA' }
         : opAgente_(adm, (tarde ? '(Este pedido es del ' + iaLimiteFecha_(it.t) + ', hora de Guatemala, y esperó a que volviera la IA. Si ya pasó su momento, no lo hagas: dilo y pregunta.)\n\n' : '') + it.pedido, 'segundo_plano', [], opFilas_(adm.email, 20));   // la nota, antes: lo último es lo que pidió (estadoTurnoEs_)
       envioFondoCerrar_(r);
     } catch (e) { r = { respuesta: 'No pude terminar lo que me pediste: ' + String(e).slice(0, 150) + '. ¿Lo intentamos de nuevo?', hechas: [], fallo: String(e).slice(0, 150) }; }
-    finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; IA_COLA_ACTUAL_ = ''; if (ENVIO_FONDO_ || ENVIO_TARDE_) envioFondoCerrar_(r); }
+    finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; IA_COLA_ACTUAL_ = ''; SEGUIR_MIRA_ = null; if (ENVIO_FONDO_ || ENVIO_TARDE_) envioFondoCerrar_(r); }
     if (r && it.privado) r.privado = true;
     if (!viejo && r && r.sin_cerebro === 'nada' && iaColaDevolver_(it)) {
       p.deleteProperty('IA_COLA_CURSO'); SP_SALIDA_ = null; iaColaProgramar_(iaColaEspera_(15)); return;

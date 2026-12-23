@@ -57,7 +57,8 @@ const GLOSARIO_EVITAR = ['popup', 'sidebar', 'screensaver', 'salvapantallas', 'f
   'crash log', 'throttling', 'deep link', 'Alma offline', 'Claudio offline', 'voz offline', 'TTS local', 'Alma 2', 'burbuja',
   'modo debug', 'pull-to-refresh', 'scroll infinito', 'inbox unificado', 'check azul', 'URL corta', 'guardrail', 'gadgets',
   'modo sleep', 'botones rápidos', 'caja de chat', 'drill-down', 'huddle', 'companion',
-  'Estudio de música', 'Music Studio'];   // Jam Studio (Juan, 14-dic-2026)
+  'Estudio de música', 'Music Studio',   // Jam Studio (Juan, 14-dic-2026)
+  'Navegador de Alma'];   // Find by ALMA (Juan, 20-dic-2026: «Sí, todo de una vez»). Decisión 180 (docs/decisiones/180-find-by-alma-unico-nombre.md)
 /* Personajes y películas (Juan, 3-dic-2026: «no quisiera meterme en problemas» con los derechos de autor): los movimientos
    y textos de la roca usan nombres neutros; la inspiración vive solo en la cartera privada. «Weebo» queda fuera mientras
    Juan decide el nombre visible del Modo Weebo (es la palabra de weebo.js y de nivel_weebo). */
@@ -471,6 +472,7 @@ function prueba() {
   ok(!cae('dato-personal', 'playbooks/x.md', 'línea de Alma: +502 3128 0966'), 'dato-personal · la línea pública de Alma pasa');
   ok(cae('glosario', 'alma/x.html', '<button>Abrir el sidebar</button>'), 'glosario · «sidebar» en un botón cae');
   ok(cae('glosario', 'alma/x.html', '<input placeholder="Busca en tu inbox">'), 'glosario · en un placeholder cae');
+  ok(cae('glosario', 'alma/x.html', '<p class="tit-g">Navegador de Alma</p>'), 'glosario · «Navegador de Alma» cae: es Find by ALMA (Decisión 180)');
   ok(!cae('glosario', 'alma/x.html', '<div class="sidebar">Pendientes</div>'), 'glosario · una clase de estilo no es texto');
   ok(cae('centro-de-mando', 'apps-script/x.js', "aviso: 'Te lo dejé en Pendientes.'"), 'centro-de-mando · «en Pendientes» en un texto cae');
   ok(cae('centro-de-mando', 'alma/x.html', '<button aria-label="Pendientes">'), 'centro-de-mando · el nombre del botón cae');

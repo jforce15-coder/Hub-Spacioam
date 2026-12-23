@@ -2330,9 +2330,9 @@ window.AlmaLatido = (function () {
       <div class="fila" id="f-comp-son"><span class="et">Sonido de la llamada aquí</span><label class="interruptor"><input type="checkbox" id="i-comp-son" aria-label="Modo compañero: que la voz de la llamada también suene en este dispositivo"><span></span></label></div>
       <p class="nota-g" id="n-comp-son">Apagado (así viene), solo suena el dispositivo de la llamada o sus audífonos: una sola voz y sin avisos repetidos. Enciéndelo si quieres oír a Alma por las bocinas de este dispositivo.</p>
     </div>
-    <p class="tit-g" id="t-nav" hidden>Navegador de Alma</p>
+    <p class="tit-g" id="t-nav" hidden>Find by ALMA</p>
     <div class="grupo" id="g-nav" hidden>
-      <div class="fila"><span class="et">Bloquear rastreadores y anuncios</span><label class="interruptor"><input type="checkbox" id="i-nav-bloqueo" aria-label="Bloquear rastreadores y anuncios en el navegador de Alma"><span></span></label></div>
+      <div class="fila"><span class="et">Bloquear rastreadores y anuncios</span><label class="interruptor"><input type="checkbox" id="i-nav-bloqueo" aria-label="Bloquear rastreadores y anuncios en Find by ALMA"><span></span></label></div>
       <p class="nota-g">Las páginas cargan más rápido y sin espías de otras empresas. En Airbnb, Booking, Hospitable, Google, Meta, tus bancos y Spacio AM no se bloquea nada. Si una página falla, apágalo aquí.</p>
       <div class="fila boton" id="b-nav-medir" role="button" tabindex="0">Medir cuánto baja la carga</div>
       <p class="nota-g" id="n-nav-medir">Abre unas páginas sin bloqueo y con bloqueo, sin que las veas, y compara. Tarda como un minuto.</p>
@@ -4256,7 +4256,7 @@ window.SAPulso = {
   $("i-atajo").onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); atajoAgregar(); } };
   $("b-atajo").onclick = atajoAgregar;
   $("i-atajos-todos").onchange = function () { nativa({ accion: "atajos", que: "todos", on: this.checked }); };
-  /* ── Navegador de Alma (Bloqueo.swift en la app): el bloqueo de rastreadores y anuncios y «Medir» (sin y con bloqueo).
+  /* ── Find by ALMA (Bloqueo.swift en la app): el bloqueo de rastreadores y anuncios y «Medir» (sin y con bloqueo).
      Vive en el teléfono; aquí solo se pinta lo que cuenta AlmaBloqueo.evento. Una app sin esto no contesta y no se ve. ── */
   var NAV_MEDIR = "Abre unas páginas sin bloqueo y con bloqueo, sin que las veas, y compara. Tarda como un minuto.";
   window.AlmaBloqueo = { evento: function (e) {

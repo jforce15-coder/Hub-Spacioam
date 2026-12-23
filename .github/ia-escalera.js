@@ -228,11 +228,11 @@ for (const [cod, txt, nombre] of [[529, '{}', 'saturado (529)'], [500, '{}', 'ca
   const turno = o => {
     const c = caja({ directo: [529], google: [503] }), corridas = [], usos = (o.usos || []).slice();
     if (o.llena) c.props.IA_COLA = JSON.stringify(Array.from({ length: 25 }, (_, i) => ({ id: 'x' + i, email: 'a@x', pedido: 'p' + i, t: c.Date.now() })));
-    Object.assign(c, { AGENTE_PLAZO_: 0, AGENTE_PLAZO_PRIMERA_: false, AGENTE_MARGEN_VUELTA_: 0, AG_MS_: null, PETICION_T0_: 0, AGENTE_CANAL_: o.canal || 'app', AGENTE_TEXTO_: o.texto || 'revisa los ingresos de noviembre de Narama', AGENTE_PEDIDO_: '', AGENTE_PERMITIDAS_: o.permitidas || null, SEGUIR_TURNO_: null, PARA_ALMA_CANAL_: 'instruccion',
+    Object.assign(c, { CFG: c.CFG || {}, AGENTE_PLAZO_: 0, AGENTE_PLAZO_PRIMERA_: false, AGENTE_MARGEN_VUELTA_: 0, AG_MS_: null, PETICION_T0_: 0, AGENTE_CANAL_: o.canal || 'app', AGENTE_TEXTO_: o.texto || 'revisa los ingresos de noviembre de Narama', AGENTE_PEDIDO_: '', AGENTE_PERMITIDAS_: o.permitidas || null, SEGUIR_TURNO_: null, PARA_ALMA_CANAL_: 'instruccion',
       ENVIO_TURNO_: o.turno || '', ENVIO_FONDO_: !!o.fondo, VOZID_FONDO_VOZ_: !!o.voz, VOZID_CANALES_: { llamada: 1 }, vozIdUltimaOtra_: () => o.otra || null, envioPalabrasTurno_: () => o.palabras || c.ENVIO_TURNO_,
       agHerrTarda_: () => 0, agMsHerr_() {}, agEjecutar_: (a, n, i, ctx) => { corridas.push(n); if ((o.hace || []).includes(n)) ctx.hechas.push({ tipo: n, resumen: 'le escribí a Flor' }); return { ok: true }; },
       claudeTools_: () => usos.length ? uso(usos.shift()) : (c.iaMensajes_(CUERPO), null), agCerrarTurno_: (a, f, ctx) => ({ respuesta: f, sin_cerebro: ctx.sinCerebro, hechas: ctx.hechas }) });
-    vm.runInContext(sacar('opAgenteBucle_'), c);
+    vm.runInContext(sacar('opAgenteBucle_') + sacar('agModelo_'), c);
     const r = c.opAgenteBucle_(adm, 's', o.msgs || [{ role: 'user', content: [{ type: 'text', text: 'x' }] }], [], { hechas: o.hechas || [], llamadas: [] }, 0, !!o.seguir, false);
     return Object.assign(r, { cola: JSON.parse(c.props.IA_COLA || '[]'), c, corridas });
   };

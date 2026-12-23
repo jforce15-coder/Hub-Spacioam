@@ -114,7 +114,7 @@ function claudeSystem_(system, corte) {
   var k = corte ? t.indexOf(corte) : -1;
   if (k > 0) return [{ type: 'text', text: t.slice(0, k), cache_control: { type: 'ephemeral' } }].concat(t.slice(k + corte.length).trim() ? [{ type: 'text', text: t.slice(k + corte.length) }] : []);
   if (i < 0) return [{ type: 'text', text: t, cache_control: { type: 'ephemeral' } }];
-  return [{ type: 'text', text: promptJson_(t.slice(0, i)), cache_control: { type: 'ephemeral' } }, { type: 'text', text: promptJson_(t.slice(i)) }];
+  return [{ type: 'text', text: promptJson_(t.slice(0, i)), cache_control: typeof cacheChat_ === 'function' ? cacheChat_() : { type: 'ephemeral' } }, { type: 'text', text: promptJson_(t.slice(i)) }];
 }
 /* Segunda marca de caché, al final de la conversación (Mejora continua, 4-nov-2026): en el bucle de herramientas cada
    vuelta reenvía todo lo anterior (historial, ESTE TURNO, resultados de herramientas de hasta 12 000 caracteres) y se
@@ -147,6 +147,7 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   if (opc.esfuerzo) cuerpo.output_config = { effort: opc.esfuerzo };
   if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };
   if (opc.sinHerramientas) cuerpo.tool_choice = { type: 'none' };   // la vuelta de cierre (opAgenteBucle_): contesta con lo que ya tiene
+  if (typeof cuerpoNuevo_ === 'function') cuerpo = cuerpoNuevo_(cuerpo);   // un modelo de la lista nueva (modelonuevo.js, apagado de fábrica)
   var r = iaMensajes_(cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
@@ -161,6 +162,11 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
     if (r.getResponseCode() === 400 && agTieneBuscaHerr_(tools) && /defer_loading|tool_search|tool_reference/i.test(r.getContentText())) {
       try { CacheService.getScriptCache().put('ag_demanda_mal', '1', 3600); } catch (e) {}
       return claudeTools_(modelo, system, messages, agHerrCompletas_(tools), maxTokens, opc);
+    }
+    /* Un razonamiento guardado que ya no vale (cambió el system o las herramientas): otra vez, una sola, sin él (modelonuevo.js). */
+    if (typeof sinRazonar_ === 'function' && r.getResponseCode() === 400 && !opc.sinRazonar && /thinking|signature/i.test(r.getContentText())) {
+      var limpios = sinRazonar_(messages);
+      if (limpios) return claudeTools_(modelo, system, limpios, tools, maxTokens, Object.assign({}, opc, { sinRazonar: true }));
     }
     /* Si la búsqueda web no está habilitada en la cuenta de Anthropic, sigue sin ella. */
     if (/web_search/i.test(r.getContentText()) && tools.some(function (t) { return t.type && /web_search/.test(t.type); })) return claudeTools_(modelo, system, messages, tools.filter(function (t) { return !(t.type && /web_search/.test(t.type)); }), maxTokens, opc);
@@ -488,6 +494,7 @@ function agHerramientas_() {
     /* Registro de pruebas del Modo inicio (pruebas.js, Juan 18-nov-2026, #764). */
     T('registro_de_pruebas', 'Registro de las pruebas del Modo inicio: empezar (2 h; luego avisa con el resumen), ver o parar.', { que: { type: 'string', enum: ['empezar', 'ver', 'parar'] }, horas: { type: 'number' } }, ['que']),
     /* Pedidos en órbita (orbita.js, Juan 14-nov-2026, #539): los anillos alrededor de la roca en el inicio de la app. */
+    T('sumar_a_pedido', 'Suma un dato o cambio a un pedido suyo EN PROCESO, en vez de abrir otro.', { id: s('ob…, de SUS ÚLTIMOS PEDIDOS'), dato: s('Tal cual lo dijo') }, ['id', 'dato']),   // complementos.js
     T('pedidos_en_orbita', 'Anillos del inicio: qué pidió, qué se hizo y cómo va. Si toca uno o pregunta «¿cómo va…?».', { nombre: s('Del anillo; vacío: todos') }),
     /* Avisos de aterrizaje (avisovuelo.js): Juan elige por viaje a quién; el código vigila y escribe. */
     T('avisar_aterrizaje', '«Avísale a Lucky cuando aterrice»: Alma le escribe a cada persona si se retrasa, al aterrizar y cuánto tarda Juan en salir. quitar = true para dejar de avisar. Solo Juan.',
@@ -1316,6 +1323,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'hacer_video': { var rMv = motionHerr_(adm, inp, AGENTE_CANAL_); if (rMv.ok && inp.guion && rMv.video) ctx.hechas.push({ tipo: 'video', resumen: 'Video · ' + String(rMv.video.titulo || '').slice(0, 80) }); return rMv; }   // motion.js · Decisión 119 (docs/decisiones/119-estudio-de-motion-hyperframes.md)
     case 'explicar_en_pagina': { var rPg = pagExplicar_(adm, inp, AGENTE_CANAL_); if (rPg.ok) ctx.hechas.push({ tipo: 'pagina', resumen: (rPg.reporte ? 'Reporte · ' : 'Página explicativa · ') + String(inp.tema || '').slice(0, 80) }); return rPg; }   // paginaexplicativa.js
     case 'libro': { var rLb = libroParaAlma_(adm, inp); if (rLb.ok && inp.accion === 'anotar') ctx.hechas.push({ tipo: 'libro', resumen: 'Libro · ' + rLb.anotado }); return rLb; }   // libro.js
+    case 'sumar_a_pedido': return complHerramienta_(adm, inp, ctx);   // complementos.js
     case 'pedidos_en_orbita': { var rOr = orbitaExplicar_(adm, inp.nombre); if (rOr && rOr.ok) tvCandidata_('datos', function () { return tdPedido_(rOr); }); return rOr; }   // orbita.js; cómo va, en pantalla (tablero.js)
     case 'avisar_aterrizaje': { var rav = avlCrear_(adm, inp, ctx); if (rav.ok) ctx.hechas.push({ tipo: 'vigilancia', resumen: (inp.quitar ? 'Sin aviso de aterrizaje · ' : 'Aviso de aterrizaje · ') + (rav.viaje || inp.vuelo) + ' → ' + (rav.avisar_a || []).join(', ') }); return rav; }
     case 'dar_acceso_mi_ayudante': { var rAy = ayudanteMiHerramienta_(adm, inp); if (rAy.aplicado) ctx.hechas.push({ tipo: 'acceso', resumen: 'Acceso a Mi · ' + inp.nombre + ' (ayudante de ' + inp.socio + ')' }); return rAy; }   // ayudantemi.js
@@ -1445,7 +1453,8 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   /* Respuestas instantáneas (instantaneas.js): las 5 preguntas de lectura de siempre (ruta, llegadas y salidas, una
      reserva, un código, tareas) se contestan con el mismo ayudante de lectura y una frase fija, sin IA. Van DESPUÉS de las
      recetas: un atajo que Juan enseñó gana. Si el pedido trae algo más o hay duda, null y sigue la IA como siempre. */
-  if (!memo && !(fotos && fotos.length)) { try { var inst = agPrep_('inst', function () { return instAgente_(adm, texto, canal); }, true); if (inst) return agPrepFin_(inst); } catch (e) { console.error('instAgente_: ' + (e.stack || e)); } }
+  var puedeCompl = !AGENTE_PERMITIDAS_ && canal !== 'segundo_plano' && typeof complPuede_ === 'function' && complPuede_(adm, texto);   // puede traer el dato que le faltaba a un pedido en proceso: sin atajos ni modelo rápido (complementos.js)
+  if (!memo && !puedeCompl && !(fotos && fotos.length)) { try { var inst = agPrep_('inst', function () { return instAgente_(adm, texto, canal); }, true); if (inst) return agPrepFin_(inst); } catch (e) { console.error('instAgente_: ' + (e.stack || e)); } }
   if (memo && memo.fallo) texto = texto + '\n\n(' + memo.nota + ')';
   var nombrada = RECETAS_NOMBRADA_.exec(String(texto || ''));
   if (nombrada) texto = texto + '\n\n(Juan te enseña un atajo: haz AHORA con tus herramientas lo que pide; el sistema lo guarda y lo repetirá solo cuando diga «' + nombrada[1] + '». Confírmalo en una frase.)';
@@ -1478,6 +1487,9 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   /* Primero lo que no cambia entre turnos (fuente única, trabajo, herramientas, esfera) y al final, después de
      AG_CORTE_CACHE_, lo de este turno (Weebo, adaptación, quién, encargos, canal, notas, microproyectos y la hora). */
   tools = agHerrDemanda_(tools, canal);   // herramientas a demanda (#1222)
+  /* sumar_a_pedido va solo si hay algo en proceso, ya cargada (sin buscarla) y al final; nunca en un trabajo por detrás. Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md) */
+  var sumar = tools.filter(function (t) { return t.name === 'sumar_a_pedido'; })[0];
+  if (sumar) { tools = tools.filter(function (t) { return t !== sumar; }); if (canal !== 'segundo_plano' && typeof complCurso_ === 'function' && complCurso_(adm).length) { sumar = Object.assign({}, sumar); delete sumar.defer_loading; tools.push(sumar); } }
   var system = agPrep_('sistema', function () { return secretariaPrompt_(aud, canal); }) + '\n\nTUS HERRAMIENTAS HOY: ' + agHerrLista_(tools) + '.' +
     chatClasificarRegla_();   // chat único (chat.js): la esfera del turno viaja en la misma respuesta, sin otra llamada
   try { turno += agPrep_('tema_b', function () { return temaBloque_(adm, tsel); }, true) || ''; } catch (e) { console.error('temaBloque_: ' + e); }
@@ -1487,6 +1499,8 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   if (typeof antialgoritmoBloque_ === 'function') { try { turno += antialgoritmoBloque_(textoPedido, canal); } catch (e) { console.error('antialgoritmoBloque_: ' + e); } }   // Antialgoritmo (antialgoritmo.js, Decisión 109 (docs/decisiones/109-antialgoritmo-ideas-fuera-de-la-caja.md)): ideas, nombres o «fuera de la caja», en el mismo turno
   try { turno += agPrep_('micro', function () { return microBloque_(adm); }, true) || ''; } catch (e) {}
   if (!AGENTE_PERMITIDAS_ && typeof envioEsperaBloque_ === 'function') { try { turno += agPrep_('espera', function () { return envioEsperaBloque_(adm); }, true) || ''; } catch (e) { console.error('envioEsperaBloque_: ' + e); } }   // lo que todavía se puede deshacer (envioespera.js)
+  /* Sus últimos pedidos por detrás, para sumarle un dato a uno en vez de abrir otro (complementos.js). Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md) */
+  if (!AGENTE_PERMITIDAS_ && typeof complBloque_ === 'function' && canal !== 'segundo_plano') { try { turno += agPrep_('pedidos', function () { return complBloque_(adm); }, true) || ''; } catch (e) { console.error('complBloque_: ' + e); } }
   /* Memoria fresca (memoriafresca.js): las últimas 5 llamadas del principal. En una llamada ya la tiene la voz (su ficha). */
   if (!AGENTE_PERMITIDAS_ && canal !== 'llamada' && canal !== 'segundo_plano') { try { turno += agPrep_('mf', function () { return mfBloque_(adm); }, true) || ''; } catch (e) { console.error('mfBloque_: ' + e); } }
   if (canal === 'calle' && !AGENTE_PERMITIDAS_) { try { agPrep_('mf_calle', function () { mfCalle_(adm, textoPedido); }); } catch (e) { console.error('mfCalle_: ' + e); } }   // microproyectos abiertos: a cuál va un pedido para Claude, en el mismo turno (microproyectos.js)
@@ -1505,7 +1519,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
      de su primera vuelta). */
   agPrepFin_();
   var tramo = typeof vrTramo_ === 'function' ? vrTramo_ : function (n, f) { return f(); };   // lo propio del rápido y del bucle, en resto_det (vozlocaltope.js, parte 5)
-  var res = null; try { res = tramo('rapido', function () { return rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
+  var res = null; if (!puedeCompl) try { res = tramo('rapido', function () { return rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
   if (rcb) rcb.nivel = res ? 2 : 3;   // 2: lo contestó el rápido solo · 3: el de siempre
   if (!res) { var yaEspero = res === false; res = tramo('bucle', function () { return opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, yaEspero); }); }
   AG_USO_FUNCION_ = '';   // el nombre de IA_USO tras el modo búsqueda es solo de este turno (en el chat nadie más lo apaga)
@@ -1554,10 +1568,12 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       /* Con la voz local, después de la primera vuelta: si esta ya no termina antes del límite suave, «Sigo en eso» ahora y no
          a los 23-33 s (vozlocaltope.js, parte 4). */
       if (vuelta > (desde || 0) && typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(Math.max(iaUltimaMs, 3000))) { var cs = cortar(); if (cs) return cs; }
-      var tIa = Date.now(), j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
+      try { complEntra_(msgs, ctx); } catch (e) { console.error('complEntra_: ' + e); }   // lo que agregó mientras tanto (complementos.js)
+      var tIa = Date.now(), j = claudeTools_(agModelo_(), system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
       if (typeof vrVuelta_ === 'function') vrVuelta_(iaUltimaMs, j && j.usage, typeof PETICION_T0_ !== 'undefined' ? PETICION_T0_ : 0);   // cada vuelta en voz_traza (d.vd)
       /* Peldaño 3 de la escalera (ia.js): ninguna IA contestó. En todo canal: lo dice y, si no alcanzó a
          hacer nada, guarda el pedido y lo termina cuando vuelva; con algo hecho nunca lo guarda (se haría dos veces). */
+      if (!j && typeof complEntra_ === 'function') { try { complEntra_(msgs, ctx); } catch (e) { console.error('complEntra_: ' + e); } }   // si pasa a la cola de la IA, va con el dato y sin el sí
       if (!j) { final = iaSinCerebro_(adm, ctx, msgs); break; }
       var bloques = j.content || [];
       msgs.push({ role: 'assistant', content: bloques });
@@ -1581,6 +1597,8 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
           ctx.ordenOtra = true; console.log('orden de enviar sin envío: otra vuelta');
           msgs.push({ role: 'user', content: [{ type: 'text', text: ENVIO_ORDEN_NOTA_ }] }); final = ''; continue;
         }
+        var entro = false; if (!usos.length && vuelta < 7) try { entro = complEntra_(msgs, ctx, true); } catch (e) { console.error('complEntra_: ' + e); }   // llegó justo antes de cerrar
+        if (entro) { final = ''; continue; }
         break;
       }
     }
@@ -1597,6 +1615,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
       ctx.usoHerr = true;   // usó herramientas: si al final no hay texto, no fue un «ok» (agRespuestaVacia_)
+      if (typeof complAntes_ === 'function') complAntes_(u.name, u.input);   // un dato que llegó mientras pensaba frena esta misma herramienta (complementos.js, Decisión 176)
       var nH = (ctx.hechas || []).length, res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
       agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
       if (typeof pasosAnota_ === 'function') { try { pasosAnota_(ctx, u.name, nH, res); } catch (e) { console.error('pasosAnota_: ' + e); } }   // su paso, para el resumen (pasosresumen.js, Decisión 147)
@@ -1610,6 +1629,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       resultados.push({ type: 'tool_result', tool_use_id: u.id, content: String(JSON.stringify(res === undefined ? { ok: true } : res)).slice(0, u.name === 'leer_correo' ? 30000 : 12000), is_error: !!(res && res.error) });
     }
     msgs.push({ role: 'user', content: resultados });
+    if (usos.length === 1 && usos[0].name === 'sumar_a_pedido' && res && res.ok && res.cierra) { final = res.frase; break; }   // el mensaje era solo ese dato: la frase fija, sin otra vuelta (complementos.js)
   }
   /* Se acabaron las vueltas sin respuesta (Juan, 8-dic-2026: buscó el vuelo de un huésped en 24 consultas durante 6 min y
      contestó «Entendido.»): una vuelta más SIN herramientas para que diga lo que encontró o que no lo encontró. Si ya no
@@ -1618,12 +1638,14 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
     var ulC = msgs[msgs.length - 1];
     if (ulC && ulC.role === 'user' && Array.isArray(ulC.content)) ulC.content.push({ type: 'text', text: AG_CIERRE_NOTA_ });
     if (vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) { var cc = cortar(); if (cc) return cc; }
-    var jC = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1200, { sinHerramientas: true });
+    var jC = claudeTools_(agModelo_(), system, msgs, tools, 1200, { sinHerramientas: true });
     if (jC) { msgs.push({ role: 'assistant', content: jC.content || [] }); final = (jC.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim(); }
     else final = iaSinCerebro_(adm, ctx, msgs);
   }
   return agCerrarTurno_(adm, final, ctx);
 }
+/* El modelo del chat. La llamada y el Modo calle (AGENTE_PLAZO_) siguen con el de siempre aunque se encienda «chat». */
+function agModelo_() { return typeof modeloDe_ === 'function' && !AGENTE_PLAZO_ ? modeloDe_('chat', CFG.MODELO_REDACTOR) : CFG.MODELO_REDACTOR; }
 var AG_CIERRE_NOTA_ = '(Sistema: ya usaste todas las vueltas de herramientas de este turno. Responde AHORA, sin herramientas, con lo que encontraste. Si no lo encontraste, dilo claro en una frase, di qué revisaste y qué harías después. Nunca respondas vacío ni solo «Entendido».)';
 /* Sin texto final (Juan, 8-dic-2026): «Entendido.» solo cuando no se le pidió nada (un «ok»). Si usó herramientas o le
    preguntaron algo y no hay respuesta, lo dice claro: nunca un «Entendido.» que suena a respuesta y no lo es. */

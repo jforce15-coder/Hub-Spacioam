@@ -105,7 +105,7 @@ function vozIdFreno_(adm, nombre, inp, ctx) {
   if (typeof ENVIO_ESPERA_ACTIVA_ !== 'undefined' && ENVIO_ESPERA_ACTIVA_) return null;   // ya pasó el freno al pedirse; ahora solo sale
   if (!adm || !esAdminPrincipal_(adm)) return null;   // la huella es la de Juan
   var canal = typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_;
-  var fondo = typeof ENVIO_FONDO_ !== 'undefined' && !!ENVIO_FONDO_ && VOZID_FONDO_VOZ_;   // solo lo que dejó la llamada
+  var fondo = VOZID_FONDO_VOZ_ && ((typeof ENVIO_FONDO_ !== 'undefined' && !!ENVIO_FONDO_) || (typeof ENVIO_TARDE_ !== 'undefined' && !!ENVIO_TARDE_));   // solo lo que dejó la llamada
   if (!fondo && !VOZID_CANALES_[String(canal || '')]) return null;   // lo escrito: ni se lee la caché
   var por = vozIdDecide_(nombre, inp, canal, fondo, fondo ? vozIdUltimaOtra_(adm) : vozIdUltimoEnLlamada_(adm), Date.now());
   if (!por) return null;

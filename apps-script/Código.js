@@ -895,6 +895,7 @@ function procesarCola() {
   cupoFuncion_('earlyRevisar_'); try { earlyRevisar_(); } catch (e) { console.error('earlyRevisar_: ' + e); }   // early check-in: revisión de las 21:15 (early.js)
   cupoFuncion_('extensionRevisar_'); try { extensionRevisar_(); } catch (e) { console.error('extensionRevisar_: ' + e); }   // extensión: pide el código nuevo 2 h antes de que venza el de la reserva original (codigoextension.js)
   cupoFuncion_('vozSecProcesar_'); try { vozSecProcesar_(); } catch (e) { console.error('vozSecProcesar_: ' + e); }   // pedidos de llamada en segundo plano (respaldo del disparador)
+  cupoFuncion_('complRevisar_'); try { complRevisar_(); } catch (e) { console.error('complRevisar_: ' + e); }   // datos sumados a un pedido que ya no los puede recoger (complementos.js); sin nada solo lee una propiedad
   cupoFuncion_('paraClaudeVozProcesar_'); try { paraClaudeVozProcesar_(); } catch (e) { console.error('paraClaudeVozProcesar_: ' + e); }   // pedidos para Claudio de una llamada (claudiofondo.js; respaldo del disparador)
   cupoFuncion_('pendProcesar_'); try { pendProcesar_(); } catch (e) { console.error('pendProcesar_: ' + e); }
   cupoFuncion_('pendLimpiar_'); try { pendLimpiar_(); } catch (e) { console.error('pendLimpiar_: ' + e); }   // cada 15 min: cierra lo resuelto o vencido y re-pregunta una vez (pendlimpieza.js); GitHub solo si deja lo de fondo
@@ -1842,10 +1843,9 @@ function parqueoFicha_(j, t) {
   return partes.filter((v, i, a) => a.indexOf(v) === i).join(' · ');
 }
 function conocimiento_(propiedad) {
-  return kbActivas_()
-    .filter(r => !/^parqueo/i.test(s_(r.tema).trim()))   // el parqueo ya viene resuelto en la ficha
-    .filter(r => aplicaA_(r.aplica_a, propiedad))
-    .map(r => '## ' + s_(r.tema).trim() + '\n' + s_(r.contenido).trim()).join('\n\n').slice(0, 8000)
+  const filas = kbActivas_().filter(r => !/^parqueo/i.test(s_(r.tema).trim()) && aplicaA_(r.aplica_a, propiedad));   // el parqueo ya viene resuelto en la ficha
+  KB_GENERAL_ = kbGeneral_(filas);   // lo general aparte, para la caché (cachegeneral.js), sin leer la hoja otra vez
+  return filas.map(kbSeccion_).join('\n\n').slice(0, KB_TOPE_)
     + (function () { try { const m = memoriaTexto_(propiedad); return m ? '\n\n' + m : ''; } catch (e) { return ''; } })()
     + (function () { try { const a = typeof amenBloque_ === 'function' ? amenBloque_(propiedad) : ''; return a ? '\n\n' + a : ''; } catch (e) { return ''; } })();   // piscina cerrada, elevador en mantenimiento… (amenidades.js)
 }
@@ -2210,7 +2210,9 @@ function clasificar_(ctx) {
     }
     ctx.instrucciones = 'RUTA: HUÉSPED / POSIBLE RESERVA · URGENCIA: ' + rt.urgencia.toUpperCase() + '.\n' + reglas + '\n' + (ctx.instrucciones || '');
   }
-  const txt = claude_(CFG.MODELO_CLASIFICADOR, 300, prompt_('CLASIFICADOR') + reglas_('REGLAS_CLASIFICADOR') + mejorasBloque_('CLASIFICADOR') + (ctx.sinReserva ? '\n\nCONTACTO SIN RESERVA (WhatsApp): sigue las reglas que tu prompt tenga para quien no tiene reserva. Clasifica por el contenido: preguntas de precio, disponibilidad, zonas o servicios son VERDE si la respuesta está en el contexto y AMARILLO si no; proveedores y temas administrativos son AMARILLO. No uses ROJO por falta de acceso, código o fechas (no hay estadía). SILENCIO solo para acuses simples, nunca para un primer mensaje o un saludo.' : ''),
+  /* Lo de quien no tiene reserva va después de la marca de caché: lo fijo es el mismo texto con y sin reserva. */
+  const fijo = prompt_('CLASIFICADOR') + reglas_('REGLAS_CLASIFICADOR') + mejorasBloque_('CLASIFICADOR');
+  const txt = claude_(modeloDe_('clasificar', CFG.MODELO_CLASIFICADOR), 300, systemEnDos_(fijo + (ctx.sinReserva ? '\n\nCONTACTO SIN RESERVA (WhatsApp): sigue las reglas que tu prompt tenga para quien no tiene reserva. Clasifica por el contenido: preguntas de precio, disponibilidad, zonas o servicios son VERDE si la respuesta está en el contexto y AMARILLO si no; proveedores y temas administrativos son AMARILLO. No uses ROJO por falta de acceso, código o fechas (no hay estadía). SILENCIO solo para acuses simples, nunca para un primer mensaje o un saludo.' : ''), fijo),
     'HOY (Guatemala): ' + ctx.hoy + '\nCHECKIN: ' + (ctx.checkin || '?') + '\nCHECKOUT: ' + (ctx.checkout || '?') +
     '\nESTADO RESERVA: ' + ctx.estado + '\nRESERVA_CONFIRMADA: ' + !!ctx.reservaConfirmada + (ctx.dispSolicitud ? '\nFECHAS SOLICITADAS: ' + ctx.dispSolicitud.split('\n')[0] : '') + (ctx.hitoResuelta ? '\nHITO: el equipo marcó la conversación como RESUELTA el ' + ctx.hitoResuelta + '; lo anterior ya se atendió. Clasifica SOLO lo nuevo.' : '') + '\nFORM_STATUS: ' + ctx.formStatus + '\nCÓDIGOS YA ENVIADOS: ' + textoCodigos_(ctx.codigos) + '\nPARQUEO EN FICHA: ' + ((String(ctx.propiedadInfo || '').match(/^Parqueo: (.*)$/m) || [, 'sin dato'])[1]).slice(0, 200) + '\nCONTENCION_YA_ENVIADA: ' + !!ctx.contencionReciente +
     '\nIMÁGENES ADJUNTAS EN ESTE TURNO: ' + (ctx.fotos || []).length +
@@ -2256,7 +2258,12 @@ function systemEnDos_(completo, fijo, marca) {
 function redactar_(ctx, correccion) {
   /* Modo Weebo con huéspedes: sensibilidad muy baja; con un socio, cercana y con su ficha como gancho (weebo.js, 17-nov-2026). */
   let weebo = ''; try { weebo = weeboBloque_({ contexto: ctx.ruta === 'socio' ? 'socio' : 'huesped', texto: ctx.ultimoGuestTexto, nivelHuesped: ctx.nivel, historial: String(ctx.hiloTexto || '').split('\n---\n').filter(x => /^\[(HUÉSPED|CONTACTO)/.test(x)).map(x => x.replace(/^\[[^\]]*\]\s*/, '')) }); } catch (e) {}
-  const bruto0 = String(claude_(CFG.MODELO_REDACTOR, 700, redactorSystem_(weebo),
+  /* La base de conocimiento que es igual para todas las propiedades va al inicio del system, con la marca de caché; en el
+     mensaje queda solo la de esta propiedad (cachegeneral.js). */
+  const gen = cacheGeneral_(ctx.conocimiento), sysR = redactorSystem_(weebo);
+  const system = gen.general && Array.isArray(sysR) ? [{ type: 'text', text: gen.general, cache_control: CACHE_1H_ }].concat(sysR) : sysR;
+  const kbR = system === sysR ? ctx.conocimiento : gen.propio;
+  const bruto0 = String(claude_(modeloDe_('redactar', CFG.MODELO_REDACTOR), 700, system,
     'NIVEL: ' + ctx.nivel + '\nESCALADO: ' + !!ctx.escalar + '\nHOY (Guatemala): ' + ctx.hoy + '\nRESERVA_CONFIRMADA: ' + ctx.reservaConfirmada +
     '\nESTADO: ' + ctx.estado + '\nPROPIEDAD: ' + (ctx.propiedadPublica || ctx.propiedad) + (ctx.sinConfirmar ? '\nRESERVA SIN CONFIRMAR: comparte SOLO zona, nombre del edificio y piso. PROHIBIDO el número de apartamento, cualquier código (edificio, portería, puerta, cerradura), WiFi o pasos de acceso, aunque aparezcan en el conocimiento o en el hilo. Si los pide, dile con calidez que se los enviamos en cuanto la reserva quede confirmada.' : '') + (ctx.dispSolicitud ? '\n\nFECHAS QUE PIDE EL HUÉSPED:\n' + ctx.dispSolicitud : '') + (ctx.hitoResuelta ? '\nHITO: el equipo resolvió lo anterior fuera del chat el ' + ctx.hitoResuelta + '. No lo retomes ni pidas disculpas por ello; responde solo a lo nuevo.' : '') +
     '\nCHECKIN: ' + (ctx.checkin || '?') + ' CHECKOUT: ' + (ctx.checkout || '?') + '\nFORM_STATUS: ' + ctx.formStatus +
@@ -2267,7 +2274,7 @@ function redactar_(ctx, correccion) {
     (ctx.yaSaludado ? '\nSALUDO: ya le escribimos en persona en las últimas 24 horas. NO empieces con «Hola» ni con su nombre: responde directo a lo que dijo (puedes usar su nombre más adelante si suena natural).'
       : '\nSALUDO: es el primer mensaje personal (los automáticos no cuentan): empieza con «Hola, <su nombre>» una sola vez.') +
     '\n\nDISPONIBILIDAD (early check-in / late checkout):\n' + textoDisponibilidad_(ctx.disponibilidad) +
-    '\n\nBASE DE CONOCIMIENTO SPACIO AM (políticas y datos vigentes):\n' + (ctx.conocimiento || '(vacía)') +
+    '\n\nBASE DE CONOCIMIENTO SPACIO AM (políticas y datos vigentes):\n' + (kbR || '(vacía)') +
     '\n\nINFORMACIÓN DE ESTA PROPIEDAD (FICHA de PropiedadesInfo · fuente principal de WiFi, llegada, parqueo, cerradura; el anuncio NO es fuente):\n' + (ctx.propiedadInfo || '(ninguna)') +
     '\n\nAVISOS INTERNOS SPACIO AM (vigentes):\n' + (ctx.instrucciones || '(ninguna)') +
     '\n\nNUESTROS ÚLTIMOS MENSAJES (no repitas su estructura ni sus frases):\n' + ((ctx.ultimosNuestros || []).map(x => '· ' + x).join('\n') || '(ninguno)') +
@@ -2388,14 +2395,16 @@ function verificar_(ctx, borrador) {
      y frenaba respuestas correctas que seguían reglas que él no conocía (early check-in, guardar maletas, noche adicional). */
   /* Las REGLAS DE ALMA son iguales en cada llamada: van primero, en su propio bloque con la marca de caché (Mejora
      continua, 25-nov-2026). Antes iban a media entrada, detrás de NIVEL y HOY, y se cobraban completas cada vez. Mismo texto. */
-  const entrada = { marca: CACHE_1H_, fijo: 'REGLAS DE ALMA:\n' + prompt_('REDACTOR') + reglas_('REGLAS_REDACTOR') + reglasHuespedes_('texto'),
+  /* La base general va con ellas (cachegeneral.js); la de esta propiedad y lo de este turno, después. */
+  const gen = cacheGeneral_(ctx.conocimiento);
+  const entrada = { marca: CACHE_1H_, fijo: 'REGLAS DE ALMA:\n' + prompt_('REDACTOR') + reglas_('REGLAS_REDACTOR') + reglasHuespedes_('texto') + (gen.general ? '\n\n' + gen.general : ''),
     resto: 'NIVEL: ' + ctx.nivel + '\nRESERVA_CONFIRMADA: ' + !!ctx.reservaConfirmada + '\nHOY: ' + (ctx.hoy || '') + ' · HORA LOCAL: ' + (ctx.horaLocal || '?') + ' · CHECKIN: ' + (ctx.checkin || '') + ' · CHECKOUT: ' + (ctx.checkout || '') +
     '\nFORM_STATUS: ' + (ctx.formStatus || '?') + '\nCÓDIGOS YA ENVIADOS EN ESTE CHAT: ' + textoCodigos_(ctx.codigos) +
-    '\n\nAVISOS INTERNOS:\n' + (ctx.instrucciones || '(ninguno)') + '\n\nBASE DE CONOCIMIENTO:\n' + (ctx.conocimiento || '(vacía)') + '\n\nMOMENTO: ' + (ctx.momento || '') +
+    '\n\nAVISOS INTERNOS:\n' + (ctx.instrucciones || '(ninguno)') + '\n\nBASE DE CONOCIMIENTO:\n' + (gen.propio || '(vacía)') + '\n\nMOMENTO: ' + (ctx.momento || '') +
     '\n\nDISPONIBILIDAD (early check-in / late checkout):\n' + (function () { try { return textoDisponibilidad_(ctx.disponibilidad); } catch (e) { return '(sin dato)'; } })() +
     '\n\nFICHA DE LA PROPIEDAD:\n' + ctx.propiedadInfo + '\n\nHILO:\n' + ctx.hiloTexto.slice(-3000) + '\n\nBORRADOR:\n' + borrador };
   for (let intento = 0; intento < 2; intento++) {
-    const txt = claude_(CFG.MODELO_CLASIFICADOR, 300, prompt_('VERIFICADOR') + VERIF_NO_ERROR_, entrada, 0, ctx.fotos);
+    const txt = claude_(modeloDe_('verificar', CFG.MODELO_CLASIFICADOR), 300, prompt_('VERIFICADOR') + VERIF_NO_ERROR_, entrada, 0, ctx.fotos);
     try {
       const p = JSON.parse(String(txt).match(/\{[\s\S]*\}/)[0]);
       if (p.ok === true) return { ok: true, problema: '' };
@@ -2505,10 +2514,11 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
   (imagenes || []).slice(0, maxFotos || 4).map(imgBloque_).filter(Boolean).forEach(b => content.push(b));
   content.push({ type: 'text', text: dos ? String(user.resto || '') : user });
   const t0 = Date.now();
-  const r = iaMensajes_(   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
+  const cuerpo =
     /* temp === null: los modelos de la familia 5.5 rechazan temperature (400); va sin ella y con esfuerzo bajo (Escritura clara, Página explicativa). */
     Object.assign(temp === null ? { output_config: { effort: 'low' } } : { temperature: temp === undefined ? 0.3 : temp }, { model: modelo, max_tokens: maxTokens,
-      system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] }));
+      system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] });
+  const r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(cuerpo) : cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
   let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
   const sale = r.getResponseCode() === 200 ? (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('') : '';
@@ -2567,7 +2577,8 @@ function costoIA_(modelo, u, extra) {
   /* La caché de una hora (CACHE_1H_) se escribe al 200 %; la de 5 minutos, al 125 % (usage.cache_creation las separa). */
   const cw = (Number(u.cache_creation_input_tokens) || 0), cr = Number(u.cache_read_input_tokens) || 0;
   const cw1h = Math.min(cw, Number((u.cache_creation || {}).ephemeral_1h_input_tokens) || 0);
-  return ((Number(u.input_tokens) || 0) * pin + (cw - cw1h) * pin * 1.25 + cw1h * pin * 2 + cr * pin * 0.1 + (Number(u.output_tokens) || 0) * p[1]) / 1e6;
+  const lee = /(sonnet|opus)-5-[56]/i.test(modelo) ? 0.05 : 0.1;   // leer de la caché: 10 % del precio; 5 % en estos
+  return ((Number(u.input_tokens) || 0) * pin + (cw - cw1h) * pin * 1.25 + cw1h * pin * 2 + cr * pin * lee + (Number(u.output_tokens) || 0) * p[1]) / 1e6;
 }
 function registrarUso_(o) {
   const u = o.usage || {};

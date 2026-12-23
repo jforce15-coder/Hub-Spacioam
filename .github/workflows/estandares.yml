@@ -1351,6 +1351,12 @@ jobs:
       - name: Dialecto medido, cuenta tokens con count_tokens, prueba de calidad con tope fijo de US$5 y la caché por función (dobles)
         # Juan, 5-dic-2026: el idioma entre agentes solo cambia si se mide primero y ahorra al menos 25 % sin bajar la calidad.
         run: node .github/dialecto.js apps-script
+      - name: Lo guardado en la caché es idéntico entre dos huéspedes, la base general va primero y nada se pierde (dobles)
+        # 23-dic-2026: la mitad de lo que lee el redactor se pagaba completo, porque iba detrás de la hora y el nivel.
+        run: node .github/cache-prefijo.js apps-script
+      - name: Modelos nuevos con interruptor por función, apagados de fábrica y sin nada que el modelo rechace (dobles)
+        # 23-dic-2026: temperature, thinking apagado y obligar una herramienta dan error 400 en los modelos nuevos.
+        run: node .github/modelo-nuevo.js apps-script
       - name: Saludos grabados con la voz nivelada, una exclamación como mucho y solo al saludar, ningún tono con picos (dobles)
         # 27-nov-2026: Juan aprobó la voz nivelada («A»); los tonos alegre y juguetón tenían poca estabilidad y mucho style.
         run: node .github/saludos-nivelados.js apps-script
@@ -1568,6 +1574,10 @@ jobs:
         # 25-nov-2026: Juan pidió «revisa los ingresos de anoche», Alma dijo «toma un rato» y nunca le avisó por voz; «¿alguna
         # noticia?» lanzó otro trabajo igual. Regla de Juan: el aviso hablado solo en Modo calle o conferencia, tras 30 s de silencio.
         run: node .github/segundo-plano-salida.js apps-script
+
+      - name: Las conversaciones se hablan entre sí - el dato de una segunda llamada se suma al pedido que sigue por detrás, un pedido nuevo o terminado sigue su camino, nadie ve los de otro y nada se pierde (dobles)
+        # 23-dic-2026: Juan dio el número del apartamento en una segunda llamada y Alma no sabía de qué hablaba (Decisión 176).
+        run: node .github/complementos.js apps-script
 
       - name: Lo que sigue por detrás usa las herramientas del turno (la caché de la llamada sirve)
         run: node .github/segundo-plano-cache.js apps-script

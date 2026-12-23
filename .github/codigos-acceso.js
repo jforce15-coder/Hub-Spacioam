@@ -34,14 +34,14 @@ const PLANTILLA = {}; ['ACCESO_FORM_ES', 'ACCESO_FORM_EN', 'ACCESO_EDIFICIO_ES',
 function caja(o) {
   const marcas = (o && o.marcas) || {};
   o = o || {};
-  const cache = {}, props = {}, wa = [], guest = [], avisos = [], estados = [], logs = [], tareas = [], pedidas = [];
+  const cache = {}, vence = {}, props = {}, wa = [], guest = [], avisos = [], estados = [], logs = [], tareas = [], pedidas = [];
   let nId = 0;
   const X = {
     console: { log() {}, warn() {}, error() {} }, JSON, Math, String, Number, Object, Array, RegExp, isNaN, Boolean, encodeURIComponent, decodeURIComponent,
     Date: class extends Date { constructor(...a) { if (!a.length) super(AHORA); else super(...a); } static now() { return AHORA; } },
     CFG: { TZ: 'America/Guatemala', TAB_RESERVAS: 'Reservas', HUB_URL: 'https://hub.example', WHATSAPP_NOCTURNO: '+50255550001', WHATSAPP_RESPALDO: o.sinSecundario ? '' : '+50255550002' },
     Utilities: { formatDate: fmt, sleep() {} },
-    CacheService: { getScriptCache: () => ({ get: (k) => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: (k) => { delete cache[k]; } }) },
+    CacheService: { getScriptCache: () => ({ get: (k) => (k in cache && !(vence[k] <= AHORA) ? cache[k] : null), put: (k, v, seg) => { cache[k] = String(v); vence[k] = AHORA + (seg || 600) * 1000; }, remove: (k) => { delete cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
     s_: (v) => (v === null || v === undefined || typeof v === 'object') ? '' : String(v),
     fin8_: (t) => String(t || '').replace(/\D/g, '').slice(-8), normTel_: (t) => String(t || '').replace(/\D/g, ''),
@@ -54,7 +54,7 @@ function caja(o) {
     enviarCanal_: (d, texto) => { if (o.alEnviar) o.alEnviar(marcas); if (o.revienta) throw new Error('red caída'); guest.push({ resId: d.resId, texto, cola: d.cola }); return { code: 'falla' in o ? (o.falla === true ? 500 : o.falla) : 201, error: o.falla ? 'Hospitable 500' : '' }; },
     pushA_() {}, log_: (d, t, a) => logs.push(a), set_: (sh, f, c) => { estados.push(c); Object.assign(f.est = f.est || {}, c); },
     avisarAdmins_: (asunto, texto) => avisos.push({ asunto, texto }), escalar_: (asunto, texto, q) => avisos.push({ asunto, texto, sinWa: !!(q && q.sinWa) }),
-    cfg_: (k) => Object.assign({ EMERGENCIA_MIN: 15, ESPERA_ROJO_SEG: 600, CODIGO_REVISION_MIN: 6 }, o.cfg)[k] || 0,
+    cfg_: (k) => Object.assign({ EMERGENCIA_MIN: 15, ESPERA_ROJO_SEG: 600, MIN_EQUIPO_ACTIVO: 30, CODIGO_REVISION_MIN: 6 }, o.cfg)[k] || 0,
     /* La reserva como la da Hospitable al momento de enviar; o.reserva cambia lo que contesta. */
     hosp_: (m, ruta) => { pedidas.push(m + ' ' + ruta); if (o.alPedir) o.alPedir(); return o.hosp || { code: 200, json: { data: Object.assign({ code: 'HM5TWHD8KK', reservation_status: { current: { category: 'accepted' } }, check_in: '2026-10-31T15:00:00-06:00', check_out: '2026-11-08T11:00:00-06:00',
       properties: [{ name: 'Z10 - Ignacio - 1206' }], guest: { first_name: 'Estrella', phone_numbers: ['+502 5555 0100'] } }, o.reserva) } }; },
@@ -277,10 +277,13 @@ Object.keys(RUTAS).forEach((ruta) => {
 
   /* ¿Ya entró? */
   ['Ya entramos, gracias', 'Listo, ya pude abrir', 'We are in, thanks!', 'We’re in', 'It worked', 'Já consegui entrar', 'Ya entramos, todo bien, muy bonito edificio', 'Ya entramos pero no funciona el wifi', 'We got in, thanks for the help',
-    'El guardia nos abrió', 'All good now, thanks', 'never mind, we figured it out', 'never mind we got in', 'Never mind!', 'ya no hace falta', 'listo, resuelto', 'Ya estamos en el apartamento', 'entramos!', 'someone let us in', 'We made it in', 'ya no necesito el código', 'Alguien nos dejó entrar', 'todo bien, gracias', 'We’re in, no longer need the code'].forEach((t) => {
+    'El guardia nos abrió', 'never mind we got in', 'Ya estamos en el apartamento', 'entramos!', 'someone let us in', 'We made it in', 'Alguien nos dejó entrar', 'Ya entramos', 'We’re in, no longer need the code'].forEach((t) => {
     k = no('dice que ya entró: ' + t, { h: () => [H('guest', t, 5)] }, /ya entró/); ok(k.avisos[0].sinWa && /confirma/i.test(k.avisos[0].asunto), T + 'y le pide a una persona confirmarlo'); });
+  ['All good now, thanks', 'never mind, we figured it out', 'Never mind!', 'ya no hace falta', 'listo, resuelto', 'ya no necesito el código', 'todo bien, gracias'].forEach((t) => {
+    k = no('dice que se resolvió, sin decir que entró: ' + t, { h: () => [H('guest', t, 5)] }, /ya se resolvió/); ok(!k.avisos[0].sinWa && /confirma/i.test(k.avisos[0].asunto), T + 'y el aviso va también por WhatsApp'); });
+  k = corre(ruta, { h: () => [H('guest', 'Ya entramos', 8), H('guest', 'todo bien, gracias', 5)] }); ok(nada(k) && k.avisos[0].sinWa, T + 'dijo que entró y luego «todo bien»: sin WhatsApp');
   ["I'm in front of the door, please help", "I'm having trouble getting in", 'We are in the hallway', 'ya logré llegar al piso, ayuda', 'Ya entramos al edificio pero la puerta no abre', 'Todavía no pude entrar', "I still can’t get in", 'Hola?? sigo afuera', 'ya entré al lobby', 'I got in touch with security', 'we are in the building',
-    'ya entré a la app y no me sale el código', 'ya entré a la app', 'it opened but closed again', 'abrió pero se volvió a cerrar', "All good, but the door won't open", 'ya estamos en el apartamento pero no abre', 'Listo, ya llené el registro', 'listo', 'can someone let us in?', 'nobody let us in', 'el guardia nos abrió el portón', 'still not resolved', 'no está resuelto', 'todavía no nos abrieron', 'ya estamos en el apartamento, cuál es el código?', 'never mind the form, we are still outside'].forEach((t) =>
+    'ya entré a la app y no me sale el código', 'ya entré a la app', 'it opened but closed again', 'abrió pero se volvió a cerrar', "All good, but the door won't open", 'ya estamos en el apartamento pero no abre', 'Listo, ya llené el registro', 'listo', 'can someone let us in?', 'nobody let us in', 'el guardia nos abrió el portón', 'still not resolved', 'no está resuelto', 'todavía no nos abrieron', 'ya estamos en el apartamento, cuál es el código?', 'never mind the form, we are still outside', 'is everything ok with my reservation?', 'is everything ok?', 'todo bien con mi reserva', 'todo bien con mi reserva?', 'todo listo, ya llegué a la puerta', 'todo bien, ya estamos en la puerta', 'estoy en el apartamento equivocado', 'nos abrieron abajo', 'they let us in downstairs'].forEach((t) =>
     si('sigue afuera: ' + t, { h: () => [H('guest', t, 5)] }));
   si('manda lo último que dijo', { h: () => [H('guest', 'ya pude abrir', 8), H('guest', 'mentira, no abre', 5)] });
 
@@ -308,9 +311,9 @@ Object.keys(RUTAS).forEach((ruta) => {
   /* La marca */
   let vio = ''; corre(ruta, { alEnviar: (m) => { vio = m['emerg_' + RID] || ''; } }); ok(/^enviando/.test(vio), T + 'la marca «enviando» está puesta antes de mandar');
   no('no se pudo guardar la marca', { sinCandado: true }, /no pude anotar/);
-  [{ falla: 422 }, { falla: 500 }].forEach((x) => { const m = {}, q = corre(ruta, Object.assign({ marcas: m }, x));
+  [{ falla: 422 }, { falla: 404 }].forEach((x) => { const m = {}, q = corre(ruta, Object.assign({ marcas: m }, x));
     ok(q.avisos.length === 1 && /no salió/.test(q.avisos[0].asunto) && !m['emerg_' + RID] && !q.tareas.length && !/emergenciaAt/.test(q.f.est.datos) && !q.logs.some((l) => /emergencia/i.test(l)), T + 'si el envío falla, suelta la marca, avisa que no salió y no cuenta como enviado'); });
-  [{ falla: 0 }, { revienta: true }].forEach((x) => { const m = {}, q = corre(ruta, Object.assign({ marcas: m }, x));
+  [{ falla: 0 }, { revienta: true }, { falla: 500 }, { falla: 504 }].forEach((x) => { const m = {}, q = corre(ruta, Object.assign({ marcas: m }, x));
     ok(q.avisos.length === 1 && /pudo haber salido/.test(q.avisos[0].texto) && !/no le envió/.test(q.avisos[0].texto) && /^enviando/.test(m['emerg_' + RID]) && !/emergenciaAt/.test(q.f.est.datos), T + 'sin respuesta clara (' + JSON.stringify(x) + '): la marca se queda en «enviando» y avisa que pudo haber salido');
     no('y después no sale otro', { marcas: m }, /pudo haber salido/); });
   ok(corre(ruta).guest[0].cola === true, T + 'el envío va sin reintentos: uno podría mandarlo dos veces');
@@ -365,14 +368,16 @@ function mesa(inicio, op) { const CAB = vm.runInNewContext('[' + /const COLA_HEA
   const rojos = []; ['pasoIni_', 'paso_', 'observar_', 'espaciadoAplica_', 'redesDelicado_', 'direccionHuesped_', 'despedida_', 'reporteDanoEpi_', 'registroDichoAplica_', 'holaAccesoAplica_'].forEach((n) => { X[n] = () => null; });
   Object.assign(X, { USO_REF_: '', USO_DET_: '', PASO_NIVEL_: {}, SpreadsheetApp: { flush() {} }, avisarRojo_: (c, a, t, sinWa) => rojos.push({ a, sinWa: !!sinWa }), pausarProgramados_: () => '', contencion_: () => 'Ya avisé al equipo y te escriben por aquí.',
     turnoPendiente_: () => ({ pendiente: true, turno: hilo.filter((m) => m.tipo === 'guest') }), clasificar_: (c) => ({ nivel: 'ROJO', razon: 'no puede entrar', acceso: c.puertaDe || 'apartamento' }),
-    contexto_: (id, h, modo) => Object.assign({}, ESTRELLA, { modo, hoy: fmt(AHORA, '', 'yyyy-MM-dd'), formStatus: 'pendiente', fotos: [], texto: h.filter((m) => m.tipo === 'guest').pop().texto, contencionReciente: h.some((m) => m.tipo !== 'guest' && X.esContencion_(m.texto)) }) });
+    contexto_: (id, h, modo) => Object.assign({}, ESTRELLA, { modo, hoy: fmt(AHORA, '', 'yyyy-MM-dd'), equipoActivo: X.equipoActivo_(h, ''), formStatus: 'pendiente', fotos: [], texto: h.filter((m) => m.tipo === 'guest').pop().texto, contencionReciente: h.some((m) => m.tipo !== 'guest' && X.esContencion_(m.texto)) }) });
   const llega = (texto) => { hilo.push({ tipo: 'guest', texto, created: new Date(AHORA).toISOString() }); const v = CAB.map(() => ''); v[X.C.recibido] = new Date(AHORA).toISOString(); v[X.C.reservation_id] = RID; v[X.C.huesped] = 'Estrella'; v[X.C.estado] = 'pendiente'; hoja.push(v);
     const f = { fila: hoja.length, v: v.slice() }; X.procesarTurno_(sh, [f], { toggle: 'ON', modo: 'AUTO' }, new Date(AHORA)); };
-  const pasa = () => hoja.forEach((v, i) => { const e = v[X.C.estado], fn = { esperando_rojo: 'verificarRojo_', esperando_codigo: 'verificarCodigo_' }[e]; if (i && fn && Date.parse(v[X.C.proximo]) <= AHORA) X[fn](sh, { fila: i + 1, v: v.slice() }); });
+  const pasa = () => hoja.forEach((v, i) => { const e = v[X.C.estado], fn = { esperando_rojo: 'verificarRojo_', esperando_codigo: 'verificarCodigo_' }[e]; if (i && fn && Date.parse(v[X.C.proximo]) <= AHORA) X[fn](sh, { fila: i + 1, v: v.slice() });
+    else if (i && e === 'pendiente' && Date.parse(v[X.C.proximo]) <= AHORA) X.procesarTurno_(sh, [{ fila: i + 1, v: v.slice() }], { toggle: 'ON', modo: 'AUTO' }, new Date(AHORA)); });
   /* El Hub de verdad (hubResponder_ y hubResponderWa_): solo la red y el registro son de mentira. */
   Object.assign(X, { FINALES: vm.runInNewContext(/\nconst FINALES = ([^;]*);/.exec(COD)[1]), hoja_: () => sh, adjLeer_: () => ({ ok: true, items: [] }), hospEnviarMensaje_: (id, texto) => { hilo.push({ tipo: 'host', texto, created: new Date(AHORA).toISOString(), fuente: 'public_api' }); return { ok: true }; },
     waResponder_: (n, texto, id, autor) => { hilo.push({ tipo: 'host', canal: 'whatsapp', nombre: autor, texto, created: new Date(AHORA).toISOString() }); return { ok: true }; }, hubDespuesEncolar_() {}, promesasCumplir_() {}, decisionAlResponder_() {}, preContexto_: () => ({}), waHilo_: () => [], telsReserva_: () => [] });
-  vm.runInContext(['hubResponder_', 'hubResponderWa_'].map(sacar).join('\n'), X);
+  X.textosAlma_ = () => k.guest.map((g) => g.texto.trim());
+  vm.runInContext(['hubResponder_', 'hubResponderWa_', 'equipoActivo_'].map(sacar).join('\n'), X);
   const T0 = gt(inicio), a = (m) => { AHORA = T0 + m * 60000; pasa(); }, est = () => hoja.slice(1).map((v) => v[X.C.estado]); AHORA = T0;
   return { k, X, hilo, rojos, llega, pasa, a, est, nota: (n) => hoja[n][X.C.nota], op: op || {} };
 }
@@ -402,7 +407,8 @@ function mesa(inicio, op) { const CAB = vm.runInNewContext('[' + /const COLA_HEA
     m.a(39); m.llega('sigo sin código, cuál es?'); ok(m.est()[1] === 'esperando_codigo' && m.k.avisos.length > av, '174 · 15:10 · ' + q + ': su mensaje abre otra espera y avisa');
     const dos = m.k.avisos.length; m.a(45); ok(m.est()[1] === 'esperando_codigo' && m.k.avisos.length === dos, '174 · 15:16 · ' + q + ': la marca de aviso no la cierra ni repite el aviso');
     m.a(54); ok(cod(m) - antes === sale && m.k.avisos.length > dos, '174 · 15:25 · ' + q + (sale ? ': sale el código' : ': no sale otro (pudo haber salido) y avisa')); });
-  m = espera({}); m.a(16); m.hilo.push(H('host', 'Voy para allá', 0, { fuente: 'platform' })); m.a(29); m.a(39); m.llega('sigo sin código'); ok(!cod(m) && m.est().join() === 'escalado,escalado', '174 · 14:31 · si una persona ya contestó, no se abre otra');
+  m = espera({}); m.a(16); m.hilo.push(H('host', 'Voy para allá', 0, { fuente: 'platform' })); m.a(29); m.a(39); m.llega('sigo sin código'); ok(!cod(m) && m.est().join() === 'escalado,pendiente', '174 · 14:31 · una persona contestó hace 23 min: su mensaje espera a que termine esa ventana');
+  m.a(47); ok(m.est()[1] === 'esperando_codigo', '174 · 14:31 · al terminar la ventana abre otra espera'); m.a(53); m.a(62); ok(cod(m) === 1, '174 · 14:31 · y 15 min después sale el código');
   /* Llega a las 9:00: por ROJO, con otro mensaje a media mañana cuando la contención ya no es reciente. */
   m = mesa('2026-10-31 09:00'); m.llega('No puedo abrir la puerta del apartamento'); m.a(10); m.a(15); ok(m.est().join() === 'esperando_rojo' && !cod(m), '174 · 9:00 · avisa y espera');
   const ctx0 = m.X.contexto_; m.X.contexto_ = (...z) => Object.assign(ctx0(...z), { contencionReciente: false }); m.a(120); m.llega('sigo afuera'); m.a(135); ok(!cod(m), '174 · 11:15 · otro ROJO no adelanta el código');
@@ -415,7 +421,22 @@ function mesa(inicio, op) { const CAB = vm.runInNewContext('[' + /const COLA_HEA
       const m = mesa('2026-11-03 21:00', {}); m.llega(RT[r0]); m.a(6); m.a(10); const av = m.k.avisos.length;
       m.op.alPedir = () => { m.op.alPedir = null; const r = manda(m); if (!r.ok) throw new Error(r.error); }; m.a(15);
       ok(!m.op.alPedir && !cod(m) && m.est().join() === 'respondido' && m.k.avisos.length === av && !Object.keys(m.k.marcas).some((x) => m.k.marcas[x]), '174 · ' + r0 + ' · una persona contesta ' + por + ' mientras se comprueba la reserva: no sale, no pisa el estado y no gasta la marca');
-      m.a(50); m.llega(RT['CÓDIGO']); if (r0 === 'CÓDIGO') ok(m.est()[1] === 'escalado', '174 · ' + r0 + ' · contestó ' + por + ': su siguiente mensaje no abre otra espera'); });
+    });
+    /* Contesta una persona en el minuto p y el huésped sigue afuera en el g: la respuesta cierra ESA espera, no la siguiente. */
+    [['por la plataforma', (m) => m.X.hubResponder_(RID, 'Voy para allá', 'Gabriel', 'plataforma')], ['por WhatsApp', (m) => m.X.hubResponderWa_(RID, 'Voy para allá', 'Gabriel', '50255550100')]].forEach(([por, manda]) => ['CÓDIGO', 'ROJO'].forEach((r1) => [[4, 34, 34], [4, 50, 50], [10, 50, 50], [4, 20, 35]].forEach(([p, g, abre]) => {
+      const m = mesa('2026-11-03 21:00', {}), corre = (a, b) => { for (let i = a; i <= b; i++) m.a(i); }, n = '174 · ' + r0 + ' → ' + r1 + ' · ' + por + ' · ' + p + ' → ' + g; m.llega(RT[r0]); corre(1, p); manda(m); corre(p + 1, g); const av = m.k.avisos.length + m.rojos.length;
+      m.llega(r1 === 'ROJO' ? 'sigo afuera, no abre la puerta' : 'sigo afuera, cuál es el código?'); corre(g + 1, abre); const f = m.est()[1];
+      ok(m.est()[0] === 'respondido' && f === (r1 === 'ROJO' ? 'esperando_rojo' : 'esperando_codigo') && m.k.avisos.length + m.rojos.length > av && !cod(m), n + ': al ' + abre + ' abre otra espera y avisa' + (f ? '' : JSON.stringify(m.est())));
+      corre(abre + 1, abre + 14); const antes = cod(m); corre(abre + 15, abre + 16); ok(!antes && cod(m) === 1, n + ': 15 min después sale el código'); })));
+    /* El mensaje de la persona todavía no está en el hilo: la marca lo sabe y el turno espera, no se pierde. */
+    { const m = mesa('2026-11-03 21:00', {}); m.llega(RT['CÓDIGO']); m.a(4); m.X.hubResponder_(RID, 'Voy', 'Gabriel', 'plataforma'); m.hilo.pop(); m.a(10); m.llega('cuál es el código?'); const e = m.est()[1]; m.a(32); ok(e === 'pendiente' && m.est()[1] === 'esperando_codigo', '174 · la marca del equipo vale 28 min y el mensaje del huésped se revisa al terminar'); }
+    /* 429: un intento más, comprobando todo otra vez. */
+    { const va = (pon) => { const m = mesa('2026-11-03 21:00', {}); m.llega(RT[r0]); m.a(6); m.a(10); m.op.falla = 429; const av = m.k.avisos.length; m.a(15); const uno = cod(m) === 1 && m.k.avisos.length === av && /^esperando/.test(m.est()[0]) && !m.k.marcas['emerg_' + RID]; pon(m); const n = cod(m), b = m.k.avisos.length; m.a(16); return { m, uno, mas: cod(m) - n, av: m.k.avisos.slice(b) }; };
+      const quita = (m) => m.hilo.splice(m.hilo.findIndex((x) => /5050/.test(x.texto)), 1), T4 = '174 · ' + r0 + ' · 429 · ';
+      let v = va((m) => { quita(m); delete m.op.falla; }); ok(v.uno && v.mas === 1 && /enviado/.test(v.av[0].asunto), T4 + 'lo intenta otra vez al minuto siguiente y sale');
+      v = va(quita); ok(v.mas === 1 && /no salió/.test(v.av[0].asunto) && !v.m.k.marcas['emerg_' + RID], T4 + 'si vuelve a pasar, avisa que no salió'); v.m.a(17); v.m.a(20); ok(cod(v.m) === 2, T4 + 'y no hay un tercer intento');
+      v = va((m) => { quita(m); delete m.op.falla; m.op.reserva = { status: 'cancelled' }; }); ok(v.mas === 0 && /ya no está confirmada/.test(v.av[0].texto), T4 + 'vuelve a comprobar la reserva');
+      v = va((m) => { delete m.op.falla; m.op.epi = '5050'; }); ok(v.mas === 0 && /enviado/.test(v.av[0].asunto) && /^enviado/.test(v.m.k.marcas['emerg_' + RID]), T4 + 'si ya está en la conversación, sí salió: no lo repite'); }
     let m = mesa('2026-11-03 21:00', {}); m.llega(RT[r0]); m.a(6); m.a(10); const lee = m.X.hiloConv_; m.X.hiloConv_ = (id) => { const r = { code: 0, hilo: [] }; m.X.hiloConv_ = lee; m.X.hubResponder_(RID, 'Voy', 'Gabriel', 'plataforma'); return r; };
     m.a(15); ok(!cod(m) && m.est().join() === 'respondido', '174 · ' + r0 + ' · contesta mientras se lee el hilo: tampoco pisa el estado');
     m = mesa('2026-11-03 21:00', {}); m.llega(RT[r0]); m.a(6); m.a(10); m.op.alPedir = () => { m.X.hubResponder_(RID, 'Seguimos en eso', 'Alma (rutina de cada hora)', 'plataforma'); }; m.a(15);

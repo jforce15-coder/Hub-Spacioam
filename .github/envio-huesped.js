@@ -158,7 +158,7 @@ function cajaCodigo(hilo) {
   const { X, cache } = caja();
   const avisos = [], estados = [];
   Object.assign(X, {
-    C: { estado: 0, datos: 1, nota: 2, intentos: 3, proximo: 4, reservation_id: 5 }, COLA_HEADERS: ['estado', 'datos', 'nota', 'intentos', 'proximo', 'reservation_id'], SpreadsheetApp: { flush() {} }, cfg_: (k) => (k === 'CODIGO_REVISION_MIN' ? 6 : 0),
+    C: { estado: 0, datos: 1, nota: 2, intentos: 3, proximo: 4, reservation_id: 5 }, COLA_HEADERS: ['estado', 'datos', 'nota', 'intentos', 'proximo', 'reservation_id'], SpreadsheetApp: { flush() {} }, cfg_: (k) => ({ CODIGO_REVISION_MIN: 6, MIN_EQUIPO_ACTIVO: 30 }[k] || 0),
     set_: (sh, f, o) => { Object.assign(f.est = f.est || {}, o); if ('estado' in o) f.v[0] = o.estado; estados.push(o); },
     log_() {}, reintentar_() { throw new Error('no debía reintentar'); }, enviarCanal_: () => ({ code: 201 }),
     compacto_: (c, o) => Object.assign({}, c, o), contencion_: () => CONT, avisarAdmins_: (asunto, texto, critico) => avisos.push({ asunto, texto, critico: !!critico }),
@@ -198,6 +198,7 @@ const hiloBase = () => [
 }
 { let hilo = hiloBase().concat([{ tipo: 'host', auto: false, texto: 'Hola', created: '2026-11-07T23:56:01Z', fuente: 'hospitable' }]);
   const { X, avisos, estados } = cajaCodigo(() => hilo);
+  X.CacheService.getScriptCache().put('codaviso_revision_' + UUID_ESTRELLA, String(Date.parse('2026-11-07T23:51:16Z')), 1260);   // la que dejó su primer mensaje
   verifica(X, filaRev(0, { contencionAt: '2026-11-07T23:51:21Z' }));
   ok(avisos.length === 0 && estados.some((e) => /equipo ya respondió/.test(e.nota || '')), '6 · Juan contestó en la conversación (Hospitable) después de la contención: no hay alerta y la revisión se cierra');
   X.manejarCodigo_({}, fila(4), [], ctxE('Sigue en rojo', true), hilo);

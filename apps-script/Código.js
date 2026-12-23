@@ -1470,7 +1470,9 @@ function manejarCodigo_(sh, lider, otros, ctx, hilo) {
      tres veces, la última después de que él ya le había contestado). Los mensajes siguientes no abren otra (codigoaviso.js). */
   const abierta = emergenciaEsperaAbierta_(sh, ctx.resId, lider.fila), marca = codigoAvisoAbierto_(ctx.resId);
   /* Sin espera abierta y sin una persona que contestara, un mensaje nuevo abre otra aunque ya se haya avisado (Decisión 174). */
-  const ya = codigoAvisoPersona_(ctx.resId, hilo) || (abierta || ctx.modo !== 'AUTO' ? marca : '');
+  const persona = codigoAvisoPersona_(ctx.resId, hilo);
+  if (persona) return set_(sh, lider, { proximo: new Date(persona).toISOString(), nota: 'CÓDIGO · el equipo está contestando: reviso de nuevo al terminar su ventana' });   // sigue «pendiente»: nunca se pierde
+  const ya = abierta || ctx.modo !== 'AUTO' ? marca : '';
   if (ya) { set_(sh, lider, { estado: 'escalado', nota: 'CÓDIGO · ' + ya + ' · sin aviso nuevo' }); return log_(ctx, '', 'CÓDIGO pendiente: ' + ya + ' · sin aviso nuevo'); }
   codigoAvisoMarcar_(ctx.resId, 'revision', (min + 15) * 60);
   avisarAdmins_('🔑 ALMA · el huésped no tiene su código · ' + ctx.propiedad, alerta, false, ctx.resId);
@@ -1490,11 +1492,10 @@ function verificarCodigo_(sh, f) {
   const r = hiloConv_(d.resId);
   if (!emergenciaSigue_(sh, f)) return;   // alguien contestó desde el Hub mientras se leía el hilo
   if (r.code !== 200) return reintentar_(sh, f, 'verificación código HTTP ' + r.code, 'esperando_codigo');
-  if (!d.emergenciaAt && !d.reenvioAt && codigoEnviadoEnHilo_(r.hilo, d)) { set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO · ya se envió' }); return log_(d, '', 'CÓDIGO: ya se envió · revisión cerrada'); }
+  if (!d.emergenciaAt && !d.reenvioAt && !d.reintentoAt && codigoEnviadoEnHilo_(r.hilo, d)) { set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO · ya se envió' }); return log_(d, '', 'CÓDIGO: ya se envió · revisión cerrada'); }
   /* Alguien del equipo ya contestó en la conversación después de la contención (7-nov: Juan le escribió a Estrella a las
      5:56 y el aviso salió igual a las 5:56 y a las 5:58): el equipo está en eso, no se avisa (codigoaviso.js). */
   if (equipoRespondioCodigo_(r.hilo, d)) {
-    codigoAvisoMarcar_(d.resId, 'equipo');
     set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO · el equipo ya respondió en la conversación' });
     return log_(d, '', 'CÓDIGO: el equipo respondió en la conversación · revisión cerrada sin aviso');
   }

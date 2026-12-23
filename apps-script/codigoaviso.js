@@ -5,7 +5,7 @@
    recibió «El huésped sigue sin su código…» a las 5:44, 5:56 y 5:58 pm, las dos últimas después de que él ya le había
    contestado en la conversación (5:56) y de mandarle un PIN nuevo a mano (5:58). Ahora:
    · una revisión abierta o una respuesta del equipo cierran los mensajes siguientes sin aviso nuevo durante
-     CODIGO_UN_AVISO_SEG_. Que ya se haya avisado no basta: sin espera abierta y sin una persona, empieza otra (Decisión 174);
+     CODIGO_UN_AVISO_SEG_. Que ya se haya avisado no basta: sin espera abierta y sin una persona atendiendo ahora, empieza otra (Decisión 174);
    · la revisión se cierra sola, sin aviso, si alguien del equipo contestó después de la contención;
    · si el PIN de igloohome que recibió vence antes de su salida, el aviso lo dice (pinVenceAntes_). */
 var CODIGO_UN_AVISO_SEG_ = 7200;
@@ -19,18 +19,26 @@ function codigoAvisoMarcar_(resId, tipo, seg) {
 function codigoAvisoAbierto_(resId, sinRevision) {
   if (!resId) return '';
   var c = CacheService.getScriptCache(), tipos = sinRevision ? ['equipo', 'aviso'] : ['equipo', 'aviso', 'revision'];
-  for (var i = 0; i < tipos.length; i++) { try { if (c.get('codaviso_' + tipos[i] + '_' + resId)) return CODIGO_AVISO_TXT_[tipos[i]]; } catch (e) {} }
+  for (var i = 0; i < tipos.length; i++) { try { if (tipos[i] === 'equipo' ? codigoEquipoHasta_(resId) : c.get('codaviso_' + tipos[i] + '_' + resId)) return CODIGO_AVISO_TXT_[tipos[i]]; } catch (e) {} }
   return '';
 }
-/* ¿Ya contestó una persona desde el primer aviso? Solo eso deja sin espera a un mensaje nuevo: que ya se haya avisado no. */
+/* Lo que contesta una persona cierra la espera de ESE momento, no la siguiente: vale MIN_EQUIPO_ACTIVO desde su último mensaje,
+   2 min menos para que el turno que se revisa al terminar esa ventana ya abra otra espera. Hasta cuándo (ms), o 0. */
+function codigoEquipoMs_() { return Math.max(0, (Number(cfg_('MIN_EQUIPO_ACTIVO')) || 0) - 2) * 60000; }
+function codigoEquipoHasta_(resId) {
+  var t = Number(CacheService.getScriptCache().get('codaviso_equipo_' + resId)) || 0, fin = t ? t + codigoEquipoMs_() : 0;
+  return fin > Date.now() ? fin : 0;
+}
+/* ¿Una persona lo está atendiendo ahora? Hasta cuándo (ms), o 0. Que ya se haya avisado no cuenta. */
 function codigoAvisoPersona_(resId, hilo) {
   try {
     var c = CacheService.getScriptCache(), de = function (t) { return Number(c.get('codaviso_' + t + '_' + resId)) || 0; };
-    if (de('equipo')) return CODIGO_AVISO_TXT_.equipo;
+    var hasta = codigoEquipoHasta_(resId); if (hasta) return hasta;
     var desde = Math.min.apply(null, [de('revision'), de('aviso')].filter(Boolean).concat(Infinity));
-    if (desde < Infinity && equipoRespondioCodigo_(hilo, { resId: resId, contencionAt: new Date(desde).toISOString() })) return CODIGO_AVISO_TXT_.equipo;
+    desde = Math.max(desde, Date.now() - codigoEquipoMs_());
+    if (desde < Infinity && equipoRespondioCodigo_(hilo, { resId: resId, contencionAt: new Date(desde).toISOString() })) return Date.now() + codigoEquipoMs_();
   } catch (e) { console.error('codigoAvisoPersona_: ' + e); }
-  return '';
+  return 0;
 }
 function codigoTextoNorm_(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9áéíóúñü]/g, '').slice(0, 120); }
 /* ¿Alguien del equipo contestó después de la contención? Un mensaje nuestro (no del huésped) que no es automático ni de

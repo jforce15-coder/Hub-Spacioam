@@ -15,8 +15,10 @@ que se actualice solo y diga qué modelo toca en cada función.
 ## Historias
 1. Como administrador, puedo preguntar qué modelo conviene en cada función y ver con qué fuentes y de qué fecha sale.
 2. Como administrador, veo el de hoy al lado, para saber si vale la pena cambiar.
-3. Como administrador, sé que nada que toque huéspedes, envíos, pagos o llaves se le recomienda a un modelo que no sea Claude.
+3. Como administrador, sé que todas las marcas compiten con la misma regla, y que nada con datos personales se le recomienda a una
+   ruta cuyas condiciones no estén comprobadas.
 4. Como administrador, si una fuente se cae, sigo viendo su último dato bueno, con su fecha y marcado como viejo.
+5. Como administrador, veo los 3 primeros de cada función, su costo, cuáles ya están conectados y por qué quedó fuera cada uno.
 
 ## Fuentes
 | Fuente | Peso | Por qué | Ojo |
@@ -26,7 +28,27 @@ que se actualice solo y diga qué modelo toca en cada función.
 | Epoch AI (ECI) | 20 | Sin fines de lucro (CC BY) | Un solo número por modelo; junta pruebas propias y ajenas |
 | Arena | 20 | Votos y sesiones de personas; tiene español, búsqueda y agentes (CC BY 4.0) | Un estudio de 2025 dijo que favorecía a los grandes laboratorios; Arena lo niega |
 
-Los precios salen de OpenRouter. No son una fuente del puntaje, y los de modelos que no son Claude son de referencia.
+Los precios salen de OpenRouter (de lista, y el de en medio entre los proveedores sin retención) o de la página de quien lo corre.
+No son una fuente del puntaje ni una factura.
+
+## La regla de datos
+Cada función dice qué datos ve: `programar`, sin personales; `buscar` y `comprar`, de administradores; las demás, de huéspedes. Una
+ruta es un modelo y dónde corre. Con datos personales solo pasa la que no entrena, no comparte, guarda 30 días o menos como rutina y
+dice dónde corre. Condiciones leídas el 23-dic-2026; el enlace de cada una va en `MODELO_ALMA_RUTAS_`:
+
+| Ruta | Entrena | Guarda | Dónde | Lo marcado por abuso | ¿Conectada? |
+|---|---|---|---|---|---|
+| Anthropic, directo | No | Hasta 30 días | Global | Hasta 2 años | Sí |
+| Google Cloud, modelos de socios (Claude) | No | 0; Opus 5.6 y Fable, 30 | Global | Sin comprobar | Sí, de respaldo |
+| Google Cloud, modelos abiertos (DeepSeek, Gemma) | No | 0 | Global | Sí; plazo sin comprobar | Sí, en sombra |
+| Google Cloud, modelos de Google (Gemini) | No | 0 o 30 según el modelo: se toma 30 | Global | Hasta 90 días | No |
+| OpenRouter, solo proveedores sin retención | No | 0 | El proveedor que toque | Solo abuso infantil | No |
+| OpenRouter → Alibaba (Qwen4-Max) | No | 30 días | Singapur | Sin comprobar | No |
+| OpenRouter, cualquier proveedor | Sin comprobar | Sin comprobar | Sin comprobar | Cambia | No |
+
+- La ruta sin retención de OpenRouter solo vale con la cuenta en «ZDR only». Lo de Alibaba lo dice OpenRouter; sus términos propios no se pudieron leer.
+- Las páginas de OpenAI y de xAI no se pudieron leer: sus modelos entran solo donde OpenRouter tiene un proveedor sin retención.
+- Los 30 días son de arranque. Con 0 para huéspedes, Anthropic directo y Qwen4-Max quedarían fuera.
 
 ## Fórmula
 1. Cada señal va de 0 a 100 por su **distancia real** entre los **modelos en común** (los que tienen al menos 2 fuentes de esa
@@ -35,16 +57,19 @@ Los precios salen de OpenRouter. No son una fuente del puntaje, y los de modelos
 2. Puntaje = promedio de las fuentes por su peso. El peso de la que falta se reparte entre las que hay.
 3. Con menos de 2 fuentes: «sin datos», nunca cero.
 4. Confianza: alta con 80 o más de peso, media con 50 o más, baja con menos; una fuente vieja (21 días sin leerla) baja un escalón.
-5. De los permitidos que llegan a la calidad mínima, no son peores que el de hoy y caben en el tope de costo, el más barato. Si
-   cuestan igual, el de mejor puntaje. Costo por token: 3 partes de entrada por 1 de salida.
+5. Mínimo de la función: el puntaje que supera a un tercio (exigencia baja), la mitad (media) o dos tercios (alta) del grupo
+   comparado. La exigencia sale de lo que cuesta un error, no de quién ganaría. No hay tope de precio: siempre gana el más barato de los que llegan.
+6. De los que cumplen la regla de datos y llegan al mínimo, el más barato **por tarea** (lo que midió Arena). Al que no tiene ese dato
+   se le calcula con su precio por token y la relación típica del grupo; el robot dice cuál se usó. Si cuestan igual, el de mejor puntaje.
+   Costo por token: 3 partes de entrada por 1 de salida.
 
-Las funciones, sus señales, mínimos y topes viven en una sola tabla: `MODELO_ALMA_FUNCIONES_`.
+Las funciones, sus señales, datos y exigencia viven en una sola tabla: `MODELO_ALMA_FUNCIONES_`.
 
 ## Lo que este puntaje no sabe
 - Las fuentes miden casi siempre al esfuerzo más alto y Alma usa el bajo: el resultado real puede ser peor.
-- Los mínimos y los topes son de arranque, elegidos viendo los datos del 23-dic-2026 y **sin validar**. Los afina la rebanada 2.
-- El costo es por token, no por tarea: no dice cuántos tokens gasta cada modelo. El costo por tarea de agente que mide Arena se
-  muestra (`costo_tarea_agente`), no decide.
+- El mínimo y la exigencia están **sin validar** con casos propios. Los afina la rebanada 2.
+- El costo por tarea es de tareas de agente, al precio que pagó Arena: en una ruta más cara el modelo costará más.
+- El recomendado puede puntuar menos que el de hoy: `puntaje_contra_hoy` lo dice.
 - Si el de hoy sale «sin datos», `comparado_con_hoy` es false: no se sabe si el recomendado es mejor.
 - La escala es contra los mejores: un puntaje bajo no quiere decir que haga mal algo sencillo.
 - Las fuentes no miden a los mismos modelos: uno con 2 fuentes y otro con 3 no se comparan del todo parejo.

@@ -29,8 +29,8 @@ var TJA_COMPARTIDOS_ = ['myshopify.com', 'shopify.com', 'web.app', 'firebaseapp.
 function tjaSitioVale_(s) { return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(s) && !/^(com|co|org|net|gob|gov|edu|ac)\.[a-z]{2}$/.test(s) && TJA_COMPARTIDOS_.indexOf(s) < 0; }
 function tjaEnSitio_(url, sitio) { var h = tjaSitio_(url); return tjaSitioVale_(String(sitio || '')) && (h === sitio || h.slice(-sitio.length - 1) === '.' + sitio); }
 /* Lo que se paga, solo si el total está en dólares: el Hub no tiene una tasa propia y no le cree al agente una conversión (el
-   monto_usd que diga nunca cuenta). 0 = no se puede contar: la paga Juan. */
-function tjaUsd_(p) { p = p || {}; var m = p.moneda === 'USD' ? Number(p.monto) : 0; return m > 0 && m <= TJA_TOPE_ ? tjaR2_(m) : 0; }
+   monto_usd que diga nunca cuenta). «$» solo no dice de qué país es. 0 = no se puede contar: la paga Juan. */
+function tjaUsd_(p) { p = p || {}; var m = /^\s*(USD|US\$)\s*$/i.test(String(p.moneda || '')) ? Number(p.monto) : 0; return m > 0 && m <= TJA_TOPE_ ? tjaR2_(m) : 0; }
 /* El gasto de hoy y del mes (zona del Hub; al cambiar vuelve a 0), res: lo autorizado que todavía no se entregó, y ent: lo
    entregado hoy por paso (ya contado). */
 function tjaGasto_(ahora) {
@@ -117,16 +117,17 @@ function tjaEntrega_(o, url, safari, local) {
   return c;
 }
 /* Nada se escribió (Mercury no dio la tarjeta o la app lo dijo con no_escrito): la compra se descuenta y la autorización
-   vuelve con su mismo id, por el tiempo que le quede. Única puerta de vuelta. */
+   vuelve con su mismo id, por el tiempo que le quede. Única puerta de vuelta. Con el candado ocupado se queda contada y sigue:
+   nunca corta el resultado del paso, que es lo que despierta al agente. */
 function tjaDevolver_(paso) {
-  conCandado_(function () {
+  try { conCandado_(function () {
     var g = tjaGasto_(Date.now()), x = g.ent[paso]; if (!x) return;
     delete g.ent[paso];
     if (x.d === g.d) g.dia = Math.max(0, tjaR2_(g.dia - x.au.usd));
     if (x.m === g.m) g.mes = Math.max(0, tjaR2_(g.mes - x.au.usd));
     if (!g.aut[x.rol]) g.aut[x.rol] = x.au;
     tjaGuardaGasto_(g);
-  });
+  }); } catch (e) { console.error('tjaDevolver_: no se devolvió una compra y queda contada: ' + e); }
 }
 /* Mercury Vault API: la tarjeta de agente completa (solo tarjetas de agente). Nada de la respuesta se registra. */
 function tjaMercury_(cfg) {

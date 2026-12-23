@@ -364,7 +364,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   var pasoC = sesPasoCorto_(p), out = { ok: true, rol: rol, ref: p.ref, accion: p.accion };
   if (r.te_toca && typeof r.te_toca === 'object') {
     var motivo = SES_MOTIVOS_[r.te_toca.motivo] ? r.te_toca.motivo : 'clave', sitio = sesSitio_('https://' + String(r.te_toca.sitio || '').replace(/^https?:\/\//, '')) || sesSitio_(sesUrlDe_(R, ap));
-    R.pausa = { motivo: motivo, sitio: sitio, desde: ahora, ap: ap };   // nada de la página: solo qué y dónde
+    R.pausa = { motivo: motivo, sitio: sitio, desde: ahora, ap: ap }; if (r.te_toca.medias === true) R.pausa.medias = true;   // nada de la página: solo qué y dónde
     sesHist_(s, rol, 'Te toca a ti: ' + SES_MOTIVOS_[motivo].toLowerCase() + ' ' + (sitio || 'la página'), ahora, 'te_toca');
     out.privada = { motivo: motivo, sitio: sitio, aviso: sesAvisoPausa_(R.pausa) };
     out.fila = sesFila_(ahora, rol, ap, 'te_toca', pasoC, motivo + ' · ' + sitio, p.id);
@@ -412,8 +412,9 @@ function sesEsperaSafari_(a, ahora, minimo) {
   return !!(a && a.estado === 'durmiendo' && a.espera && a.espera.que === 'pagina' && a.espera.ref && !/^ps/.test(String(a.espera.ref)) &&
     ahora - Number(a.espera.desde || 0) >= (minimo || 0));
 }
-/* La frase de una pausa. «pago» solo llega del paso tarjeta (Decisión 071): la tarjeta del teléfono quedó puesta y falta su toque. */
-function sesAvisoPausa_(z) { return z.motivo === 'pago' ? 'Tu tarjeta ya está puesta: mira el total y toca Pagar en ' + (z.sitio || 'la página') : SES_MOTIVOS_[z.motivo] + ' ' + (z.sitio || 'la página'); }
+/* La frase de una pausa. «pago» solo llega del paso tarjeta (Decisión 071): la tarjeta del teléfono quedó puesta y falta su toque;
+   con medias, la página no tomó todo o no contestó. */
+function sesAvisoPausa_(z) { return z.motivo === 'pago' && z.medias ? 'Revisa tu tarjeta en ' + (z.sitio || 'la página') + ': faltó algún dato' : z.motivo === 'pago' ? 'Tu tarjeta ya está puesta: mira el total y toca Pagar en ' + (z.sitio || 'la página') : SES_MOTIVOS_[z.motivo] + ' ' + (z.sitio || 'la página'); }
 /* «Listo» de Juan en la pantalla privada. */
 function sesListo_(s, rol, ahora) {
   var R = s.roles[rol]; if (!R || !R.pausa) return { ok: false, error: 'Esa pestaña no estaba en una pantalla privada.' };
@@ -577,7 +578,7 @@ function sesVista_(s, ce, lat, ahora) {
   var ag = SES_ROLES_.map(function (k) {
     var R = s.roles[k], a = ce && ce.agentes ? ce.agentes[k] || {} : {}, rr = typeof cuatroRol_ === 'function' ? cuatroRol_(k) || {} : {};
     return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '', sombrero: a.estado && a.estado !== 'libre' && a.espn ? a.espn : '',
-      url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, aviso: sesAvisoPausa_(R.pausa) } : null,
+      url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, aviso: sesAvisoPausa_(R.pausa), medias: R.pausa.medias === true } : null,
       pide: R.pide ? { que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, compra: a.espera && a.espera.pago || null, corriendo: R.pasos.length > 0, carriles: R.pasos.map(function (p) { return p.ap; }), pestana: (SES_ROL_PASOS_[k] || []).length > 0,
       ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0, mano: sesManoViva_(R, ahora),
       espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_), sigue: sesSigueEn_(s, ce, k, viva) };
@@ -853,7 +854,7 @@ function sesOp_(adm, b, rolSafari) {
     var x2 = sesCon_(function (x, t) { return op === 'listo' ? sesListo_(x, rol, t) : sesPermiso_(x, rol, t, b.si === true); });
     if (!x2.ok) return { ok: false, error: x2.error };
     sesBitacora_([x2.fila]);
-    if (op === 'listo') sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: x2.motivo === 'pago' ? 'Juan tocó «Listo» después de ver la tarjeta puesta. Lee la página: solo si dice que la compra se confirmó la das por pagada; si no, dilo así.' : 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
+    if (op === 'listo') sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: x2.motivo === 'pago' ? 'Juan tocó «Listo» después de ver la tarjeta puesta. Lee la página (si no puedes leerla, abre sus pedidos): solo si dice que la compra se confirmó la das por pagada; si no, dilo así.' : 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
     else sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar (el Hub pone el permiso).' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
     return { ok: true, vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }

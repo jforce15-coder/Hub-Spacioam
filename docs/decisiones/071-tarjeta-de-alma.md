@@ -56,7 +56,7 @@ frenos de abajo, Claude (técnica).
 - **Se agrega con la cámara o a mano** en esa hoja (pantalla de la app). La cámara lee en el
   aparato el número y el vencimiento; no se toma, guarda ni sube ninguna imagen. El código de seguridad se escribe.
 - **Alma solo llena; Juan toca Pagar.** Con la tarjeta del teléfono, Alma escribe los datos y se detiene: Juan ve el total real de
-  la página y toca el botón. El Hub nunca manda `pagar` con `local`, y la app nunca toca ese botón con `local`, aunque se lo
+  la página y toca el botón. Si quedó a medias o la página no contestó, el aviso le pide revisarla y el agente no reintenta. El Hub nunca manda `pagar` con `local`, y la app nunca toca ese botón con `local`, aunque se lo
   manden. Los montos son **hasta cuánto puede Alma preparar una compra** al día y al mes. Como nadie comprueba el pago, esa compra
   no se dice «pagada» ni va al Libro. Con la tarjeta de Mercury no cambia nada: Alma puede tocar Pagar.
 - **Con la tarjeta puesta, los agentes no miran**: desde justo antes de escribir y hasta que cambie el documento, la pestaña no se

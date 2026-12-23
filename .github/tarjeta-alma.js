@@ -28,7 +28,7 @@ function caja() {
     precioIA_: () => [1, 5], costoIA_: () => 0.001, Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { if (k === 'TARJETA_ALMA_GASTO' && !x.dentro) x.fuera++; props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] == null ? null : cache[k], put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
-    conCandado_: (fn, op) => { if (x.ocupado && op && 'ocupado' in op) return op.ocupado; x.dentro = true; try { return fn(); } finally { x.dentro = false; } },
+    conCandado_: (fn, op) => { if (x.ocupado && op && 'ocupado' in op) return op.ocupado; if (x.ocupado) throw new Error('ocupado'); x.dentro = true; try { return fn(); } finally { x.dentro = false; } },
     hojaCrear_: (n, cab) => { const f = hojas[n] = hojas[n] || [cab]; return { getLastRow: () => f.length, getLastColumn: () => f[0].length, getRange: (r, c, nr) => ({ setValue: v => { f[r - 1][c - 1] = v; }, setValues: v => { v.forEach((y, i) => { f[r - 1 + i] = y; }); }, getValues: () => f.slice(r - 1, r - 1 + nr) }) }; },
     adminPorEmail_: () => PRINCIPAL, esAdminPrincipal_: a => !!(a && a.principal), vozWebAdmin_: () => null, agPrincipal_: () => PRINCIPAL,
     ScriptApp: { getProjectTriggers: () => [], deleteTrigger: () => {}, newTrigger: () => ({ timeBased: () => ({ after: () => ({ create: () => {} }) }) }) },
@@ -56,7 +56,7 @@ const en = (c, src) => vm.runInContext(src, c);
   ok(d(g(0, 380), 20, null, true) === 'sola' && d(g(0, 380), 21, null, true) === 'no', 'El máximo mensual se puede tocar, nunca pasar');
   ok(d(g(0, 0, 20), 12, T) === 'pide_si' && d(g(0, 0, 390), 12, null, true) === 'no', 'Lo autorizado sin llenar cuenta para el día y el mes');
   ok(c.tjaDecidir_({ dia: 0, mes: 0 }, g(0, 0), 5, T, true) === 'no', 'Sin configurar: no (paga Juan)');
-  ok(d(g(0, 0), 0, T) === 'no' && c.tjaUsd_({ monto: 100, moneda: 'GTQ' }) === 0 && c.tjaUsd_({ monto: 100, moneda: 'GTQ', monto_usd: 13 }) === 0 && c.tjaUsd_({ monto: 14 }) === 0 && c.tjaUsd_({ monto: 14, moneda: 'USD', monto_usd: 1 }) === 14, 'Otra moneda, o sin moneda: no; el monto_usd del agente nunca cuenta');
+  ok(d(g(0, 0), 0, T) === 'no' && c.tjaUsd_({ monto: 100, moneda: 'GTQ' }) === 0 && c.tjaUsd_({ monto: 100, moneda: 'GTQ', monto_usd: 13 }) === 0 && c.tjaUsd_({ monto: 14 }) === 0 && ['usd', 'US$', 'us$', ' Usd '].every(m => c.tjaUsd_({ monto: 14, moneda: m }) === 14) && ['$', 'S/', 'USDT', 'MX$', 'Q'].every(m => c.tjaUsd_({ monto: 14, moneda: m }) === 0) && c.tjaUsd_({ monto: 14, moneda: 'USD', monto_usd: 1 }) === 14, 'Otra moneda, o sin moneda: no; el monto_usd del agente nunca cuenta');
 }
 /* 2. La tarea del dueño */
 {
@@ -158,7 +158,17 @@ const en = (c, src) => vm.runInContext(src, c);
     const z = c.sesVista_(c.sesLeer_(), null, c.sesLatidos_(), Date.now()).agentes.filter(a => a.rol === 'navegador')[0].pausa;
     ok(rl.ok && rl.privada && z.motivo === 'pago' && /ya está puesta: mira el total y toca Pagar en campero\.com/.test(z.aviso), 'Con la tarjeta puesta, el aviso a Juan dice que mire el total y toque Pagar');
     const li = c.sesOp_(PRINCIPAL, { op: 'listo', rol: 'navegador' }, '');
-    ok(li.ok && /solo si dice que la compra se confirmó/.test(nota) && c._x.libro.length === 0 && gasto().mes === 0, 'Al «Listo», el agente comprueba antes de decir que está pagada');
+    ok(li.ok && /abre sus pedidos/.test(nota) && /solo si dice que la compra se confirmó/.test(nota) && c._x.libro.length === 0 && gasto().mes === 0, 'Al «Listo», el agente comprueba antes de decir que está pagada');
+    c.sesGuardar_(JSON.parse(estado));
+    c.sesOp_(PRINCIPAL, { op: 'resultado', aparato: 'iphone', id: pt.id, te_toca: { motivo: 'pago', sitio: 'campero.com', medias: true } }, '');
+    const zm = c.sesVista_(c.sesLeer_(), null, c.sesLatidos_(), Date.now()).agentes.filter(a => a.rol === 'navegador')[0].pausa;
+    ok(zm.medias === true && zm.aviso === 'Revisa tu tarjeta en campero.com: faltó algún dato' && gasto().ent[pt.id], 'A medias: el aviso pide revisarla y la compra sigue contada');
+    // El candado ocupado al devolver: el resultado llega igual y el agente se despierta; la compra queda contada
+    c.sesGuardar_(JSON.parse(estado)); let desperto = 0, r3 = null, err = console.error; c.sesDespertar_ = () => { desperto++; return { ok: true }; };
+    const g3 = gasto(); g3.mes = g3.dia = 14; P.TARJETA_ALMA_GASTO = JSON.stringify(g3); const cand = c.conCandado_; console.error = () => {};
+    c.tjaDevolver_ = (f => id => { c._x.ocupado = true; try { return f(id); } finally { c._x.ocupado = false; } })(c.tjaDevolver_);
+    try { r3 = c.sesOp_(PRINCIPAL, { op: 'resultado', aparato: 'iphone', id: pt.id, ok: false, no_escrito: true, error: 'x' }, ''); } catch (e) {} console.error = err;
+    ok(r3 && r3.ok && desperto === 1 && gasto().mes === 14 && !!gasto().ent[pt.id], 'Con el candado ocupado al devolver, el agente se despierta igual y la compra queda contada');
     c.sesDespertar_ = desp; c.sesGuardar_(JSON.parse(estado));
   }
   // El resultado con Mercury: ya estaba contado; va al Libro una vez

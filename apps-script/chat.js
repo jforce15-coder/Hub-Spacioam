@@ -28,7 +28,7 @@ function chatNorm_(x) { return String(x || '').toLowerCase().normalize('NFD').re
 
 /* La regla que se suma al prompt de la secretaria (agente.js): pide la etiqueta al final de cada respuesta. */
 function chatClasificarRegla_() {
-  return '\n\nCLASIFICACIÓN (regla fija, código): termina SIEMPRE tu respuesta con una última línea aparte, exactamente así: [[esfera: <esfera> · <subcategoría>]]. Nadie la ve: el sistema la quita.' +
+  return '\n\nCLASIFICACIÓN (regla fija, código): termina SIEMPRE tu respuesta con una última línea aparte, exactamente así: [[esfera: <esfera> · <subcategoría>]]. El sistema la quita.' +
     '\nEsferas: Propósito (su trabajo: Spacio AM, apartamentos, huéspedes, equipo, proveedores, las apps), Relaciones (familia, pareja, amigos), Finanzas (dinero, pagos, facturas, impuestos), ' +
     'Health (salud, ejercicio, sueño, comida), Comunidad (ayudar a otros, grupos), Esencia (vida interior, calma, fe, charla con Alma).' +
     '\nSubcategorías sugeridas: ' + Object.keys(CHAT_SUBCATS_).map(function (e) { return e + ': ' + CHAT_SUBCATS_[e].join(', '); }).join(' · ') + '.' +
@@ -106,7 +106,8 @@ function chatTurnoCerrar_(adm, yoIds, texto, ag, o) {
   else { try { opMarcar_(yoIds, clas); } catch (e) { console.error('opMarcar_: ' + e); } }
   var hechas = (ag && ag.hechas) || [], hizoBorrador = hechas.some(function (h) { return h && h.tipo === 'borrador_claude'; });
   /* pedir_a_agente a Desarrollo ya lo pidió en este turno: no sale otra vez (11-nov salieron dos sesiones de Claude). */
-  var yaPidio = hechas.some(function (h) { return h && h.tipo === 'pedido_desarrollo'; });
+  var pedidoD = hechas.filter(function (h) { return h && h.tipo === 'pedido_desarrollo'; })[0], yaPidio = !!pedidoD;
+  if (yaPidio) out.claude = pedidoD.claude || { ok: true };   // con su microproyecto, Notas lo sigue hasta que se une (notasalma.js)
   /* Hub #705: «comunícame con Maricarmen» o «que Maricarmen me llame» ya existe (la llamada de la app): Alma dice cómo y no
      escala a Desarrollo (identidad.js). Si la herramienta ya dejó un borrador para Claude, se tira. */
   if (!yaPidio && typeof identidadPideAlter_ === 'function' && identidadPideAlter_(adm, texto)) {
@@ -248,6 +249,8 @@ function claudeBorradorPoner_(adm, texto, o) {
     else { if (el && el.nombre) b.nombreNuevo = el.nombre; b.ult = chatUltimaDeClaude_(adm.email).slice(0, 1500); }
     if (o.nuevoJuan) { b.micro = ''; b.microDuda = ''; b.nuevo = true; }   // Juan dijo que es otro trabajo: no se une a nada (unificar.js)
   }
+  /* Lo que pides desde «Seguir» se suma al borrador abierto y se muestra entero: desde ahí es de esa solicitud (Decisión 147). */
+  if (typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_ && SEGUIR_TURNO_.tema) b.tema = SEGUIR_TURNO_.tema;
   claudeBorradorNivel_(b, texto, o.nivel);
   if (texto && b.partes.indexOf(texto) < 0) b.partes.push(texto);
   claudeBorradorLiteral_(b, o.literal !== undefined ? o.literal : literalDeJuan_(texto));
@@ -341,7 +344,7 @@ function claudeBorradorAgregado_(texto) {
 function claudeBorradorResponder_(adm, texto, o) {
   o = o || {};
   if (!adm || !esAdminPrincipal_(adm)) return null;
-  var b = claudeBorradorLeer_(adm.email); if (!b) return null;
+  var b = claudeBorradorLeer_(adm.email); if (!b || (typeof borradorVale_ === 'function' && !borradorVale_(b))) return null;   // desde «Seguir», solo el de esa solicitud (Decisión 147)
   var tras = !!(o.desdeTarjeta || o.explicito), ultAlma = '';
   /* Sin nada que ver con el borrador (ni con la pregunta de Alma, que solo agrega intenciones): sin leer el chat (guardia
      2-dic-2026, prep «borrador» en voz_traza; vozlocaltope.js parte 4). Con b.espera cualquier frase puede ser lo que agrega. */
@@ -408,10 +411,11 @@ function claudeBorradorResponder_(adm, texto, o) {
    en el mismo chat como Propósito · Desarrollo y no llama a la IA. yo: su fila ya guardada (o null para guardarla aquí). */
 function chatBorradorTurno_(adm, yo, texto, canal, o) {
   var rb = claudeBorradorResponder_(adm, texto, Object.assign({ canal: canal }, o || {}));
-  if (!rb) rb = claudeSubirResponder_(adm, texto);
+  if (!rb && !(typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_)) rb = claudeSubirResponder_(adm, texto);   // «súbelo» es del último pedido, no del que se sigue
   if (!rb) {
     /* Tocó en el chat una opción de lo que Claude preguntó (#374): va directo a ese microproyecto, sin IA ni borrador. */
     var mo = null; try { mo = microOpcionChat_(adm, texto); } catch (e) {}
+    if (mo && typeof borradorVale_ === 'function' && !borradorVale_({ tema: mo.tema_id })) mo = null;
     if (!mo) return null;
     var rm = microResponder_(adm, mo.id, texto, { sinChat: true });
     rb = { accion: 'responder_claude', texto: rm.ok ? rm.respuesta : 'No se pudo: ' + (rm.error || 'error') + '.' };
@@ -537,7 +541,10 @@ function chatPagina_(filas, b) {
     if (k < 0) { var t = new Date(b.antes).getTime(); if (!isNaN(t)) L = L.filter(function (m) { return new Date(m.ts).getTime() < t; }); else L = []; }
     else L = L.slice(0, k);
   }
-  var pag = L.slice(-n).map(tvConLinea_);   // la tarjeta de la llamada, como una línea junto a esa llamada (tarjeta.js)
+  /* Solo lo que Alma dice, nunca lo que piensa (chatdicho.js; Juan, 18-dic-2026); después, la línea de la tarjeta. */
+  var vista = L.slice(-n);
+  if (typeof pasosDePagina_ === 'function') { try { vista = pasosDePagina_(filas, vista); } catch (e) { console.error('pasosDePagina_: ' + (e.stack || e)); } }   // el resumen de pasos, antes de quitar lo interno (pasosresumen.js, Decisión 147)
+  var pag = vista.map(chatDicho_).map(tvConLinea_);   // la tarjeta de la llamada, como una línea junto a esa llamada (tarjeta.js)
   return { mensajes: pag, conteo: conteo, hayMas: L.length > pag.length, antes: pag.length ? pag[0].id : '' };
 }
 /* ── Esfera › Tema (#1102 T2) ──
@@ -555,7 +562,7 @@ function chatTemasDe_(filas, nombres) {
     if (!f.tema || !nombres[f.tema]) return;
     var x = m[f.tema]; if (!x) { x = m[f.tema] = { id: f.tema, nombre: nombres[f.tema], esfera: '', n: 0, ult: '', texto: '' }; orden.push(x); }
     x.n++; if (String(f.ts) > x.ult) x.ult = String(f.ts); if (f.esfera) x.esfera = chatEsfera_(f.esfera) || x.esfera;
-    if (f.de === 'alma' && f.texto) x.texto = String(f.texto).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    if (f.de === 'alma' && f.texto) x.texto = chatDichoTexto_(f.texto, f.de, f.canal).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
   });
   orden.forEach(function (x) { x.esfera = x.esfera || 'Propósito'; x.ruta = proyectoRuta_({ nombre: x.nombre, esfera: x.esfera, resumen: x.texto }); });   // Proyecto › Subproyecto (proyectoruta.js); la esfera queda para el archivo
   return orden;
@@ -571,6 +578,8 @@ function chatEnviar_(ses, b) {
   var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
   var c = String(b.canal || ''), canal = c === 'app' || c === 'calle' ? c : 'hub';
   var orb = null; if (b.orbita) { try { orb = orbitaTurno_(adm, String(b.orbita).slice(0, 90)); } catch (e) { console.error('orbitaTurno_: ' + (e.stack || e)); } }
+  /* «Seguir» en el resumen de pasos: la misma solicitud, y es un pedido, no una pregunta de estado (pasosresumen.js, Decisión 147). */
+  if (!orb && b.seguir && typeof pasosSeguir_ === 'function') { try { orb = pasosSeguir_(adm, b.seguir); } catch (e) { console.error('pasosSeguir_: ' + (e.stack || e)); } }
   var nota = orb ? orb.nota : '', o = orb ? orb.o : null;
   /* Bento vivo (#810): desde una pantalla ancha (bento: 1), el turno arma la tarjeta del tema y va en la misma respuesta. */
   if (canal !== 'calle' && (b.bento === 1 || b.bento === '1' || b.bento === true) && typeof tvDelChat_ === 'function') {
@@ -591,7 +600,8 @@ function chatZona_(adm) {
   try { var z = typeof jornadaZona_ === 'function' ? jornadaZona_(adm) : ''; if (z) return String(z); } catch (e) { console.error('chatZona_: ' + e); }
   return CFG.TZ;
 }
-function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) r.zona = chatZona_(adm); return r; }
+/* Toda respuesta en vivo de chatEnviar_ sale por aquí: su mensaje de Alma, ya para la pantalla (chatRespVista_, chatdicho.js). */
+function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) { r.zona = chatZona_(adm); if (typeof pasosEnVivo_ === 'function') { try { pasosEnVivo_(r); } catch (e) { console.error('pasosEnVivo_: ' + e); } } chatRespVista_(r); } return r; }
 /* opLista: un chat por persona con su último mensaje (solo el principal). Ya no hay fila «desarrollo». */
 function chatLista_(ses) {
   var yo = chatSesAdm_(ses); if (!yo) return { ok: false, error: 'session' };
@@ -599,6 +609,7 @@ function chatLista_(ses) {
   try { chatMigrarDesarrollo_(); } catch (e) { console.error('chatMigrarDesarrollo_: ' + e); }
   var filas = opFilas_('', 3000).filter(function (m) { return m.usuario && m.usuario !== DESARROLLO_.email; }), ult = {}, n = {};
   filas.forEach(function (m) { ult[m.usuario] = m; n[m.usuario] = (n[m.usuario] || 0) + 1; });
+  Object.keys(ult).forEach(function (e) { ult[e] = chatDicho_(ult[e]); });   // el último mensaje, como se ve en el chat (chatdicho.js)
   var lista = adminsOp_().map(function (a) { return { email: a.email, nombre: a.nombre, principal: a.principal, tieneWA: a.tels.length > 0, ultimo: ult[a.email] || null, total: n[a.email] || 0 }; });
   Object.keys(ult).forEach(function (e) { if (!lista.some(function (x) { return x.email === e; })) lista.push({ email: e, nombre: ult[e].nombre, principal: false, tieneWA: false, ultimo: ult[e], total: n[e] }); });
   lista.sort(function (a, b) { return String(b.ultimo ? b.ultimo.ts : '').localeCompare(String(a.ultimo ? a.ultimo.ts : '')); });
@@ -621,7 +632,7 @@ function chatResponderOp_(ses, b) {
   if (de !== yo.email && (yo.alternos || []).indexOf(de) < 0) return { ok: false, error: 'Solo puedes escribir en tu propio chat con Alma.' };
   if (Array.isArray(b.adj) && b.adj.length) return { ok: false, error: 'Aquí no se mandan archivos: usa la foto del chat de la roca.' };
   var r = opProcesar_(yo, b.texto, 'hub', []);
-  return r.ok ? { ok: true, alma: r.alma } : r;
+  return r.ok ? chatRespVista_({ ok: true, alma: r.alma }) : r;
 }
 
 /* ── Migración (una vez): el chat «Desarrollo» pasa al chat del principal como Propósito · Desarrollo ──

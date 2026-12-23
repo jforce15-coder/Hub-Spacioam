@@ -2,8 +2,9 @@
    Notas abre la app de Alma en esa página, no Safari. iOS lo decide con /.well-known/apple-app-site-association del Hub
    (este repo) y el permiso applinks:hub.spacioam.com de la app (alma-app: project.yml y EnlaceUniversalReglas.swift).
    Revisa que:
-   1. el archivo es JSON válido, sin extensión, con solo «applinks», el appID de la app y solo /alma/* (no todo el sitio:
-      hola, login, kindle y lo demás siguen en Safari);
+   1. el archivo es JSON válido, sin extensión, con «applinks» (el appID de la app y solo /alma/* y la Sala /sala/*: no todo
+      el sitio, hola, login, kindle y lo demás siguen en Safari) y «appclips» (el App Clip de la Sala, Juan 15-dic-2026: quien
+      no tiene la app ve la tarjeta «Abrir» de Apple; alma-app: AlmaClip y ClipReglas.swift);
    2. _config.yml publica .well-known en GitHub Pages (Jekyll se salta las carpetas que empiezan con punto);
    3. el Worker del KV (infra/cloudflare/hub-spacioam-kv.js, decisión 006) lo sirve tal cual: 200, JSON y sin redirigir
       (iOS no sigue redirecciones para este archivo).
@@ -14,6 +15,8 @@ import { fileURLToPath, pathToFileURL } from 'url';
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RUTA = '.well-known/apple-app-site-association';
 const APP_ID = 'P873UDT96V.com.spacioam.alma';
+const CLIP_ID = APP_ID + '.Clip';   // el App Clip de la Sala (alma-app: ClipReglas.bundleClip, project.yml AlmaClip)
+const abreApp = (r) => r.startsWith('/alma/') || r === '/sala' || r.startsWith('/sala/');   // solo /alma/… y la Sala
 let fallo = 0;
 const ok = (c, m) => { console.log((c ? '✓ ' : '::error::') + m); if (!c) fallo = 1; };
 
@@ -23,7 +26,8 @@ let txt = '', aasa = null;
 try { txt = fs.readFileSync(f, 'utf8'); aasa = JSON.parse(txt); } catch (e) { ok(false, RUTA + ' existe y es JSON válido (' + e.message + ')'); }
 if (aasa) {
   ok(true, RUTA + ' es JSON válido');
-  ok(JSON.stringify(Object.keys(aasa)) === '["applinks"]', 'solo trae «applinks» (nada de webcredentials, appclips ni activitycontinuation)');
+  ok(JSON.stringify(Object.keys(aasa)) === '["applinks","appclips"]', 'solo trae «applinks» y «appclips» (nada de webcredentials ni activitycontinuation)');
+  ok(JSON.stringify(aasa.appclips) === JSON.stringify({ apps: [CLIP_ID] }), 'appclips trae solo el App Clip de la Sala (' + CLIP_ID + ')');
   const det = (aasa.applinks && aasa.applinks.details) || [];
   ok(Array.isArray(det) && det.length === 1, 'un solo bloque en applinks.details');
   const d = det[0] || {};
@@ -33,9 +37,11 @@ if (aasa) {
   ok(comps.length > 0, 'trae components');
   for (const c of comps) {
     const ruta = String((c && c['/']) || '');
-    ok(ruta.startsWith('/alma/') && !c.exclude, 'components solo abre /alma/… (' + (ruta || 'sin «/»') + '): el resto del sitio sigue en Safari');
+    ok(abreApp(ruta) && !c.exclude,
+      'components solo abre /alma/… y /sala (' + (ruta || 'sin «/»') + '): el resto del sitio sigue en Safari');
   }
   ok(comps.some(c => c && c['/'] === '/alma/*' && !c['?'] && !c['#']), '/alma/* entero, con cualquier ?prueba= (la Prueba guiada)');
+  ok(['/sala', '/sala/*'].every(r => comps.some(c => c && c['/'] === r && !c['?'])), '/sala y /sala/* con cualquier ?s= (la Sala abre la app si está instalada)');
 }
 
 // 2. GitHub Pages (respaldo): Jekyll publica .well-known

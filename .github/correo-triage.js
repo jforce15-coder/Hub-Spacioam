@@ -20,7 +20,7 @@ const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 const sinComentarios = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
 
 /* ── 1. Solo lee: lo que el triage puede llamar ── */
-const PERMITIDAS = ['hojaCrear_', 'agFilas_', 'ssAlma_', 'adminsOp_', 'agPrincipal_', 'esAdminPrincipal_', 'areaOk_', 'norm_', 'hubInbox_',
+const PERMITIDAS = ['ccopEsCopia_', 'ccopPara_', 'ccopCfg_', 'hojaCrear_', 'agFilas_', 'ssAlma_', 'adminsOp_', 'agPrincipal_', 'esAdminPrincipal_', 'areaOk_', 'norm_', 'hubInbox_',
   'correoCuentas_', 'correoHilo_', 'correoPropias_', 'correoCuentaHub_', 'correoDir_', 'correoNombre_', 'correoAsuntoBase_', 'correoTextoPlano_',
   'correoClasificar_', 'claude_', 'pendAvisar_', 'jornadaZona_', 'proyectoRuta_'];
 const ESCRIBE = /\.(sendEmail|reply|replyAll|forward|createDraft\w*|markRead|markUnread|markThreadRead|markThreadsRead|markMessageRead|markMessagesRead|moveToArchive|moveToSpam|moveToTrash|moveToInbox|moveThread\w*|moveMessage\w*|addLabel|removeLabel|star|unstar|createLabel|deleteLabel|refresh)\s*\(|\bMailApp\b|\bGmail\.Users\b|\bcorreo_\s*\(|\bcorreoEncolar_\s*\(|\bcorreoResponder_\s*\(|\bcorreoSimple_\s*\(|\bcorreoAccion_\s*\(|\bcorreoInvolucrar_\s*\(/;
@@ -110,7 +110,7 @@ function caja(o = {}) {
     }
   };
   vm.createContext(ctx);
-  ['proyectoruta.js', 'correohilo.js', 'correo.js', 'correotriage.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['proyectoruta.js', 'correohilo.js', 'correo.js', 'correocopias.js', 'correotriage.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   if (o.puente) { const sh = ctx.hojaCorreos_(); o.puente.forEach(p => sh.appendRow(ctx.CORREOS_CAB_.map(k => p[k] != null ? p[k] : ''))); }
   const poner = l => { hilos = l.map((ms, i) => espia({ getId: () => 't' + i, getMessages: () => ms.map(m => espia(m, 'msg')) }, 'hilo')); };
   return { ctx, props, hojas, pend, claudes, poner };
@@ -210,6 +210,22 @@ const correos = () => [
   const rd = c4.ctx.ctriRobot_('correo_diag', { dirs: [HOLA, RES] });
   ok(rd.cuentas.length === 2 && rd.cuentas[0].alias_de_alma === true && rd.cuentas[1].alias_de_alma === false && typeof rd.cuentas[0].para_30d === 'number', 'el robot correo_diag dice si cada dirección es alias de alma@ y cuánto le llega');
   ok(rd.bandeja_7d && typeof rd.bandeja_7d.de_otros === 'number' && rd.bandeja_7d.de_juan >= 1 && !/Urgente|Socio/.test(JSON.stringify(rd)), 'correo_diag cuenta la bandeja de 7 días (de Juan, nuestros, de otros) sin asuntos ni nombres');
+}
+/* 7. La fila Correos de la Carpeta de archivos (Ordenar todo, Juan 14-dic-2026): solo números, sin Gmail ni IA */
+{
+  const c7 = caja();
+  const sh = c7.ctx.hojaCtri_(), cab = c7.ctx.CTRI_CAB_, hoy = new Date().toISOString(), ayer = new Date(Date.now() - 2 * 86400000).toISOString();
+  const fila = o => cab.map(k => o[k] != null ? o[k] : '');
+  sh.appendRow(fila({ id: 'a', asunto: 'Secreto uno', accion: 'responder', visto: hoy }));
+  sh.appendRow(fila({ id: 'b', asunto: 'Secreto dos', accion: 'leer', visto: hoy }));
+  sh.appendRow(fila({ id: 'c', asunto: 'Secreto tres', accion: 'responder', visto: ayer }));
+  const antes = c7.ctx._busquedas.length, n0 = c7.claudes.length, r7 = c7.ctx.ctriConteo_();
+  ok(r7.ok && r7.hoy === 2 && r7.responder === 1, 'ctriConteo_ cuenta lo clasificado hoy y lo que pide respuesta');
+  ok(!/Secreto/.test(JSON.stringify(r7)) && c7.ctx._busquedas.length === antes && c7.claudes.length === n0 && !ESCRITURAS.length, 'ctriConteo_ da solo números: sin asuntos, sin buscar en Gmail, sin IA y sin escribir');
+  const c8 = caja({ props: { CORREO_TRIAGE_ON: '0' } });
+  ok(c8.ctx.ctriConteo_().apagado === true, 'con el triage apagado, la fila lo dice');
+  const ao = leer('archivosorbita.js');
+  ok(/que === 'correos'/.test(ao) && /archOrbCorreosPrincipal_\(\)\.indexOf/.test(ao) && /ctriConteo_\(\)/.test(ao), 'archivosOrbita { que: "correos" } da el conteo solo al principal');
 }
 /* Conexiones */
 {

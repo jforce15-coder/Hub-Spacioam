@@ -162,7 +162,7 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
     if (i < 0) return null; const j = s.indexOf('\nfunction ', i + 10); return s.slice(i, j < 0 ? undefined : j);
   };
   [['promesas.js', 'hubPromesas_', 'promesas abiertas (herramientas promesas_abiertas y ver_conversacion, tarjeta y tablero de la llamada, el Hub)'],
-   ['promesas.js', 'promesasRevisar_', 'el resumen de promesas vencidas'],
+   ['promesauna.js', 'promUnaCandidatas_', 'la promesa vencida que le llega a Juan, una por mensaje'],
    ['retomar.js', 'retFicha_', 'la ficha al empezar la voz'],
    ['voz.js', 'vozAvisos_', 'la entrega de los avisos de la app'],
    ['avisowa.js', 'avisoWaRespaldo_', 'el respaldo de los avisos por WhatsApp'],

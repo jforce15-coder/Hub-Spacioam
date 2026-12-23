@@ -1,0 +1,72 @@
+# Hacer video (Estudio de motion, Juan, 18-dic-2026): «Deberíamos de armar esto para cuando tengamos que armar videos, o
+# para cuando tengamos que desarrollar motions o graphics.» Decisión 119 (docs/decisiones/119-estudio-de-motion-hyperframes.md).
+# Un guion de video (JSON, guardado PRIVADO en el Hub) → voz de Alma por escena → subtítulos con tiempo exacto
+# (faster-whisper) → arte por escena (la única puerta del Hub, motionArte_) → composición HyperFrames (HTML, Apache-2.0)
+# → render con Chromium + ffmpeg → MP4 directo al Drive de alma@ (apps-script/motion.js).
+#
+# Privado: el repo es público, así que este flujo solo recibe el id del video; el guion, la voz, el arte y el MP4 viajan
+# entre el Hub y este flujo. No imprime textos ni enlaces y no deja artefactos (cualquiera con cuenta los descargaría).
+# La llave con el Hub es la de «Aviso para Alma» (secreto PARA_ALMA_AVISO_KEY = propiedad del Hub); nunca se imprime.
+#
+# Lo lanza el Hub (repository_dispatch «hacer-video» con {id}) o una sesión de Claude (workflow_dispatch con el id que da
+# el robot «hacer_video» con sin_lanzar).
+name: Hacer video
+
+on:
+  repository_dispatch:
+    types: [hacer-video]
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 'Id del video en el Hub (lo da el robot «hacer_video»)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hacer-video-${{ github.event.client_payload.id || github.event.inputs.id }}
+  cancel-in-progress: false
+
+jobs:
+  hacer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/motion
+            ds/fonts
+            docs/plantillas
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Modelo de transcripción (caché)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-small-v1
+      - name: Herramientas
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          pip install -q faster-whisper==1.2.1
+          npx -y hyperframes@0.10.46 --version
+      - name: Hacer el video
+        env:
+          MV_ID: ${{ github.event.client_payload.id || github.event.inputs.id }}
+          MV_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
+          MV_HUB: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec
+          HYPERFRAMES_SKIP_SKILLS: '1'
+          DO_NOT_TRACK: '1'
+          HYPERFRAMES_NO_TELEMETRY: '1'
+        run: |
+          if [ -z "$MV_LLAVE" ]; then echo "::error::Falta el secreto PARA_ALMA_AVISO_KEY: no hay cómo hablar con el Hub."; exit 1; fi
+          if ! printf '%s' "$MV_ID" | grep -Eq '^mv[0-9]{6,20}$'; then echo "::error::Id de video inválido."; exit 1; fi
+          python .github/motion/hacer_video.py
+      - name: Limpiar
+        if: always()
+        run: rm -rf mv video.mp4 poster.jpg

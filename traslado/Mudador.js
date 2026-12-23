@@ -6,6 +6,10 @@
    · accion «publicar»    (llave) Crea el proyecto si no existe (idempotente: guarda su scriptId), le sube el código que
                           manda el workflow traslado.yml, crea versión y crea o actualiza su app web. Mientras las Propiedades
                           no se hayan traído, agrega el archivo «traslado_traer» con una llave de UN solo uso.
+   · accion «subir»       (llave) Lo mismo que publicar, pero SOLO sube el código: nunca crea versión ni app web. Es para el
+                          Código vivo del Hub (una biblioteca que la Entrada fija usa en modo desarrollo: lo subido queda vivo
+                          al instante). Un proyecto subido queda marcado «biblioteca» y publicar se niega con él.
+                          Decisión 165 (docs/decisiones/165-publicar-sin-versiones.md).
    · accion «traer»       (llave de un solo uso) La pide el proyecto nuevo cuando Juan corre «trasladoTraer». El Mudador le
                           pide las Propiedades al proyecto VIEJO (que solo las entrega a alma@: token de identidad de Google)
                           y se las pasa por HTTPS. Nunca quedan en GitHub, en el chat ni en el registro.
@@ -67,6 +71,7 @@ function doPost(e) {
     lock.waitLock(30000);
     try {
       if (p.accion === 'publicar') return mudSalida_(mudPublicar_(p));
+      if (p.accion === 'subir') return mudSalida_(mudSubir_(p));
       if (p.accion === 'estado') return mudSalida_(mudEstadoTodo_());
       if (p.accion === 'actualizar_mudador') return mudSalida_(mudActualizarse_(p));
       if (p.accion === 'guardar_robot') return mudSalida_(mudGuardarRobot_(p));
@@ -80,23 +85,11 @@ function doPost(e) {
 
 /* ── publicar: crear si falta, subir, versión, app web ── */
 function mudPublicar_(p) {
-  var nombre = String(p.proyecto || '');
-  if (!MUD_PROYECTO_RE_.test(nombre)) return { ok: false, error: 'proyecto' };
-  var archivos = mudArchivosValidos_(p.archivos);
-  if (!archivos) return { ok: false, error: 'archivos (falta appsscript o hay un tipo raro)' };
-  var st = mudEstado_(nombre) || {};
-  var creado = false;
-  if (!st.scriptId) {
-    if (!p.crear) return { ok: false, error: 'no_existe (manda crear: true la primera vez)' };
-    var nuevo = mudApi_('post', '/projects', { title: String(p.titulo || nombre).slice(0, 80) });
-    st = { scriptId: nuevo.scriptId, creado: new Date().toISOString() };
-    creado = true;
-    mudGuardarEstado_(nombre, st);   // guardado enseguida: si algo falla después, el siguiente intento no crea otro
-  }
-  st.viejo = p.viejo ? String(p.viejo) : (st.viejo || '');
-  st.copiar = p.copiar || st.copiar || 'todas';
-  st.excluir = p.excluir || st.excluir || [];
-  st.al_traer = p.al_traer || st.al_traer || [];
+  var pr = mudProyecto_(p);
+  if (pr.error) return { ok: false, error: pr.error };
+  var nombre = pr.nombre, st = pr.st, creado = pr.creado;
+  /* El Código vivo nunca gasta versiones: se sube con «subir» (Decisión 165). */
+  if (st.biblioteca) return { ok: false, error: 'es_biblioteca (usa subir)' };
 
   if (!creado && st.sha && st.sha === p.sha && st.deploymentId && (st.traido || !st.viejo) && !p.forzar) {
     mudRegistrar_('publicar', nombre, true, 'sin cambios ' + String(p.sha).slice(0, 7));
@@ -105,15 +98,7 @@ function mudPublicar_(p) {
     return { ok: true, sin_cambios: true, url: st.url, version: st.version, traido: !!st.traido };
   }
 
-  var subir = archivos.slice();
-  if (!st.traido && st.viejo) {
-    var k = mudLlaveNueva_();
-    st.kHash = mudHash_(k);
-    st.kVence = Date.now() + MUD_TRAER_HORAS_ * 3600000;
-    st.kFallos = 0;
-    subir.push({ name: 'traslado_traer', type: 'SERVER_JS', source: mudArchivoTraer_(nombre, k, st.al_traer) });
-  }
-  mudApi_('put', '/projects/' + st.scriptId + '/content', { files: subir });
+  mudContenido_(st, nombre, pr.archivos);
   var desc = (String(p.sha || '').slice(0, 7) + ' ' + String(p.mensaje || 'Mudador')).slice(0, 90);
   var ver;
   try { ver = mudApi_('post', '/projects/' + st.scriptId + '/versions', { description: desc }).versionNumber; }
@@ -139,6 +124,68 @@ function mudPublicar_(p) {
   mudRegistrar_('publicar', nombre, true, (creado ? 'creado, ' : '') + 'versión ' + ver);
   return { ok: true, creado: creado, scriptId: st.scriptId, editar: 'https://script.google.com/d/' + st.scriptId + '/edit',
     url: st.url, version: ver, guardadas: guardadas, traido: !!st.traido, avisos: avisos };
+}
+
+/* Lo que comparten publicar y subir: validar, crear el proyecto si falta (guardado enseguida) y recordar de dónde se traen
+   las Propiedades. Devuelve { error } o { nombre, archivos, st, creado }. */
+function mudProyecto_(p) {
+  var nombre = String(p.proyecto || '');
+  if (!MUD_PROYECTO_RE_.test(nombre)) return { error: 'proyecto' };
+  var archivos = mudArchivosValidos_(p.archivos);
+  if (!archivos) return { error: 'archivos (falta appsscript o hay un tipo raro)' };
+  var st = mudEstado_(nombre) || {};
+  var creado = false;
+  if (!st.scriptId) {
+    if (!p.crear) return { error: 'no_existe (manda crear: true la primera vez)' };
+    var nuevo = mudApi_('post', '/projects', { title: String(p.titulo || nombre).slice(0, 80) });
+    st = { scriptId: nuevo.scriptId, creado: new Date().toISOString() };
+    creado = true;
+    mudGuardarEstado_(nombre, st);   // guardado enseguida: si algo falla después, el siguiente intento no crea otro
+  }
+  st.viejo = p.viejo ? String(p.viejo) : (st.viejo || '');
+  st.copiar = p.copiar || st.copiar || 'todas';
+  st.excluir = p.excluir || st.excluir || [];
+  st.al_traer = p.al_traer || st.al_traer || [];
+  return { nombre: nombre, archivos: archivos, st: st, creado: creado };
+}
+
+/* Sube el contenido. Mientras las Propiedades no se hayan traído, agrega traslado_traer con una llave nueva de un solo uso. */
+function mudContenido_(st, nombre, archivos) {
+  var subir = archivos.slice();
+  if (!st.traido && st.viejo) {
+    var k = mudLlaveNueva_();
+    st.kHash = mudHash_(k);
+    st.kVence = Date.now() + MUD_TRAER_HORAS_ * 3600000;
+    st.kFallos = 0;
+    subir.push({ name: 'traslado_traer', type: 'SERVER_JS', source: mudArchivoTraer_(nombre, k, st.al_traer) });
+  }
+  mudApi_('put', '/projects/' + st.scriptId + '/content', { files: subir });
+}
+
+/* ── subir: el Código vivo (biblioteca en modo desarrollo). Solo PUT /content: nunca /versions ni /deployments, así nunca
+   gasta una de las 200 versiones. No hay foto fija: volver atrás = subir lo anterior desde git (st.sha_anterior dice cuál).
+   Decisión 165 (Publicar sin versiones). ── */
+function mudSubir_(p) {
+  var pr = mudProyecto_(p);
+  if (pr.error) return { ok: false, error: pr.error };
+  var nombre = pr.nombre, st = pr.st, creado = pr.creado;
+  if (st.deploymentId) return { ok: false, error: 'tiene_app_web (este proyecto se publica con publicar)' };
+  st.biblioteca = true;
+  if (!creado && st.sha && st.sha === p.sha && (st.traido || !st.viejo) && !p.forzar) {
+    mudGuardarEstado_(nombre, st);
+    mudRegistrar_('subir', nombre, true, 'sin cambios ' + String(p.sha).slice(0, 7));
+    return { ok: true, sin_cambios: true, subido: st.subido || '', scriptId: st.scriptId, traido: !!st.traido };
+  }
+  mudContenido_(st, nombre, pr.archivos);
+  if (st.sha && st.sha !== p.sha) st.sha_anterior = st.sha;
+  st.sha = String(p.sha || '');
+  st.subido = new Date().toISOString();
+  mudGuardarEstado_(nombre, st);
+  var avisos = [];
+  if (!st.traido && st.viejo) avisos.push('Falta que Juan corra trasladoTraer en el proyecto nuevo (copia las Propiedades y da los permisos).');
+  mudRegistrar_('subir', nombre, true, (creado ? 'creado, ' : '') + 'subido ' + String(p.sha || '').slice(0, 7) + ' (sin versión)');
+  return { ok: true, creado: creado, subido: st.subido, scriptId: st.scriptId, editar: 'https://script.google.com/d/' + st.scriptId + '/edit',
+    traido: !!st.traido, avisos: avisos };
 }
 
 function mudArchivosValidos_(lista) {
@@ -314,7 +361,11 @@ function mudTarjetaTexto_(lista) {
   var nombres = Object.keys(lista).sort(), trabado = nombres.some(function (n) { return lista[n].g >= 200; });
   var cuales = nombres.map(function (n) { return '«' + n + '» ' + lista[n].g + ' de 200'; }).join(', ');
   var pasos = '1) Abre el editor (enlace). 2) Historial del proyecto (el reloj de la izquierda). 3) Eliminar versiones en bloque: deja las últimas ' + MUD_DEJAR_VERSIONES_ + '.';
+  var primero = nombres[0] ? 'https://script.google.com/d/' + lista[nombres[0]].id + '/edit' : '';
   return {
+    /* Tarjeta inteligente «desbloquear» (registro.js, 15-dic-2026): sus pasos, dónde se hacen y qué pasa si no; sin un «Sí» suelto. */
+    pasos: ['Abre el editor de Apps Script' + (nombres.length > 1 ? ' (uno por proyecto, en «dónde»)' : ''), 'Toca Historial del proyecto (el reloj de la izquierda)', 'Eliminar versiones en bloque: deja las últimas ' + MUD_DEJAR_VERSIONES_],
+    url: primero, si_no: trabado ? 'La publicación del Hub sigue trabada' : 'Al llegar a 200 la publicación del Hub se traba',
     que_falta: ('Versiones de Apps Script: ' + cuales + (trabado ? ' (la publicación está trabada)' : '') + '. ' + pasos).slice(0, 300),
     donde: nombres.map(function (n) { return 'https://script.google.com/d/' + lista[n].id + '/edit'; }),
     nota: ('Google guarda hasta 200 versiones por proyecto y su API no deja borrarlas: se hace en el editor (1 minuto). ' + pasos +
@@ -329,8 +380,8 @@ function mudTarjetaVersiones_(lista) {
   var tx = mudTarjetaTexto_(lista), firma = hay ? tx.que_falta : 'cerrada';
   if (t.firma === firma) return;    // ya está así
   var b = hay
-    ? { action: 'proyecto_upsert', nombre: MUD_TARJETA_NOMBRE_, area: MUD_TARJETA_AREA_, esfera: 'Propósito', estado: 'espera a Juan', quien_espera: 'Juan',
-        que_falta: tx.que_falta, donde: tx.donde, donde_reemplazar: true, nota: tx.nota }
+    ? { action: 'proyecto_upsert', nombre: MUD_TARJETA_NOMBRE_, area: MUD_TARJETA_AREA_, esfera: 'Propósito', estado: 'bloqueado', quien_espera: 'Juan',
+        que_falta: tx.que_falta, pasos: tx.pasos, url: tx.url, si_no: tx.si_no, donde: tx.donde, donde_reemplazar: true, nota: tx.nota }
     : { action: 'proyecto_upsert', nombre: MUD_TARJETA_NOMBRE_, area: MUD_TARJETA_AREA_, estado: 'cerrado', quien_espera: '', que_falta: '',
         nota: 'Ya hay lugar para versiones nuevas: la tarjeta se cerró sola.' };
   if (t.id) b.id = t.id;
@@ -369,6 +420,7 @@ function mudEstadoTodo_() {
     if (k.indexOf('MUD_P_') !== 0) return;
     var s = JSON.parse(todo[k]);
     proyectos[k.slice(6)] = { scriptId: s.scriptId, url: s.url, version: s.version, sha: s.sha, publicado: s.publicado,
+      biblioteca: !!s.biblioteca, subido: s.subido || '', sha_anterior: s.sha_anterior || '',
       traido: s.traido || false, esperando_traer: !!s.kHash, editar: 'https://script.google.com/d/' + s.scriptId + '/edit', guardadas: mudVersionesGuardadas_(s.scriptId) };
     mudVersionesAviso_(k.slice(6), proyectos[k.slice(6)].guardadas, s.scriptId);   // «estado» también deja la tarjeta al día
   });

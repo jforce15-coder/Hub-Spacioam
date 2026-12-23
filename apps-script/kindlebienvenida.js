@@ -90,7 +90,7 @@ function kbDibujo_(w, h, d) {
     p.partir(v.texto, 'lora', 24, 760).slice(0, 4).forEach(function (l, i) { p.t(X, 270 + i * 36, l, 'lora', 24, 51, 'ls'); });
     return L.lz;
   }
-  if (v.configurado && v.resumen) { kbResumenDibujo_(p, X, v.resumen); kbQr_(L, v.matriz, 840, 300, 280, [kiT_(p, '¿Quieres cambiar algo?'), kiT_(p, 'Escanéalo con el celular. Sirve una vez.')]); }
+  if (v.configurado && v.resumen) { kbResumenDibujo_(p, X, v.resumen); kbQr_(L, v.matriz, 840, 300, 344, [kiT_(p, '¿Quieres cambiar algo?'), kiT_(p, 'Escanéalo con el celular. Sirve una vez.')]); }
   else {
     p.esp(X, 96, kiT_(p, 'CONFIGURAR'), 'semi', 14, 102, 2.5, 'ls');
     p.t(X, 176, kiT_(p, 'Configura tu Kindle'), 'serif', 50, 17, 'ls');
@@ -103,7 +103,7 @@ function kbDibujo_(w, h, d) {
     });
     p.partir(kiT_(p, 'El código sirve una vez. Después, aquí verás lo que elegiste y otro código para cambiarlo.'), 'lorai', 18, 400).slice(0, 3)
       .forEach(function (l, i) { p.t(X, 560 + i * 26, l, 'lorai', 18, 68, 'ls'); });
-    kbQr_(L, v.matriz, 830, 372, 360);
+    kbQr_(L, v.matriz, 830, 372, 368);
   }
   if (v.nombre) p.t(X, 690, kiT_(p, 'Este Kindle: {n}', { n: v.nombre }), 'medio', 16, 102, 'ls');
   return L.lz;
@@ -139,23 +139,20 @@ function kbResumenDibujo_(p, X, r) {
   rotulo(kiT_(p, 'MI TABLERO'), y + 174); linea(r.tablero ? kiT_(p, 'Listo') : kiT_(p, 'Todavía no lo armas.'), y + 204);
 }
 /* El QR grande a la derecha (también el de Mi tablero vacío, kindlemitablero.js): en píxeles enteros (cada módulo, un
-   cuadrado de m × m) con 4 módulos de margen blanco, centrado en (cx, cy) de diseño y de hasta «lado» de ancho. */
+   cuadrado de m × m) con 4 módulos de margen blanco, centrado en (cx, cy) de diseño y de hasta «lado» de ancho.
+   TODOS NUESTROS QR LLEVAN ARTE (Juan, 16-dic-2026): lo pinta kqaDibujar_ (kindleqrarte.js) con una obra de dominio
+   público en grises, distinta cada día y con cada boleto, y lo deja LEÍDO (si con arte no se lee, sale liso). Debajo, el
+   crédito de la obra (autor y año). El único que dibuja un QR en el Kindle: no armes otro con cajas.
+   Decisión 066 (docs/decisiones/066-qr-con-arte.md) */
 function kbQr_(L, mz, cx, cy, lado, pie) {
   var p = L.p, n = mz.length, m = Math.max(2, Math.floor(p.S(lado) / (n + 8))), tot = m * (n + 8);
   var x0 = Math.round(p.X(cx) - tot / 2), y0 = Math.round(p.Y(cy) - tot / 2);
   kpCaja_(L.lz, x0 - 2, y0 - 2, x0 + tot + 2, y0 + tot + 2, 0, 17);
-  kpCaja_(L.lz, x0, y0, x0 + tot, y0 + tot, 0, 255);
-  for (var y = 0; y < n; y++) {
-    for (var x = 0; x < n; x++) {
-      if (!mz[y][x]) continue;
-      var x1 = x; while (x1 + 1 < n && mz[y][x1 + 1]) x1++;   // una racha de oscuros, una sola caja
-      kpCaja_(L.lz, x0 + (x + 4) * m, y0 + (y + 4) * m, x0 + (x1 + 5) * m, y0 + (y + 5) * m, 0, 0);
-      x = x1;
-    }
-  }
+  var obra = kqaDibujar_(L.lz, x0, y0, m, mz);
   var yb = cy + tot / p.U / 2;
   if (pie) { p.t(cx, yb + 40, pie[0], 'semi', 18, 17, 'ms'); p.t(cx, yb + 68, pie[1], 'lorai', 16, 68, 'ms'); }
   else p.t(cx, yb + 40, kiT_(p, 'Escanéalo con la cámara'), 'medio', 16, 68, 'ms');
+  if (obra) p.t(cx, yb + (pie ? 94 : 66), obra.artista + ', ' + obra.anio, 'lorai', 14, 102, 'ms');
 }
 
 /* ── 2. La página del celular (doPost con kindleBienvenida, sin sesión del Hub: el boleto basta) ── */

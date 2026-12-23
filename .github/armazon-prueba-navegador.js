@@ -66,6 +66,18 @@ html,body{height:100%;margin:0}main.banco{height:100%;display:grid;grid-template
 <div class="fila" id="ver"><button class="op" aria-pressed="true">Teléfono</button><button class="op" aria-pressed="false">iPad</button></div></section></main>
 <script>document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-v]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('v').textContent=b.dataset.v}});
 document.querySelectorAll('[role=tab]').forEach(function(t){t.onclick=function(){document.querySelectorAll('[role=tab]').forEach(function(x){x.setAttribute('aria-selected',String(x===t));document.getElementById(x.dataset.tab).classList.toggle('on',x===t)})}});</script></body></html>`;
+/* Un banco como «Ficha o Historias» (Juan, 17-dic-2026: «al seleccionar una de las opciones o cambiar de opción no hace
+   display de la opción seleccionada»): su pestaña se llama «Opciones», no comparte palabras con la pregunta del guion y,
+   al abrir, el armazón muestra «Probar». Tocar B abajo tiene que tocar el «B · …» de la pestaña «Opciones». */
+const OPCIONES = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+html,body{height:100%;margin:0}main.banco{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}.fila{display:none}.fila.on{display:flex}</style></head><body>
+<main class="banco" data-una-pantalla><section class="escena"><div id="v">B</div></section>
+<section class="dock"><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="opciones" aria-controls="opciones">Opciones</button><button role="tab" aria-selected="false" data-tab="probar" aria-controls="probar">Probar</button></div>
+<div class="fila on" id="opciones"><button class="op" data-o="A">A · Interruptor<small>arriba</small></button><button class="op" data-o="B" aria-pressed="true">B · Ficha primero<small>abajo</small></button><button class="op" data-o="C">C · Según cómo lo tienes</button></div>
+<div class="fila" id="probar"><button class="op" id="emp">Empezar a cocinar</button><button class="op" id="sig">Siguiente paso</button></div></section></main>
+<script>document.querySelectorAll('[data-o]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-o]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('v').textContent=b.dataset.o}});
+document.querySelectorAll('[role=tab]').forEach(function(t){t.onclick=function(){document.querySelectorAll('[role=tab]').forEach(function(x){x.setAttribute('aria-selected',String(x===t));document.getElementById(x.dataset.tab).classList.toggle('on',x===t)})}});</script></body></html>`;
+const GUION_OPC = { opciones: [{ grupo: 'ficha', titulo: '¿Cómo quieres pasar de la Ficha a la Historia de una receta?', opciones: [{ k: 'A', t: 'A · Interruptor' }, { k: 'B', t: 'B · Ficha primero' }, { k: 'C', t: 'C · Según cómo lo tienes' }] }] };
 const GUION_SUELTO = { opciones: [{ grupo: 'estilo', titulo: 'Estilo de los loops del tema', opciones: [{ k: 'A', t: 'A · Papel recortado' }, { k: 'B', t: 'B · Tinta' }, { k: 'C', t: 'C · Geometría' }] }] };
 const PLANO = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="alma:aparato" content="kindle"></head><body style="margin:0;height:100vh;background:#eee;display:grid;place-items:center"><p>Página de Kindle</p></body></html>';
 const GUION = { pasos: [{ haces: 'Toca Color y luego Azul', deberia: 'Debería verse el teléfono azul' }, { haces: 'Toca Recorrido', deberia: 'Debería moverse' }],
@@ -77,12 +89,12 @@ function arnes() {
 gelatina:function(){return{paso:function(t,n){var b=1+Math.min(1,n*2.6)*.15;return{sx:b,sy:b,voz:n}}}}};</script>
 <link rel="stylesheet" href="file://${path.join(RAIZ, 'ds', 'movimiento.css')}"><script src="file://${path.join(RAIZ, 'ds', 'movimiento.js')}"></script>
 <script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
-var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')},suelto:${JSON.stringify(SUELTO).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},GS=${JSON.stringify(GUION_SUELTO)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
+var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')},suelto:${JSON.stringify(SUELTO).replace(/<\//g, '<\\/')},opc:${JSON.stringify(OPCIONES).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},GS=${JSON.stringify(GUION_SUELTO)},GO=${JSON.stringify(GUION_OPC)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
 var el=q.get('ya')?{estilo:{k:q.get('ya')}}:{};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
-var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:'t1',proyecto_id:'p1',nombre:'Prueba inventada',paso:0,banco:k==='nada'?'':'b1',pasos:G.pasos.map(function(p){return{haces:p.haces,deberia:p.deberia}}),opciones:k==='suelto'?GS.opciones:G.opciones,anotaciones:an()}})},
+var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:'t1',proyecto_id:'p1',nombre:'Prueba inventada',paso:0,banco:k==='nada'?'':'b1',pasos:G.pasos.map(function(p){return{haces:p.haces,deberia:p.deberia}}),opciones:k==='suelto'?GS.opciones:k==='opc'?GO.opciones:G.opciones,anotaciones:an()}})},
  paso:function(b){LOG.push(['paso',b]);return Promise.resolve({ok:true,i:b.i,respuesta:b.respuesta,siguiente:b.i+1,fin:b.i+1>=G.pasos.length,decir:''})},
  terminar:function(){return Promise.resolve({ok:true,resumen:'Listo.'})},
- visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:k==='proto'?D.proto:k==='suelto'?D.suelto:D.banco})},
+ visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:k==='proto'?D.proto:k==='suelto'?D.suelto:k==='opc'?D.opc:D.banco})},
  detalle:function(id){var pv=k!=='bancover';return Promise.resolve({ok:true,prueba:{id:id,proyecto_id:pv?'':'p1',nombre:'Ver',linea:'Para ver',banco:'b1',opciones:pv?[]:G.opciones,anotaciones:an(),pasos:[]}})},
  nota:function(b){LOG.push(['nota',b]);return Promise.resolve({ok:true,nota:{ts:Date.now(),texto:b.texto}})},
  elegir:function(b){LOG.push(['elegir',b]);if(b.opcion)el[b.grupo]=b.opcion==='otra'?{k:'otra',texto:b.texto||''}:{k:b.opcion};else delete el[b.grupo];return Promise.resolve({ok:true,anotaciones:an()})},
@@ -97,8 +109,8 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const WAV = fs.readFileSync(path.join(RAIZ, 'assets', 'alma', 'sonidos', 'alma-inicio.wav'));
   /* el escenario (donde vive el prototipo) y el marco del aparato, que lo llena a lo ancho o a lo alto */
-  const medir = p => p.evaluate(() => { const e = document.querySelector('.sap .sap-esc').getBoundingClientRect(), r = document.querySelector('.sap .sap-marco').getBoundingClientRect();
-    return { ew: e.width, eh: e.height, w: r.width, h: r.height, W: innerWidth, Hh: innerHeight, llena: Math.max(r.width / e.width, r.height / e.height) }; });
+  const medir = p => p.evaluate(() => { const es = document.querySelector('.sap .sap-esc'), cs = getComputedStyle(es), e0 = es.getBoundingClientRect(), e = { left: e0.left + parseFloat(cs.paddingLeft), top: e0.top + parseFloat(cs.paddingTop), width: e0.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), height: e0.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) }, r = document.querySelector('.sap .sap-marco').getBoundingClientRect(); /* el marco va MARCO_AIRE px adentro del escenario (Juan, 17-dic-2026): se mide contra el espacio sin ese aire */
+    return { ew: e0.width, eh: e0.height, w: r.width, h: r.height, W: innerWidth, Hh: innerHeight, llena: Math.max(r.width / e.width, r.height / e.height) }; });
   /* arriba solo «Más»: ningún micrófono en la barra de arriba (Juan, 10-dic-2026); el micrófono va en la barra píldora */
   const sinMicArriba = p => p.evaluate(() => { if (document.querySelector('.sap-top .sap-mic')) return false; const b = document.querySelector('.sap-top .sap-mas'); if (!b) return false; const r = b.getBoundingClientRect(), s = getComputedStyle(b); return r.width >= 40 && s.display !== 'none' && s.visibility !== 'hidden' && r.top >= 0 && r.bottom <= innerHeight; });
   const cortadas = p => p.evaluate(() => [...document.querySelectorAll('.sap-op, .sap-elige, .sap-tira button')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1 || e.scrollWidth > e.clientWidth + 1); }).map(e => e.textContent.trim().slice(0, 24)).join(', '));
@@ -141,35 +153,80 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
       ok(!(await sigue(p)) && !p.errs.length, nom + ' · 6 · deslizar hacia abajo desde la barra de arriba regresa (A, siguiendo al dedo: C)' + (p.errs.length ? ': ' + p.errs[0] : ''));
       await p.close();
     }
-    /* Con banco */
+    /* Con banco (Juan, 16-dic-2026): dos pestañas, Instrucciones y Ajustes; las decisiones pegadas debajo del prototipo;
+       los Ajustes ocupan un poco menos de la mitad y, al tocar el prototipo, se minimizan y el prototipo crece */
     let p = await abre('banco');
-    grande(await medir(p), 'con banco');
+    const caja = () => p.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(), e = q('.sap-esc'), d = q('.sap-dec'), l = q('.sap-lado'), c = document.querySelector('.sap-cuerpo');
+      return { esc: e.height / innerHeight, lado: l.height / innerHeight, ladoPx: Math.round(l.height), pegado: Math.abs(d.top - e.bottom) <= 16 && d.height > 40, abajo: l.bottom <= innerHeight + 1 && l.top >= d.bottom - 1, scroll: c.scrollHeight - c.clientHeight, grande: document.querySelector('.sap').classList.contains('grande') }; });
+    /* Juan, 17-dic-2026: abajo empieza SIEMPRE minimizado (las instrucciones no se ven ni se dicen hasta tocarlo); las
+       opciones para elegir se ven igual, pegadas debajo del prototipo */
+    const cm = await caja();
+    ok(cm.grande && cm.ladoPx <= 70 && cm.pegado && cm.abajo && cm.scroll <= 1 && await p.isVisible('.sap-dec .sap-lente .sap-op') && !(await p.evaluate(() => !!document.querySelector('.sap-pi.dice'))), nom + ' · 9 · al abrir, Instrucciones y Ajustes están minimizados, las opciones se ven y Alma no narra los pasos (' + JSON.stringify(cm) + ')');
+    /* El marco completo (Juan, 17-dic-2026: «el borde… sale cortado… se tiene que ver el cuadro»): el marco y su anillo caben
+       en el escenario por los 4 lados, y el botón de pantalla completa queda dentro de la pantalla, sin pisar el borde */
+    const mc = await p.evaluate(() => { const e = document.querySelector('.sap-esc').getBoundingClientRect(), m = document.querySelector('.sap-marco').getBoundingClientRect(), g = document.querySelector('.sap-grande').getBoundingClientRect(), c = document.querySelector('.sap-cuerpo').getBoundingClientRect();
+      return { aire: Math.min(m.left - e.left, m.top - e.top, e.right - m.right, e.bottom - m.bottom), caja: Math.min(m.left - c.left, m.top - c.top, c.right - m.right), boton: Math.min(g.left - m.left, g.top - m.top, m.right - g.right, m.bottom - g.bottom) }; });
+    ok(mc.aire >= 7 && mc.caja >= 7 && mc.boton >= 6, nom + ' · 1 · el marco se ve completo: su anillo cabe por los 4 lados y el botón de pantalla completa no pisa el borde (' + JSON.stringify(mc) + ')');
+    /* Alma en la cápsula del título, con aire (Juan, 17-dic-2026: «que no toque los bordes de la barra de título») y el
+       título en una línea, sin cortarse */
+    const tt = await p.evaluate(() => { const t = document.querySelector('.sap-tit'), r = document.querySelector('.sap-tit .sap-roca').getBoundingClientRect(), tr = t.getBoundingClientRect(), b = parseFloat(getComputedStyle(t).borderTopWidth) || 0, h = document.querySelector('.sap-h');
+      return { aire: Math.min(r.top - tr.top - b, tr.bottom - b - r.bottom, r.left - tr.left - b), corta: h.scrollWidth > h.clientWidth + 1, txt: h.textContent }; });
+    ok(tt.aire >= 3 && !tt.corta, nom + ' · 7 · Alma no toca los bordes de la cápsula del título y el título cabe en una línea (' + JSON.stringify(tt) + ')');
+    const lm = await (await p.$('.sap-lado')).boundingBox(); await p.mouse.click(lm.x + lm.width / 2, lm.y + lm.height - 6); await p.waitForTimeout(900);
+    const c0 = await caja();
+    ok(c0.lado >= 0.3 && c0.lado <= 0.5 && c0.pegado && c0.abajo && c0.scroll <= 1 && !c0.grande, nom + ' · 9 · tocarlo lo abre: arriba el prototipo, justo debajo las decisiones y abajo los Ajustes (un poco menos de la mitad), sin bajar (' + JSON.stringify(c0) + ')');
+    ok((await medir(p)).llena >= 0.97, nom + ' · 1 · con banco: el aparato llena su espacio a lo ancho o a lo alto');
     const fr = p.frames()[1];
     const esc = fr && await fr.evaluate(() => ['.cab', '.dock'].map(s => getComputedStyle(document.querySelector(s)).display));
     ok(esc && esc.every(x => x === 'none'), nom + ' · 2 · la cabecera y el dock del banco se esconden (los pone el armazón)');
     const tira = await p.$$eval('.sap-tira button', bs => bs.map(x => x.dataset.k + ':' + x.textContent.trim()));
-    ok(tira[0] === 'probar:Probar' && tira.some(t => /^d:forma/.test(t)) && tira.some(t => /^b:1:Color/.test(t)) && !tira.some(t => /Botón/.test(t)), nom + ' · 2 · la tira: Probar, la pregunta del guion (junto con su pestaña del banco, sin repetirla) y las demás pestañas (' + tira.join(', ') + ')');
+    ok(tira.join(',') === 'instr:Instrucciones,ajustes:Ajustes', nom + ' · 2 · la tira: solo Instrucciones y Ajustes (' + tira.join(', ') + ')');
     ok(await sinMicArriba(p), nom + ' · 3 · arriba no hay micrófono, solo «Más» (con banco)');
-    await p.click('.sap-tira button[data-k="b:1"]'); await p.waitForTimeout(400);
-    await p.click('.sap-panel .sap-op:has-text("Azul")'); await p.waitForTimeout(400);
-    ok(await fr.evaluate(() => document.getElementById('tel').style.background) === 'rgb(51, 51, 170)', nom + ' · 2 · una píldora de abajo toca el botón del banco');
-    await p.click('.sap-tira button[data-k="d:forma"]'); await p.waitForTimeout(200);
-    ok(await fr.evaluate(() => document.querySelector('[data-tab=f3]').getAttribute('aria-selected')) === 'true', nom + ' · 6 · la pregunta del guion abre su pestaña en el banco');
+    /* Instrucciones: «Paso 1», «Paso 2» con lo que haces (nunca el «Debería»), narradas paso por paso resaltando el que dice */
+    const ins = await p.evaluate(() => [...document.querySelectorAll('.sap-pasos .sap-pi')].map(li => li.innerText.replace(/\s+/g, ' ').trim()));
+    ok(ins.length === 2 && /^Paso 1 Toca Color y luego Azul$/i.test(ins[0]) && /^Paso 2 Toca Recorrido$/i.test(ins[1]) && !ins.some(t => /deber/i.test(t)), nom + ' · 10 · Instrucciones: «Paso 1», «Paso 2» con lo que haces, sin el «Debería» (' + ins.join(' · ') + ')');
+    await p.click('.sap-voz'); await p.waitForTimeout(200);
+    const v1 = await p.evaluate(() => ({ t: document.querySelector('.sap-voz').innerText.trim(), ls: localStorage.getItem('sap-callar'), dice: !!document.querySelector('.sap-pi.dice') }));
+    await p.reload(); await p.waitForTimeout(1400);
+    const lr = await (await p.$('.sap-lado')).boundingBox(); await p.mouse.click(lr.x + lr.width / 2, lr.y + lr.height - 6); await p.waitForTimeout(900);   // al volver a abrir empieza minimizado
+    const v2 = await p.evaluate(() => document.querySelector('.sap-voz').innerText.trim());
+    ok(v1.t === 'Escuchar a Alma' && v1.ls === '1' && !v1.dice && v2 === 'Escuchar a Alma', nom + ' · 10 · «Callar a Alma» la calla y se recuerda al volver a abrir (' + JSON.stringify(v1) + ' · ' + v2 + ')');
+    await p.evaluate(() => { window.DICE = []; new MutationObserver(() => { const d = document.querySelector('.sap-pi.dice'); if (d && window.DICE[window.DICE.length - 1] !== d.dataset.k) window.DICE.push(d.dataset.k); }).observe(document.querySelector('.sap'), { subtree: true, attributes: true, childList: true, attributeFilter: ['class'] }); });
+    await p.click('.sap-voz'); await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => document.querySelector('.sap-voz').innerText.trim() === 'Callar a Alma' && localStorage.getItem('sap-callar') === null), nom + ' · 10 · «Escuchar a Alma» la vuelve a oír');
+    const dice = await p.evaluate(() => window.DICE.join(','));
+    ok(/0,1/.test(dice), nom + ' · 10 · Alma narra las instrucciones paso por paso y resalta el que dice (' + dice + ')');
+    const frR = p.frames().find(f => f !== p.mainFrame());
+    /* Ajustes: todas las demás pestañas del banco en una sola, cada una con su título */
+    await p.click('.sap-tira button[data-k="ajustes"]'); await p.waitForTimeout(400);
+    const secs = await p.$$eval('.sap-ajustes .sap-sec', ss => ss.map(s => (s.querySelector('h3,b,.t') || s).textContent.trim().split('\n')[0]));
+    ok(secs.length >= 2 && !(await p.isVisible('.sap-ajustes .sap-op:has-text("Recorrido de ejemplo")')), nom + ' · 2 · Ajustes junta las pestañas del banco en una sola (' + secs.join(' · ') + ')');
+    await p.click('.sap-ajustes .sap-op:has-text("Azul")'); await p.waitForTimeout(400);
+    ok(await frR.evaluate(() => document.getElementById('tel').style.background) === 'rgb(51, 51, 170)', nom + ' · 2 · una píldora de los Ajustes toca el botón del banco');
+    ok(await p.isVisible('.sap-ajustes .sap-op:has-text("Simular un toque")') && (await p.$$('.sap-ajustes .sap-op:has-text("Abajo")')).length === 0, nom + ' · 6 · lo demás de la pestaña de la pregunta sale en Ajustes, sin repetir A · B (van debajo del prototipo)');
     ok(await cortadas(p) === '', nom + ' · 6 · ninguna píldora ni herramienta queda cortada (' + await cortadas(p) + ')');
-    ok(await p.isVisible('.sap-panel .sap-op:has-text("Simular un toque")') && (await p.$$('.sap-panel .sap-op:has-text("Abajo")')).length === 1, nom + ' · 6 · lo demás de esa pestaña sale «En el prototipo», sin repetir A · B');
-    await p.click('.sap-panel .sap-op:has-text("B · Arriba")'); await p.waitForTimeout(500);
-    ok(await fr.evaluate(() => document.getElementById('tel').dataset.forma) === 'B', nom + ' · 6 · tocar B la muestra en el prototipo');
-    ok(!(await p.evaluate(() => LOG.some(x => x[0] === 'elegir'))) && await p.isVisible('.sap-elige.si'), nom + ' · 4 · tocar una opción solo la muestra y aparece «Elegir»');
-    /* La Gota (Juan eligió A, 10-dic-2026): la opción que se ve dice su nombre dentro de la cápsula clara que viaja, y «Elegir» es el círculo de la derecha */
-    ok(await p.evaluate(() => { const on = document.querySelector('.sap-gota .sap-lente .sap-op.on'), pil = document.querySelector('.sap-gota .sa-pildora'), n = on && on.querySelector('.sap-no'), e = document.querySelector('.sap-gota > .sap-elige.si');
-      return !!(on && pil && n && n.getBoundingClientRect().width > 30 && /B/.test(n.textContent) && e && e.getBoundingClientRect().left > on.getBoundingClientRect().right - 1); }), nom + ' · 7 · la Gota: «B» dice su nombre en la cápsula que viaja y «Elegir» va a la derecha');
+    await p.click('.sap-dec .sap-op:has-text("B · Arriba")'); await p.waitForTimeout(500);
+    ok(await frR.evaluate(() => document.getElementById('tel').dataset.forma) === 'B', nom + ' · 6 · tocar B debajo del prototipo la muestra en el prototipo');
+    ok(await frR.evaluate(() => document.querySelector('[data-tab=f3]').getAttribute('aria-selected')) === 'true', nom + ' · 6 · la pregunta del guion abre su pestaña en el banco');
+    ok(!(await p.evaluate(() => LOG.some(x => x[0] === 'elegir'))) && await p.isVisible('.sap-dec .sap-elige.si'), nom + ' · 4 · tocar una opción solo la muestra y aparece «Elegir»');
+    /* Pruebas v2 (Juan, 16-dic-2026: estilo C Tarjetas, piel D): cada tarjeta dice su nombre siempre, la que se ve sube, y «Elegir»
+       es el botón redondo naranja debajo de las tarjetas, pegado al prototipo */
+    ok(await p.evaluate(() => { const on = document.querySelector('.sap-dec .sap-lente .sap-op.on'), pil = document.querySelector('.sap-dec .sa-pildora'), n = on && on.querySelector('.sap-no'), e = document.querySelector('.sap-dec .sap-gota > .sap-elige.si');
+      return !!(on && pil && n && n.getBoundingClientRect().width > 30 && /B/.test(n.textContent) && e && e.getBoundingClientRect().top > on.getBoundingClientRect().bottom - 1 && e.getAttribute('aria-pressed') === 'false'); }), nom + ' · 7 · Tarjetas: «B» dice su nombre en su tarjeta y «Elegir» es el botón naranja de abajo, sin apretar');
     await p.click('.sap-elige.si'); await p.waitForTimeout(200);
-    ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B"]' && await p.isVisible('.sap-elige.no'), nom + ' · 4 · «Elegir B» la manda y aparece «Deshacer»');
+    ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B"]' && await p.isVisible('.sap-elige.no[aria-pressed="true"]'), nom + ' · 4 · «Elegir B» la manda y el botón se queda abajo («Deshacer»)');
     await p.click('.sap-elige.no'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B",""]', nom + ' · 4 · «Deshacer» la quita');
+    /* Tocar el prototipo: crece, los Ajustes se minimizan y las decisiones siguen pegadas debajo; tocar los Ajustes los abre */
+    const eb = await (await p.$('.sap-esc')).boundingBox(); await p.mouse.click(eb.x + eb.width / 2, eb.y + eb.height / 2); await p.waitForTimeout(900);
+    const c1 = await caja(); grande(await medir(p), 'con banco, al tocarlo');
+    ok(c1.grande && c1.ladoPx <= 70 && c1.esc > c0.esc + 0.1 && c1.pegado && c1.abajo && c1.scroll <= 1, nom + ' · 9 · tocar el prototipo lo agranda y minimiza los Ajustes; las decisiones siguen pegadas debajo (' + JSON.stringify(c1) + ')');
+    const lb = await (await p.$('.sap-lado')).boundingBox(); await p.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2); await p.waitForTimeout(900);
+    const c2 = await caja();
+    ok(!c2.grande && Math.abs(c2.lado - c0.lado) < 0.03 && c2.pegado, nom + ' · 9 · tocar los Ajustes minimizados los vuelve a abrir (' + JSON.stringify(c2) + ')');
     /* 4b · Tu versión (Juan, 10-dic-2026): «Otra» abre la barra píldora; mandar ES elegir */
-    await p.click('.sap-panel .sap-op:has-text("Otra · Tu versión")'); await p.waitForTimeout(300);
-    const bo = await p.evaluate(() => { const ta = document.querySelector('.sap-panel .sap-otra-bar textarea'), mi = document.querySelector('.sap-panel .sap-otra-bar .sap-mic'); if (!ta || !mi) return null;
+    await p.click('.sap-dec .sap-op:has-text("Otra · Tu versión")'); await p.waitForTimeout(300);
+    const bo = await p.evaluate(() => { const ta = document.querySelector('.sap-dec .sap-otra-bar textarea'), mi = document.querySelector('.sap-dec .sap-otra-bar .sap-mic'); if (!ta || !mi) return null;
       const cs = getComputedStyle(ta), c = document.createElement('canvas').getContext('2d'); c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
       return { ph: ta.placeholder, cabe: c.measureText(ta.placeholder).width <= ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), mic: mi.getBoundingClientRect().width >= 40, circulo: !!document.querySelector('.sap-gota > .sap-elige'), on: !!document.querySelector('.sap-gota .sap-op.sap-otra.on') }; });
     ok(bo && bo.ph === 'Escribe o narra tu versión' && bo.mic && bo.on && !bo.circulo, nom + ' · 4b · «Otra» abre la barra píldora «Escribe o narra tu versión» con su micrófono, sin el círculo de Elegir (' + JSON.stringify(bo) + ')');
@@ -183,7 +240,7 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     if (process.env.CAPTURA_OTRA2 && W === 390) await p.screenshot({ path: process.env.CAPTURA_OTRA2 });
     await p.click('.sap-elige.no'); await p.waitForTimeout(250);
     ok(await p.evaluate(() => { const l = LOG.filter(x => x[0] === 'elegir').pop(); return l && l[1].opcion === '' && !document.querySelector('.sap-op.sap-otra.elegida'); }), nom + ' · 4b · «Deshacer» quita tu versión igual que una letra');
-    await p.click('.sap-panel .sap-op:has-text("Otra · Tu versión")'); await p.waitForTimeout(250);
+    await p.click('.sap-dec .sap-op:has-text("Otra · Tu versión")'); await p.waitForTimeout(250);
     await p.click('.sap-otra-bar .sap-mic'); await p.waitForTimeout(1400); await p.click('.sap-otra-bar .sap-mic'); await p.waitForTimeout(900);
     const nv = await p.evaluate(() => { const l = LOG.filter(x => x[0] === 'nota').pop(); return { otra: l && l[1].otra, audio: !!(l && l[1].audio), cid: !!(l && l[1].cid), el: !!document.querySelector('.sap-op.sap-otra.elegida') }; });
     ok(nv.otra === 'forma' && nv.audio && nv.cid && nv.el, nom + ' · 4b · narrar tu versión la manda por la cola de las notas de voz (con su cid) y queda elegida (' + JSON.stringify(nv) + ')');
@@ -207,22 +264,27 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     /* La pregunta del guion sin pestaña propia (Juan, 10-dic-2026: «si escojo un diseño, debería mostrarse en el prototipo»):
        tocar B abajo toca «B · Tinta» del banco, y lo ya elegido (C) se ve al abrir */
     p = await abre('suelto'); await p.waitForTimeout(400);
-    await p.click('.sap-tira button[data-k="d:estilo"]'); await p.waitForTimeout(200);
-    await p.click('.sap-panel .sap-op:has-text("B · Tinta")'); await p.waitForTimeout(500);
+    await p.click('.sap-dec .sap-op:has-text("B · Tinta")'); await p.waitForTimeout(500);
     const frS = p.frames().find(f => f !== p.mainFrame()), verS = frS ? await frS.evaluate(() => (document.getElementById('v') || {}).textContent || '') : '';
     ok(verS === 'B', nom + ' · 6 · pregunta sin pestaña: tocar B la muestra en el prototipo (se ve «' + verS + '»)');
-    ok(await p.isVisible('.sap-elige.si') && await p.evaluate(() => (document.querySelector('.sap-tira button[aria-selected="true"]') || { dataset: {} }).dataset.k) === 'd:estilo', nom + ' · 6 · pregunta sin pestaña: después de tocar B sigue en su herramienta, con «Elegir» a la vista');
+    ok(await p.isVisible('.sap-dec .sap-elige.si') && await p.evaluate(() => (document.querySelector('.sap-tira button[aria-selected="true"]') || { dataset: {} }).dataset.k) === 'instr', nom + ' · 6 · pregunta sin pestaña: después de tocar B sigue en Instrucciones, con «Elegir» a la vista debajo del prototipo');
     ok(!p.errs.length, nom + ' · 5 · sin errores (pregunta sin pestaña)'); await p.close();
+    /* La pestaña «Opciones» sin palabras en común con la pregunta (Juan, 17-dic-2026): tocar C, y luego A, se ve en el prototipo */
+    p = await abre('opc'); await p.waitForTimeout(400);
+    const frO = p.frames().find(f => f !== p.mainFrame()), verO = () => frO ? frO.evaluate(() => (document.getElementById('v') || {}).textContent || '') : '';
+    await p.click('.sap-dec .sap-op:has-text("C · Según")'); await p.waitForTimeout(500); const vC = await verO();
+    await p.click('.sap-dec .sap-op:has-text("A · Interruptor")'); await p.waitForTimeout(500); const vA = await verO();
+    ok(vC === 'C' && vA === 'A', nom + ' · 6 · pestaña «Opciones» sin palabras de la pregunta: tocar C y luego A se ve en el prototipo (se ve «' + vC + '» y «' + vA + '»)');
+    ok(!p.errs.length, nom + ' · 5 · sin errores (pestaña Opciones)'); await p.close();
     p = await b.newPage({ viewport: { width: W, height: Hh }, hasTouch: true }); await p.goto('file://' + H + '?k=suelto&ya=C'); await p.waitForTimeout(1600);
     const frY = p.frames().find(f => f !== p.mainFrame()), verY = frY ? await frY.evaluate(() => (document.getElementById('v') || {}).textContent || '') : '';
     ok(verY === 'C', nom + ' · 6 · pregunta sin pestaña: lo ya elegido (C) se ve al abrir (se ve «' + verY + '»)'); await p.close();
-    /* Un prototipo solo con A · B · C (Juan, 9-dic-2026: «no me dejaba seleccionar ninguna»): «Elegir» al final de la tira,
-       tocar C lo muestra en el prototipo y «Elegir C» lo guarda con el id del prototipo */
+    /* Un prototipo solo con A · B · C (Juan, 9-dic-2026: «no me dejaba seleccionar ninguna»): «¿Cuál te quedas?» debajo del
+       prototipo, tocar C lo muestra y «Elegir C» lo guarda con el id del prototipo */
     p = await abre('proto', 'ver'); await p.waitForTimeout(400);
-    const tiraP = await p.evaluate(() => [...document.querySelectorAll(".sap-tira button")].map(b => b.textContent.trim()));
-    ok(tiraP[tiraP.length - 1] === "Elegir", nom + " · 4 · prototipo solo: «Elegir» está en la tira (" + tiraP.join(' · ') + ')');
-    await p.click('.sap-tira button:has-text("Elegir")'); await p.waitForTimeout(200);
-    await p.click('.sap-op[role=radio]:has-text("C")'); await p.waitForTimeout(500);
+    const decP = await p.evaluate(() => (document.querySelector('.sap-dec') || {}).innerText || '');
+    ok(/¿Cuál te quedas\?/.test(decP) && /Elegir/.test(decP), nom + ' · 4 · prototipo solo: «¿Cuál te quedas?» y «Elegir» están debajo del prototipo');
+    await p.click('.sap-dec .sap-op[role=radio]:has-text("C")'); await p.waitForTimeout(500);
     const frC = p.frames().find(f => f !== p.mainFrame()), verC = frC ? await frC.evaluate(() => (document.getElementById('v') || {}).textContent || '') : '';
     ok(verC === 'C', nom + ' · 4 · prototipo solo: tocar C lo muestra en el prototipo (se ve «' + verC + '»)');
     await p.click('.sap-elige.si'); await p.waitForTimeout(300);

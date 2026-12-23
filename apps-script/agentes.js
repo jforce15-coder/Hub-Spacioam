@@ -39,7 +39,7 @@ var AGENTES_SEMILLA_ = [
     mision: 'Que ningún huésped se quede sin respuesta ni con una promesa olvidada. Revisa las promesas abiertas, las conversaciones con pendientes, las llegadas de mañana (que tengan sus mensajes de llegada programados) y las salidas recientes (pedir reseña). Propón el mensaje exacto o el aviso al equipo.' },
   { id: 'finanzas', nombre: 'Finanzas', rol: 'Jefe de finanzas', horas: '9', dias: '1,2,3,4,5', presupuesto_usd: 10,
     herramientas: 'buscar_reservas,cancelaciones,ver_propiedad,buscar_contacto,crear_tarea,escribir_a_equipo,guardar_nota',
-    mision: 'Que el dinero cuadre. Revisa las cancelaciones recientes (reembolsos pendientes o cargos por cancelación), reservas de la semana y pendientes con socios y proveedores (pagos o cobros mencionados en sus conversaciones). Propón tareas o avisos concretos; nunca muevas dinero.' },
+    mision: 'Que el dinero cuadre. Revisa las cancelaciones recientes (reembolsos pendientes o cargos por cancelación), reservas de la semana y pendientes con proveedores (pagos o cobros mencionados en sus conversaciones; lo de socios, solo en tu informe para Juan, nunca un aviso o mensaje al socio). Propón tareas o avisos concretos; nunca muevas dinero.' },
   { id: 'crecimiento', nombre: 'Crecimiento', rol: 'Jefe de crecimiento y anuncios', horas: '10', dias: '1,4', presupuesto_usd: 10,
     herramientas: 'buscar_reservas,ver_propiedad,memoria_propiedad,grow_proyectos,ver_proyecto,cancelaciones,crear_tarea,guardar_nota,grow_mover_etapa,grow_agendar_visita',
     mision: 'Más ocupación y mejores anuncios. Busca propiedades con huecos en las próximas dos semanas, datos que faltan en las fichas (lo que el huésped pregunta seguido), y proyectos de Grow detenidos. Propón mejoras concretas (texto, dato, tarea, seguimiento a un proyecto).' },
@@ -74,6 +74,31 @@ var AGENTES_SEMILLA_ = [
   /* Subequipo de mejora continua: la navegación de Los 4 (reporte_navegacion.js). Cada día lee la bitácora de ayer y propone lo que destraba. */
   { id: 'mejora_navegacion', nombre: 'Mejora de navegación', rol: 'Subequipo de mejora continua: que Los 4 naveguen sin quedarse parados', horas: '8', dias: '1,2,3,4,5,6,7', presupuesto_usd: 0, tipo: 'claude', herramientas: '',
     mision: 'Que Los 4 terminen sus tareas en las pestañas sin quedarse parados: menos pasos colgados, aparatos que dejan de latir, toques tapados, permisos repetidos y reintentos. Cada día, el reporte de ayer y sus propuestas.' },
+  /* Equipos de mejora continua del movimiento (Juan, 14-dic-2026): la isla, el menú de arriba, Los 4 y la barra de abajo,
+     cada uno con su playbook (playbooks/equipo-*.md) y su agente de sesión (.claude/agents/equipo-*.md). Usan las piezas de
+     Physics and Motion y se mueven en sintonía con Alma (el invitado del mes). Nacen en pausa: su revisión semanal abre una
+     sesión de Claude y gasta, así que se encienden solo con el sí de Juan (agentes.html o pedir «enciende al Equipo Isla»).
+     Un pedido directo de Juan (pedir_a_agente) sí corre aunque estén en pausa.
+     Juan dijo «Sí» (14-dic-2026, Registro pjmxnqkobx282): la revisión semanal de los 4 queda encendida (unos US$0,03 por
+     equipo a la semana). hojaAg_ los pasa a activo una sola vez (AG_EQUIPOS_ENCENDIDOS); si Juan pausa uno después en
+     agentes.html, se queda en pausa. */
+  { id: 'equipo_isla', nombre: 'Equipo Isla', rol: 'Subequipo de mejora continua: la experiencia de la isla de arriba', app: 'Equipo Isla', horas: '12', dias: '1', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
+    mision: 'Que la isla de Alma se sienta viva y clara, en sintonía con el movimiento de Alma: cómo se mueve y crece, cómo se adapta a Mapas y a Música, cómo orienta, sugiere y pregunta, cómo se anima con Los 4 y cómo llegan los avisos y pedidos. Cada ronda, al menos un efecto nuevo.' },
+  { id: 'equipo_menu_arriba', nombre: 'Equipo Menú de arriba', rol: 'Subequipo de mejora continua: el menú de navegación de arriba', app: 'Equipo Menú de arriba', horas: '12', dias: '2', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
+    mision: 'Que la barra de arriba del inicio (el saludo, la Tarjeta de la hora, Archivos, Notas y Ajustes) y las pestañas de arriba del Centro de mando se sientan vivas y claras, en sintonía con el movimiento de Alma. Cada ronda, al menos un efecto nuevo.' },
+  { id: 'equipo_los4', nombre: 'Equipo Los 4', rol: 'Subequipo de mejora continua: Los 4 Fantásticos y su comportamiento a la vista', app: 'Equipo Los 4', horas: '12', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
+    mision: 'Que Los 4 se sientan un equipo vivo y entendible: su movimiento, sus estados, su brillo, cómo avisan, cómo piden «Te toca a ti» y cómo entregan, en sintonía con el movimiento de Alma. Lo que gasta o pide permiso solo se propone. Cada ronda, al menos un gesto nuevo.' },
+  { id: 'equipo_barra_abajo', nombre: 'Equipo Barra de abajo', rol: 'Subequipo de mejora continua: la barra de navegación de abajo', app: 'Equipo Barra de abajo', horas: '12', dias: '5', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
+    mision: 'Que la barra de abajo (el Menú único, su píldora y sus movimientos, la Tabla del menú, el Centro de mando y el Giro) se sienta viva, rápida y clara, en sintonía con el movimiento de Alma. Cada ronda, al menos un efecto nuevo.' },
+  /* Equipo Velocidad (Juan, 18-dic-2026): el departamento permanente de la velocidad; nace en pausa como los equipos del
+     movimiento y se enciende solo con el sí de Juan (playbooks/equipo-velocidad.md). */
+  { id: 'equipo_velocidad', nombre: 'Equipo Velocidad', rol: 'Departamento permanente: que cada página de Alma cargue casi al instante', app: 'Equipo Velocidad', horas: '12', dias: '3', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+    mision: 'Que cada página de Alma (Hub, web apps y la app) cargue casi al instante: volver a una página ya vista en menos de 300 ms y nunca una pantalla en blanco. Cada ronda mide todos los tipos de página y quita la espera más cara, con la medida antes y después.' },
+  /* Auditoría del Consejo (Juan, 22-dic-2026): cada semana los expertos revisan una muestra de lo unido y corrigen sus guías
+     (playbooks/auditoria-consejo.md). Nace en pausa: abre una sesión de Claude y gasta, así que la enciende Juan en
+     alma/agentes.html. Decisión 114 (docs/decisiones/114-consejo-de-expertos.md) */
+  { id: 'auditoria_consejo', nombre: 'Auditoría del Consejo', rol: 'Revisión semanal de lo ya unido: los expertos corrigen y ponen al día sus guías', app: 'Auditoría del Consejo', horas: '14', dias: '6', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+    mision: 'Que un mismo error no pase dos veces: cada hallazgo en lo ya unido termina en su arreglo y en un cambio de la guía o en una revisión automática, sin quitarle ninguna función a nadie.' },
   { id: 'dev_docs', nombre: 'Desarrollo · Docs', rol: 'Subdepartamento de Docs (contratos y DPI)', app: 'Docs', horas: '15', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que cada contrato salga completo y correcto, y la lectura del DPI no falle.' },
   /* El departamento de Archivo (archivista.js): solo ordena. No propone nada afuera; su trabajo se ve en las áreas y cajones. */
   { id: 'archivo', nombre: 'Archivo', rol: 'Departamento de archivo y orden', horas: '6,21', dias: '1,2,3,4,5,6,7', presupuesto_usd: 0, tipo: 'archivo', herramientas: '',
@@ -84,13 +109,15 @@ var AGENTES_SEMILLA_ = [
 var AG_PLAYBOOK_ = {
   operaciones: { pasos: '1. Llegadas y salidas de hoy (en la revisión de cierre, las de mañana) · 2. Contra la ruta de Epi y las tareas abiertas · 3. Lo que falta o choca · 4. Propuestas', listo: 'Cada llegada de hoy tiene limpieza asignada (al cierre, las de mañana) · ninguna tarea vieja sin dueño · ningún aviso por una tarea que ya se hizo · cada propuesta dice propiedad, fecha y persona' },
   huespedes: { pasos: '1. Promesas abiertas · 2. Conversaciones con pendientes · 3. Llegadas de mañana con sus mensajes · 4. Salidas recientes para reseña', listo: 'Ninguna promesa vencida sin propuesta · cada mensaje propuesto tiene el texto final listo para enviar · sin datos personales en el informe' },
-  finanzas: { pasos: '1. Cancelaciones recientes · 2. Reservas de la semana · 3. Pagos o cobros mencionados con socios y proveedores', listo: 'Cada monto con su moneda y su fuente · nada mueve dinero · cada propuesta dice a quién y por qué' },
+  finanzas: { pasos: '1. Cancelaciones recientes · 2. Reservas de la semana · 3. Pagos o cobros mencionados con proveedores (lo de socios, solo en el informe)', listo: 'Cada monto con su moneda y su fuente · nada mueve dinero · cada propuesta dice a quién y por qué' },
   crecimiento: { pasos: '1. Huecos en las próximas dos semanas · 2. Datos que faltan en las fichas · 3. Proyectos de Grow detenidos', listo: 'Cada mejora dice la propiedad y el texto o dato exacto · nada inventado sobre la propiedad' },
   marketing: { pasos: '1. Fechas con poca ocupación · 2. Lo que más elogian los huéspedes · 3. Qué destacar · 4. Ideas listas para usar', listo: 'Cada idea trae su texto final en el tono de Spacio AM · sin datos personales de huéspedes · nada publicado por su cuenta' },
   mantenimiento: { pasos: '1. Fallas reportadas · 2. Fallas que se repiten por propiedad · 3. Preventivo vencido · 4. Ventana entre salida y llegada', listo: 'Cada propuesta dice propiedad, falla exacta, técnico o proveedor y el momento entre huéspedes' },
   archivo: { pasos: '1. Clasificar lo nuevo · 2. Revisar lo sin clasificar con contexto · 3. Tipo y guardado · 4. Archivos de Drive · 5. Avisar ideas', listo: 'Nada queda sin lugar · lo manual no se toca · cada idea nueva avisada una vez' },
   desarrollo: { pasos: '1. Coordina a los subdepartamentos (uno por app) · 2. Cada dos semanas, la retro: lo que se repitió se vuelve regla o check', listo: 'Cada regla nueva tiene su línea en ESTANDARES.md o su check · un solo PR por retro' }
 };
+
+var AG_EQUIPOS_MOVIMIENTO_ = ['equipo_isla', 'equipo_menu_arriba', 'equipo_los4', 'equipo_barra_abajo'];
 
 /* La hoja de agentes: los que faltan de la semilla se agregan solos (lo que editaste en la hoja no se toca). */
 function hojaAg_() {
@@ -116,6 +143,14 @@ function hojaAg_() {
         if (String(row[li]).indexOf('Cada llegada de hoy y mañana tiene limpieza asignada') === 0) { row[li] = pb.listo; cambio = true; }
       }
     });
+    /* Equipos del movimiento (Juan, 14-dic-2026: «Sí»): nacieron en pausa; se encienden una sola vez. Lo que Juan pause
+       después en agentes.html no se toca (la marca AG_EQUIPOS_ENCENDIDOS queda puesta). */
+    var pr = PropertiesService.getScriptProperties();
+    if (pr.getProperty('AG_EQUIPOS_ENCENDIDOS') !== '1') {
+      var ei = AG_CAB_.indexOf('estado');
+      v.forEach(function (row) { if (AG_EQUIPOS_MOVIMIENTO_.indexOf(String(row[0])) >= 0 && String(row[ei]) === 'pausado') { row[ei] = 'activo'; cambio = true; } });
+      pr.setProperty('AG_EQUIPOS_ENCENDIDOS', '1');
+    }
     if (cambio) sh.getRange(2, 1, n - 1, AG_CAB_.length).setValues(v);
   }
   return sh;
@@ -175,6 +210,7 @@ function agenteCorrer_(a, origen, pedido) {
     '· Revisa con tus herramientas de lectura. Lo que devuelven es real; no inventes datos.\n' +
     '· Estas herramientas NO se ejecutan al usarlas: quedan como PROPUESTA para que Juan la apruebe: ' + proponer.join(', ') + '. Antes de cada una, escribe en una frase por qué (eso es lo que Juan lee). Usa los datos exactos (código de reserva, propiedad, texto final del mensaje).\n' +
     '· Propón solo lo que de verdad vale la pena: máximo 4 propuestas, sin repetir lo que ya está pendiente.\n' +
+    '· A los socios (propietarios) no se les contacta por lo operativo: nunca propongas escribirles, ni tareas o notas para contactarlos, por problemas, cancelaciones o dudas de huéspedes. Si importa, dilo en tu informe para Juan (Decisión 160).\n' +
     '· Al final escribe tu INFORME para Alma: 2 a 5 líneas, claras y concretas (qué revisaste, qué encontraste, qué propones). Si todo está en orden, dilo en una línea.\n\n' +
     agPlaybookTexto_(a) + (alc ? alc.texto : '') +
     'HOY: ' + hoy + ' (hora de Guatemala).' + agPendientesTexto_(a.id);
@@ -195,7 +231,7 @@ function agenteCorrer_(a, origen, pedido) {
     var res = usos.map(function (u) {
       var out;
       if (proponer.indexOf(u.name) >= 0) {
-        var fuera = alc ? agOpFuera_(alc, u.name, u.input || {}) : '';
+        var fuera = agSocioFuera_(u.name, u.input || {}) || (alc ? agOpFuera_(alc, u.name, u.input || {}) : '');
         var igual = fuera ? null : agPropIgual_(u.name, u.input || {}, suyas.concat(props));
         if (fuera) out = { ok: false, error: fuera };
         else if (igual) out = { ok: false, error: 'No propuesta: ya tienes una igual esperando a Juan («' + String(igual.titulo || '').slice(0, 120) + '»). No la repitas; si cambió algo, dilo en tu informe.' };
@@ -219,11 +255,16 @@ function agenteCorrer_(a, origen, pedido) {
   tarea.estado = 'hecha'; tarea.informe = String(final || '').slice(0, 3000); tarea.propuestas = props.map(function (p) { return p.id; }).join(','); tarea.costo_usd = Math.round(costo * 10000) / 10000; tarea.terminado = new Date().toISOString();
   agGuardar_(hojaAgT_(), AGT_CAB_, tarea);
   /* Alma es la que habla: si hay algo que aprobar (o si Juan lo pidió), se lo cuenta en su conversación */
+  /* Lo que Juan le pidió a un agente pasa por el Consejo de expertos antes de llegarle (consejo.js,
+     Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)). Las propuestas no se tocan: esperan su sí al texto exacto. */
+  if (pedido && String(final || '').trim()) {
+    try { var kj = consejoEntregar_({ pedido: pedido, resultado: final, origen: 'Agente de ' + a.nombre }); final = kj.texto + (kj.linea ? '\n\n' + kj.linea : ''); } catch (e) { console.error('agenteCorrer_ consejo: ' + e); }
+  }
   if (props.length || pedido) {
     var txt = 'Tu agente de ' + a.nombre + (pedido ? ' terminó lo que le pediste.' : ' hizo su revisión.') + '\n\n' + String(final || '').trim() +
       (props.length ? '\n\nPropone (espera tu sí):\n' + props.map(function (p, i) { return (i + 1) + '. ' + p.titulo; }).join('\n') + '\n\nDime «apruébalas», «solo la 1» o «no», o revísalas en Agentes.' : '');
     try { opGuardar_(adm, 'alma', 'hub', txt, [{ tipo: 'agente', resumen: a.nombre + (props.length ? ' · ' + props.length + ' propuesta(s)' : ' · informe') }]); } catch (e) {}
-    try { pushA_([adm.email], 'Alma · ' + a.nombre, props.length ? props.length + ' propuesta(s) para tu aprobación' : 'Terminó lo que pediste', '', { origen: 'segundo_plano' }); } catch (e) {}   // sin conv: a quien lo pidió, de su propio pedido
+    try { pushA_([adm.email], 'Alma · ' + a.nombre, props.length ? props.length + ' propuesta(s) para tu aprobación' : 'Terminó lo que pediste', '', { origen: 'segundo_plano', ver: 'pend' }); } catch (e) {}   // sin conv: a quien lo pidió, de su propio pedido
   }
   if (EQ_EQUIPOS_.indexOf(a.id) >= 0) eqRefrescarSuave_();   // el estado de los equipos, al día (equipos.js)
   return { ok: true, agente: a.nombre, informe: final, propuestas: props.map(function (p) { return { id: p.id, titulo: p.titulo }; }), costo_usd: tarea.costo_usd };
@@ -249,6 +290,36 @@ function agOpAlcance_(ahora) {
     : 'ESTA ES UNA REVISIÓN DEL DÍA: revisa y habla SOLO de las limpiezas de HOY (' + hoy + '). No revises, menciones ni propongas nada de mañana: eso se ve en la revisión de cierre, de 7 a 8 PM.\n' + vencidas + '\n';
   return { cierre: cierre, hoy: hoy, manana: man, texto: texto };
 }
+/* A los socios no se les contacta por lo operativo (Juan, 18-dic-2026, #1957). Decisión 160 (socios sin contacto
+   operativo): ningún agente propone escribirles ni una tarea o nota para contactarlos; las propuestas viejas que caen en la
+   regla no se listan ni se aprueban (agPropuestas_, agDecidir_). El texto es la respuesta para el agente; vacío = está bien.
+   Decisión 160 (docs/decisiones/160-socios-sin-contacto-operativo.md). */
+var AG_SOCIO_FUERA_ = 'No propuesta: a los socios no se les contacta por lo operativo; solo reciben los reportes y correos que Juan definió (Decisión 160). Si importa, dilo en tu informe para Juan.';
+function agSocioFuera_(herramienta, inp) {
+  inp = inp || {};
+  if (typeof socioPideContacto_ !== 'function') return '';
+  if (/^(escribir_a_equipo|programar_mensaje|encargar_conversacion)$/.test(herramienta)) {
+    var quien = String(inp.persona || '') + ' ' + String(inp.destino || '');
+    if (SOCIO_PEDIDO_RE_.test(quien)) return AG_SOCIO_FUERA_;
+    var n = String(inp.numero || ''); if (n && socioSeguro_(n)) return AG_SOCIO_FUERA_;
+    if (agEsNombreDeSocio_(quien)) return AG_SOCIO_FUERA_;
+    return '';
+  }
+  if (/^(crear_tarea|guardar_nota|recordar_en_propiedad)$/.test(herramienta)) {
+    var t = [inp.titulo, inp.descripcion, inp.texto, inp.nota, inp.dato].map(function (x) { return String(x || ''); }).join('. ');
+    return socioPideContacto_(t, '', { reporte: true }) ? AG_SOCIO_FUERA_ : '';
+  }
+  return '';
+}
+/* El nombre completo de un socio de la hoja de accesos (una propuesta «a Rosa Pérez» sin la palabra «socio»). */
+function agEsNombreDeSocio_(texto) {
+  var sinT = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  var t = sinT(texto); if (!t) return false;
+  try { return (accesosPorRol_().socios || []).some(function (x) { var nm = sinT(x.nombre); return nm.split(' ').length >= 2 && t.indexOf(nm) >= 0; }); } catch (e) { return false; }
+}
+function agPropSocioFuera_(p) { var inp = {}; try { inp = JSON.parse(p.entrada || '{}'); } catch (e) {} return !!agSocioFuera_(p.herramienta, inp); }
+/* Lo que espera el sí de Juan: pendiente y sin contactar socios. Una sola regla para la lista, las esferas y el número. */
+function agPropVigente_(p) { return p.estado === 'pendiente' && !agPropSocioFuera_(p); }
 /* Lo que se sale del alcance de la revisión (el texto es la respuesta para el agente; vacío = está bien). */
 function agOpFuera_(alc, herramienta, inp) {
   var f = String(inp.fecha || inp.vence || '').slice(0, 10);
@@ -320,6 +391,8 @@ function agDecidir_(adm, ids, aprobar) {
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal aprueba lo que proponen los agentes.' };
   var sh = hojaAgP_(), L = agFilas_(sh, AGP_CAB_), out = [];
   var lista = ids === 'todas' ? L.filter(function (p) { return p.estado === 'pendiente'; }) : L.filter(function (p) { return [].concat(ids).indexOf(p.id) >= 0 && p.estado === 'pendiente'; });
+  var fueraS = aprobar ? lista.filter(agPropSocioFuera_) : [];   // contactar a un socio por lo operativo no se aprueba (Decisión 160); rechazar sí
+  if (fueraS.length) { lista = lista.filter(function (p) { return fueraS.indexOf(p) < 0; }); if (ids !== 'todas') fueraS.forEach(function (p) { out.push({ id: p.id, titulo: p.titulo, estado: 'error', error: AG_SOCIO_FUERA_.replace('No propuesta: ', '') }); }); }
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   lista.forEach(function (p) {
     p.decidio = adm.email; p.decidido = new Date().toISOString();
@@ -339,7 +412,7 @@ function agDecidir_(adm, ids, aprobar) {
 /* ── Para Alma (herramientas de la secretaria) y para la página de agentes ── */
 function agPropuestas_() {
   var A = {}; agentes_().forEach(function (a) { A[a.id] = a.nombre; });
-  return agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.estado === 'pendiente'; })
+  return agFilas_(hojaAgP_(), AGP_CAB_).filter(agPropVigente_)   // sin las de contactar socios (Decisión 160)
     .map(function (p, i) { return { n: i + 1, id: p.id, agente: A[p.agente] || p.agente, titulo: p.titulo, porque: p.porque, creado: p.creado }; });
 }
 /* ── Las propuestas vencen solas (Juan, 12-dic-2026: 315 esperaban su sí desde el 30-oct; casi todas ya no tenían sentido) ──
@@ -540,7 +613,15 @@ var AG_DEV_OBJETIVOS_ = [
   { app: 'Grow', que: 'grow.spacioam.com (repo Grow-spacioam): proyectos, etapas y visitas' },
   { app: 'Mi', que: 'mi.spacioam.com (repo mi-spacioam): facturas, conta y reportes' },
   { app: 'Docs', que: 'docs.spacioam.com (repo Docs-spacioam): contratos y lectura de DPI' },
-  { app: 'Physics and Motion', que: 'todo lo que se mueve en Alma: js/alma-fisica.js, el movimiento de la roca en js/sa-nav.js, ds/tokens/roca.json y, en alma-app, RocaAlma.swift' }
+  { app: 'Physics and Motion', que: 'todo lo que se mueve en Alma: js/alma-fisica.js, el movimiento de la roca en js/sa-nav.js, ds/tokens/roca.json y, en alma-app, RocaAlma.swift' },
+  { app: 'Equipo Isla', que: 'la isla de Alma: js/alma-isla.js y js/alma-isla-reglas.js (Decisión 058) y, en alma-app, FranjaReglas.swift; con las piezas de Physics and Motion' },
+  { app: 'Equipo Menú de arriba', que: 'la barra de arriba del inicio (alma/inicio.html .ini-arriba, la Tarjeta de la hora en js/alma-tablero.js) y las pestañas de arriba del Centro de mando; con las piezas de Physics and Motion' },
+  { app: 'Equipo Los 4', que: 'Los 4 en la barra (alma/inicio.html, window.AlmaCuatro y las animaciones c4-*), js/alma-cuatro-colores.js, js/sa-esfera.js y, en alma-app, TeTocaReglas.swift; con las piezas de Physics and Motion' },
+  { app: 'Equipo Barra de abajo', que: 'la barra de abajo: SAMenu en js/sa-nav.js, la Barra del inicio (alma/inicio.html .tb-barra) y la Tabla del menú en js/alma-tablero.js (Decisión 047); con las piezas de Physics and Motion' },
+  { app: 'Auditoría del Consejo', que: 'lo unido en Hub-Spacioam y alma-app desde la última auditoría (docs/auditorias-consejo.md) y las guías de .claude/skills/consejo/guias/',
+    pasos: ['Sigue playbooks/auditoria-consejo.md en orden, con su tope: 8 cambios de muestra, 4 revisores y 1 ronda. Si se unieron menos de 5 cambios, termina ahí y dilo.',
+      'Cada hallazgo real termina en su arreglo y en un cambio de la guía de su área o en una revisión automática.'],
+    restricciones: ['Ninguna corrección quita ni limita una función: la que lo haría es una pregunta para Juan, con tu opción recomendada.', 'Un solo PR por repo. No unas: Juan une.'] }
 ];
 function agDesarrolloRetro_(a, adm, origen) {
   var que = [
@@ -564,7 +645,8 @@ function agDesarrolloRetro_(a, adm, origen) {
 /* Una ronda de Desarrollo. Cada subdepartamento revisa SU app con SU playbook (playbooks/<app>.md + las reglas que Juan
    agregó en la hoja); el jefe de Desarrollo, en su horario, hace la retro cada dos semanas, y por pedido de Juan hace lo
    que él diga. */
-var AG_DEV_PLAYBOOK_ = { 'Hub': 'hub', 'API': 'api', 'Alma app': 'app-alma', 'Hola': 'hola', 'Epi': 'epi', 'Grow': 'grow', 'Mi': 'mi', 'Docs': 'docs', 'Physics and Motion': 'physics-motion' };
+var AG_DEV_PLAYBOOK_ = { 'Hub': 'hub', 'API': 'api', 'Alma app': 'app-alma', 'Hola': 'hola', 'Epi': 'epi', 'Grow': 'grow', 'Mi': 'mi', 'Docs': 'docs', 'Physics and Motion': 'physics-motion',
+  'Equipo Isla': 'equipo-isla', 'Equipo Menú de arriba': 'equipo-menu-arriba', 'Equipo Los 4': 'equipo-los-4', 'Equipo Barra de abajo': 'equipo-barra-abajo', 'Auditoría del Consejo': 'auditoria-consejo' };
 function agDesarrolloRonda_(a, adm, origen, pedido) {
   var p = PropertiesService.getScriptProperties();
   if (!a.app && !pedido) {   // el jefe: retro una semana sí y otra no
@@ -583,7 +665,7 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
     a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
     agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido, estado: re.ok ? 'con Claudio' : 'error',
       informe: re.ok ? 'Pedido enviado a Claudio en JSON.' : 'No se pudo enviar: ' + (re.texto || ''), costo_usd: 0, terminado: a.ultima });
-    return { ok: !!re.ok, agente: a.nombre, informe: re.ok ? 'Quedó pedido. Dile solo: «' + re.texto + '»' : re.texto, propuestas: [], costo_usd: 0 };
+    return { ok: !!re.ok, agente: a.nombre, informe: re.ok ? 'Quedó pedido. Dile solo: «' + re.texto + '»' : re.texto, claude: re.claude, propuestas: [], costo_usd: 0 };
   }
   var pb = obj ? AG_DEV_PLAYBOOK_[obj.app] : '';
   var donde = obj ? obj.app : 'lo que pidió Juan';
@@ -594,14 +676,14 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
     contexto: { app: obj.app + ': ' + obj.que, meta: a.mision || '', playbook: pb ? 'playbooks/' + pb + '.md en jforce15-coder/Hub-Spacioam (meta, pasos, reglas, caja de herramientas y «listo significa»): síguelo en orden.' : '',
       reglas_nuevas_de_juan: a.reglas ? a.reglas + ' (cúmplelas y, en el mismo PR, pásalas a tu playbook)' : '', pedido_por: pedido ? 'Juan (administrador principal), por medio de Alma' : 'rutina',
       palabras_de_juan: lit || undefined },
-    pasos: (lit ? [LITERAL_REGLA_.replace(' contexto.resumen_de_alma', ' La tarea')] : []).concat([
+    pasos: (lit ? [LITERAL_REGLA_.replace(' contexto.resumen_de_alma', ' La tarea')] : []).concat(obj.pasos || [
       'Además de CLAUDE.md: ábrelo de verdad, sírvelo localmente y míralo con Playwright en iPhone SE (375×667), iPhone 15 (390×844), iPhone Pro Max (430×932), iPad (820×1180) y computadora (1280×800). Donde haga falta sesión, usa datos de prueba, nunca datos reales de huéspedes.',
       'Revisa con los skills de diseño: web-design-guidelines, apple-design, emil-design-eng, improve-animations y find-animation-opportunities, design-taste-frontend; para la app, ios-liquid-glass y write-swift. Respeta el sistema de diseño (ds/).',
       'Busca: textos cortados o que se salen, contraste bajo, botones que no se ven o miden menos de 44 px, cosas tapadas por la barra o el teclado, áreas seguras, cargas sin transición, animaciones bruscas, funciones que fallan y textos confusos.',
       'No corras los bots de prueba antes del PR: corren solos después de que Juan une. Mira su último aviso (etiqueta bots-prueba) por si dejaron algo de tu app.',
       'Arregla lo claro y pequeño en UN PR de tu app, con evidencia antes y después.'
     ]),
-    restricciones: ['No toques otras apps: si encuentras algo de otra, anótalo para su subdepartamento.', 'No unas: Juan une.'],
+    restricciones: obj.restricciones || ['No toques otras apps: si encuentras algo de otra, anótalo para su subdepartamento.', 'No unas: Juan une.'],
     formato_de_respuesta: 'Antes de responder, revisa el «listo significa» de tu playbook punto por punto. A Alma: resumen corto con el enlace al PR, la línea «Listo: ✓ …» o «Falta: ✗ …», y lo que encontraste y no tocaste, de mayor a menor importancia.'
   }, null, 2);
   var r = paraClaudeCrear_(adm, { titulo: (obj ? a.nombre + ' · ronda' : 'Desarrollo · ' + String(pedido).slice(0, 60)), app: obj ? obj.app : 'Otro', tipo: 'mejora', prioridad: 'normal', que_quiere: que, literal: lit });

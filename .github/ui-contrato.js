@@ -22,6 +22,7 @@ const ctx = {
   opFilas_: () => ctx._filas || [],
   opProcesar_: (adm, texto, canal, fotos, nota) => { llamadas.push({ f: 'opProcesar_', texto, canal, nota }); return { ok: true, yo: { texto }, alma: { texto: 'Listo.' } }; },
   pendResponder_: (ses, b) => { llamadas.push({ f: 'pendResponder_', b }); return { ok: true, a: 'alma', respuesta: 'Listo.' }; },
+  pendResponderAnotado_: (ses, b) => ctx.pendResponder_(ses, b),   // la puerta que además la anota para «Ya respondiste» (pendientes.js)
   decisionDesdeAccion_: (adm, a, canal) => { llamadas.push({ f: 'decisionDesdeAccion_', a, canal }); return { ok: true }; },
   adminPorTel_: wa => (wa === '50255550100' ? { email: 'juan@prueba', nombre: 'Juan Prueba' } : null),
   decAlAgente_: (wa, texto, id) => { llamadas.push({ f: 'decAlAgente_', wa, texto, id }); return true; },

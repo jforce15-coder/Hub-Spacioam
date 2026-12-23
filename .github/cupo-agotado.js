@@ -17,7 +17,7 @@ const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 const sacar = (src, nombre) => { const m = new RegExp('\\nfunction ' + nombre + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(src); if (!m) throw new Error('no encontré ' + nombre); return m[0]; };
-const CUPO = leer('cupo.js'), VOZ = leer('voz.js'), ACC = leer('vozacceso.js');
+const CUPO = leer('cupo.js') + '\n' + leer('cupodonde.js'), VOZ = leer('voz.js'), ACC = leer('vozacceso.js');
 const H = 3600000, AHORA0 = Date.parse('2026-11-17T21:26:00Z');   // 15:26 en Guatemala
 const GOOGLE = 'Exception: Service invoked too many times for one day: urlfetch.';
 
@@ -127,7 +127,7 @@ function contado(c, n) { const hora = c.ctx.cupoHora_(Date.now() === 0 ? 0 : AHO
   ok(r2.ok === true, '6 · aunque «voz» esté en CUPO_RESERVA_PAUSA, la URL firmada pasa (esencial)');
   x2.cupoCanal_('Voz');
   ok(lanza(() => x2.uf_('https://api.elevenlabs.io/v1/convai/conversations', {})) === x2.CUPO_RESERVA_ERROR_, '6 · lo demás de la voz sí respeta CUPO_RESERVA_PAUSA');
-  const c3 = caja({ props: { CUPO_RESERVA_VOZ_PCT: '0' } }), x3 = c3.ctx; c3.volver();
+  const c3 = caja({ props: { CUPO_RESERVA_VOZ_PCT: '0', CUPO_RESERVA_HUESPEDES_PCT: '0' } }), x3 = c3.ctx; c3.volver();   // sin la de huéspedes (Decisión 133): esta prueba mira solo la de la voz
   c3.cache.cupo_nivel = JSON.stringify({ pct: 98, nivel: 'critico' }); x3.cupoCanal_('Otros');
   ok(lanza(() => x3.uf_('https://otra.example/x', {})) === '', '6 · CUPO_RESERVA_VOZ_PCT = 0 la apaga');
 }

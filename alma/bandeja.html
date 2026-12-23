@@ -124,8 +124,8 @@
   .por .menu button { width: 100%; background: transparent; justify-content: flex-start; border-radius: 10px; min-height: 44px; text-align: left; white-space: normal; }
   .por .menu button:hover, .por .menu button.on { background: #F6F3F0; }
   .por .menu small { display: block; color: var(--tenue); font-weight: 500; font-size: 11px; }
-  .enviar { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #1F1F1F; color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; }
-  .enviar:disabled { opacity: .4; }
+  /* Enviar es la pieza única (SAPiezas.enviar de js/sa-nav.js, Decisión 136 parte 2): aquí solo dónde va. */
+  .enviar { display: grid; margin: 1px; }
   .ventana { font-size: 11.5px; color: var(--tenue); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ventana button { border: 0; background: transparent; color: var(--durazno-t); font-weight: 600; font-size: 11.5px; cursor: pointer; padding: 6px 0; min-height: 32px; }
   .perfil { background: #fff; border-left: 1px solid var(--linea); padding: max(22px, env(safe-area-inset-top)) 18px 22px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
@@ -241,9 +241,10 @@
 <div class="msg-flot" id="msgflot" role="status"></div>
 
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-13-esfera"></script>
-<script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
+<script src="../js/sa-copia.js?v=2026-12-22-elegir"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
+<script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
 <script>
@@ -253,6 +254,17 @@
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function ranuraRoca() { var s = el("span", "ranura-roca"); s.setAttribute("data-sa-slot", "tl"); return s; }
   function aviso(t) { var m = $("msgflot"); m.textContent = t; m.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(function () { m.classList.remove("on"); }, 3200); }
+  /* Lo que se le dice a la persona cuando algo no llegó: nunca el código de adentro (Juan, 17-dic-2026: el hilo decía «red»).
+     red / timeout / HTTP / google_no_cargo vienen de js/alma-client.js (call); lo demás ya viene en palabras del Hub. */
+  function falla(r, porOmision) {
+    var e = String((r && r.error) || "");
+    if (!e) return porOmision;
+    if (e === "red") return "Sin conexión. Revisa el internet y vuelve a intentar.";
+    if (e === "timeout") return "El Hub tardó demasiado. Vuelve a intentar.";
+    if (e === "google_no_cargo" || /^HTTP /.test(e)) return "El Hub no respondió. Vuelve a intentar.";
+    if (e === "no_url" || e === "session") return "Tu sesión se cerró. Vuelve a entrar.";
+    return /^[a-z_]+$/.test(e) ? porOmision : e;   // otro código interno: la frase de siempre
+  }
   function api(b) { return window.ALMA && ALMA.bandeja ? ALMA.bandeja(b) : Promise.resolve({ ok: false, error: "Abre esta página desde la app de Alma." }); }
 
   /* ── Canales, carpetas, estados (las palabras del glosario) ── */
@@ -310,7 +322,7 @@
 
   function cargar(silencio) {
     return api({ op: "lista" }).then(function (r) {
-      if (!r || !r.ok) { if (!silencio) { $("filas").innerHTML = ""; $("filas").appendChild(el("div", "vacio", (r && r.error) || "No pude cargar la bandeja.")); $("cuerpo").innerHTML = ""; $("cuerpo").appendChild(el("div", "vacio", (r && r.error) || "No pude cargar la bandeja.")); } return; }
+      if (!r || !r.ok) { if (!silencio) { $("filas").innerHTML = ""; $("filas").appendChild(el("div", "vacio", falla(r, "No pude cargar la bandeja."))); $("cuerpo").innerHTML = ""; $("cuerpo").appendChild(el("div", "vacio", falla(r, "No pude cargar la bandeja."))); } return; }
       D = r; D.personas = (Array.isArray(r.personas) ? r.personas : []).filter(Boolean);
       D.personas.forEach(function (p) { if (!Array.isArray(p.convs)) p.convs = []; if (!Array.isArray(p.canales)) p.canales = []; });
       if (window.SAFotos) SAFotos.precargarPersonas(D.personas);   /* las caras se preparan sin esperar a que se pinten (js/sa-fotos.js) */
@@ -411,12 +423,15 @@
     else { pintarLista(); var c = $("conv"); c.innerHTML = ""; c.appendChild(armarConv(false)); pintarPerfil(); }
     cargarHilo();
   }
-  function cargarHilo() {
+  function cargarHilo(otraVez) {
     if (!sel) return;
     var id = sel.id;
     return api({ op: "hilo", convs: sel.convs.map(function (c) { return c.conv_id; }) }).then(function (r) {
       if (!sel || sel.id !== id) return;
-      if (!r || !r.ok) { var h0 = document.querySelector(".hilo-cuerpo"); if (h0) { h0.innerHTML = ""; h0.appendChild(el("div", "vacio", (r && r.error) || "No pude cargar el hilo.")); } return; }
+      /* sin conexión o lento (p. ej. al volver la app del fondo): una vez más sola antes de decirlo */
+      if (!otraVez && r && !r.ok && (r.error === "red" || r.error === "timeout")) { setTimeout(function () { if (sel && sel.id === id) cargarHilo(1); }, 1500); return; }
+      if ((!r || !r.ok) && H) return;   // al refrescar: el hilo que ya se ve se queda; lo intenta de nuevo en el próximo refresco
+      if (!r || !r.ok) { var h0 = document.querySelector(".hilo-cuerpo"); if (h0) { h0.innerHTML = ""; var v0 = el("div", "vacio", falla(r, "No pude cargar el hilo.")); var rb = el("button", "btn claro", "Reintentar"); rb.type = "button"; rb.style.cssText = "display:block;margin:12px auto 0"; rb.onclick = function () { h0.innerHTML = ""; cargarHilo(1); }; v0.appendChild(rb); h0.appendChild(v0); } return; }
       H = r; if (!Array.isArray(H.mensajes)) H.mensajes = []; if (!Array.isArray(H.responder_por)) H.responder_por = [];
       if (viaSel < 0 || !H.responder_por[viaSel]) viaSel = H.por_omision;
       pintarHilo(); pintarDecision(); pintarPie(); if (!esTel()) pintarPerfil();
@@ -504,14 +519,14 @@
     if (!String(texto || "").trim()) { aviso("Escribe la respuesta."); return; }
     b.disabled = true;
     api({ op: "decision", sub: "elegir", id: d.id, opcion: letra, texto: texto }).then(function (r) {
-      if (!r || !r.ok) { b.disabled = false; aviso((r && r.error) || "No se pudo"); return; }
+      if (!r || !r.ok) { b.disabled = false; aviso(falla(r, "No se pudo")); return; }
       d.sale = r.sale; d.opcion = letra; aviso("Sale en 1 minuto. Puedes deshacerlo."); pintarDecision(); pintarTel(); setTimeout(function () { cargar(true); if (sel) cargarHilo(); }, 65000);
     }, function () { b.disabled = false; aviso("Sin conexión"); });
   }
   function deshacer(d, b) {
     b.disabled = true;
     api({ op: "decision", sub: "deshacer", id: d.id }).then(function (r) {
-      if (!r || !r.ok) { aviso((r && r.error) || "No se pudo"); b.disabled = false; return; }
+      if (!r || !r.ok) { aviso(falla(r, "No se pudo")); b.disabled = false; return; }
       d.sale = ""; aviso("Listo, no salió."); pintarDecision(); pintarTel();
     }, function () { b.disabled = false; aviso("Sin conexión"); });
   }
@@ -519,7 +534,7 @@
     b.disabled = true;
     var conv = (p.convs.filter(function (c) { return c.pendiente && c.canal !== "correo"; })[0] || p.convs[0]).conv_id;
     api({ op: "decision", sub: "pedir", resId: conv }).then(function (r) {
-      if (!r || !r.ok) { b.disabled = false; aviso((r && r.error) || "No se pudo"); return; }
+      if (!r || !r.ok) { b.disabled = false; aviso(falla(r, "No se pudo")); return; }
       p.decision = { id: r.id, generando: true, opciones: [] }; aviso("Alma prepara A · B · C (menos de un minuto)."); pintarDecision(); pintarTel();
       esperarDecision(p, 0);
     }, function () { b.disabled = false; aviso("Sin conexión"); });
@@ -553,7 +568,17 @@
     var ta = el("textarea"); ta.rows = 1; ta.placeholder = notaModo ? "Nota para el equipo…" : "Escribe…"; ta.setAttribute("aria-label", notaModo ? "Nota interna" : "Mensaje");
     ta.oninput = function () { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; env.disabled = !ta.value.trim(); };
     cu.appendChild(ta);
+    /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 162 (docs/decisiones/162-trio-junto-a-enviar.md)). Aquí la nota de
+       voz queda ESCRITA en el cuadro (modo «cuadro»): va a un huésped o al equipo, y Airbnb y Booking no aceptan audio; nada
+       sale sin que lo revises y toques Enviar. Mejorar nunca envía. */
+    if (window.SAComp && SAComp.trio) {
+      var tr = SAComp.trio({ campo: ta, caja: cu, modo: "cuadro", donde: { pagina: "Bandeja", etiqueta: notaModo ? "Nota interna" : "Respuesta en la Bandeja" },
+        poner: function (t) { ta.value = t; ta.oninput(); try { ta.focus(); } catch (e) {} } });
+      cu.appendChild(tr.el);
+      var oi = ta.oninput; ta.oninput = function () { oi(); tr.refrescar(); };
+    }
     var env = el("button", "enviar", "➤"); env.type = "button"; env.disabled = true; env.setAttribute("aria-label", notaModo ? "Guardar nota" : "Enviar");
+    if (window.SAPiezas && SAPiezas.enviar) SAPiezas.enviar(env, { etiqueta: notaModo ? "Guardar nota" : "Enviar" });
     env.onclick = function () { mandar(ta, env); };
     cu.appendChild(env); pie.appendChild(cu);
     var v = el("div", "ventana");
@@ -565,17 +590,17 @@
     b.disabled = true;
     if (notaModo) {
       api({ op: "nota", conv: (sel.convs[0] || {}).conv_id, texto: t }).then(function (r) {
-        if (!r || !r.ok) { b.disabled = false; aviso((r && r.error) || "No se guardó"); return; }
-        ta.value = ""; H.mensajes.push(r.nota); pintarHilo(); pintarDecision(); aviso("Nota guardada");
+        if (!r || !r.ok) { b.disabled = false; aviso(falla(r, "No se guardó")); return; }
+        ta.value = ""; if (ta.oninput) ta.oninput(); H.mensajes.push(r.nota); pintarHilo(); pintarDecision(); aviso("Nota guardada");
       }, function () { b.disabled = false; aviso("Sin conexión"); });
       return;
     }
     var o = opcionActual(); if (!o || !o.abierta) { b.disabled = false; aviso("Elige por dónde responder."); return; }
     /* Se ve al instante (y se quita si no sale). */
     var tmp = { conv: o.resId, canal: o.canal, de: "nosotros", texto: t, ts: new Date().toISOString(), fotos: [], autor: D.nombre || "" };
-    H.mensajes.push(tmp); ta.value = ""; pintarHilo(); pintarDecision();
+    H.mensajes.push(tmp); ta.value = ""; if (ta.oninput) ta.oninput(); pintarHilo(); pintarDecision();
     api({ op: "responder", resId: o.resId, via: o.via, wa: o.wa || "", texto: t }).then(function (r) {
-      if (!r || !r.ok) { H.mensajes.splice(H.mensajes.indexOf(tmp), 1); ta.value = t; pintarHilo(); pintarDecision(); aviso("No salió: " + ((r && r.error) || "error")); b.disabled = false; return; }
+      if (!r || !r.ok) { H.mensajes.splice(H.mensajes.indexOf(tmp), 1); ta.value = t; pintarHilo(); pintarDecision(); aviso("No salió: " + (falla(r, "error"))); b.disabled = false; return; }
       aviso(r.plantilla ? "Salió la plantilla para retomar; tu mensaje sale cuando responda." : "Enviado por " + (CANAL[o.canal] || CANAL.directa).n); setTimeout(function () { cargar(true); }, 1500);
     }, function () { aviso("Sin conexión: revisa si salió"); b.disabled = false; });
   }
@@ -587,7 +612,7 @@
     if (p.razon) q.appendChild(el("span", "", p.razon)).style.cssText = "font-size:11.5px;color:#8A8580"; f.appendChild(q);
     var sc = el("div"); sc.appendChild(el("h3", "", "Carpeta"));
     var s = el("select"); s.setAttribute("aria-label", "Carpeta"); CARPETAS.slice(1).forEach(function (c) { var o = el("option", "", c[1]); o.value = c[0]; if (p.carpeta === c[0]) o.selected = true; s.appendChild(o); });
-    s.onchange = function () { api({ op: "carpeta", convs: p.convs.map(function (c) { return c.conv_id; }), carpeta: s.value }).then(function (r) { if (r && r.ok) { p.carpeta = s.value; aviso("Movida a " + CARPETA_N[s.value]); cargar(true); } else aviso((r && r.error) || "No se pudo"); }); };
+    s.onchange = function () { api({ op: "carpeta", convs: p.convs.map(function (c) { return c.conv_id; }), carpeta: s.value }).then(function (r) { if (r && r.ok) { p.carpeta = s.value; aviso("Movida a " + CARPETA_N[s.value]); cargar(true); } else aviso(falla(r, "No se pudo")); }); };
     sc.appendChild(s); if (p.carpeta_mano) sc.appendChild(el("div", "", "La moviste a mano. Alma la había puesto en " + (CARPETA_N[p.carpeta_auto] || "Otros") + ".")).style.cssText = "font-size:11px;color:#8A8580;margin-top:4px"; f.appendChild(sc);
     var cn = el("div"); cn.appendChild(el("h3", "", "Canales de esta persona"));
     p.convs.forEach(function (c) {
@@ -608,7 +633,7 @@
     var rp = el("div"); rp.appendChild(el("h3", "", "Quién lo lleva")); rp.appendChild(el("div", "tarj", p.carril === "alma" ? "✦ Alma lo lleva" + (p.por_alma ? ": respondió ella." : ": lo está viendo.") : p.carril === "toca" ? "Te toca a ti. " + (p.razon || "") : p.estado === "pospuesto" ? "Pospuesto hasta el " + SAHora.fecha(fecha(p.pospuesto_hasta) || new Date(), "", { weekday: "short" }) + " a las " + SAHora.texto(fecha(p.pospuesto_hasta) || new Date()) : p.carril === "espera" ? "Esperando a la otra persona." : "Resuelto."));
     f.appendChild(rp);
   }
-  function separar(c) { api({ op: "separar", conv: c.conv_id }).then(function (r) { if (r && r.ok) { aviso("Separada"); sel = null; $("conv").innerHTML = '<div class="vacio" style="margin:auto">Elige una persona para ver su hilo.</div>'; $("perfil").innerHTML = ""; cargar(true); } else aviso((r && r.error) || "No se pudo"); }); }
+  function separar(c) { api({ op: "separar", conv: c.conv_id }).then(function (r) { if (r && r.ok) { aviso("Separada"); sel = null; $("conv").innerHTML = '<div class="vacio" style="margin:auto">Elige una persona para ver su hilo.</div>'; $("perfil").innerHTML = ""; cargar(true); } else aviso(falla(r, "No se pudo")); }); }
   function unirHoja(p) {
     var h = el("div", "hoja"), c = el("div"); h.appendChild(c); c.appendChild(el("h4", "", "Unir con " + p.nombre));
     c.appendChild(el("p", "", "Elige la otra conversación de la misma persona. Si te equivocas, la separas con un toque.")).style.cssText = "font-size:12.5px;color:#6F6867;margin:0 0 10px";
@@ -618,7 +643,7 @@
       L.innerHTML = ""; var q = i.value.toLowerCase();
       D.personas.filter(function (o) { return o.id !== p.id && (!q || o.nombre.toLowerCase().indexOf(q) >= 0); }).slice(0, 30).forEach(function (o) {
         var it = el("button", "it"); it.type = "button"; it.appendChild(avatar(o, 34)); var t = el("div"); t.appendChild(el("b", "", o.nombre)); t.appendChild(el("div", "", o.canales.map(function (k) { return (CANAL[k] || CANAL.directa).n; }).join(" + "))).style.cssText = "font-size:11.5px;color:#8A8580"; it.appendChild(t);
-        it.onclick = function () { api({ op: "unir", conv: o.convs[0].conv_id, con: p.convs[0].conv_id }).then(function (r) { if (r && r.ok) { aviso("Unidas: ahora es una sola persona"); h.remove(); cargar(true).then(function () { if (sel) cargarHilo(); }); } else aviso((r && r.error) || "No se pudo"); }); };
+        it.onclick = function () { api({ op: "unir", conv: o.convs[0].conv_id, con: p.convs[0].conv_id }).then(function (r) { if (r && r.ok) { aviso("Unidas: ahora es una sola persona"); h.remove(); cargar(true).then(function () { if (sel) cargarHilo(); }); } else aviso(falla(r, "No se pudo")); }); };
         L.appendChild(it);
       });
     };
@@ -634,7 +659,7 @@
     [["En 1 hora", new Date(Date.now() + 36e5)], ["Esta tarde (5 pm)", tarde], ["Mañana 9 am", man], ["Ya no posponer", "quitar"]].forEach(function (o) {
       if (!o[1]) return; if (o[1] === "quitar" && p.estado !== "pospuesto") return;
       var b = el("button", "it", o[0]); b.type = "button";
-      b.onclick = function () { api({ op: "posponer", convs: p.convs.map(function (x) { return x.conv_id; }), hasta: o[1] === "quitar" ? "" : o[1].toISOString() }).then(function (r) { if (r && r.ok) { aviso(o[1] === "quitar" ? "Vuelve a la bandeja" : "Vuelve sola " + o[0].toLowerCase()); h.remove(); cargar(true); } else aviso((r && r.error) || "No se pudo"); }); };
+      b.onclick = function () { api({ op: "posponer", convs: p.convs.map(function (x) { return x.conv_id; }), hasta: o[1] === "quitar" ? "" : o[1].toISOString() }).then(function (r) { if (r && r.ok) { aviso(o[1] === "quitar" ? "Vuelve a la bandeja" : "Vuelve sola " + o[0].toLowerCase()); h.remove(); cargar(true); } else aviso(falla(r, "No se pudo")); }); };
       c.appendChild(b);
     });
     var x = el("button", "btn claro", "Cancelar"); x.type = "button"; x.style.marginTop = "10px"; x.onclick = function () { h.remove(); }; c.appendChild(x);
@@ -644,7 +669,7 @@
   function resolver(p, b) {
     b.disabled = true; var abrirla = p.estado === "resuelto";
     api({ op: "resolver", convs: p.convs.map(function (c) { return c.conv_id; }), estado: abrirla ? "abierta" : "resuelta" }).then(function (r) {
-      b.disabled = false; if (!r || !r.ok) { aviso((r && r.error) || "No se pudo"); return; }
+      b.disabled = false; if (!r || !r.ok) { aviso(falla(r, "No se pudo")); return; }
       aviso(abrirla ? "Reabierta" : "Resuelta"); p.estado = abrirla ? "nuevo" : "resuelto"; if (esTel()) cerrarTelHilo(); cargar(true);
     }, function () { b.disabled = false; aviso("Sin conexión"); });
   }

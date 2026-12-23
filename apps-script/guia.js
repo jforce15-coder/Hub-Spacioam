@@ -474,6 +474,13 @@ function guiaCamino_(ses, b) {
   var destino = String(b.destino || '').trim().slice(0, 200), lat = Number(b.lat), lng = Number(b.lng);
   if (!destino) return { ok: false, error: 'Falta a dónde va.' };
   if (!isFinite(lat) || !isFinite(lng) || (!lat && !lng)) return { ok: false, error: 'Sin la ubicación del teléfono.' };
+  /* «A casa»: la Casa guardada (transporte.js; Decisión 111 (docs/decisiones/111-mandado-transporte.md)); sin ella, Alma pregunta la dirección y vuelve con guardar_casa. */
+  if (b.guardar_casa) { var gc = transporteCasaGuardar_(adm.email, b.guardar_casa); if (!gc.ok) return gc; }
+  if (TRANSPORTE_CASA_RX_.test(destino)) {
+    var casa = transporteCasa_(adm.email);
+    if (!casa) return { ok: true, necesita_casa: true, instruccion: 'Pregúntale a Juan la dirección de su casa y vuelve a llamar con guardar_casa.' };
+    destino = casa.direccion;
+  }
   var delChat = false;   // #1667: «guíame a la dirección que te mandé por chat»
   if (GUIA_DEL_CHAT_RX_.test(destino) && !GUIA_ENLACE_RX_.test(destino)) {
     var del = guiaDelChat_(adm.email);
@@ -547,11 +554,13 @@ function vozGuiaHerramientas_() {
         'Si responde recordado, dilo natural («Te llevo caminando, como la vez pasada») y ofrece cambiar solo si él lo pide. Con la ruta: di en UNA frase cuánto tarda y el primer paso (primer_paso); no leas los demás, la app los dice a tiempo, con puntos de referencia (tiendas, iglesias, monumentos) y cada cruce con anticipación (media cuadra caminando o en bici, una cuadra en carro). ' +
         'Mientras va la guía NO inventes giros ni digas «vas perfecto» o «ya llegaste» por tu cuenta: los pasos te llegan como PASO NUEVO DEL GPS y la llegada solo cuenta si el GPS la confirma (llego: true). «¿Voy bien?», «¿cuánto falta?», «¿ya llegué?» → llámala con donde: true y contesta solo con lo que responde. ' +
         'Un turno «...», ruido o silencio no es Juan hablando: skip_turn, sin repetir preguntas. ' +
+        '«Casa» sin dirección guardada responde necesita_casa: pregunta la dirección de su casa y vuelve a llamarla con guardar_casa. ' +
         'detener: true termina la guía. Úsala SOLO si la FICHA DE QUIEN LLAMA dice «ESTÁS EN LA APP DE ALMA».',
       parameters: { type: 'object', required: [], properties: {
         destino: s('A dónde va, con el nombre como lo dijo y la ciudad si ayuda (p. ej. «Parque Central, Antigua Guatemala»). Si Juan mandó un enlace de Google Maps o dice «la dirección / el enlace que te mandé por chat», pasa el enlace tal cual si lo ves; si no lo ves, pasa sus palabras («lo que te mandé por chat»): el Hub busca lo último que mandó.'),
         modo: { type: 'string', enum: ['caminando', 'carro', 'bici', 'bus'], description: 'Solo si Juan dijo cómo va (moto, Uber o taxi = carro).' },
         detener: { type: 'boolean', description: 'true para terminar la guía que va.' },
-        donde: { type: 'boolean', description: 'true para saber en qué paso va Juan, cuánto falta y si ya llegó (no cambia la guía).' } } } }
+        donde: { type: 'boolean', description: 'true para saber en qué paso va Juan, cuánto falta y si ya llegó (no cambia la guía).' },
+        guardar_casa: s('La dirección de su casa, solo si la acaba de decir (después de necesita_casa).') } } }
   ];
 }

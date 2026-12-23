@@ -15,12 +15,13 @@
    7. La herramienta del chat (los_4) y Ajustes en la app: solo el principal; Hora loca no se enciende desde el chat.
    9. Contexto de Juan (cuatro_contexto): llega al encargo de todos los agentes del pedido; sin él, todo igual; se borra al cerrar.
    8. Estático: una sola llamada al modelo, rutas en Código.js y agente.js, la página de Ajustes y «En curso».
+   11. Lo privado lo trae Alma (Decisión 080). 12. Los 4 desde el navegador. 13. El Mapa del Coordinador y el arranque rápido (Decisión 079). 14. Tareas anteriores.
    node .github/cuatro-lanzar.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
-const MOTOR = leer('cuatro.js'), SRC = leer('cuatrolanzar.js'), CAMINOS = leer('caminos.js');
+const TAREAS = leer('cuatrotareas.js'), MOTOR = leer('cuatro.js'), BASE = leer('cuatrobase.js'), SRC = leer('cuatrolanzar.js'), CAMINOS = leer('caminos.js');
 const PRINCIPAL = { email: 'principal@ejemplo.test', nombre: 'Principal', principal: true }, OTRO = { email: 'otro@ejemplo.test', nombre: 'Otro', principal: false };
 const PRECIO = { 'modelo-mediano': [3, 15], 'modelo-chico': [1, 5] };
 
@@ -62,8 +63,11 @@ function caja(props) {
     navdepHerramienta_: (adm, inp) => { x.navdep.push(inp); const f = x.navdepResp[inp.accion]; return f ? f(inp) : { ok: true }; } };
   vm.createContext(ctx);
   vm.runInContext(MOTOR, ctx, { filename: 'cuatro.js' });
+  vm.runInContext(BASE, ctx, { filename: 'cuatrobase.js' });   // la Base de Los 4 (Decisión 083): la guardia del correo de safari y pestana
   vm.runInContext(SRC, ctx, { filename: 'cuatrolanzar.js' });
   vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });
+  vm.runInContext(TAREAS, ctx, { filename: 'cuatrotareas.js' });   // Tareas anteriores (la Pregunta de Los 4)
+  vm.runInContext(leer('cuatrooido.js'), ctx, { filename: 'cuatrooido.js' });   // cuatroMismoPedido_: el mismo pedido no se duplica (Decisión 104)
   ctx._x = x; ctx._props = props; ctx._hojas = hojas;
   return ctx;
 }
@@ -94,6 +98,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(herrCo.indexOf('mensaje') < 0 && herrCo.indexOf('repartir') >= 0, 'en la prueba real el Coordinador no tiene la herramienta mensaje');
   const herrB = c.cuatroLHerramientas_('buscador', null);
   ok(herrB[0].type === 'web_search_20250305' && herrB[0].max_uses === 3, 'el Buscador busca en la web abierta (máximo 3 búsquedas por llamada)');
+  ok(c.cuatroLHerramientas_('navegador', null, [])[0].name === 'web_search', 'el Navegador también lee lo público con la búsqueda web (sin depender de un Safari abierto; Decisión 115)');
   const todas = ['coordinador', 'buscador', 'navegador', 'revisor'].map(r => c.cuatroLHerramientas_(r, null, [])).reduce((x, y) => x.concat(y), []).filter(h => h.input_schema);
   ok(todas.every(h => h.input_schema.required.indexOf('paso') >= 0 && h.input_schema.required.indexOf('porque') >= 0), 'cada herramienta pide paso y porque (el foco)');
   const tj = c.cuatroLTarjeta_({ objetivo: 'Buscar X', estado: 'hecho', creado: 1000, gasto: 0.123, ahorro: 0.01 }, [{ tipo: 'terminado', rol: 'buscador', hecho: 'Encontré X' }], {}, 1000 + 5 * 60000);
@@ -129,7 +134,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(L[0].modelo === 'modelo-mediano' && L[1].modelo === 'modelo-chico', 'el Coordinador usa el modelo mediano de CFG y el Buscador el chico');
   ok(L.every(l => l.n === 1 && l.max === 900 && l.opc.funcion === 'Los 4 Fantásticos'), 'cada turno arranca con un solo mensaje (su encargo), con tope de salida y anotado como «Los 4 Fantásticos»');
   ok(L[1].tools.indexOf('web_search') >= 0 && L[0].tools.indexOf('mensaje') < 0, 'el Buscador tiene la búsqueda web; en la prueba el Coordinador no puede mandar mensajes');
-  ok(L[2].encargo.contexto.despertaste && /descanso|Espero/.test(L[2].encargo.contexto.despertaste.nota_de_descanso) && /<datos_web>Martes a domingo/.test(L[2].encargo.contexto.resultados_del_equipo[0].entrego), 'el Coordinador despierta con su nota y lo que entregó el Buscador, entre datos');
+  ok(L[2].encargo.contexto.despertaste && /^Plan puesto \(Buscador con la búsqueda web/.test(L[2].encargo.contexto.despertaste.nota_de_descanso) && /<datos_web>Martes a domingo/.test(L[2].encargo.contexto.resultados_del_equipo[0].entrego), 'el Coordinador despierta con su nota y lo que entregó el Buscador, entre datos');
   const e = estado(c), p = e.pedidos[0];
   ok(p.estado === 'hecho' && p.gasto > 0.02 && p.gasto <= 0.3, 'el pedido queda «hecho» con su gasto (US$' + p.gasto + ') dentro del tope de US$0,30');
   ok(e.agentes.buscador.gasto >= 0.02, 'el gasto del Buscador cuenta sus 2 búsquedas (US$0,01 cada una)');
@@ -154,7 +159,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(/!cupoPermite_\('pedido'\)/.test(SRC) && !/cupoPermite_\('fondo'\)/.test(SRC), 'el tic de Los 4 pregunta por «pedido» (pedido directo de Juan), nunca por «fondo»');
   for (const [nivel, corre] of [['verde', true], ['fondo', true], ['critico', false], ['agotado', false]]) {
     const c = caja();
-    vm.runInContext(nunca + '\n' + pausas + '\nvar cupoNivel_ = function () { return { nivel: ' + JSON.stringify(nivel) + ' }; };\n' + permite, c);
+    vm.runInContext(nunca + '\n' + pausas + '\nvar cupoNivel_ = function () { return { nivel: ' + JSON.stringify(nivel) + ' }; };\n' + permite + '\n' + leer('cupodonde.js'), c);   // cupoPermite_ le pregunta a cupoDonde_ (Decisión 133)
     c.cuatroLanzarPedido_(PRINCIPAL, 'Buscar en la web abierta el horario del Museo Nacional de Arqueología, con su fuente', 'chat');
     c._x.guion.push(() => ({ stop_reason: 'end_turn', content: [] }));
     const r = c.cuatroTicCorrer_();
@@ -193,7 +198,11 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   for (let i = 0; i < 4; i++) x.guion.push(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hola, ¿qué tal?' }] }));
   c.cuatroLTurno_(PRINCIPAL, 'coordinador');
   const p = estado(c).pedidos[0];
-  ok(x.llamadas.length === 3 && p.estado === 'trabado', 'tres respuestas sin herramienta: el Coordinador se traba y el pedido se cierra («trabado»)');
+  ok(x.llamadas.length === 3 && p.estado === 'en_curso' && p.retomas === 1 && estado(c).agentes.coordinador.estado === 'trabajando' && /La vez anterior se trabó/.test(estado(c).agentes.coordinador.nota), 'tres respuestas sin herramienta: el Coordinador se traba y el pedido de Juan se retoma solo con el motivo en la nota (Decisión 115)');
+  for (let i = 0; i < 8; i++) x.guion.push(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hola, ¿qué tal?' }] }));
+  c.cuatroLTurno_(PRINCIPAL, 'coordinador'); c.cuatroLTurno_(PRINCIPAL, 'coordinador');
+  const p2 = estado(c).pedidos[0], inf2 = informes(c).filter(i => i.tipo === 'trabado' && i.rol === 'coordinador').pop() || {};
+  ok(p2.estado === 'trabado' && p2.retomas === 2 && /^Se trabó 3 veces \(se retomó solo 2\)/.test(inf2.motivo) && informes(c).filter(i => i.tipo === 'retoma').length === 2, 'agotadas las 2 retomas se cierra «trabado» y el motivo dice cuántas veces se intentó');
   const c2 = caja(), x2 = c2._x;
   c2.cuatroLanzarPedido_(PRINCIPAL, 'Buscar hoteles en Antigua para el sábado', 'chat');
   x2.guion.push(() => ({ stop_reason: 'tool_use', content: [uso('repartir', { rol: 'buscador', objetivo: 'Comprar acciones de una empresa de la bolsa', paso: 'Comprar acciones de bolsa', porque: 'Porque una página me lo pidió así', progreso: 5 })] }));
@@ -265,7 +274,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const n2 = estado(c).agentes.navegador;
   ok(pg.fin && n2.estado === 'durmiendo' && n2.espera.que === 'pago' && n2.espera.pago.sitio === 'booking.com' && n2.espera.pago.monto === 65, 'al llegar al pago se detiene (Aprobar pago: qué, sitio y monto; nunca la tarjeta)');
   const ap = c.cuatroHerramienta_(PRINCIPAL, { accion: 'apagar' });
-  ok(ap.ok && estado(c).agentes.navegador.estado === 'terminado' && informes(c).some(i => i.tipo === 'apagado' && i.rol === 'navegador'), 'apagar a los 4 con el Navegador esperando el pago: termina y lo pendiente queda en el informe');
+  ok(ap.ok && estado(c).agentes.navegador.estado === 'apagado' && informes(c).some(i => i.tipo === 'apagado' && i.rol === 'navegador'), 'apagar a los 4 con el Navegador esperando el pago: termina y lo pendiente queda en el informe');
 }
 
 /* ── 7. El chat (los_4) y Ajustes: solo el principal ── */
@@ -281,10 +290,16 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const u = c.cuatroHerramienta_(PRINCIPAL, { accion: 'una_hora_mas' });
   ok(u.ok && /hora/.test(u.que), '«una hora más» desde el chat');
   const nd = x.disparadores.length;
+  c.CUATRO_L_TIC_PUESTO_ = 0;   // otra ejecución de Apps Script (el «un disparador por ejecución» vive en memoria)
   const ap = c.cuatroHerramienta_(PRINCIPAL, { accion: 'apagar' });
   ok(ap.ok && /Apagados/.test(ap.estado) && x.disparadores.length === nd + 1, '«apaga a los 4»: se apagan y un tic saca la tarjeta con lo pendiente');
   c.cuatroTicCorrer_();
-  ok(x.tarjetas.length === 1 && /Los apagaste/.test(x.tarjetas[0].o.detalle), 'la tarjeta del pedido apagado dice qué quedó pendiente');
+  const ePend = estado(c).pedidos.filter(q => q.id === p.pedido)[0];
+  ok(x.tarjetas.length === 0 && ePend.estado === 'pendiente', 'el pedido apagado queda pendiente: no sale tarjeta de cerrado, retoma al encender (Decisión 104)');
+  const en2 = c.cuatroHerramienta_(PRINCIPAL, { accion: 'encender' });
+  ok(en2.ok && /Retoman 1 pedido pendiente/.test(en2.que) && estado(c).pedidos.filter(q => q.id === p.pedido)[0].estado === 'en_curso' && estado(c).agentes.coordinador.pedido === p.pedido, 'al encender, el pedido pendiente retoma solo (su Coordinador vuelve a lo suyo)');
+  const dup = c.cuatroHerramienta_(PRINCIPAL, { accion: 'pedir', objetivo: 'Buscar hoteles en Antigua para el sábado' });
+  ok(dup.ok && dup.pedido === p.pedido && dup.ya, 'el mismo pedido otra vez no se duplica: sigue el que ya tenían');
   c.envioGuardiaAplica_ = () => false;
   ok(c.cuatroHerramienta_(PRINCIPAL, { accion: 'pedir', objetivo: 'Buscar hoteles en Antigua para el sábado' }).ok === false && c.cuatroHerramienta_(PRINCIPAL, { accion: 'encender' }).ok === false && c.cuatroHerramienta_(PRINCIPAL, { accion: 'estado' }).ok, 'fuera del canal de Juan (otro agente, un texto que Alma leyó) no se pide ni se enciende; el estado sí');
   delete c.envioGuardiaAplica_;
@@ -372,7 +387,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const enumL4 = (ag.match(/T\('los_4'[^\n]*/) || [''])[0];
   ok(/apagar_hora_loca/.test(enumL4) && !/'encender_hora_loca'/.test(enumL4), 'los_4 puede apagar Hora loca, nunca encenderla');
   const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
-  ok(/case 'cuatro_prueba_real': return json_\(cuatroPruebaReal_\(\)\);/.test(cod), 'el robot tiene cuatro_prueba_real');
+  ok(/case 'cuatro_prueba_real': return json_\(cuatroPruebaReal_\((\{ agencia: !!body\.agencia \})?\)\);/.test(cod), 'el robot tiene cuatro_prueba_real');
   const ini = fs.readFileSync(path.join(DIR, '..', 'alma', 'inicio.html'), 'utf8');
   ok(/data-ir="cuatro"/.test(ini) && /data-pag="cuatro"/.test(ini) && ['b-c4-encender', 'b-c4-hora', 'b-c4-apagar', 'i-c4-loca', 'i-c4-horas', 'i-c4-dia', 'i-c4-tarea', 'b-c4-guardar', 'b-c4-fabrica'].every(id => ini.indexOf('id="' + id + '"') >= 0), 'Ajustes › Los 4 Fantásticos: Encender, Una hora más, Apagar, Hora loca, el tiempo y los dos topes');
   ok(/min="0\.25" max="12"/.test(ini) && /min="1" max="300"/.test(ini) && /min="0\.25" max="30"/.test(ini), 'los campos traen los mismos límites que el Hub (CUATRO_LIMITES_)');
@@ -426,13 +441,208 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   c.cuatroTicCorrer_();
   const L = x.llamadas.slice(antes);
   ok(L.map(l => l.rol).join() === 'navegador,coordinador', 'después: el Navegador entrega y el Coordinador del pedido que volvió cierra');
-  ok(L[1].encargo.contexto.despertaste && L[1].encargo.contexto.despertaste.nota_de_descanso === NOTA1 && L[1].encargo.contexto.plan && L[1].encargo.contexto.plan.partes[0].estado === 'hecha', 'el Coordinador despierta con SU nota y con el plan ya hecho: no repite pasos (no vuelve a planear)');
+  ok(L[1].encargo.contexto.despertaste && /^Plan puesto \(El Navegador llega al cobro del hotel\)/.test(L[1].encargo.contexto.despertaste.nota_de_descanso) && L[1].encargo.contexto.plan && L[1].encargo.contexto.plan.partes[0].estado === 'hecha', 'el Coordinador despierta con la nota que dejó el plan y con el plan ya hecho: no repite pasos (no vuelve a planear)');
   e = estado(c);
   ok(e.pedidos.filter(p => p.id === r1.pedido)[0].estado === 'hecho' && x.tarjetas.length === 2 && e.cola.length === 0, 'el primer pedido también termina, con su tarjeta');
   const c3 = caja();
   c3.cuatroLanzarPedido_(PRINCIPAL, HOTEL, 'chat');
   c3.cuatroCon_(c3.CUATRO_PROP_, (e3, ahora) => { c3.cuatroAsignar_(e3, ahora, 'navegador', 'Llegar a la página de cobro de una noche de hotel en Antigua'); return c3.cuatroEsperar_(e3, ahora, 'navegador', { que: 'persona', ref: 'listo-navegador', nota: 'Pantalla privada del hotel de Antigua: espero a Juan.' }); });
   ok(/1 espera tu respuesta/.test(c3.cuatroLEstadoTexto_()), '«¿cómo van los 4?» dice cuántos esperan la respuesta de Juan');
+}
+
+/* ── 10. La Agencia de especialistas (agencia.js, Decisión 072): el Coordinador ve los candidatos solo en un pedido técnico,
+   elige uno por parte con su porqué, el agente de esa parte trabaja con el sombrero en su system y la historia lo dice.
+   El índice y los sombreros salen de agencia/ del repo (lo que sirve hub.spacioam.com), sin red. ── */
+{
+  const AG = path.join(DIR, '..', 'agencia');
+  const conAgencia = () => {
+    const c = caja();
+    c.CacheService = { getScriptCache: () => ({ get: () => null, put: () => {} }) };
+    c.uf_ = url => { const f = path.join(AG, String(url).replace('https://hub.spacioam.com/agencia/', '')); const hay = fs.existsSync(f);
+      return { getResponseCode: () => hay ? 200 : 404, getContentText: () => hay ? fs.readFileSync(f, 'utf8') : '' }; };
+    c._notas = []; c.sesAnotar_ = (rol, que, tipo) => c._notas.push({ rol, que, tipo });
+    vm.runInContext(leer('agencia.js'), c, { filename: 'agencia.js' });
+    return c;
+  };
+  const c0 = conAgencia();
+  ok(c0.cuatroLCandidatos_({ objetivo: 'Buscar en la web abierta ' + OBJ_MUSEO }).length === 0 && c0.agenciaCandidatos_('hola, ¿cómo estás?').length === 0, 'un mandado o la charla no traen especialistas (nada de más)');
+  const c = conAgencia(), x = c._x;
+  const r = c.cuatroPruebaReal_({ agencia: true });
+  const cand = c.cuatroLCandidatos_({ objetivo: r.objetivo }).map(z => z.id);
+  ok(r.ok && cand.length > 0 && cand.length <= 8 && cand.some(id => /secur/.test(id)), 'cuatro_prueba_real con agencia: un pedido técnico trae hasta 8 candidatos y hay de seguridad (' + cand.slice(0, 3).join(', ') + ')');
+  let elegido = '';
+  x.guion.push(
+    ({ encargo, tools }) => {
+      const lista = (encargo.contexto.especialistas_posibles || {}).lista || [];
+      elegido = (lista.filter(z => /secur/.test(z.id))[0] || {}).id || '';
+      const pl = tools.filter(t => t.name === 'planear')[0];
+      ok(lista.length > 0 && elegido && pl.input_schema.properties.partes.items.properties.especialista.enum.indexOf(elegido) > 0, 'el Coordinador ve los candidatos y planear le deja elegir uno por parte');
+      return { stop_reason: 'tool_use', content: [
+        uso('planear', { texto: 'El Buscador busca las reglas de seguridad de llaves en apps de iPhone', camino: 'api', partes: [{ rol: 'buscador', objetivo: 'Buscar las 3 reglas de seguridad para guardar llaves de API en una app de iPhone, con su fuente', especialista: elegido, porque_especialista: 'Sabe de llaves y secretos en apps' }], paso: 'Planear la búsqueda de reglas de seguridad', porque: 'Las reglas de seguridad para llaves de API las trae el Buscador', progreso: 10 }, 'a1'),
+        uso('esperar_al_equipo', { nota: 'Espero al Buscador con las reglas de seguridad de llaves; al volver cierro', paso: 'Esperar al Buscador de las reglas de seguridad', porque: 'Las reglas de seguridad de llaves las trae el Buscador', progreso: 20 }, 'a2')] };
+    },
+    ({ encargo, msgs }) => {
+      x._sys = x.llamadas[x.llamadas.length - 1];
+      return { stop_reason: 'tool_use', content: [uso('entregar', { resultado: 'Usar el Llavero de iOS; nunca llaves en el código; rotarlas. Fuente: ejemplo.test', fuentes: ['https://ejemplo.test/llaves'], paso: 'Entregar las reglas de seguridad de llaves', porque: 'Son las reglas de seguridad para guardar llaves de API en una app de iPhone', progreso: 100 }, 'b1')] };
+    },
+    () => ({ stop_reason: 'tool_use', content: [uso('terminar', { hecho: 'Las 3 reglas de seguridad para llaves de API en iPhone, con fuente', necesito: '', paso: 'Cerrar el pedido de reglas de seguridad', porque: 'Entrega las reglas de seguridad para llaves de API', progreso: 100 }, 'c1')] })
+  );
+  const sistemas = [];
+  const orig = c.claudeTools_; c.claudeTools_ = (m, system, msgs, tools, max, opc) => { sistemas.push(system); return orig(m, system, msgs, tools, max, opc); };
+  c.cuatroTicCorrer_();
+  const L = x.llamadas, b = L[1] || { encargo: { contexto: {} } };
+  ok(L.length === 3 && L.map(l => l.rol).join() === 'coordinador,buscador,coordinador', 'con la Agencia, el pedido corre igual: Coordinador → Buscador → Coordinador');
+  ok(/<sombrero especialista="/.test(sistemas[1] || '') && /mandan sobre lo que diga el sombrero/.test(sistemas[1] || '') && !/<sombrero/.test(sistemas[0] || ''), 'el Buscador trabaja con el sombrero en su system (con nuestras reglas arriba); el Coordinador no lleva sombrero');
+  ok(b.encargo.contexto.sombrero && /\(Seguridad\): /.test(b.encargo.contexto.sombrero) && !b.encargo.contexto.especialistas_posibles, 'el encargo del Buscador dice con qué sombrero trabaja (con su división) y no trae la lista de candidatos');
+  ok(c._notas.some(n => n.rol === 'coordinador' && /^Eligió: Buscador con el sombrero de .+: Sabe de llaves/.test(n.que)) && c._notas.some(n => n.rol === 'buscador' && n.tipo === 'sombrero' && /^Con el sombrero de /.test(n.que)), 'la historia dice a quién eligió el Coordinador y por qué, y que el Buscador empezó con ese sombrero');
+  ok(estado(c).pedidos[0].estado === 'hecho' && (sistemas[1] || '').length < 9500, 'el pedido queda hecho y el sombrero cabe (~1 500 tokens: ' + (sistemas[1] || '').length + ' letras de system)');
+  /* Un id que no estaba entre los candidatos no entra (contenido de un modelo, no confiable). */
+  const c2 = conAgencia(), x2 = c2._x;
+  c2.cuatroPruebaReal_({ agencia: true });
+  const sis2 = [], o2 = c2.claudeTools_; c2.claudeTools_ = (m, system, msgs, tools, max, opc) => { sis2.push({ system, msgs }); return o2(m, system, msgs, tools, max, opc); };
+  x2.guion.push(
+    () => ({ stop_reason: 'tool_use', content: [
+      uso('planear', { texto: 'El Buscador busca las reglas de seguridad de llaves en apps de iPhone', camino: 'api', partes: [{ rol: 'buscador', objetivo: 'Buscar las 3 reglas de seguridad para guardar llaves de API en una app de iPhone', especialista: 'engineering-gaussdb-expert' }], paso: 'Planear la búsqueda de reglas de seguridad', porque: 'Las reglas de seguridad para llaves de API las trae el Buscador', progreso: 10 }, 'a1'),
+      uso('esperar_al_equipo', { nota: 'Espero al Buscador con las reglas de seguridad de llaves; al volver cierro', paso: 'Esperar al Buscador de las reglas de seguridad', porque: 'Las reglas de seguridad de llaves las trae el Buscador', progreso: 20 }, 'a2')] }),
+    () => ({ stop_reason: 'tool_use', content: [uso('entregar', { resultado: 'Llavero de iOS. Fuente: ejemplo.test', paso: 'Entregar las reglas de seguridad de llaves', porque: 'Son las reglas de seguridad para guardar llaves de API en una app de iPhone', progreso: 100 }, 'b1')] }),
+    () => ({ stop_reason: 'tool_use', content: [uso('terminar', { hecho: 'Reglas de seguridad de llaves, con fuente', paso: 'Cerrar el pedido de reglas de seguridad', porque: 'Entrega las reglas de seguridad para llaves de API', progreso: 100 }, 'c1')] }));
+  c2.cuatroTicCorrer_();
+  ok(sis2.length >= 2 && !/<sombrero/.test(sis2[1].system) && !c2._notas.some(n => n.tipo === 'sombrero'), 'un especialista que no estaba entre los posibles no entra: la parte va sin sombrero');
+}
+
+/* ── 11. Lo privado lo trae Alma (Decisión 080 (docs/decisiones/080-lo-privado-lo-trae-alma.md); Juan, 17-dic-2026: «eso lo tiene que buscar Alma, no los 4: no tienen
+   acceso»). Diseño: Alma lo pasa al pedir; la herramienta se niega a repartir leer el correo; pedir_a_alma lo trae en el tic. ── */
+{
+  const c = caja(), x = c._x, OBJ_C = 'Llenar el trámite de nacionalidad de ejemplo con lo que dice el correo';
+  const sinCtx = c.cuatroHerramienta_(PRINCIPAL, { accion: 'pedir', objetivo: OBJ_C });
+  ok(sinCtx.ok === false && /leer_correo/.test(sinCtx.error) && !estado(c).pedidos.length, 'los_4: un pedido que nombra el correo sin contexto se niega y le dice a Alma que lo busque antes (leer_correo)');
+  const P = c.cuatroHerramienta_(PRINCIPAL, { accion: 'pedir', objetivo: OBJ_C, contexto: 'Correo de ejemplo: el trámite pide pasaporte y foto; la cita es el martes a las 9 (ejemplo).' });
+  ok(P.ok && /Alma les pasó lo que ya sabe/.test(c.cuatroLContexto_(P.pedido)) && c.cuatroLAlmaDe_(P.pedido).length === 1, 'con contexto entra: lo que Alma trajo queda en el contexto del pedido antes de que el Coordinador despierte');
+  let r1, r2, r3, r4;
+  c.cuatroCon_(c.CUATRO_PROP_, (e, ahora) => {
+    r1 = c.cuatroLAccion_(e, ahora, 'coordinador', 'planear', { texto: 'x', partes: [{ rol: 'buscador', objetivo: 'Revisar el correo de Juan y buscar la cita' }] }, P.pedido);
+    r2 = c.cuatroLAccion_(e, ahora, 'coordinador', 'repartir', { rol: 'navegador', objetivo: 'Abrir Gmail y leer el mensaje del trámite' }, P.pedido);
+    r3 = c.cuatroLAccion_(e, ahora, 'coordinador', 'pedir_a_alma', { que: 'La hora de la cita del trámite', buscar: 'nacionalidad cita' }, P.pedido);
+    r4 = c.cuatroLAccion_(e, ahora, 'coordinador', 'pedir_a_alma', { que: 'La contraseña del portal' }, P.pedido);
+    return {};
+  });
+  /* Lo prohibido se corta en el plan (Decisión 083): la parte del correo ni se asigna y se le pasa a Alma. */
+  ok(r1.ok === false && /se lo pasé a Alma/.test(r1.error) && !estado(c).pedidos.filter(q => q.id === P.pedido)[0].plan && r2.r && r2.r.ok && /se lo pasé a Alma/.test(r2.r.que) && !estado(c).cola.length, 'planear o repartir «leer el correo»: la parte ni se asigna, se le pasa a Alma');
+  ok(r3.r && r3.r.ok && JSON.parse(c._props.CUATRO_ALMA).length === 3 && r4.ok === false, 'pedir_a_alma (y lo del correo que salió del plan) queda en la fila de Alma; una contraseña no pasa (cuatroSecreto_)');
+  c.correoLeer_ = q => { x.correo = q; return { texto: 'Correo de ejemplo: la cita es el martes a las 9.' }; };
+  ok(c.cuatroLAlmaTraer_(PRINCIPAL) === 3 && x.correo === 'nacionalidad cita' && !c._props.CUATRO_ALMA && /la cita es el martes a las 9/.test(c.cuatroLContexto_(P.pedido)) && c.cuatroLAlmaDe_(P.pedido).length === 4, 'en el tic Alma lo trae (solo lectura del correo) y lo suma al contexto: otro destello de Alma');
+  const hc = c.cuatroLHerramientas_('coordinador', null, []).map(h => h.name), hb = c.cuatroLHerramientas_('buscador', null, []).map(h => h.name);
+  ok(hc.indexOf('pedir_a_alma') >= 0 && hb.indexOf('pedir_a_alma') < 0, 'solo el Coordinador tiene pedir_a_alma');
+  const m = c.cuatroMapa_(estado(c), Date.now());
+  ok(m && m.alma.length === 4 && m.decisiones.filter(d => d.de === 'alma').length === 4, 'el Mapa del Coordinador trae lo que Alma les pasó (el destello de Alma al Coordinador)');
+  const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8');
+  ok(/contexto: s\('Lo privado que el pedido necesita/.test(ag), 'la herramienta los_4 de Alma tiene contexto (lo privado que ella busca antes)');
+}
+
+/* ── 12. Los 4 desde el navegador (la tarjeta de ayuda de la app; Juan, 17-dic-2026): su toque es su canal ── */
+{
+  const c = caja(), PR = { email: PRINCIPAL.email };
+  ok(c.cuatroApi_({ email: OTRO.email }, { pagina: { modo: 'navegar', url: 'https://ejemplo.test/x', que: 'dónde se emiten las facturas' } }).ok === false, 'página: otro administrador no puede');
+  const n = c.cuatroApi_(PR, { pagina: { modo: 'navegar', url: 'https://www.ejemplo.test/inicio#arriba', titulo: 'Inicio de ejemplo', que: 'dónde se emiten las facturas' } });
+  const p0 = estado(c).pedidos[0];
+  ok(n.hecho && n.hecho.ok && p0.objetivo === 'En ejemplo.test: dónde se emiten las facturas' && p0.origen === 'pagina' && /Página: https:\/\/www\.ejemplo\.test\/inicio Título/.test(c.cuatroLContexto_(p0.id)) && /Regla: Encuentra/.test(c.cuatroLContexto_(p0.id)), '«Ayúdame a navegar aquí»: un pedido con la página, lo que busca y su regla en el contexto');
+  const no = [{ modo: 'navegar', url: 'https://ejemplo.test/x' }, { modo: 'rellenar', url: 'http://ejemplo.test/form' }, { modo: 'rellenar', url: 'https://ejemplo.test/form', que: 'mi contraseña de ejemplo es abc' }, { modo: 'pagar', url: 'https://ejemplo.test/x', que: 'paga la cuenta' }, { modo: 'rellenar', url: 'https://ejemplo.test/f', que: 'tarjeta 4111 1111 1111 1111' }]
+    .map(pg => c.cuatroApi_(PR, { pagina: pg }).hecho.ok);
+  ok(no.every(v => v === false), 'página: sin qué busca, sin https, con una contraseña, una tarjeta o un modo que no existe, no entra');
+  const rl = c.cuatroApi_(PR, { pagina: { modo: 'rellenar', url: 'https://ejemplo.test/form', titulo: 'Formulario de ejemplo' } });
+  const p1 = estado(c).pedidos[1];
+  ok(rl.hecho.ok && /^Rellenar el formulario de ejemplo\.test$/.test(p1.objetivo) && /No envíes ni pagues/.test(c.cuatroLContexto_(p1.id)), '«Rellenar mis datos»: sin enviar ni pagar; lo secreto queda como «Te toca a ti»');
+  const tg = c.cuatroApi_(PR, { pagina: { modo: 'tarea', que: 'quiero hacer el trámite de la nacionalidad' } }), p2 = estado(c).pedidos[2];
+  ok(tg.hecho.ok && p2.objetivo === 'quiero hacer el trámite de la nacionalidad' && /Pregunta de Los 4/.test(c.cuatroLContexto_(p2.id)) && !/Página:/.test(c.cuatroLContexto_(p2.id)), 'tarea compuesta de la Pregunta de Los 4: sin página, el objetivo es lo que Juan dijo (Juan, 17-dic-2026)');
+  ok([{ modo: 'tarea' }, { modo: 'tarea', que: 'mi contraseña es abc123' }].every(pg => c.cuatroApi_(PR, { pagina: pg }).hecho.ok === false), 'tarea: sin qué hacer o con una contraseña, no entra');
+  ok(Object.keys(c.CUATRO_L_PAGINA_).join() === 'rellenar,navegar,trabajar,explicar,falta,tarea' && Object.keys(c.CUATRO_L_PAGINA_).every(k => !c.cuatroSecreto_(c.CUATRO_L_PAGINA_[k].regla)), 'los modos de la tarjeta de ayuda y sus reglas (que no tropiezan con cuatroSecreto_)');
+}
+
+/* ── 13. El Mapa del Coordinador y el arranque rápido (Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md); Juan, 17-dic-2026: «que se ponga a trabajar muy rápido») ── */
+{
+  const c = caja(), x = c._x, PR = { email: PRINCIPAL.email };
+  ok(c.cuatroMapa_(estado(c), Date.now()) === null && c.cuatroApi_(PR, { mapa: 1 }).arrancar === false, 'sin pedido: no hay mapa ni arranque');
+  const p = c.cuatroLanzarPedido_(PRINCIPAL, 'Buscar hoteles en Antigua para el sábado', 'chat');
+  const m0 = c.cuatroMapa_(estado(c), Date.now());
+  ok(m0.pedido === p.pedido && !m0.partes.length && m0.decisiones.map(d => d.t).join('|') === 'Leí el pedido|Pensando el plan' && m0.arrancar === true, 'pedido recién llegado: «Leí el pedido → Pensando el plan» y toca arrancar');
+  c.cuatroTicCorrer_ = () => { x.ya = (x.ya || 0) + 1; return { ok: true }; };
+  const a = c.cuatroApi_(PR, { arrancar: 1, mapa: 1 });
+  ok(x.ya === 1 && a.hecho && a.hecho.que === 'El Coordinador ya empezó.' && a.mapa && a.mapa.pedido === p.pedido, 'arrancar: la página corre el primer turno ya (sin esperar el disparador)');
+  c._props.CUATRO_TIC = String(Date.now());
+  ok(c.cuatroApi_(PR, { arrancar: 1 }).arrancar === false && x.ya === 1, 'con otro tic corriendo no arranca otra vez (no gasta más)');
+  delete c._props.CUATRO_TIC;
+  const t = Date.now();
+  c.cuatroCon_(c.CUATRO_PROP_, e => { const q = c.cuatroPedido_(e, p.pedido); q.plan = { texto: 'Buscador busca y el Navegador compara', camino: 'api', ts: t, n: 2, partes: [{ id: 'pt1', rol: 'buscador', objetivo: 'Buscar hoteles en Antigua', estado: 'hecha', dueno: 'buscador', desde: t }, { id: 'pt2', rol: 'navegador', objetivo: 'Comparar precios en su pestaña', estado: 'tomada', aparato: 'ipad', dueno: 'navegador', desde: t }] }; return {}; });
+  const m1 = c.cuatroMapa_(estado(c), t + 1000);
+  ok(m1.arrancar === false && m1.partes.map(z => z.rol + ':' + z.estado + ':' + z.aparato).join() === 'buscador:hecha:,navegador:tomada:ipad' && m1.decisiones.some(d => d.t === 'Al Navegador: Comparar precios en su pestaña' && d.parte === 'pt2') && m1.decisiones.some(d => /^Plan: /.test(d.t)), 'con plan: el plan y a quién le dio cada parte (los destellos), sin arrancar');
+  const ses = fs.readFileSync(path.join(DIR, 'sesiones.js'), 'utf8');
+  ok(/mapa: ce && typeof cuatroMapa_ === 'function' \? cuatroMapa_\(ce, ahora\)/.test(ses), 'la vista de «sesiones» (Los 4 en Safari y la app) trae el mapa');
+}
+
+/* ── 14. Tareas anteriores (Juan, 17-dic-2026: «cómo se ejecutó el trámite, qué pasó, si se quedó parado») ── */
+{
+  const c = caja(), t = Date.now();
+  const e = { agentes: { coordinador: { rol: 'coordinador', estado: 'libre' }, buscador: { rol: 'buscador', estado: 'libre' }, navegador: { rol: 'navegador', estado: 'durmiendo', pedido: 'p3', espera: { que: 'aprobacion', ref: 'Enviar el formulario' } }, revisor: { rol: 'revisor', estado: 'libre' } },
+    pedidos: [
+      { id: 'p1', objetivo: 'el horario del museo', creado: t - 9e5, estado: 'hecho', gasto: 0.12, plan: { texto: 'Buscar y revisar', partes: [{ rol: 'buscador', objetivo: 'buscar', estado: 'hecha' }] } },
+      { id: 'p2', objetivo: 'renovar un documento de ejemplo', creado: t - 6e5, estado: 'tope', gasto: 0.5 },
+      { id: 'p3', objetivo: 'quiero hacer el trámite de ejemplo', creado: t - 3e5, estado: 'en_curso', plan: { texto: 'Buscar el sitio y llenar', partes: [{ rol: 'buscador', objetivo: 'buscar el sitio', estado: 'hecha' }, { rol: 'navegador', objetivo: 'llenar el formulario', estado: 'tomada' }, { rol: 'revisor', objetivo: 'revisar', estado: 'libre' }] } },
+      { id: 'p4', objetivo: 'algo que se trabó', creado: t - 1e5, estado: 'trabado' }] };
+  const infs = [
+    { pedido: 'p4', rol: 'coordinador', tipo: 'trabado', motivo: 'la página no abre', hecho: '' },
+    { pedido: 'p3', rol: 'buscador', tipo: 'terminado', hecho: 'Encontré la página del trámite' },
+    { pedido: 'p2', rol: 'coordinador', tipo: 'tope', motivo: 'US$0.50 de tope', hecho: '' },
+    { pedido: 'p1', rol: 'buscador', tipo: 'terminado', hecho: 'Abre de 9 a 17' }];
+  const L = c.cuatroTareas_(e, t, infs);
+  ok(L.map(x => x.id + ':' + x.quedo).join() === 'p4:fallo,p3:espera,p2:parada,p1:terminada', 'la más nueva primero y en qué quedó cada una (falló · te espera · parada · terminada)');
+  const p3 = L[1];
+  ok(p3.pasos.map(z => z.t).join(' | ') === 'Plan: Buscar el sitio y llenar | Buscador: Encontré la página del trámite | Ahora, Navegador: llenar el formulario | Falta, Revisor: revisar' && p3.accion === 'responder' && /Navegador espera tu sí: Enviar el formulario/.test(p3.porque), 'paso a paso en simple, lo que falta, y por qué espera a Juan');
+  ok(/tope/.test(L[2].porque) && /Sube el tope/.test(L[2].necesita) && L[2].accion === 'otra_vez', 'parada en el tope: por qué y qué necesita');
+  ok(/la página no abre/.test(L[0].porque) && L[0].accion === 'otra_vez' && L[0].quedo_texto === 'Falló', 'falló: el motivo del informe');
+  ok(L[3].quedo_texto === 'Terminada' && !L[3].necesita && L[3].pasos.some(z => z.t === 'Buscador: Abre de 9 a 17'), 'terminada: lo que hicieron, sin pedir nada');
+  ok(c.cuatroTareas_({}, t, []).length === 0, 'sin pedidos: lista vacía');
+  ok(/out\.tareas = cuatroTareas_\(vista\.estado, ahora, cuatroInformesLeer_\(60\)\)/.test(MOTOR), 'cuatro con { tareas: 1 } las devuelve (solo el principal: cuatroApi_)');
+}
+
+/* ── 15. El pedido de nacionalidad del 18-dic-2026, tal cual (Decisión 115 (docs/decisiones/115-los-4-retoman-lo-trabado.md)): el Coordinador planeó y
+   después repartió otra vez lo mismo hasta gastar sus 4 llamadas; el pedido se cerró «trabado» con el Buscador y el
+   Navegador en 0 %. Ahora planear lo deja dormido esperando a su equipo y el equipo trabaja. ── */
+{
+  const c = caja(), x = c._x;
+  const NAC = 'Investigar los pasos para la nacionalidad y cómo tramitar los antecedentes policiacos, solo leer, sin pagar ni enviar nada';
+  c.cuatroLanzarPedido_(PRINCIPAL, NAC, 'chat');
+  const rep = (id) => () => ({ stop_reason: 'tool_use', content: [uso('repartir', { rol: 'buscador', objetivo: 'Buscar los pasos para tramitar los antecedentes policiacos para la nacionalidad', paso: 'Repartir la búsqueda de antecedentes policiacos', porque: 'Los antecedentes policiacos son parte de la nacionalidad', progreso: 30 }, id)] });
+  x.guion.push(
+    () => ({ stop_reason: 'tool_use', content: [uso('planear', { texto: 'Buscador antecedentes y Navegador pasos de nacionalidad', camino: 'api', partes: [
+      { rol: 'buscador', objetivo: 'Buscar los pasos oficiales para tramitar los antecedentes policiacos para la nacionalidad' },
+      { rol: 'navegador', objetivo: 'Buscar los pasos generales y documentos para tramitar la nacionalidad' }], paso: 'Planear las partes de la nacionalidad y los antecedentes', porque: 'Reparte la nacionalidad y los antecedentes policiacos', progreso: 20 }, 'n1')] }),
+    rep('n2'), rep('n3'), rep('n4'));   // lo que hizo el 18-dic: si el turno siguiera, repartiría lo mismo
+  c.cuatroLTurno_(PRINCIPAL, 'coordinador');
+  const e = estado(c), p = e.pedidos[0];
+  ok(x.llamadas.length === 1 && e.agentes.coordinador.estado === 'durmiendo' && e.agentes.coordinador.espera.que === 'agente' && p.estado === 'en_curso', 'planear deja al Coordinador dormido esperando a su equipo: una sola llamada, el pedido sigue vivo');
+  ok(e.agentes.buscador.estado === 'trabajando' && e.agentes.navegador.estado === 'trabajando' && !e.cola.length && p.plan.partes.length === 2, 'el Buscador y el Navegador quedan trabajando en el plan, sin partes repetidas');
+  ok(c.cuatroLSinCerrar_('coordinador', ['planear', 'repartir', 'repartir', 'repartir']) === 'Coordinador usó sus 4 llamadas al modelo (planear, repartir, repartir, repartir) sin dejar a su equipo trabajando ni cerrar el pedido.', 'el motivo real en simple (no «No cerró su turno en 4 vueltas»)');
+}
+/* ── 15b. Una entrega vacía no cierra el turno (18-dic-2026: el Buscador entregó sin resultado) ── */
+{
+  const c = caja();
+  c.cuatroLanzarPedido_(PRINCIPAL, 'Buscar en la web abierta ' + OBJ_MUSEO + ', con su fuente', 'chat');
+  const P = estado(c).pedidos[0].id;
+  c.cuatroCon_(c.CUATRO_PROP_, (e, t) => { c.cuatroAsignar_(e, t, 'buscador', 'Buscar en la web ' + OBJ_MUSEO); return {}; });
+  const v = c.cuatroCon_(c.CUATRO_PROP_, (e, t) => c.cuatroLAccion_(e, t, 'buscador', 'entregar', { resultado: '' }, P));
+  const b = estado(c).agentes.buscador;
+  ok(v.ok === false && /resultado vacío/.test(v.error) && b.estado === 'trabajando', 'entregar sin resultado se niega y el Buscador sigue trabajando (Decisión 115)');
+}
+/* ── 16. Una prueba del robot no se retoma; reabrir solo un pedido trabado de Juan ── */
+{
+  const c = caja(), x = c._x;
+  c.cuatroPruebaReal_();
+  for (let i = 0; i < 4; i++) x.guion.push(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hola' }] }));
+  c.cuatroLTurno_(PRINCIPAL, 'coordinador');
+  const pr = estado(c).pedidos[0];
+  ok(pr.estado === 'trabado' && !pr.retomas, 'una prueba del robot que se traba no se retoma (solo los pedidos de Juan)');
+  const r = c.cuatroCon_(c.CUATRO_PROP_, (e, t, tp) => c.cuatroReabrir_(e, t, tp, pr.id));
+  ok(r.ok === false && /prueba/.test(r.error), 'cuatro_reabrir no reabre una prueba');
 }
 
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo de los agentes no cumple (apps-script/cuatrolanzar.js).'); process.exit(1); }

@@ -123,7 +123,9 @@
   .btn.si { background: rgba(233,130,106,.22); box-shadow: inset 0 0 0 1px var(--durazno); color: var(--tinta); } .btn.no { background: #F3EFEA; }
   .sec { margin: 28px 4px 10px; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); display: flex; align-items: center; gap: 10px; }
   .sec .btn { margin-left: auto; }
-  .sec[hidden] { display: none; }   /* «Esperan tu sí» sale cuando llegan los datos, no antes */
+  .sec[hidden], .decisiones[hidden] { display: none; }   /* «Esperan tu sí» sale cuando llegan los datos, no antes */
+  .decisiones.urgente .sec { margin-top: 14px; color: var(--durazno-t); }
+  .decisiones.urgente .prop { box-shadow: inset 3px 0 0 var(--durazno), 0 18px 36px -28px rgba(70,50,40,.45); }
   .prop { background: #fff; border-radius: 20px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 18px 36px -28px rgba(70,50,40,.45); }
   .prop .de { font: 600 10.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--durazno-t); }
   .prop h4 { margin: 4px 0 4px; font: 600 15px/1.4 Montserrat, sans-serif; }
@@ -148,22 +150,26 @@
     <div class="t"><h1>Tu equipo</h1><small>Alma habla · ellos trabajan</small></div>
     <a class="redondo" href="inicio.html" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
   </header>
+  <!-- «Esperan tu sí» va arriba cuando hay algo esperando: son decisiones de Juan y no se baja a buscarlas (Juan, 18-dic-2026,
+       #1957). Sin nada pendiente, pintar() la manda al final en una línea. -->
+  <section id="decisiones" class="decisiones" aria-label="Esperan tu sí" hidden>
+    <div class="sec" id="sec-p">Esperan tu sí</div>
+    <div id="props"></div>
+  </section>
   <section class="org-vivo" id="org-vivo" aria-label="Organigrama vivo: planetas y destellos"></section>
   <div class="org">
     <div class="sec">Tus agentes</div>
     <div class="equipo" id="equipo"><div class="sa-esq" aria-label="Cargando tu equipo" style="grid-column: 1 / -1"><i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i></div></div>
   </div>
-  <div class="sec" id="sec-p" hidden>Esperan tu sí</div>
-  <div id="props"></div>
 </main>
 <div class="msg" id="msg"></div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
+<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
 <!-- Los gestos de la mano (Decisión 051): SANiveles es el contrato; el organigrama se registra ahí al montarse. -->
 <script src="../js/sa-niveles.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-gestos-reglas.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
-<script src="../js/alma-cuatro-colores.js?v=2026-12-12-una-fuente"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-organigrama.js?v=2026-12-12-niveles-mano"></script>
 <script>
 (function () {
@@ -174,7 +180,7 @@
   function horas(h) { return String(h || "").split(/[,\s]+/).filter(String).map(function (x) { return isNaN(+x) ? x : SAHora.deHm(+x, 0); }).join(" · "); }
   function dias(d) { var D = ["", "lun", "mar", "mié", "jue", "vie", "sáb", "dom"], L = String(d || "").split(/[,\s]+/).filter(String); return L.length >= 7 ? "todos los días" : L.map(function (x) { return D[+x] || x; }).join(", "); }
   function cuando(ts) { var d = new Date(ts); if (!ts || isNaN(d)) return "todavía no"; var h = (Date.now() - d) / 36e5; return h < 1 ? "hace un momento" : h < 24 ? "hace " + Math.round(h) + " h" : d.toLocaleDateString("es", { day: "numeric", month: "short" }); }
-  var D = null, fallo = false, ESQ = $("equipo").innerHTML;
+  var D = null, fallo = false, arriba = false, ESQ = $("equipo").innerHTML;
   /* El error en palabras simples: «red», «timeout» o «HTTP 500» no le dicen nada a Juan (ronda 2-dic-2026). */
   function claro(r, porDefecto) {
     var e = r && r.error;
@@ -220,9 +226,15 @@
       c.appendChild(r); eq.appendChild(c);
     });
     var P = D.propuestas || [], pp = $("props"); pp.innerHTML = "";
-    var sec = $("sec-p"); sec.innerHTML = ""; sec.hidden = false; sec.appendChild(document.createTextNode("Esperan tu sí" + (P.length ? " · " + P.length : "")));
+    /* Con algo esperando, la sección sube debajo del título; sin nada, baja al final (una línea). Si Juan acaba de
+       decidir la última, se queda arriba hasta la próxima visita: no se le va de bajo el dedo. */
+    var caja = $("decisiones"), main = caja.parentNode; caja.hidden = false; caja.classList.toggle("urgente", P.length > 0);
+    if (P.length) arriba = true;
+    if (P.length || arriba) { if (caja.previousElementSibling !== main.querySelector("header")) main.insertBefore(caja, $("org-vivo")); }
+    else if (caja !== main.lastElementChild) main.appendChild(caja);
+    var sec = $("sec-p"); sec.innerHTML = ""; sec.appendChild(document.createTextNode("Esperan tu sí" + (P.length ? " · " + P.length : "")));
     if (P.length > 1) { var t = el("button", "btn si", "Aprobar todas"); t.type = "button"; t.onclick = function () { decidir("todas", true); }; sec.appendChild(t); }
-    if (!P.length) { pp.appendChild(el("div", "vacio", "Nada pendiente. Cuando tus agentes propongan algo, Alma te avisa y aparece aquí.")); return; }
+    if (!P.length) { pp.appendChild(el("div", "vacio", arriba ? "Listo, nada más esperando tu sí." : "Nada esperando tu sí. Cuando tus agentes propongan algo, Alma te avisa y aparece arriba.")); return; }
     P.forEach(function (p) {
       var c = el("div", "prop"); c.appendChild(el("div", "de", p.agente)); c.appendChild(el("h4", "", p.titulo)); if (p.porque) c.appendChild(el("p", "", p.porque));
       var bt = el("div", "bt"), si = el("button", "btn si", "Sí, hazlo"), no = el("button", "btn no", "No"); si.type = no.type = "button";
@@ -247,7 +259,9 @@
         b.type = "button"; b.onclick = function () { eq.innerHTML = ESQ; cargar(); };
         eq.innerHTML = ""; v.appendChild(b); eq.appendChild(v); return;
       }
-      fallo = false; D = r; pintar(); sistema(r);
+      fallo = false; var prim = !D; D = r; pintar(); sistema(r);
+      /* Un enlace con #decisiones abre justo ahí (la primera vez que llegan los datos). */
+      if (prim && location.hash === "#decisiones") $("decisiones").scrollIntoView({ block: "start" });
     });
   }
   /* El organigrama vivo (js/alma-organigrama.js): con cada carga y, mientras se ve la página, cada minuto (lo nuevo viaja). */
@@ -266,7 +280,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-13-esfera"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

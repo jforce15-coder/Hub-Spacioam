@@ -1,7 +1,8 @@
 /* Música en el Kindle (apps-script/kindlemusica.js, kindle.js, musica.js; Juan, 28-nov-2026), con dobles: sin Spotify ni
    Google de verdad. El Kindle es el control remoto del Spotify Premium de Juan (Web API oficial). Revisa:
-   1. lista cerrada: solo play, pause, next, previous, transfer y playlist; lo demás (volumen, buscar, borrar…) se rechaza
-      sin llamar a Spotify, y transfer o playlist solo van a un dispositivo o una playlist que Spotify mostró;
+   1. lista cerrada: solo play, pause, next, previous, transfer, playlist y sugerida; lo demás (volumen, buscar, borrar…) se
+      rechaza sin llamar a Spotify, transfer o playlist solo van a un dispositivo o una playlist que Spotify mostró, y
+      sugerida solo pone una de MUSICA_SUGERIDAS_ por su número (Juan, 14-dic-2026: la música sugerida de Música);
    2. solo el administrador principal: en la app con su sesión verificada; en el Kindle, solo un Kindle vivo que él aprobó;
    3. los botones del Kindle llevan un boleto de un solo uso atado a ese Kindle: repetido, inventado, de otro Kindle o sin
       boleto no hace nada; el Kindle nunca ve ni manda un id de Spotify;
@@ -65,6 +66,7 @@ function caja(o) {
       if (m === 'get' && ruta === '/me/player/devices') return resp(200, { devices: lista });
       if (m === 'get' && ruta === '/me/player') return player ? resp(200, player) : resp(204);
       if (m === 'get' && ruta.indexOf('/me/playlists') === 0) return resp(200, PLAYLISTS);
+      if (m === 'get' && ruta.indexOf('/search?') === 0) return resp(200, { tracks: { items: o.sinPista ? [] : [{ uri: 'spotify:track:4uLU6hMCjMI75M1A2tKUQC', name: 'Cissy Strut' }] } });
       if (m === 'put' && ruta.indexOf('/me/player/pause') === 0) { if (player) player.is_playing = false; return resp(204); }
       if (m === 'put' && ruta.indexOf('/me/player/play') === 0) { if (player) player.is_playing = true; return resp(204); }
       if (m === 'put' && ruta === '/me/player') { const d = lista.find(x => x.id === cuerpo.device_ids[0]); if (d && player) player.device = d; return resp(204); }
@@ -90,7 +92,7 @@ const hub = (c, fn, ses, b) => c.run(fn + '(SES_, B_)', { SES_: ses, B_: b });
 
 /* 1 · Lista cerrada */
 { const c = caja();
-  ok(JSON.stringify(c.run('MUSICA_CONTROLES_')) === JSON.stringify(['play', 'pause', 'next', 'previous', 'transfer', 'playlist']), '1 · la lista de controles es exactamente play, pause, next, previous, transfer y playlist');
+  ok(JSON.stringify(c.run('MUSICA_CONTROLES_')) === JSON.stringify(['play', 'pause', 'next', 'previous', 'transfer', 'playlist', 'sugerida']), '1 · la lista de controles es exactamente play, pause, next, previous, transfer, playlist y sugerida');
   for (const x of ['volume', 'seek', 'shuffle', 'repeat', 'queue', 'search', 'delete', 'unfollow', '', 'PLAY', 'play ', '__proto__', 'toString']) {
     const antes = c.llamadas.length, r = c.run('musicaControl_(I_)', { I_: { control: x } });
     ok(r.ok === false && c.llamadas.length === antes, '1 · «' + x + '» se rechaza sin llamar a Spotify');
@@ -106,6 +108,16 @@ const hub = (c, fn, ses, b) => c.run(fn + '(SES_, B_)', { SES_: ses, B_: b });
   ok(r6.ok && c2.ordenes().some(x => x.ruta === '/me/player/play?device_id=' + encodeURIComponent(TEL.id) && x.cuerpo.context_uri === PLAYLISTS.items[0].uri), '1 · playlist: la empieza en el dispositivo que suena');
   const c3 = caja(); c3.run('musicaControl_(I_)', { I_: { control: 'next' } }); c3.run('musicaControl_(I_)', { I_: { control: 'previous' } }); c3.run('musicaControl_(I_)', { I_: { control: 'pause' } });
   ok(c3.ordenes().map(x => x.m + ' ' + x.ruta.split('?')[0]).join(',') === 'post /me/player/next,post /me/player/previous,put /me/player/pause' && Number(c3.props.SPOTIFY_PAUSA_ALMA) > 0, '1 · next, previous y pause van a su endpoint (y la pausa de Juan no la retoma «La música vuelve»)');
+  const c5 = caja(), n5 = c5.run('MUSICA_SUGERIDAS_.length');
+  for (const x of [undefined, '', '-1', String(n5), '1.5', '__proto__', 'Cissy Strut', 'spotify:track:4uLU6hMCjMI75M1A2tKUQC']) {
+    const antes = c5.llamadas.length, r = c5.run('musicaControl_(I_)', { I_: { control: 'sugerida', sugerida: x } });
+    ok(r.ok === false && c5.llamadas.length === antes, '1 · sugerida «' + x + '» (fuera de la lista cerrada) se rechaza sin llamar a Spotify');
+  }
+  const r8 = c5.run('musicaControl_(I_)', { I_: { control: 'sugerida', sugerida: 0 } }), bus = c5.llamadas.find(x => x.ruta.indexOf('/search?') === 0);
+  ok(r8.ok && bus && /Cissy%20Strut/.test(bus.ruta) && c5.ordenes().some(x => x.ruta === '/me/player/play?device_id=' + encodeURIComponent(TEL.id) && x.cuerpo.uris[0] === 'spotify:track:4uLU6hMCjMI75M1A2tKUQC' && !x.cuerpo.context_uri),
+    '1 · sugerida 0: busca esa canción de la lista y la pone en el dispositivo que suena');
+  const c6 = caja({ sinPista: true }), r9 = c6.run('musicaControl_(I_)', { I_: { control: 'sugerida', sugerida: 1 } });
+  ok(!r9.ok && /Otra/.test(r9.error) && !c6.ordenes().length, '1 · si Spotify no la encuentra, lo dice y no pone nada');
   const c4 = caja({ premium: true }); const r7 = c4.run('musicaControl_(I_)', { I_: { control: 'next' } });
   ok(!r7.ok && /Premium/.test(r7.error), '1 · si Spotify pide Premium, lo dice claro'); }
 

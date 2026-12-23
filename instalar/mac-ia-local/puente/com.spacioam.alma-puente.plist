@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Puente de escritorio (Decisión 085). Plantilla: el pack 03 cambia __PYTHON__ y __HOME__ y lo deja en ~/Library/LaunchAgents. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.spacioam.alma-puente</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__PYTHON__</string>
+    <string>-I</string>
+    <string>__HOME__/Library/Application Support/Alma/alma-puente.py</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>WorkingDirectory</key><string>__HOME__/Library/Application Support/Alma</string>
+  <key>StandardOutPath</key><string>__HOME__/Library/Logs/Alma/puente-salida.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/Alma/puente-salida.log</string>
+</dict>
+</plist>

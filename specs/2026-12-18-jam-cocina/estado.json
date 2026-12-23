@@ -1,0 +1,14 @@
+{
+  "kit": "construir",
+  "nombre": "jam-cocina",
+  "abierto": "2026-12-18",
+  "fase": "construir",
+  "hechas": {
+    "recibir": "2026-12-18",
+    "especificar": "2026-12-18",
+    "tareas": "2026-12-18"
+  },
+  "veredicto": null,
+  "prs": [1904],
+  "registro": "pjmxnmkplf980"
+}

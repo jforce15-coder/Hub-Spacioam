@@ -17,6 +17,18 @@
       en general): AlmaIslaReglas.avisoDe deja cualquier aviso en una línea (sin saltos, con tope), con hasta 2 botones,
       un color seguro y el adjunto válido; la misma regla del alto vale para él (botones, fijo o estado no lo hacen alto);
       js/alma-isla.js expone avisar, estado y quitar, y la respuesta va a responder(valor) y al evento «alma-isla-respuesta».
+   7. Alma vive en la isla (Decisión 059, docs/decisiones/059-alma-vive-en-la-isla.md; Juan, 14-dic-2026): tres tamaños
+      (escucha, acompaña, aviso), los tres de UNA línea; escucha es del tamaño de la isla (la roca a su lado y un pulso),
+      acompaña crece poco hacia los lados, nunca alto (ni con un adjunto); la roca va junto a la isla de la cámara, nunca
+      encima; con Alma escuchando no se esconde la hora; sa-nav la manda a la isla al minimizarse y la saca al tocarla; la
+      app (Alma/AlmaEnIslaReglas.swift) usa los mismos números. Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md)
+   10. La Isla simulada (Decisión 069): isla() dice «verdad» o «simulada»; la simulada, arriba al centro en el iPad, el
+      iPhone con muesca y acostado; el morph elástico (elastica) termina exacto en la barrita y, con reducir movimiento, va
+      directo; la guardia la devuelve. Decisión 069 (docs/decisiones/069-isla-simulada.md)
+   11. O Los 4 o el texto (Decisión 142): queSeVe decide una sola cosa (texto, los4 o nada); js/alma-isla.js la pone en
+      data-ve desde una sola función (verQue) y su CSS esconde a Los 4 con «texto» y el texto con todo lo demás; tapada por
+      una pantalla de la app, nada. La hora de iOS sale de UNA cuenta (horaVisible) y se vuelve a mandar al volver a la página.
+      Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md)
    Uso: node .github/isla-reglas.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -54,8 +66,10 @@ const lineasIpad = [{ linea: 60 }, { linea: 260 }, { linea: 5000 }, {}];
 [padV, padH, pad20].forEach((ap) => {
   const n = 'iPad ' + ap.ancho + ' (barra ' + ap.arriba + ')';
   const fs1 = lineasIpad.map((m) => REG.forma(AV(), ap, m));
-  ok(fs1.every((f) => f.h === ap.isla.h && f.y >= 0 && f.y + f.h <= ap.arriba), '2 · ' + n + ': un aviso de texto cabe en la franja de la barra de estado sin pasarse');
-  ok(fs1.every((f) => f.x >= REG.IPAD.izq - 0.01 && f.x + f.w <= ap.ancho - REG.IPAD.der + 0.01), '2 · ' + n + ': crece hacia los lados sin tapar la hora ni la batería de iOS');
+  /* Decisión 108 (docs/decisiones/108-el-aviso-del-ipad-debajo-de-la-hora.md): con un aviso, la forma baja debajo de la
+     barra de estado, pegada a la isla; así nunca tapa la hora (ni «◀ TestFlight», la fecha o la batería) */
+  ok(fs1.every((f) => f.h === ap.isla.h && f.y >= ap.arriba + 1 && f.y <= ap.arriba + REG.IPAD.bajo + 0.01), '2 · ' + n + ': un aviso de texto va debajo de la barra de estado, pegado a la isla (nunca en la franja de la hora)');
+  ok(fs1.every((f) => f.x >= REG.IPAD.izq - 0.01 && f.x + f.w <= ap.ancho - REG.IPAD.der + 0.01) && REG.forma(null, ap).y === ap.isla.y, '2 · ' + n + ': crece hacia los lados sin llegar al título ni a los botones de la página; plegada sigue en la franja (Decisión 087, Decisión 108)');
   ok(REG.forma(AV({ adjunto: IMG }), ap, lineasIpad[0]).h === ap.isla.h + REG.ALTO_ADJUNTO.ipad && REG.forma(AV({ adjunto: ARCH }), ap, lineasIpad[0]).h === ap.isla.h + REG.ALTO_ADJUNTO.ipad, '2 · ' + n + ': con imagen o archivo, alta');
 });
 /* nada más que un adjunto válido hace alto un aviso */
@@ -71,10 +85,11 @@ ok(REG.adjuntoDe({ tipo: 'imagen', url: 'data:image/png;base64,AAAA' }) && !REG.
 /* 3 · la página no pone altos por su cuenta */
 const ISLA = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
 const asign = [...ISLA.matchAll(/\.style\.height = ([^;]+);/g)].map((m) => m[1]);
-ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h) o del alto de la isla (I.h): ' + asign.join(' · '));
+ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b|\brc\.d\b|\bfi\.toque\.h\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h), del alto de la isla (I.h), del diámetro de la roca de Alma (rocaEn, rc.d) o de la zona del toque de la fila (fila().toque, 44 pt o más; Decisión 087): ' + asign.join(' · '));
 ok(!/\.i4-f \{[^}]*\bheight:/.test(ISLA) && !/\.i4-f[^{]*\{[^}]*min-height/.test(ISLA), '3 · el CSS no le da alto a la forma (.i4-f): lo pone forma()');
-ok([...ISLA.matchAll(/(?<!function )ponerForma\(([^;]+)\);/g)].every((m) => /^(REG\.forma\(|llenarLinea\()/.test(m[1])), '3 · ponerForma solo recibe lo que devuelve REG.forma');
-ok(/hora\(false\)/.test(ISLA) && /accion: "isla", hora: visible/.test(ISLA) && /S\.ap\.tipo === "iphone"\) hora\(false\)/.test(ISLA), '3 · en el iPhone la app esconde la hora de iOS mientras la isla crece (Puente «isla»), nunca en el iPad');
+ok([...ISLA.matchAll(/(?<!function )ponerForma\(([^;]+)\);/g)].every((m) => /^(REG\.forma\(|REG\.formaReposo\(|reposoForma\(\)|llenarLinea\()/.test(m[1]) || /^S\.actual \? REG\.forma\([^:]+ : (REG\.formaReposo\(|reposoForma\(\))/.test(m[1])), '3 · ponerForma solo recibe lo que devuelve REG.forma (o la forma de reposo: REG.formaReposo, la isla grande de Los 4 al terminar, Decisión 062, o REG.fila, Decisión 077)');
+ok(/function reposoForma\(\) \{ var f = filaAhora\(\); return f \? f\.forma : REG\.formaReposo\(S\.rep\.estado, S\.ap\); \}/.test(ISLA) && /function filaAhora\(\) \{ return S\.fila && S\.ap \? \([^;]*REG\.filaJunto\(S\.ap, S\.fo\) : REG\.fila\(S\.ap\)\) : null; \}/.test(ISLA), '3 · la forma de reposo sale de REG.fila (Los 4 a la vista, Decisión 077) o de REG.formaReposo: nada más');
+ok(/accion: "isla", hora: visible/.test(ISLA) && /hora\(REG\.horaVisible\(\{/.test(ISLA) && /R\.horaVisible = function[\s\S]{0,400}R\.escondeHora\(o\.aviso, ap\)/.test(fs.readFileSync(path.join(R, 'js/alma-isla-reglas.js'), 'utf8')), '3 · en el iPhone la app esconde la hora de iOS mientras la isla crece (Puente «isla»), nunca en el iPad');
 ok(/SANav\.rocaMs/.test(ISLA) && /prefers-reduced-motion: reduce/.test(ISLA), '3 · los tiempos pasan por el ritmo de Alma y con «reducir movimiento» no hay transiciones');
 ok(!/requestAnimationFrame|setInterval/.test(ISLA), '3 · sin bucles propios: el movimiento es CSS');
 
@@ -116,5 +131,165 @@ ok(altosOtro === 0 && REG.forma(conImg, tel, medidas[0]).h === tel.isla.h + REG.
 ok(/avisar: function \(x\)/.test(ISLA) && /estado: function \(x\)/.test(ISLA) && /quitar: quitar/.test(ISLA) && /var a = REG\.avisoDe\(x\)/.test(ISLA), '6 · js/alma-isla.js expone AlmaIsla.avisar, estado y quitar, y todo aviso de fuera pasa por REG.avisoDe');
 ok(/"alma-isla-respuesta"/.test(ISLA) && /a\.responder\(b\.valor\)/.test(ISLA), '6 · la respuesta de un botón va a responder(valor) y al evento «alma-isla-respuesta»');
 
+/* 7 · Alma vive en la isla (Decisión 059) */
+const ALMA = (t, o) => REG.avisoDe(Object.assign({ id: 'alma', alma: t, quien: 'Alma', texto: 'Leyendo contigo' }, o || {}));
+ok(REG.TAMANOS.join() === 'escucha,acompana,aviso' && REG.tamanoDe({ alma: 'acompaña' }) === 'acompana' && REG.tamanoDe({ alma: 'gigante' }) === '', '7 · tres tamaños con nombre: escucha, acompaña y aviso (nada más)');
+ok(REG.avisoDe({ alma: 'escucha' }) && REG.avisoDe({ alma: 'escucha' }).alma === 'escucha', '7 · Alma escuchando no necesita texto');
+const textos = [{ der: 0, linea: 0 }, { der: 60, linea: 60 }, { der: 5000, linea: 5000 }, {}];
+let altosAlma = 0, fueraAlma = 0;
+[tel, pro, padV, padH, pad20].forEach((ap) => ['escucha', 'acompana'].forEach((t) => textos.forEach((m) => [null, IMG, ARCH].forEach((adj) => {
+  const f = REG.forma(ALMA(t, { adjunto: adj, texto: 'y'.repeat(300) }), ap, m);
+  if (f.h !== ap.isla.h || f.y !== ap.isla.y || f.adjunto) altosAlma++;
+  if (ap.tipo === 'iphone' ? (f.x < REG.MARGEN - 0.01 || f.x + f.w > ap.ancho - REG.MARGEN + 0.01) : (f.x < REG.IPAD.izq - 0.01 || f.x + f.w > ap.ancho - REG.IPAD.der + 0.01)) fueraAlma++;
+}))));
+ok(altosAlma === 0, '7 · Alma en la isla es SIEMPRE de una línea, del alto de la isla: ni texto largo ni una imagen la hacen alta (' + altosAlma + ')');
+ok(fueraAlma === 0, '7 · nunca se sale de la pantalla (iPhone) ni de la franja libre (iPad: ni la hora ni la batería) (' + fueraAlma + ')');
+[tel, pro].forEach((ap) => {
+  const e = REG.forma(ALMA('escucha'), ap, { der: 500 }), a0 = REG.forma(ALMA('acompana'), ap, { der: 0 }), a1 = REG.forma(ALMA('acompana'), ap, { der: 84 }), a2 = REG.forma(ALMA('acompana'), ap, { der: 900 });
+  ok(e.w === ap.isla.w + 2 * REG.ALMA.lado.escucha && e.w <= ap.isla.w + 2 * 44 && Math.abs(e.x + e.w / 2 - ap.ancho / 2) < 0.01, '7 · iPhone: escucha es pequeñita, del tamaño de la isla más la roca (' + e.w + ' de ancho), centrada, por largo que sea el texto');
+  ok(a0.w === e.w && a1.w > e.w && a2.w === ap.isla.w + 2 * REG.ALMA.lado.acompana && a2.w <= ap.ancho - 2 * REG.MARGEN, '7 · iPhone: acompaña crece poco hacia los lados (hasta ' + a2.w + '), nunca más que su tope');
+  const rc = REG.rocaEn(e, ap);
+  ok(rc.d === REG.ALMA.roca.iphone && rc.x + rc.d / 2 <= ap.isla.x - REG.PEGADO + 0.01 && rc.x - rc.d / 2 >= e.x && Math.abs(rc.y - (ap.isla.y + ap.isla.h / 2)) < 0.01, '7 · iPhone: la roca va a la izquierda de la isla de la cámara, dentro de la forma, nunca encima de la cámara');
+  ok(!REG.escondeHora(ALMA('escucha'), ap) && REG.escondeHora(ALMA('acompana'), ap) && REG.escondeHora(REG.avisoDe({ quien: 'x', texto: 'y' }), ap), '7 · iPhone: con Alma escuchando la hora de iOS se queda; acompañando o con un aviso, se esconde');
+});
+[padV, padH].forEach((ap) => {
+  const e = REG.forma(ALMA('escucha'), ap, {}), a2 = REG.forma(ALMA('acompana'), ap, { linea: 900 }), rc = REG.rocaEn(e, ap);
+  ok(e.w === ap.isla.w && a2.w > e.w && a2.w <= REG.ALMA.ipad.acompana, '7 · iPad: escucha es la isla misma (' + e.w + '); acompaña crece poco (hasta ' + a2.w + ')');
+  ok(rc.d === REG.ALMA.roca.ipad && rc.d <= ap.isla.h && rc.x - rc.d / 2 >= e.x && !REG.escondeHora(ALMA('acompana'), ap), '7 · iPad: la roca cabe dentro de su isla y la hora nunca se esconde');
+});
+ok(/function llenarAlma\(a\)/.test(ISLA) && /REG\.rocaEn\(fo, ap\)/.test(ISLA) && /SANav\.roca\(ro\.firstChild/.test(ISLA) && /typeof S\.actual\.tocar === "function"/.test(ISLA) && /lugarAlma: function/.test(ISLA), '7 · js/alma-isla.js pinta a Alma con su forma, pone su roca donde dice rocaEn (la de SANav.roca: una sola roca) y tocarla llama a tocar()');
+const NAV = fs.readFileSync(path.join(R, 'js/sa-nav.js'), 'utf8');
+ok(/function islaAlma\(\)/.test(NAV) && /alma: "escucha"/.test(NAV) && /var il = islaLugar\(\); AL\.aIsla = !!il;/.test(NAV) && /deIsla = AL\.enIsla \? islaLugar\(\) : null/.test(NAV) && /stoneDrag \|\| AL\.aIsla \?/.test(NAV), '7 · sa-nav: minimizada viaja a la isla y se queda escuchando; tocarla la saca de ahí (almaOpen); al viajar no la encaja el área segura');
+ok(/if \(il && RM\)/.test(NAV) && /"alma-isla-lleno"/.test(NAV) && /enIsla: function \(on\)/.test(NAV), '7 · sa-nav: con «reducir movimiento» sin viaje; la roca que viajó se esconde cuando la de la isla ya se ve; SANav.enIsla para la isla de la app');
+const SW = path.join(R, '..', 'alma-app', 'Alma', 'AlmaEnIslaReglas.swift');
+if (fs.existsSync(SW)) {
+  const sw = fs.readFileSync(SW, 'utf8');
+  ok(/escucha: CGFloat = 40/.test(sw) && /acompana: CGFloat = 108/.test(sw) && /ipadAcompana: CGFloat = 240/.test(sw), '7 · alma-app usa los mismos tamaños (AlmaEnIslaReglas.swift)');
+}
+
+/* 8 · La isla de una página sin isla de verdad (Decisión 060, docs/decisiones/060-sala-enlace-reunion-isla.md; Juan,
+   15-dic-2026: «dijimos que iba en el Island Bar hasta arriba; también debería aparecer así en el iPad»): la Sala de Alma
+   en Safari pinta su isla arriba al centro con forma(); una línea, chica escuchando y un poco más ancha con la nota.
+   Decisión 060 (docs/decisiones/060-sala-enlace-reunion-isla.md) */
+const vTel = REG.virtual({ ancho: 390, arriba: 0 }), vPad = REG.virtual({ ancho: 820, arriba: 24 });
+ok(vTel && vTel.virtual && vTel.tipo === 'iphone' && vTel.isla.h === REG.ISLA.h && vTel.isla.y === REG.VIRTUAL.y && vPad && vPad.tipo === 'ipad' && vPad.isla.y === 24 + REG.VIRTUAL.y, '8 · isla virtual: iPhone con el alto de la isla de verdad, iPad con la suya, debajo de la barra de estado');
+ok(REG.virtual({ ancho: 0 }) === null, '8 · sin ancho, sin isla virtual');
+[vTel, vPad].forEach((ap) => {
+  const n = ap.tipo === 'iphone' ? 'iPhone' : 'iPad';
+  const e = REG.forma(ALMA('escucha'), ap, { linea: 900 }), a0 = REG.forma(ALMA('acompana'), ap, { linea: 10 }), a2 = REG.forma(ALMA('acompana'), ap, { linea: 5000 }), rc = REG.rocaEn(a2, ap);
+  ok([e, a0, a2].every((f) => f.h === ap.isla.h && f.y === ap.isla.y && Math.abs(f.x + f.w / 2 - ap.ancho / 2) < 0.01), '8 · ' + n + ' virtual: siempre una línea, arriba al centro');
+  ok(e.w === ap.isla.w && a2.w > e.w && a2.w <= ap.ancho - 2 * REG.MARGEN && a2.w <= (ap.tipo === 'iphone' ? ap.isla.w + 2 * REG.ALMA.lado.acompana : REG.ALMA.ipad.acompana), '8 · ' + n + ' virtual: escucha del tamaño de la isla (' + e.w + '); con la nota crece poco (hasta ' + a2.w.toFixed(0) + ')');
+  ok(rc.x - rc.d / 2 >= a2.x && rc.x + rc.d / 2 <= a2.x + a2.w && rc.d <= ap.isla.h && !REG.escondeHora(ALMA('acompana'), ap), '8 · ' + n + ' virtual: la roca va adentro, a la izquierda; la hora no se esconde');
+});
+const SALA = fs.readFileSync(path.join(R, 'sala/index.html'), 'utf8');
+ok(/REG\.virtual\(/.test(SALA) && /REG\.forma\(/.test(SALA) && /REG\.rocaEn\(/.test(SALA) && /AlmaIsla\.estado\(/.test(SALA) && !/id="tira"/.test(SALA), '8 · la Sala de Alma usa la isla (la de la app si vive ahí; si no, la virtual con forma) y ya no la franja de arriba');
+
+/* 9 · Nunca dos islas (Decisión 061, docs/decisiones/061-nunca-dos-islas.md; Juan, 15-dic-2026: en el iPhone la isla
+   virtual de la Sala quedaba justo debajo de la Dynamic Island, «no se ve bien»): en el iPhone en el navegador no hay
+   píldora (la nota va en la fila de «En vivo»); desde inicio con isla, la forma va encima de la de verdad y solo crece con
+   una nota; iPad y computadora, la virtual. Y la Sala se ve completa: metas de inicio, manifiesto sin start_url, primer
+   toque y botón donde se puede, aviso en el iPhone.
+   Decisión 061 (docs/decisiones/061-nunca-dos-islas.md) */
+const D = (o) => REG.dondeVaLaIsla(o);
+ok(D({ esIphone: true, standalone: false, tieneIsla: true }) === 'fila-superior' && D({ esIphone: true, standalone: false, tieneIsla: false }) === 'fila-superior', '9 · iPhone en una pestaña del navegador (con o sin isla): fila superior, sin píldora');
+ok(D({ esIphone: true, standalone: true, tieneIsla: true }) === 'sobre-la-real' && D({ esIphone: true, standalone: true, tieneIsla: true, acostado: true }) === 'fila-superior', '9 · iPhone con isla desde inicio: sobre la de verdad; acostado, fila superior');
+ok(D({ esIphone: true, standalone: true, tieneIsla: false }) === 'fila-superior', '9 · iPhone con muesca o sin isla desde inicio: fila superior');
+ok(D({ esIphone: false, standalone: false }) === 'virtual' && D({ esIphone: false, standalone: true, tieneIsla: true }) === 'virtual' && D() === 'virtual', '9 · iPad y computadora: la virtual, como siempre');
+ok([[393, 852], [852, 393], [430, 932], [402, 874], [440, 956]].every((p) => REG.tieneIslaReal({ ancho: p[0], alto: p[1] })) && ![[390, 844], [375, 812], [414, 896], [375, 667], [1024, 1366], [0, 0]].some((p) => REG.tieneIslaReal({ ancho: p[0], alto: p[1] })), '9 · tieneIslaReal: las pantallas con Dynamic Island sí (de pie o acostadas); las de muesca, botón de inicio, iPad, no');
+const real = REG.aparato({ ancho: 393, alto: 852, arriba: 59 }), quieta = REG.forma(null, real), crece = REG.forma({ alma: 'acompana' }, real, { der: 300 });
+ok(quieta.x === real.isla.x && quieta.y === 11 && quieta.w === 126 && quieta.h === REG.ISLA.h, '9 · sobre la real, escuchando: la forma ES la isla de verdad (x ' + quieta.x + ', y 11, 126 × ' + REG.ISLA.h + ')');
+ok(crece.h === real.isla.h && crece.y === real.isla.y && crece.w > quieta.w && Math.abs(crece.x + crece.w / 2 - (real.isla.x + real.isla.w / 2)) < 0.01, '9 · sobre la real, con una nota: crece solo hacia los lados, centrada en la de verdad');
+const conHora = REG.sobreLaReal('acompana', real, { der: 300 }, true), sinHora = REG.sobreLaReal('acompana', real, { der: 300 }, false), oye = REG.sobreLaReal('escucha', real, { der: 300 }, true);
+ok(oye.w === real.isla.w && oye.x === real.isla.x, '9 · sobreLaReal escuchando: la isla misma, con o sin hora');
+ok(conHora.x === real.isla.x - REG.ALMA.lado.escucha && conHora.x >= 90 && conHora.x + conHora.w <= 288 && conHora.h === real.isla.h && conHora.y === real.isla.y, '9 · sobreLaReal desde inicio (la hora de iOS arriba): crece la roca a la izquierda y el punto a la derecha (de ' + conHora.x + ' a ' + (conHora.x + conHora.w) + '), sin llegar a la hora (≈ 85) ni a la señal (≈ 288); la nota va en la fila');
+const rcH = REG.rocaEn(conHora, real);
+ok(rcH.x - rcH.d / 2 >= conHora.x && rcH.x + rcH.d / 2 <= real.isla.x, '9 · sobreLaReal desde inicio: la roca cabe a la izquierda de la isla, nunca encima de la cámara');
+ok(sinHora.w > conHora.w && sinHora.h === real.isla.h && REG.sobreLaReal('acompana', REG.virtual({ ancho: 393 }), {}, false) === null, '9 · sobreLaReal en la app (sin hora): crece con la nota adentro (' + sinHora.w + '); nunca con una isla virtual');
+const S9 = SALA;
+ok(/REG\.dondeVaLaIsla\(/.test(S9) && /REG\.tieneIslaReal\(/.test(S9) && /REG\.sobreLaReal\(ISL\.modo, ap/.test(S9) && /donde === 'sobre-la-real'[^\n]*REG\.aparato\(/.test(S9) && /donde === 'fila-superior' \|\| !ap\) \{ e\.classList\.add\('oculto'\)/.test(S9), '9 · la Sala decide con dondeVaLaIsla: sobre la real usa aparato(); en la fila superior esconde la píldora');
+ok(/id="notaFila"/.test(S9) && /function filaNota\(\)/.test(S9) && /messageHandlers\.alma && window\.AlmaIsla/.test(S9), '9 · la nota de la fila de «En vivo» existe, y la isla de la app solo con su puente (messageHandlers.alma)');
+ok(/name="apple-mobile-web-app-capable" content="yes"/.test(S9) && /name="apple-mobile-web-app-status-bar-style" content="black-translucent"/.test(S9) && /rel="manifest" href="manifest\.json"/.test(S9), '9 · metas de inicio (standalone, barra black-translucent) y el manifiesto de la Sala');
+const MAN = JSON.parse(fs.readFileSync(path.join(R, 'sala/manifest.json'), 'utf8'));
+ok(MAN.display === 'standalone' && !('start_url' in MAN) && !('scope' in MAN) && !('id' in MAN), '9 · sala/manifest.json: standalone y sin start_url (desde inicio guarda la dirección con su ?s=)');
+ok(/requestFullscreen\(\{ navigationUI: 'hide' \}\)/.test(S9) && /webkitRequestFullscreen/.test(S9) && /closest\('input, textarea, select, \[contenteditable\]'\)/.test(S9) && /saliendo = true; mi\.fase = 'fuera'; pantallaCompleta\(false\)/.test(S9), '9 · pantalla completa al primer toque (no en un campo de texto), con webkit, y se sale al salir de la llamada');
+ok(/if \(!IPHONE \|\| independiente\(\) \|\| FS\.puede\(\) \|\| !sala\) return;/.test(S9) && /'sala-completa-' \+ sala/.test(S9), '9 · el aviso «Agregar a inicio» solo en el iPhone en el navegador, una vez por enlace');
+ok(!/yo=escenario|q\.get\('yo'\)/.test(S9) && /enlace\('&llave=' \+ k\)/.test(S9), '9 · desde inicio el escenario se reconoce por su llave en su propia dirección (nada de yo=escenario; la llave la cuida .github/sala-llave.js)');
+
+/* 10 · La Isla simulada (Decisión 069, docs/decisiones/069-isla-simulada.md; Juan, 16-dic-2026: «en mi iPad ya no viene el
+   Island Bar… vamos a hacer un Island Bar simulado para las pantallas que no lo tienen… siempre arriba en el centro…
+   súper elástico… siempre regresa a su estado original, que es la barrita»). UNA regla (isla) dice «verdad» o «simulada»;
+   la simulada sale arriba al centro en el iPad, el iPhone con muesca y acostado (en la app o desde inicio, en el inicio),
+   nunca junto a una Dynamic Island de pie ni en una pestaña del navegador; el morph elástico sale de UNA función
+   (elastica) con el resorte y la gelatina de la roca, termina EXACTO en la barrita, se pasa con tope y, con reducir
+   movimiento, va directo; la guardia la devuelve a la barrita si algo se corta.
+   Decisión 069 (docs/decisiones/069-isla-simulada.md) */
+const ROCA = JSON.parse(fs.readFileSync(path.join(R, 'ds/tokens/roca.json'), 'utf8'));
+const I = (o) => REG.isla(Object.assign({ app: true, casa: true }, o));
+const iPad = I({ ancho: 820, alto: 1180, arriba: 24 }), iMue = I({ ancho: 390, alto: 844, arriba: 47, pantalla: { ancho: 390, alto: 844 } }), iAco = I({ ancho: 844, alto: 390, arriba: 0, pantalla: { ancho: 390, alto: 844 } });
+const iAcoIsla = I({ ancho: 852, alto: 393, arriba: 0, pantalla: { ancho: 393, alto: 852 } }), iVent = I({ ancho: 1180, alto: 820, arriba: 0 }), iSE = I({ ancho: 375, alto: 667, arriba: 20, pantalla: { ancho: 375, alto: 667 } });
+ok(REG.ES.join() === 'verdad,simulada' && I({ ancho: 393, alto: 852, arriba: 59 }).es === 'verdad', '10 · isla(): el iPhone con Dynamic Island de pie tiene la isla de verdad');
+ok(iPad && iPad.es === 'simulada' && !iPad.libre && iPad.tipo === 'ipad' && iPad.isla.w === REG.IPAD.base, '10 · iPad con barra de estado: la simulada, en la franja (la misma isla propia de siempre)');
+ok([iMue, iAco, iAcoIsla, iVent, iSE].every((a) => a && a.es === 'simulada' && a.libre && Math.abs(a.isla.x + a.isla.w / 2 - a.ancho / 2) < 0.01), '10 · iPhone con muesca, acostado (con o sin Dynamic Island), iPad en ventana y un iPhone con botón: la simulada libre, arriba al centro');
+/* la isla plegada vive en la barra de estado y mide su alto (Juan, 17-dic-2026: «el island bar tiene que ser de la misma
+   altura que… la batería, el Wi-Fi, la hora»). Decisión 087 (docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md) */
+ok(iMue.muesca && [iMue, iSE, iAco, iVent, iPad].every((a) => a.isla.y === 0 && a.isla.h === (a.arriba >= 18 ? a.arriba : REG.BARRA_ESTADO)), '10 · plegada, la isla vive en la barra de estado y mide su alto exacto (sin barra, el de Apple: BARRA_ESTADO); con muesca sale de ella (una sola forma negra). Decisión 087');
+ok(I({ ancho: 393, alto: 793, arriba: 0, pantalla: { ancho: 393, alto: 852 } }) === null && I({ ancho: 1180, alto: 820, arriba: 0, app: false }) === null && I({ ancho: 390, alto: 844, arriba: 47, casa: false, pantalla: { ancho: 390, alto: 844 } }) === null, '10 · nunca dos islas (Dynamic Island de pie), nunca en una pestaña del navegador, solo en la casa (el inicio)');
+ok(REG.escondeHora(REG.avisoDe({ quien: 'x', texto: 'y' }), iMue) && !REG.escondeHora(REG.avisoDe({ alma: 'escucha' }), iMue) && !REG.escondeHora(REG.avisoDe({ quien: 'x', texto: 'y' }), iAco) && !REG.escondeHora(REG.avisoDe({ quien: 'x', texto: 'y' }), iPad), '10 · colgada de la muesca, un aviso esconde la hora de iOS (llega a ella); acostado y en el iPad, nunca');
+ok(REG.banda(iMue) === 0 && REG.banda(iSE) === 0 && REG.banda(iAco) === REG.VIRTUAL.y + iAco.isla.h && REG.banda(iPad) === 0, '10 · la banda: dentro de la barra de estado la isla no empuja nada; sin barra de estado, su alto y su aire (Decisión 087)');
+[iPad, iMue, iAco].forEach((ap) => {
+  const b = REG.forma(null, ap), a = REG.forma({ quien: 'Cocina', texto: 'El pan está listo' }, ap, { linea: 160, izq: 60, der: 80 }), n = ap.tipo + (ap.libre ? ' libre' : '');
+  ok(b.w === ap.isla.w && b.h === ap.isla.h && a.h === ap.isla.h && a.w > b.w && a.x >= 0 && a.x + a.w <= ap.ancho, '10 · ' + n + ': sin aviso, la barrita; con aviso crece hacia los lados, de una línea (forma)');
+  const ida = REG.elastica(b, a), vuelta = REG.elastica(a, b), suave = REG.elastica(b, a, { suave: true });
+  const ult = (m) => m.cuadros[m.cuadros.length - 1], igual = (c, f) => Math.abs(c.x - f.x) < 1e-9 && Math.abs(c.w - f.w) < 1e-9 && Math.abs(c.h - f.h) < 1e-9 && Math.abs(c.y - f.y) < 1e-9;
+  ok(igual(ult(ida), a) && igual(ult(vuelta), b) && igual(ult(suave), a), '10 · ' + n + ': el morph termina EXACTO en su forma: nunca se queda deformada, siempre vuelve a la barrita');
+  const maxW = Math.max(...ida.cuadros.map((c) => c.w)), minW = Math.min(...vuelta.cuadros.map((c) => c.w)), pasaAlto = Math.max(...ida.cuadros.map((c) => Math.abs(c.h - a.h)));
+  ok(maxW > a.w + 4 && maxW <= a.w + REG.ELASTICA.pasa + REG.ELASTICA.vibra + 0.01 && minW < b.w - 4, '10 · ' + n + ': súper elástica: al crecer se pasa (hasta ' + (maxW - a.w).toFixed(1) + ' px, con tope) y al volver se encoge de más (' + (b.w - minW).toFixed(1) + ' px) antes de la barrita');
+  ok(pasaAlto > 0.5 && ida.cuadros.every((c) => c.h > 0 && c.w >= c.h && c.r <= c.h / 2 + 1e-9 && c.y >= Math.min(b.y, a.y) - 1e-9 && c.y <= Math.max(b.y, a.y) + 1e-9), '10 · ' + n + ': gelatina (lo que se estira a lo ancho lo pierde a lo alto), siempre píldora y entre la barrita y su aviso (en el iPad el aviso baja debajo de la hora, Decisión 108)');
+  ok(suave.cuadros.every((c, i, L) => i === 0 || c.w >= L[i - 1].w - 1e-9) && Math.max(...suave.cuadros.map((c) => c.w)) <= a.w + 1e-9 && suave.ms === REG.ELASTICA.suave_ms, '10 · ' + n + ': con reducir movimiento, directo y suave: nunca se pasa ni tiembla');
+});
+const E = REG.ELASTICA, G = ROCA.gelatina;
+ok(E.amort === G.bamboleo_amortiguacion && E.aplasta === G.aplasta && E.amort < G.amortiguacion, '10 · la elasticidad es la de la roca, al máximo: amortiguación del bamboleo de roca.json (' + E.amort + ' < ' + G.amortiguacion + ') y su aplastón (' + E.aplasta + ')');
+const brillo = REG.brilloAviso();
+ok(E.brillo.ms >= 334 && E.brillo.fuerza <= 0.6 && brillo.cuadros[0].fuerza === 0 && Math.abs(brillo.cuadros[brillo.cuadros.length - 1].fuerza) < 1e-9 && REG.brilloAviso({ suave: true }) === null, '10 · el pulso de luz de cada aviso: una vez, suave (≥ 1/3 s, fuerza ≤ 0,6: nunca un destello); con reducir movimiento, sin pulso');
+ok(REG.resorte(1, E.amort, 20) === 1 && REG.resorte(0.5) === REG.resorte(0.5, REG.LOS4.resorte_z, REG.LOS4.resorte_w), '10 · el resorte es el mismo del vuelo Weebo (ampliado con su amortiguación y su frecuencia), y llega justo a 1');
+ok(/REG\.isla\(\{/.test(ISLA) && /function morph\(f, de, a\)/.test(ISLA) && /REG\.elastica\(de, a, \{ suave: quieto\(\) \}\)/.test(ISLA) && /function vuelve\(\)/.test(ISLA) && /function guardia\(t\)/.test(ISLA), '10 · js/alma-isla.js: mide con REG.isla, mueve la forma con REG.elastica (reducir movimiento: suave) y tiene la guardia que la devuelve');
+ok(/golpe: que/.test(ISLA) && /REG\.brilloAviso\(/.test(ISLA) && /vuelve: function/.test(ISLA) && /cual: function/.test(ISLA), '10 · cada aviso: el pulso de luz y el golpe háptico de la app; AlmaIsla.cual y AlmaIsla.vuelve');
+ok(/<html lang="es" data-isla-casa>/.test(INI) && /html\.isla-libre \{ --arr-top: calc\(max\(14px, calc\(env\(safe-area-inset-top\) \+ 6px\)\) \+ var\(--isla-banda, 0px\)\); \}/.test(INI), '10 · el inicio es la casa de la isla (data-isla-casa) y su barra de arriba baja lo que ocupa la simulada libre');
+if (fs.existsSync(SW)) {
+  const sw = fs.readFileSync(SW, 'utf8'), num = (re) => { const m = sw.match(re); return m ? Number(m[1]) : NaN; };
+  ok(num(/static let ms: Double = ([\d.]+)/) === E.ms && num(/static let hz: Double = ([\d.]+)/) === E.hz && num(/static let amort: Double = ([\d.]+)/) === E.amort && num(/static let muesca: CGFloat = ([\d.]+)/) === REG.VIRTUAL.muesca, '10 · alma-app usa los mismos números de la Isla simulada (AlmaEnIslaReglas.Elastica y Simulada)');
+}
+
+/* 11 · o Los 4 o el texto, nunca los dos (Decisión 142) */
+{
+  const combos = [];
+  [false, true].forEach((linea) => [false, true].forEach((escucha) => [false, true].forEach((tapada) => combos.push([linea, escucha, tapada, REG.queSeVe({ linea, escucha, tapada })]))));
+  ok(combos.every(([l, e, t, v]) => REG.VE.indexOf(v) >= 0 && (t ? v === 'nada' : l && !e ? v === 'texto' : v === 'los4')), '11 · queSeVe da UNA cosa: con el texto de un aviso el texto, sin aviso o con Alma escuchando (roca y pulso, sin texto) Los 4, tapada por una pantalla de la app nada (Decisión 142)');
+  const av = REG.avisoDe({ quien: 'Cocina', texto: 'El pan está listo' }), oye = REG.avisoDe({ alma: 'escucha' });
+  const HV = (o) => REG.horaVisible(Object.assign({ ap: tel }, o));
+  ok(!HV({ fila: true }) && HV({}) && !HV({ aviso: av, linea: true }) && HV({ aviso: oye, linea: true }) && !HV({ aviso: oye, linea: true, fila: true }) && !HV({ aviso: av, linea: false, fila: true }) && HV({ fila: true, tapada: true }),
+    '11 · la hora del iPhone en una cuenta: la esconden la fila, la isla grande y la línea que llega a ella (con Alma escuchando, solo la fila); entrando un aviso no parpadea; tapada, se ve');
+  ok([iPad, iAco].every((ap) => REG.horaVisible({ ap, fila: true, aviso: av, linea: true })) && REG.horaVisible({ ap: null, fila: true }), '11 · en el iPad, acostado o sin isla, la hora nunca se esconde');
+  const css = ISLA.slice(ISLA.indexOf('var CSS = ['), ISLA.indexOf('].join("\\n")'));
+  ok(/\.isla4\[data-ve=\\"texto\\"\] \.i4-u, \.isla4\[data-ve=\\"nada\\"\] \.i4-u \{ opacity: 0 !important; transition-delay: 0s;/.test(css) && /\.isla4:not\(\[data-ve=\\"texto\\"\]\) \.i4-ln:not\(\.oye\), \.isla4:not\(\[data-ve=\\"texto\\"\]\) \.i4-adj \{ opacity: 0;/.test(css) && /"i4-ln alma" \+ \(oye \? " oye" : ""\)/.test(ISLA),
+    '11 · el CSS de la isla esconde a Los 4 al instante con «texto» y el texto con todo lo demás (el pulso de Alma escuchando no es texto)');
+  const sets = (ISLA.match(/setAttribute\("data-ve"/g) || []).length;
+  ok(sets === 1 && /function verQue\(\)/.test(ISLA) && /REG\.queSeVe\(\{ linea: !!S\.actual && !S\.mira, escucha:/.test(ISLA), '11 · data-ve se pone en UN solo lugar (verQue, con REG.queSeVe)');
+  const llamadas = ISLA.match(/[^.\w]hora\(/g) || [];
+  ok(llamadas.length === 3 && /function hora\(visible\)/.test(ISLA) && /function horaPoner\(forzar\) \{[\s\S]{0,200}hora\(REG\.horaVisible\(\{/.test(ISLA) && /function horaSoltar\(\) \{ hora\(true\); \}/.test(ISLA),
+    '11 · hora( solo vive en horaPoner (REG.horaVisible) y horaSoltar (al irse de la página o sin isla)');
+  ok(/horaPoner\(true\); vuelve\(\); \}\);/.test(ISLA) && /"pagehide", function \(\) \{ S\.tapada = false; verQue\(\); horaSoltar\(\); \}/.test(ISLA) && /"pageshow", function \(ev\) \{ if \(ev && ev\.persisted\) nativa\(\{ accion: "isla", tapada: "\?" \}\);/.test(ISLA) && /"alma:estacionado", function \(\) \{ AlmaIsla\.tapada\(true\); \}/.test(ISLA) && /"alma:volver-inicio", function \(\) \{ AlmaIsla\.tapada\(false\); horaPoner\(true\); \}/.test(ISLA),
+    '11 · al volver a la página (pageshow, visible o alma:volver-inicio) la hora se manda otra vez; al irse, destapada y a la vista (verQue; del caché vuelve a preguntar); estacionada (alma:estacionado), tapada');
+  ok(/function siguiente\(\) \{\s*if \(S\.actual \|\| S\.abierta \|\| !S\.ap \|\| S\.tapada\) return;/.test(ISLA) && /tapada: function[\s\S]{0,300}if \(!t\) \{ vuelve\(\); despues\(siguiente,/.test(ISLA),
+    '11 · un aviso que llega con la isla tapada espera en la cola y sale al destaparse');
+  ok(/nativa\(\{ accion: "isla", tapada: "\?" \}\)/.test(ISLA), '11 · al cargar, la página le pregunta a la app si está tapada (la app vuelve a decir el valor actual)');
+  {
+    const fo = REG.forma(oye, tel, {}), fj = REG.filaJunto(tel, fo), f0 = REG.fila(tel);
+    ok(fo.x + fo.w > tel.isla.x + tel.isla.w && fj.puntos.every((q) => q.x - fj.cara / 2 >= fo.x + fo.w - 0.01) && fj.forma.w === f0.forma.w && REG.filaJunto(tel, REG.forma(null, tel)).puntos[0].x === f0.puntos[0].x && /REG\.filaJunto\(S\.ap, S\.fo\)/.test(ISLA),
+      '11 · con Alma escuchando Los 4 siguen a la vista, a la derecha de su forma (nunca encima de la roca ni del pulso; filaJunto)');
+  }
+  ok(/var mudos = S\.el\.getAttribute\("data-ve"\) !== "los4";/.test(ISLA) && /volar\(u, i, p, dentro \? 0\.3 : 1, mudos \? 0 :[^;]*, mudos\);/.test(ISLA), '11 · sin verse (texto o tapada), Los 4 no vuelan: van directo');
+}
+
 if (fallo) process.exit(1);
-console.log('Los 4 en la isla: todo bien');
+console.log('La isla (Los 4 y Alma): todo bien');

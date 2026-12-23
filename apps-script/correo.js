@@ -148,7 +148,7 @@ function correoRedactar_(c, h) {
   if (!t) return [];
   t = t.replace(/\n+(saludos|atentamente|un abrazo)[^\n]*\n+alma[\s\S]*$/i, '') + firma;
   row.actualizado = new Date().toISOString();
-  if (row.sola === 'si' && correoSolaHoy_(c.cuenta) < CORREO_SOLA_MAX_DIA_) {
+  if (row.sola === 'si' && correoSolaHoy_(c.cuenta) < CORREO_SOLA_MAX_DIA_ && !(typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(c.cuenta))) {   // buzón del cPanel sin «Enviar como»: queda de borrador
     correoSolaHoy_(c.cuenta, true);
     row.estado = 'enviado'; row.borrador = t; row.enviados = Number(row.enviados || 0) + 1; agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, row);
     return [{ hilo: row.hilo, accion: 'responder', texto: t }];
@@ -164,6 +164,8 @@ function correoHiloAccion_(ses, b) {
   var c = correoCuenta_(h.cuenta); if (!c) return { ok: false, error: 'Esa cuenta ya no está conectada.' };
   if (b.que === 'enviar') {
     var t = String(b.texto || h.borrador || '').trim(); if (!t) return { ok: false, error: 'No hay nada que enviar.' };
+    var sinEnvio = typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(h.cuenta);
+    if (sinEnvio) { h.estado = 'borrador'; h.borrador = t; h.actualizado = new Date().toISOString(); agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, h); return { ok: false, error: sinEnvio }; }   // el texto queda guardado de verdad   // buzón del cPanel sin «Enviar como» (correocopias.js)
     correoEncolar_(c, [{ hilo: h.hilo, accion: 'responder', texto: t }]);
     h.estado = 'enviado'; h.borrador = t; h.enviados = Number(h.enviados || 0) + 1;
   } else if (b.que === 'descartar') { h.estado = 'descartado'; h.borrador = ''; }
@@ -348,5 +350,46 @@ function correoApi_(ses, b) {
   if (a === 'hacer') return correoAccion_(ses, b);
   if (a === 'involucrar') return correoInvolucrar_(ses, b);
   if (a === 'hilo') return correoHiloAccion_(ses, b);
+  if (a === 'mejorar') return correoMejorarTexto_(ses, b);
+  if (a === 'contestar') return correoContestar_(ses, b);
   return correos_(ses);
+}
+
+/* ── Revisar deslizando (Juan, 16-dic-2026, specs/2026-12-17-correo-deslizar): «si hacemos swipe up debemos responder y
+   también hay un botón de respuesta. La respuesta siempre se puede mejorar con Alma». ── */
+function correoFila_(id) {
+  var sh = hojaCorreos_(), n = sh.getLastRow(), m = null; id = String(id || ''); if (!id || n < 2) return null;
+  sh.getRange(Math.max(2, n - 3000), 1, Math.min(n - 1, 3001), CORREOS_CAB_.length).getValues().forEach(function (v) { if (String(v[0]) === id) { m = {}; CORREOS_CAB_.forEach(function (k, i) { m[k] = String(v[i]); }); } });
+  return m;
+}
+/* «Mejorar con Alma»: devuelve el texto mejorado y no envía nada (el que envía siempre eres tú, con «Enviar»). */
+function correoMejorarTexto_(ses, b) {
+  if (!areasAdmin_(ses)) return { ok: false, error: 'solo admin principal' };
+  var t = String(b.texto || '').trim(); if (!t) return { ok: false, error: 'Escribe algo primero y Alma lo mejora.' };
+  if (t.length > 4000) t = t.slice(0, 4000);
+  var m = b.id ? correoFila_(b.id) : null, h = !m && b.hilo ? correoHilo_(String(b.cuenta || '').toLowerCase(), String(b.hilo)) : null;
+  var asunto = m ? m.asunto : h ? h.asunto : '', ctx = m ? 'Correo que se responde (de ' + (m.de_nombre || m.de) + '): ' + String(m.fragmento || '').slice(0, 600) : '';
+  var sys = 'Mejoras la respuesta de correo que Juan (Spacio AM, apartamentos de estadía corta en Guatemala) va a mandar. ' +
+    'Devuelve SOLO el texto mejorado: el mismo mensaje y la misma intención, más claro, cálido y breve, en el idioma del texto, con saludo por el nombre si se sabe. ' +
+    'No inventes datos (precios, fechas, disponibilidad, direcciones, códigos) ni promesas nuevas. Texto simple, sin formato y sin enlaces que no estén en el texto. ' +
+    'Si el texto trae firma al final, consérvala igual.' + (b.pedido ? '\nCÓMO LA QUIERE JUAN: ' + String(b.pedido).slice(0, 300) : '');
+  try { sys += audienciaBloque_('externo'); } catch (e) {}
+  var r = String(claude_(CFG.MODELO_REDACTOR, 900, sys, (asunto ? 'Asunto: ' + asunto + '\n' : '') + (ctx ? ctx + '\n\n' : '') + 'RESPUESTA DE JUAN:\n' + t, 0.4, []) || '').trim();
+  if (!r) return { ok: false, error: 'Alma no pudo mejorarla ahora. Intenta otra vez.' };
+  return { ok: true, texto: r };
+}
+/* «Enviar» desde la hoja de responder: tu texto sale en el hilo del correo por el puente de esa cuenta (como el Enviar de
+   «Alma responde»); el hilo queda en «Alma responde» como enviado y el correo sale de la bandeja de Alma. */
+function correoContestar_(ses, b) {
+  if (!areasAdmin_(ses)) return { ok: false, error: 'solo admin principal' };
+  var t = String(b.texto || '').trim(); if (!t) return { ok: false, error: 'No hay nada que enviar.' };
+  var m = correoFila_(b.id); if (!m || !m.hilo) return { ok: false, error: 'No encontré ese correo.' };
+  var c = correoCuenta_(m.cuenta); if (!c) return { ok: false, error: 'Esa cuenta ya no está conectada.' };
+  var sinEnvio = typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(m.cuenta);
+  if (sinEnvio) { var hb = correoHilo_(m.cuenta, m.hilo) || { hilo: m.hilo, cuenta: m.cuenta, enviados: 0 }; hb.asunto = m.asunto; hb.estado = 'borrador'; hb.borrador = t; hb.actualizado = new Date().toISOString(); agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, hb); return { ok: false, error: sinEnvio }; }   // el texto queda en «Alma responde»   // buzón del cPanel sin «Enviar como»: no sale, y se dice ya (correocopias.js)
+  var h = correoHilo_(m.cuenta, m.hilo) || { hilo: m.hilo, cuenta: m.cuenta, enviados: 0 };
+  h.asunto = m.asunto; h.estado = 'enviado'; h.sola = ''; h.instruccion = ''; h.borrador = t; h.enviados = Number(h.enviados || 0) + 1; h.actualizado = new Date().toISOString();
+  agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, h);
+  correoEncolar_(c, [{ hilo: m.hilo, accion: 'responder', texto: t }]);
+  return { ok: true, estado: h.estado };
 }

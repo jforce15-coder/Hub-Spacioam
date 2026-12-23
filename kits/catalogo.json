@@ -21,11 +21,12 @@
         "causa",
         "construir",
         "verificar",
+        "consejo",
         "cierre"
       ],
       "estado": "probado",
-      "usos": 7,
-      "abiertos": 5
+      "usos": 11,
+      "abiertos": 7
     },
     {
       "id": "construir",
@@ -53,11 +54,12 @@
         "analizar",
         "construir",
         "converger",
+        "consejo",
         "cierre"
       ],
       "estado": "probado",
-      "usos": 31,
-      "abiertos": 27
+      "usos": 75,
+      "abiertos": 66
     },
     {
       "id": "evaluar-idea",
@@ -83,9 +85,9 @@
         "decidir",
         "cierre"
       ],
-      "estado": "nuevo",
-      "usos": 0,
-      "abiertos": 0
+      "estado": "probado",
+      "usos": 7,
+      "abiertos": 1
     },
     {
       "id": "operacion",

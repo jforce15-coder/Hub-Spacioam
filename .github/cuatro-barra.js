@@ -13,8 +13,8 @@
       con un DOM de juguete con medidas.
    3. El brillo es el C del banco: el borde que fluye (c4-arco) y el halo afuera (c4-anillo); con los 4 trabajando, el arcoíris;
       con menos, solo los colores de los que trabajan.
-   4. Cada uno con su movimiento: naranja pasitos, verde carrito, azul picada, blanco péndulo (B); durmiendo, siesta; en
-      espera, el rebote.
+   4. Cada uno con su movimiento: naranja pasitos, verde carrito, azul picada, amarillo péndulo (B); durmiendo, siesta; en
+      espera, la Espera viva (16-dic-2026: nunca el rebote en grupo).
    5. Liviano y suave: sin setInterval ni requestAnimationFrame ni setTimeout propios (el movimiento es CSS; los datos, con
       AlmaLatido), transiciones de transform y width con la misma curva (nada salta), con «reducir movimiento» todo quieto y
       las duraciones por el ritmo de Alma (SANav.rocaMs → --c4-r).
@@ -47,8 +47,11 @@ const tiene = (re, m) => ok(re.test(css), m);
 const noTiene = (re, m) => ok(!re.test(css), m);
 tiene(/html\.c4-puntos #tb-hora \.c4 \{ display: flex; \}/, '2 · los 4 se ven encendidos y apagados (html.c4-puntos)');
 tiene(/#tb-hora \.c4 \{[^}]*left: 0;[^}]*width: var\(--c4-fin[^}]*justify-content: flex-end/, '2 · los puntitos viven a la IZQUIERDA de la hora: de la orilla hasta --c4-fin, pegados a la derecha');
-tiene(/#tb-hora \.c4-u::before \{[^}]*animation: c4-rebota/, '2 · en espera, los puntitos REBOTAN (c4-rebota)');
-tiene(/@keyframes c4-rebota \{[\s\S]{0,400}translateY\(-/, '2 · c4-rebota sube y cae (un rebote de verdad)');
+/* Juan, 16-dic-2026: «Estado pasivo: no deberían estar rebotando. Tal vez rebotar un par de veces, pero nunca al mismo
+   tiempo»: en espera ya no rebotan juntos (c4-rebota), esperan con la Espera viva (AlmaIslaReglas.esperaViva; la regla la
+   revisa .github/los4-isla.js, 3c). Decisión 062 */
+noTiene(/c4-rebota/, '2 · en espera ya no rebotan todos juntos (sin c4-rebota)');
+ok(/BAR\.esp = window\.AlmaIslaReglas\.esperaViva\(/.test(T3) && /BAR\.esp\.activos\(!enIsla && !trabaja\)/.test(T3), '2 · en espera, la Espera viva: cada uno a su manera, nunca dos a la vez (AlmaIslaReglas.esperaViva)');
 noTiene(/html\.c4-duerme #tb-hora \.c4 \{[^}]*top:/, '2 · apagados ya no van abajo al centro de la barra (Juan 13-dic: a la izquierda de la hora)');
 noTiene(/#tb-hora \.th \{[^}]*transform: scale\(\.3\)/, '2 · la hora ya no se achica «ultra chiquita» a la esquina');
 noTiene(/html\.c4-(on|puntos|trabaja)[^{]*#tb-hora[^{]*\{[^}]*display: none/, '2 · nada de la barra se quita con display: none al cambiar (salta); se desvanece');
@@ -63,7 +66,7 @@ tiene(/#tb-hora \.c4-m \{[^}]*transition: opacity \.6s ease, transform \.8s var\
 tiene(/\[data-r="coordinador"\] \.c4-a \{ animation: c4-pasitos/, '4 · naranja (Coordinador): pasitos');
 tiene(/\[data-r="buscador"\] \.c4-a \{ animation: c4-carrito/, '4 · verde (Buscador): carrito');
 tiene(/\[data-r="navegador"\] \.c4-a \{ animation: c4-picada/, '4 · azul (Navegador): picada');
-tiene(/\[data-r="revisor"\] \.c4-a \{ animation: c4-pendulo/, '4 · blanco (Revisor): péndulo (Juan eligió B)');
+tiene(/\[data-r="revisor"\] \.c4-a \{ animation: c4-pendulo/, '4 · amarillo (Revisor): péndulo (Juan eligió B)');
 tiene(/\[data-e="durmiendo"\], \[data-e="libre"\]\) \.c4-a \{ animation: c4-siesta/, '4 · durmiendo: siesta');
 tiene(/\.c4-brillo \.c4-arco \{/, '3 · el borde que fluye (c4-arco)');
 tiene(/\.c4-brillo \.c4-anillo \{/, '3 · el halo afuera (c4-anillo): el brillo C');
@@ -92,14 +95,14 @@ caja({ offsetWidth: 180, getBoundingClientRect: () => ({ left: 64 + 41, top: 12,
 caja({ offsetLeft: 4, offsetTop: 0, offsetWidth: 116 }, V); caja({ offsetTop: 7.5, offsetHeight: 29 }, fl); caja({ offsetLeft: 150, offsetTop: 22, offsetWidth: 31, offsetHeight: 14 }, fe);
 tb._q['.th-caja'] = cj; cj._q['[data-th="valencia"]'] = V; cj._q['.th-fe'] = fe; V._q['.tbo-flip'] = fl;
 const doc = { documentElement: html, createElement: nodo, getElementById: (id) => (id === 'tb-hora' ? tb : id === 'ini-arriba' ? ar : nodo('div')) };
-let pintar = null;
+let pintar = null, colores = null;
 try {
   const w = { SAAuth: { session: () => 'x' }, addEventListener() {} };
   /* lo que T3 usa del bloque: $, principal, abrirSesiones, C4 */
   const pre = 'var $ = function (id) { return document.getElementById(id); }; var C4 = { v: null };' +
     'function principal() { return true; } function abrirSesiones() {}\n';
   /* los colores salen de su única fuente (js/alma-cuatro-colores.js), como en la página */
-  new Function('window', fs.readFileSync(path.join(R, 'js/alma-cuatro-colores.js'), 'utf8'))(Object.assign(w, { document: doc }));
+  new Function('window', fs.readFileSync(path.join(R, 'js/alma-cuatro-colores.js'), 'utf8'))(Object.assign(w, { document: doc })); colores = w.AlmaCuatroColores;
   pintar = new Function('document', 'window', 'SANav', 'MutationObserver', pre + T3 + '\nreturn { barraPintar: barraPintar, degradado: degradado };')(doc, w, { rocaMs: (ms) => ms / 0.6 }, function () { return { observe() {} }; });
 } catch (e) { ok(false, '2 · el tramo T3 corre en un DOM de juguete: ' + e.message); }
 if (pintar) {
@@ -123,10 +126,11 @@ if (pintar) {
   const pilaIzq = 41 + Math.min(4 + 6 + vx, 150 + fx);
   ok(px('--c4-fin') < pilaIzq && px('--c4-fin') > horaIzq, '2 · trabajando, los puntitos ocupan más espacio y terminan antes de la pila (fin ' + px('--c4-fin') + ' < ' + pilaIzq.toFixed(1) + ')');
   const br = ar.children[0], g1 = br && br.style.p['--c4g'] || '';
-  ok(/#FF8A3D/.test(g1) && !/#3DCB78|#4C8DFF|#9B6BFF/.test(g1), '3 · con solo el Coordinador trabajando, el brillo es de su color (naranja)');
+  const P4 = (r) => colores.punto(r);   // los colores, de su fuente (no se copian aquí)
+  ok(g1.includes(P4('coordinador')) && !g1.includes(P4('buscador')) && !g1.includes(P4('navegador')) && !/#9B6BFF/.test(g1), '3 · con solo el Coordinador trabajando, el brillo es de su color (peach orange)');
   pintar.barraPintar({ ok: true, encendido: true, vence_en_min: 40, agentes: AG(['trabajando', 'trabajando', 'trabajando', 'libre']) });
   const g3 = br.style.p['--c4g'] || '';
-  ok(/#FF8A3D/.test(g3) && /#3DCB78/.test(g3) && /#4C8DFF/.test(g3) && !/#9B6BFF/.test(g3), '3 · con tres trabajando, los colores de los tres');
+  ok(g3.includes(P4('coordinador')) && g3.includes(P4('buscador')) && g3.includes(P4('navegador')) && !/#9B6BFF/.test(g3), '3 · con tres trabajando, los colores de los tres');
   pintar.barraPintar({ ok: true, encendido: true, vence_en_min: 40, agentes: AG(['trabajando', 'trabajando', 'trabajando', 'trabajando']) });
   const g4 = br.style.p['--c4g'] || '';
   ok(/#4C7DFF/.test(g4) && /#9B6BFF/.test(g4) && /#FF5C8A/.test(g4) && /#FFB347/.test(g4), '3 · con los 4 trabajando, el arcoíris');

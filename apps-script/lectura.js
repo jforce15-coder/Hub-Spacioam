@@ -942,10 +942,10 @@ function lecturaSemanaPrs_(desde, hasta) {
 function lecturaSemanaRegistro_(desde) {
   if (typeof regLista_ !== 'function') return null;
   var l = []; try { l = regLista_({ abiertos: false }) || []; } catch (e) { console.error('lecturaSemanaRegistro_: ' + e); return null; }
-  var abierto = function (p) { return ['unido', 'cerrado'].indexOf(p.estado) < 0; }, esperaJuan = function (p) { return abierto(p) && p.quien_espera === 'Juan' && p.estado !== 'por probar'; };
+  var abierto = regAbierto_;   // una sola regla de qué espera a Juan y qué se probará (registro.js · regTipo_)
   var sel = function (f, n) { return l.filter(f).slice(0, n); };
   return { terminados: sel(function (p) { return /^(unido|cerrado|listo)$/.test(p.estado) && Number(p.actualizado) >= desde; }, 30),
-    porProbar: sel(function (p) { return abierto(p) && p.estado === 'por probar'; }, 20), esperan: sel(esperaJuan, 20),
+    porProbar: sel(regPorProbar_, 20), esperan: sel(regEsperaJuan_, 20),
     enTrabajo: sel(function (p) { return abierto(p) && p.estado === 'en trabajo' && Number(p.actualizado) >= desde; }, 20) };
 }
 /* Las candidatas de Nuestra semana: { cands, fuentes, dias, datos }. Cada una lleva su referencia (ref) y su enlace de

@@ -22,7 +22,7 @@ function rnvTop_(o, n) { return Object.keys(o).sort(function (a, b) { return o[b
 function rnvAnalizar_(F) {
   F = (F || []).slice().sort(function (a, b) { return a.ts - b.ts; });
   var m = { filas: F.length, pasos: 0, resultados: 0, ok: 0, errores: 0, tapado: 0, sin_motivo: 0, necesita_permiso: 0, permiso_pide: 0, permiso_si: 0, permiso_no: 0,
-    pide_otra_vez: 0, te_toca: 0, vencidos: 0, devueltas: 0, cambios_turno: 0, reintentos: 0, lentos: 0, reentregas: 0, cancelados: 0, tarde: 0, por_aparato: {}, por_accion: {} };
+    pide_otra_vez: 0, te_toca: 0, vencidos: 0, devueltas: 0, cambios_turno: 0, reintentos: 0, lentos: 0, reentregas: 0, reencolados: 0, cancelados: 0, tarde: 0, por_aparato: {}, por_accion: {} };
   var Q = {}, sitio = {}, ultSi = {}, ultPaso = {}, racha = {}, pideDesde = {}, tocaDesde = {}, err = {}, errSitio = {}, cola = [], corre = [], humano = [], frenos = [];
   var q = function (k) { return Q[k] = Q[k] || { cola: [], corre: [] }; };
   /* Desde el 13-dic-2026 la fila trae el id del paso: se empareja por id (un paso cancelado, una re-entrega o un resultado
@@ -38,6 +38,8 @@ function rnvAnalizar_(F) {
     if (id && f.tipo !== 'paso') {
       if (f.tipo === 'entregado') { var xe = porId[id]; if (xe && !xe.te) { xe.te = t; cola.push((t - xe.t0) / 1000); } return; }
       if (f.tipo === 'reentregado') { m.reentregas++; return; }
+      /* Reencolado (sesiones.js, 15-dic-2026): el aparato estaba dormido o al fondo; la entrega se cuenta desde aquí. */
+      if (f.tipo === 'reencolado') { m.reencolados++; var xq = porId[id]; if (xq) { xq.t0 = t; xq.te = 0; } return; }
       if (f.tipo === 'cancelado') { m.cancelados++; delete porId[id]; return; }
       if (f.tipo === 'tarde') { m.tarde++; return; }
       if (f.tipo === 'resultado' || f.tipo === 'te_toca') { var xr = porId[id]; if (xr) { medir(f, xr, t); delete porId[id]; } }
@@ -93,7 +95,7 @@ function rnvProponer_(m, previa) {
     'frenos son los pasos que tardaron más de 60 s en entregarse o volver, o que vencieron porque el aparato dejó de latir; tapado es un toque que algo cubría; sin_motivo, un error que la app no explicó; ' +
     'pide_otra_vez, permisos que se volvieron a pedir porque el sí venció; reintentos, el mismo paso 3 veces seguidas. ' +
     'El Hub no carga páginas ni manda headers ni código: solo encola pasos de una lista cerrada que la app corre; «tardó en entregarse» es que ningún aparato recogió el paso (app cerrada o al fondo), no la carga del sitio. ' +
-    'reentregas, cancelados y tarde explican frenos falsos. Nunca propongas cambiar el User-Agent ni reintentar toques solos. Cada una: titulo (máx. 8 palabras), porque (1 frase con la cifra), ' +
+    'reentregas, reencolados (aparato dormido o al fondo), cancelados y tarde explican frenos falsos. Nunca propongas cambiar el User-Agent ni reintentar toques solos. Cada una: titulo (máx. 8 palabras), porque (1 frase con la cifra), ' +
     'efecto (qué indicador mueve y cuánto), tipo ("invisible" si Juan no nota nada: tiempos de espera, reintentos, cómo se lee la página, avisos que la app cierra sola; "visible" si cambia lo que Juan ve o hace: ' +
     'cuánto dura su permiso, qué se le pide, la pantalla de Los 4) y para_claude (instrucción técnica, 2 a 4 frases, diciendo el repo: Hub-Spacioam sesiones.js/cuatro.js, alma-app SesionesReglas.swift, o navegador). ' +
     'Si no hubo frenos, dilo y propone menos. Responde SOLO JSON: {"lectura":"2 frases: cómo estuvo el día","propuestas":[…]}.';
@@ -110,6 +112,12 @@ function rnvProponer_(m, previa) {
 function rnvSubequipo_(id, pedido) {
   if (id !== 'mejora') return id;
   var t = String(pedido || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  /* Los equipos del movimiento (Juan, 14-dic-2026; playbooks/equipo-*.md): un pedido de mejora sobre la isla, el menú de
+     arriba, la barra de abajo o cómo se ven y se mueven Los 4 va a su equipo; lo de navegar sigue en Mejora de navegación. */
+  if (/\bisla\b/.test(t)) return 'equipo_isla';
+  if (/menu de arriba|barra de arriba|tarjeta de la hora/.test(t)) return 'equipo_menu_arriba';
+  if (/barra de abajo|menu de abajo|barra del inicio|barra de navegacion/.test(t)) return 'equipo_barra_abajo';
+  if (!/navega/.test(t) && /(los 4\b|los cuatro|4 fantastic|cuatro fantastic)/.test(t) && /movimiento|animacion|se mueven|comportamiento|personalidad|brillo|gesto/.test(t)) return 'equipo_los4';
   if (/navega|los 4\b|los cuatro|4 fantastic|cuatro fantastic|sesiones de los 4|pestanas/.test(t)) return 'mejora_navegacion';
   if (/(reporte|informe|analisis).{0,40}llamadas|llamadas.{0,40}(reporte|informe|analisis)/.test(t)) return 'mejora_llamadas';
   return id;

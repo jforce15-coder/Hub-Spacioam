@@ -1,0 +1,15 @@
+{
+  "kit": "construir",
+  "nombre": "mac-ia-local",
+  "abierto": "2026-12-17",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2026-12-17",
+    "especificar": "2026-12-17",
+    "planear": "2026-12-17",
+    "construir": "2026-12-17",
+    "converger": "2026-12-17"
+  },
+  "prs": [],
+  "registro": "pjmxrm6qmy718"
+}

@@ -8,7 +8,11 @@
 
 function mejorarCampo_(ses, b) {
   var adm = null; try { adm = vozWebAdmin_(ses); } catch (e) {}
+  /* solo mejorar (el Trío de Enviar, Decisión 162): basta ser administrador con sesión (los mismos que entran a la Bandeja,
+     bandejaQuien_), aunque no tenga teléfono para la voz: aquí no hay voz ni hilo. */
+  if (!adm && b.solo) { try { var bq = bandejaQuien_(ses); if (bq) adm = bq.adm; } catch (e) {} }
   if (!adm) return { ok: false, error: 'usuario' };
+  if (b.solo) return campoSoloMejorar_(b);   // con solo, nunca sigue al camino de voz, hilo o captura
   if (b.que === 'saludo') {
     var c = CacheService.getScriptCache(), hit = c.get('campo_saludo');
     if (hit) return { ok: true, audio: hit };
@@ -44,4 +48,18 @@ function mejorarCampo_(ses, b) {
   } catch (e) { console.error('campo op: ' + e); }
   var audio = ''; if (decir) { try { audio = vozTts_(decir); } catch (e) {} }
   return { ok: true, texto: campo, decir: decir, audio: audio };
+}
+
+/* solo: el botón Mejorar junto a Enviar (Decisión 162, docs/decisiones/162-trio-junto-a-enviar.md): solo mejora lo escrito y
+   lo devuelve para el cuadro. Sin «decir», sin voz (no gasta ElevenLabs), sin leer la captura y sin guardarlo en el hilo con
+   Alma: el borrador puede ser para un huésped y no es una conversación con Alma. */
+function campoSoloMejorar_(b) {
+  var texto = String(b.texto || '').slice(0, 6000);
+  if (!texto.trim()) return { ok: false, error: 'vacio' };
+  var sysM = 'Mejoras un mensaje que alguien de Spacio AM escribió o dictó en un chat' + (b.pagina ? ' (' + String(b.pagina).slice(0, 80) + ')' : '') + '. ' +
+    'Devuelve SOLO el texto mejorado: ortografía, gramática y claridad, el mismo idioma, tono, sentido e intención, sin alargarlo. ' +
+    'No inventes datos (precios, fechas, horas, direcciones, códigos) ni promesas nuevas. No saludes ni expliques.';
+  var rm = ''; try { rm = String(claude_(CFG.MODELO_REDACTOR, 900, sysM, texto, 0.3, []) || '').trim(); } catch (e) { console.error('campo mejorar: ' + e); }
+  rm = rm.replace(/^["«“]|["»”]$/g, '');
+  return rm ? { ok: true, texto: rm } : { ok: false, error: 'No pude mejorarlo ahora.' };
 }

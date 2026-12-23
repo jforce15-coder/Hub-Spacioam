@@ -297,5 +297,55 @@ const LLAMADA = [
   ok(X.guardiaSinPedir_(ini.concat([U(26, 'No, solo eso. Y pídele a recepción las toallas del 1010.'), A(30, 'Me encargo.')])) !== null, '15 · si junto al cierre pidió algo nuevo, se sigue revisando');
 }
 
+/* ── 16. (17-dic, #1802) ElevenLabs manda params_as_json con las letras con tilde escapadas («espa\u00f1ola»). Antes se partían
+   en «espa» y «u00f1ola», la regla b (lo pidió más tarde) no veía el mismo tema y, al colgar, el pedido a Los 4 que sí había
+   salido se volvía a pedir con «Pedido de una llamada que no había salido». Lo mismo con un nombre con tilde en la regla d. */
+{ const ASCII = o => JSON.stringify(o).replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));   // como lo manda ElevenLabs
+  const SECX = (id, args) => ({ tool_calls: [{ request_id: id, tool_name: 'secretaria', params_as_json: ASCII({ modo: 'segundo_plano', pedido: args }) }], tool_results: [{ request_id: id, tool_name: 'secretaria', is_error: false, result_value: JSON.stringify({ ok: true, en_proceso: true }) }] });
+  ok(/espa\\u00f1ola/.test(SECX('x', 'nacionalidad española').tool_calls[0].params_as_json), '16 · el doble trae la tilde escapada, igual que la llamada');
+  const t = [A(0, '¡Hola Juan! ¿En qué te ayudo?'), U(5, 'Ponles a Los 4 lo de la nacionalidad española: que revisen el trámite y los requisitos.'),
+    A(12, 'Me encargo de avisar a los Cuatro Fantásticos.'), U(20, 'Que empiecen por los requisitos, por favor.'),
+    A(26, '', SECX('e1', 'Los 4: revisar lo de la nacionalidad española, el trámite y los requisitos; empezar por los requisitos.')),
+    A(34, 'Listo, ya lo tienen. ¿Algo más?'), U(40, 'No, solo eso.')];
+  const { X, cola, pend } = caja();
+  ok(X.guardiaArgs_('{"pedido":"espa\\u00f1ola tr\\u00e1mite"}') === '{"pedido":"española trámite"}', '16 · guardiaArgs_ quita los escapes de las tildes');
+  ok(X.guardiaArgs_('no es json espa\\u00f1ola') === 'no es json española' && X.guardiaArgs_('') === '', '16 · si no es JSON, quita los escapes igual y no se cae');
+  ok(X.guardiaSinPedir_(t) === null, '16 · pedido a Los 4 con tildes escapadas, pedido más tarde → respaldado (null)');
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c16') === false && !cola.length && !pend.length, '16 · al colgar: ni segundo pedido a Los 4 ni aviso «no había salido»');
+  const t2 = [A(0, '¡Hola Juan!'), U(5, 'Pídele a recepción que le avise a Martín del 1010 que la llave está lista.'),
+    A(10, '', SECX('e2', 'Recepción: avisarle a Martín del 1010 que la llave está lista.')), A(16, 'Listo. ¿Algo más?'),
+    U(22, 'Ah, y a Martín también.'), A(26, 'Me encargo.')];
+  ok(X.guardiaSinPedir_(t2) === null, '16 · regla d: un nombre con tilde ya pedido (escapado) → respaldado');
+}
+
+/* 17 · Guardia 18-dic-2026 (#1941): prometer escuchar una reunión en vivo no se pide al colgar (ya pasó); se avisa que no se hizo */
+{ const { X, cola, pend } = caja();
+  const t = [A(0, 'Dime, Juan.'), U(3, 'Alma, toma nota de esta reunión, escucha en silencio y al final me haces un resumen.'),
+    A(4, 'Copiado. Me pongo en modo conferencia y te aviso al terminar.'), U(12, 'Hola, ¿cómo están todos?'), A(13, 'Bien, gracias. Quedo en espera.')];
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c17') === false && !cola.length, '17 · prometió tomar notas de la reunión → no se pide en segundo plano');
+  ok(pend.length === 1 && /^No tomé las notas de tu reunión/.test(pend[0].t) && /modo conferencia/.test(pend[0].t) && /Centro de mando/.test(pend[0].t) && pend[0].x.tipo === 'atencion', '17 · al Centro de mando: que NO se hizo y cómo hacerlo con el modo conferencia');
+  const s = caja(); s.X.guardiaAlColgar_(ADM, '50255550100', [U(3, 'Estoy en una junta, apunta lo que digan.'), A(4, 'Copiado. Me pongo en modo conferencia.')], 'c17s');
+  ok(!s.cola.length && s.pend.length === 1, '17 · «Me pongo en modo conferencia.» solo también cuenta como compromiso en vivo');
+  for (const f of ['Anota que mañana compro leche.', 'Apunta que mañana tengo reunión con el banco a las 10.', 'Escúchame, agenda la junta con Lucky el martes.',
+    'Toma nota: la clase de Sofía es el martes.', 'Manda las notas de la reunión de ayer a Pedro.', 'Hazme un resumen de esta llamada y mándalo a Lucky.',
+    'Apunta al final de la lista comprar leche.', 'Mándame las notas de ventas al final del día.', 'Al terminar el mes mándame el resumen de gastos.',
+    'Resume esta junta de ayer para Pedro.', 'Graba un recordatorio para cuando termine la clase.', 'Al final del día mándale las notas a Pedro.']) {
+    const n = caja();
+    ok(n.X.guardiaAlColgar_(ADM, '50255550100', [U(3, f), A(4, 'Me encargo, te aviso.')], 'c17n') === true && n.cola.length === 1 && !/No tomé/.test((n.pend[0] || {}).t || ''), '17 · «' + f + '» no es en vivo → se pide como siempre');
+  }
+  for (const v of ['Listo, te mando el resumen al final del día.', 'Va, anoto notas y te las paso.']) {
+    const n = caja(); n.X.guardiaAlColgar_(ADM, '50255550100', [U(3, 'Mándame lo de ventas.'), A(4, v)], 'c17v');
+    ok(n.cola.length === 1 && !n.pend.some(p => /^No tomé/.test(p.t)), '17 · la voz dijo «' + v + '» → no es en vivo, se pide');
+  }
+  const r = caja(); r.X.guardiaAlColgar_(ADM, '50255550100', [U(3, 'Estoy en una reunión, al final me das el resumen.'), A(4, 'Claro, te hago el resumen al terminar.')], 'c17r');
+  ok(!r.cola.length && r.pend.length === 1, '17 · «te hago el resumen al terminar» (sin «me encargo») también cuenta como compromiso en vivo');
+  const m = caja(), tm = [U(3, 'Mándale el PDF del contrato a Lucky.'), A(4, 'Me encargo.'), U(10, 'Y ahora estoy en una reunión: escucha en silencio y al final me das los acuerdos.'), A(11, 'Copiado, te aviso al terminar.')];
+  ok(m.X.guardiaAlColgar_(ADM, '50255550100', tm, 'c17m') === true && m.cola.length === 1 && /contrato a Lucky/.test(m.cola[0].pedido) && !/escucha en silencio/.test(m.cola[0].pedido), '17 · con otro pedido en la llamada: lo otro se pide y lo de la reunión no');
+  ok(m.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · y llega el aviso de la reunión');
+  const c = caja(); c.X.vozEsConferencia_ = () => true;
+  c.X.guardiaAlColgar_(ADM, '50255550100', t, 'c17c');
+  ok(!c.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · llamada abierta desde el modo conferencia: las notas sí se toman, no se avisa que no');
+}
+
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }
 console.log('OK guardia del «me encargo»');

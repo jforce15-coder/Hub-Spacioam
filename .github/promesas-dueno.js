@@ -11,7 +11,9 @@
       inventa números ni pasa el presupuesto;
    5. presupuesto: en 0 no hay dinero; cada uso se anota, tiene tope y se anula si el mensaje no sale;
    6. amenidades: el edificio de cada propiedad, cierres con reapertura, el bloque que lee Alma y el aviso antes de llegar;
-   7. la respuesta de Juan en la tarjeta: «Sí, mándalo» manda, «Yo le escribo» la deja con él, un dato va a la ficha.
+   7. la respuesta de Juan en la tarjeta: «Sí, mándalo» manda, «Yo le escribo» la deja con él, un dato va a la ficha;
+   8. una promesa por mensaje (promesauna.js, Juan 17-dic-2026; Decisión 094): de 16 vencidas viejas le llega UNA, la más
+      urgente, con A · B · C; nunca «Hay 16…»; al resolverla llega la siguiente; B no le escribe al huésped sin su sí.
    node .github/promesas-dueno.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -70,7 +72,10 @@ function caja(o) {
     hubSetConocimiento_: (a, titulo, dato, prop) => { kb.push({ titulo, dato, prop }); return { ok: true }; }
   };
   vm.createContext(ctx); require('./privado-dobles')(ctx);
-  for (const f of ['candado.js', 'avisotexto.js', 'horaalma.js', 'promesas.js', 'promesadueno.js', 'presupuestoalma.js', 'amenidades.js'])
+  /* La pieza única de la decisión (mensajes.js): qué pasó · el problema · qué necesito · opciones · la recomendada. */
+  const MSJ = fs.readFileSync(path.join(DIR, 'mensajes.js'), 'utf8');
+  ['mensajeLimpio_', 'decisionContexto_'].forEach(fn => vm.runInContext(new RegExp('\\nfunction ' + fn + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(MSJ)[0], ctx));
+  for (const f of ['candado.js', 'avisotexto.js', 'horaalma.js', 'horapantalla.js', 'promesas.js', 'promesadueno.js', 'promesauna.js', 'presupuestoalma.js', 'amenidades.js', 'contextoaprende.js'])
     vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f });
   /* Fechas en hora de Guatemala (UTC-6), sin Apps Script. */
   ctx.Utilities = { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * H).toISOString(); return f === 'HH:mm' ? g.slice(11, 16) : f === 'yyyy-MM' ? g.slice(0, 7) : g.slice(0, 10); } };
@@ -288,6 +293,87 @@ function conVencida(o) {
   ok(rd.ok && dz.kb.length === 1 && dz.kb[0].prop === 'Z10 - Prueba - 101' && /volcán/.test(dz.kb[0].dato) && !dz.enviados.length, '7. el dato de Juan se guarda en la ficha de la propiedad y no se manda sin su sí');
   ok(/volcán/.test(JSON.parse(dz.pend[0].tarjeta).envio.propuesta), '7. la tarjeta queda con la respuesta nueva para su sí');
 }
+/* ── 8. Una promesa por mensaje, nunca un conteo (Juan, 17-dic-2026; Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md)) ── */
+function conViejas(n, o) {
+  o = o || {};
+  const k = caja(Object.assign({ turno: [{ nombre: 'Ana' }], modelo: () => RESP('Gracias por tu paciencia. Sí, hay cuna para bebé en el apartamento.'), kb: 'Hay cuna para bebé.' }, o));
+  const crear = k.ctx.pendCrear_;
+  k.ctx.pendCrear_ = (adm, c, op) => { const ctx = c.contexto ? k.ctx.decisionContexto_(c.contexto) : null; if (c.contexto && !ctx) return null; const x = crear(adm, c, op); x.contexto = ctx ? JSON.stringify(ctx) : ''; return x; };
+  k.equipo = []; k.ctx.escalar_ = (asunto, texto, op) => k.equipo.push({ asunto, texto, op });
+  for (let i = 0; i < n; i++) k.fila({ id: 'v' + i, creada: iso(AHORA - (20 + i) * 24 * H), conv_id: 'res-v' + i, huesped: '{nombre}', propiedad: 'Z10 - Prueba - ' + (100 + i), canal: 'plataforma',
+    que: i === 1 ? 'Confirmar si hay cuna para bebé' : 'Enviar la factura de la estadía', vence: iso(AHORA - (19 + i) * 24 * H), estado: 'vencida', revisada: iso(AHORA - H), tipo: i === 1 ? 'confirmacion' : 'factura', dueno: '' });
+  /* la del apartamento 103 llega mañana: es la más urgente aunque no sea la más vieja */
+  k.ctx.PROM_INBOX_FECHAS_ = n > 3 ? { 'res-v3': { checkin: diaMas(HOY, 1), checkout: diaMas(HOY, 3), tipo: '' } } : {};
+  k.abiertas = () => k.pend.filter(p => p.estado === 'abierto');
+  k.mensajes = () => k.avisos.filter(a => a.tipo === 'voz' && a.op && a.op.tipo === 'promesa_vencida');
+  return k;
+}
+{
+  const k = conViejas(16);
+  const r = k.ctx.promUnaSiguiente_({ ahora: AHORA, forzar: true });
+  const t = k.pend[0], tj = t && JSON.parse(t.tarjeta), cx = t && JSON.parse(t.contexto), m = k.mensajes()[0];
+  ok(r.ok && k.pend.length === 1 && tj.envio.una && tj.envio.ids.length === 1 && t.origen === 'promesa' && t.importancia === 1, '8. de 16 vencidas viejas llega UNA decisión (origen «promesa», nivel 1) con una sola promesa');
+  ok(tj.envio.ids[0] === 'v3' && /103/.test(t.titulo), '8. es la más urgente: el huésped que llega mañana, aunque no sea la más vieja');
+  ok(cx.opciones.join('|') === 'Que el equipo la cumpla hoy|Que Alma le prepare la respuesta|Ya no aplica: ciérrala' && cx.recomendada.texto === 'Que el equipo la cumpla hoy' && /factura/i.test(cx.recomendada.porque),
+    '8. opciones A · B · C y la recomendada con su porqué (una factura: el equipo)');
+  ok(/le prometimos «Enviar la factura de la estadía»/.test(cx.pasaba) && /hace \d+ días/.test(cx.pasaba) && /factura/.test(cx.problema) && /quedan 15/.test(cx.necesito), '8. dice qué le prometimos con sus palabras, cuándo y hace cuánto, por qué sigue viva y cuántas quedan');
+  ok(m && /^Promesa sin cumplir · quedan 15$/.test(m.op.titulo) && /^Le prometimos algo a \{nombre\} de Z10 - Prueba - 103 hace \d+ días y nadie lo ha cumplido\.$/.test(m.t) && m.op.datos.some(l => /^Qué prometimos: Enviar la factura/.test(l)) && m.op.contexto && m.op.contexto.opciones.length === 3,
+    '8. el mensaje es de esa promesa («quedan 15» solo en la cabecera): «' + (m && m.t) + '»');
+  ok(!k.mensajes().some(a => /\b16\b|Hay \d+ cosas|Promesas vencidas:/.test(a.t + ' ' + a.op.datos.join(' '))), '8. ningún mensaje dice el conteo («Hay 16 cosas…», «Promesas vencidas: 16»)');
+  ok(!k.ctx.promUnaSiguiente_({ ahora: AHORA, forzar: true }).ok && k.pend.length === 1, '8. mientras esa decisión espera, no llega otra');
+  let neg = ''; try { k.ctx.avisoTexto_('promesa_vencida', { n: 16, que: 'confirmar la factura' }); } catch (e) { neg = String(e.message); }
+  ok(/nunca un conteo/.test(neg), '8. el aviso «promesa_vencida» se niega con un conteo (escalón 1)');
+  /* C · ya no aplica → se cierra y llega la siguiente */
+  const rc = k.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, k.pend[0], 'Ya no aplica: ciérrala');
+  ok(rc.ok && k.filasProm().find(f => f.id === 'v3').estado === 'ya no aplica' && k.pend[0].estado === 'resuelto' && k.abiertas().length === 1 && /siguiente/.test(rc.respuesta), '8. C · la cierra como «ya no aplica» y llega la siguiente');
+  const t2 = k.abiertas()[0], m2 = k.mensajes()[1];
+  ok(JSON.parse(t2.tarjeta).envio.ids[0] === 'v15' && m2 && /quedan 14/.test(m2.op.titulo), '8. sin fechas, la siguiente es la más vieja (quedan 14)');
+  /* A · el equipo la cumple hoy → dueño, plazo y aviso al equipo de esa sola promesa */
+  const ra = k.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, t2, 'la A');
+  const v15 = k.filasProm().find(f => f.id === 'v15');
+  ok(ra.ok && v15.dueno === 'Ana' && v15.estado === 'abierta' && Date.parse(v15.vence) > Date.now() && !v15.escalada && /Ana/.test(ra.respuesta), '8. A · queda con dueño (de turno) y plazo; si vence, sigue el camino de las promesas con dueño');
+  ok(k.equipo.length === 1 && /factura/.test(k.equipo[0].texto) && k.equipo[0].op.conv === 'res-v15' && k.equipo[0].op.sinWa && !/\b1[45]\b/.test(k.equipo[0].asunto), '8. A · el equipo recibe esa promesa (con su conversación, sin WhatsApp), no un conteo');
+  ok(!k.enviados.length, '8. A y C no le escriben al huésped');
+}
+{ /* B · Alma prepara el texto; nada sale sin «Sí, mándalo» */
+  const c = conViejas(2); c.ctx.promUnaSiguiente_({ ahora: AHORA, forzar: true });
+  ok(JSON.parse(c.pend[0].contexto).recomendada.texto === 'Ya no aplica: ciérrala', '8. un dato de hace 21 días sin reserva: la recomendada es cerrarla');
+  const k = conViejas(2); k.ctx.PROM_INBOX_FECHAS_ = { 'res-v1': { checkin: diaMas(HOY, 2), checkout: diaMas(HOY, 4), tipo: '' } };
+  k.ctx.promUnaSiguiente_({ ahora: AHORA, forzar: true });
+  const t = k.abiertas()[0], cx = JSON.parse(t.contexto);
+  ok(JSON.parse(t.tarjeta).envio.ids[0] === 'v1' && cx.recomendada.texto === 'Que Alma le prepare la respuesta' && /quedan 1$/.test(k.mensajes()[0].op.titulo), '8. un dato (confirmación): la recomendada es que Alma prepare la respuesta');
+  const rb = k.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, t, 'Que Alma le prepare la respuesta');
+  const tj = JSON.parse(t.tarjeta), cx2 = JSON.parse(t.contexto);
+  ok(rb.ok && /Así le quedaría: «Gracias por tu paciencia/.test(rb.respuesta) && !k.enviados.length && t.estado === 'abierto', '8. B · Alma muestra el texto y NO lo manda');
+  ok(tj.opciones.join('|') === 'Sí, mándalo|Yo le escribo' && cx2.recomendada.texto === 'Sí, mándalo' && /cuna/.test(tj.envio.propuesta), '8. B · la decisión pasa a «Sí, mándalo» · «Yo le escribo» (la recomendada marcada)');
+  const rs = k.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, t, 'Sí, mándalo');
+  ok(rs.ok && k.enviados.length === 1 && k.enviados[0].conv === 'res-v1' && /cuna/.test(k.enviados[0].texto) && t.estado === 'resuelto', '8. con su sí, sale ese texto exacto');
+  ok(k.abiertas().length === 1 && JSON.parse(k.abiertas()[0].tarjeta).envio.ids[0] === 'v0', '8. y llega la siguiente');
+}
+{ /* Una sola: sin «quedan»; las que tienen dueño siguen su camino (promesadueno.js) */
+  const k = conViejas(1);
+  k.fila({ id: 'cd', creada: iso(AHORA - 2 * H), conv_id: 'res-cd', huesped: '{nombre}', propiedad: 'Z10 - Prueba - 200', que: 'Confirmar la piscina', vence: iso(AHORA - H), estado: 'vencida', revisada: iso(AHORA - H), tipo: 'confirmacion', dueno: 'Ana' });
+  k.ctx.promUnaSiguiente_({ ahora: AHORA, forzar: true });
+  const m = k.mensajes()[0];
+  ok(m && m.op.titulo === 'Promesa sin cumplir' && !/quedan/.test(JSON.parse(k.pend[0].contexto).necesito), '8. con una sola, ni la cabecera ni el texto dicen «quedan»');
+  ok(k.pend.length === 1 && JSON.parse(k.pend[0].tarjeta).envio.ids[0] === 'v0', '8. la que tiene dueño no entra aquí (sube sola por promesadueno.js)');
+  const n = conViejas(1), fd = n.ctx.Utilities.formatDate;
+  n.ctx.Utilities = { formatDate: (d, tz, f) => (f === 'H' ? String(+new Date(d.getTime() - 6 * H).toISOString().slice(11, 13)) : fd(d, tz, f)) };
+  const rn = n.ctx.promUnaSiguiente_({ ahora: Date.parse('2026-12-12T11:00:00Z') }), rd = n.ctx.promUnaSiguiente_({ ahora: Date.parse('2026-12-12T16:00:00Z') });
+  ok(!rn.ok && rn.motivo === 'fuera de horario' && rd.ok, '8. de noche (5:00 en Guatemala) no llega; a las 10:00 sí');
+}
+/* ── 9. Una tarjeta de promesa sigue abierta solo si una promesa viva la sostiene (22-dic-2026: 31 «vencidas» de casos terminados) ── */
+{
+  const k = conVencida(), T = (id, envio, ts, cruda) => { const x = { id, ts, tipo: 'atencion', estado: 'abierto', origen: 'promesa', tarjeta: cruda || JSON.stringify({ envio }) }; k.pend.push(x); return x; };
+  const viva = T('t1', { conv: 'res-9', ids: ['p1'] }, AHORA), muerta = T('t2', { conv: 'z', ids: ['ya-no'] }, AHORA), rota = T('t3', null, AHORA, '{"envio":{"conv":"z","ids":["ya'), sosten = T('t4', null, AHORA, '{"envio":{"co'),
+    datoHoy = T('t5', { conv: 'z', ids: ['ya-no'], solo_dato: true }, AHORA - 3 * H), datoNuevo = T('t8', { conv: 'z', ids: ['ya-no'], solo_dato: true, dato_ts: AHORA - H }, AHORA - 90 * H), datoViejo = T('t6', { conv: 'z', ids: ['ya-no'], solo_dato: true }, AHORA - 60 * H), sinIds = T('t7', { conv: 'z' }, AHORA);
+  const F = k.ctx.promFilas_(), p0 = F.filas.find(f => f.id === 'p0'); k.ctx.promdEscGuardar_(F.sh, p0, { pd: 't4', ts: AHORA, gestion: '' });
+  const n = k.ctx.promdCerrarTarjetas_(k.ctx.promFilas_().filas, AHORA);
+  ok(n === 3 && [muerta, rota, datoViejo].every(x => x.estado !== 'abierto'), '9. se cierran la de una promesa terminada, la cortada que nadie sostiene y la que pedía un dato hace más de 48 h');
+  ok([viva, sosten, datoHoy, datoNuevo, sinIds].every(x => x.estado === 'abierto'), '9. siguen la de una promesa viva (una factura también), la que pide un dato de hoy y la que no nació de la hoja');
+  const largo = 'Texto largo. '.repeat(300); k.ctx.promdTarjetaCambiar_(viva, { propuesta: largo });
+  ok(JSON.parse(viva.tarjeta).envio.propuesta === largo && !/tarjeta\)\.slice\(/.test(fs.readFileSync(path.join(DIR, 'pendientes.js'), 'utf8')), '9. la tarjeta se guarda entera: nunca queda cortada');
+}
 /* ── El robot y las piezas en su lugar ── */
 {
   const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8'), pen = fs.readFileSync(path.join(DIR, 'pendientes.js'), 'utf8'), pr = fs.readFileSync(path.join(DIR, 'promesas.js'), 'utf8');
@@ -297,6 +383,7 @@ function conVencida(o) {
   ok(/amenPoner_\(/.test(ag) && /amenBloque_\(/.test(ag), 'en el chat: cambiar_dato_propiedad con campo «amenidad:…» anota el cierre y ver_propiedad lo muestra');
   ok(/promTarjetaRespondida_/.test(pen), 'la respuesta de Juan en la tarjeta llega a promTarjetaRespondida_');
   ok(/promesasEscalar_\(\)/.test(pr), 'promesasRevisar_ corre la subida a Juan en cada pasada');
+  ok(/promUnaSiguiente_\(/.test(pr) && !/PROM_ULT_AVISO|'promesa_vencida', \{ n:/.test(pr), 'promesasRevisar_ manda UNA promesa (promUnaSiguiente_), ya no el resumen con el número');
   const k = conVencida(); const v = k.ctx.promesasVer_({ todas: true });
   ok(v.ok && v.vencidas_sin_respuesta === 2 && v.vencidas.every(x => !('texto' in x)), 'promesas_ver cuenta las vencidas sin traer los textos del huésped');
 }

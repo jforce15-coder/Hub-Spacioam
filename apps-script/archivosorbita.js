@@ -104,11 +104,16 @@ function archivosInteraccion_(email, clave, desde) {
 
 /* La pantalla (alma/inicio.html y el chat de js/sa-nav.js): acción archivosOrbita { que, … }
    lista · interaccion { clave, desde } · quitar { id } (el ✕ antes de mandarlo) · usar { id } (de la carpeta otra vez a
-   la órbita; devuelve el texto para el chat) · borrar { id } (sale de la carpeta; el archivo sigue en el Drive privado). */
+   la órbita; devuelve el texto para el chat) · borrar { id } (sale de la carpeta; el archivo sigue en el Drive privado) ·
+   correos (la fila Correos de Ordenar todo, Juan 14-dic-2026: solo números del triage y solo al principal; ctriConteo_). */
 function archivosOrbitaApi_(ses, b) {
   if (!ses || !ses.email) return { ok: false, error: 'session' };
   b = b || {}; var que = String(b.que || 'lista'), id = String(b.id || ''), out = { ok: true };
   if (que === 'interaccion') out.pasan = archivosInteraccion_(ses.email, 'chat:' + String(b.clave || ''), b.desde);
+  else if (que === 'correos') {
+    out.correos = null;
+    if (archOrbCorreosPrincipal_().indexOf(String(ses.email).toLowerCase()) >= 0) { try { out.correos = ctriConteo_(); } catch (e) { console.error('correos: ' + e); } }
+  }
   else if (que === 'quitar' || que === 'borrar' || que === 'usar') {
     var r = archOrbCandado_(function () {
       var d = archOrbLeer_(ses.email), i = -1;

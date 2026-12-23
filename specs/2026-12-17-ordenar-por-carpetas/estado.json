@@ -1,0 +1,16 @@
+{
+  "kit": "construir",
+  "nombre": "ordenar-por-carpetas",
+  "abierto": "2026-12-17",
+  "fase": "construir",
+  "hechas": {
+    "recibir": "2026-12-17",
+    "especificar": "2026-12-17",
+    "aclarar": "2026-12-17",
+    "planear": "2026-12-17",
+    "tareas": "2026-12-17"
+  },
+  "veredicto": null,
+  "prs": ["Hub-Spacioam#1845", "alma-app#411", "Hub-Spacioam#1850", "alma-app#419"],
+  "registro": "pjmxs50trx707"
+}

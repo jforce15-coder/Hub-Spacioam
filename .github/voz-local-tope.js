@@ -197,7 +197,7 @@ function hoja(n) {
     for (let c = 0; c < 30; c++) r['col' + c] = 'valor de la columna ' + c + ' fila ' + (i % 50); H.push(r); }
   const crudo = JSON.stringify({ f: H }).length;
   ok(crudo > X.VR_RES_TROZOS_MAX_ * 30000 && X.vrReservasGuardar_(H) === 3000, '9 · una copia que sin comprimir no cabía (' + Math.round(crudo / 1000) + ' KB) ahora sí se guarda');
-  ok(!/Ana|Brunelo/.test(cache.vr_res_p0) && /:z$/.test(cache.vr_res_n), '9 · va comprimida (gzip + base64)');
+  ok(/^[A-Za-z0-9+/=_-]+$/.test(cache.vr_res_p0) && /:z$/.test(cache.vr_res_n), '9 · va comprimida (gzip + base64)');
   voz(R); const b = X.vrReservasCopia_();
   ok(b && b.length === 3000 && b[5].property_name === props[1] && b[5].checkin_date instanceof Date && b[5].col7 === H[5].col7, '9 · y se lee igual: filas, fechas y columnas');
   cache.vr_res_n = cache.vr_res_n.replace(/:z$/, '');

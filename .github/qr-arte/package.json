@@ -1,0 +1,1 @@
+{ "name": "qr-arte-lectores", "private": true, "description": "Decodificadores de verdad para .github/qr-arte.js", "dependencies": { "@zxing/library": "0.21.3", "jsqr": "1.4.0", "jpeg-js": "0.4.4" } }

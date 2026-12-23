@@ -15,7 +15,9 @@
    · Lo que crea Alma lleva la marca «Creado por Alma» en la descripción y la etiqueta privada alma = 1: solo esos
      eventos se pueden mover o cancelar desde aquí. Los demás son de Juan y no se tocan.
    · Permiso: CalendarApp pide el permiso del calendario. Después de unir, Juan corre autorizarCalendario() una vez en el
-     editor de Apps Script y lo acepta; hasta entonces Google puede frenar el script entero. */
+     editor de Apps Script y lo acepta; hasta entonces Google puede frenar el script entero.
+   · 16-dic-2026 (pedido pc1797453190519): videollamada = true crea el enlace de Google Meet con el servicio avanzado Calendar
+     (CalendarApp no puede); si falla, el evento queda igual y se dice por qué. */
 
 var CALENDARIO_MARCA_ = 'Creado por Alma';
 var CALENDARIO_DIAS_ = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -38,6 +40,9 @@ function autorizarCalendario() {
   var c = calendarioJuan_();
   if (c.error) { Logger.log(c.error); return c.error; }
   var txt = 'Listo: Alma escribe en el calendario «' + c.cal.getName() + '» (' + c.cal.getId() + ') con la cuenta ' + c.cuenta + '.';
+  if (typeof Calendar !== 'undefined') {
+    try { Calendar.Calendars.get(c.cal.getId()); txt += ' Meet listo.'; } catch (e) { txt += ' Meet sin permiso todavía: ' + String(e.message || e).slice(0, 160); }
+  }
   Logger.log(txt); return txt;
 }
 
@@ -150,6 +155,30 @@ function calendarioFin_(o, ini, tz, durMs) {
   return new Date(ini.getTime() + (min > 0 ? min * 60000 : durMs || 3600000));
 }
 
+/* Enlace de Google Meet para un evento ya creado (servicio avanzado Calendar; CalendarApp no puede crearlo).
+   Si el evento ya tiene uno, lo devuelve. Nunca lanza: { enlace } o { error }. */
+function calendarioMeet_(calId, evId) {
+  if (typeof Calendar === 'undefined') return { error: 'Falta el servicio avanzado de Calendar.' };
+  try {
+    var id = String(evId || '').split('@')[0];
+    var deEv = function (ev) {
+      if (!ev) return '';
+      if (ev.hangoutLink) return ev.hangoutLink;
+      var pts = (ev.conferenceData && ev.conferenceData.entryPoints) || [];
+      for (var i = 0; i < pts.length; i++) if (pts[i].entryPointType === 'video' && pts[i].uri) return pts[i].uri;
+      return '';
+    };
+    var ev = Calendar.Events.get(calId, id), enlace = deEv(ev);
+    if (enlace) return { enlace: enlace };
+    var r = Calendar.Events.patch({ conferenceData: { createRequest: { requestId: Utilities.getUuid(), conferenceSolutionKey: { type: 'hangoutsMeet' } } } }, calId, id, { conferenceDataVersion: 1 });
+    enlace = deEv(r);
+    if (!enlace) { Utilities.sleep(1500); enlace = deEv(Calendar.Events.get(calId, id)); }
+    return enlace ? { enlace: enlace } : { error: 'No pude crear el enlace de Meet: Google no lo devolvió todavía.' };
+  } catch (e) {
+    return { error: 'No pude crear el enlace de Meet: ' + String(e.message || e).slice(0, 160) };
+  }
+}
+
 /* Entrada única desde la secretaria (agente.js). Nunca lanza: un error de Google vuelve como { error }. */
 function calendarioHerramienta_(nombre, inp) {
   try {
@@ -160,8 +189,8 @@ function calendarioHerramienta_(nombre, inp) {
     return { error: 'No conozco esa herramienta del calendario.' };
   } catch (e) {
     console.error('calendario ' + nombre + ': ' + (e.stack || e));
-    var permiso = /autoriz|authoriz|permis|scope/i.test(String(e));
-    return { ok: false, error: permiso ? 'Todavía falta aceptar el permiso del calendario: Juan abre el editor de Apps Script y corre autorizarCalendario una vez.' : 'No pude usar el calendario: ' + String(e.message || e).slice(0, 160) };
+    var permiso = /autoriz|authoriz|permis|scope/i.test(String(e)), dijo = ' (Google dijo: ' + String(e.message || e).slice(0, 160) + ')';
+    return { ok: false, error: (permiso ? 'Todavía falta aceptar el permiso del calendario: Juan abre el editor de Apps Script y corre autorizarCalendario una vez.' : 'No pude usar el calendario.') + dijo };
   }
 }
 
@@ -176,22 +205,32 @@ function calendarioCrear_(o) {
   if (malo) return { error: '«' + malo + '» no parece un correo. Pídele a Juan el correo de la persona.' };
   var c = calendarioJuan_(); if (c.error) return c;
   titulo = calendarioTitulo_(titulo, ini, tz);
-  var cuando = calendarioCuando_(ini, tz), choques = calendarioChoques_(c.cal, ini, fin, calendarioZonaJuan_());
-  if (o.confirmado !== true) return { ok: true, falta_confirmar: true, pregunta: '¿Lo pongo el ' + cuando + '?', hasta: calendarioHora_(fin, calendarioZonaJuan_()),
+  var cuando = calendarioCuando_(ini, tz), choques = calendarioChoques_(c.cal, ini, fin, calendarioZonaJuan_()), video = o.videollamada === true;
+  if (o.confirmado !== true) return { ok: true, falta_confirmar: true, pregunta: '¿Lo pongo el ' + cuando + (video ? ', con su enlace de Google Meet' : '') + '?', hasta: calendarioHora_(fin, calendarioZonaJuan_()),
     choca_con: choques.length ? choques : undefined, invitara: invitados.length ? invitados : undefined,
     nota: 'Todavía NO está en el calendario. Pregúntaselo a Juan una sola vez (di si choca); con su sí, llama otra vez igual con confirmado = true.' };
   /* Si ya lo puse (un doble sí, un reintento de la llamada), no se duplica. */
   var ya = c.cal.getEvents(ini, fin).filter(function (e) { return calendarioDeAlma_(e) && e.getTitle() === titulo && e.getStartTime().getTime() === ini.getTime(); })[0];
-  if (ya) return { ok: true, ya_estaba: true, id: ya.getId(), titulo: titulo, cuando: cuando, enlace: calendarioEnlace_(ya.getId(), c.cal.getId()) || undefined };
+  if (ya) {
+    var mYa = video ? calendarioMeet_(c.cal.getId(), ya.getId()) : {};
+    return { ok: true, ya_estaba: true, id: ya.getId(), titulo: titulo, cuando: cuando, enlace: calendarioEnlace_(ya.getId(), c.cal.getId()) || undefined,
+      videollamada: mYa.enlace || undefined, videollamada_error: mYa.error || undefined };
+  }
   var opc = { description: (String(o.descripcion || '').trim() + '\n\n' + CALENDARIO_MARCA_).trim() };
   if (String(o.lugar || '').trim()) opc.location = String(o.lugar).trim();
   if (invitados.length) { opc.guests = invitados.join(','); opc.sendInvites = true; }
   var ev = c.cal.createEvent(titulo, ini, fin, opc);
   try { ev.setTag('alma', '1'); } catch (e) {}
-  var enlace = calendarioEnlace_(ev.getId(), c.cal.getId());
-  return { ok: true, creado: true, id: ev.getId(), titulo: titulo, cuando: cuando, hasta: calendarioHora_(fin, calendarioZonaJuan_()), calendario: c.cal.getName(), zona: tz, enlace: enlace || undefined,
-    invitados: invitados.length ? invitados : undefined, hecho: 'Evento en tu calendario · ' + titulo + ' · ' + cuando + (enlace ? ' · ' + enlace : ''),
-    nota: 'Ya está en su calendario. Confírmaselo en una línea con el día, la hora y la zona, y pega el enlace.' };
+  var enlace = calendarioEnlace_(ev.getId(), c.cal.getId()), m = video ? calendarioMeet_(c.cal.getId(), ev.getId()) : {};
+  if (m.enlace) { try { ev.setDescription(calendarioConMeet_(ev.getDescription(), m.enlace)); } catch (e) {} }
+  return { ok: true, creado: true, videollamada: m.enlace || undefined, videollamada_error: m.error || undefined, id: ev.getId(), titulo: titulo, cuando: cuando, hasta: calendarioHora_(fin, calendarioZonaJuan_()), calendario: c.cal.getName(), zona: tz, enlace: enlace || undefined,
+    invitados: invitados.length ? invitados : undefined, hecho: 'Evento en tu calendario · ' + titulo + ' · ' + cuando + (m.enlace ? ' · Meet ' + m.enlace : '') + (enlace ? ' · ' + enlace : ''),
+    nota: m.error ? 'El evento quedó sin enlace de Meet: díselo a Juan y ofrécele crear la Sala de Alma.' : 'Ya está en su calendario. Confírmaselo en una línea con el día, la hora y la zona, y pega el enlace' + (m.enlace ? ' y el de Meet.' : '.') };
+}
+/* La descripción con «Videollamada: <enlace>» antes de la marca «Creado por Alma» (la marca sigue al final). */
+function calendarioConMeet_(desc, enlace) {
+  var d = String(desc || ''), linea = 'Videollamada: ' + enlace, i = d.lastIndexOf(CALENDARIO_MARCA_);
+  return i >= 0 ? (d.slice(0, i).trim() + '\n\n' + linea + '\n\n' + d.slice(i)).trim() : (d.trim() + '\n\n' + linea).trim();
 }
 
 /* Lo ocupado y los huecos libres (8:00–19:00, de al menos 30 min) entre desde y hasta (máx. 14 días). */

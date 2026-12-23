@@ -48,6 +48,11 @@ ok(ctx.rnvSubequipo_('mejora', 'Arma el reporte de ayer con lo que frenó a Los 
 ok(ctx.rnvSubequipo_('mejora', 'Hazme el reporte de las llamadas de la semana') === 'mejora_llamadas', '7 · el reporte de llamadas va a Mejora de llamadas');
 ok(ctx.rnvSubequipo_('mejora', 'Que gastemos menos en minutos de voz de las llamadas') === 'mejora', '7 · un pedido de ahorro se queda en mejora');
 ok(ctx.rnvSubequipo_('operaciones', 'navegación') === 'operaciones', '7 · otros agentes no cambian');
+ok(ctx.rnvSubequipo_('mejora', 'Revisa cómo crece la isla con los avisos') === 'equipo_isla', '7 · un pedido de la isla va al Equipo Isla');
+ok(ctx.rnvSubequipo_('mejora', 'Mejora las animaciones de la barra de abajo') === 'equipo_barra_abajo', '7 · la barra de abajo va a su equipo');
+ok(ctx.rnvSubequipo_('mejora', 'Que el menú de arriba tenga un efecto nuevo') === 'equipo_menu_arriba', '7 · el menú de arriba va a su equipo');
+ok(ctx.rnvSubequipo_('mejora', 'Dales más personalidad a los movimientos de Los 4') === 'equipo_los4', '7 · el comportamiento de Los 4 va al Equipo Los 4');
+ok(ctx.rnvSubequipo_('mejora', 'Mira por qué Los 4 se trabaron navegando ayer') === 'mejora_navegacion', '7 · navegar sigue en Mejora de navegación');
 /* 8 · Con el id del paso (13-dic-2026): un paso cancelado no corre la cola; la re-entrega y el resultado tarde se cuentan */
 const G = (ts, tipo, paso, resultado, id) => Object.assign(F(ts, 'navegador', 'iphone', tipo, paso, resultado), { id });
 m = ctx.rnvAnalizar_([
@@ -59,4 +64,7 @@ ok(m.reentregas === 1 && m.cancelados === 1 && m.tarde === 1, '8 · reentregas, 
 ok(m.espera_entrega_s.mediana === 3 && m.pasos === 2 && m.resultados === 1, '8 · la espera se mide por id (3 s)');
 m = ctx.rnvAnalizar_([G(0, 'paso', 'tocar #4', 'en cola', 'c'), G(1, 'entregado', 'tocar #4', '', 'c'), G(3, 'resultado', 'tocar #4', 'error:', 'c')]);
 ok(m.sin_motivo === 1 && m.errores_top[0].que === 'tocar · sin motivo de la app', '8 · «error:» vacío cuenta como sin motivo');
+/* 9 · Reencolado (15-dic-2026): el tiempo con el aparato dormido no es un freno; la entrega se cuenta desde el reencolo */
+m = ctx.rnvAnalizar_([G(0, 'paso', 'leer', 'en cola', 'd'), G(378, 'reencolado', 'leer', 'iPhone volvió a latir', 'd'), G(378, 'entregado', 'leer', '', 'd'), G(386, 'resultado', 'leer', 'ok', 'd')]);
+ok(m.reencolados === 1 && !m.frenos.some(f => f.que === 'tardó en entregarse') && m.espera_entrega_s.p90 === 0, '9 · el reencolado no deja freno de entrega');
 process.exit(fallo);

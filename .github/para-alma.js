@@ -84,7 +84,7 @@ function caja(o) {
     waEnviar_: (n, t) => { wa.push({ n, t }); return { ok: true }; }
   };
   vm.createContext(ctx);
-  vm.runInContext(CANDADO_ + LIMPIAR + '\n' + leer('paraalma.js'), ctx);
+  vm.runInContext(CANDADO_ + LIMPIAR + '\n' + sacar(leer('tarjetadatos.js'), 'historialSinPrivado_') + '\n' + leer('paraalma.js'), ctx);
   const pasada = (min) => { ahora += (min || 3) * 60000; delete cache.para_alma_t; return ctx.paraAlmaRevisar_(ahora); };
   return { ctx, props, gh, agentes, cierres, wa, chat, pasada, candado, temas, cerrados, avanzar: min => { ahora += min * 60000; }, estados: () => JSON.parse(props.PARA_ALMA_ESTADO || '{}'),
     comentarios: () => gh.filter(g => /\/comments$/.test(g.ruta)).map(g => g.b.body), etiquetas: () => gh.filter(g => /\/labels$/.test(g.ruta)).map(g => g.b.labels[0]) };
@@ -101,8 +101,9 @@ function caja(o) {
   const com = c.comentarios();
   ok(com.length === 1 && /Listo/.test(com[0]) && /wp1731420000123/.test(com[0]) && /09:00/.test(com[0]), 'comenta qué hizo, con el id de lo programado: ' + JSON.stringify(com[0]));
   ok(c.cierres.length === 1 && c.cierres[0].state === 'closed' && c.cierres[0].state_reason === 'completed', 'cierra el issue como completado');
-  ok(c.wa.length === 1 && c.wa[0].n === JUAN.wa && /^Claude me pidió/.test(c.wa[0].t) && /ya quedó\.$/.test(c.wa[0].t), 'con «whatsapp» le avisa a Juan en una frase: ' + (c.wa[0] || {}).t);
+  ok(c.wa.length === 1 && c.wa[0].n === JUAN.wa && /^Listo, ya quedó: Listo, quedó programado/.test(c.wa[0].t) && !/Claude me pidió|Programa para hoy/.test(c.wa[0].t), 'con «whatsapp» le avisa a Juan en voz de Alma, solo el resultado (sin el pedido de Claude): ' + (c.wa[0] || {}).t);
   ok(c.chat.length === 1 && c.chat[0].canal === 'instruccion' && c.chat[0].de === 'alma', 'queda en el chat de Juan como fila de Alma (no como si él lo hubiera escrito)');
+  ok(c.chat[0].texto === 'Listo, quedó programado para hoy a las 9:00 a Recepción Brunelo.' && (c.chat[0].hechas || []).some(h => h.tipo === 'pedido_claude' && h.interno && /Programa para hoy/.test(h.instruccion)), 'en el texto del chat solo la respuesta; la instrucción de Claude va aparte como acción interna (18-dic-2026)');
   ok(c.gh.every(g => g.canal === 'Chat de Alma'), 'las llamadas a GitHub cuentan en el cupo como el chat de Alma');
   // GitHub tarda en sacarlo de la lista (o alguien lo reabre): no se repite.
   c.pasada(); c.pasada();
@@ -157,7 +158,7 @@ function caja(o) {
   c.pasada(0);
   const com = c.comentarios()[0] || '';
   ok(/529/.test(com) && c.etiquetas()[0] === 'para-alma-error' && c.cierres.length === 0, 'la IA falla: comenta el error real, etiqueta «para-alma-error» y deja el issue abierto');
-  ok(/no se pudo: Anthropic respondió 529/.test((c.wa[0] || {}).t || ''), 'con «whatsapp» Juan sabe que no se pudo');
+  ok(/^No pude terminarlo: Anthropic respondió 529/.test((c.wa[0] || {}).t || ''), 'con «whatsapp» Juan sabe que no se pudo');
   c.pasada(); c.pasada();
   ok(c.agentes.length === 1 && c.comentarios().length === 1, 'aunque GitHub lo siga listando, no lo reintenta');
   abiertos = [issue(530, { labels: [{ name: 'para-alma' }, { name: 'para-alma-error' }] })];
@@ -308,5 +309,16 @@ for (const [n, body, por] of [[540, 'Programa un mensaje a Brunelo', 'no trae un
   ok(!/resumen|texto/.test(src), 'paraAlmaHechaPublica_ no lee el resumen ni el texto de la acción');
   const ej = sacar(leer('paraalma.js'), 'paraAlmaEjecutar_');
   ok(/hechas\.map\(paraAlmaHechaPublica_\)/.test(ej) && /texto = paraAlmaPublico_\(texto, nombres\)/.test(ej), 'el comentario se arma con paraAlmaHechaPublica_ y pasa por el limpiador con los nombres del turno'); }
+
+{ // Los montos de las tarjetas de Juan nunca llegan al issue: ni en el historial que recibe Alma ni en su respuesta (Decisión 146).
+  const c = caja({ issues: () => [issue(1)] });
+  c.ctx.opFilas_ = () => [{ de: 'alma', texto: 'Aquí están.', ui: { createSurface: { components: [{ component: 'TarjetaDatos' }] } } }, { de: 'alma', texto: 'Listo.', acciones: [{ tipo: 'tarjetas', resumen: 'x' }] },
+    { de: 'alma', texto: 'De la tarjeta debes Q 1,111.11' }, { de: 'yo', texto: '¿A qué hora llegan mañana?', acciones: [] }];
+  let previos = null; const ag = c.ctx.opAgente_; c.ctx.opAgente_ = (...a) => { previos = a[4]; return Object.assign({}, ag(...a), { respuesta: 'Debes Q 1,111.11, US$22.22, $15, 150 quetzales y 15.00 dólares. Q&A y el apto 1104 quedan.' }); };
+  c.pasada(0);
+  const com = c.comentarios()[0] || '';
+  ok(previos && previos.length === 1 && /hora llegan/.test(previos[0].texto), 'el historial que recibe el issue va sin los mensajes de sus tarjetas');
+  ok(!/1,111|22\.22|\$15|150|15\.00/.test(com) && (com.match(/\[monto\]/g) || []).length === 5 && /Q&A/.test(com) && /1104/.test(com), 'los montos en Q y US$ salen como [monto]: ' + JSON.stringify(com.slice(-160)));
+}
 
 process.exit(fallo);

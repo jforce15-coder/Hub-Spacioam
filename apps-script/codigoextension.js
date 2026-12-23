@@ -102,7 +102,8 @@ function extensionRevisar_() {
       propiedad: s_(r.property_name), hastaMs: u.hastaMs, saleMs: extSalidaMs_(hasta), idioma: u.idioma || 'es', estado: 'pedido', pedidoTs: ahora, msgs: [] };
     var txt = extPedidoTexto_(e, false);
     extAdmins_().forEach(function (wa) { var w = waEnviar_(wa, txt); if (w && w.id) e.msgs.push(w.id); });
-    try { pushA_(null, '🔑 Alma pide un código para una extensión · ' + e.propiedad, txt, '', { origen: 'huesped', conv: e.resId }); } catch (x) {}
+    e.pend = extTarjeta_(e, txt);   // su tarjeta en el Centro de mando: tocar la notificación lleva ahí (pushdestino.js)
+    try { pushA_(null, '🔑 Alma pide un código para una extensión · ' + e.propiedad, txt, '', { origen: 'huesped', conv: e.resId, pend: e.pend }); } catch (x) {}
     estados[clave] = e; cambio = true;
   });
   /* Recordatorio: 30 min antes del vencimiento, si nadie respondió ni mandó un código en su conversación. */
@@ -110,15 +111,31 @@ function extensionRevisar_() {
     var e = estados[k];
     if (e.estado !== 'pedido' || e.recordadoTs || ahora < e.hastaMs - EXT_RECORDAR_MIN_ * 60000 || ahora > e.hastaMs + 3600000) return;
     var u = extUltimo_(e.resId, true);
-    if (u && u.created && Date.parse(u.created) > e.pedidoTs) { e.estado = 'enviado_por_equipo'; cambio = true; return; }
+    if (u && u.created && Date.parse(u.created) > e.pedidoTs) { e.estado = 'enviado_por_equipo'; extTarjetaCerrar_(e, 'El equipo ya le mandó un código en su conversación'); cambio = true; return; }
+    /* «Ya está» en su tarjeta: lo resolviste por otro lado (o no hace falta código); no hay recordatorio. */
+    if (e.pend && typeof pendAbierto_ === 'function' && !pendAbierto_(e.pend)) { e.estado = 'resuelto_en_app'; cambio = true; return; }
     var txt = extPedidoTexto_(e, true);
     extAdmins_().forEach(function (wa) { var w = waEnviar_(wa, txt); if (w && w.id) e.msgs.push(w.id); });
     /* Al principal el WhatsApp no le lleva avisos (Decisión 025): el recordatorio también va a la app. */
-    try { pushA_(null, '🔑 Falta el código de la extensión · ' + e.propiedad, txt, '', { origen: 'huesped', conv: e.resId }); } catch (x) {}
+    try { pushA_(null, '🔑 Falta el código de la extensión · ' + e.propiedad, txt, '', { origen: 'huesped', conv: e.resId, pend: e.pend || '' }); } catch (x) {}
     e.recordadoTs = ahora; cambio = true;
   });
   if (cambio) extGuardar_(estados);
 }
+/* La tarjeta de la decisión (Juan, 17-dic-2026: «que me lleve directamente a una página donde yo pueda ver el contexto y
+   tomar una decisión»): en el Centro de mando del principal, con el contexto y su conversación. El código se da como
+   siempre (respondiéndole a Alma por WhatsApp o en la conversación); «Ya está» la cierra si se resolvió por otro lado o no
+   hace falta. Nunca lleva el código. Sin la notificación de la app: la push del Hub ya avisa (push: false).
+   Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md). */
+function extTarjeta_(e, txt) {
+  var jefe = null; try { jefe = chatPrincipal_(); } catch (x) {}
+  if (!jefe || !jefe.email) return '';
+  var c = { tipo: 'atencion', area: 'proposito', proyecto: 'Huéspedes', importancia: 3, titulo: 'Código para una extensión · ' + e.propiedad,
+    resumen: 'Su código vence el ' + extDia_(e.hastaMs) + ' a las ' + horaPantalla_(e.hastaMs, CFG.TZ) + ' y se queda hasta el ' + extDia_(e.saleMs) + '. Respóndele el código nuevo a Alma por WhatsApp o mándaselo en su conversación.',
+    acciones: [{ texto: 'Abrir su conversación', url: pushDestino_('', { conv: e.resId }).url }] };
+  try { var f = pendCrear_(jefe, c, { origen: 'extension', detalle: txt, push: false }); return (f && f.id) || ''; } catch (x) { console.error('extTarjeta_: ' + x); return ''; }
+}
+function extTarjetaCerrar_(e, motivo) { if (e && e.pend) { try { pendCerrar_(e.pend, motivo); } catch (x) { console.error('extTarjetaCerrar_: ' + x); } } }
 function extPedidoTexto_(e, recordatorio) {
   var hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd') === Utilities.formatDate(new Date(e.hastaMs), CFG.TZ, 'yyyy-MM-dd');
   return (recordatorio ? '⏰ Recordatorio · ' : '🔑 ') + 'Código para una extensión · ' + e.propiedad +
@@ -161,7 +178,7 @@ function extensionWaEntrante_(m, wa) {
   try { env = enviarCanal_(d, msg); } catch (z) { env = { code: 500, error: String(z) }; }
   var bien = env.code >= 200 && env.code < 300;
   estados = extEstados_(); e = estados[k] || e;
-  if (bien) Object.assign(e, { estado: 'enviado', quien: quien, enviadoTs: Date.now(), fin: codigo.slice(-2) });
+  if (bien) { Object.assign(e, { estado: 'enviado', quien: quien, enviadoTs: Date.now(), fin: codigo.slice(-2) }); if (e.pend) extTarjetaCerrar_(e, 'Lo resolvió ' + quien + ': le mandó el código nuevo a las ' + horaPantalla_(e.enviadoTs, CFG.TZ)); }
   else e.estado = 'pedido';
   estados[k] = e; extGuardar_(estados);
   try { log_(d, msg, bien ? 'ENVIADO al huésped · código nuevo por extensión (lo dio ' + quien + ')' : 'NO ENVIADO · código por extensión (' + (env.code || '') + ')'); } catch (z) {}

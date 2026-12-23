@@ -344,7 +344,7 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     /* 11 · la franja por papel del aparato */
     if (!vp.rm) {
       const fr = await page.evaluate(() => ({ papel: document.documentElement.getAttribute('data-aparato'), orden: [...document.querySelectorAll('#tb-apps button[data-app]')].map((b) => b.getAttribute('data-app')) }));
-      const ord = vp.ipad ? ['cocina', 'musica', 'lectura', 'finanzas', 'spacio', 'libros', 'casa', 'familia', 'enfoque', 'ciudades', 'alice', 'nav'] : ['musica', 'nav', 'alice', 'cocina', 'finanzas', 'spacio', 'casa', 'libros', 'lectura', 'familia', 'enfoque', 'ciudades'];
+      const ord = vp.ipad ? ['cocina', 'musica', 'camara', 'lectura', 'nav', 'entretenimiento', 'finanzas', 'spacio', 'libros', 'casa', 'familia', 'enfoque', 'ciudades', 'alice', 'clubs'] : ['musica', 'camara', 'nav', 'clubs', 'entretenimiento', 'alice', 'cocina', 'finanzas', 'spacio', 'casa', 'libros', 'lectura', 'familia', 'enfoque', 'ciudades'];
       const esp = ord.filter((k) => fr.orden.includes(k));
       ok((vp.ipad ? fr.papel === 'casa' : fr.papel === 'calle') && fr.orden.includes('musica') && fr.orden.join() === esp.join(),
         `${n} · 11 · el menú del ${vp.ipad ? 'iPad (casa): Cocina, Música, Lectura y lo demás' : 'teléfono (calle): Música y Navegación primero'} (${fr.papel}: ${fr.orden.join(', ')})`);

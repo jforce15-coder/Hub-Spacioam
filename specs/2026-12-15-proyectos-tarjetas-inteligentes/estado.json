@@ -1,0 +1,17 @@
+{
+  "kit": "construir",
+  "nombre": "proyectos-tarjetas-inteligentes",
+  "abierto": "2026-12-15",
+  "fase": "converger",
+  "hechas": {
+    "recibir": "2026-12-15",
+    "especificar": "2026-12-15",
+    "aclarar": "2026-12-15",
+    "planear": "2026-12-15",
+    "tareas": "2026-12-15",
+    "construir": "2026-12-15"
+  },
+  "veredicto": null,
+  "prs": [],
+  "registro": null
+}

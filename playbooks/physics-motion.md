@@ -6,9 +6,9 @@
 
 | Dónde | Qué es suyo |
 |---|---|
-| Hub | `js/alma-fisica.js` (CAE, MATERIAL, planear, simular), el movimiento de la roca en `js/sa-nav.js` (rocaRitmo, rocaBrillo, rocaHalo, capaVuelo, siesta, escenas), `ds/tokens/roca.json`, `ds/movimiento.*` |
+| Hub | `js/alma-fisica.js` (CAE, MATERIAL, planear, simular, capaVuelo), el movimiento de la roca en `js/sa-nav.js` (rocaRitmo, rocaBrillo, rocaHalo, siesta, escenas), `ds/tokens/roca.json`, `ds/movimiento.*` |
 | alma-app | `RocaAlma.swift` y sus reglas (`Alma/Roca*Reglas.swift`), que deben moverse igual que la roca de sa-nav |
-| Revisiones | `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js` |
+| Revisiones | `.github/al-paso.js`, `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js`, `aparicion-capas-navegador.js` |
 
 ## Meta
 Que todo lo que se mueve en Alma se sienta físico, vivo y sin glitch: cada cosa con su peso, nada salta, nada se corta,
@@ -28,6 +28,7 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - **Una roca, un plano.** Alma es un solo objeto en un solo plano: no cambia de tamaño al caminar y siempre se ve (`roca-siempre.js`).
 - **Un solo reloj.** Toda duración de Alma sale de `rocaRitmo` / `rocaMs` (token `ritmo` de `roca.json`): base 0,6 · importante 0,8 · urgente 1,0 · súper urgente 1,25 con Carril. Nada de milisegundos sueltos. También lo que la roca suelta en la siesta (`AF.soltar` con `rocaMs`, `.github/ritmo-roca.js` 5).
 - **Un brillo y un halo.** `rocaBrillo` es el único brillo interno (blanco cálido); las expresiones lo tiñen, nunca agregan otro. `rocaHalo` es el único halo, también para los avisos.
+- **Una regla de capas** (Juan, 18-dic-2026; Decisión 141): mientras algo vuela, un grupo con su vidrio (la barra de arriba) queda encima de lo que vuela y no es suyo; lo de fuera pasa siempre detrás del vidrio; la roca, encima de todo. Lo del grupo no baja en la apertura; el grupo baja entero solo con la roca (`.github/aparicion-capas-navegador.js`).
 - **Cada cosa con su peso.** La caída usa CAE y MATERIAL: lo sólido cae pesado, el vidrio flota y levita; nunca todos al mismo tiempo, con algo de azar; lo que cae va detrás de la roca (`capaVuelo`).
 - **Quieta en su lugar** (Juan, 7-dic-2026): en el inicio, después de la apertura, la roca no flota ni se ladea: solo respira y parpadea; se mueve con la siesta, un toque en un espacio vacío o la conversación (Decisión 015, `.github/alma-tranquila.js` 7).
 - **Las aperturas salen al azar con pesos** (Juan, 7-dic-2026): Caen, Aparecen, Flotan, Decidido y Globo; Flotan (la de menos movimiento) es la más probable y ninguna se repite seguida salvo Flotan (`ROCA.apertura.estilos.pesos`, `rocaAperturaEstilo`); sus números en `ENTRADA` de `js/alma-fisica.js`, y **la roca entra en sintonía** con el estilo (`ENTRADA.roca`, `AlmaFisica.entradaRoca`) (`.github/caida-con-peso.js` 7 y 8).
@@ -36,6 +37,7 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - **Cada 5.ª apertura es juguetona** (Atorado → Perdido → Pelea): caricaturesca, corta, y Alma ayuda.
 - **Nombres propios.** Ningún movimiento lleva el nombre de un personaje o película: se usan los nuestros (Flotar, Revoloteo, Carril, Oruga, Globo…).
 - **Con cuidado.** Respeta «reducir movimiento» y nunca más de 3 destellos por segundo.
+- **Al paso de Alma** (Juan, 18-dic-2026; Decisión 132): todo lo que Alma toca reacciona según su material, dicho en la pieza (`data-al-paso`: blando, agua, sigue; o `data-material` en un botón, rígido) y deformado solo por `js/alma-fisica.js` (`MATERIAL.blando`, `MATERIAL.agua`, `TOCA`). Una pieza nueva del inicio (botón, barra, header, aviso) dice su material o no pasa `.github/al-paso.js`.
 - **Con la voz que suena** (Juan, 8-dic-2026: «siempre tiene que estar sincronizado con la voz, no con la lectura del texto. Eso es una regla esencial»). Cuando Alma o Claudio narran, la roca, las ondas y el texto se encienden solo cuando el audio empieza a sonar y se apagan con su fin: todo pasa por `SAPrueba.narrar` (Decisión 019; `.github/narrar-con-la-voz.js`). En la app, `PruebaGuiada.swift` avisa «empieza».
 - **Lo visual se decide mirando:** antes de construir un movimiento nuevo, 2 o 3 prototipos en la plataforma de prototipos, con cámara lenta.
 - (Las reglas que Juan agrega por medio de Alma llegan en el pedido: pásalas aquí en el mismo PR.)

@@ -20,6 +20,18 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'NAVEGACION_LLAVE', para: 'Departamento de Navegación: la clave «alma» de su centro (la muestra verClaves() en ese proyecto)' },   // 7-dic-2026 (navegacion.js)
   { nombre: 'SESIONES_SAFARI_LLAVE', para: 'Los 4 en Safari: una llave larga que tú inventas (mínimo 16 letras); pégala también una vez en el userscript del Safari (pestaña «Los 4»)' },   // 12-dic-2026 (sesiones.js R3)
   { nombre: 'CLOUDFLARE_KV_TOKEN', para: 'Publicar páginas: un token de API de Cloudflare con permiso «Workers KV Storage: Edit»; con él, lo que se une en GitHub sale solo en hub.spacioam.com' },   // 6-dic-2026 (publicarkv.js)
+  { nombre: 'MERCURY_TOKEN', para: 'Tarjeta de Alma: token de la API de Mercury de solo lectura (Custom token) con acceso a la Vault API para revelar la tarjeta de agente (GET vault-api.mercury.com/api/v1/cards/{id}/reveal; solo tarjetas de agente). Sin él, la tarjeta queda en modo seco' },   // 16-dic-2026 (tarjetaalma.js; Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md))
+  { nombre: 'STRIPE_SECRET', para: 'Pagar a Spacio AM con tarjeta: la llave secreta de Stripe (empieza con sk_live_ o rk_live_); sin ella la página ofrece solo transferencia' },   // 14-dic-2026 (pagar.js)
+  { nombre: 'LOGIN_TOKEN', min: 8, para: 'Entrar al Hub: la llave compartida de las apps con el login (la misma que AUTH_TOKEN en las Propiedades del script del login); sin ella el Hub no le pregunta al login y solo revisa la firma de la sesión' },   // 16-dic-2026 (sesionLoginRemota_)
+  { nombre: 'ESCRITORIO_LLAVE', min: 32, para: 'Puente de escritorio (Mac de IA local): la llave que copia el pack 03 del kit al instalar; pégala tal cual (64 letras)' },   // 17-dic-2026 (escritorio.js). Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md)
+  { nombre: 'ESCRITORIO_ENCENDIDO', min: 1, para: 'Puente de escritorio: escribe 1 para encender la cola de la Mac de IA local y 0 para apagarla (de fábrica, apagada)' },   // 17-dic-2026 (escritorio.js)
+  { nombre: 'RED_DISPOSITIVOS_ENCENDIDA', min: 1, para: 'Red de dispositivos: escribe 1 para aceptar equipos propios (alta y tareas cifradas) y 0 para apagarla (de fábrica, apagada)' },   // 22-dic-2026 (reddispositivos.js). Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
+  { nombre: 'RED_DISPOSITIVOS_ETAPA', min: 6, para: 'Red de dispositivos: hasta qué etapa del despliegue se aceptan equipos: propios (de fábrica), equipo o asociados; «publico» se abre solo con un PR' },   // 22-dic-2026 (reddispositivos.js)
+  { nombre: 'COLA_SESION_ENCENDIDA', min: 1, para: 'Cola de sesión: escribe 0 para que Alma deje de pasarle a Claude, cada 3 horas, los 3 proyectos más viejos que esperan a una sesión, y 1 para volver a encenderla (de fábrica, encendida)' },   // 17-dic-2026 (colasesion.js)
+  { nombre: 'TMDB_TOKEN', min: 20, para: 'Buscador de Entretenimiento: el «Token de acceso de lectura de la API» de tu cuenta gratis de TMDB (themoviedb.org → Ajustes → API); con él Alma dice en cuál de Netflix o Disney+ está cada película' },   // 17-dic-2026 (entretenimiento.js)
+  { nombre: 'NUBE_IA_LLAVE', min: 32, para: 'IA local en la nube: la llave que muestra UNA vez docs/infra/nube-ia-setup.sh en Cloud Shell; pégala tal cual (64 letras)' },   // 18-dic-2026 (nubeia.js). Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)
+  { nombre: 'NUBE_IA_ENCENDIDO', min: 1, para: 'IA local en la nube: escribe 0 para que el Hub no la prenda nunca y 1 para volver a dejarla (de fábrica, prendida en cuanto está la llave; el tope de US$30 al mes siempre manda)' },   // 18-dic-2026 (nubeia.js)
+  { nombre: 'DASHSCOPE_API_KEY', min: 20, para: 'Videos simples con Wan · Alibaba Model Studio' },   // 17-dic-2026 (generador.js)
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor
@@ -43,6 +55,19 @@ function llaveResumen_(p, meta, l) {
   return { nombre: l.nombre, para: l.para, guardada: !!v, termina_en: v ? v.slice(-4) : '', guardada_el: v ? llaveFecha_(m.t) : '' };
 }
 
+/* Leer una llave: siempre con llave_ y nunca con un valor de respaldo escrito en el código (16-dic-2026: el repo es público,
+   y un «getProperty(…) || '…'» deja la llave a la vista de todos). Si falta, devuelve '' y quien la pide se cierra; el
+   registro dice cuál falta (una vez cada 6 h) y Ajustes → Llaves la muestra como «falta» si está en la lista. Lo revisa
+   la regla «llave-de-respaldo» de .github/correcciones.js. */
+function llave_(nombre) {
+  var v = String(PropertiesService.getScriptProperties().getProperty(nombre) || '').trim();
+  if (!v) {
+    var c = CacheService.getScriptCache();
+    if (!c.get('llf_' + nombre)) { c.put('llf_' + nombre, '1', 21600); console.error('Falta la llave ' + nombre + ': guárdala en Ajustes → Llaves o en las Propiedades del script.'); }
+  }
+  return v;
+}
+
 /* Acción llaveEstado: por cada nombre permitido, si está guardada y sus 4 últimas letras. */
 function llaveEstadoApi_(ses) {
   if (!llavesAdmin_(ses)) return { ok: false, error: 'Solo el administrador principal ve las llaves.' };
@@ -59,7 +84,8 @@ function llaveGuardarApi_(ses, nombre, valor) {
   var v = String(valor == null ? '' : valor).trim();
   if (!v) return { ok: false, error: 'Pega la llave.' };
   if (/\s/.test(v)) return { ok: false, error: 'La llave va sin espacios.' };
-  if (v.length < 16 || v.length > 512) return { ok: false, error: 'Esa no parece una llave: tiene entre 16 y 512 letras.' };
+  var min = l.min || 16;
+  if (v.length < min || v.length > 512) return { ok: false, error: 'Esa no parece una llave: tiene entre ' + min + ' y 512 letras.' };
   if (!/^[\x21-\x7E]+$/.test(v)) return { ok: false, error: 'Esa no parece una llave: solo letras, números y signos, sin acentos.' };
   var p = PropertiesService.getScriptProperties(), meta = llavesMeta_(p), t = Date.now();
   p.setProperty(l.nombre, v);

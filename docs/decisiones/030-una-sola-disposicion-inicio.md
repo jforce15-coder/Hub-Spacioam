@@ -5,6 +5,7 @@ barra de navegación, todo debe ser exactamente igual que la versión móvil, so
 donde la tenemos en el móvil, igual en la misma posición debería estar en la versión desktop. De ahora en adelante,
 cualquier cambio que pase en el menú de navegación o en la pantalla de inicio de la versión móvil debe tener su cambio
 equivalente en la versión desktop y viceversa»); cómo se cuida, Claude (técnica)
+**Nota (22-dic-2026):** donde dice «Navegador» en la Barra de arriba, ahora es Notas (Decisión 148).
 
 ## Contexto
 El inicio de la app de Alma tenía dos disposiciones. En el teléfono: la Carpeta y el Navegador arriba, en la fila de

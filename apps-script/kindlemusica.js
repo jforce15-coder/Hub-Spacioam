@@ -9,18 +9,27 @@
      botones llevan ?m=control&i=número&t=boleto y el Hub busca el dispositivo o la playlist por su número en lo que esa
      pantalla mostró. Así un enlace viejo, repetido o armado por otra página no hace nada, y el Kindle nunca manda ni ve
      un id de Spotify.
-   · Lista cerrada de controles (MUSICA_CONTROLES_): play, pause, next, previous, transfer y playlist. Nada más
-     (ni volumen, ni buscar, ni borrar): lo demás se rechaza antes de llamar a Spotify.
+   · Lista cerrada de controles (MUSICA_CONTROLES_): play, pause, next, previous, transfer, playlist y sugerida. Nada más
+     (ni volumen, ni buscar libre, ni borrar): lo demás se rechaza antes de llamar a Spotify. «sugerida» solo pone una de
+     MUSICA_SUGERIDAS_ por su número (la pantalla Música del Tablero, cuando nada suena).
    · Solo el administrador principal: la cuenta de Spotify es la suya. En el Kindle, además, el Kindle lo tuvo que aprobar
      él (d.por); en la app, su sesión verificada (llavesAdmin_).
    · Caché corta: lo que suena 8 s, los dispositivos 20 s, las playlists 5 min; después de un toque se lee fresco.
      Si el permiso de Spotify venció, spotifyApi_ (musica.js) pide otro con el refresh token; si Juan lo revocó, la pantalla
      dice «Volver a conectar» (hub.spacioam.com/alma/conexiones.html).
-   · Acciones con sesión (Código.js): musica_estado, musica_control { control, dispositivo, playlist } y musica_autorizar
+   · Acciones con sesión (Código.js): musica_estado, musica_control { control, dispositivo, playlist, sugerida } y musica_autorizar
      (el enlace para conectar Spotify; vuelve a conexiones.html, que guarda el permiso sola).
    Nada de huéspedes: solo la música de Juan. Check: .github/kindle-musica.js. */
 
-var MUSICA_CONTROLES_ = ['play', 'pause', 'next', 'previous', 'transfer', 'playlist'];
+var MUSICA_CONTROLES_ = ['play', 'pause', 'next', 'previous', 'transfer', 'playlist', 'sugerida'];
+/* La música sugerida (Juan, 14-dic-2026: «En la pestaña de Música… debería verse la música que está sonando o música
+   sugerida»): funk, soul y jazz instrumental al estilo de James Brown, como guía Alma. Lista cerrada: el Tablero la recibe
+   en «tablero» (tableroAlmaMusica_) y manda solo el número; el Hub la busca en Spotify y la pone. */
+var MUSICA_SUGERIDAS_ = [
+  { titulo: 'Cissy Strut', artista: 'The Meters' }, { titulo: 'Pass the Peas', artista: "The J.B.'s" },
+  { titulo: 'Green Onions', artista: "Booker T. & the M.G.'s" }, { titulo: 'Chameleon', artista: 'Herbie Hancock' },
+  { titulo: 'Gimme Some More', artista: "The J.B.'s" }, { titulo: 'Look-Ka Py Py', artista: 'The Meters' },
+  { titulo: 'Cantaloupe Island', artista: 'Herbie Hancock' }, { titulo: 'Hip Hug-Her', artista: "Booker T. & the M.G.'s" }];
 var MUSICA_SONANDO_S_ = 8, MUSICA_DISP_S_ = 20, MUSICA_PL_S_ = 300, MUSICA_BOTONES_S_ = 600, MUSICA_TRAS_TOQUE_MS_ = 700, MUSICA_PL_MAX_ = 50;
 var MUSICA_PORTADA_RE_ = /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/;
 var MUSICA_PLAYLIST_RE_ = /^spotify:playlist:[A-Za-z0-9]{10,40}$/;
@@ -32,7 +41,7 @@ var MUSICA_ERRORES_ = {
   caido: 'Spotify no contestó. Toca Actualizar en un momento.',
   permiso: 'Spotify no dejó hacerlo.'
 };
-var MUSICA_HECHO_ = { play: 'Sonando.', pause: 'En pausa.', next: 'Siguiente canción.', previous: 'Canción anterior.', transfer: 'Listo: ahora suena ahí.', playlist: 'Empezó la playlist.' };
+var MUSICA_HECHO_ = { play: 'Sonando.', pause: 'En pausa.', next: 'Siguiente canción.', previous: 'Canción anterior.', transfer: 'Listo: ahora suena ahí.', playlist: 'Empezó la playlist.', sugerida: 'Sonando la sugerida.' };
 var MUSICA_TIPOS_ = { smartphone: 'Teléfono', computer: 'Computadora', speaker: 'Bocina', castaudio: 'Bocina', tv: 'Tele', castvideo: 'Tele', tablet: 'Tableta', avr: 'Equipo de sonido', stb: 'Tele', gameconsole: 'Consola', automobile: 'Carro' };
 
 /* ── Piezas ── */
@@ -128,6 +137,15 @@ function musicaControl_(inp) {
       var pl = musicaPlaylists_(false);
       if (!MUSICA_PLAYLIST_RE_.test(uri) || !(pl.lista || []).some(function (x) { return x.uri === uri; })) return { ok: false, error: 'Esa playlist no está en tu lista. Toca Actualizar.' };
     }
+    var cuerpo = { context_uri: uri };
+    if (ctl === 'sugerida') {
+      var n = String(inp.sugerida == null ? '' : inp.sugerida), su = /^\d{1,2}$/.test(n) ? MUSICA_SUGERIDAS_[Number(n)] : null;
+      if (!su) return { ok: false, error: 'Esa sugerida ya no está. Toca Otra.' };
+      var bu = spotifyApi_('get', '/search?type=track&limit=1&market=from_token&q=' + encodeURIComponent('track:' + su.titulo + ' artist:' + su.artista));
+      var tr = (((bu && bu.j) || {}).tracks || {}).items || [], tu = tr[0] && String(tr[0].uri || '');
+      if (!/^spotify:track:[A-Za-z0-9]{10,40}$/.test(tu || '')) return { ok: false, error: musicaFalla_(bu) ? MUSICA_ERRORES_[musicaFalla_(bu)] : 'No la encontré en Spotify. Toca Otra.' };
+      cuerpo = { uris: [tu] };
+    }
     var son = musicaSonando_(true);
     if (son.error) return { ok: false, error: MUSICA_ERRORES_[son.error] };
     if (son.dispositivo_id) el = { id: son.dispositivo_id, name: son.dispositivo, is_active: true };
@@ -142,7 +160,7 @@ function musicaControl_(inp) {
       : ctl === 'pause' ? musicaOrden_(el, 'put', '/me/player/pause' + q)
       : ctl === 'next' ? musicaOrden_(el, 'post', '/me/player/next' + q)
       : ctl === 'previous' ? musicaOrden_(el, 'post', '/me/player/previous' + q)
-      : musicaOrden_(el, 'put', '/me/player/play' + q, { context_uri: uri });
+      : musicaOrden_(el, 'put', '/me/player/play' + q, cuerpo);   // playlist (context_uri) o sugerida (uris)
   }
   musicaOlvidar_();
   if (r && r.code < 300) {
@@ -157,11 +175,22 @@ function musicaControl_(inp) {
 
 /* ── Acciones con sesión: solo el administrador principal (Código.js) ── */
 var MUSICA_SOLO_PRINCIPAL_ = 'La música está conectada a la cuenta de Spotify del administrador principal; solo él la usa.';
-function musicaEstadoApi_(ses, b) { return llavesAdmin_(ses) ? musicaEstado_(!!(b && b.fresco), false) : { ok: false, error: MUSICA_SOLO_PRINCIPAL_ }; }
+/* La sugerida del día para Alma guía: la misma regla que musSugerida de js/alma-tablero.js.
+   Decisión 121 (docs/decisiones/121-alma-guia.md) */
+function musicaSugeridaDia_() {
+  var n = MUSICA_SUGERIDAS_.length, i = ((Math.floor(Date.now() / 864e5) % n) + n) % n, x = MUSICA_SUGERIDAS_[i];
+  return { n: i, titulo: musicaTxt_(x.titulo, 60), artista: musicaTxt_(x.artista, 50) };
+}
+function musicaEstadoApi_(ses, b) {
+  if (!llavesAdmin_(ses)) return { ok: false, error: MUSICA_SOLO_PRINCIPAL_ };
+  var r = musicaEstado_(!!(b && b.fresco), false);
+  if (r && r.ok) r.sugerida = musicaSugeridaDia_();
+  return r;
+}
 function musicaControlApi_(ses, b) {
   if (!llavesAdmin_(ses)) return { ok: false, error: MUSICA_SOLO_PRINCIPAL_ };
   b = b || {};
-  return musicaControl_({ control: b.control, dispositivo: b.dispositivo, playlist: b.playlist });
+  return musicaControl_({ control: b.control, dispositivo: b.dispositivo, playlist: b.playlist, sugerida: b.sugerida });
 }
 function musicaAutorizarApi_(ses) { return llavesAdmin_(ses) ? spotifyAutorizar_() : { ok: false, error: MUSICA_SOLO_PRINCIPAL_ }; }
 

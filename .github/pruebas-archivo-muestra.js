@@ -1,11 +1,12 @@
 /* Archivo de pruebas y Muestra (Juan, 7-dic-2026: «7 días» y «Puede ser un video corto o una foto según sea el caso o bien
    no colocar nada si no es necesario»; apps-script/pruebahistorial.js, pruebaguiada.js, pruebavisual.js, js/sa-nav.js,
    js/sa-prueba.js), con hojas, Drive y caché de mentira. Revisa que:
-   1. el número 7 vive en UN solo lugar (PH_AUTO_DIAS_, con su comentario) y la pantalla lo recibe del Hub (archivo_dias);
+   1. el número 7 vive en UN solo lugar (PH_AUTO_DIAS_, con su comentario) y viaja en archivo_dias;
    2. una prueba «Ya en la app» que funcionó o se cerró pasa sola al Archivo a los 7 días de resuelta (antes no); una que
       sigue por probar, o un prototipo, no; lo archivado a mano también va al Archivo; sacada con volver, no vuelve sola;
-   3. pruebasHistorial trae el Archivo aparte (archivo, archivo_n, archivo_dias) y la lista sin lo archivado; el robot
-      (pruebas_lista) sigue sin lo archivado; sa-nav pinta el Archivo al final, plegado, y abre lo de ahí;
+   3. el Historial entero ({ todo: 1 }, para Novedades) trae el Archivo aparte (archivo, archivo_n, archivo_dias) y la lista
+      sin lo archivado; el robot (pruebas_lista) sigue sin lo archivado; la pantalla Pruebas no recibe el Archivo (Juan,
+      22-dic-2026: solo pruebas de elegir);
    4. el robot proyecto_upsert acepta guion.muestra { tipo: foto | video, id | url } y se niega con un mensaje claro a un
       tipo raro, a una muestra sin nada que mostrar, a una url sin https, a un id que no está en la carpeta, a un archivo
       de otro tipo y a una muestra en un prototipo (con banco);
@@ -57,7 +58,7 @@ Object.assign(ctx, {
 });
 const U = b => { ctx.B_ = b; return R('regUpsert_(B_)'); };
 const SES = { email: 'juan@x' };
-const HIST = b => { ctx.S_ = SES; ctx.HB_ = b || {}; return R('pruebaHistorialApi_(S_, HB_)'); };
+const HIST = b => { ctx.S_ = SES; ctx.HB_ = b || { todo: 1 }; return R('pruebaHistorialApi_(S_, HB_)'); };
 const pasos = [{ haces: 'Abre Pruebas', deberia: 'Se ve la lista', donde: 'app' }, { haces: 'Toca una prueba', deberia: 'Se abre', donde: 'app' }];
 const tocar = (id, fn) => { ctx.ID_ = id; ctx.FN_ = fn; R('var M_ = microFilasTodas_().filter(function (m) { return m.id === ID_; })[0]; FN_(M_); microGuardar_(M_);'); };
 const esperar = ms => { const t = Date.now() + ms; while (Date.now() < t) { /* el reloj avanza */ } };
@@ -73,8 +74,7 @@ function fuente(src, nombre) {
 const todoJs = fs.readdirSync(DIR).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n') + NAV + PRU;
 ok((todoJs.match(/PH_AUTO_DIAS_\s*=/g) || []).length === 1 && /var PH_AUTO_DIAS_ = 7;\s*\/\/ Juan, 7-dic-2026: 7 días/.test(PH), '1 · PH_AUTO_DIAS_ = 7 una sola vez, con «Juan, 7-dic-2026: 7 días»');
 ok(R('PH_AUTO_DIAS_') === 7 && !/\b7\s*\*\s*(864e5|86400000|24\b)/.test(PH), '1 · ningún otro 7 días escrito a mano en pruebahistorial.js');
-const fArch = fuente(NAV, 'phArchivo');
-ok(!!fArch && /H\.archivo_dias/.test(fArch) && !/\b7\b/.test(fArch), '1 · la pantalla dice los días con lo que manda el Hub (archivo_dias), sin un 7 propio');
+ok(!/archivo_dias/.test(NAV), '1 · la pantalla Pruebas ya no habla del Archivo ni de sus días');
 
 /* 2 · la regla, pura */
 const AH = Date.now(), de = (x, arch) => { ctx.X_ = x; ctx.AR_ = arch || {}; ctx.AH_ = AH; return R('phArchivoDe_(X_, AR_, AH_)'); };
@@ -117,15 +117,12 @@ ok(enLista(rApp.id) && !enArch(rApp.id), '2 · sacada con volver: vuelve a la li
 
 /* 3 · la API, el robot y la pantalla */
 ok(H.archivo_dias === 7 && H.archivo_n === H.archivo.length && Array.isArray(H.archivo), '3 · pruebasHistorial trae archivo, archivo_n y archivo_dias');
-const P = HIST({ primeros: 10 });
-ok(P.ok && Array.isArray(P.archivo) && P.archivo_n === H.archivo_n && P.archivo_dias === 7 && !P.lista.some(x => x.archivada), '3 · con primeros también trae el Archivo aparte, y la lista sin lo archivado');
+[{ primeros: 10 }, {}].forEach(b => { const P = HIST(b);
+  ok(P.ok && !('archivo' in P) && !('archivo_n' in P) && !P.lista.some(x => x.archivada || x.tipo !== 'elegir'), '3 · la pantalla Pruebas (' + JSON.stringify(b) + ') no recibe el Archivo ni lo ya hecho'); });
+ok(!H.lista.some(x => x.archivada) && H.lista.some(x => x.tipo === 'app'), '3 · el Historial entero sigue teniendo lo ya hecho, sin lo archivado en la lista');
 const RB = R('pruebasListaRobot_()');
 ok(RB.ok && !RB.pruebas.some(x => x.id === 'pr:' + rProto.id), '3 · el robot pruebas_lista sigue sin lo archivado');
-const fPv = fuente(NAV, 'pvPruebas');
-ok(!!fPv && /O\.grupos\.filter[\s\S]*phValidar\(grid, H,[\s\S]*phArchivo\(grid, H\);\s*l\.appendChild\(grid\)/.test(fPv), '3 · sa-nav pinta lo ya hecho (plegado) y el Archivo al final de la lista');
-ok(!!fArch && /pvEl\("details"/.test(fArch) && /"Archivo"/.test(fArch) && /if \(PV\.phAb\.archivo\) dt\.open = true/.test(fArch) && /phFila\(x\)/.test(fArch) && /phTodo\(\)/.test(fArch), '3 · el Archivo va plegado (details), con sus filas que se abren y el resto al abrirlo');
-ok(/concat\(\(AL\.prHist && AL\.prHist\.archivo\) \|\| \[\]\)/.test(fuente(NAV, 'phIrA') || ''), '3 · ?prueba=<id> también encuentra lo del Archivo');
-ok(!/Pendientes/.test(fArch), '3 · el Archivo no dice «Pendientes» (el lugar es el Centro de mando)');
+ok(!/phArchivo|phValidar/.test(NAV), '3 · sa-nav no pinta ni lo ya hecho ni el Archivo');
 
 /* 4 · la Muestra en el robot proyecto_upsert */
 const conMuestra = mu => U({ nombre: 'Prueba con muestra ' + (++nId), esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: Object.assign({ en_app: true, pasos }, mu === undefined ? {} : { muestra: mu }) });

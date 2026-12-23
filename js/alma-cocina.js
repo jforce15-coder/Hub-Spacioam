@@ -39,7 +39,7 @@
     if (o.pagina === "libro") o.hoja = /^[a-z0-9-]{1,24}$/.test(String(d.hoja || "")) ? d.hoja : "portada";   // la hoja del Libro de la Cocina
     if (o.pagina === "recetario") { var n = Math.round(+d.pant); o.pant = PANT[d.pant] ? d.pant : n >= 1 && n <= 40 ? n : "biblioteca"; }
     if (typeof d.term === "number" && d.term >= 40 && d.term <= 99) o.term = d.term;
-    ["receta", "paso", "termino", "dia", "titulo"].forEach(function (k) { if (d[k]) o[k] = corto(d[k], 80); });
+    ["receta", "paso", "termino", "dia", "titulo", "jam"].forEach(function (k) { if (d[k]) o[k] = corto(d[k], 80); });
     if (+d.de >= 1) o.de = Math.round(+d.de);
     return o;
   }
@@ -91,7 +91,7 @@
   }
   /* Lo que Alma sabe en la Cocina (contextual_update de la llamada). */
   function contexto(o, c, ahora) {
-    return "COCINA (lo que Juan ve ahora en la app de Alma): " + lugar(o) + termino(o) + "." + coccion(c, ahora) +
+    return "COCINA (lo que Juan ve ahora en la app de Alma): " + lugar(o) + termino(o) + "." + (o && o.jam ? " " + o.jam + " (el anfitrión marca el paso; Decisión 123 (docs/decisiones/123-jam-session-cocina.md))." : "") + coccion(c, ahora) +
       " Habla de esto: la receta, el paso, el término, el Joule o lo que está cocinando. Si Juan cambia a un tema que no es la cocina, llama a " +
       HERRAMIENTA + " con cocina=false, en silencio, y sigue con lo que pidió: la app se va al inicio. Si después vuelve a la cocina o a lo que cocina, llama a " +
       HERRAMIENTA + " con cocina=true: la app regresa a esa pantalla.";

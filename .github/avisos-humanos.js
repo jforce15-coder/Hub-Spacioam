@@ -35,16 +35,16 @@ const CASOS = [
   ['claude_listo', { titulo: 'Botón de facturas' }, ['Botón de facturas', 'se publica solo']],
   ['claude_fallo', { titulo: 'Borrar reservas viejas', detalle: 'no se considera seguro borrar sin respaldo' }, ['Borrar reservas viejas', 'seguro']],
   ['claude_unido', { titulo: 'Botón de facturas' }, ['Botón de facturas', 'unido']],
+  ['tramite_te_toca', { titulo: 'Nacionalidad española', paso: 'Pagar la tasa 790', que: 'Paga tú: Los 4 nunca pagan', sitio: 'sede.agenciatributaria.gob.es' }, ['Nacionalidad española', 'Pagar la tasa 790', 'Paga tú', 'sede.agenciatributaria.gob.es']],
   ['claude_consulta', { titulo: 'Ocupación de octubre', detalle: 'Rue 301 tuvo 83.9 % de ocupación' }, ['Ocupación de octubre', '83.9']],
-  ['video_visto', { titulo: 'Cómo limpiar una cocina en 3 pasos', detalle: 'Una persona limpia una cocina: platos, estufa y piso.' }, ['Cómo limpiar una cocina', 'estufa', 'hilo de desarrollo']],
   ['video_fallo', { titulo: 'No pude ver el video', detalle: 'Instagram pide iniciar sesión' }, ['Instagram pide iniciar sesión', 'carpeta de desarrollo']],
   ['escalar_entregado', { nombre: 'Contactos de recepción' }, ['Contactos de recepción', 'chat']],
   ['escalar_no_unido', { nombre: 'Contactos de recepción', causa: 'sus revisiones fallaron', url: 'https://github.com/x/y/pull/487' }, ['Contactos de recepción', 'revisiones fallaron', 'https://github.com/x/y/pull/487']],
   ['escalar_no_publico', { nombre: 'Contactos de recepción', url: 'https://github.com/x/y/pull/488' }, ['Contactos de recepción', 'publicarse', 'pull/488']],
   ['huesped_espera', { propiedad: 'Brunelo 1808', escalado: true }, ['Brunelo 1808', 'escalado']],
   ['huesped_espera', { propiedad: 'Ignacio 904', escalado: false }, ['Ignacio 904', 'en rojo']],
-  ['promesa_vencida', { n: 1, que: 'mandarle las toallas extra' }, ['toallas']],
-  ['promesa_vencida', { n: 3, que: 'confirmar la factura' }, ['3', 'factura']],
+  ['promesa_vencida', { huesped: '{nombre}', propiedad: 'Z10 - Prueba - 101', que: 'mandarle las toallas extra', cuando: '12 nov', hace: 'hace 35 días', porque: 'el huésped está hospedado', quedan: 15 }, ['{nombre}', 'toallas', 'hace 35 días', 'hospedado']],
+  ['promesa_vencida', { propiedad: 'Z10 - Prueba - 102', que: 'confirmar la factura', cuando: '3 dic', hace: 'hace 14 días', porque: 'es una factura' }, ['Z10 - Prueba - 102', 'factura', '3 dic']],
   ['promesa_sube', { huesped: '{nombre}', propiedad: 'Z10 - Prueba - 101', pregunta: '¿Puedo usar la piscina?', que: 'confirmar la piscina', propuesta: true }, ['{nombre}', 'nadie lo ha hecho', 'piscina', 'tu sí']],
   ['promesa_sube', { huesped: '{nombre}', pregunta: '¿Hay cuna?', que: 'confirmar la cuna', propuesta: false }, ['nadie lo ha hecho', 'cuna', 'dato']],
   ['vigilancia_paso', { resumen: 'el precio del vuelo a Madrid', avisar: 'Ya puedes comprarlo', detalle: 'Bajó a 640 USD (antes 720 USD).' }, ['vuelo a Madrid', 'comprarlo', '640']],
@@ -63,6 +63,17 @@ const CASOS = [
   ['agenda_salir', { titulo: 'Llevar a los niños al colegio', hora: '8:30', salir: '8:13', lugar: 'Colegio' }, ['Llevar a los niños', '8:13', 'Colegio']],
   ['agenda_salir', { titulo: 'Pagos de noviembre con tu socio', hora: '10:00', salir: '', lugar: '' }, ['Pagos de noviembre', '10:00']],
   ['kindle_nuevo', { nombre: 'Kindle de la sala', equipo: 'Kindle', hora: '15:02' }, ['Kindle de la sala', '15:02', 'revócalo', 'Ajustes']],
+  ['proyecto_quieto', { nombres: ['Los 4 · Carril', 'Botón de facturas'], total: 3, dias: 2, enlace: 'https://hub.spacioam.com/alma/proyectos.html' }, ['Sin avance en 24 h', 'Los 4 · Carril', 'y 2 más', '2 días', 'proyectos.html']],
+  ['cola_sesion', { nombres: ['Los 4 · Carril', 'Botón de facturas', 'Mapa del huésped'] }, ['Los 4 · Carril', 'Botón de facturas', 'nada de tu parte']],
+  ['claudio_nivel', { titulo: 'Guardia: dos cortes de conexión', nivel: 'Claude Code (tu plan)', por: 'el tope del mes de la API está lleno: lo hace completo Claude Code con tu plan' }, ['Guardia', 'Claude Code', 'tope del mes', 'nada de tu parte']],
+  ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y el tope del mes de la API también' }, ['esperan', 'plan de Claude Code', 'Salen solos', 'Gasto de Alma']],
+  ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y la API de Claude llegó a su límite de uso' }, ['límite de uso', 'platform.claude.com']],
+  ['ia_limite', { desde: '22 de diciembre a las 20:26', vuelve: '31 de diciembre a las 18:00' }, ['límite de uso', 'vuelve sola el 31 de diciembre a las 18:00', '22 de diciembre', 'platform.claude.com › Settings › Limits']],
+  ['ia_limite', { desde: '22 de diciembre a las 20:26', vuelve: '' }, ['no dice cuándo vuelve', 'subir el límite']],
+  ['tarjetas_pago', { tarjetas: [{ nombre: 'BAC 9876', q: '3,210.45', usd: '1,234.56', minq: '111.00', minusd: '22.00', dia: '28-ene', dias: 2 }, { nombre: 'Promerica 4321', q: '1,111.11', usd: '22.22', minq: '', minusd: '', dia: '25-ene', dias: -1 }] }, ['BAC 9876', '3,210.45', '1,234.56', '28-ene', 'venció el 25-ene']],
+  ['tarjetas_error', { banco: 'BAC', error: 'no encontré los montos en el estado de cuenta' }, ['BAC', 'dos veces seguidas', 'no encontré los montos', 'correo']],
+  ['resumen_isla', { franja: 'tarde', n: 3, lineas: [{ k: 'Lo que pasó', v: 'Pasaron 2 cosas; la última: «Vuelo aterrizó»' }, { k: 'Por atender', v: '1 cosa por atender' }, { k: 'Sugerencia', v: 'Música para cerrar el día' }] }, ['resumen de la tarde', '3 cosas', 'Vuelo aterrizó', 'por atender']],
+  ['cupo_huespedes', { pct: 91, desde: 94, hora: '20:11' }, ['91 %', '94 %', 'huéspedes', '20:11', 'fondo']],
   ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Centro de mando']]
 ];
 const tipos = new Set();
@@ -81,6 +92,13 @@ for (const [tipo, d0, quedan] of CASOS) {
 /* Ningún tipo de avisotexto.js se queda sin probar. */
 const fuente = fs.readFileSync(path.join(DIR, 'avisotexto.js'), 'utf8'), declarados = [...fuente.matchAll(/case '([a-z_]+)':/g)].map(m => m[1]);
 ok(declarados.length >= 15 && declarados.every(t => tipos.has(t)), 'cada tipo de notificación tiene su prueba (' + declarados.length + ' tipos)');
+/* Una promesa por mensaje (Juan, 17-dic-2026; Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md)): con un conteo o sin la promesa, el aviso se niega. */
+[{ n: 16, que: 'confirmar la factura' }, { que: 'confirmar la factura' }, { huesped: '{nombre}' }].forEach(d => {
+  let neg = false; try { T.avisoTexto_('promesa_vencida', d); } catch (e) { neg = /nunca un conteo/.test(e.message); }
+  ok(neg, 'promesa_vencida se niega sin UNA promesa con sus datos: ' + JSON.stringify(d));
+});
+{ const a = T.avisoTexto_('promesa_vencida', { huesped: '{nombre}', que: 'toallas', quedan: 15 });
+  ok(a.titulo === 'Promesa sin cumplir · quedan 15' && !/15/.test(a.texto + a.datos.join(' ')), 'promesa_vencida: «quedan N» solo en la cabecera; el cuerpo es una promesa'); }
 /* avisoPoner_ manda la entrada, los datos y el título a vozAvisoPoner_. */
 T.avisoPoner_({ email: 'juan@x' }, 'claude_listo', { titulo: 'Botón de facturas' }, 'r1', { nivel: 2 });
 const p = puestos[puestos.length - 1];

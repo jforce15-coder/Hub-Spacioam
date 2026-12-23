@@ -1,0 +1,6 @@
+# Recibir: progreso-pedidos
+**Pedido tal cual:** «Me gusta la línea de tiempo, ese es mi favorito. El único cambio: los círculos que van marcando el tiempo, que los reemplacemos por los círculos de Los Cuatro Fantásticos… que siempre haya un coordinador, alguien que repare, otro que una; que se pueda ver qué se está haciendo en cada cosa. Y cada proceso debe tener un botoncito para fijar algo en la Isla… Si fijo varios procesos, debe haber una rotación… después de una hora sin revisar se quita solo» (Juan, 17-dic-2026, banco pv:1CffB5XIVuff5eucGenQFTabm8lMG5d0W, eligió B).
+**En una frase, con palabras del glosario:** el Progreso de cada pedido con la línea de tiempo B, Los 4 como sus puntos y Fijar en la Isla.
+**Para quién es y qué le pasa hoy:** para Juan. No sabe en qué va cada cosa que pide (registro pjmxs1yp73989).
+**Qué se sabe ya (hechos con su fuente):** las etapas salen del registro (registro.js · regVista_) y de la API REST de GitHub (paraclaude.js ya pregunta PRs y check-runs). La isla del inicio tiene una entrada (AlmaIsla.estado) y la app tiene Actividades en vivo (IslaActividades.swift).
+**Qué no se sabe todavía:** nada que cambie lo que Juan ve: todo es tinta (eligió B, Los 4 como puntos, fijar, rotar, una hora).

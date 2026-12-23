@@ -17,12 +17,22 @@
       ícono… es una regla»; Decisión 048): todo menú de navegación empieza con Alma, como el Tablero (la roca en .tbo-hueco) y
       Ajustes (#aj-alma antes de #aj-menu). Cada SAMenu.crear del repo está en MENUS_NAV con cómo cumple; uno nuevo sin
       registrar falla.
+   7. La elegida al centro y la Cámara primero (Juan, 16-dic-2026, T8 de specs/2026-12-16-moments-v3; Decisión 064): SAMenu
+      sabe centrada (la fila se traslada; nunca se desliza como lista); solo la Barra del inicio la usa, con la Cámara elegida
+      al empezar (biSelInicio) o cuando llega tarde (biCamaraPrimero); mantener o deslizar hacia arriba la Cámara manda
+      nativa({ accion: "camara", tipo: "moments", desde }) y el toque sigue mandando nativa({ accion: "camara" }). En la fila, la
+      elegida va al centro de la PANTALLA (justo debajo del obturador de Moments), no del marco (Juan, 16-dic-2026).
+   8. Abrir con un toque (Juan, 17-dic-2026; Decisión 082): una sola regla, ABRE_AL_RECORRER = { vertical: false, horizontal:
+      true } en js/alma-tablero.js; los dos menús (el inicio y el Tablero) se la pasan a SAMenu (abreAlRecorrer) y SAMenu la
+      pregunta al soltar el dedo: de pie, recorrer solo resalta y se abre con un toque; acostado, al soltar se abre.
    Con navegador (node .github/menu-unico.js --navegador; necesita playwright): abre el inicio a 390 × 844 y mira que los tres
-   menús sean SAMenu, que dos cambios seguidos hagan movimientos distintos y que al acostar la pantalla Alma haga el Giro.
+   menús sean SAMenu, que dos cambios seguidos hagan movimientos distintos, que la elegida quede al centro (con la Cámara de
+   una app que la sabe abrir), que la Cámara quede justo debajo del obturador (centro de la pantalla ±1 px a 390 × 844 y a
+   820 × 1180), que de pie recorrer la Barra no abra nada y acostado sí, y que al acostar la pantalla Alma haga el Giro.
    node .github/menu-unico.js [raíz] [--prueba] [--navegador] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const PRUEBA = process.argv.includes('--prueba');
-const R = process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, '..');
+const R = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, '..'));   // absoluta: el servidor de la parte con navegador compara rutas
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const QUE = 'El menú único es SAMenu (js/sa-nav.js): úsalo con SAMenu.crear(marco, { eje, vidrio, sel }); no armes otro menú. T6 de specs/2026-12-11-menu-unico.';
 
@@ -99,6 +109,35 @@ function revisarAlmaPrimero(tab, ini, llamadas) {
   for (const k of new Set(llamadas)) if (!MENUS_NAV[k]) err.push('un menú nuevo sin Alma registrada: SAMenu.crear en ' + k.replace('|', ' con ') + '. ' + ALMA);
   return err;
 }
+/* 7 · La elegida al centro y la Cámara primero (Decisión 064) */
+const CENTRO = 'Decisión 064 (docs/decisiones/064-camara-al-centro.md): en la Barra del inicio la elegida va al centro (SAMenu con centrada: true) y al empezar es la Cámara; mantenerla o deslizarla hacia arriba abre Moments. El orden de la tabla no cambia (Decisión 047).';
+function revisarCentrada(nav, tab) {
+  const err = [], op = (re) => (re.exec(tab) || ['', ''])[1];
+  if (!/cen: !!o\.centrada/.test(nav) || !/\.sa-menu\.sa-menu-centrada\{overflow:hidden\}/.test(nav) || !/function offMeta\(g, sel\)/.test(nav) || !/!cabe && !M\.cen/.test(nav)) err.push('SAMenu: falta la opción centrada (cen: !!o.centrada, .sa-menu-centrada con overflow:hidden, offMeta y nunca sa-menu-larga). ' + CENTRO);
+  if (!/function centroPantalla\(\) \{[\s\S]{0,300}?innerWidth/.test(nav) || !/function offMeta\(g, sel\) \{[^\n]*return metaDe\(g, sel, T\) - /.test(nav) || !/function metaDe\([^\n]*cl\(M\.mid, /.test(nav) || /M\.lf \/ 2 - \(T\.st/.test(nav)) err.push('SAMenu centrada: en la fila la meta es el centro de la PANTALLA (centroPantalla → M.mid), no el del marco (M.lf / 2): la Cámara queda justo debajo del obturador (Juan, 16-dic-2026). ' + CENTRO);
+  if (!/if \(M\.cen\) \{ var dx = [^\n]*M\.dedo = null; return; \} \}/.test(nav)) err.push('SAMenu centrada: deslizar a lo ancho del menú (hacia arriba en la fila) no es del menú; lo deja a los botones (deslizar la Cámara hacia arriba abre Moments). ' + CENTRO);
+  const oi = op(/BI\.menu = SAMenu\.crear\(fr, \{([^}]*)\}/), ot = op(/T\.menu = SAMenu\.crear\(\$\("\.tbo-tira"\), \{([^}]*)\}/);
+  if (!/centrada: true/.test(oi) || !/sel: biSelInicio\(fr\)/.test(oi)) err.push('el inicio: BI.menu = SAMenu.crear(fr, { …, sel: biSelInicio(fr), centrada: true }) (hoy: «' + oi.trim() + '»). ' + CENTRO);
+  if (/centrada/.test(ot) || /centrada/.test(fn(nav, 'pvMenu'))) err.push('solo la Barra del inicio usa centrada: el Tablero y el Centro de mando no. ' + CENTRO);
+  if (!/function biSelInicio\(fr\) \{[^\n]*data-app="camara"[^\n]*!c\.hidden/.test(tab) || !/function biCamaraPrimero\(\) \{[^\n]*!BI\.tocado/.test(tab) || !/biCamaraPrimero\(\); biFoto\(\);/.test(tab)) err.push('el inicio: la Cámara es la elegida al empezar (biSelInicio) y, si llega tarde y nadie ha tocado el menú, pasa a serlo (biCamaraPrimero en el MutationObserver). ' + CENTRO);
+  const bm = fn(tab, 'biMoments');
+  if (!/var MOMENTS_MANTENER_MS = 500, MOMENTS_SUBE_PX = 24/.test(tab) || !/setTimeout\(function \(\) \{ if \(p\) va\(\); \}, MOMENTS_MANTENER_MS\)/.test(bm) || !/-dy >= MOMENTS_SUBE_PX/.test(bm)) err.push('la Cámara del inicio: mantener medio segundo (MOMENTS_MANTENER_MS = 500) o deslizar hacia arriba (MOMENTS_SUBE_PX = 24) abre Moments (biMoments). ' + CENTRO);
+  if (!/nativa\(\{ accion: "camara", tipo: "moments", desde: \{ x: [^\n]*y: [^\n]*r: [^\n]*w: [^\n]*h: /.test(bm)) err.push('biMoments: manda nativa({ accion: "camara", tipo: "moments", desde: { x, y, r, w, h } }) para que la app haga el Morph. ' + CENTRO);
+  if (!/camara: function \(\) \{ nativa\(\{ accion: "camara" \}\); \}/.test(tab) || !/if \(b\.getAttribute\("data-app"\) === "camara"\) biMoments\(b\);/.test(tab)) err.push('un toque en la Cámara la abre como siempre (HACE.camara: nativa({ accion: "camara" })) y solo ella lleva biMoments. ' + CENTRO);
+  return err;
+}
+/* 8 · Abrir con un toque. Decisión 082 (docs/decisiones/082-abrir-con-un-toque.md) */
+const TOQUE = 'Decisión 082 (docs/decisiones/082-abrir-con-un-toque.md; Juan, 17-dic-2026: «en el modo vertical… solo mostramos la pantalla elegida una vez que la persona haya hecho tap en el botón»): de pie, recorrer el menú solo resalta; la pantalla se abre con un toque. Acostado, al soltar se abre (vista en vivo). Una sola regla: ABRE_AL_RECORRER en js/alma-tablero.js.';
+function revisarAbrir(nav, tab) {
+  const err = [], op = (re) => (re.exec(tab) || ['', ''])[1];
+  if ((tab.match(/\n  var ABRE_AL_RECORRER = /g) || []).length !== 1 || !/\n  var ABRE_AL_RECORRER = \{ vertical: false, horizontal: true \};/.test(tab)) err.push('js/alma-tablero.js: la regla es una sola, var ABRE_AL_RECORRER = { vertical: false, horizontal: true }. ' + TOQUE);
+  if (!/\n  function abreAlRecorrer\(lado\) \{ return ABRE_AL_RECORRER\[lado \? "horizontal" : "vertical"\]; \}/.test(tab)) err.push('js/alma-tablero.js: abreAlRecorrer(lado) lee la regla según cómo está el aparato (lado = acostado). ' + TOQUE);
+  const oi = op(/BI\.menu = SAMenu\.crear\(fr, \{([^\n]*)\}\);/), ot = op(/T\.menu = SAMenu\.crear\(\$\("\.tbo-tira"\), \{([^\n]*)\}\);/);
+  if (!/abreAlRecorrer: function \(\) \{ return abreAlRecorrer\(BI\.lado\); \}/.test(oi)) err.push('el inicio: BI.menu = SAMenu.crear(fr, { …, abreAlRecorrer: function () { return abreAlRecorrer(BI.lado); } }). ' + TOQUE);
+  if (!/abreAlRecorrer: function \(\) \{ return abreAlRecorrer\(T\.lado\); \}/.test(ot)) err.push('el Tablero: T.menu = SAMenu.crear($(".tbo-tira"), { …, abreAlRecorrer: function () { return abreAlRecorrer(T.lado); } }). ' + TOQUE);
+  if (!/alRec: o\.abreAlRecorrer/.test(nav) || !/function abreAlRecorrer\(\) \{ var a = M\.alRec; return typeof a === "function" \? !!a\(\) : a !== false; \}/.test(nav) || !/M\.sel === D\.de \|\| !abreAlRecorrer\(\)\) return;/.test(nav)) err.push('SAMenu (js/sa-nav.js): suelta() pregunta abreAlRecorrer() al soltar; si dice que no, la elegida solo queda resaltada. ' + TOQUE);
+  return err;
+}
 function revisarGiro(tab) {
   const err = [], bg = fn(tab, 'biGiro'), fb = fn(tab, 'fotoBarra');
   if (!/SANav\.escena\(\{ giro: true/.test(bg)) err.push('biGiro(): en el inicio es Alma la que viaja: SANav.escena({ giro: true, desde, espera: true, llega, vuelta: !BI.lado }). Decisión 034 (docs/decisiones/034-giro-del-menu.md)');
@@ -117,7 +156,7 @@ if (PRUEBA) {
   ok(revisarUsos('', tabViejo, '').some((e) => /la Gota/.test(e)) && revisarUsos('', tabViejo, '').some((e) => /Centro de mando/.test(e)), 'prueba · la Gota del Tablero y un Centro de mando sin SAMenu fallan');
   const tabla = fs.readFileSync(path.join(R, 'js/alma-tablero.js'), 'utf8'), iniR = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8');
   ok(!revisarTabla(tabla, iniR).length, 'prueba · 5 · la tabla de verdad pasa');
-  ok(revisarTabla(tabla.replace('vidrio: true, escala: biEscala() });\n', 'vidrio: false });\n'), iniR).some((e) => /misma píldora/.test(e)), 'prueba · 5 · el menú del Tablero con otro vidrio u otra escala falla');
+  ok(revisarTabla(tabla.replace('sel: 0, vidrio: true, escala: biEscala(),', 'sel: 0, vidrio: false,'), iniR).some((e) => /misma píldora/.test(e)), 'prueba · 5 · el menú del Tablero con otro vidrio u otra escala falla');
   ok(revisarTabla(tabla.replace('\n  var APPS = {', '\n  var MENU = [];\n  var APPS = {'), iniR).some((e) => /propia lista/.test(e)), 'prueba · 5 · una lista propia del Tablero (MENU) falla');
   ok(revisarTabla(tabla, iniR.replace('id="tb-b-tablero"', 'id="tb-b-tablero"></button><button data-app="musica"')).some((e) => /solo va el botón/.test(e)), 'prueba · 5 · un botón de app escrito en el inicio falla');
   ok(revisarTabla(tabla.replace('FANT.el = b; fn();', 'fn();'), iniR).some((e) => /fantasma/.test(e)), 'prueba · 5 · sin la guarda del click fantasma falla');
@@ -126,6 +165,20 @@ if (PRUEBA) {
   ok(revisarAlmaPrimero(tabla, iniR.replace('<button type="button" class="aj-alma" id="aj-alma"', '<button type="button" class="aj-otro" id="aj-otro"'), llam).some((e) => /Ajustes/.test(e)), 'prueba · 6 · Ajustes sin Alma de primera falla');
   ok(revisarAlmaPrimero(tabla, iniR, llam.concat(['alma/nueva.html|$("menu")'])).some((e) => /sin Alma registrada/.test(e)), 'prueba · 6 · un SAMenu nuevo sin registrar falla');
   ok(revisarAlmaPrimero(tabla.replace('.tbo-tel .tbo-hueco{order:0', '.tbo-tel .tbo-hueco{order:9'), iniR, llam).some((e) => /Tablero/.test(e)), 'prueba · 6 · el Tablero con la roca al final falla');
+  const navR = fs.readFileSync(path.join(R, 'js/sa-nav.js'), 'utf8');
+  ok(!revisarCentrada(navR, tabla).length, 'prueba · 7 · la Barra del inicio de verdad pasa');
+  ok(revisarCentrada(navR, tabla.replace(', centrada: true,', ',')).some((e) => /centrada: true/.test(e)), 'prueba · 7 · el inicio sin centrada falla');
+  ok(revisarCentrada(navR, tabla.replace('sel: biSelInicio(fr)', 'sel: 0')).some((e) => /biSelInicio/.test(e)), 'prueba · 7 · el inicio con el Tablero elegido de fábrica falla');
+  ok(revisarCentrada(navR, tabla.replace('{ eje: "x", sel: 0, vidrio: true, escala: biEscala(),', '{ eje: "x", sel: 0, vidrio: true, escala: biEscala(), centrada: true,')).some((e) => /solo la Barra/.test(e)), 'prueba · 7 · el Tablero con centrada falla');
+  ok(revisarCentrada(navR, tabla.split('tipo: "moments", desde:').join('tipo: "moments", de:')).some((e) => /Morph/.test(e)), 'prueba · 7 · Moments sin desde falla');
+  ok(revisarCentrada(navR, tabla.replace('MOMENTS_MANTENER_MS = 500', 'MOMENTS_MANTENER_MS = 1500')).some((e) => /medio segundo/.test(e)), 'prueba · 7 · mantener más de medio segundo falla');
+  ok(revisarCentrada(navR.replace('!cabe && !M.cen', '!cabe'), tabla).some((e) => /opción centrada/.test(e)), 'prueba · 7 · una centrada que se desliza como lista falla');
+  ok(revisarCentrada(navR.replace('return metaDe(g, sel, T) - (T.st[sel]', 'return M.lf / 2 - (T.st[sel]'), tabla).some((e) => /obturador/.test(e)), 'prueba · 7 · la elegida al centro del marco (no de la pantalla) falla');
+  ok(!revisarAbrir(navR, tabla).length, 'prueba · 8 · los menús de verdad abren con un toque de pie');
+  ok(revisarAbrir(navR, tabla.replace('{ vertical: false, horizontal: true }', '{ vertical: true, horizontal: true }')).some((e) => /una sola/.test(e)), 'prueba · 8 · de pie abrir al recorrer falla');
+  ok(revisarAbrir(navR, tabla.replace(', abreAlRecorrer: function () { return abreAlRecorrer(BI.lado); }', '')).some((e) => /el inicio/.test(e)), 'prueba · 8 · el inicio sin la regla falla');
+  ok(revisarAbrir(navR, tabla.replace(', abreAlRecorrer: function () { return abreAlRecorrer(T.lado); }', '')).some((e) => /el Tablero/.test(e)), 'prueba · 8 · el Tablero sin la regla falla');
+  ok(revisarAbrir(navR.replace(' || !abreAlRecorrer()) return;', ') return;'), tabla).some((e) => /suelta/.test(e)), 'prueba · 8 · SAMenu que abre al soltar sin preguntar falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
 }
 
@@ -136,7 +189,9 @@ const pasos = [['1 · SAMenu: una sola pieza en js/sa-nav.js, con Salta, Se rell
   ['3 · el vidrio del menú es el de la fase, el mismo de la barra de arriba', revisarVidrio(NAV, INI)],
   ['4 · el Giro del inicio mueve a Alma: el menú se guarda en ella, ella viaja y lo vuelve a sacar', revisarGiro(TAB)],
   ['5 · una sola tabla y la misma píldora: los dos menús salen de menuBotones(), con el mismo vidrio y la misma escala, sin forma propia del riel ni click fantasma (Decisión 047)', revisarTabla(TAB, INI)],
-  ['6 · Alma primero: todo menú de navegación empieza con Alma, como el Tablero y Ajustes (Decisión 048)', revisarAlmaPrimero(TAB, INI, llamadasMenu(R))]];
+  ['6 · Alma primero: todo menú de navegación empieza con Alma, como el Tablero y Ajustes (Decisión 048)', revisarAlmaPrimero(TAB, INI, llamadasMenu(R))],
+  ['7 · la elegida al centro de la Barra del inicio y la Cámara primero; mantenerla o deslizarla hacia arriba abre Moments (Decisión 064)', revisarCentrada(NAV, TAB)],
+  ['8 · abrir con un toque: de pie, recorrer el menú solo resalta; acostado, al soltar se abre (ABRE_AL_RECORRER, Decisión 082)', revisarAbrir(NAV, TAB)]];
 pasos.forEach(([m, e]) => { e.forEach((x) => console.log('::error::' + x)); ok(!e.length, m); });
 if (!process.argv.includes('--navegador')) { console.log(fallo ? '' : 'Todo bien. (la parte con navegador: node .github/menu-unico.js --navegador)'); process.exit(fallo); }
 
@@ -170,12 +225,53 @@ if (!process.argv.includes('--navegador')) { console.log(fallo ? '' : 'Todo bien
   const efs = [];
   for (const k of ['musica', 'spacio']) { await page.evaluate((k) => { const m = document.getElementById('tb-apps').__saMenu, b = m.botones().filter((x) => x.getAttribute('data-app') === k)[0]; m.elegir(b, { animar: true }); }, k); efs.push(await page.evaluate(() => document.getElementById('tb-apps').__saMenu.estado().ef)); await page.waitForTimeout(900); }
   ok(efs[0] && efs[1] && efs[0] !== efs[1], 'navegador · dos cambios seguidos hacen movimientos distintos (' + efs.join(' y ') + ')');
+  await page.waitForTimeout(1500);
+  const cen = await page.evaluate(() => document.getElementById('tb-apps').__saMenu.estado());
+  ok(cen.centrada && Math.abs(cen.desvio) < 1.5, 'navegador · la elegida queda al centro de la Barra del inicio (le faltan ' + cen.desvio + ' px)');
+  /* una app que sabe abrir la Cámara: la Cámara pasa a ser la elegida, al centro; mantenerla abre Moments con el botón en desde */
+  await page.evaluate(() => { window.__nat = []; window.webkit = { messageHandlers: { alma: { postMessage: (m) => window.__nat.push(m) } } }; document.documentElement.setAttribute('data-camara', ''); AlmaTablero.menuVer(); });
+  await page.waitForTimeout(800);
+  const cam = await page.evaluate(() => { const m = document.getElementById('tb-apps').__saMenu, b = m.sel(); return { k: b && b.getAttribute('data-app'), e: m.estado() }; });
+  ok(cam.k === 'camara' || cam.k === 'spacio', 'navegador · con la Cámara en el menú, la elegida es la Cámara si nadie tocó el menú (hoy: ' + cam.k + ')');
+  await page.evaluate(() => { const m = document.getElementById('tb-apps').__saMenu; m.elegir(m.el.querySelector('[data-app=camara]'), { animar: false }); });
+  const pc = await page.evaluate(() => { const r = document.querySelector('#tb-apps [data-app=camara]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(pc.x, pc.y); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up(); await page.waitForTimeout(300);
+  const mo = await page.evaluate(() => window.__nat.filter((m) => m.accion === 'camara'));
+  ok(mo.length === 1 && mo[0].tipo === 'moments' && mo[0].desde && mo[0].desde.w > 0, 'navegador · mantener la Cámara medio segundo manda Moments con el botón (' + JSON.stringify(mo) + ')');
+  /* justo debajo del obturador (Juan, 16-dic-2026): la Cámara elegida queda en el centro de la PANTALLA, no del marco (el obturador
+     de Moments está centrado en la pantalla), en el iPhone (390 × 844) y en el iPad (820 × 1180); y desde.x es ese mismo centro */
+  const OBT = 'Decisión 064: la Cámara queda justo debajo del obturador: centro de la pantalla, no del marco. En SAMenu (js/sa-nav.js), con centrada y en la fila, offMeta, offTopes, arrastrar y desvio miden contra M.mid (centroPantalla), no contra M.lf / 2; y la carga de biMoments crece desde el centro del botón (transformOrigin).';
+  const bajoObt = async () => { await page.waitForTimeout(1500); return page.evaluate(() => { const b = document.querySelector('#tb-apps [data-app=camara]'), r = b.getBoundingClientRect(); return { x: Math.round((r.left + r.width / 2) * 10) / 10, c: (document.documentElement.clientWidth || innerWidth) / 2 }; }); };
+  const o1 = await bajoObt();
+  ok(Math.abs(o1.x - o1.c) <= 1 && Math.abs(mo[0].desde.x - o1.c) <= 1, 'navegador · 390 × 844: la Cámara elegida queda justo debajo del obturador (x ' + o1.x + ', desde.x ' + mo[0].desde.x + ', centro de la pantalla ' + o1.c + ')' + (Math.abs(o1.x - o1.c) <= 1 && Math.abs(mo[0].desde.x - o1.c) <= 1 ? '' : '. ' + OBT));
+  await page.setViewportSize({ width: 820, height: 1180 });
+  const o2 = await bajoObt();
+  ok(Math.abs(o2.x - o2.c) <= 1, 'navegador · iPad 820 × 1180: la Cámara elegida queda justo debajo del obturador (x ' + o2.x + ', centro de la pantalla ' + o2.c + ')' + (Math.abs(o2.x - o2.c) <= 1 ? '' : '. ' + OBT));
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600);
+  await page.evaluate(() => { document.documentElement.removeAttribute('data-camara'); AlmaTablero.menuVer(); delete window.webkit; });
   await page.evaluate(() => document.getElementById('tb-apps').__saMenu.elegir(0, { animar: false }));
+  /* 8 · de pie, recorrer no abre (Decisión 082): deslizar el dedo por la Barra cambia la elegida, pero al soltar nada se abre
+     (el click que SAMenu da al botón al soltar, si lo diera, lo cuenta y lo para esta guarda; va después de la Cámara, que
+     solo es la elegida si nadie tocó el menú) */
+  await page.evaluate(() => { window.__clics = 0; window.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tb-apps button,.tbo-tira button')) { window.__clics++; e.stopPropagation(); } }, true); });
+  const recorrer = async (vert) => {
+    const r = await page.evaluate(() => { const b = document.getElementById('tb-apps').__saMenu.sel().getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+    const de = await page.evaluate(() => document.getElementById('tb-apps').__saMenu.estado().sel);
+    await page.evaluate(() => { window.__clics = 0; });
+    await page.mouse.move(r.x, r.y); await page.mouse.down();
+    for (let i = 1; i <= 12; i++) { await page.mouse.move(r.x + (vert ? 0 : -i * 12), r.y + (vert ? i * 12 : 0)); await page.waitForTimeout(16); }
+    await page.mouse.up(); await page.waitForTimeout(300);
+    return { de, a: await page.evaluate(() => document.getElementById('tb-apps').__saMenu.estado().sel), clics: await page.evaluate(() => window.__clics) };
+  };
+  const rv = await recorrer(false);
+  ok(rv.a !== rv.de && rv.clics === 0, 'navegador · 8 · de pie, recorrer la Barra cambia la elegida (' + rv.de + ' → ' + rv.a + ') y al soltar no abre nada (' + rv.clics + ' clicks). ' + (rv.a !== rv.de && rv.clics === 0 ? '' : TOQUE));
   await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(120);
   const g1 = await page.evaluate(() => AlmaTablero.estado().inicio);
   await page.waitForTimeout(2600);
   const g2 = await page.evaluate(() => AlmaTablero.estado().inicio);
   ok(g1 && g1.girando && g1.camino && g2.lado && !g2.girando, 'navegador · al acostar la pantalla, Alma hace el Giro (' + (g1 && g1.girando) + ', con «' + (g1 && g1.camino) + '») y el menú queda en la columna');
+  const rh = await recorrer(true);
+  ok(rh.a !== rh.de && rh.clics === 1, 'navegador · 8 · acostado, recorrer la columna cambia la elegida (' + rh.de + ' → ' + rh.a + ') y al soltar se abre (' + rh.clics + ' click). ' + (rh.a !== rh.de && rh.clics === 1 ? '' : TOQUE));
   await page.evaluate(() => AlmaTablero.abrir()); await page.waitForTimeout(1500);
   ok(await page.evaluate(() => { const t = document.querySelector('.tbo-tira'); return !!(t && t.__saMenu); }), 'navegador · el menú del Tablero es SAMenu');
   await page.evaluate(() => AlmaTablero.cerrar()); await page.waitForTimeout(1200);

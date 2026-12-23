@@ -13,6 +13,7 @@ on:
       - "login/apps-script/**"
       - "login/.clasp.json"
       - ".github/lector-hoja-mi.js"
+      - ".github/nombres-repetidos.py"
 
 jobs:
   revisar:
@@ -50,6 +51,10 @@ jobs:
           done < <(find . -path ./.git -prune -o -path '*/archivo/*' -prune -o -name .clasp.json -print0)
           exit $fallo
 
+      # El mismo chequeo que corre al publicar, para que un PR no se pueda unir y romper la publicación (22-dic-2026: NOTAS_CAB_).
+      - name: Ningún nombre del Hub declarado dos veces
+        run: python3 .github/nombres-repetidos.py
+
       # Apps Script junta todos los archivos de un proyecto en uno: dos funciones con el mismo
       # nombre no dan error, la que carga al final pisa a la otra. Falla solo si el PR agrega una;
       # las que ya estaban en main quedan como aviso.
@@ -61,10 +66,17 @@ jobs:
               case "$f" in *.js) git show "$1:$f";; esac
             done | grep -oE '^function +[A-Za-z0-9_$]+' | awk '{print $2}' | sort | uniq -d || true
           }
+          # 18-dic-2026: «ahora» lee la carpeta tal como está en disco, con los archivos nuevos sin guardar en git
+          # (untracked): tramiteLeer_ repetido en un archivo nuevo pasó revisar-local.js y falló aquí. En CI es igual a HEAD.
+          repetidasDisco() {  # $1 = carpeta
+            git ls-files -z --cached --others --exclude-standard -- "$1/" | while IFS= read -r -d '' f; do
+              case "$f" in *.js) [ -f "$f" ] && cat "$f";; esac
+            done | grep -oE '^function +[A-Za-z0-9_$]+' | awk '{print $2}' | sort | uniq -d || true
+          }
           fallo=0
           while IFS= read -r -d '' a; do
             dir="$(dirname "${a#./}")"
-            ahora="$(repetidas HEAD "$dir")"
+            ahora="$(repetidasDisco "$dir")"
             antes="$(repetidas FETCH_HEAD "$dir")"
             for fn in $ahora; do
               if printf '%s\n' "$antes" | grep -qx "$fn"; then

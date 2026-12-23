@@ -1,6 +1,8 @@
 # 056 · La nube «Escucha lo que pienso» va pegada a Alma y es de vidrio líquido
 **Estado:** vigente
 **Fecha:** 12-dic-2026 · **Quién decidió:** Juan (pedido pc1797112243571, #1606); el diseño, Claude (técnica)
+  **Cambió con la Decisión 167:** en el inicio, «Escucha lo que pienso» es un widget (píldora) de la Pantalla de Alma, arriba
+  de la roca; la nube de esta decisión queda de respaldo si la Pantalla no carga, con todas sus reglas y su revisión.
 
 ## Contexto
 La v3 de la nube (8-dic-2026) iba a la izquierda, justo debajo del botón de la Carpeta, y era de arcilla (clay: relleno

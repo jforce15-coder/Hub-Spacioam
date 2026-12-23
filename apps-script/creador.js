@@ -6,7 +6,13 @@
    nunca en el repo, que es público). Los videos completos se quedan en el teléfono: aquí solo llegan cuadros chicos.
    Un cambio por voz («con lentes de aviador», «este hazlo con mi video de la bici») devuelve solo lo que cambia; la
    página redibuja con eso, primero el storyboard y después la hoja (CreadorLapiz.aplicarCambios).
-   Quién: solo el administrador principal. Acciones: creador, creadorDescribir, creadorGuardar; robot: creador_probar.
+   Quién: solo el administrador principal. Acciones: creador, creadorDescribir, creadorGuardar, creadorFicha, creadorPrompts;
+   robot: creador_probar.
+   El proceso (Juan, 18-dic-2026): Storyboard → Movie still → Creación. La fase va en la escena (fase); el movie still de
+   cada panel (personajes, escena, iluminación, escenario, efectos) se cambia por voz con creadorFicha; las notas de la
+   Creación (qué pasa y la transición al siguiente) las pega la página al panel (CreadorLapiz.agregarNota) y se guardan con
+   la escena. Los prompts de imagen del cuadro y del still salen solo de apps-script/storyboardestilo.js (creadorPrompts);
+   aquí no se genera ninguna imagen: generar espera el sí de Juan al costo.
    La llamada a Claude va por la escalera (iaMensajes_, ia.js) y su costo queda en IA_USO como «Modo creador». */
 var CREADOR_RAIZ_ = 'Modo creador';
 var CREADOR_MAX_CUADROS_ = 48;            // 8 materiales x 6 cuadros
@@ -34,13 +40,17 @@ var CREADOR_LISTAS_ = {
   complexion: ['normal', 'robusto', 'delgado'],
   pelo: ['corto', 'largo', 'calvo', 'chongos', 'coleta', 'rizado'],
   accesorio: ['lentes', 'lentes_aviador', 'sombrero', 'gorra', 'casco', 'bufanda', 'mochila'],
-  atuendo: ['diario', 'chumpa', 'ciclista', 'vestido', 'traje', 'deportivo']
+  atuendo: ['diario', 'chumpa', 'ciclista', 'vestido', 'traje', 'deportivo'],
+  fase: ['storyboard', 'still', 'creacion'],
+  ficha: ['personajes', 'escena', 'iluminacion', 'escenario', 'efectos'],
+  acabado: ['cine', 'animacion_3d'],
+  transicion: ['corte', 'fundido', 'encadenado', 'barrido', 'raccord', 'fundido_negro']
 };
 
 function creadorPrompt_() {
   var L = CREADOR_LISTAS_, j = function (l) { return l.join(' | '); };
   return {
-    rol: 'Eres el artista de story sketch de un estudio de animación de los años 80 y 90: piensas cada toma como un dibujante de storyboard de cine.',
+    rol: storyboardRolClaude_(),   // el estilo vive en UNA pieza: apps-script/storyboardestilo.js (Decisión 125 (docs/decisiones/125-estilo-de-storyboards-y-proceso-del-creador.md))
     tarea: 'Convierte lo que Juan describe en los paneles de un storyboard (JSON) que un lápiz digital dibuja, y en las hojas de sus personajes. Si ya hay una escena, devuelve solo lo que cambia.',
     contexto: [
       'Juan habla en español sencillo, a veces por voz (puede haber palabras mal oídas). Es contenido propio de su familia o de su negocio: nada de personajes, logos ni nombres de estudios.',
@@ -175,7 +185,8 @@ function creadorGuardarApi_(ses, b) {
   if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
   var e = b.escena || {}; var id = String(e.id || '');
   if (!CREADOR_ID_RE_.test(id)) return { ok: false, error: 'Falta el id de la escena.' };
-  var txt = JSON.stringify({ id: id, titulo: String(e.titulo || '').slice(0, 80), seq: Number(e.seq) || 1, personajes: e.personajes || [], material: (e.material || []).map(function (m) {
+  var fase = CREADOR_LISTAS_.fase.indexOf(e.fase) >= 0 ? e.fase : 'storyboard';
+  var txt = JSON.stringify({ id: id, titulo: String(e.titulo || '').slice(0, 80), seq: Number(e.seq) || 1, fase: fase, personajes: e.personajes || [], material: (e.material || []).map(function (m) {
     return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: (m.fotos || []).map(function (c) { return { s: c.s, id: c.id }; }) }; }), paneles: e.paneles || [], ts: new Date().toISOString() });
   if (txt.length > 400000) return { ok: false, error: 'La escena es demasiado grande para guardarla.' };
   creadorEscribir_('escena-' + id + '.json', txt, 'application/json');
@@ -212,4 +223,63 @@ function creadorProbarRobot_(body) {
     });
   });
   return creadorPedir_(String(body.texto || ''), body.escena || {}, mat, Number(body.foco) || 0, null);
+}
+
+/* ═══ Movie still por voz: «la luz más cálida, que llueva» → solo los campos de la ficha que cambian ═══ */
+var CREADOR_FICHA_ = CREADOR_LISTAS_.ficha;   // = ESQUEMA.ficha del lápiz (lo revisa .github/storyboard-estilo.js)
+function creadorFichaPrompt_() {
+  return {
+    rol: 'Eres el director de fotografía de un largometraje: conviertes lo que la persona dice en la ficha del movie still de una escena.',
+    tarea: 'Devuelve solo los campos de la ficha que cambian con lo que dijo, escritos como notas de rodaje cortas y concretas en español.',
+    contexto: [
+      'La ficha tiene: personajes (quién sale y cómo se ve), escena (qué pasa en el cuadro), iluminacion (fuente, dirección, color, hora), escenario (dónde, qué hay), efectos (lluvia, polvo, humo, cámara lenta, destellos o «ninguno»), acabado (cine | animacion_3d).',
+      'Te llega la ficha actual y el panel del storyboard (su nota y su encuadre). La persona habla por voz: puede haber palabras mal oídas.',
+      'Referencia de estilo del proyecto: ' + STORYBOARD_ESTILO_.referencia + ' para el storyboard; el movie still es un fotograma de película.'
+    ],
+    pasos: ['Lee la ficha actual y lo que pide.', 'Cambia solo lo que pide; respeta lo demás.', 'Si pide algo que no es de la ficha (otra toma, otro panel), deja la ficha igual y dilo en resumen.'],
+    restricciones: ['Solo JSON, sin texto alrededor.', 'Cada campo en máximo 40 palabras.', 'Nada de personajes, logos ni nombres de estudios reales.', 'Alma (la roca) nunca se describe: si sale un teléfono, su pantalla queda en blanco.'],
+    formato_de_respuesta: 'JSON: { cambios: { personajes?, escena?, iluminacion?, escenario?, efectos?, acabado? }, resumen (una frase para la persona, en español simple) }'
+  };
+}
+/* creadorFicha { id, n, texto, escena } → { ok, n, cambios, resumen, uso } (la página aplica con CreadorLapiz.aplicarFicha) */
+function creadorFichaApi_(ses, b) {
+  if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
+  var texto = String(b.texto || '').trim(); if (!texto) return { ok: false, error: 'Di qué cambia en el movie still.' };
+  var e = b.escena && typeof b.escena === 'object' ? b.escena : (creadorLeerEscena_(String(b.id || '')) || {});
+  var n = Number(b.n) || 0, p = (e.paneles || []).filter(function (x) { return Number(x.n) === n; })[0];
+  if (!p) return { ok: false, error: 'Toca primero el panel del movie still.' };
+  var modelo = creadorModelo_(), t0 = Date.now();
+  var cuerpo = { model: modelo, max_tokens: 1200, system: [{ type: 'text', text: JSON.stringify(creadorFichaPrompt_()), cache_control: { type: 'ephemeral' } }],
+    messages: [{ role: 'user', content: [{ type: 'text', text: '<panel>' + JSON.stringify({ n: n, nota: p.nota, encuadre: p.encuadre, dialogo: p.dialogo }) + '</panel>\n<ficha_actual>' + JSON.stringify(p.still || {}) + '</ficha_actual>\nLo que pide: «' + texto.slice(0, 1500) + '»' }] }], output_config: { effort: 'low' } };
+  var r = iaMensajes_(cuerpo, {});   // la escalera (ia.js)
+  if (r.getResponseCode() === 400 && /effort|output_config/i.test(r.getContentText())) { delete cuerpo.output_config; r = iaMensajes_(cuerpo, {}); }
+  var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (er) {}
+  var u = j.usage || {}, usd = costoIA_(j.model || modelo, u);
+  try { registrarUso_({ app: 'ALMA', funcion: 'Modo creador', detalle: 'movie still', modelo: j.model || modelo, usage: u, ms: Date.now() - t0, ok: r.getResponseCode() === 200 }); } catch (er) {}
+  var uso = { modelo: j.model || modelo, usd: Math.round(usd * 1e5) / 1e5 };
+  if (r.getResponseCode() !== 200) return { ok: false, uso: uso, error: 'Claude no respondió (' + r.getResponseCode() + '). Intenta otra vez en un momento.' };
+  var txt = (j.content || []).filter(function (x) { return x.type === 'text'; }).map(function (x) { return x.text; }).join('');
+  var o = null; try { o = JSON.parse(txt); } catch (er) { var m = /\{[\s\S]*\}/.exec(txt); try { o = m ? JSON.parse(m[0]) : null; } catch (er2) {} }
+  if (!o || typeof o !== 'object') return { ok: false, uso: uso, error: 'No entendí el cambio. Dilo de otra forma.' };
+  var cambios = {}, c = o.cambios || {};
+  CREADOR_FICHA_.forEach(function (k) { if (c[k] != null && String(c[k]).trim()) cambios[k] = String(c[k]).slice(0, 400); });
+  if (c.acabado === 'cine' || c.acabado === 'animacion_3d') cambios.acabado = c.acabado;
+  return { ok: true, n: n, cambios: cambios, resumen: String(o.resumen || '').slice(0, 300), uso: uso };
+}
+
+/* creadorPrompts { escena } → los prompts de imagen de cada cuadro (storyboard) y de su movie still, del estilo único.
+   No genera nada: generar imágenes espera el sí de Juan al costo. */
+function creadorPromptsApi_(ses, b) {
+  if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
+  var e = b.escena && typeof b.escena === 'object' ? b.escena : (creadorLeerEscena_(String(b.id || '')) || {});
+  var pjs = {}; (e.personajes || []).forEach(function (p) { pjs[String(p.id || '')] = p; });
+  var MOV = { fija: 'locked off', paneo: 'pan', tilt: 'tilt', travelling: 'truck', grua: 'crane', zoom_in: 'push in', zoom_out: 'pull out' };
+  var cuadros = (e.paneles || []).slice(0, 16).map(function (p) {
+    var quien = []; (p.figuras || []).forEach(function (g) { var pj = pjs[String(g.personaje || '')]; if (g.tipo === 'persona') quien.push(pj ? (pj.nombre || pj.id) + (pj.notas && pj.notas.length ? ' (' + pj.notas.join(', ') + ')' : '') : 'una persona'); });
+    var cam = p.camara || {};
+    return { n: Number(p.n) || 0,
+      storyboard: storyboardPromptCuadro_({ seq: e.seq, n: p.n, seg: p.seg, plano: p.encuadre, camara: (MOV[cam.mov] || 'locked off') + (cam.dir ? ' ' + cam.dir : ''), ve: p.nota, dialogo: p.dialogo, personajes: quien }),
+      still: storyboardPromptStill_(p.still || {}) };
+  });
+  return { ok: true, estilo: STORYBOARD_ESTILO_.version, referencia: STORYBOARD_ESTILO_.referencia, cuadros: cuadros };
 }

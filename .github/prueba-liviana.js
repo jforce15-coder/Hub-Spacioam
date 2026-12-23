@@ -196,10 +196,11 @@ async function medir(browser, html, guion, W, H, ESC) {
     await p.waitForSelector('.sap .sap-esc iframe', { timeout: 25000 });
     await mirar(2500);
     for (const g of guion.opciones || []) {
-      const bt = await p.$('.sap-tira button[data-k="d:' + g.grupo + '"]'); if (!bt) continue;
-      await bt.click(); await p.waitForTimeout(300);
+      /* Pruebas v2 (Juan, 16-dic-2026): las decisiones van pegadas debajo del prototipo (.sap-dec); con varias preguntas,
+         cada una tiene su chip */
+      const bt = await p.$('.sap-dec .sap-q[data-k="d:' + g.grupo + '"]'); if (bt) { await bt.click(); await p.waitForTimeout(300); }
       for (const o of g.opciones.slice(1).concat(g.opciones.slice(0, 1))) {
-        const todas = await p.$$('.sap-panel .sap-op'); let hit = null;
+        const todas = await p.$$('.sap-dec .sap-op'); let hit = null;
         for (const x of todas) { const t = (await x.textContent()).trim(); if (t.indexOf(o.t) === 0 || t.indexOf(o.k + ' ·') === 0) { hit = x; break; } }
         if (hit) { ultimo = 'tocar la opción «' + o.k + '» del guion'; await hit.click(); await mirar(2500); }
       }

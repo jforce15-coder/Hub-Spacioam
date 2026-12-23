@@ -9,19 +9,23 @@
    4. la red de seguridad quita «queda anotado / perfecto / de 12:00 a 20:00» del texto del modelo y pone el texto fijo;
    5. ningún texto fijo suena a confirmación; late checkout nunca se concede; el ingreso temprano de una reserva sin
       choque va a la revisión de las 21:15 (#1120), sin preguntarle a Juan;
-   6. inquiryResponder_ y procesarTurno_ pasan por aquí (el modelo no responde un pedido de horario en una consulta).
+   6. inquiryResponder_ y procesarTurno_ pasan por aquí (el modelo no responde un pedido de horario en una consulta);
+   7. early check-in del día (Decisión 073): una reserva que llega hoy sin choque se confirma al momento, sin decisión;
+      una consulta o un choque siguen como antes.
    node .github/horarios-alma.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 
 function caja(disp) {
-  const llamadas = { disp: [], dec: [], early: [] };
+  const llamadas = { disp: [], dec: [], early: [], hoy: [] };
   const ctx = {
     console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, String, Number, Object, Array, RegExp,
     disponibilidad_: (p, ci, co, cod) => { llamadas.disp.push([p, ci, co, cod]); if (disp === 'error') throw new Error('sin hoja'); return disp; },
     decisionCrear_: (c, origen, motivo) => { llamadas.dec.push({ resId: c.resId, origen, motivo }); return { id: 'dc1', ya: false }; },
-    earlyRegistrar_: c => { llamadas.early.push(c); }
+    earlyRegistrar_: c => { llamadas.early.push(c); },
+    earlyHoyLibre_: (c, d) => String(c.checkin).slice(0, 10) === (c.hoy || '') && !/^inq:/.test(String(c.resId || '')) && !c.consulta && !!d && !d.salidaMismoDia && !d.nocheAnteriorOcupada,
+    earlyAprobarHoy_: c => { llamadas.hoy.push(c); }
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'horarios.js'), 'utf8'), ctx);
@@ -98,6 +102,24 @@ const MALO = 'Perfecto, queda anotado: uso diurno hoy, de 12:00 a 20:00.\n\nEl e
 { const { ctx, llamadas } = caja(LLEGADA);
   const r = ctx.horarioAtender_({ resId: 'res-1', propiedad: 'Z10 - Prueba - 101', checkin: '2026-12-08', checkout: '2026-12-10', codigo: 'HMPRUEBA', idioma: 'es', texto: 'Queremos quedarnos una noche más' });
   ok(r && /ya tiene otra reserva/.test(r.texto) && llamadas.dec.length === 0 && llamadas.disp[0][2] === '2026-12-10', '5 · extender con llegada de otro huésped: no, mirando el día de salida');
+}
+/* 7. Early check-in del día (Decisión 073) */
+const HOY = { resId: 'res-1', huesped: 'Huésped', propiedad: 'Z10 - Prueba - 101', checkin: '2026-12-05', checkout: '2026-12-07', codigo: 'HMPRUEBA', idioma: 'es', hoy: '2026-12-05' };
+{ const { ctx, llamadas } = caja(LIBRE);
+  const r = ctx.horarioAtender_(Object.assign({ texto: '¿Podemos llegar a las 10?' }, HOY));
+  ok(r && r.aprobado && /Hoy sí puedes entrar/.test(r.texto) && llamadas.hoy.length === 1 && llamadas.dec.length === 0 && llamadas.early.length === 0, '7 · reserva que llega hoy sin choque: confirmado al momento, sin decisión ni revisión de las 21:15');
+}
+{ const { ctx, llamadas } = caja(LIBRE);
+  const r = ctx.horarioAtender_(Object.assign({ texto: '¿Podemos llegar a las 10?' }, HOY, { resId: 'inq:prueba', consulta: true }));
+  ok(r && !r.aprobado && llamadas.hoy.length === 0 && llamadas.dec.length === 1, '7 · consulta que llega hoy: no se aprueba sola, decide el equipo');
+}
+{ const { ctx, llamadas } = caja(SALIDA);
+  const r = ctx.horarioAtender_(Object.assign({ texto: '¿Podemos llegar a las 10?' }, HOY));
+  ok(r && !r.aprobado && /maletas/.test(r.texto) && llamadas.hoy.length === 0, '7 · llegada hoy con salida el mismo día: solo maletas');
+}
+{ const { ctx, llamadas } = caja(LIBRE);
+  const r = ctx.horarioCuidar_(Object.assign({ texto: '¿Podemos llegar a las 10?' }, HOY), 'Lo consulto con el equipo y te escribimos.');
+  ok(r.cambio && r.texto.indexOf(ctx.horarioEarlyHoyTexto_('es')) >= 0 && !/consulto con el equipo/.test(r.texto) && llamadas.dec.length === 0 && llamadas.hoy.length === 1, '7 · red de seguridad: llegada hoy sin choque queda con la confirmación fija, sin decisión');
 }
 /* 6. Los caminos que responden a huéspedes pasan por aquí */
 { const COD = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');

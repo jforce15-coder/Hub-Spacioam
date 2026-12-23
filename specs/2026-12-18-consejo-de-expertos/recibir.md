@@ -1,0 +1,6 @@
+# Recibir: consejo-de-expertos
+**Pedido tal cual:** «Nuestro modelo genere diferentes personalidades… diferentes personas con diferentes skills, diferentes profesiones, diferentes funciones, revisando el proyecto siempre. Todo lo que hagamos pase siempre por ese council… alineado con el style system y todo el ecosistema de Alma… UI/UX, funcionalidad, memoria, performance, diseño, marketing, etc.» (Juan, 18-dic-2026, chat de la sesión, después del video «Council» de Chase AI).
+**En una frase, con palabras del glosario:** Que todo trabajo de una sesión de Claude y todo lo que Los 4 o el Equipo de agentes le entregan a Juan pase antes por el Consejo de expertos.
+**Para quién es y qué le pasa hoy:** Juan recibe trabajos revisados por quien los hizo (o por el Revisor de Los 4, que solo mira contra el pedido); los errores de diseño, ecosistema o marca llegan hasta él.
+**Qué se sabe ya (hechos con su fuente):** el video (Claude solo 173 de 342 errores; con otro Claude limpio, 192); Juan no quiere otros modelos; hay skills de revisión (verify, revisor-seguridad, marketing-council en mercadeo); Los 4 entregan en cuatroLTarjetas_ (cuatrolanzar.js) y los agentes en agenteCorrer_ (agentes.js); toda llamada a la IA va por ia.js.
+**Qué no se sabe todavía:** si Juan querrá el Consejo también en la voz (hoy no: la llamada no puede esperar).

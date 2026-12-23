@@ -25,6 +25,43 @@
    (orbitaEstadoPregunta_). */
 
 var ORBITA_TIPO_ = { segundo_plano: 'rapido', desarrollo: 'largo' };
+/* ── El camino de un pedido en las órbitas (Juan, 18-dic-2026: «la órbita debería de pasar en la primera órbita mientras
+   está procesando, luego pasa a la segunda órbita y ya cuando ya se está ejecutando debería de pasar con los 4
+   fantásticos… se mira cómo los 4 fantásticos lo reciben y se ponen a trabajar»). Cada pedido trae su FASE, sacada de su
+   estado real (nunca de un reloj):
+     · procesando → órbita 1 (la cercana): Alma lo trabaja en segundo plano, o el Coordinador de Los 4 todavía lo lee y
+       arma el plan (el pedido sin plan, o con un plan sin partes);
+     · plan → órbita 2 (la lejana): el plan ya está y sus partes esperan a que alguien las tome (cuatroPlanPoner_); un
+       pedido a Claude en desarrollo también va aquí (ya tiene su plan y su PR);
+     · los4 → se entrega a Los 4: alguna parte del plan ya está tomada o hecha (el pedido está en ejecución). La app lo
+       saca de la órbita con la entrega (alma/inicio.html, entregar) y desde ahí lo muestran Los 4 en la isla.
+   Lo que la app ve pasar muy rápido (la parte se toma en el mismo turno en que nace el plan) lo recorre igual, fase por
+   fase y con su pausa mínima, para que el camino se vea; nunca inventa una fase que no pasó.
+   Decisión 128 (docs/decisiones/128-camino-del-pedido-en-las-orbitas.md) */
+var ORBITA_FASES_ = ['procesando', 'plan', 'los4'];
+var ORBITA_FASE_TIPO_ = { procesando: 'rapido', plan: 'largo', los4: 'largo' };
+var ORBITA_FASE_PASO_ = { procesando: 'Armando el plan', plan: 'Plan listo', los4: 'Con Los 4' };
+var ORBITA_CUATRO_MS_ = 24 * 3600000;
+/* La fase de un pedido de Los 4 (cuatro.js: estado, plan y sus partes). '' si ya no está en curso o lo apartaron. */
+function orbitaFaseCuatro_(p) {
+  if (!p || p.estado !== 'en_curso' || p.aparte) return '';
+  var partes = p.plan && Array.isArray(p.plan.partes) ? p.plan.partes : [];
+  if (partes.some(function (x) { return x && (x.estado === 'tomada' || x.estado === 'hecha' || x.estado === 'trabada'); })) return 'los4';
+  return partes.length ? 'plan' : 'procesando';
+}
+/* Los pedidos de Los 4 en curso del administrador principal (Los 4 son solo suyos), con su fase. Solo lee: sin candado. */
+function orbitaCuatro_(adm) {
+  if (!adm || typeof cuatroLeer_ !== 'function' || typeof esAdminPrincipal_ !== 'function' || !esAdminPrincipal_(adm)) return [];
+  var e = null; try { e = cuatroLeer_(CUATRO_PROP_); } catch (x) { return []; }
+  var ahora = Date.now(), out = [];
+  (e && e.pedidos || []).forEach(function (p) {
+    var f = orbitaFaseCuatro_(p); if (!f || ahora - (Number(p.creado) || 0) > ORBITA_CUATRO_MS_) return;
+    out.push({ id: String(p.id), nombre: '', texto: String(p.objetivo || ''), paso: ORBITA_FASE_PASO_[f], fuente: 'cuatro', fase: f, estado: 'en_curso', desde: Number(p.creado) || 0 });
+  });
+  return out;
+}
+/* La fase de cualquier pedido de la lista: la suya (Los 4) o la de su fuente (segundo plano procesa; desarrollo ya planeó). */
+function orbitaFase_(x) { return x.fase || (x.fuente === 'desarrollo' ? 'plan' : 'procesando'); }
 var ORBITA_FIN_MS_ = 10 * 60000;
 /* Una ejecución de Apps Script se corta a los 6 min: un segundo plano «en curso» de hace más de 15 min ya no corre. */
 var ORBITA_VIVO_MS_ = 15 * 60000;
@@ -85,11 +122,20 @@ function orbitaPaso_(herramienta) {
   for (var i = 0; i < ORBITA_PASOS_.length; i++) if (ORBITA_PASOS_[i][0].test(n)) { paso = ORBITA_PASOS_[i][1]; break; }
   if (a.paso === paso) return;
   a.paso = paso;
-  orbitaCambiar_(a.email, function (l) { l.forEach(function (x) {
+  var ok = orbitaCambiar_(a.email, function (l) { l.forEach(function (x) {
     if (a.ids.indexOf(x.id) < 0 || x.estado !== 'en_curso') return;
+    orbitaLineaSacar_(x);
     x.paso = paso; x.pasos = (x.pasos || []).filter(function (p) { return p !== paso; }).concat([paso]).slice(-6);   // para explicar qué hizo
-  }); });
+  }); return true; });
+  if (ok) orbitaLineaSuelta_(a.ids);
 }
+/* Lo que acaba de hacer, con su hora y a quién (pasosAnota_, pasosresumen.js): la línea de tiempo de Lo que pienso. Se junta en
+   ORBITA_LINEA_, por pedido (ORBITA_ACTUAL_ ya es null cuando orbitaTermina_ corre: voz.js, retomar.js), y se guarda en la escritura que ya hacen orbitaPaso_ (la herramienta que sigue) y orbitaTermina_: ni un candado
+   más por herramienta. Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md) */
+var ORBITA_LINEA_ = {};
+function orbitaLinea_(pasos) { var a = ORBITA_ACTUAL_; if (a) (a.ids || []).forEach(function (id) { ORBITA_LINEA_[id] = (ORBITA_LINEA_[id] || []).concat(pasos).slice(-6); }); }
+function orbitaLineaSacar_(x) { var l = ORBITA_LINEA_[x.id]; if (l && l.length) x.linea = (x.linea || []).concat(l).slice(-6); }
+function orbitaLineaSuelta_(ids) { ids.forEach(function (id) { delete ORBITA_LINEA_[id]; }); }
 /* Terminó (con o sin falla). r: lo que respondió el agente ({ respuesta, hechas }) para poder explicarlo después. */
 function orbitaTermina_(email, ids, fallo, r) {
   ids = (ids || []).filter(Boolean); if (!ids.length) return;
@@ -98,12 +144,14 @@ function orbitaTermina_(email, ids, fallo, r) {
   orbitaCambiar_(email, function (l) {
     l.forEach(function (x) {
       if (ids.indexOf(x.id) < 0) return;
+      orbitaLineaSacar_(x);
       x.estado = fallo ? 'fallo' : 'listo'; x.fin = Date.now(); x.paso = fallo ? 'No se pudo' : 'Listo';
       if (r.respuesta) x.resultado = String(r.respuesta).slice(0, 700);
       if (hechas.length) x.hechas = hechas;
       if (fallo) x.motivo = String(fallo).slice(0, 200);
     });
   });
+  orbitaLineaSuelta_(ids);
 }
 
 /* ── Nombre corto, sin datos sensibles ── */
@@ -188,7 +236,7 @@ function orbitaDesarrollo_(adm, largo) {
     var oe = { id: 'es' + String(e.id || e.micro).replace(/\W/g, ''), mid: String(e.micro || ''), nombre: e.nombre, texto: String(e.para_entregar || ''), paso: estado === 'fallo' ? 'No se pudo' : ORBITA_ESCALAR_PASO_[e.estado] || 'En desarrollo',
       fuente: 'desarrollo', estado: estado, desde: Number(e.t || ahora), fin: estado === 'en_curso' ? 0 : fin };
     if (largo) oe.det = { como: 'Alma lo escaló a Claude y lo une y entrega sola', pedido: String(e.para_entregar || '').slice(0, 400), etapa: String(e.estado || ''),
-      prs: (e.prs || []).slice(0, 3), unidos: (e.unidos || []).slice(0, 3), micro: e.micro ? microResumen_(e.micro, micros) : null };
+      prs: (e.prs || []).slice(0, 3), unidos: (e.unidos || []).slice(0, 3), micro: e.micro ? microResumen_(e.micro, micros) : null, hablaron: orbitaHablaron_(e.micro, micros) };
     out.push(oe);
   });
   micros.forEach(function (m) {
@@ -197,7 +245,7 @@ function orbitaDesarrollo_(adm, largo) {
     var act = Number(m.actualizado) || 0, est = String(m.estado || '');
     if (est === MICRO_ESTADOS_.trabajo) {
       if (ahora - act < ORBITA_DESARROLLO_MS_) out.push({ id: 'mp' + String(m.id).replace(/\W/g, ''), mid: String(m.id), nombre: m.nombre, texto: pedido, paso: 'En desarrollo', fuente: 'desarrollo', estado: 'en_curso', desde: Number(m.creado) || act, fin: 0,
-        det: largo ? { como: 'Pedido a Claude', micro: microResumen_(m.id, micros) } : undefined });
+        det: largo ? { como: 'Pedido a Claude', micro: microResumen_(m.id, micros), hablaron: orbitaHablaron_(m.id, micros) } : undefined });
       return;
     }
     /* Recién terminado: lo último es una respuesta de Claude (listo para unir, pregunta o consulta contestada) de los
@@ -207,7 +255,7 @@ function orbitaDesarrollo_(adm, largo) {
     if (!fin || ahora - fin >= VENTANA || (est === MICRO_ESTADOS_.unido && !largo)) return;
     var paso = est === MICRO_ESTADOS_.listo ? 'Listo para unir' : est === MICRO_ESTADOS_.pregunta ? 'Te pregunta algo' : est === MICRO_ESTADOS_.unido ? 'Unido' : 'Listo';
     out.push({ id: 'mp' + String(m.id).replace(/\W/g, ''), mid: String(m.id), nombre: m.nombre, texto: pedido, paso: paso, fuente: 'desarrollo', estado: 'listo', desde: Number(m.creado) || fin, fin: fin,
-      det: largo ? { como: 'Pedido a Claude', micro: microResumen_(m.id, micros) } : undefined });
+      det: largo ? { como: 'Pedido a Claude', micro: microResumen_(m.id, micros), hablaron: orbitaHablaron_(m.id, micros) } : undefined });
   });
   if (!largo) try { c.put(k, JSON.stringify(out), 60); } catch (e) {}
   return out;
@@ -219,6 +267,13 @@ function microResumen_(id, micros) {
   return { estado: String(m.estado || ''), pidio: String((deJuan[0] || {}).texto || '').slice(0, 400), ultimo_ajuste: deJuan.length > 1 ? String(deJuan[deJuan.length - 1].texto || '').slice(0, 300) : '',
     claude_respondio: String((deClaude[deClaude.length - 1] || {}).texto || '').slice(0, 900), pregunta: m.estado === MICRO_ESTADOS_.pregunta ? String(m.ultima_pregunta || '').slice(0, 500) : '',
     pr: String(m.pr || ''), issue: String(m.issue || '') };
+}
+
+/* Quién habló después del pedido y cuándo (sin el texto), para el resumen de pasos (pasosDePedido_, pasosresumen.js). Va en
+   el detalle y no en microResumen_: Alma no lo necesita y le sumaría texto a su herramienta. */
+function orbitaHablaron_(id, micros) {
+  var m = (micros || []).filter(function (x) { return String(x.id) === String(id); })[0];
+  return m ? (m.ajustes || []).slice(1).slice(-8).map(function (a) { return { de: a.de === 'claude' ? 'claude' : 'juan', ts: Number(a.ts) || 0 }; }) : [];
 }
 
 /* ── Explicar un pedido en órbita (herramienta pedidos_en_orbita, agente.js) ──
@@ -273,13 +328,14 @@ function orbitaExplicar_(adm, buscar) {
 /* ── La lista para la app ── */
 function orbitaLista_(adm) {
   if (!adm || !adm.email) return [];
-  var l = orbitaLeer_(adm.email).concat(orbitaDesarrollo_(adm));
+  var l = orbitaLeer_(adm.email).concat(orbitaDesarrollo_(adm), orbitaCuatro_(adm));
   var orden = { en_curso: 0, fallo: 1, listo: 2 }, presupuesto = { n: ORBITA_TITULO_MAX_ };
   return l.sort(function (a, b) { return (orden[a.estado] - orden[b.estado]) || (b.desde - a.desde); }).slice(0, ORBITA_MAX_).map(function (x) {
     var info = {}, nombre = orbitaLimpio_(orbitaTitulo_(x.texto, x.nombre, presupuesto, info)).slice(0, 32) || 'Pedido en curso';
     if (info.modelo && (x.mid || x.tema)) orbitaNombreGuardar_(adm, x, nombre);   // un solo nombre: el del anillo (#583)
+    var fase = orbitaFase_(x);
     var o = { id: String(x.id), nombre: nombre, paso: orbitaLimpio_(x.paso).slice(0, 24),
-      tipo: ORBITA_TIPO_[x.fuente] || 'rapido', estado: x.estado, desde: Number(x.desde) || 0 };
+      tipo: ORBITA_FASE_TIPO_[fase] || ORBITA_TIPO_[x.fuente] || 'rapido', fase: fase, estado: x.estado, desde: Number(x.desde) || 0 };
     if (x.estado !== 'en_curso') o.fin = Number(x.fin) || 0;
     return o;
   });

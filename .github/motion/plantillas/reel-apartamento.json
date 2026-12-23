@@ -1,0 +1,15 @@
+{
+  "plantilla": "reel-apartamento",
+  "titulo": "Un día en el apartamento",
+  "formato": "9:16",
+  "estilo": "claro",
+  "voz": true,
+  "subtitulos": true,
+  "escenas": [
+    { "tipo": "titulo", "texto": "Tu casa en la ciudad", "bajada": "Spacio AM", "voz": "Llegas, y ya te estaban esperando.", "segundos": 2.6 },
+    { "tipo": "arte", "texto": "Luz de mañana", "imagen_drive": "", "arte": "Sala luminosa de un apartamento moderno, sofá lino, plantas, ventanal con vista a volcanes, luz de mañana", "voz": "Luz de mañana y café recién hecho." },
+    { "tipo": "arte", "texto": "Descansa de verdad", "arte": "Dormitorio sereno con ropa de cama de lino blanco, madera clara y una lámpara cálida", "voz": "Una cama que se siente tuya." },
+    { "tipo": "lista", "texto": "Todo listo", "puntos": ["Entrada sin llaves", "Wifi rápido", "Alma te ayuda 24/7"], "voz": "Entrada sin llaves, wifi rápido, y Alma a tu lado todo el día." },
+    { "tipo": "logo", "texto": "Reserva tu estadía", "voz": "Spacio AM.", "segundos": 3.2 }
+  ]
+}

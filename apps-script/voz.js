@@ -23,6 +23,7 @@ function vozApi_(e, body) {
   VOZ_T0_ = Date.now(); VOZ_MS_ = null;
   try {
     var out;
+    vozLineaGuardia_(body, herr);   // línea sin confianza: sin número de quien llama, nadie queda identificado (vozlinea.js; Decisión 171 (docs/decisiones/171-linea-sin-confianza.md))
     vozWebIdentificar_(body);   // llamada desde el botón de Alma del Hub: sin número, se reconoce por su conversación
     if (herr === 'lookup_reservation') out = vozLookup_(body);
     else if (herr === 'property_info') out = vozPropertyInfo_(body);
@@ -34,11 +35,12 @@ function vozApi_(e, body) {
     else if (herr === 'inicio') {
       out = vozInicio_(body); VOZ_MS_ = out._pasos || null;   // en qué paso se fue el tiempo (guardia 25-nov-2026)
       vozTraza_(herr, body, { ok: true, found: out._tipo, error: out._pasos && out._pasos.tope ? 'tope' : '' });
-      delete out._tipo; delete out._pasos; return json_(out);
+      delete out._tipo; delete out._pasos; return json_(typeof secretosDatos_ === 'function' ? secretosDatos_(out) : out);
     }
     else out = { ok: false, error: 'herramienta desconocida: ' + herr };
     vozTraza_(herr, body, out);
-    return json_(out);
+    /* Lo que vuelve a ElevenLabs lo lee su IA: nada secreto (secretos.js). Decisión 081 (docs/decisiones/081-lo-de-ultron.md). */
+    return json_(typeof secretosDatos_ === 'function' ? secretosDatos_(out) : out);
   } catch (err) {
     console.error('vozApi_: ' + (err.stack || err));
     vozTraza_(herr, body, { ok: false, error: String(err).slice(0, 120) });
@@ -265,10 +267,15 @@ function vozPostCall_(body) {
   }
   var tel = normTel_(pc.external_number || dv.system__caller_id || '');
   if (!convEL) return { ok: false, error: 'sin conversation_id' };
+  /* Línea sin confianza (vozlinea.js; Decisión 171): el número que mostró no se cree. La llamada no va al chat ni a la memoria
+     de nadie, no busca reserva ni encargo por ese número: queda como una llamada suelta y el número, «sin verificar». */
+  var sinConf = false, telMostrado = '';
+  try { sinConf = vozLineaAlColgar_(pc, tel); } catch (x) { console.error('vozLineaAlColgar_: ' + x); }
+  if (sinConf) { telMostrado = tel; tel = ''; }
   /* Llamada sin número (prueba desde el navegador o el panel de ElevenLabs): es del administrador principal y va a su conversación. */
   var prueba = false;
-  if (!tel) { var tw = vozWebTel_(convEL); if (tw) tel = normTel_(tw); }
-  if (!tel) { try { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal && ppal.tels && ppal.tels[0]) { tel = normTel_(ppal.tels[0]); prueba = true; } } catch (x) {} }
+  if (!tel && !sinConf) { var tw = vozWebTel_(convEL); if (tw) tel = normTel_(tw); }
+  if (!tel && !sinConf) { try { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal && ppal.tels && ppal.tels[0]) { tel = normTel_(ppal.tels[0]); prueba = true; } } catch (x) {} }
   if (!vozMarcar_(convEL)) return { ok: true, duplicado: true };
   try { vozAlColgarDesdeApi_(convEL); } catch (x) { console.error('vozAlColgarDesdeApi_: ' + x); }   // los envíos que esperaban al colgar: con la transcripción leída de ElevenLabs (envioalcolgar.js)
   var t0 = Number(md.start_time_unix_secs || 0) * 1000 || Date.now(), dur = Number(md.call_duration_secs || 0);
@@ -290,9 +297,10 @@ function vozPostCall_(body) {
   (d.transcript || []).forEach(function (m) { (m.tool_results || []).forEach(function (tr) { if (nomTool) return; try { var j = JSON.parse(tr.result_value || '{}'); nomTool = s_(j.guest_name || j.caller_name).trim(); } catch (e) {} }); });
   var nomDC = dcv('nombre'), motivo = dcv('motivo') || s_((d.analysis || {}).call_summary_title), propDC = dcv('propiedad');
   if (!pre.huesped && (nomDC || nomTool) && !/^(desconocid|no se|n\/a|vac)/i.test(nomDC || nomTool)) pre.huesped = (nomDC || nomTool).slice(0, 60);
+  if (sinConf) pre.huesped = (pre.huesped ? pre.huesped + ' · ' : '') + 'sin verificar';   // dijo quién es, pero por esa línea no se le cree (Decisión 171)
   if (!pre.propiedad && (motivo || propDC)) pre.propiedad = [propDC, motivo].filter(Boolean).join(' · ').slice(0, 90);
   var mmss = Math.floor(dur / 60) + ':' + ('0' + (dur % 60)).slice(-2);
-  var canal = /sip/i.test(s_(pc.type)) || s_(pc.agent_number).replace(/\D/g, '').slice(-8) === '31280966' ? 'WhatsApp' : prueba ? 'navegador (prueba)' : 'teléfono';
+  var canal = sinConf ? 'la línea sin confianza' : /sip/i.test(s_(pc.type)) || s_(pc.agent_number).replace(/\D/g, '').slice(-8) === '31280966' ? 'WhatsApp' : prueba ? 'navegador (prueba)' : 'teléfono';
   /* Un administrador: la llamada va a SU chat con Alma (el mismo de Hub y WhatsApp), no a la lista de conversaciones. */
   var admC = null; try { admC = tel ? (adminPorTel_(tel) || (quien.tipo === 'juan' ? adminsOp_().filter(function (a) { return a.principal; })[0] || null : null)) : null; } catch (x) {}
   var convHilo = admC ? 'op:' + admC.email : convId;
@@ -304,7 +312,7 @@ function vozPostCall_(body) {
   if (admC) { try { prometerAuditarLlamada_(admC, d.transcript, convEL); } catch (x) { console.error('prometerAuditarLlamada_: ' + x); } }   // ¿dijo «le llegó» sin un envío hecho? (prometer.js, #583)
   if (admC) { try { guardiaAlColgar_(admC, tel, d.transcript, convEL); } catch (x) { console.error('guardiaAlColgar_: ' + x); } }   // ¿dijo «me encargo» sin pedirlo? se pide ya con sus palabras (guardia.js, #879)
   var sh = hojaWA_(), filas = [];
-  filas.push([new Date(t0).toISOString(), tel, pre.huesped || '', 'in', '📞 Llamada por ' + canal + ' · ' + mmss + (motivo ? ' · ' + motivo : '') + (resumen ? '\n' + resumen : ''), convEL + '#0', convHilo, 'llamada', 'sistema', '']);
+  filas.push([new Date(t0).toISOString(), tel, pre.huesped || '', 'in', '📞 Llamada por ' + canal + ' · ' + mmss + (telMostrado ? ' · número que mostró, sin verificar: …' + telMostrado.slice(-4) : '') + (motivo ? ' · ' + motivo : '') + (resumen ? '\n' + resumen : ''), convEL + '#0', convHilo, 'llamada', 'sistema', '']);
   (d.transcript || []).forEach(function (m, i) {
     var txt = s_(m.message).trim(); if (m.role === 'agent') txt = vozSinNotas_(txt); if (!txt) return;
     var ts = new Date(t0 + Number(m.time_in_call_secs || 0) * 1000).toISOString();
@@ -340,9 +348,19 @@ function vozPostCall_(body) {
    Pedido para Claudio (claudiofondo.js): via «claudio» y pc (borr, unir, cola, chat), y «claudio_fondo» con sus partes. */
 var VOZ_T0_ = 0, VOZ_MS_ = null;
 function vozTraza_(herr, b, out) {
+  /* Guardia 18-dic-2026 (llamada del 18-dic 04:23 UTC, 17,2 s con la reserva en el mínimo): la reserva aprende lo que de
+     verdad hizo falta después del plazo: todo lo que sigue al corte hasta contestar (tras_total, no solo guardar) y lo
+     que el agente se pasó del plazo antes de cortar. Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+  if (herr === 'secretaria' && VOZ_MS_ && VOZ_MS_.corte && VOZ_T0_) {
+    try {
+      var tot = Date.now() - VOZ_T0_; VOZ_MS_.tras_total = Math.max(0, Date.now() - VOZ_MS_.corte);
+      var nec = VOZ_MS_.plazo_fin != null ? tot - VOZ_MS_.plazo_fin : VOZ_MS_.tras_total;
+      calleReservaAprender_(Math.max(VOZ_MS_.tras_total, nec));
+    } catch (e) { console.error('vozTraza_ reserva: ' + e); }
+  }
   try {
     var c = CacheService.getScriptCache(), l = []; try { l = JSON.parse(c.get('voz_traza') || '[]'); } catch (x) {}
-    l.unshift({ t: new Date().toISOString(), h: herr, tel: fin8_(b.caller_id || b.telefono || '').slice(-4), ok: !!(out && out.ok), found: out && out.found, verified: out && out.verified, ask: out && out.ask_next, metodo: out && out.metodo, tipo: out && out.caller_type, err: out && (out.error || out.motivo) || '',
+    l.unshift({ t: new Date().toISOString(), h: herr, tel: fin8_(b.caller_id || b.telefono || '').slice(-4), ok: !!(out && out.ok), found: out && out.found, verified: out && out.verified, ask: out && out.ask_next, metodo: out && out.metodo, tipo: out && out.caller_type, ln: b && b._linea_sin_confianza ? 1 : undefined, err: out && (out.error || out.motivo) || '',
       ms: VOZ_T0_ ? Date.now() - VOZ_T0_ : undefined, d: VOZ_MS_ || undefined, en_proceso: out && out.en_proceso || undefined });
     VOZ_MS_ = null;
     c.put('voz_traza', JSON.stringify(l.slice(0, 30)), 21600);
@@ -367,7 +385,7 @@ function vozTraza_(herr, b, out) {
    en los silencios y el resultado se lo pasa la app en la misma llamada (seccortada.js, vozSigue).
    Decisión 054 (docs/decisiones/054-encargo-en-espera.md): docs/decisiones/054-encargo-en-espera.md.
    13-dic-2026 (#1660): «estoy bien» con un encargo en espera no cuelga; Alma pregunta (sin tocar end_call). */
-var VOZ_ESPERA_REGLA_ = 'MIENTRAS ESPERAS ESTE RESULTADO: a cada silencio («...») responde solo con skip_turn, sin hablar. Si Juan dice que espera («me quedo esperando», «me urge»), di UNA vez «Va; en cuanto llegue te lo digo aquí mismo» y luego skip_turn. Nunca digas «sigo en eso», «ya casi» ni «casi tengo la respuesta»: no sabes cuánto falta. El resultado te lo pasa la app en esta llamada. «Estoy bien» o algo ambiguo no es despedida: pregunta UNA vez «¿Cuelgo o esperas el resultado?»; end_call solo si pide colgar o se despide. ';
+var VOZ_ESPERA_REGLA_ = 'MIENTRAS ESPERAS ESTE RESULTADO: a cada silencio («...») responde solo con skip_turn, sin hablar. Si Juan dice que espera («me quedo esperando», «me urge»), di UNA vez «Va; en cuanto llegue te lo digo aquí mismo» y luego skip_turn. Si Juan solo asiente («vale», «está bien», «gracias»), contesta UNA vez muy corto («Va») o skip_turn, y nunca le preguntes «¿quieres que te avise?»: el aviso le llega solo (guardia 18-dic-2026, #1951). Nunca digas «sigo en eso», «ya casi» ni «casi tengo la respuesta»: no sabes cuánto falta. Si Juan pregunta por el contenido de lo que esperas («¿cuáles serían?», «¿qué dice?», «¿cuántas son?»), NO lo armes de memoria ni con lo que recuerdes de antes de la llamada: no tienes esas cifras todavía. Dile en una frase que aún no te llega y que se lo dices en cuanto esté. No pidas autorización ni permisos sin decir exactamente para qué. El resultado te lo pasa la app en esta llamada. «Estoy bien» o algo ambiguo no es despedida: pregunta UNA vez «¿Cuelgo o esperas el resultado?»; end_call solo si pide colgar o se despide. ';
 var VOZ_PRESENCIA_ = ['¿Me escuchas?', '¿Sigues ahí?', '¿Todo bien por ahí?', '¿Te perdí?', '¿Se cortó?', '¿Me oyes bien?',
   '¿Estás conmigo?', '¿Andas por ahí?', '¿Sigues por ahí?', '¿Hola, me oyes?'];
 var SEMILLA_VOZ_ = [
@@ -596,7 +614,7 @@ function vozDefHerramientas_(base) {
        («¿algo más?») mientras el Hub lo manda por detrás. */
     if (t.name === 'enviar_confirmado') { t.tool_call_sound = null; t.tool_call_sound_behavior = 'auto'; t.execution_mode = 'async'; t.pre_tool_speech = 'off'; }
     return t;
-  }).concat([vozMostrarEnChat_(), vozNivelWeebo_(), vozMostrarGif_(), vozMostrarTarjetaClub_(), vozTemaCocina_(), vozTemporizador_(), vozHablarConClaudio_(), vozPasarAMaricarmen_()], vozManosHerramientas_(), vozAnilloHerramientas_()).concat(vozGuiaHerramientas_());   // manos.js: Manos de Alma (navegador) y Atajos de iOS · claudio.js: pasar a Claudio · anillo.js: el anillo QRing · guia.js: la Guía de camino
+  }).concat([vozMostrarEnChat_(), vozNivelWeebo_(), vozMostrarGif_(), vozMostrarTarjetaClub_(), vozTemaCocina_(), vozTemporizador_(), vozHablarConClaudio_(), vozPasarAMaricarmen_()], vozManosHerramientas_(), vozAnilloHerramientas_()).concat(vozGuiaHerramientas_(), vozTransporteHerramientas_());   // transporte.js: «llévame a casa» (Decisión 111) · manos.js: Manos de Alma (navegador) y Atajos de iOS · claudio.js: pasar a Claudio · anillo.js: el anillo QRing · guia.js: la Guía de camino
 }
 /* «Mostrar en el chat» (#381): herramienta de CLIENTE (la ejecuta la app, no el Hub; sin URL ni llave). Cuando la respuesta
    trae muchos datos, Alma la pone en pantalla: la app de iPhone abre el chat con ese contenido y la llamada sigue; al
@@ -894,6 +912,8 @@ function vozInicio_(b) {
     ficha = 'Huésped con reserva YA VALIDADA por su número (no le pidas nombre, apellido ni fecha): ' + r.guest_name + '. Propiedad: ' + r.property + '. Entrada ' + r.check_in + ', salida ' + r.check_out + '. Hoy ' + r.today + ' (' + r.stay + '). Registro de llegada: ' + r.form_status + '. code = ' + r.code + ' (úsalo en property_info).' + (r.momento ? ' Momento: ' + r.momento : '') + VOZ_YA_IDENTIFICADO_;
     saludo = '¡Hola' + (nom(r.guest_name) ? ' ' + nom(r.guest_name) : '') + '! Te saluda Alma, de Spacio A eme… Cuéntame, ¿en qué te ayudo?';
   }
+  /* Línea sin confianza (vozlinea.js; Decisión 171): sin número no hay nadie identificado; la ficha lo dice claro. */
+  if (b._linea_sin_confianza) { ficha = VOZ_LINEA_FICHA_; saludo = ''; }
   /* La Conversación del día (jornada.js, #1036): lo de hoy por todos sus canales, AHORA (fase o Urgencia) y Con otros, en
      lugar del contexto de 60 min. Alma no abre retomando (Juan, 25-nov-2026: primero escucha y atiende); si volvió a
      hablar enseguida, no se presenta otra vez. Sin la Jornada (JORNADA_ON = 0), el contexto reciente de siempre.
@@ -1059,6 +1079,10 @@ function vozTranscript_(id) {
    son 15 s desde que el pedido llegó (como el Modo calle, calle.js) y el agente se corta VOZ_RESERVA_CORTE_ antes, porque
    pasar a segundo plano (cola, chat, «Esto toma un rato») también tarda. La conferencia sigue con su plazo. */
 var VOZ_PLAZO_DURO_ = 15000, VOZ_RESERVA_CORTE_ = 3500;
+/* La reserva de la llamada aprende como la del Modo calle (guardia 16-dic-2026, conv_0301m9zv9j6sfvcbt4q1j04fw67y: pasar a
+   segundo plano tardó 3565 ms con reserva fija de 3500 y contestó a los 15,1 s). VOZ_RESERVA_CORTE_ queda como mínimo.
+   Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+function vozReservaCorte_() { return Math.max(VOZ_RESERVA_CORTE_, corteReservaAprendida_()); }
 /* MODO CONFERENCIA (Juan, 3-nov-2026: «en conferencia necesito respuestas»): la app avisa que es conferencia al vincular la
    llamada (vozWebVincular_ → vozconf_<conv>) y lo que sigue en segundo plano se dice en voz alta en la misma llamada al
    terminar (AGENTE_CONF_, pendientes.js). Guardia 22-nov-2026: con su plazo largo (45 s) Juan esperó en silencio 22-44 s;
@@ -1091,7 +1115,8 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   var c4 = null; try { c4 = typeof cuatroVozAtajo_ === 'function' ? cuatroVozAtajo_(adm, pedido) : null; } catch (e) { console.error('cuatroVozAtajo_: ' + e); }
   if (c4) { AGENTE_APP_ = false; return c4; }   // Los 4 sin el bucle completo: «Listo, sigue» en ~1-2 s (cuatrooido.js)
   var conf = vozEsConferencia_(b.conv_id), llego = VOZ_T0_ && VOZ_T0_ <= t0 ? VOZ_T0_ : t0;
-  var plazoFin = Math.min(t0 + vozTolerancia_(), llego + VOZ_PLAZO_DURO_ - VOZ_RESERVA_CORTE_);   // también en conferencia (guardia 22-nov-2026)
+  var reserva = vozReservaCorte_(), plazoFin = Math.min(t0 + vozTolerancia_(), llego + VOZ_PLAZO_DURO_ - reserva);   // también en conferencia (guardia 22-nov-2026)
+  VOZ_MS_.reserva = reserva;   // en voz_traza: la reserva que tuvo este turno (Decisión 070)
   VOZ_MS_.plazo_fin = plazoFin - llego; if (conf) VOZ_MS_.conf = 1;   // en voz_traza: el plazo que de verdad tuvo y si era conferencia
   /* Segundo plano: con las palabras de Juan de este turno (la transcripción, no lo que escribió la voz), para que lo que
      salga después pase por el mismo juez de envíos (envioconfirma.js). */
@@ -1173,7 +1198,7 @@ function vozFamilia_(tel, q, b) {
     'Si pide que se lo mandes, mándaselo a su WhatsApp (' + wa + ') con mensaje_personal, como Alma, la asistente de Juan, ' +
     (est ? 'en su estilo de habla (' + est.nombre + ', con estilo = "' + est.id + '"). ' + est.regla : 'en el idioma en que habla.') +
     ' Responde en una o dos frases para decírselo por voz' + (est ? ', en ' + est.nombre : '') + '.\n\n' + pedido;
-  var previos = opFilas_(jefe.email, 30);
+  var previos = historialSinPrivado_(opFilas_(jefe.email, 30));   // nunca los montos de sus tarjetas (tarjetadatos.js)
   var yoF = opGuardar_(jefe, 'yo', 'llamada', q.nombre + ' (por llamada): ' + pedido);
   AGENTE_PERMITIDAS_ = FAMILIA_HERR_;
   var r; try { r = opAgente_(jefe, texto, 'llamada', [], previos); } finally { AGENTE_PERMITIDAS_ = null; }
@@ -1239,6 +1264,8 @@ function vozEnviarConfirmado_(b) {
   var tel = normTel_(b.caller_id || b.system__caller_id || ''), adm = tel ? adminPorTel_(tel) : null;
   if (!adm) return { ok: false, error: 'NO SE ENVIÓ NADA: no pude confirmar que hablas con un administrador. Díselo y que lo pida por WhatsApp.' };
   var pedido = String(b.pedido || '').trim(); if (!pedido) return { ok: false, error: 'NO SE ENVIÓ NADA: falta qué enviar y a quién.' };
+  /* Voice ID (vozid.js): si la última frase no fue la voz de Juan, no se pone en la cola. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md). */
+  var vozNo = typeof vozIdFrenoLlamada_ === 'function' ? vozIdFrenoLlamada_(adm) : ''; if (vozNo) return { ok: false, voz_id: 'otra', error: vozNo };
   /* «El borrador que se preparó» (6-dic 17:37 UTC): sale el borrador guardado, con su texto (vozPedidoBorrador_). El juez
      sigue buscando en la transcripción lo que la voz pasó (pedido); lo que sale y se compara es envio. */
   var envio = pedido; try { envio = vozPedidoBorrador_(pedido, vivoBorradores_(adm)); } catch (e) { console.error('vozPedidoBorrador_: ' + e); }
@@ -1415,13 +1442,13 @@ function vozSecProcesar_() {
       var previos = opFilas_(adm.email, 20);
       var yoF = opGuardar_(adm, 'yo', 'llamada', pedido + ' (en segundo plano)');
       AGENTE_CONF_ = grupo.some(function (x) { return x.conf; });
-      if (fondo) envioFondoPoner_(fondo);
+      if (fondo) { envioFondoPoner_(fondo); VOZID_FONDO_VOZ_ = true; }   // viene de la llamada: Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
       try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
       var turno = chatTurnoCerrar_(adm, [yoF.id], pedido, r); r.respuesta = turno.texto || r.respuesta;
-      opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas);
+      opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, '', r.ui || null);
     } catch (e) { r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos por aquí?', hechas: [], fallo: String(e).slice(0, 150) }; }
     finally { ORBITA_ACTUAL_ = null; }
-    try { if (grupo.some(function (x) { return x.envio; })) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }
+    try { if (grupo.some(function (x) { return x.envio; }) && !(r && r.sin_cerebro === 'cola')) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }
     /* Una sola salida (segundoplano.js): anillo, tarjeta y notificación que no se pierde; a otro administrador, su WhatsApp. */
     try { spSalida_(adm, { pedido: pedido, r: r, conf: grupo.some(function (x) { return x.conf; }), orbs: orbs, tel: grupo[0].tel, id: 'sec', t_guardado: grupo[0].t, t_inicio: tIni, sin_si: r && r.sin_si }); }
     catch (e) { console.error('spSalida_: ' + (e.stack || e)); }
@@ -1773,6 +1800,7 @@ function vozEsperaAudio_(hz) {
 }
 function vozWebTel_(convId) { convId = String(convId || '').trim(); return convId ? (CacheService.getScriptCache().get('vozweb_' + convId) || '') : ''; }
 function vozWebIdentificar_(b) {
+  if (b._linea_sin_confianza) return;   // llamada por la línea sin confianza: nunca toma un vínculo pendiente (vozlinea.js; Decisión 171)
   if (normTel_(b.caller_id || b.system__caller_id || '')) return;
   var conv = String(b.conv_id || '').trim(); if (!conv) return;
   var c = CacheService.getScriptCache(), tel = c.get('vozweb_' + conv);
@@ -1935,11 +1963,20 @@ function opLlamadaGuardar_(adm, d, t0, dur, canal, motivo, resumen) {
    o.historial = false: no entra al historial de Notificaciones (lo que ya se ve ahí como tarjeta, p. ej. un «Para leer»).
    La cola guarda hasta VOZ_AVISOS_MAX_; si se llena, sale primero lo de nivel 3 más viejo. El mismo id no entra dos veces. */
 var VOZ_AVISOS_MAX_ = 10;
+/* Tipos de aviso que no existen más: no se ponen, y los que quedaron en la cola o en el historial no se entregan ni se
+   muestran. «video_visto» (Juan, 18-dic-2026: «Notificaciones donde me dices que ya viste el video. No tiene ningún
+   sentido. No me mandes ese tipo de notificaciones»): el resumen es de quien pidió el video (vvContar_, vervideo.js). */
+var AVISO_TIPOS_FUERA_ = ['video_visto'];
+function avisoTipoFuera_(a) { return !!a && AVISO_TIPOS_FUERA_.indexOf(String(a.tipo || '')) >= 0; }
 function vozAvisoPoner_(adm, texto, retId, o) {
   o = o || {};
   if (!adm || !adm.email || !String(texto || '').trim()) return;
+  if (avisoTipoFuera_(o)) return;
   /* Lo privado (privado.js): el aviso de una conversación privada solo lo recibe el principal (o con quien él la compartió). */
   if (o.conv && !privadoPuedeVer_(adm, o.conv)) return;
+  /* Todo mensaje lleva su contexto (mensajes.js; Juan, 17-dic-2026): sin qué pasó, no hay mensaje.
+     Decisión 090 (docs/decisiones/090-el-mensaje-de-alma-con-su-contexto.md). */
+  if (typeof mensajeContexto_ === 'function' && !mensajeContexto_(texto, o)) return;
   var p = PropertiesService.getScriptProperties(), nuevo = null, soltar = candadoTomar_(10000, { lanzar: true });
   try {
     var t = {}; try { t = JSON.parse(p.getProperty('VOZ_AVISOS') || '{}'); } catch (e) {}
@@ -1961,6 +1998,12 @@ function vozAvisoPoner_(adm, texto, retId, o) {
     if (o.tipo) nuevo.tipo = String(o.tipo).slice(0, 40);
     if (o.origen) nuevo.origen = String(o.origen).slice(0, 30);
     if (o.conv) nuevo.conv = String(o.conv).slice(0, 120);   // la conversación del huésped: al entregarla se mira si el caso sigue vigente (vigencia.js)   // de dónde viene: su tipo en Ajustes → Notificaciones (notifajustes.js)
+    /* por qué, el problema, opciones y la recomendada (mensajes.js): solo en el historial, que es de donde lo lee la ventanita;
+       la cola (VOZ_AVISOS, de todos los administradores) no lo lleva. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
+    var ctxG = null; try { ctxG = typeof mensajeContextoGuardar_ === 'function' ? mensajeContextoGuardar_(o) : null; } catch (e) {}
+    if (ctxG && ctxG.opciones && ctxG.opciones.length) nuevo.decide = true;   // espera una decisión: lo único que sale solo (Decisión 099)
+    if (o.historial === false) nuevo.sin_historial = true;   // no se guarda: al tocarlo abre su tarjeta, no su ventanita (avisoAbrir_)
+    if (o.privado) nuevo.privado = true;   // lo de sus tarjetas: el push va sin título, líneas ni dígitos (pushAppCuerpo_)
     if (o.prueba) nuevo.prueba = true;   // «Probar con Siri» desde el Hub web (notifPruebaApi_): la app la arma con Siri y no la dice
     try { var ped = abrePedidosDe_(adm, o); if (ped.length) nuevo.pedidos = ped; } catch (e) {}
     /* Notificación push (pushapp.js): con la app dormida y su push listo, sale también por OneSignal; la marca hace que la
@@ -1976,7 +2019,12 @@ function vozAvisoPoner_(adm, texto, retId, o) {
       /* Historial (botón «Notificaciones» de la app): la cola de arriba se vacía al entregarse; esta se queda 3 días. */
       var hk = 'VOZ_AVISOS_H_' + retClave_(adm).slice(8), h = []; try { h = JSON.parse(p.getProperty(hk) || '[]'); } catch (e) {}
       h = h.filter(function (a) { return Date.now() - a.ts < 3 * 86400000; });
-      if (!h.some(function (a) { return retId && String(a.id) === String(retId); })) { h.push(nuevo); p.setProperty(hk, JSON.stringify(h.slice(-30))); try { pcSucio_(); } catch (e) {} }   // Notificaciones lo muestra en su próxima consulta (pendcache.js)
+      /* El mismo aviso otra vez (un tema por retomar que se repite): queda el nuevo; con el viejo, tocar la notificación no lo encontraba. */
+      if (retId) h = h.filter(function (a) { return String(a.id) !== String(retId); });
+      h.push(ctxG ? Object.assign({}, nuevo, { ctx: ctxG }) : nuevo); h = h.slice(-30);
+      /* Cada valor de las Propiedades llega hasta 9 KB: primero se suelta el contexto de los más viejos, luego los más viejos. */
+      while (h.length > 1 && JSON.stringify(h).length > 8500) { var vj = -1; h.forEach(function (a, i) { if (vj < 0 && a.ctx && i < h.length - 1) vj = i; }); if (vj >= 0) delete h[vj].ctx; else h.shift(); }
+      p.setProperty(hk, JSON.stringify(h)); try { pcSucio_(); } catch (e) {}   // Notificaciones lo muestra en su próxima consulta (pendcache.js)
     }
   } finally { soltar(); }
   /* La voz lista antes (#509 T1, calle.js): su audio se arma en segundo plano, sin hacer esperar a quien la creó. */
@@ -1988,7 +2036,7 @@ function vozAvisoPoner_(adm, texto, retId, o) {
 function vozNotificaciones_(ses) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   var h = []; try { h = JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_AVISOS_H_' + retClave_(adm).slice(8)) || '[]'); } catch (e) {}
-  return { ok: true, lista: h.filter(function (a) { return Date.now() - a.ts < 3 * 86400000; }).reverse() };
+  return { ok: true, lista: h.filter(function (a) { return Date.now() - a.ts < 3 * 86400000 && !avisoTipoFuera_(a); }).reverse() };
 }
 /* Lo que Alma dirá: una o dos frases, sin enlaces. */
 function vozAvisoCorto_(texto) {
@@ -2026,6 +2074,8 @@ function vozAvisos_(ses, b) {
   try { pushAppAlPreguntar_(adm, b, resp); } catch (e) { console.error('pushAppAlPreguntar_: ' + e); }
   /* Ajustes por tipo (#551, notifajustes.js): el tipo de cada aviso, los ajustes de quien pregunta y el número del ícono. */
   try { notifAvisos_(adm, mios, salida, rets, resp); } catch (e) { console.error('notifAvisos_: ' + e); }
+  var deId = {}; mios.forEach(function (a) { deId[String(a.id)] = a; });
+  resp.avisos = (resp.avisos || []).map(function (o) { return avisoFuera_(o, deId[String(o.id)]); });   // la notificación local, tan limpia como la push
   /* Diagnóstico del anillo (anillo.js): los pasos nuevos de la voz de la app, ya sin datos personales. */
   if (b && Array.isArray(b.pasos) && b.pasos.length) { try { anilloPasosGuardar_(adm, b.pasos, b.anillo); } catch (e) { console.error('anilloPasosGuardar_: ' + e); } }
   return resp;
@@ -2039,6 +2089,7 @@ function vozAvisosTomar_(adm, b) {
     var t = {}; try { t = JSON.parse(p.getProperty('VOZ_AVISOS') || '{}'); } catch (e) {}
     mios = (t[adm.email] || []).filter(function (a) { return Date.now() - a.ts < 6 * 3600000; });
     if (mios.length) { delete t[adm.email]; p.setProperty('VOZ_AVISOS', JSON.stringify(t)); }
+    mios = mios.filter(function (a) { return !avisoTipoFuera_(a); });   // los «video_visto» que quedaron en la cola se van sin decirse
     try { mios = spPorDecir_(p, adm, mios, b); } catch (e) { console.error('spPorDecir_: ' + e); }
   } finally { soltar(); }
   return mios;
@@ -2059,6 +2110,9 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
   if (orb) o.orbita = String(orb).slice(0, 90);
   if (pd) { o.titulo = String(pd.titulo || '').slice(0, 80); o.lineas = avisoLineas_(pd.detalle || pd.resumen, 3); o.pendiente = String(pd.id); }
   else if (a.datos && a.datos.length) { o.titulo = String(a.titulo || ''); o.lineas = a.datos.slice(0, 3); }   // los datos ordenados del aviso (avisotexto.js)
+  /* ¿Espera una decisión de Juan? (Con la app abierta nada sale del sistema: el mensaje va a la isla, alma-app
+     delSistemaConAppAbierta.) Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) */
+  o.decide = !!(a.decide || (pd && pd.tipo === 'atencion'));
   var ab = typeof avisoAbrir_ === 'function' ? avisoAbrir_(a, pd, orb) : null; if (ab) o.abrir = ab;   // al tocar la notificación (local o push), a dónde lleva
   return o;
 }
@@ -2067,8 +2121,12 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
    (vozAvisos) y la push (pushapp.js), y la app solo la sigue (alma-app NotifPush.destino):
      · conv: un huésped (su conversación en el Hub, ?conv=<reserva o conversación>);
      · pend: una tarjeta que necesita su sí (Pendientes, abierta en esa tarjeta);
-     · orbita: el resultado de un pedido o un tema (el chat de la roca con ese id, #583);
-     · noti: lo demás, en Notificaciones, abierto en su renglón (la tarjeta para leer o el aviso).
+     · noti: lo demás, el aviso mismo en su ventanita, con lo que pasó (av:<id>:<hora>); desde ahí, «Ver todo» lleva al chat de
+       su pedido o a su tarjeta. Antes el resultado de un pedido abría el chat y le preguntaba a Alma qué había pasado: se
+       esperaba una respuesta para leer lo que el aviso ya decía (Juan, 22-dic-2026).
+       Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)
+     · si el aviso no se guardó (lo que terminó en segundo plano), su tarjeta para leer, también en la ventanita
+       (mensajeDeTarjeta_); sin tarjeta, el chat de su pedido.
    Solo ids con letras, números y «:_.-» (nunca llegan a la página otra cosa). → { t, id } o null. */
 var AVISO_ABRIR_ID_RE_ = /^[A-Za-z0-9:_.\-]{1,120}$/;
 function avisoAbrir_(a, pd, orb) {
@@ -2077,9 +2135,10 @@ function avisoAbrir_(a, pd, orb) {
   if (a.prueba) return null;
   return (a.conv && de('conv', a.conv))
     || (pd && pd.tipo === 'atencion' && de('pend', pd.id))
-    || (orb && de('orbita', orb))
+    || (a.tipo === 'claude_pregunta' && a.decide && (a.pedidos || [])[0] && de('pend', 'mp:' + a.pedidos[0]))   // su respuesta va al mismo trabajo (pendResponder_)
+    || (a.lista || a.sin_historial ? null : de('noti', 'av:' + a.id + ':' + a.ts))
     || (pd && de('noti', pd.id))
-    || (a.lista ? null : de('noti', 'av:' + a.id + ':' + a.ts));
+    || (orb && de('orbita', orb));
 }
 /* Cuántas cosas está trabajando Alma en segundo plano para él (delta +1 al empezar, −1 al terminar; 0 solo consulta).
    Cada una caduca a los 30 min por si algo se cayó a medio camino. */

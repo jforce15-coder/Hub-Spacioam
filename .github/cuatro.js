@@ -96,10 +96,13 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   c.cuatroUnaHoraMas_(e, T0 + 10 * MIN, t, 'Principal');
   ok(e.encendido.hasta === T0 + 2 * H, '«una hora más» suma 1 h a lo que queda');
   c.cuatroPedir_(e, T0, 'Buscar hoteles en Antigua para el sábado', 'x');
+  /* Decisión 104 (Juan, 18-dic-2026): con un pedido sin terminar, la hora vencida no los apaga; sin nada, duermen solos. */
   const inf = c.cuatroAlDia_(e, T0 + 2 * H + 1, '2026-12-12');
-  ok(!c.cuatroEncendido_(e, T0 + 2 * H + 1) && e.encendido === null, 'vence sola al leerla (sin disparador)');
-  ok(inf.some(i => i.tipo === 'apagado' && i.rol === 'coordinador' && /tiempo/.test(i.motivo)), 'al vencer, lo pendiente queda como informe');
-  const p = c.cuatroPaso_(e, T0 + 2 * H + 2, t, 'coordinador', { paso: 'Buscar hoteles', porque: 'Sirve a buscar hoteles en Antigua', progreso: 10 });
+  ok(c.cuatroEncendido_(e, T0 + 2 * H + 1) && e.encendido.hasta === T0 + 3 * H + 1 && !inf.some(i => i.tipo === 'apagado'), 'con un pedido sin terminar, la hora vencida no los apaga: siguen otra hora (Decisión 104)');
+  c.cuatroTerminar_(e, T0 + 2 * H + 2, 'coordinador', { hecho: 'Listo' });
+  c.cuatroAlDia_(e, T0 + 3 * H + 2, '2026-12-12');
+  ok(!c.cuatroEncendido_(e, T0 + 3 * H + 2) && e.encendido === null && e.ultimo_apagado.dormir === 1, 'sin nada pendiente, vence sola al leerla y duermen sin gastar');
+  const p = c.cuatroPaso_(e, T0 + 3 * H + 3, t, 'coordinador', { paso: 'Buscar hoteles', porque: 'Sirve a buscar hoteles en Antigua', progreso: 10 });
   ok(!p.seguir && /Apagados/.test(p.motivo), 'apagados: el agente revisa la bandera antes del paso y no sigue');
   const e2 = c.cuatroNuevo_(); c.cuatroEncender_(e2, T0, t, 'P');
   c.cuatroUnaHoraMas_(e2, T0, t, 'P'); for (let i = 0; i < 20; i++) c.cuatroUnaHoraMas_(e2, T0, t, 'P');
@@ -114,7 +117,8 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(ap.informes.length === 3, 'apagar: un informe por agente activo y por encargo en la cola (' + ap.informes.length + ')');
   ok(ap.informes.some(i => i.rol === 'navegador' && /Safari/.test(i.pendiente)), 'el informe guarda lo pendiente (la nota de descanso)');
   ok(ap.cancelar.length === 1 && ap.cancelar[0].ref === 'T121226-101500-ab', 'apagar devuelve la tarea del navegador para cancelarla');
-  ok(e3.cola.length === 0 && Object.values(e3.agentes).every(a => a.estado === 'terminado' || a.estado === 'libre'), 'después de apagar nadie queda trabajando ni en la cola');
+  ok(e3.cola.length === 0 && Object.values(e3.agentes).every(a => a.estado === 'apagado' || a.estado === 'libre'), 'después de apagar nadie queda trabajando ni en la cola');
+  ok(e3.agentes.navegador.estado === 'apagado' && /^Se apagaron a las .+ sin terminar · quedó: Pedí la disponibilidad/.test(e3.agentes.navegador.paso) && e3.agentes.navegador.apagado.paso && !e3.agentes.navegador.apagado.espera, 'apagado a medias: su propio estado y «Se apagaron a las … sin terminar · quedó: …», nunca «terminado» con su último paso');
 }
 
 /* ── 3. Máximo 4 ── */
@@ -143,7 +147,7 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   const c = caja(), t = top(c);
   const obj = ['Buscar 3 hoteles en Antigua para el sábado'];
   ok(c.cuatroFoco_(obj, 'Buscar hoteles en Antigua', 'Junta precios para el sábado').ok, 'un paso que nombra el objetivo pasa');
-  ok(!c.cuatroFoco_(obj, 'Buscar hoteles', '').ok, 'sin porqué, no pasa');
+  ok(c.cuatroFoco_(obj, 'Buscar hoteles en Antigua', '').ok && !c.cuatroFoco_(obj, 'Leer noticias de fútbol', '').ok, 'sin porqué, el foco se mide con el paso solo: el del objetivo pasa, el de afuera se niega (Decisión 115)');
   ok(!c.cuatroFoco_(obj, 'Leer noticias de fútbol', 'Me pareció interesante').ok, 'lo que no sirve al objetivo se niega');
   ok(/pago/.test(c.cuatroFoco_(obj, 'Pagar el hotel de Antigua', 'Asegurar el hotel del sábado').motivo || ''), 'pagar nunca es un paso (Aprobar pago)');
   ok(/mensaje/.test(c.cuatroFoco_(obj, 'Enviar mensaje al hotel de Antigua', 'Preguntar por el sábado').motivo || ''), 'mandar un mensaje nunca es un paso (va por la acción mensaje)');
@@ -159,8 +163,10 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(okp.ok && e2.agentes.coordinador.progreso === 40 && e2.agentes.coordinador.paso === 'Buscar hoteles en Antigua', 'un paso bueno: progreso y paso actual para la barra');
   c.cuatroPaso_(e2, T0 + 2 * MIN, t, 'coordinador', { paso: 'Comparar hoteles de Antigua', porque: 'Ordenar por precio para el sábado', progreso: 20 });
   ok(e2.agentes.coordinador.progreso === 40, 'la barra nunca va para atrás');
-  const inf = c.cuatroAlDia_(e2, T0 + 2 * MIN + 10 * MIN, '2026-12-12');
-  ok(e2.agentes.coordinador.estado === 'trabado' && inf.some(i => i.tipo === 'trabado'), '10 min sin un paso nuevo: trabado');
+  c.cuatroAlDia_(e2, T0 + 2 * MIN + 10 * MIN, '2026-12-12');
+  ok(e2.agentes.coordinador.estado === 'trabajando' && e2.agentes.coordinador.reintento === 1, '10 min sin un paso nuevo: primero se relanza solo (Decisión 110)');
+  const inf = c.cuatroAlDia_(e2, T0 + 2 * MIN + 20 * MIN, '2026-12-12');
+  ok(e2.agentes.coordinador.estado === 'trabado' && e2.agentes.coordinador.espera.que === 'tecnico' && inf.some(i => i.tipo === 'trabado'), 'otros 10 min sin un paso: trabado (técnico, no «Espera algo de ti»)');
 }
 
 /* ── 5. Topes de gasto ── */
@@ -260,7 +266,7 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   const s1 = c.cuatroRobot_({ action: 'cuatro_seco', paso: 'encender' });
   c.cuatroRobot_({ action: 'cuatro_seco', paso: 'pedir', objetivo: 'Buscar hoteles en Antigua para el sábado' });
   const s3 = c.cuatroRobot_({ action: 'cuatro_seco', avanzar_min: 61 });
-  ok(s1.pildora.encendido && !s3.pildora.encendido && s3.informes.some(i => i.tipo === 'apagado'), 'el robot en seco: enciende, pide y al adelantar el reloj se apaga solo');
+  ok(s1.pildora.encendido && s3.pildora.encendido && !s3.informes.some(i => i.tipo === 'apagado'), 'el robot en seco: enciende, pide y al adelantar el reloj siguen encendidos con el pedido (Decisión 104)');
   ok(props.CUATRO_ESTADO === antes && props.CUATRO_SECO, 'el robot nunca toca el estado real (solo CUATRO_SECO)');
   const sim = enCaja(c, cuatroSimulacro_)(c.cuatroTopes_(), c.cuatroPrecio_);
   ok(sim.ok && sim.linea.length >= 14 && sim.ahorro_usd > 0 && sim.informes.some(x => /^tope/.test(x)) && sim.informes.some(x => /^mensaje/.test(x)), 'el simulacro completo corre en memoria (' + sim.linea.length + ' pasos, ahorro ' + sim.ahorro_usd + ')');
@@ -284,7 +290,7 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(nombres.every(n => /^(cuatro|CUATRO_)/.test(n)), 'todo lo de cuatro.js empieza con cuatro o CUATRO_ (Apps Script junta todos los archivos)');
   const cod = leer('Código.js');
   ok(/case 'cuatro': return json_\(cuatroApi_\(ses, body\)\)/.test(cod), 'la app lee la píldora con la acción «cuatro» (hubApi_)');
-  ok(/case 'cuatro_estado': case 'cuatro_seco': return json_\(cuatroRobot_\(body\)\)/.test(cod), 'el robot tiene cuatro_estado y cuatro_seco');
+  ok(/case 'cuatro_estado': case 'cuatro_seco':[^\n]*return json_\(cuatroRobot_\(body\)\)/.test(cod), 'el robot tiene cuatro_estado y cuatro_seco');
   ok(!/cuatro_simulacro|cuatroSimulacro_/.test(cod + SRC.replace(/\/\*[\s\S]*?\*\//g, '')), 'la historia en memoria vive en este check, no en Apps Script (no gasta bytes del proyecto)');
   const glo = fs.readFileSync(path.join(DIR, '..', 'docs', 'GLOSARIO.md'), 'utf8');
   ok(/\*\*Los 4 Fantásticos\*\*/.test(glo) && /\*\*Modo descanso\*\*/.test(glo) && /\*\*Hora loca\*\*/.test(glo), 'el glosario tiene Los 4 Fantásticos, Modo descanso y Hora loca');
@@ -465,6 +471,23 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   const glo = fs.readFileSync(path.join(DIR, '..', 'docs', 'GLOSARIO.md'), 'utf8');
   ok(/\*\*Cola del carril\*\*/.test(glo) && /\*\*Ceder el lugar\*\*/.test(glo), 'el glosario tiene Cola del carril y Ceder el lugar');
 }
+
+/* Guardia 16-dic-2026: lo que el pedido dice que NO se hace («sin pagar», «ni enviar mensajes») no frena el paso; pagar sí. */
+{ const c = caja(), NP = c.cuatroNoEsPaso_;
+  ok(NP('Buscar los requisitos y costos en la página oficial, solo leyendo, sin pagar') === '', '«sin pagar» no frena un paso de leer');
+  ok(NP('Revisar los pasos del trámite; no pagar ni enviar mensajes a nadie') === '', '«no pagar ni enviar mensajes» no frena un paso de leer');
+  ok(/Un pago no es un paso/.test(NP('Pagar el trámite en la página oficial')), 'pagar sigue sin ser un paso');
+  ok(/Un mensaje a alguien/.test(NP('Enviar un mensaje al equipo')), 'enviar un mensaje sigue sin ser un paso'); }
+
+/* Pedido pc1797550473825 (17-dic-2026; Decisión 116): la palabra «API Key» no frena; el valor y pedir manejarlo, sí. */
+{ const c = caja(), S = c.cuatroSecreto_;
+  ok(S('Llévame a Alibaba Model Studio hasta “API Key” y toca “Create API Key”') === '', 'ir hasta «API Key» y tocar «Create API Key» sí se puede');
+  ok(S('crea la llave de DashScope en la región Singapur') === '', 'crear la llave de DashScope sí se puede');
+  ok(S('escribe la api key en el campo') !== '' && S('copia el token y guárdalo') !== '' && S('dime la llave') !== '', 'escribir, copiar o decir una llave sigue frenado');
+  ok(/parece una llave/.test(S('la llave es sk-' + 'a'.repeat(32))), 'el valor de una llave (sk-…) se frena');
+  ok(S('mi contraseña es x') !== '' && S('paga con 4111 1111 1111 1111') !== '', 'contraseña y tarjeta siguen frenadas');
+  const t = c.cuatroTaparLlaves_({ texto: 'Tu llave: sk-' + 'b'.repeat(32), lista: ['AIza' + 'c'.repeat(35)], n: 3 });
+  ok(!/sk-b|AIzac/.test(JSON.stringify(t)) && /llave tapada/.test(t.texto) && t.n === 3, 'cuatroTaparLlaves_ tapa la llave en textos, listas y objetos'); }
 
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo del motor no cumple (apps-script/cuatro.js).'); process.exit(1); }
 console.log('Los 4 Fantásticos: el motor cumple.');

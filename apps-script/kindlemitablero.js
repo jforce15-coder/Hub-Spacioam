@@ -383,7 +383,7 @@ function kmtDibujoVacio_(L, v) {
   });
   p.partir(kiT_(p, 'Toma unos minutos. El código sirve una vez: usado, aquí aparece uno nuevo.'), 'lorai', 18, 400).slice(0, 3)
     .forEach(function (l, i) { p.t(X, 560 + i * 26, l, 'lorai', 18, 68, 'ls'); });
-  kbQr_(L, v.matriz, 830, 372, 360);
+  kbQr_(L, v.matriz, 830, 372, 368);
   return L.lz;
 }
 

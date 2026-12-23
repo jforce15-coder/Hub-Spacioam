@@ -6,6 +6,7 @@
    nunca en el repo, que es público). Los videos completos se quedan en el teléfono: aquí solo llegan cuadros chicos.
    Un cambio por voz («con lentes de aviador», «este hazlo con mi video de la bici») devuelve solo lo que cambia; la
    página redibuja con eso, primero el storyboard y después la hoja (CreadorLapiz.aplicarCambios).
+   Video de artista (T1, 23-dic-2026): con video { formato, cancion } la misma escena es el video de una canción (creadorVideo_).
    Quién: solo el administrador principal. Acciones: creador, creadorDescribir, creadorGuardar, creadorFicha, creadorPrompts;
    robot: creador_probar.
    El proceso (Juan, 18-dic-2026): Storyboard → Movie still → Creación. La fase va en la escena (fase); el movie still de
@@ -44,8 +45,32 @@ var CREADOR_LISTAS_ = {
   fase: ['storyboard', 'still', 'creacion'],
   ficha: ['personajes', 'escena', 'iluminacion', 'escenario', 'efectos'],
   acabado: ['cine', 'animacion_3d'],
-  transicion: ['corte', 'fundido', 'encadenado', 'barrido', 'raccord', 'fundido_negro']
+  transicion: ['corte', 'fundido', 'encadenado', 'barrido', 'raccord', 'fundido_negro'],
+  quien: ['tu', 'avatar'],
+  formato: ['redes', 'musical']
 };
+
+/* ═══ Video de artista (Juan, 17-dic-2026; specs/2026-12-17-videos-artista, T1) ═══
+   El artista entra directo al Tablero de corcho (Juan eligió B · Tablero primero) con su canción y el formato (Video para redes
+   o Video musical). Es un modo del Modo creador, no una copia: mismo prompt, mismo lápiz, mismo JSON, más este bloque.
+   Los topes son los de js/creador-lapiz.js (limites): redes hasta 2:00, musical hasta 4:00 con escenas de 3 a 15 s. */
+var CREADOR_VIDEO_TOPE_ = { redes: 120, musical: 240 }, CREADOR_VIDEO_TOMA_ = { redes: 8, musical: 15 };   // = VIDEO_TOPE y VIDEO_TOMA_MAX del lápiz (lo revisa .github/creador-lapiz.js)
+function creadorVideo_(v) {
+  if (!v || typeof v !== 'object') return null;
+  var formato = CREADOR_LISTAS_.formato.indexOf(v.formato) >= 0 ? v.formato : 'redes', c = v.cancion || {};
+  var seg = Math.round(Math.max(0, Math.min(CREADOR_VIDEO_TOPE_[formato], Number(c.seg) || 0)));
+  return { formato: formato, cancion: { nombre: String(c.nombre || '').replace(/[<>]/g, '').slice(0, 60), seg: seg >= 3 ? seg : CREADOR_VIDEO_TOPE_[formato] } };
+}
+/* El bloque del prompt para un Video de artista: la plantilla «video de canción» y la marca de cada panel. */
+function creadorVideoContexto_(v) {
+  var largo = creadorMmss_(v.cancion.seg), tm = CREADOR_VIDEO_TOMA_[v.formato];
+  return 'Video de artista (manda sobre lo de arriba si choca): un músico arma el video de su canción' + (v.cancion.nombre ? ' «' + v.cancion.nombre + '»' : '') + ', que dura ' + largo + ' (' + v.cancion.seg + ' s). ' +
+    (v.formato === 'musical' ? 'Es un Video musical de la canción completa (horizontal).' : 'Es un Video para redes (vertical).') + ' ' +
+    'Plantilla «video de canción»: arranque (sitúa el mundo), versos (el artista cuenta), coro (el panel más fuerte, el que más se mueve), puente si cabe y cierre. ' +
+    'Los paneles suman EXACTAMENTE ' + v.cancion.seg + ' s; cada panel dura de 3 a ' + tm + ' s (seg) y no pases de 16 paneles. ' +
+    'El artista es el personaje con id «artista» y sale en casi todos los paneles. Cada panel lleva quien: "tu" (lo graba el artista con la cámara) o "avatar" (lo hace su avatar: lo imposible o peligroso, como volar), y mundo: el mundo con IA que se pone alrededor, en una frase de máximo 12 palabras («desierto de arena dorada flotando, noche con luna enorme»). ' +
+    'Sin material propio, los paneles van con fuente {tipo:"por_generar", clase:"toma"} (los b-roll de ambiente, clase "b-roll"). Nada de marcas, famosos ni música de otros.';
+}
 
 function creadorPrompt_() {
   var L = CREADOR_LISTAS_, j = function (l) { return l.join(' | '); };
@@ -139,7 +164,7 @@ function creadorCuadros_(escenaId, material) {
 function creadorMmss_(s) { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 
 /* El núcleo: palabras de Juan (+ escena actual + Tu material) → JSON de Claude. No guarda nada. */
-function creadorPedir_(texto, escena, mat, foco, corregir) {
+function creadorPedir_(texto, escena, mat, foco, corregir, video) {
   var modelo = creadorModelo_(), t0 = Date.now();
   var hayEscena = escena && Array.isArray(escena.paneles) && escena.paneles.length;
   var actual = hayEscena ? JSON.stringify({ titulo: escena.titulo, personajes: escena.personajes || [], paneles: escena.paneles }) : '';
@@ -147,7 +172,8 @@ function creadorPedir_(texto, escena, mat, foco, corregir) {
   if (mat.bloques.length) { contenido.push({ type: 'text', text: '<tu_material>' }); contenido = contenido.concat(mat.bloques); contenido.push({ type: 'text', text: '</tu_material>', cache_control: { type: 'ephemeral' } }); }
   else contenido.push({ type: 'text', text: 'Tu material: no hay (todo queda a lápiz, por generar).' });
   if (hayEscena) contenido.push({ type: 'text', text: '<escena_actual>\n' + actual + '\n</escena_actual>' });
-  var pedido = (hayEscena ? 'Cambio que pide Juan' : 'Escena que describe Juan') + (foco ? ' (foco: panel ' + foco + ')' : '') + ': «' + String(texto).slice(0, 2000) + '»';
+  if (video) contenido.push({ type: 'text', text: creadorVideoContexto_(video) });
+  var pedido = (hayEscena ? (video ? 'Cambio que pide el artista' : 'Cambio que pide Juan') : (video ? 'Idea del video que cuenta el artista' : 'Escena que describe Juan')) + (foco ? ' (foco: panel ' + foco + ')' : '') + ': «' + String(texto).slice(0, 2000) + '»';
   if (corregir && corregir.length) pedido += '\nTu respuesta anterior no se pudo dibujar. Corrige esto y manda el JSON otra vez:\n- ' + corregir.slice(0, 12).map(function (x) { return String(x).slice(0, 240); }).join('\n- ');
   contenido.push({ type: 'text', text: pedido });
   var cuerpo = { model: modelo, max_tokens: 8000, system: [{ type: 'text', text: JSON.stringify(creadorPrompt_()), cache_control: { type: 'ephemeral' } }],
@@ -156,7 +182,7 @@ function creadorPedir_(texto, escena, mat, foco, corregir) {
   if (r.getResponseCode() === 400 && /effort|output_config/i.test(r.getContentText())) { delete cuerpo.output_config; r = iaMensajes_(cuerpo, {}); }
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   var ms = Date.now() - t0, u = j.usage || {}, usd = costoIA_(j.model || modelo, u);
-  try { registrarUso_({ app: 'ALMA', funcion: 'Modo creador', detalle: (hayEscena ? 'cambio' : 'escena nueva') + (mat.bloques.length ? ' · con Tu material' : ''), modelo: j.model || modelo, usage: u, ms: ms, ok: r.getResponseCode() === 200 }); } catch (e) {}
+  try { registrarUso_({ app: 'ALMA', funcion: 'Modo creador', detalle: (hayEscena ? 'cambio' : 'escena nueva') + (video ? ' · video de artista' : '') + (mat.bloques.length ? ' · con Tu material' : ''), modelo: j.model || modelo, usage: u, ms: ms, ok: r.getResponseCode() === 200 }); } catch (e) {}
   var uso = { modelo: j.model || modelo, entrada: (Number(u.input_tokens) || 0) + (Number(u.cache_read_input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0), salida: Number(u.output_tokens) || 0, usd: Math.round(usd * 1e5) / 1e5, ms: ms };
   if (r.getResponseCode() !== 200) { console.error('creador modelo ' + r.getResponseCode() + ': ' + String(r.getContentText()).slice(0, 300)); return { ok: false, uso: uso, error: 'Claude no respondió (' + r.getResponseCode() + '). Intenta otra vez en un momento.' }; }
   if (j.stop_reason === 'refusal') return { ok: false, uso: uso, error: 'Claude no quiso dibujar eso.' };
@@ -175,8 +201,9 @@ function creadorDescribirApi_(ses, b) {
   var id = CREADOR_ID_RE_.test(String(b.id || '')) ? String(b.id) : creadorNuevoId_();
   var escena = b.escena && typeof b.escena === 'object' ? b.escena : (creadorLeerEscena_(id) || {});
   var mat = creadorCuadros_(id, b.material || escena.material || []);
-  var r = creadorPedir_(texto, escena, mat, Number(b.foco) || 0, Array.isArray(b.corregir) ? b.corregir : null);
-  r.id = id; r.material = mat.material;
+  var video = creadorVideo_(b.video || escena.video);
+  var r = creadorPedir_(texto, escena, mat, Number(b.foco) || 0, Array.isArray(b.corregir) ? b.corregir : null, video);
+  r.id = id; r.material = mat.material; r.video = video;
   return r;
 }
 
@@ -187,7 +214,7 @@ function creadorGuardarApi_(ses, b) {
   if (!CREADOR_ID_RE_.test(id)) return { ok: false, error: 'Falta el id de la escena.' };
   var fase = CREADOR_LISTAS_.fase.indexOf(e.fase) >= 0 ? e.fase : 'storyboard';
   var txt = JSON.stringify({ id: id, titulo: String(e.titulo || '').slice(0, 80), seq: Number(e.seq) || 1, fase: fase, personajes: e.personajes || [], material: (e.material || []).map(function (m) {
-    return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: (m.fotos || []).map(function (c) { return { s: c.s, id: c.id }; }) }; }), paneles: e.paneles || [], ts: new Date().toISOString() });
+    return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: (m.fotos || []).map(function (c) { return { s: c.s, id: c.id }; }) }; }), paneles: e.paneles || [], video: creadorVideo_(e.video), ts: new Date().toISOString() });
   if (txt.length > 400000) return { ok: false, error: 'La escena es demasiado grande para guardarla.' };
   creadorEscribir_('escena-' + id + '.json', txt, 'application/json');
   return { ok: true, id: id };
@@ -222,7 +249,7 @@ function creadorProbarRobot_(body) {
       mat.bloques.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } });
     });
   });
-  return creadorPedir_(String(body.texto || ''), body.escena || {}, mat, Number(body.foco) || 0, null);
+  return creadorPedir_(String(body.texto || ''), body.escena || {}, mat, Number(body.foco) || 0, null, creadorVideo_(body.video));
 }
 
 /* ═══ Movie still por voz: «la luz más cálida, que llueva» → solo los campos de la ficha que cambian ═══ */

@@ -1111,7 +1111,12 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   VOZ_MS_.plazo_fin = plazoFin - llego; if (conf) VOZ_MS_.conf = 1;   // en voz_traza: el plazo que de verdad tuvo y si era conferencia
   /* Segundo plano: con las palabras de Juan de este turno (la transcripción, no lo que escribió la voz), para que lo que
      salga después pase por el mismo juez de envíos (envioconfirma.js). */
-  if (String(b.modo || '').toLowerCase() === 'segundo_plano') return vozSecEncolar_(tel, pedido, conf, false, envioPalabrasLlamada_(b.conv_id, pedido));
+  /* Guardia 16-dic-2026 (Hub #1526, parte 4; conv_1501ma03g9tre7jbpgvfysb6pgc1): este camino no marcaba la espera, la app no
+     supo que la llamada esperaba un encargo y Alma dijo «ya lo tienes en tu WhatsApp» con el encargo en curso. */
+  if (String(b.modo || '').toLowerCase() === 'segundo_plano') {
+    vozSigueMarcar_(b.conv_id, '');   // Decisión 054 (docs/decisiones/054-encargo-en-espera.md): la app sabe que esta llamada espera un resultado
+    return vozSecEncolar_(tel, pedido, conf, false, envioPalabrasLlamada_(b.conv_id, pedido), b.conv_id);
+  }
   AGENTE_APP_ = !!(b.conv_id && CacheService.getScriptCache().get('vozapp_' + String(b.conv_id)));   // música y casa solo desde la app de Alma
   /* Música sin dispositivo de Spotify despierto: se contesta en 1 a 2 s, sin la IA (musica.js, Hub #793). */
   var mp = null; try { mp = musicaPrevia_(adm, pedido); } catch (e) { console.error('musicaPrevia_: ' + e); }
@@ -1362,8 +1367,9 @@ function vozEnvioFallo_(adm, r, pedido, orbs) {
   return true;
 }
 /* juan: las palabras de Juan del turno que lo pidió (envioconfirma.js). Con ellas, lo que salga pasa por el juez de envíos;
-   sin el parámetro (encargo después, vigilancias: pedidos que Juan dejó antes) sigue como siempre. */
-function vozSecEncolar_(tel, pedido, conf, envio, juan) {
+   sin el parámetro (encargo después, vigilancias: pedidos que Juan dejó antes) sigue como siempre.
+   conv: la llamada de donde salió; con ella el resultado entra a esa llamada si sigue abierta (spSalida_, Decisión 054). */
+function vozSecEncolar_(tel, pedido, conf, envio, juan, conv) {
   var admE = null; try { admE = adminPorTel_(tel); } catch (e) {}
   var orb = ''; try { if (admE) orb = orbitaEmpieza_(admE.email, pedido, 'segundo_plano', 'En fila'); } catch (e) {}   // su anillo en el inicio (orbita.js)
   var soltar = candadoTomar_(10000, { usuario: true, lanzar: true });   // retomar.js: el del script lo tiene procesarCola con los huéspedes
@@ -1379,6 +1385,7 @@ function vozSecEncolar_(tel, pedido, conf, envio, juan) {
       else { var kj = 'vozsec_juan_' + x.t + '_' + Math.floor(Math.random() * 1e6); try { CacheService.getScriptCache().put(kj, jt.slice(-90000), 21600); } catch (e) { console.error('vozSecEncolar_ juan: ' + e); } x.juan_k = kj; }
     }
     if (orb) x.orb = orb;
+    if (conv) x.conv = String(conv).slice(0, 80);
     cola.push(x);
     p.setProperty('VOZ_SEC_COLA', JSON.stringify(cola.slice(-20)));
   } finally { soltar(); }
@@ -1388,7 +1395,7 @@ function vozSecEncolar_(tel, pedido, conf, envio, juan) {
     ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'vozSecretariaPronto'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
     ScriptApp.newTrigger('vozSecretariaPronto').timeBased().after(envio ? VOZ_ENVIO_TRAS_MS_ : 45000).create();
   } catch (e) { console.error('trigger vozSecretariaPronto: ' + e); }
-  return { ok: true, en_proceso: true, resultado: 'Recibido. Lo hago en segundo plano; el resultado le queda en el Centro de mando de la app y, si necesito algo de él, le llega una notificación. Si es solo una confirmación, no hace falta avisar. Todavía no está hecho: si ya dijiste «listo», «quedó» o «resuelto», corrígelo primero en una frase («Me adelanté: lo estoy haciendo por detrás; te aviso»). Luego pregunta si necesita algo más; despídete solo si él se despide o dice que es todo.' };
+  return { ok: true, en_proceso: true, resultado: 'Recibido. Lo hago en segundo plano; el resultado le queda en el Centro de mando de la app y, si necesito algo de él, le llega una notificación. Si es solo una confirmación, no hace falta avisar. Todavía no está hecho: si ya dijiste «listo», «quedó» o «resuelto», corrígelo primero en una frase («Me adelanté: lo estoy haciendo por detrás; te aviso»). Luego pregunta si necesita algo más; despídete solo si él se despide o dice que es todo. Aunque Juan diga que ya le llegó o que ya lo hicieron, no lo confirmes: dile que lo estás preparando y que le llega en cuanto termine.' };
 }
 function vozSecretariaPronto() {
   cupoCanal_('Voz');
@@ -1426,6 +1433,11 @@ function vozSecProcesar_() {
        confirmación. Sin palabras de Juan (lo que se dejó antes), como siempre. */
     var fondo = grupo[0].envio ? grupo.map(function (x) { return x.pedido; }) : vozSecDeVoz_(grupo[0]) ? grupo.map(function (x) { return x.juan; }) : null;
     var pedido = grupo.length === 1 ? grupo[0].pedido : 'Me pediste varias cosas en la misma llamada; resuélvelas juntas y respóndeme en un solo mensaje:\n' + grupo.map(function (x, i) { return (i + 1) + ') ' + x.pedido; }).join('\n');
+    /* «Mándamelo a mí por WhatsApp» (guardia 16-dic-2026, Hub #1526): el destino es quien llamó, no un tercero; lo manda el
+       Hub al terminar (abajo), sin «¿Lo envío?». */
+    var aMiWa = !grupo[0].envio && esAdminPrincipal_(adm) && grupo.some(function (x) { return vozSecParaMiWhatsApp_(x.pedido) || vozSecParaMiWhatsApp_(x.juan); });
+    if (aMiWa) pedido += '\n\n(Juan quiere el resultado por WhatsApp para él mismo: eso no se lo envíes ni preguntes «¿Lo envío?» por eso; el Hub se lo manda al terminar. Lo que sea para otra persona sigue como siempre.)';
+    var conv = (grupo.filter(function (x) { return x.conv; })[0] || {}).conv || '';
     var r, orbs = grupo.map(function (x) { return x.orb; }).filter(Boolean), tIni = Date.now();
     ORBITA_ACTUAL_ = { email: adm.email, ids: orbs };   // el paso de cada herramienta va a su anillo (orbita.js)
     SP_SALIDA_ = {};   // el resultado sale por spSalida_ (segundoplano.js), no por la cola de Pendientes
@@ -1441,10 +1453,26 @@ function vozSecProcesar_() {
     finally { ORBITA_ACTUAL_ = null; }
     try { if (grupo.some(function (x) { return x.envio; })) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }
     /* Una sola salida (segundoplano.js): anillo, tarjeta y notificación que no se pierde; a otro administrador, su WhatsApp. */
-    try { spSalida_(adm, { pedido: pedido, r: r, conf: grupo.some(function (x) { return x.conf; }), orbs: orbs, tel: grupo[0].tel, id: 'sec', t_guardado: grupo[0].t, t_inicio: tIni, sin_si: r && r.sin_si }); }
+    var txtWa = aMiWa && r && !r.fallo && !r.privado ? spSinMarkdown_((SP_SALIDA_ && SP_SALIDA_.texto) || spConHechas_(r)) : '';
+    try { spSalida_(adm, { pedido: pedido, r: r, conf: grupo.some(function (x) { return x.conf; }), orbs: orbs, tel: grupo[0].tel, id: 'sec', t_guardado: grupo[0].t, t_inicio: tIni, sin_si: r && r.sin_si, conv: conv }); }
     catch (e) { console.error('spSalida_: ' + (e.stack || e)); }
     finally { SP_SALIDA_ = null; }
+    /* Siempre al número de quien llamó (grupo[0].tel), nunca a uno sacado del texto; lo pidió él: conversación (Decisión 025). */
+    if (txtWa) {
+      try { var w = waEnviar_(grupo[0].tel, 'Lo que me pediste en la llamada:\n\n' + txtWa, { conversa: true }); console.log('vozSec: wa a sí mismo ' + (w && w.ok === false ? 'no salió: ' + w.error : 'ok')); }
+      catch (e) { console.error('vozSec wa a sí mismo: ' + e); }
+    }
   }
+}
+/* ¿Pide el resultado por WhatsApp para quien habla («mándamelo por WhatsApp», «por WhatsApp a mí»)? Si nombra a otra
+   persona como destino («a Recepción», «para la señora…»), no: eso es un envío a terceros y pasa por el juez de envíos. */
+var VOZ_SEC_WA_RX_ = /whats\s?app|wh?asap|guasap/i;
+var VOZ_SEC_A_MI_RX_ = /(?:\b(?:a|para)\s+m[ií](?![a-záéíóúñ])|m[aá]nd[aá]?melo|env[ií]amelo|p[aá]samelo|\bme\s+lo\s+(?:mandas|env[ií]as|pasas)|m[aá]ndame|env[ií]ame|p[aá]same)/i;
+var VOZ_SEC_A_OTRO_RX_ = /(?:m[aá]nd[aá]selo|env[ií]aselo|p[aá]saselo|\b(?:a|para)\s+(?!M[ií](?![a-záéíóúñ])|[ÉE]l(?![a-záéíóúñ]))[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)/;
+function vozSecParaMiWhatsApp_(texto) {
+  var t = String(texto == null ? '' : texto);
+  if (!VOZ_SEC_WA_RX_.test(t) || !VOZ_SEC_A_MI_RX_.test(t)) return false;
+  return !VOZ_SEC_A_OTRO_RX_.test(t.replace(/\b(?:a|para)\s+m[ií](?![a-záéíóúñ])/gi, ' '));
 }
 /* ¿Lo pidió en un turno con Juan delante (trae sus palabras para el juez de envíos)? */
 function vozSecDeVoz_(x) { return !!x && (x.juan !== undefined || !!x.juan_k); }

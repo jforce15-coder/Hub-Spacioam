@@ -55,10 +55,11 @@ en la pantalla de Los 4 (los apaga a todos y se retoman desde la Base).
   llegue → **niebla**: ver P3.
 - Qué cuenta como «página no segura» → **tinta técnica** (Claude, Decisión 097): sin https, IP, letras disfrazadas
   (punycode), se hace pasar por el gobierno, terminaciones de estafa, la @ escondida. Una lista de sitios peligrosos de
-  afuera (Google Safe Browsing) → **niebla**: necesita una llave; ver P2.
+  afuera → **tinta** (Juan, 20-dic-2026, P2 «A»): Google Safe Browsing con la llave GOOGLE_SAFE_BROWSING_KEY (Decisión 180).
 - De dónde sale la lista de sitios oficiales por país y trámite → regla de dominios del gobierno (.gob, .gov, .gouv, gov.uk,
   europa.eu…) más una lista corta fija (Agencia Tributaria, Seguridad Social, BOE, SEPE, DGT, Policía; el Cervantes como
-  autorizado para el examen de la nacionalidad). Quién la amplía → **niebla**: ver P2.
+  autorizado para el examen de la nacionalidad). Quién la amplía → **tinta** (Juan, 20-dic-2026, P2 «A»): crece sola con la
+  página oficial que halla el Plan del trámite, si es https, sin riesgos y Google la revisó limpia (Decisión 180).
 - Cómo se ve la tarjeta de «página no segura» → **tinta** (Juan eligió «B · Pantalla completa» en el banco, 17-dic-2026):
   tapa toda la página con «Mejor no entres aquí», el sitio, sus riesgos, «Volver a lo seguro» · «Entiendo los riesgos, entrar».
 - Renombrar «Navegador de Alma» a «Find by ALMA» en los textos que Juan ya ve → **niebla**: ver P1. Hoy solo los textos
@@ -141,7 +142,7 @@ espera a que abra Alma (o a la Mac, cuando llegue).
   de Los 4, la ayuda de «Navega con la voz», el menú de pestañas, las frases de Alma por voz y el glosario.
   A · Sí, todo de una vez (recomendada: un nombre, un significado) · B · Solo en la app aparte; dentro de Alma sigue
   «Navegador» · C · Después, cuando salga la app aparte.
-- **P2 · ¿De dónde sale la lista de sitios peligrosos y de sitios autorizados?** A · Google Safe Browsing (gratis, necesita
+- **P2 · ¿De dónde sale la lista de sitios peligrosos y de sitios autorizados?** → **Juan eligió la A** (20-dic-2026; Decisión 180). A · Google Safe Browsing (gratis, necesita
   una llave en Ajustes → Llaves) más la lista corta de oficiales que crece cuando Los 4 hallan uno (recomendada) · B · Solo
   las reglas de hoy, sin lista de afuera · C · Una lista que Juan edita a mano.
 - **P3 · Si no hay ninguna app de Alma abierta ni la Mac, ¿dónde siguen los pasos de página?** A · Esperan a que abras Alma

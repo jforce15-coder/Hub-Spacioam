@@ -215,3 +215,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 177 | [Sin revisión no sale: si el revisor falla, la respuesta espera](177-sin-revision-no-sale.md) | vigente |
 | 178 | [El cerebro chico en la nube mira en sombra, fuera del turno y con el mismo contrato](178-cerebro-chico-en-la-nube.md) | vigente |
 | 179 | [Un enlace corto con datos de contacto solo se abre con sesión](179-enlace-corto-privado.md) | vigente |
+| 180 | [La lista de sitios peligrosos sale de Google y la de oficiales crece sola](180-lista-de-sitios-peligrosos.md) | vigente |

@@ -10,6 +10,9 @@
       anteriores queda «Parada · La cancelaste.»; mientras corre trae cancelable.
    5. La pestaña de agente no abre un sitio no seguro sin el sí de Juan para ese sitio, y ese sí no sirve para tocar.
    6. Estático: cuatroApi_ tiene plan_tramite y cancelar_pedido; las reglas de Los 4 dicen oficiales primero.
+   7. La lista de sitios peligrosos (Google, con un doble) y la de oficiales que crece (Decisión 180): sin llave quedan las
+      reglas; un sitio en la lista de Google no se abre; solo se aprende lo https, sin riesgos y revisado limpio.
+      Decisión 180 (docs/decisiones/180-lista-de-sitios-peligrosos.md)
    node .github/navegacion-ideal.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -131,6 +134,49 @@ ok(abrir('https://sede.mjusticia.gob.es/').ok, 'un sitio oficial se abre sin pre
 /* 6 · Estático */
 const MOTOR = leer('cuatro.js');
 ok(/b\.plan_tramite && typeof tramitePlanPedir_/.test(MOTOR) && /b\.cancelar_pedido/.test(MOTOR) && /hecho\.plan = r\.plan/.test(MOTOR), 'la app pide el plan y cancela una tarea por cuatroApi_ (solo el principal)');
-ok(/sitioSeguro_\(\(paso\.datos/.test(leer('sesiones.js')), 'la pestaña de agente pasa por sitioSeguro_ antes de abrir');
+ok(/sitioSeguroRed_\(\(paso\.datos/.test(leer('sesiones.js')), 'la pestaña de agente pasa por sitioSeguroRed_ (las reglas y la lista de Google) antes de abrir');
+ok(/sitios_oficiales \|\| b\.quitar_oficial/.test(MOTOR), 'el principal ve y quita sitios de la lista que crece por cuatroApi_');
+ok(/GOOGLE_SAFE_BROWSING_KEY/.test(leer('llaves.js')), 'la llave de Google Safe Browsing se guarda desde Ajustes → Llaves');
+
+/* 7 · La lista de sitios peligrosos y la que crece (Decisión 180) */
+function cajaRed(llave, malos) {
+  const g = caja(); let llamadas = 0;
+  g.llave_ = n => n === 'GOOGLE_SAFE_BROWSING_KEY' ? llave : '';
+  g.Utilities.computeDigest = (a, s) => Array.from(Buffer.from(String(s))); g.Utilities.DigestAlgorithm = { MD5: 'md5' };
+  g.Utilities.base64EncodeWebSafe = s => Buffer.from(typeof s === 'string' ? s : s).toString('base64');
+  g.UrlFetchApp = { fetch: (u, o) => { llamadas++; const url = JSON.parse(o.payload).threatInfo.threatEntries[0].url;
+    if (malos === 'caido') throw new Error('sin red');
+    const m = Object.keys(malos).find(k => url.indexOf(k) >= 0);
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify(m ? { matches: [{ threatType: malos[m] }] } : {}) }; } };
+  g.uf_ = (u, o) => g.UrlFetchApp.fetch(u, o);
+  g.llamadas = () => llamadas;
+  return g;
+}
+const sin = cajaRed('', {});
+ok(sin.sitioSeguroRed_('https://es.wikipedia.org/').nivel === 'confiable' && sin.sitioSeguroRed_('https://es.wikipedia.org/').lista === 'sin_revisar' && sin.llamadas() === 0, 'sin llave: quedan las reglas de siempre y no se llama a Google');
+ok(sin.sitioOficialAprender_('extranjeros.example.org', 'plan').nivel === 'confiable' && sin.sitioOficialesVer_().length === 0, 'sin llave no se aprende ningún sitio oficial');
+const red = cajaRed('k'.repeat(30), { 'cobro-rapido.com': 'SOCIAL_ENGINEERING', 'sede.ejemplo.gob.es': 'MALWARE' });
+const mal = red.sitioSeguroRed_('https://cobro-rapido.com/pagar');
+ok(mal.nivel === 'no_seguro' && mal.lista === 'peligroso' && /lista de sitios peligrosos/.test(mal.riesgos[0]) && /estafa/.test(mal.riesgos[0]), 'un sitio en la lista de Google es no seguro y su primer riesgo lo dice en simple');
+ok(red.sitioSeguroRed_('https://sede.ejemplo.gob.es/').nivel === 'no_seguro', 'la lista de Google manda aunque el sitio sea oficial');
+red.sitioSeguroRed_('https://cobro-rapido.com/pagar'); const n0 = red.llamadas();
+red.sitioSeguroRed_('https://cobro-rapido.com/pagar');
+ok(red.llamadas() === n0, 'la respuesta de Google se guarda un rato: la misma dirección no se pregunta dos veces');
+const fr = red.llamadas(); red.sesEncolar_(red.sesNuevo_(), T0, 'navegador', { accion: 'abrir', datos: { url: 'https://otra-nueva.com/' } }, null, 'ipad');
+ok(red.llamadas() === fr, 'dentro del candado de la pestaña no se llama a Google: se lee lo guardado (sitioPrevio_ pregunta antes)');
+red.sitioPrevio_({ accion: 'abrir', datos: { url: 'https://cobro-rapido.com/pagar' } });
+const sr = red.sesNuevo_();
+const nr = red.sesEncolar_(sr, T0, 'navegador', { accion: 'abrir', datos: { url: 'https://cobro-rapido.com/pagar' } }, null, 'ipad');
+ok(!nr.ok && nr.inseguro && /lista de sitios peligrosos/.test(nr.error), 'la pestaña de agente no abre un sitio de la lista de Google');
+const pr = red.sesPedirPermiso_(sr, 'navegador', T0, { sitio: 'https://cobro-rapido.com/pagar' });
+ok(pr.ok && pr.pedido.alcance === 'sitio:cobro-rapido.com', 'si no hay otro, el agente pide el sí de Juan para ese sitio con el riesgo de Google');
+const ap = red.sitioOficialAprender_('https://www.inclusion-ejemplo.es/tramites', 'plan');
+ok(ap.nivel === 'oficial' && ap.aprendido && red.sitioSeguro_('https://inclusion-ejemplo.es/x').nivel === 'oficial', 'la página oficial que hallan Los 4 (https, sin riesgos, limpia en Google) entra a la lista y cuenta como oficial');
+ok(!red.sitioOficialAprender_('inclusion-ejemplo.es', 'plan').aprendido && red.sitioOficialesVer_().length === 1, 'un sitio que ya está no se repite');
+ok(red.sitioOficialAprender_('cobro-rapido.com', 'plan').nivel === 'no_seguro' && red.sitioOficialAprender_('tramites-gob-es.com', 'plan').nivel === 'no_seguro' && red.sitioOficialesVer_().length === 1, 'nunca se aprende uno de la lista de Google ni uno que se hace pasar por el gobierno');
+const cae = cajaRed('k'.repeat(30), 'caido');
+ok(cae.sitioSeguroRed_('https://es.wikipedia.org/').nivel === 'confiable' && cae.sitioOficialAprender_('es.wikipedia.org').nivel === 'confiable', 'si Google no contesta: quedan las reglas y no se aprende nada');
+const q = red.sitioOficialQuitar_('inclusion-ejemplo.es');
+ok(q.ok && q.lista.length === 0 && red.sitioSeguro_('https://inclusion-ejemplo.es/x').nivel === 'confiable' && !red.sitioOficialQuitar_('nada.es').ok, 'el principal quita un sitio de la lista y deja de contar como oficial');
 
 process.exit(fallo);

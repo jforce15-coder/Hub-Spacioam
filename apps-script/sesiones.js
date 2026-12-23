@@ -158,7 +158,7 @@ function sesEncolar_(s, ahora, rol, paso, ref, ap) {
   /* Sitio seguro: un sitio no seguro no se abre sin el sí de Juan para ese sitio (pedir_permiso con sitio).
      Decisión 097 (docs/decisiones/097-sitio-no-seguro-pide-permiso.md) */
   if ((paso.accion === 'abrir' || paso.accion === 'descargar') && typeof sitioSeguro_ === 'function') {
-    var sg = sitioSeguro_((paso.datos || {}).url);
+    var sg = sitioSeguroRed_((paso.datos || {}).url, true);   // sin internet: sitioPrevio_ preguntó antes del candado; con la lista de sitios peligrosos de Google. Decisión 180 (docs/decisiones/180-lista-de-sitios-peligrosos.md)
     if (sg.nivel === 'no_seguro' && !(r.permiso && Number(r.permiso.hasta) > ahora && r.permiso.alcance === 'sitio:' + sg.sitio))
       return { ok: false, inseguro: true, error: 'Ese sitio no es seguro (' + (sg.riesgos[0] || 'tiene señales de riesgo') + ') y no se abre. Busca la página oficial; si de verdad no hay otra, pedir_permiso con sitio (la dirección): Juan ve los riesgos y decide.' };
   }
@@ -426,7 +426,7 @@ function sesPedirPermiso_(s, rol, ahora, p) {
   /* Abrir un sitio no seguro (Decisión 097): el permiso vale para ese sitio; Juan ve sus riesgos en la pregunta. */
   if (p.sitio && typeof sitioSeguro_ === 'function') {
     if (!sesUrlOk_(p.sitio)) return { ok: false, error: 'Solo direcciones https completas.' };
-    var sg = sitioSeguro_(p.sitio);
+    var sg = sitioSeguroRed_(p.sitio, true);   // guardado: sitioPrevio_ preguntó antes del candado
     if (sg.nivel !== 'no_seguro') return { ok: false, error: 'Ese sitio es seguro: ábrelo sin pedir permiso.' };
     R.pide = { que: 'Abrir ' + sg.sitio + ', que no es seguro', anuncio: sesCorta_(sg.riesgos.join(' '), 160), borrar: 0, nuevas: 0, alcance: 'sitio:' + sg.sitio, ts: ahora, sitio: 1 };
     sesHist_(s, rol, 'Pide tu sí: abrir ' + sg.sitio + ' (no es seguro)', ahora, 'permiso');
@@ -682,6 +682,7 @@ function sesHerramienta_(rol, inp, ctx) {
   var lat = sesLatidos_(), ahora = Date.now();
   if (!SES_APARATOS_.some(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_); }))
     return { ok: false, sin_aparato: true, error: 'Ninguna app de Alma ni pestaña de Safari está abierta ahora: ' + (rol === 'navegador' ? 'usa safari (respaldo).' : rol === 'buscador' ? 'usa web_search.' : 'entrega lo que tienes.') };
+  if (typeof sitioPrevio_ === 'function') sitioPrevio_(v.paso);   // Google, fuera del candado (Decisión 180)
   var ce = sesCuatroEstado_(), ocupados = ce && ce.agentes ? SES_ROLES_.filter(function (k) { var a = ce.agentes[k]; return a && (a.estado === 'trabajando' || a.estado === 'durmiendo'); }) : [];
   var r = sesCon_(function (s, t) {
     var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, v.paso, null, ap);
@@ -923,11 +924,12 @@ function sesionesRobot_(b) {
     if (tar && tar.fin) { sesCon_(function (x) { x.cola = (x.cola || []).filter(function (q) { return q.id !== tar.id; }); return {}; }); return { ok: true, que: 'Tu tarea salió de la cola del carril.' }; }
     var rol = SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : 'navegador';
     /* La sesión también pide permiso (pedir no es dar: el sí sigue siendo solo de Juan, en la app, op permiso). */
-    if (b.accion === 'pedir_permiso') { var pp = sesCon_(function (x, t) { return sesPedirPermiso_(x, rol, t, b); }); if (pp.ok) sesBitacora_([pp.fila]); return { ok: pp.ok, error: pp.error, que: pp.aviso }; }
+    if (b.accion === 'pedir_permiso') { if (typeof sitioPrevio_ === 'function') sitioPrevio_(b); var pp = sesCon_(function (x, t) { return sesPedirPermiso_(x, rol, t, b); }); if (pp.ok) sesBitacora_([pp.fila]); return { ok: pp.ok, error: pp.error, que: pp.aviso }; }
     if (String(b.accion || '') === 'tarjeta') return { ok: false, error: 'La tarjeta solo la usa el Navegador de Los 4 con una compra autorizada (Decisión 071).' };
     var v = sesValidarPaso_(rol, b.accion, b); if (!v.ok) return v;
     var fija = ['ipad', 'iphone'].indexOf(String(b.aparato || '')) >= 0 ? String(b.aparato) : '';
     var latP = sesLatidos_();
+    if (typeof sitioPrevio_ === 'function') sitioPrevio_(v.paso);   // Google, fuera del candado (Decisión 180)
     var r = sesCon_(function (x, t) {
       var q = tar ? sesColaPedir_(x, t, tar) : null; if (q && !q.ok) return q;   // en cola o esperando a Juan: no corre ni cambia nada
       if (fija) x.turno.fijo = { a: fija, hasta: t + SES_FIJO_MIN_ * 60000 }; else if (b.suelta === true) delete x.turno.fijo;

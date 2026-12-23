@@ -766,6 +766,7 @@ function cuatroLAfuera_(adm, rol, af, inp) {
     return { r: { ok: true, que: 'Tu pestaña corre el paso: duermes hasta su resultado.' }, fin: true };
   }
   if (af.tipo === 'pedir_permiso') {
+    if (typeof sitioPrevio_ === 'function') sitioPrevio_(inp);   // Google, fuera del candado (sitioseguro.js)
     var pp = sesCon_(function (s, t) { return sesPedirPermiso_(s, rol, t, inp); });
     if (!pp.ok) return { r: { ok: false, error: pp.error } };
     var wq = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroEsperar_(e, ahora, rol, { que: 'aprobacion', ref: 'permiso-' + rol, nota: inp.nota }); });

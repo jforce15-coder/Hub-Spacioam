@@ -59,11 +59,11 @@ function caja(o) {
     infoPropiedad_: () => 'FICHA: capacidad máxima 4 personas. Piscina en el nivel 3.',
     conocimiento_: () => o.kb || '', s_: x => String(x), estilo_: () => '',
     pendFilas_: () => pend.map((x, i) => Object.assign(x, { fila: i + 2 })),
-    pendCrear_: (adm, c, op) => { const x = Object.assign({ id: 'pd' + (pend.length + 1), estado: 'abierto', origen: op.origen, detalle: op.detalle }, c, { tarjeta: JSON.stringify(c.tarjeta) }); pend.push(x); return x; },
+    pendCrear_: (adm, c, op) => { const x = Object.assign({ id: 'pd' + (pend.length + 1), estado: 'abierto', origen: op.origen, detalle: op.detalle }, c, { tarjeta: JSON.stringify(c.tarjeta), contexto: c.contexto ? JSON.stringify(c.contexto) : '' }); pend.push(x); return x; },   // como la hoja: el contexto es texto
     pendCerrarCon_: (x, est, mot) => { x.estado = est; x.motivo = mot; },
     pendResolver_: (ses, id) => { const x = pend.find(p => p.id === id); if (x) x.estado = 'resuelto'; },
     pendAvisar_: (adm, t, c) => avisos.push({ tipo: 'presupuesto', t }),
-    hojaPend_: () => ({ getRange: () => ({ setValue() {} }) }), PEND_CAB_: ['id', 'tarjeta', 'detalle'], pcSucio_() {},
+    hojaPend_: () => ({ getRange: () => ({ setValue() {} }) }), PEND_CAB_: ['id', 'tarjeta', 'detalle', 'contexto'], pcSucio_() {},
     decEnlace_: c => 'https://hub.example/c/' + c,
     avisoPoner_: (adm, tipo, d, id, op) => avisos.push({ tipo, d, id, op }),
     vozAvisoPoner_: (adm, t, x, op) => avisos.push({ tipo: 'voz', t, op }),
@@ -289,9 +289,25 @@ function conVencida(o) {
     : RESP('Gracias por tu paciencia. Ese detalle de la vista no lo tengo confirmado.', { falta_dato: '¿Se ve el volcán desde el apartamento?' })) });
   dz.ctx.promesasEscalar_({ ahora: AHORA, forzar: true });
   ok(/Falta un dato: ¿Se ve el volcán/.test(dz.pend[0].detalle), '3. si falta un dato, la tarjeta lo pide en una línea');
+  const c0 = JSON.parse(dz.pend[0].contexto || '{}');
   const rd = dz.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, dz.pend[0], 'Sí se ve el volcán de Agua desde la sala');
   ok(rd.ok && dz.kb.length === 1 && dz.kb[0].prop === 'Z10 - Prueba - 101' && /volcán/.test(dz.kb[0].dato) && !dz.enviados.length, '7. el dato de Juan se guarda en la ficha de la propiedad y no se manda sin su sí');
   ok(/volcán/.test(JSON.parse(dz.pend[0].tarjeta).envio.propuesta), '7. la tarjeta queda con la respuesta nueva para su sí');
+  /* La notificación abre la decisión con su contexto: al cambiar la tarjeta, cambian sus opciones y su recomendada
+     (antes la tarjeta pasaba a «Sí, mándalo» y el contexto seguía recomendando «Yo le escribo»). Decisión 091. */
+  const tj1 = JSON.parse(dz.pend[0].tarjeta), c1 = JSON.parse(dz.pend[0].contexto || '{}');
+  ok(c0.recomendada && c0.recomendada.texto === 'Sí, mándalo', '7. con respuesta lista (aunque falte un dato), la decisión recomienda «Sí, mándalo»');
+  ok(c1.recomendada && c1.recomendada.texto === tj1.opciones[0] && JSON.stringify(c1.opciones) === JSON.stringify(tj1.opciones) && c1.si && c1.pasaba === c0.pasaba && c1.prometimos === c0.prometimos && c1.regla,
+    '7. con el dato de Juan, el contexto de la decisión cambia con la tarjeta: mismas opciones, recomienda «Sí, mándalo» y conserva qué pasó, lo prometido y la regla');
+  dz.ctx.promdTarjetaCambiar_(dz.pend[0], { propuesta: '', falta: '¿Hay parqueo?', solo_dato: true, dato_ts: AHORA });
+  const c2 = JSON.parse(dz.pend[0].contexto || '{}');
+  ok(c2.recomendada.texto === 'Yo le escribo' && /falta un dato: ¿Hay parqueo\?/.test(c2.problema) && !c2.si && c2.opciones.indexOf('Sí, mándalo') < 0, '7. si Alma ya contestó y solo falta un dato, la decisión lo dice y no ofrece mandar nada');
+  dz.ctx.promdTarjetaCambiar_(dz.pend[0], { propuesta: 'Sí hay parqueo en el sótano.', falta: '', solo_dato: false });
+  const c3 = JSON.parse(dz.pend[0].contexto || '{}');
+  ok(c3.recomendada.texto === 'Sí, mándalo' && c3.opciones[0] === 'Sí, mándalo' && !/falta un dato/.test(c3.problema) && /espera tu sí/.test(c3.no), '7. de «Yo le escribo» a «Sí, mándalo»: la recomendada, el problema y lo que pasa si no cambian juntos');
+  const antes = dz.pend[0].contexto; dz.pend[0].contexto = '{"pasaba":""}';
+  dz.ctx.promdTarjetaCambiar_(dz.pend[0], { propuesta: 'Hola' });
+  ok(dz.pend[0].contexto === '{"pasaba":""}', '7. si el contexto no queda completo, se queda el de antes (nunca uno a medias)'); dz.pend[0].contexto = antes;
 }
 /* ── 8. Una promesa por mensaje, nunca un conteo (Juan, 17-dic-2026; Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md)) ── */
 function conViejas(n, o) {

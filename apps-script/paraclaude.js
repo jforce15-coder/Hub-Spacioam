@@ -489,7 +489,6 @@ function claudioFueraDelToken_(pedido) {
   return CLAUDIO_FUERA_TOKEN_RE_.test(txt);
 }
 function paraClaudeDisparar_(pedido, nivel) {
-  var p = PropertiesService.getScriptProperties(), tok = '', rutina = '', nota = '';
   nivel = claudeNivel_(nivel);
   /* Dónde trabaja Claudio (Juan, 6-dic-2026, claudioapi.js): tokens → todo por la API; hibrido → la rutina del plan solo
      piensa (modo «orquestar») y la API ejecuta; claude_code → todo en la rutina.
@@ -514,12 +513,24 @@ function paraClaudeDisparar_(pedido, nivel) {
   if (donde.forma === 'orquestar') pedido = Object.assign({}, pedido, { modo: 'orquestar' });
   else if (donde.cambio) pedido = Object.assign({}, pedido, { respaldo: donde.por });
   try { claudioApiGuardarPedido_(pedido, nivel); } catch (e) { console.error('claudioApiGuardarPedido_: ' + e); }
+  var lz = claudioRutinaLanzar_(pedido, nivel);
+  if (!lz.ok) return respaldo(lz.motivo);
+  try { claudioRutinaEsperar_(pedido.id, nivel0); } catch (e) { console.error('claudioRutinaEsperar_: ' + e); }
+  return { ok: true, url: lz.url, nivel: lz.nivel, nota: lz.nota };
+}
+/* Lanzar una sesión de la rutina del plan (Claude Code) con un pedido: la ÚNICA llamada a /routines/…/fire del Hub. La usan
+   Claudio (paraClaudeDisparar_) y el Coordinador de Los 4 (cuatrocoord.js, Decisión 177 (docs/decisiones/177-coordinador-en-claude-code.md)).
+   nivel «sencillo» usa su rutina si tiene llave; si no, la compleja. Un 429 o «límite» marca el plan lleno (claudioPlanLlenoMarcar_).
+   → { ok, url, nivel, nota } · { ok:false, motivo, lleno } */
+function claudioRutinaLanzar_(pedido, nivel) {
+  var p = PropertiesService.getScriptProperties(), tok = '', rutina = '', nota = '';
+  nivel = claudeNivel_(nivel);
   if (nivel === 'sencillo') {
     tok = p.getProperty('CLAUDE_RUTINA_TOKEN_SENCILLO'); rutina = p.getProperty('CLAUDE_RUTINA_ID_SENCILLO') || CLAUDE_RUTINA_SENCILLO_DEF_;
-    if (!tok) { nivel = 'complejo'; nota = 'Fue con Opus: la tarea sencilla todavía no tiene su llave.'; console.log('paraClaudeDisparar_: sin llave de la tarea sencilla, va a la compleja'); }
+    if (!tok) { nivel = 'complejo'; nota = 'Fue con Opus: la tarea sencilla todavía no tiene su llave.'; console.log('claudioRutinaLanzar_: sin llave de la tarea sencilla, va a la compleja'); }
   }
   if (nivel === 'complejo') { tok = p.getProperty('CLAUDE_RUTINA_TOKEN'); rutina = p.getProperty('CLAUDE_RUTINA_ID') || CLAUDE_RUTINA_DEF_; }
-  if (!tok) return respaldo('la rutina del plan no tiene su llave');
+  if (!tok) return { ok: false, motivo: 'la rutina del plan no tiene su llave' };
   pedido = Object.assign({}, pedido, { nivel: nivel });
   try {
     var r = uf_('https://api.anthropic.com/v1/claude_code/routines/' + rutina + '/fire', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -528,12 +539,12 @@ function paraClaudeDisparar_(pedido, nivel) {
     var c = r.getResponseCode(), j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
     if (c >= 300) {
       console.error('Rutina Claude (' + nivel + ') ' + c + ': ' + r.getContentText().slice(0, 300));
-      if (c === 429 || /limit|usage|quota/i.test(String((j.error && j.error.message) || ''))) claudioPlanLlenoMarcar_();
-      return respaldo('la rutina del plan respondió ' + c);
+      var lleno = c === 429 || /limit|usage|quota/i.test(String((j.error && j.error.message) || ''));
+      if (lleno) claudioPlanLlenoMarcar_();
+      return { ok: false, motivo: 'la rutina del plan respondió ' + c, lleno: lleno };
     }
-    try { claudioRutinaEsperar_(pedido.id, nivel0); } catch (e) { console.error('claudioRutinaEsperar_: ' + e); }
     return { ok: true, url: j.claude_code_session_url || '', nivel: nivel, nota: nota };
-  } catch (e) { console.error('paraClaudeDisparar_: ' + e); return respaldo('la rutina del plan no se pudo lanzar'); }
+  } catch (e) { console.error('claudioRutinaLanzar_: ' + e); return { ok: false, motivo: 'la rutina del plan no se pudo lanzar' }; }
 }
 /* Claude responde (doPost con {mejora:1, action:'respuesta'}). La llave es de un solo uso: se borra al aceptarla. */
 function paraClaudeRespuesta_(b) {

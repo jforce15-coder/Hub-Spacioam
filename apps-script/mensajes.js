@@ -153,7 +153,7 @@ function mensajePedido_(m) {
      · '': lo demás (para leer). Se queda en Notificaciones; la isla no lo cuenta ni lo abre.
    Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
 var MENSAJE_PROGRESO_ = { claude_listo: 1, claude_unido: 1, escalar_entregado: 1, escalar_no_unido: 1, escalar_no_publico: 1,
-  cola_sesion: 1, cuatro_listo: 1, claudio_nivel: 1 };
+  cola_sesion: 1, cuatro_listo: 1, claudio_nivel: 1, cuatro_cerebro: 1 };   // cuatro_cerebro: el Coordinador sigue por la API, Decisión 177 (docs/decisiones/177-coordinador-en-claude-code.md)
 /* Las respuestas rápidas de lo que pide algo sin traer opciones. ir: abre su conversación o su tarjeta (y queda leído);
    despues: vuelve mañana a las 8 (mensajePosponer_). Las demás son la respuesta de Juan (mensajeResponder_). */
 var MENSAJE_LUEGO_ = { texto: 'Más tarde', despues: true };

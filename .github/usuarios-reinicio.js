@@ -59,6 +59,10 @@ ok(escritos.length === 0, 'tampoco se toca la hoja');
   ok(h && h.f === 3 && /^reset\|\d+\|hash\(/.test(h.v) && h.v.indexOf(r.codigo) > 0, 'la contraseña anterior deja de valer: queda el código temporal en la fila de esa persona');
   ok(pedir({ action: 'resetPassword', session: 'ses-admin', email: 'nadie@prueba.test' }).error === 'no_user', 'un correo que no existe: «no_user»'); }
 ok(pedir({ action: 'users', token: 'otra' }).error === 'token', 'las demás acciones siguen pidiendo la llave de las apps');
+/* Decisión 169 (docs/decisiones/169-verify-sin-llave.md): verify decide solo por la sesión firmada, sin la llave compartida. */
+ok(pedir({ action: 'verify', session: 'ses-falsa' }).error === 'session' && pedir({ action: 'verify', token: 'otra', session: 'ses-falsa' }).error === 'session',
+  'verify sin llave (o con otra): una sesión que no vale dice «session», nunca «token»');
+ok(pedir({ action: 'verify', session: 'ses-admin' }).error !== 'token', 'verify sin llave: una sesión que vale no pide la llave compartida');
 
 /* ── 4 ── La página. */
 { const html = fs.readFileSync(path.join(DIR, '..', '..', 'usuarios.html'), 'utf8');

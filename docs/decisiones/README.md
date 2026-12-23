@@ -204,3 +204,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 165 | [Publicar el Hub sin versiones: una Entrada fija publicada una vez y el Código vivo en modo desarrollo](165-publicar-sin-versiones.md) (el corte espera el sí de Juan) | vigente |
 | 166 | [Toda decisión trae sus opciones, y lo que no se puede decidir es una notificación](166-toda-decision-con-opciones.md) (cambia en parte la 075 y completa la 091) | vigente |
 | 168 | [Las reseñas difíciles se responden solas: agradecen, dicen que ya tomamos medidas y nunca se disculpan](168-resenas-dificiles-se-responden-solas.md) (cambia en parte la 113) | vigente |
+| 169 | [El login comprueba una sesión sin llave compartida: ningún backend lleva una llave de reserva escrita](169-verify-sin-llave.md) | vigente |

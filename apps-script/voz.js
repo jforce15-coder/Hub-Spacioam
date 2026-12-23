@@ -2065,7 +2065,7 @@ function vozAvisoCorto_(texto) {
   var s = String(texto || '').replace(/https?:\/\/\S+/g, '').replace(/[*_#>`]/g, '').replace(/\s+/g, ' ').trim();
   if (s.length <= 220) return s;
   var t = '';
-  try { t = String(claude_(CFG.MODELO_CLASIFICADOR, 120, 'Convierte este mensaje en un aviso hablado de 1 o 2 frases (máx. 30 palabras), en español simple, como se lo contarías a Juan en una conversación: primero qué pasó y después qué necesitas de él, con el dato clave (nombre, cifra o fecha). Sin enlaces, listas, teléfonos ni correos. Devuelve solo el aviso.', s.slice(0, 3000), 0.3)).trim(); } catch (e) {}
+  try { t = String(claude_(CFG.MODELO_CLASIFICADOR, 120, 'Convierte este mensaje en un aviso hablado de 1 o 2 frases (máx. 30 palabras), en español simple, como se lo contarías a Juan en una conversación: primero qué pasó y después qué necesitas de él, con el dato clave (nombre, cifra o fecha). Sin enlaces, listas, teléfonos ni correos. Devuelve solo el aviso.', s.slice(0, 3000), 0.3, undefined, undefined, 'redactar')).trim(); } catch (e) {}
   return t || s.slice(0, 220).replace(/\s+\S*$/, '') + '…';
 }
 /* App de iPhone: los avisos nuevos (se muestran como notificación; se entregan una sola vez), cuántos temas hay por retomar

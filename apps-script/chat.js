@@ -684,7 +684,7 @@ function chatClasLlamada_(adm, t0, dur, titulo, resumen) {
   if (mejor) return { esfera: mejor.split('|')[0], subcategoria: mejor.split('|')[1] };
   var de = String((titulo || '') + '\n' + (resumen || '')).trim(); if (!de) return { esfera: '', subcategoria: '' };
   var t = '';
-  try { t = String(claude_(CFG.MODELO_CLASIFICADOR, 30, 'Clasificas una llamada de una persona con su asistente Alma. Responde SOLO una línea: [[esfera: <esfera> · <subcategoría>]].' + chatClasificarRegla_().split('\n').slice(2, 4).join('\n'), de.slice(0, 2000), 0) || ''); } catch (e) {}
+  try { t = String(claude_(CFG.MODELO_CLASIFICADOR, 30, 'Clasificas una llamada de una persona con su asistente Alma. Responde SOLO una línea: [[esfera: <esfera> · <subcategoría>]].' + chatClasificarRegla_().split('\n').slice(2, 4).join('\n'), de.slice(0, 2000), 0, undefined, undefined, 'clasificar') || ''); } catch (e) {}
   var c = chatSacarEtiqueta_(t);
   return { esfera: c.esfera, subcategoria: c.subcategoria };
 }

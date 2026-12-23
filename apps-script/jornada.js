@@ -362,7 +362,7 @@ function jornadaResumir_(adm, o) {
       contexto: 'Son todos sus mensajes de hoy con Alma, por cualquier canal (WhatsApp, llamadas, app, Modo calle).',
       restricciones: ['Sin teléfonos, correos, códigos ni datos de salud.', 'Un nombre que dictó él va con «(sin verificar)».', 'Nada que no esté en los mensajes.', 'Máximo 420 caracteres en total.'],
       formato_de_respuesta: 'Solo las líneas, sin título.'
-    }), lineas.join('\n').slice(-6000), 0) || '').replace(/\r/g, '').trim();
+    }), lineas.join('\n').slice(-6000), 0, undefined, undefined, 'redactar') || '').replace(/\r/g, '').trim();
   } catch (e) { console.error('jornadaResumir_: ' + e); }
   if (typeof ctxSinNombres_ === 'function') r = ctxSinNombres_(r);
   r = r.replace(/\+?\d[\d\s().-]{7,}\d/g, '').slice(0, 450);

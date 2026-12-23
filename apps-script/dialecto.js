@@ -60,7 +60,7 @@ function dialectoRobot_(b) {
       var cuerpo = { model: modelo, max_tokens: Math.min(DIALECTO_MAX_SALIDA_, Number(c.max_tokens) || 800), output_config: { effort: 'low' },
         messages: [{ role: 'user', content: String(c.texto || '').slice(0, DIALECTO_MAX_TEXTO_) }] };
       if (c.system) cuerpo.system = String(c.system).slice(0, DIALECTO_MAX_TEXTO_);
-      var t0 = Date.now(), r = iaMensajes_(cuerpo), j = {};
+      var t0 = Date.now(), r = iaMensajes_(cuerpo, { funcion: 'documentos', fijo: true }), j = {};
       try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
       var costo = costoIA_(modelo, j.usage || {}); usd += costo;
       dialectoSumar_(costo);   // el gasto se anota antes de seguir: si la ejecución se corta, igual cuenta para el tope

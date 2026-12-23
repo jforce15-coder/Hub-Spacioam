@@ -430,7 +430,7 @@ function creatorPedirAlModelo_(html, pedido, antes, ruta) {
   /* Si un clasificador declina, el mismo pedido sigue con otro modelo dentro de la misma llamada (fallbacks). */
   var conRespaldo = /sonnet-5-5|opus-5-5/.test(modelo);
   if (conRespaldo) cuerpo.fallbacks = 'default';
-  var mandar = function (c, beta) { return iaMensajes_(c, { beta: beta ? 'server-side-fallback-2026-07-01' : '' }); };   // la escalera (ia.js)
+  var mandar = function (c, beta) { return iaMensajes_(c, { funcion: 'programar', beta: beta ? 'server-side-fallback-2026-07-01' : '' }); };   // la escalera (ia.js)
   var r = mandar(cuerpo, conRespaldo);
   if (r.getResponseCode() === 400 && conRespaldo && /fallback/i.test(r.getContentText())) { delete cuerpo.fallbacks; r = mandar(cuerpo, false); }
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
@@ -451,7 +451,7 @@ var CREATOR_CLASIFICA_ = { rol: 'Clasificador de pedidos del Modo Creator de Spa
 function creatorClasificar_(pedido) {
   var modelo = creatorEscalonModelo_(0), t0 = Date.now();
   var r = iaMensajes_({ model: modelo, max_tokens: 40, system: JSON.stringify(CREATOR_CLASIFICA_), messages: [{ role: 'user', content: 'Pedido: «' + String(pedido).slice(0, 400) + '»' }],
-      output_config: { format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['escalon'], properties: { escalon: { type: 'integer', enum: [0, 1] } } } } } });   // la escalera (ia.js)
+      output_config: { format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['escalon'], properties: { escalon: { type: 'integer', enum: [0, 1] } } } } } }, { funcion: 'clasificar' });   // la escalera (ia.js)
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: 'Modo Creator · enrutador', modelo: j.model || modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200 }); } catch (e) {}
   if (r.getResponseCode() !== 200) return null;

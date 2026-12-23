@@ -64,7 +64,7 @@ function conferencia_(ses, b) {
 }
 function confModo_(txt) {
   try {
-    var t = String(claude_(CFG.MODELO_CLASIFICADOR, 60, 'Te paso la transcripción automática (sin nombres de quién habla) del inicio de una grabación. ¿Habla UNA sola persona (dictado, nota de voz, alguien pensando en voz alta o hablando por teléfono del que solo se oye un lado) o es una conversación entre VARIAS personas presentes (reunión, conferencia, varias voces que se responden)? Responde SOLO «una» o «varias».', String(txt).slice(-4000), 0) || '').toLowerCase();
+    var t = String(claude_(CFG.MODELO_CLASIFICADOR, 60, 'Te paso la transcripción automática (sin nombres de quién habla) del inicio de una grabación. ¿Habla UNA sola persona (dictado, nota de voz, alguien pensando en voz alta o hablando por teléfono del que solo se oye un lado) o es una conversación entre VARIAS personas presentes (reunión, conferencia, varias voces que se responden)? Responde SOLO «una» o «varias».', String(txt).slice(-4000), 0, undefined, undefined, 'clasificar') || '').toLowerCase();
     return /varias/.test(t) ? 'reunion' : 'dictado';
   } catch (e) { return 'dictado'; }
 }

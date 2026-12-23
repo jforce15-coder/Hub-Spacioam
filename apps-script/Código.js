@@ -2233,7 +2233,7 @@ function clasificar_(ctx) {
     '\nESTADO RESERVA: ' + ctx.estado + '\nRESERVA_CONFIRMADA: ' + !!ctx.reservaConfirmada + (ctx.dispSolicitud ? '\nFECHAS SOLICITADAS: ' + ctx.dispSolicitud.split('\n')[0] : '') + (ctx.hitoResuelta ? '\nHITO: el equipo marcó la conversación como RESUELTA el ' + ctx.hitoResuelta + '; lo anterior ya se atendió. Clasifica SOLO lo nuevo.' : '') + '\nFORM_STATUS: ' + ctx.formStatus + '\nCÓDIGOS YA ENVIADOS: ' + textoCodigos_(ctx.codigos) + '\nPARQUEO EN FICHA: ' + ((String(ctx.propiedadInfo || '').match(/^Parqueo: (.*)$/m) || [, 'sin dato'])[1]).slice(0, 200) + '\nCONTENCION_YA_ENVIADA: ' + !!ctx.contencionReciente +
     '\nIMÁGENES ADJUNTAS EN ESTE TURNO: ' + (ctx.fotos || []).length +
     '\n\nMENSAJES DEL HUÉSPED EN ESTE TURNO:\n' + ctx.texto +
-    '\n\nHILO RECIENTE:\n' + ctx.hiloTexto, 0, ctx.fotos);
+    '\n\nHILO RECIENTE:\n' + ctx.hiloTexto, 0, ctx.fotos, undefined, 'clasificar');
   try {
     const p = JSON.parse(String(txt).match(/\{[\s\S]*\}/)[0]);
     const nivel = String(p.nivel || '').toUpperCase();
@@ -2426,7 +2426,7 @@ function verificar_(ctx, borrador) {
   const t0 = Date.now();
   for (let intento = 0; intento < 2 && Date.now() - t0 < REVISOR_TOPE_MS_; intento++) {
     let txt = '';
-    try { txt = claude_(intento ? CFG.MODELO_REDACTOR : modeloDe_('verificar', CFG.MODELO_CLASIFICADOR), 300, prompt_('VERIFICADOR') + VERIF_NO_ERROR_, intento ? entrada.fijo + '\n\n' + entrada.resto : entrada, 0, ctx.fotos); } catch (e) { console.error('verificar_: ' + e); }
+    try { txt = claude_(intento ? CFG.MODELO_REDACTOR : modeloDe_('verificar', CFG.MODELO_CLASIFICADOR), 300, prompt_('VERIFICADOR') + VERIF_NO_ERROR_, intento ? entrada.fijo + '\n\n' + entrada.resto : entrada, 0, ctx.fotos, undefined, 'revisar'); } catch (e) { console.error('verificar_: ' + e); }
     const v = veredicto_(txt);
     if (v) return v;
   }
@@ -2604,7 +2604,8 @@ function imgBloque_(u) {
     return { type: 'image', source: { type: 'base64', media_type: mt, data: Utilities.base64Encode(b.getBytes()) } };
   } catch (e) { console.error('imgBloque_: ' + e); return null; }
 }
-function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
+/* tarea: la función del Modelo Alma, para elegir la ruta (ia.js). Sin ella, redactar: la más exigente. */
+function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos, tarea) {
   /* system: texto (si es largo, un bloque con la marca de caché) o ya en bloques (redactorSystem_: lo fijo con la caché y lo que cambia aparte). */
   // Las fotos del huésped viajan como bloques de imagen (máx. 4, o maxFotos: la respuesta con fuentes usa 8) delante del texto.
   /* user puede venir en dos partes {fijo, resto} (Mejora continua, 25-nov-2026): lo fijo (las reglas de Alma, igual en
@@ -2620,7 +2621,7 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
     /* temp === null: los modelos de la familia 5.5 rechazan temperature (400); va sin ella y con esfuerzo bajo (Escritura clara, Página explicativa). */
     Object.assign(temp === null ? { output_config: { effort: 'low' } } : { temperature: temp === undefined ? 0.3 : temp }, { model: modelo, max_tokens: maxTokens,
       system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] });
-  const r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(cuerpo) : cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
+  const r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(cuerpo) : cuerpo, { funcion: tarea || 'redactar' });   // la escalera (ia.js)
   let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: r.modelo || modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
   const sale = r.getResponseCode() === 200 ? (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('') : '';
@@ -2657,6 +2658,7 @@ function funcionIA_() {
 function precioIA_(modelo) {
   const m = String(modelo || '').toLowerCase();
   try { const x = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_PRECIOS') || '{}'); const k = Object.keys(x).find(k => m.indexOf(k.toLowerCase()) >= 0); if (k) return x[k]; } catch (e) {}
+  const deRuta = typeof iaPrecioDe_ === 'function' && iaPrecioDe_(modelo); if (deRuta) return deRuta;   // un modelo abierto: su precio está en la tabla de rutas (ia.js)
   if (/fable/.test(m)) return [15, 75];   // Consejero (consejero.js): estimado alto hasta que IA_PRECIOS diga el real
   if (/opus-4-[5-9]|opus-[5-9]/.test(m)) return [5, 25];
   if (/opus/.test(m)) return [15, 75];
@@ -4378,7 +4380,7 @@ function hubMejoraVerificar_(id) {
     const base = m.clave === 'CLASIFICADOR' ? prompt_('CLASIFICADOR') + reglas_('REGLAS_CLASIFICADOR') + mejorasBloque_('CLASIFICADOR')
       : m.clave === 'REDACTOR' ? prompt_('REDACTOR') + reglas_('REGLAS_REDACTOR') + estilo_() + reglasHuespedes_('texto') : prompt_(m.clave);
     const out = claude_(CFG.MODELO_CLASIFICADOR, 300, 'Auditas las instrucciones de ALMA (asistente de huéspedes de Spacio AM). Recibes el PROMPT COMPLETO que ALMA usa hoy y una MEJORA aprobada por el equipo. Decide si, con este prompt tal como está, el modelo seguiría la mejora. Busca reglas que la contradigan o la anulen. Devuelve SOLO JSON sin markdown: {"se_cumple": true|false, "conflicto": "cita breve de la regla que la contradice, o vacío", "nota": "máximo 25 palabras en español"}',
-      'PROMPT COMPLETO:\n' + base.slice(-30000) + '\n\nMEJORA:\n' + m.cambiosL.map(c => '· ' + s_(c.despues)).join('\n'), 0);
+      'PROMPT COMPLETO:\n' + base.slice(-30000) + '\n\nMEJORA:\n' + m.cambiosL.map(c => '· ' + s_(c.despues)).join('\n'), 0, undefined, undefined, 'revisar');
     try { const j = JSON.parse(String(out).match(/\{[\s\S]*\}/)[0]); seCumple = j.se_cumple !== false; conflicto = s_(j.conflicto).slice(0, 300); nota = s_(j.nota).slice(0, 200) || (seCumple ? 'Se cumple' : 'No se cumple'); } catch (e) { nota = 'Activa · no se pudo auditar ahora'; }
   }
   const sello = new Date().toISOString();
@@ -5483,7 +5485,7 @@ function fotoLeer_(src, caption) {
 function describirFoto_(url, caption) {
   const t = claude_(CFG.MODELO_CLASIFICADOR, 220,
     'Describes fotos que huéspedes o interesados envían a Spacio AM (hospitalidad, Guatemala) por WhatsApp. En español, máximo 2 frases, solo lo que se ve y es útil para atenderlos: daños, fugas, aparatos, pantallas de error, documentos (sin copiar números de identidad completos), capturas de reservas o pagos (fechas, montos, plataforma), ubicaciones o fachadas. Si hay texto relevante en la imagen, inclúyelo. No saludes ni opines.',
-    caption ? 'Texto que acompaña la foto: ' + caption : 'Describe la foto.', 0, [url]);
+    caption ? 'Texto que acompaña la foto: ' + caption : 'Describe la foto.', 0, [url], undefined, 'documentos');
   return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 400);
 }
 /* Nota de voz → texto. Gemini (GEMINI_KEY) entiende el .ogg de WhatsApp directo; si no, Whisper (OPENAI_KEY) y luego
@@ -5599,7 +5601,7 @@ function waCategoria_(wa, texto, nombre) {
     'Clasificas conversaciones de WhatsApp que llegan al número de Spacio AM, empresa de alojamientos temporales en Guatemala. Responde SOLO una palabra:\n' +
     'reserva = tiene o quiere una reserva: huésped actual o pasado, pregunta precios, disponibilidad, fechas, ubicación de los apartamentos, check-in, pagos de una estadía, cambios o cancelaciones.\n' +
     'administrativa = todo lo demás: proveedores, técnicos, limpieza, cobros o pagos de servicios, bancos, vecinos, administración de edificios, trámites, ventas o publicidad que nos ofrecen, propietarios de apartamentos, reclutamiento.',
-    'Nombre: ' + (nombre || '-') + '\nConversación previa:\n' + (hist || '(ninguna)') + '\nMensaje nuevo: ' + texto, 0);
+    'Nombre: ' + (nombre || '-') + '\nConversación previa:\n' + (hist || '(ninguna)') + '\nMensaje nuevo: ' + texto, 0, undefined, undefined, 'clasificar');
   const cat = /admin/i.test(String(t)) ? 'administrativa' : 'reserva';
   vSet_(k, cat);
   return cat;
@@ -6568,6 +6570,7 @@ function dsBotApi_(body) {
       case 'ia_escalera_estado': return json_(iaEscaleraEstado_());   // Escalera de la IA: qué peldaño contesta hoy, desvío, cola (ia.js)
       case 'creador_probar': return json_(creadorProbarRobot_(body));   // { texto, escena?, material? } una llamada real para medir tokens (creador.js)
       case 'ia_escalera_probar': return json_(iaEscaleraProbar_(body));   // { modelo? } prueba el respaldo de Google de verdad (ia.js)
+      case 'ia_abierto_probar': return json_(abiertoProbar_(body));   // { frase?, ruta? } el cerebro de respaldo con sus supervisores, de verdad y sin escribirle a nadie (cerebroabierto.js)
       case 'kindle_versiones': return json_(kpVersionesRobot_(body));   // Kindle: { version? } → la versión del tablero de cada Kindle vivo (nombre, versión, cuándo se vio) y si todos están al día (kindlepantalla.js)
       case 'kindle_vista_prueba': return json_(kpVistaPrueba_(body.vista));   // Kindle: dibuja una pantalla del menú con los datos de verdad y dice si falla y qué falta, sin la imagen (kindlewidgets.js)
       case 'casa_estado': return json_(casaEstadoRobot_());   // Casa: si el puente está listo, cuántos comandos y la última prueba de vida, sin llaves (casa.js)

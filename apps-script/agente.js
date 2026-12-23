@@ -148,7 +148,9 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };
   if (opc.sinHerramientas) cuerpo.tool_choice = { type: 'none' };   // la vuelta de cierre (opAgenteBucle_): contesta con lo que ya tiene
   if (typeof cuerpoNuevo_ === 'function') cuerpo = cuerpoNuevo_(cuerpo);   // un modelo de la lista nueva (modelonuevo.js, apagado de fábrica)
-  var r = iaMensajes_(cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
+  /* Para elegir la ruta (ia.js): lo que dice opc.tarea; si no, con herramientas propias, usarlas; con solo la búsqueda web, buscar; sin nada, lo más exigente. */
+  var propias = (tools || []).filter(function (t) { return t && !t.type; }).length;
+  var r = iaMensajes_(cuerpo, { funcion: opc.tarea || (propias ? 'herramientas' : (tools || []).length ? 'buscar' : 'redactar') });
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
   var tU = Date.now();
@@ -1519,12 +1521,14 @@ function opAgente_(adm, texto, canal, fotos, previos) {
      de su primera vuelta). */
   agPrepFin_();
   var tramo = typeof vrTramo_ === 'function' ? vrTramo_ : function (n, f) { return f(); };   // lo propio del rápido y del bucle, en resto_det (vozlocaltope.js, parte 5)
-  var res = null; if (!puedeCompl) try { res = tramo('rapido', function () { return rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
+  /* Una consulta que la tabla de rutas (ia.js) da a otra ruta que la del turno. Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md) */
+  var res = !puedeCompl && typeof abiertoPrimero_ === 'function' ? abiertoPrimero_(adm, ctx, msgs) : null;
+  if (!res && !puedeCompl) try { res = tramo('rapido', function () { return rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
   if (rcb) rcb.nivel = res ? 2 : 3;   // 2: lo contestó el rápido solo · 3: el de siempre
   if (!res) { var yaEspero = res === false; res = tramo('bucle', function () { return opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, yaEspero); }); }
   AG_USO_FUNCION_ = '';   // el nombre de IA_USO tras el modo búsqueda es solo de este turno (en el chat nadie más lo apaga)
   var tRec = Date.now();
-  try { if (!ctx.sinCerebro) recetaAprender_(adm, textoPedido, ctx, res); } catch (e) { console.error('recetaAprender_: ' + (e.stack || e)); }
+  try { if (!ctx.sinCerebro && !ctx.abierto) recetaAprender_(adm, textoPedido, ctx, res); } catch (e) { console.error('recetaAprender_: ' + (e.stack || e)); }
   if (AG_MS_) AG_MS_.receta = Date.now() - tRec;   // salió bien y se puede repetir: queda como receta
   if (rcb) rcb.salida = res;
   rcbError = false;

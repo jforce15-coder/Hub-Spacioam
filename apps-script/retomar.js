@@ -147,7 +147,7 @@ function retDespuesLlamada_(adm, transcript) {
     var t = String(claude_(CFG.MODELO_CLASIFICADOR, 200,
       'Tienes una lista de temas pendientes y la transcripción de una llamada. Devuelve los id de los temas que quedaron RESUELTOS en la llamada: él decidió, respondió, eligió, dio lo que faltaba, o dijo que ya no hace falta para nada. ' +
       'NO cuentan como resueltos: «no te preocupes», «luego lo vemos», «después» o simplemente cambiar de tema. Responde SOLO JSON: {"resueltos":["id",…]}',
-      'TEMAS:\n' + l.map(function (x) { return x.id + ': ' + x.texto; }).join('\n') + '\n\nLLAMADA:\n' + txt, 0) || '');
+      'TEMAS:\n' + l.map(function (x) { return x.id + ': ' + x.texto; }).join('\n') + '\n\nLLAMADA:\n' + txt, 0, undefined, undefined, 'clasificar') || '');
     var j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
     var ids = (j.resueltos || []).map(String).filter(function (id) { return l.some(function (x) { return x.id === id; }); });
     retResolver_(adm, ids);

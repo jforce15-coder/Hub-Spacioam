@@ -152,8 +152,8 @@ function creadorPedir_(texto, escena, mat, foco, corregir) {
   contenido.push({ type: 'text', text: pedido });
   var cuerpo = { model: modelo, max_tokens: 8000, system: [{ type: 'text', text: JSON.stringify(creadorPrompt_()), cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: contenido }], output_config: { effort: 'low' } };
-  var r = iaMensajes_(cuerpo, {});   // la escalera (ia.js)
-  if (r.getResponseCode() === 400 && /effort|output_config/i.test(r.getContentText())) { delete cuerpo.output_config; r = iaMensajes_(cuerpo, {}); }
+  var r = iaMensajes_(cuerpo, { funcion: 'programar' });   // la escalera (ia.js)
+  if (r.getResponseCode() === 400 && /effort|output_config/i.test(r.getContentText())) { delete cuerpo.output_config; r = iaMensajes_(cuerpo, { funcion: 'programar' }); }
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   var ms = Date.now() - t0, u = j.usage || {}, usd = costoIA_(j.model || modelo, u);
   try { registrarUso_({ app: 'ALMA', funcion: 'Modo creador', detalle: (hayEscena ? 'cambio' : 'escena nueva') + (mat.bloques.length ? ' · con Tu material' : ''), modelo: j.model || modelo, usage: u, ms: ms, ok: r.getResponseCode() === 200 }); } catch (e) {}
@@ -251,8 +251,8 @@ function creadorFichaApi_(ses, b) {
   var modelo = creadorModelo_(), t0 = Date.now();
   var cuerpo = { model: modelo, max_tokens: 1200, system: [{ type: 'text', text: JSON.stringify(creadorFichaPrompt_()), cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: [{ type: 'text', text: '<panel>' + JSON.stringify({ n: n, nota: p.nota, encuadre: p.encuadre, dialogo: p.dialogo }) + '</panel>\n<ficha_actual>' + JSON.stringify(p.still || {}) + '</ficha_actual>\nLo que pide: «' + texto.slice(0, 1500) + '»' }] }], output_config: { effort: 'low' } };
-  var r = iaMensajes_(cuerpo, {});   // la escalera (ia.js)
-  if (r.getResponseCode() === 400 && /effort|output_config/i.test(r.getContentText())) { delete cuerpo.output_config; r = iaMensajes_(cuerpo, {}); }
+  var r = iaMensajes_(cuerpo, { funcion: 'programar' });   // la escalera (ia.js)
+  if (r.getResponseCode() === 400 && /effort|output_config/i.test(r.getContentText())) { delete cuerpo.output_config; r = iaMensajes_(cuerpo, { funcion: 'programar' }); }
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (er) {}
   var u = j.usage || {}, usd = costoIA_(j.model || modelo, u);
   try { registrarUso_({ app: 'ALMA', funcion: 'Modo creador', detalle: 'movie still', modelo: j.model || modelo, usage: u, ms: Date.now() - t0, ok: r.getResponseCode() === 200 }); } catch (er) {}

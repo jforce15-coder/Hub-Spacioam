@@ -75,7 +75,7 @@ function caja(opc) {
     vozWebTel_: () => '', adminPorTel_: () => null
   };
   vm.createContext(ctx);
-  ['buscar.js', 'enviohuesped.js', 'codigoaviso.js', 'envioconfirma.js', 'agente.js', 'salidahuesped.js', 'adjuntos.js'].forEach((f) => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['buscar.js', 'enviohuesped.js', 'codigoaviso.js', 'codigoemergencia.js', 'envioconfirma.js', 'agente.js', 'salidahuesped.js', 'adjuntos.js'].forEach((f) => vm.runInContext(leer(f), ctx, { filename: f }));
   vm.runInContext(['hosp_', 'hubResponder_'].map(sacar).join('\n'), ctx, { filename: 'Código.js (extracto)' });
   Object.assign(ctx, { avisos, filasSet, logs });
   return { X: ctx, cache, posts, gets, upserts, inbox };
@@ -158,19 +158,22 @@ function cajaCodigo(hilo) {
   const { X, cache } = caja();
   const avisos = [], estados = [];
   Object.assign(X, {
-    C: { estado: 0, datos: 1, nota: 2, intentos: 3, proximo: 4 }, cfg_: (k) => (k === 'CODIGO_REVISION_MIN' ? 6 : 0),
-    set_: (sh, f, o) => { Object.assign(f.est = f.est || {}, o); estados.push(o); },
+    C: { estado: 0, datos: 1, nota: 2, intentos: 3, proximo: 4, reservation_id: 5 }, COLA_HEADERS: ['estado', 'datos', 'nota', 'intentos', 'proximo', 'reservation_id'], SpreadsheetApp: { flush() {} }, cfg_: (k) => ({ CODIGO_REVISION_MIN: 6, MIN_EQUIPO_ACTIVO: 30 }[k] || 0),
+    set_: (sh, f, o) => { Object.assign(f.est = f.est || {}, o); if ('estado' in o) f.v[0] = o.estado; estados.push(o); },
     log_() {}, reintentar_() { throw new Error('no debía reintentar'); }, enviarCanal_: () => ({ code: 201 }),
     compacto_: (c, o) => Object.assign({}, c, o), contencion_: () => CONT, avisarAdmins_: (asunto, texto, critico) => avisos.push({ asunto, texto, critico: !!critico }),
     codigoEmergencia_: () => null, mensajeEmergencia_: () => '', escalar_() {},
     hiloConv_: () => ({ code: 200, hilo: hilo() })
   });
+  vm.runInContext(leer('codigoemergencia.js'), X, { filename: 'codigoemergencia.js' }); X.esContencion_ = (t) => t === CONT;
   vm.runInContext(['codigoEnviadoEnHilo_', 'manejarCodigo_', 'verificarCodigo_'].map(sacar).join('\n') + '\nvar RX_CODIGO_ENVIADO_ = /(c[oó]digo|clave|contrase[nñ]a|\\bpin\\b|\\bcode\\b|passcode)[^\\d\\n]{0,48}\\d{4,8}\\b/i;', X);
   return { X, cache, avisos, estados };
 }
 const ctxE = (texto, cont) => ({ resId: UUID_ESTRELLA, codigo: 'HM5TWHD8KK', huesped: 'Estrella Hernandez', propiedad: 'Z10 - Ignacio - 1206', checkin: '2026-10-31', checkout: '2026-11-08', texto, modo: 'AUTO', idioma: 'es', contencionReciente: !!cont });
-const fila = (n) => ({ fila: n, v: [] });
-const filaRev = (c, d) => ({ fila: 99, v: ['esperando_codigo', JSON.stringify(Object.assign({ resId: UUID_ESTRELLA, codigo: 'HM5TWHD8KK', huesped: 'Estrella', propiedad: 'Z10 - Ignacio - 1206', checkin: '2026-10-31', checkout: '2026-11-08', borrador: CONT }, d)), '', 0, ''] });
+const fila = (n) => ({ fila: n, v: ['pendiente', '', '', 0, '', UUID_ESTRELLA] });
+const hojaDe = (fs) => ({ getLastRow: () => 1 + fs.length, getRange: (r) => ({ getValues: () => (r === 99 ? fs : fs.slice(r - 2)).map((f) => f.v.slice()) }) });   // la hoja: las filas tal como están
+const filaRev = (c, d) => ({ fila: 99, v: ['esperando_codigo', JSON.stringify(Object.assign({ resId: UUID_ESTRELLA, codigo: 'HM5TWHD8KK', huesped: 'Estrella', propiedad: 'Z10 - Ignacio - 1206', checkin: '2026-10-31', checkout: '2026-11-08', borrador: CONT }, d)), '', 0, '', UUID_ESTRELLA] });
+const verifica = (X, f) => X.verificarCodigo_(hojaDe([f]), f);
 const hiloBase = () => [
   { tipo: 'host', auto: true, texto: PIN_IGLOO, created: '2026-10-31T20:04:40Z', fuente: 'platform' },
   { tipo: 'guest', texto: 'Pero no funciona el código de ingreso', created: '2026-11-07T23:36:42Z' },
@@ -181,27 +184,29 @@ const hiloBase = () => [
   ok(X.pinVenceAntes_(hilo, '2026-11-08') && X.pinVenceAntes_(hilo, '2026-11-08').hasta === '2026-11-07', '6 · lee del mensaje de igloohome que el PIN vale hasta el 07-nov (su salida es el 08-nov)');
   ok(!X.pinVenceAntes_(hilo, '2026-11-07'), '6 · si la salida es el mismo día del PIN, no avisa');
   /* Tres mensajes seguidos, como el 7-nov: la revisión se abre una sola vez. */
-  X.manejarCodigo_({}, fila(1), [], ctxE('Pero no funciona el código de ingreso'), hilo);
-  X.manejarCodigo_({}, fila(2), [], ctxE('Puedo volver a intentar entrar con el mismo código?', true), hilo);
-  X.manejarCodigo_({}, fila(3), [], ctxE('Sigue marcando en rojo', true), hilo);
+  const tres = [2, 3, 4].map(fila), sh = hojaDe(tres);
+  X.manejarCodigo_(sh, tres[0], [], ctxE('Pero no funciona el código de ingreso'), hilo);
+  X.manejarCodigo_(sh, tres[1], [], ctxE('Puedo volver a intentar entrar con el mismo código?', true), hilo);
+  X.manejarCodigo_(sh, tres[2], [], ctxE('Sigue marcando en rojo', true), hilo);
   ok(avisos.length === 1 && estados.filter((e) => e.estado === 'esperando_codigo').length === 1, '6 · tres mensajes del huésped: una sola revisión y un solo aviso (antes 3 y 3)');
   ok(/vale hasta el 07 Nov 2026, 11AM/.test(avisos[0].texto) && /salida es el 2026-11-08/.test(avisos[0].texto), '6 · el aviso dice que el PIN de igloohome vence antes de la salida');
   /* A los 6 min nadie contestó: la alerta urgente sale una vez; una segunda revisión ya no avisa. */
-  X.verificarCodigo_({}, filaRev(0, { contencionAt: '2026-11-07T23:37:36Z' }));
-  X.verificarCodigo_({}, filaRev(0, { contencionAt: '2026-11-07T23:47:18Z' }));
+  verifica(X, filaRev(0, { contencionAt: '2026-11-07T23:37:36Z' }));
+  verifica(X, filaRev(0, { contencionAt: '2026-11-07T23:47:18Z' }));
   const urg = avisos.filter((a) => a.critico);
   ok(urg.length === 1 && /sigue sin su código/.test(urg[0].texto) && /PIN de igloohome/.test(urg[0].texto), '6 · «El huésped sigue sin su código» sale una sola vez (antes 5:44, 5:56 y 5:58)');
 }
 { let hilo = hiloBase().concat([{ tipo: 'host', auto: false, texto: 'Hola', created: '2026-11-07T23:56:01Z', fuente: 'hospitable' }]);
   const { X, avisos, estados } = cajaCodigo(() => hilo);
-  X.verificarCodigo_({}, filaRev(0, { contencionAt: '2026-11-07T23:51:21Z' }));
+  X.CacheService.getScriptCache().put('codaviso_revision_' + UUID_ESTRELLA, String(Date.parse('2026-11-07T23:51:16Z')), 1260);   // la que dejó su primer mensaje
+  verifica(X, filaRev(0, { contencionAt: '2026-11-07T23:51:21Z' }));
   ok(avisos.length === 0 && estados.some((e) => /equipo ya respondió/.test(e.nota || '')), '6 · Juan contestó en la conversación (Hospitable) después de la contención: no hay alerta y la revisión se cierra');
   X.manejarCodigo_({}, fila(4), [], ctxE('Sigue en rojo', true), hilo);
   ok(avisos.length === 0, '6 · y el siguiente mensaje del huésped tampoco abre otra alerta');
 }
 { const hilo = hiloBase().concat([{ tipo: 'host', auto: false, texto: 'Te escribe Alma: seguimos en eso.', created: '2026-11-07T23:45:00Z', fuente: 'public_api' }]);
   const { X, avisos } = cajaCodigo(() => hilo);
-  X.verificarCodigo_({}, filaRev(0, { contencionAt: '2026-11-07T23:37:36Z' }));
+  verifica(X, filaRev(0, { contencionAt: '2026-11-07T23:37:36Z' }));
   ok(avisos.filter((a) => a.critico).length === 1, '6 · un mensaje de ALMA (public_api) no cuenta como respuesta del equipo: la alerta sale');
 }
 

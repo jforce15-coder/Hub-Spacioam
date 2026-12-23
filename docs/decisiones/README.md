@@ -208,3 +208,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 170 | [Nada se queda callado 24 h: un aviso al día con lo que lleva 24 h sin avance](170-nada-se-queda-callado-24-h.md) | vigente |
 | 171 | [Línea sin confianza: por la línea nueva nadie es administrador ni huésped solo por su número](171-linea-sin-confianza.md) | vigente |
 | 172 | [Una queja o una urgencia avisa a una persona sin esperar a la IA, y el agente chico empieza en sombra](172-una-queja-avisa-sin-ia.md) | vigente |
+| 174 | [El código de emergencia sale solo cuando un huésped lleva 15 minutos sin poder entrar](174-codigo-de-emergencia.md) | vigente |

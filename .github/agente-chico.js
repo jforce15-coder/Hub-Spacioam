@@ -209,31 +209,35 @@ const IAS = { limite: [400, LIMITE], saldo: [400, 'Your credit balance is too lo
 const U = c => c.replace(/^r-(\d+)$/, (x, i) => '00000000-0000-4000-8000-' + i.padStart(12, '0'));   // una reserva de Hospitable
 function red(gente, o) {
   o = Object.assign({ ia: 'limite', quita: [] }, o); const lista = [].concat(gente).map((x, i) => Object.assign({ conv: 'r-' + (i + 1), min: 0 }, typeof x === 'string' ? { texto: x } : x)).map(x => Object.assign(x, { conv: U(x.conv) }));
-  const k = caja({ aviso: o.apagado ? 0 : 1, modo: o.modo || 'AUTO', quita: o.quita, real: ['claude_', 'iaMensajes_', 'turnoPendiente_', 'privadoEsHuesped_', 'redactarVerificado_'] }), S = k.S, g = k.g, C = k.C, filas = [], hilos = {}, cache = {};
+  const k = caja({ aviso: o.apagado ? 0 : 1, modo: o.modo || 'AUTO', quita: o.quita, real: ['claude_', 'iaMensajes_', 'turnoPendiente_', 'privadoEsHuesped_', 'redactarVerificado_', 'textosAlma_'] }), S = k.S, g = k.g, C = k.C, filas = [], hilos = {}, LOG = [], cache = {};
   const N = vm.runInContext('COLA_HEADERS', g).length, t0 = Date.now(); S.ia_modo = o.ia; S.props.ALMA_ACTIVO = '1'; S.props.IA_RESPALDO = '0'; delete S.props.CHICO_AVISO; delete S.props.CHICO_RED; if (o.apagado) S.props.CHICO_RED = '0'; if (o.aviso) S.props.CHICO_AVISO = '1';   // como se publican: la red encendida y el aviso apagado
   const iso = () => new Date(Date.now() + S.mas).toISOString();
   const cola = { getLastRow: () => filas.length + 1, getRange: (f, c, a, b) => ({ getValues: () => filas.slice(f - 2, f - 2 + (a || 1)).map(v => v.slice(c - 1, c - 1 + (b || 1))), setValue: x => { filas[f - 2][c - 1] = x; } }) };
   const ficha = { sin: { }, con: { codigo: 'COD', checkin: '2026-12-22' } };
+  /* El hilo, como llega de verdad: el JSON de Hospitable por normalizarHilo_ (nunca trae «alma») o las filas de WhatsApp (waHilo_). */
+  const wa = id => /^(wa|ig|fb):/.test(id), leer = g.leerTabla_, hilo = id => wa(id) ? (hilos[id] || []).slice() : g.normalizarHilo_({ data: hilos[id] || [] }).map(m => Object.assign(m, { canal: 'hospitable' }));
+  const pone = (id, q) => { (hilos[id] = hilos[id] || []).push(wa(id) ? { tipo: q.guest ? 'guest' : 'host', auto: !!q.auto, alma: q.nombre === 'alma', texto: q.texto, nombre: q.nombre || '', fotos: q.fotos || [], created: q.created || iso(), canal: 'whatsapp' }
+    : { sender_type: q.guest ? 'guest' : 'host', body: q.texto, attachments: q.fotos, created_at: q.created || iso(), source: q.auto ? 'automated' : q.fuente || 'platform', sender: { first_name: 'x' } }); if (q.accion) LOG.push({ fecha: q.created || iso(), reservation_id: id, codigo: 'COD', respuesta: q.texto, accion: q.accion }); };
   Object.assign(g, {
-    cfg_: q => q === 'ESPERA_ROJO_SEG' ? 600 : 10, hoja_: () => cola, CacheService: { getScriptCache: () => ({ get: q => q in cache ? cache[q] : null, put: (q, v) => { cache[q] = String(v); }, remove: q => { delete cache[q]; }, removeAll: () => {} }) },
+    leerTabla_: t => t === 'ALMA_LOG' ? LOG : leer(t), cfg_: q => q === 'ESPERA_ROJO_SEG' ? 600 : 10, hoja_: () => cola, CacheService: { getScriptCache: () => ({ get: q => q in cache ? cache[q] : null, put: (q, v) => { cache[q] = String(v); }, remove: q => { delete cache[q]; }, removeAll: () => {} }) },
     uf_: () => { S.ia++; const m = S.ia_modo; if (m === 'bien') return resp(200, null); if (!IAS[m]) throw new Error('Tiempo de espera agotado'); return resp(IAS[m][0], IAS[m][1]); },
     iaLimiteAvisar_: () => true, registrarUso_: () => {}, privadoMapas_: () => ({ marcas: Object.fromEntries(lista.filter(x => x.privada).map(x => [x.conv, { privado: { valor: '1', ts: 1 } }])), equipo: Object.fromEntries(lista.filter(x => x.equipo).map(x => [g.fin8_(x.conv.slice(3)), 1])) }),
     privadoInbox_: () => Object.fromEntries(lista.map(x => [x.conv, Object.assign({ huesped: 'Persona ' + x.conv, propiedad: 'Apto ' + x.conv }, /^(wa|inq):/.test(x.conv) && !x.reserva ? {} : ficha.con)])),
     leerControl_: () => ({ toggle: 'ON', modo: o.modo || 'AUTO', horario: false, soloReserva: '' }),
-    hiloConv_: id => S.sinHilo ? { code: 500, hilo: [] } : { code: 200, hilo: (hilos[id] || []).slice() },
+    hiloConv_: id => S.sinHilo ? { code: 500, hilo: [] } : { code: 200, hilo: hilo(id) },
     contexto_: (id, h, modo) => ({ resId: id, codigo: 'COD', huesped: 'Persona ' + id, propiedad: 'Apto ' + id, apartamento: '1', texto: g.turnoPendiente_(h).turno.map(m => m.texto).join('\n'), fotos: [], modo, idioma: 'es', reservaConfirmada: true, esWA: /^wa:/.test(id), hoy: '', formStatus: 'completo', canal: 'x', estado: 'accepted', hiloTexto: '', ultimosNuestros: [], propiedadInfo: '', equipoActivo: o.equipo && S.mas < 30 * 60000 ? t0 + 30 * 60000 : 0, ultimoGuestAt: h.filter(m => m.tipo === 'guest').pop().created }),
     redactarVerificado_: c => { const t = g.claude_('m', 900, '', ''); return { texto: t, ok: !!t }; }, reglasRuta_: () => '', routerPrompt_: () => '',
     inquiryInfo_: id => ({ uuid: String(id).replace(/^inq:/, ''), propiedad: 'Apto', plataforma: 'booking', idioma: 'es' }), inquiryProgramado_: () => null, inqPrevio_: () => false, ocupacionFechas_: () => ({ libre: null, reservas: [] }), horarioAtender_: () => null, infoPropiedad_: () => '', conocimiento_: () => '', distanciaBloque_: () => '',
     promesaAsegurar_: (c, t) => ({ texto: t }), inqSinPrivado_: (a, b, t) => t, registrarEnvioInq_: () => {}, disculpaHoras_: () => 99, socioConsultaAsegurar_: () => '', compacto_: (c, x) => Object.assign({ resId: c.resId, codigo: c.codigo, ultimoGuestAt: c.ultimoGuestAt, nivel: c.nivel }, x),
-    enviarCanal_: (c, t) => { S.huesped.push(c.resId); hilos[c.resId].push({ tipo: 'host', alma: true, texto: t, created: iso() }); return { code: 200 }; }, hosp_: (m, u, b) => { if (m === 'post') S.huesped.push(u); return { code: 200, json: {} }; }
+    enviarCanal_: (c, t) => { S.huesped.push(c.resId); pone(c.resId, { texto: t, fuente: 'public_api', nombre: 'alma', accion: 'ENVIADO al huésped' }); return { code: 200 }; }, hosp_: (m, u, b) => { if (m === 'post') S.huesped.push(u); return { code: 200, json: {} }; }
   });
   function resp(c, t) { const pide = resp.max; let x = t; if (t === null) x = pide === 300 ? '{"nivel":"VERDE","razon":"x"}' : pide === 220 ? '{"ruta":"huesped","urgencia":"normal","razon":"x"}' : pide === 500 ? '{"hay_pregunta":true,"puede_responder":true,"pregunta":"x","respuesta":"Sí","idioma":"es"}' : 'Respuesta de Alma';
     return { getResponseCode: () => c, getContentText: () => c === 200 ? JSON.stringify({ content: x ? [{ type: 'text', text: x }] : [] }) : JSON.stringify({ error: { message: x } }) }; }
   const uf = g.uf_; g.uf_ = (u, q) => { resp.max = JSON.parse(q.payload).max_tokens; return uf(); };
   const escribe = x => { x.conv = U(x.conv); const v = Array(N).fill(''), inq = /^inq:/.test(x.conv); Object.entries({ recibido: iso(), message_id: 'm' + filas.length, reservation_id: inq ? '' : x.conv, conversation_id: inq ? x.conv : '', huesped: 'Persona ' + x.conv, texto: x.texto, estado: 'pendiente', intentos: 0, datos: x.fotos ? JSON.stringify({ fotos: x.fotos }) : '' }).forEach(([c, y]) => { v[C[c]] = y; });
-    filas.push(v); (hilos[x.conv] = hilos[x.conv] || [{ tipo: 'host', auto: true, texto: 'Bienvenida', created: '2026-12-20T00:00:00Z' }]).push({ tipo: 'guest', texto: x.texto, created: iso(), fotos: x.fotos || [] }); };
-  const contesta = conv => hilos[U(conv)].push({ tipo: 'host', texto: 'Ya voy', created: iso() });
-  const A = { S, g, filas, cache, contesta, escribe, espera: () => Object.keys(JSON.parse(S.props.CHICO_ESPERA || '{"e":{}}').e), minuto: 0, avisos: () => S.push.length, texto: () => S.correo.map(x => x.t).join('\n') };
+    filas.push(v); if (!hilos[x.conv]) pone(x.conv, { auto: 1, texto: 'Bienvenida', created: '2026-12-20T00:00:00Z' }); pone(x.conv, { guest: 1, texto: x.texto, fotos: x.fotos }); };
+  const contesta = (conv, q) => pone(U(conv), Object.assign({ texto: 'Ya voy', nombre: 'Ana' }, q));
+  const A = { S, g, filas, cache, LOG, contesta, escribe, espera: () => Object.keys(JSON.parse(S.props.CHICO_ESPERA || '{"e":{}}').e), minuto: 0, avisos: () => S.push.length, texto: () => S.correo.map(x => x.t).join('\n') };
   /* Corre n minutos; cada minuto escribe quien le toca, corre la cola y pasa lo de o.en[minuto]. */
   A.corre = n => { for (let i = 0; i < n; i++, A.minuto++) { S.mas = (A.minuto * 60000) - (Date.now() - t0); lista.filter(x => x.min === A.minuto).forEach(escribe); S.mas += 30000; if (o.en && o.en[A.minuto]) o.en[A.minuto](A);
     vm.runInContext('CHICO_FLAGS_ = null; PRIVADO_M_ = null', g); S.props.ALMA_ACTIVO = '1'; g.procesarColaPronto(); } return A; };
@@ -433,6 +437,19 @@ const NO_URGENTES = `¿la cocina es de gas?|ayuda con el parqueo|¿Me ayudan con
   ['r-1', 'wa:50200000001'].forEach(conv => { const dos = (t1, t2) => { const a = red([{ conv, texto: t1 }, { conv, texto: t2, min: 1 }]), l = []; for (let i = 0; i < 9; i++) { a.corre(1); l.push(a.avisos()); } return l; };
     let l = dos('no puedo entrar', 'my son is not breathing'); ok(l[1] === 2, '13. un motivo urgente distinto sale al momento (' + conv.slice(0, 2) + ': ' + l + ')');
     l = dos('ayuda', 'my son is not breathing'); ok(l[1] === 1 && l[4] === 2 && l[8] === 2, '13. el mismo motivo espera 3 min, sale y no se repite (' + conv.slice(0, 2) + ': ' + l + ')'); }); }
+
+/* ── 14. ¿Contestó una persona? Seguridad y acceso solo se cierran con ella ── */
+{ const EQ = 'ENVIADO por el equipo desde el hub · ', R = 'r-1', W = 'wa:50200000001', EM = 'EMERGENCIA: código enviado al huésped (el permanente)';
+  const CASOS = [['nadie', R, null, 0], ['una persona en Airbnb', R, {}, 1], ['una persona desde el Hub, por la plataforma', R, { fuente: 'public_api', accion: EQ + 'Ana' }, 1], ['una persona desde el Hub, por WhatsApp', W, {}, 1], ['Alma por pedido de una persona', R, { fuente: 'public_api', accion: EQ + 'ALMA · pedido de Ana' }, 1],
+    ['una persona, con foto', R, { texto: 'Mira', fotos: ['https://x/1'], fuente: 'public_api', accion: '' }, 1, 'Mira [1 foto]'], ['Alma por la plataforma', R, { fuente: 'public_api', accion: 'ENVIADO al huésped' }, 0], ['el código de emergencia', R, { texto: 'Código temporal: 5050', fuente: 'public_api', accion: EM }, 0], ['Alma sin fila en el registro', R, { fuente: 'public_api' }, 0],
+    ['Alma por WhatsApp', W, { nombre: 'alma' }, 0], ['una rutina de Alma por WhatsApp', W, { nombre: 'Alma (rutina de cada hora)' }, 0], ['una rutina de Alma por la plataforma', R, { fuente: 'public_api', accion: EQ + 'Alma (rutina de cada hora)' }, 0], ['un automático', R, { auto: 1 }, 0], ['la contención', R, { texto: CONT }, 0], ['un mensaje programado', R, { fuente: 'public_api', accion: EQ + 'Ana · programado' }, 0]];
+  const corre = (c, quita) => { const a = red({ conv: c[1], texto: REGLA }, { quita }).corre(3); if (c[2]) { a.contesta(c[1], c[2]); if (c[4]) a.LOG.push({ reservation_id: U(c[1]), codigo: 'COD', respuesta: c[4], accion: EQ + 'Ana' }); } return a.corre(12).avisos(); };
+  CASOS.forEach(c => ok(corre(c) === (c[3] ? 1 : 2), '14. ' + c[0] + (c[3] ? ': cierra el caso' : ': sigue avisando')));
+  const v = red(REGLA); v.contesta(R, { fuente: 'public_api', created: '2026-12-20T00:00:00Z', accion: EQ + 'Ana' }); v.corre(3); v.contesta(R, { fuente: 'public_api', accion: 'ENVIADO al huésped' }); ok(v.corre(12).avisos() === 2, '14. que una persona haya escrito lo mismo hace días no vuelve persona a Alma');
+  const SIN = [[CH, 'contestoPersona_(m, registro)', "(m.tipo !== 'guest' && !m.auto && !m.alma)"]]; ok(CASOS.some(c => !c[3] && corre(c, SIN) === 1), '14. sin esa regla, un mensaje de Alma cerraría el caso');
+  /* Responder desde el Hub cierra el caso en el momento; una rutina de Alma, no. */
+  const hub = (quien, quita) => { const a = red(REGLA, { quita }).corre(3); a.g.emergenciaAtendida_(U(R), quien); return a.espera().length; }; ok(!hub('Ana') && hub('Alma (rutina de cada hora)') === 1 && hub('Ana', [['codigoemergencia.js', 'chicoResuelto_(String(resId));', '']]) === 1, '14. emergenciaAtendida_ cierra también el Aviso sin IA'); }
+{ const a = red(REGLA); a.g.chicoVigia_ = () => { throw new Error('x'); }; let t = 0; try { a.corre(1); } catch (e) { t = 1; } ok(!t, '14. si el vigía falla, procesarColaPronto no se cae'); }
 
 console.log(fallo ? 'Falla' : 'OK agente-chico (' + n + ' casos)');
 process.exit(fallo);

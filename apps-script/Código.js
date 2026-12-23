@@ -860,7 +860,7 @@ function procesarColaPronto() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'procesarColaPronto').forEach(t => ScriptApp.deleteTrigger(t));
   if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return;   // Hub apagado tras el corte: no atiende la cola aunque un webhook lo despierte (trasladocorte.js)
   try { procesarColaNucleo_(); }   // solo la cola: el mantenimiento lo hace el disparador de cada minuto
-  finally { if (typeof chicoVigia_ === 'function') chicoVigia_(); }
+  finally { try { if (typeof chicoVigia_ === 'function') chicoVigia_(); } catch (e) { console.error('chicoVigia_: ' + e); } }
 }
 
 /* ═══════════════════════════════ 2. COLA (cada minuto) ═══════════════════════════════ */

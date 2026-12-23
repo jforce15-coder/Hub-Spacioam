@@ -22,7 +22,8 @@ salía un correo de error.
   sin reserva no tienen segundo intento, y por eso la red tiene su propio reloj, cada minuto, aunque la cola esté dormida.
 - **Insiste**: sin respuesta en `ESPERA_ROJO_SEG` sale «SIN ATENDER», también al WhatsApp de respaldo (lo urgente, al momento; lo demás, junto: cada hora o cuando ya son 10); si el huésped vuelve a
   escribir y pasa otro rato igual, el tercero. Desde el cuarto, solo si volvió a escribir: cada 10 minutos lo urgente y cada 30 lo demás, sin tope, y
-  vuelve el correo «ALMA · error». Con un tope de tres, quien escribía después quedaba mudo hasta 3 horas. En seguridad y acceso solo cuenta la respuesta del equipo, no la de Alma.
+  vuelve el correo «ALMA · error». Con un tope de tres, quien escribía después quedaba mudo hasta 3 horas. En seguridad y acceso solo cuenta la respuesta de una persona, no la de Alma:
+  la misma regla del código de emergencia (`contestoPersona_`). Por la API salen Alma y el Hub, y lo dice el registro; sin fila, no cuenta. Responder desde el Hub cierra el caso al momento.
   Pero lo que Alma ya atendió no cuenta como «volvió a escribir», salvo que sea urgente por sí solo («sigo sin poder entrar»): un fallo de un
   minuto dejaba 37 avisos en 6 horas de charla normal; ahora, 2. Si Alma le escribió, el aviso lo dice.
 - **Con el equipo gestionando** (los 30 minutos en que Alma se aparta), seguridad y acceso avisan sin esperar. Lo demás, con la IA
@@ -64,6 +65,8 @@ menos, horas sin que nadie se entere. La sombra da números de verdad antes de q
 ## Dónde vive
 - `apps-script/agentechico.js`: las reglas, la red, el contrato, el aviso, la sombra y su robot.
 - `apps-script/Código.js`: los puntos de entrada en procesarTurno_, reintentar_ y avisarRojo_, lo que escalar_ y correo_ devuelven, el minuto de la red en procesarCola y procesarColaPronto, y el robot chico_sombra.
+- `apps-script/codigoaviso.js`: `contestoPersona_`, la única regla de si un mensaje nuestro lo mandó una persona.
+- `apps-script/codigoemergencia.js`: `emergenciaAtendida_`, que cierra el caso cuando alguien responde desde el Hub.
 - `apps-script/llaves.js`: los tres interruptores en Ajustes › Llaves.
 
 ## Cómo se cuida

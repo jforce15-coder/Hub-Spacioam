@@ -514,9 +514,10 @@ function chicoMirar_(conv, x, ver) {
   try { r = hiloConv_(conv); } catch (e) { console.error('chicoMirar_ hilo: ' + e); }
   if (r.code === 200) hilo = r.hilo || [];
   if (hilo.length) {
-    /* Quién cuenta como respuesta: cualquiera que no sea un automático ni la contención; en seguridad y acceso, solo el equipo. */
-    var mios = x.q ? textosAlma_(s_(h.fila.codigo)) : [];
-    var resp = hilo.filter(function (m) { return m.tipo !== 'guest' && !m.auto && !esContencion_(m.texto) && !(x.q && (m.alma || mios.indexOf(String(m.texto).trim()) >= 0)); }).map(ms);
+    /* Quién cuenta como respuesta: cualquiera que no sea un automático ni la contención; en seguridad y acceso, solo una
+       persona, con la misma regla que el código de emergencia (contestoPersona_, codigoaviso.js). */
+    var registro = chicoRegistro_(conv, s_(h.fila.codigo));
+    var resp = hilo.filter(function (m) { return x.q ? contestoPersona_(m, registro) : m.tipo !== 'guest' && !m.auto && !esContencion_(m.texto); }).map(ms);
     contesto = Math.max.apply(null, [0].concat(resp)); otro = !!x.a && contesto > x.u;   // ya le contestaron después del aviso: lo de ahora es otro caso
     var tp = turnoPendiente_(hilo);
     if (x.q) { msgs = hilo.filter(function (m) { return m.tipo === 'guest' && ms(m) >= desde && ms(m) > contesto; }); if (!msgs.length) { if (contesto > x.e) return fuera; msgs = null; } }
@@ -535,12 +536,27 @@ function chicoMirar_(conv, x, ver) {
     if (!x.r && Object.keys(c).some(function (k) { return c[k].t > contesto && (c[k].h || c[k].t) >= ultimo && Date.now() - c[k].t < CHICO_CASO_MS_; })) return fuera;
   }
   return { que: 'avisar', d: { conv: conv, conocido: h.conocido, van: van, solo: !!x.q, e: otro ? Math.min.apply(null, msgs.map(ms).filter(Boolean).concat(Date.now())) : x.e, sinIA: chicoSinCabeza_(),
-    alma: hilo.some(function (m) { return m.tipo !== 'guest' && !m.auto && !esContencion_(m.texto) && ms(m) > Math.max(x.e, contesto); }),   // Alma le escribió, pero el caso es del equipo
+    alma: hilo.some(function (m) { return m.tipo !== 'guest' && !m.auto && !m.llamada && !esContencion_(m.texto) && ms(m) > Math.max(x.e, contesto); }),   // Alma le escribió, pero el caso es del equipo
     quien: s_(h.fila.huesped) || 'sin nombre', prop: s_(h.fila.propiedad), cod: s_(h.fila.codigo), texto: textos.filter(Boolean).join('\n') || (fotos ? '(mandó una foto)' : '(mensaje sin texto)') } };
 }
 function chicoFilasCola_() {
   var sh = hoja_(CFG.TAB_COLA), n = sh.getLastRow(), de = Math.max(2, n - 499);
   return n < 2 ? [] : sh.getRange(de, 1, n - de + 1, COLA_HEADERS.length).getValues().map(function (v, i) { return { fila: de + i, v: v }; });
+}
+/* registro(m): ¿ese mensaje que salió por la API lo mandó el equipo desde el Hub? Lo dice su fila en ALMA_LOG, que se lee una
+   vez y solo si hace falta. Una fila de antes del mensaje es de otro igual. */
+function chicoRegistro_(conv, cod) {
+  var filas = null, plano = function (t) { return s_(t).replace(/^(📷|📄.*?)?\s*\[\d+ fotos?\]$/, '').replace(/\s*\[\d+ fotos?\]$/, '').replace(/^(📷|📄).*$/, '').replace(/\s+/g, ' ').trim().slice(0, 1200); };
+  return function (m) {
+    if (!filas) {
+      filas = []; try { filas = leerTabla_(CFG.TAB_LOG).filter(function (r) { return (s_(r.reservation_id) === conv || (cod && s_(r.codigo) === cod)) && /por el equipo desde el hub/i.test(s_(r.accion)); }); } catch (e) { console.error('chicoRegistro_: ' + e); }
+    }
+    var t = plano(m.texto), ms = new Date(m.created).getTime(); if (!t && !(m.fotos || []).length) return false;
+    return filas.some(function (r) {
+      var f = r.fecha ? new Date(isoDe_(r.fecha)).getTime() : NaN;
+      return plano(r.respuesta) === t && !(f < ms - 10 * 60000) && !emergenciaAutorSolo_(s_(r.accion).split(/desde el hub\s*·?\s*/i)[1]);
+    });
+  };
 }
 function chicoDeLaCola_(conv, desde) {
   try {

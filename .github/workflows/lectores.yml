@@ -1,0 +1,27 @@
+# Prueba desechable: compara tres formas de leer páginas públicas. Sin secretos, sin cuentas y sin publicar nada.
+name: Lectores web
+on:
+  push:
+    branches: [prueba/lectores-web]
+permissions:
+  contents: read
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Instalar
+        run: |
+          pip install -q playwright psutil "git+https://github.com/Panniantong/agent-reach@1571cbd75eab08709e5ae3781d9e14a2b0ffd893"
+          playwright install --with-deps chromium > /dev/null
+          mkdir -p "$RUNNER_TEMP/obs"; cd "$RUNNER_TEMP/obs"
+          curl -fsSLO https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/obscura-x86_64-linux.tar.gz
+          sha256sum obscura-x86_64-linux.tar.gz; tar xzf obscura-x86_64-linux.tar.gz; find . -maxdepth 2 -type f
+          B="$(dirname "$(find "$PWD" -name obscura -type f | head -1)")"; echo "$B" >> "$GITHUB_PATH"
+      - name: Medir
+        env: { GITHUB_TOKEN: '' }
+        run: python medir.py

@@ -156,7 +156,7 @@ function abiertoTexto_(msg) { return String((msg && msg.content) || '').replace(
 /* ── Escribir ── Sin mensaje de sistema: con herramientas, Google avisa que DeepSeek rinde peor si lo hay. */
 function abiertoEncargo_(cx) {
   return JSON.stringify({
-    rol: 'Eres Alma, la asistente de Spacio AM (apartamentos de estadía corta en Guatemala). Le hablas de tú a un administrador.',
+    rol: almaIdentidad_() + ' Le hablas de tú a un administrador.',
     tarea: 'Contesta su pregunta.',
     contexto: { pregunta: cx.texto, hoy: cx.hoy },
     pasos: cx.tema.herr.length ? ['Consulta la herramienta que toca antes de contestar.', 'Contesta solo con lo que devolvió.'] : ['Contesta en pocas frases.'],

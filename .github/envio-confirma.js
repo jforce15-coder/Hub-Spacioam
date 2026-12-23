@@ -82,6 +82,30 @@ function caja() {
   const deAntes = c.AGENTE_TEXTO_; c.ENVIO_TURNO_ = ''; ['(Agenda de hoy: nada)\n\n' + NT, 'Ya está publicado el cambio. Hazlo ahora con tus herramientas: ' + NT].forEach(t => { c.AGENTE_TEXTO_ = t; ok(!!c.envioFreno_(juan) && !!c.envioNotaFreno_('mensaje_personal', {}), 'con algo delante (cola sin IA, entrega de un cambio) sigue siendo una nota'); }); c.AGENTE_TEXTO_ = deAntes;
   c.ENVIO_TURNO_ = 'Sí, mándalo'; ok(!c.envioFreno_(juan) && !c.envioNotaFreno_('mensaje_personal', {}), 'su sí de después sí vale');
   ok(/envioEsperaEnvolver_\(adm, nombre, inp, ctx\);\n\s*if \(typeof envioNotaFreno_/.test(require('fs').readFileSync(require('path').join(__dirname, '../apps-script/agente.js'), 'utf8')), 'agEjecutar_: el freno de las notas va antes que cualquier herramienta');
+  /* Turno tardío (iaColaRetomar): agEjecutar_ de verdad; cada herramienta que no solo mira se frena o corre sin permiso de enviar. */
+  {
+    const AG = leer('agente.js'), i0 = AG.indexOf('function agEjecutar_('), cuerpo = AG.slice(i0, AG.indexOf('\n}\n', i0) + 2), sw = cuerpo.indexOf('  switch (nombre) {');
+    const todas = [...cuerpo.slice(sw).matchAll(/^    ((?:case '[a-z_0-9]+': ?)+)/gm)].flatMap(m => [...m[1].matchAll(/'([a-z_0-9]+)'/g)].map(x => x[1]));
+    const e = caja(), corrio = []; Object.assign(e, { CFG: { TZ: 'x' }, Utilities: { formatDate: () => '2026-12-23' }, ahora_: () => new Date(), CORRE: (n, inp) => { corrio.push(n); return { ok: true, confirmado: inp.confirmado, freno: e.envioFreno_(juan), pregunta: e.envioFrenoPregunta_(), directo: e.envioDirecto_(juan) }; } });
+    vm.runInContext(cuerpo.slice(0, sw) + '  return CORRE(nombre, inp);\n}', e);
+    const CON_BORRADOR = ['enviar_a_huesped', 'escribir_a_equipo', 'responder_correo', 'enviar_correo', 'encargar_conversacion'];
+    const ACTUAN = ['mensaje_personal', 'programar_mensaje', 'cancelar_programado', 'cancelar_programados_reserva', 'avisar_aterrizaje', 'cerrar_encargo', 'grow_agendar_visita', 'grow_crear_proyecto', 'grow_mover_etapa', 'dar_acceso_mi_ayudante', 'decidir_propuestas', 'unir_cambio',
+      'pago_enlace', 'codigo_acceso', 'crear_evento', 'mover_evento', 'cancelar_evento', 'preparar_uber', 'enviar_archivo', 'crear_tarea', 'cerrar_tarea', 'agendar_en_epi', 'cambiar_dato_propiedad', 'olvidar_memoria', 'pedir_a_agente', 'mejora_para_claude', 'los_4', 'safari', 'casa_comando', 'envio_en_espera', 'mis_tarjetas', 'guardar_familia', 'marcar_resuelta', 'bloquear_calendario'];
+    ok(todas.length > 90 && CON_BORRADOR.concat(ACTUAN).every(h => todas.includes(h)), 'turno tardío: la prueba mira las ' + todas.length + ' herramientas de agEjecutar_');
+    e.envioFondoPoner_([''], true);
+    const frena = (n, inp) => { corrio.length = 0; const r = e.agEjecutar_(juan, n, inp || {}, { hechas: [] }); return !corrio.length && r.falta_confirmar === true && r.ok === false; };
+    const corren = todas.filter(h => !frena(h)), lee = e.HERR_LEE_.concat(['ver_resenas', 'ficha_socio', 'ver_proyecto', 'grow_cuentas']);
+    ok(ACTUAN.every(h => frena(h) && frena(h, { confirmado: true }) && frena(h, { aplicar: true })), 'turno tardío: lo que escribe, paga, da un acceso, une o borra no corre, tampoco con confirmado');
+    ok(corren.every(h => lee.includes(h) || CON_BORRADOR.includes(h) || h === 'explicar_en_pagina'), 'turno tardío: solo corren las de mirar, las que dejan borrador y la página para Juan' + corren.filter(h => !lee.includes(h) && !CON_BORRADOR.includes(h) && h !== 'explicar_en_pagina').join(', '));
+    ok(frena('herramienta_nueva') && frena('ver_resenas', { responder: true }) && frena('ficha_socio', { accion: 'borrar' }) && frena('grow_cuentas', { guardar: [{}] }), 'turno tardío: una herramienta nueva, o una de mirar que escribe según lo que se le pida, también se frena');
+    ok(e.HERR_LEE_.every(h => todas.includes(h)), 'turno tardío: la lista de mirar no nombra herramientas que no existen');
+    ok(CON_BORRADOR.every(h => { const r = e.agEjecutar_(juan, h, { confirmado: true }, { hechas: [] }); return r.freno && r.pregunta && !r.directo; }), 'turno tardío: las de borrador corren con su freno puesto: queda el borrador');
+    e.CONSULTA_APROBADA_ = true; ok(frena('mensaje_personal') && !!e.envioFreno_(juan), 'turno tardío: ni con una aprobación a medias en el mismo turno'); e.CONSULTA_APROBADA_ = false;
+    e.envioFondoCerrar_(null); ok(!e.ENVIO_TARDE_ && !frena('mensaje_personal'), 'la marca se apaga al cerrar, también si el turno se cayó');
+    e.envioFondoPoner_([''], true); e.envioFondoPoner_(['Sí, mándalo']); ok(!e.ENVIO_TARDE_ && !e.envioFreno_(juan), 'el siguiente pedido no hereda la marca'); e.envioFondoCerrar_(null);
+    ok(/finally \{[^\n]*if \(ENVIO_FONDO_ \|\| ENVIO_TARDE_\) envioFondoCerrar_\(r\); \}/.test(leer('ia.js')), 'iaColaRetomar la apaga siempre (finally)');
+    ok(['envioEsperaAtajo_', 'cuatroChatAtajo_'].every(a => AG.includes("if (!deCola && !AGENTE_PERMITIDAS_ && typeof " + a)) && /if \(!deCola && !\(fotos && fotos\.length\)\) \{ try \{ memo =/.test(AG), 'un pedido de la cola no usa los atajos que hacen cosas sin pasar por agEjecutar_');
+  }
   c.ENVIO_TURNO_ = 'Escríbele a Rosa que ya está listo'; ok(!c.envioFreno_(juan), 'la orden escrita en el chat sigue siendo su sí');
   c.ENVIO_TURNO_ = '¿Qué pasó con lo de Rosa?\n(Nota de la app: Lo último que se dijo: Juan: escríbele a Rosa)'; ok(!!c.envioFreno_(juan), 'la nota de la app no vuelve orden una pregunta');
   c.ENVIO_TURNO_ = '';

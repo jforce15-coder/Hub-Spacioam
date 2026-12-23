@@ -12,7 +12,7 @@ US$30 al mes: si se llega al tope, el Hub no la prende hasta el mes siguiente.
 2. Pega esta línea y toca Enter (no lleva datos: la guía encuentra sola el proyecto y la cuenta del Hub):
 
    ```
-   (git clone -q --depth 1 https://github.com/jforce15-coder/Hub-Spacioam ~/hub-spacioam 2>/dev/null || git -C ~/hub-spacioam pull -q) && bash ~/hub-spacioam/docs/infra/nube-ia-setup.sh
+   (git clone -q --depth 1 https://github.com/jforce15-coder/Hub-Spacioam ~/hub-spacioam 2>/dev/null || (git -C ~/hub-spacioam fetch -q --depth 1 origin main && git -C ~/hub-spacioam checkout -q -f FETCH_HEAD)) && bash ~/hub-spacioam/docs/infra/nube-ia-setup.sh
    ```
 3. Contesta lo que pregunta: si el proyecto es el del Hub (s/n), cuál cuenta si hay varias, y «¿Sigo con estos datos?» (s).
    Antes de esa última respuesta no crea nada.

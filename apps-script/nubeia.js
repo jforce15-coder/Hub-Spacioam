@@ -42,7 +42,7 @@ var NUBE_MAX_PENDIENTES_ = 6, NUBE_MAX_GUARDADAS_ = 15, NUBE_GUARDAR_DIAS_ = 7;
 // La guía de una sola vez, sin datos que copiar (Juan, 20-dic-2026: «Todavía no» la había pegado): abre Cloud Shell y pega
 // esta línea; la guía encuentra sola el proyecto y la cuenta del Hub y pregunta antes de crear nada. Igual en el README.
 var NUBE_GUIA_ABRIR_ = 'https://shell.cloud.google.com/?show=terminal';
-var NUBE_GUIA_LINEA_ = '(git clone -q --depth 1 https://github.com/jforce15-coder/Hub-Spacioam ~/hub-spacioam 2>/dev/null || git -C ~/hub-spacioam pull -q) && bash ~/hub-spacioam/docs/infra/nube-ia-setup.sh';
+var NUBE_GUIA_LINEA_ = '(git clone -q --depth 1 https://github.com/jforce15-coder/Hub-Spacioam ~/hub-spacioam 2>/dev/null || (git -C ~/hub-spacioam fetch -q --depth 1 origin main && git -C ~/hub-spacioam checkout -q -f FETCH_HEAD)) && bash ~/hub-spacioam/docs/infra/nube-ia-setup.sh';
 
 function nubeP_() { return PropertiesService.getScriptProperties(); }
 function nubeJson_(k, def) { try { var v = JSON.parse(nubeP_().getProperty(k) || 'null'); return v == null ? def : v; } catch (e) { return def; } }

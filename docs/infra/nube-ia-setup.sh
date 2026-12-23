@@ -21,8 +21,8 @@
 #       el repo) y pega:   bash docs/infra/nube-ia-setup.sh
 #   El proyecto sale del que tiene abierto Cloud Shell (o te deja elegirlo) y la cuenta del Hub se busca sola entre las
 #   cuentas de servicio del proyecto; antes de crear nada muestra los dos y pregunta «¿Sigo?».
-#   Con datos (una sesión o una prueba): PROJECT_ID=… CUENTA_HUB=… SI=1 bash docs/infra/nube-ia-setup.sh
-#   (el robot nube_ia_estado da esa línea exacta en «guia.linea»).
+#   Con datos: el robot nube_ia_estado da en «guia.linea_datos» la misma línea con PROJECT_ID y CUENTA_HUB ya puestos (es la
+#   mejor: no adivina la cuenta). Nunca le agregues SI=1 a una línea para Juan: SI=1 se salta las preguntas (solo pruebas).
 set -euo pipefail
 
 PROJECT_ID="${PROJECT_ID:-${GOOGLE_CLOUD_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}}"
@@ -68,8 +68,10 @@ if [ -z "$CUENTA_HUB" ]; then
   elif [ "${#CANDS[@]}" -gt 1 ]; then CUENTA_HUB="$(elegir "¿Cuál es la cuenta del Hub (la que usa Alma para pensar)?" "${CANDS[@]}")"; fi
 fi
 [ -z "$CUENTA_HUB" ] || [[ "$CUENTA_HUB" =~ ^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$ ]] || { echo "✗ CUENTA_HUB no parece una cuenta de servicio: no cambié nada."; exit 1; }
+echo "  Guía del commit: $(git -C "$(dirname "${BASH_SOURCE[0]}")" log -1 --format='%h · %s' 2>/dev/null || echo 'sin git')"
 echo "  Proyecto: $PROJECT_ID"
 echo "  Cuenta del Hub: ${CUENTA_HUB:-(no la encontré: el paso 7 lo dirá)}"
+[ -z "$CUENTA_HUB" ] || echo "  (Compárala con la que te dice Alma: si no es la misma, contesta n y pídele a Claudio la línea con datos.)"
 if [ "${SI:-}" != "1" ]; then
   read -r -p "  ¿Sigo con estos datos? (s/n) " R </dev/tty || R=""
   [[ "$R" =~ ^[sSyY] ]] || { echo "  No cambié nada."; exit 1; }

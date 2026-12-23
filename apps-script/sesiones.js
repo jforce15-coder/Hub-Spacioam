@@ -698,19 +698,23 @@ function sesSinAppEsperar_(v, ce, adm) {
   if (!r || !r.ok) return false;
   /* Un trámite avisa con su «te toca» (tramitesRevisar_, en el tic); un pedido sin trámite, con el aviso de Los 4. */
   var tram = r.pedido && typeof tramiteCargar_ === 'function' ? tramiteCargar_(r.pedido) : null;
+  /* Texto fijo (sin el pedido: se ve en la pantalla bloqueada) y una sola vez por rol y pedido en 6 h, aunque un aparato
+     late y se apaga y la vuelta despertar → vencer se repita. */
   if (!tram) {
-    var ped = null; try { ped = typeof cuatroPedido_ === 'function' && ce ? cuatroPedido_(ce, r.pedido) : null; } catch (e) {}
-    sesAvisar_(adm, v.rol, 'abre Alma para seguir', SES_SIN_APP_AVISO_ + (ped && (ped.objetivo || ped.que) ? ' («' + sesCorta_(ped.objetivo || ped.que, 60) + '»).' : '.'));
+    var c = CacheService.getScriptCache(), k = 'ses_sinapp_' + v.rol + '_' + String(r.pedido || '').slice(0, 60), ya = null;
+    try { ya = c.get(k); } catch (e) {}
+    if (!ya) { sesAvisar_(adm, v.rol, 'abre Alma para seguir', SES_SIN_APP_AVISO_ + '.'); try { c.put(k, '1', 21600); } catch (e) {} }
   }
   if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);   // el trámite avisa ya y el pedido cede el lugar
   return true;
 }
 /* Late un aparato: los agentes que esperaban a Alma despiertan y piden su paso otra vez. ce: el estado de Los 4 ya leído
-   (sin candado si nadie espera). → cuántos despertaron */
-function sesSinAppDespertar_(ce) {
-  var ag = (ce && ce.agentes) || {}, n = 0;
+   (sin candado si nadie espera). f (opcional): { rol } (la pestaña de Safari solo despierta al suyo) o { pedido } («Ya lo
+   hice» de un trámite). → cuántos despertaron */
+function sesSinAppDespertar_(ce, f) {
+  var ag = (ce && ce.agentes) || {}, n = 0; f = f || {};
   SES_ROLES_.forEach(function (k) {
-    var a = ag[k]; if (!sesSinAppEspera_(a)) return;
+    var a = ag[k]; if (!sesSinAppEspera_(a) || (f.rol && f.rol !== k) || (f.pedido && a.pedido !== f.pedido)) return;
     var w = sesDespertar_('persona', a.espera.ref, { ok: true, listo: true, nota: SES_SIN_APP_DESPIERTA_ });
     if (w && w.ok) n++;
   });
@@ -863,7 +867,7 @@ function sesOp_(adm, b, rolSafari) {
     }
     sesBitacora_(filas);
     /* Alma abierta otra vez: lo que esperaba a una app sigue solo (Decisión 180). */
-    try { if (ce && ce.agentes && SES_ROLES_.some(function (k) { return sesSinAppEspera_(ce.agentes[k]); })) sesSinAppDespertar_(ce); } catch (e) { console.error('sesSinAppDespertar_: ' + e); }
+    try { if (ce && ce.agentes && SES_ROLES_.some(function (k) { return sesSinAppEspera_(ce.agentes[k]); })) sesSinAppDespertar_(ce, rolSafari ? { rol: rolSafari } : null); } catch (e) { console.error('sesSinAppDespertar_: ' + e); }
     /* La Tarjeta de Alma va solo en esta entrega (nunca en el estado ni en la bitácora; Decisión 071, tarjetaalma.js). */
     if (typeof tjaEntrega_ === 'function') pasos = pasos.map(function (p) { return p.accion === 'tarjeta' ? tjaEntrega_(p, sesUrlDe_(s.roles[p.rol], ap), !!rolSafari) : p; });
     /* Carriles: cada app viva trabaja lo suyo (tuyo: la app no deja dormir la pantalla mientras hay pedido, alma-app #316);

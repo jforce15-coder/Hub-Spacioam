@@ -86,6 +86,15 @@ const estado = c => c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado;
   const t = c.cuatroLTrabajo_().desp.navegador || {};
   ok(t.llego && t.llego.que === 'persona' && /pide otra vez el paso/.test((t.llego.dato || {}).nota || ''), 'despierta con la nota de pedir su página otra vez');
   ok(c.sesSinAppDespertar_(estado(c)) === 0, 'un segundo latido no despierta a nadie más');
+  /* vuelve a vencer sin aparato: la tarjeta no se repite (una vez por rol y pedido) */
+  c.cuatroCon_(c.CUATRO_PROP_, (e, t) => { c.cuatroEsperar_(e, t, 'navegador', { que: 'pagina', ref: 'ps-cita2', nota: 'Espero la sede de citas otra vez; al llegar, busco el botón.' }); return {}; });
+  delete c._cache.ses_lat_iphone;
+  c.sesCon_((s, t) => { s.roles.navegador.pasos = []; const p = c.sesValidarPaso_('navegador', 'abrir', { url: 'https://sede.ejemplo.gob.es/citas' }).paso; c.sesEncolar_(s, t - 6 * 60000, 'navegador', p, 'ps-cita2', 'iphone'); return {}; });
+  c.sesVencer_(estado(c));
+  ok(c.sesSinAppEspera_(estado(c).agentes.navegador) && c._x.tarjetas.length === 1 && !/«/.test(c._x.tarjetas[0].c.resumen), 'al volver a esperar, la tarjeta no se repite y su texto no lleva el pedido');
+  /* una pestaña de Safari solo despierta a su rol */
+  ok(c.sesSinAppDespertar_(estado(c), { rol: 'buscador' }) === 0 && c.sesSinAppEspera_(estado(c).agentes.navegador), 'la pestaña de Safari de otro rol no despierta al Navegador');
+  ok(c.sesSinAppDespertar_(estado(c), { pedido: 'otro-pedido' }) === 0, '«Ya lo hice» de otro trámite no lo despierta');
 }
 
 /* 5 · Si no dormía esperando ese paso, el error de siempre */
@@ -99,6 +108,6 @@ const estado = c => c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado;
 
 /* Estático */
 const SES = leer('sesiones.js');
-ok(/Decisión 180/.test(SES) && /sinApp: nadie/.test(SES) && /sesSinAppDespertar_\(ce\)/.test(SES), 'sesiones.js marca sinApp, cita la Decisión 180 y despierta en el latido');
+ok(/Decisión 180/.test(SES) && /sinApp: nadie/.test(SES) && /sesSinAppDespertar_\(ce, rolSafari \? \{ rol: rolSafari \} : null\)/.test(SES), 'sesiones.js marca sinApp, cita la Decisión 180 y despierta en el latido');
 ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'decisiones', '180-sin-app-sigue-por-alma.md')), 'la Decisión 180 existe');
 process.exit(fallo);

@@ -182,7 +182,7 @@ function tramiteYaLoHice_(adm, pedido, i) {
   var dice = [];
   /* Esperaba una app de Alma abierta (Decisión 180): despierta y pide su página otra vez; el paso no queda hecho. */
   if (vista.te_toca && vista.te_toca.app && vista.te_toca.i === i) {
-    var n = typeof sesSinAppDespertar_ === 'function' ? sesSinAppDespertar_(v.estado) : 0;
+    var n = typeof sesSinAppDespertar_ === 'function' ? sesSinAppDespertar_(v.estado, { pedido: pedido }) : 0;
     return { ok: true, dice: n ? 'Listo: Los 4 siguen con la página en la app de Alma.' : 'Los 4 ya siguen solos.' };
   }
   if (p.ag && typeof cuatroListoJuan_ === 'function') { var r = cuatroListoJuan_(adm); if (r && r.dice) dice.push(r.dice); }

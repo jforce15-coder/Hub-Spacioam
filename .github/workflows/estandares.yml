@@ -1156,6 +1156,9 @@ jobs:
       - name: La secretaria en paralelo con la respuesta rápida, su veredicto en la caché, lo que calienta mientras espera y la llegada en el turno (dobles)
         # 26-nov: guardia, la app pedía la rápida y luego la secretaria en serie: de 3 a 7 s se iban fuera del Hub (dos llegadas).
         run: node .github/voz-paralelo.js apps-script
+      - name: Un pedido, una sola vez, con su id, en curso, repetido, en duda, y como siempre sin id (dobles)
+        # 23-dic: la app guarda lo que se pide sin internet y lo manda después; repetir uno ya hecho mandaría dos veces el mismo mensaje.
+        run: node .github/pedido-una-vez.js apps-script
       - name: La secretaria en el respaldo de voz local, el resto desglosado, buscar_reservas con tope, la conversación de la copia y la adaptación después (dobles)
         # 26-nov: guardia, la secretaria tardaba 16-20 s por turno (buscar_reservas 8,7 s, prep 4-5 s, un resto de 6-7 s sin desglose).
         run: node .github/voz-local-tope.js apps-script
@@ -1573,7 +1576,7 @@ jobs:
         run: node .github/segundo-plano-salida.js apps-script
 
       - name: Las conversaciones se hablan entre sí - el dato de una segunda llamada se suma al pedido que sigue por detrás, un pedido nuevo o terminado sigue su camino, nadie ve los de otro y nada se pierde (dobles)
-        # 23-dic-2026: Juan dio el número del apartamento en una segunda llamada y Alma no sabía de qué hablaba (Decisión 175).
+        # 23-dic-2026: Juan dio el número del apartamento en una segunda llamada y Alma no sabía de qué hablaba (Decisión 176).
         run: node .github/complementos.js apps-script
 
       - name: Lo que sigue por detrás usa las herramientas del turno (la caché de la llamada sirve)

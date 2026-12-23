@@ -10,7 +10,7 @@
      trabajo ya no tiene el sí para escribirle a nadie ni para cambiar algo (ENVIO_TARDE_, envioconfirma.js): lo pregunta.
    · complSobrante_ (al terminar, spSalida_) y complRevisar_ (cada minuto): lo que nadie recogió vuelve como pedido, sin sí.
      Nada sale del buzón hasta que el trabajo que lo recogió terminó.
-   Decisión 175 (docs/decisiones/175-las-conversaciones-se-hablan.md). Check: .github/complementos.js */
+   Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md). Check: .github/complementos.js */
 var COMPL_ULTIMOS_ = 5, COMPL_MAX_ = 8, COMPL_DATO_ = 500;   // la propiedad admite 9 KB
 var COMPL_MUERTO_MS_ = 7 * 60000;   // una ejecución dura 6 min: sin anillo y pasado esto, ya no lo recoge nadie
 var COMPL_REGLA_CURSO_ = 'Si lo que dice ahora completa, corrige o ajusta uno EN PROCESO, usa sumar_a_pedido con su id y el dato tal cual lo dijo; no abras otro ni le digas que no sabes de qué habla. ';

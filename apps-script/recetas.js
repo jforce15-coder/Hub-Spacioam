@@ -256,7 +256,7 @@ function recetaIntentar_(adm, texto, canal) {
   for (var i = 0; i < pasos.length; i++) {
     var p = pasos[i], antes = ctx.hechas.length, res;
     /* Un dato que llegó a este pedido por detrás (complementos.js) le quita el sí también a la receta: sin nada hecho, sigue la IA
-       con el dato; con algo hecho, lo dice y no lo repite. Decisión 175 (docs/decisiones/175-las-conversaciones-se-hablan.md) */
+       con el dato; con algo hecho, lo dice y no lo repite. Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md) */
     if (recetaFrenada_(p)) return i ? { fallo: true, hechas: ctx.hechas, nota: 'Lo empecé de memoria y llegó algo nuevo para este pedido. Ya quedó hecho: ' + hechos.join('; ') + '. No lo repitas; sigue tú con lo nuevo.' } : null;
     try { res = agEjecutar_(adm, p.tool, p.input, ctx); } catch (e) { res = { error: String(e.message || e).slice(0, 200) }; }
     var malo = !res || res.error || res.ok === false || ctx.hechas.slice(antes).some(function (h) { return h && h.error; });

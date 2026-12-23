@@ -132,6 +132,7 @@ function chatDesarrollo_(adm, texto, resp, hechas, o) {
   o = o || {};
   var out = { texto: String(resp || '') };
   texto = String(texto || '').trim(); if (!texto) return out;
+  if (typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_()) return chatDesarrolloGuardado_(adm, texto, o);
   if (esAdminPrincipal_(adm)) {
     var ya = (hechas || []).some(function (h) { return h && h.tipo === 'borrador_claude'; });
     /* «Une todo» se hace, no se pide (unirorden.js). Si la herramienta ya unió en este turno, queda lo que dijo Alma: el
@@ -153,6 +154,14 @@ function chatDesarrollo_(adm, texto, resp, hechas, o) {
   return out;
 }
 
+/* Un cambio que se pidió sin internet: no sale a GitHub (es público) ni a otra persona. Queda el borrador de siempre y su «sí»
+   en vivo lo manda (claudeBorradorResponder_). Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md) */
+function chatDesarrolloGuardado_(adm, texto, o) {
+  if (!esAdminPrincipal_(adm)) { envioGuardadoFrena_(); return { texto: 'Los cambios del sistema los decide Juan y todavía no se lo pasé. ¿Se lo paso?' }; }
+  var u = unirOrdenHacer_(adm, texto); if (u) return { texto: u.texto };
+  envioGuardadoFrena_(); claudeBorradorPoner_(adm, texto, { micro: o.micro, nivel: o.nivel });
+  return { texto: 'Dejé listo el pedido del cambio, sin mandarlo: «' + String(texto).replace(/\s+/g, ' ').slice(0, 160) + '». ¿Lo pido?' };
+}
 /* Pedir YA (Juan, 3-nov-2026): arma el pedido con la misma lógica del borrador (microproyecto y nivel) y lo manda en el
    mismo turno. Con duda de microproyecto no se pregunta: un seguimiento corto («agrégale…», «también…») va al que se
    sospecha; lo demás, a uno nuevo (separar de más no rompe nada; juntar de más mezcla dos cambios en un PR).

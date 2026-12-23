@@ -1433,7 +1433,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   var mc = null; try { mc = typeof maricarmenTurno_ === 'function' ? agPrep_('mc', function () { return maricarmenTurno_(adm, texto, canal); }) : null; } catch (e) { console.error('maricarmenTurno_: ' + (e.stack || e)); }
   if (mc && mc.salida) return agPrepFin_(mc.salida);
   AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = String(canal || ''); try { if (typeof socioPedidoAnotar_ === 'function' && adm && adm.principal) socioPedidoAnotar_(AGENTE_TEXTO_); } catch (e) {} MF_ADM_ = AGENTE_PERMITIDAS_ ? null : adm;   // memoria fresca (memoriafresca.js)
-  var deCola = typeof IA_COLA_ACTUAL_ !== 'undefined' && !!IA_COLA_ACTUAL_;   // un pedido de la cola (ia.js) llega horas después: sin los atajos que hacen cosas sin pasar por agEjecutar_
+  var deCola = typeof IA_COLA_ACTUAL_ !== 'undefined' && !!IA_COLA_ACTUAL_ || typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_();   // un pedido de la cola (ia.js) llega horas después: sin los atajos que hacen cosas sin pasar por agEjecutar_
   /* Ventana para deshacer (envioespera.js): «no lo mandes», «espera», «cancela» o un botón, solos, con algo esperando: sin IA. */
   if (!deCola && !AGENTE_PERMITIDAS_ && typeof envioEsperaAtajo_ === 'function') { var eeA = null; try { eeA = envioEsperaAtajo_(adm, texto, canal); } catch (e) { console.error('envioEsperaAtajo_: ' + (e.stack || e)); } if (eeA) return agPrepFin_(eeA); }
   /* Un pedido de trabajo para Los 4 se lanza aquí, antes del modelo: lo que Alma promete de Los 4 existe (cuatrooido.js, guardia 16-dic-2026). */
@@ -1487,7 +1487,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   /* Primero lo que no cambia entre turnos (fuente única, trabajo, herramientas, esfera) y al final, después de
      AG_CORTE_CACHE_, lo de este turno (Weebo, adaptación, quién, encargos, canal, notas, microproyectos y la hora). */
   tools = agHerrDemanda_(tools, canal);   // herramientas a demanda (#1222)
-  /* sumar_a_pedido va solo si hay algo en proceso, ya cargada (sin buscarla) y al final; nunca en un trabajo por detrás. Decisión 175 (docs/decisiones/175-las-conversaciones-se-hablan.md) */
+  /* sumar_a_pedido va solo si hay algo en proceso, ya cargada (sin buscarla) y al final; nunca en un trabajo por detrás. Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md) */
   var sumar = tools.filter(function (t) { return t.name === 'sumar_a_pedido'; })[0];
   if (sumar) { tools = tools.filter(function (t) { return t !== sumar; }); if (canal !== 'segundo_plano' && typeof complCurso_ === 'function' && complCurso_(adm).length) { sumar = Object.assign({}, sumar); delete sumar.defer_loading; tools.push(sumar); } }
   var system = agPrep_('sistema', function () { return secretariaPrompt_(aud, canal); }) + '\n\nTUS HERRAMIENTAS HOY: ' + agHerrLista_(tools) + '.' +
@@ -1499,7 +1499,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   if (typeof antialgoritmoBloque_ === 'function') { try { turno += antialgoritmoBloque_(textoPedido, canal); } catch (e) { console.error('antialgoritmoBloque_: ' + e); } }   // Antialgoritmo (antialgoritmo.js, Decisión 109 (docs/decisiones/109-antialgoritmo-ideas-fuera-de-la-caja.md)): ideas, nombres o «fuera de la caja», en el mismo turno
   try { turno += agPrep_('micro', function () { return microBloque_(adm); }, true) || ''; } catch (e) {}
   if (!AGENTE_PERMITIDAS_ && typeof envioEsperaBloque_ === 'function') { try { turno += agPrep_('espera', function () { return envioEsperaBloque_(adm); }, true) || ''; } catch (e) { console.error('envioEsperaBloque_: ' + e); } }   // lo que todavía se puede deshacer (envioespera.js)
-  /* Sus últimos pedidos por detrás, para sumarle un dato a uno en vez de abrir otro (complementos.js). Decisión 175 (docs/decisiones/175-las-conversaciones-se-hablan.md) */
+  /* Sus últimos pedidos por detrás, para sumarle un dato a uno en vez de abrir otro (complementos.js). Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md) */
   if (!AGENTE_PERMITIDAS_ && typeof complBloque_ === 'function' && canal !== 'segundo_plano') { try { turno += agPrep_('pedidos', function () { return complBloque_(adm); }, true) || ''; } catch (e) { console.error('complBloque_: ' + e); } }
   /* Memoria fresca (memoriafresca.js): las últimas 5 llamadas del principal. En una llamada ya la tiene la voz (su ficha). */
   if (!AGENTE_PERMITIDAS_ && canal !== 'llamada' && canal !== 'segundo_plano') { try { turno += agPrep_('mf', function () { return mfBloque_(adm); }, true) || ''; } catch (e) { console.error('mfBloque_: ' + e); } }
@@ -1615,7 +1615,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
       ctx.usoHerr = true;   // usó herramientas: si al final no hay texto, no fue un «ok» (agRespuestaVacia_)
-      if (typeof complAntes_ === 'function') complAntes_(u.name, u.input);   // un dato que llegó mientras pensaba frena esta misma herramienta (complementos.js, Decisión 175)
+      if (typeof complAntes_ === 'function') complAntes_(u.name, u.input);   // un dato que llegó mientras pensaba frena esta misma herramienta (complementos.js, Decisión 176)
       var nH = (ctx.hechas || []).length, res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
       agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
       if (typeof pasosAnota_ === 'function') { try { pasosAnota_(ctx, u.name, nH, res); } catch (e) { console.error('pasosAnota_: ' + e); } }   // su paso, para el resumen (pasosresumen.js, Decisión 147)

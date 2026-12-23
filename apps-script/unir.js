@@ -132,6 +132,8 @@ function unirTocaPruebas_(repo, num) {
 
 /* Para Alma (unir_cambio) y para el botón de la app. Sin «cual»: devuelve la lista para que Alma pregunte. */
 function unirCambio_(cual) {
+  var freno = cual && typeof envioGuardadoFrena_ === 'function' ? envioGuardadoFrena_() : '';   // Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
+  if (freno) return { ok: false, unidos: [], error: 'No uní nada: ' + freno + '.' };
   var lista = prsAbiertos_(true);
   if (!lista) return { ok: false, error: 'No tengo la llave de GitHub o GitHub no respondió. Se pone en hub.spacioam.com/alma/conexiones.html.' };
   var resumen = lista.map(function (x) { return { cual: x.app + ' #' + x.numero, titulo: x.titulo, estado: x.estado }; });

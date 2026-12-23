@@ -23,10 +23,12 @@ const igloo = (nombre, prop, desde, hasta, pin) => '[Automated Message for your 
   ' · Apartamento en zona 10 from ' + desde + ', 3PM, UTC-06:00 to ' + hasta + ', 11AM, UTC-06:00.\n\nPlace your palm over the lock keypad and enter below PIN to unlock:\n\nCasa ' + prop.split(' - ').slice(1).join(' ') + ':\n ' + pin + '🔓\n\nYour PIN is valid only from check-in to check-out time.\n\nThe igloohome Team';
 const fmt = (d, tz, f) => { const g = new Date(new Date(d).getTime() - 6 * 3600e3), p = (n) => String(n).padStart(2, '0');
   if (f === 'yyyy-MM-dd') return g.getUTCFullYear() + '-' + p(g.getUTCMonth() + 1) + '-' + p(g.getUTCDate());
+  if (f === 'yyyy-MM-dd HH:mm') return fmt(d, tz, 'yyyy-MM-dd') + ' ' + fmt(d, tz, 'HH:mm');
   if (f === 'HH:mm') return p(g.getUTCHours()) + ':' + p(g.getUTCMinutes());
   if (f === 'd') return String(g.getUTCDate()); if (f === 'M') return String(g.getUTCMonth() + 1); return g.toISOString(); };
 
 function caja(o) {
+  const marcas = (o && o.marcas) || {};
   o = o || {};
   const cache = {}, props = {}, wa = [], guest = [], avisos = [], estados = [], logs = [];
   let nId = 0;
@@ -51,11 +53,12 @@ function caja(o) {
     cfg_: (k) => ({ EMERGENCIA_MIN: 15, ESPERA_ROJO_SEG: 1800, CODIGO_REVISION_MIN: 6 })[k] || 0,
     codigoEmergencia_: () => (o.sinEmergencia ? null : { codigo: '5050', origen: 'quincena' }), mensajeEmergencia_: (i, c) => 'Código temporal de acceso: ' + c,
     codigoEquipo_: () => (o.epi ? { codigo: o.epi, tipo: 'quincena' } : null),
+    vGet_: (k) => marcas[k] || null, vSet_: (k, v) => { marcas[k] = v; },
     reintentar_() { throw new Error('no debía reintentar'); }
   };
   vm.createContext(X);
   ['horaalma.js', 'codigoaviso.js', 'codigoextension.js'].forEach((f) => vm.runInContext(leer(f), X, { filename: f }));
-  vm.runInContext(['RX_PIDE_CODIGO_', 'codigoEnviadoEnHilo_', 'codigoPendiente_', 'verificarRojo_', 'codigosEnHilo_', 'textoCodigos_'].map(sacar).join('\n'), X, { filename: 'Código.js (extracto)' });
+  vm.runInContext(['RX_PIDE_CODIGO_', 'codigoEnviadoEnHilo_', 'codigoPendiente_', 'EMERG_ENTRA_', 'EMERG_SALE_', 'EMERG_ENTRO_RX_', 'EMERG_SIGUE_RX_', 'emergenciaMarca_', 'emergenciaNo_', 'aplicaEmergencia_', 'verificarRojo_', 'codigosEnHilo_', 'textoCodigos_'].map(sacar).join('\n'), X, { filename: 'Código.js (extracto)' });
   X.PropertiesService.getScriptProperties().getProperty = (k) => (k in props ? props[k] : null);
   return { X, wa, guest, avisos, estados, logs, props, cache };
 }
@@ -200,6 +203,34 @@ const pedidos = (k) => k.wa.filter((w) => /Código para una extensión/.test(w.t
   const p = pedidos(k);
   k.X.extensionWaEntrante_({ type: 'text', text: { body: NUEVO }, context: { id: p[0].id } }, p[0].to);
   ok(k.wa.some((w) => /^No le salió el código a Estrella/.test(w.texto)) && /"estado":"pedido"/.test(k.props.EXT_CODIGOS), '1 · si no sale, se lo dice con el enlace al Hub y la solicitud sigue abierta');
+}
+
+/* ═════════ Código de emergencia (Decisión 174): sale solo cuando debe ═════════ */
+{ const base = { texto: 'No puedo entrar al apartamento', acceso: true, razon: 'no puede entrar' };
+  const G = (texto, created) => ({ tipo: 'guest', texto, created });
+  const corre = (cuando, o, extra) => { AHORA = gt(cuando); const k = caja(Object.assign({ hilos: {} }, o)); Object.assign(k.X, { C: { estado: 0, datos: 1 } });
+    k.X.verificarRojo_({}, { fila: 9, v: ['esperando_rojo', JSON.stringify(Object.assign({}, ESTRELLA, base, { contencionAt: new Date(AHORA - 15 * 60000).toISOString() }, extra || {}))] }); return k; };
+  const con = (cuando, ...textos) => ({ hilos: { 'uuid-HM5TWHD8KK': textos.map((t, i) => G(t, new Date(gt(cuando) - (10 - i) * 60000).toISOString())) } });
+  const salio = (k) => k.guest.length === 1 && /5050/.test(k.guest[0].texto), nada = (k) => k.guest.length === 0;
+  let k = corre('2026-11-03 22:00');
+  ok(salio(k) && k.avisos.length === 1 && /código de emergencia enviado/.test(k.avisos[0].asunto), '174 · 15 min sin respuesta en su estadía: sale una vez y avisa');
+  const marcas = {}; corre('2026-11-03 22:00', { marcas }); k = corre('2026-11-04 22:00', { marcas });
+  ok(nada(k) && k.avisos.length === 1 && /ya se le envió uno/.test(k.avisos[0].texto), '174 · un solo envío por estadía; el siguiente caso avisa a una persona');
+  k = corre('2026-10-31 09:00'); ok(nada(k) && /hora de entrada/.test(k.avisos[0].texto), '174 · llegó a las 9:00, antes de su entrada: no sale, avisa');
+  ok(salio(corre('2026-10-31 15:00')), '174 · a las 15:00 de su llegada sí sale');
+  ok(salio(corre('2026-11-08 10:59')), '174 · a las 10:59 de su salida sí sale');
+  k = corre('2026-11-08 11:00'); ok(nada(k) && /ya terminó/.test(k.avisos[0].texto), '174 · desde las 11:00 de su salida no sale, avisa');
+  k = corre('2026-11-03 22:00', {}, { checkout: '' }); ok(nada(k) && k.avisos.length === 1, '174 · sin fecha de salida no sale, avisa');
+  ['Ya entramos, gracias', 'Listo, ya pude abrir', 'We are in, thanks!', 'It worked', 'Já consegui entrar'].forEach((t) => { k = corre('2026-11-03 22:00', con('2026-11-03 22:00', t)); ok(nada(k) && !k.avisos.length, '174 · ya entró, no sale: ' + t); });
+  ['Ya entramos al edificio pero la puerta no abre', 'Todavía no pude entrar', "I still can't get in", 'Hola?? sigo afuera', 'ya entré al lobby'].forEach((t) => { ok(salio(corre('2026-11-03 22:00', con('2026-11-03 22:00', t))), '174 · sigue afuera, sale: ' + t); });
+  ok(salio(corre('2026-11-03 22:00', con('2026-11-03 22:00', 'ya pude abrir', 'mentira, no abre'))), '174 · manda lo último que dijo');
+  const m2 = {}; k = corre('2026-11-03 22:00', { falla: true, marcas: m2 });
+  ok(k.avisos.length === 1 && /no salió/.test(k.avisos[0].asunto) && !k.avisos.some((a) => /enviado ·/.test(a.asunto)) && !Object.keys(m2).length, '174 · si el envío falla: avisa que no salió y no cuenta como enviado');
+  const hilo = [{ tipo: 'host', texto: 'Voy para allá', created: '2026-11-04T03:55:00Z' }]; k = corre('2026-11-03 22:00', { hilos: { 'uuid-HM5TWHD8KK': hilo } });
+  ok(nada(k) && !k.avisos.length, '174 · si una persona ya contestó, no sale');
+  const ap = (x) => caja({}).X.aplicaEmergencia_(Object.assign({}, ESTRELLA, { hoy: '2026-11-03', acceso: 'apartamento' }, x));
+  ok(ap({}) && !ap({ acceso: 'edificio' }) && !ap({ acceso: true }) && !ap({ reservaConfirmada: false }) && !ap({ hoy: '2026-10-30' }), '174 · solo la puerta del apartamento, reserva confirmada y en sus fechas');
+  ok(/ctx\.acceso = cls\.acceso \|\| false;/.test(COD) && !/ctx\.acceso = !!/.test(COD), '174 · el turno guarda qué puerta es (un sí/no apagaba el código de emergencia)');
 }
 
 /* ═════════ Conexiones ═════════ */

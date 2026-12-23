@@ -1165,7 +1165,8 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   paso_(pKey, 'Entendiendo qué necesita el huésped');
   const cls = clasificar_(ctx);
   paso_(pKey, (PASO_NIVEL_[cls.nivel] || cls.nivel) + (cls.razon ? ' · ' + String(cls.razon).slice(0, 150) : ''));
-  ctx.nivel = cls.nivel; ctx.razon = cls.razon; ctx.acceso = !!cls.acceso;
+  ctx.nivel = cls.nivel; ctx.razon = cls.razon; ctx.acceso = cls.acceso || false;   // «apartamento», «edificio» o false: un sí/no apagaba el código de emergencia. Decisión 174 (docs/decisiones/174-codigo-de-emergencia.md)
+ 
   if (cls.nivel !== 'SILENCIO' && cls.nivel !== 'ROJO') avance(cls.nivel + ' · ' + String(cls.razon || '').slice(0, 160) + ' · redactando la respuesta');
   ctx.escalar = !!cls.escalar; ctx.motivoEscalar = cls.motivoEscalar || '';
   /* Pide la dirección o no encuentra el edificio y la ficha de Hola la tiene: Alma la da sola, con Google Maps y Waze, sin
@@ -1389,6 +1390,28 @@ function aplicaEmergencia_(ctx) {
   if (ctx.acceso !== 'apartamento' || !ctx.reservaConfirmada || !ctx.checkin) return false;
   return ctx.hoy >= ctx.checkin && (!ctx.checkout || ctx.hoy <= ctx.checkout);
 }
+/* Se vuelve a mirar al momento de enviar (Decisión 174 (docs/decisiones/174-codigo-de-emergencia.md)). Devuelve '' si el código puede salir, o el motivo por
+   el que no: fuera de su estadía (de las 15:00 de su llegada a las 11:00 de su salida, hora de Guatemala), ya salió uno
+   en esta estadía, o el huésped ya dijo que entró. En todos lo atiende una persona. */
+const EMERG_ENTRA_ = '15:00';
+const EMERG_SALE_ = '11:00';
+const EMERG_ENTRO_RX_ = /(\bya (entr[eéoó]|entramos|pude|pudimos|logr[eé]|logramos|estoy (a)?dentro|estamos (a)?dentro|abri[oó]|funcion[oó]|nos abrieron|me abrieron)|\b(pude|pudimos|logr[eé]|logramos) (entrar|abrir)|\b(got|getting|we'?re|we are|i'?m|i am) (in|inside)\b|\bit (worked|opened)|\bj[aá] (entrei|entramos|consegui|estou dentro|estamos dentro|abriu))/i;
+const EMERG_SIGUE_RX_ = /(edificio|porter[ií]a|lobby|garita|building|pr[eé]dio|portaria|\b(pero|but|mas)\b.{0,60}\b(no|not|n[aã]o|can'?t|won'?t|doesn'?t)\b|\b(no|not|n[aã]o|can'?t|couldn'?t)\b.{0,20}\b(pude|pudimos|logr|entrar|abrir|abre|get in|got in|consegui))/i;
+function emergenciaMarca_(d) { return 'emerg_' + s_(d.resId) + '_' + s_(d.checkin).slice(0, 10); }
+function emergenciaNo_(d, hilo) {
+  const ahora = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd HH:mm'), entra = s_(d.checkin).slice(0, 10), sale = s_(d.checkout).slice(0, 10);
+  if (!entra || ahora < entra + ' ' + EMERG_ENTRA_) return 'todavía no es su hora de entrada';
+  if (!sale || ahora >= sale + ' ' + EMERG_SALE_) return 'su estadía ya terminó';
+  if (vGet_(emergenciaMarca_(d))) return 'ya se le envió uno en esta estadía';
+  const desde = new Date(d.contencionAt).getTime();
+  const despues = (hilo || []).filter(function (m) { return m.tipo === 'guest' && new Date(m.created).getTime() > desde; });
+  for (let i = despues.length - 1; i >= 0; i--) {   // manda lo último que dijo sobre la puerta
+    const x = s_(despues[i].texto);
+    if (EMERG_SIGUE_RX_.test(x) || COD_FALLA_RX_.test(x)) return '';
+    if (EMERG_ENTRO_RX_.test(x)) return 'el huésped escribió que ya entró';
+  }
+  return '';
+}
 /* Primera contención: portería o formulario pendiente → pedir el registro de llegada antes que nada. */
 function contencionAcceso_(ctx) {
   const l = String(ctx.idioma || '').slice(0, 2).toUpperCase();
@@ -1519,15 +1542,31 @@ function verificarRojo_(sh, f) {
       const restante = Math.max(60, cfg_('ESPERA_ROJO_SEG') - cfg_('EMERGENCIA_MIN') * 60);
       return set_(sh, f, { proximo: new Date(ahora_().getTime() + restante * 1000).toISOString(), nota: 'ROJO · código ya enviado: reenviado (sin emergencia)', datos: JSON.stringify(d) });
     }
+    const porQueNo = emergenciaNo_(d, r.hilo);
+    if (porQueNo === 'el huésped escribió que ya entró') {
+      set_(sh, f, { estado: 'escalado', nota: 'ROJO · ' + porQueNo + ' · sin código' });
+      return log_(d, '', 'ROJO: ' + porQueNo + ' · no hizo falta el código de emergencia');
+    }
+    if (porQueNo) {
+      escalar_('🔑🔴 ALMA · huésped sin poder entrar · ' + d.propiedad, 'Nadie respondió en ' + cfg_('EMERGENCIA_MIN') + ' min. ALMA no le envió el código de emergencia: ' + porQueNo + '. Hay que atenderlo ya.\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo, { conv: d.resId });
+      set_(sh, f, { estado: 'escalado', nota: 'ROJO · sin código de emergencia: ' + porQueNo });
+      return log_(d, '', 'ROJO: sin código de emergencia · ' + porQueNo + ' · respaldo avisado');
+    }
     const ce = codigoEmergencia_(d.propiedad, d.checkin);
     if (ce) {
       const msg = mensajeEmergencia_(d.idioma, ce.codigo);
       const env = enviarCanal_(d, msg);
+      if (!(env.code < 300)) {   // no salió: nunca se dice «enviado»
+        escalar_('🔑🔴 ALMA · el código de emergencia no salió · ' + d.propiedad, 'El huésped no puede entrar, nadie respondió en ' + cfg_('EMERGENCIA_MIN') + ' min y el mensaje con el código falló (' + env.code + '). Hay que atenderlo ya.\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo, { conv: d.resId });
+        set_(sh, f, { estado: 'escalado', nota: 'ROJO · código de emergencia FALLÓ ' + env.code });
+        return log_(d, '', 'EMERGENCIA: el código no salió (' + env.code + ') · respaldo avisado');
+      }
+      vSet_(emergenciaMarca_(d), new Date().toISOString());
       escalar_('🔑 ALMA · código de emergencia enviado · ' + d.propiedad,
         'Nadie respondió en ' + cfg_('EMERGENCIA_MIN') + ' min y el huésped no podía entrar. ALMA le envió el código de limpieza ' + ce.codigo + ' (' + ce.origen + ').\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo + '\nRevisa que haya entrado y considera rotar el código.', { sinWa: true , conv: d.resId });
       d.emergenciaAt = new Date().toISOString();
       const restante = Math.max(60, cfg_('ESPERA_ROJO_SEG') - cfg_('EMERGENCIA_MIN') * 60);
-      set_(sh, f, { proximo: new Date(ahora_().getTime() + restante * 1000).toISOString(), nota: 'ROJO · código de emergencia ' + (env.code < 300 ? 'enviado' : 'FALLÓ ' + env.code), datos: JSON.stringify(d) });
+      set_(sh, f, { proximo: new Date(ahora_().getTime() + restante * 1000).toISOString(), nota: 'ROJO · código de emergencia enviado', datos: JSON.stringify(d) });
       return log_(d, msg, 'EMERGENCIA: código de limpieza enviado al huésped (' + ce.origen + ')');
     }
     escalar_('🔑 ALMA · sin código de emergencia · ' + d.propiedad, 'El huésped no puede entrar y no encontré un código de limpieza vigente para esta propiedad en EPI. Hay que atenderlo ya.\nHuésped: ' + d.huesped + ' · ' + d.codigo, { conv: d.resId });

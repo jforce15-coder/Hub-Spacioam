@@ -70,6 +70,11 @@ jobs:
           node .github/decisiones.js --prueba
           node .github/decisiones.js .
 
+      - name: Desatar choques resuelve solo lo mecánico (?v=, índices y basura) y nunca sube un choque de código
+        # 23-dic-2026 (Juan: «Revisa por qué chocan y corrígelo»): el robot que trae main a los cambios que chocan.
+        # Decisión 172 (docs/decisiones/172-desatar-choques.md)
+        run: python3 -I .github/desatar-choques.py probar
+
       - name: Los script escritos dentro de las páginas compilan (sin errores de sintaxis)
         # 6-dic-2026 (Hub #1264): alma/gasto.html llegó a main con un paréntesis de más y la página dejó de funcionar.
         run: |

@@ -5,7 +5,7 @@
 #   Precios: OpenRouter (openrouter.ai). No es una fuente del puntaje.
 # Una fuente que falla o cambia de formato no va en el JSON: el Hub conserva su último dato bueno.
 #   python3 -I .github/modelo-alma-fuentes.py <salida.json>
-import csv, datetime, io, json, math, re, sys, urllib.request
+import csv, datetime, io, json, math, re, statistics, sys, urllib.request
 
 ARENA = 'https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/resolve/main/%s/latest-00000-of-00001.parquet'
 CATEGORIAS = ('spanish', 'instruction_following', 'expert', 'coding', 'longer_query')
@@ -67,10 +67,10 @@ def arena():
         fechas.append(str(r['leaderboard_publish_date'])[:10])
     for r in leer('text'):
         if r['category'] in CATEGORIAS and (r['vote_count'] or 0) >= VOTOS_MIN:
-            poner(r, r['category'], r['rating'])
+            poner(r, r['category'], round(r['rating'], 1))
     for r in leer('search'):
         if r['category'] == 'overall' and (r['vote_count'] or 0) >= VOTOS_MIN:
-            poner(r, 'search', r['rating'])
+            poner(r, 'search', round(r['rating'], 1))
     for r in leer('agent'):
         if r['category'] == 'overall':
             poner(r, 'agent', r['score'])
@@ -84,6 +84,14 @@ def precios():
         e, s = num(m['pricing'].get('prompt')), num(m['pricing'].get('completion'))
         if e and s and e > 0 and s > 0:
             filas[m['id']] = {'entrada': round(e * 1e6, 4), 'salida': round(s * 1e6, 4)}
+    # Los proveedores que no guardan nada (zdr), sin los que se quedan una copia por seguridad. El de en medio: ni la oferta ni el más caro.
+    zdr = {}
+    for x in json.loads(texto('https://openrouter.ai/api/v1/endpoints/zdr'))['data']:
+        e, s = num(x['pricing'].get('prompt')), num(x['pricing'].get('completion'))
+        if x['safety_retention'] is False and x['model_id'] in filas and e and s and e > 0 and s > 0:
+            zdr.setdefault(x['model_id'], []).append((e, s))
+    for i, v in zdr.items():
+        filas[i].update(zdr_entrada=round(statistics.median(p[0] for p in v) * 1e6, 4), zdr_salida=round(statistics.median(p[1] for p in v) * 1e6, 4))
     return {'publicada': '', 'filas': filas}
 
 

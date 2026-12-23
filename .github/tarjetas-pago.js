@@ -43,7 +43,10 @@ ok(T.tarjLeerBac_(BAC.replace(/Pago de contado dólares: \$1,234.56/, '')) === n
 const P_FILA = 'RESUMEN DE CUENTA NÚMERO DE TARJETA XXXX XXXX XXXX 4321 INFOMACIÓN DE PAGO FECHA DE CORTE 02/01/2027 FECHA DE PAGO 25/01/2027 Qtz.(Q) Dls.($) Pago al Contado 1,111.11 22.22 Pago Mínimo * 150.00 15.00 LÍMITE DE CRÉDITO Límite de crédito 99,000.00 9,000.00 TASA DE INTERÉS Mensual 1.00 1.00';
 const P_SUELTO = 'NÚMERO DE TARJETA XXXX XXXX XXXX 4321 2,000.00 3.00 Saldo al Corte DISPONIBLE AL CORTE INFOMACIÓN DE PAGO FECHA DE CORTE FECHA DE PAGO 02/01/2027 25/01/2027 Pago al Contado Qtz.(Q) 1,111.11 Dls.($) 22.22 Pago Mínimo * LÍMITE DE CRÉDITO 150.00 Qtz.(Q) 15.00 Dls.($) Límite de crédito 99,000.00 9,000.00';
 const P_DESPUES = 'XXXX XXXX XXXX 4321\nFECHA DE CORTE 02/01/2027\nFECHA DE PAGO 25/01/2027\nQtz.(Q) Dls.($)\nCargos por servicio 9.00 0.00 1,111.11 22.22\nPago al Contado\nIntereses por financiamiento Pago Mínimo * 150.00 15.00\nLÍMITE DE CRÉDITO Qtz.(Q) Dls.($)';
-[['en fila', P_FILA], ['en columnas sueltas', P_SUELTO], ['con la etiqueta después', P_DESPUES]].forEach(([n, txt]) => {
+/* El orden en que el PDF real guarda el texto (issue #1999, 23-dic-2026): el cuadro de pago por columnas, primero los tres en Q y
+   luego los tres en US$, con el disponible al corte pegado antes de «Saldo al Corte». Montos inventados. */
+const P_COLUMNAS = 'NÚMERO DE TARJETA XXXX XXXX XXXX 4321 TOTAL PAGOS Y CRÉDITOS 120.00 1,111.11 2.00 -5.00 9,999.00 99,000.00 2,000.00 9,000.00 Saldo al Corte DISPONIBLE AL CORTE Compras y Retiros INFOMACIÓN DE PAGO FECHA DE CORTE FECHA DE PAGO 02/01/2027 25/01/2027 Pago al Contado Qtz.(Q) 1,111.11 Pago Mínimo * LÍMITE DE CRÉDITO 150.00 Qtz.(Q) Límite de crédito 99,000.00 Dls.($) 22.22 15.00 Dls.($) 9,000.00 TASA DE INTERÉS Qtz.(Q) Dls.($) Mensual 1.00 1.00';
+[['en fila', P_FILA], ['en columnas sueltas', P_SUELTO], ['con la etiqueta después', P_DESPUES], ['por columnas, como el PDF real', P_COLUMNAS]].forEach(([n, txt]) => {
   const p = T.tarjLeerPromerica_(txt);
   ok(p && p.qtz.contado === 1111.11 && p.usd.contado === 22.22 && p.qtz.minimo === 150 && p.usd.minimo === 15 && p.corte === '2027-01-02' && p.limite === '2027-01-25' && p.ultimos === '4321',
     '1 · Promerica ' + n + ': ' + JSON.stringify(p));
@@ -54,6 +57,9 @@ ok(T.tarjLeerPromerica_('FECHA DE PAGO 25/01/2027 Pago Mínimo * 150.00 15.00') 
 { const lim = t => { const p = T.tarjLeerPromerica_(t); return p && (p.credito ? p.credito.qtz + '/' + p.credito.usd : p.credito); };
   ok(lim(P_FILA) === '99000/9000' && lim(P_SUELTO) === '99000/9000', '1 · Promerica: el límite de crédito en Q y en US$, sin confundir el mínimo que queda junto al título');
   ok(lim(P_DESPUES) === null, '2 · sin los dos montos del límite: null, y lo demás se lee igual');
+  ok(lim(P_COLUMNAS) === '99000/9000', '1 · Promerica por columnas, como el PDF real: el límite en Q y en US$, sin tomar el disponible al corte');
+  ok(lim(P_COLUMNAS.replace('Dls.($) 9,000.00', 'Dls.($)')) !== '99000/9000' && T.tarjLeerPromerica_(P_COLUMNAS.replace('Dls.($) 22.22', 'Dls.($)')) === null,
+    '2 · por columnas con un monto de menos: no se leen por columnas ni se toma el disponible al corte como contado');
   ok(lim(P_FILA.replace('99,000.00 9,000.00', '1,111.11 22.22')) === null && lim(P_FILA.replace('99,000.00 9,000.00', '150.00 9,000.00')) === null && lim(P_FILA.replace('99,000.00 9,000.00', '99,000.00')) === null, '2 · un par igual al contado, un límite menor que lo que se debe o un solo monto: null');
   ok(lim(P_FILA.replace('Límite de crédito 99,000.00 9,000.00', 'Límite de crédito Qtz.(Q) 99,000.00 Dls.($) 9,000.00')) === '99000/9000', '1 · con las monedas entre la etiqueta y los montos');
   ok(T.tarjLeerBac_(BAC).credito === undefined && T.TARJ_BANCOS_.map(x => !!x.credito).join() === 'false,true', '1 · BAC no trae el límite: ese lo escribe Juan'); }

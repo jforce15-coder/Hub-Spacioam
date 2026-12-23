@@ -1393,6 +1393,9 @@ jobs:
       - name: La ventana del equipo termina y el huésped no queda sin respuesta (dobles)
         # 28-nov: Juan le contestó a un huésped, el huésped preguntó «¿Verdad?» 3 min después y quedó en silencio 44 min.
         run: node .github/equipo-ventana.js apps-script
+      - name: Lo que el huesped escribe mientras Alma avisa de una urgencia no se cierra solo (dobles)
+        # 23-dic-2026: el mensaje que quedaba antes de la contencion en el hilo se cerraba como «el equipo ya respondio».
+        run: node .github/contencion-turno.js apps-script
       - name: Nunca un dato sin fuente en los prompts (chat, WhatsApp, calle y voz), el destinatario con su fuente en las herramientas y el contexto reciente de la voz sin nombres dictados (dobles)
         # 16-nov: el contexto reciente copiaba el resumen de ElevenLabs con «la huésped Jimena» durante una hora; la voz dijo
         # «Narama seis veintitrés» cuando su sistema decía 633 (#583 T5).

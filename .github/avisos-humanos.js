@@ -66,6 +66,7 @@ const CASOS = [
   ['proyecto_quieto', { nombres: ['Los 4 · Carril', 'Botón de facturas'], total: 3, dias: 2, enlace: 'https://hub.spacioam.com/alma/proyectos.html' }, ['Sin avance en 24 h', 'Los 4 · Carril', 'y 2 más', '2 días', 'proyectos.html']],
   ['cola_sesion', { nombres: ['Los 4 · Carril', 'Botón de facturas', 'Mapa del huésped'] }, ['Los 4 · Carril', 'Botón de facturas', 'nada de tu parte']],
   ['claudio_nivel', { titulo: 'Guardia: dos cortes de conexión', nivel: 'Claude Code (tu plan)', por: 'el tope del mes de la API está lleno: lo hace completo Claude Code con tu plan' }, ['Guardia', 'Claude Code', 'tope del mes', 'nada de tu parte']],
+  ['cuatro_cerebro', { por: 'la sesión de Claude Code no empezó en 10 min' }, ['Coordinador', 'API', 'no empezó en 10 min', 'nada de tu parte', 'Los 4 Fantásticos']],
   ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y el tope del mes de la API también' }, ['esperan', 'plan de Claude Code', 'Salen solos', 'Gasto de Alma']],
   ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y la API de Claude llegó a su límite de uso' }, ['límite de uso', 'platform.claude.com']],
   ['ia_limite', { desde: '22 de diciembre a las 20:26', vuelve: '31 de diciembre a las 18:00' }, ['límite de uso', 'vuelve sola el 31 de diciembre a las 18:00', '22 de diciembre', 'platform.claude.com › Settings › Limits']],

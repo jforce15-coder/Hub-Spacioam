@@ -418,6 +418,12 @@ function cuatroTicCorrer_() {
       cuatroLGuardarDespertar_();
       var rol = CUATRO_ROLES_.map(function (r) { return r.rol; }).filter(function (k) { return v.agentes[k].estado === 'trabajando' && (cuenta[k] || 0) < CUATRO_L_TURNOS_ROL_; })[0];
       if (!rol) break;
+      /* El Coordinador piensa en una sesión de Claude Code si así lo eligió Juan (B, 20-dic-2026); si la sesión no empezó en
+         10 min, falló o el plan está lleno, este mismo turno sigue por la API. Decisión 177 (docs/decisiones/177-coordinador-en-claude-code.md) */
+      if (rol === 'coordinador' && typeof cuatroCoordTurno_ === 'function') {
+        var cc = cuatroCoordTurno_(adm);
+        if (!cc.api) { cuenta[rol] = CUATRO_L_TURNOS_ROL_; turnos.push('coordinador: ' + (cc.que || '')); continue; }
+      }
       cuenta[rol] = (cuenta[rol] || 0) + 1;
       turnos.push(rol + ': ' + (cuatroLTurno_(adm, rol).que || ''));
     }
@@ -465,7 +471,11 @@ function cuatroLCandidatos_(ped) {
   var s = ped && ped.esp && !L.some(function (x) { return x.id === ped.esp; }) ? agenciaSombrero_(ped.esp) : null;
   return s ? [{ id: s.id, nombre: s.nombre + ' (' + s.division + ')', para: 'Lo eligió Alma' }].concat(L).slice(0, 8) : L;
 }
-function cuatroLTurno_(adm, rol) {
+/* Lo que recibe un agente en su turno: el encargo (con su nota al despertar), sus herramientas y su sistema. Lo mismo para el
+   cerebro que sea: la API en cuatroLTurno_ o una sesión de Claude Code para el Coordinador (cuatrocoord.js; Juan, 23-dic-2026:
+   «el proceso es siempre el mismo… el cerebro solo se cambia»). Decisión 177 (docs/decisiones/177-coordinador-en-claude-code.md)
+   Consume la nota de despertar: quien no la use la devuelve (cuatroLDespVolver_). */
+function cuatroLPreparar_(rol) {
   var arr = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {
     var a = e.agentes[rol]; if (a.estado !== 'trabajando') return { ok: false };
     var ped = cuatroPedido_(e, a.pedido), al = cuatroAlcanza_(e, ahora, topes, rol, 0), hl = cuatroHoraLoca_(ahora);
@@ -473,7 +483,7 @@ function cuatroLTurno_(adm, rol) {
       : hl.encendida ? 'Hora loca: un mensaje sale solo, por la guardia de envíos, y queda en el informe.' : 'Sin Hora loca: un mensaje queda como propuesta para el sí de Juan al texto exacto.';
     return { ok: true, a: JSON.parse(JSON.stringify(a)), ped: ped ? JSON.parse(JSON.stringify(ped)) : null, queda: al.queda_usd, mensajes: msj, fecha: cuatroDia_(ahora) };
   });
-  if (!arr.ok) return { que: 'no trabajaba' };
+  if (!arr.ok) return { ok: false };
   var t = cuatroLTrabajo_(), desp = t.desp[rol] || null;
   if (desp) { delete t.desp[rol]; cuatroLTrabajoGuardar_(t); }
   /* La Agencia (agencia.js, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md)): el Coordinador ve los candidatos del pedido (si es técnico o de especialista);
@@ -485,7 +495,12 @@ function cuatroLTurno_(adm, rol) {
     especialistas: CUATRO_L_ESP_.map(function (x) { return { id: x.id, nombre: x.nombre, para: x.para }; }), sombrero: somb ? { nombre: arr.a.espn || somb.nombre } : null });
   var como = arr.a.como || rol;   // quien ayuda con la parte de otro rol usa las herramientas de ese rol (en su propia pestaña)
   var base = []; if (como === 'navegador') { try { base = agHerramientas_(); } catch (e) {} }
-  var tools = cuatroLHerramientas_(como, arr.ped, base), system = cuatroLSistema_(rol, somb), modelo = cuatroModelo_(rol);
+  return { ok: true, a: arr.a, ped: arr.ped, desp: desp, como: como, encargo: encargo, tools: cuatroLHerramientas_(como, arr.ped, base), system: cuatroLSistema_(rol, somb) };
+}
+function cuatroLDespVolver_(rol, desp) { if (!desp) return; var t = cuatroLTrabajo_(); if (!t.desp[rol]) { t.desp[rol] = desp; cuatroLTrabajoGuardar_(t); } }
+function cuatroLTurno_(adm, rol) {
+  var pr = cuatroLPreparar_(rol); if (!pr.ok) return { que: 'no trabajaba' };
+  var arr = pr, como = pr.como, encargo = pr.encargo, tools = pr.tools, system = pr.system, modelo = cuatroModelo_(rol);
   var msgs = [{ role: 'user', content: JSON.stringify(encargo) }], usadas = [];
   for (var v = 0; v < CUATRO_L_VUELTAS_; v++) {
     /* Antes de llamar: ¿alcanza lo que queda para lo más que puede costar esta llamada? Si no, el pedido se cierra. */

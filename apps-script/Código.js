@@ -149,6 +149,11 @@ function doPost(e) {
     if (body.mejora && body.action === 'ejecutar') { cupoCanal_('Otros'); cupoFuncion_('claudioApiEjecutarPlan_'); return json_(claudioApiEjecutarPlan_(body)); }   // modo hibrido: la rutina del plan pasa su plan a la API (llave del pedido, sin gastarla; claudioapi.js)
     if (body.mejora && body.action === 'relevo') { cupoCanal_('Otros'); cupoFuncion_('claudioRelevoPedido_'); return json_(claudioRelevoPedido_(body)); }   // Claudio anota por dónde va, con la llave de su pedido (claudiorelevo.js)
     if (body.mejora && body.action === 'memoria') { cupoCanal_('Otros'); cupoFuncion_('claudioMemoriaPedido_'); return json_(claudioMemoriaPedido_(body)); }   // Claudio agrega una línea a su Memoria privada, en un pedido de Juan (claudiorelevo.js)
+    /* El turno del Coordinador de Los 4 en Claude Code (id «c4…», llave de un solo turno; cuatrocoord.js). Decisión 177 (docs/decisiones/177-coordinador-en-claude-code.md) */
+    if (body.mejora && /^c4\d/.test(String(body.id || '')) && (body.action === 'empece' || body.action === 'cuatro_usar' || body.action === 'respuesta')) {
+      cupoCanal_('Otros'); cupoFuncion_('cuatroCoord');
+      return json_(body.action === 'empece' ? cuatroCoordEmpece_(body) : body.action === 'cuatro_usar' ? cuatroCoordUsar_(body) : cuatroCoordRespuesta_(body));
+    }
     if (body.mejora && body.action === 'empece') { cupoCanal_('Otros'); cupoFuncion_('claudioRutinaEmpece_'); return json_(claudioRutinaEmpece_(body)); }   // la rutina del plan dice «empecé»: sin esto en 12 min, el pedido sale con tokens (claudioapi.js)
     if (body.mejora && body.action === 'respuesta') { var rRes = paraClaudeRespuesta_(body); if (rRes && rRes.ok) { try { claudioRutinaViva_(String(body.id)); } catch (e) {} } return json_(rRes); }   // Claude responde un pedido de Alma (llave de un solo uso, paraclaude.js)
     /* Lo de la app lleva hub:1 y nunca es la voz de ElevenLabs, aunque traiga «voz» (Juan, 7-dic-2026: sus notas de voz de las

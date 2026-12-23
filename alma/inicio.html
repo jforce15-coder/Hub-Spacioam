@@ -2435,6 +2435,9 @@ window.AlmaLatido = (function () {
       <!-- Sesiones de los 4 (specs/2026-12-12-sesiones-de-los-4): las cuatro pestañas de agente; en la app, su pantalla nativa (SesionesVista) -->
       <div class="fila boton" id="b-c4-sesiones" role="button" tabindex="0">Ver sus pestañas</div>
       <div class="fila"><span class="et">Hora loca</span><label class="interruptor"><input type="checkbox" id="i-c4-loca" aria-label="Hora loca"><span></span></label></div>
+      <!-- Con qué piensa el Coordinador (Juan eligió la B, 20-dic-2026; apps-script/cuatrocoord.js, Decisión 177 (docs/decisiones/177-coordinador-en-claude-code.md)) -->
+      <div class="fila"><span class="et n" id="et-c4-cerebro">Coordinador</span><span class="sel"><select id="s-c4-cerebro" aria-labelledby="et-c4-cerebro"><option value="coordinador_cc">En Claude Code</option><option value="api">Por la API</option></select></span></div>
+      <p class="nota-g" id="n-c4-cerebro" aria-live="polite">El Coordinador arma el plan en Claude Code, con tu plan. Si no empieza en 10 min, sigue por la API: ningún pedido se queda sin hacer.</p>
       <p class="nota-g" id="n-c4-loca">Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.</p>
     </div>
     <p class="tit-g" data-auto>Tiempo y topes</p>
@@ -5563,6 +5566,7 @@ window.SAPulso = {
     var sub = $("aj-sub-cuatro"); if (sub) sub.textContent = r.encendido ? "Encendidos · " + r.vence_en_min + " min" : "Apagados";
     barraPintar(r);
     if (r.tarjeta) tjaPintar(r.tarjeta);
+    if (r.cerebro) cerebroPintar(r.cerebro);
     if (r.ajustes && !C4.cambio) {
       var t = r.ajustes.topes || {};
       $("i-c4-horas").value = t.horas; $("i-c4-dia").value = t.tope_dia_usd; $("i-c4-tarea").value = t.tope_tarea_usd;
@@ -5631,6 +5635,15 @@ window.SAPulso = {
     C4.tja = false; hacer({ tarjeta: { guardar: g } }, "Guardando la Tarjeta de Alma…");
   }
   toque($("b-tja-guardar"), tjaGuardar);
+  /* Con qué piensa el Coordinador (cuatrocoord.js, Decisión 177): el Hub dice el elegido y dónde piensa ahora. */
+  function cerebroPintar(c) {
+    if (!C4.ocupado) $("s-c4-cerebro").value = c.modo;
+    $("n-c4-cerebro").textContent = c.modo === "api" ? "Los 4 piensan por la API, pagando por uso."
+      : c.ahora === "api" ? "Elegiste Claude Code, pero ahora piensa por la API: " + (c.por || "Claude Code no respondió") + "."
+      : c.sesion === "pensando" ? "El Coordinador está armando el plan en Claude Code."
+      : "El Coordinador arma el plan en Claude Code, con tu plan. Si no empieza en 10 min, sigue por la API: ningún pedido se queda sin hacer.";
+  }
+  $("s-c4-cerebro").onchange = function () { hacer({ cerebro: this.value }, "Cambiando con qué piensa…"); };
   ["i-tja-dia", "i-tja-mes", "i-tja-id"].forEach(function (id) { $(id).oninput = function () { C4.tja = true; }; });
 
   /* ── T3 · Los 4 en la barra de arriba (el CSS «Los 4 Fantásticos en la barra de arriba» dice cómo se ve; banco

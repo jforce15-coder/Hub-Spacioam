@@ -61,6 +61,8 @@ menos, horas sin que nadie se entere. La sombra da números de verdad antes de q
 - En un aviso junto, el permiso se mira conversación por conversación: cada quien recibe solo las que puede ver.
 - En MODO SOMBRA Alma no avisa a nadie, tampoco por aquí.
 - Las reglas nunca bajan un nivel: solo agregan un aviso.
+- Límite conocido: en una consulta sin reserva leída de la copia guardada del Hub, el mensaje no trae fuente. Si alguien contestó
+  directo en Airbnb puede salir un «SIN ATENDER» de más. Falla hacia avisar, nunca hacia callar.
 
 ## Dónde vive
 - `apps-script/agentechico.js`: las reglas, la red, el contrato, el aviso, la sombra y su robot.

@@ -566,5 +566,129 @@
     "any other red or orange object"
    ]
   }
+ },
+ {
+  "id": "emprendedor",
+  "aspecto": "3:2",
+  "prompt": {
+   "purpose": "Website photo for Ontai, simple electronic invoicing for small businesses in Guatemala. The viewer, a small business owner, should think: that could be me. Calm, capable, unhurried. A young entrepreneur running his own small brand.",
+   "photo_type": "Candid editorial documentary photograph by a professional photographer, one frame of a series shot over one week with the same camera and grade",
+   "camera": {
+    "body": "Canon EOS R5, full frame",
+    "lens": "35mm prime",
+    "aperture": "f/2.8",
+    "shutter": "1/200s",
+    "iso": "640"
+   },
+   "composition": {
+    "angle": "eye level, three-quarter view from the side of the table, laptop seen in profile so its screen is not visible",
+    "framing": "medium shot, subject right of center, both hands and laptop inside the frame",
+    "focus": "his face, laptop edge slightly soft",
+    "negative_space": "pale wall and window light on the left"
+   },
+   "people": [
+    {
+     "role": "young entrepreneur, founder of a small coffee brand he ships himself",
+     "age": "25",
+     "skin": "warm tan",
+     "face": "ordinary young Guatemalan face, soft jaw, sparse uneven mustache and chin hair, a faint acne mark on one cheek, attentive dark eyes",
+     "hair": "dark, wavy, a bit messy",
+     "clothing": "plain off-white crew-neck t-shirt under an open light denim overshirt",
+     "action": "standing at the table, one hand on the laptop trackpad, clearly visible, the other resting flat on a closed kraft shipping box",
+     "gaze": "at the laptop, quietly pleased, like something just got done"
+    }
+   ],
+   "scene": {
+    "place": "bright small studio in an old house in Guatemala City, clean pale walls, orderly",
+    "details": [
+     "open laptop seen in profile, plain lid, screen not visible",
+     "a short row of plain kraft coffee bags without labels",
+     "two closed shipping boxes",
+     "potted monstera"
+    ],
+    "imperfection": "a few coffee beans spilled on the table"
+   },
+   "light": {
+    "source": "tall window",
+    "direction": "side light from the left",
+    "quality": "soft, bright daylight",
+    "time": "mid morning"
+   },
+   "color": "Natural, true-to-life skin and materials, slightly cool whites, soft contrast. One single vermilion red-orange accent in the whole frame: the roll of packing tape next to the boxes",
+   "realism": "Real person, not a model: visible pores, slight uneven skin tone, small asymmetries, flyaway hair, natural hands with real skin texture, creased everyday clothes. Fine sensor grain, true optical depth of field, no retouching. The business looks modest but cared for and doing well.",
+   "avoid": [
+    "any readable text, signs, letters, numbers, logos or brand names",
+    "plastic or airbrushed skin",
+    "posed smile or looking at camera",
+    "extra or fused fingers",
+    "warped objects",
+    "heavy orange-teal grade, HDR or glow",
+    "tourist clichés, flags, traditional costume as decoration",
+    "poverty aesthetics, run-down or dirty premises, pity",
+    "any other red or orange object"
+   ]
+  }
+ },
+ {
+  "id": "negocios",
+  "aspecto": "3:2",
+  "prompt": {
+   "purpose": "Website photo for Ontai, simple electronic invoicing for small businesses in Guatemala. The viewer, a small business owner, should think: that could be me. Calm, capable, unhurried. A businessman who runs a small firm and invoices clients every week.",
+   "photo_type": "Candid editorial documentary photograph by a professional photographer, one frame of a series shot over one week with the same camera and grade",
+   "camera": {
+    "body": "Canon EOS R5, full frame",
+    "lens": "50mm prime",
+    "aperture": "f/2.5",
+    "shutter": "1/200s",
+    "iso": "500"
+   },
+   "composition": {
+    "angle": "eye level, slight three-quarter",
+    "framing": "medium shot, seated, both hands visible",
+    "focus": "his face and near hand",
+    "negative_space": "soft out-of-focus office on the left"
+   },
+   "people": [
+    {
+     "role": "owner of a small engineering consultancy",
+     "age": "32",
+     "skin": "medium warm brown",
+     "face": "ordinary, friendly Guatemalan face, slightly round cheeks, uneven eyebrows, faint five o'clock shadow, calm eyes",
+     "hair": "black, short, side-parted, a few strands out of place",
+     "clothing": "light blue cotton dress shirt with a regular, slightly loose fit, tucked into dark navy chinos, top button open, sleeves folded twice, soft creases at the elbows and waist, no jacket, no tie, simple watch with a worn leather strap",
+     "action": "sitting at his desk, finishing something on his phone held in one hand, the other forearm resting on the desk beside the notebook",
+     "gaze": "at the phone, confident and relaxed"
+    }
+   ],
+   "scene": {
+    "place": "small modern office on an upper floor in Guatemala City, pale walls, tidy",
+    "details": [
+     "closed laptop with a plain lid",
+     "rolled drawings in a holder",
+     "glass of water",
+     "out-of-focus city trees and low buildings through the window"
+    ],
+    "imperfection": "a coffee ring on a coaster and slightly creased shirt elbows"
+   },
+   "light": {
+    "source": "large window",
+    "direction": "side light from the right",
+    "quality": "soft, clean daylight",
+    "time": "mid afternoon"
+   },
+   "color": "Natural, true-to-life skin and materials, slightly cool whites, soft contrast. One single vermilion red-orange accent in the whole frame: a closed cloth-covered notebook with a plain cover, fully visible on the desk in the near foreground",
+   "realism": "Real person, not a model: visible pores, fine lines, small asymmetries, flyaway hair, natural hands with real skin texture, creased everyday clothes. Fine sensor grain, true optical depth of field, no retouching. The business looks modest but cared for and doing well.",
+   "avoid": [
+    "any readable text, signs, letters, numbers, logos or brand names",
+    "plastic or airbrushed skin",
+    "posed smile or looking at camera",
+    "extra or fused fingers",
+    "warped objects",
+    "heavy orange-teal grade, HDR or glow",
+    "tourist clichés, flags, traditional costume as decoration",
+    "poverty aesthetics, run-down or dirty premises, pity",
+    "any other red or orange object"
+   ]
+  }
  }
 ]

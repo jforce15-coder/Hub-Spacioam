@@ -555,7 +555,12 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const tg = c.cuatroApi_(PR, { pagina: { modo: 'tarea', que: 'quiero hacer el trámite de la nacionalidad' } }), p2 = estado(c).pedidos[2];
   ok(tg.hecho.ok && p2.objetivo === 'quiero hacer el trámite de la nacionalidad' && /Pregunta de Los 4/.test(c.cuatroLContexto_(p2.id)) && !/Página:/.test(c.cuatroLContexto_(p2.id)), 'tarea compuesta de la Pregunta de Los 4: sin página, el objetivo es lo que Juan dijo (Juan, 17-dic-2026)');
   ok([{ modo: 'tarea' }, { modo: 'tarea', que: 'mi contraseña es abc123' }].every(pg => c.cuatroApi_(PR, { pagina: pg }).hecho.ok === false), 'tarea: sin qué hacer o con una contraseña, no entra');
-  ok(Object.keys(c.CUATRO_L_PAGINA_).join() === 'rellenar,navegar,trabajar,explicar,falta,tarea' && Object.keys(c.CUATRO_L_PAGINA_).every(k => !c.cuatroSecreto_(c.CUATRO_L_PAGINA_[k].regla)), 'los modos de la tarjeta de ayuda y sus reglas (que no tropiezan con cuatroSecreto_)');
+  ok(Object.keys(c.CUATRO_L_PAGINA_).join() === 'rellenar,navegar,trabajar,explicar,falta,comparar,barato,mejores,resumir,tarea' && Object.keys(c.CUATRO_L_PAGINA_).every(k => !c.cuatroSecreto_(c.CUATRO_L_PAGINA_[k].regla)), 'los modos de la tarjeta de ayuda y sus reglas (que no tropiezan con cuatroSecreto_)');
+  { const c = caja();   // la cola tiene tope (5): los usos nuevos, en su propia caja
+  const cp = c.cuatroApi_(PR, { pagina: { modo: 'comparar', url: 'https://tienda.ejemplo.test/sillas', titulo: 'Sillas', que: 'que sea de madera' } }), p3 = estado(c).pedidos[0];
+  ok(cp.hecho.ok && p3.objetivo === 'Comparar los productos de tienda.ejemplo.test: que sea de madera' && /No agregues al carrito ni compres/.test(c.cuatroLContexto_(p3.id)), '«Compara los productos»: sin carrito ni compra (Juan, 20-dic-2026: la tarjeta se adapta a la situación)');
+  ok(['barato', 'mejores', 'resumir'].every(m => c.cuatroApi_(PR, { pagina: { modo: m, url: 'https://ejemplo.test/' + m } }).hecho.ok), 'barato, mejores y resumir entran sin texto (lo que Juan agrega es opcional)');
+  }
 }
 
 /* ── 13. El Mapa del Coordinador y el arranque rápido (Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md); Juan, 17-dic-2026: «que se ponga a trabajar muy rápido») ── */

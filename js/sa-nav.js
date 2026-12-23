@@ -8433,8 +8433,11 @@
       if (nav.audioSession) nav.audioSession.type = "ambient";
       var c = SND.ctx = new AC(); if (c.resume) c.resume();
       SND.m.forEach(function (m) {
-        fetch(SND.url + m + ".wav").then(function (r) { return r.arrayBuffer(); })
-          .then(function (b) { c.decodeAudioData(b, function (x) { SND.buf[m] = x; }, function () {}); }).catch(function () {});
+        fetch(SND.url + m + ".wav").then(function (r) { if (!r.ok) throw new Error("sonido " + r.status); return r.arrayBuffer(); })
+          /* decodeAudioData también devuelve una promesa: si el archivo no es audio (un 404 en HTML), esa promesa se rechaza
+             aunque haya función de error, y salía suelta como «Unable to decode audio data» (Hub #1856). */
+          .then(function (b) { return new Promise(function (ok, no) { var p = c.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); }); })
+          .then(function (x) { SND.buf[m] = x; }).catch(function () {});
       });
     } catch (x) {}
   }

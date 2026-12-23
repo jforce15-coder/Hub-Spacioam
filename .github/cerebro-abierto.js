@@ -3,7 +3,7 @@
    1. una pregunta que entra: la escribe un modelo abierto, la revisa el otro con dos guías del Consejo y sale con su aviso;
    2. la compuerta: qué preguntas y qué turnos no entran; 3. las herramientas: solo las del tema, y nada de un huésped sale;
    4. la revisión en código; 5. los supervisores; 6. solo lo comprobado; 7. topes, interruptor y fallas; 8. el robot;
-   9. quitando cada protección, su caso cae.
+   9. quitando cada protección, su caso cae; 10. la tabla de rutas: el orden sale de ella, sin preferir marca, y cambia moviéndola.
    node .github/cerebro-abierto.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -11,7 +11,7 @@ let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { con
 const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 const sacar = (src, n) => { const i = src.indexOf('function ' + n + '('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };
 const { armar } = require('./prompts-armados.js'), BASE = armar(DIR)._ctx;
-const BUCLE = sacar(leer('agente.js'), 'opAgenteBucle_'), ABIERTO = leer('cerebroabierto.js'), JUAN = { email: 'juan@prueba.test', nombre: 'Juan', principal: true, tels: [] };
+const BUCLE = sacar(leer('agente.js'), 'opAgenteBucle_'), ABIERTO = leer('cerebroabierto.js'), RUTAS = JSON.stringify(BASE.IA_RUTAS_), JUAN = { email: 'juan@prueba.test', nombre: 'Juan', principal: true, tels: [] };
 const P = '¿Cuánto va el gasto de Alma este mes?', GASTO = { ok: true, mes: '2026-12', gastado_hasta_hoy_usd: 123.45, proyeccion_fin_de_mes_usd: 160.2, lo_que_mas_pesa: [{ nombre: 'Anthropic', usd: 90.1 }] };
 const BIEN = 'Este mes Alma va en US$123.45 y a este ritmo cierra en US$160.2.', LIMPIO = '{"hallazgos":[]}';
 const grave = (g, q) => JSON.stringify({ hallazgos: [{ gravedad: g || 'ALTO', que: q || 'Confunde el gasto con la proyección', arreglo: 'Dilo bien' }] });
@@ -21,7 +21,7 @@ const usa = (n, a) => ({ tool_calls: [{ id: 'c1', type: 'function', function: { 
    uno por llamada (el último se repite). o.cae: modelos que no contestan. */
 function mundo(o) {
   o = Object.assign({ escribe: [usa('gasto_alma'), BIEN], supervisa: [LIMPIO], cae: [] }, o);
-  const c = BASE, props = Object.assign({ ANTHROPIC_KEY: 'k' }, o.props), cache = {}, w = { c, props, tandas: [], herr: [], uso: [], recetas: 0 };
+  const c = BASE, props = Object.assign({ ANTHROPIC_KEY: 'k' }, o.props), cache = {}, w = { c, props, tandas: [], herr: [], uso: [], sueltas: [] };
   let ahora = Date.parse('2026-12-23T18:00:00Z');
   const E = o.escribe.slice(), S = o.supervisa.slice(), sig = l => (l.length > 1 ? l.shift() : l[0]);
   c.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(ahora); } static now() { return ahora; } };
@@ -31,20 +31,22 @@ function mundo(o) {
   c.ScriptApp = { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => ({ timeBased: () => ({ after: () => ({ create() {} }) }) }) };
   let src = ABIERTO; (o.quita || []).forEach(([a, b]) => { if (!src.includes(a)) throw new Error('no encontré: ' + a); src = src.replace(a, () => b); });
   vm.runInContext(src, c); vm.runInContext(BUCLE, c);
+  c.IA_RUTAS_ = JSON.parse(RUTAS); if (o.rutas) o.rutas(id => c.IA_RUTAS_.find(r => r.id === id));
   Object.assign(c, {
     candadoTomar_: () => () => {}, Utilities: Object.assign({}, c.Utilities, { formatDate: (d, z, f) => { const s = new Date(new Date(d).getTime() - 6 * 3600000).toISOString(); return /HH/.test(f) ? s.slice(0, 16).replace('T', ' ') : s.slice(0, 10); } }),
     adminsOp_: () => [JUAN], agPrincipal_: () => JUAN, registrarUso_: u => w.uso.push(u), opFilas_: () => [], complLeer_: () => [], pendEncolar_() {}, vozIdUltimaOtra_: () => null, seguirEstadoGuardar_: () => 'sg1', iaColaEsperan_: () => [],
     leerTabla_: () => (o.sinReservas ? [] : [{ guest_first_name: 'Roberta', guest_last_name: 'Quintanal' }, { guest_first_name: 'Ana', guest_last_name: 'de los Santos' }]),
     epiSnapCache_: () => ({ props: [{ nombre: 'Narama 633' }, { nombre: 'Mónaco B7' }] }), cerConfig_: () => (o.sinCuenta ? null : { proyecto: 'p', email: 'x', llave: 'y' }), cerToken_: () => 'tok',
     agEjecutar_: (a, n, i) => { w.herr.push(n); if (o.lanza) throw new Error('hoja'); return o.dato || GASTO; },
-    uf_: () => ({ getResponseCode: () => 529, getContentText: () => '{}' }),
+    uf_: (url, op) => { w.sueltas.push({ url, cuerpo: JSON.parse(op.payload) }); const [k, x] = (o.uf && o.uf(url)) || [529, '{}']; return { getResponseCode: () => k, getContentText: () => x }; },
     ufAll_: (L, canal) => {
-      if (/anthropic/.test(L[0].url)) throw new Error('los supervisores no van por Claude');
       if (o.cupo) throw new Error(c.CUPO_RESERVA_ERROR_);
       const t = L.map(x => ({ url: x.url, canal, cuerpo: JSON.parse(x.payload) })); w.tandas.push(t); ahora += o.tarda || 1000;
       return t.map(x => {
         const sup = /Consejo de expertos/.test(x.cuerpo.messages[0].content), mal = o.cae.some(m => x.cuerpo.model.includes(m)), y = mal ? 503 : sup ? sig(S) : sig(E);
         const cod = typeof y === 'number' ? y : 200, msg = typeof y === 'string' ? { content: y } : y;
+        const cl = /anthropic/.test(x.url) && cod === 200, bl = cl && (msg.tool_calls ? msg.tool_calls.map(q => ({ type: 'tool_use', id: q.id, name: q.function.name, input: JSON.parse(q.function.arguments) })) : [{ type: 'text', text: msg.content }]);
+        if (cl) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ content: bl, stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 100 } }) };
         return { getResponseCode: () => cod, getContentText: () => (cod === 200 ? JSON.stringify({ choices: [{ message: msg, finish_reason: 'stop' }], usage: { prompt_tokens: 1000, completion_tokens: 100 } }) : '{}') };
       });
     },
@@ -102,7 +104,7 @@ ok(!corre({ sinReservas: true }).tandas.length, '2 · sin poder comparar con las
   ok(g.ABIERTO_TEMAS_.every(t => t.herr.every(h => g.HERR_LEE_.includes(h)) && t.guias.length === 2 && t.guias[0] !== t.guias[1] && t.guias.every(i => g.consejoMiembro_(i))), '3 · cada tema: herramientas de solo leer y dos guías distintas del Consejo');
 }
 
-ok(g.ABIERTO_TEMAS_.every(t => g.MODELO_ALMA_FUNCIONES_[t.funcion]) && !Object.keys(g.ABIERTO_ALCANZA_).length, '3 · cada tema con su función del Modelo Alma; ninguna está libre de supervisores');
+ok(g.ABIERTO_TEMAS_.every(t => g.MODELO_ALMA_FUNCIONES_[t.funcion]), '3 · cada tema con su función del Modelo Alma');
 
 /* 4 */
 const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","ocupacion":"85.4 %","ingreso_neto":"US$ 1,234.50","noches":26,"visto":"2026-10-15","nota":"tres noches","enlace":"https://hub.spacioam.com/x"}'], rev = t => g.abiertoRevisar_(t, F).join(' ');
@@ -123,7 +125,7 @@ const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","oc
   w = corre({ supervisa: [grave('MEDIO')] }); ok(w.r.respuesta.includes(BIEN) && w.tandas.length === 3, '5 · lo MEDIO no la detiene: aquí no se busca que sea perfecta');
   w = corre({ supervisa: [LIMPIO, 503] }); ok(alaCola(w) && w.hoy().motivos['sin supervisión'] === 1, '5 · si un supervisor no contesta, no cuenta como «todo bien»');
   w = corre({ supervisa: ['Todo bien, Juan.'] }); ok(alaCola(w), '5 · ni si contesta fuera de su formato');
-  w = corre({ quita: [['var ABIERTO_ALCANZA_ = {};', "var ABIERTO_ALCANZA_ = { herramientas: ['deepseek'] };"]] }); ok(w.r.respuesta.includes(BIEN) && w.tandas.length === 2, '5 · si ese modelo alcanza el mínimo de la función, basta la revisión en código');
+  w = corre({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; } }); ok(w.r.respuesta.includes(BIEN) && w.tandas.length === 2, '5 · si ese modelo alcanza el mínimo de la función, basta la revisión en código');
   w = corre({ escribe: [500, usa('gasto_alma'), BIEN] }); const m = w.tandas.map(t => t[0].cuerpo.model.split('/')[0]); ok(w.r.respuesta.includes(BIEN) && m.join() === 'deepseek-ai,google,google,deepseek-ai', '5 · si uno no contesta escribe el otro, y nadie se revisa a sí mismo');
   w = corre({ cae: ['deepseek'] }); ok(alaCola(w), '5 · con uno caído no hay quién revise: a la cola');
 }
@@ -148,9 +150,9 @@ const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","oc
 
 /* 8 */
 {
-  let w = mundo({}), r = w.c.abiertoProbar_({ frase: '¿Cuánto gastamos este mes?', modelo: 'gemma' });
-  ok(r.ok && r.estado === 'pasa' && r.escribio === 'gemma' && r.supervisores.length === 2 && !w.cola().length && !/gastamos/.test(JSON.stringify(w.props)), '8 · ia_abierto_probar corre el camino entero sin guardar la frase ni tocar la cola');
-  ok(!w.c.abiertoProbar_({ frase: '¿Cuánto gastó roberta?' }).ok && !w.c.abiertoProbar_({ modelo: 'constructor' }).ok, '8 · con la misma compuerta y solo los modelos de la lista');
+  let w = mundo({}), r = w.c.abiertoProbar_({ frase: '¿Cuánto gastamos este mes?', ruta: 'gemma-google' });
+  ok(r.ok && r.estado === 'pasa' && r.escribio === 'gemma-google' && r.reviso === 'deepseek-google' && r.supervisores.length === 2 && !w.cola().length && !/gastamos/.test(JSON.stringify(w.props)), '8 · ia_abierto_probar corre el camino entero sin guardar la frase ni tocar la cola');
+  ok(!w.c.abiertoProbar_({ frase: '¿Cuánto gastó roberta?' }).ok && !w.c.abiertoProbar_({ ruta: 'constructor' }).ok, '8 · con la misma compuerta y solo las rutas de la tabla');
   for (let i = 0; i < 5; i++) r = w.c.abiertoProbar_({}); ok(!r.ok && /5 pruebas/.test(r.error), '8 · 5 por hora como mucho');
   const e = w.c.iaEscaleraEstado_().abierto; ok(e.encendido && e.configurado && e.tope_dia === 200 && e.hoy.n > 0 && !/gast[oa]mos|123/.test(JSON.stringify(e)), '8 · ia_escalera_estado dice cómo va, sin textos');
   ok(/case 'ia_abierto_probar': return json_\(abiertoProbar_\(body\)\)/.test(leer('Código.js')) && /nombre: 'IA_ABIERTO',/.test(leer('llaves.js')), '8 · el robot y el interruptor de Ajustes están conectados');
@@ -168,10 +170,58 @@ const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","oc
   cae('herrSoloLee_', [['|| !herrSoloLee_(f.name, inp)', '']], q => corre({ quita: q, escribe: [usa('gasto_alma', { confirmado: true }), 'x'] }).herr.length);
   cae('el freno a los datos de un huésped', [['abiertoLimpia_(res, cx.hu)', 'res']], q => /Alguien/.test(corre({ quita: q, dato: { ok: true, huesped: 'Alguien', usd: 5 } }).salio()));
   cae('la revisión en código', [['var fallas = abiertoRevisar_(texto, fuentes);', 'var fallas = [];']], q => /999/.test(corre({ quita: q, escribe: [usa('gasto_alma'), 'Va en US$999.'] }).r.respuesta));
-  cae('los supervisores', [['if (abiertoAlcanza_(cx.tema.funcion, cx.escribe)) break;', 'break;']], q => /123/.test(corre({ quita: q, supervisa: [grave('CRÍTICO')] }).r.respuesta));
+  cae('los supervisores', [['if (iaRutaAlcanza_(cx.escribe, cx.tema.funcion)) break;', 'break;']], q => /123/.test(corre({ quita: q, supervisa: [grave('CRÍTICO')] }).r.respuesta));
   cae('exigir que contesten los dos', [["if (!s.ok) return fin('no', 'sin supervisión');", '']], q => /123/.test(corre({ quita: q, supervisa: [LIMPIO, 503] }).r.respuesta));
-  cae('el otro modelo de supervisor', [['cx.revisa = orden[i ? 0 : 1]', 'cx.revisa = orden[i]']], q => { const w = corre({ quita: q }); return w.tandas[2][0].cuerpo.model === w.tandas[0][0].cuerpo.model; });
+  cae('el otro modelo de supervisor', [['.filter(function (r) { return abiertoModelo_(r) !== abiertoModelo_(cx.escribe); })', '']], q => { const w = corre({ quita: q }); return w.tandas[2][0].cuerpo.model === w.tandas[0][0].cuerpo.model; });
   cae('el tope del día', [["throw new Error('abierto: tope')", 'void 0']], q => corre({ quita: q, props: { IA_ABIERTO_TOPE_DIA: '3' } }).tandas.length === 3);
   cae('el tope de tiempo', [["throw new Error('abierto: tiempo')", 'void 0']], q => corre({ quita: q, tarda: 40000 }).tandas.length === 3);
+}
+
+/* 10 · la tabla de rutas */
+{
+  const ids = (w, f, d) => w.c.iaRutas_(f, d, 'claude-sonnet-5-5').map(r => r.id).join(), F1 = 'claude-directo,claude-google', SY = { model: 'claude-sonnet-5-5', max_tokens: 50, system: 'SYS', messages: [{ role: 'user', content: 'hola' }], tools: [{ name: 'x', description: 'd', input_schema: { type: 'object' } }] };
+  const abre = r => { Object.assign(r('deepseek-google'), { datos: 'todo', activada: 'Juan, prueba', examen: { herramientas: 90 } }); };
+  let w = mundo({});
+  ok(ids(w, 'herramientas', 'todo') === F1 && ids(w, '', undefined) === F1 && ids(w, 'herramientas', 'consulta') === F1 + ',deepseek-google,gemma-google', '10 · de fábrica: lo de huéspedes, solo por las rutas de hoy; las nuevas, solo consultas; quien no dice qué datos lleva cuenta como huéspedes');
+  w = mundo({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; } });
+  ok(ids(w, 'herramientas', 'consulta').startsWith('deepseek-google,') && ids(w, 'conversar', 'consulta').startsWith(F1) && ids(w, 'herramientas', 'todo') === F1, '10 · una ruta que llega al mínimo y es más barata va primero, solo en esa función y nunca con datos que no puede ver');
+  w = mundo({ rutas: r => { r('claude-directo').examen = { herramientas: 10 }; } }); ok(ids(w, 'herramientas', 'consulta').startsWith('claude-google,') && !w.c.iaRutaAlcanza_(w.c.IA_RUTAS_[0], 'herramientas'), '10 · una de Claude que no llega al mínimo pierde el puesto igual que cualquiera');
+  w = mundo({ rutas: r => { Object.assign(r('deepseek-google'), { datos: 'todo', examen: { herramientas: 90 } }); } }); ok(ids(w, 'herramientas', 'todo') === F1, '10 · abrir una ruta a todo sin decir quién la activó no cuenta');
+  { const M = w.c.MODELO_ALMA_FUNCIONES_; w = mundo({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; } }); w.c.MODELO_ALMA_FUNCIONES_ = { herramientas: {} }; const sin = ids(w, 'herramientas', 'consulta'); w.c.MODELO_ALMA_FUNCIONES_ = M; ok(sin.startsWith(F1), '10 · si el Modelo Alma no dice el mínimo, un examen no alcanza'); }
+  ok(!/claude|deepseek|gemma|vertex/i.test(vm.runInContext('[iaRutas_, iaRutaVe_, iaRutaAlcanza_, iaCuentaFuera_, iaRutaEnPausa_].join()', w.c) + vm.runInContext('[abiertoToca_, abiertoRutas_, abiertoSupervisar_].join()', w.c)), '10 · las funciones que ordenan no nombran a ningún modelo');
+  ok(w.c.IA_RUTAS_.filter(r => r.datos !== 'consulta').every(r => r.activada) && w.c.IA_RUTAS_.every(r => r.id && r.cuenta && r.corre), '10 · toda ruta dice quién la paga, y la que ve todo dice quién la activó');
+
+  w = mundo({ rutas: abre, uf: u => /openapi/.test(u) && [200, JSON.stringify({ choices: [{ message: { content: '', tool_calls: [{ id: 'a', type: 'function', function: { name: 'x', arguments: '{"q":1}' } }] }, finish_reason: 'tool_calls' }], usage: { prompt_tokens: 7, completion_tokens: 3 } })] });
+  let r = w.c.iaMensajes_(SY, { funcion: 'herramientas' }), j = JSON.parse(r.getContentText());
+  ok(r.ruta === 'deepseek-google' && r.peldano === 1 && w.sueltas.length === 1 && j.stop_reason === 'tool_use' && j.content[0].input.q === 1 && j.usage.input_tokens === 7 && /^SYS/.test(w.sueltas[0].cuerpo.messages[0].content), '10 · cuando Juan la activa, moviendo solo la tabla contesta el mismo pedido, traducido de ida y de vuelta');
+  w = mundo({ rutas: abre, uf: u => (/openapi/.test(u) ? [200, '{"choices":[{"message":{"content":null,"tool_calls":[{"id":"a","function":{"name":"x","arguments":"{mal"}}]}}]}'] : [200, '{"content":[]}']) });
+  ok(w.c.iaMensajes_(SY, { funcion: 'herramientas' }).ruta === 'claude-directo', '10 · si contesta a medias, sigue la próxima');
+  ok(!w.c.iaAbiertoCuerpo_({ messages: [{ role: 'user', content: [{ type: 'image', source: {} }] }] }, 'm') && !w.c.iaAbiertoCuerpo_({ messages: [], tools: [{ type: 'web_search_20250305', name: 'web_search' }] }, 'm'), '10 · con una foto o la búsqueda del servidor, esa ruta no sirve para el pedido');
+
+  w = mundo({ rutas: r => { abre(r); r('claude-directo').examen = { herramientas: 10 }; }, uf: u => (/googleapis/.test(u) ? [403, '{"error":{"status":"PERMISSION_DENIED","message":"This API method requires billing to be enabled"}}'] : [200, '{"content":[]}']) });
+  r = w.c.iaMensajes_(SY, { funcion: 'herramientas' }); const n = w.sueltas.length;
+  ok(r.ruta === 'claude-directo' && n === 2 && w.c.iaRutasEstado_().en_pausa.join() === 'claude-google,deepseek-google,gemma-google', '10 · sin crédito se cae la cuenta entera: ninguna otra ruta suya se intenta');
+  w.c.iaMensajes_(SY, { funcion: 'herramientas' }); ok(w.sueltas.length === n + 1 && /anthropic\.com/.test(w.sueltas[n].url), '10 · y el pedido siguiente va directo a la otra cuenta');
+  ok(w.c.iaSinCredito_(400, 'Your credit balance is too low') && w.c.iaSinCredito_(402, '') && !w.c.iaSinCredito_(429, 'Resource exhausted') && !w.c.iaSinCredito_(529, '{}'), '10 · un límite por minuto o una caída no es quedarse sin crédito');
+
+  /* antes del turno de siempre (abiertoPrimero_) */
+  const pri = (o, texto) => { const x = mundo(o), c = x.c; Object.assign(c, { AGENTE_CANAL_: 'hub', AGENTE_TEXTO_: texto || P, ENVIO_TURNO_: texto || P }); c.agCerrarTurno_ = (a, f) => ({ respuesta: f }); x.ctx = { hechas: [], llamadas: [] }; x.r = c.abiertoPrimero_(JUAN, x.ctx, [{ role: 'user', content: [{ type: 'text', text: texto || P }] }]); Object.assign(c, { AGENTE_CANAL_: '', AGENTE_TEXTO_: '', ENVIO_TURNO_: '' }); return x; };
+  w = pri({}); ok(w.r === null && !w.tandas.length && !w.props.IA_ABIERTO_HOY, '10 · con la tabla de hoy, el turno de siempre sigue igual');
+  w = pri({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; } }); ok(w.r.respuesta === BIEN && w.tandas.length === 2 && w.ctx.abierto, '10 · si la tabla pone primero a una más barata que llega al mínimo, contesta ella, sin aviso ni supervisores');
+  ok(pri({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; } }, '¿Quién llega mañana?').r === null, '10 · con la misma compuerta');
+  const bajan = r => { ['claude-directo', 'claude-google'].forEach(x => { r(x).examen = { herramientas: 10 }; }); r('deepseek-google').ajuste = r('gemma-google').ajuste = 'APAGADAS'; };
+  w = pri({ rutas: r => { bajan(r); r('gemma-google').ajuste = 'IA_ABIERTO'; Object.assign(r('claude-directo'), { precio: [0.01, 0.01] }); }, props: { APAGADAS: '0' } });
+  ok(w.r.respuesta.startsWith(FRASE) && /anthropic\.com/.test(w.tandas[0][0].url) && w.tandas[2].length === 2 && w.tandas[2].every(x => /gemma/.test(x.cuerpo.model)), '10 · un modelo de Claude que no llega al mínimo pasa por los mismos supervisores');
+  w = pri({ rutas: bajan, props: { APAGADAS: '0' } }); ok(w.r === null && w.hoy().motivos['sin supervisión'] === 1, '10 · el mismo modelo por otra ruta no cuenta como otro que revise');
+  ok(/abiertoPrimero_\(adm, ctx, msgs\) : null;\n  if \(!res && !puedeCompl\) try \{ res = tramo\('rapido'/.test(leer('agente.js')), '10 · opAgente_ lo mira antes del turno de siempre');
+}
+/* 11 · las mismas protecciones de la tabla, quitadas una por una */
+{
+  const IA = leer('ia.js'), con = (fn, a, b, prueba) => { const s = sacar(IA, fn); if (!s.includes(a)) throw new Error('no encontré: ' + a); vm.runInContext(s.replace(a, () => b), BASE); try { return prueba(); } finally { vm.runInContext(s, BASE); } };
+  const SY = { model: 'claude-sonnet-5-5', max_tokens: 50, messages: [{ role: 'user', content: 'hola' }] }, usadas = o => { const w = mundo(o); w.c.iaMensajes_(SY, { funcion: 'herramientas' }); return w.sueltas.map(x => x.url).join(' '); };
+  ok(!/openapi/.test(usadas({})) && con('iaRutas_', 'iaRutaVe_(r, datos)', 'true', () => /openapi/.test(usadas({}))), '11 · sin la regla de datos, un pedido con huéspedes llegaría a una ruta de solo consultas: esta prueba lo ve');
+  ok(con('iaRutaVe_', ' && !!r.activada', '', () => mundo({ rutas: r => { r('gemma-google').datos = 'todo'; } }).c.iaRutas_('', 'todo', '').length === 3), '11 · sin exigir quién la activó, esta prueba lo ve');
+  const sinPago = { uf: () => [403, 'billing disabled'], rutas: r => { Object.assign(r('gemma-google'), { datos: 'todo', activada: 'x' }); } };
+  ok(!/openapi/.test(usadas(sinPago)) && con('iaCuentaFuera_', 'if (!iaSinCredito_(codigo, texto)) return false;', 'return false;', () => /openapi/.test(usadas(sinPago))), '11 · sin contar la cuenta entera como caída, esta prueba lo ve');
 }
 console.log(fallo ? 'cerebro-abierto: hay fallas' : 'cerebro-abierto: todo bien'); process.exit(fallo);

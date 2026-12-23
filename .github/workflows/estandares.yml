@@ -488,8 +488,8 @@ jobs:
         # 3-dic-2026: antes, si Anthropic fallaba, Alma se quedaba sin cabeza (ia.js).
         run: node .github/ia-escalera.js apps-script
 
-      - name: Sin Claude, un modelo abierto contesta solo consultas sueltas de un administrador, con supervisores y nada de huéspedes (dobles)
-        # 23-dic-2026, Decisión 185: la compuerta, la revisión en código, los dos supervisores y, si no pasa, la cola de siempre.
+      - name: Quién contesta sale de la tabla de rutas, sin preferir marca; una ruta nueva solo ve consultas de administradores, con supervisores (dobles)
+        # 23-dic-2026, Decisión 185: el orden, la cuenta sin crédito, la compuerta, la revisión en código, los dos supervisores y, si no pasa, la cola de siempre.
         run: node .github/cerebro-abierto.js apps-script
 
       - name: Si la IA se cae a media tarea, Alma sigue donde quedó y ninguna acción corre dos veces (dobles)

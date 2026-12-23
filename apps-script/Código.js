@@ -6568,7 +6568,7 @@ function dsBotApi_(body) {
       case 'ia_escalera_estado': return json_(iaEscaleraEstado_());   // Escalera de la IA: qué peldaño contesta hoy, desvío, cola (ia.js)
       case 'creador_probar': return json_(creadorProbarRobot_(body));   // { texto, escena?, material? } una llamada real para medir tokens (creador.js)
       case 'ia_escalera_probar': return json_(iaEscaleraProbar_(body));   // { modelo? } prueba el respaldo de Google de verdad (ia.js)
-      case 'ia_abierto_probar': return json_(abiertoProbar_(body));   // { frase?, modelo? } el cerebro de respaldo con sus supervisores, de verdad y sin escribirle a nadie (cerebroabierto.js)
+      case 'ia_abierto_probar': return json_(abiertoProbar_(body));   // { frase?, ruta? } el cerebro de respaldo con sus supervisores, de verdad y sin escribirle a nadie (cerebroabierto.js)
       case 'kindle_versiones': return json_(kpVersionesRobot_(body));   // Kindle: { version? } → la versión del tablero de cada Kindle vivo (nombre, versión, cuándo se vio) y si todos están al día (kindlepantalla.js)
       case 'kindle_vista_prueba': return json_(kpVistaPrueba_(body.vista));   // Kindle: dibuja una pantalla del menú con los datos de verdad y dice si falla y qué falta, sin la imagen (kindlewidgets.js)
       case 'casa_estado': return json_(casaEstadoRobot_());   // Casa: si el puente está listo, cuántos comandos y la última prueba de vida, sin llaves (casa.js)

@@ -1519,7 +1519,9 @@ function opAgente_(adm, texto, canal, fotos, previos) {
      de su primera vuelta). */
   agPrepFin_();
   var tramo = typeof vrTramo_ === 'function' ? vrTramo_ : function (n, f) { return f(); };   // lo propio del rápido y del bucle, en resto_det (vozlocaltope.js, parte 5)
-  var res = null; if (!puedeCompl) try { res = tramo('rapido', function () { return rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
+  /* Una consulta que la tabla de rutas (ia.js) da a otra ruta que la del turno. Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md) */
+  var res = !puedeCompl && typeof abiertoPrimero_ === 'function' ? abiertoPrimero_(adm, ctx, msgs) : null;
+  if (!res && !puedeCompl) try { res = tramo('rapido', function () { return rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
   if (rcb) rcb.nivel = res ? 2 : 3;   // 2: lo contestó el rápido solo · 3: el de siempre
   if (!res) { var yaEspero = res === false; res = tramo('bucle', function () { return opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, yaEspero); }); }
   AG_USO_FUNCION_ = '';   // el nombre de IA_USO tras el modo búsqueda es solo de este turno (en el chat nadie más lo apaga)

@@ -1,21 +1,24 @@
 /* ═══ EL CEREBRO DE RESPALDO, CON SUPERVISORES (Juan, 23-dic-2026) ═════════════════════════════════════════════════════════
    Juan: «cuando no hay créditos en un sistema debemos ir con el otro disponible y si no está a la altura de la tarea debemos aplicar
    supervisores para revisarlo con diferentes guidelines (los define el consejo). En estos casos no podemos esperar resultados perfectos».
-   Es el peldaño 3 de la escalera (ia.js): Claude directo → el mismo Claude por Google → ESTO → la cola. Lo llama iaSinCerebro_, cuando
-   ninguno de los dos Claude contestó.
-   · Escribe un modelo abierto en Google Cloud (los de chiconube.js, con la misma cuenta de servicio) y lo revisa el OTRO, nunca el mismo.
+   Y: «lo más neutrales posibles»: quién contesta sale de la tabla de rutas (IA_RUTAS_, ia.js), no de la marca. Corre en dos momentos:
+   · Ninguna ruta del turno de siempre contestó (iaSinCerebro_): las que quedan para consultas, y si no, la cola.
+   · Para esa consulta, la tabla pone primero a una ruta que el turno de siempre no usa, o a una que no llega al mínimo (abiertoPrimero_).
+     Con la tabla de hoy no pasa.
+   · Escribe la primera ruta de la tabla que pueda ver consultas y responda; revisa otra con OTRO modelo, nunca el que escribió.
    · Qué entra (abiertoPuede_ y abiertoPregunta_): una pregunta de un administrador, por escrito, sola, de un tema de ABIERTO_TEMAS_ y sin
      nada de huéspedes. La lista dice lo que SÍ entra; con cualquier duda no entra y el pedido sigue a la cola de siempre (Decisión 183).
-   · Qué ve: solo esa pregunta. Ni la conversación, ni la memoria, ni el prompt de Alma. Lo que devuelve una herramienta pasa antes por
+   · Qué ve el que escribe, sea cual sea: solo esa pregunta. Ni la conversación, ni la memoria, ni el prompt de Alma. Lo que devuelve una herramienta pasa antes por
      abiertoLimpia_; si trae algo de un huésped, se para todo.
    · Qué puede usar: las herramientas de lectura de su tema (y herrSoloLee_), por agEjecutar_, con los permisos de siempre.
    · Revisión 1, en código (abiertoRevisar_): cifras, fechas, nombres y enlaces que no salen de las herramientas, y decir que hizo algo.
    · Revisión 2, los supervisores (abiertoSupervisar_): dos miembros del Consejo en paralelo (CONSEJO_MIEMBROS_, consejo.js), cada uno con su
-     lista de chequeo. Pasan siempre, salvo que ABIERTO_ALCANZA_ diga que ese modelo alcanza el mínimo de esa función.
+     lista de chequeo. Pasan siempre que la ruta que escribió no llegue al mínimo
+     de esa función (iaRutaAlcanza_, ia.js), también si es de Claude.
    · Una corrección como mucho. Si pasa, sale con una frase que avisa; si no, sale solo lo comprobado y lo demás va a la cola, o todo a la cola.
-   IA_ABIERTO = 0 (Ajustes › Llaves) lo apaga. IA_ABIERTO_TOPE_DIA: llamadas por día (200 de fábrica). El gasto, en IA_USO («Cerebro de
-   respaldo · …»). Robot: ia_escalera_estado (parte «abierto») e ia_abierto_probar { frase?, modelo? }.
-   Decisión 185 (docs/decisiones/185-cerebro-de-respaldo-con-supervisores.md). Prueba: .github/cerebro-abierto.js */
+   IA_ABIERTO = 0 (Ajustes › Llaves) lo apaga, con todas las rutas de modelos abiertos. IA_ABIERTO_TOPE_DIA: llamadas por día (200 de fábrica). El gasto, en IA_USO («Cerebro de
+   respaldo · …»). Robot: ia_escalera_estado (parte «abierto») e ia_abierto_probar { frase?, ruta? }.
+   Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md). Prueba: .github/cerebro-abierto.js */
 
 /* El tope de tiempo de todo esto y hasta qué segundo del turno puede empezar: una llamada a internet puede tardar hasta un minuto más y la
    ejecución dura 6 min como mucho. */
@@ -32,9 +35,6 @@ var ABIERTO_TEMAS_ = [
   { id: 'proceso', funcion: 'documentos', herr: ['leer_playbook'], guias: ['alma', 'funcionalidad'], re: /\b(playbook|procesos?|procedimientos?|como se hace|que pasos)\b/ },
   { id: 'general', funcion: 'conversar', herr: [], guias: ['ux', 'alma'], re: /^(que es (?!lo |eso|esto|de )|que significa |explicame |dame ideas |ideas (para|de) |como se dice |que diferencia hay )/ }
 ];
-/* QUÉ MODELO ALCANZA QUÉ FUNCIÓN sin supervisores: { funcion: ['deepseek'] }. Vacía a propósito: los mínimos del Modelo Alma son de arranque
-   y miden al esfuerzo más alto, y aquí se escribe sin pensar largo. Una entrada nueva, con un PR, cuando lo diga el examen propio. */
-var ABIERTO_ALCANZA_ = {};
 /* Lo que nunca entra, aunque el tema sí: huéspedes, terceros, dinero que se mueve, accesos y toda orden. */
 var ABIERTO_NO_RE_ = new RegExp('\\b(huesped\\w*|guests?|reservas?|reservacion\\w*|booking|check ?-?(in|out)|llegadas?|llegan?|salidas?|salen?|cancelacion\\w*|resenas?|reviews?|conversacion\\w*|mensajes?|correos?|emails?|' +
   'whatsapp|telefonos?|numeros?|contactos?|socios?|propietari\\w*|duen[oa]s?|proveedor\\w*|codigos?|llaves?|claves?|contrasenas?|wifi|pagos?|pagar\\w*|pague\\w*|cobr\\w*|transfer\\w*|facturas?|privad\\w*|' +
@@ -75,7 +75,7 @@ function abiertoHuespedes_() {
   if (!o.completos.length) throw new Error('sin reservas que comparar');
   return o;
 }
-/* Pura. ¿Esta pregunta puede ir a un modelo abierto? hu: abiertoHuespedes_(); propios: nombres de las propiedades. → { tema } o { motivo }. */
+/* Pura. ¿Esta pregunta puede ir a una ruta de solo consultas? hu: abiertoHuespedes_(); propios: nombres de las propiedades. → { tema } o { motivo }. */
 function abiertoPregunta_(texto, hu, propios) {
   var t = String(texto || '').trim(), n = abiertoNorm_(t).replace(/^[^a-z0-9]+/, '');
   if (!n || t.length > ABIERTO_LARGO_ || /\n/.test(t)) return { motivo: 'largo' };
@@ -104,7 +104,6 @@ function abiertoPropiedades_() { var s = epiSnapCache_(); return ((s && s.props)
 /* ¿Entra este turno? → { tema, texto, hu } o { motivo }. Todo lo que no se pueda comprobar, no entra. */
 function abiertoPuede_(adm, ctx, msgs) {
   if (!abiertoOn_()) return { motivo: 'apagado' };
-  if (!IA_ULTIMO_ || IA_ULTIMO_.peldano !== 3) return { motivo: 'no se cayó la IA' };
   if (!adm || !adm.email || AGENTE_PERMITIDAS_ || !adminsOp_().some(function (a) { return a.email === adm.email; })) return { motivo: 'persona' };
   if (!ABIERTO_CANALES_[AGENTE_CANAL_] || AGENTE_PLAZO_) return { motivo: 'canal' };
   if ((ctx.hechas || []).length || !iaTurnoSoloLeyo_(msgs) || IA_COLA_ACTUAL_ || SEGUIR_TURNO_ || ENVIO_FONDO_ || ENVIO_TARDE_) return { motivo: 'a medias' };
@@ -130,30 +129,34 @@ function abiertoLimpia_(x, hu) {
 }
 
 /* ── Las llamadas ── */
-/* pide: [{ modelo ('deepseek' | 'gemma'), cuerpo, que }], todas a la vez. → [{ ok, msg }]. Lanza si ya no hay tiempo o tope del día. */
+/* pide: [{ ruta (de IA_RUTAS_), cuerpo (el de la API de Claude, sin model), que }], todas a la vez. → [{ ok, bloques, corto }]. Lanza si ya no
+   hay tiempo o tope del día. */
 function abiertoLlamar_(cx, pide) {
   if (Date.now() - cx.t0 > ABIERTO_MS_) throw new Error('abierto: tiempo');
   if (abiertoHoy_().n + pide.length > abiertoTope_()) throw new Error('abierto: tope');
-  var t0 = Date.now(), url = chicoNubeUrl_(cx.cfg, chicoNubeRegion_()), rs = null, usd = 0;
-  try {
-    rs = ufAll_(pide.map(function (x) {
-      return { url: url, method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + cerToken_(cx.cfg) },
-        payload: JSON.stringify(Object.assign({ model: CHICO_NUBE_MODELOS_[x.modelo], temperature: 0.1, chat_template_kwargs: { enable_thinking: false, thinking: false } }, x.cuerpo)) };
-    }), cupoCanalDe_(IA_URL_));
-  } catch (e) { console.error('abiertoLlamar_: ' + String(e).slice(0, 160)); }
+  var t0 = Date.now(), rs = [], usd = 0;
+  var P = pide.map(function (x) {
+    x.modelo = abiertoModelo_(x.ruta); var c = Object.assign({ model: x.modelo, temperature: 0.2 }, x.cuerpo);
+    try { return iaPeticion_(x.ruta, iaCuerpoLimpio_(x.ruta.habla === 'claude' ? cuerpoNuevo_(c) : c)); } catch (e) { console.error('abiertoLlamar_: ' + String(e).slice(0, 160)); return null; }
+  });
+  if (P.some(function (x) { return !x; })) return pide.map(function () { return { ok: false, bloques: [] }; });
+  try { rs = ufAll_(P, cupoCanalDe_(IA_URL_)) || []; } catch (e) { console.error('abiertoLlamar_: ' + String(e).slice(0, 160)); }
   var out = pide.map(function (x, i) {
-    var r = rs && rs[i], cod = r ? r.getResponseCode() : 0, j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
-    var c = (j.choices || [])[0] || {}, u = j.usage || {}, us = { input_tokens: Number(u.prompt_tokens) || 0, output_tokens: Number(u.completion_tokens) || 0 };
-    var costo = (us.input_tokens * CHICO_NUBE_PRECIO_[0] + us.output_tokens * CHICO_NUBE_PRECIO_[1]) / 1e6; usd += costo;
-    try { registrarUso_({ app: 'ALMA', funcion: 'Cerebro de respaldo · ' + x.que, modelo: CHICO_NUBE_MODELOS_[x.modelo], usage: us, ms: Date.now() - t0, ok: cod === 200, usd: costo }); } catch (e) { console.error('abiertoLlamar_ uso: ' + e); }
-    return { ok: cod === 200 && !!c.message && c.finish_reason !== 'length', msg: c.message || {} };
+    var o = rs[i] ? iaLeer_(x.ruta, rs[i]) : { codigo: 0, texto: '' }, j = {}; try { j = JSON.parse(o.texto) || {}; } catch (e) {}
+    iaCuentaFuera_(x.ruta, o.codigo, o.texto);
+    var u = j.usage || {}, p = x.ruta.precio, costo = p ? ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1]) / 1e6 : costoIA_(x.modelo, u); usd += costo;
+    try { registrarUso_({ app: 'ALMA', funcion: 'Cerebro de respaldo · ' + x.que, modelo: x.modelo, usage: u, ms: Date.now() - t0, ok: o.codigo === 200, usd: costo }); } catch (e) { console.error('abiertoLlamar_ uso: ' + e); }
+    return { ok: o.codigo === 200 && j.stop_reason !== 'max_tokens', bloques: j.content || [] };
   });
   abiertoHoy_(function (h) { h.n += pide.length; h.usd = Math.round((h.usd + usd) * 1e6) / 1e6; });
   return out;
 }
-function abiertoTexto_(msg) { return String((msg && msg.content) || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim(); }
+function abiertoModelo_(r) { return iaRutaModelo_(r, modeloDe_('chat', CFG.MODELO_REDACTOR)); }
+/* Las rutas que pueden con esto ahora, en el orden de la tabla: sin las que descansan ni las que acaban de fallar (cx.fuera). */
+function abiertoRutas_(cx, funcion) { return iaRutas_(funcion, 'consulta', modeloDe_('chat', CFG.MODELO_REDACTOR)).filter(function (r) { return !iaRutaEnPausa_(r) && cx.fuera.indexOf(r.id) < 0; }); }
+function abiertoTexto_(r) { return iaTextoDe_(r.bloques).trim(); }
 
-/* ── Escribir ── Sin mensaje de sistema: con herramientas, Google avisa que DeepSeek rinde peor si lo hay. */
+/* ── Escribir ── */
 function abiertoEncargo_(cx) {
   return JSON.stringify({
     rol: almaIdentidad_() + ' Le hablas de tú a un administrador.',
@@ -165,32 +168,35 @@ function abiertoEncargo_(cx) {
     formato_de_respuesta: 'Español simple, de 1 a 5 frases, sin tablas ni títulos.'
   });
 }
-/* → el texto, o '' si ese modelo no contestó. Lo que usó queda en cx.fuentes. */
+/* → el texto, o '' si esa ruta no contestó. Lo que usó queda en cx.fuentes. */
 function abiertoEscribir_(cx) {
-  var tools = agHerramientas_().filter(function (t) { return cx.tema.herr.indexOf(t.name) >= 0; }).map(function (t) { return { type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }; });
+  cx.tools = agHerramientas_().filter(function (t) { return cx.tema.herr.indexOf(t.name) >= 0; }).map(function (t) { return { name: t.name, description: t.description, input_schema: t.input_schema }; });
   cx.msgs = [{ role: 'user', content: abiertoEncargo_(cx) }]; cx.fuentes = [];
   for (var v = 0; v < ABIERTO_VUELTAS_; v++) {
-    var cuerpo = { max_tokens: 700, messages: cx.msgs }; if (tools.length) { cuerpo.tools = tools; if (v === ABIERTO_VUELTAS_ - 1) cuerpo.tool_choice = 'none'; }
-    var r = abiertoLlamar_(cx, [{ modelo: cx.escribe, cuerpo: cuerpo, que: 'escribe' }])[0]; if (!r.ok) return '';
-    var usos = (r.msg.tool_calls || []).slice(0, 4);
-    if (!usos.length) return abiertoTexto_(r.msg);
-    cx.msgs.push({ role: 'assistant', content: r.msg.content || '', tool_calls: usos });
-    usos.forEach(function (u) { cx.msgs.push({ role: 'tool', tool_call_id: u.id, content: abiertoHerr_(cx, u.function || {}) }); });
+    var r = abiertoLlamar_(cx, [{ ruta: cx.escribe, cuerpo: abiertoCuerpo_(cx, cx.msgs, v === ABIERTO_VUELTAS_ - 1), que: 'escribe' }])[0]; if (!r.ok) return '';
+    var usos = r.bloques.filter(function (b) { return b.type === 'tool_use'; });
+    if (!usos.length) return abiertoTexto_(r);
+    cx.msgs.push({ role: 'assistant', content: r.bloques });
+    cx.msgs.push({ role: 'user', content: usos.map(function (u) { return { type: 'tool_result', tool_use_id: u.id, content: abiertoHerr_(cx, u) }; }) });
   }
   return '';
 }
+function abiertoCuerpo_(cx, msgs, cierra) {
+  var c = { max_tokens: 700, messages: msgs }; if (cx.tools.length) { c.tools = cx.tools; if (cierra) c.tool_choice = { type: 'none' }; }
+  return c;
+}
 /* Una herramienta: solo las del tema y solo si con esa entrada únicamente mira. */
 function abiertoHerr_(cx, f) {
-  var inp = null; try { inp = JSON.parse(f.arguments || '{}'); } catch (e) {}
-  if (!inp || typeof inp !== 'object' || cx.tema.herr.indexOf(f.name) < 0 || !herrSoloLee_(f.name, inp)) return JSON.stringify({ error: 'Esa herramienta no está disponible.' });
+  var inp = f.input || {};
+  if (cx.tema.herr.indexOf(f.name) < 0 || !herrSoloLee_(f.name, inp)) return JSON.stringify({ error: 'Esa herramienta no está disponible.' });
   var res; try { res = agEjecutar_(cx.adm, f.name, inp, { adm: cx.adm, hechas: [], llamadas: [] }); } catch (e) { return JSON.stringify({ error: 'No contestó.' }); }
   var t = JSON.stringify(abiertoLimpia_(res, cx.hu)).slice(0, 12000);
   cx.fuentes.push(t); return t;
 }
 function abiertoCorregir_(cx, texto, fallas) {
   var enc = JSON.stringify({ tarea: 'Corrige tu respuesta.', respuesta: texto, que_corregir: fallas, restricciones: ['Usa solo lo que devolvieron las herramientas. Lo que no esté ahí, quítalo.', 'No agregues nada nuevo.'], formato_de_respuesta: 'Solo la respuesta corregida.' });
-  var r = abiertoLlamar_(cx, [{ modelo: cx.escribe, cuerpo: { max_tokens: 700, messages: cx.msgs.concat([{ role: 'assistant', content: texto }, { role: 'user', content: enc }]) }, que: 'corrige' }])[0];
-  return r.ok ? abiertoTexto_(r.msg) : '';
+  var r = abiertoLlamar_(cx, [{ ruta: cx.escribe, cuerpo: abiertoCuerpo_(cx, cx.msgs.concat([{ role: 'assistant', content: texto }, { role: 'user', content: enc }]), true), que: 'corrige' }])[0];
+  return r.ok ? abiertoTexto_(r) : '';
 }
 
 /* ── Revisión 1: en código ── */
@@ -244,33 +250,32 @@ function abiertoComprobado_(texto, fuentes) {
   return String(texto || '').replace(/([.!?])\s+/g, '$1\n').split(/\n+/).filter(function (s) { return /\d/.test(s) && !abiertoRevisar_(s, fuentes).length; }).join(' ').trim();
 }
 
-/* ── Revisión 2: los supervisores ── Dos miembros del Consejo a la vez, con el otro modelo. → { ok, graves }. ok solo si contestaron los
-   dos, en su formato: uno que no contesta no cuenta como «todo bien». */
+/* ── Revisión 2: los supervisores ── Dos miembros del Consejo a la vez, con la primera ruta de otro modelo. → { ok, graves }. ok solo si hay
+   quién revise y contestaron los dos, en su formato: uno que no contesta no cuenta como «todo bien». */
 function abiertoSupervisar_(cx, texto) {
+  cx.revisa = abiertoRutas_(cx, 'revisar').filter(function (r) { return abiertoModelo_(r) !== abiertoModelo_(cx.escribe); })[0]; if (!cx.revisa) return { ok: false, graves: [] };
   var rs = abiertoLlamar_(cx, cx.tema.guias.map(function (id) {
     var m = consejoMiembro_(id), e = consejoEncargo_(m, { pedido: cx.texto, resultado: texto, origen: 'cerebro de respaldo', datos: 'Hoy: ' + cx.hoy + '\n' + (cx.fuentes.join('\n') || '(no usó herramientas)') });
-    return { modelo: cx.revisa, que: 'supervisa ' + m.titulo, cuerpo: { max_tokens: e.max_tokens, messages: [{ role: 'user', content: e.system + '\n\n' + e.messages[0].content }] } };
+    return { ruta: cx.revisa, que: 'supervisa ' + m.titulo, cuerpo: { max_tokens: e.max_tokens, messages: [{ role: 'user', content: e.system + '\n\n' + e.messages[0].content }] } };
   }));
   var graves = [], bien = rs.every(function (r) {
-    var t = r.ok ? abiertoTexto_(r.msg) : '', j = consejoJson_(t); if (!j || !Array.isArray(j.hallazgos)) return false;
+    var t = r.ok ? abiertoTexto_(r) : '', j = consejoJson_(t); if (!j || !Array.isArray(j.hallazgos)) return false;
     consejoHallazgos_(t).forEach(function (h) { if (h.gravedad === 'CRÍTICO' || h.gravedad === 'ALTO') graves.push(h.que + (h.arreglo ? ' → ' + h.arreglo : '')); });   // lo MEDIO y BAJO sale igual: aquí no se busca que sea perfecto
     return true;
   });
   return { ok: bien, graves: graves };
 }
-function abiertoAlcanza_(funcion, modelo) { return (ABIERTO_ALCANZA_[funcion] || []).indexOf(modelo) >= 0; }
 
-/* ── Todo junto ── o: { adm, texto, tema, hu, modelo? (quién escribe primero) }. → { estado: 'pasa' | 'parcial' | 'no', texto, motivo, … }. No lanza. */
+/* ── Todo junto ── o: { adm, texto, tema, hu, fuera: [rutas que no], ruta? (quién escribe), primero? (no es por una caída) }. → { estado: 'pasa' | 'parcial' | 'no', texto, motivo, … }. No lanza. */
 function abiertoCorrer_(o) {
-  var cx = { adm: o.adm, texto: o.texto, tema: o.tema, hu: o.hu, t0: Date.now(), hoy: Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), fuentes: [] };
+  var cx = { adm: o.adm, texto: o.texto, tema: o.tema, hu: o.hu, fuera: o.fuera || [], t0: Date.now(), hoy: Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), fuentes: [] };
   var sal = { estado: 'no', texto: '', motivo: '', corrigio: false, supervisores: [] };
   var fin = function (estado, motivo, texto) { sal.estado = estado; sal.motivo = motivo || ''; sal.texto = texto || ''; sal.ms = Date.now() - cx.t0; return sal; };
   try {
-    cx.cfg = cerConfig_(); if (!cx.cfg) return fin('no', 'sin cuenta');
-    var orden = Object.keys(CHICO_NUBE_MODELOS_); if (o.modelo) orden = [o.modelo].concat(orden.filter(function (x) { return x !== o.modelo; }));
-    var texto = '';
-    for (var i = 0; i < orden.length && !texto; i++) { cx.escribe = orden[i]; cx.revisa = orden[i ? 0 : 1]; texto = abiertoEscribir_(cx); }
-    sal.escribio = cx.escribe;
+    var orden = o.ruta ? [o.ruta] : abiertoRutas_(cx, o.tema.funcion), texto = '';
+    for (var i = 0; i < orden.length && !texto; i++) { if (iaRutaEnPausa_(orden[i])) continue; cx.escribe = orden[i]; texto = abiertoEscribir_(cx); }
+    if (!cx.escribe) return fin('no', 'sin ruta');
+    sal.escribio = cx.escribe.id;
     if (!texto) return fin('no', 'no contestó');
     if (cx.tema.herr.length && !cx.fuentes.length) return fin('no', 'sin consultar');
     var fuentes = [cx.texto, cx.hoy].concat(cx.fuentes), parcial = false;
@@ -278,13 +283,14 @@ function abiertoCorrer_(o) {
       var fallas = abiertoRevisar_(texto, fuentes);
       if (fallas.length && !sal.corrigio) { sal.corrigio = true; texto = abiertoCorregir_(cx, texto, fallas); continue; }
       if (fallas.length) { texto = abiertoComprobado_(texto, fuentes); parcial = true; if (!texto) return fin('no', 'datos sin respaldo'); }
-      if (abiertoAlcanza_(cx.tema.funcion, cx.escribe)) break;
-      sal.supervisores = cx.tema.guias; var s = abiertoSupervisar_(cx, texto);
+      if (iaRutaAlcanza_(cx.escribe, cx.tema.funcion)) break;
+      sal.supervisores = cx.tema.guias; var s = abiertoSupervisar_(cx, texto); sal.reviso = cx.revisa ? cx.revisa.id : '';
       if (!s.ok) return fin('no', 'sin supervisión');
       if (!s.graves.length) break;
       if (sal.corrigio) return fin('no', 'supervisores');
       sal.corrigio = true; texto = abiertoCorregir_(cx, texto, s.graves);
     }
+    if (o.primero && !parcial && !sal.supervisores.length) return fin('pasa', '', texto);   // la ruta que toca, y llega al mínimo: una respuesta normal
     return fin(parcial ? 'parcial' : 'pasa', '', (parcial ? ABIERTO_FRASE_PARCIAL_ : ABIERTO_FRASE_) + '\n\n' + texto);
   } catch (e) {
     var m = /^abierto: (.+)$/.exec(String((e && e.message) || '')); if (!m) console.error('abiertoCorrer_: ' + (e.stack || e));
@@ -292,32 +298,44 @@ function abiertoCorrer_(o) {
   }
 }
 function abiertoAnotar_(r) { abiertoHoy_(function (h) { h[r.estado]++; if (r.corrigio) h.corregidas++; if (r.motivo) h.motivos[r.motivo] = (h.motivos[r.motivo] || 0) + 1; }); }
-/* Desde iaSinCerebro_ (ia.js). → { estado, texto }. No lanza: si algo falla, el pedido sigue a la cola. */
+/* Desde iaSinCerebro_ (ia.js): ninguna ruta del turno contestó. → { estado, texto }. No lanza: si algo falla, el pedido sigue a la cola. */
 function abiertoTurno_(adm, ctx, msgs) {
   var r = { estado: 'no', texto: '' };
   try {
+    if (!abiertoOn_() || !IA_ULTIMO_ || IA_ULTIMO_.peldano !== 3) return r;
     var p = abiertoPuede_(adm, ctx, msgs);
-    if (p.motivo === 'apagado' || p.motivo === 'no se cayó la IA') return r;
-    r = p.tema ? abiertoCorrer_({ adm: adm, texto: p.texto, tema: p.tema, hu: p.hu }) : { estado: 'no', texto: '', motivo: 'no entra: ' + p.motivo };
+    r = p.tema ? abiertoCorrer_({ adm: adm, texto: p.texto, tema: p.tema, hu: p.hu, fuera: IA_ULTIMO_.fallaron }) : { estado: 'no', texto: '', motivo: 'no entra: ' + p.motivo };
     abiertoAnotar_(r);
   } catch (e) { console.error('abiertoTurno_: ' + (e.stack || e)); }
   return r;
+}
+/* ¿La tabla pone primero, para esta función, a una ruta que el turno de siempre no usa (solo ve consultas) o que no llega al mínimo? */
+function abiertoToca_(funcion) { var r = iaRutas_(funcion, 'consulta', modeloDe_('chat', CFG.MODELO_REDACTOR))[0]; return !!r && !(iaRutaVe_(r, 'todo') && iaRutaAlcanza_(r, funcion)); }
+/* Desde opAgente_ (agente.js), antes del turno de siempre. → el resultado del turno, o null: sigue el de siempre, también si no pasó. */
+function abiertoPrimero_(adm, ctx, msgs) {
+  try {
+    if (!abiertoOn_() || !ABIERTO_TEMAS_.some(function (t) { return abiertoToca_(t.funcion); })) return null;
+    var p = abiertoPuede_(adm, ctx, msgs); if (!p.tema || !abiertoToca_(p.tema.funcion)) return null;
+    var r = abiertoCorrer_({ adm: adm, texto: p.texto, tema: p.tema, hu: p.hu, primero: true }); abiertoAnotar_(r);
+    if (r.estado !== 'pasa') return null;
+    ctx.abierto = true; return agCerrarTurno_(adm, r.texto, ctx);
+  } catch (e) { console.error('abiertoPrimero_: ' + (e.stack || e)); return null; }
 }
 
 /* ── Robot ── */
 function abiertoEstado_() {
   var c = null; try { c = cerConfig_(); } catch (e) {}
-  return { encendido: abiertoOn_(), configurado: !!c, tope_dia: abiertoTope_(), hoy: abiertoHoy_(), temas: ABIERTO_TEMAS_.map(function (t) { return t.id; }), sin_supervisores: ABIERTO_ALCANZA_ };
+  return { encendido: abiertoOn_(), configurado: !!c, tope_dia: abiertoTope_(), hoy: abiertoHoy_(), temas: ABIERTO_TEMAS_.map(function (t) { return t.id; }) };
 }
-/* ia_abierto_probar { frase?, modelo? }: el camino entero de verdad, con la misma compuerta, sin escribirle a nadie ni guardar la frase (5 por hora). */
+/* ia_abierto_probar { frase?, ruta? }: el camino entero de verdad, como si no contestara ninguna ruta del turno de siempre (con «ruta», escribe esa), con la misma compuerta, sin escribirle a nadie ni guardar la frase (5 por hora). */
 function abiertoProbar_(b) {
   b = b || {};
-  var nom = String(b.modelo || ''); if (nom && !Object.prototype.hasOwnProperty.call(CHICO_NUBE_MODELOS_, nom)) return { ok: false, error: 'modelo: ' + Object.keys(CHICO_NUBE_MODELOS_).join(' o ') + '.' };
+  var L = iaRutas_('', 'consulta'), ruta = L.filter(function (r) { return r.id === b.ruta; })[0]; if (b.ruta && !ruta) return { ok: false, error: 'ruta: ' + L.map(function (r) { return r.id; }).join(' o ') + '.' };
   if (!abiertoOn_()) return { ok: false, error: 'Está apagado (IA_ABIERTO = 0).' };
   var adm = agPrincipal_(); if (!adm) return { ok: false, error: 'No hay administrador principal.' };
   var cc = CacheService.getScriptCache(), hora = Number(cc.get('ia_abierto_probar') || 0); if (hora >= 5) return { ok: false, error: 'Ya van 5 pruebas en esta hora: espera un rato.' };
   cc.put('ia_abierto_probar', String(hora + 1), 3600);
   var texto = String(b.frase || '¿Cuánto va el gasto de Alma este mes?').trim(), hu = null; try { hu = abiertoHuespedes_(); } catch (e) { return { ok: false, error: 'No pude leer las reservas para comparar nombres.' }; }
   var p = abiertoPregunta_(texto, hu, abiertoPropiedades_()); if (!p.tema) return { ok: false, entra: false, motivo: p.motivo };
-  return Object.assign({ ok: true, entra: true, tema: p.tema.id }, abiertoCorrer_({ adm: adm, texto: texto, tema: p.tema, hu: hu, modelo: nom }));
+  return Object.assign({ ok: true, entra: true, tema: p.tema.id }, abiertoCorrer_({ adm: adm, texto: texto, tema: p.tema, hu: hu, ruta: ruta, fuera: L.filter(function (r) { return iaRutaVe_(r, 'todo') && r !== ruta; }).map(function (r) { return r.id; }) }));
 }

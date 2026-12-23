@@ -89,7 +89,7 @@ function consejoEncargo_(m, o) {
     restricciones: ['Solo tu área.', 'Sin falsos rojos: cada hallazgo con la frase exacta del resultado.', 'Máximo ' + CONSEJO_HALLAZGOS_MAX_ + ' hallazgos de 160 letras o menos.', 'Si está bien, la lista va vacía.'],
     formato_de_respuesta: '{"hallazgos":[{"gravedad":"CRÍTICO|ALTO|MEDIO|BAJO","que":"qué pasa","arreglo":"qué hacer"}]}'
   });
-  if (o.datos) {   // el cerebro de respaldo (cerebroabierto.js): lo que devolvieron las herramientas, para comparar. Decisión 185 (docs/decisiones/185-cerebro-de-respaldo-con-supervisores.md)
+  if (o.datos) {   // el cerebro de respaldo (cerebroabierto.js): lo que devolvieron las herramientas, para comparar. Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md)
     user = JSON.parse(user); user.contexto.lo_que_devolvieron_las_herramientas = consejoDatos_(o.datos, 6000);
     user.restricciones.push('Compara cada dato del resultado con lo que devolvieron las herramientas: uno que no esté ahí o que diga otra cosa es CRÍTICO.', 'El estilo no importa: es una respuesta de respaldo.');
     user = JSON.stringify(user);

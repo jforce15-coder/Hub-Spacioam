@@ -1,26 +1,28 @@
 /* ═══ LA ESCALERA DE LA IA (Juan, 3-dic-2026: «Hagamos la escalera») ═══════════════════════════════════════════════
    Antes cada llamada a Claude iba directo a api.anthropic.com y, si fallaba (Anthropic caído o saturado, se acabó el saldo,
    el límite de uso, la llave), Alma se quedaba sin cabeza. Ahora TODAS las llamadas de mensajes pasan por aquí
-   (iaMensajes_) y suben por una escalera:
-     1. Claude directo (ANTHROPIC_KEY), como siempre.
-     2. El MISMO Claude por Google Cloud (Vertex AI), con la cuenta de servicio que ya usa el cerebro (BQ_CUENTA y
-        BQ_PROYECTO, cerebro.js): ninguna llave nueva, otra cuenta y otro cobro, otros servidores. Misma Alma, mismas
-        herramientas: el cuerpo es el de la API de Claude con tres ajustes (iaCuerpoVertex_).
-     3. El cerebro de respaldo (cerebroabierto.js): una pregunta suelta de un administrador, sin nada de huéspedes, la contesta un
-        modelo abierto en Google y la revisan los supervisores. Decisión 185 (docs/decisiones/185-cerebro-de-respaldo-con-supervisores.md)
-     4. Modo mínimo honesto: si eso tampoco, el chat no se queda mudo: Alma lo dice, guarda el pedido (IA_COLA) y lo
+   (iaMensajes_) y van por LA TABLA DE RUTAS (IA_RUTAS_): una ruta es un modelo y el lugar donde corre. Juan, 23-dic-2026: «lo más
+   neutrales posibles», con foco en protección de datos y en funcionalidad: si un modelo cumple y es más barato, Claude no tiene que ir primero.
+     1. El orden lo pone iaRutas_, por función: las que pueden ver esos datos; de esas, primero las que llegan al mínimo; de esas, la más
+        barata. Si una falla, la siguiente. Hoy eso da Claude directo y luego el mismo Claude por Google Cloud (Vertex AI, con la cuenta
+        de servicio del cerebro: BQ_CUENTA y BQ_PROYECTO, cerebro.js), porque son las dos rutas ya probadas; se cambia en la tabla.
+        Sin crédito cuenta como caída toda la cuenta que paga esa ruta, no solo su modelo (iaCuentaFuera_).
+     2. Una consulta suelta de un administrador, sin nada de huéspedes, puede ir a las rutas abiertas solo a consultas, y si la que
+        escribe no llega al mínimo la revisan los supervisores (cerebroabierto.js). Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md)
+     3. Modo mínimo honesto: si nadie contesta, el chat no se queda mudo: Alma lo dice, guarda el pedido (IA_COLA) y lo
         termina sola cuando vuelve (iaColaRetomar, un disparador); el resultado llega a Pendientes como lo de segundo plano.
         Si ya había hecho algo, guarda el turno con sus resultados y sigue desde ahí (iaRetomaGuardar_; IA_RETOMA = 0 lo apaga).
-     Más adelante (el Mac mini): un peldaño local con modelos gratuitos. Gemini no entra (Juan, 3-dic-2026).
+     Más adelante (el Mac mini): una ruta local con modelos gratuitos. Gemini no entra (Juan, 3-dic-2026).
    El límite de uso de la cuenta de Claude (22-dic-2026: un 400 «You have reached your specified API usage limits. You will
    regain access on…»): sube de peldaño como el saldo, se anota una vez (IA_LIMITE, iaLimiteAnotar_) con su fecha de
    regreso, Juan recibe un solo aviso por episodio y la cola espera hasta esa fecha en vez de vencer a las 6 h.
-   Interruptor: 3 fallos del peldaño 1 en 5 min → 10 min directo al peldaño 2 (sin esperar el fallo cada vez).
-   Qué peldaño contestó queda anotado: IA_ESCALERA_HOY (contadores del día y el último desvío) y el robot
-   ia_escalera_estado; ia_escalera_probar prueba el peldaño 2 de verdad. Que nadie llame a api.anthropic.com/v1/messages
+   Interruptor: 3 fallos de la primera ruta en 5 min → 10 min directo a la siguiente (sin esperar el fallo cada vez).
+   El peldaño: 1 = contestó la primera de su lista, 2 = otra, 3 = ninguna. Cuál contestó queda anotado: IA_ESCALERA_HOY (contadores del día y el último desvío) y el robot
+   ia_escalera_estado; ia_escalera_probar prueba Claude por Google de verdad. Que nadie llame a api.anthropic.com/v1/messages
    por fuera de este archivo lo revisa .github/ia-escalera.js (corre en estandares.yml).
    Ajustes (Propiedades del script, todos opcionales): IA_VERTEX_REGION (global de fábrica), IA_VERTEX_MODELOS (JSON
-   { «modelo de Claude»: «modelo en Vertex» } si alguno se llama distinto), IA_RESPALDO = 0 apaga el peldaño 2. */
+   { «modelo de Claude»: «modelo en Vertex» } si alguno se llama distinto), IA_RESPALDO = 0 apaga Claude por Google e
+   IA_ABIERTO = 0 las rutas de modelos abiertos. */
 var IA_URL_ = 'https://api.anthropic.com/v1/messages';
 var IA_FALLOS_N_ = 3, IA_FALLOS_VENTANA_S_ = 300, IA_DESVIO_S_ = 600, IA_CAIDO_S_ = 600, IA_VERTEX_MAL_S_ = 1800;
 var IA_VERTEX_VERSION_ = 'vertex-2023-10-16';
@@ -35,7 +37,61 @@ var IA_COLA_CORTE_MS_ = 31 * 60000;   // más que lo que puede durar cualquier e
 var IA_ESPERA_MAS_ = ' Y de lo que ya tenía en espera: ya vi que me escribiste, así que antes de mandar o cambiar algo, te pregunto.';
 var IA_ESPERA_SOLO_ = 'Ahora mismo mi inteligencia no responde: ni la principal ni la de respaldo. Esto que me dices lo tomo en cuenta para lo que ya tengo en espera: antes de mandar o cambiar algo, te pregunto. Si es un pedido nuevo, pídemelo completo más tarde.';
 var IA_NO_PUDE_ = 'No pude procesarlo ahora. Intenta de nuevo en un momento.';
-var IA_ULTIMO_ = null;   // { peldano, codigo } de la última llamada de esta ejecución (lo leen el chat y el robot)
+var IA_ULTIMO_ = null;   // { peldano, codigo, ruta, fallaron: [rutas] } de la última llamada de esta ejecución (lo leen el chat y el robot)
+
+/* ── LAS RUTAS (una sola tabla) ── Mover, abrir o cerrar una ruta es cambiar su fila, con un PR; el código de abajo no nombra a ninguna.
+   Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md)
+   · habla: 'claude' (la API de Mensajes) o 'abierto' (la de OpenAI; iaAbiertoCuerpo_ traduce). corre: dónde. cuenta: quién la paga.
+   · modelo: el nombre corto en CHICO_NUBE_MODELOS_; sin él, el que pide cada función (modeloDe_).
+   · datos: qué puede ver, por la protección que tiene esa ruta y no por la marca. 'consulta' = consultas de administradores sin nada de
+     huéspedes; 'todo' = también huéspedes, envíos y pagos. Una ruta nueva nace en 'consulta'; pasa a 'todo' solo cuando Juan la activa,
+     después del examen, y lo dice en «activada» (sin eso no cuenta: iaRutaVe_).
+   · examen: { función: puntaje de 0 a 100 en el examen propio }, con las funciones del Modelo Alma. Con puntaje, manda contra el mínimo
+     de esa función, también para Claude. Sin él, solo cuenta como que llega la que ya hace hoy ese trabajo (probada).
+   · precio: US$ por millón de tokens [entrada, salida]; sin él, el de precioIA_. ajuste: la propiedad que la apaga con 0. */
+var IA_RUTAS_ = [
+  { id: 'claude-directo', habla: 'claude', corre: 'anthropic', cuenta: 'anthropic', datos: 'todo', activada: 'la de siempre', probada: true },
+  { id: 'claude-google', habla: 'claude', corre: 'google', cuenta: 'google', datos: 'todo', activada: 'Juan, 3-dic-2026', probada: true, ajuste: 'IA_RESPALDO' },
+  { id: 'deepseek-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'deepseek', datos: 'consulta', precio: [0.3, 1.2], ajuste: 'IA_ABIERTO' },
+  { id: 'gemma-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'gemma', datos: 'consulta', precio: [0.3, 1.2], ajuste: 'IA_ABIERTO' }
+];
+var IA_CUENTA_S_ = 600;   // cuánto se deja descansar una cuenta sin crédito antes de volver a probarla
+
+/* ¿Puede ver esos datos? Todo lo que no diga 'consulta' se trata como si trajera huéspedes. */
+function iaRutaVe_(r, datos) { return r.datos === 'todo' && !!r.activada || datos === 'consulta' && r.datos === 'consulta'; }
+/* El mínimo de una función: el del Modelo Alma (modeloalma.js). null si no se sabe; entonces ningún examen alcanza. */
+function iaMinimo_(funcion) {
+  var F = typeof MODELO_ALMA_FUNCIONES_ !== 'undefined' && MODELO_ALMA_FUNCIONES_, m = F && funcion && F[funcion] ? F[funcion].minimo : null;
+  return typeof m === 'number' && isFinite(m) ? m : null;
+}
+function iaRutaAlcanza_(r, funcion) {
+  var n = r.examen && funcion ? r.examen[funcion] : null, m = iaMinimo_(funcion);
+  return typeof n === 'number' ? m !== null && n >= m : !!r.probada;
+}
+function iaRutaModelo_(r, modelo) { return r.modelo ? CHICO_NUBE_MODELOS_[r.modelo] : modelo; }
+/* US$ por millón, con 3 de entrada por 1 de salida, como el Modelo Alma. */
+function iaRutaCosto_(r, modelo) { var p = r.precio || (typeof precioIA_ === 'function' ? precioIA_(iaRutaModelo_(r, modelo)) : [0, 0]); return (3 * p[0] + p[1]) / 4; }
+/* EL ORDEN: las que pueden ver esos datos; primero las que llegan al mínimo de la función; luego la más barata; si empatan, la tabla. */
+function iaRutas_(funcion, datos, modelo) {
+  var L = IA_RUTAS_.filter(function (r) { return iaRutaVe_(r, datos) && !(r.ajuste && iaAjuste_(r.ajuste) === '0'); });
+  var varios = L.some(function (r) { return r.modelo !== L[0].modelo; });
+  return L.map(function (r, i) { return { r: r, i: i, a: iaRutaAlcanza_(r, funcion) ? 0 : 1, c: varios ? iaRutaCosto_(r, modelo) : 0 }; })
+    .sort(function (x, y) { return x.a - y.a || x.c - y.c || x.i - y.i; }).map(function (x) { return x.r; });
+}
+function iaAjuste_(k) { try { return PropertiesService.getScriptProperties().getProperty(k); } catch (e) { return null; } }
+/* ¿La cuenta se quedó sin crédito? (no un límite por minuto, que es de un modelo y pasa solo). */
+function iaSinCredito_(codigo, texto) {
+  codigo = Number(codigo) || 0;
+  return codigo === 402 || !!iaLimiteLeer_(codigo, texto) || (codigo === 400 || codigo === 403) && /credit balance|billing|saldo/i.test(String(texto || ''));
+}
+/* → true si esta respuesta dejó la cuenta fuera: descansan todas las rutas que paga. */
+function iaCuentaFuera_(r, codigo, texto) {
+  if (!iaSinCredito_(codigo, texto)) return false;
+  var c = iaCache_(); if (c) c.put('ia_cuenta_' + r.cuenta, '1', IA_CUENTA_S_);
+  return true;
+}
+function iaRutaEnPausa_(r) { var c = iaCache_(); return iaDesviado_(r.id) || !!(c && c.get('ia_cuenta_' + r.cuenta)); }
+function iaRutaVolvio_(r) { var c = iaCache_(); if (c) { c.remove('ia_desvio_' + r.id); c.remove('ia_cuenta_' + r.cuenta); } }
 
 /* ¿Este fallo del peldaño 1 se arregla subiendo al 2? Sí: sin red (0), la llave (401, 403), el límite (429), Anthropic
    caído o saturado (5xx, 529), el saldo (400 que habla de crédito o cobro) y el límite de uso de la cuenta (iaLimiteLeer_). No: un pedido mal armado (400, 404, 413):
@@ -104,20 +160,21 @@ function iaLimiteFin_(t0) {
   } catch (e) { console.error('iaLimiteFin_: ' + e); }
 }
 function iaCache_() { try { return CacheService.getScriptCache(); } catch (e) { return null; } }
-function iaDesviado_() { var c = iaCache_(); return !!(c && c.get('ia_desvio')); }
+/* ruta: la primera de la tabla de fábrica. */
+function iaDesviado_(ruta) { var c = iaCache_(); return !!(c && c.get('ia_desvio_' + (ruta || IA_RUTAS_[0].id))); }
 function iaCaido_() { var c = iaCache_(); return !!(c && c.get('ia_caido')); }
 function iaRespaldoPrendido_() { try { return PropertiesService.getScriptProperties().getProperty('IA_RESPALDO') !== '0'; } catch (e) { return true; } }
 
-/* Un fallo del peldaño 1: a la tercera en 5 min se prende el desvío (10 min directo al 2). */
-function iaFalloAnotar_(codigo) {
+/* Un fallo de la ruta que iba primero: a la tercera en 5 min se prende su desvío (10 min directo a la siguiente). */
+function iaFalloAnotar_(codigo, ruta) {
   var c = iaCache_(); if (!c) return;
-  var ahora = Date.now(), l = []; try { l = JSON.parse(c.get('ia_fallos') || '[]'); } catch (e) {}
+  var ahora = Date.now(), l = []; try { l = JSON.parse(c.get('ia_fallos_' + ruta) || '[]'); } catch (e) {}
   l = l.filter(function (t) { return ahora - t < IA_FALLOS_VENTANA_S_ * 1000; }); l.push(ahora);
-  c.put('ia_fallos', JSON.stringify(l.slice(-10)), IA_FALLOS_VENTANA_S_);
-  if (l.length >= IA_FALLOS_N_ && !c.get('ia_desvio')) {
-    c.put('ia_desvio', String(ahora + IA_DESVIO_S_ * 1000), IA_DESVIO_S_);
-    iaHoy_(function (h) { h.desvios++; h.ultimo_desvio = { t: new Date(ahora).toISOString(), codigo: Number(codigo) || 0 }; });
-    console.log('Escalera de la IA: ' + l.length + ' fallos de Claude directo en 5 min (' + codigo + '): 10 min por Google Cloud');
+  c.put('ia_fallos_' + ruta, JSON.stringify(l.slice(-10)), IA_FALLOS_VENTANA_S_);
+  if (l.length >= IA_FALLOS_N_ && !iaDesviado_(ruta)) {
+    c.put('ia_desvio_' + ruta, String(ahora + IA_DESVIO_S_ * 1000), IA_DESVIO_S_);
+    iaHoy_(function (h) { h.desvios++; h.ultimo_desvio = { t: new Date(ahora).toISOString(), codigo: Number(codigo) || 0, ruta: ruta }; });
+    console.log('Escalera de la IA: ' + l.length + ' fallos de ' + ruta + ' en 5 min (' + codigo + '): 10 min por la siguiente ruta');
   }
 }
 
@@ -168,9 +225,9 @@ function iaCuerpoVertex_(cuerpo) {
   return c;
 }
 /* Lo que devuelve la escalera: lo mismo que lee el código de siempre (getResponseCode, getContentText), más el peldaño. */
-function iaRespuesta_(codigo, texto, peldano) {
-  IA_ULTIMO_ = { peldano: peldano, codigo: codigo };
-  return { peldano: peldano, getResponseCode: function () { return codigo; }, getContentText: function () { return texto; } };
+function iaRespuesta_(codigo, texto, peldano, ruta, fallaron) {
+  IA_ULTIMO_ = { peldano: peldano, codigo: codigo, ruta: ruta || '', fallaron: fallaron || [] };
+  return { peldano: peldano, ruta: ruta || '', getResponseCode: function () { return codigo; }, getContentText: function () { return texto; } };
 }
 function iaErrorCupo_(e) {
   var m = String((e && e.message) || e || '');
@@ -179,17 +236,80 @@ function iaErrorCupo_(e) {
   /* Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
 }
 
-/* Peldaño 1. → { codigo, texto } (codigo 0 = sin red). La reserva del cupo no es un fallo de Claude: se lanza como antes. */
-function iaDirecto_(cuerpo, opc) {
-  var h = { 'x-api-key': PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), 'anthropic-version': '2023-06-01' };
-  if (opc.beta) h['anthropic-beta'] = opc.beta;
-  var t0 = Date.now();
+/* La petición de una ruta, o null si no está configurada o si ese pedido no se puede traducir. cuerpo: el de la API de Claude. */
+function iaPeticion_(r, cuerpo, opc) {
+  opc = opc || {};
+  var pet = function (url, h, x) { return { url: url, method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: h, payload: JSON.stringify(x) }; };
+  if (r.corre === 'anthropic') {
+    var h = { 'x-api-key': PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), 'anthropic-version': '2023-06-01' };
+    if (opc.beta) h['anthropic-beta'] = opc.beta;
+    return pet(IA_URL_, h, cuerpo);
+  }
+  if (r.habla === 'claude') {
+    var cv = iaVertexConfig_(); if (!cv) return null;
+    var hv = { Authorization: 'Bearer ' + cerToken_(cv) }, beta = String(opc.beta || '').split(',').filter(function (b) { return b && !/server-side-fallback/.test(b); }).join(',');
+    if (beta) hv['anthropic-beta'] = beta;
+    return pet(iaUrlVertex_(cv, cuerpo.model), hv, iaCuerpoVertex_(cuerpo));
+  }
+  var c = null; try { c = cerConfig_(); } catch (e) {}
+  var x = c && iaAbiertoCuerpo_(cuerpo, iaRutaModelo_(r)); if (!x) return null;
+  return pet(chicoNubeUrl_(c, chicoNubeRegion_()), { Authorization: 'Bearer ' + cerToken_(c) }, x);
+}
+/* Lo que contestó una ruta, siempre con la forma de la API de Claude. → { codigo, texto } */
+function iaLeer_(r, resp) {
+  var o = { codigo: resp.getResponseCode(), texto: resp.getContentText() };
+  return r.habla === 'abierto' && o.codigo === 200 ? iaAbiertoRespuesta_(o.texto) : o;
+}
+function iaTextoDe_(c) { return typeof c === 'string' ? c : (c || []).filter(function (b) { return b && b.type === 'text'; }).map(function (b) { return b.text; }).join('\n'); }
+/* El cuerpo de Claude, para un modelo abierto. null si trae algo que no se puede pasar (una foto, un documento, una herramienta del
+   servidor, una forma de salida): esa ruta no sirve para ese pedido. El system va dentro del primer mensaje: con herramientas, Google
+   avisa que DeepSeek rinde peor si va aparte. */
+function iaAbiertoCuerpo_(cuerpo, modelo) {
+  var msgs = [], sirve = !(cuerpo.output_config && cuerpo.output_config.format), sys = iaTextoDe_(cuerpo.system);
+  (cuerpo.messages || []).forEach(function (m) {
+    var B = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : m.content || [], usos = [], texto = iaTextoDe_(B);
+    B.forEach(function (b) {
+      if (b.type === 'tool_use') usos.push({ id: b.id, type: 'function', function: { name: b.name, arguments: JSON.stringify(b.input || {}) } });
+      else if (b.type === 'tool_result') {
+        if (Array.isArray(b.content) && b.content.some(function (x) { return x.type !== 'text'; })) sirve = false;
+        msgs.push({ role: 'tool', tool_call_id: b.tool_use_id, content: iaTextoDe_(b.content) });
+      } else if (!/^(text|thinking|redacted_thinking)$/.test(b.type)) sirve = false;
+    });
+    if (usos.length) msgs.push({ role: 'assistant', content: texto, tool_calls: usos }); else if (texto) msgs.push({ role: m.role, content: texto });
+  });
+  var T = typeof agHerrCompletas_ === 'function' ? agHerrCompletas_(cuerpo.tools) : cuerpo.tools || [];
+  if (!sirve || T.some(function (t) { return !t.input_schema; })) return null;
+  if (sys) { if (msgs[0] && msgs[0].role === 'user') msgs[0].content = sys + '\n\n' + msgs[0].content; else msgs.unshift({ role: 'user', content: sys }); }
+  var x = { model: modelo, max_tokens: cuerpo.max_tokens, temperature: typeof cuerpo.temperature === 'number' ? cuerpo.temperature : 0.2, messages: msgs, chat_template_kwargs: { enable_thinking: false, thinking: false } };
+  if (T.length) x.tools = T.map(function (t) { return { type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }; });
+  var e = cuerpo.tool_choice; if (T.length && e) x.tool_choice = e.type === 'tool' ? { type: 'function', function: { name: e.name } } : e.type === 'any' ? 'required' : e.type;
+  return x;
+}
+/* Y de vuelta. Una respuesta sin mensaje, o con una herramienta a medio escribir, cuenta como fallo: sigue la próxima ruta. */
+function iaAbiertoRespuesta_(texto) {
   try {
-    var r = uf_(IA_URL_, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: h, payload: JSON.stringify(cuerpo) }, opc.canal);
-    var out = { codigo: r.getResponseCode(), texto: r.getContentText() }, lim = iaLimiteLeer_(out.codigo, out.texto);
-    if (lim) iaLimiteAnotar_(lim.vuelve); else if (out.codigo === 200) iaLimiteFin_(t0);
-    return out;
-  } catch (e) { if (iaErrorCupo_(e)) throw e; return { codigo: 0, texto: JSON.stringify({ error: { message: 'Claude directo no respondió: ' + String(e).slice(0, 160) } }) }; }
+    var j = JSON.parse(texto), c = j.choices[0], u = j.usage || {}, t = String(c.message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    var usos = (c.message.tool_calls || []).map(function (x) {
+      var inp = JSON.parse(x.function.arguments || '{}'); if (!inp || typeof inp !== 'object') throw new Error('entrada');
+      return { type: 'tool_use', id: x.id, name: x.function.name, input: inp };
+    });
+    if (!t && !usos.length) throw new Error('vacía');
+    return { codigo: 200, texto: JSON.stringify({ type: 'message', role: 'assistant', model: j.model, content: (t ? [{ type: 'text', text: t }] : []).concat(usos),
+      stop_reason: usos.length ? 'tool_use' : c.finish_reason === 'length' ? 'max_tokens' : 'end_turn', usage: { input_tokens: Number(u.prompt_tokens) || 0, output_tokens: Number(u.completion_tokens) || 0 } }) };
+  } catch (e) { return { codigo: 502, texto: JSON.stringify({ error: { message: 'El modelo abierto no contestó algo que se pueda usar.' } }) }; }
+}
+
+/* Claude directo. → { codigo, texto } (codigo 0 = sin red). La reserva del cupo no es un fallo de la ruta: se lanza como antes. */
+function iaDirecto_(cuerpo, opc) {
+  var t0 = Date.now();
+  var out = iaPedir_({ id: 'claude-directo', habla: 'claude', corre: 'anthropic' }, cuerpo, opc), lim = iaLimiteLeer_(out.codigo, out.texto);
+  if (lim) iaLimiteAnotar_(lim.vuelve); else if (out.codigo === 200) iaLimiteFin_(t0);
+  return out;
+}
+function iaPedir_(r, cuerpo, opc) {
+  var x = iaPeticion_(r, cuerpo, opc); if (!x) return null;
+  try { return iaLeer_(r, uf_(x.url, x, opc.canal || (r.corre === 'anthropic' ? undefined : cupoCanalDe_(IA_URL_)))); }
+  catch (e) { if (iaErrorCupo_(e)) throw e; return { codigo: 0, texto: JSON.stringify({ error: { message: r.id + ' no respondió: ' + String(e).slice(0, 160) } }) }; }
 }
 /* Contar tokens con el contador de la API (count_tokens: gratis, no responde nada; dialecto.js). Solo Claude directo: no
    es una respuesta, no sube la escalera. → el número de tokens de entrada, o -1 si no se pudo. */
@@ -201,19 +321,13 @@ function iaContarTokens_(cuerpo) {
     return Number((JSON.parse(r.getContentText()) || {}).input_tokens) || 0;
   } catch (e) { if (iaErrorCupo_(e)) throw e; return -1; }
 }
-/* Peldaño 2. → { codigo, texto }. 403 o 404 (Claude no activado en el proyecto, sin permiso): 30 min sin intentarlo. */
-function iaVertex_(c, cuerpo, opc) {
+/* Claude por Google. → { codigo, texto }, o null sin configurar. 403 o 404 (Claude no activado en el proyecto, sin permiso): 30 min sin intentarlo. */
+function iaVertex_(cuerpo, opc) {
   var vc = iaCache_();
-  if (vc && vc.get('ia_vertex_mal') && !opc.forzar) return { codigo: 503, texto: JSON.stringify({ error: { message: 'El respaldo de Google no está disponible: ' + vc.get('ia_vertex_mal') } }) };
-  var h = { Authorization: 'Bearer ' + cerToken_(c) };
-  var beta = String(opc.beta || '').split(',').filter(function (b) { return b && !/server-side-fallback/.test(b); }).join(',');
-  if (beta) h['anthropic-beta'] = beta;
-  try {
-    var r = uf_(iaUrlVertex_(c, cuerpo.model), { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: h, payload: JSON.stringify(iaCuerpoVertex_(cuerpo)) }, opc.canal || cupoCanalDe_(IA_URL_));
-    var codigo = r.getResponseCode(), texto = r.getContentText();
-    if ((codigo === 403 || codigo === 404) && vc) vc.put('ia_vertex_mal', codigo + ' ' + String(texto).replace(/\s+/g, ' ').slice(0, 140), IA_VERTEX_MAL_S_);
-    return { codigo: codigo, texto: texto };
-  } catch (e) { if (iaErrorCupo_(e)) throw e; return { codigo: 0, texto: JSON.stringify({ error: { message: 'El respaldo de Google no respondió: ' + String(e).slice(0, 160) } }) }; }
+  if (vc && vc.get('ia_vertex_mal') && !opc.forzar) return iaVertexConfig_() && { codigo: 503, texto: JSON.stringify({ error: { message: 'El respaldo de Google no está disponible: ' + vc.get('ia_vertex_mal') } }) };
+  var o = iaPedir_({ id: 'claude-google', habla: 'claude', corre: 'google' }, cuerpo, opc);
+  if (o && (o.codigo === 403 || o.codigo === 404) && vc) vc.put('ia_vertex_mal', o.codigo + ' ' + String(o.texto).replace(/\s+/g, ' ').slice(0, 140), IA_VERTEX_MAL_S_);
+  return o;
 }
 
 /* ── Nunca un texto vacío a la API (Juan, 8-dic-2026, «Alma no me contestó») ──
@@ -297,57 +411,51 @@ function iaRetiradoAvisar_(viejo, nuevo) {
     l = leer(); l[viejo] = { t: ahora, avisado: true }; p.setProperty('IA_MODELO_RETIRADO', JSON.stringify(l));
   } catch (e) { console.error('iaRetiradoAvisar_: ' + e); }
 }
+/* opc.funcion (una del Modelo Alma) y opc.datos ('consulta' o 'todo') deciden las rutas; quien no los dice va como si trajera huéspedes. */
 function iaMensajes_(cuerpo, opc) {
   opc = opc || {};
   cuerpo = iaCuerpoLimpio_(cuerpo);
   if (cuerpo && IA_RETIRADOS_[cuerpo.model]) return iaConEquivalente_(cuerpo, opc, IA_RETIRADOS_[cuerpo.model]);
-  var desvio = iaDesviado_(), r1 = null;
-  if (!desvio) {
-    r1 = iaDirecto_(cuerpo, opc);
-    var eq = iaRetirado_(r1.codigo, r1.texto, cuerpo.model); if (eq) return iaConEquivalente_(cuerpo, opc, eq);
-    if (r1.codigo === 200 || !iaCaeAlRespaldo_(r1.codigo, r1.texto)) return iaRespuesta_(r1.codigo, r1.texto, 1);
-    iaFalloAnotar_(r1.codigo);
-    iaHoy_(function (h) { h.directo_mal++; });
-    console.error('Escalera de la IA: Claude directo ' + r1.codigo + ': ' + String(r1.texto).slice(0, 200));
-  }
-  var c = iaVertexConfig_(), r2 = null;
-  if (c) {
-    r2 = iaVertex_(c, cuerpo, opc);
-    if (r2.codigo === 200) { iaHoy_(function (h) { h.respaldo_ok++; }); return iaRespuesta_(200, r2.texto, 2); }
-    iaHoy_(function (h) { h.respaldo_mal++; });
-    console.error('Escalera de la IA: respaldo de Google ' + r2.codigo + ': ' + String(r2.texto).slice(0, 200));
-  }
-  /* En pleno desvío y sin respaldo: Claude directo otra vez (puede haber vuelto). */
-  if (desvio) {
-    r1 = iaDirecto_(cuerpo, opc);
-    var eqD = iaRetirado_(r1.codigo, r1.texto, cuerpo.model); if (eqD) return iaConEquivalente_(cuerpo, opc, eqD);
-    if (r1.codigo === 200 || !iaCaeAlRespaldo_(r1.codigo, r1.texto)) { var vc = iaCache_(); if (r1.codigo === 200 && vc) vc.remove('ia_desvio'); return iaRespuesta_(r1.codigo, r1.texto, 1); }
+  var L = iaRutas_(opc.funcion, opc.datos, cuerpo.model), pausa = L.filter(iaRutaEnPausa_), vivas = L.filter(function (r) { return pausa.indexOf(r) < 0; });
+  var orden = vivas.concat(pausa), sinCuenta = {}, fallaron = [], malo = null;   // las que estaban en pausa, al final: pueden haber vuelto
+  for (var i = 0; i < orden.length; i++) {
+    var r = orden[i]; if (sinCuenta[r.cuenta]) { fallaron.push(r.id); continue; }
+    var x = r.corre === 'anthropic' ? iaDirecto_(cuerpo, opc) : r.habla === 'claude' ? iaVertex_(cuerpo, opc) : iaPedir_(r, cuerpo, opc);
+    if (!x) continue;   // sin configurar, o ese pedido no se le puede pasar
+    var eq = r.corre === 'anthropic' ? iaRetirado_(x.codigo, x.texto, cuerpo.model) : ''; if (eq) return iaConEquivalente_(cuerpo, opc, eq);
+    if (x.codigo === 200) {
+      if (pausa.indexOf(r) >= 0) iaRutaVolvio_(r);
+      if (r !== L[0]) iaHoy_(function (h) { h.respaldo_ok++; });
+      return iaRespuesta_(200, x.texto, r === L[0] ? 1 : 2, r.id);
+    }
+    /* El pedido está escrito para la API de Claude: si ella dice que está mal armado, lo está, y otra ruta no lo arregla. */
+    if (r.corre === 'anthropic' && !iaCaeAlRespaldo_(x.codigo, x.texto)) return iaRespuesta_(x.codigo, x.texto, r === L[0] ? 1 : 2, r.id);
+    fallaron.push(r.id); if (!malo || r.corre === 'anthropic') malo = x;   // el error que se devuelve: el de la API para la que está escrito
+    if (iaCuentaFuera_(r, x.codigo, x.texto)) sinCuenta[r.cuenta] = true;
+    if (r === vivas[0]) iaFalloAnotar_(x.codigo, r.id);
+    iaHoy_(function (h) { h[r === L[0] ? 'directo_mal' : 'respaldo_mal']++; });
+    console.error('Escalera de la IA: ' + r.id + ' ' + x.codigo + ': ' + String(x.texto).slice(0, 200));
   }
   var cc = iaCache_(); if (cc) cc.put('ia_caido', '1', IA_CAIDO_S_);
   iaHoy_(function (h) { h.sin_cerebro++; });
-  var malo = r1 || r2;
-  return iaRespuesta_(malo.codigo || 503, malo.texto, 3);
+  return iaRespuesta_((malo && malo.codigo) || 503, malo ? malo.texto : '{}', 3, '', fallaron);
 }
 
-/* Varios pedidos a la vez (el Consejo de expertos, consejo.js; Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)): el peldaño 1 va en paralelo (fetchAll, una
-   sola espera para todos); el que no sale bien y debe subir sube solo, por la escalera de siempre (iaMensajes_). En desvío
-   o con un solo pedido, cada uno va por iaMensajes_. → un arreglo de respuestas como las de iaMensajes_, en el mismo orden. */
+/* Varios pedidos a la vez (el Consejo de expertos, consejo.js; Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)): la primera ruta va en
+   paralelo (fetchAll, una sola espera para todos); el que no sale bien y debe subir sube solo, por la escalera de siempre (iaMensajes_).
+   Con esa ruta en pausa o con un solo pedido, cada uno va por iaMensajes_. → un arreglo de respuestas como las de iaMensajes_, en el mismo orden. */
 function iaMensajesVarios_(cuerpos, opc) {
   opc = opc || {};
-  var L = (cuerpos || []).map(iaCuerpoLimpio_);
-  if (L.length < 2 || iaDesviado_()) return L.map(function (c) { return iaMensajes_(c, opc); });
-  var h = { 'x-api-key': PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), 'anthropic-version': '2023-06-01' };
-  if (opc.beta) h['anthropic-beta'] = opc.beta;
-  var rs = null;
-  try {
-    rs = ufAll_(L.map(function (c) { return { url: IA_URL_, method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: h, payload: JSON.stringify(c) }; }), opc.canal);
-  } catch (e) { if (iaErrorCupo_(e)) throw e; rs = null; }
+  var L = (cuerpos || []).map(iaCuerpoLimpio_), solo = function (c) { return iaMensajes_(c, opc); };
+  var ruta = L.length > 1 ? iaRutas_(opc.funcion, opc.datos, L[0].model)[0] : null; if (!ruta || iaRutaEnPausa_(ruta)) return L.map(solo);
+  var P = L.map(function (c) { return iaPeticion_(ruta, c, opc); }); if (P.some(function (x) { return !x; })) return L.map(solo);
+  var rs = null; try { rs = ufAll_(P, opc.canal); } catch (e) { if (iaErrorCupo_(e)) throw e; rs = null; }
   return L.map(function (c, i) {
-    var r = rs && rs[i], cod = r ? r.getResponseCode() : 0, tx = r ? r.getContentText() : '';
-    if (r && iaRetirado_(cod, tx, c.model)) return iaMensajes_(c, opc);   // el modelo se retiró: con su equivalente
-    if (r && (cod === 200 || !iaCaeAlRespaldo_(cod, tx))) return iaRespuesta_(cod, tx, 1);
-    if (r) { iaFalloAnotar_(cod); iaHoy_(function (x) { x.directo_mal++; }); }
-    return iaMensajes_(c, opc);
+    var x = rs && rs[i] ? iaLeer_(ruta, rs[i]) : null;
+    if (!x || iaRetirado_(x.codigo, x.texto, c.model)) return solo(c);   // el modelo se retiró: con su equivalente
+    if (x.codigo === 200 || (ruta.corre === 'anthropic' && !iaCaeAlRespaldo_(x.codigo, x.texto))) return iaRespuesta_(x.codigo, x.texto, 1, ruta.id);
+    iaFalloAnotar_(x.codigo, ruta.id); iaCuentaFuera_(ruta, x.codigo, x.texto); iaHoy_(function (h) { h.directo_mal++; });
+    return solo(c);
   });
 }
 
@@ -360,7 +468,7 @@ function iaMensajesVarios_(cuerpos, opc) {
    de envíos: se guardan las palabras de Juan de ese turno, no lo que escribió la voz. */
 function iaSinCerebro_(adm, ctx, msgs, est) {
   /* Antes de la cola, el cerebro de respaldo (cerebroabierto.js): si pasa sus revisiones, esa es la respuesta; si solo se pudo comprobar
-     una parte, va esa parte y el pedido entero espera igual. Decisión 185 (docs/decisiones/185-cerebro-de-respaldo-con-supervisores.md) */
+     una parte, va esa parte y el pedido entero espera igual. Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md) */
   var ab = typeof abiertoTurno_ === 'function' ? abiertoTurno_(adm, ctx, msgs) : { estado: 'no' };
   if (ab.estado === 'pasa') { ctx.abierto = true; return ab.texto; }
   return (ab.estado === 'parcial' ? ab.texto + '\n\n' : '') + iaALaCola_(adm, ctx, msgs, est);
@@ -664,6 +772,14 @@ function iaColaDevolver_(it) {
 }
 
 /* ── Robot ── */
+/* El orden de hoy por función, con y sin datos de huéspedes («*»: no llega al mínimo, va con supervisores donde los hay), y qué descansa. */
+function iaRutasEstado_() {
+  var orden = {}, m = typeof modeloDe_ === 'function' ? modeloDe_('chat', CFG.MODELO_REDACTOR) : '';
+  Object.keys(typeof MODELO_ALMA_FUNCIONES_ !== 'undefined' ? MODELO_ALMA_FUNCIONES_ : {}).forEach(function (f) {
+    orden[f] = {}; ['consulta', 'todo'].forEach(function (d) { orden[f][d] = iaRutas_(f, d, m).map(function (r) { return r.id + (iaRutaAlcanza_(r, f) ? '' : '*'); }); });
+  });
+  return { orden: orden, en_pausa: IA_RUTAS_.filter(iaRutaEnPausa_).map(function (r) { return r.id; }) };
+}
 function iaEscaleraEstado_() {
   var c = iaCache_(), cola = []; try { cola = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) {}
   var v = iaVertexConfig_(), l = iaLimiteActivo_();
@@ -671,7 +787,7 @@ function iaEscaleraEstado_() {
     limite: l ? { visto_desde: new Date(l.desde).toISOString(), vuelve: l.vuelve ? new Date(l.vuelve).toISOString() : '', avisado: !!l.avisado } : null,
     desvio_activo: iaDesviado_(), sin_cerebro: iaCaido_(), hoy: iaHoy_() || {},
     respaldo: { configurado: !!v, region: v ? v.iaRegion : '', apagado: !iaRespaldoPrendido_(), pausa: (c && c.get('ia_vertex_mal')) || '' },
-    abierto: typeof abiertoEstado_ === 'function' ? abiertoEstado_() : null,
+    rutas: iaRutasEstado_(), abierto: typeof abiertoEstado_ === 'function' ? abiertoEstado_() : null,
     cola: cola.length };
 }
 /* Prueba el peldaño 2 de verdad (sin pasar por el 1). b.modelo opcional (el barato de fábrica). Sin textos de la cuenta. */
@@ -680,7 +796,7 @@ function iaEscaleraProbar_(b) {
   var c = iaVertexConfig_();
   if (!c) return { ok: false, error: iaRespaldoPrendido_() ? 'Falta la cuenta de servicio del cerebro (BQ_CUENTA y BQ_PROYECTO).' : 'El respaldo está apagado (IA_RESPALDO = 0).' };
   var modelo = /^claude-[a-z0-9.-]{3,60}$/.test(String(b.modelo || '')) ? String(b.modelo) : CFG.MODELO_CLASIFICADOR, t0 = Date.now();
-  var r = iaVertex_(c, { model: modelo, max_tokens: 20, messages: [{ role: 'user', content: 'Responde solo: listo' }] }, { forzar: true });
+  var r = iaVertex_({ model: modelo, max_tokens: 20, messages: [{ role: 'user', content: 'Responde solo: listo' }] }, { forzar: true });
   var j = {}; try { j = JSON.parse(r.texto) || {}; } catch (e) {}
   if (r.codigo === 200) { var vc = iaCache_(); if (vc) vc.remove('ia_vertex_mal'); }
   return { ok: r.codigo === 200, codigo: r.codigo, modelo_vertex: iaModeloVertex_(modelo), region: c.iaRegion, ms: Date.now() - t0,

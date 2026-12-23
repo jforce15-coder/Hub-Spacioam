@@ -925,6 +925,7 @@ function vozInicio_(b) {
       else if (cr) { ficha += '\n\n' + cr.bloque; paraRapida += '\n\n' + cr.bloque; }
       pasos.jornada = Date.now() - t1;
       if (admI && sigue('memoria')) ficha += mide('memoria', function () { return mfBloque_(admI); });   // memoria fresca: las últimas 5 llamadas del principal (memoriafresca.js)
+      if (admI) { try { ficha += mide('pedidos', function () { return complFicha_(admI); }); } catch (e) { console.error('complFicha_: ' + e); } }   // sus últimos pedidos por detrás, de la caché. Decisión 170 (docs/decisiones/170-las-conversaciones-se-hablan.md)
       if (admI && typeof amanoFicha_ === 'function' && sigue('amano')) { try { var am = mide('amano', function () { return amanoFicha_(admI); }); ficha += am; paraRapida += am || ''; } catch (e) { console.error('amanoFicha_: ' + e); } }   // A la mano: lo cercano, ya preparado (amano.js)
       if (admI && typeof fluidaFichaGuardar_ === 'function') fluidaFichaGuardar_(admI, paraRapida);   // solo la caché: la lee cada turno de calleRapida
     } catch (e) { console.error('contextoReciente_: ' + e); }
@@ -1123,7 +1124,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   }
   /* A la mano (amano.js, 21-nov-2026): un pedido de leer limpieza, socio o reserva con paquete listo se contesta con él,
      sin la IA (~1 s en vez de ~27 s). La voz casi nunca llama a a_mano: el atajo vive aquí, donde sí llegan los pedidos. */
-  var at = null; try { at = typeof amanoAtajo_ === 'function' ? amanoAtajo_(adm, pedido, b.conv_id) : null; } catch (e) { console.error('amanoAtajo_: ' + e); }
+  var at = null; try { at = typeof amanoAtajo_ === 'function' && !complPuede_(adm, pedido) ? amanoAtajo_(adm, pedido, b.conv_id) : null; } catch (e) { console.error('amanoAtajo_: ' + e); }
   if (at) {
     AGENTE_APP_ = false;
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', at.corto + ' (' + at.de + ')'); } catch (e) {}
@@ -1131,7 +1132,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
     return { ok: true, a_la_mano: true, resultado: at.resultado, regla: at.regla };
   }
   /* «¿Alguna noticia?» mientras algo sigue por detrás (o el mismo pedido otra vez): su estado, sin otro trabajo (segundoplano.js). */
-  var spE = null; try { spE = spEstado_(adm, pedido); } catch (e) { console.error('spEstado_: ' + e); }
+  var spE = null; try { spE = spEstado_(adm, pedido, !AGENTE_APP_); } catch (e) { console.error('spEstado_: ' + e); }
   if (spE) {
     AGENTE_APP_ = false; VOZ_MS_.via = 'estado de segundo plano';
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', spE.hablar); } catch (e) {}
@@ -1365,7 +1366,7 @@ function vozEnvioFallo_(adm, r, pedido, orbs) {
    sin el parámetro (encargo después, vigilancias: pedidos que Juan dejó antes) sigue como siempre. */
 function vozSecEncolar_(tel, pedido, conf, envio, juan) {
   var admE = null; try { admE = adminPorTel_(tel); } catch (e) {}
-  var orb = ''; try { if (admE) orb = orbitaEmpieza_(admE.email, pedido, 'segundo_plano', 'En fila'); } catch (e) {}   // su anillo en el inicio (orbita.js)
+  var orb = ''; try { if (admE) orb = orbitaEmpieza_(admE.email, pedido, 'segundo_plano', 'En fila', '', '', juan !== undefined ? 'llamada' : ''); } catch (e) {}   // su anillo en el inicio (orbita.js)
   var soltar = candadoTomar_(10000, { usuario: true, lanzar: true });   // retomar.js: el del script lo tiene procesarCola con los huéspedes
   try {
     var p = PropertiesService.getScriptProperties(), cola = []; try { cola = JSON.parse(p.getProperty('VOZ_SEC_COLA') || '[]'); } catch (e) {}

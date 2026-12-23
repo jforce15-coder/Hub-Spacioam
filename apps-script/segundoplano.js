@@ -70,6 +70,7 @@ function spSalida_(adm, o) {
   if (r.fallo) tr.fallo = String(r.fallo).slice(0, 120);
   var paso = function (k) { tr.pasos.push(k); };
   try { if (!o.prueba) { orbitaTermina_(adm.email, orbs, r.fallo, r); paso('anillo'); } } catch (e) { paso('anillo falló'); console.error('orbitaTermina_: ' + e); }
+  if (!o.prueba) { try { if (complSobrante_(adm.email, orbs)) paso('complemento de vuelta'); } catch (e) { console.error('complSobrante_: ' + e); } }   // el dato que llegó tarde vuelve como pedido. Decisión 170 (docs/decisiones/170-las-conversaciones-se-hablan.md)
   if (o.tema && !o.prueba) { try { temaSumarResultado_(adm, o.tema, r); paso('tema'); } catch (e) { console.error('temaSumarResultado_: ' + e); } }   // el hilo dice que ya salió (temas.js, #583)
   var texto = spSinMarkdown_((SP_SALIDA_ && SP_SALIDA_.texto) || spConHechas_(r));
   if (!o.prueba && !esAdminPrincipal_(adm)) {   // otro administrador: su WhatsApp, como siempre (voz.js)
@@ -223,11 +224,15 @@ function spEnCurso_(adm) {
   } catch (e) {}
   return l.filter(function (x) { return x && x.estado === 'en_curso' && (x.fuente || 'segundo_plano') === 'segundo_plano' && ahora - Number(x.desde || 0) < ORBITA_VIVO_MS_; });
 }
-function spEstado_(adm, texto) {
+function spEstado_(adm, texto, voz) {   // voz: lo dijo en una llamada que no es de la app (Voice ID, complementos.js)
   if (!adm || !adm.email) return null;
   var pide = spPideEstado_(texto), curso = spEnCurso_(adm);
   var igual = curso.filter(function (x) { return spMismoPedido_(x.pedido || x.texto || '', texto); })[0] || null;
   if (!pide && !igual) return null;
+  if (igual && !pide && typeof complTraeAlgo_ === 'function' && complTraeAlgo_(igual.pedido || igual.texto, texto)) {   // el mismo pedido con un número nuevo: se suma, no se tira (complementos.js, Decisión 170)
+    var sm = complSumar_(adm, igual.id, fluidaPedido_(texto), { juan: fluidaPedido_(texto), voz: voz });
+    return sm.ok ? { hablar: 'Lo sumé a ' + (spNombreCorto_(igual.nombre) ? 'lo de ' + spNombreCorto_(igual.nombre) : 'lo que me pediste') + ', que sigo trabajando. Te aviso apenas esté.', por: 'dato sumado al pedido en proceso' } : null;
+  }
   if (curso.length) {
     var x = igual || curso[curso.length - 1], min = Math.max(1, Math.round((Date.now() - Number(x.desde || Date.now())) / 60000));
     var nom = spNombreCorto_(x.nombre), paso = String(x.paso || '').toLowerCase();

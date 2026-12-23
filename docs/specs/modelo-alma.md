@@ -29,24 +29,27 @@ que se actualice solo y diga qué modelo toca en cada función.
 Los precios salen de OpenRouter. No son una fuente del puntaje, y los de modelos que no son Claude son de referencia.
 
 ## Fórmula
-1. Cada señal se vuelve percentil (0 a 100) entre los **modelos en común**: los que tienen al menos 2 fuentes de esa función. Con
-   menos de 5 en común, la señal no cuenta.
+1. Cada señal va de 0 a 100 por su **distancia real** entre los **modelos en común** (los que tienen al menos 2 fuentes de esa
+   función). La escala va del 10 % más bajo al 10 % más alto, para que uno muy raro no aplaste a los demás. Con menos de 5 en
+   común, la señal no cuenta. No es percentil: agrandaba diferencias mínimas.
 2. Puntaje = promedio de las fuentes por su peso. El peso de la que falta se reparte entre las que hay.
 3. Con menos de 2 fuentes: «sin datos», nunca cero.
 4. Confianza: alta con 80 o más de peso, media con 50 o más, baja con menos; una fuente vieja (21 días sin leerla) baja un escalón.
 5. De los permitidos que llegan a la calidad mínima, no son peores que el de hoy y caben en el tope de costo, el más barato. Si
-   cuestan igual, el de mejor puntaje. Costo: 3 partes de entrada por 1 de salida.
+   cuestan igual, el de mejor puntaje. Costo por token: 3 partes de entrada por 1 de salida.
 
 Las funciones, sus señales, mínimos y topes viven en una sola tabla: `MODELO_ALMA_FUNCIONES_`.
 
 ## Lo que este puntaje no sabe
 - Las fuentes miden casi siempre al esfuerzo más alto y Alma usa el bajo: el resultado real puede ser peor.
-- Los mínimos y los topes son de arranque, elegidos mirando los datos del 23-dic-2026. Los afina la rebanada 2.
-- El precio por palabra no dice cuántas palabras gasta cada modelo.
-- El percentil es contra los mejores: un puntaje bajo no quiere decir que haga mal algo sencillo.
+- Los mínimos y los topes son de arranque, elegidos viendo los datos del 23-dic-2026 y **sin validar**. Los afina la rebanada 2.
+- El costo es por token, no por tarea: no dice cuántos tokens gasta cada modelo. El costo por tarea de agente que mide Arena se
+  muestra (`costo_tarea_agente`), no decide.
+- Si el de hoy sale «sin datos», `comparado_con_hoy` es false: no se sabe si el recomendado es mejor.
+- La escala es contra los mejores: un puntaje bajo no quiere decir que haga mal algo sencillo.
 - Las fuentes no miden a los mismos modelos: uno con 2 fuentes y otro con 3 no se comparan del todo parejo.
 - Ninguna fuente abierta mide la velocidad. «Esperando» se muestra, no puntúa.
-- Un modelo nuevo no aparece hasta que alguien lo suma a la tabla de nombres con un PR.
+- Un modelo nuevo no aparece hasta que alguien lo suma a la tabla de nombres con un PR. El workflow lista los que faltan.
 
 ## Rebanadas siguientes
 2. **Examen propio** con casos de Spacio AM, como en `modelos-nuevos-comparacion.md`, al esfuerzo que usa Alma y con su costo real.

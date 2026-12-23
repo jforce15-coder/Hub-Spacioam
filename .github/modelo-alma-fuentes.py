@@ -5,7 +5,7 @@
 #   Precios: OpenRouter (openrouter.ai). No es una fuente del puntaje.
 # Una fuente que falla o cambia de formato no va en el JSON: el Hub conserva su último dato bueno.
 #   python3 -I .github/modelo-alma-fuentes.py <salida.json>
-import csv, io, json, re, sys, urllib.request
+import csv, datetime, io, json, math, re, sys, urllib.request
 
 ARENA = 'https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/resolve/main/%s/latest-00000-of-00001.parquet'
 CATEGORIAS = ('spanish', 'instruction_following', 'expert', 'coding', 'longer_query')
@@ -28,9 +28,10 @@ def texto(url):
 
 def num(x):
     try:
-        return float(x)
+        n = float(x)
     except (TypeError, ValueError):
         return None
+    return n if math.isfinite(n) else None
 
 
 def livebench():
@@ -48,7 +49,8 @@ def livebench():
 
 def epoch():
     rs = list(csv.DictReader(io.StringIO(texto('https://epoch.ai/data/eci_scores.csv'))))
-    return {'publicada': max(r['date'] for r in rs), 'filas': {r['Display name']: {'eci': float(r['eci'])} for r in rs if num(r['eci']) is not None}}
+    hace = (datetime.date.today() - datetime.timedelta(days=90)).isoformat()
+    return {'publicada': max(r['date'] for r in rs), 'recientes': [r['Display name'] for r in rs if r['date'] >= hace], 'filas': {r['Display name']: {'eci': float(r['eci'])} for r in rs if num(r['eci']) is not None}}
 
 
 def arena():
@@ -59,7 +61,9 @@ def arena():
         return pq.read_table(io.BytesIO(bajar(ARENA % tabla))).to_pylist()
 
     def poner(r, senal, valor):
-        filas.setdefault(r['model_name'], {})[senal] = round(float(valor), 4)
+        if num(valor) is None:
+            return
+        filas.setdefault(r['model_name'], {})[senal] = round(num(valor), 4)
         fechas.append(str(r['leaderboard_publish_date'])[:10])
     for r in leer('text'):
         if r['category'] in CATEGORIAS and (r['vote_count'] or 0) >= VOTOS_MIN:
@@ -70,6 +74,7 @@ def arena():
     for r in leer('agent'):
         if r['category'] == 'overall':
             poner(r, 'agent', r['score'])
+            poner(r, 'costo_tarea', r['cost_per_task_p50'])
     return {'publicada': max(fechas), 'filas': filas}
 
 
@@ -89,6 +94,7 @@ def juntar(lectores):
             x = f()
             if len(x['filas']) < 20:
                 raise ValueError('solo %d modelos' % len(x['filas']))
+            json.dumps(x, allow_nan=False)   # un número roto deja fuera solo a esta fuente
             out[nombre] = x
             print('%s: %d modelos, publicada %s' % (nombre, len(x['filas']), x['publicada'] or 'hoy'))
         except Exception as e:   # una fuente caída no tumba a las demás
@@ -100,5 +106,6 @@ if __name__ == '__main__':
     todo = juntar({'livebench': livebench, 'epoch': epoch, 'arena': arena, 'precios': precios})
     if not todo:
         sys.exit('::error::Ninguna fuente se pudo leer')
+    todo['credito'] = 'LiveBench (livebench.ai, CC BY 4.0) · Epoch AI (epoch.ai/data, CC BY) · Arena (lmarena-ai/leaderboard-dataset, CC BY 4.0) · precios: OpenRouter'
     with open(sys.argv[1], 'w', encoding='utf-8') as f:
-        json.dump(todo, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump(todo, f, ensure_ascii=False, separators=(',', ':'), allow_nan=False)

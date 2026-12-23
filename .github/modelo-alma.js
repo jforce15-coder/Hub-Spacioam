@@ -1,6 +1,6 @@
 /* Modelo Alma: el puntaje por función y lo que recomienda (apps-script/modeloalma.js), con dobles y sin red.
    Decisión 182 (docs/decisiones/182-modelo-alma.md)
-   1. cuentas: percentil entre los modelos en común, el peso de la fuente que falta se reparte, menos de 2 fuentes no puntúa;
+   1. cuentas: distancia real (0 a 100) entre los modelos en común, el peso de la fuente que falta se reparte, menos de 2 fuentes no puntúa;
    2. elige el más barato de los que llegan a la calidad mínima, dentro del tope y nunca peor que el de hoy;
    3. frenos: sin «publico: true» solo Claude, y solo de la lista cerrada aunque otro puntúe más;
    4. una fuente que falla o cambia de formato no pisa el último dato bueno; a los 21 días sale vieja y baja la confianza;
@@ -29,7 +29,13 @@ const con = (k, o) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id,
 const f = { senales: { livebench: { x: 1 }, epoch: { eci: 1 }, arena: { y: 1 } } };
 const cinco = { a: 1, b: 2, c: 3, d: 4, e: 5 };
 let p = ctx.modeloAlmaPuntajes_(f, { livebench: fuente(con('x', cinco)), epoch: fuente(con('eci', Object.assign({ solo: 99 }, cinco))) });
-ok(p.a.puntaje === 0 && p.c.puntaje === 50 && p.e.puntaje === 100, '1 · percentil de 0 a 100 entre los modelos en común');
+ok(p.a.puntaje === 0 && p.c.puntaje === 50 && p.e.puntaje === 100, '1 · de 0 a 100 entre los modelos en común');
+let q; const once = Object.assign(Object.fromEntries('abcdefghi'.split('').map((id, i) => [id, 150 + i])), { bajo: 1, alto: 9999 });
+q = ctx.modeloAlmaPuntajes_(f, { livebench: fuente(con('x', once)), epoch: fuente(con('eci', once)) });
+ok(q.b.puntaje === 13 && q.e.puntaje === 50 && q.alto.puntaje === 100 && q.bajo.puntaje === 0, '1 · un valor muy raro no aplasta a los demás');
+const casi = { a: 0, b: 50, c: 50.1, d: 50.2, e: 100 };
+q = ctx.modeloAlmaPuntajes_(f, { livebench: fuente(con('x', casi)), epoch: fuente(con('eci', casi)) });
+ok(q.b.puntaje === q.d.puntaje, '1 · una diferencia mínima no los separa');
 ok(p.solo.puntaje === null, '1 · con una sola fuente queda sin puntaje, no en cero');
 p = ctx.modeloAlmaPuntajes_(f, { livebench: fuente(con('x', cinco)), epoch: fuente(con('eci', { a: 5, b: 4, c: 3, d: 2, e: 1 })) });
 ok(p.e.puntaje === 60 && p.a.puntaje === 40 && p.e.peso === 50, '1 · pesa 30 contra 20 y lo de la fuente que falta se reparte');
@@ -62,13 +68,22 @@ ok(r.ok && ['livebench', 'epoch', 'arena', 'precios'].every(s => r.fuentes[s] ==
 const antes = props.MODELO_ALMA_livebench, mala = llega(); delete mala.epoch; mala.livebench.filas = { otro: { reasoning: 'n/a' } };
 const antesE = props.MODELO_ALMA_epoch; r = ctx.modeloAlmaRecibir_({ llave: 'buena', fuentes: mala });
 ok(props.MODELO_ALMA_livebench === antes && props.MODELO_ALMA_epoch === antesE && /formato/.test(r.fuentes.livebench) && r.fuentes.epoch === 'no llegó', '4 · la que falla o cambia de formato conserva su último dato bueno');
+const coja = llega(), antesA = props.MODELO_ALMA_arena, antesP = props.MODELO_ALMA_precios;
+Object.values(coja.livebench.filas).forEach(v => { delete v.browser; });
+Object.values(coja.arena.filas).slice(4).forEach(v => { delete v.search; });
+Object.values(coja.precios.filas).forEach(v => { v.salida = null; });
+const rc = ctx.modeloAlmaRecibir_({ llave: 'buena', fuentes: coja });
+ok(/falta browser/.test(rc.fuentes.livebench) && /falta search/.test(rc.fuentes.arena) && /falta salida/.test(rc.fuentes.precios) && props.MODELO_ALMA_livebench === antes && props.MODELO_ALMA_arena === antesA && props.MODELO_ALMA_precios === antesP, '4 · si falta una columna que se usa (menos de 5 modelos), no pisa el dato bueno');
+const nuevos = llega(); nuevos.livebench.filas['modelo-9\n::error::x'] = {}; nuevos.epoch.recientes = ['Claude Opus 5.6', 'Modelo Nuevo 9'];
+const sa = ctx.modeloAlmaRecibir_({ llave: 'buena', fuentes: nuevos }).sin_alias;
+ok(sa.epoch.join() === 'Modelo Nuevo 9' && sa.livebench.join() === 'modelo-9errorx', '4 · lista los modelos nuevos sin alias, con el nombre limpio');
 const x = { peso: 70, fuentes: ['epoch', 'arena'] }, d21 = l => ({ epoch: fuente({}, l), arena: fuente({}) });
 ok(ctx.modeloAlmaConfianza_(x, d21('2026-12-03T00:00:00Z'), AHORA) === 'media' && ctx.modeloAlmaConfianza_(x, d21('2026-12-01T00:00:00Z'), AHORA) === 'baja', '4 · a los 21 días sin leerla, vieja y con menos confianza');
 
 /* 5 */
 ok(/falta la llave/.test(r.fuentes.artificialanalysis) && !pedidosAA.length, '5 · sin llave no se llama a Artificial Analysis');
 llaveAA = 'aa-secreta-123'; const RARO = 77.123;
-aa = u => [200, { data: /page=1$/.test(u) ? ids.map((id, i) => ({ slug: AL[id].s || id.replace(/\./g, '-'), evaluations: { artificial_analysis_intelligence_index: RARO + i, artificial_analysis_engineering_index: null } })) : [], pagination: { has_more: /page=1$/.test(u) } }];
+aa = u => [200, { data: /page=1$/.test(u) ? ids.map((id, i) => ({ slug: AL[id].s || id.replace(/\./g, '-'), evaluations: { artificial_analysis_intelligence_index: RARO + i } })) : [], pagination: { has_more: /page=1$/.test(u) } }];
 r = ctx.modeloAlmaRecibir_({ llave: 'buena', fuentes: {} });
 const robot = ctx.modeloAlmaRobot_(), todo = JSON.stringify([r, robot, registro]);
 ok(r.fuentes.artificialanalysis === 'guardada' && pedidosAA.length === 2 && pedidosAA[0][1].headers['x-api-key'] === llaveAA, '5 · con llave la lee entera, página por página');
@@ -79,6 +94,9 @@ ok(props.MODELO_ALMA_artificialanalysis === antesAA && r.fuentes.artificialanaly
 /* El robot entero */
 ok(robot.funciones.length === 9 && robot.funciones.every(o => o.hoy && (o.recomendado ? o.recomendado.fuentes.length >= 2 && o.recomendado.puntaje >= o.minimo : o.motivo)), '6 · el robot trae las 9 funciones, con el de hoy y su porqué');
 ok(robot.funciones.every(o => typeof o.hoy.puntaje !== 'number' || o.minimo >= o.hoy.puntaje), '2 · nunca se recomienda uno peor que el de hoy');
+ok(robot.funciones.every(o => o.comparado_con_hoy === (typeof o.hoy.puntaje === 'number')) && ctx.modeloAlmaTabla_({ epoch: ctx.modeloAlmaDatos_().epoch }, AHORA).every(o => o.comparado_con_hoy === false), '6 · dice si se pudo comparar con el de hoy');
+ok(robot.funciones.every(o => !o.recomendado || o.recomendado.fuentes.every(s => s.esfuerzo)) && ctx.modeloAlmaEsfuerzo_('arena', 'claude-opus-5.5', { senales: { arena: { spanish: 1 } } }, { m: { 'claude-opus-5.5': { spanish: 1 } }, de: { 'claude-opus-5.5': { spanish: 1 } } }) === 'high', '6 · muestra el esfuerzo con el que se midió');
+ok(/no están validados/.test(robot.nota) && /no por tarea/.test(robot.nota), '6 · avisa que los mínimos no están validados y que el costo es por token');
 ok(robot.fuentes.every(s => s.enlace && s.licencia && s.nombre), '6 · cada fuente sale con su crédito y su enlace');
 
 /* 6 */
@@ -93,8 +111,8 @@ def mala(): raise KeyError('x')
 r = {'<html>': ''}
 m.texto = lambda url: {'https://livebench.ai/': '<script src="./static/js/main.0a.js"></script>', 'https://livebench.ai/static/js/main.0a.js': 'x="20991231",Yt=["20261014","20261216"]', 'https://livebench.ai/data/20261216/table.csv': 'model,coding,browser\\na,50.5,n/a\\nb,,900\\n'}[url]
 lb = m.livebench()
-print('SAL' + json.dumps([lb, list(m.juntar({'mala': mala, 'corta': lambda: {'publicada': '', 'filas': {}}, 'buena': lambda: {'publicada': '', 'filas': {str(i): {} for i in range(20)}}}))]))`;
-const [lb, juntas] = JSON.parse(cp.execFileSync('python3', ['-I', '-c', py], { encoding: 'utf8' }).split('SAL')[1]);
+print('SAL' + json.dumps([lb, list(m.juntar({'mala': mala, 'corta': lambda: {'publicada': '', 'filas': {}}, 'rota': lambda: {'publicada': '', 'filas': {str(i): {'x': float('nan')} for i in range(20)}}, 'buena': lambda: {'publicada': '', 'filas': {str(i): {} for i in range(20)}}})), m.num('nan'), m.num('inf')]))`;
+const [lb, juntas, nan, inf] = JSON.parse(cp.execFileSync('python3', ['-I', '-c', py], { encoding: 'utf8' }).split('SAL')[1]);
 ok(lb.publicada === '2026-12-16' && JSON.stringify(lb.filas) === '{"a":{"coding":50.5},"b":{}}', '7 · LiveBench: la edición más nueva, y un hueco o un valor imposible no es un cero');
-ok(juntas.join() === 'buena', '7 · una fuente caída o vacía no viaja y no tumba a las demás');
+ok(juntas.join() === 'buena' && nan === null && inf === null, '7 · una fuente caída, vacía o con un número roto no viaja y no tumba a las demás');
 process.exit(fallo);

@@ -20,7 +20,8 @@ var MODELO_ALMA_MIN_BASE_ = 5;   // una señal con menos modelos en común no di
 
 /* LAS FUNCIONES (una sola tabla). senales: qué mira de cada fuente y cuánto pesa; una fuente sin senales no mide esa función.
    minimo: puntaje para entrar; se compara contra los mejores del mundo, así que 50 ya es alto (nunca se recomienda uno con menos
-   puntaje que el de hoy). Son de arranque: los afina el examen propio (rebanada 2). tope: US$ por millón de tokens, 3 de entrada por 1 de
+   puntaje que el de hoy). OJO: son de arranque, elegidos viendo los datos del 23-dic-2026 y SIN VALIDAR; los afina el examen
+   propio (rebanada 2). tope: US$ por millón de tokens, 3 de entrada por 1 de
    salida. esperando: hay una persona esperando (ninguna fuente abierta mide la velocidad: hoy se muestra, no puntúa).
    publico: true = no toca huéspedes, envíos, pagos ni llaves. Sin ese true, solo Claude (modeloAlmaPuede_). */
 var MODELO_ALMA_FUNCIONES_ = {
@@ -39,7 +40,7 @@ var MODELO_ALMA_FUNCIONES_ = {
   revisar: { nombre: 'Revisar', esperando: true, minimo: 50, tope: 6, hoy: function () { return modeloDe_('verificar', CFG.MODELO_CLASIFICADOR); },
     senales: { livebench: { reasoning: 1, data_analysis: 1 }, artificialanalysis: { inteligencia: 1 }, epoch: { eci: 1 }, arena: { expert: 1 } } },
   programar: { nombre: 'Programar', esperando: false, minimo: 50, tope: 10, publico: true, hoy: function () { return creatorEscalonModelo_(1); },
-    senales: { livebench: { coding: 2, long_agentic: 1 }, artificialanalysis: { ingenieria: 1 }, epoch: { eci: 1 }, arena: { coding: 1, agent: 1 } } },
+    senales: { livebench: { coding: 2, long_agentic: 1 }, artificialanalysis: { inteligencia: 1 }, epoch: { eci: 1 }, arena: { coding: 1, agent: 1 } } },
   documentos: { nombre: 'Documentos', esperando: false, minimo: 40, tope: 10, hoy: function () { return modeloDe_('chat', CFG.MODELO_REDACTOR); },
     senales: { livebench: { data_analysis: 1, research: 1 }, artificialanalysis: { inteligencia: 1 }, epoch: { eci: 1 }, arena: { longer_query: 1 } } }
 };
@@ -111,7 +112,9 @@ var MODELO_ALMA_ALIAS_ = {
 function modeloAlmaPuede_(f, id) { return /^claude-/.test(id) || f.publico === true; }
 
 /* El puntaje de cada modelo en una función → { modelo: { puntaje, peso, fuentes } }. Con menos de 2 fuentes, puntaje null.
-   Cada señal se vuelve percentil (0 a 100) entre los modelos en común: los que tienen al menos 2 fuentes de esta función. */
+   Cada señal va de 0 a 100 por su distancia real entre los modelos en común (los que tienen al menos 2 fuentes de esta función).
+   Los extremos de la escala son el 10 % más bajo y el 10 % más alto: así uno muy raro no aplasta a los demás, y una diferencia
+   mínima vale poco (con percentiles, dos casi iguales quedaban lejos). */
 function modeloAlmaPuntajes_(f, datos) {
   var de = {}, out = {};
   Object.keys(f.senales).forEach(function (s) {
@@ -127,11 +130,11 @@ function modeloAlmaPuntajes_(f, datos) {
     Object.keys(f.senales[s]).forEach(function (k) {
       var base = comun.filter(function (id) { return m[id] && isFinite(m[id][k]); }), w = f.senales[s][k];
       if (base.length < MODELO_ALMA_MIN_BASE_) return;
+      var v = base.map(function (id) { return m[id][k]; }).sort(function (a, b) { return a - b; }), n = Math.round((v.length - 1) / 10);
+      var bajo = v[n], alto = v[v.length - 1 - n];
       base.forEach(function (id) {
-        var menos = 0, igual = 0;
-        base.forEach(function (o) { if (m[o][k] < m[id][k]) menos++; else if (o !== id && m[o][k] === m[id][k]) igual++; });
         var a = acum[id] = acum[id] || { v: 0, w: 0 };
-        a.v += w * 100 * (menos + igual / 2) / (base.length - 1); a.w += w;
+        a.v += w * (alto > bajo ? 100 * Math.max(0, Math.min(1, (m[id][k] - bajo) / (alto - bajo))) : 50); a.w += w;
       });
     });
     var peso = MODELO_ALMA_FUENTES_[s].peso;
@@ -171,12 +174,24 @@ function modeloAlmaClave_(modelo) {
   return Object.keys(MODELO_ALMA_ALIAS_).filter(function (id) { return id.replace(/\./g, '-') === n; })[0] || null;
 }
 
-function modeloAlmaFicha_(id, puntajes, datos, ahora) {
+/* Con qué esfuerzo se midió: Arena lo dice en el nombre medido (d.de guarda cuál se usó si no fue el primero). */
+function modeloAlmaEsfuerzo_(s, id, f, d) {
+  if (s === 'epoch') return 'no lo dice';
+  if (s !== 'arena') return 'el más alto';
+  var v = Object.keys(f.senales.arena).filter(function (k) { return d.m[id] && k in d.m[id]; }).map(function (k) {
+    var n = MODELO_ALMA_ALIAS_[id].a[((d.de || {})[id] || {})[k] || 0], e = /\((max|xhigh|high|medium|low)\b/i.exec(n || '');
+    return e ? e[1].toLowerCase() : 'no lo dice';
+  });
+  return v.filter(function (x, i) { return v.indexOf(x) === i; }).join(' y ');
+}
+
+function modeloAlmaFicha_(id, f, puntajes, datos, ahora) {
   var x = puntajes[id] || { puntaje: null, fuentes: [] }, con = x.puntaje !== null;
   return {
     modelo: id, puntaje: con ? x.puntaje : 'sin datos', confianza: con ? modeloAlmaConfianza_(x, datos, ahora) : 'sin datos',
-    fuentes: x.fuentes.map(function (s) { return { fuente: s, publicada: datos[s].publicada, leida: datos[s].leida, vieja: modeloAlmaVieja_(datos[s], ahora) }; }),
+    fuentes: x.fuentes.map(function (s) { return { fuente: s, publicada: datos[s].publicada, leida: datos[s].leida, vieja: modeloAlmaVieja_(datos[s], ahora), esfuerzo: modeloAlmaEsfuerzo_(s, id, f, datos[s]) }; }),
     corre_en: MODELO_ALMA_PERMITIDOS_[id] || '', costo: modeloAlmaCosto_(id, datos),
+    costo_tarea_agente: (datos.arena && datos.arena.m[id] && datos.arena.m[id].costo_tarea) || null,
     precio_de: /^claude-/.test(id) ? 'OpenRouter' : 'OpenRouter, de referencia: no es lo que pagaría Spacio AM'
   };
 }
@@ -186,7 +201,8 @@ function modeloAlmaTabla_(datos, ahora) {
     var f = MODELO_ALMA_FUNCIONES_[k], p = modeloAlmaPuntajes_(f, datos), hoy = String(f.hoy()), clave = modeloAlmaClave_(hoy);
     var minimo = Math.max(f.minimo, (p[clave] && p[clave].puntaje) || 0), r = modeloAlmaElegir_(f, minimo, p, datos);
     var o = { funcion: k, nombre: f.nombre, esperando: f.esperando, minimo: minimo, tope: f.tope, solo_claude: f.publico !== true,
-      recomendado: r ? modeloAlmaFicha_(r, p, datos, ahora) : null, hoy: clave ? modeloAlmaFicha_(clave, p, datos, ahora) : { modelo: hoy, puntaje: 'sin datos' } };
+      recomendado: r ? modeloAlmaFicha_(r, f, p, datos, ahora) : null, hoy: clave ? modeloAlmaFicha_(clave, f, p, datos, ahora) : { modelo: hoy, puntaje: 'sin datos' } };
+    o.comparado_con_hoy = typeof o.hoy.puntaje === 'number';
     if (!r) o.motivo = 'Ninguno de los permitidos llega a la calidad mínima dentro del tope con al menos 2 fuentes.';
     if (o.solo_claude) o.si_juan_abre = modeloAlmaElegir_({ publico: true, tope: f.tope }, minimo, p, datos);   // solo para que Juan decida
     return o;
@@ -202,28 +218,41 @@ function modeloAlmaDatos_() {
   return d;
 }
 
-/* filas: { nombre en la fuente: { señal: número } } → { modelo: { señal: número } }, con la tabla de nombres. */
+/* filas: { nombre en la fuente: { señal: número } } → { m: { modelo: { señal: número } }, de }, con la tabla de nombres. de: qué
+   nombre de Arena dio cada señal, solo si no fue el primero. */
 function modeloAlmaTraducir_(fuente, filas) {
-  var m = {};
+  var m = {}, de = {};
   Object.keys(MODELO_ALMA_ALIAS_).forEach(function (id) {
     var a = MODELO_ALMA_ALIAS_[id], v = {};
     var nombres = { livebench: [id], epoch: [a.e], arena: a.a, precios: [a.o], artificialanalysis: [a.s || id.replace(/\./g, '-')] }[fuente];
-    nombres.forEach(function (n) {
+    nombres.forEach(function (n, i) {
       var x = (n && filas[n]) || {};
-      Object.keys(x).forEach(function (k) { if (typeof x[k] === 'number' && isFinite(x[k]) && !(k in v)) v[k] = x[k]; });
+      Object.keys(x).forEach(function (k) { 
+        if (typeof x[k] !== 'number' || !isFinite(x[k]) || k in v) return;
+        v[k] = x[k]; if (i) (de[id] = de[id] || {})[k] = i;
+      });
     });
     if (Object.keys(v).length) m[id] = v;
   });
-  return m;
+  return { m: m, de: de };
 }
 
-/* Guarda una fuente solo si trae lo que se espera; si no, queda el último dato bueno. → '' o por qué no. */
+/* Las señales de una fuente que alguna función usa. */
+function modeloAlmaUsadas_(fuente) {
+  if (fuente === 'precios') return ['entrada', 'salida'];
+  var u = {};
+  Object.keys(MODELO_ALMA_FUNCIONES_).forEach(function (k) { Object.keys(MODELO_ALMA_FUNCIONES_[k].senales[fuente] || {}).forEach(function (x) { u[x] = 1; }); });
+  return Object.keys(u);
+}
+
+/* Guarda una fuente solo si trae TODAS las señales que se usan, cada una con al menos 5 modelos conocidos; si no, queda el último dato bueno. → '' o por qué no. */
 function modeloAlmaGuardar_(fuente, x) {
   if (!x || typeof x.filas !== 'object' || !x.filas) return 'no llegó';
-  var m = modeloAlmaTraducir_(fuente, x.filas);
-  if (Object.keys(m).length < MODELO_ALMA_MIN_BASE_) return 'cambió de formato: casi ningún modelo conocido';
+  var t = modeloAlmaTraducir_(fuente, x.filas), m = t.m;
+  var falta = modeloAlmaUsadas_(fuente).filter(function (k) { return Object.keys(m).filter(function (id) { return k in m[id]; }).length < MODELO_ALMA_MIN_BASE_; });
+  if (falta.length) return 'cambió de formato (falta ' + falta.join(', ') + '): queda el último dato bueno';
   try {
-    PropertiesService.getScriptProperties().setProperty('MODELO_ALMA_' + fuente, JSON.stringify({ publicada: String(x.publicada || '').slice(0, 10), leida: new Date().toISOString(), m: m }));
+    PropertiesService.getScriptProperties().setProperty('MODELO_ALMA_' + fuente, JSON.stringify({ publicada: String(x.publicada || '').slice(0, 10), leida: new Date().toISOString(), m: m, de: t.de }));
     return '';
   } catch (e) { return 'no se pudo guardar'; }
 }
@@ -239,12 +268,22 @@ function modeloAlmaLeerAA_() {
       var j = JSON.parse(r.getContentText());
       j.data.forEach(function (x) {
         var e = x.evaluations || {};
-        filas[x.slug] = { inteligencia: e.artificial_analysis_intelligence_index, ingenieria: e.artificial_analysis_engineering_index };
+        filas[x.slug] = { inteligencia: e.artificial_analysis_intelligence_index };
       });
       mas = !!(j.pagination && j.pagination.has_more);
     }
   } catch (e) { return 'no se pudo leer'; }
   return modeloAlmaGuardar_('artificialanalysis', { publicada: new Date().toISOString(), filas: filas });
+}
+
+/* Los modelos recientes (edición actual de LiveBench y los de Epoch de los últimos 90 días) que no están en la tabla de nombres:
+   el workflow los lista para que alguien los sume con un PR. Solo nombres públicos: Artificial Analysis no entra aquí. */
+function modeloAlmaSinAlias_(f) {
+  var e = Object.keys(MODELO_ALMA_ALIAS_).map(function (id) { return MODELO_ALMA_ALIAS_[id].e; });
+  var lb = Object.keys((f.livebench && f.livebench.filas) || {}).filter(function (n) { return !MODELO_ALMA_ALIAS_[n]; });
+  var ep = ((f.epoch && f.epoch.recientes) || []).filter(function (n) { return e.indexOf(n) < 0; });
+  var limpio = function (n) { return String(n).replace(/[^\w .()\-]/g, '').slice(0, 60); };
+  return { livebench: lb.slice(0, 40).map(limpio), epoch: ep.slice(0, 40).map(limpio) };
 }
 
 /* doPost { action: 'modeloAlmaFuentes', llave, fuentes: { livebench, epoch, arena, precios } } desde el workflow semanal. */
@@ -254,14 +293,16 @@ function modeloAlmaRecibir_(body) {
   var f = body.fuentes || {}, out = {};
   ['livebench', 'epoch', 'arena', 'precios'].forEach(function (s) { out[s] = modeloAlmaGuardar_(s, f[s]) || 'guardada'; });
   out.artificialanalysis = modeloAlmaLeerAA_() || 'guardada';
-  return { ok: true, fuentes: out };
+  return { ok: true, fuentes: out, sin_alias: modeloAlmaSinAlias_(f) };
 }
 
 /* Robot modelo_alma: solo lee. */
 function modeloAlmaRobot_() {
   var datos = modeloAlmaDatos_(), ahora = Date.now();
   return {
-    ok: true, nota: 'Solo recomienda: no cambia qué modelo contesta. Las fuentes miden casi siempre al esfuerzo más alto; Alma usa el bajo. Costo: US$ por millón de tokens, 3 de entrada por 1 de salida.',
+    ok: true, nota: 'Solo recomienda: no cambia qué modelo contesta. Los mínimos de calidad y los topes son de arranque: se eligieron viendo los datos y no están validados. ' +
+      'Las fuentes miden casi siempre al esfuerzo más alto; Alma usa el bajo. El costo es por token (US$ por millón, 3 de entrada por 1 de salida), no por tarea: un modelo que gasta más palabras puede salir más caro. ' +
+      'costo_tarea_agente es lo que Arena midió por tarea de agente (US$, la mitad cuesta menos); se muestra, no decide.',
     fuentes: Object.keys(MODELO_ALMA_FUENTES_).map(function (s) {
       var x = MODELO_ALMA_FUENTES_[s], d = datos[s];
       return { fuente: s, nombre: x.nombre, enlace: x.enlace, licencia: x.licencia, peso: x.peso, publicada: d ? d.publicada : 'sin datos', leida: d ? d.leida : 'sin datos', vieja: d ? modeloAlmaVieja_(d, ahora) : false };

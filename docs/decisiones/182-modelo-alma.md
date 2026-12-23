@@ -13,7 +13,8 @@ públicas cambian cada semana, miden cosas distintas y algunas tienen clientes o
   modelos es cerrada y los nombres entre fuentes van escritos a mano: un modelo nuevo entra con un PR.
 - **Las fuentes abiertas las junta un workflow semanal** (Apps Script no lee parquet) y se las entrega al Hub con la llave compartida.
   No empuja nada a main. **Artificial Analysis la lee solo el Hub**: su licencia no deja redistribuir y este repo es público.
-- **El último dato bueno se conserva**: una fuente que falla o cambia de formato no pisa nada; a los 21 días sale vieja.
+- **Dos trabajos en el workflow**: el que abre archivos de afuera no tiene llaves; el que tiene la llave solo recibe el JSON.
+- **El último dato bueno se conserva**: una fuente que falla, o a la que le falta una señal que se usa, no pisa nada; a los 21 días sale vieja.
 
 ## Por qué
 Una sola fuente se equivoca o se puede inclinar; cuatro con peso se corrigen entre sí. Recomendar antes de cambiar deja comparar con casos

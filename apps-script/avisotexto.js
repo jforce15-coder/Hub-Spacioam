@@ -213,6 +213,12 @@ function avisoTexto_(tipo, d) {
     case 'resumen_isla': out = { titulo: d.franja === 'tarde' ? 'Resumen de la tarde' : 'Resumen de la mañana',
       texto: 'Tu resumen de la ' + (d.franja === 'tarde' ? 'tarde' : 'mañana') + ': ' + (Number(d.n) === 1 ? '1 cosa.' : (Number(d.n) || 0) + ' cosas.'),
       datos: (d.lineas || []).map(function (x) { return lin(x && x.k, x && x.v); }) }; break;
+    /* Nada se queda callado 24 h (registroquieto.js; Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md)): UN aviso al día con lo
+       que alguien estaba haciendo y lleva 24 h sin avance; pide Ver · Reintentar · Cerrar (mensajes.js). */
+    case 'proyecto_quieto': { var nq = (d.nombres || []).map(function (x) { return avisoCorto_(x, 36); }).filter(Boolean), tq = Math.max(Number(d.total) || 0, nq.length), mq = tq - 1;
+      out = { titulo: 'Sin avance en 24 h',
+        texto: 'Sin avance en 24 h: ' + q(nq[0] || 'un trabajo') + (mq > 0 ? ' y ' + mq + ' más' : '') + '. ¿Lo reintento o lo cierro?',
+        datos: [lin('Trabajos', nq.join(' · ')), lin('Quieto', 'el más viejo lleva ' + (d.dias || 1) + (Number(d.dias) > 1 ? ' días' : ' día')), d.enlace ? 'Dónde: ' + d.enlace : ''] }; break; }
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

@@ -16,6 +16,8 @@
    7. Lo que se repite va en UNA tarjeta por tipo y subproyecto (Juan, 17-dic-2026; Decisión 076): promesas vencidas, encargos
       listos y lo del mismo título (pendAgrupar_ en el Hub, pvParaGrupos en la app); la red de salidas, solo la más nueva. Más
       de PEND_PARA_TI_MAX_ tarjetas sueltas o dos iguales y para_juan lo avisa.
+   8. El Centro de mando nunca cambia solo (Juan, 24-dic-2026; Decisión 199): si el Hub falla o contesta sin su forma, se queda lo
+      último en su orden, con una línea que lo dice. No hay una segunda vista a donde caer.
    node .github/pendientes-para-ti.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -149,4 +151,21 @@ if (pg) {
   ok(R.length === 3 && R[0].tipo === 'grupo' && R[0].miembros.length === 2 && R[0].urgente && R[1].id === 'b' && R[2].id === 'd', '7 · la app junta lo agrupado en UNA tarjeta en el lugar de su primera (pvParaGrupos); si queda una sola, va suelta');
 } else ok(false, '7 · una sola pvParaGrupos en js/sa-nav.js');
 ok(/pvParaGrupos\(pvParaJuntar\(todos\)\)/.test(fuente(NAV, 'pvParaTi') || '') && /pvParaGrupo\(x, D\)/.test(fuente(NAV, 'pvParaTi') || '') && /gr\[k\]/.test(fuente(NAV, 'pendNumero') || ''), '7 · Para ti pinta la tarjeta agrupada (pvParaGrupo) y el número del botón la cuenta una vez');
+/* 8 · una respuesta que falla nunca cambia la pantalla. Decisión 199 (docs/decisiones/199-el-centro-de-mando-no-cambia-solo.md) */
+const M8 = 'Decisión 199: una sola forma en el Centro de mando. Si el Hub falla, pendAplicar deja AL.pendData como estaba y prende AL.pendMal; nunca pinta otra lista.';
+const ap = fuente(NAV, 'pendAplicar'), pl = fuente(NAV, 'pendLista') || '';
+ok(!!ap, '8 · una sola pendAplicar');
+if (ap) {
+  const corre = (AL, r) => { new Function('AL', 'pendSinTocados', 'pendPintar', ap + '; return pendAplicar;')(AL, (x) => x, () => {})(r); return AL; };
+  const bien = { ok: true, areas: [], atencion: [{ id: 'a' }], leer: [], listo: [] };
+  const malas = [['nada', undefined], ['error', { ok: false, error: 'x' }], ['sin forma', { ok: true, lista: [{ id: 'z' }] }], ['solo «igual»', { ok: true, igual: true }]];
+  malas.forEach(([n, r]) => {
+    const con = corre(corre({}, bien), r), sin = corre({}, r);
+    ok(con.pendData === bien && con.pend.length === 1 && con.pend[0].id === 'a' && con.pendMal === true, '8 · respuesta mala (' + n + ') con la lista ya puesta: no se mueve nada. ' + M8);
+    ok(!sin.pendData && !sin.pendCargado && sin.pendMal === true, '8 · respuesta mala (' + n + ') al abrir: lo dice, no inventa una lista. ' + M8);
+  });
+  ok(corre(corre({}, malas[0][1]), bien).pendMal === false, '8 · cuando llega bien, el aviso se quita');
+}
+ok(/pendMalAviso\(lz\)/.test(pl) && /pendTemas\(lz, AL\.pendData\)/.test(pl) && !/AL\.pend\.forEach|san-seg|pendPestanas/.test(pl), '8 · pendLista solo pinta pendTemas. ' + M8);
+ok(/function \(\) \{ pendAplicar\(null\); \}/.test(fuente(NAV, 'pendCargar') || ''), '8 · sin señal también se dice (pendCargar)');
 process.exit(fallo);

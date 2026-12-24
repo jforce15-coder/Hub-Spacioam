@@ -88,7 +88,7 @@ const hub = (archivos, extra) => { const c = vm.createContext(Object.assign({ co
     act = Date.now(); const r3 = X.toqueUnaVez_(S, { cid: 'a3', id: 'pj:1~q', creada: Date.now() - 36e5 }, hacer); ok(hechas === 1 && r3.definitivo, '3 · un toque de hace una hora no contesta un proyecto que cambió después');
     ok(X.toqueUnaVez_(S, { cid: 'a4' }, () => ({ ok: false, error: 'no existe' })).definitivo === true && !X.toqueUnaVez_(S, { cid: 'a5' }, () => ({ ok: false, error: 'Solo el administrador principal.' })).definitivo, '3 · un no de verdad es definitivo; la sesión y el Hub ocupado se reintentan');
     const COD = leer('apps-script/Código.js'); ok(/case 'pendienteHecho': return json_\(toqueUnaVez_\(/.test(COD) && /case 'pendienteResolver': return json_\(toqueUnaVez_\(/.test(COD), '3 · las acciones de la cola entran por toqueUnaVez_');
-    const NAV = leer('js/sa-nav.js'); ok(!/cfg\.pendientes\.(hecho|resolver)\(/.test(NAV) && (NAV.match(/pendTocar\("(hecho|resolver)", [pm], /g) || []).length === 7 && /r = pendSinTocados\(r\);/.test(NAV), '3 · Pendientes toca solo por pendTocar, y lo tocado no reaparece mientras espera señal');
+    const NAV = leer('js/sa-nav.js'); ok(!/cfg\.pendientes\.(hecho|resolver)\(/.test(NAV) && (NAV.match(/pendTocar\("(hecho|resolver)", [pm], /g) || []).length === 6 && /r = pendSinTocados\(r\);/.test(NAV), '3 · Pendientes toca solo por pendTocar, y lo tocado no reaparece mientras espera señal');
   }
   /* ── 4 · Subir mientras escribe ── */
   {

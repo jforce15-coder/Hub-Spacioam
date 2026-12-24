@@ -484,9 +484,10 @@ const NO_URGENTES = `¿la cocina es de gas?|ayuda con el parqueo|¿Me ayudan con
   ok(a.filas().length === 1 && f[2] === 'direccion' && f[3] === 'direccion' && f[5] === 1 && f[6] === 'VERDE' && typeof f[8] === 'number' && f[9] === 200 && !a.cola().length && a.uso.length === 1 && a.uso[0].usd > 0, '15. anota reglas, nube, si coinciden, el nivel, el tiempo y el código; la cola queda vacía y el gasto en IA_USO');
   ok(!/Persona|COD1|Apto|r-1|dirección\?/.test(JSON.stringify(a.filas())), '15. la fila no trae nada del huésped');
   a = nube({ texto: '¿Cuál es la dirección? Mi número es +502 5555 0101 y mi correo ana@prueba.test' }); a.k.vuelta();
-  ok(a.cola().length === 1 && !/5555|0101|ana@/.test(JSON.stringify(a.cola())), '15. sin teléfonos ni correos en lo que ve la nube (chicoEntrada_)');
+  /* sin t ni v (la hora en milisegundos): si la hora traía «302» o «5555», la prueba fallaba sola */
+  ok(a.cola().length === 1 && !/5555|0101|ana@/.test(JSON.stringify(a.cola().map((x) => Object.assign({}, x, { t: 0, v: 0 })))), '15. sin teléfonos ni correos en lo que ve la nube (chicoEntrada_)');
   a = nube({ texto: '¿Cuál es la dirección? Soy Persona, del 302B en Apto Prueba, reserva HMX4Z9' }); a.k.vuelta();
-  ok(a.cola().length === 1 && !/Persona|302|Apto|Prueba|HMX4Z9/.test(JSON.stringify(a.cola())) && /dirección/.test(a.cola()[0].en.pregunta), '15. sin el nombre, la propiedad, el apartamento ni un código de reserva (chicoNubeLimpia_)');
+  ok(a.cola().length === 1 && !/Persona|302|Apto|Prueba|HMX4Z9/.test(JSON.stringify(a.cola().map((x) => Object.assign({}, x, { t: 0, v: 0 })))) && /dirección/.test(a.cola()[0].en.pregunta), '15. sin el nombre, la propiedad, el apartamento ni un código de reserva (chicoNubeLimpia_)');
   { const b = nube({ texto: '¿Cuál es la dirección? Soy Persona, del 302B', quita: [[NU, 'en.pregunta = chicoNubeLimpia_(en.pregunta, ctx);', '']] }); b.k.vuelta(); ok(/Persona/.test(JSON.stringify(b.cola())), '15. sin esa limpieza, el nombre llegaría'); }
   /* Lo que el código sube solo no le llega: en vivo tampoco le llegaría. */
   ['Hola, no hay agua en el apartamento', 'Quiero cancelar', '¿Puedo llevar a mi perro?', '¿Cuánto cuesta una noche más?'].forEach(t => { const b = nube({ texto: t }); b.k.vuelta(); ok(!b.cola().length, '15. «' + t + '» sube por el código: no se le pregunta a la nube'); });

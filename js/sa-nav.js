@@ -465,7 +465,7 @@
     ".san-scope .san-pend-l{flex:1;min-height:0;overflow:auto;padding:8px 16px 28px;display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
     ".san-scope .san-pop{animation:sanPop .26s cubic-bezier(.3,1.3,.55,1)}@keyframes sanPop{35%{transform:scale(.9)}100%{transform:scale(1)}}",
     ".san-scope .san-se-va{overflow:hidden;transition:height .24s cubic-bezier(.22,.61,.36,1),opacity .16s ease,margin .24s ease,padding .24s ease}",
-    ".san-scope .san-foto{margin:0 0 10px;text-align:center;font:500 11.5px Montserrat,system-ui,sans-serif;color:#9C928A}",
+    ".san-scope .san-foto{margin:0 0 10px;text-align:center;font:500 11.5px Montserrat,system-ui,sans-serif;color:#9C928A}.san-scope .san-foto.san-mal{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:4px 6px 4px 16px;border-radius:22px;background:#FFFDFB;color:#5C5650;text-align:left;font-size:12.5px;line-height:1.35}.san-scope .san-mal span{flex:1}.san-scope .san-mal button{flex:none;min-height:44px;padding:0 12px;border:0;background:none;color:#A8432E;font:600 12.5px Montserrat,system-ui,sans-serif;cursor:pointer}",
     ".san-scope .san-visto{box-shadow:0 0 0 2px rgba(233,130,106,.55),0 10px 24px rgba(233,130,106,.18)!important;transition:box-shadow .6s ease}",
     ".san-scope .san-pc{flex:none;background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);overflow:hidden}",
     ".san-scope .san-pc>button{width:100%;border:0;background:none;text-align:left;cursor:pointer;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;font:inherit;color:#3E3F3F}",
@@ -630,7 +630,7 @@
     "@media (prefers-reduced-motion:reduce){.san-scope .san-pv-in{animation:sanPvSuave .25s ease both}@keyframes sanPvSuave{from{opacity:0}}}",
     /* la forma mientras llegan los datos: las cuentas y el bento, en vidrio */
     ".san-scope .san-esq-cn{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.san-scope .san-esq-cn>i,.san-scope .san-pv-g>.san-esq{display:block;min-height:70px;border-radius:20px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}.san-scope .san-pv-g>.san-esq{min-height:130px;padding:16px}",
-    ".san-scope .san-pr-in{margin:0 4px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}.san-scope .san-prg{flex:none;background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);overflow:hidden}",
+    ".san-scope .san-prg{flex:none;background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);overflow:hidden}",
     ".san-scope .san-prf{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#3E3F3F;font:inherit}.san-scope .san-prw+.san-prw{border-top:1px solid #F1ECE6}.san-scope .san-prf .cir{flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:1.5px solid #D8D1CA;display:grid;place-items:center}",
     ".san-scope .san-prf .cir.ok{border:0;background:#2F6B47;color:#fff}.san-scope .san-prf .cir.mal{border:0;background:#FBF3E2;color:#9A6B12}.san-scope .san-prf .cir.no{border:0;background:#FBEAE6;color:#B54D36}.san-scope .san-prf .tt{flex:1;min-width:0}.san-scope .san-prf .tt b{display:block;font:600 14.5px/1.35 Montserrat,system-ui,sans-serif}.san-scope .san-prf .tt em{display:block;margin-top:2px;font:500 12px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#8A8580}",
     ".san-scope .san-prf .ir{flex:none;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#B3553E}.san-scope .san-prf .ir.ver{color:#9A6B12}.san-scope .san-prw.hecha .tt b{color:#8A8580}",
@@ -4595,9 +4595,8 @@
       if (r && r.ok) AL.pendFoto = 0;   // ya es lo fresco, no la copia del teléfono
       if (r && r.ok && r.pruebas && !AL.pvPrecargado) { AL.pvPrecargado = true; pvPrecargar(3000); }   // el inicio ya está libre: Pruebas y Mapas por detrás
       if (!(r && r.igual && AL.pendCargado)) pendAplicar(r);   // igual que lo de antes: no se repinta
-      if ((AL.pend || []).some(function (q) { return q.estado === "publicando"; }) && E.ov.classList.contains("pend")) { clearTimeout(pendT); pendT = setTimeout(pendCargar, 15000); } }, function () {});
+      if ((AL.pend || []).some(function (q) { return q.estado === "publicando"; }) && E.ov.classList.contains("pend")) { clearTimeout(pendT); pendT = setTimeout(pendCargar, 15000); } }, function () { pendAplicar(null); });
   }
-  /* forma nueva (por esfera): { areas, atencion, leer, listo }; la vieja: { lista } */
   /* «Ya está» y «Ya lo hice», tocar sin esperar (Decisión 195 (docs/decisiones/195-al-instante.md)): la tarjeta se va en el acto y
      la página lo manda (ALMA.toque: sin señal queda en el teléfono). Si el Hub dice que no, la tarjeta vuelve a su lugar y lo
      dice el aviso del inicio (volver devuelve false). */
@@ -4619,11 +4618,14 @@
     if (r && Object.keys(y).length) ["atencion", "leer", "listo", "lista"].forEach(function (k) { if (r[k] && r[k].filter) r[k] = r[k].filter(function (q) { return !(q && y[q.id]); }); });
     return r;
   }
+  /* Una sola forma: { areas, atencion, leer, listo }. Una respuesta que falla o llega sin su forma NUNCA cambia la pantalla: se
+     queda lo último, en su orden, con una línea que lo dice (pendMalAviso). Antes caía a una lista vieja, sin orden y con la
+     pestaña Notificaciones (Juan, 24-dic-2026: «de un momento a otro el centro de mando cambió»).
+     Decisión 199 (docs/decisiones/199-el-centro-de-mando-no-cambia-solo.md) */
   function pendAplicar(r) {
     r = pendSinTocados(r);
-    if (r && r.ok) AL.pendCargado = true;
-    if (r && r.ok && r.areas) { AL.pendData = r; AL.pend = [].concat(r.atencion || [], r.leer || [], r.listo || []); }
-    else { AL.pendData = null; AL.pend = r && r.ok ? r.lista || [] : (AL.pend || []); }
+    AL.pendMal = !(r && r.ok && r.areas);
+    if (!AL.pendMal) { AL.pendCargado = true; AL.pendData = r; AL.pend = [].concat(r.atencion || [], r.leer || [], r.listo || []); }
     pendPintar();
   }
   /* Lo último que viste, primero (ds/velocidad.md, regla 8): la página puede dar la copia guardada en el teléfono
@@ -4636,6 +4638,12 @@
   function textoORaya(el, t, ancho) {
     if (t !== null) { el.textContent = t || ""; return el; }
     var r = d.createElement("i"); r.className = "san-raya"; r.setAttribute("aria-hidden", "true"); if (ancho) r.style.width = ancho; el.appendChild(r); return el;
+  }
+  /* No llegó lo nuevo: se dice en una línea y se puede pedir otra vez; lo que ya se veía no se mueve. */
+  function pendMalAviso(l) {
+    var a = pvEl("div", "san-foto san-mal"); a.setAttribute("role", "status"); a.appendChild(pvEl("span", "", AL.pendCargado ? "No pude traer lo nuevo. Esto es lo último que llegó." : "No pude traer tu Centro de mando."));
+    var b = pvEl("button", "", "Intentar otra vez"); b.type = "button"; b.setAttribute("data-pv", "reintentar"); b.onclick = function () { tocado(b); b.disabled = true; b.textContent = "Buscando…"; pendCargar(); };
+    a.appendChild(b); l.appendChild(a);
   }
   function fotoAviso(l, t) {
     if (!t) return; var m = Math.max(1, Math.round((Date.now() - t) / 60000));
@@ -4813,39 +4821,7 @@
     c.appendChild(pr);
     if (t.alternativa) { var al = d.createElement("div"); al.className = "san-vu"; var q = d.createElement("p"); q.className = "al"; q.textContent = t.alternativa; al.appendChild(q); c.appendChild(al); }
   }
-  /* Pruebas guiadas (Juan, 26-nov-2026, #1063, prototipo C): dos pestañas. «Necesita tu sí» es lo de siempre (el número,
-     el arco y el globo); «Pruebas» trae lo que ya está hecho y falta ver funcionar, por Proyecto › Subproyecto, con su estado y
-     «Probadas hoy». No suman a nada. «Probar» abre la prueba guiada (cfg.pruebas.abrir, js/sa-prueba.js). */
-  function pendPestanas(l, D) {
-    var P = D && D.pruebas && cfg.pruebas ? D.pruebas : null, N = notiUnida(); if (!P && !N) return "si";
-    var tab = AL.pendTab === "pruebas" && P ? "pruebas" : AL.pendTab === "noti" && N ? "noti" : "si", seg = d.createElement("div"); seg.className = "san-seg"; seg.setAttribute("role", "tablist");
-    var tabs = [["si", "Necesita tu sí", (D && D.total) || (AL.pend || []).length || 0, ""]];
-    if (P) tabs.push(["pruebas", "Pruebas", P.total || 0, "gris"]);
-    if (N) tabs.push(["noti", "Notificaciones", AL.pendTab === "noti" ? 0 : notiNuevas(), ""]);   // Notificaciones, unida a Pendientes (4-dic-2026)
-    tabs.forEach(function (x) {
-      var b = d.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tab === x[0])); if (tab === x[0]) b.className = "on";
-      b.appendChild(d.createTextNode(x[1])); var i = d.createElement("i"); if (x[3]) i.className = x[3]; i.textContent = x[2] ? String(x[2]) : ""; b.appendChild(i);
-      b.onclick = function () { if (AL.pendTab === x[0]) return; AL.pendTab = x[0]; pendLista(); };
-      seg.appendChild(b);
-    });
-    l.appendChild(seg);
-    return tab;
-  }
   var PR_ICO = { ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', mal: '<path d="M12 8v5M12 16.5v.5"/>', no: '<path d="M7 7l10 10M17 7L7 17"/>' };
-  function pruebasLista(l, P) {
-    var it = d.createElement("p"); it.className = "san-pr-in"; it.textContent = "Lo que ya está hecho y falta que veas funcionar. No suman a tus pendientes."; l.appendChild(it);
-    var grupos = [], porG = {};
-    (P.lista || []).forEach(function (p) { var g = p.ruta ? p.ruta.texto : p.proyecto || "Sin proyecto"; if (!porG[g]) { porG[g] = []; grupos.push(g); } porG[g].push(p); });   // Proyecto › Subproyecto, nunca la esfera (Juan, 8-dic-2026)
-    if (!grupos.length && !(P.probadas || []).length) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = "Nada por probar."; l.appendChild(v); return; }
-    grupos.forEach(function (g) { pruebasGrupo(l, g, porG[g]); });
-    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-    var ph = (P.probadas || []).filter(function (p) { return p.ts >= hoy.getTime(); });
-    if (ph.length) pruebasGrupo(l, "Probadas hoy", ph);
-  }
-  function pruebasGrupo(l, titulo, L) {
-    var h = d.createElement("div"); h.className = "san-sec"; var hb = d.createElement("b"); hb.textContent = titulo; var hn = d.createElement("b"); hn.textContent = String(L.length); h.appendChild(hb); h.appendChild(hn); l.appendChild(h);
-    var g = d.createElement("div"); g.className = "san-prg"; L.forEach(function (p) { g.appendChild(pruebaFila(p)); }); l.appendChild(g);
-  }
   function pruebaFila(p) {
     var fila = d.createElement("div"), hecha = p.estado === "probada", probar = p.estado === "por probar";
     fila.className = "san-prw" + (hecha ? " hecha" : "") + ((AL.pendAb || {})[p.id] ? " abierta" : "") + (revEs(REV.mapa, p.id, p.desde) ? " rev" : " nuevo"); fila.setAttribute("data-id", p.id);
@@ -5136,7 +5112,7 @@
     var L = pvParaGrupos(pvParaJuntar(todos)), urg = L.filter(function (x) { return x.urgente; }).length;
     var cab = pvEl("div", "san-pt-cab"); cab.setAttribute("data-pv", "para");
     cab.appendChild(pvEl("h2", "", "Lo que necesito de ti"));
-    cab.appendChild(pvEl("p", "", L.length ? (L.length === 1 ? "Una cosa" : L.length + " cosas") + (urg ? " · " + urg + (urg === 1 ? " urgente" : " urgentes") : "") + " · al día " + pvHace(Date.now()) : "Al día " + pvHace(Date.now())));
+    cab.appendChild(pvEl("p", "", L.length ? (L.length === 1 ? "Una cosa" : L.length + " cosas") + (urg ? " · " + urg + (urg === 1 ? " urgente" : " urgentes") : "") + (AL.pendMal ? "" : " · al día " + pvHace(Date.now())) : AL.pendMal ? "Sin lo nuevo" : "Al día " + pvHace(Date.now())));
     l.appendChild(cab);
     if (!L.length) { var v = pvEl("div", "san-pt-vacio san-vidrio"); v.appendChild(pvEl("b", "", "Nada te espera.")); v.appendChild(pvEl("span", "", "Alma sigue trabajando.")); l.appendChild(v); pvYaRespondiste(l); return; }
     /* en tres clases: Desarrollo · Operativas · Administrativas (Juan, 22-dic-2026), siempre en ese orden; una con algo urgente sube. Cada
@@ -6372,51 +6348,13 @@
     });
     r.appendChild(sg);
   }
-  function pendNoti(l) {
-    if (!AL.notiVistoAntes || AL.notiTabVista !== true) AL.notiVistoAntes = notiVisto();
-    AL.notiTabVista = true; notiMarcar();
-    var c = d.createElement("div"); c.className = "san-noti-l"; c.style.display = "contents"; l.appendChild(c); notiLista(c);
-    setTimeout(function () { var bd = E.pb && E.pb.querySelector(".san-badge"); if (bd) { var n = (AL.pend || []).length; bd.textContent = n ? (n > 9 ? "9+" : String(n)) : ""; } avisoDatos(); }, 0);
-  }
   function pendLista() {
-    if (AL.pendTab !== "noti") AL.notiTabVista = false;
-    if (notiUnida() && AL.pendTab === "noti" && AL.pendCargado && !AL.pendData) { var ln = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); ln.innerHTML = ""; pendPestanas(ln, AL.pendData); pendNoti(ln); return; }
-    if (!AL.pendCargado) { var lq = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); lq.innerHTML = ""; esqueleto(lq, true); return; }
-    if (AL.pendData) { var lz = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), st = lz.scrollTop; AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; }); lz.innerHTML = ""; fotoAviso(lz, AL.pendFoto); pendTemas(lz, AL.pendData); lz.scrollTop = st; return; }
-    var l = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), abiertas = {}; Array.prototype.forEach.call(l.querySelectorAll(".san-pc.abierta"), function (x) { abiertas[x.getAttribute("data-id")] = 1; });
-    l.innerHTML = ""; if (notiUnida()) pendPestanas(l, null);
-    if (!(AL.pend || []).length) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = "Todo al día."; l.appendChild(v); return; }
-    AL.pend.forEach(function (p) {
-      var c = d.createElement("div"); c.className = "san-pc" + (abiertas[p.id] ? " abierta" : ""); c.setAttribute("data-id", p.id);
-      var t = d.createElement("button"); t.type = "button";
-      var tt = d.createElement("span"); tt.className = "tt"; var b = d.createElement("b"); b.textContent = p.titulo; var em = d.createElement("em"); em.textContent = (p.fecha ? p.fecha + " · " : "") + (p.resumen || "");
-      tt.appendChild(b); tt.appendChild(em); var ch = d.createElement("span"); ch.className = "san-chip " + p.estado; ch.textContent = PEND_TX[p.estado] || p.estado;
-      t.appendChild(tt); t.appendChild(ch); t.onclick = function () { c.classList.toggle("abierta"); };
-      c.className += " " + p.estado;
-      var cu = d.createElement("div"); cu.className = "cu";
-      /* Lo que Juan tiene que hacer, en pasos de una línea (Alma ya lo tradujo de lo que dijo Claude) */
-      if (p.pregunta) { var pq = d.createElement("div"); pq.className = "pq"; pq.textContent = "Claudio te pregunta: " + p.pregunta; cu.appendChild(pq); }
-      if ((p.pasos || []).length) { var ol = d.createElement("ol"); p.pasos.forEach(function (x) { var li = d.createElement("li"); li.textContent = x; ol.appendChild(li); }); cu.appendChild(ol); }
-      else if (p.instrucciones) { var pi = d.createElement("p"); pi.textContent = p.instrucciones; cu.appendChild(pi); }
-      var bt = d.createElement("div"); bt.className = "bt";
-      /* «Unir» sin entrar a GitHub: el Hub lo une con la llave de Conexiones y la lista lo sigue mientras se publica */
-      if (cfg.pendientes.unir) (p.unir || []).forEach(function (u, i) { var x = d.createElement("button"); x.type = "button"; x.textContent = p.unir.length > 1 ? "Unir " + (i + 1) : "Unir";
-        x.onclick = function () { x.disabled = true; x.textContent = "Uniendo…";
-          Promise.resolve(cfg.pendientes.unir(u)).then(function (r) {
-            var no = r && r.no_unidos && r.no_unidos[0];
-            if (r && r.ok) { sonidoAlma("clave"); p.estado = "publicando"; p.resumen = "Ya lo uniste. GitHub lo está publicando."; p.unir = []; pendLista(); setTimeout(pendCargar, 4000); }
-            else { x.disabled = false; x.textContent = "Unir"; var er = d.createElement("p"); er.className = "pq"; er.textContent = (no && no.error) || (r && r.error) || "No se pudo unir."; cu.insertBefore(er, bt); }
-          }, function () { x.disabled = false; x.textContent = "Unir"; }); };
-        bt.appendChild(x); });
-      (p.enlaces || []).forEach(function (u, i) { var x = d.createElement("button"); x.type = "button"; if ((p.unir || []).length) x.className = "sec"; x.textContent = (p.enlaces.length > 1 ? "Ver cambio " + (i + 1) : "Ver cambio"); x.onclick = function () { w.open(u, "_blank", "noopener"); }; bt.appendChild(x); });
-      if (cfg.pendientes.hecho && !p.pr) { var hx = d.createElement("button"); hx.type = "button"; hx.className = "sec"; hx.textContent = "Ya lo hice";
-        hx.onclick = function () { pendTocar("hecho", p, function () { AL.pend = AL.pend.filter(function (q) { return q.id !== p.id; }); pendPintar(); pendLista(); }); }; bt.appendChild(hx); }
-      cu.appendChild(bt);
-      if (p.original) { var og = d.createElement("details"); og.className = "og"; var sm = d.createElement("summary"); sm.textContent = "Lo que dijo Claudio"; var po = d.createElement("p"); po.textContent = p.original; og.appendChild(sm); og.appendChild(po); cu.appendChild(og); }
-      c.appendChild(t);
-      if (p.estado === "publicando") { var pg = d.createElement("div"); pg.className = "san-prog"; var pi2 = d.createElement("i"); pi2.style.width = Math.max(8, Math.round((p.progreso || 0) * 100)) + "%"; pg.appendChild(pi2); c.appendChild(pg); }
-      c.appendChild(cu); l.appendChild(c);
-    });
+    var lz = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), st = lz.scrollTop;
+    AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; });
+    lz.innerHTML = "";
+    if (!AL.pendData) { if (AL.pendMal) pendMalAviso(lz); else esqueleto(lz, true); return; }
+    if (AL.pendMal) pendMalAviso(lz); else fotoAviso(lz, AL.pendFoto);
+    pendTemas(lz, AL.pendData); lz.scrollTop = st;
   }
   /* La roca nunca se tapa (Juan, 4-dic-2026: «en cualquier pantalla… siempre tiene que estar el botón roca de Alma presente
      y visible… nunca tapa al botón roca»). Con Pendientes o Notificaciones abiertas, la roca va a su ranura del encabezado

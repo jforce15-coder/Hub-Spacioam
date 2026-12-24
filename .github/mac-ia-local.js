@@ -226,7 +226,15 @@ c6.mactx_lat = String(reloj); p6.IA_MAC = '0';
 ok(orden('consulta').indexOf('mac-local') < 0, 'IA_MAC = 0: la Mac sale de la tabla');
 ok(/if \(r\.corre === 'mac'\) return macTxPedir_\(r, cuerpo\);/.test(sacar(IA, 'iaPedir_')) && /if \(r\.corre === 'mac'\) return null;/.test(sacar(IA, 'iaPeticion_')), 'La escalera llama a la Mac por su cola, nunca por HTTP');
 ok(/b\.op === 'texto_tomar'\) return macTxTomar_\(mac\)/.test(ESC) && /b\.op === 'texto_entregar'\) return macTxEntregar_\(mac, b\)/.test(ESC), 'El puente pide y entrega consultas con su llave (escritorio.js)');
-ok(/op === 'texto_tomar'\) return noTx \?/.test(leer('apps-script/reddispositivos.js')), 'Por la Red, solo un equipo que puede trabajar (enchufado) toma consultas');
+ok(/op === 'texto_tomar'\) return noTx \?/.test(leer('apps-script/reddispositivos.js')) && /var noTx = q\.etapa !== 'propios' \?/.test(leer('apps-script/reddispositivos.js')), 'Por la Red, solo un equipo propio que puede trabajar (enchufado) toma consultas');
+p6.IA_MAC = '1'; tomar('Mac A');
+ok(c6.mactx_esp === '0', 'Al terminar la espera larga, el contador de esperas baja');
+c6.mactx_esp = '2'; t0 = reloj;
+let tope6 = tomar('Mac A');
+ok(tope6.texto === null && tope6.espera === 10 && reloj === t0, 'Tope de esperas largas a la vez: la tercera vuelve sin ocupar una ejecución del Hub');
+c6.mactx_esp = '0';
+c6.mactx_m_mzzzz = 'Mac A'; entregar('Mac A', { id: 'mzzzz', ok: false, respuesta: 'x'.repeat(200000) });
+ok(c6.mactx_r_mzzzz === JSON.stringify({ ok: false, respuesta: '' }), 'Un «no pude» de la Mac no guarda lo que trae');
 ok(/nombre: 'IA_MAC', min: 1/.test(LLA), 'Ajustes › Llaves: IA_MAC');
 
 /* El cerebro de respaldo llama a la Mac junto con las demás rutas (cerebroabierto.js) */

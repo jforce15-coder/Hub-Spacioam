@@ -305,7 +305,9 @@ function abiertoComprobado_(texto, fuentes) {
 /* ── Revisión 2: los supervisores ── Dos miembros del Consejo a la vez, con la primera ruta de otro modelo. → { ok, graves }. ok solo si hay
    quién revise y contestaron los dos, en su formato: uno que no contesta no cuenta como «todo bien». */
 function abiertoSupervisar_(cx, texto) {
-  cx.revisa = abiertoRutas_(cx, 'revisar').filter(function (r) { return abiertoModelo_(r) !== abiertoModelo_(cx.escribe); })[0]; if (!cx.revisa) return { ok: false, graves: [] };
+  var otras = abiertoRutas_(cx, 'revisar').filter(function (r) { return abiertoModelo_(r) !== abiertoModelo_(cx.escribe); });
+  /* La Mac supervisa solo si no hay otra: un equipo propio revisa, pero una ruta de afuera revisa mejor. Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md) */
+  cx.revisa = otras.filter(function (r) { return r.corre !== 'mac'; })[0] || otras[0]; if (!cx.revisa) return { ok: false, graves: [] };
   var rs = abiertoLlamar_(cx, cx.tema.guias.map(function (id) {
     var m = consejoMiembro_(id), e = consejoEncargo_(m, { pedido: cx.texto, resultado: texto, origen: 'cerebro de respaldo', datos: cx.fuentes.join('\n'), tope: ABIERTO_RECORTE_ + 100, hoy: cx.hoy });
     return { ruta: cx.revisa, que: 'supervisa ' + m.titulo, cuerpo: { max_tokens: e.max_tokens, messages: [{ role: 'user', content: e.system + '\n\n' + e.messages[0].content }] } };

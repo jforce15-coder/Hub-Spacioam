@@ -17,9 +17,12 @@ MODELO=$("$PY" -I -c 'import json,sys; print(next(p for p in json.load(open(sys.
 
 paso "Ollama"
 if "$BREW" list ollama >/dev/null 2>&1; then bien "Ya está"; else "$BREW" install ollama; fi
-OLLAMA_HOST=127.0.0.1:11434 "$BREW" services start ollama >/dev/null
+"$BREW" services start ollama >/dev/null
 for _ in $(seq 1 30); do curl -fs http://127.0.0.1:11434/api/version >/dev/null && break; sleep 1; done
 curl -fs http://127.0.0.1:11434/api/version >/dev/null || falla "Ollama no arrancó (mira: brew services info ollama)."
+if /usr/sbin/lsof -nP -iTCP:11434 -sTCP:LISTEN 2>/dev/null | awk 'NR > 1 { print $9 }' | grep -qv '^127\.0\.0\.1:'; then
+  falla "Ollama escucha en la red, no solo en esta Mac. Quita OLLAMA_HOST (launchctl unsetenv OLLAMA_HOST) y corre otra vez el pack."
+fi
 bien "Ollama corre en esta Mac (solo escucha en 127.0.0.1)."
 
 paso "Modelo $MODELO"

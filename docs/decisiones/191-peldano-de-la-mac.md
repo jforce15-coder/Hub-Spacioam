@@ -18,13 +18,14 @@ el kit tenía Ollama en el pack 90 sin modelo y la tabla de rutas no tenía una 
   arma `iaAbiertoCuerpo_` y vuelve por `iaAbiertoRespuesta_`. Regla de Juan: el proceso es uno solo, el cerebro solo se cambia.
 - **Sin puertos**: la Mac sigue sin escuchar a nadie. Su puente pregunta `texto_tomar` y el Hub le contesta en cuanto hay una
   consulta, o a los 20 s sin nada (espera larga), y entrega con `texto_entregar`. Va por la llave del puente (085) o sellado por la
-  Red (164), y por la Red solo un equipo enchufado toma consultas. Ollama escucha solo en 127.0.0.1.
+  Red (164), y por la Red solo un equipo propio y enchufado toma consultas (nunca uno de la etapa «equipo» o «asociados»).
+  Como mucho 2 esperas largas a la vez, para no comerse las ejecuciones del Hub que usa el chat. Ollama escucha solo en 127.0.0.1.
 - **Nunca espera de más**: sin una pregunta de la Mac en el último minuto, la ruta no se usa; el Hub espera la respuesta 30 s como
   mucho (el cerebro de respaldo tiene 60) y después sigue la próxima ruta. Una entrega tarde no cuenta. Como mucho 4 consultas esperando.
 - **Cada consulta, una sola Mac**: la toma una y solo esa la entrega. Todo vive en la caché, como mucho 2 minutos, y se borra al leerse.
   El texto nunca va al registro de la Mac ni a una hoja.
 - **En el cerebro de respaldo** (`abiertoLlamar_`): las rutas de la nube van juntas por HTTP y la de la Mac por su cola; los
-  supervisores la revisan como a cualquier ruta que no llega al mínimo.
+  supervisores la revisan como a cualquier ruta que no llega al mínimo. La Mac supervisa solo si no hay otra ruta.
 - **Apagado de fábrica**: `IA_MAC` = 1 en Ajustes › Llaves, después de correr el pack 90 (`bash instalar.sh --con 90`).
 
 ## Por qué

@@ -19,7 +19,8 @@ var MAC_TX_MODELO_ = 'mac:qwen3:4b';     // el nombre con que se anota en IA_USO
 var MAC_TX_ESPERA_MS_ = 30000;           // lo que el Hub espera la respuesta de la Mac (el tope del cerebro de respaldo es 60 s)
 var MAC_TX_LARGO_MS_ = 20000;            // lo que dura la espera larga de «texto_tomar» sin nada que hacer
 var MAC_TX_LATIDO_MS_ = 60000;           // una Mac que no preguntó en este tiempo cuenta como dormida
-var MAC_TX_PASO_MS_ = 500;
+var MAC_TX_PASO_MS_ = 1000;
+var MAC_TX_ESPERAS_MAX_ = 2;              // esperas largas a la vez: no se comen las ejecuciones del Hub que usa el chat
 var MAC_TX_MAX_ = 4;                     // consultas esperando a la vez
 var MAC_TX_BYTES_ = 90000;               // la caché guarda hasta 100 kB por valor
 var MAC_TX_VIDA_S_ = 120;                // lo que vive en la caché una consulta o su respuesta
@@ -66,6 +67,13 @@ function macTxLeer_(v) {
 function macTxTomar_(mac) {
   if (!macTxEncendida_()) return { ok: true, texto: null, apagado: true, espera: 300 };
   var c = macTxCache_(); if (!c) return { ok: true, texto: null, espera: 60 };
+  /* Tope de esperas a la vez: un contador que sube al empezar y baja al terminar (vence a los 30 s si una ejecución se cae). */
+  var n = Number(c.get('mactx_esp') || 0);
+  if (n >= MAC_TX_ESPERAS_MAX_) return { ok: true, texto: null, espera: 10 };
+  c.put('mactx_esp', String(n + 1), 30);
+  try { return macTxEsperar_(c, mac); } finally { c.put('mactx_esp', String(Math.max(0, Number(c.get('mactx_esp') || 1) - 1)), 30); }
+}
+function macTxEsperar_(c, mac) {
   var fin = Date.now() + MAC_TX_LARGO_MS_;
   c.put('mactx_lat', String(Date.now()), 600);   // una vez por pregunta: la espera dura 20 s y la Mac cuenta como dormida al minuto
   do {
@@ -93,8 +101,8 @@ function macTxEntregar_(mac, b) {
   if (c.get('mactx_m_' + id) !== mac) return { ok: false, error: 'Esa consulta no es de esta Mac (la tomó otra o ya venció).' };
   c.remove('mactx_m_' + id);
   if (c.get('mactx_fuera_' + id)) return { ok: false, error: 'Llegó tarde: el Hub ya siguió con otra ruta.' };
-  var resp = typeof b.respuesta === 'string' ? b.respuesta : '';
-  if (b.ok === true && macTxBytes_(resp) > MAC_TX_BYTES_) return { ok: false, error: 'La respuesta es demasiado larga.' };
+  var resp = b.ok === true && typeof b.respuesta === 'string' ? b.respuesta : '';   // un «no pude» no guarda nada
+  if (macTxBytes_(resp) > MAC_TX_BYTES_) return { ok: false, error: 'La respuesta es demasiado larga.' };
   c.put('mactx_r_' + id, JSON.stringify({ ok: b.ok === true && !!resp, respuesta: resp }), MAC_TX_VIDA_S_);
   return { ok: true };
 }

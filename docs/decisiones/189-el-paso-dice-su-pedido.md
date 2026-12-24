@@ -16,8 +16,8 @@ rato en esa pestaña. Eso pide saber siempre de quién es cada paso y para qué 
   leer o tocar y otra vez antes de contestar: fuera del sitio no se corre nada ni sale nada de lo leído.
 - **En la pestaña de Juan, lo delicado lo toca Juan.** El agente nunca toca ni abre ahí algo que borra, paga, envía, cancela o cierra
   la sesión, con sí o sin sí: lo deja a la vista y resaltado, y dice «Te toca a ti: Eliminar · Ana» (`te_toca` con motivo `boton`).
-  Juan ya está mirando esa página: lo toca con su dedo. El pedido sigue solo cuando la página lleva unos segundos quieta después
-  de su toque, o cuando él dice «Listo». Un toque del agente o de la página no cuenta como suyo. Después, el agente primero mira.
+  Juan ya está mirando esa página: lo toca con su dedo. El pedido sigue únicamente cuando él
+  dice «Listo»: así puede contestar con calma el «¿Seguro?» de la página. Un toque del agente o de la página no cuenta como suyo. Después, el agente primero mira.
 - **En las pestañas de Los 4, el sí de Juan es para lo que leyó**: un botón o una dirección, de un pedido, en un anuncio, por 30 min y una sola vez. El Hub
   lo confirma solo para ese botón o esa dirección y le dice a la app qué sí es (`permiso`) y a qué paso contestó (`permiso_de`).
   La app lo gasta una vez, y la página comprueba en el mismo toque que sea el mismo elemento, en su fila y en esa carga.

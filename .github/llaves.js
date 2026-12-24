@@ -85,9 +85,22 @@ const VALOR = 'jev_PRUEBA_0123456789abcdefZ9q7';
   ok(String(c.mem.LLAVES_GUARDADAS || '').indexOf(VALOR.slice(0, 12)) < 0, 'la marca de cuándo se guardó no lleva el valor');
   const e = vm.runInContext('llaveEstadoApi_(SES_)', c), j = e.llaves.find(l => l.nombre === 'JEV_KEY');
   ok(e.ok && j.guardada === true && j.termina_en === VALOR.slice(-4) && j.guardada_el === r.guardada_el, 'llaveEstado: guardada, sus 4 últimas letras y cuándo');
-  ok(JSON.stringify(e).indexOf(VALOR.slice(0, 12)) < 0 && Object.keys(j).sort().join() === 'guardada,guardada_el,nombre,para,termina_en', 'llaveEstado nunca trae el valor');
+  ok(JSON.stringify(e).indexOf(VALOR.slice(0, 12)) < 0 && Object.keys(j).sort().join() === 'conseguir,guardada,guardada_el,nombre,para,termina_en', 'llaveEstado nunca trae el valor');
   c.mem.LLAVES_GUARDADAS = '{roto';
   ok(vm.runInContext('llaveEstadoApi_(SES_)', c).ok === true, 'si la marca de fechas se dañó, el estado igual responde'); }
+
+/* 4b. «Conseguir la llave» y los interruptores (Juan, 24-dic-2026) */
+{ const c = caja([JUAN, ANA]); c.SES_ = { email: 'juan@x' };
+  const K = vm.runInContext('LLAVES_CONSEGUIR_', c), I = vm.runInContext('LLAVES_INTERRUPTOR_', c), P = vm.runInContext('LLAVES_PERMITIDAS_', c), nom = P.map(l => l.nombre);
+  ok(Object.keys(K).every(n => nom.includes(n) && /^https:\/\/[a-z0-9.-]+\//.test(K[n].url) && K[n].pasos && K[n].pasos.length <= 110), '«Conseguir la llave» lleva a una dirección https con un paso corto, solo para llaves de la lista');
+  const unUno = P.filter(l => l.min === 1).map(l => l.nombre).sort().join();
+  ok(unUno === Object.keys(I).sort().join(), 'todo lo que se enciende con 1 y se apaga con 0 está en LLAVES_INTERRUPTOR_ con su valor de fábrica');
+  const est = n => vm.runInContext('llaveEstadoApi_(SES_)', c).llaves.find(l => l.nombre === n), g = (n, v) => vm.runInContext('llaveGuardarApi_(SES_, ' + JSON.stringify(n) + ', ' + JSON.stringify(v) + ')', c);
+  ok(est('CHICO_RED').encendido === true && est('IA_MAC').encendido === false, 'sin tocar, un interruptor dice su estado de fábrica');
+  g('CHICO_RED', '0'); g('IA_MAC', '1'); ok(est('CHICO_RED').encendido === false && est('IA_MAC').encendido === true, 'y al tocarlo, el nuevo');
+  c.mem.ESCRITORIO_ENCENDIDO = 'sí'; c.mem.NUBE_IA_ENCENDIDO = 'no'; ok(est('ESCRITORIO_ENCENDIDO').encendido === true && est('NUBE_IA_ENCENDIDO').encendido === false, 'uno guardado antes con palabras dice lo mismo que lee su código');
+  ok(g('IA_MAC', 'si').ok === false && c.mem.IA_MAC === '1', 'un interruptor solo guarda 1 o 0');
+  c.mem.STRIPE_SECRET = 'la-buena'; ok(g('STRIPE_SECRET', 'https://otra.cosa/copiada').ok === false && c.mem.STRIPE_SECRET === 'la-buena', 'lo que no se parece a esa llave no reemplaza a la buena'); }
 
 /* 5. El Hub y la pantalla */
 { const cod = leer(path.join(DIR, 'Código.js')), cupo = leer(path.join(DIR, 'cupo.js'));
@@ -100,6 +113,7 @@ const VALOR = 'jev_PRUEBA_0123456789abcdefZ9q7';
   ok(/id="i-llave"[^>]*type="password"|type="password"[^>]*id="i-llave"/.test(html), 'el campo de la llave es de tipo contraseña');
   ok(/i\.value = "";[^\n]*hub\("llaveGuardar"|i\.value = "";[\s\S]{0,80}hub\("llaveGuardar"/.test(blq), 'el campo se borra antes de mandarla al Hub');
   ok(!/localStorage|sessionStorage|indexedDB|console\.log/.test(blq), 'la pantalla no guarda ni escribe la llave en el teléfono');
+  ok(/readText\(\)/.test(blq) && /if \(!l\.guardada\) \{ mandar\(/.test(blq) && (blq.match(/\bponer\(l, v\)/g) || []).length === 3 && (blq.match(/\bmandar\(/g) || []).length === 4 && /¿Cambio la que termina en /.test(blq), 'al pegar encima de una llave que ya está, pregunta antes de cambiarla');
   ok(/admin_principal/.test(blq) && /mostrar\(false\)/.test(blq), 'la sección se ve solo con el administrador principal'); }
 
 process.exit(fallo);

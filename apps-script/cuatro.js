@@ -650,8 +650,24 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
   a.negados = 0; a.reintento = 0; a.paso = cuatroCorta_(p.paso, CUATRO_PASO_MAX_); a.ultimo = ahora;
   /* El mismo paso otra vez (REGLA_TRABADO, cuatrobase.js): cuántas veces seguidas lo dijo. Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
   var k = cuatroRepiteClave_(a.paso); a.rep = a.rep && a.rep.k === k ? { k: k, n: (Number(a.rep.n) || 0) + 1 } : { k: k, n: 1 };
+  if (p.faltan !== undefined) a.faltan = cuatroFaltan_(p.faltan);
   a.progreso = Math.max(Number(a.progreso) || 0, Math.min(99, Math.max(0, Math.round(Number(p.progreso) || 0))));
   return { ok: true, seguir: true, queda_tarea_usd: cuatroUsd_(topeT - gastoTarea), queda_dia_usd: cuatroUsd_(topes.tope_dia_usd - e.gasto_dia) };
+}
+/* Los Pasos del pedido (la app, a la derecha del navegador): lo que el agente dice que todavía falta, en orden y corto. Nada
+   secreto ni repetido; sin lista, nada: nunca se completa aquí. */
+var CUATRO_FALTAN_ = 5, CUATRO_FALTAN_LARGO_ = 40;
+function cuatroFaltan_(l) {
+  var out = [];
+  (Array.isArray(l) ? l : []).forEach(function (x) {
+    var t = typeof x === 'string' ? cuatroCorta_(x, CUATRO_FALTAN_LARGO_) : '';
+    if (t.length >= 3 && out.length < CUATRO_FALTAN_ && out.indexOf(t) < 0 && !cuatroSecreto_(x)) out.push(t);
+  });
+  return out;
+}
+/* Cómo terminaron los últimos pedidos (id y estado): sin esto la app no distingue uno hecho de uno cortado. */
+function cuatroCerrados_(e) {
+  return (e.pedidos || []).filter(function (p) { return p.estado !== 'en_curso'; }).slice(-4).map(function (p) { return { id: p.id, estado: p.estado }; });
 }
 /* La llave corta de un paso (sin mayúsculas, acentos ni números): «Abro Safari…» dicho dos veces es el mismo paso. */
 function cuatroRepiteClave_(t) {

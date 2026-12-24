@@ -198,6 +198,7 @@ function cuatroLPestanaHerr_(rol, T, s) {
     texto: s('escribir: el texto (nunca contraseñas, códigos ni tarjetas) · esperar: un texto que tiene que aparecer'), enter: { type: 'boolean', description: 'escribir: Enter al final' },
     pagar: { type: 'boolean', description: 'tarjeta (solo con la compra autorizada): después de llenarla, tocar el botón de pago' },
     filtro: s('enlaces o bandeja: una palabra para filtrar'), archivos: { type: 'array', items: { type: 'string' }, description: 'adjuntar: los id de la bandeja (máximo 20)' },
+    faltan: { type: 'array', maxItems: 5, items: { type: 'string' }, description: 'Lo que falta después de este paso, en orden, de 2 a 4 palabras cada uno (ej. Guardar el número). Solo lo que ya sabes; vacío si no.' },
     nota: s('Nota de descanso: qué harás con el resultado') }, ['accion', 'nota'])];
   if (pasos.indexOf('tocar') >= 0) L.push(T('pedir_permiso', 'Después de un tocar o abrir que respondió necesita_permiso: Juan ve ese botón o esa dirección y decide. Dices qué, en qué anuncio, cuántas se borran y, al reemplazar fotos, cuántas nuevas ya quedaron, y duermes hasta su respuesta. También para abrir un sitio no seguro que el Hub negó, solo si no hay otro: sitio (la dirección). Nunca para pagar.', {
     que: s('Qué vas a hacer, ej. Borrar las fotos viejas'), anuncio: s('En qué anuncio o página (como lo reconoce Juan)'), sitio: s('Solo para abrir un sitio no seguro: la dirección https'), borrar: { type: 'number', description: 'Cuántas cosas se borran' },
@@ -652,7 +653,7 @@ function cuatroLUsar_(adm, rol, nombre, inp, usd, ctxTok) {
     cuatroGastar_(e, rol, usd, ctxTok);
     var a = e.agentes[rol], pedidoId = a.pedido;
     if (nombre === '_pausa') return { ok: false, seguir: a.estado === 'trabajando', motivo: 'Sigue.' };   // la búsqueda web pausó el turno: solo se anota el gasto
-    var p = cuatroPaso_(e, ahora, topes, rol, { paso: inp.paso, porque: inp.porque, progreso: inp.progreso, gasto_usd: 0, contexto_tokens: ctxTok });
+    var p = cuatroPaso_(e, ahora, topes, rol, { paso: inp.paso, porque: inp.porque, progreso: inp.progreso, faltan: nombre === 'pestana' ? inp.faltan || [] : undefined, gasto_usd: 0, contexto_tokens: ctxTok });
     if (p.tope) { var c = cuatroCerrarPedido_(e, ahora, pedidoId, 'tope', p.motivo); p.informes = (p.informes || []).concat(c.informes); return p; }
     if (p.trabado) {   // 3 negados seguidos
       if (rol === 'coordinador') { var c2 = cuatroCoordNoSigue_(e, ahora, p.motivo); p.informes = (p.informes || []).concat(c2.informes || []); if (c2.informe) p.informes.push(c2.informe); }   // espera a su equipo o se retoma (Decisiones 110 y 115)

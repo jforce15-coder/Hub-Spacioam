@@ -828,5 +828,18 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const pr = c.sesLeer_().roles.navegador.pasos[0]; ok(pr && !('pedido' in pr), 'una prueba del robot no puede decir que es de un pedido');
 }
 
+/* 22 · Los Pasos del pedido (la app): lo que falta lo dice el agente, y cómo terminó el pedido lo dice el Hub. */
+{ const c = caja(), t = Date.now(), L = ['Escribir el número', 'Guardar', 'Guardar', '', 7, 'x'.repeat(80), 'La contraseña es Perro1234', 'cinco', 'seis', 'siete'], F = c.cuatroFaltan_(L);
+  ok(F[0] === 'Escribir el número' && F[1] === 'Guardar' && F.length === 5 && F.every(x => x.length <= 40) && !/Perro/.test(JSON.stringify(F)), 'lo que falta: en orden, corto, sin repetir, como mucho 5 y nada secreto');
+  ok(c.cuatroFaltan_().length === 0 && c.cuatroFaltan_('Guardar').length === 0, 'sin lista, nada');
+  const ag = {}; c.CUATRO_ROLES_.forEach(r => { ag[r.rol] = c.cuatroLibre_(r.rol); });
+  const e = { encendido: { hasta: t + 9e6 }, agentes: ag, gasto_dia: 0, cola: [], pedidos: [{ id: 'p0', estado: 'hecho' }, { id: 'p1', estado: 'en_curso', objetivo: 'Cambiar el teléfono', creado: t, gasto: 0 }], informes: [] };
+  c.cuatroEmpezar_(e, t, { pedido: 'p1', rol: 'navegador', objetivo: 'Cambiar el teléfono' });
+  const da = f => c.cuatroPaso_(e, t, c.cuatroTopes_(), 'navegador', { paso: 'Abrir tus datos', porque: 'Cambiar el teléfono está en tus datos', faltan: f }), vista = () => c.sesVista_(c.sesNuevo_(), e, {}, t), nav = () => vista().agentes.find(x => x.rol === 'navegador');
+  ok(da(['Guardar']).ok && nav().faltan[0] === 'Guardar' && nav().paso === 'Abrir tus datos', 'la vista lleva el paso de ahora y lo que falta');
+  ok(da(undefined).ok && nav().faltan.length === 1 && da([]).ok && nav().faltan.length === 0, 'otra herramienta no lo borra; un paso de pestaña que ya no sabe, sí');
+  da(['Guardar']); ag.navegador.estado = 'terminado'; ok(nav().faltan.length === 0, 'al terminar, no falta nada');
+  ok(JSON.stringify(vista().cerrados) === '[{"id":"p0","estado":"hecho"}]', 'los pedidos cerrados dicen cómo terminaron, sin su texto'); }
+
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }
 console.log('Sesiones de los 4: cumplen.');

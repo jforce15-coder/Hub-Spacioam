@@ -428,12 +428,13 @@
   }
   function islaAvisa() { try { return !!(w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa()); } catch (e) { return false; } }
   function reabre() { if (!M.lista.length) return; revisar(); quitarBanner(); M.min = false; senalFuera(); chip(); M.lista = orden(M.lista); pintar(true); }
-  /* La señal en la isla misma: un estado fijo «N mensajes por leer» (el número va dentro del texto; tocarlo la reabre). */
+  /* La señal en la isla misma: el número junto a Los 4 (callado: ya salió como aviso; tocarlo la reabre).
+     Decisión 198 (docs/decisiones/198-los-4-primero.md) */
   function senal() {
     if (!islaAvisa()) return;
     var n = M.lista.length, dec = M.lista.filter(esDecision).length; if (!n) { senalFuera(); return; }
     var texto = dec === n ? (n === 1 ? "1 decisión" : n + " decisiones") : n + " por atender";
-    try { AlmaIsla.estado({ id: "mensajes-alma", quien: "Alma", texto: texto, tocar: reabre }); } catch (e) {}
+    try { AlmaIsla.estado({ id: "mensajes-alma", quien: "Alma", texto: texto, cuantos: n, callado: true, decide: dec > 0, tocar: reabre }); } catch (e) {}
   }
   function senalFuera() { try { if (w.AlmaIsla && AlmaIsla.quitar) AlmaIsla.quitar("mensajes-alma"); } catch (e) {} }
   /* La señal junto a la isla (solo donde no hay isla): cuántos mensajes quedan; tocarla vuelve a abrir la ventanita. */

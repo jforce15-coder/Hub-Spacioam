@@ -281,6 +281,7 @@
     if (!ap) return null;
     var I = ap.isla, m = medida || {}, alma = aviso ? R.tamanoDe(aviso) : "", adj = aviso && !alma ? R.adjuntoDe(aviso.adjunto) : null, w, h, x;
     if (alma === "escucha" || alma === "acompana") return formaAlma(alma, ap, m);
+    if (aviso && aviso.corta && !adj) return formaCorta(ap, m);   // la palabra corta (Decisión 198)
     if (ap.virtual) {
       /* sin cámara en medio (la isla virtual o la simulada libre, Decisión 069): una línea centrada, arriba al centro; sin
          aviso, la barrita (la isla misma). Crece hacia los lados hasta IPAD.max sin salirse de la pantalla. */
@@ -310,6 +311,79 @@
     if (adj) w = Math.max(w, Math.min(maxW, 300));
     h = I.h + (adj ? R.ALTO_ADJUNTO.ipad : 0);
     return { x: ap.ancho / 2 - w / 2, y: aviso ? I.y + I.h + R.IPAD.bajo : I.y, w: w, h: h, r: adj ? 14 : I.h / 2, adjunto: adj };
+  };
+
+  /* LOS 4 PRIMERO (Juan, 24-dic-2026: «ya nunca se miran Los 4 porque siempre está en notificación… tapan la señal, el texto
+     no sale completo… en la forma más minimizada, tal vez poner iconos o textos rápidos… si el usuario hace clic, se expande»).
+       · En reposo la isla es de Los 4. Lo que pide algo entra con UNA palabra corta y entera (PALABRA) unos 10 s
+         (ENTRA.ms, a la base del reloj de Alma) y se vuelve un número junto a Los 4, que no se va hasta que se resuelve.
+       · Entra uno cada ENTRA.cada_ms como mucho; los demás suman al número callados. Lo urgente entra siempre.
+       · El mismo aviso (mismo id o mismo texto) no se repite: cambia en su lugar.
+       · Se quedan sin tiempo solo Alma misma y algo en vivo que la persona empezó (sigue: En vivo de Jam Studio).
+       · Un texto que no cabe entero no se corta: sale su palabra; el texto completo va en la tarjeta que baja al tocar.
+     Todo sale de aquí; js/alma-isla.js solo lo pinta. Decisión 198 (docs/decisiones/198-los-4-primero.md) */
+  R.ENTRA = { ms: 6000, cada_ms: 600000 };
+  R.PALABRA = { decide: "Decide", toca: "Te toca", para: "Para ti" };
+  R.NUMERO = { d: 16, aire: 8, toque: 44, tope: 9 };
+  R.CORTA = { icono: 26, muesca: 84 };      // icono: lo que crece a la izquierda de la cámara (no llega a la hora); muesca: la mitad de la muesca más ancha, con su aire
+  R.seQueda = function (a) { return !!a && (!!R.tamanoDe(a) || !!a.sigue); };
+  R.palabra = function (a) {
+    a = a || {};
+    if (a.corto) return a.corto;
+    if (a.decide || a.espera === "aprobacion" || a.espera === "pago") return R.PALABRA.decide;
+    return a.espera === "persona" || a.tipo === "apagados" ? R.PALABRA.toca : R.PALABRA.para;
+  };
+  /* Llega algo que pide: la lista de pendientes que queda y si entra a la isla. ultima: cuándo entró el último (ms). */
+  R.llega = function (lista, a, ultima, ahora) {
+    var antes = null, texto = String(a.texto || "").trim().toLowerCase(), quien = String(a.quien || "");
+    var queda = (lista || []).filter(function (x) {
+      var igual = x.id === a.id || (texto && String(x.texto || "").trim().toLowerCase() === texto && String(x.quien || "") === quien);
+      if (igual) antes = x; return !igual;
+    });
+    queda.push(a);
+    queda.sort(function (x, y) { return (!!y.urgente - !!x.urgente) || (!!(y.decide || y.espera) - !!(x.decide || x.espera)) || (!!x.callado - !!y.callado); });   // lo urgente, lo que decides y lo demás
+    var pasado = num(ahora) - num(ultima);
+    return { lista: queda, entra: a.urgente ? !(antes && antes.urgente) : !antes && !a.callado && (!num(ultima) || pasado < 0 || pasado >= R.ENTRA.cada_ms) };
+  };
+  R.numero = function (lista) {
+    var n = (lista || []).reduce(function (s, x) { return s + Math.max(1, Math.round(num(x.cuantos))); }, 0);
+    return !n ? "" : n > R.NUMERO.tope ? R.NUMERO.tope + "+" : String(n);
+  };
+  /* Dónde va el número: después del cuarto de Los 4 (fila); sin fila, pegado a la isla de verdad (antes de la señal) o en
+     medio de la isla simulada, que no tiene cámara. { x, y, d, toque } */
+  R.numeroEn = function (ap, fila) {
+    if (!ap || !ap.isla) return null;
+    var N = R.NUMERO, I = ap.isla, x, y = I.y + I.h / 2, x0;
+    if (fila) { x = fila.puntos[3].x + fila.cara / 2 + N.aire + N.d / 2; x0 = fila.toque.x + fila.toque.w; }
+    if (!fila || x + N.d / 2 > ap.ancho - R.MARGEN / 2) {
+      x = ap.tipo === "iphone" && !ap.virtual ? I.x + I.w + 1 + N.d / 2 : I.x + I.w / 2; x0 = x - N.toque / 2;
+    }
+    return { x: x, y: y, d: N.d, toque: { x: x0, y: Math.max(0, y - N.toque / 2), w: Math.min(N.toque, ap.ancho - x0), h: N.toque } };
+  };
+  /* ¿El texto entero cabe sin taparle nada a nadie? En la isla de verdad o en la muesca, nunca (ahí van la hora y la señal). */
+  R.cabe = function (ap, medida) {
+    if (!ap || (ap.tipo === "iphone" && !ap.virtual) || ap.muesca) return false;
+    var tope = ap.virtual ? Math.max(ap.isla.w, Math.min(ap.ancho - 2 * R.MARGEN, R.IPAD.max)) : Math.max(R.IPAD.min, Math.min(R.IPAD.max, 2 * (ap.ancho / 2 - R.IPAD.izq) - 10));
+    return texto((medida || {}).linea) + 2 * R.AIRE <= tope;
+  };
+  /* La forma de la palabra corta: con cámara, el ícono a su izquierda y la palabra a su derecha, en el lugar de Los 4 (que
+     en ese momento no se ven); con muesca, solo la palabra, después de ella; sin cámara, centrada en la franja (en el iPad
+     no baja: es tan corta que no llega a la hora ni tapa la tarjeta de la hora). tx: dónde empieza la palabra. */
+  function formaCorta(ap, m) {
+    var I = ap.isla, w = texto(m.linea), x = I.x, tx, fin;
+    if ((ap.tipo === "iphone" && !ap.virtual) || ap.muesca) {
+      if (!ap.muesca) x -= R.CORTA.icono;
+      tx = ap.muesca ? Math.max(I.x + I.w, ap.ancho / 2 + R.CORTA.muesca) : I.x + I.w + R.PEGADO;
+      fin = Math.min(ap.ancho - R.MARGEN, tx + w + R.AIRE);
+      return { x: x, y: I.y, w: fin - x, h: I.h, r: I.h / 2, adjunto: null, tx: tx };
+    }
+    w = Math.max(I.w, Math.min(ap.ancho - 2 * R.MARGEN, w + 2 * R.AIRE));
+    return { x: ap.ancho / 2 - w / 2, y: I.y, w: w, h: I.h, r: I.h / 2, adjunto: null, tx: null };
+  }
+  /* El avance de los pedidos se cuenta con Los 4, no con texto: qué estado muestra cada uno. avance: { rol: «mueve» | «atorado» } */
+  R.conAvance = function (estado, av) {
+    if (av === "mueve" && estado !== "trabado" && estado !== "durmiendo") return "trabajando";
+    return av === "atorado" && estado !== "trabajando" ? "trabado" : estado;
   };
 
   /* El tamaño de Alma en la isla de un aviso: «escucha», «acompana» o "" (un aviso de los de siempre). */
@@ -664,6 +738,9 @@
      · fijo: se queda hasta que se contesta o se quita (AlmaIsla.quitar(id)); sin fijo se recoge solo.
      · tarjeta: { titulo, texto } lo que dice la tarjeta al tocar (si no, quien y texto).
      · alma: «escucha» o «acompana» (Decisión 059): es Alma misma en la isla, con su roca; nunca alto (sin adjunto).
+     · fijo (o un estado sin sigue): pide algo; entra con su palabra y queda en el número (Decisión 198). corto: su palabra
+       (12 letras); decide, urgente, callado (solo suma al número); cuantos suma; detalle: el botón de la tarjeta que
+       llama a tocar(); sigue: algo en vivo que la persona empezó y se queda a la vista.
      Devuelve null si no trae ni quien ni texto (ni alma). */
   R.MAX = { quien: 24, texto: 90, etiqueta: 22, boton: 18, tarjeta: 240 };
   function linea(x, n) { return String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n); }
@@ -678,7 +755,8 @@
     }).filter(Boolean).slice(0, 2);
     var tj = x.tarjeta && typeof x.tarjeta === "object" ? { titulo: linea(x.tarjeta.titulo, R.MAX.texto), texto: linea(x.tarjeta.texto, R.MAX.tarjeta) } : null;
     return { id: linea(x.id, 60), quien: quien, texto: texto, etiqueta: linea(x.etiqueta, R.MAX.etiqueta), color: color,
-      icono: x.icono === "vivo" ? "vivo" : "punto", adjunto: alma ? null : R.adjuntoDe(x.adjunto), botones: botones, fijo: !!x.fijo, tarjeta: tj, alma: alma };
+      icono: x.icono === "vivo" ? "vivo" : "punto", corto: linea(x.corto, 12), sigue: !!x.sigue, decide: !!x.decide, urgente: !!x.urgente, callado: !!x.callado,
+      cuantos: Math.max(1, Math.round(num(x.cuantos))), detalle: linea(x.detalle, R.MAX.boton), adjunto: alma ? null : R.adjuntoDe(x.adjunto), botones: botones, fijo: !!x.fijo, tarjeta: tj, alma: alma };
   };
 
   function pideDe(a) { return !!a && (a.estado === "durmiendo" || a.estado === "trabado") && R.JUAN.indexOf(a.espera) >= 0; }

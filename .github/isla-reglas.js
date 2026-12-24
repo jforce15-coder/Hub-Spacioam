@@ -85,7 +85,7 @@ ok(REG.adjuntoDe({ tipo: 'imagen', url: 'data:image/png;base64,AAAA' }) && !REG.
 /* 3 · la página no pone altos por su cuenta */
 const ISLA = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
 const asign = [...ISLA.matchAll(/\.style\.height = ([^;]+);/g)].map((m) => m[1]);
-ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b|\brc\.d\b|\bfi\.toque\.h\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h), del alto de la isla (I.h), del diámetro de la roca de Alma (rocaEn, rc.d) o de la zona del toque de la fila (fila().toque, 44 pt o más; Decisión 087): ' + asign.join(' · '));
+ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b|\brc\.d\b|\bfi\.toque\.h\b|\bp\.toque\.h\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h), del alto de la isla (I.h), del diámetro de la roca de Alma (rocaEn, rc.d) o de la zona del toque de la fila (fila().toque, 44 pt o más; Decisión 087): ' + asign.join(' · '));
 ok(!/\.i4-f \{[^}]*\bheight:/.test(ISLA) && !/\.i4-f[^{]*\{[^}]*min-height/.test(ISLA), '3 · el CSS no le da alto a la forma (.i4-f): lo pone forma()');
 ok([...ISLA.matchAll(/(?<!function )ponerForma\(([^;]+)\);/g)].every((m) => /^(REG\.forma\(|REG\.formaReposo\(|reposoForma\(\)|llenarLinea\()/.test(m[1]) || /^S\.actual \? REG\.forma\([^:]+ : (REG\.formaReposo\(|reposoForma\(\))/.test(m[1])), '3 · ponerForma solo recibe lo que devuelve REG.forma (o la forma de reposo: REG.formaReposo, la isla grande de Los 4 al terminar, Decisión 062, o REG.fila, Decisión 077)');
 ok(/function reposoForma\(\) \{ var f = filaAhora\(\); return f \? f\.forma : REG\.formaReposo\(S\.rep\.estado, S\.ap\); \}/.test(ISLA) && /function filaAhora\(\) \{ return S\.fila && S\.ap \? \([^;]*REG\.filaJunto\(S\.ap, S\.fo\) : REG\.fila\(S\.ap\)\) : null; \}/.test(ISLA), '3 · la forma de reposo sale de REG.fila (Los 4 a la vista, Decisión 077) o de REG.formaReposo: nada más');
@@ -289,6 +289,32 @@ if (fs.existsSync(SW)) {
       '11 · con Alma escuchando Los 4 siguen a la vista, a la derecha de su forma (nunca encima de la roca ni del pulso; filaJunto)');
   }
   ok(/var mudos = S\.el\.getAttribute\("data-ve"\) !== "los4";/.test(ISLA) && /volar\(u, i, p, dentro \? 0\.3 : 1, mudos \? 0 :[^;]*, mudos\);/.test(ISLA), '11 · sin verse (texto o tapada), Los 4 no vuelan: van directo');
+}
+
+/* 12 · Los 4 primero (Decisión 198): la palabra corta, el número que no se pierde y el avance sin texto */
+{
+  const MIN = 60000, T = 1e12, P = (id, mas) => Object.assign({ id, quien: 'Q', texto: 'algo ' + id, fijo: true }, mas);
+  let r = REG.llega([], P('a'), 0, T); ok(r.entra && r.lista.length === 1, '12 · lo primero que pide algo entra');
+  r = REG.llega(r.lista, P('b'), T, T + MIN); ok(!r.entra && r.lista.length === 2, '12 · otro al minuto no entra: suma al número (no se pierde)');
+  r = REG.llega(r.lista, P('u', { urgente: true }), T, T + MIN); ok(r.entra && r.lista[0].id === 'u', '12 · lo urgente entra siempre y va primero');
+  r = REG.llega(r.lista, P('u', { urgente: true }), T, T + 99 * MIN); ok(!r.entra && r.lista.length === 3, '12 · el mismo aviso no vuelve a entrar ni suma dos veces');
+  r = REG.llega(r.lista, P('c', { texto: 'ALGO b ' }), T, T + 99 * MIN); ok(!r.entra && r.lista.length === 3, '12 · el mismo texto con otro id cuenta una vez');
+  ok(REG.llega(r.lista, P('d'), T, T + 11 * MIN).entra && !REG.llega([], P('e', { callado: true }), 0, T).entra, '12 · a los 10 minutos entra otro; el callado solo suma');
+  ok(REG.numero([]) === '' && REG.numero([{}, { cuantos: 4 }]) === '5' && REG.numero([{ cuantos: 30 }]) === '9+', '12 · el número suma lo de cada uno (9+ de tope)');
+  ok(REG.palabra({ espera: 'pago' }) === 'Decide' && REG.palabra({ espera: 'persona' }) === 'Te toca' && REG.palabra({}) === 'Para ti' && REG.palabra({ corto: 'Resumen' }) === 'Resumen', '12 · la palabra dice qué toca hacer');
+  ok(REG.seQueda({ alma: 'escucha' }) && REG.seQueda({ sigue: true }) && !REG.seQueda({ fijo: true }) && !REG.seQueda(REG.avisoDe({ quien: 'x', fijo: true })), '12 · solo Alma y lo que está en vivo se quedan en la isla');
+  /* la palabra no llega a la hora (termina ~100 pt a la izquierda) ni sale de la pantalla; con muesca empieza después de ella */
+  const mue = REG.isla({ ancho: 390, alto: 844, arriba: 47, app: true, casa: true, pantalla: { ancho: 390, alto: 844 } }), PAL = 55;
+  [[393, 852, 59], [402, 874, 62], [430, 932, 59], [440, 956, 62]].forEach(([w, h, a]) => {
+    const ap = REG.aparato({ ancho: w, alto: h, arriba: a }), f = REG.forma({ corta: true }, ap, { linea: PAL }), n = REG.numeroEn(ap, REG.fila(ap));
+    ok(f.x >= 104 && f.x + f.w <= w - REG.MARGEN + 0.01 && f.h === ap.isla.h && f.tx >= ap.isla.x + ap.isla.w && f.tx + PAL + 1 <= f.x + f.w, '12 · iPhone ' + w + ': la palabra cabe entera, sin llegar a la hora ni ponerse debajo de la cámara');
+    ok(n.x - n.d / 2 > REG.fila(ap).puntos[3].x + 6 && n.x + n.d / 2 <= w - 4 && n.toque.x >= REG.fila(ap).toque.x + REG.fila(ap).toque.w - 0.01, '12 · iPhone ' + w + ': el número va después de Los 4, sin encimarse, y su toque no pisa el de ellos');
+  });
+  const fm = REG.forma({ corta: true }, mue, { linea: PAL }); ok(mue.muesca && fm.x === mue.isla.x && fm.tx >= 390 / 2 + REG.CORTA.muesca && fm.x + fm.w <= 382.01, '12 · con muesca, la palabra sale después de la muesca');
+  [padV, padH].forEach((ap) => { const f = REG.forma({ corta: true }, ap, { linea: 80 }); ok(f.y === ap.isla.y && f.x > REG.IPAD.izq && f.x + f.w < ap.ancho - REG.IPAD.der, '12 · iPad ' + ap.ancho + ': la palabra vive en la franja, lejos de la hora y de la batería'); });
+  ok(!REG.cabe(tel, { linea: 10 }) && !REG.cabe(mue, { linea: 10 }) && REG.cabe(padV, { linea: 200 }) && !REG.cabe(padV, { linea: 900 }), '12 · un texto largo solo sale entero donde cabe sin tapar la hora ni la señal');
+  ok(REG.conAvance('libre', 'mueve') === 'trabajando' && REG.conAvance('trabado', 'mueve') === 'trabado' && REG.conAvance('libre', 'atorado') === 'trabado' && REG.conAvance('libre') === 'libre', '12 · el avance se ve en Los 4');
+  ok(/if \(!REG\.seQueda\(a\) && !S\.abierta\) despues\(function \(\) \{ recoger\(a\); \}/.test(ISLA) && /if \(x\.avance\) \{/.test(ISLA) && /filter\(function \(a\) \{ return a\.fijo; \}\)/.test(ISLA) && !/S\.cola\.length = \d/.test(ISLA), '12 · js/alma-isla.js recoge todo lo que no se queda, el avance no escribe y la fila no bota avisos');
 }
 
 if (fallo) process.exit(1);

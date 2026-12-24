@@ -12,7 +12,8 @@
      3. Modo mínimo honesto: si nadie contesta, el chat no se queda mudo: Alma lo dice, guarda el pedido (IA_COLA) y lo
         termina sola cuando vuelve (iaColaRetomar, un disparador); el resultado llega a Pendientes como lo de segundo plano.
         Si ya había hecho algo, guarda el turno con sus resultados y sigue desde ahí (iaRetomaGuardar_; IA_RETOMA = 0 lo apaga).
-     Más adelante (el Mac mini): una ruta local con modelos gratuitos. Gemini no entra (Juan, 3-dic-2026).
+     La Mac de IA local es una ruta más («mac-local», maclocal.js): solo consultas, apagada de fábrica (IA_MAC). Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md)
+     Gemini no entra (Juan, 3-dic-2026).
    El límite de uso de la cuenta de Claude (22-dic-2026: un 400 «You have reached your specified API usage limits. You will
    regain access on…»): sube de peldaño como el saldo, se anota una vez (IA_LIMITE, iaLimiteAnotar_) con su fecha de
    regreso, Juan recibe un solo aviso por episodio y la cola espera hasta esa fecha en vez de vencer a las 6 h.
@@ -54,7 +55,9 @@ var IA_RUTAS_ = [
   { id: 'claude-directo', habla: 'claude', corre: 'anthropic', cuenta: 'anthropic', datos: 'todo', activada: 'la de siempre', probada: true, busca_web: true },
   { id: 'claude-google', habla: 'claude', corre: 'google', cuenta: 'google', datos: 'todo', activada: 'Juan, 3-dic-2026', probada: true, busca_web: true, ajuste: 'IA_RESPALDO' },
   { id: 'deepseek-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'deepseek', datos: 'consulta', precio: [0.3, 1.2], enciende: 'IA_ABIERTO' },
-  { id: 'gemma-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'gemma', datos: 'consulta', precio: [0.3, 1.2], enciende: 'IA_ABIERTO' }
+  { id: 'gemma-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'gemma', datos: 'consulta', precio: [0.3, 1.2], enciende: 'IA_ABIERTO' },
+  /* La Mac de IA local (maclocal.js): no paga por uso, solo consultas, apagada de fábrica. Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md) */
+  { id: 'mac-local', habla: 'abierto', corre: 'mac', cuenta: 'mac', modelo: 'mac', datos: 'consulta', precio: [0, 0], enciende: 'IA_MAC' }
 ];
 var IA_RUTAS_PRUEBA_ = false;   // el robot prueba una ruta antes de encenderla (abiertoProbar_)
 var IA_CUENTA_S_ = 600;   // cuánto se deja descansar una cuenta sin crédito antes de volver a probarla
@@ -74,12 +77,13 @@ function iaRutaAlcanza_(r, funcion) {
   var n = r.examen && funcion ? r.examen[funcion] : null, m = iaMinimo_(funcion);
   return typeof n === 'number' ? m !== null && n >= m : !!r.probada;
 }
-function iaRutaModelo_(r, modelo) { return r.modelo ? CHICO_NUBE_MODELOS_[r.modelo] : modelo; }
+function iaRutaModelo_(r, modelo) { return r.corre === 'mac' ? MAC_TX_MODELO_ : r.modelo ? CHICO_NUBE_MODELOS_[r.modelo] : modelo; }
 /* US$ por millón, con 3 de entrada por 1 de salida, como el Modelo Alma. */
 function iaRutaCosto_(r, modelo) { var p = r.precio || (typeof precioIA_ === 'function' ? precioIA_(iaRutaModelo_(r, modelo)) : [0, 0]); return (3 * p[0] + p[1]) / 4; }
 /* EL ORDEN: las que pueden ver esos datos; primero las que llegan al mínimo de la función; luego la más barata; si empatan, la tabla. */
 function iaRutas_(funcion, datos, modelo) {
-  var L = IA_RUTAS_.filter(function (r) { return iaRutaVe_(r, datos) && !(r.ajuste && iaAjuste_(r.ajuste) === '0') && (!r.enciende || IA_RUTAS_PRUEBA_ || iaAjuste_(r.enciende) === '1'); });
+  var L = IA_RUTAS_.filter(function (r) { return iaRutaVe_(r, datos) && !(r.ajuste && iaAjuste_(r.ajuste) === '0') && (!r.enciende || IA_RUTAS_PRUEBA_ || iaAjuste_(r.enciende) === '1')
+    && (r.corre !== 'mac' || typeof macTxViva_ === 'function' && macTxViva_()); });   // la Mac, solo despierta: nadie espera a una Mac dormida (Decisión 191)
   var varios = L.some(function (r) { return r.modelo !== L[0].modelo; });
   return L.map(function (r, i) { return { r: r, i: i, a: iaRutaAlcanza_(r, funcion) ? 0 : 1, c: varios ? iaRutaCosto_(r, modelo) : 0 }; })
     .sort(function (x, y) { return x.a - y.a || x.c - y.c || x.i - y.i; }).map(function (x) { return x.r; });
@@ -263,6 +267,7 @@ function iaPeticion_(r, cuerpo, opc) {
     if (beta) hv['anthropic-beta'] = beta;
     return pet(iaUrlVertex_(cv, cuerpo.model), hv, iaCuerpoVertex_(cuerpo));
   }
+  if (r.corre === 'mac') return null;   // la Mac no se llama: ella pregunta (macTxPedir_, maclocal.js)
   var c = null; try { c = cerConfig_(); } catch (e) {}
   var x = c && iaAbiertoCuerpo_(cuerpo, iaRutaModelo_(r)); if (!x) return null;
   return pet(chicoNubeUrl_(c, chicoNubeRegion_()), { Authorization: 'Bearer ' + cerToken_(c) }, x);
@@ -319,6 +324,7 @@ function iaDirecto_(cuerpo, opc) {
   return out;
 }
 function iaPedir_(r, cuerpo, opc) {
+  if (r.corre === 'mac') return macTxPedir_(r, cuerpo);
   var x = iaPeticion_(r, cuerpo, opc); if (!x) return null;
   try { return iaLeer_(r, uf_(x.url, x, opc.canal || (r.corre === 'anthropic' ? undefined : cupoCanalDe_(IA_URL_)))); }
   catch (e) { if (iaErrorCupo_(e)) throw e; return { codigo: 0, texto: JSON.stringify({ error: { message: r.id + ' no respondió: ' + String(e).slice(0, 160) } }) }; }
@@ -791,7 +797,8 @@ function iaRutasEstado_() {
   Object.keys(typeof MODELO_ALMA_FUNCIONES_ !== 'undefined' ? MODELO_ALMA_FUNCIONES_ : {}).forEach(function (f) {
     orden[f] = {}; ['consulta', 'todo'].forEach(function (d) { orden[f][d] = iaRutas_(f, d, m).map(function (r) { return r.id + (iaRutaAlcanza_(r, f) ? '' : '*'); }); });
   });
-  return { orden: orden, en_pausa: IA_RUTAS_.filter(iaRutaEnPausa_).map(function (r) { return r.id; }), sin_busqueda_web: IA_RUTAS_.filter(function (r) { return !r.busca_web; }).map(function (r) { return r.id; }) };
+  return { orden: orden, en_pausa: IA_RUTAS_.filter(iaRutaEnPausa_).map(function (r) { return r.id; }), sin_busqueda_web: IA_RUTAS_.filter(function (r) { return !r.busca_web; }).map(function (r) { return r.id; }),
+    mac: typeof macTxEstado_ === 'function' ? macTxEstado_() : null };   // el peldaño de la Mac: encendido y si hay una despierta (Decisión 191)
 }
 function iaEscaleraEstado_() {
   var c = iaCache_(), cola = []; try { cola = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) {}

@@ -48,11 +48,12 @@
     },
     {
       "id": "90",
-      "nombre": "Ollama (peldaño local de la Escalera de la IA)",
+      "nombre": "Ollama y su modelo (el peldaño de la Mac en la tabla de rutas de la IA)",
       "script": "packs/90-ollama.sh",
       "estado": "mas_adelante",
-      "que_hace": "Modelos gratis que corren en la Mac, para el peldaño local de la Escalera de la IA. No se instala con el resto hasta que Juan lo pida.",
-      "necesita_a_juan": ["Decir que sí a instalarlo y qué modelo"]
+      "que_hace": "Instala Ollama (Homebrew, solo escucha en 127.0.0.1), baja el mismo modelo de la IA local en la nube y deja al puente contestando las consultas de la ruta «mac-local» (Decisión 191). Juan ya dijo que sí (20-dic-2026); va al final porque se corre después del puente: bash instalar.sh --con 90.",
+      "modelo": { "nombre": "qwen3:4b", "licencia": "apache-2.0", "igual_que": "instalar/nube-ia-local/paquetes.json, pack 05" },
+      "necesita_a_juan": ["Su contraseña de la Mac si Homebrew la pide", "Encender la ruta: IA_MAC = 1 en Ajustes › Llaves"]
     }
   ]
 }

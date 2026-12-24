@@ -48,7 +48,7 @@ var CUPO_TAREAS_ = {
   progProcesar_: ['huespedes', ''], envioEsperaProcesar_: ['huespedes', ''], earlyRevisar_: ['huespedes', ''],
   extensionRevisar_: ['huespedes', ''], sincronizarInbox_: ['huespedes', ''], revisarSinRespuesta_: ['huespedes', ''],
   hubDespuesProcesar_: ['huespedes', ''], decisionesSalir_: ['huespedes', ''], decisionesProcesar_: ['huespedes', ''],
-  usoLuegoVolcar_: ['alma', ''], recibosVolcar_: ['alma', ''], opWaProcesar_: ['alma', ''], nrRevisar_: ['alma', ''],
+  usoLuegoVolcar_: ['alma', ''], recibosVolcar_: ['alma', ''], opWaProcesar_: ['alma', ''], nrRevisar_: ['alma', ''], bparRevisar_: ['alma', ''],
   diaAvisosProcesar_: ['alma', ''], vozSecProcesar_: ['alma', ''], complRevisar_: ['alma', ''], pendProcesar_: ['alma', ''], chatPreguntasRevisar_: ['alma', ''],
   claudeBorradoresRevisar_: ['alma', ''], chatMarcarCola_: ['alma', ''], vrAdaptCola_: ['alma', ''], vrReservasRefrescar_: ['alma', ''],
   jornadaBandejaRefrescar_: ['alma', ''], fichaListaRenovar_: ['alma', ''], vozCierreProcesar_: ['alma', ''],

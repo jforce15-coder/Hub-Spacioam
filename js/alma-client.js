@@ -249,7 +249,7 @@
     colaEscribir(l);
     COLA.timer = setTimeout(colaAgenda, Math.max(1000, x.proximo - Date.now()));
   }
-  function colaPendientes(action) { return colaLeer().filter(function (x) { return !action || x.action === action; }).map(function (x) { return { cid: x.cid, action: x.action, body: x.body, clave: x.clave, titulo: x.titulo, completa: !!x.completa, creada: x.creada, intentos: x.intentos || 0 }; }); }
+  function colaPendientes(action) { var u = colaUsuario(); return colaLeer().filter(function (x) { return (!action || x.action === action) && (!x.usuario || x.usuario === u); }).map(function (x) { return { cid: x.cid, action: x.action, body: x.body, clave: x.clave, titulo: x.titulo, completa: !!x.completa, creada: x.creada, intentos: x.intentos || 0 }; }); }
   function colaOir(fn) { COLA.oyen.push(fn); return function () { COLA.oyen = COLA.oyen.filter(function (f) { return f !== fn; }); }; }
   /* Volvió la red o la app: lo que esperaba sale ya (sin esperar sus 5 min) */
   function colaFallas0() {   // lo que espera otra sesión sigue con su hora (una vez por hora)

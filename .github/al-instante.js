@@ -93,11 +93,11 @@ const hub = (archivos, extra) => { const c = vm.createContext(Object.assign({ co
   /* ── 4 · Subir mientras escribe ── */
   {
     const ses = { email: 'bot@x' }, otro = { email: 'otra@x' }, arch = {}; let n = 0, falla = false;
-    const carpeta = id => ({ getId: () => id, createFile: b => { const f = { id: 'ARCHIVO_INVENTADO_000' + (++n), carpeta: id, publico: false, botado: false, desc: '', nacio: Date.now(), getId() { return this.id; }, getName: () => b.nombre, getMimeType: () => b.mime, setSharing() { if (falla) throw new Error('no'); this.publico = true; }, setDescription(d) { this.desc = d; }, getDescription() { return this.desc; }, getDateCreated() { return new Date(this.nacio); }, setTrashed() { this.botado = true; },
+    const carpeta = id => ({ getId: () => id, createFile: b => { const f = { id: 'ARCHIVO_INVENTADO_000' + (++n), carpeta: id, publico: false, botado: false, desc: '', nacio: Date.now(), getId() { return this.id; }, getName: () => b.nombre, getMimeType: () => b.mime, setSharing(q) { if (falla) throw new Error('no'); this.publico = q === 1; }, setDescription(d) { this.desc = d; }, getDescription() { return this.desc; }, getDateCreated() { return new Date(this.nacio); }, setTrashed() { this.botado = true; },
       getParents() { let q = [this.carpeta]; return { hasNext: () => q.length > 0, next: () => ({ getId: () => q.shift() }) }; } }; arch[f.id] = f; return f; } });
-    const P = { ADJ_CARPETA_ID: 'cAdj', ALMA_ARCH_CARPETA_ID: 'cAlma' }, mandadas = [];
-    const X = hub(['adjuntos.js', 'archivosorbita.js'], { PropertiesService: { getScriptProperties: () => ({ getProperty: k => P[k] || null, setProperty() {} }) }, DriveApp: { Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 }, getFolderById: carpeta, getFileById: id => { if (!arch[id]) throw new Error('no'); return arch[id]; } },
-      Utilities: { newBlob: (d, mime, nombre) => ({ mime, nombre }), base64Decode: x => x }, hosp_: (a, b, c) => { mandadas.push(Object.values(arch).map(f => f.publico)); return { code: 200 }; } });
+    const P = { ADJ_CARPETA_ID: 'cAdj', ALMA_ARCH_CARPETA_ID: 'cAlma' }, mandadas = []; let codigo = 200;
+    const X = hub(['adjuntos.js', 'archivosorbita.js'], { PropertiesService: { getScriptProperties: () => ({ getProperty: k => P[k] || null, setProperty() {} }) }, DriveApp: { Access: { ANYONE_WITH_LINK: 1, PRIVATE: 2 }, Permission: { VIEW: 1, NONE: 2 }, getFolderById: carpeta, getFileById: id => { if (!arch[id]) throw new Error('no'); return arch[id]; } },
+      Utilities: { newBlob: (d, mime, nombre) => ({ mime, nombre }), base64Decode: x => x }, hosp_: (a, b, c) => { mandadas.push(Object.values(arch).map(f => f.publico)); return { code: codigo }; } });
     const sube = s => X.adjSubir_(s, { data: 'QUJD', mime: 'image/jpeg', nombre: 'f.jpg' }), a = sube(ses);
     ok(a.ok && !arch[a.id].publico, '4 · al elegirla, la foto para un huésped se sube privada');
     ok(!X.adjDescartar_(otro, { id: a.id }).ok && !arch[a.id].botado && !X.adjDescartar_(null, { id: a.id }).ok, '4 · otra persona no la puede botar');
@@ -106,10 +106,12 @@ const hub = (archivos, extra) => { const c = vm.createContext(Object.assign({ co
     ok(X.adjEnviarHosp_('R1', 'hola', it.items).code === 200 && arch[b.id].publico && mandadas[0][1] === true, '4 · el enlace se abre solo al mandar, antes de que Hospitable lo lea');
     ok(!X.adjDescartar_(ses, { id: b.id }).ok && !arch[b.id].botado, '4 · lo que ya se mandó no se bota');
     const c = sube(ses); falla = true; ok(X.adjEnviarHosp_('R1', 'hola', X.adjLeer_([c.id]).items).error && mandadas.length === 1, '4 · si el enlace no se abre, no se manda un mensaje con la foto rota'); falla = false;
+    const no = sube(ses); codigo = 422; X.adjEnviarHosp_('R1', 'hola', X.adjLeer_([no.id]).items); ok(!arch[no.id].publico && X.adjDescartar_(ses, { id: no.id }).ok, '4 · si el canal la rechaza, vuelve a privada y la ✕ la bota');
+    X.adjEnviarHosp_('R1', 'hola', X.adjLeer_([b.id]).items); ok(arch[b.id].publico, '4 · la que ya recibió un huésped no se cierra aunque falle un envío nuevo'); codigo = 200;
     const v = sube(ses); arch[v.id].nacio -= 2 * 864e5; ok(!X.adjDescartar_(ses, { id: v.id }).ok, '4 · una subida de otro día no se toca');
     const ch = carpeta('cAlma').createFile({}); ch.desc = 'Foto del chat de Alma de bot@x · hoy'; X.archOrbBotar_(ses, { drive_id: ch.id, n: 0, re: 1 }); X.archOrbBotar_(ses, { drive_id: ch.id, n: 1 }); X.archOrbBotar_(otro, { drive_id: ch.id, n: 0 }); const sigue = !ch.botado; X.archOrbBotar_(ses, { drive_id: ch.id, n: 0 });
     ok(sigue && ch.botado, '4 · en el chat con Alma, igual: solo la tuya, sin usar y que no venía de la carpeta');
-    ok((leer('apps-script/adjuntos.js').match(/setSharing\(/g) || []).length === 2, '4 · el enlace se abre en dos lugares: al mandar (adjPublicar_) y en la copia que manda Alma (adjAlmaPreparar_)');
+    ok((leer('apps-script/adjuntos.js').match(/setSharing\(DriveApp\.Access\.ANYONE/g) || []).length === 2, '4 · el enlace se abre en dos lugares: al mandar (adjPublicar_) y en la copia que manda Alma (adjAlmaPreparar_)');
     const NAV = leer('js/sa-nav.js'), HUB = leer('index.html');
     ok(/descarta: a\.yaLeido \? 0 : 1/.test(NAV) && /a\.mandado = true/.test(NAV) && /a\.alTerminar = function/.test(NAV), '4 · chat con Alma: la ✕ descarta, y mandar antes de que termine de subir espera a que termine');
     ok(/if \(x\.id && !x\.intento && ALMA\.subidaDescartar\)/.test(HUB) && /la quitó mientras subía/.test(HUB) && /subidaDescartar\(\{ orbita/.test(leer('alma/index.html')), '4 · la bandeja del Hub y alma/index.html descartan con la misma función');

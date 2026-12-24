@@ -47,8 +47,15 @@ function adjPublicar_(items) {
   return (items || []).every(function (x) {
     if (!x || !x.archivo) return true;
     try { x.archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('adjPublicar_: ' + e); return false; }
-    try { var d = String(x.archivo.getDescription() || ''); if (d.indexOf(ADJ_ENVIADO_) < 0) x.archivo.setDescription(d + ADJ_ENVIADO_ + new Date().toISOString()); } catch (e) {}
+    try { var d = String(x.archivo.getDescription() || ''); if (d.indexOf(ADJ_ENVIADO_) < 0) { x.archivo.setDescription(d + ADJ_ENVIADO_ + new Date().toISOString()); x.antes = d; } } catch (e) {}
     return true;
+  });
+}
+/* El canal dijo que no: lo que se abrió para este envío vuelve a privado y sin marca (así la ✕ lo bota). Lo ya mandado antes no se toca. */
+function adjCerrar_(items) {
+  (items || []).forEach(function (x) {
+    if (!x || !x.archivo || typeof x.antes !== 'string') return;
+    try { x.archivo.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); x.archivo.setDescription(x.antes); delete x.antes; } catch (e) { console.error('adjCerrar_: ' + e); }
   });
 }
 /* La ✕ antes de mandar { id }: a la papelera SOLO esa subida, si es de esta persona, de las últimas 24 h y no se mandó. */
@@ -89,6 +96,7 @@ function adjEnviarHosp_(resId, texto, items) {
   if (items.some(function (x) { return x.tipo !== 'foto'; })) return { code: 422, error: 'Por Airbnb o Booking solo se pueden mandar fotos, no PDF, documentos ni audios. Esos van por WhatsApp.' };
   if (!adjPublicar_(items)) return { code: 500, error: 'No pude preparar las fotos en el Drive. Intenta de nuevo.' };   // el enlace se abre solo aquí, al mandar
   var r = hosp_('post', '/reservations/' + resId + '/messages', { body: String(texto || '').trim() || '📷', images: items.map(function (x) { return x.url; }) });
+  if (r.code >= 400 && r.code < 500) adjCerrar_(items);   // no salió. Con un 5xx o sin respuesta pudo salir: se queda abierto
   if (r.code === 422) r.error = 'Hospitable no aceptó las fotos (Airbnb no deja mandarlas si la reserva aún no está aceptada).';
   return r;
 }
@@ -102,7 +110,6 @@ function adjEnviarWa_(numero, texto, items, convId, autor) {
   if (!abierta) return { ok: false, error: 'Pasaron más de 24 h desde su último mensaje: WhatsApp no deja mandar fotos ni archivos hasta que te escriba. Manda solo el texto.' };
   var sal = salidaHuesped_(String(texto || '').trim()); if (!sal.ok) return salidaHuespedBloqueo_(sal.motivo, String(convId || 'wa:' + wa), texto);   // sin razonamiento interno (salidahuesped.js)
   texto = acortarEnTexto_(sal.texto, 'whatsapp');   // los enlaces largos salen cortos (enlaces.js)
-  adjPublicar_(items);   // el enlace que guarda la hoja y pinta el chat; a WhatsApp el archivo se sube directo
   var idWa = '';
   for (var i = 0; i < items.length; i++) {
     var x = items[i], blob = x.archivo.getBlob();
@@ -119,6 +126,7 @@ function adjEnviarWa_(numero, texto, items, convId, autor) {
     var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
     if (r.getResponseCode() >= 300) return { ok: false, error: (j.error && (j.error.error_user_msg || j.error.message)) || 'HTTP ' + r.getResponseCode() };
     idWa = s_(j.messages && j.messages[0] && j.messages[0].id) || idWa;
+    adjPublicar_([x]);   // ya salió: el enlace que guarda la hoja y pinta el chat (a WhatsApp el archivo se subió directo)
     var ts = new Date().toISOString(), guardado = (tipoWa === 'image' ? '📷 Foto' : tipoWa === 'audio' ? '🎧 ' + x.nombre : '📄 ' + x.nombre) + (pie ? ' · ' + pie : '');
     try { hojaWA_().appendRow([ts, wa, '', 'out', guardado.slice(0, 4000), s_(j.messages && j.messages[0] && j.messages[0].id), String(convId || 'wa:' + wa), cuerpo.type, autor || 'Equipo', x.url]); } catch (e) {}
     try { inboxUpsert_(String(convId || 'wa:' + wa), { ultimo_texto: guardado.slice(0, 300), ultimo_de: 'host', ultimo_ts: ts, ultimo_host_ts: ts, ultimo_canal: 'whatsapp', wa: wa }); } catch (e) {}

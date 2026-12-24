@@ -260,10 +260,10 @@
       ab.type = li.type = "button"; ab.onclick = function () { abrirPestana(a); }; li.onclick = function () { responder({ op: "listo", rol: a.rol }, li); };
       bt.appendChild(ab); bt.appendChild(li); av.appendChild(bt); c.appendChild(av);
     } else if (a.pide) {
-      var ap = el("div", "aviso"); ap.appendChild(el("b", null, "¿Borro las fotos viejas?"));
-      ap.appendChild(document.createTextNode((a.pide.anuncio || "Este anuncio") + ": borraría " + (a.pide.borrar || 0) + "; ya quedaron " + (a.pide.nuevas || 0) + " nuevas."));
-      var bp = el("div", "bot"), si = el("button", "si", "Sí, bórralas"), no = el("button", null, "No");
-      si.type = no.type = "button"; si.onclick = function () { responder({ op: "permiso", rol: a.rol, si: true }, si); }; no.onclick = function () { responder({ op: "permiso", rol: a.rol, si: false }, no); };
+      var ap = el("div", "aviso"); ap.appendChild(el("b", null, "¿" + (sinPunto(a.pide.que) || "Sigo") + "?"));   // lo que vio la app
+      ap.appendChild(document.createTextNode(sinPunto(a.pide.anuncio) + (a.pide.borrar ? ". Borraría " + a.pide.borrar + "; ya quedaron " + (a.pide.nuevas || 0) + " nuevas." : ".")));
+      var bp = el("div", "bot"), si = el("button", "si", "Sí"), no = el("button", null, "No");
+      si.type = no.type = "button"; si.onclick = function () { responder({ op: "permiso", rol: a.rol, si: true, de: a.pide.id }, si); }; no.onclick = function () { responder({ op: "permiso", rol: a.rol, si: false }, no); };
       bp.appendChild(si); bp.appendChild(no); ap.appendChild(bp); c.appendChild(ap);
     }
 

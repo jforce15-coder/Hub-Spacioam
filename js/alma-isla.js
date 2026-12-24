@@ -11,7 +11,7 @@
      cuando mostremos alguna imagen… o algún archivo»). El alto y el ancho salen SIEMPRE de AlmaIslaReglas.forma
      (js/alma-isla-reglas.js): aquí no se escribe ningún alto (lo revisa .github/isla-reglas.js).
    · Tocar el aviso baja una tarjeta debajo de la barra de la app: lo que hace, el avance de los 4 y sus botones («Ver sus
-     pestañas / Cerrar», o «Sí, bórralas / No» cuando espera tu sí). En la app, la franja nativa de arriba deja pasar los
+     pestañas / Cerrar», o «Sí / No» cuando espera tu sí). En la app, la franja nativa de arriba deja pasar los
      toques cortos a la página (alma-app, FranjaReglas.gesto).
    · La isla es UNA sola pieza con una entrada para todos (Juan, 14-dic-2026: el mismo espacio será el del modo En vivo
      de Jam Studio y el de los avisos en general). Los 4 son el primer usuario, no el único:
@@ -667,7 +667,7 @@
       '<p class="i4-que">' + esc(a.paso || (aviso && aviso.texto) || (pide ? "Necesita tu sí para seguir." : "Sin paso por ahora.")) + "</p>";
     html += htmlAdjunto(x);
     html += '<div class="prog4">' + ROLES.map(function (q) { return '<i style="--c:' + col(q) + ";--p:" + (Math.max(0, Math.min(100, Number(agente(q).progreso) || 0)) / 100).toFixed(2) + '"><b></b></i>'; }).join("") + "</div>";
-    html += pide ? '<div class="bts"><button type="button" class="si" data-b="si">Sí, bórralas</button><button type="button" data-b="no">No</button></div>'
+    html += pide ? '<div class="bts"><button type="button" class="si" data-b="si" disabled>Sí</button><button type="button" data-b="no">No</button></div>'
       : '<div class="bts"><button type="button" data-b="ver">Ver sus pestañas</button><button type="button" data-b="cerrar">Cerrar</button></div>';
     t.innerHTML = html; t.className = "i4-tar sa-aviso" + (pide ? " pide" : "");
     ponerTarjeta(t, NOMBRE[r] + " " + et.t);
@@ -677,7 +677,8 @@
         var v = j && j.vista, ag = v && v.agentes ? v.agentes.filter(function (q) { return q.rol === r; })[0] : null, p = ag && ag.pide;
         if (S.abierta !== r || !p) return;
         var q = t.querySelector(".i4-que");
-        if (q) q.innerHTML = "¿Borro las fotos viejas?<small>" + esc((p.anuncio || "Este anuncio") + ": borraría " + (p.borrar || 0) + "; ya quedaron " + (p.nuevas || 0) + " nuevas.") + "</small>";
+        if (q) q.innerHTML = esc("¿" + (p.que || "Sigo") + "?") + "<small>" + esc((p.anuncio || "") + (p.borrar ? ". Borraría " + p.borrar + "; ya quedaron " + (p.nuevas || 0) + " nuevas." : ".")) + "</small>";
+        var bs = t.querySelector('[data-b="si"]'); if (bs) { bs.disabled = false; bs.setAttribute("data-de", p.id || ""); }   // el «Sí» se puede tocar cuando la pregunta ya se lee
       });
     }
   }
@@ -724,7 +725,7 @@
     if (/^r\d$/.test(q) && S.abiertaAviso) return responder(S.abiertaAviso, S.abiertaAviso.botones[Number(q.slice(1))]);
     if (q === "si" || q === "no") {
       var bs = $all(".i4-tar button"); bs.forEach(function (x) { x.disabled = true; });
-      hub("sesiones", { op: "permiso", rol: r, si: q === "si" }).then(function (j) {
+      hub("sesiones", { op: "permiso", rol: r, si: q === "si", de: q === "si" ? ($q('.i4-tar [data-b="si"]').getAttribute("data-de") || "") : "" }).then(function (j) {
         if (j && j.ok) {
           if (q === "si") sonar("clave");   // el sí que aprueba ya llegó al Hub: botón clave (piedra)
           S.respondido[r] = true;
@@ -732,7 +733,7 @@
           cerrarTarjeta();
           try { if (S.h.cargar) S.h.cargar(false); } catch (e) {}
         } else {
-          bs.forEach(function (x) { x.disabled = false; });
+          bs.forEach(function (x) { x.disabled = x.getAttribute("data-b") === "si" && !x.hasAttribute("data-de"); });
           var t = $q(".i4-tar"), n = t.querySelector(".nota") || t.appendChild(d.createElement("p")); n.className = "nota"; n.textContent = (j && j.error) || "No llegó tu respuesta. Tócalo otra vez.";
         }
       });

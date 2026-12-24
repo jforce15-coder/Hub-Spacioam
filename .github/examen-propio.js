@@ -102,6 +102,9 @@ responde = cuerpo => { const [fn, c] = caso(cuerpo); return [200, { content: [{ 
 const im = ctx.iaMensajes_; ctx.iaMensajes_ = (q, o) => Object.assign(im(q, o), { modelo: 'claude-haiku-9-9' });
 r = ctx.examenPropioRobot_({ accion: 'correr', funcion: 'revisar', modelo: 'claude-haiku-5.5' }); ctx.iaMensajes_ = im;
 ok(!r.ok && !r.guardada && /se retiró/.test(r.error) && props.MODELO_ALMA_examen === antes && uso.every(u => u.modelo === 'claude-haiku-9-9') && Number(props.MODELO_ALMA_EXAMEN_GASTO) > g0, '4 · si el modelo se retiró y contestó otro, se cobra y se anota el que contestó, y no se guarda la nota');
+{ const ci = ctx.costoIA_, g1 = Number(props.MODELO_ALMA_EXAMEN_GASTO); llamadas.length = 0; ctx.costoIA_ = () => 1;
+  r = ctx.examenPropioRobot_({ accion: 'correr', funcion: 'revisar', modelo: 'claude-haiku-5.5' }); ctx.costoIA_ = ci;
+  ok(!r.ok && /tope/.test(r.error) && llamadas.length === 1 && props.MODELO_ALMA_examen === antes && Math.abs(Number(props.MODELO_ALMA_EXAMEN_GASTO) - g1 - 1) < 1e-9, '4 · si cuesta más de lo apartado, se para en ese caso, cuenta lo real y no guarda nota'); }
 let notas = ctx.examenPropioRobot_({ accion: 'resultados' }).notas;
 ok(notas['claude-haiku-5.5'].clasificar.firma === ctx.examenPropioFirma_('clasificar') && notas['deepseek-v4.1-flash-1017'].clasificar.nota === 0, '4 · los resultados traen cada nota con la firma de sus casos');
 const viejo = C.clasificar.casos[0].texto; C.clasificar.casos[0].texto = 'otro texto';

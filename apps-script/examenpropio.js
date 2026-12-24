@@ -261,18 +261,20 @@ function examenPropioCorrer_(fn, clave) {
     if (gastado + peor > EXAMEN_PROPIO_TOPE_USD_) return { ok: false, tope: true, gasto_usd: gastado, tope_usd: EXAMEN_PROPIO_TOPE_USD_, error: 'Llegó al tope del examen (US$' + EXAMEN_PROPIO_TOPE_USD_ + '): no corre más.' };
     examenPropioSumar_(peor);   // se aparta antes: si la ejecución se corta, igual cuenta para el tope
   } finally { soltar(); }
-  var nombre = examenPropioNombre_(m), filas = [], usd = 0, ms = 0, t0 = Date.now(), cortado = false, otro = '';
+  var nombre = examenPropioNombre_(m), filas = [], usd = 0, ms = 0, t0 = Date.now(), cortado = false, otro = '', caro = false;
   for (var i = 0; i < E.casos.length; i++) {
     if (Date.now() - t0 > EXAMEN_PROPIO_TIEMPO_MS_) { cortado = true; break; }
     var c = E.casos[i], r = examenPropioPreguntar_(fn, m, c), costo = costoIA_(r.modelo, r.usage);
     usd += costo; ms += r.ms; if (r.modelo !== nombre) otro = r.modelo;
+    if (usd > peor) { caro = true; }   // contestó uno más caro que lo apartado: se para aquí y el tope sigue fijo
     try { registrarUso_({ app: 'ALMA', funcion: 'Modelo Alma · examen', detalle: fn + ' · ' + c.id, modelo: r.modelo, usage: r.usage, usd: costo, ms: r.ms, ok: r.codigo === 200 }); } catch (e) {}
     var cal = r.codigo === 200 ? examenPropioCalificar_(fn, c, r.texto) : { ok: false, grave: false, por: 'respondió ' + (r.codigo || 'sin red') };
     filas.push({ id: c.id, ok: cal.ok, grave: cal.grave, por: String(cal.por).slice(0, 120), codigo: r.codigo });
+    if (caro) break;
   }
   var errores = filas.filter(function (x) { return x.codigo !== 200; }).length;
   /* Una corrida cortada, con la mitad de errores de red o que contestó otro modelo (se retiró) no mide a este: no se guarda. */
-  var no = cortado ? 'Se acabó el tiempo antes de terminar.' : errores * 2 > filas.length ? 'Más de la mitad no respondió: no se guarda la nota.'
+  var no = caro ? 'Costó más de lo apartado: se paró para no pasar el tope.' : cortado ? 'Se acabó el tiempo antes de terminar.' : errores * 2 > filas.length ? 'Más de la mitad no respondió: no se guarda la nota.'
     : otro ? 'El modelo se retiró y contestó ' + otro + ': no se guarda la nota.' : '';
   var nota = no ? null : examenPropioNota_(fn, filas, usd, ms);
   /* El ajuste y la nota, dentro del candado: dos corridas a la vez no se pisan. Sin candado, lo apartado queda contado (lo seguro). */

@@ -64,8 +64,8 @@ function vozLineaAlColgar_(pc, tel) {
   return !!(k && CacheService.getScriptCache().get('vozlinea_' + k));
 }
 
-/* Robot voz_lineas: { agregar?: número, quitar?: número } → las líneas de ElevenLabs (solo sus 4 últimos dígitos), su
-   proveedor y si quedan sin confianza. Agregar solo vuelve más segura una línea; quitar la devuelve a confiar en el número. */
+/* Robot voz_lineas: { agregar?: número, quitar?: número, revisar?, anotar? } → las líneas de ElevenLabs (solo sus 4 últimos
+   dígitos), su proveedor y si quedan sin confianza; con revisar, además numero_fijo (¿listo para la llamada de prueba?, más abajo). Agregar solo vuelve más segura una línea; quitar la devuelve a confiar en el número. */
 function vozLineasRobot_(body) {
   body = body || {};
   var p = PropertiesService.getScriptProperties();
@@ -79,13 +79,84 @@ function vozLineasRobot_(body) {
   if (body.agregar || body.quitar) {
     if (guardadas.length) p.setProperty('VOZ_LINEAS_SIN_CONFIANZA', guardadas.join(',')); else p.deleteProperty('VOZ_LINEAS_SIN_CONFIANZA');
   }
-  var lineas = [], error = '';
+  var lineas = [], crudas = [], error = '', key = p.getProperty('ELEVENLABS_KEY') || '';
   try {
-    var r = uf_('https://api.elevenlabs.io/v1/convai/phone-numbers', { headers: { 'xi-api-key': p.getProperty('ELEVENLABS_KEY') || '' }, muteHttpExceptions: true });
+    var r = uf_('https://api.elevenlabs.io/v1/convai/phone-numbers', { headers: { 'xi-api-key': key }, muteHttpExceptions: true });
     if (r.getResponseCode() === 200) {
-      var l = JSON.parse(r.getContentText()); l = Array.isArray(l) ? l : (l.phone_numbers || []);
-      lineas = l.map(function (x) { var n = limpio(x.phone_number); return { termina: n.slice(-4), nombre: s_(x.label), proveedor: s_(x.provider), sin_confianza: vozLineaSinConfianza_(n, guardadas.map(fin8_)) }; });
+      var l = JSON.parse(r.getContentText()); crudas = Array.isArray(l) ? l : (l.phone_numbers || []);
+      lineas = crudas.map(function (x) { var n = limpio(x.phone_number); return { termina: n.slice(-4), nombre: s_(x.label), proveedor: s_(x.provider), sin_confianza: vozLineaSinConfianza_(n, guardadas.map(fin8_)) }; });
     } else error = 'ElevenLabs HTTP ' + r.getResponseCode();
   } catch (e) { error = String(e).slice(0, 120); }
-  return { ok: true, sin_confianza: guardadas.map(function (g) { return g.slice(-4); }), lineas: lineas, error: error || undefined };
+  var o = { ok: true, sin_confianza: guardadas.map(function (g) { return g.slice(-4); }), lineas: lineas, error: error || undefined };
+  if (body.revisar && !error) o.numero_fijo = vozNumeroFijoRevisar_(crudas, guardadas, body.anotar, p, key);
+  return o;
+}
+
+/* ═══ NÚMERO FIJO: ¿LISTO PARA LA LLAMADA DE PRUEBA? (proyecto «Alma App › Número fijo: PBX con agente de IA», 24-dic-2026) ═══
+   La línea fija llega desde la central del proveedor (la PBX) a ElevenLabs por SIP, y ahí contesta el agente de Alma, siempre.
+   La central solo entra si Alma necesita a alguien (transfer_to_number → el grupo de timbre de la central: primero el equipo
+   y, si no contesta, el administrador principal) o si Alma no contesta (el desvío de la central, al mismo grupo).
+   Antes de la llamada de prueba hay que comprobar 4 cosas que hoy se miraban a mano en 3 lugares; el robot
+   voz_lineas con revisar:true las dice en una lista, en orden, con lo que falta en palabras simples:
+     1. en_elevenlabs   la línea fija está importada en ElevenLabs (por SIP; no es la de WhatsApp).
+     2. sin_confianza   está anotada como Línea sin confianza (Decisión 171). Con anotar:true el robot la anota solo:
+                        anotarla solo vuelve más segura la línea, nunca menos.
+     3. con_alma        en ElevenLabs está asignada al agente de Alma (ELEVENLABS_AGENT_ID).
+     4. pasa_a_alguien  transfer_to_number del agente tiene al menos un destino (el grupo de timbre de la central).
+   Lo que no se ve desde aquí (el desvío de la central si Alma no contesta y la llamada de prueba) va como pendiente, sin ok.
+   Solo lee: no cambia nada en ElevenLabs ni en la central, y nunca devuelve números ni destinos completos (solo 4 dígitos
+   y el tipo). Conectar la línea sigue pidiendo la llamada de prueba (Decisión 171). Lo prueba .github/numero-fijo.js. */
+function vozNumeroFijoEsWhatsApp_(x, waId) {
+  return !!(waId && (x.phone_number_id || x.id) === waId) || /whats\s*app/i.test(String(x.label || ''));
+}
+
+/* Puro (lo prueba .github/numero-fijo.js). lineas: las de ElevenLabs tal cual; guardadas: VOZ_LINEAS_SIN_CONFIANZA (dígitos);
+   waId: ELEVENLABS_PHONE_ID; agente: ELEVENLABS_AGENT_ID; bit: built_in_tools del agente (null si no se pudo leer). */
+function vozNumeroFijoPasos_(lineas, guardadas, waId, agente, bit) {
+  var fijas = (lineas || []).filter(function (x) { return !vozNumeroFijoEsWhatsApp_(x, waId) && String(x.provider || '') === 'sip_trunk'; });
+  var g8 = (guardadas || []).map(fin8_);
+  var anotada = fijas.filter(function (x) { return vozLineaSinConfianza_(x.phone_number, g8); });
+  var f = anotada[0] || fijas[0] || null;
+  var asignada = function (x) { var a = x && (x.assigned_agent || {}); return !!(a && agente && (a.agent_id === agente)); };
+  var tr = bit && bit.transfer_to_number, lista = (tr && tr.params && (tr.params.transfers || tr.params.transfer_destinations)) || [];
+  var destinos = lista.filter(function (t) {
+    var d = t && (t.transfer_destination || {});
+    return !!(d.phone_number || d.sip_uri || t.phone_number || t.sip_uri);
+  }).map(function (t) { var d = t.transfer_destination || {}; return d.sip_uri || t.sip_uri ? 'sip' : 'teléfono'; });
+  var pasos = [
+    { id: 'en_elevenlabs', ok: !!f, falta: 'Importa el número fijo en ElevenLabs (Phone Numbers › SIP trunk) con la dirección, el usuario y la clave que da la central. La clave va directo allá, nunca en el chat.' },
+    { id: 'sin_confianza', ok: !!anotada.length, falta: 'Anótala como Línea sin confianza: robot voz_lineas con revisar y anotar.' },
+    { id: 'con_alma', ok: asignada(f), falta: 'En ElevenLabs, asigna la línea fija al agente de Alma.' },
+    { id: 'pasa_a_alguien', ok: bit ? destinos.length > 0 : null, falta: bit ? 'Pon como destino de transfer_to_number el grupo de timbre de la central (primero el equipo; si no contesta, el administrador principal), como transferencia SIP a su extensión.' : 'No pude leer el agente de Alma en ElevenLabs.' }
+  ];
+  var listos = pasos.every(function (x) { return x.ok === true; }), sig = pasos.filter(function (x) { return x.ok !== true; })[0];
+  return {
+    lista_para_probar: listos,
+    linea: f ? { termina: String(f.phone_number || '').replace(/\D/g, '').slice(-4), nombre: String(f.label || '') } : null,
+    fijas: fijas.length, destinos: destinos,
+    pasos: pasos.map(function (x) { return x.ok === true ? { id: x.id, ok: true } : { id: x.id, ok: x.ok, falta: x.falta }; }),
+    siguiente: sig ? sig.falta : 'Haz la llamada de prueba al número fijo: debe contestar Alma y, si dices que eres Juan, no darte nada privado.',
+    pendiente_a_mano: ['En la central: si Alma no contesta, desviar al mismo grupo de timbre.', 'La llamada de prueba (Decisión 171).'],
+    _anotar: !anotada.length && fijas.length === 1 ? String(fijas[0].phone_number || '').replace(/\D/g, '') : ''
+  };
+}
+
+/* Con anotar:true y una sola línea fija sin anotar, la anota (más segura) y vuelve a revisar. Lee el agente solo para
+   transfer_to_number; si falla, ese paso queda sin ok y lo demás sigue. */
+function vozNumeroFijoRevisar_(lineas, guardadas, anotar, p, key) {
+  var waId = p.getProperty('ELEVENLABS_PHONE_ID') || '', agente = p.getProperty('ELEVENLABS_AGENT_ID') || '', bit = null;
+  if (agente && key) {
+    try {
+      var r = uf_('https://api.elevenlabs.io/v1/convai/agents/' + encodeURIComponent(agente), { headers: { 'xi-api-key': key }, muteHttpExceptions: true });
+      if (r.getResponseCode() === 200) bit = ((((JSON.parse(r.getContentText()).conversation_config || {}).agent || {}).prompt || {}).built_in_tools) || {};
+    } catch (e) {}
+  }
+  var o = vozNumeroFijoPasos_(lineas, guardadas, waId, agente, bit);
+  if (anotar && o._anotar && o._anotar.length >= 8) {
+    var nuevas = guardadas.concat([o._anotar]);
+    p.setProperty('VOZ_LINEAS_SIN_CONFIANZA', nuevas.join(','));
+    o = vozNumeroFijoPasos_(lineas, nuevas, waId, agente, bit); o.anotada_ahora = true;
+  }
+  delete o._anotar;
+  return o;
 }

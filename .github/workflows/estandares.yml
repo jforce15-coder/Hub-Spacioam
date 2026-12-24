@@ -468,6 +468,10 @@ jobs:
         # Línea de Guatemala (22-dic-2026): el número de quien llama por SIP se puede falsear. Decisión 171.
         run: node .github/linea-sin-confianza.js apps-script
 
+      - name: Número fijo, la revisión de «lista para la llamada de prueba» solo lee y no muestra números (dobles)
+        # Proyecto «Alma App › Número fijo: PBX con agente de IA» (24-dic-2026): robot voz_lineas con revisar.
+        run: node .github/numero-fijo.js apps-script
+
       - name: Puerta de los mensajes de Meta, solo entra lo que Meta firmó (dobles)
         # 23-dic-2026: el /exec aceptaba cualquier POST con forma de WhatsApp, Instagram o Messenger. Decisión 186.
         run: node .github/meta-puerta.js apps-script

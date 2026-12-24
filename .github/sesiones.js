@@ -207,7 +207,7 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const neg = c.cuatroLUsar_(PRINCIPAL, 'buscador', 'pestana', Object.assign({ accion: 'abrir', url: 'https://example.com/' }, P), 0, 0);
   ok(neg.r.ok === false, 'un agente que no trabaja no usa la pestaña (cuatroPaso_ lo niega antes)');
   const l1 = lat('iphone');
-  ok(l1.pasos.length === 1 && l1.pasos[0].rol === 'navegador' && l1.pasos[0].accion === 'abrir' && !('codigo' in l1.pasos[0]) && Object.keys(l1.pasos[0]).sort().join() === 'accion,datos,id,rol', 'el iPhone recoge el paso en su latido: id, rol, accion y datos (nunca código)');
+  ok(l1.pasos.length === 1 && l1.pasos[0].rol === 'navegador' && l1.pasos[0].accion === 'abrir' && !('codigo' in l1.pasos[0]) && Object.keys(l1.pasos[0]).sort().join() === 'accion,datos,id,pedido,rol' && l1.pasos[0].pedido === nav.pedido, 'el iPhone recoge el paso en su latido: id, rol, accion, datos y su pedido (nunca código)');
   ok(lat('ipad').pasos.length === 0, 'el iPad (llegando con un paso en curso) no recibe el paso del iPhone');
   ok(c.sesLeer_().roles.navegador.carril === 'iphone', 'el Navegador sigue en el iPhone (su página vive ahí)');
   delete c._cache.ses_lat_ipad;   // el iPad se cerró: sigue el iPhone
@@ -765,6 +765,26 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
     c.sesCorregir_('coordinador', 'Primero ' + m + ' compara tres tiendas');
     ok(!/datos_web/i.test(c.cuatroLContexto_(c.cuatroLeer_(c.CUATRO_PROP_).pedidos[0].id) + JSON.stringify(c._props)), 'la corrección queda sin la marca: ' + m);
   });
+}
+
+/* 21. Cada paso dice de qué pedido es y el sí de Juan vale solo para ese pedido. Decisión 189 (docs/decisiones/189-el-paso-dice-su-pedido.md) El pedido sale del motor:
+   ni el agente ni el robot lo ponen. */
+{
+  const c = caja(), t = 1797900000000, U = 'https://www.example.com/hosting/listings/1234567', PIDE = { que: 'Guardar el teléfono nuevo', anuncio: 'Tu perfil', pedido: 'pedB', ped: 'pedB' };
+  const s = c.sesNuevo_(), R = s.roles.navegador, tocar = c.sesValidarPaso_('navegador', 'tocar', { numero: 4, pedido: 'pedB' }).paso;
+  R.carril = 'iphone'; R.url = U; R.urls = { iphone: U };
+  let n = 0; const toca = ped => { R.pasos = []; n += 5000; c.sesEncolar_(s, t + n, 'navegador', tocar, null, 'iphone', ped); return c.sesEntregar_(s, 'iphone', t + n)[0]; };
+  c.sesPedirPermiso_(s, 'navegador', t, PIDE, 'pedA'); c.sesPermiso_(s, 'navegador', t, true);
+  const a = toca('pedA'), b = toca('pedB'), z = toca('');
+  ok(a.pedido === 'pedA' && a.datos.confirmado === true && /^pm/.test(a.permiso), 'el paso lleva su pedido y, con el sí de Juan para él, su confirmado y el número de ese sí');
+  ok(b.pedido === 'pedB' && !b.datos.confirmado && !b.permiso, 'el sí de un pedido no vale para otro');
+  ok(!('pedido' in z) && !z.datos.confirmado && !z.permiso, 'sin pedido (una prueba, la Base): ni pedido ni el sí de otro');
+  c.sesPedirPermiso_(s, 'navegador', t, PIDE); c.sesPermiso_(s, 'navegador', t + 1, true);
+  ok(!toca('pedA').datos.confirmado && !toca('pedB').datos.confirmado && toca('').datos.confirmado === true && toca('').permiso !== a.permiso, 'el sí que pidió una prueba no vale para un pedido, aunque la prueba lo nombre; cada sí tiene su número');
+  delete R.permiso.pedido; ok(!toca('pedA').datos.confirmado && !toca('').datos.confirmado, 'un sí guardado sin decir de qué pedido no confirma nada');
+  R.pasos = []; c.sesGuardar_(s); c._cache.ses_lat_iphone = JSON.stringify({ ts: Date.now(), seguro: true });
+  c.sesionesRobot_({ action: 'sesiones_probar', rol: 'navegador', accion: 'leer', aparato: 'iphone', pedido: 'pedA' });
+  const pr = c.sesLeer_().roles.navegador.pasos[0]; ok(pr && !('pedido' in pr), 'una prueba del robot no puede decir que es de un pedido');
 }
 
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }

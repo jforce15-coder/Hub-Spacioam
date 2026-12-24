@@ -44,6 +44,9 @@ destello, que se mire cómo le manda información a uno de los buscadores o al n
 Una app que no conoce `turno` lo ignora y todo sigue: el disparador la atiende como antes y `vista.mapa.arrancar`, que ya
 mira en cada latido, también avisa de un agente despierto.
 
+La regla de no usar nunca la pestaña de Juan cambió en parte: la [Decisión 189](189-el-paso-dice-su-pedido.md) la presta para
+un solo pedido, en un solo sitio.
+
 ## Por qué
 Juan ya lo había elegido mirando (14-dic-2026) y lo que se construyó fue otra cosa: texto. Un mapa con destellos deja ver
 quién le manda a quién sin leer. Y el pedido tardaba 1 a 2 min en mostrar su primer paso por el disparador de Apps

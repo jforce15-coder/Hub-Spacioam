@@ -770,7 +770,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       if (nombre === 'pestana') { var vp = sesValidarPaso_(rol, inp.accion, inp); if (!vp.ok) return { ok: false, seguir: true, error: vp.error }; }
       else if ((SES_ROL_PASOS_[rol] || []).indexOf('tocar') < 0) return { ok: false, seguir: true, error: 'Tu pestaña solo mira: no pides permisos.' };
       if (nombre === 'pestana' && como === 'navegador') cuatroTramitePagina_(ped, ahora, inp.accion === 'abrir' ? inp.url : '');
-      return { r: { ok: true }, afuera: { tipo: nombre, parte: pt ? pt.id : '', aparato: pt ? pt.aparato : '' } };
+      return { r: { ok: true }, afuera: { tipo: nombre, pedido: pedidoId, parte: pt ? pt.id : '', aparato: pt ? pt.aparato : '' } };
     }
     if (nombre === 'entregar' || nombre === 'trabado') {
       /* Una entrega vacía no cierra el turno (18-dic-2026: el Buscador entregó sin resultado y el Coordinador lo recibió
@@ -849,7 +849,7 @@ function cuatroLAfuera_(adm, rol, af, inp) {
   if (af.tipo === 'pestana') {
     /* Carriles: el paso va al aparato de su parte. El agente se duerme en el mismo candado en que su paso entra a la cola:
        un resultado muy rápido siempre lo encuentra esperando. */
-    var ps = sesHerramienta_(rol, inp, { parte: af.parte || '', aparato: af.aparato || '', dormir: function (ps) { return cuatroCon_(CUATRO_PROP_, function (e, ahora) {
+    var ps = sesHerramienta_(rol, inp, { parte: af.parte || '', aparato: af.aparato || '', pedido: af.pedido || '', dormir: function (ps) { return cuatroCon_(CUATRO_PROP_, function (e, ahora) {
       var w = cuatroEsperar_(e, ahora, rol, { que: 'pagina', ref: ps.id, nota: inp.nota });
       var pt = cuatroPlanParte_(cuatroPedido_(e, e.agentes[rol].pedido), e.agentes[rol].parte);
       if (w.ok && pt && /^(ipad|iphone)$/.test(String(ps.ap || ''))) pt.aparato = ps.ap;   // la parte queda en su aparato (la página vive ahí)
@@ -859,7 +859,7 @@ function cuatroLAfuera_(adm, rol, af, inp) {
     return { r: { ok: true, que: 'Tu pestaña corre el paso: duermes hasta su resultado.' }, fin: true };
   }
   if (af.tipo === 'pedir_permiso') {
-    var pp = sesCon_(function (s, t) { return sesPedirPermiso_(s, rol, t, inp); });
+    var pp = sesCon_(function (s, t) { return sesPedirPermiso_(s, rol, t, inp, af.pedido); });
     if (!pp.ok) return { r: { ok: false, error: pp.error } };
     var wq = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroEsperar_(e, ahora, rol, { que: 'aprobacion', ref: 'permiso-' + rol, nota: inp.nota }); });
     if (!wq.ok) { sesCon_(function (s, t) { return sesPermiso_(s, rol, t, false); }); return { r: { ok: false, error: wq.error } }; }
@@ -984,7 +984,8 @@ function cuatroHerramienta_(adm, inp) {
    y nada se envía ni se paga sin su sí), navegar (encontrar y mostrar lo que busca), trabajar (se quedan con su
    instrucción), explicar (la página en simple), falta (qué le falta para terminar el trámite) y, según la situación de
    la página, comparar y barato (una compra), mejores (una búsqueda) y resumir (algo que analizar). Los 4 abren la misma
-   página en su propia pestaña: nunca la sesión ni la pestaña de Juan. Decisión 079. ── */
+   página en su propia pestaña; solo el pedido hecho en la isla del navegador lo hace el Navegador en la pestaña que Juan
+   prestó, en ese sitio y hasta que termina. Decisión 189 (docs/decisiones/189-el-paso-dice-su-pedido.md). ── */
 var CUATRO_L_PAGINA_ = {
   rellenar: { obj: 'Rellenar el formulario de ', pide: false, regla: 'Rellena con la Ficha de mis datos de este contexto y con lo que Juan dio; lo que falte, y cualquier clave o dato de tarjeta, queda como «Te toca a ti». No envíes ni pagues: déjalo listo y pide su sí. En tu resumen di qué campos llenaste y de qué fuente, sin repetir los valores: Juan los ve en la página.' },
   navegar: { obj: 'En ', pide: true, regla: 'Encuentra en esa página (o desde ella) lo que Juan busca y déjalo abierto en la pestaña, con un paso que diga dónde está.' },

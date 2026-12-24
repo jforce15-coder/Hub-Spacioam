@@ -279,7 +279,7 @@
       "app": "Alma",
       "para_juan": "Le escribo o le dicto a Alma y me contesta en el mismo hilo, con lo que ya hablamos. Solo veo lo que Alma me dice, nunca sus pasos internos (ni el acta de la llamada ni los pedidos de Claude).",
       "como_verificar": ["Toca Chat (o abre alma/index.html).", "Escribe «¿qué llegadas hay hoy?».", "Contesta con datos de hoy y con su fuente."],
-      "bot": { "pagina": "alma/index.html", "ancho": "telefono", "ver": ["#hilo", "#txt", "#mic"] },
+      "bot": { "pagina": "alma/index.html", "ancho": "telefono", "ver": ["#hilo", "#txt", ".sac-nota"] },
       "revisiones": [".github/respuesta-fuentes.js", ".github/dato-con-fuente.js", ".github/ui-contrato.js", ".github/chat-dicho.js"]
     },
     {

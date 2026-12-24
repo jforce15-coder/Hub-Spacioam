@@ -230,19 +230,42 @@ function claudeBorradorOpciones_(b) {
 
 function claudeBorradorLeer_(email) {
   if (!email) return null;
-  var b = null; try { b = JSON.parse(PropertiesService.getScriptProperties().getProperty(CLAUDE_BORR_PROP_ + email) || 'null'); } catch (e) { b = null; }
+  var b = null; try { b = claudeBorrPropLeer_(PropertiesService.getScriptProperties(), email); } catch (e) { b = null; }
   if (!b || !Array.isArray(b.partes) || !b.partes.length) return null;
   if (Date.now() - Number(b.t || 0) > CLAUDE_BORR_GUARDA_) { claudeBorradorGuardar_(email, null); return null; }
   return b;
 }
 function claudeBorradorGuardar_(email, b) {
   var P = PropertiesService.getScriptProperties();
-  if (!b) { P.deleteProperty(CLAUDE_BORR_PROP_ + email); return; }
-  /* Una propiedad guarda ~9 KB: el borrador se corta a 4000 caracteres en total (lo más nuevo se queda). */
+  if (!b) { claudeBorrPropEscribir_(P, email, null); return; }
+  /* Hasta CLAUDE_BORR_MAX_ caracteres en total (lo más nuevo se queda); va en trozos (claudeBorrPropEscribir_). */
   var ultima = String(b.partes[b.partes.length - 1] || ''), total = 0;
-  b.partes = b.partes.slice().reverse().filter(function (x) { total += x.length; return total <= 4000; }).reverse();
-  if (!b.partes.length) b.partes = [ultima.slice(0, 4000)];
-  P.setProperty(CLAUDE_BORR_PROP_ + email, JSON.stringify(b));
+  b.partes = b.partes.slice().reverse().filter(function (x) { total += x.length; return total <= CLAUDE_BORR_MAX_; }).reverse();
+  if (!b.partes.length) b.partes = [ultima.slice(0, CLAUDE_BORR_MAX_)];
+  claudeBorrPropEscribir_(P, email, b);
+}
+/* Una propiedad aguanta ~9 KB y el borrador se cortaba a 4000 caracteres: las notas largas de Juan perdían todo lo que
+   seguía (21-dic-2026). Ahora va en trozos de CLAUDE_BORR_TROZO_ (con tildes, cada uno cabe en 9 KB):
+   <CLAUDE_BORRADOR_><correo> = {"trozos":n} y cada trozo en CLAUDE_BORRT_<correo>_<i> (no empieza con CLAUDE_BORRADOR_:
+   claudeBorradoresRevisar_ no lo confunde con un borrador). Un borrador corto sigue en una sola propiedad. */
+var CLAUDE_BORR_MAX_ = 20000, CLAUDE_BORR_TROZO_ = 2500, CLAUDE_BORR_TROZOS_ = 'CLAUDE_BORRT_';
+function claudeBorrPropLeer_(P, email) {
+  var o = JSON.parse(P.getProperty(CLAUDE_BORR_PROP_ + email) || 'null');
+  if (o && typeof o.trozos === 'number') {
+    var t = ''; for (var i = 0; i < o.trozos; i++) t += P.getProperty(CLAUDE_BORR_TROZOS_ + email + '_' + i) || '';
+    o = JSON.parse(t || 'null');
+  }
+  return o;
+}
+/* b null = borrarlo (con sus trozos). Los trozos van antes que la cabecera: nunca apunta a trozos que faltan. */
+function claudeBorrPropEscribir_(P, email, b) {
+  var txt = b ? JSON.stringify(b) : '', antes = 0, k = CLAUDE_BORR_PROP_ + email, kt = CLAUDE_BORR_TROZOS_ + email + '_';
+  try { antes = Number((JSON.parse(P.getProperty(k) || '{}') || {}).trozos) || 0; } catch (e) {}
+  var n = txt.length <= CLAUDE_BORR_TROZO_ ? 0 : Math.ceil(txt.length / CLAUDE_BORR_TROZO_), o = {};
+  for (var i = 0; i < n; i++) o[kt + i] = txt.slice(i * CLAUDE_BORR_TROZO_, (i + 1) * CLAUDE_BORR_TROZO_);
+  if (n) P.setProperties(o);
+  if (b) P.setProperty(k, n ? JSON.stringify({ trozos: n }) : txt); else P.deleteProperty(k);
+  for (var j = n; j < antes; j++) P.deleteProperty(kt + j);
 }
 /* Arma (o amplía) el borrador. Un borrador ya vencido (24 h sin respuesta) no se amplía: el pedido nuevo empieza otro. */
 /* o.micro: a qué microproyecto lo manda Alma ([[micro: …]] o la herramienta). Un borrador NUEVO decide aquí su
@@ -285,8 +308,8 @@ function claudeBorradorLiteral_(b, lit) {
   lit = String(lit || '').trim(); if (!lit) return b;
   b.literal = (b.literal || []).filter(function (x) { return !literalIgual_(x, lit); });
   b.literal.push(lit);
-  var total = 0; b.literal = b.literal.reverse().filter(function (x) { total += x.length; return total <= 4000; }).reverse();
-  if (!b.literal.length) b.literal = [lit.slice(-4000)];
+  var total = 0; b.literal = b.literal.reverse().filter(function (x) { total += x.length; return total <= CLAUDE_BORR_MAX_; }).reverse();
+  if (!b.literal.length) b.literal = [lit.slice(0, CLAUDE_BORR_MAX_)];   // literalCortar_ ya lo dejó en LITERAL_ESCRITO_MAX_
   return b;
 }
 function claudeBorradorTitulo_(b) { return String(b.partes[0] || '').replace(/\s+/g, ' ').split(/[.!?]\s/)[0].slice(0, 80); }
@@ -457,10 +480,10 @@ function claudeBorradoresRevisar_(ahora) {
   var P = PropertiesService.getScriptProperties(), out = { pendientes: 0, borrados: 0 };
   (P.getKeys() || []).filter(function (k) { return k.indexOf(CLAUDE_BORR_PROP_) === 0; }).forEach(function (k) {
     var email = k.slice(CLAUDE_BORR_PROP_.length), b = null;
-    try { b = JSON.parse(P.getProperty(k) || 'null'); } catch (e) {}
+    try { b = claudeBorrPropLeer_(P, email); } catch (e) {}
     if (!b || !Array.isArray(b.partes) || ahora - Number(b.t || 0) > CLAUDE_BORR_GUARDA_) {
       if (b && b.pend) { try { pendCerrar_(b.pend); } catch (e) {} }
-      P.deleteProperty(k); out.borrados++; return;
+      claudeBorrPropEscribir_(P, email, null); out.borrados++; return;
     }
     if (b.vencido || ahora - Number(b.u || b.t || 0) < CLAUDE_BORR_VIGENCIA_) return;
     var adm = adminPorEmail_(email); if (!adm) return;
@@ -473,7 +496,7 @@ function claudeBorradoresRevisar_(ahora) {
         acciones: [{ texto: 'Abrir el chat', url: chatEnlace_(CHAT_DESARROLLO_.esfera), chat: { esfera: CHAT_DESARROLLO_.esfera, conv: 'op:' + adm.email } }] },
         { origen: 'claude_borrador', detalle: b.partes.join('\n\nY además: '), push: true });
     } catch (e) { console.error('claudeBorradoresRevisar_: ' + e); return; }
-    b.vencido = true; b.pend = f ? f.id : ''; P.setProperty(k, JSON.stringify(b)); out.pendientes++;
+    b.vencido = true; b.pend = f ? f.id : ''; claudeBorrPropEscribir_(P, email, b); out.pendientes++;
   });
   return out;
 }

@@ -5464,7 +5464,9 @@ function waEntrante_(m, nombre, o) {
     if (rlv) { try { cache.put('oprlv_' + m.id, JSON.stringify(rlv), 21600); relevoAtender_(rlv.wa); } catch (e) {} }
     /* Citó un mensaje de Alma (o un relevo): el tema de ese mensaje, sin IA (temas.js). */
     let temaCita = ''; try { temaCita = !reenv && m.context && m.context.id ? temaPorMsg_(m.context.id, admOp.email) : ''; } catch (e) { console.error('temaPorMsg_: ' + e); }
-    hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_((reenv + (cita ? '[respondiendo a: «' + cita + '»] ' : '') + texto).slice(0, 4000)), s_(m.id), 'op:' + admOp.email, s_(m.type), 'operativo_pend', media.join(' '), temaCita]);
+    /* Entero (una celda aguanta 50 000): opWaProcesar_ lo lee de esta hoja y con el corte viejo de 4000 Alma nunca veía lo que
+       seguía (Juan, 21-dic-2026: «estaban incluidas las notas después de "Notas:"»; .github/texto-largo.js). */
+    hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_((reenv + (cita ? '[respondiendo a: «' + cita + '»] ' : '') + texto).slice(0, 45000)), s_(m.id), 'op:' + admOp.email, s_(m.type), 'operativo_pend', media.join(' '), temaCita]);
     PropertiesService.getScriptProperties().setProperty('OP_WA_PEND', '1');
     opWaProgramar_();
     return;

@@ -8,6 +8,9 @@
    4. El puente: sin modo «drive», solo «prueba» y «actuar»; la plantilla del agente de launchd está completa.
    5. La cola del Hub (escritorio.js), con dobles: secretos fuera, lo riesgoso pide el sí de Juan, «actuar» nunca se
       repite sola, los vencimientos, el tachado y las rutas (doPost con llave propia, robot solo «prueba», llaves).
+   6. El peldaño de la Mac (maclocal.js, Decisión 192), con dobles: apagado no espera, Mac dormida no espera, una consulta la toma
+      una sola Mac y solo ella la entrega, la entrega tarde no cuenta, topes de tamaño y de cola, solo consultas en la tabla de rutas,
+      el cerebro de respaldo la llama, y el puente solo le pasa a Ollama lo que debe.
    node .github/mac-ia-local.js [raíz del repo] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
 const RAIZ = process.argv[2] || path.join(__dirname, '..');
@@ -163,5 +166,97 @@ const idsCola = JSON.parse(props.ESC_COLA), tareas = Object.keys(props).filter((
 ok(e.cola.length <= 11 && tareas.length === idsCola.length, 'La cola guarda pocas tareas y borra las propiedades de las que salen (' + tareas.length + ')');
 props.ESCRITORIO_LLAVE = 'b'.repeat(64);
 ok(mac('Mac A', 'tomar').error === 'llave incorrecta', 'Llave revocada (Juan guardó otra): la Mac vieja ya no toma nada');
+
+/* ── 6. El peldaño de la Mac (maclocal.js) con dobles. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) ── */
+const IA = leer('apps-script/ia.js'), MAC = leer('apps-script/maclocal.js'), CAB = leer('apps-script/cerebroabierto.js');
+const p6 = {}, c6 = {}; let reloj = T0, alDormir = null;
+const g = { console: { log() {}, error() {} }, JSON, Math, Buffer,
+  Date: { now: () => reloj },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in p6 ? p6[k] : null) }) },
+  CacheService: { getScriptCache: () => ({ get: (k) => (k in c6 ? c6[k] : null), put: (k, v) => { c6[k] = String(v); }, remove: (k) => { delete c6[k]; } }) },
+  Utilities: { sleep: (ms) => { reloj += ms; if (alDormir) alDormir(); }, newBlob: (s) => ({ getBytes: () => Buffer.from(s) }) },
+  conCandado_: (fn) => fn(), CHICO_NUBE_MODELOS_: { deepseek: 'deepseek-x', gemma: 'gemma-x' } };
+vm.createContext(g);
+vm.runInContext(MAC, g);
+['iaTextoDe_', 'iaAbiertoCuerpo_', 'iaAbiertoRespuesta_', 'iaRutaVe_', 'iaMinimo_', 'iaRutaAlcanza_', 'iaRutaModelo_', 'iaRutaCosto_', 'iaRutas_', 'iaAjuste_'].forEach((n) => vm.runInContext(sacar(IA, n), g));
+vm.runInContext(/var IA_RUTAS_ = \[[\s\S]*?\n\];/.exec(IA)[0] + '\nvar IA_RUTAS_PRUEBA_ = false;', g);
+const G = (js) => vm.runInContext(js, g);
+const CUERPO = { model: 'x', max_tokens: 300, system: 'Eres Alma.', messages: [{ role: 'user', content: '¿Cuántas noches en diciembre?' }] };
+const OLL = JSON.stringify({ choices: [{ message: { content: '<think>no</think>Fueron 12 noches.' }, finish_reason: 'stop' }], usage: { prompt_tokens: 20, completion_tokens: 5 } });
+const pedir = () => { g.__c = CUERPO; return G('macTxPedir_(IA_RUTAS_.filter(function (r) { return r.corre === "mac"; })[0], __c)'); };
+const tomar = (m) => JSON.parse(JSON.stringify(G('macTxTomar_(' + JSON.stringify(m) + ')')));
+const entregar = (m, b) => JSON.parse(JSON.stringify(G('macTxEntregar_(' + JSON.stringify(m) + ',' + JSON.stringify(b) + ')')));
+let t0 = reloj;
+ok(pedir() === null && reloj === t0, 'Peldaño de la Mac apagado (de fábrica): la ruta no se usa y no espera nada');
+ok(tomar('Mac A').apagado === true && !Object.keys(c6).length, 'Apagado: la Mac que pregunta recibe «apagado» y no se anota nada');
+p6.IA_MAC = '1'; t0 = reloj;
+ok(pedir() === null && reloj === t0, 'Encendido pero sin una Mac despierta: no espera a una Mac dormida');
+ok(tomar('Mac A').texto === null && reloj - t0 >= 20000, 'La espera larga de la Mac sin nada que hacer dura 20 s y vuelve sin consulta');
+let tomo = null, otra = null;
+alDormir = () => { if (!tomo && JSON.parse(c6.mactx_cola || '[]').length) { tomo = tomar('Mac A'); otra = tomar('Mac B'); otra.entrega = entregar('Mac B', { id: tomo.texto.id, ok: true, respuesta: OLL }); entregar('Mac A', { id: tomo.texto.id, ok: true, respuesta: OLL }); } };
+let r6 = JSON.parse(JSON.stringify(pedir())); alDormir = null;
+ok(tomo && tomo.texto && tomo.texto.cuerpo.messages[0].content.indexOf('Eres Alma.') === 0 && !tomo.texto.cuerpo.system, 'La Mac recibe la consulta con la forma de los modelos abiertos (el mismo traductor que la nube)');
+ok(otra.texto === null && /no es de esta Mac/.test(otra.entrega.error), 'Dos Macs: la otra no recibe la misma consulta ni puede entregarla');
+const m6 = JSON.parse(r6.texto || '{}');
+ok(r6.codigo === 200 && m6.content[0].text === 'Fueron 12 noches.' && m6.model === 'mac:qwen3:4b', 'Lo que dijo Ollama vuelve con la forma de la API de Claude, sin el pensamiento');
+ok(!Object.keys(c6).some((k) => /^mactx_(q|r|m)_/.test(k)), 'La consulta y su respuesta no se quedan en la caché después de leerlas');
+let idTarde = null; t0 = reloj;
+alDormir = () => { if (!idTarde && JSON.parse(c6.mactx_cola || '[]').length) idTarde = tomar('Mac A').texto.id; };
+r6 = pedir(); alDormir = null;
+ok(r6.codigo === 504 && reloj - t0 >= 30000 && reloj - t0 < 32000, 'La Mac que no contesta en 30 s: sigue la próxima ruta (504)');
+ok(/tarde/.test(entregar('Mac A', { id: idTarde, ok: true, respuesta: OLL }).error), 'Una entrega que llega tarde no cuenta');
+alDormir = () => { const t = tomar('Mac A'); if (t.texto) entregar('Mac A', { id: t.texto.id, ok: false, respuesta: '' }); };
+ok(pedir().codigo === 502, 'Ollama falló en la Mac: es un fallo de la ruta (502), no una respuesta vacía'); alDormir = null;
+tomar('Mac A'); g.__g = Object.assign({}, CUERPO, { messages: [{ role: 'user', content: 'ñ'.repeat(60000) }] });
+ok(G('macTxPedir_(IA_RUTAS_[IA_RUTAS_.length - 1], __g)') === null, 'Una consulta de más de 90 kB no va a la Mac');
+g.__f = Object.assign({}, CUERPO, { messages: [{ role: 'user', content: [{ type: 'image', source: {} }] }] });
+ok(G('macTxPedir_(IA_RUTAS_[IA_RUTAS_.length - 1], __f)') === null, 'Una foto no se le puede pasar al modelo de la Mac: sigue la próxima ruta');
+c6.mactx_cola = JSON.stringify(['ma', 'mb', 'mc', 'md']); c6.mactx_lat = String(reloj); t0 = reloj;
+ok(pedir() === null && reloj === t0, 'Con 4 consultas esperando, la quinta no espera: sigue la próxima ruta');
+c6.mactx_cola = '[]';
+ok(/^m[0-9a-z]+$/.test('mabc') && entregar('Mac A', { id: '../x', ok: true }).error === 'id', 'Un id raro en la entrega se rechaza');
+const orden = (d) => JSON.parse(JSON.stringify(G('iaRutas_("consulta", ' + JSON.stringify(d) + ', "x").map(function (r) { return r.id; })')));
+p6.IA_ABIERTO = '1';
+ok(orden('todo').indexOf('mac-local') < 0, 'La Mac nunca entra con datos de huéspedes (solo consultas)');
+let o6 = orden('consulta');
+ok(o6.indexOf('mac-local') > o6.indexOf('claude-google') && o6.indexOf('mac-local') < o6.indexOf('deepseek-google'), 'Consultas: la Mac va después de las rutas probadas y antes de las que pagan por uso (la más barata primero) · ' + o6.join(' > '));
+c6.mactx_lat = String(reloj - 61000);
+ok(orden('consulta').indexOf('mac-local') < 0, 'Mac dormida (sin preguntar en un minuto): sale de la tabla y nadie la espera');
+c6.mactx_lat = String(reloj); p6.IA_MAC = '0';
+ok(orden('consulta').indexOf('mac-local') < 0, 'IA_MAC = 0: la Mac sale de la tabla');
+ok(/if \(r\.corre === 'mac'\) return macTxPedir_\(r, cuerpo\);/.test(sacar(IA, 'iaPedir_')) && /if \(r\.corre === 'mac'\) return null;/.test(sacar(IA, 'iaPeticion_')), 'La escalera llama a la Mac por su cola, nunca por HTTP');
+ok(/b\.op === 'texto_tomar'\) return macTxTomar_\(mac\)/.test(ESC) && /b\.op === 'texto_entregar'\) return macTxEntregar_\(mac, b\)/.test(ESC), 'El puente pide y entrega consultas con su llave (escritorio.js)');
+ok(/op === 'texto_tomar'\) return noTx \?/.test(leer('apps-script/reddispositivos.js')) && /var noTx = q\.etapa !== 'propios' \?/.test(leer('apps-script/reddispositivos.js')), 'Por la Red, solo un equipo propio que puede trabajar (enchufado) toma consultas');
+p6.IA_MAC = '1'; tomar('Mac A');
+ok(c6.mactx_esp === '0', 'Al terminar la espera larga, el contador de esperas baja');
+c6.mactx_esp = '2'; t0 = reloj;
+let tope6 = tomar('Mac A');
+ok(tope6.texto === null && tope6.espera === 10 && reloj === t0, 'Tope de esperas largas a la vez: la tercera vuelve sin ocupar una ejecución del Hub');
+c6.mactx_esp = '0';
+c6.mactx_m_mzzzz = 'Mac A'; entregar('Mac A', { id: 'mzzzz', ok: false, respuesta: 'x'.repeat(200000) });
+ok(c6.mactx_r_mzzzz === JSON.stringify({ ok: false, respuesta: '' }), 'Un «no pude» de la Mac no guarda lo que trae');
+ok(/nombre: 'IA_MAC', min: 1/.test(LLA), 'Ajustes › Llaves: IA_MAC');
+
+/* El cerebro de respaldo llama a la Mac junto con las demás rutas (cerebroabierto.js) */
+const h = { console: { log() {}, error() {} }, JSON, Date, Object, ABIERTO_MS_: 60000, IA_URL_: 'u', __mac: 0, __http: 0 };
+vm.createContext(h);
+vm.runInContext(sacar(CAB, 'abiertoLlamar_') + ';function abiertoHoy_(fn) { var h = { n: 0, usd: 0 }; if (fn) fn(h); return h; } function abiertoTope_() { return 200; } function abiertoModelo_(r) { return r.id; }' +
+  'function iaCuerpoLimpio_(c) { return c; } function cuerpoNuevo_(c) { return c; } function iaCuentaFuera_() {} function costoIA_() { return 0; } function registrarUso_() {} function cupoCanalDe_() { return "x"; }' +
+  'function iaPeticion_(r) { return r.corre === "mac" ? null : { url: r.id }; }' +
+  'function ufAll_(P) { __http += P.length; return P.map(function () { return { getResponseCode: function () { return 200; }, getContentText: function () { return "{\\"content\\":[{\\"type\\":\\"text\\",\\"text\\":\\"nube\\"}]}"; } }; }); }' +
+  'function iaLeer_(r, x) { return { codigo: x.getResponseCode(), texto: x.getContentText() }; }' +
+  'function macTxPedir_() { __mac++; return { codigo: 200, texto: "{\\"content\\":[{\\"type\\":\\"text\\",\\"text\\":\\"mac\\"}]}" }; }', h);
+const cab = JSON.parse(JSON.stringify(vm.runInContext('abiertoLlamar_({ t0: Date.now() }, [{ ruta: { id: "deepseek-google", corre: "google", habla: "abierto" }, cuerpo: {}, que: "a" }, { ruta: { id: "mac-local", corre: "mac", habla: "abierto" }, cuerpo: {}, que: "b" }])', h)));
+ok(cab.length === 2 && cab[0].ok && cab[0].bloques[0].text === 'nube' && cab[1].ok && cab[1].bloques[0].text === 'mac' && h.__mac === 1 && h.__http === 1, 'El cerebro de respaldo: la nube va por HTTP y la Mac por su cola, cada respuesta en su lugar');
+
+/* El puente: a Ollama solo le pasa lo que debe, con el modelo de la Mac */
+const py6 = cp.spawnSync('python3', ['-I', '-c', [
+  'import importlib.util, json, sys',
+  's = importlib.util.spec_from_file_location("p", sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)',
+  'x = m.ollama_cuerpo({"model": "mac:qwen3:4b", "messages": [{"role": "user", "content": "hola"}], "max_tokens": 9, "chat_template_kwargs": {}, "otro": 1}, "qwen3:4b")',
+  'print(json.dumps(x, sort_keys=True))'].join('\n'), path.join(KIT, 'puente', 'alma-puente.py')], { encoding: 'utf8' });
+const pyx = py6.status === 0 ? JSON.parse(py6.stdout) : {};
+ok(py6.error || (pyx.model === 'qwen3:4b' && pyx.stream === false && !('otro' in pyx) && !('chat_template_kwargs' in pyx) && /hola \/no_think$/.test(pyx.messages[0].content)), 'El puente: a Ollama solo va lo de su lista, con el modelo de la Mac y sin pensar en voz alta' + (py6.stderr ? ' (' + py6.stderr.trim().split('\n').pop() + ')' : ''));
+ok(/if cfg\.get\("modelo_local"\) and not una_vez:/.test(py) && /OLLAMA = "http:\/\/127\.0\.0\.1:11434"/.test(py) && !/log\.\w+\([^\n]*(cuerpo|resp)\b/.test(py), 'El puente: el hilo de consultas solo con el pack 90, Ollama solo en 127.0.0.1 y el texto nunca va al registro');
 
 process.exit(fallo);

@@ -157,7 +157,10 @@ function escPuenteApi_(b) {
   try { CacheService.getScriptCache().put(ESC_LATIDO_CACHE_, JSON.stringify({ mac: mac, t: Date.now(), version: String(b.version || '').slice(0, 10) }), 21600); } catch (e) {}
   if (b.op === 'tomar') return escTomar_(mac);
   if (b.op === 'entregar') return escEntregar_(mac, b);
-  return { ok: false, error: 'op: tomar o entregar' };
+  /* Las consultas de texto para el modelo de la Mac (maclocal.js). Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
+  if (b.op === 'texto_tomar') return macTxTomar_(mac);
+  if (b.op === 'texto_entregar') return macTxEntregar_(mac, b);
+  return { ok: false, error: 'op: tomar, entregar, texto_tomar o texto_entregar' };
 }
 function escTomar_(mac) {
   if (!escEncendido_()) return { ok: false, apagado: true, error: 'La cola de escritorio está apagada (' + ESC_ENCENDIDO_PROP_ + ').' };

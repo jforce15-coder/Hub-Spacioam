@@ -211,7 +211,7 @@ function rdisOperar_(q, op, o) {
   var abierto = rdisEtapaHoy_();
   var c = CacheService.getScriptCache(), antes = rdisLatidos_([q.id])[q.id] || {};
   /* Sin «corriente» en el mensaje (una entrega vieja), se queda lo del último latido; para tomar, sin dato es «no». */
-  var corriente = o.corriente == null ? antes.corriente === true && op !== 'tomar' : o.corriente === true;
+  var corriente = o.corriente == null ? antes.corriente === true && op !== 'tomar' && op !== 'texto_tomar' : o.corriente === true;
   var estado = { corriente: corriente, bateria: Math.max(0, Math.min(100, Math.round(Number(o.bateria) || 0))), t: Date.now(), version: String(o.version || '').slice(0, 10) };
   try {
     c.put('rdis_lat_' + q.id, JSON.stringify(estado), 21600);
@@ -223,7 +223,11 @@ function rdisOperar_(q, op, o) {
   if (op === 'latido') return { ok: true, trabaja: !no, por_que: no, etapa_abierta: abierto };
   if (op === 'tomar') { if (no) return { ok: true, tarea: null, por_que: no, espera: 300 }; return escTomar_('red:' + q.id); }
   if (op === 'entregar') return escEntregar_('red:' + q.id, o);
-  return { ok: false, error: 'op: latido, tomar o entregar' };
+  /* Las consultas de texto para el modelo de la Mac: las mismas reglas de quién trabaja (enchufado), sin la cola de escritorio. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
+  var noTx = q.etapa !== 'propios' ? 'Las consultas de texto son solo para equipos propios.' : rdisPuedeTrabajar_(q, estado, abierto);   // nunca a un equipo de otra etapa
+  if (op === 'texto_tomar') return noTx ? { ok: true, texto: null, por_que: noTx, espera: 300 } : macTxTomar_('red:' + q.id);
+  if (op === 'texto_entregar') return q.etapa !== 'propios' ? { ok: false, error: 'Las consultas de texto son solo para equipos propios.' } : macTxEntregar_('red:' + q.id, o);
+  return { ok: false, error: 'op: latido, tomar, entregar, texto_tomar o texto_entregar' };
 }
 
 /* Hub (app de Juan): redDispositivos { op: lista | aprobar {id, huella, etapa} | quitar {id} }. Solo el principal. */

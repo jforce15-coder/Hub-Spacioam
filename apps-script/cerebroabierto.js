@@ -180,14 +180,18 @@ function abiertoLlamar_(cx, pide) {
   if (Date.now() - cx.t0 > ABIERTO_MS_) throw new Error('abierto: tiempo');
   if (abiertoHoy_().n + pide.length > abiertoTope_()) throw new Error('abierto: tope');
   var t0 = Date.now(), rs = [], usd = 0;
-  var P = pide.map(function (x) {
-    x.modelo = abiertoModelo_(x.ruta); var c = Object.assign({ model: x.modelo, temperature: 0.2 }, x.cuerpo);
-    try { return iaPeticion_(x.ruta, iaCuerpoLimpio_(x.ruta.habla === 'claude' ? cuerpoNuevo_(c) : c)); } catch (e) { console.error('abiertoLlamar_: ' + String(e).slice(0, 160)); return null; }
+  /* La Mac no se llama por HTTP: ella pregunta (maclocal.js). Las demás van juntas y la de la Mac después, con su espera. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
+  var C = pide.map(function (x) { x.modelo = abiertoModelo_(x.ruta); var c = Object.assign({ model: x.modelo, temperature: 0.2 }, x.cuerpo); return iaCuerpoLimpio_(x.ruta.habla === 'claude' ? cuerpoNuevo_(c) : c); });
+  var P = pide.map(function (x, i) {
+    if (x.ruta.corre === 'mac') return 'mac';
+    try { return iaPeticion_(x.ruta, C[i]); } catch (e) { console.error('abiertoLlamar_: ' + String(e).slice(0, 160)); return null; }
   });
   if (P.some(function (x) { return !x; })) return pide.map(function () { return { ok: false, bloques: [] }; });
-  try { rs = ufAll_(P, cupoCanalDe_(IA_URL_)) || []; } catch (e) { console.error('abiertoLlamar_: ' + String(e).slice(0, 160)); }
+  var H = P.filter(function (x) { return x !== 'mac'; }), rh = [];
+  if (H.length) try { rh = ufAll_(H, cupoCanalDe_(IA_URL_)) || []; } catch (e) { console.error('abiertoLlamar_: ' + String(e).slice(0, 160)); }
+  var k = 0; rs = P.map(function (x, i) { return x === 'mac' ? macTxPedir_(pide[i].ruta, C[i]) || { codigo: 0, texto: '' } : iaLeer_(pide[i].ruta, rh[k++] || { getResponseCode: function () { return 0; }, getContentText: function () { return ''; } }); });
   var out = pide.map(function (x, i) {
-    var o = rs[i] ? iaLeer_(x.ruta, rs[i]) : { codigo: 0, texto: '' }, j = {}; try { j = JSON.parse(o.texto) || {}; } catch (e) {}
+    var o = rs[i], j = {}; try { j = JSON.parse(o.texto) || {}; } catch (e) {}
     iaCuentaFuera_(x.ruta, o.codigo, o.texto);
     var u = j.usage || {}, p = x.ruta.precio, costo = p ? ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1]) / 1e6 : costoIA_(x.modelo, u); usd += costo;
     try { registrarUso_({ app: 'ALMA', funcion: 'Cerebro de respaldo · ' + x.que, modelo: x.modelo, usage: u, ms: Date.now() - t0, ok: o.codigo === 200, usd: costo }); } catch (e) { console.error('abiertoLlamar_ uso: ' + e); }
@@ -301,7 +305,9 @@ function abiertoComprobado_(texto, fuentes) {
 /* ── Revisión 2: los supervisores ── Dos miembros del Consejo a la vez, con la primera ruta de otro modelo. → { ok, graves }. ok solo si hay
    quién revise y contestaron los dos, en su formato: uno que no contesta no cuenta como «todo bien». */
 function abiertoSupervisar_(cx, texto) {
-  cx.revisa = abiertoRutas_(cx, 'revisar').filter(function (r) { return abiertoModelo_(r) !== abiertoModelo_(cx.escribe); })[0]; if (!cx.revisa) return { ok: false, graves: [] };
+  var otras = abiertoRutas_(cx, 'revisar').filter(function (r) { return abiertoModelo_(r) !== abiertoModelo_(cx.escribe); });
+  /* La Mac supervisa solo si no hay otra: un equipo propio revisa, pero una ruta de afuera revisa mejor. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
+  cx.revisa = otras.filter(function (r) { return r.corre !== 'mac'; })[0] || otras[0]; if (!cx.revisa) return { ok: false, graves: [] };
   var rs = abiertoLlamar_(cx, cx.tema.guias.map(function (id) {
     var m = consejoMiembro_(id), e = consejoEncargo_(m, { pedido: cx.texto, resultado: texto, origen: 'cerebro de respaldo', datos: cx.fuentes.join('\n'), tope: ABIERTO_RECORTE_ + 100, hoy: cx.hoy });
     return { ruta: cx.revisa, que: 'supervisa ' + m.titulo, cuerpo: { max_tokens: e.max_tokens, messages: [{ role: 'user', content: e.system + '\n\n' + e.messages[0].content }] } };

@@ -373,6 +373,7 @@
     unirPr: function (ref) { return call('unirPr', { ref: ref }); },
     /* v: la huella de lo último que llegó; si nada cambió, el Hub contesta { ok, igual: true, v } (apps-script/pendcache.js) */
     pendientes: function (v) { return call('pendientes', v ? { v: String(v) } : {}); },
+    pendientesUltima: function () { return call('pendientes_ultima'); },   // la última lista entera, al instante (pcUltima_)
     notificaciones: function (v) { return call('notificaciones', v ? { v: String(v) } : {}); },
     pendienteResolver: function (id) { return call('pendienteResolver', { id: id }); },
     reporteLlamadas: function (b) { return call('reporteLlamadas', b || {}); },

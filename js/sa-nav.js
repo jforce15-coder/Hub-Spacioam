@@ -465,7 +465,7 @@
     ".san-scope .san-pend-l{flex:1;min-height:0;overflow:auto;padding:8px 16px 28px;display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
     ".san-scope .san-pop{animation:sanPop .26s cubic-bezier(.3,1.3,.55,1)}@keyframes sanPop{35%{transform:scale(.9)}100%{transform:scale(1)}}",
     ".san-scope .san-se-va{overflow:hidden;transition:height .24s cubic-bezier(.22,.61,.36,1),opacity .16s ease,margin .24s ease,padding .24s ease}",
-    ".san-scope .san-foto{margin:0 0 10px;text-align:center;font:500 11.5px Montserrat,system-ui,sans-serif;color:#9C928A}.san-scope .san-foto.san-mal{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:4px 6px 4px 16px;border-radius:22px;background:#FFFDFB;color:#5C5650;text-align:left;font-size:12.5px;line-height:1.35}.san-scope .san-mal span{flex:1}.san-scope .san-mal button{flex:none;min-height:44px;padding:0 12px;border:0;background:none;color:#A8432E;font:600 12.5px Montserrat,system-ui,sans-serif;cursor:pointer}",
+    ".san-scope .san-ultima{opacity:.72}.san-scope .san-foto{margin:0 0 10px;text-align:center;font:500 11.5px Montserrat,system-ui,sans-serif;color:#9C928A}.san-scope .san-pend-l>.san-foto:not(.san-mal){color:#fff;font-weight:600;text-shadow:0 1px 10px rgba(40,30,25,.4)}.san-scope .san-foto.san-mal{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:4px 6px 4px 16px;border-radius:22px;background:#FFFDFB;color:#5C5650;text-align:left;font-size:12.5px;line-height:1.35}.san-scope .san-mal span{flex:1}.san-scope .san-mal button{flex:none;min-height:44px;padding:0 12px;border:0;background:none;color:#A8432E;font:600 12.5px Montserrat,system-ui,sans-serif;cursor:pointer}",
     ".san-scope .san-visto{box-shadow:0 0 0 2px rgba(233,130,106,.55),0 10px 24px rgba(233,130,106,.18)!important;transition:box-shadow .6s ease}",
     ".san-scope .san-pc{flex:none;background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);overflow:hidden}",
     ".san-scope .san-pc>button{width:100%;border:0;background:none;text-align:left;cursor:pointer;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;font:inherit;color:#3E3F3F}",
@@ -4583,16 +4583,23 @@
   w.addEventListener("alma:volver-inicio", function () { if (d.hidden) volvioEscondida = true; else sondeoDespierta(0); });
   ["pointerdown", "keydown"].forEach(function (ev) { d.addEventListener(ev, function () { var antes = SONDEO.tocado; SONDEO.tocado = Date.now(); if (SONDEO.tocado - antes > 60000) sondeoDespierta(60000); }, true); });
   var pendT = 0;
+  /* La última lista entera que armó el Hub (cfg.pendientes.ultima), una vez al abrir: armar la fresca tarda unos 9 s. Se pinta
+     con «actualizando…», solo para leer (inert): una tarjeta ya resuelta no se puede volver a contestar. Vive aparte
+     (AL.pendUlt): ni el número, ni los avisos, ni lo guardado en el teléfono la usan. Decisión 199 (docs/decisiones/199-el-centro-de-mando-no-cambia-solo.md) */
+  function pendUltima() {
+    if (AL.pendUltPedida || AL.pendFresco || !cfg.pendientes.ultima) return; AL.pendUltPedida = true;
+    Promise.resolve(cfg.pendientes.ultima()).then(function (r) { if (r && r.ok && r.areas && !AL.pendFresco) { AL.pendUlt = r; if (E.ov && E.ov.classList.contains("pend")) pendLista(); } }, function () {});
+  }
   function pendCargar() {
     if (!E.ov || !cfg.pendientes || !cfg.pendientes.cargar) return;
     clearTimeout(pendT);
     if (d.hidden) { SONDEO.pend.parado = true; return; }   // con la pantalla oculta no se pide nada: vuelve con visibilitychange
     /* mientras algo se publica y la lista está abierta, se actualiza cada 15 s; si no, sondeoCada */
     pendT = setTimeout(pendCargar, pendRapido() ? 15000 : sondeoCada("pend"));
-    SONDEO.pend.t = Date.now();
+    SONDEO.pend.t = Date.now(); pendUltima();
     Promise.resolve(cfg.pendientes.cargar()).then(function (r) {
       sondeoMarcar("pend", r);
-      if (r && r.ok) AL.pendFoto = 0;   // ya es lo fresco, no la copia del teléfono
+      if (r && r.ok) { AL.pendFoto = 0; AL.pendFresco = true; AL.pendUlt = null; }   // ya es lo fresco, no la copia
       if (r && r.ok && r.pruebas && !AL.pvPrecargado) { AL.pvPrecargado = true; pvPrecargar(3000); }   // el inicio ya está libre: Pruebas y Mapas por detrás
       if (!(r && r.igual && AL.pendCargado)) pendAplicar(r);   // igual que lo de antes: no se repinta
       if ((AL.pend || []).some(function (q) { return q.estado === "publicando"; }) && E.ov.classList.contains("pend")) { clearTimeout(pendT); pendT = setTimeout(pendCargar, 15000); } }, function () { pendAplicar(null); });
@@ -4641,7 +4648,7 @@
   }
   /* No llegó lo nuevo: se dice en una línea y se puede pedir otra vez; lo que ya se veía no se mueve. */
   function pendMalAviso(l) {
-    var a = pvEl("div", "san-foto san-mal"); a.setAttribute("role", "status"); a.appendChild(pvEl("span", "", AL.pendCargado && !(AL.pendData && AL.pendData.copia) ? "No pude traer lo nuevo. Esto es lo último que llegó." : "No pude traer tu Centro de mando."));
+    var a = pvEl("div", "san-foto san-mal"); a.setAttribute("role", "status"); a.appendChild(pvEl("span", "", AL.pendUlt || AL.pendCargado && !(AL.pendData && AL.pendData.copia) ? "No pude traer lo nuevo. Esto es lo último que llegó." : "No pude traer tu Centro de mando."));
     var b = pvEl("button", "", "Intentar otra vez"); b.type = "button"; b.setAttribute("data-pv", "reintentar"); b.onclick = function () { tocado(b); b.disabled = true; b.textContent = "Buscando…"; pendCargar(); };
     a.appendChild(b); l.appendChild(a);
   }
@@ -5121,7 +5128,7 @@
     var L = pvParaGrupos(pvParaJuntar(todos)), urg = L.filter(function (x) { return x.urgente; }).length;
     var cab = pvEl("div", "san-pt-cab"); cab.setAttribute("data-pv", "para");
     cab.appendChild(pvEl("h2", "", "Lo que necesito de ti"));
-    cab.appendChild(pvEl("p", "", L.length ? (L.length === 1 ? "Una cosa" : L.length + " cosas") + (urg ? " · " + urg + (urg === 1 ? " urgente" : " urgentes") : "") + (AL.pendMal ? "" : " · al día " + pvHace(Date.now())) : AL.pendMal ? "Sin lo nuevo" : "Al día " + pvHace(Date.now())));
+    cab.appendChild(pvEl("p", "", L.length ? (L.length === 1 ? "Una cosa" : L.length + " cosas") + (urg ? " · " + urg + (urg === 1 ? " urgente" : " urgentes") : "") + (AL.pendMal ? "" : D.ultima ? " · actualizando…" : " · al día " + pvHace(Date.now())) : AL.pendMal ? "Sin lo nuevo" : D.ultima ? "Actualizando…" : "Al día " + pvHace(Date.now())));
     l.appendChild(cab);
     if (!L.length) { var v = pvEl("div", "san-pt-vacio san-vidrio"); v.appendChild(pvEl("b", "", "Nada te espera.")); v.appendChild(pvEl("span", "", "Alma sigue trabajando.")); l.appendChild(v); pvYaRespondiste(l); return; }
     /* en tres clases: Desarrollo · Operativas · Administrativas (Juan, 22-dic-2026), siempre en ese orden; una con algo urgente sube. Cada
@@ -6361,9 +6368,11 @@
     var lz = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), st = lz.scrollTop;
     AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; });
     lz.innerHTML = "";
-    if (!AL.pendData) { if (AL.pendMal) pendMalAviso(lz); else esqueleto(lz, true); return; }
-    if (AL.pendMal) pendMalAviso(lz);   // con la copia, pvEspera lo dice
-    pendTemas(lz, AL.pendData); lz.scrollTop = st;
+    var D = (!AL.pendData || AL.pendData.copia) && AL.pendUlt || AL.pendData;
+    if (!D) { if (AL.pendMal) pendMalAviso(lz); else esqueleto(lz, true); return; }
+    if (AL.pendMal) pendMalAviso(lz); else if (PV.vista !== "para") fotoAviso(lz, D.ultima);   // Para ti y la espera lo dicen en su encabezado
+    pendTemas(lz, D); lz.scrollTop = st;
+    if (D.ultima) Array.prototype.forEach.call(lz.children, function (x) { if (!x.matches(".san-pv-top,.san-foto,.san-pt-cab")) { x.inert = true; x.classList.add("san-ultima"); } });
   }
   /* La roca nunca se tapa (Juan, 4-dic-2026: «en cualquier pantalla… siempre tiene que estar el botón roca de Alma presente
      y visible… nunca tapa al botón roca»). Con Pendientes o Notificaciones abiertas, la roca va a su ranura del encabezado

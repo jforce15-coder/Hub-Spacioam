@@ -166,7 +166,8 @@ if (ap) {
   });
   ok(corre(corre({}, malas[0][1]), bien).pendMal === false, '8 · cuando llega bien, el aviso se quita');
 }
-ok(/pendMalAviso\(lz\)/.test(pl) && /pendTemas\(lz, AL\.pendData\)/.test(pl) && !/AL\.pend\.forEach|san-seg|pendPestanas/.test(pl), '8 · pendLista solo pinta pendTemas. ' + M8);
+ok(/pendMalAviso\(lz\)/.test(pl) && /pendTemas\(lz, D\)/.test(pl) && !/AL\.pend\.forEach|san-seg|pendPestanas/.test(pl), '8 · pendLista solo pinta pendTemas. ' + M8);
+ok(/if \(D\.ultima\)[^\n]*x\.inert = true/.test(fuente(NAV, 'pendLista') || '') && /AL\.pendUlt = r;/.test(fuente(NAV, 'pendUltima') || '') && !/pendAplicar/.test(fuente(NAV, 'pendUltima') || ''), '8 · la última lista del Hub solo se lee: nada se contesta con ella. Decisión 199');
 const pTem = fuente(NAV, 'pendTemas') || '', pe = fuente(NAV, 'pvEspera') || '';
 ok(/if \(D\.copia && [^\n]*\{ pvEspera\(l\); return; \}/.test(pTem) && pTem.indexOf('pvEspera(l)') < pTem.indexOf('pvParaTi(l') && /san-esq/.test(pe) && !/pvParaTarjeta|pvCta/.test(pe),
   '8 · con la copia del teléfono (sin textos) no se arman tarjetas vacías: se ve la espera (Juan, 24-dic-2026: 34 iguales, «Sin proyecto · Revísalo»). Decisión 199');

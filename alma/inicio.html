@@ -2513,12 +2513,12 @@ window.AlmaLatido = (function () {
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-20a"></script>
-<script src="../js/alma-client.js?v=2026-12-24-al-instante"></script>
+<script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
 <script src="../js/alma-voz.js?v=2026-12-23-sonidos"></script>
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-24-al-instante"></script>
-<script src="../js/sa-nav.js?v=2026-12-24-mando-espera"></script>
+<script src="../js/sa-nav.js?v=2026-12-24-mando-ultima"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-24-los4-primero"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
@@ -2667,7 +2667,7 @@ window.SAPulso = {
           nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
           dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null;
     if (prAbrirApi) window.AlmaPruebasApi = { abrir: prAbrirApi, ver: prVerApi };
-    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes).then(function (r) { return window.AlmaWidgets ? AlmaWidgets.pend(r) : r; }); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id, volver) { return ALMA.toque("pendienteHecho", { id: id }, { titulo: "Ya lo hice", volver: volver }); },
+    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes).then(function (r) { return window.AlmaWidgets ? AlmaWidgets.pend(r) : r; }); }, ultima: ALMA.pendientesUltima, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id, volver) { return ALMA.toque("pendienteHecho", { id: id }, { titulo: "Ya lo hice", volver: volver }); },
       resolver: function (id, volver) { return ALMA.toque("pendienteResolver", { id: id }, { titulo: "Ya está", volver: volver }); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
       /* Pruebas guiadas (#1063): la pestaña Pruebas de Pendientes abre la prueba guiada (js/sa-prueba.js) con la voz local de Alma */
       pruebas: prAbrirApi ? { abrir: prAbrirApi,

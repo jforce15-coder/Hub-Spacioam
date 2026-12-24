@@ -138,11 +138,12 @@
   @keyframes brillo { to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .cargando i, .pj.marca { animation: none; } .redondo:active, .dato:active { transform: none; } }
   @media (min-width: 700px) { .datos { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <header class="cab"><div class="cab-in">
-  <a class="redondo" href="inicio.html" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
   <div class="tit"><b>Proyectos</b><small id="sub">Lo de Claudio y lo de las sesiones de Claude Code</small></div>
   <!-- Progreso de cada pedido (Decisión 100): la línea de tiempo con Los 4 y Fijar en la Isla -->
   <a class="redondo" href="progreso.html" aria-label="Progreso de cada pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2"/></svg></a>

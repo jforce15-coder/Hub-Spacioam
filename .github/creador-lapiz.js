@@ -87,7 +87,7 @@ ok(cb2.escena.paneles.length === 2 && cb2.escena.paneles[1].fuente.tipo === 'pro
 // 6) Nadie más dibuja, las listas son las mismas, la llamada a Claude va por la escalera
 const pag = fs.readFileSync(path.join(RAIZ, 'alma/creador.html'), 'utf8');
 const gas = fs.readFileSync(path.join(RAIZ, 'apps-script/creador.js'), 'utf8');
-ok(!/<path\b|<ellipse\b|<polyline\b/.test(pag.replace(/<svg class="ic"[\s\S]*?<\/svg>/g, '')) && !/<svg|<path/.test(gas), 'Solo js/creador-lapiz.js dibuja: ni la página ni el Apps Script escriben trazos');
+ok(!/<path\b|<ellipse\b|<polyline\b/.test(pag.replace(/<svg class="ic"[\s\S]*?<\/svg>/g, '').replace(/<a class="[^"]*\bsa-inicio"[\s\S]*?<\/a>/, '')) && !/<svg|<path/.test(gas), 'Solo js/creador-lapiz.js dibuja: ni la página ni el Apps Script escriben trazos');
 ok(/js\/creador-lapiz\.js/.test(pag) && /var L = window\.CreadorLapiz;/.test(pag) && ['tarjeta', 'hoja', 'giroGrande', 'aplicarCambios', 'tope', 'validarEscena'].every(f => pag.includes('L.' + f + '(')), 'La página dibuja con CreadorLapiz (tarjeta, hoja, aplicarCambios y tope)');
 ok(/js\/sa-microfono\.js/.test(pag) && /SAMicrofono\.oir/.test(pag), 'El micrófono de Describir va por SAMicrofono');
 ok(/data-una-pantalla/.test(pag) || /name="viewport"/.test(pag), 'La página tiene su etiqueta viewport');

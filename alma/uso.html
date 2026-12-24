@@ -75,11 +75,13 @@
   .calle .sal b { font: 600 13.5px Montserrat, sans-serif; } .calle .sal b small { font-weight: 500; color: var(--suave); margin-left: 6px; }
   .calle .sal span { font: 500 12.5px/1.45 Montserrat, sans-serif; color: #5A5856; font-variant-numeric: tabular-nums; }
   @media (max-width: 420px) { .bar { grid-template-columns: 6.6rem 1fr 4rem; font-size: 12.5px; } .barras.ancha .bar { grid-template-columns: 11rem 1fr 3.6rem; } .cifra b { font-size: 30px; } .bateria .cuerpo { height: 74px; } .bateria .carga b { font-size: 28px; } }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <main>
   <div class="barra">
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <a class="redondo" href="inicio.html#reportes" aria-label="Volver a Reportes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
     <div class="t">Gasto de Alma · Cupos de Google</div>
     <button type="button" class="redondo" id="b-recargar" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>

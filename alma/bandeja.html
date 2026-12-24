@@ -62,9 +62,11 @@
   .app > * { min-height: 0; }
   .rail { background: #F3F0EC; border-right: 1px solid var(--linea); padding: max(18px, env(safe-area-inset-top)) 12px 18px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
   .rail .tit { display: flex; align-items: center; gap: 10px; margin: 0 6px 14px; }
-  .rail .ranura-fila { display: flex; align-items: center; height: 84px; margin: -6px 6px 4px; flex: none; }   /* la roca, arriba del título */
+  .rail .ranura-fila { display: flex; align-items: center; gap: 12px; height: 84px; margin: -6px 6px 4px; flex: none; }   /* la roca, arriba del título */
   .rail h1 { font-size: 30px; margin: 0; line-height: 1; }
-  .rail .volver { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #fff; text-decoration: none; color: var(--tinta); box-shadow: 0 6px 14px -10px rgba(70,50,40,.5); }
+  .rail-in { display: flex; flex-direction: column; gap: 2px; }
+  .app .volver { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #fff; text-decoration: none; color: var(--tinta); box-shadow: 0 6px 14px -10px rgba(70,50,40,.5); }
+  .lista .fila-buscar .volver { display: none; }   /* solo sin la columna de carpetas, como la ranura */
   .rail .sec { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); font-weight: 700; margin: 14px 8px 6px; }
   .rail button { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 10px; border: 0; background: transparent; text-align: left; font-weight: 500; cursor: pointer; min-height: 38px; width: 100%; }
   .rail button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-weight: 600; }
@@ -158,6 +160,7 @@
     .rail { display: none; }
     .lista .fila-buscar { min-height: 76px; }   /* la altura de la roca: no roza los chips */
     .lista .fila-buscar .ranura-roca { display: block; }
+    .lista .fila-buscar .volver { display: grid; }
     .chips { display: flex; }
     .hilo { padding: 16px; }
   }
@@ -171,7 +174,7 @@
     .tel .hola { display: flex; align-items: center; gap: 12px; padding: max(18px, env(safe-area-inset-top)) 16px 6px; }
     .tel .hola h1 { font-size: 21px; line-height: 1.15; margin: 0; }
     .tel .hola h1 em { font-style: normal; color: var(--rojo); }
-    .tel .volver { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.75); text-decoration: none; color: var(--tinta); flex: none; align-self: flex-start; }
+    .tel .volver { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.75); text-decoration: none; color: var(--tinta); }
     .tel .cuerpo { flex: 1; overflow-y: auto; padding: 8px 16px 110px; }
     .tel h2 { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--tenue); display: flex; align-items: center; gap: 8px; margin: 10px 2px 10px; font-weight: 700; }
     .tel h2 .badge { background: #1F1F1F; }
@@ -214,15 +217,21 @@
     .tel-hilo .por .menu { min-width: 250px; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  /* la casita empuja la ranura: ancha para que la roca quepa a su lado; con Alma en la isla de la app no queda hueco */
+  .sa-inicio + .ranura-roca { width: 24px; } body:has(#sa-nav-root.san-isla-app) .sa-inicio + .ranura-roca { display: none; }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <!-- A · iPad y computadora -->
 <div class="app" id="app">
-  <nav class="rail" id="rail" aria-label="Carpetas y canales"></nav>
+  <nav class="rail" aria-label="Carpetas y canales">
+    <div class="ranura-fila"><a class="volver sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a><span class="ranura-roca" data-sa-slot="tl"></span></div>
+    <div class="rail-in" id="rail"></div>
+  </nav>
   <section class="lista" aria-label="Personas">
     <div class="top">
-      <div class="fila-buscar"><span class="ranura-roca" data-sa-slot="tl"></span><label class="buscar"><span aria-hidden="true">🔍</span><input id="buscar" type="search" placeholder="Buscar personas, mensajes, reservas…" autocomplete="off" aria-label="Buscar"></label></div>
+      <div class="fila-buscar"><a class="volver sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a><span class="ranura-roca" data-sa-slot="tl"></span><label class="buscar"><span aria-hidden="true">🔍</span><input id="buscar" type="search" placeholder="Buscar personas, mensajes, reservas…" autocomplete="off" aria-label="Buscar"></label></div>
       <div class="chips" id="chips"></div>
       <div class="seg" id="seg" role="tablist"></div>
     </div>
@@ -233,7 +242,7 @@
 </div>
 <!-- C · iPhone -->
 <div class="tel" id="tel">
-  <header class="hola"><span class="ranura-roca" data-sa-slot="tl"></span><h1 class="serif" id="saludo">Buenos días.</h1><a class="volver" href="inicio.html" aria-label="Volver">✕</a></header>
+  <header class="hola"><a class="volver sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a><span class="ranura-roca" data-sa-slot="tl"></span><h1 class="serif" id="saludo">Buenos días.</h1></header>
   <div class="cuerpo" id="cuerpo"><div class="sa-esq" aria-label="Cargando la bandeja"><i class="corta"></i><i class="c"></i><i class="c"></i></div></div>
   <nav class="nav-tel" id="navtel" aria-label="Carriles"></nav>
   <div class="tel-hilo" id="telhilo" aria-hidden="true"></div>
@@ -364,7 +373,7 @@
   }
   function pintarRail() {
     var r = $("rail"); r.innerHTML = "";
-    var rf = el("div", "ranura-fila"); rf.appendChild(ranuraRoca()); r.appendChild(rf); var t = el("div", "tit"); t.appendChild(el("h1", "serif", "Bandeja")); var v = el("a", "volver", "✕"); v.href = "inicio.html"; v.setAttribute("aria-label", "Volver"); t.appendChild(v); r.appendChild(t);
+    var t = el("div", "tit"); t.appendChild(el("h1", "serif", "Bandeja")); r.appendChild(t);
     var cuenta = function (k) { return D.personas.filter(function (p) { return (k === "todo" || p.carpeta === k) && p.estado === "nuevo"; }).length; };
     CARPETAS.forEach(function (c) { r.appendChild(botonRail(c[2], c[1], cuenta(c[0]) || "", filtro.carpeta === c[0], function () { filtro.carpeta = c[0]; pintar(); })); });
     r.appendChild(el("div", "sec", "Vistas"));

@@ -14,8 +14,14 @@ rato en esa pestaña. Eso pide saber siempre de quién es cada paso y para qué 
   y el préstamo termina. Con un Hub que todavía no manda `pedido`, no hay préstamo: se trabaja como antes.
 - **El préstamo es de un solo sitio**, el mismo con o sin «www», y nunca de un buscador. La página se revisa en el momento de
   leer o tocar y otra vez antes de contestar: fuera del sitio no se corre nada ni sale nada de lo leído.
-- **El sí de Juan es de un pedido**: el Hub lo guarda con su pedido y confirma un toque solo si coincide (además del anuncio y
-  los 30 min). Cada sí lleva su número (`permiso`); en la pestaña prestada la app lo gasta en un toque.
+- **El sí de Juan es para lo que leyó**: un botón o una dirección, de un pedido, en un anuncio, por 30 min y una sola vez. El Hub
+  lo confirma solo para ese botón o esa dirección y le dice a la app qué sí es (`permiso`) y a qué paso contestó (`permiso_de`).
+  La app lo gasta una vez, y la página comprueba en el mismo toque que sea el mismo elemento, en su fila y en esa carga.
+- **La pregunta sale de la app, no del agente**: primero se da el paso, la app se detiene y dice qué botón y qué fila, o qué
+  ruta. Eso lee Juan; lo que dice el agente va aparte. Sin un paso detenido no hay pregunta.
+- **Abrir una dirección que hace algo** (salir, borrar, cancelar…) en la pestaña prestada también lo pide. Pagar, contratar y
+  firmar no se piden nunca; borrar conserva sus reglas, por lo que dice el botón o la ruta y no solo por lo que dice el agente.
+- **Una sola lista de lo delicado** en la app (`DelicadoReglas`), para el texto del botón, el destino de un enlace y «abrir».
 - Los demás pedidos siguen como en la 079: en las pestañas de Los 4, con su almacén aparte.
 
 ## Por qué
@@ -26,10 +32,13 @@ cumple en el código de los dos lados y no depende de que el orden de los pasos 
 - No tomes el pedido de lo que manda el agente o el robot: solo del motor (`af.pedido` en cuatrolanzar.js).
 - No hagas que la app acepte un paso sin pedido en la pestaña prestada, ni para una prueba.
 - No subas a la bitácora ni al reporte lo que había fuera del sitio: solo la frase de siempre.
+- No vuelvas a armar la pregunta con las palabras del agente, ni a dar un sí por tiempo para varios botones.
 - El sí para abrir un sitio no seguro sigue como en la 097: es del sitio y no sirve para tocar.
 
 ## Dónde vive
-- `apps-script/sesiones.js`: sesEncolar_ (pedido y permiso del paso), sesEntregar_, sesPedirPermiso_ y sesPermiso_.
+- `apps-script/sesiones.js`: sesEncolar_ (pedido y permiso del paso), sesEntregar_, sesResultado_ (lo que vio la app),
+  sesPedirPermiso_ y sesPermiso_.
 - `apps-script/cuatrolanzar.js`: el pedido sale del motor con la pestaña y con pedir_permiso.
-- alma-app (otro repo): PrestamoReglas y SesionAgente, con su prueba en Pruebas/NavegadorIsla.
+- alma-app (otro repo): PrestamoReglas, PermisoReglas, DelicadoReglas, SesionAgente y las manos, con sus pruebas en
+  Pruebas/NavegadorIsla y Pruebas/Manos.
 - `.github/sesiones.js`, sección 21.

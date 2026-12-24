@@ -66,7 +66,12 @@ jobs:
         if: failure() && env.CL_LLAVE != ''
         env:
           GH_TOKEN: ${{ secrets.CLAUDIO_GH_TOKEN }}
-        run: python3 .github/claudio/claudio.py guardar || true
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        # Corre la copia de main, no la del árbol que Claude acaba de editar: lo que revisa no puede apagar su propia revisión.
+        run: |
+          g="$RUNNER_TEMP/claudio/guardar"; mkdir -p "$g"
+          git fetch -q origin main && git show FETCH_HEAD:.github/claudio/claudio.py > "$g/claudio.py" && git show FETCH_HEAD:.github/correcciones.js > "$g/correcciones.js" \
+            && python3 -I "$g/claudio.py" guardar || true
       - name: Reportar lo que costó
         if: always() && env.CL_LLAVE != ''
         run: python3 .github/claudio/claudio.py costo || true

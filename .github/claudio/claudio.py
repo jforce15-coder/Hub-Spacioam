@@ -29,7 +29,11 @@ MODELOS = {'claude-sonnet-5-5', 'claude-opus-5-5'}
 TRABAJO_MIN = 100   # lo que Claude Code puede trabajar: deja ~15 min del job (120) para guardar, el costo y el aviso
 DUENO = 'jforce15-coder'
 ARCHIVO_MAX = 1024 * 1024
-SECRETO = re.compile(r'(^|/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx|keystore|mobileprovision)|id_(rsa|ed25519|ecdsa)[^/]*|credentials?[^/]*|client_secret[^/]*|secrets?\.[a-z]+|\.netrc|\.npmrc)$', re.I)   # un archivo así no sube nunca
+SECRETO = re.compile(r'(^|/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx|keystore|mobileprovision|har)|id_(rsa|ed25519|ecdsa)[^/]*|credentials?[^/]*|client_secret[^/]*'
+                     r'|secrets?\.[a-z]+|\.netrc|\.npmrc|\.mcp\.json|[^/]*\.local\.(json|md)|token[^/]*\.txt)$|(^|/)(\.claude|node_modules)/', re.I)   # nunca sube
+TEXTO = re.compile(r'\.(js|mjs|cjs|ts|html|css|md|json|py|swift|yml|yaml|sh|plist|xcconfig|entitlements)$', re.I)   # un archivo nuevo sube solo si es código o texto
+NUEVOS_MAX = 200
+REMOTO = re.compile(r'^(https://([^/@]+@)?github\.com/|git@github\.com:)' + DUENO + r'/[\w.-]+?(\.git)?/?$')
 
 
 def hub(cuerpo, espera=120):
@@ -129,7 +133,7 @@ def trabajar():
 
 
 def git(d, *args, ok=False):
-    r = subprocess.run(['git', '-C', d] + list(args), capture_output=True, text=True)
+    r = subprocess.run(['git', '-C', d, '-c', 'core.hooksPath=/dev/null'] + list(args), capture_output=True, text=True)
     if r.returncode and not ok:
         raise RuntimeError('git ' + args[0])
     return r.stdout.strip() if not ok else r
@@ -139,16 +143,57 @@ def repos():
     """Hub-Spacioam (la carpeta del workflow) y los repos de Juan que Claudio clonó al lado (../<repo>)."""
     hub = os.getcwd()
     otros = [d for d in sorted(glob.glob(os.path.join(os.path.dirname(hub), '*'))) if d != hub and os.path.isdir(os.path.join(d, '.git'))]
-    return [hub] + [d for d in otros if re.search(r'github\.com[/:]' + DUENO + r'/', git(d, 'config', '--get', 'remote.origin.url', ok=True).stdout)]
+    return [hub] + [d for d in otros if REMOTO.match(git(d, 'config', '--get', 'remote.origin.url', ok=True).stdout.strip())]
 
 
-def guardar_repo(d, pid):
+def secretos(pedido):
+    """Lo que nunca puede aparecer en lo que se sube: las llaves del job y trozos del pedido (su texto es privado). Nada se imprime."""
+    vals = [os.environ.get(k, '') for k in ('CL_LLAVE', 'GH_TOKEN', 'ANTHROPIC_API_KEY')]
+    def textos(x):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k != 'respuesta_url':   # la dirección del Hub ya está en el repo: no es del pedido
+                    yield from textos(v)
+        elif isinstance(x, list):
+            for v in x:
+                yield from textos(v)
+        elif isinstance(x, str):
+            yield x
+    for t in textos(pedido):
+        if len(t) >= 16 and re.fullmatch(r'[\w-]+', t):
+            vals.append(t)   # llaves e ids largos del pedido
+        for l in t.splitlines():
+            l = l.strip()
+            vals.extend(l[k:k + 40] for k in range(0, max(1, len(l) - 39), 40) if len(l) >= 40)
+    return [v for v in set(vals) if len(v) >= 16]
+
+
+def trae_secreto(d, base, malos):
+    agregado = git(d, 'diff', '--unified=0', '--no-color', 'origin/%s...HEAD' % base) + '\n' + git(d, 'log', '--format=%B', 'origin/%s..HEAD' % base)
+    agregado = '\n'.join(l for l in agregado.splitlines() if not l.startswith('-'))
+    return any(v in agregado for v in malos)
+
+
+def es_texto(ruta):
+    try:
+        with open(ruta, 'rb') as f:
+            return b'\0' not in f.read(8192)
+    except OSError:
+        return False
+
+
+def guardar_repo(d, pid, malos=()):
     """Sube lo que Claude alcanzó en un repo y no había subido. Nunca a main, nunca a la fuerza, nunca con una llave o un dato
     personal (el repo es público). → {'repo','rama','commit','propia'} · {'repo','error'} · None si no había nada."""
     nombre = os.path.basename(d)
     actual = git(d, 'symbolic-ref', '--short', '-q', 'HEAD', ok=True).stdout.strip()
     propia = actual.startswith('claude/')
     rama = actual if propia else 'claude/guardado-' + pid
+    g = os.path.join(d, '.git')
+    if any(os.path.exists(os.path.join(g, x)) for x in ('MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD')):
+        return {'repo': nombre, 'error': 'quedó a medias un merge o un rebase'}
+    if os.path.exists(os.path.join(g, 'index.lock')):
+        os.remove(os.path.join(g, 'index.lock'))   # lo dejó el git que se cortó: Claude Code ya no corre
     sucio = git(d, 'status', '--porcelain').strip()
     sin_subir = int(git(d, 'rev-list', '--count', 'HEAD', '--not', '--remotes') or 0)
     if not sucio and not sin_subir:
@@ -157,9 +202,12 @@ def guardar_repo(d, pid):
         git(d, 'checkout', '-q', '-B', rama)   # los cambios sin commit viajan con la rama nueva
     git(d, 'add', '-u')
     nuevos = [f for f in git(d, 'ls-files', '-z', '--others', '--exclude-standard').split('\0') if f]
-    nuevos = [f for f in nuevos if not SECRETO.search(f) and os.path.isfile(os.path.join(d, f)) and os.path.getsize(os.path.join(d, f)) <= ARCHIVO_MAX]
-    for i in range(0, len(nuevos), 200):
-        git(d, 'add', '--', *nuevos[i:i + 200])
+    nuevos = [f for f in nuevos if not SECRETO.search(f) and TEXTO.search(f) and os.path.isfile(os.path.join(d, f))
+              and os.path.getsize(os.path.join(d, f)) <= ARCHIVO_MAX and es_texto(os.path.join(d, f))]
+    if len(nuevos) > NUEVOS_MAX:
+        nuevos = []   # una carpeta sin .gitignore (un build, unas dependencias): los nuevos no suben
+    if nuevos:
+        git(d, 'add', '--', *nuevos)
     if git(d, 'diff', '--cached', '--name-only'):
         git(d, 'commit', '-q', '-m', 'WIP: lo que Claudio alcanzo antes de cortarse\n\nPedido de Alma: %s. Sin revisar: el siguiente cerebro lo revisa antes de seguir.\n\n'
             'Co-Authored-By: Claude <noreply@anthropic.com>' % pid)
@@ -172,11 +220,12 @@ def guardar_repo(d, pid):
         base = rama
     else:
         base = git(d, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD', ok=True).stdout.strip().replace('origin/', '', 1) or 'main'
-    rev = subprocess.run(['node', os.path.join(AQUI, '..', 'correcciones.js'), '--privado', d], env=dict(os.environ, BASE=base),
+    corr = os.path.join(AQUI, 'correcciones.js')   # la copia de main que el workflow puso al lado; en el repo, la de .github/
+    rev = subprocess.run(['node', corr if os.path.exists(corr) else os.path.join(AQUI, '..', 'correcciones.js'), '--privado', d], env=dict(os.environ, BASE=base),
                          capture_output=True, text=True)
     print(rev.stdout.strip()[-400:])   # solo la regla que cayó: nada del archivo ni de la línea
-    if rev.returncode:
-        return {'repo': nombre, 'error': 'trae algo que parece una llave o un dato personal'}
+    if rev.returncode or trae_secreto(d, base, malos):
+        return {'repo': nombre, 'error': 'trae algo que parece una llave, un dato personal o el texto del pedido'}
     for i in range(3):
         if not git(d, 'push', '-q', '-u', 'origin', 'HEAD:refs/heads/' + rama, ok=True).returncode:
             return {'repo': nombre, 'rama': rama, 'commit': git(d, 'rev-parse', 'HEAD'), 'propia': propia}
@@ -195,10 +244,10 @@ def guardar():
     except (ValueError, OSError):
         print('Sin pedido: no llegó a trabajar, no hay nada que guardar.')
         return
-    hechos = []
+    hechos, malos = [], secretos(pedido)
     for d in repos():
         try:
-            x = guardar_repo(d, pid)
+            x = guardar_repo(d, pid, malos)
         except Exception as e:   # un repo que falla no deja sin guardar a los demás
             x = {'repo': os.path.basename(d), 'error': str(e)[:80]}
         if x:

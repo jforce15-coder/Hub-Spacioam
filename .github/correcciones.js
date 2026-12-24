@@ -28,6 +28,8 @@ const LLAVES = [
   /hooks\.slack\.com\/services\/T[0-9A-Z]+\/B[0-9A-Z]+\/[0-9A-Za-z]+/,
   /\b(?:sk|rk)_live_[0-9A-Za-z]{20,}/,                     // Stripe
   /\b\d{9,10}:AA[0-9A-Za-z_-]{33}\b/,                      // Telegram
+  /\bsk-ant-[A-Za-z0-9_-]{20,}/,                          // Anthropic
+  /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})\b/,   // GitHub
   /\b(?:token|secret|secreto|api_?key|apikey|password|contrase(?:ñ|n)a|llave|clave)["']?\s*[:=]\s*["'](?![^"']*(?:prueba|test|fake|falsa|falso|ejemplo|dummy|xxxx|0000|\.\.\.|<|\$\{))(?=[^"']*\d)(?=[^"']*[A-Za-z])[A-Za-z0-9+/_=.-]{28,}["']/i
 ];
 /* Llave con valor de respaldo (16-dic-2026): «getProperty('ALGO_TOKEN') || '…'» o «setProperty('ALGO_TOKEN', '…')» deja la
@@ -409,6 +411,9 @@ function privado(carpeta) {
   const fallos = [];
   for (const x of agregadas(BASE)) for (const r of reglas) if (r.aplica(x.f) && r.mira(x.l, x.previa, x.f)) fallos.push({ r, x });
   /* Ni el archivo ni la línea: lo que cae puede ser justo el dato privado, y el registro del workflow es público. */
+  /* Los mensajes de los commits que no se habían subido también quedan a la vista. */
+  for (const c of git(['log', '--no-merges', '--format=%B%x1e', BASE + '..HEAD']).split('\x1e')) for (const l of c.split('\n'))
+    for (const r of reglas) if (r.id !== 'llave-de-respaldo' && r.mira(l, '', 'commit')) fallos.push({ r, x: null });
   if (fallos.length) { [...new Set(fallos.map((y) => y.r.id))].forEach((id) => console.log('::error::[' + id + '] lo agregado trae algo así: no se sube.')); return 1; }
   console.log('Bien: sin llaves ni datos personales en lo agregado.');
   return 0;
@@ -629,6 +634,8 @@ function prueba() {
   ok(revisarCommit('Arreglo sin pie').avisos.length === 1, 'commit · sin pie de atribución es aviso, no error');
   const glos = fs.readFileSync(path.join(RAIZ, 'docs/GLOSARIO.md'), 'utf8').toLowerCase();
   const fuera = GLOSARIO_EVITAR.filter((t) => glos.indexOf(t.toLowerCase()) < 0);
+  ok(cae('llave', 'x.js', "const k = '" + 'sk-' + 'ant-' + 'Ab9_'.repeat(8) + "';"), 'llave · una llave de Anthropic cae');
+  ok(cae('llave', 'x.js', 'tok=' + 'gh' + 'p_' + 'A1b2'.repeat(9)), 'llave · un token de GitHub cae');
   ok(REGLAS_PRIVADO.every((id) => REGLAS.some((r) => r.id === id)), 'privado · las reglas que mira «Guardar lo alcanzado» siguen existiendo');
   ok(!fuera.length, 'glosario · cada término revisado sigue en docs/GLOSARIO.md' + (fuera.length ? ' (faltan: ' + fuera.join(', ') + ')' : ''));
   return fallo;

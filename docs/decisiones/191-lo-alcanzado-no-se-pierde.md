@@ -13,10 +13,17 @@ La rutina y la sesión no tienen este problema de la misma forma: siguen la regl
   fallo. En Hub-Spacioam y en los repos de Juan que Claudio clonó al lado:
   - si estaba en su rama `claude/…`, sube ahí; si estaba en `main` (o sin rama), crea `claude/guardado-<id>`. Nunca sube a `main` ni
     a la fuerza: si la rama remota avanzó, la junta con un merge; si choca, no sube y lo dice;
-  - suma los cambios y los archivos nuevos, salvo los que parecen llaves (`.env`, `.pem`, `credentials…`) o pesan más de 1 MB, y
-    los deja en un commit «WIP: …» con el id del pedido;
-  - antes de subir, corre `correcciones.js --privado` sobre lo agregado (las reglas `llave`, `llave-de-respaldo` y `dato-personal`).
-    Si cae una, no sube. El registro del workflow solo dice qué regla cayó: ni el archivo ni la línea, porque es público.
+  - suma los cambios de lo que ya estaba en git y, de lo nuevo, solo archivos de texto con extensión de código (js, html, css, md,
+    json, py, swift, yml…) de hasta 1 MB. Nunca una foto, un PDF, un audio, un archivo con forma de llave (`.env`, `.pem`,
+    `credentials…`, `*.local.json`, `.mcp.json`) ni nada de `.claude/` o `node_modules/`; con más de 200 nuevos, no sube ninguno.
+    Lo deja en un commit «WIP: …» con el id del pedido, sin correr hooks;
+  - si quedó un merge o un rebase a medias, no guarda y lo dice;
+  - antes de subir, `correcciones.js --privado` revisa lo agregado y los mensajes de commit (reglas `llave`, `llave-de-respaldo` y
+    `dato-personal`, que ahora también reconocen las llaves de Anthropic y de GitHub), y se niega si aparece el valor de una llave del
+    job (la del Hub, la de GitHub, la de la API) o un trozo del texto del pedido. Si cae algo, no sube. El registro del workflow solo
+    dice qué regla cayó: ni el archivo ni la línea, porque es público;
+  - corre la copia de `claudio.py` y `correcciones.js` que está en `main`, no la del árbol que Claude acaba de editar: lo revisado no
+    puede apagar su propia revisión.
 - **El relevo lo cuenta.** Con la llave del pedido (sin gastarla) anota en «hecho» dónde quedó cada repo, o por qué no se pudo guardar.
   La rama y el commit del relevo solo se reemplazan cuando era la rama propia del Hub; una rama de guardado se nombra en «hecho» y el
   siguiente cerebro la suma a la suya.

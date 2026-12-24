@@ -804,10 +804,24 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
     const no = (que, p) => { deten('pedA', { que, fila: '' }, ruta(SAL)); return da('pedA', p || D); };
     ok(['Abrir example.com/checkout (dice «checkout»)', 'Abrir example.com/pagar (dice «pagar»)', 'Abrir example.com/firmar (dice «firmar»)', 'Abrir example.com/contratar (dice «contratar»)'].every(u => /no es un permiso/.test(no(u).error)), 'pagar, contratar y firmar siguen prohibidos, diga lo que diga el agente');
     ok(/nuevas/.test(no('Abrir example.com/fotos/9/borrar (dice «borrar»)').error) && no('Abrir example.com/fotos/9/borrar (dice «borrar»)', Object.assign({ borrar: 1, nuevas: 1 }, D)).ok, 'borrar conserva sus reglas');
-    deten('pedA', { que: 'Tocar «Eliminar»' }); ok(/nuevas/.test(da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil' }).error), 'un botón que borra tiene las reglas de borrar aunque el agente no lo diga');
+    deten('pedA', { que: 'Tocar «Eliminar»' }); const sr = da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil' });
+    ok(sr.ok && /: se borra sin reemplazo\. ¿Sigo\?$/.test(sr.aviso) && /se borra sin reemplazo$/.test(sr.pedido.anuncio), 'un botón que borra lo dice, aunque el agente no: «sin reemplazo»');
+    deten('pedA', { que: 'Tocar «Eliminar»' }); const s3 = da('pedA', { que: 'Borrar los mensajes viejos', anuncio: 'Tu bandeja', borrar: 3 }); ok(s3.ok && /: se borran 3 sin reemplazo\. ¿Sigo\?$/.test(s3.aviso) && s3.pedido.borrar === 0, 'lo que no son fotos no pide nuevas y dice cuántas se borran');
+    for (const [r, p, que] of [[{ que: 'Tocar «Eliminar»', fila: 'Foto 3' }, {}, 'la fila'], [{ que: 'Tocar «Eliminar foto»' }, {}, 'el botón'], [{ que: 'Tocar «Eliminar»' }, { que: 'Quitar la imagen movida' }, 'el agente']]) { deten('pedA', r); ok(/nuevas/.test(da('pedA', Object.assign({ que: 'Seguir con el cambio', anuncio: 'Tu perfil', borrar: 1 }, p)).error), 'si son fotos, por lo que dice ' + que + ', siguen las nuevas primero'); }
+    { const u0 = R.urls.iphone; R.urls.iphone = 'https://www.example.com/1234567/photos'; deten('pedA', { que: 'Tocar «Eliminar»' }); ok(/nuevas/.test(da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil', borrar: 1 }).error), 'y también por la página'); R.urls.iphone = u0; }
+    deten('pedA', { que: 'Tocar «Pagar» (también dice «Ver detalles»)' }); ok(/no es un permiso/.test(da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil' }).error), 'si el botón dice dos cosas, se revisan las dos');
+    deten('pedA', { que: 'Tocar «Ver detalles» (también dice «Pagar»)' }); ok(/no es un permiso/.test(da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil' }).error), 'en cualquier orden');
     deten('pedA', { que: 'Tocar «Pagar»' }); ok(/no es un permiso/.test(da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil' }).error), 'y uno que paga no se pregunta');
     deten('pedA'); R.pasos = []; n += 5000; c.sesEncolar_(s, t + n, 'navegador', ruta('https://www.example.com/x'), null, 'iphone', 'pedA'); const z1 = c.sesEntregar_(s, 'iphone', t + n)[0]; c.sesResultado_(s, 'iphone', { id: z1.id, ok: true, url: U }, t + n); ok(!da('pedA').ok, 'si la página cambió, lo detenido ya no sirve para preguntar'); R.pasos = [];
     deten(''); da(''); }
+  /* Lo delicado de la pestaña de Juan lo toca él: el Hub dice cuál es y espera. */
+  { const te = (motivo, que) => { R.pausa = null; R.pasos = []; n += 5000; c.sesEncolar_(s, t + n, 'navegador', tocar, null, 'iphone', 'pedA'); const p = c.sesEntregar_(s, 'iphone', t + n)[0]; return c.sesResultado_(s, 'iphone', { id: p.id, te_toca: { motivo, que, sitio: 'www.example.com' } }, t + n); };
+    deten('pedA'); const b = te('boton', 'Eliminar · Ana'), pz = c.sesVista_(s, null, {}, t + n).agentes.find(x => x.rol === 'navegador').pausa;
+    ok(b.privada.aviso === 'Eliminar · Ana' && pz.motivo === 'boton' && pz.que === 'Eliminar · Ana' && pz.aviso === 'Eliminar · Ana' && !/Ana/.test(JSON.stringify(b.fila)), 'le dice a Juan qué botón es; la bitácora no guarda texto de la página');
+    ok(!c.sesPedirPermiso_(s, 'navegador', t + n, PIDE, 'pedA').ok, 'y para eso no hay sí que pedir');
+    const e0 = R.pasos.length, enc = c.sesEncolar_(s, t + n + 10, 'navegador', tocar, null, 'iphone', 'pedA'); ok(!enc.ok && R.pasos.length === e0, 'mientras le toca a Juan, no hay otro paso');
+    const l = c.sesListo_(s, 'navegador', t + n + 20); ok(l.ok && l.motivo === 'boton' && !R.pausa, 'cuando él termina, sigue');
+    ok(te('boton', '').privada.aviso === 'Toca tú el botón en example.com' && !('que' in te('clave', 'texto de la página').privada) && !R.pausa.que, 'sin saber cuál, dice el sitio; los demás motivos no llevan texto de la página'); R.pausa = null; }
   delete R.permiso.pedido; ok(!toca('pedA').datos.confirmado && !toca('').datos.confirmado, 'un sí guardado sin decir de qué pedido no confirma nada');
   R.pasos = []; c.sesGuardar_(s); c._cache.ses_lat_iphone = JSON.stringify({ ts: Date.now(), seguro: true });
   c.sesionesRobot_({ action: 'sesiones_probar', rol: 'navegador', accion: 'leer', aparato: 'iphone', pedido: 'pedA' });

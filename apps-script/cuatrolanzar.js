@@ -130,7 +130,7 @@ var CUATRO_L_REGLAS_ = [
 var CUATRO_L_PESTANA_ = 'pestana (tu pestaña de agente en la app de Alma, con tu propia sesión): un paso por vez (abrir, leer, tocar, escribir, bajar, esperar, atras, enlaces, descargar, adjuntar, bandeja) con una nota; duermes hasta que vuelva el resultado. '
   + 'Si lo que te llegó ya trae los elementos con su número, úsalos: no gastes un paso en leer otra vez. '
   + 'Lo que bajas queda en la bandeja del aparato (nombre y tamaño); adjuntar lo sube a un campo de archivo. Si sale «Te toca a ti» (login, código, captcha), duermes hasta que Juan diga «Listo». '
-  + 'Si un toque o un abrir responde necesita_permiso (borrar, enviar, cancelar, confirmar), no se hizo: pedir_permiso con qué, en qué anuncio, cuántas se borran y cuántas nuevas ya quedaron. El sí es para ese botón y una vez. Nunca borres antes de comprobar que las nuevas quedaron.';
+  + 'Si un toque o un abrir responde necesita_permiso (borrar, enviar, cancelar, confirmar), no se hizo: pedir_permiso con qué, en qué anuncio, cuántas se borran y, al reemplazar fotos, cuántas nuevas ya quedaron. El sí es para ese botón y una vez. Nunca borres una foto antes de comprobar que su nueva quedó. En la pestaña de Juan eso lo toca él: al despertar, lee la página.';
 var CUATRO_L_PASOS_ = {
   coordinador: ['Primero planear (un llamado, sin navegar): el camino más corto de la escalera (mira plan_sugerido), una frase para la píldora y las partes. Sin plan no se reparte.',
     'Partes independientes, cada una entera en un aparato (lo bajado queda en la bandeja de ese aparato): un anuncio por parte, para que el iPad y el iPhone trabajen a la vez, y una del revisor para mirar la página pública mientras se sube. Que nadie quede sin parte si el pedido se puede partir.',
@@ -199,9 +199,9 @@ function cuatroLPestanaHerr_(rol, T, s) {
     pagar: { type: 'boolean', description: 'tarjeta (solo con la compra autorizada): después de llenarla, tocar el botón de pago' },
     filtro: s('enlaces o bandeja: una palabra para filtrar'), archivos: { type: 'array', items: { type: 'string' }, description: 'adjuntar: los id de la bandeja (máximo 20)' },
     nota: s('Nota de descanso: qué harás con el resultado') }, ['accion', 'nota'])];
-  if (pasos.indexOf('tocar') >= 0) L.push(T('pedir_permiso', 'Después de un tocar o abrir que respondió necesita_permiso: Juan ve ese botón o esa dirección y decide. Dices qué, en qué anuncio, cuántas se borran y cuántas nuevas ya quedaron, y duermes hasta su respuesta. También para abrir un sitio no seguro que el Hub negó, solo si no hay otro: sitio (la dirección). Nunca para pagar.', {
+  if (pasos.indexOf('tocar') >= 0) L.push(T('pedir_permiso', 'Después de un tocar o abrir que respondió necesita_permiso: Juan ve ese botón o esa dirección y decide. Dices qué, en qué anuncio, cuántas se borran y, al reemplazar fotos, cuántas nuevas ya quedaron, y duermes hasta su respuesta. También para abrir un sitio no seguro que el Hub negó, solo si no hay otro: sitio (la dirección). Nunca para pagar.', {
     que: s('Qué vas a hacer, ej. Borrar las fotos viejas'), anuncio: s('En qué anuncio o página (como lo reconoce Juan)'), sitio: s('Solo para abrir un sitio no seguro: la dirección https'), borrar: { type: 'number', description: 'Cuántas cosas se borran' },
-    nuevas: { type: 'number', description: 'Cuántas nuevas ya quedaron (antes de borrar, compruébalo)' }, nota: s('Qué harás con su sí') }, ['que', 'anuncio', 'nota']));
+    nuevas: { type: 'number', description: 'Solo al reemplazar fotos: cuántas nuevas ya quedaron (compruébalo antes de borrar)' }, nota: s('Qué harás con su sí') }, ['que', 'anuncio', 'nota']));
   return L;
 }
 /* Una parte del plan (o repartir) con su especialista, solo si la Agencia dio candidatos para este pedido (CUATRO_L_ESP_). */

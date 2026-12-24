@@ -93,7 +93,9 @@ var SES_TOLERA_ = 2.5, SES_CALIENTE_S_ = 120, SES_FIJO_MIN_ = 10, SES_PRUEBA_CAC
 /* «Te toca a ti» con el Navegador esperando el Safari (Juan, 13-dic-2026: se quedó dormido esperando el respaldo y Juan no
    sabía qué hacer): pasado este tiempo la app muestra el aviso con «Listo, sigue». */
 var SES_SAFARI_AVISO_MS_ = 90000;
-var SES_MOTIVOS_ = { clave: 'Inicia sesión en', codigo: 'Escribe el código de', tarjeta: 'Escribe la tarjeta en', captcha: 'Demuestra que eres humano en', pago: 'Aprueba el pago en', acceso: 'Da el permiso en', llave: 'Guarda tu llave nueva de' };   // las frases del modo enfoque (alma-app EnfoqueReglas)
+var SES_MOTIVOS_ = { clave: 'Inicia sesión en', codigo: 'Escribe el código de', tarjeta: 'Escribe la tarjeta en', captcha: 'Demuestra que eres humano en', pago: 'Aprueba el pago en', acceso: 'Da el permiso en', llave: 'Guarda tu llave nueva de', boton: 'Toca tú el botón en' };   // las frases del modo enfoque (alma-app EnfoqueReglas)
+/* Lo que le toca a Juan. En «boton» (lo delicado de su pestaña, Decisión 189), cuál es: «Eliminar · Ana». */
+function sesPausaDice_(z) { return z.que || SES_MOTIVOS_[z.motivo] + ' ' + (z.sitio || 'la página'); }
 var SES_ROLES_ = ['coordinador', 'buscador', 'navegador', 'revisor'];
 /* La cola del carril para las sesiones de Claude Code (sesiones_probar con tarea): cuántas tareas caben y cuánto se
    guarda el lugar de una tarea que no pide paso. */
@@ -448,8 +450,9 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   if (r.te_toca && typeof r.te_toca === 'object') {
     var motivo = SES_MOTIVOS_[r.te_toca.motivo] ? r.te_toca.motivo : 'clave', sitio = sesSitio_('https://' + String(r.te_toca.sitio || '').replace(/^https?:\/\//, '')) || sesSitio_(sesUrlDe_(R, ap));
     R.pausa = { motivo: motivo, sitio: sitio, desde: ahora, ap: ap };   // nada de la página: solo qué y dónde
-    sesHist_(s, rol, 'Te toca a ti: ' + SES_MOTIVOS_[motivo].toLowerCase() + ' ' + (sitio || 'la página'), ahora, 'te_toca');
-    out.privada = { motivo: motivo, sitio: sitio, aviso: SES_MOTIVOS_[motivo] + ' ' + (sitio || 'la página') };
+    if (motivo === 'boton') { R.visto = null; if (r.te_toca.que) R.pausa.que = sesCorta_(r.te_toca.que, 120); }   // y cuál botón: lo toca Juan, no hay sí que pedir
+    sesHist_(s, rol, 'Te toca a ti: ' + (R.pausa.que || sesPausaDice_(R.pausa).toLowerCase()), ahora, 'te_toca');
+    out.privada = { motivo: motivo, sitio: sitio, aviso: sesPausaDice_(R.pausa) };
     out.fila = sesFila_(ahora, rol, ap, 'te_toca', pasoC, motivo + ' · ' + sitio, p.id);
     return out;
   }
@@ -478,7 +481,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
     R.visto = { tipo: p.accion === 'abrir' ? 'abrir' : 'tocar', que: dato.que, fila: dato.fila || '', numero: String((p.datos || {}).numero || ''), de: p.id, ped: String(p.pedido || ''), ap: ap, ts: ahora };
     if (p.accion === 'abrir') R.visto.huella = sesHuella_((p.datos || {}).url);
     dato.instruccion = p.accion === 'abrir' ? 'Abrir esa dirección hace algo con la cuenta: no se abrió. Si de verdad hace falta, usa pedir_permiso (para qué, en qué página): Juan ve la dirección, y con su sí la abres otra vez.'
-      : 'Eso borra, envía, cancela o confirma: no se tocó. Si de verdad hace falta, usa pedir_permiso (qué anuncio, cuántas se borran y cuántas nuevas ya quedaron) y duermes hasta el sí de Juan, que vale para ese botón. Nunca borres antes de comprobar que las nuevas quedaron.';
+      : 'Eso borra, envía, cancela o confirma: no se tocó. Si de verdad hace falta, usa pedir_permiso (qué anuncio, cuántas se borran y, si reemplazas fotos, cuántas nuevas ya quedaron) y duermes hasta el sí de Juan, que vale para ese botón. Nunca borres fotos que reemplazas antes de comprobar que las nuevas quedaron.';
   } else if (['abrir', 'tocar', 'atras'].indexOf(p.accion) >= 0) R.visto = null;
   var resC = r.necesita_permiso ? 'necesita permiso' : !bien ? 'error: ' + (r.tapado ? 'algo tapa el elemento' : errTxt ? sesCorta_(errTxt, 80) : 'sin motivo de la app') : 'ok' + (dato.elementos ? ' · ' + dato.elementos.length + ' elementos' : '') +
     (dato.archivo ? ' · archivo ' + Math.round(dato.archivo.bytes / 1024) + ' KB' : '') + (dato.archivos ? ' · ' + dato.archivos.length + ' archivos' : '');
@@ -504,12 +507,13 @@ function sesEsperaSafari_(a, ahora, minimo) {
 function sesListo_(s, rol, ahora) {
   var R = s.roles[rol]; if (!R || !R.pausa) return { ok: false, error: 'Esa pestaña no estaba en una pantalla privada.' };
   var pz = R.pausa; R.pausa = null;
-  sesHist_(s, rol, 'Juan terminó la pantalla privada', ahora, 'listo');
-  return { ok: true, fila: sesFila_(ahora, rol, '', 'listo', 'te toca', pz.motivo + ' · ' + pz.sitio) };
+  sesHist_(s, rol, pz.motivo === 'boton' ? 'Juan terminó su parte en la página' : 'Juan terminó la pantalla privada', ahora, 'listo');
+  return { ok: true, motivo: pz.motivo, fila: sesFila_(ahora, rol, '', 'listo', 'te toca', pz.motivo + ' · ' + pz.sitio) };
 }
 /* Lo que nunca se pide con un sí: pagar, contratar y firmar. Y lo que borra, con sus reglas. Sobre texto llano. */
 var SES_PROHIBIDO_ = /\b(pagar|paga|pay|checkout\w*|comprar|compra|buy|purchase|place ?order|(realizar|hacer|confirmar|enviar) (el )?(pago|pedido)|order (new|create|confirm|place|pay)|cobrar|contratar|contrata|hire|firmar|firma|e ?sign|sign (the |this |your |my )?(contract|lease|agreement|document))\b/;
 var SES_BORRA_ = /\b(borr|elimin|quit|delet|remov|erase|supprim|excluir)/;
+var SES_FOTOS_ = /\b(foto|imagen|galeria|photo|image|picture|gallery)/;
 function sesLlano_(t) { return String(t || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 /* Una dirección para comparar, sin guardarla (puede llevar datos después de «?»). */
 function sesHuella_(u) { var h = 5381, g = 52711, t = String(u || ''); for (var i = 0; i < t.length; i++) { h = (h * 33 ^ t.charCodeAt(i)) >>> 0; g = (g * 31 + t.charCodeAt(i)) >>> 0; } return t.length + '-' + h.toString(36) + g.toString(36); }
@@ -535,16 +539,21 @@ function sesPedirPermiso_(s, rol, ahora, p, ped) {
   /* Pagar, contratar y firmar, nunca: por lo que dice el botón o la ruta, y en un botón también por lo que dice el agente. */
   if (SES_PROHIBIDO_.test(sesLlano_(v.que)) || (!abre && /\b(pag|compr|cobr|contrat|firm)/i.test(dice))) return { ok: false, error: 'Pagar, contratar o firmar no es un permiso: para pagar, llegue_al_pago (Aprobar pago); lo demás lo hace Juan.' };
   var borra = SES_BORRA_.test(sesLlano_(v.que)) || (!abre && SES_BORRA_.test(sesLlano_(dice)));
-  if (borra && !(nuevas > 0)) return { ok: false, error: 'Antes de borrar, comprueba que las nuevas quedaron subidas (cuántas nuevas hay ya en el anuncio).' };
+  /* Reemplazo de fotos: por lo que vio la app, por lo que dice el agente o por la página. Lo demás se borra sin reemplazo, y la
+     pregunta lo dice. */
+  var fotos = borra && SES_FOTOS_.test(sesLlano_([v.que, v.fila, dice, anuncio, sesUrlDe_(R, v.ap)].join(' ')));
+  if (fotos && !(nuevas > 0)) return { ok: false, error: 'Antes de borrar, comprueba que las nuevas quedaron subidas (cuántas nuevas hay ya en el anuncio).' };
   /* Reemplazo uno por uno (Juan, 12-dic-2026): cada vieja se borra solo cuando su corregida ya está publicada; nunca más
      viejas que nuevas. */
-  if (borra && borrar > nuevas) return { ok: false, error: 'Cada foto vieja se borra solo cuando su nueva ya está publicada: hay ' + nuevas + ' nuevas y quieres borrar ' + borrar + '. Sube y comprueba las que faltan, o borra solo las que ya tienen su nueva.' };
+  if (fotos && borrar > nuevas) return { ok: false, error: 'Cada foto vieja se borra solo cuando su nueva ya está publicada: hay ' + nuevas + ' nuevas y quieres borrar ' + borrar + '. Sube y comprueba las que faltan, o borra solo las que ya tienen su nueva.' };
   var alcance = sesAlcance_(sesUrlDe_(R, v.ap)); if (!alcance) return { ok: false, error: 'Tu pestaña no tiene una página abierta: abre el anuncio primero.' };
   var nom = (typeof cuatroRol_ === 'function' && cuatroRol_(rol) || {}).nombre || rol, que = v.que + (v.fila ? ' en «' + v.fila + '»' : '');
   R.pide = { que: que, anuncio: 'El ' + nom + ' dice: ' + dice + ', en ' + anuncio, dice: dice, borrar: borrar, nuevas: nuevas, alcance: alcance, ts: ahora, ped: v.ped, tipo: v.tipo, de: v.de, numero: v.numero };
   if (abre) R.pide.huella = v.huella;
   R.visto = null;
-  var aviso = que + '. El ' + nom + ' dice: ' + dice + ' en ' + anuncio + (borrar ? ': se borran ' + borrar : '') + (nuevas ? (borrar ? ' y ' : ': ') + 'ya quedaron ' + nuevas + ' nuevas' : '') + '. ¿Sigo?';
+  var sola = borra && !fotos, cuenta = sola ? 'se borra' + (borrar > 1 ? 'n ' + borrar : '') + ' sin reemplazo' : [borrar ? 'se borran ' + borrar : '', nuevas ? 'ya quedaron ' + nuevas + ' nuevas' : ''].filter(Boolean).join(' y ');
+  if (sola) { R.pide.anuncio += ': ' + cuenta; R.pide.borrar = R.pide.nuevas = 0; }   // la app cuenta viejas y nuevas solo en un reemplazo
+  var aviso = que + '. El ' + nom + ' dice: ' + dice + ' en ' + anuncio + (cuenta ? ': ' + cuenta : '') + '. ¿Sigo?';
   sesHist_(s, rol, 'Pide tu sí: ' + que, ahora, 'permiso');
   return { ok: true, pedido: R.pide, aviso: aviso, fila: sesFila_(ahora, rol, '', 'permiso', sesCorta_(dice, 60), 'pide · ' + alcance) };
 }
@@ -680,7 +689,7 @@ function sesVista_(s, ce, lat, ahora) {
   var ag = SES_ROLES_.map(function (k) {
     var R = s.roles[k], a = ce && ce.agentes ? ce.agentes[k] || {} : {}, rr = typeof cuatroRol_ === 'function' ? cuatroRol_(k) || {} : {};
     return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '', sombrero: a.estado && a.estado !== 'libre' && a.espn ? a.espn : '',
-      url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, aviso: SES_MOTIVOS_[R.pausa.motivo] + ' ' + (R.pausa.sitio || 'la página') } : null,
+      url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, que: R.pausa.que, aviso: sesPausaDice_(R.pausa) } : null,
       pide: R.pide ? { id: R.pide.de || '', que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, compra: a.espera && a.espera.pago || null, corriendo: R.pasos.length > 0, carriles: R.pasos.map(function (p) { return p.ap; }), pestana: (SES_ROL_PASOS_[k] || []).length > 0,
       ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0, mano: sesManoViva_(R, ahora),
       espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_), sigue: sesSigueEn_(s, ce, k, viva) };
@@ -971,7 +980,7 @@ function sesOp_(adm, b, rolSafari) {
     if (!x2.ok) return { ok: false, error: x2.error };
     sesBitacora_([x2.fila]);
     var wl = null;
-    if (op === 'listo') wl = sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
+    if (op === 'listo') wl = sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: x2.motivo === 'boton' ? 'Juan terminó su parte: lee la página para ver cómo quedó antes de seguir. No repitas ese paso; si no se hizo, cuéntalo.' : 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
     else wl = sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.dice || x2.pedido.que, nota: x2.si ? 'Juan dijo sí por ' + SES_PERMISO_MIN_ + ' min: vuelve a ' + (x2.pedido.tipo === 'abrir' ? 'abrir esa misma dirección' : x2.pedido.sitio ? 'abrir ese sitio' : 'tocar eso mismo') + ' (el Hub pone el permiso). Su sí vale para eso y una sola vez.' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
     return { ok: true, turno: !!(wl && wl.ok), vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }

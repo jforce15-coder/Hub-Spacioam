@@ -5,10 +5,11 @@ Juan, 6-dic-2026: los pedidos de Alma van siempre por la API de Anthropic (se pa
 plan), con tope de US$100 al mes que lleva el Hub (apps-script/claudioapi.js).
 Decisión 011 (docs/decisiones/011-claudio-tres-modos.md).
 
-Uso: claudio.py traer | trabajar | costo | fallo
+Uso: claudio.py traer | trabajar | guardar | costo | fallo
 Todo llega por variables de entorno: CL_ID, CL_HUB, CL_LLAVE (la llave compartida con el Hub), ANTHROPIC_API_KEY, GH_TOKEN.
 El repo es público: nada del pedido, de la respuesta de Claude ni de las llaves se imprime en el registro.
 """
+import glob
 import json
 import os
 import re
@@ -25,6 +26,10 @@ LIMITE = os.path.join(DIR, 'limite.txt')
 COSTO = os.path.join(DIR, 'costo.txt')
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELOS = {'claude-sonnet-5-5', 'claude-opus-5-5'}
+TRABAJO_MIN = 100   # lo que Claude Code puede trabajar: deja ~15 min del job (120) para guardar, el costo y el aviso
+DUENO = 'jforce15-coder'
+ARCHIVO_MAX = 1024 * 1024
+SECRETO = re.compile(r'(^|/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx|keystore|mobileprovision)|id_(rsa|ed25519|ecdsa)[^/]*|credentials?[^/]*|client_secret[^/]*|secrets?\.[a-z]+|\.netrc|\.npmrc)$', re.I)   # un archivo así no sube nunca
 
 
 def hub(cuerpo, espera=120):
@@ -94,10 +99,13 @@ def trabajar():
     with open(os.path.join(DIR, 'modelo.txt')) as f:
         modelo = f.read().strip()
     prompt = instrucciones + '\n\n<pedido>\n' + pedido + '\n</pedido>\n'
-    with open(SALIDA, 'w') as out, open(os.path.join(DIR, 'errores.txt'), 'w') as err:
-        r = subprocess.run(['claude', '-p', prompt, '--model', modelo, '--output-format', 'json',
-                            '--dangerously-skip-permissions', '--max-turns', '400'],
-                           stdout=out, stderr=err, timeout=110 * 60)
+    try:
+        with open(SALIDA, 'w') as out, open(os.path.join(DIR, 'errores.txt'), 'w') as err:
+            r = subprocess.run(['claude', '-p', prompt, '--model', modelo, '--output-format', 'json',
+                                '--dangerously-skip-permissions', '--max-turns', '400'],
+                               stdout=out, stderr=err, timeout=TRABAJO_MIN * 60)
+    except subprocess.TimeoutExpired:
+        motivo('el trabajo se cortó a los %d minutos, antes de terminar' % TRABAJO_MIN)
     try:
         with open(SALIDA) as f:
             j = json.load(f)
@@ -118,6 +126,100 @@ def trabajar():
         api = re.search(r'(credit balance[^.]*|rate limit[^.]*|overloaded[^.]*|invalid x-api-key[^.]*)', texto, re.I)
         motivo('Claude Code terminó con error (%s)%s' % (j.get('subtype', 'código %d' % r.returncode),
                                                          ': ' + api.group(1)[:120] if api else ''))
+
+
+def git(d, *args, ok=False):
+    r = subprocess.run(['git', '-C', d] + list(args), capture_output=True, text=True)
+    if r.returncode and not ok:
+        raise RuntimeError('git ' + args[0])
+    return r.stdout.strip() if not ok else r
+
+
+def repos():
+    """Hub-Spacioam (la carpeta del workflow) y los repos de Juan que Claudio clonó al lado (../<repo>)."""
+    hub = os.getcwd()
+    otros = [d for d in sorted(glob.glob(os.path.join(os.path.dirname(hub), '*'))) if d != hub and os.path.isdir(os.path.join(d, '.git'))]
+    return [hub] + [d for d in otros if re.search(r'github\.com[/:]' + DUENO + r'/', git(d, 'config', '--get', 'remote.origin.url', ok=True).stdout)]
+
+
+def guardar_repo(d, pid):
+    """Sube lo que Claude alcanzó en un repo y no había subido. Nunca a main, nunca a la fuerza, nunca con una llave o un dato
+    personal (el repo es público). → {'repo','rama','commit','propia'} · {'repo','error'} · None si no había nada."""
+    nombre = os.path.basename(d)
+    actual = git(d, 'symbolic-ref', '--short', '-q', 'HEAD', ok=True).stdout.strip()
+    propia = actual.startswith('claude/')
+    rama = actual if propia else 'claude/guardado-' + pid
+    sucio = git(d, 'status', '--porcelain').strip()
+    sin_subir = int(git(d, 'rev-list', '--count', 'HEAD', '--not', '--remotes') or 0)
+    if not sucio and not sin_subir:
+        return None
+    if not propia:
+        git(d, 'checkout', '-q', '-B', rama)   # los cambios sin commit viajan con la rama nueva
+    git(d, 'add', '-u')
+    nuevos = [f for f in git(d, 'ls-files', '-z', '--others', '--exclude-standard').split('\0') if f]
+    nuevos = [f for f in nuevos if not SECRETO.search(f) and os.path.isfile(os.path.join(d, f)) and os.path.getsize(os.path.join(d, f)) <= ARCHIVO_MAX]
+    for i in range(0, len(nuevos), 200):
+        git(d, 'add', '--', *nuevos[i:i + 200])
+    if git(d, 'diff', '--cached', '--name-only'):
+        git(d, 'commit', '-q', '-m', 'WIP: lo que Claudio alcanzo antes de cortarse\n\nPedido de Alma: %s. Sin revisar: el siguiente cerebro lo revisa antes de seguir.\n\n'
+            'Co-Authored-By: Claude <noreply@anthropic.com>' % pid)
+    remota = git(d, 'ls-remote', '--heads', 'origin', rama, ok=True).stdout.strip() != ''
+    if remota:
+        git(d, 'fetch', '-q', 'origin', '+refs/heads/%s:refs/remotes/origin/%s' % (rama, rama))
+        if git(d, 'merge', '-q', '--no-edit', 'origin/' + rama, ok=True).returncode:
+            git(d, 'merge', '--abort', ok=True)
+            return {'repo': nombre, 'error': 'chocó con lo que ya había en su rama'}
+        base = rama
+    else:
+        base = git(d, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD', ok=True).stdout.strip().replace('origin/', '', 1) or 'main'
+    rev = subprocess.run(['node', os.path.join(AQUI, '..', 'correcciones.js'), '--privado', d], env=dict(os.environ, BASE=base),
+                         capture_output=True, text=True)
+    print(rev.stdout.strip()[-400:])   # solo la regla que cayó: nada del archivo ni de la línea
+    if rev.returncode:
+        return {'repo': nombre, 'error': 'trae algo que parece una llave o un dato personal'}
+    for i in range(3):
+        if not git(d, 'push', '-q', '-u', 'origin', 'HEAD:refs/heads/' + rama, ok=True).returncode:
+            return {'repo': nombre, 'rama': rama, 'commit': git(d, 'rev-parse', 'HEAD'), 'propia': propia}
+        time.sleep(5 * (i + 1))
+    return {'repo': nombre, 'error': 'GitHub no aceptó la subida'}
+
+
+def guardar():
+    """El trabajo se cortó (tiempo, límite de uso o error): lo que Claude alcanzó y no había subido se sube a su rama antes de
+    avisar el fallo, y queda en el relevo para el cerebro que siga. Así cambiar de cerebro no pierde el trabajo.
+    Decisión 191 (docs/decisiones/191-lo-alcanzado-no-se-pierde.md)"""
+    pid = os.environ['CL_ID']
+    try:
+        with open(PEDIDO) as f:
+            pedido = json.load(f)
+    except (ValueError, OSError):
+        print('Sin pedido: no llegó a trabajar, no hay nada que guardar.')
+        return
+    hechos = []
+    for d in repos():
+        try:
+            x = guardar_repo(d, pid)
+        except Exception as e:   # un repo que falla no deja sin guardar a los demás
+            x = {'repo': os.path.basename(d), 'error': str(e)[:80]}
+        if x:
+            hechos.append(x)
+            print('%s: %s' % (x['repo'], ('guardado en ' + x['rama'] + ' · ' + x['commit'][:9]) if 'rama' in x else 'no se guardó: ' + x['error']))
+    if not hechos:
+        print('Nada sin subir.')
+        return
+    nota = {'mejora': 1, 'action': 'relevo', 'id': pid, 'llave': pedido.get('llave', ''), 'hecho': []}
+    for x in hechos:
+        if 'rama' in x:
+            nota['hecho'].append('El cerebro de la API se cortó: lo que no había subido de %s quedó en la rama %s (commit %s, sin revisar). Revísalo y súmalo antes de seguir.'
+                                 % (x['repo'], x['rama'], x['commit'][:12]))
+            if x['propia'] and x['repo'] == os.path.basename(os.getcwd()):
+                nota.update(rama=x['rama'], commit=x['commit'])
+        else:
+            nota['hecho'].append('El cerebro de la API se cortó y lo que no había subido de %s no se pudo guardar: %s.' % (x['repo'], x['error']))
+    if not nota['llave']:
+        return
+    r = hub_seguro(nota, intentos=3, pausa=20)
+    print('Relevo: ' + ('anotado' if r.get('ok') else 'no se anotó (%s)' % str(r.get('error', ''))[:40]))
 
 
 def costo():
@@ -148,4 +250,4 @@ def fallo():
 
 
 if __name__ == '__main__':
-    {'traer': traer, 'trabajar': trabajar, 'costo': costo, 'fallo': fallo}[sys.argv[1]]()
+    {'traer': traer, 'trabajar': trabajar, 'guardar': guardar, 'costo': costo, 'fallo': fallo}[sys.argv[1]]()

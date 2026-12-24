@@ -1047,6 +1047,9 @@ jobs:
         run: node .github/claudio-respaldo.js apps-script
       - name: Un solo Claudio (instrucciones únicas y relevo, Decisión 149)
         run: node .github/un-solo-claudio.js apps-script
+      - name: Lo alcanzado no se pierde, si Claudio por la API se corta lo no subido va a su rama claude/ sin llaves ni datos personales y queda en el relevo (repos de mentira)
+        # 24-dic: Juan quiere cambiar de cerebro sin perder el trabajo; al cortarse, la máquina de GitHub se borraba con lo no subido. Decisión 191 (docs/decisiones/191-lo-alcanzado-no-se-pierde.md)
+        run: python3 -I .github/claudio-guardar.py
       - name: Cupo de Google, una sola función decide si lo de fondo corre en Google, en GitHub o espera, y el último 6 % es para responder a huéspedes (dobles)
         # 18-dic: Juan no acepta que Alma deje de contestar a huéspedes por cupo; lo pesado con camino en GitHub se va a GitHub (Decisión 133).
         run: node .github/cupo-donde.js apps-script

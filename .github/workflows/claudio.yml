@@ -5,7 +5,7 @@
 # El tope de US$100 al mes lo lleva el Hub; si algo falla, el Hub le dice a Juan «No se pudo» con el motivo.
 # Secretos: ANTHROPIC_API_KEY (la API), CLAUDIO_GH_TOKEN (GitHub: Hub-Spacioam y alma-app, Contents, Pull requests y
 # Workflows de lectura y escritura), PARA_ALMA_AVISO_KEY (la llave compartida con el Hub, ya existe).
-# Decisión 011 (docs/decisiones/011-claudio-tres-modos.md).
+# Decisión 011 (docs/decisiones/011-claudio-tres-modos.md). Lo que alcanzó antes de cortarse no se pierde: Decisión 191.
 name: Claudio
 
 on:
@@ -60,6 +60,13 @@ jobs:
           GH_TOKEN: ${{ secrets.CLAUDIO_GH_TOKEN }}
           DISABLE_TELEMETRY: '1'
         run: python3 .github/claudio/claudio.py trabajar
+      - name: Guardar lo alcanzado
+        # Se cortó (tiempo, límite de uso o error): lo que no había subido va a su rama claude/… antes del aviso de fallo, sin
+        # llaves ni datos personales, y queda en el relevo para el cerebro que siga. Decisión 191 (docs/decisiones/191-lo-alcanzado-no-se-pierde.md)
+        if: failure() && env.CL_LLAVE != ''
+        env:
+          GH_TOKEN: ${{ secrets.CLAUDIO_GH_TOKEN }}
+        run: python3 .github/claudio/claudio.py guardar || true
       - name: Reportar lo que costó
         if: always() && env.CL_LLAVE != ''
         run: python3 .github/claudio/claudio.py costo || true

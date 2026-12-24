@@ -9,7 +9,10 @@
      node .github/correcciones.js            las líneas agregadas y los mensajes de commit del cambio
      node .github/correcciones.js --pr       el título y el cuerpo del PR (TITULO y CUERPO; solo en GitHub)
      node .github/correcciones.js --todo     cuenta las copias que ya existen en todo el repo (inventario, no falla)
-     node .github/correcciones.js --prueba   sus propios casos (dobles), sin git */
+     node .github/correcciones.js --prueba   sus propios casos (dobles), sin git
+     node .github/correcciones.js --privado [carpeta]   solo llaves y datos personales en lo agregado de esa carpeta: lo
+                                             corre «Guardar lo alcanzado» (.github/claudio/claudio.py) antes de subir un
+                                             trabajo cortado a GitHub, que es público. Decisión 191 (docs/decisiones/191-lo-alcanzado-no-se-pierde.md) */
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const RAIZ = path.join(__dirname, '..');
 const YO = '.github/correcciones.js';
@@ -354,7 +357,8 @@ function revisarCommit(cuerpo) {
 }
 
 /* ── git ── */
-function git(args) { return cp.execFileSync('git', args, { cwd: RAIZ, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }); }
+let GIT_RAIZ = RAIZ;   // --privado mira otra carpeta (otro repo clonado al lado)
+function git(args) { return cp.execFileSync('git', args, { cwd: GIT_RAIZ, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }); }
 function agregadas(base) {
   const diff = git(['-c', 'core.quotepath=off', 'diff', '--unified=0', '--no-color', '--no-ext-diff', base + '...HEAD']);
   const out = []; let f = null, n = 0, previa = '';
@@ -394,6 +398,20 @@ function principal() {
   }
   if (!fallo) console.log('Bien: ' + REGLAS.length + ' reglas sobre lo agregado y los mensajes de commit.');
   return fallo;
+}
+/* Solo lo que no puede quedar a la vista en un repo público. Las demás reglas (estilo, glosario) las mira el PR después. */
+const REGLAS_PRIVADO = ['llave', 'llave-de-respaldo', 'dato-personal'];
+function privado(carpeta) {
+  if (carpeta) GIT_RAIZ = path.resolve(carpeta);
+  const BASE = 'origin/' + (process.env.BASE || 'main');
+  try { git(['rev-parse', '--verify', BASE]); } catch (e) { console.log('::error::Sin ' + BASE + ': no hay con qué comparar, no se sube.'); return 1; }
+  const reglas = REGLAS.filter((r) => REGLAS_PRIVADO.indexOf(r.id) >= 0);
+  const fallos = [];
+  for (const x of agregadas(BASE)) for (const r of reglas) if (r.aplica(x.f) && r.mira(x.l, x.previa, x.f)) fallos.push({ r, x });
+  /* Ni el archivo ni la línea: lo que cae puede ser justo el dato privado, y el registro del workflow es público. */
+  if (fallos.length) { [...new Set(fallos.map((y) => y.r.id))].forEach((id) => console.log('::error::[' + id + '] lo agregado trae algo así: no se sube.')); return 1; }
+  console.log('Bien: sin llaves ni datos personales en lo agregado.');
+  return 0;
 }
 function pr() {
   const texto = (process.env.TITULO || '') + '\n' + (process.env.CUERPO || '');
@@ -611,9 +629,10 @@ function prueba() {
   ok(revisarCommit('Arreglo sin pie').avisos.length === 1, 'commit · sin pie de atribución es aviso, no error');
   const glos = fs.readFileSync(path.join(RAIZ, 'docs/GLOSARIO.md'), 'utf8').toLowerCase();
   const fuera = GLOSARIO_EVITAR.filter((t) => glos.indexOf(t.toLowerCase()) < 0);
+  ok(REGLAS_PRIVADO.every((id) => REGLAS.some((r) => r.id === id)), 'privado · las reglas que mira «Guardar lo alcanzado» siguen existiendo');
   ok(!fuera.length, 'glosario · cada término revisado sigue en docs/GLOSARIO.md' + (fuera.length ? ' (faltan: ' + fuera.join(', ') + ')' : ''));
   return fallo;
 }
 
 const a = process.argv.slice(2);
-process.exitCode = a.includes('--prueba') ? prueba() : a.includes('--pr') ? pr() : a.includes('--todo') ? todo() : principal();
+process.exitCode = a.includes('--privado') ? privado(a[a.indexOf('--privado') + 1]) : a.includes('--prueba') ? prueba() : a.includes('--pr') ? pr() : a.includes('--todo') ? todo() : principal();

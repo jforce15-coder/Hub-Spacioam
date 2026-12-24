@@ -1,0 +1,17 @@
+{
+  "kit": "construir",
+  "nombre": "tanda2-cerebros",
+  "abierto": "2026-12-24",
+  "fase": "consejo",
+  "hechas": {
+    "recibir": "2026-12-24",
+    "especificar": "2026-12-24",
+    "aclarar": "2026-12-24",
+    "planear": "2026-12-24",
+    "tareas": "2026-12-24",
+    "construir": "2026-12-24"
+  },
+  "veredicto": null,
+  "prs": [],
+  "registro": "pjmy0jmbw4217"
+}

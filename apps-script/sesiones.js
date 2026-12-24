@@ -162,8 +162,10 @@ function sesValidarPaso_(rol, accion, d) {
 
 /* Encolar: un paso por rol en cada carril (el agente duerme hasta su resultado). ap: el aparato del paso (sesCarril_). Si
    el permiso de Juan vale para el anuncio abierto en esa pestaña, el Hub (nunca el agente) le pone confirmado a «tocar».
+   pedido: de qué pedido de Los 4 es el paso ('' = de ninguno: una prueba del robot o la Base). Viaja con el paso y decide
+   si vale el sí de Juan. Decisión 189 (docs/decisiones/189-el-paso-dice-su-pedido.md)
    → { ok, id, ap } */
-function sesEncolar_(s, ahora, rol, paso, ref, ap) {
+function sesEncolar_(s, ahora, rol, paso, ref, ap, pedido) {
   var r = s.roles[rol]; if (!r) return { ok: false, error: 'rol desconocido' };
   ap = ap || r.carril || '';
   if (r.pasos.some(function (p) { return !ap || !p.ap || p.ap === ap; })) return { ok: false, error: 'Tu pestaña' + (ap ? ' del ' + SES_NOMBRE_AP_[ap] : '') + ' todavía corre otro paso: espera su resultado.' };
@@ -177,8 +179,10 @@ function sesEncolar_(s, ahora, rol, paso, ref, ap) {
   }
   s.n = (Number(s.n) || 0) + 1;
   var id = 'ps' + ahora.toString(36) + '-' + s.n, datos = JSON.parse(JSON.stringify(paso.datos || {}));
-  if (paso.accion === 'tocar' && r.permiso && Number(r.permiso.hasta) > ahora && r.permiso.alcance && r.permiso.alcance === sesAlcance_(sesUrlDe_(r, ap))) datos.confirmado = true;
+  if (paso.accion === 'tocar' && r.permiso && Number(r.permiso.hasta) > ahora && r.permiso.alcance && r.permiso.alcance === sesAlcance_(sesUrlDe_(r, ap)) && r.permiso.pedido === String(pedido || '')) datos.confirmado = true;
   var p = { id: id, ref: ref || id, accion: paso.accion, datos: datos, ts: ahora, ap: ap, a: '', te: 0 };
+  if (pedido) p.pedido = String(pedido);
+  if (datos.confirmado) p.permiso = r.permiso.id;   // qué sí es: en la pestaña prestada de Juan la app lo gasta en un toque
   if (paso.accion === 'abrir' && typeof cuatroRiesgoSalida_ === 'function' && cuatroRiesgoSalida_(datos.url)) p.nota = SES_NOTA_SALIDA_;
   r.pasos.push(p); if (ap) r.carril = ap; s.ult = ahora;
   return { ok: true, id: p.ref, pid: id, ap: ap };
@@ -302,6 +306,8 @@ function sesEntregar_(s, ap, ahora, roles, volvio) {
       var o = { id: p.id, rol: k, accion: p.accion, datos: p.datos }; if (otra) o.reentrega = true; if (dormido) o.reencolado = true;
       if (recon) { o.reencola = SES_REENCOLA_MOTIVOS_[0]; p.vence = 0; p.ts = ahora; }   // su espera empieza de nuevo: no vuelve a vencer enseguida
       if (p.nota) o.nota = p.nota;
+      if (p.pedido) o.pedido = p.pedido;
+      if (p.permiso) o.permiso = p.permiso;
       out.push(o);
     });
   });
@@ -493,8 +499,9 @@ function sesListo_(s, rol, ahora) {
   sesHist_(s, rol, 'Juan terminó la pantalla privada', ahora, 'listo');
   return { ok: true, fila: sesFila_(ahora, rol, '', 'listo', 'te toca', pz.motivo + ' · ' + pz.sitio) };
 }
-/* El agente pide permiso para algo que borra, envía o confirma. Un pago nunca (Aprobar pago). → { ok, pedido } */
-function sesPedirPermiso_(s, rol, ahora, p) {
+/* El agente pide permiso para algo que borra, envía o confirma. Un pago nunca (Aprobar pago). → { ok, pedido }
+   ped: el pedido de Los 4 que lo pide (lo pone el Hub, nunca p); el sí vale solo para él. */
+function sesPedirPermiso_(s, rol, ahora, p, ped) {
   p = p || {};
   var R = s.roles[rol]; if (!R) return { ok: false, error: 'rol desconocido' };
   /* Abrir un sitio no seguro (Decisión 097): el permiso vale para ese sitio; Juan ve sus riesgos en la pregunta. */
@@ -514,16 +521,16 @@ function sesPedirPermiso_(s, rol, ahora, p) {
      viejas que nuevas. */
   if (/borr|elimin|quit|delete|remove/i.test(que) && borrar > nuevas) return { ok: false, error: 'Cada foto vieja se borra solo cuando su nueva ya está publicada: hay ' + nuevas + ' nuevas y quieres borrar ' + borrar + '. Sube y comprueba las que faltan, o borra solo las que ya tienen su nueva.' };
   var alcance = sesAlcance_(sesUrlDe_(R, R.carril)); if (!alcance) return { ok: false, error: 'Tu pestaña no tiene una página abierta: abre el anuncio primero.' };
-  R.pide = { que: que, anuncio: anuncio, borrar: borrar, nuevas: nuevas, alcance: alcance, ts: ahora };
+  R.pide = { que: que, anuncio: anuncio, borrar: borrar, nuevas: nuevas, alcance: alcance, ts: ahora, ped: String(ped || '') };
   var aviso = que + ' en ' + anuncio + (borrar ? ': se borran ' + borrar : '') + (nuevas ? (borrar ? ' y ' : ': ') + 'ya quedaron ' + nuevas + ' nuevas' : '') + '. ¿Sigo?';
   sesHist_(s, rol, 'Pide tu sí: ' + que, ahora, 'permiso');
   return { ok: true, pedido: R.pide, aviso: aviso, fila: sesFila_(ahora, rol, '', 'permiso', sesCorta_(que, 60), 'pide · ' + alcance) };
 }
-/* El sí (o el no) de Juan: vale para ese anuncio y por SES_PERMISO_MIN_ minutos. */
+/* El sí (o el no) de Juan: vale para ese pedido, ese anuncio y por SES_PERMISO_MIN_ minutos. */
 function sesPermiso_(s, rol, ahora, si) {
   var R = s.roles[rol]; if (!R || !R.pide) return { ok: false, error: 'Esa pestaña no pidió permiso.' };
   var pd = R.pide; R.pide = null;
-  R.permiso = si ? { alcance: pd.alcance, hasta: ahora + SES_PERMISO_MIN_ * 60000 } : null;
+  R.permiso = si ? { alcance: pd.alcance, hasta: ahora + SES_PERMISO_MIN_ * 60000, pedido: String(pd.ped || ''), id: 'pm' + ahora.toString(36) } : null;
   sesHist_(s, rol, si ? 'Juan dijo sí: ' + pd.que : 'Juan dijo que no', ahora, 'permiso');
   return { ok: true, si: !!si, pedido: pd, fila: sesFila_(ahora, rol, '', si ? 'permiso_si' : 'permiso_no', sesCorta_(pd.que, 60), pd.alcance) };
 }
@@ -760,7 +767,7 @@ function sesHerramienta_(rol, inp, ctx) {
      lenta) va después de soltarlo. */
   var r = conCandado_(function () {
     var q = sesCon_(function (s, t) {
-      var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, v.paso, null, ap);
+      var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, v.paso, null, ap, ctx.pedido);
       if (e.ok) { s.roles[rol].parte = ctx.parte || ''; sesHist_(s, rol, inp.paso || sesPasoCorto_(v.paso), t, 'pestana'); }
       return e;
     });
@@ -942,7 +949,7 @@ function sesOp_(adm, b, rolSafari) {
     sesBitacora_([x2.fila]);
     var wl = null;
     if (op === 'listo') wl = sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
-    else wl = sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar (el Hub pone el permiso).' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
+    else wl = sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar eso mismo (el Hub pone el permiso). Si trabajas en la pestaña de Juan, su sí vale para un solo toque.' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
     return { ok: true, turno: !!(wl && wl.ok), vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }
   /* La Base de Los 4 (cuatrobase.js; Decisión 083 (docs/decisiones/083-base-de-los-4.md)): «Reiniciar» en la tarjeta del agente y «Seguir» o «Darla por hecha»

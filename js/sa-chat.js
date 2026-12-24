@@ -247,7 +247,7 @@
   var fundir = function (x, m) {
     if (!x || !m || x === m) return x;
     if (m.id && !x.id) { x.id = m.id; if (m.ts) x.ts = m.ts; }
-    ["esfera", "subcategoria", "tema_nombre", "tema", "ui", "canal", "pasos"].forEach(function (c) { if (m[c] && !x[c]) x[c] = m[c]; });
+    ["esfera", "subcategoria", "tema_nombre", "tema", "ui", "canal", "pasos", "borrosas"].forEach(function (c) { if (m[c] && !x[c]) x[c] = m[c]; });
     if (m.ui && x.ui && x.ui !== m.ui) { var l = UI().leer(m.ui); if (l && l.tabla && !UI().sigueIgual(x.ui, m.ui)) x.ui = m.ui; }   // la Tarjeta de datos: lo último que dice el Hub
     return x;
   };
@@ -361,10 +361,12 @@
           var gal = el("div", "sa-chat-fotos"); gal.setAttribute("role", "group"); gal.setAttribute("aria-label", "Fotos");
           fo.fotos.forEach(function (f) {
             var a = el("a", "sa-chat-fotos-item"); a.href = f.url; a.target = "_blank"; a.rel = "noopener";
-            var im = el("img"); im.src = f.src; im.alt = f.t; im.loading = "lazy";
+            var im = el("img"); im.alt = f.t; im.loading = "lazy";
             im.onerror = function () { if (im.dataset.otra) return; im.dataset.otra = "1"; im.src = "https://lh3.googleusercontent.com/d/" + f.id + "=w800"; };
             var pie = el("span", "sa-chat-fotos-pie"); pie.textContent = f.t;
-            a.appendChild(im); a.appendChild(pie); gal.appendChild(a);
+            /* la copia borrosa que vino con el texto, y la de verdad encima con un fundido (SAFotos.fundir, js/sa-fotos.js) */
+            if (raiz.SAFotos && raiz.SAFotos.fundir) a.appendChild(raiz.SAFotos.fundir(im, f.src, ((meta && meta.borrosas) || {})[f.id])); else { im.src = f.src; a.appendChild(im); }
+            a.appendChild(pie); gal.appendChild(a);
           });
           cuerpo.appendChild(gal);
         }
@@ -710,7 +712,7 @@
           S.reintento = null;
           tema(r);
           if (m && r.yo) { m.id = r.yo.id; m.ts = r.yo.ts || m.ts; m.esfera = r.yo.esfera || ""; m.subcategoria = r.yo.subcategoria || ""; if (m.cid) pt.retocar(m.cid, tiempo(m)); }
-          var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", tema_nombre: r.alma.tema_nombre || "", acciones: r.alma.acciones || [], ui: r.alma.ui || null, tema: r.alma.tema || "", pasos: r.alma.pasos || null };
+          var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", tema_nombre: r.alma.tema_nombre || "", acciones: r.alma.acciones || [], ui: r.alma.ui || null, tema: r.alma.tema || "", pasos: r.alma.pasos || null, borrosas: r.alma.borrosas || null };
           if (S.conteo) { var z = esfera(a.esfera), k = z ? z.n : "Propósito"; S.conteo[k] = (Number(S.conteo[k]) || 0) + (m ? 2 : 1); }
           agregar(a, true); contar();
           /* Temporizadores con Alma (js/sa-nav.js, AlmaTemporizador): si el chat puso o quitó uno, el halo y la app lo saben ya. */
@@ -885,6 +887,8 @@
     var mime = foto ? "image" : DOC_EXT[ext] || (/^audio\//.test(type) ? type.split(";")[0] : "");
     return mime ? { foto: foto, mime: mime, nombre: nombre || (foto ? "Foto" : "archivo") } : null;
   };
+  /* Empieza a subir al ELEGIRLO, mientras escribes (Decisión 195 (docs/decisiones/195-al-instante.md)); con la ✕ antes de
+     mandar, ALMA.subidaDescartar({ orbita: r.orbita }) bota esa subida. */
   /* Lee una foto o un archivo y se lo pasa a Alma (ALMA.almaFoto / ALMA.almaArchivo). alFoto(dataUrl) en cuanto la foto
      está achicada. Promesa con { ok, nombre, foto, texto } (texto: lo que Alma recibe) o { ok:false, error }. */
   var leerAdjunto = function (archivo, api, alFoto) {
@@ -903,7 +907,7 @@
           if (alFoto) alFoto(du);
           api.almaFoto(du).then(function (j) {
             if (!(j && j.ok)) { mal(j && j.error && j.error !== "foto" ? j.error : ""); return; }
-            fin({ ok: true, nombre: "Foto", foto: du, texto: "[Te mando una foto" + (j.drive_id ? " (quedó en el Drive del Hub, drive_id " + j.drive_id + ")" : "") + (j.texto ? ". Lo que se ve: " + j.texto : ", pero no pude describirla") + "]" });
+            fin({ ok: true, nombre: "Foto", foto: du, orbita: j.orbita || null, texto: "[Te mando una foto" + (j.drive_id ? " (quedó en el Drive del Hub, drive_id " + j.drive_id + ")" : "") + (j.texto ? ". Lo que se ve: " + j.texto : ", pero no pude describirla") + "]" });
           }, function () { mal(); });
         };
         im.src = r.result;
@@ -911,7 +915,7 @@
       else r.onload = function () {
         api.almaArchivo({ data: String(r.result).split(",")[1] || "", mime: t.mime, nombre: t.nombre }).then(function (j) {
           if (!(j && j.ok)) { mal(j && j.error); return; }
-          fin({ ok: true, nombre: t.nombre, foto: "", texto: "[Te mando el archivo «" + j.nombre + "» (quedó en el Drive del Hub, drive_id " + j.drive_id + ")" + (j.texto ? ". Lo que dice: " + j.texto : ". " + (j.nota || "")) + "]" });
+          fin({ ok: true, nombre: t.nombre, foto: "", orbita: j.orbita || null, texto: "[Te mando el archivo «" + j.nombre + "» (quedó en el Drive del Hub, drive_id " + j.drive_id + ")" + (j.texto ? ". Lo que dice: " + j.texto : ". " + (j.nota || "")) + "]" });
         }, function () { mal(); });
       };
       r.readAsDataURL(archivo);

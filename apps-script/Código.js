@@ -3979,7 +3979,7 @@ function hubApi_(body) {
       case 'casaAutorizar': return json_(casaAutorizarApi_(ses));                           // el enlace firmado a /autorizar del puente (vale 15 min)
       case 'casaVida': return json_(casaVidaApi_(ses));                                     // «Probar la llave»: el puente renueva el acceso sin mandar ningún comando
       case 'pendientesClaude': { const admPC = paraClaudePrincipalSes_(ses); return json_(admPC ? pcDesarrollo_(ses, admPC) : { ok: false, error: 'Solo el administrador principal.' }); }   // app de Alma: botón «Pendientes» (lo de Desarrollo, compartido: pendcache.js)
-      case 'pendienteHecho': return json_(paraClaudeHecho_(ses, body.id));
+      case 'pendienteHecho': return json_(toqueUnaVez_(ses, body, function () { return paraClaudeHecho_(ses, body.id); }));   // toque.js: el mismo cid no se hace dos veces
       case 'conferencia': return json_(conferencia_(ses, body));
       /* La reunión de la Sala de Alma: solo el escenario del principal la abre; lo demás va con la llave de esa reunión.
          Decisión 060 (docs/decisiones/060-sala-enlace-reunion-isla.md) */
@@ -4009,7 +4009,7 @@ function hubApi_(body) {
       case 'reporteLlamadas': return json_(reporteLlamadas_(ses, body));                      // el reporte semanal de llamadas y sus propuestas (reporte_llamadas.js)                        // app de Alma: botón «Notificaciones» (historial de avisos, voz.js)
       case 'pendiente_estado': return json_(pushDestinoEstado_(ses, body.id));            // al tocar una notificación: ¿sigue abierta su tarjeta? (pushdestino.js)
       case 'pendientes': return json_(pendientesTodo_(ses, body.v));                       // app de Alma: Pendientes por esfera (pendientes.js); { v } igual que notificaciones
-      case 'pendienteResolver': return json_(pendResolver_(ses, body.id));
+      case 'pendienteResolver': return json_(toqueUnaVez_(ses, body, function () { return pendResolver_(ses, body.id); }));
       case 'pruebaEmpezar': return json_(pruebaApi_(ses, 'empezar', body));                 // Pruebas guiadas (#1063): «Probar» en la pestaña Pruebas → el guion y lo que dice Alma (pruebaguiada.js)
       case 'pruebaPaso': return json_(pruebaApi_(ses, 'paso', body));                       // { prueba_id, i, respuesta | dicho, nota } → el siguiente paso
       case 'pruebaTerminar': return json_(pruebaApi_(ses, 'terminar', body));               // { prueba_id, salir? } → el registro de la prueba y a Claudio
@@ -4159,6 +4159,7 @@ function hubApi_(body) {
       case 'responderWa': return json_(hubResponderSeguro_(body, ses));
       case 'lista': return json_(listaApi_(ses, body));                                      // La lista de Alma: { op: ver | salida | reabrir | vista } (lista.js)
       case 'bandeja': return json_(bandejaApi_(ses, body));                                  // Bandeja unificada: una persona por fila, todas las redes (bandejaunica.js, #888)
+      case 'adjuntoDescartar': return json_(adjDescartar_(ses, body));                       // la ✕ antes de mandar: bota esa subida, solo si es tuya y no se mandó (adjuntos.js)
       case 'adjunto': return json_(adjSubir_(ses, body));                                    // el «+» del nuevo chat: sube una foto, PDF, Word, Excel o audio para el huésped (adjuntos.js)
       case 'promesas': return json_(hubPromesasDe_(ses, !!body.todas));
       case 'promesaCerrar': return json_(hubPromesaCerrar_(body.id, body.quien));

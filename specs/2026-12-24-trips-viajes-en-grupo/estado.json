@@ -1,0 +1,16 @@
+{
+  "kit": "construir",
+  "nombre": "trips-viajes-en-grupo",
+  "abierto": "2026-12-24",
+  "fase": "construir",
+  "hechas": {
+    "recibir": "2026-12-24",
+    "especificar": "2026-12-24",
+    "aclarar": "2026-12-24",
+    "planear": "2026-12-24",
+    "tareas": "2026-12-24"
+  },
+  "veredicto": null,
+  "prs": [],
+  "registro": "pjmxq4st9f315"
+}

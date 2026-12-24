@@ -76,6 +76,17 @@ function cola(gente, o) {
 }
 const P = '¿A qué hora abre la piscina?', CD = 'Código.js', CH = 'agentechico.js';
 
+/* ── 0. Una solicitud no es una reserva: Alma no le escribe. Decisión 196 (docs/decisiones/196-una-solicitud-no-se-contesta.md) ── */
+{ const mira = (ctx, dobles) => { let ia = 0; const a = cola('No puedo entrar', { nivel: 'ROJO', ctx, dobles: S => Object.assign({ clasificar_: () => { ia++; return { nivel: 'VERDE', razon: 'x' }; } }, dobles) }).corre(3); return { a, ia }; };
+  ['pending', 'request', 'checkpoint', 'Declined', 'expired', 'not_accepted'].forEach(e => { const r = mira({ estado: e, reservaConfirmada: false }); ok(!r.a.S.envios.length && !r.ia && r.a.estado() === 'silencio' && !r.a.S.notif.length, '0. «' + e + '»: no sale nada, ni se clasifica'); });
+  ['accepted', 'confirmed', 'cancelled'].forEach(e => { const r = mira({ estado: e }); ok(r.a.S.envios.length === 1 && r.ia === 1, '0. «' + e + '»: contesta como siempre'); });
+  ok(mira({ estado: 'pending', canal: 'whatsapp', wa: '1' }).a.S.envios.length === 1, '0. por WhatsApp sí contesta');
+  ok(mira({ estado: 'pending' }, { autoConv_: () => ({ estado: 'on', ts: '2026-12-01T00:00:00Z' }) }).a.S.envios.length === 1, '0. activada a mano: contesta');
+  /* Fuera de la cola: el freno mira el estado de ahora, solo en lo que Alma manda sola. */
+  const sale = (st, quien, id, au) => { const a = cola(P), g = a.g; let env = 0; g.hosp_ = () => ({ code: 200, json: { data: { status: st } } }); g.autoConv_ = () => ({ estado: au || '' }); g.hiloConv_ = () => ({ code: 200, hilo: [] }); g.hospEnviarMensaje_ = () => { env++; return { ok: false, error: 'hasta aquí' }; };
+    g.hubResponder_(id || U(9), 'Hola', quien, 'plataforma'); return env; };
+  [vm.runInContext('PROMD_QUIEN_', cola(P).g), vm.runInContext('RUTH_QUIEN_', cola(P).g), 'ALMA · early check-in'].forEach(q => ok(sale('pending', q) === 0 && sale('accepted', q) === 1, '0. ' + q + ': no le escribe a una solicitud y sí a una reserva'));
+  ok(sale('pending', 'Juan') === 1 && sale('pending', 'Alma (gestión)', '', 'on') === 1, '0. una persona sí puede escribirle'); }
 /* ── 1. Con el revisor sano, todo igual ── */
 { const a = cola(P).corre(3); ok(a.S.envios.length === 1 && a.S.envios[0].t === TEXTO && a.S.rev.length === 1 && a.S.red === 1 && !a.avisos() && !a.S.notif.length && a.estado() === 'respondido', '1. revisor sano: sale una vez, con el mismo texto, una sola revisión y ningún aviso');
   ok(a.S.rev[0].modelo === vm.runInContext('CFG.MODELO_CLASIFICADOR', a.g) && a.S.rev[0].marca, '1. la revisión va con el modelo de siempre y su marca de caché');

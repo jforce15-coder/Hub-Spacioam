@@ -1137,6 +1137,15 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
     const ultEq = hilo.filter(m => m.tipo !== 'guest' && !m.auto).map(m => m.created).pop() || '';
     if (au.ts && au.ts > ultEq) ctx.equipoActivo = false;
   }
+  /* Solo es una solicitud: nadie la ha aceptado y puede que se rechace. Alma no le escribe (Juan, 24-dic-2026); la persona que la
+     acepta o la rechaza en la plataforma le contesta. Va antes del clasificador: ni respuesta, ni contención, ni código. Solo si
+     alguien activó a Alma a mano en esa conversación. Decisión 196 (docs/decisiones/196-una-solicitud-no-se-contesta.md) */
+  if (ctx.canal !== 'whatsapp' && au.estado !== 'on' && reservaSoloSolicitud_(ctx.estado)) {
+    ctx.nivel = 'SILENCIO'; ctx.razon = 'solicitud sin confirmar (' + ctx.estado + '): la acepta o la rechaza una persona';
+    marcarTodos('silencio', 'solicitud sin confirmar: Alma no le escribe');
+    observar_(ctx, '');
+    return log_(ctx, '', 'sin respuesta: es una solicitud, todavía no es una reserva');
+  }
   /* 28-nov-2026 (pc1795919901891): Juan le contestó al huésped a las 19:50 y lo que el huésped escribió
      a las 19:53 («¿Verdad?») quedó en «silencio» para siempre: la ventana del equipo (MIN_EQUIPO_ACTIVO) terminó a las
      20:20 y nadie volvió a mirarlo; esperó 44 min hasta que Juan contestó a mano. MIN_EQUIPO_ACTIVO dice que Alma
@@ -1638,7 +1647,16 @@ function contextoWA_(convId, hilo, modo) {
 }
 function waCatDe_(convId) { return vGet_('wacat_' + fin8_(String(convId).slice(3))) || 'reserva'; }
 /* El estado completo, nunca un pedazo: «not_accepted» contiene «accepted» y contaba como confirmada. */
-function reservaEstadoOk_(estado) { return ['accepted', 'confirmed', 'checked_in', 'checkpoint'].indexOf(String(estado || '').trim().toLowerCase()) !== -1; }
+function reservaEstadoOk_(estado) { return ['accepted', 'confirmed', 'checked_in'].indexOf(String(estado || '').trim().toLowerCase()) !== -1; }   // «checkpoint» es una solicitud en revisión de Airbnb, no una reserva
+/* Una solicitud (pidió reservar y nadie la ha aceptado) o una que se rechazó o venció. Una cancelada sí fue reserva: no entra. */
+function reservaSoloSolicitud_(estado) { return ['pending', 'request', 'request to book', 'checkpoint', 'awaiting_payment', 'not_accepted', 'not accepted', 'declined', 'denied', 'expired', 'withdrawn'].indexOf(String(estado || '').trim().toLowerCase()) !== -1; }
+/* Lo que Alma manda sola fuera de la cola (promesa vencida, rutina de cada hora, early check-in) mira el estado de ahora. Lo que
+   escribe o aprueba una persona sale igual. Decisión 196 (docs/decisiones/196-una-solicitud-no-se-contesta.md) */
+function solicitudFrena_(resId, quien) {
+  if (!/^(Alma \(gestión\)|Alma \(rutina de cada hora\)|ALMA · early check-in)$/.test(String(quien || '')) || /^[a-z]+:/.test(String(resId)) || autoConv_(resId).estado === 'on') return false;
+  const r = hosp_('get', '/reservations/' + resId), d = (r.json && r.json.data) || {};
+  return reservaSoloSolicitud_(d.status || (d.reservation_status && d.reservation_status.current && d.reservation_status.current.category));
+}
 function contextoHosp_(resId, hilo, modo) {
   const esInq = String(resId).indexOf('inq:') === 0;
   const r = hosp_('get', '/reservations/' + resId + (esInq ? '?include=properties,listings,guest' : '?include=properties,guest'));
@@ -5079,6 +5097,7 @@ function hubResponder_(resId, texto, quien, canal, adj) {
     if (env.code < 200 || env.code >= 300) return { ok: false, error: env.error || hospErrorTexto_(env.code, env.json) };
     texto = (texto || '📷') + ' [' + items.length + (items.length === 1 ? ' foto]' : ' fotos]');   // así queda en el registro
   } else {
+    if (typeof solicitudFrena_ === 'function' && solicitudFrena_(resId, quien)) return { ok: false, error: 'es una solicitud sin confirmar: Alma no le escribe sola' };
     /* Un error de paso (5xx, sin respuesta) se reintenta una vez; si sigue, el error real de Hospitable (enviohuesped.js). */
     const env = hospEnviarMensaje_(resId, texto);
     if (!env.ok) return { ok: false, error: env.error, code: env.code };

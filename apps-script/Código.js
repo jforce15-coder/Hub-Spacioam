@@ -6663,6 +6663,7 @@ function dsBotApi_(body) {
       case 'solicitudes_tipos': return json_(vigSolRobot_(body));   // { correr?, dias?, reiniciar? }: el Vigilante de solicitudes (tipos, tiempos, propuestas) y las llamadas a Jev del mes; solo números y ejemplos sin datos personales (vigilantesolicitudes.js)
       case 'dialecto_medir': return json_(dialectoRobot_(body));   // el Dialecto medido: contar tokens (gratis) o la prueba de calidad con tope fijo de US$5 (dialecto.js)
       case 'modelo_alma': return json_(modeloAlmaRobot_());   // Modelo Alma: qué modelo conviene por función, su puntaje y el de hoy; solo lee (modeloalma.js)
+      case 'modelo_alma_examen': return json_(examenPropioRobot_(body));   // el examen propio del Modelo Alma: casos, presupuesto (gratis), correr (apagado de fábrica, tope fijo de US$5), resultados (examenpropio.js)
       case 'ia_cache': return json_(iaCacheRobot_(body));   // { dias? } la caché de instrucciones por función, solo números (dialecto.js)
       case 'prueba_ab': return json_(pabRobot_(body));   // la prueba A/B de skills contra agentes: iniciar, estado, correr un par, comparativo, parar (pruebaab.js)
       case 'gasto_pareto': return json_(body.sincronizar ? gastoAhorroSincronizar_(!!body.aplicar) : gastoPareto_(body.seco !== false));   // el equipo de ahorro: qué abriría (seco) o abrirlo ya; sincronizar + aplicar une solo lo que pasó la compuerta

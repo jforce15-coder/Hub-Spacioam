@@ -1,6 +1,7 @@
 # Modelo Alma: qué modelo conviene para cada función
 
-**Estado:** rebanada 1. Solo recomienda y se consulta; no cambia qué modelo contesta. Código: `apps-script/modeloalma.js`.
+**Estado:** rebanadas 1 y 2. Solo recomienda y se consulta; no cambia qué modelo contesta. Código: `apps-script/modeloalma.js` y el examen
+propio en `apps-script/examenpropio.js` (Decisión 193).
 No es el **Modelo de Alma** (la IA con la que conversa, `modelo-de-alma.md`) ni el **Cerebro de Alma** (la memoria donde busca).
 
 ## Problema
@@ -19,6 +20,17 @@ que se actualice solo y diga qué modelo toca en cada función.
    ruta cuyas condiciones no estén comprobadas.
 4. Como administrador, si una fuente se cae, sigo viendo su último dato bueno, con su fecha y marcado como viejo.
 5. Como administrador, veo los 3 primeros de cada función, su costo, cuáles ya están conectados y por qué quedó fuera cada uno.
+6. Como administrador, sé que un modelo que falla nuestro examen propio (o comete un error grave) no se recomienda, aunque las tablas lo pongan arriba.
+7. Como administrador, sé lo más que costaría el examen antes de encenderlo, y que nunca pasa de US$5.
+
+## El examen propio (rebanada 2, Decisión 193)
+- Casos inventados de Spacio AM en 4 funciones: clasificar (12), revisar (10: 5 buenos y 5 con un error puesto), redactar (8) y usar
+  herramientas (10). Se califican con código, sin juez. Nota de 0 a 100; un error grave la deja en 0.
+- Aprueba con 80 (exigencia baja), 85 (media) o 90 (alta): `MODELO_ALMA_APRUEBA_`. La escalera usa la misma vara (`iaMinimo_`).
+- Examina a los modelos con una ruta ya conectada, al esfuerzo con que Alma los usa. Robot `modelo_alma_examen`: `casos`,
+  `presupuesto` (gratis), `correr` (con `funcion` y `modelo`; apagado de fábrica: `MODELO_ALMA_EXAMEN` = 1), `resultados` y `gasto`.
+- Tope fijo de US$5 en total. Cada llamada queda en IA_USO como «Modelo Alma · examen».
+- El que lo hizo y reprueba sale de la recomendación de esa función, con el motivo; el que no lo hizo sigue con lo de las fuentes.
 
 ## Fuentes
 | Fuente | Peso | Por qué | Ojo |
@@ -67,7 +79,8 @@ Las funciones, sus señales, datos y exigencia viven en una sola tabla: `MODELO_
 
 ## Lo que este puntaje no sabe
 - Las fuentes miden casi siempre al esfuerzo más alto y Alma usa el bajo: el resultado real puede ser peor.
-- El mínimo y la exigencia están **sin validar** con casos propios. Los afina la rebanada 2.
+- El mínimo y la exigencia están **sin validar** con casos propios. El examen propio solo saca a quien reprueba; no cambia el mínimo de las fuentes.
+- El examen usa casos inventados y cortos: un modelo puede aprobarlo y equivocarse con un caso real largo.
 - El costo por tarea es de tareas de agente, al precio que pagó Arena: en una ruta más cara el modelo costará más.
 - El recomendado puede puntuar menos que el de hoy: `puntaje_contra_hoy` lo dice.
 - Si el de hoy sale «sin datos», `comparado_con_hoy` es false: no se sabe si el recomendado es mejor.
@@ -77,6 +90,6 @@ Las funciones, sus señales, datos y exigencia viven en una sola tabla: `MODELO_
 - Un modelo nuevo no aparece hasta que alguien lo suma a la tabla de nombres con un PR. El workflow lista los que faltan.
 
 ## Rebanadas siguientes
-2. **Examen propio** con casos de Spacio AM, como en `modelos-nuevos-comparacion.md`, al esfuerzo que usa Alma y con su costo real.
+2. ~~**Examen propio**~~ hecho (Decisión 193), con casos inventados. Falta: casos reales que se quedan en el Hub, y buscar, comprar, programar y documentos.
 3. **Encender función por función**, con interruptor y vuelta atrás.
 4. **Agentes por tipo de pedido**: qué agentes y qué modelos se le asignan a cada clase de solicitud.

@@ -1391,6 +1391,9 @@ jobs:
       - name: Modelo Alma - el puntaje por función, solo Claude donde hay huéspedes, el último dato bueno y nada de Artificial Analysis fuera del Hub (dobles)
         # 23-dic-2026 (Juan: un puntaje propio con 4 fuentes). Decisión 182 (docs/decisiones/182-modelo-alma.md)
         run: node .github/modelo-alma.js apps-script
+      - name: Examen propio del Modelo Alma - casos inventados, un error grave deja la nota en 0, apagado de fábrica y con tope fijo de US$5 (dobles)
+        # 24-dic-2026 (rebanada 2 del Modelo Alma). Decisión 193 (docs/decisiones/193-examen-propio.md)
+        run: node .github/examen-propio.js apps-script
       - name: Saludos grabados con la voz nivelada, una exclamación como mucho y solo al saludar, ningún tono con picos (dobles)
         # 27-nov-2026: Juan aprobó la voz nivelada («A»); los tonos alegre y juguetón tenían poca estabilidad y mucho style.
         run: node .github/saludos-nivelados.js apps-script

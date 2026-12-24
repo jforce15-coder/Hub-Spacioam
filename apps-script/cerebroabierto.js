@@ -180,7 +180,7 @@ function abiertoLlamar_(cx, pide) {
   if (Date.now() - cx.t0 > ABIERTO_MS_) throw new Error('abierto: tiempo');
   if (abiertoHoy_().n + pide.length > abiertoTope_()) throw new Error('abierto: tope');
   var t0 = Date.now(), rs = [], usd = 0;
-  /* La Mac no se llama por HTTP: ella pregunta (maclocal.js). Las demás van juntas y la de la Mac después, con su espera. Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md) */
+  /* La Mac no se llama por HTTP: ella pregunta (maclocal.js). Las demás van juntas y la de la Mac después, con su espera. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
   var C = pide.map(function (x) { x.modelo = abiertoModelo_(x.ruta); var c = Object.assign({ model: x.modelo, temperature: 0.2 }, x.cuerpo); return iaCuerpoLimpio_(x.ruta.habla === 'claude' ? cuerpoNuevo_(c) : c); });
   var P = pide.map(function (x, i) {
     if (x.ruta.corre === 'mac') return 'mac';
@@ -306,7 +306,7 @@ function abiertoComprobado_(texto, fuentes) {
    quién revise y contestaron los dos, en su formato: uno que no contesta no cuenta como «todo bien». */
 function abiertoSupervisar_(cx, texto) {
   var otras = abiertoRutas_(cx, 'revisar').filter(function (r) { return abiertoModelo_(r) !== abiertoModelo_(cx.escribe); });
-  /* La Mac supervisa solo si no hay otra: un equipo propio revisa, pero una ruta de afuera revisa mejor. Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md) */
+  /* La Mac supervisa solo si no hay otra: un equipo propio revisa, pero una ruta de afuera revisa mejor. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
   cx.revisa = otras.filter(function (r) { return r.corre !== 'mac'; })[0] || otras[0]; if (!cx.revisa) return { ok: false, graves: [] };
   var rs = abiertoLlamar_(cx, cx.tema.guias.map(function (id) {
     var m = consejoMiembro_(id), e = consejoEncargo_(m, { pedido: cx.texto, resultado: texto, origen: 'cerebro de respaldo', datos: cx.fuentes.join('\n'), tope: ABIERTO_RECORTE_ + 100, hoy: cx.hoy });

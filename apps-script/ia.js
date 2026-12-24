@@ -12,7 +12,7 @@
      3. Modo mínimo honesto: si nadie contesta, el chat no se queda mudo: Alma lo dice, guarda el pedido (IA_COLA) y lo
         termina sola cuando vuelve (iaColaRetomar, un disparador); el resultado llega a Pendientes como lo de segundo plano.
         Si ya había hecho algo, guarda el turno con sus resultados y sigue desde ahí (iaRetomaGuardar_; IA_RETOMA = 0 lo apaga).
-     La Mac de IA local es una ruta más («mac-local», maclocal.js): solo consultas, apagada de fábrica (IA_MAC). Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md)
+     La Mac de IA local es una ruta más («mac-local», maclocal.js): solo consultas, apagada de fábrica (IA_MAC). Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md)
      Gemini no entra (Juan, 3-dic-2026).
    El límite de uso de la cuenta de Claude (22-dic-2026: un 400 «You have reached your specified API usage limits. You will
    regain access on…»): sube de peldaño como el saldo, se anota una vez (IA_LIMITE, iaLimiteAnotar_) con su fecha de
@@ -56,7 +56,7 @@ var IA_RUTAS_ = [
   { id: 'claude-google', habla: 'claude', corre: 'google', cuenta: 'google', datos: 'todo', activada: 'Juan, 3-dic-2026', probada: true, busca_web: true, ajuste: 'IA_RESPALDO' },
   { id: 'deepseek-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'deepseek', datos: 'consulta', precio: [0.3, 1.2], enciende: 'IA_ABIERTO' },
   { id: 'gemma-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'gemma', datos: 'consulta', precio: [0.3, 1.2], enciende: 'IA_ABIERTO' },
-  /* La Mac de IA local (maclocal.js): no paga por uso, solo consultas, apagada de fábrica. Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md) */
+  /* La Mac de IA local (maclocal.js): no paga por uso, solo consultas, apagada de fábrica. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
   { id: 'mac-local', habla: 'abierto', corre: 'mac', cuenta: 'mac', modelo: 'mac', datos: 'consulta', precio: [0, 0], enciende: 'IA_MAC' }
 ];
 var IA_RUTAS_PRUEBA_ = false;   // el robot prueba una ruta antes de encenderla (abiertoProbar_)
@@ -83,7 +83,7 @@ function iaRutaCosto_(r, modelo) { var p = r.precio || (typeof precioIA_ === 'fu
 /* EL ORDEN: las que pueden ver esos datos; primero las que llegan al mínimo de la función; luego la más barata; si empatan, la tabla. */
 function iaRutas_(funcion, datos, modelo) {
   var L = IA_RUTAS_.filter(function (r) { return iaRutaVe_(r, datos) && !(r.ajuste && iaAjuste_(r.ajuste) === '0') && (!r.enciende || IA_RUTAS_PRUEBA_ || iaAjuste_(r.enciende) === '1')
-    && (r.corre !== 'mac' || typeof macTxViva_ === 'function' && macTxViva_()); });   // la Mac, solo despierta: nadie espera a una Mac dormida (Decisión 191)
+    && (r.corre !== 'mac' || typeof macTxViva_ === 'function' && macTxViva_()); });   // la Mac, solo despierta: nadie espera a una Mac dormida (Decisión 192)
   var varios = L.some(function (r) { return r.modelo !== L[0].modelo; });
   return L.map(function (r, i) { return { r: r, i: i, a: iaRutaAlcanza_(r, funcion) ? 0 : 1, c: varios ? iaRutaCosto_(r, modelo) : 0 }; })
     .sort(function (x, y) { return x.a - y.a || x.c - y.c || x.i - y.i; }).map(function (x) { return x.r; });
@@ -798,7 +798,7 @@ function iaRutasEstado_() {
     orden[f] = {}; ['consulta', 'todo'].forEach(function (d) { orden[f][d] = iaRutas_(f, d, m).map(function (r) { return r.id + (iaRutaAlcanza_(r, f) ? '' : '*'); }); });
   });
   return { orden: orden, en_pausa: IA_RUTAS_.filter(iaRutaEnPausa_).map(function (r) { return r.id; }), sin_busqueda_web: IA_RUTAS_.filter(function (r) { return !r.busca_web; }).map(function (r) { return r.id; }),
-    mac: typeof macTxEstado_ === 'function' ? macTxEstado_() : null };   // el peldaño de la Mac: encendido y si hay una despierta (Decisión 191)
+    mac: typeof macTxEstado_ === 'function' ? macTxEstado_() : null };   // el peldaño de la Mac: encendido y si hay una despierta (Decisión 192)
 }
 function iaEscaleraEstado_() {
   var c = iaCache_(), cola = []; try { cola = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) {}

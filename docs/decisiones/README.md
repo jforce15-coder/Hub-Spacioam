@@ -224,4 +224,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 188 | [El Buscador en paralelo: hasta 15 páginas públicas a la vez, desde GitHub y con un portero](188-buscador-en-paralelo.md) | vigente |
 | 189 | [Cada paso dice de qué pedido es, y la pestaña de Juan solo se presta para el suyo](189-el-paso-dice-su-pedido.md) (cambia en parte la 079) | vigente |
 | 190 | [Respuestas revisadas antes de salir: consultas y promesas vencidas pasan por el mismo revisor](190-respuestas-revisadas-fuera-de-la-cola.md) | vigente |
-| 191 | [El peldaño de la Mac: el mismo modelo abierto en la Mac, solo consultas y sin puertos](191-peldano-de-la-mac.md) | vigente |
+| 191 | [Lo alcanzado no se pierde: si Claudio por la API se corta, lo no subido va a su rama y al relevo](191-lo-alcanzado-no-se-pierde.md) | vigente |
+| 192 | [El peldaño de la Mac: el mismo modelo abierto en la Mac, solo consultas y sin puertos](192-peldano-de-la-mac.md) | vigente |

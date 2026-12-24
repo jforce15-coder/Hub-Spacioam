@@ -44,6 +44,6 @@ la Mac no escucha a nadie, solo pregunta; la llave nunca se ve; lo riesgoso pide
 - `.github/mac-ia-local.js` (la revisión, con dobles)
 - specs/2026-12-17-mac-ia-local/spec.md
 
-**Ampliada por la Decisión 191** (Peldaño de la Mac): el pack 90 instala Ollama con su modelo y el puente contesta las consultas de la ruta «mac-local».
+**Ampliada por la Decisión 192** (Peldaño de la Mac): el pack 90 instala Ollama con su modelo y el puente contesta las consultas de la ruta «mac-local».
 
 **Ampliada por la Decisión 164** (Red de dispositivos): la Mac puede hablar con el Hub por la Red de dispositivos (pack 04), firmada y cifrada, con su llave propia.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Pack 90 · Ollama y su modelo: el peldaño de la Mac en la tabla de rutas de la IA (ruta «mac-local»).
-# Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md)
+# Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md)
 # Juan dijo que sí (20-dic-2026: «tener el modelo Mac Mini en la Mac Mini»). Va al final porque se corre después del puente:
 #   bash instalar.sh --con 90
 # El modelo es el mismo de la IA local en la nube (instalar/nube-ia-local, pack 05): un solo modelo, el mismo proceso.

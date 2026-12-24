@@ -8,7 +8,7 @@
    4. El puente: sin modo «drive», solo «prueba» y «actuar»; la plantilla del agente de launchd está completa.
    5. La cola del Hub (escritorio.js), con dobles: secretos fuera, lo riesgoso pide el sí de Juan, «actuar» nunca se
       repite sola, los vencimientos, el tachado y las rutas (doPost con llave propia, robot solo «prueba», llaves).
-   6. El peldaño de la Mac (maclocal.js, Decisión 191), con dobles: apagado no espera, Mac dormida no espera, una consulta la toma
+   6. El peldaño de la Mac (maclocal.js, Decisión 192), con dobles: apagado no espera, Mac dormida no espera, una consulta la toma
       una sola Mac y solo ella la entrega, la entrega tarde no cuenta, topes de tamaño y de cola, solo consultas en la tabla de rutas,
       el cerebro de respaldo la llama, y el puente solo le pasa a Ollama lo que debe.
    node .github/mac-ia-local.js [raíz del repo] */
@@ -167,7 +167,7 @@ ok(e.cola.length <= 11 && tareas.length === idsCola.length, 'La cola guarda poca
 props.ESCRITORIO_LLAVE = 'b'.repeat(64);
 ok(mac('Mac A', 'tomar').error === 'llave incorrecta', 'Llave revocada (Juan guardó otra): la Mac vieja ya no toma nada');
 
-/* ── 6. El peldaño de la Mac (maclocal.js) con dobles. Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md) ── */
+/* ── 6. El peldaño de la Mac (maclocal.js) con dobles. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) ── */
 const IA = leer('apps-script/ia.js'), MAC = leer('apps-script/maclocal.js'), CAB = leer('apps-script/cerebroabierto.js');
 const p6 = {}, c6 = {}; let reloj = T0, alDormir = null;
 const g = { console: { log() {}, error() {} }, JSON, Math, Buffer,

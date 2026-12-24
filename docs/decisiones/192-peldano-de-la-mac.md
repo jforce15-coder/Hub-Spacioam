@@ -1,4 +1,4 @@
-# 191 · El peldaño de la Mac: el mismo modelo abierto en la Mac, solo consultas y sin puertos
+# 192 · El peldaño de la Mac: el mismo modelo abierto en la Mac, solo consultas y sin puertos
 **Estado:** vigente
 **Fecha:** 24-dic-2026 · **Quién decidió:** Juan (qué: «tener el modelo Mac Mini en la Mac Mini y aparte… un modelo en la nube y… en los dispositivos») · Claude (técnica: cómo)
 **Se apoya en:** la 085 (Kit de la Mac y Puente de escritorio), la 164 (Red de dispositivos), la 178 y la 185 (rutas de la IA y supervisores).

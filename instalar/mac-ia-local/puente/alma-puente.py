@@ -12,7 +12,7 @@ Con «red» en puente.json (lo deja «alma_red.py alta»), habla por la Red de d
 
 Con «modelo_local» en puente.json (lo deja el pack 90), además contesta las consultas de texto del peldaño de la Mac: un hilo
 aparte le pregunta al Hub con una espera larga (texto_tomar), se las pasa a Ollama en 127.0.0.1 y entrega lo que dijo
-(texto_entregar). El texto de una consulta nunca va al registro. Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md).
+(texto_entregar). El texto de una consulta nunca va al registro. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md).
 
 Reglas que este archivo no rompe:
   · La llave del puente vive solo en el Llavero (servicio com.spacioam.alma.puente); nunca va a un archivo ni al registro.
@@ -270,7 +270,7 @@ def canal(cfg):
     return lambda op, datos: hub(cfg, dict(base, op=op, **datos))
 
 
-# ── El peldaño de la Mac: consultas de texto para Ollama (Decisión 191) ──────────────────────────────────────────────
+# ── El peldaño de la Mac: consultas de texto para Ollama (Decisión 192) ──────────────────────────────────────────────
 def ollama_vivo():
     try:
         with urllib.request.urlopen(OLLAMA + "/api/version", timeout=3) as r:

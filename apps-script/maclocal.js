@@ -4,7 +4,7 @@
    la Mac de IA local. La Mac no abre puertos (Decisión 085): su puente le pregunta al Hub. Para que una consulta no espere los 20 s
    del puente de escritorio, la pregunta de texto es una espera larga: el puente pregunta «texto_tomar» y el Hub le contesta en cuanto
    hay una consulta (o a los 20 s, sin nada). Lo que va y vuelve tiene la forma de los modelos abiertos (iaAbiertoCuerpo_ y
-   iaAbiertoRespuesta_, ia.js): un solo traductor para la nube y la Mac. Decisión 191 (docs/decisiones/191-peldano-de-la-mac.md)
+   iaAbiertoRespuesta_, ia.js): un solo traductor para la nube y la Mac. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md)
 
    Reglas que este archivo no deja romper:
    · Solo consultas (datos 'consulta' en la tabla): nada de huéspedes, envíos ni pagos. Lo que viaja ya pasó por iaCuerpoLimpio_.

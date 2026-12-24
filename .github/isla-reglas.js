@@ -291,5 +291,14 @@ if (fs.existsSync(SW)) {
   ok(/var mudos = S\.el\.getAttribute\("data-ve"\) !== "los4";/.test(ISLA) && /volar\(u, i, p, dentro \? 0\.3 : 1, mudos \? 0 :[^;]*, mudos\);/.test(ISLA), '11 · sin verse (texto o tapada), Los 4 no vuelan: van directo');
 }
 
+/* 12 · los botones de la tarjeta que baja miden al menos 44 pt (lo que pide Apple para un dedo), se hunden al tocarlos y,
+   con reducir movimiento, sin transición (ronda del Equipo Isla, 24-dic-2026) */
+{
+  const bt = ISLA.match(/\.isla4 \.i4-tar \.bts button \{[^}]*\}/);
+  const alto = bt && bt[0].match(/min-height: (\d+)px/);
+  ok(alto && +alto[1] >= 44, '12 · los botones de la tarjeta miden al menos 44 px de alto (hoy: ' + (alto ? alto[1] : '?') + ')');
+  ok(/\.isla4 \.i4-tar \.bts button:active:not\(:disabled\) \{ transform: scale\(\.9\d\); \}/.test(ISLA) && /prefers-reduced-motion: reduce\) \{[^}]*\.isla4 \.i4-tar \.bts button,/.test(ISLA), '12 · se hunden un poco al tocarlos y, con reducir movimiento, sin transición');
+}
+
 if (fallo) process.exit(1);
 console.log('La isla (Los 4 y Alma): todo bien');

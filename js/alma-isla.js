@@ -181,7 +181,10 @@
     ".isla4 .i4-tar .ficha small { display: block; font-weight: 500; color: var(--sa-aviso-suave, #5E5857); } .isla4 .i4-tar .ficha .fi { width: 26px; height: 32px; border-radius: 5px; background: #fff; display: grid; place-items: center; font: 700 7.5px var(--i4-sis); color: #B3553E; box-shadow: 0 0 0 .5px rgba(0,0,0,.12); }",
     ".isla4 .i4-tar .prog4 { display: flex; gap: 4px; margin-top: 10px; } .isla4 .i4-tar .prog4 i { flex: 1; height: 3.5px; border-radius: 2px; background: rgba(47,46,46,.12); overflow: hidden; }",
     ".isla4 .i4-tar .prog4 i b { display: block; height: 100%; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }",
-    ".isla4 .i4-tar .bts { display: flex; gap: 8px; margin-top: 11px; } .isla4 .i4-tar .bts button { flex: 1; min-height: 40px; border: 0; border-radius: 20px; background: #EFEBE6; color: #1D1C1C; font: 700 13.5px var(--i4-sis); cursor: pointer; }",
+    ".isla4 .i4-tar .bts { display: flex; gap: 8px; margin-top: 11px; } .isla4 .i4-tar .bts button { flex: 1; min-height: 44px; border: 0; border-radius: 22px; background: #EFEBE6; color: #1D1C1C; font: 700 13.5px var(--i4-sis); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform calc(var(--i4-t) * .35) var(--i4-sale); }",
+    /* los botones de la tarjeta: 44 pt como pide Apple para un dedo, y se hunden un poco al tocarlos (ronda del Equipo Isla,
+       24-dic-2026; lo revisa .github/isla-reglas.js, 12) */
+    ".isla4 .i4-tar .bts button:active:not(:disabled) { transform: scale(.97); }",
     ".isla4 .i4-tar .bts button.si { background: #E9826A; color: #1B0F0B; } .isla4 .i4-tar .bts button:disabled { opacity: .5; }",
     ".isla4 .i4-tar .nota { margin: 8px 0 0; font: 500 12px/1.3 var(--i4-sis); color: var(--sa-aviso-pide, #A8432E); }",
     "@media (prefers-color-scheme: dark) { .isla4 .i4-tar .bts button { background: #3A3735; color: #F3EEE9; }",
@@ -239,7 +242,7 @@
     ".isla4:not([data-ve=\"texto\"]) .i4-ln:not(.oye), .isla4:not([data-ve=\"texto\"]) .i4-adj { opacity: 0; transition-delay: 0s; }",
     ".isla4 { opacity: 1; transition: opacity calc(var(--i4-t) * .3) ease; } .isla4[data-ve=\"nada\"] { opacity: 0; pointer-events: none; } .isla4[data-ve=\"nada\"] * { pointer-events: none !important; }",
     "@media (prefers-reduced-motion: reduce) { .isla4 { transition: none !important; } }",
-    "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f, .isla4 .i4-u, .isla4 .i4-tar, .isla4 .i4-ln, .isla4 .i4-adj, .isla4 .i4-roca { transition: none !important; } .isla4 .i4-a, .isla4 .aro, .isla4 .pt.vivo, .isla4 .i4-oye { animation: none !important; } }"
+    "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f, .isla4 .i4-u, .isla4 .i4-tar, .isla4 .i4-tar .bts button, .isla4 .i4-ln, .isla4 .i4-adj, .isla4 .i4-roca { transition: none !important; } .isla4 .i4-a, .isla4 .aro, .isla4 .pt.vivo, .isla4 .i4-oye { animation: none !important; } }"
   ].join("\n");
 
   function armar() {

@@ -72,7 +72,8 @@
     var cab = $('vivo-txt'); if (cab) cab.textContent = t;
     if (w.AlmaIsla && AlmaIsla.estado) {
       try {
-        if (activo()) AlmaIsla.estado({ id: ISLA_ID, quien: 'Jam Studio', texto: t, color: '#FF4D3D', tocar: function () { verEscenario(!V.viendo); } });
+        /* sigue: algo en vivo que la persona empezó se queda a la vista. Decisión 198 (docs/decisiones/198-los-4-primero.md) */
+        if (activo()) AlmaIsla.estado({ id: ISLA_ID, quien: 'Jam Studio', corto: 'En vivo', sigue: true, texto: t, color: '#FF4D3D', tocar: function () { verEscenario(!V.viendo); } });
         else if (AlmaIsla.estadoDe && AlmaIsla.estadoDe() === ISLA_ID) AlmaIsla.quitar(ISLA_ID);
       } catch (e) {}
     }

@@ -37,6 +37,10 @@
      navegador) con un pulso de luz (brilloAviso) y un golpe háptico en la app ({ accion: "isla", golpe }). La guardia (vuelve)
      la devuelve a la barrita si algo se corta. Con «reducir movimiento», cambia de tamaño suave, sin rebote ni pulso.
      Decisión 069 (docs/decisiones/069-isla-simulada.md)
+   · Los 4 primero : en reposo se ven Los 4; lo que pide algo entra con una
+     palabra unos 10 s y queda en S.pend, el número junto a Los 4 (.i4-num), que abre la tarjeta con el texto completo. El
+     avance de los pedidos (estado con avance) no escribe nada: enciende a quien de Los 4 lo lleva.
+     Decisión 198 (docs/decisiones/198-los-4-primero.md)
    Lo pinta alma/inicio.html desde barraPintar (Los 4 en la barra): AlmaIsla.pintar(píldora, herramientas) dice si la isla
    está activa; si lo está, la barra de la app deja de pintar los puntitos. El movimiento es CSS (transiciones y las mismas
    animaciones de carácter de la barra: c4-pasitos, c4-carrito, c4-picada, c4-pendulo, c4-siesta) y, al viajar, el vuelo
@@ -58,7 +62,9 @@
        miran llegar lo que traen (archivar) antes de que salga la línea */
     tapada: false, mira: false,
     /* busca: el Coordinador fue a buscar un pedido a la órbita (AlmaIsla.buscar; Decisión 128): pintar no lo devuelve a casa */
-    busca: null };
+    busca: null,
+    /* Los 4 primero (Decisión 198): pend, lo que pide algo y no se ha resuelto; avance, { rol: «mueve» | «atorado» } */
+    pend: [], avance: {}, dicho: "" };
 
   function ms(x) { try { var k = w.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return x * (k > 0.2 && k < 6 ? k : 1 / 0.6); } catch (e) { return x / 0.6; } }
   function despues(f, t) { var id = setTimeout(f, t); S.t.push(id); return id; }
@@ -230,6 +236,11 @@
     /* lo que se toca no se achica: la zona del toque (AlmaIslaReglas.fila().toque), de 44 pt o más de alto */
     ".isla4 .i4-toque { position: fixed; display: none; z-index: 5; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }",
     ".isla4.fila:not(.avisa) .i4-toque { display: block; }",
+    /* EL NÚMERO junto a Los 4 (Decisión 198): lo que pide algo y sigue sin resolverse; se va con el texto y con «nada» */
+    ".isla4 .i4-num { position: fixed; z-index: 6; display: grid; place-items: center; cursor: pointer; opacity: 1; transition: opacity calc(var(--i4-t) * .5) ease; -webkit-tap-highlight-color: transparent; }",
+    ".isla4 .i4-num[hidden] { display: none; } .isla4[data-ve=\"texto\"] .i4-num { opacity: 0; pointer-events: none; transition: none; } .isla4 .i4-num:focus-visible { outline: 2px solid #E9826A; border-radius: 12px; }",
+    ".isla4 .i4-num b { position: absolute; box-sizing: border-box; border-radius: 9px; background: #E9826A; color: #1B0F0B; font: 700 11px/16px var(--i4-sis); text-align: center; padding: 0 3px; }",
+    ".isla4 .i4-tar .t1 .de { margin-left: auto; font: 500 11.5px var(--i4-sis); color: var(--sa-aviso-suave, #5E5857); } .isla4 .i4-tar .t1 .de + small { margin-left: 8px; }",
     /* O LOS 4 O EL TEXTO (Decisión 142, docs/decisiones/142-o-los-4-o-el-texto.md): data-ve lo pone verQue con
        AlmaIslaReglas.queSeVe. Con un aviso, Los 4 se van al instante (sin su escalón: antes el último seguía a la vista
        cuando ya salía la línea); el texto y la roca solo se ven con «texto». Tapada por una pantalla de la app, nada. */
@@ -250,7 +261,7 @@
        Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md) */
     e.innerHTML = '<div class="i4-f" role="button" tabindex="-1" data-al-paso="agua"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
       ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
-      '<div class="i4-toque" role="button" aria-label="Los 4 Fantásticos"></div><div class="i4-tar sa-aviso" role="dialog" aria-modal="false" data-al-paso="blando"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
+      '<div class="i4-toque" role="button" aria-label="Los 4 Fantásticos"></div><div class="i4-num" role="button" tabindex="0" hidden><b></b></div><div class="i4-tar sa-aviso" role="dialog" aria-modal="false" data-al-paso="blando"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
     e.querySelector(".i4-mini").innerHTML = ROLES.map(function (r) { return '<i style="--c:' + col(r) + '"></i>'; }).join("");
     try { e.style.setProperty("--i4-tam", String(REG.LOS4.tamano)); e.style.setProperty("--i4-halo", String(REG.LOS4.halo)); } catch (x) {}   // Decisión 062 (16-dic-2026)
     d.body.appendChild(e); S.el = e;
@@ -269,8 +280,10 @@
     f.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
     f.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tocar(); } });
     e.querySelector(".i4-toque").addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
+    var nu = e.querySelector(".i4-num"), nuevo = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (S.abierta) cerrarTarjeta(); else abrirPend(0); };
+    nu.addEventListener("click", nuevo); nu.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") nuevo(ev); });
     e.querySelector(".i4-tar").addEventListener("click", function (ev) { ev.stopPropagation(); boton(ev.target.closest ? ev.target.closest("[data-b]") : null); });
-    d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target) && !e.querySelector(".i4-toque").contains(ev.target)) cerrarTarjeta(); }, true);
+    d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target) && !e.querySelector(".i4-toque").contains(ev.target) && !nu.contains(ev.target)) cerrarTarjeta(); }, true);
     /* al irse: la hora a la vista y nada tapado (si la página vuelve del caché, empieza destapada y a la vista: verQue) */
     w.addEventListener("pagehide", function () { S.tapada = false; verQue(); horaSoltar(); });
     /* El inicio vivo de alma-app (#434, InicioVivoReglas): al dejarlo estacionado detrás de otra página manda «alma:estacionado»
@@ -461,7 +474,7 @@
     });
     S.el.classList.toggle("crece", grande);
     horaPoner();   // AlmaIslaReglas.horaVisible (Decisión 142): la fila pasa por donde iOS pone la señal y la batería (Decisión 087)   // la fila no llega a la hora: cuelga hacia abajo   // la isla grande del iPhone llega a la hora de iOS
-    esperar();
+    numeroPoner(fi); esperar();   // el número junto a Los 4 (Decisión 198)
   }
   /* la Espera viva: solo los que descansan en su casa (apagados, libres, durmiendo o que terminaron; no adentro de la isla
      con un aviso ni trabajando). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
@@ -543,15 +556,28 @@
     f.tabIndex = 0; f.setAttribute("aria-label", (oye ? "Alma te escucha" : "Alma está contigo" + (a.texto ? ": " + a.texto : "")) + ". Toca para traerla");
     return fo;
   }
+  /* El texto entero o su palabra, nunca un texto cortado (Decisión 198): lo que pide algo va siempre con su palabra; lo
+     demás, entero si cabe (REG.cabe) y si no, su palabra. */
   function llenarLinea(a) {
     if (a.alma) return llenarAlma(a);
+    a.corta = false;
+    if (!pendiente(a)) { var fo = llenarTexto(a); if (fo.adjunto || REG.cabe(S.ap, S.medida)) return fo; if (!a.corto && palabraCabe(a.quien)) a.corto = a.quien; }
+    a.corta = true; return llenarTexto(a);
+  }
+  function palabraCabe(q) { return !!q && q.length <= 12; }
+  function llenarTexto(a) {
     var roca = $q(".i4-roca"); if (roca) roca.hidden = true;
     var ln = $q(".i4-ln"), ap = S.ap, I = ap.isla, nom = icono(a) + (a.quien ? "<b>" + esc(a.quien) + "</b>" : "");
     var der = a.etiqueta ? "<em>" + esc(a.etiqueta) + "</em>" : '<span class="tx">' + esc(a.texto) + "</span>";
     ln.className = "i4-ln " + claseDe(a);
     if (a.color) ln.style.setProperty("--c", a.color); else ln.style.removeProperty("--c");
     var cam = ap.tipo === "iphone" && !ap.virtual;   // con la cámara en medio (la isla de verdad); la virtual y la simulada libre no
-    if (cam) {
+    if (a.corta) {
+      var pal = "<b>" + esc(REG.palabra(a)) + "</b>";
+      ln.innerHTML = cam ? '<span class="i4-iz">' + icono(a) + '</span><span class="i4-de">' + pal + "</span>" : ap.muesca ? pal : icono(a) + pal;
+      ln.style.gap = "5px"; ln.style.width = "max-content"; if (cam) ln.querySelector(".i4-de").style.width = "max-content";
+      S.medida = { linea: (cam ? ln.querySelector(".i4-de") : ln).getBoundingClientRect().width };
+    } else if (cam) {
       ln.innerHTML = '<span class="i4-iz">' + nom + '</span><span class="i4-de"><span>' + der + "</span></span>";
       var iz = ln.querySelector(".i4-iz"), de = ln.querySelector(".i4-de");
       iz.style.width = de.style.width = "max-content";   // medir sin tope
@@ -563,7 +589,14 @@
     }
     var fo = REG.forma(a, ap, S.medida);
     /* el texto, dentro de la forma: en el iPhone a los dos lados de la isla de verdad (nunca encima de ella) */
-    if (cam) {
+    if (a.corta && cam) {
+      var iz3 = ln.querySelector(".i4-iz"), de3 = ln.querySelector(".i4-de");
+      iz3.style.left = "0px"; iz3.style.width = (I.x - fo.x - 6) + "px"; iz3.style.height = I.h + "px"; iz3.style.overflow = "visible";
+      de3.style.left = (fo.tx - fo.x) + "px"; de3.style.height = I.h + "px";
+      ln.style.left = "0px"; ln.style.width = fo.w + "px"; ln.style.height = I.h + "px";
+    } else if (a.corta && fo.tx != null) {
+      ln.style.left = (fo.tx - fo.x) + "px"; ln.style.height = I.h + "px"; ln.style.justifyContent = "flex-start";
+    } else if (cam) {
       var ix = I.x - fo.x, lado = Math.max(0, ix - REG.PEGADO - REG.AIRE);
       var iz2 = ln.querySelector(".i4-iz"), de2 = ln.querySelector(".i4-de");
       iz2.style.left = REG.AIRE + "px"; iz2.style.width = lado + "px"; iz2.style.height = I.h + "px";
@@ -599,7 +632,7 @@
       S.desde = Date.now(); pulso(a, "aviso"); guardia(ms(1000));   // el pulso, el golpe y la guardia (Decisión 069)
       /* Alma llegó a la isla: sa-nav esconde la roca que viajó hasta aquí cuando esta ya se ve (nunca dos, nunca ninguna) */
       if (a.alma) despues(function () { try { w.dispatchEvent(new CustomEvent("alma-isla-lleno", { detail: { id: a.id } })); } catch (x) {} }, ms(450));
-      if (!a.fijo && !S.abierta) despues(function () { recoger(a); }, ms(3200));
+      if (!REG.seQueda(a) && !S.abierta) despues(function () { recoger(a); }, ms(pendiente(a) ? REG.ENTRA.ms : 3200));   // Decisión 198: la palabra sale y queda el número
     }, ms(260));
   }
   function recoger(a, pronto) {
@@ -622,9 +655,59 @@
     if (S.actual || S.abierta || !S.ap || S.tapada) return;   // tapada: el aviso espera en la cola (Decisión 142)
     var a = S.cola.shift() || S.estado; if (a) { S.el.hidden = false; marcar(); mostrar(a); }
   }
+  /* ── Lo que pide algo: entra con su palabra y queda en el número (Decisión 198) ── */
+  function pendiente(a) { return !!a && !!a.fijo && !REG.seQueda(a); }
+  /* La hora del último que entró pasa de una carga del inicio a la otra (solo la hora: nada de lo que dice). */
+  function ultima(t) { try { if (t) w.localStorage.setItem("isla_entro", String(t)); return Number(w.localStorage.getItem("isla_entro")) || 0; } catch (e) { if (t) S.entro = t; return S.entro || 0; } }
+  /* true: que entre ahora; false: solo suma al número */
+  function anotarPend(a) {
+    var r = REG.llega(S.pend, a, ultima(), Date.now()); S.pend = r.lista;
+    if (S.actual && S.actual.id === a.id && S.actual !== a) { S.actual = a; if (S.el.classList.contains("lleno")) ponerForma(llenarLinea(a)); }
+    if (r.entra) ultima(Date.now());
+    numeroPoner(); return r.entra;
+  }
+  function soltarPend(id) { var n = S.pend.length; S.pend = S.pend.filter(function (x) { return x.id !== id; }); if (S.pend.length !== n) numeroPoner(); return S.pend.length !== n; }
+  function numeroPoner(fi) {
+    var nu = $q(".i4-num"); if (!nu) return;
+    var n = REG.numero(S.pend), p = n && REG.numeroEn(S.ap, fi === undefined ? filaAhora() : fi); nu.hidden = !p; if (!p) return;
+    var b = nu.firstChild, zona = p.toque, ancho = Math.max(p.d, n.length * 7 + 6); b.textContent = n;
+    nu.style.left = zona.x.toFixed(1) + "px"; nu.style.top = zona.y.toFixed(1) + "px"; nu.style.width = zona.w.toFixed(1) + "px"; nu.style.height = p.toque.h.toFixed(1) + "px";
+    b.style.left = (p.x - p.d / 2 - zona.x).toFixed(1) + "px"; b.style.top = (p.y - p.d / 2 - zona.y).toFixed(1) + "px"; b.style.width = ancho + "px";
+    nu.setAttribute("aria-label", (n === "1" ? "1 cosa espera" : n + " cosas esperan") + " por ti. Toca para verla");
+  }
+  /* La forma media: la tarjeta con el texto completo. Si es lo único y trae su propia tarjeta (tocar sin detalle), esa. */
+  function abrirPend(i) {
+    var a = S.pend[i] || S.pend[0]; if (!a) return;
+    if (a.de === "cuatro") { abrirTarjeta(a.rol, a); return; }
+    if (a.tocar && !a.detalle && S.pend.length < 2) { try { a.tocar(); } catch (e) {} return; }
+    abrirOtra(a);
+  }
+  /* «1 de 3» y «Siguiente»: lo que falta por ver, desde la misma tarjeta */
+  function lugarPend(a) { for (var i = 0; i < S.pend.length; i++) if (a && S.pend[i].id === a.id) return i; return -1; }
+  function cuentaDe(a) { var i = lugarPend(a); return i < 0 || S.pend.length < 2 ? "" : '<span class="de">' + (i + 1) + " de " + S.pend.length + "</span>"; }
+  function otraDe(a) { var i = lugarPend(a); return i < 0 || S.pend.length < 2 ? "" : '<button type="button" data-b="otra" data-i="' + ((i + 1) % S.pend.length) + '">Siguiente</button>'; }
+  /* El avance de los pedidos: { rol: «mueve» | «atorado» } se ve en Los 4 (REG.conAvance), sin texto */
+  function estadoEn(r) { var a = agente(r); return REG.conAvance(on() ? (ESTADO[a.estado] ? a.estado : "libre") : "apagado", S.avance[r]); }
+  function avanzar(x) {
+    var av = {}; (x.avance || []).forEach(function (y) { if (y && ROLES.indexOf(y.rol) >= 0 && av[y.rol] !== "mueve") av[y.rol] = y.atorado ? "atorado" : "mueve"; });
+    S.avance = av; S.dicho = String(x.dicho || "").slice(0, 240); vestir(); esperar();
+  }
+  function vestir() {
+    var dichos = [];
+    ROLES.forEach(function (r) {
+      var a = agente(r), u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
+      var e = estadoEn(r);
+      if (u.getAttribute("data-e") !== e) u.setAttribute("data-e", e);
+      if (!u.querySelector("svg")) u.querySelector(".i4-a").innerHTML = chispa(r);
+      u.toggleAttribute("data-toca", on() && REG.pide(a));   // «te toca a ti»: su aro late también sin aviso (Decisión 087)
+      dichos.push(NOMBRE[r] + ": " + REG.estadoCorto(a, on()));   // su estado en palabras: lo lee VoiceOver (Decisión 087)
+    });
+    var tq = $q(".i4-toque"); if (tq) tq.setAttribute("aria-label", "Los 4 Fantásticos. " + dichos.join(". ") + (S.dicho ? ". " + S.dicho : ""));
+  }
   function encolar(lista) {
     lista.forEach(function (a) {
       if (S.respondido[a.rol] && a.tipo === "pide") return;
+      if (pendiente(a) && !anotarPend(a)) return;
       if (a.tipo === "paso") {
         if (S.actual || S.cola.length || Date.now() - S.ultimoPaso < ms(20000)) return;
         S.ultimoPaso = Date.now();
@@ -632,8 +715,7 @@
       if (S.cola.some(function (x) { return x.id === a.id; }) || (S.actual && S.actual.id === a.id)) return;
       S.cola.push(a);
     });
-    S.cola.sort(function (x, y) { return (y.tipo === "pide" || y.fijo) - (x.tipo === "pide" || x.fijo); });
-    if (S.cola.length > 4) S.cola.length = 4;
+    S.cola.sort(function (x, y) { return (!!y.urgente - !!x.urgente) || ((y.tipo === "pide" || y.fijo) - (x.tipo === "pide" || x.fijo)); });
     /* el estado fijo («En vivo») deja pasar a los avisos y vuelve cuando terminan */
     if (S.cola.length && S.actual && S.actual === S.estado && !S.abierta) { recoger(S.actual, true); return; }
     siguiente();
@@ -642,11 +724,13 @@
   /* ── La tarjeta (al tocar el aviso) ── */
   function tocar() {
     if (S.abierta) { cerrarTarjeta(); return; }
+    if (pendiente(S.actual)) { abrirPend(lugarPend(S.actual)); return; }   // la palabra → el texto completo (Decisión 198)
     if (S.actual && typeof S.actual.tocar === "function") { try { S.actual.tocar(); } catch (e) {} return; }   // Alma en la isla: la trae de vuelta grande
     if (S.actual && S.actual.de !== "cuatro") { abrirOtra(S.actual); return; }
     /* Juan, 17-dic-2026: «al hacer clic en ellos debería llevarnos a la pantalla donde [está] lo que están trabajando».
        Con la fila y sin aviso, tocar a Los 4 abre sus pestañas (Sesiones de los 4, con el pedido de ahora). Decisión 077 */
     if (!S.actual && filaAhora() && typeof S.h.sesiones === "function") { try { S.h.sesiones(1); } catch (e) {} return; }
+    if (!S.actual && S.pend.length) { abrirPend(0); return; }
     var r = S.actual ? S.actual.rol : null;
     if (!r && on()) {   // sin aviso (iPad): el que más importa ahora
       var ag = (S.v.agentes || []).filter(function (x) { return x.estado !== "libre"; });
@@ -663,12 +747,12 @@
     var t = $q(".i4-tar"), a = agente(r), et = etiquetaDe(a), x = aviso && aviso.rol === r ? aviso.adjunto : REG.adjuntoDe(a.adjunto);
     S.abierta = r; limpiarT();
     var pide = REG.pide(a) && a.espera === "aprobacion";
-    var html = '<div class="t1"><span class="ch">' + chispa(r) + "</span>" + esc(NOMBRE[r]) + ' <em class="' + et.c + '">' + esc(et.t) + "</em>" + (a.progreso ? "<small>" + Math.round(a.progreso) + " %</small>" : "") + "</div>" +
-      '<p class="i4-que">' + esc(a.paso || (aviso && aviso.texto) || (pide ? "Necesita tu sí para seguir." : "Sin paso por ahora.")) + "</p>";
+    var html = '<div class="t1"><span class="ch">' + chispa(r) + "</span>" + esc(NOMBRE[r]) + ' <em class="' + et.c + '">' + esc(et.t) + "</em>" + cuentaDe(aviso) + (a.progreso ? "<small>" + Math.round(a.progreso) + " %</small>" : "") + "</div>" +
+      '<p class="i4-que">' + esc((aviso && aviso.tipo === "apagados" && aviso.texto) || a.paso || (aviso && aviso.texto) || (pide ? "Necesita tu sí para seguir." : "Sin paso por ahora.")) + "</p>";
     html += htmlAdjunto(x);
     html += '<div class="prog4">' + ROLES.map(function (q) { return '<i style="--c:' + col(q) + ";--p:" + (Math.max(0, Math.min(100, Number(agente(q).progreso) || 0)) / 100).toFixed(2) + '"><b></b></i>'; }).join("") + "</div>";
-    html += pide ? '<div class="bts"><button type="button" class="si" data-b="si" disabled>Sí</button><button type="button" data-b="no">No</button></div>'
-      : '<div class="bts"><button type="button" data-b="ver">Ver sus pestañas</button><button type="button" data-b="cerrar">Cerrar</button></div>';
+    html += pide ? '<div class="bts"><button type="button" class="si" data-b="si" disabled>Sí</button><button type="button" data-b="no">No</button>' + otraDe(aviso) + "</div>"
+      : '<div class="bts"><button type="button" data-b="ver">Ver sus pestañas</button>' + (otraDe(aviso) || '<button type="button" data-b="cerrar">Cerrar</button>') + "</div>";
     t.innerHTML = html; t.className = "i4-tar sa-aviso" + (pide ? " pide" : "");
     ponerTarjeta(t, NOMBRE[r] + " " + et.t);
     if (pide) {
@@ -691,10 +775,10 @@
   function abrirOtra(a) {
     var t = $q(".i4-tar"), tj = a.tarjeta || {};
     S.abierta = "aviso:" + a.id; S.abiertaAviso = a; limpiarT();
-    var html = '<div class="t1"' + (a.color ? ' style="--c:' + a.color + '"' : "") + ">" + icono(a) + esc(tj.titulo || a.quien) + (a.etiqueta ? ' <em class="otro">' + esc(a.etiqueta) + "</em>" : "") + "</div>" +
+    var html = '<div class="t1"' + (a.color ? ' style="--c:' + a.color + '"' : "") + ">" + icono(a) + esc(tj.titulo || a.quien) + (a.etiqueta ? ' <em class="otro">' + esc(a.etiqueta) + "</em>" : "") + cuentaDe(a) + "</div>" +
       '<p class="i4-que">' + esc(tj.texto || a.texto) + "</p>" + htmlAdjunto(a.adjunto);
-    var bs = a.botones && a.botones.length ? a.botones : [{ texto: "Cerrar", valor: "", principal: false, cerrar: true }];
-    html += '<div class="bts">' + bs.map(function (b, i) { return '<button type="button"' + (b.principal ? ' class="si"' : "") + ' data-b="' + (b.cerrar ? "cerrar" : "r" + i) + '">' + esc(b.texto) + "</button>"; }).join("") + "</div>";
+    var bs = a.botones && a.botones.length ? a.botones : (a.tocar && pendiente(a) ? [{ texto: a.detalle || "Abrir", principal: true, abre: true }] : []).concat(otraDe(a) ? [] : [{ texto: "Cerrar", valor: "", principal: false, cerrar: true }]);
+    html += '<div class="bts">' + bs.map(function (b, i) { return '<button type="button"' + (b.principal ? ' class="si"' : "") + ' data-b="' + (b.cerrar ? "cerrar" : b.abre ? "abre" : "r" + i) + '">' + esc(b.texto) + "</button>"; }).join("") + otraDe(a) + "</div>";
     t.innerHTML = html; t.className = "i4-tar sa-aviso";
     ponerTarjeta(t, (a.quien || "Alma") + (a.etiqueta ? " " + a.etiqueta : ""));
   }
@@ -715,12 +799,14 @@
     var t = $q(".i4-tar"); if (!S.abierta) return;
     S.abierta = null; S.abiertaAviso = null; if (t) t.classList.remove("ve"); if (S.el) S.el.classList.remove("abierta"); sonar("isla-cierra");
     if (sinSeguir) return;
-    if (S.actual && !S.actual.fijo) recoger(S.actual); else despues(siguiente, ms(600));
+    if (S.actual && !REG.seQueda(S.actual)) recoger(S.actual); else despues(siguiente, ms(600));
   }
   function boton(b) {
     if (!b) return;
     var q = b.getAttribute("data-b"), r = S.abierta;
     if (q === "cerrar") return cerrarTarjeta();
+    if (q === "otra") { var i = Number(b.getAttribute("data-i")) || 0; S.abierta = null; S.abiertaAviso = null; var s = S.pend[i]; if (s && s.de === "cuatro") abrirTarjeta(s.rol, s); else if (s) abrirOtra(s); return; }
+    if (q === "abre") { var av = S.abiertaAviso; cerrarTarjeta(); try { if (av && av.tocar) av.tocar(); } catch (e) {} return; }
     if (q === "ver") { cerrarTarjeta(); try { if (S.h.sesiones) S.h.sesiones(); } catch (e) {} return; }
     if (/^r\d$/.test(q) && S.abiertaAviso) return responder(S.abiertaAviso, S.abiertaAviso.botones[Number(q.slice(1))]);
     if (q === "si" || q === "no") {
@@ -728,7 +814,7 @@
       hub("sesiones", { op: "permiso", rol: r, si: q === "si", de: q === "si" ? ($q('.i4-tar [data-b="si"]').getAttribute("data-de") || "") : "" }).then(function (j) {
         if (j && j.ok) {
           if (q === "si") sonar("clave");   // el sí que aprueba ya llegó al Hub: botón clave (piedra)
-          S.respondido[r] = true;
+          S.respondido[r] = true; S.pend = S.pend.filter(function (x) { return !(x.de === "cuatro" && x.rol === r); }); numeroPoner();
           if (S.actual && S.actual.rol === r) S.actual.fijo = false;
           cerrarTarjeta();
           try { if (S.h.cargar) S.h.cargar(false); } catch (e) {}
@@ -752,7 +838,7 @@
         return;
       }
       if (a === S.estado) { cerrarTarjeta(); return; }   // el estado sigue hasta que quien lo puso lo quite
-      a.fijo = false; cerrarTarjeta();
+      soltarPend(a.id); a.fijo = false; cerrarTarjeta();   // resuelto: sale del número
     });
   }
   /* la entrada de todos: el aviso en su forma única (REG.avisoDe) y su respuesta */
@@ -766,11 +852,13 @@
   }
   function quitar(id) {
     id = String(id || ""); if (!id) return false;
+    if (S.avanceId === id) { S.avanceId = ""; avanzar({}); return true; }
+    var deP = soltarPend(id);
     S.cola = S.cola.filter(function (x) { return x.id !== id; });
     var era = S.estado && S.estado.id === id; if (era) S.estado = null;
     var a = S.actual && S.actual.id === id ? S.actual : null;
     if (a) { a.fijo = false; if (S.abiertaAviso === a) cerrarTarjeta(true); recoger(a); }
-    return !!(era || a);
+    return !!(era || a || deP);
   }
   function hub(accion, extra) {
     var dd = w.ALMA && w.ALMA.destino ? w.ALMA.destino() : null, ses = null;
@@ -793,7 +881,7 @@
     S.fila = !!(v && v.ok);   // Decisión 077: con Los 4 a la vista, la isla los lleva adentro (si cabe: REG.fila)
     if (!v || !v.ok) {
       /* sin Los 4: se van sus avisos; los de los demás (y el estado) siguen */
-      S.v = null; S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; });
+      S.v = null; S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; }); S.pend = S.pend.filter(function (x) { return x.de !== "cuatro"; });
       S.trabajaba = false; S.termino = null; reposo();
       if (S.actual && S.actual.de === "cuatro") { limpiarT(); S.actual = null; cerrarTarjeta(true); S.el.classList.remove("avisa", "lleno"); verQue(); ponerForma(REG.forma(null, ap)); horaPoner(); despues(siguiente, ms(300)); }
       sentar(false, false);
@@ -812,24 +900,20 @@
     S.el.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
     S.el.style.setProperty("--c4-r", (ms(1000) / 1000).toFixed(3));
     S.el.classList.toggle("llena", !on());
-    var dichos = [];
-    ROLES.forEach(function (r) {
-      var a = agente(r), u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
-      var e = on() ? (ESTADO[a.estado] ? a.estado : "libre") : "apagado";
-      if (u.getAttribute("data-e") !== e) u.setAttribute("data-e", e);
-      if (!u.querySelector("svg")) u.querySelector(".i4-a").innerHTML = chispa(r);
-      u.toggleAttribute("data-toca", on() && REG.pide(a));   // «te toca a ti»: su aro late también sin aviso (Decisión 087)
-      dichos.push(NOMBRE[r] + ": " + REG.estadoCorto(a, on()));   // su estado en palabras: lo lee VoiceOver (Decisión 087)
-    });
-    var tq = $q(".i4-toque"); if (tq) tq.setAttribute("aria-label", "Los 4 Fantásticos. " + dichos.join(". "));
+    vestir();
     esperar();
     Object.keys(S.respondido).forEach(function (r) { if (!REG.pide(agente(r))) delete S.respondido[r]; });
+    /* lo que ya se resolvió sale del número (Decisión 198) */
+    S.pend = S.pend.filter(function (x) { return x.de !== "cuatro" || (x.tipo === "apagados" ? !on() : on() && REG.pide(agente(x.rol)) && agente(x.rol).espera === x.espera); });
+    S.cola = S.cola.filter(function (x) { return x.de !== "cuatro" || x.tipo !== "pide" || lugarPend(x) >= 0; });
+    numeroPoner();
     /* lo que esperaba a Juan y ya no espera: la isla se recoge sola */
     if (S.actual && S.actual.de === "cuatro" && S.actual.fijo && !REG.pide(agente(S.actual.rol))) { S.actual.fijo = false; if (!S.abierta) recoger(S.actual); }
     if (!on()) { S.cola = S.cola.filter(function (x) { return x.de !== "cuatro" || x.tipo === "apagados"; }); if (S.actual && S.actual.de === "cuatro" && S.actual.tipo !== "apagados" && !S.abierta) recoger(S.actual); }   // «apagados con pendientes» se queda; Decisión 104 (docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md)
     else { S.cola = S.cola.filter(function (x) { return x.tipo !== "apagados"; }); if (S.actual && S.actual.tipo === "apagados" && !S.abierta) { S.actual.fijo = false; recoger(S.actual); } }   // encendidos: ya retoman, el aviso se va
     if (!S.actual) { ponerForma(reposoForma()); sentar(false, !antes); var f = $q(".i4-f"); f.tabIndex = ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos"); }
-    encolar(REG.avisosDe(antes, v).map(function (a) { a.de = "cuatro"; a.quien = NOMBRE[a.rol]; return a; }));
+    /* solo entra lo que pide algo: el paso, el «terminó» y el «se trabó» los cuentan Los 4 con su movimiento y su aro (Decisión 198) */
+    encolar(REG.avisosDe(antes, v).filter(function (a) { return a.fijo; }).map(function (a) { a.de = "cuatro"; a.quien = NOMBRE[a.rol]; return a; }));
     return true;
   }
 
@@ -861,11 +945,16 @@
       if (S.cola.some(function (y) { return y.id === a.id; }) || (S.actual && S.actual.id === a.id)) return a.id;
       S.el.hidden = false; marcar(); encolar([a]); return a.id;
     },
-    /* el estado fijo que se queda mientras dure («● En vivo · 3 escuchan»); el mismo id lo cambia en su lugar; null lo quita */
+    /* un estado, tres casos (Decisión 198); el mismo id lo cambia en su lugar; null lo quita:
+         · Alma misma o algo en vivo (sigue: «● En vivo»): se queda a la vista mientras dure.
+         · avance: [{ rol, atorado }]: no escribe nada; enciende a Los 4 (dicho: lo mismo en palabras, para VoiceOver).
+         · lo demás pide algo: su palabra unos 10 s y al número junto a Los 4, hasta que quien lo puso lo quite. */
     estado: function (x) {
       if (x == null) return S.estado ? quitar(S.estado.id) : false;
       if (!aparato()) return false; armar();
+      if (x.avance) { S.avanceId = String(x.id || "avance"); avanzar(x); return S.avanceId; }
       var a = deOtro(Object.assign({}, x, { fijo: true })); if (!a) return false;
+      if (!REG.seQueda(a)) { S.el.hidden = false; marcar(); encolar([a]); return a.id; }
       var antes = S.estado; S.estado = a; S.el.hidden = false; marcar();
       if (antes && S.actual === antes) {
         if (antes.id === a.id) { S.actual = a; if (S.abiertaAviso === antes) S.abiertaAviso = a; ponerForma(llenarLinea(a)); verQue(); sentar(S.el.getAttribute("data-ve") === "texto", false); }   // de escucha a acompaña: Los 4 y la hora también

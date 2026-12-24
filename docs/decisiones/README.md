@@ -230,3 +230,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 194 | [IA local más rápida: un modelo chico adelanta y el grande corrige, y solo se usa si se midió que gana](194-ia-local-mas-rapida.md) | vigente |
 | 195 | [Al instante: la foto borrosa, la última pantalla, tocar sin esperar y subir mientras escribes](195-al-instante.md) | vigente |
 | 196 | [Una solicitud todavía no es una reserva: Alma no le escribe](196-una-solicitud-no-se-contesta.md) | vigente |
+| 198 | [La isla es de Los 4: lo que pide algo entra con una palabra y queda en un número](198-los-4-primero.md) (cambia en parte la 058, 100, 104, 108 y 154) | vigente |

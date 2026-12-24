@@ -1514,7 +1514,7 @@ jobs:
       - name: Una pieza por cosa - Los 4 se dibujan con una sola pieza en todas las pantallas (SAPiezas.los4, sus 6 estados y la escala común) y la roca entra a la escala sin cambiar su dibujo; nadie copia su punto (dobles)
         # 18-dic-2026 (Decisión 136): «Los mismos Cuatro Fantásticos que vemos en el navegador, en el área de fotos, en la isla, en el Centro de mando: exactamente los mismos en todas las pantallas».
         run: node .github/piezas.js
-      - name: Progreso de cada pedido - una sola función da la etapa desde el registro y GitHub, Los 4 son los puntos de la línea, Fijar en la Isla rota y se quita solo a la hora de completado (dobles)
+      - name: Progreso de cada pedido - una sola función da la etapa desde el registro y GitHub, Los 4 son los puntos de la línea, Fijar en la Isla se cuenta con Los 4 (sin texto) y se quita solo a la hora de completado (dobles)
         # 17-dic-2026 (Decisión 100; Juan eligió B · Línea de tiempo): «que los reemplacemos por los círculos de Los Cuatro Fantásticos… cada proceso debe tener un botoncito para fijar algo en la Isla».
         run: node .github/progreso.js apps-script
       - name: Resumen de la isla - dos veces al dia (8 y 18 de su zona), callado, como mucho 4 renglones con su boton, nunca vacio ni en Descanso, y lo urgente no lo espera (dobles)

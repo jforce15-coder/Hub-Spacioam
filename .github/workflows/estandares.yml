@@ -1021,6 +1021,9 @@ jobs:
       - name: Botón de Inicio - la misma casita, arriba a la izquierda, en todas las páginas de Alma
         # Juan, 24-dic-2026: «deberíamos tener siempre un botón para regresar a la pantalla de inicio […] el mismo botón en todas las páginas».
         run: node .github/boton-inicio.js
+      - name: Modelos 3D - el formato se valida, la lista de piezas se junta y la vista no carga librerías ni dibuja en bucle (dobles)
+        # Juan, 24-dic-2026: «Hub › Proyectos: modelos 3D», de las fotos de referencia a la lista de piezas y la vista 3D.
+        run: node .github/modelo3d.js
       - name: Centro de mando › Reportes - proyecto › tema, los de Ajustes adentro, para siempre, recurrentes que arma Alma y solo el principal (dobles)
         # Juan, 7-dic-2026: «una nueva pestaña que se llame reportes […] clasificados por proyecto y su tema».
         run: node .github/reportes.js .

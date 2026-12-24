@@ -241,12 +241,12 @@
 <div class="msg-flot" id="msgflot" role="status"></div>
 
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/sa-copia.js?v=2026-12-22-elegir"></script>
-<script src="../js/sa-nav.js?v=2026-12-23-sonidos"></script>
-<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
+<script src="../js/sa-copia.js?v=2026-12-24-al-instante"></script>
+<script src="../js/sa-nav.js?v=2026-12-24-al-instante"></script>
+<script src="../js/alma-client.js?v=2026-12-24-al-instante"></script>
 <script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
-<script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
+<script src="../js/sa-fotos.js?v=2026-12-24-al-instante"></script>
 <script>
 (function () {
   "use strict";
@@ -617,7 +617,7 @@
     if (p.razon) q.appendChild(el("span", "", p.razon)).style.cssText = "font-size:11.5px;color:#8A8580"; f.appendChild(q);
     var sc = el("div"); sc.appendChild(el("h3", "", "Carpeta"));
     var s = el("select"); s.setAttribute("aria-label", "Carpeta"); CARPETAS.slice(1).forEach(function (c) { var o = el("option", "", c[1]); o.value = c[0]; if (p.carpeta === c[0]) o.selected = true; s.appendChild(o); });
-    s.onchange = function () { api({ op: "carpeta", convs: p.convs.map(function (c) { return c.conv_id; }), carpeta: s.value }).then(function (r) { if (r && r.ok) { p.carpeta = s.value; aviso("Movida a " + CARPETA_N[s.value]); cargar(true); } else aviso(falla(r, "No se pudo")); }); };
+    s.onchange = function () { var a = p.carpeta, v = s.value; toque(p, { op: "carpeta", convs: p.convs.map(function (c) { return c.conv_id; }), carpeta: v }, { carpeta: v }, "Movida a " + CARPETA_N[v], function () { s.value = a; }); };
     sc.appendChild(s); if (p.carpeta_mano) sc.appendChild(el("div", "", "La moviste a mano. Alma la había puesto en " + (CARPETA_N[p.carpeta_auto] || "Otros") + ".")).style.cssText = "font-size:11px;color:#8A8580;margin-top:4px"; f.appendChild(sc);
     var cn = el("div"); cn.appendChild(el("h3", "", "Canales de esta persona"));
     p.convs.forEach(function (c) {
@@ -664,19 +664,30 @@
     [["En 1 hora", new Date(Date.now() + 36e5)], ["Esta tarde (5 pm)", tarde], ["Mañana 9 am", man], ["Ya no posponer", "quitar"]].forEach(function (o) {
       if (!o[1]) return; if (o[1] === "quitar" && p.estado !== "pospuesto") return;
       var b = el("button", "it", o[0]); b.type = "button";
-      b.onclick = function () { api({ op: "posponer", convs: p.convs.map(function (x) { return x.conv_id; }), hasta: o[1] === "quitar" ? "" : o[1].toISOString() }).then(function (r) { if (r && r.ok) { aviso(o[1] === "quitar" ? "Vuelve a la bandeja" : "Vuelve sola " + o[0].toLowerCase()); h.remove(); cargar(true); } else aviso(falla(r, "No se pudo")); }); };
+      b.onclick = function () {
+        var q = o[1] === "quitar", hasta = q ? "" : o[1].toISOString(); h.remove();
+        toque(p, { op: "posponer", convs: p.convs.map(function (x) { return x.conv_id; }), hasta: hasta }, q ? { estado: "nuevo", pospuesto_hasta: "" } : { estado: "pospuesto", pospuesto_hasta: hasta, carril: "espera" }, q ? "Vuelve a la bandeja" : "Vuelve sola " + o[0].toLowerCase());
+      };
       c.appendChild(b);
     });
     var x = el("button", "btn claro", "Cancelar"); x.type = "button"; x.style.marginTop = "10px"; x.onclick = function () { h.remove(); }; c.appendChild(x);
     h.onclick = function (e) { if (e.target === h) h.remove(); };
     document.body.appendChild(h);
   }
+  /* Tocar sin esperar (ALMA.toque; Decisión 195 (docs/decisiones/195-al-instante.md)): la persona cambia en el acto (nuevo: lo que
+     cambia en ella) y el Hub lo confirma por detrás; si dice que no o no hay señal, vuelve como estaba y lo dice. Es de una
+     conversación: nunca se guarda en el teléfono. Los mensajes (mandar) no van por aquí: esperan al servidor. */
+  function toque(p, b, nuevo, dicho, alVolver) {
+    var antes = {}; Object.keys(nuevo).forEach(function (k) { antes[k] = p[k]; p[k] = nuevo[k]; });
+    var cuenta = { toca: "te_tocan", alma: "alma_lleva", espera: "esperando", listo: "listo" }, mueve = function (de, a) { if (de === a) return; if (cuenta[de]) D.resumen[cuenta[de]] = Math.max(0, D.resumen[cuenta[de]] - 1); if (cuenta[a]) D.resumen[cuenta[a]]++; };
+    var R0 = D; if (nuevo.carril) mueve(antes.carril, nuevo.carril);
+    aviso(dicho); pintar();
+    ALMA.toque("bandeja", b, { listo: function () { cargar(true); },
+      volver: function (e) { D.personas.concat([p]).forEach(function (x) { if (x.id === p.id) Object.keys(antes).forEach(function (k) { x[k] = antes[k]; }); }); if (nuevo.carril && D === R0) mueve(nuevo.carril, antes.carril); if (alVolver) alVolver(); pintar(); aviso(falla({ error: e }, "No se pudo")); } });
+  }
   function resolver(p, b) {
-    b.disabled = true; var abrirla = p.estado === "resuelto";
-    api({ op: "resolver", convs: p.convs.map(function (c) { return c.conv_id; }), estado: abrirla ? "abierta" : "resuelta" }).then(function (r) {
-      b.disabled = false; if (!r || !r.ok) { aviso(falla(r, "No se pudo")); return; }
-      aviso(abrirla ? "Reabierta" : "Resuelta"); p.estado = abrirla ? "nuevo" : "resuelto"; if (esTel()) cerrarTelHilo(); cargar(true);
-    }, function () { b.disabled = false; aviso("Sin conexión"); });
+    var abrirla = p.estado === "resuelto"; if (esTel()) cerrarTelHilo();
+    toque(p, { op: "resolver", convs: p.convs.map(function (c) { return c.conv_id; }), estado: abrirla ? "abierta" : "resuelta" }, abrirla ? { estado: "nuevo", carril: "toca" } : { estado: "resuelto", carril: "listo" }, abrirla ? "Reabierta" : "Resuelta");
   }
 
   /* ═══ C · iPhone ═══ */

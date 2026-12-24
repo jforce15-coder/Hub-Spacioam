@@ -25,7 +25,9 @@ function adjCarpeta_() {
   return f;
 }
 
-/* Sube un adjunto (base64) y devuelve { ok, id, nombre, mime, tipo }. Todavía no se manda a nadie. */
+/* Sube un adjunto (base64) y devuelve { ok, id, nombre, mime, tipo }. Todavía no se manda a nadie: se sube al elegirlo, mientras
+   escribes, y queda PRIVADO; el enlace se abre solo al mandarlo (adjPublicar_). Si lo quitas antes, se bota (adjDescartar_).
+   Decisión 195 (docs/decisiones/195-al-instante.md) */
 function adjSubir_(ses, b) {
   var mime = String(b.mime || '').split(';')[0].toLowerCase(); if (mime === 'audio/x-m4a') mime = 'audio/mp4';   // la nota de voz del iPhone
   if (!ADJ_MIME_[mime]) return { ok: false, error: ADJ_TIPOS_TXT_ };
@@ -34,9 +36,34 @@ function adjSubir_(ses, b) {
   var nombre = String(b.nombre || '').replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim().slice(0, 80) || ('adjunto-' + Date.now() + (mime === 'application/pdf' ? '.pdf' : '.jpg'));
   var blob = Utilities.newBlob(Utilities.base64Decode(data), mime, nombre);
   var f = adjCarpeta_().createFile(blob);
-  try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('adjSubir_ compartir: ' + e); }
   try { f.setDescription('Subido desde el Hub por ' + String((ses && ses.email) || 'el equipo') + ' · ' + new Date().toISOString()); } catch (e) {}
   return { ok: true, id: f.getId(), nombre: nombre, mime: mime, tipo: ADJ_MIME_[mime] };
+}
+
+/* Al mandarlo: el archivo pasa a «cualquiera con el enlace» (lo que recibe el huésped) y queda marcado como enviado.
+   La ÚNICA que abre el enlace de lo que se sube con el «+». false si Drive no dejó. */
+var ADJ_ENVIADO_ = ' · enviado ';
+function adjPublicar_(items) {
+  return (items || []).every(function (x) {
+    if (!x || !x.archivo) return true;
+    try { x.archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('adjPublicar_: ' + e); return false; }
+    try { var d = String(x.archivo.getDescription() || ''); if (d.indexOf(ADJ_ENVIADO_) < 0) x.archivo.setDescription(d + ADJ_ENVIADO_ + new Date().toISOString()); } catch (e) {}
+    return true;
+  });
+}
+/* La ✕ antes de mandar { id }: a la papelera SOLO esa subida, si es de esta persona, de las últimas 24 h y no se mandó. */
+function adjDescartar_(ses, b) {
+  if (!ses || !ses.email) return { ok: false, error: 'session' };
+  var id = String((b && b.id) || ''); if (!/^[\w-]{20,}$/.test(id)) return { ok: false, error: 'Adjunto inválido.' };
+  return subidaBotar_(id, adjCarpeta_().getId(), 'Subido desde el Hub por ' + String(ses.email) + ' · ');
+}
+/* Bota una subida sin mandar: está en esa carpeta, su descripción empieza por «de» (quién la subió), es de hoy y no se envió. */
+function subidaBotar_(id, carpeta, de) {
+  var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, error: 'Ya no está.' }; }
+  var dentro = false, ps = f.getParents(); while (ps.hasNext()) if (ps.next().getId() === carpeta) dentro = true;
+  var d = String(f.getDescription() || '');
+  if (!dentro || d.indexOf(de) !== 0 || d.indexOf(ADJ_ENVIADO_) >= 0 || Date.now() - f.getDateCreated().getTime() > 86400000) return { ok: false, error: 'Esa subida no se puede botar.' };
+  f.setTrashed(true); return { ok: true };
 }
 
 /* Los adjuntos que llegan con el mensaje: solo ids de archivos de la carpeta de adjuntos (máximo 3). */
@@ -60,6 +87,7 @@ function adjLeer_(lista) {
 function adjEnviarHosp_(resId, texto, items) {
   if (String(resId).indexOf('inq:') === 0) return { code: 422, error: 'En una consulta Hospitable solo deja mandar texto. Las fotos van cuando la reserva esté aceptada.' };
   if (items.some(function (x) { return x.tipo !== 'foto'; })) return { code: 422, error: 'Por Airbnb o Booking solo se pueden mandar fotos, no PDF, documentos ni audios. Esos van por WhatsApp.' };
+  if (!adjPublicar_(items)) return { code: 500, error: 'No pude preparar las fotos en el Drive. Intenta de nuevo.' };   // el enlace se abre solo aquí, al mandar
   var r = hosp_('post', '/reservations/' + resId + '/messages', { body: String(texto || '').trim() || '📷', images: items.map(function (x) { return x.url; }) });
   if (r.code === 422) r.error = 'Hospitable no aceptó las fotos (Airbnb no deja mandarlas si la reserva aún no está aceptada).';
   return r;
@@ -74,6 +102,7 @@ function adjEnviarWa_(numero, texto, items, convId, autor) {
   if (!abierta) return { ok: false, error: 'Pasaron más de 24 h desde su último mensaje: WhatsApp no deja mandar fotos ni archivos hasta que te escriba. Manda solo el texto.' };
   var sal = salidaHuesped_(String(texto || '').trim()); if (!sal.ok) return salidaHuespedBloqueo_(sal.motivo, String(convId || 'wa:' + wa), texto);   // sin razonamiento interno (salidahuesped.js)
   texto = acortarEnTexto_(sal.texto, 'whatsapp');   // los enlaces largos salen cortos (enlaces.js)
+  adjPublicar_(items);   // el enlace que guarda la hoja y pinta el chat; a WhatsApp el archivo se sube directo
   var idWa = '';
   for (var i = 0; i < items.length; i++) {
     var x = items[i], blob = x.archivo.getBlob();

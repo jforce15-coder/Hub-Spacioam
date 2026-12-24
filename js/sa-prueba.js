@@ -2021,8 +2021,9 @@
     var l = c.noLlego(); if (!l.length || d.querySelector(".sap-nollego") || d.querySelector(".sap.on")) return;
     var x = l[l.length - 1], a = el("div", "sa-aviso sap-nollego"); a.setAttribute("role", "alert");
     a.style.cssText = "position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2147482990;max-width:420px;margin:0 auto;padding:14px 16px;border-radius:18px;font:15px/1.35 Montserrat,system-ui,sans-serif;display:grid;gap:10px";
-    a.appendChild(el("b", "", "No llegó tu elección"));
-    a.appendChild(el("div", "", (x.titulo ? "En «" + x.titulo + "»" : "En una prueba") + (x.opcion ? " elegiste " + (x.opcion === OTRA ? "tu versión" : x.opcion) : "") + ", pero no se pudo guardar." + (x.error ? " " + x.error : "")));
+    var toque = !!x.action && x.action !== "pruebaElegir";   // un toque de otra pantalla (ALMA.toque): su nombre, sin «elegiste»
+    a.appendChild(el("b", "", toque ? "No se guardó" : "No llegó tu elección"));
+    a.appendChild(el("div", "", toque ? (x.titulo ? "«" + x.titulo + "» quedó como estaba." : "Algo que tocaste quedó como estaba.") + (x.error ? " " + x.error : "") : (x.titulo ? "En «" + x.titulo + "»" : "En una prueba") + (x.opcion ? " elegiste " + (x.opcion === OTRA ? "tu versión" : x.opcion) : "") + ", pero no se pudo guardar." + (x.error ? " " + x.error : "")));
     var fila = el("div"); fila.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
     var ya = el("button", "", "Cerrar"), ir = el("button", "", "Elegir otra vez"); ya.type = ir.type = "button";
     ya.style.cssText = "min-height:44px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:600 14px Montserrat,system-ui,sans-serif";

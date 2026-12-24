@@ -15,7 +15,7 @@
      estado, su hora y si ya la revisaste (el título, el proyecto y la línea son texto libre: rayas); de un mapa, sus números
      y, solo si es el publicado en el repo (alma/mapas.json, público), su título, su esfera y su resumen.
    API: SACopia.titulo(fuente, t) · SACopia.pend(r) · SACopia.noti(r) · SACopia.areas(r) · SACopia.vida(v) ·
-        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) · SACopia.progreso(r) ·
+        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) · SACopia.progreso(r) · SACopia.proyectos(r) ·
         SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
 (function (w) {
   "use strict";
@@ -172,6 +172,17 @@
           etapa: { k: f.k, t: f.t, rol: PG_ROLES[e.rol] ? e.rol : f.rol, quien: "", n: num(e.n), tono: clave(e.tono), frase: null, hecho: !!e.hecho } };
       }) };
   }
+  /* El registro de proyectos (alma/proyectos.html): los números de arriba y, de cada tarjeta, su tipo, quién espera y hace
+     cuántos días. El nombre, el contexto y las preguntas son texto libre: rayas y sin botón hasta lo fresco. */
+  var PY_TIPOS = { decidir: 1, revisar: 1, desbloquear: 1, probar: 1, informativo: 1, "en marcha": 1 };
+  var PY_CUENTAS = ["decidir", "probar", "desbloquear", "revisar", "informativo", "cerrados_semana", "te_esperan", "en_marcha"];
+  function proyectos(r) {
+    if (!r || !r.ok || !Array.isArray(r.tarjetas)) return null;
+    var c = {}; PY_CUENTAS.forEach(function (k) { c[k] = num((r.cuentas || {})[k]); });
+    return { ok: true, copia: true, cuentas: c, tarjetas: r.tarjetas.filter(function (p) { return p && PY_TIPOS[p.tipo]; }).slice(0, 40).map(function (p) {
+      return { tipo: p.tipo, dias: num(p.dias), nombre: null, copia: true };
+    }) };
+  }
   /* La única puerta para escribir y leer una copia en el teléfono. */
   var DIA = 864e5;
   function guardar(k, que, r) {
@@ -184,6 +195,6 @@
     if (!/^sa_foto:/.test(String(k || ""))) return null;
     try { var f = JSON.parse(w.localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < DIA && f.datos ? f : null; } catch (e) { return null; }
   }
-  var LISTA = { progreso: progreso, pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
-  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, progreso: progreso, guardar: guardar, leer: leer };
+  var LISTA = { proyectos: proyectos, progreso: progreso, pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
+  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, progreso: progreso, proyectos: proyectos, guardar: guardar, leer: leer };
 })(window);

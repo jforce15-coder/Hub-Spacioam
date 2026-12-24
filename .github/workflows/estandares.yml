@@ -1372,6 +1372,9 @@ jobs:
       - name: Lo guardado en la caché es idéntico entre dos huéspedes, la base general va primero y nada se pierde (dobles)
         # 23-dic-2026: la mitad de lo que lee el redactor se pagaba completo, porque iba detrás de la hora y el nivel.
         run: node .github/cache-prefijo.js apps-script
+      - name: En el chat, lo de este turno va en su mensaje y el historial se lee de la caché en el turno siguiente (dobles)
+        # 24-dic-2026 (#2002): lo del turno iba en el system, antes de la conversación, y el historial se escribía completo cada vez.
+        run: node .github/turno-al-mensaje.js apps-script
       - name: Modelos nuevos con interruptor por función, apagados de fábrica y sin nada que el modelo rechace (dobles)
         # 23-dic-2026: temperature, thinking apagado y obligar una herramienta dan error 400 en los modelos nuevos.
         run: node .github/modelo-nuevo.js apps-script

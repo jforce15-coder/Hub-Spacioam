@@ -468,6 +468,10 @@ jobs:
         # Línea de Guatemala (22-dic-2026): el número de quien llama por SIP se puede falsear. Decisión 171.
         run: node .github/linea-sin-confianza.js apps-script
 
+      - name: Número fijo, la revisión de «lista para la llamada de prueba» solo lee y no muestra números (dobles)
+        # Proyecto «Alma App › Número fijo: PBX con agente de IA» (24-dic-2026): robot voz_lineas con revisar.
+        run: node .github/numero-fijo.js apps-script
+
       - name: Puerta de los mensajes de Meta, solo entra lo que Meta firmó (dobles)
         # 23-dic-2026: el /exec aceptaba cualquier POST con forma de WhatsApp, Instagram o Messenger. Decisión 186.
         run: node .github/meta-puerta.js apps-script
@@ -998,6 +1002,9 @@ jobs:
       - name: Sin revisión no sale, ninguna respuesta de la cola a un huésped sale si el revisor falla; vuelve a la cola y avisa con el borrador (dobles)
         # 23-dic-2026: con el revisor caído, en VERDE la respuesta salía sin revisar (Decisión 177).
         run: node .github/sin-revision.js apps-script
+      - name: Respuestas revisadas antes de salir, consultas y promesas vencidas que Alma contesta sola pasan por el revisor; si no aprueba, no salen (dobles)
+        # 24-dic-2026: fuera de la cola, consultas y promesas vencidas salían sin que el revisor leyera el texto (Decisión 190).
+        run: node .github/fuera-revisado.js apps-script
       - name: Consultas atrasadas, sin mensaje doble, disculpa por la demora, piso y precio de la plataforma, promesas con dueño y cola_descartar (dobles)
         # 21-nov-2026: al reprocesar 4 consultas atrasadas un huésped recibió el mismo texto dos veces, nadie pidió disculpa,
         # no se dio el piso y una promesa de precio quedó sin dueño (casos anonimizados).

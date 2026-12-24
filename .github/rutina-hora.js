@@ -55,6 +55,7 @@ function caja(o) {
     preContexto_: id => (o.reservas || {})[id] || {},
     adminPorTel_: () => null,
     claude_: (modelo, max, sys, usr) => { llamadas.push(usr); return typeof o.modelo === 'function' ? o.modelo(usr) : JSON.stringify({ responder: true, mensaje: o.mensaje || BUENA, por_que: 'regla general' }); },
+    revisarFuera_: () => ({ ok: true }),   // el revisor aprueba: lo que pasa cuando no, lo prueba .github/fuera-revisado.js (Decisión 190)
     hubResponder_: (conv, texto, quien) => { enviados.push({ conv, texto, quien }); ctx.promesasCumplir_(conv, quien); return { ok: true }; },
     decFilas_: () => ({ filas: o.decisiones || [] }),
     decViva_: f => f.estado === 'abierta' || f.estado === 'elegida',

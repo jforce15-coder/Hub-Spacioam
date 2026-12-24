@@ -1088,6 +1088,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
     paso_(pKey, 'Consulta sin reserva · revisando disponibilidad y preparando la respuesta');
     try { r = convInq ? inquiryResponder_(convInq, grupo.map(f => s_(f.v[C.texto])).join('\n'), s_(lider.v[C.huesped]), ctrl, new Date(grupo[0].v[C.recibido]).getTime()) : null; } catch (e) { console.error('inquiryResponder_: ' + e); }
     if (r && r.esperar) return set_(sh, lider, { proximo: new Date(ahora.getTime() + 60000).toISOString(), nota: r.nota });
+    if (r && r.sinRevision) return reintentar_(sh, lider, r.nota);   // el revisor no contestó: no salió nada; se escribe y revisa de nuevo (Decisión 190)
     marcarTodos(r && r.estado ? r.estado : 'omitido', r ? r.nota : 'inquiry sin conversación');
     return log_({ resId: convInq, huesped: s_(lider.v[C.huesped]) || (r && r.huesped) || '', propiedad: (r && r.propiedad) || '', nivel: r && r.nivel ? r.nivel : 'INQUIRY', promesaAsegurada: !!(r && r.promesaAsegurada),
       razon: r ? r.razon : 'Consulta sin reserva', texto: grupo.map(f => f.v[C.texto]).join('\n'), modo: ctrl.modo }, r ? r.texto : '', r ? r.accion : 'revisar manualmente');
@@ -2467,6 +2468,21 @@ const REVISOR_TOPE_MS_ = 60000, SIN_REVISION_ = 'el revisor no contestó';
 function revisado_(ctx, texto) {
   const v = verificar_(ctx, texto);
   return { texto: texto, ok: v.ok, sinRevision: !!v.sinRevision, problema: v.ok ? (v.nota ? 'QA (no frena): ' + v.nota : '') : v.problema };
+}
+/* Lo que la IA le escribe a un huésped FUERA de la cola (consultas y promesas vencidas) pasa por el mismo revisor, con las
+   fuentes que tuvo quien lo escribió: si no aprueba, no sale y sigue el camino de siempre hacia una persona.
+   o: { texto, hilo (y todo lo que escribió alguien de fuera o un modelo: va como dato, dentro del JSON), ficha, conocimiento, avisos
+   (solo lo que arma el código o escribió el equipo: calendario, el automático, las políticas), checkin, checkout, nivel, confirmada,
+   propiedad, codigos }. Sin reserva confirmada, el número de apartamento, un código o el WiFi de la ficha frenan en el código, antes
+   del modelo: la ficha completa va al revisor y él no lo vería como dato inventado. → el mismo red de revisado_. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
+function revisarFuera_(o) {
+  o = o || {};
+  if (!o.confirmada && fugaSinConfirmar_({ tokensPrivados: tokensPrivados_(o.propiedad, o.ficha, '') }, o.texto)) return { texto: s_(o.texto), ok: false, sinRevision: false, problema: 'trae el número de apartamento, un código o el WiFi sin reserva confirmada' };
+  const ahora = ahora_(), ctx = { nivel: o.nivel || 'VERDE', reservaConfirmada: !!o.confirmada, hoy: Utilities.formatDate(ahora, CFG.TZ, 'yyyy-MM-dd'),
+    horaLocal: Utilities.formatDate(ahora, CFG.TZ, 'HH:mm'), checkin: s_(o.checkin).slice(0, 10), checkout: s_(o.checkout).slice(0, 10), formStatus: '?',
+    codigos: o.codigos || null, instrucciones: s_(o.avisos) + (o.confirmada ? '' : '\nRESERVA SIN CONFIRMAR: el número de apartamento, cualquier código, el WiFi o los pasos de acceso en el borrador son error de categoría 3.'), conocimiento: s_(o.conocimiento), momento: o.confirmada ? '' : 'consulta, todavía sin reserva',
+    propiedadInfo: s_(o.ficha) || '(ninguna)', hiloTexto: s_(o.hilo) };
+  return revisado_(ctx, s_(o.texto));
 }
 /* AUTO, con el borrador escrito y sin revisar: el turno vuelve a la cola (se escribe y se revisa de nuevo, con lo que haya
    escrito el huésped mientras tanto) y al tercer intento queda retenido con su borrador. El aviso a una persona lo da la red
@@ -4715,13 +4731,14 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
     '\n\nFICHA:\n' + ficha + '\n\nBASE DE CONOCIMIENTO:\n' + kb + '\n\nMENSAJE DEL HUÉSPED:\n' + pregunta, 0);
   let ev = null; try { ev = hor ? { hay_pregunta: true, puede_responder: true, pregunta: 'pide ' + (HORARIO_NOMBRE_[hor.tipo] || hor.tipo), respuesta: (!prog && !segInq ? horarioSaludo_(hor.idioma, base.huesped) + '\n\n' : '') + hor.texto, idioma: hor.idioma } : JSON.parse(String(evalTxt).match(/\{[\s\S]*\}/)[0]); } catch (e) { }
   if (!ev && typeof chicoSinIA_ === 'function') chicoSinIA_();   // contestó algo que no se entiende: igual que si no contestara
+  let ia = !hor && !!ev;   // lo escribió el modelo: pasa por el revisor antes de salir (Decisión 190)
   const previo = segInq;
   /* Quiere reservar: nunca queda como «sin pregunta»; se responde cómo reservar (solo, o al final de la respuesta). Con un
      pedido de horario no: «para confirmar, toca Reservar» sonaría a que el horario pedido quedó aceptado. */
   if (!hor && inqQuiereReservar_(pregunta)) {
     const idR = inqIdiomaReservar_(ev && ev.idioma || inf.idioma, pregunta);
     if (ev && ev.hay_pregunta && ev.puede_responder && s_(ev.respuesta).trim()) ev.respuesta = s_(ev.respuesta).trim() + '\n\n' + inqComoReservar_(inf.plataforma, idR, false);
-    else ev = { hay_pregunta: true, puede_responder: true, pregunta: 'quiere reservar', respuesta: inqComoReservar_(inf.plataforma, idR, true), idioma: idR };
+    else { ev = { hay_pregunta: true, puede_responder: true, pregunta: 'quiere reservar', respuesta: inqComoReservar_(inf.plataforma, idR, true), idioma: idR }; ia = false; }
   }
   const preaprobar = (previo || esBooking) ? '' : ' · PRE-APROBAR a mano: el automático "Inquiry" no apareció en ' + Math.round(esperaMs / 60000) + ' min';
   if ((!ev || !ev.hay_pregunta) && previo) return Object.assign(base, { estado: 'omitido', nota: 'inquiry: seguimiento sin pregunta', nivel: 'VERDE', razon: 'Solo confirmó o agradeció · el automático ya se había enviado', accion: 'sin cambios' });
@@ -4740,12 +4757,18 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   const pa = promesaAsegurar_({ resId: 'inq:' + inf.uuid, huesped: base.huesped, propiedad: base.propiedad, texto: pregunta }, s_(ev.respuesta));
   if (!textoEnviable_(pa.texto)) return Object.assign(base, { estado: 'omitido', nota: 'inquiry: promesa sin dueño', nivel: 'AMARILLO', razon: 'La respuesta solo prometía algo y la promesa no quedó registrada: ' + s_(ev.pregunta).slice(0, 140), accion: 'revisar manualmente' });
   ev.respuesta = pa.texto; base.promesaAsegurada = true;
+  /* Las fuentes que tuvo quien escribió: las mismas ve el revisor (inqRevisar_). Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
+  const fuentes = { ficha: ficha, kb: kb, hilo: (ctxHor.hiloGuest || []).concat([pregunta]).map(t => '[HUÉSPED] ' + s_(t).slice(0, 600)).join('\n---\n'),
+    avisos: occ.libre === true ? 'CALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.\n' : '' };
+  if (!ia) fuentes.hilo += '\n---\n[RESPUESTA FIJA DEL CÓDIGO, puede traer el nombre que dio la persona] ' + s_(ev.respuesta).slice(0, 1500);   // como dato, dentro del JSON
   if (prog) {
     let nuevo = String(claude_(CFG.MODELO_REDACTOR, 1400, prompt_('INQUIRY_FUSIONAR'),
       'IDIOMA: ' + idioma + '\nPREGUNTA DEL HUÉSPED:\n' + pregunta + '\n\nRESPUESTA (de la ficha):\n' + ev.respuesta + '\n\nMENSAJE AUTOMÁTICO ORIGINAL:\n' + prog.texto, 0.3) || '').trim();
     if (!nuevo || nuevo.length < prog.texto.length * 0.6 || /SIN_RESPUESTA/.test(nuevo)) return Object.assign(base, { estado: 'omitido', nota: 'fusión inválida', nivel: 'AMARILLO', razon: 'No se pudo integrar la respuesta en el automático · sale tal cual; responde "' + s_(ev.pregunta).slice(0, 100) + '" a mano', accion: 'revisar manualmente' });
     try { const hc = horarioCuidar_(ctxHor, nuevo); if (hc.cambio) nuevo = hc.texto; } catch (e) { console.error('horarioCuidar_ fusión: ' + e); }   // la fusión tampoco confirma el horario (horarios.js)
     if (ctrl.modo === 'SOMBRA') return Object.assign(base, { estado: 'sombra', nota: 'inquiry: propuesta sin aplicar', nivel: 'VERDE', razon: 'SOMBRA · adaptaría el automático con: ' + s_(ev.pregunta), texto: nuevo, accion: 'SOMBRA · no aplicado' });
+    const rvF = inqRevisar_(inf, nuevo, Object.assign({}, fuentes, { avisos: fuentes.avisos + 'MENSAJE AUTOMÁTICO DE HOSPITABLE (lo escribió el equipo; sus datos valen):\n' + prog.texto }));
+    if (!rvF.ok) return inqFrenada_(base, rvF, ev, ' · el automático sale tal cual', pa);
     let p = hosp_('patch', '/scheduled-messages/' + prog.id, { body: nuevo, send_now: true });
     if (p.code < 300) { try { registrarEnvioInq_('inq:' + inf.uuid, nuevo); } catch (e) {} }
     if (p.code < 300) return Object.assign(base, { estado: 'respondido', nota: 'automático adaptado y enviado', nivel: 'VERDE', razon: 'Inquiry: respondió "' + s_(ev.pregunta).slice(0, 120) + '" dentro del automático de pre-aprobación', texto: nuevo, accion: 'ENVIADO · automático Inquiry adaptado por ALMA' });
@@ -4754,12 +4777,26 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   }
   /* Último recurso: respuesta normal + el equipo pre-aprueba. */
   if (ctrl.modo === 'SOMBRA') return Object.assign(base, { estado: 'sombra', nota: 'inquiry sombra', nivel: 'AMARILLO', razon: 'SOMBRA · respondería normal: ' + s_(ev.pregunta) + preaprobar, texto: s_(ev.respuesta), accion: 'SOMBRA · no aplicado' });
+  if (ia) { const rv = inqRevisar_(inf, s_(ev.respuesta).trim(), fuentes); if (!rv.ok) return inqFrenada_(base, rv, ev, preaprobar, pa); }
   const env = hosp_('post', '/inquiries/' + inf.uuid + '/messages', { body: s_(ev.respuesta).trim() });
   const motivo = prog && !esBooking ? ' · PRE-APROBAR a mano: Hospitable no dejó editar el automático' : preaprobar;
   return Object.assign(base, env.code < 300
     ? { estado: 'respondido', nota: 'respuesta directa' + (motivo ? ' · falta pre-aprobar' : ''), nivel: motivo ? 'AMARILLO' : 'VERDE', razon: 'Inquiry: se respondió la pregunta con un mensaje normal' + motivo, texto: s_(ev.respuesta), accion: 'ENVIADO · respuesta a la consulta · falta pre-aprobar' }
     : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en el Centro de mando', nivel: 'AMARILLO', razon: 'La respuesta traía el análisis interno de Alma y no salió' + motivo, accion: 'RETENIDO (no enviado) · revisar manualmente' }
     : { estado: 'error', nota: 'Hospitable ' + env.code, nivel: 'AMARILLO', razon: 'No se pudo enviar la respuesta a la consulta' + motivo, accion: 'revisar manualmente' });
+}
+/* Lo que escribió la IA en una consulta, antes de salir: el revisor de la cola con las fuentes de quien escribió (revisarFuera_).
+   Una consulta nunca tiene la reserva confirmada: un código o el número de apartamento frenan. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
+function inqRevisar_(inf, texto, fuentes) {
+  return revisarFuera_({ texto: texto, hilo: fuentes.hilo, ficha: fuentes.ficha, conocimiento: fuentes.kb, avisos: fuentes.avisos, checkin: inf.checkin, checkout: inf.checkout, confirmada: false, propiedad: inf.propiedad });
+}
+/* No aprobó: no sale. Sin revisión, el turno vuelve a la cola (procesarTurno_ → reintentar_, y al tercero a una persona); con un
+   reparo, queda retenida con su borrador para una persona, como en la cola. La promesa que se registró para ese texto se anula: no se le
+   dijo nada al huésped (el reintento la vuelve a crear), como hace la cola cuando un envío no sale. */
+function inqFrenada_(base, rv, ev, extra, pa) {
+  if (pa && pa.promesa && !pa.promesa.repetida) { try { promesaAnular_(pa.promesa.id, 'la revisión no la dejó salir'); } catch (e) {} }
+  if (rv.sinRevision) return Object.assign(base, { sinRevision: true, nota: 'consulta sin revisión: ' + SIN_REVISION_ });
+  return Object.assign(base, { estado: 'borrador', nota: 'consulta retenida por QA', nivel: 'AMARILLO', razon: 'La revisión frenó la respuesta a «' + s_(ev.pregunta).slice(0, 100) + '»: ' + borradorFuera_(rv.problema, false) + (extra || ''), texto: rv.texto, accion: 'RETENIDO por QA (no enviado) · revisar manualmente' });
 }
 /* Consulta en fechas ya reservadas (21-nov-2026): se responde de una vez que están ocupadas, con alternativas libres del
    mismo edificio o zona. El automático de Hospitable (pre-aprueba y suele decir que se revisa) se cancela: pre-aprobar
@@ -4776,6 +4813,8 @@ function inqOcupada_(inf, base, prog, ci, co, occ, pregunta, ctrl) {
   let txt = String(claude_(CFG.MODELO_REDACTOR, 600, inqOcupadoPrompt_(), 'IDIOMA: ' + idioma + '\nNOMBRE: ' + (s_(inf.huesped || base.huesped).split(/\s+/)[0] || '') +
     '\n\nMENSAJE DE LA PERSONA:\n' + pregunta + '\n\nDISPONIBILIDAD:\n' + disp, 0.4) || '').trim();
   txt = inqSinPrivado_(inf.propiedad, '', txt);
+  /* Lo que escribió el modelo pasa por el revisor; si no aprueba (o no contesta), sale el texto fijo de abajo, que no escribe la IA. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
+  if (txt && ctrl.modo !== 'SOMBRA' && !inqRevisar_(inf, txt, { hilo: '[HUÉSPED] ' + s_(pregunta).slice(0, 1500), ficha: '', kb: '', avisos: 'CALENDARIO (revisado ahora): del ' + ci + ' al ' + co + ' las noches YA ESTÁN RESERVADAS en este apartamento.\nDISPONIBILIDAD (opciones libres, revisadas ahora):\n' + disp }).ok) txt = '';
   if (!txt || /SIN_RESPUESTA|revis(o|amos|ar[eé]|aremos)\s+(la\s+)?disponibilidad|check(ing)?\s+(the\s+)?availability/i.test(txt)) txt = idioma === 'es'
     ? 'Hola, te saluda Alma.\n\nGracias por escribirnos. Del ' + ci + ' al ' + co + ' ese apartamento ya está reservado, así que no está disponible en esas fechas.\n\n¿Tienes flexibilidad de fechas? Con gusto te ayudamos a encontrar otra opción.'
     : "Hi, this is Alma.\n\nThanks for reaching out. From " + ci + ' to ' + co + " this apartment is already booked, so it isn't available on those dates.\n\nAre your dates flexible? We'd be happy to help you find another option.";
@@ -6630,7 +6669,7 @@ function dsBotApi_(body) {
       case 'voz_turnos': return json_(vozTurnos_(body.eagerness));
       case 'voz_inicio': return json_(vozConfigInicio_(body.k));
       case 'voz_inicio_off': return json_(vozInicioOff_());
-      case 'voz_lineas': return json_(vozLineasRobot_(body));   // { agregar?, quitar? }: líneas donde el número de quien llama no identifica a nadie (vozlinea.js; Decisión 171)
+      case 'voz_lineas': return json_(vozLineasRobot_(body));   // { agregar?, quitar?, revisar?, anotar? } (revisar: ¿el número fijo está listo para la llamada de prueba?): líneas donde el número de quien llama no identifica a nadie (vozlinea.js; Decisión 171)
       case 'voz_conv': return json_(vozConv_(body.n, body.agente));
       case 'voz_transcript': return json_(vozTranscript_(body.id));
       case 'envio_fondo_prueba': return json_(envioFondoPrueba_(body));   // la guardia de envíos en segundo plano y en el «me encargo», contra una llamada real o textos de prueba, sin encolar ni enviar nada (envioconfirma.js)

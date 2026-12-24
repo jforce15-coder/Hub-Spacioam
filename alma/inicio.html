@@ -292,6 +292,15 @@
   #l-llaves .va.falta { color: #D9583A; }
   #l-llaves.cargando .va { opacity: .45; }
   #n-llave.error { color: #D9583A; }
+  /* Cada llave con su botón (Juan, 24-dic-2026): conseguirla en la página del servicio, pegarla y guardarla ahí mismo */
+  #l-llaves .ll-bot { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 2px; }
+  #l-llaves .ll-bot a, #l-llaves .ll-bot button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; box-sizing: border-box;
+    background: rgba(62,63,63,.06); background: var(--aj-toque, rgba(62,63,63,.06)); color: inherit; font: 600 14px Montserrat, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  #l-llaves .ll-bot .pri { background: #B5492F; color: #fff; }
+  #l-llaves .ll-bot button:disabled { opacity: .45; }
+  #l-llaves .ll-bot :focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
+  #l-llaves .ll-dice { flex: 1 0 100%; margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
+  #l-llaves .ll-dice.error { color: #D9583A; }
 
   /* ── Ajustes a pantalla completa (Juan, 17-nov-2026: «muy al estilo Apple, y lo de WhatsApp»). En el iPhone, una lista
      de grupos y cada uno abre su página (entra por la derecha y vuelve por la derecha); en el iPad (ancho ≥ 900 px), la
@@ -5447,7 +5456,9 @@ window.SAPulso = {
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var LL = { datos: null, guardando: false };
+  /* abierta: la fila con sus pasos a la vista; fue: la que se fue a conseguir a la página del servicio; dice: lo último que pasó en ella; nueva: la que se pegó sobre una que ya estaba y
+     espera el sí (solo en memoria, se suelta al minuto) */
+  var LL = { datos: null, guardando: false, abierta: "", fue: "", dice: null, nueva: null, reloj: 0 };
   function ses() { try { return window.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) { return null; } }
   function principal() {
     try { var s = ses(); if (!s) return false; var c = s.slice(0, s.lastIndexOf(".")).replace(/-/g, "+").replace(/_/g, "/");
@@ -5466,17 +5477,67 @@ window.SAPulso = {
   }
   function mostrar(on) { $("t-llaves").hidden = !on; $("g-llaves").hidden = !on; }
   function estado(l) { return l.guardada ? "guardada · termina en " + l.termina_en : "falta"; }
+  function boton(t, pri, hacer) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; if (pri) b.className = "pri"; b.disabled = LL.guardando; b.onclick = hacer; return b; }
+  function di(nombre, t, error) { LL.dice = { nombre: nombre, t: t, error: !!error }; pintar(); }
+  function soltar() { clearTimeout(LL.reloj); LL.nueva = null; }
+  function abrir(nombre) { soltar(); LL.dice = null; LL.abierta = nombre; pintar(); }
+  /* Pegar y guardar: el iPhone pregunta si deja pegar. Si no se puede leer lo copiado, queda el campo de abajo con esa llave elegida. */
+  function pegar(l) {
+    var aMano = function () { abrir(l.nombre); $("s-llave").value = l.nombre; nota("Pega aquí " + l.nombre + " y toca Guardar."); $("i-llave").focus(); };
+    if (!navigator.clipboard || !navigator.clipboard.readText) { aMano(); return; }
+    navigator.clipboard.readText().then(function (v) {
+      v = String(v || "").trim();
+      if (!v) { di(l.nombre, "No hay nada copiado. Copia la llave y vuelve a tocar aquí.", true); return; }
+      if (/\s/.test(v) || v.length > 512) { di(l.nombre, "Lo último que copiaste no es una llave. Cópiala y vuelve a tocar aquí.", true); return; }
+      poner(l, v);
+    }, aMano);
+  }
+  /* La única puerta para guardar una llave, pegada o escrita: encima de una que ya está, pregunta antes */
+  function poner(l, v) {
+    if (!l.guardada) { mandar(l.nombre, v); return; }
+    $("i-llave").value = ""; botonListo();
+    if (v.slice(-4) === l.termina_en) { di(l.nombre, "La que copiaste termina igual que la guardada. Copia la nueva.", true); return; }
+    soltar(); LL.dice = null; LL.nueva = { nombre: l.nombre, valor: v }; LL.reloj = setTimeout(function () { soltar(); pintar(); }, 60000); pintar();
+    var f = $("l-llaves").querySelector('[data-llave="' + l.nombre + '"]'); if (f) { f.scrollIntoView({ block: "center" }); f.querySelector(".ll-bot > *").focus({ preventScroll: true }); }
+  }
+  function acciones(l) {
+    var c = document.createElement("div"); c.className = "ll-bot";
+    if (l.interruptor) { c.appendChild(boton(l.encendido ? "Apagar" : "Encender", !l.encendido, function () { mandar(l.nombre, l.encendido ? "0" : "1"); })); return c; }
+    if (LL.nueva && LL.nueva.nombre === l.nombre) {
+      c.appendChild(boton("Cambiarla", true, function () { var v = LL.nueva.valor; soltar(); mandar(l.nombre, v); }));
+      c.appendChild(boton("Dejar la de antes", false, function () { abrir(""); })); return c;
+    }
+    var ab = LL.abierta === l.nombre;
+    if (l.guardada && !ab) { c.appendChild(boton("Cambiar", false, function () { abrir(l.nombre); })); return c; }
+    if (l.conseguir && /^https:\/\//.test(l.conseguir.url)) {
+      var a = document.createElement("a"); a.href = l.conseguir.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Conseguir la llave"; if (!ab || LL.fue !== l.nombre) a.className = "pri";
+      a.onclick = function () { LL.fue = l.nombre; setTimeout(function () { abrir(l.nombre); }, 0); }; c.appendChild(a);
+    }
+    c.appendChild(boton("Pegar y guardar", !l.conseguir || (ab && LL.fue === l.nombre), function () { pegar(l); }));
+    if (ab && l.guardada) c.appendChild(boton("Dejarla igual", false, function () { abrir(""); }));
+    return c;
+  }
   function pintar() {
     var L = (LL.datos && LL.datos.llaves) || [], lista = $("l-llaves"), sel = $("s-llave"), antes = sel.value;
+    var foco = lista.contains(document.activeElement) ? document.activeElement.closest(".fila").dataset.llave : "";
     lista.textContent = ""; sel.textContent = "";
     L.forEach(function (l) {
-      var f = document.createElement("div"); f.className = "fila";
+      var f = document.createElement("div"); f.className = "fila"; f.dataset.llave = l.nombre;
       var et = document.createElement("span"); et.className = "et"; et.textContent = l.nombre;
-      var va = document.createElement("span"); va.className = "va" + (l.guardada ? "" : " falta"); va.textContent = estado(l);
+      var va = document.createElement("span"); va.className = "va" + (l.guardada || l.interruptor ? "" : " falta"); va.textContent = l.interruptor ? (l.encendido ? "encendido" : "apagado") : estado(l);
       var sm = document.createElement("small"); sm.textContent = l.para + (l.guardada && l.guardada_el ? " · guardada el " + l.guardada_el : "");
-      f.appendChild(et); f.appendChild(va); f.appendChild(sm); lista.appendChild(f);
+      f.appendChild(et); f.appendChild(va); f.appendChild(sm);
+      var esta = LL.dice && LL.dice.nombre === l.nombre, nv = LL.nueva && LL.nueva.nombre === l.nombre;
+      if (nv || esta || (l.conseguir && (!l.guardada || LL.abierta === l.nombre))) {
+        var d = document.createElement("p"); d.className = "ll-dice" + (!nv && esta && LL.dice.error ? " error" : ""); if (nv || esta) d.setAttribute("role", "status");
+        d.textContent = nv ? "¿Cambio la que termina en " + l.termina_en + " por la que termina en " + LL.nueva.valor.slice(-4) + "?" : esta ? LL.dice.t : l.conseguir.pasos;
+        f.appendChild(d);
+      }
+      f.appendChild(acciones(l)); lista.appendChild(f);
+      if (l.interruptor) return;   // se enciende y se apaga en su fila
       var o = document.createElement("option"); o.value = l.nombre; o.textContent = l.nombre; sel.appendChild(o);
     });
+    if (foco) { var ff = lista.querySelector('[data-llave="' + foco + '"] .ll-bot > *'); if (ff) ff.focus({ preventScroll: true }); }   // al repintar, el foco sigue en su fila
     if (antes) sel.value = antes;
     $("f-llave-cual").hidden = L.length < 2;   // con una sola llave no hace falta elegir
     botonListo();
@@ -5494,16 +5555,24 @@ window.SAPulso = {
     });
   }
   function guardar() {
-    var i = $("i-llave"), v = i.value.trim(), L = (LL.datos && LL.datos.llaves) || [];
+    var v = $("i-llave").value.trim(), L = (LL.datos && LL.datos.llaves) || [];
     var nombre = L.length > 1 ? $("s-llave").value : (L[0] && L[0].nombre);
-    if (!v || !nombre || LL.guardando) return;
-    i.value = ""; LL.guardando = true; botonListo(); nota("Guardando…");
+    var l = L.filter(function (x) { return x.nombre === nombre; })[0]; if (v && l) poner(l, v);
+  }
+  function mandar(nombre, v) {
+    if (LL.guardando) return;
+    var i = $("i-llave"), L = (LL.datos && LL.datos.llaves) || [];
+    i.value = ""; LL.guardando = true; di(nombre, "Guardando…");
     hub("llaveGuardar", { nombre: nombre, valor: v }).then(function (r) {
       LL.guardando = false; v = "";
       if (r && r.ok) {
-        L.forEach(function (l) { if (l.nombre === r.nombre) { l.guardada = true; l.termina_en = r.termina_en; l.guardada_el = r.guardada_el; } });
-        pintar(); nota("Listo, quedó guardada " + r.nombre + " · termina en " + r.termina_en + ".");
-      } else { botonListo(); nota(r && r.error === "red" ? "Sin conexión: no se guardó. Vuelve a pegarla." : "No se guardó" + (r && r.error ? ": " + r.error : "."), true); }
+        var t = "";
+        L.forEach(function (l) { if (l.nombre !== r.nombre) return;
+          l.guardada = true; l.guardada_el = r.guardada_el;
+          if (l.interruptor) { l.encendido = r.termina_en === "1"; t = l.encendido ? "Listo, encendido." : "Listo, apagado."; }
+          else { l.termina_en = r.termina_en; t = "Listo, quedó guardada. Termina en " + r.termina_en + "."; } });
+        LL.abierta = LL.fue = ""; di(nombre, t); nota("Se guarda en el Hub. Nadie la vuelve a ver: aquí solo salen sus 4 últimas letras.");
+      } else { t = r && r.error === "red" ? "Sin conexión: no se guardó. Vuelve a intentarlo." : "No se guardó" + (r && r.error ? ": " + r.error : "."); di(nombre, t, true); nota(t, true); }
     });
   }
   $("i-llave").oninput = botonListo;

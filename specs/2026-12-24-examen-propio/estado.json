@@ -2,7 +2,7 @@
   "kit": "construir",
   "nombre": "examen-propio",
   "abierto": "2026-12-24",
-  "fase": "consejo",
+  "fase": "cierre",
   "hechas": {
     "recibir": "2026-12-24",
     "especificar": "2026-12-24",
@@ -10,9 +10,12 @@
     "planear": "2026-12-24",
     "tareas": "2026-12-24",
     "construir": "2026-12-24",
-    "converger": "2026-12-24"
+    "converger": "2026-12-24",
+    "consejo": "2026-12-24"
   },
   "veredicto": null,
-  "prs": [],
+  "prs": [
+    2182
+  ],
   "registro": "pjmy0k6rfa515"
 }

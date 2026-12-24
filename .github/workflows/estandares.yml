@@ -1529,6 +1529,9 @@ jobs:
       - name: Los 4 grandes y a la vista en la isla - adentro de lo negro, de al menos 32 pt en el iPhone y 40 en el iPad, con su estado, una sola capa por encima de toda barra y tocarlos abre sus pestañas
         # 17-dic-2026 (Decisión 077; Juan): «no se mira porque el fondo se mira borroso… me los estás poniendo atrás de la barra de navegación» y «tienen que ser un poco más grandes… apenas si se miran».
         run: node .github/los4-fila.js
+      - name: Banner de Los 4 - cuatro ejemplos segun la ciudad y los temas de cada persona, sin sacar del Hub ningun texto suyo, con la coleccion de fotos de Alma y sin mandar nada solo (dobles)
+        # 24-dic-2026 (Decisión 201; Juan eligió A · Producto): «los banners tienen que adaptarse al usuario, ubicación… gustos, intereses, proyectos».
+        run: node .github/banner-los-4.js
       - name: La llave del escenario de la Sala - una llave aleatoria por sala (nunca en el enlace que se comparte), solo viaja al faro, el faro registra su huella y solo da el papel de escenario si coincide; un par no se sube solo
         # 16-dic-2026 (Decisión 063): «yo=escenario» era un valor fijo y cualquiera con esa dirección entraba como escenario.
         run: node .github/sala-llave.js

@@ -160,11 +160,18 @@
      el nombre, la frase, el motivo y lo que se puede hacer son texto libre: rayas y sin botón hasta que llegue lo fresco. */
   var PG_GRUPOS = { trabajando: 1, cola: 1, decision: 1, frenada: 1, lista: 1 };
   var PG_ROLES = { coordinador: 1, buscador: 1, revisor: 1, navegador: 1 };
+  /* Para quién es el banner de Los 4: la zona, la ciudad y un número por tema de una lista fija; nada escrito por la persona. */
+  var BA_TEMAS = ["deporte", "mar", "cafe", "cocina", "musica", "familia", "arte", "casa", "negocio", "viaje"];
+  function paraQuien(b) {
+    if (!b || typeof b !== "object") return null;
+    var t = {}; BA_TEMAS.forEach(function (k) { var n = num((b.temas || {})[k]); if (n) t[k] = n; });
+    return { zona: /^[A-Za-z_]+\/[A-Za-z_\/+-]+$/.test(b.zona || "") ? String(b.zona).slice(0, 40) : "", ciudad: txt(b.ciudad).slice(0, 40), temas: t };
+  }
   function progreso(r) {
     if (!r || !r.ok || !Array.isArray(r.pedidos)) return null;
     var et = [].concat(r.etapas || []).slice(0, 20).filter(function (e) { return e && clave(e.k); }).map(function (e) { return { k: e.k, t: txt(e.t).slice(0, 40), rol: PG_ROLES[e.rol] ? e.rol : "coordinador", n: num(e.n) }; });
     var tEt = {}; et.forEach(function (e) { tEt[e.k] = e; });
-    return { ok: true, copia: true, lugares: num(r.lugares), usados: num(r.usados), etapas: et, linea: [].concat(r.linea || []).slice(0, 7).filter(function (k) { return tEt[k]; }),
+    return { ok: true, copia: true, banner: paraQuien(r.banner), lugares: num(r.lugares), usados: num(r.usados), etapas: et, linea: [].concat(r.linea || []).slice(0, 7).filter(function (k) { return tEt[k]; }),
       grupos: [].concat(r.grupos || []).filter(function (g) { return PG_GRUPOS[g]; }),
       pedidos: r.pedidos.slice(0, 80).map(function (x) {
         x = x || {}; var e = x.etapa || {}, f = tEt[e.k] || { k: "", t: "", rol: "coordinador" };

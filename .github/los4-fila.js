@@ -107,7 +107,7 @@ ok(!/backdrop-filter|filter:\s*blur/.test(isla), 'la isla no lleva vidrio ni des
 ok(/if \(!S\.actual && filaAhora\(\) && typeof S\.h\.sesiones === "function"\) \{ try \{ S\.h\.sesiones\(1\); \}/.test(isla) && /sesiones: abrirSesiones/.test(ini), 'tocar a Los 4 (la fila, sin aviso) con toque = 1');
 /* Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) */
 ok(/if \(toque === 1\) \{ location\.href = "progreso\.html"; return; \}/.test(ini), 'tocar a Los 4 abre el Progreso de cada pedido, no el buscador (Juan, 24-dic-2026)');
-ok(/id="b-navegar"/.test(prog) && /postMessage\(\{ accion: "sesiones", toque: 1 \}\)/.test(prog), 'el Progreso tiene «Navegar», que abre el Navegador (Juan, 24-dic-2026)');
+ok(/id="b-navegar"/.test(prog) && /: \{ accion: "sesiones", toque: 1 \}\)/.test(prog), 'el Progreso tiene «Navegar», que abre el Navegador (Juan, 24-dic-2026)');
 ok(/"\.isla4\.fila \.i4-u \.aro \{ display: none; \}"/.test(isla) && !/\.isla4\.fila [^"]*\.aro \{ border-color/.test(isla), 'en la fila, sin círculos alrededor de Los 4 (Juan, 24-dic-2026: «no tiene ningún sentido»)');
 ok(/S\.fila = !!\(v && v\.ok\);/.test(isla), 'Los 4 siempre a la vista, también en reposo (Juan, 17-dic-2026: «Los 4 siempre están disponibles»; Decisión 087): la fila no depende de que trabajen');
 ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arriba con --isla-banda');

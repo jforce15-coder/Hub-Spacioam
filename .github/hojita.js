@@ -222,7 +222,8 @@ function probar(mut) {
   ok(m.log.length === 1 && /ACCESOS/.test(J(m.log)) && /iPhone de ejemplo/.test(J(m.log)), '8 · queda anotado quién los pidió, cuándo y desde qué equipo');
   m = mundo(mut); m.c.hoja_ = (o => nom => nom === m.c.__CFG.TAB_LOG ? null : o(nom))(m.c.hoja_); r = m.acc('p.1'); ok(r.ok === false && !r.casas, '8 · si no se pudo anotar, no sale nada');
   m = mundo(mut); r = m.acc('p.1'); const cr = m.crudo, pn = m.pedido.n, ab = (s, n, k) => m.c.rdisAbrir_(k || LLAVE, s, cr.sobre, undefined, n).ok;
-  ok(r.ok && J(Object.keys(cr)) === J(['ok', 'sobre']) && CODIGOS.concat(A, 'casas').every(x => J(cr).indexOf(x) < 0), '8 · la respuesta va sellada: por fuera no se ve ni una casa ni un código');
+  // t, n, c y m traen cifras al azar: ahí un código de 4 cifras puede salir por casualidad; lo sellado se mira por palabras largas.
+  ok(r.ok && J(Object.keys(cr)) === J(['ok', 'sobre']) && CODIGOS.concat(A, 'casas').every(x => J(Object.assign({}, cr.sobre, { t: 0, n: '', c: '', m: '' })).indexOf(x) < 0) && !/^[\[{]/.test(cr.sobre.c) && [S.wifi].concat(A, 'casas').every(x => Buffer.from(cr.sobre.c, 'base64').toString('utf8').indexOf(x) < 0), '8 · la respuesta va sellada: por fuera no se ve ni una casa ni un código');
   ok(ab('responde', pn) && !ab('responde', 'f'.repeat(32)) && !ab('pide', '') && !ab('responde', pn, 'cd'.repeat(32)) && cr.sobre.n !== pn, '8 · la respuesta sellada solo la abre ese equipo y para ese pedido');
   ['tableta', 'computadora', 'servidor', '', undefined].forEach(t => { m = mundo(mut); const q = JSON.parse(m.props.RDIS_EQUIPOS); q[0].tipo = t; m.props.RDIS_EQUIPOS = J(q); r = m.acc('p.1'); ok(t === 'tableta' ? r.ok : r.error === 'equipo' && !m.crudo.sobre && !m.n.hojas && !m.log.length, '8 · equipo de tipo «' + t + '»: ' + (t === 'tableta' ? 'sí' : 'no')); });
   m = mundo(mut); r = m.acc('e.1'); ok(r.error === 'rol' && !m.crudo.sobre && !m.log.length, '8 · principal en Epi pero no en el Hub: no');

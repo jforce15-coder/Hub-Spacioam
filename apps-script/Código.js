@@ -4111,6 +4111,7 @@ function hubApi_(body) {
       case 'resumen_isla': return json_(resumenIslaApi_(ses, body));                      // El Resumen de la isla { visto? }: el vigente (8 y 18 h, callado) o null, solo el principal (resumenisla.js, Decisión 154)
       case 'hojita': return json_(hojitaApi_(ses, body));                                  // Lo de hoy en el teléfono { hash?, solo? } o { que: 'accesos', sobre }: solo el principal, apagado de fábrica (hojita.js · hojitaaccesos.js, Decisión 173)
       case 'proyectosVer': return json_(regVerApi_(ses, body));                            // Registro de proyectos { todos }: por esfera, área y proyecto, solo el principal (registro.js · alma/proyectos.html)
+      case 'modelo3dVer': return json_(m3dVerApi_(ses, body));                            // Modelos 3D de un proyecto { proyecto?, build? }: lista de piezas, builds y vista 3D, solo el principal (modelo3d.js · alma/modelo3d.html)
       case 'claudioHilo': return json_(claudioHiloApi_(ses, body));                         // Hilo de Claudio: chat de Desarrollo, acciones y estado de cada trabajo, solo el principal (claudioacciones.js)
       case 'claudioEscribir': return json_(claudioEscribirApi_(ses, body));                 // Hilo de Claudio { texto }: un turno de Claudio por escrito (claudioacciones.js)
       case 'creatorVer': return json_(creatorVerApi_(ses, body));                           // Modo Creator { desde, vivo }: el estado y, si cambió, la pantalla del borrador (creator.js)
@@ -6732,6 +6733,8 @@ function dsBotApi_(body) {
       case 'teclado_medida': return json_(tecladoMedidaRobot_());   // Teclado de Alma: cuántas veces salió la barrita, con o sin teclado físico, y la ficha (teclado.js)
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
+      case 'modelo3d_guardar': return json_(m3dGuardarRobot_(body));   // { proyecto, modelo:{ titulo, piezas }, fuente?, referencias?, nota? } → un Build nuevo del modelo 3D (modelo3d.js)
+      case 'modelo3d_ver': return json_(m3dVer_(body));   // { proyecto?, build? } → proyectos con modelo, o sus builds y la lista de piezas (modelo3d.js)
       case 'epi_trabajo_hora': return json_(epiTrabajoHora_(body));   // { id, hora } → cambia la hora de un trabajo de Epi (epiajustes.js)
       case 'epi_codigo_permanente': return json_(epiCodigoPermanente_(body));   // { propiedad, codigo } → sin devolver el código (epiajustes.js)
       case 'progreso_ver': return json_(progresoLista_(agPrincipal_(), { solo_fijados: !!body.solo_fijados, build: body.build, cargada: body.cargada }));   // Progreso de cada pedido, para revisar desde una sesión (progreso.js); no fija nada

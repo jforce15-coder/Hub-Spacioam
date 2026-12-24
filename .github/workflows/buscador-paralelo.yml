@@ -3,7 +3,9 @@
 #
 # Privado: el repo y estos registros son públicos. El pedido, las direcciones y lo leído viajan directo entre el Hub y esta máquina:
 # nunca se imprimen, no van en el nombre del run y no quedan como artefacto. Solo se imprime cuántas páginas.
-# La llave con el Hub (secreto PARA_ALMA_AVISO_KEY) está en «Pedir» y «Entregar»; «Leer», que abre páginas de otros, no la tiene.
+# La llave con el Hub (secreto PARA_ALMA_AVISO_KEY) está solo en «Pedir» y «Entregar». «Leer», que abre páginas de otros, no la tiene:
+# lo hace encerrado en un contenedor sin red, sin permisos y sin dónde escribir (.github/buscador/caja.py), que sale a internet solo por
+# el portero. «Cerrar» comprueba que ese contenedor ya no existe; si no puede, «Entregar» no corre.
 name: Buscador en paralelo
 
 on:
@@ -29,21 +31,24 @@ jobs:
         with:
           sparse-checkout: .github/buscador
           persist-credentials: false
+      - name: Preparar
+        # Antes de «Pedir»: lo que se instala, con su huella, y nunca mientras un paso tiene la llave.
+        run: python3 .github/buscador/caja.py preparar
       - name: Pedir
         env:
           BQ_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
         run: |
           if [ -z "$BQ_LLAVE" ]; then echo "::error::Falta el secreto PARA_ALMA_AVISO_KEY."; exit 1; fi
           if ! printf '%s' "$BQ_ID" | grep -Eq '^bq[0-9]{10,20}$'; then echo "::error::Id de pedido inválido."; exit 1; fi
-          # El Hub busca las direcciones mientras se instala el lector (el navegador ya viene en la máquina).
-          env -u BQ_LLAVE python3 -m venv "$RUNNER_TEMP/bqv" && env -u BQ_LLAVE "$RUNNER_TEMP/bqv/bin/pip" install -q playwright==1.66.1 > /dev/null 2>&1 &
-          instala=$!
           python3 .github/buscador/buscador.py pedir
-          wait "$instala"
       - name: Leer
-        run: '"$RUNNER_TEMP/bqv/bin/python" .github/buscador/buscador.py leer 2> /dev/null'
-      - name: Entregar
+        run: python3 .github/buscador/caja.py leer 2> /dev/null
+      - name: Cerrar
+        id: cerrar
         if: always()
+        run: python3 .github/buscador/caja.py cerrar 2> /dev/null
+      - name: Entregar
+        if: always() && steps.cerrar.outcome == 'success'
         env:
           BQ_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
         run: python3 .github/buscador/buscador.py entregar

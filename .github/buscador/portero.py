@@ -1,11 +1,14 @@
 """Buscador en paralelo · el portero. Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
-Un proxy en 127.0.0.1 por donde sale TODO lo que abren los lectores (Chromium, Obscura y robots.txt). Resuelve el nombre, se niega
+Un proxy por donde sale TODO lo que abren los lectores (Chromium, Obscura y robots.txt). Resuelve el nombre, se niega
 si alguna de sus direcciones no es de internet público y se conecta a esa misma dirección ya revisada. Así tampoco pasa una
-redirección, un marco, un script de la página ni un nombre que cambia de dirección entre la revisión y la conexión."""
+redirección, un marco, un script de la página ni un nombre que cambia de dirección entre la revisión y la conexión.
+  portero.py <socket>   corre en su propio contenedor y la caja de los lectores, que no tiene red, solo lo alcanza por ese socket (caja.py)"""
 import asyncio
 import ipaddress
+import os
 import re
 import socket
+import sys
 from urllib.parse import urlsplit
 
 PUERTOS = {80, 443}
@@ -35,7 +38,12 @@ class Portero:
     def __init__(self, resolver=resolver, conectar=asyncio.open_connection):
         self.resolver, self.conectar, self.negados, self.puerto = resolver, conectar, set(), 0
 
-    async def abrir(self):
+    async def abrir(self, ruta=None):
+        """En un socket de archivo (ruta) o, para probarlo, en un puerto de esta máquina."""
+        if ruta:
+            self.srv = await asyncio.start_unix_server(self.atender, ruta, limit=65536)
+            os.chmod(ruta, 0o666)
+            return self
         self.srv = await asyncio.start_server(self.atender, '127.0.0.1', 0, limit=65536)
         self.puerto = self.srv.sockets[0].getsockname()[1]
         return self
@@ -106,3 +114,12 @@ class Portero:
                 a.close()
             except Exception:
                 pass
+
+
+async def servir(ruta):
+    p = await Portero().abrir(ruta)
+    await p.srv.serve_forever()
+
+
+if __name__ == '__main__':
+    asyncio.run(servir(sys.argv[1]))

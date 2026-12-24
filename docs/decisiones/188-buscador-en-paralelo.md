@@ -8,13 +8,20 @@ los lectores en 17 páginas públicas: Chromium con 5 pestañas, 7 a 9 s y 15 bi
 pudo; juntos, 17 de 17.
 
 ## Decisión
-- **Corre en GitHub Actions**, con el Chrome que ya trae la máquina. En 12 corridas de «Ver video» la máquina arrancó en unos 7 s (de 2
-  a 22). Sumando la búsqueda, la lectura y la respuesta se espera alrededor de un minuto (estimado).
+- **Corre en GitHub Actions**. En 12 corridas de «Ver video» la máquina arrancó en unos 7 s (de 2 a 22). Bajar la imagen de la caja (1 GB)
+  tardó 26 s en una prueba fuera de GitHub. Con la búsqueda, la lectura y la respuesta se esperan de uno y medio a dos minutos (estimado).
+- **La caja**: Chromium y Obscura corren en un contenedor sin red, con un usuario sin permisos (ni forma de ganarlos), sin dónde
+  escribir, con topes de memoria y de procesos, y con la imagen fijada por su digest. El pedido entra por la entrada del programa y lo
+  leído sale por su salida: no comparten ninguna carpeta donde la caja pueda escribir. Los lectores comprueban que están ahí antes de
+  abrir nada. Dentro, Chromium va sin su propia caja, a propósito, porque pide permisos que el contenedor no da.
 - **Chromium con 5 pestañas**; Obscura 0.2.9 (versión y huella fijas, sin camuflaje) solo cuando falló algo técnico. Si el sitio
   dijo que no (401, 403, 429 o un captcha), no se insiste con otro lector: insistir sería disfrazarse.
 - **Solo lo público y permitido**: robots.txt, sin cuentas ni cookies guardadas, y nunca Instagram, Facebook, X ni LinkedIn. El robot se
   presenta con su nombre, AlmaBuscador.
-- **El portero**: todo sale por un paso local que resuelve el nombre, se niega si alguna dirección no es pública y se conecta a esa misma.
+- **El portero**: corre en otro contenedor, el único con red, y la caja solo lo alcanza por un socket. Resuelve el nombre, se niega si
+  alguna dirección no es pública y se conecta a esa misma. Solo http y https, también en las redirecciones de robots.txt.
+- **Lo leído es un dato de afuera**: fuera de la caja se revisa entero (tamaño, forma y medidas) y, si algo no calza, no se usa. La
+  respuesta queda en el historial entre <datos_web>, la envoltura de siempre, y la pantalla no la muestra.
 - **Nada inventado**: las direcciones salen de la búsqueda o de la persona; el modelo que lee no tiene herramientas y solo señala página
   y dato; el código comprueba que nombre, números y contacto estén en esa página y pone el enlace.
 - **Posibles clientes**: solo empresas, con el contacto que publican en su propio sitio. La lista queda en la hoja privada del Hub.
@@ -31,12 +38,17 @@ El robots.txt se lee con reglas propias porque el lector que trae Python no enti
 ## Lo que no se toca
 - El repo y los registros son públicos: el pedido, las direcciones y lo leído nunca se imprimen, ni van en el nombre de la corrida, ni
   quedan como artefacto. A GitHub viaja solo el id.
-- El paso «Leer», que abre páginas de otros, no tiene la llave del Hub. No se junta con los otros dos.
-- Ningún lector sale sin pasar por el portero, y Obscura no lleva su modo de camuflaje.
+- La llave del Hub solo está en «Pedir» y «Entregar». Lo que se instala va antes, con huellas; «Entregar» corre solo si «Cerrar» comprobó
+  que la caja ya no existe.
+- La caja no tiene red ni carpeta donde escribir, y sus argumentos viven en un solo lugar (`caja.py`), que es lo que corre la prueba.
+- Si Chromium no abre, no se lee: nunca se reintenta con menos protección. Obscura no lleva su modo de camuflaje.
+- La imagen (`caja.py`) y Playwright (`requisitos.txt`) suben de versión juntos, con su digest y sus huellas nuevas.
 - El Buscador de Los 4 sigue igual; de ahí se usan la envoltura de datos y la cuenta del costo.
 
 ## Dónde vive
 - `apps-script/buscarparalelo.js`: el pedido, las direcciones, la comprobación y la respuesta.
 - `.github/workflows/buscador-paralelo.yml` y `.github/buscador/buscador.py`: la máquina y los lectores.
+- `.github/buscador/caja.py` (con sus huellas en requisitos.txt, al lado): los contenedores, lo que se instala y la revisión de lo leído.
 - `.github/buscador/portero.py` y `.github/buscador/reglas.py`: el portero y lo que se puede leer.
-- `.github/buscador-paralelo.js` y `.github/buscador/prueba.py`: las pruebas; cada regla se quita y su caso falla.
+- `.github/buscador-paralelo.js` y `.github/buscador/prueba.py`: las pruebas; cada regla se quita y su caso falla. Con
+  la opción --docker, la caja de verdad (`.github/workflows/buscador-caja.yml`).

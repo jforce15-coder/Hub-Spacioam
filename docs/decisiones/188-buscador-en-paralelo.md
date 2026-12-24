@@ -52,3 +52,7 @@ El robots.txt se lee con reglas propias porque el lector que trae Python no enti
 - `.github/buscador/portero.py` y `.github/buscador/reglas.py`: el portero y lo que se puede leer.
 - `.github/buscador-paralelo.js` y `.github/buscador/prueba.py`: las pruebas; cada regla se quita y su caso falla. Con
   la opción --docker, la caja de verdad (`.github/workflows/buscador-caja.yml`).
+
+## Lo que se acepta y queda para después
+- Chromium corre sin su caja interna porque ya corre dentro de la nuestra. Una página hostil podría falsear lo leído de otra en ese mismo pedido; por eso cada opción lleva su enlace y Alma nunca compra ni escribe con eso.
+- Más adelante: «Leer» en un trabajo aparte, sin secretos, y el portero sin salida a redes internas también desde el cortafuegos.

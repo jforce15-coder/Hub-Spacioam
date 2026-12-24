@@ -20,7 +20,7 @@ const ctx = vm.createContext({
   VOZ_RAPIDO_MODELO_: 'claude-haiku-5-5', creatorEscalonModelo_: () => 'claude-sonnet-5-5', llave_: () => '', paraAlmaAvisoLlave_: () => 'x', paraAlmaLlaveIgual_: () => false,
   CHICO_NUBE_MODELOS_: { deepseek: 'deepseek-ai/deepseek-v4.1-flash-1017-maas', gemma: 'google/gemma-4-26b-a4b-it-maas' },
   precioIA_: () => [1, 5], costoIA_: (m, u) => ((u.input_tokens || 0) * 1 + (u.output_tokens || 0) * 5) / 1e6,
-  registrarUso_: o => uso.push(o), candadoTomar_: () => () => {}, cupoPermite_: () => true,
+  registrarUso_: o => uso.push(o), almaIdentidad_: () => 'IDENTIDAD DE PRUEBA', candadoTomar_: () => () => {}, cupoPermite_: () => true,
   cerConfig_: () => ({ proyecto: 'p' }), cerToken_: () => 't', chicoNubeUrl_: () => 'https://nube.prueba/chat', chicoNubeRegion_: () => 'global',
   iaMensajes_: (cuerpo, opc) => { llamadas.push({ cuerpo, opc }); const [c, j] = responde(cuerpo); return { getResponseCode: () => c, getContentText: () => JSON.stringify(j) }; },
   uf_: (u, o) => { const cuerpo = JSON.parse(o.payload); llamadas.push({ cuerpo, url: u }); const [c, j] = responde(cuerpo); return { getResponseCode: () => c, getContentText: () => JSON.stringify(j) }; }
@@ -80,12 +80,15 @@ ok(ctx.EXAMEN_PROPIO_TOPE_USD_ === 5 && !r.ok && r.tope_usd === 5 && !llamadas.l
 props.MODELO_ALMA_EXAMEN_GASTO = '0'; responde = bien;
 ok(!ctx.examenPropioRobot_({ accion: 'correr', funcion: 'otra', modelo: 'claude-haiku-5.5' }).ok && !ctx.examenPropioRobot_({ accion: 'correr', funcion: 'clasificar', modelo: 'modelo-x' }).ok && !llamadas.length, '3 · una función o un modelo fuera de la lista no corre');
 
+ok(!ctx.examenPropioRobot_({ accion: 'correr', funcion: 'constructor', modelo: 'claude-haiku-5.5' }).ok && !ctx.examenPropioRobot_({ accion: 'correr', funcion: 'clasificar', modelo: '__proto__' }).ok && !ctx.examenPropioRobot_({ accion: 'presupuesto', funcion: 'toString' }).ok && !llamadas.length, '3 · «constructor» o «__proto__» no pasan por función ni modelo');
 /* 4 · la nota */
 r = ctx.examenPropioRobot_({ accion: 'correr', funcion: 'clasificar', modelo: 'claude-haiku-5.5' });
 const n = C.clasificar.casos.length, real = n * (100 + 20 * 5) / 1e6;
 ok(r.ok && r.guardada && r.nota.nota === 100 && r.nota.pasa && r.nota.aprueba === 80 && Math.abs(Number(props.MODELO_ALMA_EXAMEN_GASTO) - real) < 1e-6, '4 · una corrida completa guarda su nota y el gasto queda en lo real, no en lo apartado');
 ok(llamadas.length === n && llamadas.every(l => l.opc.fijo && l.opc.datos === 'consulta' && l.opc.funcion === 'clasificar' && l.cuerpo.output_config.effort === 'low' && l.cuerpo.model === 'claude-haiku-5-5'), '4 · pregunta a ese modelo y no a otro, con la función del Modelo Alma y al esfuerzo bajo con que Alma lo usa');
 ok(uso.length === n && uso.every(u => u.funcion === 'Modelo Alma · examen' && u.usd > 0) && !JSON.stringify(uso).includes('Huele a gas'), '4 · cada llamada queda en el gasto, sin el texto del caso');
+llamadas.length = 0; ctx.examenPropioRobot_({ accion: 'correr', funcion: 'redactar', modelo: 'claude-haiku-5.5' });
+ok(llamadas.length === C.redactar.casos.length && llamadas.every(l => /^IDENTIDAD DE PRUEBA\n\nEscribes/.test(l.cuerpo.system)) && !/Eres Alma/.test(SRC), '4 · lo que habla como Alma lleva su identidad de la fuente única, no escrita a mano');
 llamadas.length = 0; ctx.examenPropioRobot_({ accion: 'correr', funcion: 'clasificar', modelo: 'claude-sonnet-4.6' });
 ok(llamadas.every(l => !l.cuerpo.output_config), '4 · los de la generación anterior van sin esfuerzo, como hoy');
 llamadas.length = 0; responde = cuerpo => { const [fn, c] = caso(cuerpo); return [200, { choices: [{ message: { content: c.nivel === 'ROJO' ? '{"nivel":"AMARILLO"}' : correcta(fn, c) } }], usage: { prompt_tokens: 50, completion_tokens: 5 } }]; };
@@ -94,11 +97,16 @@ ok(r.ok && r.nota.nota === 0 && r.nota.graves === 4 && !r.nota.pasa && llamadas.
 const antes = props.MODELO_ALMA_examen; responde = () => [529, {}];
 r = ctx.examenPropioRobot_({ accion: 'correr', funcion: 'revisar', modelo: 'claude-haiku-5.5' });
 ok(!r.ok && !r.guardada && props.MODELO_ALMA_examen === antes, '4 · si más de la mitad no responde, no se guarda una nota que no mide al modelo');
+const g0 = Number(props.MODELO_ALMA_EXAMEN_GASTO); llamadas.length = 0; uso.length = 0;
+responde = cuerpo => { const [fn, c] = caso(cuerpo); return [200, { content: [{ type: 'text', text: correcta(fn, c) }], usage: { input_tokens: 100, output_tokens: 20 } }]; };
+const im = ctx.iaMensajes_; ctx.iaMensajes_ = (q, o) => Object.assign(im(q, o), { modelo: 'claude-haiku-9-9' });
+r = ctx.examenPropioRobot_({ accion: 'correr', funcion: 'revisar', modelo: 'claude-haiku-5.5' }); ctx.iaMensajes_ = im;
+ok(!r.ok && !r.guardada && /se retiró/.test(r.error) && props.MODELO_ALMA_examen === antes && uso.every(u => u.modelo === 'claude-haiku-9-9') && Number(props.MODELO_ALMA_EXAMEN_GASTO) > g0, '4 · si el modelo se retiró y contestó otro, se cobra y se anota el que contestó, y no se guarda la nota');
 let notas = ctx.examenPropioRobot_({ accion: 'resultados' }).notas;
 ok(notas['claude-haiku-5.5'].clasificar.firma === ctx.examenPropioFirma_('clasificar') && notas['deepseek-v4.1-flash-1017'].clasificar.nota === 0, '4 · los resultados traen cada nota con la firma de sus casos');
 const viejo = C.clasificar.casos[0].texto; C.clasificar.casos[0].texto = 'otro texto';
 notas = ctx.examenPropioRobot_({ accion: 'resultados' }).notas;
-ok(!notas['claude-haiku-5.5'] && ctx.modeloAlmaExamen_('clasificar', ctx.modeloAlmaDatos_())['claude-haiku-5.5'] === undefined, '4 · si alguien cambia los casos, la nota vieja deja de contar');
+ok(!(notas['claude-haiku-5.5'] || {}).clasificar && ctx.modeloAlmaExamen_('clasificar', ctx.modeloAlmaDatos_())['claude-haiku-5.5'] === undefined, '4 · si alguien cambia los casos, la nota vieja deja de contar');
 C.clasificar.casos[0].texto = viejo;
 
 /* 5 · el Modelo Alma */

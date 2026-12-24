@@ -227,3 +227,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 191 | [Lo alcanzado no se pierde: si Claudio por la API se corta, lo no subido va a su rama y al relevo](191-lo-alcanzado-no-se-pierde.md) | vigente |
 | 192 | [El peldaño de la Mac: el mismo modelo abierto en la Mac, solo consultas y sin puertos](192-peldano-de-la-mac.md) | vigente |
 | 193 | [El examen propio del Modelo Alma: casos inventados, sin juez, un error grave es 0, apagado y con tope](193-examen-propio.md) | vigente |
+| 194 | [IA local más rápida: un modelo chico adelanta y el grande corrige, y solo se usa si se midió que gana](194-ia-local-mas-rapida.md) | vigente |

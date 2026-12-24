@@ -25,6 +25,7 @@ US$30 al mes: si se llega al tope, el Hub no la prende hasta el mes siguiente.
 | 04 Whisper | Transcribir sin mandar el audio afuera |
 | 05 Ollama | Qwen3 4B para textos cortos |
 | 06 Puente | Los servicios, el puente con el Hub y la vigía de 15 min |
+| 07 IA local más rápida | Qwen3 0.6B adelanta y Qwen3 4B corrige («alma-rapido»); se usa solo si la máquina mide que gana. Si falla, sigue Qwen3 4B |
 | 90 Modelo creativo (opcional) | uai elige el mejor modelo de pocas negativas con licencia comercial; solo para trabajo interno |
 
 Todo queda fijado a una versión exacta (tag, commit y huella): nada se instala «en su última versión».

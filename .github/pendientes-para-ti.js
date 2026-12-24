@@ -167,5 +167,8 @@ if (ap) {
   ok(corre(corre({}, malas[0][1]), bien).pendMal === false, '8 · cuando llega bien, el aviso se quita');
 }
 ok(/pendMalAviso\(lz\)/.test(pl) && /pendTemas\(lz, AL\.pendData\)/.test(pl) && !/AL\.pend\.forEach|san-seg|pendPestanas/.test(pl), '8 · pendLista solo pinta pendTemas. ' + M8);
+const pTem = fuente(NAV, 'pendTemas') || '', pe = fuente(NAV, 'pvEspera') || '';
+ok(/if \(D\.copia && [^\n]*\{ pvEspera\(l\); return; \}/.test(pTem) && pTem.indexOf('pvEspera(l)') < pTem.indexOf('pvParaTi(l') && /san-esq/.test(pe) && !/pvParaTarjeta|pvCta/.test(pe),
+  '8 · con la copia del teléfono (sin textos) no se arman tarjetas vacías: se ve la espera (Juan, 24-dic-2026: 34 iguales, «Sin proyecto · Revísalo»). Decisión 199');
 ok(/function \(\) \{ pendAplicar\(null\); \}/.test(fuente(NAV, 'pendCargar') || ''), '8 · sin señal también se dice (pendCargar)');
 process.exit(fallo);

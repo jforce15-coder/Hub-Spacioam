@@ -192,6 +192,12 @@
   .boton.prin { background: var(--color-ink); border-color: var(--color-ink); color: #FFF; }
   .boton.lila { background: var(--lila); border-color: var(--lila); color: #FFF; }
   .boton[disabled] { opacity: .5; }
+  .navega { width: 100%; display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 14px 16px; border: 1px solid var(--linea); border-radius: var(--r-md); background: var(--alt); text-align: left; transition: transform .16s var(--ease); }
+  .navega:active { transform: scale(.98); }
+  .nv-4 { flex: none; display: grid; grid-template-columns: 22px 22px; gap: 2px; } .nv-4 span { width: 22px; height: 22px; } .nv-4 svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .nv-4 .c4-bo { opacity: 1; }
+  .nv-t { flex: 1; min-width: 0; } .nv-t b { display: block; font: 400 1.12rem/1.2 Valky, Georgia, serif; } .nv-t small { display: block; margin-top: 2px; color: var(--suave); font-size: .78rem; line-height: 1.35; }
+  .nv-ir { flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: var(--r-pill); background: var(--color-ink); color: #FFF; font-size: .86rem; font-weight: 600; }
   /* La vista interna (?cambios=1): el reporte «Cambios por pedido» */
   .cambio { border-bottom: 1px solid var(--linea); padding: 12px 0; }
   .cambio b { display: block; font-size: .9rem; }
@@ -214,6 +220,8 @@
   <div class="filtros" id="filtros" role="group" aria-label="Filtros"></div>
 </header>
 <main id="main" aria-busy="true" data-filtro="todas">
+  <!-- El vínculo para navegar con Los 4 (Juan, 24-dic-2026: «en el Dashboard de los 4 fantásticos debería haber un vínculo para navegar»). Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) -->
+  <button type="button" class="navega" id="b-navegar" hidden><span class="nv-4" id="nv-4" aria-hidden="true"></span><span class="nv-t"><b>Navega con Los 4</b><small>Busca algo o encárgales un trámite</small></span><span class="nv-ir">Navegar</span></button>
   <div id="lista"><div class="sa-esq" aria-label="Cargando el progreso"><i class="corta"></i><i class="c"></i><i class="c"></i><i class="c"></i></div></div>
 </main>
 <div class="det" id="det" role="dialog" aria-modal="true" aria-labelledby="det-t">
@@ -560,6 +568,15 @@
   $("det").addEventListener("click", function (ev) { if (ev.target === $("det")) cerrar(); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") cerrar(); });
   $("b-recargar").onclick = function () { cargar(); };
+  /* Navegar: en la app, el Navegador (toque = 1: quietos, la Pregunta de Los 4; trabajando o si te toca, sus pestañas; lo
+     decide alma-app Alma/Los4ToqueReglas.swift); sin la app, Los 4 en Safari. Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) */
+  $("nv-4").innerHTML = ["coordinador", "buscador", "navegador", "revisor"].map(function (r) { return "<span>" + chispa(r) + "</span>"; }).join("");
+  $("b-navegar").hidden = CAMBIOS;
+  $("b-navegar").onclick = function () {
+    var m = window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma;
+    if (m) { try { m.postMessage({ accion: "sesiones", toque: 1 }); return; } catch (e) {} }
+    location.href = "los4.html";
+  };
   /* «N te esperan» abre el filtro Te espera */
   $("sub").addEventListener("click", function (ev) { if (ev.target.closest("#b-teesperan")) { filtro = "decision"; marcarFiltro(); window.scrollTo(0, 0); } });
   /* Con el teclado (sobre todo acostado), el pie de la hoja sube sobre él y lo que escribes se queda a la vista */
@@ -580,7 +597,7 @@
   cargar(); encender();
 })();
 </script>
-<script src="../js/sa-nav.js?v=2026-12-24-mando-quieto"></script>
+<script src="../js/sa-nav.js?v=2026-12-24-mando-espera"></script>
 <script>SANav.pagina({ posFija: "tr", libre: false });</script>
 </body>
 </html>

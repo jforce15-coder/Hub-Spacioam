@@ -132,7 +132,7 @@ function vozNumeroFijoPasos_(lineas, guardadas, waId, agente, bit) {
   var listos = pasos.every(function (x) { return x.ok === true; }), sig = pasos.filter(function (x) { return x.ok !== true; })[0];
   return {
     lista_para_probar: listos,
-    linea: f ? { termina: String(f.phone_number || '').replace(/\D/g, '').slice(-4), nombre: String(f.label || '') } : null,
+    linea: f ? { termina: String(f.phone_number || '').replace(/\D/g, '').slice(-4), nombre: String(f.label || '').replace(/\d{5,}/g, '…').slice(0, 40) } : null,
     fijas: fijas.length, destinos: destinos,
     pasos: pasos.map(function (x) { return x.ok === true ? { id: x.id, ok: true } : { id: x.id, ok: x.ok, falta: x.falta }; }),
     siguiente: sig ? sig.falta : 'Haz la llamada de prueba al número fijo: debe contestar Alma y, si dices que eres Juan, no darte nada privado.',
@@ -152,7 +152,7 @@ function vozNumeroFijoRevisar_(lineas, guardadas, anotar, p, key) {
     } catch (e) {}
   }
   var o = vozNumeroFijoPasos_(lineas, guardadas, waId, agente, bit);
-  if (anotar && o._anotar && o._anotar.length >= 8) {
+  if (anotar && waId && o._anotar && o._anotar.length >= 8) {   // sin ELEVENLABS_PHONE_ID no se distingue seguro la de WhatsApp: no anota
     var nuevas = guardadas.concat([o._anotar]);
     p.setProperty('VOZ_LINEAS_SIN_CONFIANZA', nuevas.join(','));
     o = vozNumeroFijoPasos_(lineas, nuevas, waId, agente, bit); o.anotada_ahora = true;

@@ -33,6 +33,10 @@ const DEST = { transfer_to_number: { params: { transfers: [{ transfer_destinatio
 { const r = P([Object.assign({}, FIJA, { assigned_agent: { agent_id: 'ag' } })], ['50255550199'], '', 'ag', null);
   ok(r.lista_para_probar === false && r.pasos[3].ok === null && /No pude leer/.test(r.siguiente), '4. sin leer el agente: pasa_a_alguien sin ok, no está lista'); }
 
+{ const r = P([WA, Object.assign({}, FIJA, { label: 'Fijo 50255550199' })], [], 'wa1', 'ag', {});
+  ok(r.linea.nombre.indexOf('55550199') < 0, '5. la etiqueta no deja ver un número completo'); }
+ok(/if \(anotar && waId && o\._anotar/.test(fs.readFileSync(path.join(DIR, 'vozlinea.js'), 'utf8')), '2. sin ELEVENLABS_PHONE_ID no se anota nada');
+
 { const r = P([WA, FIJA, Object.assign({}, FIJA, { phone_number: '+50255550198' })], [], 'wa1', 'ag', {});
   ok(r._anotar === '' && r.fijas === 2, '2. con dos líneas fijas sin anotar no se anota ninguna sola'); }
 

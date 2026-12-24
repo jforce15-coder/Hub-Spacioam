@@ -34,6 +34,14 @@ esa línea: lo suyo va por la app o por su WhatsApp, que sí lo identifican.
 - La línea no se conecta sin anotarla con `voz_lineas` y sin una llamada de prueba.
 - Lo revisa `.github/linea-sin-confianza.js` (paso de estandares.yml).
 
+## Número fijo: lista para probar (24-dic-2026)
+- La central (PBX) pasa toda llamada a ElevenLabs y contesta Alma, siempre. La central solo entra si Alma necesita a alguien
+  (transfer_to_number → su grupo de timbre: primero el equipo; si no contesta, el administrador principal) o si Alma no
+  contesta (el desvío de la central, al mismo grupo).
+- `voz_lineas` con `revisar` dice en orden qué falta: importada en ElevenLabs, anotada sin confianza (con `anotar` la anota
+  sola), asignada al agente de Alma y con destino en transfer_to_number. Solo lee; nunca devuelve números ni destinos completos.
+  Lo prueba `.github/numero-fijo.js`.
+
 ## Dónde vive
 - `apps-script/vozlinea.js`: la guardia, la ficha, lo de al colgar y el robot de las líneas (vozLineasRobot_).
 - `apps-script/voz.js`: vozApi_ (la guardia al entrar), vozWebIdentificar_, vozInicio_ y vozPostCall_.

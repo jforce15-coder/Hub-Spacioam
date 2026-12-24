@@ -1,4 +1,4 @@
-/* Prueba con dobles de «respuestas revisadas antes de salir» (Decisión 189). Carga entero apps-script como lo hace Google y corre
+/* Prueba con dobles de «respuestas revisadas antes de salir» (Decisión 190). Carga entero apps-script como lo hace Google y corre
    los caminos de verdad que le escriben a un huésped fuera de la cola: la consulta sin reserva (inquiryResponder_, con y sin el
    automático de Hospitable), la consulta en fechas ocupadas (inqOcupada_), la gestión de una promesa vencida (promdGestionar_) y la
    rutina de cada hora (rutinaHora_). Solo se doblan internet (la IA y los envíos) y las hojas. El revisor aprueba, rechaza o no

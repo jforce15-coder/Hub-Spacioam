@@ -62,7 +62,7 @@ function rutinaHora_(o) {
       if (!r) return;
       if (!enviar) { out.propuestas.push({ huesped: f.huesped, propiedad: f.propiedad, que: f.que, mensaje: r.mensaje, conv: f.conv_id }); return; }
       /* Antes de mandar sola: el revisor de la cola, con la conversación y las respuestas del equipo como fuentes. Si no aprueba, no
-         sale y la promesa sigue esperando a una persona. Decisión 189 (docs/decisiones/189-respuestas-revisadas-fuera-de-la-cola.md) */
+         sale y la promesa sigue esperando a una persona. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
       var rv = rutHRevisar_(f, r, cand);
       if (!rv.ok) { out.frenadas = (out.frenadas || 0) + 1; console.warn('rutinaHora_: la revisión frenó la respuesta de ' + f.id + ': ' + (rv.sinRevision ? SIN_REVISION_ : borradorFuera_(rv.problema, false))); return; }
       var env = null; try { env = hubResponder_(f.conv_id, r.mensaje, RUTH_QUIEN_); } catch (e) { env = { ok: false, error: String(e && e.message || e) }; }

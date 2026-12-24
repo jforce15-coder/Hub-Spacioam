@@ -222,4 +222,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 186 | [Solo entra lo que Meta firmó: la Puerta de los mensajes de Meta](186-puerta-de-los-mensajes-de-meta.md) | vigente |
 | 187 | [El laberinto de las 3 llaves: la defensa contra copias y agentes](187-laberinto-de-las-3-llaves.md) | vigente |
 | 188 | [El Buscador en paralelo: hasta 15 páginas públicas a la vez, desde GitHub y con un portero](188-buscador-en-paralelo.md) | vigente |
-| 189 | [Respuestas revisadas antes de salir: consultas y promesas vencidas pasan por el mismo revisor](189-respuestas-revisadas-fuera-de-la-cola.md) | vigente |
+| 189 | [Cada paso dice de qué pedido es, y la pestaña de Juan solo se presta para el suyo](189-el-paso-dice-su-pedido.md) (cambia en parte la 079) | vigente |
+| 190 | [Respuestas revisadas antes de salir: consultas y promesas vencidas pasan por el mismo revisor](190-respuestas-revisadas-fuera-de-la-cola.md) | vigente |

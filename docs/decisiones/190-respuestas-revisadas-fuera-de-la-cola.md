@@ -1,4 +1,4 @@
-# 189 · Respuestas revisadas antes de salir: consultas y promesas vencidas pasan por el mismo revisor
+# 190 · Respuestas revisadas antes de salir: consultas y promesas vencidas pasan por el mismo revisor
 **Estado:** vigente
 **Fecha:** 24-dic-2026 · **Quién decidió:** Juan (qué: el proceso es el mismo con cualquier cerebro; ninguna respuesta de la IA sale sin revisión) · Claude (técnica: cómo y qué caminos entran)
 

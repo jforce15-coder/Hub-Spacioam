@@ -126,7 +126,7 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
   USO_REF_ = s_(conv);
   var raw = ''; try { raw = String(claude_(CFG.MODELO_REDACTOR, 900, sys, usr, 0.2) || ''); } catch (e) { return { ok: false, motivo: 'el modelo no respondió' }; }
   var v = promdValidar_(raw, hiloTxt + '\n' + ficha + '\n' + kb, disp, res);
-  /* Las fuentes que tuvo quien escribió, para el revisor de promdGestionar_; no van a la tarjeta. Decisión 189 (docs/decisiones/189-respuestas-revisadas-fuera-de-la-cola.md) */
+  /* Las fuentes que tuvo quien escribió, para el revisor de promdGestionar_; no van a la tarjeta. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
   v.fuentes = { hilo: hiloTxt + '\n[LO QUE LE PROMETIMOS, resumido de la conversación] ' + venc.map(function (f) { return f.que; }).join(' · '), propiedad: prop, ficha: String(ficha).slice(0, 4000), kb: String(kb).slice(0, 5000), checkin: res && res.checkin || '', checkout: res && res.checkout || '', consulta: !!(res && res.tipo === 'consulta') || /^(inq|wa|ig|fb):/.test(String(conv)),
     avisos: 'POLÍTICAS BASE DE LA CASA: ' + PROMD_POLITICAS_ + (v.cortesia_usd ? '\nCORTESÍA: hasta ' + disp + ' US$ del presupuesto de Alma; el equipo la aplica.' : '') };
   return v;
@@ -230,7 +230,7 @@ function promdGestionar_(conv, venc, prop, d, ahora, pres) {
   var esc = promdEsc_(venc.filter(promdEsc_)[0]) || {}, marcar = function (g) { venc.forEach(function (f) { var e = promdEsc_(f) || { pd: esc.pd, ts: ahora }; e.gestion = g; promdEscGuardar_(d.sh, f, e); }); };
   if (!promdPuedeEnviar_()) { marcar('no: Alma no está en AUTO o la gestión está apagada'); return false; }
   if (!prop.ok) { marcar('no: ' + (prop.motivo || 'sin respuesta segura')); return false; }
-  /* Sin el sí del revisor no sale sola: queda la tarjeta, y con el sí de Juan sale igual (él la leyó). Decisión 189 (docs/decisiones/189-respuestas-revisadas-fuera-de-la-cola.md) */
+  /* Sin el sí del revisor no sale sola: queda la tarjeta, y con el sí de Juan sale igual (él la leyó). Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
   var rv = promdRevisar_(prop);
   if (!rv.ok) {
     var motivo = rv.sinRevision ? SIN_REVISION_ : borradorFuera_(rv.problema, false);

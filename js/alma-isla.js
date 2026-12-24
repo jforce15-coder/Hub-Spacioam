@@ -214,8 +214,8 @@
        mide fondoFila con SATinta; sobre lo claro de verdad, solo sus partículas van en su tono hondo), y su borde de partículas (.c4-rim) solo
        trabajando, como en el resto de Los 4 (Decisión 062). Lo revisa .github/los4-fila.js.
        El estado se lee en el dibujo: trabajando se mueve a su manera (las animaciones c4-* de la barra, a la mitad: su caja
-       mide el doble y se escala a .5) con un aro fino de su color; trabado, un aro ámbar quieto; «te toca», el aro durazno
-       que late. Lo negro (la isla plegada, del alto de la barra de estado) es sólido.
+       mide el doble y se escala a .5) y enciende su borde de partículas; sin círculos (Decisión 200). Lo que te toca lo dicen
+       la palabra y el número de la isla (Decisión 198). Lo negro (la isla plegada, del alto de la barra de estado) es sólido.
        Decisión 087 (docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md) */
     ".isla4.fila .i4-f { opacity: 1; pointer-events: auto; background: #000; }",
     ".isla4.fila .i4-u { width: var(--i4-cara); height: var(--i4-cara); margin: calc(var(--i4-cara) / -2) 0 0 calc(var(--i4-cara) / -2); z-index: 3; filter: none; }",
@@ -228,11 +228,9 @@
     /* sobre un fondo claro DE VERDAD (lo mide SATinta, no el tema del aparato: de noche el cielo del inicio es oscuro también
        en claro), sus partículas van en su tono hondo para leerse definidas; el núcleo y la estrella, siempre en su neón */
     ".isla4.fila[data-fondo=\"claro\"] .i4-u .c4-pt { fill: var(--c4-ptc); }",
-    /* el aro de estado, del mismo tamaño de antes alrededor de la nube (5 pt afuera de la cara, a la mitad: la caja es el doble) */
-    ".isla4.fila .i4-u .aro { inset: calc(var(--i4-cara) * (var(--i4-uni, 2.095) - 1) - 5px); border-width: 2.4px; animation: none; opacity: 0; }",
-    ".isla4.fila .i4-u[data-e=\"trabajando\"] .aro { border-color: var(--c); opacity: .9; } .isla4.fila .i4-u[data-e=\"trabado\"] .aro { border-color: #E3A008; opacity: 1; }",
-    ".isla4.fila .i4-u[data-pide] .aro, .isla4.fila .i4-u[data-toca] .aro { border-color: #E9826A; animation: i4-aro-fila calc(1.4s * var(--c4-r, 1.6667)) ease-out infinite; }",
-    "@keyframes i4-aro-fila { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }",
+    /* en la fila, sin círculos alrededor (Juan, 24-dic-2026: «tienen a algunos circulados pero no tiene ningún sentido»).
+       Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) */
+    ".isla4.fila .i4-u .aro { display: none; }",
     /* lo que se toca no se achica: la zona del toque (AlmaIslaReglas.fila().toque), de 44 pt o más de alto */
     ".isla4 .i4-toque { position: fixed; display: none; z-index: 5; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }",
     ".isla4.fila:not(.avisa) .i4-toque { display: block; }",
@@ -699,7 +697,7 @@
       var e = estadoEn(r);
       if (u.getAttribute("data-e") !== e) u.setAttribute("data-e", e);
       if (!u.querySelector("svg")) u.querySelector(".i4-a").innerHTML = chispa(r);
-      u.toggleAttribute("data-toca", on() && REG.pide(a));   // «te toca a ti»: su aro late también sin aviso (Decisión 087)
+      u.toggleAttribute("data-toca", on() && REG.pide(a));   // «te toca a ti» también sin aviso (Decisión 087)
       dichos.push(NOMBRE[r] + ": " + REG.estadoCorto(a, on()));   // su estado en palabras: lo lee VoiceOver (Decisión 087)
     });
     var tq = $q(".i4-toque"); if (tq) tq.setAttribute("aria-label", "Los 4 Fantásticos. " + dichos.join(". ") + (S.dicho ? ". " + S.dicho : ""));

@@ -2518,7 +2518,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-24-al-instante"></script>
-<script src="../js/sa-nav.js?v=2026-12-24-mando-quieto"></script>
+<script src="../js/sa-nav.js?v=2026-12-24-mando-espera"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-24-los4-primero"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
@@ -2550,7 +2550,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-guia.js?v=2026-12-22-widgets"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-24-los4-primero"></script>
-<script src="../js/alma-isla.js?v=2026-12-24-los4-primero"></script>
+<script src="../js/alma-isla.js?v=2026-12-24-sin-circulos"></script>
 <!-- Fijar en la Isla (Decisión 100): los pedidos fijados rotan en la isla; la etapa la manda el Hub (apps-script/progreso.js) -->
 <script src="../js/progreso-isla.js?v=2026-12-24-los4-primero"></script>
 <!-- El Resumen de la isla: dos veces al día, callado (js/resumen-isla.js). Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) -->
@@ -5674,11 +5674,12 @@ window.SAPulso = {
   toque($("b-c4-apagar"), function () { hacer({ apagar: 1 }, "Apagando…"); });
   toque($("b-c4-guardar"), guardar);
   /* Sus pestañas (sesiones.js): en Alma App, la pantalla nativa de las cuatro (iPad mosaico, iPhone tarjetas); en Safari, alma/los4.html. */
-  /* toque = 1: lo tocaron en la barra. La app decide (alma-app Alma/Los4ToqueReglas.swift, una sola regla): trabajando,
-     trabados o «Te toca a ti» → sus pestañas; quietos → la Pregunta de Los 4 en una pestaña nueva del Navegador.
-     Una app vieja no lee toque y abre sus pestañas como antes (Juan, 17-dic-2026: «se puede presionar en cualquier lado»). */
+  /* toque = 1: los tocaron (la barra o la isla) → el Progreso de cada pedido: cómo va todo lo que llevan (Juan, 24-dic-2026:
+     «debería llevarnos a ver cómo van todos los pendientes… Hoy nos lleva directo al buscador»). De ahí, «Navegar» abre el
+     Navegador. Se va a la página: el inicio queda vivo detrás (Decisión 138). Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) */
   function abrirSesiones(toque) {
-    if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) { try { webkit.messageHandlers.alma.postMessage(toque === 1 ? { accion: "sesiones", toque: 1 } : { accion: "sesiones" }); } catch (e) {} return; }
+    if (toque === 1) { location.href = "progreso.html"; return; }
+    if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) { try { webkit.messageHandlers.alma.postMessage({ accion: "sesiones" }); } catch (e) {} return; }
     location.href = "los4.html";   // sin la app: el respaldo, Los 4 en Safari (R3)
   }
   toque($("b-c4-sesiones"), abrirSesiones);

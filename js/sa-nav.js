@@ -4641,7 +4641,7 @@
   }
   /* No llegó lo nuevo: se dice en una línea y se puede pedir otra vez; lo que ya se veía no se mueve. */
   function pendMalAviso(l) {
-    var a = pvEl("div", "san-foto san-mal"); a.setAttribute("role", "status"); a.appendChild(pvEl("span", "", AL.pendCargado ? "No pude traer lo nuevo. Esto es lo último que llegó." : "No pude traer tu Centro de mando."));
+    var a = pvEl("div", "san-foto san-mal"); a.setAttribute("role", "status"); a.appendChild(pvEl("span", "", AL.pendCargado && !(AL.pendData && AL.pendData.copia) ? "No pude traer lo nuevo. Esto es lo último que llegó." : "No pude traer tu Centro de mando."));
     var b = pvEl("button", "", "Intentar otra vez"); b.type = "button"; b.setAttribute("data-pv", "reintentar"); b.onclick = function () { tocado(b); b.disabled = true; b.textContent = "Buscando…"; pendCargar(); };
     a.appendChild(b); l.appendChild(a);
   }
@@ -4983,6 +4983,7 @@
     var top = pvEl("div", "san-pv-top"), sg = pvMenu();
     top.appendChild(sg); l.appendChild(top);
     if (PV.menu) { if (PV.menuMed !== PV.menuSig) { PV.menu.medir(); PV.menuMed = PV.menuSig; } PV.menu.elegir(PV.vista, { animar: false }); }   // medir solo si cambió qué opciones hay (medir asienta: cortaría el movimiento)
+    if (D.copia && !/^(pruebas|mapas|reportes)$/.test(PV.vista)) { pvEspera(l); return; }
     if (PV.vista === "para") { pvParaTi(l, todos, D); pvEntra(l); pendNumeroPoner(); return; }
     if (PV.vista === "pruebas") { pvPruebas(l); pvEntra(l); return; }
     if (PV.vista === "mapas") { pvMapas(l); pvEntra(l); return; }
@@ -5106,6 +5107,14 @@
     var ch = d.createElement("span"); ch.innerHTML = svg('<path d="M6 9l6 6 6-6"/>', 16); h.appendChild(ch.firstChild);
     h.onclick = function () { tocado(h); PV.yaCerrada = !PV.yaCerrada; sec.classList.toggle("cerrada", PV.yaCerrada); h.setAttribute("aria-expanded", String(!PV.yaCerrada)); };
     sec.appendChild(h); R.forEach(function (r) { sec.appendChild(pvLeida(r)); }); l.appendChild(sec);
+  }
+  /* Con la copia del teléfono (que no guarda textos, js/sa-copia.js) no se arman tarjetas: salían decenas iguales, «Sin proyecto ·
+     Revísalo», sin nada que leer ni decidir (Juan, 24-dic-2026). Mientras llega lo fresco se dice y se ve la silueta; si no
+     llega, pendMalAviso ya lo dice arriba. Decisión 199 (docs/decisiones/199-el-centro-de-mando-no-cambia-solo.md) */
+  function pvEspera(l) {
+    var cab = pvEl("div", "san-pt-cab"); cab.setAttribute("data-pv", "espera"); cab.setAttribute("role", "status");
+    cab.appendChild(pvEl("h2", "", PV.vista === "para" ? "Lo que necesito de ti" : PV.vista === "tareas" ? "Tareas" : "Temas")); cab.appendChild(pvEl("p", "", AL.pendMal ? "Sin lo nuevo" : "Trayendo lo último…")); l.appendChild(cab);
+    if (!AL.pendMal) for (var i = 0; i < 3; i++) { var c = pvEl("div", "san-esq"); c.setAttribute("aria-hidden", "true"); c.innerHTML = "<i></i><i></i><i></i>"; l.appendChild(c); }
   }
   function pvParaTi(l, todos, D) {
     var ya = pvRespondidaIds(); todos = todos.filter(function (x) { return !ya[x.id]; });
@@ -6353,7 +6362,7 @@
     AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; });
     lz.innerHTML = "";
     if (!AL.pendData) { if (AL.pendMal) pendMalAviso(lz); else esqueleto(lz, true); return; }
-    if (AL.pendMal) pendMalAviso(lz); else fotoAviso(lz, AL.pendFoto);
+    if (AL.pendMal) pendMalAviso(lz);   // con la copia, pvEspera lo dice
     pendTemas(lz, AL.pendData); lz.scrollTop = st;
   }
   /* La roca nunca se tapa (Juan, 4-dic-2026: «en cualquier pantalla… siempre tiene que estar el botón roca de Alma presente

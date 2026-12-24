@@ -17,6 +17,11 @@ Los 4: «debería llevarnos a ver cómo van todos los pendientes en el Dashboard
 ## Por qué
 Un aro que hay que explicar no informa. Y lo primero que se quiere saber de Los 4 es cómo va lo pedido; buscar es el segundo paso.
 
+## Lo que no se toca
+- No vuelvas a poner un aro, un borde ni un punto alrededor de Los 4 para decir su estado.
+- El dibujo de Los 4 solo lo cambia Juan.
+- El toque de la fila no abre el buscador: de eso se encarga «Navegar».
+
 ## Dónde vive
 - `js/alma-isla.js`
 - `alma/inicio.html`

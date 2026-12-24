@@ -1636,6 +1636,9 @@ jobs:
         run: node .github/creador-lapiz.js
       - name: Storyboards, el estilo vive en una sola pieza (Disney 80 y 90 y Pixar; sin monigotes) y el Modo creador va Storyboard, Movie still y Creación con notas por voz pegadas al cuadro
         run: node .github/storyboard-estilo.js
+      - name: Modo director, mundo 3D en el orden de un director (Maqueta, Ensayo, Rodaje, Revisión sin saltarse un paso), topes de cada toma y la voz entiende lo que debe y NO lo que no (una pregunta no mueve nada)
+        # 24-dic-2026 (registro pjmy1i0g8g95): Juan eligió unir la voz con sugerencias, la entrada al mundo con la luz y la maqueta de tomas.
+        run: node .github/director-reglas.js
 
       - name: Un solo contrato para las respuestas (A2UI v1.0) - lector, catálogo, acciones, formularios, WhatsApp y voz
         # 27-nov-2026 (#1113): las opciones vivían en cinco formatos y la respuesta volvía como texto que había que adivinar.

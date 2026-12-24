@@ -52,6 +52,7 @@
   .modo.on { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--ambar); color: #1a1310; }
   .esp { flex: 1; }
   .chico { flex: none; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 6px 11px; font-size: .72rem; font-weight: 600; color: var(--gris); white-space: nowrap; }
+  a.chico { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }   /* «● Mundo 3D»: abre el Modo director (zona de 44 px) */
   .pasos { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 2px 14px 8px; scrollbar-width: none; }
   .pasos::-webkit-scrollbar { display: none; }
   .paso { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #3a3937; background: var(--cuerpo); color: #bdb6ac; border-radius: 999px; padding: 4px 10px 4px 4px; min-height: 32px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
@@ -198,6 +199,7 @@
     <span class="modo">FOTO</span><span class="modo">VIDEO</span><span class="modo">MOMENTS</span>
     <span class="modo on">✎ CREADOR</span>
     <span class="esp"></span>
+    <a class="chico" id="a-director" href="director.html" aria-label="Modo director: mundo 3D">● Mundo 3D</a>   <!-- Modo director (Juan, 24-dic-2026; registro pjmy1i0g8g95): alma/director.html -->
     <button class="chico" id="b-material" type="button">Tu material · <span id="n-mat">0</span></button>
   </div>
   <div class="pasos" id="pasos" role="group" aria-label="Pasos del Modo creador">
@@ -259,6 +261,7 @@
     fichaAlta: false, fichaCerrada: false, campo: "", stillAbierto: false };   // la Ficha del movie still: alta o baja, cerrada con ×, el campo que se dicta y si el resumen está abierto
   function $(id) { return document.getElementById(id); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  if (EN_APP) $("a-director").href = "director.html?app=1";
   document.documentElement.classList.toggle("en-app", EN_APP);   // en la app la cierra su X; fuera, la roca (doble toque: atrás)
 
   function pedir(accion, extra) {

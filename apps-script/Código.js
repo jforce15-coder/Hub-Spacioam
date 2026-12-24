@@ -4026,6 +4026,7 @@ function hubApi_(body) {
       case 'notificaciones': return json_(notificacionesTodo_(ses, body.v));                 // { v } la huella que ya tiene: si nada cambió, { igual: true } (pendcache.js)
       case 'reporteLlamadas': return json_(reporteLlamadas_(ses, body));                      // el reporte semanal de llamadas y sus propuestas (reporte_llamadas.js)                        // app de Alma: botón «Notificaciones» (historial de avisos, voz.js)
       case 'pendiente_estado': return json_(pushDestinoEstado_(ses, body.id));            // al tocar una notificación: ¿sigue abierta su tarjeta? (pushdestino.js)
+      case 'pendientes_ultima': return json_(pendientesUltima_(ses));                      // la última lista entera de Pendientes, sin armar nada (pcUltima_, pendcache.js)
       case 'pendientes': return json_(pendientesTodo_(ses, body.v));                       // app de Alma: Pendientes por esfera (pendientes.js); { v } igual que notificaciones
       case 'pendienteResolver': return json_(toqueUnaVez_(ses, body, function () { return pendResolver_(ses, body.id); }));
       case 'pruebaEmpezar': return json_(pruebaApi_(ses, 'empezar', body));                 // Pruebas guiadas (#1063): «Probar» en la pestaña Pruebas → el guion y lo que dice Alma (pruebaguiada.js)

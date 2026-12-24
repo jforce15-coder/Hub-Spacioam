@@ -40,14 +40,19 @@
   .app { height: 100dvh; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 
   /* arriba: el modo y los pasos */
-  .modos { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px 6px 88px; }   /* a la izquierda va la roca (doble toque: atrás) */
+  .modos { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px 6px; }
+  /* a la izquierda, la casita y al lado la roca en su ranura (en la app cierra la X de la app: sin casita) */
+  .ranura-roca { width: 9px; height: 72px; flex: none; }
+  .redondo { width: 44px; height: 44px; border-radius: 50%; background: var(--cuerpo); border: 1px solid #3f3d3a; display: grid; place-items: center; color: var(--tinta); text-decoration: none; }
+  .en-app .sa-inicio { display: none; } .en-app .modos .ranura-roca { width: 74px; }
   .modo { flex: none; font: 600 .7rem var(--body); letter-spacing: .14em; color: #6f6a63; white-space: nowrap; }
+  @media (max-width: 380px) { .modos { gap: 6px; padding: 8px 8px 6px; } }
   @media (max-width: 560px) { .modo:not(.on) { display: none; } }
   .en-app .modos { padding-right: 70px; }   /* arriba a la derecha va la X de la app */
   .modo.on { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--ambar); color: #1a1310; }
   .esp { flex: 1; }
   .chico { flex: none; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 6px 11px; font-size: .72rem; font-weight: 600; color: var(--gris); white-space: nowrap; }
-  .pasos { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 2px 14px 8px 88px; scrollbar-width: none; }
+  .pasos { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 2px 14px 8px; scrollbar-width: none; }
   .pasos::-webkit-scrollbar { display: none; }
   .paso { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #3a3937; background: var(--cuerpo); color: #bdb6ac; border-radius: 999px; padding: 4px 10px 4px 4px; min-height: 32px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
   .paso i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--boton); display: inline-grid; place-items: center; font-size: .6rem; color: var(--tinta); }
@@ -180,11 +185,16 @@
     .centro.con-ficha .corcho { padding-bottom: 18px; scroll-padding-bottom: 0; padding-right: calc(min(360px, 45%) + 12px); }
     .centro.con-ficha .aviso { bottom: 12px; left: calc(50% - min(180px, 22.5%)); } }
   @media (prefers-reduced-motion: reduce) { .tj.dibuja, .tj.dibuja svg [class], .lamina, .ficha, .lapizA, .describir[aria-pressed="true"] { animation: none; } .ficha { transition: none; } }
+  /* la casita empuja la ranura: ancha para que la roca quepa a su lado; con Alma en la isla de la app no queda hueco */
+  .sa-inicio + .ranura-roca { width: 24px; } body:has(#sa-nav-root.san-isla-app) .sa-inicio + .ranura-roca { display: none; }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <div class="app" data-una-pantalla>
   <div class="modos">
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
+    <span class="ranura-roca" data-sa-slot="tl"></span>
     <span class="modo">FOTO</span><span class="modo">VIDEO</span><span class="modo">MOMENTS</span>
     <span class="modo on">✎ CREADOR</span>
     <span class="esp"></span>

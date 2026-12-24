@@ -108,15 +108,16 @@
   .hoja textarea { width: 100%; min-height: 170px; margin-top: 12px; font: 500 15px/1.5 Montserrat, sans-serif; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--linea); background: #fff; resize: vertical; }
   .hoja .bt { justify-content: flex-start; } .hoja .deshacer { background: none; border: 0; color: var(--durazno-t); font: 600 12.5px Montserrat, sans-serif; padding: 8px 2px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .hoja, .velo { transition: none; } }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
 </head>
 <body>
 <main>
   <header>
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <div class="t"><h1>Correos</h1><small>Alma los ordena por ti</small></div>
     <button class="vista" id="vista" type="button" hidden></button>
-    <a class="redondo" href="inicio.html" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
   </header>
   <div id="todo"><div class="sa-esq" aria-label="Cargando tus correos"><i class="corta"></i><i class="c"></i><i class="c"></i><i class="c"></i></div></div>
 </main>

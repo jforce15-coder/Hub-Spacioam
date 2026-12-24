@@ -1018,6 +1018,9 @@ jobs:
       - name: Buscador del Centro de mando - sin tildes ni mayúsculas, agrupado por tipo, tocar un resultado lo abre donde vive y sin llamadas nuevas al Hub (dobles)
         # Juan, 11-dic-2026: «El centro de mando tiene que tener un buscador similar al buscador que existe en Files de iOS».
         run: node .github/buscador-centro.js .
+      - name: Botón de Inicio - la misma casita, arriba a la izquierda, en todas las páginas de Alma
+        # Juan, 24-dic-2026: «deberíamos tener siempre un botón para regresar a la pantalla de inicio […] el mismo botón en todas las páginas».
+        run: node .github/boton-inicio.js
       - name: Centro de mando › Reportes - proyecto › tema, los de Ajustes adentro, para siempre, recurrentes que arma Alma y solo el principal (dobles)
         # Juan, 7-dic-2026: «una nueva pestaña que se llame reportes […] clasificados por proyecto y su tema».
         run: node .github/reportes.js .

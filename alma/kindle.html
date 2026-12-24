@@ -141,12 +141,13 @@
   .mano[open] { display: grid; gap: 10px; }
   .mano .boton { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; justify-self: start; }
   .muestra { width: 100%; max-width: 280px; aspect-ratio: 758 / 1024; border-radius: 12px; background: var(--arena); display: block; }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <main>
   <div class="barra">
-    <a class="redondo" href="inicio.html" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <div class="t">Ajustes · Kindle</div>
   </div>
   <div class="portada">

@@ -6,6 +6,7 @@
    3. Todo listo: lista_para_probar y el siguiente paso es la llamada de prueba.
    4. Sin leer el agente: pasa_a_alguien queda sin ok (null), nunca «listo».
    5. Nada de números ni destinos completos en la respuesta (solo 4 dígitos y el tipo).
+   6. La música de espera de la central: el robot dice dónde está y el archivo es WAV PCM de 16 bits, 8 kHz, mono.
    node .github/numero-fijo.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -39,6 +40,20 @@ ok(/if \(anotar && waId && o\._anotar/.test(fs.readFileSync(path.join(DIR, 'vozl
 
 { const r = P([WA, FIJA, Object.assign({}, FIJA, { phone_number: '+50255550198' })], [], 'wa1', 'ag', {});
   ok(r._anotar === '' && r.fijas === 2, '2. con dos líneas fijas sin anotar no se anota ninguna sola'); }
+
+/* 6. Música de espera de la central: el robot dice dónde está y el archivo sirve para teléfono (WAV PCM 16 bits, 8 kHz, mono,
+   de 1 a 5 minutos, menos de 5 MB). Se lee la cabecera del archivo de verdad, no su nombre. */
+{ const r = P([WA], [], 'wa1', 'ag', {}), m = r.musica_espera || {};
+  ok(/^https:\/\/hub\.spacioam\.com\/assets\/alma\/sonidos\/[\w-]+\.wav$/.test(m.url || '') && r.pendiente_a_mano.some(x => /música de espera/.test(x)), '6. el robot trae la música de espera de la central y su paso a mano');
+  const f = path.join(DIR, '..', String(m.url || '').replace('https://hub.spacioam.com/', ''));
+  let b = null; try { b = fs.readFileSync(f); } catch (e) {}
+  ok(!!b, '6. el archivo de la música de espera existe en el repo (' + path.basename(f) + ')');
+  if (b) {
+    let i = 12, fmt = null, datos = 0;
+    while (i + 8 <= b.length) { const id = b.toString('ascii', i, i + 4), n = b.readUInt32LE(i + 4); if (id === 'fmt ') fmt = { pcm: b.readUInt16LE(i + 8), canales: b.readUInt16LE(i + 10), hz: b.readUInt32LE(i + 12), bits: b.readUInt16LE(i + 22) }; if (id === 'data') datos = n; i += 8 + n + (n % 2); }
+    ok(b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WAVE' && fmt && fmt.pcm === 1 && fmt.canales === 1 && fmt.hz === 8000 && fmt.bits === 16, '6. WAV PCM de 16 bits, 8 kHz, mono (lo que toca una central)');
+    const seg = datos / 16000; ok(seg >= 60 && seg <= 300 && b.length < 5e6, '6. dura de 1 a 5 minutos y pesa menos de 5 MB (' + Math.round(seg) + ' s)');
+  } }
 
 if (fallo) { console.log('::error::Número fijo: la revisión de «lista para probar» no cumple (vozlinea.js, vozNumeroFijoPasos_).'); process.exit(1); }
 console.log('OK');

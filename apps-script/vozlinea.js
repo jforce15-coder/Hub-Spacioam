@@ -106,6 +106,14 @@ function vozLineasRobot_(body) {
    Lo que no se ve desde aquí (el desvío de la central si Alma no contesta y la llamada de prueba) va como pendiente, sin ok.
    Solo lee: no cambia nada en ElevenLabs ni en la central, y nunca devuelve números ni destinos completos (solo 4 dígitos
    y el tipo). Conectar la línea sigue pidiendo la llamada de prueba (Decisión 171). Lo prueba .github/numero-fijo.js. */
+
+/* Música de espera de la central (proyecto «Número fijo: música de espera, menú y puesta a punto», 24-dic-2026): cuando Alma
+   pasa la llamada al grupo de timbre, quien llama espera en la central, no en ElevenLabs. Para que oiga lo mismo que en la
+   app y en la web, la central toca las 4 canciones lo-fi de la Música de espera (hechas para Alma, sin derechos de nadie)
+   en un solo archivo para teléfono: WAV PCM de 16 bits, 8 kHz, mono, banda de 250 a 3400 Hz, −20 LUFS, con entrada y
+   salida suaves para que el bucle no golpee. La central lo repite sola. Se sube a mano en la central (su panel, «música en
+   espera» del grupo de timbre): el robot solo dice dónde está. Lo prueba .github/numero-fijo.js (el formato del archivo). */
+var VOZ_NUMERO_FIJO_ESPERA_ = { url: 'https://hub.spacioam.com/assets/alma/sonidos/numero-fijo-espera.wav', formato: 'WAV PCM 16 bits, 8 kHz, mono', minutos: 2.8 };
 function vozNumeroFijoEsWhatsApp_(x, waId) {
   return !!(waId && (x.phone_number_id || x.id) === waId) || /whats\s*app/i.test(String(x.label || ''));
 }
@@ -136,7 +144,10 @@ function vozNumeroFijoPasos_(lineas, guardadas, waId, agente, bit) {
     fijas: fijas.length, destinos: destinos,
     pasos: pasos.map(function (x) { return x.ok === true ? { id: x.id, ok: true } : { id: x.id, ok: x.ok, falta: x.falta }; }),
     siguiente: sig ? sig.falta : 'Haz la llamada de prueba al número fijo: debe contestar Alma y, si dices que eres Juan, no darte nada privado.',
-    pendiente_a_mano: ['En la central: si Alma no contesta, desviar al mismo grupo de timbre.', 'La llamada de prueba (Decisión 171).'],
+    musica_espera: Object.assign({}, VOZ_NUMERO_FIJO_ESPERA_),
+    pendiente_a_mano: ['En la central: si Alma no contesta, desviar al mismo grupo de timbre.',
+      'En la central: sube la música de espera (musica_espera.url) y elígela para el grupo de timbre, para que quien espera mientras Alma lo pasa oiga la música de Alma.',
+      'La llamada de prueba (Decisión 171).'],
     _anotar: !anotada.length && fijas.length === 1 ? String(fijas[0].phone_number || '').replace(/\D/g, '') : ''
   };
 }

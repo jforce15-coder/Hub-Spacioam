@@ -147,7 +147,7 @@ function vozNumeroFijoRevisar_(lineas, guardadas, anotar, p, key) {
   var waId = p.getProperty('ELEVENLABS_PHONE_ID') || '', agente = p.getProperty('ELEVENLABS_AGENT_ID') || '', bit = null;
   if (agente && key) {
     try {
-      var r = uf_('https://api.elevenlabs.io/v1/convai/agents/' + encodeURIComponent(agente), { headers: { 'xi-api-key': key }, muteHttpExceptions: true });
+      var r = uf_('https://api.elevenlabs.io/v1/convai/agents/' + encodeURIComponent(agente), { headers: { 'xi-api-key': key }, muteHttpExceptions: true }, 'Voz');
       if (r.getResponseCode() === 200) bit = ((((JSON.parse(r.getContentText()).conversation_config || {}).agent || {}).prompt || {}).built_in_tools) || {};
     } catch (e) {}
   }

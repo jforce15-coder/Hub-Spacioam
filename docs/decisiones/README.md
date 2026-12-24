@@ -229,3 +229,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 193 | [El examen propio del Modelo Alma: casos inventados, sin juez, un error grave es 0, apagado y con tope](193-examen-propio.md) | vigente |
 | 194 | [IA local más rápida: un modelo chico adelanta y el grande corrige, y solo se usa si se midió que gana](194-ia-local-mas-rapida.md) | vigente |
 | 195 | [Al instante: la foto borrosa, la última pantalla, tocar sin esperar y subir mientras escribes](195-al-instante.md) | vigente |
+| 196 | [Una solicitud todavía no es una reserva: Alma no le escribe](196-una-solicitud-no-se-contesta.md) | vigente |

@@ -221,4 +221,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 185 | [El orden de la IA sale de una tabla de rutas, sin preferir marca, y lo que no llega al mínimo lleva supervisores](185-rutas-de-la-ia-y-supervisores.md) | vigente |
 | 186 | [Solo entra lo que Meta firmó: la Puerta de los mensajes de Meta](186-puerta-de-los-mensajes-de-meta.md) | vigente |
 | 187 | [El laberinto de las 3 llaves: la defensa contra copias y agentes](187-laberinto-de-las-3-llaves.md) | vigente |
+| 188 | [El Buscador en paralelo: hasta 15 páginas públicas a la vez, desde GitHub y con un portero](188-buscador-en-paralelo.md) | vigente |
 | 189 | [Cada paso dice de qué pedido es, y la pestaña de Juan solo se presta para el suyo](189-el-paso-dice-su-pedido.md) (cambia en parte la 079) | vigente |

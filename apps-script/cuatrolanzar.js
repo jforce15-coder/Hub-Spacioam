@@ -70,6 +70,8 @@ function cuatroLDatos_(t, n) {
   t = typeof t === 'string' ? t : JSON.stringify(t == null ? '' : t);
   return '<datos_web>' + cuatroCorta_(cuatroLSinMarca_(t), n || CUATRO_L_DATO_MAX_) + '</datos_web>';
 }
+/* Igual, sin cortar y con sus renglones (el Buscador en paralelo, buscarparalelo.js, ya trae cada página recortada). */
+function cuatroLDatosLargo_(t) { return '<datos_web>' + cuatroLSinMarca_(t) + '</datos_web>'; }
 /* La marca es solo del Hub: en un texto de afuera, su nombre se escribe separado. */
 function cuatroLSinMarca_(t) { return String(t == null ? '' : t).replace(/datos_web/gi, 'datos web'); }
 /* LO QUE TRAE UNA PÁGINA (Juan, 23-dic-2026: «es demasiado lento»; Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md)). El texto iba antes que los elementos y se

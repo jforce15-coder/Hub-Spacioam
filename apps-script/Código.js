@@ -140,6 +140,7 @@ function doPost(e) {
     if (body.claudio && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('claudioApiWorkflow_'); return json_(claudioApiWorkflow_(body)); }   // el workflow «Claudio» pide el pedido, reporta el costo o el fallo (llave compartida, claudioapi.js)
     if (body.action === 'modeloAlmaFuentes' && !body.hub) { cupoCanal_('Mejoras y fondo'); cupoFuncion_('modeloAlmaRecibir_'); return json_(modeloAlmaRecibir_(body)); }   // el workflow «Modelo Alma» entrega cada semana las fuentes abiertas del puntaje (llave compartida, modeloalma.js). Decisión 182 (docs/decisiones/182-modelo-alma.md)
     if (body.verVideo && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('vvApi_'); return json_(vvApi_(body)); }   // el workflow «Ver video» entrega o pide un trozo (llave compartida, vervideo.js)
+    if (body.buscarPaginas && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('bparApi_'); return json_(bparApi_(body)); }   // el workflow «Buscador en paralelo» pide las direcciones y entrega lo leído (llave compartida, buscarparalelo.js). Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
     if (body.motion && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('motionApi_'); return json_(motionApi_(body)); }   // el workflow «Hacer video» pide el guion, la voz, el arte y la subida (llave compartida, motion.js). Decisión 119 (docs/decisiones/119-estudio-de-motion-hyperframes.md)
     if (body.vozChico && !body.hub) { cupoCanal_('Voz'); cupoFuncion_('vozChicoApi_'); return json_(vozChicoApi_(body)); }   // el Hub chico de la voz se enlaza con un token de identidad de alma@ (vozchico.js)
     if (body.sesionesSafari && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('sesSafariApi_'); return json_(sesSafariApi_(body)); }   // las pestañas de Safari de Los 4 (llave propia, sesiones.js R3)
@@ -895,6 +896,7 @@ function procesarCola() {
   cupoFuncion_('claudioRespaldoRevisar_'); try { claudioRespaldoRevisar_(); } catch (e) { console.error('claudioRespaldoRevisar_: ' + e); }   // pedidos que la rutina del plan no empezó en 12 min: salen con tokens (claudioapi.js)
   cupoFuncion_('claudioRelevoRevisar_'); try { claudioRelevoRevisar_(); } catch (e) { console.error('claudioRelevoRevisar_: ' + e); }   // lo que se cortó a medias lo sigue otro cerebro (claudiorelevo.js)
   cupoFuncion_('nrRevisar_'); try { nrRevisar_(); } catch (e) { console.error('nrRevisar_: ' + e); }   // nota de voz en el respaldo de GitHub sin texto en 10 min: entra como «no se pudo transcribir» (notarespaldo.js); solo una propiedad si no hay
+  cupoFuncion_('bparRevisar_'); try { bparRevisar_(); } catch (e) { console.error('bparRevisar_: ' + e); }   // una investigación sin respuesta en 6 min se dice (buscarparalelo.js); sin la marca, solo una propiedad
   cupoFuncion_('recepcionProcesar_'); try { recepcionProcesar_(); } catch (e) { console.error('recepcionProcesar_: ' + e); }
   cupoFuncion_('progProcesar_'); try { progProcesar_(); } catch (e) { console.error('progProcesar_: ' + e); }
   cupoFuncion_('envioEsperaProcesar_'); try { envioEsperaProcesar_(); } catch (e) { console.error('envioEsperaProcesar_: ' + e); }   // ventana para deshacer: lo que ya cumplió sus 2 min (envioespera.js); sin nada pendiente solo lee una propiedad
@@ -6711,6 +6713,7 @@ function dsBotApi_(body) {
       case 'generar_imagen': case 'generar_video': case 'generar_video_estado': case 'generacion_anotar': case 'generador_estado': case 'generacion_comparar': return json_(genRobot_(body));   // Ruta propia: imágenes por Google, videos simples por Wan, el gasto por ruta (generador.js)
       case 'tarjetas_pago': return json_(tarjRobot_(body));   // { ensayo } lo que leyó de los estados de cuenta, con los errores de la última vuelta (sin guardar ni avisar) · { avisar } pone el aviso ya (tarjetas.js)
       case 'ver_video': case 'ver_video_estado': case 'ver_videos': case 'carpeta_nuevo': case 'drive_archivo': return json_(vvRobot_(body));   // Ver video (vervideo.js)
+      case 'buscador_probar': case 'buscador_estado': return json_(bparRobot_(body));   // Buscador en paralelo (buscarparalelo.js)
       case 'hacer_video': case 'hacer_video_estado': case 'hacer_videos': case 'hacer_video_costo': return json_(motionRobot_(body));   // Estudio de motion (motion.js)
       case 'reunion_lista': case 'reunion_ver': return json_(reunionRobot_(body));   // Sala de Alma: { dias?, limite? } o { id } → reuniones con notas, personas, diapositivas y enlace de la grabación (reunion.js)
       case 'jam_vivo_lista': return json_(jamVivoRobot_(body));   // En vivo de Jam Studio: { dias? } → sesiones con código, fechas, estado y cuántos pidieron y entraron, sin nombres (jamvivo.js; Decisión 122)

@@ -518,6 +518,7 @@ function chatHilo_(ses, b) {
   var nom = {}; try { nom = chatTemaNombres_(); } catch (e) { console.error('chatTemaNombres_: ' + e); }
   var mov = {}; try { mov = torPorMensaje_(); } catch (e) { console.error('torPorMensaje_: ' + e); }
   p.mensajes.forEach(function (m) { if (m.tema && nom[m.tema]) m.tema_nombre = nom[m.tema]; if (mov[m.id]) m.movido = mov[m.id]; });
+  if (typeof fotoBorrosaPoner_ === 'function') fotoBorrosaPoner_(p.mensajes);   // las fotos de Alma llevan su copia diminuta con el texto (fotoborrosa.js)
   var out = { ok: true, usuario: obj.email, nombre: obj.nombre, tieneWA: (obj.tels || []).length > 0, mensajes: p.mensajes, conteo: p.conteo, hayMas: p.hayMas, antes: p.antes, zona: chatZona_(yo) };
   /* temas: 1 → los temas de su chat por esfera, con cuántos mensajes y el último (la pantalla los ordena: SAChat.ordenTemas). */
   if (b.temas) { try { out.temas = chatTemasDe_(filas, nom); var lig = torLigados_(); out.temas.forEach(function (t) { if (lig[t.id]) t.ligado = lig[t.id]; }); } catch (e) { console.error('chatTemasDe_: ' + e); } }
@@ -610,7 +611,7 @@ function chatZona_(adm) {
   return CFG.TZ;
 }
 /* Toda respuesta en vivo de chatEnviar_ sale por aquí: su mensaje de Alma, ya para la pantalla (chatRespVista_, chatdicho.js). */
-function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) { r.zona = chatZona_(adm); if (typeof pasosEnVivo_ === 'function') { try { pasosEnVivo_(r); } catch (e) { console.error('pasosEnVivo_: ' + e); } } chatRespVista_(r); } return r; }
+function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) { r.zona = chatZona_(adm); if (typeof pasosEnVivo_ === 'function') { try { pasosEnVivo_(r); } catch (e) { console.error('pasosEnVivo_: ' + e); } } chatRespVista_(r); if (typeof fotoBorrosaRespuesta_ === 'function') fotoBorrosaRespuesta_(r); } return r; }
 /* opLista: un chat por persona con su último mensaje (solo el principal). Ya no hay fila «desarrollo». */
 function chatLista_(ses) {
   var yo = chatSesAdm_(ses); if (!yo) return { ok: false, error: 'session' };

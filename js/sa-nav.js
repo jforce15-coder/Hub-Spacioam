@@ -4229,7 +4229,7 @@
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-12-22-limite2", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2026-12-24-al-instante", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }
@@ -4242,6 +4242,8 @@
     conUi(function (okUi) {
       if (!okUi) { fin(false); return; }
       /* El resumen de pasos (js/sa-pasos.js, Decisión 147): si no carga, el chat sigue igual, sin él. */
+      /* La foto borrosa que se vuelve la de verdad (SAFotos.fundir, Decisión 195): si no carga, la foto sale igual, sin fundido. */
+      if (!w.SAFotos) { var sf = d.createElement("script"); sf.async = false; sf.src = base + "js/sa-fotos.js?v=" + CHAT_V; d.head.appendChild(sf); }
       if (!w.SAPasos) { var sp = d.createElement("script"); sp.async = false; sp.src = base + "js/sa-pasos.js?v=" + CHAT_V; d.head.appendChild(sp); }
       var s = d.createElement("script"); s.async = false; s.src = base + "js/sa-chat.js?v=" + CHAT_V; s.onload = function () { fin(!!(w.SAChat && w.SAChat.pintor)); }; s.onerror = function () { fin(false); }; d.head.appendChild(s);
     });
@@ -4461,7 +4463,7 @@
   }
   function adjQuitar(delHub) {
     var a = E.adj; E.adj = null; adjPintar();
-    if (delHub && a && a.orbita && w.ALMA && w.ALMA.destino) archHub({ que: "quitar", id: a.orbita.id });
+    if (delHub && a && a.orbita && w.ALMA && w.ALMA.destino) archHub({ que: "quitar", id: a.orbita.id, descarta: a.yaLeido ? 0 : 1 });   // sin mandar: también se bota la subida
     if (a && a.orbita) adjAvisar("quitado", a.orbita);
   }
   /* La página (el inicio) pinta la órbita: se le avisa al instante, sin esperar su próxima consulta. */
@@ -4489,10 +4491,11 @@
     if (E.adj) adjQuitar(true);
     var a = E.adj = { nombre: foto && !archivo.name ? "Foto" : nombre, estado: "leyendo", foto: "" }; adjPintar();
     var listo = function (j, texto) {
-      if (E.adj !== a) { if (j && j.orbita) archHub({ que: "quitar", id: j.orbita.id }); return; }   // ya lo quitaron
-      if (!(j && j.ok)) { a.estado = "mal"; a.error = (j && j.error && j.error !== "foto") ? j.error : "No lo pude subir. Quítalo e intenta de nuevo."; adjPintar(); return; }
+      if (E.adj !== a && !a.mandado) { if (j && j.orbita) archHub({ que: "quitar", id: j.orbita.id, descarta: 1 }); return; }   // ya lo quitaron
+      if (!(j && j.ok)) { a.estado = "mal"; a.error = (j && j.error && j.error !== "foto") ? j.error : "No lo pude subir. Quítalo e intenta de nuevo."; adjPintar(); if (a.alTerminar) a.alTerminar(); return; }
       a.estado = "listo"; a.texto = texto(j); a.orbita = j.orbita || null; adjPintar();
       if (a.orbita) adjAvisar("nuevo", a.orbita);
+      if (a.alTerminar) a.alTerminar();
     };
     var falla = function () { listo({ ok: false }); };
     var r = new FileReader();
@@ -4523,7 +4526,7 @@
   /* El mensaje que lleva el archivo cargado: se ve «📎 nombre» y tu texto; a Alma le llega lo que dice el archivo y tu
      texto. Si todavía se está leyendo, sale en cuanto termine. */
   function adjEnviar(v) {
-    var a = E.adj; E.adj = null; adjPintar();
+    var a = E.adj; a.mandado = true; E.adj = null; adjPintar();
     var srv = AL.chat && chatServidor() && !enLlamada(), ver = (a.foto ? "" : "📎 " + a.nombre + "\n") + v, m = null;
     if (a.foto) chatPintar(function (p) { if (E.u && srv) E.u.foto(a.foto); else if (p) p.foto(a.foto); });
     if (srv && E.u) m = E.u.yo(a.foto ? v : ver); else addMsg(a.foto ? v : ver, "u", a.texto + " " + v);   // lo que la llamada devolverá como tuyo
@@ -4535,13 +4538,15 @@
       if (AL.ses && AL.ses.sendText) { try { AL.ses.sendText(t); } catch (x) {} } else AL.cola = t;
     };
     if (a.estado !== "leyendo") { ir(); return; }
-    var n = 0, esp = setInterval(function () { if (a.estado !== "leyendo" || ++n > 240) { clearInterval(esp); ir(); } }, 250);
+    /* la subida ya va desde que lo elegiste: el mensaje sale en cuanto termina (tope de 60 s) */
+    var tope = setTimeout(function () { a.alTerminar = null; ir(); }, 60000);
+    a.alTerminar = function () { clearTimeout(tope); a.alTerminar = null; ir(); };
   }
   /* Volver a usar un archivo de la Carpeta de archivos (el inicio): ya está leído, solo queda cargado. */
   function adjYaLeido(o) {
     if (!E.ov || !o || !o.texto) return;
     if (E.adj) adjQuitar(true);
-    E.adj = { nombre: (o.archivo && o.archivo.nombre) || "Archivo", estado: "listo", foto: "", texto: o.texto, orbita: o.archivo || null }; adjPintar();
+    E.adj = { nombre: (o.archivo && o.archivo.nombre) || "Archivo", estado: "listo", foto: "", texto: o.texto, orbita: o.archivo || null, yaLeido: true }; adjPintar();
   }
   function chatFoto(archivo) { adjCargar(archivo); }
   function chatArchivo(archivo) { adjCargar(archivo); }
@@ -4593,7 +4598,29 @@
       if ((AL.pend || []).some(function (q) { return q.estado === "publicando"; }) && E.ov.classList.contains("pend")) { clearTimeout(pendT); pendT = setTimeout(pendCargar, 15000); } }, function () {});
   }
   /* forma nueva (por esfera): { areas, atencion, leer, listo }; la vieja: { lista } */
+  /* «Ya está» y «Ya lo hice», tocar sin esperar (Decisión 195 (docs/decisiones/195-al-instante.md)): la tarjeta se va en el acto y
+     la página lo manda (ALMA.toque: sin señal queda en el teléfono). Si el Hub dice que no, la tarjeta vuelve a su lugar y lo
+     dice el aviso del inicio (volver devuelve false). */
+  function pendTocar(que, p, quita) {
+    var sitio = [];
+    ["atencion", "leer", "listo"].forEach(function (k) { var i = AL.pendData && AL.pendData[k] ? AL.pendData[k].indexOf(p) : -1; if (i >= 0) sitio.push([k, i]); });
+    var j = (AL.pend || []).indexOf(p); quita();
+    var volver = function () {
+      var esta = function (l) { return l.some(function (q) { return q.id === p.id; }); };
+      sitio.forEach(function (s) { var l = AL.pendData && AL.pendData[s[0]]; if (l && !esta(l)) l.splice(s[1], 0, p); });
+      if (!esta(AL.pend || (AL.pend = []))) AL.pend.splice(Math.max(0, j), 0, p);
+      pendPintar(); pendLista(); return false;
+    };
+    try { cfg.pendientes[que](p.id, volver); } catch (e) { volver(); }
+  }
+  /* Lo que ya tocaste y todavía no llega al Hub (sin señal) no vuelve a salir con la lista del Hub. */
+  function pendSinTocados(r) {
+    var y = {}; try { ["pendienteHecho", "pendienteResolver"].forEach(function (a) { (w.ALMA && w.ALMA.cola ? w.ALMA.cola.pendientes(a) : []).forEach(function (x) { y[x.body.id] = 1; }); }); } catch (e) {}
+    if (r && Object.keys(y).length) ["atencion", "leer", "listo", "lista"].forEach(function (k) { if (r[k] && r[k].filter) r[k] = r[k].filter(function (q) { return !(q && y[q.id]); }); });
+    return r;
+  }
   function pendAplicar(r) {
+    r = pendSinTocados(r);
     if (r && r.ok) AL.pendCargado = true;
     if (r && r.ok && r.areas) { AL.pendData = r; AL.pend = [].concat(r.atencion || [], r.leer || [], r.listo || []); }
     else { AL.pendData = null; AL.pend = r && r.ok ? r.lista || [] : (AL.pend || []); }
@@ -5144,7 +5171,7 @@
     if (g.todas && cfg.pendientes.resolver) {
       var tb = pvEl("button", "san-pt-1", g.todas); tb.type = "button";
       tb.onclick = function () {
-        tocado(tb); var ids = {}; M.forEach(function (m) { ids[m.id] = 1; try { cfg.pendientes.resolver(m.id); } catch (e) {} });
+        tocado(tb); var ids = {}; M.forEach(function (m) { ids[m.id] = 1; pendTocar("resolver", m, function () {}); });
         var lr = pvLeida(pvRespAnotar({ id: x.id, titulo: String(g.titulo || "").replace(/^\d+/, String(n)), titulo_corto: String(g.titulo || "").replace(/^\d+/, String(n)), ruta: x.p.ruta }, g.todas, "hecho"));
         c.className = lr.className + " san-pt-leyendo"; while (c.firstChild) c.removeChild(c.firstChild); while (lr.firstChild) c.appendChild(lr.firstChild);
         pendNumeroPoner(); setTimeout(function () { cerrarHueco(c, function () {
@@ -5229,7 +5256,7 @@
       rb.onclick = function () { tocado(rb); rp.hidden = !rp.hidden; rb.hidden = !rp.hidden; if (!rp.hidden) { try { rp.querySelector("textarea").focus(); } catch (e) {} } };
       acc.appendChild(rb); acc.appendChild(rp);
     }
-    if (p.resolver && cfg.pendientes.resolver && !(ops.length >= 2 && p.responder)) { var rx = pvEl("button", "san-pt-2", p.resolver_texto || "Ya está"); rx.type = "button"; rx.onclick = function () { tocado(rx); quita(p.resolver_texto || "Ya está", "hecho"); try { cfg.pendientes.resolver(p.id); } catch (e) {} }; acc.appendChild(rx); }
+    if (p.resolver && cfg.pendientes.resolver && !(ops.length >= 2 && p.responder)) { var rx = pvEl("button", "san-pt-2", p.resolver_texto || "Ya está"); rx.type = "button"; rx.onclick = function () { tocado(rx); pendTocar("resolver", p, function () { quita(p.resolver_texto || "Ya está", "hecho"); }); }; acc.appendChild(rx); }
     if (acc.childNodes.length) c.appendChild(acc);
     var mas = pvEl("button", "san-pt-mas", "Todo el contexto ›"); mas.type = "button"; mas.onclick = function () { tocado(mas); revMarcar([x.id], c); PV.dec = x.id; PV.entrar = true; pendLista(); pvArriba(); };
     c.appendChild(mas);
@@ -5739,8 +5766,8 @@
     (vuelo || (p.tarjeta && p.tarjeta.precio) ? (p.acciones || []).slice(1) : (p.acciones || [])).forEach(function (a) { var z = pvEl("button", "sec", a.texto || "Abrir"); z.type = "button"; z.onclick = function () { if (a.chat) { tocado(z); chatEn({ esfera: a.chat.esfera, conv: a.chat.conv, url: a.url }); return; } w.open(a.url, "_blank", "noopener"); }; bt.appendChild(z); });
     if (!p.copia) pendBotonesUnir(p, bt, cu);
     (p.enlaces || []).forEach(function (u, i) { var z = pvEl("button", "sec", p.enlaces.length > 1 ? "Ver cambio " + (i + 1) : "Ver cambio"); z.type = "button"; z.onclick = function () { w.open(u, "_blank", "noopener"); }; bt.appendChild(z); });
-    if (p.resolver && cfg.pendientes.resolver && !opsEl) { var rx = pvEl("button", "sec", p.resolver_texto || "Ya está"); rx.type = "button"; rx.onclick = function () { tocado(rx); quita(); try { cfg.pendientes.resolver(p.id); } catch (e) {} }; bt.appendChild(rx); }
-    if (p.hecho && cfg.pendientes.hecho) { var hx = pvEl("button", "sec", "Ya lo hice"); hx.type = "button"; hx.onclick = function () { tocado(hx); quita(); try { cfg.pendientes.hecho(p.id); } catch (e) {} }; bt.appendChild(hx); }
+    if (p.resolver && cfg.pendientes.resolver && !opsEl) { var rx = pvEl("button", "sec", p.resolver_texto || "Ya está"); rx.type = "button"; rx.onclick = function () { tocado(rx); pendTocar("resolver", p, quita); }; bt.appendChild(rx); }
+    if (p.hecho && cfg.pendientes.hecho) { var hx = pvEl("button", "sec", "Ya lo hice"); hx.type = "button"; hx.onclick = function () { tocado(hx); pendTocar("hecho", p, quita); }; bt.appendChild(hx); }
     if (bt.childNodes.length) pie.appendChild(bt);
     if (p.copia) { pie.hidden = true; }
     c.appendChild(pie);
@@ -5859,8 +5886,8 @@
     if ((p.ajustes || []).length) { var aj = d.createElement("details"); aj.className = "og"; var as = d.createElement("summary"); as.textContent = "Ajustes · " + p.ajustes.length; var ul = d.createElement("ul"); ul.className = "aj";
       p.ajustes.forEach(function (a) { var li = d.createElement("li"), bb = d.createElement("b"); bb.textContent = (a.de === "claude" ? "Claudio" : "Tú") + (a.ts ? " · " + pendFecha(a.ts) : "") + ": "; li.appendChild(bb); li.appendChild(d.createTextNode(a.texto || "")); ul.appendChild(li); });
       aj.appendChild(as); aj.appendChild(ul); cu.appendChild(aj); }
-    if (p.resolver && cfg.pendientes.resolver && !opsEl) { var rx = d.createElement("button"); rx.type = "button"; rx.className = "sec"; rx.textContent = p.resolver_texto || "Ya está";   /* «Dejar de vigilar» en una vigilancia (apps-script/vigilancias.js) */ rx.onclick = function () { tocado(rx); quita(); try { cfg.pendientes.resolver(p.id); } catch (e) {} }; bt.appendChild(rx); }
-    if (p.hecho && cfg.pendientes.hecho) { var hx = d.createElement("button"); hx.type = "button"; hx.className = "sec"; hx.textContent = "Ya lo hice"; hx.onclick = function () { tocado(hx); quita(); try { cfg.pendientes.hecho(p.id); } catch (e) {} }; bt.appendChild(hx); }
+    if (p.resolver && cfg.pendientes.resolver && !opsEl) { var rx = d.createElement("button"); rx.type = "button"; rx.className = "sec"; rx.textContent = p.resolver_texto || "Ya está";   /* «Dejar de vigilar» en una vigilancia (apps-script/vigilancias.js) */ rx.onclick = function () { tocado(rx); pendTocar("resolver", p, quita); }; bt.appendChild(rx); }
+    if (p.hecho && cfg.pendientes.hecho) { var hx = d.createElement("button"); hx.type = "button"; hx.className = "sec"; hx.textContent = "Ya lo hice"; hx.onclick = function () { tocado(hx); pendTocar("hecho", p, quita); }; bt.appendChild(hx); }
     /* La respuesta completa, con sus listas y tablas (mdNodos, lo mismo que pinta «Mostrar en el chat»). Lo que terminó en
        segundo plano (p.resultado) viene abierto: es la respuesta que pidió (Juan, 3-nov). */
     if (p.detalle || p.original) { var og = d.createElement("details"); og.className = "og"; if (p.resultado) og.open = true; var sm = d.createElement("summary"); sm.textContent = p.fuente === "alma" ? (p.resultado ? "La respuesta completa" : "Lo que respondió Alma") : "Lo que dijo Claudio"; var po = mdNodos(String(p.detalle || p.original).replace(/\[\[[\s\S]*?\]\]/g, "").trim()); po.className = "md"; og.appendChild(sm); og.appendChild(po); cu.appendChild(og); }
@@ -6383,7 +6410,7 @@
         bt.appendChild(x); });
       (p.enlaces || []).forEach(function (u, i) { var x = d.createElement("button"); x.type = "button"; if ((p.unir || []).length) x.className = "sec"; x.textContent = (p.enlaces.length > 1 ? "Ver cambio " + (i + 1) : "Ver cambio"); x.onclick = function () { w.open(u, "_blank", "noopener"); }; bt.appendChild(x); });
       if (cfg.pendientes.hecho && !p.pr) { var hx = d.createElement("button"); hx.type = "button"; hx.className = "sec"; hx.textContent = "Ya lo hice";
-        hx.onclick = function () { AL.pend = AL.pend.filter(function (q) { return q.id !== p.id; }); pendPintar(); pendLista(); try { cfg.pendientes.hecho(p.id); } catch (e) {} }; bt.appendChild(hx); }
+        hx.onclick = function () { pendTocar("hecho", p, function () { AL.pend = AL.pend.filter(function (q) { return q.id !== p.id; }); pendPintar(); pendLista(); }); }; bt.appendChild(hx); }
       cu.appendChild(bt);
       if (p.original) { var og = d.createElement("details"); og.className = "og"; var sm = d.createElement("summary"); sm.textContent = "Lo que dijo Claudio"; var po = d.createElement("p"); po.textContent = p.original; og.appendChild(sm); og.appendChild(po); cu.appendChild(og); }
       c.appendChild(t);

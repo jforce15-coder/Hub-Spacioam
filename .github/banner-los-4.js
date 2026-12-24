@@ -37,6 +37,10 @@ const de = g => B.elegir(gente[g], 0).map(x => x.f);
 ok(de('musica').join().includes('audifonos') && de('musica').includes('escena') && de('musica').includes('estudio') && de('deporte').includes('zapatos') && de('deporte').includes('surf') && de('cafe').includes('cafe') && de('cafe').includes('local') && de('familia').includes('bici') && de('familia').includes('museo'), 'cada persona ve lo suyo');
 ok(B.elegir(gente.familia, 0).some(x => /Madrid/.test(x.e)) && B.elegir(gente.musica, 0).some(x => /Guatemala/.test(x.e)), 'con su ciudad');
 
+const sc = {}; sc.window = sc; vm.runInContext(leer('js/sa-copia.js'), vm.createContext(sc));
+const co = sc.SACopia.progreso({ ok: true, pedidos: [], banner: { zona: 'Europe/Madrid', ciudad: 'Valencia', temas: { musica: 3, 'Secreto de ejemplo': 2 }, notas: 'Secreto de ejemplo' } });
+ok(co.banner.temas.musica === 3 && !/Secreto/.test(JSON.stringify(co)) && !/localStorage/.test(leer('js/alma-banner.js')), 'en el teléfono, solo la zona, la ciudad y un número por tema de la lista fija; el banner no guarda por su cuenta');
+
 /* 3 · la colección */
 const DIR = path.join(R, 'assets/alma/fotos'), hay = fs.readdirSync(DIR).filter(f => /\.jpg$/.test(f)).map(f => f.slice(0, -4)).sort(), usa = B.FICHAS.map(x => x.f).sort();
 ok(hay.join() === usa.join(), 'una foto por ejemplo y ninguna suelta en assets/alma/fotos');
@@ -44,7 +48,7 @@ const pesa = hay.filter(f => fs.statSync(path.join(DIR, f + '.jpg')).size > 200 
 
 /* 4 · la página */
 const js = leer('js/alma-banner.js'), pag = leer('alma/progreso.html');
-ok(/AlmaBanner\.montar\(\$\("banner"\), \{ alProbar: navegar \}\)/.test(pag) && /texto: texto/.test(pag) && /banner\.persona\(j\.banner\)/.test(pag) && /js\/alma-banner\.js\?v=/.test(pag), 'el Progreso monta el banner y «Pruébalo» lleva el ejemplo escrito');
+ok(/AlmaBanner\.montar\(\$\("banner"\), \{ alProbar: navegar, antes: laCopia/.test(pag) && /texto: texto/.test(pag) && /banner\.persona\(j\.banner\)/.test(pag) && /js\/alma-banner\.js\?v=/.test(pag), 'el Progreso monta el banner y «Pruébalo» lleva el ejemplo escrito');
 ok(/pasos >= L\.length\) \{ para\(\)/.test(js) && /if \(quieto \|\| tocado\) return;/.test(js) && !/backdrop-filter|filter:\s*blur/.test(js), 'da una vuelta y se queda quieto; tocarlo o «reducir movimiento» lo paran; sin vidrio');
 if (fallo) { console.log('El banner de Los 4: corrige lo de arriba (Decisión 201).'); process.exit(1); }
 console.log('OK · El banner de Los 4');

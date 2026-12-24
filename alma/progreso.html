@@ -232,7 +232,7 @@
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
-<script src="../js/sa-copia.js?v=2026-12-24-al-instante"></script>
+<script src="../js/sa-copia.js?v=2026-12-24-banner"></script>
 <script src="../js/alma-banner.js?v=2026-12-24-banner"></script>
 <script>
 (function () {
@@ -578,7 +578,8 @@
   $("b-navegar").onclick = function () { navegar(""); };
   /* El banner: el ejemplo tocado llega escrito a la Pregunta de Los 4 (la app no lo manda sola). Para quién es lo dice el
      Hub en progreso_lista (banner). Decisión 201 (docs/decisiones/201-fotos-y-banner-de-alma.md) */
-  var banner = CAMBIOS || !window.AlmaBanner ? null : AlmaBanner.montar($("banner"), { alProbar: navegar });
+  var laCopia = !CAMBIOS && !window.ALMA_PROGRESO && window.SACopia && copiaClave() ? SACopia.leer(copiaClave()) : null;
+  var banner = CAMBIOS || !window.AlmaBanner ? null : AlmaBanner.montar($("banner"), { alProbar: navegar, antes: laCopia && laCopia.datos.banner });
   /* «N te esperan» abre el filtro Te espera */
   $("sub").addEventListener("click", function (ev) { if (ev.target.closest("#b-teesperan")) { filtro = "decision"; marcarFiltro(); window.scrollTo(0, 0); } });
   /* Con el teclado (sobre todo acostado), el pie de la hoja sube sobre él y lo que escribes se queda a la vista */
@@ -595,7 +596,7 @@
   function encender() { if (!reloj) reloj = setInterval(cargar, 60000); }
   function apagar() { if (reloj) { clearInterval(reloj); reloj = null; } }
   document.addEventListener("visibilitychange", function () { if (document.hidden) apagar(); else { cargar(); encender(); } });
-  if (!CAMBIOS && !window.ALMA_PROGRESO && window.SACopia) { var ck = copiaClave(), f = ck ? SACopia.leer(ck) : null; if (f && f.datos && f.datos.pedidos.length) { D = f.datos; pintar(); } }
+  if (laCopia && laCopia.datos.pedidos.length) { D = laCopia.datos; pintar(); }
   cargar(); encender();
 })();
 </script>

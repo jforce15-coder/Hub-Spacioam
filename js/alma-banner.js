@@ -4,12 +4,13 @@
    temas, que manda el Hub (apps-script/bannerpersona.js). Las fotos son la colección de Alma (assets/alma/fotos): no se
    genera ninguna por persona. «Pruébalo» abre el buscador con el ejemplo escrito; nada se manda solo.
      AlmaBanner.elegir(persona, semana) → [{ f, tipo, t, p, e }] · pura
-     AlmaBanner.montar(caja, { alProbar: fn(texto) }) → { persona(p) }
+     AlmaBanner.montar(caja, { alProbar: fn(texto), antes: persona de la última vez }) → { persona(p) }
+   No guarda nada en el teléfono: lo de la última vez viene en la copia del Progreso (js/sa-copia.js, lista cerrada).
    Cambia de foto solo una vuelta y se queda quieto; tocarlo lo para. Con «reducir movimiento» no se mueve solo.
    Revisión: .github/banner-los-4.js. Decisión 201 (docs/decisiones/201-fotos-y-banner-de-alma.md) */
 (function (w) {
   "use strict";
-  var TIPOS = ["viaje", "compra", "reserva", "proyecto"], CLAVE = "alma_banner_1";
+  var TIPOS = ["viaje", "compra", "reserva", "proyecto"];
   /* f: la foto · te: los temas · en: dónde tiene sentido (sin él, en cualquier lugar) · y: qué parte de la foto manda.
      {c} es la ciudad; sin ciudad conocida se usa el texto que va después de la barra. */
   var FICHAS = [
@@ -98,13 +99,11 @@
     q(".alma-ban").addEventListener("pointerup", function (ev) { if (x0 != null && Math.abs(ev.clientX - x0) > 40) { movio = true; toco(); ir(n + (ev.clientX < x0 ? 1 : -1)); setTimeout(function () { movio = false; }, 60); } x0 = null; });
     q(".alma-ban").addEventListener("pointercancel", function () { x0 = null; });
     function semana() { return Date.now() / 604800000; }
-    /* Al abrir, los de la última vez (solo la zona, la ciudad y los números de cada tema); si no hay, los de todos. */
-    var antes = null; try { antes = JSON.parse(w.localStorage.getItem(CLAVE) || "null"); } catch (e) { antes = null; }
+    /* Al abrir, los de la última vez; si no hay, los de todos en la zona del aparato. */
     var zona = ""; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { zona = ""; }
-    poner(elegir(antes || { zona: zona }, semana()));
+    poner(elegir(op.antes || { zona: zona }, semana()));
     return { persona: function (p) {
       if (!p || typeof p !== "object") return;
-      try { w.localStorage.setItem(CLAVE, JSON.stringify({ zona: p.zona, ciudad: p.ciudad, temas: p.temas })); } catch (e) { console.error("banner: " + e); }
       if (!tocado) poner(elegir(p, semana()));   // si ya lo está usando, no se lo cambia debajo del dedo
     } };
   }

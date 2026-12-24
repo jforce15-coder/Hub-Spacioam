@@ -48,6 +48,7 @@ function caja(o) {
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {}, tryLock: () => true }) },
     hojaCrear_: (n, cab) => (hojas[n] = hojas[n] || hoja(cab)),
     claude_: (m, n, sys, usr) => { modelo.push({ sys, usr }); const r = o.modelo ? o.modelo(sys, usr) : ''; if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); },
+    revisarFuera_: () => ({ ok: true }),   // el revisor aprueba: lo que pasa cuando no, lo prueba .github/fuera-revisado.js (Decisión 190)
     inboxUpsert_() {}, decisionCrear_() {},
     hiloConv_: id => ({ code: 200, hilo: (o.hilos || {})[id] || [] }),
     preContexto_: id => (o.reservas || {})[id] || {},

@@ -125,7 +125,16 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
     '\nLO QUE LE PROMETIMOS: ' + venc.map(function (f) { return f.que; }).join(' · ') + '\n\nFICHA:\n' + String(ficha).slice(0, 4000) + '\n\nBASE DE CONOCIMIENTO:\n' + String(kb).slice(0, 5000) + '\n\nCONVERSACIÓN:\n' + hiloTxt;
   USO_REF_ = s_(conv);
   var raw = ''; try { raw = String(claude_(CFG.MODELO_REDACTOR, 900, sys, usr, 0.2) || ''); } catch (e) { return { ok: false, motivo: 'el modelo no respondió' }; }
-  return promdValidar_(raw, hiloTxt + '\n' + ficha + '\n' + kb, disp, res);
+  var v = promdValidar_(raw, hiloTxt + '\n' + ficha + '\n' + kb, disp, res);
+  /* Las fuentes que tuvo quien escribió, para el revisor de promdGestionar_; no van a la tarjeta. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
+  v.fuentes = { hilo: hiloTxt + '\n[LO QUE LE PROMETIMOS, resumido de la conversación] ' + venc.map(function (f) { return f.que; }).join(' · '), propiedad: prop, ficha: String(ficha).slice(0, 4000), kb: String(kb).slice(0, 5000), checkin: res && res.checkin || '', checkout: res && res.checkout || '', consulta: !!(res && res.tipo === 'consulta') || /^(inq|wa|ig|fb):/.test(String(conv)),
+    avisos: 'POLÍTICAS BASE DE LA CASA: ' + PROMD_POLITICAS_ + (v.cortesia_usd ? '\nCORTESÍA: hasta ' + disp + ' US$ del presupuesto de Alma; el equipo la aplica.' : '') };
+  return v;
+}
+/* Antes de que la gestión mande sola: el revisor de la cola con las mismas fuentes (revisarFuera_, Código.js). → el red de revisado_. */
+function promdRevisar_(prop) {
+  var f = prop.fuentes || {};
+  return revisarFuera_({ texto: prop.mensaje, hilo: f.hilo, ficha: f.ficha, conocimiento: f.kb, avisos: f.avisos, checkin: f.checkin, checkout: f.checkout, confirmada: !f.consulta, propiedad: f.propiedad });
 }
 /* Del texto del modelo a una respuesta segura. Separada para probarla sin Apps Script. reserva (opcional): { checkin,
    checkout } en 'yyyy-MM-dd'; con ella, sus días cuentan como fuente y un rango de fechas de la reserva distinto no sale. */
@@ -221,6 +230,15 @@ function promdGestionar_(conv, venc, prop, d, ahora, pres) {
   var esc = promdEsc_(venc.filter(promdEsc_)[0]) || {}, marcar = function (g) { venc.forEach(function (f) { var e = promdEsc_(f) || { pd: esc.pd, ts: ahora }; e.gestion = g; promdEscGuardar_(d.sh, f, e); }); };
   if (!promdPuedeEnviar_()) { marcar('no: Alma no está en AUTO o la gestión está apagada'); return false; }
   if (!prop.ok) { marcar('no: ' + (prop.motivo || 'sin respuesta segura')); return false; }
+  /* Sin el sí del revisor no sale sola: queda la tarjeta, y con el sí de Juan sale igual (él la leyó). Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
+  var rv = promdRevisar_(prop);
+  if (!rv.ok) {
+    var motivo = rv.sinRevision ? SIN_REVISION_ : borradorFuera_(rv.problema, false);
+    marcar('no: la revisión no la aprobó (' + String(motivo).slice(0, 80) + ')');
+    try { var xr = pendFilas_().filter(function (r) { return String(r.id) === String(esc.pd) && String(r.estado) === 'abierto'; })[0];
+      if (xr) promdTarjetaCambiar_(xr, {}, String(xr.detalle || '') + '\n\nAlma no la mandó sola: la revisión no la aprobó (' + motivo + '). Sale solo si tú dices «' + PROMD_SI_ + '».'); } catch (e) {}
+    return false;
+  }
   var uso = null;
   if (prop.cortesia_usd > 0) {
     uso = typeof presUsar_ === 'function' ? presUsar_(conv, prop.cortesia_usd, prop.cortesia_tipo, 'gestión de una promesa vencida', { propiedad: venc[0].propiedad, ahora: ahora }) : { ok: false };

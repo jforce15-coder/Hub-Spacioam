@@ -40,7 +40,7 @@ cueste una lectura.
 - El prompt del revisor y lo que considera error. Un reparo que no es grave sigue sin frenar, y uno grave se corrige una vez.
 - Los textos fijos (dirección, contención, código de emergencia) salen igual: no los escribe la IA.
 - **Fuera de la cola quedan caminos con sus propias protecciones y sin este revisor**: consultas (`inquiryResponder_`, `inqOcupada_`), promesas
-  vencidas (`rutinahora.js`, `promesadueno.js`), reseñas (`resenas.js`) y la voz en vivo. Llevarlos por aquí es otro cambio.
+  vencidas (`rutinahora.js`, `promesadueno.js`), reseñas (`resenas.js`) y la voz en vivo. Llevarlos por aquí es otro cambio. Consultas y promesas vencidas ya pasan por el revisor: Decisión 190.
 
 ## Dónde vive
 - `apps-script/Código.js`: verificar_, veredicto_, revisado_, sinRevision_, borradorFuera_ y sus llamadas en procesarTurno_.

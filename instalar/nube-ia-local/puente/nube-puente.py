@@ -37,7 +37,7 @@ OLLAMA_URL = "http://127.0.0.1:11434"
 FLUJOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "flujos")
 LATIDO = "/run/alma-nube/latido"
 ESTADO_CREATIVO = IA + "/estado/modelo-creativo.json"
-ESTADO_RAPIDO = IA + "/estado/modelo-rapido.json"     # pack 07 · Decisión 193 (docs/decisiones/193-ia-local-mas-rapida.md)
+ESTADO_RAPIDO = IA + "/estado/modelo-rapido.json"     # pack 07 · Decisión 194 (docs/decisiones/194-ia-local-mas-rapida.md)
 ESPERA_LIBRE = 10
 ESPERA_RED_MAX = 120
 TRABAJO_MAX_S = {"imagen": 600, "video": 2400, "texto": 300}
@@ -193,7 +193,7 @@ def modelo_creativo():
 
 
 def modelo_rapido():
-    """Lo que dejó el pack 07: si «alma-rapido» le ganó a Qwen3 4B solo, y por cuánto. Decisión 193."""
+    """Lo que dejó el pack 07: si «alma-rapido» le ganó a Qwen3 4B solo, y por cuánto. Decisión 194."""
     try:
         with open(ESTADO_RAPIDO, encoding="utf-8") as f:
             return json.load(f)

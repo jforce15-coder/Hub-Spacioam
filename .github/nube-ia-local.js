@@ -11,7 +11,7 @@
       iguales en el Hub y en la máquina; los vencimientos; la puerta de generador.js; el gasto en «Generación · … · local».
    6. Una sola puerta: fuera de nubeia.js nadie llama a Compute Engine ni nombra el modelo local; fuera de nubeia.js y
       generador.js nadie pide trabajos a la IA local.
-   7. IA local más rápida (Decisión 193): el pack 07 fijado, nunca detiene el kit, solo deja en uso lo que midió que gana;
+   7. IA local más rápida (Decisión 194): el pack 07 fijado, nunca detiene el kit, solo deja en uso lo que midió que gana;
       cada pack lee SU parte de paquetes.json por id (de_pack), y cada campo que lee existe.
    node .github/nube-ia-local.js [raíz del repo] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
@@ -59,7 +59,7 @@ ok(/python3 -I/.test(uaiSh) && /UAI_MODELS=/.test(uaiSh), 'uai: se corre con pyt
 const llaves = todo.filter(([, t]) => /(sk-ant-|AIza[0-9A-Za-z_-]{20}|ghp_[0-9A-Za-z]{20}|-----BEGIN [A-Z ]*PRIVATE KEY)/.test(t) || /script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}/.test(t)).map(([f]) => f);
 ok(!llaves.length, 'Ninguna llave ni dirección del Hub copiada en el kit (la dirección va por metadato)' + (llaves.length ? ': ' + llaves.join(', ') : ''));
 
-/* Cada pack lee su parte por id: un índice («dato packs.5…») leía el pack de al lado cuando la lista crecía. Decisión 193. */
+/* Cada pack lee su parte por id: un índice («dato packs.5…») leía el pack de al lado cuando la lista crecía. Decisión 194. */
 const porIndice = sh.filter((f) => /\/packs\//.test(f) && /dato\s+"?packs\.\d|\["packs"\]\[\d/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(KIT, f));
 ok(!porIndice.length, 'Los packs leen paquetes.json por id con de_pack, nunca por su lugar en la lista' + (porIndice.length ? ': ' + porIndice.join(', ') + '. En su lugar: de_pack NN campo' : ''));
 const campo = (id, c) => c.split('.').reduce((d, k) => (d == null ? d : d[/^\d+$/.test(k) ? Number(k) : k]), P(id));

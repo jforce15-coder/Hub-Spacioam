@@ -164,7 +164,7 @@ function nubeApagar_(motivo) {
 }
 
 /* ── El modelo de texto: la ÚNICA que lo elige. Se niega para todo canal que no sea interno creativo. Pura. ── */
-/* Decisión 193 (docs/decisiones/193-ia-local-mas-rapida.md): con «alma-rapido» (Qwen3 4B con Qwen3 0.6B que adelanta; el pack 07 lo deja solo si midió que gana), lo
+/* Decisión 194 (docs/decisiones/194-ia-local-mas-rapida.md): con «alma-rapido» (Qwen3 4B con Qwen3 0.6B que adelanta; el pack 07 lo deja solo si midió que gana), lo
    de siempre va por él: escribe el mismo Qwen3 4B, más rápido. El creativo pedido manda sobre el rápido. */
 function nubeModeloTexto_(canal, creativo, hayCreativo, hayRapido) {
   canal = String(canal || '').trim().toLowerCase();

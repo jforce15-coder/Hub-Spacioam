@@ -10,6 +10,8 @@
      El orden es el mismo para todos: cumple la regla de datos, llega al mínimo de la función, y de esos el más barato. El que se
      usa hoy compite como uno más. Fuera de las tablas, este código no nombra ninguna marca (lo cuida la prueba).
    · Robot { action: 'modelo_alma' }: solo lee.
+   · EL EXAMEN PROPIO (rebanada 2, examenpropio.js): con casos inventados de Spacio AM y al esfuerzo de Alma. El que lo hizo y no aprueba
+     sale de la recomendación de esa función, sea de quien sea; el que no lo hizo sigue con lo de las fuentes. Decisión 193.
    Spec: docs/specs/modelo-alma.md. Decisión 182 (docs/decisiones/182-modelo-alma.md). Prueba: .github/modelo-alma.js. */
 
 var MODELO_ALMA_FUENTES_ = {
@@ -29,6 +31,10 @@ var MODELO_ALMA_DATOS_ = { sin_personales: null, administradores: 30, huespedes:
 /* LO QUE EXIGE UNA FUNCIÓN: la parte del grupo comparado que hay que superar. Se pone por lo que cuesta un error (alta = dinero o acciones, un
    mensaje a un huésped, el último filtro o código; baja = una etiqueta que se corrige), nunca mirando quién ganaría. */
 var MODELO_ALMA_EXIGENCIA_ = { baja: 1 / 3, media: 1 / 2, alta: 2 / 3 };
+/* LA NOTA DEL EXAMEN PROPIO que pide cada exigencia, de 0 a 100 (examenpropio.js). El examen se califica contra lo correcto y no contra
+   el grupo, así que lleva su propia vara; un error grave ya deja la nota en 0. La misma vara usa la escalera (iaMinimo_, ia.js).
+   Decisión 193 (docs/decisiones/193-examen-propio.md) */
+var MODELO_ALMA_APRUEBA_ = { baja: 80, media: 85, alta: 90 };
 
 /* LAS FUNCIONES (una sola tabla). senales: qué mira de cada fuente y cuánto pesa; una fuente sin senales no mide esa función.
    ve: qué datos le llegan (ante la duda, el más delicado). esperando: hay una persona esperando (ninguna fuente abierta mide la
@@ -227,7 +233,7 @@ function modeloAlmaMinimo_(f, puntajes) {
 /* El orden, igual para todos: 1) una ruta que cumple la regla de datos (de varias, la más barata; si empatan, la que guarda menos),
    2) llega al mínimo, 3) el más barato; si cuestan igual, el de mejor puntaje. conectadas: solo las rutas que Alma ya usa.
    → { pasan: [{ modelo, ruta, costo, costo_por }], fuera: [{ modelo, por }] } */
-function modeloAlmaElegir_(f, minimo, puntajes, datos, conectadas) {
+function modeloAlmaElegir_(f, minimo, puntajes, datos, conectadas, examen) {
   var rel = modeloAlmaRelacion_(datos), pasan = [], fuera = [];
   var guarda = function (r) { return r.retiene === null ? 1e9 : r.retiene; };   // sin comprobar va al final
   Object.keys(MODELO_ALMA_ALIAS_).filter(function (id) { return MODELO_ALMA_ALIAS_[id].o; }).forEach(function (id) {
@@ -235,12 +241,29 @@ function modeloAlmaElegir_(f, minimo, puntajes, datos, conectadas) {
     var r = todas.filter(function (x) { return !modeloAlmaPasa_(f.ve, x); }).sort(function (a, b) { return a.token - b.token || guarda(a) - guarda(b) || (a.nombre < b.nombre ? -1 : 1); })[0];
     var x = puntajes[id], n = x ? x.puntaje : null;
     var por = !todas.length ? 'sin precio' : !r ? 'datos: ' + todas.map(function (t) { return t.nombre + ', ' + modeloAlmaPasa_(f.ve, t); }).join(' · ')
-      : n === null ? 'menos de 2 fuentes lo miden aquí' : n < minimo ? 'puntaje ' + n + ', el mínimo es ' + minimo : '';
+      : n === null ? 'menos de 2 fuentes lo miden aquí' : n < minimo ? 'puntaje ' + n + ', el mínimo es ' + minimo : modeloAlmaReprobo_(f, (examen || {})[id]);
     if (por) fuera.push({ modelo: id, por: por });
     else pasan.push(Object.assign({ modelo: id, ruta: r }, modeloAlmaCosto_(id, r.token, rel, datos)));
   });
   pasan.sort(function (a, b) { return a.costo - b.costo || puntajes[b.modelo].puntaje - puntajes[a.modelo].puntaje; });
   return { pasan: pasan, fuera: fuera };
+}
+
+/* El examen propio: '' si no lo hizo o aprobó; si no, por qué queda fuera (misma vara para todos). */
+function modeloAlmaReprobo_(f, nota) {
+  var pide = MODELO_ALMA_APRUEBA_[f.exigencia];
+  if (!nota || typeof nota.nota !== 'number' || typeof pide !== 'number' || nota.nota >= pide) return '';
+  return 'examen propio: ' + nota.nota + ' de 100, pide ' + pide + (nota.graves ? ' (' + nota.graves + ' error' + (nota.graves > 1 ? 'es graves' : ' grave') + ')' : '');
+}
+/* Las notas del examen propio de una función que siguen valiendo (las de casos que cambiaron no cuentan) → { modelo: nota }. */
+function modeloAlmaExamen_(k, datos) {
+  var m = (datos.examen && datos.examen.m) || {}, out = {};
+  Object.keys(m).forEach(function (id) {
+    var n = m[id] && m[id][k]; if (!n || !MODELO_ALMA_ALIAS_[id]) return;
+    if (typeof examenPropioVigente_ === 'function' && !examenPropioVigente_(k, n)) return;
+    out[id] = n;
+  });
+  return out;
 }
 
 /* El nombre como lo pide el Hub (con guiones y a veces fecha) → la clave de la tabla, o null. */
@@ -260,9 +283,10 @@ function modeloAlmaEsfuerzo_(s, id, f, d) {
   return v.filter(function (x, i) { return v.indexOf(x) === i; }).join(' y ');
 }
 
-function modeloAlmaFicha_(id, f, puntajes, datos, ahora) {
-  var x = puntajes[id] || { puntaje: null, fuentes: [] }, con = x.puntaje !== null;
+function modeloAlmaFicha_(id, f, puntajes, datos, ahora, examen) {
+  var x = puntajes[id] || { puntaje: null, fuentes: [] }, con = x.puntaje !== null, ex = (examen || {})[id];
   return {
+    examen: ex ? { nota: ex.nota, aciertos: ex.aciertos, casos: ex.casos, graves: ex.graves, usd_caso: ex.usd_caso, fecha: String(ex.fecha || '').slice(0, 10) } : 'sin examen',
     modelo: id, puntaje: con ? x.puntaje : 'sin datos', confianza: con ? modeloAlmaConfianza_(x, datos, ahora) : 'sin datos',
     fuentes: x.fuentes.map(function (s) { return { fuente: s, publicada: datos[s].publicada, leida: datos[s].leida, vieja: modeloAlmaVieja_(datos[s], ahora), esfuerzo: modeloAlmaEsfuerzo_(s, id, f, datos[s]) }; }),
     conectado: modeloAlmaRutasDe_(id, datos).filter(function (r) { return r.conectada; }).map(function (r) { return r.nombre + (modeloAlmaPasa_(f.ve, r) ? ' (no cumple la regla de datos aquí)' : ''); })
@@ -271,13 +295,13 @@ function modeloAlmaFicha_(id, f, puntajes, datos, ahora) {
 
 function modeloAlmaTabla_(datos, ahora) {
   return Object.keys(MODELO_ALMA_FUNCIONES_).map(function (k) {
-    var f = MODELO_ALMA_FUNCIONES_[k], p = modeloAlmaPuntajes_(f, datos), hoy = String(f.hoy()), clave = modeloAlmaClave_(hoy);
-    var minimo = modeloAlmaMinimo_(f, p), e = modeloAlmaElegir_(f, minimo, p, datos), con = modeloAlmaElegir_(f, minimo, p, datos, true).pasan[0];
+    var f = MODELO_ALMA_FUNCIONES_[k], p = modeloAlmaPuntajes_(f, datos), hoy = String(f.hoy()), clave = modeloAlmaClave_(hoy), ex = modeloAlmaExamen_(k, datos);
+    var minimo = modeloAlmaMinimo_(f, p), e = modeloAlmaElegir_(f, minimo, p, datos, false, ex), con = modeloAlmaElegir_(f, minimo, p, datos, true, ex).pasan[0];
     var tres = e.pasan.slice(0, 3).map(function (x) {
-      return Object.assign(modeloAlmaFicha_(x.modelo, f, p, datos, ahora), { costo: x.costo, costo_por: x.costo_por, costo_token: x.ruta.token, ruta: x.ruta.nombre });
+      return Object.assign(modeloAlmaFicha_(x.modelo, f, p, datos, ahora, ex), { costo: x.costo, costo_por: x.costo_por, costo_token: x.ruta.token, ruta: x.ruta.nombre });
     });
-    var o = { funcion: k, nombre: f.nombre, esperando: f.esperando, ve: f.ve, exigencia: f.exigencia, minimo: minimo, recomendado: tres.length ? tres[0].modelo : null, primeros: tres,
-      recomendado_conectado: con ? con.modelo : null, hoy: clave ? modeloAlmaFicha_(clave, f, p, datos, ahora) : { modelo: hoy, puntaje: 'sin datos' }, descartados: e.fuera };
+    var o = { funcion: k, nombre: f.nombre, esperando: f.esperando, ve: f.ve, exigencia: f.exigencia, minimo: minimo, examen_pide: MODELO_ALMA_APRUEBA_[f.exigencia], examinados: Object.keys(ex).length, recomendado: tres.length ? tres[0].modelo : null, primeros: tres,
+      recomendado_conectado: con ? con.modelo : null, hoy: clave ? modeloAlmaFicha_(clave, f, p, datos, ahora, ex) : { modelo: hoy, puntaje: 'sin datos' }, descartados: e.fuera };
     var suyo = e.pasan.filter(function (x) { return x.modelo === clave; })[0], fuera = e.fuera.filter(function (x) { return x.modelo === clave; })[0];
     o.hoy.lugar = suyo ? e.pasan.indexOf(suyo) + 1 : fuera ? 'fuera: ' + fuera.por : 'fuera de la lista';
     o.comparado_con_hoy = typeof o.hoy.puntaje === 'number';
@@ -290,7 +314,7 @@ function modeloAlmaTabla_(datos, ahora) {
 /* ── Los datos ── una propiedad por fuente (MODELO_ALMA_<fuente>), solo con los modelos de la tabla de nombres ── */
 function modeloAlmaDatos_() {
   var p = PropertiesService.getScriptProperties(), d = {};
-  Object.keys(MODELO_ALMA_FUENTES_).concat('precios').forEach(function (s) {
+  Object.keys(MODELO_ALMA_FUENTES_).concat('precios', 'examen').forEach(function (s) {   // examen: las notas del examen propio (examenpropio.js)
     try { var x = JSON.parse(p.getProperty('MODELO_ALMA_' + s) || 'null'); if (x && x.m) d[s] = x; } catch (e) { console.error('modeloAlmaDatos_ ' + s + ': ' + e); }
   });
   return d;
@@ -381,7 +405,8 @@ function modeloAlmaRobot_() {
     ok: true, nota: 'Solo recomienda: no cambia qué modelo contesta. Orden igual para todas las marcas: cumple la regla de datos, llega al mínimo, y de esos el más barato. ' +
       'El mínimo sale del grupo comparado y no está validado con casos propios. Las fuentes miden casi siempre al esfuerzo más alto; Alma usa el bajo. ' +
       'El costo por tarea es el que Arena midió en tareas de agente, al precio que Arena pagó; sin ese dato se calcula con su precio por token. Los precios son de lista o de terceros, no una factura. ' +
-      'Si puntaje_contra_hoy es negativo, el recomendado ahorra pero puntúa menos que el de hoy.',
+      'Si puntaje_contra_hoy es negativo, el recomendado ahorra pero puntúa menos que el de hoy. ' +
+      'El examen propio (casos inventados de Spacio AM, al esfuerzo de Alma) saca al que lo hizo y no aprueba; el que no lo hizo sigue con lo de las fuentes.',
     regla_de_datos: { dias_maximos: MODELO_ALMA_DATOS_, rutas: MODELO_ALMA_RUTAS_ },
     fuentes: Object.keys(MODELO_ALMA_FUENTES_).map(function (s) {
       var x = MODELO_ALMA_FUENTES_[s], d = datos[s];

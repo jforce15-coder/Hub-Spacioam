@@ -29,7 +29,7 @@ print(d if not isinstance(d,(dict,list)) else json.dumps(d))' "$KIT_DIR/paquetes
 
 # Lee un campo de UN pack por su id (no por su lugar en la lista): «de_pack 05 version.tag». Si el pack o el campo no
 # existen, se detiene diciendo cuál: así un pack nuevo en medio de la lista no hace que otro lea lo ajeno.
-# Decisión 193 (docs/decisiones/193-ia-local-mas-rapida.md)
+# Decisión 194 (docs/decisiones/194-ia-local-mas-rapida.md)
 de_pack() { python3 -I -c 'import json,sys; d=[p for p in json.load(open(sys.argv[1]))["packs"] if p["id"]==sys.argv[2]]
 if not d: sys.exit("no hay un pack «%s» en paquetes.json" % sys.argv[2])
 d=d[0]

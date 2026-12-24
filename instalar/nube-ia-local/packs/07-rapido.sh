@@ -1,5 +1,5 @@
 #!/bin/bash
-# Decisión 193 (docs/decisiones/193-ia-local-mas-rapida.md)
+# Decisión 194 (docs/decisiones/194-ia-local-mas-rapida.md)
 # Pack 07 · IA local más rápida: un modelo chico adelanta y el grande corrige (decodificación especulativa en Ollama).
 # Qwen3 0.6B (fijado: commit y huella del GGUF oficial) adelanta unas palabras; Qwen3 4B, el mismo del pack 05, las revisa
 # todas a la vez y escribe él lo que no acepta. Crea «alma-rapido», lo mide contra Qwen3 4B solo y lo deja en uso SOLO si

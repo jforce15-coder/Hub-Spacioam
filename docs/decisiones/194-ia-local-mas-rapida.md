@@ -1,4 +1,4 @@
-# 193 · IA local más rápida: un modelo chico adelanta y el grande corrige, y solo se usa si se midió que gana
+# 194 · IA local más rápida: un modelo chico adelanta y el grande corrige, y solo se usa si se midió que gana
 **Estado:** vigente
 **Fecha:** 24-dic-2026 · **Quién decidió:** Juan (qué: la IA local más rápida, con un modelo chico que adelanta y uno grande que corrige) · Claude (técnica: cómo)
 

@@ -64,11 +64,13 @@ var IA_CUENTA_S_ = 600;   // cuánto se deja descansar una cuenta sin crédito a
 
 /* ¿Puede ver esos datos? Todo lo que no diga 'consulta' se trata como si trajera huéspedes. */
 function iaRutaVe_(r, datos) { return r.datos === 'todo' && !!r.activada || datos === 'consulta' && r.datos === 'consulta'; }
-/* El mínimo de una función, de 0 a 100: lo que exige el Modelo Alma (modeloalma.js), dicho como puntaje (minimo) o como parte del total
-   (exigencia). null si no se sabe; entonces ningún examen alcanza. */
+/* El mínimo de una función, de 0 a 100: lo que exige el Modelo Alma (modeloalma.js), dicho como puntaje (minimo), como la nota del examen
+   propio que pide su exigencia (MODELO_ALMA_APRUEBA_: el examen se califica de 0 a 100 contra lo correcto, no contra el grupo) o, si no
+   está, como parte del total (exigencia). null si no se sabe; entonces ningún examen alcanza. Decisión 193 (docs/decisiones/193-examen-propio.md) */
 function iaMinimo_(funcion) {
   var F = typeof MODELO_ALMA_FUNCIONES_ !== 'undefined' && MODELO_ALMA_FUNCIONES_, f = (F && funcion && F[funcion]) || {};
-  var m = typeof f.minimo === 'number' ? f.minimo : typeof MODELO_ALMA_EXIGENCIA_ !== 'undefined' ? MODELO_ALMA_EXIGENCIA_[f.exigencia] * 100 : null;
+  var A = typeof MODELO_ALMA_APRUEBA_ !== 'undefined' && MODELO_ALMA_APRUEBA_;
+  var m = typeof f.minimo === 'number' ? f.minimo : A && typeof A[f.exigencia] === 'number' ? A[f.exigencia] : typeof MODELO_ALMA_EXIGENCIA_ !== 'undefined' ? MODELO_ALMA_EXIGENCIA_[f.exigencia] * 100 : null;
   return typeof m === 'number' && isFinite(m) ? m : null;
 }
 /* Lo que cuesta un modelo que tiene su precio en la tabla, o null (precioIA_, Código.js). */

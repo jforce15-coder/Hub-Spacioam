@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decisión 193 (docs/decisiones/193-ia-local-mas-rapida.md).
+"""Decisión 194 (docs/decisiones/194-ia-local-mas-rapida.md).
 IA local más rápida: mide si «alma-rapido» (Qwen3 4B con Qwen3 0.6B que adelanta) le gana a Qwen3 4B solo.
 
     rapido_medir.py medir ESTADO GRANDE RAPIDO MEJORA_MINIMA   mide los dos con los mismos textos de prueba y deja el estado

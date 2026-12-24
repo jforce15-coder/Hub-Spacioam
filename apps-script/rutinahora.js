@@ -61,6 +61,10 @@ function rutinaHora_(o) {
       if (RUTH_LLAMO_ || r) hechas++;
       if (!r) return;
       if (!enviar) { out.propuestas.push({ huesped: f.huesped, propiedad: f.propiedad, que: f.que, mensaje: r.mensaje, conv: f.conv_id }); return; }
+      /* Antes de mandar sola: el revisor de la cola, con la conversación y las respuestas del equipo como fuentes. Si no aprueba, no
+         sale y la promesa sigue esperando a una persona. Decisión 189 (docs/decisiones/189-respuestas-revisadas-fuera-de-la-cola.md) */
+      var rv = rutHRevisar_(f, r, cand);
+      if (!rv.ok) { out.frenadas = (out.frenadas || 0) + 1; console.warn('rutinaHora_: la revisión frenó la respuesta de ' + f.id + ': ' + (rv.sinRevision ? SIN_REVISION_ : borradorFuera_(rv.problema, false))); return; }
       var env = null; try { env = hubResponder_(f.conv_id, r.mensaje, RUTH_QUIEN_); } catch (e) { env = { ok: false, error: String(e && e.message || e) }; }
       if (!env || !env.ok) { console.warn('rutinaHora_: no salió la respuesta de ' + f.id + ': ' + (env && env.error)); return; }
       convHechas[f.conv_id] = 1; out.respondidas++; out.resueltas++;
@@ -157,7 +161,15 @@ function rutHRedactar_(f, cand, propuesta) {
   var raw = String(claude_(CFG.MODELO_REDACTOR, 700, sys, usr, 0.2) || '');
   var r = rutHValidar_(raw, hilo, cand);
   if (clave && (r ? propuesta : rutHDijoNo_(raw))) { try { cache.put(clave, JSON.stringify(r || { no: 1 }), 21600); } catch (e) {} }
+  if (r) r.hilo = hilo;   // para el revisor (rutHRevisar_); no va a la caché
   return r;
+}
+/* El revisor de la cola (revisarFuera_, Código.js) con lo que vio quien escribió: la conversación, la ficha y las respuestas del equipo. */
+function rutHRevisar_(f, r, cand) {
+  var ficha = ''; try { ficha = f.propiedad ? infoPropiedad_(f.propiedad, '') : ''; } catch (e) {}
+  /* Lo prometido (lo resumió un modelo) y las respuestas a otros huéspedes van como datos, dentro del JSON: no son reglas para el revisor. */
+  return revisarFuera_({ texto: r.mensaje, ficha: ficha, propiedad: f.propiedad, confirmada: !/^(inq|wa|ig|fb):/.test(String(f.conv_id)),
+    hilo: r.hilo + '\n[LO QUE LE PROMETIMOS, resumido] ' + f.que + '\n' + cand.map(function (x, i) { return '[RESPUESTA ANTERIOR DEL EQUIPO A OTRO HUÉSPED ' + (i + 1) + '] ' + String(x.respuesta).slice(0, 700); }).join('\n') });
 }
 function rutHClave_(f, usr) {
   try { return 'ruth_ya_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(f.id) + '\n' + usr, Utilities.Charset.UTF_8)); } catch (e) { return ''; }

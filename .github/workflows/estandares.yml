@@ -998,6 +998,9 @@ jobs:
       - name: Sin revisión no sale, ninguna respuesta de la cola a un huésped sale si el revisor falla; vuelve a la cola y avisa con el borrador (dobles)
         # 23-dic-2026: con el revisor caído, en VERDE la respuesta salía sin revisar (Decisión 177).
         run: node .github/sin-revision.js apps-script
+      - name: Respuestas revisadas antes de salir, consultas y promesas vencidas que Alma contesta sola pasan por el revisor; si no aprueba, no salen (dobles)
+        # 24-dic-2026: fuera de la cola, consultas y promesas vencidas salían sin que el revisor leyera el texto (Decisión 189).
+        run: node .github/fuera-revisado.js apps-script
       - name: Consultas atrasadas, sin mensaje doble, disculpa por la demora, piso y precio de la plataforma, promesas con dueño y cola_descartar (dobles)
         # 21-nov-2026: al reprocesar 4 consultas atrasadas un huésped recibió el mismo texto dos veces, nadie pidió disculpa,
         # no se dio el piso y una promesa de precio quedó sin dueño (casos anonimizados).

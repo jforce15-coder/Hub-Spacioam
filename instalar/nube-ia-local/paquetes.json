@@ -70,6 +70,17 @@
       "que_hace": "Los servicios de la máquina (ComfyUI, Ollama, el puente que le pregunta al Hub por trabajos y la vigía que la apaga a los 15 min sin trabajo). Sin puertos abiertos: solo salidas HTTPS."
     },
     {
+      "id": "07",
+      "nombre": "IA local más rápida (un modelo chico adelanta y el grande corrige)",
+      "script": "packs/07-rapido.sh",
+      "estado": "listo",
+      "que_hace": "Decodificación especulativa en Ollama: Qwen3 0.6B adelanta unas palabras y Qwen3 4B (el mismo del pack 05) las revisa todas a la vez; lo que no acepta lo escribe él. Crea «alma-rapido», mide en la L4 si de verdad es más rápido que Qwen3 4B solo y solo así lo deja en uso. Si algo falla, no detiene el kit: la IA local sigue con Qwen3 4B y el estado dice por qué (Decisión 193).",
+      "grande": "qwen3:4b",
+      "chico": { "repo": "Qwen/Qwen3-0.6B-GGUF", "commit": "23749fefcc72300e3a2ad315e1317431b06b590a", "archivo": "Qwen3-0.6B-Q8_0.gguf", "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031", "licencia": "apache-2.0" },
+      "palabras_por_vuelta": 4,
+      "mejora_minima": 1.15
+    },
+    {
       "id": "90",
       "nombre": "Modelo creativo con uai (opcional)",
       "script": "packs/90-uai.sh",

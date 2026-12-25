@@ -616,7 +616,7 @@ function decAlAgente_(wa, texto, msgId) {
   var adm = null;
   try { adm = opActivo_() ? (adminPorTel_(wa) || (fin8_(CFG.WHATSAPP_JUAN) === fin8_(wa) ? (adminsOp_().filter(function (a) { return a.principal; })[0] || null) : null)) : null; } catch (e) {}
   if (!adm) return false;
-  hojaWA_().appendRow([new Date().toISOString(), wa, adm.nombre || '', 'in', String(texto).slice(0, 4000), String(msgId || '') + ':otra_vez', 'op:' + adm.email, 'text', 'operativo_pend', '']);
+  hojaWA_().appendRow([new Date().toISOString(), wa, adm.nombre || '', 'in', celdaTexto_(String(texto).slice(0, 4000)), String(msgId || '') + ':otra_vez', 'op:' + adm.email, 'text', 'operativo_pend', '']);
   PropertiesService.getScriptProperties().setProperty('OP_WA_PEND', '1');
   try { opWaProgramar_(); } catch (e) { console.error('decAlAgente_: ' + e); }
   return true;
@@ -678,7 +678,7 @@ function decisionWaEntrante_(m, wa, ts) {
   }
   if (!mb && !deshacerEscrito && !corrige && !decViva_(f)) { decWaMarcar_(wa, null); return false; }
   var quien = decNombreWa_(wa);
-  try { hojaWA_().appendRow([ts || new Date().toISOString(), wa, quien, 'in', (mb ? '[botón] ' + s_(ir.title) : texto).slice(0, 4000), s_(m.id), 'dec:' + id, s_(m.type), 'decision', '']); } catch (e) {}
+  try { hojaWA_().appendRow([ts || new Date().toISOString(), wa, quien, 'in', celdaTexto_((mb ? '[botón] ' + s_(ir.title) : String(texto)).slice(0, 4000)), s_(m.id), 'dec:' + id, s_(m.type), 'decision', '']); } catch (e) { console.error('decisiones · guardar entrante: ' + e); }   // celdaTexto_: «-no» o «+502…» no se vuelven fórmula
   if (corrige) { decCorregir_(wa, f); return true; }
   var accion = mb ? mb[2] : deshacerEscrito ? 'deshacer' : 'otra';
   if (accion === 'deshacer') {

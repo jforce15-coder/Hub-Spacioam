@@ -241,3 +241,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 202 | [Find by ALMA es el único nombre del navegador de Alma](202-find-by-alma-unico-nombre.md) | vigente |
 | 157 | [La isla con señal y batería: en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora](157-isla-con-bateria-y-senal.md) | vigente |
 | 208 | [Una prueba se descarta con su motivo, escrito o en nota de voz](208-descartar-una-prueba-con-su-motivo.md) | vigente |
+| 209 | [Desatar choques: los cambios que chocan solo por ?v= o por un índice se destraban solos](209-desatar-choques.md) | vigente |

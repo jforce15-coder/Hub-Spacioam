@@ -70,6 +70,11 @@ jobs:
           node .github/decisiones.js --prueba
           node .github/decisiones.js .
 
+      - name: Desatar choques resuelve solo lo mecánico (?v=, índices y basura) y nunca sube un choque de código
+        # 23-dic-2026 (Juan: «Revisa por qué chocan y corrígelo»): el robot que trae main a los cambios que chocan.
+        # Decisión 209 (docs/decisiones/209-desatar-choques.md)
+        run: python3 -I .github/desatar-choques.py probar
+
       - name: Los script escritos dentro de las páginas compilan (sin errores de sintaxis)
         # 6-dic-2026 (Hub #1264): alma/gasto.html llegó a main con un paréntesis de más y la página dejó de funcionar.
         run: |
@@ -1478,6 +1483,9 @@ jobs:
       - name: Guardia de envíos, un mensaje a terceros sale solo con el sí de este turno o la orden de enviar; una pregunta nunca confirma (dobles)
         # 25-nov-2026: «¿Qué pasó con … pendiente de envío? Cuéntame…» mandó un borrador a una huésped sin el sí de Juan.
         run: node .github/envio-confirma.js apps-script
+      - name: Encargo por detrás desde la llamada, marca la espera, entra a la llamada y «a mí por WhatsApp» le llega a quien llamó (dobles)
+        # 16-dic-2026 (#1526, parte 4): Alma dijo «ya lo tienes en tu WhatsApp» con el encargo en curso y el resultado se quedó en «¿Lo envío?».
+        run: node .github/encargo-fondo.js apps-script
       - name: Voice ID, enviar, pagar o dar el código de una puerta por voz se frena solo si la voz claramente no es la de Juan; lo escrito, lo aprobado y sin dato no frenan (dobles)
         # 22-dic-2026 (#2011, Decisión 151): Juan eligió que Alma reconozca su voz «solo para lo que actúa: enviar, pagar, abrir puertas».
         run: node .github/voz-id.js apps-script

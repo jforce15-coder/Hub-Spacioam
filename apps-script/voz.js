@@ -2072,6 +2072,14 @@ function vozAvisoCorto_(texto) {
    y cuántas cosas sigue trabajando Alma en segundo plano (mientras haya, la app queda lista para el anillo). resultado = terminó algo de segundo plano: en modo conferencia la app lo dice por voz en la llamada, sea cual sea su nivel. */
 function vozAvisos_(ses, b) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
+  /* Guardia Hub #1526 parte 4 (16-dic-2026): una llamada se cortó a los 36 s y la app no dejó rastro, porque sus pasos solo
+     salían aquí y a media llamada no pregunta. Ahora, a media llamada, la app manda solo sus pasos (solo_pasos): no se lleva
+     la cola de avisos (se entregan una sola vez y se perderían), ni push, ni ajustes. Así un cierre de la app ya no deja
+     al Hub sin rastro. */
+  if (b && b.solo_pasos === true) {
+    if (Array.isArray(b.pasos) && b.pasos.length) { try { anilloPasosGuardar_(adm, b.pasos, b.anillo); } catch (e) { console.error('anilloPasosGuardar_: ' + e); } }
+    return { ok: true, solo_pasos: true };
+  }
   var mios = vozAvisosTomar_(adm, b);
   /* Notificación hablada (calle.js): cada aviso trae su nivel (1 urgente · 2 acción · 3 aviso), su frase corta para decirla
      al oído e importante (nivel 1 o 2: pide algo de él). */

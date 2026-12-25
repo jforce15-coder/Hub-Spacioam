@@ -221,6 +221,7 @@ function vozSeguirGuardar_(o) {
      Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
   if (o.orb) o.orb_pend = 1;
   o.canal = AGENTE_CANAL_;   // de dónde lo pidió (complementos.js)
+  if (o.canal === 'llamada' && typeof vozIdCortada_ === 'function' && vozIdCortada_(adminPorEmail_(o.email))) o.vid = 1;   // se oyó cortado: lo que actúe queda en borrador. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   var id = seguirEstadoGuardar_(o), c = CacheService.getScriptCache();
   if (o.orb) {
     try {
@@ -309,6 +310,7 @@ function vozSeguirPronto() {
       ENVIO_FONDO_FRENOS_ = o.frenos || [];   // lo que quedó por preguntar en una caída anterior
       seguirRetomaMsgs_(o, dijo); SEGUIR_MIRA_ = { adm: adm, o: o };
     }
+    if (o.vid || o.voz === 'cortada') VOZID_FONDO_VOZ_ = 'cortada';
     var callada = false;   // otra caída del mismo turno: ya se le dijo que se sigue
     try {
       AGENTE_APP_ = !!o.app;

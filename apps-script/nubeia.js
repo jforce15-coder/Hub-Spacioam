@@ -149,7 +149,7 @@ function nubeCerrarSesion_(cfg, s, fin) {
 /* ── Prender y apagar ── */
 function nubeEncender_(motivo) {
   var cfg = nubeConfig_();
-  if (!nubeEncendido_()) return { ok: false, error: 'La IA local está apagada: falta la llave NUBE_IA_LLAVE (Ajustes › Llaves) o NUBE_IA_ENCENDIDO es 0.' };
+  if (!nubeEncendido_()) return { ok: false, error: 'La IA local está apagada: falta la llave NUBE_IA_LLAVE (Ajustes › Llaves) o está apagada en Ajustes › Diagnóstico.' };
   var inst = nubeInstancia_(cfg); if (inst.error) return { ok: false, error: inst.error };
   nubeCuadrar_(cfg, inst);
   if (inst.estado === 'RUNNING' || inst.estado === 'STAGING' || inst.estado === 'PROVISIONING') return { ok: true, ya: true, estado: inst.estado };

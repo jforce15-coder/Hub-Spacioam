@@ -36,7 +36,7 @@ La lista con los detalles está en [paquetes.json](paquetes.json).
 5. **Pack 03, el puente.** La Terminal crea la llave de esta Mac y la copia sin mostrarla. En tu iPhone: app de Alma ›
    Ajustes › Llaves › **ESCRITORIO_LLAVE** › pegar › guardar. Escribe «listo» en la Terminal.
    *Deberías ver* «Agente cargado» y «La cola de escritorio está apagada en el Hub» (está bien: viene apagada).
-6. **Enciende la cola.** En la app de Alma › Ajustes › Llaves › **ESCRITORIO_ENCENDIDO**, escribe `1` y guarda.
+6. **Enciende la cola.** En la app de Alma › Ajustes › Diagnóstico, enciende **Mac conectada**.
    *Deberías ver* que, en un minuto, Claude o Alma pueden mandarle una tarea de prueba a la Mac y te dicen qué vio.
 7. **Revisa.** `bash ~/Hub-Spacioam/instalar/mac-ia-local/instalar.sh --estado`
    *Deberías ver* ✓ en 01, 02 y 03, y «90 · Ollama y su modelo (el peldaño de la Mac en la tabla de rutas de la IA) (más adelante)».
@@ -49,7 +49,7 @@ espera «listo», se detiene sin romper nada. Para repetir un solo pack: `instal
 ## Lo que queda apagado o esperando
 
 - **La cola de escritorio** viene apagada (`ESCRITORIO_ENCENDIDO`). Sin ella, la Mac pregunta cada 5 minutos y no hace nada.
-- **Ollama y su modelo** (pack 90): `bash instalar.sh --con 90`, después del puente. Luego enciéndelo en Ajustes › Llaves › `IA_MAC` = 1. *Deberías ver* «Listo» al final del pack.
+- **Ollama y su modelo** (pack 90): `bash instalar.sh --con 90`, después del puente. Luego enciéndelo en Ajustes › Diagnóstico › **Tu Mac de respaldo**. *Deberías ver* «Listo» al final del pack.
 - **Modo actuar:** Claude solo puede pedir tareas **prueba** (Freefall piensa los pasos y no toca nada). Una tarea que
   **actúa** la pides tú; si envía, paga, borra o compra, primero tu sí, y Freefall además te pregunta en la Mac
   (60 segundos; si nadie contesta, es «no»).

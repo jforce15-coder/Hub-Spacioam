@@ -14,7 +14,7 @@
       como datos de la web (bparGuardado_): Alma no lo lee después como palabras suyas ni de la persona.
    Privado: el repo y los registros de Actions son públicos; ni el pedido, ni las direcciones, ni lo leído pasan por ahí. El
    texto de las páginas no se guarda. A nadie se le escribe: una lista de posibles clientes es solo una lista.
-   Nace apagado: BUSCADOR_PARALELO = 1 en Ajustes › Llaves lo enciende. */
+   Nace apagado: BUSCADOR_PARALELO = 1 (Ajustes › Voz y modos) lo enciende. */
 
 var BPAR_CAB_ = ['id', 'creado', 'email', 'canal', 'tipo', 'pedido', 'estado', 'paginas', 'leidas', 'usd', 'resultado', 'error', 'listo', 'lanzado'];
 var BPAR_TIPOS_ = ['comparar', 'opciones', 'clientes'];
@@ -89,7 +89,7 @@ function bparEnTexto_(t) { return (String(t || '').match(/https?:\/\/[^\s<>"'«�
 /* ── Pedir ── */
 function bparPedir_(adm, pedido, tipo, o) {
   o = o || {};
-  if (!o.prueba && !bparEncendido_()) return { ok: false, error: 'El Buscador en paralelo está apagado (Ajustes › Llaves › BUSCADOR_PARALELO). Usa la búsqueda de siempre.' };
+  if (!o.prueba && !bparEncendido_()) return { ok: false, error: 'El Buscador en paralelo está apagado (Ajustes › Voz y modos › Buscador en paralelo). Usa la búsqueda de siempre.' };
   if (!adm || !adm.email || !adminsOp_().some(function (a) { return a.email === adm.email; })) return { ok: false, error: 'Por ahora el Buscador en paralelo es solo para administradores.' };
   if (o.canal === PARA_ALMA_CANAL_) return { ok: false, error: 'Esto se pide en el chat con Alma, no en un issue público.' };
   pedido = cuatroCorta_(avisoSinDatos_(secretosTexto_(String(pedido || ''))), 500);

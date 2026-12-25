@@ -113,5 +113,5 @@ nada más; lo que ya guardó se borra en su siguiente pedido, o solo a los 7 dí
 | `error: "reintenta"` | conserva; prueba en 30 segundos |
 | cualquier otro | conserva y prueba después |
 
-Se encienden en Ajustes › Llaves, por separado, con 1: `HOJITA_SIN_INTERNET`, `HOJITA_RESUMEN` (la frase de cada conversación) y
+Se encienden en Ajustes › Voz y modos, por separado, con 1: `HOJITA_SIN_INTERNET`, `HOJITA_RESUMEN` (la frase de cada conversación) y
 `HOJITA_ACCESOS`, que además necesita `RED_DISPOSITIVOS_ENCENDIDA`.

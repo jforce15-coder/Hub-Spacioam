@@ -38,6 +38,9 @@ function huella(sha, cfg, detalle, dir) {
   return sha + '-a' + h.digest('hex').slice(0, 12) + (sin ? '-sin' + sin : '');
 }
 
+/* PARTES="kindle=<scriptId> …": las bibliotecas que ya subieron en esta corrida (traslado.yml). */
+function partes(t) { return Object.fromEntries(String(t || '').split(/\s+/).filter(Boolean).map(x => x.split('='))); }
+
 function armar(argv, env) {
   const llave = env.MUDADOR_LLAVE || '';
   if (!llave) throw new Error('Falta el secreto MUDADOR_LLAVE');
@@ -52,7 +55,7 @@ function armar(argv, env) {
     const [, proyecto, dir, sha, salida, crear] = argv;
     const proyectos = JSON.parse(fs.readFileSync(path.join(__dirname, 'proyectos.json'), 'utf8')), cfg = proyectos[proyecto];
     if (!cfg || proyecto.startsWith('_')) throw new Error('Proyecto desconocido: ' + proyecto);
-    const lista = repartir(proyecto, archivos(dir), proyectos);
+    const lista = repartir(proyecto, archivos(dir), proyectos, partes(env.PARTES));
     const c = compactarArchivos(lista, { acortar: cfg.acortar === true });
     /* biblioteca: true (el Código vivo del Hub) = «subir»: solo el código, sin versión ni app web. Decisión 165. */
     return { salida, detalle: c.detalle, cuerpo: { llave, accion: cfg.biblioteca === true ? 'subir' : 'publicar', proyecto, titulo: cfg.titulo, viejo: cfg.viejo, copiar: cfg.copiar,

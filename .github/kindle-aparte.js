@@ -5,7 +5,9 @@
    3. lo que se sube, separado, hace LO MISMO que junto: el Hub entero en una caja y el Kindle en otra (como en Google: cada
       proyecto con sus nombres), con los mismos pedidos y dobles de Google; se comparan respuesta, Propiedades y caché;
    4. encender pide la biblioteca creada; apagar deja el Hub igual que siempre; la huella cambia en los dos casos;
-   5. cuánto baja el Hub.
+   5. cuánto baja el Hub;
+   6. el workflow de verdad (los pasos de traslado.yml, con git y curl de mentira): si la biblioteca falla en cualquier punto, o es otra, el
+      Hub no se publica; y encendida no sale de otra rama.
    node .github/kindle-aparte.js */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib');
 const RAIZ = path.join(__dirname, '..'), TR = path.join(RAIZ, 'traslado');
@@ -141,4 +143,30 @@ if (bytes_(junto) > 5000000) console.log('::warning::5 · junto pasa de 5 MB: ap
 ok(bytes_(hub) < bytes_(junto) - 200000, '5 · el Hub baja más de 200 KB');
 const PRIV_ = /spacio|hospit|juan|@[a-z0-9-]+\.[a-z]{2,}|script\.google\.com|valencia|guatemala/gi, priv = lista.filter(x => cfg.archivos.includes(x.name)).reduce((s, x) => s + (x.source.match(PRIV_) || []).length, 0);
 ok(priv <= cfg.marcas_propias, '5 · el código del Kindle nombra ' + priv + ' veces cosas nuestras (tope ' + cfg.marcas_propias + ')' + (priv > cfg.marcas_propias ? ': lo nuestro llega por el puente o por ajustes, no escrito en el código' : ''));
+
+/* 6 · Los pasos de traslado.yml, corridos con bash. */
+{ const os = require('os'), cp = require('child_process'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'kaparte-')), yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'traslado.yml'), 'utf8').split('\n');
+  const guion = nombre => { const i = yml.findIndex(l => l.includes('- name: ' + nombre)); let j = i; while (!/^ {8}run: \|/.test(yml[j])) j++; const o = []; for (j++; j < yml.length && (/^ {10}/.test(yml[j]) || !yml[j].trim()); j++) o.push(yml[j].slice(10)); return o.join('\n'); };
+  const ID = 'K'.repeat(40), pone = (f, t, m) => { fs.mkdirSync(path.dirname(path.join(T, f)), { recursive: true }); fs.writeFileSync(path.join(T, f), t, { mode: m || 0o644 }); };
+  fs.cpSync(TR, path.join(T, 'traslado'), { recursive: true });
+  pone('traslado/aparte/kindle.json', JSON.stringify({ id: 'kindle', nombre: 'Kindle', simbolo: 'KindleAparte', prefijo: '^kindle', archivos: ['kindlea'], se_quedan: {}, del_hub: [], al_hub: ['a_'], servicios: [] }));
+  for (const d of ['src/apps-script', 'fuente/apps-script']) { pone(d + '/kindlea.js', 'function a_() { return 1; }'); pone(d + '/hub.js', 'function doGet() { return a_(); }'); pone(d + '/appsscript.json', '{}'); }
+  /* git: «clone» copia src (la 1.ª vez es el Kindle); curl: anota qué proyecto llegó y contesta como el Mudador. */
+  pone('bin/git', '#!/bin/bash\nfor a; do u="$a"; done\ncase " $* " in *" clone "*) n=$(cat "$T/n" 2>/dev/null || echo 0); echo $((n+1)) > "$T/n"; if [ "$n" = 0 ] && [ "$FALLA" = clone ]; then exit 1; fi; cp -r "$T/src" "$u"; if [ "$n" = 0 ] && [ "$FALLA" = check ]; then echo "function (" > "$u/apps-script/kindlea.js"; fi ;; *" rev-parse "*) echo abc ;; *) echo m ;; esac\n', 0o755);
+  pone('bin/python3', '#!/bin/bash\nexit 0\n', 0o755);
+  pone('bin/curl', '#!' + process.execPath + "\nconst fs=require('fs'),a=process.argv,b=JSON.parse(fs.readFileSync(a.find(x=>x[0]==='@').slice(1),'utf8'));fs.appendFileSync(process.env.T+'/subidos',b.proyecto+' ');const mal=process.env.FALLA==='mudador'&&b.proyecto==='kindle';fs.writeFileSync(a[a.indexOf('-o')+1],JSON.stringify(mal?{ok:false,error:'no'}:{ok:true,scriptId:b.proyecto==='kindle'?process.env.SCRIPT:'H'}));\n", 0o755);
+  const correr = (paso, o) => { fs.rmSync(path.join(T, 'n'), { force: true }); fs.rmSync(path.join(T, 'subidos'), { force: true }); fs.mkdirSync(path.join(T, 'tmp'), { recursive: true });
+    pone('traslado/proyectos.json', JSON.stringify({ kindle: { repo: 'Hub-Spacioam', carpeta: 'apps-script', sincronizar: true, biblioteca: true, crear: true, parte: 'kindle', biblioteca_id: ID }, hub: { repo: 'Hub-Spacioam', carpeta: 'apps-script', sincronizar: true, aparte: { kindle: o.apagado !== true } } }));
+    const r = cp.spawnSync('bash', ['-e', '-c', guion(paso)], { cwd: T, encoding: 'utf8', env: Object.assign({}, process.env, { PATH: path.join(T, 'bin') + ':' + process.env.PATH, T, RUNNER_TEMP: path.join(T, 'tmp'), GITHUB_STEP_SUMMARY: path.join(T, 'resumen'), MUDADOR_URL: 'https://prueba.test', MUDADOR_LLAVE: 'x', GH_LECTURA: 'x', GITHUB_REF_NAME: o.rama || 'main', REF: o.ref || 'main', PROYECTO: o.p || 'sincronizar', CARPETA: 'fuente/apps-script', CREAR: 'false', FORZAR: 'false', FALLA: o.falla || '', SCRIPT: o.script || ID }) });
+    const f = path.join(T, 'subidos'); return { st: r.status, subidos: fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim() : '', txt: r.stdout + r.stderr }; };
+  const M = 'Mandar al Mudador', bien = correr(M, {});
+  ok(bien.st === 0 && bien.subidos === 'kindle hub', '6 · todo bien: sube la biblioteca y después el Hub' + (bien.st ? ': ' + bien.txt.slice(0, 300) : ''));
+  for (const [falla, que] of [['clone', 'no se pudo bajar'], ['check', 'su código no se lee'], ['mudador', 'el Mudador la rechazó']]) { const x = correr(M, { falla }); ok(x.st !== 0 && !/hub/.test(x.subidos), '6 · si la biblioteca falla (' + que + '), el Hub no se publica con la vieja'); }
+  const otra = correr(M, { script: 'Z'.repeat(40) }); ok(otra.st !== 0 && otra.subidos === 'kindle' && /no es el del proyecto/.test(otra.txt), '6 · si el Mudador dice otro scriptId que biblioteca_id, el Hub no se publica');
+  const mano = correr(M, { p: 'hub' }), manoOtra = correr(M, { p: 'hub', script: 'Z'.repeat(40) });
+  ok(mano.st === 0 && mano.subidos === 'kindle hub' && manoOtra.st !== 0 && manoOtra.subidos === 'kindle', '6 · el Hub a mano sube antes su biblioteca y revisa lo mismo');
+  const Q = 'Una biblioteca encendida sale solo de main';
+  ok(['kindle', 'hub'].every(p => correr(Q, { p, ref: 'otra' }).st !== 0 && correr(Q, { p, rama: 'otra' }).st !== 0 && correr(Q, { p }).st === 0), '6 · encendida, a mano sale solo de main');
+  ok(correr(Q, { p: 'kindle', ref: 'otra', apagado: true }).st === 0 && correr(Q, {}).st === 0, '6 · apagada, o al sincronizar, esa puerta no estorba');
+  fs.rmSync(T, { recursive: true, force: true }); }
 process.exit(fallo);

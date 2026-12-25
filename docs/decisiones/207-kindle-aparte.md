@@ -35,7 +35,8 @@ pues por el tema del jailbreak no creo que podamos comercializarlo)».
 - La biblioteca nunca usa sus propias Propiedades, caché, candado, ScriptApp ni Session: serían otros, vacíos, y ningún Kindle
   entraría. Los da el Hub por el puente.
 - Un activador (`newTrigger`) nunca va en un archivo del Kindle: tiene que existir en el Hub.
-- Si la biblioteca no subió, el Hub que la usa no se publica (`traslado.yml`). No borres ese proyecto en Google con el ajuste
+- El Hub que usa la biblioteca se publica solo si ella subió en la misma corrida y su id es el de `proyectos.json` (`repartir`), y
+  encendida sale solo de main. En Google, solo alma@ es editor de ese proyecto: su código corre con los permisos del Hub. No borres ese proyecto en Google con el ajuste
   encendido: el Hub entero deja de arrancar sin su biblioteca.
 - Volver atrás con el ajuste sirve mientras todo junto quepa en 5 MB; la revisión avisa cuando ya no.
 - El tope de 5 MB del Hub no se sube (Decisión 021).

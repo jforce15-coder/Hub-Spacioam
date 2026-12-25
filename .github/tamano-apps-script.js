@@ -121,7 +121,7 @@ ok(["function f(){}var t=f.toString()", "function f(){}var t=''+f", 'function f(
 
 /* 2. empacar.js compacta al publicar. */
 const emp = fs.readFileSync(path.join(RAIZ, 'traslado', 'empacar.js'), 'utf8');
-ok(/lista = repartir\(proyecto, archivos\(dir\), proyectos\)/.test(emp) && /compactarArchivos\(lista, \{ acortar: cfg\.acortar === true \}\)/.test(emp), '2 · empacar.js publica con compactarArchivos (Decisión 021): no lo quites');
+ok(/lista = repartir\(proyecto, archivos\(dir\), proyectos, partes\(env\.PARTES\)\)/.test(emp) && /compactarArchivos\(lista, \{ acortar: cfg\.acortar === true \}\)/.test(emp), '2 · empacar.js publica con compactarArchivos (Decisión 021): no lo quites');
 const PROYECTOS = JSON.parse(fs.readFileSync(path.join(RAIZ, 'traslado', 'proyectos.json'), 'utf8')), cfgHub = PROYECTOS.hub;
 const { repartir, encendidas, marca } = require(path.join(RAIZ, 'traslado', 'aparte.js'));   // el Kindle en su propio proyecto. Decisión 207 (docs/decisiones/207-kindle-aparte.md)
 if (cfgHub.acortar !== true) console.log('::warning::2 · el Hub se publica sin acortar ("acortar" en traslado/proyectos.json): pesa unos 450 KB más. Pasos en la Decisión 021.');
@@ -134,7 +134,7 @@ if (cfgHub.acortar !== true) console.log('::warning::2 · el Hub se publica sin 
   ok(huella('abc', { acortar: true }, { sin_acortar: ['x'], tal_cual: [] }) !== con, '2 · si un archivo subió sin acortar, la huella lo dice y la próxima corrida buena vuelve a publicar');
   const todos = PROYECTOS;
   /* Un proyecto con «parte» (o el Hub con una encendida) reparte apps-script/ de verdad: con otra carpeta no hay qué repartir. */
-  const pedido = (p, env) => armar(['publicar', p, path.join(RAIZ, todos[p].parte || encendidas(todos[p]).length ? 'apps-script' : 'voz-chico'), 'abc', '/dev/null'], Object.assign({ MUDADOR_LLAVE: 'x' }, env)).cuerpo;
+  const pedido = (p, env) => armar(['publicar', p, path.join(RAIZ, todos[p].parte || encendidas(todos[p]).length ? 'apps-script' : 'voz-chico'), 'abc', '/dev/null'], Object.assign({ MUDADOR_LLAVE: 'x', PARTES: encendidas(todos[p]).map(q => q + '=' + todos[q].biblioteca_id).join(' ') }, env)).cuerpo;
   ok(Object.keys(todos).filter(k => k[0] !== '_').every(k => pedido(k).sha === (todos[k].acortar === true ? con : 'abc') + marca(todos[k], todos)), '2 · el pedido lleva esa huella y las otras apps, la de siempre');
   ok(pedido('hub', { FORZAR: 'true' }).forzar === true && pedido('hub', { FORZAR: 'false' }).forzar === false && pedido('hub').forzar === false, '2 · «forzar» llega al Mudador solo si se pide');
   const wf = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'traslado.yml'), 'utf8'), est = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'estandares.yml'), 'utf8');

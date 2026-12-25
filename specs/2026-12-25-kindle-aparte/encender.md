@@ -4,6 +4,8 @@ Espera el sí de Juan: toca producción. Unos 20 minutos, sin pausar el Hub. Dec
 1. **Antes, medir:** 10 GET vacíos al Hub, espaciados, y la mediana. Es la vara para el paso 5.
 2. **Crear el proyecto:** workflow «Traslado a Workspace», `proyecto` = `kindle`, `crear` marcado. El Mudador lo crea en alma@ y sube
    el código. Debería decir `creado` y `subido`, sin `version`. No debería hacer falta «Permitir»: corre con los permisos del Hub (se confirma en el paso 5).
+   Confirmar en ese proyecto, en Compartir, que **solo alma@ es editor** y que el acceso general es «Restringido»: quien pueda
+   editarlo cambia código que corre con los permisos del Hub. Mirarlo otra vez justo antes del paso 4.
 3. **PR corto:** en `traslado/proyectos.json`, el scriptId en `kindle.biblioteca_id` y `kindle.sincronizar: true`. El Hub sigue igual.
 4. **PR de encendido:** `"aparte": { "kindle": true }` en `hub`. Al unir, sube la biblioteca y después el Hub, una versión.
 5. **Probar enseguida:** el robot `kindle_vista_prueba` con `casa` e `inicio`; `kindle_versiones`; un Kindle de verdad pide su pantalla;

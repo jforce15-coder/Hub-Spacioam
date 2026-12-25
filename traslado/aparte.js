@@ -113,18 +113,27 @@ function separar(lista, parte, op) {
 }
 
 /* Lo que sube cada proyecto. «proyectos» es traslado/proyectos.json; un proyecto sin parte ni aparte sube su carpeta tal cual. */
-function repartir(proyecto, lista, proyectos) {
+/* «subidas» = { kindle: scriptId }: las bibliotecas que el Mudador confirmó en ESTA corrida. Con ella (así publica empacar.js), el Hub
+   solo sale si la suya subió y es la misma que dice proyectos.json: cualquier fallo de antes, el que sea, lo frena. */
+function repartir(proyecto, lista, proyectos, subidas) {
   const cfg = proyectos[proyecto], limpio = r => { if (r.errores.length) throw new Error(r.errores.join(' · ')); return r; };
   if (cfg.parte) return limpio(separar(lista, cfg.parte)).parte;
   for (const p of encendidas(cfg)) {
     const id = String((proyectos[p] || {}).biblioteca_id || '');
     if (!/^[\w-]{30,}$/.test(id)) throw new Error('«aparte.' + p + '» está encendido y falta su biblioteca_id en traslado/proyectos.json: el Hub no puede subir sin ella');
     if (!proyectos[p].sincronizar) throw new Error('«aparte.' + p + '» está encendido y el proyecto ' + p + ' tiene sincronizar: false: la biblioteca se quedaría vieja');
+    if (subidas && !subidas[p]) throw new Error('la biblioteca de ' + p + ' no subió en esta corrida: el Hub no se publica con una vieja');
+    if (subidas && subidas[p] !== id) throw new Error('el biblioteca_id de ' + p + ' en traslado/proyectos.json no es el del proyecto que publica el Mudador: el Hub usaría el código de otro');
     lista = limpio(separar(lista, p, { id })).hub;
   }
   return lista;
 }
 function encendidas(cfg) { return Object.keys(cfg.aparte || {}).filter(p => cfg.aparte[p] === true); }
+/* Una parte encendida, y el Hub que la usa, salen solo de main: la biblioteca queda viva al instante. */
+function soloMain(proyecto, proyectos) {
+  const c = proyectos[proyecto] || {}, enUso = p => Object.keys(proyectos).some(k => k[0] !== '_' && encendidas(proyectos[k]).includes(p));
+  return encendidas(c).length > 0 || (!!c.parte && enUso(c.parte));
+}
 /* Va en la huella: encender, apagar o cambiar el reparto publica aunque apps-script/ no cambie. */
 function marca(cfg, proyectos) {
   const ps = cfg.parte ? [cfg.parte] : encendidas(cfg); if (!ps.length) return '';
@@ -133,7 +142,7 @@ function marca(cfg, proyectos) {
   return '-p' + h.digest('hex').slice(0, 12);
 }
 
-module.exports = { separar, repartir, encendidas, marca, config, SERVICIOS_ };
+module.exports = { separar, repartir, encendidas, soloMain, marca, config, SERVICIOS_ };
 
 if (require.main === module) {
   if (process.argv[2] === '--stdin') {

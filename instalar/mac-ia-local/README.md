@@ -14,6 +14,7 @@ tu iPhone con la app de Alma y una llave de Anthropic (la creas ese día en cons
 | 02 | Freefall | La app que ve la pantalla y mueve el mouse y el teclado, con Claude Haiku y tu llave en el Llavero |
 | 03 | Puente con Alma | Alma le puede pedir tareas a la Mac, sin abrir puertos |
 | 90 | Ollama y su modelo | El peldaño de la Mac: Alma contesta tus consultas con un modelo gratis en esta Mac cuando las demás rutas no contestan. Ya dijiste que sí; se corre después del puente |
+| 91 | El Navegador de la casa (Magnitude) | Le pides a Alma por escrito que la Mac mire una página pública y te contesta ahí mismo. Solo mira: no llena formularios, no compra ni envía, y nunca entra a la red de la casa. Se corre después del 90 |
 
 La lista con los detalles está en [paquetes.json](paquetes.json).
 
@@ -50,6 +51,7 @@ espera «listo», se detiene sin romper nada. Para repetir un solo pack: `instal
 
 - **La cola de escritorio** viene apagada (`ESCRITORIO_ENCENDIDO`). Sin ella, la Mac pregunta cada 5 minutos y no hace nada.
 - **Ollama y su modelo** (pack 90): `bash instalar.sh --con 90`, después del puente. Luego enciéndelo en Ajustes › Diagnóstico › **Tu Mac de respaldo**. *Deberías ver* «Listo» al final del pack.
+- **El Navegador de la casa** (pack 91): `bash instalar.sh --con 91`, después del 90. Con la cola encendida (**Mac conectada** en Ajustes), Alma ya lo ofrece en su chat. *Deberías ver* «Listo» al final del pack.
 - **Modo actuar:** Claude solo puede pedir tareas **prueba** (Freefall piensa los pasos y no toca nada). Una tarea que
   **actúa** la pides tú; si envía, paga, borra o compra, primero tu sí, y Freefall además te pregunta en la Mac
   (60 segundos; si nadie contesta, es «no»).

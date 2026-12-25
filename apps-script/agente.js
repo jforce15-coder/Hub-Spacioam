@@ -247,7 +247,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista', 'hacer_video', 'investigar'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista', 'hacer_video', 'investigar', 'navegar_en_casa'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -529,7 +529,8 @@ function agHerramientas_() {
     { type: 'web_search_20250305', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', city: 'Guatemala City', timezone: 'America/Guatemala' } }
   ].concat(typeof bparEncendido_ === 'function' && bparEncendido_() ? [   // buscarparalelo.js, apagado de fábrica. Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
     T('investigar', 'Abre hasta 15 páginas públicas a la vez y contesta aquí en 1 o 2 minutos: comparar precios entre tiendas, encontrar opciones o listar posibles clientes (empresas). Solo si hay que leer varias páginas; lo que se contesta con una búsqueda va con web_search.',
-      { pedido: s('Qué buscar, completo y con el lugar; sin datos de huéspedes ni de personas'), tipo: { type: 'string', enum: BPAR_TIPOS_ } }, ['pedido', 'tipo'])] : []).concat(cerebroHerramientas_(T, s));   // buscar_en_cerebro, solo si el cerebro está configurado (cerebro.js)
+      { pedido: s('Qué buscar, completo y con el lugar; sin datos de huéspedes ni de personas'), tipo: { type: 'string', enum: BPAR_TIPOS_ } }, ['pedido', 'tipo'])] : []).concat(typeof ncListo_ == 'function' && ncListo_() ? [   // navegadorcasa.js, apagado de fábrica y solo con la Mac despierta. Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md)
+    T('navegar_en_casa', 'La Mac de casa mira una página pública y te dice qué ve; contesta aquí.', { tarea: s('Qué mirar, sin datos de huéspedes'), sitio: s('https://…') }, ['tarea'])] : []).concat(cerebroHerramientas_(T, s));   // buscar_en_cerebro, solo si el cerebro está configurado (cerebro.js)
 }
 
 /* ── Ejecución ── */
@@ -1349,6 +1350,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'consejo': return consejeroPedir_(adm, inp, ctx);   // consejero.js
     case 'indice': return { ok: true, indice: memoriaIndiceTexto_() };   // memoriaindice.js
     case 'hacer_video': { var rMv = motionHerr_(adm, inp, AGENTE_CANAL_); if (rMv.ok && inp.guion && rMv.video) ctx.hechas.push({ tipo: 'video', resumen: 'Video · ' + String(rMv.video.titulo || '').slice(0, 80) }); return rMv; }   // motion.js · Decisión 119 (docs/decisiones/119-estudio-de-motion-hyperframes.md)
+    case 'navegar_en_casa': return ncHerr_(adm, inp, AGENTE_CANAL_);   // navegadorcasa.js · Decisión 210
     case 'investigar': { var rBq = bparHerr_(adm, inp, AGENTE_CANAL_, AGENTE_TEXTO_); if (rBq.ok) ctx.hechas.push({ tipo: 'busqueda', resumen: 'Buscando · ' + bparLimpio_(inp.pedido, 80) }); return rBq; }   // buscarparalelo.js
     case 'explicar_en_pagina': { var rPg = pagExplicar_(adm, inp, AGENTE_CANAL_); if (rPg.ok) ctx.hechas.push({ tipo: 'pagina', resumen: (rPg.reporte ? 'Reporte · ' : 'Página explicativa · ') + String(inp.tema || '').slice(0, 80) }); return rPg; }   // paginaexplicativa.js
     case 'libro': { var rLb = libroParaAlma_(adm, inp); if (rLb.ok && inp.accion === 'anotar') ctx.hechas.push({ tipo: 'libro', resumen: 'Libro · ' + rLb.anotado }); return rLb; }   // libro.js

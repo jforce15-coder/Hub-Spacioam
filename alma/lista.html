@@ -97,11 +97,12 @@
   header { align-items: center; } header .tit { flex: 1 1 200px; min-width: 0; }
   .redondo { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
   .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
+  .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <div class="pagina">
-  <header>
+  <header class="sa-fija">
     <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <div class="tit"><h1 class="serif">La lista de Alma</h1><div class="sub" id="sub">Hoy</div></div>
     <div class="seg" id="vista" role="group" aria-label="Vista"><button type="button" data-v="tablero" aria-pressed="true">Tablero</button><button type="button" data-v="lista" aria-pressed="false">Lista</button></div>

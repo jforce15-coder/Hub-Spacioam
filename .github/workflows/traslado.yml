@@ -2,7 +2,7 @@
 # cuenta vieja. Spec: docs/specs/traslado-workspace.md.
 #
 # Secretos (los pone Juan en GitHub, nunca en el chat): MUDADOR_URL y MUDADOR_LLAVE.
-# proyecto = docs | hub | login | hola | epi | grow | mi | voz-chico | vigia-correo (traslado/proyectos.json), «mudador» (se sube a sí mismo),
+# proyecto = docs | hub | login | hola | epi | grow | mi | voz-chico | vigia-correo | kindle (traslado/proyectos.json), «mudador» (se sube a sí mismo),
 # «estado» (qué hay en alma@) o «sincronizar». crear = true solo la primera vez de cada proyecto.
 #
 # Unir = publicar (18-nov-2026). «sincronizar» publica desde main todas las apps ya cortadas («sincronizar»: true en
@@ -31,6 +31,8 @@ on:
       - "traslado/acortar.js"
       - "traslado/compactar.js"
       - "traslado/empacar.js"
+      - "traslado/aparte.js"
+      - "traslado/aparte/**"
       - "voz-chico/**"
       - "vigia-correo/**"
       - "entrada-fija/**"
@@ -141,8 +143,11 @@ jobs:
             estado)  node traslado/empacar.js estado "$PEDIDO"; mandar estado ;;
             mudador) node traslado/empacar.js mudador "$GITHUB_SHA" "$PEDIDO"; mandar mudador ;;
             sincronizar)
-              FALLO=0
+              FALLO=0; FALLO_PARTE=0
               for P in $(node -e "const c=require('./traslado/proyectos.json'); console.log(Object.keys(c).filter(k=>!k.startsWith('_')&&c[k].sincronizar).join(' '))"); do
+                # Si la biblioteca del Kindle no subió, el Hub que la usa tampoco: los dos lados cambian juntos. Decisión 207 (docs/decisiones/207-kindle-aparte.md)
+                TIPO=$(node -e "const c=require('./traslado/proyectos.json')[process.argv[1]]; console.log(c.parte?'parte':require('./traslado/aparte.js').encendidas(c).length?'usa':'')" "$P")
+                if [ "$TIPO" = usa ] && [ "$FALLO_PARTE" = 1 ]; then echo "::error::$P no se publica: falló su biblioteca."; FALLO=1; continue; fi
                 R=$(node -e "const c=require('./traslado/proyectos.json')[process.argv[1]]; console.log(c.repo+' '+c.carpeta)" "$P")
                 REPO=${R% *}; DIR=${R#* }; rm -rf "$RUNNER_TEMP/s"
                 # El Hub (privado desde el 3-dic-2026) se baja con la llave del workflow; las apps públicas, sin llave.
@@ -153,8 +158,8 @@ jobs:
                 if [ "$P" = "hub" ] || [ "$P" = "hub-vivo" ]; then python3 .github/nombres-repetidos.py "$RUNNER_TEMP/s/$DIR" || { FALLO=1; continue; }; fi
                 SHA=$(git -C "$RUNNER_TEMP/s" rev-parse "HEAD:$DIR")   # huella de la carpeta: sin cambios en ella, sin versión nueva
                 CREA=$(node -e "console.log(require('./traslado/proyectos.json')[process.argv[1]].crear === true)" "$P")   # crear: true = proyecto sin viejo (voz-chico, vigia-correo); el Mudador no duplica
-                MENSAJE="$(git -C "$RUNNER_TEMP/s" log -1 --format='%h %s' | cut -c1-80)" node traslado/empacar.js publicar "$P" "$RUNNER_TEMP/s/$DIR" "$SHA" "$PEDIDO" "$CREA"
-                mandar "$P" || FALLO=1
+                MENSAJE="$(git -C "$RUNNER_TEMP/s" log -1 --format='%h %s' | cut -c1-80)" node traslado/empacar.js publicar "$P" "$RUNNER_TEMP/s/$DIR" "$SHA" "$PEDIDO" "$CREA" || { FALLO=1; if [ "$TIPO" = parte ]; then FALLO_PARTE=1; fi; continue; }
+                mandar "$P" || { FALLO=1; if [ "$TIPO" = parte ]; then FALLO_PARTE=1; fi; }
               done
               exit $FALLO ;;
             *)       SHA=$(git -C fuente rev-parse "HEAD:${CARPETA#fuente/}")

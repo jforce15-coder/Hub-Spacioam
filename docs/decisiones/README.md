@@ -237,5 +237,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 201 | [Alma tiene su propia línea de fotos, y el banner de Los 4 cambia con cada persona](201-fotos-y-banner-de-alma.md) | vigente |
 | 130 | [Alma nunca borra sin permiso: sugiere grupos y el usuario confirma cada uno](130-alma-nunca-borra-sin-permiso.md) | vigente |
 | 206 | [El Consejo de expertos se nombra por lo que cuida cada uno, nunca por un nombre propio](206-consejo-por-su-aporte.md) | vigente |
+| 207 | [El Kindle vive en su propio proyecto: el Hub recibe y se lo pasa, y su destino es un repo abierto](207-kindle-aparte.md) | vigente |
 | 202 | [Find by ALMA es el único nombre del navegador de Alma](202-find-by-alma-unico-nombre.md) | vigente |
 | 157 | [La isla con señal y batería: en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora](157-isla-con-bateria-y-senal.md) | vigente |

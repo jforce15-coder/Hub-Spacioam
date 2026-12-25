@@ -8,7 +8,7 @@
 
    Reglas que este archivo no deja romper:
    · Solo consultas (datos 'consulta' en la tabla): nada de huéspedes, envíos ni pagos. Lo que viaja ya pasó por iaCuerpoLimpio_.
-   · Apagada de fábrica: IA_MAC = 1 en Ajustes › Llaves la enciende. Sin un latido de la Mac en el último minuto, la ruta no se
+   · Apagada de fábrica: IA_MAC = 1 en Ajustes › Diagnóstico la enciende. Sin un latido de la Mac en el último minuto, la ruta no se
      usa (no se espera a una Mac dormida).
    · Cada consulta la toma una sola Mac, y solo esa Mac puede entregarla. Lo que vuelve se corta a MAC_TX_BYTES_ y es dato del modelo:
      lo lee iaAbiertoRespuesta_ y, en las consultas, lo revisan los supervisores (cerebroabierto.js).

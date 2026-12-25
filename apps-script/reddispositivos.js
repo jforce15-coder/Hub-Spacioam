@@ -19,10 +19,10 @@
       El cliente de Python (instalar/mac-ia-local/puente/alma_red.py) hace lo mismo; la revisión cruza los dos.
    3. Quién trabaja: solo computadoras (y servidores) conectadas a la corriente. Un celular o una tableta se puede dar de
       alta para verse en la lista, pero nunca recibe una tarea; una computadora con batería tampoco, hasta que se enchufe.
-   4. Despliegue por etapas: propios → equipo → asociados → público. RED_DISPOSITIVOS_ETAPA (Ajustes › Llaves; de
+   4. Despliegue por etapas: propios → equipo → asociados → público. RED_DISPOSITIVOS_ETAPA (Ajustes › Diagnóstico; de
       fábrica «propios») abre hasta dónde se aceptan equipos; un equipo de un etapa que no está abierto no recibe nada.
       «público» además está cerrado en el código (RDIS_PUBLICO_LISTO_): abrirlo es un PR que Juan une, nunca una propiedad.
-   5. Apagada de fábrica: RED_DISPOSITIVOS_ENCENDIDA = 1 (Ajustes › Llaves). Las tareas siguen las reglas de la cola de
+   5. Apagada de fábrica: RED_DISPOSITIVOS_ENCENDIDA = 1 (Ajustes › Diagnóstico). Las tareas siguen las reglas de la cola de
       escritorio (secretos fuera, el sí de Juan para lo que envía, paga, borra o compra, nada se repite solo).
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 var RDIS_VERSION_ = 1;

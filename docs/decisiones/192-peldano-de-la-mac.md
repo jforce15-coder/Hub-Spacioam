@@ -26,7 +26,7 @@ el kit tenía Ollama en el pack 90 sin modelo y la tabla de rutas no tenía una 
   El texto nunca va al registro de la Mac ni a una hoja.
 - **En el cerebro de respaldo** (`abiertoLlamar_`): las rutas de la nube van juntas por HTTP y la de la Mac por su cola; los
   supervisores la revisan como a cualquier ruta que no llega al mínimo. La Mac supervisa solo si no hay otra ruta.
-- **Apagado de fábrica**: `IA_MAC` = 1 en Ajustes › Llaves, después de correr el pack 90 (`bash instalar.sh --con 90`).
+- **Apagado de fábrica**: `IA_MAC` = 1 en Ajustes › Diagnóstico, después de correr el pack 90 (`bash instalar.sh --con 90`).
 
 ## Por qué
 La Mac ya está pagada y su modelo no cuesta por uso: cuando las rutas de siempre no contestan, es el respaldo más barato para las

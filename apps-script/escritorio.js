@@ -7,7 +7,7 @@
      de Claude (escritorio_pedir), que solo puede crear tareas «prueba» (Dry-run: Freefall piensa, no toca nada).
    · Tomar y entregar: solo la Mac, con su llave propia (ESCRITORIO_LLAVE, Ajustes › Llaves; la crea el pack 03 en el
      Llavero de la Mac). doPost { escritorioPuente: 1, llave, mac, op: tomar | entregar }. Nunca con la llave del robot.
-   · Encender: ESCRITORIO_ENCENDIDO = 1 en Ajustes › Llaves (de fábrica, apagada: la Mac todavía no existe).
+   · Encender: ESCRITORIO_ENCENDIDO = 1 en Ajustes › Diagnóstico (de fábrica, apagada: la Mac todavía no existe).
 
    Reglas que la cola no deja romper:
    · Contraseñas, códigos, llaves y tarjetas nunca van en una tarea (cuatroSecreto_, la misma regla de Los 4).

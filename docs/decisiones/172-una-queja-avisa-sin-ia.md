@@ -9,7 +9,7 @@ su límite, `clasificar_` devuelve AMARILLO por defecto. Una queja dejaba de ver
 salía un correo de error.
 
 ## Decisión
-- **Dos interruptores** en Ajustes › Llaves (1 enciende, 0 apaga):
+- **Dos interruptores** en Ajustes › Notificaciones (1 enciende, 0 apaga):
   - `CHICO_RED`, la IA no contesta: **encendido de fábrica**. Todo lo que Alma no pudo leer termina en una persona.
   - `CHICO_AVISO`, reglas con la IA sana: **apagado de fábrica**. Solo seguridad y «no puedo entrar» avisan antes de `clasificar_`;
     los demás motivos esperan a la IA, porque las reglas confunden frases inocentes («no tengo internet, llego en uber»).
@@ -69,7 +69,7 @@ menos, horas sin que nadie se entere. La sombra da números de verdad antes de q
 - `apps-script/Código.js`: los puntos de entrada en procesarTurno_, reintentar_ y avisarRojo_, lo que escalar_ y correo_ devuelven, el minuto de la red en procesarCola y procesarColaPronto, y el robot chico_sombra.
 - `apps-script/codigoaviso.js`: contestoPersona_, la única regla de si un mensaje nuestro lo mandó una persona.
 - `apps-script/codigoemergencia.js`: emergenciaAtendida_, que cierra el caso cuando alguien responde desde el Hub.
-- `apps-script/llaves.js`: los tres interruptores en Ajustes › Llaves.
+- `apps-script/llaves.js`: los tres interruptores en Ajustes (Notificaciones y Diagnóstico).
 
 ## Cómo se cuida
 - `.github/agente-chico.js` (en `estandares.yml`): la tabla de frases de queja y de inocentes parecidas, la IA caída, un solo

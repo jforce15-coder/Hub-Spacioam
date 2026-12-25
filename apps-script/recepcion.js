@@ -142,6 +142,7 @@ function recepcionLog_(code, r) {
     if (!sh) { sh = ss.insertSheet('ALMA_RECEPCION'); sh.appendRow(['fecha', 'codigo', 'resultado', 'enviados', 'plantilla', 'detalle']); }
     /* «2 de 2» solo, Sheets lo guardaba como fecha (2-feb): con «enviados» queda como texto. */
     sh.appendRow([new Date().toISOString(), code, r && r.ok ? 'OK' : 'ERROR', r && r.enviados != null ? r.enviados + ' de ' + r.total + ' enviados' : '', (r && r.plantilla) || '', String((r && r.error) || '').slice(0, 400)]);
+    if (sh.getLastRow() > 3000) sh.deleteRows(2, 500);   // solo se leen las últimas 10: lo viejo sobra
   } catch (e) { console.error('recepcionLog_: ' + e); }
 }
 

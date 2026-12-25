@@ -12,7 +12,9 @@ function anilloGuardar_(body) {
   var ev = body.eventos; if (!Array.isArray(ev) || !ev.length) return { ok: true, vacio: true };
   var txt = JSON.stringify(ev.slice(0, 400)); if (txt.length > 45000) txt = txt.slice(0, 45000);
   try {
-    hojaCrear_('ALMA_ANILLO', ANILLO_CAB_).appendRow([new Date().toISOString(), String(body.sesion || '').slice(0, 40), String(body.equipo || '').slice(0, 160), txt]);
+    var shA = hojaCrear_('ALMA_ANILLO', ANILLO_CAB_);
+    shA.appendRow([new Date().toISOString(), String(body.sesion || '').slice(0, 40), String(body.equipo || '').slice(0, 160), txt]);
+    if (shA.getLastRow() > 1200) shA.deleteRows(2, 200);   // anilloLeer_ lee como mucho 200: lo viejo sobra y llena el tope de celdas del libro
   } catch (e) { return { ok: false, error: String(e) }; }
   return { ok: true };
 }

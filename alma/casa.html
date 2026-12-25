@@ -104,12 +104,14 @@
   .reg div:last-child { border-bottom: 0; }
   .reg b { color: var(--tinta); font-weight: 600; }
   @media (max-width: 420px) { .cmd .dos { grid-template-columns: 1fr; } }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
+  .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <main>
-  <div class="barra">
-    <a class="redondo" href="inicio.html" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="barra sa-fija">
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <div class="t">Ajustes · Casa</div>
   </div>
   <div class="portada">
@@ -256,7 +258,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

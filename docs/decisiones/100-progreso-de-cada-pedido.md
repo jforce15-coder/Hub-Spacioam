@@ -1,6 +1,7 @@
 # 100 · El progreso de cada pedido lo calcula una sola función y Los 4 son sus puntos
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué: la línea de tiempo B con Los 4 y Fijar en la Isla) · Claude (técnica: cómo)
+**Cambiada en parte por:** la [198](198-los-4-primero.md) (Los 4 primero: una palabra corta y un número).
 
 ## Contexto
 Juan no sabía en qué iba cada cosa que le pide a Claude («la solicitud que yo hice… está iniciado, está analizándose…

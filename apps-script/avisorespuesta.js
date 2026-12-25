@@ -46,7 +46,7 @@ function avisoEsRespuesta_(texto, avisoTexto) {
   var out = '';
   try {
     out = claude_(CFG.MODELO_CLASIFICADOR, 5, AVRESP_PROMPT_,
-      'AVISO QUE DIJO ALMA: «' + String(avisoTexto || '(no se sabe)').slice(0, 600) + '»\nLO QUE SE OYÓ DESPUÉS: «' + String(texto).slice(0, 600) + '»', 0);
+      'AVISO QUE DIJO ALMA: «' + String(avisoTexto || '(no se sabe)').slice(0, 600) + '»\nLO QUE SE OYÓ DESPUÉS: «' + String(texto).slice(0, 600) + '»', 0, undefined, undefined, 'clasificar');
   } catch (e) { console.error('avisoEsRespuesta_: ' + e); }
   var s = String(out || '').trim().toUpperCase();
   if (/^S[IÍ]/.test(s)) return { es: true, por: 'ia_si' };

@@ -104,7 +104,7 @@ ok(/classList\.contains\("tvb-on"\)\) x = -1;/.test(INI), '3 · la píldora «en
 
 /* 4 · Notificaciones dentro de Pendientes */
 ok(/function notiUnida\(\) \{ return !!\(cfg && cfg\.pendientes && cfg\.notificaciones\); \}/.test(NAV) && /b\.hidden = notiUnida\(\);/.test(NAV), '4 · con Pendientes en la página no hay botón suelto de Notificaciones');
-ok(/tabs\.push\(\["noti", "Notificaciones"/.test(NAV) && /function pendNoti\(l\)/.test(NAV), '4 · Notificaciones es una pestaña de Pendientes');
+ok(/pvJuntar\(D, un \? notiTodas\(\) : \[\]/.test(NAV) && /leer: un,/.test(NAV) && !/function (pendPestanas|pendNoti)\(/.test(NAV), '4 · lo de Notificaciones vive dentro del Centro de mando (Temas y Tareas), sin una pestaña ni una lista aparte (Decisión 199)');
 ok(/n = pendNumero\(\)/.test(NAV) && !/n = n0 \+ nn/.test(NAV), '4 · el número de Pendientes es solo lo que espera a Juan; lo nuevo de Notificaciones ya no suma (Decisión 075)');
 
 /* 5 · la barra abre al soltar el dedo */

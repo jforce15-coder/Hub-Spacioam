@@ -92,7 +92,7 @@ function caja(opc) {
     contactoAsegurar_() {}, relevoAtender_() {}, fichaTrasEscribir_() {}, contactoEncolar_() {}, encargoCrear_() {}
   };
   vm.createContext(ctx);
-  ['buscar.js', 'enviohuesped.js', 'enviodirecto.js', 'envioconfirma.js', 'agente.js', 'salidahuesped.js', 'adjuntos.js', 'prometer.js', 'entrega.js']
+  ['buscar.js', 'enviohuesped.js', 'enviodirecto.js', 'envioconfirma.js', 'agente.js', 'salidahuesped.js', 'adjuntos.js', 'prometer.js', 'entrega.js', 'codigoemergencia.js']
     .forEach((f) => vm.runInContext(leer(f), ctx, { filename: f }));
   vm.runInContext(['hosp_', 'hubResponder_', 'hubResponderWa_'].map(sacar).join('\n'), ctx, { filename: 'Código.js (extracto)' });
   ctx.waEntregaEsperar_ = (tel, id) => (id ? { estado: 'sent' } : null);

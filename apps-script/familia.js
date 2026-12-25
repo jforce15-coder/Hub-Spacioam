@@ -119,12 +119,13 @@ function familiaPromptCompleto_() {
   return [fam, FAMILIA_MODOS_, weebo, humana ? '--- LA MISMA ALMA DE SIEMPRE ---\nEn la app familiar no te presentas como Spacio AM ni hablas de reservas ni de huéspedes. Todo lo demás, sí.\n\n' + humana : ''].filter(Boolean).join('\n\n');
 }
 
-/* Copia un prompt a un agente de ElevenLabs si cambió (huella en claveHuella). Solo cambia el texto. */
-function vozSubirPrompt_(agente, texto, claveHuella, claveEstado, forzar) {
+/* Copia un prompt a un agente de ElevenLabs si cambió (huella en claveHuella). Solo cambia el texto y, si vienen, las
+   etiquetas de ánimo (familia: VOZ_ETIQUETAS_, voz.js; Claudio va sin ellas a propósito, claudio.js). */
+function vozSubirPrompt_(agente, texto, claveHuella, claveEstado, forzar, etiquetas) {
   var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY');
   var guardar = function (o) { o.t = new Date().toISOString(); p.setProperty(claveEstado, JSON.stringify(o)); return o; };
   if (!key || !agente) return guardar({ ok: false, error: 'faltan ELEVENLABS_KEY / agente' });
-  var huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texto, Utilities.Charset.UTF_8));
+  var huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texto + (etiquetas ? JSON.stringify(etiquetas) : ''), Utilities.Charset.UTF_8));
   if (!forzar && huella === p.getProperty(claveHuella)) return { ok: true, sin_cambios: true };
   var url = 'https://api.elevenlabs.io/v1/convai/agents/' + encodeURIComponent(agente), h = { 'xi-api-key': key };
   var g = uf_(url, { headers: h, muteHttpExceptions: true });
@@ -133,13 +134,13 @@ function vozSubirPrompt_(agente, texto, claveHuella, claveEstado, forzar) {
   prompt.prompt = texto;
   if (prompt.tool_ids && prompt.tool_ids.length) delete prompt.tools;   // la API no acepta los dos a la vez
   var r = uf_(url, { method: 'patch', contentType: 'application/json', headers: h, muteHttpExceptions: true,
-    payload: JSON.stringify({ conversation_config: { agent: { prompt: prompt } } }) });
+    payload: JSON.stringify({ conversation_config: Object.assign({ agent: { prompt: prompt } }, etiquetas ? { tts: { suggested_audio_tags: etiquetas } } : {}) }) });
   if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) return guardar({ ok: false, error: 'PATCH agente HTTP ' + r.getResponseCode(), detalle: r.getContentText().slice(0, 200) });
   p.setProperty(claveHuella, huella);
   return guardar({ ok: true, caracteres: texto.length });
 }
 function familiaSyncPrompt_(forzar) {
-  return vozSubirPrompt_(familiaAgente_(), familiaPromptCompleto_(), 'FAMILIA_PROMPT_HUELLA', 'FAMILIA_SYNC', forzar);
+  return vozSubirPrompt_(familiaAgente_(), familiaPromptCompleto_(), 'FAMILIA_PROMPT_HUELLA', 'FAMILIA_SYNC', forzar, VOZ_ETIQUETAS_);
 }
 
 /* ── Usuarios unificados: pase de The Gentle Stoic Parent → firma del Hub ─────────────────────────── */

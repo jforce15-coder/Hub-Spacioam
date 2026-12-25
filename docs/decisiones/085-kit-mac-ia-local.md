@@ -23,7 +23,7 @@ peldaño local con modelos gratuitos (Mac mini)».
    (`escritorioPedir`) y el robot de Claude, que solo puede pedir «prueba» (`escritorio_pedir`). Lo que envía, paga, borra o
    compra necesita el sí de Juan para ese texto (vence a los 10 min). Una tarea «actuar» perdida nunca se repite sola.
    Dos Macs nunca toman la misma. Lo que vuelve pasa por `secretosTexto_` (Decisión 081) y se corta a 3000 letras.
-5. **Apagada hasta que exista la Mac:** `ESCRITORIO_ENCENDIDO` (Ajustes › Llaves, 1 o 0).
+5. **Apagada hasta que exista la Mac:** `ESCRITORIO_ENCENDIDO` (Ajustes › Diagnóstico, 1 o 0).
 
 ## Por qué
 Que el día que llegue la Mac sea correr un comando, no investigar. Y que controlar un escritorio no abra una puerta nueva:
@@ -43,5 +43,7 @@ la Mac no escucha a nadie, solo pregunta; la llave nunca se ve; lo riesgoso pide
   escPuenteApi_, escHubApi_, escRobot_); rutas en `apps-script/Código.js`; llaves en `apps-script/llaves.js`
 - `.github/mac-ia-local.js` (la revisión, con dobles)
 - specs/2026-12-17-mac-ia-local/spec.md
+
+**Ampliada por la Decisión 192** (Peldaño de la Mac): el pack 90 instala Ollama con su modelo y el puente contesta las consultas de la ruta «mac-local».
 
 **Ampliada por la Decisión 164** (Red de dispositivos): la Mac puede hablar con el Hub por la Red de dispositivos (pack 04), firmada y cifrada, con su llave propia.

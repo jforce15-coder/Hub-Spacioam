@@ -5,7 +5,7 @@
 # Solo ramas claude/ o alma/ de este repo hacia main (nunca main, nunca forks), nunca un borrador ni uno con la etiqueta «sin-desatar». Solo corre git (merge y push):
 # no ejecuta nada del cambio. Sube con CLAUDIO_GH_TOKEN para que las revisiones del cambio corran otra vez; sin él, con el
 # token de la corrida (sube igual, pero las revisiones esperan al siguiente push).
-# Decisión 172 (docs/decisiones/172-desatar-choques.md)
+# Decisión 209 (docs/decisiones/209-desatar-choques.md)
 name: Desatar choques
 
 on:

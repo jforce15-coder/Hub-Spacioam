@@ -83,11 +83,14 @@
   .msg.on { opacity: 1; }
   button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
   @media (max-width: 420px) { .bar { grid-template-columns: 6rem 1fr 3rem; } .cifra b { font-size: 34px; } }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
+  .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <main>
-  <div class="barra">
+  <div class="barra sa-fija">
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <a class="redondo" href="inicio.html#reportes" aria-label="Volver a Reportes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
     <div class="t">Mejora continua · Navegación</div>
     <select id="semana" aria-label="Día" hidden></select>
@@ -96,7 +99,7 @@
 </main>
 <div class="msg" id="msg"></div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
+<script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
 <script>
 (function () {
   "use strict";
@@ -132,8 +135,10 @@
     cifra(cf, es.format((D.devueltas || 0) + (D.vencidos || 0)), "pasos se perdieron porque un aparato dejó de latir");
     cifra(cf, es.format(D.tapado || 0), "toques que algo tapaba");
     cifra(cf, es.format(D.reintentos || 0), "veces repitió el mismo paso 3 veces");
+    if (D.reencola_por_reconexion != null) cifra(cf, es.format(D.reencola_por_reconexion), "pasos que iban a vencer y volvieron a salir porque su aparato regresó a tiempo");
     cifra(cf, es.format(D.pide_otra_vez || 0), "permisos que se volvieron a pedir porque el sí venció");
     cifra(cf, seg((D.espera_resultado_s || {}).mediana), "tarda un paso en volver (la mitad); el 10 % más lento, " + seg((D.espera_resultado_s || {}).p90));
+    if (D.espera_siguiente_s && D.espera_siguiente_s.veces) cifra(cf, seg(D.espera_siguiente_s.mediana), "tarda un agente en dar el paso siguiente (la mitad); el 10 % más lento, " + seg(D.espera_siguiente_s.p90));
     cifra(cf, seg((D.espera_juan_s || {}).mediana), "esperó tu respuesta (permiso o «Te toca»)");
     C.appendChild(cf);
     /* lo que frenó */
@@ -182,7 +187,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

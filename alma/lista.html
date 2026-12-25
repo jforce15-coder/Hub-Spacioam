@@ -94,12 +94,17 @@
   @media (max-width: 560px) { h1 { font-size: 30px; } .rec-cab h2 { font-size: 22px; } .titulo { font-size: 22px; } .salidas { grid-template-columns: repeat(2, 1fr); } .grid { grid-template-columns: 1fr 1fr; gap: 10px; } .caja { padding: 14px; border-radius: 20px; } .area .num b { font-size: 36px; } }
   @media (max-width: 370px) { .grid { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  header { align-items: center; } header .tit { flex: 1 1 200px; min-width: 0; }
+  .redondo { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
+  .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <div class="pagina">
-  <header>
-    <div><h1 class="serif">La lista de Alma</h1><div class="sub" id="sub">Hoy</div></div>
+  <header class="sa-fija">
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
+    <div class="tit"><h1 class="serif">La lista de Alma</h1><div class="sub" id="sub">Hoy</div></div>
     <div class="seg" id="vista" role="group" aria-label="Vista"><button type="button" data-v="tablero" aria-pressed="true">Tablero</button><button type="button" data-v="lista" aria-pressed="false">Lista</button></div>
   </header>
   <main id="cuerpo"><div class="sa-esq" aria-label="Cargando La lista"><i class="g"></i><div class="sa-esq dos"><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i></div><i class="c"></i></div></main>
@@ -108,8 +113,8 @@
 <div class="hoja" id="hoja" hidden></div>
 <div class="msg" id="msg" role="status"><span></span><button type="button" hidden>Deshacer</button></div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
-<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
+<script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
 <script>
 (function () {
   "use strict";

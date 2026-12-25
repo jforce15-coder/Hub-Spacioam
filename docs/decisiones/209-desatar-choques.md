@@ -1,4 +1,4 @@
-# 172 · Desatar choques: los cambios que chocan solo por ?v= o por un índice se destraban solos
+# 209 · Desatar choques: los cambios que chocan solo por ?v= o por un índice se destraban solos
 **Estado:** vigente
 **Fecha:** 23-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 

@@ -88,6 +88,9 @@ function unirOrdenHacer_(adm, texto) {
     if (!es.length && c !== 'todos') sin.push(c);
     es.forEach(function (x) { if (elegidos.indexOf(x) < 0) elegidos.push(x); });
   });
+  /* Lo pidió sin internet: lo que está listo ahora no es lo que él vio. Se dice y se pregunta. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md) */
+  if (elegidos.length && typeof envioGuardadoFrena_ === 'function' && envioGuardadoFrena_())
+    return salida('Todavía no uní nada. ' + (elegidos.length === 1 ? '¿Uno este?' : '¿Uno estos ' + elegidos.length + '?') + '\n' + unirListaDicha_(elegidos));
   var unidos = [], no = [];
   elegidos.forEach(function (x) {
     var r = unirCambio_(x.url);

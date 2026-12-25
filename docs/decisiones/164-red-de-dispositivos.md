@@ -27,7 +27,7 @@ Juan, 22-dic-2026, veredicto de su nota «Red de dispositivos de Alma»:
   al lado sin romper la v1.
 - **Quién trabaja:** solo computadoras y servidores conectados a la corriente. Un celular o una tableta se puede dar de
   alta para verse, pero nunca recibe tareas; una portátil con batería tampoco, hasta que se enchufe.
-- **Despliegue por etapas:** propios → equipo → asociados → público. `RED_DISPOSITIVOS_ETAPA` (Ajustes › Llaves; de
+- **Despliegue por etapas:** propios → equipo → asociados → público. `RED_DISPOSITIVOS_ETAPA` (Ajustes › Diagnóstico; de
   fábrica «propios») abre hasta dónde. «público» está cerrado en el código (`RDIS_PUBLICO_LISTO_ = false`): abrirlo es un
   PR que Juan une, nunca una propiedad.
 - **Apagada de fábrica:** `RED_DISPOSITIVOS_ENCENDIDA = 1` la enciende (alta y mensajes). Para que un equipo reciba

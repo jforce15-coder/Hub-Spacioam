@@ -1,6 +1,7 @@
 # 108 · En el iPad, el aviso de la isla va debajo de la hora y nada desenfoca la isla
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
+**Cambiada en parte por:** la [198](198-los-4-primero.md) (Los 4 primero: una palabra corta y un número).
 
 ## Contexto
 En el iPad (Centro de mando, 18-dic-2026, con captura) la isla de arriba se veía borrosa: «Alma · 1 decisión» casi no

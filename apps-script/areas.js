@@ -72,7 +72,7 @@ function areasClasificar_(filas, pendientes) {
     'relaciones (familia, pareja, hijos, amigos, celebraciones), finanzas (dinero, pagos, deudas, inversiones, impuestos), health (salud, ejercicio, médicos, descanso), ' +
     'comunidad (voluntariado, vecinos, grupos, ayudar a otros), espiritualidad (vida interior: fe y religión de cualquier tipo, oración, meditación, mindfulness, respiración, gratitud, sentido). Responde SOLO un JSON: {"1":"relaciones","2":"…"}. Si dudas, relaciones.';
   var r = '';
-  try { r = claude_(CFG.MODELO_REDACTOR, 300, sys, lista, 0, []); } catch (e) { console.error('areas: ' + e); }
+  try { r = claude_(CFG.MODELO_REDACTOR, 300, sys, lista, 0, [], undefined, 'clasificar'); } catch (e) { console.error('areas: ' + e); }
   var j = {}; try { j = JSON.parse(String(r || '').replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch (e) {}
   pendientes.slice(0, 25).forEach(function (p, i) {
     var a = String(j[String(i + 1)] || '').toLowerCase();

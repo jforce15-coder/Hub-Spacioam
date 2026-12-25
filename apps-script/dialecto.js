@@ -16,10 +16,10 @@
 
 var DIALECTO_TOPE_USD_ = 5;
 var DIALECTO_PROP_ = 'DIALECTO_GASTO';
-var DIALECTO_MODELOS_ = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-4-6'];
+var DIALECTO_MODELOS_ = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6', 'claude-sonnet-4-6'];
 var DIALECTO_MAX_CASOS_ = 8, DIALECTO_MAX_TEXTO_ = 60000, DIALECTO_MAX_SALIDA_ = 1500;
 /* El prefijo más corto que la API guarda en caché, por modelo (más corto, la marca no hace nada y no da error). */
-var IA_CACHE_MINIMO_ = [[/haiku-4-5|opus-4-[56]/, 4096], [/opus-4-7/, 2048], [/sonnet-4|opus-4-8|sonnet-5(?!-5)/, 1024], [/-5-5|opus-5|fable/, 512]];
+var IA_CACHE_MINIMO_ = [[/haiku-4-5|opus-4-[56]/, 4096], [/opus-4-7/, 2048], [/sonnet-4|opus-4-8|sonnet-5(?!-[56])/, 1024], [/-5-[56]|opus-5|fable/, 512]];
 
 function dialectoGastado_() { return Number(PropertiesService.getScriptProperties().getProperty(DIALECTO_PROP_) || 0) || 0; }
 function dialectoSumar_(usd) {
@@ -60,7 +60,7 @@ function dialectoRobot_(b) {
       var cuerpo = { model: modelo, max_tokens: Math.min(DIALECTO_MAX_SALIDA_, Number(c.max_tokens) || 800), output_config: { effort: 'low' },
         messages: [{ role: 'user', content: String(c.texto || '').slice(0, DIALECTO_MAX_TEXTO_) }] };
       if (c.system) cuerpo.system = String(c.system).slice(0, DIALECTO_MAX_TEXTO_);
-      var t0 = Date.now(), r = iaMensajes_(cuerpo), j = {};
+      var t0 = Date.now(), r = iaMensajes_(cuerpo, { funcion: 'documentos', fijo: true }), j = {};
       try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
       var costo = costoIA_(modelo, j.usage || {}); usd += costo;
       dialectoSumar_(costo);   // el gasto se anota antes de seguir: si la ejecución se corta, igual cuenta para el tope
@@ -85,10 +85,14 @@ function iaCacheResumen_(filas, desde) {
   (filas || []).forEach(function (v) {
     var t = v[0] instanceof Date ? v[0].getTime() : Date.parse(v[0]); if (!(t >= desde)) return;
     var mod = String(v[5] || ''); if (!/claude/i.test(mod)) return;
-    var k = String(v[2] || 'Otro') + ' · ' + mod, f = F[k] = F[k] || { funcion: String(v[2] || 'Otro'), modelo: mod, n: 0, sin: 0, lee: 0, escribe: 0, usd: 0, con_lectura: 0, sin_marca: 0 };
+    var k = String(v[2] || 'Otro') + ' · ' + mod, f = F[k] = F[k] || { funcion: String(v[2] || 'Otro'), modelo: mod, n: 0, sin: 0, lee: 0, escribe: 0, usd: 0, con_lectura: 0, sin_marca: 0, frias: 0, frias_1h: 0, ult: {} };
     var sin = +v[6] || 0, lee = +v[8] || 0, esc = +v[9] || 0;
     [f, tot].forEach(function (o) { o.n++; o.sin += sin; o.lee += lee; o.escribe += esc; o.usd += +v[10] || 0; });
     if (lee) f.con_lectura++; if (!lee && !esc) f.sin_marca++;
+    /* Arranques en frío (escribe todo, no lee nada) y cuáles llegaron entre 5 y 60 min después de la llamada anterior del
+       mismo canal (detalle): esos los habría leído la caché de 1 h. Dice si conviene IA_CHAT_CACHE_1H (cachegeneral.js). */
+    var d = String(v[3] || ''), hace = f.ult[d] ? t - f.ult[d] : 0; f.ult[d] = t;
+    if (!lee && esc) { f.frias++; if (hace > 300000 && hace <= 3600000) f.frias_1h++; }
   });
   var pct = function (a, b) { return b ? Math.round(a / b * 1000) / 10 : 0; };
   var lista = Object.keys(F).map(function (k) {
@@ -100,7 +104,7 @@ function iaCacheResumen_(filas, desde) {
       : f.escribe > f.lee ? 'escribe más de lo que lee: la caché se vence o el prefijo cambia'
       : '';
     return { funcion: f.funcion, modelo: f.modelo, n: f.n, usd: Math.round(f.usd * 100) / 100, tokens_por_llamada: prom, minimo_cache: min,
-      lee_pct: pct(f.lee, entrada), escribe_pct: pct(f.escribe, entrada), sin_cache_pct: pct(f.sin, entrada), llamadas_que_leen_pct: pct(f.con_lectura, f.n),
+      lee_pct: pct(f.lee, entrada), escribe_pct: pct(f.escribe, entrada), sin_cache_pct: pct(f.sin, entrada), llamadas_que_leen_pct: pct(f.con_lectura, f.n), frias: f.frias, frias_que_salva_1h: f.frias_1h,
       entrada_usd: Math.round(hoy * 100) / 100, nota: nota };
   }).sort(function (a, b) { return b.usd - a.usd; });
   var e = tot.sin + tot.lee + tot.escribe;
@@ -110,5 +114,7 @@ function iaCacheRobot_(b) {
   var dias = Math.max(1, Math.min(30, Number((b || {}).dias) || 7)), desde = Date.now() - dias * 86400000;
   var sh = ssAlma_().getSheetByName('IA_USO'); if (!sh || sh.getLastRow() < 2) return { ok: true, dias: dias, total: { n: 0 }, funciones: [] };
   var n = sh.getLastRow(), ini = Math.max(2, n - 40000);
-  return Object.assign({ ok: true, dias: dias }, iaCacheResumen_(sh.getRange(ini, 1, n - ini + 1, USO_CAB_.length).getValues(), desde));
+  /* La base de conocimiento: si cabe entera, su parte general va a la caché (cachegeneral.js); si no, se paga completa. */
+  var base = null; try { conocimiento_('*'); base = { letras: KB_GENERAL_.letras, tope: KB_TOPE_, cabe: KB_GENERAL_.cabe, letras_generales: KB_GENERAL_.secciones.join('\n\n').length }; } catch (e) {}
+  return Object.assign({ ok: true, dias: dias, base: base }, iaCacheResumen_(sh.getRange(ini, 1, n - ini + 1, USO_CAB_.length).getValues(), desde));
 }

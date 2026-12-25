@@ -34,7 +34,8 @@ y se niega. Juan eligió C mirando el banco del chat de voz.
 - No fijes nada escribiendo en `localStorage` por tu cuenta: siempre `SAChat.fijado.poner` (revisa).
 - No vuelvas a tomar lo que va entre «» de una pregunta como el nombre de un pedido.
 - No quites `rocaTamChat` de `stoneRender`: es la red si otro camino vuelve a dejar un tamaño viejo.
-- Dónde va lo fijado dentro de la piel C no está decidido: la tarjeta debajo de la cabecera es la opción A del banco.
+- Lo fijado va en una tarjeta debajo de la cabecera del chat (`.san-fijado`, opción A): Juan la eligió mirando el banco
+  A · B · C (18-dic-2026, registro pjmxsvjvb8398). No lo muevas a la isla, a la caja ni a otro lugar sin otro banco.
 
 ## Dónde vive
 - `js/sa-nav.js` (rocaDestinoSigue, rocaTamChat, rocaChatLugar, chatEn, fijAccion)

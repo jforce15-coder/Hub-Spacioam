@@ -12,7 +12,11 @@
        dirección que no existe; las páginas del Hub (usuarios.html, alma/…, health/…) siguen saliendo como siempre.
        Si la dirección es hub.spacioam.com/<código de 5>, se pregunta el enlace largo al Apps Script de Alma (la misma
        URL de js/alma-client.js, acción pública «enlace») y se abre. Sin sa-sesion.js a propósito: quien abre el enlace
-       puede no tener sesión. Las rutas van desde la raíz porque esta página sale en cualquier dirección. -->
+       puede no tener sesión. Las rutas van desde la raíz porque esta página sale en cualquier dirección.
+       Enlace corto privado (Decisión 179 (docs/decisiones/179-enlace-corto-privado.md)): si el enlace lleva datos de contacto (un WhatsApp, un teléfono, un correo), el
+       Apps Script lo da solo con la sesión del Hub (la cookie sa_auth o su copia, que aquí se leen sin cargar sa-sesion.js).
+       Sin sesión, se va a entrar al Hub con ?return= y, al entrar, vuelve a este mismo enlace; una segunda vez seguida ya no
+       redirige: muestra el botón «Entrar al Hub». -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -31,6 +35,7 @@
     p { font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
     a { color: var(--tinta); }
     button { font: inherit; font-size: 14px; min-height: 44px; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--tinta); background: var(--arena); color: var(--tinta); cursor: pointer; }
+    a.boton { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--tinta); background: var(--arena); text-decoration: none; font-size: 14px; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -55,16 +60,38 @@
     // Solo se abre un enlace del Hub o de Google Drive / Docs (lo mismo que guarda el Apps Script; los de Grow tienen su página).
     var seguro = /^https:\/\/(hub\.spacioam\.com|drive\.google\.com|docs\.google\.com)([\/?#]|$)/i;
 
+    function sesion() {
+      var v = "";
+      try { var c = document.cookie.match(/(?:^|;\s*)sa_auth=([^;]*)/); if (c && c[1]) v = decodeURIComponent(c[1]); } catch (e) {}
+      if (!v) { try { v = localStorage.getItem("sa_auth") || ""; } catch (e) {} }
+      return v;
+    }
+    function entrar(texto) {
+      var vuelta = "https://hub.spacioam.com/" + codigo, login = "https://hub.spacioam.com/?return=" + encodeURIComponent(vuelta), ya = 0;
+      try { ya = +sessionStorage.getItem("sa_corto_" + codigo) || 0; } catch (e) {}
+      if (Date.now() - ya > 120000) {   // la primera vez, directo a entrar; si ya volvió sin poder, el botón (sin vueltas sin fin)
+        try { sessionStorage.setItem("sa_corto_" + codigo, String(Date.now())); } catch (e) {}
+        location.replace(login); return;
+      }
+      fin(texto + '<br><a class="boton" href="' + login + '">Entrar al Hub</a>', false);
+    }
+
     function abrir() {
       fin("Abriendo tu enlace…", false); punto.hidden = false;
       var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
       var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
-      fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "enlace", codigo: codigo }), signal: ctrl ? ctrl.signal : undefined })
+      fetch(API_URL, { method: "POST", body: JSON.stringify(sesion() ? { action: "enlace", codigo: codigo, session: sesion() } : { action: "enlace", codigo: codigo }), signal: ctrl ? ctrl.signal : undefined })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           clearTimeout(t);
           var url = j && j.ok && j.data && String(j.data.url || "");
           if (url && seguro.test(url)) location.replace(url);
+          else if (j && j.privado && j.permiso === false) fin("Este enlace es de una conversación que tu cuenta no puede ver.", false);
+          else if (j && j.privado) {
+            // La sesión que mandamos ya no vale: se borra, para que el Hub pida entrar y use ?return= (si no, se quedaría en el Hub).
+            if (sesion()) { ["; domain=.spacioam.com", ""].forEach(function (d) { try { document.cookie = "sa_auth=" + d + "; path=/; max-age=0"; } catch (e) {} }); try { localStorage.removeItem("sa_auth"); } catch (e) {} }
+            entrar("Este enlace se abre con tu sesión del Hub.");
+          }
           else fin(NO_ESTA, false);
         })
         .catch(function () {
@@ -78,7 +105,10 @@
   </script>
 <!-- La roca siempre visible (Juan, 4-dic-2026; .github/roca-siempre.js): la roca de siempre también aquí (SANav.pagina). -->
 <script src="/js/sa-hora.js?v=2026-12-05-12h"></script>
-<script src="/js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="/js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina();</script>
+<!-- Laberinto de las 3 llaves, llave 2 (Decisión 187 (docs/decisiones/187-laberinto-de-las-3-llaves.md)): enlace que una persona no ve ni alcanza con
+     el teclado; solo lo sigue un robot que ignora robots.txt, y lo lleva a la senda de relleno (infra/cloudflare/hub-spacioam-kv.js). -->
+<a href="/senda/" rel="nofollow" hidden aria-hidden="true" tabindex="-1">senda</a>
 </body>
 </html>

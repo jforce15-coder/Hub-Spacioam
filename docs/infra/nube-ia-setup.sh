@@ -17,11 +17,15 @@
 #   8. A «hub-despliegue» (GitHub Actions) le deja crear y actualizar la máquina y usar la cuenta «nube-ia».
 #   9. Un presupuesto de US$30 al mes, con alertas al 50, 90 y 100 %, para lo etiquetado alma=nube-ia.
 #
-# Uso:  PROJECT_ID=tu-proyecto CUENTA_HUB=correo-de-la-cuenta-del-cerebro bash docs/infra/nube-ia-setup.sh
-#       (el robot nube_ia_estado te da la línea exacta con los dos datos)
+# Uso (Juan, sin datos que copiar): toca el enlace «Abrir en Cloud Shell» de instalar/nube-ia-local/README.md (clona
+#       el repo) y pega:   bash docs/infra/nube-ia-setup.sh
+#   El proyecto sale del que tiene abierto Cloud Shell (o te deja elegirlo) y la cuenta del Hub se busca sola entre las
+#   cuentas de servicio del proyecto; antes de crear nada muestra los dos y pregunta «¿Sigo?».
+#   Con datos: el robot nube_ia_estado da en «guia.linea_datos» la misma línea con PROJECT_ID y CUENTA_HUB ya puestos (es la
+#   mejor: no adivina la cuenta). Nunca le agregues SI=1 a una línea para Juan: SI=1 se salta las preguntas (solo pruebas).
 set -euo pipefail
 
-PROJECT_ID="${PROJECT_ID:-CAMBIA-ESTO}"
+PROJECT_ID="${PROJECT_ID:-${GOOGLE_CLOUD_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}}"
 CUENTA_HUB="${CUENTA_HUB:-}"
 PRESUPUESTO_USD="${PRESUPUESTO_USD:-30}"
 DISCO_GB="${DISCO_GB:-70}"
@@ -34,10 +38,44 @@ ROL="almaNubeIaEncender"; SA_DESPLIEGUE_N="hub-despliegue"; ETIQUETA="alma=nube-
 paso() { echo; echo "▶ $*"; }
 existe() { "$@" >/dev/null 2>&1; }
 
-if [ "$PROJECT_ID" = "CAMBIA-ESTO" ]; then echo "Pon el ID de tu proyecto: PROJECT_ID=mi-proyecto CUENTA_HUB=… bash docs/infra/nube-ia-setup.sh"; exit 1; fi
+# Elegir de una lista numerada (Cloud Shell es interactivo): elegir "pregunta" opción… → imprime la elegida o nada.
+elegir() {
+  local q="$1" i=1 n o; shift
+  echo "$q" >&2; for o in "$@"; do echo "  $i) $o" >&2; i=$((i+1)); done
+  read -r -p "  Número: " n </dev/tty || true
+  if [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le "$#" ]; then echo "${!n}"; fi
+}
+
+paso "0/9 El proyecto y la cuenta del Hub"
+if [[ "$PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,61}[a-z0-9]$ ]] && [ "${SI:-}" != "1" ]; then
+  read -r -p "  Proyecto abierto: $PROJECT_ID. ¿Es el del Hub? (s/n) " R </dev/tty || R=""
+  [[ "$R" =~ ^[sSyY] ]] || PROJECT_ID=""
+fi
+if ! [[ "$PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,61}[a-z0-9]$ ]]; then
+  mapfile -t PROYS < <(gcloud projects list --format="value(projectId)" 2>/dev/null || true)
+  [ "${#PROYS[@]}" -gt 0 ] || { echo "✗ No veo ningún proyecto de Google Cloud con tu cuenta: no cambié nada."; exit 1; }
+  if [ "${#PROYS[@]}" -eq 1 ]; then PROJECT_ID="${PROYS[0]}"; else PROJECT_ID="$(elegir "¿En qué proyecto va la IA local? (el mismo del Hub)" "${PROYS[@]}")"; fi
+  [ -n "$PROJECT_ID" ] || { echo "✗ No elegiste proyecto: no cambié nada."; exit 1; }
+fi
 gcloud config set project "$PROJECT_ID" >/dev/null
 SA="${SA_N}@${PROJECT_ID}.iam.gserviceaccount.com"
 SA_D="${SA_DESPLIEGUE_N}@${PROJECT_ID}.iam.gserviceaccount.com"
+# La cuenta del Hub (la del cerebro, BQ_CUENTA): la cuenta de servicio del proyecto que no es de otra guía ni de Google.
+if [ -z "$CUENTA_HUB" ]; then
+  mapfile -t CANDS < <(gcloud iam service-accounts list --project "$PROJECT_ID" --format="value(email)" 2>/dev/null \
+    | grep -vE "^(${SA_N}|${SA_DESPLIEGUE_N}|hub-trabajos|puente-casa)@|-compute@developer\.gserviceaccount\.com$|@appspot\.gserviceaccount\.com$" || true)
+  if [ "${#CANDS[@]}" -eq 1 ]; then CUENTA_HUB="${CANDS[0]}"
+  elif [ "${#CANDS[@]}" -gt 1 ]; then CUENTA_HUB="$(elegir "¿Cuál es la cuenta del Hub (la que usa Alma para pensar)?" "${CANDS[@]}")"; fi
+fi
+[ -z "$CUENTA_HUB" ] || [[ "$CUENTA_HUB" =~ ^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$ ]] || { echo "✗ CUENTA_HUB no parece una cuenta de servicio: no cambié nada."; exit 1; }
+echo "  Guía del commit: $(git -C "$(dirname "${BASH_SOURCE[0]}")" log -1 --format='%h · %s' 2>/dev/null || echo 'sin git')"
+echo "  Proyecto: $PROJECT_ID"
+echo "  Cuenta del Hub: ${CUENTA_HUB:-(no la encontré: el paso 7 lo dirá)}"
+[ -z "$CUENTA_HUB" ] || echo "  (Compárala con la que te dice Alma: si no es la misma, contesta n y pídele a Claudio la línea con datos.)"
+if [ "${SI:-}" != "1" ]; then
+  read -r -p "  ¿Sigo con estos datos? (s/n) " R </dev/tty || R=""
+  [[ "$R" =~ ^[sSyY] ]] || { echo "  No cambié nada."; exit 1; }
+fi
 
 paso "1/9 Las APIs"
 gcloud services enable compute.googleapis.com secretmanager.googleapis.com billingbudgets.googleapis.com cloudbilling.googleapis.com iap.googleapis.com
@@ -107,7 +145,7 @@ if [ -n "$CUENTA_HUB" ]; then
   gcloud projects add-iam-policy-binding "$PROJECT_ID" --quiet --condition=None --member="serviceAccount:${CUENTA_HUB}" --role="projects/${PROJECT_ID}/roles/${ROL}" >/dev/null
   echo "  Listo para la cuenta del Hub."
 else
-  echo "  ! Falta CUENTA_HUB (el correo de la cuenta del cerebro). Pídeselo al robot nube_ia_estado y vuelve a pegar el script."
+  echo "  ! Falta CUENTA_HUB (el correo de la cuenta del cerebro). Pídele a Claudio la línea con CUENTA_HUB (robot nube_ia_estado › guia.linea) y pégala."
 fi
 
 paso "8/9 GitHub Actions crea y actualiza la máquina"
@@ -141,5 +179,5 @@ if [ -n "$NUEVA" ]; then
   echo "   $NUEVA"
   echo
 fi
-echo " Después dile a Claude «ya está» y él crea la máquina (workflow «IA local en la nube»)."
+echo " Después dile a Alma «ya está la IA local»: Claudio crea la máquina (workflow «IA local en la nube»)."
 echo "════════════════════════════════════════════════════════════════════"

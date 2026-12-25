@@ -139,9 +139,8 @@
   .rc .jbar b { color: var(--ambar); }
   .rc .jchip { position: absolute; z-index: 5; left: 50%; top: calc(var(--st) + 14px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: #24201C; box-shadow: inset 0 0 0 1px rgba(227,166,92,.4); font-size: .7rem; font-weight: 600; white-space: nowrap; }
   .rc .atras { position: absolute; z-index: 6; left: calc(var(--sl) + 12px); top: calc(var(--st) + 10px); width: 44px; height: 44px; border-radius: 50%; background: rgba(11,10,9,.62); display: grid; place-items: center; font-size: 24px; line-height: 1; }
-  /* arriba: volver · Cocina · el Joule */
+  /* arriba: Cocina · el Joule */
   .rc-top { position: absolute; z-index: 7; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: calc(var(--st) + 8px) calc(var(--sr) + 14px) 10px calc(var(--sl) + 14px); background: linear-gradient(180deg, rgba(11,10,9,.8), rgba(11,10,9,0)); }
-  .rc-r { flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(11,10,9,.55) !important; font-size: 24px !important; line-height: 1; display: grid; place-items: center; }
   .rc-tt { flex: 1; min-width: 0; font: 400 1.08rem/1.1 var(--dis); }
   .rc-tt small { display: block; font: 600 .56rem var(--cue); letter-spacing: .18em; text-transform: uppercase; color: var(--gris); margin-top: 2px; }
   .rc-jl { flex: none; display: inline-flex !important; align-items: center; gap: 7px; height: 38px; padding: 0 13px !important; border-radius: 999px; background: #24201C !important; box-shadow: inset 0 0 0 1px rgba(227,166,92,.35); font-size: .72rem !important; font-weight: 600; max-width: 56vw; white-space: nowrap; overflow: hidden; }
@@ -676,9 +675,21 @@
     .cc-calor, .cc-lista, .cc-txt, .cc-foto img, .cc-velo { transition: none; }
   }
   /* coccion:fin */
+  /* La casita es una sola para las dos vistas: en El Joule va con su encabezado; en el Recetario, fija sobre el Libro, las recetas
+     y Mi cocina (su ‹ va al lado). El documental y las hojas de Mi cocina la tapan. */
+  body > .sa-inicio { position: absolute; z-index: 30; top: max(22px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left), calc(50% - 364px)); }
+  .sp-cabeza { padding-left: 56px; }
+  .rc-on > .sa-inicio.sp-redondo { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 12px); background: rgba(11,10,9,.62); color: rgb(243,238,231); }
+  .rc-on:has(.rc.doc-on, .cm-velo) > .sa-inicio { display: none; }
+  .rc-on:has(.cm.on.papel) > .sa-inicio.sp-redondo { background: rgb(241,238,234); color: rgb(43,42,40); }
+  .lb-cab, .rc-top, .cm-cab, .fi-top, .hi-top, .hi-cab, .lb-tcab { padding-left: calc(var(--sl) + 68px) !important; }
+  .rc { --sa-inicio-w: 52px; }   /* el perfil (js/sa-perfil-oficio.js) deja ahí el lugar de la casita */
+  .rc .atras { left: calc(var(--sl) + 64px); }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body class="rc-on">
+<a class="sp-redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
 <div id="recetario" aria-label="Recetario de Alma"></div>
 <main id="joule" hidden>
   <header class="sp-cabeza">
@@ -742,7 +753,7 @@
 </main>
 <script src="../ds/movimiento.js?v=2026-12-12-alice" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
-<script src="../js/alma-recetario.js?v=2026-12-12-libro"></script>
+<script src="../js/alma-recetario.js?v=2026-12-24-casita"></script>
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../js/alma-cocina-libro.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
@@ -750,7 +761,7 @@
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-logros.js?v=2026-12-17-c-luego-a"></script>
 <script src="../js/alma-cocina-recetas.js?v=2026-12-17-cocina"></script>
-<script src="../js/sa-perfil-oficio.js?v=2026-12-17-tu-estilo"></script>
+<script src="../js/sa-perfil-oficio.js?v=2026-12-24-casita"></script>
 <script src="../js/alma-cocina-mia.js?v=2026-12-22-publico"></script>
 <script src="../js/alma-cocina-jam.js?v=2026-12-18-jam"></script>
 <script>
@@ -817,7 +828,6 @@
     joule: function (m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} },
     hub: hub,
     ajustes: function (receta) { verJoule(true, receta); },
-    volver: function () { location.href = "inicio.html"; },
     cambio: function (s) { contar(); vioVideo(); if (window.CocinaJam) CocinaJam.cambio(s); },   // cada pantalla nueva del Recetario: dónde quedó (y si abrió el documental) y la Jam session (js/alma-cocina-jam.js)
     tapada: function () { return !!window.CocinaLibro; },   // el Libro de la Cocina va al frente: la biblioteca no corre debajo
     chef: function () { if (window.CocinaLibro) CocinaLibro.chef(); }
@@ -1036,7 +1046,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina(window.KToques ? { alToques: window.KToques } : undefined);</script>
 </body>
 </html>

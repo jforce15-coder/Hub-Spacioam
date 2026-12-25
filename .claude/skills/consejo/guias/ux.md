@@ -19,3 +19,6 @@ Que Juan entienda y use lo entregado sin pensar.
 6. **También se usa sin ver y sin color.** Cada botón dice su acción, lo que cambia se anuncia desde un nodo fijo y el foco se ve.
    Bien: aria-live en un nodo que no se rehace. Mal: solo un punto rojo, o la región viva dentro del botón.
    Pieza: `docs/plantillas/banco-prueba.html`. Visto en: #1905, #1921, #1934, #2045, #2048.
+7. **Rómpela con datos difíciles antes de darla por buena.** Dos personas con el mismo nombre, un nombre larguísimo, 0 y 200 filas, un dato vacío, otra zona horaria.
+   Bien: dos «Julio» se distinguen por su reserva, también para quien escucha la pantalla. Mal: probar solo con el ejemplo bonito.
+   Pieza: los datos de ejemplo de tu banco o de tu prueba.

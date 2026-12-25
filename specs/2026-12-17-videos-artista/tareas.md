@@ -2,7 +2,7 @@
 Cada tarea es un PR corto en su rama; todas cuelgan de este trabajo. Las marcadas «espera» no empiezan hasta que Juan conteste
 su pregunta (aclaraciones.md).
 
-- [ ] T1 [H1,H2] Entrada y concepto: «Crea tu video» en el perfil de Música abre el Modo creador en modo artista con sus
+- [x] T1 [H1,H2] Entrada y concepto (23-dic-2026: «Crea tu video» en Herramientas del perfil → `creador.html?modo=artista`: canción, formato y largo, y directo al tablero; la plantilla «video de canción» en `apps-script/creador.js`; TÚ · AVATAR y la línea del mundo en cada tarjeta): «Crea tu video» en el perfil de Música abre el Modo creador en modo artista con sus
   canciones; la idea arma paneles del largo de la canción (`js/jam-oficio.js`, `alma/creador.html`, `apps-script/creador.js`,
   `js/creador-lapiz.js`) · reusa: Tablero de corcho, lápiz, escalera de la IA · prueba: .github/creador-lapiz.js con la plantilla
   «video de canción» y Playwright 390×844 · Cómo probarlo: 1. Perfil de Música → «Crea tu video». Debería abrir el estudio con

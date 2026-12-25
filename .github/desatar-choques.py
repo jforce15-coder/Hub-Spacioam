@@ -15,7 +15,7 @@
 #   python3 .github/desatar-choques.py rama <rama> [--subir]   → solo esa rama (en local, sin --subir, no sube nada)
 #   python3 .github/desatar-choques.py todos [--subir]         → todos los cambios abiertos que chocan (GH_TOKEN)
 # Un cambio con la etiqueta «sin-desatar» no se toca.
-# Decisión 172 (docs/decisiones/172-desatar-choques.md)
+# Decisión 209 (docs/decisiones/209-desatar-choques.md)
 import json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 
 INDICES = ('docs/decisiones/README.md', 'docs/GLOSARIO.md', 'docs/mapa-funciones.json')

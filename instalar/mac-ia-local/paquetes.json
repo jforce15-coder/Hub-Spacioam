@@ -54,6 +54,16 @@
       "que_hace": "Instala Ollama (Homebrew, solo escucha en 127.0.0.1), baja el mismo modelo de la IA local en la nube y deja al puente contestando las consultas de la ruta «mac-local» (Decisión 192). Juan ya dijo que sí (20-dic-2026); va al final porque se corre después del puente: bash instalar.sh --con 90.",
       "modelo": { "nombre": "qwen3:4b", "licencia": "apache-2.0", "igual_que": "instalar/nube-ia-local/paquetes.json, pack 05" },
       "necesita_a_juan": ["Su contraseña de la Mac si Homebrew la pide", "Encender la ruta: IA_MAC = 1 en Ajustes › Llaves"]
+    },
+    {
+      "id": "91",
+      "nombre": "El Navegador de la casa (Magnitude)",
+      "script": "packs/91-magnitude.sh",
+      "estado": "mas_adelante",
+      "que_hace": "Instala Node (Homebrew), Magnitude fijado en navegador/package-lock.json (npm ci sin scripts), su Chromium y un modelo abierto que ve, y deja al puente corriendo las tareas «navegar»: Juan le pide a Alma por escrito que la Mac mire una página pública y la respuesta vuelve a su conversación (Decisión 210). Solo mira: GET o HEAD a internet público, nunca a la red de la casa. Va después del pack 90: bash instalar.sh --con 91.",
+      "version": { "paquete": "magnitude-core", "version": "0.3.1", "licencia": "Apache-2.0", "fijado_en": "navegador/package-lock.json" },
+      "modelo": { "nombre": "qwen2.5vl:7b", "licencia": "apache-2.0", "por_que": "Magnitude necesita un modelo que vea la pantalla; el de 7B cabe en una Mac de 16 GB" },
+      "necesita_a_juan": ["Su contraseña de la Mac si Homebrew la pide", "Encender: NAVEGADOR_CASA = 1 en Ajustes (y la cola: ESCRITORIO_ENCENDIDO = 1)"]
     }
   ]
 }

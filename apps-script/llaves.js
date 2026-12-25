@@ -35,6 +35,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'IA_ABIERTO', min: 1, para: 'Modelos abiertos en Google Cloud: si las rutas de siempre no contestan, uno responde tus consultas del reporte del mes, el gasto y los procesos, revisado por supervisores y sin nada de huéspedes (de fábrica, apagado)' },   // 23-dic-2026 (cerebroabierto.js). Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md)
   { nombre: 'MODELO_ALMA_EXAMEN', min: 1, para: 'Examen propio del Modelo Alma: Claudio puede examinar a los modelos conectados con casos inventados de Spacio AM, con tope fijo de US$5 en total; no cambia qué modelo contesta (de fábrica, apagado)' },   // 24-dic-2026 (examenpropio.js). Decisión 193 (docs/decisiones/193-examen-propio.md)
   { nombre: 'IA_MAC', min: 1, para: 'El modelo de la Mac de IA local: si las rutas de siempre no contestan, la Mac responde tus consultas del reporte del mes, el gasto y los procesos, revisada por supervisores y sin nada de huéspedes. Necesita la Mac encendida con el pack 90 del kit (de fábrica, apagado)' },   // 24-dic-2026 (maclocal.js). Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md)
+  { nombre: 'NAVEGADOR_CASA', min: 1, para: 'Navegador de la casa: le pides a Alma por escrito que la Mac de la casa abra una página pública y te diga lo que ve (Magnitude, solo mira). Necesita la Mac con el pack 91 del kit y la cola encendida (de fábrica, apagado)' },   // 25-dic-2026 (navegadorcasa.js). Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md)
   { nombre: 'BUSCADOR_PARALELO', min: 1, para: 'Buscador en paralelo: Alma abre hasta 15 páginas públicas a la vez al comparar precios, buscar opciones o listar posibles clientes (de fábrica, apagado)' },   // 23-dic-2026 (buscarparalelo.js). Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
   { nombre: 'COLA_SESION_ENCENDIDA', min: 1, para: 'Cola de sesión: Alma le pasa a Claude, cada 3 horas, los 3 proyectos más viejos que esperan a una sesión (de fábrica, encendida)' },   // 17-dic-2026 (colasesion.js)
   /* Decisión 173 (docs/decisiones/173-lo-de-hoy-en-el-telefono.md): apagados de fábrica y por separado. */
@@ -69,7 +70,7 @@ var LLAVES_CONSEGUIR_ = {
 /* Los que son un interruptor y no una llave: con 1 está encendido y con 0 apagado. El valor es el de fábrica (el que usa el código
    de cada uno cuando nadie lo ha tocado), para que Ajustes diga la verdad y no «falta». */
 var LLAVES_INTERRUPTOR_ = { ESCRITORIO_ENCENDIDO: 0, RED_DISPOSITIVOS_ENCENDIDA: 0, CHICO_RED: 1, CHICO_AVISO: 0, CHICO_SOMBRA: 0, CHICO_SOMBRA_IA: 0,
-  IA_ABIERTO: 0, MODELO_ALMA_EXAMEN: 0, IA_MAC: 0, BUSCADOR_PARALELO: 0, COLA_SESION_ENCENDIDA: 1, HOJITA_SIN_INTERNET: 0, HOJITA_RESUMEN: 0, HOJITA_ACCESOS: 0, NUBE_IA_ENCENDIDO: 1 };
+  IA_ABIERTO: 0, MODELO_ALMA_EXAMEN: 0, IA_MAC: 0, NAVEGADOR_CASA: 0, BUSCADOR_PARALELO: 0, COLA_SESION_ENCENDIDA: 1, HOJITA_SIN_INTERNET: 0, HOJITA_RESUMEN: 0, HOJITA_ACCESOS: 0, NUBE_IA_ENCENDIDO: 1 };
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor
 
 /* El administrador principal con sesión verificada (sesionLogin_ en hubApi_). Sin sesión no hay nadie: la llave vieja

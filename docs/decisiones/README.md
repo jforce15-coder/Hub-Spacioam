@@ -242,3 +242,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 157 | [La isla con señal y batería: en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora](157-isla-con-bateria-y-senal.md) | vigente |
 | 208 | [Una prueba se descarta con su motivo, escrito o en nota de voz](208-descartar-una-prueba-con-su-motivo.md) | vigente |
 | 209 | [Desatar choques: los cambios que chocan solo por ?v= o por un índice se destraban solos](209-desatar-choques.md) | vigente |
+| 210 | [El Navegador de la casa: Magnitude en la Mac, pedido desde el chat de Alma, que solo mira](210-navegador-de-la-casa.md) | vigente |

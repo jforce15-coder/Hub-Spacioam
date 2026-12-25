@@ -14,6 +14,10 @@ Con «modelo_local» en puente.json (lo deja el pack 90), además contesta las c
 aparte le pregunta al Hub con una espera larga (texto_tomar), se las pasa a Ollama en 127.0.0.1 y entrega lo que dijo
 (texto_entregar). El texto de una consulta nunca va al registro. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md).
 
+Con «navegador» en puente.json (lo deja el pack 91), las tareas «navegar» las corre el Navegador de la casa: Magnitude con un
+modelo que ve, solo mirando páginas públicas (navegador/alma-navegador.mjs). Nunca pasan por Freefall. Decisión 210
+(docs/decisiones/210-navegador-de-la-casa.md).
+
 Reglas que este archivo no rompe:
   · La llave del puente vive solo en el Llavero (servicio com.spacioam.alma.puente); nunca va a un archivo ni al registro.
   · Solo dos modos: «prueba» = dry-run (piensa, no toca) y «actuar» = background. Nunca «drive».
@@ -53,6 +57,7 @@ OLLAMA = "http://127.0.0.1:11434"   # solo escucha en esta Mac: nunca un puerto 
 TEXTO_MAX_S = 25                    # el Hub espera 30 s la respuesta; después sigue con otra ruta
 RESPUESTA_MAX = 80000               # lo que se entrega (el Hub acepta hasta 90 kB)
 CUERPO_SI = ("messages", "tools", "tool_choice", "temperature", "max_tokens")   # lo único que pasa a Ollama
+NAVEGAR_MAX_S = 300                 # el Navegador de la casa se rinde a los 4 min; aquí se corta a los 5
 
 log = logging.getLogger("alma-puente")
 
@@ -229,6 +234,27 @@ def correr_tarea(texto, modo, timeout=TAREA_MAX_S):
         ff.cerrar()
 
 
+def correr_navegador(cfg, texto, url):
+    """Una tarea «navegar» con Magnitude (pack 91). -> (ok, resumen, salida). El texto y lo leído nunca van al registro."""
+    nav = cfg.get("navegador") or {}
+    node, script, modelo = str(nav.get("node", "")), str(nav.get("script", "")), str(nav.get("modelo", ""))
+    if not (node and script and modelo and os.path.exists(node) and os.path.exists(script)):
+        return False, "El Navegador de la casa no está instalado en esta Mac (corre el pack 91).", ""
+    if not ollama_vivo():
+        return False, "Ollama no está corriendo en esta Mac.", ""
+    entrada = json.dumps({"texto": texto, "url": url, "modelo": modelo})
+    try:
+        p = subprocess.run([node, script], input=entrada, capture_output=True, text=True, timeout=NAVEGAR_MAX_S,
+                           cwd=os.path.dirname(script), env={"PATH": "/usr/bin:/bin", "HOME": os.path.expanduser("~"), "NO_COLOR": "1"})
+    except subprocess.TimeoutExpired:
+        return False, "El navegador tardó más de 5 minutos; lo corté.", ""
+    try:
+        r = json.loads(p.stdout or "{}")
+    except ValueError:
+        return False, "El navegador terminó sin decir qué vio (código %s)." % p.returncode, ""
+    return r.get("ok") is True, str(r.get("resumen", ""))[:300], str(r.get("salida", ""))[:SALIDA_MAX]
+
+
 def salida_de(estado):
     notas = estado.get("notes") or []
     partes = [str(estado.get("title") or "")] + [str(n) for n in notas]
@@ -364,7 +390,10 @@ def una_vuelta(cfg):
     tid = str(tarea.get("id", ""))
     log.info("Tarea %s (%s): empiezo.", tid, tarea.get("modo"))
     try:
-        ok, resumen, salida = correr_tarea(str(tarea.get("texto", "")), str(tarea.get("modo", "")))
+        if tarea.get("modo") == "navegar":      # el Navegador de la casa (Decisión 210): nunca Freefall
+            ok, resumen, salida = correr_navegador(cfg, str(tarea.get("texto", "")), str(tarea.get("url", "")))
+        else:
+            ok, resumen, salida = correr_tarea(str(tarea.get("texto", "")), str(tarea.get("modo", "")))
     except Exception as e:      # Freefall cerrado, sin permisos, se cayó: se informa, no se esconde
         ok, resumen, salida = False, "No pude correrla: %s" % str(e)[:300], ""
     log.info("Tarea %s: %s", tid, resumen)

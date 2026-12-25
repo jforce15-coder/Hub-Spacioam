@@ -80,7 +80,9 @@
   .san-scope .san-ov:has(.san-pendb[data-a="pend"][hidden]) .san-pendb.san-notib { left: max(16px, env(safe-area-inset-left)); }
   /* El indicador del Modo compañero, la Carpeta de archivos y el Navegador: los ubica colUbicar (con lugares()) y se esconden
      con los botones de abajo. Debajo de las hojas. El indicador no se toca: solo se ve con el compañero conectado (durazno). */
-  .ajustes.col { right: auto; top: 0; left: 0; z-index: 891; }
+  /* 893: encima de la Tarjeta de la hora (#tb-hora, 892). En el iPhone SE su píldora es más ancha que su hueco y tapaba
+     Archivos con su borde vacío (bots, Hub #1856); los botones de los lados siempre reciben el dedo. */
+  .ajustes.col { right: auto; top: 0; left: 0; z-index: 893; }
   body:has(.san-ov.suelta) .ajustes.col { opacity: 0 !important; pointer-events: none !important; }
   /* Dónde va cada botón chico (Juan, 18-nov-2026: «los siento muy apretados todos»; los ubica lugares()): la Carpeta arriba
      a la izquierda, en la fila de Ajustes; Notas arriba a la derecha, junto a Ajustes (quieto); el indicador del

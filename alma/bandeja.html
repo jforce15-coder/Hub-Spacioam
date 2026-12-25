@@ -172,6 +172,9 @@
     .app { display: none; }
     .tel { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: linear-gradient(180deg, #EFE6E2 0%, #FAF8F6 38%); }
     .tel .hola { display: flex; align-items: center; gap: 12px; padding: max(18px, env(safe-area-inset-top)) 16px 6px; }
+    /* La ranura de la roca, del alto de la roca (84 px, la ranura de sa-nav.js): con 40 px la roca no cabía arriba, se iba a la
+       esquina y tapaba la casita (bots, Hub #1856). */
+    .tel .hola .ranura-roca { height: 84px; }
     .tel .hola h1 { font-size: 21px; line-height: 1.15; margin: 0; }
     .tel .hola h1 em { font-style: normal; color: var(--rojo); }
     .tel .volver { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.75); text-decoration: none; color: var(--tinta); }

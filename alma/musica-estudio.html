@@ -299,6 +299,9 @@ html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { disp
 /* En el teléfono más angosto (iPhone SE, 320 px) la tapa no cabe antes de la roca y ★ Favoritos quedaba debajo de ella
    (Hub #1653): sin el nombre «Jam Studio», como en el teléfono de lado. */
 @media (max-width: 440px) { .est.vert.tel .tapa .titulo { display: none; } }   /* la casita y ‹ usan su lugar; Tu perfil también se abre desde ★ */
+/* Aun sin el nombre, en el iPhone SE la ★ seguía debajo de la roca (bots, Hub #1856): ahí se esconden − y +, y el tempo
+   se cambia arrastrando el número (deja presionado y arrastra), como ya dice su etiqueta. La ★ queda antes de la roca. */
+@media (max-width: 360px) { .est.vert.tel .tapa { gap: 4px; } .est.vert.tel .tempo .tecla { display: none; } }
 .est.vert.tel .titulo { font-size: 17px; line-height: .95; }
 /* «Jam Studio» en dos renglones en el teléfono de pie: ocupa menos ancho que el «Estudio» de antes y deja su lugar a Alma */
 .est.vert.tel .titulo .t2 { display: block; }

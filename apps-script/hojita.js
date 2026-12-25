@@ -10,7 +10,7 @@
      que la pasada de cada hora (momentos.js, HOJITA_RESUMEN) guardó sin números ni claves; hojitaResumenOk_ la rechaza entera
      si trae algo raro. El texto de trabajo (proyectos, decisiones, pedidos, notas, agenda) pasa por hojitaLimpio_.
    · Cada parte lleva su hora y su error: si una falla, las demás salen, la app conserva la suya y vuelve a pedir solo esa (solo).
-   · Solo el administrador principal con sesión. De fábrica, apagada: HOJITA_SIN_INTERNET = 1 en Ajustes › Llaves la enciende.
+   · Solo el administrador principal con sesión. De fábrica, apagada: HOJITA_SIN_INTERNET = 1 en Ajustes › Voz y modos la enciende.
    · En la caché del Hub solo queda la huella (hash) 10 minutos, nunca el texto.
    Decisión 173 (docs/decisiones/173-lo-de-hoy-en-el-telefono.md) · Prueba: .github/hojita.js */
 var HOJITA_V_ = 1;

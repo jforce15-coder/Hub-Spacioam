@@ -1,7 +1,7 @@
 /* ═══ AVISO SIN IA Y AGENTE CHICO (Juan, 23-dic-2026) ══════════════════════════════════════════════════════════════════
    Qué pasaba: cuando la IA se cae o llega a su límite, clasificar_ devuelve AMARILLO por defecto. Una queja o una urgencia
    dejaba de verse como tal, el turno se reintentaba tres veces y solo salía un correo de error: nadie se enteraba.
-   Tres partes, cada una con su interruptor (Ajustes › Llaves: 1 enciende, 0 apaga):
+   Tres partes, cada una con su interruptor (Ajustes: 1 enciende, 0 apaga):
 
    1. CHICO_RED · la IA no contesta. ENCENDIDA de fábrica (0 la apaga). Al primer fallo de un turno avisa lo que las reglas
       (chicoProblemas_) reconocen como queja o urgencia. Las reglas no entienden todo, así que no son la red: TODO lo que Alma no

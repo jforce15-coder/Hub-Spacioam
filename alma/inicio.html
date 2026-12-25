@@ -285,22 +285,31 @@
     font: 400 16px system-ui, sans-serif; color: #3E3F3F; background: rgba(255,255,255,.9); box-sizing: border-box; }
   .fila input.nuevo:focus-visible, .fila .quitar:focus-visible, .fila .agregar:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
   .fila input.nuevo.c4-num { flex: 0 0 96px; text-align: right; font-variant-numeric: tabular-nums; }   /* Ajustes › Los 4 Fantásticos (T2) */
-  /* Llaves (apps-script/llaves.js): cada llave permitida con su estado, y abajo el campo para guardarla (solo el principal) */
-  #l-llaves:not(:empty) + .fila { border-top: .5px solid rgba(62,63,63,.12); }
+  /* Llaves (apps-script/llaves.js): lo que falta arriba, lo conectado por tema y al final el campo para pegarla a mano (solo el principal) */
   #l-llaves .fila { flex-wrap: wrap; row-gap: 2px; }
   #l-llaves .fila > small { flex: 1 0 100%; font-size: 12px; line-height: 1.4; color: #8A8580; }
-  #l-llaves .va.falta { color: #D9583A; }
+  #panel #l-llaves .va.falta { color: #B5492F; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { #panel #l-llaves .va.falta { color: #F0957F; } }
   #l-llaves.cargando .va { opacity: .45; }
   #n-llave.error { color: #D9583A; }
   /* Cada llave con su botón (Juan, 24-dic-2026): conseguirla en la página del servicio, pegarla y guardarla ahí mismo */
-  #l-llaves .ll-bot { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 2px; }
-  #l-llaves .ll-bot a, #l-llaves .ll-bot button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; box-sizing: border-box;
+  .ll-bot { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 2px; }
+  .ll-bot a, .ll-bot button { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; box-sizing: border-box;
     background: rgba(62,63,63,.06); background: var(--aj-toque, rgba(62,63,63,.06)); color: inherit; font: 600 14px Montserrat, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
-  #l-llaves .ll-bot .pri { background: #B5492F; color: #fff; }
-  #l-llaves .ll-bot button:disabled { opacity: .45; }
-  #l-llaves .ll-bot :focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
-  #l-llaves .ll-dice { flex: 1 0 100%; margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
-  #l-llaves .ll-dice.error { color: #D9583A; }
+  .ll-bot .pri { background: #B5492F; color: #fff; }
+  .ll-bot button:disabled { opacity: .45; }
+  .ll-bot :focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
+  .ll-dice { flex: 1 0 100%; margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
+  .ll-dice.error { color: #D9583A; }
+  #l-llaves .fila > small.ll-tec { overflow-wrap: anywhere; }
+  #l-llaves .ll-cab { flex: 1 0 100%; display: flex; align-items: center; gap: 12px; min-height: 44px; margin: -6px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #l-llaves .ll-cab::after { content: "›"; flex: none; color: inherit; transition: transform .25s; }
+  #l-llaves .ll-cab[aria-expanded="true"]::after { transform: rotate(90deg); }
+  #l-llaves .ll-cab:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; border-radius: 8px; }
+  #l-llaves .grupo + .tit-g { margin-top: 22px; }
+  .aj-int .fila { flex-wrap: wrap; }
+  .aj-int .interruptor input:focus-visible + span { outline: 2px solid #E9826A; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { #l-llaves .ll-cab::after { transition: none; } }
 
   /* ── Ajustes a pantalla completa (Juan, 17-nov-2026: «muy al estilo Apple, y lo de WhatsApp»). En el iPhone, una lista
      de grupos y cada uno abre su página (entra por la derecha y vuelve por la derecha); en el iPad (ancho ≥ 900 px), la
@@ -350,7 +359,7 @@
   #panel .grupo { background: var(--aj-tarjeta); border-radius: 16px; margin-bottom: 26px; }
   #panel .tit-g { margin: 0 16px 8px; color: var(--aj-suave); letter-spacing: .12em; }
   #panel .tit-g + .grupo { margin-top: 0; }
-  #panel .fila + .fila, #panel #l-atajos:not(:empty) + .fila, #panel #l-llaves:not(:empty) + .fila { border-top-color: var(--aj-linea); }
+  #panel .fila + .fila, #panel #l-atajos:not(:empty) + .fila { border-top-color: var(--aj-linea); }
   #panel .fila .va, #panel .nota-g, #panel .nota-p, #panel .yo small, #panel .pp-esc, #panel .pp-cab .v, #panel .pp-seg button small { color: var(--aj-suave); }
   #panel .nota-g { padding-top: 2px; }
   #panel .fila.boton { color: var(--aj-accion); font-weight: 500; }
@@ -2349,6 +2358,10 @@ window.AlmaLatido = (function () {
       <div class="fila boton" id="b-nav-medir" role="button" tabindex="0">Medir cuánto baja la carga</div>
       <p class="nota-g" id="n-nav-medir">Abre unas páginas sin bloqueo y con bloqueo, sin que las veas, y compara. Tarda como un minuto.</p>
     </div>
+    <p class="tit-g" data-auto hidden>Búsquedas</p>
+    <div class="grupo aj-int" data-int="buscar" hidden></div>
+    <p class="tit-g" data-auto hidden>Sin internet</p>
+    <div class="grupo aj-int" data-int="hoy" hidden></div>
     </div>
   </section>
   <section class="aj-pag" data-pag="avisos" aria-label="Notificaciones" hidden>
@@ -2370,6 +2383,8 @@ window.AlmaLatido = (function () {
       <div class="fila" style="border-top: .5px solid rgba(62,63,63,.12)"><a href="avisos.html" id="p-avisos-tipo">Por tipo</a><span class="va">›</span></div>
       <p class="nota-g">Habladas: las que Alma te dice al oído, con su voz, con la app abierta, en conferencia y en el Modo calle. En el teléfono: las que suenan. Si bajas el nivel, vuelve solo a «Todo».</p>
     </div>
+    <p class="tit-g" data-auto hidden>Mensajes urgentes de huéspedes</p>
+    <div class="grupo aj-int" data-int="urgente" hidden></div>
     </div>
   </section>
   <section class="aj-pag" data-pag="personalidad" aria-label="Personalidad" hidden>
@@ -2467,16 +2482,22 @@ window.AlmaLatido = (function () {
       <div class="fila boton" id="b-tja-guardar" role="button" tabindex="0">Guardar</div>
       <p class="nota-g" id="n-tja">Alma paga sola solo lo que le pediste y cabe en el monto sin preguntar; lo demás te lo pregunta. El máximo al mes nunca se pasa.</p>
     </div>
+    <p class="tit-g" data-auto hidden>Claudio</p>
+    <div class="grupo aj-int" data-int="claudio" hidden></div>
     </div>
   </section>
   <section class="aj-pag" data-pag="llaves" aria-label="Llaves" hidden>
     <header class="aj-barra"><button type="button" class="aj-atras" aria-label="Volver a Ajustes"><span aria-hidden="true"></span>Ajustes</button><b class="aj-tit-chico">Llaves</b><button type="button" class="aj-listo">Listo</button></header>
     <div class="aj-scroll">
       <h3 class="aj-titulo">Llaves</h3>
-      <p class="aj-bajada">Las llaves de los servicios que usa el Hub. Solo el administrador principal.</p>
+      <p class="aj-bajada">Las llaves de los servicios que usa Alma. Solo el administrador principal.</p>
     <p class="tit-g" id="t-llaves" hidden>Llaves</p>
     <div class="grupo" id="g-llaves" hidden>
-      <div id="l-llaves"></div>
+      <div class="fila"><input type="search" class="nuevo" id="i-llave-busca" placeholder="Buscar una llave" aria-label="Buscar una llave" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
+    </div>
+    <div id="l-llaves"></div>
+    <p class="tit-g" id="t-llave-mano" hidden>Pegarla a mano</p>
+    <div class="grupo" id="g-llave-mano" hidden>
       <div class="fila" id="f-llave-cual" hidden><span class="et n" id="et-llave">Cuál</span><span class="sel"><select id="s-llave" aria-labelledby="et-llave"></select></span></div>
       <div class="fila"><input type="password" class="nuevo" id="i-llave" placeholder="Pega la llave" aria-label="Llave para guardar" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="agregar" id="b-llave" disabled>Guardar</button></div>
       <p class="nota-g" id="n-llave">Se guarda en el Hub. Nadie la vuelve a ver: aquí solo salen sus 4 últimas letras.</p>
@@ -2487,13 +2508,19 @@ window.AlmaLatido = (function () {
     <header class="aj-barra"><button type="button" class="aj-atras" aria-label="Volver a Ajustes"><span aria-hidden="true"></span>Ajustes</button><b class="aj-tit-chico">Diagnóstico</b><button type="button" class="aj-listo">Listo</button></header>
     <div class="aj-scroll">
       <h3 class="aj-titulo">Diagnóstico</h3>
-      <p class="aj-bajada">Lo técnico, por si algo falla: qué pasó la última vez y qué manda el anillo.</p>
+      <p class="aj-bajada">Lo técnico: qué manda el anillo, los modelos de respaldo, lo que está en prueba y tus equipos.</p>
     <p class="tit-g" data-auto>Alma con el anillo</p>
     <div class="grupo" id="g-diag">
       <div class="fila boton" id="b-anillo-ble" role="button" tabindex="0" hidden>Diagnóstico del anillo (Bluetooth)</div>
       <p class="nota-g" id="n-anillo-ble" hidden>Mira qué manda tu anillo por Bluetooth cuando lo tocas y mándalo al Hub. No cambia cómo funciona hoy.</p>
       <p class="nota-g" id="d-anillo" hidden></p>
     </div>
+    <p class="tit-g" data-auto hidden>Si la IA de siempre falla</p>
+    <div class="grupo aj-int" data-int="respaldo" hidden></div>
+    <p class="tit-g" data-auto hidden>En prueba</p>
+    <div class="grupo aj-int" data-int="prueba" hidden></div>
+    <p class="tit-g" data-auto hidden>Tu Mac y tus equipos</p>
+    <div class="grupo aj-int" data-int="equipos" hidden></div>
     </div>
   </section>
 </div>
@@ -3928,7 +3955,7 @@ window.SAPulso = {
     var na = $("l-atajos").querySelectorAll(".fila").length;
     ajTexto("aj-sub-atajos", $("i-atajos-todos").checked ? "Todos permitidos" : na ? na + (na === 1 ? " atajo permitido" : " atajos permitidos") : "Ninguno todavía");
     var nl = $("l-llaves").querySelectorAll(".fila").length, nf = $("l-llaves").querySelectorAll(".va.falta").length;
-    if (nl) ajTexto("aj-sub-llaves", nf ? (nf === 1 ? "Falta 1" : "Faltan " + nf) + " de " + nl : "Las " + nl + " guardadas");
+    if (nl) ajTexto("aj-sub-llaves", nf ? (nf === 1 ? "Falta 1" : "Faltan " + nf) + " de " + nl : "Las " + nl + " conectadas");
     /* la vista previa de Notificaciones sigue a «En el teléfono» */
     var calla = /silencio/i.test(tel), vi = $("aj-vista");
     if (vi) { vi.classList.toggle("callada", calla); ajTexto("aj-vista-n", calla ? "Con «Silencio», el teléfono no suena" : tel ? "Así te llega con «" + tel + "»" : "Así te llega un aviso que pide algo de ti"); }
@@ -5452,8 +5479,8 @@ window.SAPulso = {
 </script>
 <script>
 /* ── Llaves (apps-script/llaves.js; Juan, 13-nov-2026, opción A) ───────────────────────────────────────────────────────
-   En Ajustes, solo el administrador principal: cada llave permitida con su estado («guardada · termina en ab12» o
-   «falta») y el campo para guardarla. La pantalla de Propiedades del script ya no deja agregar más. El valor sale de aquí
+   En Ajustes, solo el administrador principal: cada llave permitida con su estado («Conectada» o «Falta»;
+   al abrirla, sus 4 últimas letras) y el campo para guardarla. La pantalla de Propiedades del script ya no deja agregar más. El valor sale de aquí
    una sola vez, hacia el Hub: el campo se borra al enviar, no se guarda en el teléfono y el Hub nunca lo devuelve.
    El Hub vuelve a comprobar que es el principal con su sesión. Bloque aparte: no toca el arranque del inicio. */
 (function () {
@@ -5461,7 +5488,53 @@ window.SAPulso = {
   var $ = function (id) { return document.getElementById(id); };
   /* abierta: la fila con sus pasos a la vista; fue: la que se fue a conseguir a la página del servicio; dice: lo último que pasó en ella; nueva: la que se pegó sobre una que ya estaba y
      espera el sí (solo en memoria, se suelta al minuto) */
-  var LL = { datos: null, guardando: false, abierta: "", fue: "", dice: null, nueva: null, reloj: 0 };
+  var LL = { datos: null, guardando: false, ver: "", abierta: "", fue: "", dice: null, vez: 0, nueva: null, reloj: 0, sure: null };
+  /* Cómo se llama cada llave y para qué sirve, por tema (Juan, 24-dic-2026: en Llaves solo van llaves). El nombre técnico sale al abrirla.
+     Una llave nueva de apps-script/llaves.js va aquí con su nombre; .github/llaves.js lo revisa. */
+  var LL_NOM = [
+    ["Mensajes", { WA_VERIFY_TOKEN: ["WhatsApp", "La palabra que comparten Meta y Alma."], META_PAGE_TOKEN: ["Messenger", "Los mensajes de la página de Facebook."],
+      IG_TOKEN: ["Instagram", "Leer y contestar sus mensajes."], META_APP_SECRET: ["Firma de Meta", "Solo entran los mensajes que Meta firmó."] }],
+    ["Avisos", { ONESIGNAL_IOS_APP_ID: ["App que recibe los avisos", "El número que la identifica."], ONESIGNAL_IOS_KEY: ["Avisos al iPhone", "Hace sonar los avisos de Alma."],
+      PARA_ALMA_AVISO_KEY: ["Avisos de GitHub", "Los encargos para Alma llegan al instante."] }],
+    ["Alma", { JEV_KEY: ["Voz rápida", "Alma contesta antes en las llamadas."], TMDB_TOKEN: ["Películas y series", "Dice en cuál app está cada una."], GIPHY_KEY: ["GIFs", "Los de sus bromas."] }],
+    ["Casa y equipos", { CASA_PUENTE_URL: ["Dirección de la casa", "Por dónde Alma le habla a tu casa."], CASA_PUENTE_TOKEN: ["La casa", "Luces, enchufes, la tele y el aire."],
+      ESCRITORIO_LLAVE: ["Tu Mac", "Conecta tu Mac con Alma."], KINDLE_EMAIL: ["Correo de tu Kindle", "Para mandarle la lectura de la semana."] }],
+    ["Navegación y Hub", { NAVEGACION_URL: ["Navegación: dirección", "Dónde vive el equipo que navega."], NAVEGACION_LLAVE: ["Navegación", "Abre el equipo que navega."],
+      SESIONES_SAFARI_LLAVE: ["Los 4 en Safari", "Conecta las pestañas de tu Safari."], CLOUDFLARE_KV_TOKEN: ["Publicar páginas", "Lo nuevo sale solo en el Hub."], LOGIN_TOKEN: ["Entrar al Hub", "Reconoce a quien inicia sesión."] }],
+    ["Modelos de IA", { NUBE_IA_LLAVE: ["La nube de Alma", "Le abre su propia IA."], DASHSCOPE_API_KEY: ["Videos simples", "Hace videos cortos."], ARTIFICIAL_ANALYSIS_KEY: ["Puntaje de modelos", "Compara cuál es mejor."] }],
+    ["Pagos", { STRIPE_SECRET: ["Cobros con tarjeta", "Tus clientes pagan con tarjeta."], MERCURY_TOKEN: ["Tarjeta de Alma", "Alma paga lo que le encargas."] }]
+  ];
+  /* Lo que se enciende y se apaga no es una llave: vive en su sección de Ajustes (el data-int de su grupo). [sección, nombre, qué hace, qué confirmar al
+     encender, qué confirmar al apagar]. Se guarda por la misma puerta (llaveGuardar) y solo lo ve el administrador principal. */
+  var LL_INT = {
+    BUSCADOR_PARALELO: ["buscar", "Buscador en paralelo", "Alma abre hasta 15 páginas a la vez para comparar precios u opciones.", "Cada búsqueda paga IA, con un tope al día."],
+    HOJITA_SIN_INTERNET: ["hoy", "Lo de hoy sin internet", "Tu iPhone guarda cifrado lo de hoy y Alma contesta aunque no haya señal."],
+    HOJITA_RESUMEN: ["hoy", "Resumen de las conversaciones", "Guarda también una frase corta por conversación."],
+    HOJITA_ACCESOS: ["hoy", "Wifi y códigos en el teléfono", "Los permanentes y los del equipo de limpieza. Se abren con Face ID.", "El wifi y los códigos de las casas quedan guardados en tu iPhone y tu iPad."],
+    CHICO_RED: ["urgente", "Avisar si la IA se cae", "Una persona recibe todo mensaje de huésped que Alma no pudo leer.", "", "Si la IA se cae, nadie se entera del mensaje de un huésped."],
+    CHICO_AVISO: ["urgente", "Avisar lo urgente al instante", "Seguridad y «no puedo entrar» avisan a quien está de turno, sin esperar a la IA."],
+    COLA_SESION_ENCENDIDA: ["claudio", "Claudio sigue lo atrasado", "Cada 3 horas toma los 3 proyectos que más llevan esperando."],
+    IA_ABIERTO: ["respaldo", "Modelos de respaldo en la nube", "Contestan tus consultas de reportes, sin nada de huéspedes.", "Cada respuesta de respaldo se paga en Google."],
+    IA_MAC: ["respaldo", "Tu Mac de respaldo", "Contesta lo mismo desde tu Mac, si está encendida."],
+    NUBE_IA_ENCENDIDO: ["respaldo", "IA propia en la nube", "Alma la prende cuando la necesita.", "Puede gastar hasta US$30 al mes."],
+    CHICO_SOMBRA: ["prueba", "Ensayo de respuestas", "Anota qué contestaría a un huésped. No manda nada."],
+    CHICO_SOMBRA_IA: ["prueba", "Ensayo con otro modelo", "También ensaya otra IA. Necesita «Ensayo de respuestas».", "Se paga por uso en Google."],
+    MODELO_ALMA_EXAMEN: ["prueba", "Examen de modelos", "Los prueba con casos inventados.", "Puede gastar hasta US$5 en total."],
+    ESCRITORIO_ENCENDIDO: ["equipos", "Mac conectada", "Alma le manda trabajos a tu Mac."],
+    RED_DISPOSITIVOS_ENCENDIDA: ["equipos", "Red de dispositivos", "Recibe trabajos y equipos de quien elijas abajo."],
+    RED_DISPOSITIVOS_ETAPA: ["equipos", "Quién puede conectar equipos", "Hasta dónde se abre la red.", "Más personas podrán conectar sus equipos a tu red."]
+  };
+  /* Lo que solo se pregunta según cómo está otro: la red ya abierta a más personas, y el ensayo que prende también el modelo que se paga */
+  function preguntaDe(n, enciende) {
+    var hay = function (k) { return ((LL.datos && LL.datos.llaves) || []).filter(function (l) { return l.nombre === k; })[0] || {}; };
+    if (enciende && n === "RED_DISPOSITIVOS_ENCENDIDA") { var e = etapaDe(hay("RED_DISPOSITIVOS_ETAPA")); return e[0] === "propios" ? "" : "Está abierta a «" + e[1] + "»: sus equipos aprobados vuelven a entrar."; }
+    if (enciende && n === "CHICO_SOMBRA") return hay("CHICO_SOMBRA_IA").encendido ? "También prende «Ensayo con otro modelo», que se paga por uso en Google." : "";
+    return LL_INT[n][enciende ? 3 : 4];
+  }
+  /* Con algo guardado que no es de las tres, el Hub la trata como la más abierta: se enseña esa, nunca una más cerrada */
+  function etapaDe(l) { return LL_ETAPAS.filter(function (e) { return l.termina_en && e[0].slice(-4) === l.termina_en; })[0] || LL_ETAPAS[l.guardada ? 2 : 0]; }
+  var LL_ETAPAS = [["propios", "Solo míos"], ["equipo", "Equipo"], ["asociados", "Socios"]];
+  function nombreDe(n) { for (var i = 0; i < LL_NOM.length; i++) if (LL_NOM[i][1][n]) return { tema: LL_NOM[i][0], t: LL_NOM[i][1][n][0], d: LL_NOM[i][1][n][1] }; return { tema: "Otras", t: n, d: "" }; }
   function ses() { try { return window.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) { return null; } }
   function principal() {
     try { var s = ses(); if (!s) return false; var c = s.slice(0, s.lastIndexOf(".")).replace(/-/g, "+").replace(/_/g, "/");
@@ -5478,15 +5551,21 @@ window.SAPulso = {
       .then(function (r) { return r.json(); }).then(function (j) { if (window.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j; })
       .catch(function () { return { ok: false, error: "red" }; });
   }
-  function mostrar(on) { $("t-llaves").hidden = !on; $("g-llaves").hidden = !on; }
-  function estado(l) { return l.guardada ? "guardada · termina en " + l.termina_en : "falta"; }
+  function mostrar(on) {
+    ["t-llaves", "g-llaves", "l-llaves", "t-llave-mano", "g-llave-mano"].forEach(function (id) { $(id).hidden = !on; });
+    if (on) return;
+    soltar(); LL.datos = LL.dice = LL.sure = null; LL.ver = LL.abierta = LL.fue = "";   // sin sesión no queda nada a la vista ni en memoria
+    $("l-llaves").textContent = $("s-llave").textContent = $("i-llave").value = "";
+    gruposInt().forEach(function (g) { g.hidden = true; g.textContent = ""; });
+  }
+  function gruposInt() { return [].slice.call(document.querySelectorAll("#panel .aj-int[data-int]")); }
   function boton(t, pri, hacer) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; if (pri) b.className = "pri"; b.disabled = LL.guardando; b.onclick = hacer; return b; }
   function di(nombre, t, error) { LL.dice = { nombre: nombre, t: t, error: !!error }; pintar(); }
   function soltar() { clearTimeout(LL.reloj); LL.nueva = null; }
   function abrir(nombre) { soltar(); LL.dice = null; LL.abierta = nombre; pintar(); }
   /* Pegar y guardar: el iPhone pregunta si deja pegar. Si no se puede leer lo copiado, queda el campo de abajo con esa llave elegida. */
   function pegar(l) {
-    var aMano = function () { abrir(l.nombre); $("s-llave").value = l.nombre; nota("Pega aquí " + l.nombre + " y toca Guardar."); $("i-llave").focus(); };
+    var aMano = function () { abrir(l.nombre); $("s-llave").value = l.nombre; nota("Pega aquí la de «" + nombreDe(l.nombre).t + "» y toca Guardar."); $("i-llave").focus(); };
     if (!navigator.clipboard || !navigator.clipboard.readText) { aMano(); return; }
     navigator.clipboard.readText().then(function (v) {
       v = String(v || "").trim();
@@ -5505,7 +5584,6 @@ window.SAPulso = {
   }
   function acciones(l) {
     var c = document.createElement("div"); c.className = "ll-bot";
-    if (l.interruptor) { c.appendChild(boton(l.encendido ? "Apagar" : "Encender", !l.encendido, function () { mandar(l.nombre, l.encendido ? "0" : "1"); })); return c; }
     if (LL.nueva && LL.nueva.nombre === l.nombre) {
       c.appendChild(boton("Cambiarla", true, function () { var v = LL.nueva.valor; soltar(); mandar(l.nombre, v); }));
       c.appendChild(boton("Dejar la de antes", false, function () { abrir(""); })); return c;
@@ -5520,64 +5598,136 @@ window.SAPulso = {
     if (ab && l.guardada) c.appendChild(boton("Dejarla igual", false, function () { abrir(""); }));
     return c;
   }
+  function nodo(t, clase, texto) { var e = document.createElement(t); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; }
+  function filaLlave(l) {
+    var N = nombreDe(l.nombre), f = nodo("div", "fila"), nv = LL.nueva && LL.nueva.nombre === l.nombre, esta = LL.dice && LL.dice.nombre === l.nombre;
+    var ab = !l.guardada || nv || LL.abierta === l.nombre || LL.ver === l.nombre, cab = f;
+    f.dataset.llave = l.nombre; f.dataset.busca = llano(N.t + " " + N.d + " " + N.tema + " " + l.nombre + " " + l.para);
+    if (l.guardada) {
+      cab = nodo("button", "ll-cab"); cab.type = "button"; cab.setAttribute("aria-expanded", String(!!ab)); f.appendChild(cab);
+      cab.onclick = function () { soltar(); LL.dice = null; LL.abierta = ""; LL.ver = ab ? "" : l.nombre; pintar(); };
+    }
+    cab.appendChild(nodo("span", "et", N.t)); cab.appendChild(nodo("span", "va" + (l.guardada ? "" : " falta"), l.guardada ? "Conectada" : "Falta"));
+    if (N.d) f.appendChild(nodo("small", "", N.d));
+    if (ab) {
+      if (l.guardada) f.appendChild(nodo("small", "", "Termina en " + l.termina_en + (l.guardada_el ? " · guardada el " + l.guardada_el : "")));
+      if (l.guardada || !l.conseguir) f.appendChild(nodo("small", "ll-tec", l.nombre + " · " + l.para));
+    }
+    if (nv || esta || (l.conseguir && (!l.guardada || LL.abierta === l.nombre))) {
+      var d = nodo("p", "ll-dice" + (!nv && esta && LL.dice.error ? " error" : "")); if (nv || esta) d.setAttribute("role", "status");
+      d.textContent = nv ? "¿Cambio la que termina en " + l.termina_en + " por la que termina en " + LL.nueva.valor.slice(-4) + "?" : esta ? LL.dice.t : l.conseguir.pasos;
+      f.appendChild(d);
+    }
+    if (ab) f.appendChild(acciones(l));
+    return f;
+  }
+  function llano(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  /* Buscar esconde filas, no las quita: la cuenta de «Faltan N» sigue siendo la de todas */
+  function filtrar() {
+    var q = llano($("i-llave-busca").value).trim(), lista = $("l-llaves"), hay = 0;
+    [].forEach.call(lista.querySelectorAll(".grupo"), function (g) {
+      var n = 0; [].forEach.call(g.children, function (f) { f.hidden = !!q && f.dataset.busca.indexOf(q) < 0; if (!f.hidden) n++; });
+      g.hidden = !n; g.previousElementSibling.hidden = !n; hay += n;
+    });
+    var v = lista.querySelector(".ll-nada"); if (v) v.hidden = !!hay || !q;
+  }
   function pintar() {
     var L = (LL.datos && LL.datos.llaves) || [], lista = $("l-llaves"), sel = $("s-llave"), antes = sel.value;
-    var foco = lista.contains(document.activeElement) ? document.activeElement.closest(".fila").dataset.llave : "";
+    var K = L.filter(function (l) { return !LL_INT[l.nombre]; }), faltan = K.filter(function (l) { return !l.guardada; });
+    var act = lista.contains(document.activeElement) ? document.activeElement.closest(".fila") : null, foco = act ? act.dataset.llave : "", enCab = !!act && document.activeElement.classList.contains("ll-cab");
     lista.textContent = ""; sel.textContent = "";
-    L.forEach(function (l) {
-      var f = document.createElement("div"); f.className = "fila"; f.dataset.llave = l.nombre;
-      var et = document.createElement("span"); et.className = "et"; et.textContent = l.nombre;
-      var va = document.createElement("span"); va.className = "va" + (l.guardada || l.interruptor ? "" : " falta"); va.textContent = l.interruptor ? (l.encendido ? "encendido" : "apagado") : estado(l);
-      var sm = document.createElement("small"); sm.textContent = l.para + (l.guardada && l.guardada_el ? " · guardada el " + l.guardada_el : "");
-      f.appendChild(et); f.appendChild(va); f.appendChild(sm);
-      var esta = LL.dice && LL.dice.nombre === l.nombre, nv = LL.nueva && LL.nueva.nombre === l.nombre;
-      if (nv || esta || (l.conseguir && (!l.guardada || LL.abierta === l.nombre))) {
-        var d = document.createElement("p"); d.className = "ll-dice" + (!nv && esta && LL.dice.error ? " error" : ""); if (nv || esta) d.setAttribute("role", "status");
-        d.textContent = nv ? "¿Cambio la que termina en " + l.termina_en + " por la que termina en " + LL.nueva.valor.slice(-4) + "?" : esta ? LL.dice.t : l.conseguir.pasos;
-        f.appendChild(d);
-      }
-      f.appendChild(acciones(l)); lista.appendChild(f);
-      if (l.interruptor) return;   // se enciende y se apaga en su fila
-      var o = document.createElement("option"); o.value = l.nombre; o.textContent = l.nombre; sel.appendChild(o);
-    });
-    if (foco) { var ff = lista.querySelector('[data-llave="' + foco + '"] .ll-bot > *'); if (ff) ff.focus({ preventScroll: true }); }   // al repintar, el foco sigue en su fila
+    function grupo(t, filas) { if (!filas.length) return; lista.appendChild(nodo("p", "tit-g", t)); var g = nodo("div", "grupo"); filas.forEach(function (l) { g.appendChild(filaLlave(l)); }); lista.appendChild(g); }
+    grupo("Por conectar", faltan);
+    LL_NOM.map(function (x) { return x[0]; }).concat("Otras").forEach(function (t) { grupo(t, K.filter(function (l) { return l.guardada && nombreDe(l.nombre).tema === t; })); });
+    var nada = nodo("p", "nota-g ll-nada", "Ninguna llave se llama así."); nada.hidden = true; lista.appendChild(nada);
+    K.forEach(function (l) { var o = nodo("option", "", nombreDe(l.nombre).t); o.value = l.nombre; sel.appendChild(o); });
+    $("t-llaves").textContent = faltan.length ? (faltan.length === 1 ? "Falta 1" : "Faltan " + faltan.length) + " de " + K.length : "Las " + K.length + " conectadas";
+    filtrar();
+    if (foco) { var fq = '[data-llave="' + foco + '"] ', ff = (enCab ? null : lista.querySelector(fq + ".ll-bot > *")) || lista.querySelector(fq + ".ll-cab"); if (ff) ff.focus({ preventScroll: true }); }   // al repintar, el foco sigue en su fila
     if (antes) sel.value = antes;
-    $("f-llave-cual").hidden = L.length < 2;   // con una sola llave no hace falta elegir
-    botonListo();
+    $("f-llave-cual").hidden = K.length < 2;   // con una sola llave no hace falta elegir
+    pintarInt(L); botonListo();
+  }
+  /* Los interruptores, cada uno en su sección. Lo que cuesta, abre la puerta a otros o quita un aviso, pregunta antes. */
+  function pintarInt(L) {
+    var act = document.activeElement, foco = act && act.closest && act.closest(".aj-int") ? act.dataset.int : "";
+    gruposInt().forEach(function (g) {
+      g.textContent = "";
+      Object.keys(LL_INT).forEach(function (n) {
+        var x = LL_INT[n], l = L.filter(function (y) { return y.nombre === n; })[0]; if (!l || x[0] !== g.dataset.int) return;
+        var etapa = n === "RED_DISPOSITIVOS_ETAPA", f = nodo("div", "fila"), c;
+        f.appendChild(nodo("span", "et", x[1]));
+        if (etapa) {
+          var s = nodo("span", "sel");
+          c = document.createElement("select"); LL_ETAPAS.forEach(function (e) { var o = nodo("option", "", e[1]); o.value = e[0]; c.appendChild(o); });
+          c.value = etapaDe(l)[0]; s.appendChild(c); f.appendChild(s);
+          c.onchange = function () { cambiar(l, c.value, c.value === "propios" ? "" : x[3]); };
+        } else {
+          var lab = nodo("label", "interruptor"); c = document.createElement("input"); c.type = "checkbox"; c.checked = !!l.encendido; lab.appendChild(c); lab.appendChild(document.createElement("span")); f.appendChild(lab);
+          c.onchange = function () { cambiar(l, c.checked ? "1" : "0", preguntaDe(n, c.checked)); };
+        }
+        c.setAttribute("aria-label", x[1]); c.dataset.int = n; g.appendChild(f);
+        g.appendChild(nodo("p", "nota-g", x[2]));
+        var su = LL.sure && LL.sure.nombre === n, dice = LL.dice && LL.dice.nombre === n;
+        if (!su && !dice) return;
+        var p = nodo("div", "fila"), d = nodo("p", "ll-dice" + (!su && LL.dice.error ? " error" : ""), su ? LL.sure.t : LL.dice.t); d.setAttribute("role", "status"); p.appendChild(d);
+        if (su) {
+          var b = nodo("div", "ll-bot"), v = LL.sure.v;
+          b.appendChild(boton(etapa ? "Sí, abrirla" : v === "1" ? "Encender" : "Apagar", true, function () { cambiar(l, v, ""); }));
+          b.appendChild(boton("Dejarlo como está", false, function () { LL.sure = null; pintar(); })); p.appendChild(b);
+        }
+        g.appendChild(p);
+      });
+      g.hidden = !g.children.length;
+      if (g.previousElementSibling) g.previousElementSibling.hidden = g.hidden;
+    });
+    if (foco) { var e = document.querySelector('#panel .aj-int [data-int="' + foco + '"]'); if (e) e.focus({ preventScroll: true }); }
+  }
+  function cambiar(l, v, pregunta) {
+    if (LL.guardando) { pintar(); return; }   // se está guardando otro: este vuelve a como estaba, sin perder el foco
+    LL.dice = null;
+    if (pregunta) { LL.sure = { nombre: l.nombre, v: v, t: pregunta }; pintar(); return; }
+    LL.sure = null; mandar(l.nombre, v);
   }
   function nota(t, error) { var n = $("n-llave"); n.textContent = t; n.classList.toggle("error", !!error); if (error && window.SAMov && SAMov.sacudir) SAMov.sacudir(n); }
   function botonListo() { $("b-llave").disabled = LL.guardando || !LL.datos || !$("i-llave").value.trim(); }
   function cargar() {
     if (!principal()) { mostrar(false); return; }
     mostrar(true); $("l-llaves").classList.add("cargando");
+    var vez = ++LL.vez;
     hub("llaveEstado").then(function (r) {
       $("l-llaves").classList.remove("cargando");
+      if (r && r.ok && vez !== LL.vez) { if (!LL.guardando) cargar(); return; }   // se guardó algo mientras venía: esta respuesta ya es vieja
       if (r && r.ok && Array.isArray(r.llaves)) { LL.datos = r; pintar(); }
       else if (r && r.error !== "red" && r.error !== "no_url") mostrar(false);   // no es el principal: no se ve
-      else if (!LL.datos) nota("Sin conexión: no pude ver las llaves.", true);
+      else if (!LL.datos) { $("t-llaves").textContent = "Llaves"; nota("Sin conexión: no pude ver las llaves.", true); }
     });
   }
   function guardar() {
     var v = $("i-llave").value.trim(), L = (LL.datos && LL.datos.llaves) || [];
-    var nombre = L.length > 1 ? $("s-llave").value : (L[0] && L[0].nombre);
+    var nombre = $("s-llave").value;
     var l = L.filter(function (x) { return x.nombre === nombre; })[0]; if (v && l) poner(l, v);
   }
   function mandar(nombre, v) {
     if (LL.guardando) return;
     var i = $("i-llave"), L = (LL.datos && LL.datos.llaves) || [];
-    i.value = ""; LL.guardando = true; di(nombre, "Guardando…");
+    i.value = ""; LL.guardando = true; LL.vez++; di(nombre, "Guardando…");
     hub("llaveGuardar", { nombre: nombre, valor: v }).then(function (r) {
-      LL.guardando = false; v = "";
+      LL.guardando = false; v = ""; LL.vez++;
+      if (!LL.datos) return;   // la sesión se venció mientras guardaba
+      L = LL.datos.llaves;
       if (r && r.ok) {
         var t = "";
         L.forEach(function (l) { if (l.nombre !== r.nombre) return;
           l.guardada = true; l.guardada_el = r.guardada_el;
           if (l.interruptor) { l.encendido = r.termina_en === "1"; t = l.encendido ? "Listo, encendido." : "Listo, apagado."; }
+          else if (LL_INT[l.nombre]) { l.termina_en = r.termina_en; t = "Listo, guardado."; }
           else { l.termina_en = r.termina_en; t = "Listo, quedó guardada. Termina en " + r.termina_en + "."; } });
-        LL.abierta = LL.fue = ""; di(nombre, t); nota("Se guarda en el Hub. Nadie la vuelve a ver: aquí solo salen sus 4 últimas letras.");
-      } else { t = r && r.error === "red" ? "Sin conexión: no se guardó. Vuelve a intentarlo." : "No se guardó" + (r && r.error ? ": " + r.error : "."); di(nombre, t, true); nota(t, true); }
+        LL.abierta = LL.fue = ""; di(nombre, t); if (!LL_INT[nombre]) nota("Se guarda en el Hub. Nadie la vuelve a ver: aquí solo salen sus 4 últimas letras.");
+      } else { t = r && r.error === "red" ? "Sin conexión: no se guardó. Vuelve a intentarlo." : "No se guardó" + (r && r.error ? ": " + r.error : "."); di(nombre, t, true); if (!LL_INT[nombre]) nota(t, true); }
     });
   }
+  $("i-llave-busca").oninput = filtrar;
   $("i-llave").oninput = botonListo;
   $("i-llave").onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); guardar(); } };
   $("b-llave").onclick = guardar;

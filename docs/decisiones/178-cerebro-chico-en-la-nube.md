@@ -24,7 +24,7 @@ segundos. Lo del iPhone y el iPad va aparte, en la app (su cerebro local, apagad
   cuánto tardó y el código. La pregunta limpia vive solo en la caché, como mucho 5 min, y se borra al leerla; en la hoja no queda.
 - **Con tope**: `CHICO_NUBE_TOPE_DIA` (300 de fábrica) y el gasto en IA_USO. Va por el canal «Mejoras y fondo», que la reserva del
   cupo de Google para antes que a los huéspedes.
-- **Apagado de fábrica**: `CHICO_SOMBRA_IA` en Ajustes › Llaves, y solo con `CHICO_SOMBRA` también encendido.
+- **Apagado de fábrica**: `CHICO_SOMBRA_IA` en Ajustes › Diagnóstico, y solo con `CHICO_SOMBRA` también encendido.
 - El robot `chico_sombra` trae su parte «nube»: cuántas, cuántas coinciden, cuántas habría contestado con un ROJO de la IA y el tiempo.
   `chico_nube_probar` hace una pregunta de verdad, a DeepSeek o a Gemma 4 (`modelo`), para ver si responde, sin guardar la frase (10 por hora, con el cupo de fondo).
 

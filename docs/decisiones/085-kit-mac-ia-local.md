@@ -23,7 +23,7 @@ peldaño local con modelos gratuitos (Mac mini)».
    (`escritorioPedir`) y el robot de Claude, que solo puede pedir «prueba» (`escritorio_pedir`). Lo que envía, paga, borra o
    compra necesita el sí de Juan para ese texto (vence a los 10 min). Una tarea «actuar» perdida nunca se repite sola.
    Dos Macs nunca toman la misma. Lo que vuelve pasa por `secretosTexto_` (Decisión 081) y se corta a 3000 letras.
-5. **Apagada hasta que exista la Mac:** `ESCRITORIO_ENCENDIDO` (Ajustes › Llaves, 1 o 0).
+5. **Apagada hasta que exista la Mac:** `ESCRITORIO_ENCENDIDO` (Ajustes › Diagnóstico, 1 o 0).
 
 ## Por qué
 Que el día que llegue la Mac sea correr un comando, no investigar. Y que controlar un escritorio no abra una puerta nueva:

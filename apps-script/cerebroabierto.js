@@ -17,7 +17,7 @@
      lista de chequeo. Pasan siempre que la ruta que escribió no llegue al mínimo
      de esa función (iaRutaAlcanza_, ia.js), también si es de Claude.
    · Una corrección como mucho. Si pasa, sale con una frase que avisa; si no, sale solo lo comprobado y lo demás va a la cola, o todo a la cola.
-   APAGADO de fábrica: IA_ABIERTO = 1 (Ajustes › Llaves) lo enciende, con todas las rutas de modelos abiertos. IA_ABIERTO_TOPE_DIA: llamadas por día (200 de fábrica). El gasto, en IA_USO («Cerebro de
+   APAGADO de fábrica: IA_ABIERTO = 1 (Ajustes › Diagnóstico) lo enciende, con todas las rutas de modelos abiertos. IA_ABIERTO_TOPE_DIA: llamadas por día (200 de fábrica). El gasto, en IA_USO («Cerebro de
    respaldo · …»). Robot: ia_escalera_estado (parte «abierto») e ia_abierto_probar { frase?, ruta? }.
    Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md). Prueba: .github/cerebro-abierto.js */
 

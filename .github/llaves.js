@@ -114,6 +114,13 @@ const VALOR = 'jev_PRUEBA_0123456789abcdefZ9q7';
   ok(/i\.value = "";[^\n]*hub\("llaveGuardar"|i\.value = "";[\s\S]{0,80}hub\("llaveGuardar"/.test(blq), 'el campo se borra antes de mandarla al Hub');
   ok(!/localStorage|sessionStorage|indexedDB|console\.log/.test(blq), 'la pantalla no guarda ni escribe la llave en el teléfono');
   ok(/readText\(\)/.test(blq) && /if \(!l\.guardada\) \{ mandar\(/.test(blq) && (blq.match(/\bponer\(l, v\)/g) || []).length === 3 && (blq.match(/\bmandar\(/g) || []).length === 4 && /¿Cambio la que termina en /.test(blq), 'al pegar encima de una llave que ya está, pregunta antes de cambiarla');
-  ok(/admin_principal/.test(blq) && /mostrar\(false\)/.test(blq), 'la sección se ve solo con el administrador principal'); }
+  ok(/admin_principal/.test(blq) && /mostrar\(false\)/.test(blq), 'la sección se ve solo con el administrador principal');
+  /* En Llaves solo van llaves (Juan, 24-dic-2026): lo que se enciende y se apaga vive en su sección de Ajustes, con un botón de encender */
+  const c = caja([JUAN]), P = vm.runInContext('LLAVES_PERMITIDAS_', c).map(l => l.nombre), I = Object.keys(vm.runInContext('LLAVES_INTERRUPTOR_', c));
+  const saca = n => vm.runInNewContext('(' + ((blq.match(new RegExp('var ' + n + ' = ([\\[{][\\s\\S]*?\\n  [\\]}]);')) || [])[1] || 'null') + ')');
+  const N = [].concat(...(saca('LL_NOM') || []).map(t => Object.entries(t[1]))), T = saca('LL_INT') || {}, de = n => N.filter(x => x[0] === n).length + (T[n] ? 1 : 0);
+  const mal = P.filter(n => de(n) !== 1); ok(!mal.length, 'cada llave tiene su nombre claro en LL_NOM o su interruptor en LL_INT, una sola vez' + (mal.length ? ': revisa ' + mal.join(', ') : ''));
+  const sin = I.filter(n => !T[n] || !html.includes('data-int="' + T[n][0] + '"')); ok(!sin.length, 'cada interruptor vive en una sección de Ajustes que existe, nunca en Llaves' + (sin.length ? ': ' + sin.join(', ') : ''));
+  ok(!html.slice(html.indexOf('data-pag="llaves"'), html.indexOf('data-pag="diagnostico"')).includes('data-int='), 'en la página Llaves no hay interruptores'); }
 
 process.exit(fallo);

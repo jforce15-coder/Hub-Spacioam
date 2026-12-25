@@ -88,9 +88,11 @@ function vozIdDecide_(nombre, inp, canal, fondo, reg, ahoraMs) {
 function vozIdUltimo_(adm) {
   if (!adm || !adm.email) return null;
   var r = null; try { var t = CacheService.getScriptCache().get(vozIdClave_(adm.email)); r = t ? JSON.parse(t) : null; } catch (e) { return null; }
-  return VOZID_TURNO_ && r && r.estado !== 'otra' && r.ts > VOZID_TURNO_.ts + VOZID_ESPERA_MS_ ? VOZID_TURNO_.reg : r;
+  if (!VOZID_TURNO_ || !r || r.estado === 'otra') return r;
+  var fin = VOZID_TURNO_.ts + VOZID_ESPERA_MS_;   // «cortada» que llega tarde pero se oyó antes (su orden es la hora de la app) sí cuenta
+  return r.ts > fin && !(r.estado === 'cortada' && r.orden && r.orden <= fin) ? VOZID_TURNO_.reg : r;
 }
-/* Al empezar un turno (agente.js, turnovivo.js): en la llamada anota lo oído hasta ahora; en otro canal lo quita. */
+/* Al empezar un turno (opAgente_, agente.js): en la llamada anota lo oído hasta ahora; en otro canal lo quita. */
 function vozIdTurno_(adm, canal) {
   VOZID_TURNO_ = null;
   if (VOZID_CANALES_[canal] && adm && esAdminPrincipal_(adm)) VOZID_TURNO_ = { reg: vozIdUltimo_(adm), ts: Date.now() };

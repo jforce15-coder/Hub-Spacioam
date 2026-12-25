@@ -150,7 +150,7 @@ function guardiaPedidosOk_(tr) {
       var fr = guardiaFrenado_(r); if (!fr && !guardiaResultadoOk_(r)) return;
       var id = String(r.request_id || ''), c = null;
       for (var k = llamadas.length - 1; k >= 0; k--) { var l = llamadas[k]; if ((id && l.id === id) || (!id && l.n === String(r.tool_name || ''))) { c = l; break; } }
-      out.push({ i: i, args: c ? c.a : '', fr: fr });
+      out.push({ i: i, args: c ? c.a : '', fr: fr, j: c ? c.i : i });
     });
   });
   return out;
@@ -169,6 +169,7 @@ function guardiaSinPedir_(transcript) {
   var tr = transcript || [], okEn = [], paseEn = [], dichos = [], turnos = {};
   tr.forEach(function (m, i) { okEn[i] = ((m && m.tool_results) || []).some(function (r) { return guardiaResultadoOk_(r) || guardiaFrenado_(r); }); paseEn[i] = guardiaPaseOk_(m); });
   var pedidos = guardiaPedidosOk_(tr), guia = -1;
+  pedidos.forEach(function (p) { if (p.fr) okEn[p.j] = true; });   // frenado: cuenta donde se pidió, aunque Juan hable antes de que vuelva
   for (var gi = 0; gi < tr.length; gi++) if (guardiaEsGuia_(tr[gi])) { guia = gi; break; }   // desde aquí va una Guía de camino
   var esJuan = guardiaEsJuan_, respaldados = [];   // «...» (sin letras) no es un turno de Juan
   var esDicho = function (m) { var t = m && m.role === 'agent' ? String(m.message || '').trim() : ''; return !!t && (GUARDIA_DICHO_RE_.test(t) || GUARDIA_VIVO_VOZ_RE_.test(t)); };   // también prometer escuchar en vivo (#1941)

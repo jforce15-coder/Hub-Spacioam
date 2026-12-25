@@ -133,9 +133,10 @@ ok(S.vozIdMarca_(JUAN, 'llamada') === 'cortada' && S.vozIdMarca_(JUAN, 'app') ==
 manda('tuya', 1100); ok(S.vozIdMarca_(JUAN, 'llamada') === true, 'y si se oyó bien, la de siempre');
 /* Vale lo que se oyó al pedirlo, no lo que se diga mientras Alma trabaja. */
 S.ENVIO_FONDO_ = false; S.AGENTE_CANAL_ = 'llamada'; limpio();
-const turno = (al, despues) => { limpio(); manda(al, 1200); S.vozIdTurno_(JUAN, 'llamada'); S.VOZID_TURNO_.ts -= 8000; manda(despues, 1300); return S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}); };
+const turno = (al, despues, antes) => { limpio(); manda(al, Date.now() - 9000); S.vozIdTurno_(JUAN, 'llamada'); S.VOZID_TURNO_.ts -= 8000; manda(despues, Date.now() - (antes || 0)); return S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}); };
 ok((turno('cortada', 'tuya') || {}).voz_id === 'cortada' && S.vozIdCortada_(JUAN), 'se pidió cortado: hablar claro mientras Alma trabaja no lo da por bueno');
 ok(turno('tuya', 'cortada') === null && !S.vozIdCortada_(JUAN), 'se pidió bien: un «gracias» encima no lo frena');
+ok((turno('tuya', 'cortada', 8500) || {}).voz_id === 'cortada', 'el aviso de que esa frase se oyó cortada cuenta aunque llegue tarde');
 ok((turno('tuya', 'otra') || {}).voz_id === 'otra', '«otra» siempre cuida');
 limpio(); manda('cortada', 1400); S.vozIdTurno_(JUAN, 'llamada'); manda('tuya', 1500); ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === null, 'el veredicto de esa misma frase que llega enseguida sí cuenta');
 S.vozIdTurno_(JUAN, 'app'); ok(S.VOZID_TURNO_ === null, 'fuera de la llamada no queda nada anotado'); limpio();

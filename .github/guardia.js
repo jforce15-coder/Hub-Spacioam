@@ -98,6 +98,8 @@ const LLAMADA = [
     const t = [U(5, 'Mándale a Pedro el horario de la piscina.'), A(8, 'Me encargo de mandárselo.'), A(9, '', FR(v)), A(10, 'Todavía no lo envié. ¿Me lo repites?'), U(14, 'Déjalo, luego hablamos.')];
     const c = caja(); ok(c.X.guardiaAlColgar_(ADM, '50255550100', t, 'f') === false && !c.cola.length, 'lo que Voice ID frenó (' + v + ') no se vuelve a pedir al colgar');
   }
+  const f3 = FR('cortada'), t3 = [U(5, 'Dile a Ana que ya vamos.'), A(8, 'Me encargo.', { tool_calls: f3.tool_calls }), U(9, 'Qué bonito está el día hoy.'), A(10, '', { tool_results: f3.tool_results }), U(14, 'Déjalo.')];
+  const c3 = caja(); ok(c3.X.guardiaAlColgar_(ADM, '50255550100', t3, 'f3') === false && !c3.cola.length, 'tampoco si Juan habló antes de que volviera el resultado');
   const t2 = [U(5, 'Mándale a Pedro el horario de la piscina.'), A(8, 'Me encargo de mandárselo.'), A(9, '', FR('cortada')), A(10, '¿Me lo repites?'), U(14, 'Que le mandes a Pedro el horario de la piscina.'), A(16, 'Me encargo de mandárselo.')];
   const c2 = caja(); ok(c2.X.guardiaAlColgar_(ADM, '50255550100', t2, 'f2') === true && c2.cola.length === 1 && /Que le mandes a Pedro/.test(c2.cola[0].pedido), 'si lo repitió y Alma no lo pidió, sí se pide');
 }

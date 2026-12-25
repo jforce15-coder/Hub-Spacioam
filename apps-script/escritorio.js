@@ -118,7 +118,7 @@ function escConCandado_(fn) {
 function escPedir_(b, por, soloPrueba, para) {
   b = b || {};
   var modo = String(b.modo || 'prueba');
-  if (soloPrueba && modo !== 'prueba' && modo !== 'navegar') return { ok: false, error: 'Desde aquí solo se piden tareas «prueba» (Dry-run). «actuar» la pide Juan desde su app.' };   // «navegar» solo mira
+  if (soloPrueba && modo !== 'prueba') return { ok: false, error: 'Desde aquí solo se piden tareas «prueba» (Dry-run). «actuar» la pide Juan desde su app.' };   // «navegar» tampoco: es solo del principal (Decisión 210)
   var rev = escRevisar_(b.texto, modo, b.aprobada === true && !soloPrueba);
   if (rev.error) return { ok: false, error: rev.error, necesita_si: !!rev.necesita_si, riesgo: rev.riesgo || '' };
   var url = modo === 'navegar' && ncUrl_(b.url); if (url === '') return { error: 'No abro esa dirección.' };   // solo https seguro (navegadorcasa.js)

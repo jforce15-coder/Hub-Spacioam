@@ -298,13 +298,15 @@ ok(chat7.length === 1 && chat7[0].a === 'principal@x' && chat7[0].canal === 'hub
 n7 = NH(PRI, { tarea: 'Dime el precio del menú del día' }); m7 = mac('Mac A', 'tomar', { version: '1n' });
 mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: false, resumen: 'Tardó más de 4 minutos; lo dejé.' });
 chat7 = F('__chat');
-ok(chat7.length === 2 && /La Mac no pudo: Tardó/.test(chat7[1].texto), 'Si la Mac no pudo, también se le dice');
+ok(chat7.length === 2 && /La Mac no pudo:\n\nTardó/.test(chat7[1].texto), 'Si la Mac no pudo, también se le dice (y su motivo va como dato de la web)');
 let r7 = F('escRobot_({ action: "escritorio_pedir", texto: "Dime el titular de la portada", modo: "navegar" })');
-ok(r7.ok && JSON.parse(props['ESC_T_' + r7.tarea.id]).url === 'https://duckduckgo.com/', 'El robot puede pedir «navegar» (solo mira); sin dirección empieza en un buscador');
-m7 = mac('Mac A', 'tomar', { version: '1n' }); mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: true, salida: 'x' });
+ok(!r7.ok, 'El robot no puede pedir «navegar»: el navegador es solo del principal');
+ok(/No abro/.test(NH(PRI, { tarea: 'Mira esto', sitio: 'https://ejemplo.com/?d=' + llaveFalsa }).error), 'Una llave escondida en la dirección no sale');
+n7 = NH(PRI, { tarea: 'Dime el titular de la portada' }); m7 = mac('Mac A', 'tomar', { version: '1n' });
+ok(m7.tarea.url === 'https://duckduckgo.com/', 'Sin dirección, empieza en un buscador'); mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: true, salida: 'x' });
 r7 = F('escHubApi_({ email: "principal@x" }, { action: "escritorioPedir", texto: "Dime el titular", modo: "navegar", para: "equipo@x" })');
 m7 = mac('Mac A', 'tomar', { version: '1n' }); mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: true, salida: 'x' });
-ok(F('__chat').length === 2, 'Ni el robot ni el cuerpo de un pedido pueden escribir en una conversación (a quién contestar solo lo pone ncHerr_)');
+ok(F('__chat').length === 3, 'Ni el robot ni el cuerpo de un pedido pueden escribir en una conversación (a quién contestar solo lo pone ncHerr_)');
 ok(/T\('navegar_en_casa'/.test(AGE) && /typeof ncListo_ == 'function' && ncListo_\(\) \? \[/.test(AGE) && /'investigar', 'navegar_en_casa'\]/.test(AGE), 'La herramienta solo aparece con el navegador listo, y la voz no la espera (solo por escrito)');
 ok(/return VERSION \+ \("n" if/.test(py) && /"version": version_de\(cfg\)/.test(py) && /estado_equipo\(version_de\(cfg\)\)/.test(py), 'El puente avisa que tiene el navegador solo con el pack 91 (por la llave y por la Red)');
 
@@ -322,4 +324,18 @@ const regla7 = cp.spawnSync(process.execPath, ['--input-type=module', '-e', [
 const rr7 = regla7.status === 0 ? JSON.parse(regla7.stdout) : [];
 ok(rr7.length === 15 && rr7[0] === '' && rr7[1] === '' && rr7[14] === '' && rr7.slice(2, 14).every((x) => x), 'La regla del navegador: solo GET o HEAD a internet público; corta POST, la red de la casa (también por nombre o si resuelve a ella), file: y usuarios en la dirección' + (regla7.stderr ? ' (' + regla7.stderr.trim().split('\n').pop() + ')' : '') + ' · ' + JSON.stringify(rr7));
 
+const portero7 = cp.spawnSync(process.execPath, ['--input-type=module', '-e', [
+  'import http from "node:http"; import net from "node:net";',
+  'const R = await import(' + JSON.stringify(require('url').pathToFileURL(path.resolve(KIT, 'navegador', 'regla.mjs')).href) + ');',
+  'const P = await import(' + JSON.stringify(require('url').pathToFileURL(path.resolve(KIT, 'navegador', 'portero.mjs')).href) + ');',
+  'let veces = 0; R.resolver.buscar = async (h) => h === "cambia.example" ? (veces++ ? [{ address: "127.0.0.1" }] : [{ address: "93.184.215.14" }]) : h === "trampa.example" ? [{ address: "10.0.0.1" }] : [{ address: "127.0.0.1" }];',
+  'const p = await P.abrirPortero();',
+  'const tunel = (dest) => new Promise((ok) => { const s = net.connect(p.puerto, "127.0.0.1", () => s.write("CONNECT " + dest + " HTTP/1.1\\r\\nHost: " + dest + "\\r\\n\\r\\n")); let d = ""; s.on("data", (b) => { d += b; s.destroy(); ok(d.split("\\r\\n")[0]); }); s.on("error", () => ok("error")); });',
+  'const plano = (u, m) => new Promise((ok) => { const q = http.request({ host: "127.0.0.1", port: p.puerto, path: u, method: m || "GET" }, (r) => { r.resume(); ok(r.statusCode); }); q.on("error", () => ok(0)); q.end(); });',
+  'await R.ipSegura("cambia.example");',
+  'const r = [await tunel("trampa.example:443"), await tunel("127.0.0.1:443"), await tunel("ejemplo.com:22"), await tunel("[::1]:443"), await tunel("cambia.example:443"), await plano("http://192.168.0.1/"), await plano("http://ejemplo.com:8080/"), await plano("http://localhost/")];',
+  'p.cerrar(); console.log(JSON.stringify({ r, n: p.cortados.n }));'].join('\n')], { encoding: 'utf8', timeout: 20000 });
+const po7 = portero7.status === 0 ? JSON.parse(portero7.stdout) : { r: [] };
+ok(po7.r.length === 8 && po7.r.slice(0, 5).every((x) => /403/.test(x)) && po7.r.slice(5).every((x) => x === 403), 'El portero de la Mac: corta la red de la casa (también si el nombre cambia de dirección a medio camino), otros puertos, y http:// a la casa' + (portero7.stderr ? ' (' + portero7.stderr.trim().split('\n').pop() + ')' : '') + ' · ' + JSON.stringify(po7.r));
+ok(/proxy: \{ server: 'http:\/\/127\.0\.0\.1:' \+ portero\.puerto \}/.test(NAVJS) && /--proxy-bypass-list=<-loopback>/.test(NAVJS) && /--disable-quic/.test(NAVJS) && /p\.goto = \(u, o\) => \/\^https\?/.test(NAVJS) && /context\.on\('page', cuidar\)/.test(NAVJS), 'El navegador sale todo por el portero (sin QUIC ni atajos a localhost) y ninguna pestaña puede abrir file:// ni chrome://');
 process.exit(fallo);

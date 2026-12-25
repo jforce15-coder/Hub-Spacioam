@@ -250,7 +250,7 @@ def correr_navegador(cfg, texto, url):
     entrada = json.dumps({"texto": texto, "url": url, "modelo": modelo})
     try:
         p = subprocess.run([node, script], input=entrada, capture_output=True, text=True, timeout=NAVEGAR_MAX_S,
-                           cwd=os.path.dirname(script), env={"PATH": "/usr/bin:/bin", "HOME": os.path.expanduser("~"), "NO_COLOR": "1"})
+                           cwd=os.path.dirname(script), env={"PATH": "/usr/bin:/bin", "HOME": os.path.expanduser("~"), "NO_COLOR": "1", "DO_NOT_TRACK": "1", "SCARF_ANALYTICS": "false"})
     except subprocess.TimeoutExpired:
         return False, "El navegador tardó más de 5 minutos; lo corté.", ""
     try:

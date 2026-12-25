@@ -16,7 +16,11 @@ puertos y su cola de tareas (085), y Ollama con un modelo abierto (192). Faltaba
   web (la envoltura de siempre, `bparGuardado_`). A quién contestar solo lo pone la herramienta, nunca el cuerpo de un pedido.
 - **Solo mira**, en dos capas: en el Hub, lo que envía, paga, borra o compra no entra, ni con el sí de Juan (`escRevisar_`); en la
   Mac, el navegador solo deja salir pedidos GET o HEAD a internet público. Nada a la red de la casa (localhost, direcciones
-  privadas, nombres .local, ni un nombre que resuelva a una dirección privada). Un perfil nuevo en cada tarea: sin sesiones.
+  privadas, nombres .local, ni un nombre que resuelva a una dirección privada). Todo lo que pide Chromium sale por un portero
+  local (`portero.mjs`, proxy en 127.0.0.1): ahí se cortan también las redirecciones, los websockets y el DNS rebinding (se conecta
+  a la dirección ya revisada), y solo hay puertos 80 y 443. Ninguna pestaña puede ir a file://, chrome:// ni view-source:. Un
+  perfil nuevo en cada tarea: sin sesiones. Riesgo aceptado: un enlace o formulario por GET que cambia algo en un sitio público
+  (sin sesión, el daño es bajo). El robot de Claude no puede pedir «navegar»: es solo del principal.
 - **Dónde empieza**: una dirección https que la regla de sitios (097) no marca como peligrosa; si no hay, un buscador.
 - **Modelo que ve, en la Mac**: qwen2.5vl:7b (Apache 2.0) en Ollama, en 127.0.0.1; no paga por uso. Magnitude recomienda un
   modelo más grande; el de 7B es el que cabe en una Mac de 16 GB. Cambiarlo es un dato de `paquetes.json` (pack 91), sin código.
@@ -42,9 +46,10 @@ leen bien (las que se arman con JavaScript o esconden el dato detrás de un clic
 ## Dónde vive
 - `apps-script/navegadorcasa.js`: cuándo aparece la herramienta (ncListo_), la dirección de inicio (ncUrl_), el pedido (ncHerr_) y la respuesta al chat (ncCerrar_).
 - `apps-script/escritorio.js`: el modo «navegar» de la cola. `apps-script/agente.js`: la herramienta navegar_en_casa.
-- `instalar/mac-ia-local/packs/91-magnitude.sh`, `instalar/mac-ia-local/navegador/alma-navegador.mjs`, `instalar/mac-ia-local/navegador/regla.mjs`, su package.json con lock, y `instalar/mac-ia-local/puente/alma-puente.py`.
+- `instalar/mac-ia-local/packs/91-magnitude.sh`, `instalar/mac-ia-local/navegador/alma-navegador.mjs`, `instalar/mac-ia-local/navegador/regla.mjs`, `instalar/mac-ia-local/navegador/portero.mjs`, su package.json con lock, y `instalar/mac-ia-local/puente/alma-puente.py`.
 
 ## Cómo se cuida
 `.github/mac-ia-local.js`, parte 7, con dobles: solo el principal y en su chat, cola apagada, Mac dormida o sin el pack 91 no
 encolan, lo que envía o compra no entra ni con el sí, solo https seguro, la respuesta vuelve a su chat (también el «no pudo»), ni el
-robot ni el cuerpo de un pedido le ponen destino, y la regla de la Mac corta POST, la red de la casa, file: y direcciones con usuario.
+robot ni el cuerpo de un pedido le ponen destino, la regla de la Mac corta POST, la red de la casa, file: y direcciones con usuario,
+y el portero corta la casa por túnel, por http y si el nombre cambia de dirección a medio camino.

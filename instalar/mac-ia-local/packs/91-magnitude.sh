@@ -27,7 +27,7 @@ bien "Node $("$NODE" --version)"
 paso "Magnitude (fijado en package-lock.json)"
 DEST="$KIT_DATOS/navegador"
 install -d -m 700 "$DEST"
-for f in package.json package-lock.json alma-navegador.mjs regla.mjs; do install -m 600 "$KIT_DIR/navegador/$f" "$DEST/$f"; done
+for f in package.json package-lock.json alma-navegador.mjs regla.mjs portero.mjs; do install -m 600 "$KIT_DIR/navegador/$f" "$DEST/$f"; done
 ( cd "$DEST" && PATH="/opt/homebrew/opt/node@22/bin:$PATH" "$NPM" ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null ) || falla "npm ci no pudo instalar Magnitude."
 bien "Magnitude listo en $DEST"
 

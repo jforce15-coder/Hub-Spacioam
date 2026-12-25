@@ -28,7 +28,7 @@ function ncListo_() {
 /* Dónde empieza: una dirección https que la regla única de sitios (sitioSeguro_, Decisión 097) no marca. Sin dirección, un buscador.
    → la dirección, o '' si no se abre. */
 function ncUrl_(u) {
-  return !u ? 'https://duckduckgo.com/' : /^https:\/\//.test(u) && u.length < 500 && sitioSeguro_(u).nivel !== 'no_seguro' ? u : '';
+  return !u ? 'https://duckduckgo.com/' : /^https:\/\//.test(u) && u.length < 500 && !cuatroSecreto_(u) && sitioSeguro_(u).nivel !== 'no_seguro' ? u : '';   // ni llaves ni códigos escondidos en la dirección
 }
 
 /* La herramienta de Alma (agente.js): solo el principal y solo en su chat con Alma (canal «hub»: la app y el Hub). Ni la voz, ni
@@ -42,5 +42,5 @@ function ncHerr_(adm, inp, canal) {
 /* Escribe lo que vio la Mac en el chat de quien lo pidió, marcado como datos de la web. t: la tarea entregada; t.para: su correo. */
 function ncCerrar_(t) {
   var adm = adminsOp_().filter(function (a) { return a.email === t.para; })[0];
-  if (adm) opGuardar_(adm, 'alma', 'hub', bparGuardado_(t.ok ? 'Esto vio la Mac:\n\n' + t.salida : 'La Mac no pudo: ' + t.resumen));
+  if (adm) opGuardar_(adm, 'alma', 'hub', bparGuardado_(t.ok ? 'Esto vio la Mac:\n\n' + t.salida : 'La Mac no pudo:\n\n' + t.resumen));
 }

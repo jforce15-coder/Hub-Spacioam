@@ -22,7 +22,7 @@
   :root[data-theme="dark"] { color-scheme: dark; --fondo: #171615; --papel: #22201F; --tinta: #F1ECE6; --suave: #A9A099; --tenue: #8C847D; --linea: rgba(241,236,230,.12);
     --arena: #2D2A28; --durazno-t: #F0A28D; --sombra: 0 18px 40px -24px rgba(0,0,0,.7); --prompt: #FAF6F1; --hecho: #5E5854; }
   * { box-sizing: border-box; }
-  html, body { overflow-x: hidden; }
+  html, body { overflow-x: clip; }   /* clip y no hidden: con hidden en los dos, el body se vuelve contenedor y la casita (.sa-fija) no se pega arriba */
   body { margin: 0; background: var(--fondo); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
   main { max-width: 980px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   [hidden] { display: none !important; }
@@ -134,11 +134,13 @@
   @media (max-width: 600px) { .atajos { display: none; } .prompter { padding: 18px 16px; } }
   @media (prefers-reduced-motion: reduce) { .gira { animation: none; } .avance i, .prompter .seg { transition: none; } }
   .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
+  .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
+  :root { --sa-fondo: var(--fondo); }
 </style>
 </head>
 <body>
 <main>
-  <div class="barra">
+  <div class="barra sa-fija">
     <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <span class="t">Voz oficial de Alma</span>
     <button class="subida" id="subida" type="button" hidden></button>

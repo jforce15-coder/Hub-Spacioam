@@ -531,10 +531,10 @@
     },
     {
       "id": "navegador",
-      "funcion": "Navegador de Alma",
+      "funcion": "Find by ALMA (el navegador de la app)",
       "app": "App de iPhone",
       "para_juan": "Navego dentro de la app y, si me pierdo, toco tres veces la roca y Alma me guía en la página.",
-      "como_verificar": ["En la app abre el Navegador.", "Toca tres veces la roca.", "Alma lee la página y señala el paso."],
+      "como_verificar": ["En la app abre Find by ALMA.", "Toca tres veces la roca.", "Alma lee la página y señala el paso."],
       "bot": null,
       "sin_bot": "Vive en la app de iPhone (TestFlight).",
       "revisiones": [".github/navegador-modos.js"]

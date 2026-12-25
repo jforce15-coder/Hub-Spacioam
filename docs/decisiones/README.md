@@ -235,4 +235,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 200 | [Los 4 van sin círculos y al tocarlos se ve cómo va todo](200-los-4-sin-circulos-y-a-su-progreso.md) | vigente |
 | 201 | [Alma tiene su propia línea de fotos, y el banner de Los 4 cambia con cada persona](201-fotos-y-banner-de-alma.md) | vigente |
 | 130 | [Alma nunca borra sin permiso: sugiere grupos y el usuario confirma cada uno](130-alma-nunca-borra-sin-permiso.md) | vigente |
+| 206 | [El Consejo de expertos se nombra por lo que cuida cada uno, nunca por un nombre propio](206-consejo-por-su-aporte.md) | vigente |
 | 202 | [Find by ALMA es el único nombre del navegador de Alma](202-find-by-alma-unico-nombre.md) | vigente |

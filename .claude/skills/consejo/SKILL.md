@@ -87,6 +87,6 @@ subagente `consejo-miembro` por persona, sin tu historial ni lo que dijo el otro
 ```
 
 Juntas tú (presidencia): sin repetidos; si dos chocan, manda el pedido de Juan y las Decisiones; lo CRÍTICO y ALTO se arregla y se
-comprueba con una prueba. En el bloque va un renglón por persona (`Marta · Funcionalidad  ALTO arreglado: …`) y el `Resultado`.
+comprueba con una prueba. En el bloque va un renglón por persona (`La experta en pruebas · Funcionalidad  ALTO arreglado: …`) y el `Resultado`.
 
 En `alma-app`, `/consejo` lee todo esto del Hub.

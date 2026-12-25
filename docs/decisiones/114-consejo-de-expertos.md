@@ -17,10 +17,9 @@ entregado esté dentro del ecosistema) y calidad y técnicas («siempre las mejo
 
 ## Decisión
 - **Un solo modelo** (Claude) que encarna a cada persona por separado. Nada de Gemini, Codex ni otros proveedores.
-- **10 miembros** con nombre, profesión, qué revisan y su guía: Paula (UI/UX), Bruno (diseño y sistema de
-  estilo de Alma), Elena (imágenes), Tomás (interfaz por plataforma), Marta (funcionalidad), Raúl (funciones de Alma y
-  ecosistema), Ofelia (memoria), Hugo (rendimiento), Sara (marketing) y Mateo (calidad y técnicas); Irene es la
-  presidencia que junta y decide. Fuente única: `.claude/skills/consejo/miembros.json`; Alma lleva los mismos en
+- **10 miembros** con su nombre (lo que cuidan: `206-consejo-por-su-aporte.md`), profesión, qué revisan y su guía:
+  UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por plataforma, funcionalidad, funciones de Alma y
+  ecosistema, memoria, rendimiento, marketing y calidad y técnicas; la presidencia junta y decide. Fuente única: `.claude/skills/consejo/miembros.json`; Alma lleva los mismos en
   `apps-script/consejo.js` (lo revisa `.github/consejo.js`).
 - **No todos revisan todo:** en las sesiones, las guías del tipo de trabajo (enmienda del 22-dic-2026, abajo); en Alma, siempre
   Funcionalidad, Funciones de Alma y Calidad, y una más según el tema.

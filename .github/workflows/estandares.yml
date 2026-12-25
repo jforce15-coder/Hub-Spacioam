@@ -600,6 +600,10 @@ jobs:
         # 7-dic-2026 (#1440): el equipo de ahorro de Claude no podía leer IA_USO desde la nube para medir la línea base.
         run: node .github/ahorro-uso.js apps-script
 
+      - name: Ahorro · el Hub mide de qué bloques está hecha la ficha de cada llamada, sin su texto (dobles)
+        # 24-dic-2026 (#2003): en conferencia cada turno del LLM relee unos 27 mil tokens; para recortar hay que saber qué pesa.
+        run: node .github/ahorro-ficha.js apps-script
+
       - name: Reporte de llamadas mide el silencio real, los cortes reabiertos y la espera por herramienta; WhatsApp del administrador sin el retraso del disparador (dobles)
         # 7-dic-2026 (#1428): el reporte contaba la Música de espera como silencio y el disparador .after() sumaba hasta 1 min.
         run: node .github/reporte-llamadas.js apps-script

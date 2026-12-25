@@ -215,7 +215,7 @@
     ".sa-destino-mensaje .abc em{font-size:10px;font-style:normal;font-weight:600;letter-spacing:.02em;color:#F2A08C}" +
     ".sa-destino-mensaje .porq{margin:8px 2px 0;font-size:12px;opacity:.68}" +
     ".sa-destino-mensaje .sec{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}.sa-destino-mensaje .sec button:not(.sar){display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.72;cursor:pointer}" +
-    ".sa-destino-mensaje .sec .vz i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}.sa-destino-mensaje .sec .vz.on{opacity:1}.sa-destino-mensaje .sec .vz.on i{background:#E5484D;opacity:1;animation:sad-pt 1s infinite}.sa-destino-mensaje .vzc{position:relative;min-height:0;border-radius:14px}.sa-destino-mensaje .vzc .ok{display:none}" +
+    ".sa-destino-mensaje .sec .vz i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}.sa-destino-mensaje .sec .vz.on{opacity:1}.sa-destino-mensaje .sec .vz.on i{background:#E5484D;opacity:1;animation:sad-pt 1s infinite}.sa-destino-mensaje .vzc{position:relative;min-height:0;border-radius:14px}.sa-destino-mensaje .vzc.graba{min-height:44px;margin-top:6px;scroll-margin-bottom:12px}.sa-destino-mensaje .vzc .sac-rec{background:#1C1B1A;color:#EDE8E1}.sa-destino-mensaje .vzc .sac-rec *{color:inherit}.sa-destino-mensaje .vzc .sac-rec .onda i{background:#EDE8E1}.sa-destino-mensaje .abc:has(~ .vzc.graba) .tuya{display:none}.sa-destino-mensaje .vzc .ok{display:none}" +
     ".sa-destino-mensaje .tuv{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:6px 0 2px}.sa-destino-mensaje .tuv textarea{flex:1;min-width:0;min-height:52px;padding:10px 12px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:#26272B;color:inherit;font:inherit;font-size:16px;line-height:1.35;resize:none}.sa-destino-mensaje .tuv textarea::placeholder{color:inherit;opacity:.7}.sa-destino-mensaje .tuv button{min-height:44px;padding:0 16px;border:0;border-radius:14px;background:#FFFFFF;color:var(--sa-sobre-claro,#16171a);font:inherit;font-weight:600;cursor:pointer}.sa-destino-mensaje .tuv button:disabled{opacity:.5}.sa-destino-mensaje .tuv .pista{flex-basis:100%;margin:0}" +
     "@keyframes sad-pt{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.sa-destino-mensaje .sec .vz.on i{animation:none}}" +
     ".sa-destino-mensaje.lee .resp{position:sticky;bottom:0;margin-bottom:-14px;padding-bottom:10px;background:#0E0F12}.sa-destino-mensaje .sad-voz{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}" +
@@ -540,13 +540,13 @@
     conComp(function () {
       /* en la píldora, el nombre que se oye sigue a lo que se ve (Record → Guardar → Guardando…) */
       var pil = bt.classList.contains("sar"), nombre = function (t, oir) { bt.lastChild.textContent = t; if (pil) { bt.setAttribute("aria-label", oir); bt.title = oir; } };
-      var listo = function () { M.graba = null; bt.classList.remove("on"); nombre(pil ? "Record" : "Contestar con voz", "Record: contestar con voz"); };
+      var listo = function () { M.graba = null; bt.classList.remove("on"); caja.classList.remove("graba"); nombre(pil ? "Record" : "Contestar con voz", "Record: contestar con voz"); };
       M.graba = w.SAComp.dictar({ caja: caja,
         boton: pil ? bt : null,
         guardar: function (audio, mime) { nombre("Guardando…", "Guardando la respuesta de voz"); return hub("mensaje_responder", { id: m.id, audio: audio, mime: mime }); },
         onTexto: function (t, r) { hecho(m, r || { texto: t }, "con voz"); },
         onFin: listo }) || null;
-      if (M.graba) { bt.classList.add("on"); nombre(pil ? "Guardar" : "Parar y guardar", "Guardar la respuesta de voz");
+      if (M.graba) { bt.classList.add("on"); caja.classList.add("graba"); nombre(pil ? "Guardar" : "Parar y guardar", "Guardar la respuesta de voz");
         try { caja.scrollIntoView({ block: "nearest" }); } catch (e) {} }   // en el teléfono la franja (tiempo y onda) quedaba bajo el borde
     });
   }

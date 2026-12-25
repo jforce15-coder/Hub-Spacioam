@@ -317,5 +317,14 @@ if (fs.existsSync(SW)) {
   ok(/if \(!REG\.seQueda\(a\) && !S\.abierta\) despues\(function \(\) \{ recoger\(a\); \}/.test(ISLA) && /if \(x\.avance\) \{/.test(ISLA) && /filter\(function \(a\) \{ return a\.fijo; \}\)/.test(ISLA) && !/S\.cola\.length = \d/.test(ISLA), '12 · js/alma-isla.js recoge todo lo que no se queda, el avance no escribe y la fila no bota avisos');
 }
 
+/* 13 · los botones de la tarjeta que baja miden al menos 44 pt (lo que pide Apple para un dedo), se hunden al tocarlos y,
+   con reducir movimiento, sin transición (ronda del Equipo Isla, 24-dic-2026) */
+{
+  const bt = ISLA.match(/\.isla4 \.i4-tar \.bts button \{[^}]*\}/);
+  const alto = bt && bt[0].match(/min-height: (\d+)px/);
+  ok(alto && +alto[1] >= 44, '13 · los botones de la tarjeta miden al menos 44 px de alto (hoy: ' + (alto ? alto[1] : '?') + ')');
+  ok(/\.isla4 \.i4-tar \.bts button:active:not\(:disabled\) \{ transform: scale\(\.9\d\); \}/.test(ISLA) && /prefers-reduced-motion: reduce\) \{[^}]*\.isla4 \.i4-tar \.bts button,/.test(ISLA), '13 · se hunden un poco al tocarlos y, con reducir movimiento, sin transición');
+}
+
 if (fallo) process.exit(1);
 console.log('La isla (Los 4 y Alma): todo bien');

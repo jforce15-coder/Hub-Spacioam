@@ -39,6 +39,9 @@ ok(S.vozIdGuardar_('ses-juan', { voz: { estado: 'borrada' } }).borrada && !cache
 ok(S.vozIdLimpio_({ estado: 'tuya', distancia: -1, semitonos: 'x' }, ahora).distancia === null, 'números fuera de rango: null');
 S.vozIdGuardar_('ses-juan', { voz: { estado: 'otra', orden: 2000 } });
 ok(S.vozIdGuardar_('ses-juan', { voz: { estado: 'tuya', orden: 1000 } }).viejo && JSON.parse(cache[S.vozIdClave_(JUAN.email)]).estado === 'otra', 'un reintento viejo («tuya» de antes) no pisa un «otra» nuevo');
+for (const k in cache) delete cache[k];
+S.vozIdGuardar_('ses-juan', { voz: { estado: 'tuya', orden: 3000 } });
+ok(S.vozIdGuardar_('ses-juan', { voz: { estado: 'otra', orden: 2000 } }).viejo && S.vozIdUltimo_(JUAN).estado === 'tuya' && S.vozIdUltimaOtra_(JUAN).estado === 'otra', 'un «otra» que llega tarde no pisa el veredicto nuevo, pero el segundo plano lo ve');
 S.vozIdGuardar_('ses-juan', { voz: { estado: 'borrada' } });
 
 /* ── 2. Decidir (pura) ── */

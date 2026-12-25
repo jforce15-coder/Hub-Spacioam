@@ -102,8 +102,10 @@ function vozIdCortada_(adm) {
 function vozIdRegFondo_(adm) {
   var o = vozIdUltimaOtra_(adm);
   if (o && Date.now() - (Number(o.ts) || 0) <= VOZID_VIGENCIA_FONDO_MS_) return o;
-  return VOZID_FONDO_VOZ_ === 'cortada' ? { estado: 'cortada', ts: Date.now() } : vozIdUltimo_(adm);
+  return VOZID_FONDO_VOZ_ === 'cortada' ? { estado: 'cortada', ts: Date.now() } : null;   // no lo último que se oyó: lo pedido bien sale aunque después se corte
 }
+/* La marca que lleva lo que sigue más tarde (ia.js): false (no vino de la voz), true o 'cortada'. */
+function vozIdMarca_(adm, canal) { return VOZID_FONDO_VOZ_ || (VOZID_CANALES_[canal] ? (vozIdCortada_(adm) ? 'cortada' : true) : false); }
 /* En la llamada, la herramienta puede llegar antes que el veredicto de la frase que la pidió: si el último (que no frena)
    tiene más de 4 s, o se oyó cortado (quizá ya lo repitió), se espera una vez VOZID_ESPERA_MS_ y se vuelve a leer. Solo si hay veredictos (la huella existe). */
 function vozIdUltimoEnLlamada_(adm) {

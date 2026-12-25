@@ -125,13 +125,19 @@ S.AGENTE_CANAL_ = 'segundo_plano'; S.ENVIO_FONDO_ = true; llamadas.length = 0; S
 const cf = S.vozIdFreno_(JUAN, 'enviar_a_huesped', { texto: 'hola' }, {});
 ok(cf && cf.voz_id === 'cortada' && llamadas[0].sinActuar === S.VOZID_CORTADA_ && /quedó como borrador/.test(cf.nota) && /todavía no lo envié/.test(cf.nota), 'segundo plano cortado: queda el borrador y dice que no salió');
 S.VOZID_FONDO_VOZ_ = true; ok(S.vozIdFreno_(JUAN, 'enviar_a_huesped', { texto: 'hola' }, {}) === null, 'segundo plano que sí se oyó: sale');
-S.VOZID_FONDO_VOZ_ = false; S.ENVIO_FONDO_ = false; S.AGENTE_CANAL_ = 'llamada'; limpio();
-ok(/!envio && typeof vozIdCortada_ === 'function' && vozIdCortada_\(admE\)\) x\.vid = 1;/.test(vzr) && /!x\.vid === !suyos\[0\]\.vid/.test(vzr) && /vozIdCortada_\(adminPorEmail_\(o\.email\)\)\) o\.vid = 1;/.test(rt) && /if \(o\.vid\) VOZID_FONDO_VOZ_ = 'cortada';/.test(rt), 'las dos colas de la llamada lo anotan y lo leen, y lo cortado va aparte');
+manda('cortada', 800); ok(S.vozIdFreno_(JUAN, 'enviar_a_huesped', { texto: 'hola' }, {}) === null, 'lo que se pidió bien sale aunque después algo se oiga cortado');
+S.vozIdGuardar_('ses-juan', { voz: { estado: 'otra', orden: 900 } }); S.VOZID_FONDO_VOZ_ = 'cortada';
+ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}).voz_id === 'otra', 'en segundo plano, «otra» manda sobre «cortada»');
+S.VOZID_FONDO_VOZ_ = false; limpio(); manda('cortada', 1000);
+ok(S.vozIdMarca_(JUAN, 'llamada') === 'cortada' && S.vozIdMarca_(JUAN, 'app') === false, 'lo que espera a la IA lleva la marca (solo lo de la voz)');
+manda('tuya', 1100); ok(S.vozIdMarca_(JUAN, 'llamada') === true, 'y si se oyó bien, la de siempre');
+S.ENVIO_FONDO_ = false; S.AGENTE_CANAL_ = 'llamada'; limpio();
+ok(/!envio && typeof vozIdCortada_ === 'function' && vozIdCortada_\(admE\)\) x\.vid = 1;/.test(vzr) && /!x\.vid === !suyos\[0\]\.vid/.test(vzr) && /vozIdCortada_\(adminPorEmail_\(o\.email\)\)\) o\.vid = 1;/.test(rt) && /if \(o\.vid \|\| o\.voz === 'cortada'\) VOZID_FONDO_VOZ_ = 'cortada';/.test(rt), 'las dos colas de la llamada lo anotan y lo leen, y lo cortado va aparte');
 
 /* ── 4. Conectado ── */
 const ag = leer('agente.js'), cuerpo = ag.slice(ag.indexOf('function agEjecutar_('), ag.indexOf('function agEjecutar_(') + 900);
 ok(cuerpo.indexOf('vozIdFreno_(adm, nombre, inp, ctx)') > 0 && cuerpo.indexOf('vozIdFreno_(') < cuerpo.indexOf('envioEsperaAplica_('), 'agEjecutar_ corre Voice ID antes que todo (también antes de la ventana para deshacer)');
-const vz = leer('voz.js'), fn = vz.slice(vz.indexOf('function vozEnviarConfirmado_('), vz.indexOf('function vozEnviarConfirmado_(') + 4000);
+const vz = leer('voz.js'), fn = vz.slice(vz.indexOf('function vozEnviarConfirmado_('), vz.indexOf('function vozEnviarConfirmado_(') + 5000);
 ok(fn.indexOf('vozIdFrenoLlamada_(adm, pedido)') > 0 && fn.indexOf('vozIdFrenoLlamada_(') < fn.indexOf('vozSecEncolar_('), 'enviar_confirmado mira Voice ID antes de ponerlo en la cola');
 ok(/case 'vozId': return json_\(vozIdGuardar_\(ses, body\)\)/.test(leer('Código.js')), 'el router recibe vozId con la sesión');
 ok(/function envioDirecto_\(adm\) \{\n.*\n  if \(typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_\) return false;/.test(leer('enviodirecto.js')), 'con Voice ID frenando, nada sale directo (enviodirecto.js)');

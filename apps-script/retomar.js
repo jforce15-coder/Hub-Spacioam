@@ -310,7 +310,7 @@ function vozSeguirPronto() {
       ENVIO_FONDO_FRENOS_ = o.frenos || [];   // lo que quedó por preguntar en una caída anterior
       seguirRetomaMsgs_(o, dijo); SEGUIR_MIRA_ = { adm: adm, o: o };
     }
-    if (o.vid) VOZID_FONDO_VOZ_ = 'cortada';
+    if (o.vid || o.voz === 'cortada') VOZID_FONDO_VOZ_ = 'cortada';
     var callada = false;   // otra caída del mismo turno: ya se le dijo que se sigue
     try {
       AGENTE_APP_ = !!o.app;

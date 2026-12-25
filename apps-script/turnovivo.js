@@ -177,6 +177,7 @@ function vivoSi_(adm, texto, canal, filas) {
   var malo = ctx.hechas.filter(function (h) { return h && h.error; })[0];
   var nom = vivoNombre1_(b.para);
   if (salio) return { por: 'sí a un borrador', hechas: ctx.hechas, hablar: 'Listo, salió a ' + nom + '.', texto: 'Listo, salió a ' + b.para + '.' };
+  if (r && r.voz_id === 'cortada') return { por: 'sí a un borrador (se oyó cortado)', hechas: ctx.hechas, hablar: 'Perdona, se me cortó el audio y todavía no lo envié. ¿Me lo repites?', texto: 'Todavía no salió el mensaje para ' + b.para + ': se oyó cortado. ¿Me lo repites?' };   // Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   /* Hoy no se activa (la conversación en vivo no es la llamada); queda lista para cuando el Modo calle mande veredictos. */
   if (r && r.voz_id === 'otra') return { por: 'sí a un borrador (Voice ID)', hechas: ctx.hechas, hablar: 'No reconocí tu voz, así que no lo envié. Escríbemelo en el chat.', texto: 'No salió el mensaje para ' + b.para + ': no reconocí tu voz (Voice ID). Quedó como borrador; confírmalo por escrito.' };   // Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   var porque = (malo && malo.error) || (r && (r.error || r.nota)) || 'no se envió';

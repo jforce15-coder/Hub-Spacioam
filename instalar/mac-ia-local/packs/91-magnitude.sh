@@ -51,4 +51,4 @@ with open(ruta, "w", encoding="utf-8") as f:
 os.chmod(ruta, 0o600)
 PYEOF
 launchctl kickstart -k "gui/$(id -u)/com.spacioam.alma-puente" 2>/dev/null || aviso "Reinicia el puente (o la Mac) para que tome el navegador."
-bien "Listo. Falta encenderlo en el Hub: Ajustes › NAVEGADOR_CASA = 1 (y la cola: ESCRITORIO_ENCENDIDO = 1)."
+bien "Listo. Con la cola encendida (Ajustes › Mac conectada), Alma ofrece el navegador en su chat."

@@ -244,7 +244,7 @@ var HERR_LEE_ = ['buscar_reservas', 'cancelaciones', 'historial_reserva', 'progr
   'ver_agenda', 'buscar_todo', 'buscar_en_mi_chat', 'buscar_contacto', 'ver_imagenes', 'ruta_del_dia', 'tareas_abiertas', 'ver_propiedad', 'pagos_epi', 'precio_por_noche',
   'consultas_tema', 'reporte_operacion', 'reporte_mes', 'anillo', 'promesas_abiertas', 'grow_proyectos', 'grow_fotos_visita', 'memoria_propiedad', 'mensajes_programados',
   'proyectos_personales', 'ver_conversacion_personal', 'suena', 'leer_playbook', 'buscar_en_cerebro', 'estado_equipos', 'propuestas_agentes', 'leer_correo', 'resumen_correos',
-  'vigilancias', 'cupo_google', 'gasto_alma', 'consejo', 'indice', 'pedidos_en_orbita', 'navegar_en_casa'];
+  'vigilancias', 'cupo_google', 'gasto_alma', 'consejo', 'indice', 'pedidos_en_orbita'];
 /* Pura. ¿Esta herramienta, con esta entrada, solo mira? Las que leen o escriben según lo que se les pida, por su entrada. */
 function herrSoloLee_(nombre, inp) {
   inp = inp || {};

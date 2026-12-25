@@ -51,7 +51,7 @@ espera «listo», se detiene sin romper nada. Para repetir un solo pack: `instal
 
 - **La cola de escritorio** viene apagada (`ESCRITORIO_ENCENDIDO`). Sin ella, la Mac pregunta cada 5 minutos y no hace nada.
 - **Ollama y su modelo** (pack 90): `bash instalar.sh --con 90`, después del puente. Luego enciéndelo en Ajustes › Diagnóstico › **Tu Mac de respaldo**. *Deberías ver* «Listo» al final del pack.
-- **El Navegador de la casa** (pack 91): `bash instalar.sh --con 91`, después del 90. Luego enciende **NAVEGADOR_CASA** en Ajustes (con la cola encendida). *Deberías ver* «Listo» al final del pack.
+- **El Navegador de la casa** (pack 91): `bash instalar.sh --con 91`, después del 90. Con la cola encendida (**Mac conectada** en Ajustes), Alma ya lo ofrece en su chat. *Deberías ver* «Listo» al final del pack.
 - **Modo actuar:** Claude solo puede pedir tareas **prueba** (Freefall piensa los pasos y no toca nada). Una tarea que
   **actúa** la pides tú; si envía, paga, borra o compra, primero tu sí, y Freefall además te pregunta en la Mac
   (60 segundos; si nadie contesta, es «no»).

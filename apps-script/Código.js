@@ -896,8 +896,7 @@ function procesarCola() {
   cupoFuncion_('claudioRespaldoRevisar_'); try { claudioRespaldoRevisar_(); } catch (e) { console.error('claudioRespaldoRevisar_: ' + e); }   // pedidos que la rutina del plan no empezó en 12 min: salen con tokens (claudioapi.js)
   cupoFuncion_('claudioRelevoRevisar_'); try { claudioRelevoRevisar_(); } catch (e) { console.error('claudioRelevoRevisar_: ' + e); }   // lo que se cortó a medias lo sigue otro cerebro (claudiorelevo.js)
   cupoFuncion_('nrRevisar_'); try { nrRevisar_(); } catch (e) { console.error('nrRevisar_: ' + e); }   // nota de voz en el respaldo de GitHub sin texto en 10 min: entra como «no se pudo transcribir» (notarespaldo.js); solo una propiedad si no hay
-  cupoFuncion_('bparRevisar_'); try { bparRevisar_(); } catch (e) { console.error('bparRevisar_: ' + e); }
-  cupoFuncion_('navCasaRevisar_'); try { navCasaRevisar_(); } catch (e) { console.error('navCasaRevisar_: ' + e); }   // lo del Navegador de la casa que venció sin respuesta se dice (navegadorcasa.js, Decisión 210); sin la marca, solo una propiedad   // una investigación sin respuesta en 6 min se dice (buscarparalelo.js); sin la marca, solo una propiedad
+  cupoFuncion_('bparRevisar_'); try { bparRevisar_(); } catch (e) { console.error('bparRevisar_: ' + e); }   // una investigación sin respuesta en 6 min se dice (buscarparalelo.js); sin la marca, solo una propiedad
   cupoFuncion_('recepcionProcesar_'); try { recepcionProcesar_(); } catch (e) { console.error('recepcionProcesar_: ' + e); }
   cupoFuncion_('progProcesar_'); try { progProcesar_(); } catch (e) { console.error('progProcesar_: ' + e); }
   cupoFuncion_('envioEsperaProcesar_'); try { envioEsperaProcesar_(); } catch (e) { console.error('envioEsperaProcesar_: ' + e); }   // ventana para deshacer: lo que ya cumplió sus 2 min (envioespera.js); sin nada pendiente solo lee una propiedad

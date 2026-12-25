@@ -11,9 +11,9 @@ puertos y su cola de tareas (085), y Ollama con un modelo abierto (192). Faltaba
 ## Decisión
 - **Un modo más de la cola del Puente de escritorio**: «navegar». No es otra puerta: la misma cola, la misma llave del puente o
   la Red, el mismo «dos Macs no toman la misma tarea». Lo corre Magnitude, nunca Freefall.
-- **Se pide escribiendo en el chat de Alma** (la app o el Hub), con la herramienta `navegar_en_casa`. Solo el administrador
-  principal, por escrito (la voz no la espera) y nunca desde un issue público. La respuesta vuelve a la misma conversación
-  (y a su WhatsApp si lo pidió ahí), marcada como datos de la web (la envoltura de siempre, `bparGuardado_`).
+- **Se pide escribiendo en el chat de Alma** (la app o el Hub: el canal «hub»), con la herramienta `navegar_en_casa`. Solo el
+  administrador principal; ni la voz, ni WhatsApp, ni un issue público. La respuesta vuelve a ese chat, marcada como datos de la
+  web (la envoltura de siempre, `bparGuardado_`). A quién contestar solo lo pone la herramienta, nunca el cuerpo de un pedido.
 - **Solo mira**, en dos capas: en el Hub, lo que envía, paga, borra o compra no entra, ni con el sí de Juan (`escRevisar_`); en la
   Mac, el navegador solo deja salir pedidos GET o HEAD a internet público. Nada a la red de la casa (localhost, direcciones
   privadas, nombres .local, ni un nombre que resuelva a una dirección privada). Un perfil nuevo en cada tarea: sin sesiones.
@@ -22,9 +22,12 @@ puertos y su cola de tareas (085), y Ollama con un modelo abierto (192). Faltaba
   modelo más grande; el de 7B es el que cabe en una Mac de 16 GB. Cambiarlo es un dato de `paquetes.json` (pack 91), sin código.
 - **Sin telemetría**: Magnitude corre con `telemetry: false`. Todo fijado: `magnitude-core` 0.3.1 y su `package-lock.json`,
   instalado con `npm ci` sin scripts.
-- **Siempre hay respuesta**: si la Mac no la toma, falla o se duerme, `navCasaRevisar_` se lo dice a quien la pidió, una vez.
-- **Apagado de fábrica**: `NAVEGADOR_CASA` = 1 en Ajustes, con la cola encendida (`ESCRITORIO_ENCENDIDO` = 1) y el pack 91.
-  Sin una Mac que haya preguntado en los últimos 2 minutos, la herramienta ni aparece.
+- **Si no puede, lo dice**: si Magnitude falla o se pasa de 4 minutos, la Mac lo entrega como «no pudo» y eso llega al chat. Si la
+  Mac se apaga a la mitad, no hay aviso aparte (el Hub está en su tope de 5 MB): Alma avisa al pedirlo que a los 10 min sin
+  respuesta la Mac no pudo.
+- **Apagado de fábrica, sin interruptor aparte**: la herramienta solo aparece con la cola encendida (`ESCRITORIO_ENCENDIDO` = 1) y
+  una Mac con el pack 91 (su puente manda la versión con «n») que preguntó en los últimos 2 minutos. Instalar el pack 91 es el sí;
+  apagar la cola lo apaga. Un interruptor más no cabía en el tope de 5 MB del Hub.
 
 ## Por qué
 La cola de la Mac ya resuelve lo difícil (sin puertos, llave propia, una Mac por tarea, vencimientos); sumarle un modo es menos
@@ -37,11 +40,11 @@ leen bien (las que se arman con JavaScript o esconden el dato detrás de un clic
 - Datos de huéspedes en una tarea: la herramienta lo dice y `cuatroSecreto_` frena contraseñas, códigos y tarjetas.
 
 ## Dónde vive
-- `apps-script/navegadorcasa.js`: la herramienta, la dirección de inicio, la respuesta a la conversación y la revisión de cada minuto.
-- `apps-script/escritorio.js`: el modo «navegar» de la cola. `apps-script/agente.js`: la herramienta navegar_en_casa. `apps-script/llaves.js`: el interruptor NAVEGADOR_CASA. `alma/inicio.html`: su lugar en Ajustes (equipos).
-- `instalar/mac-ia-local/packs/91-magnitude.sh`, `instalar/mac-ia-local/navegador/alma-navegador.mjs`, `instalar/mac-ia-local/navegador/regla.mjs`, `instalar/mac-ia-local/navegador/package-lock.json` y `instalar/mac-ia-local/puente/alma-puente.py`.
+- `apps-script/navegadorcasa.js`: cuándo aparece la herramienta (ncListo_), la dirección de inicio (ncUrl_), el pedido (ncHerr_) y la respuesta al chat (ncCerrar_).
+- `apps-script/escritorio.js`: el modo «navegar» de la cola. `apps-script/agente.js`: la herramienta navegar_en_casa.
+- `instalar/mac-ia-local/packs/91-magnitude.sh`, `instalar/mac-ia-local/navegador/alma-navegador.mjs`, `instalar/mac-ia-local/navegador/regla.mjs`, su package.json con lock, y `instalar/mac-ia-local/puente/alma-puente.py`.
 
 ## Cómo se cuida
-`.github/mac-ia-local.js`, parte 7, con dobles: solo el principal, apagado y Mac dormida no encolan, lo que envía o compra no entra
-ni con el sí, solo https seguro, la respuesta vuelve una sola vez (también si vence), el robot no escribe en conversaciones, y la
-regla de la Mac corta POST, la red de la casa, file: y direcciones con usuario.
+`.github/mac-ia-local.js`, parte 7, con dobles: solo el principal y en su chat, cola apagada, Mac dormida o sin el pack 91 no
+encolan, lo que envía o compra no entra ni con el sí, solo https seguro, la respuesta vuelve a su chat (también el «no pudo»), ni el
+robot ni el cuerpo de un pedido le ponen destino, y la regla de la Mac corta POST, la red de la casa, file: y direcciones con usuario.

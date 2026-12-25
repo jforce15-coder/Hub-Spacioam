@@ -11,9 +11,10 @@
    6. El peldaño de la Mac (maclocal.js, Decisión 192), con dobles: apagado no espera, Mac dormida no espera, una consulta la toma
       una sola Mac y solo ella la entrega, la entrega tarde no cuenta, topes de tamaño y de cola, solo consultas en la tabla de rutas,
       el cerebro de respaldo la llama, y el puente solo le pasa a Ollama lo que debe.
-   7. El Navegador de la casa (navegadorcasa.js y el pack 91, Decisión 210), con dobles: solo el principal, apagado y Mac dormida no
-      encolan, lo que envía o paga no entra ni con el sí, solo https seguro, la respuesta vuelve una sola vez a quien lo pidió (también
-      si vence), y en la Mac la regla del navegador solo deja salir GET o HEAD a internet público (nunca a la red de la casa).
+   7. El Navegador de la casa (navegadorcasa.js y el pack 91, Decisión 210), con dobles: solo el principal y en su chat, cola apagada,
+      Mac dormida o sin el pack 91 no encolan, lo que envía o paga no entra ni con el sí, solo https seguro, la respuesta vuelve a
+      quien lo pidió y nadie más puede ponerle destino, y en la Mac la regla del navegador solo deja salir GET o HEAD a internet
+      público (nunca a la red de la casa).
    node .github/mac-ia-local.js [raíz del repo] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
 const RAIZ = process.argv[2] || path.join(__dirname, '..');
@@ -264,46 +265,48 @@ ok(/if cfg\.get\("modelo_local"\) and not una_vez:/.test(py) && /OLLAMA = "http:
 
 /* ── 7. El Navegador de la casa (navegadorcasa.js y el pack 91) con dobles. Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md) ── */
 const NAV = leer('apps-script/navegadorcasa.js'), AGE = leer('apps-script/agente.js');
-ok(/aprobada/.test(R('Compra los boletos', 'navegar', true).error) === false && /solo mira/.test(R('Compra los boletos', 'navegar', true).error), 'Navegar: lo que compra no entra, ni con el sí de Juan');
+ok(/solo mira/.test(R('Compra los boletos', 'navegar', true).error), 'Navegar: lo que compra no entra, ni con el sí de Juan');
 ok(/solo mira/.test(R('Envía el formulario de contacto', 'navegar').error) && R('Busca el precio del vuelo a Madrid', 'navegar').error === '', 'Navegar: lo que envía no entra; mirar un precio sí');
 vm.runInContext(leer('apps-script/sitioseguro.js'), f);
 vm.runInContext(NAV, f);
-vm.runInContext('var PARA_ALMA_CANAL_ = "instruccion", __chat = [], __wa = [];' +
-  'function adminsOp_() { return [{ email: "principal@x", nombre: "Principal", principal: true, wa: "502" }, { email: "equipo@x", nombre: "Equipo" }]; }' +
+vm.runInContext('var PARA_ALMA_CANAL_ = "instruccion", __chat = [];' +
+  'function adminsOp_() { return [{ email: "principal@x", nombre: "Principal", principal: true }, { email: "equipo@x", nombre: "Equipo" }]; }' +
   'function opGuardar_(adm, de, canal, texto) { __chat.push({ a: adm.email, canal: canal, texto: texto }); }' +
-  'function bparGuardado_(t) { return "[web]" + t; } function waEnviar_(n, t) { __wa.push(n); }', f);
+  'function bparGuardado_(t) { return "[web]" + t; }', f);
 const PRI = { email: 'principal@x', nombre: 'Principal', principal: true }, EQU = { email: 'equipo@x', nombre: 'Equipo' };
-const NH = (adm, inp, canal) => F('navCasaHerr_(' + JSON.stringify(adm) + ',' + JSON.stringify(inp) + ',' + JSON.stringify(canal || 'hub') + ')');
-const limpiarCola = () => { JSON.parse(props.ESC_COLA || '[]').forEach((i) => delete props['ESC_T_' + i]); props.ESC_COLA = '[]'; };
-props.ESCRITORIO_LLAVE = LL; limpiarCola(); delete cache.esc_latido;
-ok(/apagado/.test(NH(PRI, { tarea: 'Mira el menú de hoy' }).error) && !F('navCasaListo_()'), 'Navegador apagado (de fábrica): no encola y la herramienta no aparece');
-props.NAVEGADOR_CASA = '1';
-ok(/no contesta/.test(NH(PRI, { tarea: 'Mira el menú de hoy' }).error) && !F('navCasaListo_()'), 'Encendido pero sin una Mac despierta: no encola (nadie espera a una Mac dormida)');
+const NH = (adm, inp, canal) => F('ncHerr_(' + JSON.stringify(adm) + ',' + JSON.stringify(inp) + ',' + JSON.stringify(canal || 'hub') + ')');
+props.ESCRITORIO_LLAVE = LL; props.ESCRITORIO_ENCENDIDO = '1'; JSON.parse(props.ESC_COLA || '[]').forEach((i) => delete props['ESC_T_' + i]); props.ESC_COLA = '[]';
 mac('Mac A', 'tomar');
-ok(F('navCasaListo_()') === true, 'Con la Mac preguntando, la herramienta aparece');
-ok(/principal/.test(NH(EQU, { tarea: 'Mira el menú de hoy' }).error), 'Alguien del equipo no puede pedirle nada a la Mac de la casa');
-ok(/issue/.test(NH(PRI, { tarea: 'Mira el menú de hoy' }, 'instruccion').error), 'Nunca desde un issue público');
-ok(/https/.test(NH(PRI, { tarea: 'Mira el menú de hoy', sitio: 'http://ejemplo.com' }).error) && /No abro/.test(NH(PRI, { tarea: 'Mira el menú', sitio: 'https://premio.xyz' }).error), 'Solo direcciones https que la regla de sitios no marca');
-let n7 = NH(PRI, { tarea: 'Dime el horario del museo', sitio: 'https://museo.org.gt/horario' }, 'whatsapp');
-let m7 = mac('Mac A', 'tomar');
+ok(F('ncListo_()') === false && /no está lista/.test(NH(PRI, { tarea: 'Mira el menú de hoy' }).error), 'Una Mac sin el pack 91 (su versión sin «n»): la herramienta no aparece y no encola');
+mac('Mac A', 'tomar', { version: '1n' });
+ok(F('ncListo_()') === true, 'Con la cola encendida y una Mac con el navegador preguntando, la herramienta aparece');
+props.ESCRITORIO_ENCENDIDO = '0';
+ok(F('ncListo_()') === false, 'Cola apagada: el navegador también');
+props.ESCRITORIO_ENCENDIDO = '1';
+cache.esc_latido = JSON.stringify({ mac: 'Mac A', t: Date.now() - 3 * M, version: '1n' });
+ok(F('ncListo_()') === false, 'Mac dormida (sin preguntar en 2 min): nadie la espera');
+mac('Mac A', 'tomar', { version: '1n' });
+ok(/no está lista/.test(NH(EQU, { tarea: 'Mira el menú de hoy' }).error), 'Alguien del equipo no puede pedirle nada a la Mac de la casa');
+ok(/no está lista/.test(NH(PRI, { tarea: 'Mira el menú de hoy' }, 'instruccion').error) && /no está lista/.test(NH(PRI, { tarea: 'Mira el menú' }, 'whatsapp').error) && /no está lista/.test(NH(PRI, { tarea: 'Mira el menú' }, 'llamada').error), 'Solo en el chat con Alma: ni un issue público, ni WhatsApp, ni la voz');
+ok(/No abro/.test(NH(PRI, { tarea: 'Mira el menú de hoy', sitio: 'http://ejemplo.com' }).error) && /No abro/.test(NH(PRI, { tarea: 'Mira el menú', sitio: 'https://premio.xyz' }).error), 'Solo direcciones https que la regla de sitios no marca');
+let n7 = NH(PRI, { tarea: 'Dime el horario del museo', sitio: 'https://museo.org.gt/horario' });
+let m7 = mac('Mac A', 'tomar', { version: '1n' });
 ok(n7.ok && m7.tarea && m7.tarea.modo === 'navegar' && m7.tarea.url === 'https://museo.org.gt/horario' && !('para' in m7.tarea), 'La Mac recibe la tarea con su dirección, sin saber a quién se le contesta');
-ok(mac('Mac A', 'entregar', { id: m7.tarea.id, ok: true, resumen: 'Listo.', salida: 'Abre de 9 a 17 · tarjeta 4111 1111 1111 1111' }).ok, 'La Mac entrega lo que vio');
+ok(mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: true, resumen: 'Listo.', salida: 'Abre de 9 a 17 · tarjeta 4111 1111 1111 1111' }).ok, 'La Mac entrega lo que vio');
 let chat7 = F('__chat');
-ok(chat7.length === 1 && chat7[0].a === 'principal@x' && chat7[0].canal === 'whatsapp' && /^\[web\]Esto vio la Mac de la casa/.test(chat7[0].texto) && /\[tarjeta quitada\]/.test(chat7[0].texto) && F('__wa').length === 1, 'La respuesta vuelve a su conversación (y a su WhatsApp), marcada como datos de la web y con lo sensible tachado');
-vm.runInContext('navCasaRevisar_()', f);
-ok(F('__chat').length === 1, 'Lo ya contestado no se repite en la revisión de cada minuto');
-NH(PRI, { tarea: 'Dime el precio del menú del día' });
-const cola7 = JSON.parse(props.ESC_COLA), idV = cola7.find((i) => JSON.parse(props['ESC_T_' + i]).estado === 'pendiente');
-const tv = JSON.parse(props['ESC_T_' + idV]); tv.creada -= 31 * M; props['ESC_T_' + idV] = JSON.stringify(tv);
-vm.runInContext('navCasaRevisar_()', f); vm.runInContext('navCasaRevisar_()', f);
+ok(chat7.length === 1 && chat7[0].a === 'principal@x' && chat7[0].canal === 'hub' && /^\[web\]Esto vio la Mac/.test(chat7[0].texto) && /\[tarjeta quitada\]/.test(chat7[0].texto), 'La respuesta vuelve a su chat, marcada como datos de la web y con lo sensible tachado');
+n7 = NH(PRI, { tarea: 'Dime el precio del menú del día' }); m7 = mac('Mac A', 'tomar', { version: '1n' });
+mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: false, resumen: 'Tardó más de 4 minutos; lo dejé.' });
 chat7 = F('__chat');
-ok(chat7.length === 2 && /no pudo terminar/.test(chat7[1].texto) && !props.NAV_CASA_PENDIENTE, 'Si ninguna Mac la toma, se le dice a quien la pidió una sola vez y la marca se borra');
+ok(chat7.length === 2 && /La Mac no pudo: Tardó/.test(chat7[1].texto), 'Si la Mac no pudo, también se le dice');
 let r7 = F('escRobot_({ action: "escritorio_pedir", texto: "Dime el titular de la portada", modo: "navegar" })');
-ok(r7.ok && r7.tarea.url === 'https://duckduckgo.com/', 'El robot puede pedir «navegar» (solo mira); sin dirección empieza en un buscador');
-m7 = mac('Mac A', 'tomar'); mac('Mac A', 'entregar', { id: m7.tarea.id, ok: true, salida: 'x' });
-ok(F('__chat').length === 2, 'La prueba del robot no escribe en ninguna conversación');
-ok(/T\('navegar_en_casa'/.test(AGE) && /typeof navCasaListo_ === 'function' && navCasaListo_\(\) \? \[/.test(AGE) && /'investigar', 'navegar_en_casa'\]/.test(AGE), 'La herramienta solo aparece con el navegador listo, y la voz no la espera (solo por escrito)');
-ok(/nombre: 'NAVEGADOR_CASA', min: 1/.test(LLA) && /NAVEGADOR_CASA: 0/.test(LLA) && /navCasaRevisar_\(\)/.test(COD), 'Ajustes: NAVEGADOR_CASA apagado de fábrica, y la revisión de cada minuto');
+ok(r7.ok && JSON.parse(props['ESC_T_' + r7.tarea.id]).url === 'https://duckduckgo.com/', 'El robot puede pedir «navegar» (solo mira); sin dirección empieza en un buscador');
+m7 = mac('Mac A', 'tomar', { version: '1n' }); mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: true, salida: 'x' });
+r7 = F('escHubApi_({ email: "principal@x" }, { action: "escritorioPedir", texto: "Dime el titular", modo: "navegar", para: "equipo@x" })');
+m7 = mac('Mac A', 'tomar', { version: '1n' }); mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: true, salida: 'x' });
+ok(F('__chat').length === 2, 'Ni el robot ni el cuerpo de un pedido pueden escribir en una conversación (a quién contestar solo lo pone ncHerr_)');
+ok(/T\('navegar_en_casa'/.test(AGE) && /typeof ncListo_ == 'function' && ncListo_\(\) \? \[/.test(AGE) && /'investigar', 'navegar_en_casa'\]/.test(AGE), 'La herramienta solo aparece con el navegador listo, y la voz no la espera (solo por escrito)');
+ok(/return VERSION \+ \("n" if/.test(py) && /"version": version_de\(cfg\)/.test(py) && /estado_equipo\(version_de\(cfg\)\)/.test(py), 'El puente avisa que tiene el navegador solo con el pack 91 (por la llave y por la Red)');
 
 /* El lado de la Mac: el puente nunca le pasa una tarea «navegar» a Freefall, y la regla del navegador */
 ok(/if tarea\.get\("modo"\) == "navegar":[^\n]*\n\s+ok, resumen, salida = correr_navegador\(/.test(py) && !/log\.\w+\([^\n]*(entrada|p\.stdout)\b/.test(py), 'El puente: «navegar» va al Navegador de la casa (nunca a Freefall) y lo leído no va al registro');

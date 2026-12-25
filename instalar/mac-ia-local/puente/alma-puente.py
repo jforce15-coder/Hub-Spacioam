@@ -15,8 +15,8 @@ aparte le pregunta al Hub con una espera larga (texto_tomar), se las pasa a Olla
 (texto_entregar). El texto de una consulta nunca va al registro. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md).
 
 Con «navegador» en puente.json (lo deja el pack 91), las tareas «navegar» las corre el Navegador de la casa: Magnitude con un
-modelo que ve, solo mirando páginas públicas (navegador/alma-navegador.mjs). Nunca pasan por Freefall. Decisión 210
-(docs/decisiones/210-navegador-de-la-casa.md).
+modelo que ve, solo mirando páginas públicas (navegador/alma-navegador.mjs). Nunca pasan por Freefall.
+Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md).
 
 Reglas que este archivo no rompe:
   · La llave del puente vive solo en el Llavero (servicio com.spacioam.alma.puente); nunca va a un archivo ni al registro.
@@ -234,6 +234,11 @@ def correr_tarea(texto, modo, timeout=TAREA_MAX_S):
         ff.cerrar()
 
 
+def version_de(cfg):
+    """La versión que ve el Hub. Con «n», esta Mac tiene el Navegador de la casa (pack 91) y el Hub ofrece navegar_en_casa."""
+    return VERSION + ("n" if (cfg.get("navegador") or {}).get("script") else "")
+
+
 def correr_navegador(cfg, texto, url):
     """Una tarea «navegar» con Magnitude (pack 91). -> (ok, resumen, salida). El texto y lo leído nunca van al registro."""
     nav = cfg.get("navegador") or {}
@@ -277,7 +282,7 @@ def canal(cfg):
 
         def por_red(op, datos):
             try:
-                r = alma_red.pedir(cfg["hub"], llave_red, disp, op, dict(datos, **alma_red.estado_equipo(VERSION)))
+                r = alma_red.pedir(cfg["hub"], llave_red, disp, op, dict(datos, **alma_red.estado_equipo(version_de(cfg))))
             except alma_red.SinRed as e:     # sin red: el bucle reintenta igual que en el camino de siempre
                 raise SinRed(str(e))
             except ValueError as e:      # una respuesta sin sello válido: no se le cree
@@ -292,7 +297,7 @@ def canal(cfg):
     if not llave:
         log.warning("No hay llave del puente en el Llavero. Corre otra vez el pack 03.")
         return None
-    base = {"escritorioPuente": 1, "llave": llave, "mac": cfg["mac"], "version": VERSION}
+    base = {"escritorioPuente": 1, "llave": llave, "mac": cfg["mac"], "version": version_de(cfg)}
     return lambda op, datos: hub(cfg, dict(base, op=op, **datos))
 
 

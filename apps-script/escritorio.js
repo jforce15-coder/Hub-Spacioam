@@ -46,10 +46,10 @@ function escRevisar_(texto, modo, aprobada) {
   texto = String(texto || '').trim();
   if (!texto) return { error: 'Escribe qué tiene que hacer la Mac.' };
   if (texto.length > ESC_TEXTO_MAX_) return { error: 'La tarea es muy larga (máximo ' + ESC_TEXTO_MAX_ + ' letras).' };
-  if (ESC_MODOS_.indexOf(modo) < 0) return { error: 'El modo es «prueba» (no toca nada), «actuar» o «navegar» (solo mira).' };
+  if (ESC_MODOS_.indexOf(modo) < 0) return { error: 'El modo es «prueba» (no toca nada) o «actuar».' };
   var s = cuatroSecreto_(texto); if (s) return { error: s };
   var riesgo = escRiesgo_(texto);
-  if (riesgo && modo === 'navegar') return { error: 'El Navegador de la casa solo mira páginas: no ' + riesgo + ' (ni con el sí de Juan).', riesgo: riesgo };
+  if (riesgo && modo === 'navegar') return { error: 'La Mac solo mira: no ' + riesgo + '.' };   // ni con el sí de Juan (Decisión 210)
   if (riesgo && modo === 'actuar' && aprobada !== true) return { error: 'Esta tarea ' + riesgo + ': necesita el sí de Juan para este texto.', necesita_si: true, riesgo: riesgo };
   return { error: '', riesgo: riesgo };
 }
@@ -114,22 +114,21 @@ function escConCandado_(fn) {
     { espera: 10000, ocupado: { ok: false, error: 'La cola está ocupada; prueba de nuevo en unos segundos.' } });
 }
 
-/* Crear una tarea. por = quién la pide (para el registro); soloPrueba = el robot. */
-function escPedir_(b, por, soloPrueba) {
+/* Crear una tarea. por = quién la pide (para el registro); soloPrueba = el robot; para = el correo de a quién contestar (solo ncHerr_). */
+function escPedir_(b, por, soloPrueba, para) {
   b = b || {};
   var modo = String(b.modo || 'prueba');
-  if (soloPrueba && modo !== 'prueba' && modo !== 'navegar') return { ok: false, error: 'Desde aquí solo se piden tareas «prueba» (Dry-run) o «navegar» (solo mira). «actuar» la pide Juan desde su app.' };
+  if (soloPrueba && modo !== 'prueba' && modo !== 'navegar') return { ok: false, error: 'Desde aquí solo se piden tareas «prueba» (Dry-run). «actuar» la pide Juan desde su app.' };   // «navegar» solo mira
   var rev = escRevisar_(b.texto, modo, b.aprobada === true && !soloPrueba);
   if (rev.error) return { ok: false, error: rev.error, necesita_si: !!rev.necesita_si, riesgo: rev.riesgo || '' };
-  var url = '';
-  if (modo === 'navegar') { var nu = navCasaUrl_(b.url); if (nu.error) return { ok: false, error: nu.error }; url = nu.url; }
+  var url = modo === 'navegar' && ncUrl_(b.url); if (url === '') return { error: 'No abro esa dirección.' };   // solo https seguro (navegadorcasa.js)
   var apagada = !escEncendido_();
   return escConCandado_(function (cola) {
     if (cola.filter(function (t) { return t.estado === 'pendiente'; }).length >= ESC_MAX_PENDIENTES_) return { ok: false, error: 'Ya hay ' + ESC_MAX_PENDIENTES_ + ' tareas esperando a la Mac.' };
     var ahora = Date.now();
     var t = { id: 'e' + ahora.toString(36) + Math.floor(Math.random() * 1296).toString(36), texto: String(b.texto).trim(), modo: modo, estado: 'pendiente', creada: ahora, por: String(por || '').slice(0, 60), intentos: 0 };
     if (rev.riesgo && modo === 'actuar') { t.riesgo = rev.riesgo; t.aprobada_t = ahora; }
-    if (modo === 'navegar') { t.url = url; if (b.para && b.para.email) t.para = { email: String(b.para.email).slice(0, 120), canal: String(b.para.canal || 'hub').slice(0, 20) }; }   // a quién se le contesta (navCasaCerrar_)
+    if (url) { t.url = url; t.para = para; }   // a quién se le contesta (ncCerrar_): nunca sale del cuerpo del pedido
     cola.unshift(t);
     return { ok: true, tarea: escPublica_(t), aviso: apagada ? 'La cola está apagada (ESCRITORIO_ENCENDIDO): la tarea espera hasta que la enciendas o vence en 30 min.' : '' };
   });
@@ -138,7 +137,7 @@ function escPedir_(b, por, soloPrueba) {
 /* Lo que se muestra de una tarea (sin nada de la Mac que no haga falta). */
 function escPublica_(t) {
   var o = { id: t.id, texto: t.texto, modo: t.modo, estado: t.estado, creada: t.creada, por: t.por };
-  ['riesgo', 'url', 'mac', 'resumen', 'salida', 'ok', 'fin_t'].forEach(function (k) { if (t[k] != null && t[k] !== '') o[k] = t[k]; });
+  ['riesgo', 'mac', 'resumen', 'salida', 'ok', 'fin_t'].forEach(function (k) { if (t[k] != null && t[k] !== '') o[k] = t[k]; });
   return o;
 }
 
@@ -179,23 +178,22 @@ function escTomar_(mac) {
     if (!libres.length) return { ok: true, tarea: null, espera: 20 };
     var t = libres[0];
     t.estado = 'tomada'; t.mac = mac; t.tomada_t = Date.now(); t.intentos = (t.intentos || 0) + 1;
-    return { ok: true, tarea: t.modo === 'navegar' ? { id: t.id, texto: t.texto, modo: t.modo, url: t.url } : { id: t.id, texto: t.texto, modo: t.modo } };
+    return { ok: true, tarea: { id: t.id, texto: t.texto, modo: t.modo, url: t.url } };   // url solo en «navegar» (sin ella, JSON la quita)
   });
 }
 function escEntregar_(mac, b) {
-  var hecha = null;
-  var r = escConCandado_(function (cola) {
+  var h, r = escConCandado_(function (cola) {
     var t = cola.filter(function (x) { return x.id === String(b.id || ''); })[0];
     if (!t) return { ok: false, error: 'Esa tarea ya no está en la cola (venció o se borró).' };
     if (t.estado !== 'tomada' || t.mac !== mac) return { ok: false, error: 'Esa tarea no es de esta Mac ahora (la tomó otra o ya venció).' };
     t.estado = b.ok === true ? 'hecha' : 'fallo'; t.ok = b.ok === true; t.fin_t = Date.now();
     t.resumen = escTachar_(String(b.resumen || '')).slice(0, 300);
     t.salida = escTachar_(b.salida);
-    if (t.modo === 'navegar') { t.avisado = true; hecha = JSON.parse(JSON.stringify(t)); }   // contestada aquí: navCasaRevisar_ no la repite
+    if (t.para) h = t;
     return { ok: true };
   });
   /* Fuera del candado: lo del Navegador de la casa vuelve a la conversación donde se pidió (navegadorcasa.js) */
-  if (hecha && r && r.ok && typeof navCasaCerrar_ === 'function') { try { navCasaCerrar_(hecha); } catch (e) { console.error('navCasaCerrar_: ' + e); } }
+  if (h) try { ncCerrar_(h); } catch (e) { console.error('ncCerrar_: ' + e); }
   return r;
 }
 

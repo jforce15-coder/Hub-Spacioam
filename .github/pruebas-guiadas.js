@@ -224,6 +224,16 @@ API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: 'A' });
 em = API('empezar', { id: EF });
 ok(em.prueba.anotaciones.notas.length === 3 && em.prueba.anotaciones.eleccion.menu.k === 'A', '9 · al volver a la prueba trae sus notas y la elección');
 ok(R('microAjustesJson_(microFilasTodas_().filter(function (m) { return m.id === "' + EF + '"; })[0].ajustes)').indexOf('"tipo":"eleccion"') >= 0, '9 · el ajuste guardado conserva tipo, grupo y opción');
+/* 10 · Descartar con su motivo. Decisión 208 (docs/decisiones/208-descartar-una-prueba-con-su-motivo.md) */
+ok(API('nota', { proyecto_id: EF, descarta: 1 }).ok === false && API('nota', { proyecto_id: EF, descarta: 1, foto: 'eHg=', foto_mime: 'image/jpeg' }).ok === false && API('empezar', { id: EF }).ok, '10 · sin motivo (o solo con una foto) no se descarta');
+const de10 = API('nota', { proyecto_id: EF, descarta: 1, texto: 'Ya no hace falta', cid: 'nvd1' }), m10 = () => R('microFilasTodas_().filter(function (m) { return m.id === "' + EF + '"; })[0]');
+ok(de10.ok && API('nota', { proyecto_id: EF, descarta: 1, texto: 'Ya no hace falta', cid: 'nvd1' }).repetida, '10 · con su motivo sí, y un reintento no lo guarda dos veces');
+ok(m10().quien_espera === 'sesión' && /Juan descartó la prueba\. Su motivo: «Ya no hace falta»/.test(m10().que_falta), '10 · la sesión recibe el motivo');
+ok(!R('pruebaTarjetas_({ email: "juan@x" })').lista.some(x => x.proyecto_id === EF) && !API('empezar', { id: EF }).ok, '10 · sale de Pendientes y ya no se empieza');
+{ const t0 = Date.now(); while (Date.now() - t0 < 1100); }
+ctx.pruebaTranscribir_ = () => ''; ctx.DriveApp.getFileById = () => ({ getBlob: () => null });
+ok(R('pruebaDescartada_([{ ts: 5, descarta: true }], 6)') === false && R('pruebaDescartada_([{ ts: 7, descarta: true }], 6)') === true && R('pruebaDescartada_([{ ts: 7 }], 6)') === false, '10 · si la prueba cambia después, vuelve; una nota normal no descarta');
+ok(API('nota', { proyecto_id: EF, descarta: 1, audio: 'eHg=', audio_mime: 'audio/mp4', transcribir: true, nota_voz: true }).ok, '10 · una nota de voz vale como motivo aunque no se entienda el texto');
 const ui = fs.readFileSync(path.join(__dirname, '..', 'js', 'sa-prueba.js'), 'utf8'), ini = fs.readFileSync(path.join(__dirname, '..', 'alma', 'inicio.html'), 'utf8');
 ok(/function pintarChat\(\)/.test(ui) && /function pintarOpciones\(gr\)/.test(ui) && /m\.que === "elegir"/.test(ui) && /api\.nota\(/.test(ui) && /api\.elegir\(/.test(ui), '9 · la pantalla trae la barra de chat, las opciones y oye la opción que se toca dentro del banco');
 ok(/nota: ALMA\.pruebaNota/.test(ini) && /elegir: ALMA\.pruebaElegir/.test(ini) && /pruebaNota/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'alma-client.js'), 'utf8')), '9 · inicio.html le pasa nota y elegir a la prueba');

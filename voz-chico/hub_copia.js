@@ -253,7 +253,9 @@ function fluidaDias_(hoy, n) {
   var out = [];
   for (var i = 0; i < (n || FLUIDA_DIAS_N_); i++) {
     var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + i));
-    out.push((i === 0 ? 'hoy ' : i === 1 ? 'mañana ' : '') + FLUIDA_DIA_NOMBRE_[d.getUTCDay()] + ' ' + d.getUTCDate() + ' de ' + FLUIDA_MES_NOMBRE_[d.getUTCMonth()]);
+    /* Hoy y mañana, en letras (fechahablada.js; guardia 25-dic-2026, #2232: con «25» la voz dijo «quince»). */
+    var hab = i < 2 && typeof fechaHablada_ == 'function' ? fechaHablada_(d.toISOString().slice(0, 10), { sinAnio: i }) : '';
+    out.push((i === 0 ? 'hoy ' : i === 1 ? 'mañana ' : '') + (hab || FLUIDA_DIA_NOMBRE_[d.getUTCDay()] + ' ' + d.getUTCDate() + ' de ' + FLUIDA_MES_NOMBRE_[d.getUTCMonth()]));
   }
   return 'LOS PRÓXIMOS DÍAS: ' + out.join(', ') + '.';
 }

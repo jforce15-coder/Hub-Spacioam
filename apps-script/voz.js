@@ -946,6 +946,9 @@ function vozInicio_(b) {
   }
   /* El encargo se lee una sola vez por llamada: aquí (vozLookup_ ya no lo lee con _sinEncargo). */
   if (sigue('encargo')) try { var encI = mide('encargo', function () { return encargoAbierto_(tel); }); if (encI) { ficha += '\n\nENCARGO PENDIENTE PARA ESTA LLAMADA: ' + encargoInstruccion_(encI); saludo = '¡Hola' + (r.caller_name ? ' ' + r.caller_name : '') + '! Te saluda Alma, de Spacio A eme… Gracias por llamar.'; } } catch (e) {}
+  /* La fecha de hoy, en letras, en toda ficha (fechahablada.js; guardia 25-dic-2026, #2232): la de Juan y el equipo no traía
+     fecha y la voz dijo «viernes quince de diciembre» el 25. Va al final: es lo que cambia cada día. */
+  try { var hoyF = fechaHoyLinea_(); if (hoyF) ficha += '\n\n' + hoyF; } catch (e) {}
   /* Marca del principal (vozproteccion.js): el código solo si el Hub, por el número, sabe que es el administrador principal. */
   var admM = null; if (tipo === 'juan' || tipo === 'equipo') { try { admM = adminPorTel_(tel) || (tipo === 'juan' ? adminsOp_().filter(function (a) { return a.principal; })[0] : null); } catch (e) {} }
   var out = { type: 'conversation_initiation_client_data', dynamic_variables: { quien_llama: ficha, marca_principal: vozMarcaPara_(admM) }, _tipo: tipo };

@@ -4250,9 +4250,9 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
    ALMA_LOG de cada cambio para saber quién apagó o cambió qué y cuándo. */
 function hubSetControl_(valores) {
   repararControl_();
-  /* Con candado: leer-buscar-escribir sin él duplicaba la clave si dos cambios llegaban juntos. */
+  /* Con candado si está libre (dos cambios juntos duplicaban la clave). Apagar a Alma NUNCA depende de él: la cola de huéspedes lo tiene más de 10 s. */
   const cambios = [];
-  const soltar = candadoTomar_(10000); if (!soltar) return { ok: false, error: 'ocupado: intenta de nuevo' };
+  const soltar = candadoTomar_(3000) || function () {};
   try {
   const sh = hoja_(CFG.TAB_CONTROL);
   const filas = sh.getRange(1, 1, sh.getLastRow(), 2).getValues();
@@ -4292,7 +4292,6 @@ function hubSetPrompt_(clave, prompt, nota, meta) {
     console.error('hubSetPrompt_ ' + clave + ': pierde más de la mitad (' + antes.length + ' → ' + String(prompt).trim().length + '), no se guardó');
     return { ok: false, error: 'El prompt ' + clave + ' perdería más de la mitad de su texto (' + antes.length + ' → ' + String(prompt).trim().length + ' caracteres). No lo guardé: revisa que el cambio venga sobre el prompt completo.' };
   }
-  if (meta && Array.isArray(meta.cambios) && meta.cambios.length) regMejora_({ por: meta.por, origen: meta.origen || 'hub', tipo: 'prompt', clave: clave, resumen: nota, cambios: meta.cambios, pedido: meta.pedido });
   /* Con candado: dos llamadas a la vez (setPrompt, auto mejora, editar/borrar mejora) duplicaban la clave o pisaban las notas. */
   const soltar = candadoTomar_(10000); if (!soltar) return { ok: false, error: 'ocupado: intenta de nuevo' };
   try {
@@ -4300,11 +4299,14 @@ function hubSetPrompt_(clave, prompt, nota, meta) {
     const claves = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => String(r[0]).trim().toUpperCase());
     const i = claves.indexOf(clave);
     const sello = Utilities.formatDate(new Date(), CFG.TZ, 'dd MMM yyyy HH:mm') + ' · ' + String(nota || 'mejora desde el hub');
-    if (i === -1) { sh.appendRow([clave, prompt, sello]); PROMPTS_ = null; return { ok: true }; }
-    const notasPrev = String(sh.getRange(i + 1, 3).getValue() || '');
-    sh.getRange(i + 1, 2).setValue(prompt);
-    sh.getRange(i + 1, 3).setValue((notasPrev ? notasPrev + '\n' : '') + sello);
+    if (i === -1) sh.appendRow([clave, prompt, sello]);
+    else {
+      const notasPrev = String(sh.getRange(i + 1, 3).getValue() || '');
+      sh.getRange(i + 1, 2).setValue(prompt);
+      sh.getRange(i + 1, 3).setValue((notasPrev ? notasPrev + '\n' : '') + sello);
+    }
     PROMPTS_ = null;
+    if (meta && Array.isArray(meta.cambios) && meta.cambios.length) regMejora_({ por: meta.por, origen: meta.origen || 'hub', tipo: 'prompt', clave: clave, resumen: nota, cambios: meta.cambios, pedido: meta.pedido });   // después de guardar: el historial nunca cuenta una mejora que no se aplicó
     return { ok: true };
   } finally { soltar(); }
 }

@@ -44,10 +44,10 @@ function vozIdGuardar_(ses, body) {
   if (!v) return { ok: false, error: 'veredicto' };
   var c = CacheService.getScriptCache(), k = vozIdClave_(adm.email);
   if (v.estado === 'borrada') { c.remove(k); c.remove(k + '_otra'); return { ok: true, borrada: true }; }
+  if (v.estado === 'otra') c.put(k + '_otra', JSON.stringify(v), 600);   // el segundo plano mira el último «otra» aunque después hable Juan, o aunque llegue tarde
   /* Un reintento viejo no pisa uno nuevo: manda el orden de la app (su hora al juzgar). */
   try { var antes = JSON.parse(c.get(k) || 'null'); if (antes && v.orden && antes.orden && v.orden < antes.orden) return { ok: true, viejo: true }; } catch (e) {}
   c.put(k, JSON.stringify(v), 600);
-  if (v.estado === 'otra') c.put(k + '_otra', JSON.stringify(v), 600);   // el segundo plano mira el último «otra» aunque después hable Juan
   return { ok: true, estado: v.estado };
 }
 

@@ -46,6 +46,8 @@ ok(/mañana es viernes primero de enero\./.test(R('fechaHoyLinea_()')), '2 · el
 const d = R('fluidaDias_("2026-12-25")');
 ok(/^LOS PRÓXIMOS DÍAS: hoy viernes veinticinco de diciembre de dos mil veintiséis, mañana sábado veintiséis de diciembre, domingo 27 de diciembre,/.test(d) && /jueves 14 de enero\.$/.test(d),
   '3 · los próximos días: hoy y mañana en letras, los demás como siempre (21 días)');
+ok(/^LOS PRÓXIMOS DÍAS: hoy jueves treinta y uno de diciembre de dos mil veintiséis, mañana viernes primero de enero, sábado 2 de enero,/.test(R('fluidaDias_("2026-12-31")')),
+  '3 · el 31-dic: mañana es «viernes primero de enero» y sigue el año nuevo');
 
 // 4
 const voz = leer('voz.js'), ini = (voz.match(/function vozInicio_\([\s\S]*?\n\}/) || [''])[0];

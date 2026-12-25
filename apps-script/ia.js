@@ -503,7 +503,7 @@ function iaALaCola_(adm, ctx, msgs, est) {
   ctx.sinCerebro = 'nada';
   if (IA_COLA_ACTUAL_ || !IA_ULTIMO_ || IA_ULTIMO_.peldano !== 3) return IA_NO_PUDE_;
   if (AGENTE_PERMITIDAS_) return IA_SIN_CEREBRO_LLENA_;   // un turno con herramientas limitadas: la cola corre con todas
-  var canal = AGENTE_CANAL_, fondo = !!ENVIO_FONDO_, voz = !!VOZID_FONDO_VOZ_ || !!VOZID_CANALES_[canal];
+  var canal = AGENTE_CANAL_, fondo = !!ENVIO_FONDO_, voz = vozIdMarca_(adm, canal);
   var dicho = !fondo && canal !== 'llamada' && ENVIO_TURNO_ ? ENVIO_TURNO_ : AGENTE_TEXTO_;   // en la voz, el pedido que armó ella
   var suyo = !fondo && canal !== 'segundo_plano' && canal !== PARA_ALMA_CANAL_, otro = function (x) { return envioSinMarca_(x.pedido) !== envioSinMarca_(AGENTE_TEXTO_); };   // Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
   var medias = suyo && iaColaEsperan_(adm.email).some(otro), espera = medias || suyo && iaColaLeer_().some(function (x) { return x.email === adm.email && otro(x); });
@@ -527,7 +527,7 @@ function iaRetomaGuardar_(adm, ctx, msgs, est) {
     if (PropertiesService.getScriptProperties().getProperty('IA_RETOMA') === '0') return false;
     var ahora = Date.now(), lim = iaLimiteActivo_(), antes = ctx.retoma || {}, desde = antes.desde || ahora;
     if ((lim && lim.vuelve && lim.vuelve - ahora >= IA_RETOMA_MS_) || ahora - desde >= IA_RETOMA_MS_) return false;
-    var canal = AGENTE_CANAL_, voz = !!VOZID_FONDO_VOZ_ || !!VOZID_CANALES_[canal];
+    var canal = AGENTE_CANAL_, voz = vozIdMarca_(adm, canal);
     if (voz && vozIdUltimaOtra_(adm)) return false;   // pudo pedirlo otra voz. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
     var pedido = iaPedidoMarcas_(AGENTE_TEXTO_ || AGENTE_PEDIDO_), orb = antes.orb || orbitaId_();   // otra caída: el mismo pedido en curso, con lo que se le haya sumado
     var id = seguirEstadoGuardar_({ email: adm.email, system: est.system, msgs: msgs, herr: est.herr, hechas: ctx.hechas || [], ui: ctx.ui || null, privado: !!ctx.privado, app: !!AGENTE_APP_, voz: voz, conf: !!AGENTE_CONF_, conv: AGENTE_CONV_ || '',
@@ -664,7 +664,7 @@ function iaColaPoner_(adm, pedido, canal, extra) {
     }
     if (!cola.some(igual))
       cola.push({ id: 'ic' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), email: adm.email, pedido: pedido, canal: String(canal || ''), t: Date.now(), vuelve: iaColaVuelve_() || undefined,
-        juan: extra.juan === undefined || extra.juan === pedido ? undefined : String(extra.juan), voz: extra.voz ? 1 : undefined, privado: extra.privado ? 1 : undefined, sg: extra.sg || undefined, orb: extra.orb || undefined, dicho: extra.dicho ? String(extra.dicho).slice(0, 700) : undefined });
+        juan: extra.juan === undefined || extra.juan === pedido ? undefined : String(extra.juan), voz: extra.voz === 'cortada' ? 'cortada' : extra.voz ? 1 : undefined, privado: extra.privado ? 1 : undefined, sg: extra.sg || undefined, orb: extra.orb || undefined, dicho: extra.dicho ? String(extra.dicho).slice(0, 700) : undefined });
     var txt = JSON.stringify(cola);
     if (cola.length > IA_COLA_MAX_ || unescape(encodeURIComponent(txt)).length > IA_COLA_BYTES_) { console.error('iaColaPoner_: la cola está llena (' + cola.length + ')'); return false; }   // una propiedad llega a 9 KB
     p.setProperty('IA_COLA', txt);
@@ -741,7 +741,7 @@ function iaColaRetomar() {
     var r, tIni = Date.now(), viejo = tIni > iaColaVence_(it), tarde = tIni - it.t > IA_COLA_HORAS_ * 3600000;
     SP_SALIDA_ = {};
     AGENTE_CANAL_ = 'segundo_plano'; AGENTE_TEXTO_ = it.pedido; AGENTE_PEDIDO_ = it.pedido;
-    IA_COLA_ACTUAL_ = 'lee'; envioFondoPoner_([tarde ? '' : it.juan !== undefined ? it.juan : it.pedido], tarde); if (it.voz) VOZID_FONDO_VOZ_ = true;   // vacío = no hay sí; la guardia de envíos, con sus palabras de ese pedido (envioconfirma.js)
+    IA_COLA_ACTUAL_ = 'lee'; envioFondoPoner_([tarde ? '' : it.juan !== undefined ? it.juan : it.pedido], tarde); if (it.voz) VOZID_FONDO_VOZ_ = it.voz === 'cortada' ? it.voz : true;   // vacío = no hay sí; la guardia de envíos, con sus palabras de ese pedido (envioconfirma.js)
     if (!tarde && typeof seguirDijoOtra_ === 'function') SEGUIR_MIRA_ = { adm: adm, o: { pedido: it.pedido, t_guardado: it.t } };
     if (!tarde && typeof seguirDijoOtra_ === 'function' && seguirDijoOtra_(adm, SEGUIR_MIRA_.o)) ENVIO_TARDE_ = ENVIO_POR_DIJO_;   // escribió algo más después de pedirlo, o no se pudo leer su chat (retomar.js). Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
     try {

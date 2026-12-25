@@ -235,6 +235,9 @@ jobs:
         # 16-nov-2026: Juan pidió que el tablero sea un snapshot que se entienda de un vistazo, no cuadros con un número.
         run: node .github/snapshot.js apps-script
 
+      - name: Botón Record único - una sola pieza redonda (círculos y píldora completa) con su LED, que se mueve con la voz con la gelatina de la roca; nadie dibuja otro micrófono (dobles)
+        # Decisión 159: Juan eligió el banco A · Consola y lo quiso redondo, igual en todas las pantallas (js/sa-record.js).
+        run: node .github/record-unico.js
       - name: Bento vivo del iPad y la computadora, la roca de siempre, subtítulos legibles y siempre 1 imagen y 1 GIF (dobles)
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js

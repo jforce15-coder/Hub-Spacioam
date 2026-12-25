@@ -101,7 +101,7 @@
     ".sap.full .sap-esc{position:fixed;inset:0;z-index:6;height:auto;min-height:0;background:#141312;padding:calc(60px + env(safe-area-inset-top,0px)) 6px calc(6px + env(safe-area-inset-bottom,0px))}",
     ".sap.full .sap-grande,.sap-fbar{display:none}.sap.full .sap-fbar{position:fixed;z-index:7;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;align-items:center;gap:8px}",
     ".sap-fbar button{flex:none;min-height:44px;min-width:44px;border:0;border-radius:999px;padding:0 14px;background:#FAF8F6;color:#23211F;font:600 13px Montserrat,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px}",
-    ".sap-fbar .sap-mic{padding:0}.sap-fbar .sap-mic.on{background:#E9826A;color:#fff}.sap-fbar .z{flex:none;min-width:44px;text-align:center;color:#EDEAE6;font:600 12px Montserrat,system-ui,sans-serif}.sap-fbar small{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#BDB6AF;font:500 11.5px Montserrat,system-ui,sans-serif}",
+    ".sap-fbar .sap-mic{padding:0}.sap-fbar .sap-mic:not(.sar).on{background:#E9826A;color:#fff}.sap-fbar .z{flex:none;min-width:44px;text-align:center;color:#EDEAE6;font:600 12px Montserrat,system-ui,sans-serif}.sap-fbar small{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#BDB6AF;font:500 11.5px Montserrat,system-ui,sans-serif}",
     /* Abajo, estilo CapCut: la tira de herramientas y las píldoras de la elegida */
     /* Abajo, LA GOTA: las herramientas en fichas (la elegida en tinta), la pregunta en una línea y la barra de vidrio con las
        opciones: la que se ve dice su nombre dentro de la cápsula clara que viaja (SAMov.pildora: el Motion Insignia); deslizar
@@ -168,7 +168,7 @@
     ".sap-chat{display:flex;align-items:flex-end;gap:4px;background:#fff;border:1px solid #DDD8D2;border-radius:24px;padding:3px}",
     ".sap-chat textarea{flex:1;min-width:0;border:0;resize:none;font:500 16px/1.35 Montserrat,system-ui,sans-serif;padding:10px 6px 10px 12px;height:42px;max-height:96px;background:transparent;color:#3E3F3F;outline:none}.sap-chat textarea::placeholder{color:#938B8A}.sap-chat .fo+input+textarea{padding-left:4px}",
     ".sap-chat button{flex:none;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:#6F6867}",
-    ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic.on{background:#E9826A;color:#fff}",
+    ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic:not(.sar).on{background:#E9826A;color:#fff}",
     ".sap-info{font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-info p{margin:0 0 6px}.sap-info h3{margin:10px 0 4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
     ".sap-info ol{margin:4px 0 0;padding-left:20px}.sap-info li{margin:0 0 8px}.sap-info li small{display:block;color:#6F6867;font-size:12.5px}",
     /* Prueba EN LA APP (Juan, 7-dic-2026, eligió A «como Lo que pienso»): sin prototipo ni marco; velo oscuro, los pasos
@@ -274,7 +274,7 @@
     ".sap-latch.apretando .tapa{transition:transform 70ms ease-out,box-shadow 70ms ease-out}",
     ".sap-latch .ico{position:relative;width:24px;height:24px;color:rgba(110,48,0,.6)}.sap-latch .ico svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .18s ease,transform .4s var(--resorte)}",
     ".sap-latch .ico .lleno{opacity:0;transform:scale(.4) rotate(-30deg)}.sap-latch.no .ico .vacio{opacity:0;transform:scale(.4) rotate(30deg)}.sap-latch.no .ico .lleno{opacity:1;transform:none}.sap-latch.no .ico{color:var(--sobre-naranja)}",
-    ".sap.mat .sap-otra-bar .sap-chat,.sap.mat .sap-chat{border:3px solid var(--junta);background:var(--blanco)}.sap.mat .sap-chat .env{background:var(--negro)}.sap.mat .sap-chat .sap-mic.on,.sap.mat .sap-fbar .sap-mic.on{background:var(--naranja)}",
+    ".sap.mat .sap-otra-bar .sap-chat,.sap.mat .sap-chat{border:3px solid var(--junta);background:var(--blanco)}.sap.mat .sap-chat .env{background:var(--negro)}.sap.mat .sap-chat .sap-mic:not(.sar).on,.sap.mat .sap-fbar .sap-mic:not(.sar).on{background:var(--naranja)}",
     ".sap.mat .sap-tuya{background:var(--lav);color:var(--tx)}",
     /* Probar: el paso en una tarjeta de plástico blanco; «Debería» en lavanda; las respuestas en teclas */
     ".sap.mat .sap-paso{border:3px solid var(--junta);border-radius:20px;background:var(--grano,none),linear-gradient(180deg,#fff,var(--blanco-2));box-shadow:0 0 0 2px var(--labio),var(--borde)}",
@@ -327,7 +327,10 @@
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   /* El ícono del micrófono: el micrófono y, encima, el cuadrado de detener (se ve mientras graba: .sap-para). */
-  function micIco(sz) { return '<span class="sap-mi sap-mi-m">' + svg(ICO.mic, sz) + '</span><span class="sap-mi sap-mi-p">' + svg(ICO.parar, sz) + '</span>'; }
+  /* El Botón Record único (js/sa-record.js), Decisión 159 (docs/decisiones/159-boton-record-unico.md): el mismo ícono y el mismo cuerpo redondo con su LED en todas las
+     pantallas. recCls da las clases de la pieza; sin sa-record.js en la página queda el dibujo de antes. */
+  function recCls(tam) { return w.SARecord ? " " + w.SARecord.clase(tam) : ""; }
+  function micIco(sz) { if (w.SARecord) return w.SARecord.icono(sz); return '<span class="sap-mi sap-mi-m">' + svg(ICO.mic, sz) + '</span><span class="sap-mi sap-mi-p">' + svg(ICO.parar, sz) + '</span>'; }
   /* El sonido de inicio: el mismo de cuando empieza una llamada de Alma (js/alma-voz.js, alma-inicio). */
   var SONIDOS = "https://hub.spacioam.com/assets/alma/sonidos/";
   function sonido(n) { try { var a = new Audio(SONIDOS + n + ".wav"); a.volume = 0.9; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
@@ -821,9 +824,21 @@
     NV.mem[o.cid] = o;
     return nvDb().then(function (db) {
       if (db) return new Promise(function (ok) { try { var tx = db.transaction("n", "readwrite"); tx.objectStore("n").put(o); tx.oncomplete = tx.onerror = tx.onabort = function () { ok(); }; } catch (e) { ok(); } });
-    });
+    }).then(function () { nvLed(); });
   }
-  function nvBorrar(cid) { delete NV.mem[cid]; return nvDb().then(function (db) { if (db) { try { db.transaction("n", "readwrite").objectStore("n").delete(cid); } catch (e) {} } }); }
+  function nvBorrar(cid) { delete NV.mem[cid]; return nvDb().then(function (db) { if (db) { try { db.transaction("n", "readwrite").objectStore("n").delete(cid); } catch (e) {} } }).then(function () { nvLed(); }); }
+  /* El LED del Botón Record (Decisión 159): ámbar fijo mientras quede una nota guardada en el teléfono sin llegar al Hub;
+     se apaga cuando llega. El rojo de grabando manda (lo pone la clase on). */
+  function nvLed(l) {
+    /* cuenta solo las llaves (nunca lee el audio); con la lista que ya trae nvAgenda, ni eso */
+    var hay = l ? Promise.resolve(l.length) : nvDb().then(function (db) {
+      var mem = Object.keys(NV.mem).length;
+      if (!db) return mem;
+      return new Promise(function (ok) { try { var rq = db.transaction("n").objectStore("n").count(); rq.onsuccess = function () { ok(Math.max(mem, rq.result || 0)); }; rq.onerror = function () { ok(mem); }; } catch (e) { ok(mem); } });
+    });
+    return hay.then(function (n) { NV.hay = n > 0; nvLedPoner(d); }, function () {});
+  }
+  function nvLedPoner(raiz) { if (w.SARecord) Array.prototype.forEach.call(raiz.querySelectorAll("button.sap-mic.sar:not(.on)"), function (b) { w.SARecord.estado(b, NV.hay ? "pendiente" : "quieto"); }); }
   function nvTodas() {
     var mem = function () { return Object.keys(NV.mem).map(function (k) { return NV.mem[k]; }); };
     return nvDb().then(function (db) {
@@ -867,6 +882,7 @@
     clearTimeout(NV.timer);
     if (!NV.api || NV.tanda) return;
     nvTodas().then(function (l) {
+      nvLed(l.filter(function (o) { return o && o.cid; }));
       if (NV.tanda) return;
       var ya = Date.now(), prox = Infinity, toca = [];
       l.forEach(function (o) { if (!o || !o.cid || NV.yendo[o.cid]) return; if ((o.proximo || 0) <= ya) toca.push(o); else prox = Math.min(prox, o.proximo); });
@@ -1059,7 +1075,7 @@
         w.addEventListener("resize", ajustarMarco);
         return A;
       }
-      function boton(caja, cls, ico, et, fn) { var b = el("button", cls); b.type = "button"; b.setAttribute("aria-label", et); b.title = et; b.innerHTML = cls === "sap-mic" ? micIco(21) : svg(ico, 21); b.onclick = fn; caja.appendChild(b); return b; }
+      function boton(caja, cls, ico, et, fn) { var b = el("button", cls + (cls === "sap-mic" ? recCls("mediano") : "")); b.type = "button"; b.setAttribute("aria-label", et); b.title = et; b.innerHTML = cls === "sap-mic" ? micIco(21) : svg(ico, 21); b.onclick = fn; if (cls === "sap-mic" && NV.hay && !S.rec && w.SARecord) w.SARecord.estado(b, "pendiente"); caja.appendChild(b); return b; }
       function aviso(t, ms) {
         A.aviso.textContent = t || ""; clearTimeout(aviso.t);
         if (t && ms) aviso.t = setTimeout(function () { if (A.aviso.textContent === t) A.aviso.textContent = ""; }, ms);
@@ -1694,7 +1710,7 @@
           bar.appendChild(fo); bar.appendChild(inp);
         }
         var ta = el("textarea"); ta.rows = 1; ta.placeholder = op.ph; ta.setAttribute("aria-label", op.etq || op.ph); ta.value = op.valor || "";
-        var mic = el("button", "sap-mic" + (S.rec ? " on" : "") + (S.para ? " sap-para" : "")); mic.type = "button"; mic.setAttribute("aria-label", S.para ? "Terminar la nota de voz" : "Grabar una nota de voz"); mic.innerHTML = micIco(20); mic.onclick = function () { op.grabar(); };
+        var mic = el("button", "sap-mic" + recCls("chico") + (S.rec ? " on" : "") + (S.para ? " sap-para" : "")); mic.type = "button"; mic.setAttribute("aria-label", S.para ? "Terminar la nota de voz" : "Grabar una nota de voz"); mic.innerHTML = micIco(20); mic.onclick = function () { op.grabar(); }; if (NV.hay && !S.rec && w.SARecord) w.SARecord.estado(mic, "pendiente");
         var env = el("button", "env"); env.type = "button"; env.setAttribute("aria-label", "Mandar"); env.innerHTML = svg(ICO.enviar, 18); env.disabled = !ta.value.trim();
         bar.appendChild(ta); bar.appendChild(mic); bar.appendChild(env);
         var alto = function () { ta.style.height = "42px"; ta.style.height = Math.min(96, Math.max(42, ta.scrollHeight)) + "px"; };
@@ -1805,7 +1821,7 @@
         var paso = function (t) {
           if (MV !== mv || !S.rec) return;
           var nivel = 0;
-          if (an) { an.getFloatTimeDomainData(buf); var s2 = 0; for (var k = 0; k < buf.length; k++) s2 += buf[k] * buf[k]; nivel = Math.min(1, Math.sqrt(s2 / buf.length) * 6 / 2.6); }
+          if (an && w.SARecord) nivel = w.SARecord.nivel(an, buf);   // la cuenta del nivel es una sola: la del Botón Record
           if (!S.para && (nivel > MICV.voz || Date.now() - t0 > MICV.cuadro_ms)) micPara(true);
           var g = gel ? gel.paso(t, nivel) : null;
           if (g) Array.prototype.forEach.call(root.querySelectorAll(".sap-mic.on"), function (b) { b.style.scale = g.sx.toFixed(4) + " " + g.sy.toFixed(4); });

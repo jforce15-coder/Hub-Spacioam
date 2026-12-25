@@ -7,7 +7,7 @@
      de Claude (escritorio_pedir), que solo puede crear tareas «prueba» (Dry-run: Freefall piensa, no toca nada).
    · Tomar y entregar: solo la Mac, con su llave propia (ESCRITORIO_LLAVE, Ajustes › Llaves; la crea el pack 03 en el
      Llavero de la Mac). doPost { escritorioPuente: 1, llave, mac, op: tomar | entregar }. Nunca con la llave del robot.
-   · Encender: ESCRITORIO_ENCENDIDO = 1 en Ajustes › Llaves (de fábrica, apagada: la Mac todavía no existe).
+   · Encender: ESCRITORIO_ENCENDIDO = 1 en Ajustes › Diagnóstico (de fábrica, apagada: la Mac todavía no existe).
 
    Reglas que la cola no deja romper:
    · Contraseñas, códigos, llaves y tarjetas nunca van en una tarea (cuatroSecreto_, la misma regla de Los 4).
@@ -157,7 +157,10 @@ function escPuenteApi_(b) {
   try { CacheService.getScriptCache().put(ESC_LATIDO_CACHE_, JSON.stringify({ mac: mac, t: Date.now(), version: String(b.version || '').slice(0, 10) }), 21600); } catch (e) {}
   if (b.op === 'tomar') return escTomar_(mac);
   if (b.op === 'entregar') return escEntregar_(mac, b);
-  return { ok: false, error: 'op: tomar o entregar' };
+  /* Las consultas de texto para el modelo de la Mac (maclocal.js). Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
+  if (b.op === 'texto_tomar') return macTxTomar_(mac);
+  if (b.op === 'texto_entregar') return macTxEntregar_(mac, b);
+  return { ok: false, error: 'op: tomar, entregar, texto_tomar o texto_entregar' };
 }
 function escTomar_(mac) {
   if (!escEncendido_()) return { ok: false, apagado: true, error: 'La cola de escritorio está apagada (' + ESC_ENCENDIDO_PROP_ + ').' };

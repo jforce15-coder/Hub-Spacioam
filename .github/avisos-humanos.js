@@ -70,6 +70,7 @@ const CASOS = [
   ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y la API de Claude llegó a su límite de uso' }, ['límite de uso', 'platform.claude.com']],
   ['ia_limite', { desde: '22 de diciembre a las 20:26', vuelve: '31 de diciembre a las 18:00' }, ['límite de uso', 'vuelve sola el 31 de diciembre a las 18:00', '22 de diciembre', 'platform.claude.com › Settings › Limits']],
   ['ia_limite', { desde: '22 de diciembre a las 20:26', vuelve: '' }, ['no dice cuándo vuelve', 'subir el límite']],
+  ['ia_modelo_retirado', { viejo: 'claude-haiku-4-5-20251001', nuevo: 'claude-haiku-5-5' }, ['retiró un modelo', 'reemplazo', 'claude-haiku-4-5', 'claude-haiku-5-5', 'nada de tu parte']],
   ['tarjetas_pago', { tarjetas: [{ nombre: 'BAC 9876', q: '3,210.45', usd: '1,234.56', minq: '111.00', minusd: '22.00', dia: '28-ene', dias: 2 }, { nombre: 'Promerica 4321', q: '1,111.11', usd: '22.22', minq: '', minusd: '', dia: '25-ene', dias: -1 }] }, ['BAC 9876', '3,210.45', '1,234.56', '28-ene', 'venció el 25-ene']],
   ['tarjetas_error', { banco: 'BAC', error: 'no encontré los montos en el estado de cuenta' }, ['BAC', 'dos veces seguidas', 'no encontré los montos', 'correo']],
   ['resumen_isla', { franja: 'tarde', n: 3, lineas: [{ k: 'Lo que pasó', v: 'Pasaron 2 cosas; la última: «Vuelo aterrizó»' }, { k: 'Por atender', v: '1 cosa por atender' }, { k: 'Sugerencia', v: 'Música para cerrar el día' }] }, ['resumen de la tarde', '3 cosas', 'Vuelo aterrizó', 'por atender']],

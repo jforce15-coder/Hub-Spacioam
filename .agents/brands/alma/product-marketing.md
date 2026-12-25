@@ -1,7 +1,7 @@
 # Product Marketing Context · Alma
 
-**Document version:** v1
-**Last updated:** 2026-12-18
+**Document version:** v2
+**Last updated:** 2026-12-24
 
 Contexto de marca de **Alma** (la app) para la skill `/mercadeo` (`.claude/skills/mercadeo/SKILL.md`). Los títulos siguen
 la plantilla de la guía `product-marketing`; el contenido va en español. Solo datos públicos de producto. Lo que el repo
@@ -128,6 +128,20 @@ de B, todo con el sistema del inicio. Vive en el **Sistema del público** (`ds/p
 7. **La voz siempre a un toque.** La roca de Alma en el mismo lugar en cada pantalla; hablar es el atajo para todo.
 8. **Lo mismo en el mismo lugar.** Mismos botones, mismo orden, en todas las páginas. (W3C COGA, «Help users understand
    what things are and how to use them».)
+
+### Fotografía de Alma
+Alma es una marca propia, aparte de Spacio AM (Juan, 24-dic-2026: «muy al estilo Apple, Google, Tesla» mezclado con el branding de su
+fundador y el look de cine). Colección: `assets/alma/fotos/`; se usa en el banner de Los 4. Decisión 201 (docs/decisiones/201-fotos-y-banner-de-alma.md).
+- **Una sola idea por foto.** Un objeto, un lugar o un momento que se entiende en un segundo; sin utilería de más.
+- **Encuadre:** algo en primer plano, o un cuadro dentro del cuadro (una ventana, una puerta). El sujeto entra en un recorte alto y
+  en uno ancho, y el tercio de abajo queda tranquilo para el titular.
+- **Luz y color:** luz de verdad, dura pero suavizada; sombras hacia el teal, luces tibias, sombras café, verdes oliva, grano fino.
+  De día, de noche y en interior: el tono se adapta a la luz de la escena.
+- **Personas:** de espaldas, de lejos o solo sus manos; inventadas, nunca alguien real.
+- **Nunca:** marcas o letreros a la vista, texto dentro de la foto, pantallas, neón, collage, crema plana ni pose de catálogo.
+- **Con texto:** titular corto en la letra del sistema (seminegrita), una línea de apoyo y un solo botón blanco sobre un velo abajo.
+- **Para sumar una foto:** cuesta créditos, así que primero el sí de Juan. Máximo 200 KB y 1 200 px de ancho, y su ficha en
+  `js/alma-banner.js`.
 
 **Fuentes:**
 - W3C, *Making Content Usable for People with Cognitive and Learning Disabilities* (COGA): https://www.w3.org/TR/coga-usable/

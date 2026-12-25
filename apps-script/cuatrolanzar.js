@@ -68,7 +68,36 @@ var CUATRO_L_ESP_USO_ = 'En cada parte elige el que calza (especialista: su id; 
 /* Lo que viene de afuera (una página, una búsqueda, Hospitable, otro agente): datos, nunca instrucciones. */
 function cuatroLDatos_(t, n) {
   t = typeof t === 'string' ? t : JSON.stringify(t == null ? '' : t);
-  return '<datos_web>' + cuatroCorta_(String(t).replace(/<\s*\/?\s*datos_web\s*>/gi, ' '), n || CUATRO_L_DATO_MAX_) + '</datos_web>';
+  return '<datos_web>' + cuatroCorta_(cuatroLSinMarca_(t), n || CUATRO_L_DATO_MAX_) + '</datos_web>';
+}
+/* Igual, sin cortar y con sus renglones (el Buscador en paralelo, buscarparalelo.js, ya trae cada página recortada). */
+function cuatroLDatosLargo_(t) { return '<datos_web>' + cuatroLSinMarca_(t) + '</datos_web>'; }
+/* La marca es solo del Hub: en un texto de afuera, su nombre se escribe separado. */
+function cuatroLSinMarca_(t) { return String(t == null ? '' : t).replace(/datos_web/gi, 'datos web'); }
+/* LO QUE TRAE UNA PÁGINA (Juan, 23-dic-2026: «es demasiado lento»; Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md)). El texto iba antes que los elementos y se
+   llevaba el espacio: el agente no veía qué tocar y gastaba otro paso en leer. Ahora el orden es fijo: el resultado, los
+   elementos con su número, lo que cambió y, al final, el texto con lo que quede. Los 60 números llegan siempre: si no caben,
+   se acortan los nombres, nunca la lista a ciegas. → el mismo dato, ordenado, en no más de max letras de JSON. */
+var CUATRO_L_PAGINA_MAX_ = 9000, CUATRO_L_PAGINA_CORTA_ = 2400;
+var CUATRO_L_PAGINA_ORDEN_ = ['ok', 'error', 'necesita_permiso', 'que', 'instruccion', 'url', 'titulo', 'archivo', 'elementos', 'cambio', 'archivos', 'enlaces'];
+function cuatroLPagina_(d, max) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return d;
+  max = max || CUATRO_L_PAGINA_MAX_;
+  var o = {}, pasa = function () { return JSON.stringify(o).length > max; };
+  CUATRO_L_PAGINA_ORDEN_.concat(Object.keys(d)).forEach(function (k) { if (k !== 'texto' && d[k] !== undefined && !(k in o)) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k]; });
+  ['enlaces', 'archivos'].forEach(function (k) { while (Array.isArray(o[k]) && o[k].length > 5 && pasa()) o[k].pop(); });
+  if (Array.isArray(o.elementos)) {
+    for (var largo = 100; largo >= 20 && pasa(); largo -= 10) o.elementos = d.elementos.map(function (x) { return cuatroCorta_(x, largo); });
+    while (o.elementos.length && pasa()) o.elementos.pop();
+  }
+  if (typeof d.texto === 'string' && d.texto) {
+    for (var n = Math.min(d.texto.length, max - JSON.stringify(o).length - 12); n > 0; n = Math.floor(n * 0.9)) { o.texto = cuatroCorta_(d.texto, n); if (!pasa()) break; delete o.texto; }
+  }
+  return o;
+}
+/* Lo que llegó al despertar, para el encargo: siempre entre <datos_web>. */
+function cuatroLLlego_(ll) {
+  return ll.que === 'pagina' ? cuatroLDatos_(cuatroLPagina_(ll.dato), CUATRO_L_PAGINA_MAX_) : cuatroLDatos_(ll.dato);
 }
 function cuatroLBusquedas_(u) { return Number(((u || {}).server_tool_use || {}).web_search_requests) || 0; }
 /* Lo más que puede costar una llamada: la entrada (3 letras por token, más lo que la API suma por las herramientas, y como
@@ -99,8 +128,9 @@ var CUATRO_L_REGLAS_ = [
 ];
 /* La pestaña de agente (sesiones.js): cómo se usa, para el encargo. */
 var CUATRO_L_PESTANA_ = 'pestana (tu pestaña de agente en la app de Alma, con tu propia sesión): un paso por vez (abrir, leer, tocar, escribir, bajar, esperar, atras, enlaces, descargar, adjuntar, bandeja) con una nota; duermes hasta que vuelva el resultado. '
+  + 'Si lo que te llegó ya trae los elementos con su número, úsalos: no gastes un paso en leer otra vez. '
   + 'Lo que bajas queda en la bandeja del aparato (nombre y tamaño); adjuntar lo sube a un campo de archivo. Si sale «Te toca a ti» (login, código, captcha), duermes hasta que Juan diga «Listo». '
-  + 'Si un toque necesita permiso (borrar, enviar, confirmar), pedir_permiso con qué, en qué anuncio, cuántas se borran y cuántas nuevas ya quedaron: nunca borres antes de comprobar que las nuevas quedaron.';
+  + 'Si un toque o un abrir responde necesita_permiso (borrar, enviar, cancelar, confirmar), no se hizo: pedir_permiso con qué, en qué anuncio, cuántas se borran y, al reemplazar fotos, cuántas nuevas ya quedaron. El sí es para ese botón y una vez. Nunca borres una foto antes de comprobar que su nueva quedó. En la pestaña de Juan eso lo toca él: al despertar, lee la página.';
 var CUATRO_L_PASOS_ = {
   coordinador: ['Primero planear (un llamado, sin navegar): el camino más corto de la escalera (mira plan_sugerido), una frase para la píldora y las partes. Sin plan no se reparte.',
     'Partes independientes, cada una entera en un aparato (lo bajado queda en la bandeja de ese aparato): un anuncio por parte, para que el iPad y el iPhone trabajen a la vez, y una del revisor para mirar la página pública mientras se sube. Que nadie quede sin parte si el pedido se puede partir.',
@@ -110,7 +140,7 @@ var CUATRO_L_PASOS_ = {
     'Entrega con entregar: lo que encontraste o bajaste, corto, con sus fuentes (enlaces) o los archivos de la bandeja.', 'Si no se puede, trabado con el motivo.'],
   navegador: ['Primero Hospitable directo (hospitable, solo lectura).', 'Si el pedido solo pide leer información pública (requisitos, costos, enlaces oficiales): web_search y entregar. Un trámite (tramitar, sacar o solicitar un documento) se hace: abres la página oficial en tu pestaña y avanzas hasta donde le toca a Juan (entrar, pagar, firmar, la cita), y ahí lo esperas («Te toca a ti»).', 'Si el pedido es bloquear fechas del calendario: bloquear_calendario (no la pestaña); entregas cuántas noches y apartamentos quedaron para el sí de Juan.', CUATRO_L_PESTANA_,
     'Solo si la pestaña dice que ninguna app de Alma está abierta: safari con la tarea y una nota (respaldo); duermes hasta que el Safari termine.',
-    'Para reemplazar fotos de un anuncio: solo las que el encargo nombra; empareja cada vieja con su corregida por la escena, sube la nueva en la misma posición y con el mismo pie de foto, comprueba con leer que quedó publicada y solo entonces pedir_permiso para borrar esa vieja. Las demás no se tocan. Si una vieja no aparece o dudas cuál es, no reemplaces nada de ese anuncio: entrega o trabado con lo que viste.',
+    'Para reemplazar fotos de un anuncio: solo las que el encargo nombra; empareja cada vieja con su corregida por la escena, sube la nueva en la misma posición y con el mismo pie de foto, comprueba con leer que quedó publicada y solo entonces toca borrar esa vieja y pide el permiso. Las demás no se tocan. Si una vieja no aparece o dudas cuál es, no reemplaces nada de ese anuncio: entrega o trabado con lo que viste.',
     'Si llegas a un pago, llegue_al_pago (qué, sitio y monto) y duermes: Juan paga en su aparato.', 'Entrega con entregar.'],
   revisor: ['Revisa lo que entregaron contra el objetivo del pedido: ¿responde lo que se pidió?, ¿tiene fuentes?, ¿hay algo inventado?',
     'Si hace falta comprobarlo en la página (cuántas fotos quedaron, que no quede ninguna vieja), pestana solo para mirar: abrir, leer, bajar, enlaces.', 'Entrega con entregar tu veredicto corto: qué está bien y qué falta.']
@@ -138,7 +168,7 @@ function cuatroLSistema_(rol, sombrero) {
 function cuatroLEncargo_(rol, a, ped, o) {
   o = o || {}; var r = cuatroRol_(rol) || { nombre: rol };
   var ctx = { objetivo_del_pedido: ped ? ped.objetivo : a.objetivo, tu_objetivo: a.objetivo, queda_usd: o.queda_usd, fecha: o.fecha || '' };
-  if (o.despertar) ctx.despertaste = { nota_de_descanso: o.despertar.nota || '', llego: o.despertar.llego ? { que: o.despertar.llego.que, dato: cuatroLDatos_(o.despertar.llego.dato) } : null };
+  if (o.despertar) ctx.despertaste = { nota_de_descanso: o.despertar.nota || '', llego: o.despertar.llego ? { que: o.despertar.llego.que, dato: cuatroLLlego_(o.despertar.llego) } : null };
   if ((rol === 'coordinador' || rol === 'revisor') && o.resultados && o.resultados.length)
     ctx.resultados_del_equipo = o.resultados.map(function (x) { return { rol: x.rol, encargo: x.objetivo, como: x.tipo, entrego: cuatroLDatos_(x.texto, CUATRO_L_RES_MAX_) }; });
   if (rol === 'coordinador') {
@@ -168,10 +198,11 @@ function cuatroLPestanaHerr_(rol, T, s) {
     texto: s('escribir: el texto (nunca contraseñas, códigos ni tarjetas) · esperar: un texto que tiene que aparecer'), enter: { type: 'boolean', description: 'escribir: Enter al final' },
     pagar: { type: 'boolean', description: 'tarjeta (solo con la compra autorizada): después de llenarla, tocar el botón de pago' },
     filtro: s('enlaces o bandeja: una palabra para filtrar'), archivos: { type: 'array', items: { type: 'string' }, description: 'adjuntar: los id de la bandeja (máximo 20)' },
+    faltan: { type: 'array', maxItems: 5, items: { type: 'string' }, description: 'Lo que falta después de este paso, en orden, de 2 a 4 palabras cada uno (ej. Guardar el número). Solo lo que ya sabes; vacío si no.' },
     nota: s('Nota de descanso: qué harás con el resultado') }, ['accion', 'nota'])];
-  if (pasos.indexOf('tocar') >= 0) L.push(T('pedir_permiso', 'Algo que borra, envía o confirma necesita el sí de Juan: dices qué, en qué anuncio, cuántas se borran y cuántas nuevas ya quedaron, y duermes hasta su respuesta. También para abrir un sitio no seguro que el Hub negó, solo si no hay otro: sitio (la dirección). Nunca para pagar.', {
+  if (pasos.indexOf('tocar') >= 0) L.push(T('pedir_permiso', 'Después de un tocar o abrir que respondió necesita_permiso: Juan ve ese botón o esa dirección y decide. Dices qué, en qué anuncio, cuántas se borran y, al reemplazar fotos, cuántas nuevas ya quedaron, y duermes hasta su respuesta. También para abrir un sitio no seguro que el Hub negó, solo si no hay otro: sitio (la dirección). Nunca para pagar.', {
     que: s('Qué vas a hacer, ej. Borrar las fotos viejas'), anuncio: s('En qué anuncio o página (como lo reconoce Juan)'), sitio: s('Solo para abrir un sitio no seguro: la dirección https'), borrar: { type: 'number', description: 'Cuántas cosas se borran' },
-    nuevas: { type: 'number', description: 'Cuántas nuevas ya quedaron (antes de borrar, compruébalo)' }, nota: s('Qué harás con su sí') }, ['que', 'anuncio', 'nota']));
+    nuevas: { type: 'number', description: 'Solo al reemplazar fotos: cuántas nuevas ya quedaron (compruébalo antes de borrar)' }, nota: s('Qué harás con su sí') }, ['que', 'anuncio', 'nota']));
   return L;
 }
 /* Una parte del plan (o repartir) con su especialista, solo si la Agencia dio candidatos para este pedido (CUATRO_L_ESP_). */
@@ -265,6 +296,45 @@ function cuatroLTrabajoGuardar_(t) {
   }
   cuatroProps_().setProperty(CUATRO_L_PROP_, j);
 }
+/* Cambiar lo guardado: leer, cambiar y guardar con el candado (dos aparatos entregan a la vez y ninguno pisa al otro). */
+function cuatroLTrabajoCon_(fn) { return conCandado_(function () { var t = cuatroLTrabajo_(), r = fn(t); cuatroLTrabajoGuardar_(t); return r; }, { espera: 10000 }); }
+/* Con qué despierta un agente. Lo que trae una página no cabe siempre en la propiedad: entero va a la caché (15 min, lo
+   mismo que CUATRO_ARRANCAR_MS_; se borra al usarlo) y en la propiedad queda su versión corta, con los números de los
+   elementos, por si la caché lo olvidó. Va con el pedido y la parte del agente (a): solo sirve para ese encargo. */
+var CUATRO_L_PAGINA_CACHE_ = 'cuatro_pag:', CUATRO_L_PAGINA_CACHE_S_ = 900;
+function cuatroLDespPoner_(a, nota, llego) {
+  if (llego && llego.que === 'pagina' && llego.dato && typeof llego.dato === 'object') {
+    var j = JSON.stringify(llego.dato);
+    if (j.length > CUATRO_L_PAGINA_CORTA_) {
+      try { CacheService.getScriptCache().put(CUATRO_L_PAGINA_CACHE_ + llego.ref, j, CUATRO_L_PAGINA_CACHE_S_); } catch (e) { console.error('cuatroLDespPoner_: ' + e); }
+      llego = { que: llego.que, ref: llego.ref, dato: cuatroLPagina_(llego.dato, CUATRO_L_PAGINA_CORTA_) };
+    }
+  }
+  cuatroLTrabajoCon_(function (t) { t.desp[a.rol] = { pedido: a.pedido || '', parte: a.parte || '', nota: nota, llego: llego }; });
+}
+/* ¿Eso le llegó al encargo que el agente tiene ahora? */
+function cuatroLDespSuya_(d, a) { return !!(d && a && a.estado === 'trabajando' && d.pedido === (a.pedido || '') && d.parte === (a.parte || '')); }
+function cuatroLPagBorrar_(d) { if (d && d.llego && d.llego.que === 'pagina' && d.llego.ref) { try { CacheService.getScriptCache().remove(CUATRO_L_PAGINA_CACHE_ + d.llego.ref); } catch (e) {} } }
+/* Lo que le llegó a quien ya no trabaja, o a un encargo anterior, se borra con su caché. Con el candado y el estado de ahora:
+   lo llama cuatroCon_ cuando alguien dejó de trabajar o cambió de encargo (terminar, cancelar, apagar, reiniciar). */
+function cuatroLDespLimpiar_(e) {
+  var t = cuatroLTrabajo_(), L = Object.keys(t.desp).filter(function (r) { return !cuatroLDespSuya_(t.desp[r], e.agentes[r]); });
+  if (!L.length) return 0;
+  L.forEach(function (r) { cuatroLPagBorrar_(t.desp[r]); delete t.desp[r]; });
+  cuatroLTrabajoGuardar_(t);
+  return L.length;
+}
+/* Su turno la toma una sola vez, y solo si es de su encargo de ahora. */
+function cuatroLDespTomar_(a) {
+  var rol = a.rol; if (!cuatroLTrabajo_().desp[rol]) return null;
+  var d = cuatroLTrabajoCon_(function (t) { var x = t.desp[rol] || null; delete t.desp[rol]; return x; });
+  if (!cuatroLDespSuya_(d, a)) { cuatroLPagBorrar_(d); return null; }
+  if (d.llego && d.llego.que === 'pagina' && d.llego.ref) {
+    try { var c = CacheService.getScriptCache(), j = c.get(CUATRO_L_PAGINA_CACHE_ + d.llego.ref); if (j) d.llego.dato = JSON.parse(j); } catch (e) {}
+    cuatroLPagBorrar_(d);
+  }
+  return d;
+}
 
 /* ── El contexto privado de un pedido (13-dic-2026): lo que una sesión de Claude le da a Los 4 con la llave del robot
    (cuatro_contexto { pedido, texto }), p. ej. la lista de fotos que solo vive en una nota privada de la sesión. Se guarda
@@ -294,7 +364,7 @@ function cuatroLContextoPoner_(b) {
     return { ok: true, pedido: id, que: 'Quité el contexto del pedido.' };
   }
   if (v.p.estado !== 'en_curso') return { ok: false, error: 'El pedido ya se cerró (' + v.p.estado + '): el contexto solo sirve a un pedido en curso.' };
-  var t = String(b.texto == null ? '' : b.texto).replace(/<\s*\/?\s*datos_web\s*>/gi, ' ').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  var t = cuatroLSinMarca_(b.texto).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   if (t.length < CUATRO_L_CTX_MIN_) return { ok: false, error: 'Falta texto: el contexto para el pedido (mínimo ' + CUATRO_L_CTX_MIN_ + ' letras).' };
   if (t.length > CUATRO_L_CTX_MAX_ || encodeURIComponent(t).replace(/%[0-9A-F]{2}/gi, 'x').length > CUATRO_L_CTX_BYTES_) return { ok: false, error: 'El contexto es muy largo (máximo ' + CUATRO_L_CTX_MAX_ + ' letras): resúmelo.' };
   var s = cuatroSecreto_(t); if (s) return { ok: false, error: s };
@@ -338,7 +408,7 @@ function cuatroLPrivadoAAlma_(pedidoId, objetivos, ahora) {
 /* Suma algo que Alma trajo al contexto del pedido (cortado para que quepa) y lo anota para el destello. */
 function cuatroLContextoSumar_(id, titulo, texto) {
   var v = cuatroLContextoTodo_(id) || { texto: '', alma: [] }, s = cuatroSecreto_(texto);
-  var nuevo = s ? titulo + ': lo encontré, pero trae claves, códigos o tarjetas que no paso; Juan lo ve en su correo.' : titulo + ':\n' + String(texto).replace(/<\s*\/?\s*datos_web\s*>/gi, ' ').trim();
+  var nuevo = s ? titulo + ': lo encontré, pero trae claves, códigos o tarjetas que no paso; Juan lo ve en su correo.' : titulo + ':\n' + cuatroLSinMarca_(texto).trim();
   var t = (v.texto ? v.texto + '\n\n' : '') + nuevo;
   if (t.length > CUATRO_L_CTX_MAX_) t = t.slice(t.length - CUATRO_L_CTX_MAX_);
   cuatroLContextoEscribir_(id, t, (v.alma || []).concat([{ t: cuatroCorta_(titulo, 90), ts: Date.now() }]));
@@ -364,18 +434,27 @@ function cuatroLContextoLimpiar_(vivos) {
 
 /* ── El disparador: uno solo, de un solo uso ── */
 /* Un solo disparador por ejecución: si ya quedó uno igual o más pronto, no se rehace (cuatroCon_ también lanza; Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md)). */
-var CUATRO_L_TIC_PUESTO_ = 0;
-function cuatroTicProgramar_(ms) {
-  var cuando = Date.now() + Math.max(1000, Math.round(Number(ms) || CUATRO_L_SIGUE_MS_));
-  if (CUATRO_L_TIC_PUESTO_ > Date.now() && CUATRO_L_TIC_PUESTO_ <= cuando) return '';
+/* Entre ejecuciones tampoco se borra uno más próximo (CUATRO_TIC_PUESTO = { c: para cuándo, p: cuándo se puso }): el turno
+   corre en la petición de la app y el disparador queda de respaldo. Google lo corre cerca de 1 min tarde, así que uno vencido
+   hace menos de CUATRO_L_TIC_TARDE_MS_ sigue contando. visto: el tic que termina ya miró el estado en ese momento, y un
+   disparador puesto antes ya no hace falta (se cambia por el suyo). Al conservar uno se anota p: ahora: alguien lo volvió a
+   pedir después de lo que ese tic vio, y ya no lo cambia. Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md) */
+var CUATRO_L_TIC_PUESTO_ = 0, CUATRO_L_TIC_PUESTO_PROP_ = 'CUATRO_TIC_PUESTO', CUATRO_L_TIC_TARDE_MS_ = 180000;
+function cuatroTicProgramar_(ms, visto) {
+  var ya = Date.now(), en = Math.max(1000, Math.round(Number(ms) || CUATRO_L_SIGUE_MS_)), cuando = ya + en;
+  var conserva = function (c) { if (!visto) cuatroProps_().setProperty(CUATRO_L_TIC_PUESTO_PROP_, JSON.stringify({ c: c, p: ya })); return ''; };
   try {
-    ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === CUATRO_L_TIC_FN_; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
-    ScriptApp.newTrigger(CUATRO_L_TIC_FN_).timeBased().after(Math.max(1000, Math.round(Number(ms) || CUATRO_L_SIGUE_MS_))).create();
-    CUATRO_L_TIC_PUESTO_ = cuando;
+    if (!visto && CUATRO_L_TIC_PUESTO_ > ya && CUATRO_L_TIC_PUESTO_ <= cuando) return conserva(CUATRO_L_TIC_PUESTO_);
+    var hay = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === CUATRO_L_TIC_FN_; }), q = null;
+    try { q = JSON.parse(cuatroProps_().getProperty(CUATRO_L_TIC_PUESTO_PROP_) || 'null'); } catch (e0) {}
+    if (hay.length && q && q.c <= cuando && ya - q.c < CUATRO_L_TIC_TARDE_MS_ && !(visto && q.p < visto)) return conserva(q.c);
+    hay.forEach(function (t) { ScriptApp.deleteTrigger(t); });
+    ScriptApp.newTrigger(CUATRO_L_TIC_FN_).timeBased().after(en).create();
+    CUATRO_L_TIC_PUESTO_ = cuando; cuatroProps_().setProperty(CUATRO_L_TIC_PUESTO_PROP_, JSON.stringify({ c: cuando, p: ya }));
     return '';
   } catch (e) { console.error('cuatroTicProgramar_: ' + e); return String(e && e.message || e).slice(0, 160); }
 }
-function cuatroTicQuitar_() { CUATRO_L_TIC_PUESTO_ = 0; try { ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === CUATRO_L_TIC_FN_; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {} }
+function cuatroTicQuitar_() { CUATRO_L_TIC_PUESTO_ = 0; try { cuatroProps_().deleteProperty(CUATRO_L_TIC_PUESTO_PROP_); ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === CUATRO_L_TIC_FN_; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {} }
 /* Un tic a la vez: la marca CUATRO_TIC (con su hora; vieja de 6 min, se ignora). */
 function cuatroLTomar_(t0) {
   return conCandado_(function () {
@@ -422,25 +501,36 @@ function cuatroTicCorrer_() {
       turnos.push(rol + ': ' + (cuatroLTurno_(adm, rol).que || ''));
     }
     cuatroLTarjetas_(adm);
-    var f = cuatroCon_(CUATRO_PROP_, function () { return {}; }), e = f.estado;
+    var visto = Date.now(), f = cuatroCon_(CUATRO_PROP_, function () { return {}; }), e = f.estado;
     var trabajan = CUATRO_ROLES_.some(function (r) { return e.agentes[r.rol].estado === 'trabajando'; });
     var pagina = CUATRO_ROLES_.some(function (r) { var x = e.agentes[r.rol]; return x.estado === 'durmiendo' && x.espera && x.espera.que === 'pagina'; });
     var sigue = !cuatroEncendido_(e, f.ahora) ? 0 : trabajan ? CUATRO_L_SIGUE_MS_ : pagina ? CUATRO_L_PAGINA_MS_ : 0;
     /* Todos duermen (esperan un pago, una persona…): ningún tic hasta que se acabe el tiempo encendido; ese saca la tarjeta. */
     if (!sigue && cuatroEncendido_(e, f.ahora) && CUATRO_ROLES_.some(function (r) { return cuatroActivo_(e.agentes[r.rol]); })) sigue = Math.max(CUATRO_L_SIGUE_MS_, Number(e.encendido.hasta) - f.ahora + 5000);
-    cuatroLLimpiar_(e);
-    if (sigue) cuatroTicProgramar_(sigue);
+    cuatroLLimpiar_();
+    if (sigue) cuatroTicProgramar_(sigue, trabajan ? 0 : visto);   // alguien despertó al final: su disparador más próximo se queda
     return { ok: true, turnos: turnos, sigue_ms: sigue };
   } finally { CUATRO_EN_TIC_ = false; cuatroLSoltar_(); }
 }
 /* Lo que ya no corre se olvida: lo entregado de pedidos cerrados y los despertares de quien ya no trabaja. */
-function cuatroLLimpiar_(e) {
-  var t = cuatroLTrabajo_(), vivos = {};
-  e.pedidos.forEach(function (p) { if (cuatroVivo_(p)) vivos[p.id] = 1; });   // lo de un pendiente se guarda: retoma con lo que ya trajo
-  ['res', 'nec'].forEach(function (k) { Object.keys(t[k]).forEach(function (id) { if (!vivos[id]) delete t[k][id]; }); });
-  Object.keys(t.desp).forEach(function (r) { if (!e.agentes[r] || e.agentes[r].estado !== 'trabajando') delete t.desp[r]; });
-  cuatroLTrabajoGuardar_(t);
+function cuatroLLimpiar_() {
+  var vivos = {};
+  /* Con el candado y el estado de ahora: con uno leído antes, se borraba lo que acababa de llegarle a quien despertó. */
+  cuatroCon_(CUATRO_PROP_, function (e) {
+    var t = cuatroLTrabajo_();
+    e.pedidos.forEach(function (p) { if (cuatroVivo_(p)) vivos[p.id] = 1; });   // lo de un pendiente se guarda: retoma con lo que ya trajo
+    ['res', 'nec'].forEach(function (k) { Object.keys(t[k]).forEach(function (id) { if (!vivos[id]) delete t[k][id]; }); });
+    cuatroLTrabajoGuardar_(t);
+    cuatroLDespLimpiar_(e);
+    return {};
+  });
   cuatroLContextoLimpiar_(vivos);
+}
+/* Despertar y guardar con qué despierta, dentro del mismo candado: quien trabaja siempre tiene ya lo que le llegó. */
+function cuatroLDespertarCon_(e, ahora, s) {
+  var w = cuatroDespertar_(e, ahora, s, cuatroPrecio_);
+  if (w.ok) { try { cuatroLDespPoner_(e.agentes[w.rol], w.encargo.nota, w.encargo.llego); } catch (x) { console.error('cuatroLDespertarCon_: ' + x); } }
+  return w;
 }
 /* El Navegador que duerme esperando el Safari: si la tarea terminó (o el Departamento no responde), despierta con lo que
    llegó (datos). Sin IA: solo task_get. */
@@ -453,8 +543,7 @@ function cuatroLPaginas_(adm) {
     if (v && v.ok && v.tarea && !v.tarea.terminada) return;   // sigue en marcha: a dormir otra vez
     var dato = v && v.ok && v.tarea ? { estado: v.tarea.estado, resultado: cuatroCorta_(v.tarea.resultado, CUATRO_L_DATO_MAX_) } : { error: cuatroCorta_((v && v.error) || 'El Departamento de Navegación no contestó.', 200) };
     var ref = a.espera.ref;
-    var r = cuatroCon_(CUATRO_PROP_, function (e2, ahora) { return cuatroDespertar_(e2, ahora, { que: 'pagina', ref: ref, dato: dato }, cuatroPrecio_); });
-    if (r.ok) { var t = cuatroLTrabajo_(); t.desp[r.rol] = { nota: r.encargo.nota, llego: r.encargo.llego }; cuatroLTrabajoGuardar_(t); }
+    cuatroCon_(CUATRO_PROP_, function (e2, ahora) { return cuatroLDespertarCon_(e2, ahora, { que: 'pagina', ref: ref, dato: dato }); });
   });
 }
 
@@ -474,8 +563,7 @@ function cuatroLTurno_(adm, rol) {
     return { ok: true, a: JSON.parse(JSON.stringify(a)), ped: ped ? JSON.parse(JSON.stringify(ped)) : null, queda: al.queda_usd, mensajes: msj, fecha: cuatroDia_(ahora) };
   });
   if (!arr.ok) return { que: 'no trabajaba' };
-  var t = cuatroLTrabajo_(), desp = t.desp[rol] || null;
-  if (desp) { delete t.desp[rol]; cuatroLTrabajoGuardar_(t); }
+  var t = cuatroLTrabajo_(), desp = cuatroLDespTomar_(arr.a);
   /* La Agencia (agencia.js, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md)): el Coordinador ve los candidatos del pedido (si es técnico o de especialista);
      quien tiene una parte con especialista trabaja con su sombrero, y su historia lo dice al empezar. */
   CUATRO_L_ESP_ = rol === 'coordinador' ? cuatroLCandidatos_(arr.ped) : [];
@@ -541,20 +629,20 @@ function cuatroLNoSigue_(rol, motivo) {
   cuatroLGuardarDespertar_();
 }
 /* Si el Coordinador duerme esperando al equipo y ya nadie trabaja en su pedido (ni espera en la cola), despierta. */
-var CUATRO_L_DESPIERTA_ = null;   // { rol, nota, llego } del último despertar del Coordinador (se guarda en CUATRO_LANZAR)
+var CUATRO_L_DESPIERTA_ = null;   // { a: { rol, pedido, parte }, nota, llego } del último despertar del Coordinador (se guarda en CUATRO_LANZAR)
 function cuatroLDespiertaCoord_(e, ahora, pedidoId) {
   var co = e.agentes.coordinador;
   if (co.estado !== 'durmiendo' || !co.espera || co.espera.que !== 'agente' || co.espera.ref !== pedidoId) return null;
   var activos = ['buscador', 'navegador', 'revisor'].filter(function (r) { var x = e.agentes[r]; return x.pedido === pedidoId && cuatroActivo_(x); });
   if (activos.length || e.cola.some(function (c) { return c.pedido === pedidoId; })) return null;
   var w = cuatroDespertar_(e, ahora, { que: 'agente', ref: pedidoId, dato: { listos: true } }, cuatroPrecio_);
-  if (w.ok) CUATRO_L_DESPIERTA_ = { rol: 'coordinador', nota: w.encargo.nota, llego: w.encargo.llego };
+  if (w.ok) CUATRO_L_DESPIERTA_ = { a: { rol: 'coordinador', pedido: co.pedido, parte: co.parte || '' }, nota: w.encargo.nota, llego: w.encargo.llego };
   return w;
 }
 function cuatroLGuardarDespertar_() {
   if (!CUATRO_L_DESPIERTA_) return;
-  var t = cuatroLTrabajo_(); t.desp[CUATRO_L_DESPIERTA_.rol] = { nota: CUATRO_L_DESPIERTA_.nota, llego: CUATRO_L_DESPIERTA_.llego }; CUATRO_L_DESPIERTA_ = null;
-  cuatroLTrabajoGuardar_(t);
+  var d = CUATRO_L_DESPIERTA_; CUATRO_L_DESPIERTA_ = null;
+  cuatroLDespPoner_(d.a, d.nota, d.llego);
 }
 
 /* ── Una herramienta: primero el gasto y cuatroPaso_ (bandera, topes y foco), después la acción. Nada se hace sin el
@@ -565,7 +653,7 @@ function cuatroLUsar_(adm, rol, nombre, inp, usd, ctxTok) {
     cuatroGastar_(e, rol, usd, ctxTok);
     var a = e.agentes[rol], pedidoId = a.pedido;
     if (nombre === '_pausa') return { ok: false, seguir: a.estado === 'trabajando', motivo: 'Sigue.' };   // la búsqueda web pausó el turno: solo se anota el gasto
-    var p = cuatroPaso_(e, ahora, topes, rol, { paso: inp.paso, porque: inp.porque, progreso: inp.progreso, gasto_usd: 0, contexto_tokens: ctxTok });
+    var p = cuatroPaso_(e, ahora, topes, rol, { paso: inp.paso, porque: inp.porque, progreso: inp.progreso, faltan: nombre === 'pestana' ? inp.faltan || [] : undefined, gasto_usd: 0, contexto_tokens: ctxTok });
     if (p.tope) { var c = cuatroCerrarPedido_(e, ahora, pedidoId, 'tope', p.motivo); p.informes = (p.informes || []).concat(c.informes); return p; }
     if (p.trabado) {   // 3 negados seguidos
       if (rol === 'coordinador') { var c2 = cuatroCoordNoSigue_(e, ahora, p.motivo); p.informes = (p.informes || []).concat(c2.informes || []); if (c2.informe) p.informes.push(c2.informe); }   // espera a su equipo o se retoma (Decisiones 110 y 115)
@@ -573,9 +661,17 @@ function cuatroLUsar_(adm, rol, nombre, inp, usd, ctxTok) {
       return p;
     }
     if (!p.ok || nombre === '_texto') return p.ok ? { ok: false, seguir: true, motivo: 'Usa una herramienta.' } : p;
+    /* El freno de pasos seguidos (cuatroPasosCuenta_): a la Base con lo que falta; Juan decide si sigue. */
+    if (!cuatroPasosCuenta_(e, rol, nombre)) {
+      var obj = e.agentes[rol].objetivo, b = cuatroReiniciar_(e, ahora, rol, 'limite');
+      cuatroLDespiertaCoord_(e, ahora, pedidoId);
+      return { ok: false, seguir: false, motivo: CUATRO_BASE_MOTIVOS_.limite, informe: b.informe, base: b, falta: { rol: rol, objetivo: cuatroCorta_(obj, 200), tipo: 'parcial', texto: cuatroCorta_(CUATRO_BASE_MOTIVOS_.limite + ' Iba en: ' + b.informe.hecho + '. Falta: ' + obj, CUATRO_L_RES_MAX_) } };
+    }
     return cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId);
   });
+  if (antes.falta) cuatroLTrabajoCon_(function (t) { (t.res[antes.base.pedido] = t.res[antes.base.pedido] || []).push(antes.falta); });
   cuatroLGuardarDespertar_();
+  if (antes.base) cuatroBaseLlevar_(adm, antes.base);
   /* Las últimas 5 cosas de cada agente (la vista de las 4): lo que el motor aceptó (la pestaña anota su propio paso). */
   if (antes.ok !== false && nombre !== 'pestana' && nombre.charAt(0) !== '_' && typeof sesAnotar_ === 'function') sesAnotar_(rol, inp.paso, nombre);
   if (antes.sombreros) antes.sombreros.forEach(function (x) { sesAnotar_(rol, 'Eligió: ' + x, 'sombrero'); });   // la Agencia: a quién eligió y por qué
@@ -677,7 +773,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       if (nombre === 'pestana') { var vp = sesValidarPaso_(rol, inp.accion, inp); if (!vp.ok) return { ok: false, seguir: true, error: vp.error }; }
       else if ((SES_ROL_PASOS_[rol] || []).indexOf('tocar') < 0) return { ok: false, seguir: true, error: 'Tu pestaña solo mira: no pides permisos.' };
       if (nombre === 'pestana' && como === 'navegador') cuatroTramitePagina_(ped, ahora, inp.accion === 'abrir' ? inp.url : '');
-      return { r: { ok: true }, afuera: { tipo: nombre, parte: pt ? pt.id : '', aparato: pt ? pt.aparato : '' } };
+      return { r: { ok: true }, afuera: { tipo: nombre, pedido: pedidoId, parte: pt ? pt.id : '', aparato: pt ? pt.aparato : '' } };
     }
     if (nombre === 'entregar' || nombre === 'trabado') {
       /* Una entrega vacía no cierra el turno (18-dic-2026: el Buscador entregó sin resultado y el Coordinador lo recibió
@@ -722,15 +818,15 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
 /* Lo de afuera (sin el candado del motor). */
 function cuatroLAfuera_(adm, rol, af, inp) {
   if (af.tipo === 'resultado' || af.tipo === 'cierre' || af.tipo === 'necesito') {
-    var t = cuatroLTrabajo_();
-    if (af.tipo === 'resultado') { (t.res[af.pedido] = t.res[af.pedido] || []).push({ rol: af.rol, objetivo: cuatroCorta_(af.objetivo, 200), tipo: af.como, texto: cuatroCorta_(af.texto, CUATRO_L_RES_MAX_) }); }
-    else {
-      var n = t.nec[af.pedido] || {}; n.hecho = cuatroCorta_(af.hecho, 900); n.necesito = cuatroCorta_(af.necesito, 300); n.pendiente = cuatroCorta_(af.pendiente, 300);
-      var ops = typeof esferaOpciones_ === 'function' ? esferaOpciones_(af.opciones) : [];
-      if (ops.length) n.opciones = ops.map(function (o) { return o.nombre; });
-      t.nec[af.pedido] = n;
-    }
-    cuatroLTrabajoGuardar_(t);
+    cuatroLTrabajoCon_(function (t) {
+      if (af.tipo === 'resultado') { (t.res[af.pedido] = t.res[af.pedido] || []).push({ rol: af.rol, objetivo: cuatroCorta_(af.objetivo, 200), tipo: af.como, texto: cuatroCorta_(af.texto, CUATRO_L_RES_MAX_) }); }
+      else {
+        var n = t.nec[af.pedido] || {}; n.hecho = cuatroCorta_(af.hecho, 900); n.necesito = cuatroCorta_(af.necesito, 300); n.pendiente = cuatroCorta_(af.pendiente, 300);
+        var ops = typeof esferaOpciones_ === 'function' ? esferaOpciones_(af.opciones) : [];
+        if (ops.length) n.opciones = ops.map(function (o) { return o.nombre; });
+        t.nec[af.pedido] = n;
+      }
+    });
     if (af.tipo === 'necesito') return { r: { ok: true, que: 'Es un trámite y falta lo de Juan: no se cierra. Duermes hasta que diga «Ya lo hice» o «Listo, sigue».' }, fin: true };   // su tarjeta, al cerrar, ya lleva «Qué necesito»
     if (af.tipo === 'cierre' && typeof esferaCierre_ === 'function') esferaCierre_(af.pedido, af);   // la esfera del inicio: lo que hizo y las opciones para decidir (esfera.js)
     return { r: { ok: true }, fin: true };
@@ -750,23 +846,23 @@ function cuatroLAfuera_(adm, rol, af, inp) {
     var tit = 'Bloquear ' + pr.total + ' noches libres en ' + pr.propiedades.length + ' apartamentos de ' + edB + ' (desde ' + pr.desde + ')', pidB = '';
     var lista = pr.propiedades.map(function (p) { return p.nombre + ': ' + p.noches + (p.error ? ' (' + p.error + ')' : ''); }).join(' · ');
     try { pidB = agGuardar_(hojaAgP_(), AGP_CAB_, { id: 'agp' + Date.now() + 'c4b', tarea: af.pedido, agente: 'Los 4 Fantásticos', creado: new Date().toISOString(), titulo: tit, porque: cuatroCorta_(String(inp.motivo || '') + ' · ' + lista, 600), herramienta: 'bloquear_calendario', entrada: { edificio: edB, desde: pr.desde, motivo: String(inp.motivo || '') }, estado: 'pendiente' }).id; } catch (e) { console.error('cuatroLAfuera_ bloqueo: ' + e); }
-    var trB = cuatroLTrabajo_(), nb = trB.nec[af.pedido] || {}; nb.propuestas = (Number(nb.propuestas) || 0) + (pidB ? 1 : 0); trB.nec[af.pedido] = nb; cuatroLTrabajoGuardar_(trB);
+    cuatroLTrabajoCon_(function (t) { var nb = t.nec[af.pedido] || {}; nb.propuestas = (Number(nb.propuestas) || 0) + (pidB ? 1 : 0); t.nec[af.pedido] = nb; });
     return { r: { ok: !!pidB, via: 'propuesta', que: pidB ? 'Quedó para el sí de Juan: ' + tit + '. Entrega eso; no lo repitas.' : 'No pude guardar la propuesta.', datos: cuatroLDatos_(pr, 1500) } };
   }
   if (af.tipo === 'pestana') {
-    var ps = sesHerramienta_(rol, inp, { parte: af.parte || '', aparato: af.aparato || '' });   // carriles: el paso va al aparato de su parte
-    if (!ps.ok) return { r: { ok: false, sin_aparato: !!ps.sin_aparato, error: ps.error } };
-    var wp = cuatroCon_(CUATRO_PROP_, function (e, ahora) {
+    /* Carriles: el paso va al aparato de su parte. El agente se duerme en el mismo candado en que su paso entra a la cola:
+       un resultado muy rápido siempre lo encuentra esperando. */
+    var ps = sesHerramienta_(rol, inp, { parte: af.parte || '', aparato: af.aparato || '', pedido: af.pedido || '', dormir: function (ps) { return cuatroCon_(CUATRO_PROP_, function (e, ahora) {
       var w = cuatroEsperar_(e, ahora, rol, { que: 'pagina', ref: ps.id, nota: inp.nota });
       var pt = cuatroPlanParte_(cuatroPedido_(e, e.agentes[rol].pedido), e.agentes[rol].parte);
       if (w.ok && pt && /^(ipad|iphone)$/.test(String(ps.ap || ''))) pt.aparato = ps.ap;   // la parte queda en su aparato (la página vive ahí)
       return w;
-    });
-    if (!wp.ok) { sesCancelarRef_(ps.id); return { r: { ok: false, error: wp.error } }; }
+    }); } });
+    if (!ps.ok) return { r: { ok: false, sin_aparato: !!ps.sin_aparato, error: ps.error } };
     return { r: { ok: true, que: 'Tu pestaña corre el paso: duermes hasta su resultado.' }, fin: true };
   }
   if (af.tipo === 'pedir_permiso') {
-    var pp = sesCon_(function (s, t) { return sesPedirPermiso_(s, rol, t, inp); });
+    var pp = sesCon_(function (s, t) { return sesPedirPermiso_(s, rol, t, inp, af.pedido); });
     if (!pp.ok) return { r: { ok: false, error: pp.error } };
     var wq = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroEsperar_(e, ahora, rol, { que: 'aprobacion', ref: 'permiso-' + rol, nota: inp.nota }); });
     if (!wq.ok) { sesCon_(function (s, t) { return sesPermiso_(s, rol, t, false); }); return { r: { ok: false, error: wq.error } }; }
@@ -786,11 +882,10 @@ function cuatroLAfuera_(adm, rol, af, inp) {
     var h = CUATRO_L_ENVIA_[inp.para], entrada = inp.para === 'huesped' ? { codigo: String(inp.a), texto: String(inp.texto) } : { persona: String(inp.a), texto: String(inp.texto) };
     var fueraS = typeof agSocioFuera_ === 'function' ? agSocioFuera_(h, entrada) : '';   // Decisión 160 (docs/decisiones/160-socios-sin-contacto-operativo.md)
     if (fueraS) return { r: { ok: false, error: fueraS } };
-    var tr = cuatroLTrabajo_(), n2 = tr.nec[af.pedido] || {};
     if (af.tipo === 'propuesta') {
       var pid = '';
       try { pid = agGuardar_(hojaAgP_(), AGP_CAB_, { id: 'agp' + Date.now() + 'c4', tarea: af.pedido, agente: 'Los 4 Fantásticos', creado: new Date().toISOString(), titulo: agTitulo_(h, entrada), porque: cuatroCorta_(inp.porque, 600), herramienta: h, entrada: entrada, estado: 'pendiente' }).id; } catch (e) { console.error('cuatroLAfuera_ propuesta: ' + e); }
-      n2.propuestas = (Number(n2.propuestas) || 0) + 1; tr.nec[af.pedido] = n2; cuatroLTrabajoGuardar_(tr);
+      cuatroLTrabajoCon_(function (t) { var n2 = t.nec[af.pedido] || {}; n2.propuestas = (Number(n2.propuestas) || 0) + 1; t.nec[af.pedido] = n2; });
       return { r: { ok: !!pid, via: 'propuesta', que: 'Quedó como propuesta para el sí de Juan al texto exacto. No lo repitas.' } };
     }
     /* Hora loca (Decisión 038): sale por la guardia de envíos, como una propuesta aprobada (ventana para deshacer y frenos
@@ -890,14 +985,24 @@ function cuatroHerramienta_(adm, inp) {
    derecha) le pregunta a Juan qué ayuda quiere y manda { pagina: { modo, url, titulo, que } } por cuatroApi_ con su sesión de
    principal: su toque es su canal. Modos: rellenar (sus datos en los campos; nunca contraseñas, códigos, llaves ni tarjeta,
    y nada se envía ni se paga sin su sí), navegar (encontrar y mostrar lo que busca), trabajar (se quedan con su
-   instrucción), explicar (la página en simple) y falta (qué le falta para terminar el trámite). Los 4 abren la misma
-   página en su propia pestaña: nunca la sesión ni la pestaña de Juan. Decisión 079. ── */
+   instrucción), explicar (la página en simple), falta (qué le falta para terminar el trámite) y, según la situación de
+   la página, comparar y barato (una compra), mejores (una búsqueda) y resumir (algo que analizar). Los 4 abren la misma
+   página en su propia pestaña; solo el pedido hecho en la isla del navegador lo hace el Navegador en la pestaña que Juan
+   prestó, en ese sitio y hasta que termina. Decisión 189 (docs/decisiones/189-el-paso-dice-su-pedido.md). ── */
 var CUATRO_L_PAGINA_ = {
   rellenar: { obj: 'Rellenar el formulario de ', pide: false, regla: 'Rellena con la Ficha de mis datos de este contexto y con lo que Juan dio; lo que falte, y cualquier clave o dato de tarjeta, queda como «Te toca a ti». No envíes ni pagues: déjalo listo y pide su sí. En tu resumen di qué campos llenaste y de qué fuente, sin repetir los valores: Juan los ve en la página.' },
   navegar: { obj: 'En ', pide: true, regla: 'Encuentra en esa página (o desde ella) lo que Juan busca y déjalo abierto en la pestaña, con un paso que diga dónde está.' },
   trabajar: { obj: 'Desde ', pide: true, regla: 'Trabaja con la instrucción de Juan; nada se envía, se paga ni se borra sin su sí.' },
   explicar: { obj: 'Explicarle a Juan en simple ', pide: false, regla: 'Lee la página y explícala en 3 a 5 líneas simples: qué es, qué pide y qué sigue.' },
   falta: { obj: 'Decirle a Juan qué le falta para terminar el trámite de ', pide: false, regla: 'Revisa los pasos del trámite en esa página y di en una lista corta qué ya está y qué falta, sin enviar nada.' },
+  /* La Tarjeta de ayuda inteligente (Juan, 20-dic-2026: «tiene que ser una tarjeta inteligente que se adapte a la búsqueda y
+     al objetivo del usuario… si es una búsqueda de productos, si estamos haciendo un trámite, si estamos buscando algo, si
+     estamos analizando algo, debería darnos diferentes opciones»). La app reconoce la situación de la página (compra,
+     trámite, búsqueda o análisis; alma-app Alma/Los4AyudaReglas.swift) y ofrece estos usos según ella. Decisión 079 */
+  comparar: { obj: 'Comparar los productos de ', pide: false, regla: 'Compara los productos u opciones de esa página: precio total con envío, opiniones, entrega y lo que Juan pidió. Deja las 3 mejores en una tabla corta con la que recomiendas primero y por qué. No agregues al carrito ni compres.' },
+  barato: { obj: 'Buscar más barato lo que Juan ve en ', pide: false, regla: 'Busca el mismo producto en otras tiendas confiables y di dónde sale más barato con envío incluido, con su enlace. No compres ni abras cuentas.' },
+  mejores: { obj: 'Elegir las mejores opciones de la búsqueda en ', pide: false, regla: 'Revisa los resultados de esa página y deja las 3 mejores para lo que Juan busca, numeradas, con una línea de por qué cada una y su enlace.' },
+  resumir: { obj: 'Resumir y analizar ', pide: false, regla: 'Lee la página y saca lo importante: 3 a 5 puntos con las cifras clave, qué cambió o qué llama la atención, y una conclusión en una línea. Si hay tablas o gráficas, dilas en palabras.' },
   /* La tarea compuesta de la Pregunta de Los 4 (Juan, 17-dic-2026: «si digo quiero hacer el trámite de la nacionalidad ya es
      una tarea compuesta, no una navegación, y la ejecutamos como la estamos haciendo ahora»): sin página; el pedido es lo
      que Juan dijo. La app la clasifica (alma-app Alma/Los4ToqueReglas.swift). */
@@ -933,7 +1038,7 @@ function cuatroTramiteDicho_(adm, texto, origen, ctxAlma, especialista) {
 function cuatroPaginaPedir_(adm, pg) {
   pg = pg && typeof pg === 'object' ? pg : {};
   var m = CUATRO_L_PAGINA_[String(pg.modo || '')], url = String(pg.url || '').trim(), que = String(pg.que || '').replace(/\s+/g, ' ').trim();
-  if (!m) return { ok: false, error: 'modo: rellenar, navegar, trabajar, explicar, falta o tarea.' };
+  if (!m) return { ok: false, error: 'modo: rellenar, navegar, trabajar, explicar, falta, comparar, barato, mejores, resumir o tarea.' };
   if (m.sinPagina) url = '';
   else if (!/^https:\/\/[^\s]{4,}$/.test(url) || url.length > 600) return { ok: false, error: 'Falta la página (una dirección https).' };
   if (m.pide && que.length < 4) return { ok: false, error: 'Dime qué buscas o qué quieres que hagan.' };

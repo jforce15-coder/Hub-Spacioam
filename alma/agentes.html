@@ -141,14 +141,16 @@
   .msg { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: #3E3F3F; color: #FAF8F6; padding: 10px 16px; border-radius: 999px;
     font: 500 13px Montserrat, sans-serif; opacity: 0; transition: opacity .3s; pointer-events: none; max-width: calc(100% - 32px); }
   .msg.on { opacity: 1; }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
+  .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
 </head>
 <body>
 <main>
-  <header>
+  <header class="sa-fija">
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <div class="t"><h1>Tu equipo</h1><small>Alma habla · ellos trabajan</small></div>
-    <a class="redondo" href="inicio.html" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
   </header>
   <!-- «Esperan tu sí» va arriba cuando hay algo esperando: son decisiones de Juan y no se baja a buscarlas (Juan, 18-dic-2026,
        #1957). Sin nada pendiente, pintar() la manda al final en una línea. -->
@@ -164,7 +166,7 @@
 </main>
 <div class="msg" id="msg"></div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
+<script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
 <!-- Los gestos de la mano (Decisión 051): SANiveles es el contrato; el organigrama se registra ahí al montarse. -->
 <script src="../js/sa-niveles.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-gestos-reglas.js?v=2026-12-12-gestos"></script>
@@ -280,7 +282,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

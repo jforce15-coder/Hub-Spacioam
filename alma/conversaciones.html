@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/esqueleto.css">
-<link rel="stylesheet" href="../ds/chat.css?v=2026-12-22-piezas3">
+<link rel="stylesheet" href="../ds/chat.css?v=2026-12-24-al-instante">
 <!-- Conversaciones (#1102; Juan, 27-nov-2026). M = C: un buscador arriba y dos pestañas: «Ahora» (la bandeja agrupada por
      momentos de la conversación, apps-script/momentos.js) y «Por tema» (la fila de esferas con sus temas como chips y el
      hilo de ese tema con Alma, apps-script/chat.js). ?vista=todas es la vista B (R = A, «Todas las conversaciones →» del
@@ -29,7 +29,7 @@
   .izq { display: flex; flex-direction: column; min-height: 0; background: linear-gradient(180deg, #EFE6E2 0%, #FAF8F6 220px); border-right: 1px solid var(--linea); }
   .der { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--fondo); }
   .cab { display: flex; align-items: center; gap: 12px; padding: max(18px, env(safe-area-inset-top)) 16px 10px; }
-  .cab h1 { font-size: 34px; line-height: 1; margin: 0; flex: 1; min-width: 0; }
+  .cab h1 { font-size: 29px; line-height: 1; margin: 0; flex: 1; min-width: 0; }
   /* La ranura de la roca (Una sola roca, Juan 27-nov-2026: A): aquí se encaja la roca de siempre, con su menú (SANav.pagina). */
   .ranura-roca { width: 9px; height: 76px; flex: none; }   /* alto de la roca: no se encima con la búsqueda */
   .cerrar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.8); text-decoration: none; color: var(--tinta); flex: none; font-size: 18px; box-shadow: 0 6px 14px -10px rgba(70,50,40,.5); }
@@ -111,17 +111,20 @@
     .app { display: flex; flex-direction: column; }
     .izq { flex: 1; border-right: 0; }
     .der { display: none; }
-    .cab h1 { font-size: 30px; }
+    .cab h1 { font-size: clamp(22px, 7vw, 29px); }
     body.t-tema .izq .lista { display: none; }
   }
   @media (min-width: 900px) { .solo-tel { display: none !important; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  /* la casita empuja la ranura: ancha para que la roca quepa a su lado; con Alma en la isla de la app no queda hueco */
+  .sa-inicio + .ranura-roca { width: 24px; } body:has(#sa-nav-root.san-isla-app) .sa-inicio + .ranura-roca { display: none; }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <div class="app">
   <section class="izq" aria-label="Conversaciones">
-    <header class="cab"><span class="ranura-roca" data-sa-slot="tl"></span><h1 class="serif">Conversaciones</h1><a class="cerrar" id="cerrar" href="../" aria-label="Cerrar">✕</a></header>
+    <header class="cab"><a class="cerrar sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a><span class="ranura-roca" data-sa-slot="tl"></span><h1 class="serif">Conversaciones</h1></header>
     <label class="buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A8580" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="buscar" type="search" placeholder="Buscar personas, temas o mensajes" autocomplete="off" aria-label="Buscar"></label>
     <div class="seg" id="seg" role="tablist"></div>
     <div class="chips" id="chips" aria-label="Canal"></div>
@@ -136,15 +139,15 @@
 <div class="msg-flot" id="msgflot" role="status"></div>
 
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/sa-copia.js?v=2026-12-22-elegir"></script>
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
-<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
-<script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
+<script src="../js/sa-copia.js?v=2026-12-24-banner"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
+<script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
+<script src="../js/sa-compositor.js?v=2026-12-25-record"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
-<script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
+<script src="../js/sa-fotos.js?v=2026-12-24-al-instante"></script>
 <script src="../js/sa-ui.js?v=2026-12-22-limite2"></script>
 <script src="../js/sa-pasos.js?v=2026-12-22-limite2"></script>
-<script src="../js/sa-chat.js?v=2026-12-22-limite2"></script>
+<script src="../js/sa-chat.js?v=2026-12-24-al-instante"></script>
 <script>
 (function () {
   "use strict";
@@ -447,7 +450,6 @@
 
   /* ── Vida de la pantalla ── */
   $("buscar").oninput = function () { S.q = this.value.trim(); pintar(); };
-  $("cerrar").onclick = function (e) { try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} };
   window.saRefrescar = function () { return Promise.all([cargarBandeja(), cargarTemas()]); };
   /* Una sola roca (Juan, 27-nov-2026: A): la roca de siempre con su menú, en el encabezado donde estaba la piedra de adorno
      (la ranura arriba a la izquierda, data-sa-slot="tl"). Ahí no tapa los botones ni el cuadro de escribir. Un toque:

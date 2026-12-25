@@ -1,0 +1,57 @@
+# Buscador en paralelo (Juan, 23-dic-2026): «optimizar tiempo abriendo varias pestañas al mismo tiempo».
+# Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md). Lo lanza el Hub (apps-script/buscarparalelo.js) solo con un id.
+#
+# Privado: el repo y estos registros son públicos. El pedido, las direcciones y lo leído viajan directo entre el Hub y esta máquina:
+# nunca se imprimen, no van en el nombre del run y no quedan como artefacto. Solo se imprime cuántas páginas.
+# La llave con el Hub (secreto PARA_ALMA_AVISO_KEY) está solo en «Pedir» y «Entregar». «Leer», que abre páginas de otros, no la tiene:
+# lo hace encerrado en un contenedor sin red, sin permisos y sin dónde escribir (.github/buscador/caja.py), que sale a internet solo por
+# el portero. «Cerrar» comprueba que ese contenedor ya no existe; si no puede, «Entregar» no corre.
+name: Buscador en paralelo
+
+on:
+  repository_dispatch:
+    types: [buscador-paralelo]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buscador-paralelo-${{ github.event.client_payload.id }}
+  cancel-in-progress: false
+
+jobs:
+  buscar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      BQ_ID: ${{ github.event.client_payload.id }}
+      BQ_HUB: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/buscador
+          persist-credentials: false
+      - name: Preparar
+        # Antes de «Pedir»: lo que se instala, con su huella, y nunca mientras un paso tiene la llave.
+        run: python3 .github/buscador/caja.py preparar
+      - name: Pedir
+        env:
+          BQ_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
+        run: |
+          if [ -z "$BQ_LLAVE" ]; then echo "::error::Falta el secreto PARA_ALMA_AVISO_KEY."; exit 1; fi
+          if ! printf '%s' "$BQ_ID" | grep -Eq '^bq[0-9]{10,20}$'; then echo "::error::Id de pedido inválido."; exit 1; fi
+          python3 .github/buscador/buscador.py pedir
+      - name: Leer
+        run: python3 .github/buscador/caja.py leer 2> /dev/null
+      - name: Cerrar
+        id: cerrar
+        if: always()
+        run: python3 .github/buscador/caja.py cerrar 2> /dev/null
+      - name: Entregar
+        if: always() && steps.cerrar.outcome == 'success'
+        env:
+          BQ_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
+        run: python3 .github/buscador/buscador.py entregar
+      - name: Limpiar
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/bq"

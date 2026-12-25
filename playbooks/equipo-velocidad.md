@@ -54,6 +54,9 @@ al volver, y la espera que no se puede quitar, diseñada (ds/velocidad.md).
   página entera en cada vuelta; una vista nueva nace con `sessionStorage` vacío (hay que pasarle la sesión de pestaña). La transición de vuelta es un fundido neutro de 220 ms con las
   barras quietas y la roca que cae a su lugar (Juan eligió B «Quietas, cae»; Decisión 156), sobre el gancho `alma:volver-inicio`.
   Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md)
+- **Al instante** (24-dic-2026, los 4 trucos de Instagram): una función por truco, `SAFotos.fundir`, `SACopia`, `ALMA.toque` y la
+  subida privada al elegir. Ojo: un toque sobre un huésped no se guarda en el teléfono, y subir antes no es publicar antes.
+  Decisión 195 (docs/decisiones/195-al-instante.md)
 - **Un parpadeo no se tapa con setTimeout** (ESTANDARES.md): se pinta cuando los datos están o se espera el evento real.
 
 ## Cómo medir

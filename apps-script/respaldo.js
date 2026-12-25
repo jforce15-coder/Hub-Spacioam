@@ -19,7 +19,7 @@ var RSP_VALOR_SECRETO_ = /sk-ant-|sk-[A-Za-z0-9]{20}|ghp_|github_pat_|AIza[0-9A-
 /* ¿Esta propiedad se queda fuera del respaldo? (y por lo tanto, nunca se restaura) */
 function rspEsSecreta_(nombre, valor) {
   nombre = String(nombre || '');
-  if (RSP_NOMBRE_SECRETO_.test(nombre)) return true;
+  if (RSP_NOMBRE_SECRETO_.test(nombre) || /^PEDIDOS_HECHOS_/.test(nombre)) return true;   // lo segundo no es secreto: dura 30 días y restaurarlo haría repetir o negar pedidos (pedidounavez.js)
   if (typeof LLAVES_PERMITIDAS_ !== 'undefined' && LLAVES_PERMITIDAS_.some(function (l) { return l.nombre === nombre; })) return true;
   return RSP_VALOR_SECRETO_.test(String(valor == null ? '' : valor));
 }
@@ -62,6 +62,7 @@ function rspHacer_() {
 function rspSiToca_() {
   var ahora = new Date(), hoy = rspFecha_(ahora);
   if (PropertiesService.getScriptProperties().getProperty(RSP_DIA_PROP_) === hoy) return;
+  if (typeof pedidoLimpiar_ === 'function') { try { pedidoLimpiar_(Date.now()); } catch (e) { console.error('pedidoLimpiar_: ' + e); } }
   if (Number(Utilities.formatDate(ahora, RSP_ZONA_, 'H')) < RSP_HORA_) return;
   var r = rspHacer_();
   console.log('Respaldo diario: ' + r.propiedades + ' propiedades (' + r.omitidas + ' llaves fuera), ' + r.borrados + ' viejos a la papelera');

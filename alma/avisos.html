@@ -89,12 +89,16 @@
   @keyframes esq { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
   @media (prefers-reduced-motion: reduce) { .esq i { animation: none; } }
   @media (max-width: 350px) { .fila { padding: 10px 12px; } .tel { font-size: 11.5px; } .fila .sel { max-width: 56%; } }
+  .redondo[hidden] { display: none; }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
+  .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <main>
-  <div class="barra">
-    <a class="redondo" id="b-volver" href="inicio.html" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="barra sa-fija">
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
+    <a class="redondo" id="b-volver" href="avisos.html" aria-label="Volver a Notificaciones" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
     <div class="t" id="t-barra">Ajustes · Notificaciones</div>
   </div>
   <div id="cuerpo"><div class="esq" aria-label="Cargando tus notificaciones"><i class="e1"></i><i class="e2"></i></div></div>
@@ -111,7 +115,6 @@
   var AGRUPAR = [["auto", "Automático"], ["tipo", "Por tipo"], ["no", "No"]];
   var TIPOS = [], abierto = "", guardarT = {}, empujado = false;
   /* En el Hub web no hay Siri (el iPhone no anuncia notificaciones de páginas): la fila no se pinta. */
-  if (!NATIVA) $("b-volver").href = "../";
 
   function pedir(accion, extra) {
     if (window.ALMA_NOTIF) return window.ALMA_NOTIF(accion, extra || {});   // para probar la página con datos de ejemplo
@@ -136,7 +139,7 @@
 
   function pintarLista() {
     abierto = ""; $("t-barra").textContent = "Ajustes · Notificaciones";
-    $("b-volver").onclick = null;
+    $("b-volver").hidden = true;   // en la lista, solo la casita; el ‹ sale en cada tipo
     var C = $("cuerpo"); C.innerHTML = "";
     C.appendChild(el("h1", "", "Notificaciones"));
     C.appendChild(el("p", "bajada", "Elige cómo te llega cada tipo, como en WhatsApp."));
@@ -232,6 +235,7 @@
     var t = tipoDe(k); if (!t) return pintarLista();
     abierto = k; var a = t.ajuste;
     $("t-barra").textContent = "Notificaciones · " + t.nombre;
+    $("b-volver").hidden = false;
     $("b-volver").onclick = function (ev) { ev.preventDefault(); if (empujado) history.back(); else { history.replaceState(null, "", location.pathname + location.search); pintarLista(); } };
     if (location.hash !== "#" + k) { history.pushState({ k: k }, "", "#" + k); empujado = true; }
     var C = $("cuerpo"); C.innerHTML = ""; window.scrollTo(0, 0);
@@ -287,7 +291,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

@@ -104,7 +104,7 @@ function archivosInteraccion_(email, clave, desde) {
 
 /* La pantalla (alma/inicio.html y el chat de js/sa-nav.js): acción archivosOrbita { que, … }
    lista · interaccion { clave, desde } · quitar { id } (el ✕ antes de mandarlo) · usar { id } (de la carpeta otra vez a
-   la órbita; devuelve el texto para el chat) · borrar { id } (sale de la carpeta; el archivo sigue en el Drive privado) ·
+   la órbita; devuelve el texto para el chat) · quitar { id, descarta: 1 } (además bota esa subida, archOrbBotar_) · borrar { id } (sale de la carpeta; el archivo sigue en el Drive privado) ·
    correos (la fila Correos de Ordenar todo, Juan 14-dic-2026: solo números del triage y solo al principal; ctriConteo_). */
 function archivosOrbitaApi_(ses, b) {
   if (!ses || !ses.email) return { ok: false, error: 'session' };
@@ -120,9 +120,10 @@ function archivosOrbitaApi_(ses, b) {
       d.l.forEach(function (x, k) { if (x.id === id) i = k; });
       if (i < 0) return { ok: false, error: 'No encontré ese archivo.' };
       var x = d.l[i];
-      if (que === 'usar') { x.estado = 'orbita'; x.n = 0; x.t = Date.now(); delete x.tc; d.l.splice(i, 1); d.l.push(x); }
+      if (que === 'usar') { x.re = 1; x.estado = 'orbita'; x.n = 0; x.t = Date.now(); delete x.tc; d.l.splice(i, 1); d.l.push(x); }
       else d.l.splice(i, 1);
       archOrbGuardar_(ses.email, d);
+      if (que === 'quitar' && b.descarta) archOrbBotar_(ses, x);
       return que === 'usar' ? { ok: true, archivo: archOrbPublico_(x), texto: archOrbMensaje_(x) } : { ok: true };
     });
     if (!r.ok) return r; Object.assign(out, r);
@@ -132,6 +133,15 @@ function archivosOrbitaApi_(ses, b) {
   out.carpeta = d.l.filter(function (x) { return x.estado === 'carpeta'; }).sort(function (a, c) { return (c.tc || 0) - (a.tc || 0); }).map(archOrbPublico_);
   out.vueltas = ARCH_ORB_VUELTAS_;
   return out;
+}
+/* quitar con descarta: 1 (la ✕ de algo que acabas de elegir y no mandaste): también se bota esa subida del Drive privado, si es
+   tuya, de hoy, no pasó por ninguna conversación y no venía de la carpeta (x.re). Decisión 195 (docs/decisiones/195-al-instante.md) */
+function archOrbBotar_(ses, x) {
+  if (!x || !x.drive_id || x.n || x.re) return;
+  try {
+    var car = almaArchCarpeta_().getId(), de = String(ses.email);
+    if (!subidaBotar_(x.drive_id, car, 'Subido al chat de Alma por ' + de + ' · ').ok) subidaBotar_(x.drive_id, car, 'Foto del chat de Alma de ' + de + ' · ');
+  } catch (e) { console.error('archOrbBotar_: ' + e); }
 }
 /* Volver a usar un archivo de la carpeta: lo que le llega a Alma con el próximo mensaje. */
 function archOrbMensaje_(x) {

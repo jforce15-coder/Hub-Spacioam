@@ -415,7 +415,22 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   ok((pag.match(/Claudio: " \+ u/g) || []).length === 2 && /Claudio tiene /.test(pag) && !/>Lugar '/.test(pag), 'Decisión 155 · la página dice de quién son los lugares y junta los libres en una línea');
   ok(/data-sa-slot="tr"/.test(pag) && /SANav\.pagina\(\{ posFija: "tr", libre: false \}\)/.test(pag) && /D\.espera/.test(pag), 'Decisión 155 · la roca vive en su ranura del encabezado (nunca sobre una tarjeta) y la página pinta por qué se espera');
   ok(/data-g="' \+ g/.test(pag) && /pruebaElegir/.test(pag) && /pendienteResponder/.test(pag) && /pendienteResolver/.test(pag), 'Decisión 143 · filtros que filtran y la decisión ahí mismo (los caminos de Pruebas y Pendientes)');
-  ok(/AlmaIsla\.estado/.test(isla) && /quitar_en/.test(isla) && !/PROGRESO_QUEDA|3600000/.test(isla), 'la isla rota con AlmaIsla.estado y solo compara quitar_en (la hora la decide el Hub)');
+  ok(/w\.AlmaIsla : null/.test(isla) && /I\.estado\(\{ id: ID, avance:/.test(isla) && /quitar_en/.test(isla) && !/PROGRESO_QUEDA|3600000/.test(isla), 'la isla recibe el avance por AlmaIsla.estado (sin texto: lo cuentan Los 4) y solo compara quitar_en (la hora la decide el Hub)');
+  /* Decisión 198: corrida de verdad con una isla de mentira. El que se mueve solo enciende a Los 4; decidir entra; el atorado
+     y el fijado que ya llegó suman callados; al resolverse, se quita. */
+  {
+    const vm = require('vm'), dichos = [], quitados = [], w = { SASesion: { leer: () => 's' }, addEventListener() {}, location: {} };
+    let lista = [{ id: 'a', corto: 'A', etapa: { t: 'Construyendo', rol: 'buscador', tono: '' } }, { id: 'b', corto: 'B', etapa: { t: 'Espera tu decisión', frase: 'Dime cuál', rol: 'coordinador', tono: 'decision' } },
+      { id: 'c', corto: 'C', etapa: { t: 'Atorado', rol: 'revisor', tono: 'detenido' } }, { id: 'd', corto: 'D', etapa: { t: 'En tu app', rol: 'navegador', hecho: true } }];
+    w.AlmaIsla = { activa: () => true, estado: (x) => { dichos.push(x); return x.id; }, quitar: (id) => { quitados.push(id); return true; } };
+    w.fetch = () => ({ then: (f) => ({ catch: () => ({ then: (g) => g({ ok: true, fijados: lista }) }) }) });
+    vm.runInNewContext(isla, { window: w, document: { readyState: 'complete', addEventListener() {}, hidden: false }, setInterval: () => 1, clearInterval() {}, AlmaIsla: w.AlmaIsla, SASesion: w.SASesion, fetch: w.fetch, Date, Object, Array, JSON, Promise, encodeURIComponent });
+    const av = dichos.find((x) => x.avance), de = (i) => dichos.find((x) => x.id === 'progreso:' + i);
+    ok(av && !av.texto && av.avance.length === 2 && av.avance[0].rol === 'buscador' && !av.avance[0].atorado && av.avance[1].atorado, 'Decisión 198 · el avance enciende a quien lo lleva y no escribe nada en la isla');
+    ok(!de('a') && de('b') && de('b').decide && !de('b').callado && de('b').texto === 'Dime cuál' && de('c') && de('c').callado && de('d') && de('d').callado, 'Decisión 198 · decidir entra a la isla; el atorado y el que ya llegó suman callados; el que solo avanza, no');
+    lista = lista.slice(0, 1); w.ProgresoIsla.traer();
+    ok(['b', 'c', 'd'].every((i) => quitados.indexOf('progreso:' + i) >= 0), 'Decisión 198 · al resolverse, sale del número');
+  }
   const ini = fs.readFileSync(path.join(R, 'alma', 'inicio.html'), 'utf8');
   ok(/js\/progreso-isla\.js\?v=/.test(ini), 'el inicio carga la isla de los fijados');
 }

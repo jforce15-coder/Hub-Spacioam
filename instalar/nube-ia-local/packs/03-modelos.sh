@@ -5,10 +5,10 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/comun.sh"
 [ -d "$COMFY/models" ] || falla "Falta ComfyUI: corre primero el pack 02."
 
-N=$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["packs"][3]["modelos"]))' "$KIT_DIR/paquetes.json")
+N=$(de_pack 03 modelos | python3 -I -c 'import json,sys; print(len(json.load(sys.stdin)))')
 for ((i = 0; i < N; i++)); do
-  nombre=$(dato "packs.3.modelos.$i.nombre"); repo=$(dato "packs.3.modelos.$i.repo"); commit=$(dato "packs.3.modelos.$i.commit")
-  ruta=$(dato "packs.3.modelos.$i.ruta"); carpeta=$(dato "packs.3.modelos.$i.carpeta"); huella=$(dato "packs.3.modelos.$i.sha256")
+  nombre=$(de_pack 03 "modelos.$i.nombre"); repo=$(de_pack 03 "modelos.$i.repo"); commit=$(de_pack 03 "modelos.$i.commit")
+  ruta=$(de_pack 03 "modelos.$i.ruta"); carpeta=$(de_pack 03 "modelos.$i.carpeta"); huella=$(de_pack 03 "modelos.$i.sha256")
   paso "$nombre"
   bajar_con_huella "https://huggingface.co/$repo/resolve/$commit/$ruta" "$COMFY/models/$carpeta/$(basename "$ruta")" "$huella"
 done

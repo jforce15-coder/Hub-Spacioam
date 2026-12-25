@@ -25,8 +25,8 @@ var SG_AVISO_ = 'Perdón, {n}, la llamada no se conectó bien y no te escucho. C
    para la versión: cambiar su texto la vuelve a grabar junto con las demás. Solo la recibe la app que la pide
    (body.conecta): una app de antes no la conoce y podría sonarla como saludo. */
 var SG_CONECTA_ = { id: 'conecta', texto: 'Sigo aquí, {n}. Cuando quieras, te escucho.' };
-/* Cómo suena cada tono (voice_settings de ElevenLabs). Voz nivelada (Juan, 27-nov-2026, «A»; la misma regla v_etiquetas de
-   playbooks/alma.json): alegre y cálida, como con un amigo, pero pareja, sin picos ni gritos. Ningún tono baja de
+/* Cómo suena cada tono (voice_settings de ElevenLabs). Voz nivelada (Juan, 27-nov-2026, «A», y neutral de base,
+   23-dic-2026; la misma regla v_etiquetas de playbooks/alma.json): serena y cálida, pareja, sin picos ni gritos. Ningún tono baja de
    stability SG_ESTABLE_MIN_ ni sube de style SG_ESTILO_MAX_, y un saludo lleva como mucho una exclamación, al saludar
    («¡Hola…!» o «¡{n}!»). Hay un check (.github/saludos-nivelados.js). */
 var SG_ESTABLE_MIN_ = 0.5, SG_ESTILO_MAX_ = 0.4;

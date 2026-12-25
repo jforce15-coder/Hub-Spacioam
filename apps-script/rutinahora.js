@@ -22,6 +22,7 @@
    Cupo: aprender() ya no llega aquí con el cupo de Google en pausa de fondo (cupo.js). */
 var RUTH_META_ = 0.6;
 var RUTH_MAX_RESP_ = 4;            // respuestas automáticas por hora (cada una llama una vez al modelo)
+var RUTH_LLAMO_ = false;           // la última llamada a rutHRedactar_ usó el modelo (un «no» recordado no gasta cupo)
 var RUTH_SEGUNDOS_ = 120;          // tope de la rutina dentro de aprender()
 var RUTH_TIPOS_OK_ = { confirmacion: 1, wifi: 1, direccion: 1 };   // lo que se resuelve diciéndolo
 var RUTH_MISMA_PROP_ = { wifi: 1, direccion: 1 };                  // solo con una respuesta de la misma propiedad
@@ -49,16 +50,21 @@ function rutinaHora_(o) {
 
   /* 2. Vencidas sin humano: responder con una respuesta anterior del equipo. */
   var h = +Utilities.formatDate(new Date(ahora), CFG.TZ, 'H'), enviar = P.getProperty('RUTINA_HORA_RESPONDER') !== 'no' && h >= 7 && h < 22;
-  var fuentes = null, hechas = 0, convHechas = {};
+  var fuentes = null, hechas = 0, vistas = 0, convHechas = {};
   vivas.filter(function (f) { return f.estado === 'vencida' && RUTH_TIPOS_OK_[f.tipo || promTipo_(f.que)] && !/^(op|llamada):/.test(f.conv_id) && !promEsInterna_(f); })
     .forEach(function (f) {
-      if (hechas >= RUTH_MAX_RESP_ || Date.now() > hasta || convHechas[f.conv_id]) return;
+      if (hechas >= RUTH_MAX_RESP_ || vistas >= RUTH_MAX_RESP_ * 3 || Date.now() > hasta || convHechas[f.conv_id]) return;
       fuentes = fuentes || rutHFuentes_();
       var cand = rutHParecidas_(f, fuentes); if (!cand.length) return;
-      hechas++;
-      var r = null; try { r = rutHRedactar_(f, cand); } catch (e) { console.error('rutHRedactar_: ' + e); }
+      vistas++; RUTH_LLAMO_ = false;   // cada una lee su conversación: a lo mucho 12 por hora
+      var r = null; try { r = rutHRedactar_(f, cand, !enviar); } catch (e) { console.error('rutHRedactar_: ' + e); }
+      if (RUTH_LLAMO_ || r) hechas++;
       if (!r) return;
       if (!enviar) { out.propuestas.push({ huesped: f.huesped, propiedad: f.propiedad, que: f.que, mensaje: r.mensaje, conv: f.conv_id }); return; }
+      /* Antes de mandar sola: el revisor de la cola, con la conversación y las respuestas del equipo como fuentes. Si no aprueba, no
+         sale y la promesa sigue esperando a una persona. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
+      var rv = rutHRevisar_(f, r, cand);
+      if (!rv.ok) { out.frenadas = (out.frenadas || 0) + 1; console.warn('rutinaHora_: la revisión frenó la respuesta de ' + f.id + ': ' + (rv.sinRevision ? SIN_REVISION_ : borradorFuera_(rv.problema, false))); return; }
       var env = null; try { env = hubResponder_(f.conv_id, r.mensaje, RUTH_QUIEN_); } catch (e) { env = { ok: false, error: String(e && e.message || e) }; }
       if (!env || !env.ok) { console.warn('rutinaHora_: no salió la respuesta de ' + f.id + ': ' + (env && env.error)); return; }
       convHechas[f.conv_id] = 1; out.respondidas++; out.resueltas++;
@@ -129,8 +135,10 @@ function rutHParecidas_(f, fuentes) {
   }).filter(Boolean).sort(function (a, b) { return b.n - a.n; }).slice(0, 3).map(function (y) { return y.x; });
 }
 
-/* El modelo decide si una respuesta anterior sirve para ESTE huésped y la adapta; sin inventar datos. → {mensaje} o null. */
-function rutHRedactar_(f, cand) {
+/* El modelo decide si una respuesta anterior sirve para ESTE huésped y la adapta; sin inventar datos. → {mensaje} o null.
+   propuesta: solo se anota, no se envía (de noche o apagado). Si la promesa, la conversación y las respuestas son las mismas
+   de la hora pasada, no se vuelve a preguntar: vale su «no», y su propuesta mientras no se vaya a enviar. */
+function rutHRedactar_(f, cand, propuesta) {
   var hilo = '';
   try { var hc = hiloConv_(f.conv_id); if (hc && hc.code === 200) hilo = (hc.hilo || []).slice(-10).map(function (m) { return '[' + (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'SPACIO AM · automático' : 'SPACIO AM') + '] ' + String(m.texto || '').slice(0, 600); }).join('\n'); } catch (e) {}
   if (!hilo) return null;   // sin la conversación no se responde a ciegas
@@ -144,9 +152,31 @@ function rutHRedactar_(f, cand) {
   var usr = 'HUÉSPED: ' + (f.huesped || 'Huésped') + '\nPROPIEDAD: ' + (f.propiedad || '-') + '\nLO QUE SE LE PROMETIÓ: ' + f.que +
     '\n\nCONVERSACIÓN:\n' + hilo + '\n\nRESPUESTAS ANTERIORES DEL EQUIPO:\n' +
     cand.map(function (x, i) { return (i + 1) + '. Pregunta: ' + String(x.pregunta).slice(0, 400) + '\n   Respuesta del equipo: ' + String(x.respuesta).slice(0, 700); }).join('\n');
-  USO_REF_ = s_(f.conv_id);
+  var clave = rutHClave_(f, usr), cache = null;
+  try {
+    cache = CacheService.getScriptCache(); var ya = clave ? JSON.parse(cache.get(clave) || 'null') : null;
+    if (ya && (ya.no || propuesta)) { cache.put(clave, JSON.stringify(ya), 21600); return ya.no ? null : ya; }   // cada pasada lo renueva
+  } catch (e) {}
+  USO_REF_ = s_(f.conv_id); RUTH_LLAMO_ = true;
   var raw = String(claude_(CFG.MODELO_REDACTOR, 700, sys, usr, 0.2) || '');
-  return rutHValidar_(raw, hilo, cand);
+  var r = rutHValidar_(raw, hilo, cand);
+  if (clave && (r ? propuesta : rutHDijoNo_(raw))) { try { cache.put(clave, JSON.stringify(r || { no: 1 }), 21600); } catch (e) {} }
+  if (r) r.hilo = hilo;   // para el revisor (rutHRevisar_); no va a la caché
+  return r;
+}
+/* El revisor de la cola (revisarFuera_, Código.js) con lo que vio quien escribió: la conversación, la ficha y las respuestas del equipo. */
+function rutHRevisar_(f, r, cand) {
+  var ficha = ''; try { ficha = f.propiedad ? infoPropiedad_(f.propiedad, '') : ''; } catch (e) {}
+  /* Lo prometido (lo resumió un modelo) y las respuestas a otros huéspedes van como datos, dentro del JSON: no son reglas para el revisor. */
+  return revisarFuera_({ texto: r.mensaje, ficha: ficha, propiedad: f.propiedad, confirmada: !/^(inq|wa|ig|fb):/.test(String(f.conv_id)),
+    hilo: r.hilo + '\n[LO QUE LE PROMETIMOS, resumido] ' + f.que + '\n' + cand.map(function (x, i) { return '[RESPUESTA ANTERIOR DEL EQUIPO A OTRO HUÉSPED ' + (i + 1) + '] ' + String(x.respuesta).slice(0, 700); }).join('\n') });
+}
+function rutHClave_(f, usr) {
+  try { return 'ruth_ya_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(f.id) + '\n' + usr, Utilities.Charset.UTF_8)); } catch (e) { return ''; }
+}
+/* Solo un «no» claro se recuerda; sin respuesta, cortada o que volvía a prometer se intenta otra vez en la hora siguiente. */
+function rutHDijoNo_(raw) {
+  try { return JSON.parse(String(raw || '').match(/\{[\s\S]*\}/)[0]).responder === false; } catch (e) { return false; }
 }
 /* Del texto del modelo a un mensaje seguro (o null). Separada para probarla sin Apps Script. */
 function rutHValidar_(raw, hilo, cand) {

@@ -173,7 +173,7 @@ ok(aj.every((x) => x.o.tema === '' && x.o.seguir === true && x.nota === ''), '5 
 {
   const V = { console: { log() {}, error: (e) => errores.push(String(e)) }, JSON, Date, Math, String, Number, Object, Array, RegExp, isNaN, CFG: { TZ: 'America/Guatemala' }, FIN: {},
     CacheService: { getScriptCache: () => ({ get: (k) => cache2[k] || null, put: (k, v) => { cache2[k] = v; }, remove: (k) => { delete cache2[k]; } }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props2[k] || null, setProperty: (k, v) => { props2[k] = v; }, deleteProperty: (k) => { delete props2[k]; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props2[k] || null, setProperty: (k, v) => { props2[k] = v; }, setProperties: (o) => { Object.assign(props2, o); }, deleteProperty: (k) => { delete props2[k]; } }) },
     AG_MS_: null, AGENTE_PLAZO_: 0, AGENTE_TEXTO_: '', AGENTE_CANAL_: '', AGENTE_APP_: false, AGENTE_PERMITIDAS_: null, CONSULTA_APROBADA_: false, TEMA_ACT_: null, AGENTE_PEDIDO_: '',
     agPrep_: (n, fn) => fn(), vigResueltoAnotar_() {}, decisionDesdeChat_: () => null, epiSnap_: () => ({}), opMarcar_() {}, esAdminPrincipal_: () => true, chatNorm_: (x) => String(x || '').toLowerCase(),
     fluidaPedido_: (x) => String(x || ''), fluidaHistoria_: () => dichos, opFilas_: () => dichos, spEnCurso_: () => [], microAbiertos_: () => [], MICRO_ESTADOS_: {}, claudeSubirResponder_: () => null, temaActualId_: () => '',
@@ -185,9 +185,9 @@ ok(aj.every((x) => x.o.tema === '' && x.o.seguir === true && x.nota === ''), '5 
   /* opProcesar_ real, cortado donde sigue el agente */
   const op = sacar(COD, 'opProcesar_'), corte = op.indexOf("  let notaSoc = ''"); ok(corte > 0, '7 · opProcesar_ real');
   vm.runInContext([leer('apps-script/enviodirecto.js'), leer('apps-script/envioconfirma.js'), leer('apps-script/envioverdad.js'), leer('apps-script/turnovivo.js'), leer('apps-script/pasosresumen.js'),
-    'var RESERVA_BORRADOR_SEG_ = 3600, EQUIPO_BORRADOR_SEG_ = 3600, CONSULTA_BORRADOR_SEG_ = 3600, CLAUDE_BORR_PROP_ = "CLAUDE_BORRADOR_", CLAUDE_BORR_GUARDA_ = 8 * 86400000, CHAT_DESARROLLO_ = {};',
+    'var RESERVA_BORRADOR_SEG_ = 3600, EQUIPO_BORRADOR_SEG_ = 3600, CONSULTA_BORRADOR_SEG_ = 3600, CLAUDE_BORR_PROP_ = "CLAUDE_BORRADOR_", CLAUDE_BORR_GUARDA_ = 8 * 86400000, CHAT_DESARROLLO_ = {};', /var CLAUDE_BORR_MAX_ = [^\n]*/.exec(CHAT)[0],
     ...['reservaBorradorClave_', 'reservaBorradorPendiente_'].map((n) => sacar(leer('apps-script/enviohuesped.js'), n)), ...['equipoBorradorClave_', 'equipoBorradorPendiente_', 'equipoBorradorGuardar_'].map((n) => sacar(leer('apps-script/prometer.js'), n)),
-    sacar(leer('apps-script/consultas.js'), 'consultaPendiente_'), ...['claudeBorradorLeer_', 'claudeBorradorGuardar_', 'chatBorradorTurno_', 'microOpcionChat_'].map((n) => { try { return sacar(CHAT, n); } catch (e) { return sacar(leer('apps-script/microproyectos.js'), n); } }),
+    sacar(leer('apps-script/consultas.js'), 'consultaPendiente_'), ...['claudeBorradorLeer_', 'claudeBorradorGuardar_', 'claudeBorrPropLeer_', 'claudeBorrPropEscribir_', 'chatBorradorTurno_', 'microOpcionChat_'].map((n) => { try { return sacar(CHAT, n); } catch (e) { return sacar(leer('apps-script/microproyectos.js'), n); } }),
     /* del borrador para Claudio solo importa su puerta: con uno a la vista, lo manda */
     'function claudeBorradorResponder_(adm, texto, o) {' + /\n  var b = claudeBorradorLeer_\(adm\.email\); if \([^\n]*/.exec(CHAT)[0] + '\n  return { accion: "mandar", texto: "ok" };\n}',
     op.slice(0, corte) + '  return "agente";\n}'].join('\n'), V);

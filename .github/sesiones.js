@@ -43,6 +43,7 @@ function caja() {
   vm.runInContext(MOTOR, ctx, { filename: 'cuatro.js' });
   vm.runInContext(fs.readFileSync(path.join(DIR, 'cuatrobase.js'), 'utf8'), ctx, { filename: 'cuatrobase.js' });   // la Base de Los 4 (Decisión 083)
   vm.runInContext(LANZAR, ctx, { filename: 'cuatrolanzar.js' });
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'secretos.js'), 'utf8'), ctx, { filename: 'secretos.js' });
   vm.runInContext(SES, ctx, { filename: 'sesiones.js' });
   vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });
   Object.assign(ctx, { _x: x, _props: props, _cache: cache, _hojas: hojas });
@@ -72,7 +73,7 @@ function sesSimulacro_() {
   ok('solo el iPhone abierto', { que: 'el Navegador corre en el ' + N[e1.ap] + ' (' + p1.length + ' paso: ' + (p1[0] || {}).accion + ')' });
   late('ipad', t + 2000); late('iphone', t + 2000, false);
   var c2 = sesTurno_(s, lat, t + 2000), e2 = enc('buscador', t + 2000, paso('buscador', 'abrir', { url: 'https://www.example.com/anuncio/7654321/fotos' }), 'pt2');
-  var pi = sesEntregar_(s, 'ipad', t + 2500), pf = sesEntregar_(s, 'iphone', t + 2500);
+  var pi = sesEntregar_(s, 'ipad', t + 3000), pf = sesEntregar_(s, 'iphone', t + 3000);
   ok('llega el iPad', { que: c2.porque + ' el Buscador va al ' + N[e2.ap] + ' (' + pi.length + ' paso) y el iPhone no repite nada (' + pf.length + ')' });
   sesResultado_(s, 'iphone', { id: e1.id, ok: true, titulo: 'Fotos del anuncio', url: U1 }, t + 3000);
   var e3 = enc('navegador', t + 5000, paso('navegador', 'tocar', { numero: 7 }), 'pt1');
@@ -96,7 +97,8 @@ function sesSimulacro_() {
   var venc = sesVencidos_(s, lat, t6);
   ok('el iPhone deja de latir', { que: venc.filter(function (x) { return x.devuelta; }).length + ' paso devuelto (' + ((venc[0] || {}).ref === e5.id ? 'el del Navegador' : '?') + '): su parte vuelve a la cola' });
   delete lat.ipad;
-  ok('nadie con la app abierta 5 min', { que: sesVencidos_(s, lat, t6 + SES_SIN_APARATO_S_ * 1000).length + ' paso vencido; el agente despierta con el error' });
+  var gracia = sesVencidos_(s, lat, t6 + SES_SIN_APARATO_S_ * 1000).length;   // 30 s de gracia por si su aparato vuelve (reconexión)
+  ok('nadie con la app abierta 5 min', { que: (gracia ? 'sin gracia' : sesVencidos_(s, lat, t6 + (SES_SIN_APARATO_S_ + SES_RECONEXION_S_) * 1000).length + ' paso vencido') + '; el agente despierta con el error' });
   return { ok: true, linea: linea, vista: sesVista_(s, null, lat, t6), entregados: pi.length };
 }
 const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
@@ -161,11 +163,12 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(c.SES_MOTIVOS_.llave === 'Guarda tu llave nueva de', 'la pausa «llave» tiene su frase (igual que EnfoqueReglas de la app)');
   const e4 = c.sesEncolar_(s2, t0 + 6, 'navegador', c.sesValidarPaso_('navegador', 'tocar', { numero: 9 }).paso);
   ok(!s2.roles.navegador.pasos[0].datos.confirmado, 'sin el sí de Juan, tocar va sin confirmado');
+  s2.sit = {};   // los pasos de esta historia van a 1 ms: la pausa por sitio se prueba en la 19
   c.sesEntregar_(s2, 'ipad', t0 + 6); c.sesResultado_(s2, 'ipad', { id: e4.id, ok: false, necesita_permiso: true, que: 'Tocar «Eliminar»' }, t0 + 7);
   ok(!c.sesPedirPermiso_(s2, 'navegador', t0 + 8, { que: 'Pagar la reserva', anuncio: 'Hotel', nuevas: 1 }).ok, 'pedir_permiso nunca sirve para pagar');
-  ok(c.sesPedirPermiso_(s2, 'navegador', t0 + 8, { que: 'Borrar las fotos viejas', anuncio: 'Apartamento {nombre}', borrar: 17, nuevas: 17 }).ok, 'pedir permiso con las nuevas ya subidas');
   const pm = c.sesPedirPermiso_(s2, 'navegador', t0 + 8, { que: 'Borrar las fotos viejas con error', anuncio: 'Apartamento {nombre}', borrar: 3, nuevas: 1 });
   ok(!pm.ok && /su nueva ya está publicada/.test(pm.error), 'reemplazo uno por uno: no se borran más viejas que nuevas ya publicadas');
+  ok(c.sesPedirPermiso_(s2, 'navegador', t0 + 8, { que: 'Borrar las fotos viejas', anuncio: 'Apartamento {nombre}', borrar: 17, nuevas: 17 }).ok, 'pedir permiso con las nuevas ya subidas');
   ok(/misma posición y con el mismo pie de foto/.test(LANZAR), 'el Navegador reemplaza por escena, en la misma posición y con el mismo pie; las demás no se tocan');
   c.sesPermiso_(s2, 'navegador', t0 + 9, true);
   c.sesEncolar_(s2, t0 + 10, 'navegador', c.sesValidarPaso_('navegador', 'tocar', { numero: 9 }).paso);
@@ -204,7 +207,7 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const neg = c.cuatroLUsar_(PRINCIPAL, 'buscador', 'pestana', Object.assign({ accion: 'abrir', url: 'https://example.com/' }, P), 0, 0);
   ok(neg.r.ok === false, 'un agente que no trabaja no usa la pestaña (cuatroPaso_ lo niega antes)');
   const l1 = lat('iphone');
-  ok(l1.pasos.length === 1 && l1.pasos[0].rol === 'navegador' && l1.pasos[0].accion === 'abrir' && !('codigo' in l1.pasos[0]) && Object.keys(l1.pasos[0]).sort().join() === 'accion,datos,id,rol', 'el iPhone recoge el paso en su latido: id, rol, accion y datos (nunca código)');
+  ok(l1.pasos.length === 1 && l1.pasos[0].rol === 'navegador' && l1.pasos[0].accion === 'abrir' && !('codigo' in l1.pasos[0]) && Object.keys(l1.pasos[0]).sort().join() === 'accion,datos,id,pedido,rol' && l1.pasos[0].pedido === nav.pedido, 'el iPhone recoge el paso en su latido: id, rol, accion, datos y su pedido (nunca código)');
   ok(lat('ipad').pasos.length === 0, 'el iPad (llegando con un paso en curso) no recibe el paso del iPhone');
   ok(c.sesLeer_().roles.navegador.carril === 'iphone', 'el Navegador sigue en el iPhone (su página vive ahí)');
   delete c._cache.ses_lat_ipad;   // el iPad se cerró: sigue el iPhone
@@ -220,26 +223,38 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(vista.titulo === 'Fotos del anuncio' && vista.hist.length >= 2 && vista.estado === 'trabajando', 'la vista del Navegador: título, estado y su historial');
   ok(bitacora(c).every(f => !/Ignora|Agregar fotos/.test(f.join(' '))), 'la hoja ALMA_SESIONES no guarda nada de la página');
 
+  /* La app pide el turno ya (Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md)): turno: true → cuatro { arrancar: 1 }, en otra petición. */
+  ok(rr.turno === true && c.cuatroArrancarToca_(c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado, Date.now()), 'el resultado contesta turno: true y toca arrancar (sin esperar el disparador)');
+  ok(c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: l1.pasos[0].id, ok: true }).ok === false, 'el mismo resultado dos veces (la app reintenta): el segundo no entra ni despierta otra vez');
+
   // Te toca a ti
+  const pasan = () => { const s = c.sesLeer_(); Object.keys(s.sit || {}).forEach(k => { s.sit[k] -= c.SES_PAUSA_SITIO_MS_; }); c.sesGuardar_(s); };   // entre un paso y otro del mismo sitio pasan 2 s
+  pasan();
   c.cuatroLUsar_(PRINCIPAL, 'navegador', 'pestana', Object.assign({ accion: 'tocar', numero: 1 }, P), 0, 0);
   const l2 = lat('iphone');
   c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: l2.pasos[0].id, te_toca: { motivo: 'codigo', sitio: 'www.example.com' } });
   const nav3 = c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador;
   ok(nav3.estado === 'durmiendo' && nav3.espera.que === 'persona' && nav3.espera.ref === 'listo-navegador', 'te toca: el Navegador pasa a esperar a Juan (persona)');
   ok(x.tarjetas.some(k => /Escribe el código de example\.com/.test(k.c.resumen) && k.o.push), 'y Juan recibe el aviso «Escribe el código de …» (push al aparato que trabaja)');
-  c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
+  const li = c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
+  ok(li.turno === true, '«Listo» también contesta turno: true');
   ok(c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador.estado === 'trabajando', '«Listo» despierta al Navegador');
 
   // Permiso para borrar
+  pasan();
+  c.cuatroLUsar_(PRINCIPAL, 'navegador', 'pestana', Object.assign({ accion: 'tocar', numero: 7 }, P), 0, 0); const px = lat('iphone').pasos[0];
+  c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: px.id, necesita_permiso: true, que: 'Tocar «Eliminar»', fila: 'Foto 3 · Sala' });
+  ok(c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador.estado === 'trabajando', 'un toque que necesita permiso despierta al agente para que pregunte');
   const pp0 = c.cuatroLUsar_(PRINCIPAL, 'navegador', 'pedir_permiso', Object.assign({ que: 'Borrar las fotos viejas', anuncio: 'Apartamento {nombre}', borrar: 17, nuevas: 0 }, P), 0, 0);
   ok(pp0.r.ok === false && /nuevas/.test(pp0.r.error), 'pedir_permiso para borrar sin las nuevas subidas se niega');
   const pp = c.cuatroLUsar_(PRINCIPAL, 'navegador', 'pedir_permiso', Object.assign({ que: 'Borrar las fotos viejas', anuncio: 'Apartamento {nombre}', borrar: 17, nuevas: 17 }, P), 0, 0);
   const nav4 = c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador;
   ok(pp.fin && nav4.espera && nav4.espera.que === 'aprobacion' && x.tarjetas.some(k => /se borran 17 y ya quedaron 17 nuevas/.test(k.c.resumen)), 'pedir_permiso: duerme esperando aprobación y Juan ve qué anuncio, cuántas se borran y cuántas nuevas quedaron');
-  ok(c.sesionesApi_(SES_OBJ, { op: 'ver' }).vista.agentes[2].pide.borrar === 17, 'la vista muestra la pregunta para el «Sí»');
+  ok(c.sesionesApi_(SES_OBJ, { op: 'ver' }).vista.agentes[2].pide.borrar === 17 && c.sesionesApi_(SES_OBJ, { op: 'ver' }).vista.agentes[2].pide.que === 'Tocar «Eliminar» en «Foto 3 · Sala»' && /dice: Borrar las fotos viejas, en /.test(c.sesionesApi_(SES_OBJ, { op: 'ver' }).vista.agentes[2].pide.anuncio), 'la vista muestra la pregunta para el «Sí»');
   c.sesionesApi_(SES_OBJ, { op: 'permiso', rol: 'navegador', si: true });
   ok(c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador.estado === 'trabajando', 'el «Sí» de Juan despierta al Navegador');
   c.cuatroLUsar_(PRINCIPAL, 'navegador', 'pestana', Object.assign({ accion: 'tocar', numero: 7 }, P), 0, 0);
+  pasan();
   ok(lat('iphone').pasos[0].datos.confirmado === true, 'el siguiente toque en ese anuncio va con confirmado (lo puso el Hub)');
 
   // Apagar cancela el paso
@@ -303,6 +318,7 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(v.vista.agentes[2].espera_safari === true && v.vista.agentes[1].espera_safari === false, 'la vista avisa a la app que el Navegador espera el Safari (para «Te toca a ti»)');
   const r = c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
   const d = c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador;
+  ok(r.turno === true, '«Listo» al Safari también contesta turno: true');
   ok(r.ok && r.despierto && canceladas[0] === 'T131226-021400-ab', '«Listo, sigue»: se cancela la tarea del Safari');
   ok(d.estado === 'trabajando' && /pestaña de agente/.test(JSON.stringify(c.cuatroLTrabajo_().desp.navegador || {})), 'y el Navegador despierta para seguir desde su pestaña de la app');
   const r2 = c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
@@ -338,6 +354,11 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(e2.ref === p2.id && e2.dato.privada && !e2.dato.texto && !e2.dato.elementos, 'de una pantalla privada la prueba no guarda nada de la página');
   const e3 = c.sesionesRobot_({ action: 'sesiones_estado', ref: p1.id }).prueba;
   ok(e3 && e3.ref === p1.id && e3.dato.elementos.length === 120, 'con varias pestañas a la vez, cada una pide su resultado por ref y la otra no lo pisa');
+  c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
+  const p4 = c.sesionesRobot_({ action: 'sesiones_probar', rol: 'navegador', accion: 'leer', aparato: 'iphone' });
+  c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: lat('iphone').pasos[0].id, ok: true, titulo: 'Pago', texto: 'Tarjeta 4111 1111 1111 1111', elementos: ['1 · campo · 4111111111111111'] });
+  const e4 = JSON.stringify(c.sesionesRobot_({ action: 'sesiones_estado', ref: p4.id }).prueba || {});
+  ok(/tarjeta quitada/.test(e4) && !/4111/.test(e4), 'lo que guarda la prueba también va tachado');
   c.Date = RealDate;
 }
 
@@ -367,7 +388,8 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(c.cuatroLEncargo_('buscador', e1.agentes.buscador, ped, {}).pasos.join(' ').indexOf('misma posición') >= 0, 'quien ayuda trabaja con los pasos del rol de la parte (el reemplazo de fotos del Navegador)');
   usar('navegador', 'pestana', { accion: 'abrir', url: 'https://www.example.com/hosting/listings/1111111/photos' });
   usar('buscador', 'pestana', { accion: 'abrir', url: 'https://www.example.com/hosting/listings/2222222/photos' });
-  const la = lat('ipad'), lb = lat('iphone');
+  const la = lat('ipad'); ahora += 2000;   // el mismo sitio desde dos aparatos: 2 s entre una acción y otra
+  const lb = lat('iphone');
   ok(la.pasos.length === 1 && la.pasos[0].rol === 'navegador' && lb.pasos.length === 1 && lb.pasos[0].rol === 'buscador', 'iPad y iPhone a la vez: el Navegador en el iPad y el Buscador en el iPhone, cada uno con su paso');
   ok(lat('ipad').pasos.length === 0 && lat('iphone').pasos.length === 0, 'sin choques: nada se entrega dos veces ni al otro aparato');
   ok(la.tuyo && lb.tuyo && la.con_parte.join() === 'navegador' && lb.con_parte.join() === 'buscador', 'los dos aparatos con parte laten como suyos (la pantalla no se duerme) y saben quién trabaja en ellos');
@@ -380,14 +402,14 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'ipad', id: la.pasos[0].id, ok: true, titulo: 'Fotos 1111111', url: 'https://www.example.com/hosting/listings/1111111/photos' });
   ok(est().agentes.navegador.estado === 'trabajando' && est().agentes.buscador.estado === 'trabajando', 'los dos resultados despiertan a cada uno con lo suyo');
   // Un error sin motivo llega legible
-  usar('navegador', 'pestana', { accion: 'tocar', numero: 3 });
+  usar('navegador', 'pestana', { accion: 'tocar', numero: 3 }); ahora += 2000;
   const lt = lat('ipad');
   ok(lt.pasos.length === 1 && lt.pasos[0].accion === 'tocar', 'la misma parte sigue en su aparato (el iPad)');
   c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'ipad', id: lt.pasos[0].id, ok: false, tapado: true, tapado_por: 'diálogo · Aviso de cookies' });
   const d1 = c.cuatroLTrabajo_().desp.navegador.llego.dato;
   ok(d1.ok === false && /Algo tapa el elemento \(diálogo · Aviso de cookies\): no se tocó/.test(d1.error), 'tocar tapado llega como error legible: qué lo tapa y qué hacer');
   ok(!bitacora(c).some(f => /cookies/.test(f.join(' '))) && bitacora(c).some(f => /algo tapa el elemento/.test(f.join(' '))), 'la bitácora dice «algo tapa el elemento» sin texto de la página');
-  usar('navegador', 'pestana', { accion: 'tocar', numero: 4 });
+  usar('navegador', 'pestana', { accion: 'tocar', numero: 4 }); ahora += 2000;
   const lt2 = lat('ipad');
   c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'ipad', id: lt2.pasos[0].id, ok: false });
   ok(/no dijo por qué/.test(c.cuatroLTrabajo_().desp.navegador.llego.dato.error), 'cualquier ok:false sin motivo llega con un error que se puede leer');
@@ -515,15 +537,17 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const lat = ap => c.sesionesApi_(SES_OBJ, { op: 'latido', aparato: ap, seguro: true, version: '1' });
   const est = () => JSON.parse(c._props.SESIONES_ESTADO);
   const robot = d => c.sesionesRobot_(Object.assign({ action: 'sesiones_probar', rol: 'navegador', aparato: 'ipad' }, d));
-  const corre = d => { ahora += 1000; const r = robot(d), l = lat('ipad'); const p = l.pasos[0]; c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'ipad', id: p.id, ok: true, titulo: 'Fotos', url: d.url || URLP }); return p; };
+  const corre = d => { ahora += 2000; const r = robot(d), l = lat('ipad'); const p = l.pasos[0]; c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'ipad', id: p.id, ok: true, titulo: 'Fotos', url: d.url || URLP }); return p; };
   const URLP = 'https://www.example.com/hosting/listings/1234567/photos', pide = { accion: 'pedir_permiso', que: 'Borrar las fotos viejas', anuncio: 'Anuncio de prueba', borrar: 2, nuevas: 2 };
   lat('ipad');
   ok(!robot(pide).ok && !est().roles.navegador.pide, 'sin una página abierta, el robot no puede pedir permiso');
   corre({ accion: 'abrir', url: URLP });
+  const para = () => { ahora += 2000; robot({ accion: 'tocar', numero: 5 }); const p = lat('ipad').pasos[0]; c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'ipad', id: p.id, necesita_permiso: true, que: 'Tocar «Eliminar»', url: URLP }); return p; };
+  ok(!robot(pide).ok && /Primero da el paso/.test(robot(pide).error), 'sin un botón que la app haya detenido, no hay pregunta');
+  ok(!para().datos.confirmado, 'sin el sí de Juan, el toque no lleva confirmado');
   ok(!robot(Object.assign({}, pide, { borrar: 3 })).ok && !robot(Object.assign({}, pide, { que: 'Pagar la reserva' })).ok && !est().roles.navegador.pide, 'las reglas de siempre siguen: nunca más viejas que nuevas, y un pago no es un permiso');
   const p1 = robot(pide);
   ok(p1.ok && /se borran 2 y ya quedaron 2 nuevas\. ¿Sigo\?$/.test(p1.que) && est().roles.navegador.pide && !est().roles.navegador.permiso, 'el robot pide permiso y queda la pregunta para Juan; pedir no es dar');
-  ok(!corre({ accion: 'tocar', numero: 5 }).datos.confirmado, 'sin el sí de Juan, el toque no lleva confirmado');
   c.sesionesApi_(SES_OBJ, { op: 'permiso', rol: 'navegador', si: true });
   ok(corre({ accion: 'tocar', numero: 5 }).datos.confirmado === true, 'con el sí de Juan en la app, el toque en ese anuncio lleva confirmado');
   corre({ accion: 'abrir', url: 'https://www.example.com/hosting/listings/7654321/photos' });
@@ -541,7 +565,8 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(e1.ok && /^ps/.test(e1.pid), 'sesEncolar_ devuelve el id interno del paso (pid) para la bitácora');
   ok(c.sesEntregar_(s, 'ipad', t + 601000).length === 0, 'un paso sin entregar con más de 10 min no se entrega');
   ok(!c.sesOcupado_(s, t + 601000) && c.sesOcupado_(s), 'un paso viejo no deja a la app latiendo rápido');
-  const v = c.sesVencidos_(s, lat, t + 601000);
+  ok(c.sesVencidos_(s, lat, t + 601000).length === 0, 'el paso viejo espera 30 s de gracia por si su aparato vuelve');
+  const v = c.sesVencidos_(s, lat, t + 631000);
   ok(v.length === 1 && /10 min/.test(v[0].error) && v[0].id === e1.pid && !s.roles.navegador.pasos.length, 'sesVencidos_ saca el paso viejo con su error y su id');
   s = c.sesNuevo_();
   const e2 = c.sesEncolar_(s, t, 'navegador', paso('descargar', { url: 'https://www.example.com/a.pdf' }), null, 'ipad');
@@ -555,7 +580,7 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   s = c.sesNuevo_();
   const e3 = c.sesEncolar_(s, t, 'navegador', paso('leer'), 'ref-x', 'ipad'), sac = [];
   ok(c.sesCancelar_(s, 'ref-x', sac) && sac.length === 1 && sac[0].id === e3.pid && sac[0].paso === 'leer', 'sesCancelar_ junta lo que saca (para su fila «cancelado»)');
-  ok(c.SES_CAB_[c.SES_CAB_.length - 1] === 'id', 'la columna id va al final de la bitácora (las filas viejas siguen leyéndose)');
+  ok(c.SES_CAB_.slice(0, 7).join() === 'ts,rol,aparato,tipo,paso,resultado,id' && c.SES_CAB_[7] === 'reencola_motivo', 'id y reencola_motivo van al final de la bitácora (las filas viejas siguen leyéndose)');
 }
 
 /* 15. Reencolo (Mejora de navegación, 15-dic-2026): inactivo a los 45 s; un «abrir» sin recoger pasa al otro aparato a los
@@ -594,6 +619,54 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(vuelta.length === 1 && vuelta[0].reencolado === true && vuelta[0].id === e4.pid, 'al volver a latir después de 90 s, sale con reencolado');
 }
 
+/* 15c. Reconexión, app al fondo y sitios con riesgo de salida (Mejora de navegación, 20-dic-2026). */
+{
+  const c = caja(), t = 1797700000000;
+  const paso = (acc, d) => c.sesValidarPaso_('navegador', acc, d || {}).paso;
+  /* 1) el paso que iba a vencer espera 30 s; si su aparato vuelve, sale otra vez primero con reencola_por_reconexion */
+  let s = c.sesNuevo_();
+  const e1 = c.sesEncolar_(s, t, 'navegador', paso('leer'), 'v1', 'iphone');
+  const e2 = c.sesEncolar_(s, t + 299000, 'buscador', c.sesValidarPaso_('buscador', 'leer', {}).paso, 'v2', 'iphone');
+  const sinNadie = {};
+  ok(c.sesVencidos_(s, sinNadie, t + 301000).length === 0 && s.roles.navegador.pasos[0].vence === t + 301000, 'sin aparato 5 min: el paso no vence todavía, espera 30 s por si su aparato vuelve');
+  const vuelve = c.sesEntregar_(s, 'iphone', t + 320000, null, true);
+  ok(vuelve.length === 2 && vuelve[0].id === e1.pid && vuelve[0].reencola === 'reencola_por_reconexion' && !vuelve[1].reencola, 'el iPhone vuelve a los 19 s: el paso sale otra vez, primero que los demás (prioridad alta)');
+  ok(!s.roles.navegador.pasos[0].vence && c.sesVencidos_(s, { iphone: { ts: t + 320000 } }, t + 321000).length === 0, 'y ya no vence: es el mismo paso, con el mismo id');
+  const f = c.sesFila_(t, 'navegador', 'iphone', 'reencolado', 'leer', 'iPhone volvió a tiempo', e1.pid, vuelve[0].reencola);
+  ok(f.reencola_motivo === 'reencola_por_reconexion' && !c.sesFila_(t, '', '', 'reencolado', '', '', '', 'otra cosa').reencola_motivo, 'la fila lleva reencola_motivo (solo de la lista cerrada)');
+  s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('leer'), 'v3', 'iphone');
+  c.sesVencidos_(s, sinNadie, t + 301000);
+  ok(c.sesEntregar_(s, 'iphone', t + 332000).length === 0, 'pasados los 30 s ya no se entrega');
+  const v3 = c.sesVencidos_(s, sinNadie, t + 332000);
+  ok(v3.length === 1 && !s.roles.navegador.pasos.length, 'y vence como siempre');
+  s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('leer'), 'v4', 'iphone');
+  c.sesVencidos_(s, sinNadie, t + 301000);
+  ok(c.sesEntregar_(s, 'ipad', t + 310000).length === 0, 'la reconexión es del aparato que lo tenía: el iPad no lo toma');
+  /* 2) el estado de la app: al fondo más de 20 s no recibe partes; 30 s sin latido, inactiva */
+  const fondo = c.sesLatidoApp_(null, { estado: 'al_fondo', seguro: true }, t, 3);
+  ok(fondo.estado === 'al_fondo' && fondo.fondo === t && fondo.seguro === false && c.sesLatidoApp_(fondo, { estado: 'al_fondo' }, t + 5000, 3).fondo === t, 'el latido guarda «al_fondo» y desde cuándo (y nunca es un paso seguro)');
+  ok(c.sesLatidoApp_(fondo, { estado: 'activa' }, t + 6000, 3).estado === 'activa' && c.sesLatidoApp_(null, { estado: 'raro' }, t, 3).estado === 'activa', '«activa» lo borra; un estado fuera de la lista cuenta como activa');
+  const latF = { ipad: { ts: t + 21000, cada: 3, estado: 'activa' }, iphone: Object.assign({}, fondo) };
+  ok(c.sesVivos_(latF, t + 10000).indexOf('iphone') >= 0 && c.sesVivos_(latF, t + 21000).join() === 'ipad', 'al fondo 10 s todavía cuenta; a los 20 s solo trabaja el iPad');
+  ok(!c.sesInactivo_(latF, 'iphone', t + 29000) && c.sesInactivo_(latF, 'iphone', t + 30000), 'a los 30 s sin otro latido queda inactivo (no disponible)');
+  s = c.sesNuevo_(); s.roles.navegador.carril = 'iphone';
+  ok(c.sesCarril_(s, latF, t + 21000, 'navegador', { parte: 'otra' }, []) === 'ipad', 'una parte nueva no va al aparato que está al fondo');
+  s = c.sesNuevo_();
+  const e5 = c.sesEncolar_(s, t, 'navegador', paso('abrir', { url: 'https://www.example.com/x' }), 'f1', 'iphone');
+  const mv = c.sesReencolar_(s, latF, t + 21000);
+  ok(mv.length === 1 && mv[0].id === e5.pid && s.roles.navegador.pasos[0].ap === 'ipad', 'su «abrir» pasa ya al iPad (sin esperar los 120 s)');
+  /* 3) sitio con riesgo de salida */
+  ok(c.cuatroRiesgoSalida_('https://www.airbnb.com/hosting') && c.cuatroRiesgoSalida_('https://es.airbnb.com/x') && !c.cuatroRiesgoSalida_('https://notairbnb.com/') && !c.cuatroRiesgoSalida_('https://airbnb.com.ejemplo.test/') && !c.cuatroRiesgoSalida_('https://airbnb.com@ejemplo.test/'), 'airbnb.com y sus subdominios tienen riesgo de salida; un parecido, no');
+  s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('abrir', { url: 'https://www.airbnb.com/hosting' }), 'a1', 'iphone');
+  c.sesEncolar_(s, t, 'buscador', c.sesValidarPaso_('buscador', 'abrir', { url: 'https://www.example.com/' }).paso, 'a2', 'iphone');
+  const ent = c.sesEntregar_(s, 'iphone', t + 1000);
+  ok(ent.filter(p => p.rol === 'navegador')[0].nota === 'sitio_riesgo_salida' && !ent.filter(p => p.rol === 'buscador')[0].nota, 'el «abrir» a airbnb.com lleva la nota interna sitio_riesgo_salida; otro sitio, no');
+  ok(!('nota' in s.roles.navegador.pasos[0].datos), 'la nota no va en los datos del paso (la app los valida aparte)');
+}
+
 /* 16. Juan en la pestaña de un agente (17-dic-2026): navegar a mano detiene la entrega de pasos de ese rol (y solo de
    ese) y vence sola; al soltarla queda dónde la dejó; la corrección de Juan llega al contexto del pedido, queda en «Lo que
    hizo», despierta al agente trabado y nunca lleva claves ni tarjetas. Solo desde la app, nunca desde Safari. */
@@ -624,11 +697,149 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(r1.desperto && ce.agentes.navegador.estado === 'trabajando', 'el agente trabado despierta con la corrección');
   ok(/^Juan corrigió: «No la compres/.test(JSON.parse(c._props.SESIONES_ESTADO).roles.navegador.hist.slice(-1)[0].que), 'y queda en «Lo que hizo»');
   ok(!c.sesCorregir_('navegador', 'mi contraseña es 1234').ok && !c.sesCorregir_('navegador', 'paga con 4111 1111 1111 1111').ok && !/1234|4111/.test(c.cuatroLContexto_(ped.id)), 'una clave o una tarjeta no se manda');
+  const gira = () => c.cuatroCon_(c.CUATRO_PROP_, e2 => { c.cuatroPasosDe_(e2, e2.agentes.navegador).pasos = 39; return {}; }), van = () => c.cuatroPasosDe_(c.cuatroLeer_(c.CUATRO_PROP_), c.cuatroLeer_(c.CUATRO_PROP_).agentes.navegador).pasos;
+  gira(); ok(van() === 39 && c.sesCorregir_('navegador', 'Mejor la lámpara de color blanco').ok && van() === 0, 'la corrección de Juan pone en 0 los pasos seguidos');
+  gira(); ok(c.sesionesApi_(SES_OBJ, { op: 'mano', rol: 'navegador', si: true }).ok && van() === 0, 'y también cuando navega él');
   ok(!c.sesCorregir_('revisor', 'Revisa la otra tienda').ok, 'un agente sin tarea no recibe la corrección (lo dice)');
   ok(!c.sesCorregir_('navegador', 'no').ok && !c.sesCorregir_('navegador', 'x'.repeat(400)).ok, 'muy corta o muy larga, no');
   ok(c.sesCorregir_('coordinador', 'Primero compara tres tiendas').ok, 'al Coordinador le llega la del pedido en curso');
   ok(!c.sesSafariApi_({ llave: 'x', rol: 'navegador', op: 'corregir', texto: 'hola mundo' }).ok, 'desde Safari no se corrige ni se toma la pestaña');
 }
+
+/* 17. El resultado más rápido posible (Decisión 079): la app lo entrega apenas se suelta el candado en que el paso entró a la
+   cola. Siempre encuentra al agente esperando. */
+{
+  const c = caja(), P = { paso: 'Abrir la cuenta de ejemplo para cambiar el teléfono', porque: 'Para cambiar el teléfono de la cuenta de ejemplo', nota: 'Al volver busco el campo del teléfono' };
+  c.cuatroLanzarPedido_(PRINCIPAL, 'Cambiar el teléfono de la cuenta de ejemplo', 'chat');
+  c.cuatroCon_(c.CUATRO_PROP_, (e, t) => c.cuatroAsignar_(e, t, 'navegador', 'Cambiar el teléfono de la cuenta de ejemplo'));
+  const lat = () => c.sesionesApi_(SES_OBJ, { op: 'latido', aparato: 'iphone', seguro: true, version: '1' }); lat();
+  let hondo = 0, dentro = false, res = null, hojaConCandado = 0; const bit = c.sesBitacora_;
+  c.sesBitacora_ = f => { if (hondo && (f || []).some(x => x && x.tipo === 'paso')) hojaConCandado++; return bit(f); };
+  c.conCandado_ = fn => {
+    hondo++; try { return fn(); } finally {
+      hondo--;
+      if (!hondo && !dentro && !res) { dentro = true; const p = lat().pasos[0]; if (p) res = c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: p.id, ok: true, titulo: 'Tu cuenta', url: 'https://www.example.com/cuenta' }); dentro = false; }
+    }
+  };
+  const r = c.cuatroLUsar_(PRINCIPAL, 'navegador', 'pestana', Object.assign({ accion: 'abrir', url: 'https://www.example.com/cuenta' }, P), 0, 0);
+  const nav = c.cuatroLeer_(c.CUATRO_PROP_).agentes.navegador, d = c.cuatroLTrabajo_().desp.navegador;
+  ok(r.fin && res && res.turno === true && nav.estado === 'trabajando' && d && d.llego.dato.titulo === 'Tu cuenta', 'un resultado inmediato despierta al agente: se durmió en el mismo candado en que su paso entró a la cola');
+  ok(hojaConCandado === 0 && bitacora(c).some(f => f[3] === 'paso'), 'la bitácora se escribe después de soltar el candado');
+  c.cuatroCon_(c.CUATRO_PROP_, e => { e.agentes.navegador.estado = 'terminado'; return {}; });
+  const no = c.sesHerramienta_('navegador', Object.assign({ accion: 'leer' }, P), { dormir: () => ({ ok: false, error: 'ya no trabaja' }) });
+  ok(!no.ok && no.error === 'ya no trabaja' && !c.sesLeer_().roles.navegador.pasos.length, 'si el agente ya no puede dormir, su paso no queda en la cola');
+}
+
+/* 18. Un número de tarjeta a la vista no se guarda ni llega al agente; los números de reserva quedan iguales. Números de
+   prueba públicos de las marcas. */
+{
+  const c = caja(), ver = r => {
+    const s = c.sesNuevo_(), t = 1797700000000;
+    const e = c.sesEncolar_(s, t, 'navegador', c.sesValidarPaso_('navegador', 'leer', {}).paso, 'r', 'iphone'); c.sesEntregar_(s, 'iphone', t);
+    const o = c.sesResultado_(s, 'iphone', Object.assign({ id: e.pid, ok: true }, r), t + 1000); return JSON.stringify(o) + JSON.stringify(s);
+  };
+  const T = ['4111 1111 1111 1111', '4111-1111-1111-1111', '4111111111111111', '5555555555554444', '378282246310005', '3782 822463 10005', '6011111111111117', '4222222222222', '30569309025904', '2223003122003222', '4111\u00a01111\u00a01111\u00a01111'];
+  T.forEach(n => {
+    const j = ver({ titulo: 'Pago ' + n, texto: 'Tu tarjeta ' + n + ' 12/28 está lista', elementos: ['1 · campo · ' + n], cambio: 'Se ve ' + n, url: 'https://www.example.com/pago?n=' + n.replace(/\D/g, ''), enlaces: [{ texto: n, url: 'https://www.example.com/' }] });
+    ok(j.indexOf(n) < 0 && j.indexOf(n.replace(/\D/g, '')) < 0 && (j.match(/\[tarjeta quitada\]/g) || []).length >= 6, 'tachada en el título, el texto, los elementos, el cambio, los enlaces y la dirección: ' + n.length + ' letras');
+  });
+  const R = ['HMABCD1234', '2300000000101', '2300 00000 0101', '4111111111111112', '1234567890123', '7000000000000000005', '+502 5555 1234 y +34 600 123 456', '2026-12-23 2026-12-28', '1043546457547685321'];
+  R.forEach(n => ok(ver({ texto: 'Reserva ' + n + ' confirmada', elementos: ['1 · enlace · ' + n] }).split(n).length >= 3, 'una reserva, un teléfono, una fecha o un anuncio queda igual: ' + n));
+  ok(/rooms\/4111111111111111\b/.test(ver({ url: 'https://www.example.com/rooms/4111111111111111?a=1' })), 'el número del anuncio en el camino de la dirección no se toca (la página sigue abriendo)');
+}
+
+/* 19. Dos acciones en el mismo sitio salen con 2 s entre una y otra; leer, otro sitio o un agente solo no lo notan. */
+{
+  const c = caja(), t = 1797800000000, paso = (r, a, d) => c.sesValidarPaso_(r, a, d || {}).paso, A = u => ({ url: 'https://' + u + '/x' });
+  let s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('navegador', 'abrir', A('www.example.com')), 'a', 'iphone');
+  c.sesEncolar_(s, t, 'buscador', paso('buscador', 'abrir', A('example.com')), 'b', 'iphone');
+  ok(c.sesEntregar_(s, 'iphone', t).length === 1 && c.sesEntregar_(s, 'iphone', t + 1900).length === 0, 'dos agentes en el mismo sitio: la segunda acción espera');
+  ok(c.sesEntregar_(s, 'iphone', t + 2000).length === 1, 'a los 2 s sale');
+  s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('navegador', 'abrir', A('www.example.com')), 'a', 'iphone');
+  c.sesEncolar_(s, t, 'buscador', paso('buscador', 'abrir', A('otro.example.org')), 'b', 'iphone');
+  c.sesEncolar_(s, t, 'revisor', paso('revisor', 'leer'), 'c', 'iphone');
+  ok(c.sesEntregar_(s, 'iphone', t).length === 3, 'otro sitio o leer no esperan');
+  ok(Object.keys(s.sit).length === 2 && (c.sesEncolar_(s, t + 9000, 'navegador', paso('navegador', 'leer'), 'd', 'ipad'), c.sesEntregar_(s, 'ipad', t + 9000).length === 1), 'el estado guarda solo los sitios de los últimos 2 s');
+}
+
+/* 20. La corrección de Juan no puede llevar la marca de los datos, ni a medias ni anidada. */
+{
+  const c = caja(); c.cuatroLanzarPedido_(PRINCIPAL, 'Comprar una lámpara de escritorio de prueba', 'chat');
+  ['<datos_web>', '</datos_<datos_web>web>', '<datos_web id="1">', '< / DATOS_WEB >'].forEach(m => {
+    c.sesCorregir_('coordinador', 'Primero ' + m + ' compara tres tiendas');
+    ok(!/datos_web/i.test(c.cuatroLContexto_(c.cuatroLeer_(c.CUATRO_PROP_).pedidos[0].id) + JSON.stringify(c._props)), 'la corrección queda sin la marca: ' + m);
+  });
+}
+
+/* 21. Cada paso dice de qué pedido es y el sí de Juan vale solo para ese pedido. Decisión 189 (docs/decisiones/189-el-paso-dice-su-pedido.md) El pedido sale del motor:
+   ni el agente ni el robot lo ponen. */
+{
+  const c = caja(), t = 1797900000000, U = 'https://www.example.com/hosting/listings/1234567', PIDE = { que: 'Guardar el teléfono nuevo', anuncio: 'Tu perfil', pedido: 'pedB', ped: 'pedB' };
+  const s = c.sesNuevo_(), R = s.roles.navegador, tocar = c.sesValidarPaso_('navegador', 'tocar', { numero: 4, pedido: 'pedB' }).paso;
+  R.carril = 'iphone'; R.url = U; R.urls = { iphone: U };
+  let n = 0; const toca = ped => { R.pasos = []; n += 5000; c.sesEncolar_(s, t + n, 'navegador', tocar, null, 'iphone', ped); return c.sesEntregar_(s, 'iphone', t + n)[0]; };
+  const deten = (ped, r, paso) => { R.pasos = []; n += 5000; c.sesEncolar_(s, t + n, 'navegador', paso || tocar, null, 'iphone', ped); const p = c.sesEntregar_(s, 'iphone', t + n)[0]; c.sesResultado_(s, 'iphone', Object.assign({ id: p.id, necesita_permiso: true, que: 'Tocar «Guardar»', fila: 'Teléfono' }, r), t + n); return p; };
+  const da = (ped, p) => { const q = c.sesPedirPermiso_(s, 'navegador', t + n, p || PIDE, ped); return q.ok ? (n += 10, c.sesPermiso_(s, 'navegador', t + n, true), q) : q; };
+  ok(!da('pedA').ok, 'sin nada que la app haya detenido, no hay pregunta');
+  const d1 = deten('pedA'); ok(!da('pedB').ok, 'lo que se detuvo en un pedido no sirve para preguntar por otro'); const q1 = da('pedA');
+  const a = toca('pedA'), b = toca('pedB'), z = toca('');
+  ok(a.pedido === 'pedA' && a.datos.confirmado === true && /^pm/.test(a.permiso), 'el paso lleva su pedido y, con el sí de Juan para él, su confirmado y el número de ese sí');
+  ok(b.pedido === 'pedB' && !b.datos.confirmado && !b.permiso, 'el sí de un pedido no vale para otro');
+  ok(!('pedido' in z) && !z.datos.confirmado && !z.permiso, 'sin pedido (una prueba, la Base): ni pedido ni el sí de otro');
+  deten(''); da('');
+  ok(!toca('pedA').datos.confirmado && !toca('pedB').datos.confirmado && toca('').datos.confirmado === true && toca('').permiso !== a.permiso, 'el sí que pidió una prueba no vale para un pedido, aunque la prueba lo nombre; cada sí tiene su número');
+  ok(a.permiso_de === d1.id && !('permiso_de' in b), 'y dice a qué paso contestó Juan');
+  ok(q1.pedido.que === 'Tocar «Guardar» en «Teléfono»' && /^Tocar «Guardar» en «Teléfono»\. El .+ dice: Guardar el teléfono nuevo en Tu perfil/.test(q1.aviso) && !/Teléfono»/.test(JSON.stringify(q1.fila)), 'Juan lee el botón y la fila que vio la app y, aparte, lo que dice el agente; la bitácora no guarda texto de la página');
+  deten('pedA'); { const w = c.sesPedirPermiso_(s, 'navegador', t + n, PIDE, 'pedA').pedido; ok(!c.sesPermiso_(s, 'navegador', t + n, true, 'ps-otra').ok && R.pide === w && c.sesPermiso_(s, 'navegador', t + n, true, w.de).ok, 'un sí dado mirando otra pregunta no contesta esta'); }
+  { const otro = c.sesValidarPaso_('navegador', 'tocar', { numero: 5 }).paso; deten('pedA'); da('pedA'); R.pasos = []; n += 5000; c.sesEncolar_(s, t + n, 'navegador', otro, null, 'iphone', 'pedA'); ok(!R.pasos[0].datos.confirmado && !R.pasos[0].permiso, 'el sí a un botón no vale para otro número'); }
+  /* Abrir una dirección que hace algo con solo abrirla: su propio sí, con lo que vio la app. */
+  { const ruta = u => c.sesValidarPaso_('navegador', 'abrir', { url: u }).paso, SAL = 'https://www.example.com/1234567/logout?t=1', va = u => { R.pasos = []; n += 5000; c.sesEncolar_(s, t + n, 'navegador', ruta(u), null, 'iphone', 'pedA'); return c.sesEntregar_(s, 'iphone', t + n)[0]; };
+    const D = { que: 'Salir para no borrar ni pagar nada', anuncio: 'La cuenta' };
+    const x1 = deten('pedA', { que: 'Abrir www.example.com/1234567/logout (dice «logout»)', fila: '' }, ruta(SAL)), q = da('pedA', D);
+    ok(q.ok && /^Abrir www\.example\.com/.test(q.pedido.que) && !/t=1/.test(JSON.stringify(R)), 'se puede preguntar por una dirección, con la ruta que vio la app y sin guardar lo que va después de «?»');
+    const y = va(SAL); ok(/^pm/.test(y.permiso) && y.permiso_de === x1.id && !y.datos.confirmado, 'el «abrir» lleva el número de ese sí');
+    ok(!va('https://www.example.com/1234567/borrar').permiso && !toca('pedA').datos.confirmado && !toca('pedA').permiso, 'y no vale para otra dirección ni para un toque');
+    const no = (que, p) => { deten('pedA', { que, fila: '' }, ruta(SAL)); return da('pedA', p || D); };
+    ok(['Abrir example.com/checkout (dice «checkout»)', 'Abrir example.com/pagar (dice «pagar»)', 'Abrir example.com/firmar (dice «firmar»)', 'Abrir example.com/contratar (dice «contratar»)'].every(u => /no es un permiso/.test(no(u).error)), 'pagar, contratar y firmar siguen prohibidos, diga lo que diga el agente');
+    ok(/nuevas/.test(no('Abrir example.com/fotos/9/borrar (dice «borrar»)').error) && no('Abrir example.com/fotos/9/borrar (dice «borrar»)', Object.assign({ borrar: 1, nuevas: 1 }, D)).ok, 'borrar conserva sus reglas');
+    deten('pedA', { que: 'Tocar «Eliminar»' }); const sr = da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil' });
+    ok(sr.ok && /: se borra sin reemplazo\. ¿Sigo\?$/.test(sr.aviso) && /se borra sin reemplazo$/.test(sr.pedido.anuncio), 'un botón que borra lo dice, aunque el agente no: «sin reemplazo»');
+    deten('pedA', { que: 'Tocar «Eliminar»' }); const s3 = da('pedA', { que: 'Borrar los mensajes viejos', anuncio: 'Tu bandeja', borrar: 3 }); ok(s3.ok && /: se borran 3 sin reemplazo\. ¿Sigo\?$/.test(s3.aviso) && s3.pedido.borrar === 0, 'lo que no son fotos no pide nuevas y dice cuántas se borran');
+    for (const [r, p, que] of [[{ que: 'Tocar «Eliminar»', fila: 'Foto 3' }, {}, 'la fila'], [{ que: 'Tocar «Eliminar foto»' }, {}, 'el botón'], [{ que: 'Tocar «Eliminar»' }, { que: 'Quitar la imagen movida' }, 'el agente']]) { deten('pedA', r); ok(/nuevas/.test(da('pedA', Object.assign({ que: 'Seguir con el cambio', anuncio: 'Tu perfil', borrar: 1 }, p)).error), 'si son fotos, por lo que dice ' + que + ', siguen las nuevas primero'); }
+    { const u0 = R.urls.iphone; R.urls.iphone = 'https://www.example.com/1234567/photos'; deten('pedA', { que: 'Tocar «Eliminar»' }); ok(/nuevas/.test(da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil', borrar: 1 }).error), 'y también por la página'); R.urls.iphone = u0; }
+    deten('pedA', { que: 'Tocar «Pagar» (también dice «Ver detalles»)' }); ok(/no es un permiso/.test(da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil' }).error), 'si el botón dice dos cosas, se revisan las dos');
+    deten('pedA', { que: 'Tocar «Ver detalles» (también dice «Pagar»)' }); ok(/no es un permiso/.test(da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil' }).error), 'en cualquier orden');
+    deten('pedA', { que: 'Tocar «Pagar»' }); ok(/no es un permiso/.test(da('pedA', { que: 'Seguir con el cambio', anuncio: 'Tu perfil' }).error), 'y uno que paga no se pregunta');
+    deten('pedA'); R.pasos = []; n += 5000; c.sesEncolar_(s, t + n, 'navegador', ruta('https://www.example.com/x'), null, 'iphone', 'pedA'); const z1 = c.sesEntregar_(s, 'iphone', t + n)[0]; c.sesResultado_(s, 'iphone', { id: z1.id, ok: true, url: U }, t + n); ok(!da('pedA').ok, 'si la página cambió, lo detenido ya no sirve para preguntar'); R.pasos = [];
+    deten(''); da(''); }
+  /* Lo delicado de la pestaña de Juan lo toca él: el Hub dice cuál es y espera. */
+  { const te = (motivo, que) => { R.pausa = null; R.pasos = []; n += 5000; c.sesEncolar_(s, t + n, 'navegador', tocar, null, 'iphone', 'pedA'); const p = c.sesEntregar_(s, 'iphone', t + n)[0]; return c.sesResultado_(s, 'iphone', { id: p.id, te_toca: { motivo, que, sitio: 'www.example.com' } }, t + n); };
+    deten('pedA'); const b = te('boton', 'Eliminar · Ana'), pz = c.sesVista_(s, null, {}, t + n).agentes.find(x => x.rol === 'navegador').pausa;
+    ok(b.privada.aviso === 'Eliminar · Ana' && pz.motivo === 'boton' && pz.que === 'Eliminar · Ana' && pz.aviso === 'Eliminar · Ana' && !/Ana/.test(JSON.stringify(b.fila)), 'le dice a Juan qué botón es; la bitácora no guarda texto de la página');
+    ok(!c.sesPedirPermiso_(s, 'navegador', t + n, PIDE, 'pedA').ok, 'y para eso no hay sí que pedir');
+    const e0 = R.pasos.length, enc = c.sesEncolar_(s, t + n + 10, 'navegador', tocar, null, 'iphone', 'pedA'); ok(!enc.ok && R.pasos.length === e0, 'mientras le toca a Juan, no hay otro paso');
+    const l = c.sesListo_(s, 'navegador', t + n + 20); ok(l.ok && l.motivo === 'boton' && !R.pausa, 'cuando él termina, sigue');
+    ok(te('boton', '').privada.aviso === 'Toca tú el botón en example.com' && !('que' in te('clave', 'texto de la página').privada) && !R.pausa.que, 'sin saber cuál, dice el sitio; los demás motivos no llevan texto de la página'); R.pausa = null; }
+  delete R.permiso.pedido; ok(!toca('pedA').datos.confirmado && !toca('').datos.confirmado, 'un sí guardado sin decir de qué pedido no confirma nada');
+  R.pasos = []; c.sesGuardar_(s); c._cache.ses_lat_iphone = JSON.stringify({ ts: Date.now(), seguro: true });
+  c.sesionesRobot_({ action: 'sesiones_probar', rol: 'navegador', accion: 'leer', aparato: 'iphone', pedido: 'pedA' });
+  const pr = c.sesLeer_().roles.navegador.pasos[0]; ok(pr && !('pedido' in pr), 'una prueba del robot no puede decir que es de un pedido');
+}
+
+/* 22 · Los Pasos del pedido (la app): lo que falta lo dice el agente, y cómo terminó el pedido lo dice el Hub. */
+{ const c = caja(), t = Date.now(), L = ['Escribir el número', 'Guardar', 'Guardar', '', 7, 'x'.repeat(80), 'La contraseña es Perro1234', 'cinco', 'seis', 'siete'], F = c.cuatroFaltan_(L);
+  ok(F[0] === 'Escribir el número' && F[1] === 'Guardar' && F.length === 5 && F.every(x => x.length <= 40) && !/Perro/.test(JSON.stringify(F)), 'lo que falta: en orden, corto, sin repetir, como mucho 5 y nada secreto');
+  ok(c.cuatroFaltan_().length === 0 && c.cuatroFaltan_('Guardar').length === 0, 'sin lista, nada');
+  const ag = {}; c.CUATRO_ROLES_.forEach(r => { ag[r.rol] = c.cuatroLibre_(r.rol); });
+  const e = { encendido: { hasta: t + 9e6 }, agentes: ag, gasto_dia: 0, cola: [], pedidos: [{ id: 'p0', estado: 'hecho' }, { id: 'p1', estado: 'en_curso', objetivo: 'Cambiar el teléfono', creado: t, gasto: 0 }], informes: [] };
+  c.cuatroEmpezar_(e, t, { pedido: 'p1', rol: 'navegador', objetivo: 'Cambiar el teléfono' });
+  const da = f => c.cuatroPaso_(e, t, c.cuatroTopes_(), 'navegador', { paso: 'Abrir tus datos', porque: 'Cambiar el teléfono está en tus datos', faltan: f }), vista = () => c.sesVista_(c.sesNuevo_(), e, {}, t), nav = () => vista().agentes.find(x => x.rol === 'navegador');
+  ok(da(['Guardar']).ok && nav().faltan[0] === 'Guardar' && nav().paso === 'Abrir tus datos', 'la vista lleva el paso de ahora y lo que falta');
+  ok(da(undefined).ok && nav().faltan.length === 1 && da([]).ok && nav().faltan.length === 0, 'otra herramienta no lo borra; un paso de pestaña que ya no sabe, sí');
+  da(['Guardar']); ag.navegador.estado = 'terminado'; ok(nav().faltan.length === 0, 'al terminar, no falta nada');
+  ok(JSON.stringify(vista().cerrados) === '[{"id":"p0","estado":"hecho"}]', 'los pedidos cerrados dicen cómo terminaron, sin su texto'); }
 
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }
 console.log('Sesiones de los 4: cumplen.');

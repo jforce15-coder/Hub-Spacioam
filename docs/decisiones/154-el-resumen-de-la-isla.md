@@ -2,6 +2,7 @@
 **Estado:** vigente
 **Fecha:** 22-dic-2026 · **Quién decidió:** Juan (qué: el ritmo C · Resumen) · Claude (técnica: horas, renglones y cómo sale)
 **Cambia en parte:** la 117 (la isla solo pide algo o muestra el avance): suma una cuarta clase, «resumen».
+**Cambiada en parte por:** la [198](198-los-4-primero.md) (Los 4 primero: una palabra corta y un número).
 
 ## Contexto
 En el banco «El ritmo de los avisos del día» (Alma › Pruebas, issue #1960) había tres ritmos para los avisos que no

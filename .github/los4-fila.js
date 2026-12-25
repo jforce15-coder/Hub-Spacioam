@@ -79,7 +79,7 @@ ok(zEncima > 0 && REG.CAPA.los4 > zEncima + 11, 'la isla va por encima de las ho
 ok(REG.CAPA && REG.CAPA.los4 > Math.max(...zs, base + 10), 'la capa de Los 4 (CAPA.los4 = ' + (REG.CAPA && REG.CAPA.los4) + ') va por encima de toda barra (' + Math.max(...zs, base + 10) + ')');
 
 // 4. El código
-const isla = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
+const isla = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8'), prog = fs.readFileSync(path.join(R, 'alma/progreso.html'), 'utf8');
 ok(/var CAPA = REG\.CAPA\.los4;/.test(isla) && /z-index: " \+ CAPA \+ "/.test(isla), 'la isla usa la capa con nombre (REG.CAPA.los4)');
 ok(!/\.isla4[^"]*\{[^"]*z-index:\s*\d{3,}/.test(isla), 'ningún z-index suelto en la isla: va CAPA');
 ok(/function reposoForma\(\)[^\n]*REG\.fila|filaAhora\(\)[\s\S]{0,80}f\.forma/.test(isla) && !/ponerForma\(REG\.formaReposo/.test(isla), 'una sola forma de reposo (reposoForma, con REG.fila)');
@@ -102,9 +102,13 @@ ok(/"\.isla4\.fila \.i4-a \{ opacity: 1; filter: none; \} \.isla4\.fila \.i4-u s
 ok(/\.isla4\.fila \.i4-u \.c4-bo, \.isla4\.fila \.i4-u:not\(\[data-e=\\"trabajando\\"\]\) \.c4-rim \{ opacity: 0; \}/.test(isla) && !/prefers-color-scheme[^"]*\.isla4\.fila/.test(isla), 'sin dos tonos: en la fila nada de su núcleo hondo (.c4-bo) ni del tema del aparato (de noche el cielo es oscuro también en claro); su borde de partículas solo trabajando');
 ok(/function fondoFila\(tq\)[\s\S]{0,400}SATinta\.elegir\(w\.SATinta\.detras\(tq, S\.el\)/.test(isla), 'lo claro u oscuro detrás de la fila lo mide SATinta (la luz real), no el tema del aparato');
 /* la hora sale de una sola cuenta (horaVisible): Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md) */
-ok(/S\.el\.classList\.toggle\("crece", grande\);\s*horaPoner\(\);/.test(isla) && REG.horaVisible({ ap: REG.aparato({ ancho: 393, alto: 852, arriba: 59 }), fila: true }) === false, 'en el iPhone, con la fila la app esconde la barra de estado (la fila pasa por la señal y la batería; sentar → horaPoner → AlmaIslaReglas.horaVisible, Decisión 142)');
+ok(/S\.el\.classList\.toggle\("crece", grande\);\s*(aparatoPintar\(\);(\s*\/\/[^\n]*)?\s*)?horaPoner\(\);/.test(isla) && REG.horaVisible({ ap: REG.aparato({ ancho: 393, alto: 852, arriba: 59 }), fila: true }) === false, 'en el iPhone, con la fila la app esconde la barra de estado (la fila pasa por la señal y la batería; sentar → horaPoner → AlmaIslaReglas.horaVisible, Decisión 142)');
 ok(!/backdrop-filter|filter:\s*blur/.test(isla), 'la isla no lleva vidrio ni desenfoque');
-ok(/if \(!S\.actual && filaAhora\(\) && typeof S\.h\.sesiones === "function"\) \{ try \{ S\.h\.sesiones\(1\); \}/.test(isla) && /sesiones: abrirSesiones/.test(ini), 'tocar a Los 4 (la fila, sin aviso) con toque = 1 (la app decide: sus pestañas o la Pregunta de Los 4)');
+ok(/if \(!S\.actual && filaAhora\(\) && typeof S\.h\.sesiones === "function"\) \{ try \{ S\.h\.sesiones\(1\); \}/.test(isla) && /sesiones: abrirSesiones/.test(ini), 'tocar a Los 4 (la fila, sin aviso) con toque = 1');
+/* Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) */
+ok(/if \(toque === 1\) \{ location\.href = "progreso\.html"; return; \}/.test(ini), 'tocar a Los 4 abre el Progreso de cada pedido, no el buscador (Juan, 24-dic-2026)');
+ok(/id="b-navegar"/.test(prog) && /: \{ accion: "sesiones", toque: 1 \}\)/.test(prog), 'el Progreso tiene «Navegar», que abre el Navegador (Juan, 24-dic-2026)');
+ok(/"\.isla4\.fila \.i4-u \.aro \{ display: none; \}"/.test(isla) && !/\.isla4\.fila [^"]*\.aro \{ border-color/.test(isla), 'en la fila, sin círculos alrededor de Los 4 (Juan, 24-dic-2026: «no tiene ningún sentido»)');
 ok(/S\.fila = !!\(v && v\.ok\);/.test(isla), 'Los 4 siempre a la vista, también en reposo (Juan, 17-dic-2026: «Los 4 siempre están disponibles»; Decisión 087): la fila no depende de que trabajen');
 ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arriba con --isla-banda');
 

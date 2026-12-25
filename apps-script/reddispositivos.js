@@ -19,10 +19,10 @@
       El cliente de Python (instalar/mac-ia-local/puente/alma_red.py) hace lo mismo; la revisión cruza los dos.
    3. Quién trabaja: solo computadoras (y servidores) conectadas a la corriente. Un celular o una tableta se puede dar de
       alta para verse en la lista, pero nunca recibe una tarea; una computadora con batería tampoco, hasta que se enchufe.
-   4. Despliegue por etapas: propios → equipo → asociados → público. RED_DISPOSITIVOS_ETAPA (Ajustes › Llaves; de
+   4. Despliegue por etapas: propios → equipo → asociados → público. RED_DISPOSITIVOS_ETAPA (Ajustes › Diagnóstico; de
       fábrica «propios») abre hasta dónde se aceptan equipos; un equipo de un etapa que no está abierto no recibe nada.
       «público» además está cerrado en el código (RDIS_PUBLICO_LISTO_): abrirlo es un PR que Juan une, nunca una propiedad.
-   5. Apagada de fábrica: RED_DISPOSITIVOS_ENCENDIDA = 1 (Ajustes › Llaves). Las tareas siguen las reglas de la cola de
+   5. Apagada de fábrica: RED_DISPOSITIVOS_ENCENDIDA = 1 (Ajustes › Diagnóstico). Las tareas siguen las reglas de la cola de
       escritorio (secretos fuera, el sí de Juan para lo que envía, paga, borra o compra, nada se repite solo).
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 var RDIS_VERSION_ = 1;
@@ -162,19 +162,25 @@ function rdisPuenteApi_(b) {
   b = b || {};
   if (!rdisEncendida_()) return { ok: false, apagado: true, error: 'La Red de dispositivos está apagada (' + RDIS_ENCENDIDA_PROP_ + ').' };
   if (b.op === 'solicitar') return rdisSolicitar_(b);
+  var x = rdisSobre_(b); if (x.no) return x.no;
+  var r = rdisOperar_(x.q, String(b.op || ''), x.objeto);
+  return { ok: true, sobre: rdisSellar_(x.llave, 'responde', x.q.id, b.op, r, b.n) };
+}
+/* ¿De qué equipo aprobado es este sobre? → { q, llave, objeto } o { no: la respuesta }. Cada sobre vale una vez. También lo
+   usan los accesos en el teléfono (hojitaaccesos.js): Decisión 173 (docs/decisiones/173-lo-de-hoy-en-el-telefono.md) */
+function rdisSobre_(b) {
   var id = String(b.disp || '');
   var q = rdisEquipos_().filter(function (x) { return x.id === id; })[0];
   /* Lo mismo para un id que no existe y para uno sin aprobar: desde afuera no se sabe cuál es cuál. */
-  if (!q || q.estado !== 'activo') return { ok: false, pendiente: true, error: 'Este equipo no está aprobado en la red (si pediste el alta, falta que Juan la apruebe con su huella).' };
+  if (!q || q.estado !== 'activo') return { no: { ok: false, pendiente: true, error: 'Este equipo no está aprobado en la red (si pediste el alta, falta que Juan la apruebe con su huella).' } };
   var llave = llave_(RDIS_LLAVE_PROP_ + id);
-  if (llave.length !== 64) return { ok: false, error: 'Este equipo perdió su llave en el Hub: pide el alta otra vez.' };
+  if (llave.length !== 64) return { no: { ok: false, error: 'Este equipo perdió su llave en el Hub: pide el alta otra vez.' } };
   var a = rdisAbrir_(llave, 'pide', b);
-  if (!a.ok) return { ok: false, error: 'sello: ' + a.error };
+  if (!a.ok) return { no: { ok: false, error: 'sello: ' + a.error } };
   var c = CacheService.getScriptCache();
-  if (c.get('rdisn_' + b.n)) return { ok: false, error: 'sello: este mensaje ya llegó (nonce repetido)' };
+  if (c.get('rdisn_' + b.n)) return { no: { ok: false, error: 'sello: este mensaje ya llegó (nonce repetido)' } };
   c.put('rdisn_' + b.n, '1', RDIS_NONCE_S_);
-  var r = rdisOperar_(q, String(b.op || ''), a.objeto || {});
-  return { ok: true, sobre: rdisSellar_(llave, 'responde', id, b.op, r, b.n) };
+  return { q: q, llave: llave, objeto: a.objeto || {} };
 }
 function rdisSolicitar_(b) {
   var llave = String(b.llave || '').toLowerCase(), tipo = String(b.tipo || ''), nombre = rdisNombre_(b.nombre);
@@ -205,7 +211,7 @@ function rdisOperar_(q, op, o) {
   var abierto = rdisEtapaHoy_();
   var c = CacheService.getScriptCache(), antes = rdisLatidos_([q.id])[q.id] || {};
   /* Sin «corriente» en el mensaje (una entrega vieja), se queda lo del último latido; para tomar, sin dato es «no». */
-  var corriente = o.corriente == null ? antes.corriente === true && op !== 'tomar' : o.corriente === true;
+  var corriente = o.corriente == null ? antes.corriente === true && op !== 'tomar' && op !== 'texto_tomar' : o.corriente === true;
   var estado = { corriente: corriente, bateria: Math.max(0, Math.min(100, Math.round(Number(o.bateria) || 0))), t: Date.now(), version: String(o.version || '').slice(0, 10) };
   try {
     c.put('rdis_lat_' + q.id, JSON.stringify(estado), 21600);
@@ -217,7 +223,11 @@ function rdisOperar_(q, op, o) {
   if (op === 'latido') return { ok: true, trabaja: !no, por_que: no, etapa_abierta: abierto };
   if (op === 'tomar') { if (no) return { ok: true, tarea: null, por_que: no, espera: 300 }; return escTomar_('red:' + q.id); }
   if (op === 'entregar') return escEntregar_('red:' + q.id, o);
-  return { ok: false, error: 'op: latido, tomar o entregar' };
+  /* Las consultas de texto para el modelo de la Mac: las mismas reglas de quién trabaja (enchufado), sin la cola de escritorio. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
+  var noTx = q.etapa !== 'propios' ? 'Las consultas de texto son solo para equipos propios.' : rdisPuedeTrabajar_(q, estado, abierto);   // nunca a un equipo de otra etapa
+  if (op === 'texto_tomar') return noTx ? { ok: true, texto: null, por_que: noTx, espera: 300 } : macTxTomar_('red:' + q.id);
+  if (op === 'texto_entregar') return q.etapa !== 'propios' ? { ok: false, error: 'Las consultas de texto son solo para equipos propios.' } : macTxEntregar_('red:' + q.id, o);
+  return { ok: false, error: 'op: latido, tomar, entregar, texto_tomar o texto_entregar' };
 }
 
 /* Hub (app de Juan): redDispositivos { op: lista | aprobar {id, huella, etapa} | quitar {id} }. Solo el principal. */

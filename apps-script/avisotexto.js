@@ -100,7 +100,8 @@ function avisoTexto_(tipo, d) {
       texto: 'Uní el cambio para ' + q(d.nombre) + ', pero falló al publicarse; hay que revisarlo: ' + d.url,
       datos: [lin('Pedido', d.nombre), 'Estado: unido, sin publicar', 'Qué falta: revisar la publicación'] }; break;
     /* Huéspedes (Código.js, promesas.js). */
-    case 'huesped_espera': out = { titulo: d.escalado ? 'Huésped escalado' : 'Huésped en rojo',
+    case 'huesped_espera': if (Number(d.varios) > 1) { out = { titulo: 'Huéspedes sin leer', texto: 'Hay ' + Number(d.varios) + ' conversaciones de huéspedes que Alma no pudo leer: alguien tiene que contestarlas ya.', datos: ['Estado: escalado', 'Qué falta: que alguien del equipo les responda'] }; break; }
+      out = { titulo: d.escalado ? 'Huésped escalado' : 'Huésped en rojo',
       texto: 'Hay un huésped' + (d.propiedad ? ' en ' + avisoCorto_(d.propiedad, 40) : '') + ' esperando al equipo' + (d.escalado ? ': su caso está escalado' : ': está en rojo') + '; alguien tiene que responderle ya.',
       datos: [lin('Propiedad', d.propiedad), 'Estado: ' + (d.escalado ? 'escalado' : 'en rojo'), 'Qué falta: que alguien del equipo le responda'] }; break;
     /* UNA promesa vencida sin dueño (promesauna.js): quién, qué le prometimos, cuándo y por qué sigue viva. Nunca un conteo
@@ -188,6 +189,10 @@ function avisoTexto_(tipo, d) {
     case 'ia_limite': out = { titulo: 'Límite de Claude',
       texto: 'Tu cuenta de Claude llegó a su límite de uso; ' + (d.vuelve ? 'vuelve sola el ' + d.vuelve + ' (hora de Guatemala).' : 'no dice cuándo vuelve.'),
       datos: [lin('Desde', d.desde + ' (cuando lo noté)'), 'Qué falta: esperar (mientras, puedo no contestar) o subir el límite', 'Dónde: platform.claude.com › Settings › Limits'] }; break;
+    /* Claude retiró un modelo que usa Alma (ia.js, iaRetiradoAvisar_): una vez por modelo, sin IA. Decisión 184 (docs/decisiones/184-modelo-retirado.md) */
+    case 'ia_modelo_retirado': out = { titulo: 'Modelo de Claude retirado',
+      texto: 'Claude retiró un modelo que uso; ya sigo con su reemplazo y nada se detuvo. Puede cambiar un poco cómo escribo.',
+      datos: ['Antes: ' + String(d.viejo).replace(/-\d{8}$/, ''), 'Ahora: ' + d.nuevo, 'Qué falta: nada de tu parte'] }; break;
     /* Pago de tarjetas (tarjetas.js): las que faltan por pagar, la más urgente primero; por tarjeta el contado en Q y en US$
        (la moneda en 0 no sale), el mínimo y la fecha límite. Si ya venció, lo dice claro. Solo el banco y los últimos 4
        dígitos. Sin montos en la voz: al oído solo cuántas son y cuál vence primero.

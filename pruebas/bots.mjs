@@ -188,7 +188,7 @@ async function probar(browser, base, pag, bot) {
   page.on('response', (r) => {
     const u = r.url(), st = r.status();
     if (st < 400 || !((base && u.startsWith(base)) || /^https:\/\/hub\.spacioam\.com\//.test(u)) || /favicon/.test(u) || ruido(u)) return;
-    const nota = (s) => anota('media', 'Archivo que no carga (' + s + ')', u.replace(base, '/'));
+    const nota = (s) => anota('media', 'Archivo que no carga (' + s + ')', base ? u.replace(base, '/') : u);   // en vivo base es '': antes salía «/https://…» (Hub #1856)
     if (st < 500) return nota(st);
     repasos.push(new Promise((ok) => setTimeout(ok, 2000)).then(() => ctx.request.get(u, { timeout: 10000 }))
       .then((o) => { if (!o.ok()) nota(o.status()); }, () => nota(st)));

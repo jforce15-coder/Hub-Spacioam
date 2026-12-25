@@ -214,8 +214,8 @@
     ".sa-destino-mensaje .abc button.rec{background:rgba(233,130,106,.24);box-shadow:inset 0 0 0 1.5px #E9826A}" +
     ".sa-destino-mensaje .abc em{font-size:10px;font-style:normal;font-weight:600;letter-spacing:.02em;color:#F2A08C}" +
     ".sa-destino-mensaje .porq{margin:8px 2px 0;font-size:12px;opacity:.68}" +
-    ".sa-destino-mensaje .sec{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}.sa-destino-mensaje .sec button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.72;cursor:pointer}" +
-    ".sa-destino-mensaje .sec .vz i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}.sa-destino-mensaje .sec .vz.on{opacity:1}.sa-destino-mensaje .sec .vz.on i{background:#E5484D;opacity:1;animation:sad-pt 1s infinite}.sa-destino-mensaje .vzc{position:relative;min-height:0;border-radius:14px}.sa-destino-mensaje .vzc .ok{display:none}" +
+    ".sa-destino-mensaje .sec{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}.sa-destino-mensaje .sec button:not(.sar){display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.72;cursor:pointer}" +
+    ".sa-destino-mensaje .sec .vz i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}.sa-destino-mensaje .sec .vz.on{opacity:1}.sa-destino-mensaje .sec .vz.on i{background:#E5484D;opacity:1;animation:sad-pt 1s infinite}.sa-destino-mensaje .vzc{position:relative;min-height:0;border-radius:14px}.sa-destino-mensaje .vzc.graba{min-height:44px;margin-top:6px;scroll-margin-bottom:12px}.sa-destino-mensaje .vzc .sac-rec{background:#1C1B1A;color:#EDE8E1}.sa-destino-mensaje .vzc .sac-rec *{color:inherit}.sa-destino-mensaje .vzc .sac-rec .onda i{background:#EDE8E1}.sa-destino-mensaje .abc:has(~ .vzc.graba) .tuya{display:none}.sa-destino-mensaje .vzc .ok{display:none}" +
     ".sa-destino-mensaje .tuv{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:6px 0 2px}.sa-destino-mensaje .tuv textarea{flex:1;min-width:0;min-height:52px;padding:10px 12px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:#26272B;color:inherit;font:inherit;font-size:16px;line-height:1.35;resize:none}.sa-destino-mensaje .tuv textarea::placeholder{color:inherit;opacity:.7}.sa-destino-mensaje .tuv button{min-height:44px;padding:0 16px;border:0;border-radius:14px;background:#FFFFFF;color:var(--sa-sobre-claro,#16171a);font:inherit;font-weight:600;cursor:pointer}.sa-destino-mensaje .tuv button:disabled{opacity:.5}.sa-destino-mensaje .tuv .pista{flex-basis:100%;margin:0}" +
     "@keyframes sad-pt{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.sa-destino-mensaje .sec .vz.on i{animation:none}}" +
     ".sa-destino-mensaje.lee .resp{position:sticky;bottom:0;margin-bottom:-14px;padding-bottom:10px;background:#0E0F12}.sa-destino-mensaje .sad-voz{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}" +
@@ -428,12 +428,13 @@
   }
   function islaAvisa() { try { return !!(w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa()); } catch (e) { return false; } }
   function reabre() { if (!M.lista.length) return; revisar(); quitarBanner(); M.min = false; senalFuera(); chip(); M.lista = orden(M.lista); pintar(true); }
-  /* La señal en la isla misma: un estado fijo «N mensajes por leer» (el número va dentro del texto; tocarlo la reabre). */
+  /* La señal en la isla misma: el número junto a Los 4 (callado: ya salió como aviso; tocarlo la reabre).
+     Decisión 198 (docs/decisiones/198-los-4-primero.md) */
   function senal() {
     if (!islaAvisa()) return;
     var n = M.lista.length, dec = M.lista.filter(esDecision).length; if (!n) { senalFuera(); return; }
     var texto = dec === n ? (n === 1 ? "1 decisión" : n + " decisiones") : n + " por atender";
-    try { AlmaIsla.estado({ id: "mensajes-alma", quien: "Alma", texto: texto, tocar: reabre }); } catch (e) {}
+    try { AlmaIsla.estado({ id: "mensajes-alma", quien: "Alma", texto: texto, cuantos: n, callado: true, decide: dec > 0, tocar: reabre }); } catch (e) {}
   }
   function senalFuera() { try { if (w.AlmaIsla && AlmaIsla.quitar) AlmaIsla.quitar("mensajes-alma"); } catch (e) {} }
   /* La señal junto a la isla (solo donde no hay isla): cuántos mensajes quedan; tocarla vuelve a abrir la ventanita. */
@@ -503,7 +504,7 @@
   function conComp(cb) {
     if (w.SAComp && w.SAComp.guarda) { cb(); return; }
     var yo = d.querySelector('script[src*="sa-destino.js"]'), base = yo ? yo.src.replace(/sa-destino\.js.*$/, "") : "/js/";
-    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-22-trio"; s.onload = function () { if (w.SAComp) cb(); }; (d.head || d.documentElement).appendChild(s);
+    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-25-record"; s.onload = function () { if (w.SAComp) cb(); }; (d.head || d.documentElement).appendChild(s);
   }
   /* Tu propia versión, escrita: el mismo camino que la voz (mensaje_responder con texto). Un segundo toque la recoge.
      Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
@@ -522,15 +523,31 @@
     };
     caja.insertBefore(f, caja.firstChild); if (M.el) colocar(M.el); try { ta.focus({ preventScroll: true }); f.scrollIntoView({ block: "nearest" }); } catch (e) {}
   }
+  /* «Contestar con voz» es el Botón Record en píldora (js/sa-record.js), Decisión 159 (docs/decisiones/159-boton-record-unico.md): ícono + «Record», con su LED. Se
+     carga junto a este archivo la primera vez; sin él queda el botón discreto de antes. */
+  var recCb = [];
+  function conRecord(cb) {
+    if (w.SARecord) { cb(); return; }
+    recCb.push(cb); if (recCb.length > 1) return;   // varios avisos a la vez: un solo pedido
+    var yo = d.querySelector('script[src*="sa-destino.js"]'), base = yo ? yo.src.replace(/sa-destino\.js.*$/, "") : "/js/";
+    var s = d.createElement("script"); s.src = base + "sa-record.js?v=2026-12-25-record";
+    s.onload = function () { var l = recCb; recCb = []; if (w.SARecord) l.forEach(function (f) { try { f(); } catch (e) {} }); };
+    s.onerror = function () { recCb = []; s.remove(); };
+    (d.head || d.documentElement).appendChild(s);
+  }
   function voz(m, bt, caja) {
     if (M.graba) { M.graba.parar(); return; }
     conComp(function () {
-      var listo = function () { M.graba = null; bt.classList.remove("on"); bt.lastChild.textContent = "Contestar con voz"; };
+      /* en la píldora, el nombre que se oye sigue a lo que se ve (Record → Guardar → Guardando…) */
+      var pil = bt.classList.contains("sar"), nombre = function (t, oir) { bt.lastChild.textContent = t; if (pil) { bt.setAttribute("aria-label", oir); bt.title = oir; } };
+      var listo = function () { M.graba = null; bt.classList.remove("on"); caja.classList.remove("graba"); nombre(pil ? "Record" : "Contestar con voz", "Record: contestar con voz"); };
       M.graba = w.SAComp.dictar({ caja: caja,
-        guardar: function (audio, mime) { bt.lastChild.textContent = "Guardando…"; return hub("mensaje_responder", { id: m.id, audio: audio, mime: mime }); },
+        boton: pil ? bt : null,
+        guardar: function (audio, mime) { nombre("Guardando…", "Guardando la respuesta de voz"); return hub("mensaje_responder", { id: m.id, audio: audio, mime: mime }); },
         onTexto: function (t, r) { hecho(m, r || { texto: t }, "con voz"); },
         onFin: listo }) || null;
-      if (M.graba) { bt.classList.add("on"); bt.lastChild.textContent = "Parar y guardar"; }
+      if (M.graba) { bt.classList.add("on"); caja.classList.add("graba"); nombre(pil ? "Guardar" : "Parar y guardar", "Guardar la respuesta de voz");
+        try { caja.scrollIntoView({ block: "nearest" }); } catch (e) {} }   // en el teléfono la franja (tiempo y onda) quedaba bajo el borde
     });
   }
   /* De qué es (el título corto del aviso), debajo de la barra de arriba: en la barra, el medio es de la isla (la cámara). */
@@ -608,7 +625,8 @@
       zr.appendChild(abc);
       if (c.porque_rec) { var pqr = d.createElement("p"); pqr.className = "porq"; pqr.textContent = "La recomiendo porque " + c.porque_rec.charAt(0).toLowerCase() + c.porque_rec.slice(1); zr.appendChild(pqr); }
       var sec = d.createElement("div"), vc = d.createElement("div"); sec.className = "sec"; vc.className = "vzc";
-      if (bt.secundarios.indexOf("voz") >= 0) { var bv = d.createElement("button"); bv.type = "button"; bv.className = "vz"; bv.appendChild(d.createElement("i")); bv.appendChild(d.createTextNode("Contestar con voz")); bv.onclick = function () { voz(m, bv, vc); }; sec.appendChild(bv); }
+      if (bt.secundarios.indexOf("voz") >= 0) { var bv = d.createElement("button"); bv.type = "button"; bv.className = "vz"; bv.appendChild(d.createElement("i")); bv.appendChild(d.createTextNode("Contestar con voz")); bv.onclick = function () { voz(m, bv, vc); }; sec.appendChild(bv);
+        conRecord(function () { var rb = w.SAPiezas.record({ tam: "pildora", etiqueta: "Record", aria: "Record: contestar con voz", clase: "vz" }); rb.onclick = function () { voz(m, rb, vc); }; if (bv.parentNode) bv.parentNode.replaceChild(rb, bv); }); }
       if (bt.secundarios.indexOf("ver") >= 0) sec.appendChild(boton("Ver todo", "ver", function () { cerrar(function () { irDonde(m); }); }));
       zr.appendChild(sec); zr.appendChild(vc);
     }

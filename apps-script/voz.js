@@ -33,7 +33,7 @@ function vozApi_(e, body) {
     else if (herr === 'a_mano') out = amanoVoz_(body);   // A la mano (amano.js): lo ya preparado, sin modelo
     else if (CLAUDIO_HERR_.indexOf(herr) >= 0) out = claudioHerramienta_(herr, body);   // Hablar con Claudio (claudio.js): solo el principal, por la firma de su conversación
     else if (herr === 'inicio') {
-      out = vozInicio_(body); VOZ_MS_ = out._pasos || null;   // en qué paso se fue el tiempo (guardia 25-nov-2026)
+      out = vozSaludoTelefono_(vozInicio_(body)); VOZ_MS_ = out._pasos || null;   // en qué paso se fue el tiempo (guardia 25-nov-2026)
       vozTraza_(herr, body, { ok: true, found: out._tipo, error: out._pasos && out._pasos.tope ? 'tope' : '' });
       delete out._tipo; delete out._pasos; return json_(typeof secretosDatos_ === 'function' ? secretosDatos_(out) : out);
     }
@@ -516,12 +516,17 @@ function vozSyncSiToca_() {
   try { familiaSyncPrompt_(false); } catch (e) { console.error('familiaSyncPrompt_: ' + e); }   // Alma · Familia (familia.js)
   try { claudioSyncSiToca_(false); } catch (e) { console.error('claudioSyncSiToca_: ' + e); }   // Hablar con Claudio (claudio.js): lo crea una vez y lo mantiene al día
 }
+/* Las etiquetas de ánimo que ElevenLabs le sugiere a Alma: las mismas dos de la regla v_etiquetas (playbooks/alma.json). La base
+   es neutral y sin etiqueta, como la voz híbrida (Juan, 23-dic-2026); viajan con el prompt para que nunca digan otra cosa. */
+var VOZ_ETIQUETAS_ = [
+  { tag: 'warmly', description: 'Solo al saludar o ante una buena noticia: cálida y serena, sin subir el volumen.' },
+  { tag: 'calmly', description: 'Solo ante un problema, una queja o una urgencia: tranquila y segura, a ritmo normal.' }];
 function vozSyncPrompt_(forzar) {
   var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY'), agente = p.getProperty('ELEVENLABS_AGENT_ID');
   var guardar = function (o) { o.t = new Date().toISOString(); p.setProperty('VOZ_SYNC', JSON.stringify(o)); return o; };
   if (!key || !agente) return guardar({ ok: false, error: 'faltan ELEVENLABS_KEY / ELEVENLABS_AGENT_ID' });
   var pc = vozPromptCompleto_(); if (pc.error) return guardar({ ok: false, error: pc.error });
-  var huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, pc.texto, Utilities.Charset.UTF_8));
+  var huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, pc.texto + JSON.stringify(VOZ_ETIQUETAS_), Utilities.Charset.UTF_8));
   if (!forzar && huella === p.getProperty('VOZ_PROMPT_HUELLA')) return { ok: true, sin_cambios: true };
   var url = 'https://api.elevenlabs.io/v1/convai/agents/' + encodeURIComponent(agente), h = { 'xi-api-key': key };
   var g = uf_(url, { headers: h, muteHttpExceptions: true });
@@ -533,7 +538,7 @@ function vozSyncPrompt_(forzar) {
   /* Si una llamada llega sin ficha, {{quien_llama}} vale VOZ_DESCONOCIDO_: se mantiene al día con el código. */
   if (p.getProperty('VOZ_INICIO_OK') && phP.quien_llama !== VOZ_DESCONOCIDO_) agP.dynamic_variables = { dynamic_variable_placeholders: Object.assign({}, phP, { quien_llama: VOZ_DESCONOCIDO_ }) };
   var r = uf_(url, { method: 'patch', contentType: 'application/json', headers: h, muteHttpExceptions: true,
-    payload: JSON.stringify({ conversation_config: { agent: agP } }) });
+    payload: JSON.stringify({ conversation_config: { agent: agP, tts: { suggested_audio_tags: VOZ_ETIQUETAS_ } } }) });
   if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) return guardar({ ok: false, error: 'PATCH agente HTTP ' + r.getResponseCode(), detalle: r.getContentText().slice(0, 200) });
   p.setProperty('VOZ_PROMPT_HUELLA', huella);
   return guardar({ ok: true, clave_base: pc.clave, caracteres: pc.texto.length });
@@ -934,6 +939,7 @@ function vozInicio_(b) {
       else if (cr) { ficha += '\n\n' + cr.bloque; paraRapida += '\n\n' + cr.bloque; }
       pasos.jornada = Date.now() - t1;
       if (admI && sigue('memoria')) ficha += mide('memoria', function () { return mfBloque_(admI); });   // memoria fresca: las últimas 5 llamadas del principal (memoriafresca.js)
+      if (admI) { try { ficha += mide('pedidos', function () { return complFicha_(admI); }); } catch (e) { console.error('complFicha_: ' + e); } }   // sus últimos pedidos por detrás, de la caché. Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md)
       if (admI && typeof amanoFicha_ === 'function' && sigue('amano')) { try { var am = mide('amano', function () { return amanoFicha_(admI); }); ficha += am; paraRapida += am || ''; } catch (e) { console.error('amanoFicha_: ' + e); } }   // A la mano: lo cercano, ya preparado (amano.js)
       if (admI && typeof fluidaFichaGuardar_ === 'function') fluidaFichaGuardar_(admI, paraRapida);   // solo la caché: la lee cada turno de calleRapida
     } catch (e) { console.error('contextoReciente_: ' + e); }
@@ -945,6 +951,19 @@ function vozInicio_(b) {
   var out = { type: 'conversation_initiation_client_data', dynamic_variables: { quien_llama: ficha, marca_principal: vozMarcaPara_(admM) }, _tipo: tipo };
   if (saludo) out.conversation_config_override = { agent: { first_message: saludo } };
   pasos.total = Date.now() - pasos.t0; delete pasos.t0; out._pasos = pasos;
+  return out;
+}
+
+/* Pausa antes del saludo, solo por teléfono (Juan, 23-dic-2026: «una vez que conecta la llamada se oye extraño porque Alma
+   empieza de una vez a hablar»; medido: 0,15 s después de conectar). ElevenLabs no tiene una espera antes del primer mensaje
+   (initial_wait_time solo vale si va vacío, y entonces Alma no saluda): la pausa va como etiqueta del modelo expresivo; cómo
+   suena se mide en una llamada real. La app y la web no pasan por aquí: allá ya hay su propio saludo y su sonido de conexión. */
+var VOZ_PAUSA_SALUDO_ = '[pause] ';
+var VOZ_SALUDO_TEL_ = '¡Hola! Te saluda Alma, de Spacio A eme… Cuéntame, ¿en qué te ayudo?';   // quien llama sin identificar: por teléfono manda esta frase, no la del agente en ElevenLabs
+function vozSaludoTelefono_(out) {
+  var ov = out.conversation_config_override = out.conversation_config_override || {}, ag = ov.agent = ov.agent || {};
+  var s = String(ag.first_message || VOZ_SALUDO_TEL_);
+  ag.first_message = s.indexOf(VOZ_PAUSA_SALUDO_) === 0 ? s : VOZ_PAUSA_SALUDO_ + s;
   return out;
 }
 
@@ -1120,10 +1139,14 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   VOZ_MS_.plazo_fin = plazoFin - llego; if (conf) VOZ_MS_.conf = 1;   // en voz_traza: el plazo que de verdad tuvo y si era conferencia
   /* Segundo plano: con las palabras de Juan de este turno (la transcripción, no lo que escribió la voz), para que lo que
      salga después pase por el mismo juez de envíos (envioconfirma.js). */
-  if (String(b.modo || '').toLowerCase() === 'segundo_plano') return vozSecEncolar_(tel, pedido, conf, false, envioPalabrasLlamada_(b.conv_id, pedido));
   AGENTE_APP_ = !!(b.conv_id && CacheService.getScriptCache().get('vozapp_' + String(b.conv_id)));   // música y casa solo desde la app de Alma
+  /* «¿Alguna noticia?» mientras algo sigue por detrás, el mismo pedido otra vez o con un dato nuevo: antes de encolar y de los
+     atajos, para no abrir otro trabajo (segundoplano.js, complementos.js). Lo que suma son las palabras de Juan, no las de la voz. */
+  var spE = null; try { spE = spEstado_(adm, pedido, { voz: !AGENTE_APP_, palabras: function () { return envioPalabrasLlamada_(b.conv_id, pedido); } }); } catch (e) { console.error('spEstado_: ' + e); }
+  var puedeCompl = !spE && typeof complPuede_ === 'function' && complPuede_(adm, pedido);   // la secretaria lo suma en este turno
+  if (!spE && !puedeCompl && String(b.modo || '').toLowerCase() === 'segundo_plano') { AGENTE_APP_ = false; return vozSecEncolar_(tel, pedido, conf, false, envioPalabrasLlamada_(b.conv_id, pedido)); }
   /* Música sin dispositivo de Spotify despierto: se contesta en 1 a 2 s, sin la IA (musica.js, Hub #793). */
-  var mp = null; try { mp = musicaPrevia_(adm, pedido); } catch (e) { console.error('musicaPrevia_: ' + e); }
+  var mp = null; if (!spE) try { mp = musicaPrevia_(adm, pedido); } catch (e) { console.error('musicaPrevia_: ' + e); }
   if (mp) {
     AGENTE_APP_ = false;
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', mp.error); } catch (e) {}
@@ -1132,15 +1155,13 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   }
   /* A la mano (amano.js, 21-nov-2026): un pedido de leer limpieza, socio o reserva con paquete listo se contesta con él,
      sin la IA (~1 s en vez de ~27 s). La voz casi nunca llama a a_mano: el atajo vive aquí, donde sí llegan los pedidos. */
-  var at = null; try { at = typeof amanoAtajo_ === 'function' ? amanoAtajo_(adm, pedido, b.conv_id) : null; } catch (e) { console.error('amanoAtajo_: ' + e); }
+  var at = null; try { at = typeof amanoAtajo_ === 'function' && !spE && !puedeCompl ? amanoAtajo_(adm, pedido, b.conv_id) : null; } catch (e) { console.error('amanoAtajo_: ' + e); }
   if (at) {
     AGENTE_APP_ = false;
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', at.corto + ' (' + at.de + ')'); } catch (e) {}
     try { reciboRapido_(adm, pedido, 'llamada', 'a_la_mano', at.corto); } catch (e) {}
     return { ok: true, a_la_mano: true, resultado: at.resultado, regla: at.regla };
   }
-  /* «¿Alguna noticia?» mientras algo sigue por detrás (o el mismo pedido otra vez): su estado, sin otro trabajo (segundoplano.js). */
-  var spE = null; try { spE = spEstado_(adm, pedido); } catch (e) { console.error('spEstado_: ' + e); }
   if (spE) {
     AGENTE_APP_ = false; VOZ_MS_.via = 'estado de segundo plano';
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', spE.hablar); } catch (e) {}
@@ -1265,7 +1286,7 @@ function vozEnviarConfirmado_(b) {
   if (!adm) return { ok: false, error: 'NO SE ENVIÓ NADA: no pude confirmar que hablas con un administrador. Díselo y que lo pida por WhatsApp.' };
   var pedido = String(b.pedido || '').trim(); if (!pedido) return { ok: false, error: 'NO SE ENVIÓ NADA: falta qué enviar y a quién.' };
   /* Voice ID (vozid.js): si la última frase no fue la voz de Juan, no se pone en la cola. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md). */
-  var vozNo = typeof vozIdFrenoLlamada_ === 'function' ? vozIdFrenoLlamada_(adm) : ''; if (vozNo) return { ok: false, voz_id: 'otra', error: vozNo };
+  var vozNo = typeof vozIdFrenoLlamada_ === 'function' ? vozIdFrenoLlamada_(adm, pedido) : ''; if (vozNo) return { ok: false, voz_id: vozNo.indexOf(VOZID_CORTADA_) > 0 ? 'cortada' : 'otra', error: vozNo };
   /* «El borrador que se preparó» (6-dic 17:37 UTC): sale el borrador guardado, con su texto (vozPedidoBorrador_). El juez
      sigue buscando en la transcripción lo que la voz pasó (pedido); lo que sale y se compara es envio. */
   var envio = pedido; try { envio = vozPedidoBorrador_(pedido, vivoBorradores_(adm)); } catch (e) { console.error('vozPedidoBorrador_: ' + e); }
@@ -1374,13 +1395,14 @@ function vozEnvioFallo_(adm, r, pedido, orbs) {
    sin el parámetro (encargo después, vigilancias: pedidos que Juan dejó antes) sigue como siempre. */
 function vozSecEncolar_(tel, pedido, conf, envio, juan) {
   var admE = null; try { admE = adminPorTel_(tel); } catch (e) {}
-  var orb = ''; try { if (admE) orb = orbitaEmpieza_(admE.email, pedido, 'segundo_plano', 'En fila'); } catch (e) {}   // su anillo en el inicio (orbita.js)
+  var orb = ''; try { if (admE) orb = orbitaEmpieza_(admE.email, pedido, 'segundo_plano', 'En fila', '', '', juan !== undefined ? 'llamada' : ''); } catch (e) {}   // su anillo en el inicio (orbita.js)
   var soltar = candadoTomar_(10000, { usuario: true, lanzar: true });   // retomar.js: el del script lo tiene procesarCola con los huéspedes
   try {
     var p = PropertiesService.getScriptProperties(), cola = []; try { cola = JSON.parse(p.getProperty('VOZ_SEC_COLA') || '[]'); } catch (e) {}
     var x = { tel: tel, pedido: String(pedido).slice(0, 3000), t: Date.now() }; if (conf) x.conf = 1;
     /* Un pedido largo (un dictado que rescató la guardia al colgar, guardia.js) no cabe en la propiedad: completo va a la caché. */
     if (String(pedido).length > 3000) { var kl = 'vozsec_largo_' + x.t + '_' + Math.floor(Math.random() * 1e6); try { CacheService.getScriptCache().put(kl, String(pedido).slice(0, 90000), 21600); x.largo = kl; } catch (e) { console.error('vozSecEncolar_ largo: ' + e); } }   // lo pidió en modo conferencia: el resultado se le dice al oído
+    if (juan !== undefined && !envio && typeof vozIdCortada_ === 'function' && vozIdCortada_(admE)) x.vid = 1;   // se oyó cortado: lo que actúe queda en borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
     if (envio) x.envio = 1;   // envío ya confirmado (vozEnviarConfirmado_): sale enseguida, sin esperar a juntarlo con otros
     if (juan !== undefined && !envio) {   // corto en la cola; más largo, en la caché (si se pierde: vacío, no hay sí)
       var jt = String(juan == null ? '' : juan);
@@ -1422,7 +1444,7 @@ function vozSecProcesar_() {
         /* Si el último pedido de esa persona es muy reciente, puede seguir en la llamada: se espera a la próxima pasada. */
         if (Date.now() - Math.max.apply(null, suyos.map(function (x) { return x.t; })) < 40000) return;
         var deVoz = vozSecDeVoz_(suyos[0]);
-        grupo = suyos.filter(function (x) { return vozSecDeVoz_(x) === deVoz; });
+        grupo = suyos.filter(function (x) { return vozSecDeVoz_(x) === deVoz && !x.vid === !suyos[0].vid; });   // lo cortado aparte: no frena lo que sí se oyó
       }
       p.setProperty('VOZ_SEC_COLA', JSON.stringify(cola.filter(function (x) { return grupo.indexOf(x) < 0; })));
     } finally { soltar(); }
@@ -1442,8 +1464,8 @@ function vozSecProcesar_() {
       var previos = opFilas_(adm.email, 20);
       var yoF = opGuardar_(adm, 'yo', 'llamada', pedido + ' (en segundo plano)');
       AGENTE_CONF_ = grupo.some(function (x) { return x.conf; });
-      if (fondo) { envioFondoPoner_(fondo); VOZID_FONDO_VOZ_ = true; }   // viene de la llamada: Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
-      try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
+      if (fondo) { envioFondoPoner_(fondo); VOZID_FONDO_VOZ_ = grupo[0].vid ? 'cortada' : true; }   // viene de la llamada: Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
+      try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo || ENVIO_TARDE_) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
       var turno = chatTurnoCerrar_(adm, [yoF.id], pedido, r); r.respuesta = turno.texto || r.respuesta;
       opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, '', r.ui || null);
     } catch (e) { r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos por aquí?', hechas: [], fallo: String(e).slice(0, 150) }; }
@@ -1517,6 +1539,7 @@ function vozLlamar_(tel, motivo) {
   var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY'), agente = p.getProperty('ELEVENLABS_AGENT_ID'), phone = vozPhoneId_();
   if (!phone) return { ok: false, error: 'No encontré el número de WhatsApp en ElevenLabs (ELEVENLABS_PHONE_ID).' };
   var ini = {}; try { ini = vozInicio_({ caller_id: tel, saliente: true }); delete ini._tipo; delete ini._pasos; } catch (e) {}
+  ini = vozSaludoTelefono_(ini);   // la pausa, también si la ficha falló
   if (motivo) { ini.dynamic_variables = ini.dynamic_variables || {}; ini.dynamic_variables.quien_llama = (ini.dynamic_variables.quien_llama || '') + '\n\nESTA LLAMADA LA HACES TÚ (saliente). Motivo: ' + motivo; }
   var r = uf_('https://api.elevenlabs.io/v1/convai/sip-trunk/outbound-call', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'xi-api-key': key },
     payload: JSON.stringify({ agent_id: agente, agent_phone_number_id: phone, to_number: '+' + tel, conversation_initiation_client_data: ini }) });
@@ -1588,7 +1611,7 @@ function vozSinNotas_(t) { return String(t || '').replace(/\[[^\]\n]{1,40}\]/g, 
 function vozWebFicha_(adm, nom) {
   var t = 'LLAMADA DESDE LA APP DEL HUB DE SPACIO AM. Quien habla es ' + (adm.nombre || nom) + (adm.principal ? ', el administrador principal (caller_type juan)' : ', administrador del equipo') +
     '. Ya está identificado por su sesión: NO es huésped, aunque lookup_reservation no reconozca un número. Nunca le pidas reserva, nombre ni fecha y nunca uses con él los patrones de huésped («el equipo te escribirá», «te confirmamos por aquí mismo»).' +
-    ' Háblale como su compañera de trabajo de confianza: por su nombre, con energía, directa, cálida y resolutiva, en frases cortas. Para todo lo operativo (reservas, huéspedes, equipo, rutas, códigos, tareas, propiedades) usa la herramienta secretaria con su pedido completo.' + VOZ_FICHA_ADMIN_;
+    ' Háblale como su compañera de trabajo de confianza: por su nombre, serena, directa, cálida y resolutiva, en frases cortas. Para todo lo operativo (reservas, huéspedes, equipo, rutas, códigos, tareas, propiedades) usa la herramienta secretaria con su pedido completo.' + VOZ_FICHA_ADMIN_;
   try { t += paraClaudeNovedades_(adm); } catch (e) {}
   if ((typeof jornadaOn_ === 'function' && jornadaOn_()) || contextoReciente_(adm)) return t;   // vozInicio_ ya agrega la Conversación del día (jornada.js) o el contexto reciente
   try {
@@ -2043,13 +2066,21 @@ function vozAvisoCorto_(texto) {
   var s = String(texto || '').replace(/https?:\/\/\S+/g, '').replace(/[*_#>`]/g, '').replace(/\s+/g, ' ').trim();
   if (s.length <= 220) return s;
   var t = '';
-  try { t = String(claude_(CFG.MODELO_CLASIFICADOR, 120, 'Convierte este mensaje en un aviso hablado de 1 o 2 frases (máx. 30 palabras), en español simple, como se lo contarías a Juan en una conversación: primero qué pasó y después qué necesitas de él, con el dato clave (nombre, cifra o fecha). Sin enlaces, listas, teléfonos ni correos. Devuelve solo el aviso.', s.slice(0, 3000), 0.3)).trim(); } catch (e) {}
+  try { t = String(claude_(CFG.MODELO_CLASIFICADOR, 120, 'Convierte este mensaje en un aviso hablado de 1 o 2 frases (máx. 30 palabras), en español simple, como se lo contarías a Juan en una conversación: primero qué pasó y después qué necesitas de él, con el dato clave (nombre, cifra o fecha). Sin enlaces, listas, teléfonos ni correos. Devuelve solo el aviso.', s.slice(0, 3000), 0.3, undefined, undefined, 'redactar')).trim(); } catch (e) {}
   return t || s.slice(0, 220).replace(/\s+\S*$/, '') + '…';
 }
 /* App de iPhone: los avisos nuevos (se muestran como notificación; se entregan una sola vez), cuántos temas hay por retomar
    y cuántas cosas sigue trabajando Alma en segundo plano (mientras haya, la app queda lista para el anillo). resultado = terminó algo de segundo plano: en modo conferencia la app lo dice por voz en la llamada, sea cual sea su nivel. */
 function vozAvisos_(ses, b) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
+  /* Guardia Hub #1526 parte 4 (16-dic-2026): una llamada se cortó a los 36 s y la app no dejó rastro, porque sus pasos solo
+     salían aquí y a media llamada no pregunta. Ahora, a media llamada, la app manda solo sus pasos (solo_pasos): no se lleva
+     la cola de avisos (se entregan una sola vez y se perderían), ni push, ni ajustes. Así un cierre de la app ya no deja
+     al Hub sin rastro. */
+  if (b && b.solo_pasos === true) {
+    if (Array.isArray(b.pasos) && b.pasos.length) { try { anilloPasosGuardar_(adm, b.pasos, b.anillo); } catch (e) { console.error('anilloPasosGuardar_: ' + e); } }
+    return { ok: true, solo_pasos: true };
+  }
   var mios = vozAvisosTomar_(adm, b);
   /* Notificación hablada (calle.js): cada aviso trae su nivel (1 urgente · 2 acción · 3 aviso), su frase corta para decirla
      al oído e importante (nivel 1 o 2: pide algo de él). */

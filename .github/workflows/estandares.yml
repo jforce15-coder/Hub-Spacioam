@@ -436,6 +436,9 @@ jobs:
       - name: Antialgoritmo · ideas y nombres fuera de la caja llegan al prompt del turno (Decisión 110)
         run: node .github/antialgoritmo.js apps-script
 
+      - name: Respuestas que investigan · una pregunta de información razona, busca y contesta completo (#1980)
+        run: node .github/investiga.js apps-script
+
       - name: El prompt de cada canal llega en JSON válido y sin perder ninguna línea (voz, chat, WhatsApp, calle, redactor)
         # 12-nov: Juan decidió que Alma reciba su prompt en JSON por secciones, con el mismo contenido (#498 T2).
         run: node .github/prompts-json.js apps-script

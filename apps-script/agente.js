@@ -131,6 +131,29 @@ function claudeMsgsCache_(messages) {
   m[m.length - 1] = { role: ul.role, content: c };
   return m;
 }
+/* Ahorro · Chat operativo (pedido pc1797867076106, #2002): lo de ESTE TURNO (la hora, encargos, la jornada) cambia en cada
+   mensaje y viajaba en el system, ANTES de la conversación. La caché reusaba solo lo fijo y el historial se volvía a escribir
+   completo en cada turno (escribir cuesta 12 veces lo que leer). Ahora ese bloque va al inicio del mensaje de este turno (el
+   último del usuario sin resultados de herramientas), con una marca al final del historial: el turno siguiente lee el
+   historial de la caché. Mismo texto (promptJson_, como antes) con una línea que dice de dónde viene; msgs no cambia.
+   Sin AG_CORTE_CACHE_, con corte (voz rápida) o sin ese mensaje: como siempre. Check: .github/turno-al-mensaje.js. */
+var AG_TURNO_NOTA_ = '(Contexto del sistema para este turno; no lo escribió el administrador. Su mensaje va después.)\n';
+function agCuerpoCache_(system, messages, corte) {
+  var sinCambio = { system: claudeSystem_(system, corte), messages: claudeMsgsCache_(messages) };
+  var t = String(system || ''), i = corte ? -1 : t.indexOf(AG_CORTE_CACHE_), m = (messages || []).slice(), k = -1;
+  if (i <= 0) return sinCambio;
+  for (var j = m.length - 1; j >= 0 && k < 0; j--) {
+    var c = m[j] && m[j].role === 'user' ? m[j].content : null;
+    if (typeof c === 'string' ? c : Array.isArray(c) && c.length && !c.some(function (b) { return b && b.type === 'tool_result'; })) k = j;
+  }
+  if (k < 0) return sinCambio;
+  var c0 = m[k].content, propio = typeof c0 === 'string' ? [{ type: 'text', text: c0 }] : c0.slice();
+  m[k] = { role: 'user', content: [{ type: 'text', text: AG_TURNO_NOTA_ + promptJson_(t.slice(i)) }].concat(propio) };
+  var h = k > 0 ? m[k - 1] : null, hc = h && (typeof h.content === 'string' ? (h.content ? [{ type: 'text', text: h.content }] : []) : Array.isArray(h.content) ? h.content.slice() : []);
+  var hb = hc && hc[hc.length - 1];
+  if (hb && hb.type === 'text' && hb.text) { hc[hc.length - 1] = Object.assign({}, hb, { cache_control: { type: 'ephemeral' } }); m[k - 1] = { role: h.role, content: hc }; }
+  return { system: [{ type: 'text', text: promptJson_(t.slice(0, i)), cache_control: typeof cacheChat_ === 'function' ? cacheChat_() : { type: 'ephemeral' } }], messages: claudeMsgsCache_(m) };
+}
 /* Llamada a Claude con herramientas y conversación (messages ya armados). Devuelve el JSON completo.
    opc (camino rápido, rapido.js): sinTemperatura (el modelo rápido da 400 con temperature), esfuerzo (output_config.effort)
    y funcion (cómo queda en IA_USO; si no, AG_USO_FUNCION_ o «Chat operativo»). Voz rápida (vozfluida.js): corte (dónde
@@ -142,7 +165,8 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   opc = opc || {};
   var t0 = Date.now();
   if (!agTieneBuscaHerr_(tools)) messages = agSinBuscaHerr_(messages);   // sin el buscador, fuera sus bloques (al retomar, en Vertex)
-  var cuerpo = { model: modelo, max_tokens: maxTokens || 1500, temperature: 0.2, system: claudeSystem_(system, opc.corte), messages: claudeMsgsCache_(messages), tools: tools };
+  var cuerpo = { model: modelo, max_tokens: maxTokens || 1500, temperature: 0.2, system: null, messages: null, tools: tools };
+  var cc = agCuerpoCache_(system, messages, opc.corte); cuerpo.system = cc.system; cuerpo.messages = cc.messages;   // lo de este turno, después del historial (ahorro, #2002)
   if (opc.sinTemperatura) delete cuerpo.temperature;
   if (opc.esfuerzo) cuerpo.output_config = { effort: opc.esfuerzo };
   if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };

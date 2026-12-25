@@ -200,7 +200,8 @@ function promdSubir_(conv, venc, prop, d, hilo, ahora) {
   if (previa) {
     promdTarjetaCambiar_(previa, tarjeta.envio, detalle);
     venc.forEach(function (f) { if (!promdEsc_(f)) promdEscGuardar_(d.sh, f, { pd: previa.id, ts: ahora, gestion: '' }); });
-    try { avisoPoner_(adm, 'promesa_sube', { huesped: huesped, propiedad: propiedad, pregunta: preg, que: venc.map(function (f) { return f.que; }).join(' · '), propuesta: prop.ok }, previa.id + ':' + venc.length, { nivel: 1, conv: conv, origen: 'promesa' }); } catch (e) {}
+    var ctxPrevia = null; try { ctxPrevia = previa.contexto ? JSON.parse(String(previa.contexto)) : null; } catch (e) {}   // la notificación abre la decisión ya al día
+    try { avisoPoner_(adm, 'promesa_sube', { huesped: huesped, propiedad: propiedad, pregunta: preg, que: venc.map(function (f) { return f.que; }).join(' · '), propuesta: prop.ok }, previa.id + ':' + venc.length, Object.assign({ nivel: 1, conv: conv, origen: 'promesa' }, ctxPrevia ? { contexto: ctxPrevia } : {})); } catch (e) {}
     return true;
   }
   /* con lo que pidió, lo que prometimos, la regla y lo que siempre debe traer (contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
@@ -217,12 +218,22 @@ function promdSubir_(conv, venc, prop, d, hilo, ahora) {
 /* Qué pasó · el problema · qué necesito · las opciones de la tarjeta · la recomendada con su porqué (decisionContexto_,
    mensajes.js): lo mismo en la tarjeta del Centro de mando y en el mensaje. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
 function promdContexto_(huesped, propiedad, preg, venc, min, prop, linea, opciones) {
-  var rec = prop.ok ? { texto: PROMD_SI_, porque: 'La respuesta ya está lista y cumple lo que le prometimos: así deja de esperar.' }
-    : { texto: PROMD_YO_, porque: 'Alma no tiene una respuesta segura para esto' + (prop.falta ? ' (falta un dato: ' + prop.falta + ')' : '') + ': hace falta que alguien del equipo le conteste.' };
+  var seg = promdCtxSegun_({ propuesta: prop.ok ? prop.mensaje : '', falta: prop.falta || '' });
   return { pasaba: huesped + (propiedad ? ' (' + propiedad + ')' : '') + ' preguntó: «' + (preg || 'sin texto') + '». Le prometimos: ' + venc.map(function (f) { return f.que; }).join(' · ') + '.',
     problema: 'Nadie del equipo le ha escrito (hace ' + min + ' min) y sigue esperando lo que le prometimos.',
-    necesito: prop.ok ? 'Que apruebes la respuesta que preparó Alma o que le escribas tú.' : 'Que alguien le escriba, o me digas que ya está resuelto.',
-    opciones: opciones, recomendada: rec, si: prop.ok ? 'Alma le manda la respuesta propuesta ahora.' : '', no: linea };
+    necesito: seg.necesito, opciones: opciones, recomendada: seg.recomendada, si: seg.si, no: linea };
+}
+/* Lo que la decisión pide y recomienda según cómo quedó la tarjeta: con texto listo, solo falta un dato, o nada que mandar.
+   Una sola pieza para promdContexto_ (al crearla) y promdTarjetaCambiar_ (al cambiarla): antes la tarjeta pasaba a
+   «Sí, mándalo» y su contexto seguía recomendando «Yo le escribo» (proyecto «Tocar una notificación lleva a su decisión»). */
+function promdCtxSegun_(e) {
+  e = e || {};
+  if (e.propuesta) return { necesito: 'Que apruebes la respuesta que preparó Alma o que le escribas tú.', si: 'Alma le manda la respuesta propuesta ahora.',
+    recomendada: { texto: PROMD_SI_, porque: 'La respuesta ya está lista y cumple lo que le prometimos: así deja de esperar.' } };
+  if (e.solo_dato) return { problema: 'Alma ya le contestó lo que sabía, pero falta un dato: ' + (e.falta || 'el que pidió') + '.', necesito: 'Que me digas ese dato en una línea (lo guardo en la ficha) o que le escribas tú.', si: '',
+    recomendada: { texto: PROMD_YO_, porque: 'Alma no sabe ese dato: escríbelo aquí o contéstale tú, así no se queda esperando.' } };
+  return { necesito: 'Que alguien le escriba, o me digas que ya está resuelto.', si: '',
+    recomendada: { texto: PROMD_YO_, porque: 'Alma no tiene una respuesta segura para esto' + (e.falta ? ' (falta un dato: ' + e.falta + ')' : '') + ': hace falta que alguien del equipo le conteste.' } };
 }
 
 /* Nadie respondió: Alma contesta sola con las reglas (si puede y está en AUTO). Se intenta una sola vez por conversación. */
@@ -287,6 +298,18 @@ function promdTarjetaCambiar_(x, cambios, detalle) {
   var sh = hojaPend_();
   x.tarjeta = JSON.stringify(tj);   // entera: cortada no se puede leer y la tarjeta se quedaba abierta (22-dic-2026)
   sh.getRange(x.fila, PEND_CAB_.indexOf('tarjeta') + 1).setValue(x.tarjeta);
+  /* El contexto de la decisión (lo que muestran la tarjeta y la ventanita al tocar la notificación) cambia con ella: mismas
+     opciones y una recomendada que está entre ellas. Si no queda completo (decisionContexto_), se queda el de antes.
+     Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
+  if (x.contexto) {
+    var c0 = {}; try { c0 = JSON.parse(String(x.contexto)) || {}; } catch (e) {}
+    var seg = promdCtxSegun_(tj.envio), c1 = Object.assign({}, c0, seg, { opciones: tj.opciones.slice() });
+    if (tj.envio.propuesta) c1.no = 'Alma no la manda sola: espera tu sí.';
+    if (!tj.envio.solo_dato && /^Alma ya le contestó/.test(String(c0.problema || ''))) c1.problema = 'Ya está el dato que faltaba: falta mandarle la respuesta.';
+    var n = c0.pasaba ? decisionContexto_(c1) : null;
+    if (n) { x.contexto = JSON.stringify(n); sh.getRange(x.fila, PEND_CAB_.indexOf('contexto') + 1).setValue(x.contexto); }
+    else console.error('promdTarjetaCambiar_: el contexto no quedó completo; sigue el de antes · ' + x.id);
+  }
   if (detalle) { x.detalle = String(detalle).slice(0, 4000); sh.getRange(x.fila, PEND_CAB_.indexOf('detalle') + 1).setValue(x.detalle); }
   try { pcSucio_(); } catch (e) {}
 }

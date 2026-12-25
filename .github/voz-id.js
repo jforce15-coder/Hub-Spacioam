@@ -131,7 +131,17 @@ ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}).voz_id === 'otra', 'en segundo p
 S.VOZID_FONDO_VOZ_ = false; limpio(); manda('cortada', 1000);
 ok(S.vozIdMarca_(JUAN, 'llamada') === 'cortada' && S.vozIdMarca_(JUAN, 'app') === false, 'lo que espera a la IA lleva la marca (solo lo de la voz)');
 manda('tuya', 1100); ok(S.vozIdMarca_(JUAN, 'llamada') === true, 'y si se oyó bien, la de siempre');
+/* Vale lo que se oyó al pedirlo, no lo que se diga mientras Alma trabaja. */
 S.ENVIO_FONDO_ = false; S.AGENTE_CANAL_ = 'llamada'; limpio();
+const turno = (al, despues) => { limpio(); manda(al, 1200); S.vozIdTurno_(JUAN, 'llamada'); S.VOZID_TURNO_.ts -= 8000; manda(despues, 1300); return S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}); };
+ok((turno('cortada', 'tuya') || {}).voz_id === 'cortada' && S.vozIdCortada_(JUAN), 'se pidió cortado: hablar claro mientras Alma trabaja no lo da por bueno');
+ok(turno('tuya', 'cortada') === null && !S.vozIdCortada_(JUAN), 'se pidió bien: un «gracias» encima no lo frena');
+ok((turno('tuya', 'otra') || {}).voz_id === 'otra', '«otra» siempre cuida');
+limpio(); manda('cortada', 1400); S.vozIdTurno_(JUAN, 'llamada'); manda('tuya', 1500); ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === null, 'el veredicto de esa misma frase que llega enseguida sí cuenta');
+S.vozIdTurno_(JUAN, 'app'); ok(S.VOZID_TURNO_ === null, 'fuera de la llamada no queda nada anotado'); limpio();
+ok(/AGENTE_CANAL_ = String\(canal \|\| ''\); if \(typeof vozIdTurno_ === 'function'\) vozIdTurno_\(adm, AGENTE_CANAL_\);/.test(leer('agente.js')), 'cada turno empieza anotando lo oído (agente.js)');
+ok((leer('complementos.js').match(/VOZID_FONDO_VOZ_ = VOZID_FONDO_VOZ_ \|\| true/g) || []).length === 2, 'agregar un dato no borra la marca de lo que se oyó cortado (complementos.js)');
+manda('cortada', 1600); ok(/un «sí» solo no basta/.test(S.vozIdFrenoLlamada_(JUAN, 'x')), 'corta: un «sí» solo no cuenta como repetirlo'); limpio();
 ok(/!envio && typeof vozIdCortada_ === 'function' && vozIdCortada_\(admE\)\) x\.vid = 1;/.test(vzr) && /!x\.vid === !suyos\[0\]\.vid/.test(vzr) && /vozIdCortada_\(adminPorEmail_\(o\.email\)\)\) o\.vid = 1;/.test(rt) && /if \(o\.vid \|\| o\.voz === 'cortada'\) VOZID_FONDO_VOZ_ = 'cortada';/.test(rt), 'las dos colas de la llamada lo anotan y lo leen, y lo cortado va aparte');
 
 /* ── 4. Conectado ── */

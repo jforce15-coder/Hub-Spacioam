@@ -28,7 +28,8 @@ enviar, pagar, abrir puertas**. Alma sigue platicando y consultando con quien se
   ella: pide que se la repitan, como una persona («Perdona, se me cortó el audio y todavía no lo envié. ¿Me lo repites?»). Si lo
   dicho fue largo (12 s o 160 letras), dice en qué se quedó y pide solo la última parte; la junta con lo que ya tenía y
   sigue. A la segunda ofrece decirlo en una frase completa o escribirlo en el chat. Siempre dice que todavía no se hizo.
-  Repetida y oída bien, sigue. Una voz claramente
+  Un «sí» solo no cuenta como repetirlo. Al colgar, la guardia del «me encargo» no vuelve a pedir lo que Alma dijo que no hizo
+  (`guardiaFrenado_`). Vale lo que se oyó al pedirlo, no lo que se diga mientras Alma trabaja (`vozIdTurno_`). Repetida y oída bien, sigue. Una voz claramente
   distinta sigue siendo `otra` («No reconocí tu voz»). Lo que la llamada dejó en segundo plano queda como borrador
   (`vozSecEncolar_` y `vozSeguirGuardar_` lo anotan al pedirse). Platicar y consultar nunca se frenan.
 - **Un aparato o varios:** cada aparato tiene su huella y manda sus veredictos; el Hub usa el último del principal, venga

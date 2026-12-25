@@ -18,6 +18,7 @@ var VOZID_VIGENCIA_MS_ = 2 * 60 * 1000;   // un veredicto vale 2 min (la app man
 var VOZID_VIGENCIA_FONDO_MS_ = 10 * 60 * 1000;   // lo que la voz dejó en segundo plano corre más tarde: el «otra» de cuando se pidió sigue valiendo
 var VOZID_ESPERA_MS_ = 1500;   // en la llamada, si el último veredicto es viejo, se espera una vez el de la frase que pidió la acción
 var VOZID_FONDO_VOZ_ = false;   // el segundo plano viene de la llamada (voz.js, retomar.js); la cola de la IA y lo de la app, no
+var VOZID_TURNO_ = null;   // { ts, reg }: lo que se había oído al empezar este turno de la llamada (vozIdTurno_)
 var VOZID_SIN_ACTUAR_ = false;   // el porqué mientras una herramienta frenada corre como borrador: envioDirecto_ no sale y envioFreno_ deja el borrador
 var VOZID_ESTADOS_ = { tuya: 1, dudosa: 1, otra: 1, cortada: 1 };
 /* Las herramientas que actúan. Con «si» tienen borrador: frenan salvo que pidan solo el borrador (borrador: true), porque
@@ -82,10 +83,17 @@ function vozIdDecide_(nombre, inp, canal, fondo, reg, ahoraMs) {
   return reg.estado === 'otra' ? VOZID_NO_ES_ : VOZID_CORTADA_;
 }
 
-/* El último veredicto del principal (de la caché), o null. */
+/* El último veredicto del principal (de la caché), o null. En un turno de la llamada, el de la frase que lo pidió: lo que se oiga
+   mientras Alma trabaja no lo cambia (salvo «otra», que siempre cuida). */
 function vozIdUltimo_(adm) {
   if (!adm || !adm.email) return null;
-  try { var t = CacheService.getScriptCache().get(vozIdClave_(adm.email)); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+  var r = null; try { var t = CacheService.getScriptCache().get(vozIdClave_(adm.email)); r = t ? JSON.parse(t) : null; } catch (e) { return null; }
+  return VOZID_TURNO_ && r && r.estado !== 'otra' && r.ts > VOZID_TURNO_.ts + VOZID_ESPERA_MS_ ? VOZID_TURNO_.reg : r;
+}
+/* Al empezar un turno (agente.js, turnovivo.js): en la llamada anota lo oído hasta ahora; en otro canal lo quita. */
+function vozIdTurno_(adm, canal) {
+  VOZID_TURNO_ = null;
+  if (VOZID_CANALES_[canal] && adm && esAdminPrincipal_(adm)) VOZID_TURNO_ = { reg: vozIdUltimo_(adm), ts: Date.now() };
 }
 /* El último «otra» (aunque después haya hablado Juan): lo que la llamada dejó en segundo plano corre más tarde y pudo
    pedirlo otra persona antes de que Juan volviera a hablar. Lo seguro: si hubo un «otra» en esos 10 min, queda el borrador. */
@@ -176,10 +184,10 @@ function vozIdRepite_(adm, nombre, inp, reg) {
   for (k in (inp || {})) if (typeof inp[k] === 'string') n = Math.max(n, inp[k].length);
   try { otraVez = !!c.get(kr); c.put(kr, '1', 120); } catch (e) {}
   var largo = n >= VOZID_LARGO_TXT_ || (Number(reg && reg.dicho) || 0) >= VOZID_LARGO_S_;
-  var quede = 'Me quedé en que [a quién y qué, en una frase corta, solo con lo que sí entendiste]. ';
+  var quede = 'Me quedé en que [siempre a quién y qué, en una frase corta, solo con lo que sí entendiste]. ';
   return 'NO SE HIZO (' + VOZID_CORTADA_ + '). Di solo, como una persona: «' +
     (otraVez ? 'Perdona, sigo sin oírte bien y todavía ' + hizo + '. ' + (largo ? quede + '¿Me dices la última parte en una frase completa, o me la escribes en el chat?' : '¿Me lo dices en una frase completa, o me lo escribes en el chat?')
       : 'Perdona, se me cortó el audio y todavía ' + hizo + '. ' + (largo ? quede + '¿Me repites la última parte?' : '¿Me lo repites?')) + '». ' +
-    (largo ? 'No le pidas todo otra vez: cuando la diga, júntala con lo que ya tenías y pídelo de nuevo con el texto completo. ' : 'Cuando lo repita, pídelo de nuevo. ') +
+    (largo ? 'No le pidas todo otra vez: cuando la diga, júntala con lo que ya tenías y pídelo de nuevo con el texto completo; si corrige a quién o qué, descarta lo anterior. ' : 'Cuando repita a quién y qué, pídelo de nuevo; un «sí» solo no basta. ') +
     'Antes de que lo repita no lo intentes otra vez, y nunca digas que ya se hizo.';
 }

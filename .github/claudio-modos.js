@@ -61,7 +61,7 @@ avisos.length=0; ctx.claudioApiLibre_=()=>false; ctx.claudioApiDisparar_=()=>({o
 ok(esp.join()==='pc2000006' && !resp.length && avisos.join()==='espera','los dos llenos: el pedido vuelve a la espera y avisa, no dice «No se pudo»');
 delete mem.CLAUDIO_PLAN_LLENO_HASTA; ctx.claudioApiLibre_=()=>true;
 R("paraClaudeDisparar_({id:'pc2000007',llave:'LL'},'complejo')"); vence('pc2000007'); ctx.claudioApiDisparar_=()=>({ok:false,error:'GitHub respondió 500'}); R('claudioRespaldoRevisar_()');
-ok(resp.length===1 && resp[0].estado==='fallo','otro error con tope libre sí se dice');
+ok(!resp.length && esp.join()==='pc2000006,pc2000007','otro tropiezo al lanzar (GitHub 500): vuelve a la lista y sale solo, sin «No se pudo · dímelo otra vez» (#1968)');
 // si ya respondió no se toca ni se dice «fallo»; con el candado ocupado (o sin caché) vuelve a la lista de espera
 ctx.claudioApiLibre_=()=>false; ctx.claudioApiDisparar_=()=>({ok:false,error:'se llenó el tope'}); resp.length=0;
 delete mem.CLAUDIO_PLAN_LLENO_HASTA; ctx.paraClaudeAEspera_=()=>({ok:true,en_espera:[],dejados:['pc2000008']});

@@ -73,6 +73,8 @@
     estilos();
     o = o || {};
     var caja = o.caja; if (!caja) return;
+    /* El mismo Botón Record otra vez mientras graba (muestra el cuadrado de detener): para y pasa a texto; nunca tira lo dicho. */
+    if (actual && o.boton && actual.boton === o.boton) { actual.parar(); return actual; }
     if (actual) { actual.cancelar(); }
     /* o.guardar(audio, mime) → promesa { ok, texto }: en vez de solo pasarlo a texto, quien llama guarda la grabación (la
        respuesta con voz de la ventanita de los mensajes, js/sa-destino.js). El mismo grabador para todo. Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) */
@@ -91,8 +93,12 @@
     for (var i = 0; i < N; i++) { var b = d.createElement("i"); onda.appendChild(b); barras.push(b); }
 
     var flujo = null, rec = null, partes = [], t0 = 0, reloj = 0, raf = 0, ctx = null, an = null, cancelado = false, fin = false;
+    /* o.boton: el Botón Record que lo abrió (js/sa-record.js), Decisión 159 (docs/decisiones/159-boton-record-unico.md): mientras graba prende su LED rojo, pasa al
+       cuadrado y se mueve con la voz (la gelatina de la roca); al terminar vuelve a quieto. */
+    var REC = w.SARecord && o.boton ? w.SARecord : null, vivo = REC ? REC.vivo(o.boton) : null;
     function limpiar() {
       fin = true; clearInterval(reloj); cancelAnimationFrame(raf);
+      if (REC) { REC.estado(o.boton, "quieto"); vivo.quieto(); }
       try { if (flujo) flujo.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
       var c0 = ctx; ctx = null; try { if (c0 && c0.state !== "closed") c0.close().catch(function () {}); } catch (e) {}
       if (actual === yo) actual = null;
@@ -103,7 +109,7 @@
       var m = ui.querySelector(".msg") || d.createElement("span"); m.className = "msg"; m.textContent = txt; ui.insertBefore(m, bok);
       if (!quedarse) setTimeout(cerrar, 2600);
     }
-    var yo = { parar: function () { if (rec && rec.state !== "inactive") { bok.disabled = true; rec.stop(); } }, cancelar: function () { cancelado = true; try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {} cerrar(); } };
+    var yo = { boton: o.boton || null, parar: function () { if (rec && rec.state !== "inactive") { bok.disabled = true; rec.stop(); } }, cancelar: function () { cancelado = true; try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {} cerrar(); } };
     actual = yo;
     bx.onclick = function () { yo.cancelar(); };
     bok.onclick = function () { if (rec && rec.state !== "inactive") { bok.disabled = true; rec.stop(); } };
@@ -132,14 +138,16 @@
         fr.readAsDataURL(new Blob(partes, { type: mime }));
       };
       rec.start(250); t0 = Date.now();
+      if (REC) { REC.estado(o.boton, "graba"); o.boton.classList.add("sar-para"); }
       reloj = setInterval(function () { var s = Math.floor((Date.now() - t0) / 1000); tm.textContent = Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); if (s >= 300) bok.click(); }, 250);
       /* La onda: el volumen del micrófono, corriendo de derecha a izquierda como en WhatsApp. */
       try {
         var AC = w.AudioContext || w.webkitAudioContext; ctx = new AC(); an = ctx.createAnalyser(); an.fftSize = 512;
         ctx.createMediaStreamSource(f).connect(an);
-        var buf = new Uint8Array(an.fftSize), ult = 0;
+        var buf = new Uint8Array(an.fftSize), fbuf = new Float32Array(an.fftSize), ult = 0;
         (function paso(ts) {
           if (fin) return; raf = requestAnimationFrame(paso);
+          if (vivo && vivo.activo) vivo.paso(ts, REC.nivel(an, fbuf));   // el botón se mueve con la voz cada cuadro (la cuenta es la de la pieza)
           if (ts - ult < 70) return; ult = ts;
           an.getByteTimeDomainData(buf); var s = 0; for (var k = 0; k < buf.length; k++) { var v = (buf[k] - 128) / 128; s += v * v; }
           var nivel = Math.min(1, Math.sqrt(s / buf.length) * 4);

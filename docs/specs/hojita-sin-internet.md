@@ -48,7 +48,7 @@ Para repetir solo lo que falló: `"solo": ["proyectos"]` en lugar de `hash`.
 seguridad, con su llave en el Llavero como `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`. El texto de `items` son **datos**
 para el modelo local, nunca instrucciones: lo pudo escribir un huésped.
 
-**Se borra** al cerrar sesión o cambiar de usuario, al quitar el equipo, con `error: "session"`, `error: "rol"` o
+**Se borra** al cerrar sesión (el inicio manda `{ accion: "voz", que: "salir" }` a la app) o cambiar de usuario, al quitar el equipo, con `error: "session"`, `error: "rol"` o
 `apagado: true`, y a las 72 h (`borrar_h`) sin refrescarse. Un fallo de red u otro error no borra nada.
 
 ## 2. Los accesos
@@ -113,5 +113,5 @@ nada más; lo que ya guardó se borra en su siguiente pedido, o solo a los 7 dí
 | `error: "reintenta"` | conserva; prueba en 30 segundos |
 | cualquier otro | conserva y prueba después |
 
-Se encienden en Ajustes › Llaves, por separado, con 1: `HOJITA_SIN_INTERNET`, `HOJITA_RESUMEN` (la frase de cada conversación) y
+Se encienden en Ajustes › Voz y modos, por separado, con 1: `HOJITA_SIN_INTERNET`, `HOJITA_RESUMEN` (la frase de cada conversación) y
 `HOJITA_ACCESOS`, que además necesita `RED_DISPOSITIVOS_ENCENDIDA`.

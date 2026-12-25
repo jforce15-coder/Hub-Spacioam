@@ -597,7 +597,7 @@ function decEsParaCaso_(f, texto) {
     '\nLO QUE DIJO EL HUÉSPED: ' + String(c.texto || '-').slice(0, 400) + '\n\nTEXTO DEL ADMINISTRADOR:\n' + String(texto).slice(0, 1200);
   try {
     USO_REF_ = s_(f.resId);
-    var raw = String(claude_(CFG.MODELO_CLASIFICADOR, 30, sys, usr, 0) || '');
+    var raw = String(claude_(CFG.MODELO_CLASIFICADOR, 30, sys, usr, 0, undefined, undefined, 'clasificar') || '');
     return /"caso"\s*:\s*true/.test(raw);
   } catch (e) { console.error('decEsParaCaso_: ' + e); return false; }
 }

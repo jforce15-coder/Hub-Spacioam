@@ -64,7 +64,7 @@ function conferencia_(ses, b) {
 }
 function confModo_(txt) {
   try {
-    var t = String(claude_(CFG.MODELO_CLASIFICADOR, 60, 'Te paso la transcripción automática (sin nombres de quién habla) del inicio de una grabación. ¿Habla UNA sola persona (dictado, nota de voz, alguien pensando en voz alta o hablando por teléfono del que solo se oye un lado) o es una conversación entre VARIAS personas presentes (reunión, conferencia, varias voces que se responden)? Responde SOLO «una» o «varias».', String(txt).slice(-4000), 0) || '').toLowerCase();
+    var t = String(claude_(CFG.MODELO_CLASIFICADOR, 60, 'Te paso la transcripción automática (sin nombres de quién habla) del inicio de una grabación. ¿Habla UNA sola persona (dictado, nota de voz, alguien pensando en voz alta o hablando por teléfono del que solo se oye un lado) o es una conversación entre VARIAS personas presentes (reunión, conferencia, varias voces que se responden)? Responde SOLO «una» o «varias».', String(txt).slice(-4000), 0, undefined, undefined, 'clasificar') || '').toLowerCase();
     return /varias/.test(t) ? 'reunion' : 'dictado';
   } catch (e) { return 'dictado'; }
 }
@@ -105,17 +105,34 @@ function confAudioProcesar_() {
     sh.getRange(fila, 4, 1, 2).setValues([[estado, texto.slice(0, 45000)]]);
   }
 }
+/* Las palabras de Scribe juntas en tramos [{ sp, t, fin, x }], en segundos. Sin pausa, corta cuando cambia quien habla; con
+   pausa, cuando pasan esos segundos sin una palabra (los espacios de Scribe duran lo que dura el silencio: no cuentan). Los
+   ruidos («(risas)») no entran. La usan confVoces_ y sttTramosDe_. Pura. */
+function sttAgrupar_(words, pausa) {
+  var out = [], cur = null;
+  (words || []).forEach(function (w) {
+    if (w.type === 'audio_event') return;
+    var sp = String(w.speaker_id || 'speaker_0').replace(/\D/g, ''), t = Number(w.start) || 0, espacio = w.type === 'spacing';
+    if (pausa && espacio && !cur) return;
+    if (!cur || (pausa ? !espacio && t - cur.fin >= pausa : cur.sp !== sp)) { cur = { sp: sp, t: t, fin: t, x: '' }; out.push(cur); }
+    cur.x += w.text;
+    if (!espacio) cur.fin = Math.max(cur.fin, Number(w.end) || t);
+  });
+  return out.filter(function (u) { return u.x.trim(); });
+}
+/* Los tramos con su tiempo de lo que contestó Scribe (words, cortadas por pausa) o Whisper (segments de verbose_json):
+   [{ t, dur, texto }]. max: solo los que caben enteros en ese largo de texto. La usa transcribirDiag_ (Código.js). Pura. */
+var STT_PAUSA_ = 0.8;
+function sttTramosDe_(j, max) {
+  var seg = function (x) { return Math.round((Number(x) || 0) * 100) / 100; }, largo = 0;
+  var l = j.words ? sttAgrupar_(j.words, STT_PAUSA_) : (j.segments || []).map(function (s) { return { t: s.start, fin: s.end, x: String(s.text || '') }; });
+  l = l.map(function (u) { return { t: seg(u.t), dur: Math.max(0, seg(u.fin - u.t)), texto: u.x.trim() }; }).filter(function (u) { return u.texto; });
+  for (var i = 0; i < l.length; i++) { largo += l[i].texto.length + (i ? 1 : 0); if (max && largo > max) return l.slice(0, i); }
+  return l;
+}
 /* Las palabras de Scribe, juntas por quién habla: «[parte 2 · 03:15] Persona 1: …». */
 function confVoces_(j, n) {
-  var out = [], cur = null;
-  (j.words || []).forEach(function (w) {
-    if (w.type === 'audio_event') return;
-    var sp = String(w.speaker_id || 'speaker_0').replace(/\D/g, '');
-    if (!cur || cur.sp !== sp) { if (cur) out.push(cur); cur = { sp: sp, t: Number(w.start) || 0, x: '' }; }
-    cur.x += w.text;
-  });
-  if (cur) out.push(cur);
-  return out.filter(function (u) { return u.x.trim(); }).map(function (u) {
+  return sttAgrupar_(j.words).map(function (u) {
     var m = Math.floor(u.t / 60), sgs = Math.floor(u.t % 60);
     return '[parte ' + (n + 1) + ' · ' + (m < 10 ? '0' : '') + m + ':' + (sgs < 10 ? '0' : '') + sgs + '] Persona ' + (Number(u.sp) + 1) + ': ' + u.x.trim();
   }).join('\n') || String(j.text || '');

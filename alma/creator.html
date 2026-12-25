@@ -140,13 +140,14 @@
   .aprueba .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
   /* Teléfono: la vista arriba, el panel abajo; lado a lado no cabe */
+  @media (min-width: 900px) and (max-width: 1240px) { .tit { min-width: 108px; } .sello { min-width: 0; flex-shrink: 1; } .sello span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
   @media (max-width: 899px) {
     .app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
     .barra { flex-wrap: wrap; }
-    .tit { flex-basis: calc(100% - 56px); }
+    .tit { flex-basis: calc(100% - 108px); }
     .seg #ver-lado { display: none; }
     .barra { row-gap: 8px; column-gap: 8px; }
-    .sello { flex: 1; justify-content: center; min-width: 0; padding: 0 10px; letter-spacing: .06em; font-size: 10px; }
+    .sello { flex: 1 1 150px; justify-content: center; min-width: 0; padding: 0 10px; letter-spacing: .06em; font-size: 10px; }
     .sello span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .seg button { padding: 0 10px; }
     .vistas.lado { grid-template-columns: 1fr; }
@@ -163,12 +164,14 @@
     .esq i, .barrido::after, .ver.nueva, .sello.vivo i { animation: none; }
     .gira { animation-duration: 2.4s; }
   }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <div class="app">
   <section class="escena" aria-label="La app">
     <div class="barra">
+      <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
       <a class="redondo" id="volver" href="claudio.html" aria-label="Volver al hilo de Claudio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
       <div class="tit"><b id="titulo">Modo Creator</b><small id="sub">Cargando…</small></div>
       <span class="sello borrador" id="sello" role="status"><i aria-hidden="true"></i><span id="sello-t">BORRADOR · no publicado</span></span>
@@ -225,7 +228,7 @@
   var QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var EN_APP = /[?&]app=1\b/.test(location.search);
   var S = { sello: "", clave: "", claveVivo: "", ver: "borrador", ocupado: false, reloj: 0, vistos: {}, primera: true, c: null };
-  if (EN_APP) $("volver").hidden = true;   // en la app, lo cierra el botón de la app (la llamada sigue abajo)
+  if (EN_APP) $("volver").hidden = document.querySelector(".sa-inicio").hidden = true;   // en la app, lo cierra el botón de la app (la llamada sigue abajo): la casita cargaría otro inicio encima
 
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function pedir(accion, extra) {
@@ -409,7 +412,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-23-sonidos"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

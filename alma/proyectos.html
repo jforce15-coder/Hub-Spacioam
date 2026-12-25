@@ -128,17 +128,22 @@
   .fila-it .tx span { display: block; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fila-it .ac { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #DDDDDD; background: #fff; font: 600 12.5px Montserrat, sans-serif; cursor: pointer; }
   .fila-it .ac:active { transform: scale(.96); }
+  /* La copia de la última vez: atenuada, sin botones y con rayas donde va el texto */
+  .copia { opacity: .62; }
+  .copia .dato { cursor: default; } .copia .dato:active { transform: none; }
+  .raya { display: block; height: 12px; width: 70%; border-radius: 6px; background: #ECEAE6; margin: 4px 0; }
   .aviso { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--mal-f); color: var(--mal); font-size: 13px; }
   .cargando { margin: 30px 0; display: grid; gap: 12px; }
   .cargando i { display: block; height: 64px; border-radius: 16px; background: linear-gradient(90deg, #F4F3F1, #FAF9F7, #F4F3F1); background-size: 200% 100%; animation: brillo 1.4s ease-in-out infinite; }
   @keyframes brillo { to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .cargando i, .pj.marca { animation: none; } .redondo:active, .dato:active { transform: none; } }
   @media (min-width: 700px) { .datos { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <header class="cab"><div class="cab-in">
-  <a class="redondo" href="inicio.html" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
   <div class="tit"><b>Proyectos</b><small id="sub">Lo de Claudio y lo de las sesiones de Claude Code</small></div>
   <!-- Progreso de cada pedido (Decisión 100): la línea de tiempo con Los 4 y Fijar en la Isla -->
   <a class="redondo" href="progreso.html" aria-label="Progreso de cada pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2"/></svg></a>
@@ -150,6 +155,7 @@
   <div class="selects" id="selects"></div>
   <div id="cuerpo"><div class="cargando" aria-hidden="true"><i></i><i></i><i></i></div></div>
 </main>
+<script src="../js/sa-copia.js?v=2026-12-24-banner"></script>
 <script>
 (function () {
   "use strict";
@@ -198,6 +204,16 @@
       else { botones.forEach(function (b) { b.disabled = false; }); f.appendChild(el("p", "msg mal", (j && j.error) || "No se pudo enviar. Intenta de nuevo.")); }
     });
   }
+  /* «Ya lo hice» y «Ya lo probé»: tocar sin esperar (ALMA.toque, js/alma-client.js). La tarjeta lo dice en el acto; sin señal
+     queda en el teléfono; si el Hub dice que no, el botón vuelve con el porqué. Las decisiones y los textos esperan al Hub. */
+  function hecho(f, p, boton, dicho) {
+    if (!window.ALMA || !ALMA.toque) { mandar(f, "pendienteResolver", { id: p.rid }, [boton], dicho); return; }
+    var viejo = f.querySelector(".msg"); if (viejo) viejo.remove();
+    var m = el("p", "msg ok", dicho); boton.disabled = true; f.appendChild(m);
+    ALMA.toque("pendienteResolver", { id: p.rid }, { titulo: p.tipo === "probar" ? "Ya lo probé" : "Ya lo hice",
+      listo: function () { cargar(); },
+      volver: function (e) { boton.disabled = false; m.className = "msg mal"; m.textContent = e; if (!f.isConnected) { var a = el("p", "aviso", "«" + p.nombre + "» quedó como estaba. " + e); $("datos").appendChild(a); } } });
+  }
   function escribir(f, p, pista, inicial) {
     var ya = f.querySelector(".libre"); if (ya) { ya.querySelector("textarea").focus(); return; }
     var w = el("div", "libre"), t = el("textarea"); t.placeholder = pista || "Escribe tu respuesta"; t.setAttribute("aria-label", "Tu respuesta"); if (inicial) t.value = inicial;
@@ -235,12 +251,12 @@
       bts.appendChild(boton(p.preguntas.some(function (q) { return q.o.length; }) ? "Otra respuesta" : "Responder", "", function () { escribir(f, p); }));
     } else if (p.tipo === "probar") {
       bts.appendChild(enlace("Probar ahora", p.prueba_url, "pri"));
-      if (p.rid.indexOf("pj:") === 0) { var yp = boton("Ya lo probé", "", function () { mandar(f, "pendienteResolver", { id: p.rid }, [yp], "Anotado: ya lo probaste. La sesión lo confirma y lo cierra."); }); bts.appendChild(yp); }
+      if (p.rid.indexOf("pj:") === 0) { var yp = boton("Ya lo probé", "", function () { hecho(f, p, yp, "Anotado: ya lo probaste. La sesión lo confirma y lo cierra."); }); bts.appendChild(yp); }
     } else if (p.tipo === "desbloquear") {
       var ol = el("ol", "pasos"); ol.hidden = true; p.pasos.forEach(function (s) { ol.appendChild(el("li", "", s)); });
       var vp = boton("Ver los pasos", "pri", function () { ol.hidden = !ol.hidden; vp.textContent = ol.hidden ? "Ver los pasos" : "Ocultar los pasos"; });
       bts.appendChild(vp); if (p.url) bts.appendChild(enlace("Ir a hacerlo", p.url));
-      var yh = boton("Ya lo hice", "", function () { if (p.rid.indexOf("pj:") === 0) mandar(f, "pendienteResolver", { id: p.rid }, [yh], "Anotado: ya lo hiciste. La sesión lo confirma y sigue."); else mandar(f, "pendienteResponder", { id: p.rid, texto: "Ya lo hice", canal: "hub" }, [yh]); });
+      var yh = boton("Ya lo hice", "", function () { if (p.rid.indexOf("pj:") === 0) hecho(f, p, yh, "Anotado: ya lo hiciste. La sesión lo confirma y sigue."); else mandar(f, "pendienteResponder", { id: p.rid, texto: "Ya lo hice", canal: "hub" }, [yh]); });
       bts.appendChild(yh); f.appendChild(ol);
     } else if (p.tipo === "revisar") {
       bts.appendChild(enlace("Abrir para revisar", p.revisar, "pri"));
@@ -356,22 +372,41 @@
     if (!hay) { var v = el("div", "vacio"); v.appendChild(el("h1", "", "Nada por aquí")); v.appendChild(el("p", "", F.tipo || F.proyecto || F.quien || F.edad ? "No hay proyectos con esos filtros." : "No hay nada abierto. Lo que pidas a Claudio o hagamos en una sesión aparece aquí.")); cu.appendChild(v); }
     if (ancla) { var x = $("p-" + ancla); if (x) { x.classList.add("marca"); try { x.scrollIntoView({ block: "center" }); } catch (e) {} } }
   }
+  /* Lo último que viste, primero (SACopia.proyectos, la lista cerrada de js/sa-copia.js): los números y la forma, atenuados y
+     sin tocar nada, hasta que llega lo fresco. Decisión 195 (docs/decisiones/195-al-instante.md) */
+  function copiaClave() { var yo = window.SASesion && SASesion.perfilRapido && SASesion.perfilRapido(); return yo && yo.email && window.SACopia ? "sa_foto:alma:1:proyectos:" + String(yo.email).toLowerCase() : ""; }
+  function pintarCopia() {
+    var k = copiaClave(), f = k ? SACopia.leer(k) : null; if (!f || !f.datos) return;
+    var c = f.datos.cuentas, band = f.datos.tarjetas.filter(function (p) { return JUAN[p.tipo] || p.tipo === "probar"; }).sort(function (a, b) { return b.dias - a.dias; });
+    $("sub").textContent = c.te_esperan + (c.te_esperan === 1 ? " te espera" : " te esperan") + " · actualizando…";
+    pintarDatos(c); $("datos").classList.add("copia"); $("datos").querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+    if (!band.length) return;
+    var cu = $("cuerpo"), s = el("section", "copia"), g = el("div", "grupo"); cu.textContent = ""; s.setAttribute("aria-label", "Lo de la última vez, actualizando"); s.appendChild(el("h2", "", "Lo próximo"));
+    band.slice(0, 12).forEach(function (p) {
+      var i = el("div", "fila-it"), pt = el("span", "punto"), tx = el("div", "tx"); pt.setAttribute("data-t", p.tipo); i.appendChild(pt);
+      tx.appendChild(el("i", "raya")); tx.appendChild(el("span", "", NOMBRE[p.tipo] + " · " + edad(p.dias))); i.appendChild(tx); g.appendChild(i);
+    });
+    s.appendChild(g); cu.appendChild(s);
+  }
   function cargar() {
     $("main").setAttribute("aria-busy", "true");
     var todos = F.tipo === "hecho";
     var b = { todos: todos }; if (REABRIR) { b.reabrir = REABRIR; REABRIR = ""; try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
-    return pedir("proyectosVer", b).then(function (j) { DATOS = j || { ok: false }; DATOS.todos = todos; pintar(); });
+    return pedir("proyectosVer", b).then(function (j) { DATOS = j || { ok: false }; DATOS.todos = todos; $("datos").classList.remove("copia"); var k = DATOS.ok && !todos ? copiaClave() : ""; if (k) SACopia.guardar(k, "proyectos", DATOS); pintar(); });
   }
   /* Un enlace con #id (Pendientes, la lectura de la semana) muestra todo lo abierto para que la tarjeta se vea. */
   var REABRIR = (/[?&]reabrir=([a-z0-9]{2,20})/.exec(location.search) || [])[1] || "";   // el «Reabrir» del aviso del cierre automático
   if (location.hash || REABRIR) { F.tipo = ""; F.proyecto = ""; F.quien = ""; F.edad = 0; }
   $("b-recargar").onclick = cargar;
   document.addEventListener("visibilitychange", function () { if (!document.hidden) cargar(); });
+  if (F.tipo !== "hecho" && !REABRIR) pintarCopia();
   cargar();
 })();
 </script>
+<script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
+<script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-23-sonidos"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

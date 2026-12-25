@@ -115,6 +115,7 @@ var PASOS_FRASES_ = {
   personalidad: ['Cambié mi forma de hablar', 'Quise cambiar mi forma de hablar'],
   kit: ['Avancé un trabajo de varios pasos', 'Quise avanzar un trabajo de varios pasos'],
   video: ['Pedí un video', 'Quise pedir un video'],
+  busqueda: ['Abrí varias páginas para buscar', 'Quise abrir varias páginas para buscar'],
   pagina: ['Preparé una página', 'Quise preparar una página'],
   libro: ['Anoté un libro', 'Quise anotar un libro'],
   biblioteca: ['Le pasé tu correo', 'Quise pasarle tu correo']
@@ -177,7 +178,7 @@ function pasoDeHecha_(h, tsMsg) {
     case 'biblioteca': d = cola; a = 'Claudio'; break;
     case 'pedido_desarrollo': m = /^Pedido a ([^·]+)/.exec(r); a = m ? m[1].trim() : 'Claudio'; if (/^claude$/i.test(a)) a = 'Claudio'; d = cola; break;
     case 'borrador_claude': d = cola; a = 'Tú'; break;
-    case 'cambio': case 'hecha': case 'libro': case 'pagina': case 'video': d = cola; break;
+    case 'cambio': case 'hecha': case 'libro': case 'pagina': case 'video': case 'busqueda': d = cola; break;
     case 'consulta': v = /^Código/.test(r) ? 'codigo' : /^Pagos/.test(r) ? 'pagos' : ''; break;
     case 'memoria': if (/^Olvidado/.test(r)) v = 'olvido'; break;
     case 'tarjetas': if (/(guardé|borré) el límite/.test(r)) v = 'limite'; break;

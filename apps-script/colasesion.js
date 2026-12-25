@@ -16,7 +16,7 @@
    4. Un aviso corto a Juan (avisoPoner_, tipo cola_sesion) con lo que tomó. Los resultados llegan por la respuesta de la
       rutina, como cualquier pedido.
    Sin dónde trabajar (ni el plan ni la API, claudioDonde_ en claudiodonde.js) no dispara y lo anota en COLA_SESION_ULTIMA.
-   Apagar: COLA_SESION_ENCENDIDA = 0 en Ajustes › Llaves (de fábrica, encendida). Robot: cola_sesion { ensayo: true por
+   Apagar: COLA_SESION_ENCENDIDA = 0 en Ajustes › Los 4 Fantásticos (de fábrica, encendida). Robot: cola_sesion { ensayo: true por
    defecto; ensayo:false corre ya } y cola_sesion_instalar. Lo revisa .github/cola-sesion.js. */
 var COLA_SESION_FN_ = 'colaSesionHora';
 var COLA_SESION_CADA_H_ = 3;        // Juan: cada 3 horas

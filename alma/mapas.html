@@ -200,10 +200,13 @@ html.en-mapa .pie{background:none}
 .toast{position:fixed;z-index:60;left:50%;top:84px;transform:translateX(-50%);max-width:min(560px,92vw);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-size:14px;line-height:1.4;box-shadow:0 14px 40px -14px rgba(0,0,0,.4);animation:sube .25s var(--ease)}
 @media(max-width:600px){.cab h1{font-size:24px}.intro{padding-top:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .cab .sa-inicio{color:inherit}
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <header class="cab">
+  <a class="volver sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
   <button class="volver" id="volver" aria-label="Volver a la librería" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="tit"><h1 id="titulo">Mapas</h1><span class="sub" id="subtitulo">Cómo funciona cada cosa de Spacio AM</span></div>
   <span class="pill" id="estado" hidden></span>
@@ -284,7 +287,7 @@ html.en-mapa .pie{background:none}
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
+<script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
 <script>
 /* hubClaude(): en Alma, lo que la página le pide a Claude (window.claude.use) lo hace el Hub. Misma forma, otro motor:
    · db: los borradores, uno por mapa, en el Drive privado de alma@ (mapasBorradores · mapasGuardar);
@@ -553,7 +556,7 @@ function ruta() {
   const h = location.hash.replace(/^#/, ''), id = h.startsWith('mapa-') ? h.slice(5) : null;
   const ok = id && (mapaBase(id) || (BOR[id] && BOR[id].mapa));
   vista = ok ? id : null; sel = null;
-  $('#lib').hidden = !!vista; $('#vista').hidden = !vista; $('#volver').hidden = !vista && !HUB;
+  $('#lib').hidden = !!vista; $('#vista').hidden = !vista; $('#volver').hidden = !vista;
   document.documentElement.classList.toggle('en-mapa', !!vista); if (!vista) sinInmersivo(); cierraNota(); $('#leyenda').hidden = true; $('#leyBtn').setAttribute('aria-expanded', 'false'); T.mapa = null;
   $('#campo').placeholder = vista ? 'Dile a Alma qué cambiar en este mapa…' : 'Pídele a Alma un mapa nuevo…';
   try { $('#campo').value = (vista ? lsGet('campo:' + vista) : lsGet('campo:lib')) || ''; } catch (e) {}
@@ -811,7 +814,7 @@ $('#lienzo').addEventListener('keydown', ev => { const pin = ev.target.closest('
 function boton() { $('#enviar').disabled = ocupado || !$('#campo').value.trim(); $('#campo').disabled = ocupado; }
 $('#campo').addEventListener('input', () => { lsSet('campo:' + (vista || 'lib'), $('#campo').value); boton(); });
 $('#barra').addEventListener('submit', ev => { ev.preventDefault(); ajustar($('#campo').value, 'texto'); });
-$('#volver').addEventListener('click', () => { if (vista) ir(''); else if (HUB) location.href = 'inicio.html'; });
+$('#volver').addEventListener('click', () => { if (vista) ir(''); });
 $('#busca').addEventListener('input', pintaLib);
 $('#esferas').addEventListener('click', ev => { const b = ev.target.closest('[data-esfera]'); if (b) { esfera = b.dataset.esfera; pintaLib(); } });
 $('#grid').addEventListener('click', ev => { const b = ev.target.closest('[data-abre]'); if (b) ir(b.dataset.abre); });
@@ -876,7 +879,7 @@ const t0 = Date.now();
 }
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-23-sonidos"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

@@ -33,13 +33,13 @@
   [hidden] { display: none !important; }
   .num { font-variant-numeric: tabular-nums lining-nums; }
 
-  /* ── La firma del deck: ALMA a la izquierda, el capítulo a la derecha ── */
+  /* ── La firma del deck: la casita a la izquierda, el capítulo a la derecha ── */
   .firma { position: fixed; z-index: 40; top: 0; left: 0; right: 0; pointer-events: none;
     padding: max(16px, env(safe-area-inset-top)) var(--m) 0; display: flex; justify-content: space-between; align-items: center;
     max-width: 560px; margin: 0 auto; color: var(--tinta); transition: color .6s var(--ease); }
   .firma a, .firma span { pointer-events: auto; font-size: 11px; font-weight: 500; letter-spacing: .32em; text-transform: uppercase; color: inherit; text-decoration: none; }
-  .firma a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 0; }
-  .firma a svg { width: 12px; height: 12px; opacity: .7; }
+  .firma .redondo { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -8px; border-radius: 50%; background: var(--vidrio); border: 1px solid var(--vidrio-borde); }
+  body.oscuro .firma .redondo { background: rgba(47,48,48,.42); border-color: rgba(255,255,255,.22); }
   .firma span { transition: opacity .35s var(--ease); }
   .firma span.cambia { opacity: 0; }
   body.oscuro .firma { color: #F5EFE8; }
@@ -234,11 +234,12 @@
     .r, .foto img, .barras span, .hipno span, .trazo, .meta i { transition: none !important; transform: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; }
     .latido, .ondas i, .l-toque { animation: none !important; }
   }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <nav class="firma" aria-label="Health">
-  <a href="../alma/inicio.html" aria-label="Volver a Alma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Alma</a>
+  <a class="redondo sa-inicio" href="../alma/inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
   <span id="firma-cap">Tu cuerpo hoy</span>
 </nav>
 
@@ -405,7 +406,7 @@
   <div><div class="esfera" id="esfera"></div><h3 id="resp-t">Inhala</h3><p id="resp-p">4 segundos</p></div>
 </div>
 
-<script src="../js/sa-nav.js?v=2026-12-23-sonidos"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script>
 (function () {

@@ -192,18 +192,21 @@
   .boton.prin { background: var(--color-ink); border-color: var(--color-ink); color: #FFF; }
   .boton.lila { background: var(--lila); border-color: var(--lila); color: #FFF; }
   .boton[disabled] { opacity: .5; }
+  .navega { min-height: 44px; display: flex; align-items: center; gap: 4px; margin: 0 auto; padding: 0 16px; border: 0; background: none; font-size: .9rem; font-weight: 600; color: var(--tinta); }
+  main:not([data-filtro="todas"]) #banner, main:not([data-filtro="todas"]) .navega { display: none; }   /* con un filtro, la lista va primero */
   /* La vista interna (?cambios=1): el reporte «Cambios por pedido» */
   .cambio { border-bottom: 1px solid var(--linea); padding: 12px 0; }
   .cambio b { display: block; font-size: .9rem; }
   .cambio small { display: block; color: var(--suave); font-size: .76rem; }
   .cambio a { display: inline-block; margin: 6px 8px 0 0; font-size: .8rem; font-weight: 600; color: var(--acento); }
   @media (prefers-reduced-motion: reduce) { .det, .hoja, .aviso, .fila { transition: none; } .c4-gi, .c4-ti, .redondo.gira svg { animation: none !important; } }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <header class="cab" id="cab">
   <div class="cab-in">
-    <a class="redondo" href="inicio.html" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <div class="tit"><b id="titulo">Progreso de cada pedido</b></div>
     <button type="button" class="redondo" id="b-recargar" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
     <span class="ranura-roca" data-sa-slot="tr"></span>
@@ -213,6 +216,10 @@
   <div class="filtros" id="filtros" role="group" aria-label="Filtros"></div>
 </header>
 <main id="main" aria-busy="true" data-filtro="todas">
+  <!-- El banner de Los 4 (Juan, 24-dic-2026: A · Producto; js/alma-banner.js). Decisión 201 (docs/decisiones/201-fotos-y-banner-de-alma.md). Debajo, el vínculo para
+       navegar. Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) -->
+  <div id="banner"></div>
+  <button type="button" class="navega" id="b-navegar" hidden>Abrir el Navegador<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
   <div id="lista"><div class="sa-esq" aria-label="Cargando el progreso"><i class="corta"></i><i class="c"></i><i class="c"></i><i class="c"></i></div></div>
 </main>
 <div class="det" id="det" role="dialog" aria-modal="true" aria-labelledby="det-t">
@@ -224,8 +231,9 @@
 <div class="aviso" id="aviso" role="status"></div>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
-<script src="../js/sa-copia.js?v=2026-12-22-elegir"></script>
+<script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
+<script src="../js/sa-copia.js?v=2026-12-24-banner"></script>
+<script src="../js/alma-banner.js?v=2026-12-24-banner"></script>
 <script>
 (function () {
   "use strict";
@@ -348,7 +356,7 @@
       return '<button type="button" class="fil" data-g="' + g + '" aria-pressed="' + (filtro === g) + '">' + (g === "todas" ? "" : "<i></i>") + esc(FIL[g] || g) + " <b>" + (g === "todas" ? D.pedidos.length : n[g]) + "</b></button>";
     }).join("");
     var lug = D.lugares || 3, u = lugaresUsados();
-    /* Primero lo que te espera (Paula, Consejo): es lo único que pide algo de ti */
+    /* Primero lo que te espera (Consejo, facilidad de uso): es lo único que pide algo de ti */
     $("sub").innerHTML = (n.decision ? '<button type="button" class="lila" id="b-teesperan" aria-label="Ver lo que te espera">' + n.decision + (n.decision === 1 ? " te espera" : " te esperan") + "</button> · " : "") +
       "<strong>Claudio: " + u + " de " + lug + " lugares</strong> · " + n.cola + " en cola";
     /* Por qué no empieza lo que espera (el plan y el tope del mes llenos a la vez): lo dice el Hub (progresoEspera_) */
@@ -541,7 +549,7 @@
       if (!j.ok && D && D.ok) { avisar(j.error || "No pude actualizar."); return; }   // con algo ya pintado, se queda y avisa
       var txt = JSON.stringify(j.pedidos || j.error || "") + (j.lugares || "") + (j.espera || "");
       var abierta = $("det").classList.contains("on");
-      D = j;
+      D = j; if (banner && j.ok) banner.persona(j.banner);
       var ck = j.ok && !CAMBIOS && window.SACopia ? copiaClave() : ""; if (ck) SACopia.guardar(ck, "progreso", j);
       if (txt === ultimo && (!siguiente || vieja)) return;
       ultimo = txt;
@@ -559,6 +567,19 @@
   $("det").addEventListener("click", function (ev) { if (ev.target === $("det")) cerrar(); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") cerrar(); });
   $("b-recargar").onclick = function () { cargar(); };
+  /* Navegar: en la app, el Navegador (toque = 1: quietos, la Pregunta de Los 4; trabajando o si te toca, sus pestañas; lo
+     decide alma-app Alma/Los4ToqueReglas.swift); sin la app, Los 4 en Safari. Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) */
+  function navegar(texto) {
+    var m = window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma;
+    if (m) { try { m.postMessage(texto ? { accion: "sesiones", toque: 1, texto: texto } : { accion: "sesiones", toque: 1 }); return; } catch (e) {} }
+    location.href = "los4.html";
+  }
+  $("b-navegar").hidden = CAMBIOS;
+  $("b-navegar").onclick = function () { navegar(""); };
+  /* El banner: el ejemplo tocado llega escrito a la Pregunta de Los 4 (la app no lo manda sola). Para quién es lo dice el
+     Hub en progreso_lista (banner). Decisión 201 (docs/decisiones/201-fotos-y-banner-de-alma.md) */
+  var laCopia = !CAMBIOS && !window.ALMA_PROGRESO && window.SACopia && copiaClave() ? SACopia.leer(copiaClave()) : null;
+  var banner = CAMBIOS || !window.AlmaBanner ? null : AlmaBanner.montar($("banner"), { alProbar: navegar, antes: laCopia && laCopia.datos.banner });
   /* «N te esperan» abre el filtro Te espera */
   $("sub").addEventListener("click", function (ev) { if (ev.target.closest("#b-teesperan")) { filtro = "decision"; marcarFiltro(); window.scrollTo(0, 0); } });
   /* Con el teclado (sobre todo acostado), el pie de la hoja sube sobre él y lo que escribes se queda a la vista */
@@ -575,11 +596,11 @@
   function encender() { if (!reloj) reloj = setInterval(cargar, 60000); }
   function apagar() { if (reloj) { clearInterval(reloj); reloj = null; } }
   document.addEventListener("visibilitychange", function () { if (document.hidden) apagar(); else { cargar(); encender(); } });
-  if (!CAMBIOS && !window.ALMA_PROGRESO && window.SACopia) { var ck = copiaClave(), f = ck ? SACopia.leer(ck) : null; if (f && f.datos && f.datos.pedidos.length) { D = f.datos; pintar(); } }
+  if (laCopia && laCopia.datos.pedidos.length) { D = laCopia.datos; pintar(); }
   cargar(); encender();
 })();
 </script>
-<script src="../js/sa-nav.js?v=2026-12-23-sonidos"></script>
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
 <script>SANav.pagina({ posFija: "tr", libre: false });</script>
 </body>
 </html>

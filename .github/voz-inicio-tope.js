@@ -89,7 +89,7 @@ function caja(o) {
   const out = ctx.vozInicio_({ caller_id: '50299990000', saliente: true });
   ok(cuenta.huesped === 1 && cuenta.encargo === 1 && /ENC preguntar X/.test(out.dynamic_variables.quien_llama) && !out._pasos.tope, 'saliente: sin tope, lee la reserva y el encargo');
   ok(/vozInicio_\(\{ caller_id: tel, saliente: true \}\); delete ini\._tipo; delete ini\._pasos;/.test(fuente), 'saliente: _pasos no viaja a ElevenLabs');
-  ok(/out = vozInicio_\(body\); VOZ_MS_ = out\._pasos[\s\S]{0,300}delete out\._pasos; return json_\((?:typeof secretosDatos_ === 'function' \? secretosDatos_\(out\) : )?out\)/.test(fuente), 'vozApi_ guarda los pasos en la traza y no los manda a ElevenLabs');
+  ok(/out = vozSaludoTelefono_\(vozInicio_\(body\)\); VOZ_MS_ = out\._pasos[\s\S]{0,300}delete out\._pasos; return json_\((?:typeof secretosDatos_ === 'function' \? secretosDatos_\(out\) : )?out\)/.test(fuente), 'vozApi_ guarda los pasos en la traza y no los manda a ElevenLabs');
 }
 /* 5. La ficha de la app en voz_traza */
 {

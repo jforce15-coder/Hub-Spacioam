@@ -111,7 +111,7 @@
      La vacía cualquier página que cargue este archivo: al cargar, al volver la red (online) y al volver a la app. El envío
      va con keepalive: termina de salir aunque se cierre la página.
      Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md): la elección se guarda primero en el aparato. ── */
-  var COLA_LS = 'alma-cola-envios', COLA_NO_LS = 'alma-cola-nollego', COLA_YENDO_LS = 'alma-cola-yendo', COLA_SI = { pruebaElegir: 1 };
+  var COLA_LS = 'alma-cola-envios', COLA_NO_LS = 'alma-cola-nollego', COLA_YENDO_LS = 'alma-cola-yendo', COLA_SI = { pruebaElegir: 1, pendienteHecho: 1, pendienteResolver: 1 };
   var COLA_ESPERAS = [2e3, 8e3, 30e3, 60e3], COLA_CADA = 300e3, COLA_MAX = 60, COLA_VENCE = 7 * 864e5, COLA_YENDO_MS = 30e3, COLA_HORA = 3600e3;
   var COLA = { mem: [], no: [], lsMalo: false, yendo: '', timer: 0, oyen: [], tanda: false };
   var COLA_SOLO_PRINCIPAL = 'Solo el administrador principal.';
@@ -158,6 +158,35 @@
     var no = colaNoLlego(); no.push({ cid: x.cid, action: x.action, clave: x.clave, titulo: x.titulo || '', enlace: x.enlace || '', opcion: (x.body || {}).opcion || '', error: String(error || '').slice(0, 160), ts: Date.now() });
     COLA.no = no.slice(-20); colaLsPoner(COLA_NO_LS, COLA.no);
     colaAvisar({ cid: x.cid, action: x.action, body: x.body, clave: x.clave, ok: false, error: String(error || '') });
+  }
+  /* ── TOCAR SIN ESPERAR: la ÚNICA función para un toque que se puede deshacer (Juan, 24-dic-2026;
+     Decisión 195 (docs/decisiones/195-al-instante.md)). La pantalla ya cambió cuando se llama; aquí se manda, y si no quedó, volver(error)
+     la deja como estaba y lo dice.
+       · TOQUE_COLA: va por la cola sin pérdidas (sin señal se guarda en el aparato y sale al volver, con su cid: el Hub no lo
+         hace dos veces, toqueUnaVez_ en apps-script/toque.js).
+       · TOQUE_DIRECTO: toques sobre la conversación de un huésped. Nunca se guardan en el aparato (su clave puede llevar el
+         teléfono, y marcarla «Resuelta» horas después taparía un mensaje nuevo): sin señal, el botón vuelve enseguida.
+     Cualquier otra acción (mensajes, pagos, borrar, permisos, códigos, unir un cambio) se niega: esa espera al servidor.
+     o = { clave, titulo, volver(error) (false = no lo dijo: sale el aviso del inicio), listo(respuesta) } → true si lo tomó. */
+  var TOQUE_COLA = { pendienteHecho: 1, pendienteResolver: 1 }, TOQUE_DIRECTO = { 'bandeja:resolver': 1, 'bandeja:posponer': 1, 'bandeja:carpeta': 1 };
+  var TOQUES = {}, toqueOye = false;
+  function toque(action, body, o) {
+    o = o || {};
+    var volver = function (e) { if (o.volver) { try { return o.volver(e || 'No se pudo guardar.'); } catch (x) {} } return false; }, listo = function (r) { if (o.listo) { try { o.listo(r); } catch (x) {} } };
+    if (TOQUE_COLA[action] === 1) {
+      if (!toqueOye) { toqueOye = true; colaOir(function (x) {
+        var t = TOQUES[x.cid]; if (!t) return; delete TOQUES[x.cid];
+        if (x.ok) t.listo(x.r); else if (t.volver(x.error) !== false) colaNoLlegoVisto(x.cid);   // esta pantalla ya lo dijo; con false, lo dice el aviso del inicio (noLlegoAvisar, js/sa-prueba.js)
+      }); }
+      var r = colaMandar(action, body, { clave: o.clave || action + '|' + String((body || {}).id || ''), titulo: o.titulo });
+      if (r.cid && !TOQUES[r.cid]) TOQUES[r.cid] = { volver: volver, listo: listo };
+      return r.ok;
+    }
+    if (TOQUE_DIRECTO[action + ':' + String((body || {}).op || '')] === 1) {
+      call(action, body).then(function (r) { if (r && r.ok) listo(r); else volver(r && /^(red|timeout)$/.test(r.error || '') ? 'Sin conexión: quedó como estaba.' : r && r.error); });
+      return true;
+    }
+    volver('Esa acción espera al servidor.'); return false;
   }
   function colaNoLlego() { var l = colaLs(COLA_NO_LS, '[]'); return Array.isArray(l) ? l : COLA.no.slice(); }
   function colaNoLlegoVisto(cid) { COLA.no = colaNoLlego().filter(function (x) { return x.cid !== cid; }); colaLsPoner(COLA_NO_LS, COLA.no); }
@@ -220,7 +249,7 @@
     colaEscribir(l);
     COLA.timer = setTimeout(colaAgenda, Math.max(1000, x.proximo - Date.now()));
   }
-  function colaPendientes(action) { return colaLeer().filter(function (x) { return !action || x.action === action; }).map(function (x) { return { cid: x.cid, action: x.action, body: x.body, clave: x.clave, titulo: x.titulo, completa: !!x.completa, creada: x.creada, intentos: x.intentos || 0 }; }); }
+  function colaPendientes(action) { var u = colaUsuario(); return colaLeer().filter(function (x) { return (!action || x.action === action) && (!x.usuario || x.usuario === u); }).map(function (x) { return { cid: x.cid, action: x.action, body: x.body, clave: x.clave, titulo: x.titulo, completa: !!x.completa, creada: x.creada, intentos: x.intentos || 0 }; }); }
   function colaOir(fn) { COLA.oyen.push(fn); return function () { COLA.oyen = COLA.oyen.filter(function (f) { return f !== fn; }); }; }
   /* Volvió la red o la app: lo que esperaba sale ya (sin esperar sus 5 min) */
   function colaFallas0() {   // lo que espera otra sesión sigue con su hora (una vez por hora)
@@ -344,6 +373,7 @@
     unirPr: function (ref) { return call('unirPr', { ref: ref }); },
     /* v: la huella de lo último que llegó; si nada cambió, el Hub contesta { ok, igual: true, v } (apps-script/pendcache.js) */
     pendientes: function (v) { return call('pendientes', v ? { v: String(v) } : {}); },
+    pendientesUltima: function () { return call('pendientes_ultima'); },   // la última lista entera, al instante (pcUltima_)
     notificaciones: function (v) { return call('notificaciones', v ? { v: String(v) } : {}); },
     pendienteResolver: function (id) { return call('pendienteResolver', { id: id }); },
     reporteLlamadas: function (b) { return call('reporteLlamadas', b || {}); },
@@ -360,6 +390,10 @@
     /* La cola sin pérdidas (arriba): mandar(action, body, { clave, titulo, enlace }) → { ok, cid, en_aparato } en el acto;
        pendientes(action?) lo que aún no llega; oir(fn) → fn({ cid, action, body, clave, ok, r | error }) cuando llega o se
        suelta (devuelve cómo dejar de oír); noLlego() lo soltado, para avisarlo; noLlegoVisto(cid) ya se avisó. */
+    toque: toque,   // tocar sin esperar (arriba): { clave, titulo, volver(error), listo(r) }
+    /* La ✕ antes de mandar: el Hub bota SOLO esa subida, y solo si es tuya y no se mandó. { id } un adjunto para un huésped
+       (adjDescartar_, adjuntos.js) · { orbita } un archivo del chat con Alma (archOrbBotar_, archivosorbita.js). Nunca frena. */
+    subidaDescartar: function (o) { o = o || {}; return o.orbita && o.orbita.id ? call('archivosOrbita', { que: 'quitar', id: o.orbita.id, descarta: 1 }) : o.id ? call('adjuntoDescartar', { id: o.id }) : Promise.resolve({ ok: true }); },
     cola: { mandar: colaMandar, pendientes: colaPendientes, oir: colaOir, noLlego: colaNoLlego, noLlegoVisto: colaNoLlegoVisto, enAparato: function () { return !COLA.lsMalo; }, vaciar: function () { colaFallas0(); colaAgenda(); } },
     /* Plataforma de pruebas (4-dic-2026, apps-script/pruebahistorial.js): el historial (nada se borra) y abrir sin probar */
     pruebasHistorial: function (o) { return call('pruebasHistorial', o && o.todo ? { todo: 1 } : o && o.primeros ? { primeros: o.primeros } : {}); },   // solo las de elegir; { primeros: 10 }: solo lo de arriba (rápido, 7-dic-2026); { todo: 1 }: el Historial entero (Novedades)

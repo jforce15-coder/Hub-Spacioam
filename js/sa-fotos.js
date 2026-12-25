@@ -223,6 +223,25 @@
   /* Al llegar la lista: las caras de las personas, en el orden en que se pintan. */
   function precargarPersonas(ps) { precargar((ps || []).map(function (p) { return { id: idDe(p), url: urlDe(p) }; })); }
 
+  /* ── LA FOTO BORROSA (Juan, 24-dic-2026; Decisión 195 (docs/decisiones/195-al-instante.md)): la ÚNICA función que pinta una
+     foto que viene de la red. im: el <img> ya armado (sin src); src: la de verdad; borrosa: la copia diminuta que vino con el
+     texto (fotoborrosa.js en el Hub) o «» si no hay. Las esquinas las pone la página (.sa-funde). Devuelve la caja que se pone en la página: la borrosa se ve al instante y
+     la de verdad aparece encima con un fundido. Si ya está en el teléfono, sale directo, sin fundido. ── */
+  function fundir(im, src, borrosa) {
+    var c = g.document.createElement("span"), hay = /^data:image\/(jpeg|png|webp);base64,[\w+\/=]+$/.test(borrosa || "");
+    c.className = "sa-funde"; c.style.cssText = "display:block;position:relative;overflow:hidden";
+    if (hay) { c.style.backgroundImage = "url(" + borrosa + ")"; c.style.backgroundSize = "cover"; c.style.backgroundPosition = "center"; im.style.background = "none"; im.style.opacity = "0"; }
+    c.appendChild(im); im.src = src;
+    if (!hay) return c;
+    var quieto = g.matchMedia && g.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var sola = function () { c.style.backgroundImage = ""; };   // la de verdad ya tapa todo: la borrosa no asoma por el borde
+    if (im.complete && im.naturalWidth) { im.style.opacity = ""; sola(); return c; }
+    im.addEventListener("load", function () {
+      if (quieto) sola(); else { im.style.transition = "opacity .28s cubic-bezier(.22,.61,.36,1)"; im.addEventListener("transitionend", sola); }
+      im.style.opacity = "";
+    });
+    return c;
+  }
   /* Una foto rota (img.sa-foto) se esconde y quedan las iniciales; si era una guardada vieja, se olvida. */
   if (g.document) {
     g.document.addEventListener("error", function (e) {
@@ -237,6 +256,6 @@
   }
 
   g.SAFotos = { mini: mini, previa: previa, abrir: abrir, borrar: borrar, de: de, guardarDatos: guardarDatos, precargar: precargar,
-    abrirSesion: abrirSesion, cara: cara, precargarPersonas: precargarPersonas,
+    abrirSesion: abrirSesion, cara: cara, fundir: fundir, precargarPersonas: precargarPersonas,
     version: function () { return version; }, _cuantas: function () { return Object.keys(mem).length; } };
 })(window);

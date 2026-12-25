@@ -150,7 +150,7 @@ function complEntra_(msgs, ctx, cerrar) {
      envioconfirma.js; la apaga envioFondoCerrar_). Sin sus palabras y con el dato en el pedido, por si la IA se cae y pasa a su cola (ia.js). */
   ENVIO_TARDE_ = ENVIO_TARDE_ || ENVIO_POR_COMPL_; ENVIO_TURNO_ = '';
   AGENTE_TEXTO_ += mios.map(function (c) { return COMPL_AGREGO_ + c.dato; }).join('');
-  if (mios.some(function (c) { return c.voz; })) VOZID_FONDO_VOZ_ = true;   // vino de una llamada: Voice ID mira (vozid.js, Decisión 151)
+  if (mios.some(function (c) { return c.voz; })) VOZID_FONDO_VOZ_ = VOZID_FONDO_VOZ_ || true;   // vino de una llamada: Voice ID mira (vozid.js, Decisión 151)
   var b = { type: 'text', text: '(Mientras trabajabas, la misma persona agregó esto a este pedido; tómalo en cuenta y no repitas lo que ya hiciste. Lo que haya que escribirle a alguien o cambiar no se hace todavía: se le pregunta. Tu respuesta final es del pedido completo:)\n' + mios.map(function (c) { return '· ' + c.dato; }).join('\n') };
   if (cerrar) msgs.push({ role: 'user', content: [b] });
   else ul.content = (Array.isArray(ul.content) ? ul.content : [{ type: 'text', text: String(ul.content || '') }]).concat([b]);
@@ -162,11 +162,12 @@ function complEntra_(msgs, ctx, cerrar) {
    mandes») también le quita el sí a la de esta misma vuelta; se recoge en la que sigue. Solo en las que actúan, y es una sola
    lectura. Si el buzón no se puede leer, se frena. */
 function complAntes_(nombre, inp) {
+  if (SEGUIR_MIRA_ && !ENVIO_TARDE_ && !herrSoloLee_(nombre, inp) && seguirDijoOtra_(SEGUIR_MIRA_.adm, SEGUIR_MIRA_.o)) ENVIO_TARDE_ = ENVIO_POR_DIJO_;   // lo que esperó a la IA: su chat se mira otra vez antes de cada acción (retomar.js). Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
   var a = ORBITA_ACTUAL_; if (!a || !(a.ids || []).length || ENVIO_TARDE_ || herrSoloLee_(nombre, inp)) return;
   try {
     var mios = JSON.parse(PropertiesService.getScriptProperties().getProperty('COMPLEMENTOS') || '[]').filter(function (c) { return c.email === a.email && a.ids.indexOf(c.orb) >= 0 && !c.tomado; });
     if (!mios.length) return;
-    ENVIO_TARDE_ = ENVIO_POR_COMPL_; if (mios.some(function (c) { return c.voz; })) VOZID_FONDO_VOZ_ = true;
+    ENVIO_TARDE_ = ENVIO_POR_COMPL_; if (mios.some(function (c) { return c.voz; })) VOZID_FONDO_VOZ_ = VOZID_FONDO_VOZ_ || true;
   } catch (e) { console.error('complAntes_: ' + e); ENVIO_TARDE_ = 'no pude revisar si agregaste algo a este pedido'; }
 }
 

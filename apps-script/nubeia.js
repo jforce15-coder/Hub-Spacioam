@@ -34,11 +34,15 @@ var NUBE_TIPOS_ = ['imagen', 'video', 'texto'];
 var NUBE_ASPECTOS_ = { imagen: ['1:1', '4:3', '3:4', '16:9', '9:16'], video: ['16:9', '9:16', '1:1'] };
 /* Los canales donde la IA local puede escribir: solo trabajo interno creativo y audiovisual. Los mismos en nube-puente.py. */
 var NUBE_CANALES_INTERNOS_ = ['estudio', 'guion', 'prompt', 'prueba'];
-var NUBE_MODELOS_TEXTO_ = ['qwen3:4b', 'alma-creativo'];
+var NUBE_MODELOS_TEXTO_ = ['qwen3:4b', 'alma-creativo', 'alma-rapido'];
 var NUBE_TEXTO_MAX_ = 1500, NUBE_RES_MAX_ = 6000;
 var NUBE_VENCE_PENDIENTE_MS_ = 75 * 60000;  // el primer encendido instala (hasta ~45 min); después, nadie la tomó: vencida
 var NUBE_VENCE_TOMADA_MS_ = 50 * 60000;     // un video largo tarda; a los 50 min sin noticias, fallo (no se repite solo: gasta)
 var NUBE_MAX_PENDIENTES_ = 6, NUBE_MAX_GUARDADAS_ = 15, NUBE_GUARDAR_DIAS_ = 7;
+// La guía de una sola vez, sin datos que copiar (Juan, 20-dic-2026: «Todavía no» la había pegado): abre Cloud Shell y pega
+// esta línea; la guía encuentra sola el proyecto y la cuenta del Hub y pregunta antes de crear nada. Igual en el README.
+var NUBE_GUIA_ABRIR_ = 'https://shell.cloud.google.com/?show=terminal';
+var NUBE_GUIA_LINEA_ = '(git clone -q --depth 1 https://github.com/jforce15-coder/Hub-Spacioam ~/hub-spacioam 2>/dev/null || (git -C ~/hub-spacioam fetch -q --depth 1 origin main && git -C ~/hub-spacioam checkout -q -f FETCH_HEAD)) && bash ~/hub-spacioam/docs/infra/nube-ia-setup.sh';
 
 function nubeP_() { return PropertiesService.getScriptProperties(); }
 function nubeJson_(k, def) { try { var v = JSON.parse(nubeP_().getProperty(k) || 'null'); return v == null ? def : v; } catch (e) { return def; } }
@@ -145,7 +149,7 @@ function nubeCerrarSesion_(cfg, s, fin) {
 /* ── Prender y apagar ── */
 function nubeEncender_(motivo) {
   var cfg = nubeConfig_();
-  if (!nubeEncendido_()) return { ok: false, error: 'La IA local está apagada: falta la llave NUBE_IA_LLAVE (Ajustes › Llaves) o NUBE_IA_ENCENDIDO es 0.' };
+  if (!nubeEncendido_()) return { ok: false, error: 'La IA local está apagada: falta la llave NUBE_IA_LLAVE (Ajustes › Llaves) o está apagada en Ajustes › Diagnóstico.' };
   var inst = nubeInstancia_(cfg); if (inst.error) return { ok: false, error: inst.error };
   nubeCuadrar_(cfg, inst);
   if (inst.estado === 'RUNNING' || inst.estado === 'STAGING' || inst.estado === 'PROVISIONING') return { ok: true, ya: true, estado: inst.estado };
@@ -164,10 +168,12 @@ function nubeApagar_(motivo) {
 }
 
 /* ── El modelo de texto: la ÚNICA que lo elige. Se niega para todo canal que no sea interno creativo. Pura. ── */
-function nubeModeloTexto_(canal, creativo, hayCreativo) {
+/* Decisión 194 (docs/decisiones/194-ia-local-mas-rapida.md): con «alma-rapido» (Qwen3 4B con Qwen3 0.6B que adelanta; el pack 07 lo deja solo si midió que gana), lo
+   de siempre va por él: escribe el mismo Qwen3 4B, más rápido. El creativo pedido manda sobre el rápido. */
+function nubeModeloTexto_(canal, creativo, hayCreativo, hayRapido) {
   canal = String(canal || '').trim().toLowerCase();
   if (NUBE_CANALES_INTERNOS_.indexOf(canal) < 0) return { error: 'La IA local solo escribe para trabajo interno creativo y audiovisual (' + NUBE_CANALES_INTERNOS_.join(', ') + '). Para huéspedes, equipo, terceros o mensajes de afuera, Alma usa su cerebro de siempre.' };
-  return { modelo: creativo && hayCreativo ? 'alma-creativo' : 'qwen3:4b' };
+  return { modelo: creativo && hayCreativo ? 'alma-creativo' : (hayRapido ? 'alma-rapido' : 'qwen3:4b') };
 }
 
 /* ── La cola (como escritorio.js: ids en NUBE_COLA, cada trabajo en NUBE_T_<id>, el texto de vuelta en NUBE_R_<id>) ── */
@@ -205,7 +211,7 @@ function nubePublica_(t) {
 }
 
 /* Revisa un pedido (pura): '' si puede ir, o por qué no. Contraseñas y llaves nunca van (cuatroSecreto_). */
-function nubeRevisar_(o, hayCreativo) {
+function nubeRevisar_(o, hayCreativo, hayRapido) {
   var tipo = String(o.tipo || ''), texto = String(o.texto || '').trim();
   if (NUBE_TIPOS_.indexOf(tipo) < 0) return { error: 'tipo: imagen, video o texto.' };
   if (!texto) return { error: 'Falta el texto (el prompt).' };
@@ -213,7 +219,7 @@ function nubeRevisar_(o, hayCreativo) {
   if (!String(o.para || '').trim()) return { error: 'Falta «para»: quién lo pide (así el gasto dice en qué se fue).' };
   var s = typeof cuatroSecreto_ === 'function' ? cuatroSecreto_(texto) : ''; if (s) return { error: s };
   var r = { tipo: tipo, texto: texto, para: String(o.para).trim().slice(0, 60) };
-  if (tipo === 'texto') { var m = nubeModeloTexto_(o.canal, o.creativo === true, hayCreativo); if (m.error) return m; r.canal = String(o.canal).trim().toLowerCase(); r.modelo = m.modelo; }
+  if (tipo === 'texto') { var m = nubeModeloTexto_(o.canal, o.creativo === true, hayCreativo, hayRapido); if (m.error) return m; r.canal = String(o.canal).trim().toLowerCase(); r.modelo = m.modelo; }
   else { r.aspecto = NUBE_ASPECTOS_[tipo].indexOf(o.aspecto) >= 0 ? o.aspecto : (tipo === 'video' ? '9:16' : '1:1'); }
   if (tipo === 'video') r.segundos = Math.max(1, Math.min(5, Math.round(Number(o.segundos) || 2)));
   return r;
@@ -222,7 +228,7 @@ function nubeRevisar_(o, hayCreativo) {
 /* Pedir un trabajo: entra a la cola y, si la máquina está apagada y el tope lo deja, la prende. */
 function nubePedir_(o, por) {
   var maq = nubeJson_('NUBE_IA_MAQUINA', {}) || {};
-  var r = nubeRevisar_(o || {}, !!(maq.modelo_creativo && maq.modelo_creativo.ollama));
+  var r = nubeRevisar_(o || {}, !!(maq.modelo_creativo && maq.modelo_creativo.ollama), !!(maq.modelo_rapido && maq.modelo_rapido.ollama));
   if (r.error) return { ok: false, error: r.error };
   var t = nubeConCandado_(function (cola) {
     if (cola.filter(function (x) { return x.estado === 'pendiente'; }).length >= NUBE_MAX_PENDIENTES_) return { error: 'Ya hay ' + NUBE_MAX_PENDIENTES_ + ' trabajos esperando a la IA local.' };
@@ -262,6 +268,9 @@ function nubeHola_(maquina, b) {
   var mc = b.modelo_creativo;
   if (mc && typeof mc === 'object') info.modelo_creativo = { ollama: mc.ollama === 'alma-creativo' ? 'alma-creativo' : '', nombre: String(mc.nombre || '').slice(0, 80),
     quant: String(mc.quant || '').slice(0, 12), size_gb: Number(mc.size_gb) || 0, num_ctx: Number(mc.num_ctx) || 0, tokens_por_s: Number(mc.tokens_por_s) || 0, licencia: String(mc.licencia || '').slice(0, 40) };
+  var mr = b.modelo_rapido;
+  if (mr && typeof mr === 'object') info.modelo_rapido = { ollama: mr.ollama === 'alma-rapido' ? 'alma-rapido' : '', base_tps: Number(mr.base_tps) || 0,
+    rapido_tps: Number(mr.rapido_tps) || 0, veces: Number(mr.veces) || 0, motivo: String(mr.motivo || '').slice(0, 200), medido: String(mr.medido || '').slice(0, 25) };
   if (/^[a-z][a-z0-9-]{4,61}[a-z0-9]$/.test(String(b.proyecto || '')) && /^[a-z]+-[a-z]+\d-[a-z]$/.test(String(b.zona || ''))) P.setProperty('NUBE_IA_UBICACION', JSON.stringify({ proyecto: b.proyecto, zona: b.zona }));
   P.setProperty('NUBE_IA_MAQUINA', JSON.stringify(info));
   var cfg = nubeConfig_(), inst = null; try { inst = nubeInstancia_(cfg); } catch (e) {}
@@ -315,12 +324,23 @@ function nubeEntregar_(b) {
   return { ok: true };
 }
 
+/* La guía de Cloud Shell: hace falta sin la llave del puente o si Google dice que la cuenta del Hub no tiene permiso.
+   «linea_datos» lleva el proyecto y la cuenta ya puestos (solo si pasan su forma; va a Juan por Alma, nunca al repo). Pura. */
+function nubeGuia_(proyecto, cuentaEmail, llaveOk, instCode) {
+  var p = /^[a-z][a-z0-9-]{4,61}[a-z0-9]$/.test(String(proyecto || '')) ? proyecto : '';
+  var c = /^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/.test(String(cuentaEmail || '')) ? cuentaEmail : '';
+  var datos = (p ? 'PROJECT_ID=' + p + ' ' : '') + (c ? 'CUENTA_HUB=' + c + ' ' : '');
+  return { hace_falta: !llaveOk || instCode === 403, abrir: NUBE_GUIA_ABRIR_, linea: NUBE_GUIA_LINEA_,
+    linea_datos: datos ? NUBE_GUIA_LINEA_.replace(/bash (~\/hub-spacioam\/docs\/infra\/nube-ia-setup\.sh)$/, datos + 'bash $1') : NUBE_GUIA_LINEA_ };
+}
+
 /* ── El estado: todo lo que hace falta saber, sin llaves ni ids sensibles en la respuesta pública. ── */
 function nubeEstado_() {
   var cfg = nubeConfig_(), inst = cfg.proyecto ? nubeInstancia_(cfg) : { error: 'Falta el proyecto.' };
   if (!inst.error) nubeCuadrar_(cfg, inst);
   var falta = [];
-  if (llave_(NUBE_LLAVE_PROP_).length < 32) falta.push('La llave NUBE_IA_LLAVE en Ajustes › Llaves (la muestra UNA vez docs/infra/nube-ia-setup.sh).');
+  var llaveOk = llave_(NUBE_LLAVE_PROP_).length >= 32;
+  if (!llaveOk) falta.push('La llave NUBE_IA_LLAVE en Ajustes › Llaves (la muestra UNA vez docs/infra/nube-ia-setup.sh).');
   if (!cfg.cuenta) falta.push('La cuenta de servicio del cerebro (BQ_CUENTA y BQ_PROYECTO).');
   if (inst.error) falta.push(inst.error);
   var adios = null; try { adios = JSON.parse(CacheService.getScriptCache().get('nube_adios') || 'null'); } catch (e) {}
@@ -328,6 +348,7 @@ function nubeEstado_() {
     gasto: nubeGasto_(cfg), tarifa_hora: cfg.tarifa, registro_mes: nubeJson_('NUBE_IA_MES', null), sesion: nubeJson_('NUBE_IA_SESION', null),
     info: nubeJson_('NUBE_IA_MAQUINA', null), ultimo_adios: adios, falta: falta,
     cuenta_hub: cfg.cuenta ? cfg.cuenta.email : '', proyecto: cfg.proyecto,
+    guia: nubeGuia_(cfg.proyecto, cfg.cuenta ? cfg.cuenta.email : '', llaveOk, inst.code || 0),
     cola: nubeOrdenar_(nubeCola_(), Date.now()).map(nubePublica_) };
 }
 

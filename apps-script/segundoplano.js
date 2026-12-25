@@ -223,7 +223,8 @@ function spEnCurso_(adm) {
       if (x && x.id && ahora - Number(x.desde || 0) < ORBITA_VIVO_MS_ && !l.some(function (y) { return y && y.id === x.id; })) l.push(x);
     });
   } catch (e) {}
-  return l.filter(function (x) { return x && x.estado === 'en_curso' && (x.fuente || 'segundo_plano') === 'segundo_plano' && ahora - Number(x.desde || 0) < ORBITA_VIVO_MS_; });
+  return l.filter(function (x) { return x && x.estado === 'en_curso' && (x.fuente || 'segundo_plano') === 'segundo_plano' && ahora - Number(x.desde || 0) < ORBITA_VIVO_MS_; })
+    .concat(typeof iaColaEsperan_ === 'function' ? iaColaEsperan_(adm.email).filter(function (x) { return !l.some(function (y) { return y && y.id === x.id; }); }) : []);   // y lo que quedó a medias y espera a que vuelva la IA. Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
 }
 /* o (la llamada): { palabras: () => lo que dijo Juan (texto lo redactó la voz), voz: true si no es la app }. */
 function spEstado_(adm, texto, o) {

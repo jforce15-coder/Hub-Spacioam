@@ -227,6 +227,18 @@ function envioArmadaTurno_() {
    dato después de su orden (complEntra_, complementos.js). Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md)
    ENVIO_TARDE_ es el motivo; '' = apagada. */
 var ENVIO_POR_COMPL_ = 'agregaste algo a este pedido después de tu orden';
+var ENVIO_POR_DIJO_ = 'me escribiste algo más mientras este pedido esperaba a que volviera la IA';   // Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
+var ENVIO_POR_ERROR_ = 'un envío de este pedido dio error y pudo haber salido';
+/* Pura. ¿Una herramienta que le escribe a alguien terminó en error en este turno? No se sabe si salió. */
+function envioConError_(msgs) {
+  var manda = {};
+  return (msgs || []).some(function (m) {
+    return (m && Array.isArray(m.content) ? m.content : []).some(function (b) {
+      if (b && b.type === 'tool_use' && (ENVIO_HERRAMIENTAS_.indexOf(b.name) >= 0 || ENVIO_NOTA_ESCRIBEN_[b.name] || (b.name === 'crear_evento' && String((b.input || {}).invitar || '').trim()))) manda[b.id] = 1;
+      return !!b && b.type === 'tool_result' && (!!b.is_error || /"ok":false/.test(String(b.content))) && !!manda[b.tool_use_id];
+    });
+  });
+}
 var ENVIO_TARDE_ = '', ENVIO_POR_TARDE_ = 'el pedido esperó horas a que volviera la IA y su sí era para ese momento';
 var HERR_LEE_ = ['buscar_reservas', 'cancelaciones', 'historial_reserva', 'programados_reserva', 'ver_conversacion', 'buscar_en_conversaciones', 'buscar_reuniones', 'ver_vuelos',
   'ver_agenda', 'buscar_todo', 'buscar_en_mi_chat', 'buscar_contacto', 'ver_imagenes', 'ruta_del_dia', 'tareas_abiertas', 'ver_propiedad', 'pagos_epi', 'precio_por_noche',
@@ -262,7 +274,7 @@ function envioNotaFreno_(nombre, inp) {
 }
 /* El freno de las herramientas que envían: '' = puede salir; si no, el porqué (para la nota a Alma). adm: quien habla. */
 function envioFreno_(adm, pregunta) {
-  if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return VOZID_NO_ES_;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
+  if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return VOZID_SIN_ACTUAR_;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   if (ENVIO_TARDE_) { ENVIO_FONDO_FRENOS_.push(ENVIO_TARDE_); return ENVIO_TARDE_; }
   if (envioGuardadoTurno_()) { ENVIO_GUARDADO_FRENOS_++; if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_GUARDADO_); return ENVIO_POR_GUARDADO_; }   // Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
   if (envioArmadaTurno_()) { if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_ARMADA_); return ENVIO_POR_ARMADA_; }   // antes que todo: la escribió un modelo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)

@@ -13,6 +13,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'GIPHY_KEY', para: 'GIFs de las bromas de Alma en la pantalla (GIPHY, solo aptos para todo público); sin ella, emojis animados' },   // 16-nov-2026 (gif.js)
   { nombre: 'WA_VERIFY_TOKEN', para: 'WhatsApp (Meta): el «Verify token» del webhook; pon el mismo texto en Meta → WhatsApp → Configuración' },
   { nombre: 'META_PAGE_TOKEN', para: 'Messenger (y el Instagram ligado a la Página): el token de acceso de la Página de Facebook de Spacio AM, de la misma app de Meta del WhatsApp' },   // #888 T5 (redesmeta.js)
+  { nombre: 'META_APP_SECRET', min: 32, para: 'Puerta de los mensajes de Meta: el «Secreto de la app» de la misma app de Meta del WhatsApp (Configuración → Básica); con él solo entran los mensajes que Meta firmó' },   // 23-dic-2026 (metapuerta.js). Decisión 186 (docs/decisiones/186-puerta-de-los-mensajes-de-meta.md)
   { nombre: 'IG_TOKEN', para: 'Instagram con inicio de sesión de Instagram: el token de la cuenta profesional (si está, Instagram sale por aquí y no por la Página)' },   // #888 T5 (redesmeta.js)
   { nombre: 'CASA_PUENTE_URL', para: 'Casa: la dirección del puente de la casa (Cloud Run puente-casa, termina en .run.app)' },   // #1132 (casa.js)
   { nombre: 'CASA_PUENTE_TOKEN', para: 'Casa: la llave del puente de la casa (la misma que casa-puente-token en Secret Manager)' },   // #1132 (casa.js)
@@ -24,23 +25,51 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'STRIPE_SECRET', para: 'Pagar a Spacio AM con tarjeta: la llave secreta de Stripe (empieza con sk_live_ o rk_live_); sin ella la página ofrece solo transferencia' },   // 14-dic-2026 (pagar.js)
   { nombre: 'LOGIN_TOKEN', min: 8, para: 'Entrar al Hub: la llave compartida de las apps con el login (la misma que AUTH_TOKEN en las Propiedades del script del login); sin ella el Hub no le pregunta al login y solo revisa la firma de la sesión' },   // 16-dic-2026 (sesionLoginRemota_)
   { nombre: 'ESCRITORIO_LLAVE', min: 32, para: 'Puente de escritorio (Mac de IA local): la llave que copia el pack 03 del kit al instalar; pégala tal cual (64 letras)' },   // 17-dic-2026 (escritorio.js). Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md)
-  { nombre: 'ESCRITORIO_ENCENDIDO', min: 1, para: 'Puente de escritorio: escribe 1 para encender la cola de la Mac de IA local y 0 para apagarla (de fábrica, apagada)' },   // 17-dic-2026 (escritorio.js)
-  { nombre: 'RED_DISPOSITIVOS_ENCENDIDA', min: 1, para: 'Red de dispositivos: escribe 1 para aceptar equipos propios (alta y tareas cifradas) y 0 para apagarla (de fábrica, apagada)' },   // 22-dic-2026 (reddispositivos.js). Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
+  { nombre: 'ESCRITORIO_ENCENDIDO', min: 1, para: 'Puente de escritorio: la cola de trabajos de la Mac de IA local (de fábrica, apagada)' },   // 17-dic-2026 (escritorio.js)
+  { nombre: 'RED_DISPOSITIVOS_ENCENDIDA', min: 1, para: 'Red de dispositivos: acepta equipos propios, con alta y tareas cifradas (de fábrica, apagada)' },   // 22-dic-2026 (reddispositivos.js). Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
   { nombre: 'RED_DISPOSITIVOS_ETAPA', min: 6, para: 'Red de dispositivos: hasta qué etapa del despliegue se aceptan equipos: propios (de fábrica), equipo o asociados; «publico» se abre solo con un PR' },   // 22-dic-2026 (reddispositivos.js)
-  { nombre: 'CHICO_RED', min: 1, para: 'Si la IA no contesta: avisa a una persona de todo mensaje de huésped que Alma no pudo leer, e insiste si nadie contesta (de fábrica, encendido; escribe 0 para apagarlo y 1 para volver a encenderlo)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
-  { nombre: 'CHICO_AVISO', min: 1, para: 'Con la IA sana: escribe 1 para que seguridad y «no puedo entrar» avisen a quien está de turno al llegar el mensaje, sin esperar a la IA, y 0 para apagarlo (de fábrica, apagado)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
-  { nombre: 'CHICO_SOMBRA', min: 1, para: 'Agente chico en sombra: escribe 1 para que anote qué habría contestado, sin mandar nada ni guardar textos, y 0 para apagarlo (de fábrica, apagado)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
-  { nombre: 'COLA_SESION_ENCENDIDA', min: 1, para: 'Cola de sesión: escribe 0 para que Alma deje de pasarle a Claude, cada 3 horas, los 3 proyectos más viejos que esperan a una sesión, y 1 para volver a encenderla (de fábrica, encendida)' },   // 17-dic-2026 (colasesion.js)
+  { nombre: 'CHICO_RED', min: 1, para: 'Si la IA no contesta: avisa a una persona de todo mensaje de huésped que Alma no pudo leer, e insiste si nadie contesta (de fábrica, encendido)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
+  { nombre: 'CHICO_AVISO', min: 1, para: 'Con la IA sana: seguridad y «no puedo entrar» avisan a quien está de turno al llegar el mensaje, sin esperar a la IA (de fábrica, apagado)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
+  { nombre: 'CHICO_SOMBRA', min: 1, para: 'Agente chico en sombra: anota qué habría contestado, sin mandar nada ni guardar textos (de fábrica, apagado)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
+  { nombre: 'CHICO_SOMBRA_IA', min: 1, para: 'Cerebro chico en la nube, en sombra: un modelo abierto en Google Cloud también dice qué habría contestado, sin mandar nada ni guardar textos. Necesita CHICO_SOMBRA encendido (de fábrica, apagado)' },   // chiconube.js; Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
+  { nombre: 'IA_ABIERTO', min: 1, para: 'Modelos abiertos en Google Cloud: si las rutas de siempre no contestan, uno responde tus consultas del reporte del mes, el gasto y los procesos, revisado por supervisores y sin nada de huéspedes (de fábrica, apagado)' },   // 23-dic-2026 (cerebroabierto.js). Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md)
+  { nombre: 'MODELO_ALMA_EXAMEN', min: 1, para: 'Examen propio del Modelo Alma: Claudio puede examinar a los modelos conectados con casos inventados de Spacio AM, con tope fijo de US$5 en total; no cambia qué modelo contesta (de fábrica, apagado)' },   // 24-dic-2026 (examenpropio.js). Decisión 193 (docs/decisiones/193-examen-propio.md)
+  { nombre: 'IA_MAC', min: 1, para: 'El modelo de la Mac de IA local: si las rutas de siempre no contestan, la Mac responde tus consultas del reporte del mes, el gasto y los procesos, revisada por supervisores y sin nada de huéspedes. Necesita la Mac encendida con el pack 90 del kit (de fábrica, apagado)' },   // 24-dic-2026 (maclocal.js). Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md)
+  { nombre: 'BUSCADOR_PARALELO', min: 1, para: 'Buscador en paralelo: Alma abre hasta 15 páginas públicas a la vez al comparar precios, buscar opciones o listar posibles clientes (de fábrica, apagado)' },   // 23-dic-2026 (buscarparalelo.js). Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
+  { nombre: 'COLA_SESION_ENCENDIDA', min: 1, para: 'Cola de sesión: Alma le pasa a Claude, cada 3 horas, los 3 proyectos más viejos que esperan a una sesión (de fábrica, encendida)' },   // 17-dic-2026 (colasesion.js)
   /* Decisión 173 (docs/decisiones/173-lo-de-hoy-en-el-telefono.md): apagados de fábrica y por separado. */
-  { nombre: 'HOJITA_SIN_INTERNET', min: 1, para: 'Lo de hoy en el teléfono: escribe 1 para que la app guarde cifrado lo de hoy y Alma conteste sin internet, y 0 para apagarlo (de fábrica, apagado)' },   // 23-dic-2026 (hojita.js)
-  { nombre: 'HOJITA_RESUMEN', min: 1, para: 'Lo de hoy en el teléfono: escribe 1 para que la pasada de cada hora guarde también una frase corta por conversación (sin llamadas nuevas a la IA), y 0 para apagarlo (de fábrica, apagado)' },   // 23-dic-2026 (momentos.js · hojita.js)
-  { nombre: 'HOJITA_ACCESOS', min: 1, para: 'Accesos en el teléfono: escribe 1 para que tu iPhone y tu iPad guarden, con Face ID, el wifi y los códigos permanentes y del equipo de limpieza, y 0 para apagarlo (de fábrica, apagado)' },   // 23-dic-2026 (hojitaaccesos.js)
+  { nombre: 'HOJITA_SIN_INTERNET', min: 1, para: 'Lo de hoy en el teléfono: la app guarda cifrado lo de hoy y Alma contesta sin internet (de fábrica, apagado)' },   // 23-dic-2026 (hojita.js)
+  { nombre: 'HOJITA_RESUMEN', min: 1, para: 'Lo de hoy en el teléfono: la pasada de cada hora guarda también una frase corta por conversación, sin llamadas nuevas a la IA (de fábrica, apagado)' },   // 23-dic-2026 (momentos.js · hojita.js)
+  { nombre: 'HOJITA_ACCESOS', min: 1, para: 'Accesos en el teléfono: tu iPhone y tu iPad guardan, con Face ID, el wifi y los códigos permanentes y del equipo de limpieza (de fábrica, apagado)' },   // 23-dic-2026 (hojitaaccesos.js)
   { nombre: 'TMDB_TOKEN', min: 20, para: 'Buscador de Entretenimiento: el «Token de acceso de lectura de la API» de tu cuenta gratis de TMDB (themoviedb.org → Ajustes → API); con él Alma dice en cuál de Netflix o Disney+ está cada película' },   // 17-dic-2026 (entretenimiento.js)
   { nombre: 'NUBE_IA_LLAVE', min: 32, para: 'IA local en la nube: la llave que muestra UNA vez docs/infra/nube-ia-setup.sh en Cloud Shell; pégala tal cual (64 letras)' },   // 18-dic-2026 (nubeia.js). Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)
-  { nombre: 'NUBE_IA_ENCENDIDO', min: 1, para: 'IA local en la nube: escribe 0 para que el Hub no la prenda nunca y 1 para volver a dejarla (de fábrica, prendida en cuanto está la llave; el tope de US$30 al mes siempre manda)' },   // 18-dic-2026 (nubeia.js)
+  { nombre: 'NUBE_IA_ENCENDIDO', min: 1, para: 'IA local en la nube: el Hub puede prenderla en cuanto está su llave; el tope de US$30 al mes siempre manda (de fábrica, encendida)' },   // 18-dic-2026 (nubeia.js)
   { nombre: 'DASHSCOPE_API_KEY', min: 20, para: 'Videos simples con Wan · Alibaba Model Studio' },   // 17-dic-2026 (generador.js)
+  { nombre: 'ARTIFICIAL_ANALYSIS_KEY', para: 'Modelo Alma: la llave gratis de Artificial Analysis (artificialanalysis.ai → API); sin ella el puntaje sale de las otras 3 fuentes' },   // 23-dic-2026 (modeloalma.js)
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
+/* «Conseguir la llave» (Juan, 24-dic-2026): la página del propio servicio donde se crea y qué tocar ahí. Solo direcciones https de
+   ese servicio; la persona entra, la crea y la copia: Alma nunca toca la llave en esa página (Decisión 116).
+   «forma»: cómo empieza de verdad esa llave; una que no se parece no reemplaza a la buena. Solo formas seguras. */
+var LLAVES_CONSEGUIR_ = {
+  JEV_KEY: { url: 'https://console.typesafe.ai/', pasos: 'Entra y abre «API Keys». Crea una y cópiala.' },
+  ONESIGNAL_IOS_APP_ID: { url: 'https://dashboard.onesignal.com/apps', pasos: 'Abre la app de Alma, «Settings» y «Keys & IDs». Copia el «App ID».', forma: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i },
+  ONESIGNAL_IOS_KEY: { url: 'https://dashboard.onesignal.com/apps', pasos: 'Abre la app de Alma, «Settings» y «Keys & IDs». Crea una llave y cópiala: sale una sola vez.' },
+  GIPHY_KEY: { url: 'https://developers.giphy.com/dashboard/', pasos: 'Entra, abre tu app y copia su «API Key».' },
+  META_PAGE_TOKEN: { url: 'https://developers.facebook.com/apps/', pasos: 'Abre la app del WhatsApp y su Messenger. Genera el token de la Página y cópialo.' },
+  META_APP_SECRET: { url: 'https://developers.facebook.com/apps/', pasos: 'Abre la app del WhatsApp, «Configuración» y «Básica». Muestra la clave secreta y cópiala.', forma: /^[0-9a-f]{32}$/i },
+  IG_TOKEN: { url: 'https://developers.facebook.com/apps/', pasos: 'Abre la app del WhatsApp y su Instagram. Genera el token de la cuenta y cópialo.' },
+  CLOUDFLARE_KV_TOKEN: { url: 'https://dash.cloudflare.com/profile/api-tokens', pasos: 'Toca «Create Token» con el permiso «Workers KV Storage: Edit» y cópialo.' },
+  MERCURY_TOKEN: { url: 'https://app.mercury.com/settings/tokens', pasos: 'Crea un «Custom token» de solo lectura con acceso a la Vault y cópialo.' },
+  STRIPE_SECRET: { url: 'https://dashboard.stripe.com/apikeys', pasos: 'Revela la llave secreta y cópiala.', forma: /^(sk|rk)_(live|test)_/ },
+  TMDB_TOKEN: { url: 'https://www.themoviedb.org/settings/api', pasos: 'Copia el «Token de acceso de lectura de la API», el largo.', forma: /^eyJ/ },
+  DASHSCOPE_API_KEY: { url: 'https://modelstudio.console.alibabacloud.com/', pasos: 'Arriba a la derecha elige Singapur. Abre «API Key», crea una y cópiala.', forma: /^sk-/ },
+  ARTIFICIAL_ANALYSIS_KEY: { url: 'https://artificialanalysis.ai/data-api', pasos: 'Entra con tu cuenta gratis, crea una llave y cópiala.' }
+};
+/* Los que son un interruptor y no una llave: con 1 está encendido y con 0 apagado. El valor es el de fábrica (el que usa el código
+   de cada uno cuando nadie lo ha tocado), para que Ajustes diga la verdad y no «falta». */
+var LLAVES_INTERRUPTOR_ = { ESCRITORIO_ENCENDIDO: 0, RED_DISPOSITIVOS_ENCENDIDA: 0, CHICO_RED: 1, CHICO_AVISO: 0, CHICO_SOMBRA: 0, CHICO_SOMBRA_IA: 0,
+  IA_ABIERTO: 0, MODELO_ALMA_EXAMEN: 0, IA_MAC: 0, BUSCADOR_PARALELO: 0, COLA_SESION_ENCENDIDA: 1, HOJITA_SIN_INTERNET: 0, HOJITA_RESUMEN: 0, HOJITA_ACCESOS: 0, NUBE_IA_ENCENDIDO: 1 };
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor
 
 /* El administrador principal con sesión verificada (sesionLogin_ en hubApi_). Sin sesión no hay nadie: la llave vieja
@@ -56,10 +85,21 @@ function llavePermitida_(nombre) {
 }
 function llavesMeta_(p) { try { return JSON.parse(p.getProperty(LLAVES_META_) || '{}') || {}; } catch (e) { return {}; } }
 function llaveFecha_(t) { return t ? Utilities.formatDate(new Date(Number(t)), CFG.TZ, 'yyyy-MM-dd HH:mm') : ''; }
+/* Lo mismo que lee el código de cada interruptor. Tres aceptan también palabras: se guardaron así antes de que hubiera botón. */
+function llaveEncendida_(nombre, v) {
+  v = String(v || '').trim();
+  if (nombre === 'ESCRITORIO_ENCENDIDO' || nombre === 'RED_DISPOSITIVOS_ENCENDIDA') return /^(1|s[ií]|true)$/i.test(v);
+  if (nombre === 'NUBE_IA_ENCENDIDO') return !/^(0|no|false)$/i.test(v);
+  return LLAVES_INTERRUPTOR_[nombre] ? v !== '0' : v === '1';
+}
 /* Lo único que sale de una llave: si está, cuándo se guardó y sus 4 últimas letras. */
 function llaveResumen_(p, meta, l) {
   var v = String(p.getProperty(l.nombre) || ''), m = meta[l.nombre] || {};
-  return { nombre: l.nombre, para: l.para, guardada: !!v, termina_en: v ? v.slice(-4) : '', guardada_el: v ? llaveFecha_(m.t) : '' };
+  var r = { nombre: l.nombre, para: l.para, guardada: !!v, termina_en: v ? v.slice(-4) : '', guardada_el: v ? llaveFecha_(m.t) : '' };
+  var c = LLAVES_CONSEGUIR_[l.nombre];
+  if (c) r.conseguir = { url: c.url, pasos: c.pasos };
+  if (l.nombre in LLAVES_INTERRUPTOR_) { r.interruptor = true; r.encendido = llaveEncendida_(l.nombre, v); r.termina_en = ''; }
+  return r;
 }
 
 /* Leer una llave: siempre con llave_ y nunca con un valor de respaldo escrito en el código (16-dic-2026: el repo es público,
@@ -94,6 +134,9 @@ function llaveGuardarApi_(ses, nombre, valor) {
   var min = l.min || 16;
   if (v.length < min || v.length > 512) return { ok: false, error: 'Esa no parece una llave: tiene entre ' + min + ' y 512 letras.' };
   if (!/^[\x21-\x7E]+$/.test(v)) return { ok: false, error: 'Esa no parece una llave: solo letras, números y signos, sin acentos.' };
+  if (l.nombre in LLAVES_INTERRUPTOR_ && v !== '0' && v !== '1') return { ok: false, error: 'Aquí va 1 para encender o 0 para apagar.' };
+  var forma = (LLAVES_CONSEGUIR_[l.nombre] || {}).forma;
+  if (forma && !forma.test(v)) return { ok: false, error: 'Lo que pegaste no se parece a esa llave. La de antes sigue igual.' };
   var p = PropertiesService.getScriptProperties(), meta = llavesMeta_(p), t = Date.now();
   p.setProperty(l.nombre, v);
   meta[l.nombre] = { t: t, por: adm.nombre || adm.email };

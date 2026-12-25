@@ -356,7 +356,7 @@
       return '<button type="button" class="fil" data-g="' + g + '" aria-pressed="' + (filtro === g) + '">' + (g === "todas" ? "" : "<i></i>") + esc(FIL[g] || g) + " <b>" + (g === "todas" ? D.pedidos.length : n[g]) + "</b></button>";
     }).join("");
     var lug = D.lugares || 3, u = lugaresUsados();
-    /* Primero lo que te espera (Paula, Consejo): es lo único que pide algo de ti */
+    /* Primero lo que te espera (Consejo, facilidad de uso): es lo único que pide algo de ti */
     $("sub").innerHTML = (n.decision ? '<button type="button" class="lila" id="b-teesperan" aria-label="Ver lo que te espera">' + n.decision + (n.decision === 1 ? " te espera" : " te esperan") + "</button> · " : "") +
       "<strong>Claudio: " + u + " de " + lug + " lugares</strong> · " + n.cola + " en cola";
     /* Por qué no empieza lo que espera (el plan y el tope del mes llenos a la vez): lo dice el Hub (progresoEspera_) */

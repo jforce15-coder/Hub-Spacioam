@@ -310,6 +310,11 @@ ok(/location\.replace\("prueba\.html\?id=" \+ m\[1\]\)/.test(INI) && INI.indexOf
   ok(en10('pv:' + SOLO3) && !en10('pv:' + SUELTO) && !en10('pv:protoSoloUna1234') && !en10('pv:protoSaltado1234') && !en10('pv:protoIlegible123'), '10 · un prototipo solo sale solo si trae A · B… para escoger');
   ok([pp.id, r2.id, pe.id].every(id => H10.lista.some(x => x.id === 'pr:' + id && x.elige === false)) && H10.lista.some(x => x.id === 'pv:' + SUELTO), '10 · nada se borra: las demás siguen en el Historial entero');
   ok(PJ.pruebas.every(x => en10('pr:' + x.id)), '10 · pruebas_para_juan nunca trae una que la pantalla no muestra (el mismo filtro)');
+  /* Descartada con su motivo: sale de la pantalla y de pruebas_para_juan, sigue en el Archivo y vuelve si cambia. Decisión 208 (docs/decisiones/208-descartar-una-prueba-con-su-motivo.md) */
+  R('pvNotaGuardar_("' + SOLO3 + '", { ts: Date.now(), de: "juan", tipo: "nota", texto: "No me sirve", descarta: true, cid: "nvd3" })'); esperar(3); R('phPvRenovar_()'); esperar(3);
+  ok(!PANT().lista.some(x => x.id === 'pv:' + SOLO3) && (HIST().archivo.find(x => x.id === 'pv:' + SOLO3) || {}).archivada === 'descartada', '11 · un prototipo descartado sale de Pruebas y queda en el Archivo');
+  PV_LISTA = PV_LISTA.map(f => f.id === SOLO3 ? Object.assign({}, f, { ts: Date.now() + 5000 }) : f); esperar(3); R('phPvRenovar_()'); esperar(3);
+  ok(HIST().lista.some(x => x.id === 'pv:' + SOLO3), '11 · reemplazado después, vuelve');
   const antes10 = leidas; esperar(3); R('phPvRenovar_()'); esperar(3); PANT();
   ok(leidas - antes10 <= 1, '10 · cada prototipo se lee una sola vez (queda anotado en pv_opciones); solo el que falló se intenta otra vez');
   ctx.OL_ = [{ id: SOLO3, ts: 1000 }]; ok(JSON.stringify(R('phOpcionesPv_(OL_, "{}", -1)')) === '{}' && R('phOpcionesPv_(OL_, "{}", 1000)')[SOLO3] === 3, '10 · con el tiempo agotado no adivina: lo deja para la próxima vuelta');

@@ -1479,6 +1479,9 @@ jobs:
       - name: Guardia de envíos, un mensaje a terceros sale solo con el sí de este turno o la orden de enviar; una pregunta nunca confirma (dobles)
         # 25-nov-2026: «¿Qué pasó con … pendiente de envío? Cuéntame…» mandó un borrador a una huésped sin el sí de Juan.
         run: node .github/envio-confirma.js apps-script
+      - name: Encargo por detrás desde la llamada, marca la espera, entra a la llamada y «a mí por WhatsApp» le llega a quien llamó (dobles)
+        # 16-dic-2026 (#1526, parte 4): Alma dijo «ya lo tienes en tu WhatsApp» con el encargo en curso y el resultado se quedó en «¿Lo envío?».
+        run: node .github/encargo-fondo.js apps-script
       - name: Voice ID, enviar, pagar o dar el código de una puerta por voz se frena solo si la voz claramente no es la de Juan; lo escrito, lo aprobado y sin dato no frenan (dobles)
         # 22-dic-2026 (#2011, Decisión 151): Juan eligió que Alma reconozca su voz «solo para lo que actúa: enviar, pagar, abrir puertas».
         run: node .github/voz-id.js apps-script

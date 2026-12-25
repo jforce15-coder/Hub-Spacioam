@@ -887,6 +887,9 @@ jobs:
       - name: El aviso que la app le pasa a Alma en la llamada no cuenta como palabras de Juan (dobles)
         # 4-dic: Juan: el aviso «(Aviso de la app, no lo dije yo…)» se coló en las palabras de un pedido a Claudio.
         run: node .github/literal-aviso.js apps-script
+      - name: Un texto largo de Juan llega entero a Alma y a Claudio (lo escrito, el borrador en trozos y el WhatsApp) (dobles)
+        # 21-dic: Juan: «en mi último texto estaban incluidas las notas, después de "Notas:"»; se perdía lo que pasaba de 4000.
+        run: node .github/texto-largo.js apps-script
       - name: Ahorro del cupo de Google, conteo por función, intervalos respetados y lo del webhook en la misma vuelta (dobles)
         # 14-nov: el Hub gastaba 7 000–12 000 llamadas al día y «Huéspedes» (lo automático de procesarCola) era el 65–70 %,
         # casi plano de madrugada. Ahora cada llamada dice qué función la hizo y lo que se repetía sin necesidad se espacia.

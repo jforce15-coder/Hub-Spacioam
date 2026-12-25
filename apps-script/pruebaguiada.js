@@ -279,7 +279,7 @@ function pruebaUltimoClaudio_(c, desde) {
   return a ? String(a.texto || '').replace(/\s+/g, ' ').trim().slice(0, 500) : '';
 }
 function pruebaEstadoDe_(m, porId) {
-  var g = m.guion; if (!g || !g.pasos || !g.pasos.length) return null;
+  var g = m.guion; if (!g || !g.pasos || !g.pasos.length || pruebaDescartada_(m.ajustes, phDesde_(m))) return null;
   var pr = m.prueba || {}, app = m.origen !== REG_ORIGEN_SESION_, E = MICRO_ESTADOS_;
   /* Un proyecto de una sesión que se cerró o se unió a mano ya no es una prueba (salvo la que funcionó: «Probadas hoy»). */
   if (!app && REG_FIN_.indexOf(regEstadoNorm_(m.estado)) >= 0 && pr.estado !== 'funciono') return null;
@@ -647,10 +647,12 @@ function pruebaAnotaciones_(m) {
       if (a.opcion === PRUEBA_OTRA_) eleccion[a.grupo] = { k: PRUEBA_OTRA_, texto: String(a.version || ''), adjunto: a.adjunto || null, ts: Number(a.ts) || 0 };   // Tu versión (10-dic-2026)
       else if (a.opcion) eleccion[a.grupo] = { k: a.opcion, ts: Number(a.ts) || 0 }; else delete eleccion[a.grupo];   // sin opción: la deshizo (5-dic-2026)
     }
-    else if (a.tipo === 'nota') notas.push({ ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz });
+    else if (a.tipo === 'nota') notas.push({ ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz, descarta: !!a.descarta });
   });
   return { notas: notas.slice(-20), eleccion: eleccion };
 }
+/* Pura. ¿Juan la descartó desde su último guion? Decisión 208 (docs/decisiones/208-descartar-una-prueba-con-su-motivo.md) */
+function pruebaDescartada_(notas, desde) { return (notas || []).some(function (n) { return n && n.descarta && (Number(n.ts) || 0) >= desde; }); }
 /* Los grupos de opciones de la prueba (los del guion nuevo de Claudio si lo hay) */
 function pruebaGrupos_(m) { var g = (m && m.guion) || {}, ng = m && m.prueba && m.prueba.nuevo_guion; return (ng && ng.opciones) || g.opciones || []; }
 /* ── QUE LE LLEGUE A LA SESIÓN (Juan, 10-dic-2026: mandó notas de voz en dos pruebas explicando una mezcla de opciones; la de
@@ -672,7 +674,8 @@ function pruebaParaSesion_(m, a) {
     if (t.indexOf(e.k) === 0) t = t.slice(e.k.length).replace(/^\s*[·.:)–—-]\s*/, '');   // «A · Papel» o solo «Papel»
     return e.k + (t ? ' · ' + corto(t, 50) : '');
   };
-  if (a.tipo === 'nota') linea = 'Juan dejó ' + (a.voz ? 'una nota de voz' : 'una nota') + ' en la prueba: ' + (a.texto && a.texto !== 'Nota de voz' ? '«' + corto(a.texto, 220) + '»' : '(escúchala en anotaciones)');
+  if (a.descarta) linea = 'Juan descartó la prueba. Su motivo: ' + (a.texto && a.texto !== 'Nota de voz' ? '«' + corto(a.texto, 220) + '»' : '(escúchalo en anotaciones)');
+  else if (a.tipo === 'nota') linea = 'Juan dejó ' + (a.voz ? 'una nota de voz' : 'una nota') + ' en la prueba: ' + (a.texto && a.texto !== 'Nota de voz' ? '«' + corto(a.texto, 220) + '»' : '(escúchala en anotaciones)');
   else if (a.tipo === 'eleccion' && a.opcion === PRUEBA_OTRA_) {
     var gO = grupos.filter(function (x) { return x.grupo === a.grupo; })[0];
     linea = 'Juan eligió ' + cual(gO, { k: PRUEBA_OTRA_, texto: a.version }) + (gO && gO.titulo ? ' en «' + corto(gO.titulo, 60) + '»' : '');
@@ -841,6 +844,7 @@ function pruebaAdjuntoTexto_(b, texto, pid) {
 function pruebaTextoLimpio_(t) { return String(t || '').replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, 1500); }
 function pruebaNotaGuardar_(adm, b) {
   var texto = pruebaTextoLimpio_(b.texto), adj = null;
+  if (b.descarta && !texto && !b.audio) return { ok: false, error: 'Dime por qué la descartas: escríbelo o mándalo en una nota de voz.' };
   if (!texto && !b.foto && !b.audio) return { ok: false, error: 'Escribe algo, o manda una foto o una nota de voz.' };
   var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';
   var donde = String(b.donde || '').replace(/[\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -852,7 +856,7 @@ function pruebaNotaGuardar_(adm, b) {
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     var a = { ts: Date.now(), de: 'juan', tipo: 'nota', texto: texto || (adj ? (/^audio/.test(adj.mime) ? 'Nota de voz' : 'Foto') : '') };
-    if (adj) a.adjunto = adj; if (b.voz || b.nota_voz) a.voz = true; if (donde) a.donde = donde; if (cid) a.cid = cid;
+    if (adj) a.adjunto = adj; if (b.voz || b.nota_voz) a.voz = true; if (donde) a.donde = donde; if (cid) a.cid = cid; if (b.descarta) a.descarta = true;
     if (pv) return pvNotaGuardar_(pv, a);
     var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
     m.ajustes = m.ajustes || []; m.ajustes.push(a); pruebaParaSesion_(m, a); microGuardar_(m);   // la nota le llega a la sesión

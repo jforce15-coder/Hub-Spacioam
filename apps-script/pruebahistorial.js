@@ -149,10 +149,11 @@ function phDeProyecto_(m, porId, crudas) {   // crudas(fid): las notas de un ban
   if (estado === 'por probar' && e && e.medias) partes = ['Quedó en el paso ' + ((Number(e.paso) || 0) + 1)];
   if (e && (e.k === 'revisa' || e.k === 'pregunta' || e.k === 'arreglo' || e.k === 'revisado')) partes = [pruebaLinea_({ estado: e.k, fallidos: (e.fallidos || []).map(function (i) { return i + 1; }), raro: e.raro })];
   var an = pruebaAnotaciones_(m), eligio = phEligio_(an.eleccion, an.notas, o.desde, crudas && g && g.banco ? crudas(g.banco) : null);
+  if (pruebaDescartada_(an.notas, o.desde) || (crudas && g && g.banco && pruebaDescartada_(crudas(g.banco), o.desde))) { o.descartada = true; eligio = ''; }
   if (eligio) o.eligio = eligio;   // el chip «Elegiste B» de la fila y la sección «Ya elegiste» (js/sa-nav.js)
   /* Lo elegido ya va en el chip; una elección de ANTES del último guion queda dicha en la línea («Antes elegiste B») */
   var ele = o.tipo === 'elegir' && !eligio ? phEleccion_(m, g) : ''; if (ele) partes.push(ele.replace(/^Elegiste/, 'Antes elegiste'));
-  o.linea = partes.filter(Boolean).join(' · ');
+  o.linea = o.descartada ? 'Descartada' : partes.filter(Boolean).join(' · ');
   return o;
 }
 /* Las pruebas visuales de la carpeta (id, nombre, fecha), guardadas 10 min. Un nombre se lee de la descripción del archivo
@@ -189,6 +190,7 @@ function phArchivadas_() { try { return JSON.parse(PropertiesService.getScriptPr
    cambió después; 'auto' si ya está hecha (clase app: Ya en la app o Probar que funciona), ya resuelta y pasaron los días. Sacada con volver (hora negativa): no se
    vuelve a archivar sola mientras no cambie. */
 function phArchivoDe_(x, arch, ahora) {
+  if (x.descartada) return 'descartada';   // con su motivo; vuelve si la prueba cambia. Decisión 208 (docs/decisiones/208-descartar-una-prueba-con-su-motivo.md)
   var a = Number(arch && arch[x.id]) || 0;
   if (a > 0 && a >= x.ts) return 'mano';
   if (a < 0 && -a >= x.ts) return '';
@@ -223,7 +225,7 @@ function pruebaHistorial_(adm, conArchivo, ms) {
   solos.forEach(function (f) {
     var n = ops[f.id] || 0, o = { id: 'pv:' + f.id, titulo: f.n, tipo: n >= PH_OPCIONES_MIN_ ? 'elegir' : 'ver', opciones_n: n, esfera: 'Propósito', area: 'proposito', proyecto: 'Prototipos', ruta: proyectoRuta_({ titulo: f.n, area: 'Alma App › Centro de mando' }), estado: 'visual', ts: f.ts, banco: true, linea: n >= PH_OPCIONES_MIN_ ? n + ' opciones' : PH_ESTADO_TX_.visual };
     var cr = crudas(f.id), eligio = cr.length ? phEligio_(phPvEleccion_(cr), cr.filter(function (a) { return a && a.tipo !== 'eleccion'; }), f.ts) : '';   // reemplazado (ts nuevo): vuelve a estar sin elegir
-    if (eligio) o.eligio = eligio;
+    if (pruebaDescartada_(cr, f.ts)) o.descartada = true; else if (eligio) o.eligio = eligio;
     if (!(f.id in ops)) o.sin_leer = true;   // aún no se sabe si trae opciones: esta lista no se guarda en la caché
     lista.push(o);
   });
@@ -307,7 +309,7 @@ function pvNotas_(fid) { return pvNotasCrudas_(fid).filter(function (a) { return
 function pvNotaGuardar_(fid, a) {
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
-    var l = pvNotasCrudas_(fid), e = { ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '', cid: a.cid || undefined };   // cid: el reintento del teléfono no la repite (pruebaNotaPorCid_)
+    var l = pvNotasCrudas_(fid), e = { ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '', cid: a.cid || undefined, descarta: a.descarta || undefined };   // cid: el reintento del teléfono no la repite (pruebaNotaPorCid_)
     if (a.tipo === 'eleccion') { e.tipo = 'eleccion'; e.grupo = a.grupo; e.opcion = a.opcion || ''; if (a.version) e.version = String(a.version).slice(0, 600); }   // Tu versión (pruebaElegir_)
     if (a.cid && l.some(function (x) { return x && x.cid === a.cid; })) return { ok: true, repetida: true, anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) } };   // llegó dos veces a la vez
     if (a.tipo === 'eleccion' && a.creada && l.some(function (x) { return x && x.tipo === 'eleccion' && x.grupo === a.grupo && (Number(x.creada) || 0) > a.creada; })) return { ok: true, vieja: true, anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) } };   // llegó tarde: ya hay una más nueva
@@ -358,7 +360,7 @@ function pvAlProyecto_(fid, a) {
     if (!m) return;
     var aj = { ts: a.ts || Date.now(), de: 'juan', tipo: a.tipo === 'eleccion' ? 'eleccion' : 'nota', texto: String(a.texto || '').slice(0, a.voz ? 10000 : 600) };   // una nota de voz llega entera al proyecto (PRUEBA_VOZ_MAX_)
     if (a.tipo === 'eleccion') { aj.grupo = 'prototipo'; aj.opcion = a.opcion || ''; if (a.version) aj.version = String(a.version).slice(0, 10000); }
-    if (a.adjunto) aj.adjunto = a.adjunto; if (a.voz) aj.voz = true; if (a.donde) aj.donde = a.donde;
+    if (a.adjunto) aj.adjunto = a.adjunto; if (a.voz) aj.voz = true; if (a.donde) aj.donde = a.donde; if (a.descarta) aj.descarta = true;
     m.ajustes = m.ajustes || []; m.ajustes.push(aj); pruebaParaSesion_(m, aj); microGuardar_(m);   // y le llega a la sesión (pruebaguiada.js)
   } catch (e) { console.error('pvAlProyecto_: ' + e); }
 }

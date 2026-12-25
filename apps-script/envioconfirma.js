@@ -274,7 +274,7 @@ function envioNotaFreno_(nombre, inp) {
 }
 /* El freno de las herramientas que envían: '' = puede salir; si no, el porqué (para la nota a Alma). adm: quien habla. */
 function envioFreno_(adm, pregunta) {
-  if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return VOZID_NO_ES_;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
+  if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return VOZID_SIN_ACTUAR_;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   if (ENVIO_TARDE_) { ENVIO_FONDO_FRENOS_.push(ENVIO_TARDE_); return ENVIO_TARDE_; }
   if (envioGuardadoTurno_()) { ENVIO_GUARDADO_FRENOS_++; if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_GUARDADO_); return ENVIO_POR_GUARDADO_; }   // Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
   if (envioArmadaTurno_()) { if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_ARMADA_); return ENVIO_POR_ARMADA_; }   // antes que todo: la escribió un modelo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)

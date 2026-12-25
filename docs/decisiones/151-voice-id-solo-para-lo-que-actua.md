@@ -1,6 +1,6 @@
 # 151 · Voice ID: Alma reconoce la voz de Juan solo para lo que actúa
 **Estado:** vigente
-**Fecha:** 22-dic-2026 · **Quién decidió:** Juan (para qué) · Claude (técnica: cómo)
+**Fecha:** 22-dic-2026 (24-dic-2026: frases que se oyeron cortadas) · **Quién decidió:** Juan (para qué) · Claude (técnica: cómo)
 **Viene de:** la 081 (lo que trajimos de OpenUltron) y el registro «Ultron · Voice ID» (#2011).
 
 ## Contexto
@@ -13,7 +13,7 @@ enviar, pagar, abrir puertas**. Alma sigue platicando y consultando con quien se
   el llavero del iPhone y nunca sale. Es una huella ligera, sin modelo (`VozIDReglas`): el timbre (12 coeficientes del
   espectro, su promedio y su variación) y el tono de la voz.
 - **Al Hub va solo el veredicto.** En la llamada, cada vez que Juan termina de hablar, la app compara la frase con la huella
-  y manda `tuya`, `dudosa` u `otra` (acción `vozId`). Lo que Alma oye mientras ella habla no cuenta. «Poca» (muy poca voz)
+  y manda `tuya`, `dudosa`, `otra` o `cortada` (acción `vozId`). «Poca» (muy poca voz)
   no se manda.
 - **Frena el código, no la IA** (`apps-script/vozid.js`, al principio de `agEjecutar_` y en `enviar_confirmado`). En un
   turno de voz (la llamada con Alma, o lo que la voz dejó en segundo plano), lo que envía, paga o da el código de una puerta
@@ -24,11 +24,18 @@ enviar, pagar, abrir puertas**. Alma sigue platicando y consultando con quien se
 - **Se juzga el turno entero** (todo lo que la persona dice hasta que Alma vuelve a hablar), con un juicio en cada pausa
   para que llegue rápido. Si en la llamada el último veredicto tiene más de 4 s, el Hub espera una vez 1,5 s el de la frase
   que pidió la acción. Cada veredicto trae su orden: un reintento viejo no pisa uno nuevo.
+- **Frases que se oyeron cortadas** (Juan, 24-dic-2026). Cuando dos hablan a la vez, la frase se oye cortada y Alma no actúa con
+  ella: pide que se la repitan, como una persona («Perdona, se me cortó el audio y todavía no lo envié. ¿Me lo repites?»). Si lo
+  dicho fue largo (12 s o 160 letras), dice en qué se quedó y pide solo la última parte; la junta con lo que ya tenía y
+  sigue. A la segunda ofrece decirlo en una frase completa o escribirlo en el chat. Siempre dice que todavía no se hizo.
+  Repetida y oída bien, sigue. Una voz claramente
+  distinta sigue siendo `otra` («No reconocí tu voz»). Lo que la llamada dejó en segundo plano queda como borrador
+  (`vozSecEncolar_` y `vozSeguirGuardar_` lo anotan al pedirse). Platicar y consultar nunca se frenan.
 - **Un aparato o varios:** cada aparato tiene su huella y manda sus veredictos; el Hub usa el último del principal, venga
   del iPhone o del iPad.
 - **Nunca frena por falta de dato.** Sin huella, sin veredicto reciente, con `tuya` o `dudosa`, lo escrito en el chat o lo
-  aprobado en el Centro de mando: todo sigue como antes. Por eso solo `otra` frena, y solo con una diferencia clara (otro tono u
-  otro timbre).
+  aprobado en el Centro de mando: todo sigue como antes. De una voz completa solo `otra` frena, y solo con una diferencia clara (otro tono u
+  otro timbre); `cortada` solo pide repetir.
 - Una herramienta nueva que envía, paga o abre una puerta se agrega a `VOZID_ACTUAN_` (el check `.github/voz-id.js` lo pide).
 
 ## Por qué
@@ -37,7 +44,8 @@ lo decida el código con un dato del aparato (y no la IA de voz) es lo mismo que
 con `otra` evita que un día con gripa o con ruido le quite a Juan su manera de trabajar por voz.
 
 ## Dónde vive
-- `apps-script/vozid.js`: guarda el veredicto (vozIdGuardar_), decide (vozIdDecide_) y frena (vozIdFreno_ y vozIdFrenoLlamada_).
+- `apps-script/vozid.js`: guarda el veredicto (vozIdGuardar_), decide (vozIdDecide_), frena (vozIdFreno_ y vozIdFrenoLlamada_) y pide que se repita
+  (vozIdRepite_).
 - `apps-script/agente.js` (primera línea de agEjecutar_), `apps-script/voz.js` (vozEnviarConfirmado_), el router de
   `apps-script/Código.js` (acción vozId), `apps-script/enviodirecto.js` y `apps-script/envioconfirma.js` (sin actuar) y
   `apps-script/turnovivo.js` (el sí a un borrador).

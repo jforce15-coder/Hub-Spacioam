@@ -3,6 +3,7 @@
    1. Solo el principal manda veredictos; se guardan limpios (sin huella) y «borrada» los quita.
    2. Frena solo con «otra» reciente, en un turno de voz, y solo lo que actúa; lo escrito, lo aprobado en el Centro de mando, lo
       viejo, «tuya», «dudosa» o sin dato no frenan nunca.
+   2b. «cortada» (3b): la frase se oyó cortada; Alma pide que la repita (solo la última parte si fue larga) y dice que no se hizo.
    3. Lo que tiene borrador queda como borrador (corre con VOZID_SIN_ACTUAR_: ni envío directo ni sin freno); lo demás no se hace.
    4. Está conectado: agEjecutar_ lo corre antes que todo, enviar_confirmado antes de la cola y el router tiene vozId.
    5. Una herramienta que envía (ventana para deshacer, freno de Notas) está en VOZID_ACTUAN_ o en la lista de las que no
@@ -72,7 +73,7 @@ ok(rd && rd.ok === false && rd.voz_id === 'otra' && /NO SE HIZO/.test(rd.error) 
 ok(/no te lo di \(el código\)/.test(S.vozIdFreno_(JUAN, 'codigo_acceso', {}, {}).error), 'el código de una puerta: «no te lo di»');
 const rb = S.vozIdFreno_(JUAN, 'enviar_a_huesped', { texto: 'hola' }, {});
 ok(rb && rb.borrador && rb.voz_id === 'otra' && /borrador/.test(rb.nota) && !/¿Lo envío\?/.test(rb.nota) && /nunca digas que ya se hizo/.test(rb.nota), 'a un huésped: queda el borrador y la nota reemplaza el «¿Lo envío?»');
-ok(llamadas.length === 1 && llamadas[0].inp.confirmado === false && llamadas[0].inp.borrador === true && llamadas[0].inp.texto === 'hola' && llamadas[0].sinActuar === true && S.VOZID_SIN_ACTUAR_ === false, 'el borrador corre con la misma entrada, sin confirmado y sin actuar (y se apaga al terminar)');
+ok(llamadas.length === 1 && llamadas[0].inp.confirmado === false && llamadas[0].inp.borrador === true && llamadas[0].inp.texto === 'hola' && llamadas[0].sinActuar === S.VOZID_NO_ES_ && S.VOZID_SIN_ACTUAR_ === false, 'el borrador corre con la misma entrada, sin confirmado y sin actuar (y se apaga al terminar)');
 ok(S.vozIdFreno_(OTRO, 'enviar_correo', {}, {}) === null, 'la huella es la de Juan: a otra persona no la frena');
 S.CONSULTA_APROBADA_ = true; ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === null, 'aprobado en el Centro de mando (tocó él): no frena'); S.CONSULTA_APROBADA_ = false;
 S.ENVIO_ESPERA_ACTIVA_ = true; ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === null, 'al salir de la ventana para deshacer ya no se vuelve a frenar'); S.ENVIO_ESPERA_ACTIVA_ = false;
@@ -89,19 +90,53 @@ S.VOZID_FONDO_VOZ_ = false; ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === 
 S.ENVIO_FONDO_ = false; S.AGENTE_CANAL_ = 'llamada';
 S.vozIdGuardar_('ses-juan', { voz: { estado: 'borrada' } }); ok(!cache[S.vozIdClave_(JUAN.email) + '_otra'], '«borrada» quita también el último «otra»');
 const vzr = leer('voz.js'), rt = leer('retomar.js');
-ok(/envioFondoPoner_\(fondo\); VOZID_FONDO_VOZ_ = true;/.test(vzr) && /VOZID_FONDO_VOZ_ = !o\.app;/.test(rt), 'el segundo plano de la llamada se marca (voz.js y el turno cortado de retomar.js)');
+ok(/envioFondoPoner_\(fondo\); VOZID_FONDO_VOZ_ = grupo\[0\]\.vid \? 'cortada' : true;/.test(vzr) && /VOZID_FONDO_VOZ_ = !o\.app;/.test(rt), 'el segundo plano de la llamada se marca (voz.js y el turno cortado de retomar.js)');
 delete cache[S.vozIdClave_(JUAN.email)];
 ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === null && S.vozIdFrenoLlamada_(JUAN) === '', 'sin veredicto: todo como antes');
+
+/* ── 3b. Frases que se oyeron cortadas (Juan, 24-dic-2026): lo pide como una persona y solo la última parte si fue larga ── */
+const K = S.vozIdClave_(JUAN.email), limpio = () => { for (const k in cache) delete cache[k]; };
+const manda = (estado, orden, mas) => S.vozIdGuardar_('ses-juan', { voz: Object.assign({ estado, orden }, mas || {}) });
+limpio(); ok(manda('cortada', 100, { dicho: 3 }).ok && JSON.parse(cache[K]).dicho === 3, 'se guarda «cortada» con cuánto duró');
+S.AGENTE_CANAL_ = 'llamada'; llamadas.length = 0; dormido = 0;
+const c1 = S.vozIdFreno_(JUAN, 'enviar_a_huesped', { texto: 'Llego tarde' }, {});
+ok(c1 && c1.ok === false && c1.voz_id === 'cortada' && !llamadas.length, 'cortada: no se envía ni deja un borrador a medias');
+ok(/«Perdona, se me cortó el audio y todavía no lo envié\. ¿Me lo repites\?»/.test(c1.error) && !/No reconocí/.test(c1.error), 'corta: lo pide como una persona y dice que todavía no se envió');
+ok(dormido === S.VOZID_ESPERA_MS_, 'antes de pedir que repita, espera una vez por si ya lo repitió');
+const c2 = S.vozIdFreno_(JUAN, 'enviar_correo', { para: 'x' }, {});
+ok(/sigo sin oírte bien y todavía no lo envié/.test(c2.error) && /chat/.test(c2.error), 'a la segunda, da otra salida (frase completa o el chat)');
+limpio(); manda('cortada', 200, { dicho: 30 });
+const c3 = S.vozIdFrenoLlamada_(JUAN, 'Dile a Ana que ya vamos');
+ok(/todavía no lo envié\. Me quedé en que \[/.test(c3) && /¿Me repites la última parte\?»/.test(c3) && /No le pidas todo otra vez/.test(c3) && /júntala con lo que ya tenías/.test(c3), 'larga: dice en qué se quedó, pide solo la última parte y sigue desde ahí');
+limpio(); manda('cortada', 300, { dicho: 4 });
+ok(/última parte/.test(S.vozIdFrenoLlamada_(JUAN, 'a'.repeat(200))), 'un texto largo también cuenta como largo');
+limpio(); manda('cortada', 350);
+ok(/todavía no te lo di/.test(S.vozIdFreno_(JUAN, 'codigo_acceso', {}, {}).error), 'el código de una puerta: «todavía no te lo di»');
+ok(S.vozIdFreno_(JUAN, 'buscar_reservas', {}, {}) === null && S.vozIdFreno_(JUAN, 'enviar_a_huesped', { borrador: true }, {}) === null, 'cortada: platicar, consultar o pedir un borrador nunca se frena');
+manda('tuya', 400);
+ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === null && S.vozIdFrenoLlamada_(JUAN, 'x') === '', 'la repite y se oye bien: sigue y sale');
+ok(manda('cortada', 390).viejo && S.vozIdFrenoLlamada_(JUAN, 'x') === '', 'un aviso viejo de cortada no vuelve a frenar');
+S.vozIdGuardar_('ses-juan', { voz: { estado: 'otra', orden: 500 } });
+ok(/No reconocí tu voz/.test(S.vozIdFrenoLlamada_(JUAN, 'x')) && !/se me cortó/.test(S.vozIdFrenoLlamada_(JUAN, 'x')), 'otra voz clara sigue diciendo «No reconocí tu voz»');
+ok(D('enviar_correo', {}, 'app', false, { estado: 'cortada', ts: ahora }) === '' && D('enviar_correo', {}, 'llamada', false, { estado: 'cortada', ts: ahora - S.VOZID_VIGENCIA_MS_ - 1 }) === '', 'cortada: lo escrito y lo viejo no frenan');
+/* Segundo plano: lo pedido cortado queda en borrador aunque después se oiga bien; lo pedido bien, sale. */
+limpio(); manda('cortada', 600); ok(S.vozIdCortada_(JUAN) && !S.vozIdCortada_(OTRO), 'la cola anota que se oyó cortado'); manda('tuya', 700); ok(!S.vozIdCortada_(JUAN), 'y no lo anota si ya se oyó bien');
+S.AGENTE_CANAL_ = 'segundo_plano'; S.ENVIO_FONDO_ = true; llamadas.length = 0; S.VOZID_FONDO_VOZ_ = 'cortada';
+const cf = S.vozIdFreno_(JUAN, 'enviar_a_huesped', { texto: 'hola' }, {});
+ok(cf && cf.voz_id === 'cortada' && llamadas[0].sinActuar === S.VOZID_CORTADA_ && /quedó como borrador/.test(cf.nota) && /todavía no lo envié/.test(cf.nota), 'segundo plano cortado: queda el borrador y dice que no salió');
+S.VOZID_FONDO_VOZ_ = true; ok(S.vozIdFreno_(JUAN, 'enviar_a_huesped', { texto: 'hola' }, {}) === null, 'segundo plano que sí se oyó: sale');
+S.VOZID_FONDO_VOZ_ = false; S.ENVIO_FONDO_ = false; S.AGENTE_CANAL_ = 'llamada'; limpio();
+ok(/!envio && typeof vozIdCortada_ === 'function' && vozIdCortada_\(admE\)\) x\.vid = 1;/.test(vzr) && /!x\.vid === !suyos\[0\]\.vid/.test(vzr) && /vozIdCortada_\(adminPorEmail_\(o\.email\)\)\) o\.vid = 1;/.test(rt) && /if \(o\.vid\) VOZID_FONDO_VOZ_ = 'cortada';/.test(rt), 'las dos colas de la llamada lo anotan y lo leen, y lo cortado va aparte');
 
 /* ── 4. Conectado ── */
 const ag = leer('agente.js'), cuerpo = ag.slice(ag.indexOf('function agEjecutar_('), ag.indexOf('function agEjecutar_(') + 900);
 ok(cuerpo.indexOf('vozIdFreno_(adm, nombre, inp, ctx)') > 0 && cuerpo.indexOf('vozIdFreno_(') < cuerpo.indexOf('envioEsperaAplica_('), 'agEjecutar_ corre Voice ID antes que todo (también antes de la ventana para deshacer)');
 const vz = leer('voz.js'), fn = vz.slice(vz.indexOf('function vozEnviarConfirmado_('), vz.indexOf('function vozEnviarConfirmado_(') + 4000);
-ok(fn.indexOf('vozIdFrenoLlamada_(adm)') > 0 && fn.indexOf('vozIdFrenoLlamada_(') < fn.indexOf('vozSecEncolar_('), 'enviar_confirmado mira Voice ID antes de ponerlo en la cola');
+ok(fn.indexOf('vozIdFrenoLlamada_(adm, pedido)') > 0 && fn.indexOf('vozIdFrenoLlamada_(') < fn.indexOf('vozSecEncolar_('), 'enviar_confirmado mira Voice ID antes de ponerlo en la cola');
 ok(/case 'vozId': return json_\(vozIdGuardar_\(ses, body\)\)/.test(leer('Código.js')), 'el router recibe vozId con la sesión');
 ok(/function envioDirecto_\(adm\) \{\n.*\n  if \(typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_\) return false;/.test(leer('enviodirecto.js')), 'con Voice ID frenando, nada sale directo (enviodirecto.js)');
-ok(/function envioFreno_\(adm, pregunta\) \{\n  if \(typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_\) return VOZID_NO_ES_;/.test(leer('envioconfirma.js')), 'con Voice ID frenando, el freno de envíos deja el borrador (envioconfirma.js)');
-ok(/r\.voz_id === 'otra'/.test(leer('turnovivo.js')), 'el sí a un borrador en la conversación en vivo dice «No reconocí tu voz» (turnovivo.js)');
+ok(/function envioFreno_\(adm, pregunta\) \{\n  if \(typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_\) return VOZID_SIN_ACTUAR_;/.test(leer('envioconfirma.js')), 'con Voice ID frenando, el freno de envíos deja el borrador (envioconfirma.js)');
+ok(/r\.voz_id === 'cortada'/.test(leer('turnovivo.js')) && /r\.voz_id === 'otra'/.test(leer('turnovivo.js')), 'el sí a un borrador en la conversación en vivo dice «No reconocí tu voz» (turnovivo.js)');
 
 /* ── 5. Lo que envía está cubierto ── */
 const NO_A_FUERA = ['decidir_propuestas', 'unir_cambio'];   // decisiones internas de Juan (propuestas del Hub, unir un PR): no le escriben a nadie de fuera
@@ -114,4 +149,4 @@ const faltan = nombres.filter(n => !S.VOZID_ACTUAN_[n] && NO_A_FUERA.indexOf(n) 
 ok(!faltan.length, 'toda herramienta que envía está en VOZID_ACTUAN_ (vozid.js) o en NO_A_FUERA con su porqué' + (faltan.length ? ': faltan ' + faltan.join(', ') : ''));
 
 if (fallo) process.exit(1);
-console.log('Todo bien: Voice ID frena solo lo que actúa, solo por voz y solo si la voz claramente no es la de Juan.');
+console.log('Todo bien: Voice ID frena solo lo que actúa, solo por voz y solo si la voz claramente no es la de Juan o la frase se oyó cortada.');

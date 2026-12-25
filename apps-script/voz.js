@@ -1286,7 +1286,7 @@ function vozEnviarConfirmado_(b) {
   if (!adm) return { ok: false, error: 'NO SE ENVIÓ NADA: no pude confirmar que hablas con un administrador. Díselo y que lo pida por WhatsApp.' };
   var pedido = String(b.pedido || '').trim(); if (!pedido) return { ok: false, error: 'NO SE ENVIÓ NADA: falta qué enviar y a quién.' };
   /* Voice ID (vozid.js): si la última frase no fue la voz de Juan, no se pone en la cola. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md). */
-  var vozNo = typeof vozIdFrenoLlamada_ === 'function' ? vozIdFrenoLlamada_(adm) : ''; if (vozNo) return { ok: false, voz_id: 'otra', error: vozNo };
+  var vozNo = typeof vozIdFrenoLlamada_ === 'function' ? vozIdFrenoLlamada_(adm, pedido) : ''; if (vozNo) return { ok: false, voz_id: vozNo.indexOf(VOZID_CORTADA_) > 0 ? 'cortada' : 'otra', error: vozNo };
   /* «El borrador que se preparó» (6-dic 17:37 UTC): sale el borrador guardado, con su texto (vozPedidoBorrador_). El juez
      sigue buscando en la transcripción lo que la voz pasó (pedido); lo que sale y se compara es envio. */
   var envio = pedido; try { envio = vozPedidoBorrador_(pedido, vivoBorradores_(adm)); } catch (e) { console.error('vozPedidoBorrador_: ' + e); }
@@ -1402,6 +1402,7 @@ function vozSecEncolar_(tel, pedido, conf, envio, juan) {
     var x = { tel: tel, pedido: String(pedido).slice(0, 3000), t: Date.now() }; if (conf) x.conf = 1;
     /* Un pedido largo (un dictado que rescató la guardia al colgar, guardia.js) no cabe en la propiedad: completo va a la caché. */
     if (String(pedido).length > 3000) { var kl = 'vozsec_largo_' + x.t + '_' + Math.floor(Math.random() * 1e6); try { CacheService.getScriptCache().put(kl, String(pedido).slice(0, 90000), 21600); x.largo = kl; } catch (e) { console.error('vozSecEncolar_ largo: ' + e); } }   // lo pidió en modo conferencia: el resultado se le dice al oído
+    if (juan !== undefined && !envio && typeof vozIdCortada_ === 'function' && vozIdCortada_(admE)) x.vid = 1;   // se oyó cortado: lo que actúe queda en borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
     if (envio) x.envio = 1;   // envío ya confirmado (vozEnviarConfirmado_): sale enseguida, sin esperar a juntarlo con otros
     if (juan !== undefined && !envio) {   // corto en la cola; más largo, en la caché (si se pierde: vacío, no hay sí)
       var jt = String(juan == null ? '' : juan);
@@ -1443,7 +1444,7 @@ function vozSecProcesar_() {
         /* Si el último pedido de esa persona es muy reciente, puede seguir en la llamada: se espera a la próxima pasada. */
         if (Date.now() - Math.max.apply(null, suyos.map(function (x) { return x.t; })) < 40000) return;
         var deVoz = vozSecDeVoz_(suyos[0]);
-        grupo = suyos.filter(function (x) { return vozSecDeVoz_(x) === deVoz; });
+        grupo = suyos.filter(function (x) { return vozSecDeVoz_(x) === deVoz && !x.vid === !suyos[0].vid; });   // lo cortado aparte: no frena lo que sí se oyó
       }
       p.setProperty('VOZ_SEC_COLA', JSON.stringify(cola.filter(function (x) { return grupo.indexOf(x) < 0; })));
     } finally { soltar(); }
@@ -1463,7 +1464,7 @@ function vozSecProcesar_() {
       var previos = opFilas_(adm.email, 20);
       var yoF = opGuardar_(adm, 'yo', 'llamada', pedido + ' (en segundo plano)');
       AGENTE_CONF_ = grupo.some(function (x) { return x.conf; });
-      if (fondo) { envioFondoPoner_(fondo); VOZID_FONDO_VOZ_ = true; }   // viene de la llamada: Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
+      if (fondo) { envioFondoPoner_(fondo); VOZID_FONDO_VOZ_ = grupo[0].vid ? 'cortada' : true; }   // viene de la llamada: Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
       try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo || ENVIO_TARDE_) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
       var turno = chatTurnoCerrar_(adm, [yoF.id], pedido, r); r.respuesta = turno.texto || r.respuesta;
       opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, '', r.ui || null);

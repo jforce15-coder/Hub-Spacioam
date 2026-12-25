@@ -3727,6 +3727,11 @@
     if (J.v < GJ.piso) { J.v = GJ.piso; if (J.vv < 0) J.vv *= GJ.rebote_piso; }     /* nunca más chica que su tamaño en reposo */
     J.w = clamp(J.w, -GJ.bamboleo_max, GJ.bamboleo_max);
     J.p = (1 - Math.cos(2 * Math.PI * ((t % PULSE) / PULSE))) / 2;
+
+    /* «Reducir movimiento»: la roca quieta, sin pulso ni gelatina, como RocaAlma en la app (RocaPulso.respira y la gelatina
+       en 1 con accessibilityReduceMotion). Antes el pulso seguía y la roca del inicio cambiaba un 3 % de tamaño con la
+       preferencia puesta (ronda de Physics and Motion, 23-dic-2026). La voz se sigue viendo en la luz (J.env), no en el tamaño. */
+    if (RM) { J.p = 0; J.v = J.vv = J.w = J.wv = 0; }
   }
   var PULL_MIN = 14, PULL_GO = 88, PULL_END = 70, pulling = 0, pullAlong = 0, pullS = null;
   var aX, aY, aS, aSq, aDX, aDY, aL, aH;

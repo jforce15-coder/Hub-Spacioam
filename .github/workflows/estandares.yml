@@ -598,6 +598,10 @@ jobs:
         # 22-dic-2026, Decisión 165 (Publicar sin versiones): la Entrada fija se publica una vez y reenvía al Código vivo.
         run: node .github/entrada-fija.js
 
+      - name: Kindle en su propio proyecto, la frontera con el Hub está al día, Kindle no vuelve a crecer adentro y separado responde igual que junto (dobles)
+        # 25-dic-2026, Decisión 207: Juan pidió separar las funciones del Hub, empezando por el Kindle.
+        run: node .github/kindle-aparte.js
+
       - name: Vigía de ALMA en Cloudflare, un aviso por caída y uno al volver, correo desde un script aparte con llave y tope, WhatsApp solo si sigue siendo cierto (dobles)
         # 30-nov-2026, Juan eligió «A: correo + WhatsApp»: GitHub no corre sus horarios y el Vigía de GitHub dejó de vigilar.
         run: node .github/vigia-alma.js

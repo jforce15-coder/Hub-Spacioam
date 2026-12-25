@@ -9,6 +9,7 @@
    Decisión 021 (docs/decisiones/021-codigo-compactado.md). */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { compactarArchivos } = require('./compactar.js');   // sin comentarios ni sangría: Google carga menos bytes en cada ejecución (8-dic-2026)
+const { repartir, marca } = require('./aparte.js');   // el Kindle sube a su propio proyecto. Decisión 207 (docs/decisiones/207-kindle-aparte.md)
 
 function archivos(dir) {
   const out = [];
@@ -37,6 +38,9 @@ function huella(sha, cfg, detalle, dir) {
   return sha + '-a' + h.digest('hex').slice(0, 12) + (sin ? '-sin' + sin : '');
 }
 
+/* PARTES="kindle=<scriptId> …": las bibliotecas que ya subieron en esta corrida (traslado.yml). */
+function partes(t) { return Object.fromEntries(String(t || '').split(/\s+/).filter(Boolean).map(x => x.split('='))); }
+
 function armar(argv, env) {
   const llave = env.MUDADOR_LLAVE || '';
   if (!llave) throw new Error('Falta el secreto MUDADOR_LLAVE');
@@ -49,12 +53,13 @@ function armar(argv, env) {
   }
   if (accion === 'publicar') {
     const [, proyecto, dir, sha, salida, crear] = argv;
-    const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'proyectos.json'), 'utf8'))[proyecto];
+    const proyectos = JSON.parse(fs.readFileSync(path.join(__dirname, 'proyectos.json'), 'utf8')), cfg = proyectos[proyecto];
     if (!cfg || proyecto.startsWith('_')) throw new Error('Proyecto desconocido: ' + proyecto);
-    const c = compactarArchivos(archivos(dir), { acortar: cfg.acortar === true });
+    const lista = repartir(proyecto, archivos(dir), proyectos, partes(env.PARTES));
+    const c = compactarArchivos(lista, { acortar: cfg.acortar === true });
     /* biblioteca: true (el Código vivo del Hub) = «subir»: solo el código, sin versión ni app web. Decisión 165. */
     return { salida, detalle: c.detalle, cuerpo: { llave, accion: cfg.biblioteca === true ? 'subir' : 'publicar', proyecto, titulo: cfg.titulo, viejo: cfg.viejo, copiar: cfg.copiar,
-      excluir: cfg.excluir, al_traer: cfg.al_traer, sha: huella(sha, cfg, c.detalle), forzar: env.FORZAR === 'true', mensaje: env.MENSAJE || '', crear: crear === 'true', archivos: c.archivos } };
+      excluir: cfg.excluir, al_traer: cfg.al_traer, sha: huella(sha, cfg, c.detalle) + marca(cfg, proyectos), forzar: env.FORZAR === 'true', mensaje: env.MENSAJE || '', crear: crear === 'true', archivos: c.archivos } };
   }
   throw new Error('Acción desconocida: ' + accion);
 }

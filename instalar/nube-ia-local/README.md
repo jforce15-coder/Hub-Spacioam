@@ -8,13 +8,22 @@ ella hace el trabajo, lo deja en el Drive privado de Alma y, a los 15 minutos si
 US$30 al mes: si se llega al tope, el Hub no la prende hasta el mes siguiente.
 
 ## Lo que hace Juan (una sola vez)
-1. Abre Cloud Shell en el proyecto de Google Cloud y pega `docs/infra/nube-ia-setup.sh` con la línea que te da Claude
-   (lleva el proyecto y la cuenta del Hub).
-2. Si dice que **no hay cupo de GPU L4 spot**, pide el cupo en el enlace que muestra (dice qué buscar y qué número poner) y,
-   cuando Google lo apruebe, vuelve a pegarlo.
-3. Copia la llave que muestra UNA vez y pégala en la app de Alma: Ajustes › Llaves › `NUBE_IA_LLAVE`.
-4. Dile a Claude «ya está»: él crea la máquina (workflow «IA local en la nube»). La primera vez instala todo (~45 min) y se
-   apaga sola.
+1. Abre Cloud Shell con tu cuenta de Google Cloud: https://shell.cloud.google.com/?show=terminal
+2. Pega esta línea y toca Enter (no lleva datos: la guía encuentra sola el proyecto y la cuenta del Hub):
+
+   ```
+   (git clone -q --depth 1 https://github.com/jforce15-coder/Hub-Spacioam ~/hub-spacioam 2>/dev/null || (git -C ~/hub-spacioam fetch -q --depth 1 origin main && git -C ~/hub-spacioam checkout -q -f FETCH_HEAD)) && bash ~/hub-spacioam/docs/infra/nube-ia-setup.sh
+   ```
+3. Contesta lo que pregunta: si el proyecto es el del Hub (s/n), cuál cuenta si hay varias, y «¿Sigo con estos datos?» (s).
+   Antes de esa última respuesta no crea nada.
+4. Si dice que **no hay cupo de GPU L4 spot**, pide el cupo en el enlace que muestra (dice qué buscar y qué número poner) y,
+   cuando Google lo apruebe, vuelve a pegar la misma línea.
+5. Copia la llave que muestra UNA vez y pégala en la app de Alma: Ajustes › Llaves › `NUBE_IA_LLAVE`.
+6. Dile a Alma «ya está la IA local»: Claudio crea la máquina (workflow «IA local en la nube»). La primera vez instala todo
+   (~45 min) y se apaga sola.
+
+Si la guía no encuentra la cuenta del Hub, el robot `nube_ia_estado` trae en `guia.linea_datos` la misma línea con el
+proyecto y la cuenta ya puestos (Claudio se la manda a Juan por Alma; nunca va al repo).
 
 ## Los packs (`paquetes.json`)
 | Pack | Qué deja |

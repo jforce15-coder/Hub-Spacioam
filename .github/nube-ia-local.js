@@ -144,6 +144,11 @@ const mq = JSON.parse(P0.NUBE_IA_MAQUINA || '{}').modelo_rapido || {};
 ok(mq.ollama === '' && mq.veces === 1.6 && mq.motivo.length === 200, 'hola: la máquina solo puede decir «alma-rapido» (otro nombre no cuenta) y el motivo se recorta');
 ok(C('nubePuenteApi_({ llave: "mala", op: "tomar" })', ctx).error === 'llave incorrecta', 'Sin la llave correcta la máquina no toma nada');
 ok(C('gastoGen_(gastoGenFuncion_("maquina", "local"))', ctx).tipo === 'maquina' && C('gastoGen_(gastoGenFuncion_("video", "local"))', ctx).ruta === 'local' && C('gastoGenFuncion_("x", "google")', ctx) === 'Generación · imagen · google', 'Gasto: «Generación · maquina|video|texto · local» se lee de vuelta y lo raro sigue siendo imagen');
+const gu = C('nubeGuia_("mi-proyecto-1", "cerebro@mi-proyecto-1.iam.gserviceaccount.com", false, 0)', ctx), gu2 = C('nubeGuia_("x; rm", "a$(b)@c", true, 403)', ctx);
+ok(gu.hace_falta && /PROJECT_ID=mi-proyecto-1 CUENTA_HUB=cerebro@mi-proyecto-1\.iam\.gserviceaccount\.com bash ~\/hub-spacioam\/docs\/infra\/nube-ia-setup\.sh$/.test(gu.linea_datos) && gu2.hace_falta && gu2.linea_datos === gu2.linea && !C('nubeGuia_("", "", true, 404)', ctx).hace_falta, 'La guía: hace falta sin llave o con permiso negado; la línea con datos solo lleva un proyecto y una cuenta bien formados');
+const readme = fs.readFileSync(path.join(KIT, 'README.md'), 'utf8');
+ok(readme.includes(gu.linea) && readme.includes(gu.abrir) && /nube-ia-setup\.sh/.test(gu.linea) && !/curl[^\n]*\|\s*(ba)?sh/.test(gu.linea), 'La línea de Cloud Shell es la misma en el Hub y en el README, y clona el repo (sin «curl | sh»)');
+ok(/GOOGLE_CLOUD_PROJECT/.test(setup) && /iam service-accounts list/.test(setup) && /¿Sigo con estos datos\?/.test(setup) && !/CAMBIA-ESTO/.test(setup), 'La guía encuentra sola el proyecto y la cuenta del Hub y pregunta antes de crear nada');
 ok(/local: 'google'/.test(GASTO), 'La ruta local va a Google en Gasto de Alma');
 ok(/genRutaLocal_\('imagen', o\.ruta\)/.test(GEN) && /genRutaLocal_\('video', o\.ruta\)/.test(GEN) && /\^nia\[a-z0-9\]\+\$/.test(GEN), 'generador.js: la puerta local en generarImagen_, generarVideo_ y generarVideoEstado_');
 

@@ -39,6 +39,10 @@ var NUBE_TEXTO_MAX_ = 1500, NUBE_RES_MAX_ = 6000;
 var NUBE_VENCE_PENDIENTE_MS_ = 75 * 60000;  // el primer encendido instala (hasta ~45 min); después, nadie la tomó: vencida
 var NUBE_VENCE_TOMADA_MS_ = 50 * 60000;     // un video largo tarda; a los 50 min sin noticias, fallo (no se repite solo: gasta)
 var NUBE_MAX_PENDIENTES_ = 6, NUBE_MAX_GUARDADAS_ = 15, NUBE_GUARDAR_DIAS_ = 7;
+// La guía de una sola vez, sin datos que copiar (Juan, 20-dic-2026: «Todavía no» la había pegado): abre Cloud Shell y pega
+// esta línea; la guía encuentra sola el proyecto y la cuenta del Hub y pregunta antes de crear nada. Igual en el README.
+var NUBE_GUIA_ABRIR_ = 'https://shell.cloud.google.com/?show=terminal';
+var NUBE_GUIA_LINEA_ = '(git clone -q --depth 1 https://github.com/jforce15-coder/Hub-Spacioam ~/hub-spacioam 2>/dev/null || (git -C ~/hub-spacioam fetch -q --depth 1 origin main && git -C ~/hub-spacioam checkout -q -f FETCH_HEAD)) && bash ~/hub-spacioam/docs/infra/nube-ia-setup.sh';
 
 function nubeP_() { return PropertiesService.getScriptProperties(); }
 function nubeJson_(k, def) { try { var v = JSON.parse(nubeP_().getProperty(k) || 'null'); return v == null ? def : v; } catch (e) { return def; } }
@@ -320,12 +324,23 @@ function nubeEntregar_(b) {
   return { ok: true };
 }
 
+/* La guía de Cloud Shell: hace falta sin la llave del puente o si Google dice que la cuenta del Hub no tiene permiso.
+   «linea_datos» lleva el proyecto y la cuenta ya puestos (solo si pasan su forma; va a Juan por Alma, nunca al repo). Pura. */
+function nubeGuia_(proyecto, cuentaEmail, llaveOk, instCode) {
+  var p = /^[a-z][a-z0-9-]{4,61}[a-z0-9]$/.test(String(proyecto || '')) ? proyecto : '';
+  var c = /^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/.test(String(cuentaEmail || '')) ? cuentaEmail : '';
+  var datos = (p ? 'PROJECT_ID=' + p + ' ' : '') + (c ? 'CUENTA_HUB=' + c + ' ' : '');
+  return { hace_falta: !llaveOk || instCode === 403, abrir: NUBE_GUIA_ABRIR_, linea: NUBE_GUIA_LINEA_,
+    linea_datos: datos ? NUBE_GUIA_LINEA_.replace(/bash (~\/hub-spacioam\/docs\/infra\/nube-ia-setup\.sh)$/, datos + 'bash $1') : NUBE_GUIA_LINEA_ };
+}
+
 /* ── El estado: todo lo que hace falta saber, sin llaves ni ids sensibles en la respuesta pública. ── */
 function nubeEstado_() {
   var cfg = nubeConfig_(), inst = cfg.proyecto ? nubeInstancia_(cfg) : { error: 'Falta el proyecto.' };
   if (!inst.error) nubeCuadrar_(cfg, inst);
   var falta = [];
-  if (llave_(NUBE_LLAVE_PROP_).length < 32) falta.push('La llave NUBE_IA_LLAVE en Ajustes › Llaves (la muestra UNA vez docs/infra/nube-ia-setup.sh).');
+  var llaveOk = llave_(NUBE_LLAVE_PROP_).length >= 32;
+  if (!llaveOk) falta.push('La llave NUBE_IA_LLAVE en Ajustes › Llaves (la muestra UNA vez docs/infra/nube-ia-setup.sh).');
   if (!cfg.cuenta) falta.push('La cuenta de servicio del cerebro (BQ_CUENTA y BQ_PROYECTO).');
   if (inst.error) falta.push(inst.error);
   var adios = null; try { adios = JSON.parse(CacheService.getScriptCache().get('nube_adios') || 'null'); } catch (e) {}
@@ -333,6 +348,7 @@ function nubeEstado_() {
     gasto: nubeGasto_(cfg), tarifa_hora: cfg.tarifa, registro_mes: nubeJson_('NUBE_IA_MES', null), sesion: nubeJson_('NUBE_IA_SESION', null),
     info: nubeJson_('NUBE_IA_MAQUINA', null), ultimo_adios: adios, falta: falta,
     cuenta_hub: cfg.cuenta ? cfg.cuenta.email : '', proyecto: cfg.proyecto,
+    guia: nubeGuia_(cfg.proyecto, cfg.cuenta ? cfg.cuenta.email : '', llaveOk, inst.code || 0),
     cola: nubeOrdenar_(nubeCola_(), Date.now()).map(nubePublica_) };
 }
 

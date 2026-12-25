@@ -7807,7 +7807,10 @@ window.SAPulso = {
     var l = e.ritmo === "avisa" ? [["campana", "Alma no ordena sola. Cada 3 días, a las 9:00, te avisa y tú tocas Ordenar."]]
       : [["luna", nombre + ", de noche y con el iPhone cargando, Alma ordena sola en álbumes y carpetas. Nunca borra."],
          ["campana", "iOS decide cuándo la deja trabajar. Si no le dio tiempo, a las 9:00 te avisa con Ordenar · Mañana."]];
-    l.push(["caja", "Lo que sobra (capturas viejas, repetidas, ráfagas) va a Para revisar. Solo se borra con tu sí y el de iOS."]);
+    /* Alma nunca borra sin permiso: sugiere grupos (capturas, memes, repetidas, borrosas; nunca recuerdos ni lo que tomaste)
+       y solo se borra el grupo que el usuario confirma, con la pregunta de iOS después.
+       Decisión 130 (docs/decisiones/130-alma-nunca-borra-sin-permiso.md) */
+    l.push(["caja", "Lo que sobra (capturas, memes, repetidas, borrosas) se sugiere por grupos. Solo se borra el grupo que tú confirmas, y iOS pregunta otra vez."]);
     l.forEach(function (p) {
       var f = document.createElement("div"); f.className = "fila";
       f.innerHTML = '<i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ORD_I[p[0]] + '</svg></i><span class="et"></span>';

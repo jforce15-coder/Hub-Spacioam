@@ -29,6 +29,10 @@
       data-ve desde una sola función (verQue) y su CSS esconde a Los 4 con «texto» y el texto con todo lo demás; tapada por
       una pantalla de la app, nada. La hora de iOS sale de UNA cuenta (horaVisible) y se vuelve a mandar al volver a la página.
       Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md)
+   12. La isla con señal y batería (Decisión 157): la señal de 0 a 3 sale de UNA regla (senalNivel); la isla ancha solo en
+      el inicio del iPhone con Dynamic Island y con datos de la app (sin datos, nada cambia); Los 4 caben a su derecha en
+      toda pantalla con isla y, si no cupieran, la pila se pasa a la izquierda; con ella la hora de iOS se esconde; con el
+      texto de un aviso, tapada o la isla grande, no se ve. Decisión 157 (docs/decisiones/157-isla-con-bateria-y-senal.md)
    Uso: node .github/isla-reglas.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -88,7 +92,7 @@ const asign = [...ISLA.matchAll(/\.style\.height = ([^;]+);/g)].map((m) => m[1])
 ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b|\brc\.d\b|\bfi\.toque\.h\b|\bp\.toque\.h\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h), del alto de la isla (I.h), del diámetro de la roca de Alma (rocaEn, rc.d) o de la zona del toque de la fila (fila().toque, 44 pt o más; Decisión 087): ' + asign.join(' · '));
 ok(!/\.i4-f \{[^}]*\bheight:/.test(ISLA) && !/\.i4-f[^{]*\{[^}]*min-height/.test(ISLA), '3 · el CSS no le da alto a la forma (.i4-f): lo pone forma()');
 ok([...ISLA.matchAll(/(?<!function )ponerForma\(([^;]+)\);/g)].every((m) => /^(REG\.forma\(|REG\.formaReposo\(|reposoForma\(\)|llenarLinea\()/.test(m[1]) || /^S\.actual \? REG\.forma\([^:]+ : (REG\.formaReposo\(|reposoForma\(\))/.test(m[1])), '3 · ponerForma solo recibe lo que devuelve REG.forma (o la forma de reposo: REG.formaReposo, la isla grande de Los 4 al terminar, Decisión 062, o REG.fila, Decisión 077)');
-ok(/function reposoForma\(\) \{ var f = filaAhora\(\); return f \? f\.forma : REG\.formaReposo\(S\.rep\.estado, S\.ap\); \}/.test(ISLA) && /function filaAhora\(\) \{ return S\.fila && S\.ap \? \([^;]*REG\.filaJunto\(S\.ap, S\.fo\) : REG\.fila\(S\.ap\)\) : null; \}/.test(ISLA), '3 · la forma de reposo sale de REG.fila (Los 4 a la vista, Decisión 077) o de REG.formaReposo: nada más');
+ok(/function reposoForma\(\) \{ var an = anchaAhora\(\); if \(an\) return an\.forma; var f = filaAhora\(\); return f \? f\.forma : REG\.formaReposo\(S\.rep\.estado, S\.ap\); \}/.test(ISLA) && /function anchaAhora\(\) \{ return [^;]*\? REG\.aparatoAncho\(S\.ap, S\.dat, [^;]*\) : null; \}/.test(ISLA) && /function filaAhora\(\) \{\s*if \(!S\.fila \|\| !S\.ap\) return null;\s*if \([^\n]*\) return REG\.filaJunto\(S\.ap, S\.fo\);\s*var an = S\.actual \? null : anchaAhora\(\);[^\n]*\s*return an \? REG\.filaJunto\(S\.ap, an\.forma\) : REG\.fila\(S\.ap\);\s*\}/.test(ISLA), '3 · la forma de reposo sale de REG.aparatoAncho (la isla con señal y batería, Decisión 157), de REG.fila (Los 4 a la vista, Decisión 077) o de REG.formaReposo: nada más');
 ok(/accion: "isla", hora: visible/.test(ISLA) && /hora\(REG\.horaVisible\(\{/.test(ISLA) && /R\.horaVisible = function[\s\S]{0,400}R\.escondeHora\(o\.aviso, ap\)/.test(fs.readFileSync(path.join(R, 'js/alma-isla-reglas.js'), 'utf8')), '3 · en el iPhone la app esconde la hora de iOS mientras la isla crece (Puente «isla»), nunca en el iPad');
 ok(/SANav\.rocaMs/.test(ISLA) && /prefers-reduced-motion: reduce/.test(ISLA), '3 · los tiempos pasan por el ritmo de Alma y con «reducir movimiento» no hay transiciones');
 ok(!/requestAnimationFrame|setInterval/.test(ISLA), '3 · sin bucles propios: el movimiento es CSS');
@@ -278,7 +282,7 @@ if (fs.existsSync(SW)) {
   const llamadas = ISLA.match(/[^.\w]hora\(/g) || [];
   ok(llamadas.length === 3 && /function hora\(visible\)/.test(ISLA) && /function horaPoner\(forzar\) \{[\s\S]{0,200}hora\(REG\.horaVisible\(\{/.test(ISLA) && /function horaSoltar\(\) \{ hora\(true\); \}/.test(ISLA),
     '11 · hora( solo vive en horaPoner (REG.horaVisible) y horaSoltar (al irse de la página o sin isla)');
-  ok(/horaPoner\(true\); vuelve\(\); \}\);/.test(ISLA) && /"pagehide", function \(\) \{ S\.tapada = false; verQue\(\); horaSoltar\(\); \}/.test(ISLA) && /"pageshow", function \(ev\) \{ if \(ev && ev\.persisted\) nativa\(\{ accion: "isla", tapada: "\?" \}\);/.test(ISLA) && /"alma:estacionado", function \(\) \{ AlmaIsla\.tapada\(true\); \}/.test(ISLA) && /"alma:volver-inicio", function \(\) \{ AlmaIsla\.tapada\(false\); horaPoner\(true\); \}/.test(ISLA),
+  ok(/horaPoner\(true\); vuelve\(\); \}\);/.test(ISLA) && /"pagehide", function \(\) \{ S\.tapada = false; verQue\(\); horaSoltar\(\); \}/.test(ISLA) && /"pageshow", function \(ev\) \{ if \(ev && ev\.persisted\) \{ nativa\(\{ accion: "isla", tapada: "\?" \}\);/.test(ISLA) && /"alma:estacionado", function \(\) \{ AlmaIsla\.tapada\(true\); \}/.test(ISLA) && /"alma:volver-inicio", function \(\) \{ AlmaIsla\.tapada\(false\); horaPoner\(true\); \}/.test(ISLA),
     '11 · al volver a la página (pageshow, visible o alma:volver-inicio) la hora se manda otra vez; al irse, destapada y a la vista (verQue; del caché vuelve a preguntar); estacionada (alma:estacionado), tapada');
   ok(/function siguiente\(\) \{\s*if \(S\.actual \|\| S\.abierta \|\| !S\.ap \|\| S\.tapada\) return;/.test(ISLA) && /tapada: function[\s\S]{0,300}if \(!t\) \{ vuelve\(\); despues\(siguiente,/.test(ISLA),
     '11 · un aviso que llega con la isla tapada espera en la cola y sale al destaparse');
@@ -324,6 +328,52 @@ if (fs.existsSync(SW)) {
   const alto = bt && bt[0].match(/min-height: (\d+)px/);
   ok(alto && +alto[1] >= 44, '13 · los botones de la tarjeta miden al menos 44 px de alto (hoy: ' + (alto ? alto[1] : '?') + ')');
   ok(/\.isla4 \.i4-tar \.bts button:active:not\(:disabled\) \{ transform: scale\(\.9\d\); \}/.test(ISLA) && /prefers-reduced-motion: reduce\) \{[^}]*\.isla4 \.i4-tar \.bts button,/.test(ISLA), '13 · se hunden un poco al tocarlos y, con reducir movimiento, sin transición');
+}
+
+/* 14 · la isla con señal y batería (Decisión 157) */
+{
+  ok(typeof REG.senalNivel === 'undefined' && /static func senalNivel/.test(fs.existsSync(path.join(R, '../alma-app/Alma/IslaAparatoReglas.swift')) ? fs.readFileSync(path.join(R, '../alma-app/Alma/IslaAparatoReglas.swift'), 'utf8') : 'static func senalNivel'),
+    '14 · la regla de la señal vive solo en alma-app (IslaAparatoReglas.senalNivel): la página recibe el nivel y lo pinta');
+  const dat = { bateria: 84, cargando: false, senal: 3 };
+  const t393 = REG.aparato({ ancho: 393, alto: 852, arriba: 59 });
+  ok(REG.aparatoAncho(t393, null, { casa: true }) === null && REG.aparatoAncho(t393, dat, {}) === null && REG.aparatoAncho(t393, { bateria: 150, senal: 3 }, { casa: true }) === null,
+    '14 · sin datos de la app, fuera del inicio o con datos raros, la isla queda como antes');
+  const ipad = REG.aparato({ ancho: 1024, alto: 1366, arriba: 24 }), virt = REG.virtual({ ancho: 393, arriba: 47 });
+  ok(REG.aparatoAncho(ipad, dat, { casa: true }) === null && REG.aparatoAncho(virt, dat, { casa: true }) === null,
+    '14 · iPad, muesca y navegador (isla simulada o virtual) quedan como antes');
+  let todas = true;
+  REG.PANTALLAS_CON_ISLA.forEach(([w, h]) => {
+    [59, 62].forEach((a) => {
+      const ap = REG.aparato({ ancho: w, alto: h, arriba: a }), an = REG.aparatoAncho(ap, dat, { casa: true, fila: true });
+      const fj = an && REG.filaJunto(ap, an.forma), I = ap.isla;
+      if (!an || an.juntas || an.forma.x !== I.x - REG.APARATO.izq || an.forma.w !== I.w + REG.APARATO.izq + REG.APARATO.der || an.forma.h !== I.h ||
+        !fj || fj.cara !== REG.SEMAFORO.punto || fj.puntos[0].x - fj.cara / 2 < an.forma.x + an.forma.w - 0.01 || fj.puntos[3].x + fj.cara / 2 > w - REG.MARGEN) todas = false;
+    });
+  });
+  ok(todas, '14 · en toda pantalla con isla (393 a 440), la isla ancha (señal a la izquierda, pila a la derecha) y Los 4 a su derecha, del tamaño del semáforo, sin salirse');
+  {
+    const chico = Object.assign({}, t393, { ancho: 380 }), an = REG.aparatoAncho(chico, dat, { casa: true, fila: true });
+    ok(an && an.juntas && an.der === 0 && an.izq === REG.APARATO.izq + REG.APARATO.der && REG.filaJunto(chico, an.forma).puntos[0].x === REG.fila(chico).puntos[0].x,
+      '14 · si Los 4 no caben a la derecha de la pila, la pila se pasa a la izquierda junto a la señal (nunca se esconden Los 4)');
+  }
+  {
+    let cabe = true, vuelve = true;
+    REG.PANTALLAS_CON_ISLA.forEach(([w, h]) => [59, 62].forEach((a) => {
+      const ap = REG.aparato({ ancho: w, alto: h, arriba: a }), an = REG.aparatoAncho(ap, dat, { casa: true, fila: true, numero: true });
+      const fj = an && (an.juntas ? REG.fila(ap) : REG.filaJunto(ap, an.forma)), n = fj && REG.numeroEn(ap, fj);
+      if (!n || n.x - n.d / 2 < fj.puntos[3].x + fj.cara / 2 || n.x + n.d / 2 > w - REG.MARGEN / 2) cabe = false;
+      if (REG.aparatoAncho(ap, dat, { casa: true, fila: true }).juntas) vuelve = false;
+    }));
+    ok(cabe && vuelve, '14 · con algo esperando, el número de la isla cabe después de Los 4 (si hace falta, la pila pasa junto a la señal) y al resolverse vuelve');
+  }
+  ok(REG.horaVisible({ ap: t393, aparato: true }) === false && REG.horaVisible({ ap: t393 }) === true && REG.horaVisible({ ap: t393, aparato: true, tapada: true }) === true,
+    '14 · con la isla ancha la hora de iOS se esconde (tapada, la de la pantalla de la app)');
+  ok(REG.aparatoSeVe({ ve: 'los4' }) && !REG.aparatoSeVe({ ve: 'texto' }) && !REG.aparatoSeVe({ ve: 'los4', tapada: true }) && !REG.aparatoSeVe({ ve: 'los4', grande: true }) && !REG.aparatoSeVe({ ve: 'los4', aviso: true }),
+    '14 · con el texto de un aviso, tapada o la isla grande, la señal y la pila no se ven');
+  ok(REG.aparatoDice({ bateria: 15, cargando: true, senal: 1 }) === 'Señal baja. Batería 15 por ciento, cargando' && REG.aparatoDice({ bateria: 50, senal: 0 }) === 'Sin internet. Batería 50 por ciento', '14 · VoiceOver lee la señal y la batería en palabras, en el orden en que se ven');
+  ok(REG.bateriaColor({ bateria: 15, cargando: true, senal: 3 }) === REG.APARATO.carga && REG.bateriaColor({ bateria: 20, senal: 3 }) === REG.APARATO.baja && REG.bateriaColor({ bateria: 21, senal: 3 }) === '#fff', '14 · la pila: verde cargando, roja con 20 % o menos, si no blanca');
+  ok(/aparato: function \(x\)/.test(ISLA) && /nativa\(\{ accion: "isla", aparato: "\?" \}\)/.test(ISLA) && /aparato: !!anchaAhora\(\) \}\)\);/.test(ISLA) && /pedirAparato\(\);   \/\/ y manda su batería/.test(ISLA) && /REG\.aparatoAncho\(/.test(ISLA),
+    '14 · js/alma-isla.js recibe los datos (AlmaIsla.aparato), los pide al cargar y la hora sale de horaVisible con la isla ancha');
 }
 
 if (fallo) process.exit(1);

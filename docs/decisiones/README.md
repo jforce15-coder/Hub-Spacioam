@@ -238,3 +238,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 130 | [Alma nunca borra sin permiso: sugiere grupos y el usuario confirma cada uno](130-alma-nunca-borra-sin-permiso.md) | vigente |
 | 206 | [El Consejo de expertos se nombra por lo que cuida cada uno, nunca por un nombre propio](206-consejo-por-su-aporte.md) | vigente |
 | 202 | [Find by ALMA es el único nombre del navegador de Alma](202-find-by-alma-unico-nombre.md) | vigente |
+| 157 | [La isla con señal y batería: en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora](157-isla-con-bateria-y-senal.md) | vigente |

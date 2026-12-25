@@ -448,8 +448,62 @@
     o = o || {}; var ap = o.ap;
     if (!ap || o.tapada || ap.tipo !== "iphone" || (ap.virtual && !ap.muesca)) return true;
     if (o.aviso && o.linea && R.escondeHora(o.aviso, ap)) return false;   // la línea llega a la hora (Alma escuchando no)
+    if (o.aparato && !ap.virtual) return false;   // la isla ancha ya muestra la señal y la batería (Decisión 157)
     return !(o.fila || o.grande);   // entrando o saliendo un aviso, la de reposo: la hora no parpadea entre uno y otro
   };
+
+  /* ── LA ISLA CON SEÑAL Y BATERÍA (Decisión 157, docs/decisiones/157-isla-con-bateria-y-senal.md; Juan eligió el
+     18-dic-2026 en el banco de prueba «¿Cómo van la batería y la señal?»: «A · Isla ancha: todo adentro, en blanco»). En el
+     inicio del iPhone con Dynamic Island, Los 4 van a la derecha de la isla y la app esconde la barra de estado de iOS: Juan
+     se quedaba sin batería ni señal. La isla se ensancha y las muestra ADENTRO de lo negro, en blanco, sin la hora.
+     · La «señal» es la calidad de la conexión de la app (iOS no le da a una app las barras del celular), de 0 a 3. La regla
+       vive SOLO en alma-app (IslaAparatoReglas.senalNivel): la página recibe el nivel hecho y solo lo pinta.
+     · Señal a la izquierda de la cámara, la pila con su número a la derecha (como iOS). APARATO.izq y APARATO.der son lo que
+       la isla crece de cada lado. Si con la pila a la derecha Los 4 ya no caben en su fila, la pila se pasa a la izquierda,
+       junto a la señal: nunca se esconden Los 4 por la batería.
+     · Con Alma escuchando (una llamada minimizada, Decisión 059) la isla es la suya (la roca y el pulso) y la señal y la pila
+       se van mientras dura: dos cosas a cada lado de la cámara no caben. Vuelven al recogerse.
+     · Solo el iPhone con Dynamic Island de pie (la isla de verdad), en la casa (el inicio) y con los datos de la app. Sin
+       datos (aún no llegan, o es Safari), null: todo queda como antes. Muesca, iPad y navegador, igual que antes.
+     Decisión 157 (docs/decisiones/157-isla-con-bateria-y-senal.md) */
+  /* izq y der: lo que crece la isla de cada lado (pt); aire: de la orilla de la isla a la señal y a la pila; bajo: desde
+     cuánto la pila es roja; los colores, los de siempre de Apple (rojo baja, verde cargando). */
+  R.APARATO = { izq: 36, der: 44, aire: 8, bajo: 20, baja: "#FF453A", carga: "#30D158" };
+  R.SENAL = ["Sin internet", "Señal baja", "Señal regular", "Señal buena"];
+  /* Lo que manda la app, limpio: { bateria 0..100 (entero), cargando, senal 0..3 } o null si falta algo. */
+  R.aparatoDatos = function (x) {
+    if (!x || typeof x !== "object") return null;
+    var b = Number(x.bateria), s = Number(x.senal);
+    if (!isFinite(b) || b < 0 || b > 100 || !isFinite(s) || s < 0 || s > 3) return null;
+    return { bateria: Math.round(b), cargando: !!x.cargando, senal: Math.round(s) };
+  };
+  /* La isla ancha de reposo: null, o { forma, izq, der, juntas } (izq y der: lo que crece de cada lado; juntas: la pila se
+     pasó a la izquierda). o: { casa, fila (Los 4 en su fila a la derecha), numero (hay algo esperando) }. */
+  R.aparatoAncho = function (ap, dat, o) {
+    o = o || {};
+    if (!o.casa || !ap || !ap.isla || ap.tipo !== "iphone" || ap.virtual || !R.aparatoDatos(dat)) return null;
+    var I = ap.isla, A = R.APARATO;
+    function forma(izq, der) { return { x: I.x - izq, y: I.y, w: I.w + izq + der, h: I.h, r: I.h / 2, adjunto: null, aparato: true }; }
+    var fo = forma(A.izq, A.der), juntas = false;
+    if (o.fila && R.fila(ap)) {
+      var fj = R.filaJunto(ap, fo);
+      /* con algo en el número de la isla (Decisión 198), tiene que caber él también después de Los 4 */
+      var fin = fj && fj.puntos[3].x + fj.cara / 2 + (o.numero ? R.NUMERO.aire + R.NUMERO.d : 0);
+      if (!fj || fj.puntos[0].x - fj.cara / 2 < fo.x + fo.w - 0.01 || (o.numero && fin > num(ap.ancho) - R.MARGEN / 2)) { juntas = true; fo = forma(A.izq + A.der, 0); }
+    }
+    if (fo.x < R.MARGEN || fo.x + fo.w > num(ap.ancho) - R.MARGEN) return null;
+    return { forma: fo, izq: I.x - fo.x, der: fo.x + fo.w - I.x - I.w, juntas: juntas };
+  };
+  /* Señal y batería se ven solo con la isla en reposo con Los 4 (o sin ellos): no con el texto de un aviso, ni tapada,
+     ni con la isla grande. */
+  R.aparatoSeVe = function (o) { o = o || {}; return !o.tapada && !o.grande && !o.aviso && o.ve !== "texto" && o.ve !== "nada"; };
+  /* Lo que lee VoiceOver, en el orden en que se ve: «Señal buena. Batería 84 por ciento, cargando». */
+  R.aparatoDice = function (dat) {
+    var d = R.aparatoDatos(dat); if (!d) return "";
+    return R.SENAL[d.senal] + ". Batería " + d.bateria + " por ciento" + (d.cargando ? ", cargando" : "");
+  };
+  /* El color del relleno de la pila: verde cargando, rojo baja, si no blanco. */
+  R.bateriaColor = function (dat) { var d = R.aparatoDatos(dat); return !d ? "" : d.cargando ? R.APARATO.carga : d.bateria <= R.APARATO.bajo ? R.APARATO.baja : "#fff"; };
 
   /* Dónde se sientan los 4 (el centro de cada chispa): su casa (casa, abajo: UNA sola función). Dentro de la isla
      (durante un aviso): su centro. */

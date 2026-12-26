@@ -244,4 +244,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 209 | [Desatar choques: los cambios que chocan solo por ?v= o por un índice se destraban solos](209-desatar-choques.md) | vigente |
 | 210 | [El Navegador de la casa: Magnitude en la Mac, pedido desde el chat de Alma, que solo mira](210-navegador-de-la-casa.md) | vigente |
 | 211 | [La barra real del iPhone: la hora, la señal y la pila son las de iOS, y Los 4 bajan a la barra de arriba](211-la-barra-real-del-iphone.md) | vigente |
+| 212 | [Un solo chat de desarrollo: las demás sesiones le informan a Claudio, y Claudio une](212-un-solo-chat-de-desarrollo.md) | vigente |
+| 213 | [Un solo hilo: lo que Juan habla con la sesión y con el Claudio de la app lo saben los dos](213-un-solo-hilo-con-claudio.md) | vigente |
 | 214 | [Alma usa tu computadora: Windows o Mac, pedido en su chat, con un plan antes y el sí de Juan](214-alma-usa-tu-computadora.md) | vigente |

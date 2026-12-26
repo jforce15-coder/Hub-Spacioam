@@ -143,7 +143,7 @@ const ped = pedidos[0], publico = [ped.titulo, ped.que_quiere, ped.resumen].join
 ok(publico.indexOf('tardó como tres segundos') < 0 && publico.indexOf('Alice, ¿qué hora es?') < 0 && /el paso 2 salió raro/.test(ped.resumen), '4 · lo público (issue) lleva el resumen sin notas ni trazas');
 ok(/Registro de la prueba \(privado/.test(ped.privado) && ped.privado.indexOf('tardó como tres segundos') >= 0 && ped.privado.indexOf('secretaria') >= 0, '4 · el registro completo va solo en lo privado (la instrucción)');
 const pq = JSON.parse(ped.que_quiere);
-ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => pq[k]) && /NO lo unas/.test(pq.pasos.join(' ')), '4 · el pedido a Claudio va en JSON y dice que no una: espera el «une» de Juan');
+ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => pq[k]) && /Une tú tu PR/.test(pq.restricciones.join(' ')), '4 · el pedido a Claudio va en JSON y lo une Claudio con sus reglas (Decisión 212)');
 const P3 = PT().lista.find(x => x.proyecto_id === ALICE);
 ok(P3 && P3.estado === 'revisa' && P3.linea === 'Algo raro en el paso 2 · Claudio lo revisa', '4 · un «algo raro» nunca la cierra: «Algo raro en el paso 2 · Claudio lo revisa»');
 const pc = fs.readFileSync(path.join(DIR, 'paraclaude.js'), 'utf8');

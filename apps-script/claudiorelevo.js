@@ -262,6 +262,7 @@ function claudioMemoria_(b) {
     var r = bibliotecaSubir_({ email: adm.email }, { tipo: 'documento', nombre: CLAUDIO_MEMORIA_, para_que: 'lo que Juan decidió y es privado', texto: texto });
     if (!r.ok) return r;
     PropertiesService.getScriptProperties().setProperty(CLAUDIO_MEMORIA_PROP_, r.documento.id);
+    try { CacheService.getScriptCache().removeAll(['hilo_mem', 'claudiochat_' + claudioHiloConv_(adm)]); } catch (e) {}   // el Claudio de la app lo sabe en su siguiente mensaje (Decisión 213 (docs/decisiones/213-un-solo-hilo-con-claudio.md))
     if (d) bibliotecaQuitar_({ email: adm.email }, d.id);   // solo sale de la lista
     if (!linea) { try { opGuardar_(adm, 'alma', 'claude', 'Claudio reemplazó su Memoria privada. Está en Ajustes › Biblioteca de Claudio; la anterior quedó en el Drive.', [], CHAT_DESARROLLO_); } catch (e) { console.error('claudioMemoria_ aviso: ' + e); } }
     return { ok: true, id: r.documento.id, caracteres: r.documento.caracteres };

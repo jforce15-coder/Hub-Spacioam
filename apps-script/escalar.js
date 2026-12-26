@@ -15,7 +15,8 @@
      guardan su entrega (propiedad ESCALAR_ENTREGAS, con pedido_por y para_entregar). Cuando Claude responde con PR, Alma
      lo une con sus revisiones en verde (unirCambio_), espera que se publique, hace lo que Juan pidió y se lo entrega con
      el enlace (escalarRevisar_, cada 2 min desde procesarCola). Revisiones en rojo, choque o PR cerrado: no une y le
-     avisa con el enlace y la causa. Todo lo demás sigue esperando el «une» de Juan (unir.js). */
+     avisa con el enlace y la causa. Todo lo demás lo une Claudio con sus reglas (AG_UNE_CLAUDIO_, agentes.js).
+     Decisión 212 (docs/decisiones/212-un-solo-chat-de-desarrollo.md) */
 
 var ESCALAR_PROP_ = 'ESCALAR_ENTREGAS', ESCALAR_MAX_ = 6, ESCALAR_VIGENCIA_ = 3 * 86400000, ESCALAR_ESPERA_CI_ = 2 * 3600000;
 var ESCALAR_FRASE_ = 'Eso todavía no lo puedo hacer yo sola, así que ya quedó pedido; en cuanto esté, te lo entrego aquí con el enlace del cambio.';
@@ -63,7 +64,7 @@ function escalarJson_(adm, x) {
       intento_de_alma: { dijo: String(x.intento || '').replace(/\s+/g, ' ').slice(0, 700), herramientas: hechas, por_que_escalo: ESCALAR_MOTIVOS_[x.motivo] || x.motivo || '' },
       para_entregar: entrega ? juan : '',
       seguimiento_de: x.seguimiento ? String(x.seguimiento).slice(0, 1500) : undefined,
-      union: entrega ? 'Si es un PR necesario para entregar este pedido, Alma lo une sola con las revisiones en verde, espera la publicación y le entrega el resultado a Juan (Juan, 12-nov-2026).' : 'Juan une (dice «une»).'
+      union: entrega ? 'Si es un PR necesario para entregar este pedido, Alma lo une sola con las revisiones en verde, espera la publicación y le entrega el resultado a Juan (Juan, 12-nov-2026).' : AG_UNE_CLAUDIO_
     },
     pasos: x.pasos || [
       'Lee CLAUDE.md, ESTANDARES.md y docs/GLOSARIO.md.',
@@ -73,7 +74,7 @@ function escalarJson_(adm, x) {
       'Lo que sea decisión de Juan, pregúntalo (estado pregunta) con tu opción recomendada.'
     ],
     restricciones: x.restricciones || [
-      entrega ? 'No unas tú: Alma une sola solo lo necesario para este pedido del administrador principal y con las revisiones en verde.' : 'No unas: Juan une.',
+      entrega ? 'No unas tú: Alma une sola solo lo necesario para este pedido del administrador principal y con las revisiones en verde.' : AG_UNE_CLAUDIO_,
       'Sin datos personales de huéspedes, llaves, teléfonos ni correos en código o PRs.',
       'Español en commits, PRs y textos.'
     ],

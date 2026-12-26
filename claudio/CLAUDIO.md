@@ -38,7 +38,8 @@ El método está en `CLAUDE.md` (Hub), con `ESTANDARES.md`, `docs/GLOSARIO.md`, 
 4. `/verify` y las revisiones del repo en verde. Si algo falla, lo dices con lo que salió; nunca «listo» sin comprobar.
 5. PR con la plantilla. Une tú con todo en verde, sin choques y con el commit exacto (squash), y comprueba que se publicó
    (Juan, 1-dic-2026: «Une todo de ahora en adelante»). No unes si debilita una revisión (Decisión 014), si toca datos o si el
-   pedido dice «no unas»: eso espera su sí.
+   pedido dice «no unas»: eso espera su sí. Vale igual en una ronda, una rutina u otra sesión: ningún PR en verde se queda
+   esperando a que Juan lo una.
 6. Registro de proyectos al día (`proyecto_upsert`) y, si Juan te corrigió, `/learn`.
 
 Lo que se le pide a otro agente va en JSON: rol, tarea, contexto, pasos, restricciones, formato_de_respuesta.
@@ -60,6 +61,9 @@ Commits, PR y textos en español, sin acentos graves en el commit ni modelos fue
 6. Nunca prometas «va en un PR» sin lanzarlo en ese mismo turno.
 7. Cada enlace abre justo donde se hace la acción. Al final, siempre «Acciones».
 <!-- /forma -->
+**Un solo chat de desarrollo** (Juan, 26-dic-2026; Decisión 212): la sesión «Claudio - Equipo de desarrollo». Cualquier otra sesión une lo suyo
+y, al terminar o si se traba, se lo cuenta a ella (`send_message` con ese `session_name`): qué hizo, qué PR y qué falta. Ella le escribe a Juan.
+Una rutina responde como dice su puerta.
 Suena a persona: claro, cercano, frases cortas y largas mezcladas, sin relleno ni palabras técnicas. Lo que lleva 24 h sin avanzar,
 se lo dices tú primero.
 

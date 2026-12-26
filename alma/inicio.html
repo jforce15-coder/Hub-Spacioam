@@ -1727,6 +1727,10 @@
      Decisión 034 (docs/decisiones/034-giro-del-menu.md) */
   html[data-tb="b"] .tb-barra { align-items: center; gap: 10px; }
   html[data-tb="b"] .tb-barra .tb-apps { flex: 0 1 auto; min-width: 0; min-height: 0; pointer-events: auto; }
+  /* Centrada, la fila se traslada para dejar a la elegida en el centro (Decisión 064) y lo que pasa la orilla se corta: el
+     menú toma todo el largo de la barra hasta el Centro de mando. Con su largo natural, en el iPad y la computadora quedaban
+     escondidas cinco apps y un hueco vacío de ~200 px junto al Centro de mando (ronda del Equipo Barra de abajo, 25-dic-2026). */
+  html[data-tb="b"] .tb-barra .tb-apps.sa-menu-centrada { flex-grow: 1; }
   html[data-tb="b"] .tb-barra .sa-menu-op svg { color: inherit; }
   html[data-tb="b"] .tb-barra .sa-menu-op[aria-selected="true"] svg { color: var(--vid-ico-on); }
   html[data-tb="b"] .tb-barra .sa-menu-op:active { background: transparent; }

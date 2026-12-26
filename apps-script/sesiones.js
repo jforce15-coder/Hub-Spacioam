@@ -880,9 +880,10 @@ function sesVencer_(ce) {
     return {};
   });
   /* El Navegador sin ningún aparato no despierta para volver a chocar con lo mismo: ya avisó y espera (sesNadie_). */
-  var hay = sesHayAparato_();
-  vencidos = vencidos.filter(function (v) { return hay || v.rol !== 'navegador' || !sesNadieEspera_(ce && ce.agentes && ce.agentes.navegador, r.ahora); });
+  var espera = !sesHayAparato_() && sesNadieEspera_(ce && ce.agentes && ce.agentes.navegador, r.ahora);
+  vencidos = vencidos.filter(function (v) { return !espera || v.rol !== 'navegador' || v.id; });   // el que acaba de vencer sí va a la bitácora
   vencidos.forEach(function (v) {
+    if (espera && v.rol === 'navegador') return;
     /* Su aparato dejó de latir: la parte del plan vuelve a la cola (la toma quien esté libre, en un aparato que late). */
     if (v.devuelta && typeof cuatroCon_ === 'function') {
       var d = null; try { d = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroDevolver_(e, ahora, v.rol, v.ref, v.error); }); } catch (x) { console.error('sesVencer_ devolver: ' + x); }

@@ -85,7 +85,7 @@ def _dialogo(hwnd):
                 elif tipo == "ComboBox" and re.search(r"\b(tipo|type)\b", n):
                     r["tipo_archivo"] = Manos._valor(e.element) or ""
         for e in raiz.descendants(control_type="ToolBar"):
-            if re.match(r"(address|direccion|ubicacion)\b", reglas.normal(e.name)):
+            if re.match(r"(address|direccion|ubicacion)\s*:", reglas.normal(e.name)):
                 r["carpeta"] = e.name
     except (COMError, OSError, ValueError):
         pass                        # lo que no se leyó queda vacío; la regla pregunta igual

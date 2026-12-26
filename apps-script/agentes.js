@@ -607,7 +607,7 @@ function agAccion_(ses, b) {
 /* Quién une lo de una ronda o un pedido de desarrollo: Claudio mismo, con sus reglas de unir. Juan (26-dic-2026): «Yo ya no tengo que
    unir manualmente». Decía «Juan une» y sus PR en verde se quedaban esperándolo.
    Decisión 212 (docs/decisiones/212-un-solo-chat-de-desarrollo.md) */
-var AG_UNE_CLAUDIO_ = 'Une tú tu PR con tus reglas (claudio/CLAUDIO.md, sección 3, paso 5) y comprueba que se publicó. A Juan no se le deja un PR por unir: solo espera su sí lo que ahí dice.';
+var AG_UNE_CLAUDIO_ = 'Une tú tu PR con tus reglas (claudio/CLAUDIO.md, sección 3, paso 5) y comprueba que se publicó. Lo que ahí y en la sección 4 espera el sí de Juan (datos, dinero, llaves, permisos, envíos a terceros, debilitar una revisión), déjalo sin unir y dilo.';
 var AG_DEV_OBJETIVOS_ = [
   { app: 'Hub', que: 'hub.spacioam.com (repo Hub-Spacioam): index.html, la bandeja, la conversación completa y su botón encajado, js/sa-nav.js (el botón roca, su menú y sus hints)' },
   { app: 'API', que: 'el Apps Script (apps-script/ en Hub-Spacioam): la API del Hub y de Alma, sus disparadores, hojas y tiempos de respuesta' },

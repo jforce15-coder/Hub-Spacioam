@@ -64,7 +64,7 @@ function escalarJson_(adm, x) {
       intento_de_alma: { dijo: String(x.intento || '').replace(/\s+/g, ' ').slice(0, 700), herramientas: hechas, por_que_escalo: ESCALAR_MOTIVOS_[x.motivo] || x.motivo || '' },
       para_entregar: entrega ? juan : '',
       seguimiento_de: x.seguimiento ? String(x.seguimiento).slice(0, 1500) : undefined,
-      union: entrega ? 'Si es un PR necesario para entregar este pedido, Alma lo une sola con las revisiones en verde, espera la publicación y le entrega el resultado a Juan (Juan, 12-nov-2026).' : AG_UNE_CLAUDIO_
+      union: entrega ? 'Si es un PR necesario para entregar este pedido, Alma lo une sola con las revisiones en verde, espera la publicación y le entrega el resultado a Juan (Juan, 12-nov-2026).' : principal ? AG_UNE_CLAUDIO_ : 'Espera el sí de Juan.'
     },
     pasos: x.pasos || [
       'Lee CLAUDE.md, ESTANDARES.md y docs/GLOSARIO.md.',
@@ -74,7 +74,7 @@ function escalarJson_(adm, x) {
       'Lo que sea decisión de Juan, pregúntalo (estado pregunta) con tu opción recomendada.'
     ],
     restricciones: x.restricciones || [
-      entrega ? 'No unas tú: Alma une sola solo lo necesario para este pedido del administrador principal y con las revisiones en verde.' : AG_UNE_CLAUDIO_,
+      entrega ? 'No unas tú: Alma une sola solo lo necesario para este pedido del administrador principal y con las revisiones en verde.' : principal ? AG_UNE_CLAUDIO_ : 'No unas: espera el sí de Juan.',
       'Sin datos personales de huéspedes, llaves, teléfonos ni correos en código o PRs.',
       'Español en commits, PRs y textos.'
     ],
@@ -104,7 +104,7 @@ function escalarPedir_(adm, x) {
   var mi = r.micro || {};
   /* Ya estaba pedido y Claude sigue en eso (unificar.js): sin otra entrega. */
   if (r.repetido) return { ok: true, repetido: true, texto: 'Eso ya está pedido y sigue en trabajo; en cuanto esté, te lo entrego aquí con el enlace del cambio.', micro: mi.id || '', claude: { ok: true, micro: mi.id || '' } };
-  /* Solo el pedido del principal se une solo (Juan, 12-nov-2026); el de otra persona espera su «une». Un pedido que se
+  /* Solo el pedido del principal se une solo (Juan, 12-nov-2026); el de otra persona espera su sí. Un pedido que se
      sumó a un microproyecto con su entrega ya guardada no guarda otra (unificar.js). */
   if (esAdminPrincipal_(adm) && mi.id && !escalarDeMicro_(mi.id)) escalarGuardar_({ id: 'esc' + Date.now(), micro: mi.id, nombre: mi.nombre || escalarTitulo_(juan), email: adm.email, canal: canal,
     pedido_por: 'principal', para_entregar: juan.slice(0, 700), clave: clave, t: Date.now(), estado: 'pedido', prs: [], unidos: [] });

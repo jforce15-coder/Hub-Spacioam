@@ -42,7 +42,7 @@ async function aparato(req, env, partes, origen) {
     const de = k => (new RegExp('<key>' + k + '</key>\\s*<string>([^<]*)</string>').exec(p) || [])[1] || '';
     const udid = de('UDID');
     if (!dato.reto || de('CHALLENGE') !== dato.reto && de('Challenge') !== dato.reto || !/^iPhone/.test(de('PRODUCT')) || !/^([0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40})$/.test(udid)) return json({ ok: false }, 400);
-    await env.K.put('aparato', JSON.stringify({ udid, producto: de('PRODUCT'), version: de('VERSION') }), { expirationTtl: 7 * DIA });
+    await env.K.put('aparato', JSON.stringify({ udid, producto: de('PRODUCT'), version: de('VERSION') }), { expirationTtl: 2 * DIA });
     await env.K.delete(clave);
     return new Response(null, { status: 301, headers: { ...FIJOS, location: origen + '/a/listo' } });
   }

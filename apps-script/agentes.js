@@ -373,7 +373,7 @@ function agTitulo_(h, inp) {
   var M = { enviar_a_huesped: 'Escribirle al huésped (' + q(inp.codigo) + '): «' + q(inp.texto) + '»',
     escribir_a_equipo: 'Escribirle a ' + q(inp.persona || inp.numero) + ': «' + q(inp.texto) + '»',
     crear_tarea: 'Crear tarea' + (inp.propiedad ? ' en ' + q(inp.propiedad) : '') + ': ' + q(inp.texto) + (inp.quien ? ' (para ' + q(inp.quien) + ')' : ''), cerrar_tarea: 'Cerrar la tarea ' + q(inp.id) + (inp.comentario ? ': ' + q(inp.comentario) : ''),
-    agendar_en_epi: 'Agendar en Epi: ' + q(inp.trabajo) + ' · ' + q(inp.propiedad) + ' · ' + q(inp.fecha) + (inp.hora ? ' ' + q(inp.hora) : ''), programar_mensaje: 'Programar mensaje a ' + q(inp.persona || inp.numero) + ' (' + q(inp.cuando) + '): «' + q(inp.texto) + '»',
+    agendar_en_epi: 'Agendar en Epi: ' + q(inp.trabajo) + ' · ' + q(inp.propiedad) + ' · ' + q(inp.fecha) + (inp.hora ? ' ' + q(inp.hora) : '') + (inp.tecnico ? ' para ' + q(inp.tecnico) + ' (si ya existe, cambia de persona y Epi les avisa por correo)' : ''), programar_mensaje: 'Programar mensaje a ' + q(inp.persona || inp.numero) + ' (' + q(inp.cuando) + '): «' + q(inp.texto) + '»',
     cancelar_programado: 'Cancelar mensaje programado ' + q(inp.id), marcar_resuelta: 'Marcar como resuelta la conversación ' + q(inp.codigo),
     cambiar_dato_propiedad: 'Cambiar ' + q(inp.campo) + ' de ' + q(inp.propiedad) + ' a «' + q(inp.valor) + '»', recordar_en_propiedad: 'Recordar en ' + q(inp.propiedad) + ': ' + q(inp.dato),
     guardar_nota: 'Guardar nota: ' + q(inp.texto || inp.nota), grow_mover_etapa: 'Grow: mover el proyecto ' + q(inp.proyecto_id) + ' a ' + q(inp.etapa), grow_agendar_visita: 'Grow: agendar visita al proyecto ' + q(inp.proyecto_id) + ' · ' + q(inp.fecha) };

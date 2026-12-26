@@ -49,14 +49,14 @@ function cuatroBasePrivado_(texto, url) { return CUATRO_BASE_PRIVADO_RE_.test(St
 function cuatroBaseTrabado_(a, s, ahora) {
   if (!a || CUATRO_BASE_ROLES_.indexOf(a.rol) < 0 || !cuatroActivo_(a)) return '';
   s = s || {};
-  if (s.juan) return '';   // «Te toca a ti» o «¿Le doy permiso?»: espera a Juan, no está trabado
+  if (s.juan || (Number(s.toco) > 0 && ahora - Number(s.toco) < CUATRO_BASE_SIN_AVANCE_MIN_ * CUATRO_MIN_)) return '';   // lo tocó hace poco (Decisión 217); «Te toca a ti» o «¿Le doy permiso?»: espera a Juan, no está trabado
   if (a.estado === 'durmiendo' && a.espera && CUATRO_JUAN_.indexOf(a.espera.que) >= 0) return '';   // su sí, su pago, una persona
   if (cuatroBasePrivado_(a.paso)) return 'prohibido';
   if (a.rep && Number(a.rep.n) >= CUATRO_BASE_REPITE_) return 'repetido';
   var f = Number(s.fallos) || 0;
   if (s.tapado && f >= CUATRO_BASE_MODAL_) return 'modal';
   if (f >= CUATRO_BASE_ERRORES_) return 'errores';
-  var quieto = ahora - Math.max(Number(a.ultimo) || 0, a.espera ? Number(a.espera.desde) || 0 : 0);
+  var quieto = ahora - Math.max(Number(a.ultimo) || 0, a.espera ? Number(a.espera.desde) || 0 : 0, Number(s.toco) || 0);
   if (a.estado === 'trabado') return quieto >= CUATRO_BASE_TRABADO_MIN_ * CUATRO_MIN_ ? 'sin_avance' : '';
   var corre = a.estado === 'trabajando' || (a.estado === 'durmiendo' && a.espera && a.espera.que === 'pagina');
   return corre && quieto >= CUATRO_BASE_SIN_AVANCE_MIN_ * CUATRO_MIN_ ? 'sin_avance' : '';
@@ -140,8 +140,8 @@ function cuatroApagadoHecha_(e, ahora, pedidoId) {
   return { ok: true, que: 'Quedó por hecho.' };
 }
 /* Las pestañas de los que quedaron apagados a medias, a la Base (una vez cada uno; el tic). → [{ rol, ref, url, que, motivo }] */
-function cuatroApagadoALaBase_(e, ahora) {
-  return cuatroApagadosDe_(e, '').filter(function (a) { return CUATRO_BASE_ROLES_.indexOf(a.rol) >= 0 && !a.apagado.base; }).map(function (a) {
+function cuatroApagadoALaBase_(e, ahora, pes) {
+  return cuatroApagadosDe_(e, '').filter(function (a) { return CUATRO_BASE_ROLES_.indexOf(a.rol) >= 0 && !a.apagado.base && !((pes || {})[a.rol] || {}).juan; }).map(function (a) {
     a.apagado.base = 1;
     var b = { rol: a.rol, motivo: 'apagado', que: 'apagado', objetivo: cuatroCorta_(a.objetivo, CUATRO_BASE_TEXTO_), paso: cuatroCorta_(a.apagado.paso, CUATRO_BASE_TEXTO_), pedido: a.pedido, parte: a.parte || '', siguiente: '',
       cola: [], hora: cuatroApagadoHora_(a.apagado.ts) };
@@ -151,10 +151,11 @@ function cuatroApagadoALaBase_(e, ahora) {
 
 /* ── Lo de afuera (con la red y las propiedades): el tic, el robot y la app. ── */
 
-/* Lo que la regla necesita de cada pestaña (sesiones.js), sin el candado. */
+/* Lo que la regla necesita de cada pestaña (sesiones.js), sin el candado. juan: la tiene él (pausa, permiso o mano), y toco:
+   desde cuándo la soltó. Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
 function cuatroBasePestanas_() {
   var s = typeof sesLeer_ === 'function' ? sesLeer_() : null, o = {};
-  CUATRO_BASE_ROLES_.forEach(function (k) { var r = s && s.roles[k] || {}; o[k] = { juan: !!(r.pausa || r.pide), fallos: Number(r.fallos) || 0, tapado: !!r.tapado }; });
+  CUATRO_BASE_ROLES_.forEach(function (k) { var r = s && s.roles[k] || {}; o[k] = { juan: s ? sesDeJuan_(s.roles[k], Date.now()) : false, toco: s ? sesSuelto_(s.roles[k]) : 0, fallos: Number(r.fallos) || 0, tapado: !!r.tapado }; });
   return o;
 }
 /* El tic de Los 4 (cuatroTicCorrer_): quien cumple REGLA_TRABADO vuelve a la Base. → cuántos */
@@ -164,7 +165,7 @@ function cuatroBaseRevisar_(adm) {
     var hechos = [];
     CUATRO_BASE_ROLES_.forEach(function (k) { var m = cuatroBaseTrabado_(e.agentes[k], pes[k], ahora); if (m) { var x = cuatroReiniciar_(e, ahora, k, m); if (x.ok) { x.motivo = m; hechos.push(x); } } });
     var inf = hechos.map(function (x) { return x.informe; });
-    return { hechos: hechos.concat(cuatroApagadoALaBase_(e, ahora)), informes: inf };   // y los apagados a medias, con «Seguir» y «Darla por hecha»
+    return { hechos: hechos.concat(cuatroApagadoALaBase_(e, ahora, pes)), informes: inf };   // y los apagados a medias, con «Seguir» y «Darla por hecha»
   });
   r.hechos.forEach(function (h) { cuatroBaseLlevar_(adm, h); });
   return r.hechos.length;

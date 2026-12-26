@@ -4028,6 +4028,7 @@ function hubApi_(body) {
       case 'tablero': return json_(tableroAlmaApi_(ses, body));                           // el Tablero oficial de la app de Alma: lo que no trae «inicio» (el clima; tableroalma.js)
       case 'tablero_lectura': return json_(tableroAlmaLecturaApi_(ses, body));           // la pantalla Lectura del Tablero: la Lectura de la semana del Kindle ({ v, t?, p? }; tableroalma.js)
       case 'entretenimiento_buscar': return json_(entBuscarApi_(ses, body));             // el buscador de Entretenimiento: en qué servicio está una película ({ q }; entretenimiento.js)
+      case 'entretenimiento_mios': return json_(entMiosApi_(ses, body));                 // los servicios que esta persona agregó a Entretenimiento ({ lista } los guarda; entretenimiento.js)
       case 'areas': return json_(areas_(ses));                                            // app de Alma: las 6 áreas de vida (areas.js)
       case 'areaMover': return json_(areaMover_(ses, body.clave, body.area));
       case 'fotosContacto': return json_(fotosContactoApi_(ses, body));                      // la foto del contacto sin reserva: ver · faltan · subir · quitar (fotoscontacto.js, #567 T4)

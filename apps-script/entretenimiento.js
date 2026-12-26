@@ -8,7 +8,7 @@
      lo gratis y con anuncios: alquilar o comprar no es «disponible».
    · Por título: los servicios de Juan donde está, cada uno con el enlace que lo abre en su app: la búsqueda del servicio
      con el nombre del título (TMDB no da el id de Netflix ni de Disney+).
-   · RightNow Media no está en TMDB e IPTV espera a saber qué app usa Juan: van aparte en «otros», siempre.
+   · Lo que TMDB no sabe (RightNow Media, TV en vivo y los servicios que agregó cada quien) lo pone la pantalla.
    · Llave: TMDB_TOKEN (el token de lectura) o TMDB_KEY en las Propiedades del script, nunca en el repo. Sin llave:
      { sinLlave: true } y la pantalla ofrece buscar directo en cada servicio.
    · País: ENT_PAIS (dos letras); sin ella, ES (Juan vive en España: CALENDARIO_ZONA).
@@ -26,7 +26,7 @@ function entBuscarApi_(ses, body) {
   if (q.length < 2) return { ok: false, error: 'Escribe el nombre de una película o serie.' };
   var pr = PropertiesService.getScriptProperties(), tok = pr.getProperty('TMDB_TOKEN'), key = pr.getProperty('TMDB_KEY');
   var pais = String(pr.getProperty('ENT_PAIS') || 'ES').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) || 'ES';
-  var base = { ok: true, q: q, pais: pais, directo: entBusDirecto_(q), otros: entBusOtros_() };
+  var base = { ok: true, q: q, pais: pais };
   if (!tok && !key) return Object.assign(base, { sinLlave: true });
   var cache = CacheService.getScriptCache(), ck = 'entbus:' + pais + ':' + Utilities.base64EncodeWebSafe(q.toLowerCase()).slice(0, 200);
   var c = cache.get(ck); if (c) { try { return JSON.parse(c); } catch (e) {} }
@@ -62,12 +62,23 @@ function entBusOpc_(tok) {
   var h = { accept: 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok;
   return { muteHttpExceptions: true, headers: h };
 }
-/* Sin saber dónde está: buscarlo directo en cada servicio de Juan. */
-function entBusDirecto_(q) {
-  return ENT_SERVICIOS_.map(function (s) { return { clave: s.clave, nombre: s.nombre, url: s.busca + encodeURIComponent(q) }; });
+/* ── Los servicios que cada quien agrega (Juan, 26-dic-2026: «si la persona quiere agregar algo… también lo puede hacer… eso es
+   responsabilidad total del usuario»). { action: 'entretenimiento_mios' } → { ok, lista }; con lista: [{ nombre, url }], la guarda.
+   En la Propiedad de esa persona (ENTM:<correo>), nunca en el código ni a la vista de otro. Del enlace solo queda el sitio
+   (https://dominio/): en la ruta y después de ? o # viajan usuarios y contraseñas. Alma no lo recomienda ni busca en él. ── */
+function entMiosLimpio_(lista) {
+  var out = [];
+  (Array.isArray(lista) ? lista : []).forEach(function (x) {
+    var n = String(x && x.nombre || '').replace(/[\s<>]+/g, ' ').trim().slice(0, 24);
+    var m = /^https:\/\/((?:[a-z0-9-]+\.)+[a-z]{2,24})(?:[\/?#]\S*)?$/i.exec(String(x && x.url || '').trim());
+    if (n && m && out.length < 8) out.push({ nombre: n, url: 'https://' + m[1].toLowerCase() + '/' });
+  });
+  return out;
 }
-/* Lo que TMDB no sabe: RightNow Media (su biblioteca, a buscar allí) e IPTV (falta saber qué app usa Juan). */
-function entBusOtros_() {
-  return [{ clave: 'rightnow', nombre: 'RightNow Media', url: 'https://app.rightnowmedia.org/', linea: 'Búscala en su biblioteca' },
-    { clave: 'iptv', nombre: 'IPTV', url: '', linea: 'Falta saber qué app usas' }];
+function entMiosApi_(ses, b) {
+  var e = dockQuien_(ses), pr = PropertiesService.getScriptProperties(), v = [];
+  if (!e || !(esAdminOp_(adminPorEmail_(e)) || areasAdmin_(ses))) return { ok: false, error: 'El Tablero es solo de los administradores.' };
+  if (b && b.lista) { v = entMiosLimpio_(b.lista); pr.setProperty('ENTM:' + e, JSON.stringify(v)); return { ok: true, lista: v }; }
+  try { v = JSON.parse(pr.getProperty('ENTM:' + e) || '[]'); } catch (x) {}
+  return { ok: true, lista: entMiosLimpio_(v) };
 }

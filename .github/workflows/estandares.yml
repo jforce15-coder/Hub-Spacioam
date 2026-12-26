@@ -358,6 +358,10 @@ jobs:
         # 17-dic-2026: Juan pidió dejar listo el kit de la Mac de IA local, con Freefall entre los primeros packs.
         run: node .github/mac-ia-local.js .
 
+      - name: "Alma usa tu computadora: plan primero, solo con el sí de Juan, cada equipo con su llave y las reglas de Windows (Decisión 214)"
+        # 26-dic-2026: Juan pidió controlar el escritorio desde Alma, en Windows y en Mac.
+        run: node .github/windows-ia-local.js .
+
       - name: "Red de dispositivos: cifrado v1 cruzado con Python, solo computadoras enchufadas, anillos con el público cerrado (Decisión 164)"
         # 22-dic-2026: Juan pidió empezar la Red con nuestros equipos, cifrada, y dejar lista la infraestructura para un rollout. Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
         run: node .github/red-dispositivos.js .

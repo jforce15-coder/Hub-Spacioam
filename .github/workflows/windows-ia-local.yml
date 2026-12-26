@@ -1,0 +1,46 @@
+# Alma en Windows, en un Windows de verdad. Decisión 214 (docs/decisiones/214-alma-usa-tu-computadora.md)
+# Corre el instalador (sin llaves) y el puente contra el Bloc de notas: foto, mouse, teclado, la pregunta, Parar y las credenciales.
+# Claude y el Hub son de mentira: no gasta ni manda nada. Solo cuando cambia algo de Windows. No es requisito para unir.
+name: Alma en Windows
+
+on:
+  pull_request:
+    paths:
+      - "instalar/windows/**"
+      - "instalar/mac-ia-local/puente/alma-puente.py"
+      - ".github/windows_de_verdad.py"
+      - ".github/workflows/windows-ia-local.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Instalador y puente en Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: El instalador, con el PowerShell que trae Windows
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs\Python" | Out-Null
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Python\Python312")) { New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\Programs\Python\Python312" -Target $env:pythonLocation | Out-Null }
+          powershell -NoProfile -ExecutionPolicy Bypass -File instalar\windows\instalar.ps1 -SoloProgramas
+          exit $LASTEXITCODE
+      - name: El puente mueve el mouse y escribe en el Bloc de notas
+        shell: powershell
+        run: |
+          & "$env:LOCALAPPDATA\Alma\venv\Scripts\python.exe" -I -X utf8 .github\windows_de_verdad.py
+          exit $LASTEXITCODE
+      - name: Quitarla no deja nada
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File instalar\windows\instalar.ps1 -Quitar
+          if (Test-Path "$env:LOCALAPPDATA\Alma") { Write-Output '::error::Quedaron archivos'; exit 1 }

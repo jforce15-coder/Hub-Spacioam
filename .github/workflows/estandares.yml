@@ -1506,6 +1506,9 @@ jobs:
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
         # 13-dic-2026: cuatro_contexto, el contexto privado que una sesión de Claude deja a un pedido (la lista de fotos de un anuncio vivía solo en su nota).
         run: node .github/cuatro-lanzar.js apps-script
+      - name: Los dos cerebros de Los 4 - sin sus llaves todo por la API, el primer turno siempre por la API, una sesión por pedido toma turnos de los cuatro, con la app abierta manda la rapidez, un turno un solo cerebro, y el que no puede deja la nota y lo hecho al otro (dobles)
+        # 26-dic-2026 (Decisión 218): Juan pidió que Los 4 también trabajen con Claude Code.
+        run: node .github/cuatro-cerebro.js apps-script
       - name: La Base de Los 4 - una sola regla de trabado (prohibido, repetido, modal, errores, sin avance; nunca cuando le toca a Juan), el reinicio guarda lo que tenía, reintenta una vez o entrega parcial y libera el carril, la pestaña va a la Base y safari y pestana no abren el correo (dobles)
         # 17-dic-2026 (Decisión 083): el Buscador repitió «Abro Safari para el correo» de las 2:03 a las 2:50 p. m. y el carril quedó tomado.
         run: node .github/cuatro-base.js apps-script

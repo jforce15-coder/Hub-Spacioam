@@ -83,4 +83,7 @@ m = ctx.rnvAnalizar_([G(0, 'paso', 'abrir airbnb.com', 'en cola', 'e'), Object.a
   G(305, 'entregado', 'abrir airbnb.com', 'sitio_riesgo_salida', 'e'), G(312, 'resultado', 'abrir airbnb.com', 'ok', 'e')]);
 ok(m.reencola_por_reconexion === 1 && m.reencolados === 0 && m.reintentos === 0 && m.vencidos === 0 && m.ok === 1, '10 · la reconexión se cuenta aparte (ni reencolado común, ni reintento, ni vencido)');
 ok(!m.frenos.some(f => f.que === 'tardó en entregarse'), '10 · y la espera con el aparato dormido no deja freno');
+/* 11 · Causa del vencimiento (23-dic-2026): la fila trae motivo, segundos sin latir y plazo; las filas viejas cuentan como sin_dato */
+m = ctx.rnvAnalizar_([Object.assign(F(0, 'navegador', 'iphone', 'devuelta', '', 'x'), { motivo: 'sin_heartbeat', latido_hace_s: 97, ttl_s: 90 }), F(5, 'buscador', 'ipad', 'vencido', '', 'y')]);
+ok(m.vencidos_por_motivo.sin_heartbeat === 1 && m.vencidos_por_motivo.sin_dato === 1 && m.frenos.some(f => f.motivo === 'sin_heartbeat' && f.latido_hace_s === 97 && f.ttl_s === 90), '11 · el freno dice por qué venció, cuánto llevaba sin latir y el plazo');
 process.exit(fallo);

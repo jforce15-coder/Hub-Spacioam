@@ -184,6 +184,7 @@ function cuatroLEncargo_(rol, a, ped, o) {
   }
   var gui = (a.como || rol) !== 'buscador' && o.guion || [];   // los que se guardaron al lanzar: nunca se sacan del contexto (trae correos)
   if (gui.length) ctx.pasos_de_juan = { como: 'Son el plan: en orden y tal cual, uno por uno, sin investigar ni replanear. Lo ya hecho no se repite. En nota di siempre en qué paso vas.', lista: gui };
+  if (o.hizo && o.hizo.length) ctx.ya_hiciste = { como: 'Este turno empezó en otro cerebro: estos pasos ya están hechos. No los repitas; sigue con lo que falta.', pasos: o.hizo.map(function (x) { return { herramienta: x.h, paso: x.p, resultado: cuatroLDatos_(x.r, 300) }; }) };
   if (o.sombrero) ctx.sombrero = o.sombrero.nombre + ': su método y su nivel están en tu system; las restricciones mandan.';
   if (a.como) ctx.ayudas_al = (cuatroRol_(a.como) || { nombre: a.como }).nombre + ': haces su parte con sus pasos, en tu pestaña.';
   if (o.contexto) ctx.contexto_de_juan = { de: 'Juan (el dueño): lo que Alma trajo con sus herramientas o lo que dejó una sesión de Claude con la llave del robot', como_usarlo: CUATRO_L_CTX_USO_, texto: o.contexto };
@@ -285,8 +286,8 @@ function cuatroLTarjeta_(ped, inf, nec, ahora) {
    el cierre del Coordinador. Nunca el historial: solo lo que hace falta para el encargo siguiente. ── */
 function cuatroLTrabajo_() {
   var t = null; try { t = JSON.parse(cuatroProps_().getProperty(CUATRO_L_PROP_) || 'null'); } catch (e) {}
-  if (!t || t.v !== 1) t = { v: 1, res: {}, desp: {}, nec: {} };
-  t.res = t.res || {}; t.desp = t.desp || {}; t.nec = t.nec || {};
+  if (!t || t.v !== 1) t = { v: 1, res: {}, desp: {}, nec: {}, hizo: {} };
+  t.hizo = t.hizo || {}; t.res = t.res || {}; t.desp = t.desp || {}; t.nec = t.nec || {};
   return t;
 }
 function cuatroLTrabajoGuardar_(t) {
@@ -294,6 +295,7 @@ function cuatroLTrabajoGuardar_(t) {
   while (j.length > CUATRO_L_LETRAS_ && vueltas++ < 8) {   // no cabe: se acortan los textos más largos
     Object.keys(t.res).forEach(function (k) { t.res[k].forEach(function (x) { x.texto = cuatroCorta_(x.texto, Math.max(200, Math.floor(String(x.texto).length / 2))); }); if (t.res[k].length > 5) t.res[k] = t.res[k].slice(-5); });
     Object.keys(t.desp).forEach(function (k) { var d = t.desp[k]; if (d && d.llego) d.llego.dato = cuatroCorta_(JSON.stringify(d.llego.dato), 600); });
+    Object.keys(t.hizo || {}).forEach(function (k) { t.hizo[k].L = t.hizo[k].L.slice(-4).map(function (x) { return { h: x.h, p: x.p, r: cuatroCorta_(x.r, 100) }; }); });
     j = JSON.stringify(t);
   }
   cuatroProps_().setProperty(CUATRO_L_PROP_, j);
@@ -321,7 +323,9 @@ function cuatroLPagBorrar_(d) { if (d && d.llego && d.llego.que === 'pagina' && 
    lo llama cuatroCon_ cuando alguien dejó de trabajar o cambió de encargo (terminar, cancelar, apagar, reiniciar). */
 function cuatroLDespLimpiar_(e) {
   var t = cuatroLTrabajo_(), L = Object.keys(t.desp).filter(function (r) { return !cuatroLDespSuya_(t.desp[r], e.agentes[r]); });
-  if (!L.length) return 0;
+  var H = Object.keys(t.hizo).filter(function (r) { return !cuatroLDespSuya_(t.hizo[r], e.agentes[r]); });
+  if (!L.length && !H.length) return 0;
+  H.forEach(function (r) { delete t.hizo[r]; });
   L.forEach(function (r) { cuatroLPagBorrar_(t.desp[r]); delete t.desp[r]; });
   cuatroLTrabajoGuardar_(t);
   return L.length;
@@ -502,7 +506,7 @@ function cuatroTicCorrer_() {
     if (typeof sesVencer_ === 'function') { try { sesVencer_(cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado); } catch (x) { console.error('sesVencer_: ' + x); } }   // pasos de pestaña que nadie va a correr
     if (typeof sesNadieRevisar_ === 'function') { try { sesNadieRevisar_(adm); } catch (xn) { console.error('sesNadieRevisar_: ' + xn); } }   // y Juan lo sabe
     try { cuatroBaseRevisar_(adm); } catch (xb) { console.error('cuatroBaseRevisar_: ' + xb); }   // REGLA_TRABADO: quien se trabó vuelve a la Base; Decisión 083 (docs/decisiones/083-base-de-los-4.md)
-    var cuenta = {};
+    var cuenta = {}, llamo = false;
     while (Date.now() - t0 < CUATRO_L_TIEMPO_MS_) {
       /* Antes de cada turno: nadie libre mientras haya partes sin dueño; quien espera a Juan cede su lugar al pedido que
          sigue (cuatroOcupar_ → cuatroCeder_, cuatro.js); y el Coordinador que duerme esperando a un equipo que ya terminó
@@ -511,8 +515,13 @@ function cuatroTicCorrer_() {
       cuatroLGuardarDespertar_();
       var rol = CUATRO_ROLES_.map(function (r) { return r.rol; }).filter(function (k) { return v.agentes[k].estado === 'trabajando' && (cuenta[k] || 0) < CUATRO_L_TURNOS_ROL_; })[0];
       if (!rol) break;
+      /* Si la sesión de Claude Code de este pedido está lista, el turno lo toma ella; si no, la API, ya (cuatrocerebro.js).
+         Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md) */
+      var cc = typeof cuatroCcTic_ === 'function' ? cuatroCcTic_(rol) : { api: true };
+      if (!cc.api) { cuenta[rol] = CUATRO_L_TURNOS_ROL_; turnos.push(rol + ': ' + (cc.que || '')); continue; }
       cuenta[rol] = (cuenta[rol] || 0) + 1;
       turnos.push(rol + ': ' + (cuatroLTurno_(adm, rol).que || ''));
+      if (!llamo && typeof cuatroCcLlamar_ === 'function') { llamo = true; try { cuatroCcLlamar_(); } catch (xc) { console.error('cuatroCcLlamar_: ' + xc); } }   // después del primer turno: Juan no espera el arranque
     }
     cuatroLTarjetas_(adm);
     var visto = Date.now(), f = cuatroCon_(CUATRO_PROP_, function () { return {}; }), e = f.estado;
@@ -570,7 +579,11 @@ function cuatroLCandidatos_(ped) {
   var s = ped && ped.esp && !L.some(function (x) { return x.id === ped.esp; }) ? agenciaSombrero_(ped.esp) : null;
   return s ? [{ id: s.id, nombre: s.nombre + ' (' + s.division + ')', para: 'Lo eligió Alma' }].concat(L).slice(0, 8) : L;
 }
-function cuatroLTurno_(adm, rol) {
+/* Lo que recibe un agente en su turno: el encargo (con su nota al despertar), sus herramientas y su sistema. Lo mismo para el
+   cerebro que sea: la API en cuatroLTurno_ o una sesión de Claude Code (cuatrocerebro.js; Juan, 23-dic-2026: «el proceso es
+   siempre el mismo… el cerebro solo se cambia»). Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)
+   Consume la nota de despertar y lo ya hecho por otro cerebro: quien no termine el turno los devuelve (cuatroLCambia_). */
+function cuatroLPreparar_(rol) {
   var arr = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {
     var a = e.agentes[rol]; if (a.estado !== 'trabajando') return { ok: false };
     var ped = cuatroPedido_(e, a.pedido), al = cuatroAlcanza_(e, ahora, topes, rol, 0), hl = cuatroHoraLoca_(ahora);
@@ -578,19 +591,35 @@ function cuatroLTurno_(adm, rol) {
       : hl.encendida ? 'Hora loca: un mensaje sale solo, por la guardia de envíos, y queda en el informe.' : 'Sin Hora loca: un mensaje queda como propuesta para el sí de Juan al texto exacto.';
     return { ok: true, a: JSON.parse(JSON.stringify(a)), ped: ped ? JSON.parse(JSON.stringify(ped)) : null, queda: al.queda_usd, mensajes: msj, fecha: cuatroDia_(ahora) };
   });
-  if (!arr.ok) return { que: 'no trabajaba' };
-  var t = cuatroLTrabajo_(), desp = cuatroLDespTomar_(arr.a);
+  if (!arr.ok) return { ok: false };
+  var t = cuatroLTrabajo_(), desp = cuatroLDespTomar_(arr.a), hizo = cuatroLHizoTomar_(arr.a);
   /* La Agencia (agencia.js, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md)): el Coordinador ve los candidatos del pedido (si es técnico o de especialista);
      quien tiene una parte con especialista trabaja con su sombrero, y su historia lo dice al empezar. */
   CUATRO_L_ESP_ = rol === 'coordinador' ? cuatroLCandidatos_(arr.ped) : [];
   var somb = arr.a.esp ? agenciaSombrero_(arr.a.esp) : null;
   if (somb && arr.a.paso === 'Empezando' && !desp) sesAnotar_(rol, 'Con el sombrero de ' + (arr.a.espn || somb.nombre) + ': ' + arr.a.objetivo, 'sombrero');
-  var encargo = cuatroLEncargo_(rol, arr.a, arr.ped, { despertar: desp, resultados: arr.ped ? t.res[arr.ped.id] || [] : [], queda_usd: arr.queda, fecha: arr.fecha, mensajes: arr.mensajes, contexto: arr.ped ? cuatroLContexto_(arr.ped.id) : '', guion: arr.ped && arr.ped.guion ? cuatroLGuion_(arr.ped.id) : [],
+  var encargo = cuatroLEncargo_(rol, arr.a, arr.ped, { despertar: desp, hizo: hizo, resultados: arr.ped ? t.res[arr.ped.id] || [] : [], queda_usd: arr.queda, fecha: arr.fecha, mensajes: arr.mensajes, contexto: arr.ped ? cuatroLContexto_(arr.ped.id) : '', guion: arr.ped && arr.ped.guion ? cuatroLGuion_(arr.ped.id) : [],
     especialistas: CUATRO_L_ESP_.map(function (x) { return { id: x.id, nombre: x.nombre, para: x.para }; }), sombrero: somb ? { nombre: arr.a.espn || somb.nombre } : null });
   var como = arr.a.como || rol;   // quien ayuda con la parte de otro rol usa las herramientas de ese rol (en su propia pestaña)
   var base = []; if (como === 'navegador') { try { base = agHerramientas_(); } catch (e) {} }
-  var tools = cuatroLHerramientas_(como, arr.ped, base), system = cuatroLSistema_(rol, somb), modelo = cuatroModelo_(rol);
-  var msgs = [{ role: 'user', content: JSON.stringify(encargo) }], usadas = [];
+  return { ok: true, a: arr.a, ped: arr.ped, desp: desp, hizo: hizo, como: como, encargo: encargo, tools: cuatroLHerramientas_(como, arr.ped, base), system: cuatroLSistema_(rol, somb) };
+}
+/* EL TURNO CAMBIA DE CEREBRO: con qué despertó y lo que ya hizo quedan para quien siga, así no repite un paso.
+   Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md) */
+function cuatroLHizo_(L, nombre, inp, r) { return (L || []).concat([{ h: String(nombre), p: cuatroCorta_((inp || {}).paso || '', 100), r: cuatroCorta_(JSON.stringify(r == null ? {} : r), 260) }]).slice(-8); }
+function cuatroLCambia_(a, desp, hizo) {
+  if (desp && !cuatroLTrabajo_().desp[a.rol]) cuatroLDespPoner_(a, desp.nota, desp.llego);
+  if (hizo && hizo.length) cuatroLTrabajoCon_(function (t) { t.hizo[a.rol] = { pedido: a.pedido || '', parte: a.parte || '', L: hizo }; });
+}
+function cuatroLHizoTomar_(a) {
+  if (!cuatroLTrabajo_().hizo[a.rol]) return [];
+  var h = cuatroLTrabajoCon_(function (t) { var x = t.hizo[a.rol]; delete t.hizo[a.rol]; return x; });
+  return cuatroLDespSuya_(h, a) ? h.L : [];
+}
+function cuatroLTurno_(adm, rol) {
+  var pr = cuatroLPreparar_(rol); if (!pr.ok) return { que: 'no trabajaba' };
+  var arr = pr, como = pr.como, encargo = pr.encargo, tools = pr.tools, system = pr.system, modelo = cuatroModelo_(rol);
+  var msgs = [{ role: 'user', content: JSON.stringify(encargo) }], usadas = [], hizo = pr.hizo || [], t0 = Date.now();
   for (var v = 0; v < CUATRO_L_VUELTAS_; v++) {
     /* Antes de llamar: ¿alcanza lo que queda para lo más que puede costar esta llamada? Si no, el pedido se cierra. */
     var est = cuatroLCostoMax_(precioIA_(modelo), JSON.stringify([system, msgs, tools]).length, CUATRO_L_TOKENS_, (como === 'buscador' || como === 'navegador') ? CUATRO_L_BUSQUEDAS_ : 0);
@@ -602,6 +631,8 @@ function cuatroLTurno_(adm, rol) {
     var j = claudeTools_(modelo, system, msgs, tools, CUATRO_L_TOKENS_, { funcion: 'Los 4 Fantásticos', detalle: 'cuatro ' + rol });
     var u = (j && j.usage) || {}, usd = 0; try { usd = j ? costoIA_(modelo, u) + cuatroLBusquedas_(u) * CUATRO_L_BUSQUEDA_USD_ : 0; } catch (e) {}
     var ctxTok = (Number(u.input_tokens) || 0) + (Number(u.cache_read_input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0);
+    if (!j && typeof cuatroCcToma_ === 'function' && cuatroCcToma_(arr.a, pr.desp, hizo)) return { que: 'la API no contestó: sigue Claude Code' };
+    if (j && !v && typeof cuatroCcMide_ === 'function') cuatroCcMide_('api', Date.now() - t0);
     if (!j) { cuatroLNoSigue_(rol, 'El modelo no contestó.'); return { que: 'sin respuesta del modelo' }; }
     var bloques = j.content || [], usos = bloques.filter(function (b) { return b.type === 'tool_use'; });
     usadas.push(usos.length ? usos.map(function (x) { return x.name; }).join('+') : j.stop_reason === 'pause_turn' ? 'búsqueda' : 'texto sin herramienta');
@@ -616,7 +647,7 @@ function cuatroLTurno_(adm, rol) {
     var res = [], fin = false;
     usos.forEach(function (x, i) {
       var out = fin ? { r: { ok: false, error: 'Tu turno ya cerró.' } } : cuatroLUsar_(adm, rol, x.name, x.input || {}, i === 0 ? usd : 0, ctxTok);
-      if (out.fin) fin = true;
+      if (out.fin) fin = true; else hizo = cuatroLHizo_(hizo, x.name, x.input, out.r);
       var c = JSON.stringify(out.r == null ? {} : out.r); if (c.length > 4000) c = c.slice(0, 4000) + '…';
       res.push({ type: 'tool_result', tool_use_id: x.id, content: c });
     });

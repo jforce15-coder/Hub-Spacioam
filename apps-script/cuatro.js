@@ -1193,6 +1193,8 @@ function cuatroApi_(ses, b) {
   var por = adm.nombre || 'principal', r;
   if (b.guardar && typeof b.guardar === 'object') {
     r = cuatroAjustesGuardar_(b.guardar);
+  } else if (b.cerebro && typeof cuatroCcFijar_ === 'function') {
+    r = cuatroCcFijar_(String(b.cerebro));   // con qué piensan (cuatrocerebro.js, Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md))
   } else if (b.hora_loca === 'encender' || b.hora_loca === 'apagar') {
     var t0 = Date.now(); r = cuatroHoraLocaPoner_(t0, cuatroTopes_(), b.hora_loca === 'encender', por);
   } else if (b.pagina && typeof b.pagina === 'object' && typeof cuatroPaginaPedir_ === 'function') {
@@ -1228,6 +1230,7 @@ function cuatroApi_(ses, b) {
   var ahora = vista.ahora, hl = cuatroHoraLoca_(ahora);
   var out = b.detalle ? cuatroPanel_(vista.estado, ahora, vista.topes, hl) : cuatroPildora_(vista.estado, ahora, vista.topes, hl);
   out.arrancar = cuatroArrancarToca_(vista.estado, ahora);
+  if ((b.detalle || b.ajustes) && typeof cuatroCcVista_ === 'function') { try { out.cerebro = cuatroCcVista_(); } catch (x4) { console.error('cuatroCcVista_: ' + x4); } }
   if (b.mapa) out.mapa = cuatroMapa_(vista.estado, ahora);
   if (b.detalle) { try { out.informes = cuatroInformesLeer_(10); } catch (x) { out.informes = []; } }
   if (b.tareas && typeof cuatroTareas_ === 'function') { try { out.tareas = cuatroTareas_(vista.estado, ahora, cuatroInformesLeer_(60)); } catch (x4) { out.tareas = []; } }   // Tareas anteriores (cuatrotareas.js)

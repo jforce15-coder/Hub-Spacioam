@@ -248,3 +248,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 213 | [Un solo hilo: lo que Juan habla con la sesión y con el Claudio de la app lo saben los dos](213-un-solo-hilo-con-claudio.md) | vigente |
 | 214 | [Alma usa tu computadora: Windows o Mac, pedido en su chat, con un plan antes y el sí de Juan](214-alma-usa-tu-computadora.md) | vigente |
 | 217 | [La página primero, y mientras le toca a Juan es de Juan](217-la-pagina-primero-y-es-de-juan.md) | vigente |
+| 218 | [Los 4 piensan con dos cerebros: Claude Code y la API, y el que no puede le deja el turno al otro](218-los-4-con-dos-cerebros.md) | vigente |

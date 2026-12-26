@@ -2039,6 +2039,7 @@ function vozAvisoPoner_(adm, texto, retId, o) {
     /* Se dice y se lee en una notificación: sin markdown (**, #, ---) ni comillas de código (25-nov-2026). */
     nuevo = { id: retId || 'av' + Date.now(), ts: Date.now(), texto: (typeof spSinMarkdown_ === 'function' ? spSinMarkdown_(texto) : String(texto)).replace(/\s+/g, ' ').trim().slice(0, 400) };
     if ([1, 2, 3].indexOf(Number(o.nivel)) >= 0) nuevo.nivel = Number(o.nivel);
+    if (o.toca) nuevo.toca = String(o.toca).slice(0, 20);   // «Te toca a ti»: de qué agente de Los 4 (sesAbre_, sesiones.js)
     if (o.resultado) nuevo.resultado = true;   // terminó algo de segundo plano: en modo conferencia la app lo dice por voz en la llamada
     if (o.conferencia) nuevo.conferencia = true;   // lo pidió él en una llamada del modo conferencia: se dice y suena siempre (nivel 1, salvo «Silencio»)
     /* Notificación humana (#509 T2, avisotexto.js): debajo de la frase de entrada, los datos ordenados (la app los pone
@@ -2194,7 +2195,8 @@ function avisoAbrir_(a, pd, orb) {
   a = a || {};
   var de = function (t, id) { id = String(id == null ? '' : id).trim(); return AVISO_ABRIR_ID_RE_.test(id) ? { t: t, id: id } : null; };
   if (a.prueba) return null;
-  return (a.conv && de('conv', a.conv))
+  return (a.toca && typeof sesAbre_ === 'function' && sesAbre_(a.toca))
+    || (a.conv && de('conv', a.conv))
     || (pd && pd.tipo === 'atencion' && de('pend', pd.id))
     || (a.tipo === 'claude_pregunta' && a.decide && (a.pedidos || [])[0] && de('pend', 'mp:' + a.pedidos[0]))   // su respuesta va al mismo trabajo (pendResponder_)
     || (a.lista || a.sin_historial ? null : de('noti', 'av:' + a.id + ':' + a.ts))

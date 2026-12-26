@@ -21,4 +21,5 @@ Decisión 214 (docs/decisiones/214-alma-usa-tu-computadora.md).
 - T1 · Hub: `computadora.js`, la cola con dos tipos de equipo, «sigue» y «para».
 - T2 · Windows: instalador y puente.
 - T3 · Revisión con dobles y en un Windows de GitHub.
-- T4 · **Falta**: probarlo en la computadora de Juan con el modelo de verdad, y en una Mac.
+- T4 · Revisión de seguridad: hecha antes de unir, con sus pruebas.
+- T5 · **Falta**: probarlo en la computadora de Juan con el modelo de verdad, y en una Mac.

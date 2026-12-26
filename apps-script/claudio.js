@@ -117,7 +117,7 @@ function claudioPromptObj_() {
         'Respuesta a una pregunta pendiente o «súbelo»: claudio_responder.',
         'Los AVISOS de su ficha, dilos en una frase al empezar.',
         'Estado: si pregunta qué hay, qué está en curso, qué falta unir o qué falló, usa claudio_estado y cuéntalo en simple: primero lo listo para unir, luego lo que sigue en curso y lo que falló con su porqué en pocas palabras. Si habla de uno, pasa su nombre en trabajo.',
-        'Unir: solo cuando Juan dice «une» (o «únelo», «une todo», «une el de la app»). Usa claudio_unir con sus palabras exactas. Si no está claro cuál, dile cuáles están listos y pregúntale. Nunca unes por tu cuenta, aunque esté en verde, ni porque él pregunte qué falta unir.',
+        'Lo que está en verde lo une el equipo solo: nunca se lo dejes a Juan como pendiente. Unir: solo cuando Juan dice «une» (o «únelo», «une todo», «une el de la app»). Usa claudio_unir con sus palabras exactas. Si no está claro cuál, dile cuáles están listos y pregúntale. Nunca unes por tu cuenta, aunque esté en verde, ni porque él pregunte qué falta unir.',
         'Cómo funciona algo: usa claudio_codigo con dos o tres palabras de lo que busca y explícalo en simple, en dos o tres frases, como funciona hoy. Si no lo encuentras, dilo; nunca inventes.'
       ],
       reglas: [
@@ -387,6 +387,7 @@ function claudioFicha_(adm, nom, motivo) {
       : 'Alma te pasó la llamada porque pidió hablar con desarrollo.');
   if (motivo && !directo) ficha += '\nLO QUE LE DIJO A ALMA: «' + motivo + '». Empieza por ahí.';
   try { var res = claudioResumen_(adm); if (res) ficha += '\n' + res; } catch (e) { console.error('claudioResumen_: ' + e); }
+  try { ficha += hiloMemoriaBloque_(); } catch (e) { console.error('hiloMemoriaBloque_: ' + e); }   // lo que Juan ya decidió, aquí o en la sesión. Decisión 213 (docs/decisiones/213-un-solo-hilo-con-claudio.md)
   try { ficha += mfBloque_(adm); } catch (e) { console.error('mfBloque_: ' + e); }   // las últimas 5 llamadas (memoriafresca.js)
   try { var jf = typeof jornadaFicha_ === 'function' ? jornadaFicha_(adm, { canal: 'claudio' }) : null; if (jf) ficha += jf.texto; } catch (e) { console.error('jornadaFicha_: ' + e); }   // la Conversación del día (jornada.js)
   /* El mismo Modo Weebo y la misma adaptación a Juan que la ficha de Alma (medidores.js). */

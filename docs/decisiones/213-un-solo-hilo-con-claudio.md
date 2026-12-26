@@ -1,0 +1,26 @@
+# 213 · Un solo hilo: lo que Juan habla con la sesión y con el Claudio de la app lo saben los dos
+**Estado:** vigente
+**Fecha:** 26-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
+
+## Contexto
+La Decisión 149 dejó una sola copia de las instrucciones, pero lo hablado no cruzaba: la sesión de Claude Code no tiene la llave del
+robot, así que no podía escribir en la Memoria privada, y el Claudio de la app nunca la leía. Juan: «constantemente se deberían de
+estar compartiendo información… quiero que sea una sola conversación, un solo hilo de conversación».
+
+## Decisión
+- El puente es la carpeta «Hilo de Claudio» del Drive, que ven solo Juan y alma@. Cada 5 minutos el Hub pasa lo que dejó la sesión (lo
+  decidido, a la Memoria privada; lo hecho, al hilo de Claudio en la app) y deja lo último de la app para la sesión.
+- La ficha del Claudio de la app, por escrito y en llamada, trae lo último de la Memoria.
+
+## Por qué
+La sesión ya entra al Drive de Juan con su permiso: no hace falta poner una llave del Hub en un contenedor.
+
+## Lo que no se toca
+- Lo que cruza es información: nunca el sí de Juan, y de aquí no sale ningún envío, unión ni pago.
+- Solo cuentan los archivos cuya dueña es la cuenta de Juan. Nunca una llave.
+- La carpeta no se comparte con nadie más; nada de ella va al repo, un PR o un issue.
+
+## Dónde vive
+- `apps-script/hilounico.js`
+- `apps-script/claudio.js` (claudioFicha_)
+- `apps-script/claudiorelevo.js` (claudioMemoria_)

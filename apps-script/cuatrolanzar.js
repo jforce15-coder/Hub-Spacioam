@@ -472,13 +472,24 @@ function cuatroTic() {
   /* Cada trámite contra Los 4: cuando a Juan le toca un paso, su aviso con respuestas rápidas (tramitepasos.js, Decisión 124). */
   if (typeof tramitesRevisar_ === 'function') { try { tramitesRevisar_(); } catch (e2) { console.error('tramitesRevisar_: ' + e2); } }
 }
+/* En pausa por el límite de Google: se dice (cuatroPasoDe_ y UN aviso por pausa) y quien trabajaba no cuenta como trabado.
+   La marca e.pausa se quita en el siguiente tic que corre. */
+function cuatroLPausa_() {
+  var r = cuatroCon_(CUATRO_PROP_, function (e, ahora) {
+    if (!cuatroEncendido_(e, ahora) || !cuatroHayTrabajo_(e)) return {};
+    CUATRO_ROLES_.forEach(function (x) { var a = e.agentes[x.rol]; if (a.estado === 'trabajando') a.ultimo = ahora; });
+    var nueva = !e.pausa; if (nueva) e.pausa = ahora;
+    return { avisa: nueva };
+  }), adm = r.avisa ? agPrincipal_() : null;
+  if (adm) avisoPoner_(adm, 'cuatro_pausa', {}, 'c4p:' + r.ahora, { nivel: 3, origen: 'los4' });
+}
 function cuatroTicCorrer_() {
   var t0 = Date.now();
   if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return { ok: false, motivo: 'traslado' };
   try { cupoCanal_('Mejoras y fondo'); cupoFuncion_('cuatro'); } catch (e) {}
   /* Lo que Juan pide a Los 4 es pedido directo suyo: solo se pausa con el cupo en crítico (85 %), no en 60 % como lo de fondo.
      Decisión 049 (docs/decisiones/049-los-cuatro-pedido-directo.md) */
-  if (typeof cupoPermite_ === 'function' && !cupoPermite_('pedido')) { cuatroTicProgramar_(CUATRO_L_PAUSA_MS_); return { ok: false, motivo: 'cupo' }; }
+  if (typeof cupoPermite_ === 'function' && !cupoPermite_('pedido')) { try { cuatroLPausa_(); } catch (x0) { console.error('cuatroLPausa_: ' + x0); } cuatroTicProgramar_(CUATRO_L_PAUSA_MS_); return { ok: false, motivo: 'cupo' }; }
   var adm = agPrincipal_(); if (!adm || !esAdminPrincipal_(adm)) return { ok: false, motivo: 'sin administrador principal' };
   if (!cuatroLTomar_(t0)) { cuatroTicProgramar_(CUATRO_L_SIGUE_MS_); return { ok: false, motivo: 'ya corre otro tic' }; }
   var turnos = [];
@@ -487,6 +498,7 @@ function cuatroTicCorrer_() {
     cuatroLPaginas_(adm);
     try { cuatroLAlmaTraer_(adm); } catch (xa) { console.error('cuatroLAlmaTraer_: ' + xa); }   // Decisión 080
     if (typeof sesVencer_ === 'function') { try { sesVencer_(cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado); } catch (x) { console.error('sesVencer_: ' + x); } }   // pasos de pestaña que nadie va a correr
+    if (typeof sesNadieRevisar_ === 'function') { try { sesNadieRevisar_(adm); } catch (xn) { console.error('sesNadieRevisar_: ' + xn); } }   // y Juan lo sabe
     try { cuatroBaseRevisar_(adm); } catch (xb) { console.error('cuatroBaseRevisar_: ' + xb); }   // REGLA_TRABADO: quien se trabó vuelve a la Base; Decisión 083 (docs/decisiones/083-base-de-los-4.md)
     var cuenta = {};
     while (Date.now() - t0 < CUATRO_L_TIEMPO_MS_) {
@@ -535,12 +547,14 @@ function cuatroLDespertarCon_(e, ahora, s) {
 /* El Navegador que duerme esperando el Safari: si la tarea terminó (o el Departamento no responde), despierta con lo que
    llegó (datos). Sin IA: solo task_get. */
 function cuatroLPaginas_(adm) {
-  var e = cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado;
+  var e = cuatroCon_(CUATRO_PROP_, function (x) { delete x.pausa; return {}; }).estado;   // este tic sí corre (cuatroLPausa_)
   ['navegador', 'buscador'].forEach(function (rol) {   // el Buscador también, si ayuda con una parte del Navegador
     var a = e.agentes[rol];
     if (a.estado !== 'durmiendo' || !a.espera || a.espera.que !== 'pagina' || !a.espera.ref || /^ps/.test(a.espera.ref)) return;   // la pestaña de agente despierta sola (sesiones.js)
     var v = null; try { v = navdepHerramienta_(adm, { accion: 'ver', id: a.espera.ref }); } catch (x) { v = { ok: false, error: String(x) }; }
-    if (v && v.ok && v.tarea && !v.tarea.terminada) return;   // sigue en marcha: a dormir otra vez
+    var hay = typeof sesHayAparato_ !== 'function' || sesHayAparato_();
+    if (v && v.ok && v.tarea && !v.tarea.terminada) { if (!hay && v.tarea.estado === NAVDEP_ESTADOS_.en_cola) sesNadie_(adm, rol, a.espera.ref); return; }   // sigue en marcha: a dormir otra vez (y si nadie la tomó, Juan lo sabe)
+    if (!hay && sesNadieEspera_(a, Date.now()) && !(v && v.ok && v.tarea && v.tarea.estado === NAVDEP_ESTADOS_.hecha)) return;   // caducó esperando: sigue cuando Juan abra Alma (sesNadieVolvio_)
     var dato = v && v.ok && v.tarea ? { estado: v.tarea.estado, resultado: cuatroCorta_(v.tarea.resultado, CUATRO_L_DATO_MAX_) } : { error: cuatroCorta_((v && v.error) || 'El Departamento de Navegación no contestó.', 200) };
     var ref = a.espera.ref;
     cuatroCon_(CUATRO_PROP_, function (e2, ahora) { return cuatroLDespertarCon_(e2, ahora, { que: 'pagina', ref: ref, dato: dato }); });

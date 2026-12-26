@@ -210,6 +210,8 @@ for (const [cod, txt, nombre] of [[529, '{}', 'saturado (529)'], [500, '{}', 'ca
   ok(!c.props.IA_COLA_CURSO && !c.cola().length && c.esperas.includes(32), '10. antes de empezar deja puesto el rescate; al terminar bien, no queda nada en curso');
   c = armar([200]); { let k = 0; const op = c.opAgente_; c.opAgente_ = (...a) => { k++; c.mover(3.5 * MIN); return op(...a); }; c.iaColaPoner_(adm, 'uno', 'chat'); c.iaColaPoner_(adm, 'dos', 'chat'); c.iaColaRetomar();
     ok(k === 1 && c.cola().length === 1 && c.esperas.pop() === 1, '10. pasados 3 min no empieza otro: sigue en 1 min en otra ejecución'); }
+  { c = armar([LIM]); const ids = new Set(); for (let i = 0; i < 400; i++) { c.props.IA_COLA = '[]'; c.iaColaPoner_(adm, 'p' + i, 'chat'); ids.add(c.cola()[0].id); }
+    ok(ids.size === 400, '10. dos pedidos del mismo instante nunca comparten id (el rescate tiraba uno)'); }
   c = corta(false); c.mover(5 * MIN); c.iaColaRetomar();
   ok(!c.hechos.length && c.cola().length === 1 && c.esperas.pop() >= 26, '10. mientras otra ejecución puede seguir con él, no se toca');
   c.mover(30 * MIN); c.iaColaRetomar();

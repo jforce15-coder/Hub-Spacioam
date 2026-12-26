@@ -85,6 +85,10 @@ jobs:
         # 2-dic-2026: la redirección de .html abría el inicio de la app como una página más y la pantalla «Conectando…».
         run: node .github/hub-kv.mjs
 
+      - name: La entrega privada de una versión especial de Alma solo le contesta a su boleto y al robot de alma-app
+        # 26-dic-2026 (Juan): la app firmada y el identificador del iPhone nunca pasan por un lugar público.
+        run: node .github/alma-entrega.mjs
+
       - name: Enlaces universales - apple-app-site-association es JSON, trae el appID de la app y solo abre /alma/*; Pages y el KV lo sirven
         # 5-dic-2026 (Juan): hub.spacioam.com/alma/... tocado en Mensajes, WhatsApp, Mail o Notas abre la app, no Safari.
         run: node .github/enlaces-universales.mjs

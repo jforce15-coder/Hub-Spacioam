@@ -133,6 +133,7 @@ function escPedir_(b, por, soloPrueba, para, plan) {   // plan: la «prueba» qu
     var ahora = Date.now(), pl = plan && cola.filter(function (t) { return t.id === plan; })[0];
     if (plan && (!pl || pl.usada)) return { ok: false, error: 'Ese plan ya se usó o venció: pídelo otra vez.' };
     if (pl) pl.usada = 1;
+    else if (para && modo === 'prueba') cola.forEach(function (x) { if (x.para === para && x.modo === 'prueba') x.usada = 1; });   // un solo plan vivo: el nuevo reemplaza a los de antes
     var t = { id: 'e' + ahora.toString(36) + Math.floor(Math.random() * 1296).toString(36), texto: String(b.texto).trim(), modo: modo, estado: 'pendiente', creada: ahora, por: String(por || '').slice(0, 60), intentos: 0 };
     if (rev.riesgo) t.riesgo = rev.riesgo;
     if (modo === 'actuar' && (rev.riesgo || pl)) t.aprobada_t = ahora;
@@ -184,30 +185,31 @@ function escPuenteApi_(b) {
   if (b.op === 'texto_entregar') return macTxEntregar_(mac, b);
   return { ok: false, error: 'op: tomar, entregar, sigue, texto_tomar o texto_entregar' };
 }
-/* ¿Esta tarea la puede tomar este equipo? El navegador (210) es solo de la Mac; «en» es el que hizo el plan; «so», el que Juan nombró. */
-function escLeToca_(t, mac) {
+/* ¿Esta tarea la puede tomar este equipo? El navegador (210) es solo de la Mac; «en» es el que hizo el plan; «so», el que Juan nombró.
+   ajeno: un equipo de la Red que no es de Juan (reddispositivos.js); lo pedido en su chat nunca va ahí. */
+function escLeToca_(t, mac, ajeno) {
   var win = String(mac).indexOf(ESC_WIN_) === 0;
-  return !(win && t.modo === 'navegar') && (!t.en || t.en === mac) && (!t.so || (t.so === 'windows') === win);
+  return !(ajeno && t.para) && !(win && t.modo === 'navegar') && (!t.en || t.en === mac) && (!t.so || (t.so === 'windows') === win);
 }
 /* A mitad de una tarea el equipo pregunta si sigue: no, si Juan la paró en el chat, apagó la cola o ya venció. */
 function escSigue_(mac, id) {
   return { ok: true, sigue: escEncendido_() && escCola_().some(function (t) { return t.id === String(id || '') && t.estado === 'tomada' && t.mac === mac; }) };
 }
-/* «Para»: lo que espera o corre de quien lo pidió se cierra; el equipo lo ve en su próxima pregunta. → cuántas */
-function escParar_(para) {
+/* «Para»: todo lo que espera o corre se cierra, lo haya pedido quien lo haya pedido; el equipo lo ve en su próxima pregunta. → cuántas */
+function escParar_() {
   return escConCandado_(function (cola) {
-    var l = cola.filter(function (t) { return t.para === para && (t.estado === 'pendiente' || t.estado === 'tomada'); });
+    var l = cola.filter(function (t) { return t.estado === 'pendiente' || t.estado === 'tomada'; });
     l.forEach(function (t) { t.estado = 'parada'; t.resumen = 'La paraste.'; t.fin_t = Date.now(); });
     return { ok: true, paradas: l.length };
   });
 }
-function escTomar_(mac) {
+function escTomar_(mac, ajeno) {
   if (!escEncendido_()) return { ok: false, apagado: true, error: 'La cola de escritorio está apagada (' + ESC_ENCENDIDO_PROP_ + ').' };
   /* Sin nada que hacer no se toma el candado (es el de todo el Hub y la Mac pregunta cada 20 s). */
-  var hay = escCola_().some(function (t) { return (t.estado === 'pendiente' && escLeToca_(t, mac)) || (t.estado === 'tomada' && Date.now() - t.tomada_t > ESC_VENCE_TOMADA_MS_); });
+  var hay = escCola_().some(function (t) { return (t.estado === 'pendiente' && escLeToca_(t, mac, ajeno)) || (t.estado === 'tomada' && Date.now() - t.tomada_t > ESC_VENCE_TOMADA_MS_); });
   if (!hay) return { ok: true, tarea: null, espera: 20 };
   return escConCandado_(function (cola) {
-    var libres = cola.filter(function (t) { return t.estado === 'pendiente' && escLeToca_(t, mac); }).sort(function (a, b) { return a.creada - b.creada; });
+    var libres = cola.filter(function (t) { return t.estado === 'pendiente' && escLeToca_(t, mac, ajeno); }).sort(function (a, b) { return a.creada - b.creada; });
     if (!libres.length) return { ok: true, tarea: null, espera: 20 };
     var t = libres[0];
     t.estado = 'tomada'; t.mac = mac; t.tomada_t = Date.now(); t.intentos = (t.intentos || 0) + 1;
@@ -234,6 +236,7 @@ function escEntregar_(mac, b) {
 function escHubApi_(ses, b) {
   var adm = typeof llavesAdmin_ === 'function' ? llavesAdmin_(ses) : null;
   if (!adm) return { ok: false, error: 'El Puente de escritorio es solo del administrador principal.' };
+  if (b && b.action === 'escritorioPedir' && b.modo === 'actuar') return { ok: false, error: '«actuar» se pide en el chat de Alma: primero el plan y después tu sí.' };
   if (b && b.action === 'escritorioPedir') return escPedir_(b, adm.nombre || adm.email, false);
   return escEstado_();
 }

@@ -33,4 +33,4 @@ El botón **Parar** (arriba, mientras trabaja), la tecla **Esc**, mover el mouse
 - No corre como administrador y no abre puertos: tu computadora le pregunta al Hub, nadie entra a ella.
 - **Tus fotos de pantalla van a Claude (Anthropic)** mientras hace una tarea: cierra antes lo que no quieras que vea. Aquí no se guardan.
 - Necesita la sesión abierta y sin bloquear, y usa solo la pantalla principal.
-- Las reglas leen el nombre de cada botón: una página puede ponerle un nombre engañoso. No la dejes sola con el banco abierto.
+- No la dejes sola con el banco u otras cosas delicadas abiertas.

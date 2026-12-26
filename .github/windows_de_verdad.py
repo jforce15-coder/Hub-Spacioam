@@ -9,6 +9,7 @@ PUENTE = os.path.join(os.environ["LOCALAPPDATA"], "Alma", "puente")
 sys.path.insert(0, PUENTE)
 import alma_windows as aw  # noqa: E402
 import cerebro  # noqa: E402
+import reglas  # noqa: E402
 import manos_windows as mw  # noqa: E402
 import win32api  # noqa: E402
 import win32clipboard  # noqa: E402
@@ -142,6 +143,52 @@ ok(e["ok"] and v[1][1]["is_error"] and e["version"] == "1w", "«prueba»: mira y
 e, v = tarea("actuar", usa(uso(1, "screenshot"), uso(2, "left_click", coordinate=[cx, cy]), uso(3, "type", text=LARGO * 3), uso(4, "key", text="ctrl+a"), uso(5, "key", text="ctrl+c")))
 ok(e["ok"] and not any(x.get("is_error") for x in v[1]), "«actuar»: tocó, escribió y copió")
 ok(portapapeles() == LARGO * 3, "Lo escrito es exacto, con tildes y signos")
+
+m = mw.Manos()
+ok((m.foco() or {}).get("valor", "").strip() == (LARGO * 3).strip(), "Lee el campo entero, no solo lo último")
+seq = m.portapapeles()
+m.tecla(("ctrl",), "c")
+ok(m.portapapeles() != seq, "Nota cuando el portapapeles cambia")
+print("  ¿un solo clic abre?", m.un_clic_abre())
+m.cerrar()
+
+# ── El Explorador, con un archivo de extensión escondida ──
+CARPETA = os.path.join(os.environ["TEMP"], "alma-prueba")
+os.makedirs(CARPETA, exist_ok=True)
+with open(os.path.join(CARPETA, "inofensivo.cmd"), "w") as fh:
+    fh.write("@exit")
+subprocess.Popen(["explorer.exe", CARPETA])
+from pywinauto import Desktop  # noqa: E402
+fila, fin = None, time.time() + 30
+while fila is None and time.time() < fin:
+    time.sleep(1)
+    for w in Desktop(backend="uia").windows():
+        if "alma-prueba" in w.window_text():
+            hx = w.handle
+            for it in w.descendants(control_type="ListItem"):
+                if "inofensivo" in it.window_text():
+                    fila = it.rectangle()
+ok(fila is not None, "El Explorador abrió y se ve el archivo")
+if fila:
+    m = mw.Manos()
+    for x in (fila.left + 60, fila.mid_point().x):
+        e1 = m.elemento(x, fila.mid_point().y)
+        v1 = reglas.clic(e1, m.programa(x, fila.mid_point().y), 2)
+        print("  ", e1, v1, flush=True)
+        ok(v1[0] == "pregunta" and "inofensivo" in v1[1], "Doble clic en un archivo: pregunta y dice cuál")
+    m.clic(fila.left + 60, fila.mid_point().y, "left", 1, ())
+    m.tecla(("alt",), "d")
+    time.sleep(1)
+    f1 = m.foco()
+    print("  ", f1, m.programa(), reglas.enter(f1, m.programa()), flush=True)
+    ok(m.programa() == "explorer.exe" and reglas.enter(f1, m.programa())[0] == "pregunta" and "alma-prueba" in reglas.enter(f1, m.programa())[1], "Enter en la barra del Explorador: pregunta y muestra lo escrito")
+    m.escribir("cmd")
+    f1 = m.foco()
+    print("  ", f1, flush=True)
+    ok(reglas.enter(f1, m.programa())[0] == "no", "Un comando en esa barra: no")
+    m.tecla((), "esc")
+    m.cerrar()
+    win32gui.PostMessage(hx, win32con.WM_CLOSE, 0, 0)
 
 # ── La pregunta en la pantalla ──
 def antes_bloc():

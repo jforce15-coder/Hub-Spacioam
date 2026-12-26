@@ -64,7 +64,8 @@ def herramientas(modo):
 
 class Corrida:
     def __init__(self, manos, preguntar, parar, limite):
-        self.manos, self.preguntar, self.parar, self.limite, self.copio = manos, preguntar, parar, limite, False
+        self.manos, self.preguntar, self.parar, self.limite = manos, preguntar, parar, limite
+        self.copia, self.campo, self.todo = None, "", ""      # mi copia en el portapapeles; lo escrito en este campo y en total
 
     def revisar_paro(self):
         por = self.parar()
@@ -73,14 +74,38 @@ class Corrida:
         if time.time() > self.limite:
             raise Parar("Se pasó de 10 minutos: la paré.")
 
-    def permiso(self, veredicto):
-        que, detalle = veredicto
+    def permiso(self, leer, regla):
+        """regla(*leer()) decide. Tras un sí se vuelve a leer: si lo de abajo cambió mientras la persona contestaba, no se toca."""
+        antes = leer()
+        que, detalle = regla(*antes)
         if que == "no":
             raise ValueError(detalle)
         if que == "pregunta":
             if not self.preguntar(detalle):
                 raise ValueError("Juan no dio el sí para %s." % detalle)
-            self.revisar_paro()
+            for _ in range(10):         # la ventana tarda un poco en recuperar el teclado
+                self.revisar_paro()
+                if leer() == antes:
+                    return
+                time.sleep(0.1)
+            raise ValueError("La pantalla cambió mientras Juan contestaba: mírala otra vez.")
+
+    def copio(self):
+        return self.copia is not None and self.manos.portapapeles() == self.copia
+
+    def copiando(self, si, hacer):
+        """Hace el paso y, si era copiar, anota esa copia solo si el portapapeles cambió de verdad."""
+        antes = self.manos.portapapeles()
+        hacer()
+        for _ in range(5 if si else 0):
+            ahora = self.manos.portapapeles()
+            if ahora != antes:
+                self.copia = ahora
+                return
+            time.sleep(0.1)
+
+    def anotar(self, texto):
+        self.campo, self.todo = (self.campo + texto)[-500:], (self.todo + texto)[-500:]
 
     def paso(self, modo, nombre, d):
         """Un paso. -> el contenido del resultado. Lanza ValueError si no se hace y Parar si hay que terminar."""
@@ -104,16 +129,20 @@ class Corrida:
             raise ValueError("Ahora solo miro: ese paso no se hace.")
         if nombre == "type":
             texto = str(d["text"])
-            self.permiso(reglas.escribir(texto, m.foco(), m.programa()))
+            self.permiso(lambda: (m.foco(), m.programa()), lambda f, p: reglas.escribir(texto, f, p, (self.campo, self.todo)))
+            self.anotar(texto)
             m.escribir(texto)
             return "OK"
         if nombre == "key":
             for _ in range(min(max(int(d.get("repeat", 1)), 1), 100)):
                 self.revisar_paro()
-                self.permiso(reglas.tecla(d["text"], m.foco(), m.programa(), self.copio))
+                self.permiso(lambda: (m.foco(), m.programa()), lambda f, p: reglas.tecla(d["text"], f, p, self.copio(), (self.campo, self.todo)))
                 mods, k = reglas.teclas(d["text"])
-                m.tecla(mods, k)
-                self.copio = self.copio or (mods == ("ctrl",) and k in ("c", "x"))
+                self.copiando(mods == ("ctrl",) and k in ("c", "x"), lambda: m.tecla(mods, k))
+                if len(k) == 1 and mods in ((), ("shift",)):
+                    self.anotar(k)
+                elif k in ("tab", "enter"):
+                    self.campo = ""
             return "OK"
         punto = d.get("coordinate")
         x, y = m.punto(punto) if punto else m.cursor_real()
@@ -133,10 +162,19 @@ class Corrida:
             mods = t[0]
         if nombre == "right_click":       # solo abre un menú; lo que se elija ahí pasa por su propia regla
             no = reglas.programa_no(m.programa(x, y))
-            self.permiso(("no", no) if no else ("si", ""))
-        else:
-            self.permiso(reglas.clic(m.elemento(x, y), m.programa(x, y)))
-        m.clic(x, y, "right" if nombre == "right_click" else "left", {"double_click": 2, "triple_click": 3}.get(nombre, 1), mods)
+            if no:
+                raise ValueError(no)
+            m.clic(x, y, "right", 1, mods)
+            return "OK"
+        veces = {"double_click": 2, "triple_click": 3}.get(nombre, 1)
+        visto = {}
+
+        def regla(e, p):
+            visto.update(e or {})
+            return reglas.clic(e, p, max(veces, 2 if p == reglas.EXPLORADOR and m.un_clic_abre() else 1), self.copio())
+        self.permiso(lambda: (m.elemento(x, y), m.programa(x, y)), regla)
+        self.campo = ""
+        self.copiando(reglas.COPIAR.search(reglas.normal(visto.get("nombre"))), lambda: m.clic(x, y, "left", veces, mods))
         return "OK"
 
 

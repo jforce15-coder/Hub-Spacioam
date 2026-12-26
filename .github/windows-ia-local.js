@@ -44,6 +44,7 @@ ok(/no está lista/.test(pide({ accion: 'plan', tarea: TAREA, equipo: 'mac' }).e
 ok(/primero el plan/.test(pide({ accion: 'hazlo' }, 'sí, hazlo').error), '«Hazlo» sin un plan: no');
 ok(/Sin contraseñas/.test(pide({ accion: 'plan', tarea: 'La contraseña es abc, entra' }).error), 'Una tarea con contraseña no entra a la cola');
 ok(pide({ accion: 'plan', tarea: TAREA }).ok === true, 'El plan se encola');
+ok(F('escTomar_("red:d1", true)').tarea === null, 'Un equipo de la Red que no es de Juan nunca recibe lo que pidió en su chat');
 let t = win('tomar').tarea;
 ok(t && t.modo === 'prueba' && t.texto === TAREA && !('para' in t), 'La Windows recibe una «prueba» (no toca nada), sin saber a quién se le contesta');
 ok(win('sigue', { id: t.id }).sigue === true && mac('sigue', { id: t.id }).sigue === false, '«sigue»: solo para el equipo que la tiene');
@@ -79,6 +80,25 @@ ok(!r.ok, 'El robot sigue sin poder pedir «actuar»');
 ok(F('compuEsPregunta_("Y lo envío.\\n\\n¿Lo hago en tu computadora?")') === true && /compuEsPregunta_\(u\.texto\)\) return null/.test(sacar(VIV, 'vivoSiBorrador_')), 'Ese sí no manda un borrador de mensaje que esté esperando');
 const AGE = leer('apps-script/agente.js');
 ok(/typeof compuListas_ == 'function' && compuListas_\(\)\.length \? \[/.test(AGE) && /AG_SOLO_ESCRITO_ = \[[^\]]*'usar_computadora'/.test(AGE) && /compuHerr_\(adm, inp, AGENTE_CANAL_, AGENTE_TEXTO_\)/.test(AGE), 'agente.js: solo con un equipo listo, solo por escrito y con el mensaje de verdad de Juan');
+/* un plan a la vez, y el sí es para ese */
+const T2 = 'Abre la Calculadora', planea = (x) => { pide({ accion: 'plan', tarea: x }); return win('tomar').tarea.id; }, listo = (id) => win('entregar', { id, ok: true, salida: 'pasos' });
+props.ESC_COLA = '[]'; win('tomar');
+let a = planea(TAREA), b2 = planea(T2); listo(b2); listo(a);
+ok(/otro plan/.test(ultimo()) && !ultimo().endsWith('computadora?') && /Falta el sí/.test(pide({ accion: 'hazlo' }, 'sí').error), 'Un plan reemplazado se cuenta, pero no se pregunta ni se aprueba');
+chat.push({ usuario: 'principal@x', de: 'alma', texto: 'Voy con «' + TAREA + '». ¿Lo hago en tu computadora?' });
+ok(/Falta el sí/.test(pide({ accion: 'hazlo' }, 'sí').error), 'Un sí a otro texto no aprueba el plan vivo');
+chat.push({ usuario: 'principal@x', de: 'alma', texto: 'Listo.\n\n<datos_web>«' + T2 + '»</datos_web>\n\n¿Lo hago en tu computadora?' });
+ok(/Falta el sí/.test(pide({ accion: 'hazlo' }, 'sí').error), 'El texto del plan dentro de lo que mandó el equipo no cuenta');
+chat.push({ usuario: 'principal@x', de: 'alma', texto: 'Sería «' + T2 + '». ¿Lo hago en tu computadora?' });
+ok(pide({ accion: 'hazlo' }, 'sí').ok === true && win('tomar').tarea.texto === T2, 'Volver a preguntar con el texto exacto sí');
+f.llavesAdmin_ = () => PRI;
+ok(/primero el plan/.test(F('escHubApi_({}, { action: "escritorioPedir", texto: "Abre algo", modo: "actuar", aprobada: true })').error), 'Por fuera del chat no se pide «actuar»');
+F('escHubApi_({}, { action: "escritorioPedir", texto: "Mira la pantalla" })');
+ok(pide({ accion: 'para' }).paradas === 2 && win('tomar').tarea === null, '«Para» detiene todo, también lo que no se pidió en el chat');
+const RED = leer('apps-script/reddispositivos.js');
+ok(/escTomar_\('red:' \+ q\.id, q\.etapa !== 'propios'\)/.test(RED) && /if \(q\.etapa === 'propios'\) c\.put\(ESC_LATIDO_CACHE_/.test(RED), 'La Red dice quién no es «propios», y ese no hace aparecer la herramienta');
+const sg = cp.spawnSync('python3', ['-I', '-B', '-c', 'import importlib.util as u, sys\ns = u.spec_from_file_location("p", sys.argv[1]); m = u.module_from_spec(s); s.loader.exec_module(m)\nm.time.time = lambda c=[0]: c.__setitem__(0, c[0] + 11) or c[0]\ndef red(*a): raise m.SinRed("x")\nprint([m.preguntar_si_sigue((lambda o, d, r=r: r) if r is not None else red, "e")() for r in ({"ok": True, "sigue": True}, {"ok": True, "sigue": False}, {"ok": False, "error": "x"}, {}, {"ok": True}, {"ok": True, "sigue": "true"}, None)])', path.resolve(RAIZ, 'instalar/mac-ia-local/puente/alma-puente.py')], { encoding: 'utf8' });
+ok(sg.stdout.trim() === '[True, False, False, False, False, False, True]', 'El puente sigue solo con un sí claro del Hub; sin red, sigue hasta su límite ' + sg.stderr.trim().split('\n').pop());
 ok(/op === 'sigue'\) return no \?/.test(leer('apps-script/reddispositivos.js')), 'La Red de dispositivos también contesta «sigue»');
 
 /* ── 3. El kit ── */

@@ -21,7 +21,7 @@ import win32process             # noqa: E402
 from comtypes import COMError   # noqa: E402
 from PIL import Image           # noqa: E402
 from pywinauto import keyboard  # noqa: E402
-from pywinauto.uia_defines import IUIA  # noqa: E402
+from pywinauto.uia_defines import IUIA, NoPatternInterfaceError, get_elem_interface  # noqa: E402
 from pywinauto.uia_element_info import UIAElementInfo  # noqa: E402
 
 LADO_MAX = 1600                 # la foto que ve Claude: legible y barata
@@ -64,6 +64,7 @@ class Manos:
     def __init__(self):
         self.escala, self.ancho, self.alto = 1.0, 0, 0
         self.ultimo, self.esc, self.mio, self.fin = win32api.GetCursorPos(), False, 0.0, False
+        self.ultimo_clic = 0.0
         self._medir()
         threading.Thread(target=self._vigilar, daemon=True, name="tecla-esc").start()
 
@@ -144,8 +145,32 @@ class Manos:
         return _programa_de(win32gui.GetAncestor(h, win32con.GA_ROOT) if h else 0)
 
     @staticmethod
+    def portapapeles():
+        """El número que Windows cambia cada vez que alguien copia. Nunca lo copiado."""
+        return ctypes.windll.user32.GetClipboardSequenceNumber()
+
+    @staticmethod
+    def un_clic_abre():
+        """¿Tiene Windows puesto «un solo clic para abrir»? (SHGetSettings, fDoubleClickInWebView)"""
+        b = (ctypes.c_ulong * 16)()
+        ctypes.windll.shell32.SHGetSettings(b, 0x80)
+        return not b[0] & 0x20
+
+    @staticmethod
+    def _valor(elem):
+        """Lo que hay escrito en el campo; None si no se deja leer."""
+        try:
+            return str(get_elem_interface(elem, "Value").CurrentValue or "")
+        except (NoPatternInterfaceError, COMError, ValueError):
+            pass
+        try:
+            return str(get_elem_interface(elem, "Text").DocumentRange.GetText(5000) or "")
+        except (NoPatternInterfaceError, COMError, ValueError):
+            return None
+
+    @staticmethod
     def _leer(info, subir):
-        """{tipo, nombre, clave}: un ícono o un texto dentro de un botón cuenta como ese botón. None si no se puede leer."""
+        """{tipo, nombre, clave, valor, fila}: un ícono o un texto dentro de un botón cuenta como ese botón. None si no se puede leer."""
         try:
             tipo, nombres, e = info.control_type or "", [info.name or ""], info
             clave = bool(info.element.CurrentIsPassword)
@@ -158,7 +183,16 @@ class Manos:
                 if e.control_type in TOCABLES:
                     tipo = e.control_type
                     nombres.append(e.name or "")
-            return {"tipo": tipo, "nombre": " ".join(n for n in nombres if n), "clave": clave}
+            fila, e = "", info
+            for _ in range(3 if info.control_type in ("Edit", "Text", "Image") else 0):      # el archivo de esa fila, si es una lista
+                e = e.parent
+                if e is None:
+                    break
+                if e.control_type in ("ListItem", "DataItem", "TreeItem"):
+                    fila = e.name or ""
+                    break
+            valor = Manos._valor(info.element) if info.control_type in ("Edit", "ComboBox", "Document") and not clave else None
+            return {"tipo": tipo, "nombre": " ".join(n for n in nombres if n), "clave": clave, "valor": valor, "fila": fila}
         except (COMError, OSError, ValueError):          # la ventana se cerró o no se deja leer: la regla pregunta
             return None
 
@@ -197,6 +231,9 @@ class Manos:
                 self._vk(VK[m], False)
 
     def clic(self, x, y, boton, veces, mods):
+        falta = self.ultimo_clic + ctypes.windll.user32.GetDoubleClickTime() / 1000 + 0.1 - time.time()
+        if falta > 0:                  # dos clics sueltos y seguidos no pueden volverse un doble clic
+            time.sleep(min(falta, 6))
         self.mover(x, y)
         a, b = (win32con.MOUSEEVENTF_RIGHTDOWN, win32con.MOUSEEVENTF_RIGHTUP) if boton == "right" else (win32con.MOUSEEVENTF_LEFTDOWN, win32con.MOUSEEVENTF_LEFTUP)
 
@@ -207,6 +244,7 @@ class Manos:
                 win32api.mouse_event(b, 0, 0, 0, 0)
                 time.sleep(0.05)
         self._con(mods, hacer)
+        self.ultimo_clic = time.time()
         time.sleep(0.4)
 
     def rueda(self, x, y, hacia, n):

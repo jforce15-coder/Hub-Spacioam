@@ -272,7 +272,8 @@ def preguntar_si_sigue(enviar, tid):
         if antes[1] and time.time() - antes[0] >= 10:
             antes[0] = time.time()
             try:
-                antes[1] = enviar("sigue", {"id": tid}).get("sigue") is not False
+                r = enviar("sigue", {"id": tid})
+                antes[1] = r.get("ok") is True and r.get("sigue") is True      # cualquier otra respuesta es no
             except SinRed:
                 pass
         return antes[1]

@@ -12,6 +12,7 @@ La Mac tenía kit, puente y cola (085), pero ninguna pantalla ni herramienta le 
   el canal «hub»; ni la voz, ni WhatsApp, ni un issue. Aparece solo con la cola encendida y un equipo que preguntó hace menos de 2 min.
 - **Plan primero, siempre.** «plan» crea una tarea «prueba»: el equipo mira y dice qué haría. «hazlo» lo decide el código, no el modelo: el
   mensaje de Juan tiene que ser un sí y lo último que dijo Alma, la pregunta de ese plan. Corre el mismo texto, en el mismo equipo, una vez.
+  Hay un solo plan vivo: pedir otro reemplaza al anterior.
 - **La misma cola y el mismo puente.** Windows usa `alma-puente.py` tal cual y solo cambia la llave, las carpetas y las manos. Su llave es
   otra (`ESCRITORIO_LLAVE_WIN`): el Hub sabe qué equipo es por la llave, no por lo que el equipo diga.
 - **«sigue»**: a mitad de una tarea el equipo pregunta cada 10 s si sigue. «Para» en el chat o apagar la cola la detiene; también en la Mac.
@@ -30,7 +31,7 @@ correo le quieran hacer creer a la mitad. Son dos cosas distintas y hacen falta 
 
 ## Riesgos que se aceptan
 - Las fotos de la pantalla van a Claude (Anthropic) mientras dura la tarea. El instalador y el README lo dicen.
-- Las reglas leen nombres de botones: uno con un nombre engañoso pasa, y una dirección web puede llevar un dato de la pantalla. Por eso la sesión no se deja sola con cosas delicadas abiertas.
+- Las reglas ayudan, no reemplazan a la persona: la computadora no se deja sola con cosas delicadas abiertas.
 - En la Mac, el sí de cada paso lo pide Freefall con sus propias reglas, no estas.
 
 ## Lo que no se toca

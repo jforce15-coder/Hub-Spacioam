@@ -216,12 +216,12 @@ function rdisOperar_(q, op, o) {
   try {
     c.put('rdis_lat_' + q.id, JSON.stringify(estado), 21600);
     /* El estado del Puente de escritorio (escEstado_, 085) sigue viendo a la Mac viva cuando habla por la Red. */
-    c.put(ESC_LATIDO_CACHE_, JSON.stringify({ mac: 'red:' + q.id + ' · ' + q.nombre, t: estado.t, version: estado.version }), 21600);
+    if (q.etapa === 'propios') c.put(ESC_LATIDO_CACHE_, JSON.stringify({ mac: 'red:' + q.id + ' · ' + q.nombre, t: estado.t, version: estado.version }), 21600);
   } catch (e) {}
   var no = rdisPuedeTrabajar_(q, estado, abierto);
   if (!no && !escEncendido_()) no = 'La cola de escritorio está apagada: las tareas además necesitan ' + ESC_ENCENDIDO_PROP_ + ' = 1.';
   if (op === 'latido') return { ok: true, trabaja: !no, por_que: no, etapa_abierta: abierto };
-  if (op === 'tomar') { if (no) return { ok: true, tarea: null, por_que: no, espera: 300 }; return escTomar_('red:' + q.id); }
+  if (op === 'tomar') { if (no) return { ok: true, tarea: null, por_que: no, espera: 300 }; return escTomar_('red:' + q.id, q.etapa !== 'propios'); }   // lo pedido en el chat de Juan, solo a sus equipos (Decisión 214)
   if (op === 'entregar') return escEntregar_('red:' + q.id, o);
   if (op === 'sigue') return no ? { ok: true, sigue: false } : escSigue_('red:' + q.id, o.id);
   /* Las consultas de texto para el modelo de la Mac: las mismas reglas de quién trabaja (enchufado), sin la cola de escritorio. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */

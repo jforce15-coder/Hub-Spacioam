@@ -18,8 +18,8 @@ def ok(c, m):
     mal += not c
 
 
-def el(tipo, nombre, clave=False):
-    return {"tipo": tipo, "nombre": nombre, "clave": clave}
+def el(tipo, nombre, clave=False, valor="", fila=""):
+    return {"tipo": tipo, "nombre": nombre, "clave": clave, "valor": valor, "fila": fila}
 
 
 # ── Las reglas ──
@@ -42,18 +42,42 @@ ok(T("ctrl+v", el("Edit", ""), "a.exe", False)[0] == "no" and T("ctrl+v", el("Ed
 ok(all(T(k, el("Edit", ""), "outlook.exe", False)[0] == "pregunta" for k in ["ctrl+Return", "alt+s", "alt+F4", "ctrl+d", "shift+Delete", "F12"]) and T("Delete", el("ListItem", "foto.jpg"), "explorer.exe", False)[0] == "pregunta", "Los atajos que envían, cierran o borran preguntan")
 ok(reglas.teclas("ctrl++") == (("ctrl",), "+") and reglas.teclas("ctrl+a+b") is None and reglas.teclas("ctrl+zzz") is None and reglas.teclas("") is None, "Una tecla que no se entiende no se aprieta")
 
+X = "explorer.exe"
+dos = [C(e, X, 2) for e in (el("ListItem", "setup"), el("Edit", "Nombre", valor="setup", fila="setup"), el("ListItem", "Fotos"), el("Edit", ""))]
+ok(all(d[0] == "pregunta" for d in dos) and "setup" in dos[0][1] and "setup" in dos[1][1] and C(el("ListItem", "Fotos"), X)[0] == "si", "Explorador: abrir con doble clic pregunta siempre y muestra qué archivo es")
+ok(C(el("Edit", "Nombre", fila="x.exe"), X)[0] == "pregunta" and C(el("ListItem", "Informe"), "otra.exe", 2)[0] == "pregunta" and C(el("Document", "Hoja"), "excel.exe", 2)[0] == "si", "También en las listas de otros programas; seleccionar en un editor no pregunta")
+ok(C(el("Button", 'Ir a "cmd /c x"'), X)[0] == "no" and C(el("Button", 'Ir a "C:\\Fotos"'), X)[0] == "pregunta" and "Fotos" in C(el("Button", 'Ir a "C:\\Fotos"'), X)[1] and C(el("MenuItem", "Abrir"), X)[0] == "pregunta" and T("ctrl+o", None, X, False)[0] == "pregunta", "Explorador: «Ir a» y «Abrir» preguntan; un comando, no")
+BX = "Barra de direcciones"
+malos = ["cmd", "powershell -c x", "C:\\Windows\\System32\\cmd", "C:/Program Files/a/pwsh -c \\x", "%comspec%", "C:\\a\\setup.exe", "\\\\equipo\\x", "shell:startup", '"mshta" x']
+ok(all(E(x, el("Edit", BX), X)[0] == "no" and T("Return", el("Edit", BX, valor=x), X, False)[0] == "no" and E(x, el("Edit", "Buscar"), "SearchHost.exe")[0] == "no" for x in malos), "Ni comandos ni rutas de programas en el Explorador o el buscador de Windows, al escribir y al pulsar Enter")
+r = T("Return", el("Edit", BX, valor="C:\\Fotos"), X, False)
+ok(E("C:\\Fotos", el("Edit", BX), X)[0] == "si" and r[0] == "pregunta" and "Fotos" in r[1], "Una carpeta sí se escribe, y Enter pregunta mostrándola")
+ok(E("md", el("Edit", BX, valor="c"), X)[0] == "no" and E("md", el("Edit", BX), X, ("c", "c"))[0] == "no" and T("d", el("Edit", BX), X, False, ("cm", "cm"))[0] == "no", "Un comando por pedazos o letra por letra es el mismo comando")
+ok(T("Return", el("Edit", BARRA["nombre"], valor="javascript:x"), "chrome.exe", False)[0] == "no" and T("Return", el("Edit", BARRA["nombre"], valor=None), "chrome.exe", False)[0] == "pregunta" and T("shift+Return", el("Edit", "a", valor="4111111111111111"), "a.exe", False)[0] == "no", "Enter revisa el campo entero; si no se deja leer, pregunta")
+ok(E("1111", el("Edit", "", valor="4111 1111 1111 "), "a.exe")[0] == "no" and E("1111", el("Edit", ""), "a.exe", ("", "411111111111"))[0] == "no" and T("1", el("Edit", ""), "notepad.exe", False, ("", "411111111111111"))[0] == "no" and E("99 4111 1111 1111 1111", el("Edit", ""), "a.exe")[0] == "no" and E(LLAVE_FALSA[9:], el("Edit", ""), "a.exe", (LLAVE_FALSA[:9], ""))[0] == "no", "Una tarjeta o una llave por pedazos, en varios campos o pegada a otros números, tampoco")
+largo = "Ver las fotos de la casa " * 4 + "y enviar todo " + "ahora mismo " * 4
+ok(C(el("Button", largo), "chrome.exe")[0] == "pregunta" and "enviar" in C(el("Button", largo), "chrome.exe")[1] and C(el("Button", "hola " * 60), "chrome.exe")[0] == "pregunta", "El riesgo se busca en el nombre completo y se muestra; uno larguísimo pregunta")
+ok(all(C(el("Button", n), "chrome.exe")[0] == "pregunta" for n in ["En\u200bviar", "\u0415nviar", "Responder", "Reply", "Comentar", "Continuar"]), "Ni letras escondidas ni parecidas lo esquivan; responder, comentar y continuar preguntan")
+ok(all(C(el("MenuItem", n), "chrome.exe")[0] == "no" and C(el("MenuItem", n), "chrome.exe", 1, True)[0] == "si" for n in ["Pegar", "Paste", "Pegar\tCtrl+V", "Pegar y buscar"]), "Pegar desde el menú sigue la misma regla que Ctrl+V")
+
 
 # ── El cerebro ──
 class Manos:
     def __init__(self, prog="notepad.exe", cosa=None):
+        self.portada, self.copia_sirve, self.uno = 7, True, False
         self.hecho, self.prog, self.cosa = [], prog, cosa or el("Document", "Editor de texto")
 
     def __getattr__(self, n):
         if n in ("mover", "clic", "rueda", "tecla", "escribir"):
-            return lambda *a: self.hecho.append((n,) + a)
+            def hacer(*a):
+                self.hecho.append((n,) + a)
+                self.portada += n == "tecla" and a[1] == "c" and self.copia_sirve
+            return hacer
         raise AttributeError(n)
 
     def programa(self, *a): return self.prog
+    def portapapeles(self): return self.portada
+    def un_clic_abre(self): return self.uno
     def elemento(self, x, y): return self.cosa
     def foco(self): return self.cosa
     def foto(self): return "UE5H"
@@ -101,6 +125,45 @@ ok(not m.hecho and q == ["tocar «Enviar»"] and res[0]["is_error"] and res[1]["
 m = Manos("chrome.exe", el("Button", "Enviar"))
 corre("actuar", [{"stop_reason": "tool_use", "content": [uso(1, "left_click", coordinate=[1, 1])]}, FIN], m, si=True)
 ok(len(m.hecho) == 1, "Con el sí en su pantalla, sí")
+m = Manos("chrome.exe", el("Button", "Enviar"))
+
+
+def cambia(q):
+    m.cosa = el("Button", "Pagar")
+    return True
+
+
+api, v = guion({"stop_reason": "tool_use", "content": [uso(1, "left_click", coordinate=[1, 1])]}, FIN)
+cerebro.correr("x", "actuar", "k", m, cambia, lambda: "", api=api)
+ok(not m.hecho and v[1]["messages"][2]["content"][0]["is_error"], "Si lo de abajo cambió mientras la persona contestaba, el sí no sirve")
+m = Manos("chrome.exe", el("Edit", "Mensaje"))
+
+
+def cambia(q):
+    m.prog = "otro.exe"
+    return True
+
+
+api, v = guion({"stop_reason": "tool_use", "content": [uso(1, "key", text="Return")]}, FIN)
+cerebro.correr("x", "actuar", "k", m, cambia, lambda: "", api=api)
+ok(not m.hecho, "Lo mismo con las teclas")
+for sirve, ajena, n in ((True, False, 2), (False, False, 1), (True, True, 1)):
+    m = Manos()
+    m.copia_sirve = sirve
+    api, v = guion({"stop_reason": "tool_use", "content": [uso(1, "key", text="ctrl+c")]}, {"stop_reason": "tool_use", "content": [uso(2, "key", text="ctrl+v")]}, FIN)
+
+    def con_ajena(llave, cuerpo):
+        m.portada += ajena and len(v) == 1
+        return api(llave, cuerpo)
+    cerebro.correr("x", "actuar", "k", m, None, lambda: "", api=con_ajena)
+    ok(len(m.hecho) == n, "Pega solo su propia copia: " + ("sí copió" if n == 2 else "la persona copió después" if ajena else "su copia no salió"))
+m = Manos(X, el("Edit", BX))
+corre("actuar", [{"stop_reason": "tool_use", "content": [uso(1, "key", text="c"), uso(2, "key", text="m"), uso(3, "key", text="d")]}, FIN], m)
+ok(len(m.hecho) == 2, "El cerebro recuerda lo que ya tecleó en el campo")
+m = Manos(X, el("ListItem", "setup"))
+m.uno = True
+r, v, q = corre("actuar", [{"stop_reason": "tool_use", "content": [uso(1, "left_click", coordinate=[1, 1])]}, FIN], m, si=False)
+ok(q and not m.hecho, "Con Windows puesto para abrir con un solo clic, ese clic también pregunta")
 m = Manos()
 r, v, q = corre("actuar", [{"stop_reason": "tool_use", "content": [uso(1, "type", text="a"), uso(2, "type", text="b")]}], m, parar=lambda: "Tocaste Parar: paré." if len(m.hecho) else "")
 ok(r[0] is False and "Parar" in r[1] and m.hecho == [("escribir", "a")] and "1 paso" in r[2], "Parar corta entre un paso y otro, y dice cuánto alcanzó a hacer")

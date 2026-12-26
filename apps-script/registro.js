@@ -44,7 +44,6 @@ var REG_ESFERA_K_ = { 'Propósito': 'proposito', Relaciones: 'relaciones', Finan
 var REG_ESTADOS_ = ['en trabajo', 'espera a Juan', 'por probar', 'espera a Claudio', 'espera externa', 'bloqueado', 'en pausa', 'listo', 'unido', 'cerrado', 'archivado'];
 var REG_FIN_ = ['unido', 'cerrado', 'archivado'];
 /* Los tipos de tarjeta (regTipo_): los tres primeros son lo que espera a Juan; probar va en su propia cuenta. */
-var REG_TIPOS_ = ['decidir', 'revisar', 'desbloquear', 'probar', 'informativo', 'en marcha', 'hecho'];
 var REG_TIPOS_JUAN_ = ['decidir', 'revisar', 'desbloquear'];
 var REG_VENCE_DIAS_ = 14;   // sin movimiento en 14 días y sin pregunta: se propone archivar (nunca solo)
 var REG_SI_SUELTO_ = /^(si|no|ok|okay|dale|va|listo|claro|perfecto|de acuerdo)$/;

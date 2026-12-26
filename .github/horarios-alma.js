@@ -121,6 +121,36 @@ const HOY = { resId: 'res-1', huesped: 'Huésped', propiedad: 'Z10 - Prueba - 10
   const r = ctx.horarioCuidar_(Object.assign({ texto: '¿Podemos llegar a las 10?' }, HOY), 'Lo consulto con el equipo y te escribimos.');
   ok(r.cambio && r.texto.indexOf(ctx.horarioEarlyHoyTexto_('es')) >= 0 && !/consulto con el equipo/.test(r.texto) && llamadas.dec.length === 0 && llamadas.hoy.length === 1, '7 · red de seguridad: llegada hoy sin choque queda con la confirmación fija, sin decisión');
 }
+/* 8. Qué día y a qué hora (frases y fechas de ejemplo) */
+{ const { ctx, llamadas } = caja(SALIDA), R = { resId: 'res-1', propiedad: 'Z10 - Prueba - 101', checkin: '2026-11-10', checkout: '2026-11-13', codigo: 'HMPRUEBA', idioma: 'es', hoy: '2026-11-10', turnoAt: '2026-11-10T16:00:00Z' };
+  ctx.CALENDARIO_DIAS_ = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']; ctx.CFG = { TZ: 'America/Guatemala' };
+  ctx.Utilities = { formatDate: (d, tz, f) => new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: /HH/.test(f) ? 'short' : undefined }).format(d) };
+  const M = 'Claro que sí, pueden entrar a las 9:00. Te esperamos.', c = (texto, o) => ctx.horarioCuidar_(Object.assign({}, R, { texto }, o), M);
+  const suelta = ['¿Por qué no puedo entrar temprano el día de mañana?', '¿Podemos llegar temprano mañana?', 'Can we check in early tomorrow morning?'];
+  ok(!c(suelta[0]).cambio && !c(suelta[1]).cambio && !c(suelta[2]).cambio && ctx.horarioAtender_(Object.assign({}, R, { texto: suelta[0] })) === null, '8 · llega un día después de su check-in: el apartamento ya es suyo, no se le niega entrar temprano');
+  const frena = ['¿Podemos entrar temprano?', '¿Podemos entrar temprano, ya que mañana salimos a Antigua?', '¿Podemos entrar temprano mañana salimos a Antigua', 'Can we do early check in since we leave tomorrow?', 'Can we check in early? We need to arrive before our tour tomorrow',
+    '¿Podemos entrar temprano? Mañana vamos al centro.', '¿Podemos entrar temprano? Mañana trabajo mientras mi esposa pasea.', '¿Podemos entrar temprano hoy? Mañana llega mi hermana.', '¿Podemos entrar temprano hoy o mañana?', '¿Podemos entrar temprano? Mi hermano quiere llegar mañana.',
+    '¿Podemos entrar temprano? Por las mañanas hay tráfico y queremos entrar antes', '¿Podemos entrar temprano, a las 9 de la mañana?', '¿Podemos entrar temprano? Pasado mañana entregamos el carro.', '[HUÉSPED · 2026-12-30 10:00] ¿Podemos entrar temprano hoy?', '¿Podemos entrar temprano en nuestra próxima reserva, llegar mañana?',
+    '¿Podemos pasar antes de las 3? Mi hermano va a llegar mañana.', '¿Se puede tener acceso temprano? Julio va a llegar mañana.', '¿La entrada puede ser antes de las 3? Mi mamá quiere llegar mañana.'].filter(x => !c(x).cambio);
+  ok(!frena.length, '8 · un «mañana» que no es del ingreso no suelta la red' + (frena.length ? ': ' + frena.join(' | ') : ''));
+  ok(c(suelta[0], { turnoAt: '2026-11-10T05:58:00Z' }).cambio && c(suelta[0], { turnoAt: '' }).cambio && c(suelta[0], { consulta: true }).cambio, '8 · escrito antes de medianoche, sin fecha o en una consulta: la red se queda');
+  ok(!c('¿Podemos llegar a las 10?', { turnoAt: '2026-11-11T16:00:00Z' }).cambio && c('¿Podemos entrar temprano en nuestra próxima reserva?', { turnoAt: '2026-11-11T16:00:00Z' }).cambio && c('¿Podemos entrar temprano?', { turnoAt: '2026-11-15T16:00:00Z' }).cambio, '8 · con la estadía empezada no hay ingreso temprano; otra reserva u otra fecha, sí se revisa');
+  const t = x => { const p = ctx.horarioPedido_(x); return p ? p.tipo + (p.duda ? '?' : '') : null; }, mal = (l, q) => l.filter(x => t(x) !== q);
+  const no = mal(['We land at 6:40 pm and will arrive around 8-8:30 pm', 'Llegaremos a las 8 pm', '¿Podemos llegar a las 9 de la noche?', 'Llegaremos tipo 10 p.m.', 'Llegaremos a las 12 de la noche', 'We arrive tonight around 9', '¿Podemos llegar esta noche a las 10?'], null);
+  const si = mal(['¿Podemos llegar a las 9 am?', '¿Podemos llegar a las 10 de la mañana?', 'Can we arrive at 11?', 'Llegaremos a la 1', 'We arrive at 12 pm', '¿Podemos llegar a las 10? Esta noche viajamos en bus.', 'Can we arrive at 11-1pm?', '¿Podemos llegar a las 11 - 12 pm?', 'My wife will arrive at 9 pm, can I arrive at 10?'], 'temprano');
+  const du = mal(['Our flight arrives around 6:40 so we will be there around 8-8:30', 'Buenos días, vamos a llegar a las 10, gracias', 'Hi, we will arrive at 10, thanks'], 'temprano?');
+  ok(!no.length && !si.length && !du.length, '8 · de noche no es temprano, en la mañana sí, y sin decirlo queda en duda' + [...no, ...si, ...du].map(x => ' | ' + x + ' → ' + t(x)).join(''));
+  const D = 'Buenos días, vamos a llegar a las 10, gracias', hilo = { hiloTexto: '[HUÉSPED · 2026-11-10 08:00] ' + D };
+  ok(c(D).cambio && /mañana o de la noche/.test(c(D).texto) && !/entrar a las 9|otro huésped/.test(c(D).texto) && /mañana o de la noche/.test(ctx.horarioAtender_(Object.assign({}, R, { texto: D })).texto) && !llamadas.dec.length, '8 · hora dudosa: ni promete ni niega, pregunta, y no molesta al equipo');
+  const sigue = ['Buenas tardes, ¿entonces nos esperan?', 'Buenas noches, ¿todo bien con eso?', 'Good evening, is that ok?', '¿Y podemos ir a la piscina a las 5 pm?', 'No de la noche, temprano'].filter(x => !c(x, hilo).cambio);
+  ok(!sigue.length && c('Y mi hermana va a llegar mañana, ¿está bien?', { hiloTexto: '[HUÉSPED · 2026-11-10 08:00] ¿Podemos entrar temprano?' }).cambio, '8 · un saludo, otra hora u otra persona no apagan la red que viene del hilo' + sigue.map(x => ' | ' + x).join(''));
+  ok(c('¿Podemos entrar temprano en nuestra siguiente reserva?', { turnoAt: '2026-11-11T16:00:00Z' }).cambio && t('Queremos llegar, viajamos esta noche, a las 9 am') === 'temprano' && !c('A las 10 pm, gracias', hilo).cambio, '8 · otra reserva se revisa; «am» manda sobre «esta noche»; «10 pm» aclara');
+  ok(!c('De la noche', hilo).cambio && /otro huésped/.test(c('De la mañana', hilo).texto) && !c('¿Hay parqueo?', hilo).texto.includes('entrar a las 9'), '8 · cuando la aclara: de noche sigue, de la mañana vuelve la regla');
+  ok(ctx.diaSemana_('2026-12-25') === '2026-12-25 (viernes)' && ctx.diaSemana_('') === '' && ctx.diaSemana_('x') === 'x', '8 · la fecha lleva su día de la semana; vacía o rara, queda igual');
+  ok(ctx.hiloFecha_({ created: '2026-12-26T02:58:14Z' }) === ' · 2026-12-25 20:58' && ctx.hiloFecha_({}) === '', '8 · cada mensaje del hilo lleva su fecha de Guatemala');
+  const COD8 = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
+  ok((COD8.match(/hiloFecha_\(m\)/g) || []).length === 2 && (COD8.match(/FECHAS_REGLA_/g) || []).length === 2 && (COD8.match(/diaSemana_\(ctx\.hoy\)/g) || []).length === 3 && /'HOY \(Guatemala\): ' \+ diaSemana_\(Utilities/.test(COD8) && /turnoAt: turno\.length \? turno\[0\]\.created/.test(COD8), '8 · quien clasifica, escribe, revisa y contesta consultas recibe el día');
+}
 /* 6. Los caminos que responden a huéspedes pasan por aquí */
 { const COD = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
   const inq = (COD.match(/function inquiryResponder_\([\s\S]*?\n\}/) || [''])[0];

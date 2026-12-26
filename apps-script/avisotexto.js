@@ -13,7 +13,6 @@
    Nunca teléfonos, correos ni códigos (avisoSinDatos_); nunca «Claudio» ni lo interno («PR», «secretaria»): el resultado,
    ya hecho. Las que escribe la IA (Pendientes, temas por retomar) siguen la misma regla en su prompt. Check con dobles:
    .github/avisos-humanos.js. */
-var AVISO_ENTRADA_MAX_ = 120;
 /* Quita lo que no puede ir en una notificación: correos, teléfonos, números largos (códigos de acceso, PIN, tarjetas) y
    llaves. Los enlaces se quedan: la app los quita al decirlo y en el texto sirven (el enlace de un cambio por unir). */
 function avisoSinDatos_(s) {

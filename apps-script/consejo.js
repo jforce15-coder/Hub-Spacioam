@@ -61,7 +61,6 @@ var CONSEJO_TOKENS_MIEMBRO_ = 450, CONSEJO_TOKENS_PRESIDENCIA_ = 900;
 var CONSEJO_TEXTO_MAX_ = 3000, CONSEJO_PEDIDO_MAX_ = 600, CONSEJO_SALIDA_MAX_ = 1200;
 var CONSEJO_TOPE_REVISION_USD_ = 0.1, CONSEJO_TOPE_DIA_USD_ = 1.5;
 var CONSEJO_DIA_PROP_ = 'CONSEJO_DIA', CONSEJO_TOPE_PROP_ = 'CONSEJO_TOPE_DIA', CONSEJO_APAGADO_PROP_ = 'CONSEJO';
-var CONSEJO_GRAVEDADES_ = ['CRÍTICO', 'ALTO', 'MEDIO', 'BAJO'];
 /* Un tic de Los 4 puede cerrar varios pedidos: como mucho CONSEJO_POR_EJECUCION_ revisiones por ejecución, para no pasar
    los 6 min de Apps Script (las demás salen como estaban y la línea lo dice). */
 var CONSEJO_POR_EJECUCION_ = 3, CONSEJO_EJECUCION_N_ = 0;

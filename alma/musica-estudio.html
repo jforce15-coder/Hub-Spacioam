@@ -91,6 +91,8 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .perilla i { position: absolute; left: 50%; top: 4px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--ambar); transform-origin: 1px 16px; }
 .interruptor { position: relative; width: 34px; height: 20px; border-radius: 10px; background: #0A0A09; box-shadow: inset 0 1px 3px #000, 0 0 0 1px rgba(255,255,255,.06); flex: none; }
 .interruptor::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5A5753, #2A2826); box-shadow: 0 1px 2px #000; transition: transform .15s; }
+/* La zona del dedo crece a 44 × 44 sin cambiar el dibujo de 34 × 20 (bots, Hub #1856: «Botones muy chicos»). */
+.interruptor::before { content: ""; position: absolute; inset: -12px -5px; }
 .interruptor[aria-checked="true"]::after { transform: translateX(14px); background: radial-gradient(circle at 40% 35%, #FFD08A, var(--ambar)); }
 .lcd { font: 600 12px/1 var(--mono); color: var(--ambar); background: #0A0907; border-radius: 6px; padding: 5px 7px; box-shadow: inset 0 1px 3px #000; letter-spacing: .04em; white-space: nowrap; }
 
@@ -299,6 +301,9 @@ html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { disp
 /* En el teléfono más angosto (iPhone SE, 320 px) la tapa no cabe antes de la roca y ★ Favoritos quedaba debajo de ella
    (Hub #1653): sin el nombre «Jam Studio», como en el teléfono de lado. */
 @media (max-width: 440px) { .est.vert.tel .tapa .titulo { display: none; } }   /* la casita y ‹ usan su lugar; Tu perfil también se abre desde ★ */
+/* Aun sin el nombre, en el iPhone SE la ★ seguía debajo de la roca (bots, Hub #1856): ahí se esconden − y +, y el tempo
+   se cambia arrastrando el número (deja presionado y arrastra), como ya dice su etiqueta. La ★ queda antes de la roca. */
+@media (max-width: 360px) { .est.vert.tel .tapa { gap: 4px; } .est.vert.tel .tempo .tecla { display: none; } }
 .est.vert.tel .titulo { font-size: 17px; line-height: .95; }
 /* «Jam Studio» en dos renglones en el teléfono de pie: ocupa menos ancho que el «Estudio» de antes y deja su lugar a Alma */
 .est.vert.tel .titulo .t2 { display: block; }

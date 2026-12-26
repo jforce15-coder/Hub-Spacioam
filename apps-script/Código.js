@@ -4550,13 +4550,13 @@ function hitoResuelta_(resId) {
   return u && u.estado === 'resuelta' ? u.ts_ms : 0;
 }
 /* Reserva sin confirmar: solo zona, edificio y piso. Nada de apartamento, códigos ni WiFi. */
-/* Lo que no sale sin reserva confirmada: el número de apartamento o unidad y la clave del WiFi (el piso sí). */
+/* Lo que no sale sin reserva confirmada: el número de apartamento o unidad y las claves del WiFi, tengan números o no (el piso sí). */
 function tokensPrivados_(propiedad, info, apartamento) {
   const unidad = String(propiedad || '').split(/\s+[-–·|]\s+/).map(x => x.trim()).filter(Boolean).slice(2).join(' ');
   info = String(info || ''); const piso = ((info.match(/^Piso: (.+)$/m) || [])[1] || '').trim();
   const uFicha = ((info.match(/^Apartamento \/ unidad: (.+)$/m) || [])[1] || '').trim();
-  const wifi = (info.match(/clave "([^"]+)"/) || [])[1] || '';
-  return [unidad, uFicha, wifi, apartamento].concat(unidad.split(/\s+/)).map(x => String(x || '').trim()).filter(x => x && x.length >= 2 && /\d/.test(x) && x !== piso).filter((v, i, a) => a.indexOf(v) === i);
+  const wifi = [...info.matchAll(/clave "([^"]{5,})"/g)].map(m => m[1]);
+  return [unidad, uFicha, ...wifi, apartamento].concat(unidad.split(/\s+/)).map(x => String(x || '').trim()).filter(x => x && (wifi.includes(x) || x.length >= 2 && /\d/.test(x) && x !== piso)).filter((v, i, a) => a.indexOf(v) === i);
 }
 /* La respuesta a una consulta sin las líneas que traen un dato privado. */
 function inqSinPrivado_(propiedad, ficha, texto) {

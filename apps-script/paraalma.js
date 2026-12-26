@@ -183,7 +183,7 @@ function paraAlmaSinEnvios_(resp, hechas) {
 }
 /* Los nombres que dejan las acciones del turno (destinatarios, huéspedes): se tapan en todo el comentario. */
 function paraAlmaNombresDe_(hechas) {
-  var l = []; (hechas || []).forEach(function (h) { if (h) { if (h.nombre) l.push(String(h.nombre)); if (h.huesped) l.push(String(h.huesped)); } }); return l;
+  var l = []; (hechas || []).forEach(function (h) { if (h) { if (h.nombre) l.push(String(h.nombre)); if (h.huesped) l.push(String(h.huesped)); if (Array.isArray(h.nombres)) h.nombres.forEach(function (x) { if (x) l.push(String(x)); }); } }); return l;
 }
 
 /* El JSON del cuerpo: un bloque ```json …``` o el cuerpo entero. Devuelve { ok, instruccion, responder_a, hasta } o { ok: false, error }. */

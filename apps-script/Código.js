@@ -6445,8 +6445,14 @@ function opEjecutar_(adm, acciones, cfg, props) {
       } else if (t === 'epi') {
         const prop = opMatch_(a.propiedad, props), fecha = ymd(a.fecha);
         if (!prop || !fecha) { out.push({ tipo: 'epi', resumen: 'Agendar en Epi', error: !prop ? 'propiedad no reconocida' : 'falta la fecha' }); return; }
-        const v = a.tecnico ? cfg.vendors.find(x => opMatch_(a.tecnico, [vendNombre_(x)])) : null;
+        const quienes = a.tecnico ? epiPersonas_(a.tecnico, cfg.vendors) : [], v = quienes.length === 1 ? quienes[0] : null;   // dos con ese nombre: ninguno, no el primero (epiajustes.js)
         const trab = opMatch_(a.trabajo, ['Limpieza Profunda', 'Limpieza', 'Mantenimiento', 'Supervisión']) || 'Mantenimiento';
+        if (a.tecnico) {   // ya existe ese trabajo ese día: cambia de persona, no se crea otro (epiajustes.js)
+          let ps; try { ps = epiPasarTrabajo_({ propiedad: prop, fecha: fecha, trabajo: trab, tecnico: a.tecnico, por: adm.nombre }); } catch (e) { ps = { ok: false, error: String(e.message || e) }; }
+          if (!ps && !v) ps = { ok: false, nombres: quienes.map(vendNombre_).concat(s_(a.tecnico)), error: 'No agendé nada: ' + (quienes.length ? 'hay más de una persona con ese nombre (' + quienes.map(vendNombre_).join(', ') + '); di cuál.' : 'no encontré a esa persona en el equipo de Epi.') };
+          if (ps && !ps.ok) { out.push({ tipo: 'epi', resumen: 'Cambiar de persona en Epi', nombres: ps.nombres, error: ps.error }); return; }
+          if (ps) { out.push({ tipo: 'epi', id: ps.id, nombres: ps.nombres, resumen: ps.igual ? prop + ' · ' + fecha + ' · ya la tenía ' + ps.a + ' (sin cambios)' : trab + ' · ' + prop + ' · ' + fecha + ' ' + ps.hora + ' · pasó de ' + (ps.de || 'sin asignar') + ' a ' + ps.a + ((ps.avisados || []).length ? ' · correo de Epi a ' + ps.avisados.join(' y ') : '') }); return; }
+        }
         const o = { id: 'alma_op_' + Date.now() + out.length, fecha: fecha, hora: /^\d{1,2}:\d{2}$/.test(String(a.hora || '')) ? a.hora : '10:00', propiedad: prop, vendorId: v ? String(v.id || '') : '', vendorEmail: v ? String(v.email || '') : '', vendorRaw: v ? vendNombre_(v) : '',
           tipo: trab, codigoAcceso: '', notas: ('ALMA · ' + adm.nombre + (a.notas ? ' · ' + s_(a.notas) : '')).slice(0, 300), origen: 'manual', estado: 'pendiente', motivo: '' };
         schedules = schedules.concat([o]); cambS = true; out.push({ tipo: 'epi', id: o.id, resumen: trab + ' · ' + prop + ' · ' + fecha + ' ' + o.hora + (o.vendorRaw ? ' · ' + o.vendorRaw : '') });

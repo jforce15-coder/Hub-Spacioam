@@ -34,6 +34,13 @@ function epiCodigoPermanente_(p) {
   var g = ((lee().codigos || {}).__cfg || {})[pedida];
   return g && g.mode === 'permanent' && g.permCode === cod ? { ok: true, propiedad: prop[0], permanentes: Object.keys(cfg).length } : { ok: false, error: 'Epi no guardó el código.' };
 }
+/* Las personas que calzan con ese nombre: el nombre exacto o, si no, todas las que tengan esas palabras. Quien llama exige una sola:
+   «Mora» con dos Mora no elige a nadie (opMatch_ tomaba la primera). */
+function epiPersonas_(texto, vendors) {
+  var t = cdNorm_(texto), ps = t.split(' '), nom = function (v) { return cdNorm_(vendNombre_(v)); }; if (!t) return [];
+  var igual = vendors.filter(function (v) { return nom(v) === t; });
+  return igual.length ? igual : vendors.filter(function (v) { var s = nom(v).split(' '); return ps.every(function (x) { return s.indexOf(x) >= 0; }); });
+}
 /* null = ese día no hay un trabajo así en esa propiedad: quien llama agenda uno nuevo. Los campos son los mismos que escribe
    Epi al cubrir una ausencia (aplicarAusenciaHoy de app.jsx), y el aviso es su mismo correo «programacionCambio», a los dos. */
 function epiPasarTrabajo_(p) {
@@ -43,9 +50,10 @@ function epiPasarTrabajo_(p) {
   var c = epiCfg_(), l = c.schedules, son = l.filter(function (x) { return vivo(x) && cdNorm_(x.propiedad) === prop && clase(String(x.tipo || '')) === clase(pide); });
   if (!prop || !fecha || !son.length) return null;
   if (son.length > 1) return { ok: false, error: 'Hay más de un trabajo así ese día en esa propiedad; se cambia desde Epi.' };
-  var quien = opMatch_(p.tecnico, c.vendors.map(nom)), nuevo = c.vendors.filter(function (v) { return quien && nom(v) === quien; }), t = son[0], correo = min(nuevo[0] && nuevo[0].email);
-  if (nuevo.length !== 1 || !correo) return { ok: false, error: 'Ese trabajo ya existe, y no encontré a «' + String(p.tecnico || '') + '» en el equipo de Epi. No cambié nada.' };
+  var nuevo = epiPersonas_(p.tecnico, c.vendors), quien = nuevo.length === 1 ? nom(nuevo[0]) : '', t = son[0], correo = min(nuevo[0] && nuevo[0].email);
+  if (nuevo.length !== 1 || !correo) return { ok: false, nombres: nuevo.map(nom).concat(String(p.tecnico || '')), error: 'Ese trabajo ya existe y no cambié nada: ' + (nuevo.length > 1 ? 'hay más de una persona con ese nombre (' + nuevo.map(nom).join(', ') + '); di cuál.' : 'no encontré a esa persona en el equipo de Epi.') };
   var antes = min(t.vendorEmail), viejo = c.vendors.filter(function (v) { return antes && min(v.email) === antes; })[0], r = { ok: true, id: t.id, propiedad: t.propiedad, fecha: fecha, hora: String(t.hora || '').slice(0, 5), de: viejo ? nom(viejo) : '', a: quien };
+  r.nombres = [r.de, r.a].filter(Boolean);   // paraalma.js los tapa en el issue, que es público
   if (antes === correo) return Object.assign(r, { igual: true });
   var suyos = function (lista, em) { return lista.filter(function (x) { return vivo(x) && min(x.vendorEmail) === em; }); };
   var cambio = { vendorEmail: correo, vendorId: String(nuevo[0].id || ''), vendorRaw: quien, orden: suyos(l, correo).length + 1, motivo: 'pasada de ' + (r.de || 'sin asignar') + ' a ' + quien + ' por ' + (p.por || 'ALMA'), ajustadaPorAdmin: true, reajustada: true, origEmail: t.origEmail || antes };

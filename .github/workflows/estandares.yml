@@ -1513,6 +1513,9 @@ jobs:
         # 18-dic-2026: 4 pedidos del trámite murieron al vencer la hora; Juan: «si yo les mandé algo, deberían quedarse encendidos».
         # Decisión 104 (docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md)
         run: node .github/cuatro-pendiente.js apps-script
+      - name: Los 4 nunca se quedan callados - si ningún aparato abre su página o Google está en su límite, la píldora dice la causa, sale un solo aviso, no se traban y al abrir Alma siguen solos (dobles)
+        # 26-dic-2026: «trabajando» y Juan sin ver que pasara nada; el paso esperaba un aparato y nadie se lo decía.
+        run: node .github/cuatro-nadie.js apps-script
       - name: Find by ALMA, la navegación ideal - una sola regla de sitio seguro (los mismos casos que la app), el Plan del trámite limpio y sin claves, el plan aprobado entra al pedido, cancelar una tarea deja seguir a las demás y la pestaña no abre un sitio no seguro sin el sí de Juan (dobles)
         # 17-dic-2026 (specs/2026-12-17-navegacion-ideal; Decisión 095): Juan quiere decir «tengo que hacer el trámite de la nacionalidad» y ver los pasos antes, oficiales primero y nunca un sitio no seguro sin su sí.
         run: node .github/navegacion-ideal.js apps-script

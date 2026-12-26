@@ -168,6 +168,7 @@ var MENSAJE_ACCION_ = {
   ia_modelo_retirado: [{ texto: 'Ver el aviso', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* La reserva de cupo para huéspedes del cupo de Google en peligro (cupodonde.js). Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
   cupo_huespedes: [{ texto: 'Ver qué gasta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  cuatro_sin_aparato: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   cuatro_necesita: [{ texto: 'Ver y decidir', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_autorizacion: [{ texto: 'Ver el correo', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_respuesta: [{ texto: 'Revisar la respuesta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
@@ -188,7 +189,7 @@ var MENSAJE_ACCION_ = {
 /* claude_pregunta solo sale en la isla con sus opciones de verdad (contexto, decisionpieza.js); sin ellas se lee en
    Notificaciones. claude_fallo es técnico: nunca le pide nada a Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
 var MENSAJE_SOLO_LEER_ = ['claude_pregunta', 'claude_fallo', 'claude_consulta', 'agenda_salir', 'video_fallo', 'vigilancia_paso', 'vigilancia_error', 'vigilancia_vencio',
-  'vuelo_sin_hora', 'vuelo_cancelado', 'vuelo_aterrizo', 'vuelo_fallo', 'voz_uso_80', 'voz_local', 'voz_iphone', 'voz_hibrida_reporte', 'kindle_nuevo'];
+  'vuelo_sin_hora', 'vuelo_cancelado', 'vuelo_aterrizo', 'vuelo_fallo', 'voz_uso_80', 'voz_local', 'voz_iphone', 'voz_hibrida_reporte', 'kindle_nuevo', 'cuatro_pausa'];
 /* El Resumen de la isla (resumenisla.js): una cuarta clase, 'resumen'. No pide algo ni es avance: sale dos veces al día,
    callado, y trae sus propios botones (los pide la página con «resumen_isla»). Va ANTES de 'accion'.
    Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */

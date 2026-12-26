@@ -663,7 +663,7 @@ function iaColaPoner_(adm, pedido, canal, extra) {
       if (dos) { p.setProperty('IA_COLA', JSON.stringify(cola)); return false; }
     }
     if (!cola.some(igual))
-      cola.push({ id: 'ic' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), email: adm.email, pedido: pedido, canal: String(canal || ''), t: Date.now(), vuelve: iaColaVuelve_() || undefined,
+      cola.push({ id: 'ic' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), email: adm.email, pedido: pedido, canal: String(canal || ''), t: Date.now(), vuelve: iaColaVuelve_() || undefined,
         juan: extra.juan === undefined || extra.juan === pedido ? undefined : String(extra.juan), voz: extra.voz === 'cortada' ? 'cortada' : extra.voz ? 1 : undefined, privado: extra.privado ? 1 : undefined, sg: extra.sg || undefined, orb: extra.orb || undefined, dicho: extra.dicho ? String(extra.dicho).slice(0, 700) : undefined });
     var txt = JSON.stringify(cola);
     if (cola.length > IA_COLA_MAX_ || unescape(encodeURIComponent(txt)).length > IA_COLA_BYTES_) { console.error('iaColaPoner_: la cola está llena (' + cola.length + ')'); return false; }   // una propiedad llega a 9 KB

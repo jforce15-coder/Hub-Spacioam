@@ -626,6 +626,13 @@ function sesPideEntrar_(url, elementos) {
   var L = Array.isArray(elementos) ? elementos.map(String) : [];
   return L.some(function (x) { return SES_ENTRAR_CAMPO_.test(x); }) ? 'si' : L.length <= 12 ? 'quizas' : '';
 }
+/* ¿Podría seguir en la entrada? Para soltar la pestaña: mira toda la ruta (contraseña, código, verificación, recuperar). Ante la duda, sí. */
+var SES_ENTRADA_RE_ = /(^|[-_.])(log-?in|log-?on|sign-?in|iniciar|inicio-?sesion|acceder|acceso|ingres|entrar|password|passwd|passkey|contrase|clave|mfa|2fa|two-?(factor|step)|2-?step|dos-?pasos|otp|totp|challenge|checkpoint|captcha|verif|forgot|recover|recuper|reset|codigo|security-?code|sso(?![a-z])|oauth|auth(?!or)|identifier)/i;
+function sesSigueEntrada_(url) {
+  var x = String(url || '').replace(/^https?:\/\//i, ''), ruta = x.split('?')[0] + (x.indexOf('#') >= 0 ? '/' + x.slice(x.indexOf('#') + 1).split('?')[0] : '');
+  try { ruta = decodeURIComponent(ruta); } catch (e) { return true; }
+  return !!sesPideEntrar_(url, []) || /^(auth|login|signin|sso|accounts)\d?\./i.test(x) || ruta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[\/#]/).slice(1).some(function (p) { return SES_ENTRADA_RE_.test(p); });
+}
 /* La página, sin lo que va después de «?» o «#», en huella: para saber si Juan ya salió de la entrada. */
 function sesPagina_(url) { return url ? sesHuella_(String(url).split(/[?#]/)[0].replace(/\/$/, '')) : ''; }
 function sesManoViva_(R, ahora) { return !!(R && R.mano && (ahora || Date.now()) - Number(R.mano) < SES_MANO_S_ * 1000); }
@@ -638,7 +645,7 @@ function sesMano_(s, rol, si, url, ahora) {
   sesHist_(s, rol, sitio ? 'Juan la soltó en ' + sitio : 'Juan soltó la pestaña', ahora, 'juan');
   /* Soltó ya fuera de la entrada (sin saber cuál era, no se supone): es su «Listo». Si sigue en ella (pide el código, otra clave), se le sigue esperando.
      La tarjeta, un pago, un permiso, su llave o un botón solo se dan por hechos con su «Listo». */
-  var listo = !!(z && /^(clave|codigo|captcha)$/.test(z.motivo) && sitio && z.pag && sesPagina_(url) !== z.pag && !sesPideEntrar_(url, []));
+  var listo = !!(z && /^(clave|codigo|captcha)$/.test(z.motivo) && sitio && z.pag && sesPagina_(url) !== z.pag && !sesSigueEntrada_(url));
   if (listo) R.pausa = null;
   return { ok: true, si: false, sitio: sitio, listo: listo };
 }

@@ -18,6 +18,8 @@ se volvía a entregar a los 90 s, y lo que esperaba en la cola salía en cuanto 
 - **Sus palabras se comprueban** (`cuatroLDicho_`). La dirección y los pasos valen solo si quien lanza dice que el texto es de Juan
   (lo escribió en la página o en la esfera) o si están de verdad en su turno del chat, WhatsApp o la llamada: lo que Alma
   escribe se compara con lo que él dijo. Al elegir o seguir en la esfera, el texto lleva palabras de un agente: ninguno de los dos.
+  WhatsApp entrega aparte lo que él escribió o dictó (`cuatroLDeWa_`); lo que no se puede separar no cuenta. Una dirección que él niega no se
+  abre, y una clave nunca queda en sus pasos: se le dice que eso lo escribe él.
   Lo que no se comprueba viaja como contexto y el pedido sigue con su plan.
 - **Sus pasos son el plan.** Con dos o más pasos numerados, el Navegador los sigue tal cual; el Coordinador duerme y despierta cuando
   termina o se traba, y al Buscador no se le reparte. La lista se guarda al lanzar, aparte del contexto: un correo que se sume después no la cambia. Sus palabras viajan completas en el contexto del pedido. Sin pasos, la página se
@@ -38,10 +40,11 @@ Lo único que no depende de pensar es abrir la página que Juan dio. Y recargarl
 - No mandes un paso a una pestaña sin pasar por `sesEntregar_`, ni la Base sin preguntar `sesDeJuan_`.
 - No abras sola una dirección que salió de un correo, una página u otro agente, ni saques los pasos del contexto.
 - Un lugar nuevo que lance pedidos no pasa `opc.juan` salvo que el texto lo haya escrito Juan.
+- `CUATRO_SUYO_TURNO_` solo dice qué texto es de Juan para Los 4: no la uses para el sí a un envío.
 - No vuelvas a cortar los pasos de Juan ni a devolver un pedido por largo.
 - No cuentes una espera desde antes de que Juan suelte la pestaña.
 
 ## Dónde vive
-- `apps-script/cuatrolanzar.js` (cuatroLanzarPedido_, cuatroLDicho_, cuatroLTurnoJuan_, cuatroLDireccion_, cuatroLPasosJuan_, cuatroLGuionPoner_, cuatroLAbrirYa_)
-- `apps-script/sesiones.js` (sesDeJuan_, sesSoloMira_, sesPideEntrar_, sesMano_) · `apps-script/cuatrobase.js` (cuatroBasePestanas_)
+- `apps-script/cuatrolanzar.js` (cuatroLanzarPedido_, cuatroLDicho_, cuatroLTurnoJuan_, cuatroLDeWa_, cuatroLDireccion_, cuatroLPasosJuan_, cuatroLGuionPoner_, cuatroLAbrirYa_)
+- `apps-script/sesiones.js` (sesDeJuan_, sesSoloMira_, sesPideEntrar_, sesSigueEntrada_, sesMano_) · `apps-script/cuatrobase.js` (cuatroBasePestanas_)
 - `.github/cuatro-abre.js`. En la app (alma-app), encender la mano cuando Juan toca o escribe dentro de la página.

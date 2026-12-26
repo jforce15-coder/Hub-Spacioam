@@ -64,7 +64,7 @@ log = logging.getLogger("alma-puente")
 
 def preparar_registro(a_pantalla):
     os.makedirs(LOGS, exist_ok=True)
-    h = logging.handlers.RotatingFileHandler(os.path.join(LOGS, "puente.log"), maxBytes=1_000_000, backupCount=3)
+    h = logging.handlers.RotatingFileHandler(os.path.join(LOGS, "puente.log"), maxBytes=1_000_000, backupCount=3, encoding="utf-8")
     h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     log.addHandler(h)
     if a_pantalla:
@@ -202,8 +202,9 @@ def asegurar_app():
         raise RuntimeError("No pude abrir Freefall.")
 
 
-def correr_tarea(texto, modo, timeout=TAREA_MAX_S):
-    """Corre una tarea en Freefall y espera su final. Devuelve (ok, resumen, salida)."""
+def correr_tarea(texto, modo, timeout=TAREA_MAX_S, sigue=None):
+    """Corre una tarea en Freefall y espera su final. Devuelve (ok, resumen, salida).
+    sigue() -> False si Juan la paró desde el chat de Alma (Decisión 214, docs/decisiones/214-alma-usa-tu-computadora.md)."""
     ff_modo = MODOS.get(modo)
     if not ff_modo:
         return False, "Modo desconocido: solo «prueba» o «actuar».", ""
@@ -220,6 +221,9 @@ def correr_tarea(texto, modo, timeout=TAREA_MAX_S):
             estado = ff.herramienta("freefall_task_status", {"id": tid})
             if estado.get("outcome"):
                 break
+            if sigue and not sigue():
+                ff.herramienta("freefall_stop", {})
+                return False, "La paraste desde Alma.", salida_de(estado)
         else:
             try:
                 ff.herramienta("freefall_stop", {})
@@ -258,6 +262,21 @@ def correr_navegador(cfg, texto, url):
     except ValueError:
         return False, "El navegador terminó sin decir qué vio (código %s)." % p.returncode, ""
     return r.get("ok") is True, str(r.get("resumen", ""))[:300], str(r.get("salida", ""))[:SALIDA_MAX]
+
+
+def preguntar_si_sigue(enviar, tid):
+    """-> sigue(): le pregunta al Hub, como mucho cada 10 s, si la tarea sigue. Sin red, sigue (la tarea tiene su propio límite)."""
+    antes = [time.time(), True]
+
+    def sigue():
+        if antes[1] and time.time() - antes[0] >= 10:
+            antes[0] = time.time()
+            try:
+                antes[1] = enviar("sigue", {"id": tid}).get("sigue") is not False
+            except SinRed:
+                pass
+        return antes[1]
+    return sigue
 
 
 def salida_de(estado):
@@ -398,7 +417,7 @@ def una_vuelta(cfg):
         if tarea.get("modo") == "navegar":      # el Navegador de la casa (Decisión 210): nunca Freefall
             ok, resumen, salida = correr_navegador(cfg, str(tarea.get("texto", "")), str(tarea.get("url", "")))
         else:
-            ok, resumen, salida = correr_tarea(str(tarea.get("texto", "")), str(tarea.get("modo", "")))
+            ok, resumen, salida = correr_tarea(str(tarea.get("texto", "")), str(tarea.get("modo", "")), sigue=preguntar_si_sigue(enviar, tid))
     except Exception as e:      # Freefall cerrado, sin permisos, se cayó: se informa, no se esconde
         ok, resumen, salida = False, "No pude correrla: %s" % str(e)[:300], ""
     log.info("Tarea %s: %s", tid, resumen)

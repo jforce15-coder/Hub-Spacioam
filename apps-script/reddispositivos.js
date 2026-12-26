@@ -223,11 +223,12 @@ function rdisOperar_(q, op, o) {
   if (op === 'latido') return { ok: true, trabaja: !no, por_que: no, etapa_abierta: abierto };
   if (op === 'tomar') { if (no) return { ok: true, tarea: null, por_que: no, espera: 300 }; return escTomar_('red:' + q.id); }
   if (op === 'entregar') return escEntregar_('red:' + q.id, o);
+  if (op === 'sigue') return no ? { ok: true, sigue: false } : escSigue_('red:' + q.id, o.id);
   /* Las consultas de texto para el modelo de la Mac: las mismas reglas de quién trabaja (enchufado), sin la cola de escritorio. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md) */
   var noTx = q.etapa !== 'propios' ? 'Las consultas de texto son solo para equipos propios.' : rdisPuedeTrabajar_(q, estado, abierto);   // nunca a un equipo de otra etapa
   if (op === 'texto_tomar') return noTx ? { ok: true, texto: null, por_que: noTx, espera: 300 } : macTxTomar_('red:' + q.id);
   if (op === 'texto_entregar') return q.etapa !== 'propios' ? { ok: false, error: 'Las consultas de texto son solo para equipos propios.' } : macTxEntregar_('red:' + q.id, o);
-  return { ok: false, error: 'op: latido, tomar, entregar, texto_tomar o texto_entregar' };
+  return { ok: false, error: 'op: latido, tomar, entregar, sigue, texto_tomar o texto_entregar' };
 }
 
 /* Hub (app de Juan): redDispositivos { op: lista | aprobar {id, huella, etapa} | quitar {id} }. Solo el principal. */

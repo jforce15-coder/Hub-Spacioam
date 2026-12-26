@@ -1,0 +1,9 @@
+# Lo que mueve el mouse, escribe y mira la pantalla en Windows. Versiones y huellas SHA-256 fijas (pip --require-hashes, solo wheels).
+# Licencias: pywinauto BSD-3, mss MIT, Pillow MIT-CMU, comtypes MIT, pywin32 PSF, six MIT. Python 3.12 de 64 bits.
+# Para subir de versión: cambia versión y huella en un PR. Decisión 214 (docs/decisiones/214-alma-usa-tu-computadora.md)
+pywinauto==0.6.9 --hash=sha256:5924b3072864a1d730c5546bbeb17cf4063ba518b618dbc5e43c18276c7c9356
+mss==10.2.0 --hash=sha256:e79f428899280e7e64e38365b5bfed683851ebea807eeaeadaf06eb8e0d67197
+pillow==12.1.1 --hash=sha256:21329ec8c96c6e979cd0dfd29406c40c1d52521a90544463057d2aaa937d66a6
+comtypes==1.4.16 --hash=sha256:e18d85179ff12955524c5a8c3bc09cb3c0d890f1da4d7123d14244c7b78f84c8
+pywin32==311 --hash=sha256:b8c095edad5c211ff31c05223658e71bf7116daa0ecf3ad85f3201ea3190d067
+six==1.17.0 --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274

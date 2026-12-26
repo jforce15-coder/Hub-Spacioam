@@ -47,3 +47,5 @@ la Mac no escucha a nadie, solo pregunta; la llave nunca se ve; lo riesgoso pide
 **Ampliada por la Decisión 192** (Peldaño de la Mac): el pack 90 instala Ollama con su modelo y el puente contesta las consultas de la ruta «mac-local».
 
 **Ampliada por la Decisión 164** (Red de dispositivos): la Mac puede hablar con el Hub por la Red de dispositivos (pack 04), firmada y cifrada, con su llave propia.
+
+**Ampliada por la Decisión 214** (Alma usa tu computadora): Juan le pide tareas desde el chat de Alma, con plan antes, y la misma cola atiende una computadora con Windows.

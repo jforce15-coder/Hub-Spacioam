@@ -180,7 +180,7 @@ function claudioLocalApiTurno_(ses, b) {
   literalLlamadaPoner_(conv, '', Date.now(), texto);   // un pedido de este turno lleva su dictado tal cual (literal.js)
   var ficha = c.get('claudiolocal_' + conv);
   if (!ficha) {   // la caché venció (más de 6 h) o se borró: se arma otra vez
-    ficha = claudioFicha_(adm, String(adm.nombre || '').trim().split(/\s+/)[0] || 'Juan', '');
+    ficha = claudioFicha_(adm, String(adm.nombre || '').trim().split(/\s+/)[0] || 'Juan', '') + hiloMemoriaBloque_();
     try { c.put('claudiolocal_' + conv, ficha.slice(0, 90000), 21600); } catch (e) {}
   }
   var out = claudioLocalTurno_(adm, conv, claudioLocalSystem_(ficha), claudioLocalMensajes_(b.historial, texto));

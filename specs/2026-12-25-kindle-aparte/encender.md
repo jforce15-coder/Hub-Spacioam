@@ -1,8 +1,8 @@
 # Encender el Kindle aparte
-Espera el sí de Juan: toca producción. Unos 20 minutos, sin pausar el Hub. Decisión 207 (docs/decisiones/207-kindle-aparte.md).
+Juan dio el sí el 26-dic-2026. Pasos 1 a 3 hechos ese día (mediana antes: 5,1 s); falta confirmar Compartir y seguir en el 4. Unos 20 minutos, sin pausar el Hub. Decisión 207 (docs/decisiones/207-kindle-aparte.md).
 
 1. **Antes, medir:** 10 GET vacíos al Hub, espaciados, y la mediana. Es la vara para el paso 5.
-2. **Crear el proyecto:** workflow «Traslado a Workspace», `proyecto` = `kindle`, `crear` marcado. El Mudador lo crea en alma@ y sube
+2. **Crear el proyecto:** si el Mudador responde `accion_desconocida`, actualizarlo antes con `proyecto` = `mudador`. Workflow «Traslado a Workspace», `proyecto` = `kindle`, `crear` marcado. El Mudador lo crea en alma@ y sube
    el código. Debería decir `creado` y `subido`, sin `version`. No debería hacer falta «Permitir»: corre con los permisos del Hub (se confirma en el paso 5).
    Confirmar en ese proyecto, en Compartir, que **solo alma@ es editor** y que el acceso general es «Restringido»: quien pueda
    editarlo cambia código que corre con los permisos del Hub. Mirarlo otra vez justo antes del paso 4.

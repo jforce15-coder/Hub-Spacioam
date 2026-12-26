@@ -7,8 +7,8 @@
   },
   "kindle": {
     "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "Kindle · Spacio AM",
-    "copiar": [], "excluir": [], "al_traer": [], "sincronizar": false, "acortar": true,
-    "biblioteca": true, "crear": true, "parte": "kindle", "biblioteca_id": "PENDIENTE"
+    "copiar": [], "excluir": [], "al_traer": [], "sincronizar": true, "acortar": true,
+    "biblioteca": true, "crear": true, "parte": "kindle", "biblioteca_id": "19pnWJXavwFb2b-x4aeCk9j0iXg9QVJLcmMhvm5VRP0l1MtVNPHyacy-t"
   },
   "hub": {
     "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "ALMA · Hub · Spacio AM",

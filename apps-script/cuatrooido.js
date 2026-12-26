@@ -130,7 +130,8 @@ function cuatroPedidoYa_(adm, texto, origen) {
     return { ok: true, pedido: ya.id, ya: true, dice: 'Ya lo tienen' + (tv && tv.te_toca ? '; te toca a ti: ' + tv.te_toca.t + ' · ' + tv.te_toca.porque : ': siguen con el trámite y te aviso cuando te toque') + '.' };
   }
   if (ya) return { ok: true, pedido: ya.id, ya: true, dice: 'Los 4 ya tienen ese pedido (trabajando); al terminar, el resultado sale en tu pantalla.' };
-  var r = tram ? cuatroTramiteDicho_(adm, obj, origen, '', '', texto) : cuatroLanzarPedido_(adm, obj, origen, { texto: texto });   // un trámite: el mismo flujo que «Empezar» (Decisión 124)
+  var juan = typeof cuatroLDicho_ === 'function' ? cuatroLDicho_(texto, function () { return cuatroLTurnoJuan_(origen === 'llamada' ? texto : ''); }) : null;   // solo lo que Juan dijo de verdad abre una página o es un paso. Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md)
+  var r = tram ? cuatroTramiteDicho_(adm, obj, origen, '', '', texto, juan) : cuatroLanzarPedido_(adm, obj, origen, { texto: texto, juan: juan });   // un trámite: el mismo flujo que «Empezar» (Decisión 124)
   if (!r.ok) return { ok: false, error: r.error || 'No pude darles el pedido.' };
   return { ok: true, pedido: r.pedido, dice: (r.encendio ? 'Encendí a Los 4 y ' : 'Los 4 ') + (r.ya ? 'ya tenían ese pedido: sigue desde donde iba' : r.en_cola ? 'tienen tu pedido en la cola (posición ' + r.posicion + ')' : 'ya salieron a trabajar') + (tram ? '; el Navegador abre la página oficial y, cuando te toque, te aviso con «Te toca a ti».' : '; al terminar, el resultado sale en tu pantalla.') };
 }

@@ -636,9 +636,9 @@ function sesMano_(s, rol, si, url, ahora) {
   delete R.mano; R.toco = ahora;
   var sitio = sesSitio_(url), z = R.pausa;
   sesHist_(s, rol, sitio ? 'Juan la soltó en ' + sitio : 'Juan soltó la pestaña', ahora, 'juan');
-  /* Soltó ya fuera de la entrada: es su «Listo». Si sigue en ella (pide el código, otra clave), se le sigue esperando.
+  /* Soltó ya fuera de la entrada (sin saber cuál era, no se supone): es su «Listo». Si sigue en ella (pide el código, otra clave), se le sigue esperando.
      La tarjeta, un pago, un permiso, su llave o un botón solo se dan por hechos con su «Listo». */
-  var listo = !!(z && /^(clave|codigo|captcha)$/.test(z.motivo) && sitio && sesPagina_(url) !== z.pag && !sesPideEntrar_(url, []));
+  var listo = !!(z && /^(clave|codigo|captcha)$/.test(z.motivo) && sitio && z.pag && sesPagina_(url) !== z.pag && !sesPideEntrar_(url, []));
   if (listo) R.pausa = null;
   return { ok: true, si: false, sitio: sitio, listo: listo };
 }

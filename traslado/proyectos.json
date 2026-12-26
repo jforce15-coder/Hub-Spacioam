@@ -14,7 +14,7 @@
     "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "ALMA · Hub · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbzTdkEpRPgnwaUIHWbQmrysPEqGYqTqDKYwMaQlnun-OT7B2hIa6KdSNS-aedWN-I0cZQ/exec",
     "copiar": "todas", "excluir": ["CUPO_*", "TRASLADO_APAGADO"], "al_traer": [], "sincronizar": true, "acortar": true,
-    "aparte": { "kindle": false }
+    "aparte": { "kindle": true }
   },
   "hub-vivo": {
     "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "ALMA · Código vivo del Hub",

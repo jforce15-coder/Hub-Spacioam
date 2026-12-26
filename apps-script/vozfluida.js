@@ -75,7 +75,9 @@ function fluidaDias_(hoy, n) {
   var out = [];
   for (var i = 0; i < (n || FLUIDA_DIAS_N_); i++) {
     var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + i));
-    out.push((i === 0 ? 'hoy ' : i === 1 ? 'mañana ' : '') + FLUIDA_DIA_NOMBRE_[d.getUTCDay()] + ' ' + d.getUTCDate() + ' de ' + FLUIDA_MES_NOMBRE_[d.getUTCMonth()]);
+    /* Hoy y mañana, en letras (fechahablada.js; guardia 25-dic-2026, #2232: con «25» la voz dijo «quince»). */
+    var hab = i < 2 && typeof fechaHablada_ == 'function' ? fechaHablada_(d.toISOString().slice(0, 10), { sinAnio: i }) : '';
+    out.push((i === 0 ? 'hoy ' : i === 1 ? 'mañana ' : '') + (hab || FLUIDA_DIA_NOMBRE_[d.getUTCDay()] + ' ' + d.getUTCDate() + ' de ' + FLUIDA_MES_NOMBRE_[d.getUTCMonth()]));
   }
   return 'LOS PRÓXIMOS DÍAS: ' + out.join(', ') + '.';
 }
@@ -344,7 +346,9 @@ function fluidaModelo_(adm, texto, pedido, t0, o, p) {
   sys += fluidaFichaBloque_(adm, !!o.armarFicha);
   paso('ficha');
   var dia = ''; try { dia = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'); } catch (e) {}
-  sys += FLUIDA_CORTE_ + 'HOY: ' + hoy + ' (hora de Guatemala).' + (dia ? '\n' + fluidaDias_(dia) : '');
+  /* La fecha en letras (fechahablada.js, #2232): «Friday 25 Dec» en cifras y en inglés se leía mal; la hora sigue igual. */
+  var hoyL = typeof fechaHoyLinea_ == 'function' && fechaHoyLinea_();
+  sys += FLUIDA_CORTE_ + (hoyL ? hoyL + ' HORA: ' + hoy.slice(-5) + '.' : 'HOY: ' + hoy + ' (hora de Guatemala).') + (dia ? '\n' + fluidaDias_(dia) : '');
   if (typeof listaVozResumen_ === 'function') { try { sys += listaVozResumen_(adm) || ''; } catch (e) {} }   // La lista, solo si ya está en la caché (lista.js)
   if (typeof amanoBloque_ === 'function') { try { sys += amanoBloque_(adm, pedido) || ''; } catch (e) {} }
   if (typeof complChico_ === 'function') { try { sys += complChico_(adm); } catch (e) {} }   // lo que sigue en proceso: un dato para eso, a la secretaria (complementos.js)

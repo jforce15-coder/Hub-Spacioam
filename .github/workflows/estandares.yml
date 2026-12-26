@@ -1206,6 +1206,10 @@ jobs:
         # 24-nov: Juan dijo que con la voz local se oye tecleo y tardan muchísimo en responder; meta: primera palabra en 2 s
         # (4 s con la secretaria). Duplex A: pensar antes con el texto parcial, solo leer y sin guardar.
         run: node .github/voz-fluida.js apps-script
+      - name: La fecha de hoy en letras en la ficha de la llamada y en la voz rápida, hoy con año y mañana, sin cifras (dobles)
+        # 25-dic: Alma dijo «hoy es viernes quince de diciembre» el 25 en una llamada de Juan: la ficha no traía la fecha y la voz
+        # rápida la recibía en cifras (#2232).
+        run: node .github/fecha-hablada.js apps-script
       - name: El GIF de la emoción en la voz híbrida, la regla sin IA, la respuesta rápida y la secretaria con camino al GIF, la pausa de Juan y la cuenta del día (dobles)
         # 5-dic: desde el 30-nov la llamada era la voz híbrida y el GIF se había perdido (mostrar_gif solo existía en ElevenLabs).
         run: node .github/voz-gif.js apps-script

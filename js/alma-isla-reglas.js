@@ -173,10 +173,29 @@
      Centro de mando en vidrio quedaba encima de la isla y la desenfocaba (Juan, 18-dic-2026: «el Island Bar se mira borroso
      en la parte de arriba»). La isla es la barra de estado de Alma: nada se pinta encima de ella. Decisión 108. */
   R.CAPA = { los4: 2147483640 };
+  /* ── LA BARRA DE ESTADO DEL iPhone ES LA DE iOS (Decisión 211, docs/decisiones/211-la-barra-real-del-iphone.md; Juan,
+     25-dic-2026: «el indicador de batería y de señal debe ir en la misma ubicación que está nativamente en el iPhone», y
+     eligió «Barra real del iPhone»). En el iPhone de pie (con Dynamic Island o con muesca) la hora, la señal, el Wi-Fi y la
+     pila son los de iOS, en su lugar de siempre, y nada de la isla en reposo pasa por ahí:
+     · Los 4 no van al lado de la isla: su fila baja a la barra de arriba de la página, centrada debajo de la isla, con la
+       misma medida (SEMAFORO) y el mismo toque (fila da debajo: true). FILA_DEBAJO.centro es de la zona segura al centro de
+       la fila: el aire de la barra de arriba (6) más medio botón (40 / 2), los de alma/inicio.html (lo revisa los4-fila.js).
+     · La isla no se ensancha con la señal y la pila (aparatoAncho da null): son las de iOS.
+     · La hora solo se esconde mientras el texto de un aviso llega a ella (horaVisible).
+     barraDeIos(ap) es la ÚNICA cuenta de «aquí manda la barra de iOS». El iPad, el iPhone acostado y la computadora, igual.
+     Decisión 211 (docs/decisiones/211-la-barra-real-del-iphone.md) */
+  R.barraDeIos = function (ap) { return !!ap && ap.tipo === "iphone" && (!ap.virtual || !!ap.muesca); };
+  R.FILA_DEBAJO = { centro: 26 };
   R.fila = function (ap) {
     if (!ap || !ap.isla) return null;
     var F = R.FILA4, I = ap.isla, c = F.cara, paso = c + F.hueco;
     var cy = I.y + I.h / 2, x0 = I.x + I.w + F.hueco + c / 2, puntos = [];
+    if (R.barraDeIos(ap)) {   // Decisión 211: debajo de la isla, en la barra de arriba; la forma de reposo sigue siendo la isla
+      var yb = num(ap.arriba) + R.FILA_DEBAJO.centro;
+      for (var j = 0; j < 4; j++) puntos.push({ x: I.x + I.w / 2 + (j - 1.5) * paso, y: yb });
+      return { forma: { x: I.x, y: I.y, w: I.w, h: I.h, r: I.h / 2, adjunto: null }, puntos: puntos, cara: c, paso: paso, debajo: true,
+        toque: { x: I.x, y: I.y, w: I.w, h: yb + F.toque / 2 - I.y } };
+    }
     for (var k = 0; k < 4; k++) puntos.push({ x: x0 + k * paso, y: cy });
     var fin = puntos[3].x + c / 2;
     if (fin > num(ap.ancho) - R.MARGEN) return null;   // no cabe: Los 4 se quedan en la barra de arriba
@@ -189,7 +208,7 @@
      ella; la forma de reposo y el alto no cambian. Sin forma o si no es más ancha, la fila de siempre. Si corrida no cabe,
      la de siempre también (fila da null y Los 4 se quedan en la barra). Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md) */
   R.filaJunto = function (ap, fo) {
-    var f = R.fila(ap); if (!f || !fo) return f;
+    var f = R.fila(ap); if (!f || !fo || f.debajo) return f;   // debajo de la isla (Decisión 211) nada la corre
     var dx = fo.x + fo.w - (ap.isla.x + ap.isla.w); if (dx <= 0.5) return f;
     var g = R.fila(Object.assign({}, ap, { isla: Object.assign({}, ap.isla, { w: ap.isla.w + dx }) }));
     return g ? { forma: f.forma, puntos: g.puntos, cara: g.cara, paso: g.paso, toque: g.toque } : f;
@@ -354,8 +373,10 @@
   R.numeroEn = function (ap, fila) {
     if (!ap || !ap.isla) return null;
     var N = R.NUMERO, I = ap.isla, x, y = I.y + I.h / 2, x0;
+    if (fila && fila.debajo) y = fila.puntos[3].y;   // Decisión 211: la fila va debajo de la isla y el número, en su línea
     if (fila) { x = fila.puntos[3].x + fila.cara / 2 + N.aire + N.d / 2; x0 = fila.toque.x + fila.toque.w; }
     if (!fila || x + N.d / 2 > ap.ancho - R.MARGEN / 2) {
+      y = I.y + I.h / 2;
       x = ap.tipo === "iphone" && !ap.virtual ? I.x + I.w + 1 + N.d / 2 : I.x + I.w / 2; x0 = x - N.toque / 2;
     }
     return { x: x, y: y, d: N.d, toque: { x: x0, y: Math.max(0, y - N.toque / 2), w: Math.min(N.toque, ap.ancho - x0), h: N.toque } };
@@ -441,15 +462,15 @@
   R.queSeVe = function (o) { o = o || {}; return o.tapada ? "nada" : o.linea && !o.escucha ? "texto" : "los4"; };
   /* La hora de iOS, en UNA sola cuenta (antes se mandaba en cinco lugares y al volver a la página nadie la repetía: la
      hora quedaba encima de Los 4). Se esconde solo en el iPhone (isla de verdad o colgada de la muesca), y solo cuando algo
-     de la isla llega a ella: la línea de un aviso que la alcanza (escondeHora), la fila de Los 4 (Decisión 087) o la isla
-     grande (Decisión 062). Tapada por una pantalla de la app, se ve (es la de esa pantalla).
+     de la isla llega a ella: la línea de un aviso que la alcanza (escondeHora) o la isla grande (Decisión 062). La fila de
+     Los 4 ya no: va debajo de la isla (Decisión 211, docs/decisiones/211-la-barra-real-del-iphone.md). Tapada por una
+     pantalla de la app, se ve (es la de esa pantalla).
      o: { ap, aviso (el que se ve), linea (su línea ya se ve), fila, grande, tapada } → true: la hora se ve. Decisión 142 */
   R.horaVisible = function (o) {
     o = o || {}; var ap = o.ap;
     if (!ap || o.tapada || ap.tipo !== "iphone" || (ap.virtual && !ap.muesca)) return true;
     if (o.aviso && o.linea && R.escondeHora(o.aviso, ap)) return false;   // la línea llega a la hora (Alma escuchando no)
-    if (o.aparato && !ap.virtual) return false;   // la isla ancha ya muestra la señal y la batería (Decisión 157)
-    return !(o.fila || o.grande);   // entrando o saliendo un aviso, la de reposo: la hora no parpadea entre uno y otro
+    return !o.grande;   // Decisión 211: la fila va debajo de la isla y la señal y la pila son las de iOS; solo la isla grande llega a la hora
   };
 
   /* ── LA ISLA CON SEÑAL Y BATERÍA (Decisión 157, docs/decisiones/157-isla-con-bateria-y-senal.md; Juan eligió el
@@ -465,7 +486,7 @@
        se van mientras dura: dos cosas a cada lado de la cámara no caben. Vuelven al recogerse.
      · Solo el iPhone con Dynamic Island de pie (la isla de verdad), en la casa (el inicio) y con los datos de la app. Sin
        datos (aún no llegan, o es Safari), null: todo queda como antes. Muesca, iPad y navegador, igual que antes.
-     Decisión 157 (docs/decisiones/157-isla-con-bateria-y-senal.md) */
+     Decisión 211 (docs/decisiones/211-la-barra-real-del-iphone.md): reemplazó a la 157, que ya no se pinta en el iPhone de pie */
   /* izq y der: lo que crece la isla de cada lado (pt); aire: de la orilla de la isla a la señal y a la pila; bajo: desde
      cuánto la pila es roja; los colores, los de siempre de Apple (rojo baja, verde cargando). */
   R.APARATO = { izq: 36, der: 44, aire: 8, bajo: 20, baja: "#FF453A", carga: "#30D158" };
@@ -481,6 +502,7 @@
      pasó a la izquierda). o: { casa, fila (Los 4 en su fila a la derecha), numero (hay algo esperando) }. */
   R.aparatoAncho = function (ap, dat, o) {
     o = o || {};
+    if (R.barraDeIos(ap)) return null;   // Decisión 211: la señal y la pila son las de iOS, en su lugar; la isla no se ensancha
     if (!o.casa || !ap || !ap.isla || ap.tipo !== "iphone" || ap.virtual || !R.aparatoDatos(dat)) return null;
     var I = ap.isla, A = R.APARATO;
     function forma(izq, der) { return { x: I.x - izq, y: I.y, w: I.w + izq + der, h: I.h, r: I.h / 2, adjunto: null, aparato: true }; }

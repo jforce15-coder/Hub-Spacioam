@@ -1065,7 +1065,7 @@
     vuelve: function () { vuelve(); },
     /* La batería y la señal que manda alma-app (Puente, Alma/IslaAparato.swift): { bateria 0..100, cargando, senal 0..3 }.
        Con ellas, en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora de iOS; null las quita y
-       todo vuelve a como era. Devuelve si la isla ancha se ve. Decisión 157 (docs/decisiones/157-isla-con-bateria-y-senal.md) */
+       todo vuelve a como era. Devuelve si la isla ancha se ve. Decisión 211 (docs/decisiones/211-la-barra-real-del-iphone.md): reemplazó a la 157, que ya no se pinta en el iPhone de pie */
     aparato: function (x) {
       var antes = S.casa && S.ap ? anchaAhora() : null;
       S.dat = REG.aparatoDatos(x);

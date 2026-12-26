@@ -1,5 +1,5 @@
 # 157 · La isla con señal y batería: en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora
-**Estado:** vigente
+**Estado:** reemplazada por 211
 **Fecha:** 25-dic-2026 (lo eligió Juan el 18-dic-2026) · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 
 ## Contexto

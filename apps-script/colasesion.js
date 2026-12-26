@@ -23,7 +23,6 @@ var COLA_SESION_CADA_H_ = 3;        // Juan: cada 3 horas
 var COLA_SESION_MAX_ = 3;           // Juan: los 3 más viejos (cada uno es una sesión de Claude entera)
 var COLA_SESION_REPETIR_H_ = 6;     // lo que otra corrida tomó, o una sesión tocó, hace menos de 6 h: no
 var COLA_SESION_CHICO_ = 140;       // un que_falta de hasta 140 letras es un pedido chico
-var COLA_SESION_MARCA_ = 'Lo tomó la sesión automática';
 var COLA_SESION_PROP_ = 'COLA_SESION_ULTIMA';
 
 /* Puro (lo prueba .github/cola-sesion.js con dobles). filas: las del registro (microFilasTodas_); prs: los PR abiertos

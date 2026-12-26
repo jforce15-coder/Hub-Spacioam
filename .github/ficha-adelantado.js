@@ -149,6 +149,22 @@ const renovar = ctx => ctx.fichaListaRenovar_(ahoraEn(ctx) + 30000);   // la pas
   ctx.listaFuentes_({ email: 'a@x' }, oc);
   ok(oc.cortada === true && leidas.join() === 'pend,ret' && leidas.indexOf('dec') < 0, '6c. con el plazo vencido se corta antes de la siguiente fuente (cortada)');
 }
+/* 6d. La ficha siempre dice qué día es, en su zona y con el número en palabras (Juan, 25-dic-2026: «viernes quince» en Navidad) */
+{
+  const { ctx } = caja({});
+  ctx.Utilities.formatDate = (d, tz, f) => f === 'yyyy-MM-dd' ? new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC' }).format(d) : d.toISOString().slice(0, 10);
+  vm.runInContext(leer('calendario.js').split('\n').filter(l => /^var CALENDARIO_(DIAS|MESES)_ =/.test(l)).join('\n') + '\n' + leer('vozfluida.js'), ctx);
+  ctx.fluidaFichaGuardar_ = () => {}; let zona = 'Europe/Madrid'; ctx.jornadaZona_ = () => zona;
+  const en = (t, a) => ctx.vozFechaHoy_(a === undefined ? {} : a, Date.parse(t));
+  ok(en('2026-12-25T21:44:00Z').indexOf('HOY ES viernes 25 (veinticinco) de diciembre de 2026.') >= 0, '6d. Navidad: «viernes 25 (veinticinco) de diciembre de 2026»');
+  ok(/sábado 26 \(veintiseis\)/.test(en('2026-12-25T23:30:00Z')) && /viernes 25/.test(en('2026-12-25T23:30:00Z', null)), '6d. pasada la medianoche en España ya es el 26, y en Guatemala sigue el 25');
+  ok(/\(uno\) de enero de 2027/.test(en('2027-01-01T12:00:00Z')) && /\(treinta y uno\) de diciembre/.test(en('2026-12-31T12:00:00Z')) && /\(veintiuno\)/.test(en('2026-12-21T12:00:00Z')), '6d. el 1, el 21 y el 31 también salen bien');
+  for (let i = 1; i <= 31; i++) if (!/\([a-z ]{3,}\)/.test(en('2026-12-' + String(i).padStart(2, '0') + 'T12:00:00Z'))) ok(false, '6d. falta el día ' + i);
+  const q = ctx.vozInicio_({ caller_id: '50277778888' }).dynamic_variables.quien_llama;
+  ok((q.match(/HOY ES /g) || []).length === 1, '6d. la ficha de la llamada la trae una vez');
+  ctx.vozQuien_ = () => ({ tipo: 'externo' }); let h = ''; try { h = ctx.vozInicio_({ caller_id: '50211112222' }).dynamic_variables.quien_llama; } catch (e) { h = 'ERROR ' + e.message; }
+  ok(/HOY ES /.test(h), '6d. también la de un huésped' + (/HOY ES/.test(h) ? '' : ': ' + h.slice(0, 200)));
+}
 /* 5. Cableado */
 {
   const voz = leer('voz.js');

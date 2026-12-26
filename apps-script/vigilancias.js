@@ -24,7 +24,6 @@ var VIG_TIPOS_ = ['vuelo', 'huesped_responde', 'pr_unido', 'reserva_cambia', 'pa
 var VIG_CADA_ = { vuelo: 10, huesped_responde: 5, pr_unido: 10, reserva_cambia: 30, pagina_dice: 60 };   // minutos por defecto
 var VIG_RED_ = { vuelo: true, pr_unido: true, reserva_cambia: true, pagina_dice: true };   // van a internet: cuidan el cupo
 var VIG_H_ = 3600000, VIG_MAX_H_ = 14 * 24, VIG_POR_VUELTA_ = 8, VIG_MAX_FALLOS_ = 3;
-var VIG_QUE_TXT_ = { vuelo: 'tu vuelo', huesped_responde: 'la respuesta del huésped', pr_unido: 'el cambio por unir', reserva_cambia: 'la reserva', pagina_dice: 'la página' };
 
 function vigHoja_() { return hojaCrear_(VIG_HOJA_, VIG_CAB_); }
 function vigFilas_() {

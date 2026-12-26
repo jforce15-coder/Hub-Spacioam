@@ -18,8 +18,10 @@ import win32api                 # noqa: E402
 import win32con                 # noqa: E402
 import win32gui                 # noqa: E402
 import win32process             # noqa: E402
+from comtypes import COMError   # noqa: E402
 from PIL import Image           # noqa: E402
 from pywinauto import keyboard  # noqa: E402
+from pywinauto.uia_defines import IUIA  # noqa: E402
 from pywinauto.uia_element_info import UIAElementInfo  # noqa: E402
 
 LADO_MAX = 1600                 # la foto que ve Claude: legible y barata
@@ -157,22 +159,22 @@ class Manos:
                     tipo = e.control_type
                     nombres.append(e.name or "")
             return {"tipo": tipo, "nombre": " ".join(n for n in nombres if n), "clave": clave}
-        except Exception:          # COM contesta de muchas formas cuando la ventana se cierra: no se pudo leer, y la regla pregunta
+        except (COMError, OSError, ValueError):          # la ventana se cerró o no se deja leer: la regla pregunta
             return None
 
     def elemento(self, x, y):
         try:
             info = UIAElementInfo.from_point(x, y)
-        except Exception:
+        except (COMError, OSError, ValueError):
             return None
         return self._leer(info, True)
 
     def foco(self):
         try:
-            info = UIAElementInfo.get_active()
-        except Exception:
+            info = UIAElementInfo(IUIA().iuia.GetFocusedElement())
+        except (COMError, OSError, ValueError, TypeError):      # TypeError: nada tiene el teclado
             return None
-        return self._leer(info, False) if info else None
+        return self._leer(info, False)
 
     # ── Tocar ──
     def mover(self, x, y):

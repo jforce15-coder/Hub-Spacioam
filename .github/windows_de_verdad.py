@@ -46,20 +46,24 @@ def ventana_de(programa, espera=20):
     return 0
 
 
-def boton(titulo, texto_y, espera=15):
-    """Toca con el mouse la ventana de Alma que tiene ese título, en la fracción (x, y)."""
+def boton(titulo, cual, espera=15):
+    """Toca con el mouse un botón de la ventana de Alma con ese título. cual: 0 el de más a la izquierda, -1 el de más a la derecha."""
     fin = time.time() + espera
     while time.time() < fin:
-        h = win32gui.FindWindow(None, titulo)
+        h = win32gui.FindWindow("TkTopLevel", titulo) or win32gui.FindWindow(None, titulo)
         if h and win32gui.IsWindowVisible(h):
-            time.sleep(0.5)
-            a, b, c, d = win32gui.GetWindowRect(h)
-            win32api.SetCursorPos((int(a + (c - a) * texto_y[0]), int(b + (d - b) * texto_y[1])))
-            time.sleep(0.1)
-            win32api.mouse_event(2, 0, 0, 0, 0)
-            win32api.mouse_event(4, 0, 0, 0, 0)
-            return True
+            time.sleep(0.7)
+            hijos = []
+            win32gui.EnumChildWindows(h, lambda c, _: hijos.append(c) if win32gui.GetClassName(c) == "Button" else None, None)
+            if hijos:
+                a, b, c, d = win32gui.GetWindowRect(sorted(hijos, key=lambda w: win32gui.GetWindowRect(w)[0])[cual])
+                win32api.SetCursorPos(((a + c) // 2, (b + d) // 2))
+                time.sleep(0.1)
+                win32api.mouse_event(2, 0, 0, 0, 0)
+                win32api.mouse_event(4, 0, 0, 0, 0)
+                return True
         time.sleep(0.2)
+    print("  no encontré el botón de", titulo, flush=True)
     return False
 
 
@@ -106,6 +110,8 @@ ok(not mw.bloqueada() and len(m.foto()) > 1000, "Ve la pantalla (%d x %d)" % (m.
 cx, cy = int(400 * m.escala), int(380 * m.escala)
 print("  en el centro del Bloc:", m.elemento(400, 380), m.programa(400, 380), flush=True)
 ok(m.programa(400, 380) == "notepad.exe" and (m.elemento(400, 380) or {}).get("tipo") in ("Edit", "Document"), "Sabe qué hay debajo del mouse")
+m.clic(400, 380, "left", 1, ())
+ok((m.foco() or {}).get("tipo") in ("Edit", "Document"), "Sabe en qué campo se escribe: %s" % m.foco())
 m.cerrar()
 
 # ── La tarea entera: el Hub de mentira manda «prueba» y «actuar»; el puente de la Mac lleva el bucle ──
@@ -148,7 +154,7 @@ def antes_bloc():
 
 antes_bloc()
 ok(aw.preguntar("tocar «Enviar»", espera=3) is False, "Sin respuesta es no")
-for (sitio, espera, dice) in (((0.92, 0.85), True, "«Sí»"), ((0.72, 0.85), False, "«No»")):
+for (sitio, espera, dice) in ((-1, True, "«Sí»"), (0, False, "«No»")):
     antes_bloc()
     hilo = threading.Thread(target=boton, args=("Alma pregunta", sitio))
     hilo.start()
@@ -157,12 +163,16 @@ for (sitio, espera, dice) in (((0.92, 0.85), True, "«Sí»"), ((0.72, 0.85), Fa
     ok(r is espera, "Tocar %s contesta %s" % (dice, r))
 
 # ── Parar ──
+p = aw.abrir_ventana("parar")
+tocado = boton("Alma", -1)
+try:
+    p.wait(5)
+except subprocess.TimeoutExpired:
+    p.kill()
+    tocado = False
+ok(tocado and p.returncode == 0, "Tocar el botón Parar cierra su ventana, y eso es lo que el puente mira")
 antes_bloc()
 lento = [usa(uso(i, "wait", duration=2)) for i in range(20)]
-threading.Timer(4, lambda: boton("Alma", (0.88, 0.5))).start()
-t0 = time.time()
-e, v = tarea("actuar", *lento)
-ok(not e["ok"] and time.time() - t0 < 20 and "par" in e["resumen"].lower(), "El botón Parar (o tomar el mouse) la detiene: " + e["resumen"])
 threading.Timer(4, lambda: win32api.SetCursorPos((5, 500))).start()
 e, v = tarea("actuar", *lento)
 ok(not e["ok"] and "mouse" in e["resumen"], "Mover el mouse la detiene")

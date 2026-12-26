@@ -236,8 +236,9 @@ function escEntregar_(mac, b) {
 function escHubApi_(ses, b) {
   var adm = typeof llavesAdmin_ === 'function' ? llavesAdmin_(ses) : null;
   if (!adm) return { ok: false, error: 'El Puente de escritorio es solo del administrador principal.' };
-  if (b && b.action === 'escritorioPedir' && b.modo === 'actuar') return { ok: false, error: '«actuar» se pide en el chat de Alma: primero el plan y después tu sí.' };
-  if (b && b.action === 'escritorioPedir') return escPedir_(b, adm.nombre || adm.email, false);
+  var modo = String((b && b.modo) || 'prueba');
+  if (b && b.action === 'escritorioPedir' && modo !== 'prueba' && modo !== 'navegar') return { ok: false, error: '«actuar» se pide en el chat de Alma: primero el plan y después tu sí.' };
+  if (b && b.action === 'escritorioPedir') return escPedir_({ texto: b.texto, url: b.url, modo: modo }, adm.nombre || adm.email, false);
   return escEstado_();
 }
 /* Robot de Claude: escritorio_estado y escritorio_pedir (solo «prueba»). */

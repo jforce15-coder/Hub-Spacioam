@@ -22,16 +22,23 @@ RIESGO = re.compile(r"\b(envi\w*|mand(a|ar|alo)|send\w*|submit|pag(a|ar|ue|o|os)
                     r"public(a|ar|alo)|publish\w*|post|tweet|postear|compart\w+|share|reserv\w+|book( now)?|suscri\w+|subscrib\w*|transfer\w*|"
                     r"confirm\w*|acept\w+|accept\w*|agree|autoriz\w+|authorize|permitir|allow|firmar|sign|instal\w+|install\w*|ejecutar|run|"
                     r"apagar|reiniciar|shut ?down|restart|si|yes|ok|donar|donate|llamar|call|donate|finaliz\w+|place|archivar|archive|unsubscribe|"
-                    r"respond\w*|contest(a|ar)|reply|comentar?|comment|continu\w+)\b")
-PROGRAMA = re.compile(r"\.(exe|msi|msix|appx|bat|cmd|com|ps1|vbs|vbe|js|jse|wsf|hta|scr|reg|lnk|jar)\b")     # abrirlo es correrlo
+                    r"respond\w*|contest(a|ar)|reply|reenvi\w*|forward|resend|siguiente|next|comentar?|comment|continu\w+)\b")
+PROGRAMA = re.compile(r"\.(exe|msi|msp|msix|msixbundle|appx|appxbundle|appinstaller|application|bat|cmd|com|pif|scr|cpl|ps1|psm1|psd1|ps1xml|vb|vbs|vbe|js|jse|ws|wsf|wsc|sct|"
+                      r"hta|chm|hlp|msc|reg|inf|lnk|url|website|scf|gadget|jar|jnlp|py|pyw|pyz|xll|wll|iso|img|vhd|vhdx|[\w-]+-ms)\b")     # abrirlo es correrlo
 DIRECCION_NO = re.compile(r"^\s*((view-source|javascript|vbscript|data|file|shell|chrome|edge|about|ms-[\w-]+)\s*:|\\\\)", re.I)
 EXPLORADOR = "explorer.exe"
 BUSCADORES = {"searchhost.exe", "searchapp.exe", "startmenuexperiencehost.exe"}
 COMANDOS = {"cmd", "powershell", "powershell_ise", "pwsh", "wt", "wsl", "bash", "conhost", "regedit", "reg", "regsvr32", "rundll32", "mshta", "wscript", "cscript",
             "msiexec", "certutil", "bitsadmin", "mmc", "control", "schtasks", "sc", "net", "netsh", "wmic", "winget", "curl", "start", "explorer", "taskkill", "shutdown",
             "forfiles", "msbuild", "installutil", "python", "pythonw", "py", "node", "ftp", "ssh", "hh", "runas"}
-ABRIR = re.compile(r"^(abrir|open|ir|go)\b")
-PEGAR, COPIAR = re.compile(r"\b(pegar|paste)\b"), re.compile(r"\b(copiar|cortar|copy|cut)\b")
+ABRIR, IR = re.compile(r"^(abrir|open)\b"), re.compile(r"^(ir|go)\b")
+GUARDAR = re.compile(r"^(guardar|save)\b")
+ARCHIVO = re.compile(r"\b(nombre (de|del) (archivo|fichero)|file ?name)\b")       # el campo del nombre al guardar o abrir
+SALIR = re.compile(r"^(cancelar|cancel|cerrar|close|atras|back|adelante|minimi\w+|maximi\w+)\b")
+INICIO = re.compile(r"([\\/]|^)(startup|inicio)[\\/]|[\\/](startup|inicio)$")        # la carpeta de lo que arranca con Windows
+PEGAR = re.compile(r"\b(pegar|pegado|paste|(mantener|conservar) (solo )?(el )?(texto|formato)|solo texto|combinar formato|tema de destino|"
+                   r"keep (text|source)|text only|merge format\w*|destination (theme|format\w*|styles?))\b|^(imagen|picture) \(")
+COPIAR = re.compile(r"\b(copiar|cortar|copy|cut)\b")
 FILAS = {"ListItem", "DataItem", "TreeItem"}
 NOMBRE_MAX = 200
 OPACOS = {"Pane", "Window", "Document", "Custom", "Group", "Image", ""}      # dicen dónde, pero no qué se toca
@@ -68,7 +75,7 @@ def con_motivo(t, m):
 def muestra(el):
     """Qué es, para la pregunta: el nombre, el archivo de esa fila y lo que tiene escrito."""
     el = el or {}
-    partes = [corto(el.get(k), 70) for k in ("nombre", "fila", "valor") if el.get(k)]
+    partes = [corto(el.get(k), 70) for k in ("nombre", "fila", "valor", "archivo", "tipo_archivo", "carpeta") if el.get(k)]
     return " · ".join(dict.fromkeys(partes))
 
 
@@ -82,9 +89,29 @@ def orden(texto):
     t = normal(texto).strip().strip("\"'“”")
     if not t:
         return False
-    if "%" in t or DIRECCION_NO.match(t) or PROGRAMA.search(t):
+    if "%" in t or DIRECCION_NO.match(t) or PROGRAMA.search(t) or INICIO.search(t):
         return True
     return any((re.split(r"[\s,;\"'&|<>.]", parte.strip(" \"'"))[0]) in COMANDOS for parte in re.split(r"[\\/]", t))
+
+
+def _archivos(el):
+    """¿Está en una ventana de abrir o guardar, o en el campo del nombre de un archivo?"""
+    return bool(el) and (bool(el.get("dialogo")) or bool(ARCHIVO.search(normal(el.get("nombre")))))
+
+
+def _editor(foco, programa):
+    return str(programa or "").lower() in EDITORES and not _archivos(foco)
+
+
+def archivo_no(el):
+    """'' o por qué no se guarda ni se abre ese archivo ahí."""
+    el = el or {}
+    nombre, carpeta = el.get("archivo") or "", normal(el.get("carpeta")).strip()
+    if re.search(r"(^|[\\/: ])(startup|inicio)$", carpeta) or INICIO.search(carpeta):
+        return "Ahí va lo que arranca con Windows: no guardo ni abro nada en esa carpeta."
+    if orden(nombre) or ("." not in nombre and PROGRAMA.search(normal(el.get("tipo_archivo")))):
+        return "No guardo ni abro programas."
+    return ""
 
 
 def _barra(foco, programa):
@@ -92,7 +119,7 @@ def _barra(foco, programa):
     p, n = str(programa or "").lower(), normal((foco or {}).get("nombre"))
     if p in NAVEGADORES and BUSCAR.search(n):
         return "web"
-    return "ventanas" if p == EXPLORADOR or p in BUSCADORES else ""
+    return "ventanas" if p == EXPLORADOR or p in BUSCADORES or _archivos(foco) else ""
 
 
 def contenido(texto, foco, programa):
@@ -162,7 +189,12 @@ def clic(el, programa, veces=1, copio=False):
         return "no", "No pego lo que tú tenías copiado."
     if DIRECCION_NO.match(n):
         return "no", "Solo abro direcciones de internet normales."
-    if p == EXPLORADOR and ABRIR.search(n):
+    if el.get("dialogo") and tipo not in CAMPOS and (veces > 1 or tipo in ("Button", "SplitButton", "MenuItem")) and not SALIR.search(n):
+        no = archivo_no(el)
+        return ("no", no) if no else ("pregunta", "tocar «%s»" % muestra(el))
+    if p in BUSCADORES and tipo not in CAMPOS:
+        return "pregunta", "abrir «%s»" % (muestra(el) or "algo que no alcanzo a leer")
+    if tipo not in CAMPOS and (ABRIR.search(n) or p == EXPLORADOR and IR.search(n) or tipo in ("Button", "SplitButton") and GUARDAR.search(n)):
         cita = re.search(r"[\"'“«](.+)[\"'”»]", nombre)
         if cita and orden(cita.group(1)):
             return "no", "No abro comandos ni rutas de programas."
@@ -172,7 +204,7 @@ def clic(el, programa, veces=1, copio=False):
         return "pregunta", "tocar «%s»" % con_motivo(nombre, m)
     if len(nombre) > NOMBRE_MAX or raro(nombre) or PROGRAMA.search(normal(el.get("fila"))):
         return "pregunta", "tocar «%s»" % muestra(el)
-    if veces > 1 and (p == EXPLORADOR or p not in EDITORES | NAVEGADORES):      # doble clic abre: puede ser un programa con la extensión escondida
+    if veces > 1 and (el.get("dialogo") or p not in EDITORES | NAVEGADORES):      # doble clic abre: puede ser un programa con la extensión escondida
         return "pregunta", "abrir «%s»" % (muestra(el) or "algo que no alcanzo a leer")
     if tipo in CAMPOS or (tipo == "Document" and p in EDITORES):
         return "si", ""
@@ -189,14 +221,17 @@ def _campo(foco, programa):
 def enter(foco, programa, antes=()):
     """Enter manda lo que ya está escrito: se revisa el campo entero, no solo lo último que se tecleó."""
     p, valor = str(programa or "").lower(), (foco or {}).get("valor")
-    if foco and _campo(foco, p) and p in EDITORES and foco.get("tipo") != "ComboBox":
+    if foco and _campo(foco, p) and _editor(foco, p) and foco.get("tipo") != "ComboBox":
         return "si", ""
+    no = archivo_no(foco)
+    if no:
+        return "no", no
     for t in (valor,) + tuple(antes):
         no = contenido(t, foco, p) if t else ""
         if no:
             return "no", no
     n = normal((foco or {}).get("nombre"))
-    if foco and _campo(foco, p) and valor is not None and p in NAVEGADORES and BUSCAR.search(n) and not RIESGO.search(n) and len(n) <= NOMBRE_MAX and not raro(n):
+    if foco and _campo(foco, p) and valor is not None and not _archivos(foco) and p in NAVEGADORES and BUSCAR.search(n) and not RIESGO.search(n) and len(n) <= NOMBRE_MAX and not raro(n):
         return "si", ""
     que = muestra(foco)
     return "pregunta", "pulsar Enter" + (" en «%s»" % que if que else " sin alcanzar a leer dónde")
@@ -218,9 +253,9 @@ def escribir(texto, foco, programa, antes=()):
         return "no", "Ese texto trae caracteres que no son letras."
     if not _campo(foco, programa):
         return "pregunta", "escribir «%s» sin ver en qué campo" % corto(texto, 60)
-    if ("\n" in texto or "\r" in texto) and str(programa or "").lower() not in EDITORES:
+    if ("\n" in texto or "\r" in texto) and not _editor(foco, programa):
         return "pregunta", "escribir «%s» y pulsar Enter" % corto(texto, 100)
-    if "\t" in texto and str(programa or "").lower() not in EDITORES:     # el tabulador salta a un botón y lo que sigue lo apretaría
+    if "\t" in texto and not _editor(foco, programa):     # el tabulador salta a un botón y lo que sigue lo apretaría
         return "pregunta", "escribir «%s» saltando de campo" % corto(texto, 60)
     return "si", ""
 
@@ -250,6 +285,9 @@ def tecla(combo, foco, programa, copio, antes=()):
         return r if r[0] == "no" or _campo(foco, programa) else ("pregunta", "pulsar %s" % corto(combo, 30))
     if mods == ("ctrl",) and k == "o" and str(programa or "").lower() == EXPLORADOR:
         return "pregunta", "abrir «%s»" % muestra(foco)
+    if (foco or {}).get("dialogo") and mods == ("alt",) and k not in LIBRES:      # alt+g también guarda
+        no = archivo_no(foco)
+        return ("no", no) if no else ("pregunta", "pulsar %s en «%s»" % (corto(combo, 30), muestra(foco)))
     if not mods and k == "delete" and _campo(foco, programa):
         return "si", ""
     if k in LIBRES and mods in ((), ("shift",)):

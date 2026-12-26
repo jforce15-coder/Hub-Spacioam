@@ -152,6 +152,32 @@ ok(m.portapapeles() != seq, "Nota cuando el portapapeles cambia")
 print("  ¿un solo clic abre?", m.un_clic_abre())
 m.cerrar()
 
+# ── La ventana de guardar del Bloc de notas ──
+win32gui.SetForegroundWindow(h)
+m = mw.Manos()
+m.tecla(("ctrl",), "s")
+time.sleep(3)
+f1 = m.foco()
+print("  ", f1, m.programa(), flush=True)
+ok(bool((f1 or {}).get("dialogo")) and reglas.enter(f1, m.programa())[0] == "pregunta" and f1["carpeta"] and f1["tipo_archivo"], "Reconoce la ventana de guardar, su carpeta y su tipo; Enter pregunta")
+if (f1 or {}).get("dialogo"):
+    m.tecla(("ctrl",), "a")
+    m.escribir("carta.txt")
+    f1 = m.foco()
+    ok(reglas.enter(f1, m.programa())[0] == "pregunta" and "carta.txt" in reglas.enter(f1, m.programa())[1], "Muestra el nombre completo: %s" % (reglas.enter(f1, m.programa()),))
+    b = [e for e in mw.UIAElementInfo(win32gui.GetForegroundWindow()).descendants(control_type="Button") if e.name in ("Save", "Guardar")][0].rectangle
+    e1 = m.elemento((b.left + b.right) // 2, (b.top + b.bottom) // 2)
+    v1 = reglas.clic(e1, m.programa())
+    ok(v1[0] == "pregunta" and "carta.txt" in v1[1], "El botón de guardar también: %s" % (v1,))
+    m.tecla(("ctrl",), "a")
+    m.escribir("carta.bat")
+    e1 = m.elemento((b.left + b.right) // 2, (b.top + b.bottom) // 2)
+    ok(reglas.enter(m.foco(), m.programa())[0] == "no" and reglas.clic(e1, m.programa())[0] == "no", "Un programa no se guarda, ni con Enter ni con el botón")
+    m.tecla((), "esc")
+    m.tecla((), "esc")
+    time.sleep(1)
+m.cerrar()
+
 # ── El Explorador, con un archivo de extensión escondida ──
 CARPETA = os.path.join(os.environ["TEMP"], "alma-prueba")
 os.makedirs(CARPETA, exist_ok=True)

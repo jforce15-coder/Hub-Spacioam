@@ -8,6 +8,7 @@ import base64
 import ctypes
 import io
 import os
+import re
 import threading
 import time
 
@@ -23,6 +24,8 @@ from PIL import Image           # noqa: E402
 from pywinauto import keyboard  # noqa: E402
 from pywinauto.uia_defines import IUIA, NoPatternInterfaceError, get_elem_interface  # noqa: E402
 from pywinauto.uia_element_info import UIAElementInfo  # noqa: E402
+
+import reglas  # noqa: E402
 
 LADO_MAX = 1600                 # la foto que ve Claude: legible y barata
 VK = {"enter": 0x0D, "esc": 0x1B, "tab": 0x09, "backspace": 0x08, "delete": 0x2E, "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27,
@@ -58,6 +61,35 @@ def _programa_de(hwnd):
         return os.path.basename(buf.value).lower() if ok else ""
     finally:
         k.CloseHandle(ctypes.c_void_p(h))
+
+
+CASCOS = {"DUIViewWndClassName", "ComboBoxEx32", "SHELLDLL_DefView", "SHBrowseForFolder ShellNameSpace Control"}
+
+
+def _dialogo(hwnd):
+    """{dialogo, archivo, tipo_archivo, carpeta} si es una ventana de abrir o guardar de Windows; si no, {}."""
+    if not hwnd or win32gui.GetClassName(hwnd) != "#32770":
+        return {}
+    clases = set()
+    win32gui.EnumChildWindows(hwnd, lambda h, _: clases.add(win32gui.GetClassName(h)) or True, None)
+    if not clases & CASCOS:
+        return {}
+    r = {"dialogo": True, "archivo": "", "tipo_archivo": "", "carpeta": ""}
+    try:
+        raiz = UIAElementInfo(hwnd)
+        for tipo in ("ComboBox", "Edit"):
+            for e in raiz.descendants(control_type=tipo):
+                n = reglas.normal(e.name)
+                if not r["archivo"] and (reglas.ARCHIVO.search(n) or e.automation_id in ("1001", "1148")):
+                    r["archivo"] = Manos._valor(e.element) or ""
+                elif tipo == "ComboBox" and re.search(r"\b(tipo|type)\b", n):
+                    r["tipo_archivo"] = Manos._valor(e.element) or ""
+        for e in raiz.descendants(control_type="ToolBar"):
+            if re.match(r"(address|direccion|ubicacion)\b", reglas.normal(e.name)):
+                r["carpeta"] = e.name
+    except (COMError, OSError, ValueError):
+        pass                        # lo que no se leyó queda vacío; la regla pregunta igual
+    return r
 
 
 class Manos:
@@ -201,14 +233,17 @@ class Manos:
             info = UIAElementInfo.from_point(x, y)
         except (COMError, OSError, ValueError):
             return None
-        return self._leer(info, True)
+        h = win32gui.WindowFromPoint((x, y))
+        e = self._leer(info, True)
+        return e and dict(e, **_dialogo(win32gui.GetAncestor(h, win32con.GA_ROOT) if h else 0))
 
     def foco(self):
         try:
             info = UIAElementInfo(IUIA().iuia.GetFocusedElement())
         except (COMError, OSError, ValueError, TypeError):      # TypeError: nada tiene el teclado
             return None
-        return self._leer(info, False)
+        e = self._leer(info, False)
+        return e and dict(e, **_dialogo(win32gui.GetForegroundWindow()))
 
     # ── Tocar ──
     def mover(self, x, y):

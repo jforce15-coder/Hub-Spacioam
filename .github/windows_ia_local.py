@@ -61,6 +61,25 @@ ok(all(C(el("Button", n), "chrome.exe")[0] == "pregunta" for n in ["En\u200bviar
 ok(all(C(el("MenuItem", n), "chrome.exe")[0] == "no" and C(el("MenuItem", n), "chrome.exe", 1, True)[0] == "si" for n in ["Pegar", "Paste", "Pegar\tCtrl+V", "Pegar y buscar"]), "Pegar desde el menú sigue la misma regla que Ctrl+V")
 
 
+
+def dlg(tipo, nombre, archivo="", tipo_archivo="Todos (*.*)", carpeta="Dirección: C:\\Fotos", **k):
+    return dict(el(tipo, nombre, **k), dialogo=True, archivo=archivo, tipo_archivo=tipo_archivo, carpeta=carpeta)
+
+
+N = "Nombre de archivo:"
+ARRANQUE = "C:\\Users\\x\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\"
+malos = ["a." + x for x in "exe bat cmd com ps1 vbs js jse wsf hta msi scr lnk url reg pif cpl".split()] + ["a.bat.", '"a.bat"', "a.BAT ", "a\u202etxt.bat", ARRANQUE + "a.txt", "shell:startup\\a.txt", "%appdata%\\a.txt"]
+ok(all(E(x, dlg("Edit", N), p)[0] == "no" and T("Return", dlg("Edit", N, x, valor=x), p, False)[0] == "no" and C(dlg("Button", "Guardar", x), p)[0] == "no" and T("alt+g", dlg("Edit", N, x, valor=x), p, False)[0] == "no" for x in malos for p in ("notepad.exe", "winword.exe", "chrome.exe", "otra.exe")), "Guardar o abrir: nunca un programa ni en la carpeta de inicio, en cualquier programa")
+r = [T("Return", dlg("Edit", N, "carta.txt", valor="carta.txt"), "notepad.exe", False), C(dlg("Button", "Save", "carta.txt"), "notepad.exe"), C(dlg("ListItem", "carta.txt", "carta.txt"), "notepad.exe", 2), T("Return", dlg("ListItem", "carta.txt", "carta.txt"), "notepad.exe", False)]
+ok(E("carta.txt", dlg("Edit", N), "notepad.exe")[0] == "si" and all(x[0] == "pregunta" and "carta.txt" in x[1] for x in r) and "Fotos" in r[0][1] and C(dlg("Button", "Cancelar", "a.bat"), "notepad.exe")[0] == "si", "Un documento sí se escribe; Enter, Guardar y doble clic preguntan con su nombre y su carpeta")
+ok(C(dlg("Button", "Guardar", "a", "Lotes (*.bat)"), "x.exe")[0] == "no" and C(dlg("Button", "Guardar", "a.txt", carpeta="Address: Startup"), "x.exe")[0] == "no" and E("a.bat", el("Edit", "File name"), "winword.exe")[0] == "no" and T("Return", el("Edit", "File name", valor="a.docx"), "winword.exe", False)[0] == "pregunta" and E("a\n", dlg("Edit", N), "notepad.exe")[0] == "pregunta" and E("bat", dlg("Edit", N, valor="a."), "notepad.exe")[0] == "no", "Tampoco por el tipo de archivo, por la carpeta abierta, por pedazos ni en la ventana propia de Office")
+ok(all(C(el(t, n), p)[0] == "pregunta" for t, n in [("MenuItem", "Abrir"), ("MenuItem", "Open"), ("Button", "Abrir archivo")] for p in ("chrome.exe", "outlook.exe", "notepad.exe")), "«Abrir» pregunta en cualquier programa")
+r = C(el("ListItem", "Bloc de notas, Aplicación"), "SearchHost.exe")
+ok(r[0] == "pregunta" and "Bloc" in r[1] and "bloc" in T("Return", el("Edit", "Buscar", valor="bloc"), "SearchHost.exe", False)[1] and T("Return", el("Edit", "Buscar", valor="bloc"), "SearchHost.exe", False)[0] == "pregunta" and C(el("Edit", "Buscar"), "SearchHost.exe")[0] == "si", "En el buscador de Windows pregunta qué se abre")
+ok(all(C(el("Button", n), "winword.exe")[0] == "no" and C(el("Button", n), "winword.exe", 1, True)[0] == "si" for n in ["Mantener solo texto", "Conservar solo texto (T)", "Combinar formato (M)", "Mantener formato de origen (K)", "Conservar formato de origen", "Usar tema de destino (H)", "Keep Text Only (T)", "Keep Source Formatting (K)", "Merge Formatting (M)"]), "Las opciones de pegado de Office siguen la misma regla")
+ok(all(C(el("Button", n), "chrome.exe")[0] == "pregunta" for n in ["Siguiente", "Next", "Reenviar", "Forward"]), "Siguiente y Reenviar preguntan")
+
+
 # ── El cerebro ──
 class Manos:
     def __init__(self, prog="notepad.exe", cosa=None):

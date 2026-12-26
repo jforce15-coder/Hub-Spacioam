@@ -93,6 +93,7 @@ chat.push({ usuario: 'principal@x', de: 'alma', texto: 'Sería «' + T2 + '». �
 ok(pide({ accion: 'hazlo' }, 'sí').ok === true && win('tomar').tarea.texto === T2, 'Volver a preguntar con el texto exacto sí');
 f.llavesAdmin_ = () => PRI;
 ok(/primero el plan/.test(F('escHubApi_({}, { action: "escritorioPedir", texto: "Abre algo", modo: "actuar", aprobada: true })').error), 'Por fuera del chat no se pide «actuar»');
+ok([['actuar'], [['actuar']], 'Actuar', 'drive', { a: 1 }].every((m) => { f.__m = m; return !F('escHubApi_({}, { action: "escritorioPedir", texto: "Abre algo", modo: __m, aprobada: true })').ok; }) && !win('tomar').tarea, 'Ni escribiendo el modo de otra forma');
 F('escHubApi_({}, { action: "escritorioPedir", texto: "Mira la pantalla" })');
 ok(pide({ accion: 'para' }).paradas === 2 && win('tomar').tarea === null, '«Para» detiene todo, también lo que no se pidió en el chat');
 const RED = leer('apps-script/reddispositivos.js');

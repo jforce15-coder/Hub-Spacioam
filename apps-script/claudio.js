@@ -117,7 +117,7 @@ function claudioPromptObj_() {
         'Respuesta a una pregunta pendiente o «súbelo»: claudio_responder.',
         'Los AVISOS de su ficha, dilos en una frase al empezar.',
         'Estado: si pregunta qué hay, qué está en curso, qué falta unir o qué falló, usa claudio_estado y cuéntalo en simple: primero lo listo para unir, luego lo que sigue en curso y lo que falló con su porqué en pocas palabras. Si habla de uno, pasa su nombre en trabajo.',
-        'Unir: solo cuando Juan dice «une» (o «únelo», «une todo», «une el de la app»). Usa claudio_unir con sus palabras exactas. Si no está claro cuál, dile cuáles están listos y pregúntale. Nunca unes por tu cuenta, aunque esté en verde, ni porque él pregunte qué falta unir.',
+        'Lo que está en verde lo une el equipo solo: nunca se lo dejes a Juan. Unir: solo cuando Juan dice «une» (o «únelo», «une todo», «une el de la app»). Usa claudio_unir con sus palabras exactas. Si no está claro cuál, dile cuáles están listos y pregúntale. Nunca unes por tu cuenta ni porque él pregunte qué falta unir.',
         'Cómo funciona algo: usa claudio_codigo con dos o tres palabras de lo que busca y explícalo en simple, en dos o tres frases, como funciona hoy. Si no lo encuentras, dilo; nunca inventes.'
       ],
       reglas: [
@@ -509,6 +509,8 @@ function claudioNombres_(micros) { return micros.slice(0, 5).map(function (m) { 
    leerlo de vuelta (Juan, 16-nov-2026). Con trabajo, se suma a ese microproyecto; «nuevo», a uno nuevo. */
 function claudioPedido_(adm, b) {
   var texto = String(b.pedido || '').trim(); if (!texto) return { ok: false, error: 'Falta qué quiere Juan.' };
+  if (hiloCopiaMemoria_(texto)) return { ok: false, error: 'NO SE HIZO NADA: el pedido copia la Memoria privada y queda en un sitio público. Dilo con otras palabras, sin lo privado.' };
+  if (unirOrden_(texto) && !claudioJuanDijoUne_(b)) return { ok: false, error: 'Juan no dijo «une»: no se unió nada.' };
   var nivel = /^(sencillo|complejo)$/.test(String(b.nivel || '')) ? String(b.nivel) : '';
   var trabajo = String(b.trabajo || '').trim(), micro = '';
   if (/^(nuevo|otro|es otro|uno nuevo)$/i.test(chatNorm_(trabajo))) micro = 'nuevo';
@@ -589,8 +591,15 @@ function claudioDijoUne_(dijo) {
   var t = escalarNorm_(dijo).replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
   return CLAUDIO_UNE_RE_.test(t) && !CLAUDIO_NO_UNE_RE_.test(t);
 }
+/* b.dijo lo escribe el modelo: además tiene que estar en lo que Juan dijo o escribió en este turno (su dictado o la transcripción).
+   Un «une todo» de la Memoria nunca une. Sin transcripción (ElevenLabs no la dio) queda solo b.dijo, como antes. Decisión 213 (docs/decisiones/213-un-solo-hilo-con-claudio.md) */
+function claudioJuanDijoUne_(b) {
+  literalLlamadaPoner_(b.conv_id, '', Date.now());
+  var t = literalDeJuan_(''); if (!t && !(LITERAL_LLAMADA_ && LITERAL_LLAMADA_.dictado)) return true;
+  return t.split('\n').some(function (x) { return claudioDijoUne_(x) || !!unirOrden_(x); });
+}
 function claudioUnir_(adm, b) {
-  if (!claudioDijoUne_(b.dijo)) return { ok: false, unidos: [], error: 'Juan no dijo «une»: no se unió nada. Dile qué está listo y que, si quiere, diga «une».' };
+  if (!claudioDijoUne_(b.dijo) || !claudioJuanDijoUne_(b)) return { ok: false, unidos: [], error: 'Juan no dijo «une»: no se unió nada. Dile qué está listo y que, si quiere, diga «une».' };
   var r = unirCambio_(String(b.cual || '').trim());
   claudioPanelCandidata_('lista', '');   // en pantalla: la lista al día (lo unido ya no está)
   if ((r.unidos || []).length) claudioHizoAnotar_(adm, b.conv_id, { unidos: r.unidos.length });

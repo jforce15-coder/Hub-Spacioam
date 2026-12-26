@@ -171,6 +171,10 @@ const VOZ = R('CLAUDIO_VOZ_ID_');
     unir = []; H('claudio_unir', { conv_id: 'conv_5', dijo: d, cual: c });
     ok(unir.length === 1 && unir[0] === c, 'une con «' + d + '»' + (c ? ' (' + c + ')' : ' (sin cual: devuelve la lista para preguntar)'));
   });
+  /* Decisión 213: «dijo» lo escribe el modelo; manda lo que Juan dictó o escribió en ese turno. */
+  R("literalLlamadaPoner_('conv_local_9', '', Date.now(), '¿Qué hay de nuevo?')"); unir = [];
+  ok(H('claudio_unir', { conv_id: 'conv_local_9', dijo: 'une todo', cual: 'todos' }).ok === false && !unir.length, 'no une si el modelo dice «une todo» y Juan no lo dijo en ese turno');
+  R('LITERAL_LLAMADA_ = null');
   pedidos = []; let opts = [];
   ctx.claudeMandarYa_ = (adm, t, o) => { pedidos.push(t); opts.push(o || {}); return { texto: 'Listo, quedó pedido.', claude: { ok: true } }; };
   const rp = H('claudio_pedido', { conv_id: 'conv_5', pedido: 'que el botón sea naranja' });

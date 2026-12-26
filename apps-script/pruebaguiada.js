@@ -515,9 +515,10 @@ function pruebaClaudio_(adm, m, x, res, o) {
     tarea: 'Revisa el registro de la prueba guiada de «' + m.nombre + '» y deja tus conclusiones; prepara un PR corto de arreglo de lo que falló.',
     contexto: { prueba: x.id, proyecto: m.id, resultado: res.texto, build: x.build || '', aparato: x.aparato || '', registro: 'Está en la instrucción privada («Registro de la prueba»): pasos con la respuesta y lo que dijo Juan, y las trazas de esos minutos.' },
     pasos: ['Compara cada paso con su señal en las trazas del registro.', 'Escribe en «voz» y «detalle» qué funcionó, qué falló y por qué, y qué se puede pulir.',
-      'Prepara un PR corto de arreglo y NO lo unas: espera el «une» de Juan.',
+      'Prepara un PR corto de arreglo.',
       'Si dejas algo que Juan tiene que probar otra vez, manda «guion» al responder: solo los pasos que fallaron.'],
-    restricciones: ['El repo es público: nada del registro (lo que dijo Juan, el chat, las trazas) en el issue, el PR ni los commits.', 'Nunca unas el PR tú: Juan dice «une».'],
+    /* Decisión 212 (docs/decisiones/212-un-solo-chat-de-desarrollo.md) */
+    restricciones: ['El repo es público: nada del registro (lo que dijo Juan, el chat, las trazas) en el issue, el PR ni los commits.', AG_UNE_CLAUDIO_],
     formato_de_respuesta: 'La respuesta de siempre a Alma (estado, voz, detalle, enlaces, rama) y «guion» si hay que volver a probar.'
   };
   var privado = '### Registro de la prueba (privado: no va al issue ni al PR)\n```json\n' + JSON.stringify({ prueba: x.id, nombre: m.nombre, inicio: x.inicio, fin: x.fin, build: x.build, aparato: x.aparato,

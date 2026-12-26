@@ -241,7 +241,7 @@ function vvCarpetaNuevo_(adm, dias, o) {
       var f = fs.next(), t = Math.max(f.getDateCreated().getTime(), f.getLastUpdated().getTime());
       if (t >= desde) lista.push({ id: f.getId(), nombre: (it.ruta ? it.ruta + '/' : '') + f.getName(), tipo: f.getMimeType(), mb: Math.round(f.getSize() / 104857.6) / 10, creado: f.getDateCreated().toISOString() });
     }
-    var cs = it.c.getFolders(); while (cs.hasNext()) { var s = cs.next(); cola.push({ c: s, ruta: (it.ruta ? it.ruta + '/' : '') + s.getName() }); }
+    var cs = it.c.getFolders(); while (cs.hasNext()) { var s = cs.next(); if (s.getName() !== HILO_NOMBRE_) cola.push({ c: s, ruta: (it.ruta ? it.ruta + '/' : '') + s.getName() }); }
   }
   lista.sort(function (a, b) { return a.creado < b.creado ? -1 : 1; });
   var vistos = 0;

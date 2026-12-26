@@ -48,3 +48,7 @@ el nombre (el id exacto solo lo da la API no oficial de JustWatch). RightNow Med
 (TMDB_TOKEN; cuenta gratis, la pide Juan) y qué app de IPTV usa.
 - T3 · Hub: `apps-script/entretenimiento.js` (entretenimiento_buscar), el buscador en `js/alma-tablero.js`.
 - T4 · alma-app: `EntretenimientoReglas.busqueda` (solo el dominio de ese servicio) y la acción del Puente con `url`.
+
+## 26-dic-2026 · TV en vivo y Tus servicios
+IPTV deja de estar pendiente. **TV en vivo** trae Pluto TV y RTVE Play. **Tus servicios**: como administrador, agrego uno con su
+nombre y su enlace, leo el aviso y solo yo lo veo, en todos mis aparatos; lo quito cuando quiera. Alma no trae ninguno puesto.

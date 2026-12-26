@@ -12,7 +12,7 @@ Juan dio el sí el 26-dic-2026. Pasos 1 a 3 hechos ese día (mediana antes: 5,1 
    Ajustes › Kindle abre; `procesarCola` corre; y otra vez los 10 GET vacíos.
 6. **Si algo falla o el Hub va más lento:** en el editor del Hub (alma@), la implementación vuelve a la versión **1097**, la última con el
    Kindle adentro. Después, `"kindle": false` en `hub` y unir. Eso solo cabe mientras el Hub no crezca: junto queda a 3 bytes del tope,
-   así que el espacio ganado no se usa hasta dar por buena la separación.
+   y desde el 26-dic (Tus servicios) se pasa por 0,5 KB: antes de apagar habría que recortar eso.
 
 **Lo que solo se ve en Google** (aquí se probó con dobles): que el Hub use la biblioteca sin pedir permisos otra vez, el tiempo de
 carga, y que «Uso» siga nombrando la tarea del Kindle que gastó IA (lee el nombre de la función en el error, que cruza dos proyectos).

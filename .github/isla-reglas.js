@@ -29,10 +29,11 @@
       data-ve desde una sola función (verQue) y su CSS esconde a Los 4 con «texto» y el texto con todo lo demás; tapada por
       una pantalla de la app, nada. La hora de iOS sale de UNA cuenta (horaVisible) y se vuelve a mandar al volver a la página.
       Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md)
-   12. La isla con señal y batería (Decisión 157): la señal de 0 a 3 sale de UNA regla (senalNivel); la isla ancha solo en
+   12. La barra real del iPhone (Decisión 211, que reemplazó a la 157): en el iPhone de pie la isla no se ensancha, Los 4 van
+       debajo de la isla y la hora de iOS se ve. Lo que queda de la isla con señal y batería (Decisión 157): la señal de 0 a 3 sale de UNA regla (senalNivel); la isla ancha solo en
       el inicio del iPhone con Dynamic Island y con datos de la app (sin datos, nada cambia); Los 4 caben a su derecha en
       toda pantalla con isla y, si no cupieran, la pila se pasa a la izquierda; con ella la hora de iOS se esconde; con el
-      texto de un aviso, tapada o la isla grande, no se ve. Decisión 157 (docs/decisiones/157-isla-con-bateria-y-senal.md)
+      texto de un aviso, tapada o la isla grande, no se ve. Decisión 211 (docs/decisiones/211-la-barra-real-del-iphone.md): reemplazó a la 157, que ya no se pinta en el iPhone de pie
    Uso: node .github/isla-reglas.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -271,8 +272,8 @@ if (fs.existsSync(SW)) {
   ok(combos.every(([l, e, t, v]) => REG.VE.indexOf(v) >= 0 && (t ? v === 'nada' : l && !e ? v === 'texto' : v === 'los4')), '11 · queSeVe da UNA cosa: con el texto de un aviso el texto, sin aviso o con Alma escuchando (roca y pulso, sin texto) Los 4, tapada por una pantalla de la app nada (Decisión 142)');
   const av = REG.avisoDe({ quien: 'Cocina', texto: 'El pan está listo' }), oye = REG.avisoDe({ alma: 'escucha' });
   const HV = (o) => REG.horaVisible(Object.assign({ ap: tel }, o));
-  ok(!HV({ fila: true }) && HV({}) && !HV({ aviso: av, linea: true }) && HV({ aviso: oye, linea: true }) && !HV({ aviso: oye, linea: true, fila: true }) && !HV({ aviso: av, linea: false, fila: true }) && HV({ fila: true, tapada: true }),
-    '11 · la hora del iPhone en una cuenta: la esconden la fila, la isla grande y la línea que llega a ella (con Alma escuchando, solo la fila); entrando un aviso no parpadea; tapada, se ve');
+  ok(HV({ fila: true }) && HV({}) && HV({ fila: true, aparato: true }) && !HV({ grande: true }) && !HV({ aviso: av, linea: true }) && !HV({ aviso: av, linea: true, fila: true }) && HV({ aviso: oye, linea: true }) && HV({ aviso: oye, linea: true, fila: true }) && HV({ aviso: av, linea: false, fila: true }) && HV({ grande: true, tapada: true }),
+    '11 · la hora del iPhone en una cuenta: solo la esconden la línea de un aviso que llega a ella y la isla grande; la fila de Los 4 va debajo de la isla y no la toca (Decisión 211); con Alma escuchando o entrando un aviso, se ve; tapada, se ve');
   ok([iPad, iAco].every((ap) => REG.horaVisible({ ap, fila: true, aviso: av, linea: true })) && REG.horaVisible({ ap: null, fila: true }), '11 · en el iPad, acostado o sin isla, la hora nunca se esconde');
   const css = ISLA.slice(ISLA.indexOf('var CSS = ['), ISLA.indexOf('].join("\\n")'));
   ok(/\.isla4\[data-ve=\\"texto\\"\] \.i4-u, \.isla4\[data-ve=\\"nada\\"\] \.i4-u \{ opacity: 0 !important; transition-delay: 0s;/.test(css) && /\.isla4:not\(\[data-ve=\\"texto\\"\]\) \.i4-ln:not\(\.oye\), \.isla4:not\(\[data-ve=\\"texto\\"\]\) \.i4-adj \{ opacity: 0;/.test(css) && /"i4-ln alma" \+ \(oye \? " oye" : ""\)/.test(ISLA),
@@ -289,8 +290,11 @@ if (fs.existsSync(SW)) {
   ok(/nativa\(\{ accion: "isla", tapada: "\?" \}\)/.test(ISLA), '11 · al cargar, la página le pregunta a la app si está tapada (la app vuelve a decir el valor actual)');
   {
     const fo = REG.forma(oye, tel, {}), fj = REG.filaJunto(tel, fo), f0 = REG.fila(tel);
-    ok(fo.x + fo.w > tel.isla.x + tel.isla.w && fj.puntos.every((q) => q.x - fj.cara / 2 >= fo.x + fo.w - 0.01) && fj.forma.w === f0.forma.w && REG.filaJunto(tel, REG.forma(null, tel)).puntos[0].x === f0.puntos[0].x && /REG\.filaJunto\(S\.ap, S\.fo\)/.test(ISLA),
-      '11 · con Alma escuchando Los 4 siguen a la vista, a la derecha de su forma (nunca encima de la roca ni del pulso; filaJunto)');
+    ok(fo.x + fo.w > tel.isla.x + tel.isla.w && f0.debajo && fj.puntos.every((q, i) => q.x === f0.puntos[i].x && q.y === f0.puntos[i].y && q.y - fj.cara / 2 > fo.y + fo.h) && fj.forma.w === f0.forma.w && /REG\.filaJunto\(S\.ap, S\.fo\)/.test(ISLA),
+      '11 · en el iPhone, con Alma escuchando Los 4 siguen a la vista debajo de la isla, sin moverse (nunca encima de la roca ni del pulso; filaJunto, Decisión 211)');
+    const sim = Object.assign({}, padV), fs2 = REG.fila(sim), ancha = { x: sim.isla.x - 20, y: sim.isla.y, w: sim.isla.w + 60, h: sim.isla.h }, fj2 = REG.filaJunto(sim, ancha);
+    ok(fs2 && !fs2.debajo && fj2.puntos.every((q) => q.x - fj2.cara / 2 >= ancha.x + ancha.w - 0.01) && fj2.forma.w === fs2.forma.w && REG.filaJunto(sim, REG.forma(null, sim)).puntos[0].x === fs2.puntos[0].x,
+      '11 · en el iPad, junto a una forma más ancha Los 4 se corren a su derecha (filaJunto)');
   }
   ok(/var mudos = S\.el\.getAttribute\("data-ve"\) !== "los4";/.test(ISLA) && /volar\(u, i, p, dentro \? 0\.3 : 1, mudos \? 0 :[^;]*, mudos\);/.test(ISLA), '11 · sin verse (texto o tapada), Los 4 no vuelan: van directo');
 }
@@ -312,7 +316,7 @@ if (fs.existsSync(SW)) {
   [[393, 852, 59], [402, 874, 62], [430, 932, 59], [440, 956, 62]].forEach(([w, h, a]) => {
     const ap = REG.aparato({ ancho: w, alto: h, arriba: a }), f = REG.forma({ corta: true }, ap, { linea: PAL }), n = REG.numeroEn(ap, REG.fila(ap));
     ok(f.x >= 104 && f.x + f.w <= w - REG.MARGEN + 0.01 && f.h === ap.isla.h && f.tx >= ap.isla.x + ap.isla.w && f.tx + PAL + 1 <= f.x + f.w, '12 · iPhone ' + w + ': la palabra cabe entera, sin llegar a la hora ni ponerse debajo de la cámara');
-    ok(n.x - n.d / 2 > REG.fila(ap).puntos[3].x + 6 && n.x + n.d / 2 <= w - 4 && n.toque.x >= REG.fila(ap).toque.x + REG.fila(ap).toque.w - 0.01, '12 · iPhone ' + w + ': el número va después de Los 4, sin encimarse, y su toque no pisa el de ellos');
+    ok(n.x - n.d / 2 > REG.fila(ap).puntos[3].x + 6 && n.x + n.d / 2 <= w - 4 && n.y === REG.fila(ap).puntos[3].y && n.toque.x >= REG.fila(ap).toque.x + REG.fila(ap).toque.w - 0.01, '12 · iPhone ' + w + ': el número va después de Los 4, en su línea (debajo de la isla, Decisión 211), sin encimarse, y su toque no pisa el de ellos');
   });
   const fm = REG.forma({ corta: true }, mue, { linea: PAL }); ok(mue.muesca && fm.x === mue.isla.x && fm.tx >= 390 / 2 + REG.CORTA.muesca && fm.x + fm.w <= 382.01, '12 · con muesca, la palabra sale después de la muesca');
   [padV, padH].forEach((ap) => { const f = REG.forma({ corta: true }, ap, { linea: 80 }); ok(f.y === ap.isla.y && f.x > REG.IPAD.izq && f.x + f.w < ap.ancho - REG.IPAD.der, '12 · iPad ' + ap.ancho + ': la palabra vive en la franja, lejos de la hora y de la batería'); });
@@ -341,33 +345,21 @@ if (fs.existsSync(SW)) {
   const ipad = REG.aparato({ ancho: 1024, alto: 1366, arriba: 24 }), virt = REG.virtual({ ancho: 393, arriba: 47 });
   ok(REG.aparatoAncho(ipad, dat, { casa: true }) === null && REG.aparatoAncho(virt, dat, { casa: true }) === null,
     '14 · iPad, muesca y navegador (isla simulada o virtual) quedan como antes');
-  let todas = true;
-  REG.PANTALLAS_CON_ISLA.forEach(([w, h]) => {
-    [59, 62].forEach((a) => {
-      const ap = REG.aparato({ ancho: w, alto: h, arriba: a }), an = REG.aparatoAncho(ap, dat, { casa: true, fila: true });
-      const fj = an && REG.filaJunto(ap, an.forma), I = ap.isla;
-      if (!an || an.juntas || an.forma.x !== I.x - REG.APARATO.izq || an.forma.w !== I.w + REG.APARATO.izq + REG.APARATO.der || an.forma.h !== I.h ||
-        !fj || fj.cara !== REG.SEMAFORO.punto || fj.puntos[0].x - fj.cara / 2 < an.forma.x + an.forma.w - 0.01 || fj.puntos[3].x + fj.cara / 2 > w - REG.MARGEN) todas = false;
-    });
-  });
-  ok(todas, '14 · en toda pantalla con isla (393 a 440), la isla ancha (señal a la izquierda, pila a la derecha) y Los 4 a su derecha, del tamaño del semáforo, sin salirse');
-  {
-    const chico = Object.assign({}, t393, { ancho: 380 }), an = REG.aparatoAncho(chico, dat, { casa: true, fila: true });
-    ok(an && an.juntas && an.der === 0 && an.izq === REG.APARATO.izq + REG.APARATO.der && REG.filaJunto(chico, an.forma).puntos[0].x === REG.fila(chico).puntos[0].x,
-      '14 · si Los 4 no caben a la derecha de la pila, la pila se pasa a la izquierda junto a la señal (nunca se esconden Los 4)');
-  }
-  {
-    let cabe = true, vuelve = true;
-    REG.PANTALLAS_CON_ISLA.forEach(([w, h]) => [59, 62].forEach((a) => {
-      const ap = REG.aparato({ ancho: w, alto: h, arriba: a }), an = REG.aparatoAncho(ap, dat, { casa: true, fila: true, numero: true });
-      const fj = an && (an.juntas ? REG.fila(ap) : REG.filaJunto(ap, an.forma)), n = fj && REG.numeroEn(ap, fj);
-      if (!n || n.x - n.d / 2 < fj.puntos[3].x + fj.cara / 2 || n.x + n.d / 2 > w - REG.MARGEN / 2) cabe = false;
-      if (REG.aparatoAncho(ap, dat, { casa: true, fila: true }).juntas) vuelve = false;
-    }));
-    ok(cabe && vuelve, '14 · con algo esperando, el número de la isla cabe después de Los 4 (si hace falta, la pila pasa junto a la señal) y al resolverse vuelve');
-  }
-  ok(REG.horaVisible({ ap: t393, aparato: true }) === false && REG.horaVisible({ ap: t393 }) === true && REG.horaVisible({ ap: t393, aparato: true, tapada: true }) === true,
-    '14 · con la isla ancha la hora de iOS se esconde (tapada, la de la pantalla de la app)');
+  /* Decisión 211 (docs/decisiones/211-la-barra-real-del-iphone.md): en el iPhone de pie la señal y la pila son las de iOS */
+  let ninguna = true, debajo = true;
+  REG.PANTALLAS_CON_ISLA.forEach(([w, h]) => [59, 62].forEach((a) => {
+    const ap = REG.aparato({ ancho: w, alto: h, arriba: a }), f = REG.fila(ap), I = ap.isla;
+    if (!REG.barraDeIos(ap) || REG.aparatoAncho(ap, dat, { casa: true, fila: true }) !== null || REG.aparatoAncho(ap, dat, { casa: true, fila: true, numero: true }) !== null) ninguna = false;
+    const n = f && REG.numeroEn(ap, f);
+    if (!f || !f.debajo || f.cara !== REG.SEMAFORO.punto || f.forma.w !== I.w || f.puntos.some((q) => q.y !== a + REG.FILA_DEBAJO.centro || q.y - f.cara / 2 < I.y + I.h || q.x - f.cara / 2 < I.x || q.x + f.cara / 2 > I.x + I.w) ||
+      !n || n.y !== f.puntos[3].y || n.x - n.d / 2 < f.puntos[3].x + f.cara / 2 || n.x + n.d / 2 > w - REG.MARGEN / 2) debajo = false;
+  }));
+  ok(ninguna, '14 · en toda pantalla con isla (393 a 440) la isla no se ensancha con la señal y la pila: son las de iOS, en su lugar (Decisión 211)');
+  ok(debajo, '14 · en toda pantalla con isla, Los 4 van debajo de la isla (nunca por la hora ni la pila de iOS), del tamaño del semáforo, y el número de la isla cabe después de ellos');
+  ok(REG.barraDeIos(REG.isla({ ancho: 390, alto: 844, arriba: 47, app: true, casa: true, pantalla: { ancho: 390, alto: 844 } })) && !REG.barraDeIos(ipad) && !REG.barraDeIos(virt) && !REG.barraDeIos(null) && !REG.barraDeIos(REG.isla({ ancho: 852, alto: 393, arriba: 0, app: true, casa: true, pantalla: { ancho: 393, alto: 852 } })),
+    '14 · la barra de iOS manda en el iPhone de pie (con isla o con muesca); no en el iPad, acostado ni en el navegador');
+  ok(REG.horaVisible({ ap: t393, aparato: true }) === true && REG.horaVisible({ ap: t393, fila: true }) === true && REG.horaVisible({ ap: t393 }) === true,
+    '14 · la hora de iOS se ve en reposo, con Los 4 y con datos de la app (Decisión 211)');
   ok(REG.aparatoSeVe({ ve: 'los4' }) && !REG.aparatoSeVe({ ve: 'texto' }) && !REG.aparatoSeVe({ ve: 'los4', tapada: true }) && !REG.aparatoSeVe({ ve: 'los4', grande: true }) && !REG.aparatoSeVe({ ve: 'los4', aviso: true }),
     '14 · con el texto de un aviso, tapada o la isla grande, la señal y la pila no se ven');
   ok(REG.aparatoDice({ bateria: 15, cargando: true, senal: 1 }) === 'Señal baja. Batería 15 por ciento, cargando' && REG.aparatoDice({ bateria: 50, senal: 0 }) === 'Sin internet. Batería 50 por ciento', '14 · VoiceOver lee la señal y la batería en palabras, en el orden en que se ven');

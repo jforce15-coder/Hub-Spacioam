@@ -239,7 +239,8 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 206 | [El Consejo de expertos se nombra por lo que cuida cada uno, nunca por un nombre propio](206-consejo-por-su-aporte.md) | vigente |
 | 207 | [El Kindle vive en su propio proyecto: el Hub recibe y se lo pasa, y su destino es un repo abierto](207-kindle-aparte.md) | vigente |
 | 202 | [Find by ALMA es el único nombre del navegador de Alma](202-find-by-alma-unico-nombre.md) | vigente |
-| 157 | [La isla con señal y batería: en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora](157-isla-con-bateria-y-senal.md) | vigente |
+| 157 | [La isla con señal y batería: en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora](157-isla-con-bateria-y-senal.md) | reemplazada por la 211 |
 | 208 | [Una prueba se descarta con su motivo, escrito o en nota de voz](208-descartar-una-prueba-con-su-motivo.md) | vigente |
 | 209 | [Desatar choques: los cambios que chocan solo por ?v= o por un índice se destraban solos](209-desatar-choques.md) | vigente |
 | 210 | [El Navegador de la casa: Magnitude en la Mac, pedido desde el chat de Alma, que solo mira](210-navegador-de-la-casa.md) | vigente |
+| 211 | [La barra real del iPhone: la hora, la señal y la pila son las de iOS, y Los 4 bajan a la barra de arriba](211-la-barra-real-del-iphone.md) | vigente |

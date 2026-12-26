@@ -52,6 +52,7 @@ function cuatroBaseTrabado_(a, s, ahora) {
   if (s.juan) return '';   // «Te toca a ti» o «¿Le doy permiso?»: espera a Juan, no está trabado
   if (a.estado === 'durmiendo' && a.espera && CUATRO_JUAN_.indexOf(a.espera.que) >= 0) return '';   // su sí, su pago, una persona
   if (cuatroBasePrivado_(a.paso)) return 'prohibido';
+  if (typeof sesNadieEspera_ === 'function' && sesNadieEspera_(a, ahora)) return '';   // sin ningún aparato: espera a que Juan abra Alma (ya lo sabe)
   if (a.rep && Number(a.rep.n) >= CUATRO_BASE_REPITE_) return 'repetido';
   var f = Number(s.fallos) || 0;
   if (s.tapado && f >= CUATRO_BASE_MODAL_) return 'modal';

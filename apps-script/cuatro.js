@@ -928,13 +928,20 @@ function cuatroTicCorre_(ahora) {
   return !!tic && ahora - tic < 6 * CUATRO_MIN_;
 }
 function cuatroArrancarToca_(e, ahora) { return !!cuatroPorSeguir_(e, ahora) && !cuatroTicCorre_(ahora); }
+/* Lo que se lee de un agente: su paso, o la causa si nadie lo está corriendo (espera.nadie: ningún aparato, sesiones.js
+   sesNadieRevisar_; e.pausa: el límite de Google, cuatroLPausa_). Antes salía su último paso, como si trabajara. */
+var CUATRO_NADIE_DICE_ = 'Abre Alma en tu iPhone o iPad y sigo solo', CUATRO_PAUSA_DICE_ = 'En pausa: Google llegó a su límite de hoy. Sigo solo cuando baje';
+function cuatroPasoDe_(e, a) {
+  if (e && e.pausa && a.estado === 'trabajando') return CUATRO_PAUSA_DICE_;
+  return a.estado === 'durmiendo' && a.espera && a.espera.nadie && !(typeof sesHayAparato_ === 'function' && sesHayAparato_()) ? CUATRO_NADIE_DICE_ : a.paso || '';
+}
 /* Lo que pinta la píldora: la bandera, Hora loca y, de cada uno, rol, color, estado, progreso y paso. */
 function cuatroPildora_(e, ahora, topes, horaLoca) {
   var on = cuatroEncendido_(e, ahora), cuenta = {};
   CUATRO_ESTADOS_.forEach(function (k) { cuenta[k] = 0; });
   var ag = CUATRO_ROLES_.map(function (r) {
     var a = e.agentes[r.rol]; cuenta[a.estado]++;
-    return { rol: r.rol, nombre: r.nombre, color: r.color, estado: a.estado, progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '', como: cuatroActivo_(a) && a.como ? a.como : '' };
+    return { rol: r.rol, nombre: r.nombre, color: r.color, estado: a.estado, progreso: Number(a.progreso) || 0, paso: cuatroPasoDe_(e, a), espera: a.espera ? a.espera.que : '', como: cuatroActivo_(a) && a.como ? a.como : '' };
   });
   var pl = cuatroPlanVivo_(e), cuentaP = { libre: 0, tomada: 0, hecha: 0 };
   if (pl) pl.partes.forEach(function (x) { if (cuentaP[x.estado] != null) cuentaP[x.estado]++; });

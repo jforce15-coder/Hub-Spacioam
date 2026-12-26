@@ -73,6 +73,13 @@ function avisoTexto_(tipo, d) {
     case 'tramite_te_toca': out = { titulo: 'Te toca a ti',
       texto: 'En ' + q(d.titulo) + ' ya te toca a ti: ' + avisoCorto_(d.paso, 60) + '.',
       datos: [lin('Tu paso', d.paso), lin('Qué haces', d.que), d.sitio ? lin('Dónde', d.sitio) : 'Dónde: en Los 4, en la app'], voz: d.que ? 'Lo que haces: ' + avisoCorto_(d.que, 100) : '' }; break;
+    /* Los 4 esperan un aparato (sesNadie_, sesiones.js) o están en pausa por el límite de Google (cuatroLPausa_). */
+    case 'cuatro_sin_aparato': out = { titulo: 'Los 4 te esperan',
+      texto: 'Los 4 necesitan que abras Alma en tu iPhone o iPad para seguir con ' + q(d.titulo) + '.',
+      datos: [lin('Pedido', d.titulo), 'Por qué: las páginas se abren en tu aparato, y ahora no hay ninguno con Alma abierta', 'Qué sigue: al abrir Alma, siguen solos'] }; break;
+    case 'cuatro_pausa': out = { titulo: 'Los 4 en pausa',
+      texto: 'Los 4 están en pausa: Google llegó a su límite de hoy. Siguen solos cuando baje.',
+      datos: ['Por qué: guardo lo que queda para tus huéspedes', 'Qué falta: nada de tu parte'] }; break;
     case 'claude_unido': out = { titulo: 'Cambio unido',
       texto: 'Ya quedó unido el cambio de ' + q(d.titulo) + '; en unos minutos está publicado.',
       datos: [lin('Pedido', d.titulo), 'Estado: unido'] }; break;

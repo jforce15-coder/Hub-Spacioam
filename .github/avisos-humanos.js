@@ -34,6 +34,8 @@ const CASOS = [
   ['claude_pregunta', { titulo: 'Reporte de limpieza', detalle: '¿Lo quieres por propiedad o por día?' }, ['Reporte de limpieza', 'por propiedad', 'Centro de mando']],
   ['claude_listo', { titulo: 'Botón de facturas' }, ['Botón de facturas', 'se publica solo']],
   ['claude_fallo', { titulo: 'Borrar reservas viejas', detalle: 'no se considera seguro borrar sin respaldo' }, ['Borrar reservas viejas', 'seguro']],
+  ['cuatro_sin_aparato', { titulo: 'Revisar la ficha de la app' }, ['abras Alma', 'Revisar la ficha de la app', 'siguen solos']],
+  ['cuatro_pausa', {}, ['Google', 'Siguen solos', 'nada de tu parte']],
   ['claude_unido', { titulo: 'Botón de facturas' }, ['Botón de facturas', 'unido']],
   ['tramite_te_toca', { titulo: 'Nacionalidad española', paso: 'Pagar la tasa 790', que: 'Paga tú: Los 4 nunca pagan', sitio: 'sede.agenciatributaria.gob.es' }, ['Nacionalidad española', 'Pagar la tasa 790', 'Paga tú', 'sede.agenciatributaria.gob.es']],
   ['claude_consulta', { titulo: 'Ocupación de octubre', detalle: 'Rue 301 tuvo 83.9 % de ocupación' }, ['Ocupación de octubre', '83.9']],

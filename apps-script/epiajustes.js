@@ -3,7 +3,9 @@
    cambiar la hora de un trabajo o guardar el código permanente solo se hacía a mano en Epi.
    · epiTrabajoHora_({ id, hora }): cambia la hora de UN trabajo que ya existe, sin crear otro.
    · epiCodigoPermanente_({ propiedad, codigo }): la misma forma que guarda Epi (withCodeMode de app.jsx).
-   Las dos releen Epi justo antes de guardar y lo comprueban después. El código nunca sale en la respuesta ni en un registro.
+   · epiPasarTrabajo_({ propiedad, fecha, trabajo, tecnico, por }): pasa a otra persona un trabajo que ya existe, sin crear otro
+     (Juan, 26-dic-2026: alguien no puede trabajar y su ruta la toma quien ya está en ese edificio). La usa «agendar_en_epi».
+   Todas releen Epi justo antes de guardar y lo comprueban después. El código nunca sale en la respuesta ni en un registro.
    Límite conocido: como al agendar, se guarda la lista entera; un cambio hecho en Epi en esos segundos se perdería.
    Lo que lo quita es una acción en Epi que cambie solo esa fila, con su candado.
    Prueba: .github/epi-ajustes.js. */
@@ -31,4 +33,34 @@ function epiCodigoPermanente_(p) {
   try { CacheService.getScriptCache().remove('epi_codigos_v1'); } catch (er) {}
   var g = ((lee().codigos || {}).__cfg || {})[pedida];
   return g && g.mode === 'permanent' && g.permCode === cod ? { ok: true, propiedad: prop[0], permanentes: Object.keys(cfg).length } : { ok: false, error: 'Epi no guardó el código.' };
+}
+/* null = ese día no hay un trabajo así en esa propiedad: quien llama agenda uno nuevo. Los campos son los mismos que escribe
+   Epi al cubrir una ausencia (aplicarAusenciaHoy de app.jsx), y el aviso es su mismo correo «programacionCambio», a los dos. */
+function epiPasarTrabajo_(p) {
+  var fecha = String((p && p.fecha) || '').slice(0, 10), prop = cdNorm_(p && p.propiedad), pide = String((p && p.trabajo) || ''), nom = function (v) { return vendNombre_(v).replace(/\s+/g, ' ').trim(); };
+  var min = function (x) { return String(x || '').trim().toLowerCase(); }, clase = function (t) { return /limpi/i.test(t) ? 'limpieza' : cdNorm_(t); };
+  var vivo = function (x) { return x && String(x.fecha || '').slice(0, 10) === fecha && !/cancel/i.test(String(x.estado || '')); };
+  var c = epiCfg_(), l = c.schedules, son = l.filter(function (x) { return vivo(x) && cdNorm_(x.propiedad) === prop && clase(String(x.tipo || '')) === clase(pide); });
+  if (!prop || !fecha || !son.length) return null;
+  if (son.length > 1) return { ok: false, error: 'Hay más de un trabajo así ese día en esa propiedad; se cambia desde Epi.' };
+  var quien = opMatch_(p.tecnico, c.vendors.map(nom)), nuevo = c.vendors.filter(function (v) { return quien && nom(v) === quien; }), t = son[0], correo = min(nuevo[0] && nuevo[0].email);
+  if (nuevo.length !== 1 || !correo) return { ok: false, error: 'Ese trabajo ya existe, y no encontré a «' + String(p.tecnico || '') + '» en el equipo de Epi. No cambié nada.' };
+  var antes = min(t.vendorEmail), viejo = c.vendors.filter(function (v) { return antes && min(v.email) === antes; })[0], r = { ok: true, id: t.id, propiedad: t.propiedad, fecha: fecha, hora: String(t.hora || '').slice(0, 5), de: viejo ? nom(viejo) : '', a: quien };
+  if (antes === correo) return Object.assign(r, { igual: true });
+  var suyos = function (lista, em) { return lista.filter(function (x) { return vivo(x) && min(x.vendorEmail) === em; }); };
+  var cambio = { vendorEmail: correo, vendorId: String(nuevo[0].id || ''), vendorRaw: quien, orden: suyos(l, correo).length + 1, motivo: 'pasada de ' + (r.de || 'sin asignar') + ' a ' + quien + ' por ' + (p.por || 'ALMA'), ajustadaPorAdmin: true, reajustada: true, origEmail: t.origEmail || antes };
+  epiPost_('saveConfig', { key: 'schedules', value: l.map(function (x) { return x && x.id === t.id ? Object.assign({}, x, cambio) : x; }) });
+  var d = epiCfg_().schedules, q = d.filter(function (x) { return x && x.id === t.id; })[0];
+  if (!q || min(q.vendorEmail) !== correo) return { ok: false, error: 'Epi no guardó el cambio de persona.' };
+  if (t.estado !== 'confirmada' || fecha < Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd')) return r;   // una tentativa la avisa Epi al confirmarla (6 p. m.)
+  r.avisados = [];
+  [nuevo[0], viejo].filter(Boolean).forEach(function (v) {
+    var mias = suyos(d, min(v.email));
+    try {
+      epiPost_('notify', { to: [v.notifEmail || v.email], type: 'programacionCambio', data: { tecnico: nom(v), fecha: fecha.split('-').reverse().join('/'), dia: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][new Date(fecha + 'T12:00:00Z').getUTCDay()], total: String(mias.length),
+        limpiezas: mias.length ? mias.map(function (x, i) { return (i + 1) + '. ' + x.propiedad + ' — ' + (x.tipo || 'Limpieza') + (x.entradaHoy ? ' · TIENE ENTRADA HOY' : ''); }).join('\n') : 'Sin limpiezas asignadas ese día.' } });
+      r.avisados.push(nom(v));
+    } catch (e) { console.error('epiPasarTrabajo_ aviso: ' + e); }
+  });
+  return r;
 }

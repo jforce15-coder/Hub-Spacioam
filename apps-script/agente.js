@@ -362,7 +362,7 @@ function agHerramientas_() {
     T('tareas_abiertas', 'Tareas abiertas del equipo (Hub/Epi).', {}),
     T('crear_tarea', 'Crea una tarea para el equipo.', { texto: s('Qué hay que hacer'), propiedad: s('Opcional'), quien: s('Responsable'), vence: s('YYYY-MM-DD; por defecto hoy') }, ['texto']),
     T('cerrar_tarea', 'Marca una tarea como hecha o le agrega un comentario.', { id: s('id de la tarea'), comentario: s('En vez de cerrarla, deja este comentario') }, ['id']),
-    T('agendar_en_epi', 'Agenda un trabajo en Epi (limpieza, limpieza profunda, mantenimiento o supervisión).',
+    T('agendar_en_epi', 'Agenda un trabajo en Epi (limpieza, limpieza profunda, mantenimiento o supervisión). Si esa propiedad ya lo tiene ese día, lo pasa al técnico que digas, sin crear otro.',
       { propiedad: s('Propiedad'), fecha: s('YYYY-MM-DD'), hora: s('HH:MM'), trabajo: s('Limpieza, Limpieza Profunda, Mantenimiento o Supervisión'), tecnico: s('Nombre'), notas: s('Opcional') }, ['propiedad', 'fecha']),
     T('ver_propiedad', 'Ficha de una propiedad tal como la usa ALMA (dirección, WiFi, parqueo, llegada…) con el nombre exacto de cada campo editable.', { propiedad: s('Nombre o parte del nombre') }, ['propiedad']),
     T('codigo_acceso', 'Códigos de acceso de una propiedad tal como los ve el equipo en Epi (permanente o de la quincena vigente, con su vigencia) y, si das el código de reserva, los códigos que ya se le enviaron a ese huésped. Úsala para cualquier pregunta de códigos.',

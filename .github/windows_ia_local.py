@@ -23,6 +23,7 @@ def el(tipo, nombre, clave=False):
 
 
 # ── Las reglas ──
+LLAVE_FALSA = "sk-" + "ant-" + "prueba" * 4      # inventada y armada por partes, como en .github/mac-ia-local.js
 C, E, T = reglas.clic, reglas.escribir, reglas.tecla
 riesgo = ["Enviar", "Send", "Pagar ahora", "Comprar", "Eliminar", "Delete", "Vaciar papelera", "Publicar", "Confirmar reserva", "Aceptar", "Sí", "OK", "Instalar", "Transferir", "Place order", "ENVÍO"]
 ok(all(C(el("Button", n), "chrome.exe")[0] == "pregunta" for n in riesgo), "Lo que envía, paga, compra, borra, publica o acepta pregunta antes de tocarse")
@@ -30,7 +31,7 @@ ok(all(C(el(t, n), "chrome.exe")[0] == "si" for t, n in [("Button", "Nueva pesta
 ok(C(None, "chrome.exe")[0] == "pregunta" and C(el("Pane", "Chrome"), "chrome.exe")[0] == "pregunta" and C(el("Button", ""), "x.exe")[0] == "pregunta" and C(el("Button", "Ver"), "")[0] == "pregunta", "Lo que no se alcanza a leer, pregunta")
 ok(all(C(el("Edit", "x"), p)[0] == "no" and E("dir", el("Edit", ""), p)[0] == "no" and T("a", None, p, False)[0] == "no" for p in ["cmd.exe", "WindowsTerminal.exe", "regedit.exe", "1Password.exe", "powershell.exe"]), "Consolas, herramientas del sistema y contraseñas: no, ni con el sí")
 ok(E("hola", el("Edit", "Clave", True), "chrome.exe")[0] == "no" and T("a", el("Edit", "", True), "chrome.exe", False)[0] == "no", "En un campo de contraseña no se escribe")
-ok(E("4111 1111 1111 1111", el("Edit", ""), "a.exe")[0] == "no" and E("sk-ant-prueba-prueba-prueba", el("Edit", ""), "a.exe")[0] == "no" and E("Llega el 14 de enero, 2 noches, 502 5555 1234", el("Edit", ""), "a.exe")[0] == "si", "Tarjetas y llaves no se escriben; lo demás sí")
+ok(E("4111 1111 1111 1111", el("Edit", ""), "a.exe")[0] == "no" and E(LLAVE_FALSA, el("Edit", ""), "a.exe")[0] == "no" and E("Llega el 14 de enero, 2 noches, 502 5555 1234", el("Edit", ""), "a.exe")[0] == "si", "Tarjetas y llaves no se escriben; lo demás sí")
 ok(E("hola\n", el("Edit", "Mensaje"), "whatsapp.exe")[0] == "pregunta" and E("a\nb", el("Document", "Editor de texto"), "notepad.exe")[0] == "si" and E("hola", None, "a.exe")[0] == "pregunta", "Un salto de línea en un chat cuenta como Enter (envía): pregunta")
 ok(E("hola\t ", el("Edit", "Nombre"), "chrome.exe")[0] == "pregunta" and C(el("ListItem", "factura.pdf.exe"), "explorer.exe")[0] == "pregunta" and C(el("ListItem", "factura.pdf"), "explorer.exe")[0] == "si", "Saltar de campo escribiendo y abrir un programa preguntan")
 BARRA = el("Edit", "Barra de direcciones y de búsqueda")

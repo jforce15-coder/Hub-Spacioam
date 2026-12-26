@@ -281,7 +281,7 @@ function claudioEscribirApi_(ses, b) {
       .map(function (m) { return { de: m.de === 'alma' ? 'claudio' : 'juan', texto: String(m.texto || '').slice(0, 800) }; });
   } catch (e) { console.error('claudioEscribir historial: ' + e); }
   var ficha = c.get('claudiochat_' + conv);
-  if (!ficha) { ficha = claudioFicha_(adm, String(adm.nombre || '').trim().split(/\s+/)[0] || 'Juan', ''); try { c.put('claudiochat_' + conv, ficha.slice(0, 90000), 1800); } catch (e) {} }
+  if (!ficha) { ficha = claudioFicha_(adm, String(adm.nombre || '').trim().split(/\s+/)[0] || 'Juan', '') + hiloMemoriaBloque_(); try { c.put('claudiochat_' + conv, ficha.slice(0, 90000), 1800); } catch (e) {} }
   literalLlamadaPoner_(conv, '', Date.now(), texto);   // un pedido de este turno lleva lo que escribió, tal cual (literal.js)
   var o = claudioPromptObj_(); delete o.claudio.por_voz; o.claudio.por_escrito = CLAUDIO_CHAT_REGLAS_.concat([CLAUDIO_FORMA_JUAN_]); o.ficha_de_quien_llama = [ficha];
   var yo = null; try { yo = opGuardar_(adm, 'yo', 'claudio', texto, [], CHAT_DESARROLLO_); } catch (e) { console.error('claudioEscribir yo: ' + e); }

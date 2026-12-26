@@ -2,7 +2,7 @@
 # cuenta vieja. Spec: docs/specs/traslado-workspace.md.
 #
 # Secretos (los pone Juan en GitHub, nunca en el chat): MUDADOR_URL y MUDADOR_LLAVE.
-# proyecto = docs | hub | login | hola | epi | grow | mi | voz-chico | vigia-correo (traslado/proyectos.json), «mudador» (se sube a sí mismo),
+# proyecto = docs | hub | login | hola | epi | grow | mi | voz-chico | vigia-correo | kindle (traslado/proyectos.json), «mudador» (se sube a sí mismo),
 # «estado» (qué hay en alma@) o «sincronizar». crear = true solo la primera vez de cada proyecto.
 #
 # Unir = publicar (18-nov-2026). «sincronizar» publica desde main todas las apps ya cortadas («sincronizar»: true en
@@ -31,6 +31,8 @@ on:
       - "traslado/acortar.js"
       - "traslado/compactar.js"
       - "traslado/empacar.js"
+      - "traslado/aparte.js"
+      - "traslado/aparte/**"
       - "voz-chico/**"
       - "vigia-correo/**"
       - "entrada-fija/**"
@@ -87,6 +89,14 @@ jobs:
           case "$PROYECTO" in estado|mudador|sincronizar) echo "::error::«forzar» necesita un proyecto (por ejemplo hub), no «$PROYECTO»."; exit 1;; esac
           [ "$REF" = main ] && [ "$GITHUB_REF_NAME" = main ] || { echo "::error::«forzar» publica solo lo que está en main."; exit 1; }
 
+      - name: Una biblioteca encendida sale solo de main
+        # Queda viva al instante para el Hub. Decisión 207 (docs/decisiones/207-kindle-aparte.md)
+        run: |
+          case "$PROYECTO" in estado|mudador|sincronizar) exit 0;; esac
+          SOLO=$(node -p "require('./traslado/aparte.js').soloMain(process.argv[1], require('./traslado/proyectos.json'))" "$PROYECTO")
+          if [ "$SOLO" = false ]; then exit 0; fi
+          [ "$REF" = main ] && [ "$GITHUB_REF_NAME" = main ] || { echo "::error::«$PROYECTO» usa una biblioteca encendida: se publica solo lo que está en main."; exit 1; }
+
       - name: Elegir el repo de la app
         id: app
         run: |
@@ -137,6 +147,10 @@ jobs:
               if (!r.ok) { console.log('::error::Mudador: '+(r.error||'no')); process.exit(1); }
             " "$RESP"
           }
+          # Las bibliotecas que el Mudador confirmó en esta corrida: «kindle=<scriptId>». empacar.js no arma el Hub que usa una si
+          # no está aquí o no es la de proyectos.json. Decisión 207 (docs/decisiones/207-kindle-aparte.md)
+          export PARTES=""
+          confirmar() { PARTES="$PARTES $1=$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).scriptId||''" "$RESP")"; }
           case "$PROYECTO" in
             estado)  node traslado/empacar.js estado "$PEDIDO"; mandar estado ;;
             mudador) node traslado/empacar.js mudador "$GITHUB_SHA" "$PEDIDO"; mandar mudador ;;
@@ -153,11 +167,15 @@ jobs:
                 if [ "$P" = "hub" ] || [ "$P" = "hub-vivo" ]; then python3 .github/nombres-repetidos.py "$RUNNER_TEMP/s/$DIR" || { FALLO=1; continue; }; fi
                 SHA=$(git -C "$RUNNER_TEMP/s" rev-parse "HEAD:$DIR")   # huella de la carpeta: sin cambios en ella, sin versión nueva
                 CREA=$(node -e "console.log(require('./traslado/proyectos.json')[process.argv[1]].crear === true)" "$P")   # crear: true = proyecto sin viejo (voz-chico, vigia-correo); el Mudador no duplica
-                MENSAJE="$(git -C "$RUNNER_TEMP/s" log -1 --format='%h %s' | cut -c1-80)" node traslado/empacar.js publicar "$P" "$RUNNER_TEMP/s/$DIR" "$SHA" "$PEDIDO" "$CREA"
-                mandar "$P" || FALLO=1
+                MENSAJE="$(git -C "$RUNNER_TEMP/s" log -1 --format='%h %s' | cut -c1-80)" node traslado/empacar.js publicar "$P" "$RUNNER_TEMP/s/$DIR" "$SHA" "$PEDIDO" "$CREA" || { FALLO=1; continue; }
+                if ! mandar "$P"; then FALLO=1; continue; fi
+                if [ "$(node -p "!!require('./traslado/proyectos.json')[process.argv[1]].parte" "$P")" = true ]; then confirmar "$P"; fi
               done
               exit $FALLO ;;
             *)       SHA=$(git -C fuente rev-parse "HEAD:${CARPETA#fuente/}")
+                     for Q in $(node -p "require('./traslado/aparte.js').encendidas(require('./traslado/proyectos.json')[process.argv[1]]).join(' ')" "$PROYECTO"); do   # primero su biblioteca, del mismo código
+                       node traslado/empacar.js publicar "$Q" "$CARPETA" "$SHA" "$PEDIDO" false; mandar "$Q"; confirmar "$Q"
+                     done
                      MENSAJE="$(git -C fuente log -1 --format='%h %s' | cut -c1-80)" node traslado/empacar.js publicar "$PROYECTO" "$CARPETA" "$SHA" "$PEDIDO" "$CREAR"
                      mandar "$PROYECTO" ;;
           esac

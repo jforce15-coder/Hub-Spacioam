@@ -121,8 +121,9 @@ ok(["function f(){}var t=f.toString()", "function f(){}var t=''+f", 'function f(
 
 /* 2. empacar.js compacta al publicar. */
 const emp = fs.readFileSync(path.join(RAIZ, 'traslado', 'empacar.js'), 'utf8');
-ok(/compactarArchivos\(archivos\(dir\), \{ acortar: cfg\.acortar === true \}\)/.test(emp), '2 · empacar.js publica con compactarArchivos (Decisión 021): no lo quites');
-const cfgHub = JSON.parse(fs.readFileSync(path.join(RAIZ, 'traslado', 'proyectos.json'), 'utf8')).hub;
+ok(/lista = repartir\(proyecto, archivos\(dir\), proyectos, partes\(env\.PARTES\)\)/.test(emp) && /compactarArchivos\(lista, \{ acortar: cfg\.acortar === true \}\)/.test(emp), '2 · empacar.js publica con compactarArchivos (Decisión 021): no lo quites');
+const PROYECTOS = JSON.parse(fs.readFileSync(path.join(RAIZ, 'traslado', 'proyectos.json'), 'utf8')), cfgHub = PROYECTOS.hub;
+const { repartir, encendidas, marca } = require(path.join(RAIZ, 'traslado', 'aparte.js'));   // el Kindle en su propio proyecto. Decisión 207 (docs/decisiones/207-kindle-aparte.md)
 if (cfgHub.acortar !== true) console.log('::warning::2 · el Hub se publica sin acortar ("acortar" en traslado/proyectos.json): pesa unos 450 KB más. Pasos en la Decisión 021.');
 /* La huella: el Mudador publica solo si cambia. */
 { const { armar, huella } = require(path.join(RAIZ, 'traslado', 'empacar.js')), os = require('os'), TR = path.join(RAIZ, 'traslado');
@@ -131,9 +132,10 @@ if (cfgHub.acortar !== true) console.log('::warning::2 · el Hub se publica sin 
   ok(huella('abc', {}, nada) === 'abc' && huella('abc', { acortar: false }, nada) === 'abc' && /^abc-a[0-9a-f]{12}$/.test(con), '2 · poner o quitar «acortar» cambia la huella; sin él es la de la carpeta');
   ok(cambiado('') === con && cambiado('acortar.js') !== con && cambiado('compactar.js') !== con, '2 · cambiar el acortador cambia la huella; lo mismo da siempre la misma (no publica en bucle)');
   ok(huella('abc', { acortar: true }, { sin_acortar: ['x'], tal_cual: [] }) !== con, '2 · si un archivo subió sin acortar, la huella lo dice y la próxima corrida buena vuelve a publicar');
-  const pedido = (p, env) => armar(['publicar', p, path.join(RAIZ, 'voz-chico'), 'abc', '/dev/null'], Object.assign({ MUDADOR_LLAVE: 'x' }, env)).cuerpo;
-  const todos = JSON.parse(fs.readFileSync(path.join(TR, 'proyectos.json'), 'utf8'));
-  ok(Object.keys(todos).filter(k => k[0] !== '_').every(k => pedido(k).sha === (todos[k].acortar === true ? con : 'abc')), '2 · el pedido lleva esa huella y las otras apps, la de siempre');
+  const todos = PROYECTOS;
+  /* Un proyecto con «parte» (o el Hub con una encendida) reparte apps-script/ de verdad: con otra carpeta no hay qué repartir. */
+  const pedido = (p, env) => armar(['publicar', p, path.join(RAIZ, todos[p].parte || encendidas(todos[p]).length ? 'apps-script' : 'voz-chico'), 'abc', '/dev/null'], Object.assign({ MUDADOR_LLAVE: 'x', PARTES: encendidas(todos[p]).map(q => q + '=' + todos[q].biblioteca_id).join(' ') }, env)).cuerpo;
+  ok(Object.keys(todos).filter(k => k[0] !== '_').every(k => pedido(k).sha === (todos[k].acortar === true ? con : 'abc') + marca(todos[k], todos)), '2 · el pedido lleva esa huella y las otras apps, la de siempre');
   ok(pedido('hub', { FORZAR: 'true' }).forzar === true && pedido('hub', { FORZAR: 'false' }).forzar === false && pedido('hub').forzar === false, '2 · «forzar» llega al Mudador solo si se pide');
   const wf = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'traslado.yml'), 'utf8'), est = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'estandares.yml'), 'utf8');
   const nodo = t => (t.match(/node-version: "(\d+\.\d+\.\d+)"/) || [])[1];
@@ -141,8 +143,10 @@ if (cfgHub.acortar !== true) console.log('::warning::2 · el Hub se publica sin 
   ok(nodo(wf) && nodo(wf) === nodo(est), '2 · se publica con la misma versión exacta de Node con que se revisa (' + nodo(wf) + ')'); }
 
 /* 3. El Hub entero. */
-const lista = fs.readdirSync(DIR).filter(f => /\.(js|gs)$/.test(f)).sort()
+const carpeta = fs.readdirSync(DIR).filter(f => /\.(js|gs)$/.test(f)).sort()
   .map(f => ({ name: path.basename(f, path.extname(f)), type: 'SERVER_JS', source: fs.readFileSync(path.join(DIR, f), 'utf8') }));
+/* Lo que sube de verdad: sin las partes que ya van en su propio proyecto (traslado/aparte.js). */
+const lista = encendidas(cfgHub).length ? repartir('hub', carpeta.concat([{ name: 'appsscript', type: 'JSON', source: fs.readFileSync(path.join(DIR, 'appsscript.json'), 'utf8') }]), PROYECTOS) : carpeta;
 const h = compactarArchivos(lista, { acortar: cfgHub.acortar === true }), sub = bytes_(h.archivos), repo = bytes_(lista);
 ok(!h.detalle.tal_cual.length, '3 · todos los archivos se compactan' + (h.detalle.tal_cual.length ? ': no ' + h.detalle.tal_cual.join(', ') : ''));
 if (h.detalle.sin_acortar.length) console.log('::warning::3 · suben sin acortar (compactados sí): ' + h.detalle.sin_acortar.join(', '));

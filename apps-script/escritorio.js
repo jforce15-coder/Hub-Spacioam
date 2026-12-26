@@ -15,13 +15,16 @@
      vence a los 10 min. Además Freefall pide su propio sí en la Mac (60 s; sin respuesta es «no»).
    · Una tarea «actuar» nunca se repite sola: si la Mac no avisa, queda en «fallo» para revisar (nada se manda dos veces).
    · Dos Macs nunca toman la misma tarea (candado), y solo la Mac que la tomó puede entregarla.
-   · Lo que vuelve de la Mac se corta a 3000 letras y pasa por secretosTexto_ (llaves, tarjetas y códigos tachados). */
+   · Lo que vuelve de la Mac se corta a 3000 letras y pasa por secretosTexto_ (llaves, tarjetas y códigos tachados).
+   · «navegar» es el Navegador de la casa (navegadorcasa.js): Magnitude en la Mac solo mira páginas públicas. Nunca lleva lo que
+     envía, paga, borra o compra (ni con el sí de Juan) y su resultado vuelve a la conversación donde se pidió.
+     Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md) */
 var ESC_LLAVE_PROP_ = 'ESCRITORIO_LLAVE';
 var ESC_ENCENDIDO_PROP_ = 'ESCRITORIO_ENCENDIDO';
 var ESC_COLA_PROP_ = 'ESC_COLA';                  // solo la lista de ids; cada tarea en su propia propiedad ESC_T_<id> (tope de 9 kB por valor)
 var ESC_TAREA_PROP_ = 'ESC_T_';
 var ESC_LATIDO_CACHE_ = 'esc_latido';            // el último latido de la Mac va a la caché (6 h): cada 20 s no gasta Propiedades
-var ESC_MODOS_ = ['prueba', 'actuar'];             // prueba = Dry-run · actuar = Background. Nunca «drive».
+var ESC_MODOS_ = ['prueba', 'actuar', 'navegar'];  // prueba = Dry-run · actuar = Background · navegar = Magnitude, solo mira (Decisión 210). Nunca «drive».
 var ESC_VENCE_PENDIENTE_MS_ = 30 * 60000;          // nadie la tomó en 30 min (Mac dormida o apagada): vencida
 var ESC_VENCE_SI_MS_ = 10 * 60000;                 // el sí de Juan vale 10 min
 var ESC_VENCE_TOMADA_MS_ = 15 * 60000;             // la Mac la corre 10 min como mucho; a los 15 sin noticias, se da por perdida
@@ -46,6 +49,7 @@ function escRevisar_(texto, modo, aprobada) {
   if (ESC_MODOS_.indexOf(modo) < 0) return { error: 'El modo es «prueba» (no toca nada) o «actuar».' };
   var s = cuatroSecreto_(texto); if (s) return { error: s };
   var riesgo = escRiesgo_(texto);
+  if (riesgo && modo === 'navegar') return { error: 'La Mac solo mira: no ' + riesgo + '.' };   // ni con el sí de Juan (Decisión 210)
   if (riesgo && modo === 'actuar' && aprobada !== true) return { error: 'Esta tarea ' + riesgo + ': necesita el sí de Juan para este texto.', necesita_si: true, riesgo: riesgo };
   return { error: '', riesgo: riesgo };
 }
@@ -71,7 +75,7 @@ function escOrdenar_(cola, ahora) {
       if (t.aprobada_t && ahora - t.aprobada_t > ESC_VENCE_SI_MS_) { t.estado = 'vencida'; t.resumen = 'El sí de Juan venció (10 min) antes de que la Mac la tomara.'; t.fin_t = ahora; }
       else if (ahora - t.creada > ESC_VENCE_PENDIENTE_MS_) { t.estado = 'vencida'; t.resumen = 'Ninguna Mac la tomó en 30 min (¿dormida, apagada o sin red?).'; t.fin_t = ahora; }
     } else if (t.estado === 'tomada' && ahora - t.tomada_t > ESC_VENCE_TOMADA_MS_) {
-      if (t.modo === 'prueba' && (t.intentos || 0) < 2 && ahora - t.creada < 2 * ESC_VENCE_PENDIENTE_MS_) { t.estado = 'pendiente'; t.mac = ''; }
+      if (t.modo !== 'actuar' && (t.intentos || 0) < 2 && ahora - t.creada < 2 * ESC_VENCE_PENDIENTE_MS_) { t.estado = 'pendiente'; t.mac = ''; }
       else { t.estado = 'fallo'; t.resumen = 'La Mac la tomó y no avisó cómo terminó. Revisa en la Mac si se hizo (no se repite sola).'; t.fin_t = ahora; }
     }
   });
@@ -110,19 +114,21 @@ function escConCandado_(fn) {
     { espera: 10000, ocupado: { ok: false, error: 'La cola está ocupada; prueba de nuevo en unos segundos.' } });
 }
 
-/* Crear una tarea. por = quién la pide (para el registro); soloPrueba = el robot. */
-function escPedir_(b, por, soloPrueba) {
+/* Crear una tarea. por = quién la pide (para el registro); soloPrueba = el robot; para = el correo de a quién contestar (solo ncHerr_). */
+function escPedir_(b, por, soloPrueba, para) {
   b = b || {};
   var modo = String(b.modo || 'prueba');
-  if (soloPrueba && modo !== 'prueba') return { ok: false, error: 'Desde aquí solo se piden tareas «prueba» (Dry-run). «actuar» la pide Juan desde su app.' };
+  if (soloPrueba && modo !== 'prueba') return { ok: false, error: 'Desde aquí solo se piden tareas «prueba» (Dry-run). «actuar» la pide Juan desde su app.' };   // «navegar» tampoco: es solo del principal (Decisión 210)
   var rev = escRevisar_(b.texto, modo, b.aprobada === true && !soloPrueba);
   if (rev.error) return { ok: false, error: rev.error, necesita_si: !!rev.necesita_si, riesgo: rev.riesgo || '' };
+  var url = modo === 'navegar' && ncUrl_(b.url); if (url === '') return { error: 'No abro esa dirección.' };   // solo https seguro (navegadorcasa.js)
   var apagada = !escEncendido_();
   return escConCandado_(function (cola) {
     if (cola.filter(function (t) { return t.estado === 'pendiente'; }).length >= ESC_MAX_PENDIENTES_) return { ok: false, error: 'Ya hay ' + ESC_MAX_PENDIENTES_ + ' tareas esperando a la Mac.' };
     var ahora = Date.now();
     var t = { id: 'e' + ahora.toString(36) + Math.floor(Math.random() * 1296).toString(36), texto: String(b.texto).trim(), modo: modo, estado: 'pendiente', creada: ahora, por: String(por || '').slice(0, 60), intentos: 0 };
     if (rev.riesgo && modo === 'actuar') { t.riesgo = rev.riesgo; t.aprobada_t = ahora; }
+    if (url) { t.url = url; t.para = para; }   // a quién se le contesta (ncCerrar_): nunca sale del cuerpo del pedido
     cola.unshift(t);
     return { ok: true, tarea: escPublica_(t), aviso: apagada ? 'La cola está apagada (ESCRITORIO_ENCENDIDO): la tarea espera hasta que la enciendas o vence en 30 min.' : '' };
   });
@@ -172,19 +178,23 @@ function escTomar_(mac) {
     if (!libres.length) return { ok: true, tarea: null, espera: 20 };
     var t = libres[0];
     t.estado = 'tomada'; t.mac = mac; t.tomada_t = Date.now(); t.intentos = (t.intentos || 0) + 1;
-    return { ok: true, tarea: { id: t.id, texto: t.texto, modo: t.modo } };
+    return { ok: true, tarea: { id: t.id, texto: t.texto, modo: t.modo, url: t.url } };   // url solo en «navegar» (sin ella, JSON la quita)
   });
 }
 function escEntregar_(mac, b) {
-  return escConCandado_(function (cola) {
+  var h, r = escConCandado_(function (cola) {
     var t = cola.filter(function (x) { return x.id === String(b.id || ''); })[0];
     if (!t) return { ok: false, error: 'Esa tarea ya no está en la cola (venció o se borró).' };
     if (t.estado !== 'tomada' || t.mac !== mac) return { ok: false, error: 'Esa tarea no es de esta Mac ahora (la tomó otra o ya venció).' };
     t.estado = b.ok === true ? 'hecha' : 'fallo'; t.ok = b.ok === true; t.fin_t = Date.now();
     t.resumen = escTachar_(String(b.resumen || '')).slice(0, 300);
     t.salida = escTachar_(b.salida);
+    if (t.para) h = t;
     return { ok: true };
   });
+  /* Fuera del candado: lo del Navegador de la casa vuelve a la conversación donde se pidió (navegadorcasa.js) */
+  if (h) try { ncCerrar_(h); } catch (e) { console.error('ncCerrar_: ' + e); }
+  return r;
 }
 
 /* Hub (app de Juan): escritorioPedir { texto, modo, aprobada } y escritorioEstado. Solo el principal con sesión verificada. */

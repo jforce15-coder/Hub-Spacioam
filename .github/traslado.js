@@ -206,7 +206,7 @@ ok(!txt.includes('llave-maestra') && !txt.includes(SECRETO) && !txt.includes(K2)
   const { armar: armar9 } = require(path.join(RAIZ, 'traslado', 'empacar.js'));
   const cfg = JSON.parse(fs.readFileSync(path.join(RAIZ, 'traslado', 'proyectos.json'), 'utf8'));
   const a9 = armar9(['publicar', 'hub-vivo', path.join(RAIZ, 'traslado'), 'sha1', '/dev/null'], { MUDADOR_LLAVE: 'x' });
-  ok(a9.cuerpo.accion === 'subir' && cfg['hub-vivo'].biblioteca === true && armar9(['publicar', 'hub', path.join(RAIZ, 'traslado'), 'sha1', '/dev/null'], { MUDADOR_LLAVE: 'x' }).cuerpo.accion === 'publicar',
+  ok(a9.cuerpo.accion === 'subir' && cfg['hub-vivo'].biblioteca === true && armar9(['publicar', 'hub', path.join(RAIZ, 'apps-script'), 'sha1', '/dev/null'], { MUDADOR_LLAVE: 'x', PARTES: 'kindle=' + cfg.kindle.biblioteca_id }).cuerpo.accion === 'publicar',
     '9. empacar arma «subir» para hub-vivo y «publicar» para hub');
 }
 

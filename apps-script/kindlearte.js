@@ -2,7 +2,7 @@
    Mientras el Kindle carga, el tablero se muestra un rato (1 min) y luego una obra famosa de dominio público (10 min), y
    así rota. Las obras salen del Art Institute of Chicago (api.artic.edu, gratis y sin llave): óleos famosos, grabados
    japoneses (Hokusai, Hiroshige), grabado y linografía (Durero, Rembrandt, Kollwitz, Kirchner, Vallotton),
-   impresionistas y más (KA_BUSQUEDAS_).
+   impresionistas y más.
    · El catálogo (hasta KA_MAX_ obras) lo arma kaArmarCatalogo_ en Apps Script: una búsqueda por tema con
      query[term][is_public_domain]=true y los campos id, title, artist_title, date_display, image_id, is_public_domain;
      se queda solo con lo que el museo marca como dominio público y tiene imagen. Se guarda en las Propiedades del script
@@ -17,17 +17,7 @@
 
 var KA_MAX_ = 300, KA_POR_BUSQUEDA_ = 20, KA_TROZO_ = 45, KA_RENOVAR_DIAS_ = 30;
 var KA_PROP_ = 'KINDLE_ARTE_', KA_PROP_META_ = 'KINDLE_ARTE_META', KA_PROP_ROTA_ = 'KINDLE_ARTE_ROTA';
-var KA_IIIF_ = 'https://www.artic.edu/iiif/2/';
 var KA_IMAGEN_RE_ = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-/* Los temas, mezclados: [búsqueda, cuántas como mucho]. */
-var KA_BUSQUEDAS_ = [
-  ['Hokusai', 20], ['Hiroshige', 20], ['Utamaro', 8], ['Kuniyoshi', 8], ['Hasui', 6],
-  ['Albrecht Durer', 15], ['Rembrandt', 15], ['Kathe Kollwitz', 10], ['Ernst Ludwig Kirchner', 10], ['Felix Vallotton', 10], ['Edvard Munch', 8],
-  ['linocut', 10], ['woodcut', 10], ['etching', 8], ['engraving', 6],
-  ['Claude Monet', 15], ['Pierre-Auguste Renoir', 8], ['Camille Pissarro', 8], ['Mary Cassatt', 8], ['Edgar Degas', 8], ['Gustave Caillebotte', 4], ['Georges Seurat', 4],
-  ['Vincent van Gogh', 8], ['Paul Cezanne', 8], ['Paul Gauguin', 8], ['Toulouse-Lautrec', 8],
-  ['El Greco', 4], ['Francisco Goya', 8], ['J.M.W. Turner', 6], ['Winslow Homer', 8], ['Whistler', 8], ['John Singer Sargent', 6]
-];
 
 /* Las direcciones IIIF de una obra: girada 90° y en gris (y su respaldo en color). */
 /* 29-nov: el museo solo deja tamaños fijos (IIIF allowlist) y le niega la obra al Kindle. Las obras ya preparadas (giradas,

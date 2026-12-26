@@ -301,9 +301,9 @@ html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { disp
 /* En el teléfono más angosto (iPhone SE, 320 px) la tapa no cabe antes de la roca y ★ Favoritos quedaba debajo de ella
    (Hub #1653): sin el nombre «Jam Studio», como en el teléfono de lado. */
 @media (max-width: 440px) { .est.vert.tel .tapa .titulo { display: none; } }   /* la casita y ‹ usan su lugar; Tu perfil también se abre desde ★ */
-/* Aun sin el nombre, en el iPhone SE la ★ seguía debajo de la roca (bots, Hub #1856): ahí se esconden − y +, y el tempo
-   se cambia arrastrando el número (deja presionado y arrastra), como ya dice su etiqueta. La ★ queda antes de la roca. */
-@media (max-width: 360px) { .est.vert.tel .tapa { gap: 4px; } .est.vert.tel .tempo .tecla { display: none; } }
+/* En un teléfono angosto (iPhone SE) la fila no cabía antes del hueco de la roca y la roca tapaba ★ (Hub #1856): el tempo se
+   cambia dejando presionado el número y arrastrando, así que − y + se van y los huecos se achican. */
+@media (max-width: 360px) { .est.vert.tel .tapa { gap: 4px; } .est.vert.tel .tapa .tempo .tecla { display: none; } }
 .est.vert.tel .titulo { font-size: 17px; line-height: .95; }
 /* «Jam Studio» en dos renglones en el teléfono de pie: ocupa menos ancho que el «Estudio» de antes y deja su lugar a Alma */
 .est.vert.tel .titulo .t2 { display: block; }
@@ -1798,7 +1798,7 @@ html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { disp
 </script>
 <!-- Una sola roca (#1067): Alma fija arriba a la derecha, lejos de donde tocan los pulgares y las manos (el pedal, la kalimba
      y el piano viven abajo y a los lados). -->
-<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
+<script src="../js/sa-nav.js?v=2026-12-26-ranura"></script>
 <script>if (window.SANav && !document.documentElement.classList.contains('aparte')) SANav.pagina({ posFija: "tr", libre: false });</script>
 <script>
 /* El En vivo de Jam Studio, Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md): solo dentro de
@@ -1807,7 +1807,7 @@ html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { disp
 (function () {
   if (document.documentElement.classList.contains('aparte')) return;
   /* la isla de Alma (como la Sala): sin ella el En vivo no puede decir «● En vivo · Grabando» arriba */
-  var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-25-senal', '../js/alma-isla.js?v=2026-12-25-senal'];
+  var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-26-barra-ios', '../js/alma-isla.js?v=2026-12-26-barra-ios'];
   l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-director', '../js/jam-vivo.js?v=2026-12-24-los4-primero']);
   var n = 0, fin = function () { if (++n === l.length && window.JamVivo) JamVivo.iniciar({ boton: 'vivo-abrir', caja: 'vivo' }); };
   l.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = fin; document.body.appendChild(s); });

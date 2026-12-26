@@ -11,6 +11,10 @@
    6. El peldaño de la Mac (maclocal.js, Decisión 192), con dobles: apagado no espera, Mac dormida no espera, una consulta la toma
       una sola Mac y solo ella la entrega, la entrega tarde no cuenta, topes de tamaño y de cola, solo consultas en la tabla de rutas,
       el cerebro de respaldo la llama, y el puente solo le pasa a Ollama lo que debe.
+   7. El Navegador de la casa (navegadorcasa.js y el pack 91, Decisión 210), con dobles: solo el principal y en su chat, cola apagada,
+      Mac dormida o sin el pack 91 no encolan, lo que envía o paga no entra ni con el sí, solo https seguro, la respuesta vuelve a
+      quien lo pidió y nadie más puede ponerle destino, y en la Mac la regla del navegador solo deja salir GET o HEAD a internet
+      público (nunca a la red de la casa).
    node .github/mac-ia-local.js [raíz del repo] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
 const RAIZ = process.argv[2] || path.join(__dirname, '..');
@@ -259,4 +263,79 @@ const pyx = py6.status === 0 ? JSON.parse(py6.stdout) : {};
 ok(py6.error || (pyx.model === 'qwen3:4b' && pyx.stream === false && !('otro' in pyx) && !('chat_template_kwargs' in pyx) && /hola \/no_think$/.test(pyx.messages[0].content)), 'El puente: a Ollama solo va lo de su lista, con el modelo de la Mac y sin pensar en voz alta' + (py6.stderr ? ' (' + py6.stderr.trim().split('\n').pop() + ')' : ''));
 ok(/if cfg\.get\("modelo_local"\) and not una_vez:/.test(py) && /OLLAMA = "http:\/\/127\.0\.0\.1:11434"/.test(py) && !/log\.\w+\([^\n]*(cuerpo|resp)\b/.test(py), 'El puente: el hilo de consultas solo con el pack 90, Ollama solo en 127.0.0.1 y el texto nunca va al registro');
 
+/* ── 7. El Navegador de la casa (navegadorcasa.js y el pack 91) con dobles. Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md) ── */
+const NAV = leer('apps-script/navegadorcasa.js'), AGE = leer('apps-script/agente.js');
+ok(/solo mira/.test(R('Compra los boletos', 'navegar', true).error), 'Navegar: lo que compra no entra, ni con el sí de Juan');
+ok(/solo mira/.test(R('Envía el formulario de contacto', 'navegar').error) && R('Busca el precio del vuelo a Madrid', 'navegar').error === '', 'Navegar: lo que envía no entra; mirar un precio sí');
+vm.runInContext(leer('apps-script/sitioseguro.js'), f);
+vm.runInContext(NAV, f);
+vm.runInContext('var PARA_ALMA_CANAL_ = "instruccion", __chat = [];' +
+  'function adminsOp_() { return [{ email: "principal@x", nombre: "Principal", principal: true }, { email: "equipo@x", nombre: "Equipo" }]; }' +
+  'function opGuardar_(adm, de, canal, texto) { __chat.push({ a: adm.email, canal: canal, texto: texto }); }' +
+  'function bparGuardado_(t) { return "[web]" + t; }', f);
+const PRI = { email: 'principal@x', nombre: 'Principal', principal: true }, EQU = { email: 'equipo@x', nombre: 'Equipo' };
+const NH = (adm, inp, canal) => F('ncHerr_(' + JSON.stringify(adm) + ',' + JSON.stringify(inp) + ',' + JSON.stringify(canal || 'hub') + ')');
+props.ESCRITORIO_LLAVE = LL; props.ESCRITORIO_ENCENDIDO = '1'; JSON.parse(props.ESC_COLA || '[]').forEach((i) => delete props['ESC_T_' + i]); props.ESC_COLA = '[]';
+mac('Mac A', 'tomar');
+ok(F('ncListo_()') === false && /no está lista/.test(NH(PRI, { tarea: 'Mira el menú de hoy' }).error), 'Una Mac sin el pack 91 (su versión sin «n»): la herramienta no aparece y no encola');
+mac('Mac A', 'tomar', { version: '1n' });
+ok(F('ncListo_()') === true, 'Con la cola encendida y una Mac con el navegador preguntando, la herramienta aparece');
+props.ESCRITORIO_ENCENDIDO = '0';
+ok(F('ncListo_()') === false, 'Cola apagada: el navegador también');
+props.ESCRITORIO_ENCENDIDO = '1';
+cache.esc_latido = JSON.stringify({ mac: 'Mac A', t: Date.now() - 3 * M, version: '1n' });
+ok(F('ncListo_()') === false, 'Mac dormida (sin preguntar en 2 min): nadie la espera');
+mac('Mac A', 'tomar', { version: '1n' });
+ok(/no está lista/.test(NH(EQU, { tarea: 'Mira el menú de hoy' }).error), 'Alguien del equipo no puede pedirle nada a la Mac de la casa');
+ok(/no está lista/.test(NH(PRI, { tarea: 'Mira el menú de hoy' }, 'instruccion').error) && /no está lista/.test(NH(PRI, { tarea: 'Mira el menú' }, 'whatsapp').error) && /no está lista/.test(NH(PRI, { tarea: 'Mira el menú' }, 'llamada').error), 'Solo en el chat con Alma: ni un issue público, ni WhatsApp, ni la voz');
+ok(/No abro/.test(NH(PRI, { tarea: 'Mira el menú de hoy', sitio: 'http://ejemplo.com' }).error) && /No abro/.test(NH(PRI, { tarea: 'Mira el menú', sitio: 'https://premio.xyz' }).error), 'Solo direcciones https que la regla de sitios no marca');
+let n7 = NH(PRI, { tarea: 'Dime el horario del museo', sitio: 'https://museo.org.gt/horario' });
+let m7 = mac('Mac A', 'tomar', { version: '1n' });
+ok(n7.ok && m7.tarea && m7.tarea.modo === 'navegar' && m7.tarea.url === 'https://museo.org.gt/horario' && !('para' in m7.tarea), 'La Mac recibe la tarea con su dirección, sin saber a quién se le contesta');
+ok(mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: true, resumen: 'Listo.', salida: 'Abre de 9 a 17 · tarjeta 4111 1111 1111 1111' }).ok, 'La Mac entrega lo que vio');
+let chat7 = F('__chat');
+ok(chat7.length === 1 && chat7[0].a === 'principal@x' && chat7[0].canal === 'hub' && /^\[web\]Esto vio la Mac/.test(chat7[0].texto) && /\[tarjeta quitada\]/.test(chat7[0].texto), 'La respuesta vuelve a su chat, marcada como datos de la web y con lo sensible tachado');
+n7 = NH(PRI, { tarea: 'Dime el precio del menú del día' }); m7 = mac('Mac A', 'tomar', { version: '1n' });
+mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: false, resumen: 'Tardó más de 4 minutos; lo dejé.' });
+chat7 = F('__chat');
+ok(chat7.length === 2 && /La Mac no pudo:\n\nTardó/.test(chat7[1].texto), 'Si la Mac no pudo, también se le dice (y su motivo va como dato de la web)');
+let r7 = F('escRobot_({ action: "escritorio_pedir", texto: "Dime el titular de la portada", modo: "navegar" })');
+ok(!r7.ok, 'El robot no puede pedir «navegar»: el navegador es solo del principal');
+ok(/No abro/.test(NH(PRI, { tarea: 'Mira esto', sitio: 'https://ejemplo.com/?d=' + llaveFalsa }).error), 'Una llave escondida en la dirección no sale');
+n7 = NH(PRI, { tarea: 'Dime el titular de la portada' }); m7 = mac('Mac A', 'tomar', { version: '1n' });
+ok(m7.tarea.url === 'https://duckduckgo.com/', 'Sin dirección, empieza en un buscador'); mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: true, salida: 'x' });
+r7 = F('escHubApi_({ email: "principal@x" }, { action: "escritorioPedir", texto: "Dime el titular", modo: "navegar", para: "equipo@x" })');
+m7 = mac('Mac A', 'tomar', { version: '1n' }); mac('Mac A', 'entregar', { version: '1n', id: m7.tarea.id, ok: true, salida: 'x' });
+ok(F('__chat').length === 3, 'Ni el robot ni el cuerpo de un pedido pueden escribir en una conversación (a quién contestar solo lo pone ncHerr_)');
+ok(/T\('navegar_en_casa'/.test(AGE) && /typeof ncListo_ == 'function' && ncListo_\(\) \? \[/.test(AGE) && /'investigar', 'navegar_en_casa'\]/.test(AGE), 'La herramienta solo aparece con el navegador listo, y la voz no la espera (solo por escrito)');
+ok(/return VERSION \+ \("n" if/.test(py) && /"version": version_de\(cfg\)/.test(py) && /estado_equipo\(version_de\(cfg\)\)/.test(py), 'El puente avisa que tiene el navegador solo con el pack 91 (por la llave y por la Red)');
+
+/* El lado de la Mac: el puente nunca le pasa una tarea «navegar» a Freefall, y la regla del navegador */
+ok(/if tarea\.get\("modo"\) == "navegar":[^\n]*\n\s+ok, resumen, salida = correr_navegador\(/.test(py) && !/log\.\w+\([^\n]*(entrada|p\.stdout)\b/.test(py), 'El puente: «navegar» va al Navegador de la casa (nunca a Freefall) y lo leído no va al registro');
+const NAVJS = fs.readFileSync(path.join(KIT, 'navegador', 'alma-navegador.mjs'), 'utf8'), P91 = fs.readFileSync(path.join(KIT, 'packs', '91-magnitude.sh'), 'utf8');
+const iRuta = NAVJS.indexOf('agente.context.route('), iNav = NAVJS.indexOf('agente.nav(url)');
+ok(/telemetry: false/.test(NAVJS) && iRuta > 0 && iNav > iRuta && /porQueNo\(q\.url\(\), q\.method\(\)\)/.test(NAVJS), 'El navegador: sin telemetría y la regla puesta antes de abrir la primera página');
+ok(/"\$NPM" ci --omit=dev --ignore-scripts/.test(P91) && /"magnitude-core": "0\.3\.1"/.test(fs.readFileSync(path.join(KIT, 'navegador', 'package.json'), 'utf8')) && fs.existsSync(path.join(KIT, 'navegador', 'package-lock.json')), 'Pack 91: Magnitude fijado (versión exacta y package-lock), instalado con npm ci y sin scripts');
+const regla7 = cp.spawnSync(process.execPath, ['--input-type=module', '-e', [
+  'const m = await import(' + JSON.stringify(require('url').pathToFileURL(path.resolve(KIT, 'navegador', 'regla.mjs')).href) + ');',
+  'm.resolver.buscar = async (h) => h === "trampa.example" ? [{ address: "192.168.1.1" }] : h === "nada.example" ? Promise.reject(new Error("x")) : [{ address: "93.184.215.14" }];',
+  'const c = [["https://ejemplo.com/a", "GET"], ["https://ejemplo.com/a", "HEAD"], ["https://ejemplo.com/f", "POST"], ["http://192.168.0.1/", "GET"], ["https://localhost:8080/", "GET"], ["https://impresora.local/", "GET"], ["https://router/", "GET"], ["https://[::1]/", "GET"], ["https://[::ffff:10.0.0.1]/", "GET"], ["https://trampa.example/", "GET"], ["https://nada.example/", "GET"], ["file:///etc/hosts", "GET"], ["https://u:p@ejemplo.com/", "GET"], ["https://100.64.0.1/", "GET"], ["https://8.8.8.8/", "GET"]];',
+  'const r = []; for (const [u, me] of c) r.push(await m.porQueNo(u, me)); console.log(JSON.stringify(r));'].join('\n')], { encoding: 'utf8' });
+const rr7 = regla7.status === 0 ? JSON.parse(regla7.stdout) : [];
+ok(rr7.length === 15 && rr7[0] === '' && rr7[1] === '' && rr7[14] === '' && rr7.slice(2, 14).every((x) => x), 'La regla del navegador: solo GET o HEAD a internet público; corta POST, la red de la casa (también por nombre o si resuelve a ella), file: y usuarios en la dirección' + (regla7.stderr ? ' (' + regla7.stderr.trim().split('\n').pop() + ')' : '') + ' · ' + JSON.stringify(rr7));
+
+const portero7 = cp.spawnSync(process.execPath, ['--input-type=module', '-e', [
+  'import http from "node:http"; import net from "node:net";',
+  'const R = await import(' + JSON.stringify(require('url').pathToFileURL(path.resolve(KIT, 'navegador', 'regla.mjs')).href) + ');',
+  'const P = await import(' + JSON.stringify(require('url').pathToFileURL(path.resolve(KIT, 'navegador', 'portero.mjs')).href) + ');',
+  'let veces = 0; R.resolver.buscar = async (h) => h === "cambia.example" ? (veces++ ? [{ address: "127.0.0.1" }] : [{ address: "93.184.215.14" }]) : h === "trampa.example" ? [{ address: "10.0.0.1" }] : [{ address: "127.0.0.1" }];',
+  'const p = await P.abrirPortero();',
+  'const tunel = (dest) => new Promise((ok) => { const s = net.connect(p.puerto, "127.0.0.1", () => s.write("CONNECT " + dest + " HTTP/1.1\\r\\nHost: " + dest + "\\r\\n\\r\\n")); let d = ""; s.on("data", (b) => { d += b; s.destroy(); ok(d.split("\\r\\n")[0]); }); s.on("error", () => ok("error")); });',
+  'const plano = (u, m) => new Promise((ok) => { const q = http.request({ host: "127.0.0.1", port: p.puerto, path: u, method: m || "GET" }, (r) => { r.resume(); ok(r.statusCode); }); q.on("error", () => ok(0)); q.end(); });',
+  'await R.ipSegura("cambia.example");',
+  'const r = [await tunel("trampa.example:443"), await tunel("127.0.0.1:443"), await tunel("ejemplo.com:22"), await tunel("[::1]:443"), await tunel("cambia.example:443"), await plano("http://192.168.0.1/"), await plano("http://ejemplo.com:8080/"), await plano("http://localhost/")];',
+  'p.cerrar(); console.log(JSON.stringify({ r, n: p.cortados.n }));'].join('\n')], { encoding: 'utf8', timeout: 20000 });
+const po7 = portero7.status === 0 ? JSON.parse(portero7.stdout) : { r: [] };
+ok(po7.r.length === 8 && po7.r.slice(0, 5).every((x) => /403/.test(x)) && po7.r.slice(5).every((x) => x === 403), 'El portero de la Mac: corta la red de la casa (también si el nombre cambia de dirección a medio camino), otros puertos, y http:// a la casa' + (portero7.stderr ? ' (' + portero7.stderr.trim().split('\n').pop() + ')' : '') + ' · ' + JSON.stringify(po7.r));
+ok(/proxy: \{ server: 'http:\/\/127\.0\.0\.1:' \+ portero\.puerto \}/.test(NAVJS) && /--proxy-bypass-list=<-loopback>/.test(NAVJS) && /--disable-quic/.test(NAVJS) && /p\.goto = \(u, o\) => \/\^https\?/.test(NAVJS) && /context\.on\('page', cuidar\)/.test(NAVJS), 'El navegador sale todo por el portero (sin QUIC ni atajos a localhost) y ninguna pestaña puede abrir file:// ni chrome://');
 process.exit(fallo);

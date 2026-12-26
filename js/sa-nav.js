@@ -2496,13 +2496,15 @@
     return b ? { a: b, x: cx, y: cy } : null;
   }
   function slotW() { return Math.round(74 * K()) + 10; }
-  /* Con Alma en la isla de la app (Decisión 059) la ranura no guarda un hueco vacío. */
+  /* Con Alma en la isla de la app (Decisión 059) la ranura no guarda un hueco vacío. De alto cuenta la roca sin el aire de
+     10 px (sh), que es solo de lado: con él, en un teléfono ancho (K = 1) la ranura del encabezado de la Bandeja «no cabía»
+     por 2 px y la roca caía en su esquina, encima de la casita (Hub #1856). */
   function slotFor(a) {
     if (root && root.classList.contains("san-isla-app")) return null;
     var els = d.querySelectorAll('[data-sa-slot="' + a + '"]'), lim = Math.max(w.innerHeight, d.documentElement.clientHeight || 0);
     for (var i = 0; i < els.length; i++) {
-      var r = els[i].getBoundingClientRect(), cy = r.top + r.height / 2, sw = slotW();   // la roca va al final de la ranura: ahí tiene que caber entera
-      if (r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < lim && rocaCabe({ left: r.right - sw, right: r.right, top: cy - sw / 2, bottom: cy + sw / 2 }, areaSegura()) && dockShown(els[i], r)) return { el: els[i], r: r };
+      var r = els[i].getBoundingClientRect(), cy = r.top + r.height / 2, sw = slotW(), sh = sw - 10;   // la roca va al final de la ranura: ahí tiene que caber entera
+      if (r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < lim && rocaCabe({ left: r.right - sw, right: r.right, top: cy - sh / 2, bottom: cy + sh / 2 }, areaSegura()) && dockShown(els[i], r)) return { el: els[i], r: r };
     }
     return null;
   }

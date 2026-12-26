@@ -255,6 +255,21 @@ ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir()
   ok(caja(null).tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, {}).vacia === true, '12 · sin Lectura guardada dice que está vacía');
 }
 
+/* 13 · Tus servicios de Entretenimiento: solo https y solo el sitio (en la ruta y después de «?» viajan usuarios y contraseñas), 8 como mucho,
+   cada quien los suyos, y el código no trae ninguno puesto. */
+{
+  const props = {}, src = fs.readFileSync(path.join(R, 'apps-script/entretenimiento.js'), 'utf8');
+  const c = vm.createContext({ PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = v; } }) },
+    dockQuien_: (x) => (x && x.email) || '', adminPorEmail_: (e) => (/^admin/.test(e) ? { email: e } : null), esAdminOp_: (x) => !!x, areasAdmin_: () => false });
+  vm.runInContext(src, c);
+  const A = { email: 'admin-a@x' }, B = { email: 'admin-b@x' }, g = (x) => JSON.stringify(x);
+  const r = c.entMiosApi_(A, { lista: [{ nombre: ' Mi  <b>tele ', url: 'https://Tele.Ejemplo.com/ver?usuario=yo&clave=1234#x' }, { nombre: 'm3u', url: 'https://srv.ejemplo.com/live/yo/clave123/5.m3u8' }, { nombre: 'a', url: 'http://ejemplo.com' }, { nombre: 'b', url: 'javascript:alert(1)' }, { nombre: 'c', url: 'https://yo:clave@ejemplo.com/' }, { nombre: '', url: 'https://ejemplo.com' }] });
+  ok(g(r.lista) === g([{ nombre: 'Mi b tele', url: 'https://tele.ejemplo.com/' }, { nombre: 'm3u', url: 'https://srv.ejemplo.com/' }]) && !/1234|clave/.test(g(props)), '13 · Tus servicios: solo https y sin usuario ni contraseña en el enlace (' + g(r.lista) + ')');
+  ok(g(c.entMiosApi_(A, {}).lista) === g(r.lista) && c.entMiosApi_(B, {}).lista.length === 0, '13 · cada quien ve solo los suyos y nadie empieza con uno puesto');
+  ok(c.entMiosApi_(A, { lista: Array.from({ length: 12 }, (_, i) => ({ nombre: 's' + i, url: 'https://ejemplo.com/' + i })) }).lista.length === 8 && c.entMiosApi_(A, { lista: [] }).lista.length === 0, '13 · 8 como mucho y se pueden quitar todos');
+  ok(c.entMiosApi_({ email: 'huesped@x' }, { lista: [] }).ok === false && c.entMiosApi_(null, {}).ok === false, '13 · solo los administradores, como el Tablero');
+}
+
 if (!process.argv.includes('--navegador')) { console.log('(la parte con navegador: node .github/tablero.js --navegador)'); process.exit(fallo); }
 
 /* ── Con navegador ── */

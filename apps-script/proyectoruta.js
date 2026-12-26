@@ -12,7 +12,7 @@
    sirve aquí de pista y para los archivos: nunca se le muestra a Juan como grupo).
    La usan: el registro de proyectos (registro.js, alma/proyectos.html), el Centro de mando (pendientes.js, js/sa-nav.js),
    Pruebas (pruebaguiada.js), el tablero (tablero.js), el correo (correotriage.js) y el formato con Juan de la voz, el
-   chat y Claudio (PROYECTO_FORMATO_JUAN_). La revisa .github/proyecto-ruta.js. */
+   chat y Claudio. La revisa .github/proyecto-ruta.js. */
 
 /* El catálogo. tono: la clave del halo de la roca que le da su color (ds/tokens/roca.json · halo.esferas; ningún color
    nuevo). subs: los subproyectos conocidos, cada uno con sus palabras (sin acentos, en minúsculas). El orden importa: gana
@@ -148,6 +148,3 @@ function proyectoAgrupar_(l) {
     var g = G[p.k]; delete g.porS; g.subs.sort(function (a, b) { return a.subproyecto.localeCompare(b.subproyecto, 'es'); }); return g;
   });
 }
-
-/* El formato con Juan (voz, chat, Claudio y el correo): por Proyecto › Subproyecto, nunca por esfera. */
-var PROYECTO_FORMATO_JUAN_ = 'organiza por proyecto › subproyecto (p. ej. «Alma App › Voz», «Spacio AM › Web app Hola»), nunca por esfera';

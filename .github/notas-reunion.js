@@ -5,6 +5,11 @@
    4. «¿Qué quedamos con…?» trae el momento donde se dijo; sin acentos también encuentra.
    5. Una reunión larga no pierde su principio; el cierre repetido no se suma ni se resume dos veces; sin voz no queda nota vacía.
    6. Ofrecer tomar notas: una vez por evento con enlace, y nunca enciende nada.
+   7. La Sala manda toda la reunión de una vez y no se pierde el final.
+   8. El audio: solo a una reunión propia y abierta, con tope de tamaño y de partes, y sin repetir una parte.
+   9. Un cierre que se cortó se retoma una vez, con un solo correo; dos a la vez no la cierran dos veces.
+   10. Los registros dicen qué tipo de error fue, nunca lo que se dijo.
+   11. En una llamada de teléfono no van los momentos textuales; en la app, el Hub y el chat, sí.
    La corre .github/guardia.js (ya está en estandares.yml).   node .github/notas-reunion.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..');
@@ -27,23 +32,24 @@ ok(/<script src="\.\.\/js\/notas-reunion\.js\?v=/.test(PAG) && /SANotasReunion\.
 function caja(o) {
   o = o || {};
   const filas = [], cache = {}, props = { CONF_RESUMEN_PARA: 'juan@prueba.test' }, correos = [], pend = [], avisos = [], ia = [], borr = [];
-  const hoja = { getLastRow: () => filas.length + 1, getLastColumn: () => 40, appendRow: (r) => filas.push(r.slice()),
+  const hacer = (filas) => ({ getLastRow: () => filas.length + 1, getLastColumn: () => 40, appendRow: (r) => filas.push(r.slice()),
     getRange: (f, c, n, m) => ({ getValues: () => Array.from({ length: n || 1 }, (_, i) => Array.from({ length: m || 1 }, (_, j) => (filas[f - 2 + i] || [])[c - 1 + j] ?? '')),
-      setValue: (v) => { if (f > 1) filas[f - 2][c - 1] = v; }, setValues: (V) => { if (f > 1) V.forEach((r, i) => r.forEach((v, j) => { filas[f - 2 + i][c - 1 + j] = v; })); } }) };
+      setValue: (v) => { if (f > 1) filas[f - 2][c - 1] = v; }, setValues: (V) => { if (f > 1) V.forEach((r, i) => r.forEach((v, j) => { filas[f - 2 + i][c - 1 + j] = v; })); } }) });
+  const audio = [], hoja = hacer(filas), hojaA = hacer(audio), archivos = [];
   const JUAN = { email: 'principal@prueba.test', nombre: 'Principal', principal: true }, ANA = { email: 'otra@prueba.test', nombre: 'Otra' };
-  const ctx = { console: { log() {}, error: (x) => borr.push(String(x)) }, JSON, String, Math, Array, Date, Number, RegExp, Object, isFinite,
+  const ctx = { AGENTE_APP_: false, AGENTE_CANAL_: 'hub', AGENTE_CONV_: '', VOZID_FONDO_VOZ_: false, DriveApp: { getFolderById: () => ctx.DriveApp.createFolder(), createFolder: () => ({ getId: () => 'c', createFile: (b) => { archivos.push(b); return { getId: () => 'a' + archivos.length }; } }) }, console: { log() {}, error: (x) => borr.push(String(x)) }, JSON, String, Math, Array, Date, Number, RegExp, Object, isFinite,
     CFG: { TZ: 'America/Guatemala', MODELO_REDACTOR: 'm', MODELO_CLASIFICADOR: 'c' },
     CacheService: { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = String(v); }, remove: (k) => { delete cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
-    Utilities: { formatDate: (d, z, f) => (/\|/.test(f) ? '7|27|12|2026|10:00' : '27 dic'), computeDigest: (a, t) => Array.from(Buffer.from(require('crypto').createHash('md5').update(t).digest())), DigestAlgorithm: { MD5: 1 }, base64EncodeWebSafe: (b) => Buffer.from(b).toString('base64url') },
+    Utilities: { base64Decode: (x) => x, newBlob: (x) => x, formatDate: (d, z, f) => (/\|/.test(f) ? '7|27|12|2026|10:00' : '27 dic'), computeDigest: (a, t) => Array.from(Buffer.from(require('crypto').createHash('md5').update(t).digest())), DigestAlgorithm: { MD5: 1 }, base64EncodeWebSafe: (b) => Buffer.from(b).toString('base64url') },
     Calendar: { Events: { list: () => { ctx.__lecturas = (ctx.__lecturas || 0) + 1; return { items: o.eventos || [] }; } } }, calendarioJuan_: () => ({ cal: { getId: () => 'cal' } }),
-    hojaCrear_: () => hoja, candadoTomar_: () => () => {}, vozWebAdmin_: (s) => (s === 'ana' ? ANA : JUAN), adminsOp_: () => [JUAN, ANA], adminPorEmail_: (e) => (e === ANA.email ? ANA : JUAN), esAdminPrincipal_: (a) => !!a && !!a.principal,
-    horaParaAlma_: (x) => String(x), proyFilas_: () => [], almaIdentidad_: () => 'Eres Alma.', areaOk_: () => true, areaDe_: () => ({ nombre: 'Propósito' }), AREAS_: [], claude_: (m, n, sys, txt) => { ia.push({ m, sys, txt }); return m === 'c' ? 'una' : JSON.stringify(o.ia || {}); },
+    hojaCrear_: (n) => (n === 'ALMA_CONF_AUDIO' ? hojaA : hoja), candadoTomar_: () => () => {}, vozWebAdmin_: (s) => (s === 'ana' ? ANA : JUAN), adminsOp_: () => [JUAN, ANA], adminPorEmail_: (e) => (e === ANA.email ? ANA : JUAN), esAdminPrincipal_: (a) => !!a && !!a.principal,
+    horaParaAlma_: (x) => String(x), proyFilas_: () => [], almaIdentidad_: () => 'Eres Alma.', areaOk_: () => true, areaDe_: () => ({ nombre: 'Propósito' }), AREAS_: [], claude_: (m, n, sys, txt) => { ia.push({ m, sys, txt }); return m === 'c' ? 'una' : typeof o.ia === 'function' ? o.ia() : JSON.stringify(o.ia || {}); },
     pendAvisar_: (a, t) => { pend.push([a.email, t]); return true; }, pendCrear_: (a, c, x) => pend.push([a.email, (x || {}).detalle]), avisoPoner_: (a, t, d, id, x) => avisos.push({ email: a.email, t, d, id, x }), proyLog_: () => {}, enviarCorreo_: (x) => correos.push(x), MailApp: { sendEmail: (x) => correos.push(x) }, Session: { getEffectiveUser: () => ({ getEmail: () => 'alma@prueba.test' }) }, GmailApp: { getAliases: () => [], sendEmail: (...x) => correos.push(x) } };
   vm.createContext(ctx); vm.runInContext(lee('apps-script/conferencia.js') || fs.readFileSync(path.join(DIR, 'conferencia.js'), 'utf8'), ctx);
   const hc = ctx.hojaConf_; ctx.hojaConf_ = () => { try { return hc(); } catch (e) { return hoja; } };
   const col = (f, k) => filas[f][vm.runInContext('CONF_CAB_', ctx).indexOf(k)];
-  return { X: ctx, filas, cache, props, correos, pend, avisos, ia, borr, col, JUAN, ANA };
+  return { X: ctx, audio, archivos, filas, cache, props, correos, pend, avisos, ia, borr, col, JUAN, ANA };
 }
 const intenta = (n, f) => { try { f(); } catch (e) { ok(false, n + ' · se cayó: ' + e.message); } };
 const IA = { valida: true, tipo: 'reunion', area: 'proposito', proyecto: '', participantes: ['Marta', 'Beto'], titulo: 'Compra de sábanas', resumen: 'Se habló de sábanas.', acuerdos: ['Comprar sábanas'], para_juan: ['Aprobar el gasto'],
@@ -73,7 +79,9 @@ intenta('2b', () => {
   const c = caja({ ia: IA }), X = c.X; let n = 0;
   const f = (email, adm) => { c.filas.length = 0; X.conferencia_(adm, { que: 'trozo', id: 'x' + n, texto: DICHO }); X.confCerrar_(X.confFila_('x' + n), adm === 'ana' ? c.ANA : c.JUAN, '[parte 1 · 00:10] Persona 1: ' + DICHO); };
   f('', 'ana'); n++; const a = c.correos.slice(); f('', 'juan'); const j = c.correos.slice(a.length);
-  ok(a.length === 1 && a[0][0] === c.ANA.email && !/Aprobar el gasto/.test(a[0][2]), '2 · lo que grabó otro administrador va a su propio correo, nunca al del principal'); ok(j.length === 1 && j[0][0] === 'juan@prueba.test' && /Marta: Mandar la cotización/.test(j[0][2]), '2 · lo que grabó el principal, al suyo');
+  ok(a.length === 0, '2 · lo que grabó otro administrador no sale por correo, ni a esa persona ni al principal: ' + a.length); ok(j.length === 1 && j[0][0] === 'juan@prueba.test' && /Marta: Mandar la cotización/.test(j[0][2]), '2 · lo que grabó el principal, al suyo');
+  const d = caja({ ia: IA }); d.X.conferencia_('ana', { que: 'fin', id: 'solo', texto: DICHO }); const h = d.X.confBuscar_(d.ANA, 'sábanas', 5), z = d.X.confBuscar_(d.ANA, '', 5);
+  ok(!d.correos.length && h.length === 1 && z.length === 1 && h[0].resumen === IA.resumen && /Marta/.test(h[0].pasos_por_persona) && !d.X.confBuscar_(d.JUAN, 'sábanas', 5).length, '2 · y esa persona la encuentra al preguntar, con su resumen y lo que sigue');
 });
 
 /* 5 */
@@ -101,5 +109,60 @@ intenta('6', () => {
   delete c.cache.conf_ofrecer; X.confOfrecer_(); ok(c.avisos.length === 2, '6 · una sola vez por evento');
   const d = caja({ eventos: E }); d.X.conferencia_('juan', { que: 'empieza', id: 'q' }); d.X.confOfrecer_(); ok(!d.avisos.length, '6 · si ya está tomando notas, no lo ofrece');
   ok(!d.filas.length && !c.filas.length, '6 · ofrecer no enciende ni guarda nada');
+});
+/* 7 */
+intenta('7', () => {
+  const c = caja({ ia: IA }), X = c.X, t = 'Reunión en la Sala de Alma.\nPRINCIPIO ' + 'palabra '.repeat(8000).slice(0, 55920) + ' EL FINAL', fin = { que: 'fin', id: 'sala-1', texto: t };
+  ok(t.length > 55900 && t.length < 56100, '7 · el caso mide unos 56 000 caracteres: ' + t.length);
+  X.conferencia_('juan', fin); const todo = c.col(0, 'antes') + c.col(0, 'texto'), v = c.ia.filter((x) => x.m === 'm');
+  ok(todo.replace(/\s/g, '') === t.replace(/\s/g, '') && c.filas[0].every((x) => String(x).length <= 50000), '7 · la Sala guarda la reunión entera, principio y final, y cada celda cabe');
+  ok(v.length === 1 && /PRINCIPIO/.test(v[0].txt) && /EL FINAL/.test(v[0].txt), '7 · y el resumen lee el final');
+  const d = caja({ ia: IA }), l = 'x '.repeat(50000) + 'EL FINAL'; d.X.conferencia_('juan', { que: 'trozo', id: 'g', texto: l }); const n = (d.col(0, 'antes') + d.col(0, 'texto')).length; d.X.conferencia_('juan', { que: 'trozo', id: 'g', texto: l });
+  ok(/EL FINAL$/.test(d.col(0, 'texto')) && (d.col(0, 'antes') + d.col(0, 'texto')).length === n && !/EL FINAL/.test(d.col(0, 'antes')), '7 · una más larga que el tope tampoco se repite al reintentar');
+});
+
+/* 8 */
+intenta('8', () => {
+  const c = caja({ ia: IA }), X = c.X, sube = (q, b) => X.conferenciaAudio_(q, Object.assign({ id: 'r', n: 0, audio: 'AAAA' }, b)), nada = (x) => x.ok === false && !c.archivos.length && !c.audio.length;
+  ok(nada(sube('juan')), '8 · sin una reunión no se guarda audio');
+  X.conferencia_('juan', { que: 'trozo', id: 'r', texto: DICHO });
+  ok(nada(sube('ana')), '8 · nadie sube audio a la reunión de otra persona');
+  ok(nada(sube('juan', { audio: 'A'.repeat(9e6) })), '8 · un audio enorme se niega antes de abrirlo');
+  ok(nada(sube('juan', { n: 5000 })) && nada(sube('juan', { n: -1 })) && nada(sube('juan', { n: 1.5 })), '8 · hay un tope de partes');
+  ok(sube('juan').ok && sube('juan', { n: 35, audio: 'A'.repeat(3e6) }).ok && c.audio.length === 2, '8 · las de una reunión de 3 horas sí entran');
+  ok(sube('juan').ok && c.audio.length === 2 && c.archivos.length === 2, '8 · la misma parte otra vez no se guarda ni se transcribe dos veces');
+  X.conferencia_('juan', { que: 'fin', id: 'r', texto: '' }); ok(sube('juan', { n: 2 }).ok === false && c.audio.length === 2, '8 · a una ya cerrada no se le suma audio que nadie transcribiría');
+});
+
+/* 9 */
+intenta('9', () => {
+  const hace = (m) => new Date(Date.now() - m * 60000).toISOString(), pon = (c, f, k, v) => { c.filas[f][vm.runInContext('CONF_CAB_', c.X).indexOf(k)] = v; };
+  const arma = (min, vence, extra) => { const c = caja({ ia: IA }); c.X.confTempLimpiar_ = c.X.confOfrecer_ = () => {}; c.X.conferencia_('juan', { que: 'trozo', id: 'k', texto: DICHO }); pon(c, 0, 'modo', 'reunion'); pon(c, 0, 'estado', 'cerrando'); pon(c, 0, 'actualizado', hace(min)); pon(c, 0, 'vence', vence); (extra || (() => {}))(c); return c; };
+  const c = arma(25, ''); c.X.confCerrarViejas_(); ok(c.col(0, 'estado') === 'cerrada' && c.correos.length === 1, '9 · un cierre cortado hace más de 20 min se retoma y manda su correo: ' + c.col(0, 'estado'));
+  c.X.confCerrarViejas_(); c.X.conferencia_('juan', { que: 'fin', id: 'k', texto: '' }); ok(c.correos.length === 1 && c.pend.length === 1, '9 · y no lo manda dos veces');
+  const j = arma(5, ''); j.X.confCerrarViejas_(); ok(j.col(0, 'estado') === 'cerrando' && !j.correos.length, '9 · con menos de 20 min espera: puede seguir en curso');
+  const e = arma(50, new Date(Date.now() + 60000).toISOString()); e.X.confCerrarViejas_(); ok(!e.correos.length, '9 · si las voces tardaron 45 min y el cierre acaba de empezar, tampoco se toca');
+  const w = arma(50, '', (x) => { pon(x, 0, 'partes', 1); x.audio.push(['k', 0, 'a1', 'listo', '[parte 1 · 00:10] Persona 1: ' + DICHO, '']); }); w.X.confCerrarViejas_(); ok(/^\[parte 1/.test(w.col(0, 'texto')) && w.correos.length === 1, '9 · al retomarla usa las voces que ya estaban');
+  const s = arma(600, ''); s.X.confCerrarViejas_(); ok(s.col(0, 'estado') === 'cerrada' && !s.ia.some((x) => x.m === 'm'), '9 · si lleva horas sin poder, se guarda sin volver a gastar en el resumen');
+  const d = caja({ ia: IA }), X = d.X; X.conferencia_('juan', { que: 'trozo', id: 'k', texto: DICHO }); pon(d, 0, 'modo', 'reunion'); const una = X.confFila_('k'), otra = X.confFila_('k'); X.confCerrar_(una, d.JUAN); X.confCerrar_(otra, d.JUAN);
+  ok(d.correos.length === 1 && d.pend.length === 1, '9 · dos cierres a la vez: la cierra uno, un solo correo: ' + d.correos.length);
+});
+
+/* 10 */
+intenta('10', () => {
+  const c = caja({ ia: () => '{"titulo": SECRETO dicho en la reunión}' }), X = c.X; X.conferencia_('juan', { que: 'fin', id: 's', texto: DICHO });
+  ok(c.borr.length === 1 && !/SECRETO|dicho/.test(c.borr.join()) && /SyntaxError/.test(c.borr[0]) && c.col(0, 'estado') === 'cerrada', '10 · si el resumen llega mal, el registro solo dice el tipo: ' + c.borr.join(' | ').slice(0, 60));
+  const d = caja({ ia: IA }); d.X.proyFilas_ = () => []; d.X.pendAvisar_ = () => { throw new Error('SECRETO'); }; d.X.conferencia_('juan', { que: 'fin', id: 's', texto: DICHO });
+  ok(d.borr.length === 1 && !/SECRETO/.test(d.borr.join()), '10 · y si falla el cierre, también');
+});
+
+/* 11 */
+intenta('11', () => {
+  const c = caja({ ia: IA }), X = c.X; X.conferencia_('juan', { que: 'fin', id: 'm', texto: DICHO });
+  const mira = (o) => { Object.assign(X, { AGENTE_APP_: false, AGENTE_CANAL_: 'hub', AGENTE_CONV_: '', VOZID_FONDO_VOZ_: false }, o); return X.confBuscar_(c.JUAN, 'cotizacion', 5)[0]; }, con = (o) => (mira(o).momentos || []).length > 0; c.cache.vozweb_w = '1';
+  ok(!con({ AGENTE_CANAL_: 'llamada', AGENTE_CONV_: 'tel' }) && mira({ AGENTE_CANAL_: 'llamada', AGENTE_CONV_: 'tel' }).resumen === IA.resumen, '11 · por teléfono, el resumen sí y los momentos textuales no');
+  ok(!con({ AGENTE_CANAL_: 'segundo_plano', VOZID_FONDO_VOZ_: true }) && !con({ AGENTE_CANAL_: 'llamada' }), '11 · ni en lo que siguió de una llamada, ni si no se sabe de dónde llega');
+  ok(['hub', 'app', 'whatsapp', 'calle', ''].every((k) => con({ AGENTE_CANAL_: k })) && con({ AGENTE_CANAL_: 'llamada', AGENTE_APP_: true, AGENTE_CONV_: 'w' }) && con({ AGENTE_CANAL_: 'llamada', AGENTE_CONV_: 'w' }), '11 · en el chat, la app y la voz del Hub, sí');
+  const d = caja({ ia: () => 'nada' }); d.X.conferencia_('juan', { que: 'fin', id: 'm', texto: DICHO }); Object.assign(d.X, { AGENTE_CANAL_: 'llamada', AGENTE_CONV_: 'tel' }); ok(!/cotización/.test(JSON.stringify(d.X.confBuscar_(d.JUAN, 'cotizacion', 5))), '11 · una guardada sin resumir tampoco se lee por teléfono');
 });
 console.log(fallo ? 'Falla' : 'OK'); process.exit(fallo);

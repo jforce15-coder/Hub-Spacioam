@@ -38,7 +38,8 @@ avanzando. Es como un reinicio».
 
 7. Sin ningún aparato que abra su página no está trabado (26-dic-2026): la píldora dice «Abre Alma en tu iPhone o iPad y sigo
    solo», Juan recibe un aviso por pedido y el agente espera sin gastar hasta 24 h (`sesNadie_`, `sesNadieEspera_`). Al volver a
-   latir la app, sigue solo (`sesNadieVolvio_`). Lo revisa `.github/cuatro-nadie.js`.
+   latir la app, sigue solo (`sesNadieVolvio_`). Un trámite fijo en la isla dice lo mismo, sin otro aviso (`tramiteVista_`,
+   `nadie`). Lo revisan `.github/cuatro-nadie.js` y `.github/tramites.js`.
 
 ## Por qué
 Un agente trabado tenía el carril tomado y nadie lo soltaba: ni un plazo para el Safari, ni una regla de paso repetido.

@@ -62,6 +62,13 @@ const tr = () => c.tramiteCargar_(pa.pedido);
 ok(JSON.parse(props.TRAMITEP_IDX).indexOf(pa.pedido) >= 0 && c.tramitesTodos_().length === 1, 'el trámite queda en su índice (no se leen todas las propiedades en cada vuelta)');
 let vi = c.tramiteVista_(tr(), ped, e.agentes);
 ok(vi.estado === 'los4' && vi.pasos.every(p => p.estado === 'los4') && vi.total === 5 && vi.id === 'tr:' + pa.pedido, 'al empezar: todo lo tienen Los 4');
+/* 3b · Sin ningún aparato con Alma abierta (Decisión 083, punto 7): fijo en la isla dice qué falta, sin «te toca» ni otro aviso */
+const ag1 = (nadie, otro) => { const a = JSON.parse(JSON.stringify(e.agentes)); Object.keys(a).forEach(r => { if (a[r].pedido === pa.pedido) { a[r].estado = otro && r === 'buscador' ? 'trabajando' : 'durmiendo'; a[r].espera = { que: 'pagina', ref: 'q1', nadie: nadie }; } }); return a; };
+const dice = (a) => c.progresoEtapa_({}, { tramite: c.tramiteVista_(tr(), ped, a) }, T0).frase;
+ok(dice(ag1(T0)) === 'Abre Alma en tu iPhone o iPad y sigo solo', 'sin Alma abierta: el trámite fijo dice «Abre Alma en tu iPhone o iPad y sigo solo»');
+const vn = c.tramiteVista_(tr(), ped, ag1(T0)); ok(vn.estado === 'los4' && !vn.te_toca && c.tramiteAvisoToca_(tr(), vn) === null, '…y sigue siendo de Los 4: no sale un segundo aviso además de «Los 4 te esperan»');
+ok(dice(ag1(0)) === vn.pasos[0].t && dice(ag1(T0, true)) === vn.pasos[0].t, 'si espera una página que sí se abre, o si otro del trámite trabaja, dice su paso');
+c.sesHayAparato_ = () => true; ok(dice(ag1(T0)) === vn.pasos[0].t, 'al abrir Alma vuelve a decir su paso'); delete c.sesHayAparato_;
 c.cuatroEsperar_(e, T0 + 4000, 'navegador', { que: 'persona', ref: '', nota: 'Entra con tu cuenta en la página de antecedentes y avísame' });
 vi = c.tramiteVista_(tr(), ped, e.agentes);
 ok(vi.estado === 'te_toca' && vi.pasos[0].estado === 'te_toca' && vi.pasos[0].rol === 'navegador' && /Entra con tu cuenta/.test(vi.te_toca.porque) && vi.te_toca.abrir === 'https://antecedentespenales.oj.gob.gt', 'el Navegador espera a Juan en el previo: «te toca» con el porqué y la página oficial');

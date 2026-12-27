@@ -3,9 +3,9 @@
 const fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 let fallo = 0, bien = 0; const ok = (c, m) => { if (c) { bien++; console.log('✓ ' + m); } else { fallo = 1; console.log('::error::' + m); } };
 const metodo = n => { const i = src.search(new RegExp('^  ' + n + '\\([^)]*\\) \\{', 'm')); if (i < 0) throw new Error('No está ' + n + ' en index.html'); const f = src.indexOf('\n  }\n', i), l = src.indexOf('\n', i); return /\}\s*$/.test(src.slice(i, l)) ? src.slice(i, l) : src.slice(i, f + 4); };
-const NOMBRES = ['epiGuardar', 'epiNo', 'epiAviso', 'salvage', 'normPropEpi', 'hoyNorm', 'tareasNorm', 'tareasLeidas', 'tareasJuntar', 'tareasDesdeSrv', 'tareaBorrada', 'tareasGuardar', 'tareasMandar', 'hoyAccionRuta', 'hoyAsignar'];
+const NOMBRES = ['epiGuardar', 'epiNo', 'epiAviso', 'salvage', 'normPropEpi', 'hoyNorm', 'tareasNorm', 'tareasLeidas', 'tareasJuntar', 'tareasDesdeSrv', 'tareaComentar', 'tareaBorrada', 'tareasGuardar', 'tareasMandar', 'hoyAccionRuta', 'hoyAsignar'];
 let relojes = []; const setT = (f, ms) => { relojes.push({ f, ms, id: relojes.length + 1 }); return relojes.length; }, clrT = id => { if (id) relojes[id - 1] = null; };
-const Pantalla = new Function('setTimeout', 'clearTimeout', 'return class {\n' + NOMBRES.map(metodo).join('\n') + '\n}')(setT, clrT);
+let sesion = null; const Pantalla = new Function('setTimeout', 'clearTimeout', 'SA', 'return class {\n' + NOMBRES.map(metodo).join('\n') + '\n}')(setT, clrT, { session: () => { if (sesion === 'falla') throw new Error('x'); return sesion; } });
 const corre = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); };
 const suelta = async () => { const r = relojes; relojes = []; r.filter(Boolean).forEach(x => x.f()); await corre(); };
 const HOY = '2026-12-27', LISTA = [{ id: 's1', fecha: HOY, propiedad: 'Casa 1', vendorId: 'v3' }];
@@ -21,6 +21,8 @@ const NO = 'Eso lo cambia un administrador de Epi. No se guardó nada.', SI = { 
 (async () => {
   ok(/this\._tareasOk && this\.state\.tareas !== this\._tareasGuardadas\) \{ this\._tareasGuardadas = this\.state\.tareas; this\.tareasGuardar\(\); \}/.test(src), 'la página guarda las tareas cuando cambian');
   ok((src.match(/"saveConfig"/g) || []).length === 1, 'todo lo que se guarda en Epi pasa por epiGuardar');
+
+  ok(/value="\{\{ enTareas \}\}"[^\n]*\n<div[^\n]*\n  <sc-if value="\{\{ hayToast \}\}"/.test(src), 'la pantalla Tareas pinta los avisos');
 
   /* Tareas */
   for (const [n, r, dice] of [['Epi dice que no', { ok: false, error: NO }, NO], ['con el nombre del error delante', { ok: false, error: 'Error: ' + NO }, NO], ['sin sesión', { ok: false, error: 'session' }, /sesión venció/], ['sin permiso', { ok: false, error: 'sin_permiso' }, /no puede cambiar eso/], ['un código raro', { ok: false, error: 'x_1' }, /no guardó/], ['contesta que no guardó', { ok: true, data: { saved: true, guardado: false } }, /no guardó/], ['no guardó y dice por qué', { ok: true, data: { saved: false, motivo: NO } }, NO]]) {
@@ -60,14 +62,36 @@ const NO = 'Eso lo cambia un administrador de Epi. No se guardó nada.', SI = { 
     { const E = Epi('a', 'b'), A = await abre(E); E.lee = E.guarda = 0; for (let i = 0; i < 12; i++) A.cambia('a', { nota: String(i) }); await suelta(); for (let i = 0; i < 4; i++) await suelta(); di(E.lee === 1 && E.guarda === 1, 'doce cambios seguidos: una lectura y un guardado', E.lee, E.guarda); for (let i = 0; i < 5; i++) { await A.lee(); await suelta(); } di(E.lee === 1 && E.guarda === 1, 'y actualizar cinco veces sin cambios: ninguno más', E.lee, E.guarda); }
     { const E = Epi('a'), A = await abre(E); A.sale = 1; A.crea('c'); await suelta(); delete A.sale; await suelta(); await suelta(); di(E.ve() === 'a,c' && E.lista.length === 2 && !A._tareasRed, 'se guardó y no llegó la respuesta: no se duplica', E.lista); }
   }
+  { /* El comentario lo firma quien lo escribe; los de antes no cambian */
+    const viejo = { quien: 'Otra persona', texto: 'de antes', hace: 'ahora' };
+    for (const [ses, firma] of [[{ nombre: ' Ana Prueba ', email: 'ana@prueba.test' }, 'Ana Prueba'], [{ email: 'ana@prueba.test' }, 'Equipo'], [{ nombre: '  ' }, 'Equipo'], [{ nombre: 'ana@prueba.test', email: 'ana@prueba.test' }, 'Equipo'], [null, 'Equipo'], ['falla', 'Equipo']]) {
+      sesion = ses; const p = pantalla(() => SI); p._tareasOk = true; p.state.tareas = [{ id: 't1', texto: 'Llamar', vence: HOY, comentarios: [viejo] }]; p.tareaComentar('t1', 'listo'); await suelta(); const c = p.guardo()[0][1].value[0].comentarios;
+      ok(c.length === 2 && c[0].quien === 'Otra persona' && c[1].quien === firma && c[1].texto === 'listo', 'comentario, ' + JSON.stringify(ses) + ': firma «' + c[1].quien + '» y el de antes sigue igual'); }
+    sesion = null; ok(/comentar: function \(\) \{[^}]*self\.tareaComentar\(t\.id, txt\);\n/.test(src) && !/quien: "Sofía"/.test(src), 'la página comenta con esa firma'); }
   { /* Alma (opEjecutar_ y epiCfg_) con la misma lista */
     const vm = require('vm'), dir = path.join(__dirname, '..', 'apps-script'), cod = fs.readFileSync(path.join(dir, fs.readdirSync(dir).find(f => /^C.digo\.js$|^Co?.*digo\.js$/.test(f))), 'utf8'), saca = n => { const i = cod.indexOf('\n' + n) + 1, l = cod.indexOf('\n', i); return /\}\s*;?\s*$/.test(cod.slice(i, l)) ? cod.slice(i, l) : cod.slice(i, cod.indexOf('\n}\n', i) + 2); };
-    const E = { lista: [] }, cx = vm.createContext({ console, Utilities: { formatDate: () => HOY }, ahora_: () => new Date(), CFG: { TZ: '' }, candadoTomar_: () => null, s_: x => String(x == null ? '' : x).trim(), opMatch_: () => '', epiPost_: (a, d) => (a === 'getConfig' ? { data: { hubTareas: JSON.stringify(E.lista) } } : (E.lista = JSON.parse(JSON.stringify(d.value)), {})) });
+    const E = { lista: [] }, cx = vm.createContext({ console, Utilities: { formatDate: () => HOY }, ahora_: () => new Date(), CFG: { TZ: '' }, candadoTomar_: () => null, s_: x => String(x == null ? '' : x).trim(), opMatch_: () => '', epiPost_: (a, d) => (a === 'getConfig' ? { data: { hubTareas: 'crudo' in E ? E.crudo : JSON.stringify(E.lista) } } : (E.lista = JSON.parse(JSON.stringify(d.value)), {})) });
     vm.runInContext(['const lista_ =', 'function epiCfg_(', 'function opEjecutar_('].map(saca).join('\n'), cx); const B = { id: 'b', texto: 'b', hecha: true, borrada: true, borradaEn: new Date().toISOString() }, A = { id: 'a', texto: 'a' }, adm = { nombre: 'Prueba' };
     E.lista = [A, B, Object.assign({}, B, { id: 'v', borradaEn: '2020-01-01T00:00:00Z' })]; let cfg = cx.epiCfg_(); ok(cfg.tareas.map(x => x.id).join() === 'a', 'Alma no ve las borradas');
     cx.opEjecutar_(adm, [{ tipo: 'tarea', texto: 'nueva' }], cfg, []); ok(E.lista.length === 3 && E.lista.find(x => x.id === 'b').borrada && !E.lista.some(x => x.id === 'v'), 'Alma crea una: conserva las borradas recientes y limpia las de más de 30 días');
     E.lista = [A]; cfg = cx.epiCfg_(); E.lista = [Object.assign({}, B, { id: 'a' })]; cx.opEjecutar_(adm, [{ tipo: 'comentario', id: 'a', texto: 'x' }], cfg, []); ok(E.lista.length === 1 && E.lista[0].borrada, 'Alma comenta una que acaban de borrar: no la revive');
-    E.lista = [A]; cfg = cx.epiCfg_(); E.lista = 0; const r = cx.opEjecutar_(adm, [{ tipo: 'tarea', texto: 'n' }], cfg, []); ok(E.lista === 0 && /no devolvió la lista/.test(r[0].error), 'Alma, si Epi no trae la lista: no guarda y lo dice'); }
+    E.lista = [A]; cfg = cx.epiCfg_(); E.crudo = ''; const r = cx.opEjecutar_(adm, [{ tipo: 'tarea', texto: 'n' }], cfg, []); ok(E.lista[0] === A && /no devolvió la lista/.test(r[0].error), 'Alma, si Epi no trae la lista: no guarda y lo dice');
+    const nueva = x => cx.opEjecutar_(adm, [x || { tipo: 'tarea', texto: 'n' }], cx.epiCfg_(), [])[0];
+    for (const x of ['[{"id":', '{}', {}, 5, 'x', 'null']) { E.crudo = x; E.lista = 'igual'; ok(cx.epiCfg_().tareasRota && /no se puede leer/.test(nueva().error) && /no se puede leer/.test(nueva({ tipo: 'hecha', id: 'a' }).error) && E.lista === 'igual', 'Alma, lista dañada en las dos lecturas (' + JSON.stringify(x) + '): no guarda y lo dice'); }
+    for (const x of [undefined, null, '', '[]', []]) { E.crudo = x; E.lista = 0; ok(!cx.epiCfg_().tareasRota && !nueva().error && E.lista.length === 1, 'Alma, todavía sin tareas (' + JSON.stringify(x) + '): guarda la primera'); } }
+  { /* Lista dañada: Alma dice que no pudo leerla, nunca que no hay */
+    const vm = require('vm'), dir = path.join(__dirname, '..', 'apps-script'), lee = f => fs.readFileSync(path.join(dir, f), 'utf8'), fn = (f, n) => { const t = lee(f), i = t.indexOf('\nfunction ' + n + '(') + 1; return t.slice(i, t.indexOf('\n}\n', i) + 2); };
+    const NO_HAY = /no hay tareas|ninguna|\b0 tareas/i, caso = /case 'tareas_abiertas': (.*)/.exec(lee('agente.js'))[1];
+    for (const rota of [true, undefined]) {
+      let tarjetas = 0; const cfg = { tareas: [], tareasRota: rota, vendors: [{ id: 1 }], props: [{ nombre: 'Casa 1' }], schedules: [], ts: HOY }, guardada = [];
+      const cx = vm.createContext({ console, INST_VOZ_MAX_: 3, INST_CHAT_MAX_: 6, RUTA_HORA_VISIBLE_: 30, CFG: { TZ: '' }, recHoy_: () => HOY, ahora_: () => new Date(), Utilities: { formatDate: () => HOY }, sumarDias_: () => HOY, instEsVoz_: () => false, esAdminPrincipal_: () => true, pendientesTodo_: () => ({ ok: true }), tdPendientes_() {}, tdTareas_() {}, tvCandidata_: () => { tarjetas++; }, instLista_: () => '',
+        EPISNAP_FRESCA_MIN_: 30, epiSnapUtil_: x => !!x, epiSnapCache_: () => cx.copia, epiSnapGuardar_: x => { guardada.push(JSON.parse(JSON.stringify(x))); return true; }, CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) }, epiCfg_: () => cfg, vendNombre_: () => 'x', propNombre_: p => p.nombre });
+      vm.runInContext(fn('agente.js', 'epiSnap_') + '\n' + fn('instantaneas.js', 'instTareas_') + '\nfunction caso(ctx, hoy) { ' + caso + ' }', cx);
+      cx.epiSnap_(true); const c = { cfg: () => guardada[0] }, quien = rota ? 'dañada' : 'sin tareas'; ok(!!guardada[0].tareasRota === !!rota, quien + ': la copia de Epi lo recuerda');
+      const h = cx.caso(c, HOY); ok(rota ? /No se pudo leer/.test(h.error) && !h.tareas && !tarjetas : h.tareas.length === 0 && !h.error, quien + ': la herramienta de Alma → ' + JSON.stringify(h)); tarjetas = 0;
+      for (const modo of ['', 'pendientes']) { tarjetas = 0; const t = cx.instTareas_({}, { extra: { modo } }, 'chat', c); ok(rota ? /No pude leer la lista de tareas/.test(t) && !NO_HAY.test(t) && tarjetas === (modo ? 1 : 0) : /No hay tareas abiertas/.test(t), quien + ', respuesta al instante' + (modo ? ' con pendientes' : '') + ' → ' + t); }
+    }
+    ok(/cfg\.tareasRota \? '\(no se pudo leer la lista/.test(lee(fs.readdirSync(dir).find(f => /digo\.js$/.test(f)))) && /else if \(cfg\.tareasRota\) corto\.push\('No se pudo leer/.test(lee('amano.js')) && /else if \(cfg\.tareasRota\) epi = \{ error/.test(lee('equipos.js')), 'y también en el resumen del día, en el de equipos y sin el agente'); }
   { const p = pantalla(() => SI); p._tareasOk = true; p.cambio(); for (let i = 0; i < 4; i++) await suelta(); ok(p.guardo().length === 1 && !p.avisos.length && !('dias' in p.guardo()[0][1].value[0]), 'tareas: guarda una vez y sin avisos'); }
 
   /* Ruta, códigos y asignar */

@@ -1103,7 +1103,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var faltaCod = cdEsFuturo_(fd) && cods.some(function (c) { return /^sin código cargado/.test(c); });
       return { fecha: fd, persona: rt.persona, nota: epiSnapNota_(cfg), codigos: faltaCod ? CODIGO_SIN_CARGAR_NO_URGENTE_ : undefined, trabajos: rt.trabajos.map(function (t, i) { var x = t.x; return [x.hora || '', x.tipo || '', x.propiedad || '', t.quien, x.estado === 'tentativa' ? 'tentativa' : '', x.entradaHoy ? 'tiene entrada hoy' : '', cods[i]].filter(Boolean).join(' · '); }) };
     }
-    case 'tareas_abiertas': tvCandidata_('datos', function () { return tdTareas_(ctx.cfg().tareas, hoy); }); return { tareas: ctx.cfg().tareas.filter(function (t) { return t && t.id && !t.hecha; }).slice(0, 40).map(function (t) { return [t.id, t.texto, t.prop || '-', t.quien || '-', 'vence ' + (t.vence || '-')].join(' · '); }) };
+    case 'tareas_abiertas': if (ctx.cfg().tareasRota) return { error: 'No se pudo leer la lista de tareas de Epi. Dilo así; no digas que no hay tareas.' }; tvCandidata_('datos', function () { return tdTareas_(ctx.cfg().tareas, hoy); }); return { tareas: ctx.cfg().tareas.filter(function (t) { return t && t.id && !t.hecha; }).slice(0, 40).map(function (t) { return [t.id, t.texto, t.prop || '-', t.quien || '-', 'vence ' + (t.vence || '-')].join(' · '); }) };
     case 'crear_tarea': case 'cerrar_tarea': case 'agendar_en_epi': {
       var bT = nombre === 'crear_tarea' ? agSocioTarea_(inp.texto) : ''; if (bT) return { error: bT };   // Decisión 160
       var c2 = ctx.cfg(), props = c2.props.map(propNombre_).filter(Boolean);
@@ -1756,7 +1756,7 @@ function epiSnap_(forzar) {
     ts: new Date().toISOString(),
     vendors: cfg.vendors.filter(function (v) { return v && v.active !== false; }).map(function (v) { return { id: v.id, email: v.email, name: vendNombre_(v), phone: v.phone || v.telefono || '', cat: String(v.categoria || v.category || '') }; }),
     props: cfg.props.map(function (p) { return { nombre: propNombre_(p) }; }).filter(function (p) { return p.nombre; }),
-    tareas: cfg.tareas.filter(function (t) { return t && t.id && !t.hecha; }).slice(0, 80),
+    tareas: cfg.tareas.filter(function (t) { return t && t.id && !t.hecha; }).slice(0, 80), tareasRota: cfg.tareasRota || undefined,   // rota: no se pudo leer, no es que no haya
     schedules: cfg.schedules.filter(function (x) { var f = String(x && x.fecha || '').slice(0, 10); return f >= ayer && f <= fin; })
       .map(function (x) { return { id: x.id, fecha: x.fecha, hora: x.hora, tipo: x.tipo, propiedad: x.propiedad, vendorEmail: x.vendorEmail, vendorId: x.vendorId, vendorRaw: x.vendorRaw, estado: x.estado, orden: x.orden, entradaHoy: x.entradaHoy }; })
   };

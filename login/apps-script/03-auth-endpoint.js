@@ -496,6 +496,7 @@ function _limpiarFallos(email){ CacheService.getScriptCache().remove(_claveFallo
    hojas de Spacio AM. Este script corre como el dueño, así que puede leer hojas PRIVADAS.
    · q: lo que va después de /spreadsheets/d/ en la URL original (id + /gviz/tq?…).
    · La hoja «Control de usuarios» nunca devuelve las columnas password_hash ni email_alterno.
+   · De cada hoja salen solo las pestañas de PESTANAS_LECTOR, completas y sin columnas privadas.
    · Caché de 30 s por consulta (si el CSV cabe), para no repetir lecturas al abrir varias pantallas.
    ════════════════════════════════════════════════════════════════════════════ */
 var HOJAS_PERMITIDAS = {
@@ -503,9 +504,19 @@ var HOJAS_PERMITIDAS = {
   '1K8_MUCmJ4_Ks4DMKLSCbua1qC7X6QuilRaMvCquZ7kk': 'alma',       // ALMA (Hub)
   '12TF-FO6vld2VkzDr9YlUnHlNjh4d1u9Ss6qWz3F3KeQ': 'hola',       // Hola / reservas
   '1l9wLH8880NlN9ac2jvne2U6cqej6gycqAD77Z25cLF4': 'epi',        // Mi (Spacio AM 2025): solo el admin principal de Mi (_leeHojaMi)
-  '1-SfKC-evkK24qfOrrvIrcDs6ckGAmRzSLS_IYB8cYZg': 'docs',       // Docs / reportes
-  '1r__zfIAFLr6mxcuAN6HwQF1OmLTG-lce-jv_naGRDVU': 'docs2'       // Docs
+  '1-SfKC-evkK24qfOrrvIrcDs6ckGAmRzSLS_IYB8cYZg': 'docs'        // Epi / reportes
 };
+/* Las pestañas de cada hoja que una pantalla lee hoy, con una columna que siempre traen (así se sabe que es esa pestaña).
+   La primera es la que sale si no se pide ninguna. Una pantalla que necesite otra la agrega aquí, con su caso en
+   .github/lector-hojas.js. */
+var PESTANAS_LECTOR = {
+  alma: { ALMA_CONTROL:'', ALMA_COLA:'message_id', ALMA_LOG:'pregunta', ALMA_INSTRUCCIONES:'prompt', ALMA_AUTOMEJORA:'borrador_ia',
+          ALMA_CONOCIMIENTO:'tema', ALMA_CORREOS:'asunto', ALMA_RESUELTAS:'res_key', ALMA_ESCALAMIENTO:'email' },   // Hub (js/alma-client.js)
+  hola: { PropiedadesInfo:'info_json', Reservas:'code', Propiedades:'info_json', PropiedadesInfo_backup:'info_json' },   // Hub y Epi (wi-fi)
+  docs: { Reportes:'categoria' },   // Mi (reportes-import.js)
+  epi:  { SETUP:'' }                // diagnóstico del lector
+};
+var COLUMNAS_PRIVADAS = /^(pass|password|contrase(n|ñ)a|pwd|pin|hash|sesi(o|ó)n|session|token|llave|secreto|secret)$|[_ ](hash|token|pin|secret|secreto|llave)$|^(codigo|código|clave|pin)[_ ](de[_ ])?(la[_ ])?(puerta|acceso|cerradura)$|^(door|lock|access)[_ ]?code$/i;
 function _hoja(ses, q){
   if(!ses) return {ok:false, error:'session'};
   q=String(q||'');
@@ -516,7 +527,13 @@ function _hoja(ses, q){
   if(tipo==='epi' && !_leeHojaMi(ses)) return {ok:false, error:'hoja_no_permitida'};
   /* Control de usuarios se lee siempre con una sola consulta, la pestaña completa: la que usan usuarios.html y el Hub. */
   if(tipo==='usuarios'){ q=id+'/gviz/tq?tqx=out:csv&sheet='+SHEET_TAB+'&headers=1'; m=[q, id, '?tqx=out:csv&sheet='+SHEET_TAB]; }
-  var cache=CacheService.getScriptCache(), ck='h_'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, q)).slice(0,40);
+  /* Las demás, igual: la pestaña completa y solo si está en la lista. El «_» del Hub (pedir lo de ahora) solo separa la caché. */
+  var pest='', extra='';
+  if(tipo!=='usuarios'){
+    var pedido=_pedidoHoja(m[2]); pest=_pestanaLector(tipo, pedido); if(!pest) return {ok:false, error:'hoja_no_permitida'};
+    var qs='?tqx=out:csv&sheet='+encodeURIComponent(pest); q=id+'/gviz/tq'+qs+'&headers=1'; m=[q, id, qs]; extra='|'+String(pedido._||'').slice(0,20);
+  }
+  var cache=CacheService.getScriptCache(), ck='h_'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, q+extra)).slice(0,40);
   var hit=cache.get(ck); if(hit!=null) return {ok:true, csv:hit, cache:true};
   var t0=Date.now(), code=0, csv='';
   try{
@@ -533,6 +550,7 @@ function _hoja(ses, q){
     csv=alt;
   }
   if(tipo==='usuarios') csv=_sinColumna(_sinColumna(csv, 'password_hash'), 'email_alterno');
+  else csv=_soloPestana(csv, tipo, pest);
   if(csv.length<90000){ try{ cache.put(ck, csv, 30); }catch(e){} }
   return {ok:true, csv:csv};
 }
@@ -551,9 +569,30 @@ function _lectorError(q, err, ms){
     l.unshift({ t:new Date().toISOString(), q:String(q).replace(/^[^\/]+/, function(x){ return (HOJAS_PERMITIDAS[x]||'?'); }).slice(0,120), err:String(err).slice(0,120), ms:ms });
     c.put('lector_err', JSON.stringify(l.slice(0,40)), 21600); }catch(e){}
 }
+function _pedidoHoja(qs){
+  var p={}; String(qs||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='), t=function(x){ try{ return decodeURIComponent(x.replace(/\+/g,' ')); }catch(e){ return x; } };
+    p[t(kv.slice(0,i<0?kv.length:i))]=t(i<0?'':kv.slice(i+1)); });
+  return p;
+}
+/* El nombre de la pestaña como está en la lista, o '' si no está. */
+function _pestanaLector(tipo, p){
+  var l=Object.keys(PESTANAS_LECTOR[tipo]||{}); if(p.gid) return '';
+  if(!p.sheet) return l[0]||'';
+  return l.filter(function(n){ return n.toLowerCase()===String(p.sheet).trim().toLowerCase(); })[0]||'';
+}
+/* Si lo que llegó no es esa pestaña (no existe o está vacía), sale vacío. ALMA_CONTROL se lee por posición: sus dos primeras columnas. */
+function _soloPestana(csv, tipo, pest){
+  var filas=Utilities.parseCsv(csv); if(!filas.length) return '';
+  var cab=filas[0].map(function(h){ return String(h).trim().toLowerCase(); }), marca=PESTANAS_LECTOR[tipo][pest];
+  if(marca && cab.indexOf(marca)<0) return '';
+  if(pest==='ALMA_CONTROL') return filas.some(function(f){ return /(^|\s)TOGGLE(\s|$)/i.test(String(f[0])); }) ? _csv(filas.map(function(f){ return f.slice(0,2); })) : '';
+  var van=cab.map(function(h){ return !COLUMNAS_PRIVADAS.test(h) && !(tipo!=='alma' && h==='clave'); });
+  return van.every(Boolean) ? csv : _csv(filas.map(function(f){ return f.filter(function(c,i){ return van[i]; }); }));
+}
+function _csv(filas){ return filas.map(function(f){ return f.map(function(c){ c=String(c); return /[",\n\r]/.test(c) ? '"'+c.replace(/"/g,'""')+'"' : c; }).join(','); }).join('\n'); }
 function _hojaDirecta(id, qs){
   try{
-    var p={}; String(qs||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); p[decodeURIComponent(kv.slice(0,i<0?kv.length:i))]=decodeURIComponent((i<0?'':kv.slice(i+1)).replace(/\+/g,' ')); });
+    var p=_pedidoHoja(qs);
     if(p.tq || (p.tqx && !/out:csv/.test(p.tqx))) return null;      // consultas gviz: no se emulan
     var ss=SpreadsheetApp.openById(id), sh=p.sheet ? ss.getSheetByName(p.sheet) : (p.gid ? ss.getSheets().filter(function(x){ return String(x.getSheetId())===String(p.gid); })[0] : ss.getSheets()[0]);
     if(!sh) return null;
@@ -583,7 +622,7 @@ function _sinColumna(csv, nombre){
   var filas=Utilities.parseCsv(csv); if(!filas.length) return csv;
   var i=filas[0].map(function(h){ return String(h).trim().toLowerCase(); }).indexOf(nombre);
   if(i<0) return csv;
-  return filas.map(function(f){ f.splice(i,1); return f.map(function(c){ c=String(c); return /[",\n\r]/.test(c) ? '"'+c.replace(/"/g,'""')+'"' : c; }).join(','); }).join('\n');
+  return _csv(filas.map(function(f){ f.splice(i,1); return f; }));
 }
 /* Ejecútala UNA vez desde el editor tras publicar esta versión: concede el permiso nuevo de leer hojas
    y conectarse a Google (UrlFetch). Sin esto el lector responde error de autorización. */

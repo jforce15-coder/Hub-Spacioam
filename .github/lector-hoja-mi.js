@@ -22,7 +22,7 @@ const ctx = {
   Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, computeDigest: (a, t) => Array.from(require('crypto').createHash(a).update(String(t)).digest()),
     base64EncodeWebSafe: b => Buffer.from(b.map(x => x & 255)).toString('base64url'), parseCsv: t => t.split('\n').map(l => l.split(',')) },
   ScriptApp: { getOAuthToken: () => 'token' },
-  UrlFetchApp: { fetch: () => { pedidos++; return { getResponseCode: () => 200, getContentText: () => 'col_a,col_b\n1,2' }; } },
+  UrlFetchApp: { fetch: () => { pedidos++; return { getResponseCode: () => 200, getContentText: () => 'col_a,col_b,message_id\n1,2,3' }; } },
   SpreadsheetApp: { openById: id => ({ getSheetByName: n => n === 'Usuarios'
     ? { getDataRange: () => ({ getValues: () => USUARIOS.map(r => r.slice()) }) }
     : { getDataRange: () => ({ getValues: () => [['user email', 'secondary user email']] }) } }) }
@@ -30,7 +30,7 @@ const ctx = {
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, '03-auth-endpoint.js'), 'utf8'), ctx, { filename: '03-auth-endpoint.js' });
 const ses = e => ({ e, apps: { mi: 'admin_principal' }, exp: Date.now() + 1e6 });   // la sesión dice admin; manda la hoja de hoy
-const q = id => id + '/gviz/tq?tqx=out:csv&sheet=SETUP';
+const q = id => id + '/gviz/tq?tqx=out:csv&sheet=' + (id === ALMA ? 'ALMA_COLA' : 'SETUP');
 
 const admin = ctx._hoja(ses('admin@prueba.test'), q(MI));
 ok(admin.ok && /col_a/.test(admin.csv), 'el administrador principal de Mi lee la hoja de Mi');

@@ -21,7 +21,7 @@ const ctx = {
   ScriptApp: { getOAuthToken: () => 'x' },
   UrlFetchApp: { fetch: u => { pedidas.push(u); return { getResponseCode: () => codigo, getContentText: () => csv }; } },
   Utilities: { getUuid: () => 'u', DigestAlgorithm: {}, Charset: {}, computeDigest: (a, s) => String(s), base64EncodeWebSafe: s => require('crypto').createHash('sha256').update(s).digest('hex'),
-    parseCsv: t => t.split('\n').map(l => l.split(',').map(c => c.replace(/^"|"$/g, ''))) },
+    parseCsv: t => t.split('\n').map(l => (l.match(/("[^"]*"|[^,]*)(,|$)/g) || []).slice(0, /,$/.test(l) ? undefined : -1).map(c => c.replace(/,$/, '').replace(/^"|"$/g, ''))) },
   SpreadsheetApp: { openById: id => ({ getSheetByName: n => n === 'Usuarios' ? hoja(() => U) : pestanas[n] ? hoja(() => pestanas[n]) : null, getSheets: () => [hoja(() => U)] }) }
 };
 vm.createContext(ctx);
@@ -41,4 +41,23 @@ caso('el diagnóstico muestra las mismas hojas que la lista', () => { const h = 
 nuevo(); caso('límite de intentos: el mismo correo cuenta igual con espacios o mayúsculas', () => {
   for (const x of [ANA, ' ' + ANA, 'ana @prueba.test', 'ANA@prueba.test', ANA + '\t']) if (pedir({ action: 'login', email: x, password: 'no' }).error !== 'bad_pass') return false;
   return [ANA, '  ' + ANA, 'a na@prueba.test'].every(x => pedir({ action: 'login', email: x, password: 'h3' }).error === 'too_many') && pedir({ action: 'login', email: EVA, password: 'no' }).error === 'bad_pass'; });
+
+/* ── 2 ── Cada hoja: solo las pestañas que una pantalla lee, completas y sin columnas privadas. */
+const H = { alma: '1K8_MUCmJ4_Ks4DMKLSCbua1qC7X6QuilRaMvCquZ7kk', hola: '12TF-FO6vld2VkzDr9YlUnHlNjh4d1u9Ss6qWz3F3KeQ', docs: '1-SfKC-evkK24qfOrrvIrcDs6ckGAmRzSLS_IYB8cYZg', mi: '1l9wLH8880NlN9ac2jvne2U6cqej6gycqAD77Z25cLF4' };
+const PESTANAS = { alma: { ALMA_COLA: 'message_id', ALMA_LOG: 'pregunta', ALMA_INSTRUCCIONES: 'clave,prompt', ALMA_AUTOMEJORA: 'borrador_ia', ALMA_CONOCIMIENTO: 'tema', ALMA_CORREOS: 'asunto', ALMA_RESUELTAS: 'res_key', ALMA_ESCALAMIENTO: 'email' },
+  hola: { Reservas: 'code', PropiedadesInfo: 'property_name,info_json' }, docs: { Reportes: 'propiedad,categoria' } };
+for (const h in PESTANAS) for (const p in PESTANAS[h]) { nuevo(); csv = 'fecha,' + PESTANAS[h][p] + '\n1,"a, b",c';
+  caso(h + ' · ' + p + ': se lee completa, con una sola consulta', () => { const r = leer(ANA, H[h], '?tqx=out:csv&sheet=' + p + '&_=123'); return r.ok && r.csv === csv && pedidas.length === 1 && pedidas[0].endsWith(H[h] + '/gviz/tq?tqx=out:csv&sheet=' + p + '&headers=1'); }); }
+for (const [h, p] of [['hola', 'Admins'], ['hola', 'Usuarios'], ['hola', 'Solicitudes'], ['hola', 'PropiedadesInfo_backup_2026'], ['alma', 'ALMA_REUNIONES'], ['alma', 'ALMA_PARA_CLAUDE'], ['docs', 'Config'], ['docs', 'Config_historial'], ['mi', 'Database']]) { nuevo(); csv = 'a,b\n1,2';
+  caso(h + ' · ' + p + ': no sale, sin leer nada', () => { const r = leer(JEFA, H[h], '?tqx=out:csv&sheet=' + p); return r.error === 'hoja_no_permitida' && !r.csv && !pedidas.length; }); }
+nuevo(); caso('por número de pestaña no se lee', () => Object.values(H).every(id => leer(JEFA, id, '?tqx=out:csv&gid=0').error === 'hoja_no_permitida') && !pedidas.length);
+nuevo(); csv = 'code,info_json,message_id,categoria\n1,2,3,4'; caso('lo demás del pedido no cambia la consulta', () => { for (const h of ['hola', 'docs']) for (const x of ['', '?tqx=out:json', '?sheet=' + Object.keys(PESTANAS[h]).pop() + '&tq=select%20A&range=A1:B2&headers=0']) leer(JEFA, H[h], x);
+  return pedidas.length && pedidas.every(u => /\/gviz\/tq\?tqx=out:csv&sheet=(PropiedadesInfo|Reportes)&headers=1$/.test(u)); });
+nuevo(); csv = 'categoria,propiedad\nx,y'; caso('Mi pide «reportes» en minúsculas o sin pestaña y recibe Reportes', () => ['?tqx=out:csv&sheet=reportes', '?tqx=out:csv'].every(x => leer(LUIS, H.docs, x).csv === csv));
+nuevo(); csv = 'code,password_hash,Token,PIN,codigo_puerta,estado\n1,h9,t9,p9,c9,ok'; caso('sin columnas privadas, y lo demás queda igual', () => leer(ANA, H.hola, '?sheet=Reservas').csv === 'code,estado\n1,ok');
+nuevo(); csv = 'email,password_hash\nx@prueba.test,h9'; caso('si Google entrega otra pestaña, sale vacío', () => ['Reservas', 'PropiedadesInfo', 'Propiedades', 'PropiedadesInfo_backup'].every(p => { const r = leer(ANA, H.hola, '?sheet=' + p); return r.ok && r.csv === ''; }));
+nuevo(); csv = 'cabecera rara,,qué hace\nTOGGLE,ON,x\nMODO,AUTO,y'; caso('ALMA_CONTROL: las dos primeras columnas aunque la cabecera esté dañada', () => leer(EVA, H.alma, '?sheet=ALMA_CONTROL').csv === 'cabecera rara,\nTOGGLE,ON\nMODO,AUTO');
+nuevo(); codigo = 500; pestanas = { Reservas: [['code', 'password_hash'], ['1', 'h9']] }; caso('el respaldo también sale sin columnas privadas', () => { const r = leer(ANA, H.hola, '?sheet=Reservas'); return r.ok && r.csv === 'code\n1'; });
+nuevo(); csv = 'code\n1'; caso('la misma lectura sale de la caché; con otro «_» se lee de nuevo', () => { leer(ANA, H.hola, '?sheet=Reservas'); const c = leer(EVA, H.hola, '?sheet=Reservas'); leer(EVA, H.hola, '?sheet=Reservas&_=9'); return c.cache && c.csv === csv && pedidas.length === 2; });
+nuevo(); csv = 'property_name,Clave,User email\nA,c9,x'; caso('la hoja de Mi sigue siendo del administrador principal de Mi', () => leer(JEFA, H.mi, '?sheet=SETUP').csv === 'property_name,User email\nA,x' && leer(EVA, H.mi, '?sheet=SETUP').error === 'hoja_no_permitida');
 process.exit(fallo);

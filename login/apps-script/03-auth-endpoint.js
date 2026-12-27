@@ -495,7 +495,7 @@ function _limpiarFallos(email){ CacheService.getScriptCache().remove(_claveFallo
    públicas. Ahora sa-sesion.js envía esas lecturas aquí: solo con sesión firmada válida y solo para las
    hojas de Spacio AM. Este script corre como el dueño, así que puede leer hojas PRIVADAS.
    · q: lo que va después de /spreadsheets/d/ en la URL original (id + /gviz/tq?…).
-   · La hoja «Control de usuarios» nunca devuelve las columnas password_hash ni email_alterno.
+   · La hoja «Control de usuarios» es solo de administradores, y nunca salen password_hash ni email_alterno.
    · De cada hoja salen solo las pestañas de PESTANAS_LECTOR, completas y sin columnas privadas.
    · Caché de 30 s por consulta (si el CSV cabe), para no repetir lecturas al abrir varias pantallas.
    ════════════════════════════════════════════════════════════════════════════ */
@@ -525,10 +525,11 @@ function _hoja(ses, q){
   var id=m[1], tipo=HOJAS_PERMITIDAS[id];
   if(!tipo) return {ok:false, error:'hoja_no_permitida'};
   if(tipo==='epi' && !_leeHojaMi(ses)) return {ok:false, error:'hoja_no_permitida'};
+  var papel=tipo==='usuarios' ? _papelUsuarios(ses) : ''; if(tipo==='usuarios' && !papel) return {ok:false, error:'hoja_no_permitida'};
   /* Control de usuarios se lee siempre con una sola consulta, la pestaña completa: la que usan usuarios.html y el Hub. */
   if(tipo==='usuarios'){ q=id+'/gviz/tq?tqx=out:csv&sheet='+SHEET_TAB+'&headers=1'; m=[q, id, '?tqx=out:csv&sheet='+SHEET_TAB]; }
   /* Las demás, igual: la pestaña completa y solo si está en la lista. El «_» del Hub (pedir lo de ahora) solo separa la caché. */
-  var pest='', extra='';
+  var pest='', extra=papel && '|'+papel;
   if(tipo!=='usuarios'){
     var pedido=_pedidoHoja(m[2]); pest=_pestanaLector(tipo, pedido); if(!pest) return {ok:false, error:'hoja_no_permitida'};
     var qs='?tqx=out:csv&sheet='+encodeURIComponent(pest); q=id+'/gviz/tq'+qs+'&headers=1'; m=[q, id, qs]; extra='|'+String(pedido._||'').slice(0,20);
@@ -549,7 +550,7 @@ function _hoja(ses, q){
     if(alt==null) return {ok:false, error:'google_'+code};
     csv=alt;
   }
-  if(tipo==='usuarios') csv=_sinColumna(_sinColumna(csv, 'password_hash'), 'email_alterno');
+  if(tipo==='usuarios') csv=_usuariosPara(csv, papel);
   else csv=_soloPestana(csv, tipo, pest);
   if(csv.length<90000){ try{ cache.put(ck, csv, 30); }catch(e){} }
   return {ok:true, csv:csv};
@@ -563,11 +564,23 @@ function _leeHojaMi(ses){
   var row=f.d.data[f.i], H=f.d.H;
   return row[H.estado]!=='suspendido' && H.perm_mi!=null && String(row[H.perm_mi]||'')==='admin_principal';
 }
-/* Quita una columna de un CSV (por nombre de cabecera), respetando comillas. */
 function _lectorError(q, err, ms){
   try{ var c=CacheService.getScriptCache(), l=[]; try{ l=JSON.parse(c.get('lector_err')||'[]'); }catch(e){}
     l.unshift({ t:new Date().toISOString(), q:String(q).replace(/^[^\/]+/, function(x){ return (HOJAS_PERMITIDAS[x]||'?'); }).slice(0,120), err:String(err).slice(0,120), ms:ms });
     c.put('lector_err', JSON.stringify(l.slice(0,40)), 21600); }catch(e){}
+}
+/* Control de usuarios: el administrador principal lee la tabla sin contraseñas ni correos alternos; el secundario, solo correo,
+   nombre, estado y permisos (lo que usa el Hub); los demás, nada. Se mira su permiso de hoy en la hoja, no el de la sesión. */
+function _papelUsuarios(ses){
+  var f=_findRow(ses && ses.e); if(!f) return '';
+  var row=f.d.data[f.i], H=f.d.H; if(row[H.estado]==='suspendido') return '';
+  var roles=APP_KEYS.map(function(a){ var i=H['perm_'+a]; return i==null ? '' : String(row[i]||''); });
+  return ROLES_ADMIN.filter(function(r){ return roles.indexOf(r)>=0; })[0]||'';
+}
+function _usuariosPara(csv, papel){
+  var filas=Utilities.parseCsv(csv); if(!filas.length) return '';
+  var van=filas[0].map(function(h){ h=String(h).trim().toLowerCase(); return papel==='admin_principal' ? h!=='email_alterno' && !COLUMNAS_PRIVADAS.test(h) : /^(email|nombre|estado|perm_[a-z0-9]+)$/.test(h); });
+  return _csv(filas.map(function(f){ return f.filter(function(c,i){ return van[i]; }); }));
 }
 function _pedidoHoja(qs){
   var p={}; String(qs||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='), t=function(x){ try{ return decodeURIComponent(x.replace(/\+/g,' ')); }catch(e){ return x; } };
@@ -617,12 +630,6 @@ function _diagLector(token){
   var h=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token||''), Utilities.Charset.UTF_8).map(function(b){ return ('0'+(b&0xff).toString(16)).slice(-2); }).join('');
   if(h!=='b0d3ca9d3adb76025e4b4289181cb6300d7769a1d53a2a0c91636df9e0c65ed5') return {ok:false, error:'token'};
   return {ok:true, errores: JSON.parse(CacheService.getScriptCache().get('lector_err')||'[]')};
-}
-function _sinColumna(csv, nombre){
-  var filas=Utilities.parseCsv(csv); if(!filas.length) return csv;
-  var i=filas[0].map(function(h){ return String(h).trim().toLowerCase(); }).indexOf(nombre);
-  if(i<0) return csv;
-  return _csv(filas.map(function(f){ f.splice(i,1); return f; }));
 }
 /* Ejecútala UNA vez desde el editor tras publicar esta versión: concede el permiso nuevo de leer hojas
    y conectarse a Google (UrlFetch). Sin esto el lector responde error de autorización. */

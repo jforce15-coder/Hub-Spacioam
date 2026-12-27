@@ -60,4 +60,14 @@ nuevo(); csv = 'cabecera rara,,qué hace\nTOGGLE,ON,x\nMODO,AUTO,y'; caso('ALMA_
 nuevo(); codigo = 500; pestanas = { Reservas: [['code', 'password_hash'], ['1', 'h9']] }; caso('el respaldo también sale sin columnas privadas', () => { const r = leer(ANA, H.hola, '?sheet=Reservas'); return r.ok && r.csv === 'code\n1'; });
 nuevo(); csv = 'code\n1'; caso('la misma lectura sale de la caché; con otro «_» se lee de nuevo', () => { leer(ANA, H.hola, '?sheet=Reservas'); const c = leer(EVA, H.hola, '?sheet=Reservas'); leer(EVA, H.hola, '?sheet=Reservas&_=9'); return c.cache && c.csv === csv && pedidas.length === 2; });
 nuevo(); csv = 'property_name,Clave,User email\nA,c9,x'; caso('la hoja de Mi sigue siendo del administrador principal de Mi', () => leer(JEFA, H.mi, '?sheet=SETUP').csv === 'property_name,User email\nA,x' && leer(EVA, H.mi, '?sheet=SETUP').error === 'hoja_no_permitida');
+
+/* ── 3 ── Control de usuarios: según quién la pide. */
+const UID = vm.runInContext('CONTROL_SHEET_ID', ctx), usuarios = q => leer(q, UID, '?tqx=out:csv&sheet=Usuarios');
+const comoCsv = () => U.map(f => f.join(',')).join('\n');
+nuevo(); csv = comoCsv(); caso('el administrador principal: la tabla sin contraseña ni correos alternos', () => { const r = usuarios(JEFA); return r.ok && r.csv.split('\n')[0] === 'nombre,email,telefono,estado,perm_mi,perm_epi,perm_grow,perm_hola,actualizado' && r.csv.split('\n').length === U.length && !/,h1|jefa\.dos/.test(r.csv); });
+caso('el secundario, justo después: solo nombre, correo, estado y permisos', () => { const r = usuarios(EVA); return r.ok && !r.cache && r.csv.split('\n')[0] === 'nombre,email,estado,perm_mi,perm_epi,perm_grow,perm_hola' && /eva@prueba\.test/.test(r.csv); });
+caso('cada uno recibe lo suyo también desde la caché', () => { const a = usuarios(JEFA), b = usuarios(EVA); return a.cache && b.cache && /telefono/.test(a.csv) && !/telefono/.test(b.csv); });
+caso('los demás no, aunque ya esté en la caché', () => { const n = pedidas.length; return [ANA, LUIS, 'antes@prueba.test', 'nadie@prueba.test'].every(q => { const r = usuarios(q); return r.error === 'hoja_no_permitida' && !r.csv; }) && usuarios('').error === 'session' && pedidas.length === n; });
+nuevo(); csv = comoCsv(); caso('manda el permiso de hoy', () => { if (!usuarios(EVA).ok) return false; U[2][cab.indexOf('perm_epi')] = 'tecnico_limpieza'; return usuarios(EVA).error === 'hoja_no_permitida'; });
+nuevo(); codigo = 500; caso('el respaldo también, según quién la pide', () => { const a = usuarios(JEFA), b = usuarios(EVA); return a.ok && b.ok && !/h1|jefa\.dos/.test(a.csv + b.csv) && !/telefono/.test(b.csv); });
 process.exit(fallo);

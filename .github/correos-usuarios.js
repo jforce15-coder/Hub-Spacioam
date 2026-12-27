@@ -103,7 +103,7 @@ caso('primer ingreso, antes de tener contraseña: no va', () => { const r = pedi
 caso('al entrar, su propio perfil lo trae', () => alt(ctx._entrarComo(ANA)) === 'ana.dos@prueba.test');
 { const id = vm.runInContext('CONTROL_SHEET_ID', ctx); csv = 'nombre,email,email_alterno,password_hash,perm_mi\nAna,ana@prueba.test,ana.dos@prueba.test,h2,';
   for (const q of ['?tqx=out:csv&sheet=Usuarios', '?tqx=out:csv&tq=select%20*%20limit%201', '?tqx=out:json', '']) {
-    pedidas = []; caso('lector de Control de usuarios, la pestaña completa sin esas dos columnas: ' + q, () => { const r = de(ANA, { action: 'hoja', q: id + '/gviz/tq' + q });
+    pedidas = []; caso('lector de Control de usuarios, la pestaña completa sin esas dos columnas: ' + q, () => { const r = de(JEFA, { action: 'hoja', q: id + '/gviz/tq' + q });
       return r.ok && r.csv.split('\n')[0] === 'nombre,email,perm_mi' && !/ana\.dos|h2/.test(r.csv) && pedidas.length === 1 && /\/gviz\/tq\?tqx=out:csv&sheet=Usuarios&headers=1$/.test(pedidas[0]); });
   } }
 

@@ -2,7 +2,7 @@
    Mi, que deja de ser pública (14-nov-2026): tiene SETUP (correos de los socios) y los números del negocio.
    1. La lee entera solo quien HOY es administrador principal de Mi en Control de usuarios (no basta lo que diga la sesión).
    2. Un socio, alguien del equipo, un admin principal de otra app o un usuario suspendido: «hoja_no_permitida», sin datos.
-   3. Las demás hojas siguen igual (cualquier sesión firmada).
+   3. La hoja ALMA la lee un administrador, de cualquier app; un socio, un suspendido o un desconocido no.
    node .github/lector-hoja-mi.js [carpeta login/apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'login', 'apps-script');
@@ -39,6 +39,7 @@ const otros = ['socio@prueba.test', 'equipo@prueba.test', 'antes@prueba.test', '
 ok(otros.every(r => r.ok === false && r.error === 'hoja_no_permitida' && !r.csv) && pedidos === n0,
   'un socio, alguien del equipo (admin de otra app), un suspendido o un desconocido: «hoja_no_permitida», sin leer nada');
 ok(ctx._hoja(null, q(MI)).error === 'session', 'sin sesión: «session»');
-const alma = ctx._hoja(ses('equipo@prueba.test'), q(ALMA));
-ok(alma.ok && /col_a/.test(alma.csv), 'las demás hojas siguen igual (ALMA con cualquier sesión firmada)');
+const alma = ctx._hoja(ses('equipo@prueba.test'), q(ALMA)), n1 = pedidos;
+ok(alma.ok && /col_a/.test(alma.csv), 'la hoja ALMA la lee un administrador, aunque sea de otra app');
+ok(['socio@prueba.test', 'antes@prueba.test', 'nadie@prueba.test'].every(e => { const r = ctx._hoja(ses(e), q(ALMA)); return r.error === 'hoja_no_permitida' && !r.csv; }) && pedidos === n1, 'los demás no, sin leer nada');
 process.exit(fallo);

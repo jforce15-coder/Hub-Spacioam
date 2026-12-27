@@ -2,7 +2,8 @@
    1. el correo de acceso lo cambia solo un administrador principal con su sesión, y a los demás se les dice quién lo cambia;
    2. en la hoja entra solo un correo limpio y con forma válida (setEmail, addUser, contador y ayudante de socio);
    3. principal, alternos y secundarios de Mi se comparan igual, y quien ya entraba sigue entrando;
-   4. el correo alterno lo ve la propia persona, un administrador principal o el robot;
+   4. el correo alterno lo ve la propia persona, un administrador principal o el robot; y profile, users y owners dan lo propio y
+      lo que la pantalla de cada quien necesita;
    5. el conteo para el robot trae solo cantidades y sí/no, y no escribe nada.
    node .github/correos-usuarios.js [carpeta login/apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -91,13 +92,25 @@ nuevo(); D[4][C('email')] = ''; caso('una fila sin correo no es de nadie', () =>
 /* ── 4 ── Quién ve el correo alterno. */
 nuevo();
 const alt = r => r.profile.email_alterno;
-caso('otra persona no lo ve en profile, y lo demás sigue igual', () => { const r = de(ANA, { action: 'profile', email: JEFA }); return r.ok && alt(r) === '' && r.profile.nombre === 'Jefa' && r.profile.apps.mi === 'admin_principal'; });
-caso('un administrador secundario tampoco', () => alt(de(EVA, { action: 'profile', email: JEFA })) === '');
+caso('profile: el de otra persona no, exista o no', () => [ANA, LUIS, EVA, 'antes@prueba.test', 'nadie@prueba.test'].every(q => [JEFA, 'jefa.dos@prueba.test', 'no.existe@prueba.test'].every(m => { const r = de(q, { action: 'profile', email: m }); return r.error === 'forbidden' && Object.keys(r).join() === 'ok,error'; })));
+caso('profile: el propio siempre, completo y con cualquiera de sus correos', () => [[ANA, ANA, 'U2'], [ANA, 'ana.dos@prueba.test', 'U2'], ['ana.dos@prueba.test', ANA, 'U2'], [LUIS, 'luis.mi@prueba.test', 'U3'], [EVA, EVA, 'U4']].every(([q, m, id]) => { const r = de(q, { action: 'profile', email: m }); return r.ok && r.profile.user_id === id && !!r.profile.apps; }));
+caso('profile: el propio también con la sesión del correo de antes (mismo user_id)', () => { ctx._verificarSesionAntes = ctx._verificarSesion; ctx._verificarSesion = () => ({ e: 'de.antes@prueba.test', p: { user_id: 'U2' } });
+  const a = pedir({ action: 'profile', session: 'x', email: ANA }), b = pedir({ action: 'profile', session: 'x', email: LUIS }); ctx._verificarSesion = () => ({ e: 'de.antes@prueba.test', p: {} }); const c = pedir({ action: 'profile', session: 'x', email: ANA }); ctx._verificarSesion = ctx._verificarSesionAntes;
+  return a.ok && a.profile.user_id === 'U2' && b.error === 'forbidden' && c.error === 'forbidden'; });
+caso('profile: el administrador principal y el robot, el de cualquiera, y saben si no existe', () => [b => de(JEFA, b), b => pedir(Object.assign({ robot: 'robot' }, b))].every(f => f({ action: 'profile', email: ANA }).profile.nombre === 'Ana' && f({ action: 'profile', email: 'no.existe@prueba.test' }).error === 'no_user'));
 caso('la propia persona sí', () => alt(de(ANA, { action: 'profile', email: ANA })) === 'ana.dos@prueba.test');
 caso('la propia persona sí, con el correo de la hoja escrito con espacios', () => alt(de('luis@prueba.test', { action: 'profile', email: LUIS })) === 'luis.dos@prueba.test');
 caso('un administrador principal sí', () => alt(de(JEFA, { action: 'profile', email: ANA })) === 'ana.dos@prueba.test');
 caso('el robot sí', () => alt(pedir({ action: 'profile', email: ANA, robot: 'robot' })) === 'ana.dos@prueba.test');
-caso('owners: igual', () => { const v = (s, r) => (s ? de(s, { action: 'owners' }) : pedir({ action: 'owners', robot: r })).owners[0].email_alterno; return v(ANA) === '' && v(LUIS) !== '' && v(JEFA) !== '' && v('', 'robot') !== ''; });
+caso('owners: igual', () => { const v = (s, r) => (s ? de(s, { action: 'owners' }) : pedir({ action: 'owners', robot: r })).owners[0].email_alterno; return v(LUIS) !== '' && v(JEFA) !== '' && v('', 'robot') !== ''; });
+D.push(persona({ user_id: 'U6', nombre: 'Rosa', email: 'rosa@prueba.test', estado: 'activo', es_dueno: 'sí', perm_grow: 'dueno' }), persona({ user_id: 'U7', nombre: 'Tito', email: 'tito@prueba.test', estado: 'activo', perm_grow: 'personal_campo' }), persona({ user_id: 'U8', nombre: 'Cata', email: 'cata@prueba.test', estado: 'activo', perm_grow: 'compras_montaje', perm_epi: 'supervisor' }));
+{ const ids = r => ((r.users || r.owners || []).map(u => u.user_id)).join(), lista = (q, a, app) => ids(q === 'robot' ? pedir({ action: a, app, robot: 'robot' }) : de(q, { action: a, app }));
+  for (const [q, o] of [[JEFA, 'U3,U6'], ['robot', 'U3,U6'], [LUIS, 'U3'], ['rosa@prueba.test', 'U6'], [EVA, ''], ['tito@prueba.test', ''], [ANA, ''], ['antes@prueba.test', '']]) caso('owners para ' + q + ': ' + (o || 'nadie'), () => lista(q, 'owners') === o);
+  for (const [q, u] of [[JEFA, 'U1,U4,U6,U7,U8'], [EVA, 'U1,U4,U6,U7,U8'], ['robot', 'U1,U4,U6,U7,U8'], ['tito@prueba.test', 'U1,U4,U7,U8'], ['cata@prueba.test', 'U1,U4,U7,U8'], ['rosa@prueba.test', 'U6'], [ANA, ''], [LUIS, ''], ['antes@prueba.test', '']]) caso('users de Grow para ' + q + ': ' + (u || 'nadie'), () => lista(q, 'users', 'grow') === u);
+  caso('users de otra app: el equipo, solo a sí mismo; un administrador, a todos', () => lista(ANA, 'users', 'epi') === 'U2' && lista(LUIS, 'users', 'mi') === 'U3' && lista(EVA, 'users', 'epi') === 'U2,U8');
+  caso('users trae lo que Grow usa y solo el permiso de esa app', () => { const u = de(EVA, { action: 'users', app: 'grow' }).users; return u.every(x => Object.keys(x).join() === 'user_id,email,nombre,foto,rol,apps' && Object.keys(x.apps).join() === 'grow' && x.apps.grow === x.rol); });
+  caso('sin sesión, ninguna', () => ['users', 'owners', 'profile'].every(a => pedir({ action: a, email: ANA, app: 'grow' }).error === 'session')); }
+nuevo();
 caso('addUser: igual', () => alt(de(EVA, { action: 'addUser', email: ANA, app: 'grow', rol: 'compras' })) === '' && alt(de(JEFA, { action: 'addUser', email: ANA, app: 'grow', rol: 'compras' })) !== '');
 caso('primer ingreso, antes de tener contraseña: no va', () => { const r = pedir({ action: 'login', email: EVA, password: '' }); return r.error === 'needs_password' && alt(r) === '' && r.profile.nombre === 'Eva'; });
 caso('al entrar, su propio perfil lo trae', () => alt(ctx._entrarComo(ANA)) === 'ana.dos@prueba.test');

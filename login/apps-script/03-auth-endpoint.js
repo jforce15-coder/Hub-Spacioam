@@ -14,11 +14,14 @@
  *
  * Acciones:
  *   login        { email, password }        -> perfil + apps permitidas
- *   profile      { email }                   -> perfil (sin hash). El correo alterno va solo para la propia persona, un
+ *   profile      { email }                   -> el propio perfil (sin hash); el de otra persona, solo para
+ *                                               un administrador principal o el robot. El correo alterno va solo para la propia persona, un
  *                                               administrador principal o el robot (igual en owners y addUser)
- *   users        { app }                     -> equipo con permiso en esa app (Grow lo usa como única fuente)
+ *   users        { app }                     -> equipo con permiso en esa app (Grow lo usa como única fuente):
+ *                                               completo para administradores, sin propietarios para el equipo de Grow
  *   owners       { }                         -> propietarios/socios de TODA la hoja (es_dueno o es_socio),
- *                                               sin importar en qué app tengan permiso
+ *                                               sin importar en qué app tengan permiso; para un administrador
+ *                                               principal o el robot (los demás, solo su propia fila)
  *   addUser      { by, email, nombre, app, rol } -> crea (o da permiso a) un usuario desde la app; solo un
  *                                               Administrador principal de esa app puede hacerlo
  *   setInitialPassword { email, next }       -> fija contraseña en el primer ingreso
@@ -39,6 +42,7 @@ var AUTH_TOKEN = PropertiesService.getScriptProperties().getProperty('AUTH_TOKEN
 var ROLES_ADMIN = ['admin_principal', 'admin_secundario'];
 var SHEET_TAB  = 'Usuarios';
 var APP_KEYS   = ['mi','epi','grow','hola'];
+var ROL_EXTERNO = /due(n|ñ)o|propiet|owner|socio/i;   // roles que no son del equipo
 // ID de la hoja «Control de usuarios» (proyecto independiente → openById).
 var CONTROL_SHEET_ID = '1r5LYE-YZw2_1JCt6919jZlcBf7AkHk5Hf2eIsP_wX2U';
 
@@ -85,8 +89,8 @@ function _handle(e){
       /* Fase 1c: la llave compartida (AUTH_TOKEN) está en el código público de todas las apps; sola ya no basta
          para ver el equipo ni para dar de alta usuarios. Hace falta sesión firmada o la llave del robot. */
       case 'profile':     if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _profile(body.email, ses, body.robot);
-      case 'users':       if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _users(body.app);
-      case 'owners':      if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _sinAlternos(_owners(), ses, body.robot);
+      case 'users':       if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _users(body.app, ses, body.robot);
+      case 'owners':      if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _sinAlternos(_owners(ses, body.robot), ses, body.robot);
       case 'addUser':     if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _sinAlternos(_addUser(ses ? ses.e : body.by, body.email, body.nombre, body.app, body.rol, !!ses), ses, body.robot);
       case 'setInitialPassword': return _setInitialPassword(body.email, body.next);
       case 'setPassword': return _setPassword(body.email, body.current, body.next);
@@ -244,18 +248,32 @@ function _verify(session){
   var renovar = !s.p || (Date.now() - (s.iat||0) > 86400000);
   return {ok:true, profile:prof, exp:s.exp, session: renovar ? _firmarSesion(prof) : undefined};
 }
+/* Cada quien ve su perfil; el de otra persona, un administrador principal (Grow: alta de usuario) o el robot. */
 function _profile(email, ses, robot){
-  var f=_findRow(email); if(!f) return {ok:false, error:'no_user'};
+  var f=_findRow(email);
+  if(!(f && _esSuFila(ses, f)) && !_veATodos(ses, robot)) return {ok:false, error:'forbidden'};
+  if(!f) return {ok:false, error:'no_user'};
   return _sinAlternos({ok:true, profile:_publicProfile(f.d.data[f.i], f.d.H)}, ses, robot);
+}
+
+function _veATodos(ses, robot){ return _esRobot(robot) || !!(ses && _esAdminPrincipal(ses.e)); }
+/* La fila es de quien pide: por su correo o por su user_id, que sigue igual aunque el correo cambie. */
+function _esSuFila(ses, f){
+  if(!ses) return false;
+  var id=String((ses.p && ses.p.user_id)||''), yo=_findRow(ses.e);
+  return !!(yo && yo.i===f.i) || (!!id && id===String(f.d.data[f.i][f.d.H.user_id]||''));
 }
 
 // Lista de usuarios con permiso en una app (por defecto grow). Es la única
 // fuente del equipo para Grow: miembros de proyecto, asignación de visitas,
 // responsables y menciones. Nunca devuelve el hash. Omite suspendidos.
-function _users(app){
+// Los administradores reciben a todos; el equipo de Grow, al equipo (sin propietarios); los demás, solo a sí mismos.
+function _users(app, ses, robot){
   app = String(app || 'grow').toLowerCase();
   if (APP_KEYS.indexOf(app) < 0) return {ok:false, error:'app'};
-  var d = _all(), users = [];
+  var d = _all(), users = [], esRobot = _esRobot(robot), todos = esRobot || !!_papelUsuarios(ses);
+  var yo = ses && _findRow(ses.e), miRol = yo && yo.d.data[yo.i][yo.d.H.estado] !== 'suspendido' ? String(yo.d.data[yo.i][yo.d.H['perm_' + app]] || '').trim() : '';
+  var equipo = app === 'grow' && !!miRol && !ROL_EXTERNO.test(miRol);
   for (var i = 1; i < d.data.length; i++){
     var row = d.data[i], H = d.H;
     var email = String(row[H.email] || '').trim().toLowerCase();
@@ -263,8 +281,10 @@ function _users(app){
     if (row[H.estado] === 'suspendido') continue;
     var rol = String(row[H['perm_' + app]] || '').trim();
     if (!rol) continue;                       // sin acceso a esta app
-    var p = _publicProfile(row, H);
-    users.push({ user_id: p.user_id, email: email, nombre: p.nombre, foto: p.foto, es_dueno: p.es_dueno, rol: rol, apps: p.apps });
+    if (!todos && !(equipo && !ROL_EXTERNO.test(rol)) && !(yo && yo.i === i)) continue;
+    var p = _publicProfile(row, H), u = { user_id: p.user_id, email: email, nombre: p.nombre, foto: p.foto, rol: rol, apps: {} };
+    u.apps[app] = rol; if (esRobot) { u.apps = p.apps; u.es_dueno = p.es_dueno; }
+    users.push(u);
   }
   return {ok:true, users: users};
 }
@@ -331,15 +351,16 @@ function _addUser(by, email, nombre, app, rol, conSesion){
 
 // Propietarios y socios de toda la hoja. A diferencia de _users, NO filtra por permiso
 // de app: un dueño suele tener acceso solo al dashboard (perm_mi) y aun así debe poder
-// vincularse a un proyecto en Grow.
-function _owners(){
-  var d = _all(), out = [];
+// vincularse a un proyecto en Grow. Vincular es del administrador principal: los demás reciben solo su propia fila.
+function _owners(ses, robot){
+  var d = _all(), out = [], todos = _veATodos(ses, robot), yo = todos ? null : _findRow(ses && ses.e);
   for (var i = 1; i < d.data.length; i++){
     var row = d.data[i], H = d.H;
     var email = String(row[H.email] || '').trim().toLowerCase();
     if (!email) continue;
     if (row[H.estado] === 'suspendido') continue;
     if (row[H.es_dueno] !== 'sí' && row[H.es_socio] !== 'sí') continue;
+    if (!todos && !(yo && yo.i === i)) continue;
     var p = _publicProfile(row, H);
     out.push({ user_id: p.user_id, email: email, nombre: p.nombre, primer_nombre: p.primer_nombre, primer_apellido: p.primer_apellido,
                foto: p.foto, es_dueno: p.es_dueno, es_socio: p.es_socio, email_alterno: p.email_alterno });
@@ -497,6 +518,7 @@ function _limpiarFallos(email){ CacheService.getScriptCache().remove(_claveFallo
    · q: lo que va después de /spreadsheets/d/ en la URL original (id + /gviz/tq?…).
    · La hoja «Control de usuarios» es solo de administradores, y nunca salen password_hash ni email_alterno.
    · De cada hoja salen solo las pestañas de PESTANAS_LECTOR, completas y sin columnas privadas.
+   · La hoja ALMA y la pestaña Reservas son de administradores. De las propiedades, los demás reciben el nombre y el wi-fi (Epi).
    · Caché de 30 s por consulta (si el CSV cabe), para no repetir lecturas al abrir varias pantallas.
    ════════════════════════════════════════════════════════════════════════════ */
 var HOJAS_PERMITIDAS = {
@@ -525,14 +547,15 @@ function _hoja(ses, q){
   var id=m[1], tipo=HOJAS_PERMITIDAS[id];
   if(!tipo) return {ok:false, error:'hoja_no_permitida'};
   if(tipo==='epi' && !_leeHojaMi(ses)) return {ok:false, error:'hoja_no_permitida'};
-  var papel=tipo==='usuarios' ? _papelUsuarios(ses) : ''; if(tipo==='usuarios' && !papel) return {ok:false, error:'hoja_no_permitida'};
+  /* El permiso de hoy, antes de mirar la caché. */
+  var papel=/^(usuarios|alma|hola)$/.test(tipo) ? _papelUsuarios(ses) : ''; if((tipo==='usuarios' || tipo==='alma') && !papel) return {ok:false, error:'hoja_no_permitida'};
   /* Control de usuarios se lee siempre con una sola consulta, la pestaña completa: la que usan usuarios.html y el Hub. */
   if(tipo==='usuarios'){ q=id+'/gviz/tq?tqx=out:csv&sheet='+SHEET_TAB+'&headers=1'; m=[q, id, '?tqx=out:csv&sheet='+SHEET_TAB]; }
   /* Las demás, igual: la pestaña completa y solo si está en la lista. El «_» del Hub (pedir lo de ahora) solo separa la caché. */
   var pest='', extra=papel && '|'+papel;
   if(tipo!=='usuarios'){
-    var pedido=_pedidoHoja(m[2]); pest=_pestanaLector(tipo, pedido); if(!pest) return {ok:false, error:'hoja_no_permitida'};
-    var qs='?tqx=out:csv&sheet='+encodeURIComponent(pest); q=id+'/gviz/tq'+qs+'&headers=1'; m=[q, id, qs]; extra='|'+String(pedido._||'').slice(0,20);
+    var pedido=_pedidoHoja(m[2]); pest=_pestanaLector(tipo, pedido); if(!pest || (pest==='Reservas' && !papel)) return {ok:false, error:'hoja_no_permitida'};
+    var qs='?tqx=out:csv&sheet='+encodeURIComponent(pest); q=id+'/gviz/tq'+qs+'&headers=1'; m=[q, id, qs]; extra='|'+(tipo==='hola' && !papel ? 'wifi|' : '')+String(pedido._||'').slice(0,20);
   }
   var cache=CacheService.getScriptCache(), ck='h_'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, q+extra)).slice(0,40);
   var hit=cache.get(ck); if(hit!=null) return {ok:true, csv:hit, cache:true};
@@ -552,6 +575,7 @@ function _hoja(ses, q){
   }
   if(tipo==='usuarios') csv=_usuariosPara(csv, papel);
   else csv=_soloPestana(csv, tipo, pest);
+  if(tipo==='hola' && !papel) csv=_soloWifi(csv);
   if(csv.length<90000){ try{ cache.put(ck, csv, 30); }catch(e){} }
   return {ok:true, csv:csv};
 }
@@ -601,6 +625,26 @@ function _soloPestana(csv, tipo, pest){
   if(pest==='ALMA_CONTROL') return filas.some(function(f){ return /(^|\s)TOGGLE(\s|$)/i.test(String(f[0])); }) ? _csv(filas.map(function(f){ return f.slice(0,2); })) : '';
   var van=cab.map(function(h){ return !COLUMNAS_PRIVADAS.test(h) && !(tipo!=='alma' && h==='clave'); });
   return van.every(Boolean) ? csv : _csv(filas.map(function(f){ return f.filter(function(c,i){ return van[i]; }); }));
+}
+/* De las pestañas de propiedades, a quien no es administrador: el nombre y el wi-fi (red, contraseña y nota), buscados igual que en Epi
+   (wifiDeFicha en app.jsx): el primero que aparece, a cualquier profundidad hasta 4 y con sus otros nombres. */
+var CAMPOS_WIFI = { wifiNet:/^(wifi ?net|wifi ?name|wifi ?ssid|ssid|wifi ?red|red ?wifi)$/, wifiPass:/^(wifi ?pass|wifi ?password|wifi ?clave|clave ?wifi|contrasena ?wifi)$/, wifiNote:/^wifi ?note$/ };
+function _soloWifi(csv){
+  var filas=csv ? Utilities.parseCsv(csv) : []; if(!filas.length) return '';
+  var cab=filas[0].map(function(h){ return String(h).trim().toLowerCase(); }), j=cab.indexOf('info_json'); if(j<0) return '';
+  var n=cab.map(function(h){ return /^(property[ _]?name|propiedad|apartamento|nombre|property|unidad)$/.test(h); }).indexOf(true); if(n<0) n=1;
+  return _csv([['property_name','info_json']].concat(filas.slice(1).map(function(f){
+    var o=null, w={}; try{ o=JSON.parse(f[j]||'{}'); }catch(e){}
+    (function ve(x, d){
+      if(!x || typeof x!=='object' || d>4) return;
+      Object.keys(x).forEach(function(k){
+        var v=x[k], t=k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9@.+\s]/g,' ').replace(/\s+/g,' ').trim();
+        if(typeof v!=='string') return ve(v, d+1);
+        var c=Object.keys(CAMPOS_WIFI).filter(function(q){ return !w[q] && CAMPOS_WIFI[q].test(t); })[0]; if(c) w[c]=v.trim();
+      });
+    })(o, 0);
+    return [f[n], JSON.stringify(w)];
+  })));
 }
 function _csv(filas){ return filas.map(function(f){ return f.map(function(c){ c=String(c); return /[",\n\r]/.test(c) ? '"'+c.replace(/"/g,'""')+'"' : c; }).join(','); }).join('\n'); }
 function _hojaDirecta(id, qs){

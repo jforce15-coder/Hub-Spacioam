@@ -1129,9 +1129,10 @@ function sesOp_(adm, b, rolSafari) {
     if (!res.ok && /ya no está/.test(res.error || '')) sesBitacora_([sesFila_(res.ahora, '', ap, 'tarde', '', 'el paso ya no estaba', String(b.id || '').slice(0, 40))]);
     if (!res.ok) return { ok: false, error: res.error };
     sesBitacora_([res.fila]);
-    /* La app al fondo: queda inactiva hasta su próximo latido (no recibe pasos nuevos) y el agente sigue durmiendo. */
+    /* La app al fondo: queda inactiva hasta su próximo latido (no recibe pasos nuevos) y el agente sigue durmiendo.
+       Con juan: true está al frente, en sus manos: su latido se queda, o el reencolo pasaría el «abrir» al otro aparato. */
     if (res.espera) return { ok: true, privada: false, turno: false };
-    if (res.no_disponible) { try { CacheService.getScriptCache().remove('ses_lat_' + ap); } catch (e) {} return { ok: true, no_disponible: true }; }
+    if (res.no_disponible) { if (b.juan !== true) try { CacheService.getScriptCache().remove('ses_lat_' + ap); } catch (e) {} return { ok: true, no_disponible: true }; }
     if (res.accion === 'tarjeta' && typeof tjaGastar_ === 'function') tjaGastar_(res.rol, !!(res.dato && res.dato.ok));   // una compra: se cuenta y va al Libro
     if (/^prueba-/.test(res.ref || '')) sesPruebaGuardar_(res, ap, sesTapar_(b));
     var wr = null;

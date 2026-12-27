@@ -249,5 +249,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 214 | [Alma usa tu computadora: Windows o Mac, pedido en su chat, con un plan antes y el sí de Juan](214-alma-usa-tu-computadora.md) | vigente |
 | 217 | [La página primero, y mientras le toca a Juan es de Juan](217-la-pagina-primero-y-es-de-juan.md) | vigente |
 | 219 | [Lo que Alma le dice a un huésped tiene detrás a una persona](219-lo-que-alma-dice-tiene-una-persona.md) (completa la 050, la 172 y la 174) | vigente |
+| 220 | [Refuerzos de privacidad](220-refuerzos-de-privacidad.md) (completa la 190 y la 196) | vigente |
 | 218 | [Los 4 piensan con dos cerebros: Claude Code y la API, y el que no puede le deja el turno al otro](218-los-4-con-dos-cerebros.md) | vigente |
 | 222 | [Una sola puerta de administradores: el servidor del Hub comprueba que quien llama es administrador](222-una-sola-puerta-de-administradores.md) | vigente |

@@ -13,7 +13,8 @@ que la solicitud llegue) contaba como reserva confirmada: con él se podían com
 - **Tampoco por otro camino:** lo que Alma manda sola fuera de la cola (una promesa vencida, la rutina de cada hora, el early check-in) mira el
   estado antes de salir (`solicitudFrena_`).
 - **«checkpoint» no es una reserva confirmada** (`reservaEstadoOk_`).
-- **Una persona manda:** si alguien activa a Alma a mano en esa conversación, contesta con las reglas de una reserva sin confirmar.
+- **Una persona manda:** si alguien activa a Alma a mano en esa conversación, contesta con las reglas de una reserva sin confirmar. Eso vale
+  para contestar en la cola; lo que Alma manda sola (`solicitudFrena_`) mira el estado aunque esté activada.
 
 ## Por qué
 Contestar da a entender que la estadía va, y quien decide todavía puede decir que no.

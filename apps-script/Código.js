@@ -6347,8 +6347,9 @@ function epiPost_(action, payload) {
   return j;
 }
 const lista_ = x => { if (Array.isArray(x)) return x; try { const p = JSON.parse(x); return Array.isArray(p) ? p : []; } catch (e) { return []; } };
-/* tareas: sin las borradas. tareasTodas: con ellas, solo para guardar (quedan 30 días con «borrada»; tareasJuntar en index.html). */
-function epiCfg_() { const j = epiPost_('getConfig', { slim: true }), d = j.data || j, todas = lista_(d.hubTareas); return { tareas: todas.filter(x => !(x && x.borrada)), tareasTodas: todas, schedules: lista_(d.schedules), vendors: lista_(d.vendors), props: lista_(d.props) }; }
+/* tareas: sin las borradas. tareasTodas: con ellas, solo para guardar (quedan 30 días con «borrada»; tareasJuntar en index.html).
+   tareasRota: Epi mandó algo que no es una lista (como tareasLeidas en la página); así no se guardan tareas. */
+function epiCfg_() { const j = epiPost_('getConfig', { slim: true }), d = j.data || j, v = d.hubTareas, todas = lista_(v), rota = v != null && v !== '' && !Array.isArray(v) && !/^\s*\[\s*\]\s*$/.test(v) && !todas.length; return { tareasRota: rota, tareas: todas.filter(x => !(x && x.borrada)), tareasTodas: todas, schedules: lista_(d.schedules), vendors: lista_(d.vendors), props: lista_(d.props) }; }
 const propNombre_ = p => String((p && (p.nombre || p.name || p.propiedad || p.id)) || p || '').trim();
 const vendNombre_ = v => String((v && (v.nombre || v.name || v.email)) || '').trim();
 function opMatch_(txt, lista) {
@@ -6403,7 +6404,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   const user = conAgente ? '' : 'HOY: ' + hoy + ' (' + dia + ', Guatemala)\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' (admin principal)' : '') +
     '\nCANAL: ' + (canal === 'whatsapp' ? 'WhatsApp: responde breve' : 'hub') + (errEpi ? '\nAVISO: no se pudo leer Epi (' + errEpi + '). No ejecutes acciones de Epi ni de tareas; dilo.' : '') +
     '\n\nPROPIEDADES:\n' + (props.join(' | ') || '(sin datos)') + '\n\nEQUIPO:\n' + (equipo.join(' | ') || '(sin datos)') +
-    '\n\nTAREAS ABIERTAS (id · texto · propiedad · quién · vence):\n' + (abiertas.map(t => [t.id, t.texto, t.prop || '-', t.quien || '-', t.vence || '-'].join(' · ')).join('\n') || '(ninguna)') +
+    '\n\nTAREAS ABIERTAS (id · texto · propiedad · quién · vence):\n' + (abiertas.map(t => [t.id, t.texto, t.prop || '-', t.quien || '-', t.vence || '-'].join(' · ')).join('\n') || (cfg.tareasRota ? '(no se pudo leer la lista: dilo así, nunca que no hay)' : '(ninguna)')) +
     '\n\nPROGRAMA DE EPI (próximos):\n' + (prox.map(s => [s.fecha, s.hora, s.tipo, s.propiedad, s.vendorRaw || s.vendorEmail || ''].join(' · ')).join('\n') || '(vacío)') +
     '\n\nNOTAS QUE GUARDASTE:\n' + (notas.join('\n') || '(ninguna)') +
     (() => {
@@ -6568,7 +6569,7 @@ function opEjecutar_(adm, acciones, cfg, props) {
         tareas = [o].concat(tareas); cambT = true; out.push({ tipo: 'tarea', id: o.id, resumen: 'Tarea · ' + o.texto + (o.prop ? ' · ' + o.prop : '') + ' · vence ' + o.vence });
       } else if ((t === 'hecha' || t === 'comentario') && a.id) {
         const i = tareas.findIndex(x => x && String(x.id) === String(a.id));
-        if (i < 0) { out.push({ tipo: t, resumen: 'Tarea ' + a.id, error: 'no la encontré' }); return; }
+        if (i < 0) { out.push({ tipo: t, resumen: 'Tarea ' + a.id, error: cfg.tareasRota ? 'la lista de tareas de Epi no se puede leer' : 'no la encontré' }); return; }
         const x = Object.assign({}, tareas[i]);
         if (t === 'hecha') { x.hecha = true; out.push({ tipo: 'hecha', id: x.id, resumen: 'Cerrada · ' + x.texto }); }
         else { x.comentarios = (x.comentarios || []).concat([{ quien: 'ALMA · ' + adm.nombre, texto: s_(a.texto).slice(0, 500), ts: new Date().toISOString() }]); out.push({ tipo: 'comentario', id: x.id, resumen: 'Comentario en · ' + x.texto }); }
@@ -6594,7 +6595,7 @@ function opEjecutar_(adm, acciones, cfg, props) {
       const fresco = epiCfg_();
       if (cambT) { const nuevas = tareas.filter(x => !cfg.tareas.some(y => y && y.id === x.id)), mod = {}; tareas.forEach(x => { mod[x.id] = x; });
         const base = (fresco.tareasTodas || fresco.tareas).filter(x => !(x && x.borrada && Date.parse(x.borradaEn) < Date.now() - 30 * 864e5)).map(x => x && !x.borrada && mod[x.id] && cfg.tareas.some(y => y && y.id === x.id && JSON.stringify(y) !== JSON.stringify(mod[x.id])) ? mod[x.id] : x);
-        try { if (cfg.tareas.length && !(fresco.tareasTodas || fresco.tareas).length) throw new Error('Epi no devolvió la lista de tareas; no se tocó'); epiPost_('saveConfig', { key: 'hubTareas', value: nuevas.concat(base) }); } catch (e) { out.forEach(o => { if (/tarea|hecha|comentario/.test(o.tipo)) o.error = String(e.message || e); }); } }
+        try { if (fresco.tareasRota) throw new Error('La lista de tareas de Epi no se puede leer; no se tocó'); if (cfg.tareas.length && !(fresco.tareasTodas || fresco.tareas).length) throw new Error('Epi no devolvió la lista de tareas; no se tocó'); epiPost_('saveConfig', { key: 'hubTareas', value: nuevas.concat(base) }); } catch (e) { out.forEach(o => { if (/tarea|hecha|comentario/.test(o.tipo)) o.error = String(e.message || e); }); } }
       if (cambS) { const nuevos = schedules.filter(x => !cfg.schedules.some(y => y && y.id === x.id));
         try { epiPost_('saveConfig', { key: 'schedules', value: fresco.schedules.concat(nuevos) }); } catch (e) { out.forEach(o => { if (o.tipo === 'epi') o.error = String(e.message || e); }); } }
     }

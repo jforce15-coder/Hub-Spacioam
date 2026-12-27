@@ -34,7 +34,7 @@ const PLANTILLA = {}; ['ACCESO_FORM_ES', 'ACCESO_FORM_EN', 'ACCESO_EDIFICIO_ES',
 function caja(o) {
   const marcas = (o && o.marcas) || {};
   o = o || {};
-  const cache = {}, vence = {}, props = {}, wa = [], guest = [], avisos = [], estados = [], logs = [], tareas = [], pedidas = [];
+  const cache = {}, vence = {}, props = {}, wa = [], guest = [], avisos = [], estados = [], logs = [], tareas = [], pedidas = [], esperas = [];
   let nId = 0;
   const X = {
     console: { log() {}, warn() {}, error() {} }, JSON, Math, String, Number, Object, Array, RegExp, isNaN, Boolean, encodeURIComponent, decodeURIComponent,
@@ -65,14 +65,15 @@ function caja(o) {
     codigoEquipo_: () => (o.epi ? { codigo: o.epi, tipo: 'quincena' } : null),
     vGet_: (k) => marcas[k] || null, vSet_: (k, v) => { if (!o.sinCandado) marcas[k] = v; },   // sin candado calla, como el de verdad
     SpreadsheetApp: { flush() {} },
+    chicoPrometio_: (conv, desde) => esperas.push({ conv, desde }),
     reintentar_() { throw new Error('no debía reintentar'); }
   };
   vm.createContext(X);
-  ['horaalma.js', 'codigoaviso.js', 'codigoextension.js', 'codigoemergencia.js', 'bandejareserva.js'].forEach((f) => vm.runInContext(leer(f), X, { filename: f }));
+  ['horaalma.js', 'codigoaviso.js', 'codigoextension.js', 'codigoemergencia.js', 'bandejareserva.js', 'pinfalta.js'].forEach((f) => vm.runInContext(leer(f), X, { filename: f }));
   vm.runInContext(['RX_PIDE_CODIGO_', 'codigoEnviadoEnHilo_', 'codigoPendiente_', 'aplicaEmergencia_', 'verificarRojo_', 'verificarCodigo_', 'manejarCodigo_', 'manejarRojo_', 'contencionAcceso_', 'variantes_', 'contencionPool_', 'esContencion_', 'compacto_', 'reservaEstadoOk_', 'procesarTurno_', 'codigosEnHilo_', 'textoCodigos_'].map(sacar).join('\n'), X, { filename: 'Código.js (extracto)' });
   X.PropertiesService.getScriptProperties().getProperty = (k) => (k in props ? props[k] : null);
   vm.runInContext('CONTENCION_BANCO_ = { ES: ["Ya avisé al equipo y te escriben por aquí."] };', X);
-  return { X, wa, guest, avisos, estados, logs, props, cache, marcas, tareas, pedidas };
+  return { X, wa, guest, avisos, estados, logs, props, cache, marcas, tareas, pedidas, esperas };
 }
 
 /* ═════════ Pedido 11 · código ya enviado ═════════ */
@@ -483,12 +484,32 @@ function mesa(inicio, op) { const CAB = vm.runInNewContext('[' + /const COLA_HEA
 
 /* El correo del aviso: cada asunto de este tema, con su tipo. */
 { const X = {}; vm.createContext(X); vm.runInContext(sacar('tipoCorreo_'), X); const TIPOS = vm.runInNewContext('(' + /\nconst TIPOS_CORREO_ = (\{[\s\S]*?\n\});/.exec(COD)[1] + ')');
-  const debe = { 'huésped sin poder entrar': 'urgente', 'el huésped sigue sin su código': 'urgente', 'el código no salió': 'urgente', 'revisa si el código salió': 'urgente', 'pide el código otra vez': 'urgente', 'no pude reenviar el código': 'urgente', 'sin atender': 'sin_atender', 'código de emergencia enviado': 'codigo', 'código reenviado': 'aviso', 'confirma que el huésped entró': 'aviso', 'el huésped no tiene su código': 'aviso' };
+  const debe = { 'un huésped llega hoy sin su PIN': 'urgente', 'huésped sin poder entrar': 'urgente', 'el huésped sigue sin su código': 'urgente', 'el código no salió': 'urgente', 'revisa si el código salió': 'urgente', 'pide el código otra vez': 'urgente', 'no pude reenviar el código': 'urgente', 'sin atender': 'sin_atender', 'código de emergencia enviado': 'codigo', 'código reenviado': 'aviso', 'confirma que el huésped entró': 'aviso', 'el huésped no tiene su código': 'aviso' };
   Object.keys(debe).forEach((a) => ok(X.tipoCorreo_('🔑 ALMA · ' + a + ' · Z10') === debe[a] && !!TIPOS[debe[a]], '174 · correo «' + a + '» → ' + debe[a]));
   const hay = new Set(); [leer('codigoemergencia.js'), leer('codigoaviso.js'), sacar('manejarCodigo_'), sacar('verificarCodigo_')].forEach((t) => (t.match(/'🔑(?:🔴)? ALMA · [^']+? · '/g) || []).forEach((s) => hay.add(s.replace(/^'🔑(?:🔴)? ALMA · | · '$/g, ''))));
   const falta = [...hay].filter((a) => !debe[a]); ok(hay.size >= 10 && !falta.length, '174 · todo asunto del código tiene su tipo de correo probado' + (falta.length ? ' → falta: ' + falta.join(' · ') : '')); }
 
+/* ═════════ 219 · llega hoy y no tiene su PIN (pinfalta.js). Reservas inventadas. ═════════ */
+{ const hoy = '2026-11-07', PF = 'Z10 - Prueba - 101', res = (x) => Object.assign(R('HMPRUEBA01', 'Ana', 'Prueba', PF, hoy, '2026-11-09'), x), RID = 'uuid-HMPRUEBA01';
+  const con = (o, ficha) => { o = Object.assign({ reservas: [res()], hilos: {}, reserva: { check_in: hoy + 'T15:00:00-06:00' } }, o); const k = caja(o); k.o = o; k.criticos = []; const av = k.X.avisarAdmins_; k.X.avisarAdmins_ = (a, t, c, conv) => { k.criticos.push([c, conv]); av(a, t); }; k.X.fichaJson_ = () => ({ j: ficha === undefined ? { lock: 'smart', smartBrand: 'Igloohome' } : ficha }); return k; };
+  const pin = (k, h) => { AHORA = gt(hoy + ' ' + h); delete k.cache.pinf_rev; k.X.pinFaltaRevisar_(); };
+  let k = con(); pin(k, '07:30'); ok(!k.avisos.length && !k.props.PIN_FALTA, '219 · antes de las 8:00 no mira');
+  pin(k, '16:00'); ok(!k.avisos.length, '219 · recién vista sin PIN: espera 20 min (el automático tarda)');
+  pin(k, '16:21'); ok(k.avisos.length === 1 && /un huésped llega hoy sin su PIN/.test(k.avisos[0].asunto) && /HMPRUEBA01/.test(k.avisos[0].texto) && k.criticos[0][0] === true && k.criticos[0][1] === RID, '219 · sigue sin PIN: avisa al equipo ya, por la vía de siempre y con su conversación');
+  pin(k, '16:40'); ok(k.avisos.length === 1, '219 · no repite'); pin(k, '17:10'); pin(k, '18:30'); pin(k, '20:00'); ok(k.avisos.length === 2 && /recordatorio/.test(k.avisos[1].asunto), '219 · un recordatorio a los 45 min y ninguno más');
+  ok(!k.guest.length && !k.avisos.some((a) => /\d{4,10}#?(?!\d)/.test(a.texto.replace('HMPRUEBA01', ''))), '219 · al huésped no le sale nada y el aviso no lleva ningún código');
+  k = con(); pin(k, '16:00'); k.o.hilos[RID] = hiloCon(igloo('Ana Prueba', PF, '07 Nov 2026', '09 Nov 2026', PIN)); pin(k, '16:21'); ok(!k.avisos.length, '219 · si el PIN llegó en esos 20 min, nada');
+  k = con({ hilos: { [RID]: [{ tipo: 'host', auto: false, texto: 'Tu código es 445566', created: '2026-11-07T20:00:00Z' }] } }); pin(k, '16:00'); pin(k, '16:30'); ok(!k.avisos.length, '219 · un código que mandó el equipo a mano también cuenta');
+  k = con({}, { lock: 'key' }); pin(k, '16:00'); pin(k, '16:30'); ok(!k.avisos.length, '219 · un apartamento con llave no espera un PIN');
+  k = con({}, { lock: 'smart', smartBrand: 'Nuki' }); pin(k, '16:00'); pin(k, '16:30'); ok(!k.avisos.length, '219 · ni uno con otra cerradura');
+  k = con({}, null); pin(k, '16:00'); pin(k, '16:30'); ok(k.avisos.length === 1, '219 · sin ficha no se sabe: avisa');
+  k = con({ reservas: [res({ reservation_status: 'cancelled' }), res({ code: 'HMPRUEBA02', checkin_date: '2026-11-08' })] }); pin(k, '16:00'); pin(k, '16:30'); ok(!k.avisos.length, '219 · ni una cancelada ni la que llega mañana');
+  k = con({ reserva: { reservation_status: { current: { category: 'cancelled' } }, check_in: hoy } }); pin(k, '16:00'); pin(k, '16:30'); ok(!k.avisos.length, '219 · la hoja la da por buena, pero Hospitable dice que se canceló: nada');
+  k = con(); k.X.hiloConv_ = () => ({ code: 500 }); pin(k, '16:00'); ['16:21', '16:26', '16:31', '16:36', '16:41'].forEach((h) => pin(k, h)); ok(!k.avisos.length, '219 · si Hospitable falla un momento, espera'); pin(k, '16:46'); ok(k.avisos.length === 1 && /no pude leer su conversación/.test(k.avisos[0].texto), '219 · si no se pudo leer en media hora, lo dice');
+  k = con(); k.X.codigoAvisoMarcar_(RID, 'revision', 7200); pin(k, '16:00'); pin(k, '16:30'); ok(!k.avisos.length, '219 · si el huésped ya lo pidió, avisa esa revisión y no se duplica'); }
+
 /* ═════════ Conexiones ═════════ */
+ok(/try \{ pinFaltaRevisar_\(\); \}/.test(COD) && COD.indexOf('pinFaltaRevisar_();') < COD.indexOf("if (cupoPermite_('fondo'))"), 'procesarCola revisa los PIN que faltan fuera de lo que se pausa por cupo');
 ok(/try \{ extensionRevisar_\(\); \}/.test(COD) && COD.indexOf('extensionRevisar_();') < COD.indexOf("if (cupoPermite_('fondo'))"), 'procesarCola revisa las extensiones fuera de lo que se pausa por cupo');
 ok(COD.indexOf('extensionWaEntrante_(m, wa)') > 0 && COD.indexOf('extensionWaEntrante_(m, wa)') < COD.indexOf('decisionWaEntrante_(m, wa,'), 'el webhook de WhatsApp atiende el código de una extensión antes que los casos');
 ok(COD.indexOf('codigoReenvioAplica_(ctx, hilo)') > 0 && COD.indexOf('codigoReenvioAplica_(ctx, hilo)') < COD.indexOf('if (codigoPendiente_(ctx, hilo))'), 'procesar revisa el código ya enviado antes de abrir la revisión del código pendiente');

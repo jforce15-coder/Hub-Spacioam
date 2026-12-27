@@ -31,9 +31,51 @@ var DIR_PIDE_RX_ = new RegExp([
    Y las distancias o lugares de afuera («la ubicación del súper más cercano»): esas las responde distancia.js. */
 var DIR_OTRO_RX_ = /no (puedo|podemos|me deja|nos deja|logro|logramos) (entrar|abrir|ingresar|pasar)|no (me |nos )?(abre|abren|dejan (entrar|pasar))|cerradura|chapa|\bc[oó]digo\b|\bclave\b|\bpin de (la )?puerta|garita|porter[ií]a|guardi[aá]n|seguridad no|fuga|inund|sin (agua|luz|gas|energ)|incendi|humo|robo|robaron|asalt|polic[ií]a|ambulancia|emergencia|herid|locked out|can'?t (get in|open|enter)|no (water|power|electricity)|leak|\b(cerca|lejos) (de|del)\b|m[aá]s cercan|qu[eé] tan (lejos|cerca)|cu[aá]nto (tiempo|se tarda|me tardo)|how far|nearest|closest|near(by)?\b|recomi[eé]nd|restaurante|supermercado|farmacia|hospital|aeropuerto|airport/i;
 
-function direccionPide_(texto) {
+function direccionPide_(texto, previos) {
   var t = String(texto || '');
-  return DIR_PIDE_RX_.test(t) && !DIR_OTRO_RX_.test(t);
+  return DIR_PIDE_RX_.test(t) && !DIR_OTRO_RX_.test(t) && !direccionObjeto_(t, previos);
+}
+
+/* ── ¿Pregunta por una cosa y no por el edificio? (27-dic-2026) ──
+   Preguntaron por la tarjeta de acceso y después «solo me indican dónde la puedo encontrar»: salió la dirección del edificio.
+   «La», «lo», «ahí» o «dónde está» se refieren a lo último que nombró en sus mensajes seguidos, aunque Alma haya contestado en
+   medio. Si eso es una cosa del apartamento, no es la dirección, salvo que también la pida con su nombre («¿y la dirección?»).
+   Decisión 219 (docs/decisiones/219-lo-que-alma-dice-tiene-una-persona.md) */
+var DIR_COSA_RX_ = /(?:^|[^\wáéíóúñ])(tarjetas?|llaves?|llavero|control(?:es)?(?: remoto)?|toallas?|s[aá]banas?|cobijas?|almohadas?|secador[a]?|plancha|cafetera|extintor|botiqu[ií]n|router|basurero|key ?cards?|access cards?|cards?|keys?|key ?fob|fob|remote|towels?|sheets|blankets?|pillows?|hair ?dryer|iron|trash|cart[aã]o|chaves?|toalhas?)(?![\wáéíóúñ])/i;
+var DIR_NOMBRA_RX_ = /direcci[oó]n|ubicaci[oó]n|\baddress\b|\blocation\b|endere[cç]o|\b(mapa|maps|waze|gps)\b|vueltas|perdid[oa]s?\b|\blost\b|(no (lo |la )?(encuentr|encontr|hall|ubic)\w*|d[oó]nde|where|find)[^,.;!?\n]{0,30}(edificio|building|apartamento|apartment|torre)/i;
+var DIR_SUELTO_RX_ = /(?:^|[^\wáéíóúñ])(d[oó]nde|(?:lo|la|los|las) (?:puedo|podemos|encuentro|encontramos|encontrar|hallo|busco|veo|ubico|dejaron|tienen)|encontrar(?:lo|la|los|las)|where|find (?:it|them)|onde)(?![\wáéíóúñ])/i;
+function dirCosa_(t) { var m = DIR_COSA_RX_.exec(String(t || '')); return m ? m[1].toLowerCase() : ''; }
+/* La pide con su nombre en una parte que no habla de la cosa ni de que ya llegó («ya estoy en la ubicación»). */
+function dirNombrada_(t) {
+  return String(t || '').split(/[\n.;,!?¿¡]+/).some(function (p) { return DIR_NOMBRA_RX_.test(p) && !DIR_COSA_RX_.test(p) && !/\b(ya|already)\b.{0,20}(estoy|estamos|llegu|llegamos|here|arrived)/i.test(p); });
+}
+/* La cosa por la que pregunta, o ''. previos: lo que escribió antes, del más viejo al más nuevo. */
+function direccionObjeto_(texto, previos) {
+  if (dirNombrada_(texto)) return '';
+  var c = dirCosa_(texto); if (c) return DIR_SUELTO_RX_.test(texto) || DIR_PIDE_RX_.test(texto) ? c : '';
+  if (!DIR_SUELTO_RX_.test(texto) && !DIR_PIDE_RX_.test(texto)) return '';
+  for (var i = (previos || []).length - 1; i >= 0; i--) { if (dirNombrada_(previos[i])) return ''; c = dirCosa_(previos[i]); if (c) return c; }
+  return '';
+}
+/* Lo que el huésped escribió en las 2 h antes de este turno: turnoPendiente_ corta en nuestra última respuesta. */
+var DIR_PREVIOS_MS_ = 2 * 3600000, DIR_PREVIOS_N_ = 5;
+function huespedPrevios_(hilo, ctx) {
+  var g = (hilo || []).filter(function (m) { return m.tipo === 'guest' && !m.llamada && s_(m.texto).trim(); }), ms = function (m) { return new Date(m.created).getTime(); };
+  var fin = new Date(ctx && ctx.ultimoGuestAt).getTime(); if (isNaN(fin)) return [];
+  var turno = String(ctx.texto || '').split('\n').map(function (x) { return x.trim(); });
+  return g.filter(function (m) { return ms(m) < fin && fin - ms(m) <= DIR_PREVIOS_MS_ && !s_(m.texto).split('\n').every(function (x) { return turno.indexOf(x.trim()) >= 0; }); })
+    .slice(-DIR_PREVIOS_N_).map(function (m) { return s_(m.texto).slice(0, 400); });
+}
+/* Para el clasificador y el redactor. */
+function previosBloque_(ctx) {
+  var p = (ctx && ctx.previos) || [], o = ctx ? direccionObjeto_(ctx.texto, p) : '';
+  return (p.length ? '\n\nLO QUE EL HUÉSPED ESCRIBIÓ JUSTO ANTES (sus mensajes anteriores; «la», «lo», «eso» o «ahí» del turno actual se refieren a esto):\n' + p.map(function (x) { return '· ' + x; }).join('\n') : '') +
+    (o ? '\n\nPREGUNTA POR UNA COSA: «' + o + '», no por el edificio. No mandes la dirección ni el mapa. Si tus fuentes no dicen dónde está, dilo y pásalo al equipo; no lo inventes.' : '');
+}
+/* ¿El borrador contesta con la dirección a quien preguntó por una cosa? Sin nombrarla, es otra respuesta. */
+function direccionDesviada_(ctx, texto) {
+  var o = direccionObjeto_(ctx && ctx.texto, ctx && ctx.previos); if (!o) return '';
+  var t = String(texto || ''); return /maps\.|goo\.gl|waze\.com|(la|tu) direcci[oó]n (exacta )?es|the (exact )?address is/i.test(t) && !dirCosa_(t) ? o : '';
 }
 
 /* Un enlace de la ficha solo si es del sitio que dice ser; sin el parámetro de rastreo de «compartir» (g_st). */
@@ -78,7 +120,7 @@ function direccionTexto_(d, idioma) {
 function direccionHuesped_(ctx) {
   if (!ctx || !ctx.reservaConfirmada || !ctx.propiedad || ctx.sinReserva) return null;
   if (ctx.hoy && ctx.checkout && ctx.hoy > ctx.checkout) return null;
-  if (!direccionPide_(ctx.texto)) return null;
+  if (!direccionPide_(ctx.texto, ctx.previos)) return null;
   var d = direccionFicha_(ctx.propiedad); if (!d) return null;
   d.texto = direccionTexto_(d, ctx.idioma);
   d.instruccion = '\n· DIRECCIÓN (regla fija, direccion.js): el huésped pide la dirección o no encuentra el edificio. Dale la dirección exacta y los enlaces tal como vienen aquí, cada enlace en su propia línea; no la pases al equipo ni digas que alguien le escribirá. Si dice que el mapa de la plataforma lo lleva a otro lado, dile con calma que use estos enlaces. Responde también lo demás que pregunte.\n' + d.texto;

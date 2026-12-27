@@ -12,6 +12,8 @@ var CONTACTO_PLANTILLA_ = 'contacto_alma';
 function waEnviarAlguien_(numero, texto, o) {
   var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('waEnviarAlguien_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   o = o || {};
+  var piensa = o.forzarPlantilla ? '' : salidaHuespedPiensa_(texto, true);   // forzarPlantilla: viene de waResponder_, que ya lo revisó, o de un aviso al equipo, que puede citar el texto retenido
+  if (piensa) return salidaHuespedBloqueo_(piensa, 'wa:' + normTel_(numero), texto);   // Alma pensando en voz alta no sale (salidahuesped.js)
   texto = acortarEnTexto_(texto, 'whatsapp');   // también lo que queda guardado para cuando responda (enlaces.js)
   var wa = normTel_(numero); if (!wa) return { ok: false, error: 'número inválido' };
   var abierta = false; if (!o.forzarPlantilla) { try { abierta = waVentana_(wa); } catch (e) {} }   // forzarPlantilla: Meta ya dijo que pasaron las 24 h

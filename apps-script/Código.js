@@ -6215,7 +6215,7 @@ function hojaOp_() {
 function opActivo_() { return String(PropertiesService.getScriptProperties().getProperty('OP_ACTIVO') || '1') !== '0'; }
 function epiUrl_() { const u = PropertiesService.getScriptProperties().getProperty('EPI_URL'); return u && u !== EPI_URL_VIEJA_ ? u : EPI_URL_DEF_; }
 /* Administradores con acceso al hub, desde Control de usuarios: correo, nombre, teléfonos y si es principal. Cacheado 30 min.
-   Si la hoja falla o sale vacía, la última lista buena (hasta 6 h desde que se leyó); lo que no es una lectura buena se guarda 1 min. */
+   Si la hoja falla o sale vacía, la última lista buena (hasta 6 h desde que se leyó), marcada respaldo: no abre las llaves; lo que no es una lectura buena se guarda 1 min. */
 function adminsOp_() {
   if (OP_ADM_) return OP_ADM_;
   const cache = CacheService.getScriptCache(), c0 = cache.get('op_admins3');
@@ -6245,7 +6245,7 @@ function adminsOp_() {
     });
   } catch (e) { bien = false; console.error('adminsOp_: ' + e); }
   bien = bien && out.length > 0;
-  if (!bien) { try { const b = JSON.parse(cache.get('op_admins3_buena') || '[]'); if (Array.isArray(b) && b.length) out = b; } catch (e) {} }
+  if (!bien) { try { const b = JSON.parse(cache.get('op_admins3_buena') || '[]'); if (Array.isArray(b) && b.length) out = b.map(a => Object.assign(a, { respaldo: true })); } catch (e) {} }
   try { cache.put('op_admins3', JSON.stringify(out), bien ? 1800 : 60); if (bien) cache.put('op_admins3_buena', JSON.stringify(out), 21600); } catch (e) {}
   return (OP_ADM_ = out);
 }

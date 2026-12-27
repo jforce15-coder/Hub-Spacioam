@@ -51,28 +51,27 @@ function hubRolAdmin_(v) {
   return /^admin(_principal|_secundario|2)?$/.test(String(v == null ? '' : v).trim().toLowerCase());
 }
 
-/* El rol de administrador que trae el perfil del login: 'principal' (su rol del Hub es admin_principal), 'admin' (cualquier
-   rol de administrador en cualquier app, como SA.rolDePerfil: entra al Hub, no es el principal) o ''.
-   Con { algunaApp: true }, admin_principal cuenta en cualquier app: solo para cuando no hay lista (hubAdmSes_). */
-function hubRolSes_(ses, o) {
+/* El rol de administrador que trae el perfil del login, en cualquier app (como SA.rolDePerfil): 'principal' si alguno es
+   admin_principal, 'admin' con los demás o ''. Abre el Hub; ser el principal lo dice su ficha (y sin lista, hubAdmSes_). */
+function hubRolSes_(ses) {
   if (!ses || typeof ses !== 'object') return '';
   var apps = ses.apps || ses.perms || {}, roles = [];
-  if (apps && typeof apps === 'object') Object.keys(apps).forEach(function (k) { roles.push([k, apps[k]]); });
-  Object.keys(ses).forEach(function (k) { if (/^perm_/.test(k)) roles.push([k.slice(5), ses[k]]); });
-  roles = roles.filter(function (r) { return hubRolAdmin_(r[1]); });
-  return !roles.length ? '' : roles.some(function (r) { return (r[0] === 'hub' || !!(o && o.algunaApp)) && String(r[1]).trim().toLowerCase() === 'admin_principal'; }) ? 'principal' : 'admin';
+  if (apps && typeof apps === 'object') Object.keys(apps).forEach(function (k) { roles.push(apps[k]); });
+  Object.keys(ses).forEach(function (k) { if (/^perm_/.test(k)) roles.push(ses[k]); });
+  roles = roles.filter(hubRolAdmin_);
+  return !roles.length ? '' : roles.some(function (r) { return String(r).trim().toLowerCase() === 'admin_principal'; }) ? 'principal' : 'admin';
 }
 
 /* LA REGLA, una sola: las fichas de administrador de una sesión entre las de Control de usuarios (lista = adminsOp_).
    Primero la que tiene su correo como principal; luego las que lo tienen como alterno en Control de usuarios. Otro correo de
-   su perfil solo le sirve al principal, para encontrar la suya. Sin excepciones. Sin leer nada: también la usa el Hub chico de la voz (voz-chico/hub_copia.js). Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md) */
+   su perfil solo le sirve a quien ya es el principal por su propio correo. Sin excepciones. Sin leer nada: también la usa el Hub chico de la voz (voz-chico/hub_copia.js). Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md) */
 function hubFichasDe_(ses, lista) {
   var limpio = function (x) { return String(x || '').trim().toLowerCase(); }, correo = limpio(ses && ses.email);
   if (!correo || !Array.isArray(lista)) return [];
   var es = function (a, c) { return limpio(a.email) === c || (a.alternos || []).indexOf(c) >= 0; };
   var suyas = lista.filter(function (a) { return limpio(a.email) === correo; });
   suyas = suyas.concat(lista.filter(function (a) { return suyas.indexOf(a) < 0 && es(a, correo); }));
-  if (hubRolSes_(ses) !== 'principal' && !suyas.some(function (a) { return a.principal; })) return suyas;
+  if (!suyas.some(function (a) { return a.principal; })) return suyas;
   var otros = String(ses.email_alterno || '').split(/[\s,;]+/).map(limpio).filter(Boolean);
   return suyas.concat(lista.filter(function (a) { return suyas.indexOf(a) < 0 && a.principal && otros.some(function (c) { return es(a, c); }); }));
 }
@@ -87,7 +86,7 @@ function hubFichas_(ses) {
 function hubAdmSes_(ses) {
   if (!ses || !ses.email) return null;
   var a = hubFichas_(ses)[0] || adminPorEmail_(ses.email);
-  if (!a || a.principal || adminsOp_().length || hubRolSes_(ses, { algunaApp: true }) !== 'principal') return a;
+  if (!a || a.principal || adminsOp_().length || hubRolSes_(ses) !== 'principal') return a;
   return { email: a.email, nombre: a.nombre, tels: a.tels || [], principal: false, por_perfil: true };
 }
 

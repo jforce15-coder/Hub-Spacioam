@@ -207,7 +207,6 @@ ok(h.llama({ email: 'invitada@ejemplo.test', apps: {} }, 'estudio').ok === true,
     ok(de(g.paraClaudePrincipalSes_(s)) === 'principal@ejemplo.test' && enlace(t, s) === 'si' && g.estudioQuien_(s).principal === true, '…y abre lo del principal'); }));
   es({ email: 'equipo2@ejemplo.test', apps: { hub: 'admin_secundario' } }, 'equipo@ejemplo.test', 'un administrador con rol');
   es({ email: 'equipo@ejemplo.test', apps: {} }, 'equipo@ejemplo.test', 'uno sin rol, en Control de usuarios');
-  es({ email: 'nuevo@ejemplo.test', email_alterno: 'principal@ejemplo.test', apps: { hub: 'admin_principal' } }, 'principal@ejemplo.test', 'el principal del Hub encuentra su ficha por otro de sus correos');
   /* Roles mezclados, con y sin teléfono: cada quien es su propia ficha o solo él mismo. [caso, sesión, lista, voz, chat, principal] */
   const [FP, FE] = FICHAS, TRES = { email: 'tres@ejemplo.test', alternos: [], nombre: 'Tres', principal: false, tels: ['3'] }, sinTel = a => Object.assign({}, a, { tels: [] }), P = FP.email, E = FE.email, T3 = TRES.email, N = 'nuevo@ejemplo.test';
   [['secundario con el correo de otro', { email: E, email_alterno: P, apps: { hub: 'admin_secundario' } }, [FP, FE, TRES], E, E, 0],
@@ -221,7 +220,7 @@ ok(h.llama({ email: 'invitada@ejemplo.test', apps: {} }, 'estudio').ok === true,
     ['ficha sin teléfono y otro secundario', { email: T3, email_alterno: E, apps: { hub: 'admin2' } }, [FP, FE, sinTel(TRES)], null, T3, 0],
     ['el principal sin teléfono y otro secundario', { email: P, email_alterno: E, apps: { hub: 'admin_principal' } }, [sinTel(FP), FE], null, P, 1],
     ['el principal, también alterno en otra fila', { email: P, apps: { hub: 'admin_principal' } }, [Object.assign({}, FE, { alternos: [P] }), FP], P, P, 1],
-    ['el principal por su columna perm_hub', { email: N, email_alterno: P, perm_hub: 'admin_principal' }, [FP, FE], P, P, 1]
+    ['sin ficha, con cualquier rol en su perfil', { email: N, email_alterno: P, perm_hub: 'admin_principal', apps: { hub: 'admin_principal' } }, [FP, FE], null, N, 0]
   ].forEach(([q, s, l, voz, chat, ppal]) => { const c = nuevo(l).g, h = de(chico.chicoAdm_(s, { admins: l }));
     ok(de(c.vozWebAdmin_(s)) === voz && de(c.chatSesAdm_(s)) === chat && h === (chat === N ? null : chat) && c.notifQuien_(s) === chat, q + ': es quien le toca');
     ok(c.esAdminPrincipal_(c.chatSesAdm_(s)) === !!ppal && !!c.paraClaudePrincipalSes_(s) === !!ppal && !!c.llavesAdmin_(s) === !!ppal, q + (ppal ? ': es el principal' : ': no es el principal')); });
@@ -262,9 +261,9 @@ ok(h.llama({ email: 'invitada@ejemplo.test', apps: {} }, 'estudio').ok === true,
       v.g.SpreadsheetApp = { flush() {}, openById: () => { n++; if (!hoja) throw new Error('hoja'); return { getSheets: () => [{ getDataRange: () => ({ getDisplayValues: () => hoja }) }] }; } };
       return { l: v.g.adminsOp_(), g: v.g, n: () => n }; };
     let r = lee(null, true); ok(!r.l.length && ttl.op_admins3 <= 60 && !cache.op_admins3_buena, 'sin ninguna lista buena: vacía, y como mucho 1 minuto');
-    r = lee(BUENA, true); ok(r.l.length === 2 && r.l[0].principal && ttl.op_admins3 === 1800 && ttl.op_admins3_buena === 21600, 'una lectura buena se guarda');
-    [['falla', null], ['sale vacía', [CAB]]].forEach(([q, h]) => { r = lee(h, true); ok(r.l.length === 2 && r.n() === 1 && ttl.op_admins3 <= 60 && ttl.op_admins3_buena === 21600 && de(r.g.chatSesAdm_({ email: P, apps: {} })) === P && !!r.g.paraClaudePrincipalSes_({ email: P, apps: {} }) && r.g.hubEsAdmin_({ email: E, apps: {} }) && !r.g.hubEsAdmin_(OTRA), 'la hoja ' + q + ': los administradores siguen entrando, y nadie más'); });
-    r = lee(BUENA.slice(0, 2), true); ok(r.l.length === 1 && JSON.parse(cache.op_admins3_buena).length === 1, 'al volver la hoja, manda lo que dice');
+    r = lee(BUENA, true); ok(r.l.length === 2 && r.l[0].principal && ttl.op_admins3 === 1800 && ttl.op_admins3_buena === 21600 && de(r.g.llavesAdmin_({ email: P, apps: {} })) === P && de(lee(null).g.llavesAdmin_({ email: P, apps: {} })) === P, 'una lectura buena se guarda');
+    [['falla', null], ['sale vacía', [CAB]]].forEach(([q, h]) => { r = lee(h, true); ok(r.l.length === 2 && r.n() === 1 && ttl.op_admins3 <= 60 && ttl.op_admins3_buena === 21600 && de(r.g.chatSesAdm_({ email: P, apps: {} })) === P && !!r.g.paraClaudePrincipalSes_({ email: P, apps: {} }) && r.g.llavesAdmin_({ email: P, apps: {} }) === null && lee(h).g.llavesAdmin_({ email: P, apps: {} }) === null && r.g.hubEsAdmin_({ email: E, apps: {} }) && !r.g.hubEsAdmin_(OTRA), 'la hoja ' + q + ': los administradores siguen entrando, nadie más, y las llaves esperan'); });
+    r = lee(BUENA.slice(0, 2), true); ok(r.l.length === 1 && JSON.parse(cache.op_admins3_buena).length === 1 && !!r.g.llavesAdmin_({ email: P, apps: {} }), 'al volver la hoja, manda lo que dice');
     /* Los invitados del Mini estudio sin fila propia: solo números. */
     r = lee(BUENA); r.g.estudioInvitados_ = () => ['cuenta@ejemplo.test', 'sinfila@ejemplo.test'];
     const inv = r.g.estudioInvitadosRobot_(); ok(inv.ok && inv.invitados === 2 && inv.sin_fila === 1 && !/@/.test(JSON.stringify(inv)), 'estudio_invitados: cuántos no tienen fila, sin correos');

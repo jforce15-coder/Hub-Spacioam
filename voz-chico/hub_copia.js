@@ -120,24 +120,13 @@ function maricarmenAlter_(b, principal) {
 }
 
 /* ── de apps-script/puertaadmin.js ── */
-function hubRolAdmin_(v) {
-  return /^admin(_principal|_secundario|2)?$/.test(String(v == null ? '' : v).trim().toLowerCase());
-}
-function hubRolSes_(ses, o) {
-  if (!ses || typeof ses !== 'object') return '';
-  var apps = ses.apps || ses.perms || {}, roles = [];
-  if (apps && typeof apps === 'object') Object.keys(apps).forEach(function (k) { roles.push([k, apps[k]]); });
-  Object.keys(ses).forEach(function (k) { if (/^perm_/.test(k)) roles.push([k.slice(5), ses[k]]); });
-  roles = roles.filter(function (r) { return hubRolAdmin_(r[1]); });
-  return !roles.length ? '' : roles.some(function (r) { return (r[0] === 'hub' || !!(o && o.algunaApp)) && String(r[1]).trim().toLowerCase() === 'admin_principal'; }) ? 'principal' : 'admin';
-}
 function hubFichasDe_(ses, lista) {
   var limpio = function (x) { return String(x || '').trim().toLowerCase(); }, correo = limpio(ses && ses.email);
   if (!correo || !Array.isArray(lista)) return [];
   var es = function (a, c) { return limpio(a.email) === c || (a.alternos || []).indexOf(c) >= 0; };
   var suyas = lista.filter(function (a) { return limpio(a.email) === correo; });
   suyas = suyas.concat(lista.filter(function (a) { return suyas.indexOf(a) < 0 && es(a, correo); }));
-  if (hubRolSes_(ses) !== 'principal' && !suyas.some(function (a) { return a.principal; })) return suyas;
+  if (!suyas.some(function (a) { return a.principal; })) return suyas;
   var otros = String(ses.email_alterno || '').split(/[\s,;]+/).map(limpio).filter(Boolean);
   return suyas.concat(lista.filter(function (a) { return suyas.indexOf(a) < 0 && a.principal && otros.some(function (c) { return es(a, c); }); }));
 }

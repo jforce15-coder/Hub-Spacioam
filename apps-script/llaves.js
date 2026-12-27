@@ -85,7 +85,7 @@ var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y qu
 function llavesAdmin_(ses) {
   if (!ses || typeof ses !== 'object' || !String(ses.email || '').trim()) return null;
   var adm = paraClaudePrincipalSes_(ses);   // paraclaude.js: también con su correo alterno
-  return adm && adm.principal ? adm : null;
+  return adm && adm.principal && !adm.respaldo ? adm : null;   // con la lista leída de la hoja, no con la de respaldo (adminsOp_)
 }
 function llavePermitida_(nombre) {
   nombre = String(nombre || '').trim();

@@ -580,8 +580,9 @@ function cuatroLPaginas_(adm) {
     var hay = typeof sesHayAparato_ !== 'function' || sesHayAparato_();
     if (v && v.ok && v.tarea && !v.tarea.terminada) {   // sigue en marcha: a dormir otra vez (y si nadie la tomó, Juan lo sabe)
       if (!hay && v.tarea.estado === NAVDEP_ESTADOS_.en_cola) sesNadie_(adm, rol, a.espera.ref);
-      /* Ya la tomaron: deja de pedir que abra Alma, y al abrirla no se cancela (sesNadieVolvio_). */
-      else if (a.espera.nadie && v.tarea.estado !== NAVDEP_ESTADOS_.en_cola) cuatroCon_(CUATRO_PROP_, function (e2) { var y = e2.agentes[rol].espera; if (y && y.ref === a.espera.ref) y.nadie = 0; return {}; });
+      /* Ya la tomaron: deja de pedir que abra Alma, y al abrirla no se cancela (sesNadieVolvio_).
+         Lo que esperó en la cola no cuenta como trabado (cuatroBaseTrabado_). */
+      else if (a.espera.nadie && v.tarea.estado !== NAVDEP_ESTADOS_.en_cola) cuatroCon_(CUATRO_PROP_, function (e2, ahora) { var y = e2.agentes[rol].espera; if (y && y.ref === a.espera.ref) { y.nadie = 0; y.desde = ahora; } return {}; });
       return;
     }
     if (!hay && sesNadieEspera_(a, Date.now()) && !(v && v.ok && v.tarea && v.tarea.estado === NAVDEP_ESTADOS_.hecha)) return;   // caducó esperando: sigue cuando Juan abra Alma (sesNadieVolvio_)

@@ -17,11 +17,14 @@ revisaban el rol por su cuenta.
   para que un fallo al leer la hoja no deje fuera a nadie.
 - **Invitados, en una lista corta.** Las acciones que son a propósito para cuentas que no son administradoras pasan sin ser administrador, y
   cada una comprueba sola a quién deja pasar: `cajaNegra` (solo conteos), `jamVivoUnirse`
-  (Decisión 122), `jamCocinaEntrar`, `jamCocinaLatido`, `jamCocinaMoment` y `jamCocinaTerminar` (Decisión 123), `reunionGuardar`, `reunionGrabar` (con la llave
+  (Decisión 122), `jamCocinaAbrir`, `jamCocinaPaso`, `jamCocinaTemporizador`, `jamCocinaEntrar`, `jamCocinaLatido`, `jamCocinaMoment` y `jamCocinaTerminar` (Decisión 123), `reunionGuardar`, `reunionGrabar` (con la llave
   de la reunión), `estudio` y `estudioSubir` (el principal y sus invitados). Una nueva se agrega a `HUB_PUERTA_INVITADOS_` y su función debe
   revisar la sesión o la llave.
+- **Lo propio de cada cuenta en Cocina y Música**: `recetarioFavoritas`, `recetarioFavorita`, `recetarioChef`, `perfil_oficio`, `cocina` y `logros`. Cada una
+  da solo lo de quien tiene la sesión (el Chef del día es igual para todos).
+- **La regla**: la puerta cierra lo que es del administrador; no le quita a nadie algo que ya usa a propósito.
 - **Apagado de emergencia**: el robot `{"action":"puerta_admin","valor":"0"}` la deja abierta como antes y lo anota en el registro; `"1"` la
-  enciende y sin `valor` dice cómo está. Solo lo pide una persona.
+  enciende y sin `valor` dice cómo está. Responde también `cambio`, la fecha del último cambio. Solo lo pide una persona.
 - La puerta revisa las llamadas con sesión.
 
 ## Por qué

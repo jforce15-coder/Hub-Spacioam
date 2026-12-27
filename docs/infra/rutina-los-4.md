@@ -22,8 +22,8 @@ revisa el paso 2. El Hub no puede ver cómo quedó esa red; por eso se prueba.
 
 ## Qué queda guardado en claude.ai
 Todo lo que esa sesión ve (el pedido, lo que encontró y lo que hizo) queda en su historial en claude.ai, en la cuenta de Juan. Por eso el Hub no le manda pedidos con
-algo privado: ni lo que Alma sacó del correo, ni la Ficha de mis datos, ni nada de huéspedes o de Hospitable, ni lo que hay detrás de una página donde entró
-Juan. Esos van solo por la API. Para borrar ese historial, borra la sesión en claude.ai/code.
+algo privado: ni lo que Alma sacó del correo, ni la Ficha de mis datos, ni nada de huéspedes o de Hospitable, ni las páginas de su
+pestaña o su Safari, ni un pedido que no dijo él con sus palabras. Esos van solo por la API. Un nombre o una dirección sueltos que él escriba en su pedido sí pueden llegar. Para borrar ese historial, borra la sesión en claude.ai/code.
 
 Para apagarla: Ajustes › Los 4 Fantásticos › «Piensan con» › «Todo por la API», o borra la rutina.
 

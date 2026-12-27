@@ -27,8 +27,10 @@ vuelta. La API empieza en el acto.
    Con una herramienta corriendo nadie más toma ese turno hasta que termine (tope de 7 min, más que una ejecución de Apps Script). Cada uso lleva su
    número (`u`): repetido, vuelve lo guardado y no se hace otra vez.
 6. **Si no arranca en 3 min o el disparo falla**, 3 h por la API y un aviso (`cuatro_cerebro`), uno por episodio.
-7. **Lo privado va solo por la API** (`ped.privado`, `cuatroLSoloApi_`): lo que Alma sacó del correo, la Ficha de mis datos, huéspedes y Hospitable, y lo que hay
-   detrás de una página donde entró Juan. La marca se pone antes que el dato y dura todo el pedido; si llega a la mitad, la sesión se cierra sin recibirlo. Ante la duda, privado.
+7. **Lo privado va solo por la API** (`ped.privado`, `cuatroLSoloApi_`): lo que Alma sacó del correo, la Ficha de mis datos, huéspedes y Hospitable, y toda
+   página de la pestaña o el Safari de Juan. Un pedido nace privado; deja de serlo solo si su objetivo lo dijo Juan con sus palabras y no trae un dato de una persona. El
+   que sigue a otro en la esfera hereda su marca. El Buscador, con la web pública, sí puede ir a la sesión. La marca se pone antes que el dato y dura todo el pedido; si llega a la mitad, la sesión se cierra sin recibirlo. Ante la duda, privado.
+   **Límite conocido:** un nombre o una dirección sueltos que diga Juan en su pedido no se detectan como dato de una persona.
 8. **La llave es de una sesión y de un pedido**, vence a los 90 min y el Hub guarda solo su huella. Solo abre las herramientas del turno abierto, 12 pasos por turno.
 
 ## Por qué

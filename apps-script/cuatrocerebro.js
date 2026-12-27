@@ -23,7 +23,7 @@
        número (u): repetido, vuelve lo guardado y no se hace otra vez.
    Seguridad: aquí sí entra lo que viene de afuera (páginas, búsquedas), por eso la rutina es propia: sin repositorios ni
    conectores y con la red cerrada a su puerta, que solo llega a este Hub. Nunca la rutina de Claudio (tiene git y red). Un pedido
-   con algo privado (ped.privado: cuatroLSoloApi_, cuatrolanzar.js) va solo por la API; si se vuelve privado a la mitad, la sesión se
+   con algo privado, o que no se sabe (ped.privado, salvo 0: cuatroLSoloApi_, cuatrolanzar.js), va solo por la API; si se vuelve privado a la mitad, la sesión se
    cierra. La llave es de una sesión y de un pedido, vence a los 90 min, el Hub guarda solo su huella y solo abre las
    herramientas del turno abierto.
    Check con dobles: .github/cuatro-cerebro.js. */
@@ -36,7 +36,7 @@ var CUATRO_CC_PRONTO_MS_ = 5000;              // vuelve a preguntar antes de est
 var CUATRO_CC_CEDE_MS_ = 7000;                // lo más que el tic espera a que tome el turno; después, la API
 var CUATRO_CC_CALLA_MS_ = 90000, CUATRO_CC_CALLA_BUSCA_MS_ = 240000;   // callada a medio turno (el Buscador busca sin pasar por el Hub)
 var CUATRO_CC_USO_MS_ = 7 * 60000;            // una herramienta corriendo: más de lo que dura una ejecución de Apps Script (6 min)
-var CUATRO_CC_SOLO_API_ = { hospitable: 1, bloquear_calendario: 1, pedir_a_alma: 1 };   // traen algo privado: ese pedido sigue por la API
+var CUATRO_CC_SOLO_API_ = { hospitable: 1, bloquear_calendario: 1, pedir_a_alma: 1, safari: 1 };   // traen algo privado: ese pedido sigue por la API
 var CUATRO_CC_MOTIVOS_ = ['sin_busqueda', 'no_puedo', 'error'];   // por qué devuelve un turno; lo demás se anota como «otro»
 var CUATRO_CC_FIN_ = { ok: false, error: 'Este pedido ya no sigue aquí.', fin: true, fin_sesion: true };
 var CUATRO_CC_OCIO_MS_ = 5 * 60000;           // sin turnos: se cierra; si vuelve el trabajo, se abre otra
@@ -105,7 +105,7 @@ function cuatroCcSuelta_(s) {
   cuatroLCambia_({ rol: t.rol, pedido: s.pedido, parte: t.parte }, d && d.desp, t.hizo);
 }
 /* ¿La sesión puede seguir? Con sus llaves, sin vencer y con un pedido sin nada privado. e: el estado de Los 4 */
-function cuatroCcVale_(s, e, ahora) { var p = cuatroPedido_(e, s.pedido); return !s.muerta && !(p && p.privado) && ahora - s.desde <= CUATRO_CC_VENCE_MS_ && cuatroCcLlaves_(); }
+function cuatroCcVale_(s, e, ahora) { var p = cuatroPedido_(e, s.pedido); return !s.muerta && !(p && p.privado !== 0) && ahora - s.desde <= CUATRO_CC_VENCE_MS_ && cuatroCcLlaves_(); }
 /* Cerrar la sesión. Con una herramienta corriendo queda «muerta»: no recibe nada más, y el turno pasa a la API cuando termine. (Con el candado.) */
 function cuatroCcCierra_(s, ahora) {
   if (cuatroCcEnUso_(s, ahora)) { s.muerta = 1; s.cede = null; cuatroCcPoner_(CUATRO_CC_PROP_, s); return; }
@@ -145,7 +145,7 @@ function cuatroCcLlamar_(ya) {
     var sirve = function (id) { return CUATRO_ROLES_.some(function (r) { var a = e.agentes[r.rol]; return a.pedido === id && (a.estado === 'trabajando' || (a.estado === 'durmiendo' && a.espera && /^(pagina|agente)$/.test(a.espera.que))); }); };
     if (s && !cuatroCcVale_(s, e, ahora)) { cuatroCcCierra_(s, ahora); if (cuatroCcJson_(CUATRO_CC_PROP_)) return { no: true }; s = null; }   // con algo corriendo, no se abre otra encima
     if (s && (s.turno || (sirve(s.pedido) && (!s.empezo || ahora - s.visto < CUATRO_CC_EMPIEZA_MS_)))) return { ya: true };
-    var ped = e.pedidos.filter(function (p) { return p.estado === 'en_curso' && !p.prueba && !p.privado && sirve(p.id) && (Number(p.sesiones_cc) || 0) < CUATRO_CC_SESIONES_MAX_; })[0];
+    var ped = e.pedidos.filter(function (p) { return p.estado === 'en_curso' && !p.prueba && p.privado === 0 && sirve(p.id) && (Number(p.sesiones_cc) || 0) < CUATRO_CC_SESIONES_MAX_; })[0];
     if (!ped) return { no: true };
     var n = { id: 'c4' + ahora, huella: cuatroCcHuella_(llave), pedido: ped.id, desde: ahora, empezo: 0, visto: 0, prox: 0, ocio: ahora, n: 0, usos: 0, no: [], turno: null, cede: null, sinApi: s && s.sinApi || 0 };
     cuatroCcPoner_(CUATRO_CC_PROP_, n);   // antes de lanzar: puede preguntar antes de que vuelva la llamada
@@ -160,7 +160,7 @@ function cuatroCcLlamar_(ya) {
 /* La API no contestó a medio turno: lo sigue la sesión, con lo ya hecho. → true si hay quien lo siga */
 function cuatroCcToma_(a, desp, hizo) {
   if (!cuatroCcLlaves_() || !cuatroCcAhora_().cc) return false;
-  var p0 = cuatroPedido_(cuatroCcEstadoE_(), a.pedido); if (!p0 || p0.privado) return false;   // lo privado espera a la API
+  var p0 = cuatroPedido_(cuatroCcEstadoE_(), a.pedido); if (!p0 || p0.privado !== 0) return false;   // lo privado espera a la API
   var s0 = cuatroCcJson_(CUATRO_CC_PROP_); if (s0 && s0.pedido === a.pedido && (s0.no || []).indexOf(a.rol) >= 0) return false;
   if (!cuatroCcLlamar_(true)) return false;
   return cuatroCcCandado_(function () {

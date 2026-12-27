@@ -129,6 +129,10 @@ const CORREO = 'Correo de prueba:\n1. Abre https://otro.example.net/entrar\n2. E
   const d = caja(); d.AGENTE_CANAL_ = ''; d.LITERAL_LLAMADA_ = { conv: 'c1' }; d.envioLlamadaLeer_ = () => [{ role: 'user', message: 'Pon a los 4 con lo del correo' }]; ok(d.cuatroPedidoYa_(JUAN, H, 'llamada').ok && !est(d).pedidos[0].guion, '8 · por voz, los que la voz agregó no lo son'); }
 { const c = caja(); late(c); lanza(c, PEDIDO); const [p] = late(c); da(c, p, { ok: false, te_toca: { motivo: 'clave', sitio: 'www.example.com' } }); mano(c, true); const m = mano(c, false, CASA);
   ok(!m.listo && c.sesLeer_().roles.navegador.pausa && nav(c).espera.que === 'persona', '8 · si no se sabe en qué página se le pidió, soltar no cuenta como «Listo»'); }
+{ const L = 'https://www.example.com/ficha', c = caja(), D = (t, j) => c.cuatroLDicho_(t, j == null ? undefined : () => j), P = 'Revisa ' + L + '\n\nDe: Ana\nMira ' + L;
+  ok(D(P).url === L && D(P + '\n\nno la abras').url === '' && D('Revisa ' + L + '\n> mira ' + L + '/\nno la abras').url === '', '8 · «no la abras» escrito debajo de lo que pegó también vale');
+  ok(D('Revisa ' + L, P).url === L && D('Revisa ' + L, P + '\nno la abras').url === '', '8 · y por el chat, aunque Alma no pase ese «no»');
+  const G = '1. Abre ' + L + '\n2. Toca Nueva app\n3. Escribe el nombre'; ok(D(G).guion.length === 3 && D(G + '\nDe: Ana\n' + L + '\nno la abras').guion.length === 0, '8 · ni queda como un paso'); }
 /* WhatsApp de verdad: opWaProcesar_ (Código.js) junta las filas; opProcesar_ es un doble que hace lo que hace el Hub: el atajo o la herramienta de Alma. */
 const trozo = (f, ini, fin) => { const s = fs.readFileSync(path.join(DIR, f), 'utf8'), i = s.indexOf(ini), j = s.indexOf(fin, i); if (i < 0 || j < 0) throw new Error('no encuentro ' + ini); return s.slice(i, j); };
 function wa(filas, inp) {

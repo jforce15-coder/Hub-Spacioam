@@ -878,6 +878,9 @@ jobs:
       - name: Consultas sin reserva - lo público sale sin esperar a Juan y lo privado nunca (dobles)
         # 17-nov-2026: Juan pidió que Alma conteste sola el piso y las distancias a eventos; fugaSinConfirmar_ fallaba sin RX_CODIGO_ENVIADO_.
         run: node .github/consulta-publica.js apps-script
+      - name: Revisión de permisos - solo cuenta, sin correos ni hojas, y nunca frena una llamada (dobles)
+        # 27-dic-2026: temporal; se quita con apps-script/sombrapermisos.js.
+        run: node .github/sombra-permisos.js .
       - name: Consulta que quiere reservar - siempre recibe cómo reservar y en Booking sale sin esperar el automático (dobles)
         # 19-nov-2026: «can we book please» en Booking (Mónaco B2) quedó sin respuesta y la primera tardó ~6 min.
         run: node .github/consulta-reservar.js apps-script

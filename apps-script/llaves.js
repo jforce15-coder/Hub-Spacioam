@@ -127,7 +127,9 @@ function llave_(nombre) {
 function llaveEstadoApi_(ses) {
   if (!llavesAdmin_(ses)) return { ok: false, error: 'Solo el administrador principal ve las llaves.' };
   var p = PropertiesService.getScriptProperties(), meta = llavesMeta_(p);
-  return { ok: true, llaves: LLAVES_PERMITIDAS_.map(function (l) { return llaveResumen_(p, meta, l); }) };
+  var r = { ok: true, llaves: LLAVES_PERMITIDAS_.map(function (l) { return llaveResumen_(p, meta, l); }) };
+  if (typeof sombraAjustes_ === 'function') r.permisos = sombraAjustes_();   // la línea de Diagnóstico (sombrapermisos.js, temporal)
+  return r;
 }
 
 /* Acción llaveGuardar { nombre, valor }: guarda y responde solo { ok, nombre, guardada_el, termina_en }. */

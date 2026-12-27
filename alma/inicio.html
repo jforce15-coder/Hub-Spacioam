@@ -2531,6 +2531,7 @@ window.AlmaLatido = (function () {
     <div class="grupo aj-int" data-int="prueba" hidden></div>
     <p class="tit-g" data-auto hidden>Tu Mac y tus equipos</p>
     <div class="grupo aj-int" data-int="equipos" hidden></div>
+    <p class="nota-g" id="n-permisos" role="status" hidden></p>
     </div>
   </section>
 </div>
@@ -5567,6 +5568,7 @@ window.SAPulso = {
   function mostrar(on) {
     ["t-llaves", "g-llaves", "l-llaves", "t-llave-mano", "g-llave-mano"].forEach(function (id) { $(id).hidden = !on; });
     if (on) return;
+    $("n-permisos").hidden = true; $("n-permisos").textContent = "";
     soltar(); LL.datos = LL.dice = LL.sure = null; LL.ver = LL.abierta = LL.fue = "";   // sin sesión no queda nada a la vista ni en memoria
     $("l-llaves").textContent = $("s-llave").textContent = $("i-llave").value = "";
     gruposInt().forEach(function (g) { g.hidden = true; g.textContent = ""; });
@@ -5711,7 +5713,7 @@ window.SAPulso = {
     hub("llaveEstado").then(function (r) {
       $("l-llaves").classList.remove("cargando");
       if (r && r.ok && vez !== LL.vez) { if (!LL.guardando) cargar(); return; }   // se guardó algo mientras venía: esta respuesta ya es vieja
-      if (r && r.ok && Array.isArray(r.llaves)) { LL.datos = r; pintar(); }
+      if (r && r.ok && Array.isArray(r.llaves)) { LL.datos = r; pintar(); $("n-permisos").textContent = r.permisos || ""; $("n-permisos").hidden = !r.permisos; }   // Revisión de permisos (sombrapermisos.js, temporal)
       else if (r && r.error !== "red" && r.error !== "no_url") mostrar(false);   // no es el principal: no se ve
       else if (!LL.datos) { $("t-llaves").textContent = "Llaves"; nota("Sin conexión: no pude ver las llaves.", true); }
     });

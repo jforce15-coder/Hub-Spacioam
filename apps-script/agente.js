@@ -507,6 +507,7 @@ function agHerramientas_() {
     T('vigilancias', 'Lo que estás vigilando para Juan ahora.', {}),
     T('cupo_google', 'Cupo de Google: nivel, % y qué lo gasta.', {}),
     T('modo_clasico', '«Activa/sal del modo clásico» (o «modo táctico», «modo militar»). Solo Juan.', { encender: { type: 'boolean' } }, ['encender']),   // clasico.js
+    T('revision_permisos', 'Revisión de permisos: el conteo de la comparación.', {}),   // sombrapermisos.js, temporal
     T('gasto_alma', 'Gasto de Alma del mes y en qué se va.', {}),
     T('consejo', 'SOLO para lo difícil (pasos con riesgo, un dato que no cuadra, algo que falló 2 veces): el modelo más fuerte te da un plan; tú lo haces. Una vez por pedido.',
       { problema: s('Qué lograr y por qué es difícil'), contexto: s('Lo que ya sabes y lo que falló') }, ['problema']),   // consejero.js
@@ -1339,6 +1340,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'dejar_de_vigilar': { var rdv = vigDejar_(adm, inp.cual); if (rdv.ok) ctx.hechas.push({ tipo: 'vigilancia', resumen: 'Dejé de vigilar · ' + rdv.dejaste }); return rdv; }
     case 'vigilancias': return { ok: true, vigilando: vigListaTexto_(adm) };
     case 'cupo_google': return cupoParaAlma_(adm);   // cupo.js
+    case 'revision_permisos': return sombraParaAlma_(adm);   // sombrapermisos.js, temporal
     case 'modo_clasico': {
       if (!esAdminPrincipal_(adm)) return { error: 'Solo Juan prende o apaga el Modo clásico.' };
       var rcl = clasicoHerramienta_(Object.assign({}, adm, { principal: true }), inp);

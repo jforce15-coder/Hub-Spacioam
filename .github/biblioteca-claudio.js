@@ -97,6 +97,13 @@ const c = caja();
   ok(!/"llave"/.test(t), 'la lectura nunca usa la llave de responder');
   c.props.BIBLIO_ON = '0'; ok(c.ctx.bibliotecaParaClaude_('u') === '', 'BIBLIO_ON = 0 la quita de los pedidos'); delete c.props.BIBLIO_ON;
 }
+/* 2b. Dos documentos del mismo milisegundo nunca comparten id (si no, Claudio abre el que no es) */
+{
+  const u = caja(), fijo = Date.now(), ids = new Set();
+  u.ctx.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [fijo])); } static now() { return fijo; } };
+  for (let i = 0; i < 300; i++) ids.add(u.ctx.bibliotecaSubir_(JUAN, { nombre: 'Nota ' + i, texto: 'texto ' + i }).documento.id);
+  ok(ids.size === 300, 'documentos del mismo milisegundo: cada uno con su id');
+}
 /* 3. Claudio lee con el lector de su pedido */
 {
   const cab = ['id', 'fecha', 'quien', 'app', 'tipo', 'prioridad', 'titulo', 'detalle', 'estado', 'issue', 'sesion', 'respuesta', 'llave', 'simple', 'chat', 'micro', 'nivel', 'lector', 'fecha_lector'];

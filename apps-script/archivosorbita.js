@@ -200,7 +200,7 @@ function archOrbABiblioteca_(arId) {
       texto = biblioLimpio_(r.texto, BIBLIO_TEXTO_MAX_);
       if (texto) textoId = biblioCarpeta_().createFile(Utilities.newBlob(texto, 'text/plain', x.id + ' · ' + x.nombre + '.txt')).getId();
     } catch (e) { console.error('archOrbABiblioteca_ Drive: ' + e); return { ok: false, error: 'No pude abrir el archivo en el Drive del Hub.' }; }
-    var id = 'b' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), fecha = new Date().toISOString();
+    var id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), fecha = new Date().toISOString();
     var nombre = biblioLimpio_(x.desc || x.nombre, 80), paraQue = biblioLimpio_('Lo cargó en la órbita de la app' + (x.resumen ? ': ' + x.resumen : ''), 300);
     biblioHoja_().appendRow([id, fecha, nombre, 'documento', paraQue, x.nombre, mime, x.drive_id, textoId, texto.length, o.email, 'activo', '']);
     var d = archOrbLeer_(o.email); d.l = d.l.filter(function (y) { return y.id !== arId; }); archOrbGuardar_(o.email, d);

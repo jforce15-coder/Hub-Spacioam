@@ -553,6 +553,16 @@ const NO_URGENTES = `¿la cocina es de gas?|ayuda con el parqueo|¿Me ayudan con
     b = dice(PROMETE[0]).corre(14); ok(otra(b, 30) === 2, '16. avisó, nadie contestó y Alma vuelve a prometer: también: ' + b.avisos());
     b = dice(PROMETE[0], { en: { 4: x => x.contesta('r-1') } }).corre(6); ok(otra(b, 30) === 1, '16. contestaron la primera antes de avisar y Alma vuelve a prometer: la segunda avisa: ' + b.avisos());
     b = dice(PROMETE[0], { en: { 4: x => x.contesta('r-1'), 12: x => x.contesta('r-1') } }).corre(6); ok(otra(b, 40) === 0, '16. y si contestan las dos, nada'); }
+  /* Dos mensajes seguidos en el mismo aviso: prometer sobre el segundo no abre otro caso; sobre uno nuevo, sí. */
+  { const c = caja({ aviso: 0, red: 1 }), ya = Date.now(), M = 60000, h = min => ({ tipo: 'guest', texto: 'el jacuzzi está helado', created: new Date(ya - min * M).toISOString() }), lee = () => JSON.parse(c.S.props.CHICO_ESPERA).e['r-1'];
+    c.g.hiloConv_ = () => ({ code: 200, hilo: [h(15), h(13)] }); c.S.props.CHICO_ESPERA = JSON.stringify({ e: { 'r-1': { e: ya - 15 * M, a: 1, u: ya - 11 * M, q: 1, h: 1 } } }); c.g.chicoVigia_();
+    ok(lee().a === 2, '16. el aviso sale con los dos mensajes'); const no = c.g.chicoPrometio_('r-1', ya - 13 * M);
+    ok(no === false && lee().a === 2, '16. el segundo mensaje ya iba en el aviso: no abre otro caso: ' + JSON.stringify(lee())); ok(c.g.chicoPrometio_('r-1', ya + M) === true && lee().a === 1, '16. uno nuevo sí'); }
+  /* Mientras se lee Hospitable, otra ejecución cambia el caso: se queda como lo dejó. */
+  { const c = caja({ aviso: 0, red: 1 }), ya = Date.now(), M = 60000, m = (tipo, min) => ({ tipo, texto: tipo === 'guest' ? 'el jacuzzi está helado' : 'Ya voy', nombre: 'Ana', created: new Date(ya - min * M).toISOString() });
+    c.S.props.CHICO_ESPERA = JSON.stringify({ e: { 'r-1': { e: ya - 15 * M, a: 1, u: ya - 11 * M, q: 1, h: 1, l: ya - 2 * M, o: ya - 3 * M } } });
+    const real = c.g.chicoMirar_; let que = ''; c.g.chicoMirar_ = () => { const E = JSON.parse(c.S.props.CHICO_ESPERA); E.e['r-1'] = { e: ya - 3 * M, a: 1, u: ya, q: 1, t: E.e['r-1'].t }; c.S.props.CHICO_ESPERA = JSON.stringify(E); que = 'otra'; return { que }; };
+    c.g.chicoVigia_(); c.g.chicoMirar_ = real; const x = JSON.parse(c.S.props.CHICO_ESPERA).e['r-1']; ok(que && x.e === ya - 3 * M && x.u === ya && x.a === 1 && !x.t, '16. si otra ejecución cambió el caso mientras se leía, no queda sin hora: ' + JSON.stringify(x)); }
   /* Lo urgente que todavía no salió por ningún canal no se aplaza por una promesa. */
   { const c = caja({ aviso: 0, red: 1 }), ya = Date.now(), antes = { e: ya - 400000, f: ya - 300000, n: 2, q: 1, r: 1 }, pon = x => { c.S.props.CHICO_ESPERA = JSON.stringify({ e: { 'r-1': x } }); c.g.chicoPrometio_('r-1', ya, ya + 3 * 3600000); return JSON.parse(c.S.props.CHICO_ESPERA).e['r-1']; };
     let x = pon(antes); ok(JSON.stringify(x) === JSON.stringify(antes) && c.g.chicoToca_(x, ya), '16. un aviso pendiente queda igual aunque Alma prometa algo con plazo de 3 h: ' + JSON.stringify(x));

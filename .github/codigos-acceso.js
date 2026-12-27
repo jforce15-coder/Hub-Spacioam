@@ -509,6 +509,10 @@ function mesa(inicio, op) { const CAB = vm.runInNewContext('[' + /const COLA_HEA
   { k = con(); pin(k, '16:00'); const P = k.X.PropertiesService.getScriptProperties, orden = []; let roto = 1; k.X.PropertiesService.getScriptProperties = () => Object.assign({}, P(), { setProperty: (a, v) => { if (roto) throw new Error('lleno'); if (a === 'PIN_FALTA') orden.push('guarda ' + JSON.parse(v).HMPRUEBA01.n); P().setProperty(a, v); } });
     ['16:21', '16:26', '16:31', '16:36', '16:41'].forEach((h) => { try { pin(k, h); } catch (e) {} }); ok(!k.avisos.length, '219 · si no puede guardar la marca, no avisa (antes: un aviso cada 5 min sin tope): ' + k.avisos.length);
     roto = 0; const av = k.X.avisarAdmins_; k.X.avisarAdmins_ = (...a) => { orden.push('avisa'); av(...a); }; pin(k, '16:46'); ok(k.avisos.length === 1 && orden[0] === 'guarda 1' && orden[1] === 'avisa', '219 · cuando ya puede, guarda primero y avisa una vez: ' + orden.join(', ')); }
+  { const corta = (veces, horas) => { k = con(); pin(k, '16:00'); const av = k.X.avisarAdmins_; let n = 0; k.X.avisarAdmins_ = (...a) => { if (n++ < veces) throw new Error('se cortó'); av(...a); }; horas.forEach((h) => pin(k, h)); return { n, avisos: k.avisos }; };
+    let c = corta(1, ['16:21', '16:26']); ok(c.avisos.length === 1 && !/recordatorio/.test(c.avisos[0].asunto), '219 · si se corta entre guardar y avisar, lo reintenta a los 5 min y no a los 45: ' + c.avisos.length);
+    c = corta(1, ['16:21', '16:26', '16:31', '16:40', '17:12', '17:17', '18:30', '20:00']); ok(c.n === 3 && c.avisos.length === 2 && /recordatorio/.test(c.avisos[1].asunto), '219 · y sigue habiendo tope: el reintento, un recordatorio y nada más: ' + c.n);
+    c = corta(99, ['16:21', '16:26', '16:31', '16:36', '16:41', '16:46', '17:12', '17:17', '17:22', '18:30']); ok(c.n === 3, '219 · si se corta siempre, tampoco pasa de 3 intentos: ' + c.n); }
   k = con(); k.X.codigoAvisoMarcar_(RID, 'revision', 7200); pin(k, '16:00'); pin(k, '16:30'); ok(!k.avisos.length, '219 · si el huésped ya lo pidió, avisa esa revisión y no se duplica'); }
 
 /* ═════════ Conexiones ═════════ */

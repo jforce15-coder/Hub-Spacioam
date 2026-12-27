@@ -6,7 +6,8 @@
      conversación (codigoVigenteEnHilo_)? Cuenta el de igloohome y el que mandó el equipo a mano.
    · Si falta, espera PINF_GRACIA_MIN_ (el PIN de una reserva recién hecha tarda) y vuelve a leer la conversación y la reserva sin
      caché. Si sigue faltando y sigue confirmada, avisa al equipo por la vía de siempre (avisarAdmins_).
-   · Si PINF_RECORDAR_MIN_ después todavía falta, un recordatorio. Dos avisos como mucho por reserva.
+   · Si PINF_RECORDAR_MIN_ después todavía falta, un recordatorio. Dos avisos como mucho por reserva (y un
+     reintento si la ejecución se cortó antes de avisar).
    · Si no se pudo leer su conversación en media hora, también avisa: no saber no es tenerlo.
    Al huésped no le manda nada y el aviso nunca lleva un código. A quién se le manda uno no cambia (Decisión 174).
    Estado en la propiedad PIN_FALTA. Decisión 219 (docs/decisiones/219-lo-que-alma-dice-tiene-una-persona.md). Prueba: .github/codigos-acceso.js. */
@@ -46,8 +47,9 @@ function pinFaltaRevisar_() {
 }
 function pinFaltaUna_(E, r, ahora, hoy) {
   var k = s_(r.code), e = E[k], min = function (t) { return (ahora - t) / 60000; };
-  if (e && (e.ok || e.n >= 2)) return;
-  if (e && min(e.n ? e.avisado : e.visto) < (e.n ? PINF_RECORDAR_MIN_ : PINF_GRACIA_MIN_)) return;   // todavía no toca: ni una lectura
+  var otra = !!(e && e.enviando && !e.re);   // se cortó entre la marca y el aviso: se reintenta una sola vez por reserva
+  if (e && (e.ok || e.n >= 2 && !otra)) return;
+  if (e && !otra && min(e.n ? e.avisado : e.visto) < (e.n ? PINF_RECORDAR_MIN_ : PINF_GRACIA_MIN_)) return;   // todavía no toca: ni una lectura
   if (!e && !pinFaltaAplica_(s_(r.property_name))) { E[k] = { dia: hoy, ok: 1 }; return; }
   var resId = extConv_(r), tiene = pinFaltaTiene_(resId, r);
   if (tiene === 'si') { E[k] = { dia: hoy, ok: 1 }; return; }
@@ -55,11 +57,13 @@ function pinFaltaUna_(E, r, ahora, hoy) {
   if (tiene === 'nose' && (e.f = (e.f || 0) + 1) < PINF_FALLOS_) return;
   if (!pinFaltaSigue_(resId, hoy)) { e.ok = 1; return; }
   if (resId && codigoAvisoAbierto_(resId)) return;   // el huésped ya lo pidió y esa revisión avisa (codigoaviso.js)
-  /* La marca va antes que el aviso: si la ejecución se corta después, no se repite cada 5 min. Sin marca no hay aviso. */
-  var de = { n: e.n, avisado: e.avisado }; e.n++; e.avisado = ahora;
+  /* La marca va antes que el aviso: si la ejecución se corta después, no se repite cada 5 min. Sin marca no hay aviso.
+     enviando se quita al volver: si sigue puesto, el aviso pudo no salir y la próxima pasada lo reintenta (otra). Tope: 3 envíos. */
+  var de = Object.assign({ re: 0, enviando: 0, avisado: 0 }, e); if (otra) e.re = 1; else e.n++; e.avisado = ahora; e.enviando = 1;
   try { PropertiesService.getScriptProperties().setProperty(PINF_PROP_, JSON.stringify(E)); } catch (x) { Object.assign(e, de); console.error('pinFaltaUna_ ' + k + ': no pude guardar la marca, no aviso en esta pasada: ' + x); return; }
   avisarAdmins_('🔑 ALMA · ' + (e.n > 1 ? 'recordatorio, ' : '') + 'un huésped llega hoy sin su PIN · ' + s_(r.property_name),
     'Huésped: ' + [s_(r.guest_first_name), s_(r.guest_last_name)].join(' ').trim() + '\nPropiedad: ' + s_(r.property_name) + '\nReserva: ' + k + '\n\n' +
     (tiene === 'no' ? 'Llega hoy y en su conversación no hay ningún código de acceso vigente. El PIN de igloohome no salió solo.' : 'Llega hoy y no pude leer su conversación para saber si ya tiene su código.') +
     ' Revísalo y mándaselo desde su conversación.' + (e.n > 1 ? '' : ' Si en ' + PINF_RECORDAR_MIN_ + ' min sigue sin tenerlo, te vuelvo a avisar.'), true, resId || '');
+  e.enviando = 0; try { PropertiesService.getScriptProperties().setProperty(PINF_PROP_, JSON.stringify(E)); } catch (x) { console.error('pinFaltaUna_ ' + k + ': avisé y no pude quitar la marca: ' + x); }
 }

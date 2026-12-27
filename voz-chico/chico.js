@@ -222,11 +222,9 @@ function chicoFirma_(session, sec) {
     return d.p && d.p.email ? d.p : { email: d.e, nombre: d.n || '' };
   } catch (e) { return null; }
 }
-/* Quién habla (chatSesAdm_): su correo o un correo alterno, entre los administradores del paquete. */
+/* Quién habla (chatSesAdm_): su ficha entre los administradores del paquete, con la misma regla del Hub (hub_copia.js). */
 function chicoAdm_(ses, paq) {
-  if (!ses || !ses.email) return null;
-  var cs = [ses.email].concat(String(ses.email_alterno || '').split(/[\s,;]+/)).map(function (x) { return String(x || '').trim().toLowerCase(); }).filter(Boolean);
-  return (paq.admins || []).filter(function (a) { return cs.some(function (c) { return c === a.email || (a.alternos || []).indexOf(c) >= 0; }); })[0] || null;
+  return hubFichasDe_(ses, paq.admins)[0] || null;
 }
 
 /* ── El paquete: caché (rápido) y Propiedades en trozos (si la caché se vació) ── */

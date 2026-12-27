@@ -731,7 +731,7 @@ function accionMarcar_(id) {
    un token de GitHub de solo lectura de pull requests) o cuando Juan lo marca como hecho. */
 var PEND_ABIERTOS_ = /^(con Claude|PR listo|pregunta|fallo|pendiente|publicado)/;
 function paraClaudePrincipalSes_(ses) {
-  var adm = ses && ses.email ? adminPorEmail_(ses.email) : null;
+  var adm = ses && ses.email && hubEsAdmin_(ses) ? adminPorEmail_(ses.email) : null;
   if (adm && !adm.principal) { try { adm = vozWebAdmin_(ses) || adm; } catch (e) {} }
   return adm && esAdminPrincipal_(adm) ? adm : null;
 }

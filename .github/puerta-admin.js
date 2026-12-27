@@ -7,6 +7,7 @@
    4. La lista de invitados es la de las Decisiones 122 y 123 más las de siempre.
    5. Corridas de verdad con hubApi_, esas acciones le dicen que no a quien no le toca, sin escribir nada, y sí a quien le toca.
    6. El apagado de emergencia, con el robot puerta_admin.
+   7. De quién es la sesión: una sola regla (hubFichasDe_) para la voz, el chat, los enlaces, el estudio y el Hub chico.
    Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md)
      node .github/puerta-admin.js [raíz del repo] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -193,6 +194,50 @@ ok(h.llama({ email: 'invitada@ejemplo.test', apps: {} }, 'estudio').ok === true,
   ok(/^\d{4}-\d\d-\d\dT/.test(f1) && rob({ valor: '0' }).cambio.startsWith('2026-01-01') && rob({}).cambio.startsWith('2026-01-01'), 'robot: guarda y devuelve la fecha del último cambio, y repetir lo mismo no la mueve');
   ok(rob({ valor: '1' }).puerta_admin === true && !rob({}).cambio.startsWith('2026-01-01') && r.g.hubPuertaAdmin_(OTRA, { action: 'pendientes' }).error === 'admin', 'robot: la enciende');
   const iR = cod_.indexOf("case 'puerta_admin':"), iS = cod_.indexOf("case 'solo_sesion':"); ok(iR > iS && iS > 0 && cod_.split("case 'puerta_admin'").length === 2 && !hub.includes("'puerta_admin'"), 'robot: vive junto a solo_sesion, con la llave del robot, y no en hubApi_'); }
+
+/* 7. De quién es la sesión: la misma regla en todos lados, y todo administrador entra con cada uno de sus correos. */
+{ const FICHAS = [{ email: 'principal@ejemplo.test', alternos: ['otro@ejemplo.test', 'casa@ejemplo.test'], nombre: 'Principal', principal: true, tels: ['1'] }, { email: 'equipo@ejemplo.test', alternos: ['equipo2@ejemplo.test'], nombre: 'Equipo', principal: false, tels: ['2'] }];
+  const nuevo = lista => { const t = hubDeVerdad(); t.g.adminsOp_ = typeof lista === 'function' ? lista : () => lista; t.g.privadoPuedeVer_ = a => !!a.principal; return t; }, t = nuevo(FICHAS), g = t.g;
+  const chico = vm.createContext({ console: { log() {}, warn() {}, error() {} } }); ['hub_copia.js', 'chico.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(RAIZ, 'voz-chico', f), 'utf8'), chico, { filename: 'voz-chico/' + f }));
+  const de = a => (a && a.email) || null, enlace = (x, s) => { x.S.ses = s; return x.g.enlacePrivadoPuede_('https://hub.spacioam.com/?conv=op:prueba', 's.s'); };
+  const quien = s => [de(g.vozWebAdmin_(s)), de(g.chatSesAdm_(s)), g.notifQuien_(s), de(chico.chicoAdm_(s, { admins: FICHAS }))];
+  const es = (s, email, q) => ok(g.hubEsAdmin_(s) && quien(s).every(x => x === email), 'voz, chat, ajustes y Hub chico: ' + q);
+  ['principal@ejemplo.test', 'otro@ejemplo.test', 'casa@ejemplo.test', ' Principal@Ejemplo.test '].forEach((c, i) => [{}, { hub: 'admin_principal' }].forEach(apps => {
+    const s = { email: c, apps }; es(s, 'principal@ejemplo.test', 'el principal entra con su correo ' + (i + 1) + (apps.hub ? ', con rol' : ', sin rol'));
+    ok(de(g.paraClaudePrincipalSes_(s)) === 'principal@ejemplo.test' && enlace(t, s) === 'si' && g.estudioQuien_(s).principal === true, '…y abre lo del principal'); }));
+  es({ email: 'equipo2@ejemplo.test', apps: { hub: 'admin_secundario' } }, 'equipo@ejemplo.test', 'un administrador con rol');
+  es({ email: 'equipo@ejemplo.test', apps: {} }, 'equipo@ejemplo.test', 'uno sin rol, en Control de usuarios');
+  es({ email: 'nuevo@ejemplo.test', email_alterno: 'equipo@ejemplo.test', apps: { hub: 'admin2' } }, 'equipo@ejemplo.test', 'un administrador con rol encuentra su ficha por otro de sus correos');
+  es({ email: 'nuevo@ejemplo.test', email_alterno: 'principal@ejemplo.test', apps: { mi: 'admin_principal' } }, 'principal@ejemplo.test', 'el principal con rol, también');
+  /* La hoja no se puede leer: quien trae el rol sigue siendo administrador; quien no lo trae, no lo es. */
+  [['vacía', []], ['con error', () => { throw new Error('hoja'); }]].forEach(([q, l]) => { const c = nuevo(l), a = c.g;
+    ok(a.hubEsAdmin_({ email: 'x@ejemplo.test', apps: { hub: 'admin_principal' } }) && a.hubEsAdmin_({ email: 'x@ejemplo.test', apps: { epi: 'admin_secundario' } }) && a.hubPuertaAdmin_({ email: 'x@ejemplo.test', apps: { hub: 'admin2' } }, { action: 'pendientes' }) === null, 'la lista ' + q + ': con su rol, entra');
+    if (Array.isArray(l)) ok(!!a.paraClaudePrincipalSes_({ email: 'principal@ejemplo.test', apps: { hub: 'admin_principal' } }), 'la lista vacía: el principal sigue siendo el principal');
+    ok(!a.hubEsAdmin_(OTRA) && (Array.isArray(l) ? a.paraClaudePrincipalSes_(OTRA) === null && a.estudioQuien_(OTRA) === null : true) && a.vozWebAdmin_(OTRA) === null, 'la lista ' + q + ': sin rol, no'); });
+  /* Con cada cuenta que no es administradora y con un administrador que no es el principal: nada de lo que es de otro. */
+  const S1 = { email: 'cuenta@ejemplo.test', email_alterno: 'principal@ejemplo.test', nombre: 'Cuenta', apps: { epi: 'tecnico' } }, S2 = { email: 'cuenta@ejemplo.test', email_alterno: 'x@ejemplo.test, equipo2@ejemplo.test', apps: {} }, S3 = { email: 'invita@ejemplo.test', email_alterno: 'invitada@ejemplo.test', apps: {} }, S4 = { email: 'equipo@ejemplo.test', email_alterno: 'principal@ejemplo.test', apps: { hub: 'admin_secundario' } }, S5 = Object.assign({}, S4, { email: 'nuevo@ejemplo.test' });
+  g.hojaCrear_(g.REU_HOJA_, g.REU_CAB_).appendRow([REUID, 'sala', new Date().toISOString(), '', PRIN.email, g.reuHash_(LLAVE), 'abierta', '[]', '{}', 0]);
+  [S1, S2, S3].forEach((s, i) => { const q = 'cuenta ' + (i + 1) + ': ', antes = JSON.stringify([t.S.props, t.S.hojas[g.REU_HOJA_].f]);
+    ok(g.vozWebAdmin_(s) === null && !g.chatSesAdm_(s).principal && de(g.chatSesAdm_(s)) === s.email && g.notifQuien_(s) === s.email && chico.chicoAdm_(s, { admins: FICHAS }) === null && !g.hubEsAdmin_(s), q + 'es ella misma en la voz, el chat, los ajustes y el Hub chico');
+    ok(niega(t.llama(s, 'estudio')) && niega(t.llama(s, 'estudioSubir', CASOS.estudioSubir[0]), /solo para/), q + 'el Mini estudio');
+    ok(niega(t.llama(s, 'reunionGuardar', { id: REUID, eventos: [] }), /no es tuya/) && niega(t.llama(s, 'reunionGrabar', Object.assign({}, CASOS.reunionGrabar[0], { llave: '' })), /no es tuya/), q + 'la reunión sin su llave');
+    ok(enlace(t, s) === 'no', q + 'el enlace privado');
+    ok(JSON.stringify([t.S.props, t.S.hojas[g.REU_HOJA_].f]) === antes, q + 'nada cambió'); });
+  es(S4, 'equipo@ejemplo.test', 'un administrador que no es el principal es él mismo');
+  ok(enlace(t, S4) === 'no' && niega(t.llama(S4, 'reunionGuardar', { id: REUID, eventos: [] }), /no es tuya/), '…y no abre lo del principal');
+  ok(g.hubEsAdmin_(S5) && g.vozWebAdmin_(S5) === null && de(g.chatSesAdm_(S5)) === S5.email && !g.chatSesAdm_(S5).principal && g.notifQuien_(S5) === S5.email && enlace(t, S5) === 'no' && niega(t.llama(S5, 'reunionGuardar', { id: REUID, eventos: [] }), /no es tuya/), 'otro administrador, sin ficha propia: tampoco');
+  /* Todo lo que pide al principal, llamado directo (sin la puerta delante). */
+  const PIDEN = { agTablero_: r => r.ok === false, agAccion_: r => r.ok === false, areasAdmin_: r => r === null, cuatroPrincipal_: r => r === null, conexiones_: r => r.ok === false, paraClaudeLlave_: r => r.ok === false, paraClaudePrincipalSes_: r => r === null, spotifyAppApi_: r => r.ok === false, notifPruebaApi_: r => r.ok === false, recetarioChefCocinarApi_: r => r.pedido === false };
+  Object.keys(PIDEN).forEach(f => ok([S1, S2, S3, S4, S5].every(s => PIDEN[f](g[f](s, {}))), f + ' es solo del principal'));
+  ok(['areasAdmin_', 'cuatroPrincipal_', 'paraClaudePrincipalSes_'].every(f => de(g[f]({ email: 'otro@ejemplo.test', apps: {} })) === 'principal@ejemplo.test') && g.spotifyAppApi_({ email: 'casa@ejemplo.test', apps: {} }).ok === true, '…y él entra con cualquiera de sus correos');
+  /* La voz no lee hojas de más: con la lista en caché, ninguna. */
+  { const v = hubDeVerdad(); let n = 0; vm.runInContext(cod_.slice(cod_.indexOf('function adminsOp_() {'), cod_.indexOf('\n}\n', cod_.indexOf('function adminsOp_() {')) + 2), v.g);
+    v.g.SpreadsheetApp = { flush() {}, openById: () => { n++; throw new Error('no debe abrir hojas'); }, getActive: () => { n++; throw new Error('no'); } };
+    v.S.cache.op_admins3 = JSON.stringify(FICHAS);
+    ok(de(v.g.vozWebAdmin_(PRIN)) === PRIN.email && de(v.g.chatSesAdm_(PRIN)) === PRIN.email && v.g.vozWebAdmin_(S1) === null && !!v.g.paraClaudePrincipalSes_(PRIN) && n === 0, 'con la lista en caché, saber quién habla no abre ninguna hoja'); }
+  /* Una sola regla: nadie más vuelve a leer el otro correo del perfil para decidir quién es. */
+  const usan = fs.readdirSync(DIR).filter(f => f.endsWith('.js') && /ses\.email_alterno/.test(leer(f)));
+  ok(usan.join() === 'puertaadmin.js' && !/email_alterno/.test(fs.readFileSync(path.join(RAIZ, 'voz-chico', 'chico.js'), 'utf8')), 'una sola función decide de quién es la sesión: hubFichasDe_ (puertaadmin.js)' + (usan.length > 1 ? ' · también en ' + usan.join(', ') : '')); }
 
 if (fallos) { console.log('::error::Puerta de administradores: ' + fallos + ' fallo(s). Mira apps-script/puertaadmin.js y la Decisión 222.'); process.exit(1); }
 console.log('Puerta de administradores: OK');

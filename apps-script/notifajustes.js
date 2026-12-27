@@ -69,7 +69,6 @@ function notifLlega_(aj) { return !!(aj && (aj.bloqueada || aj.centro || aj.bann
 function notifQuien_(ses) {
   if (!ses || typeof ses !== 'object' || !String(ses.email || '').trim()) return '';
   var adm = null; try { adm = vozWebAdmin_(ses); } catch (e) {}
-  if (adm && !hubEsAdmin_(ses)) adm = null;   // cada cuenta, lo suyo (la misma regla de puertaadmin.js, Decisión 222)
   return String((adm && adm.email) || ses.email).trim().toLowerCase();
 }
 

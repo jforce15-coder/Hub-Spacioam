@@ -16,7 +16,7 @@ var ESTUDIO_RAIZ_ = 'Voz oficial de Alma';
 
 function estudioEmails_(ses) {
   if (!ses) return [];
-  return [ses.email].concat(String(ses.email_alterno || '').split(/[\s,;]+/)).map(function (x) { return String(x || '').trim().toLowerCase(); }).filter(Boolean);
+  return [String(ses.email || '').trim().toLowerCase()].filter(Boolean);   // el correo de la sesión, como en puertaadmin.js (Decisión 222)
 }
 function estudioInvitados_() {
   try { var l = JSON.parse(PropertiesService.getScriptProperties().getProperty('ESTUDIO_INVITADOS') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }

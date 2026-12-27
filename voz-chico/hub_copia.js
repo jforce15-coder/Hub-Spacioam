@@ -119,6 +119,29 @@ function maricarmenAlter_(b, principal) {
   return !!principal && String((b && b.alter) || '').toLowerCase() === 'maricarmen' ? 'maricarmen' : '';
 }
 
+/* ── de apps-script/puertaadmin.js ── */
+function hubRolAdmin_(v) {
+  return /^admin(_principal|_secundario|2)?$/.test(String(v == null ? '' : v).trim().toLowerCase());
+}
+function hubRolSes_(ses) {
+  if (!ses || typeof ses !== 'object') return '';
+  var apps = ses.apps || ses.perms || {}, roles = [];
+  if (apps && typeof apps === 'object') Object.keys(apps).forEach(function (k) { roles.push(apps[k]); });
+  Object.keys(ses).forEach(function (k) { if (/^perm_/.test(k)) roles.push(ses[k]); });
+  roles = roles.filter(hubRolAdmin_);
+  return !roles.length ? '' : roles.some(function (r) { return /^admin(_principal)?$/.test(String(r).trim().toLowerCase()); }) ? 'principal' : 'admin';
+}
+function hubFichasDe_(ses, lista) {
+  var limpio = function (x) { return String(x || '').trim().toLowerCase(); }, correo = limpio(ses && ses.email);
+  if (!correo || !Array.isArray(lista)) return [];
+  var es = function (a, c) { return limpio(a.email) === c || (a.alternos || []).indexOf(c) >= 0; };
+  var suyas = lista.filter(function (a) { return es(a, correo); }), rol = hubRolSes_(ses);
+  if (!suyas.length && !rol) return [];
+  var otros = String(ses.email_alterno || '').split(/[\s,;]+/).map(limpio).filter(Boolean);
+  var jefe = rol === 'principal' || suyas.some(function (a) { return a.principal; });
+  return suyas.concat(lista.filter(function (a) { return suyas.indexOf(a) < 0 && (jefe || !a.principal) && otros.some(function (c) { return es(a, c); }); }));
+}
+
 /* ── de apps-script/instantaneas.js ── */
 var INST_VOZ_MAX_ = 5, INST_CHAT_MAX_ = 10, INST_MAX_LARGO_ = 160;
 var INST_NO_NOMBRE_ = 'y|e|o|u|ni|que|si|ya|no|hoy|manana|pasado|ayer|tiene|tienen|ruta|rutas|para|de|del|la|el|los|las|con|a|al|en|le|les|lo|' +

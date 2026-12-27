@@ -22,6 +22,9 @@ revisaban el rol por su cuenta.
   revisar la sesión o la llave.
 - **Lo propio de cada cuenta en Cocina y Música**: `recetarioFavoritas`, `recetarioFavorita`, `recetarioChef`, `perfil_oficio`, `cocina` y `logros`. Cada una
   da solo lo de quien tiene la sesión (el Chef del día es igual para todos).
+- **De quién es la sesión lo decide una sola función**, `hubFichasDe_` (`apps-script/puertaadmin.js`): por su correo, entre los de Control de usuarios
+  (principal y alternos), o por el rol de su perfil. La usan `hubEsAdmin_`, la voz (`vozWebAdmin_`), el chat (`chatSesAdm_`), los enlaces privados y el
+  Hub chico de la voz (copia exacta, `tools/voz-chico-copiar.js`). El Mini estudio invita por el correo de la sesión. Nadie más la repite.
 - **Los ajustes propios de cada cuenta**: `dockLeer`, `dockGuardar`, `notifAjustes`, `notifAjustesGuardar`, `vozModo` y `vozModoGuardar`. De quién es lo decide
   `notifQuien_` (`apps-script/notifajustes.js`), en un solo lugar: cada cuenta, lo suyo.
 - **La regla**: la puerta cierra lo que es del administrador; no le quita a nadie algo que ya usa a propósito.

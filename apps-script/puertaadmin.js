@@ -53,18 +53,39 @@ function hubRolAdmin_(v) {
   return /^admin(_principal|_secundario|2)?$/.test(String(v == null ? '' : v).trim().toLowerCase());
 }
 
-/* ¿La sesión verificada es de un administrador? ses = el perfil que devuelve sesionLogin_ (o sesionRapida_). */
-function hubEsAdmin_(ses) {
-  if (!ses || typeof ses !== 'object') return false;
-  var apps = ses.apps || ses.perms || {};
-  if (apps && typeof apps === 'object' && Object.keys(apps).some(function (k) { return hubRolAdmin_(apps[k]); })) return true;
-  if (Object.keys(ses).some(function (k) { return /^perm_/.test(k) && hubRolAdmin_(ses[k]); })) return true;
-  /* Solo el correo verificado de la sesión: el alterno del perfil no cuenta (el login ya lleva un alterno a su fila). */
-  var correo = String(ses.email || '').trim().toLowerCase();
-  if (!correo) return false;
-  var lista = []; try { lista = adminsOp_() || []; } catch (e) { lista = []; }
-  return lista.some(function (a) { return String(a.email || '').toLowerCase() === correo || (a.alternos || []).indexOf(correo) >= 0; });
+/* El rol de administrador que trae el perfil del login: 'principal', 'admin' o ''. En cualquier app, como SA.rolDePerfil. */
+function hubRolSes_(ses) {
+  if (!ses || typeof ses !== 'object') return '';
+  var apps = ses.apps || ses.perms || {}, roles = [];
+  if (apps && typeof apps === 'object') Object.keys(apps).forEach(function (k) { roles.push(apps[k]); });
+  Object.keys(ses).forEach(function (k) { if (/^perm_/.test(k)) roles.push(ses[k]); });
+  roles = roles.filter(hubRolAdmin_);
+  return !roles.length ? '' : roles.some(function (r) { return /^admin(_principal)?$/.test(String(r).trim().toLowerCase()); }) ? 'principal' : 'admin';
 }
+
+/* LA REGLA, una sola: las fichas de administrador de una sesión entre las de Control de usuarios (lista = adminsOp_).
+   Primero las de su correo (principal o alterno en Control de usuarios). Otro correo de su perfil solo sirve para encontrar
+   la ficha de quien ya es administrador, y la del principal, solo a quien lo es. Sin leer nada: también la usa el Hub chico
+   de la voz (voz-chico/hub_copia.js). Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md) */
+function hubFichasDe_(ses, lista) {
+  var limpio = function (x) { return String(x || '').trim().toLowerCase(); }, correo = limpio(ses && ses.email);
+  if (!correo || !Array.isArray(lista)) return [];
+  var es = function (a, c) { return limpio(a.email) === c || (a.alternos || []).indexOf(c) >= 0; };
+  var suyas = lista.filter(function (a) { return es(a, correo); }), rol = hubRolSes_(ses);
+  if (!suyas.length && !rol) return [];
+  var otros = String(ses.email_alterno || '').split(/[\s,;]+/).map(limpio).filter(Boolean);
+  var jefe = rol === 'principal' || suyas.some(function (a) { return a.principal; });
+  return suyas.concat(lista.filter(function (a) { return suyas.indexOf(a) < 0 && (jefe || !a.principal) && otros.some(function (c) { return es(a, c); }); }));
+}
+/* Las fichas de la sesión, con la lista que ya está en caché (adminsOp_). Si no se puede leer: ninguna. */
+function hubFichas_(ses) {
+  var lista = []; try { lista = adminsOp_() || []; } catch (e) { lista = []; }
+  return hubFichasDe_(ses, lista);
+}
+
+/* ¿La sesión verificada es de un administrador? ses = el perfil que devuelve sesionLogin_ (o sesionRapida_).
+   Con el rol del perfil basta; si no, por su ficha. */
+function hubEsAdmin_(ses) { return !!hubRolSes_(ses) || hubFichas_(ses).length > 0; }
 
 /* La puerta. null = sigue; si no, la respuesta que da hubApi_ sin hacer nada más.
    La puerta revisa las llamadas con sesión. */

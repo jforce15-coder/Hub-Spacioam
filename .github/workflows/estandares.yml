@@ -956,6 +956,8 @@ jobs:
         # 26-nov (Servidor A, rebanada 1): las lecturas de Hospitable del respaldo pasan a un Cloud Run Job; el Hub aplica con
         # su propio código y su candado. Sin JOB_HOSPITABLE_ON = 1 nada cambia; si el trabajo no corre, el Hub vuelve a sondear.
         run: node .github/job-hospitable.js apps-script
+      - name: Repaso de Hospitable, encuentra conversaciones y cambios de reserva que no llegaron por el aviso, sin repetir, con tope de gasto y sin escribirle a un huésped (dobles)
+        run: node .github/hosp-recupera.js apps-script
       - name: El Modo inicio no gasta cupo en cada consulta, ninguna lectura frecuente va a internet sin caché (grafo y dobles)
         # 24-nov: «Modo inicio» era lo que más gastaba (3 549 en 24 h): Pendientes y Notificaciones le preguntaban a GitHub por
         # cada microproyecto unido de la semana. Ahora Desarrollo se arma una vez por minuto, compartido, y la app manda su huella.

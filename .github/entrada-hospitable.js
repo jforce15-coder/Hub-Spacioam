@@ -35,7 +35,7 @@ function caja(props) {
     pushA_: (a, titulo, texto) => { v.app.push({ a, t: titulo + ' ' + texto }); return { ok: true }; }
   });
   ctx.Utilities = { formatDate: d => new Date(d).toISOString().slice(0, 16) };
-  ['webhookLlaveFalta_', 'webhookLlaveRevisar_', 'webhookLlego_', 'webhookSilencioRevisar_'].forEach(n => { delete ctx[n]; });
+  ['webhookLlaveFalta_', 'webhookLlaveRevisar_', 'webhookLlego_', 'webhookAnotar_', 'webhookCallado_', 'webhookSilencioRevisar_'].forEach(n => { delete ctx[n]; });
   vm.createContext(ctx); vm.runInContext(CUERPO + (HAY ? '\n' + leer(NUEVO) : ''), ctx);
   const post = (b, q) => { v.puerta = ''; v.pasos.length = 0; return ctx.doPost({ parameter: q || {}, postData: { contents: typeof b === 'string' ? b : JSON.stringify(b) } }); };
   return { ctx, p, v, reloj, post };
@@ -88,8 +88,12 @@ if (HAY) {
   const c = nueva(); c.corre(T7 + 5.9 * H); ok(c.avisos() === 0, '3b. recién publicado, espera seis horas'); c.corre(T7 + 6.5 * H); ok(c.avisos() === 1, '3b. y avisa si nunca entró nada');
   const d = nueva(); d.post(MENSAJE(n++), { k: LLAVE }); d.corre(T7 + 6.5 * H, () => { d.post(MENSAJE(n++), { k: 'otra' }); return false; }); ok(d.avisos() === 1, '3b. lo que llega con otra llave no cuenta como entrada');
   const e = nueva(); e.reloj.t = T7 + 14 * H; e.post(MENSAJE(n++), { k: LLAVE }); e.corre(T7 + D); ok(e.avisos() === 0, '3b. la noche no cuenta');
+  const m = nueva(), avisosM = () => m.v.app.map(x => x.t); m.corre(T7 + 10 * D, cada(1)); const tm = m.reloj.t; const cambios = d => { if (cada(1)(d)) m.post(CAMBIO, { k: LLAVE }); return false; };
+  m.corre(tm + 5 * H, cambios); ok(m.avisos() === 1 && /no entran mensajes/.test(avisosM()[0]) && /Siguen entrando cambios/.test(avisosM()[0]), '3b. entran cambios de reserva y ningún mensaje: también avisa, y lo dice'); m.corre(tm + 9 * H, cambios); ok(m.avisos() === 1, '3b. y no lo repite enseguida');
+  m.post({ action: 'property.changed', data: { id: 'x' } }, { k: LLAVE }); ok(!!m.p.WEBHOOK_MSG_SILENCIO, '3b. otro tipo de evento no cuenta como mensaje');
+  m.post(MENSAJE(n++), { k: LLAVE }); ok(!m.p.WEBHOOK_MSG_SILENCIO, '3b. al entrar un mensaje se cierra');
   let puso = 0; const f = nueva(), P = f.ctx.PropertiesService.getScriptProperties(); f.ctx.PropertiesService = { getScriptProperties: () => Object.assign({}, P, { setProperty: (k, x) => { if (/^WEBHOOK_/.test(k)) puso++; P.setProperty(k, x); } }) };
-  for (let i = 0; i < 100; i++) f.post(MENSAJE(n++), { k: LLAVE }); ok(puso <= 2, '3b. cien mensajes seguidos: una sola anotación');
+  for (let i = 0; i < 100; i++) f.post(MENSAJE(n++), { k: LLAVE }); ok(puso <= 2, '3b. cien mensajes seguidos: una sola anotación por reloj (' + puso + ')');
   const g = nueva(); g.ctx.webhookLlego_ = () => { throw new Error('sin cupo'); }; ok(g.post(MENSAJE(n++), { k: LLAVE }).t === 'en cola', '3b. si no se puede anotar, el mensaje entra igual');
 }
 ok(/webhookSilencioRevisar_\(\)/.test(sacar('procesarCola')), '3b. procesarCola lo revisa');

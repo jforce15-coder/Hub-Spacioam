@@ -129,6 +129,10 @@ const CORREO = 'Correo de prueba:\n1. Abre https://otro.example.net/entrar\n2. E
   const d = caja(); d.AGENTE_CANAL_ = ''; d.LITERAL_LLAMADA_ = { conv: 'c1' }; d.envioLlamadaLeer_ = () => [{ role: 'user', message: 'Pon a los 4 con lo del correo' }]; ok(d.cuatroPedidoYa_(JUAN, H, 'llamada').ok && !est(d).pedidos[0].guion, '8 · por voz, los que la voz agregó no lo son'); }
 { const c = caja(); late(c); lanza(c, PEDIDO); const [p] = late(c); da(c, p, { ok: false, te_toca: { motivo: 'clave', sitio: 'www.example.com' } }); mano(c, true); const m = mano(c, false, CASA);
   ok(!m.listo && c.sesLeer_().roles.navegador.pausa && nav(c).espera.que === 'persona', '8 · si no se sabe en qué página se le pidió, soltar no cuenta como «Listo»'); }
+{ const L = 'https://www.example.com/ficha', c = caja(), D = (t, j) => c.cuatroLDicho_(t, j == null ? undefined : () => j), P = 'Revisa ' + L + '\n\nDe: Ana\nMira ' + L;
+  ok(D(P).url === L && D(P + '\n\nno la abras').url === '' && D('Revisa ' + L + '\n> mira ' + L + '/\nno la abras').url === '', '8 · «no la abras» escrito debajo de lo que pegó también vale');
+  ok(D('Revisa ' + L, P).url === L && D('Revisa ' + L, P + '\nno la abras').url === '', '8 · y por el chat, aunque Alma no pase ese «no»');
+  const G = '1. Abre ' + L + '\n2. Toca Nueva app\n3. Escribe el nombre'; ok(D(G).guion.length === 3 && D(G + '\nDe: Ana\n' + L + '\nno la abras').guion.length === 0, '8 · ni queda como un paso'); }
 /* WhatsApp de verdad: opWaProcesar_ (Código.js) junta las filas; opProcesar_ es un doble que hace lo que hace el Hub: el atajo o la herramienta de Alma. */
 const trozo = (f, ini, fin) => { const s = fs.readFileSync(path.join(DIR, f), 'utf8'), i = s.indexOf(ini), j = s.indexOf(fin, i); if (i < 0 || j < 0) throw new Error('no encuentro ' + ini); return s.slice(i, j); };
 function wa(filas, inp) {
@@ -168,7 +172,9 @@ function wa(filas, inp) {
 /* «Pedirla otra vez» y los pasos o direcciones a medias. */
 { const c = caja(), LINK = 'Reservar el museo de prueba en https://otro.example.net/pagar'; late(c); c.cuatroLanzarPedido_(JUAN, LINK, 'esfera'); c.cuatroCon_(c.CUATRO_PROP_, e => { e.pedidos[0].estado = 'hecho'; return {}; });
   let r = c.cuatroPaginaPedir_(JUAN, { modo: 'tarea', que: LINK }); ok(r.ok && !r.abrio && !late(c).length, '8 · «Pedirla otra vez» un objetivo que no escribió él no abre su enlace');
-  const M = 'Revisar los anuncios de prueba en ' + FICHA, d = caja(); late(d); r = d.cuatroPaginaPedir_(JUAN, { modo: 'tarea', que: M }); ok(r.abrio && d.cuatroLDicho_(M).url === FICHA && est(d).pedidos[0].suyo === 1, '8 · si aquel lo escribió él, otra vez sí se abre'); }
+  const M = 'Revisar los anuncios de prueba en ' + FICHA, d = caja(); late(d); r = d.cuatroPaginaPedir_(JUAN, { modo: 'tarea', que: M }); ok(r.abrio && d.cuatroLDicho_(M).url === FICHA && est(d).pedidos[0].suyo === 1, '8 · si aquel lo escribió él, otra vez sí se abre');
+  const N = 'Revisar la ficha de prueba en ' + FICHA, n = caja(); late(n); const a = alma(n, N + ', no la abras', { objetivo: N }), e = est(n); e.pedidos[0].estado = 'hecho'; Object.keys(e.agentes).forEach(k => Object.assign(e.agentes[k], { estado: 'libre', pedido: '', espera: null })); n.cuatroGuardar_(n.CUATRO_PROP_, e);
+  const b = n.cuatroPaginaPedir_(JUAN, { modo: 'tarea', que: N }); ok(a.ok && !a.abrio && b.ok && !b.ya && est(n).pedidos.length === 2 && !b.abrio && !late(n).length, '8 · si Juan dijo «no la abras», pedirla otra vez tampoco la abre'); }
 { const c = caja(), P = (dijo, t) => c.cuatroLDicho_(t, () => dijo).guion.length;
   ok(!P('1. Abre la ficha\n2. No toques Enviar', '1. Abre la ficha\n2. toques Enviar') && !P('1. Abre la ficha\n2. Toca Guardar\n3. Revisa el nombre', '1. Abre la ficha\n2. Toca Guardar') && P('Dale: 1. Abre la ficha\n2. No toques Enviar', '1. Abre la ficha 2. No toques Enviar') === 2, '8 · sus pasos numerados cuentan completos y los mismos');
   ok(!P('Abre la ficha y luego no toques Enviar', '1. Abre la ficha 2. toques Enviar') && !P('Abre la ficha y luego toca Enviar solo si te digo', '1. Abre la ficha 2. toca Enviar') && P('Abre la ficha y luego toca Nueva app', '1. Abre la ficha 2. toca Nueva app') === 2, '8 · y si los dijo hablando, ni un «no» ni una condición se pierden');

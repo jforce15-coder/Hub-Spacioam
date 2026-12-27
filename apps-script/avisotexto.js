@@ -187,6 +187,11 @@ function avisoTexto_(tipo, d) {
     case 'claudio_nivel': out = { titulo: 'Cambió de camino',
       texto: 'Tu pedido ' + q(avisoCorto_(d.titulo, 40)) + ' sigue por ' + (d.nivel || 'otro camino') + '.',
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
+    /* Los 4 no pudieron pensar en Claude Code: ese turno y las próximas 3 h van por la API (cuatrocerebro.js,
+       Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)). Avance, uno por episodio: el pedido no se frena. */
+    case 'cuatro_cerebro': out = { titulo: 'Los 4 por la API',
+      texto: 'Los 4 siguen por la API: Claude Code no respondió. Tu pedido no se frena.',
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte; vuelve a Claude Code en 3 h', 'Dónde: Ajustes → Los 4 Fantásticos'] }; break;
     case 'claudio_espera': out = { titulo: 'Pedidos en espera',
       texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), /límite de uso/.test(String(d.por || '')) ? 'Qué falta: esperar, o subir el límite de tu cuenta de Claude' : 'Qué falta: subir el tope del mes o esperar',

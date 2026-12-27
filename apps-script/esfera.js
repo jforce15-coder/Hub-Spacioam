@@ -137,10 +137,10 @@ function esferaGuardar_(prop, L) { PropertiesService.getScriptProperties().setPr
 /* Dónde vive cada cosa: lo real o el simulacro (seco: nada se lanza ni se gasta). */
 function esferaCtx_(seco) { return { seco: !!seco, prop: seco ? ESFERA_SECO_PROP_ : ESFERA_PROP_, cuatro: seco ? CUATRO_SECO_PROP_ : CUATRO_PROP_ }; }
 /* Lanzar un pedido: lo real por la vía de Los 4 (cuatroLanzarPedido_: los enciende y programa el tic); en seco, solo el motor. */
-/* suyo: el texto lo escribió Juan. Al elegir o seguir lleva palabras de un agente o un enlace de una web: sin él, nada se abre
+/* suyo: el texto lo escribió Juan (true, o tal cual, con sus líneas). Al elegir o seguir lleva palabras de un agente o un enlace de una web: sin él, nada se abre
    solo ni hay «pasos de Juan». Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
 function esferaLanzar_(adm, c, texto, suyo) {
-  var opc = { tope_usd: cuatroTopes_().tope_tarea_usd }; if (suyo && typeof cuatroLDicho_ === 'function') opc.juan = cuatroLDicho_(texto);
+  var opc = { tope_usd: cuatroTopes_().tope_tarea_usd }; if (suyo && typeof cuatroLDicho_ === 'function') opc.juan = cuatroLDicho_(suyo === true ? texto : suyo);
   if (!c.seco) return cuatroLanzarPedido_(adm, texto, 'esfera', opc);
   var o = cuatroObjetivo_(texto); if (!o.ok) return o;
   var r = cuatroCon_(c.cuatro, function (e, ahora, topes) {
@@ -178,7 +178,7 @@ function esferaOp_(adm, c, b) {
     var texto = String(b.texto || '').replace(/\s+/g, ' ').trim();
     return esferaCon_(c, function (L, e, ahora) {
       if (esferaVivas_(L, e).length >= ESFERA_MAX_) return { ok: false, tres: true, error: 'Ya tengo tres encargos. Cuando termine uno, me das otro.' };
-      var r = esferaLanzar_(adm, c, texto, true);
+      var r = esferaLanzar_(adm, c, texto, String(b.texto || ''));
       if (!r.ok) return { ok: false, error: r.error };
       var s = esferaNueva_(ahora, r.pedido, texto, String(b.lado || '')); L.push(s);
       return { ok: true, id: s.id, titulo: s.titulo, en_cola: !!r.en_cola, posicion: r.posicion || 0, lista: L, relee: true,

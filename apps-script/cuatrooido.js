@@ -120,6 +120,7 @@ function cuatroMismoPedido_(a, b) {
 /* Lanza el pedido (o dice que ya está en curso): { ok, pedido, dice } o { ok: false, error }. Uno que ya cerró (hecho,
    trabado, tope, apagado) no frena: pedirlo otra vez lo lanza otra vez. */
 function cuatroPedidoYa_(adm, texto, origen) {
+  var sec = cuatroSecreto_(texto); if (sec) return { ok: false, error: sec };   // el texto entero, antes de recortarlo
   var obj = cuatroObjetivoDe_(texto), ahora = Date.now();
   var v = cuatroCon_(CUATRO_PROP_, function () { return {}; }), ped = ((v && v.estado && v.estado.pedidos) || []);
   var tram = typeof caminoEsTramite_ === 'function' && caminoEsTramite_(obj);

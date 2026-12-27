@@ -649,6 +649,10 @@ jobs:
         # 18-dic-2026 (Decisión 114): en las sesiones se trabaja con las guías del Consejo (/consejo); lo que Alma entrega, lo revisa el Consejo.
         run: node .github/consejo.js
 
+      - name: Debate del Consejo, los expertos discuten por turnos y la presidencia cierra, con tope y solo el principal (dobles de la IA)
+        # 27-dic-2026 (issue #2097): Juan eligió «Debate en app» para las reuniones del Consejo.
+        run: node .github/consejo-debate.js
+
       - name: El PR trae el bloque «Consejo» en su Evidencia (guías usadas y qué se comprobó, o «no aplica» con su porqué) y Seguridad si toca sus casos
         run: CUERPO="$CUERPO" node .github/consejo.js --pr
 

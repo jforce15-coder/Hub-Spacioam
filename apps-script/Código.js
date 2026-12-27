@@ -6352,7 +6352,8 @@ function epiPost_(action, payload) {
   return j;
 }
 const lista_ = x => { if (Array.isArray(x)) return x; try { const p = JSON.parse(x); return Array.isArray(p) ? p : []; } catch (e) { return []; } };
-function epiCfg_() { const j = epiPost_('getConfig', { slim: true }), d = j.data || j; return { tareas: lista_(d.hubTareas), schedules: lista_(d.schedules), vendors: lista_(d.vendors), props: lista_(d.props) }; }
+/* tareas: sin las borradas. tareasTodas: con ellas, solo para guardar (quedan 30 días con «borrada»; tareasJuntar en index.html). */
+function epiCfg_() { const j = epiPost_('getConfig', { slim: true }), d = j.data || j, todas = lista_(d.hubTareas); return { tareas: todas.filter(x => !(x && x.borrada)), tareasTodas: todas, schedules: lista_(d.schedules), vendors: lista_(d.vendors), props: lista_(d.props) }; }
 const propNombre_ = p => String((p && (p.nombre || p.name || p.propiedad || p.id)) || p || '').trim();
 const vendNombre_ = v => String((v && (v.nombre || v.name || v.email)) || '').trim();
 function opMatch_(txt, lista) {
@@ -6597,8 +6598,8 @@ function opEjecutar_(adm, acciones, cfg, props) {
     if (cambT || cambS) {
       const fresco = epiCfg_();
       if (cambT) { const nuevas = tareas.filter(x => !cfg.tareas.some(y => y && y.id === x.id)), mod = {}; tareas.forEach(x => { mod[x.id] = x; });
-        const base = fresco.tareas.map(x => x && mod[x.id] && cfg.tareas.some(y => y && y.id === x.id && JSON.stringify(y) !== JSON.stringify(mod[x.id])) ? mod[x.id] : x);
-        try { epiPost_('saveConfig', { key: 'hubTareas', value: nuevas.concat(base) }); } catch (e) { out.forEach(o => { if (/tarea|hecha|comentario/.test(o.tipo)) o.error = String(e.message || e); }); } }
+        const base = (fresco.tareasTodas || fresco.tareas).filter(x => !(x && x.borrada && Date.parse(x.borradaEn) < Date.now() - 30 * 864e5)).map(x => x && !x.borrada && mod[x.id] && cfg.tareas.some(y => y && y.id === x.id && JSON.stringify(y) !== JSON.stringify(mod[x.id])) ? mod[x.id] : x);
+        try { if (cfg.tareas.length && !(fresco.tareasTodas || fresco.tareas).length) throw new Error('Epi no devolvió la lista de tareas; no se tocó'); epiPost_('saveConfig', { key: 'hubTareas', value: nuevas.concat(base) }); } catch (e) { out.forEach(o => { if (/tarea|hecha|comentario/.test(o.tipo)) o.error = String(e.message || e); }); } }
       if (cambS) { const nuevos = schedules.filter(x => !cfg.schedules.some(y => y && y.id === x.id));
         try { epiPost_('saveConfig', { key: 'schedules', value: fresco.schedules.concat(nuevos) }); } catch (e) { out.forEach(o => { if (o.tipo === 'epi') o.error = String(e.message || e); }); } }
     }

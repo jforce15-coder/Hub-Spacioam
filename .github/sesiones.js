@@ -656,6 +656,20 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const antes = conJuan((x, k, n) => { if (!n) { mano(x, k - 1000, true); mano(x, k, false); } });
   ok(espera(antes) && c.sesEntregar_(antes.x, 'ipad', t + 3000).length === 0 && c.sesEntregar_(antes.x, 'iphone', t + 23000).length === 1, 'ni si la soltó unos segundos antes de que llegara el paso: el iPad no lo recibe y el iPhone sí, a los 20 s');
   ok(conJuan((x, k, n) => { if (!n) { mano(x, k - 61000, true); mano(x, k - 60000, false); } }).p.ap === 'ipad', 'si la tocó hace un minuto, pasa al otro aparato como siempre');
+  /* La app dice que es por Juan (juan: true), aunque su aviso «mano» no haya llegado al Hub. */
+  const dice = (juan) => { const x = c.sesNuevo_(), q = c.sesEncolar_(x, t, 'navegador', paso('abrir', { url: 'https://www.airbnb.com/x' }), 'r6', 'iphone'); c.sesEntregar_(x, 'iphone', t + 1000);
+    const r = c.sesResultado_(x, 'iphone', Object.assign({ id: q.pid, ok: false, no_disponible: true }, juan === undefined ? {} : { juan }), t + 2000, ['ipad', 'iphone']); return { r, p: x.roles.navegador.pasos[0], x }; };
+  ok(espera(dice(true)), 'no_disponible con juan: true: el «abrir» no pasa al iPad aunque el Hub no sepa que la tiene');
+  ok([undefined, false, 'true', 1].every(v => dice(v).p.ap === 'ipad'), 'sin ese campo, o con otra cosa, pasa al otro aparato como siempre');
+  /* Un paso que la app devuelve una y otra vez vence a los 10 min de la primera, aunque la reconexión empiece su espera de nuevo. */
+  const vueltas = (antes) => { const x = c.sesNuevo_(), R = x.roles.navegador; c.sesEncolar_(x, t, 'navegador', paso('leer'), 'r7', 'iphone'); let fin = null, recon = 0;
+    for (let k = 1; k <= 1500 && !fin; k++) { const h = t + k * 1000; if (antes) antes(x, k, h);
+      const v = c.sesVencidos_(x, { iphone: { ts: h, cada: 3 } }, h); if (v.length) { fin = { k, v }; break; }
+      c.sesEntregar_(x, 'iphone', h).forEach(o => { if (o.reencola) recon++; c.sesResultado_(x, 'iphone', { id: o.id, ok: false, no_disponible: true }, h, ['iphone']); }); }
+    return { fin, recon, quedan: R.pasos.length }; };
+  const vf = vueltas(); ok(vf.fin && vf.fin.k === 601 && vf.fin.v.length === 1 && vf.fin.v[0].ref === 'r7' && vf.fin.v[0].motivo === 'ttl_expirado' && !vf.quedan, 'devuelto una y otra vez: vence a los 10 min de la primera devolución y el agente se entera' + (vf.fin ? '' : ' (nunca venció)'));
+  const vr = vueltas((x, k, h) => { if (k === 300) { const p = x.roles.navegador.pasos[0]; p.vence = h; } }); ok(vr.recon === 1 && vr.fin && vr.fin.k === 601, 'la reconexión a la mitad no le da otros 10 min');
+  const vj = vueltas((x, k, h) => { if (k === 100) mano(x, h, true); if (k === 200) mano(x, h, false); }); ok(vj.fin && vj.fin.k === 800, 'si Juan la tuvo, los 10 min se cuentan desde que la suelta');
 }
 
 /* 15c. Reconexión, app al fondo y sitios con riesgo de salida (Mejora de navegación, 20-dic-2026). */

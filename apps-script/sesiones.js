@@ -325,7 +325,7 @@ function sesEntregar_(s, ap, ahora, roles, volvio) {
       if (p.ap && p.ap !== ap) return;
       sesSoloMira_(s, R, p, ahora);
       /* Iba a vencer: si su aparato volvió a latir dentro de SES_RECONEXION_S_, sale otra vez (reencola_por_reconexion). */
-      var recon = !!p.vence;
+      var recon = !!p.vence; if (sesNdVencio_(R, p, ahora)) return;
       if (recon && ahora - Number(p.vence) >= SES_RECONEXION_S_ * 1000) return;
       if (!recon && !p.a && ahora - Number(p.ts || 0) >= SES_VIEJO_S_ * 1000) return;
       if (!p.ap) { if (R.pasos.some(function (q) { return q !== p && q.ap === ap; })) return; p.ap = ap; R.carril = ap; }
@@ -385,6 +385,11 @@ function sesGracia_(p, ahora) {
   if (!p.vence) { p.vence = ahora; return true; }
   return ahora - Number(p.vence) < SES_RECONEXION_S_ * 1000;
 }
+/* Un paso que la app devolvió (no_disponible) vence a los 10 min de la primera devolución (p.nd0), o de que Juan suelte la
+   pestaña: la reconexión y el otro aparato empiezan su espera de nuevo, pero no esta; si no, daría vueltas sin fin. */
+function sesNdVencio_(R, p, ahora) {
+  return !!p.nd0 && ahora - Math.max(Number(p.nd0), sesSuelto_(R)) >= SES_VIEJO_S_ * 1000 && (!p.a || ahora - Number(p.te || 0) >= sesEntregadoS_(p.accion) * 1000);
+}
 function sesVencidos_(s, lat, ahora) {
   var nadie = !SES_APARATOS_.some(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_); }), out = [];
   var ttlHoy = sesTtl_(sesVivos_(lat, ahora).length);
@@ -394,6 +399,10 @@ function sesVencidos_(s, lat, ahora) {
     R.pasos = R.pasos.filter(function (p) {
       if (sesDeJuan_(R, ahora, p.ap)) return true;   // Juan la está usando: su espera se cuenta desde que la suelte
       var edad = ahora - sesDesde_(R, p), ttl = Number(p.ttl) || ttlHoy;
+      if (sesNdVencio_(R, p, ahora)) {
+        out.push({ rol: k, ref: p.ref, ap: p.ap, id: p.id, motivo: 'ttl_expirado', ttl: SES_VIEJO_S_, error: 'La app devolvió tu paso y en 10 min no pudo correrlo. Si todavía hace falta, pídelo otra vez.' });
+        return false;
+      }
       if (p.vence && ahora - Number(p.vence) < SES_RECONEXION_S_ * 1000) return true;   // en su gracia de reconexión
       /* En Safari, la pestaña de ese agente tiene que estar al frente (iOS duerme las de atrás). */
       var sinPestana = p.ap === 'safari' && alFrente.indexOf(k) < 0;
@@ -472,10 +481,11 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   if (p.a !== ap) return { ok: false, error: 'Ese paso es de otro aparato.' };
   /* La app estaba al fondo y no lo intentó (no_disponible): el paso sigue en la cola, sin error y sin despertar al agente.
      Un «abrir» pasa al otro aparato vivo; lo demás espera a que esta app vuelva a la pantalla. La app contesta lo mismo si
-     Juan acaba de tocar esa pestaña: entonces no pasa a ninguno, espera a que la suelte.
+     Juan acaba de tocar esa pestaña (la app nueva lo dice con juan: true): entonces no pasa a ninguno, espera a que la suelte.
      Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
   if (r.no_disponible === true) {
-    var suya = sesManoViva_(R, ahora) || Number(R.toco) > Number(p.ts) || ahora - (Number(R.toco) || 0) < SES_NO_DISP_S_ * 1000;
+    if (!p.nd0) p.nd0 = ahora;
+    var suya = r.juan === true || sesManoViva_(R, ahora) || Number(R.toco) > Number(p.ts) || ahora - (Number(R.toco) || 0) < SES_NO_DISP_S_ * 1000;
     var pc = sesPasoCorto_(p), otro = !suya && SES_MOVIBLES_.indexOf(p.accion) >= 0 ? sesOtroVivo_(R, p, (vivos || []).filter(function (a) { return a !== ap; })) : '';
     p.a = ''; p.te = 0; p.nd = otro ? 0 : ahora;
     if (otro) { p.ap = otro; if (R.carril === ap) R.carril = otro; }

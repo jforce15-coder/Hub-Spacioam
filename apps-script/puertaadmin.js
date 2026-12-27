@@ -39,7 +39,13 @@ var HUB_PUERTA_INVITADOS_ = [
   'recetarioChef',    // el Chef del día, igual para toda cuenta (recetariochef.js)
   'perfil_oficio',    // su propio Perfil de oficio: logros y estilo (perfiloficio.js, Decisión 088)
   'cocina',           // sus propias herramientas y su Nivel de cocina (cocinamia.js, Decisión 086)
-  'logros'            // sus propios Logros (logros.js)
+  'logros',           // sus propios Logros (logros.js)
+  'dockLeer',         // su propio Dock del escritorio (dock.js)
+  'dockGuardar',      // guarda su Dock (dock.js)
+  'notifAjustes',     // sus propias notificaciones por tipo (notifajustes.js)
+  'notifAjustesGuardar', // guarda las suyas (notifajustes.js)
+  'vozModo',          // cómo trabaja Alma con esa cuenta (vozmodo.js)
+  'vozModoGuardar'    // guarda el suyo (vozmodo.js)
 ];
 
 /* ¿Ese rol es de administrador? (admin_principal · admin · admin_secundario · admin2, como SA.normRol). */

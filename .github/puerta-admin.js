@@ -76,7 +76,7 @@ const deDecision = n => { const d = fs.readFileSync(path.join(docs, fs.readdirSy
 const igual = (a, b) => [...a].sort().join() === [...b].sort().join();
 ok(deDecision('122').length === 1 && igual(lista.filter(a => /^jamVivo/.test(a)), deDecision('122')), 'invitados del En vivo: los de la Decisión 122');
 ok(deDecision('123').length === 7 && igual(lista.filter(a => /^jamCocina/.test(a)), deDecision('123')), 'invitados de la Jam de la Cocina: los de la Decisión 123');
-ok(igual(lista.filter(a => !/^jam/.test(a)), ['cajaNegra', 'reunionGuardar', 'reunionGrabar', 'estudio', 'estudioSubir', 'recetarioFavoritas', 'recetarioFavorita', 'recetarioChef', 'perfil_oficio', 'cocina', 'logros']), 'los demás invitados: caja negra, la reunión, el Mini estudio y lo propio de cada cuenta en Cocina y Música');
+ok(igual(lista.filter(a => !/^jam/.test(a)), ['cajaNegra', 'reunionGuardar', 'reunionGrabar', 'estudio', 'estudioSubir', 'recetarioFavoritas', 'recetarioFavorita', 'recetarioChef', 'perfil_oficio', 'cocina', 'logros', 'dockLeer', 'dockGuardar', 'notifAjustes', 'notifAjustesGuardar', 'vozModo', 'vozModoGuardar']), 'los demás invitados: caja negra, la reunión, el Mini estudio y lo propio de cada cuenta');
 
 /* 5. De verdad: carga entero apps-script como lo hace Google y llama a hubApi_ con sesiones inventadas. Solo se doblan la
    sesión, las hojas y la caché. Quien no le toca recibe un no y no se escribe nada. */
@@ -124,7 +124,13 @@ const CASOS = {
   recetarioChef: [{}, []],   // el mismo para toda cuenta: abajo se comprueba que pide la sesión
   perfil_oficio: [{ modulo: 'musica', ganados: [{ clave: 'primera-pista', titulo: 'Primera pista', puntos: 1 }] }, [[{ apps: {} }, /session/]]],
   cocina: [{ que: 'guardar', herramienta: { nombre: 'Olla' } }, [[{ apps: {} }, /session/]]],
-  logros: [{}, [[{ apps: {} }, /session/]]]
+  logros: [{}, [[{ apps: {} }, /session/]]],
+  dockLeer: [{}, [[{ apps: {} }, /session/]]],
+  dockGuardar: [{ lista: ['hub'] }, [[{ apps: {} }, /session/]]],
+  notifAjustes: [{}, [[{ apps: {} }, /Entra con tu usuario/]]],
+  notifAjustesGuardar: [{ tipo: 'equipo', ajuste: { sonido: false } }, [[{ apps: {} }, /Entra con tu usuario/]]],
+  vozModo: [{}, [[{ apps: {} }, /Entra con tu usuario/]]],
+  vozModoGuardar: [{ modo: 'instruccion' }, [[{ apps: {} }, /Entra con tu usuario/]]]
 };
 ok(!!cod, 'el anfitrión abre la Jam de la Cocina');
 lista.forEach(a => {
@@ -152,6 +158,31 @@ ok((h.llama(OTRA, 'cocina', CASOS.cocina[0]).herramientas || []).length === 1 &&
 ok(h.g.recetarioChefApi_(null, { dia: '2026-12-27' }).error === 'session' && h.llama(OTRA, 'recetarioChef', { dia: '2026-12-27' }).ok === true, 'Chef del día: con sesión, sí');
 ok(h.llama(OTRA, 'reunionGuardar', { id: REUID, llave: LLAVE, eventos: [] }).ok === true, 'la reunión: con su llave, sí');
 ok(h.llama({ email: 'invitada@ejemplo.test', apps: {} }, 'estudio').ok === true, 'Mini estudio: la persona invitada, sí');
+
+/* Cada cuenta, lo suyo, en todo lo que decide notifQuien_. Los administradores tienen teléfono y guardan algo en cada acción;
+   después lo intentan otras cuentas (con otro correo en el pedido y en su perfil), y lo guardado queda letra por letra igual. */
+{ const t = hubDeVerdad(); t.g.adminsOp_ = () => [{ email: 'principal@ejemplo.test', alternos: ['otro@ejemplo.test'], principal: true, tels: ['1'] }, { email: 'equipo@ejemplo.test', alternos: ['equipo2@ejemplo.test'], tels: ['2'] }];
+  const EQUIPO = { email: 'equipo2@ejemplo.test', nombre: 'Equipo', apps: { hub: 'admin_secundario' } }, PERFIL = { email: 'perfil@ejemplo.test', email_alterno: 'equipo@ejemplo.test', nombre: 'Equipo', apps: { hub: 'admin2' } };
+  const GUARDA = [['recetarioFavorita', { id: 'pan', on: true }], ['perfil_oficio', { modulo: 'musica', ganados: CASOS.perfil_oficio[0].ganados }], ['cocina', { que: 'guardar', herramienta: { nombre: 'Olla' } }], ['dockGuardar', { lista: ['mi'] }], ['notifAjustesGuardar', { tipo: 'equipo', ajuste: { sonido: false } }], ['vozModoGuardar', { modo: 'instruccion' }]];
+  const LEE = [['recetarioFavoritas', {}, r => r.favoritas], ['perfil_oficio', { modulo: 'musica' }, r => r.logros], ['perfil_oficio', { modulo: 'cocina' }, r => r.herramientas], ['cocina', {}, r => r.herramientas], ['logros', {}, r => r.logros], ['dockLeer', {}, r => r.lista], ['notifAjustes', {}, r => r.tipos], ['vozModo', {}, r => r.modo]];
+  const lee = (s, b) => LEE.map(([a, x, f]) => { const r = t.llama(s, a, Object.assign({}, b, x)); return r && r.ok ? JSON.stringify(f(r)) : 'no: ' + JSON.stringify(r); });
+  const vacio = lee({ email: 'nueva@ejemplo.test', apps: {} }), codigos = {};
+  [['el principal', PRIN], ['un administrador con rol', EQUIPO]].forEach(([q, s]) => {
+    ok(GUARDA.every(([a, b]) => t.llama(s, a, b).ok === true) && (codigos[q] = jam(t.llama(s, 'jamCocinaAbrir', { receta: 'Pan', paso: 3 })).codigo) && lee(s).every((x, i) => x !== vacio[i] && !/^no:/.test(x)), q + ' guarda y lee lo suyo en cada acción'); });
+  ok(lee(PERFIL).join() === lee(EQUIPO).join() && lee({ email: 'otro@ejemplo.test', apps: {} }).join() === lee(PRIN).join(), 'un administrador entra con otro de sus correos y encuentra lo suyo');
+  const foto = () => JSON.stringify([lee(PRIN), lee(EQUIPO)]), antes = foto(), props0 = JSON.stringify(t.S.props);
+  const jam0 = q => t.S.cache['jcz_' + codigos[q]];
+  [['principal@ejemplo.test', 'el principal'], ['equipo@ejemplo.test', 'un administrador con rol'], ['x@ejemplo.test; otro@ejemplo.test', 'el principal']].forEach(([alt, q], i) => {
+    const s = { email: 'cuenta' + i + '@ejemplo.test', email_alterno: alt, nombre: 'Cuenta', apps: { epi: 'tecnico' } }, b = { email: alt, correo: alt, email_alterno: alt }, c = { codigo: codigos[q] };
+    ok(lee(s, b).join() === vacio.join(), 'cuenta ' + (i + 1) + ': lee solo lo suyo en cada acción');
+    const j0 = jam0(q);
+    ok(['jamCocinaPaso', 'jamCocinaTemporizador', 'jamCocinaLatido', 'jamCocinaMoment', 'jamCocinaTerminar'].every(a => niega(t.llama(s, a, Object.assign({ paso: 5, minutos: 5 }, b, c)), /anfitrion|fuera/)) && jam0(q) === j0, 'cuenta ' + (i + 1) + ': no mueve la Jam de otra persona');
+    const e = jam(t.llama(s, 'jamCocinaEntrar', Object.assign({ acepto: true }, b, c))), p = jam(t.llama(s, 'jamCocinaAbrir', Object.assign({ receta: 'Sopa', paso: 0 }, b)));
+    ok(e.soyAnfitrion === false && (e.personas || []).filter(x => x.yo && !x.anfitrion).length === 1 && p.soyAnfitrion === true && p.codigo !== codigos[q], 'cuenta ' + (i + 1) + ': entra a la Jam como ella misma y abre la suya');
+    ok([['recetarioFavorita', { id: 'pan', on: false }], ['recetarioFavorita', { id: 'sopa', on: true }], ['perfil_oficio', { modulo: 'musica', ganados: [{ clave: 'con-alma', titulo: 'Con Alma', puntos: 1 }] }], ['perfil_oficio', { modulo: 'musica', que: 'estilo', estilo: { linea: 'papel' } }], ['cocina', { que: 'guardar', herramienta: { nombre: 'Sartén' } }], ['logros', { que: 'visto', ids: JSON.parse(lee(PRIN)[4]).concat(JSON.parse(lee(EQUIPO)[4])).map(x => x.id) }], ['dockGuardar', { lista: ['epi'] }], ['notifAjustesGuardar', { tipo: 'equipo', ajuste: { sonido: true, vista: 'nunca' } }], ['vozModoGuardar', { modo: 'conversacion' }]]
+      .every(([a, x]) => t.llama(s, a, Object.assign({}, b, x)).ok === true) && foto() === antes, 'cuenta ' + (i + 1) + ': guarda lo suyo y no cambia nada de otra persona'); });
+  const p0 = JSON.parse(props0), dePersona = k => /(principal|equipo)@ejemplo\.test/.test(k);
+  ok(Object.keys(t.S.props).filter(dePersona).length > 0 && Object.keys(t.S.props).filter(dePersona).every(k => t.S.props[k] === p0[k]), 'lo guardado de los administradores queda igual, letra por letra'); }
 
 /* 6. El apagado de emergencia, con el robot. */
 { const r = hubDeVerdad(), rob = b => r.g.puertaAdminRobot_(b);

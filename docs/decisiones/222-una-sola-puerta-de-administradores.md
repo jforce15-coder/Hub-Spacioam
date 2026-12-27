@@ -22,6 +22,8 @@ revisaban el rol por su cuenta.
   revisar la sesión o la llave.
 - **Lo propio de cada cuenta en Cocina y Música**: `recetarioFavoritas`, `recetarioFavorita`, `recetarioChef`, `perfil_oficio`, `cocina` y `logros`. Cada una
   da solo lo de quien tiene la sesión (el Chef del día es igual para todos).
+- **Los ajustes propios de cada cuenta**: `dockLeer`, `dockGuardar`, `notifAjustes`, `notifAjustesGuardar`, `vozModo` y `vozModoGuardar`. De quién es lo decide
+  `notifQuien_` (`apps-script/notifajustes.js`), en un solo lugar: cada cuenta, lo suyo.
 - **La regla**: la puerta cierra lo que es del administrador; no le quita a nadie algo que ya usa a propósito.
 - **Apagado de emergencia**: el robot `{"action":"puerta_admin","valor":"0"}` la deja abierta como antes y lo anota en el registro; `"1"` la
   enciende y sin `valor` dice cómo está. Responde también `cambio`, la fecha del último cambio. Solo lo pide una persona.

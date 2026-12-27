@@ -64,6 +64,7 @@ function caja(o) {
     if (caida || !d.robot) return { ok: false, error: caida ? app + ' no respondió: timeout' : 'Para acortar un enlace hace falta iniciar sesión.' };
     if (d.action !== 'acortar' || !new RegExp('^https://(' + app + '\\.spacioam\\.com|drive\\.google\\.com|docs\\.google\\.com)[/?#]').test(d.url)) return { ok: false, error: 'Ese enlace no se puede acortar' };
     const c = appCodigos[app + d.url] || (appCodigos[app + d.url] = app.charAt(0) + crypto.createHash('md5').update(app + d.url).digest('hex').replace(/[^2-9a-hjkmnp-z]/g, '').slice(0, 4).padEnd(4, 'x'));
+    if ((o.codigo || {})[app]) return { ok: true, codigo: o.codigo[app], corto: 'https://' + app + '.spacioam.com/' + o.codigo[app] };
     return { ok: true, codigo: c, corto: 'https://' + ((o.ajena || {})[app] ? 'hub' : app) + '.spacioam.com/' + c }; };
   if (o.filas) hojas.ENLACES = hojaFalsa(o.filas);
   const azar = (o.azar || []).slice();
@@ -170,6 +171,17 @@ function caja(o) {
   ok(!c.filas() && !c.grow.length, 'nada de Hola, Docs ni Mi se guarda en la hoja del Hub ni se le pide a Grow');
   const t = c.ctx.acortarEnTexto_('Tu registro: ' + PROPIAS.hola + '. Firma aquí: ' + PROPIAS.docs + ' · tu reporte (' + PROPIAS.mi + ')', 'prueba');
   ok(/^Tu registro: https:\/\/hola\.spacioam\.com\/\w{5}\. Firma aquí: https:\/\/docs\.spacioam\.com\/\w{5} · tu reporte \(https:\/\/mi\.spacioam\.com\/\w{5}\)$/.test(t), 'en un texto, cada uno con la dirección de su app: ' + t);
+  /* Un código de app mide 5 o 10 (Docs da los de 10): los dos valen, quedan en la caché y la app se sigue usando. */
+  ['hola', 'docs', 'mi'].forEach(app => ['k7q2m', 'k7q2mx4w9z'].forEach(cod => {
+    const x = caja({ codigo: { [app]: cod } }), u = PROPIAS[app], corto = 'https://' + app + '.spacioam.com/' + cod;
+    const a = x.ctx.acortar_(u, 'prueba'), b = x.ctx.acortar_(u, 'prueba'), otro = x.ctx.acortar_(u + '&x=2', 'prueba');
+    ok(a === corto && b === corto && otro === corto && x.apps.length === 2 && !x.cache['enl_' + app + '_caido'], app + ' da un código de ' + cod.length + ': sale corto, el segundo de la caché, y se le sigue preguntando por los demás');
+    ok(x.ctx.acortar_(corto, 'prueba') === corto && x.ctx.acortarEnTexto_('Firma: ' + corto + '.', 'prueba') === 'Firma: ' + corto + '.' && x.ctx.ENLACES_YA_CORTO_.test(corto) && x.apps.length === 2, '…y ya corto no se vuelve a acortar');
+  }));
+  ['k7q2', 'k7q2mx', 'k7q2mx4w9', 'k7q2mx4w9zz', 'k7q2mx4w90', 'k7q2mx4w9z?x=1'].forEach(cod => {
+    const x = caja({ codigo: { docs: cod } });
+    ok(x.ctx.acortar_(PROPIAS.docs, 'prueba') === PROPIAS.docs && x.cache.enl_docs_caido === '1', 'un código con otra forma no se usa y sale el largo: ' + cod); });
+  ok(!c.ctx.ENLACES_YA_CORTO_.test('https://hub.spacioam.com/k7q2mx4w9z') && c.ctx.ENLACES_YA_CORTO_.test('https://hub.spacioam.com/k7q2m'), 'los del Hub siguen de 5');
   ['hola', 'docs', 'mi'].forEach(app => {
     const caida = caja({ caida: { [app]: true } }), u = PROPIAS[app];
     const l1 = caida.ctx.acortar_(u, 'prueba'), l2 = caida.ctx.acortar_(u + '&x=2', 'prueba'), l3 = caida.ctx.acortar_(PDF, 'prueba', app);

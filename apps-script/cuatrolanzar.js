@@ -1158,7 +1158,8 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
     /* El que sigue a otro (la esfera) hereda su marca; si aquel ya no está, se queda privado. */
     var de = opc.hereda ? cuatroPedido_(e, opc.hereda) : null, claro = opc.hereda ? !!de && de.privado === 0 : esSuyo;
     if (p.ok && claro && !sucio && !(opc.contexto && !opc.contexto_juan) && !cuatroLPersonal_(o.texto + '\n' + dicho)) cuatroPedido_(e, p.pedido).privado = 0;
-    if (p.ok && esSuyo) cuatroPedido_(e, p.pedido).suyo = 1;   // su objetivo lo escribió él (cuatroLRepite_)
+    /* Su objetivo lo escribió él (cuatroLRepite_). Si trae una dirección que no se podía abrir («no la abras»), no: al pedirlo otra vez se abriría. */
+    if (p.ok && esSuyo && (url || !cuatroLDirecciones_(o.texto).length)) cuatroPedido_(e, p.pedido).suyo = 1;
     if (p.ok && guion.length) { cuatroProps_().setProperty(CUATRO_L_GUION_PROP_ + p.pedido, JSON.stringify(guion)); p.previos = cuatroLGuionPoner_(e, ahora, p.pedido, guion); }
     else if (p.ok && opc.previos && opc.previos.length) { var pv = cuatroPreviosPoner_(e, ahora, p.pedido, opc.previos); p.previos = pv.ok ? pv.partes : 0; }
     return p;

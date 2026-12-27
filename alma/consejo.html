@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF8F6">
+<title>Debate del Consejo · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Ajustes → Debate del Consejo (Juan, 27-dic-2026, eligió «Debate en app: expertos discuten por turnos, presidenta cierra»;
+     issue #2097). Juan le da un tema; los expertos del Consejo lo discuten por turnos (apertura y réplica) y la presidencia
+     cierra con una recomendación (apps-script/consejodebate.js, acción «consejoDebate»). Cada turno se oye con la voz local
+     y el texto va con la voz que suena: SAPrueba.narrar (js/sa-prueba.js; Decisión 019). Nada de ElevenLabs.
+     Voces locales (alma · claudio · maricarmen): la presidencia con la de Alma, las expertas con la de Maricarmen y los
+     expertos con la de Claudio. Solo el administrador principal. Los debates guardados se vuelven a oír sin gastar. -->
+<style>
+  :root { color-scheme: light; --tinta: #3E3F3F; --suave: #6F6A65; --tenue: #8A8580; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
+    --durazno: #E9826A; --durazno-t: #A8553F; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--crema); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 760px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .barra { display: flex; align-items: center; gap: 12px; }
+  .barra .t { flex: 1; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); cursor: pointer; }
+  .redondo svg { width: 20px; height: 20px; }
+  .portada { margin: 30px 0 16px; }
+  .portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
+  .portada h1 { margin: 10px 0 12px; font: 400 clamp(34px, 8.5vw, 52px)/1.04 Valky, Georgia, serif; letter-spacing: -.01em; text-wrap: balance; }
+  .portada p { margin: 0; max-width: 58ch; font: 400 16px/1.6 Montserrat, sans-serif; color: #5A5856; }
+  .tema { background: var(--papel); border-radius: 22px; padding: 14px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); }
+  .tema label { display: block; font: 600 11px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); margin: 2px 2px 8px; }
+  .tema textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--linea); border-radius: 14px; padding: 12px; font: 500 16px/1.45 Montserrat, sans-serif; color: var(--tinta); background: var(--crema); }
+  .tema textarea:focus { outline: 2px solid var(--durazno); outline-offset: 1px; }
+  .tema .fila { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .tema .nota { flex: 1; font: 500 12.5px/1.4 Montserrat, sans-serif; color: var(--suave); }
+  .boton { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--tinta); color: #fff; font: 600 13px Montserrat, sans-serif; letter-spacing: .04em; cursor: pointer; }
+  .boton.claro { background: var(--arena); color: var(--tinta); }
+  .boton:disabled { opacity: .5; cursor: default; }
+  .boton:active:not(:disabled) { transform: scale(.97); }
+  .mesa { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 6px; }
+  .silla { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px 4px 4px; border-radius: 999px; background: rgba(255,255,255,.75); font: 600 12px Montserrat, sans-serif; color: var(--suave); transition: background .25s var(--ease), color .25s var(--ease), transform .25s var(--ease); }
+  .silla i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 11px Montserrat, sans-serif; font-style: normal; background: var(--arena); color: var(--tinta); }
+  .silla.pres i { background: #FBEDE8; color: var(--durazno-t); }
+  .silla.habla { background: var(--tinta); color: #fff; transform: translateY(-1px); }
+  .silla.habla i { background: var(--durazno); color: #fff; }
+  .mesa.piensa .silla { animation: respira 2.4s ease-in-out infinite; }
+  @keyframes respira { 50% { opacity: .55; } }
+  .estado { margin: 8px 0 0; font: 500 13px/1.5 Montserrat, sans-serif; color: var(--suave); min-height: 20px; }
+  .controles { display: flex; gap: 8px; margin: 14px 0 4px; }
+  .turnos { display: grid; gap: 10px; margin-top: 12px; }
+  .turno { background: var(--papel); border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); animation: entra .35s var(--ease) both; }
+  .turno .quien { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font: 600 13.5px/1.3 Montserrat, sans-serif; }
+  .turno .quien small { font: 500 11.5px Montserrat, sans-serif; color: var(--tenue); }
+  .turno .chip { font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--arena); color: var(--tinta); }
+  .turno .a { margin-top: 2px; font: 500 12px Montserrat, sans-serif; color: var(--durazno-t); }
+  .turno p { margin: 6px 0 0; font: 400 15.5px/1.55 Montserrat, sans-serif; min-height: 1.55em; overflow-wrap: anywhere; }
+  .turno.cierre { background: #FFF6F2; border: 1px solid #F4D6CB; }
+  .turno.cierre ul { margin: 8px 0 0; padding-left: 18px; font: 500 13.5px/1.5 Montserrat, sans-serif; color: #5A5856; }
+  .turno.cierre .decide { margin-top: 10px; font: 600 13.5px/1.45 Montserrat, sans-serif; }
+  .ronda { margin: 14px 2px 0; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+  @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+  .sec { margin: 38px 0 12px; border-top: 1px solid var(--linea); padding-top: 18px; }
+  .sec h2 { margin: 0; font: 400 26px/1.1 Valky, Georgia, serif; }
+  .lista { display: grid; gap: 8px; }
+  .viejo { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; text-align: left; border: 0; border-radius: 18px; padding: 10px 14px; background: var(--papel); color: var(--tinta); font: 600 14px/1.35 Montserrat, sans-serif; cursor: pointer; box-shadow: 0 14px 30px -26px rgba(70,50,40,.45); }
+  .viejo span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .viejo small { display: block; font: 500 12px Montserrat, sans-serif; color: var(--tenue); }
+  .vacio { padding: 16px; border-radius: 18px; background: rgba(255,255,255,.6); font: 500 13.5px/1.5 Montserrat, sans-serif; color: var(--suave); }
+  .aviso { margin-top: 10px; font: 500 13px/1.5 Montserrat, sans-serif; color: var(--rojo); }
+  .esq i { display: block; height: 56px; border-radius: 18px; margin-top: 8px; background: linear-gradient(90deg, #EFEBE6 0%, #F7F4F1 50%, #EFEBE6 100%); background-size: 200% 100%; animation: esq 1.6s ease-in-out infinite; }
+  @keyframes esq { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+  .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .mesa.piensa .silla, .esq i, .turno { animation: none; } .silla { transition: none; } }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
+  .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
+</style>
+</head>
+<body>
+<main>
+  <div class="barra sa-fija">
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
+    <div class="t">Ajustes · Consejo</div>
+  </div>
+  <div class="portada">
+    <small>El Consejo</small>
+    <h1>Debate del Consejo</h1>
+    <p>Dale un tema. Los expertos lo discuten por turnos, cada uno con su voz, y la presidencia cierra con una recomendación.</p>
+  </div>
+  <form class="tema" id="f-tema">
+    <label for="t-tema">El tema</label>
+    <textarea id="t-tema" maxlength="500" placeholder="Por ejemplo: ¿subimos el precio de fin de semana en diciembre?"></textarea>
+    <div class="fila">
+      <div class="nota" id="nota">Tarda como medio minuto. Usa el tope del Consejo.</div>
+      <button class="boton" type="submit" id="b-debatir" data-a="debatir">Que debatan</button>
+    </div>
+  </form>
+  <div class="mesa" id="mesa" aria-label="Quién se sienta"></div>
+  <p class="estado" id="estado" aria-live="polite"></p>
+  <div class="controles" id="controles" hidden>
+    <button class="boton claro" type="button" id="b-pausa" data-a="pausar">Pausar</button>
+    <button class="boton claro" type="button" id="b-voz" data-a="silenciar" aria-pressed="false">Sin voz</button>
+  </div>
+  <div class="turnos" id="turnos"></div>
+  <div class="sec"><h2>Debates anteriores</h2></div>
+  <div class="lista" id="viejos"><div class="esq" aria-label="Cargando"><i></i><i></i></div></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var URL = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function pedir(accion, extra) {
+    if (window.ALMA_CONSEJO) return window.ALMA_CONSEJO(accion, extra || {});   // para probar la página con datos de ejemplo
+    var ses = window.SASesion && SASesion.leer && SASesion.leer();
+    if (!ses) return Promise.resolve({ ok: false, error: "Entra primero al Hub con tu usuario y vuelve a abrir esta página." });
+    return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
+  }
+  /* La voz de cada quien: solo las voces locales (alma · claudio · maricarmen) */
+  function vozDe(id, nombre) { return id === "presidencia" ? "alma" : /^la\b/i.test(nombre || "") ? "maricarmen" : "claudio"; }
+  function minus(n) { return String(n || "").replace(/^./, function (c) { return c.toLowerCase(); }); }
+  var RM = false; try { RM = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var S = { vuelta: 0, pausa: false, sinVoz: false, seguir: null, sillas: {}, nombres: {}, viejos: [] };
+
+  function mesa(sentados, presidencia, piensa) {
+    var M = $("mesa"); M.innerHTML = ""; S.sillas = {}; S.nombres = {};
+    sentados.concat([{ id: "presidencia", nombre: presidencia || "La presidencia", titulo: "Presidencia" }]).forEach(function (m) {
+      var s = el("div", "silla" + (m.id === "presidencia" ? " pres" : "")), ini = el("i", "", (m.titulo || m.nombre || "?").charAt(0).toUpperCase());
+      ini.setAttribute("aria-hidden", "true"); s.appendChild(ini); s.appendChild(document.createTextNode(m.titulo || m.nombre));
+      s.title = m.nombre; M.appendChild(s); S.sillas[m.id] = s; S.nombres[m.id] = m.nombre;
+    });
+    M.classList.toggle("piensa", !!piensa);
+  }
+  function habla(id) { Object.keys(S.sillas).forEach(function (k) { S.sillas[k].classList.toggle("habla", k === id); }); }
+  function esperarSeguir() { return S.pausa ? new Promise(function (ok) { S.seguir = ok; }) : Promise.resolve(); }
+  /* Un turno: la tarjeta aparece y su texto va con la voz que suena (SAPrueba.narrar). Sin voz, la frase entera y el tiempo de leerla. */
+  function decir(vuelta, p, texto, quien, id) {
+    if (vuelta !== S.vuelta) return Promise.resolve();
+    var N = window.SAPrueba && SAPrueba.narrar;
+    if (S.sinVoz || !N) { p.textContent = texto; habla(id); return new Promise(function (ok) { setTimeout(ok, Math.max(1400, texto.length * 38)); }); }
+    return N(texto, { quien: quien, entero: RM, escribir: function (parcial) { p.textContent = parcial; }, empieza: function () { habla(id); } });
+  }
+  function tarjeta(t, cierre) {
+    var c = el("div", "turno" + (cierre ? " cierre" : "")), q = el("div", "quien");
+    q.appendChild(document.createTextNode(cierre ? (S.nombres.presidencia || "La presidencia") : t.experto));
+    if (!cierre) { q.appendChild(el("small", "", t.titulo)); q.appendChild(el("span", "chip", t.postura)); }
+    c.appendChild(q);
+    if (!cierre && t.responde_a && S.nombres[t.responde_a]) c.appendChild(el("div", "a", "Le contesta a " + minus(S.nombres[t.responde_a])));
+    var p = el("p"); c.appendChild(p); $("turnos").appendChild(c);
+    return { c: c, p: p };
+  }
+  function reproducir(d, presidencia) {
+    var vuelta = ++S.vuelta; S.pausa = false; $("b-pausa").textContent = "Pausar";
+    $("turnos").innerHTML = ""; mesa(d.sentados || [], presidencia, false);
+    $("controles").hidden = false; $("estado").textContent = "Tema: " + d.tema;
+    var L = d.turnos || [], cadena = Promise.resolve(), ronda = 0;
+    L.forEach(function (t) {
+      cadena = cadena.then(esperarSeguir).then(function () {
+        if (vuelta !== S.vuelta) return;
+        if (t.ronda !== ronda) { ronda = t.ronda; $("turnos").appendChild(el("div", "ronda", ronda === 1 ? "Apertura" : "Réplica")); }
+        var k = tarjeta(t, false); return decir(vuelta, k.p, t.dice, vozDe(t.id, t.experto), t.id);
+      });
+    });
+    cadena.then(esperarSeguir).then(function () {
+      if (vuelta !== S.vuelta) return;
+      if (!d.cierre) { habla(""); $("estado").textContent = "La presidencia no alcanzó a cerrar esta vez."; return; }
+      $("turnos").appendChild(el("div", "ronda", "Cierre"));
+      var k = tarjeta(null, true);
+      return decir(vuelta, k.p, d.cierre.recomendacion, "alma", "presidencia").then(function () {
+        if (vuelta !== S.vuelta) return;
+        if ((d.cierre.por_que || []).length) { var u = el("ul"); d.cierre.por_que.forEach(function (x) { u.appendChild(el("li", "", x)); }); k.c.appendChild(u); }
+        if (d.cierre.decide) k.c.appendChild(el("div", "decide", "Te toca decidir: " + d.cierre.decide));
+      });
+    }).then(function () { if (vuelta === S.vuelta) { habla(""); $("controles").hidden = true; $("estado").textContent = "Terminó el debate."; } });
+  }
+  function callar() { try { if (window.SAPrueba && SAPrueba.voz) SAPrueba.voz.callar(); } catch (e) {} }
+  $("b-pausa").onclick = function () {
+    S.pausa = !S.pausa; this.textContent = S.pausa ? "Seguir" : "Pausar";
+    if (S.pausa) { callar(); $("estado").textContent = "En pausa. Sigue al tocar «Seguir»."; }
+    else { $("estado").textContent = ""; var f = S.seguir; S.seguir = null; if (f) f(); }
+  };
+  $("b-voz").onclick = function () { S.sinVoz = !S.sinVoz; this.setAttribute("aria-pressed", String(S.sinVoz)); this.textContent = S.sinVoz ? "Con voz" : "Sin voz"; if (S.sinVoz) callar(); };
+
+  function pintarViejos(presidencia) {
+    var C = $("viejos"); C.innerHTML = "";
+    if (!S.viejos.length) { C.appendChild(el("div", "vacio", "Todavía no hay debates. Dale un tema arriba.")); return; }
+    S.viejos.forEach(function (d) {
+      var b = el("button", "viejo"); b.type = "button"; b.setAttribute("data-a", "oir-debate");
+      var s = el("span", "", d.tema), f = new Date(d.cuando);
+      s.appendChild(el("small", "", (isNaN(f) ? "" : f.toLocaleDateString("es", { day: "numeric", month: "short" }) + " · ") + (d.sentados || []).length + " expertos"));
+      b.appendChild(s); b.setAttribute("aria-label", "Volver a oír el debate: " + d.tema);
+      b.onclick = function () { callar(); scrollTo({ top: 0, behavior: RM ? "auto" : "smooth" }); reproducir(d, presidencia); };
+      C.appendChild(b);
+    });
+  }
+  var PRES = "La presidencia";
+  function cargar() {
+    pedir("consejoDebate", { que: "lista" }).then(function (r) {
+      if (!r || !r.ok) { var C = $("viejos"); C.innerHTML = ""; C.appendChild(el("div", "vacio", (r && r.error) || "No pude leer los debates.")); var b = el("button", "boton claro", "Reintentar"); b.type = "button"; b.onclick = cargar; C.appendChild(b); return; }
+      PRES = r.presidencia || PRES; S.viejos = r.debates || []; pintarViejos(PRES);
+    });
+  }
+  $("f-tema").onsubmit = function (e) {
+    e.preventDefault();
+    var tema = $("t-tema").value.trim(), b = $("b-debatir");
+    if (tema.length < 3) { $("estado").textContent = "Escribe el tema en una frase."; $("t-tema").focus(); return; }
+    callar(); S.vuelta++; b.disabled = true; $("turnos").innerHTML = ""; $("controles").hidden = true;
+    mesa([], PRES, true); $("estado").textContent = "El Consejo está pensando. Tarda como medio minuto.";
+    pedir("consejoDebate", { tema: tema }).then(function (r) {
+      b.disabled = false; $("mesa").classList.remove("piensa");
+      if (!r || !r.ok || !r.debate) { $("mesa").innerHTML = ""; $("estado").textContent = ""; var a = el("p", "aviso", (r && r.error) || "El Consejo no pudo debatir. Intenta de nuevo."); $("turnos").appendChild(a); return; }   // el tema se queda escrito
+      S.viejos = [r.debate].concat(S.viejos.filter(function (x) { return x.id !== r.debate.id; })); pintarViejos(PRES);
+      reproducir(r.debate, PRES);
+    });
+  };
+  addEventListener("pagehide", callar);
+  cargar();
+})();
+</script>
+<script src="../js/sa-record.js?v=2026-12-25-record" defer></script>
+<script src="../js/sa-prueba.js?v=2026-12-25-armazon-descartar" defer></script>
+<!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
+<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
+<script>SANav.pagina();</script>
+</body>
+</html>

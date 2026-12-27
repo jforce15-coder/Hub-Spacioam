@@ -3931,6 +3931,7 @@ function hubApi_(body) {
       case 'bibliotecaSubir': return json_(bibliotecaSubir_(ses, body));                     // { tipo, nombre, para_que, data+mime+archivo | texto, pedido } → lo guarda privado
       case 'bibliotecaQuitar': return json_(bibliotecaQuitar_(ses, body.id));                // { id } → Claudio ya no lo ve (el archivo se queda en el Drive)
       case 'bibliotecaPedidoDejar': return json_(bibliotecaPedidoDejar_(ses, body.micro));   // { micro } → lo que Claudio pidió deja de esperar
+      case 'consejoDebate': return json_(consejoDebateApi_(ses, body));                      // { tema } → el Debate del Consejo: los expertos discuten por turnos y la presidencia cierra; { que: 'lista' } → los guardados; solo el principal (consejodebate.js · alma/consejo.html)
       case 'recetas': return json_(recetasApi_(ses));                                       // Ajustes → Lo que Alma aprendió: las recetas (recetas.js · alma/aprendio.html)
       case 'recetaBorrar': return json_(recetaBorrarApi_(ses, body.clave));                  // { clave } → la olvida
       case 'vigilancias': return json_(vigApi_(ses));                                       // lo que Alma vigila por ti (vigilancias.js · alma/aprendio.html)

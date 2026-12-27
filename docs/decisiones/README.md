@@ -251,3 +251,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 219 | [Lo que Alma le dice a un huésped tiene detrás a una persona](219-lo-que-alma-dice-tiene-una-persona.md) (completa la 050, la 172 y la 174) | vigente |
 | 220 | [Refuerzos de privacidad](220-refuerzos-de-privacidad.md) (completa la 190 y la 196) | vigente |
 | 218 | [Los 4 piensan con dos cerebros: Claude Code y la API, y el que no puede le deja el turno al otro](218-los-4-con-dos-cerebros.md) | vigente |
+| 221 | [El login comprueba una sesión sin llave compartida: ningún backend lleva una llave de reserva escrita](221-verify-sin-llave.md) | vigente |

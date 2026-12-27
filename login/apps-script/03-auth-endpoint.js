@@ -10,7 +10,7 @@
  * Copia la URL /exec resultante: es SA_AUTH_URL para las apps.
  *
  * Protocolo: POST con JSON { action, token, ... }.
- * Token compartido para evitar llamadas anónimas de terceros.
+ * Token compartido para evitar llamadas anónimas de terceros. verify no lo pide: basta la sesión firmada (Decisión 221).
  *
  * Acciones:
  *   login        { email, password }        -> perfil + apps permitidas
@@ -76,15 +76,22 @@ function _handle(e){
       if(!_esRobot(body.robot) && !(sesAyu && _esAdminPrincipal(sesAyu))) return {ok:false, error:'token'};
       return _accesoAyudanteMi(body.socio_email, body.ayudante_email, body.nombre, body.aplicar === true);
     }
+    /* verify no pide la llave compartida (23-dic-2026): la prueba es la sesión firmada misma (HMAC con SESSION_SECRET), y
+       la llave compartida está escrita en las páginas públicas de todas las apps. Así los backends (Hola, Mi, Epi, Grow,
+       Docs) le preguntan al login sin llevar ninguna llave escrita en su código ni depender de una propiedad que se
+       quede vieja. No la vuelvas a exigir aquí: dejaría afuera a quien no tenga LOGIN_TOKEN al día.
+       Decisión 221 (docs/decisiones/221-verify-sin-llave.md). */
+    if(body.action === 'verify') return _verify(body.session);
     /* Reiniciar una contraseña (16-nov-2026): solo con la sesión firmada y vigente de quien HOY es administrador
        principal en Control de usuarios. La llave compartida está en el código público de todas las apps: para esto ni
        hace falta ni alcanza, así que se decide antes de mirarla y la página de usuarios ya no la lleva escrita. */
     if(body.action === 'resetPassword') return _resetPassword(body.session ? _verificarSesion(body.session) : null, body.email);
-    if(body.token !== AUTH_TOKEN) return {ok:false, error:'token'};
+    /* addUser ya exige la sesión firmada o la llave del robot (abajo): con una de las dos no pide además la llave compartida,
+       para que Grow dé de alta dueños sin llave de reserva escrita. Decisión 221 (docs/decisiones/221-verify-sin-llave.md). */
+    if(body.token !== AUTH_TOKEN && !(body.action === 'addUser' && (body.session || body.robot))) return {ok:false, error:'token'};
     var ses = body.session ? _verificarSesion(body.session) : null;   // sesión firmada (si la app ya la envía)
     switch(body.action){
       case 'login':       return _login(body.email, body.password);
-      case 'verify':      return _verify(body.session);
       case 'hoja':        return _hoja(ses, body.q);
       /* Fase 1c: la llave compartida (AUTH_TOKEN) está en el código público de todas las apps; sola ya no basta
          para ver el equipo ni para dar de alta usuarios. Hace falta sesión firmada o la llave del robot. */

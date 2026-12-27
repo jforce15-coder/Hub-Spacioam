@@ -59,11 +59,18 @@ ok(escritos.length === 0, 'tampoco se toca la hoja');
   ok(h && h.f === 3 && /^reset\|\d+\|hash\(/.test(h.v) && h.v.indexOf(r.codigo) > 0, 'la contraseña anterior deja de valer: queda el código temporal en la fila de esa persona');
   ok(pedir({ action: 'resetPassword', session: 'ses-admin', email: 'nadie@prueba.test' }).error === 'no_user', 'un correo que no existe: «no_user»'); }
 ok(pedir({ action: 'users', token: 'otra' }).error === 'token', 'las demás acciones siguen pidiendo la llave de las apps');
+/* Decisión 221 (docs/decisiones/221-verify-sin-llave.md): verify decide solo por la sesión firmada, sin la llave compartida. */
+ok(pedir({ action: 'verify', session: 'ses-falsa' }).error === 'session' && pedir({ action: 'verify', token: 'otra', session: 'ses-falsa' }).error === 'session',
+  'verify sin llave (o con otra): una sesión que no vale dice «session», nunca «token»');
+ok(pedir({ action: 'verify', session: 'ses-admin' }).error !== 'token', 'verify sin llave: una sesión que vale no pide la llave compartida');
+ok(pedir({ action: 'addUser', email: 'x@prueba.test', app: 'grow', rol: 'dueno' }).error === 'token' && pedir({ action: 'addUser', session: 'ses-falsa', email: 'x@prueba.test', app: 'grow', rol: 'dueno' }).error === 'session',
+  'addUser sin llave: sin sesión ni robot dice «token», y con una sesión que no vale dice «session» (nunca da de alta)');
+ok(pedir({ action: 'addUser', session: 'ses-admin', email: 'x@prueba.test', app: 'grow', rol: 'dueno' }).error !== 'token', 'addUser con la sesión firmada no pide la llave compartida');
 
 /* ── 4 ── La página. */
 { const html = fs.readFileSync(path.join(DIR, '..', '..', 'usuarios.html'), 'utf8');
   ok(html.indexOf(LLAVE) < 0 && !/token\s*:/.test(html), 'usuarios.html no lleva ninguna llave escrita');
   ok(/action: 'resetPassword', session: sesion, email: u\.email/.test(html) && /var sesion = SASesion\.leer\(\)/.test(html), 'usuarios.html manda la sesión firmada de quien está usando la página');
-  ok(/if\(body\.action === 'resetPassword'\) return _resetPassword\(body\.session \? _verificarSesion\(body\.session\) : null, body\.email\);\s*\n\s*if\(body\.token !== AUTH_TOKEN\)/.test(SRC) && !/case 'resetPassword'/.test(SRC),
+  ok(/if\(body\.action === 'resetPassword'\) return _resetPassword\(body\.session \? _verificarSesion\(body\.session\) : null, body\.email\);\s*\n(\s*\/\*[^]*?\*\/)?\s*if\(body\.token !== AUTH_TOKEN/.test(SRC) && !/case 'resetPassword'/.test(SRC),
     'el login decide el reinicio por la sesión, antes de mirar la llave compartida, y en un solo lugar'); }
 process.exit(fallo);

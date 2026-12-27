@@ -357,7 +357,13 @@ const LLAMADA = [
   const c = caja(); c.X.vozEsConferencia_ = () => true;
   c.X.guardiaAlColgar_(ADM, '50255550100', t, 'c17c');
   ok(!c.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · llamada abierta desde el modo conferencia: las notas sí se toman, no se avisa que no');
+  const n = caja(); n.X.confTomando_ = (e) => e === ADM.email;
+  n.X.guardiaAlColgar_(ADM, '50255550100', t, 'c17n');
+  ok(!n.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · «toma notas de esta reunión» y la app las está tomando (specs/2026-12-27-notas-de-reunion): no se avisa que no');
 }
+
+/* Notas de una reunión (specs/2026-12-27-notas-de-reunion): sus revisiones completas viven aparte y corren con esta. */
+if (require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'notas-reunion.js'), DIR], { stdio: 'inherit' }).status) fallo = 1;
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }
 console.log('OK guardia del «me encargo»');

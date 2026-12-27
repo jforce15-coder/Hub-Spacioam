@@ -1141,6 +1141,7 @@ function cuatroLAbrirYa_(pedidoId, url, guion) {
    Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
 var CUATRO_L_SOLO_RE_ = /^(?:alma )?(?:por favor )?(?:pon(?:me|gan|er)? a )?(?:los (?:4|cuatro) (?:fantasticos )?)?(?:(?:que |a )?(?:abre|abran|abrir|entra|entren|entrar|ve|vayan|ir) (?:a |en )?|con |en )?(?:(?:la|esta) pagina |el sitio |este (?:link|enlace) )?(?:de )?((?:[a-z0-9]+ )*?)URL (?:y )?(?:por favor )?esper(?:a|en|ar|ame|enme|arme) (?:a |hasta )?que (?:yo )?(?:entre|haya entrado|inicie(?: la)? sesion|haya iniciado(?: la)? sesion|me conecte|me haya conectado|ingrese|haya ingresado)(?: (?:ahi|alli|aqui|por favor|porfa|gracias|muchas gracias))*$/;
 function cuatroLSoloEntrar_(t, url) {
+  if (String(t || '').length > 600) return false;
   var U = String(t || '').match(/https?:\/\/\S+/gi) || [], sitio = sesSitio_(url).replace(/[^a-z0-9]/g, '');
   if (!sitio || U.length !== 1 || U[0].replace(/[.,;:!?)\]]+$/, '') !== url) return false;
   var L = String(t).split(U[0]).map(function (x) { return cuatroLLlano_(x.replace(/[^\p{L}\p{N}\s]/gu, ' ')).trim(); });
@@ -1238,7 +1239,8 @@ function cuatroHerramienta_(adm, inp) {
     if (acc === 'apagar') { if (r.cancelar && r.cancelar.length) cuatroCancelarAfuera_(adm, r.cancelar); cuatroTicProgramar_(CUATRO_L_YA_MS_); }   // el tic saca la tarjeta con lo pendiente
     return { ok: r.ok !== false, que: r.que || '', estado: cuatroLEstadoTexto_() };
   }
-  if (acc === 'listo') return cuatroListoJuan_(adm);   // «Listo, sigue» por voz o chat (cuatrooido.js, #1660)
+  /* «Listo, sigue» por voz o chat (cuatrooido.js, #1660): suelta una pantalla de Juan, así que lo dice él en este turno, no el modelo. */
+  if (acc === 'listo') return cuatroEsListo_(cuatroOidoNorm_(cuatroLTurnoJuan_())) ? cuatroListoJuan_(adm) : { ok: false, error: 'NO SE HIZO NADA: Juan no lo dijo en este mensaje. Que toque «Listo, sigue» en la app o diga «Los 4, ya está listo».' };
   if (acc !== 'estado') return { ok: false, error: 'accion: pedir, estado, encender, una_hora_mas, apagar, apagar_hora_loca o listo.' };
   return { ok: true, estado: cuatroLEstadoTexto_() };
 }

@@ -49,7 +49,7 @@ function caja(o) {
     Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10), sleep() {} },
     SpreadsheetApp: { openById: () => ({ getSheetByName: n => (n === 'SETUP' ? hoja(SETUP) : null), getSheets: () => [hoja(USR)] }) },
     RMES_HOJA_: 'hoja-mi', SHEET_ACCESOS_ID: 'hoja-usuarios', CFG: { TZ: 'America/Guatemala' }, ahora_: () => new Date('2026-11-16T18:00:00Z'),
-    fin8_: x => String(x || '').replace(/\D/g, '').slice(-8), celdaTexto_: x => String(x), DATO_HECHO_CAB_: [], hojaCrear_: () => ({ appendRow() {} }),
+    fin8_: x => String(x || '').replace(/\D/g, '').slice(-8), celdaSegura_: x => x, celdaTexto_: x => String(x), DATO_HECHO_CAB_: [], hojaCrear_: () => ({ appendRow() {} }),
     adminsOp_: () => [{ nombre: 'Juan Prueba', email: 'juan@prueba', tels: [JUAN], principal: true }], adminPorTel_: () => null, opFilas_: () => [],
     contactosTodos_: () => fichas, contactoFicha_: w => fichas.filter(f => ctx.fin8_(f.tel) === ctx.fin8_(w))[0] || null,
     contactoGuardar_: (w, x) => guardadas.push(Object.assign({ tel: w }, x)), CONTACTO_TIPOS_: { proveedor: 'Proveedor', equipo: 'Equipo', socio: 'Socio' },

@@ -39,7 +39,7 @@ function vigFilas_() {
 function vigGuardar_(v) {
   var sh = vigHoja_(), fila = v.fila || 0;
   var row = VIG_CAB_.map(function (k) { var x = v[k]; return k === 'al_pasar' || k === 'foto' ? JSON.stringify(x == null ? null : x) : x == null ? '' : x; });
-  if (fila) sh.getRange(fila, 1, 1, VIG_CAB_.length).setValues([row]); else { sh.appendRow(row); v.fila = sh.getLastRow(); }
+  if (fila) sh.getRange(fila, 1, 1, VIG_CAB_.length).setValues(celdaSegura_([row], true)); else { sh.appendRow(celdaSegura_(row)); v.fila = sh.getLastRow(); }
   vigContarActivas_();
 }
 /* Cuántas hay activas: si no hay ninguna, la pasada de cada minuto ni abre la hoja. */

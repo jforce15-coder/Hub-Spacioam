@@ -173,8 +173,8 @@ function jczFila_(e, actualizar) {
     var fila = [e.codigo, e.anfitrion, celda(e.receta), f(e.inicio), f(e.finTs || Date.now()), celda(nombres.join(', ')), e.pasos || 0, e.temps || 0, e.moments || 0];
     if (actualizar) {
       var n = sh.getLastRow(), cods = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues() : [];
-      for (var i = cods.length - 1; i >= 0; i--) if (String(cods[i][0]) === e.codigo) { sh.getRange(i + 2, 1, 1, fila.length).setValues([fila]); return; }
+      for (var i = cods.length - 1; i >= 0; i--) if (String(cods[i][0]) === e.codigo) { sh.getRange(i + 2, 1, 1, fila.length).setValues(celdaSegura_([fila], true)); return; }
     }
-    sh.appendRow(fila);
+    sh.appendRow(celdaSegura_(fila));
   } catch (x) { try { console.warn('jczFila_: ' + x); } catch (y) {} }
 }

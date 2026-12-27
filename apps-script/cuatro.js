@@ -1032,7 +1032,7 @@ function cuatroInformesEscribir_(filas) {
   if (!filas || !filas.length) return;
   var sh = hojaCrear_(CUATRO_INF_HOJA_, CUATRO_INF_CAB_);
   var v = filas.map(function (f) { return CUATRO_INF_CAB_.map(function (k) { return k === 'ts' ? new Date(f.ts).toISOString() : f[k] == null ? '' : f[k]; }); });
-  sh.getRange(sh.getLastRow() + 1, 1, v.length, CUATRO_INF_CAB_.length).setValues(v);
+  sh.getRange(sh.getLastRow() + 1, 1, v.length, CUATRO_INF_CAB_.length).setValues(celdaSegura_(v));
 }
 function cuatroInformesLeer_(n) {
   var sh = hojaCrear_(CUATRO_INF_HOJA_, CUATRO_INF_CAB_), u = sh.getLastRow(); if (u < 2) return [];

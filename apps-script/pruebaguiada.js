@@ -239,8 +239,8 @@ function pruebaLeer_(id) { id = String(id || ''); return id ? pruebaFilas_().fil
 function pruebaGuardarFila_(x) {
   var v = PRUEBA_CAB_.map(function (k) { return k === 'pasos' ? JSON.stringify(x.pasos || []) : x[k] == null ? '' : String(x[k]).slice(0, 45000); });
   var sh = pruebaHoja_();
-  if (x.fila) sh.getRange(x.fila, 1, 1, PRUEBA_CAB_.length).setValues([v]);
-  else { sh.appendRow(v); x.fila = sh.getLastRow(); }
+  if (x.fila) sh.getRange(x.fila, 1, 1, PRUEBA_CAB_.length).setValues(celdaSegura_([v], true));
+  else { sh.appendRow(celdaSegura_(v)); x.fila = sh.getLastRow(); }
   return x;
 }
 

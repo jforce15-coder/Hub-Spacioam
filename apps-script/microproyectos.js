@@ -93,8 +93,8 @@ function microGuardar_(m) {
   /* «relevo» es la última columna y aquí no se toca: esta fila pudo leerse antes de que otro cerebro anotara por dónde va. La escribe
      solo claudioRelevoEscribir_ (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
   var sinRelevo = MICRO_CAB_.indexOf('relevo');
-  if (m.fila) sh.getRange(m.fila, 1, 1, sinRelevo).setValues([v.slice(0, sinRelevo)]);
-  else { sh.appendRow(v); m.fila = sh.getLastRow(); }
+  if (m.fila) sh.getRange(m.fila, 1, 1, sinRelevo).setValues(celdaSegura_([v.slice(0, sinRelevo)], true));
+  else { sh.appendRow(celdaSegura_(v)); m.fila = sh.getLastRow(); }
   try { pcSucio_(true); } catch (e) {}   // Pendientes y Notificaciones lo ven en su próxima consulta (pendcache.js)
   /* Unido (o cerrado) es su resultado: su tema se cierra con eso (temas.js). */
   if (m.estado === MICRO_ESTADOS_.unido || m.estado === MICRO_ESTADOS_.cerrado) { try { retQuitarRef_(m.id); } catch (e) { console.error('retQuitarRef_: ' + e); } }   // su tema por retomar ya no hace falta (retomar.js, #607)

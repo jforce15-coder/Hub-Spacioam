@@ -433,7 +433,7 @@ function usoLuegoVolcar_() {
     if (!filas.length) return 0;
     var sh = hojaCrear_('IA_USO', USO_CAB_), ancho = Math.max.apply(null, filas.map(function (f) { return f.length; }));
     filas = filas.map(function (f) { while (f.length < ancho) f.push(''); return f; }).sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
-    sh.getRange(sh.getLastRow() + 1, 1, filas.length, ancho).setValues(filas);
+    sh.getRange(sh.getLastRow() + 1, 1, filas.length, ancho).setValues(celdaSegura_(filas));
     return filas.length;
   } finally { c.remove('usoq_volcando'); }
 }

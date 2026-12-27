@@ -128,7 +128,7 @@ function recepcionEnviar_(code, soloA) {
         { type: 'body', parameters: vars.map(function (v) { return { type: 'text', text: String(v == null || v === '' ? '—' : v).slice(0, 200) }; }) }
       ] } }) });
     var ok = r.getResponseCode() < 300;
-    try { hojaWA_().appendRow([new Date().toISOString(), n, 'Recepción', 'out', 'Registro de ingreso · ' + (m.propiedad || '') + ' · ' + code + (ok ? '' : ' · NO SE ENVIÓ'), '', 'wa:' + n, 'document', 'recepcion', '']); } catch (e) {}
+    try { hojaWA_().appendRow(celdaSegura_([new Date().toISOString(), n, 'Recepción', 'out', 'Registro de ingreso · ' + (m.propiedad || '') + ' · ' + code + (ok ? '' : ' · NO SE ENVIÓ'), '', 'wa:' + n, 'document', 'recepcion', ''])); } catch (e) {}
     return { n: n, ok: ok, err: ok ? '' : r.getContentText().slice(0, 200) };
   });
   if (!soloA) recepcionRecordar_(nums, m.propiedad);
@@ -141,7 +141,7 @@ function recepcionLog_(code, r) {
     var ss = ssAlma_(), sh = ss.getSheetByName('ALMA_RECEPCION');
     if (!sh) { sh = ss.insertSheet('ALMA_RECEPCION'); sh.appendRow(['fecha', 'codigo', 'resultado', 'enviados', 'plantilla', 'detalle']); }
     /* «2 de 2» solo, Sheets lo guardaba como fecha (2-feb): con «enviados» queda como texto. */
-    sh.appendRow([new Date().toISOString(), code, r && r.ok ? 'OK' : 'ERROR', r && r.enviados != null ? r.enviados + ' de ' + r.total + ' enviados' : '', (r && r.plantilla) || '', String((r && r.error) || '').slice(0, 400)]);
+    sh.appendRow(celdaSegura_([new Date().toISOString(), code, r && r.ok ? 'OK' : 'ERROR', r && r.enviados != null ? r.enviados + ' de ' + r.total + ' enviados' : '', (r && r.plantilla) || '', String((r && r.error) || '').slice(0, 400)]));
     if (sh.getLastRow() > 3000) sh.deleteRows(2, 500);   // solo se leen las últimas 10: lo viejo sobra
   } catch (e) { console.error('recepcionLog_: ' + e); }
 }
@@ -179,7 +179,7 @@ function recepcionDe_(wa) {
 function recepcionEntrante_(wa, nombre, texto, ts, media, msgId, rec) {
   var conv = 'wa:' + wa, edificio = (rec && rec.prop) || '';
   try { waCaidoQuitar_(wa); } catch (e) {}   // escribió: ese WhatsApp existe (entrega.js)
-  hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_(String(texto).slice(0, 4000)), msgId, conv, 'text', 'recepcion', (media || []).join(' ')]);
+  hojaWA_().appendRow(celdaSegura_([ts, wa, nombre, 'in', celdaTexto_(String(texto).slice(0, 4000)), msgId, conv, 'text', 'recepcion', (media || []).join(' ')]));
   inboxUpsert_(conv, { huesped: nombre || ('Recepción ' + edificio).trim(), propiedad: 'Recepción' + (edificio ? ' · ' + edificio : ''), tipo: 'recepcion', canal: 'whatsapp', wa: wa,
     ultimo_canal: 'whatsapp', ultimo_texto: String(texto).slice(0, 300), ultimo_de: 'guest', ultimo_ts: ts, ultimo_guest_ts: ts });
   try { pushNuevo_(conv, 'Recepción' + (edificio ? ' · ' + edificio : ''), 'WhatsApp de ALMA', texto, { origen: 'recepcion' }); } catch (e) {}
@@ -191,7 +191,7 @@ function recepcionEntrante_(wa, nombre, texto, ts, media, msgId, rec) {
     : 'Hola, gracias por escribir. Este número es solo para enviarles los registros de ingreso y no lo atendemos como chat. Para que todo el equipo lo vea, por favor escríbannos en el grupo de Spacio AM o directamente a Juan o Gabriel. ¡Gracias!';
   waEnviar_(wa, msg);
   vSet_(k, String(Date.now()));
-  try { hojaWA_().appendRow([new Date().toISOString(), wa, 'ALMA', 'out', msg, '', conv, 'text', 'recepcion', '']); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([new Date().toISOString(), wa, 'ALMA', 'out', msg, '', conv, 'text', 'recepcion', ''])); } catch (e) {}
   try { inboxUpsert_(conv, { ultimo_texto: msg.slice(0, 300), ultimo_de: 'host', ultimo_ts: new Date().toISOString(), ultimo_host_ts: new Date().toISOString(), ultimo_canal: 'whatsapp' }); } catch (e) {}
 }
 

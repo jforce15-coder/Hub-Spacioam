@@ -20,7 +20,7 @@ function servidor() {
   const filas = [['cab']], T = { ia: () => '', chat: [], micros: [], iaVeces: 0, chatDice: { ok: true, alma: { texto: 'Listo, quedó pedido.' }, claude: { ok: true, id: 'pc1', micro: 'pj1' } }, candado: true, voces: 0 };
   const sin = (v) => (typeof v === 'string' && v[0] === "'" ? v.slice(1) : v);
   const sh = { getLastRow: () => filas.length, getRange: (f, c, n, m) => ({ getValues: () => filas.slice(f - 1, f - 1 + n).map((r) => r.slice(c - 1, c - 1 + m)), setValues: (v) => v.forEach((r, i) => { filas[f - 1 + i] = r.map(sin); }) }) };
-  const g = { console: { error() {}, log() {} }, CFG: { MODELO_CLASIFICADOR: 'x' }, MICRO_ESTADOS_: { unido: 'unido' }, hojaCrear_: () => sh, candadoTomar_: () => (T.candado ? () => {} : null), esAdminOp_: (a) => !/^externo/.test(a.email),
+  const g = { console: { error() {}, log() {} }, CFG: { MODELO_CLASIFICADOR: 'x' }, MICRO_ESTADOS_: { unido: 'unido' }, celdaSegura_: x => x, hojaCrear_: () => sh, candadoTomar_: () => (T.candado ? () => {} : null), esAdminOp_: (a) => !/^externo/.test(a.email),
     chatSesAdm_: (s) => (s && s.email ? { email: s.email } : null), chatPrincipal_: () => ({ email: 'a@x' }), regLista_: () => [{ ruta: { proyecto: 'Alma App', subproyecto: 'Clubs' } }],
     claude_: (...a) => { T.iaVeces++; T.enHoja = filas.length; return T.ia(...a); }, chatEnviar_: (s, b) => { T.chat.push(b.texto); return T.chatDice; }, microFilasTodas_: () => T.micros,
     transcribirDiag_: (b, o) => { T.voces++; T.sinEleven = o.sinEleven; return { texto: T.voz || '', intentos: T.intentos || [] }; }, Utilities: { newBlob: () => ({}), base64Decode: () => [] } };

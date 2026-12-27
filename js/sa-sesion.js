@@ -49,10 +49,11 @@
     try { localStorage.removeItem(KEY); } catch (e) {}
     borrarCopias();
   }
-  /* Las copias de la última vez de TODAS las apps (sa_foto:<app>:…, js/sa-copia.js) se van con la sesión: la única función
-     de cierre, la misma para el Hub y la app de Alma (cerrar en una borra también la otra). */
+  /* Las copias de la última vez de TODAS las apps (sa_foto:<app>:…, js/sa-copia.js) y la de Hoy y la bandeja del Hub (IndexedDB
+     «sa_hub»), y las conversaciones, reviews y borradores del Hub (una por correo) se van con la sesión: la única función de cierre, la misma para el Hub y la app de Alma (cerrar en una borra también la otra). */
   function borrarCopias() {
-    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('sa_foto:') === 0) localStorage.removeItem(k); }); } catch (e) {}
+    try { Object.keys(localStorage).forEach(function (k) { if (/^(sa_foto:|(sa_alma_hilos|sa_rv2|sa_borradores|sa_alma_cache|sa_hoy_v1)(:|$))/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+    try { w.indexedDB.deleteDatabase('sa_hub'); } catch (e) {}
   }
   /* Sesión única: comprueba la sesión firmada con el login y devuelve el perfil vigente (o null).
      Cada app la llama al arrancar, antes de mostrar su pantalla de login. Resultado en memoria 5 min. */

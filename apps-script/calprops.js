@@ -171,7 +171,7 @@ function calpApi_(ses) {
 function calpVisto_(ses, propiedad, por) {
   var n = s_(propiedad).trim(); if (!n) return { ok: false, error: 'propiedad' };
   var shR = hojaCrear_('ALMA_CAL_RECIENTES', CALP_CAB_);
-  shR.appendRow([new Date().toISOString(), ses && ses.email ? String(ses.email) : 'equipo', celdaTexto_(n.slice(0, 120)), s_(por || 'visto').slice(0, 20)]);
+  shR.appendRow(celdaSegura_([new Date().toISOString(), ses && ses.email ? String(ses.email) : 'equipo', celdaTexto_(n.slice(0, 120)), s_(por || 'visto').slice(0, 20)]));
   if (shR.getLastRow() > 2500) shR.deleteRows(2, 500);   // calpRecientes_ lee las últimas 1500: lo viejo sobra
   return { ok: true };
 }

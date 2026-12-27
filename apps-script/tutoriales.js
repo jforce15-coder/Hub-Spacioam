@@ -15,7 +15,7 @@ function tutHoja_() {
   var ss = ssAlma_(), sh = ss.getSheetByName(TUT_TAB_);
   if (!sh) {
     sh = ss.insertSheet(TUT_TAB_);
-    sh.getRange(1, 1, 1, TUT_COLS_.length).setValues([TUT_COLS_]).setFontWeight('bold');
+    sh.getRange(1, 1, 1, TUT_COLS_.length).setValues(celdaSegura_([TUT_COLS_])).setFontWeight('bold');
     sh.setFrozenRows(1);
   }
   return sh;
@@ -55,8 +55,8 @@ function tutorialApi_(b) {
     if (!yaVisto && (r[5] >= TUT_VISTO_ || evento === 'fin')) { r[6] = true; r[10] = ahora; if (evento === 'fin') r[5] = 100; }
     if (evento === 'mas_tarde') r[7] = (Number(r[7]) || 0) + 1;
     r[9] = ahora; r[11] = app || r[11];
-    if (i >= 0) sh.getRange(i + 2, 1, 1, TUT_COLS_.length).setValues([r]);
-    else sh.appendRow(r);
+    if (i >= 0) sh.getRange(i + 2, 1, 1, TUT_COLS_.length).setValues(celdaSegura_([r], true));
+    else sh.appendRow(celdaSegura_(r));
     return { ok: true, v: r[6] === true ? 1 : 0, m: r[5] };
   } finally { soltar(); }
 }

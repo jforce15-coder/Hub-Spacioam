@@ -32,7 +32,7 @@ function caja(props) {
     precioIA_: m => m === 'modelo-mediano' ? [3, 15] : [1, 5],
     Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
-    conCandado_: fn => fn(),
+    celdaSegura_: x => x, conCandado_: fn => fn(),
     hojaCrear_: (n, cab) => { const f = hojas[n] = hojas[n] || [cab]; return { getLastRow: () => f.length, getRange: (r, c, nr) => ({ setValues: v => { v.forEach((x, i) => { f[r - 1 + i] = x; }); }, getValues: () => f.slice(r - 1, r - 1 + nr) }) }; },
     adminPorEmail_: e => e === 'principal@ejemplo.test' ? { email: e, nombre: 'Principal', principal: true } : { email: e, nombre: 'Otro', principal: false },
     esAdminPrincipal_: a => !!(a && a.principal), vozWebAdmin_: () => null,

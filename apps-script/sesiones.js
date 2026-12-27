@@ -860,7 +860,7 @@ function sesBitacora_(filas) {
     var sh = hojaCrear_(SES_HOJA_, SES_CAB_);
     for (var cc = sh.getLastColumn() + 1; cc <= SES_CAB_.length; cc++) sh.getRange(1, cc).setValue(SES_CAB_[cc - 1]);   // hojaCrear_ no agrega columnas a una hoja que ya existe
     var v = filas.map(function (f) { return SES_CAB_.map(function (k) { return k === 'ts' ? new Date(f.ts).toISOString() : f[k] == null ? '' : f[k]; }); });
-    sh.getRange(sh.getLastRow() + 1, 1, v.length, SES_CAB_.length).setValues(v);
+    sh.getRange(sh.getLastRow() + 1, 1, v.length, SES_CAB_.length).setValues(celdaSegura_(v));
   } catch (e) { console.error('sesBitacora_: ' + e); }
 }
 /* ¿Algún agente de Los 4 trabaja o duerme? (sin el candado: solo lee) */

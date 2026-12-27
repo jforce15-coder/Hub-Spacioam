@@ -57,7 +57,7 @@ function caja(o) {
     decisionContexto_: x => x.pasaba && x.problema && x.necesito && x.opciones.length > 1 && x.opciones.indexOf(x.recomendada.texto) >= 0 && x.recomendada.porque,
     esAdminPrincipal_: a => !!(a && a.principal)
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'reportemes.js'), 'utf8'), ctx, { filename: 'reportemes.js' });
   ctx.rmesFilas_ = () => ['2026-08', '2026-09', '2026-10', '2026-11'].map((mes, i) => ({ prop: i ? 'Z15 - Bonadiez - 1001' : 'Otra - 0001', mes, bruto: [9999, 2000, 2400, 2600][i], noches: 10, adr: 100, ocupAj: 0.5 }))
     .concat([{ prop: 'Z15 - Bonadiez - 1001', mes: '2026-06', bruto: 50, noches: 1, adr: 50, ocupAj: 0.1 }]);

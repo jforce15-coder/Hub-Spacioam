@@ -31,7 +31,7 @@ function progCrear_(adm, o) {
   if (d.getTime() > Date.now() + 60 * 86400000) return { error: 'Solo programo hasta 60 días adelante.' };
   var tel = normTel_(o.tel); if (!tel) return { error: 'Falta el número de WhatsApp de ' + (o.persona || 'esa persona') + '.' };
   var id = 'pg' + Date.now(), tema = ''; try { if (typeof temaActualId_ === 'function') tema = temaActualId_(adm) || ''; } catch (e) { console.error('progCrear_ tema: ' + e); }
-  hojaWaProg_().appendRow([id, new Date().toISOString(), (adm && adm.email) || '', o.persona || '', tel, String(o.texto).slice(0, 3500), d.toISOString(), zona, o.tipo === 'personal' ? 'personal' : 'equipo', 'pendiente', '', '', tema]);
+  hojaWaProg_().appendRow(celdaSegura_([id, new Date().toISOString(), (adm && adm.email) || '', o.persona || '', tel, String(o.texto).slice(0, 3500), d.toISOString(), zona, o.tipo === 'personal' ? 'personal' : 'equipo', 'pendiente', '', '', tema]));
   progProximo_();
   return { ok: true, id: id, para: o.persona || '+' + tel, cuando: Utilities.formatDate(d, zona, "EEEE d 'de' MMMM, HH:mm") + ' (' + (zona === CFG.TZ ? 'hora de Guatemala' : zona) + ')',
     en_espana: Utilities.formatDate(d, 'Europe/Madrid', 'd MMM HH:mm') + ' hora de España' };
@@ -76,7 +76,7 @@ function progProcesar_() {
           : waEnviarAlguien_(String(r[4]), String(r[5]), { nombre: String(r[3]), de: (adm && adm.nombre) || 'Spacio AM' });
       } catch (e) { res = { ok: false, error: String(e) }; }
       var txt = res.ok ? (res.modo === 'plantilla' ? 'enviado · primer contacto (el mensaje sale cuando responda)' : 'enviado') : ('error · ' + (res.error || ''));
-      sh.getRange(i + 2, 10, 1, 3).setValues([[res.ok ? 'enviado' : 'error', txt.slice(0, 400), new Date().toISOString()]]);
+      sh.getRange(i + 2, 10, 1, 3).setValues(celdaSegura_([[res.ok ? 'enviado' : 'error', txt.slice(0, 400), new Date().toISOString()]]));
       var quien = r[3] || ('+' + r[4]);
       if (adm) {
         var aviso = res.ok ? 'Mensaje programado enviado a ' + quien + (res.modo === 'plantilla' ? ' (no había escrito en 24 h: le llegó el primer contacto y el mensaje sale cuando responda).' : '.') : 'No pude enviar el mensaje programado a ' + quien + ': ' + (res.error || 'error') ;

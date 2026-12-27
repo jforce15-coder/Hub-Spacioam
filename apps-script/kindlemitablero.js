@@ -131,9 +131,9 @@ function kmtHojaArmar_(hojaId, correo, correoViejo, bloques, nombre, idioma) {
   var datos = ss.getSheetByName(KMT_HOJA_DATOS_), blo = ss.getSheetByName(KMT_HOJA_BLOQUES_);
   if (!datos) { datos = nueva && ss.getSheets().length ? ss.getSheets()[0].setName(KMT_HOJA_DATOS_) : ss.insertSheet(KMT_HOJA_DATOS_); }
   if (!blo) blo = ss.insertSheet(KMT_HOJA_BLOQUES_);
-  if (datos.getLastRow() < 1) { datos.getRange(1, 1, 1, 4).setValues([[kiT_(i, 'fecha'), kiT_(i, 'bloque'), kiT_(i, 'valor'), kiT_(i, 'nota')]]); datos.setFrozenRows(1); }
+  if (datos.getLastRow() < 1) { datos.getRange(1, 1, 1, 4).setValues(celdaSegura_([[kiT_(i, 'fecha'), kiT_(i, 'bloque'), kiT_(i, 'valor'), kiT_(i, 'nota')]])); datos.setFrozenRows(1); }
   var filas = [['id', kiT_(i, 'título'), kiT_(i, 'tipo'), kiT_(i, 'unidad'), kiT_(i, 'meta'), kiT_(i, 'orden'), kiT_(i, 'cómo se mide')]].concat(bloques.map(function (b) { return [b.id, b.titulo, b.tipo, b.unidad || '', b.meta == null ? '' : b.meta, b.orden, b.como || '']; }));
-  blo.clear(); blo.getRange(1, 1, filas.length, 7).setValues(filas); blo.setFrozenRows(1);
+  blo.clear(); blo.getRange(1, 1, filas.length, 7).setValues(celdaSegura_(filas)); blo.setFrozenRows(1);
   try {   // «Bloques» solo la cambia el Hub (la cuenta dueña); lo que diga ahí igual no manda: manda lo guardado en el Hub
     var pr = blo.protect().setDescription(kiT_(i, 'Solo el Hub cambia los bloques de Mi tablero'));
     pr.removeEditors(pr.getEditors()); if (pr.canDomainEdit()) pr.setDomainEdit(false);
@@ -636,7 +636,7 @@ function kmtNotaTexto_(f) {
 function kmtDatosAgregar_(hojaId, filas) {
   var ss = SpreadsheetApp.openById(hojaId), sh = ss.getSheetByName(KMT_HOJA_DATOS_);
   if (!sh) { sh = ss.insertSheet(KMT_HOJA_DATOS_); sh.getRange(1, 1, 1, 4).setValues([['fecha', 'bloque', 'valor', 'nota']]); sh.setFrozenRows(1); }
-  sh.getRange(sh.getLastRow() + 1, 1, filas.length, 4).setValues(filas);
+  sh.getRange(sh.getLastRow() + 1, 1, filas.length, 4).setValues(celdaSegura_(filas));
 }
 /* Los ids de notas ya pasadas a «Datos» (las últimas KMT_NOTAS_VISTAS_): si Drive no deja moverla, no se cuenta dos veces. */
 function kmtNotasVistas_(pid) { var l = null; try { l = JSON.parse(kmtProps_().getProperty('KINDLE_MI_TABLERO_NOTAS_' + pid) || 'null'); } catch (e) { l = null; } return Array.isArray(l) ? l.filter(function (x) { return typeof x === 'string'; }) : []; }

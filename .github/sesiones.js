@@ -31,7 +31,7 @@ function caja() {
     precioIA_: () => [1, 5], costoIA_: () => 0.001, Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] == null ? null : cache[k], put: (k, v) => { cache[k] = String(v); } }) },
-    conCandado_: fn => fn(),
+    celdaSegura_: x => x, conCandado_: fn => fn(),
     hojaCrear_: (n, cab) => { const f = hojas[n] = hojas[n] || [cab]; return { getLastRow: () => f.length, getLastColumn: () => f[0].length, getRange: (r, c, nr) => ({ setValue: v => { f[r - 1][c - 1] = v; }, setValues: v => { v.forEach((y, i) => { f[r - 1 + i] = y; }); }, getValues: () => f.slice(r - 1, r - 1 + nr) }) }; },
     adminPorEmail_: () => PRINCIPAL, esAdminPrincipal_: a => !!(a && a.principal), vozWebAdmin_: () => null, agPrincipal_: () => PRINCIPAL,
     ScriptApp: { getProjectTriggers: () => [], deleteTrigger: () => {}, newTrigger: fn => ({ timeBased: () => ({ after: ms => ({ create: () => { x.disparadores.push({ fn, ms }); } }) }) }) },

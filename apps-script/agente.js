@@ -1809,9 +1809,9 @@ function encargoCrear_(adm, persona, tel, objetivo) {
   /* Si ya hay uno abierto del mismo administrador con la misma persona, se actualiza (seguimiento), no se duplica. */
   var ya = encargoAbierto_(tel);
   if (typeof vrEncOlvidar_ === 'function') vrEncOlvidar_(adm);   // la copia de los encargos en voz (vozlocaltope.js, parte 4)
-  if (ya && String(ya.solicitante) === String(adm.email)) { hojaEnc_().getRange(ya.fila, 7).setValue((ya.objetivo + ' || SEGUIMIENTO ' + horaParaAlma_(new Date()) + ': ' + objetivo).slice(-2000)); return ya.id; }
+  if (ya && String(ya.solicitante) === String(adm.email)) { hojaEnc_().getRange(ya.fila, 7).setValue(celdaSegura_((ya.objetivo + ' || SEGUIMIENTO ' + horaParaAlma_(new Date()) + ': ' + objetivo).slice(-2000))); return ya.id; }
   var id = 'en' + Date.now();
-  hojaEnc_().appendRow([id, new Date().toISOString(), adm.email, adm.tels[0] || '', persona, tel, objetivo.slice(0, 2000), 'abierto', '', '', encargoTema_(adm, persona, tel, objetivo)]);
+  hojaEnc_().appendRow(celdaSegura_([id, new Date().toISOString(), adm.email, adm.tels[0] || '', persona, tel, objetivo.slice(0, 2000), 'abierto', '', '', encargoTema_(adm, persona, tel, objetivo)]));
   return id;
 }
 function encargoAbierto_(tel) {
@@ -1837,7 +1837,7 @@ function encargoCerrarConLlamada_(tel, d, resumen) {
     'OBJETIVO DEL ENCARGO: ' + e.objetivo + '\n\nTRANSCRIPCIÓN:\n' + lineas, 0.2) || resumen || '').trim();
   if (!res) return;
   var sh = hojaEnc_();
-  sh.getRange(e.fila, 8, 1, 3).setValues([['cumplido', res.slice(0, 4000), new Date().toISOString()]]);
+  sh.getRange(e.fila, 8, 1, 3).setValues(celdaSegura_([['cumplido', res.slice(0, 4000), new Date().toISOString()]]));
   var adm = adminPorEmail_(e.solicitante);
   var texto = 'Resumen de mi llamada con ' + e.persona + ':\n\n' + res;
   if (adm) { try { opGuardar_(adm, 'alma', 'llamada', texto, [{ tipo: 'encargo', resumen: 'Encargo cumplido · ' + e.persona }], { tema: e.tema }); } catch (x) {} }
@@ -1853,7 +1853,7 @@ function encargoCerrarConLlamada_(tel, d, resumen) {
    con ella hasta cumplir el objetivo (como en los encargos personales) y, al terminar: cierra el encargo, le manda el
    resumen a quien lo pidió y hace en su nombre lo que dejó pedido para después (tarea, reporte, asignación…). */
 function encargoEntrante_(wa, nombre, texto, ts, media, msgId, e) {
-  try { hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_(String(texto).slice(0, 4000)), msgId, 'wa:' + wa, 'text', 'encargo', (media || []).join(' ')]); } catch (x) {}
+  try { hojaWA_().appendRow(celdaSegura_([ts, wa, nombre, 'in', celdaTexto_(String(texto).slice(0, 4000)), msgId, 'wa:' + wa, 'text', 'encargo', (media || []).join(' ')])); } catch (x) {}
   var adm = adminPorEmail_(e.solicitante) || {}, quien = e.persona || nombre || ('+' + wa), de = adm.nombre || 'el equipo';
   try { inboxUpsert_('wa:' + wa, { huesped: quien, propiedad: 'WhatsApp · Encargo de ' + de, tipo: 'interno', canal: 'whatsapp', wa: wa, ultimo_canal: 'whatsapp', ultimo_texto: String(texto).slice(0, 300), ultimo_de: 'guest', ultimo_ts: ts, ultimo_guest_ts: ts }); } catch (x) {}
   /* «Cuando responda: …» (escribir_a_equipo) o, en un encargo de conversación (encargar_conversacion), lo que quede del objetivo después de hablar. */
@@ -1901,7 +1901,7 @@ function encargoEntrante_(wa, nombre, texto, ts, media, msgId, e) {
   var res = String(out.resumen || '').trim() || '(sin resumen)';
   /* Se cierran todos los encargos abiertos con esta persona del mismo administrador (los seguimientos repetidos). */
   try { var shE = hojaEnc_(), vE = shE.getRange(2, 1, shE.getLastRow() - 1, ENC_CAB_.length).getValues(), hoyE = new Date().toISOString();
-    vE.forEach(function (r, i) { if (fin8_(r[5]) === fin8_(wa) && r[7] === 'abierto' && String(r[2]) === String(e.solicitante)) shE.getRange(i + 2, 8, 1, 3).setValues([['cumplido', res.slice(0, 4000), hoyE]]); }); } catch (x) {}
+    vE.forEach(function (r, i) { if (fin8_(r[5]) === fin8_(wa) && r[7] === 'abierto' && String(r[2]) === String(e.solicitante)) shE.getRange(i + 2, 8, 1, 3).setValues(celdaSegura_([['cumplido', res.slice(0, 4000), hoyE]])); }); } catch (x) {}
   if (!despues) encargoTemaCerrar_(e.tema, quien + ': ' + res.slice(0, 300));   // con lo que reunió: su resultado
   avisar('Listo, hablé con ' + quien + '. Esto es lo que reuní:\n\n' + res + (String(out.para_admin || '').trim() ? '\n\nNecesito que decidas: ' + String(out.para_admin).trim() : '') + (despues ? '\n\nAhora hago lo que me pediste para después y te confirmo.' : ''), 'Encargo cumplido · ' + quien);
   /* Lo que pidió para cuando respondiera: lo hace la secretaria en su nombre (en segundo plano) y le confirma por WhatsApp. */
@@ -1961,7 +1961,7 @@ function encargoCerrar_(id, resultado, quien) {
   var sh = hojaEnc_(), n = sh.getLastRow(); if (n < 2) return { error: 'no hay encargos' };
   var v = sh.getRange(2, 1, n - 1, ENC_CAB_.length).getValues();
   for (var i = 0; i < v.length; i++) if (String(v[i][0]) === id) {
-    sh.getRange(i + 2, 8, 1, 3).setValues([['cumplido', String(resultado).slice(0, 2000), new Date().toISOString()]]);
+    sh.getRange(i + 2, 8, 1, 3).setValues(celdaSegura_([['cumplido', String(resultado).slice(0, 2000), new Date().toISOString()]]));
     encargoTemaCerrar_(String(v[i][10] || ''), resultado);
     var adm = adminPorEmail_(String(v[i][2])), txt = 'Encargo cumplido (' + v[i][4] + '): ' + resultado;
     if (adm && (!quien || adm.email !== quien.email)) { try { opGuardar_(adm, 'alma', 'whatsapp', txt, [{ tipo: 'encargo', nombre: String(v[i][4] || ''), resumen: 'Encargo cumplido · ' + v[i][4] }], v[i][10] ? { tema: String(v[i][10]) } : null); } catch (e) {} if (pendAvisar_(adm, txt, { origen: 'encargo', pedido: 'Encargo: ' + v[i][4] })) return { ok: true, persona: String(v[i][4] || '') }; var dest = normTel_(v[i][3]) || adm.tels[0]; if (dest) { try { waEnviar_(dest, txt); } catch (e) {} } }
@@ -2060,6 +2060,6 @@ function correoSimple_(para, asunto, texto) {
   var o = { name: 'Alma' }, yo = Session.getEffectiveUser().getEmail(), desde = yo, estado = 'enviado';
   try { if (yo !== CFG.EMAIL_DESDE && GmailApp.getAliases().indexOf(CFG.EMAIL_DESDE) !== -1) { o.from = CFG.EMAIL_DESDE; desde = CFG.EMAIL_DESDE; } } catch (e) {}
   try { GmailApp.sendEmail(para, asunto, texto, o); } catch (e) { estado = 'error: ' + String(e).slice(0, 200); console.error('correoSimple_: ' + e); }
-  try { hojaCrear_('ALMA_CORREOS', ['fecha', 'tipo', 'para', 'desde', 'asunto', 'propiedad', 'codigo', 'estado', 'texto', 'html']).appendRow([new Date().toISOString(), 'pedido de Juan', para, desde, asunto, '', '', estado, texto.slice(0, 4000), '']); } catch (e) {}
+  try { hojaCrear_('ALMA_CORREOS', ['fecha', 'tipo', 'para', 'desde', 'asunto', 'propiedad', 'codigo', 'estado', 'texto', 'html']).appendRow(celdaSegura_([new Date().toISOString(), 'pedido de Juan', para, desde, asunto, '', '', estado, texto.slice(0, 4000), ''])); } catch (e) {}
   return estado === 'enviado' ? { ok: true, enviado_a: para, desde: desde } : { error: 'No salió el correo: ' + estado };
 }

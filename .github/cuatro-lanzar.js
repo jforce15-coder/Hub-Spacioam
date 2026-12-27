@@ -36,7 +36,7 @@ function caja(props) {
     costoIA_: (m, u) => ((Number(u.input_tokens) || 0) * PRECIO[m][0] + (Number(u.output_tokens) || 0) * PRECIO[m][1]) / 1e6,
     Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
-    conCandado_: (fn, op) => fn(),
+    celdaSegura_: x => x, conCandado_: (fn, op) => fn(),
     hojaCrear_: (n, cab) => { const f = hojas[n] = hojas[n] || [cab]; return { getLastRow: () => f.length, getRange: (r, c, nr) => ({ setValues: v => { v.forEach((y, i) => { f[r - 1 + i] = y; }); }, getValues: () => f.slice(r - 1, r - 1 + nr) }) }; },
     adminPorEmail_: e => e === PRINCIPAL.email ? PRINCIPAL : OTRO,
     esAdminPrincipal_: a => !!(a && a.principal), vozWebAdmin_: () => null,

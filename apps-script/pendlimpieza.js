@@ -128,7 +128,7 @@ function pendMasNuevas_(filas) {
 function pendCerrarCon_(x, estado, motivo) {
   var sh = hojaPend_();
   sh.getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue(estado);
-  sh.getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(String(motivo || '').slice(0, 200));
+  sh.getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(celdaSegura_(String(motivo || '').slice(0, 200)));
   x.estado = estado;
   if (x.tipo !== 'atencion') return;
   if (x.ret_id) { try { retCambiar_(adminPorEmail_(x.email), function (l) { for (var i = l.length - 1; i >= 0; i--) if (String(l[i].id) === String(x.ret_id)) l.splice(i, 1); }); } catch (e) {} }

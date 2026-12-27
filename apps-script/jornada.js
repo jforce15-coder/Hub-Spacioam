@@ -513,7 +513,7 @@ function jornadaMedidaEscribir_(filas) {
   filas.forEach(function (r) {
     var fila = [r.dia, r.admin, r.interacciones, r.con_otra_antes, r.dentro_60, r.mas_60_mismo_dia, r.con_conversacion_del_dia, r.con_otros, r.saludo_generico, r.urgencia, JSON.stringify(r.canales), ahora];
     var en = idx[r.dia + '|' + r.admin];
-    if (en) sh.getRange(en, 1, 1, fila.length).setValues([fila]); else { sh.appendRow(fila); idx[r.dia + '|' + r.admin] = sh.getLastRow(); }
+    if (en) sh.getRange(en, 1, 1, fila.length).setValues(celdaSegura_([fila], true)); else { sh.appendRow(celdaSegura_(fila)); idx[r.dia + '|' + r.admin] = sh.getLastRow(); }
   });
   return filas.length;
 }

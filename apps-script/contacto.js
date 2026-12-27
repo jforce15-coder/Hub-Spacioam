@@ -178,7 +178,7 @@ function waRetomarFallido_(wa, idMsg) {
 /* id: el de Meta, para que una respuesta que lo CITE se asocie a este mensaje (waCitado_ busca por id; antes iba vacío). */
 function contactoRegistrar_(wa, nombre, texto, ts, id) {
   var t = ts || new Date().toISOString();
-  try { hojaWA_().appendRow([t, wa, nombre || '', 'out', String(texto).slice(0, 4000), id || '', 'wa:' + wa, 'text', 'alma', '']); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([t, wa, nombre || '', 'out', String(texto).slice(0, 4000), id || '', 'wa:' + wa, 'text', 'alma', ''])); } catch (e) {}
   try { contactoBandeja_(wa, nombre, texto, t); } catch (e) { console.error('contactoBandeja_: ' + e); }
 }
 
@@ -353,7 +353,7 @@ function personalAvisar_(rel, texto, resumen) {
      inventar ni decidir nada; si pregunta algo que solo Juan sabe, se lo pasa. Al terminar, le manda el resumen.
    · Sin objetivo (o ya cumplido): lo que escriba se le reenvía a Juan tal cual. */
 function personalEntrante_(wa, nombre, texto, ts, media, msgId, rel) {
-  try { hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_(String(texto).slice(0, 4000)), msgId, 'wa:' + wa, 'text', 'personal', (media || []).join(' ')]); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([ts, wa, nombre, 'in', celdaTexto_(String(texto).slice(0, 4000)), msgId, 'wa:' + wa, 'text', 'personal', (media || []).join(' ')])); } catch (e) {}
   personalNotar_(wa, 'ella', texto);
   var quien = rel.nombre || nombre || ('+' + wa), de = rel.de || 'Juan';
   if (esRespuestaAutomatica_(texto)) return;   // «Gracias por contactarnos · horarios de atención…»: no se le reenvía a Juan
@@ -437,7 +437,7 @@ function contactoCancelar_(tel) {
   var p = PropertiesService.getScriptProperties(), pend = {}; try { pend = JSON.parse(p.getProperty('WA_PEND') || '{}'); } catch (e) {}
   var habia = (pend[k] || []).length; delete pend[k]; p.setProperty('WA_PEND', JSON.stringify(pend));
   var cerrados = 0, sh = hojaEnc_(), n = sh.getLastRow();
-  if (n >= 2) sh.getRange(2, 1, n - 1, ENC_CAB_.length).getValues().forEach(function (r, i) { if (fin8_(r[5]) === k && r[7] === 'abierto') { sh.getRange(i + 2, 8, 1, 3).setValues([['cancelado', 'Enviado por error: cancelado por el administrador.', new Date().toISOString()]]); cerrados++; } });
+  if (n >= 2) sh.getRange(2, 1, n - 1, ENC_CAB_.length).getValues().forEach(function (r, i) { if (fin8_(r[5]) === k && r[7] === 'abierto') { sh.getRange(i + 2, 8, 1, 3).setValues(celdaSegura_([['cancelado', 'Enviado por error: cancelado por el administrador.', new Date().toISOString()]])); cerrados++; } });
   return { ok: true, mensajes_borrados: habia, encargos_cerrados: cerrados };
 }
 function contactoReenviar_(tel, nombre, texto, plantilla) {

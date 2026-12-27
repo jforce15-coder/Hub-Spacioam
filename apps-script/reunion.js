@@ -36,8 +36,8 @@ function reuFilas_() {
 }
 function reuBuscar_(id) { id = reuId_(id); if (!id) return null; return reuFilas_().filter(function (r) { return String(r.id) === id; })[0] || null; }
 function reuEscribir_(r) {
-  reuHoja_().getRange(r.fila, 1, 1, REU_CAB_.length).setValues([[r.id, r.sala, r.creada, r.actualizada, r.email, r.llave, r.estado,
-    JSON.stringify(r.participantes || []).slice(0, 4000), JSON.stringify(r.grabacion || {}).slice(0, 20000), r.eventos || 0]]);
+  reuHoja_().getRange(r.fila, 1, 1, REU_CAB_.length).setValues(celdaSegura_([[r.id, r.sala, r.creada, r.actualizada, r.email, r.llave, r.estado,
+    JSON.stringify(r.participantes || []).slice(0, 4000), JSON.stringify(r.grabacion || {}).slice(0, 20000), r.eventos || 0]], true));
 }
 /* Quién puede escribir en una reunión: el principal con su sesión, o quien trae la llave de ESA reunión. hubApi_ deja pasar
    sin sesión con la llave pública del cliente: por eso sin sesión de principal, la llave de la reunión es obligatoria. */
@@ -63,7 +63,7 @@ function reunionAbrirApi_(ses, b) {
     if (r) { r.llave = reuHash_(llave); r.actualizada = ahora; reuEscribir_(r); }
     else {
       var id = 'reu-' + Utilities.formatDate(new Date(), 'Etc/UTC', 'yyMMdd') + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toLowerCase();
-      var sh = reuHoja_(); sh.appendRow([id, sala, ahora, ahora, String(adm.email || ''), reuHash_(llave), 'abierta', '[]', '{}', 0]);
+      var sh = reuHoja_(); sh.appendRow(celdaSegura_([id, sala, ahora, ahora, String(adm.email || ''), reuHash_(llave), 'abierta', '[]', '{}', 0]));
       r = { id: id };
     }
     return { ok: true, id: String(r.id), llave: llave };
@@ -95,7 +95,7 @@ function reunionGuardarApi_(ses, b) {
     lista.forEach(function (e) { var f = reuEvento_(e); if (f && !set[f[0]]) { set[f[0]] = 1; vistos.push(f[0]); filas.push([r.id].concat(f)); } });
     if (r.eventos + filas.length > REU_TOPES_.eventos) return { ok: false, error: 'La reunión llegó a su tope de notas.' };
     if (filas.length) {
-      var sh = reuEvHoja_(); sh.getRange(sh.getLastRow() + 1, 1, filas.length, REU_EV_CAB_.length).setValues(filas);
+      var sh = reuEvHoja_(); sh.getRange(sh.getLastRow() + 1, 1, filas.length, REU_EV_CAB_.length).setValues(celdaSegura_(filas));
       try { cache.put(ck, JSON.stringify(vistos.slice(-1500)), 21600); } catch (e) {}
     }
     /* quién estuvo: solo nombres (se suman, nunca se borran) */

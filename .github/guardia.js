@@ -37,7 +37,7 @@ function caja(o) {
     vozSecEncolar_: (tel, pedido, conf, envio, juan) => { if (o.encolarFalla) throw new Error('sin cola'); cola.push({ tel, pedido, conf, juan }); return { ok: true, en_proceso: true }; },
     pendAvisar_: (adm, t, x) => { pend.push({ t, x }); return true; }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(CANDADO_ + leer('guardia.js'), ctx, { filename: 'guardia.js' });
   if (!o.sinJuez) { vm.runInContext(leer('enviodirecto.js'), ctx, { filename: 'enviodirecto.js' }); vm.runInContext(leer('envioconfirma.js'), ctx, { filename: 'envioconfirma.js' }); }   // el juez de envíos
   if (o.leer) ctx.envioLlamadaLeer_ = o.leer;
@@ -174,7 +174,7 @@ const LLAMADA = [
     opFilas_: () => [], opGuardar_: () => ({ id: 1 }), opAgente_: (adm, pedido) => { hechos.push(pedido); return { respuesta: 'ok', hechas: [] }; },
     chatTurnoCerrar_: () => ({}), orbitaTermina_() {}, vozEnvioFallo_() {}, vozSecAvisar_() {}, AGENTE_CONF_: false, ORBITA_ACTUAL_: null,
     envioFondoPoner_: () => true, envioFondoCerrar_: r => r, spSalida_() {} };
-  vm.createContext(ctx); vm.runInContext(CANDADO_ + enc + pro, ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx); vm.runInContext(CANDADO_ + enc + pro, ctx);
   const largo = 'Pedido de una llamada: ' + DICTADO + DICTADO;
   ctx.vozSecEncolar_('50255550100', largo, false);
   const enCola = JSON.parse(props.VOZ_SEC_COLA || '[]');

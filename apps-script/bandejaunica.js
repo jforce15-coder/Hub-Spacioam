@@ -52,7 +52,7 @@ function personasMarcasDe_(filas) {
 }
 function personasMarcar_(convs, campo, valor, por) {
   var sh = hojaPersonas_(), ts = new Date().toISOString();
-  (convs || []).forEach(function (c) { if (c) sh.appendRow([String(c), campo, celdaTexto_(String(valor == null ? '' : valor)), String(por || '').slice(0, 80), ts]); });
+  (convs || []).forEach(function (c) { if (c) sh.appendRow(celdaSegura_([String(c), campo, celdaTexto_(String(valor == null ? '' : valor)), String(por || '').slice(0, 80), ts])); });
   try { CacheService.getScriptCache().remove(BANDEJA_MARCAS_CACHE_); } catch (e) {}
 }
 
@@ -413,7 +413,7 @@ function bandejaApi_(ses, b) {
       return { ok: true };
     case 'nota': {
       var t = String(b.texto || '').trim(); if (!t || !convs.length) return { ok: false, error: 'Escribe la nota.' };
-      var ts = new Date().toISOString(); hojaNotas_().appendRow([ts, convs[0], q.nombre, celdaTexto_(t.slice(0, 2000))]);
+      var ts = new Date().toISOString(); hojaNotas_().appendRow(celdaSegura_([ts, convs[0], q.nombre, celdaTexto_(t.slice(0, 2000))]));
       return { ok: true, nota: { conv: convs[0], canal: 'nota', de: 'nota', texto: t.slice(0, 2000), ts: ts, fotos: [], autor: q.nombre } };
     }
   }

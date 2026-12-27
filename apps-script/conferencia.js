@@ -53,13 +53,13 @@ function conferencia_(ses, b) {
     if (!c) {
       var q = confPartir_(texto);   // la Sala manda toda la reunión de una vez
       c = { id: id, email: adm.email, inicio: String(b.inicio || ahora), actualizado: ahora, estado: 'abierta', texto: q.texto, antes: q.antes };
-      sh.appendRow(CONF_CAB_.map(function (k) { return c[k] != null ? c[k] : ''; })); c = confFila_(id);
+      sh.appendRow(celdaSegura_(CONF_CAB_.map(function (k) { return c[k] != null ? c[k] : ''; }))); c = confFila_(id);
     } else if (texto && c.estado === 'abierta' && confTodo_(c).slice(-texto.length) !== texto) {   // la app reintenta el cierre: lo mismo no se suma dos veces
       antes = confTodo_(c).length;
       var p = confPartir_((confTodo_(c) + '\n' + texto).trim());
-      sh.getRange(c.fila, CONF_CAB_.indexOf('texto') + 1, 1, 1).setValue(p.texto);
-      if (p.antes !== String(c.antes || '')) sh.getRange(c.fila, CONF_CAB_.indexOf('antes') + 1).setValue(p.antes);
-      sh.getRange(c.fila, CONF_CAB_.indexOf('actualizado') + 1).setValue(ahora);
+      sh.getRange(c.fila, CONF_CAB_.indexOf('texto') + 1, 1, 1).setValue(celdaSegura_(p.texto));
+      if (p.antes !== String(c.antes || '')) sh.getRange(c.fila, CONF_CAB_.indexOf('antes') + 1).setValue(celdaSegura_(p.antes));
+      sh.getRange(c.fila, CONF_CAB_.indexOf('actualizado') + 1).setValue(celdaSegura_(ahora));
       c.texto = p.texto; c.antes = p.antes;
     }
   } finally { soltar(); }
@@ -112,7 +112,7 @@ function conferenciaAudio_(ses, b) {
   if (m > 1 && sa.getRange(2, 1, m - 1, 2).getValues().some(function (x) { return String(x[0]) === id && Number(x[1]) === n; })) return { ok: true };   // la app reintentó: ya está
   var blob = Utilities.newBlob(Utilities.base64Decode(String(b.audio)), String(b.mime || 'audio/mp4'), id + '-' + n + '.m4a');
   var f = confCarpeta_().createFile(blob);
-  sa.appendRow([id, n, f.getId(), 'pendiente', '', new Date().toISOString()]);
+  sa.appendRow(celdaSegura_([id, n, f.getId(), 'pendiente', '', new Date().toISOString()]));
   return { ok: true };
 }
 /* procesarCola: transcribe hasta 2 partes por vuelta (cada parte de 5 min tarda unos segundos) y borra su audio. */
@@ -133,7 +133,7 @@ function confAudioProcesar_() {
       try { registrarUso_({ app: 'ALMA', funcion: 'Modo conferencia · Scribe', modelo: 'elevenlabs-scribe', usage: {}, minutos: 5, ok: true }); } catch (e) {}
       f.setTrashed(true);   // el audio no se guarda
     } catch (e) { estado = 'error'; texto = confTipoError_(e); console.error('confAudioProcesar_: ' + texto); }
-    sh.getRange(fila, 4, 1, 2).setValues([[estado, texto.slice(0, 45000)]]);
+    sh.getRange(fila, 4, 1, 2).setValues(celdaSegura_([[estado, texto.slice(0, 45000)]]));
   }
 }
 /* Las palabras de Scribe juntas en tramos [{ sp, t, fin, x }], en segundos. Sin pausa, corta cuando cambia quien habla; con
@@ -235,14 +235,14 @@ function confCerrar_(c, adm, voces, sinIa) {
   c.fila = (confFila_(c.id) || c).fila;   // mientras se resumía, pudo borrarse una fila de arriba
   /* No tiene sentido: a Temporal (no a Pendientes); se borra sola si nadie la consulta en unos días. */
   if (j.valida === false) {
-    sh.getRange(c.fila, CONF_CAB_.indexOf('estado') + 1, 1, 9).setValues([['temporal', confPartir_(txt).texto, TIPO, j.area, String(j.proyecto || ''), String(j.titulo || '(sin tema)'), String(j.resumen || ''), '', '']]);
-    sh.getRange(c.fila, CONF_CAB_.indexOf('antes') + 1).setValue(confPartir_(txt).antes);
+    sh.getRange(c.fila, CONF_CAB_.indexOf('estado') + 1, 1, 9).setValues(celdaSegura_([['temporal', confPartir_(txt).texto, TIPO, j.area, String(j.proyecto || ''), String(j.titulo || '(sin tema)'), String(j.resumen || ''), '', '']]));
+    sh.getRange(c.fila, CONF_CAB_.indexOf('antes') + 1).setValue(celdaSegura_(confPartir_(txt).antes));
     sh.getRange(c.fila, CONF_CAB_.indexOf('vence') + 1).setValue(new Date(Date.now() + CONF_TEMP_DIAS_ * 86400000).toISOString());
     return;
   }
-  sh.getRange(c.fila, CONF_CAB_.indexOf('estado') + 1, 1, 9).setValues([['cerrada', confPartir_(txt).texto, TIPO, j.area, String(j.proyecto || ''), String(j.titulo || ''), String(j.resumen || ''), ac.join(' · '), pj.join(' · ')]]);
+  sh.getRange(c.fila, CONF_CAB_.indexOf('estado') + 1, 1, 9).setValues(celdaSegura_([['cerrada', confPartir_(txt).texto, TIPO, j.area, String(j.proyecto || ''), String(j.titulo || ''), String(j.resumen || ''), ac.join(' · '), pj.join(' · ')]]));
   sh.getRange(c.fila, CONF_CAB_.indexOf('vence') + 1).setValue('');
-  sh.getRange(c.fila, CONF_CAB_.indexOf('antes') + 1, 1, 3).setValues([[confPartir_(txt).antes, confPasosLineas_(pasos).join('\n').slice(0, CONF_MAX_), (j.participantes || []).map(String).filter(String).slice(0, 12).join(', ')]]);
+  sh.getRange(c.fila, CONF_CAB_.indexOf('antes') + 1, 1, 3).setValues(celdaSegura_([[confPartir_(txt).antes, confPasosLineas_(pasos).join('\n').slice(0, CONF_MAX_), (j.participantes || []).map(String).filter(String).slice(0, 12).join(', ')]]));
   if (sinIa) return;   // vieja y sin resumir: queda guardada y se encuentra al preguntar, sin tarjeta ni correo
   /* A Pendientes, como todo lo que Alma recibe: con su esfera y proyecto. Si le toca algo a Juan, se queda hasta resolverse. */
   var detalle = TIPO + ' · ' + j.titulo + '\n\n' + j.resumen + (ac.length ? '\n\nAcuerdos:\n· ' + ac.join('\n· ') : '') + (pj.length ? '\n\nPara ti:\n· ' + pj.join('\n· ') : '') +
@@ -394,6 +394,6 @@ function confResumenCorreo_(c, j, tipo, ac, pj, pasos) {
   var o = { name: 'Alma', htmlBody: html }, yo = Session.getEffectiveUser().getEmail(), desde = yo, estado = 'enviado';
   try { if (yo !== CFG.EMAIL_DESDE && GmailApp.getAliases().indexOf(CFG.EMAIL_DESDE) !== -1) { o.from = CFG.EMAIL_DESDE; desde = CFG.EMAIL_DESDE; } } catch (x) {}
   try { GmailApp.sendEmail(para, asunto, texto, o); } catch (x) { estado = 'error: ' + confTipoError_(x); console.error('confResumenCorreo_: ' + confTipoError_(x)); }
-  try { hojaCrear_('ALMA_CORREOS', ['fecha', 'tipo', 'para', 'desde', 'asunto', 'propiedad', 'codigo', 'estado', 'texto', 'html']).appendRow([new Date().toISOString(), 'resumen de reunión', para, desde, asunto, '', '', estado, texto.slice(0, 4000), '']); } catch (x) {}
+  try { hojaCrear_('ALMA_CORREOS', ['fecha', 'tipo', 'para', 'desde', 'asunto', 'propiedad', 'codigo', 'estado', 'texto', 'html']).appendRow(celdaSegura_([new Date().toISOString(), 'resumen de reunión', para, desde, asunto, '', '', estado, texto.slice(0, 4000), ''])); } catch (x) {}
   return estado === 'enviado';
 }

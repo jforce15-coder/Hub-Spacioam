@@ -197,7 +197,7 @@ function reportesRobot_(b) {
 function repPaginaGuardar_(adm, tema, html, canal) {
   var seg = pagHtmlSeguro_(html), id = 'pg' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-  pagHoja_().appendRow([id, new Date().toISOString(), REP_NUNCA_, String((adm && adm.email) || ''), canal || 'sesion', celdaTexto_(tema), '', 'lista', pagHuella_(token), '', '', 'sesión', 0,
-    seg.html.slice(0, PAG_TROZO_), seg.html.slice(PAG_TROZO_, PAG_TROZO_ * 2)]);
+  pagHoja_().appendRow(celdaSegura_([id, new Date().toISOString(), REP_NUNCA_, String((adm && adm.email) || ''), canal || 'sesion', celdaTexto_(tema), '', 'lista', pagHuella_(token), '', '', 'sesión', 0,
+    celdaTrozo_(seg.html.slice(0, PAG_TROZO_)), celdaTrozo_(seg.html.slice(PAG_TROZO_, PAG_TROZO_ * 2))]));
   return id;
 }

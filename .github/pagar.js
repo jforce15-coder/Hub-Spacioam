@@ -46,7 +46,7 @@ function caja(o) {
     acortar_: u => u,
     DriveApp: { getFolderById: () => { throw new Error('no'); }, createFolder: () => ({ getId: () => 'carpeta', createFile: b => { archivos.push(b); return { getUrl: () => 'https://drive.google.com/file/d/x' }; } }) }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(leer(path.join(DIR, 'pagar.js')), ctx);
   Object.assign(ctx, { props, cache, filas, avisos, stripe, archivos });
   return ctx;

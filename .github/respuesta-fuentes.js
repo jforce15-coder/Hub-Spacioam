@@ -37,7 +37,7 @@ function caja(vision) {
     console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, String, Number, Object, Array, RegExp,
     CFG: { MODELO_CLASIFICADOR: 'rapido', MODELO_REDACTOR: 'vision' },
     s_: v => (v === null || v === undefined || typeof v === 'object') ? '' : String(v),
-    celdaTexto_: x => String(x == null ? '' : x),
+    celdaSegura_: x => x, celdaTexto_: x => String(x == null ? '' : x),
     tokProp_: s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(t => t && ['apto', 'apt', 'apartamento', 'unidad', 'casa', 'de', 'la', 'el'].indexOf(t) === -1),
     listingsPlano_: o => ({ 'summary': JSON.stringify(o) }),
     hojaCrear_: (nombre, cab) => (fuentes = fuentes || hoja(cab)),
@@ -56,7 +56,7 @@ function caja(vision) {
       return vision(usr, imgs);
     }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'fuentes.js'), 'utf8'), ctx);
   return { ctx, llamadas, fuentes: () => fuentes };
 }

@@ -72,11 +72,11 @@ function notasHojaLeer_() {
    muestra ni devuelve. */
 function notasCelda_(v) { return typeof v === 'string' && /^['=+\-@]|^[\d\s\/:.,%$€-]+$|^\d|^(true|false|verdadero|falso)$/i.test(v) ? "'" + v : v; }
 function notasFila_(x) { return NOTAS_ALMA_CAB_.map(function (k) { return notasCelda_(x[k] == null ? '' : x[k]); }); }
-function notasEscribir_(sh, x) { x.actualizada = Date.now(); sh.getRange(x.fila, 1, 1, NOTAS_ALMA_CAB_.length).setValues([notasFila_(x)]); }
+function notasEscribir_(sh, x) { x.actualizada = Date.now(); sh.getRange(x.fila, 1, 1, NOTAS_ALMA_CAB_.length).setValues(celdaSegura_([notasFila_(x)], true)); }
 function notasAgregar_(sh, l) {
   if (!l.length) return;
   l.forEach(function (x) { x.actualizada = Date.now(); });
-  sh.getRange(sh.getLastRow() + 1, 1, l.length, NOTAS_ALMA_CAB_.length).setValues(l.map(notasFila_));
+  sh.getRange(sh.getLastRow() + 1, 1, l.length, NOTAS_ALMA_CAB_.length).setValues(celdaSegura_(l.map(notasFila_)));
 }
 /* Con el candado y la hoja recién leída: nadie escribe sobre filas viejas. fn(sh, mías, todas). */
 function notasConHoja_(email, fn) {

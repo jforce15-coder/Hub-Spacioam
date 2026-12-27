@@ -45,7 +45,7 @@ function decFilas_() {
   return { sh: sh, filas: v.map(function (r, i) { var o = { fila: ini + i }; DEC_CAB_.forEach(function (k, j) { o[k] = r[j] instanceof Date ? r[j].toISOString() : String(r[j] == null ? '' : r[j]); }); return o; }) };
 }
 function decGuardar_(sh, f, cambios) {
-  Object.keys(cambios).forEach(function (k) { f[k] = cambios[k]; sh.getRange(f.fila, DEC_CAB_.indexOf(k) + 1).setValue(cambios[k]); });
+  Object.keys(cambios).forEach(function (k) { f[k] = cambios[k]; sh.getRange(f.fila, DEC_CAB_.indexOf(k) + 1).setValue(celdaSegura_(cambios[k])); });
 }
 /* Candado: si quien llama ya lo tiene, no se suelta aquí. Devuelve cómo soltarlo, o null. Es el del usuario
    (vozColaLock_, retomar.js), no el del script: procesarCola tiene ese toda su pasada y un toque de Juan en WhatsApp
@@ -110,10 +110,10 @@ function decisionCrear_(ctx, origen, motivo, esc) {
       texto: String(ctx.texto || ctx.pregunta || '').slice(0, 1500), hilo: String(ctx.hiloTexto || '').slice(-4000) };
     if (ctx.fuentesNota) c.fuentes = String(ctx.fuentesNota).slice(0, 400);   // lo que Alma ya revisó antes de llamar al equipo (fuentes.js)
     if (esc && (esc.asunto || esc.texto)) c.esc = { asunto: String(esc.asunto || '').slice(0, 200), texto: String(esc.texto || '').slice(0, 1500) };
-    d.sh.appendRow(DEC_CAB_.map(function (k) {
+    d.sh.appendRow(celdaSegura_(DEC_CAB_.map(function (k) {
       return ({ id: id, resId: resId, creado: new Date().toISOString(), opciones: '', estado: 'abierta', quien: '', opcion: '', cuando: '', origen: String(origen || ''),
         motivo: (String(motivo || ctx.razon || '') + (ctx.fuentesNota ? ' · ' + ctx.fuentesNota : '')).slice(0, 400), contexto: JSON.stringify(c), borrador: '', intentos: 0, enviado_por: '', enviado_ts: '', clave: clave })[k];
-    }));
+    })));
     PropertiesService.getScriptProperties().setProperty('DEC_PEND', '1');
     return { id: id, ya: false };
   } finally { soltar(); }
@@ -393,7 +393,7 @@ function waBotones_(wa, cuerpo, botones) {
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (r.getResponseCode() >= 300) { console.error('waBotones_ ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300)); return { ok: false, error: (j.error && j.error.message) || 'HTTP ' + r.getResponseCode() }; }
   var id = s_(j.messages && j.messages[0] && j.messages[0].id);
-  try { hojaWA_().appendRow([new Date().toISOString(), wa, '', 'out', String(cuerpo).slice(0, 4000), id, 'dec:' + String(botones[0].id).split(':')[1], 'interactive', 'decision', '']); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([new Date().toISOString(), wa, '', 'out', String(cuerpo).slice(0, 4000), id, 'dec:' + String(botones[0].id).split(':')[1], 'interactive', 'decision', ''])); } catch (e) {}
   return { ok: true, id: id };
 }
 /* Qué decisión espera respuesta de cada responsable (para tomar su texto como «otra respuesta»). */
@@ -616,7 +616,7 @@ function decAlAgente_(wa, texto, msgId) {
   var adm = null;
   try { adm = opActivo_() ? (adminPorTel_(wa) || (fin8_(CFG.WHATSAPP_JUAN) === fin8_(wa) ? (adminsOp_().filter(function (a) { return a.principal; })[0] || null) : null)) : null; } catch (e) {}
   if (!adm) return false;
-  hojaWA_().appendRow([new Date().toISOString(), wa, adm.nombre || '', 'in', celdaTexto_(String(texto).slice(0, 4000)), String(msgId || '') + ':otra_vez', 'op:' + adm.email, 'text', 'operativo_pend', '']);
+  hojaWA_().appendRow(celdaSegura_([new Date().toISOString(), wa, adm.nombre || '', 'in', celdaTexto_(String(texto).slice(0, 4000)), String(msgId || '') + ':otra_vez', 'op:' + adm.email, 'text', 'operativo_pend', '']));
   PropertiesService.getScriptProperties().setProperty('OP_WA_PEND', '1');
   try { opWaProgramar_(); } catch (e) { console.error('decAlAgente_: ' + e); }
   return true;
@@ -678,7 +678,7 @@ function decisionWaEntrante_(m, wa, ts) {
   }
   if (!mb && !deshacerEscrito && !corrige && !decViva_(f)) { decWaMarcar_(wa, null); return false; }
   var quien = decNombreWa_(wa);
-  try { hojaWA_().appendRow([ts || new Date().toISOString(), wa, quien, 'in', celdaTexto_((mb ? '[botón] ' + s_(ir.title) : String(texto)).slice(0, 4000)), s_(m.id), 'dec:' + id, s_(m.type), 'decision', '']); } catch (e) { console.error('decisiones · guardar entrante: ' + e); }   // celdaTexto_: «-no» o «+502…» no se vuelven fórmula
+  try { hojaWA_().appendRow(celdaSegura_([ts || new Date().toISOString(), wa, quien, 'in', celdaTexto_((mb ? '[botón] ' + s_(ir.title) : String(texto)).slice(0, 4000)), s_(m.id), 'dec:' + id, s_(m.type), 'decision', ''])); } catch (e) { console.error('decisiones · guardar entrante: ' + e); }   // celdaTexto_: «-no» o «+502…» no se vuelven fórmula
   if (corrige) { decCorregir_(wa, f); return true; }
   var accion = mb ? mb[2] : deshacerEscrito ? 'deshacer' : 'otra';
   if (accion === 'deshacer') {

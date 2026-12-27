@@ -57,7 +57,7 @@ function libroFilas_() {
 function libroAgregar_(filas) {
   if (!filas.length) return;
   var soltar = candadoTomar_(10000) || function () {};
-  try { var sh = libroHoja_(); sh.getRange(sh.getLastRow() + 1, 1, filas.length, LIBRO_CAB_.length).setValues(filas); }
+  try { var sh = libroHoja_(); sh.getRange(sh.getLastRow() + 1, 1, filas.length, LIBRO_CAB_.length).setValues(celdaSegura_(filas)); }
   finally { soltar(); }
 }
 

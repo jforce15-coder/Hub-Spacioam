@@ -144,7 +144,7 @@ function pendCrear_(adm, c, o) {
   /* Si la hoja no se puede escribir (candado ocupado), la notificación igual sale (25-nov-2026: antes se perdía todo). */
   try {
     var soltar = candadoTomar_(10000, { lanzar: true });
-    try { hojaPend_().appendRow(PEND_CAB_.map(function (k) { return fila[k]; })); } finally { soltar(); }
+    try { hojaPend_().appendRow(celdaSegura_(PEND_CAB_.map(function (k) { return fila[k]; }))); } finally { soltar(); }
   } catch (e) { console.error('pendCrear_ hoja: ' + e); fila.sin_hoja = true; }
   try { pcSucio_(); } catch (e) {}   // la tarjeta nueva se ve en la próxima consulta (pendcache.js)
   /* Lo que no pide nada (Para leer, Listo hoy) también llega a la app como notificación de nivel 3 (calle.js), con el id
@@ -169,7 +169,7 @@ function pendResolver_(ses, id, o) {
   if (/^pj:/.test(String(id))) return regResolver_(paraClaudePrincipalSes_(ses), String(id).slice(3));   // «Ya está» en un proyecto de una sesión (registro.js)
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x) return { ok: false, error: 'no existe' };
   hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto'); try { pcSucio_(); } catch (e) {}
-  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(o && o.sinTema ? 'Juan respondió' : 'Juan: «Ya está»'); } catch (e) {}
+  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(celdaSegura_(o && o.sinTema ? 'Juan respondió' : 'Juan: «Ya está»')); } catch (e) {}
   if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
   if (!(o && o.sinTema)) { try { temaTarjetaResuelta_(x); } catch (e) { console.error('temaTarjetaResuelta_: ' + e); } }   // el tema que nació de la tarjeta (temas.js)
   return { ok: true };
@@ -180,7 +180,7 @@ function pendResolver_(ses, id, o) {
 function pendCerrar_(id, motivo) {
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x || String(x.estado) !== 'abierto') return false;
   hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto'); try { pcSucio_(); } catch (e) {}
-  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(String(motivo || 'ya se respondió en el chat').slice(0, 200)); } catch (e) {}
+  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(celdaSegura_(String(motivo || 'ya se respondió en el chat').slice(0, 200))); } catch (e) {}
   if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
   try { temaTarjetaResuelta_(x); } catch (e) { console.error('temaTarjetaResuelta_: ' + e); }
   return true;
@@ -436,7 +436,7 @@ function pendReemplazar_(origen, salvo, motivo) {
   var sh = hojaPend_(), ce = PEND_CAB_.indexOf('estado') + 1, cm = PEND_CAB_.indexOf('motivo') + 1, n = 0;
   pendFilas_().forEach(function (x) {
     if (x.origen !== origen || String(x.estado) !== 'abierto' || String(x.id) === String(salvo || '')) return;
-    sh.getRange(x.fila, ce).setValue('resuelto'); sh.getRange(x.fila, cm).setValue(motivo); n++;
+    sh.getRange(x.fila, ce).setValue('resuelto'); sh.getRange(x.fila, cm).setValue(celdaSegura_(motivo)); n++;
     if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
     try { temaTarjetaResuelta_(x); } catch (e) {}
   });

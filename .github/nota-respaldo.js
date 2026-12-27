@@ -52,7 +52,7 @@ function caja(o) {
     CFG: { WHATSAPP_JUAN: '50255550100', TAB_COLA: 'ALMA_COLA', TZ: 'America/Guatemala' },
     s_: v => (v === null || v === undefined || typeof v === 'object') ? '' : String(v),
     fin8_: x => String(x || '').replace(/\D/g, '').slice(-8),
-    celdaTexto_: x => String(x),
+    celdaSegura_: x => x, celdaTexto_: x => String(x),
     hojaCrear_: (n, cab) => (hojas[n] = hojas[n] || hoja(cab)),
     hojaWA_: () => wa, hoja_: () => cola,
     waPendienteSoltar_() {}, extensionWaEntrante_: () => false, decisionWaEntrante_: () => false,

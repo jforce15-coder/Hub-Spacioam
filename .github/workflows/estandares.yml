@@ -491,6 +491,10 @@ jobs:
         # Proyecto «Alma App › Número fijo: PBX con agente de IA» (24-dic-2026): robot voz_lineas con revisar.
         run: node .github/numero-fijo.js apps-script
 
+      - name: Entrada de Hospitable, siempre con su llave, y si falta Alma lo dice (dobles)
+        # 27-dic-2026: apps-script/webhookllave.js. Trae el inventario de lo que entra por doPost sin «k».
+        run: node .github/entrada-hospitable.js apps-script
+
       - name: Puerta de los mensajes de Meta, solo entra lo que Meta firmó (dobles)
         # 23-dic-2026: el /exec aceptaba cualquier POST con forma de WhatsApp, Instagram o Messenger. Decisión 186.
         run: node .github/meta-puerta.js apps-script
@@ -893,6 +897,12 @@ jobs:
       - name: Revisión de permisos - solo cuenta, sin correos ni hojas, y nunca frena una llamada (dobles)
         # 27-dic-2026: temporal; se quita con apps-script/sombrapermisos.js.
         run: node .github/sombra-permisos.js .
+      - name: Los ajustes de Alma piden el papel de su pantalla y las instrucciones salen de una lista fija (dobles)
+        # 27-dic-2026: apps-script/papelajustes.js. Un ajuste nuevo de hubApi_ se anota ahí.
+        run: node .github/papel-ajustes.js apps-script
+      - name: Lo que llega de fuera se guarda en la hoja como texto (celdaSegura_) y ninguna escritura nueva va directa (dobles)
+        # 27-dic-2026: un mensaje que empieza con «-» o «+» se guarda y se lee igual. La cuenta de .github/celda-segura.json solo baja.
+        run: node .github/celda-segura.js apps-script
       - name: Consulta que quiere reservar - siempre recibe cómo reservar y en Booking sale sin esperar el automático (dobles)
         # 19-nov-2026: «can we book please» en Booking (Mónaco B2) quedó sin respuesta y la primera tardó ~6 min.
         run: node .github/consulta-reservar.js apps-script

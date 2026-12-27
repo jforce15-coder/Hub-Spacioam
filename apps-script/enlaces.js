@@ -116,7 +116,7 @@ function enlaceHub_(u, por) {
       }
       var codigo = enlaceCodigoNuevo_(usados), fila = Math.max(sh.getLastRow(), 1) + 1;
       sh.getRange(fila, 1).setNumberFormat('@');
-      sh.getRange(fila, 1, 1, ENLACES_CAB_.length).setValues([[codigo, u, 'hub', new Date().toISOString(), celdaTexto_(String(por || 'alma').slice(0, 80)), 0, '']]);
+      sh.getRange(fila, 1, 1, ENLACES_CAB_.length).setValues(celdaSegura_([[codigo, u, 'hub', new Date().toISOString(), celdaTexto_(String(por || 'alma').slice(0, 80)), 0, '']]));
       cache.put(k, codigo, 21600);
       return ENLACES_BASE_ + codigo;
     } finally { soltar(); }
@@ -242,7 +242,7 @@ function enlacePublico_(codigo, session) {
         if (soltar) {
           try {
             var celdas = sh.getRange(i + 1, 6, 1, 2), act = celdas.getValues()[0];
-            celdas.setValues([[(Number(act[0]) || 0) + 1, new Date().toISOString()]]);
+            celdas.setValues(celdaSegura_([[(Number(act[0]) || 0) + 1, new Date().toISOString()]]));
           } finally { soltar(); }
         }
       } catch (e) { console.warn('enlacePublico_ clic: ' + e); }

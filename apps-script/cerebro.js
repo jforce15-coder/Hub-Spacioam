@@ -461,7 +461,7 @@ function cerCuarentena_(docId, fuente, titulo, motivo) {
   if (motivo == null) { if (i >= 0) sh.deleteRow(i + 2); return; }
   if (i >= 0 && String(sh.getRange(i + 2, 5, 1, 1).getValues()[0][0]) === String(motivo).slice(0, 300)) return;   // ya estaba igual
   var fila = [new Date().toISOString(), docId, fuente, String(titulo || '').slice(0, 120), String(motivo).slice(0, 300)];
-  if (i >= 0) sh.getRange(i + 2, 1, 1, fila.length).setValues([fila]); else sh.appendRow(fila);
+  if (i >= 0) sh.getRange(i + 2, 1, 1, fila.length).setValues(celdaSegura_([fila], true)); else sh.appendRow(celdaSegura_(fila));
 }
 
 /* ══ T3 · SINCRONIZACIÓN ════════════════════════════════════════════════════════════════════════════════════════ */

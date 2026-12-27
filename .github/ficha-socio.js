@@ -55,7 +55,7 @@ function caja(o) {
     esAdminPrincipal_: a => !!(a && a.principal), cupoPermite_: () => !o.cupoPausado,
     claude_: (modelo, max, sys, usr) => { claudes.push({ modelo, sys, usr }); return typeof o.claude === 'function' ? o.claude(sys, usr) : (o.claude || '{}'); },
     /* encargoEntrante_ */
-    hojaWA_: () => ({ appendRow: r => wa.push(r) }), celdaTexto_: x => String(x), adminPorEmail_: () => ({ nombre: 'Juan', email: 'juan@prueba', tels: [] }),
+    hojaWA_: () => ({ appendRow: r => wa.push(r) }), celdaSegura_: x => x, celdaTexto_: x => String(x), adminPorEmail_: () => ({ nombre: 'Juan', email: 'juan@prueba', tels: [] }),
     inboxUpsert_() {}, contactoEncolar_() {}, esRespuestaAutomatica_: () => false, waHilo_: () => [], almaIdentidad_: () => 'Eres Alma.',
     audienciaBloque_: () => '', audienciaDe_: () => 'asociado', datosHechoDeRespuesta_: () => [], opGuardar_() {}, pendAvisar_: (a, t) => { avisos.push(t); return true; },
     waEnviar_: (w, t) => { wa.push(['out', w, t]); return { ok: true }; }, contactoRegistrar_() {}, relevoGuardar_() {}, vozSecEncolar_() {},

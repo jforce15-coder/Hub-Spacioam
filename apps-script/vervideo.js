@@ -51,7 +51,7 @@ function vvFilas_() {
 }
 function vvGuardar_(x, cambios) {
   Object.keys(cambios).forEach(function (k) { x[k] = cambios[k]; });
-  vvHoja_().getRange(x.fila, 1, 1, VV_CAB_.length).setValues([VV_CAB_.map(function (k) { return k === 'fila' ? '' : celdaTexto_(String(x[k] == null ? '' : x[k])); })]);
+  vvHoja_().getRange(x.fila, 1, 1, VV_CAB_.length).setValues(celdaSegura_([VV_CAB_.map(function (k) { return k === 'fila' ? '' : celdaTexto_(String(x[k] == null ? '' : x[k])); })]));
 }
 function vvCarpetaDev_() { try { return PropertiesService.getScriptProperties().getProperty('VER_VIDEO_DEV') || VV_CARPETA_DEV_; } catch (e) { return VV_CARPETA_DEV_; } }
 

@@ -19,7 +19,7 @@ function caja() {
     precioIA_: () => [1, 5], costoIA_: () => 0.001, Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] && cache[k].h > x.t ? cache[k].v : null, put: (k, v, s) => { cache[k] = { v: String(v), h: x.t + (s || 600) * S }; }, remove: k => { delete cache[k]; } }) },
-    conCandado_: fn => fn(), hojaCrear_: () => ({ getLastRow: () => 1, getLastColumn: () => 99, getRange: () => ({ setValue() {}, setValues() {}, getValues: () => [] }) }),
+    celdaSegura_: x => x, conCandado_: fn => fn(), hojaCrear_: () => ({ getLastRow: () => 1, getLastColumn: () => 99, getRange: () => ({ setValue() {}, setValues() {}, getValues: () => [] }) }),
     esAdminPrincipal_: a => !!(a && a.principal), adminPorEmail_: () => JUAN, agPrincipal_: () => JUAN, vozWebAdmin_: () => null,
     ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => ({ timeBased: () => ({ after: () => ({ create() {} }) }) }) },
     claudeTools_: (m, sys, msgs, tools) => { const enc = JSON.parse(msgs[0].content); x.llamadas.push(enc); const p = x.guion.shift(); return p ? { usage: {}, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't' + x.llamadas.length, name: p[0], input: Object.assign({ paso: 'Sigo los pasos de la ficha', porque: 'Es el pedido de la ficha', progreso: 20 }, p[1]) }] } : null; },

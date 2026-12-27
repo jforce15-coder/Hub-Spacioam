@@ -35,7 +35,7 @@ function caja() {
       const b = JSON.parse(op.payload); envios.push(b.to); return r(200, { messages: [{ id: 'wamid.x' }] });
     }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(['normTel_', 'telsDe_'].map(n => sacar(COD, n)).join('\n'), ctx, { filename: 'Código.js (extracto)' });
   ['candado.js', 'recepcion.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return { ctx, props, envios, est };

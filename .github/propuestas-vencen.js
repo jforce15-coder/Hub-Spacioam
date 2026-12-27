@@ -41,7 +41,7 @@ function caja(o) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in st.props ? st.props[k] : null), setProperty() {} }) },
     LockService: { getScriptLock: () => lock, getUserLock: () => lock },
     ahora_: () => new Date(AHORA),
-    hojaCrear_: (n, cab) => (st.hojas[n] = st.hojas[n] || hoja(cab, (o.filas || {})[n])),
+    celdaSegura_: x => x, hojaCrear_: (n, cab) => (st.hojas[n] = st.hojas[n] || hoja(cab, (o.filas || {})[n])),
     vigResCache_: cod => (o.reservas || {})[cod] || {},
     adminsOp_: () => [{ email: 'juan@x', nombre: 'Juan', principal: true }], esAdminPrincipal_: () => true,
     agHerramientas_: () => ['buscar_reservas', 'enviar_a_huesped', 'agendar_en_epi', 'crear_tarea', 'escribir_a_equipo'].map(n => ({ name: n })),

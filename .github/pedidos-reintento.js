@@ -31,7 +31,7 @@ function caja(filas, disparo, props, mas) {
   };
   Object.assign(ctx, { claudioPlanEnDuda_: () => false, microGuardar_: m => { celdas['micro:' + m.id] = m.estado; }, microFilasTodas_: () => [], REG_ORIGEN_SESION_: 'reg',
     microHistorialTexto_: () => '', microParaClaude_: () => ({}), microComoSeguir_: () => '' }, mas || {});
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(CANDADO_ + [varDe('PC_REINTENTO_H_'), sacar('paraClaudeSinCupo_'), sacar('paraClaudeNotaFallo_'), sacar('paraClaudeReintentar_'), sacar('paraClaudeAEspera_'), sacar('paraClaudeMicroEnEspera_'), sacar('paraClaudePrivado_'), sacar('paraClaudeArmarFila_'), sacar('paraClaudeRelanzar_'), sacar('paraClaudeSirveRelanzar_'), varDe('PC_TANDAS_FABRICA_'), sacar('paraClaudeTandasEstado_'), sacar('paraClaudeTandasGuardar_'),
     sacar('paraClaudeTandaFilas_'), sacar('paraClaudeTandaCandidatos_'), sacar('paraClaudePendientesSinSalir_'), sacar('paraClaudeTandaSiToca_'), sacar('paraClaudeTandaCorrer_'), sacar('paraClaudeTandas_')].join('\n'), ctx);
   return { ctx, disparos, celdas, props };

@@ -86,8 +86,8 @@ function fuentesCache_(propiedad, clave) {
 function fuentesGuardar_(propiedad, tema, r) {
   var dias = r.estado === 'respondida' ? FUENTES_DIAS_OK_ : FUENTES_DIAS_DUDA_;
   try {
-    fuentesHoja_().appendRow([new Date().toISOString(), propiedad, tema.clave, celdaTexto_(tema.pregunta), r.estado, celdaTexto_(String(r.respuesta || '').slice(0, 500)),
-      r.fuente || '', celdaTexto_(String(r.detalle || '').slice(0, 500)), Number(r.fotos || 0), new Date(Date.now() + dias * 86400000).toISOString()]);
+    fuentesHoja_().appendRow(celdaSegura_([new Date().toISOString(), propiedad, tema.clave, celdaTexto_(tema.pregunta), r.estado, celdaTexto_(String(r.respuesta || '').slice(0, 500)),
+      r.fuente || '', celdaTexto_(String(r.detalle || '').slice(0, 500)), Number(r.fotos || 0), new Date(Date.now() + dias * 86400000).toISOString()]));
   } catch (e) { console.error('fuentesGuardar_: ' + e); }
 }
 function fuentesJson_(txt) { try { var m = String(txt || '').match(/\{[\s\S]*\}/); return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } }

@@ -32,7 +32,7 @@ function caja(disp, hoy = '2026-11-27') {
     hojaCrear_: (n, cab) => ({ getLastRow: () => filas.length + 1, getLastColumn: () => cab.length, getMaxColumns: () => cab.length, appendRow: r => filas.push(r),
       getRange: () => ({ getValues: () => filas.map(r => r.slice()), setValue() {}, setValues() {} }) })
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'early.js'), 'utf8') + '\n' + fs.readFileSync(path.join(DIR, 'decisiones.js'), 'utf8'), ctx);
   return { ctx, filas, avisos, props };
 }

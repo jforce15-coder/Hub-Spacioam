@@ -69,7 +69,7 @@ function caja(o) {
     vozAvisoPoner_: (adm, t, id, op) => { avisos.push({ tipo: 'voz', t, id, op }); return { id }; },
     escalar_() {}, hubResponder_: () => ({ ok: true }), hubSetConocimiento_: () => ({ ok: true })
   };
-  vm.createContext(ctx); require('./privado-dobles')(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx); require('./privado-dobles')(ctx);
   const MSJ = fs.readFileSync(path.join(DIR, 'mensajes.js'), 'utf8');
   ['mensajeLimpio_', 'decisionContexto_'].forEach(fn => vm.runInContext(new RegExp('\\nfunction ' + fn + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(MSJ)[0], ctx));
   for (const f of ['candado.js', 'avisotexto.js', 'horaalma.js', 'horapantalla.js', 'promesas.js', 'promesadueno.js', 'promesauna.js', 'presupuestoalma.js', 'amenidades.js', 'contextoaprende.js'])

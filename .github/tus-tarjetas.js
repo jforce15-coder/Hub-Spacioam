@@ -32,7 +32,7 @@ const ctx = { console: { log() {}, warn() {}, error(m) { ctx._err = String(m); }
   Utilities: { formatDate: (d, z, f) => { const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: z, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(x => { p[x.type] = x.value; }); return f.replace(/yyyy/, p.year).replace(/MM/, p.month).replace(/dd/, p.day).replace(/HH/, p.hour).replace(/\bH\b/, String(+p.hour)).replace(/mm/, p.minute); } },
   agPrincipal_: () => JUANP, chatZona_: () => 'America/Guatemala', chatSesAdm_: s => s && s.email === JUANP.email ? JUANP : s && s.email ? OTRA : null,
   retClave_: a => 'RETOMAR_' + a.email, vozWebAdmin_: s => ctx.chatSesAdm_(s), MENSAJE_LEIDOS_: 'LEIDOS_', MENSAJE_LEIDOS_MAX_: 60, OP_CAB_: [], AGENTE_CANAL_: 'hub', PARA_ALMA_CANAL_: 'instruccion',
-  opProcesar_: () => { ctx._agente = 1; return { ok: true }; }, hojaOp_: () => ({ appendRow: r => filas.push(r) }), celdaTexto_: t => t,
+  opProcesar_: () => { ctx._agente = 1; return { ok: true }; }, hojaOp_: () => ({ appendRow: r => filas.push(r) }), celdaSegura_: x => x, celdaTexto_: t => t,
   opFilas_: email => filas.filter(r => r[1] === email).map(r => ({ ts: r[0], de: r[3], canal: r[4], texto: r[5], id: r[7], ui: r[12] ? ctx.uiParse_(r[12]) : null })),
   vozAvisoPoner_: (adm, t, id, o) => { const n = { t, id, o }; puestos.push(n); return n; }, vigResueltosLeer_: () => [], callePendDeAviso_: () => null, vigConvRevisable_: () => false };
 vm.createContext(ctx);

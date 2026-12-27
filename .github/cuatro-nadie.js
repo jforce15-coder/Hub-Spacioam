@@ -18,7 +18,7 @@ function caja() {
     precioIA_: () => [1, 5], costoIA_: () => 0.001, Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] && cache[k].h > x.t ? cache[k].v : null, put: (k, v, s) => { cache[k] = { v: String(v), h: x.t + (s || 600) * 1000 }; }, remove: k => { delete cache[k]; } }) },
-    conCandado_: fn => fn(), hojaCrear_: () => ({ getLastRow: () => 1, getLastColumn: () => 99, getRange: () => ({ setValue() {}, setValues() {}, getValues: () => [] }) }),
+    celdaSegura_: x => x, conCandado_: fn => fn(), hojaCrear_: () => ({ getLastRow: () => 1, getLastColumn: () => 99, getRange: () => ({ setValue() {}, setValues() {}, getValues: () => [] }) }),
     esAdminPrincipal_: a => !!(a && a.principal), adminPorEmail_: () => JUAN, agPrincipal_: () => JUAN, vozWebAdmin_: () => null,
     ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => ({ timeBased: () => ({ after: () => ({ create() {} }) }) }) },
     cupoCanal_() {}, cupoFuncion_() {}, cupoPermite_: () => x.cupo, claudeTools_: () => { x.turnos++; return null; }, agHerramientas_: () => [],

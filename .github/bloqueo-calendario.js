@@ -29,7 +29,7 @@ function caja(o) {
     calpCatalogo_: () => CATALOGO,
     esAdminPrincipal_: a => !!(a && a.principal),
     CONSULTA_APROBADA_: false,
-    hojaCrear_: () => ({ appendRow: r => x.filas.push(r) }),
+    celdaSegura_: x => x, hojaCrear_: () => ({ appendRow: r => x.filas.push(r) }),
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => x.props[k] == null ? null : x.props[k], setProperty: (k, v) => { x.props[k] = String(v); }, deleteProperty: k => { delete x.props[k]; } }) },
     ScriptApp: { getProjectTriggers: () => x.disparadores.map(fn => ({ getHandlerFunction: () => fn })), deleteTrigger: t => { x.borrados++; x.disparadores = x.disparadores.filter(f => f !== t.getHandlerFunction()); },
       newTrigger: fn => ({ timeBased: () => ({ after: () => ({ create: () => { x.disparadores.push(fn); } }) }) }) },

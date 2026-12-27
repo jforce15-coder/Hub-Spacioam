@@ -35,7 +35,7 @@ function caja(o) {
     Utilities: { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * H).toISOString(); if (f === 'H') return String(+g.slice(11, 13)); if (f === 'u') return '2'; if (f === 'yyyy-MM') return g.slice(0, 7); if (/HH/.test(f)) return g.slice(0, 10) + 'T' + g.slice(11, 13); return g.slice(0, 10); } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, setProperty() {} }) },
     ahora_: () => new Date(st.ahora),
-    hojaCrear_: (n, cab) => (st.hojas[n] = st.hojas[n] || hoja(cab, (o.filas || {})[n])),
+    celdaSegura_: x => x, hojaCrear_: (n, cab) => (st.hojas[n] = st.hojas[n] || hoja(cab, (o.filas || {})[n])),
     adminsOp_: () => [{ email: 'juan@x', nombre: 'Juan', principal: true }],
     esAdminPrincipal_: () => true,
     agHerramientas_: () => ['buscar_reservas', 'ruta_del_dia', 'tareas_abiertas', 'crear_tarea', 'cerrar_tarea', 'agendar_en_epi', 'escribir_a_equipo'].map(n => ({ name: n })),

@@ -49,7 +49,7 @@ function caja(o) {
     hojaCrear_: (n) => (n === 'ALMA_CONF_AUDIO' ? hojaA : hoja), candadoTomar_: () => () => {}, vozWebAdmin_: (s) => (s === 'ana' ? ANA : JUAN), adminsOp_: () => [JUAN, ANA], adminPorEmail_: (e) => (e === ANA.email ? ANA : JUAN), esAdminPrincipal_: (a) => !!a && !!a.principal,
     horaParaAlma_: (x) => String(x), proyFilas_: () => [], almaIdentidad_: () => 'Eres Alma.', areaOk_: () => true, areaDe_: () => ({ nombre: 'Propósito' }), AREAS_: [], claude_: (m, n, sys, txt) => { ia.push({ m, sys, txt }); return m === 'c' ? 'una' : typeof o.ia === 'function' ? o.ia() : JSON.stringify(o.ia || {}); },
     pendAvisar_: (a, t) => { pend.push([a.email, t]); return true; }, pendCrear_: (a, c, x) => pend.push([a.email, (x || {}).detalle]), avisoPoner_: (a, t, d, id, x) => avisos.push({ email: a.email, t, d, id, x }), proyLog_: () => {}, enviarCorreo_: (x) => correos.push(x), MailApp: { sendEmail: (x) => correos.push(x) }, Session: { getEffectiveUser: () => ({ getEmail: () => 'alma@prueba.test' }) }, GmailApp: { getAliases: () => [], sendEmail: (...x) => correos.push(x) } };
-  vm.createContext(ctx); vm.runInContext(lee('apps-script/conferencia.js') || fs.readFileSync(path.join(DIR, 'conferencia.js'), 'utf8'), ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx); vm.runInContext(lee('apps-script/conferencia.js') || fs.readFileSync(path.join(DIR, 'conferencia.js'), 'utf8'), ctx);
   const hc = ctx.hojaConf_; ctx.hojaConf_ = () => { try { return hc(); } catch (e) { return hoja; } };
   const col = (f, k) => filas[f][vm.runInContext('CONF_CAB_', ctx).indexOf(k)];
   return { X: ctx, audio, archivos, filas, cache, props, correos, pend, avisos, ia, borr, col, JUAN, ANA };

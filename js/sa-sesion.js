@@ -106,7 +106,8 @@
   var esAppsScript = function (u) { return /script\.google(usercontent)?\.com\/macros\//.test(String(u || '')); };
   /* Lector seguro de hojas (fase 2): las descargas gviz de las hojas de Spacio AM pasan por el login, que
      comprueba la sesión y lee la hoja aunque sea privada. Sin sesión, o si el lector falla, se intenta la
-     descarga directa de siempre (funciona mientras la hoja siga pública). */
+     descarga directa de siempre (funciona mientras la hoja siga pública). Si dice que esa hoja no es para esta persona
+     («hoja_no_permitida»), ahí termina: ni se repite ni va directo. */
   var RX_GVIZ = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{30,60}\/gviz\/tq(?:\?[^#]*)?)/;
   function leerHoja(q) {
     return origFetch('https://script.google.com/macros/s/' + LOGIN + '/exec', {
@@ -114,7 +115,7 @@
       body: JSON.stringify({ action: 'hoja', token: 'SpacioAM2026!', session: leer(), q: q })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (j && j.error === 'session') { var es = new Error('session'); es.sesion = true; throw es; }
-      if (!j || !j.ok || typeof j.csv !== 'string') throw new Error((j && j.error) || 'lector');
+      if (!j || !j.ok || typeof j.csv !== 'string') { var el = new Error((j && j.error) || 'lector'); el.fin = !!j && j.error === 'hoja_no_permitida'; throw el; }
       return new Response(new Blob([j.csv], { type: 'text/csv;charset=utf-8' }), { status: 200, headers: { 'Content-Type': 'text/csv; charset=utf-8' } });
     });
   }
@@ -149,11 +150,12 @@
       var g = RX_GVIZ.exec(url);
       if (g && leer() && (!init || !init.method || String(init.method).toUpperCase() === 'GET')) {
         return leerHoja(g[1]).catch(function (e0) {   // un reintento antes de ir directo (la hoja privada no se puede leer directo)
-          if (e0 && e0.sesion) throw e0;
+          if (e0 && (e0.sesion || e0.fin)) throw e0;
           return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return leerHoja(g[1]); });
         }).catch(function (e) {
           /* Sesión vencida o inválida: no tiene sentido leer directo (la hoja es privada). Se borra para que la app pida entrar de nuevo. */
           if (e && e.sesion) { anotar('lector de hojas: sesión vencida', ''); borrar(); try { w.dispatchEvent(new Event('sa-sesion-vencida')); } catch (x) {} throw e; }
+          if (e && e.fin) throw e;
           try { console.warn('[sa-sesion] lector de hojas: ' + (e && e.message) + ' · se intenta directo'); } catch (x) {}
           return origFetch(input, init);
         });

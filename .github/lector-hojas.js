@@ -47,25 +47,25 @@ const H = { alma: '1K8_MUCmJ4_Ks4DMKLSCbua1qC7X6QuilRaMvCquZ7kk', hola: '12TF-FO
 const PESTANAS = { alma: { ALMA_COLA: 'message_id', ALMA_LOG: 'pregunta', ALMA_INSTRUCCIONES: 'clave,prompt', ALMA_AUTOMEJORA: 'borrador_ia', ALMA_CONOCIMIENTO: 'tema', ALMA_CORREOS: 'asunto', ALMA_RESUELTAS: 'res_key', ALMA_ESCALAMIENTO: 'email' },
   hola: { Reservas: 'code', PropiedadesInfo: 'property_name,info_json' }, docs: { Reportes: 'propiedad,categoria' } };
 for (const h in PESTANAS) for (const p in PESTANAS[h]) { nuevo(); csv = 'fecha,' + PESTANAS[h][p] + '\n1,"a, b",c';
-  caso(h + ' · ' + p + ': se lee completa, con una sola consulta', () => { const r = leer(h === 'docs' ? ANA : EVA, H[h], '?tqx=out:csv&sheet=' + p + '&_=123'); return r.ok && r.csv === csv && pedidas.length === 1 && pedidas[0].endsWith(H[h] + '/gviz/tq?tqx=out:csv&sheet=' + p + '&headers=1'); }); }
+  caso(h + ' · ' + p + ': se lee completa, con una sola consulta', () => { const r = leer(h === 'docs' ? JEFA : EVA, H[h], '?tqx=out:csv&sheet=' + p + '&_=123'); return r.ok && r.csv === csv && pedidas.length === 1 && pedidas[0].endsWith(H[h] + '/gviz/tq?tqx=out:csv&sheet=' + p + '&headers=1'); }); }
 for (const [h, p] of [['hola', 'Admins'], ['hola', 'Usuarios'], ['hola', 'Solicitudes'], ['hola', 'PropiedadesInfo_backup_2026'], ['alma', 'ALMA_REUNIONES'], ['alma', 'ALMA_PARA_CLAUDE'], ['docs', 'Config'], ['docs', 'Config_historial'], ['mi', 'Database']]) { nuevo(); csv = 'a,b\n1,2';
   caso(h + ' · ' + p + ': no sale, sin leer nada', () => { const r = leer(JEFA, H[h], '?tqx=out:csv&sheet=' + p); return r.error === 'hoja_no_permitida' && !r.csv && !pedidas.length; }); }
 nuevo(); caso('por número de pestaña no se lee', () => Object.values(H).every(id => leer(JEFA, id, '?tqx=out:csv&gid=0').error === 'hoja_no_permitida') && !pedidas.length);
 nuevo(); csv = 'code,info_json,message_id,categoria\n1,2,3,4'; caso('lo demás del pedido no cambia la consulta', () => { for (const h of ['hola', 'docs']) for (const x of ['', '?tqx=out:json', '?sheet=' + Object.keys(PESTANAS[h]).pop() + '&tq=select%20A&range=A1:B2&headers=0']) leer(JEFA, H[h], x);
   return pedidas.length && pedidas.every(u => /\/gviz\/tq\?tqx=out:csv&sheet=(PropiedadesInfo|Reportes)&headers=1$/.test(u)); });
-nuevo(); csv = 'categoria,propiedad\nx,y'; caso('Mi pide «reportes» en minúsculas o sin pestaña y recibe Reportes', () => ['?tqx=out:csv&sheet=reportes', '?tqx=out:csv'].every(x => leer(LUIS, H.docs, x).csv === csv));
+nuevo(); csv = 'categoria,propiedad\nx,y'; caso('Mi pide «reportes» en minúsculas o sin pestaña y recibe Reportes', () => ['?tqx=out:csv&sheet=reportes', '?tqx=out:csv'].every(x => leer(JEFA, H.docs, x).csv === csv));
 nuevo(); csv = 'code,password_hash,Token,PIN,codigo_puerta,estado\n1,h9,t9,p9,c9,ok'; caso('sin columnas privadas, y lo demás queda igual', () => leer(EVA, H.hola, '?sheet=Reservas').csv === 'code,estado\n1,ok');
 nuevo(); csv = 'email,password_hash\nx@prueba.test,h9'; caso('si Google entrega otra pestaña, sale vacío', () => ['Reservas', 'PropiedadesInfo', 'Propiedades', 'PropiedadesInfo_backup'].every(p => { return [EVA, ANA].every(q => { const r = leer(q, H.hola, '?sheet=' + p); return p === 'Reservas' && q === ANA ? !r.ok : r.ok && r.csv === ''; }); }));
 nuevo(); csv = 'cabecera rara,,qué hace\nTOGGLE,ON,x\nMODO,AUTO,y'; caso('ALMA_CONTROL: las dos primeras columnas aunque la cabecera esté dañada', () => leer(EVA, H.alma, '?sheet=ALMA_CONTROL').csv === 'cabecera rara,\nTOGGLE,ON\nMODO,AUTO');
 nuevo(); codigo = 500; pestanas = { Reservas: [['code', 'password_hash'], ['1', 'h9']] }; caso('el respaldo también sale sin columnas privadas', () => { const r = leer(EVA, H.hola, '?sheet=Reservas'); return r.ok && r.csv === 'code\n1'; });
-nuevo(); csv = 'code\n1'; caso('la misma lectura sale de la caché; con otro «_» se lee de nuevo', () => { leer(JEFA, H.hola, '?sheet=Reservas'); const c = leer(EVA, H.hola, '?sheet=Reservas'); leer(EVA, H.hola, '?sheet=Reservas&_=9'); return c.cache && c.csv === csv && pedidas.length === 2; });
+nuevo(); csv = 'code\n1'; caso('la misma lectura sale de la caché; con otro «_» se lee de nuevo', () => { leer(EVA, H.hola, '?sheet=Reservas'); const c = leer(EVA, H.hola, '?sheet=Reservas'); leer(EVA, H.hola, '?sheet=Reservas&_=9'); return c.cache && c.csv === csv && pedidas.length === 2; });
 nuevo(); csv = 'property_name,Clave,User email\nA,c9,x'; caso('la hoja de Mi sigue siendo del administrador principal de Mi', () => leer(JEFA, H.mi, '?sheet=SETUP').csv === 'property_name,User email\nA,x' && leer(EVA, H.mi, '?sheet=SETUP').error === 'hoja_no_permitida');
 
 /* La hoja ALMA y Reservas: de administradores, según su permiso de hoy y antes de la caché. */
 const NO = [ANA, LUIS, 'antes@prueba.test', 'nadie@prueba.test'];
 for (const [h, p, col] of [...Object.keys(PESTANAS.alma).concat('ALMA_CONTROL').map(p => ['alma', p, PESTANAS.alma[p] || 'TOGGLE']), ['hola', 'Reservas', 'code']]) { nuevo(); csv = col + ',otra\nTOGGLE,1';
   caso(h + ' · ' + p + ': solo administradores, también desde la caché', () => { const q = '?tqx=out:csv&sheet=' + p; if (NO.some(x => leer(x, H[h], q).error !== 'hoja_no_permitida') || pedidas.length) return false;
-    return leer(JEFA, H[h], q).csv && leer(EVA, H[h], q).cache && NO.every(x => { const r = leer(x, H[h], q); return r.error === 'hoja_no_permitida' && !r.csv; }) && pedidas.length === 1; }); }
+    return leer(JEFA, H[h], q).csv && leer(JEFA, H[h], q).cache && leer(EVA, H[h], q).csv && NO.every(x => { const r = leer(x, H[h], q); return r.error === 'hoja_no_permitida' && !r.csv; }) && pedidas.length === 2; }); }
 nuevo(); csv = 'message_id\n1'; caso('sin pestaña, ALMA tampoco; y si el permiso cambia hoy, deja de leerse', () => { if (leer(ANA, H.alma, '').ok || !leer(EVA, H.alma, '?sheet=ALMA_COLA').ok) return false; U[2][cab.indexOf('perm_epi')] = 'tecnico_limpieza'; return leer(EVA, H.alma, '?sheet=ALMA_COLA').error === 'hoja_no_permitida'; });
 
 /* Las propiedades: completas para administradores; a los demás, el nombre y el wi-fi. Se compara con lo que Epi saca de la ficha entera. */
@@ -79,12 +79,21 @@ nuevo(); csv = 'message_id\n1'; caso('sin pestaña, ALMA tampoco; y si el permis
   const celda = x => '"' + String(x).replace(/"/g, '""') + '"', hojaProp = c => ['updated_at,' + c + ',info_json,extra'].concat(FICHAS.map((f, i) => ['hoy', 'Casa ' + i, JSON.stringify(f), 'dato'].map(celda).join(',')), 'hoy,Casa 9,{roto,dato').join('\n');
   for (const p of ['PropiedadesInfo', 'Propiedades', 'PropiedadesInfo_backup']) { nuevo(); csv = hojaProp('property_name'); const q = '?tqx=out:csv&sheet=' + p;
     caso('hola · ' + p + ': el administrador la recibe completa', () => leer(EVA, H.hola, q).csv === csv);
-    for (const x of [ANA, LUIS]) caso('hola · ' + p + ': los demás, solo el nombre y el wi-fi, con lo mismo que Epi muestra', () => { const r = leer(x, H.hola, q), f = ctx.Utilities.parseCsv(r.csv);
+    caso('hola · ' + p + ': sin permiso de Epi no, aunque ya esté en la caché', () => { leer(ANA, H.hola, q); const n = pedidas.length; return [LUIS, 'antes@prueba.test', 'nadie@prueba.test'].every(x => { const r = leer(x, H.hola, q); return r.error === 'hoja_no_permitida' && !r.csv; }) && pedidas.length === n; });
+    for (const x of [ANA]) caso('hola · ' + p + ': con permiso de Epi, solo el nombre y el wi-fi, con lo mismo que Epi muestra', () => { const r = leer(x, H.hola, q), f = ctx.Utilities.parseCsv(r.csv);
       return r.ok && f[0].join() === 'property_name,info_json' && f.length === FICHAS.length + 2 && !/dato|floor|hoy/.test(r.csv) && FICHAS.every((o, i) => { const w = JSON.parse(f[i + 1][1]); return f[i + 1][0] === 'Casa ' + i && f[i + 1].length === 2 && deFicha(w) === deFicha(o) && Object.keys(w).every(k => ['wifiNet', 'wifiPass', 'wifiNote'].includes(k)); }); });
-    caso('hola · ' + p + ': cada uno lo suyo también desde la caché', () => { const a = leer(ANA, H.hola, q), b = leer(JEFA, H.hola, q); return a.cache && b.cache && !/dato/.test(a.csv) && b.csv === csv && pedidas.length === 2; }); }
+    caso('hola · ' + p + ': cada uno lo suyo también desde la caché', () => { const a = leer(ANA, H.hola, q), b = leer(EVA, H.hola, q); return a.cache && b.cache && !/dato/.test(a.csv) && b.csv === csv && pedidas.length === 2; }); }
   nuevo(); csv = hojaProp('Propiedad'); caso('la columna del nombre, también con otro título', () => /Casa 0/.test(leer(ANA, H.hola, '?sheet=Propiedades').csv));
   nuevo(); codigo = 500; pestanas = { PropiedadesInfo: ctx.Utilities.parseCsv(hojaProp('property_name')) }; caso('el respaldo, igual', () => { const r = leer(ANA, H.hola, '?sheet=PropiedadesInfo'); return r.ok && /Casa 0/.test(r.csv) && !/dato/.test(r.csv); });
   ctx.Utilities.parseCsv = parse; }
+
+/* Reportes: Mi los muestra solo a su administrador principal. */
+nuevo(); csv = 'propiedad,categoria\nx,y'; caso('docs · Reportes: solo el administrador principal de Mi, también desde la caché', () => { const q = '?tqx=out:csv&sheet=reportes'; return leer(JEFA, H.docs, q).ok && NO.concat(EVA).every(x => { const r = leer(x, H.docs, q); return r.error === 'hoja_no_permitida' && !r.csv; }) && pedidas.length === 1; });
+
+/* La marca de la caché: el papel primero, y de «_» solo números. */
+nuevo(); csv = 'property_name,info_json,extra\nCasa,{},dato'; caso('un «_» que no es número no cuenta, y nadie recibe lo guardado para otro papel', () => { const q = '?sheet=PropiedadesInfo'; leer(ANA, H.hola, q); const n = pedidas.length;
+  if (!leer(ANA, H.hola, q + '&_=admin_principal%7C').cache || !leer(ANA, H.hola, q + '&_=1e9').cache || pedidas.length !== n) return false;
+  leer(JEFA, H.hola, q); return ['', 'admin_principal|', '|admin_principal|', 'wifi|', '7'].every(x => !/dato/.test(leer(ANA, H.hola, q + '&_=' + encodeURIComponent(x)).csv)) && /dato/.test(leer(JEFA, H.hola, q).csv); });
 
 /* ── 3 ── Control de usuarios: según quién la pide. */
 const UID = vm.runInContext('CONTROL_SHEET_ID', ctx), usuarios = q => leer(q, UID, '?tqx=out:csv&sheet=Usuarios');

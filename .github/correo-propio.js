@@ -1,5 +1,6 @@
 /* Cambiar el propio correo sin salir, con dobles y sin red: el login (login/apps-script/03-auth-endpoint.js) devuelve una sesión
    nueva solo a quien cambió el suyo, y js/sa-sesion.js la guarda solo si la sesión del navegador sigue siendo la que lo pidió.
+   Y el lector de hojas: «hoja_no_permitida» ni se repite ni va directo.
    node .github/correo-propio.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RAIZ = path.resolve(process.argv[2] || path.join(__dirname, '..'));
@@ -32,6 +33,15 @@ async function navegador(accion, resp, o = {}) {
   await w.fetch('https://script.google.com/macros/s/' + (o.otro ? 'OTRO' : LOGIN) + '/exec', { method: 'POST', body: JSON.stringify({ action: accion }) });
   return { queda: datos.sa_auth || '', mando: w.mando };
 }
+async function lectura(error) {
+  const datos = { sa_auth: 'mia' }, v = { lector: 0, directo: 0, lanzo: false };
+  const w = { console: { warn() {}, log() {} }, JSON, Date, Promise, Object, String, Response, Blob, Error, Event: function () {}, setTimeout: f => { setImmediate(f); }, setInterval() {}, clearInterval() {}, localStorage: { getItem: k => k in datos ? datos[k] : null, setItem: (k, x) => { datos[k] = String(x); }, removeItem: k => { delete datos[k]; } },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, document: { cookie: '', addEventListener() {}, documentElement: {}, querySelectorAll: () => [], createElement: () => ({}), head: { appendChild() {} } }, location: { hostname: 'localhost', host: 'localhost', protocol: 'http:', pathname: '/', search: '' }, navigator: {}, addEventListener() {}, dispatchEvent() {},
+    fetch: async (u, i) => { if (/docs\.google/.test(u)) { v.directo++; return new Response('a'); } if (JSON.parse(i.body).action === 'hoja') v.lector++; return new Response(JSON.stringify({ ok: false, error })); } };
+  w.window = w; vm.runInNewContext(fs.readFileSync(path.join(RAIZ, 'js/sa-sesion.js'), 'utf8'), w, { filename: 'sa-sesion.js' });
+  try { await w.fetch('https://docs.google.com/spreadsheets/d/' + 'x'.repeat(44) + '/gviz/tq?tqx=out:csv&sheet=Uno'); } catch (e) { v.lanzo = true; }
+  return v;
+}
 (async () => {
   let n = await navegador('setEmail', { ok: true, session: 'nueva' }); ok(n.mando === 'mia' && n.queda === 'nueva', 'navegador: guarda la sesión nueva al cambiar el propio correo');
   n = await navegador('setEmail', { ok: true }); ok(n.queda === 'mia', 'navegador: si no viene sesión, se queda la de siempre');
@@ -39,5 +49,8 @@ async function navegador(accion, resp, o = {}) {
   for (const [f, m] of [[(d, doc) => { delete d.sa_auth; doc.cookie = ''; }, 'salió'], [(d, doc) => { d.sa_auth = 'otra'; doc.cookie = ''; }, 'entró otra persona']]) { n = await navegador('setEmail', { ok: true, session: 'nueva' }, { antes: f }); ok(n.queda !== 'nueva', 'navegador: si mientras tanto ' + m + ', no se guarda'); }
   n = await navegador('setEmail', { ok: true, session: 'nueva' }, { otro: true }); ok(n.queda === 'mia', 'navegador: solo vale la del login');
   n = await navegador('profile', { ok: true, session: 'nueva' }); ok(n.queda === 'mia', 'navegador: las demás acciones no la cambian');
+  /* ── 3 ── El lector de hojas: «hoja_no_permitida» termina ahí; lo demás, como siempre. */
+  for (const [error, pedidos, directo] of [['hoja_no_permitida', 1, 0], ['google_500', 2, 1], ['session', 1, 0]]) {
+    const v = await lectura(error); ok(v.lector === pedidos && v.directo === directo && v.lanzo === (error !== 'google_500'), 'lector con «' + error + '»: ' + pedidos + ' pedido(s) y ' + (directo ? 'va' : 'no va') + ' directo'); }
   process.exit(fallo);
 })();

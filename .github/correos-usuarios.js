@@ -4,7 +4,8 @@
    3. principal, alternos y secundarios de Mi se comparan igual, y quien ya entraba sigue entrando;
    4. el correo alterno lo ve la propia persona, un administrador principal o el robot; y profile, users y owners dan lo propio y
       lo que la pantalla de cada quien necesita;
-   5. el conteo para el robot trae solo cantidades y sí/no, y no escribe nada.
+   5. la sesión vale solo para la fila con su correo y su user_id, y las que aún no lo traen siguen valiendo;
+   6. el conteo para el robot trae solo cantidades y sí/no, y no escribe nada.
    node .github/correos-usuarios.js [carpeta login/apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'login', 'apps-script');
@@ -42,7 +43,7 @@ vm.createContext(ctx);
 const SRC = fs.readFileSync(path.join(DIR, '03-auth-endpoint.js'), 'utf8');
 vm.runInContext(SRC, ctx, { filename: '03-auth-endpoint.js' });
 /* Dobles de lo que no se prueba aquí: la firma (la sesión de prueba es «ses:<correo>») y la llave del robot. */
-vm.runInContext(`_verificarSesion = function (t) { var m = /^ses:(.+)$/.exec(t); return m ? { e: m[1], exp: Date.now() + 1e6 } : null; };
+vm.runInContext(`_verificarSesion = function (t) { var m = /^ses:([^#]+)(?:#(.*))?$/.exec(t); return m ? { e: m[1], exp: Date.now() + 1e6, p: m[2] === undefined ? undefined : { user_id: m[2] }, iat: Date.now() } : null; };
   _diagLector = function (t) { return t === 'robot' ? { ok: true, errores: [] } : { ok: false, error: 'token' }; };
   _firmarSesion = function (p) { return 'ses:' + p.email; };`, ctx);
 const LLAVE = /var AUTH_TOKEN = [^\n]*\|\| '([^']+)'/.exec(SRC)[1];
@@ -120,7 +121,17 @@ caso('al entrar, su propio perfil lo trae', () => alt(ctx._entrarComo(ANA)) === 
       return r.ok && r.csv.split('\n')[0] === 'nombre,email,perm_mi' && !/ana\.dos|h2/.test(r.csv) && pedidas.length === 1 && /\/gviz\/tq\?tqx=out:csv&sheet=Usuarios&headers=1$/.test(pedidas[0]); });
   } }
 
-/* ── 5 ── El conteo para el robot. */
+/* ── 5 ── La sesión y la fila son de la misma persona: mismo correo y mismo user_id. */
+{ const TODO = [{ action: 'users', app: 'grow' }, { action: 'owners' }, { action: 'profile', email: JEFA }, { action: 'profile', email: ANA }, { action: 'setEmail', email: ANA, next: 'nuevo@prueba.test' }, { action: 'setPhoto', email: JEFA, url: 'x' }, { action: 'resetPassword', email: ANA },
+    { action: 'addUser', email: ANA, app: 'grow', rol: 'compras' }, { action: 'accesoAyudanteMi', socio_email: LUIS, ayudante_email: 'ayuda@prueba.test', nombre: 'Ayuda' }, { action: 'faceEnroll' }, { action: 'faceOff', llave: 'x' }, { action: 'hoja', q: vm.runInContext('CONTROL_SHEET_ID', ctx) + '/gviz/tq?sheet=Usuarios' }];
+  for (const b of TODO) { nuevo(); caso(b.action + ': con el user_id de otra persona no pasa y la hoja no se toca', () => { const r = de(JEFA + '#U9', b); return (!r.ok || !(r.users || r.owners || [1]).length) && !escritos && !pedidas.length; }); }
+  nuevo(); caso('verify: con el user_id de otra persona, no; con el suyo, sí', () => pedir({ action: 'verify', session: 'ses:' + JEFA + '#U9' }).error === 'no_user' && pedir({ action: 'verify', session: 'ses:' + JEFA + '#U1' }).profile.user_id === 'U1' && !pedir({ action: 'verify', session: 'ses:' + JEFA + '#U1' }).session);
+  for (const [s, m] of [['', 'del formato anterior'], ['#', 'con el user_id vacío']]) { nuevo(); caso('una sesión ' + m + ' sigue valiendo y verify la renueva', () => { const v = pedir({ action: 'verify', session: 'ses:' + JEFA + s }); return v.ok && !!v.session && de(JEFA + s, { action: 'owners' }).owners.length === 1 && de(JEFA + s, { action: 'setPhoto', email: JEFA, url: 'x' }).ok; }); }
+  nuevo(); D[1][C('user_id')] = ''; caso('una persona sin user_id en la hoja entra igual, sin renovar cada vez', () => { const v = pedir({ action: 'verify', session: 'ses:' + JEFA + '#' }); return v.ok && !v.session; });
+  nuevo(); caso('con el correo alterno también es la misma persona', () => pedir({ action: 'verify', session: 'ses:jefa.dos@prueba.test#U1' }).ok && pedir({ action: 'verify', session: 'ses:jefa.dos@prueba.test#U2' }).error === 'no_user');
+  caso('a la persona de una sesión se la busca en un solo lugar (_filaSesion)', () => SRC.split('\n').filter(l => /_findRow\(\s*(s|ses|sesAyu)\b/.test(l)).length === 1); }
+
+/* ── 6 ── El conteo para el robot. */
 nuevo();
 caso('conteo: sin la llave del robot, nada', () => pedir({ action: 'diagCorreos', session: 'ses:' + JEFA }).error === 'token');
 caso('conteo: hoja en orden', () => { const c = pedir({ action: 'diagCorreos', robot: 'robot' }).correos; return c.filas === 5 && c.administradores === 3 && c.administradores_con_alterno === 2 && c.correos_de_administradores_sin_fila === 3 && c.hay_que_revisar === false; });

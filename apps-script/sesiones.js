@@ -268,6 +268,9 @@ function sesTurno_(s, lat, ahora) {
   t.porque = !lista.length ? 'Ningún aparato late.' : lista.length === 2 ? 'Trabajan a la vez el iPad y el iPhone.' : ido.length ? 'El ' + SES_NOMBRE_AP_[ido[0]] + ' dejó de latir: sigue el ' + SES_NOMBRE_AP_[lista[0]] + '.' : 'Empieza en el ' + SES_NOMBRE_AP_[lista[0]] + '.';
   return lista.length ? { de: sesCarrilesNombre_(de), a: sesCarrilesNombre_(lista), ap: lista[0], porque: t.porque } : null;
 }
+/* Donde a Juan le tocó entrar queda su sesión: las demás partes de ese pedido siguen en ese aparato mientras lata.
+   Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
+function sesCuenta_(R, ap, pedido) { if (pedido && SES_APPS_.indexOf(ap) >= 0) R.cuenta = { ap: ap, ped: String(pedido) }; }
 /* El carril de un paso. ctx = { parte, aparato } (la parte del plan que hace el agente y su aparato, si el plan lo fijó);
    ocupados: los roles de Los 4 que trabajan o duermen (cuentan como carga de su carril). → 'ipad' | 'iphone' | 'safari' | '' */
 function sesCarril_(s, lat, ahora, rol, ctx, ocupados) {
@@ -279,6 +282,7 @@ function sesCarril_(s, lat, ahora, rol, ctx, ocupados) {
      pestaña y su propio login, y un «tocar» pensado para una página no debe caer en la del otro. */
   var t = s.turno; if (t.fijo && Number(t.fijo.hasta) > ahora && vivos.indexOf(t.fijo.a) >= 0) return t.fijo.a;
   if (ctx.aparato && vivos.indexOf(ctx.aparato) >= 0) return ctx.aparato;
+  if (R.cuenta && ctx.pedido && R.cuenta.ped === String(ctx.pedido) && vivos.indexOf(R.cuenta.ap) >= 0) return R.cuenta.ap;
   var aqui = R.carril && todos.indexOf(R.carril) >= 0 ? R.carril : '';
   if (aqui) {
     /* La página vive en la pestaña de ese aparato: se queda, salvo en un paso seguro (una parte nueva, o el Safari cuando
@@ -484,6 +488,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   if (r.te_toca && typeof r.te_toca === 'object') {
     var motivo = SES_MOTIVOS_[r.te_toca.motivo] ? r.te_toca.motivo : 'clave', sitio = sesSitio_('https://' + String(r.te_toca.sitio || '').replace(/^https?:\/\//, '')) || sesSitio_(sesUrlDe_(R, ap));
     R.pausa = { motivo: motivo, sitio: sitio, desde: ahora, ap: ap, pag: sesPagina_(sesUrlOk_(r.url) ? r.url : '') };   // nada de la página: solo qué y dónde
+    if (/^(clave|codigo|captcha)$/.test(motivo)) sesCuenta_(R, ap, p.pedido);
     if (motivo === 'boton') { R.visto = null; if (r.te_toca.que) R.pausa.que = sesCorta_(r.te_toca.que, 120); }   // y cuál botón: lo toca Juan, no hay sí que pedir
     sesHist_(s, rol, 'Te toca a ti: ' + (R.pausa.que || sesPausaDice_(R.pausa).toLowerCase()), ahora, 'te_toca');
     out.privada = { motivo: motivo, sitio: sitio, aviso: sesPausaDice_(R.pausa) };
@@ -500,7 +505,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   }
   if (entra) {
     R.pausa = { motivo: 'clave', sitio: sesSitio_(r.url), desde: ahora, ap: ap, pag: sesPagina_(r.url) };
-    R.fallos = 0; R.tapado = false;
+    R.fallos = 0; R.tapado = false; sesCuenta_(R, ap, p.pedido);
     sesHist_(s, rol, 'Te toca a ti: ' + sesPausaDice_(R.pausa).toLowerCase(), ahora, 'te_toca');
     out.privada = { motivo: 'clave', sitio: R.pausa.sitio, aviso: sesPausaDice_(R.pausa) };
     out.fila = sesFila_(ahora, rol, ap, 'te_toca', pasoC, 'clave · ' + R.pausa.sitio, p.id);
@@ -978,6 +983,13 @@ function sesNadieVolvio_(adm, ce) {
     var a = ce && ce.agentes ? ce.agentes[k] : null; if (!a || a.estado !== 'durmiendo' || !a.espera || !a.espera.nadie) return;
     var ref = String(a.espera.ref); s = s || sesLeer_();
     if (s.roles[k].pasos.some(function (p) { return p.ref === ref; })) return;
+    if (!/^ps/.test(ref)) {   // el Safari ya la tomó (o terminó) desde la última revisión: no se cancela, y el tic trae su resultado
+      var v = null; try { v = navdepHerramienta_(adm, { accion: 'ver', id: ref }); } catch (e) { console.error('sesNadieVolvio_ ver: ' + e); }
+      if (v && v.ok && v.tarea && [NAVDEP_ESTADOS_.en_cola, NAVDEP_ESTADOS_.caducada, NAVDEP_ESTADOS_.cancelada].indexOf(v.tarea.estado) < 0) {
+        cuatroCon_(CUATRO_PROP_, function (e, ahora) { var y = e.agentes[k].espera; if (y && y.ref === ref) { y.nadie = 0; y.desde = ahora; } return {}; });
+        return;
+      }
+    }
     if (!/^ps/.test(ref)) { try { navdepHerramienta_(adm, { accion: 'cancelar', id: ref }); } catch (e) { console.error('sesNadieVolvio_: ' + e); } }
     sesDespertar_('pagina', ref, { ok: false, error: 'Tu paso no corrió porque no había ningún aparato. Juan ya abrió Alma: pídelo ahora con pestana.' });
   });

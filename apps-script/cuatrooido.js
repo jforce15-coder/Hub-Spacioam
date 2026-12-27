@@ -33,6 +33,7 @@ function cuatroEsListo_(t) {
   if (s.length >= 200) return false;
   if (!/\blos\s+(?:4|cuatro)\b/i.test(s)) return false;
   if (!/\b(list[oa]s?|ya\s+(?:est[aá]|qued[oó])|sig[au]n|segu[ií]r|contin[uú]en|continuar|ya\s+pueden)(?![\wáéíóúñ])/i.test(s)) return false;
+  if (/\b(no|sin)\s+(est[aá]n?|qued[oó]|he|sig[au]n|contin[uú]en|pueden)(?![\wáéíóúñ])/i.test(s)) return false;   // «todavía no está listo»
   return !/\b(pon(?:los|les)?\s+a|p[ií]de(?:les)?|busca|apaga|enci[eé]nde|una hora m[aá]s|hora loca|c[oó]mo van|qu[eé] hacen|estado)\b/i.test(s);
 }
 

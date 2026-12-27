@@ -50,6 +50,7 @@ ok(N('dile a los cuatro que sigan') === 'dile a Los 4 que sigan', '«a los cuatr
 ok(c.cuatroEsListo_('dile a Los 4 Fantásticos que ya está listo para que puedan seguir navegando') === true, '«ya está listo» para Los 4 es el Listo, sigue');
 ok(c.cuatroEsListo_('pon a los 4 a buscar hoteles') === false, '«pon a los 4 a…» no es listo');
 ok(c.cuatroEsListo_('¿cómo van los 4?') === false, '«¿cómo van los 4?» no es listo');
+ok(!c.cuatroEsListo_('dile a Los 4 que todavía no está listo') && !c.cuatroEsListo_('dile a Los 4 que no sigan'), '«todavía no está listo» y «que no sigan» no son listo');
 ok(c.cuatroEsListo_('dile a Gabriel que ya está listo') === false, 'otro destinatario no es listo');
 
 ok(c.cuatroCorreccionSobra_(N('Corrige el pedido anterior: va para Los 40, no para Los 4 Fantásticos')) === true, 'la corrección «Los 40 / Los 4 Fantásticos» sobra');

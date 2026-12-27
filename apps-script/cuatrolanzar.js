@@ -1205,7 +1205,8 @@ function cuatroHerramienta_(adm, inp) {
     if (acc === 'apagar') { if (r.cancelar && r.cancelar.length) cuatroCancelarAfuera_(adm, r.cancelar); cuatroTicProgramar_(CUATRO_L_YA_MS_); }   // el tic saca la tarjeta con lo pendiente
     return { ok: r.ok !== false, que: r.que || '', estado: cuatroLEstadoTexto_() };
   }
-  if (acc === 'listo') return cuatroListoJuan_(adm);   // «Listo, sigue» por voz o chat (cuatrooido.js, #1660)
+  /* «Listo, sigue» por voz o chat (cuatrooido.js, #1660): suelta una pantalla de Juan, así que lo dice él en este turno, no el modelo. */
+  if (acc === 'listo') return cuatroEsListo_(cuatroOidoNorm_(cuatroLTurnoJuan_())) ? cuatroListoJuan_(adm) : { ok: false, error: 'NO SE HIZO NADA: Juan no lo dijo en este mensaje. Que toque «Listo, sigue» en la app o diga «Los 4, ya está listo».' };
   if (acc !== 'estado') return { ok: false, error: 'accion: pedir, estado, encender, una_hora_mas, apagar, apagar_hora_loca o listo.' };
   return { ok: true, estado: cuatroLEstadoTexto_() };
 }

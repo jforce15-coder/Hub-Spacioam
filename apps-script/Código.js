@@ -1638,7 +1638,7 @@ function contextoWA_(convId, hilo, modo) {
     propiedad: 'Sin reserva', apartamento: '', checkin: '', checkout: '', hoy: hoy,
     horaLocal: Utilities.formatDate(ahora_(), CFG.TZ, 'HH:mm'),
     momento: 'sin reserva: persona que escribe por WhatsApp (posible huésped futuro, proveedor u otro)',
-    disponibilidad: null, conocimiento: conocimiento_('*'), reservaConfirmada: false, formStatus: 'pendiente',
+    disponibilidad: null, conocimiento: conocimientoPublico_(conocimiento_('*'), '', []), reservaConfirmada: false, formStatus: 'pendiente',
     texto: turno.map(m => m.texto).join('\n'), fotos: [].concat.apply([], turno.map(m => m.fotos || [])),
     equipoActivo: equipoActivo_(hilo, ''), contencionReciente: contencionReciente_(hilo),   // también por WhatsApp: si no, el turno que siguió pendiente tras la contención pedía otra (turnoPendiente_)
     ultimosNuestros: hilo.filter(m => m.tipo !== 'guest').slice(-3).map(m => m.texto),
@@ -1660,7 +1660,7 @@ function reservaSoloSolicitud_(estado) { return ['pending', 'request', 'request 
 /* Lo que Alma manda sola fuera de la cola (promesa vencida, rutina de cada hora, early check-in) mira el estado de ahora. Lo que
    escribe o aprueba una persona sale igual. Decisión 196 (docs/decisiones/196-una-solicitud-no-se-contesta.md) */
 function solicitudFrena_(resId, quien) {
-  if (!/^(Alma \(gestión\)|Alma \(rutina de cada hora\)|ALMA · early check-in)$/.test(String(quien || '')) || /^[a-z]+:/.test(String(resId)) || autoConv_(resId).estado === 'on') return false;
+  if (!/^(Alma \(gestión\)|Alma \(rutina de cada hora\)|ALMA · early check-in)$/.test(String(quien || '')) || /^[a-z]+:/.test(String(resId))) return false;
   const est = reservaEstadoVivo_(resId);
   if (reservaSoloSolicitud_(est)) return 'es una solicitud sin confirmar: Alma no le escribe sola';
   if (reservaEstadoOk_(est) || /^(cancell?ed|checked.?out)/i.test(est)) return '';
@@ -4605,7 +4605,7 @@ function clavesFicha_(info) {
     if (!/^· /.test(l)) bloque = RX_CLAVE_KB_.test(l) || /^(Manual · |Cómo llegar)/.test(l) && RX_ACCESO_KB_.test(l);
     const clave = RX_CLAVE_KB_.test(l);
     if (clave || antes || bloque) {
-      (l.match(/\d(?:[\d-]*\d)?/g) || []).filter(x => x.replace(/\D/g, '').length >= 4).forEach(x => out.push(x));
+      (l.match(/\d(?:[\d-]*\d)?/g) || []).filter(x => x.replace(/\D/g, '').length >= 4 && !/^(\d{4}-\d\d-\d\d|\d\d-\d\d-\d{4}|20[23]\d)$/.test(x)).forEach(x => out.push(x));
       (l.match(/[A-Za-zÀ-ÿ0-9@#$!%*_.-]{4,}/g) || []).map(x => x.replace(/^[.\-*]+|[.\-]+$/g, '')).filter(x => x.length >= 4 && /\d/.test(x) && /[A-Za-z]/.test(x) && !/^\d{1,2}(h|hs|hrs|horas|am|pm|min|mbps)$/i.test(x)).forEach(x => out.push(x));
     }
     [...l.matchAll(/(?:c[oó]digo|code|clave|pin|locker|candado)[^\d\n]{0,24}(\d{3})(?!\d)/gi)].forEach(m => out.push(m[1]));
@@ -4629,13 +4629,25 @@ function conocimientoPublico_(kb, propiedad, privados) {
     const tit = (sec.match(/^## (.*)$/m) || [])[1] || '';
     if (!general && RX_ACCESO_KB_.test(tit) && !/early|late check|temprano|tard[eí]/i.test(tit)) return '';
     let antes = false;
-    return sec.split('\n').filter(l => {
-      const clave = RX_CLAVE_KB_.test(l), mal = privadaLinea_(ctx, l) || antes && /\d{3,}/.test(l) || !general && /(clave|contrase[nñ]a|password)[^\n:=]{0,25}?(:|=|\bes\b)\s*\S/i.test(l);
+    const pasa = l => {
+      const clave = RX_CLAVE_KB_.test(l), mal = privadaLinea_(ctx, l) || antes && (/\d{3,}/.test(l) || l.trim() && l.trim().split(/\s+/).length < 3);
       antes = clave; return !mal;
-    }).join('\n').trim();
+    };
+    /* Lo general viene en párrafos largos: se quita la frase, no el párrafo. Lo de una propiedad, la línea entera. */
+    const out = sec.split('\n').map((l, i) => {
+      if (/^## /.test(l) && !i) return privadaLinea_(ctx, l) ? '## Datos generales' : l;
+      if (!general) return pasa(l) ? l : null;
+      const fr = l.split(/(?<=[.!?;])\s+/), ok = fr.filter(pasa); return ok.length === fr.length ? l : ok.length ? ok.join(' ') : null;
+    }).filter(l => l !== null).join('\n').trim();
+    return /\n\s*\S/.test(out) ? out : '';
   }).filter(Boolean).join('\n\n');
 }
-function privadaLinea_(ctx, l) { return fugaSinConfirmar_(ctx, l) || /\[ACCESO/.test(l) || /maps\.app|goo\.gl|google\.[a-z.]+\/maps|waze\.com/i.test(l) || RX_CLAVE_KB_.test(l) && /\d{3,}/.test(l); }
+function privadaLinea_(ctx, l) { return fugaSinConfirmar_(ctx, l) || /\[ACCESO/.test(l) || /maps\.app|goo\.gl|google\.[a-z.]+\/maps|waze\.com/i.test(l) || RX_CLAVE_KB_.test(l) && /\d{3,}/.test(l) || RX_PASOS_KB_.some(r => r.test(l)); }
+/* Una clave sin números, la red, la dirección y los pasos para entrar. */
+var RX_PASOS_KB_ = [/(clave|contrase[nñ]a|password|passcode)[^\n:=]{0,25}?(:|=|\bes\b|\bis\b)\s*\S/i, /(^|[^\p{L}])(red|network|ssid)(?:\s+(?:de |del )?(?:wi-?fi|internet))?\s*(:|=|\bes\b|\bis\b|se llama|["«“])/iu, /wi-?fi\s*[:=]/i,
+  /direcci[oó]n\s*(exacta|:|\bes\b)|\baddress\b/i, /(^|[^\p{L}])(calle|avenida|av\.?|ave\.?|boulevard|bulevar|blvd\.?|calzada|diagonal|carretera)\s+(?:[\p{L}.]+\s+){0,4}\d/iu, /\d+\s*(?:a|ª|av|º)?\.?\s*(calle|avenida|av\.|ave\.)/i,
+  /(^|[^\p{L}])(entra|entras|entrar|ingresa|ingresas|ingresar|sube|subes|baja|bajas|cruza|pasa|passe)\s+(por|hasta|al|a la|en|con|directo)(?![\p{L}])/iu, /(^|[^\p{L}])para\s+(entrar|ingresar|subir|abrir|acceder|llegar\s+(al?|hay|debes|tienes|usa|entra|sube|toma))(?![\p{L}])/iu,
+  /(abre|abrir|empuja|jala|gira|desliza|toca|presiona|marca|digita|enter)\s+(?:el|la|los|las|en|the)\s+(?:\p{L}+\s+)?(puerta|port[oó]n|reja|cerradura|chapa|manija|llave|teclado|timbre|bot[oó]n|intercomunicador|door|gate|keypad)/iu, /(llaves?|tarjetas?)[^.\n]{0,30}(est[aá]n?|quedan?|se dejan?|se recogen?|en la)\s/i, /(go through|enter through|take the (stairs|elevator)|the key is)/i];
 /* De lo que enseñó el equipo, solo lo del edificio que ya es público en Cerebro (cerMemPublica_). */
 function memoriaPublica_(propiedad, ctx) {
   const L = memoriaDe_(propiedad).filter(x => x.estado === 'activa' && cerMemPublica_(x, cerNorm_(memEdificio_(propiedad)), []) && !RX_ACCESO_KB_.test(x.tema + ' ' + x.dato) && !privadaLinea_(ctx, String(x.dato)));

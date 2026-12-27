@@ -6432,10 +6432,12 @@ function opWaProcesar_() {
     let notaRel = ''; try { notaRel = rlv ? relevoNota_(rlv) : relevoNotaPendientes_(wa); } catch (e) { console.error('relevoNota_: ' + e); }
     let notaCaso = ''; if (!rlv && !ppClasificar_(textos.join('\n')).personal) { try { notaCaso = decNotaAgente_(wa); } catch (e) {} }   // lo personal nunca es para el caso (pedidopersonal.js)   // un caso espera su decisión: Alma lo sabe, sin tomar esto como respuesta (decisiones.js)
     const temaCita = g.map(x => s_(x.r[10])).filter(Boolean).pop() || '';   // citó un mensaje de un tema (waEntrante_, temas.js)
+    CUATRO_SUYO_TURNO_ = typeof cuatroLDeWa_ === 'function' ? cuatroLDeWa_(g.map(x => ({ texto: s_(x.r[4]), tipo: s_(x.r[7]), id: s_(x.r[5]) }))) : '';   // solo lo que escribió él, sin reenviados ni citas (cuatrolanzar.js). Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md)
     try {
       const rp = opProcesar_(Object.assign({}, adm, { wa: wa }), textos.join('\n\n'), 'whatsapp', fotos, [nota, notaRel, notaCaso].filter(Boolean).join('\n'), temaCita ? { tema: temaCita, por: 'cita' } : null);
       if (rp && rp.tema) { try { temaMarcarWA_(g.map(x => x.fila), rp.tema); } catch (e) { console.error('temaMarcarWA_: ' + e); } }
     } catch (e) { console.error('opProcesar_: ' + e); waEnviar_(wa, 'No pude procesar tu mensaje. Intenta de nuevo en un momento.'); }
+    finally { CUATRO_SUYO_TURNO_ = null; }
   });
   return falta;
 }

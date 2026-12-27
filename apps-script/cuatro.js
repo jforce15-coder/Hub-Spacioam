@@ -638,7 +638,7 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
     var t = cuatroTerminar_(e, ahora, rol, { tipo: 'tope', motivo: porDia ? 'Llegó al tope del día (US$' + topes.tope_dia_usd + ').' : 'Llegó al tope de la tarea (US$' + topeT + ').', pendiente: a.nota || a.objetivo, forzar: true });
     return { ok: false, seguir: false, tope: porDia ? 'dia' : 'tarea', motivo: t.informe.motivo, informes: [t.informe] };
   }
-  var f = cuatroFoco_([a.objetivo, ped ? ped.objetivo : ''], p.paso, p.porque);
+  var f = cuatroFoco_([a.objetivo, ped ? ped.objetivo : '', ped && ped.foco || ''], p.paso, p.porque);
   if (!f.ok) {
     a.negados = (Number(a.negados) || 0) + 1;
     if (a.negados >= CUATRO_NEGADOS_MAX_) {

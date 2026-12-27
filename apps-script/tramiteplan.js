@@ -58,7 +58,7 @@ function tramitePasos_(lista) {
   var pasos = [];
   for (var i = 0; i < lista.length && pasos.length < TRAMITE_PASOS_MAX_; i++) {
     var p = tramitePaso_(lista[i]); if (!p) continue;
-    var sec = typeof cuatroSecreto_ === 'function' ? cuatroSecreto_(p.t) : ''; if (sec) return { ok: false, error: 'Paso ' + (pasos.length + 1) + ': ' + sec };
+    var sec = typeof cuatroSecreto_ === 'function' ? cuatroSecreto_(lista[i] && typeof lista[i] === 'object' ? lista[i].t || lista[i].texto : lista[i]) : ''; if (sec) return { ok: false, error: 'Paso ' + (pasos.length + 1) + ': ' + sec };
     if (p.sitio) { var sg = sitioSeguro_('https://' + p.sitio); p.nivel = sg.nivel; if (sg.nivel === 'no_seguro') p.riesgo = sg.riesgos[0] || 'No es seguro.'; }
     pasos.push(p);
   }
@@ -98,9 +98,9 @@ function tramiteLeer_(j) {
 
 /* Pide el plan. adm: el principal (cuatroApi_ ya lo revisó). → { ok, plan: { que, pasos, oficial, que_sigue } } */
 function tramitePlanPedir_(adm, que) {
-  que = String(que || '').replace(/\s+/g, ' ').trim().slice(0, 280);
-  if (que.length < 6) return { ok: false, error: 'Dime qué trámite quieres hacer.' };
-  var sec = cuatroSecreto_(que); if (sec) return { ok: false, error: sec };
+  que = String(que || '').replace(/\s+/g, ' ').trim();
+  var sec = cuatroSecreto_(que); if (sec) return { ok: false, error: sec };   // entero, antes de recortarlo
+  que = que.slice(0, 280); if (que.length < 6) return { ok: false, error: 'Dime qué trámite quieres hacer.' };
   if (!tramiteCupo_(adm && adm.email)) return { ok: false, error: 'Ya pedí muchos planes en esta hora: prueba en un rato.' };
   var system = JSON.stringify({
     rol: 'Planeas trámites para una persona que los hará con ayuda de un equipo de agentes que navega por ella.',

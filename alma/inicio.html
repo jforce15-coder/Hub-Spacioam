@@ -220,7 +220,7 @@
   .conf-linea.va .e { color: #FFFDFB; -webkit-line-clamp: 2; }
   .nr-txt { margin: 0; padding: 12px 16px; min-height: 120px; max-height: 42vh; overflow: auto; font-size: 14px; line-height: 1.5; color: #3E3F3F; overflow-wrap: anywhere; box-sizing: border-box; }
   .nr-txt p { margin: 0 0 8px; }
-  .nr-txt .h { color: #8A8580; font-size: 12px; margin-right: 6px; }
+  .nr-txt .h { color: var(--fg-muted, #6F6867); font-size: 12px; margin-right: 6px; }
   .nr-txt .va { color: #6E6A66; }
   /* «Probar el Modo calle» (#cp-panel): lo que oye el micrófono, la fuerza del detector, el dictado y lo que pasó. */
   #cp-velo { z-index: 2147483240; }
@@ -4457,7 +4457,7 @@ window.SAPulso = {
       var p = q && typeof q === "object" && !q.seguir ? SANotasReunion.pide(q.texto) : "", di = function (t) { return Promise.resolve({ ok: true, alma: { texto: t, ts: Date.now() } }); };
       if (p === "empezar" && !NATIVA) return di("Las notas las tomo con la app de Alma en tu iPhone o iPad. Ábrela y dime «toma notas de esta reunión».");
       if (p === "empezar") { if (!CONF.activa) confEncender(); else nativa({ accion: "conferencia", que: "on" }); return di("Estoy tomando notas. Avísales a los demás y deja el teléfono cerca de donde suena la reunión. Cuando acabe, dime «termina las notas»."); }
-      if (p === "terminar" && NATIVA && CONF.activa) { confApagar(); return di("Listo, dejé de escuchar. En unos minutos tienes el resumen y lo que sigue para cada persona en Pendientes."); }
+      if (p === "terminar" && NATIVA && CONF.activa) { confApagar(); return di("Listo, dejé de escuchar. En unos minutos tienes el resumen y lo que sigue para cada persona en el Centro de mando."); }
       return va.apply(ALMA, arguments);
     };
     ALMA.opEnviar._notas = true; if (eq) ALMA.opEnviar._eq = true; if (bv) ALMA.opEnviar._bv = true;

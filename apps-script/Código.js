@@ -173,7 +173,7 @@ function doPost(e) {
     if (!clave) { try { webhookLlaveRevisar_(); } catch (x) { console.error('webhookLlaveRevisar_: ' + x); } return ok_('ignorado: clave'); }
     if (!e || !e.parameter || e.parameter.k !== clave) return ok_('ignorado: clave');
     cupoFuncion_('webhook Hospitable');
-    try { webhookLlego_(); } catch (x) { console.error('webhookLlego_: ' + x); }   // para avisar si deja de entrar (webhookllave.js)
+    try { webhookLlego_(!body.action || body.action === 'message.created'); } catch (x) { console.error('webhookLlego_: ' + x); }   // para avisar si deja de entrar (webhookllave.js)
 
     const d = body.data || body;
     if (body.action && /^reservation\./.test(body.action)) { try { return ok_(reservaCambio_(body.action, d)); } catch (x) { console.error('reservaCambio_: ' + x); return ok_('error cambio'); } }
@@ -928,6 +928,7 @@ function procesarCola() {
   cupoFuncion_('confCerrarViejas_'); try { confCerrarViejas_(); } catch (e) { console.error('confCerrarViejas_: ' + e); }   // modo conferencia: cierra las que quedaron abiertas (conferencia.js)   // lo que Alma resolvió → Pendientes (pendientes.js)
   cupoFuncion_('fotoProcesar_'); try { fotoProcesar_(); } catch (e) { console.error('fotoProcesar_: ' + e); }
   cupoFuncion_('sincronizarInbox_'); try { sincronizarInbox_(); } catch (e) { console.error('sincronizarInbox_: ' + e); }
+  cupoFuncion_('hospRecuperar_'); try { hospRecuperar_(); } catch (e) { console.error('hospRecuperar_: ' + e); }   // conversaciones, reservas y cambios que no llegaron por el aviso; no le escribe a nadie de fuera (hosprecupera.js)
   cupoFuncion_('revisarSinRespuesta_'); try { revisarSinRespuesta_(); } catch (e) { console.error('revisarSinRespuesta_: ' + e); }
   cupoFuncion_('promesasRevisar_'); try { promesasRevisar_(); } catch (e) { console.error('promesasRevisar_: ' + e); }
   cupoFuncion_('socioDeudasRevisar_'); try { socioDeudasRevisar_(); } catch (e) { console.error('socioDeudasRevisar_: ' + e); }   // Juan respondió y nadie le escribió al socio en 2 h: la tarjeta vuelve (socioresponde.js; solo hojas)
@@ -2885,15 +2886,17 @@ function hosp_(metodo, ruta, payload, o) {
   try {
     // Consultas previas a la reserva (Pre-approved / Inquiry): Hospitable las expone en /inquiries/{uuid}.
     ruta = rutaN;
+    const tope = typeof HOSP_TOPE_ === 'object' && !payload ? HOSP_TOPE_ : null;   // hosprecupera.js
+    if (tope && !hospTopeCabe_(tope)) return { code: 0, json: null, error: 'tope de lecturas del repaso' };
     let r = uf_(CFG.HOSPITABLE_API + ruta, opt);
     /* 429 (límite de Hospitable): hasta 2 reintentos con espera corta, respetando Retry-After si es breve. */
-    for (let k = 0; k < (o && o.sinReintentos ? 0 : 2) && r.getResponseCode() === 429; k++) {
+    for (let k = 0; k < (o && o.sinReintentos ? 0 : 2) && r.getResponseCode() === 429 && (!tope || hospTopeCabe_(tope)); k++) {
       const ra = Number((r.getHeaders() || {})['Retry-After'] || (r.getHeaders() || {})['retry-after']) || 0;
       Utilities.sleep(Math.min(6000, ra ? ra * 1000 : 1500 * (k + 1)) + Math.floor(Math.random() * 400));
       r = uf_(CFG.HOSPITABLE_API + ruta, opt);
     }
     let json = null; try { json = JSON.parse(r.getContentText()); } catch (e) { }
-    const code = r.getResponseCode();
+    const code = r.getResponseCode(); if (tope && code === 429) tope.corte = 429;
     if (claveRep && code >= 300) salidaRepetidaSoltar_(claveRep);   // no salió: un reintento sí puede mandarlo
     /* Enviado a una consulta (ALMA o el equipo): queda en el hilo y cuenta como respuesta aunque el webhook no llegue ligado. */
     const mr = String(metodo).toLowerCase() === 'post' && code < 300 && ruta.match(/^\/reservations\/([^\/?]+)\/messages/);

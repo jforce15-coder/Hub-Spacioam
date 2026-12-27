@@ -6347,9 +6347,23 @@ function epiPost_(action, payload) {
   return j;
 }
 const lista_ = x => { if (Array.isArray(x)) return x; try { const p = JSON.parse(x); return Array.isArray(p) ? p : []; } catch (e) { return []; } };
-/* tareas: sin las borradas. tareasTodas: con ellas, solo para guardar (quedan 30 días con «borrada»; tareasJuntar en index.html).
+/* tareas: sin las borradas. tareasTodas: con ellas, solo para guardar (tareasJuntar en index.html).
    tareasRota: Epi mandó algo que no es una lista (como tareasLeidas en la página); así no se guardan tareas. */
 function epiCfg_() { const j = epiPost_('getConfig', { slim: true }), d = j.data || j, v = d.hubTareas, todas = lista_(v), rota = v != null && v !== '' && !Array.isArray(v) && !/^\s*\[\s*\]\s*$/.test(v) && !todas.length; return { tareasRota: rota, tareas: todas.filter(x => !(x && x.borrada)), tareasTodas: todas, schedules: lista_(d.schedules), vendors: lista_(d.vendors), props: lista_(d.props) }; }
+/* Guarda la lista en su celda de Epi: 50.000 caracteres; las nuevas, hasta 49.000 (los mismos números de tareasJuntar). Las borradas se
+   limpian solo aquí: a los 30 días de que este servidor las vio (vistaEn; la hora de un teléfono puede estar mal) o, si no cabe, de la más
+   vieja a la más nueva. Si una nueva no cabe ni así, se guarda lo demás. */
+function opTareasPoner_(nuevas, base, out) {
+  const ahora = Date.now(), T = x => { const v = Date.parse(x); return v <= ahora ? v : NaN; }, edad = {}, largo = l => JSON.stringify(l).length;
+  const vivas = base.filter(x => x && !(x.borrada && ahora - T(x.vistaEn) > 30 * 864e5)).map(x => { if (!x.borrada) return x; edad[x.id] = T(x.vistaEn) || T(x.borradaEn) || ahora; return T(x.vistaEn) ? x : Object.assign({}, x, { vistaEn: new Date(ahora).toISOString() }); });
+  const viejas = vivas.filter(x => x.borrada).sort((a, b) => edad[a.id] - edad[b.id]), cabe = l => { const tope = l.length ? 49000 : 50000, van = l.concat(vivas); let n = largo(van); for (let i = 0; n > tope && i < viejas.length; i++) { van.splice(van.indexOf(viejas[i]), 1); n = largo(van); } return n > tope ? null : van; };
+  let van = cabe(nuevas), k = 0; while (!van && k < nuevas.length) van = cabe(nuevas.slice(++k));
+  nuevas.slice(0, k).forEach(x => out.forEach(o => { if (o.id === x.id) o.error = 'no cabe esta tarea nueva: la lista de tareas está llena'; }));
+  if (!van) throw new Error('La lista de tareas está llena. No se guardó');
+  const o = out.find(x => /tarea|hecha|comentario/.test(x.tipo) && !x.error); if (!o) return;   // solo había nuevas y no cupo ninguna
+  epiPost_('saveConfig', { key: 'hubTareas', value: van });
+  if (largo(van) > 40000) o.resumen += ' · la lista de tareas va al ' + Math.ceil(largo(van) / 500) + ' % de su espacio';
+}
 const propNombre_ = p => String((p && (p.nombre || p.name || p.propiedad || p.id)) || p || '').trim();
 const vendNombre_ = v => String((v && (v.nombre || v.name || v.email)) || '').trim();
 function opMatch_(txt, lista) {
@@ -6594,8 +6608,8 @@ function opEjecutar_(adm, acciones, cfg, props) {
     if (cambT || cambS) {
       const fresco = epiCfg_();
       if (cambT) { const nuevas = tareas.filter(x => !cfg.tareas.some(y => y && y.id === x.id)), mod = {}; tareas.forEach(x => { mod[x.id] = x; });
-        const base = (fresco.tareasTodas || fresco.tareas).filter(x => !(x && x.borrada && Date.parse(x.borradaEn) < Date.now() - 30 * 864e5)).map(x => x && !x.borrada && mod[x.id] && cfg.tareas.some(y => y && y.id === x.id && JSON.stringify(y) !== JSON.stringify(mod[x.id])) ? mod[x.id] : x);
-        try { if (fresco.tareasRota) throw new Error('La lista de tareas de Epi no se puede leer; no se tocó'); if (cfg.tareas.length && !(fresco.tareasTodas || fresco.tareas).length) throw new Error('Epi no devolvió la lista de tareas; no se tocó'); epiPost_('saveConfig', { key: 'hubTareas', value: nuevas.concat(base) }); } catch (e) { out.forEach(o => { if (/tarea|hecha|comentario/.test(o.tipo)) o.error = String(e.message || e); }); } }
+        const base = (fresco.tareasTodas || fresco.tareas).map(x => x && !x.borrada && mod[x.id] && cfg.tareas.some(y => y && y.id === x.id && JSON.stringify(y) !== JSON.stringify(mod[x.id])) ? mod[x.id] : x);
+        try { if (fresco.tareasRota) throw new Error('La lista de tareas de Epi no se puede leer; no se tocó'); if (cfg.tareas.length && !(fresco.tareasTodas || fresco.tareas).length) throw new Error('Epi no devolvió la lista de tareas; no se tocó'); opTareasPoner_(nuevas, base, out); } catch (e) { out.forEach(o => { if (/tarea|hecha|comentario/.test(o.tipo) && !o.error) o.error = String(e.message || e); }); } }
       if (cambS) { const nuevos = schedules.filter(x => !cfg.schedules.some(y => y && y.id === x.id));
         try { epiPost_('saveConfig', { key: 'schedules', value: fresco.schedules.concat(nuevos) }); } catch (e) { out.forEach(o => { if (o.tipo === 'epi') o.error = String(e.message || e); }); } }
     }

@@ -5081,9 +5081,12 @@ class Component extends DCLogic {
   /* Tareas del equipo: una sola lista en Epi que guardan varias pantallas y Alma. Antes de mandar se relee y se junta tarea
      por tarea (tareasJuntar); nunca se manda la lista como está en pantalla.
      · _tareasVistas: cada tarea como vino de Epi o como se guardó allá. Si la de pantalla ya no es ese objeto, se cambió aquí.
-     · _tareasFuera: las borradas aquí. En Epi quedan con «borrada» y su fecha 30 días, para que ninguna pantalla las devuelva.
+     · _tareasFuera: las borradas aquí. En Epi quedan con «borrada», para que ninguna pantalla las devuelva; las limpia Alma (opTareasPoner_)
+       con la hora del servidor, nunca la página: la hora de un teléfono puede estar mal.
        Que una tarea no esté en la lista nunca significa que la borraron: otra pantalla pudo guardar una lista vieja.
-     · _tareasPrevias: cómo estaba en Epi lo que se cambió aquí. Si vuelve a llegar igual, es una copia vieja («mod» la distingue). */
+     · _tareasPrevias: cómo estaba en Epi lo que se cambió aquí. Si vuelve a llegar igual, es una copia vieja («mod» la distingue).
+     · _tareasAlla: las que Epi tiene, tuvo o pudo recibir. Borrar una que nunca salió de aquí no deja marca.
+     Todo cabe en una celda de Epi: 50.000 caracteres. Las tareas nuevas llegan hasta 49.000, para que siempre se pueda cambiar y borrar. */
   tareasLeidas(d) {
     var v = d && d.hubTareas, l = v; if (typeof v === "string" && v.trim()) { try { l = JSON.parse(v); } catch (e) { l = null; } }
     if (Array.isArray(l)) return l;
@@ -5091,22 +5094,31 @@ class Component extends DCLogic {
     throw new Error("red");
   }
   tareasJuntar(srv) {
-    var V = this._tareasVistas || {}, F = this._tareasFuera || {}, P = this._tareasPrevias || {}, gana = !this._tareasNo, mias = {}, esta = {}, ver = [], mandar = [], hay = false, vistas = {}, previas = {}, ahora = new Date().toISOString(), tope = Date.now() - 30 * 864e5;
+    var V = this._tareasVistas || {}, F = this._tareasFuera || {}, P = this._tareasPrevias || {}, A = this._tareasAlla = this._tareasAlla || {}, gana = !this._tareasNo, mias = {}, esta = {}, ver = [], mandar = [], hay = false, vistas = {}, previas = {}, ahora = new Date().toISOString();
+    var cambios = [], nuevas = [], sobra = {}, mide = function (x) { return JSON.stringify(x).length + 1; }, antes = JSON.stringify(srv).length, n;
     var sello = function (x) { var o = Object.assign({}, x, { mod: ahora }); delete o.dias; return o; };
     var mia = this.tareasNorm((this.state.tareas || []).filter(function (x) { if (x && x.id) mias[x.id] = x; return x && x.id; })).reduce(function (m, x) { m[x.id] = x; return m; }, {});
     srv.forEach(function (x) {
-      if (!x || !x.id) return; var id = x.id, n; esta[id] = 1;
-      if (x.borrada) { if (!(Date.parse(x.borradaEn) < tope)) mandar.push(x); if (gana && mias[id] && V[id] && mias[id] !== V[id]) this.aviso("Otra persona borró «" + String(x.texto).slice(0, 60) + "». Tu cambio no se guardó.", 6000); return; }
+      if (!x || !x.id) return; var id = x.id, s; esta[id] = A[id] = 1;
+      if (x.borrada) { mandar.push(x); if (gana && mias[id] && V[id] && mias[id] !== V[id]) this.aviso("Otra persona borró «" + String(x.texto).slice(0, 60) + "». Tu cambio no se guardó.", 6000); return; }
       if (gana && F[id]) { hay = true; mandar.push(F[id].t); return; }
-      if (gana && mia[id] && (mias[id] !== V[id] || P[id] === JSON.stringify(x))) { hay = true; n = sello(mia[id]); previas[id] = JSON.stringify(x); mandar.push(n); ver.push(n); return; }
+      if (gana && mia[id] && (mias[id] !== V[id] || P[id] === JSON.stringify(x))) { s = sello(mia[id]); previas[id] = JSON.stringify(x); cambios.push({ t: s, de: x, mas: mide(s) - mide(x) }); mandar.push(s); ver.push(s); return; }
       vistas[id] = 1; mandar.push(x); ver.push(x);
     }, this);
-    (this.state.tareas || []).forEach(function (x) { if (!x || !x.id || esta[x.id] || F[x.id] || !mia[x.id]) return; var n = gana ? sello(mia[x.id]) : x; if (gana) hay = true; mandar.push(n); ver.push(n); });
+    (this.state.tareas || []).forEach(function (x) { if (!x || !x.id || esta[x.id] || F[x.id] || !mia[x.id]) return; var s = gana ? sello(mia[x.id]) : x; if (gana) nuevas.push(s); ver.push(s); });
     if (gana) Object.keys(F).forEach(function (id) { if (!esta[id] && !F[id].va) { hay = true; mandar.push(F[id].t); } });
+    /* Lo que no cabe se queda en esta pantalla y se vuelve a probar en cada lectura: primero, lo cambiado que más crece; luego, las nuevas. */
+    n = JSON.stringify(mandar).length;
+    cambios.sort(function (a, b) { return b.mas - a.mas; }).forEach(function (c) {
+      if (n > 50000 && c.mas > 0) { mandar[mandar.indexOf(c.t)] = c.de; n -= c.mas; delete previas[c.t.id]; sobra[c.t.id] = "No cabe ese cambio en"; } else hay = true;
+    });
+    nuevas.reverse().forEach(function (x) {
+      var m = n + mide(x); if (m <= (A[x.id] ? 50000 : Math.max(49000, Math.min(antes, 50000)))) { n = m; hay = true; mandar.push(x); } else sobra[x.id] = A[x.id] ? "No cabe esta tarea" : "No cabe esta tarea nueva";
+    });
     var lista = this.tareasNorm(ver); this._tareasVistas = {};
     lista.forEach(function (x) { if (vistas[x.id]) this._tareasVistas[x.id] = x; }, this);
-    this._tareasOk = true; this._tareasGuardadas = lista; this.setState({ tareas: lista });
-    return { lista: lista, mandar: mandar, hay: hay, previas: previas };
+    this._tareasOk = true; this._tareasGuardadas = lista; this.setState({ tareas: lista, tareasPct: Math.ceil(antes / 500) });
+    return { lista: lista, mandar: mandar, hay: hay, previas: previas, sobra: sobra, esta: esta, n: n };
   }
   /* marca: _tareasMarca al pedir la lectura. Si en medio se guardó, o se está guardando, esa lista ya es vieja. */
   tareasDesdeSrv(raw, marca) {
@@ -5123,8 +5135,9 @@ class Component extends DCLogic {
     });
   }
   tareaBorrada(t) {
-    var o = { id: t.id, texto: t.texto, hecha: true, borrada: true, borradaEn: new Date().toISOString() }; ["prop", "quien", "vence"].forEach(function (k) { if (t[k]) o[k] = t[k]; });
-    this._tareasFuera = this._tareasFuera || {}; this._tareasFuera[t.id] = { t: o };   // «hecha»: así la ve cerrada quien no conoce «borrada»
+    if (!(this._tareasAlla || {})[t.id]) return;
+    this._tareasFuera = this._tareasFuera || {};   // «hecha» y el texto: así la ve cerrada quien no conoce «borrada»
+    this._tareasFuera[t.id] = { t: { id: t.id, texto: String(t.texto).slice(0, 40), hecha: true, borrada: true, borradaEn: new Date().toISOString() } };
   }
   /* Todo lo que esta pantalla guarda en Epi. Si Epi contesta que no, o que no guardó, el error trae «epi» con sus palabras y
      no se repite solo: la misma lista daría lo mismo. Sin «epi», falló la red. */
@@ -5151,13 +5164,21 @@ class Component extends DCLogic {
     this._tareasVan = true; this._tareasOtra = false; this._tareasNo = false;
     this.gpost(this.EPI_URL, "getConfig", { slim: true }, 45000).then(function (r) {
       self.epiNo(r); if (!r || typeof r !== "object") throw new Error("red");
-      j = self.tareasJuntar(self.tareasLeidas(r.data || r)); return j.hay ? self.epiGuardar("hubTareas", j.mandar) : null;
+      j = self.tareasJuntar(self.tareasLeidas(r.data || r)); if (!j.hay) return null;
+      if (j.n > 50000) self.epiNo({ ok: false, error: "La lista de tareas está llena. Ese cambio no se guardó." });
+      j.mandar.forEach(function (x) { self._tareasAlla[x.id] = 1; }); return self.epiGuardar("hubTareas", j.mandar);
     }).then(function () {
+      var D = self._tareasDichas = self._tareasDichas || {}, dice = "";
+      j.lista.forEach(function (x) { var q = j.sobra[x.id], k = x.id + "·" + String(x.texto).length + "·" + JSON.stringify(x.comentarios).length; if (q && !D[k]) { D[k] = 1; dice = q + (/ en$/.test(q) ? "" : ":") + " «" + String(x.texto).slice(0, 40) + "». La lista está llena y quedó solo en esta pantalla."; } });
+      if (dice) self.aviso(dice, 7000);
       self._tareasRed = 0; self._tareasMarca = (self._tareasMarca || 0) + 1; if (!j.hay) return;
-      j.lista.forEach(function (x) { self._tareasVistas[x.id] = x; }); self._tareasPrevias = Object.assign({}, self._tareasPrevias, j.previas);
+      self.setState({ tareasPct: Math.ceil(j.n / 500) });
+      if (j.n > 40000 && !dice && !self._tareasLlena) { self._tareasLlena = true; self.aviso("La lista de tareas va al " + Math.ceil(j.n / 500) + " % de su espacio. Avisa al administrador principal.", 6000); }
+      j.lista.forEach(function (x) { if (!j.sobra[x.id]) self._tareasVistas[x.id] = x; }); self._tareasPrevias = Object.assign({}, self._tareasPrevias, j.previas);
       j.mandar.forEach(function (x) { var f = x.borrada && (self._tareasFuera || {})[x.id]; if (f) f.va = 1; });
     }).catch(function (e) {
       if (e && e.epi) {   // hasta que la persona cambie algo; lo borrado aquí vuelve al leer Epi
+        if (j) j.mandar.forEach(function (x) { if (!j.esta[x.id]) delete self._tareasAlla[x.id]; });   // Epi dijo que no: no las recibió
         self._tareasNo = true; self._tareasRed = 0; var F = self._tareasFuera || {}; Object.keys(F).forEach(function (id) { if (!F[id].va) delete F[id]; }); self.aviso(e.epi, 6000); return;
       }
       if (!self._tareasRed) self.aviso("No hay conexión con Epi. Las tareas se guardan solas al volver.");
@@ -10869,7 +10890,7 @@ class Component extends DCLogic {
       filtroTarea: st.filtroTarea,
       setFiltroTarea: function (v) { self.setState({ filtroTarea: v }); },
       tareasVisibles: visibles.map(function (t, i) { var o = tareaVM(t), k = grupoDe(t); o.haySep = i === 0 || grupoDe(visibles[i - 1]) !== k; o.sep = k; o.sepN = String(nGrupo[k] || 0); return o; }),
-      tareasResumen: abiertasT.length + (abiertasT.length === 1 ? " abierta" : " abiertas") + (vencT ? " · " + vencT + (vencT === 1 ? " vencida" : " vencidas") : "") + (hoyT ? " · " + hoyT + " para hoy" : ""),
+      tareasResumen: abiertasT.length + (abiertasT.length === 1 ? " abierta" : " abiertas") + (vencT ? " · " + vencT + (vencT === 1 ? " vencida" : " vencidas") : "") + (hoyT ? " · " + hoyT + " para hoy" : "") + (esPrincipal && st.tareasPct ? " · " + st.tareasPct + " % de su espacio" : ""),
       tareasVacio: !visibles.length, tareasVacioTxt: st.filtroTarea === "Hoy y antes" ? "Nada vence hoy. Buen día." : st.filtroTarea === "Mías" ? "No tienes tareas abiertas." : "Sin tareas. Agrega la primera arriba.",
       nuevaTarea: st.nuevaTarea, nuevaProp: st.nuevaProp, nuevaQuien: st.nuevaQuien, comentarioTexto: st.comentarioTexto,
       setNuevaTarea: function (e) { self.setState({ nuevaTarea: e.target.value }); },

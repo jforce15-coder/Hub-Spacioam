@@ -88,6 +88,7 @@ function arnes() {
 <script>window.SANav={roca:function(el){el.innerHTML='<div style="width:100%;height:100%;border-radius:50%;background:#ddd"></div>'},
 gelatina:function(){return{paso:function(t,n){var b=1+Math.min(1,n*2.6)*.15;return{sx:b,sy:b,voz:n}}}}};</script>
 <link rel="stylesheet" href="file://${path.join(RAIZ, 'ds', 'movimiento.css')}"><script src="file://${path.join(RAIZ, 'ds', 'movimiento.js')}"></script>
+<script src="file://${path.join(RAIZ, 'js', 'sa-record.js')}"></script>${/* el Botón Record (Decisión 159) va antes de sa-prueba.js, como en alma/prueba.html y alma/inicio.html: el nivel de la voz es suyo */''}
 <script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
 var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')},suelto:${JSON.stringify(SUELTO).replace(/<\//g, '<\\/')},opc:${JSON.stringify(OPCIONES).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},GS=${JSON.stringify(GUION_SUELTO)},GO=${JSON.stringify(GUION_OPC)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
 var el=q.get('ya')?{estilo:{k:q.get('ya')}}:{};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
@@ -325,6 +326,8 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
   const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
   const PR = { id: 't1', proyecto_id: 'p1', nombre: 'Prueba inventada', paso: 0, banco: 'b1', opciones: GUION.opciones, anotaciones: { notas: [], eleccion: {} }, pasos: GUION.pasos.map(x => ({ haces: x.haces, deberia: x.deberia, donde: 'app' })) };
   const RESP = { verify: { ok: true, profile: PERFIL }, pruebasHistorial: { ok: true, tipos: [], recientes: 5, lista: [{ id: 'pr:p1', proyecto_id: 'p1', titulo: PR.nombre, estado: 'por probar', tipo: 'elegir', ts: Date.now() }] },
+    /* alma/prueba.html pregunta primero qué es (pruebaDetalle_, apps-script/pruebahistorial.js) y, si se puede probar, la empieza */
+    pruebaDetalle: { ok: true, prueba: { ...PR, id: 'pr:p1', titulo: PR.nombre, tipo: 'elegir', estado: 'por probar', puede_probar: true } },
     pruebaEmpezar: { ok: true, prueba: PR, decir: '' }, pruebaVisual: { ok: true, nombre: 'banco', html: BANCO }, revisados: { ok: true, mapa: {} } };
   for (const [W, Hh] of [[430, 932], [390, 844], [820, 1180]]) {
     const nom = 'app ' + W + '×' + Hh, ipad = W >= 700;

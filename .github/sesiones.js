@@ -647,6 +647,15 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(nd2.ok && s.roles.navegador.pasos[0].ap === 'iphone' && c.sesEntregar_(s, 'iphone', t + 10000).length === 0, 'un «leer» se queda en su aparato y no se vuelve a dar enseguida');
   const vuelta = c.sesEntregar_(s, 'iphone', t + 95000, null, true);
   ok(vuelta.length === 1 && vuelta[0].reencolado === true && vuelta[0].id === e4.pid, 'al volver a latir después de 90 s, sale con reencolado');
+  /* La app contesta igual si Juan acaba de tocar esa pestaña: el «abrir» no se va a otro aparato. */
+  const conJuan = (tocar) => { const x = c.sesNuevo_(); tocar(x, t - 5000, 0); const q = c.sesEncolar_(x, t, 'navegador', paso('abrir', { url: 'https://www.airbnb.com/x' }), 'r5', 'iphone'); if (!c.sesEntregar_(x, 'iphone', t + 1000).length) throw new Error('no se entregó'); tocar(x, t + 1500, 1);
+    const r = c.sesResultado_(x, 'iphone', { id: q.pid, ok: false, no_disponible: true }, t + 2000, ['ipad', 'iphone']); return { r, p: x.roles.navegador.pasos[0], x }; };
+  const mano = (x, cuando, si) => c.sesMano_(x, 'navegador', si, '', cuando), espera = q => q.r.ok && q.r.no_disponible && q.p.ap === 'iphone' && !q.p.a && /Juan está en la pestaña/.test(JSON.stringify(q.r.fila));
+  ok(espera(conJuan((x, k, n) => { if (n) mano(x, k, true); })), 'no_disponible con Juan en la pestaña: el «abrir» no pasa al iPad, espera ahí');
+  ok(espera(conJuan((x, k, n) => { if (n) { mano(x, k, true); mano(x, k + 200, false); } })), 'y si la acaba de soltar con el paso ya entregado, tampoco');
+  const antes = conJuan((x, k, n) => { if (!n) { mano(x, k - 1000, true); mano(x, k, false); } });
+  ok(espera(antes) && c.sesEntregar_(antes.x, 'ipad', t + 3000).length === 0 && c.sesEntregar_(antes.x, 'iphone', t + 23000).length === 1, 'ni si la soltó unos segundos antes de que llegara el paso: el iPad no lo recibe y el iPhone sí, a los 20 s');
+  ok(conJuan((x, k, n) => { if (!n) { mano(x, k - 61000, true); mano(x, k - 60000, false); } }).p.ap === 'ipad', 'si la tocó hace un minuto, pasa al otro aparato como siempre');
 }
 
 /* 15c. Reconexión, app al fondo y sitios con riesgo de salida (Mejora de navegación, 20-dic-2026). */

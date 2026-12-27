@@ -266,6 +266,18 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   ok(JSON.stringify(A({ id: 'r1', ts: 5, sin_historial: true }, { id: 'p9', tipo: 'leer' }, '')) === JSON.stringify({ t: 'noti', id: 'p9' }), '10 · una tarjeta para leer (sin aviso guardado) abre su renglón en Notificaciones');
   ok(JSON.stringify(A({ id: 'av7', ts: 123 }, null, '')) === JSON.stringify({ t: 'noti', id: 'av:av7:123' }), '10 · un aviso suelto abre su renglón en Notificaciones (el mismo id que la lista)');
   ok(A({ id: 'x', ts: 1, conv: 'a"><script>' }, null, '').t === 'noti' && A({ id: 'x', ts: 1, prueba: true }, null, '') === null, '10 · un id raro nunca va a la página; la prueba de Siri no abre nada');
+  /* «Te toca a ti» de Los 4: la pestaña de ese agente, antes que su tarjeta y su renglón. En las páginas, su tarjeta. */
+  vm.runInContext(leer('sesiones.js'), c.ctx); c.ctx.PEND_VENCE_H_ = 72;
+  ['coordinador', 'buscador', 'navegador', 'revisor'].forEach(rol => ok(JSON.stringify(A({ id: 't1', ts: 5, toca: rol }, { id: 'p9', tipo: 'atencion' }, 'mpabc1')) === JSON.stringify({ t: 'tetoca', id: rol }), '10 · «Te toca a ti» lleva a la pestaña del ' + rol + ' (antes que pend y noti)'));
+  ok(A({ id: 't1', ts: 5, toca: 'otro' }, null, '').t === 'noti' && A({ id: 't1', ts: 5 }, null, '').t === 'noti', '10 · un rol que no es de Los 4, o un aviso sin rol, abre su renglón como siempre');
+  c.ctx.vozAvisoPoner_(JUAN, 'Te toca a ti: Inicia sesión en example.com', 't2', { nivel: 1, toca: 'navegador' });
+  const pt = os(c).map(x => x.body).filter(x => x.data.alma.id === 't2')[0]; ok(pt && JSON.stringify(pt.data.alma.abrir) === JSON.stringify({ t: 'tetoca', id: 'navegador' }), '10 · y el push lo lleva en data.alma.abrir');
+  const FT = { id: 't1', tipo: 'atencion', titulo: 'Los 4 · Navegador', estado: 'abierto', ts: Date.now() }, viejas = c.ctx.pendFilas_; c.ctx.pendFilas_ = () => [FT]; vm.runInContext(leer('mensajes.js'), c.ctx);
+  const mv = c.ctx.mensajeVestir_({ id: 't1', ts: 5, texto: 'Te toca a ti: Inicia sesión', toca: 'navegador' }, JUAN, []); c.ctx.pendFilas_ = viejas;
+  ok(mv && JSON.stringify(mv.donde) === JSON.stringify({ t: 'pend', id: 't1' }), '10 · en las páginas (que no tienen esa pestaña) abre su tarjeta, como antes');
+  /* «latir» (la app late ya, sin abrir nada) no se manda: la app no le dice su versión a la página y una anterior abriría la pantalla de Los 4. */
+  { const R = path.join(__dirname, '..'), hay = []; const ver = d => fs.readdirSync(path.join(R, d), { withFileTypes: true }).forEach(f => { if (f.isDirectory()) { if (d === 'alma') ver(d + '/' + f.name); return; } if (/\.(js|html)$/.test(f.name) && /\bque["']?\s*:\s*["']latir["']/.test(fs.readFileSync(path.join(R, d, f.name), 'utf8'))) hay.push(d + '/' + f.name); });
+    ['js', 'alma'].forEach(ver); ok(!hay.length, '10 · ninguna página manda «latir» a la app' + (hay.length ? ': ' + hay.join(', ') + '. Una app anterior abriría la pantalla de Los 4: primero la app tiene que decirle a la página que lo entiende' : '')); }
   const v = c.ctx.vozAvisos_(SES, {}), h1 = v.avisos.filter(a => a.id === 'h1')[0] || {};
   ok(h1.abrir && h1.abrir.t === 'conv' && h1.abrir.id === 'HM4X2B9', '10 · la notificación local lleva lo mismo (vozAvisos)');
 }

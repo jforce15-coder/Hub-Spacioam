@@ -471,13 +471,16 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   var R = s.roles[rol];
   if (p.a !== ap) return { ok: false, error: 'Ese paso es de otro aparato.' };
   /* La app estaba al fondo y no lo intentó (no_disponible): el paso sigue en la cola, sin error y sin despertar al agente.
-     Un «abrir» pasa al otro aparato vivo; lo demás espera a que esta app vuelva a la pantalla. */
+     Un «abrir» pasa al otro aparato vivo; lo demás espera a que esta app vuelva a la pantalla. La app contesta lo mismo si
+     Juan acaba de tocar esa pestaña: entonces no pasa a ninguno, espera a que la suelte.
+     Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
   if (r.no_disponible === true) {
-    var pc = sesPasoCorto_(p), otro = SES_MOVIBLES_.indexOf(p.accion) >= 0 ? sesOtroVivo_(R, p, (vivos || []).filter(function (a) { return a !== ap; })) : '';
+    var suya = sesManoViva_(R, ahora) || Number(R.toco) > Number(p.ts) || ahora - (Number(R.toco) || 0) < SES_NO_DISP_S_ * 1000;
+    var pc = sesPasoCorto_(p), otro = !suya && SES_MOVIBLES_.indexOf(p.accion) >= 0 ? sesOtroVivo_(R, p, (vivos || []).filter(function (a) { return a !== ap; })) : '';
     p.a = ''; p.te = 0; p.nd = otro ? 0 : ahora;
     if (otro) { p.ap = otro; if (R.carril === ap) R.carril = otro; }
     return { ok: true, rol: rol, ref: p.ref, accion: p.accion, no_disponible: true,
-      fila: sesFila_(ahora, rol, otro || ap, 'reencolado', pc, 'app al fondo' + (otro ? ' → ' + SES_NOMBRE_AP_[otro] : ': espera que vuelva'), p.id) };
+      fila: sesFila_(ahora, rol, otro || ap, 'reencolado', pc, suya ? 'Juan está en la pestaña: espera' : 'app al fondo' + (otro ? ' → ' + SES_NOMBRE_AP_[otro] : ': espera que vuelva'), p.id) };
   }
   R.pasos = R.pasos.filter(function (q) { return q !== p; }); R.aparato = ap; s.ult = ahora;
   var pasoC = sesPasoCorto_(p), out = { ok: true, rol: rol, ref: p.ref, accion: p.accion };
@@ -880,9 +883,9 @@ function sesDormirEn_(ref, que, nuevaRef, entra) {
   });
 }
 /* El aviso para Juan (Centro de mando y push al aparato que trabaja): «Inicia sesión en …», «¿Borro las fotos viejas?». */
-/* A dónde lleva «Te toca a ti»: la pestaña de ese agente. Un solo lugar: cuando alma-app tenga su destino, su tipo va en
-   SES_ABRE_T_ y el aviso local y el push lo llevan (avisoAbrir_, voz.js). Vacío, abre su tarjeta como hoy: la app no conoce otro. */
-var SES_ABRE_T_ = '';
+/* A dónde lleva «Te toca a ti»: la pestaña de ese agente a pantalla completa (alma-app NotifPush.teToca). Un solo lugar: el aviso
+   local y el push lo llevan (avisoAbrir_, voz.js). Las páginas no tienen esa pestaña: ahí abre su tarjeta (mensajeVestir_, mensajes.js). */
+var SES_ABRE_T_ = 'tetoca';
 function sesAbre_(rol) { return SES_ABRE_T_ && SES_ROLES_.indexOf(rol) >= 0 ? { t: SES_ABRE_T_, id: rol } : null; }
 function sesAvisar_(adm, rol, titulo, aviso) {
   if (!adm || typeof pendCrear_ !== 'function') return;

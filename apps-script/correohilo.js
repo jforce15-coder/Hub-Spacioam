@@ -359,6 +359,7 @@ function correoResponder_(adm, o) {
 }
 function correoResponderEnviar_(b) {
   var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('correoResponderEnviar_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
+  var malC = salidaSueltaMal_(b && b.texto); if (malC) return { error: 'No salió la respuesta: el texto ' + malC + '. Escríbelo de nuevo.' };   // salidahuesped.js
   b = Object.assign({}, b, { texto: acortarEnTexto_(String(b.texto || ''), 'correo') });   // ya venía corto del borrador; por si acaso (enlaces.js)
   var yo = correoCuentaHub_(), desde = yo, o = { name: 'Alma' }, estado = 'enviado', como = b.modo === 'hilo' ? 'en el mismo hilo' : 'correo nuevo con Re:';
   try { if (yo !== CFG.EMAIL_DESDE && GmailApp.getAliases().indexOf(CFG.EMAIL_DESDE) !== -1) { o.from = CFG.EMAIL_DESDE; desde = CFG.EMAIL_DESDE; } } catch (e) {}

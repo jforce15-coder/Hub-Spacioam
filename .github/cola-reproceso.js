@@ -98,8 +98,7 @@ const c2 = {
 };
 HEAD.forEach((h, i) => { c2.C[h] = i; });
 vm.createContext(c2);
-vm.runInContext(CANDADO_ + SAL + '\n' + COLA + '\n' + ['hosp_', 'limpiarSalida_', 'textoEnviable_', 'enviarCanal_', 'enviarPendiente_', 'reintentar_'].map(n => sacar(COD, n)).join('\n') +
-  '\nvar TOKEN_SILENCIO_ = /\\[?\\s*\\b(SIN[\\s_-]*RESPUESTA|NO[\\s_-]*RESPONDER)\\b\\s*\\]?\\.?/ig;', c2);
+vm.runInContext(CANDADO_ + SAL + '\n' + COLA + '\n' + ['hosp_', 'idiomaDe_', 'limpiarSalida_', 'textoEnviable_', 'enviarCanal_', 'enviarPendiente_', 'reintentar_'].map(n => sacar(COD, n)).join('\n'), c2);
 const env = c2.hosp_('post', '/reservations/inq:q-1/messages', { body: 'Hola, con gusto te ayudo con tu consulta de hoy.' });
 ok(env.code === 400 && env.error === 'Bad Request: inquiry is closed', '4. hosp_ trae el cuerpo crudo de un 400 sin «message»');
 const fila = { fila: 9, v: [] }; fila.v[c2.C.datos] = JSON.stringify({ resId: 'inq:q-1', borrador: 'Hola, con gusto te ayudo con tu consulta de hoy.', ultimoGuestAt: 'T1', nivel: 'VERDE' });

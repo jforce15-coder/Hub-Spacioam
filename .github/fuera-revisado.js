@@ -67,7 +67,7 @@ const enviado = m => m.S.hosp.filter(x => x.m === 'post' || x.m === 'patch').map
 
 /* ── 1. Consulta sin el automático (respuesta directa) ── */
 { const a = consulta({ plataforma: 'booking' }); ok(a.S.rev.length === 1 && enviado(a).length === 1 && enviado(a)[0] === RESP && a.r.estado === 'respondido', '1a. consulta: con el sí del revisor sale una vez, igual');
-  ok(/RESERVA_CONFIRMADA: false/.test(a.S.rev[0]) && /FICHA: piscina/.test(a.S.rev[0]) && /LIBRES/.test(a.S.rev[0]) && /piscina\?/.test(a.S.rev[0]), '1b. el revisor ve la ficha, el calendario, la pregunta y la reserva sin confirmar');
+  ok(/RESERVA_CONFIRMADA: false/.test(a.S.rev[0]) && /RESERVA SIN CONFIRMAR · datos que SÍ puedes compartir/.test(a.S.rev[0]) && /LIBRES/.test(a.S.rev[0]) && /piscina\?/.test(a.S.rev[0]), '1b. el revisor ve la ficha, el calendario, la pregunta y la reserva sin confirmar');
   const b = consulta({ plataforma: 'booking', revisor: MAL }); ok(!enviado(b).length && b.r.estado === 'borrador' && /revisión frenó/.test(b.r.razon) && b.r.texto === RESP, '1c. consulta: con un rechazo no sale y queda retenida con su borrador');
   const c = consulta({ plataforma: 'booking', revisor: CAIDO }); ok(!enviado(c).length && c.r.sinRevision === true && !c.r.estado, '1d. consulta: si el revisor no contesta no sale y el turno vuelve a la cola');
   const d = consulta({ plataforma: 'booking', modo: 'SOMBRA' }); ok(!enviado(d).length && !d.S.rev.length && d.r.estado === 'sombra', '1e. en sombra no sale nada y no se gasta en revisar');
@@ -98,7 +98,7 @@ const enviado = m => m.S.hosp.filter(x => x.m === 'post' || x.m === 'patch').map
 
 /* ── 6. La gestión de una promesa vencida ── */
 const gestion = o => { const m = mundo(o), venc = [{ id: 'f1', que: 'el horario de la piscina', propiedad: 'Apto 1', huesped: 'Persona', escalada: JSON.stringify({ pd: 'pd1', ts: 1, gestion: '' }) }];
-  const prop = m.g.promdPropuesta_('res1', venc, [{ tipo: 'guest', texto: '¿A qué hora abre la piscina?' }], { checkin: '2026-12-22', checkout: '2026-12-26' }, { disponible: 0 });
+  const prop = m.g.promdPropuesta_('res1', venc, [{ tipo: 'guest', texto: '¿A qué hora abre la piscina?' }], { checkin: '2026-12-22', checkout: '2026-12-26', status: 'accepted' }, { disponible: 0 });
   m.prop = prop; m.r = m.g.promdGestionar_('res1', venc, prop, { sh: null, filas: [] }, Date.now(), {}); return m; };
 { const a = gestion(); ok(a.prop.ok && a.S.rev.length === 1 && a.S.hub.length === 1 && a.r === true && /POLÍTICAS BASE/.test(a.S.rev[0]), '6a. gestión: con el sí del revisor sale sola, y el revisor vio las políticas de la casa');
   const b = gestion({ revisor: MAL }); ok(!b.S.hub.length && b.r === false && /revisión no la aprobó/.test(b.S.marcas.join()) && /Sí, mándalo/.test(b.S.tarjetas.join()), '6b. gestión rechazada: no sale y la tarjeta dice que espera el sí de Juan');

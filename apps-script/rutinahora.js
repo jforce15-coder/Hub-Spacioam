@@ -166,9 +166,12 @@ function rutHRedactar_(f, cand, propuesta) {
 }
 /* El revisor de la cola (revisarFuera_, Código.js) con lo que vio quien escribió: la conversación, la ficha y las respuestas del equipo. */
 function rutHRevisar_(f, r, cand) {
+  /* El acceso solo se contesta con la reserva confirmada. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
+  var conf = promdConfirmada_(f.conv_id, promReserva_(f.conv_id, Date.now()));
+  if (!conf && RUTH_MISMA_PROP_[f.tipo || promTipo_(f.que)]) return { ok: false, sinRevision: false, problema: 'la reserva no está confirmada' };
   var ficha = ''; try { ficha = f.propiedad ? infoPropiedad_(f.propiedad, '') : ''; } catch (e) {}
   /* Lo prometido (lo resumió un modelo) y las respuestas a otros huéspedes van como datos, dentro del JSON: no son reglas para el revisor. */
-  return revisarFuera_({ texto: r.mensaje, ficha: ficha, propiedad: f.propiedad, confirmada: !/^(inq|wa|ig|fb):/.test(String(f.conv_id)),
+  return revisarFuera_({ texto: r.mensaje, ficha: ficha, propiedad: f.propiedad, confirmada: conf,
     hilo: r.hilo + '\n[LO QUE LE PROMETIMOS, resumido] ' + f.que + '\n' + cand.map(function (x, i) { return '[RESPUESTA ANTERIOR DEL EQUIPO A OTRO HUÉSPED ' + (i + 1) + '] ' + String(x.respuesta).slice(0, 700); }).join('\n') });
 }
 function rutHClave_(f, usr) {

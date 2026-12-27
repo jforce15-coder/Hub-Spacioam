@@ -1141,6 +1141,7 @@ function cuatroLAbrirYa_(pedidoId, url, guion) {
    Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
 var CUATRO_L_SOLO_RE_ = /^(?:alma )?(?:por favor )?(?:pon(?:me|gan|er)? a )?(?:los (?:4|cuatro) (?:fantasticos )?)?(?:(?:que |a )?(?:abre|abran|abrir|entra|entren|entrar|ve|vayan|ir) (?:a |en )?|con |en )?(?:(?:la|esta) pagina |el sitio |este (?:link|enlace) )?(?:de )?((?:[a-z0-9]+ )*?)URL (?:y )?(?:por favor )?esper(?:a|en|ar|ame|enme|arme) (?:a |hasta )?que (?:yo )?(?:entre|haya entrado|inicie(?: la)? sesion|haya iniciado(?: la)? sesion|me conecte|me haya conectado|ingrese|haya ingresado)(?: (?:ahi|alli|aqui|por favor|porfa|gracias|muchas gracias))*$/;
 function cuatroLSoloEntrar_(t, url) {
+  if (String(t || '').length > 600) return false;
   var U = String(t || '').match(/https?:\/\/\S+/gi) || [], sitio = sesSitio_(url).replace(/[^a-z0-9]/g, '');
   if (!sitio || U.length !== 1 || U[0].replace(/[.,;:!?)\]]+$/, '') !== url) return false;
   var L = String(t).split(U[0]).map(function (x) { return cuatroLLlano_(x.replace(/[^\p{L}\p{N}\s]/gu, ' ')).trim(); });

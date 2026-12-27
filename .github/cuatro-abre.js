@@ -114,6 +114,11 @@ const pagina = L => L.filter(p => p.accion !== 'leer');
   const T = { te_toca: { motivo: 'clave', sitio: 'www.example.com' } };
   ok(va(T) === 'iphone', '10 · entró en el iPhone: la parte siguiente del pedido sale en el iPhone, aunque el iPad esté abierto');
   ok(va({ url: CASA }) === 'ipad' && va(T, 'otro') === 'ipad' && va(T, '', true) === 'ipad', '10 · sin entrar, en otro pedido o si el iPhone ya no late, se reparte como siempre'); }
+{ const la = (c, a, m) => c.sesOp_(JUAN, Object.assign({ op: 'latido', aparato: a, version: '1', seguro: true, estado: 'activa' }, m), '').pasos || [], c = caja(); la(c, 'iphone'); lanza(c, PEDIDO); const [p] = la(c, 'iphone');
+  c.cuatroCon_(c.CUATRO_PROP_, e => { e.agentes.navegador.parte = ''; return {}; }); c.sesCon_(s => { s.roles.navegador.parte = ''; return {}; });
+  c.sesOp_(JUAN, { op: 'resultado', aparato: 'iphone', id: p.id, ok: true, te_toca: { motivo: 'clave', sitio: 'www.example.com' } }, ''); c.x.t += 5 * MIN; la(c, 'ipad'); c.sesOp_(JUAN, { op: 'listo', aparato: 'ipad', rol: 'navegador' }, '');
+  const paso = i => c.sesHerramienta_('navegador', i, { pedido: est(c).pedidos[0].id }); paso({ accion: 'leer' }); const [q] = la(c, 'ipad'); if (q) c.sesOp_(JUAN, { op: 'resultado', aparato: 'ipad', id: q.id, ok: true, url: CASA, elementos: ['1 · botón · A', '2 · botón · B'] }, '');
+  c.x.t += 3000; la(c, 'iphone'); la(c, 'ipad'); paso({ accion: 'tocar', numero: 2 }); ok(!!q && c.sesLeer_().roles.navegador.pasos.map(x => x.ap + ' ' + x.accion).join() === 'ipad tocar', '10 · entró en el iPhone, se apagó y leyó en el iPad: el «tocar» sale en el iPad aunque vuelva el iPhone'); }
 { const suelta = (dijo, canal) => { const c = caja(); late(c); lanza(c, PEDIDO); const [p] = late(c); da(c, p, { ok: false, te_toca: { motivo: 'clave', sitio: 'www.example.com' } }); const r = alma(c, dijo, { accion: 'listo' }, canal); return r.ok && !c.sesLeer_().roles.navegador.pausa; };
   ok(suelta('Dile a los 4 que ya está listo') && suelta('Los 4, ya pueden seguir'), '10 · «listo» por el chat, si Juan lo dijo');
   ok(!suelta('Mira mi correo') && !suelta('¿Cómo van los 4?') && !suelta('Dile a los 4 que todavía no está listo') && !suelta('') && !suelta('Dile a los 4 que ya está listo', 'segundo_plano'), '10 · y si no lo dijo él en este mensaje, la pantalla sigue siendo suya'); }
@@ -240,7 +245,8 @@ const SOLO = 'Pon a Los 4 con ' + FICHA + ' y espera a que yo entre', prim = c =
   ['Pon a los 4 con' + U + 'y espera a que yo entre para crear la ficha', 'Espera a que yo entre a' + U + 'y baja el reporte', 'Revisa' + U, 'Abre' + U, 'Abre' + U + 'y espera a que yo entre y no toques nada',
     'Abre' + U + 'y espera a que yo entre y luego abre https://www.example.com/otra', 'Abre' + U + 'y espera a que yo entre, luego ve a mi cuenta', 'Abre' + U + 'y espera a que yo entre y luego entra a la cuenta de Alma', 'Abre' + U + 'y espera a que yo entre. No abras https://www.example.com/otra',
     'Abre' + U + 'y espera a que yo entre, después abre el enlace', 'Abre' + U + 'y espera a que yo entre y entonces pon la página en español', 'Abre' + U + 'y luego' + U + 'y espera a que yo entre', 'Ve a mi cuenta en' + U + 'y espera a que yo entre', 'Abre https://appstoreconnect.apple.com/apps;otra y espera a que yo entre', 'Abre' + U + 'y espera a que yo entre en otra.com', 'No abras' + U + 'y espera a que yo entre']
-    .forEach(t => ok(!Q(t), '9 · pide algo más, no se cierra: ' + t)); }
+    .forEach(t => ok(!Q(t), '9 · pide algo más, no se cierra: ' + t));
+  ok(!Q('Abre' + U + 'y espera a que yo entre' + ' gracias'.repeat(80)), '9 · ni un texto de más de 600 letras'); }
 /* De punta a punta: el pedido que sigue después de entrar no se cierra, aunque Alma lo acorte. */
 [' y luego abre https://www.example.com/otra', ', luego ve a mi cuenta'].forEach(m => { const c = entra(SOLO + m); LISTO(c); da(c, prim(c), { url: CASA }); ok(est(c).pedidos[0].estado === 'en_curso' && nav(c).estado === 'trabajando', '9 · al entrar sigue en curso: «…' + m.trim() + '»'); });
 { const f = d => { const c = caja(); late(c); alma(c, d, { objetivo: SOLO }); return est(c).pedidos[0]; }; ok(f(SOLO).solo === 1 && !f(SOLO + ', luego ve a mi cuenta').solo, '9 · cuenta el mensaje completo de Juan, no lo que Alma le pasó a Los 4'); }

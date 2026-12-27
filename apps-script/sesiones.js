@@ -282,7 +282,8 @@ function sesCarril_(s, lat, ahora, rol, ctx, ocupados) {
      pestaña y su propio login, y un «tocar» pensado para una página no debe caer en la del otro. */
   var t = s.turno; if (t.fijo && Number(t.fijo.hasta) > ahora && vivos.indexOf(t.fijo.a) >= 0) return t.fijo.a;
   if (ctx.aparato && vivos.indexOf(ctx.aparato) >= 0) return ctx.aparato;
-  if (R.cuenta && ctx.pedido && R.cuenta.ped === String(ctx.pedido) && vivos.indexOf(R.cuenta.ap) >= 0) return R.cuenta.ap;
+  /* Solo una parte nueva: la que ya tiene página sigue en el aparato que la leyó (sus números son de ahí). */
+  if (R.cuenta && ctx.pedido && (R.parte || '') !== (ctx.parte || '') && R.cuenta.ped === String(ctx.pedido) && vivos.indexOf(R.cuenta.ap) >= 0) return R.cuenta.ap;
   var aqui = R.carril && todos.indexOf(R.carril) >= 0 ? R.carril : '';
   if (aqui) {
     /* La página vive en la pestaña de ese aparato: se queda, salvo en un paso seguro (una parte nueva, o el Safari cuando

@@ -46,7 +46,7 @@ function tramiteCompacto_(tr) {
 }
 /* LA FUNCIÓN ÚNICA. tr: el trámite guardado; ped: su pedido de Los 4 (o null si ya no está); ag: los agentes de Los 4.
    → { id, pedido, que, pasos: [{ i, t, sitio, toca, previo, estado, rol, ag, porque }]
-   (rol: el de Los 4 que hace el paso, tramitePasoRol_; ag: el del agente que lo espera, o ''), estado, ahora, hechos, total, te_toca } */
+   (rol: el de Los 4 que hace el paso, tramitePasoRol_; ag: el del agente que lo espera, o ''), estado, ahora, hechos, total, te_toca, nadie } */
 function tramiteVista_(tr, ped, ag) {
   tr = tr || {}; ag = ag || {};
   var hechos = tr.hechos || {}, pid = String(tr.id || '');
@@ -96,7 +96,11 @@ function tramiteVista_(tr, ped, ag) {
   var sigue = pasos.filter(function (p) { return p.estado === 'los4'; })[0] || null, listos = pasos.filter(function (p) { return p.estado === 'listo'; }).length;
   var estado = tt ? 'te_toca' : at ? 'atorado' : listos === pasos.length && pasos.length ? 'listo' : 'los4';
   var ahora = (tt || at || sigue || pasos[pasos.length - 1] || { i: 0 }).i;
-  return { id: 'tr:' + pid, pedido: pid, que: String(tr.que || ''), pasos: pasos, estado: estado, ahora: ahora, hechos: listos, total: pasos.length,
+  /* Nadie lo trabaja: su página espera un aparato con Alma abierta (cuatroPasoDe_, cuatro.js) y nada más del pedido se mueve.
+     Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
+  var nadie = estado === 'los4' && !agentes.some(function (a) { return a.estado === 'trabajando'; }) &&
+    agentes.some(function (a) { return typeof cuatroPasoDe_ === 'function' && cuatroPasoDe_(null, a) === CUATRO_NADIE_DICE_; });
+  return { id: 'tr:' + pid, pedido: pid, que: String(tr.que || ''), nadie: nadie, pasos: pasos, estado: estado, ahora: ahora, hechos: listos, total: pasos.length,
     cancelado: est === 'cancelado',
     te_toca: tt ? { i: tt.i, t: tt.t, toca: tt.toca, rol: rolAg, porque: tt.porque, abrir: tt.sitio && tt.nivel !== 'no_seguro' ? 'https://' + tt.sitio : ped && ped.sitio ? 'https://' + ped.sitio : TRAMITE_ABRIR_LOS4_ } : null };
 }

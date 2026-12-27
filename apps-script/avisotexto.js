@@ -73,6 +73,13 @@ function avisoTexto_(tipo, d) {
     case 'tramite_te_toca': out = { titulo: 'Te toca a ti',
       texto: 'En ' + q(d.titulo) + ' ya te toca a ti: ' + avisoCorto_(d.paso, 60) + '.',
       datos: [lin('Tu paso', d.paso), lin('Qué haces', d.que), d.sitio ? lin('Dónde', d.sitio) : 'Dónde: en Los 4, en la app'], voz: d.que ? 'Lo que haces: ' + avisoCorto_(d.que, 100) : '' }; break;
+    /* Los 4 esperan un aparato (sesNadie_, sesiones.js) o están en pausa por el límite de Google (cuatroLPausa_). */
+    case 'cuatro_sin_aparato': out = { titulo: 'Los 4 te esperan',
+      texto: 'Los 4 necesitan que abras Alma en tu iPhone o iPad para seguir con ' + q(d.titulo) + '.',
+      datos: [lin('Pedido', d.titulo), 'Por qué: las páginas se abren en tu aparato, y ahora no hay ninguno con Alma abierta', 'Qué sigue: al abrir Alma, siguen solos'] }; break;
+    case 'cuatro_pausa': out = { titulo: 'Los 4 en pausa',
+      texto: 'Los 4 están en pausa: Google llegó a su límite de hoy. Siguen solos cuando baje.',
+      datos: ['Por qué: guardo lo que queda para tus huéspedes', 'Qué falta: nada de tu parte'] }; break;
     case 'claude_unido': out = { titulo: 'Cambio unido',
       texto: 'Ya quedó unido el cambio de ' + q(d.titulo) + '; en unos minutos está publicado.',
       datos: [lin('Pedido', d.titulo), 'Estado: unido'] }; break;
@@ -180,6 +187,11 @@ function avisoTexto_(tipo, d) {
     case 'claudio_nivel': out = { titulo: 'Cambió de camino',
       texto: 'Tu pedido ' + q(avisoCorto_(d.titulo, 40)) + ' sigue por ' + (d.nivel || 'otro camino') + '.',
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
+    /* Los 4 no pudieron pensar en Claude Code: ese turno y las próximas 3 h van por la API (cuatrocerebro.js,
+       Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)). Avance, uno por episodio: el pedido no se frena. */
+    case 'cuatro_cerebro': out = { titulo: 'Los 4 por la API',
+      texto: 'Los 4 siguen por la API: Claude Code no respondió. Tu pedido no se frena.',
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte; vuelve a Claude Code en 3 h', 'Dónde: Ajustes → Los 4 Fantásticos'] }; break;
     case 'claudio_espera': out = { titulo: 'Pedidos en espera',
       texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), /límite de uso/.test(String(d.por || '')) ? 'Qué falta: esperar, o subir el límite de tu cuenta de Claude' : 'Qué falta: subir el tope del mes o esperar',

@@ -343,6 +343,10 @@ const REGLAS = [
     aplica: (f) => TEMA_ARCHIVOS(f) && !/^(ds|kindle)\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CAMPO_CHICO(x); },
     mensaje: 'Con menos de 16 px, el iPhone agranda la página al tocar el campo. Pon font-size: 16px en ese input, textarea o select (si se ve grande, baja el alto o el relleno, no la letra) o usa la barra Pregúntame (js/sa-pregunta.js).' },
+  { id: 'ruta-raiz-infra', regla: 'Una página de infra/cloudflare/ pide sus archivos con ruta relativa: el Hub también la publica en una subcarpeta (Hub #1856)',
+    aplica: (f) => /^infra\/cloudflare\/[^/]+\/.+\.html$/.test(f),
+    mira: (l) => /\b(?:src|srcset|href)=["']\/(?![\/#])|\bsrcset=["'][^"']*,\s*\/(?!\/)/.test(l),
+    mensaje: 'En hub.spacioam.com esta página vive en /infra/cloudflare/<nombre>/ y «/f/foto.webp» pide la raíz del Hub (404, los bots la marcan rota). Escribe la ruta sin la barra del principio («f/foto.webp»): en su dominio la página se sirve en «/», así que resuelve igual.' },
   { id: 'opcion-borrada', regla: 'Un prompt no nombra lo que se quitó («ya no usamos X», «reemplaza lo anterior»): se borra (Juan, 18-dic-2026; ESTANDARES.md, Cómo se escribe un prompt)',
     aplica: (f) => /(^|\/)(CLAUDE|AGENTS|ESTANDARES)\.md$|^\.claude\/(agents|skills\/(?!mercadeo\/biblioteca\/))[^]*\.md$|^kits\/.+\.md$/.test(f),
     mira: (l) => OPCION_BORRADA.test(l.replace(OPCION_CITADA, '')),
@@ -449,6 +453,8 @@ function prueba() {
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "g = JSON.parse(p.getProperty('GOOGLE_LLAVES') || '{}');"), 'llave-de-respaldo · un JSON vacío de respaldo pasa');
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "const m = p.getProperty('VOZ_TTS_MODELO') || 'eleven_multilingual_v2';"), 'llave-de-respaldo · un modelo de fábrica no es llave');
   ok(!cae('llave-de-respaldo', '.github/x.js', "props.setProperty('WA_TOKEN', 'T');"), 'llave-de-respaldo · los dobles de las pruebas pasan');
+  ok(cae('ruta-raiz-infra', 'infra/cloudflare/ontai/index.html', '<img src="/f/pan-1200.webp">') && cae('ruta-raiz-infra', 'infra/cloudflare/ontai/index.html', '<img srcset="f/a.webp 720w, /f/b.webp 1200w">'), 'ruta-raiz-infra · una ruta desde la raíz en una página de infra cae');
+  ok(!cae('ruta-raiz-infra', 'infra/cloudflare/ontai/index.html', '<img src="f/pan.webp" srcset="f/a.webp 720w, f/b.webp 1200w"><a href="#inicio"></a><a href="https://ontai.app/">') && !cae('ruta-raiz-infra', 'alma/x.html', '<img src="/f/x.webp">'), 'ruta-raiz-infra · lo relativo, un ancla, una dirección completa y otras carpetas pasan');
   ok(cae('campo-16px', 'alma/x.html', '.caja textarea { width: 100%; font: 500 14px var(--f); }') && cae('campo-16px', 'js/x.js', '<input type="text" style="font-size:13.5px">'), 'campo-16px · un campo de texto de menos de 16 px cae');
   ok(['.caja input + label { font-size: 13px }', 'textarea ~ .nota { font: 500 12px var(--f); }', '.x select > option { font-size: 13px }', '<input style="font-size:12px" type="checkbox">', "<input style='font-size:12px' type=range>"].every(l => !cae('campo-16px', 'alma/x.html', l)), 'campo-16px · si el campo no es lo último del selector, o el type va después del style, no cae');
   ok(['.nota, .caja input { font-size: 13px }', '.x > input[type=text]:focus { font-size: 14px }', '<input style="font-size:12px" type="text">', 'label + textarea.grande { font: 500 15px var(--f) }'].every(l => cae('campo-16px', 'alma/x.html', l)), 'campo-16px · el campo al final del selector, o con el type de texto después, cae');

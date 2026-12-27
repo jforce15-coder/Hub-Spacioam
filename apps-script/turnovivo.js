@@ -153,6 +153,7 @@ function vivoSiBorrador_(adm, texto, filas) {
   var B = vivoBorradores_(adm); if (!B.length) return null;
   var u = vivoUltimaAlma_(adm, filas);
   if (!u || Date.now() - u.ts > VIVO_PREGUNTA_MIN_ * 60000 || !VIVO_ALMA_PIDE_SI_RE_.test(u.texto)) return null;
+  if (typeof compuEsPregunta_ === 'function' && compuEsPregunta_(u.texto)) return null;   // ese sí es para la computadora, aunque su plan diga «lo envío» (computadora.js)
   return B.length === 1 ? B[0] : vivoBorradorNombrado_(B, u.texto);
 }
 /* Con varios borradores esperando, el sí es para el que nombró la pregunta de Alma («Listo para Yinghao, 1808. ¿Lo

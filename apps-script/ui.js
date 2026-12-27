@@ -407,9 +407,9 @@ function uiAccionDe_(adm, a, canal) {
   if (op) nota = 'Tocó la opción ' + op.n + ' («' + op.titulo + '») de las que le diste' + (l.pregunta ? ' a «' + l.pregunta + '»' : '') + ': ' +
     l.opciones.map(function (o) { return o.n + '. ' + o.titulo; }).join(' · ') + '. Atiende su elección como respuesta a esa pregunta.';
   else if (l && l.varias && l.varias.id === a.sourceComponentId) nota = 'Marcó varias de las opciones que le diste' + (l.pregunta ? ' a «' + l.pregunta + '»' : '') + ': «' + a.userMessage + '». Atiende su elección como respuesta a esa pregunta.';
-  if (canal !== 'calle') return opProcesar_(adm, texto, canal, [], nota);
-  AGENTE_APP_ = true;   // Modo calle: viene de la app de Alma (como chatEnviar_)
-  try { return opProcesar_(adm, texto, canal, [], nota); } finally { AGENTE_APP_ = false; }
+  /* La opción la escribió Alma: para Los 4 no es una página ni un paso de Juan. Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
+  CUATRO_SUYO_TURNO_ = ''; if (canal === 'calle') AGENTE_APP_ = true;   // Modo calle: viene de la app de Alma (como chatEnviar_)
+  try { return opProcesar_(adm, texto, canal, [], nota); } finally { CUATRO_SUYO_TURNO_ = null; if (canal === 'calle') AGENTE_APP_ = false; }
 }
 /* La superficie guardada de un mensaje del chat («chat:<id>»), de las últimas filas de esa persona (una fila de antes de
    la columna «ui» se convierte igual que al leer el chat, uiConSuperficie_). */

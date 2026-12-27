@@ -80,7 +80,9 @@
   .san-scope .san-ov:has(.san-pendb[data-a="pend"][hidden]) .san-pendb.san-notib { left: max(16px, env(safe-area-inset-left)); }
   /* El indicador del Modo compañero, la Carpeta de archivos y el Navegador: los ubica colUbicar (con lugares()) y se esconden
      con los botones de abajo. Debajo de las hojas. El indicador no se toca: solo se ve con el compañero conectado (durazno). */
-  .ajustes.col { right: auto; top: 0; left: 0; z-index: 891; }
+  /* 893: encima de la Tarjeta de la hora (#tb-hora, 892). En el iPhone SE su píldora es más ancha que su hueco y tapaba
+     Archivos con su borde vacío (bots, Hub #1856); los botones de los lados siempre reciben el dedo. */
+  .ajustes.col { right: auto; top: 0; left: 0; z-index: 893; }
   body:has(.san-ov.suelta) .ajustes.col { opacity: 0 !important; pointer-events: none !important; }
   /* Dónde va cada botón chico (Juan, 18-nov-2026: «los siento muy apretados todos»; los ubica lugares()): la Carpeta arriba
      a la izquierda, en la fila de Ajustes; Notas arriba a la derecha, junto a Ajustes (quieto); el indicador del
@@ -1727,6 +1729,10 @@
      Decisión 034 (docs/decisiones/034-giro-del-menu.md) */
   html[data-tb="b"] .tb-barra { align-items: center; gap: 10px; }
   html[data-tb="b"] .tb-barra .tb-apps { flex: 0 1 auto; min-width: 0; min-height: 0; pointer-events: auto; }
+  /* Centrada, la fila se traslada para dejar a la elegida en el centro (Decisión 064) y lo que pasa la orilla se corta: el
+     menú toma todo el largo de la barra hasta el Centro de mando. Con su largo natural, en el iPad y la computadora quedaban
+     escondidas cinco apps y un hueco vacío de ~200 px junto al Centro de mando (ronda del Equipo Barra de abajo, 25-dic-2026). */
+  html[data-tb="b"] .tb-barra .tb-apps.sa-menu-centrada { flex-grow: 1; }
   html[data-tb="b"] .tb-barra .sa-menu-op svg { color: inherit; }
   html[data-tb="b"] .tb-barra .sa-menu-op[aria-selected="true"] svg { color: var(--vid-ico-on); }
   html[data-tb="b"] .tb-barra .sa-menu-op:active { background: transparent; }
@@ -2463,6 +2469,9 @@ window.AlmaLatido = (function () {
       <!-- Sesiones de los 4 (specs/2026-12-12-sesiones-de-los-4): las cuatro pestañas de agente; en la app, su pantalla nativa (SesionesVista) -->
       <div class="fila boton" id="b-c4-sesiones" role="button" tabindex="0">Ver sus pestañas</div>
       <div class="fila"><span class="et">Hora loca</span><label class="interruptor"><input type="checkbox" id="i-c4-loca" aria-label="Hora loca"><span></span></label></div>
+      <!-- Con qué piensan Los 4 (apps-script/cuatrocerebro.js, Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)) -->
+      <div class="fila"><span class="et n" id="et-c4-cerebro">Piensan con</span><span class="sel"><select id="s-c4-cerebro" aria-labelledby="et-c4-cerebro"><option value="claude_code">Claude Code y la API</option><option value="api">Todo por la API</option></select></span></div>
+      <p class="nota-g" id="n-c4-cerebro" aria-live="polite">Con tu plan de Claude y, cuando es más rápido, por la API. Si uno no puede, sigue el otro donde iba.</p>
       <p class="nota-g" id="n-c4-loca">Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.</p>
     </div>
     <p class="tit-g" data-auto>Tiempo y topes</p>
@@ -2549,7 +2558,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-24-banner"></script>
-<script src="../js/sa-nav.js?v=2026-12-25-record"></script>
+<script src="../js/sa-nav.js?v=2026-12-26-ranura"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-25-record"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
@@ -5501,9 +5510,10 @@ window.SAPulso = {
       PARA_ALMA_AVISO_KEY: ["Avisos de GitHub", "Los encargos para Alma llegan al instante."] }],
     ["Alma", { JEV_KEY: ["Voz rápida", "Alma contesta antes en las llamadas."], TMDB_TOKEN: ["Películas y series", "Dice en cuál app está cada una."], GIPHY_KEY: ["GIFs", "Los de sus bromas."] }],
     ["Casa y equipos", { CASA_PUENTE_URL: ["Dirección de la casa", "Por dónde Alma le habla a tu casa."], CASA_PUENTE_TOKEN: ["La casa", "Luces, enchufes, la tele y el aire."],
-      ESCRITORIO_LLAVE: ["Tu Mac", "Conecta tu Mac con Alma."], KINDLE_EMAIL: ["Correo de tu Kindle", "Para mandarle la lectura de la semana."] }],
+      ESCRITORIO_LLAVE: ["Tu Mac", "Conecta tu Mac con Alma."], ESCRITORIO_LLAVE_WIN: ["Tu Windows", "Conecta tu Windows con Alma."], KINDLE_EMAIL: ["Correo de tu Kindle", "Para mandarle la lectura de la semana."] }],
     ["Navegación y Hub", { NAVEGACION_URL: ["Navegación: dirección", "Dónde vive el equipo que navega."], NAVEGACION_LLAVE: ["Navegación", "Abre el equipo que navega."],
-      SESIONES_SAFARI_LLAVE: ["Los 4 en Safari", "Conecta las pestañas de tu Safari."], CLOUDFLARE_KV_TOKEN: ["Publicar páginas", "Lo nuevo sale solo en el Hub."], LOGIN_TOKEN: ["Entrar al Hub", "Reconoce a quien inicia sesión."] }],
+      SESIONES_SAFARI_LLAVE: ["Los 4 en Safari", "Conecta las pestañas de tu Safari."],
+      CUATRO_RUTINA_PUERTA: ["Los 4 en Claude Code: puerta", "La dirección por donde habla con el Hub. Va primero."], CUATRO_RUTINA_TOKEN: ["Los 4 en Claude Code", "La llave de su rutina, para que piensen con tu plan."], CUATRO_RUTINA_ID: ["Los 4 en Claude Code: ID", "Cuál es su rutina: empieza con trig_."], CLOUDFLARE_KV_TOKEN: ["Publicar páginas", "Lo nuevo sale solo en el Hub."], LOGIN_TOKEN: ["Entrar al Hub", "Reconoce a quien inicia sesión."] }],
     ["Modelos de IA", { NUBE_IA_LLAVE: ["La nube de Alma", "Le abre su propia IA."], DASHSCOPE_API_KEY: ["Videos simples", "Hace videos cortos."], ARTIFICIAL_ANALYSIS_KEY: ["Puntaje de modelos", "Compara cuál es mejor."] }],
     ["Pagos", { STRIPE_SECRET: ["Cobros con tarjeta", "Tus clientes pagan con tarjeta."], MERCURY_TOKEN: ["Tarjeta de Alma", "Alma paga lo que le encargas."] }]
   ];
@@ -5523,7 +5533,7 @@ window.SAPulso = {
     CHICO_SOMBRA: ["prueba", "Ensayo de respuestas", "Anota qué contestaría a un huésped. No manda nada."],
     CHICO_SOMBRA_IA: ["prueba", "Ensayo con otro modelo", "También ensaya otra IA. Necesita «Ensayo de respuestas».", "Se paga por uso en Google."],
     MODELO_ALMA_EXAMEN: ["prueba", "Examen de modelos", "Los prueba con casos inventados.", "Puede gastar hasta US$5 en total."],
-    ESCRITORIO_ENCENDIDO: ["equipos", "Mac conectada", "Alma le manda trabajos a tu Mac."],
+    ESCRITORIO_ENCENDIDO: ["equipos", "Computadora conectada", "Alma usa tu Mac o tu Windows cuando se lo pides."],
     RED_DISPOSITIVOS_ENCENDIDA: ["equipos", "Red de dispositivos", "Recibe trabajos y equipos de quien elijas abajo."],
     RED_DISPOSITIVOS_ETAPA: ["equipos", "Quién puede conectar equipos", "Hasta dónde se abre la red.", "Más personas podrán conectar sus equipos a tu red."]
   };
@@ -5789,6 +5799,7 @@ window.SAPulso = {
     var sub = $("aj-sub-cuatro"); if (sub) sub.textContent = r.encendido ? "Encendidos · " + r.vence_en_min + " min" : "Apagados";
     barraPintar(r);
     if (r.tarjeta) tjaPintar(r.tarjeta);
+    if (r.cerebro) cerebroPintar(r.cerebro);
     if (r.ajustes && !C4.cambio) {
       var t = r.ajustes.topes || {};
       $("i-c4-horas").value = t.horas; $("i-c4-dia").value = t.tope_dia_usd; $("i-c4-tarea").value = t.tope_tarea_usd;
@@ -5858,6 +5869,16 @@ window.SAPulso = {
     C4.tja = false; hacer({ tarjeta: { guardar: g } }, "Guardando la Tarjeta de Alma…");
   }
   toque($("b-tja-guardar"), tjaGuardar);
+  /* Con qué piensan Los 4 (cuatrocerebro.js, Decisión 218): el Hub dice el elegido, dónde piensan ahora y por qué. */
+  function cerebroPintar(c) {
+    if (!C4.ocupado) $("s-c4-cerebro").value = c.modo;
+    $("n-c4-cerebro").textContent = c.modo === "api" ? "Los 4 piensan por la API, pagando por uso."
+      : !c.llaves ? "Todavía por la API: falta su rutina de Claude en Ajustes › Llaves."
+      : c.ahora === "api" ? "Ahora por la API: " + (c.por || "Claude Code no respondió") + "."
+      : c.sesion === "pensando" ? "Están pensando en Claude Code, con tu plan."
+      : "Con tu plan de Claude y, cuando es más rápido, por la API. Si uno no puede, sigue el otro donde iba.";
+  }
+  $("s-c4-cerebro").onchange = function () { hacer({ cerebro: this.value }, "Cambiando con qué piensa…"); };
   ["i-tja-dia", "i-tja-mes", "i-tja-id"].forEach(function (id) { $(id).oninput = function () { C4.tja = true; }; });
 
   /* ── T3 · Los 4 en la barra de arriba (el CSS «Los 4 Fantásticos en la barra de arriba» dice cómo se ve; banco

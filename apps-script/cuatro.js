@@ -596,7 +596,7 @@ function cuatroPedir_(e, ahora, objetivo, origen, opc) {
   if (!cuatroEncendido_(e, ahora)) return { ok: false, error: 'Los 4 Fantásticos están apagados: enciéndelos primero.' };
   var o = cuatroObjetivo_(objetivo); if (!o.ok) return o;
   e.n = (Number(e.n) || 0) + 1;
-  var p = { id: 'c4p' + ahora.toString(36) + '-' + e.n, objetivo: o.texto, creado: ahora, origen: cuatroCorta_(origen, 30), estado: 'en_curso', gasto: 0, ahorro: 0 };
+  var p = { id: 'c4p' + ahora.toString(36) + '-' + e.n, objetivo: o.texto, creado: ahora, origen: cuatroCorta_(origen, 30), estado: 'en_curso', gasto: 0, ahorro: 0, privado: 1 };   // nace privado; solo cuatroLanzarPedido_ lo pone en 0. Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)
   if (Number(opc.tope_usd) > 0) p.tope = cuatroUsd_(Math.min(Number(opc.tope_usd), CUATRO_LIMITES_.tope_tarea_usd[1]));
   if (Array.isArray(opc.roles)) p.roles = opc.roles.filter(function (r) { return r !== 'coordinador' && !!cuatroRol_(r); });
   if (opc.prueba) p.prueba = 1;
@@ -638,7 +638,7 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
     var t = cuatroTerminar_(e, ahora, rol, { tipo: 'tope', motivo: porDia ? 'Llegó al tope del día (US$' + topes.tope_dia_usd + ').' : 'Llegó al tope de la tarea (US$' + topeT + ').', pendiente: a.nota || a.objetivo, forzar: true });
     return { ok: false, seguir: false, tope: porDia ? 'dia' : 'tarea', motivo: t.informe.motivo, informes: [t.informe] };
   }
-  var f = cuatroFoco_([a.objetivo, ped ? ped.objetivo : ''], p.paso, p.porque);
+  var f = cuatroFoco_([a.objetivo, ped ? ped.objetivo : '', ped && ped.foco || ''], p.paso, p.porque);
   if (!f.ok) {
     a.negados = (Number(a.negados) || 0) + 1;
     if (a.negados >= CUATRO_NEGADOS_MAX_) {
@@ -792,6 +792,7 @@ function cuatroDespertar_(e, ahora, s, precio) {
   var ped = cuatroPedido_(e, a.pedido), ah = cuatroAhorro_(a.contexto, a.nota, typeof precio === 'function' ? precio(a.rol) : precio);
   a.ahorro = cuatroUsd_(a.ahorro + ah); e.ahorro_dia = cuatroUsd_(e.ahorro_dia + ah); if (ped) ped.ahorro = cuatroUsd_(ped.ahorro + ah);
   var encargo = { rol: a.rol, objetivo: a.objetivo, objetivo_del_pedido: ped ? ped.objetivo : '', nota: a.nota, llego: { que: que, ref: ref, dato: s.dato == null ? null : s.dato } };
+  if (que === 'pagina' && ped) ped.privado = 1;   // una página de su pestaña o su Safari puede tener su cuenta abierta: se marca antes de entregarla (Decisión 218)
   a.estado = 'trabajando'; a.espera = null; a.negados = 0; a.ultimo = ahora;
   if (CUATRO_JUAN_.indexOf(que) >= 0 || (s.dato && s.dato.listo === true)) cuatroPasosDe_(e, a).pasos = 0;   // Juan intervino
   if (CUATRO_JUAN_.indexOf(que) >= 0) cuatroVolver_(e, ahora, ped);   // Juan respondió: si su pedido había cedido el lugar, vuelve al frente
@@ -928,13 +929,20 @@ function cuatroTicCorre_(ahora) {
   return !!tic && ahora - tic < 6 * CUATRO_MIN_;
 }
 function cuatroArrancarToca_(e, ahora) { return !!cuatroPorSeguir_(e, ahora) && !cuatroTicCorre_(ahora); }
+/* Lo que se lee de un agente: su paso, o la causa si nadie lo está corriendo (espera.nadie: ningún aparato, sesiones.js
+   sesNadieRevisar_; e.pausa: el límite de Google, cuatroLPausa_). Antes salía su último paso, como si trabajara. */
+var CUATRO_NADIE_DICE_ = 'Abre Alma en tu iPhone o iPad y sigo solo', CUATRO_PAUSA_DICE_ = 'En pausa: Google llegó a su límite de hoy. Sigo solo cuando baje';
+function cuatroPasoDe_(e, a) {
+  if (e && e.pausa && a.estado === 'trabajando') return CUATRO_PAUSA_DICE_;
+  return a.estado === 'durmiendo' && a.espera && a.espera.nadie && !(typeof sesHayAparato_ === 'function' && sesHayAparato_()) ? CUATRO_NADIE_DICE_ : a.paso || '';
+}
 /* Lo que pinta la píldora: la bandera, Hora loca y, de cada uno, rol, color, estado, progreso y paso. */
 function cuatroPildora_(e, ahora, topes, horaLoca) {
   var on = cuatroEncendido_(e, ahora), cuenta = {};
   CUATRO_ESTADOS_.forEach(function (k) { cuenta[k] = 0; });
   var ag = CUATRO_ROLES_.map(function (r) {
     var a = e.agentes[r.rol]; cuenta[a.estado]++;
-    return { rol: r.rol, nombre: r.nombre, color: r.color, estado: a.estado, progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '', como: cuatroActivo_(a) && a.como ? a.como : '' };
+    return { rol: r.rol, nombre: r.nombre, color: r.color, estado: a.estado, progreso: Number(a.progreso) || 0, paso: cuatroPasoDe_(e, a), espera: a.espera ? a.espera.que : '', como: cuatroActivo_(a) && a.como ? a.como : '' };
   });
   var pl = cuatroPlanVivo_(e), cuentaP = { libre: 0, tomada: 0, hecha: 0 };
   if (pl) pl.partes.forEach(function (x) { if (cuentaP[x.estado] != null) cuentaP[x.estado]++; });
@@ -1186,6 +1194,8 @@ function cuatroApi_(ses, b) {
   var por = adm.nombre || 'principal', r;
   if (b.guardar && typeof b.guardar === 'object') {
     r = cuatroAjustesGuardar_(b.guardar);
+  } else if (b.cerebro && typeof cuatroCcFijar_ === 'function') {
+    r = cuatroCcFijar_(String(b.cerebro));   // con qué piensan (cuatrocerebro.js, Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md))
   } else if (b.hora_loca === 'encender' || b.hora_loca === 'apagar') {
     var t0 = Date.now(); r = cuatroHoraLocaPoner_(t0, cuatroTopes_(), b.hora_loca === 'encender', por);
   } else if (b.pagina && typeof b.pagina === 'object' && typeof cuatroPaginaPedir_ === 'function') {
@@ -1221,6 +1231,7 @@ function cuatroApi_(ses, b) {
   var ahora = vista.ahora, hl = cuatroHoraLoca_(ahora);
   var out = b.detalle ? cuatroPanel_(vista.estado, ahora, vista.topes, hl) : cuatroPildora_(vista.estado, ahora, vista.topes, hl);
   out.arrancar = cuatroArrancarToca_(vista.estado, ahora);
+  if ((b.detalle || b.ajustes) && typeof cuatroCcVista_ === 'function') { try { out.cerebro = cuatroCcVista_(); } catch (x4) { console.error('cuatroCcVista_: ' + x4); } }
   if (b.mapa) out.mapa = cuatroMapa_(vista.estado, ahora);
   if (b.detalle) { try { out.informes = cuatroInformesLeer_(10); } catch (x) { out.informes = []; } }
   if (b.tareas && typeof cuatroTareas_ === 'function') { try { out.tareas = cuatroTareas_(vista.estado, ahora, cuatroInformesLeer_(60)); } catch (x4) { out.tareas = []; } }   // Tareas anteriores (cuatrotareas.js)

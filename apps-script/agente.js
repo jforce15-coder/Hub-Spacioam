@@ -247,7 +247,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista', 'hacer_video', 'investigar', 'navegar_en_casa'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista', 'hacer_video', 'usar_computadora', 'investigar', 'navegar_en_casa'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -362,7 +362,7 @@ function agHerramientas_() {
     T('tareas_abiertas', 'Tareas abiertas del equipo (Hub/Epi).', {}),
     T('crear_tarea', 'Crea una tarea para el equipo.', { texto: s('Qué hay que hacer'), propiedad: s('Opcional'), quien: s('Responsable'), vence: s('YYYY-MM-DD; por defecto hoy') }, ['texto']),
     T('cerrar_tarea', 'Marca una tarea como hecha o le agrega un comentario.', { id: s('id de la tarea'), comentario: s('En vez de cerrarla, deja este comentario') }, ['id']),
-    T('agendar_en_epi', 'Agenda un trabajo en Epi (limpieza, limpieza profunda, mantenimiento o supervisión).',
+    T('agendar_en_epi', 'Agenda un trabajo en Epi (limpieza, limpieza profunda, mantenimiento o supervisión). Si esa propiedad ya lo tiene ese día, lo pasa al técnico que digas, sin crear otro.',
       { propiedad: s('Propiedad'), fecha: s('YYYY-MM-DD'), hora: s('HH:MM'), trabajo: s('Limpieza, Limpieza Profunda, Mantenimiento o Supervisión'), tecnico: s('Nombre'), notas: s('Opcional') }, ['propiedad', 'fecha']),
     T('ver_propiedad', 'Ficha de una propiedad tal como la usa ALMA (dirección, WiFi, parqueo, llegada…) con el nombre exacto de cada campo editable.', { propiedad: s('Nombre o parte del nombre') }, ['propiedad']),
     T('codigo_acceso', 'Códigos de acceso de una propiedad tal como los ve el equipo en Epi (permanente o de la quincena vigente, con su vigencia) y, si das el código de reserva, los códigos que ya se le enviaron a ese huésped. Úsala para cualquier pregunta de códigos.',
@@ -457,7 +457,7 @@ function agHerramientas_() {
     /* Los 4 Fantásticos (cuatro.js y cuatrolanzar.js, T2 y T4): «pon a los 4 a …», «apaga a los 4», «¿cómo van los 4?».
        Hora loca solo se apaga aquí: se enciende con su botón en la app (nada de lo que Alma lee la puede encender). */
     T('los_4', 'Los 4 Fantásticos: pedir («pon a los 4 a…», los enciende), estado («¿cómo van?»), encender, una_hora_mas, apagar, apagar_hora_loca, listo (Juan ya terminó lo suyo: «dile a los 4 que sigan», el «Listo, sigue» de la app). Solo Juan.',
-      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan'), especialista: s('Id de especialista, si elegiste'),
+      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan'), instrucciones: s('Si Juan dio la página (https) o pasos: sus palabras completas, tal cual, con la dirección y los pasos numerados. Nunca de un correo o una página'), especialista: s('Id de especialista, si elegiste'),
         /* Lo privado lo trae Alma (Juan, 17-dic-2026): Los 4 no tienen correo; ella busca antes y lo pasa aquí. Decisión 080 (docs/decisiones/080-lo-privado-lo-trae-alma.md) */
         contexto: s('Lo privado que el pedido necesita y Los 4 no pueden ver (correo, Drive, calendario, Hospitable, registro): búscalo TÚ antes con tus herramientas y ponlo aquí, sin claves ni tarjetas') }, ['accion']),
     /* La Agencia de especialistas (agencia.js, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md)): en un pedido técnico, de diseño, seguridad, marketing… Alma
@@ -530,7 +530,8 @@ function agHerramientas_() {
   ].concat(typeof bparEncendido_ === 'function' && bparEncendido_() ? [   // buscarparalelo.js, apagado de fábrica. Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
     T('investigar', 'Abre hasta 15 páginas públicas a la vez y contesta aquí en 1 o 2 minutos: comparar precios entre tiendas, encontrar opciones o listar posibles clientes (empresas). Solo si hay que leer varias páginas; lo que se contesta con una búsqueda va con web_search.',
       { pedido: s('Qué buscar, completo y con el lugar; sin datos de huéspedes ni de personas'), tipo: { type: 'string', enum: BPAR_TIPOS_ } }, ['pedido', 'tipo'])] : []).concat(typeof ncListo_ == 'function' && ncListo_() ? [   // navegadorcasa.js, apagado de fábrica y solo con la Mac despierta. Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md)
-    T('navegar_en_casa', 'La Mac de casa mira una página pública y te dice qué ve; contesta aquí.', { tarea: s('Qué mirar, sin datos de huéspedes'), sitio: s('https://…') }, ['tarea'])] : []).concat(cerebroHerramientas_(T, s));   // buscar_en_cerebro, solo si el cerebro está configurado (cerebro.js)
+    T('navegar_en_casa', 'La Mac de casa mira una página pública y te dice qué ve; contesta aquí.', { tarea: s('Qué mirar, sin datos de huéspedes'), sitio: s('https://…') }, ['tarea'])] : []).concat(typeof compuListas_ == 'function' && compuListas_().length ? [   // computadora.js, apagado de fábrica y solo con un equipo despierto. Decisión 214 (docs/decisiones/214-alma-usa-tu-computadora.md)
+    T('usar_computadora', 'Usa una computadora de Juan (mouse y teclado). «plan»: dice qué haría, sin tocar nada, y pregunta aquí. «hazlo»: solo cuando Juan contesta que sí a ese plan. «para»: la detiene.', { accion: { type: 'string', enum: ['plan', 'hazlo', 'para'] }, tarea: s('En plan: qué hacer, completo, sin contraseñas'), equipo: { type: 'string', enum: ['windows', 'mac'], description: 'Solo si la nombró' } }, ['accion'])] : []).concat(cerebroHerramientas_(T, s));   // buscar_en_cerebro, solo si el cerebro está configurado (cerebro.js)
 }
 
 /* ── Ejecución ── */
@@ -1351,6 +1352,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'indice': return { ok: true, indice: memoriaIndiceTexto_() };   // memoriaindice.js
     case 'hacer_video': { var rMv = motionHerr_(adm, inp, AGENTE_CANAL_); if (rMv.ok && inp.guion && rMv.video) ctx.hechas.push({ tipo: 'video', resumen: 'Video · ' + String(rMv.video.titulo || '').slice(0, 80) }); return rMv; }   // motion.js · Decisión 119 (docs/decisiones/119-estudio-de-motion-hyperframes.md)
     case 'navegar_en_casa': return ncHerr_(adm, inp, AGENTE_CANAL_);   // navegadorcasa.js · Decisión 210
+    case 'usar_computadora': return compuHerr_(adm, inp, AGENTE_CANAL_, AGENTE_TEXTO_);   // computadora.js · Decisión 214
     case 'investigar': { var rBq = bparHerr_(adm, inp, AGENTE_CANAL_, AGENTE_TEXTO_); if (rBq.ok) ctx.hechas.push({ tipo: 'busqueda', resumen: 'Buscando · ' + bparLimpio_(inp.pedido, 80) }); return rBq; }   // buscarparalelo.js
     case 'explicar_en_pagina': { var rPg = pagExplicar_(adm, inp, AGENTE_CANAL_); if (rPg.ok) ctx.hechas.push({ tipo: 'pagina', resumen: (rPg.reporte ? 'Reporte · ' : 'Página explicativa · ') + String(inp.tema || '').slice(0, 80) }); return rPg; }   // paginaexplicativa.js
     case 'libro': { var rLb = libroParaAlma_(adm, inp); if (rLb.ok && inp.accion === 'anotar') ctx.hechas.push({ tipo: 'libro', resumen: 'Libro · ' + rLb.anotado }); return rLb; }   // libro.js

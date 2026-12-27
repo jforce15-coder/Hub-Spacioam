@@ -25,7 +25,8 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'STRIPE_SECRET', para: 'Pagar a Spacio AM con tarjeta: la llave secreta de Stripe (empieza con sk_live_ o rk_live_); sin ella la página ofrece solo transferencia' },   // 14-dic-2026 (pagar.js)
   { nombre: 'LOGIN_TOKEN', min: 8, para: 'Entrar al Hub: la llave compartida de las apps con el login (la misma que AUTH_TOKEN en las Propiedades del script del login); sin ella el Hub no le pregunta al login y solo revisa la firma de la sesión' },   // 16-dic-2026 (sesionLoginRemota_)
   { nombre: 'ESCRITORIO_LLAVE', min: 32, para: 'Puente de escritorio (Mac de IA local): la llave que copia el pack 03 del kit al instalar; pégala tal cual (64 letras)' },   // 17-dic-2026 (escritorio.js). Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md)
-  { nombre: 'ESCRITORIO_ENCENDIDO', min: 1, para: 'Puente de escritorio: la cola de trabajos de la Mac de IA local (de fábrica, apagada)' },   // 17-dic-2026 (escritorio.js)
+  { nombre: 'ESCRITORIO_LLAVE_WIN', min: 32, para: 'Puente de escritorio (Windows): la llave que copia el instalador; pégala tal cual (64 letras)' },   // escritorio.js. Decisión 214 (docs/decisiones/214-alma-usa-tu-computadora.md)
+  { nombre: 'ESCRITORIO_ENCENDIDO', min: 1, para: 'Puente de escritorio: la cola de trabajos de tus computadoras, Mac o Windows (de fábrica, apagada)' },   // 17-dic-2026 (escritorio.js)
   { nombre: 'RED_DISPOSITIVOS_ENCENDIDA', min: 1, para: 'Red de dispositivos: acepta equipos propios, con alta y tareas cifradas (de fábrica, apagada)' },   // 22-dic-2026 (reddispositivos.js). Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
   { nombre: 'RED_DISPOSITIVOS_ETAPA', min: 6, para: 'Red de dispositivos: hasta qué etapa del despliegue se aceptan equipos: propios (de fábrica), equipo o asociados; «publico» se abre solo con un PR' },   // 22-dic-2026 (reddispositivos.js)
   { nombre: 'CHICO_RED', min: 1, para: 'Si la IA no contesta: avisa a una persona de todo mensaje de huésped que Alma no pudo leer, e insiste si nadie contesta (de fábrica, encendido)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
@@ -46,12 +47,19 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'NUBE_IA_ENCENDIDO', min: 1, para: 'IA local en la nube: el Hub puede prenderla en cuanto está su llave; el tope de US$30 al mes siempre manda (de fábrica, encendida)' },   // 18-dic-2026 (nubeia.js)
   { nombre: 'DASHSCOPE_API_KEY', min: 20, para: 'Videos simples con Wan · Alibaba Model Studio' },   // 17-dic-2026 (generador.js)
   { nombre: 'ARTIFICIAL_ANALYSIS_KEY', para: 'Modelo Alma: la llave gratis de Artificial Analysis (artificialanalysis.ai → API); sin ella el puntaje sale de las otras 3 fuentes' },   // 23-dic-2026 (modeloalma.js)
+  /* Los 4 con Claude Code: apagado hasta que estén las tres. Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md) */
+  { nombre: 'CUATRO_RUTINA_PUERTA', min: 20, para: 'Los 4 con Claude Code: la dirección de su puerta (empieza con https://los4-puerta.). Va primero: sin ella, la llave y el ID no hacen nada' },
+  { nombre: 'CUATRO_RUTINA_TOKEN', min: 40, para: 'Los 4 con Claude Code: la llave de su rutina propia (empieza con sk-ant-oat01-). Sin ella y su ID, Los 4 piensan por la API' },
+  { nombre: 'CUATRO_RUTINA_ID', min: 10, para: 'Los 4 con Claude Code: el ID de esa misma rutina (empieza con trig_)' },
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
 /* «Conseguir la llave» (Juan, 24-dic-2026): la página del propio servicio donde se crea y qué tocar ahí. Solo direcciones https de
    ese servicio; la persona entra, la crea y la copia: Alma nunca toca la llave en esa página (Decisión 116).
    «forma»: cómo empieza de verdad esa llave; una que no se parece no reemplaza a la buena. Solo formas seguras. */
 var LLAVES_CONSEGUIR_ = {
+  CUATRO_RUTINA_PUERTA: { url: 'https://dash.cloudflare.com/', pasos: 'Abre «Workers», «los4-puerta», y copia su dirección workers.dev.', forma: /^https:\/\/los4-puerta\.[a-z0-9-]+\.workers\.dev\/?$/ },
+  CUATRO_RUTINA_TOKEN: { url: 'https://claude.ai/code/routines', pasos: 'Abre la rutina «Los 4», «API», «Generate token» y cópialo: sale una sola vez.', forma: /^sk-ant-oat01-[\w-]{20,}$/ },
+  CUATRO_RUTINA_ID: { url: 'https://claude.ai/code/routines', pasos: 'Abre la rutina «Los 4», «API», y copia lo que empieza con trig_ en la dirección.', forma: /^trig_[A-Za-z0-9]{6,}$/ },
   JEV_KEY: { url: 'https://console.typesafe.ai/', pasos: 'Entra y abre «API Keys». Crea una y cópiala.' },
   ONESIGNAL_IOS_APP_ID: { url: 'https://dashboard.onesignal.com/apps', pasos: 'Abre la app de Alma, «Settings» y «Keys & IDs». Copia el «App ID».', forma: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i },
   ONESIGNAL_IOS_KEY: { url: 'https://dashboard.onesignal.com/apps', pasos: 'Abre la app de Alma, «Settings» y «Keys & IDs». Crea una llave y cópiala: sale una sola vez.' },

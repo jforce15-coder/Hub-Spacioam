@@ -85,6 +85,10 @@ jobs:
         # 2-dic-2026: la redirección de .html abría el inicio de la app como una página más y la pantalla «Conectando…».
         run: node .github/hub-kv.mjs
 
+      - name: La entrega privada de una versión especial de Alma solo le contesta a su boleto y al robot de alma-app
+        # 26-dic-2026 (Juan): la app firmada y el identificador del iPhone nunca pasan por un lugar público.
+        run: node .github/alma-entrega.mjs
+
       - name: Enlaces universales - apple-app-site-association es JSON, trae el appID de la app y solo abre /alma/*; Pages y el KV lo sirven
         # 5-dic-2026 (Juan): hub.spacioam.com/alma/... tocado en Mensajes, WhatsApp, Mail o Notas abre la app, no Safari.
         run: node .github/enlaces-universales.mjs
@@ -357,6 +361,10 @@ jobs:
       - name: "Kit de la Mac de IA local y Puente de escritorio: Freefall fijado, sin llaves, sin puertos, la cola con dobles (Decisión 085)"
         # 17-dic-2026: Juan pidió dejar listo el kit de la Mac de IA local, con Freefall entre los primeros packs.
         run: node .github/mac-ia-local.js .
+
+      - name: "Alma usa tu computadora: plan primero, solo con el sí de Juan, cada equipo con su llave y las reglas de Windows (Decisión 214)"
+        # 26-dic-2026: Juan pidió controlar el escritorio desde Alma, en Windows y en Mac.
+        run: node .github/windows-ia-local.js .
 
       - name: "Red de dispositivos: cifrado v1 cruzado con Python, solo computadoras enchufadas, anillos con el público cerrado (Decisión 164)"
         # 22-dic-2026: Juan pidió empezar la Red con nuestros equipos, cifrada, y dejar lista la infraestructura para un rollout. Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
@@ -762,6 +770,7 @@ jobs:
         run: node .github/respuesta-fuentes.js apps-script
       - name: Dirección para el huésped, Alma la da de la ficha de Hola con Google Maps y Waze (dobles)
         # 27-nov: un huésped de Ignacio 1205 no encontraba el edificio y pidió la dirección; Alma mandó «puse al equipo al tanto».
+        # 27-dic-2026: preguntar por la tarjeta de acceso no es pedir la dirección, aunque lo dijera un mensaje antes (Decisión 219).
         run: node .github/direccion-huesped.js apps-script
       - name: Registro de llegada, Alma no confirma un registro que Hola no tiene (dobles)
         # 11-dic: un huésped dijo «ya llené la form» (era el formulario viejo de Google) y Alma le confirmó; recepción no lo dejó pasar.
@@ -892,6 +901,7 @@ jobs:
       - name: Códigos de acceso, extensión pide el código nuevo una vez y el código ya enviado se reenvía sin emergencia (dobles)
         # 12-nov: con una extensión el PIN de igloohome no se renueva (Estrella, Ignacio 1206; Luis, Ignacio 904) y salía el
         # código de emergencia aunque el PIN ya estaba en la conversación (9 dígitos en su línea: nadie lo veía).
+        # 27-dic-2026: quien llega hoy sin su PIN se avisa al equipo antes de que lo pida (Decisión 219).
         run: node .github/codigos-acceso.js apps-script
       - name: Limpieza de mañana sin código del equipo, nunca urgente; la limpieza que falta sí (dobles)
         # 5-dic: Juan (#1329): «una limpieza sin códigos del día de mañana nunca debe ser considerada como urgente… La limpieza, sí.»
@@ -1012,6 +1022,7 @@ jobs:
         run: node .github/escritura-clara.js apps-script
       - name: Salida al huésped, el razonamiento interno de Alma se recorta o no sale, por Hospitable, WhatsApp y redes (dobles)
         # 18-nov-2026: un huésped de una consulta recibió el análisis interno de Alma antes de la respuesta (caso anonimizado).
+        # 27-dic-2026: también pensar en voz alta («Wait, I need to reconsider…») y el borrador que se reescribe una vez (Decisión 219).
         run: node .github/salida-huesped.js apps-script
       - name: Chat conversacional, el acta de la llamada, el pedido de Claude y el preámbulo interno no se ven en ningún camino a la pantalla (dobles)
         # 18-dic-2026: Juan leía en el chat el acta de ElevenLabs y el pedido de Claude a Alma; el chat es 100 % conversacional.
@@ -1024,6 +1035,7 @@ jobs:
         run: node .github/cola-reproceso.js apps-script
       - name: Aviso sin IA y agente chico en sombra, una queja avisa a una persona aunque la IA esté caída, una sola vez y sin escribirle al huésped (dobles)
         # 23-dic-2026: con la API en su límite, la queja de un huésped quedaba en AMARILLO y nadie se enteraba (Decisión 172).
+        # 27-dic-2026: «el equipo está en eso» deja una espera que avisa si no contesta una persona (Decisión 219).
         run: node .github/agente-chico.js apps-script
       - name: Sin revisión no sale, ninguna respuesta de la cola a un huésped sale si el revisor falla; vuelve a la cola y avisa con el borrador (dobles)
         # 23-dic-2026: con el revisor caído, en VERDE la respuesta salía sin revisar (Decisión 177).
@@ -1082,6 +1094,8 @@ jobs:
         run: node .github/claudio-respaldo.js apps-script
       - name: Un solo Claudio (instrucciones únicas y relevo, Decisión 149)
         run: node .github/un-solo-claudio.js apps-script
+      - name: Un solo hilo entre la sesión y el Claudio de la app, por el Drive (dobles, Decisión 213)
+        run: node .github/hilo-unico.js apps-script
       - name: Lo alcanzado no se pierde, si Claudio por la API se corta lo no subido va a su rama claude/ sin llaves ni datos personales y queda en el relevo (repos de mentira)
         # 24-dic: Juan quiere cambiar de cerebro sin perder el trabajo; al cortarse, la máquina de GitHub se borraba con lo no subido. Decisión 191 (docs/decisiones/191-lo-alcanzado-no-se-pierde.md)
         run: python3 -I .github/claudio-guardar.py
@@ -1500,6 +1514,9 @@ jobs:
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
         # 13-dic-2026: cuatro_contexto, el contexto privado que una sesión de Claude deja a un pedido (la lista de fotos de un anuncio vivía solo en su nota).
         run: node .github/cuatro-lanzar.js apps-script
+      - name: Los dos cerebros de Los 4 - sin sus llaves todo por la API, el primer turno siempre por la API, una sesión por pedido toma turnos de los cuatro, con la app abierta manda la rapidez, un turno un solo cerebro, y el que no puede deja la nota y lo hecho al otro (dobles)
+        # 26-dic-2026 (Decisión 218): Juan pidió que Los 4 también trabajen con Claude Code.
+        run: node .github/cuatro-cerebro.js apps-script
       - name: La Base de Los 4 - una sola regla de trabado (prohibido, repetido, modal, errores, sin avance; nunca cuando le toca a Juan), el reinicio guarda lo que tenía, reintenta una vez o entrega parcial y libera el carril, la pestaña va a la Base y safari y pestana no abren el correo (dobles)
         # 17-dic-2026 (Decisión 083): el Buscador repitió «Abro Safari para el correo» de las 2:03 a las 2:50 p. m. y el carril quedó tomado.
         run: node .github/cuatro-base.js apps-script
@@ -1507,6 +1524,9 @@ jobs:
         # 18-dic-2026: 4 pedidos del trámite murieron al vencer la hora; Juan: «si yo les mandé algo, deberían quedarse encendidos».
         # Decisión 104 (docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md)
         run: node .github/cuatro-pendiente.js apps-script
+      - name: Los 4 nunca se quedan callados - si ningún aparato abre su página o Google está en su límite, la píldora dice la causa, sale un solo aviso, no se traban y al abrir Alma siguen solos (dobles)
+        # 26-dic-2026: «trabajando» y Juan sin ver que pasara nada; el paso esperaba un aparato y nadie se lo decía.
+        run: node .github/cuatro-nadie.js apps-script
       - name: Find by ALMA, la navegación ideal - una sola regla de sitio seguro (los mismos casos que la app), el Plan del trámite limpio y sin claves, el plan aprobado entra al pedido, cancelar una tarea deja seguir a las demás y la pestaña no abre un sitio no seguro sin el sí de Juan (dobles)
         # 17-dic-2026 (specs/2026-12-17-navegacion-ideal; Decisión 095): Juan quiere decir «tengo que hacer el trámite de la nacionalidad» y ver los pasos antes, oficiales primero y nunca un sitio no seguro sin su sí.
         run: node .github/navegacion-ideal.js apps-script
@@ -1571,6 +1591,10 @@ jobs:
         # 12-dic-2026 (specs/2026-12-12-sesiones-de-los-4; Juan: «adentro de Alma App tengamos las cuatro pestañas de navegación»).
         # 13-dic-2026 (specs/2026-12-13-alma-orquestadora T2 y T5; Juan: «a todos a trabajar en lo mismo»).
         run: node .github/sesiones.js apps-script
+      - name: La página primero y es de Juan - un pedido con dirección la abre al recibirlo sin modelo, sus pasos numerados son el plan y viajan completos, y mientras Juan escribe su clave nada recarga la página ni al vencer (dobles)
+        # 26-dic-2026 (Juan: «lo primero es llevarme inmediatamente a la página de login»; «¡pum!, se reinició la página otra vez»).
+        # Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md)
+        run: node .github/cuatro-abre.js apps-script
       - name: Tarjeta de Alma - sola solo con una tarea del dueño y dentro de su monto sin preguntar, el máximo mensual nunca se pasa (ni con su sí), la tarjeta va solo en la entrega a la pestaña (nunca al estado, la bitácora ni el modelo), seco sin llave (dobles)
         # 16-dic-2026 (Decisión 071; specs/2026-12-16-tarjeta-alma; Juan: «Alma tiene autorizado un monto en donde no pregunta»).
         run: node .github/tarjeta-alma.js apps-script

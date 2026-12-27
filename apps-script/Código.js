@@ -151,6 +151,7 @@ function doPost(e) {
     if (body.mejora && body.action === 'ejecutar') { cupoCanal_('Otros'); cupoFuncion_('claudioApiEjecutarPlan_'); return json_(claudioApiEjecutarPlan_(body)); }   // modo hibrido: la rutina del plan pasa su plan a la API (llave del pedido, sin gastarla; claudioapi.js)
     if (body.mejora && body.action === 'relevo') { cupoCanal_('Otros'); cupoFuncion_('claudioRelevoPedido_'); return json_(claudioRelevoPedido_(body)); }   // Claudio anota por dónde va, con la llave de su pedido (claudiorelevo.js)
     if (body.mejora && body.action === 'memoria') { cupoCanal_('Otros'); cupoFuncion_('claudioMemoriaPedido_'); return json_(claudioMemoriaPedido_(body)); }   // Claudio agrega una línea a su Memoria privada, en un pedido de Juan (claudiorelevo.js)
+    if (body.mejora && /^c4\d/.test(String(body.id || ''))) { cupoCanal_('Otros'); cupoFuncion_('cuatroCc'); return json_(cuatroCcApi_(body)); }   // la sesión de Claude Code de Los 4: ¿qué sigue?, usar y devolver (llave de la sesión, cuatrocerebro.js). Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)
     if (body.mejora && body.action === 'empece') { cupoCanal_('Otros'); cupoFuncion_('claudioRutinaEmpece_'); return json_(claudioRutinaEmpece_(body)); }   // la rutina del plan dice «empecé»: sin esto en 12 min, el pedido sale con tokens (claudioapi.js)
     if (body.mejora && body.action === 'respuesta') { var rRes = paraClaudeRespuesta_(body); if (rRes && rRes.ok) { try { claudioRutinaViva_(String(body.id)); } catch (e) {} } return json_(rRes); }   // Claude responde un pedido de Alma (llave de un solo uso, paraclaude.js)
     /* Lo de la app lleva hub:1 y nunca es la voz de ElevenLabs, aunque traiga «voz» (Juan, 7-dic-2026: sus notas de voz de las
@@ -902,6 +903,7 @@ function procesarCola() {
   cupoFuncion_('diaAvisosProcesar_'); try { diaAvisosProcesar_(); } catch (e) { console.error('diaAvisosProcesar_: ' + e); }   // «Avísame 10 min antes» de Tu día; sin nada pendiente solo lee una propiedad (tudia.js)
   cupoFuncion_('earlyRevisar_'); try { earlyRevisar_(); } catch (e) { console.error('earlyRevisar_: ' + e); }   // early check-in: revisión de las 21:15 (early.js)
   cupoFuncion_('extensionRevisar_'); try { extensionRevisar_(); } catch (e) { console.error('extensionRevisar_: ' + e); }   // extensión: pide el código nuevo 2 h antes de que venza el de la reserva original (codigoextension.js)
+  cupoFuncion_('pinFaltaRevisar_'); try { pinFaltaRevisar_(); } catch (e) { console.error('pinFaltaRevisar_: ' + e); }   // llega hoy y no tiene su PIN: avisa al equipo (pinfalta.js)
   cupoFuncion_('vozSecProcesar_'); try { vozSecProcesar_(); } catch (e) { console.error('vozSecProcesar_: ' + e); }   // pedidos de llamada en segundo plano (respaldo del disparador)
   cupoFuncion_('complRevisar_'); try { complRevisar_(); } catch (e) { console.error('complRevisar_: ' + e); }   // datos sumados a un pedido que ya no los puede recoger (complementos.js); sin nada solo lee una propiedad
   cupoFuncion_('paraClaudeVozProcesar_'); try { paraClaudeVozProcesar_(); } catch (e) { console.error('paraClaudeVozProcesar_: ' + e); }   // pedidos para Claudio de una llamada (claudiofondo.js; respaldo del disparador)
@@ -929,6 +931,7 @@ function procesarCola() {
   cupoFuncion_('decisionesProcesar_'); try { decisionesProcesar_(); } catch (e) { console.error('decisionesProcesar_: ' + e); }
   cupoFuncion_('avlProcesar_'); try { avlProcesar_(); } catch (e) { console.error('avlProcesar_: ' + e); }   // avisos de aterrizaje a quien Juan eligió por viaje (avisovuelo.js); su vuelo: nunca se pausa
   cupoFuncion_('escalarRevisar_'); try { escalarRevisar_(); } catch (e) { console.error('escalarRevisar_: ' + e); }   // lo que Alma pidió porque no podía: une en verde, espera publicar y entrega (escalar.js); Juan espera: no se pausa
+  cupoFuncion_('hiloUnicoRevisar_'); try { hiloUnicoRevisar_(); } catch (e) { console.error('hiloUnicoRevisar_: ' + e); }   // un solo hilo con Claudio: lo de la sesión y lo de la app, cada 5 min por el Drive (hilounico.js)
   cupoFuncion_('paraAlmaRevisar_'); try { paraAlmaRevisar_(inicioCola); } catch (e) { console.error('paraAlmaRevisar_: ' + e); }   // instrucción a Alma desde una sesión de Claude (issue «para-alma», paraalma.js); es Juan pidiendo: no se pausa
   cupoFuncion_('avisoWaRespaldo_'); try { avisoWaRespaldo_(); } catch (e) { console.error('avisoWaRespaldo_: ' + e); }   // notificación que la app no recogió en 10 min → WhatsApp al principal (avisowa.js); Juan espera: no se pausa
   cupoFuncion_('vigProcesar_'); try { vigProcesar_(); } catch (e) { console.error('vigProcesar_: ' + e); }   // vigilancias: solo código, sin IA; lo que va a internet cuida el cupo adentro (vigilancias.js)   // opciones A/B/C de los casos que esperan al equipo (decisiones.js); de huéspedes: nunca se pausa
@@ -1089,7 +1092,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
     if (r && r.esperar) return set_(sh, lider, { proximo: new Date(ahora.getTime() + 60000).toISOString(), nota: r.nota });
     if (r && r.sinRevision) return reintentar_(sh, lider, r.nota);   // el revisor no contestó: no salió nada; se escribe y revisa de nuevo (Decisión 190)
     marcarTodos(r && r.estado ? r.estado : 'omitido', r ? r.nota : 'inquiry sin conversación');
-    return log_({ resId: convInq, huesped: s_(lider.v[C.huesped]) || (r && r.huesped) || '', propiedad: (r && r.propiedad) || '', nivel: r && r.nivel ? r.nivel : 'INQUIRY', promesaAsegurada: !!(r && r.promesaAsegurada),
+    return log_({ resId: convInq, espera: convInq && 'inq:' + convInq.replace(/^inq:/, ''), huesped: s_(lider.v[C.huesped]) || (r && r.huesped) || '', propiedad: (r && r.propiedad) || '', nivel: r && r.nivel ? r.nivel : 'INQUIRY', promesaAsegurada: !!(r && r.promesaAsegurada),
       razon: r ? r.razon : 'Consulta sin reserva', texto: grupo.map(f => f.v[C.texto]).join('\n'), modo: ctrl.modo }, r ? r.texto : '', r ? r.accion : 'revisar manualmente');
   }
 
@@ -1354,6 +1357,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   if ((env.code < 200 || env.code >= 300) && prom && prom.promesa && !prom.promesa.repetida) { try { promesaAnular_(prom.promesa.id, 'el mensaje no salió'); } catch (e) {} }
   if (env.bloqueado === 'razonamiento') {   // traía el análisis interno de Alma y no se pudo separar: no se reintenta, queda en revisión (salidahuesped.js)
     set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador traía razonamiento interno · revisar en el Centro de mando' });
+    chicoPrometio_(d.resId, new Date(d.ultimoGuestAt).getTime());   // el huésped se quedó sin respuesta: insiste si nadie le contesta
     return log_(d, d.borrador, 'RETENIDO (no enviado): razonamiento interno en el borrador');
   }
   /* Una consulta (inq:) que Hospitable no deja responder por la API (19 y 21-nov: dos consultas de Booking y una de Airbnb
@@ -1407,6 +1411,7 @@ function manejarRojo_(sh, lider, otros, ctx, hilo) {
       return log_(ctx, '', 'ROJO: ya había contención · alerta al equipo · espera de ' + cfg_('EMERGENCIA_MIN') + ' min');
     }
     set_(sh, lider, { estado: 'escalado', nota: 'ROJO · contención ya enviada, solo alerta' });
+    chicoPrometio_(ctx.resId, new Date(ctx.ultimoGuestAt).getTime());   // ya se le dijo que el equipo le escribe: la espera sigue hasta que conteste una persona
     return log_(ctx, '', 'ROJO: ya había contención · solo alerta al equipo');
   }
   if (ctx.modo === 'BORRADOR') {          // en BORRADOR nunca se escribe al huésped
@@ -1547,6 +1552,7 @@ function verificarCodigo_(sh, f) {
     if (emergenciaPaso_(sh, f, d, r.hilo, 'CÓDIGO')) return;
     escalar_('🔑🔴 ALMA · sin atender · ' + d.propiedad, 'ALMA le mandó un código, pero ninguna persona le ha contestado. Confirma que pudo entrar.' + quien, { conv: d.resId });
     set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO sin atender · respaldo avisado' });
+    chicoPrometio_(d.resId, new Date(d.ultimoGuestAt).getTime());
     return log_(d, '', 'CÓDIGO sin atender: respaldo avisado');
   }
   const ya = codigoAvisoAbierto_(d.resId, true);
@@ -1582,6 +1588,7 @@ function verificarRojo_(sh, f) {
   }
   sinAtender(d.emergenciaAt || d.reenvioAt ? ' ALMA ya le mandó un código; confirma que pudo entrar.' : '');
   set_(sh, f, { estado: 'escalado', nota: 'ROJO sin atender · respaldo avisado' });
+  chicoPrometio_(d.resId, new Date(d.ultimoGuestAt).getTime());   // la contención le prometió una persona: insiste hasta que conteste
   log_(d, '', 'ROJO sin atender: respaldo avisado');
 }
 
@@ -1602,6 +1609,7 @@ function contexto_(resId, hilo, modo) {
   if (!ctx) return null;
   if (hito) ctx.hitoResuelta = Utilities.formatDate(new Date(hito), CFG.TZ, 'd MMM HH:mm');
   if (!esWA && !ctx.reservaConfirmada) { try { aplicarSinConfirmar_(ctx); } catch (e) { console.error('sinConfirmar: ' + e); } }
+  try { ctx.previos = huespedPrevios_(hilo, ctx); } catch (e) { console.error('huespedPrevios_: ' + e); }   // a qué se refiere «dónde la encuentro» (direccion.js)
   try { respuestaFijaPreparar_(ctx, hilo); } catch (e) { console.error('respuestaFijaPreparar_: ' + e); }   // demora, piso y tarifa (respuestafija.js)
   const ultG = hilo.filter(m => m.tipo === 'guest').pop() || {};
   ctx.canal = ultG.canal === 'whatsapp' ? 'whatsapp' : 'hospitable';
@@ -2254,7 +2262,7 @@ function clasificar_(ctx) {
     'HOY (Guatemala): ' + diaSemana_(ctx.hoy) + '\nCHECKIN: ' + (diaSemana_(ctx.checkin) || '?') + '\nCHECKOUT: ' + (diaSemana_(ctx.checkout) || '?') +
     '\nESTADO RESERVA: ' + ctx.estado + '\nRESERVA_CONFIRMADA: ' + !!ctx.reservaConfirmada + (ctx.dispSolicitud ? '\nFECHAS SOLICITADAS: ' + ctx.dispSolicitud.split('\n')[0] : '') + (ctx.hitoResuelta ? '\nHITO: el equipo marcó la conversación como RESUELTA el ' + ctx.hitoResuelta + '; lo anterior ya se atendió. Clasifica SOLO lo nuevo.' : '') + '\nFORM_STATUS: ' + ctx.formStatus + '\nCÓDIGOS YA ENVIADOS: ' + textoCodigos_(ctx.codigos) + '\nPARQUEO EN FICHA: ' + ((String(ctx.propiedadInfo || '').match(/^Parqueo: (.*)$/m) || [, 'sin dato'])[1]).slice(0, 200) + '\nCONTENCION_YA_ENVIADA: ' + !!ctx.contencionReciente +
     '\nIMÁGENES ADJUNTAS EN ESTE TURNO: ' + (ctx.fotos || []).length +
-    '\n\nMENSAJES DEL HUÉSPED EN ESTE TURNO:\n' + ctx.texto +
+    previosBloque_(ctx) + '\n\nMENSAJES DEL HUÉSPED EN ESTE TURNO:\n' + ctx.texto +
     '\n\nHILO RECIENTE:\n' + ctx.hiloTexto, 0, ctx.fotos, undefined, 'clasificar');
   try {
     const p = JSON.parse(String(txt).match(/\{[\s\S]*\}/)[0]);
@@ -2316,7 +2324,7 @@ function redactar_(ctx, correccion) {
     '\n\nINFORMACIÓN DE ESTA PROPIEDAD (FICHA de PropiedadesInfo · fuente principal de WiFi, llegada, parqueo, cerradura; el anuncio NO es fuente):\n' + (ctx.propiedadInfo || '(ninguna)') +
     '\n\nAVISOS INTERNOS SPACIO AM (vigentes):\n' + (ctx.instrucciones || '(ninguna)') +
     '\n\nNUESTROS ÚLTIMOS MENSAJES (no repitas su estructura ni sus frases):\n' + ((ctx.ultimosNuestros || []).map(x => '· ' + x).join('\n') || '(ninguno)') +
-    '\n\nHILO DE LA CONVERSACIÓN:\n' + ctx.hiloTexto + '\n\nMENSAJES A RESPONDER (turno actual):\n' + ctx.texto +
+    '\n\nHILO DE LA CONVERSACIÓN:\n' + ctx.hiloTexto + previosBloque_(ctx) + '\n\nMENSAJES A RESPONDER (turno actual):\n' + ctx.texto +
     (correccion ? '\n\n' + correccion : ''), 0.6, ctx.fotos) || '').trim();
   /* Con un socio: lo que contó queda en su ficha y el detalle retomado se marca; las marcas nunca salen (fichasocio.js). */
   const bruto = ctx.fichaSocio ? fichaTrasRedactar_(ctx, bruto0) : bruto0;
@@ -2330,6 +2338,13 @@ function redactar_(ctx, correccion) {
   if (L.silencio) ctx.pidioSilencio = true;
   if (L.silencio) return L.texto;
   let out = formatearMensaje_(L.texto);
+  /* Pensó en voz alta («Wait, I need to reconsider…») o contestó con la dirección a quien preguntó por una cosa: se reescribe una vez,
+     para que el huésped reciba su respuesta. Si sigue igual, la puerta no la deja salir (salidahuesped.js).
+     Decisión 219 (docs/decisiones/219-lo-que-alma-dice-tiene-una-persona.md) */
+  const sal = salidaHuesped_(out), cosa = direccionDesviada_(ctx, out);
+  if (sal.ok) out = sal.texto;
+  if ((!sal.ok || cosa) && String(correccion || '').indexOf('REESCRIBE_LIMPIO') === -1) return redactar_(ctx, (correccion ? correccion + '\n\n' : '') + 'REESCRIBE_LIMPIO: ' +
+    (!sal.ok ? 'tu borrador traía tu análisis interno. Escribe solo el mensaje para el huésped, en su idioma, sin pensar en voz alta ni hablar de él en tercera persona.' : 'el huésped pregunta por «' + cosa + '», no por la dirección del edificio. Contéstale eso; si tus fuentes no dicen dónde está, dilo y pásalo al equipo.'));
   /* Red de seguridad: sin reserva confirmada nunca sale el número de apartamento ni un código. */
   if (ctx.sinConfirmar && fugaSinConfirmar_(ctx, out)) {
     if (!correccion || correccion.indexOf('FUGA_SIN_CONFIRMAR') === -1) return redactar_(ctx, (correccion ? correccion + '\n\n' : '') + 'FUGA_SIN_CONFIRMAR: tu borrador incluía el número de apartamento o un código, y la reserva NO está confirmada. Reescríbelo sin ese dato: solo zona, edificio y piso.');
@@ -2942,7 +2957,7 @@ function tipoCorreo_(asunto) {
   const a = String(asunto || '');
   if (/SIN ATENDER/i.test(a)) return 'sin_atender';
   if (/código de emergencia enviado/i.test(a)) return 'codigo';
-  if (/ROJO|necesita a una persona|Alma no pudo (leer|revisar)|huésped sin poder entrar|sigue sin su código|código no salió|revisa si el código salió|pide el código otra vez|no pude reenviar el código/i.test(a)) return 'urgente';
+  if (/ROJO|necesita a una persona|Alma no pudo (leer|revisar)|huésped sin poder entrar|sigue sin su código|código no salió|llega hoy sin su PIN|revisa si el código salió|pide el código otra vez|no pude reenviar el código/i.test(a)) return 'urgente';
   if (/retenid[oa]/i.test(a)) return 'retenido';
   if (/borrador/i.test(a)) return 'borrador';
   if (/seguimiento/i.test(a)) return 'seguimiento';
@@ -3380,6 +3395,7 @@ function log_(c, respuesta, accion) {
   sh.appendRow(h.map(k => val[k] !== undefined ? val[k] : ''));
   /* ALMA envió algo que promete un seguimiento del equipo → pendiente rastreable (promesas.js). */
   if (respuesta && !c.promesaAsegurada && /^ENVIADO/i.test(String(accion || '')) && !/equipo|llamada atendida/i.test(String(accion || ''))) { try { promesaRegistrar_(c, respuesta, 'texto'); } catch (e) { console.error('promesa: ' + e); } }
+  if (respuesta && /^ENVIADO/i.test(String(accion || '')) && !/equipo|llamada atendida/i.test(String(accion || ''))) { try { promesaEspera_(c, respuesta); } catch (e) { console.error('promesaEspera_: ' + e); } }
 }
 
 function set_(sh, f, cambios) {
@@ -6418,10 +6434,12 @@ function opWaProcesar_() {
     let notaRel = ''; try { notaRel = rlv ? relevoNota_(rlv) : relevoNotaPendientes_(wa); } catch (e) { console.error('relevoNota_: ' + e); }
     let notaCaso = ''; if (!rlv && !ppClasificar_(textos.join('\n')).personal) { try { notaCaso = decNotaAgente_(wa); } catch (e) {} }   // lo personal nunca es para el caso (pedidopersonal.js)   // un caso espera su decisión: Alma lo sabe, sin tomar esto como respuesta (decisiones.js)
     const temaCita = g.map(x => s_(x.r[10])).filter(Boolean).pop() || '';   // citó un mensaje de un tema (waEntrante_, temas.js)
+    CUATRO_SUYO_TURNO_ = typeof cuatroLDeWa_ === 'function' ? cuatroLDeWa_(g.map(x => ({ texto: s_(x.r[4]), tipo: s_(x.r[7]), id: s_(x.r[5]) }))) : '';   // solo lo que escribió él, sin reenviados ni citas (cuatrolanzar.js). Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md)
     try {
       const rp = opProcesar_(Object.assign({}, adm, { wa: wa }), textos.join('\n\n'), 'whatsapp', fotos, [nota, notaRel, notaCaso].filter(Boolean).join('\n'), temaCita ? { tema: temaCita, por: 'cita' } : null);
       if (rp && rp.tema) { try { temaMarcarWA_(g.map(x => x.fila), rp.tema); } catch (e) { console.error('temaMarcarWA_: ' + e); } }
     } catch (e) { console.error('opProcesar_: ' + e); waEnviar_(wa, 'No pude procesar tu mensaje. Intenta de nuevo en un momento.'); }
+    finally { CUATRO_SUYO_TURNO_ = null; }
   });
   return falta;
 }
@@ -6445,8 +6463,14 @@ function opEjecutar_(adm, acciones, cfg, props) {
       } else if (t === 'epi') {
         const prop = opMatch_(a.propiedad, props), fecha = ymd(a.fecha);
         if (!prop || !fecha) { out.push({ tipo: 'epi', resumen: 'Agendar en Epi', error: !prop ? 'propiedad no reconocida' : 'falta la fecha' }); return; }
-        const v = a.tecnico ? cfg.vendors.find(x => opMatch_(a.tecnico, [vendNombre_(x)])) : null;
+        const quienes = a.tecnico ? epiPersonas_(a.tecnico, cfg.vendors) : [], v = quienes.length === 1 ? quienes[0] : null;   // dos con ese nombre: ninguno, no el primero (epiajustes.js)
         const trab = opMatch_(a.trabajo, ['Limpieza Profunda', 'Limpieza', 'Mantenimiento', 'Supervisión']) || 'Mantenimiento';
+        if (a.tecnico) {   // ya existe ese trabajo ese día: cambia de persona, no se crea otro (epiajustes.js)
+          let ps; try { ps = epiPasarTrabajo_({ propiedad: prop, fecha: fecha, trabajo: trab, tecnico: a.tecnico, por: adm.nombre }); } catch (e) { ps = { ok: false, error: String(e.message || e) }; }
+          if (!ps && !v) ps = { ok: false, nombres: quienes.map(vendNombre_).concat(s_(a.tecnico)), error: 'No agendé nada: ' + (quienes.length ? 'hay más de una persona con ese nombre (' + quienes.map(vendNombre_).join(', ') + '); di cuál.' : 'no encontré a esa persona en el equipo de Epi.') };
+          if (ps && !ps.ok) { out.push({ tipo: 'epi', resumen: 'Cambiar de persona en Epi', nombres: ps.nombres, error: ps.error }); return; }
+          if (ps) { out.push({ tipo: 'epi', id: ps.id, nombres: ps.nombres, resumen: ps.igual ? prop + ' · ' + fecha + ' · ya la tenía ' + ps.a + ' (sin cambios)' : trab + ' · ' + prop + ' · ' + fecha + ' ' + ps.hora + ' · pasó de ' + (ps.de || 'sin asignar') + ' a ' + ps.a + ((ps.avisados || []).length ? ' · correo de Epi a ' + ps.avisados.join(' y ') : '') }); return; }
+        }
         const o = { id: 'alma_op_' + Date.now() + out.length, fecha: fecha, hora: /^\d{1,2}:\d{2}$/.test(String(a.hora || '')) ? a.hora : '10:00', propiedad: prop, vendorId: v ? String(v.id || '') : '', vendorEmail: v ? String(v.email || '') : '', vendorRaw: v ? vendNombre_(v) : '',
           tipo: trab, codigoAcceso: '', notas: ('ALMA · ' + adm.nombre + (a.notas ? ' · ' + s_(a.notas) : '')).slice(0, 300), origen: 'manual', estado: 'pendiente', motivo: '' };
         schedules = schedules.concat([o]); cambS = true; out.push({ tipo: 'epi', id: o.id, resumen: trab + ' · ' + prop + ' · ' + fecha + ' ' + o.hora + (o.vendorRaw ? ' · ' + o.vendorRaw : '') });

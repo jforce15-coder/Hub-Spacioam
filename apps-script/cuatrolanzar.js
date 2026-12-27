@@ -578,7 +578,13 @@ function cuatroLPaginas_(adm) {
     if (a.estado !== 'durmiendo' || !a.espera || a.espera.que !== 'pagina' || !a.espera.ref || /^ps/.test(a.espera.ref)) return;   // la pestaña de agente despierta sola (sesiones.js)
     var v = null; try { v = navdepHerramienta_(adm, { accion: 'ver', id: a.espera.ref }); } catch (x) { v = { ok: false, error: String(x) }; }
     var hay = typeof sesHayAparato_ !== 'function' || sesHayAparato_();
-    if (v && v.ok && v.tarea && !v.tarea.terminada) { if (!hay && v.tarea.estado === NAVDEP_ESTADOS_.en_cola) sesNadie_(adm, rol, a.espera.ref); return; }   // sigue en marcha: a dormir otra vez (y si nadie la tomó, Juan lo sabe)
+    if (v && v.ok && v.tarea && !v.tarea.terminada) {   // sigue en marcha: a dormir otra vez (y si nadie la tomó, Juan lo sabe)
+      if (!hay && v.tarea.estado === NAVDEP_ESTADOS_.en_cola) sesNadie_(adm, rol, a.espera.ref);
+      /* Ya la tomaron: deja de pedir que abra Alma, y al abrirla no se cancela (sesNadieVolvio_).
+         Lo que esperó en la cola no cuenta como trabado (cuatroBaseTrabado_). */
+      else if (a.espera.nadie && v.tarea.estado !== NAVDEP_ESTADOS_.en_cola) cuatroCon_(CUATRO_PROP_, function (e2, ahora) { var y = e2.agentes[rol].espera; if (y && y.ref === a.espera.ref) { y.nadie = 0; y.desde = ahora; } return {}; });
+      return;
+    }
     if (!hay && sesNadieEspera_(a, Date.now()) && !(v && v.ok && v.tarea && v.tarea.estado === NAVDEP_ESTADOS_.hecha)) return;   // caducó esperando: sigue cuando Juan abra Alma (sesNadieVolvio_)
     var dato = v && v.ok && v.tarea ? { estado: v.tarea.estado, resultado: cuatroCorta_(v.tarea.resultado, CUATRO_L_DATO_MAX_) } : { error: cuatroCorta_((v && v.error) || 'El Departamento de Navegación no contestó.', 200) };
     var ref = a.espera.ref;

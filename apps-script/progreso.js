@@ -143,7 +143,7 @@ function progresoEtapa_(p, h, ahora) {
     var tk = tv.estado === 'te_toca' ? 'decision' : tv.estado === 'atorado' ? 'detenido' : tv.estado === 'listo' ? 'en_app' : hk ? 'construyendo' : 'analizando';
     var te = progresoEtapaDe_(tk), trol = tv.estado === 'te_toca' || tv.estado === 'atorado' ? 'coordinador' : PROGRESO_ROLES_[pa.rol] ? pa.rol : 'navegador';   // en curso: el de Los 4 que hace el paso de ahora (el mismo punto grande de la línea)
     var tt = tv.estado === 'te_toca' ? 'Te toca a ti' : tv.estado === 'atorado' ? 'Atorado' : tv.estado === 'listo' ? 'Listo' : 'Paso ' + Math.min(tot, (Number(tv.ahora) || 0) + 1) + ' de ' + tot;
-    var tf = progresoCorto_(tv.estado === 'te_toca' && tv.te_toca ? tv.te_toca.t + ' · ' + tv.te_toca.porque : (pa.t || tv.que), 80);
+    var tf = progresoCorto_(tv.estado === 'te_toca' && tv.te_toca ? tv.te_toca.t + ' · ' + tv.te_toca.porque : tv.nadie ? CUATRO_NADIE_DICE_ : (pa.t || tv.que), 80);   // sin Alma abierta, fijo en la isla dice qué falta, no el paso como si corriera
     return { k: tk, t: tt, rol: trol, quien: PROGRESO_ROLES_[trol], n: tv.estado === 'listo' ? 6 : Math.min(5, Math.round(6 * hk / tot)), tono: tv.estado === 'te_toca' ? 'decision' : tv.estado === 'atorado' ? 'detenido' : tv.estado === 'listo' ? 'listo' : 'curso',
       frase: tf, hecho: tv.estado === 'listo', desvio: false, choques: {}, tramite: true };
   }

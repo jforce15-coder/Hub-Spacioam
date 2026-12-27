@@ -2,7 +2,8 @@
    reloj de mentira: ni red, ni Google, ni IA. Corre la función de verdad (el tic, el latido y la píldora).
    1. El Navegador pide su pestaña y la app se cierra: a los 2 min la píldora dice la causa y sale UN aviso.
    2. Sin app desde el principio, con la tarea del Safari en la cola: lo mismo; al volver la app, sigue solo.
-   3. Lo que NO debe avisar: la app abierta, el Safari trabajando, menos de 90 s, una prueba del robot.
+   3. Lo que NO debe avisar: la app abierta, el Safari trabajando, menos de 90 s, una prueba del robot. Una tarea que ya
+      alguien tomó deja de decirlo y no se cancela al abrir Alma.
    4. Esperar un aparato no cuenta como trabado ni despierta al agente; a las 24 h, sí.
    5. La pausa por el límite de Google se dice una vez y nadie se traba por ella.
    node .github/cuatro-nadie.js [carpeta apps-script] */
@@ -58,6 +59,13 @@ const DICE = /Abre Alma en tu iPhone o iPad/;
   c.x.tarea = 'caducada'; for (let i = 0; i < 10; i++) pasa(c, 2 * MIN); ok(nav(c).estado === 'durmiendo' && c.x.avisos.length === 1, '2 · si esa tarea caduca, sigue esperando sin dar vueltas');
   late(c); ok(nav(c).estado === 'trabajando' && c.x.cancel === 1, '2 · al abrir Alma, sigue desde su pestaña y la tarea del Safari se cancela'); }
 { const c = caja(); arma(c); safari(c); c.x.tarea = 'en_curso'; pasa(c, 3 * MIN); ok(!c.x.avisos.length && !DICE.test(pild(c)), '3 · el Safari trabajando: no avisa'); }
+{ const c = caja(); arma(c); safari(c); pasa(c, 2 * MIN); const antes = DICE.test(pild(c)); c.x.tarea = 'en_curso'; pasa(c, MIN);
+  ok(antes && !DICE.test(pild(c)), '3 · estaba en la cola y el Safari la tomó: deja de decir que abras Alma');
+  late(c); pasa(c, MIN); ok(c.x.cancel === 0 && nav(c).estado === 'durmiendo', '3 · y al abrir Alma no se cancela lo que ya está en marcha');
+  c.x.tarea = 'hecha'; pasa(c, MIN); ok(c.x.turnos === 1 && nav(c).estado !== 'durmiendo', '3 · al terminar, despierta y toma su turno'); }
+[10, 40].forEach(min => { const c = caja(); arma(c); safari(c); for (let i = 0; i < min; i += 2) pasa(c, 2 * MIN); c.x.tarea = 'en_curso'; for (let i = 0; i < 5; i++) pasa(c, MIN); late(c); pasa(c, MIN);
+  ok(c.x.cancel === 0 && nav(c).estado === 'durmiendo' && !DICE.test(pild(c)), '3 · ' + min + ' min en la cola y luego el Safari la toma: no se toma por trabada ni se cancela');
+  for (let i = 0; i < 10; i++) pasa(c, MIN); ok(c.x.cancel === 1, '3 · y si ya en marcha pasa mucho sin avanzar, se sigue tomando por trabada'); });
 { const c = caja(); arma(c); late(c); pide(c); for (let i = 0; i < 8; i++) { pasa(c, 15000); late(c); } ok(!c.x.avisos.length && !DICE.test(pild(c)), '3 · la app abierta y latiendo: no avisa'); }
 { const c = caja(); arma(c, true); safari(c); pasa(c, 3 * MIN); ok(!c.x.avisos.length, '3 · una prueba del robot no le avisa a Juan'); }
 { const c = caja(); arma(c); safari(c); c.x.puesto = false; pasa(c, 2 * MIN); c.x.puesto = true; pasa(c, 2 * MIN); ok(c.x.avisos.length === 1, '3 · si el aviso no quedó puesto, el tic siguiente lo intenta otra vez'); }

@@ -108,6 +108,9 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
   var ficha = '', kb = '';
   try { ficha = /^(wa|llamada):/.test(conv) && !prop ? '' : infoPropiedad_(prop, ''); } catch (e) {}
   try { kb = conocimiento_(prop); } catch (e) {}
+  /* Sin reserva confirmada, solo lo público (el mismo recorte de la cola). Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
+  var conf = promdConfirmada_(conv, res), privados = [];
+  if (!conf) { privados = tokensPrivados_(prop, ficha, ''); kb = conocimientoPublico_(kb, prop, privados); if (ficha) ficha = fichaSinConfirmar_(prop, ficha); }
   var hiloTxt = (hilo || []).slice(-16).map(function (m) { return '[' + (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'SPACIO AM · automático' : 'SPACIO AM') + '] ' + String(m.texto || '').slice(0, 600); }).join('\n');
   var disp = Math.max(0, Number(pres && pres.disponible) || 0);
   var sys = almaIdentidad_() + ' Spacio AM: apartamentos de estadía corta en Guatemala. Le dijimos a este huésped que el equipo le escribía y nadie lo hizo. ' +
@@ -121,7 +124,7 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
       : '· No ofrezcas dinero, descuentos, reembolsos ni compensaciones.\n') +
     '· Voz de Spacio AM: cálida, humana, «tú», gratitud antes que disculpa («gracias por tu paciencia»), sin markdown ni firma, corto, en el idioma del huésped.\n' +
     'Devuelve SOLO JSON: {"mensaje":"…","resuelve":"todo|parte|nada","falta_dato":"pregunta para Juan o vacío","cortesia_usd":0,"cortesia_tipo":"descuento|reembolso_parcial|cortesia|","por_que":"una frase"}' + (typeof estilo_ === 'function' ? estilo_() : '');
-  var usr = 'HUÉSPED: ' + (f0.huesped || 'Huésped') + '\nPROPIEDAD: ' + (prop || '-') + '\nFECHAS DE LA RESERVA (valen estas aunque la conversación diga otras): ' + (res && res.checkin || '?') + ' → ' + (res && res.checkout || '?') + (res && res.tipo === 'consulta' ? ' (consulta, todavía sin reserva)' : '') +
+  var usr = 'HUÉSPED: ' + (f0.huesped || 'Huésped') + '\nPROPIEDAD: ' + (prop ? conf ? prop : propiedadPublica_(prop) : '-') + '\nFECHAS DE LA RESERVA (valen estas aunque la conversación diga otras): ' + (res && res.checkin || '?') + ' → ' + (res && res.checkout || '?') + (res && res.tipo === 'consulta' ? ' (consulta, todavía sin reserva)' : '') +
     '\nLO QUE LE PROMETIMOS: ' + venc.map(function (f) { return f.que; }).join(' · ') + '\n\nFICHA:\n' + String(ficha).slice(0, 4000) + '\n\nBASE DE CONOCIMIENTO:\n' + String(kb).slice(0, 5000) + '\n\nCONVERSACIÓN:\n' + hiloTxt;
   USO_REF_ = s_(conv);
   var base = hiloTxt + '\n' + ficha + '\n' + kb, memo = promdMemo_(CFG.MODELO_REDACTOR, sys, usr);
@@ -130,14 +133,19 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
   var v = promdValidar_(raw, base, disp, res);
   if (raw && !memo.raw) memo.guardar(raw, v.ok ? PROMD_MEMO_OK_S_ : PROMD_MEMO_NO_S_);
   /* Las fuentes que tuvo quien escribió, para el revisor de promdGestionar_; no van a la tarjeta. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
-  v.fuentes = { hilo: hiloTxt + '\n[LO QUE LE PROMETIMOS, resumido de la conversación] ' + venc.map(function (f) { return f.que; }).join(' · '), propiedad: prop, ficha: String(ficha).slice(0, 4000), kb: String(kb).slice(0, 5000), checkin: res && res.checkin || '', checkout: res && res.checkout || '', consulta: !!(res && res.tipo === 'consulta') || /^(inq|wa|ig|fb):/.test(String(conv)),
+  v.fuentes = { hilo: hiloTxt + '\n[LO QUE LE PROMETIMOS, resumido de la conversación] ' + venc.map(function (f) { return f.que; }).join(' · '), propiedad: prop, ficha: String(ficha).slice(0, 4000), kb: String(kb).slice(0, 5000), checkin: res && res.checkin || '', checkout: res && res.checkout || '', consulta: !conf, privados: privados,
     avisos: 'POLÍTICAS BASE DE LA CASA: ' + PROMD_POLITICAS_ + (v.cortesia_usd ? '\nCORTESÍA: hasta ' + disp + ' US$ del presupuesto de Alma; el equipo la aplica.' : '') };
   return v;
 }
 /* Antes de que la gestión mande sola: el revisor de la cola con las mismas fuentes (revisarFuera_, Código.js). → el red de revisado_. */
 function promdRevisar_(prop) {
   var f = prop.fuentes || {};
-  return revisarFuera_({ texto: prop.mensaje, hilo: f.hilo, ficha: f.ficha, conocimiento: f.kb, avisos: f.avisos, checkin: f.checkin, checkout: f.checkout, confirmada: !f.consulta, propiedad: f.propiedad });
+  return revisarFuera_({ texto: prop.mensaje, hilo: f.hilo, ficha: f.ficha, conocimiento: f.kb, avisos: f.avisos, checkin: f.checkin, checkout: f.checkout, confirmada: !f.consulta, privados: f.privados, propiedad: f.propiedad });
+}
+/* ¿La conversación es de una reserva confirmada? Sin conversación de reserva o sin estado, no. */
+function promdConfirmada_(conv, res) {
+  if (/^(wa|ig|fb|llamada|mail):/.test(String(conv)) || res && res.tipo === 'consulta') return false;
+  return reservaConfirmadaYa_(conv, res && res.status);
 }
 /* La misma pregunta, la misma respuesta (Mejora continua, 23-dic-2026). promesasEscalar_ corre cada 2 min y, mientras una
    conversación no cambia de estado (p. ej. su tarjeta no se pudo crear porque el contexto venía incompleto), le volvía a

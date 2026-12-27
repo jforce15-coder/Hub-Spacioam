@@ -270,6 +270,11 @@ function cerPareceSecreto_(texto, secretos) {
   return /(c[oó]digo|clave|contrase|password|passcode|\bpin\b|wi-?fi)/i.test(t) && /\d{4,}/.test(plano);
 }
 
+/* Lo que el equipo enseñó y puede leer cualquiera: es del edificio, no de un apartamento, y no trae nada de acceso. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
+function cerMemPublica_(x, edificio, secretos) {
+  return cerNorm_(x.aplica_a) === edificio && !/acceso|wifi/i.test(x.tema) && !cerPareceSecreto_(x.tema + ' ' + x.dato, secretos) && !/\d{4,}/.test(String(x.dato).replace(/[\s.-]/g, ''));
+}
+
 /* El corte: por títulos; las tablas, las listas de pasos y el código no se cortan; los párrafos largos se parten;
    los pedazos muy cortos se unen al vecino. Cada pedazo lleva antes su ruta («Playbook · Operaciones › Pasos»). */
 function cerBloques_(lineas) {
@@ -392,8 +397,7 @@ function cerDocPropiedad_(nombre, ctx) {
   try { mem = memoriaDe_(nombre).filter(function (x) { return x.estado === 'activa'; }); } catch (e) {}
   mem.forEach(function (x) {
     var linea = '- ' + String(x.dato).trim() + (x.temporal === 'sí' ? ' (temporal, hasta ' + String(x.vence).slice(0, 10) + ')' : '');
-    var publica = cerNorm_(x.aplica_a) === edificio && !/acceso|wifi/i.test(x.tema) && !cerPareceSecreto_(x.tema + ' ' + x.dato, secretos) && !/\d{4,}/.test(String(x.dato).replace(/[\s.-]/g, ''));
-    (publica ? memPub : memInt).push(linea);
+    (cerMemPublica_(x, edificio, secretos) ? memPub : memInt).push(linea);
   });
   if (memPub.length) pub.push('## Lo que el equipo enseñó del edificio\n' + memPub.join('\n'));
   var info = ''; try { info = infoPropiedad_(nombre, 'es'); } catch (e) {}

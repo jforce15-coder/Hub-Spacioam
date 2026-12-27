@@ -238,7 +238,10 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(x.tarjetas.some(k => /Escribe el código de example\.com/.test(k.c.resumen) && k.o.push), 'y Juan recibe el aviso «Escribe el código de …» (push al aparato que trabaja)');
   const li = c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
   ok(li.turno === true, '«Listo» también contesta turno: true');
-  ok(c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador.estado === 'trabajando', '«Listo» despierta al Navegador');
+  /* El Hub mira la página enseguida; con ella despierta el agente (Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md)). */
+  const lm = lat('iphone').pasos; ok(lm.length === 1 && lm[0].accion === 'leer', '«Listo» mira la página enseguida, sin esperar al modelo');
+  c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: lm[0].id, ok: true, url: 'https://www.example.com/hosting', titulo: 'Anuncios' });
+  ok(c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador.estado === 'trabajando', '«Listo» despierta al Navegador, con la página ya leída');
 
   // Permiso para borrar
   pasan();

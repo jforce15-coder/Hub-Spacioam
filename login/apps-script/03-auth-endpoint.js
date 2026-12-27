@@ -86,9 +86,9 @@ function _handle(e){
        principal en Control de usuarios. La llave compartida está en el código público de todas las apps: para esto ni
        hace falta ni alcanza, así que se decide antes de mirarla y la página de usuarios ya no la lleva escrita. */
     if(body.action === 'resetPassword') return _resetPassword(body.session ? _verificarSesion(body.session) : null, body.email);
-    /* addUser ya exige la sesión firmada o la llave del robot (abajo): con una de las dos no pide además la llave compartida,
-       para que Grow dé de alta dueños sin llave de reserva escrita. Decisión 221 (docs/decisiones/221-verify-sin-llave.md). */
-    if(body.token !== AUTH_TOKEN && !(body.action === 'addUser' && (body.session || body.robot))) return {ok:false, error:'token'};
+    /* addUser y profile ya exigen la sesión firmada o la llave del robot (abajo): con una de las dos no piden además la llave
+       compartida, para que Grow dé de alta dueños y un backend pida un perfil sin llave de reserva escrita. Decisión 221 (docs/decisiones/221-verify-sin-llave.md). */
+    if(body.token !== AUTH_TOKEN && !((body.action === 'addUser' || body.action === 'profile') && (body.session || body.robot))) return {ok:false, error:'token'};
     var ses = body.session ? _verificarSesion(body.session) : null;   // sesión firmada (si la app ya la envía)
     switch(body.action){
       case 'login':       return _login(body.email, body.password);

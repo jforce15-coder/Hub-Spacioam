@@ -5075,12 +5075,16 @@ class Component extends DCLogic {
   }
   tareasDesdeSrv(raw) {
     var srv = this.salvage(raw); if (!Array.isArray(srv)) srv = [];
-    var ids = {}; srv.forEach(function (x) { if (x && x.id) ids[x.id] = 1; });
+    var ids = {}, vistas = this._tareasVistas || {}, mias = {}, espera = this._tareasRed > 0; srv.forEach(function (x) { if (x && x.id) ids[x.id] = 1; });
+    /* Con un guardado que espera la red, lo cambiado o borrado aquí gana; de Epi entra solo lo que esta pantalla no había visto. */
+    (this.state.tareas || []).forEach(function (x) { if (x && x.id) mias[x.id] = x; });
+    if (espera) srv = srv.filter(function (x) { return x && x.id && (mias[x.id] || !vistas[x.id]); }).map(function (x) { return mias[x.id] || x; });
+    this._tareasVistas = ids;
     var locales = (this.state.tareas || []).filter(function (x) { return x && x.id && !ids[x.id]; });
     var lista = this.tareasNorm(srv.concat(locales));
     this._tareasOk = true; this._tareasGuardadas = lista;
     this.setState({ tareas: lista });
-    if (locales.length && !this._tareasNo) this._tareasGuardadas = null;
+    if ((locales.length || espera) && !this._tareasNo) this._tareasGuardadas = null;
   }
   /* Todo lo que esta pantalla guarda en Epi. Si Epi contesta que no, o que no guardó, el error trae «epi» con sus palabras y
      no se repite solo: la misma lista daría lo mismo. Sin «epi», falló la red. */

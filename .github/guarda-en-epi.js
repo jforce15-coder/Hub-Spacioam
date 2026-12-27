@@ -30,6 +30,12 @@ const NO = 'Eso lo cambia un administrador de Epi. No se guardó nada.', SI = { 
     p.setState({ tareas: p.state.tareas.concat({ id: 't2', texto: 'Otra', vence: HOY }) }); await suelta(); ok(p.guardo().length === 2, 'tareas, ' + n + ': si la persona cambia algo, se intenta otra vez');
   }
   { let n = 0; const p = pantalla(() => (++n < 4 ? 'red' : SI)); p._tareasOk = true; p.cambio(); await suelta(); const e1 = relojes.filter(Boolean).map(x => x.ms); for (let i = 0; i < 6; i++) await suelta(); ok(p.guardo().length === 4 && p.avisos.length === 1 && /conexión/.test(p.ultimo()) && e1.join() === '15000', 'tareas, falla la red: avisa una vez, reintenta con calma y guarda al volver'); }
+  { const T = (id, mas) => Object.assign({ id, texto: id, vence: HOY }, mas); let red = false; const p = pantalla(() => (red ? 'red' : SI)); p.state.tareas = [];
+    p.tareasDesdeSrv([T('a'), T('b')]); for (let i = 0; i < 2; i++) await suelta(); red = true; const antes = p.guardo().length;
+    p.setState({ tareas: [Object.assign({}, p.state.tareas[0], { hecha: true })] }); await suelta(); ok(p.guardo().length === antes + 1 && p._tareasRed === 1, 'tareas, sin red: queda un guardado en espera');
+    red = false; p.tareasDesdeSrv([T('a'), T('b'), T('c')]); for (let i = 0; i < 3; i++) await suelta();
+    const v = p.guardo().pop()[1].value; ok(v.map(x => x.id).join() === 'a,c' && v[0].hecha === true && !p._tareasRed, 'tareas, sin red y se relee Epi: lo hecho y lo borrado aquí se guardan, y entra lo nuevo de otra persona → ' + JSON.stringify(v.map(x => [x.id, !!x.hecha])));
+    p.tareasDesdeSrv([T('a', { hecha: false }), T('c')]); ok(p.state.tareas[0].hecha === false, 'tareas, ya guardadas: vuelve a mandar lo de Epi'); }
   { const p = pantalla(() => SI); p._tareasOk = true; p.cambio(); for (let i = 0; i < 4; i++) await suelta(); ok(p.guardo().length === 1 && !p.avisos.length && !('dias' in p.guardo()[0][1].value[0]), 'tareas: guarda una vez y sin avisos'); }
 
   /* Ruta, códigos y asignar */

@@ -594,6 +594,10 @@ jobs:
         # 27-dic-2026: el correo de acceso lo cambia un administrador principal; principal, alternos y secundarios se comparan igual.
         run: node .github/correos-usuarios.js login/apps-script
 
+      - name: Lector de hojas del login, cada hoja y pestaña de la lista, y el límite de intentos cuenta el mismo correo igual (dobles)
+        # 27-dic-2026: el lector entrega solo lo que las pantallas usan.
+        run: node .github/lector-hojas.js login/apps-script
+
       - name: Entrar sin cupo de Google, sesión firmada y Entrar con Google se comprueban aquí y lo que no tiene firma válida no entra (dobles)
         # 17-nov-2026: Google cortó las llamadas a internet y Juan no podía entrar (tokeninfo de Google y el verify del Hub).
         run: node .github/sesion-sin-cupo.js .

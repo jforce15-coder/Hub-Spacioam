@@ -485,7 +485,7 @@ function _verificarSesion(tok){
     return d;
   }catch(e){ return null; }
 }
-function _claveFallos(email){ return 'fail_'+String(email||'').toLowerCase().slice(0,200); }
+function _claveFallos(email){ return 'fail_'+_correoClave(email).slice(0,200); }
 function _bloqueado(email){ return Number(CacheService.getScriptCache().get(_claveFallos(email))||0) >= 5; }
 function _fallo(email){ var c=CacheService.getScriptCache(), k=_claveFallos(email); c.put(k, String(Number(c.get(k)||0)+1), 900); }
 function _limpiarFallos(email){ CacheService.getScriptCache().remove(_claveFallos(email)); }
@@ -504,8 +504,7 @@ var HOJAS_PERMITIDAS = {
   '12TF-FO6vld2VkzDr9YlUnHlNjh4d1u9Ss6qWz3F3KeQ': 'hola',       // Hola / reservas
   '1l9wLH8880NlN9ac2jvne2U6cqej6gycqAD77Z25cLF4': 'epi',        // Mi (Spacio AM 2025): solo el admin principal de Mi (_leeHojaMi)
   '1-SfKC-evkK24qfOrrvIrcDs6ckGAmRzSLS_IYB8cYZg': 'docs',       // Docs / reportes
-  '1r__zfIAFLr6mxcuAN6HwQF1OmLTG-lce-jv_naGRDVU': 'docs2',      // Docs
-  '11V5EoY84H8tDQ6DvZ9jqtIcoBarY7EODqueNmNr71iM': 'tgsp'        // The Gentle Stoic Parent
+  '1r__zfIAFLr6mxcuAN6HwQF1OmLTG-lce-jv_naGRDVU': 'docs2'       // Docs
 };
 function _hoja(ses, q){
   if(!ses) return {ok:false, error:'session'};

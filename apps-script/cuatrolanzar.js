@@ -1087,7 +1087,7 @@ function cuatroLDicho_(texto, turno) {
   /* Un «no la abras» vale esté donde esté, también debajo de lo que pegó: se busca en el mensaje completo. */
   var dijo = turno ? String(turno() || '') : '', igual = function (u) { return u.replace(/\/+$/, '').toLowerCase(); }, no = cuatroLDirecciones_(entero, true).concat(cuatroLDirecciones_(dijo, true)).map(igual);
   var si = function (t) { return cuatroLDirecciones_(t).filter(function (u) { return no.indexOf(igual(u)) < 0; }); };
-  var r = { url: si(texto)[0] || '', guion: cuatroLPasosJuan_(texto), suyo: !turno && texto === entero.replace(/\r\n/g, '\n') };
+  var r = { url: si(texto)[0] || '', guion: cuatroLPasosJuan_(texto), suyo: !turno && texto === entero.replace(/\r\n/g, '\n'), todo: turno ? dijo : entero };
   if (r.guion.length && encodeURIComponent(JSON.stringify(r.guion)).replace(/%[0-9A-F]{2}/gi, 'x').length > CUATRO_L_GUION_BYTES_) r.guion = [];
   if (no.length && r.guion.some(function (p) { return (p.match(/https:\/\/[^\s<>"'«»“”]+/gi) || []).some(function (u) { return no.indexOf(igual(u.replace(/[.,;:!?*)\]}]+$/, ''))) >= 0; }); })) r.guion = [];
   if (!turno) return r;
@@ -1130,12 +1130,16 @@ function cuatroLAbrirYa_(pedidoId, url, guion) {
     return ps.ok ? sitio : '';
   } catch (x) { console.error('cuatroLAbrirYa_: ' + x); return ''; }   // sin esto, el pedido sigue como siempre
 }
-/* ¿El pedido solo dice «abre esta página y espera a que yo entre»? Una sola palabra de más (crear, bajar, revisar…) y ya no:
-   ese sigue con su plan. Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
-var CUATRO_L_SOLO_ = ' a ahi al alma ahora con cuando cuatro cuenta de el en entonces esta este fantasticos favor haya hasta la link enlace lo los me mi luego navegador pagina para por que quiero se sesion sitio su tu un una web y yo 4 pon ponme pongan poner abre abrir abran abreme entra entrar entren ve vayan espera esperen esperar esperame esperenme entre entro entrado inicie inicio iniciar iniciado conecte conectar conectado ingrese ingresar ingresado login ';
+/* ¿El pedido solo dice «abre esta página y espera a que yo entre»? Tiene que ser esa frase entera: una sola dirección y,
+   después de «entre», solo cortesía. Cualquier otra cosa y sigue con su plan: ante la duda, no se cierra.
+   Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
+var CUATRO_L_SOLO_RE_ = /^(?:alma )?(?:por favor )?(?:pon(?:me|gan|er)? a )?(?:los (?:4|cuatro) (?:fantasticos )?)?(?:(?:que |a )?(?:abre|abran|abrir|entra|entren|entrar|ve|vayan|ir) (?:a |en )?|con |en )?(?:(?:la|esta) pagina |el sitio |este (?:link|enlace) )?(?:de )?((?:[a-z0-9]+ )*?)URL (?:y )?(?:por favor )?esper(?:a|en|ar|ame|enme|arme) (?:a |hasta )?que (?:yo )?(?:entre|haya entrado|inicie(?: la)? sesion|haya iniciado(?: la)? sesion|me conecte|me haya conectado|ingrese|haya ingresado)(?: (?:ahi|alli|aqui|por favor|porfa|gracias|muchas gracias))*$/;
 function cuatroLSoloEntrar_(t, url) {
-  var sitio = sesSitio_(url), L = cuatroLLlano_(String(t || '').replace(/https:\/\/\S+/gi, ' ').replace(/[^\p{L}\p{N}\s]/gu, ' ')).trim(), x = ' ' + L + ' ';
-  return !!sitio && / (yo|me) (haya )?(entr|inici|conect|ingres)/.test(x) && / esper/.test(x) && L.split(' ').every(function (w) { return CUATRO_L_SOLO_.indexOf(' ' + w + ' ') >= 0 || (w.length > 2 && sitio.indexOf(w) >= 0); });
+  var U = String(t || '').match(/https?:\/\/\S+/gi) || [], sitio = sesSitio_(url).replace(/[^a-z0-9]/g, '');
+  if (!sitio || U.length !== 1 || U[0].replace(/[.,;:!?)\]]+$/, '') !== url) return false;
+  var L = String(t).split(U[0]).map(function (x) { return cuatroLLlano_(x.replace(/[^\p{L}\p{N}\s]/gu, ' ')).trim(); });
+  var m = CUATRO_L_SOLO_RE_.exec((L[0] + ' URL ' + L[1]).trim());
+  return !!m && sitio.indexOf(m[1].replace(/ /g, '')) >= 0;   // el nombre del sitio («App Store Connect») puede ir antes de su dirección
 }
 /* Juan ya entró y su pedido no decía nada más: se cierra y se lo dice, sin gastar un turno del modelo ni esperar al tic. Si
    después sumó algo (una corrección), no se cierra: el agente sigue. ref: el paso que miró la página. → true si lo cerró */
@@ -1162,7 +1166,7 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
   var sucio = !!(suyo.sec || cuatroSecreto_(dicho) || cuatroSecreto_(guion.join('\n')) || guion.some(function (p) { return !!cuatroSecreto_(p); }));
   if (sucio) { dicho = o.texto; guion = []; } if (url && cuatroSecreto_(url)) url = '';
   if (opc.roles && opc.roles.indexOf('navegador') < 0) { guion = []; url = ''; }
-  var solo = !!url && !guion.length && !opc.contexto && !(opc.previos || []).length && cuatroLSoloEntrar_(todo, url) && cuatroLSoloEntrar_(dicho, url);
+  var solo = !!url && !guion.length && !opc.contexto && !(opc.previos || []).length && [todo, dicho, suyo.todo].every(function (t) { return cuatroLSoloEntrar_(t, url); });   // también su mensaje completo: Alma pudo acortarlo
   if (url && !guion.length && !(opc.previos || []).some(function (x) { return x && x.rol === 'navegador'; }))
     opc.previos = [{ i: 90, rol: 'navegador', objetivo: cuatroCorta_('En ' + sesSitio_(url) + ', hasta donde le toca a Juan: ' + o.texto, 160) }].concat(opc.previos || []);
   var r = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {

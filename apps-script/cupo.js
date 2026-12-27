@@ -83,7 +83,7 @@ var CUPO_NUNCA_ = ['login', 'sesion', 'huespedes', 'documentos', 'epi', 'limpiez
    su pedido del 12-dic se quedó parado con el cupo en 63 %). Decisión 049 (docs/decisiones/049-los-cuatro-pedido-directo.md) */
 var CUPO_PAUSAS_ = { fondo: ['fondo', 'critico', 'agotado'], pedido: ['critico', 'agotado'] };
 /* Acciones del Hub que son «Alma en el chat o en la voz»: en crítico devuelven un aviso amable (nunca error 'session'). */
-var CUPO_ACC_ALMA_ = ['opEnviar', 'uiAccion', 'almaFoto', 'almaArchivo', 'vozWeb', 'vozLocal', 'vozFirma', 'vozClaudio', 'vozClaudioPanel', 'claudioLocal', 'claudioEscribir'];
+var CUPO_ACC_ALMA_ = ['opEnviar', 'uiAccion', 'consejoDebate', 'almaFoto', 'almaArchivo', 'vozWeb', 'vozLocal', 'vozFirma', 'vozClaudio', 'vozClaudioPanel', 'claudioLocal', 'claudioEscribir'];
 var CUPO_PAUSA_ALMA_ = 'Alma está en pausa por cupo; vuelve en un rato.';
 /* Lo que la app de Alma muestra (y dice) cuando no puede abrir la voz porque Google ya no deja llamar a internet. */
 var CUPO_VOZ_SIN_ = 'Google se quedó sin cupo de llamadas a internet por hoy y no puedo abrir la voz. Vuelvo sola en cuanto Google lo reinicie; no es el Modo Inicio.';

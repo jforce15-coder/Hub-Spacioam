@@ -61,14 +61,16 @@ function vozZona_(nombre) {
 function vozPrefijo_(nombre) { return String(nombre || '').split(/\s+-\s+/)[0].trim().toLowerCase(); }
 function vozVigente_(ci, co, hoy) { return !!ci && !!co && sumarDias_(ci, -30) <= hoy && hoy <= sumarDias_(co, 1); }
 
-function vozRespuesta_(r, metodo, hoy) {
+function vozRespuesta_(r, metodo, hoy, rapido) {
   var ci = fecha_(r.checkin_date), co = fecha_(r.checkout_date);
-  return { ok: true, found: true, verified: true, ambiguous: false, metodo: metodo, today: hoy,
+  var out = { ok: true, found: true, verified: true, ambiguous: false, metodo: metodo, today: hoy,
     code: s_(r.code), guest_name: [s_(r.guest_first_name), s_(r.guest_last_name)].filter(Boolean).join(' '),
     check_in: ci, check_out: co, property: vozZona_(r.property_name), guests: s_(r.guest_count),
     form_status: (/complet/i.test(s_(r.status_form)) || (function () { try { return formsOk_().indexOf(s_(r.code).toUpperCase()) >= 0; } catch (e) { return false; } })()) ? 'completo' : 'pendiente',
     stay: hoy < ci ? 'antes_del_checkin' : hoy > co ? 'despues_del_checkout' : 'estadia_activa',
     momento: vozMomento_(hoy < ci ? 'antes_del_checkin' : hoy > co ? 'despues_del_checkout' : 'estadia_activa', ci, co) };   // A10 (vozficha.js)
+  if (!vozReservaOk_(r, rapido)) { out.verified = false; out.reserva_confirmada = false; out.decir = 'La reserva no está confirmada: solo edificio, zona y políticas generales, nunca apartamento, WiFi, códigos ni dirección exacta. No pidas más datos para validarla.'; }   // Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md)
+  return out;
 }
 
 /* ── lookup_reservation ─────────────────────────────────────────────────────────────────── */
@@ -180,14 +182,14 @@ function vozLookupHuesped_(b) {
   var hoy = vozHoy_(), cache = CacheService.getScriptCache();
   var tel = normTel_(b.caller_id || b.system__caller_id || b.telefono || '');
   var kf = 'vozf_' + (fin8_(tel) || 'x');
-  var filas = leerTabla_(CFG.TAB_RESERVAS).filter(function (r) { return !/cancel/i.test(s_(r.status)) && s_(r.code); });
+  var filas = leerTabla_(CFG.TAB_RESERVAS).filter(function (r) { return !/cancel/i.test(s_(r.status) + ' ' + s_(r.reservation_status)) && s_(r.code); });
   var porCodigo = {}; filas.forEach(function (r) { porCodigo[s_(r.code).toUpperCase()] = r; });
 
   // 0) Teléfonos que el huésped dejó en el registro de llegada de hola.spacioam.com (titular, contacto y emergencia).
   if (tel && b.usar_telefono !== false) {
     try {
       var codHola = vozCodigoPorTelHola_(tel), rH = codHola && porCodigo[codHola];
-      if (rH && vozVigente_(fecha_(rH.checkin_date), fecha_(rH.checkout_date), hoy)) return vozRespuesta_(rH, 'telefono_registro', hoy);
+      if (rH && vozVigente_(fecha_(rH.checkin_date), fecha_(rH.checkout_date), hoy)) return vozRespuesta_(rH, 'telefono_registro', hoy, !!b._pasos);
     } catch (e) { console.error('voz hola: ' + e); }
   }
   // 1) El número desde el que llama (WhatsApp vinculado, hoja de reservas o teléfonos del huésped en Hospitable).
@@ -197,7 +199,7 @@ function vozLookupHuesped_(b) {
       if (rel && rel.resId) {
         var pre = preContexto_(rel.resId) || {};
         var rT = pre.codigo && porCodigo[String(pre.codigo).toUpperCase()];
-        if (rT && vozVigente_(fecha_(rT.checkin_date), fecha_(rT.checkout_date), hoy)) return vozRespuesta_(rT, 'telefono', hoy);
+        if (rT && vozVigente_(fecha_(rT.checkin_date), fecha_(rT.checkout_date), hoy)) return vozRespuesta_(rT, 'telefono', hoy, !!b._pasos);
       }
     } catch (x) { console.error('vozLookup_ tel: ' + x); }
   }
@@ -239,9 +241,18 @@ function vozFallo_(cache, kf, hoy, motivo) {
 }
 
 /* ── property_info ──────────────────────────────────────────────────────────────────────── */
+/* La hoja dice si está confirmada; si no lo dice, se pregunta a Hospitable. rapido (el inicio de la llamada): sin buscarla por su código. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
+function vozReservaOk_(r, rapido) {
+  var est = [s_(r.status), s_(r.reservation_status)].filter(Boolean);
+  if (est.some(function (x) { return /cancel/i.test(x); })) return false;
+  if (est.length && est.every(reservaEstadoOk_)) return true;
+  var id = s_(r.reservation_uuid).trim();
+  if (!id) { try { id = s_(reservaConv_(s_(r.code), r, rapido === true ? false : 'corto').conv_id); } catch (e) { console.error('vozReservaOk_: ' + e); } }
+  return reservaConfirmadaYa_(id, '');
+}
 function vozPropertyInfo_(b) {
   var code = String(b.code || b.codigo || '').replace(/\s+/g, '').toUpperCase(), hoy = vozHoy_();
-  var r = code ? leerTabla_(CFG.TAB_RESERVAS).filter(function (x) { return s_(x.code).toUpperCase() === code && !/cancel/i.test(s_(x.status)); })[0] : null;
+  var r = code ? leerTabla_(CFG.TAB_RESERVAS).filter(function (x) { return s_(x.code).toUpperCase() === code; }).filter(function (x) { return vozReservaOk_(x); })[0] : null;
   if (!r) return { ok: true, found: false, verified: false, today: hoy, decir: 'Sin reserva validada solo das edificio, zona y políticas generales: nunca apartamento, WiFi, códigos ni dirección exacta.' };   // A11
   var lang = String(b.lang || 'es').slice(0, 2).toLowerCase() === 'en' ? 'en' : 'es';
   return { ok: true, found: true, verified: true, today: hoy, property: vozZona_(r.property_name), check_in: fecha_(r.checkin_date), check_out: fecha_(r.checkout_date),

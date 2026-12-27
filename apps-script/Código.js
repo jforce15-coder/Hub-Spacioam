@@ -3925,6 +3925,9 @@ function hubApi_(body) {
     if (p.getProperty('HUB_SOLO_SESION') === '1' || !tok || body.token !== tok) return json_({ ok: false, error: body.session ? 'session' : 'token' });
     marcaAcceso_('HUB_ULTIMA_LLAVE');
   }
+  /* Puerta de administradores (puertaadmin.js): una sesión válida de otra app (técnico, socio, familia) no basta para el Hub.
+     Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md) */
+  const puertaNo = hubPuertaAdmin_(ses, body); if (puertaNo) return json_(puertaNo);
   /* Cupo de Google (cupo.js): el canal de esta llamada y, en crítico, Alma (chat y voz) en pausa con un aviso amable. */
   cupoCanal_(cupoCanalAccion_(body.action)); cupoFuncion_('hub · ' + String(body.action || '').slice(0, 40));
   /* Lo privado (privado.js): una acción que nombra una conversación privada solo sigue con el principal o con quien él la compartió. */

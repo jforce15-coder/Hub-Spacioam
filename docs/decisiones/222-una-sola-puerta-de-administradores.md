@@ -1,0 +1,42 @@
+# 222 · Una sola puerta de administradores: el servidor del Hub comprueba que quien llama es administrador
+**Estado:** vigente
+**Fecha:** 27-dic-2026 · **Quién decidió:** Juan (qué: «Sí, publícala», a la regla que comprueba en el servidor que quien usa el Hub es administrador) · Claude (técnica: cómo)
+
+## Contexto
+El login de Spacio AM es uno para todas las apps: un técnico de Epi, un socio de Mi o una familia de The Gentle Stoic Parent también tienen
+una sesión firmada válida. La página del Hub ya les cerraba la puerta (`index.html`, `abrirSesion`: «Este hub es del equipo administrador»),
+pero el servidor (`hubApi_`) aceptaba cualquier sesión válida. Con la sesión de otra app se podía llamar directo a las acciones del Hub que no
+revisaban el rol por su cuenta.
+
+## Decisión
+- **Una sola puerta, en el servidor.** `hubApi_` llama a `hubPuertaAdmin_` (`apps-script/puertaadmin.js`) justo después de comprobar la sesión
+  y antes de cualquier acción. Si la sesión no es de un administrador, responde `{ ok:false, error:'admin' }` y no hace nada más. Cada acción
+  conserva sus propias reglas (solo el principal, lo privado): la puerta va antes, no las reemplaza.
+- **Administrador** es la misma regla que la página (`SA.rolDePerfil`): un rol admin_principal, admin, admin_secundario o admin2 en cualquier
+  app del perfil verificado, o el correo (o uno alterno) entre los administradores de Control de usuarios (`adminsOp_`). Basta una de las dos,
+  para que un fallo al leer la hoja no deje fuera a nadie.
+- **Invitados, en una lista corta.** Las acciones que son a propósito para cuentas que no son administradoras pasan sin ser administrador, y
+  cada una comprueba sola a quién deja pasar: `cajaNegra` (solo conteos), `jamVivoUnirse`, `reunionGuardar`, `reunionGrabar` (con la llave
+  de la reunión), `estudio` y `estudioSubir` (el principal y sus invitados). Una nueva se agrega a `HUB_PUERTA_INVITADOS_` y su función debe
+  revisar la sesión o la llave.
+- **Apagado de emergencia**: la propiedad `HUB_PUERTA_ADMIN` = `0` la deja abierta como antes y lo anota en el registro. Nunca por código.
+- **La llave antigua** (`HUB_TOKEN`, sin sesión) no pasa por esta puerta: sigue como estaba hasta que `HUB_SOLO_SESION` = 1 la apague. Ese es
+  el siguiente paso para que la puerta quede cerrada del todo.
+
+## Por qué
+La página no es la seguridad: lo que decide es el servidor. Con una sola puerta, una acción nueva queda protegida aunque su autor olvide
+revisar el rol.
+
+## Lo que no se toca
+- La puerta va en `hubApi_`, una sola vez, después de comprobar la sesión y antes de cualquier acción. No se mueve dentro de cada acción.
+- No se suma a `HUB_PUERTA_INVITADOS_` una acción cuya función no revise por su cuenta la sesión o la llave.
+- No se apaga por código: el apagado es solo la propiedad `HUB_PUERTA_ADMIN`, a mano y en emergencia.
+
+## Dónde vive
+- `apps-script/puertaadmin.js`: hubPuertaAdmin_, hubEsAdmin_ y la lista HUB_PUERTA_INVITADOS_.
+- `apps-script/Código.js`: la llamada en hubApi_.
+- `.github/puerta-admin.js`: su revisión.
+
+## Cómo se cuida
+`.github/puerta-admin.js` (paso «Puerta de administradores» de `estandares.yml`): la puerta está en `hubApi_` una sola vez y antes de las
+acciones; quién es administrador y quién no; las acciones de invitados existen y revisan quién llama; el apagado de emergencia.

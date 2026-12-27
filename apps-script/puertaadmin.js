@@ -1,0 +1,61 @@
+/* ═══ PUERTA DE ADMINISTRADORES: el Hub es del equipo administrador, y lo comprueba el servidor ══════════════════════
+   El login de Spacio AM es uno para todas las apps: un técnico de Epi, un socio de Mi o una familia de The Gentle Stoic
+   Parent también tienen una sesión firmada válida. La página del Hub ya cerraba la puerta a quien no es administrador
+   (index.html, abrirSesion), pero el servidor aceptaba cualquier sesión válida: con la sesión de otra app se podía llamar
+   a hubApi_ directo. Ahora hubApi_ pregunta aquí, una sola vez y antes de cualquier acción, si la sesión es de un
+   administrador. Cada acción sigue con sus propias reglas (solo el principal, lo privado…): esta puerta va antes.
+   Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md)
+
+   Administrador = la misma regla que la página (js/sa-session.js, SA.rolDePerfil): un rol admin_principal, admin,
+   admin_secundario o admin2 en cualquier app de su perfil verificado, o su correo entre los
+   administradores de Control de usuarios (adminsOp_, también como alterno). Con una de las dos basta: si la hoja no se puede leer, el perfil
+   firmado alcanza, y al revés.
+
+   Invitados: unas pocas acciones son, a propósito, para cuentas que no son administradoras, y cada una comprueba sola a
+   quién deja pasar (la reunión con su llave, el Mini estudio con su lista de invitados, el En vivo con su aprobación).
+   Solo esas pasan sin ser administrador. Una acción nueva para invitados se agrega aquí y su función debe revisar quién
+   llama (lo cuida .github/puerta-admin.js).
+   Apagado de emergencia: la propiedad HUB_PUERTA_ADMIN = '0' la deja abierta como antes (y lo anota en el registro).
+   Nunca se apaga por código. */
+
+var HUB_PUERTA_INVITADOS_ = [
+  'cajaNegra',        // por qué se recargó una página: solo conteos, sin ids ni textos (cajanegra.js)
+  'jamVivoUnirse',    // En vivo de Jam Studio: una cuenta de Alma pide entrar y el principal la aprueba (jamvivo.js)
+  'reunionGuardar',   // la reunión con su propia llave (reunion.js)
+  'reunionGrabar',    // la grabación de esa reunión, con la misma llave (reunion.js)
+  'estudio',          // Mini estudio: el principal y quien él invitó (estudio.js, estudioQuien_)
+  'estudioSubir'      // un trozo de la grabación del Mini estudio, con la misma regla (estudio.js)
+];
+
+/* ¿Ese rol es de administrador? (admin_principal · admin · admin_secundario · admin2, como SA.normRol). */
+function hubRolAdmin_(v) {
+  return /^admin(_principal|_secundario|2)?$/.test(String(v == null ? '' : v).trim().toLowerCase());
+}
+
+/* ¿La sesión verificada es de un administrador? ses = el perfil que devuelve sesionLogin_ (o sesionRapida_). */
+function hubEsAdmin_(ses) {
+  if (!ses || typeof ses !== 'object') return false;
+  var apps = ses.apps || ses.perms || {};
+  if (apps && typeof apps === 'object' && Object.keys(apps).some(function (k) { return hubRolAdmin_(apps[k]); })) return true;
+  if (Object.keys(ses).some(function (k) { return /^perm_/.test(k) && hubRolAdmin_(ses[k]); })) return true;
+  /* Solo el correo verificado de la sesión: el alterno del perfil no cuenta (el login ya lleva un alterno a su fila). */
+  var correo = String(ses.email || '').trim().toLowerCase();
+  if (!correo) return false;
+  var lista = []; try { lista = adminsOp_() || []; } catch (e) { lista = []; }
+  return lista.some(function (a) { return String(a.email || '').toLowerCase() === correo || (a.alternos || []).indexOf(correo) >= 0; });
+}
+
+/* La puerta. null = sigue; si no, la respuesta que da hubApi_ sin hacer nada más.
+   Sin sesión (la llave antigua HUB_TOKEN, mientras HUB_SOLO_SESION no la apague) no pasa por aquí: hubApi_ ya la revisó. */
+function hubPuertaAdmin_(ses, body) {
+  if (!ses) return null;
+  var accion = String((body && body.action) || '');
+  if (HUB_PUERTA_INVITADOS_.indexOf(accion) >= 0) return null;
+  if (hubEsAdmin_(ses)) return null;
+  if (String(PropertiesService.getScriptProperties().getProperty('HUB_PUERTA_ADMIN') || '') === '0') {
+    console.warn('hubPuertaAdmin_: apagada; deja pasar «' + accion.slice(0, 40) + '» sin ser administrador');
+    return null;
+  }
+  console.warn('hubPuertaAdmin_: no es administrador; «' + accion.slice(0, 40) + '» rechazada');
+  return { ok: false, error: 'admin', texto: 'Este Hub es del equipo administrador. Tu cuenta no tiene acceso aquí.' };
+}

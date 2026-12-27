@@ -41,8 +41,13 @@ async function pagina(browser, W, H, rm) {
   });
   const p = await ctx.newPage(); p._errores = []; p.on('pageerror', (e) => p._errores.push(e.message));
   await p.goto('https://hub.spacioam.com/alma/inicio.html', { waitUntil: 'load' });
-  await p.waitForFunction(() => window.SANav && SANav.entradaRoca && !SANav.entradaRoca() && document.querySelector('.san-ov .san-rock'), null, { timeout: 20000 }).catch(() => {});
-  await p.waitForTimeout(1500);   // la apertura terminó: la roca quieta en su casa
+  /* La apertura terminó: 1,5 s SEGUIDOS sin entrada. entradaRoca() da null también antes de que empiece: con una espera fija
+     después del primer null, a veces se medía a media entrada (las hay de más de 3 s). */
+  await p.waitForFunction(() => {
+    const quieta = window.SANav && SANav.entradaRoca && !SANav.entradaRoca() && document.querySelector('.san-ov .san-rock'), t = performance.now();
+    if (!quieta) { window.__quieta = 0; return false; }
+    window.__quieta = window.__quieta || t; return t - window.__quieta >= 1500;
+  }, null, { timeout: 20000 }).catch(() => {});
   return { p, ctx };
 }
 

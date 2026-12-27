@@ -8346,6 +8346,10 @@
     /* Del chat a la voz sin llamada abierta (el chat único no la abre): empieza la llamada aquí. */
     if (!on && AL.on && !AL.sesTok && chatServidor()) { status("Conectando…"); capQuitar(); E.cap.textContent = ""; almaSesion(); }
     var t = stoneTarget(); piedraPorLinea(t, RS.chat, on ? RS.chat[2] : RS.chat[3]);
+    /* La página viste el chat después de esta línea (js/alma-chatvoz.js, html.cvt-on: Enviar cambia de lugar y de tamaño). El
+       lugar se mira otra vez en el cuadro siguiente y la roca va ahí con este mismo resorte: antes se enteraba al enfocar el
+       cuadro (fija, 0,75 s después) y daba un salto con el resorte rápido al colgar en el iPad. */
+    if (on) requestAnimationFrame(function () { if (!AL.chat || stoneDrag) return; var q = stoneTarget(); if (Math.hypot(q.x - t.x, q.y - t.y) > 1 || Math.abs(q.s - t.s) > .5) piedraPorLinea(q, RS.chat, RS.chat[2]); });
     if (on) setTimeout(function () { var i = E.ov.querySelector(".san-in"); if (i) try { i.focus(); } catch (x) {} E.msgs.scrollTop = E.msgs.scrollHeight; }, 400);
   }
   /* Escena (inicio de la app de Alma): la piedra grande al centro, quieta hasta que se toca; tocarla (o Chat) abre la

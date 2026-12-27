@@ -120,6 +120,7 @@ function cuatroMismoPedido_(a, b) {
 /* Lanza el pedido (o dice que ya está en curso): { ok, pedido, dice } o { ok: false, error }. Uno que ya cerró (hecho,
    trabado, tope, apagado) no frena: pedirlo otra vez lo lanza otra vez. */
 function cuatroPedidoYa_(adm, texto, origen) {
+  var sec = cuatroSecreto_(texto); if (sec) return { ok: false, error: sec };   // el texto entero, antes de recortarlo
   var obj = cuatroObjetivoDe_(texto), ahora = Date.now();
   var v = cuatroCon_(CUATRO_PROP_, function () { return {}; }), ped = ((v && v.estado && v.estado.pedidos) || []);
   var tram = typeof caminoEsTramite_ === 'function' && caminoEsTramite_(obj);
@@ -130,9 +131,10 @@ function cuatroPedidoYa_(adm, texto, origen) {
     return { ok: true, pedido: ya.id, ya: true, dice: 'Ya lo tienen' + (tv && tv.te_toca ? '; te toca a ti: ' + tv.te_toca.t + ' · ' + tv.te_toca.porque : ': siguen con el trámite y te aviso cuando te toque') + '.' };
   }
   if (ya) return { ok: true, pedido: ya.id, ya: true, dice: 'Los 4 ya tienen ese pedido (trabajando); al terminar, el resultado sale en tu pantalla.' };
-  var r = tram ? cuatroTramiteDicho_(adm, obj, origen) : cuatroLanzarPedido_(adm, obj, origen);   // un trámite: el mismo flujo que «Empezar» (Decisión 124)
+  var juan = typeof cuatroLDicho_ === 'function' ? cuatroLDicho_(texto, function () { return cuatroLTurnoJuan_(origen === 'llamada' ? texto : ''); }) : null;   // solo lo que Juan dijo de verdad abre una página o es un paso. Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md)
+  var r = tram ? cuatroTramiteDicho_(adm, obj, origen, '', '', texto, juan) : cuatroLanzarPedido_(adm, obj, origen, { texto: texto, juan: juan });   // un trámite: el mismo flujo que «Empezar» (Decisión 124)
   if (!r.ok) return { ok: false, error: r.error || 'No pude darles el pedido.' };
-  return { ok: true, pedido: r.pedido, dice: (r.encendio ? 'Encendí a Los 4 y ' : 'Los 4 ') + (r.ya ? 'ya tenían ese pedido: sigue desde donde iba' : r.en_cola ? 'tienen tu pedido en la cola (posición ' + r.posicion + ')' : 'ya salieron a trabajar') + (tram ? '; el Navegador abre la página oficial y, cuando te toque, te aviso con «Te toca a ti».' : '; al terminar, el resultado sale en tu pantalla.') };
+  return { ok: true, pedido: r.pedido, dice: (r.encendio ? 'Encendí a Los 4 y ' : 'Los 4 ') + (r.ya ? 'ya tenían ese pedido: sigue desde donde iba' : r.en_cola ? 'tienen tu pedido en la cola (posición ' + r.posicion + ')' : 'ya salieron a trabajar') + (tram ? '; el Navegador abre la página oficial y, cuando te toque, te aviso con «Te toca a ti».' : '; al terminar, el resultado sale en tu pantalla.') + (r.sin_pasos ? ' ' + r.sin_pasos : '') };
 }
 function cuatroVozPedido_(adm, pedido) {
   var r = cuatroPedidoYa_(adm, pedido, 'llamada');

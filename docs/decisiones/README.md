@@ -247,3 +247,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 212 | [Un solo chat de desarrollo: las demás sesiones le informan a Claudio, y Claudio une](212-un-solo-chat-de-desarrollo.md) | vigente |
 | 213 | [Un solo hilo: lo que Juan habla con la sesión y con el Claudio de la app lo saben los dos](213-un-solo-hilo-con-claudio.md) | vigente |
 | 214 | [Alma usa tu computadora: Windows o Mac, pedido en su chat, con un plan antes y el sí de Juan](214-alma-usa-tu-computadora.md) | vigente |
+| 217 | [La página primero, y mientras le toca a Juan es de Juan](217-la-pagina-primero-y-es-de-juan.md) | vigente |

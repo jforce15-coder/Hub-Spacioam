@@ -5,6 +5,8 @@
    Se ve en Ajustes › Diagnóstico y Alma lo dice (revision_permisos): solo el principal.
    Para quitarla: este archivo, .github/sombra-permisos.js y su paso, y las líneas que dicen sombrapermisos.js. */
 var SOMBRA_INVITADOS_ = ' cajaNegra jamVivoUnirse jamCocinaAbrir jamCocinaPaso jamCocinaTemporizador jamCocinaEntrar jamCocinaLatido jamCocinaMoment jamCocinaTerminar reunionGuardar reunionGrabar estudio estudioSubir recetarioFavoritas recetarioFavorita recetarioChef perfil_oficio cocina logros dockLeer dockGuardar notifAjustes notifAjustesGuardar vozModo vozModoGuardar ';
+/* Las demás acciones de hubApi_ que no están en CUPO_ACCIONES_ (cupo.js): para contar solo nombres conocidos. */
+var SOMBRA_OTRAS_ = ' acortar reportes reporteRecurrente paginaVer redDispositivos escritorioPedir escritorioEstado gasto claudioModo gastoPlanFijar consejoDebate personalidad personalidadFijar gif gifTemas setControl llaveClaude kindleLista kindleConsultar kindleAprobar kindlePantallas kindleRevocar kindlePantallaLista kindlePantallaCrear kindlePantallaConsultar kindlePantallaAprobar kindlePantallaModo kindlePantallaRevocar kindlePantallaRestaurar kindlePantallaRitmo kindlePantallaMuestra casaLista casaGuardar casaComando casaAutorizar casaVida reunionAbrir jamVivoAbrir jamVivoEstado jamVivoAprobar jamVivoCerrar creador creadorDescribir creadorGuardar creadorFicha creadorPrompts estudioInvitar mensaje_posponer mensaje_responder pendientes_ultima pruebaEmpezar pruebaPaso pruebaTerminar pruebaNota pruebaElegir pruebaVisual pruebaDetalle mapasBorradores mapasGuardar mapasAjustar mapasImplementar pruebasHistorial revisados revisadoMarcar tecladoFicha fichaMia cuatro esfera sesiones inicio tablero tablero_lectura entretenimiento_buscar entretenimiento_mios fotosContacto pedidoPensamientos vozId musica_estado musica_control musica_autorizar progreso_lista progreso_fijar progreso_reintentar progreso_visto respuestas_conteo resumen_isla hojita proyectosVer modelo3dVer creatorAprobar vozSaludosGrabados vozSecCortada vozSigue vozTurno tuDia tuDiaRuta tuDiaAvisar lugares lugarGuardar lugarBorrar vozTarjeta vivoPublicar vivoLeer vivoTelefono temporizador vivoColgar vozPantalla acciones accionHecha lista adjuntoDescartar probarPush pushLog setEscalamiento votar notas avisoRespuesta guiaCamino transporteUber recorridoHoja macroGuardada macroCorrida macroMejoras navVozElegir aliceVoz aliceTraducir aliceToken ';
 
 /* Copia exacta de la regla nueva (hubRolAdmin_, hubRolSes_, hubFichasDe_ y hubEsAdmin_), con otro nombre y con la lista en la mano. */
 function sombraRolAdmin_(v) {
@@ -60,8 +62,8 @@ function sombraPermisos_(ses, accion) {
     } finally { soltar(); }
   } catch (e) { console.warn('sombraPermisos_: no se contó'); }
 }
-/* El nombre de la acción si hubApi_ la conoce; si no, «otra». */
-function sombraAccion_(a) { return /^\w{1,40}$/.test(a = String(a || '')) && String(hubApi_).indexOf("case '" + a + "':") >= 0 ? a : 'otra'; }
+/* El nombre de la acción si está en una lista; si no, «otra». */
+function sombraAccion_(a) { return /^\w{1,40}$/.test(a = String(a || '')) && (SOMBRA_INVITADOS_ + SOMBRA_OTRAS_ + Object.keys(CUPO_ACCIONES_).map(function (k) { return ' ' + CUPO_ACCIONES_[k] + ' '; }).join('')).indexOf(' ' + a + ' ') >= 0 ? a : 'otra'; }
 function sombraLeer_() {
   var d = {}; try { d = JSON.parse(PropertiesService.getScriptProperties().getProperty('SOMBRA_PERMISOS') || '{}') || {}; } catch (e) {}
   d.dias = d.dias || {}; d.acciones = d.acciones || {}; return d;

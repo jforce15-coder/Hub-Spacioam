@@ -1257,6 +1257,16 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   /* Un socio nunca se queda sin respuesta: ni silencio ni borrador retenido (socioresponde.js; Decisión 017). */
   if (ctx.ruta === 'socio') red = socioNuncaSinRespuesta_(ctx, red);
   if (ctx.factura) registrarFactura_(ctx);
+  /* No contestar a quien pide algo no es silencio: lo ve una persona, como un borrador retenido. Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md) */
+  if (red.silencio && ctx.modo !== 'SOMBRA' && calladoPide_(ctx)) {
+    const porque = 'Alma no contestó este mensaje', dejo = s_(ctx.mezclaTexto);
+    set_(sh, lider, { datos: JSON.stringify(compacto_(ctx, { borrador: dejo, retenido: porque, callado: true })) });
+    ctx.callado = true;
+    const avisa = () => notificarRetenido_(ctx, dejo || '(sin borrador)', porque);
+    if (typeof chicoRetenido_ !== 'function' || !chicoRetenido_(lider, ctx, avisa)) avisa();
+    marcarTodos('borrador', ctx.nivel + ' · retenido por QA: sin respuesta');
+    return log_(ctx, dejo, 'RETENIDO por QA (no enviado): ' + porque);
+  }
   if (red.silencio) {
     marcarTodos('silencio', 'nada nuevo que agregar');
     return log_(ctx, '', 'sin respuesta: nada nuevo que agregar');
@@ -1362,7 +1372,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   const env = enviarCanal_(Object.assign({}, d, { cola: true }), d.borrador);
   if ((env.code < 200 || env.code >= 300) && prom && prom.promesa && !prom.promesa.repetida) { try { promesaAnular_(prom.promesa.id, 'el mensaje no salió'); } catch (e) {} }
   if (env.bloqueado === 'razonamiento') {   // traía el análisis interno de Alma y no se pudo separar: no se reintenta, queda en revisión (salidahuesped.js)
-    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador traía razonamiento interno · revisar en el Centro de mando' });
+    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador ' + (String(env.error || '').indexOf(SALIDA_H_IDIOMA_) >= 0 ? SALIDA_H_IDIOMA_ : 'traía razonamiento interno') + ' · revisar en el Centro de mando' });
     chicoPrometio_(d.resId, new Date(d.ultimoGuestAt).getTime());   // el huésped se quedó sin respuesta: insiste si nadie le contesta
     return log_(d, d.borrador, 'RETENIDO (no enviado): razonamiento interno en el borrador');
   }
@@ -2254,7 +2264,7 @@ function hubPrompts_() {
 
 /* Reglas de código: se añaden siempre, aunque el prompt de la hoja cambie. */
 const REGLAS_FIJAS_CLASIFICADOR = '\n\nREGLAS FIJAS (prevalecen sobre todo lo anterior):\n· ESCALAR A UNA PERSONA: agrega al JSON "escalar" (true/false) y, si es true, "motivo_escalar" con uno de: acceso, seguridad, emergencia_edificio, afuera_sin_entrar, pide_humano, urgente_sin_solucion. Escalar es raro y solo por urgencia operativa: true SOLO si (a) es urgente y ALMA no puede resolverlo, (b) el huésped no puede acceder a la propiedad, (c) hay un riesgo de seguridad, (d) hay una emergencia del edificio (sin electricidad, sin agua, riesgo de incendio, fuga grave), (e) el huésped está afuera y no puede entrar, o (f) pide hablar con una persona DESPUÉS de que ALMA ya intentó ayudar en el hilo. NUNCA escales por disponibilidad, cambios de reserva, información general, preguntas no urgentes ni nada que ALMA pueda resolver. Si escalar=true, el nivel es ROJO. En la duda, escalar=false.\n· IMÁGENES: puedes verlas. Si son documentos de identidad, pasaportes, comprobantes, capturas de pantalla o fotos enviadas sin pregunta y sin un problema visible, es SILENCIO: el equipo las recibe y no hace falta responder. Si muestran un problema (cerradura, panel, fuga, daño, algo roto), clasifica según ese problema.\n· Si CONTENCION_YA_ENVIADA=true y el huésped solo agrega fotos, detalles o insiste sobre lo mismo, es SILENCIO: el equipo ya está alertado. Solo vuelve a ROJO si aparece un riesgo nuevo y distinto.\n· Un saludo o acuse sin pregunta es SILENCIO.\n· ACCESO: agrega al JSON "acceso" con uno de tres valores. "apartamento" cuando el problema es la puerta del apartamento: el huésped dice cosas como "no puedo entrar", "no me sirve el código", "no me abre", "la cerradura no funciona", "el código no funciona". "edificio" cuando el problema es la portería o recepción: dice cosas como "no me dejan entrar", "no me permiten el ingreso", "mi reserva no está notificada", "el guardia no me deja pasar", "no aparezco en la lista", "recepción no tiene mi reserva". null en cualquier otro caso. Si hay duda entre los dos, elige "edificio": el código de emergencia solo sirve para la puerta del apartamento y darlo cuando el problema es la portería no resuelve nada.\n· Si FORM_STATUS=pendiente y el problema es "edificio", la causa más probable es que no se ha llenado el registro de llegada (con él avisamos al edificio): sigue siendo ROJO, pero indícalo en "razon".\n· SIN RESERVA CONFIRMADA (RESERVA_CONFIRMADA=false: consulta, solicitud o pendiente): no existe un problema de acceso. acceso=null, escalar=false y nunca ROJO por acceso; una "razon" sobre no poder entrar es inválida.\n· PREGUNTAS INFORMATIVAS (parqueo, amenidades, precio, políticas, ubicación, cómo llegar) son VERDE cuando la respuesta está en la ficha o el conocimiento; AMARILLO solo si de verdad falta el dato. Nunca las marques como acceso.\n· "razon" describe el tema real del último turno en pocas palabras (ej. "pregunta por parqueo"); nunca un tema que el huésped no mencionó.\n· FECHAS SOLICITADAS no disponibles: nunca SILENCIO. Es VERDE: ALMA informa con calidez y ofrece alternativas.\n· HITO de conversación resuelta: lo anterior al hito ya quedó atendido. No lo retomes ni lo uses para subir el nivel; un mensaje nuevo se clasifica solo por lo que dice.\n· SENSIBILIDAD DE ROJO (prevalece sobre tus criterios de ROJO): ROJO es SOLO para algo que pasa AHORA y necesita a una persona en minutos: el huésped no puede entrar o está afuera durante su estadía (hoy entre checkin y checkout); sin agua, luz o gas en el apartamento; fuga, inundación, humo o riesgo de incendio; seguridad o salud en riesgo. Todo lo demás es AMARILLO aunque el tono sea fuerte: quejas, amenaza de mala reseña, dinero, reembolsos, cobros, cancelaciones, compensaciones, ruido de vecinos, wifi, limpieza, faltantes, pedidos de hablar con una persona. Si el problema de acceso ya se resolvió en el hilo, o el huésped solo pregunta cómo entrará (aún no llega), no es ROJO. En la duda entre ROJO y AMARILLO, AMARILLO.';
-const REGLAS_FIJAS_REDACTOR = '\n\nREGLAS FIJAS (prevalecen sobre todo lo anterior):\n· PROHIBIDO escribirle al huésped SIN_RESPUESTA, NO_RESPONDER, SILENCIO o cualquier marcador interno. Si de verdad no hay nada nuevo que decir, devuelve exactamente SIN_RESPUESTA y nada más: el sistema lo detecta y no envía. Nunca lo mezcles con un mensaje.\n· FACTURA: si el huésped pide factura, revisa el HILO completo y reúne: NIT (o CF / pasaporte si es extranjero) y nombre o razón social. Opcional: correo y comentario. Si falta un dato obligatorio, pide SOLO lo que falta, en una sola frase amable, sin repetir lo que ya dio. Cuando estén completos, confírmale los datos tal como los dio y que la factura se entrega dentro de los 5 días hábiles posteriores a la salida y cierre de la reserva. En ese mismo mensaje agrega al final, en una línea aparte, [[FACTURA: {"nit":"…","razon_social":"…","correo":"…","comentario":"…"}]] (el sistema lo quita y lo registra; el huésped no lo ve). Nunca inventes ni completes un dato que el huésped no escribió.\n· ESCALAMIENTO: si ESCALADO=true, explica en una o dos frases, con calma, que ya avisaste a una persona del equipo y que te contactará por este chat. No prometas un tiempo exacto ni des el nombre ni el teléfono de nadie.\n· TIEMPO: lee MOMENTO DE LA ESTADÍA y HORA LOCAL. Si el check-in es HOY, nunca digas "mañana" para algo que debe estar listo antes de la llegada: di "antes de tu llegada" o "en cuanto el equipo entre esta mañana". Si el check-in es mañana, lo que se confirma "temprano" debe ser antes de las 15:00. Nunca propongas resolver algo después de la fecha en que el huésped lo necesita.\n· EARLY CHECK-IN / LATE CHECKOUT: usa DISPONIBILIDAD y la BASE DE CONOCIMIENTO. Guardar maletas (desde las 12:00 / hasta las 14:00) siempre lo puedes ofrecer directamente; el early check-in en sí nunca lo confirmas tú: se confirma a las 21:00 del día previo. Presenta solo las opciones que apliquen y pide que elija una.\n· SEGUIMIENTO: si el huésped eligió algo que el equipo debe gestionar (guardar maletas, confirmar early check-in a las 21:00, noche adicional, factura con NIT), termina con una última línea exacta: [[SEGUIMIENTO: qué debe hacer el equipo y cuándo]]. Esa línea se retira antes de enviar; el huésped no la ve.\n· IMÁGENES: si ves un documento de identidad o comprobante, no leas ni repitas sus datos; a lo sumo confirma en una frase que lo recibiste. Si muestra un problema, descríbelo solo lo necesario para orientar.\n· VARIEDAD: lee NUESTROS ÚLTIMOS MENSAJES y no repitas su apertura, su estructura ni sus frases. Cada mensaje debe sonar como una continuación natural de la conversación, nunca como una plantilla.\n· REGISTRO PENDIENTE: con FORM_STATUS=pendiente nunca confirmes que el registro está listo o recibido.\n· REGISTRO COMPLETO: si FORM_STATUS=completo y el huésped pregunta por su llegada, acceso, códigos, dirección, WiFi, parqueo o cómo funciona algo del apartamento, respóndele lo que sepas y recuérdale en una frase que tiene todas sus instrucciones en hola.spacioam.com con el código de su reserva. En este caso el recordatorio no tiene el límite de una mención por conversación.\n· Si ya dijimos que el equipo está con el tema y no tienes nada nuevo que aportar, devuelve exactamente SIN_RESPUESTA (sin más texto).';
+const REGLAS_FIJAS_REDACTOR = '\n\nREGLAS FIJAS (prevalecen sobre todo lo anterior):\n· PROHIBIDO escribirle al huésped SIN_RESPUESTA, NO_RESPONDER, SILENCIO o cualquier marcador interno. Si de verdad no hay nada nuevo que decir, devuelve exactamente SIN_RESPUESTA y nada más: el sistema lo detecta y no envía. Nunca lo mezcles con un mensaje ni expliques por qué no contestas.\n· FACTURA: si el huésped pide factura, revisa el HILO completo y reúne: NIT (o CF / pasaporte si es extranjero) y nombre o razón social. Opcional: correo y comentario. Si falta un dato obligatorio, pide SOLO lo que falta, en una sola frase amable, sin repetir lo que ya dio. Cuando estén completos, confírmale los datos tal como los dio y que la factura se entrega dentro de los 5 días hábiles posteriores a la salida y cierre de la reserva. En ese mismo mensaje agrega al final, en una línea aparte, [[FACTURA: {"nit":"…","razon_social":"…","correo":"…","comentario":"…"}]] (el sistema lo quita y lo registra; el huésped no lo ve). Nunca inventes ni completes un dato que el huésped no escribió.\n· ESCALAMIENTO: si ESCALADO=true, explica en una o dos frases, con calma, que ya avisaste a una persona del equipo y que te contactará por este chat. No prometas un tiempo exacto ni des el nombre ni el teléfono de nadie.\n· TIEMPO: lee MOMENTO DE LA ESTADÍA y HORA LOCAL. Si el check-in es HOY, nunca digas "mañana" para algo que debe estar listo antes de la llegada: di "antes de tu llegada" o "en cuanto el equipo entre esta mañana". Si el check-in es mañana, lo que se confirma "temprano" debe ser antes de las 15:00. Nunca propongas resolver algo después de la fecha en que el huésped lo necesita.\n· EARLY CHECK-IN / LATE CHECKOUT: usa DISPONIBILIDAD y la BASE DE CONOCIMIENTO. Guardar maletas (desde las 12:00 / hasta las 14:00) siempre lo puedes ofrecer directamente; el early check-in en sí nunca lo confirmas tú: se confirma a las 21:00 del día previo. Presenta solo las opciones que apliquen y pide que elija una.\n· SEGUIMIENTO: si el huésped eligió algo que el equipo debe gestionar (guardar maletas, confirmar early check-in a las 21:00, noche adicional, factura con NIT), termina con una última línea exacta: [[SEGUIMIENTO: qué debe hacer el equipo y cuándo]]. Esa línea se retira antes de enviar; el huésped no la ve.\n· IMÁGENES: si ves un documento de identidad o comprobante, no leas ni repitas sus datos; a lo sumo confirma en una frase que lo recibiste. Si muestra un problema, descríbelo solo lo necesario para orientar.\n· VARIEDAD: lee NUESTROS ÚLTIMOS MENSAJES y no repitas su apertura, su estructura ni sus frases. Cada mensaje debe sonar como una continuación natural de la conversación, nunca como una plantilla.\n· REGISTRO PENDIENTE: con FORM_STATUS=pendiente nunca confirmes que el registro está listo o recibido.\n· REGISTRO COMPLETO: si FORM_STATUS=completo y el huésped pregunta por su llegada, acceso, códigos, dirección, WiFi, parqueo o cómo funciona algo del apartamento, respóndele lo que sepas y recuérdale en una frase que tiene todas sus instrucciones en hola.spacioam.com con el código de su reserva. En este caso el recordatorio no tiene el límite de una mención por conversación.\n· Si ya dijimos que el equipo está con el tema y no tienes nada nuevo que aportar, devuelve exactamente SIN_RESPUESTA (sin más texto).';
 
 function clasificar_(ctx) {
   if (ctx.esWA) {
@@ -2359,16 +2369,19 @@ function redactar_(ctx, correccion) {
   /* Con un socio: la pregunta para Juan ([[CONSULTA_JUAN: …]]) se guarda para su tarjeta; el socio no la ve (socioresponde.js). */
   if (ctx.ruta === 'socio') { const cj = socioConsultaExtraer_(r.texto); r.texto = cj.texto; if (cj.pregunta) ctx.consultaJuan = cj.pregunta; }
   const L = limpiarSalida_(r.texto);
+  ctx.senalMezclada = !!L.mezcla;   // «no contestar» junto a un mensaje: se reescribe una vez y, si sigue, queda en borrador (redactarVerificado_)
   if (L.silencio) ctx.pidioSilencio = true;
   if (L.silencio) return L.texto;
   let out = formatearMensaje_(L.texto);
+  if (L.mezcla) ctx.mezclaTexto = out;   // por si al reescribir solo queda la señal (calladoPide_)
   /* Pensó en voz alta («Wait, I need to reconsider…») o contestó con la dirección a quien preguntó por una cosa: se reescribe una vez,
      para que el huésped reciba su respuesta. Si sigue igual, la puerta no la deja salir (salidahuesped.js).
      Decisión 219 (docs/decisiones/219-lo-que-alma-dice-tiene-una-persona.md) */
-  const sal = salidaHuesped_(out), cosa = direccionDesviada_(ctx, out);
+  const sal = salidaHuesped_(out), cosa = direccionDesviada_(ctx, out), otroId = typeof salidaOtroIdioma_ === 'function' ? salidaOtroIdioma_(out, ctx.texto, ctx.idioma) : '';
   if (sal.ok) out = sal.texto;
-  if ((!sal.ok || cosa) && String(correccion || '').indexOf('REESCRIBE_LIMPIO') === -1) return redactar_(ctx, (correccion ? correccion + '\n\n' : '') + 'REESCRIBE_LIMPIO: ' +
-    (!sal.ok ? 'tu borrador traía tu análisis interno. Escribe solo el mensaje para el huésped, en su idioma, sin pensar en voz alta ni hablar de él en tercera persona.' : 'el huésped pregunta por «' + cosa + '», no por la dirección del edificio. Contéstale eso; si tus fuentes no dicen dónde está, dilo y pásalo al equipo.'));
+  if ((!sal.ok || cosa || L.mezcla || otroId) && String(correccion || '').indexOf('REESCRIBE_LIMPIO') === -1) return redactar_(ctx, (correccion ? correccion + '\n\n' : '') + 'REESCRIBE_LIMPIO: ' +
+    (!sal.ok || L.mezcla ? 'tu borrador traía tu análisis interno. Escribe solo el mensaje para el huésped, en su idioma, sin pensar en voz alta ni hablar de él en tercera persona.' + (/prohibido/i.test(String(correccion || '')) ? '' : ' Si no hace falta contestarle, devuelve solo SIN_RESPUESTA, sin explicar por qué.')
+      : otroId ? 'tu borrador ' + otroId + '. Escríbelo en el idioma del último mensaje del huésped.' : 'el huésped pregunta por «' + cosa + '», no por la dirección del edificio. Contéstale eso; si tus fuentes no dicen dónde está, dilo y pásalo al equipo.'));
   /* Red de seguridad: sin reserva confirmada nunca sale el número de apartamento ni un código. */
   if (ctx.sinConfirmar && fugaSinConfirmar_(ctx, out)) {
     if (!correccion || correccion.indexOf('FUGA_SIN_CONFIRMAR') === -1) return redactar_(ctx, (correccion ? correccion + '\n\n' : '') + 'FUGA_SIN_CONFIRMAR: tu borrador incluía el número de apartamento o un código, y la reserva NO está confirmada. Reescríbelo sin ese dato: solo zona, edificio y piso.');
@@ -2384,22 +2397,22 @@ function fugaSinConfirmar_(ctx, t) {
   if (RX_CODIGO_ENVIADO_.test(t)) return true;
   return (ctx.tokensPrivados || []).some(k => new RegExp('(^|[^A-Za-z0-9])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z0-9])', 'i').test(t));
 }
-/* Los marcadores internos (SIN_RESPUESTA, NO_RESPONDER, [[...]]) jamás llegan al huésped.
-   Si el modelo solo pidió silencio, se devuelve vacío y el caso queda en silencio, sin enviar nada. */
-const TOKEN_SILENCIO_ = /\[?\s*\b(SIN[\s_-]*RESPUESTA|NO[\s_-]*RESPONDER|NO[\s_-]*REPLY|NO[\s_-]*RESPONSE|SILENCIO)\b\s*\]?\.?/ig;
+/* Los marcadores internos (SIN_RESPUESTA, NO_RESPONDER, [[...]]) jamás llegan al huésped. «No contestar» es una señal, no un texto:
+   · la señal sola, o con la explicación de Alma al lado → silencio (texto vacío: lo que explicó no se manda);
+   · la señal junto a cualquier otra cosa → mezcla: nadie sabe cuál vale, así que no sale (redactar_ y enviarCanal_).
+   Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md) */
 function limpiarSalida_(t) {
-  const crudo = String(t || '');
-  const tenia = /\b(SIN[\s_-]*RESPUESTA|NO[\s_-]*RESPONDER|NO[\s_-]*REPLY|NO[\s_-]*RESPONSE)\b/i.test(crudo) || /^\s*\[?\s*SILENCIO\s*\]?\.?\s*$/i.test(crudo);
+  const crudo = String(t || ''), senal = senalSilencio_(crudo);
   let s = crudo.replace(/\[\[[\s\S]*?\]\]/g, '');
-  if (tenia) s = s.replace(TOKEN_SILENCIO_, '');
+  if (senal) s = senalSilencioQuitar_(s);
   s = s.replace(/\n{3,}/g, '\n\n').trim();
   try { s = sinVoseo_(s); } catch (e) {}   // de tú, nunca voseo (sinvoseo.js)
-  const vacio = s.replace(/[\s.,;:·—\-–()\[\]"'«»]/g, '').length < 12;
-  return { texto: tenia && vacio ? '' : s, silencio: tenia && vacio };
+  const silencio = senal && !salidaLetras_(salidaSinExplicar_(s));   // si queda cualquier otra cosa, no es silencio
+  return { texto: silencio ? '' : s, silencio: silencio, mezcla: senal && !silencio };
 }
 function textoEnviable_(t) {
   const s = String(t || '').trim();
-  return !!s && !/\b(SIN[\s_-]*RESPUESTA|NO[\s_-]*RESPONDER|NO[\s_-]*REPLY|NO[\s_-]*RESPONSE)\b|\[\[|^\s*\{[\s\S]*\}\s*$|^\s*SILENCIO\s*\.?\s*$/i.test(s);
+  return !!s && !senalSilencio_(s) && !/\[\[|^\s*\{[\s\S]*\}\s*$/.test(s);
 }
 function extraerFactura_(txt) {
   const s = String(txt || ''), m = s.match(/\[\[FACTURA:\s*(\{[\s\S]*?\})\s*\]\]/i);
@@ -2593,8 +2606,8 @@ function borradorFuera_(t, nota) {
   return l === t || nota === false ? l : l + '\n(Sin códigos ni datos de contacto; completo, en el Hub.)';
 }
 function notificarRetenido_(ctx, borrador, problema) {
-  notificar_(CFG.WHATSAPP_JUAN, 'ALMA · borrador retenido (' + ctx.nivel + ') · ' + ctx.propiedad,
-    'No se envió automáticamente porque no pasó el control de calidad: ' + borradorFuera_(problema) +
+  notificar_(CFG.WHATSAPP_JUAN, (ctx.callado ? 'ALMA · mensaje sin contestar (' : 'ALMA · borrador retenido (') + ctx.nivel + ') · ' + ctx.propiedad,
+    (ctx.callado ? 'Alma no contestó este mensaje y puede necesitar respuesta.' : 'No se envió automáticamente porque no pasó el control de calidad: ' + borradorFuera_(problema)) +
     '\n\nHuésped: ' + ctx.huesped + '\nCódigo: ' + ctx.codigo + '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borradorFuera_(borrador), ctx.resId);
 }
 /* Regla fija (código, no hoja): lo que NUNCA es error, aunque el prompt editable diga otra cosa. */
@@ -2618,12 +2631,13 @@ function despedida_(ctx, hilo) {
 }
 function redactarVerificado_(ctx) {
   const r = redactarVerificadoBase_(ctx);
+  if (r && r.texto && ctx.senalMezclada) return { texto: r.texto, ok: false, problema: 'el borrador venía con la señal de no contestar: léelo antes de mandarlo' };
   if (!r || !r.texto || r.silencio || !r.ok || typeof controlRespuesta_ !== 'function') return r;
   /* Control fijo (respuestafija.js): disculpa por la demora, el piso que preguntó y la tarifa de la plataforma. Rechaza y
      re-redacta una vez; lo que aún falte lo agrega procesarTurno_ con una frase fija. */
   const faltas = controlRespuesta_(ctx, r.texto); if (!faltas.length) return r;
   const otra = redactar_(ctx, controlCorreccion_(faltas) + ' Escríbelo de nuevo corrigiéndolo.\n\nBORRADOR ANTERIOR:\n' + r.texto);
-  if (ctx.pidioSilencio || !textoEnviable_(otra) || controlRespuesta_(ctx, otra).length >= faltas.length) { ctx.pidioSilencio = false; return r; }
+  if (ctx.pidioSilencio || ctx.senalMezclada || !textoEnviable_(otra) || controlRespuesta_(ctx, otra).length >= faltas.length) { ctx.pidioSilencio = false; return r; }
   const v = verificar_(ctx, otra);
   return v.ok ? { texto: otra, ok: true, problema: 'control fijo: ' + faltas.map(x => x.k).join(', ') } : r;
 }
@@ -4832,7 +4846,7 @@ function inquiryProgramado_(uuid) {
    respuesta normal y la consulta queda para que el equipo la pre-apruebe a mano. */
 function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   const inf = inquiryInfo_(convInq);
-  const base = { huesped: inf.huesped || huesped, propiedad: inf.propiedad };
+  const base = { huesped: inf.huesped || huesped, propiedad: inf.propiedad, conv: 'inq:' + inf.uuid };   // conv: a dónde lleva el aviso si algo se frena (inqFrenada_)
   const esperaMs = Math.max(0, Number(cfg_('INQUIRY_ESPERA_MIN')) || 12) * 60000;
   const prog = inquiryProgramado_(inf.uuid);
   /* Booking no tiene pre-aprobación: el automático es solo bienvenida y la API no lo deja ver programado, así que esperarlo
@@ -4894,6 +4908,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
     if (!nuevo || nuevo.length < prog.texto.length * 0.6 || /SIN_RESPUESTA/.test(nuevo)) return Object.assign(base, { estado: 'omitido', nota: 'fusión inválida', nivel: 'AMARILLO', razon: 'No se pudo integrar la respuesta en el automático · sale tal cual; responde "' + s_(ev.pregunta).slice(0, 100) + '" a mano', accion: 'revisar manualmente' });
     try { const hc = horarioCuidar_(ctxHor, nuevo); if (hc.cambio) nuevo = hc.texto; } catch (e) { console.error('horarioCuidar_ fusión: ' + e); }   // la fusión tampoco confirma el horario (horarios.js)
     if (ctrl.modo === 'SOMBRA') return Object.assign(base, { estado: 'sombra', nota: 'inquiry: propuesta sin aplicar', nivel: 'VERDE', razon: 'SOMBRA · adaptaría el automático con: ' + s_(ev.pregunta), texto: nuevo, accion: 'SOMBRA · no aplicado' });
+    const idF = salidaOtroIdioma_(nuevo, pregunta, ''); if (idF) return inqFrenada_(base, { ok: false, texto: nuevo, problema: idF }, ev, ' · el automático sale tal cual', pa);   // Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md)
     const rvF = inqRevisar_(inf, nuevo, Object.assign({}, fuentes, { avisos: fuentes.avisos + 'MENSAJE AUTOMÁTICO DE HOSPITABLE (lo escribió el equipo; sus datos valen):\n' + prog.texto }));
     if (!rvF.ok) return inqFrenada_(base, rvF, ev, ' · el automático sale tal cual', pa);
     let p = hosp_('patch', '/scheduled-messages/' + prog.id, { body: nuevo, send_now: true });
@@ -4904,6 +4919,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   }
   /* Último recurso: respuesta normal + el equipo pre-aprueba. */
   if (ctrl.modo === 'SOMBRA') return Object.assign(base, { estado: 'sombra', nota: 'inquiry sombra', nivel: 'AMARILLO', razon: 'SOMBRA · respondería normal: ' + s_(ev.pregunta) + preaprobar, texto: s_(ev.respuesta), accion: 'SOMBRA · no aplicado' });
+  const idM = salidaOtroIdioma_(s_(ev.respuesta), pregunta, ''); if (idM) return inqFrenada_(base, { ok: false, texto: s_(ev.respuesta).trim(), problema: idM }, ev, preaprobar, pa);
   if (ia) { const rv = inqRevisar_(inf, s_(ev.respuesta).trim(), fuentes); if (!rv.ok) return inqFrenada_(base, rv, ev, preaprobar, pa); }
   const env = hosp_('post', '/inquiries/' + inf.uuid + '/messages', { body: s_(ev.respuesta).trim() });
   const motivo = prog && !esBooking ? ' · PRE-APROBAR a mano: Hospitable no dejó editar el automático' : preaprobar;
@@ -4923,6 +4939,8 @@ function inqRevisar_(inf, texto, fuentes) {
 function inqFrenada_(base, rv, ev, extra, pa) {
   if (pa && pa.promesa && !pa.promesa.repetida) { try { promesaAnular_(pa.promesa.id, 'la revisión no la dejó salir'); } catch (e) {} }
   if (rv.sinRevision) return Object.assign(base, { sinRevision: true, nota: 'consulta sin revisión: ' + SIN_REVISION_ });
+  /* Nadie más avisa de una consulta retenida: va a Pendientes, una vez por texto. Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md) */
+  try { salidaHuespedAvisar_(base.conv, rv.problema, rv.texto, true); } catch (e) { console.error('inqFrenada_ aviso: ' + e); }
   return Object.assign(base, { estado: 'borrador', nota: 'consulta retenida por QA', nivel: 'AMARILLO', razon: 'La revisión frenó la respuesta a «' + s_(ev.pregunta).slice(0, 100) + '»: ' + borradorFuera_(rv.problema, false) + (extra || ''), texto: rv.texto, accion: 'RETENIDO por QA (no enviado) · revisar manualmente' });
 }
 /* Consulta en fechas ya reservadas (21-nov-2026): se responde de una vez que están ocupadas, con alternativas libres del
@@ -4942,6 +4960,7 @@ function inqOcupada_(inf, base, prog, ci, co, occ, pregunta, ctrl) {
   txt = inqSinPrivado_(inf.propiedad, '', txt);
   /* Lo que escribió el modelo pasa por el revisor; si no aprueba (o no contesta), sale el texto fijo de abajo, que no escribe la IA. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
   if (txt && ctrl.modo !== 'SOMBRA' && !inqRevisar_(inf, txt, { hilo: '[HUÉSPED] ' + s_(pregunta).slice(0, 1500), ficha: '', kb: '', avisos: 'CALENDARIO (revisado ahora): del ' + ci + ' al ' + co + ' las noches YA ESTÁN RESERVADAS en este apartamento.\nDISPONIBILIDAD (opciones libres, revisadas ahora):\n' + disp }).ok) txt = '';
+  if (txt && salidaOtroIdioma_(txt, pregunta, '')) txt = '';   // en otro idioma que la pregunta: sale el texto fijo
   if (!txt || /SIN_RESPUESTA|revis(o|amos|ar[eé]|aremos)\s+(la\s+)?disponibilidad|check(ing)?\s+(the\s+)?availability/i.test(txt)) txt = idioma === 'es'
     ? 'Hola, te saluda Alma.\n\nGracias por escribirnos. Del ' + ci + ' al ' + co + ' ese apartamento ya está reservado, así que no está disponible en esas fechas.\n\n¿Tienes flexibilidad de fechas? Con gusto te ayudamos a encontrar otra opción.'
     : "Hi, this is Alma.\n\nThanks for reaching out. From " + ci + ' to ' + co + " this apartment is already booked, so it isn't available on those dates.\n\nAre your dates flexible? We'd be happy to help you find another option.";
@@ -6067,7 +6086,10 @@ function waResponder_(wa, texto, convId, autor, idioma, nombre) {
 }
 /* Envía por el canal del turno: WhatsApp o Hospitable. Devuelve { code } como hosp_. */
 function enviarCanal_(d, texto, autor) {
-  texto = limpiarSalida_(texto).texto;
+  const L = limpiarSalida_(texto), conv = String(d.resId || 'wa:' + d.wa);
+  if (L.mezcla) return salidaHuespedBloqueo_('trae la señal de no contestar', conv, L.texto);
+  texto = L.texto;
+  const otroId = d.cola ? salidaOtroIdioma_(texto, d.texto, d.idioma) : ''; if (otroId) return salidaHuespedBloqueo_(otroId, conv, texto);   // solo lo que Alma manda sola: una persona del equipo escribe en el idioma que quiera
   if (!textoEnviable_(texto)) { console.error('enviarCanal_ bloqueó un texto no enviable: ' + String(texto).slice(0, 80)); return { code: 422, error: 'texto bloqueado (marcador interno o vacío)', bloqueado: true }; }
   if (d.canal === 'whatsapp' && d.wa) { const w = waResponder_(d.wa, texto, d.resId, autor || 'alma', d.idioma, d.huesped); return { code: w.ok ? 200 : (w.code || 500), error: w.error, bloqueado: w.bloqueado }; }
   if (/^(ig|fb):/.test(String(d.resId))) { const rr = redesEnviar_(d.resId, texto, autor || 'alma'); return { code: rr.ok ? 200 : (rr.code || 500), error: rr.error, bloqueado: rr.bloqueado }; }   // Instagram y Messenger (redesmeta.js)
@@ -6824,6 +6846,7 @@ function dsBotApi_(body) {
       case 'voz_llamar': return json_(vozLlamar_(body.tel, body.motivo || ''));
       case 'voz_permiso': return json_(vozPermiso_(body.tel));
       case 'prog_ultimos': { const shP = hojaWaProg_(), nP = shP.getLastRow(); return json_({ ok: true, filas: nP < 2 ? [] : shP.getRange(Math.max(2, nP - 9), 1, Math.min(10, nP - 1), WAPROG_CAB_.length).getValues().map(v => ({ id: v[0], creado: v[1], para: v[3], cuando: v[6], zona: v[7], estado: v[9], resultado: String(v[10]).slice(0, 120) })) }); }   // diagnóstico (sin textos)
+      case 'salidas_revisar': return json_(salidasRevisar_(body.dias));   // { dias: 1–90 } → de lo que ya salió a huéspedes, cuánto no saldría hoy: solo números y el número de fila (salidahuesped.js)
       case 'respuestas_conteo': return json_(respConteo_(body.dias));   // { dias: 1–31 } → enviadas y retenidas (y su motivo) por día, en hora de Guatemala, solo números (respuestasconteo.js)
       case 'qa_retenidos': { const shL = hoja_(CFG.TAB_LOG), nL = shL.getLastRow(), cab = LOG_HEADERS; const iA = cab.indexOf('accion'), iN = cab.indexOf('nivel'), iF = cab.indexOf('fecha'), iP = cab.indexOf('propiedad'); return json_({ ok: true, filas: nL < 2 ? [] : shL.getRange(Math.max(2, nL - 400), 1, Math.min(401, nL - 1), cab.length).getValues().filter(v => /RETENIDO|QA/.test(String(v[iA]))).slice(-15).map(v => ({ fecha: v[iF], propiedad: v[iP], nivel: v[iN], accion: String(v[iA]).slice(0, 300) })) }); }   // diagnóstico del control de calidad (sin textos de huéspedes)
       case 'voz_unir_pruebas': return json_(vozUnirPruebas_());   // una vez: las llamadas de prueba sin número pasan a la conversación del admin principal

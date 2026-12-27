@@ -1230,3 +1230,4 @@ dice se lee escrito (en la isla, como subtítulos, o en el chat como burbujas). 
 llamada» en el inicio (Alma pasa a la isla) o llamando desde un chat; dentro de la llamada se pasa a voz y al revés. Una sola
 pieza: `vozAlternar` y la sesión `silencio(on)` (js/sa-nav.js, js/alma-voz.js; alma-app `SoloTextoReglas.silencio`). No es
 **Solo texto** (ahí Alma tampoco escucha: le escribes). Evitar: «modo mudo», «llamada muda».
+| **Señal de no contestar** | Lo que devuelve Alma cuando un mensaje no necesita respuesta: solo `SIN_RESPUESTA`, sin explicar por qué. Es una señal del sistema, nunca un texto para el huésped; si el mensaje pedía algo o contaba un problema, llega al equipo como «Alma no contestó este mensaje» (`limpiarSalida_`, Decisión 224). | «respuesta vacía» |

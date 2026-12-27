@@ -62,6 +62,7 @@ function caja(o) {
     esAcuseCorto_: () => false, idiomaDe_: () => 'es'
   };
   vm.createContext(ctx);
+  vm.runInContext(leer('salidahuesped.js'), ctx, { filename: 'salidahuesped.js' });
   vm.runInContext(leer('fichasocio.js'), ctx, { filename: 'fichasocio.js' });
   vm.runInContext(['encargoEntrante_', 'encargoRespuestaFalta_'].map(nm => sacar(AGE, nm)).join('\n'), ctx, { filename: 'agente.js (extracto)' });
   return { ctx, mi, llamadas, cache, claudes, wa, avisos };

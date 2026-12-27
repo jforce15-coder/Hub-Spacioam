@@ -55,6 +55,7 @@ function caja(o) {
     claude_: (mod, max, sys, usr, temp, imgs) => { modelo.push({ usr, imgs: imgs || [] }); return 'Resumen del adjunto: ' + usr; }
   };
   ctx.celdaSegura_ = x => x; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'salidahuesped.js'), 'utf8'), ctx, { filename: 'salidahuesped.js' });
   vm.runInContext(fs.readFileSync(path.join(DIR, 'correohilo.js'), 'utf8'), ctx, { filename: 'correohilo.js' });
   return { ctx, enviados, avanzado, filas, modelo, porId, R: (f, ...a) => ctx[f](...a) };
 }

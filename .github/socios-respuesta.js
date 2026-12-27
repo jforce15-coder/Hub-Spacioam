@@ -57,6 +57,7 @@ function caja(o) {
     idiomaDe_: t => (/\b(the|thanks|please)\b/i.test(t) ? 'en' : 'es')
   };
   vm.createContext(ctx);
+  vm.runInContext(leer('salidahuesped.js'), ctx, { filename: 'salidahuesped.js' });
   vm.runInContext(sacar(COD, 'textoEnviable_') + sacar(COD, 'revisado_'), ctx, { filename: 'Código.js (extracto)' });
   vm.runInContext(SOC, ctx, { filename: 'socioresponde.js' });
   return { X: ctx, temas, tarjetas, avisos, reloj: ms => { ahora += ms; } };

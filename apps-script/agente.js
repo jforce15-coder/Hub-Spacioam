@@ -1891,6 +1891,7 @@ function encargoEntrante_(wa, nombre, texto, ts, media, msgId, e) {
   }
   /* Escribió algo de verdad y el modelo no le contestó (el 4-nov un socio confirmó la hora y no recibió ni un gracias):
      nunca se queda sin respuesta; lo que debe decidir el administrador va aparte (encargoRespuestaFalta_). */
+  if (salidaSueltaMal_(out.respuesta, true)) out.respuesta = '';   // una explicación o un marcador no es un mensaje (salidahuesped.js)
   if (!String(out.respuesta || '').trim()) out.respuesta = encargoRespuestaFalta_(texto, out, quien, de);
   if (String(out.respuesta || '').trim()) { var w = waEnviar_(wa, String(out.respuesta).trim()); if (w && w.ok) contactoRegistrar_(wa, quien, String(out.respuesta).trim()); }
   /* Si con este mensaje el encargo ya terminó, la pregunta va dentro del resumen final: un solo WhatsApp, no dos. */
@@ -2058,6 +2059,7 @@ function pulirMsgHuesped_(texto, canal) {
 /* Un correo que Juan pidió mandar (enviar_correo): texto simple, desde hola@spacioam.com si el alias existe. Queda en ALMA_CORREOS. */
 function correoSimple_(para, asunto, texto) {
   var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('correoSimple_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
+  var malC = salidaSueltaMal_(texto); if (malC) return { error: 'No salió el correo: el texto ' + malC + '. Escríbelo de nuevo.' };   // salidahuesped.js
   asunto = String(asunto || '').trim().slice(0, 150) || 'Mensaje de Alma'; texto = acortarEnTexto_(String(texto || '').trim(), 'correo');   // enlaces cortos (enlaces.js)
   if (!texto) return { error: 'Falta el texto del correo.' };
   var o = { name: 'Alma' }, yo = Session.getEffectiveUser().getEmail(), desde = yo, estado = 'enviado';

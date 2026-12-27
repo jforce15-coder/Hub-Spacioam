@@ -284,6 +284,7 @@ var PERSONAL_PLANTILLA_ = 'asistente_personal';
 function personalEnviar_(adm, persona, numero, texto, objetivo, contexto, proyecto, o) {
   var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('personalEnviar_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   o = o || {};   // { forzarPlantilla }: sin esto, cada mensaje personal fallaba con «o is not defined»
+  var malE = salidaSueltaMal_(texto); if (malE) return { ok: false, error: 'no se mandó: el texto ' + malE + '. Escríbelo de nuevo.' };   // salidahuesped.js
   texto = acortarEnTexto_(texto, 'whatsapp');   // los enlaces largos salen cortos, también lo guardado (enlaces.js)
   var wa = normTel_(numero); if (!wa) return { ok: false, error: 'número inválido' };
   var nombre = String(persona || '').trim(), primer = /^[+\d]/.test(nombre) || !nombre ? '' : nombre.split(' ')[0];
@@ -374,6 +375,8 @@ function personalEntrante_(wa, nombre, texto, ts, media, msgId, rel) {
   var out = {};
   try { var raw = String(claude_(CFG.MODELO_REDACTOR, 900, sys, usr, 0.4) || ''); out = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { out = {}; }
   if (!out || (out.respuesta == null && !out.completo)) { personalAvisar_(rel, quien + ' respondió:\n\n' + texto + '\n\n(No pude seguir la conversación sola; dime qué le contesto.)', 'Respuesta de ' + quien); return; }
+  var malP = salidaSueltaMal_(out.respuesta, true);   // una explicación o un marcador no es un mensaje (salidahuesped.js)
+  if (malP) { out.respuesta = ''; if (malP !== 'explica por qué no contesta' && !out.para_juan) out.para_juan = 'Mi respuesta no salió porque ' + malP + '. Su mensaje: ' + texto; }
   if (String(out.respuesta || '').trim()) {
     var w = waEnviar_(wa, String(out.respuesta).trim());
     if (w && w.ok) { contactoRegistrar_(wa, quien, out.respuesta); personalNotar_(wa, 'alma', out.respuesta); }

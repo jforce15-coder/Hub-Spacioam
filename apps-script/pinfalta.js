@@ -55,7 +55,9 @@ function pinFaltaUna_(E, r, ahora, hoy) {
   if (tiene === 'nose' && (e.f = (e.f || 0) + 1) < PINF_FALLOS_) return;
   if (!pinFaltaSigue_(resId, hoy)) { e.ok = 1; return; }
   if (resId && codigoAvisoAbierto_(resId)) return;   // el huésped ya lo pidió y esa revisión avisa (codigoaviso.js)
-  e.n++; e.avisado = ahora;
+  /* La marca va antes que el aviso: si la ejecución se corta después, no se repite cada 5 min. Sin marca no hay aviso. */
+  var de = { n: e.n, avisado: e.avisado }; e.n++; e.avisado = ahora;
+  try { PropertiesService.getScriptProperties().setProperty(PINF_PROP_, JSON.stringify(E)); } catch (x) { Object.assign(e, de); console.error('pinFaltaUna_ ' + k + ': no pude guardar la marca, no aviso en esta pasada: ' + x); return; }
   avisarAdmins_('🔑 ALMA · ' + (e.n > 1 ? 'recordatorio, ' : '') + 'un huésped llega hoy sin su PIN · ' + s_(r.property_name),
     'Huésped: ' + [s_(r.guest_first_name), s_(r.guest_last_name)].join(' ').trim() + '\nPropiedad: ' + s_(r.property_name) + '\nReserva: ' + k + '\n\n' +
     (tiene === 'no' ? 'Llega hoy y en su conversación no hay ningún código de acceso vigente. El PIN de igloohome no salió solo.' : 'Llega hoy y no pude leer su conversación para saber si ya tiene su código.') +

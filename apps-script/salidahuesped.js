@@ -95,9 +95,10 @@ function salidaHuespedClave_(texto) {
 function salidaHuespedAvisar_(destino, motivo, texto) {
   var cache = null, k = salidaHuespedClave_(texto);
   try { cache = CacheService.getScriptCache(); if (cache.get(k)) return; cache.put(k, '1', 1800); } catch (e) {}
+  var copia = ''; try { copia = borradorFuera_(String(texto || '').slice(0, 1500)); } catch (e) { console.error('salidaHuespedAvisar_: ' + e); }   // sin códigos ni teléfonos: el aviso va por push y correo
   avisarAdmins_('ALMA · respuesta retenida (razonamiento interno)',
     'No le mandé este mensaje al huésped porque traía mi análisis interno (' + motivo + ') y no pude separar la respuesta.\n' +
-    'Conversación: ' + destino + '\nRevísalo y respóndele tú desde el Hub.\n\nTexto retenido:\n' + String(texto || '').slice(0, 1500), false, destino);
+    'Conversación: ' + destino + '\nRevísalo y respóndele tú desde el Hub.\n\nTexto retenido:\n' + (copia || 'No lo pude copiar aquí.'), false, destino);
 }
 
 /* ═══ El mismo mensaje no sale dos veces (21-nov-2026) ═══════════════════════════════════════════════════════════════════

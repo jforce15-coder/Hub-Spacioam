@@ -40,7 +40,7 @@ function caja() {
     reintentar_: (sh, f, motivo) => filas.push({ fila: f.fila, reintento: motivo })
   };
   vm.createContext(ctx);
-  vm.runInContext(SAL + '\n' + fs.readFileSync(path.join(DIR, 'colareproceso.js'), 'utf8') + '\n' + ['hosp_', 'limpiarSalida_', 'textoEnviable_', 'enviarCanal_', 'enviarPendiente_'].map(n => sacar(COD, n)).join('\n') +
+  vm.runInContext(SAL + '\n' + fs.readFileSync(path.join(DIR, 'colareproceso.js'), 'utf8') + '\n' + ['hosp_', 'limpiarSalida_', 'borradorFuera_', 'textoEnviable_', 'enviarCanal_', 'enviarPendiente_'].map(n => sacar(COD, n)).join('\n') +
     '\nvar TOKEN_SILENCIO_ = /\\[?\\s*\\b(SIN[\\s_-]*RESPUESTA|NO[\\s_-]*RESPONDER|NO[\\s_-]*REPLY|NO[\\s_-]*RESPONSE|SILENCIO)\\b\\s*\\]?\\.?/ig;', ctx);
   return { ctx, avisos, llamadas, filas, logs };
 }
@@ -123,6 +123,8 @@ k.filas = k.filas.filter(x => x.estado !== 'enviando');   // la marca de antes d
 ok(k.filas.length === 1 && k.filas[0].estado === 'borrador' && !k.filas[0].reintento && !k.llamadas.length, '5. la cola deja la fila en «borrador» sin reintentar y sin mandar');
 ok(/RETENIDO/.test(k.logs[0] || ''), '5. el log dice RETENIDO');
 ok(k.ctx.esperas === 1, '5. y queda una espera: si nadie le contesta al huésped, la red insiste (Decisión 219)');
+k = caja(); k.ctx.hosp_('post', '/reservations/r-7/messages', { body: PIENSA[0] + ' Tu código es 730915# y el PIN 48 21 55.' });
+ok(k.avisos.length === 1 && /Wait, I need to reconsider/.test(k.avisos[0].texto) && /••••/.test(k.avisos[0].texto) && !/730915|48 21 55/.test(k.avisos[0].texto), '5. el aviso del texto retenido no lleva el código de la puerta');
 
 /* 6. cableado. */
 const fn = (src, n) => sacar(src, n);

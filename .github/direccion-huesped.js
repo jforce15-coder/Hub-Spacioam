@@ -80,6 +80,11 @@ ok(!cosa('no la encuentro', ['Buenas, ¿dónde dejaron la tarjeta de acceso?']),
 ok(!cosa('Where is it?', ['Hi, is there a key card for the elevator?']) && !cosa('Ya estoy en la ubicación, ¿y la llave?') && !cosa('¿Cuál es la ubicación de la tarjeta?'), 'igual en inglés, con la llave y si dice «ubicación de la tarjeta»');
 ok(!!cosa('no lo encuentro', ['¿Dónde está la tarjeta?', 'No encuentro el edificio']), 'cuenta lo último que nombró: el edificio');
 ok(!!cosa('¿Me pasas la dirección? ¿Y dónde está la tarjeta?') && !!cosa('no encuentro el edificio', ['¿y la llave?']) && !!cosa('Ya di muchas vueltas y no encuentro'), 'si pide la dirección con su nombre, sale como siempre');
+{ const blo = (texto, previos) => ctx.previosBloque_({ texto, previos: previos || [] }), una = (t, p) => /No mandes la dirección/.test(blo(t, p)), dos = (t, p) => /Contesta las dos/.test(blo(t, p));
+  ok(!una('¿Dónde es? Ya tengo la llave') && !una('Ya la tengo, ¿dónde es?', ['¿Dónde está la llave?']) && !una('I have the key, where is it?') && !una('Ya tengo la llave, no encuentro'), 'si ya tiene la llave, no la busca: nadie le niega la dirección');
+  ok(!!cosa('Ya tengo la llave pero no encuentro'), 'y «ya tengo la llave pero no encuentro» recibe la dirección');
+  ok(dos('¿Dónde queda?', ['¿Hay toallas?']) && dos('¿Dónde es? ¿Y la tarjeta?') && !una('¿Dónde queda?', ['¿Hay toallas?']), 'ante la duda («¿dónde queda?» después de las toallas), contesta las dos');
+  ok(una('¿Dónde queda la tarjeta?') && una('No tengo la llave, ¿dónde está?') && una('Ya tengo la llave pero no la tarjeta, ¿dónde la encuentro?'), 'lo que sí busca sigue sin recibir la dirección del edificio'); }
 { const t = min => new Date(Date.parse('2026-11-27T20:00:00Z') - min * 60000).toISOString(), g = (texto, min) => ({ tipo: 'guest', texto, created: t(min) }); ctx.s_ = x => (x == null ? '' : String(x));
   const p = ctx.huespedPrevios_([g('viejísimo', 600), g('¿Y la tarjeta de acceso?', 12), { tipo: 'host', texto: 'Con gusto', created: t(11) }, g('solo me indican dónde la puedo encontrar', 0)], { texto: 'solo me indican dónde la puedo encontrar', ultimoGuestAt: t(0) });
   ok(p.length === 1 && p[0] === '¿Y la tarjeta de acceso?', 'los previos: lo que escribió en las 2 h de antes, sin el turno ni lo viejo');

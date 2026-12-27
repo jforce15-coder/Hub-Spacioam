@@ -391,7 +391,7 @@ const LARGA = Array.from({ length: 40 }, (x, i) => ({ texto: (i % 4 ? 'el jacuzz
 { const a = red(Array.from({ length: 45 }, (x, i) => 'asunto raro número ' + (i + 1) + '.')).corre(110), l = a.S.wa.filter(x => /6660/.test(x.w)); ok(Array.from({ length: 45 }, (x, i) => i + 1).every(i => l.some(x => x.t.indexOf('número ' + i + '.') >= 0)), '11. 45 a la vez sin atender: al respaldo le llegan todos, en varios mensajes'); }
 /* Tras un ROJO que nadie contestó, un mensaje nuevo con la IA caída. */
 { const tras = (t1, t2, min, quita, otros) => { const a = red([{ conv: 'r-1', texto: t1 }].concat(otros || []), { ia: 'bien', quita }), real = a.g.clasificar_; a.g.contencion_ = () => CONT; a.g.clasificar_ = () => ({ nivel: 'ROJO', razon: 'x' }); a.corre(min); a.g.clasificar_ = real; a.S.ia_modo = 'limite'; const n = a.S.correo.length; a.escribe({ conv: 'r-1', texto: t2 }); a.corre(3); return a.S.correo.slice(n).some(x => x.t.indexOf(t2) >= 0 && !/conversaciones/.test(x.a)); };
-  const DOS = [['mi hijo está morado', 'ahora se puso peor, no sabemos qué hacer'], [REGLA, 'sigo sin poder entrar']], MIN = [5, 12, 20, 22, 25, 28, 30, 31, 45, 60, 90], SIN = [[CH, '(c[k].h || c[k].t) >= ultimo &&', ''], [CH, 'if (x && x.a && x.q) return true;', 'return false;']];   // sin la espera de la promesa (Decisión 219), que desde los 30 min también avisaría
+  const DOS = [['mi hijo está morado', 'ahora se puso peor, no sabemos qué hacer'], [REGLA, 'sigo sin poder entrar']], MIN = [5, 12, 20, 22, 25, 28, 30, 31, 45, 60, 90], SIN = [[CH, '(c[k].h || c[k].t) >= ultimo &&', ''], [CH, 'escribio = escribio || Date.now(); var x', 'return false; var x']];   // sin la espera de la promesa (Decisión 219), que desde los 30 min también avisaría
   DOS.forEach(([x, y]) => { const m = MIN.filter(k => !tras(x, y, k)); ok(!m.length, '11. «' + x + '» sin atender y luego «' + y + '» con la IA caída: avisa solo y en 3 minutos a los ' + MIN.join(', ') + ' min' + (m.length ? ' · falla ' + m : '')); }); ok(MIN.slice(1).every(k => !tras(DOS[0][0], DOS[0][1], k, SIN)), '11. sin mirar cuándo escribió, nadie se entera');
   const lluvia = [1, 2, 3, 4].map(i => ({ conv: 'r-' + (i + 1), texto: 'asunto raro ' + i, min: 0 })); ok(MIN.slice(1).every(k => tras(DOS[0][0], DOS[0][1], k, [], lluvia.concat(LARGA.map((x, i) => Object.assign({}, x, { conv: 'r-' + (i + 100) }))))), '11. y con muchos huéspedes a la vez, tampoco se esconde en el resumen');
   /* El turno que junta uno viejo (de antes del aviso) con uno nuevo. */
@@ -547,9 +547,19 @@ const NO_URGENTES = `¿la cocina es de gas?|ayuda con el parqueo|¿Me ayudan con
   a = dice(PROMETE[0], { sinEspera: 1 }).corre(60); ok(!a.avisos(), '16. sin la espera (como antes), en una hora nadie se entera');
   { const sin = [[CH, 'if (x.h) x = { e: y.e, q: 1 };', '']], nuevo = quita => { const b = dice(PROMETE[0], { quita }).corre(14); b.S.ia_modo = 'limite'; b.g.redactarVerificado_ = () => { const t = b.g.claude_('m', 900, '', ''); return { texto: t, ok: !!t }; }; const n = b.avisos(); b.escribe({ conv: 'r-1', texto: 'el jacuzzi está helado' }); b.corre(4); return b.avisos() - n; };
     ok(nuevo() === 1 && nuevo(sin) === 0, '16. con la espera ya avisada, lo que Alma no puede leer avisa enseguida: no espera los 10 min'); }
+  /* Dos promesas seguidas: la segunda también tiene su aviso. */
+  { const otra = (b, min) => { b.escribe({ conv: 'r-1', texto: '¿y la cafetera cómo se usa?' }); b.corre(min); return b.avisos(); };
+    let b = dice(PROMETE[0]).corre(14); b.contesta('r-1'); b.corre(3); ok(b.avisos() === 1 && otra(b, 8) === 1 && b.corre(8).avisos() === 2, '16. avisó, alguien contestó y Alma vuelve a prometer: a los 10 min avisa otra vez: ' + b.avisos()); ok(b.corre(40).avisos() === 2, '16. y una sola vez');
+    b = dice(PROMETE[0]).corre(14); ok(otra(b, 30) === 2, '16. avisó, nadie contestó y Alma vuelve a prometer: también: ' + b.avisos());
+    b = dice(PROMETE[0], { en: { 4: x => x.contesta('r-1') } }).corre(6); ok(otra(b, 30) === 1, '16. contestaron la primera antes de avisar y Alma vuelve a prometer: la segunda avisa: ' + b.avisos());
+    b = dice(PROMETE[0], { en: { 4: x => x.contesta('r-1'), 12: x => x.contesta('r-1') } }).corre(6); ok(otra(b, 40) === 0, '16. y si contestan las dos, nada'); }
+  /* Lo urgente que todavía no salió por ningún canal no se aplaza por una promesa. */
+  { const c = caja({ aviso: 0, red: 1 }), ya = Date.now(), antes = { e: ya - 400000, f: ya - 300000, n: 2, q: 1, r: 1 }, pon = x => { c.S.props.CHICO_ESPERA = JSON.stringify({ e: { 'r-1': x } }); c.g.chicoPrometio_('r-1', ya, ya + 3 * 3600000); return JSON.parse(c.S.props.CHICO_ESPERA).e['r-1']; };
+    let x = pon(antes); ok(JSON.stringify(x) === JSON.stringify(antes) && c.g.chicoToca_(x, ya), '16. un aviso pendiente queda igual aunque Alma prometa algo con plazo de 3 h: ' + JSON.stringify(x));
+    x = pon({ e: ya - 400000, f: ya - 300000, n: 2 }); ok(x.f && x.n === 2 && x.q === 1 && !x.a, '16. y si no era de solo el equipo, únicamente suma eso'); }
   /* El ROJO que nadie contestó. */
   const rojo = quita => { const b = red(RARO, { ia: 'bien', quita }); b.g.contencion_ = () => CONT; b.g.clasificar_ = () => ({ nivel: 'ROJO', razon: 'x' }); b.corre(16); const n = b.S.correo.length + b.S.notif.length; b.corre(16); return b.S.correo.length + b.S.notif.length - n; };
-  ok(rojo() >= 1 && rojo([[CH, 'if (x && x.a && x.q) return true;', 'return false;']]) === 0, '16. tras el «sin atender» de un ROJO la espera sigue: antes se cerraba ahí');
+  ok(rojo() >= 1 && rojo([[CH, 'escribio = escribio || Date.now(); var x', 'return false; var x']]) === 0, '16. tras el «sin atender» de un ROJO la espera sigue: antes se cerraba ahí');
 }
 
 console.log(fallo ? 'Falla' : 'OK agente-chico (' + n + ' casos)');

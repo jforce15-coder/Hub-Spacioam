@@ -437,7 +437,7 @@ function chicoInocente_(textos) {
 
 /* CHICO_ESPERA: { e: { conversación: caso }, i: [avisos sueltos], g: último junto, b: último al respaldo }. Sin textos. Un caso (lo que vale 0 no se
    guarda): e cuándo escribió · f primer fallo · n intentos · s sin otro intento · t tomado · a avisos · u último aviso ·
-   w volvió a escribir · q solo cuenta la respuesta del equipo · r se reservó y no salió · v ya mirado ·
+   w volvió a escribir · l, o otra promesa mientras esperaba (chicoPrometioSobre_) · q solo cuenta la respuesta del equipo · r se reservó y no salió · v ya mirado ·
    b falta decirle al respaldo que sigue sin atender · h la espera es de una promesa (chicoPrometio_), no de algo que Alma no pudo leer · j el revisor la rechazó (chicoRetenido_). */
 function chicoEsperaLeer_() {
   var E = null; try { E = JSON.parse(PropertiesService.getScriptProperties().getProperty('CHICO_ESPERA') || 'null'); } catch (e) {}
@@ -489,6 +489,7 @@ function chicoBuzonLeer_(p, E) {
 }
 function chicoSumar_(E, conv, y) {
   var x = E.e[conv] || { e: y.e };
+  if (y.h && E.e[conv]) { chicoPrometioSobre_(E, conv, y); return; }
   if (y.a && !y.q) E.i.push(y.u);
   if (y.a) { E.e[conv] = { e: x.e, a: 1, u: y.u, q: y.q || x.q, h: y.h }; return; }   // salió un aviso por las reglas: queda para insistir
   if (x.h) x = { e: y.e, q: 1 };   // solo esperaba una promesa: lo que Alma no pudo leer es un caso nuevo y avisa ya, no a los 10 min del último aviso
@@ -505,12 +506,22 @@ function chicoSumar_(E, conv, y) {
 function chicoNoLeyo_(conv, escribio, o) { chicoPoner_(conv, Object.assign({ e: escribio || Date.now(), f: Date.now() }, o)); }
 function chicoAvisado_(conv, escribio, solo) { chicoPoner_(conv, { e: escribio || Date.now(), a: 1, u: Date.now(), q: solo ? 1 : 0 }); }
 /* Alma le dijo que el equipo lo atiende (promesas.js, promesaEspera_) o un aviso quedó sin respuesta: el siguiente sale a los
-   ESPERA_ROJO_SEG, o en hasta si es después, y solo lo calla una persona. Si ya había una espera así no la corre: cada mensaje la
-   alejaría. → true si quedó. Decisión 219 (docs/decisiones/219-lo-que-alma-dice-tiene-una-persona.md) */
+   ESPERA_ROJO_SEG, o en hasta si es después, y solo lo calla una persona. → true si va a avisar. Decisión 219 (docs/decisiones/219-lo-que-alma-dice-tiene-una-persona.md) */
 function chicoPrometio_(conv, escribio, hasta) {
   conv = String(conv || ''); if (!conv || !chicoOn_('red')) return false;
-  var x = chicoEsperaLeer_().e[conv]; if (x && x.a && x.q) return true;
-  chicoPoner_(conv, { e: (x && x.e) || escribio || Date.now(), a: 1, u: x && x.a ? x.u : Math.max(Date.now(), (hasta || 0) - chicoEsperaRojoMs_()), q: 1, h: 1 }); return true;
+  escribio = escribio || Date.now(); var x = chicoEsperaLeer_().e[conv]; if (x && !chicoAvisara_(x) && escribio <= x.e) return false;   // ese mismo mensaje ya se avisó
+  chicoPoner_(conv, { e: escribio, a: 1, u: Math.max(Date.now(), (hasta || 0) - chicoEsperaRojoMs_()), q: 1, h: 1 }); return true;
+}
+/* ¿Ese caso todavía va a avisar aunque el huésped no escriba más? p y no w: w se borra al cerrar un turno que Alma atendió. */
+function chicoAvisara_(x) { return !!x.f || x.a === 1 || !!x.y || (x.p || 0) > (x.u || 0); }
+/* Una promesa sobre un caso que ya existe. Lo que aún no ha salido no se toca: solo suma que nada más lo cierra una persona. Si
+   su aviso está por salir, no se corre (cada mensaje lo alejaría), pero se anota la promesa (l cuándo, o el mensaje): si a la
+   primera ya le contestaron, chicoMirar_ sigue con esta. Si ya avisó, es un caso nuevo. */
+function chicoPrometioSobre_(E, conv, y) {
+  var x = E.e[conv];
+  if (x.f) { x.q = 1; return; }
+  if (!chicoAvisara_(x)) { if (y.e > x.e) E.e[conv] = { e: y.e, a: 1, u: y.u, q: 1, h: 1 }; return; }
+  x.q = 1; x.l = Math.min(y.u, Date.now()); x.o = y.e;
 }
 function chicoPoner_(conv, y) {
   if (chicoEspera_(function (E) { chicoSumar_(E, conv, y); })) return;
@@ -539,7 +550,7 @@ function chicoToca_(x, ahora) {
   if (x.t && ahora - x.t < CHICO_TOMADO_MS_) return false;
   return chicoInsiste_(x, ahora) || (!!x.f && ((x.n || 0) >= 2 || (ahora - x.e >= CHICO_ESPERA_MS_ && (!!x.s || ahora - x.f >= CHICO_SEGUNDO_MS_))));
 }
-/* Qué hacer con un caso: { que: 'fuera' (contestado, inocente, apagado a mano o no es de un huésped) | 'guardar' (ya avisado y
+/* Qué hacer con un caso: { que: 'fuera' (contestado, inocente, apagado a mano o no es de un huésped) | 'otra' (sigue con la promesa siguiente) | 'guardar' (ya avisado y
    todavía no toca insistir) | 'avisar', d }. ver: solo saber si sigue sin respuesta (para el respaldo). */
 function chicoMirar_(conv, x, ver) {
   var fuera = { que: 'fuera' }, h = chicoAtiende_(conv); if (!h || autoConv_(conv).estado === 'off') return fuera;
@@ -557,6 +568,7 @@ function chicoMirar_(conv, x, ver) {
     else if (tp.pendiente) { msgs = tp.turno.filter(function (m) { return ms(m) >= Math.max(desde, otro ? contesto : 0); }); if (!msgs.length) msgs = tp.turno; }
     else if (hilo.some(function (m) { return m.tipo !== 'guest' && ms(m) > x.e; })) return fuera;
   }
+  if (!ver && otro && !x.f && x.l > contesto) return { que: 'otra' };   // le contestaron la primera promesa y Alma hizo otra después
   if (otro && !x.f) return fuera;
   if (!ver && x.a && !otro && !chicoInsiste_(x, Date.now())) return { que: 'guardar' };
   if (!msgs) msgs = chicoDeLaCola_(conv, x.e);   // el hilo no se pudo leer o todavía no trae su mensaje
@@ -639,12 +651,12 @@ function chicoPasada_(vistos) {
   if (!chicoTocan_(chicoEsperaLeer_(), Date.now()).length) return;
   var mios = {}, inicio = Date.now();
   if (!chicoEspera_(function (E, ahora) { chicoTocan_(E, ahora).forEach(function (k) { E.e[k].t = ahora; mios[k] = Object.assign({}, E.e[k]); }); })) return;
-  var fuera = [], guardar = [], luego = [], lista = [];
+  var fuera = [], guardar = [], luego = [], lista = [], otras = [];
   /* Primero lo urgente, luego quien todavía no tiene ningún aviso, luego las insistencias. */
   var orden = function (x) { return x.q ? 0 : x.a ? 2 : 1; }, n = 0;
   Object.keys(mios).sort(function (a, b) { return orden(mios[a]) - orden(mios[b]) || mios[a].e - mios[b].e; }).forEach(function (k) {
     if (Date.now() - inicio > 150000 || n >= CHICO_SUELTOS_ + CHICO_JUNTOS_N_) return luego.push(k);   // Hospitable lento o no caben más: el resto, en la próxima
-    try { var m = chicoMirar_(k, mios[k]); if (m.que === 'avisar') { m.d.j = !!mios[k].j && !m.d.van; lista.push(m.d); if (!m.d.solo) n++; } else (m.que === 'fuera' ? fuera : guardar).push(k); } catch (e) { console.error('chicoMirar_: ' + e); luego.push(k); }
+    try { var m = chicoMirar_(k, mios[k]); if (m.que === 'avisar') { m.d.j = !!mios[k].j && !m.d.van; lista.push(m.d); if (!m.d.solo) n++; } else (m.que === 'fuera' ? fuera : m.que === 'otra' ? otras : guardar).push(k); } catch (e) { console.error('chicoMirar_: ' + e); luego.push(k); }
   });
   /* Seguridad y acceso salen siempre solos y ya; el tope es para lo demás. */
   var sueltos = [], juntos = [], ya = lista.filter(function (d) { return d.solo; }), resto = lista.filter(function (d) { return ya.indexOf(d) < 0; });
@@ -655,6 +667,7 @@ function chicoPasada_(vistos) {
     tarde.forEach(function (d) { luego.push(d.conv); }); juntos = juntos.filter(function (d) { return tarde.indexOf(d) < 0; });
     sueltos.forEach(function () { E.i.push(ahora); }); if (juntos.length) E.g = ahora;
     fuera.forEach(function (k) { delete E.e[k]; }); luego.forEach(function (k) { if (E.e[k]) E.e[k].t = 0; });
+    otras.forEach(function (k) { var x = E.e[k]; if (x && x.f) x.t = 0; else if (x) E.e[k] = { e: x.o, a: 1, u: x.l, q: 1, h: 1 }; });
     guardar.forEach(function (k) { var x = E.e[k]; if (x) { x.t = x.f = x.n = x.s = x.j = 0; x.v = ahora; } });
     ya.concat(sueltos, juntos).forEach(function (d) { E.e[d.conv] = { e: d.e, a: d.van + 1, u: ahora, q: d.solo, b: d.van && !d.solo ? 1 : 0, m: (E.e[d.conv] || {}).m || '', h: d.van ? (E.e[d.conv] || {}).h : 0 }; });
   }, 20000);

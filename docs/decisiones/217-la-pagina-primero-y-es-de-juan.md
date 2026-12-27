@@ -26,6 +26,8 @@ se volvía a entregar a los 90 s, y lo que esperaba en la cola salía en cuanto 
   abre igual y el plan corre en paralelo.
 - **La pestaña es de Juan** mientras le toca, se le pregunta algo o la tiene en la mano (`sesDeJuan_`): no le llegan pasos, ni reencolo, ni
   vencimiento, ni la Base. Cada toque suyo renueva sus 8 min.
+- **El pedido se queda donde Juan entró** (27-dic-2026). Su sesión vive en ese aparato: una parte nueva del pedido sale ahí mientras lata, aunque
+  el otro esté más libre (`sesCuenta_`). Y el «listo» del chat o la voz solo vale si Juan lo dice en ese mensaje.
 - **Al soltar o vencer, solo se mira.** Lo que el agente pidió antes del último toque de Juan sale como «leer» (`sesSoloMira_`), nunca como
   «abrir». Las esperas se cuentan desde que la suelta.
 - **Soltar fuera de la entrada es su «Listo».** Si suelta y sigue en ella (pide el código, otra clave), se le sigue esperando. La tarjeta, un pago, un permiso o su llave esperan siempre su «Listo».

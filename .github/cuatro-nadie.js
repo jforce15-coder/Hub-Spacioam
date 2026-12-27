@@ -73,5 +73,8 @@ const DICE = /Abre Alma en tu iPhone o iPad/;
 { const c = caja(); arma(c); c.x.cupo = false; for (let i = 0; i < 4; i++) pasa(c, 9 * MIN);
   ok(c.x.avisos.length === 1 && c.x.avisos[0].tipo === 'cuatro_pausa' && /En pausa/.test(pild(c)), '5 · la pausa por el límite de Google se ve y se avisa una vez'); ok(nav(c).estado === 'trabajando' && !nav(c).reintento, '5 · y en pausa nadie se da por trabado');
   c.x.cupo = true; pasa(c, MIN); ok(!/En pausa/.test(pild(c)), '5 · al bajar, la pausa se quita sola'); }
+{ const c = caja(); arma(c); safari(c); pasa(c, 2 * MIN); c.x.tarea = 'en_curso'; c.x.t += 20000; late(c); ok(c.x.cancel === 0 && nav(c).estado === 'durmiendo' && !DICE.test(pild(c)), '3 · el Safari la tomó y Juan abre Alma antes de la siguiente revisión: no se cancela');
+  c.x.tarea = 'hecha'; pasa(c, MIN); ok(c.x.turnos === 1 && nav(c).estado !== 'durmiendo', '3 · y al terminar, llega su resultado'); }
+{ const c = caja(); arma(c); safari(c); pasa(c, 2 * MIN); c.x.tarea = 'hecha'; c.x.t += 20000; late(c); ok(c.x.cancel === 0 && nav(c).estado === 'durmiendo', '3 · si ya había terminado, abrir Alma no pierde su resultado'); }
 if (!fallo) console.log('Los 4 dicen por qué esperan: todo bien.');
 process.exit(fallo);

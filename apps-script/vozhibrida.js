@@ -262,7 +262,7 @@ function vhGuardar_(f) {
   var sh = vhHoja_(), ya = vhFilas_().filter(function (x) { return x.dia === f.dia && x.modelo === f.modelo && x.canal === f.canal; })[0];
   f.actualizado = new Date().toISOString();
   var fila = VH_CAB_.map(function (k) { return k === 'dia' ? "'" + f.dia : (f[k] == null ? '' : f[k]); });
-  if (ya) sh.getRange(ya._fila, 1, 1, VH_CAB_.length).setValues([fila]); else sh.appendRow(fila);
+  if (ya) sh.getRange(ya._fila, 1, 1, VH_CAB_.length).setValues(celdaSegura_([fila], true)); else sh.appendRow(celdaSegura_(fila));
 }
 /* Mide el agente de un día y lo guarda (app y teléfono). */
 function vhCerrarAgente_(dia) {

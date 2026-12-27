@@ -66,7 +66,7 @@ function caja(o) {
     chatPrincipal_: () => ({ email: 'juan@prueba', principal: true }),
     pendAvisar_: (adm, texto, op) => { tarjetas.push({ texto, op }); return true; }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'promesas.js'), 'utf8'), ctx, { filename: 'promesas.js' });
   vm.runInContext(fs.readFileSync(path.join(DIR, 'rutinahora.js'), 'utf8'), ctx, { filename: 'rutinahora.js' });
   const fila = p => {

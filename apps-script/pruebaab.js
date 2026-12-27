@@ -419,7 +419,7 @@ function pabPar_(e, opc) {
       juez_correcto: n.correcto || '', juez_completo: n.completo || '', juez_claro: n.claro || '', juez_listo: n.listo || '', juez_total: total,
       corregir: juez.ok ? (n.corregir ? 'sí' : 'no') : '', resultado: !juez.ok ? '' : juez.mejor === 'empate' ? 'empate' : juez.mejor === r.camino ? 'ganó' : 'perdió',
       leyo_skill: r.camino !== 'A' ? (r.leyo_skill ? 'sí' : 'no') : '', uso_script: r.camino !== 'A' ? (r.uso_script ? 'sí' : 'no') : '', salida: String(r.salida || '').slice(0, 1500) };
-    sh.appendRow(PAB_CAB_.map(function (k) { return fila[k]; }));
+    sh.appendRow(celdaSegura_(PAB_CAB_.map(function (k) { return fila[k]; })));
   });
   return { ok: true, tarea: t.id, caso: caso.id, costo_usd: Math.round(costo * 1e5) / 1e5, mejor: juez.mejor, porque: juez.porque,
     A: pabCorto_(ra), B: otro === 'B' ? pabCorto_(rb) : undefined, C: otro === 'C' ? pabCorto_(rb) : undefined };
@@ -517,7 +517,7 @@ function pabComparativo_(escribir) {
     rows.push(['Gasto US$ ' + out.gasto_usd + ' de ' + PAB_TOPE_USD_ + ' · ' + out.pares + ' pares · ' + (out.terminado ? 'cerrada ' + out.terminado : 'sigue corriendo')].concat(cab.slice(1).map(function () { return ''; })));
     var sh = hojaCrear_(PAB_HOJA_COMP_, cab);
     sh.clearContents();
-    sh.getRange(1, 1, rows.length, cab.length).setValues(rows);
+    sh.getRange(1, 1, rows.length, cab.length).setValues(celdaSegura_(rows, true));
   }
   return out;
 }

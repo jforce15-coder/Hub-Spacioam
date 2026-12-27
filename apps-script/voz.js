@@ -330,7 +330,7 @@ function vozPostCall_(body) {
     filas.push(m.role === 'agent' ? [ts, tel, 'ALMA voz', 'out', txt, convEL + '#' + (i + 1), convHilo, 'llamada', 'alma', '']
                                   : [ts, tel, pre.huesped || '', 'in', txt, convEL + '#' + (i + 1), convHilo, 'llamada', '', '']);
   });
-  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(filas);
+  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(celdaSegura_(filas));
   /* Si la llamada cumplía un encargo, el resumen le llega a quien lo pidió. */
   try { encargoCerrarConLlamada_(tel, d, resumen); } catch (x) { console.error('encargo voz: ' + x); }
   /* Con un socio: si Alma retomó el detalle y lo personal que él contó van a su ficha (fichasocio.js, #522). */
@@ -1610,7 +1610,7 @@ function vozUnirPruebas_() {
   if (n >= 2) {
     var v = sh.getRange(2, 1, n - 1, 7).getValues();
     v.forEach(function (r, i) { if (/^llamada:/.test(String(r[6]))) { r[1] = tel; r[6] = 'wa:' + tel; movidas++; } });
-    if (movidas) sh.getRange(2, 1, n - 1, 7).setValues(v);
+    if (movidas) sh.getRange(2, 1, n - 1, 7).setValues(celdaSegura_(v, true));
   }
   var shI = hojaInbox_(), nI = shI.getLastRow(), borradas = 0;
   if (nI >= 2) {
@@ -2011,7 +2011,7 @@ function opLlamadaGuardar_(adm, d, t0, dur, canal, motivo, resumen) {
   });
   filas.push([new Date(t0 + dur * 1000).toISOString(), adm.email, adm.nombre, 'alma', 'llamada', tx('📞 Llamada por ' + canal + ' · ' + mmss + (titulo ? ' · ' + titulo : '') + (resumen ? '\n' + resumen : '')),
     JSON.stringify([{ tipo: 'llamada', resumen: titulo || 'Llamada', tema: titulo ? titulo.charAt(0).toLowerCase() + titulo.slice(1) : '' }]), id(0), clas.esfera, clas.esfera ? clas.subcategoria : '']);
-  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(filas);
+  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(celdaSegura_(filas));
   try { SpreadsheetApp.flush(); if (typeof jornadaResumir_ === 'function' && jornadaOn_()) { JORNADA_MEMO_ = {}; jornadaResumir_(adm); } else contextoReciente_(adm, true); } catch (e) {}   // el resumen vivo del día (a lo mucho 1 vez por hora, jornada.js)
 }
 

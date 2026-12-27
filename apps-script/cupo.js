@@ -343,12 +343,12 @@ function cupoVolcar_() {
     }
     if (filasF.length) {   // el detalle por función, en su propia hoja: no suma al total (ese sale de los canales)
       var shF = hojaCrear_(CUPO_FUNC_HOJA_, CUPO_FUNC_CAB_);
-      shF.getRange(shF.getLastRow() + 1, 1, filasF.length, CUPO_FUNC_CAB_.length).setValues(filasF);
+      shF.getRange(shF.getLastRow() + 1, 1, filasF.length, CUPO_FUNC_CAB_.length).setValues(celdaSegura_(filasF));
       if (shF.getLastRow() > 30000) shF.deleteRows(2, 6000);
     }
     if (!filas.length) return 0;
     var sh = hojaCrear_(CUPO_HOJA_, CUPO_CAB_);
-    sh.getRange(sh.getLastRow() + 1, 1, filas.length, CUPO_CAB_.length).setValues(filas);
+    sh.getRange(sh.getLastRow() + 1, 1, filas.length, CUPO_CAB_.length).setValues(celdaSegura_(filas));
     if (sh.getLastRow() > 9000) sh.deleteRows(2, 2000);   // ~40 días bastan
     return filas.length;
   } catch (e) { console.warn('cupoVolcar_: ' + e); return 0; }

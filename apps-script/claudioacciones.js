@@ -120,7 +120,7 @@ function claudioAccCrear_(adm, lista, o) {
       if (igual) { creadas.push(igual.id); return; }
       if (a.espera) a.datos.espera = true;
       var id = 'ca' + (ahora + i).toString(36) + Math.floor(Math.random() * 1296).toString(36);
-      sh.appendRow([id, adm.email, ahora + i, a.tipo, a.titulo, a.detalle, JSON.stringify(a.datos), 'pendiente', '', '', micro, conv, String(o.origen || '').slice(0, 30)]);
+      sh.appendRow(celdaSegura_([id, adm.email, ahora + i, a.tipo, a.titulo, a.detalle, JSON.stringify(a.datos), 'pendiente', '', '', micro, conv, String(o.origen || '').slice(0, 30)]));
       creadas.push(id);
     });
   } finally { soltar(); }
@@ -176,7 +176,7 @@ function claudioAccHecho_(adm, id, eleccion, quitar) {
   if (!x || x.email !== String(adm.email || '').toLowerCase()) return { ok: false, error: 'Ya no encuentro esa acción.' };
   if (x.estado !== 'pendiente') return { ok: true, ya: true, accion: claudioAccVista_(x) };
   var d = x.datos || {}, out = { ok: true };
-  if (quitar) { sh.getRange(x.fila, 8, 1, 2).setValues([['quitada', Date.now()]]); return { ok: true, quitada: true }; }
+  if (quitar) { sh.getRange(x.fila, 8, 1, 2).setValues(celdaSegura_([['quitada', Date.now()]])); return { ok: true, quitada: true }; }
   if (x.tipo === 'elegir_opcion') {
     var op = (d.opciones || []).filter(function (o) { return o.t === eleccion; })[0];
     if (!op) return { ok: false, error: 'Elige una de las opciones.' };
@@ -190,7 +190,7 @@ function claudioAccHecho_(adm, id, eleccion, quitar) {
     if (!u || !u.ok || !(u.unidos || []).length) return { ok: false, error: (u && (u.error || u.nota)) || 'No se pudo unir.' };
     out.unidos = u.unidos.length;
   }
-  sh.getRange(x.fila, 8, 1, 3).setValues([['hecho', Date.now(), eleccion]]);
+  sh.getRange(x.fila, 8, 1, 3).setValues(celdaSegura_([['hecho', Date.now(), eleccion]]));
   x.estado = 'hecho'; x.hecho = Date.now(); x.eleccion = eleccion;
   /* Claudio se entera: en la llamada (la página se lo dice a la voz con «aviso») y, si un pedido espera esto, sigue. */
   out.aviso = 'Juan ya hizo en pantalla la acción «' + x.titulo + '»' + (eleccion ? ' y eligió «' + eleccion + '»' : '') + (out.unidos ? ' (quedó unido)' : '') + '. No se la vuelvas a pedir; sigue con lo que viene.';

@@ -93,7 +93,7 @@ function correoPuente_(b) {
   if (n >= 2) sh.getRange(Math.max(2, n - 3000), 1, Math.min(n - 1, 3001), 1).getValues().forEach(function (v) { ya[String(v[0])] = 1; });
   var nuevos = (b.correos || []).slice(0, 60).filter(function (m) { return m && m.id && !ya[c.cuenta + '|' + m.id]; });
   var filas = correoClasificar_(c, nuevos).map(function (o) { return CORREOS_CAB_.map(function (k) { return o[k] != null ? o[k] : ''; }); });
-  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, CORREOS_CAB_.length).setValues(filas);
+  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, CORREOS_CAB_.length).setValues(celdaSegura_(filas));
   /* el puente trajo hilos completos que Alma tiene que responder */
   var deHilos = [];
   (b.hilos || []).slice(0, 5).forEach(function (h) { try { deHilos = deHilos.concat(correoRedactar_(c, h)); } catch (e) { console.error('correo redactar: ' + e); } });

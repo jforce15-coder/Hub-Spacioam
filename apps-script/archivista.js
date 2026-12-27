@@ -114,7 +114,7 @@ var ARCHIVISTA_ORDENES_ = ['alfabetico', 'creacion', 'modificacion'], ARCHIVISTA
 function archivistaHoja_() {
   var sh = hojaCrear_('ALMA_ARCHIVO_REGLAS', ARCHIVISTA_REGLAS_CAB_), n = sh.getLastRow();
   var ya = n >= 2 ? sh.getRange(2, 1, n - 1, 1).getValues().map(function (v) { return String(v[0]); }) : [];
-  ARCHIVISTA_REGLAS_SEMILLA_.forEach(function (r) { if (ya.indexOf(r[0]) < 0) sh.appendRow(r); });
+  ARCHIVISTA_REGLAS_SEMILLA_.forEach(function (r) { if (ya.indexOf(r[0]) < 0) sh.appendRow(celdaSegura_(r)); });
   return sh;
 }
 function archivistaReglas_() {
@@ -158,7 +158,7 @@ function archivistaCambiarReglas_(pedido) {
     if (ARCHIVISTA_ORDENES_.indexOf(c.orden) >= 0) r.orden = c.orden;
     if (ARCHIVISTA_GUARDADOS_.indexOf(c.guardado) >= 0) r.guardado = c.guardado;
     if (Number(c.dias) > 0) r.dias = Math.round(Number(c.dias));
-    sh.getRange(r.fila, 3, 1, 3).setValues([[r.orden, r.guardado, r.guardado === 'temporal' || r.guardado === 'segun_tipo' ? r.dias : '']]);
+    sh.getRange(r.fila, 3, 1, 3).setValues(celdaSegura_([[r.orden, r.guardado, r.guardado === 'temporal' || r.guardado === 'segun_tipo' ? r.dias : '']]));
     hechos.push(r.que_es.split(':')[0] + ': orden ' + r.orden + ', ' + r.guardado + (r.guardado === 'temporal' || r.guardado === 'segun_tipo' ? ' ' + r.dias + ' días' : ''));
   });
   return hechos;

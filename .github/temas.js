@@ -84,7 +84,7 @@ function caja(o) {
     cupoAhorro_: () => props.CUPO_AHORRO !== '0'
   };
   vm.createContext(ctx);
-  vm.runInContext(['s_', 'celdaTexto_', 'normTel_', 'telsEnTexto_', 'waEnviar_', 'hojaWA_'].map(n => sacar(COD, n)).join('\n') +
+  vm.runInContext(['s_', 'celdaTexto_', 'celdaSegura_', 'normTel_', 'telsEnTexto_', 'waEnviar_', 'hojaWA_'].map(n => sacar(COD, n)).join('\n') +
     '\nvar fin8_ = x => String(x || "").replace(/\\D/g, "").slice(-8);\n' + /const WA_CAB_ = [^\n]*/.exec(COD)[0].replace('const', 'var') + '\nvar WA_OK_ = false;\n' +
     sacar(leer('contacto.js'), 'esAcuseCorto_') + sacar(leer('pendientes.js'), 'tituloCorto_'), ctx, { filename: 'extractos' });
   ['sociosmi.js', 'rapido.js', 'solicitudtipo.js', 'paraalma.js', 'orbita.js', 'episnap.js', 'temas.js', 'socioresponde.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));

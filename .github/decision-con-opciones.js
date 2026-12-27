@@ -91,7 +91,7 @@ ok(/\["desarrollo", "Desarrollo"\], \["operativas", "Operativas"\], \["administr
   e.falla = true; try { toca(ARM[0], true); } catch (x) {} ok(e.ENVIO_ARMADA_TURNO_ === false, '6 · la marca se apaga aunque el turno se caiga'); }
 
 /* 7. pendCrear_ de verdad: lo que el modelo no ve como decisión no se borra en una hora; la red de salidas no depende de él */
-{ const filas = [], p = Object.assign(vm.createContext({ console: { log() {}, error() {} }, decisionOrigen_: () => ({ ctx: null, marca: { sin_decision: 1 } }), tituloCorto_: t => t, temaCrear_: () => ({ id: 't' }), candadoTomar_: () => () => {}, pcSucio_() {}, hojaPend_: () => ({ appendRow: r => filas.push(r) }), PEND_CAB_: ['tipo', 'contexto'], PEND_VENCE_H_: { atencion: 720 }, PEND_HORA_: 3600000 }));
+{ const filas = [], p = Object.assign(vm.createContext({ console: { log() {}, error() {} }, decisionOrigen_: () => ({ ctx: null, marca: { sin_decision: 1 } }), tituloCorto_: t => t, temaCrear_: () => ({ id: 't' }), candadoTomar_: () => () => {}, pcSucio_() {}, celdaSegura_: x => x, hojaPend_: () => ({ appendRow: r => filas.push(r) }), PEND_CAB_: ['tipo', 'contexto'], PEND_VENCE_H_: { atencion: 720 }, PEND_HORA_: 3600000 }));
   vm.runInContext([fn(PEN, 'pendCrear_'), fn(PEN, 'pendVivo_')].join('\n'), p);
   const f = p.pendCrear_({ email: 'juan@x.test' }, { tipo: 'atencion', titulo: 'Tres llamadas sin contestar', resumen: 'x' }, { origen: 'cerebro' });
   ok(filas[0].join() === 'atencion,{"sin_decision":1}' && p.pendVivo_(f, f.ts + 5 * 3600000), '7 · si el modelo dice que no hay nada que decidir, la tarjeta sigue viva a las 5 horas', 'pendCrear_ no cambia c.tipo');

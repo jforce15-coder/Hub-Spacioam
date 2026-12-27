@@ -334,10 +334,10 @@ function promdTarjetaCambiar_(x, cambios, detalle) {
     if (tj.envio.propuesta) c1.no = 'Alma no la manda sola: espera tu sí.';
     if (!tj.envio.solo_dato && /^Alma ya le contestó/.test(String(c0.problema || ''))) c1.problema = 'Ya está el dato que faltaba: falta mandarle la respuesta.';
     var n = c0.pasaba ? decisionContexto_(c1) : null;
-    if (n) { x.contexto = JSON.stringify(n); sh.getRange(x.fila, PEND_CAB_.indexOf('contexto') + 1).setValue(x.contexto); }
+    if (n) { x.contexto = JSON.stringify(n); sh.getRange(x.fila, PEND_CAB_.indexOf('contexto') + 1).setValue(celdaSegura_(x.contexto)); }
     else console.error('promdTarjetaCambiar_: el contexto no quedó completo; sigue el de antes · ' + x.id);
   }
-  if (detalle) { x.detalle = String(detalle).slice(0, 4000); sh.getRange(x.fila, PEND_CAB_.indexOf('detalle') + 1).setValue(x.detalle); }
+  if (detalle) { x.detalle = String(detalle).slice(0, 4000); sh.getRange(x.fila, PEND_CAB_.indexOf('detalle') + 1).setValue(celdaSegura_(x.detalle)); }
   try { pcSucio_(); } catch (e) {}
 }
 

@@ -143,7 +143,7 @@ function promCerrar_(sh, f, estado, motivo, evidencia, quien) {
   if (cierra) { f.cerrada_por = String(quien || 'Alma (repaso)').slice(0, 80); f.cerrada_ts = ts; }
   sh.getRange(f.fila, PROM_CAB_.indexOf('estado') + 1).setValue(estado);
   var i0 = PROM_CAB_.indexOf('cerrada_por'), filaV = [f.cerrada_por || '', f.cerrada_ts || '', f.tipo, f.motivo, f.evidencia, f.revisada];
-  sh.getRange(f.fila, i0 + 1, 1, filaV.length).setValues([filaV]);   // de cerrada_por a revisada (dueno y escalada van aparte)
+  sh.getRange(f.fila, i0 + 1, 1, filaV.length).setValues(celdaSegura_([filaV], true));   // de cerrada_por a revisada (dueno y escalada van aparte)
 }
 /* La bandeja (ALMA_INBOX) muestra la última promesa viva de la conversación o, si no queda ninguna, cómo cerró. */
 function promInboxSync_(convId, filas) {
@@ -239,7 +239,7 @@ function promesaRegistrar_(c, texto, origen, pYa) {
     var vence = new Date(ahora + plazoMin * 60000).toISOString(), id = 'pr' + ahora + Math.floor(Math.random() * 1000);
     var nueva = { id: id, creada: new Date(ahora).toISOString(), conv_id: convId, huesped: c.huesped || '', propiedad: c.propiedad || '', canal: p.canal, que: p.que, vence: vence,
       estado: 'abierta', origen: origen || 'texto', texto: String(texto).slice(0, 1500), avisos: 1, tipo: tipo, dueno: dueno };
-    d.sh.appendRow(PROM_CAB_.map(function (k) { return nueva[k] === undefined ? '' : nueva[k]; }));
+    d.sh.appendRow(celdaSegura_(PROM_CAB_.map(function (k) { return nueva[k] === undefined ? '' : nueva[k]; })));
     try { inboxUpsert_(convId, { promesa: p.que, promesa_vence: vence, promesa_id: id, promesa_estado: 'abierta' }); } catch (e) {}
     try { decisionCrear_(Object.assign({}, c, { resId: convId }), 'promesa', p.que); } catch (e) { console.error('decisionCrear_ promesa: ' + e); }   // opciones A/B/C para el equipo (decisiones.js)
     /* Sin aviso al crearla: si vence sin respuesta, sube sola a Juan como urgencia con una respuesta propuesta (promesadueno.js). */

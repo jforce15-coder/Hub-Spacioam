@@ -28,7 +28,7 @@ function waEnviarDocumento_(numero, blob, leyenda) {
     headers: { Authorization: 'Bearer ' + W.token },
     payload: JSON.stringify({ messaging_product: 'whatsapp', to: wa, type: 'document', document: { id: mid, filename: blob.getName(), caption: String(leyenda || '').slice(0, 1000) } }) });
   var ok = r.getResponseCode() < 300;
-  try { hojaWA_().appendRow([new Date().toISOString(), wa, 'ALMA', 'out', 'Archivo · ' + blob.getName() + (ok ? '' : ' · NO SE ENVIÓ'), '', 'wa:' + wa, 'document', 'alma', '']); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([new Date().toISOString(), wa, 'ALMA', 'out', 'Archivo · ' + blob.getName() + (ok ? '' : ' · NO SE ENVIÓ'), '', 'wa:' + wa, 'document', 'alma', ''])); } catch (e) {}
   return ok ? { ok: true } : { ok: false, error: r.getContentText().slice(0, 200) };
 }
 

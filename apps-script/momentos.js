@@ -184,7 +184,7 @@ function momFilasGuardar_(filas, ahora) {
     .map(function (f) { return [f.persona, JSON.stringify(f.convs || []).slice(0, 2000), f.firma, celdaTexto_(f.momento), f.necesita ? 'true' : 'false', f.urgencia, f.ts, celdaTexto_(f.resumen || '')]; });
   if (sh.getRange(1, MOM_CAB_.length).getValue() !== 'resumen') sh.getRange(1, MOM_CAB_.length).setValue('resumen');   // la hoja de antes no tenía la columna
   var n = sh.getLastRow(); if (n >= 2) sh.getRange(2, 1, n - 1, MOM_CAB_.length).clearContent();
-  if (v.length) sh.getRange(2, 1, v.length, MOM_CAB_.length).setValues(v);
+  if (v.length) sh.getRange(2, 1, v.length, MOM_CAB_.length).setValues(celdaSegura_(v, true));
   try { CacheService.getScriptCache().remove(MOM_CACHE_); } catch (e) {}
 }
 /* Lo guardado, con caché de 5 min (la bandeja lo lee en cada apertura). */

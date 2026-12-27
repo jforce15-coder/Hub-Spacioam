@@ -68,7 +68,7 @@ function caja() {
     DriveApp: { createFolder: x => carpeta(x), getFolderById: id => { if (!carpetas[id]) throw new Error('no existe'); return carpetas[id]; } },
     KP_PROP_: 'KINDLE_PANTALLAS', KT_MENU_: [['inicio', 'Inicio'], ['spacio', 'Spacio'], ['ajustes', 'Ajustes']],
     kpHuella_: s => crypto.createHash('sha256').update(String(s)).digest('hex'),
-    kpPantallas_: () => JSON.parse(props.KINDLE_PANTALLAS || '[]'), kpGuardar_: (k, v) => { props[k] = JSON.stringify(v); },
+    celdaSegura_: x => x, kpPantallas_: () => JSON.parse(props.KINDLE_PANTALLAS || '[]'), kpGuardar_: (k, v) => { props[k] = JSON.stringify(v); },
     kdlPrincipal_: () => ({ email: 'juan@prueba.test' }), kdlMusicaDeJuan_: () => true,
     uf_: () => ({ getResponseCode: () => 404, getContentText: () => '' }),
     llamadas: [], respuesta: '', claude_: (modelo, max, system, user) => { c.llamadas.push({ system, user }); return typeof c.respuesta === 'function' ? c.respuesta(user) : c.respuesta; }

@@ -340,7 +340,7 @@ function cerFuenteAgregar_(o) {
   if (cerPareceIdentidad_(nombre)) return { ok: false, error: '«' + nombre + '» parece una carpeta de contratos o documentos de identidad: no entra al cerebro.' };
   var sh = cerHojaFuentes_(), ya = cerFuentesFilas_().filter(function (f) { return f.id_carpeta === id; })[0];
   var fila = ['drive', id, nombre, area, aud, 'sí'];
-  if (ya) sh.getRange(ya.fila, 1, 1, fila.length).setValues([fila]); else sh.appendRow(fila);
+  if (ya) sh.getRange(ya.fila, 1, 1, fila.length).setValues(celdaSegura_([fila], true)); else sh.appendRow(celdaSegura_(fila));
   try { CacheService.getScriptCache().remove('cer_drv_' + id); } catch (e) {}
   return { ok: true, nombre: nombre, id: id };
 }

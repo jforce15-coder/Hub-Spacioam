@@ -44,7 +44,7 @@ function bparFilas_() {
 function bparBuscar_(id) { return bparFilas_().filter(function (x) { return x.id === String(id || ''); })[0] || null; }
 function bparGuardar_(x, cambios) {
   Object.keys(cambios).forEach(function (k) { x[k] = cambios[k]; });
-  hojaCrear_('ALMA_BUSQUEDAS', BPAR_CAB_).getRange(x.fila, 1, 1, BPAR_CAB_.length).setValues([BPAR_CAB_.map(function (k) { return celdaTexto_(String(x[k] == null ? '' : x[k])); })]);
+  hojaCrear_('ALMA_BUSQUEDAS', BPAR_CAB_).getRange(x.fila, 1, 1, BPAR_CAB_.length).setValues(celdaSegura_([BPAR_CAB_.map(function (k) { return celdaTexto_(String(x[k] == null ? '' : x[k])); })]));
 }
 /* Pasar de un estado a otro una sola vez, aunque lleguen dos a la vez. → la fila, null (ya no estaba ahí) u 'ocupado'. */
 function bparPasar_(id, de, cambios) {

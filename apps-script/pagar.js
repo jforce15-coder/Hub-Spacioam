@@ -211,7 +211,7 @@ function pagarConfirmar_(b) {
     var sh = pagarHoja_(), col = PAGAR_CAB_.indexOf('sesion') + 1, n = sh.getLastRow(), visto = false;
     if (n > 1) visto = sh.getRange(2, col, n - 1, 1).getValues().some(function (f) { return String(f[0]) === id; });
     if (!visto) {
-      sh.appendRow([new Date(), 'tarjeta', concepto, centavos / 100, moneda, 'pagado', id, meta.enlace === 'firmado' ? 'firmado' : 'abierto', '', '']);
+      sh.appendRow(celdaSegura_([new Date(), 'tarjeta', concepto, centavos / 100, moneda, 'pagado', id, meta.enlace === 'firmado' ? 'firmado' : 'abierto', '', '']));
       var bonito = pagarMontoBonito_(centavos, moneda);
       pagarAvisar_('Pago con tarjeta recibido (Stripe): ' + bonito + '\nConcepto: ' + concepto + '\nQuedó anotado en la hoja ' + PAGAR_TAB_ + '.', {
         tipo: 'aviso', titulo: 'Pago con tarjeta recibido', resumen: bonito + ' · ' + concepto, aviso: 'Entró un pago con tarjeta de ' + bonito + ' por ' + concepto + '.' });
@@ -240,7 +240,7 @@ function pagarComprobante_(b) {
   var quien = pagarTexto_(b.quien, 80), fecha = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH.mm'), bonito = pagarMontoBonito_(c.centavos, c.moneda);
   var arch = pagarCarpeta_().createFile(Utilities.newBlob(bytes, tipo, fecha + ' · ' + c.concepto.slice(0, 60) + ' · ' + bonito + ext));
   var url = arch.getUrl();
-  pagarHoja_().appendRow([new Date(), 'transferencia', c.concepto, c.centavos / 100, c.moneda, 'comprobante', '', c.fijo ? 'firmado' : 'abierto', quien, url]);
+  pagarHoja_().appendRow(celdaSegura_([new Date(), 'transferencia', c.concepto, c.centavos / 100, c.moneda, 'comprobante', '', c.fijo ? 'firmado' : 'abierto', quien, url]));
   pagarAvisar_('Comprobante de transferencia recibido: ' + bonito + (quien ? ' de ' + quien : '') + '\nConcepto: ' + c.concepto + '\nRevisa en el banco que el depósito entró.\n\nComprobante: ' + url, {
     tipo: 'atencion', titulo: 'Comprobante de transferencia', resumen: bonito + ' · ' + c.concepto + ' · revisa el banco',
     aviso: 'Te mandaron un comprobante de transferencia de ' + bonito + ' por ' + c.concepto + '. Revisa en el banco que entró.', acciones: [{ texto: 'Ver comprobante', url: url }] });

@@ -107,7 +107,7 @@ function bibliotecaSubir_(ses, b) {
   var textoId = texto ? (ft ? ft.getId() : f.getId()) : '';
   var micro = String(b.pedido || '').trim();
   var pedido = micro ? biblioPedidos_().filter(function (p) { return p.micro === micro; })[0] : null;
-  biblioHoja_().appendRow([id, new Date().toISOString(), nombre, tipo, paraQue, archivo, mime, f.getId(), textoId, texto.length, String(adm.email || ''), 'activo', pedido ? micro : '']);
+  biblioHoja_().appendRow(celdaSegura_([id, new Date().toISOString(), nombre, tipo, paraQue, archivo, mime, f.getId(), textoId, texto.length, String(adm.email || ''), 'activo', pedido ? micro : '']));
   var out = { ok: true, documento: biblioPublico_({ id: id, fecha: new Date().toISOString(), nombre: nombre, tipo: tipo, para_que: paraQue, archivo: archivo, caracteres: texto.length, texto_id: textoId }) };
   /* Lo pidió Claudio: sale solo como ajuste de su microproyecto, con el id, y el pedido deja de esperar. */
   if (pedido) {

@@ -88,7 +88,7 @@ function recibosVolcar_() {
     if (!filas.length) return 0;
     var sh = hojaCrear_(RECIBOS_HOJA_, RECIBOS_CAB_);
     try { if (sh.getLastRow() >= 1 && !sh.getRange(1, RECIBOS_CAB_.length).getValue()) sh.getRange(1, 1, 1, RECIBOS_CAB_.length).setValues([RECIBOS_CAB_]); } catch (e) {}   // la hoja vieja recibe los títulos cerebro y usd
-    sh.getRange(sh.getLastRow() + 1, 1, filas.length, RECIBOS_CAB_.length).setValues(filas);
+    sh.getRange(sh.getLastRow() + 1, 1, filas.length, RECIBOS_CAB_.length).setValues(celdaSegura_(filas));
     return filas.length;
   } finally { c.remove('recq_volcando'); }
 }

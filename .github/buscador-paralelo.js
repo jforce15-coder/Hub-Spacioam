@@ -21,7 +21,7 @@ function mundo(o) {
   const c = { console: { error() {}, warn() {}, log() {} }, Date: Reloj, CFG: { TZ: 'America/Guatemala', MODELO_CLASIFICADOR: 'haiku' },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => k in props ? props[k] : null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
     Utilities: { formatDate: d => new Date(d.getTime() - 6 * 3600000).toISOString().slice(0, 10) },
-    hojaCrear_: () => sh, celdaTexto_: String, conCandado_: fn => fn(), PARA_ALMA_REPO_: 'x/y', PARA_ALMA_CANAL_: 'instruccion',
+    hojaCrear_: () => sh, celdaSegura_: x => x, celdaTexto_: String, conCandado_: fn => fn(), PARA_ALMA_REPO_: 'x/y', PARA_ALMA_CANAL_: 'instruccion',
     paraAlmaAvisoLlave_: () => LLAVE, paraAlmaLlaveIgual_: (a, b) => a === b, agPrincipal_: () => JUAN, adminsOp_: () => [JUAN, { email: 'ana@x.test', nombre: 'Ana', tels: ['20'] }],
     paraAlmaGh_: (m, r, b) => { w.gh.push(b); return { code: o.gh || 204 }; }, opGuardar_: (a, de, canal, t) => { w.chat.push({ a: a.email, canal, t }); }, waEnviar_: (n, t, op) => { w.wa.push({ n, t, op }); },
     registrarUso_: x => w.uso.push(x), costoIA_: () => 0.02, claudeTools_: (modelo, sis, msgs, herr) => { w.ia.push({ sis, texto: msgs[0].content, herr }); return (herr.length ? o.busca : o.lee)(w); } };

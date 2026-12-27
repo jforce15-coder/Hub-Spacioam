@@ -50,7 +50,7 @@ function caja(o) {
     fin8_: x => String(x || '').replace(/\D/g, '').slice(-8), s_: v => (v == null || typeof v === 'object') ? '' : String(v),
     adminsOp_: () => [ADM], adminPorTel_: () => null, opFilas_: () => [], contactosTodos_: () => fichas, contactoFicha_: () => null, contactoGuardar_() {},
     CONTACTO_TIPOS_: {}, epiSnap_: () => ({ vendors: [] }), vendNombre_: v => v.name, contactoRolEpi_: c => c, escalamiento_: () => [], recepcionNumeros_: () => ({}),
-    accesosPorRol_: () => ({ socios: [] }), contactoRecientes_: () => [], bqMejor_: () => '', hojaCrear_: () => ({ appendRow() {} }), DATO_HECHO_CAB_: [], celdaTexto_: String,
+    accesosPorRol_: () => ({ socios: [] }), contactoRecientes_: () => [], bqMejor_: () => '', hojaCrear_: () => ({ appendRow() {} }), DATO_HECHO_CAB_: [], celdaSegura_: x => x, celdaTexto_: String,
     /* Envíos de mentira */
     socioSoloPrincipal_: () => '', waEnviarAlguien_: (tel, texto) => { posts.push({ a: tel, texto }); return { ok: true, modo: 'texto', id: 'wamid.' + posts.length }; },
     waEntregaEsperar_: () => ({ estado: 'sent' }), waConfirmacion_: () => ({ ok: true, entrega: 'enviado', nota: 'Meta confirmó: ENVIADO.' }), waVigilarAnotar_() {},

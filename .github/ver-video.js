@@ -33,7 +33,7 @@ function caja() {
   let lanzar = 204;
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, RegExp, isNaN,
-    hojaCrear_: () => sh, celdaTexto_: x => String(x),
+    hojaCrear_: () => sh, celdaSegura_: x => x, celdaTexto_: x => String(x),
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => k === 'PARA_ALMA_AVISO_KEY' ? LLAVE : '', setProperty() {} }) },
     paraAlmaAvisoLlave_: () => LLAVE, paraAlmaLlaveIgual_: (a, b) => a === b, PARA_ALMA_REPO_: 'jforce15-coder/Hub-Spacioam',
     paraAlmaGh_: (m, ruta, cuerpo) => { gh.push({ m, ruta, cuerpo }); return { code: lanzar }; },

@@ -309,7 +309,7 @@ function hoja(n) {
 { const { X, R } = caja(); let lecturas = 0, purgas = 0, escrituras = 0;
   const filas = [['k1', 'a b', 'a b', '[]', '[]', 'Listo', '', '', new Date().toISOString(), '', 0, '', 'a b']];
   X.RECETAS_HOJA_ = 'R'; X.RECETAS_CAB_ = ['clave', 'palabras', 'molde', 'vars', 'pasos', 'respuesta', 'esfera', 'subcategoria', 'creada', 'usada', 'usos', 'mia', 'pedido'];
-  X.hojaCrear_ = () => ({ getRange: (r, c, n) => ({ getValue: () => 'clave', getValues: () => { lecturas++; return filas.slice(0, n); }, setValues: () => { escrituras++; } }),
+  X.celdaSegura_ = x => x; X.hojaCrear_ = () => ({ getRange: (r, c, n) => ({ getValue: () => 'clave', getValues: () => { lecturas++; return filas.slice(0, n); }, setValues: () => { escrituras++; } }),
     getLastRow: () => filas.length + 1, appendRow: () => { escrituras++; }, deleteRow: () => { purgas++; } });
   const re = fs.readFileSync(path.join(DIR, 'recetas.js'), 'utf8'), i0 = re.indexOf('var REC_MEMO_'), i1 = re.indexOf('/* Las que no se usan en 30 días');
   R(re.slice(i0, i1) + '\n' + re.slice(re.indexOf('function recGuardar_'), re.indexOf('/* ── Aprender')));

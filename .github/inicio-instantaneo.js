@@ -259,11 +259,25 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
   }
   /* ── 8 · Cerrar sesión en cualquiera borra las copias de las dos (una sola función) ── */
   {
-    const s = almacen({ sa_auth: 'x', 'sa_foto:hub:1:juan@ejemplo.com:bento': '1', 'sa_foto:alma:2:pend:juan@ejemplo.com': '1', 'sa_foto:alma:1:viajes:juan@ejemplo.com': '1', sa_fotos_iphone: '1' });
-    const w = { localStorage: s, document: { cookie: '', addEventListener() {} }, location: { hostname: 'localhost', host: 'localhost', protocol: 'http:' }, fetch: () => Promise.resolve(), addEventListener() {}, sessionStorage: { getItem: () => null, setItem() {} }, console };
+    const s = almacen({ sa_auth: 'x', 'sa_foto:hub:1:juan@ejemplo.com:bento': '1', 'sa_foto:alma:2:pend:juan@ejemplo.com': '1', 'sa_foto:alma:1:viajes:juan@ejemplo.com': '1', sa_fotos_iphone: '1', 'sa_alma_hilos:juan@ejemplo.com': '1', 'sa_rv2:juan@ejemplo.com': '1', 'sa_borradores:juan@ejemplo.com': '1', sa_alma_cache: '1', sa_rv2x: '1' });
+    const bases = [], w = { indexedDB: { deleteDatabase: (n) => { bases.push(n); return {}; } }, localStorage: s, document: { cookie: '', addEventListener() {} }, location: { hostname: 'localhost', host: 'localhost', protocol: 'http:' }, fetch: () => Promise.resolve(), addEventListener() {}, sessionStorage: { getItem: () => null, setItem() {} }, console };
     w.window = w; vm.runInNewContext(SESION, w, { filename: 'sa-sesion.js' });
     w.SASesion.borrar();
-    ok(!Object.keys(s).some((k) => k.indexOf('sa_foto:') === 0) && s.getItem('sa_fotos_iphone') === '1', '8 · al cerrar sesión (SASesion.borrar, el que usan SA.logout y SAAuth.clearSession) se van las copias del Hub y de Alma');
+    ok(!Object.keys(s).some((k) => k.indexOf('sa_foto:') === 0) && s.getItem('sa_fotos_iphone') === '1' && s.getItem('sa_rv2x') === '1' && !Object.keys(s).some((k) => /^(sa_alma_hilos|sa_rv2|sa_borradores|sa_alma_cache)(:|$)/.test(k)), '8 · al cerrar sesión (SASesion.borrar, el que usan SA.logout y SAAuth.clearSession) se van las copias del Hub y de Alma');
+    ok(bases.join() === 'sa_hub', '8 · y la copia de Hoy y la bandeja (IndexedDB), se cierre desde donde se cierre');
+    {
+      const corta = (a) => { const i = HUB.indexOf('\n  ' + a); return HUB.slice(i, HUB.indexOf('\n  }\n', i) + 5); }, una = (a) => { const i = HUB.indexOf('\n  ' + a); return HUB.slice(i, HUB.indexOf('\n', i + 1)); };
+      const H = vm.runInNewContext('(new (class {' + una('get COPIA_REGISTRO()') + una('get COPIA_EQUIPO()') + corta('sinDocs(v) {') + corta('sinCodigos(l) {') + corta('copiaLimpia(key, val) {') + '\n})())');
+      const ficha = { id: 'v1', name: 'Prueba', email: 'p@ejemplo.com', categoria: 'EPI Limpieza', active: true }, demas = { phone: '1', dpi: '2', salarioBase: 3, tarifaLimpieza: 4, prevEmails: ['a@ejemplo.com'], foto: 'data:x', cualquiera: 5 };
+      const c = JSON.parse(JSON.stringify(H.copiaLimpia('hoy', { ts: 1, roster: [{ id: 'r', guests: [1] }], cfg: { schedules: [{ id: 's' }], props: [], reservas: [], codigos: {}, vendors: [Object.assign({}, ficha, demas)] } })));
+      ok(JSON.stringify(c.cfg.vendors) === JSON.stringify([ficha]) && c.cfg.schedules.length === 1 && c.roster[0].id === 'r', '8 · del equipo de Epi, la copia de Hoy guarda solo lo que Hoy usa');
+      ok(JSON.stringify(H.copiaLimpia('hoy', { cfg: { vendors: null } }).cfg.vendors) === '[]' && H.copiaLimpia('hoy', { ts: 1 }).cfg === undefined && H.copiaLimpia('hoy', null) === null, '8 · sin lista, no guarda nada de ella');
+      const con = H.copiaLimpia('hoy', { cfg: { vendors: [], reservas: [{ code: 'HM1' }], codigos: { '2026-01-10': { casa: '4821' }, __cfg: { casa: { permCode: '4821' } } }, schedules: [{ id: 's', fecha: '2026-01-10', hora: '11:00', propiedad: 'Casa', vendorId: 'v1', tipo: 'Limpieza', estado: 'ok', codigoAcceso: '4821', notas: 'la puerta es 4821' }], props: [{ name: 'Casa', tarifaEspecial: 9, codigo: '4821', wifiClave: '4821' }] } });
+      ok(!/4821/.test(JSON.stringify(con)) && con.cfg.schedules[0].propiedad === 'Casa' && con.cfg.schedules[0].estado === 'ok' && con.cfg.props[0].tarifaEspecial === 9 && con.cfg.reservas[0].code === 'HM1', '8 · la copia de Hoy no guarda códigos de entrada y conserva lo demás');
+      ok(/key === "hoy" \? self\.copiaLimpia\(key, v\)/.test(HUB) && /sinCodigo: !cod && !enCopia, codigoEspera: !cod && enCopia/.test(HUB), '8 · una copia de antes se lee ya sin códigos, y mientras llega Epi no se dice «sin código»');
+      const usa = HUB.slice(HUB.indexOf('var vNom = function (v)'), HUB.indexOf('var visto = {};', HUB.indexOf('var vNom = function (v)'))), pide = [...new Set([...usa.matchAll(/\bv\.(\w+)/g)].map((m) => m[1]))].filter((k) => k !== 'label');
+      ok(pide.length > 5 && pide.every((k) => /COPIA_EQUIPO\(\) \{ return (\[[^\]]*\])/.exec(HUB)[1].includes('"' + k + '"')), '8 · Hoy pinta con la copia todo lo que lee de una persona: ' + pide.join(', '));
+    }
     ok(/fotoBorrar\(\) \{[^\n]*SASesion\.borrarCopias\(\)/.test(HUB) && /function fotoBorrar\(\) \{ try \{ SASesion\.borrarCopias\(\);/.test(INI), '8 · el Hub y la app de Alma cierran con la misma función');
     const sueltos = ['index.html', 'alma/inicio.html', 'js/hub-bento.js', 'js/sa-nav.js'].filter((f) => /indexOf\("sa_foto:(hub|alma):"\) === 0\) localStorage\.removeItem/.test(fs.readFileSync(path.join(RAIZ, f), 'utf8')));
     ok(!sueltos.length, '8 · nadie borra solo las copias de una app al cerrar (usa SASesion.borrarCopias)' + (sueltos.length ? ': ' + sueltos.join(', ') : ''));

@@ -73,7 +73,7 @@ function caja(o) {
     hubResponder_: (conv, texto, quien) => { if (o.envioFalla) return { ok: false, error: 'HTTP 500' }; enviados.push({ conv, texto, quien }); return { ok: true }; },
     hubSetConocimiento_: (a, titulo, dato, prop) => { kb.push({ titulo, dato, prop }); return { ok: true }; }
   };
-  vm.createContext(ctx); require('./privado-dobles')(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx); require('./privado-dobles')(ctx);
   /* La pieza única de la decisión (mensajes.js): qué pasó · el problema · qué necesito · opciones · la recomendada. */
   const MSJ = fs.readFileSync(path.join(DIR, 'mensajes.js'), 'utf8');
   ['mensajeLimpio_', 'decisionContexto_'].forEach(fn => vm.runInContext(new RegExp('\\nfunction ' + fn + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(MSJ)[0], ctx));

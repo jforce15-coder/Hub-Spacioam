@@ -374,7 +374,7 @@ function correoResponderEnviar_(b) {
   try {
     var sh = hojaCrear_('ALMA_CORREOS', CORREO_REGISTRO_CAB_);
     if (sh.getLastColumn && sh.getLastColumn() < CORREO_REGISTRO_CAB_.length) sh.getRange(1, CORREO_REGISTRO_CAB_.length).setValue('hilo');   // la hoja vieja no tenía «hilo»
-    sh.appendRow([new Date().toISOString(), 'respuesta', para, desde, b.asunto, '', '', estado, String(b.texto).slice(0, 4000) + ((b.adj_nombres || []).length ? '\n[Adjuntos: ' + b.adj_nombres.join(', ') + ']' : ''), '', b.hilo]);
+    sh.appendRow(celdaSegura_([new Date().toISOString(), 'respuesta', para, desde, b.asunto, '', '', estado, String(b.texto).slice(0, 4000) + ((b.adj_nombres || []).length ? '\n[Adjuntos: ' + b.adj_nombres.join(', ') + ']' : ''), '', b.hilo]));
   } catch (e) {}
   return estado === 'enviado' ? { ok: true, enviado: true, enviado_a: para, desde: desde, asunto: b.asunto, como: como, adjuntos: blobs.length || undefined } : { error: 'No salió la respuesta: ' + estado };
 }

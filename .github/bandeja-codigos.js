@@ -91,7 +91,7 @@ function caja(opc) {
       return resp(404, {});
     }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(CANDADO_ + [linea(/const INBOX_CAB_ = \[[^\]]*\];/), linea(/const HITOS_CAB_ = \[[^\]]*\];/)].join('\n'), ctx, { filename: 'Código.js (constantes)' });
   vm.runInContext(['hosp_', 'preContexto_', 'convId_', 'recordarConv_', 'vincularReserva_', 'reservaDeConsulta_', 'canalPlat_', 'tsMs_', 'autoResuelve_', 'inboxDia_', 'inboxUpsert_', 'inboxDesdeWebhook_', 'snapReserva_', 'reservaCambio_'].map(sacar).join('\n'), ctx, { filename: 'Código.js (extracto)' });
   vm.runInContext(leer('bandejareserva.js'), ctx, { filename: 'bandejareserva.js' });

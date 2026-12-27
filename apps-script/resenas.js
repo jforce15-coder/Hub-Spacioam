@@ -368,7 +368,7 @@ function resenaTarjetaRespondida_(ses, adm, x, texto) {
   var b = resenaRedactar_(resenaVista_(r), e.idioma, otra ? 'Escríbela distinta, con otras palabras.' : 'Juan quiere que diga: ' + t, e.texto);
   if (!b.ok) return { ok: false, error: 'No pude redactar otra: ' + b.error };
   tj.envio.texto = b.texto; hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('tarjeta') + 1).setValue(JSON.stringify(tj));
-  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('detalle') + 1).setValue('Respuesta propuesta:\n«' + b.texto + '»'); try { pcSucio_(); } catch (er) {}
+  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('detalle') + 1).setValue(celdaSegura_('Respuesta propuesta:\n«' + b.texto + '»')); try { pcSucio_(); } catch (er) {}
   var mal = resenaTextoMal_(b.texto);
   return { ok: true, a: 'alma', sigue: true, respuesta: 'Así quedaría: «' + b.texto + '»' + (mal ? ' Ojo: ' + mal + '.' : '') + ' ¿La publico?' };
 }

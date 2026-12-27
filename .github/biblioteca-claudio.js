@@ -51,7 +51,7 @@ function caja(o = {}) {
       computeDigest: (alg, t) => Array.from(crypto.createHash('sha256').update(String(t), 'utf8').digest()).map(x => x > 127 ? x - 256 : x),
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' } },
     DriveApp: { createFolder: () => carpeta, getFolderById: () => carpeta, getFileById: id => drive.archivos.find(f => f.getId() === id) },
-    hojaCrear_: (nom, cab) => hojas[nom] || (hojas[nom] = hoja(cab)),
+    celdaSegura_: x => x, hojaCrear_: (nom, cab) => hojas[nom] || (hojas[nom] = hoja(cab)),
     ssAlma_: () => ({ getSheetByName: nom => hojas[nom] }),
     paraClaudePrincipalSes_: ses => ses && ses.email === 'juan@x.com' ? { email: 'juan@x.com', nombre: 'Juan', principal: true } : null,
     almaDocxTexto_: () => ({ texto: 'Word' }), correoXlsxTabla_: () => ({ texto: 'a | b' }),

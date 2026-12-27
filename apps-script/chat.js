@@ -75,7 +75,7 @@ function opMarcar_(ids, c) {
   var desde = Math.max(2, n - 399), col = OP_CAB_.indexOf('id') + 1, cE = OP_CAB_.indexOf('esfera') + 1, cT = OP_CAB_.indexOf('tema_id') + 1, hechas = 0;
   sh.getRange(desde, col, n - desde + 1, 1).getValues().forEach(function (r, i) {
     if (ids.indexOf(String(r[0])) < 0) return;
-    if (c.esfera) sh.getRange(desde + i, cE, 1, 2).setValues([[c.esfera, c.subcategoria || '']]);
+    if (c.esfera) sh.getRange(desde + i, cE, 1, 2).setValues(celdaSegura_([[c.esfera, c.subcategoria || '']]));
     if (c.tema) sh.getRange(desde + i, cT).setValue(c.tema);
     hechas++;
   });
@@ -684,7 +684,7 @@ function chatMigrarDesarrollo_() {
       v.forEach(function (r, i) {
         if (String(r[cU]).trim().toLowerCase() !== DESARROLLO_.email) return;
         r[cU] = jefe.email; r[cN] = jefe.nombre; r[cC] = 'claude'; r[cE] = CHAT_DESARROLLO_.esfera; r[cS] = CHAT_DESARROLLO_.subcategoria;
-        sh.getRange(i + 2, 1, 1, OP_CAB_.length).setValues([r]); movidas++;
+        sh.getRange(i + 2, 1, 1, OP_CAB_.length).setValues(celdaSegura_([r], true)); movidas++;
       });
     }
     P.setProperty(CHAT_MIGRADO_PROP_, new Date().toISOString() + ' · ' + movidas);

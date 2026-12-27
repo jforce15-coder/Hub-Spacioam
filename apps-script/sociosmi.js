@@ -150,7 +150,7 @@ function socioGuardarFicha_(tel, nombre, propiedad, fuente) {
   if (propiedad && props.indexOf(propiedad) < 0) props.push(propiedad);
   if (f && String(f.tipo) === 'socio' && props.join(', ') === String(f.propiedades || '')) return;
   contactoGuardar_(tel, { nombre: (f && f.nombre) || nombre || '', tipo: 'socio', rol: (f && f.rol) || ('Socio de ' + propiedad), propiedades: props.join(', '), origen: (f && f.origen) || 'socio de Mi' });
-  try { hojaCrear_('ALMA_DATOS_HECHO', DATO_HECHO_CAB_).appendRow([new Date().toISOString(), 'Alma', 'contacto', tel, nombre || propiedad, 'propiedades', celdaTexto_((f && f.propiedades) || ''), celdaTexto_(props.join(', ')), celdaTexto_(fuente || 'socio de Mi')]); } catch (e) {}
+  try { hojaCrear_('ALMA_DATOS_HECHO', DATO_HECHO_CAB_).appendRow(celdaSegura_([new Date().toISOString(), 'Alma', 'contacto', tel, nombre || propiedad, 'propiedades', celdaTexto_((f && f.propiedades) || ''), celdaTexto_(props.join(', ')), celdaTexto_(fuente || 'socio de Mi')])); } catch (e) {}
 }
 /* Para escribir_a_equipo, programar_mensaje y buscar_contacto: «el socio de Narama 633». { nombre, tel, propiedad, fuente }
    · { error } con lo que falta (dice quién es según Mi) · null si el texto no nombra un apartamento de Mi. */

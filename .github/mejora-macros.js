@@ -41,7 +41,7 @@ function hojaFalsa(cab) {
 const hojas = {};
 const ctx = { console,
   chatSesAdm_: s => s && s.adm || null, esAdminPrincipal_: a => !!a && a.principal,
-  hojaCrear_: (n, cab) => hojas[n] || (hojas[n] = hojaFalsa(cab)),
+  celdaSegura_: x => x, hojaCrear_: (n, cab) => hojas[n] || (hojas[n] = hojaFalsa(cab)),
   ssAlma_: () => ({ getSheetByName: n => hojas[n] || null }) };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'mejoramacros.js'), 'utf8'), ctx);

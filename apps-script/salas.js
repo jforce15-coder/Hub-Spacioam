@@ -172,6 +172,6 @@ function salasGuardar_(g) {
     var sh = hojaCrear_(SALAS_HOJA_, SALAS_CAB_), n = sh.getLastRow(), fila = 0;
     if (n >= 2) { var ids = sh.getRange(2, 1, n - 1, 1).getValues(); for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === g.iata) { fila = i + 2; break; } }
     var row = [g.iata, new Date(g.fecha).toISOString(), !!g.ok, !!g.una_terminal, JSON.stringify(g.salas || []).slice(0, 45000), g.fuente || '', String(g.motivo || '').slice(0, 300)];
-    if (fila) sh.getRange(fila, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+    if (fila) sh.getRange(fila, 1, 1, row.length).setValues(celdaSegura_([row], true)); else sh.appendRow(celdaSegura_(row));
   } catch (e) { console.error('salasGuardar_: ' + e); }
 }

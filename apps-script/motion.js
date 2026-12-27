@@ -53,7 +53,7 @@ function moFilas_() {
 }
 function moGuardar_(x, cambios) {
   Object.keys(cambios).forEach(function (k) { x[k] = cambios[k]; });
-  moHoja_().getRange(x.fila, 1, 1, MO_CAB_.length).setValues([MO_CAB_.map(function (k) { return k === 'fila' ? '' : moCelda_(k, x[k]); })]);
+  moHoja_().getRange(x.fila, 1, 1, MO_CAB_.length).setValues(celdaSegura_([MO_CAB_.map(function (k) { return k === 'fila' ? '' : moCelda_(k, x[k]); })], true));
 }
 
 /* ── El guion: revisado y limpio. Devuelve { ok, guion } o { ok:false, error, ejemplo } (el ejemplo enseña la forma). ── */

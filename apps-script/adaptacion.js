@@ -43,7 +43,7 @@ function adaptRegistrar_(clave, rol, texto) {
   var largo = Math.round((((r ? Number(r[6]) || 0 : 0) * (msgs - 1)) + t.length) / msgs);
   var tope = adaptTope_(rol), nivel = Math.min(tope, Math.floor(msgs / ADAPT_CADA_) * ADAPT_PASO_);
   var out = [clave, rol, msgs, nivel, JSON.stringify(horas), JSON.stringify(temas), largo, new Date().toISOString()];
-  if (fila) sh.getRange(fila, 1, 1, out.length).setValues([out]); else sh.appendRow(out);
+  if (fila) sh.getRange(fila, 1, 1, out.length).setValues(celdaSegura_([out], true)); else sh.appendRow(celdaSegura_(out));
   return { nivel: nivel, tope: tope, mensajes: msgs, horas: horas, temas: temas, largo: largo };
 }
 /* Bloque para el prompt. Con nivel 0 no dice nada (Alma neutra, como hoy). */
@@ -100,7 +100,7 @@ function estiloAprender_(clave, rol, texto) {
     acento = String(r[2] || '') || acento; modismos = String(r[3] || '') || modismos; jerga = String(r[4] || '') || jerga;
   }
   var out = [clave, rol, acento, modismos, jerga, r ? r[5] : '', JSON.stringify(cuentas), new Date().toISOString()];
-  if (fila) sh.getRange(fila, 1, 1, out.length).setValues([out]); else sh.appendRow(out);
+  if (fila) sh.getRange(fila, 1, 1, out.length).setValues(celdaSegura_([out], true)); else sh.appendRow(celdaSegura_(out));
   return { acento: acento, modismos: modismos, jerga: jerga };
 }
 /* Bloque del prompt: solo si hay señales claras y Juan no las apagó con «NO USAR». */

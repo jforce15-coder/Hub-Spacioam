@@ -110,7 +110,7 @@ const VE = () => { const e = document.querySelector('.sa-destino-mensaje'); retu
     const ctx = await contexto(br, 390, 844, { lento: 2000 }), p = await ctx.newPage();
     await p.goto(base + 'alma/inicio.html', { waitUntil: 'load' }); await p.waitForTimeout(4000);
     await p.evaluate((d) => SADestino.abrir('noti', d.id), DECISION); await p.waitForTimeout(500); await boton(p, 'Listo'); await p.waitForTimeout(3000);
-    const r = await p.evaluate(() => ({ v: !!document.querySelector('.sa-destino-mensaje'), n: !!document.querySelector('.sa-destino-chip') || enNumero() };
+    const r = await p.evaluate(() => { return { v: !!document.querySelector('.sa-destino-mensaje'), n: !!document.querySelector('.sa-destino-chip') || enNumero() };
       /* Decisión 198 (docs/decisiones/198-los-4-primero.md): en la isla ya no queda el texto «1 decisión»; queda el número junto a Los 4 (.i4-num): dice 1, se ve y recibe el toque */
       function enNumero() { const e = document.querySelector('.isla4 .i4-num'); if (!e || e.hidden || e.textContent !== '1' || +getComputedStyle(e).opacity < .9) return false; const c = e.getBoundingClientRect(), t = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); return !!t && e.contains(t); } });
     ok(!(ctx._acciones || []).some((a) => a === 'mensaje_leido ' + DECISION.id), '7 · una decisión cerrada mientras carga no se marca leída');

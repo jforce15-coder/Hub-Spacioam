@@ -590,6 +590,18 @@ jobs:
         # 16-nov-2026: usuarios.html llevaba la llave compartida de las apps y no mandaba la sesión: el botón nunca reiniciaba.
         run: node .github/usuarios-reinicio.js login/apps-script
 
+      - name: Correos de Control de usuarios, los cambia un administrador principal, entran limpios y cada quien ve lo suyo (dobles)
+        # 27-dic-2026: el correo de acceso lo cambia un administrador principal; principal, alternos y secundarios se comparan igual.
+        run: node .github/correos-usuarios.js login/apps-script
+
+      - name: Lector de hojas del login, cada hoja y pestaña de la lista, y el límite de intentos cuenta el mismo correo igual (dobles)
+        # 27-dic-2026: el lector entrega solo lo que las pantallas usan.
+        run: node .github/lector-hojas.js login/apps-script
+
+      - name: Quien cambia su propio correo sigue dentro, y nadie recibe la sesión de otra persona (dobles)
+        # 27-dic-2026: el login devuelve la sesión nueva y js/sa-sesion.js la guarda.
+        run: node .github/correo-propio.js
+
       - name: Entrar sin cupo de Google, sesión firmada y Entrar con Google se comprueban aquí y lo que no tiene firma válida no entra (dobles)
         # 17-nov-2026: Google cortó las llamadas a internet y Juan no podía entrar (tokeninfo de Google y el verify del Hub).
         run: node .github/sesion-sin-cupo.js .

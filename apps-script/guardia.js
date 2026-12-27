@@ -292,7 +292,9 @@ function guardiaAlColgar_(adm, tel, transcript, convId) {
   var enConf = false; try { enConf = typeof vozEsConferencia_ === 'function' && vozEsConferencia_(convId); } catch (e) {}
   if (!enConf) {   // escuchar en vivo ya no se puede hacer después: se dice la verdad y solo se pide lo demás
     var sep = guardiaSepararVivo_(tr, g);
-    if (sep.vivo.length) guardiaAvisarVivo_(adm, tr, sep.vivo, convId);
+    /* «Toma notas de esta reunión» en una llamada: la app la cuelga y las toma ella (alma-app NotasReunionReglas): ya se cumplió. */
+    var tomando = false; try { tomando = typeof confTomando_ === 'function' && confTomando_(adm.email); } catch (e) {}
+    if (sep.vivo.length && !tomando) guardiaAvisarVivo_(adm, tr, sep.vivo, convId);
     g = sep.resto; if (!g) return false;
   }
   var juez = guardiaJuez_(tr, g);

@@ -10,6 +10,9 @@
    9. Un cierre que se cortó se retoma una vez, con un solo correo; dos a la vez no la cierran dos veces.
    10. Los registros dicen qué tipo de error fue, nunca lo que se dijo.
    11. En una llamada de teléfono no van los momentos textuales; en la app, el Hub y el chat, sí.
+   12. Una vieja que se guarda sin resumir lleva el día en que fue y no manda correo ni tarjeta.
+   13. En un issue público no sale nada de una reunión: se ve en el chat.
+   14. Si el correo falla, ni el registro ni la hoja guardan el mensaje del error.
    La corre .github/guardia.js (ya está en estandares.yml).   node .github/notas-reunion.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..');
@@ -164,5 +167,29 @@ intenta('11', () => {
   ok(!con({ AGENTE_CANAL_: 'segundo_plano', VOZID_FONDO_VOZ_: true }) && !con({ AGENTE_CANAL_: 'llamada' }), '11 · ni en lo que siguió de una llamada, ni si no se sabe de dónde llega');
   ok(['hub', 'app', 'whatsapp', 'calle', ''].every((k) => con({ AGENTE_CANAL_: k })) && con({ AGENTE_CANAL_: 'llamada', AGENTE_APP_: true, AGENTE_CONV_: 'w' }) && con({ AGENTE_CANAL_: 'llamada', AGENTE_CONV_: 'w' }), '11 · en el chat, la app y la voz del Hub, sí');
   const d = caja({ ia: () => 'nada' }); d.X.conferencia_('juan', { que: 'fin', id: 'm', texto: DICHO }); Object.assign(d.X, { AGENTE_CANAL_: 'llamada', AGENTE_CONV_: 'tel' }); ok(!/cotización/.test(JSON.stringify(d.X.confBuscar_(d.JUAN, 'cotizacion', 5))), '11 · una guardada sin resumir tampoco se lee por teléfono');
+});
+
+/* 12 */
+intenta('12', () => {
+  const c = caja({ ia: IA }), X = c.X; X.Utilities.formatDate = (d) => new Date(d).toISOString().slice(0, 10); X.confTempLimpiar_ = X.confOfrecer_ = () => {};
+  X.conferencia_('juan', { que: 'trozo', id: 'v', texto: DICHO, inicio: '2026-11-03T16:00:00Z' }); const pon = (k, v) => { c.filas[0][vm.runInContext('CONF_CAB_', X).indexOf(k)] = v; };
+  pon('modo', 'reunion'); pon('estado', 'cerrando'); pon('actualizado', '2026-11-03T17:00:00Z'); X.confCerrarViejas_();
+  ok(c.col(0, 'estado') === 'cerrada' && c.col(0, 'titulo') === 'Reunión del 2026-11-03', '12 · una vieja se guarda con el día en que fue: ' + c.col(0, 'titulo'));
+  ok(!c.correos.length && !c.pend.length && X.confBuscar_(c.JUAN, 'cotizacion', 5).length === 1, '12 · no manda correo ni tarjeta, y se encuentra al preguntar');
+});
+
+/* 13 */
+intenta('13', () => {
+  const c = caja({ ia: IA }), X = c.X; X.PARA_ALMA_CANAL_ = 'instruccion'; X.conferencia_('juan', { que: 'fin', id: 'p', texto: DICHO });
+  const pide = (canal) => { X.AGENTE_CANAL_ = canal; return JSON.stringify(X.confHerr_(c.JUAN, { buscar: 'cotizacion' })); }, pub = pide('instruccion');
+  ok(/en el chat/.test(pub) && !/reuniones"|sábanas|Marta|cotizaci/i.test(pub) && /sábanas/.test(pide('hub')), '13 · en un issue público dice que se vea en el chat, sin resumen ni frases; en el chat, sí');
+  ok(/case 'buscar_reuniones': return confHerr_\(adm, inp\);/.test(fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8')), '13 · y Alma pasa siempre por ahí');
+});
+
+/* 14 */
+intenta('14', () => {
+  const c = caja({ ia: IA }), X = c.X, hojas = []; const antes = X.hojaCrear_; X.hojaCrear_ = (n) => (n === 'ALMA_CORREOS' ? { appendRow: (r) => hojas.push(r) } : antes(n)); X.GmailApp.sendEmail = () => { throw new Error('SECRETO'); };
+  X.conferencia_('juan', { que: 'trozo', id: 'e', texto: DICHO }); X.confCerrar_(X.confFila_('e'), c.JUAN, '[parte 1 · 00:10] Persona 1: ' + DICHO);
+  ok(hojas.length === 1 && hojas[0].indexOf('error: Error') >= 0 && !/SECRETO/.test(JSON.stringify(hojas) + c.borr.join()), '14 · si el correo falla, solo queda el tipo de error');
 });
 console.log(fallo ? 'Falla' : 'OK'); process.exit(fallo);

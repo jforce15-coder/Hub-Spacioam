@@ -402,7 +402,7 @@ function cuatroLPrivadoAAlma_(pedidoId, objetivos, ahora) {
   var clave = /\b(contrase(ñ|n)as?|passwords?)\b/i, correo = objetivos.filter(function (o) { return !clave.test(String(o || '')); });
   if (correo.length) {
     var pend = cuatroLAlmaPendientes_();
-    correo.forEach(function (o) { var q = cuatroCorta_(o, 200); if (!cuatroSecreto_(q)) pend = pend.filter(function (x) { return x.pedido !== pedidoId || x.que !== q; }).concat([{ pedido: pedidoId, que: q, buscar: '', ts: ahora }]); });
+    correo.forEach(function (o) { var q = cuatroCorta_(o, 200); if (!cuatroSecreto_(o)) pend = pend.filter(function (x) { return x.pedido !== pedidoId || x.que !== q; }).concat([{ pedido: pedidoId, que: q, buscar: '', ts: ahora }]); });
     cuatroProps_().setProperty(CUATRO_L_ALMA_PROP_, JSON.stringify(pend.slice(-5)));
   }
   return (correo.length ? 'Lo del correo no se reparte: se lo pasé a Alma y lo deja en contexto_de_juan en el próximo tic.' : '') + (correo.length < objetivos.length ? (correo.length ? ' ' : '') + 'Una contraseña no la abre nadie de Los 4: la pone Juan en su pantalla.' : '');
@@ -993,13 +993,18 @@ function cuatroLDirecciones_(t) {
    mensajes; uiAccionDe_: tocó una opción, '' = nada es suyo). null = nadie lo separó. Solo dice qué abre una página o es un paso:
    no cambia el sí a un envío (envioconfirma.js). Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
 var CUATRO_SUYO_TURNO_ = null;
+/* Lo que pegó de otro mensaje no son sus palabras: las líneas con «>» y todo lo que sigue a «De:» o «Mensaje reenviado» al inicio de una línea. */
+function cuatroLPropio_(t) {
+  var L = String(t || '').split(/\r?\n/), i = L.map(function (x) { return /^[\s>*_-]*((de|from)[*_]*\s*:|(inicio del?\s+|begin\s+)?(mensaje reenviado|forwarded message))/i.test(x); }).indexOf(true);
+  return (i < 0 ? L : L.slice(0, i)).filter(function (x) { return !/^\s*>/.test(x); }).join('\n').trim();
+}
 /* De las filas de WhatsApp de un turno [{ texto, tipo, id }], solo lo que él escribió o dictó. Lo que no se puede separar, fuera. */
 function cuatroLDeWa_(filas) {
   return (filas || []).map(function (f) {
     var t = String(f.texto || '').replace(/^'/, '').trim();
     if (!/^(text|audio)$/.test(String(f.tipo || '')) || /:otra_vez$/.test(String(f.id || '')) || /^\[reenviado\]/i.test(t)) return '';
     if (/^\[respondiendo a:/i.test(t)) { var p = t.split('»] '); t = p.length === 2 ? p[1] : ''; }
-    return t.replace(/^\[nota de voz\]\s*/i, '').trim();
+    return cuatroLPropio_(t.replace(/^\[nota de voz\]\s*/i, ''));
   }).filter(Boolean).join('\n\n');
 }
 /* Lo que Juan dijo en este turno, o '' si no se puede saber: una nota, una opción armada, un pedido viejo, un agente o WhatsApp sin
@@ -1027,17 +1032,18 @@ function cuatroLRepite_(texto) {
    dijo hablando, cada uno en orden y sin un «no» antes ni una condición después. sec: su mensaje trae una clave (no hay pasos). */
 function cuatroLDicho_(texto, turno) {
   if (!turno && cuatroLRepite_(texto)) return { url: '', guion: [], suyo: false };
-  var r = { url: cuatroLDireccion_(texto), guion: cuatroLPasosJuan_(texto), suyo: !turno };
+  var entero = String(texto || '').trim(); texto = cuatroLPropio_(texto);
+  var r = { url: cuatroLDireccion_(texto), guion: cuatroLPasosJuan_(texto), suyo: !turno && texto === entero.replace(/\r\n/g, '\n') };
   if (r.guion.length && encodeURIComponent(JSON.stringify(r.guion)).replace(/%[0-9A-F]{2}/gi, 'x').length > CUATRO_L_GUION_BYTES_) r.guion = [];
   if (!turno || (!r.url && !r.guion.length)) return r;
-  var j = String(turno() || ''), t = cuatroLLlano_(j), suyas = cuatroLDirecciones_(j), i = 0, G = r.guion.map(cuatroLLlano_), J = cuatroLPasosJuan_(j).map(cuatroLLlano_);
+  var dijo = String(turno() || ''), j = cuatroLPropio_(dijo), t = cuatroLLlano_(j), suyas = cuatroLDirecciones_(j), i = 0, G = r.guion.map(cuatroLLlano_), J = cuatroLPasosJuan_(j).map(cuatroLLlano_);
   r.url = cuatroLDirecciones_(texto).filter(function (u) { return suyas.indexOf(u) >= 0; })[0] || '';
   if (J.length ? G.join('\n') !== J.join('\n') : !G.every(function (p) {
     var k = t.indexOf(p, i); if (k < 0 || /(^|\s)(no|nunca|jamas|ni|sin|tampoco|evita)(\s+\S+){0,3}$/.test(t.slice(0, k)) || /^(solo|si|pero|no|hasta que|salvo|excepto|a menos)\s/.test(t.slice(k + p.length))) return false;
     i = k + 1; return true;
   })) r.guion = [];
-  if (j && cuatroSecreto_(j)) { r.sec = 1; r.guion = []; }
-  r.suyo = !!j && t.indexOf(cuatroLLlano_(texto)) >= 0;
+  if (dijo && cuatroSecreto_(dijo)) { r.sec = 1; r.guion = []; }
+  r.suyo = !!j && t.indexOf(cuatroLLlano_(entero)) >= 0;
   return r;
 }
 function cuatroLGuion_(id) { try { var L = JSON.parse(cuatroProps_().getProperty(CUATRO_L_GUION_PROP_ + id) || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
@@ -1100,7 +1106,7 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
   });
   if (!r.ok) return { ok: false, error: r.error };
   /* Lo que Alma ya trajo (Decisión 080) entra antes de que el Coordinador despierte. */
-  if (opc.contexto) cuatroLContextoSumar_(r.pedido, opc.titulo_contexto || 'Alma les pasó lo que ya sabe', cuatroCorta_(opc.contexto, CUATRO_L_CTX_MAX_ - 200));
+  if (opc.contexto) cuatroLContextoSumar_(r.pedido, opc.titulo_contexto || 'Alma les pasó lo que ya sabe', cuatroSecreto_(opc.contexto) ? opc.contexto : cuatroCorta_(opc.contexto, CUATRO_L_CTX_MAX_ - 200));   // con una clave, cuatroLContextoSumar_ no lo pasa
   if (!r.ya && (guion.length || dicho.length > o.texto.length)) cuatroLContextoSumar_(r.pedido, suyo.suyo ? CUATRO_L_DICHO_ : 'El pedido, completo', dicho.slice(0, CUATRO_L_CTX_MAX_ - 200));
   var abrio = url && !r.ya ? cuatroLAbrirYa_(r.pedido, url, guion) : '';
   var err = cuatroTicProgramar_(CUATRO_L_YA_MS_);
@@ -1220,7 +1226,7 @@ function cuatroPaginaPedir_(adm, pg) {
   var ficha = (pg.modo === 'rellenar' || m.sinPagina) && typeof fichaMiaContexto_ === 'function' ? fichaMiaContexto_(adm) : '';
   if (ficha) ctx += '\n' + ficha;
   /* Los pasos previos salen ya como partes propias (Decisión 124) y el trámite guarda sus pasos para la isla (tramitepasos.js). */
-  var r = cuatroTramiteLanzar_(adm, objetivo, que, tp, 'pagina', { texto: que, juan: cuatroLDicho_(que), contexto: ctx, titulo_contexto: m.sinPagina ? 'Juan lo pidió desde la Pregunta de Los 4' : 'Juan lo pidió desde la página que tenía abierta' });
+  var r = cuatroTramiteLanzar_(adm, objetivo, que, tp, 'pagina', { texto: que, juan: cuatroLDicho_(String(pg.que || '')), contexto: ctx, titulo_contexto: m.sinPagina ? 'Juan lo pidió desde la Pregunta de Los 4' : 'Juan lo pidió desde la página que tenía abierta' });
   if (r.ok) r.que = (r.previos ? (r.previos === 1 ? 'El paso previo ya empezó. ' : 'Los ' + r.previos + ' pasos previos ya empezaron. ') : '') + (r.en_cola ? 'Los 4 lo tienen en la cola.' : 'Los 4 ya lo tienen.') + ' Lo ves en Los 4; nada se envía ni se paga sin tu sí.';
   if (r.ok && pg.modo === 'rellenar' && typeof FICHA_MIA_PAGINA_ !== 'undefined') { r.ficha = FICHA_MIA_PAGINA_; r.que += ficha ? ' Usan tu ficha: si un dato está mal, corrígelo en Mis datos.' : ficha === null ? ' No pude leer tu ficha: rellenan solo con lo que les diste.' : ' Tu ficha está vacía: llénala en Mis datos y la próxima vez la usan.'; }
   return r;

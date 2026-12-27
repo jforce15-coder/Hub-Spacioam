@@ -709,7 +709,7 @@ function sesTarea_(t) {
   t = t && typeof t === 'object' ? t : { id: t };
   var id = String(t.id || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16), que = sesCorta_(t.que || id, 60);
   if (id.length < 2) return { ok: false, error: 'tarea: { id (de 2 a 16 letras o números), que (una frase corta) }.' };
-  var sec = typeof cuatroSecreto_ === 'function' ? cuatroSecreto_(que) : ''; if (sec) return { ok: false, error: sec };
+  var sec = typeof cuatroSecreto_ === 'function' ? cuatroSecreto_(t.que || id) : ''; if (sec) return { ok: false, error: sec };
   return { ok: true, id: id, que: que, fin: t.fin === true };
 }
 /* ¿La pestaña del último paso de esta tarea espera a Juan? (pantalla privada en su aparato o permiso pedido) */

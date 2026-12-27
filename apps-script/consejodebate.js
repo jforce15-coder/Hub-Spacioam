@@ -12,14 +12,14 @@
        Nunca inventa datos: si el tema necesita un dato que no está, lo dice.
      · Nadie manda nada a nadie: es una conversación para Juan. Solo el administrador principal.
      · Topes: el mismo del Consejo. Antes de llamar se estima lo más que puede costar (consejoCostoMax_) y tiene que caber en
-       el tope de una revisión y en lo que queda del día (consejoAlcanza_, CONSEJO_TOPE_DIA); lo gastado suma al día del
-       Consejo (consejoDiaSumar_) y cada llamada queda en IA_USO («Consejo de expertos · Debate · …»). CONSEJO = 0 lo apaga.
+       el tope de una revisión y en lo que queda del día (consejoAlcanza_, CONSEJO_TOPE_DIA); se reserva con candado y al
+       final queda lo que de verdad costó en el día del Consejo (consejoDiaSumar_) y cada llamada queda en IA_USO («Consejo de expertos · Debate · …»). CONSEJO = 0 lo apaga.
      · Se guardan los últimos DEBATE_GUARDA_ en la propiedad DEBATE_PROP_ (privada; nunca el repo) para volver a oírlos sin
        gastar. */
 
 var DEBATE_MAX_ = 4, DEBATE_GUARDA_ = 6, DEBATE_PROP_ = 'CONSEJO_DEBATES', DEBATE_PROP_MAX_ = 8500;
 var DEBATE_TEMA_MAX_ = 500, DEBATE_DICE_MAX_ = 300, DEBATE_CIERRE_MAX_ = 420, DEBATE_DECIDE_MAX_ = 160, DEBATE_PORQUE_MAX_ = 3;
-var DEBATE_TOKENS_TURNO_ = 260, DEBATE_TOKENS_CIERRE_ = 520;
+var DEBATE_TOKENS_TURNO_ = 260, DEBATE_TOKENS_CIERRE_ = 520, DEBATE_CANDADO_MS_ = 3000;
 
 /* ── Lo puro (lo prueba .github/consejo-debate.js sin red) ── */
 /* El tema: una línea limpia, sin etiquetas de datos, de 3 a DEBATE_TEMA_MAX_ letras. '' si no sirve. */
@@ -99,8 +99,16 @@ function debateCorrer_(tema) {
   if (String(consejoProps_().getProperty(CONSEJO_APAGADO_PROP_) || '') === '0') return { ok: false, error: 'El Consejo está apagado (CONSEJO = 0).' };
   var chico = CFG.MODELO_CLASIFICADOR, mediano = CFG.MODELO_REDACTOR;
   var sentados = consejoElegir_(tema, DEBATE_MAX_).map(consejoMiembro_);
-  var al = consejoAlcanza_(consejoDiaLeer_(), consejoHoy_(), debateCostoMax_(sentados.length, precioIA_(chico), precioIA_(mediano)), consejoTopeDia_());
+  /* Revisar el tope y reservar lo estimado van juntos y con candado (conCandado_, candado.js), corto: dos debates a la vez no se pasan
+     del tope. Al final se suma solo la diferencia con lo que de verdad costó. */
+  var est = debateCostoMax_(sentados.length, precioIA_(chico), precioIA_(mediano));
+  var al = conCandado_(function () {
+    var a = consejoAlcanza_(consejoDiaLeer_(), consejoHoy_(), est, consejoTopeDia_());
+    if (a.ok) consejoDiaSumar_(est);
+    return a;
+  }, { espera: DEBATE_CANDADO_MS_, ocupado: { ok: false, motivo: 'el Hub está ocupado' } });
   if (!al.ok) return { ok: false, error: 'El Consejo no puede debatir ahora: ' + al.motivo + '.' };
+  function cuenta(usd) { conCandado_(function () { consejoDiaSumar_(usd - est); }, { espera: DEBATE_CANDADO_MS_, ocupado: null }); }
   var usd = 0, turnos = [], origen = 'Debate · ' + consejoCorta_(tema, 60);
   function ronda(n, previos) {
     var t0 = Date.now(), rs = iaMensajesVarios_(sentados.map(function (m) { return debateEncargo_(m, tema, n, previos, chico); }), { funcion: 'revisar' }), dichos = [];
@@ -112,15 +120,15 @@ function debateCorrer_(tema) {
     return dichos;
   }
   var apertura = ronda(1, []);
-  if (apertura.length < 2) { consejoDiaSumar_(usd); return { ok: false, error: 'La IA no contestó; el Consejo no pudo debatir. Intenta más tarde.' }; }
+  if (apertura.length < 2) { cuenta(usd); return { ok: false, error: 'La IA no contestó; el Consejo no pudo debatir. Intenta más tarde.' }; }
   turnos = apertura.concat(ronda(2, apertura));
   var t1 = Date.now(), up = consejoUsar_(iaMensajes_(debateCierreEncargo_(tema, turnos, mediano), { funcion: 'revisar' }), mediano, 'Debate · ' + CONSEJO_PRESIDENCIA_.titulo, origen, t1);
-  usd += up.usd; consejoDiaSumar_(usd);
+  usd += up.usd; cuenta(usd);
   var cierre = up.ok ? debateCierre_(up.texto) : null;
   var d = { id: 'db' + Date.now().toString(36), tema: tema, cuando: new Date().toISOString(),
     sentados: sentados.filter(function (m) { return turnos.some(function (t) { return t.id === m.id; }); }).map(function (m) { return { id: m.id, nombre: m.nombre, titulo: m.titulo }; }),
     turnos: turnos, cierre: cierre, usd: Math.round(usd * 1e4) / 1e4 };
-  try { consejoProps_().setProperty(DEBATE_PROP_, JSON.stringify(debateGuardados_(debateLeer_(), d))); } catch (e) { console.error('debateCorrer_ guardar: ' + e); }
+  try { conCandado_(function () { consejoProps_().setProperty(DEBATE_PROP_, JSON.stringify(debateGuardados_(debateLeer_(), d))); }, { espera: DEBATE_CANDADO_MS_, ocupado: null }); } catch (e) { console.error('debateCorrer_ guardar: ' + e); }
   return { ok: true, debate: d };
 }
 /* La puerta de alma/consejo.html. body: { que: 'lista' } (los guardados, sin gastar) o { tema } (un debate nuevo). */
@@ -129,6 +137,6 @@ function consejoDebateApi_(ses, body) {
   body = body || {};
   if (body.que === 'lista') return { ok: true, debates: debateLeer_(), presidencia: CONSEJO_PRESIDENCIA_.nombre };
   var tema = debateTema_(body.tema);
-  if (!tema) return { ok: false, error: 'Dale un tema al Consejo: una pregunta o una idea, en una frase.' };
+  if (!tema) return { ok: false, error: 'Escribe el tema del Consejo: una pregunta o una idea, en una frase.' };
   try { return debateCorrer_(tema); } catch (e) { console.error('consejoDebateApi_: ' + e); return { ok: false, error: 'El Consejo no pudo debatir. Intenta de nuevo en un momento.' }; }
 }

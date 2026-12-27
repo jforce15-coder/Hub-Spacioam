@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAF8F6">
@@ -86,7 +87,7 @@
   <div class="portada">
     <small>El Consejo</small>
     <h1>Debate del Consejo</h1>
-    <p>Dale un tema. Los expertos lo discuten por turnos, cada uno con su voz, y la presidencia cierra con una recomendación.</p>
+    <p>Escribe un tema. Los expertos lo discuten por turnos, cada uno con su voz, y la presidencia cierra con una recomendación.</p>
   </div>
   <form class="tema" id="f-tema">
     <label for="t-tema">El tema</label>
@@ -187,7 +188,7 @@
 
   function pintarViejos(presidencia) {
     var C = $("viejos"); C.innerHTML = "";
-    if (!S.viejos.length) { C.appendChild(el("div", "vacio", "Todavía no hay debates. Dale un tema arriba.")); return; }
+    if (!S.viejos.length) { C.appendChild(el("div", "vacio", "Todavía no hay debates. Escribe un tema arriba.")); return; }
     S.viejos.forEach(function (d) {
       var b = el("button", "viejo"); b.type = "button"; b.setAttribute("data-a", "oir-debate");
       var s = el("span", "", d.tema), f = new Date(d.cuando);

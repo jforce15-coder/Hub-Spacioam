@@ -25,6 +25,7 @@ function caja(o) {
     precioIA_: m => (m === 'chico' ? [1, 5] : [3, 15]), costoIA_: (m, u) => ((u.input_tokens || 0) * (m === 'chico' ? 1 : 3) + (u.output_tokens || 0) * (m === 'chico' ? 5 : 15)) / 1e6,
     registrarUso_: x => usos.push(x),
     paraClaudePrincipalSes_: s => !!(s && s.principal),
+    conCandado_: (fn, op) => { llamadas.candados = (llamadas.candados || 0) + 1; return o.ocupado ? op.ocupado : fn(); },
     iaMensajesVarios_: (cs, opc) => { llamadas.varios.push({ cs, opc }); const n = llamadas.varios.length;
       return cs.map((c, i) => o.mudos ? r('', 529) : r(o.turno ? o.turno(n, i, c) : JSON.stringify({ dice: 'Ronda ' + n + ', experto ' + i + '.', postura: i % 2 ? 'en contra' : 'a favor', responde_a: n === 2 ? 'funcionalidad' : '' }))); },
     iaMensajes_: (c, opc) => { llamadas.uno.push({ c, opc }); return r(o.cierre != null ? o.cierre : JSON.stringify({ recomendacion: 'El Consejo recomienda probarlo una semana.', por_que: ['Es barato', 'Se puede deshacer'], decide: 'Si empiezas el lunes.' })); }
@@ -70,7 +71,7 @@ ok(r.ok && r.debate.sentados.length === 4 && r.debate.sentados[3].id === 'market
 ok(x.llamadas.varios.length === 2 && x.llamadas.uno.length === 1 && x.llamadas.uno[0].c.model === 'mediano', 'debate: dos rondas en paralelo y el cierre con el modelo mediano');
 ok(x.llamadas.varios.every(v => v.opc.funcion === 'revisar') && x.llamadas.uno[0].opc.funcion === 'revisar', 'debate: cada llamada dice su función del Modelo Alma');
 ok(x.usos.length === 9 && x.usos.every(u => /^Consejo de expertos · Debate · /.test(u.funcion)), 'debate: cada llamada en IA_USO');
-ok(JSON.parse(x.props.CONSEJO_DIA).usd > 0 && r.debate.usd > 0, 'debate: lo gastado suma al día del Consejo');
+ok(Math.abs(JSON.parse(x.props.CONSEJO_DIA).usd - r.debate.usd) < 1e-4 && r.debate.usd > 0, 'debate: al día del Consejo queda lo que de verdad costó (la reserva se ajusta)');
 ok(JSON.parse(x.props.CONSEJO_DEBATES)[0].id === r.debate.id, 'debate: queda guardado');
 ok(/LO|Ronda 1/.test(x.llamadas.varios[1].cs[0].messages[0].content), 'debate: la réplica lleva lo que se dijo en la apertura');
 const l = x.k.consejoDebateApi_(P, { que: 'lista' });
@@ -84,6 +85,9 @@ x = caja({ props: { CONSEJO_DIA: JSON.stringify({ dia: '2026-12-27', usd: 1.49, 
 ok(!r.ok && /tope/.test(r.error) && !x.llamadas.varios.length, 'sin tope del día: no llama y lo dice');
 x = caja({ mudos: true }); r = x.k.consejoDebateApi_(P, { tema: 'un tema' });
 ok(!r.ok && !x.props.CONSEJO_DEBATES && x.llamadas.varios.length === 1 && !x.llamadas.uno.length, 'la IA no contesta: no sigue ni guarda');
+x = caja({ ocupado: true }); r = x.k.consejoDebateApi_(P, { tema: 'un tema' });
+ok(!r.ok && /ocupado/.test(r.error) && !x.llamadas.varios.length && !x.props.CONSEJO_DIA, 'candado ocupado: no llama ni reserva');
+x = caja(); x.k.consejoDebateApi_(P, { tema: 'un tema' }); ok(x.llamadas.candados === 3, 'con candado: revisar y reservar, sumar lo real y guardar');
 x = caja({ cierre: 'nada' }); r = x.k.consejoDebateApi_(P, { tema: 'un tema' });
 ok(r.ok && r.debate.cierre === null && r.debate.turnos.length === 6, 'sin cierre legible: los turnos quedan y la página lo dice');
 ok(C.debateCostoMax_(4, [1, 5], [3, 15]) < C.CONSEJO_TOPE_REVISION_USD_, 'el debate más grande cabe en el tope de una revisión');

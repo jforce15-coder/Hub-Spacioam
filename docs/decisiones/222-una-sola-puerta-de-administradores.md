@@ -4,9 +4,7 @@
 
 ## Contexto
 El login de Spacio AM es uno para todas las apps: un técnico de Epi, un socio de Mi o una familia de The Gentle Stoic Parent también tienen
-una sesión firmada válida. La página del Hub ya les cerraba la puerta (`index.html`, `abrirSesion`: «Este hub es del equipo administrador»),
-pero el servidor (`hubApi_`) aceptaba cualquier sesión válida. Con la sesión de otra app se podía llamar directo a las acciones del Hub que no
-revisaban el rol por su cuenta.
+una sesión firmada válida. El Hub es del equipo administrador (`index.html`, `abrirSesion`), y quién lo es se decide en el servidor, en un solo lugar.
 
 ## Decisión
 - **Una sola puerta, en el servidor.** `hubApi_` llama a `hubPuertaAdmin_` (`apps-script/puertaadmin.js`) justo después de comprobar la sesión
@@ -23,12 +21,16 @@ revisaban el rol por su cuenta.
 - **Lo propio de cada cuenta en Cocina y Música**: `recetarioFavoritas`, `recetarioFavorita`, `recetarioChef`, `perfil_oficio`, `cocina` y `logros`. Cada una
   da solo lo de quien tiene la sesión (el Chef del día es igual para todos).
 - **De quién es la sesión lo decide una sola función**, `hubFichasDe_` (`apps-script/puertaadmin.js`): por su correo, entre los de Control de usuarios
-  (principal y alternos), o por el rol de su perfil. La usan `hubEsAdmin_`, la voz (`vozWebAdmin_`), el chat (`chatSesAdm_`), los enlaces privados y el
+  (primero como principal, luego como alterno). Un rol de administrador en una app abre el Hub; ser el principal lo dice su propia ficha o el rol
+  admin_principal del Hub, y solo él encuentra su ficha con otro correo de su perfil. Sin excepciones. La usan `hubEsAdmin_`, la voz (`vozWebAdmin_`), el chat (`chatSesAdm_`), los enlaces privados y el
   Hub chico de la voz (copia exacta, `tools/voz-chico-copiar.js`). El Mini estudio invita por el correo de la sesión. Nadie más la repite.
+- **Si Control de usuarios no se puede leer**, `adminsOp_` sigue con la última lista buena (hasta 6 horas) y prueba de nuevo cada minuto. Sin ninguna
+  lista, `esAdminPrincipal_` solo acepta a quien trae admin_principal en su perfil (`hubAdmSes_`), y las llaves esperan a la lista.
+- **Cuántos invitados del Mini estudio no tienen fila propia** lo dice el robot `{"action":"estudio_invitados"}`: solo números, no cambia nada.
 - **Los ajustes propios de cada cuenta**: `dockLeer`, `dockGuardar`, `notifAjustes`, `notifAjustesGuardar`, `vozModo` y `vozModoGuardar`. De quién es lo decide
   `notifQuien_` (`apps-script/notifajustes.js`), en un solo lugar: cada cuenta, lo suyo.
 - **La regla**: la puerta cierra lo que es del administrador; no le quita a nadie algo que ya usa a propósito.
-- **Apagado de emergencia**: el robot `{"action":"puerta_admin","valor":"0"}` la deja abierta como antes y lo anota en el registro; `"1"` la
+- **Apagado de emergencia**: el robot `{"action":"puerta_admin","valor":"0"}` la deja abierta y lo anota en el registro; `"1"` la
   enciende y sin `valor` dice cómo está. Responde también `cambio`, la fecha del último cambio. Solo lo pide una persona.
 - La puerta revisa las llamadas con sesión.
 

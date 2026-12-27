@@ -112,7 +112,7 @@ function chicoNucleo_(adm, b, t0, paq, ms, alHub) {
     return fin(o, 'pasa: ' + por);
   };
   if (!pedido) return { ok: false, error: 'falta el texto', hablar: 'No te escuché bien. ¿Me lo repites?' };
-  var jefe = !!adm.principal || !(paq.admins || []).some(function (a) { return a.principal; });   // esAdminPrincipal_
+  var jefe = !!adm.principal;   // esAdminPrincipal_
   if (b.alter && maricarmenAlter_({ alter: b.alter }, jefe)) return pasar('leer', 'Maricarmen');
   var ch = calleCharla_(pedido); paso('charla');
   if (ch) return fin({ ok: true, hablar: ch }, 'sin IA');

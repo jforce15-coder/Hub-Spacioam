@@ -84,8 +84,7 @@ function opMarcar_(ids, c) {
 
 /* ── Quién habla: la sesión del login, nunca el body ── */
 function chatSesAdm_(ses) {
-  if (!ses || !ses.email) return null;
-  return hubFichas_(ses)[0] || adminPorEmail_(ses.email);   // la regla, en puertaadmin.js (Decisión 222)
+  return hubAdmSes_(ses);   // la regla, en puertaadmin.js (Decisión 222)
 }
 function chatPrincipal_() { return adminsOp_().filter(function (a) { return a.principal; })[0] || null; }
 

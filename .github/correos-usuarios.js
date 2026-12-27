@@ -129,12 +129,23 @@ caso('al entrar, su propio perfil lo trae', () => alt(ctx._entrarComo(ANA)) === 
   for (const [s, m] of [['', 'del formato anterior'], ['#', 'con el user_id vacío']]) { nuevo(); caso('una sesión ' + m + ' sigue valiendo y verify la renueva', () => { const v = pedir({ action: 'verify', session: 'ses:' + JEFA + s }); return v.ok && !!v.session && de(JEFA + s, { action: 'owners' }).owners.length === 1 && de(JEFA + s, { action: 'setPhoto', email: JEFA, url: 'x' }).ok; }); }
   nuevo(); D[1][C('user_id')] = ''; caso('una persona sin user_id en la hoja entra igual, sin renovar cada vez', () => { const v = pedir({ action: 'verify', session: 'ses:' + JEFA + '#' }); return v.ok && !v.session; });
   nuevo(); caso('con el correo alterno también es la misma persona', () => pedir({ action: 'verify', session: 'ses:jefa.dos@prueba.test#U1' }).ok && pedir({ action: 'verify', session: 'ses:jefa.dos@prueba.test#U2' }).error === 'no_user');
+  /* Un user_id en más de una fila: además cuenta el correo. Con uno solo, todo sigue igual. */
+  const rep = () => { nuevo(); D[4][C('user_id')] = ' U2 '; }, foto = (s, email) => de(s, { action: 'setPhoto', email, url: 'x' }), perfil = (s, email) => de(s, { action: 'profile', email });
+  for (const [yo, otra, i, j] of [[ANA, EVA, 2, 4], [EVA, ANA, 4, 2], ['ana.dos@prueba.test', EVA, 2, 4]]) { rep(); caso('user_id repetido, con la sesión de ' + yo + ': perfil, foto, verify, propietarios y Face ID son de su fila', () => { const s = yo + '#U2', mio = D[i][C('email')];
+    return perfil(s, mio).profile.email === mio && perfil(s, otra).error === 'forbidden' && foto(s, mio).ok && D[i][C('foto')] === 'x' && foto(s, otra).error === 'session' && D[j][C('foto')] === '' && pedir({ action: 'verify', session: 'ses:' + s }).profile.email === mio
+      && de(s, { action: 'owners' }).owners.every(o => o.email === mio) && de(s, { action: 'faceEnroll' }).email === mio; }); }
+  rep(); caso('user_id repetido y el correo de antes: entra otra vez', () => { const s = 'de.antes@prueba.test#U2'; return perfil(s, ANA).error === 'forbidden' && perfil(s, EVA).error === 'forbidden' && foto(s, ANA).error === 'session' && !escritos; });
+  nuevo(); caso('user_id único y correo recién cambiado: perfil y foto siguen siendo suyos, los de otra persona no', () => { const s = 'de.antes@prueba.test#U2'; return perfil(s, ANA).ok && foto(s, ANA).ok && perfil(s, EVA).error === 'forbidden' && foto(s, EVA).error === 'session'; });
+  rep(); caso('user_id repetido: quien cambia su propio correo recibe su sesión', () => { D[2][C('perm_grow')] = 'admin_principal'; const r = de(ANA + '#U2', { action: 'setEmail', email: ANA, next: 'nuevo@prueba.test' }); return r.ok && r.session === 'ses:nuevo@prueba.test' && perfil('nuevo@prueba.test#U2', 'nuevo@prueba.test').ok && perfil('nuevo@prueba.test#U2', EVA).ok; });
+  nuevo(); D[2][C('user_id')] = D[4][C('user_id')] = ''; caso('user_id vacío en dos filas: cada quien por su correo', () => [ANA, ANA + '#'].every(s => perfil(s, ANA).ok && foto(s, ANA).ok && perfil(s, EVA).error === 'forbidden' && foto(s, EVA).error === 'session'));
   caso('a la persona de una sesión se la busca en un solo lugar (_filaSesion)', () => SRC.split('\n').filter(l => /_findRow\(\s*(s|ses|sesAyu)\b/.test(l)).length === 1); }
 
 /* ── 6 ── El conteo para el robot. */
 nuevo();
 caso('conteo: sin la llave del robot, nada', () => pedir({ action: 'diagCorreos', session: 'ses:' + JEFA }).error === 'token');
-caso('conteo: hoja en orden', () => { const c = pedir({ action: 'diagCorreos', robot: 'robot' }).correos; return c.filas === 5 && c.administradores === 3 && c.administradores_con_alterno === 2 && c.correos_de_administradores_sin_fila === 3 && c.hay_que_revisar === false; });
+caso('conteo: hoja en orden', () => { const c = pedir({ action: 'diagCorreos', robot: 'robot' }).correos; return c.filas === 5 && c.administradores === 3 && c.administradores_con_alterno === 2 && c.correos_de_administradores_sin_fila === 3 && c.user_id_repetidos === 0 && c.user_id_vacios === 0 && c.hay_que_revisar === false; });
+nuevo(); D[4][C('user_id')] = ' U2'; D[3][C('user_id')] = ''; caso('conteo: user_id repetidos y vacíos', () => { const c = pedir({ action: 'diagCorreos', robot: 'robot' }).correos; return c.user_id_repetidos === 1 && c.user_id_vacios === 1 && c.hay_que_revisar === true; });
+nuevo();
 D.push(persona({ nombre: 'X', email: 'JEFA.dos@prueba.test' }), persona({ nombre: 'Y', email: 'ana@ prueba.test' }), persona({ nombre: 'Z', email: 'malo', email_alterno: 'ana.dos@prueba.test, roto' }), persona({ nombre: 'W' }), persona({}));
 F['2:' + C('email')] = '=A1';
 caso('conteo: encuentra lo que hay que revisar', () => { const c = pedir({ action: 'diagCorreos', robot: 'robot' }).correos;

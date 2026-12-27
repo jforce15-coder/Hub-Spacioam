@@ -264,10 +264,13 @@ function _filaSesion(ses){
   var f=_findRow(ses && ses.e), id=_idSesion(ses); if(!f) return null;
   return !id || id===String(f.d.data[f.i][f.d.H.user_id]||'').trim() ? f : null;
 }
-/* La fila es de quien pide: por su correo o por su user_id, que sigue igual aunque el correo cambie. */
+/* La fila es de quien pide: por su user_id, que sigue igual aunque el correo cambie. Si ese user_id está en más de una fila, o la
+   sesión no lo trae, además por el correo: la misma regla de _filaSesion. */
 function _esSuFila(ses, f){
   if(!ses || !f) return false;
-  var id=_idSesion(ses); if(id) return id===String(f.d.data[f.i][f.d.H.user_id]||'').trim();
+  var id=_idSesion(ses), es=function(row){ return String(row[f.d.H.user_id]||'').trim()===id; };
+  if(id && !es(f.d.data[f.i])) return false;
+  if(id && f.d.data.slice(1).filter(es).length===1) return true;
   var yo=_filaSesion(ses); return !!yo && yo.i===f.i;
 }
 
@@ -760,10 +763,11 @@ function _diagCorreos(token){
   var alternos=function(i){ return H.email_alterno!=null ? lista(d.data[i][H.email_alterno]) : []; };
   var esFormula=function(i, c){ return c!=null && (!!(formulas[i]||[])[c] || /^\s*[=+@\-]/.test(String(d.data[i][c]||''))); };
   var r={filas:0, sin_correo:0, principal_es_alterno_de_otra:0, principales_repetidos:0, alternos_repetidos:0, con_formula:0,
-         principales_mal_formados:0, alternos_mal_formados:0, administradores:0, administradores_con_alterno:0, correos_de_administradores_sin_fila:0};
+         principales_mal_formados:0, alternos_mal_formados:0, administradores:0, administradores_con_alterno:0, correos_de_administradores_sin_fila:0, user_id_repetidos:0, user_id_vacios:0}, ids={};
   for(var i=1;i<d.data.length;i++){
     if(!d.data[i].some(function(v){ return String(v)!==''; })) continue;
     r.filas++;
+    var uid=String(d.data[i][H.user_id]||'').trim(); if(uid) suma(ids, uid, i); else r.user_id_vacios++;
     var k=_correoClave(d.data[i][H.email]);
     if(!k) r.sin_correo++; else { suma(prin, k, i); if(!_correoLimpio(k)) r.principales_mal_formados++; }
     alternos(i).forEach(function(a){ suma(alt, a, i); if(!_correoLimpio(a)) r.alternos_mal_formados++; });
@@ -774,6 +778,7 @@ function _diagCorreos(token){
     prin[k].forEach(function(i){ if((alt[k]||[]).some(function(j){ return j!==i; })) r.principal_es_alterno_de_otra++; });
   });
   Object.keys(alt).forEach(function(k){ if(alt[k].length>1) r.alternos_repetidos++; });
+  Object.keys(ids).forEach(function(k){ if(ids[k].length>1) r.user_id_repetidos++; });
   // Los demás correos de cada administrador (alternos de aquí y secundarios de Mi) que no tienen una fila propia.
   var sueltos={};
   for(var j=1;j<d.data.length;j++){
@@ -783,7 +788,7 @@ function _diagCorreos(token){
     otros.concat(Object.keys(mi).filter(function(a){ return suyo && _correoClave(mi[a])===suyo; })).forEach(function(a){ if(!prin[a]) sueltos[a]=1; });
   }
   r.correos_de_administradores_sin_fila=Object.keys(sueltos).length;
-  r.hay_que_revisar=!!(r.principal_es_alterno_de_otra || r.principales_repetidos || r.alternos_repetidos || r.con_formula || r.principales_mal_formados || r.alternos_mal_formados);
+  r.hay_que_revisar=!!(r.principal_es_alterno_de_otra || r.principales_repetidos || r.alternos_repetidos || r.con_formula || r.principales_mal_formados || r.alternos_mal_formados || r.user_id_repetidos);
   return {ok:true, correos:r};
 }
 

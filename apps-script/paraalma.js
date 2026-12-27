@@ -256,7 +256,7 @@ function paraAlmaEjecutar_(adm, inst) {
   var pedido = PARA_ALMA_NOTA_ + inst.instruccion;
   /* Como la entrega de escalar.js: el pedido no se guarda como si Juan lo hubiera escrito. Sin escalar ni Desarrollo. */
   var t0 = Date.now();
-  var ag = opAgente_(adm, pedido, PARA_ALMA_CANAL_, [], historialSinPrivado_(opFilas_(adm.email, 20)));   // el issue es público: sin los mensajes de sus tarjetas (tarjetadatos.js)
+  var ag = opAgente_(adm, pedido, PARA_ALMA_CANAL_, [], []);   // solo la instrucción: sin historial del chat ni bloques de contexto (conCtx, agente.js)
   var turno = chatTurnoCerrar_(adm, [], pedido, ag, { canal: PARA_ALMA_CANAL_, sinEscalar: true, sinDesarrollo: true });
   var resp = String((turno && turno.texto) || (ag && ag.respuesta) || '').trim(), hechas = (ag && ag.hechas) || [];
   /* Una instrucción que solo se respondió no deja un tema abierto en el chat de Juan: el 16-nov una prueba del canal dejó el

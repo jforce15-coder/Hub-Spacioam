@@ -22,7 +22,7 @@ las dos monedas se pagan aparte, y cada estado de cuenta nuevo borraba lo anteri
   mínimo, una parte u otro monto no son «pagado»: Alma pregunta. Al desmarcar, el recordatorio de ese día vuelve a salir.
 - **Un banco que no se pudo leer se dice** en la tarjeta, y entonces nunca queda «Todo pagado».
 - **Fuera del chat de Juan, sin montos ni dígitos**: el turno queda `privado` y, si sigue en segundo plano, su aviso es un texto
-  fijo (Decisión 131); la llamada de la familia y el issue público reciben el historial sin esos mensajes (`historialSinPrivado_`).
+  fijo (Decisión 131); la llamada de la familia recibe el historial sin esos mensajes (`historialSinPrivado_`) y el issue público va sin historial.
 - **La franja de uso** (22-dic-2026) sale solo con un límite de crédito conocido: el que trae el estado de cuenta (Promerica) o el
   que Juan escribe una vez en la tarjeta o le dice a Alma (BAC no lo manda), guardado en la propiedad privada `TARJETAS_LIMITES`.
   Manda el más nuevo de los dos; el escrito se corrige con «Cambiar límite» y un 0 lo borra. Si un mes no se puede leer, sigue el último. Buen uso: hasta 30 %; ámbar hasta 70 %; más, rojo. Es el uso **al corte**, no el de hoy. Si el

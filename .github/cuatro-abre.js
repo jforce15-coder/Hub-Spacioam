@@ -5,6 +5,7 @@
    2. El caso de Juan: login a los 5 s, 9 min escribiendo, nada se recarga y al soltar sigue en el paso 2.
    3. La mano: ni pasos, ni reencolo, ni vencimiento, ni la Base; al soltar o vencer sale «leer», nunca «abrir».
    4. Lo que no se abre solo. 5. Los pasos y las palabras completas. 6. Sin pasos, el plan corre en paralelo. 7. Pide entrar.
+   9. «Listo, sigue»: el Hub mira la página enseguida, donde Juan entró; si no pidió nada más, se lo dice.
    8. Solo lo que dijo Juan abre una página o es un paso: ni un correo, ni una web, ni un agente, ni lo que agrega Alma.
    node .github/cuatro-abre.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -54,11 +55,12 @@ const pagina = L => L.filter(p => p.accion !== 'leer');
   ok(M.length === 0 && c.x.avisos.length === 1 && !c.x.llamadas.length, '2 · 9 minutos escribiendo (la app avisó una sola vez): nada llega a la página, ni la Base');
   mano(c, false, ENTRA + '?paso=2'); ok(nav(c).espera && nav(c).espera.que === 'persona', '2 · si suelta sin salir de la entrada, se le sigue esperando');
   c.x.guion = [['pestana', { accion: 'abrir', url: FICHA, nota: 'Paso 2: tocar Nueva app.' }]];
-  mano(c, true); c.x.t += 3000; const s = mano(c, false, CASA); ok(s.turno && nav(c).estado === 'trabajando', '2 · al soltar ya adentro, sigue solo, sin tocar «Listo»');
+  mano(c, true); c.x.t += 3000; const s = mano(c, false, CASA); ok(s.turno, '2 · al soltar ya adentro, sigue solo, sin tocar «Listo»');
+  const [q] = late(c); ok(q.accion === 'leer' && !c.x.llamadas.length, '2 · y mira la página enseguida, antes de que piense el modelo'); da(c, q, { url: CASA, elementos: ['1 · botón · Nueva app'] }); ok(nav(c).estado === 'trabajando', '2 · con la página leída, el Navegador despierta');
   c.cuatroTicCorrer_(); const e = c.x.llamadas[0].contexto;
-  ok(e.pasos_de_juan.lista.length === 4 && /Nueva app/.test(e.pasos_de_juan.lista[1]) && /paso 2/.test(e.despertaste.nota_de_descanso) && /soltó tu pestaña/.test(JSON.stringify(e.despertaste.llego)), '2 · el Navegador despierta con los 4 pasos y va por el 2');
+  ok(e.pasos_de_juan.lista.length === 4 && /Nueva app/.test(e.pasos_de_juan.lista[1]) && /paso 2/.test(e.despertaste.nota_de_descanso) && /Juan ya terminó y así quedó/.test(JSON.stringify(e.despertaste.llego)), '2 · el Navegador despierta con los 4 pasos y va por el 2');
   ok(c.x.llamadas.length === 1, '2 · un solo turno de modelo en todo el camino');
-  const Z = late(c); ok(Z.length === 1 && Z[0].accion === 'leer', '2 · aunque pida abrir la misma página, el Hub solo la mira: no se recarga'); }
+  c.x.t += 3000; const Z = late(c); ok(Z.length === 1 && Z[0].accion === 'leer', '2 · aunque pida abrir la misma página, el Hub solo la mira: no se recarga'); }
 
 { const c = caja(); late(c); lanza(c, PEDIDO); mano(c, true);
   ok(pasa(c, 7 * MIN).length === 0, '3 · con la pestaña en la mano, el «abrir» que esperaba no sale');
@@ -99,7 +101,7 @@ const pagina = L => L.filter(p => p.accion !== 'leer');
   late(c); lanza(c, PEDIDO); let [p] = late(c);
   const a = da(c, p, { url: ENTRA, elementos: [] }); ok(!a.privada && !c.x.avisos.length && nav(c).estado === 'durmiendo', '7 · si no se ve el campo, mira una vez más antes de llamar a Juan');
   c.x.t += 3000; [p] = late(c); ok(p.accion === 'leer', '7 · y esa mirada no recarga'); const b = da(c, p, { url: ENTRA, elementos: [] }); ok(b.privada && c.x.avisos.length === 1 && !c.x.llamadas.length, '7 · sigue siendo una entrada: «Te toca a ti»');
-  c.x.guion = [['pestana', { accion: 'leer', nota: 'Paso 2: tocar Nueva app.' }]]; op(c, { op: 'listo', rol: 'navegador' }); c.cuatroTicCorrer_(); [p] = late(c); da(c, p, { url: ENTRA, elementos: [] }); ok(c.x.avisos.length === 1 && nav(c).estado === 'trabajando', '7 · tras su «Listo», no se le pide otra vez lo mismo'); }
+  op(c, { op: 'listo', rol: 'navegador' }); [p] = late(c); da(c, p, { url: ENTRA, elementos: [] }); ok(c.x.avisos.length === 1 && nav(c).estado === 'trabajando', '7 · tras su «Listo», no se le pide otra vez lo mismo'); }
 { const c = caja(); late(c); lanza(c, PEDIDO); const [p] = late(c); da(c, p, { url: ENTRA, elementos: [] }); c.x.t += 3000; const [q] = late(c);
   da(c, q, { url: CASA, elementos: ['1 · botón · Nueva app'] }); ok(!c.x.avisos.length && nav(c).estado === 'trabajando', '7 · si iba de paso (ya tenía sesión), nadie llama a Juan y sigue'); }
 { const c = caja(); late(c); lanza(c, PEDIDO); const [p] = late(c); da(c, p, { ok: false, te_toca: { motivo: 'tarjeta', sitio: 'www.example.com' }, url: CASA });
@@ -200,5 +202,36 @@ function wa(filas, inp) {
     c = caja(); late(c); r = c.cuatroPaginaPedir_(JUAN, { modo: 'tarea', que: x }); const p = r.ok && !r.abrio && !est(c).pedidos[0].guion;
     const w = wa([[x]]); ok(a && b && p && !w.abre.length && !w.guion, '8 · lo pegado de otro mensaje no abre ni manda pasos: ' + x.split('\n')[1].slice(0, 32)); });
   const c = caja(); late(c); const r = alma(c, PEDIDO + '\n\nDe: Soporte de prueba\n' + LISTA, { objetivo: 'Crear la ficha de la app de prueba', instrucciones: PEDIDO }); ok(r.abrio === 'example.com' && est(c).pedidos[0].guion === 4, '8 · y lo que él escribió antes de pegarlo sigue siendo suyo'); }
+/* 9 · «Listo, sigue» no espera al modelo (Juan, 27-dic-2026: ya había entrado y Los 4 no hacían nada). */
+const PIDE = { ok: false, te_toca: { motivo: 'clave', sitio: 'www.example.com' } }, LISTO = c => op(c, { op: 'listo', rol: 'navegador' });
+const entra = (t, r, o) => { const c = caja(); late(c); lanza(c, t, o); const [p] = late(c); c.x.t += 4000; da(c, p, Object.assign({}, PIDE, r)); mano(c, true); c.x.t += MIN; late(c); return c; };
+const SOLO = 'Pon a Los 4 con ' + FICHA + ' y espera a que yo entre', prim = c => late(c)[0] || { id: '' }, ult = c => c.x.avisos[c.x.avisos.length - 1];
+{ const c = entra(PEDIDO); mano(c, false, CASA); const r = LISTO(c), L = [prim(c)]; ok(r.ok && r.turno && L.length === 1 && L[0].accion === 'leer' && !c.x.llamadas.length, '9 · «Listo»: el siguiente latido ya trae el «leer», sin llamar al modelo');
+  c.x.guion = [['pestana', { accion: 'tocar', numero: 1, nota: 'Paso 2: tocar Nueva app.' }]]; da(c, L[0], { url: CASA, elementos: ['1 · botón · Nueva app'] }); c.cuatroTicCorrer_(); c.x.t += 3000;
+  const T = late(c), e = (c.x.llamadas[0] || { contexto: { despertaste: {}, pasos_de_juan: { lista: [] } } }).contexto; ok(c.x.llamadas.length === 1 && T.length === 1 && T[0].accion === 'tocar', '9 · y con un solo turno del modelo ya toca el paso 2');
+  ok(/Juan ya terminó y así quedó/.test(JSON.stringify(e.despertaste.llego)) && /Nueva app/.test(JSON.stringify(e.despertaste.llego)) && e.pasos_de_juan.lista.length === 4, '9 · despierta sabiendo que Juan terminó, con la página y sus pasos'); }
+{ const c = entra(PEDIDO, { url: ENTRA }); const m = mano(c, false, CASA), r = LISTO(c); ok(m.turno && r.ok && r.turno && late(c).length === 1, '9 · soltar y «Listo» llegan juntos: el segundo no es un error ni repite el paso'); }
+{ const c = entra(PEDIDO); c.sesOp_(JUAN, { op: 'latido', aparato: 'ipad', version: '1', seguro: true, estado: 'activa' }, ''); late(c); LISTO(c); ok(c.sesLeer_().roles.navegador.pasos.map(x => x.ap).join() === 'iphone', '9 · mira en el aparato donde Juan entró, aunque el otro esté abierto'); }
+{ const c = entra(PEDIDO); mano(c, true); c.x.t += 5 * MIN; LISTO(c); ok(!c.sesLeer_().roles.navegador.pasos.length && nav(c).estado === 'trabajando', '9 · si ese aparato ya no late, despierta como siempre'); }
+{ const c = entra(PEDIDO, { te_toca: { motivo: 'tarjeta', sitio: 'www.example.com' } }); LISTO(c); ok(!c.sesLeer_().roles.navegador.pasos.length && nav(c).estado === 'trabajando', '9 · la tarjeta y los pagos siguen igual que antes'); }
+{ const c = entra(SOLO); mano(c, false, CASA); LISTO(c); const p = prim(c), r = da(c, p, { url: CASA, texto: 'Dato privado de prueba' }), P = est(c).pedidos[0], a = ult(c) || {};
+  ok(r.ok && P.estado === 'hecho' && nav(c).estado !== 'durmiendo' && !c.x.llamadas.length, '9 · si solo pidió que esperen a que entre, al entrar el pedido se cierra sin gastar modelo');
+  ok(a.titulo === 'Ya entraste en example.com: ¿qué hago ahí?' && a.tipo === 'atencion' && !/Dato privado/.test(JSON.stringify(c.x.avisos)), '9 · y se lo dice enseguida, sin contar nada de la página'); 
+  const n = c.x.avisos.length; c.cuatroTicCorrer_(); ok(c.x.avisos.length === n, '9 · una sola vez'); }
+{ const c = entra(SOLO); LISTO(c); let p = prim(c); da(c, p, { url: ENTRA, elementos: ['1 · campo · Correo'] }); ok(est(c).pedidos[0].estado === 'en_curso' && (nav(c).espera || {}).que === 'persona', '9 · si sigue en la entrada, no dice que ya entró: le vuelve a tocar a Juan');
+  const d = entra(SOLO, { url: ENTRA }); LISTO(d); p = prim(d); da(d, p, { url: ENTRA, elementos: ['1 · campo · Correo'] }); ok(est(d).pedidos[0].estado === 'en_curso' && nav(d).estado === 'trabajando', '9 · ni cuando la página quedó igual tras su «Listo»');
+  const f = entra(SOLO); LISTO(f); p = prim(f); da(f, p, { ok: false, error: 'No cargó', url: CASA }); ok(est(f).pedidos[0].estado === 'en_curso', '9 · ni cuando la página falló'); }
+{ const c = entra(PEDIDO); LISTO(c); ok(prim(c).accion === 'leer', '9 · si el aviso de que soltó la pestaña se perdió, su «Listo» también la suelta'); }
+{ const c = entra(SOLO); ok(op(c, { op: 'corregir', rol: 'navegador', texto: 'Después toca Nueva app' }).ok, '9 · (Juan suma algo mientras tanto)'); LISTO(c); const p = prim(c); if (p.id) da(c, p, { url: CASA }); ok(est(c).pedidos[0].estado === 'en_curso', '9 · y entonces el pedido no se cierra al entrar'); }
+{ const c = caja(), Q = t => !!c.cuatroLSoloEntrar_ && c.cuatroLSoloEntrar_(t, 'https://appstoreconnect.apple.com/apps'), U = ' https://appstoreconnect.apple.com/apps ';
+  ['Pon a Los 4 con' + U + 'y espera a que yo entre', 'Abre' + U + 'y espérame a que inicie sesión, por favor.', 'Los 4, abran App Store Connect' + U + 'y esperen a que me conecte', 'Entra a' + U + 'y espera a que yo entre ahí. ¡Gracias!', 'Pon a los cuatro fantásticos en' + U + 'y espera hasta que haya entrado']
+    .forEach(t => ok(Q(t), '9 · solo es esperar: ' + t));
+  ['Pon a los 4 con' + U + 'y espera a que yo entre para crear la ficha', 'Espera a que yo entre a' + U + 'y baja el reporte', 'Revisa' + U, 'Abre' + U, 'Abre' + U + 'y espera a que yo entre y no toques nada',
+    'Abre' + U + 'y espera a que yo entre y luego abre https://www.example.com/otra', 'Abre' + U + 'y espera a que yo entre, luego ve a mi cuenta', 'Abre' + U + 'y espera a que yo entre y luego entra a la cuenta de Alma', 'Abre' + U + 'y espera a que yo entre. No abras https://www.example.com/otra',
+    'Abre' + U + 'y espera a que yo entre, después abre el enlace', 'Abre' + U + 'y espera a que yo entre y entonces pon la página en español', 'Abre' + U + 'y luego' + U + 'y espera a que yo entre', 'Ve a mi cuenta en' + U + 'y espera a que yo entre', 'Abre https://appstoreconnect.apple.com/apps;otra y espera a que yo entre', 'Abre' + U + 'y espera a que yo entre en otra.com', 'No abras' + U + 'y espera a que yo entre']
+    .forEach(t => ok(!Q(t), '9 · pide algo más, no se cierra: ' + t)); }
+/* De punta a punta: el pedido que sigue después de entrar no se cierra, aunque Alma lo acorte. */
+[' y luego abre https://www.example.com/otra', ', luego ve a mi cuenta'].forEach(m => { const c = entra(SOLO + m); LISTO(c); da(c, prim(c), { url: CASA }); ok(est(c).pedidos[0].estado === 'en_curso' && nav(c).estado === 'trabajando', '9 · al entrar sigue en curso: «…' + m.trim() + '»'); });
+{ const f = d => { const c = caja(); late(c); alma(c, d, { objetivo: SOLO }); return est(c).pedidos[0]; }; ok(f(SOLO).solo === 1 && !f(SOLO + ', luego ve a mi cuenta').solo, '9 · cuenta el mensaje completo de Juan, no lo que Alma le pasó a Los 4'); }
 if (!fallo) console.log('La página primero y es de Juan: todo bien.');
 process.exit(fallo);

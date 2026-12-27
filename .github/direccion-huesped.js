@@ -73,6 +73,25 @@ ok(!ctx.direccionHuesped_(Object.assign({}, base, { texto: '¿Qué tan lejos est
 ok(!ctx.direccionHuesped_(Object.assign({}, base, { texto: '¿A qué hora es el check-out?' })), 'otra pregunta: no se toca');
 ok(!ctx.direccionHuesped_(Object.assign({}, base, { hoy: '2026-12-02' })), 'después del checkout: no se toca');
 
+/* 3b. Preguntó por una cosa y no por el edificio (27-dic-2026; Decisión 219). Frases inventadas. */
+const cosa = (texto, previos) => ctx.direccionHuesped_(Object.assign({}, base, { texto, previos }));
+ok(!cosa('No encuentro la tarjeta de acceso\nsolo me indican dónde la puedo encontrar'), 'la tarjeta de acceso no es la dirección del edificio (antes salía la dirección)');
+ok(!cosa('no la encuentro', ['Buenas, ¿dónde dejaron la tarjeta de acceso?']), '«no la encuentro» se refiere a la tarjeta de su mensaje anterior, aunque Alma haya contestado en medio');
+ok(!cosa('Where is it?', ['Hi, is there a key card for the elevator?']) && !cosa('Ya estoy en la ubicación, ¿y la llave?') && !cosa('¿Cuál es la ubicación de la tarjeta?'), 'igual en inglés, con la llave y si dice «ubicación de la tarjeta»');
+ok(!!cosa('no lo encuentro', ['¿Dónde está la tarjeta?', 'No encuentro el edificio']), 'cuenta lo último que nombró: el edificio');
+ok(!!cosa('¿Me pasas la dirección? ¿Y dónde está la tarjeta?') && !!cosa('no encuentro el edificio', ['¿y la llave?']) && !!cosa('Ya di muchas vueltas y no encuentro'), 'si pide la dirección con su nombre, sale como siempre');
+{ const blo = (texto, previos) => ctx.previosBloque_({ texto, previos: previos || [] }), una = (t, p) => /No mandes la dirección/.test(blo(t, p)), dos = (t, p) => /Contesta las dos/.test(blo(t, p));
+  ok(!una('¿Dónde es? Ya tengo la llave') && !una('Ya la tengo, ¿dónde es?', ['¿Dónde está la llave?']) && !una('I have the key, where is it?') && !una('Ya tengo la llave, no encuentro'), 'si ya tiene la llave, no la busca: nadie le niega la dirección');
+  ok(!!cosa('Ya tengo la llave pero no encuentro'), 'y «ya tengo la llave pero no encuentro» recibe la dirección');
+  ok(dos('¿Dónde queda?', ['¿Hay toallas?']) && dos('¿Dónde es? ¿Y la tarjeta?') && !una('¿Dónde queda?', ['¿Hay toallas?']), 'ante la duda («¿dónde queda?» después de las toallas), contesta las dos');
+  ok(una('¿Dónde queda la tarjeta?') && una('No tengo la llave, ¿dónde está?') && una('Ya tengo la llave pero no la tarjeta, ¿dónde la encuentro?'), 'lo que sí busca sigue sin recibir la dirección del edificio'); }
+{ const t = min => new Date(Date.parse('2026-11-27T20:00:00Z') - min * 60000).toISOString(), g = (texto, min) => ({ tipo: 'guest', texto, created: t(min) }); ctx.s_ = x => (x == null ? '' : String(x));
+  const p = ctx.huespedPrevios_([g('viejísimo', 600), g('¿Y la tarjeta de acceso?', 12), { tipo: 'host', texto: 'Con gusto', created: t(11) }, g('solo me indican dónde la puedo encontrar', 0)], { texto: 'solo me indican dónde la puedo encontrar', ultimoGuestAt: t(0) });
+  ok(p.length === 1 && p[0] === '¿Y la tarjeta de acceso?', 'los previos: lo que escribió en las 2 h de antes, sin el turno ni lo viejo');
+  ok(ctx.direccionObjeto_('solo me indican dónde la puedo encontrar', p) === 'tarjeta' && /No mandes la dirección/.test(ctx.previosBloque_({ texto: 'solo me indican dónde la puedo encontrar', previos: p })), 'la IA recibe a qué se refiere «la»');
+  ok(ctx.previosBloque_({ texto: '¿A qué hora es el check-out?', previos: [] }) === '', 'sin nada antes, el pedido a la IA no cambia');
+  ok(/previosBloque_\(ctx\)/.test(sacar('function clasificar_(')) && /previosBloque_\(ctx\)/.test(sacar('function redactar_(')) && /ctx\.previos = huespedPrevios_/.test(sacar('function contexto_(')), 'el clasificador y el redactor los leen'); }
+
 /* 4. La ficha del redactor */
 const info = ctx.infoPropiedad_('Z10 - Prueba - 1205', 'es');
 ok(/^Dirección exacta \(para el mapa\): 16 calle 8-28/m.test(info) && /^Google Maps: https:\/\/maps\.app\.goo\.gl/m.test(info) && /^Waze: https:\/\/waze\.com/m.test(info), 'la ficha que lee el redactor trae la dirección exacta y los dos enlaces');

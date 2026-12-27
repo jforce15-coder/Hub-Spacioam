@@ -14,6 +14,7 @@
    9. con la IA caída, lo que las reglas NO reconocen también avisa (la red, chicoVigia_), con la cola de verdad minuto a minuto
       y la llamada de verdad a la IA: límite de la cuenta, saldo, 5xx, tiempo y vacío; si la IA vuelve o alguien contesta, nada;
       muchos a la vez salen juntos sin perder ninguno.
+   16. lo que Alma dice del equipo («está en eso») deja una espera que avisa si no contesta una persona (Decisión 219);
    15. el cerebro chico en la nube (chiconube.js, Decisión 178): apunta fuera del turno, sin datos, con su contrato y sus topes.
    node .github/agente-chico.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -390,7 +391,7 @@ const LARGA = Array.from({ length: 40 }, (x, i) => ({ texto: (i % 4 ? 'el jacuzz
 { const a = red(Array.from({ length: 45 }, (x, i) => 'asunto raro número ' + (i + 1) + '.')).corre(110), l = a.S.wa.filter(x => /6660/.test(x.w)); ok(Array.from({ length: 45 }, (x, i) => i + 1).every(i => l.some(x => x.t.indexOf('número ' + i + '.') >= 0)), '11. 45 a la vez sin atender: al respaldo le llegan todos, en varios mensajes'); }
 /* Tras un ROJO que nadie contestó, un mensaje nuevo con la IA caída. */
 { const tras = (t1, t2, min, quita, otros) => { const a = red([{ conv: 'r-1', texto: t1 }].concat(otros || []), { ia: 'bien', quita }), real = a.g.clasificar_; a.g.contencion_ = () => CONT; a.g.clasificar_ = () => ({ nivel: 'ROJO', razon: 'x' }); a.corre(min); a.g.clasificar_ = real; a.S.ia_modo = 'limite'; const n = a.S.correo.length; a.escribe({ conv: 'r-1', texto: t2 }); a.corre(3); return a.S.correo.slice(n).some(x => x.t.indexOf(t2) >= 0 && !/conversaciones/.test(x.a)); };
-  const DOS = [['mi hijo está morado', 'ahora se puso peor, no sabemos qué hacer'], [REGLA, 'sigo sin poder entrar']], MIN = [5, 12, 20, 30, 45, 60, 90], SIN = [[CH, '(c[k].h || c[k].t) >= ultimo &&', '']];
+  const DOS = [['mi hijo está morado', 'ahora se puso peor, no sabemos qué hacer'], [REGLA, 'sigo sin poder entrar']], MIN = [5, 12, 20, 22, 25, 28, 30, 31, 45, 60, 90], SIN = [[CH, '(c[k].h || c[k].t) >= ultimo &&', ''], [CH, 'escribio = escribio || Date.now(); var x', 'return false; var x']];   // sin la espera de la promesa (Decisión 219), que desde los 30 min también avisaría
   DOS.forEach(([x, y]) => { const m = MIN.filter(k => !tras(x, y, k)); ok(!m.length, '11. «' + x + '» sin atender y luego «' + y + '» con la IA caída: avisa solo y en 3 minutos a los ' + MIN.join(', ') + ' min' + (m.length ? ' · falla ' + m : '')); }); ok(MIN.slice(1).every(k => !tras(DOS[0][0], DOS[0][1], k, SIN)), '11. sin mirar cuándo escribió, nadie se entera');
   const lluvia = [1, 2, 3, 4].map(i => ({ conv: 'r-' + (i + 1), texto: 'asunto raro ' + i, min: 0 })); ok(MIN.slice(1).every(k => tras(DOS[0][0], DOS[0][1], k, [], lluvia.concat(LARGA.map((x, i) => Object.assign({}, x, { conv: 'r-' + (i + 100) }))))), '11. y con muchos huéspedes a la vez, tampoco se esconde en el resumen');
   /* El turno que junta uno viejo (de antes del aviso) con uno nuevo. */
@@ -524,6 +525,52 @@ const NO_URGENTES = `¿la cocina es de gas?|ayuda con el parqueo|¿Me ayudan con
   const RED = /\buf_\(|\bufAll_\(|UrlFetchApp/; const camino = ini => { const p = { [ini]: null }, cola = [ini]; while (cola.length) { const x = cola.shift(), c = FN[x] || ''; if (RED.test(c)) return x; for (const m of c.matchAll(/([\w$]+)\s*\(/g)) if (FN[m[1]] && !(m[1] in p)) { p[m[1]] = x; cola.push(m[1]); } } return ''; };
   ['chicoNubeEntrada_', 'chicoNubeEncolar_'].forEach(fn => { const c = camino(fn); ok(!c, '15. ' + fn + ' no llama a internet' + (c ? ': ' + c : '')); });
   ok(!!camino('chicoNube_'), '15. y la revisión sí ve que chicoNube_ llama'); }
+
+/* ── 16. Lo que Alma dice del equipo deja una espera (promesaEspera_; Decisión 219). Frases inventadas; log_ de verdad. ── */
+{ const PROMETE = ['El equipo está en eso.', 'Ya avisé al equipo y en un momento te escriben por aquí.', 'Con gusto. El equipo te escribe en breve.', 'Lo confirmo con el equipo y te avisamos.', "The team is on it and will write to you here.", "Someone from our team will reach out shortly.", "I've passed this to the team; they'll reply here shortly.", 'A equipe já está cuidando disso.', 'Já avisei a equipe e eles te escrevem em breve.'].concat(...Object.values(vm.runInContext('CONTENCION_BANCO_', G)));
+  const NO = ['Si necesitas algo, el equipo te ayuda.', 'La clave del WiFi está junto al router.', 'Te confirmamos que tu reserva es para dos personas.', 'If you need anything, our team will help you.', 'El equipo de limpieza pasa los martes.', 'The team will clean the pool on Tuesday.', 'El check-in es desde las 3:00 p. m.', 'Qualquer coisa, a equipe te responde.'];
+  let m = PROMETE.filter(t => !G.promEquipo_(t)); ok(!m.length, '16. las ' + PROMETE.length + ' frases que prometen a una persona se ven, también toda la contención' + (m.length ? ' · falla ' + m.join(' | ') : ''));
+  m = NO.filter(t => G.promEquipo_(t)); ok(!m.length, '16. y las que ofrecen o informan no' + (m.length ? ' · falla ' + m.join(' | ') : ''));
+  const dice = (texto, o) => { o = o || {}; const a = red(o.pide || '¿a qué hora abre la piscina?', { ia: 'bien', quita: o.quita, en: o.en }), g = a.g, hoja = { appendRow: () => {}, getLastColumn: () => 1, getRange: () => ({ getValues: () => [['respondido_por', 'reservation_id', 'huesped']], setValue: () => {} }) }, cola = g.hoja_;
+    g.hoja_ = t => t === 'ALMA_LOG' ? hoja : cola(t); g.quienRespondio_ = () => 'Alma'; g.promFilas_ = () => ({ filas: o.promesas || [] });
+    vm.runInContext(FN.log_.replace('function log_', 'log_ = function').replace(o.sinEspera ? 'promesaEspera_(c, respuesta);' : '//', o.sinEspera ? '' : '//'), g); g.redactarVerificado_ = () => ({ texto, ok: true }); return a; };
+  let a = dice(PROMETE[0]).corre(9); ok(!a.avisos() && a.S.huesped.length === 1 && a.espera().length === 1, '16. «El equipo está en eso» sale y queda su espera; todavía no avisa');
+  a.corre(5); ok(a.avisos() === 1 && /SIN ATENDER/.test(a.S.correo[0].a) && /Alma le dijo que el equipo le escribe y nadie le ha contestado/.test(a.S.correo[0].t) && a.S.push[0].de.conv === U('r-1'), '16. a los 10 minutos sin una persona, avisa al equipo diciendo lo que Alma prometió: ' + a.avisos());
+  ok(a.S.huesped.length === 1, '16. al huésped no le sale nada nuevo');
+  a.corre(20); ok(a.avisos() === 1, '16. sin nada nuevo del huésped no insiste'); a.escribe({ conv: 'r-1', texto: 'no puedo entrar todavía' }); a.corre(3); ok(a.avisos() === 2, '16. si vuelve a escribir algo urgente, avisa otra vez: ' + a.avisos());
+  a = dice(PROMETE[0], { en: { 5: x => x.contesta('r-1') } }).corre(20); ok(!a.avisos(), '16. si contesta una persona, nada');
+  a = dice(PROMETE[0], { en: { 5: x => x.contesta('r-1', { texto: 'La piscina abre a las 8.', fuente: 'public_api', nombre: 'alma' }) } }).corre(20); ok(a.avisos() === 1, '16. un mensaje de Alma no cumple lo que prometió de una persona');
+  a = dice('La piscina abre a las 8:00.').corre(20); ok(!a.avisos() && !a.espera().length, '16. una respuesta sin promesa no deja espera');
+  const viva = x => [Object.assign({ conv_id: U('r-1'), estado: 'abierta', dueno: 'Ana', escalada: '', que: 'confirmar la cuna', vence: new Date(Date.now() + 1800000).toISOString() }, x)];
+  a = dice(PROMETE[0], { promesas: viva() }).corre(20); ok(!a.avisos(), '16. si la promesa ya quedó con su dueño y su plazo, avisa ella (Decisión 050): no se duplica');
+  a = dice(PROMETE[0], { promesas: viva({ escalada: '{"ts":1}' }) }).corre(20); ok(a.avisos() === 1, '16. si la que había ya subió una vez, la de ahora sí deja su espera');
+  a = dice(PROMETE[0], { sinEspera: 1 }).corre(60); ok(!a.avisos(), '16. sin la espera (como antes), en una hora nadie se entera');
+  { const sin = [[CH, 'if (x.h) x = { e: y.e, q: 1 };', '']], nuevo = quita => { const b = dice(PROMETE[0], { quita }).corre(14); b.S.ia_modo = 'limite'; b.g.redactarVerificado_ = () => { const t = b.g.claude_('m', 900, '', ''); return { texto: t, ok: !!t }; }; const n = b.avisos(); b.escribe({ conv: 'r-1', texto: 'el jacuzzi está helado' }); b.corre(4); return b.avisos() - n; };
+    ok(nuevo() === 1 && nuevo(sin) === 0, '16. con la espera ya avisada, lo que Alma no puede leer avisa enseguida: no espera los 10 min'); }
+  /* Dos promesas seguidas: la segunda también tiene su aviso. */
+  { const otra = (b, min) => { b.escribe({ conv: 'r-1', texto: '¿y la cafetera cómo se usa?' }); b.corre(min); return b.avisos(); };
+    let b = dice(PROMETE[0]).corre(14); b.contesta('r-1'); b.corre(3); ok(b.avisos() === 1 && otra(b, 8) === 1 && b.corre(8).avisos() === 2, '16. avisó, alguien contestó y Alma vuelve a prometer: a los 10 min avisa otra vez: ' + b.avisos()); ok(b.corre(40).avisos() === 2, '16. y una sola vez');
+    b = dice(PROMETE[0]).corre(14); ok(otra(b, 30) === 2, '16. avisó, nadie contestó y Alma vuelve a prometer: también: ' + b.avisos());
+    b = dice(PROMETE[0], { en: { 4: x => x.contesta('r-1') } }).corre(6); ok(otra(b, 30) === 1, '16. contestaron la primera antes de avisar y Alma vuelve a prometer: la segunda avisa: ' + b.avisos());
+    b = dice(PROMETE[0], { en: { 4: x => x.contesta('r-1'), 12: x => x.contesta('r-1') } }).corre(6); ok(otra(b, 40) === 0, '16. y si contestan las dos, nada'); }
+  /* Dos mensajes seguidos en el mismo aviso: prometer sobre el segundo no abre otro caso; sobre uno nuevo, sí. */
+  { const c = caja({ aviso: 0, red: 1 }), ya = Date.now(), M = 60000, h = min => ({ tipo: 'guest', texto: 'el jacuzzi está helado', created: new Date(ya - min * M).toISOString() }), lee = () => JSON.parse(c.S.props.CHICO_ESPERA).e['r-1'];
+    c.g.hiloConv_ = () => ({ code: 200, hilo: [h(15), h(13)] }); c.S.props.CHICO_ESPERA = JSON.stringify({ e: { 'r-1': { e: ya - 15 * M, a: 1, u: ya - 11 * M, q: 1, h: 1 } } }); c.g.chicoVigia_();
+    ok(lee().a === 2, '16. el aviso sale con los dos mensajes'); const no = c.g.chicoPrometio_('r-1', ya - 13 * M);
+    ok(no === false && lee().a === 2, '16. el segundo mensaje ya iba en el aviso: no abre otro caso: ' + JSON.stringify(lee())); ok(c.g.chicoPrometio_('r-1', ya + M) === true && lee().a === 1, '16. uno nuevo sí'); }
+  /* Mientras se lee Hospitable, otra ejecución cambia el caso: se queda como lo dejó. */
+  { const c = caja({ aviso: 0, red: 1 }), ya = Date.now(), M = 60000, m = (tipo, min) => ({ tipo, texto: tipo === 'guest' ? 'el jacuzzi está helado' : 'Ya voy', nombre: 'Ana', created: new Date(ya - min * M).toISOString() });
+    c.S.props.CHICO_ESPERA = JSON.stringify({ e: { 'r-1': { e: ya - 15 * M, a: 1, u: ya - 11 * M, q: 1, h: 1, l: ya - 2 * M, o: ya - 3 * M } } });
+    const real = c.g.chicoMirar_; let que = ''; c.g.chicoMirar_ = () => { const E = JSON.parse(c.S.props.CHICO_ESPERA); E.e['r-1'] = { e: ya - 3 * M, a: 1, u: ya, q: 1, t: E.e['r-1'].t }; c.S.props.CHICO_ESPERA = JSON.stringify(E); que = 'otra'; return { que }; };
+    c.g.chicoVigia_(); c.g.chicoMirar_ = real; const x = JSON.parse(c.S.props.CHICO_ESPERA).e['r-1']; ok(que && x.e === ya - 3 * M && x.u === ya && x.a === 1 && !x.t, '16. si otra ejecución cambió el caso mientras se leía, no queda sin hora: ' + JSON.stringify(x)); }
+  /* Lo urgente que todavía no salió por ningún canal no se aplaza por una promesa. */
+  { const c = caja({ aviso: 0, red: 1 }), ya = Date.now(), antes = { e: ya - 400000, f: ya - 300000, n: 2, q: 1, r: 1 }, pon = x => { c.S.props.CHICO_ESPERA = JSON.stringify({ e: { 'r-1': x } }); c.g.chicoPrometio_('r-1', ya, ya + 3 * 3600000); return JSON.parse(c.S.props.CHICO_ESPERA).e['r-1']; };
+    let x = pon(antes); ok(JSON.stringify(x) === JSON.stringify(antes) && c.g.chicoToca_(x, ya), '16. un aviso pendiente queda igual aunque Alma prometa algo con plazo de 3 h: ' + JSON.stringify(x));
+    x = pon({ e: ya - 400000, f: ya - 300000, n: 2 }); ok(x.f && x.n === 2 && x.q === 1 && !x.a, '16. y si no era de solo el equipo, únicamente suma eso'); }
+  /* El ROJO que nadie contestó. */
+  const rojo = quita => { const b = red(RARO, { ia: 'bien', quita }); b.g.contencion_ = () => CONT; b.g.clasificar_ = () => ({ nivel: 'ROJO', razon: 'x' }); b.corre(16); const n = b.S.correo.length + b.S.notif.length; b.corre(16); return b.S.correo.length + b.S.notif.length - n; };
+  ok(rojo() >= 1 && rojo([[CH, 'escribio = escribio || Date.now(); var x', 'return false; var x']]) === 0, '16. tras el «sin atender» de un ROJO la espera sigue: antes se cerraba ahí');
+}
 
 console.log(fallo ? 'Falla' : 'OK agente-chico (' + n + ' casos)');
 process.exit(fallo);

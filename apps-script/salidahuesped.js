@@ -21,6 +21,26 @@ var RAZONAMIENTO_BLOQUE_RX_ = /<(thinking|analysis|reasoning|scratchpad)>[\s\S]*
 function razonamientoSinBloques_(t) { return String(t == null ? '' : t).replace(new RegExp(RAZONAMIENTO_BLOQUE_RX_.source, 'gi'), '').trim(); }
 var SALIDA_H_SEP_ = /^[ \t]*(?:-{3,}|\*{3,}|_{3,}|={3,}|—{2,}|–{3,})[ \t]*$/m;
 var SALIDA_H_ROTULO_ = /^[ \t]*(?:\*\*)?(?:respuesta(?: final)?(?: (?:al|para el) (?:hu[eé]sped|cliente|interesad[oa]))?|mensaje (?:al|para el) (?:hu[eé]sped|cliente)|borrador(?: final)?|texto (?:a enviar|final)|final (?:answer|response|reply)|reply|response(?: to (?:the )?guest)?|message to (?:the )?guest)(?:\*\*)?[ \t]*:[ \t]*(?:\*\*)?[ \t]*(?:\n|$)/im;
+/* Alma pensando en voz alta: se corrige («Wait, I need to reconsider…»), relee sus reglas o cuenta lo que hizo el huésped
+   (27-dic-2026). Van aparte porque las que se corrigen también frenan un WhatsApp suelto a un número (waEnviarAlguien_).
+   «Hold on, let me check with the team» y «un momento, voy a revisar» son mensajes normales: pasan.
+   Decisión 219 (docs/decisiones/219-lo-que-alma-dice-tiene-una-persona.md) */
+var SALIDA_H_PIENSA_ = [
+  { m: 'se corrige en voz alta', rx: /\b(?:(?:I|let me)\s+(?:(?:really\s+|actually\s+)?(?:need|have|ought)\s+to\s+|should\s+|must\s+)?(?:actually\s+|first\s+)?(?:reconsider|re-?think|re-?evaluate|re-?assess|re-?analy[sz]e|re-?draft|start over|think (?:this|it) through)|I\s+(?:need to|should|must)\s+(?:re-?read|re-?check (?:my|the) (?:rules|instructions|response|reply|draft)|rewrite|rephrase|not (?:mention|reveal|disclose|promise)))\b|\blet me (?:draft|craft|compose) (?:a|the|my)\b/i },
+  { m: 'se corrige en voz alta', rx: /(?:^|[\n.!?…]\s*)(?:(?:oh|ok|okay|no|hmm+),?\s+)?(?:wait|hmm+|hold on|actually)\b[\s,.…!—–-]+(?:actually,?\s+|but\s+|so\s+|no,?\s+)?(?:(?:the|this) (?:guest|user|customer|instructions?|rules)\b|I (?:misread|made a mistake|was wrong|missed)\b|that(?:'|’)?s (?:not right|wrong|incorrect)\b)/i },
+  { m: 'se corrige en voz alta', rx: /(?:^|[^\wáéíóúñ])(?:debo|necesito|tengo que|deber[ií]a|d[eé]jame|voy a|perm[ií]teme)\s+(?:reconsiderar|replantear\w*|releer|repensar\w*|reevaluar|reanalizar|reescribir\w*|volver a (?:leer|pensar)|(?:corregir|rehacer|redactar) (?:mi|la) (?:respuesta|borrador))(?![\wáéíóúñ])/i },
+  { m: 'se corrige en voz alta', rx: /(?:^|[^\wáéíóúãõç])(?:preciso|devo|tenho que|deixe-me|vou)\s+(?:reconsiderar|repensar|reler|reavaliar|reescrever)(?![\wáéíóúãõç])/i },
+  { m: 'habla del huésped en tercera persona', rx: /\bthe\s+(?:guest|user|customer)\s+(?:said|asked|wrote|mentioned|replied|requested|just|already|hasn['’]t|didn['’]t|has (?:already|not|been))\b|\bthe\s+(?:guest|user|customer)['’]s\s+(?:last |latest |previous )?(?:message|question|request|language|tone)\b/i },
+  { m: 'habla del huésped en tercera persona', rx: /(?:^|[^\wáéíóúñ])(?:el|la)\s+(?:hu[eé]sped|usuari[oa]|cliente)\s+(?:dijo|pregunt[oó]|pidi[oó]|escribi[oó]|mencion[oó]|respondi[oó]|solicit[oó]|acaba de)(?![\wáéíóúñ])|\bmensaje del (?:hu[eé]sped|usuario|cliente)\b/i },
+  { m: 'habla del huésped en tercera persona', rx: /(?:^|[^\wáéíóúãõç])(?:o|a)\s+(?:h[oó]spede|usu[aá]ri[oa]|cliente)\s+(?:est[aá]\s+(?:perguntando|pedindo|dizendo|querendo|solicitando)|pergunta|pede|quer|diz|disse|perguntou|pediu|escreveu|precisa)(?![\wáéíóúãõç])/i },
+  { m: 'cita su base de conocimiento o sus reglas', rx: /\b(?:according to|based on|per) my (?:instructions|guidelines|rules|prompt)\b/i }
+];
+/* suelto: un WhatsApp a un número puede ser para el equipo, y ahí «el huésped pidió toallas» es lo normal: solo cuenta lo demás. */
+function salidaHuespedPiensa_(t, suelto) {
+  t = String(t || '');
+  for (var i = 0; i < SALIDA_H_PIENSA_.length; i++) if (!(suelto && /tercera persona/.test(SALIDA_H_PIENSA_[i].m)) && SALIDA_H_PIENSA_[i].rx.test(t)) return SALIDA_H_PIENSA_[i].m;
+  return '';
+}
 var SALIDA_H_SENALES_ = [
   { m: 'habla del huésped en tercera persona', rx: /\b(?:el|la|este|esta)\s+(?:hu[eé]sped|usuario|usuaria|cliente|interesad[oa]|prospecto)\s+(?:est[aá]\s+(?:pidiendo|preguntando|solicitando|diciendo|escribiendo|consultando|buscando|intentando|confirmando|reclamando)|pide|pregunta|solicita|quiere|dice|escribe|menciona|consulta|necesita|indica|plantea|busca|desea|parece|ya\s+(?:tiene|pag[oó]|reserv[oó]))\b/i },
   { m: 'habla del huésped en tercera persona', rx: /\bthe\s+(?:guest|user|customer)\s+(?:is\s+(?:asking|requesting|saying|writing|trying|looking)|asks|wants|says|mentions|needs|requests|seems)\b/i },
@@ -33,7 +53,7 @@ var SALIDA_H_SENALES_ = [
 function salidaHuespedSenal_(t) {
   t = String(t || '');
   for (var i = 0; i < SALIDA_H_SENALES_.length; i++) if (SALIDA_H_SENALES_[i].rx.test(t)) return SALIDA_H_SENALES_[i].m;
-  return '';
+  return salidaHuespedPiensa_(t);
 }
 function salidaHuespedLimpio_(t) { t = String(t || '').trim(); return t.replace(/[\s.,;:·—\-–()\[\]"'«»*_]/g, '').length >= 12 && !salidaHuespedSenal_(t); }
 function salidaHuesped_(texto) {
@@ -75,9 +95,10 @@ function salidaHuespedClave_(texto) {
 function salidaHuespedAvisar_(destino, motivo, texto) {
   var cache = null, k = salidaHuespedClave_(texto);
   try { cache = CacheService.getScriptCache(); if (cache.get(k)) return; cache.put(k, '1', 1800); } catch (e) {}
+  var copia = ''; try { copia = borradorFuera_(String(texto || '').slice(0, 1500)); } catch (e) { console.error('salidaHuespedAvisar_: ' + e); }   // sin códigos ni teléfonos: el aviso va por push y correo
   avisarAdmins_('ALMA · respuesta retenida (razonamiento interno)',
     'No le mandé este mensaje al huésped porque traía mi análisis interno (' + motivo + ') y no pude separar la respuesta.\n' +
-    'Conversación: ' + destino + '\nRevísalo y respóndele tú desde el Hub.\n\nTexto retenido:\n' + String(texto || '').slice(0, 1500), false, destino);
+    'Conversación: ' + destino + '\nRevísalo y respóndele tú desde el Hub.\n\nTexto retenido:\n' + (copia || 'No lo pude copiar aquí.'), false, destino);
 }
 
 /* ═══ El mismo mensaje no sale dos veces (21-nov-2026) ═══════════════════════════════════════════════════════════════════

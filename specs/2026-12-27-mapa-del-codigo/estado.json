@@ -1,0 +1,16 @@
+{
+  "kit": "evaluar-idea",
+  "nombre": "mapa-del-codigo",
+  "abierto": "2026-12-27",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2026-12-27",
+    "investigar": "2026-12-27",
+    "definir": "2026-12-27",
+    "dar-forma": "2026-12-27",
+    "decidir": "2026-12-27"
+  },
+  "veredicto": "se cae",
+  "prs": [],
+  "registro": "pjmy1jbgok466"
+}

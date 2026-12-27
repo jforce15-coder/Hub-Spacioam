@@ -3950,6 +3950,7 @@ function hubApi_(body) {
       case 'bibliotecaSubir': return json_(bibliotecaSubir_(ses, body));                     // { tipo, nombre, para_que, data+mime+archivo | texto, pedido } → lo guarda privado
       case 'bibliotecaQuitar': return json_(bibliotecaQuitar_(ses, body.id));                // { id } → Claudio ya no lo ve (el archivo se queda en el Drive)
       case 'bibliotecaPedidoDejar': return json_(bibliotecaPedidoDejar_(ses, body.micro));   // { micro } → lo que Claudio pidió deja de esperar
+      case 'consejoDebate': return json_(consejoDebateApi_(ses, body));                      // { tema } → el Debate del Consejo: los expertos discuten por turnos y la presidencia cierra; { que: 'lista' } → los guardados; solo el principal (consejodebate.js · alma/consejo.html)
       case 'recetas': return json_(recetasApi_(ses));                                       // Ajustes → Lo que Alma aprendió: las recetas (recetas.js · alma/aprendio.html)
       case 'recetaBorrar': return json_(recetaBorrarApi_(ses, body.clave));                  // { clave } → la olvida
       case 'vigilancias': return json_(vigApi_(ses));                                       // lo que Alma vigila por ti (vigilancias.js · alma/aprendio.html)
@@ -6618,6 +6619,7 @@ function dsBotApi_(body) {
         if (body.valor === '1' || body.valor === '0') pS.setProperty('HUB_SOLO_SESION', body.valor);
         return json_({ ok: true, solo_sesion: pS.getProperty('HUB_SOLO_SESION') === '1' });
       }
+      case 'puerta_admin': return json_(puertaAdminRobot_(body));   // { valor: '0' apaga · '1' enciende · sin valor, solo dice cómo está } (puertaadmin.js, Decisión 222)
       case 'traslado_activadores': case 'traslado_apagar': case 'traslado_encender': return json_(trasladoCorte_(body.action, body));   // corte a alma@ (trasladocorte.js)
       case 'vigia_avisar': case 'vigia_config': case 'vigia_destinatario': case 'vigia_estado': return json_(vigiaRobot_(body));   // Vigía de ALMA en Cloudflare: el WhatsApp del reloj detenido y el destinatario del Vigía · correo (vigia.js)
       case 'job_estado': return json_(jobEstado_());   // el trabajo de Google Cloud de la bandeja: la bandera y su última corrida, solo números (jobhospitable.js)

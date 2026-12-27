@@ -4,8 +4,9 @@
    2. Administrador por su perfil firmado (admin_principal, admin, admin_secundario, admin2 en cualquier app) o por
       Control de usuarios (correo o alterno). Técnico, socio, familia o sin rol: no.
    3. Una sesión que no es de administrador se rechaza con «admin» en cualquier acción que no sea de invitados.
-   4. Las acciones de invitados existen en hubApi_ y su función revisa quién llama.
-   5. Sin sesión (llave antigua) la puerta no decide; apagada a mano (HUB_PUERTA_ADMIN=0) deja pasar y lo anota.
+   4. La lista de invitados es la de las Decisiones 122 y 123 más las de siempre.
+   5. Corridas de verdad con hubApi_, esas acciones le dicen que no a quien no le toca, sin escribir nada, y sí a quien le toca.
+   6. El apagado de emergencia, con el robot puerta_admin.
    Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md)
      node .github/puerta-admin.js [raíz del repo] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -15,8 +16,8 @@ let fallos = 0;
 const ok = (c, m) => { if (c) console.log('✓ ' + m); else { fallos++; console.log('::error::✗ ' + m); } };
 
 /* 1. El cableado en hubApi_. */
-const cod = leer('Código.js'), ini = cod.indexOf('function hubApi_(body) {'), fin = cod.indexOf('\n}\n', ini);
-const hub = cod.slice(ini, fin);
+const cod_ = leer('Código.js'), ini = cod_.indexOf('function hubApi_(body) {'), fin = cod_.indexOf('\n}\n', ini);
+const hub = cod_.slice(ini, fin);
 const iSes = hub.indexOf("marcaAcceso_('HUB_ULTIMA_LLAVE')"), iPuerta = hub.indexOf('hubPuertaAdmin_(ses, body)'), iSwitch = hub.indexOf('switch (body.action)');
 ok(ini >= 0 && iPuerta > iSes && iSes > 0, 'hubApi_ llama a la puerta después de comprobar la sesión');
 ok(iPuerta > 0 && iPuerta < iSwitch && iPuerta < hub.indexOf('hubApiPrivado_('), 'la puerta va antes de lo privado y de cualquier acción');
@@ -63,21 +64,84 @@ const tec = { email: 'tec@ejemplo.test', apps: { epi: 'tecnico' } };
   ok(r && r.ok === false && r.error === 'admin', 'sin ser administrador, «' + (a || '(vacía)') + '» se rechaza');
 });
 ok(m.hubPuertaAdmin_({ email: 'principal@ejemplo.test' }, { action: 'llaveGuardar' }) === null, 'el administrador pasa');
-ok(m.hubPuertaAdmin_(null, { action: 'pendientes' }) === null, 'sin sesión (llave antigua) la puerta no decide: hubApi_ ya lo revisó');
+ok(m.hubPuertaAdmin_(null, { action: 'pendientes' }) === null, 'la puerta revisa las llamadas con sesión');
 m.HUB_PUERTA_INVITADOS_.forEach(a => ok(m.hubPuertaAdmin_(tec, { action: a }) === null, 'invitados: «' + a + '» llega a su propia regla'));
 const apagada = mundo({ HUB_PUERTA_ADMIN: '0' }, ADM);
 ok(apagada.hubPuertaAdmin_(tec, { action: 'pendientes' }) === null && apagada.__avisos.some(x => /apagada/.test(x)), 'apagada a mano deja pasar y lo anota');
 ok(mundo({ HUB_PUERTA_ADMIN: '1' }, ADM).hubPuertaAdmin_(tec, { action: 'pendientes' }).error === 'admin', 'cualquier otro valor la deja cerrada');
 
-/* 4. Cada acción de invitados existe en hubApi_ y su función mira quién llama (ses). */
-const todo = fs.readdirSync(DIR).filter(f => f.endsWith('.js')).map(leer).join('\n');
-m.HUB_PUERTA_INVITADOS_.forEach(a => {
-  const caso = hub.match(new RegExp("case '" + a + "': return json_\\((\\w+)\\((ses)\\b"));
-  ok(!!caso, 'invitados: «' + a + '» está en hubApi_ y recibe la sesión');
-  if (!caso) return;
-  const i = todo.indexOf('function ' + caso[1] + '('), cuerpo = i >= 0 ? todo.slice(i, todo.indexOf('\n}', i)) : '';
-  ok(/\bses\b|\bllave\b/.test(cuerpo.split('\n').slice(1).join('\n')), 'invitados: ' + caso[1] + ' revisa la sesión o la llave');
+/* 4. La lista es la de las decisiones: lo de las Jam, lo que dicen la 122 y la 123; lo demás, lo de siempre. */
+const docs = path.join(RAIZ, 'docs', 'decisiones'), lista = [...m.HUB_PUERTA_INVITADOS_];
+const deDecision = n => { const d = fs.readFileSync(path.join(docs, fs.readdirSync(docs).filter(f => f.startsWith(n + '-'))[0]), 'utf8'), l = /Acciones de los invitados \(Decisión 222\): (.*)/.exec(d); return l ? l[1].match(/`(\w+)`/g).map(x => x.slice(1, -1)) : []; };
+const igual = (a, b) => [...a].sort().join() === [...b].sort().join();
+ok(deDecision('122').length === 1 && igual(lista.filter(a => /^jamVivo/.test(a)), deDecision('122')), 'invitados del En vivo: los de la Decisión 122');
+ok(deDecision('123').length === 4 && igual(lista.filter(a => /^jamCocina/.test(a)), deDecision('123')), 'invitados de la Jam de la Cocina: los de la Decisión 123');
+ok(igual(lista.filter(a => !/^jam/.test(a)), ['cajaNegra', 'reunionGuardar', 'reunionGrabar', 'estudio', 'estudioSubir']), 'los demás invitados: caja negra, la reunión y el Mini estudio');
+
+/* 5. De verdad: carga entero apps-script como lo hace Google y llama a hubApi_ con sesiones inventadas. Solo se doblan la
+   sesión, las hojas y la caché. Quien no le toca recibe un no y no se escribe nada. */
+const SCRIPTS = fs.readdirSync(DIR).filter(f => f.endsWith('.js')).map(f => new vm.Script(leer(f), { filename: f }));
+function hubDeVerdad() {
+  const S = { hojas: {}, cache: {}, props: { HUB_TOKEN: 'x' }, ses: null }, nada = () => {};
+  const mudo = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : mudo, apply: () => mudo });
+  const hoja = cab => { const f = [cab.slice()]; return { f, getLastRow: () => f.length, getLastColumn: () => cab.length, appendRow: r => f.push(r.slice()), deleteRows: nada,
+    getRange: (r, c, nr, nc) => ({ getValues: () => Array.from({ length: nr || 1 }, (_, i) => Array.from({ length: nc || 1 }, (_, j) => (f[r - 1 + i] || [])[c - 1 + j] ?? '')), setValues: v => v.forEach((x, i) => { f[r - 1 + i] = x.slice(); }), setValue: nada }) }; };
+  let id = 0;
+  const g = { console: { log: nada, warn: nada, error: nada, info: nada },
+    Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 16), sleep: nada, getUuid: () => ('0000000' + (++id * 7919).toString(16)).slice(-8) + '-aaaa-4bbb-8ccc-dddddddddddd', computeDigest: (a, t) => [...require('crypto').createHash('sha256').update(String(t)).digest()], base64EncodeWebSafe: b => Buffer.from(b).toString('base64url'), base64Encode: b => Buffer.from(b).toString('base64'), base64Decode: t => [...Buffer.from(t, 'base64')], DigestAlgorithm: {}, Charset: {} },
+    SpreadsheetApp: { flush: nada }, Session: mudo, GmailApp: mudo, DriveApp: mudo, ScriptApp: { getProjectTriggers: () => [], newTrigger: () => mudo }, HtmlService: mudo, ContentService: mudo, XmlService: mudo,
+    CacheService: { getScriptCache: () => ({ get: k => k in S.cache ? S.cache[k] : null, put: (k, v) => { S.cache[k] = String(v); }, remove: k => { delete S.cache[k]; }, removeAll: nada, getAll: () => ({}) }) },
+    LockService: { getScriptLock: () => ({ hasLock: () => true, tryLock: () => true, waitLock: nada, releaseLock: nada }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => k in S.props ? S.props[k] : null, setProperty: (k, v) => { S.props[k] = String(v); }, deleteProperty: k => { delete S.props[k]; }, getProperties: () => S.props }) },
+    UrlFetchApp: { fetch: () => { throw new Error('sin internet en la prueba'); }, fetchAll: () => { throw new Error('sin internet en la prueba'); } } };
+  vm.createContext(g); SCRIPTS.forEach(x => x.runInContext(g));
+  Object.assign(g, { json_: o => o, sesionLogin_: () => S.ses, adminsOp_: () => ADM, hojaCrear_: (n, cab) => (S.hojas[n] = S.hojas[n] || hoja(cab)), estudioInvitados_: () => ['invitada@ejemplo.test'], marcaAcceso_: nada, cupoCanal_: nada, cupoFuncion_: nada, cajaHoja_: () => (S.hojas.CAJA = S.hojas.CAJA || hoja(['a'])) });
+  const escrito = () => Object.keys(S.hojas).reduce((n, k) => n + S.hojas[k].f.length - 1, 0);
+  return { S, g, escrito, llama: (ses, accion, b) => { S.ses = ses; try { return g.hubApi_(Object.assign({ hub: 1, action: accion, session: 'x' }, b)); } catch (e) { return { ok: false, lanzo: String(e && e.message || e) }; } } };
+}
+const PRIN = { email: 'principal@ejemplo.test', nombre: 'Principal', apps: { hub: 'admin_principal' } }, OTRA = { email: 'otra@ejemplo.test', nombre: 'Otra', apps: { epi: 'tecnico' } };
+const niega = (r, que) => !!r && r.ok === false && !r.lanzo && (!que || que.test(String(r.error)));
+/* Lo que cada acción pide además de una cuenta, bien llenado: así el no viene de revisar quién llama y no de un dato que falta. */
+const h = hubDeVerdad(), abierta = h.llama(PRIN, 'jamCocinaAbrir', { receta: 'Pan', paso: 0 }), cod = abierta && abierta.jam && abierta.jam.codigo;
+const vivo = h.g.hojaCrear_(h.g.JAMV_HOJA_, h.g.JAMV_CAB_); vivo.appendRow(['jv-prueba1', 'abc-defg-hij', '', new Date().toISOString(), '', PRIN.email, 'abierta', '[]']);
+const reu = h.g.hojaCrear_(h.g.REU_HOJA_, h.g.REU_CAB_), LLAVE = 'k'.repeat(40), REUID = 'reu-261227aaaaaaaaaa'; reu.appendRow([REUID, 'sala', new Date().toISOString(), '', PRIN.email, h.g.reuHash_(LLAVE), 'abierta', '[]', '{}', 0]);
+const CASOS = {
+  cajaNegra: [{ eventos: [{ c: h.g.CAJA_CAUSAS_[0], t: Date.now(), a: '/' }] }, [[{ apps: {} }, /session/]]],
+  jamVivoUnirse: [{ codigo: 'abc-defg-hij', acepto: true, medios: 'audio' }, [[{ apps: {} }, /cuenta/]]],
+  jamCocinaEntrar: [{ codigo: cod, acepto: true }, [[{ apps: {} }, /session/]]],
+  jamCocinaLatido: [{ codigo: cod }, [[{ apps: {} }, /session/], [OTRA, /fuera/]]],
+  jamCocinaMoment: [{ codigo: cod }, [[{ apps: {} }, /session/], [OTRA, /fuera/]]],
+  jamCocinaTerminar: [{ codigo: cod }, [[{ apps: {} }, /session/], [OTRA, /anfitrion/]]],
+  reunionGuardar: [{ id: REUID, llave: 'z'.repeat(40), eventos: [] }, [[{ apps: {} }, /no es tuya/], [OTRA, /no es tuya/]]],
+  reunionGrabar: [{ id: REUID, llave: 'z'.repeat(40), parte: 0, desde: 0, fin: true, mime: 'video/mp4', data: 'AAAA', total: 3 }, [[{ apps: {} }, /no es tuya/], [OTRA, /no es tuya/]]],
+  estudio: [{}, [[{ apps: {} }], [OTRA]]],
+  estudioSubir: [{ sesion: 1, toma: 'S1-01', n: 0, total: 1, bytes: 100, data: 'AAAA' }, [[{ apps: {} }, /solo para/], [OTRA, /solo para/]]]
+};
+ok(!!cod, 'el anfitrión abre la Jam de la Cocina');
+lista.forEach(a => {
+  if (!CASOS[a]) { ok(false, 'invitados: «' + a + '» no tiene su caso en esta prueba: agrega con qué cuentas debe decir que no'); return; }
+  CASOS[a][1].forEach(([ses, que]) => { const antes = h.escrito(), c0 = JSON.stringify(h.S.cache), r = h.llama(ses, a, CASOS[a][0]);
+    ok(niega(r, que) && r.error !== 'admin' && h.escrito() === antes && JSON.stringify(h.S.cache) === c0, 'invitados: «' + a + '» le dice que no a ' + (ses.email ? 'una cuenta que no le toca' : 'quien no tiene cuenta') + (niega(r, que) ? '' : ' (dio ' + JSON.stringify(r).slice(0, 120) + ')')); });
 });
+/* Y a quien sí le toca, sí. */
+ok(h.llama(OTRA, 'jamVivoUnirse', CASOS.jamVivoUnirse[0]).ok === true, 'En vivo: una cuenta de Alma pide unirse');
+ok(h.llama(OTRA, 'jamCocinaEntrar', { codigo: cod }).error === 'acepto', 'Jam de la Cocina: nadie entra sin aceptar que se graba');
+const ent = h.llama(OTRA, 'jamCocinaEntrar', { codigo: cod, acepto: true });
+ok(ent.ok === true && (ent.jam || {}).soyAnfitrion === false && !/@/.test(JSON.stringify(ent.jam)), 'Jam de la Cocina: una cuenta de Alma entra, y no ve correos');
+ok(h.llama(OTRA, 'jamCocinaLatido', { codigo: cod }).ok === true && h.llama(OTRA, 'jamCocinaMoment', { codigo: cod }).ok === true, 'Jam de la Cocina: quien entró sigue la Jam y anota su Moment');
+['jamCocinaAbrir', 'jamCocinaPaso', 'jamCocinaTemporizador', 'jamVivoAbrir', 'jamVivoEstado', 'jamVivoAprobar', 'jamVivoCerrar', 'reunionAbrir'].forEach(a => ok(h.llama(OTRA, a, { codigo: cod, paso: 1, minutos: 1 }).error === 'admin', '«' + a + '» es solo de administradores'));
+const jam = r => (r && r.jam) || {};
+ok(jam(h.llama(PRIN, 'jamCocinaPaso', { codigo: cod, paso: 2 })).paso === 2 && jam(h.llama(PRIN, 'jamCocinaTerminar', { codigo: cod })).estado === 'fin', 'Jam de la Cocina: el anfitrión marca el paso y termina');
+ok(h.llama(OTRA, 'reunionGuardar', { id: REUID, llave: LLAVE, eventos: [] }).ok === true, 'la reunión: con su llave, sí');
+ok(h.llama({ email: 'invitada@ejemplo.test', apps: {} }, 'estudio').ok === true, 'Mini estudio: la persona invitada, sí');
+
+/* 6. El apagado de emergencia, con el robot. */
+{ const r = hubDeVerdad(), rob = b => r.g.puertaAdminRobot_(b);
+  ok(rob({}).puerta_admin === true && !('HUB_PUERTA_ADMIN' in r.S.props), 'robot: sin valor solo dice cómo está');
+  ok(rob({ valor: 0 }).puerta_admin === true && rob({ valor: 'no' }).puerta_admin === true, 'robot: otro valor no la cambia');
+  ok(rob({ valor: '0' }).puerta_admin === false && r.g.hubPuertaAdmin_(OTRA, { action: 'pendientes' }) === null, 'robot: la apaga');
+  ok(rob({ valor: '1' }).puerta_admin === true && r.g.hubPuertaAdmin_(OTRA, { action: 'pendientes' }).error === 'admin', 'robot: la enciende');
+  const iR = cod_.indexOf("case 'puerta_admin':"), iS = cod_.indexOf("case 'solo_sesion':"); ok(iR > iS && iS > 0 && cod_.split("case 'puerta_admin'").length === 2 && !hub.includes("'puerta_admin'"), 'robot: vive junto a solo_sesion, con la llave del robot, y no en hubApi_'); }
 
 if (fallos) { console.log('::error::Puerta de administradores: ' + fallos + ' fallo(s). Mira apps-script/puertaadmin.js y la Decisión 222.'); process.exit(1); }
 console.log('Puerta de administradores: OK');

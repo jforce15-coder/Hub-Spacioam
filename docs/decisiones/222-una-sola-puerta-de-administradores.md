@@ -16,12 +16,13 @@ revisaban el rol por su cuenta.
   app del perfil verificado, o el correo (o uno alterno) entre los administradores de Control de usuarios (`adminsOp_`). Basta una de las dos,
   para que un fallo al leer la hoja no deje fuera a nadie.
 - **Invitados, en una lista corta.** Las acciones que son a propósito para cuentas que no son administradoras pasan sin ser administrador, y
-  cada una comprueba sola a quién deja pasar: `cajaNegra` (solo conteos), `jamVivoUnirse`, `reunionGuardar`, `reunionGrabar` (con la llave
+  cada una comprueba sola a quién deja pasar: `cajaNegra` (solo conteos), `jamVivoUnirse`
+  (Decisión 122), `jamCocinaEntrar`, `jamCocinaLatido`, `jamCocinaMoment` y `jamCocinaTerminar` (Decisión 123), `reunionGuardar`, `reunionGrabar` (con la llave
   de la reunión), `estudio` y `estudioSubir` (el principal y sus invitados). Una nueva se agrega a `HUB_PUERTA_INVITADOS_` y su función debe
   revisar la sesión o la llave.
-- **Apagado de emergencia**: la propiedad `HUB_PUERTA_ADMIN` = `0` la deja abierta como antes y lo anota en el registro. Nunca por código.
-- **La llave antigua** (`HUB_TOKEN`, sin sesión) no pasa por esta puerta: sigue como estaba hasta que `HUB_SOLO_SESION` = 1 la apague. Ese es
-  el siguiente paso para que la puerta quede cerrada del todo.
+- **Apagado de emergencia**: el robot `{"action":"puerta_admin","valor":"0"}` la deja abierta como antes y lo anota en el registro; `"1"` la
+  enciende y sin `valor` dice cómo está. Solo lo pide una persona.
+- La puerta revisa las llamadas con sesión.
 
 ## Por qué
 La página no es la seguridad: lo que decide es el servidor. Con una sola puerta, una acción nueva queda protegida aunque su autor olvide
@@ -30,14 +31,15 @@ revisar el rol.
 ## Lo que no se toca
 - La puerta va en `hubApi_`, una sola vez, después de comprobar la sesión y antes de cualquier acción. No se mueve dentro de cada acción.
 - No se suma a `HUB_PUERTA_INVITADOS_` una acción cuya función no revise por su cuenta la sesión o la llave.
-- No se apaga por código: el apagado es solo la propiedad `HUB_PUERTA_ADMIN`, a mano y en emergencia.
+- No se apaga sola: el apagado es solo el robot `puerta_admin`, a mano y en emergencia. Un respaldo no la cambia.
 
 ## Dónde vive
-- `apps-script/puertaadmin.js`: hubPuertaAdmin_, hubEsAdmin_ y la lista HUB_PUERTA_INVITADOS_.
+- `apps-script/puertaadmin.js`: hubPuertaAdmin_, hubEsAdmin_, puertaAdminRobot_ y la lista HUB_PUERTA_INVITADOS_.
 - `apps-script/Código.js`: la llamada en hubApi_.
 - `apps-script/respaldo.js`: un respaldo no la vuelve a apagar.
 - `.github/puerta-admin.js`: su revisión.
 
 ## Cómo se cuida
 `.github/puerta-admin.js` (paso «Puerta de administradores» de `estandares.yml`): la puerta está en `hubApi_` una sola vez y antes de las
-acciones; quién es administrador y quién no; las acciones de invitados existen y revisan quién llama; el apagado de emergencia.
+acciones; quién es administrador y quién no; las acciones de invitados son las de las
+Decisiones 122 y 123 más las de siempre, y corridas de verdad rechazan a quien no les toca; el apagado de emergencia.

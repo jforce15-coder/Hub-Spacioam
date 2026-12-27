@@ -12,15 +12,19 @@
    firmado alcanza, y al revés.
 
    Invitados: unas pocas acciones son, a propósito, para cuentas que no son administradoras, y cada una comprueba sola a
-   quién deja pasar (la reunión con su llave, el Mini estudio con su lista de invitados, el En vivo con su aprobación).
+   quién deja pasar (la reunión con su llave, el Mini estudio con su lista de invitados, el En vivo con su aprobación, la Jam de la Cocina con su enlace).
    Solo esas pasan sin ser administrador. Una acción nueva para invitados se agrega aquí y su función debe revisar quién
    llama (lo cuida .github/puerta-admin.js).
-   Apagado de emergencia: la propiedad HUB_PUERTA_ADMIN = '0' la deja abierta como antes (y lo anota en el registro).
-   Nunca se apaga por código. */
+   Apagado de emergencia: el robot { action: 'puerta_admin', valor: '0' } (puertaAdminRobot_; '1' la enciende) y queda en el
+   registro. Solo lo pide una persona: ningún otro código la apaga. */
 
 var HUB_PUERTA_INVITADOS_ = [
   'cajaNegra',        // por qué se recargó una página: solo conteos, sin ids ni textos (cajanegra.js)
   'jamVivoUnirse',    // En vivo de Jam Studio: una cuenta de Alma pide entrar y el principal la aprueba (jamvivo.js)
+  'jamCocinaEntrar',  // Jam session de la Cocina: una cuenta de Alma entra con el enlace y acepta que se graba (jamcocina.js, Decisión 123)
+  'jamCocinaLatido',  // solo quien ya entró en esa Jam (jamcocina.js)
+  'jamCocinaMoment',  // solo quien ya entró en esa Jam (jamcocina.js)
+  'jamCocinaTerminar', // el anfitrión, o el último que queda dentro (jamcocina.js)
   'reunionGuardar',   // la reunión con su propia llave (reunion.js)
   'reunionGrabar',    // la grabación de esa reunión, con la misma llave (reunion.js)
   'estudio',          // Mini estudio: el principal y quien él invitó (estudio.js, estudioQuien_)
@@ -46,7 +50,7 @@ function hubEsAdmin_(ses) {
 }
 
 /* La puerta. null = sigue; si no, la respuesta que da hubApi_ sin hacer nada más.
-   Sin sesión (la llave antigua HUB_TOKEN, mientras HUB_SOLO_SESION no la apague) no pasa por aquí: hubApi_ ya la revisó. */
+   La puerta revisa las llamadas con sesión. */
 function hubPuertaAdmin_(ses, body) {
   if (!ses) return null;
   var accion = String((body && body.action) || '');
@@ -58,4 +62,11 @@ function hubPuertaAdmin_(ses, body) {
   }
   console.warn('hubPuertaAdmin_: no es administrador; «' + accion.slice(0, 40) + '» rechazada');
   return { ok: false, error: 'admin', texto: 'Este Hub es del equipo administrador. Tu cuenta no tiene acceso aquí.' };
+}
+
+/* El apagado de emergencia, con la llave del robot (como solo_sesion): la pantalla de Propiedades no deja agregar otra. */
+function puertaAdminRobot_(body) {
+  var p = PropertiesService.getScriptProperties(), v = body && body.valor;
+  if (v === '0' || v === '1') { p.setProperty('HUB_PUERTA_ADMIN', v); console.warn('puertaAdminRobot_: ' + (v === '0' ? 'apagada' : 'encendida')); }
+  return { ok: true, puerta_admin: p.getProperty('HUB_PUERTA_ADMIN') !== '0' };
 }

@@ -33,6 +33,10 @@ se volvía a entregar a los 90 s, y lo que esperaba en la cola salía en cuanto 
 - **Soltar fuera de la entrada es su «Listo».** Si suelta y sigue en ella (pide el código, otra clave), se le sigue esperando. La tarjeta, un pago, un permiso o su llave esperan siempre su «Listo».
 - **Un login que empieza con el correo también le toca a Juan** (`sesPideEntrar_`): la app solo reconocía una contraseña a la vista. Si solo
   la dirección parece una entrada, se mira una vez más antes de llamarlo. Después de su «Listo» no se le pide otra vez la misma página.
+- **«Listo, sigue» no espera al modelo** (27-dic-2026: Juan ya había entrado y Los 4 no hacían nada). El Hub mira la página enseguida, en el
+  aparato donde él entró, y el agente despierta con ella (`sesListoYa_`). Solo mira: con la tarjeta, un pago, un permiso o un botón todo sigue igual.
+- **Si solo pidió que esperen a que entre**, al entrar el pedido se cierra y se le pregunta qué hacer ahí (`cuatroLYaEntro_`). Una sola palabra
+  de más, o algo que sume después, y el pedido sigue con su plan (`cuatroLSoloEntrar_`).
 
 ## Por qué
 Lo único que no depende de pensar es abrir la página que Juan dio. Y recargarla mientras él escribe borra lo suyo: ninguna regla de

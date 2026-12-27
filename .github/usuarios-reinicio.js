@@ -66,6 +66,11 @@ ok(pedir({ action: 'verify', session: 'ses-admin' }).error !== 'token', 'verify 
 ok(pedir({ action: 'addUser', email: 'x@prueba.test', app: 'grow', rol: 'dueno' }).error === 'token' && pedir({ action: 'addUser', session: 'ses-falsa', email: 'x@prueba.test', app: 'grow', rol: 'dueno' }).error === 'session',
   'addUser sin llave: sin sesión ni robot dice «token», y con una sesión que no vale dice «session» (nunca da de alta)');
 ok(pedir({ action: 'addUser', session: 'ses-admin', email: 'x@prueba.test', app: 'grow', rol: 'dueno' }).error !== 'token', 'addUser con la sesión firmada no pide la llave compartida');
+vm.runInContext('_diagLector = function (t) { return { ok: t === "robot-bueno" }; };', ctx);   // doble de la llave del robot
+ok(pedir({ action: 'profile', email: 'x@prueba.test' }).error === 'token' && ['session', 'robot'].every(k => pedir({ action: 'profile', [k]: 'falsa', email: 'x@prueba.test' }).error === 'session'),
+  'profile sin llave: sin sesión ni robot dice «token», y con una que no vale dice «session» (nunca da un perfil)');
+ok(['session', 'robot'].every(k => pedir({ action: 'profile', [k]: k === 'robot' ? 'robot-bueno' : 'ses-admin', email: 'nadie@prueba.test' }).error === 'no_user') && pedir({ action: 'profile', session: 'ses-socio', email: 'equipo@prueba.test' }).error === 'forbidden',
+  'profile con la sesión o el robot no pide la llave compartida, y quién ve a quién no cambia');
 
 /* ── 4 ── La página. */
 { const html = fs.readFileSync(path.join(DIR, '..', '..', 'usuarios.html'), 'utf8');

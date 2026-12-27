@@ -14,7 +14,7 @@ es un secreto y cambiarla dejaría sin entrar a todas las pantallas de login a l
   decide antes de mirar la llave, como `resetPassword`.
 - Los backends mandan `{ action: 'verify', session }` y nada más: sin valor escrito ni propiedad que se pueda quedar vieja.
 - `addUser` (Grow da de alta a sus dueños) ya exigía la sesión firmada o la llave del robot: con una de las dos no pide además la
-  llave compartida, y Grow tampoco la lleva escrita.
+  llave compartida, y Grow tampoco la lleva escrita. `profile` igual: exige una de las dos, y quién ve a quién no cambia.
 - La llave compartida de las páginas se queda como está: no protege nada que la sesión firmada no proteja ya (fase 1c).
 
 ## Por qué
@@ -22,7 +22,7 @@ Quitar el valor escrito y exigir solo la propiedad dejaba afuera a quien tuviera
 reserva). Sin pedir llave, nadie queda afuera y no queda nada que rotar en el código.
 
 ## Lo que no se toca
-- No vuelvas a exigir la llave en `verify` (ni en `addUser` con sesión o robot) ni vuelvas a escribirla en un backend.
+- No vuelvas a exigir la llave en `verify` (ni en `addUser` o `profile` con sesión o robot) ni vuelvas a escribirla en un backend.
 - Publicar primero el login (Hub) y después los backends: con el login viejo, un backend sin llave cae a la firma local (`LOGIN_SECRETO`).
 
 ## Dónde vive

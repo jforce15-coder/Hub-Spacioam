@@ -1,0 +1,97 @@
+/* Prueba con dobles de los refuerzos de privacidad. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md). Carga entero apps-script como lo hace Google y corre las
+   funciones de verdad; solo se doblan las hojas, la IA y la lectura de la reserva. Datos inventados. Cada punto trae su caso
+   con reserva confirmada: no pierde nada.
+   node .github/refuerzos-privacidad.js [carpeta apps-script] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
+let fallo = 0, n = 0; const ok = (c, m) => { n++; if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const caso = (m, f) => { let r = false; try { r = f(); } catch (e) { m += ' (' + e.message + ')'; } ok(r, m); };
+const FUENTES = fs.readdirSync(DIR).filter(f => /\.js$/.test(f)).map(f => new vm.Script(fs.readFileSync(path.join(DIR, f), 'utf8'), { filename: f }));
+
+const PROP = 'Z9 - Prueba - 703', EDIF = 'Z9 - Prueba', DIRE = 'Calle Inventada 45-67', MAPA = 'https://maps.app.goo.gl/PRUEBA';
+const FICHA = { unit: '703', floor: '7', address: DIRE, maps: MAPA, waze: 'https://waze.com/ul/PRUEBA', wifiNet: 'RedPrueba', wifiPass: 'claveprincipal', gatePin: '8341',
+  std: { es: { arrivalIntro: 'Edificio de ladrillo.', arrivalSteps: ['Sube por la rampa azul.'], wifiNote: 'En la terraza la clave es Terraza77x', parking: 'Hay parqueo de visitas.' } } };
+const MANUAL = { items: [{ id: 'a', title: 'Código del portón', intro: 'Márcalo despacio', steps: ['5297 y luego la tecla verde'] }], assign: { a: [PROP] } };
+const KB = [['Mascotas', '*', 'Aceptamos mascotas pequeñas. El código llega un día antes.'], ['Amenidades', EDIF, 'La piscina abre de 7 a 21.\nCódigo de la piscina: 6612'], ['Acceso al edificio', EDIF, 'Entra por la reja lateral.']];
+const MEM = [['edificio', EDIF, 'La terraza tiene sombra por la tarde'], ['edificio', EDIF, 'Para llegar hay que usar la escalera del fondo'], ['puerta', PROP, 'el código correcto es 9915']];
+/* Lo que solo lee quien tiene reserva confirmada. */
+const PRIVADO = ['703', DIRE, MAPA, 'waze.com', 'claveprincipal', 'Terraza77x', '8341', '5297', '6612', '9915', 'rampa azul', 'reja lateral', 'escalera del fondo'];
+const trae = t => PRIVADO.filter(x => String(t).indexOf(x) >= 0);
+
+/* o: { estado, code, ia(sys, usr), filas (Reservas) } */
+function mundo(o) {
+  o = Object.assign({ estado: 'accepted', code: 200 }, o);
+  const S = { ia: [], hosp: [], avisos: [], sale: [], cache: {} }, nada = () => {};
+  const mudo = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : mudo, apply: () => mudo });
+  const g = { console: { log: nada, warn: nada, error: nada }, Utilities: { formatDate: (d, z, f) => f === 'yyyy-MM-dd' ? '2026-12-23' : f === 'H' ? '12' : '12:00', sleep: nada, getUuid: () => 'u', computeDigest: () => [1], base64EncodeWebSafe: () => 'k', DigestAlgorithm: {}, Charset: {} },
+    SpreadsheetApp: { flush: nada }, Session: mudo, GmailApp: mudo, DriveApp: mudo, ScriptApp: { getProjectTriggers: () => [], newTrigger: () => mudo }, HtmlService: mudo, ContentService: mudo, XmlService: mudo,
+    CacheService: { getScriptCache: () => ({ get: k => S.cache[k] || null, put: (k, v) => { S.cache[k] = v; }, remove: nada, removeAll: nada }) }, LockService: { getScriptLock: () => ({ hasLock: () => true, tryLock: () => true, releaseLock: nada }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, setProperty: nada, deleteProperty: nada, getProperties: () => ({}) }) },
+    UrlFetchApp: { fetch: () => { throw new Error('sin internet en la prueba'); }, fetchAll: () => { throw new Error('sin internet en la prueba'); } } };
+  vm.createContext(g); FUENTES.forEach(x => x.runInContext(g));
+  require('./privado-dobles')(g, { jefe: 'jefe@prueba' });
+  const T = { ALMA_CONOCIMIENTO: KB.map(k => ({ tema: k[0], aplica_a: k[1], contenido: k[2], activo: 'SI' })), Reservas: o.filas || [],
+    PropiedadesInfo: [{ property_name: PROP, info_json: JSON.stringify(FICHA) }, { property_name: '__manual__', info_json: JSON.stringify(MANUAL) }] };
+  Object.assign(g, {
+    prompt_: k => 'P:' + k, reglas_: () => '', reglasHuespedes_: () => '', estilo_: () => '', modeloDe_: (f, a) => a, almaIdentidad_: () => 'Alma.', cfg_: () => 0,
+    leerTabla_: t => T[t] || [], memFilas_: () => MEM.map(m => ({ tema: m[0], aplica_a: m[1], dato: m[2], estado: 'activa', fecha: '2026-12-01' })), amenBloque_: () => '', distanciaBloque_: () => '',
+    claude_: (m, max, sys, usr) => { const s = JSON.stringify(sys), u = typeof usr === 'string' ? usr : JSON.stringify(usr); S.ia.push({ s, u }); return o.ia ? o.ia(s, u) : '{"ok":true}'; },
+    hosp_: (m, u, b) => { S.hosp.push({ m, u, t: b && b.body }); return m === 'get' ? { code: o.code, json: o.code === 200 ? { data: { status: o.estado, properties: [{ name: PROP }], guest: { first_name: 'Persona' }, code: 'PRUEBA1' } } : null } : { code: 200 }; },
+    avisarAdmins_: (a, t, c, conv) => S.avisos.push({ a, t, conv }), autoConv_: () => ({ estado: '' }), hiloConv_: () => ({ code: 200, hilo: [] }), hospEnviarMensaje_: (id, t) => { S.sale.push(t); return { ok: false, error: 'hasta aquí' }; },
+    hitoResuelta_: () => 0, disponibilidad_: () => null, vGet_: () => '', equipoActivo_: () => false
+  }, o.dobles || {});
+  return { S, g };
+}
+const HILO = [{ tipo: 'guest', texto: '¿Cómo entro?', created: '2026-12-23T10:00:00Z' }];
+const ctxDe = o => { const m = mundo(o); m.c = m.g.contexto_('res-1', HILO, 'AUTO'); return m; };
+const todo = c => c.propiedadInfo + '\n' + c.conocimiento;
+
+/* ── 1. Consultas ── */
+const inq = resp => { const m = mundo({ ia: s => /INQUIRY_EVALUAR/.test(s) ? JSON.stringify({ hay_pregunta: true, puede_responder: true, pregunta: 'x', respuesta: resp, idioma: 'es' }) : '{"ok":true}', dobles: {
+  inquiryInfo_: () => ({ uuid: 'u1', propId: 'p1', propiedad: PROP, huesped: 'Persona', idioma: 'es', checkin: '2027-01-10', checkout: '2027-01-12', plataforma: 'booking' }), inquiryProgramado_: () => null, ocupacionFechas_: () => ({ libre: true, reservas: [] }),
+  inqPrevio_: () => false, horarioAtender_: () => null, horarioCuidar_: (c, t) => ({ texto: t }), promesaAsegurar_: (c, t) => ({ texto: t }), disculpaHoras_: () => 99, registrarEnvioInq_: () => {} } });
+  m.r = m.g.inquiryResponder_('inq:u1', '¿Tienen piscina?', 'Persona', { modo: 'AUTO' }, 0); m.sale = m.S.hosp.filter(x => x.m === 'post').map(x => x.t); return m; };
+caso('1a. consulta: quien escribe y quien revisa leen solo lo público', () => { const m = inq('La piscina abre de 7 a 21.'); return m.S.ia.length === 2 && m.S.ia.every(x => !trae(x.u).length); });
+caso('1b. consulta: lo público sigue y la respuesta sale', () => { const m = inq('La piscina abre de 7 a 21.'); return /Piso: 7/.test(m.S.ia[0].u) && /piscina abre de 7 a 21/.test(m.S.ia[0].u) && /mascotas pequeñas/.test(m.S.ia[0].u) && m.sale.join() === 'La piscina abre de 7 a 21.'; });
+caso('1c. consulta: lo que no es público no sale', () => ['Está en ' + DIRE + '.', 'Mira ' + MAPA, 'Usa Terraza77x en la terraza.', 'Marca 5297.', 'Es 8341.'].every(t => !inq(t).sale.length));
+
+caso('1d. consulta: quien revisa lee la misma base que quien escribe', () => { const base = u => ['mascotas pequeñas', 'llega un día antes', 'piscina abre'].every(x => u.indexOf(x) >= 0); const m = inq('Aceptamos mascotas pequeñas.'); return base(m.S.ia[0].u) && base(m.S.ia[1].u); });
+
+/* ── 2. La cola ── */
+caso('2a. sin confirmar: el turno lleva solo lo público', () => { const c = ctxDe({ estado: 'request' }).c; return c.sinConfirmar === true && !trae(todo(c)).length; });
+caso('2b. sin confirmar: lo público sigue', () => { const t = todo(ctxDe({ estado: 'request' }).c); return ['Piso: 7', 'mascotas pequeñas', 'piscina abre de 7 a 21', 'terraza tiene sombra', 'llega un día antes'].every(x => t.indexOf(x) >= 0); });
+caso('2c. confirmada: no pierde nada', () => ['accepted', 'confirmed', 'checked_in'].every(e => { const c = ctxDe({ estado: e }).c; return !c.sinConfirmar && trae(todo(c)).length === PRIVADO.length; }));
+
+/* ── 3. Si el recorte falla ── */
+caso('3a. si el recorte falla, el turno sigue sin datos', () => { const c = ctxDe({ estado: 'request', dobles: { tokensPrivados_: () => { throw new Error('x'); } } }).c; return c.sinConfirmar === true && c.propiedadInfo === '' && c.conocimiento === '' && c.apartamento === '' && c.propiedadPublica === 'Spacio AM' && c.tokensPrivados.indexOf('703') >= 0; });
+caso('3b. confirmada: ese camino no la toca', () => trae(todo(ctxDe({ dobles: { tokensPrivados_: () => { throw new Error('x'); } } }).c)).length === PRIVADO.length);
+
+/* ── 4. Promesas vencidas ── */
+const prom = (estado, vivo, conv) => { const m = mundo({ estado: vivo || estado, ia: s => /VERIFICADOR/.test(s) ? '{"ok":true}' : JSON.stringify({ mensaje: 'Gracias por tu paciencia. La piscina abre de 7 a 21.', resuelve: 'todo', falta_dato: '', cortesia_usd: 0, por_que: 'x' }) });
+  m.p = m.g.promdPropuesta_(conv || 'res-1', [{ que: 'el horario', propiedad: PROP, huesped: 'Persona' }], HILO, { checkin: '2026-12-22', checkout: '2026-12-26', status: estado, tipo: 'reserva' }, { disponible: 0 }); m.rv = m.g.promdRevisar_(m.p); return m; };
+caso('4a. sin confirmar: quien escribe y quien revisa leen solo lo público', () => ['request', 'not accepted', 'cancelled', ''].every(e => { const m = prom(e, e || 'request'); return m.S.ia.length === 2 && m.S.ia.every(x => !trae(x.u).length); }));
+caso('4b. sin confirmar: lo privado lo frena el código', () => { const m = prom('request'); m.p.mensaje = 'Marca 5297.'; return m.g.promdRevisar_(m.p).ok === false; });
+caso('4c. confirmada: no pierde nada', () => { const m = prom('accepted'); return m.rv.ok && trae(m.S.ia[0].u).length === PRIVADO.length; });
+caso('4d. recién aceptada: manda el estado de ahora', () => { const m = prom('request', 'accepted'); return trae(m.S.ia[0].u).length === PRIVADO.length; });
+
+/* ── 5. Lo que reconoce el código ── */
+caso('5a. reconoce lo privado escrito en texto libre', () => { const g = mundo().g, t = g.tokensPrivados_(PROP, g.infoPropiedad_(PROP, 'es'), ''); return ['703', 'claveprincipal', 'Terraza77x', '8341', '5297', DIRE, MAPA].every(x => t.indexOf(x) >= 0); });
+caso('5b. no confunde palabras comunes', () => { const g = mundo().g, t = g.tokensPrivados_(PROP, 'Piso: 7\nNota WiFi: la contraseña: está en la guía de tu reserva\nCerradura: inteligente. El código NO está aquí: llega por la plataforma un día antes.\nTip: recepción 24hrs y WiFi de 200 Mbps', ''); return t.join() === '703'; });
+
+/* ── 6. Por teléfono ── */
+const voz = (fila, vivo, code) => { const m = mundo({ estado: vivo, code: code || 200, filas: [Object.assign({ code: 'PRUEBA1', property_name: PROP, checkin_date: '2026-12-22', checkout_date: '2026-12-26', reservation_uuid: 'res-1' }, fila)] }); m.r = m.g.vozPropertyInfo_({ code: 'PRUEBA1' }); return m; };
+caso('6a. sin confirmar: solo lo general', () => ['request', 'not accepted', 'pending', 'checkpoint', ''].every(e => { const r = voz({ reservation_status: e }, 'request').r; return r.found === false && !!r.decir && !trae(JSON.stringify(r)).length; }));
+caso('6b. cancelada, o sin poder comprobarlo: solo lo general', () => voz({ reservation_status: 'cancelled' }, 'accepted').r.found === false && voz({ reservation_status: '' }, '', 500).r.found === false);
+caso('6c. confirmada: no pierde nada, sin otra lectura', () => [{ reservation_status: 'accepted' }, { status: 'confirmed' }, { reservation_status: 'Accepted' }].every(f => { const m = voz(f, 'request'); return m.r.found === true && !m.S.hosp.length && trae(m.r.info + m.r.knowledge).length === PRIVADO.length; }));
+caso('6d. la hoja atrasada: manda el estado de ahora', () => voz({ reservation_status: 'request' }, 'accepted').r.found === true && voz({}, 'accepted').r.found === true);
+
+/* ── 7. Lo que Alma manda sola ── */
+const sola = (o, quien, veces) => { const m = mundo(o); for (let i = 0; i < (veces || 1); i++) m.r = m.g.hubResponder_('res-1', 'Hola', quien || 'Alma (gestión)', 'plataforma'); return m; };
+caso('7a. sin poder comprobar el estado: no sale y el equipo lo sabe una vez', () => [{ code: 500 }, { code: 0 }, { estado: '' }, { estado: 'unknown' }].every(o => { const m = sola(o, '', 3); return !m.S.sale.length && !m.r.ok && m.S.avisos.length === 1 && m.S.avisos[0].conv === 'res-1'; }));
+caso('7b. si la lectura se cae: tampoco sale', () => { const m = sola({ dobles: { hosp_: () => { throw new Error('x'); } } }); return !m.S.sale.length && m.S.avisos.length === 1; });
+caso('7c. una solicitud: no sale y no hace falta avisar', () => { const m = sola({ estado: 'request' }); return !m.S.sale.length && !m.S.avisos.length; });
+caso('7d. confirmada: sale igual', () => ['accepted', 'confirmed', 'checked_in', 'cancelled'].every(e => { const m = sola({ estado: e }); return m.S.sale.length === 1 && !m.S.avisos.length; }));
+caso('7e. una persona escribe igual', () => sola({ code: 500 }, 'Juan').S.sale.length === 1);
+
+console.log((fallo ? '✗ ' : 'OK ') + 'refuerzos de privacidad (' + n + ' casos)');
+process.exit(fallo);

@@ -31,7 +31,7 @@ const ctx = { console, JSON, Math, String, Number, Object, Array, RegExp, Date,
   CFG: { TAB_PROPIEDADES: 'PropiedadesInfo' }, leerTabla_: () => FILAS, kbParqueo_: () => KB, fugaSinConfirmar_: () => false };
 vm.createContext(ctx);
 vm.runInContext(['function tokProp_(', 'function fichaJson_(', 'function parqueoFicha_(', 'function infoPropiedad_(', 'function aplanar_(',
-  'function tokensPrivados_(', 'function aplicarSinConfirmar_('].map(sacar).join('\n'), ctx);
+  'var RX_CLAVE_KB_', 'var RX_ACCESO_KB_', 'function clavesFicha_(', 'function tokensPrivados_(', 'function conocimientoPublico_(', 'function aplicarSinConfirmar_(', 'function propiedadPublica_(', 'function fichaSinConfirmar_('].map(sacar).join('\n'), ctx);
 const linea = nombre => (ctx.infoPropiedad_(nombre, 'es').match(/^Parqueo: (.*)$/m) || [])[1] || '';
 
 /* 1. El caso real: número sin texto de llegada */

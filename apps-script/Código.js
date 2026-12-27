@@ -1608,7 +1608,7 @@ function contexto_(resId, hilo, modo) {
   const ctx = esWA ? contextoWA_(resId, hilo, modo) : contextoHosp_(resId, hilo, modo);
   if (!ctx) return null;
   if (hito) ctx.hitoResuelta = Utilities.formatDate(new Date(hito), CFG.TZ, 'd MMM HH:mm');
-  if (!esWA && !ctx.reservaConfirmada) { try { aplicarSinConfirmar_(ctx); } catch (e) { console.error('sinConfirmar: ' + e); } }
+  if (!esWA && !ctx.reservaConfirmada) { try { aplicarSinConfirmar_(ctx); } catch (e) { console.error('sinConfirmar: ' + e); sinConfirmarVacio_(ctx); } }
   try { ctx.previos = huespedPrevios_(hilo, ctx); } catch (e) { console.error('huespedPrevios_: ' + e); }   // a qué se refiere «dónde la encuentro» (direccion.js)
   try { respuestaFijaPreparar_(ctx, hilo); } catch (e) { console.error('respuestaFijaPreparar_: ' + e); }   // demora, piso y tarifa (respuestafija.js)
   const ultG = hilo.filter(m => m.tipo === 'guest').pop() || {};
@@ -1661,8 +1661,26 @@ function reservaSoloSolicitud_(estado) { return ['pending', 'request', 'request 
    escribe o aprueba una persona sale igual. Decisión 196 (docs/decisiones/196-una-solicitud-no-se-contesta.md) */
 function solicitudFrena_(resId, quien) {
   if (!/^(Alma \(gestión\)|Alma \(rutina de cada hora\)|ALMA · early check-in)$/.test(String(quien || '')) || /^[a-z]+:/.test(String(resId)) || autoConv_(resId).estado === 'on') return false;
-  const r = hosp_('get', '/reservations/' + resId), d = (r.json && r.json.data) || {};
-  return reservaSoloSolicitud_(d.status || (d.reservation_status && d.reservation_status.current && d.reservation_status.current.category));
+  const est = reservaEstadoVivo_(resId);
+  if (reservaSoloSolicitud_(est)) return 'es una solicitud sin confirmar: Alma no le escribe sola';
+  if (reservaEstadoOk_(est) || /^(cancell?ed|checked.?out)/i.test(est)) return '';
+  try {
+    const c = CacheService.getScriptCache(), k = 'estadoduda_' + resId;
+    if (!c.get(k)) { c.put(k, '1', 21600); avisarAdmins_('ALMA · un mensaje no salió', 'Alma iba a escribirle sola a un huésped y no pudo comprobar el estado de su reserva, así que no salió. Ábrela y, si hace falta, escríbele tú.', false, resId); }
+  } catch (e) { console.error('solicitudFrena_ aviso: ' + e); }
+  return 'no pude comprobar el estado de la reserva: Alma no le escribe sola';
+}
+/* El estado de la reserva leído ahora (sin caché). Vacío si Hospitable no contestó o no lo trae. */
+function reservaEstadoVivo_(resId) {
+  let r = null; try { r = hosp_('get', '/reservations/' + resId); } catch (e) { console.error('reservaEstadoVivo_: ' + e); }
+  const d = r && r.code === 200 && r.json && r.json.data || {};
+  return s_(d.status || (d.reservation_status && d.reservation_status.current && d.reservation_status.current.category));
+}
+/* ¿Reserva confirmada? El estado guardado basta si dice que sí; si no, se lee el de ahora (pudo aceptarse hace un momento). Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
+function reservaConfirmadaYa_(resId, estado) {
+  if (reservaEstadoOk_(estado)) return true;
+  if (!resId || /^[a-z]+:/.test(String(resId)) || /cancel/i.test(String(estado || ''))) return false;
+  return reservaEstadoOk_(reservaEstadoVivo_(resId));
 }
 function contextoHosp_(resId, hilo, modo) {
   const esInq = String(resId).indexOf('inq:') === 0;
@@ -2509,8 +2527,10 @@ function revisado_(ctx, texto) {
    propiedad, codigos }. Sin reserva confirmada, el número de apartamento, un código o el WiFi de la ficha frenan en el código, antes
    del modelo: la ficha completa va al revisor y él no lo vería como dato inventado. → el mismo red de revisado_. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
 function revisarFuera_(o) {
-  o = o || {};
-  if (!o.confirmada && fugaSinConfirmar_({ tokensPrivados: tokensPrivados_(o.propiedad, o.ficha, '') }, o.texto)) return { texto: s_(o.texto), ok: false, sinRevision: false, problema: 'trae el número de apartamento, un código o el WiFi sin reserva confirmada' };
+  o = Object.assign({}, o);
+  const priv = o.confirmada ? [] : tokensPrivados_(o.propiedad, o.ficha, '').concat(o.privados || []);
+  if (!o.confirmada && !o.privados) { o.conocimiento = conocimientoPublico_(o.conocimiento, o.propiedad, priv); if (o.ficha) o.ficha = fichaSinConfirmar_(o.propiedad, o.ficha); }   // con «privados» ya viene recortado: el revisor lee lo mismo que quien escribió. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md)
+  if (!o.confirmada && fugaSinConfirmar_({ tokensPrivados: priv }, o.texto)) return { texto: s_(o.texto), ok: false, sinRevision: false, problema: 'trae el número de apartamento, un código o el WiFi sin reserva confirmada' };
   const ahora = ahora_(), ctx = { nivel: o.nivel || 'VERDE', reservaConfirmada: !!o.confirmada, hoy: Utilities.formatDate(ahora, CFG.TZ, 'yyyy-MM-dd'),
     horaLocal: Utilities.formatDate(ahora, CFG.TZ, 'HH:mm'), checkin: s_(o.checkin).slice(0, 10), checkout: s_(o.checkout).slice(0, 10), formStatus: '?',
     codigos: o.codigos || null, instrucciones: s_(o.avisos) + (o.confirmada ? '' : '\nRESERVA SIN CONFIRMAR: el número de apartamento, cualquier código, el WiFi o los pasos de acceso en el borrador son error de categoría 3.'), conocimiento: s_(o.conocimiento), momento: o.confirmada ? '' : 'consulta, todavía sin reserva',
@@ -4572,24 +4592,77 @@ function tokensPrivados_(propiedad, info, apartamento) {
   const unidad = String(propiedad || '').split(/\s+[-–·|]\s+/).map(x => x.trim()).filter(Boolean).slice(2).join(' ');
   info = String(info || ''); const piso = ((info.match(/^Piso: (.+)$/m) || [])[1] || '').trim();
   const uFicha = ((info.match(/^Apartamento \/ unidad: (.+)$/m) || [])[1] || '').trim();
-  const wifi = [...info.matchAll(/clave "([^"]{5,})"/g)].map(m => m[1]);
+  const wifi = [...info.matchAll(/clave "([^"]{5,})"/g)].map(m => m[1]).concat(clavesFicha_(info));   // Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md)
   return [unidad, uFicha, ...wifi, apartamento].concat(unidad.split(/\s+/)).map(x => String(x || '').trim()).filter(x => x && (wifi.includes(x) || x.length >= 2 && /\d/.test(x) && x !== piso)).filter((v, i, a) => a.indexOf(v) === i);
+}
+/* Las claves escritas en el texto libre de la ficha (notas, manuales, otros datos), con la dirección exacta y los enlaces del mapa. */
+var RX_CLAVE_KB_ = /c[oó]digo|code\b|clave|contrase|passw|passcode|\bpass\b|pin\b|locker|candado|lockbox|combinaci/i;
+var RX_ACCESO_KB_ = /acceso|\baccess|ingres[oa]|\bentra(r|da)\b|c[oó]digo|clave|contrase|passw|\bpin\b|wi-?fi|cerradura|llave|locker|candado|port[oó]n|puerta|garita|(c[oó]mo|para) llegar|direcci[oó]n exacta|ubicaci[oó]n exacta|\bmapa\b/i;
+function clavesFicha_(info) {
+  const out = []; let bloque = false, antes = false;
+  String(info || '').split('\n').forEach(l => {
+    const dir = l.match(/^(?:Dirección exacta \(para el mapa\)|Google Maps|Waze): (.{8,})$/); if (dir) { out.push(dir[1].trim()); return; }
+    if (!/^· /.test(l)) bloque = RX_CLAVE_KB_.test(l) || /^(Manual · |Cómo llegar)/.test(l) && RX_ACCESO_KB_.test(l);
+    const clave = RX_CLAVE_KB_.test(l);
+    if (clave || antes || bloque) {
+      (l.match(/\d(?:[\d-]*\d)?/g) || []).filter(x => x.replace(/\D/g, '').length >= 4).forEach(x => out.push(x));
+      (l.match(/[A-Za-zÀ-ÿ0-9@#$!%*_.-]{4,}/g) || []).map(x => x.replace(/^[.\-*]+|[.\-]+$/g, '')).filter(x => x.length >= 4 && /\d/.test(x) && /[A-Za-z]/.test(x) && !/^\d{1,2}(h|hs|hrs|horas|am|pm|min|mbps)$/i.test(x)).forEach(x => out.push(x));
+    }
+    [...l.matchAll(/(?:c[oó]digo|code|clave|pin|locker|candado)[^\d\n]{0,24}(\d{3})(?!\d)/gi)].forEach(m => out.push(m[1]));
+    [...l.matchAll(/(?:clave|contrase[nñ]a|password|pass)\b[^\n:=]{0,25}?(?::|=|\bes\b|\bis\b)\s*["«“']?([^\s"»”']{5,}?)["»”']?(?=[.,;)]?\s*$|[.,;)]\s)/gi)].forEach(m => out.push(m[1]));
+    antes = clave;
+  });
+  return out.filter((v, i, a) => v && a.indexOf(v) === i);
 }
 /* La respuesta a una consulta sin las líneas que traen un dato privado. */
 function inqSinPrivado_(propiedad, ficha, texto) {
   const ctx = { tokensPrivados: tokensPrivados_(propiedad, ficha, '') };
   return String(texto || '').split(/\n/).filter(l => !fugaSinConfirmar_(ctx, l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+/* Lo que se sabe de la propiedad, recortado a lo que puede leer quien no tiene reserva confirmada. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
+function conocimientoPublico_(kb, propiedad, privados) {
+  kb = String(kb || ''); if (!kb.trim()) return '';
+  const gen = (KB_GENERAL_ && KB_GENERAL_.secciones) || [], ctx = { tokensPrivados: privados || [] };
+  return kb.trim().split(/\n\n(?=## )/).map(sec => {
+    if (/^## Lo que el equipo enseñó/.test(sec)) return memoriaPublica_(propiedad, ctx);
+    const general = gen.indexOf(sec) !== -1;
+    const tit = (sec.match(/^## (.*)$/m) || [])[1] || '';
+    if (!general && RX_ACCESO_KB_.test(tit) && !/early|late check|temprano|tard[eí]/i.test(tit)) return '';
+    let antes = false;
+    return sec.split('\n').filter(l => {
+      const clave = RX_CLAVE_KB_.test(l), mal = privadaLinea_(ctx, l) || antes && /\d{3,}/.test(l) || !general && /(clave|contrase[nñ]a|password)[^\n:=]{0,25}?(:|=|\bes\b)\s*\S/i.test(l);
+      antes = clave; return !mal;
+    }).join('\n').trim();
+  }).filter(Boolean).join('\n\n');
+}
+function privadaLinea_(ctx, l) { return fugaSinConfirmar_(ctx, l) || /\[ACCESO/.test(l) || /maps\.app|goo\.gl|google\.[a-z.]+\/maps|waze\.com/i.test(l) || RX_CLAVE_KB_.test(l) && /\d{3,}/.test(l); }
+/* De lo que enseñó el equipo, solo lo del edificio que ya es público en Cerebro (cerMemPublica_). */
+function memoriaPublica_(propiedad, ctx) {
+  const L = memoriaDe_(propiedad).filter(x => x.estado === 'activa' && cerMemPublica_(x, cerNorm_(memEdificio_(propiedad)), []) && !RX_ACCESO_KB_.test(x.tema + ' ' + x.dato) && !privadaLinea_(ctx, String(x.dato)));
+  return L.length ? '## Lo que el equipo enseñó del edificio\n' + L.slice(-25).map(x => '- ' + String(x.dato).trim()).join('\n') : '';
+}
+/* Si el recorte falla, no queda nada que contar: el turno sigue sin datos de la propiedad. */
+function sinConfirmarVacio_(ctx) {
+  const uni = String(ctx.propiedad || '').split(/\s+[-–·|]\s+/).slice(2).join(' ').split(/\s+/);
+  ctx.tokensPrivados = [ctx.apartamento].concat(ctx.tokensPrivados || [], uni).map(x => String(x || '').trim()).filter(x => x.length >= 2 && /\d/.test(x));
+  ctx.sinConfirmar = true; ctx.apartamento = ''; ctx.conocimiento = ''; ctx.propiedadPublica = 'Spacio AM'; ctx.propiedadInfo = '';
+}
 function aplicarSinConfirmar_(ctx) {
-  const partes = String(ctx.propiedad || '').split(/\s+[-–·|]\s+/).map(x => x.trim()).filter(Boolean);
-  const zona = partes[0] || '', edif = partes[1] || '';
-  const info = String(ctx.propiedadInfo || ''), piso = ((info.match(/^Piso: (.+)$/m) || [])[1] || '').trim();
+  const info = String(ctx.propiedadInfo || '');
   ctx.sinConfirmar = true;
   ctx.tokensPrivados = tokensPrivados_(ctx.propiedad, info, ctx.apartamento);
-  ctx.propiedadPublica = [zona, edif].filter(Boolean).join(' · ') || 'Spacio AM';
+  ctx.propiedadPublica = propiedadPublica_(ctx.propiedad);
   ctx.apartamento = '';
+  ctx.conocimiento = conocimientoPublico_(ctx.conocimiento, ctx.propiedad, ctx.tokensPrivados);
+  ctx.propiedadInfo = fichaSinConfirmar_(ctx.propiedad, info);
+}
+function propiedadPublica_(propiedad) { return String(propiedad || '').split(/\s+[-–·|]\s+/).map(x => x.trim()).filter(Boolean).slice(0, 2).join(' · ') || 'Spacio AM'; }
+function fichaSinConfirmar_(propiedad, info) {
+  const partes = String(propiedad || '').split(/\s+[-–·|]\s+/).map(x => x.trim()).filter(Boolean);
+  const zona = partes[0] || '', edif = partes[1] || '';
+  info = String(info || ''); const piso = ((info.match(/^Piso: (.+)$/m) || [])[1] || '').trim();
   const parq = ((info.match(/^Parqueo: (.+)$/m) || [])[1] || '').replace(/^Espacio asignado: [^·]*(· )?/, '').trim(), refP = (info.match(/^Referencia pública: (.+)$/m) || [])[1] || '';   // sin «Espacio asignado»: el número es de la reserva (parqueoFicha_)
-  ctx.propiedadInfo = 'RESERVA SIN CONFIRMAR · datos que SÍ puedes compartir:\nZona: ' + (zona || '—') + '\nEdificio: ' + (edif || '—') + (piso ? '\nPiso: ' + piso : '') + (refP ? '\nReferencia pública: ' + refP : '') +
+  return 'RESERVA SIN CONFIRMAR · datos que SÍ puedes compartir:\nZona: ' + (zona || '—') + '\nEdificio: ' + (edif || '—') + (piso ? '\nPiso: ' + piso : '') + (refP ? '\nReferencia pública: ' + refP : '') +
     (parq && !/\d{3,}/.test(parq) ? '\nParqueo: ' + parq : '') + '\nNo compartas número de apartamento, códigos (edificio, portería, puerta), WiFi ni pasos de acceso hasta que la reserva esté confirmada.';
 }
 /* ¿Están libres esas noches? El calendario de Hospitable manda; si no responde, la hoja Reservas (solo si muestra una
@@ -4740,9 +4813,11 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   const ctxHor = { resId: 'inq:' + inf.uuid, consulta: true, huesped: base.huesped, propiedad: inf.propiedad, checkin: ciQ, checkout: coQ, codigo: '', idioma: inf.idioma, texto: pregunta, seguimiento: segInq,
     hiloGuest: segInq ? (function () { try { return hiloInqLocal_('inq:' + inf.uuid).filter(m => m.tipo === 'guest').map(m => m.texto); } catch (e) { return []; } })() : [] };
   let hor = null; try { hor = horarioAtender_(ctxHor); } catch (e) { console.error('horarioAtender_: ' + e); }
-  const ficha = infoPropiedad_(inf.propiedad, inf.idioma) || '', kb = (conocimiento_(inf.propiedad) || '') + distanciaBloque_(inf.propiedad, pregunta);
+  /* Una consulta no tiene reserva: quien escribe y quien revisa ven solo lo público; la ficha entera queda aquí, para reconocer lo privado. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
+  const fichaT = infoPropiedad_(inf.propiedad, inf.idioma) || '', privados = tokensPrivados_(inf.propiedad, fichaT, ''), ficha = fichaSinConfirmar_(inf.propiedad, fichaT + fichaPublicaLineas_(fichaT, inf.propiedad)),
+    kb = conocimientoPublico_((conocimiento_(inf.propiedad) || '') + distanciaBloque_(inf.propiedad, pregunta), inf.propiedad, privados);
   const evalTxt = hor ? '' : claude_(CFG.MODELO_CLASIFICADOR || CFG.MODELO_REDACTOR, 500, prompt_('INQUIRY_EVALUAR') + REGLAS_FIJAS_INQ_ + (occ.libre === true ? REGLA_INQ_LIBRE_ : ''),
-    'HOY (Guatemala): ' + diaSemana_(Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd')) + '\nPROPIEDAD: ' + (inf.propiedad || 'sin dato') + '\nFECHAS: ' + inf.checkin + ' → ' + inf.checkout +
+    'HOY (Guatemala): ' + diaSemana_(Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd')) + '\nPROPIEDAD: ' + (inf.propiedad ? propiedadPublica_(inf.propiedad) : 'sin dato') + '\nFECHAS: ' + inf.checkin + ' → ' + inf.checkout +
     (occ.libre === true ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.' : occ.libre === false ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches YA ESTÁN RESERVADAS (ya se le avisó). Nunca digas que se revisará la disponibilidad.' : '') +
     '\n\nFICHA:\n' + ficha + '\n\nBASE DE CONOCIMIENTO:\n' + kb + '\n\nMENSAJE DEL HUÉSPED:\n' + pregunta, 0);
   let ev = null; try { ev = hor ? { hay_pregunta: true, puede_responder: true, pregunta: 'pide ' + (HORARIO_NOMBRE_[hor.tipo] || hor.tipo), respuesta: (!prog && !segInq ? horarioSaludo_(hor.idioma, base.huesped) + '\n\n' : '') + hor.texto, idioma: hor.idioma } : JSON.parse(String(evalTxt).match(/\{[\s\S]*\}/)[0]); } catch (e) { }
@@ -4765,7 +4840,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   /* Lo que escribió el modelo nunca deja «queda anotado» un horario pedido en el hilo (horarios.js). */
   if (!hor) { try { ev.respuesta = horarioCuidar_(ctxHor, s_(ev.respuesta)).texto; } catch (e) { console.error('horarioCuidar_ inquiry: ' + e); } }
   /* Red de seguridad: lo privado (número de apartamento, WiFi, código) nunca sale en una consulta; esa línea se quita. */
-  ev.respuesta = inqSinPrivado_(inf.propiedad, ficha, s_(ev.respuesta));
+  ev.respuesta = inqSinPrivado_(inf.propiedad, fichaT, s_(ev.respuesta));
   if (!ev.respuesta) return Object.assign(base, { estado: 'omitido', nota: 'inquiry: la respuesta solo traía datos privados', nivel: 'AMARILLO', razon: 'La pregunta pide un dato privado (apartamento, WiFi o código): ' + s_(ev.pregunta).slice(0, 140) + (prog ? ' · el automático sale tal cual' : preaprobar), accion: 'revisar manualmente' });
   const idioma = s_(ev.idioma) || inf.idioma || 'es';
   /* 21-nov-2026: también aquí, disculpa si respondemos tarde y toda promesa con dueño antes de salir (respuestafija.js, promesas.js). */
@@ -4774,7 +4849,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   if (!textoEnviable_(pa.texto)) return Object.assign(base, { estado: 'omitido', nota: 'inquiry: promesa sin dueño', nivel: 'AMARILLO', razon: 'La respuesta solo prometía algo y la promesa no quedó registrada: ' + s_(ev.pregunta).slice(0, 140), accion: 'revisar manualmente' });
   ev.respuesta = pa.texto; base.promesaAsegurada = true;
   /* Las fuentes que tuvo quien escribió: las mismas ve el revisor (inqRevisar_). Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
-  const fuentes = { ficha: ficha, kb: kb, hilo: (ctxHor.hiloGuest || []).concat([pregunta]).map(t => '[HUÉSPED] ' + s_(t).slice(0, 600)).join('\n---\n'),
+  const fuentes = { ficha: ficha, kb: kb, privados: privados, hilo: (ctxHor.hiloGuest || []).concat([pregunta]).map(t => '[HUÉSPED] ' + s_(t).slice(0, 600)).join('\n---\n'),
     avisos: occ.libre === true ? 'CALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.\n' : '' };
   if (!ia) fuentes.hilo += '\n---\n[RESPUESTA FIJA DEL CÓDIGO, puede traer el nombre que dio la persona] ' + s_(ev.respuesta).slice(0, 1500);   // como dato, dentro del JSON
   if (prog) {
@@ -4804,7 +4879,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
 /* Lo que escribió la IA en una consulta, antes de salir: el revisor de la cola con las fuentes de quien escribió (revisarFuera_).
    Una consulta nunca tiene la reserva confirmada: un código o el número de apartamento frenan. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
 function inqRevisar_(inf, texto, fuentes) {
-  return revisarFuera_({ texto: texto, hilo: fuentes.hilo, ficha: fuentes.ficha, conocimiento: fuentes.kb, avisos: fuentes.avisos, checkin: inf.checkin, checkout: inf.checkout, confirmada: false, propiedad: inf.propiedad });
+  return revisarFuera_({ texto: texto, hilo: fuentes.hilo, ficha: fuentes.ficha, conocimiento: fuentes.kb, privados: fuentes.privados, avisos: fuentes.avisos, checkin: inf.checkin, checkout: inf.checkout, confirmada: false, propiedad: inf.propiedad });
 }
 /* No aprobó: no sale. Sin revisión, el turno vuelve a la cola (procesarTurno_ → reintentar_, y al tercero a una persona); con un
    reparo, queda retenida con su borrador para una persona, como en la cola. La promesa que se registró para ese texto se anula: no se le
@@ -5093,7 +5168,8 @@ function hubResponder_(resId, texto, quien, canal, adj) {
     if (env.code < 200 || env.code >= 300) return { ok: false, error: env.error || hospErrorTexto_(env.code, env.json) };
     texto = (texto || '📷') + ' [' + items.length + (items.length === 1 ? ' foto]' : ' fotos]');   // así queda en el registro
   } else {
-    if (typeof solicitudFrena_ === 'function' && solicitudFrena_(resId, quien)) return { ok: false, error: 'es una solicitud sin confirmar: Alma no le escribe sola' };
+    const frena = typeof solicitudFrena_ === 'function' ? solicitudFrena_(resId, quien) : '';
+    if (frena) return { ok: false, error: String(frena) };
     /* Un error de paso (5xx, sin respuesta) se reintenta una vez; si sigue, el error real de Hospitable (enviohuesped.js). */
     const env = hospEnviarMensaje_(resId, texto);
     if (!env.ok) return { ok: false, error: env.error, code: env.code };

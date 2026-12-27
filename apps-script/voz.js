@@ -239,9 +239,15 @@ function vozFallo_(cache, kf, hoy, motivo) {
 }
 
 /* ── property_info ──────────────────────────────────────────────────────────────────────── */
+/* La hoja dice si está confirmada; si no lo dice, se pregunta a Hospitable. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
+function vozReservaOk_(r) {
+  var est = [s_(r.status), s_(r.reservation_status)].filter(Boolean);
+  if (est.some(function (x) { return /cancel/i.test(x); })) return false;
+  return reservaConfirmadaYa_(s_(r.reservation_uuid), est.length && est.every(reservaEstadoOk_) ? est[0] : '');
+}
 function vozPropertyInfo_(b) {
   var code = String(b.code || b.codigo || '').replace(/\s+/g, '').toUpperCase(), hoy = vozHoy_();
-  var r = code ? leerTabla_(CFG.TAB_RESERVAS).filter(function (x) { return s_(x.code).toUpperCase() === code && !/cancel/i.test(s_(x.status)); })[0] : null;
+  var r = code ? leerTabla_(CFG.TAB_RESERVAS).filter(function (x) { return s_(x.code).toUpperCase() === code; }).filter(vozReservaOk_)[0] : null;
   if (!r) return { ok: true, found: false, verified: false, today: hoy, decir: 'Sin reserva validada solo das edificio, zona y políticas generales: nunca apartamento, WiFi, códigos ni dirección exacta.' };   // A11
   var lang = String(b.lang || 'es').slice(0, 2).toLowerCase() === 'en' ? 'en' : 'es';
   return { ok: true, found: true, verified: true, today: hoy, property: vozZona_(r.property_name), check_in: fecha_(r.checkin_date), check_out: fecha_(r.checkout_date),

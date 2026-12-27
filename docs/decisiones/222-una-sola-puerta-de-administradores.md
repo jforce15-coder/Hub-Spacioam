@@ -35,6 +35,7 @@ revisar el rol.
 ## Dónde vive
 - `apps-script/puertaadmin.js`: hubPuertaAdmin_, hubEsAdmin_ y la lista HUB_PUERTA_INVITADOS_.
 - `apps-script/Código.js`: la llamada en hubApi_.
+- `apps-script/respaldo.js`: un respaldo no la vuelve a apagar.
 - `.github/puerta-admin.js`: su revisión.
 
 ## Cómo se cuida

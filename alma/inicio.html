@@ -211,6 +211,17 @@
   .calle-linea[hidden] { display: none; }
   .calle-linea .e { margin-top: 2px; font-weight: 600; color: #FFE3D9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .calle-linea .e:empty { display: none; }
+  /* Notas de la reunión (#conf-linea y #nr-panel; specs/2026-12-27-notas-de-reunion): la misma línea y el mismo panel. */
+  #nr-velo { z-index: 2147483240; }
+  .conf-linea { max-width: none; align-items: center; text-align: center; justify-content: flex-end; padding: 0; }
+  .conf-linea .f { font-weight: 600; }
+  html.notas-on #sa-nav-root .san-ov-st { visibility: hidden; }   /* «Toca a Alma» le deja su lugar */
+  .conf-linea .e { font-weight: 500; }
+  .conf-linea.va .e { color: #FFFDFB; -webkit-line-clamp: 2; }
+  .nr-txt { margin: 0; padding: 12px 16px; min-height: 120px; max-height: 42vh; overflow: auto; font-size: 14px; line-height: 1.5; color: #3E3F3F; overflow-wrap: anywhere; box-sizing: border-box; }
+  .nr-txt p { margin: 0 0 8px; }
+  .nr-txt .h { color: #8A8580; font-size: 12px; margin-right: 6px; }
+  .nr-txt .va { color: #6E6A66; }
   /* «Probar el Modo calle» (#cp-panel): lo que oye el micrófono, la fuerza del detector, el dictado y lo que pasó. */
   #cp-velo { z-index: 2147483240; }
   .panel.cp { z-index: 2147483250; }
@@ -2102,6 +2113,7 @@ window.AlmaLatido = (function () {
 <button type="button" class="ajustes conf mudo" id="b-mudo" data-fisica="bloque" data-material="vidrio" aria-label="Silenciar el micrófono" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/><path class="tacha" d="M4 4l16 16"/></svg></button>
 <button type="button" class="ajustes conf" id="b-conf" data-fisica="bloque" data-material="vidrio" aria-label="Modo conferencia" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="2.5"/><path d="M8 14.5a4 4 0 0 1 8 0"/><circle cx="5" cy="9.5" r="1.9"/><path d="M2 15.5a3 3 0 0 1 4.8-2.4"/><circle cx="19" cy="9.5" r="1.9"/><path d="M22 15.5a3 3 0 0 0-4.8-2.4"/><path d="M4 19h16"/></svg><span class="et-lado" aria-hidden="true">Conferencia</span></button>
 <button type="button" class="calle-linea" id="calle-linea" aria-label="Probar el Modo calle" hidden><span class="f" id="calle-fase" aria-live="polite"></span><span class="e" id="calle-error" role="alert"></span></button>
+<button type="button" class="calle-linea conf-linea" id="conf-linea" aria-label="Ver las notas de la reunión" hidden><span class="f" id="conf-fase"></span><span class="e" id="conf-dice"></span></button>
 <button type="button" class="ajustes conf calle" id="b-calle" data-fisica="bloque" data-material="vidrio" aria-label="Modo calle" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="4.3" r="1.9"/><path d="M12.6 8.2l-1.7 6.1"/><path d="M8 12.2l2.4-3.1 2.2-.9 2.4 2.6 2.6 1"/><path d="M10.9 14.3l-2.6 6.2"/><path d="M10.9 14.3l3.1 2.4.9 4.1"/></svg><span class="et-lado" aria-hidden="true">Modo calle</span></button>
 <button type="button" class="ajustes avion" id="b-avion" data-fisica="bloque" data-material="vidrio" aria-label="Tu viaje" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></button>
 <button type="button" class="vj-vivo" id="vj-vivo" aria-label="Tu vuelo" hidden></button>
@@ -2129,6 +2141,7 @@ window.AlmaLatido = (function () {
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
+<div class="velo" id="nr-velo"></div>
 <div class="velo" id="arch-velo"></div>
 <div class="panel arch" id="arch-panel" role="dialog" aria-label="Carpeta de archivos" aria-hidden="true"><div class="asa"></div><h2>Archivos</h2>
   <!-- Ordenar todo (Juan eligió B el 14-dic-2026; banco «Carpeta de archivos › Ordenar»): Fotos · Archivos · Correos, en ese
@@ -2160,6 +2173,12 @@ window.AlmaLatido = (function () {
   <div class="grupo"><div class="fila boton" id="arch-cerrar" role="button" tabindex="0">Listo</div></div>
 </div>
 <div class="soltar" id="soltar" aria-hidden="true">Suelta el archivo para Alma</div>
+<div class="panel cp" id="nr-panel" role="dialog" aria-label="Notas de la reunión" aria-hidden="true"><div class="asa"></div><h2>Notas de la reunión</h2>
+  <p class="cp-guia">Avísales a los demás que estás tomando notas. Oigo lo que suena cerca del teléfono; con audífonos, solo te oigo a ti.</p>
+  <p class="cp-error" id="nr-error" role="alert" hidden></p>
+  <div class="grupo"><div class="nr-txt" id="nr-txt" tabindex="0" aria-label="Lo que se va diciendo"></div></div>
+  <div class="grupo"><button type="button" class="fila boton rojo" id="b-nr-fin" style="width:100%;border:0;background:none;font-family:inherit">Terminar las notas</button></div>
+</div>
 <div class="panel cp" id="cp-panel" role="dialog" aria-label="Probar el Modo calle" aria-hidden="true"><div class="asa"></div><h2>Probar el Modo calle</h2>
   <p class="cp-guia">Di «Alma» como lo dirías en la calle. Aquí ves si el micrófono te oye, con qué fuerza te oyó el detector y qué entendió el dictado.</p>
   <div class="grupo">
@@ -2573,6 +2592,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-tablero.js?v=2026-12-26-tv"></script>
 <script src="../js/alma-notas.js?v=2026-12-22-notas2"></script>
 <script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
+<script src="../js/notas-reunion.js?v=2026-12-27-notas"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-12-12-gestos"></script>
@@ -2749,6 +2769,7 @@ window.SAPulso = {
       AlmaApertura.luego(function () { SANav.prueba(decodeURIComponent(prQ[1])); }, 1200);
     }
     AlmaApertura.luego(function () { $("b-ajustes").classList.add("on"); $("comp-ind").classList.add("on"); }, 900);
+    notasChat();
     /* Tu equipo en esferas (#990, js/alma-equipo.js): al preguntar en qué trabaja el equipo, sus áreas alrededor de la roca,
        con lo que hizo cada una y lo que espera tu sí (Sí / No, las opciones de Claudio, Unir). Solo el administrador principal. */
     if (window.AlmaEquipo && window.ALMA && ALMA.agentes) {
@@ -4340,7 +4361,7 @@ window.SAPulso = {
     try { if (window.AlmaPrueba) AlmaPrueba.conf(e); } catch (x) {}   // registro de pruebas (#764)
     /* «Bajar la música cuando Alma hable» (AudioCalle.swift): solo si la app lo sabe (una versión vieja no lo manda). */
     if (typeof e.musica === "boolean") { $("t-conf-aj").hidden = $("g-conf-aj").hidden = false; $("i-conf-musica").checked = e.musica; }
-    CONF.enLlamada = !!e.enLlamada; recPintar();
+    CONF.enLlamada = !!e.enLlamada; recPintar(); notasEvento(e);
     /* En una reunión no salen avisos solos: solo el número en la isla (C · la píldora).
        Decisión 103 (docs/decisiones/103-las-tres-formas-del-aviso.md) */
     try { if (window.SADestino && SADestino.momento) SADestino.momento({ conferencia: CONF.activa || CONF.enLlamada }); } catch (x) {}
@@ -4353,18 +4374,94 @@ window.SAPulso = {
   /* Un toque: si Alma está escuchando (modo conferencia o el minuto del inicio con escucha activa) deja de escuchar del
      todo —regla de Juan: aunque estemos en el primer minuto del inicio, apagar el botón apaga la escucha—; si no estaba
      escuchando, enciende el modo conferencia. Suena como una grabadora antigua: «clac» y motor al grabar, al revés al parar. */
-  $("b-conf").onclick = function () {
-    vozConfig();
-    if (recOn()) {
-      ESC.apagado = true; nativa({ accion: "escucha", que: "pagina", on: false }); ESC.quieto = false;
-      if (CONF.activa) nativa({ accion: "conferencia", que: "off" });
-      MUDO.on = false; MUDO.esc = false; mudoPintar();
-      CONF.activa = false; ESC.escuchando = false; recPintar(); grabadora(false);
-    } else {
-      ESC.apagado = false; nativa({ accion: "conferencia", que: "on" }); CONF.activa = true; recPintar(); grabadora(true);
-      if (CALLE.activa) { CALLE.activa = false; callePintar("quieta"); setTimeout(function () { nativa({ accion: "calle", que: "estado" }); }, 400); }   // uno a la vez: la app apaga el Modo calle
-    }
-  };
+  $("b-conf").onclick = function () { vozConfig(); if (recOn()) confApagar(); else confEncender(); };
+  function confApagar() {
+    ESC.apagado = true; nativa({ accion: "escucha", que: "pagina", on: false }); ESC.quieto = false;
+    if (CONF.activa) nativa({ accion: "conferencia", que: "off" });
+    MUDO.on = false; MUDO.esc = false; mudoPintar();
+    CONF.activa = false; ESC.escuchando = false; recPintar(); grabadora(false);
+  }
+  function confEncender() {
+    ESC.apagado = false; nativa({ accion: "conferencia", que: "on" }); CONF.activa = true; recPintar(); grabadora(true);
+    if (CALLE.activa) { CALLE.activa = false; callePintar("quieta"); setTimeout(function () { nativa({ accion: "calle", que: "estado" }); }, 400); }   // uno a la vez: la app apaga el Modo calle
+  }
+  /* ── Notas de la reunión (Juan, 27-dic-2026; specs/2026-12-27-notas-de-reunion): mientras Alma escucha, sobre los botones va lo último que se
+     dijo o por qué no oye; tocarlo abre la transcripción. La app manda «notas», «oye», «vivo» y, con el panel abierto, «lineas»;
+     una versión vieja no los manda y aquí no sale nada. La transcripción no se guarda en la página. ── */
+  var NOTAS = { on: false, minutos: 0, vivo: "", aviso: "", lineas: [], ahora: "", desde: 0, final: "", panel: false };
+  function notasEvento(e) {
+    var antes = NOTAS.on; NOTAS.on = !!(e.activa && e.notas);
+    if (e.sinNota) { NOTAS.final = String(e.sinNota); setTimeout(function () { NOTAS.final = ""; notasLinea(); }, 15000); }
+    if (NOTAS.on) {
+      if (!antes) { NOTAS.desde = Date.now(); NOTAS.final = ""; setTimeout(notasLinea, 12100); }
+      NOTAS.minutos = Number(e.minutos) || 0; NOTAS.vivo = String(e.vivo || "").replace(/^\[\d\d:\d\d\] /, ""); NOTAS.aviso = String(e.aviso || "");
+      if (Array.isArray(e.lineas)) { NOTAS.lineas = e.lineas; NOTAS.ahora = String(e.ahora || ""); }
+    } else { NOTAS.vivo = NOTAS.aviso = NOTAS.ahora = ""; NOTAS.lineas = []; if (NOTAS.panel) notasCerrar(); }
+    notasLinea(); notasPintar();
+  }
+  /* De una frase larga, lo último que se dijo (lo de antes está en el panel). */
+  function notasCola(t) { return t.length <= 60 ? t : "…" + t.slice(-58).replace(/^\S*\s/, ""); }
+  function notasLinea() {
+    var l = $("conf-linea"), b = $("b-calle"), c = $("b-conf");
+    var ve = (NOTAS.on || !!NOTAS.final) && $("calle-linea").hidden && !c.hidden && c.style.visibility !== "hidden" && !CONF.enLlamada;
+    l.hidden = !ve; document.documentElement.classList.toggle("notas-on", ve); if (!ve) return;
+    var mudo = MUDO.on && NOTAS.on, dice = NOTAS.on ? (mudo ? "En silencio" : NOTAS.aviso || (Date.now() - NOTAS.desde < 12000 ? "Avísales a los demás" : notasCola(NOTAS.vivo))) : NOTAS.final;
+    $("conf-fase").textContent = NOTAS.on ? (NOTAS.aviso && !mudo ? "No oigo la reunión" : "Tomando notas" + (NOTAS.minutos ? " · " + NOTAS.minutos + " min" : "")) : "Sin nota";
+    if (NOTAS.on && NOTAS.aviso && !mudo) dice = dice.replace(/^No oigo la reunión: /, "").replace(/^./, function (x) { return x.toUpperCase(); });
+    if ($("conf-dice").textContent !== dice) $("conf-dice").textContent = dice;
+    l.classList.toggle("va", NOTAS.on && !NOTAS.aviso);
+    /* Dónde: en el hueco de «Toca a Alma» (que calla mientras tanto), centrada sobre la fila de botones y sin tocar el Silencio
+       ni el Modo calle. Los botones no se mueven. */
+    var f = [], izq = 12, der = innerWidth - 12;
+    document.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob").forEach(function (o) { var q = o.getBoundingClientRect(); if (q.width && getComputedStyle(o).display !== "none") f.push(q); });
+    if (!f.length) { l.hidden = true; return; }
+    var arriba = Math.min.apply(null, f.map(function (q) { return q.top; })) - 8, cx = (Math.min.apply(null, f.map(function (q) { return q.left; })) + Math.max.apply(null, f.map(function (q) { return q.right; }))) / 2;
+    [b, c, $("b-mudo")].forEach(function (o) {
+      var q = o.getBoundingClientRect(); if (o.hidden || !q.width || o.style.visibility === "hidden" || q.top > arriba || q.bottom < arriba - 72) return;
+      if (q.left + q.width / 2 > cx) der = Math.min(der, q.left - 10); else izq = Math.max(izq, q.right + 10);
+    });
+    var an = 2 * Math.min(cx - izq, der - cx); if (an < 240) { an = der - izq; cx = (izq + der) / 2; }   // en el teléfono, todo el hueco
+    an = Math.round(Math.min(300, an));
+    l.style.width = an + "px"; l.style.left = Math.round(cx - an / 2) + "px"; l.style.bottom = Math.round(innerHeight - arriba) + "px";
+  }
+  function notasPintar() {
+    if (!NOTAS.panel) return;
+    var t = $("nr-txt"), abajo = t.scrollHeight - t.scrollTop - t.clientHeight < 40, er = $("nr-error");
+    er.hidden = !NOTAS.aviso; er.textContent = NOTAS.aviso; t.textContent = "";
+    var pon = function (txt, va) {
+      var m = /^\[(\d\d:\d\d)\] ([\s\S]*)$/.exec(txt), p = document.createElement("p"); if (va) p.className = "va";
+      if (m) { var h = document.createElement("span"); h.className = "h"; h.textContent = m[1]; p.appendChild(h); }
+      p.appendChild(document.createTextNode(m ? m[2] : txt)); t.appendChild(p);
+    };
+    NOTAS.lineas.forEach(function (x) { pon(String(x)); }); if (NOTAS.ahora) pon(NOTAS.ahora, true);
+    if (!t.firstChild) pon("Todavía no oigo a nadie.", true);
+    if (abajo) t.scrollTop = t.scrollHeight;
+  }
+  function notasAbrir() {
+    if (!NOTAS.on) return;
+    NOTAS.panel = true; nativa({ accion: "conferencia", que: "vivo", on: true });
+    $("nr-velo").classList.add("on"); $("nr-panel").classList.add("on"); $("nr-panel").setAttribute("aria-hidden", "false"); notasPintar(); $("nr-txt").scrollTop = $("nr-txt").scrollHeight;
+  }
+  function notasCerrar() {
+    NOTAS.panel = false; nativa({ accion: "conferencia", que: "vivo", on: false });
+    $("nr-velo").classList.remove("on"); $("nr-panel").classList.remove("on"); $("nr-panel").setAttribute("aria-hidden", "true");
+  }
+  $("conf-linea").onclick = notasAbrir; $("nr-velo").onclick = notasCerrar;
+  $("b-nr-fin").onclick = function () { notasCerrar(); if (CONF.activa) confApagar(); };   // lo mismo que tocar el botón
+  /* Escrito en el chat: «toma notas de esta reunión» / «termina las notas» lo hace esta página, sin ir al Hub. Sin la app no
+     hay micrófono que siga oyendo: se dice dónde. */
+  function notasChat() {
+    if (!window.SANotasReunion || !window.ALMA || !ALMA.opEnviar || ALMA.opEnviar._notas) return;
+    var va = ALMA.opEnviar, eq = va._eq, bv = va._bv;
+    ALMA.opEnviar = function (q) {
+      var p = q && typeof q === "object" && !q.seguir ? SANotasReunion.pide(q.texto) : "", di = function (t) { return Promise.resolve({ ok: true, alma: { texto: t, ts: Date.now() } }); };
+      if (p === "empezar" && !NATIVA) return di("Las notas las tomo con la app de Alma en tu iPhone o iPad. Ábrela y dime «toma notas de esta reunión».");
+      if (p === "empezar") { if (!CONF.activa) confEncender(); else nativa({ accion: "conferencia", que: "on" }); return di("Estoy tomando notas. Avísales a los demás y deja el teléfono cerca de donde suena la reunión. Cuando acabe, dime «termina las notas»."); }
+      if (p === "terminar" && NATIVA && CONF.activa) { confApagar(); return di("Listo, dejé de escuchar. En unos minutos tienes el resumen y lo que sigue para cada persona en Pendientes."); }
+      return va.apply(ALMA, arguments);
+    };
+    ALMA.opEnviar._notas = true; if (eq) ALMA.opEnviar._eq = true; if (bv) ALMA.opEnviar._bv = true;
+  }
   function recOn() { return MUDO.on || (CONF.activa && !CONF.enLlamada) || (ESC.escuchando && ESC.quieto && !ESC.apagado); }
   function recPintar() { var b = $("b-conf"), on = recOn(); b.classList.toggle("rec", on); b.classList.toggle("rec-mudo", on && MUDO.on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
   /* Silenciar: en espejo del botón de conferencia, a la izquierda de «Chat». Solo se ve si algo escucha (o está en mudo). */
@@ -4478,7 +4575,8 @@ window.SAPulso = {
   }
   /* La línea a la izquierda del botón: «Modo calle · esperando «Alma»» y, debajo, el error si hay. Se ve con el Modo calle
      encendido o con un error; va y se esconde con el botón. */
-  function calleLinea() {
+  function calleLinea() { calleLineaPon(); notasLinea(); }   // nunca las dos: la de las notas solo sale si esta no está
+  function calleLineaPon() {
     var l = $("calle-linea"), b = $("b-calle");
     var ve = !b.hidden && b.style.visibility !== "hidden" && (calleOn() || !!CALLE.error || (CALLE.ahora && CALLE.fase !== "quieta") || Date.now() < CALLE.recien);
     l.hidden = !ve; if (!ve) return;

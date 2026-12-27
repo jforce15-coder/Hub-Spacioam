@@ -5075,20 +5075,46 @@ class Component extends DCLogic {
   }
   tareasDesdeSrv(raw) {
     var srv = this.salvage(raw); if (!Array.isArray(srv)) srv = [];
-    var ids = {}; srv.forEach(function (x) { if (x && x.id) ids[x.id] = 1; });
+    var ids = {}, vistas = this._tareasVistas || {}, mias = {}, espera = this._tareasRed > 0; srv.forEach(function (x) { if (x && x.id) ids[x.id] = 1; });
+    /* Con un guardado que espera la red, lo cambiado o borrado aquí gana; de Epi entra solo lo que esta pantalla no había visto. */
+    (this.state.tareas || []).forEach(function (x) { if (x && x.id) mias[x.id] = x; });
+    if (espera) srv = srv.filter(function (x) { return x && x.id && (mias[x.id] || !vistas[x.id]); }).map(function (x) { return mias[x.id] || x; });
+    this._tareasVistas = ids;
     var locales = (this.state.tareas || []).filter(function (x) { return x && x.id && !ids[x.id]; });
     var lista = this.tareasNorm(srv.concat(locales));
     this._tareasOk = true; this._tareasGuardadas = lista;
     this.setState({ tareas: lista });
-    if (locales.length) this._tareasGuardadas = null;
+    if ((locales.length || espera) && !this._tareasNo) this._tareasGuardadas = null;
   }
+  /* Todo lo que esta pantalla guarda en Epi. Si Epi contesta que no, o que no guardó, el error trae «epi» con sus palabras y
+     no se repite solo: la misma lista daría lo mismo. Sin «epi», falló la red. */
+  epiGuardar(key, value) {
+    var self = this;
+    return this.gpost(this.EPI_URL, "saveConfig", { key: key, value: value }, 45000).then(function (r) {
+      if (!r || typeof r !== "object") throw new Error("red");
+      self.epiNo(r); var d = r.data || r;
+      if (d.guardado === false || d.saved === false) self.epiNo({ ok: false, error: d.motivo || "Epi no guardó ese cambio. Actualiza Hoy y revisa cómo quedó." });
+      return r;
+    });
+  }
+  epiNo(r) {
+    if (!r || r.ok !== false) return;
+    var t = String(r.error || "").replace(/^Error:\s*/, "").trim(), e = new Error("epi");
+    e.epi = t === "session" ? "Tu sesión venció. Entra de nuevo para guardar en Epi." : t === "sin_permiso" ? "Tu cuenta no puede cambiar eso en Epi." : /\s/.test(t) ? t.slice(0, 220) : "Epi no guardó ese cambio.";
+    throw e;
+  }
+  epiAviso(e, red) { if (e && e.epi) this.aviso(e.epi, 6000); else this.aviso(red); }
   tareasGuardar() {
     var self = this; clearTimeout(this._tareasT);
     this._tareasT = setTimeout(function () {
-      var lista = self.tareasNorm(self.state.tareas); self._tareasGuardadas = self.state.tareas;
-      self.gpost(self.EPI_URL, "saveConfig", { key: "hubTareas", value: lista.map(function (x) { var o = Object.assign({}, x); delete o.dias; return o; }) }, 45000)
-        .then(function (r) { if (r && r.ok === false) throw new Error("save"); })
-        .catch(function () { self.aviso("No se pudieron guardar las tareas. Reintentamos al próximo cambio."); self._tareasGuardadas = null; });
+      var lista = self.tareasNorm(self.state.tareas); self._tareasGuardadas = self.state.tareas; self._tareasNo = false;
+      self.epiGuardar("hubTareas", lista.map(function (x) { var o = Object.assign({}, x); delete o.dias; return o; }))
+        .then(function () { self._tareasRed = 0; })
+        .catch(function (e) {
+          if (e && e.epi) { self._tareasNo = true; self.aviso(e.epi, 6000); return; }   // hasta que la persona cambie algo
+          if (!self._tareasRed) self.aviso("No hay conexión con Epi. Las tareas se guardan solas al volver.");
+          self._tareasRed = Math.min(8, (self._tareasRed || 0) + 1); clearTimeout(self._tareasT); self._tareasT = setTimeout(function () { self.tareasGuardar(); }, 15000 * self._tareasRed);
+        });
     }, 1200);
   }
   /* Misma llave que normProp_ de Epi para los códigos por propiedad. */
@@ -5100,19 +5126,17 @@ class Component extends DCLogic {
     this.hoySet({ rutaBusy: sid });
     var fin = function (msg, patch) { self.hoySet(Object.assign({ rutaBusy: "", rutaConf: {} }, patch || {})); if (msg) self.aviso(msg); };
     this.gpost(this.EPI_URL, "getConfig", { slim: true }, 45000).then(function (j) {
-      if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
+      self.epiNo(j); if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
       var lista = self.salvage(d.schedules) || [], vs = self.salvage(d.vendors) || [];
       var codigos = d.codigos && typeof d.codigos === "object" ? JSON.parse(JSON.stringify(d.codigos)) : {};
       var guardarSch = function (nueva, msg) {
-        return self.gpost(self.EPI_URL, "saveConfig", { key: "schedules", value: nueva }, 45000).then(function (r) {
-          if (r && r.ok === false) throw new Error("save");
+        return self.epiGuardar("schedules", nueva).then(function () {
           self.hoySet(function (H) { return { cfg: Object.assign({}, H.cfg, { schedules: nueva, vendors: vs.length ? vs : (H.cfg || {}).vendors }) }; });
           fin(msg, { rutaMenu: "" });
         });
       };
       var guardarCod = function (msg) {
-        return self.gpost(self.EPI_URL, "saveConfig", { key: "codigos", value: codigos }, 45000).then(function (r) {
-          if (r && r.ok === false) throw new Error("save");
+        return self.epiGuardar("codigos", codigos).then(function () {
           self.hoySet(function (H) { return { cfg: Object.assign({}, H.cfg, { codigos: codigos }) }; });
           fin(msg);
         });
@@ -5139,7 +5163,7 @@ class Component extends DCLogic {
       if (accion === "quitarPerm" || accion === "usaCodigo") { delete codigos.__cfg[k]; return guardarCod(accion === "usaCodigo" ? "Vuelve a usar código" : "Ya no es permanente"); }
       if (accion === "noCodigo") { codigos.__cfg[k] = { mode: "none" }; return guardarCod("Marcada: no usa código"); }
       fin("");
-    }).catch(function () { fin("No se pudo guardar en Epi. Intenta de nuevo."); });
+    }).catch(function (e) { fin(""); self.epiAviso(e, "No se pudo guardar en Epi. Intenta de nuevo."); });
   }
   /* ═══ Reviews: datos reales de Epi (hoja "Reviews" vía getHeavy) + análisis guiado 80/20 ═══ */
   rv2Cargar(forzar) {
@@ -5367,11 +5391,11 @@ class Component extends DCLogic {
         var it = Sh, prop = st.rv2MProp || (it && it.prop), fecha = st.rv2MFecha || mananaISO; if (!it || !prop || st.rv2MBusy) { if (!prop) self.aviso("Elige una propiedad"); return; }
         self.setState({ rv2MBusy: true });
         self.gpost(self.EPI_URL, "getConfig", { slim: true }, 45000).then(function (j) {
-          if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j, lista = self.salvage(d.schedules) || [];
+          self.epiNo(j); if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j, lista = self.salvage(d.schedules) || [];
           lista = lista.concat([{ id: "hub_rv_" + Date.now(), fecha: fecha, hora: "10:00", propiedad: prop, vendorId: "", vendorEmail: "", vendorRaw: "", tipo: "Mantenimiento", codigoAcceso: "", notas: "Desde reviews · " + it.titulo, origen: "manual", estado: "pendiente", motivo: String(it.detalle || "").slice(0, 300) }]);
-          return self.gpost(self.EPI_URL, "saveConfig", { key: "schedules", value: lista }, 45000).then(function (r) { if (r && r.ok === false) throw new Error("save"); });
+          return self.epiGuardar("schedules", lista);
         }).then(function () { self.setState({ rv2MBusy: false, rv2Sheet: null, rv2Modo: "menu" }); self.aviso("Mantenimiento agendado en Epi · " + fecha); })
-          .catch(function () { self.setState({ rv2MBusy: false }); self.aviso("No se pudo agendar en Epi. Intenta de nuevo."); });
+          .catch(function (e) { self.setState({ rv2MBusy: false }); self.epiAviso(e, "No se pudo agendar en Epi. Intenta de nuevo."); });
       },
       rv2Alma: function () { var it = Sh; if (!it) return; self.setState({ rv2Sheet: null, vista: "alma", mejAbierto: true, mejoraClave: "REDACTOR", mejoraTexto: pedidoAlma(it), mejoraPropuesta: null, mejoraNota: "" }); }
     };
@@ -5421,17 +5445,16 @@ class Component extends DCLogic {
     if ((this.state.hoy || {}).asignando) return;
     this.hoySet({ asignando: k });
     this.gpost(this.EPI_URL, "getConfig", {}, 45000).then(function (j) {
-      if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
+      self.epiNo(j); if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
       var lista = self.salvage(d.schedules), vs = self.salvage(d.vendors);
       var v = vs.find(function (x) { return String(x.id) === String(vendorId); }) || {};
       var nom = v.name || v.nombre || "";
       lista = lista.concat([{ id: "hub_" + Date.now(), fecha: hoy, hora: "11:00", propiedad: res.propertyName, vendorId: v.id != null ? v.id : vendorId, vendorEmail: v.email || "", vendorRaw: nom, tipo: "Limpieza", codigoAcceso: "", notas: "Asignada desde el hub" + (entrada ? " · tiene entrada hoy" : ""), entradaHoy: !!entrada, origen: "hub" }]);
-      return self.gpost(self.EPI_URL, "saveConfig", { key: "schedules", value: lista }, 45000).then(function (r) {
-        if (r && r.ok === false) throw new Error("save");
+      return self.epiGuardar("schedules", lista).then(function () {
         self.hoySet(function (H) { return { asignando: "", cfg: Object.assign({}, H.cfg, { schedules: lista, vendors: vs.length ? vs : (H.cfg || {}).vendors }) }; });
         self.aviso("Limpieza asignada" + (nom ? " a " + nom : ""));
       });
-    }).catch(function () { self.hoySet({ asignando: "" }); self.aviso("No se pudo asignar. Intenta de nuevo."); });
+    }).catch(function (e) { self.hoySet({ asignando: "" }); self.epiAviso(e, "No se pudo asignar. Intenta de nuevo."); });
   }
   hoyAbrirSum(r, imprimir) {
     var self = this, code = r.code;
@@ -5999,7 +6022,7 @@ class Component extends DCLogic {
       else if (!(r && r.ok)) self.aviso((r && r.error) || "No pude mejorarlo ahora.");
     }, function () { listo(); self.aviso("Sin conexión. Tu texto sigue igual."); });
   }
-  aviso(t) { var self = this; clearTimeout(this._toastT); this.setState({ toast: "" }, function () { self.setState({ toast: t }); }); this._toastT = setTimeout(function () { self.setState({ toast: "" }); }, 2200); }
+  aviso(t, ms) { var self = this; clearTimeout(this._toastT); this.setState({ toast: "" }, function () { self.setState({ toast: t }); }); this._toastT = setTimeout(function () { self.setState({ toast: "" }); }, ms || 2200); }
   /* Red de seguridad de formato: un bloque largo se parte en párrafos de 2–3 frases. */
   formatoMsg(t) {
     t = String(t || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();

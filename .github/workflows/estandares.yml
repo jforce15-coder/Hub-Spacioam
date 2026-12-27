@@ -964,6 +964,9 @@ jobs:
         # 6-dic-2026 (Juan eligió A): la caja negra decía «proceso_muerto» en el inicio; el iPhone cerraba la app por memoria.
         # La parte del navegador (relojes, capas, abrir y cerrar Conversaciones) es «node .github/inicio-liviano.js --navegador».
         run: node .github/inicio-liviano.js
+      - name: Si Epi no guarda lo que manda el Hub, la pantalla dice por qué y solo reintenta si falló la red (dobles)
+        # 27-dic-2026: las tareas se volvían a mandar solas aunque Epi hubiera contestado que no, y el motivo no se veía.
+        run: node .github/guarda-en-epi.js
       - name: El inicio del Hub se siente instantáneo, la banda pide al cargar y en una llamada, con lugar reservado y la copia de la última vez sin huéspedes (dobles)
         # 27-nov-2026: Juan eligió C («se ve lo de la última vez apenas atenuado… hasta que llega lo nuevo»). En el teléfono la
         # banda «Tu día» llegaba a los 7,5 s y empujaba ~620 px: esperaba el tic de un reloj y a la más lenta de 3 llamadas.

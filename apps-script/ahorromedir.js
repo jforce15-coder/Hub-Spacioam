@@ -8,7 +8,7 @@
    Para Claude (IA_USO): {…, uso:{funcion, desde, hasta, filas}} (ahorrouso.js).
    Devuelve, por llamada y en conjunto: duración, créditos y créditos por minuto, qué parte fue el LLM, tokens por turno
    (contexto repetido), turnos de relleno y skip_turn, silencios largos entre turnos y al final, tamaño de lo que
-   responden las herramientas y cómo terminó. Solo GET a ElevenLabs: no cambia nada. Los números quedan en la sesión
+   responden las herramientas, cómo terminó y de qué bloques está hecha la ficha (solo títulos y largos). Solo GET a ElevenLabs: no cambia nada. Los números quedan en la sesión
    privada de Claudio; al PR (repo público) van solo porcentajes. */
 var AHM_MAX_ = 15;            // llamadas leídas una por una (cada una es una consulta a ElevenLabs)
 var AHM_SILENCIO_S_ = 8;      // un hueco de más de 8 s entre dos turnos cuenta como silencio largo
@@ -81,7 +81,44 @@ function ahorroMedirUna_(id, H, conTexto) {
   x.seg_silencio_largo = Math.round(x.seg_silencio_largo);
   Object.keys(x.herramientas).forEach(function (k) { var h = x.herramientas[k]; h.chars_medio = Math.round(h.chars / h.n); h.s = Math.round(10 * h.s / h.n) / 10; delete h.chars; });
   if (!conTexto) delete x.texto;
+  x.ficha = ahorroFichaMedida_(dv);
   return x;
+}
+
+/* De qué está hecha la ficha de la llamada (pedido pc1797867081614, #2003): en conferencia cada turno del LLM relee unos
+   27 mil tokens y la ficha ({{quien_llama}}) es la parte que arma el Hub. Para recortar sin bajar la calidad hay que saber
+   qué bloque pesa: solo el título de cada bloque (lo que la ficha escribe en MAYÚSCULAS al empezarlo) y sus caracteres,
+   nunca su texto. Las otras variables, solo su nombre y largo. */
+var AHM_FICHA_BLOQUES_ = 25;
+/* Un título solo se devuelve si TODAS sus palabras son de los títulos que el Hub y la app escriben a mano (este
+   vocabulario) y no trae números: así un código, un nombre o una reserva escritos en mayúsculas nunca salen (revisor de
+   seguridad, 24-dic-2026). Lo demás se suma a «(otro)», solo con su largo. */
+var AHM_FICHA_VOCAB_ = ('A ACUERDOS ADAPTACION ADMINISTRADOR AGENDA ALMA ANILLO APP ARCHIVO ARCHIVOS AUTOMATICO AVISO AVISOS CALLE CAMBIO CAMINO ' +
+  'CANAL CASAS CON CONTIGO CONTINUA CONFERENCIA CORTO CURSO DE DEL DIAS DIJO EL EN ENCARGO ES ESPERA ESTA ESTE FICHA FIJO FORMULARIOS ' +
+  'FRANJA GUIA HABLAR HOY JORNADA JUAN LA LARGA LAS LISTA LLAMA LLAMADA LO LOS MANOS MAÑANA MEMORIA MINIMIZADA MODO MODOS NAVEGADOR ' +
+  'NOTAS ORBITA PANTALLA PARA PAUSA PENDIENTE PENDIENTES PERSONALIDAD PRINCIPAL PRIVACIDAD PROXIMOS PROYECTOS QUE QUIEN RESERVAS ' +
+  'RETOMAR SE SILENCIO SOLO TEMAS TEXTO TURNO ULTIMO UN VISTA VOZ WEEBO Y').split(' ');
+function ahorroFichaTitulo_(t) {
+  if (!t || /\d/.test(t)) return '';
+  var w = t.normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').replace(/[^A-ZÑ\u0303 ]/g, ' ').normalize('NFC').split(/\s+/).filter(Boolean);
+  return w.length && w.every(function (x) { return AHM_FICHA_VOCAB_.indexOf(x) >= 0; }) ? t : '';
+}
+function ahorroFichaMedida_(dv) {
+  dv = dv || {};
+  var q = String(dv.quien_llama || ''), bloques = [], actual = { t: '(inicio)', chars: 0 };
+  q.split('\n').forEach(function (l) {
+    var m = l.match(/^\s*(?:═+\s*)?([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ0-9 ·\/()«»-]{3,48}?)\s*(?:═+|:|\(|—|$)/);
+    var titulo = m && m[1].replace(/[^A-ZÁÉÍÓÚÑ]/g, '').length >= 4 ? m[1].trim() : '';
+    if (titulo) { if (actual.chars) bloques.push(actual); actual = { t: ahorroFichaTitulo_(titulo).slice(0, 40) || '(otro)', chars: 0 }; }
+    actual.chars += l.length + 1;
+  });
+  if (actual.chars) bloques.push(actual);
+  var junto = {};
+  bloques.forEach(function (b) { junto[b.t] = (junto[b.t] || 0) + b.chars; });
+  var otras = {};
+  Object.keys(dv).forEach(function (k) { if (k !== 'quien_llama') otras[k] = String(dv[k] == null ? '' : dv[k]).length; });
+  return { chars: q.length, bloques: Object.keys(junto).map(function (t) { return { t: t, chars: junto[t] }; })
+    .sort(function (a, b) { return b.chars - a.chars; }).slice(0, AHM_FICHA_BLOQUES_), otras: otras };
 }
 
 /* El conjunto: lo que se compara antes y después. */
@@ -98,6 +135,7 @@ function ahorroMedirSuma_(M) {
     pct_tras_ultimo: seg ? Math.round(1000 * s(function (x) { return x.seg_tras_ultimo; }) / seg) / 10 : 0,
     relleno_por_llamada: Math.round(10 * s(function (x) { return x.relleno; }) / M.length) / 10, skip_turn_por_llamada: Math.round(10 * s(function (x) { return x.skip_turn; }) / M.length) / 10,
     turnos_agente_por_llamada: Math.round(10 * s(function (x) { return x.turnos_agente; }) / M.length) / 10,
+    ficha_chars_medio: Math.round(s(function (x) { return (x.ficha || {}).chars; }) / M.length),
     herramientas: Object.keys(herr).map(function (k) { return { nombre: k, n: herr[k].n, chars_medio: Math.round(herr[k].chars / herr[k].n) }; }).sort(function (a, b) { return b.n * b.chars_medio - a.n * a.chars_medio; }).slice(0, 12),
     fines: M.reduce(function (o, x) { o[x.fin] = (o[x.fin] || 0) + 1; return o; }, {}) };
 }

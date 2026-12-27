@@ -125,6 +125,7 @@ const en = (c, src) => vm.runInContext(src, c);
   ok(vis.compra && vis.compra.tarjeta === true && vis.compra.monto === 80, 'La vista de las pestañas también trae la compra (para el botón de la app)');
   const si = en(c2, "sesOp_(agPrincipal_(), { op: 'compra', rol: 'navegador', si: true }, '')");
   ok(si.ok && si.despierto && JSON.parse(c2._props.TARJETA_ALMA_GASTO).aut.navegador.usd === 80, 'El sí del dueño: autoriza esa compra (80) y despierta al agente');
+  ok(si.turno === true, 'La compra contesta turno: true: la app pide el turno ya (Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md))');
   ok(!en(c2, "sesOp_(agPrincipal_(), { op: 'compra', rol: 'navegador', si: true }, 'navegador')").ok, 'El Safari no aprueba compras');
 }
 /* 4. Estático */

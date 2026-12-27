@@ -124,8 +124,36 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
   var usr = 'HUÉSPED: ' + (f0.huesped || 'Huésped') + '\nPROPIEDAD: ' + (prop || '-') + '\nFECHAS DE LA RESERVA (valen estas aunque la conversación diga otras): ' + (res && res.checkin || '?') + ' → ' + (res && res.checkout || '?') + (res && res.tipo === 'consulta' ? ' (consulta, todavía sin reserva)' : '') +
     '\nLO QUE LE PROMETIMOS: ' + venc.map(function (f) { return f.que; }).join(' · ') + '\n\nFICHA:\n' + String(ficha).slice(0, 4000) + '\n\nBASE DE CONOCIMIENTO:\n' + String(kb).slice(0, 5000) + '\n\nCONVERSACIÓN:\n' + hiloTxt;
   USO_REF_ = s_(conv);
-  var raw = ''; try { raw = String(claude_(CFG.MODELO_REDACTOR, 900, sys, usr, 0.2) || ''); } catch (e) { return { ok: false, motivo: 'el modelo no respondió' }; }
-  return promdValidar_(raw, hiloTxt + '\n' + ficha + '\n' + kb, disp, res);
+  var base = hiloTxt + '\n' + ficha + '\n' + kb, memo = promdMemo_(CFG.MODELO_REDACTOR, sys, usr);
+  var raw = memo.raw;   // la misma pregunta exacta ya se le hizo: la misma respuesta, sin pagarla otra vez (y con sus fuentes para el revisor)
+  if (!raw) try { raw = String(claude_(CFG.MODELO_REDACTOR, 900, sys, usr, 0.2) || ''); } catch (e) { return { ok: false, motivo: 'el modelo no respondió' }; }
+  var v = promdValidar_(raw, base, disp, res);
+  if (raw && !memo.raw) memo.guardar(raw, v.ok ? PROMD_MEMO_OK_S_ : PROMD_MEMO_NO_S_);
+  /* Las fuentes que tuvo quien escribió, para el revisor de promdGestionar_; no van a la tarjeta. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
+  v.fuentes = { hilo: hiloTxt + '\n[LO QUE LE PROMETIMOS, resumido de la conversación] ' + venc.map(function (f) { return f.que; }).join(' · '), propiedad: prop, ficha: String(ficha).slice(0, 4000), kb: String(kb).slice(0, 5000), checkin: res && res.checkin || '', checkout: res && res.checkout || '', consulta: !!(res && res.tipo === 'consulta') || /^(inq|wa|ig|fb):/.test(String(conv)),
+    avisos: 'POLÍTICAS BASE DE LA CASA: ' + PROMD_POLITICAS_ + (v.cortesia_usd ? '\nCORTESÍA: hasta ' + disp + ' US$ del presupuesto de Alma; el equipo la aplica.' : '') };
+  return v;
+}
+/* Antes de que la gestión mande sola: el revisor de la cola con las mismas fuentes (revisarFuera_, Código.js). → el red de revisado_. */
+function promdRevisar_(prop) {
+  var f = prop.fuentes || {};
+  return revisarFuera_({ texto: prop.mensaje, hilo: f.hilo, ficha: f.ficha, conocimiento: f.kb, avisos: f.avisos, checkin: f.checkin, checkout: f.checkout, confirmada: !f.consulta, propiedad: f.propiedad });
+}
+/* La misma pregunta, la misma respuesta (Mejora continua, 23-dic-2026). promesasEscalar_ corre cada 2 min y, mientras una
+   conversación no cambia de estado (p. ej. su tarjeta no se pudo crear porque el contexto venía incompleto), le volvía a
+   pedir al modelo la misma propuesta con el mismo texto exacto: en la semana del 16 al 23-dic, 50 de 141 llamadas eran
+   repetidas (una misma conversación, 11 veces en 27 minutos). Ahora la respuesta se guarda con la huella del pedido
+   completo (modelo + instrucciones + mensaje): si algo cambia (un mensaje nuevo, la ficha, la base, el presupuesto, las
+   fechas), la huella cambia y se pregunta de nuevo. La que salió bien se guarda 6 h; la que no pasó la revisión, 20 min,
+   para volver a intentarla pronto. Lo que se valida (promdValidar_) corre igual cada vez. Sin CacheService o sin
+   Utilities (las pruebas), pregunta siempre, como antes. */
+var PROMD_MEMO_OK_S_ = 21600, PROMD_MEMO_NO_S_ = 1200;
+function promdMemo_(modelo, sys, usr) {
+  var nada = { raw: '', guardar: function () {} };
+  try {
+    var c = CacheService.getScriptCache(), clave = 'promd:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(modelo) + '\n' + sys + '\n' + usr, Utilities.Charset.UTF_8));
+    return { raw: String(c.get(clave) || ''), guardar: function (raw, s) { try { if (raw.length < 90000) c.put(clave, raw, s); } catch (e) {} } };
+  } catch (e) { return nada; }
 }
 /* Del texto del modelo a una respuesta segura. Separada para probarla sin Apps Script. reserva (opcional): { checkin,
    checkout } en 'yyyy-MM-dd'; con ella, sus días cuentan como fuente y un rango de fechas de la reserva distinto no sale. */
@@ -191,7 +219,8 @@ function promdSubir_(conv, venc, prop, d, hilo, ahora) {
   if (previa) {
     promdTarjetaCambiar_(previa, tarjeta.envio, detalle);
     venc.forEach(function (f) { if (!promdEsc_(f)) promdEscGuardar_(d.sh, f, { pd: previa.id, ts: ahora, gestion: '' }); });
-    try { avisoPoner_(adm, 'promesa_sube', { huesped: huesped, propiedad: propiedad, pregunta: preg, que: venc.map(function (f) { return f.que; }).join(' · '), propuesta: prop.ok }, previa.id + ':' + venc.length, { nivel: 1, conv: conv, origen: 'promesa' }); } catch (e) {}
+    var ctxPrevia = null; try { ctxPrevia = previa.contexto ? JSON.parse(String(previa.contexto)) : null; } catch (e) {}   // la notificación abre la decisión ya al día
+    try { avisoPoner_(adm, 'promesa_sube', { huesped: huesped, propiedad: propiedad, pregunta: preg, que: venc.map(function (f) { return f.que; }).join(' · '), propuesta: prop.ok }, previa.id + ':' + venc.length, Object.assign({ nivel: 1, conv: conv, origen: 'promesa' }, ctxPrevia ? { contexto: ctxPrevia } : {})); } catch (e) {}
     return true;
   }
   /* con lo que pidió, lo que prometimos, la regla y lo que siempre debe traer (contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
@@ -208,12 +237,22 @@ function promdSubir_(conv, venc, prop, d, hilo, ahora) {
 /* Qué pasó · el problema · qué necesito · las opciones de la tarjeta · la recomendada con su porqué (decisionContexto_,
    mensajes.js): lo mismo en la tarjeta del Centro de mando y en el mensaje. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
 function promdContexto_(huesped, propiedad, preg, venc, min, prop, linea, opciones) {
-  var rec = prop.ok ? { texto: PROMD_SI_, porque: 'La respuesta ya está lista y cumple lo que le prometimos: así deja de esperar.' }
-    : { texto: PROMD_YO_, porque: 'Alma no tiene una respuesta segura para esto' + (prop.falta ? ' (falta un dato: ' + prop.falta + ')' : '') + ': hace falta que alguien del equipo le conteste.' };
+  var seg = promdCtxSegun_({ propuesta: prop.ok ? prop.mensaje : '', falta: prop.falta || '' });
   return { pasaba: huesped + (propiedad ? ' (' + propiedad + ')' : '') + ' preguntó: «' + (preg || 'sin texto') + '». Le prometimos: ' + venc.map(function (f) { return f.que; }).join(' · ') + '.',
     problema: 'Nadie del equipo le ha escrito (hace ' + min + ' min) y sigue esperando lo que le prometimos.',
-    necesito: prop.ok ? 'Que apruebes la respuesta que preparó Alma o que le escribas tú.' : 'Que alguien le escriba, o me digas que ya está resuelto.',
-    opciones: opciones, recomendada: rec, si: prop.ok ? 'Alma le manda la respuesta propuesta ahora.' : '', no: linea };
+    necesito: seg.necesito, opciones: opciones, recomendada: seg.recomendada, si: seg.si, no: linea };
+}
+/* Lo que la decisión pide y recomienda según cómo quedó la tarjeta: con texto listo, solo falta un dato, o nada que mandar.
+   Una sola pieza para promdContexto_ (al crearla) y promdTarjetaCambiar_ (al cambiarla): antes la tarjeta pasaba a
+   «Sí, mándalo» y su contexto seguía recomendando «Yo le escribo» (proyecto «Tocar una notificación lleva a su decisión»). */
+function promdCtxSegun_(e) {
+  e = e || {};
+  if (e.propuesta) return { necesito: 'Que apruebes la respuesta que preparó Alma o que le escribas tú.', si: 'Alma le manda la respuesta propuesta ahora.',
+    recomendada: { texto: PROMD_SI_, porque: 'La respuesta ya está lista y cumple lo que le prometimos: así deja de esperar.' } };
+  if (e.solo_dato) return { problema: 'Alma ya le contestó lo que sabía, pero falta un dato: ' + (e.falta || 'el que pidió') + '.', necesito: 'Que me digas ese dato en una línea (lo guardo en la ficha) o que le escribas tú.', si: '',
+    recomendada: { texto: PROMD_YO_, porque: 'Alma no sabe ese dato: escríbelo aquí o contéstale tú, así no se queda esperando.' } };
+  return { necesito: 'Que alguien le escriba, o me digas que ya está resuelto.', si: '',
+    recomendada: { texto: PROMD_YO_, porque: 'Alma no tiene una respuesta segura para esto' + (e.falta ? ' (falta un dato: ' + e.falta + ')' : '') + ': hace falta que alguien del equipo le conteste.' } };
 }
 
 /* Nadie respondió: Alma contesta sola con las reglas (si puede y está en AUTO). Se intenta una sola vez por conversación. */
@@ -221,6 +260,15 @@ function promdGestionar_(conv, venc, prop, d, ahora, pres) {
   var esc = promdEsc_(venc.filter(promdEsc_)[0]) || {}, marcar = function (g) { venc.forEach(function (f) { var e = promdEsc_(f) || { pd: esc.pd, ts: ahora }; e.gestion = g; promdEscGuardar_(d.sh, f, e); }); };
   if (!promdPuedeEnviar_()) { marcar('no: Alma no está en AUTO o la gestión está apagada'); return false; }
   if (!prop.ok) { marcar('no: ' + (prop.motivo || 'sin respuesta segura')); return false; }
+  /* Sin el sí del revisor no sale sola: queda la tarjeta, y con el sí de Juan sale igual (él la leyó). Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
+  var rv = promdRevisar_(prop);
+  if (!rv.ok) {
+    var motivo = rv.sinRevision ? SIN_REVISION_ : borradorFuera_(rv.problema, false);
+    marcar('no: la revisión no la aprobó (' + String(motivo).slice(0, 80) + ')');
+    try { var xr = pendFilas_().filter(function (r) { return String(r.id) === String(esc.pd) && String(r.estado) === 'abierto'; })[0];
+      if (xr) promdTarjetaCambiar_(xr, {}, String(xr.detalle || '') + '\n\nAlma no la mandó sola: la revisión no la aprobó (' + motivo + '). Sale solo si tú dices «' + PROMD_SI_ + '».'); } catch (e) {}
+    return false;
+  }
   var uso = null;
   if (prop.cortesia_usd > 0) {
     uso = typeof presUsar_ === 'function' ? presUsar_(conv, prop.cortesia_usd, prop.cortesia_tipo, 'gestión de una promesa vencida', { propiedad: venc[0].propiedad, ahora: ahora }) : { ok: false };
@@ -269,6 +317,18 @@ function promdTarjetaCambiar_(x, cambios, detalle) {
   var sh = hojaPend_();
   x.tarjeta = JSON.stringify(tj);   // entera: cortada no se puede leer y la tarjeta se quedaba abierta (22-dic-2026)
   sh.getRange(x.fila, PEND_CAB_.indexOf('tarjeta') + 1).setValue(x.tarjeta);
+  /* El contexto de la decisión (lo que muestran la tarjeta y la ventanita al tocar la notificación) cambia con ella: mismas
+     opciones y una recomendada que está entre ellas. Si no queda completo (decisionContexto_), se queda el de antes.
+     Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
+  if (x.contexto) {
+    var c0 = {}; try { c0 = JSON.parse(String(x.contexto)) || {}; } catch (e) {}
+    var seg = promdCtxSegun_(tj.envio), c1 = Object.assign({}, c0, seg, { opciones: tj.opciones.slice() });
+    if (tj.envio.propuesta) c1.no = 'Alma no la manda sola: espera tu sí.';
+    if (!tj.envio.solo_dato && /^Alma ya le contestó/.test(String(c0.problema || ''))) c1.problema = 'Ya está el dato que faltaba: falta mandarle la respuesta.';
+    var n = c0.pasaba ? decisionContexto_(c1) : null;
+    if (n) { x.contexto = JSON.stringify(n); sh.getRange(x.fila, PEND_CAB_.indexOf('contexto') + 1).setValue(x.contexto); }
+    else console.error('promdTarjetaCambiar_: el contexto no quedó completo; sigue el de antes · ' + x.id);
+  }
   if (detalle) { x.detalle = String(detalle).slice(0, 4000); sh.getRange(x.fila, PEND_CAB_.indexOf('detalle') + 1).setValue(x.detalle); }
   try { pcSucio_(); } catch (e) {}
 }

@@ -24,11 +24,19 @@
      efectos) · agregarNota(e, n, 'escena'|'transicion', texto, voz) · transicionDe(texto) · fichaFalta(p).
      Este SVG es el boceto rápido y sin costo; el estilo acordado del cuadro terminado y su prompt viven en
      apps-script/storyboardestilo.js (Decisión 125 (docs/decisiones/125-estilo-de-storyboards-y-proceso-del-creador.md)).
-     ESQUEMA                     → las listas que acepta (las lee el prompt de Claude) */
+     ESQUEMA                     → las listas que acepta (las lee el prompt de Claude)
+     Video de artista (Juan, 17-dic-2026; specs/2026-12-17-videos-artista): la escena lleva video { formato, cancion { nombre, seg } }
+     y cada panel quien («tu» lo graba el artista, «avatar» su avatar) y mundo (el Mundo con IA en una frase).
+     limites(e) → { tope, tomaMin, tomaMax }: sin video, 2:00 y tomas de 3 a 8 s; Video para redes, el largo de la canción hasta
+     2:00; Video musical, la canción completa hasta 4:00 con escenas de 3 a 15 s (16 paneles como siempre). tope() y
+     validarEscena() usan esos límites; la tarjeta dibuja la marca TÚ o AVATAR y la línea del mundo. */
 (function (raiz) {
   'use strict';
   var PI = Math.PI;
   var TOPE_S = 120, TOMA_MIN = 3, TOMA_MAX = 8;
+  /* Los límites del Video de artista (decidido por Claudio al construir T1, 23-dic-2026): el musical llega a 4:00 con escenas
+     de hasta 15 s para seguir en 16 paneles; el de redes nunca pasa de 2:00 (el tope del Modo creador). */
+  var VIDEO_TOPE = { redes: 120, musical: 240 }, VIDEO_TOMA_MAX = { redes: TOMA_MAX, musical: 15 };
 
   /* ═════════ Lo que acepta (una lista para el validador, el dibujo y el prompt) ═════════ */
   var ESQUEMA = {
@@ -56,7 +64,9 @@
     fase: ['storyboard', 'still', 'creacion'],
     ficha: ['personajes', 'escena', 'iluminacion', 'escenario', 'efectos'],
     acabado: ['cine', 'animacion_3d'],
-    transicion: ['corte', 'fundido', 'encadenado', 'barrido', 'raccord', 'fundido_negro']
+    transicion: ['corte', 'fundido', 'encadenado', 'barrido', 'raccord', 'fundido_negro'],
+    quien: ['tu', 'avatar'],
+    formato: ['redes', 'musical']
   };
   var GIRO_T = { frente: 0, tres_cuartos: 0.7, perfil: PI / 2, espalda: PI };
 
@@ -632,6 +642,7 @@
           en: g.en === 'bici' ? 'bici' : '', atuendo: g.atuendo ? String(g.atuendo) : '' };
       }),
       palabra: String(p.palabra || '').slice(0, 16),
+      quien: p.quien == null || p.quien === '' ? '' : uno(p.quien, ESQUEMA.quien, 'tu'), mundo: String(p.mundo || '').slice(0, 90),
       still: normStill(p.still), notas: normNotas(p.notas),
       transicion: { tipo: uno((p.transicion || {}).tipo, ESQUEMA.transicion, 'corte'), notas: normNotas((p.transicion || {}).notas) }
     };
@@ -694,8 +705,21 @@
       personajes: (Array.isArray(e.personajes) ? e.personajes : []).map(normPersonaje),
       material: (Array.isArray(e.material) ? e.material : []).map(function (m) { return { id: String(m.id || ''), tipo: m.tipo === 'foto' ? 'foto' : 'video', nombre: String(m.nombre || '').slice(0, 60), dur: num(m.dur, 0, 36000, 0), fotos: Array.isArray(m.fotos) ? m.fotos : [] }; }),
       paneles: (Array.isArray(e.paneles) ? e.paneles : []).map(normPanel),
-      fase: uno(e.fase, ESQUEMA.fase, 'storyboard')
+      fase: uno(e.fase, ESQUEMA.fase, 'storyboard'),
+      video: normVideo(e.video)
     };
+  }
+  /* El Video de artista: { formato: redes | musical, cancion: { nombre, seg } } o null (escena normal del Modo creador). */
+  function normVideo(v) {
+    if (!v || typeof v !== 'object') return null;
+    var formato = uno(v.formato, ESQUEMA.formato, 'redes'), c = v.cancion || {};
+    return { formato: formato, cancion: { nombre: String(c.nombre || '').slice(0, 60), seg: Math.round(num(c.seg, 0, VIDEO_TOPE[formato], 0)) } };
+  }
+  function limites(e) {
+    var v = normVideo(e && e.video);
+    if (!v) return { tope: TOPE_S, tomaMin: TOMA_MIN, tomaMax: TOMA_MAX, video: null };
+    var tope = v.cancion.seg >= TOMA_MIN ? Math.min(v.cancion.seg, VIDEO_TOPE[v.formato]) : VIDEO_TOPE[v.formato];
+    return { tope: tope, tomaMin: TOMA_MIN, tomaMax: VIDEO_TOMA_MAX[v.formato], video: v };
   }
   function lista(l) { return l.join(', '); }
   function revisa(errores, cosa, v, l, donde) { if (v != null && v !== '' && l.indexOf(v) < 0) errores.push(donde + ': «' + cosa + '» llegó «' + String(v).slice(0, 30) + '»; usa uno de: ' + lista(l) + '.'); }
@@ -717,8 +741,9 @@
     (F.cosas || []).forEach(function (cs) { revisa(er, 'fondo.cosas.tipo', cs && cs.tipo, ESQUEMA.cosa, donde); });
     if (!String(p.nota || '').trim()) er.push(donde + ': falta «nota» (qué pasa, en una frase corta, como la escribiría el dibujante).');
     var fu = p.fuente || {}; revisa(er, 'fuente.tipo', fu.tipo, ESQUEMA.fuente, donde);
-    var tipoF = fu.tipo || 'lapiz';
-    if (tipoF !== 'propio' && !(Number(p.seg) >= TOMA_MIN && Number(p.seg) <= TOMA_MAX)) er.push(donde + ': «seg» llegó «' + p.seg + '»; una toma dura de ' + TOMA_MIN + ' a ' + TOMA_MAX + ' s.');
+    var tipoF = fu.tipo || 'lapiz', lim = limites(ctx);
+    if (tipoF !== 'propio' && !(Number(p.seg) >= lim.tomaMin && Number(p.seg) <= lim.tomaMax)) er.push(donde + ': «seg» llegó «' + p.seg + '»; una toma dura de ' + lim.tomaMin + ' a ' + lim.tomaMax + ' s.');
+    revisa(er, 'quien', p.quien, ESQUEMA.quien, donde);
     if (tipoF === 'propio') {
       var m = (ctx.material || []).filter(function (x) { return x.id === fu.material; })[0];
       if (!m) er.push(donde + ': «fuente.material» llegó «' + (fu.material || '') + '»; usa el id de un material de Tu material (' + (lista((ctx.material || []).map(function (x) { return x.id; })) || 'no hay: entonces usa «por_generar»') + ').');
@@ -742,25 +767,26 @@
     if (!Array.isArray(e.paneles) || !e.paneles.length) er.push('Faltan «paneles»: de 4 a 16 paneles, cada uno una toma.');
     (e.personajes || []).forEach(function (p, i) { er = er.concat(validarPersonaje(p, 'Personaje ' + (i + 1))); });
     (e.paneles || []).forEach(function (p, i) { er = er.concat(validarPanel(p, i, e)); });
-    var t = tope((e.paneles || []).map(normPanel), e.material);
+    var t = tope((e.paneles || []).map(normPanel), e.material, limites(e));
     av = av.concat(t.avisos);
     return { ok: !er.length, errores: er, avisos: av };
   }
 
   /* ═════════ El tope: tomas de 3 a 8 s, los tramos propios con su duración real, nunca más de 2:00 ═════════ */
-  function tope(paneles, material) {
-    var av = [], total = 0, res = [];
+  function tope(paneles, material, lim) {
+    lim = lim && lim.tope ? lim : limites(null);
+    var av = [], total = 0, res = [], TOPE = lim.tope, MIN = lim.tomaMin, MAX = lim.tomaMax, largo = mmss(TOPE);
     (paneles || []).forEach(function (p) {
       var q = JSON.parse(JSON.stringify(p)), s;
       if (q.fuente && q.fuente.tipo === 'propio') {
         s = Math.round((Number(q.fuente.hasta) - Number(q.fuente.desde)) * 10) / 10;
-        if (!(s > 0)) s = TOMA_MIN;
-        if (s > TOMA_MAX) { av.push('El panel ' + q.n + ' usaba ' + s + ' s de tu video; lo dejé en ' + TOMA_MAX + ' s.'); s = TOMA_MAX; q.fuente.hasta = Math.round((Number(q.fuente.desde) + s) * 10) / 10; }
-      } else s = Math.max(TOMA_MIN, Math.min(TOMA_MAX, Math.round(Number(q.seg) || 5)));
-      if (total + s > TOPE_S) {
-        var queda = Math.round((TOPE_S - total) * 10) / 10;
-        if (queda >= TOMA_MIN) { av.push('El panel ' + q.n + ' quedaba fuera de 2:00; lo corté a ' + queda + ' s.'); s = queda; if (q.fuente && q.fuente.tipo === 'propio') q.fuente.hasta = Math.round((Number(q.fuente.desde) + s) * 10) / 10; }
-        else { av.push('El panel ' + q.n + ' no cabía: la escena llega a 2:00 como máximo.'); return; }
+        if (!(s > 0)) s = MIN;
+        if (s > MAX) { av.push('El panel ' + q.n + ' usaba ' + s + ' s de tu video; lo dejé en ' + MAX + ' s.'); s = MAX; q.fuente.hasta = Math.round((Number(q.fuente.desde) + s) * 10) / 10; }
+      } else s = Math.max(MIN, Math.min(MAX, Math.round(Number(q.seg) || 5)));
+      if (total + s > TOPE) {
+        var queda = Math.round((TOPE - total) * 10) / 10;
+        if (queda >= MIN) { av.push('El panel ' + q.n + ' quedaba fuera de ' + largo + '; lo corté a ' + queda + ' s.'); s = queda; if (q.fuente && q.fuente.tipo === 'propio') q.fuente.hasta = Math.round((Number(q.fuente.desde) + s) * 10) / 10; }
+        else { av.push('El panel ' + q.n + ' no cabía: ' + (lim.video ? 'el video dura ' + largo + ', lo que dura la canción.' : 'la escena llega a 2:00 como máximo.')); return; }
       }
       q.seg = s; total = Math.round((total + s) * 10) / 10; res.push(q);
     });
@@ -947,7 +973,8 @@
     e = e && e.paneles && e.personajes && (!e.personajes[0] || e.personajes[0].atuendos) ? e : normalizar(e);
     var u = 'cl' + (Number(o.seq) || 1) + '-' + p.n + '-' + (p.fuente.tipo === 'propio' ? 'p' : 'l');
     var W = 176, x0 = 8, y0 = 20, w = 160, hF = 90;
-    var nota = partir((p.dialogo ? p.dialogo + ' ' : '') + p.nota, 34, 3), hN = 6 + nota.length * 8.4, HT = y0 + hF + hN + 4;
+    var nota = partir((p.dialogo ? p.dialogo + ' ' : '') + p.nota, 34, 3), mundo = p.mundo ? partir('Mundo: ' + p.mundo, 40, 1) : [];
+    var hN = 6 + nota.length * 8.4 + mundo.length * 7.6, HT = y0 + hF + hN + 4;
     var seq = 'SEQ ' + ('0' + (Number(o.seq) || 1)).slice(-2) + ' · ' + ('0' + p.n).slice(-2);
     var ini = Number(o.inicio) || 0, cam = (CAMN[p.camara.mov] || '') + (p.camara.lente ? ' · ' + p.camara.lente : ' · ' + ENCN[p.encuadre]);
     var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + f(HT) + '" data-tarjeta="' + p.n + '" data-fuente="' + p.fuente.tipo + '" stroke-linecap="round" stroke-linejoin="round">';
@@ -980,8 +1007,15 @@
       var tg = 'POR GENERAR' + (p.fuente.clase === 'b-roll' ? ' · B-ROLL' : ''), tw2 = tg.length * 3.9 + 8;
       s += '<g class="marca-generar" transform="translate(' + (x0 + w - tw2 - 3) + ' ' + (y0 + hF - 13) + ') rotate(-2)"><rect width="' + f(tw2) + '" height="10" rx="2" fill="#FBF4E5" stroke="' + AZUL + '" stroke-width=".8" stroke-dasharray="2 1.2"/><text x="4" y="7" fill="' + AZUL + '" font-family="Montserrat, -apple-system, system-ui, sans-serif" font-weight="700" font-size="5.6" letter-spacing=".4">' + esc(tg) + '</text></g>';
     }
+    // Video de artista: quién hace el panel (TÚ en ámbar, AVATAR en lápiz azul), arriba a la izquierda del cuadro
+    if (p.quien) {
+      var tq = p.quien === 'avatar' ? 'AVATAR' : 'TÚ', twq = tq.length * 4.2 + 8, av = p.quien === 'avatar';
+      s += '<g class="marca-quien" data-quien="' + (av ? 'avatar' : 'tu') + '" transform="translate(' + (x0 + 3) + ' ' + (y0 + 3) + ') rotate(-2)"><rect width="' + f(twq) + '" height="10" rx="2" fill="' + (av ? '#FBF4E5' : '#F0A64A') + '"' + (av ? ' stroke="' + AZUL + '" stroke-width=".8"' : '') + '/><text x="4" y="7" fill="' + (av ? AZUL : '#1a1310') + '" font-family="Montserrat, -apple-system, system-ui, sans-serif" font-weight="700" font-size="5.6" letter-spacing=".4">' + tq + '</text></g>';
+    }
     // la nota a mano
     nota.forEach(function (l, i) { s += texto(x0 + 1, y0 + hF + 9 + i * 8.4, l, '#34302C', 7.2); });
+    // la línea del mundo con IA, en lápiz azul debajo de la nota
+    mundo.forEach(function (l) { s += texto(x0 + 1, y0 + hF + 9 + nota.length * 8.4, l, AZUL, 6.2); });
     // tachuela o cinta
     if (p.n % 3 === 1) s += '<circle cx="' + (W / 2) + '" cy="5" r="3.6" fill="url(#t' + u + ')" stroke="#7a4a12" stroke-width=".3"/>';
     else s += '<rect x="' + (W / 2 - 20) + '" y="-1" width="40" height="8" fill="#EEE4CB" opacity=".85" transform="rotate(' + (p.n % 2 ? -3 : 4) + ' ' + (W / 2) + ' 3)"/>';
@@ -1028,8 +1062,8 @@
   }
 
   var API = { panel: panel, tarjeta: tarjeta, hoja: hoja, giroGrande: giroGrande, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
-    tope: tope, aplicarCambios: aplicarCambios, normalizar: normalizar, normPanel: normPanel, normPersonaje: normPersonaje, mmss: mmss, fotoOk: fotoOk,
+    tope: tope, limites: limites, normVideo: normVideo, aplicarCambios: aplicarCambios, normalizar: normalizar, normPanel: normPanel, normPersonaje: normPersonaje, mmss: mmss, fotoOk: fotoOk,
     fichaFalta: fichaFalta, fichaDeStoryboard: fichaDeStoryboard, puedeFase: puedeFase, transicionDe: transicionDe, agregarNota: agregarNota, aplicarFicha: aplicarFicha,
-    ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, version: '2026-12-18' };
+    ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, VIDEO_TOPE: VIDEO_TOPE, version: '2026-12-23' };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.CreadorLapiz = API;
 })(typeof window !== 'undefined' ? window : this);

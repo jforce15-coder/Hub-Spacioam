@@ -12,7 +12,7 @@
      solo { igual: true } («¿cambió algo?», pcRespuesta_). Lo que Juan hace (resolver, responder, unir) y lo que llega
      (una tarjeta, un aviso, la respuesta de Claudio) la marca como vieja al momento (pcSucio_): se ve en la próxima consulta.
    Nada de esto va a internet: solo CacheService. .github/cupo-inicio.js lo revisa. */
-var PC_DEV_SEG_ = 60, PC_DEV_PUB_SEG_ = 20, PC_RESP_SEG_ = 20, PC_TROZO_ = 90000;
+var PC_DEV_SEG_ = 60, PC_DEV_PUB_SEG_ = 20, PC_RESP_SEG_ = 20, PC_ULTIMA_SEG_ = 21600, PC_TROZO_ = 90000;
 
 /* Algo cambió: la respuesta guardada ya no vale. dev = también la parte de Desarrollo (microproyectos, Claudio, unir). */
 function pcSucio_(dev) {
@@ -73,8 +73,24 @@ function pcRespuesta_(accion, adm, v, armar) {
   else {
     r = armar(); if (!r || !r.ok) return r;
     r.v = pcHuella_(r);
-    try { pcGuardar_(c, k, JSON.stringify({ t: Date.now(), r: r }), PC_RESP_SEG_); } catch (e) { console.warn('pcRespuesta_: ' + e); }
+    var j = JSON.stringify({ t: Date.now(), r: r });
+    try { pcGuardar_(c, k, j, PC_RESP_SEG_); } catch (e) { console.warn('pcRespuesta_: ' + e); }
+    if (accion === 'pend') try { pcGuardar_(c, k + '_ult', j, PC_ULTIMA_SEG_); } catch (e) { console.warn('pcRespuesta_ última: ' + e); }
   }
   if (v && String(v) === r.v) return { ok: true, igual: true, v: r.v };
   return r;
+}
+/* La última lista entera de Pendientes, sin armar nada: armarla tarda unos 9 s y el teléfono no guarda textos, así que el
+   Centro de mando abría en blanco (Juan, 24-dic-2026). La app la pinta con «actualizando…» mientras llega la fresca. Dura
+   hasta 6 h, solo en CacheService y solo para el mismo administrador. Decisión 199 (docs/decisiones/199-el-centro-de-mando-no-cambia-solo.md) */
+function pcUltima_(accion, adm) {
+  if (!adm || !adm.email) return { ok: false, error: 'usuario' };
+  var c = CacheService.getScriptCache(), k = 'pc_' + accion + '_' + vivoClave_(adm.email) + '_ult', s = pcLeer_(c, k, c.get(k));
+  if (!s || !s.r || !s.r.ok) return { ok: false, error: 'sin copia' };
+  var r = s.r; r.ultima = s.t; delete r.v;   // sin huella: la fresca siempre la reemplaza
+  return r;
+}
+/* Al contestar o cerrar una tarjeta, la última lista ya no vale: no puede volver a mostrarla. */
+function pcUltimaBorrar_(accion, adm) {
+  try { CacheService.getScriptCache().remove('pc_' + accion + '_' + vivoClave_(adm.email) + '_ult'); } catch (e) {}
 }

@@ -137,8 +137,11 @@ function esferaGuardar_(prop, L) { PropertiesService.getScriptProperties().setPr
 /* Dónde vive cada cosa: lo real o el simulacro (seco: nada se lanza ni se gasta). */
 function esferaCtx_(seco) { return { seco: !!seco, prop: seco ? ESFERA_SECO_PROP_ : ESFERA_PROP_, cuatro: seco ? CUATRO_SECO_PROP_ : CUATRO_PROP_ }; }
 /* Lanzar un pedido: lo real por la vía de Los 4 (cuatroLanzarPedido_: los enciende y programa el tic); en seco, solo el motor. */
-function esferaLanzar_(adm, c, texto) {
-  var opc = { tope_usd: cuatroTopes_().tope_tarea_usd };
+/* suyo: el texto lo escribió Juan (true, o tal cual, con sus líneas). Al elegir o seguir lleva palabras de un agente o un enlace de una web: sin él, nada se abre
+   solo ni hay «pasos de Juan». Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
+/* sigue: el pedido del que viene: hereda si es privado (cuatroLanzarPedido_). Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md) */
+function esferaLanzar_(adm, c, texto, suyo, sigue) {
+  var opc = { tope_usd: cuatroTopes_().tope_tarea_usd }; if (sigue) opc.hereda = sigue; if (suyo && typeof cuatroLDicho_ === 'function') opc.juan = cuatroLDicho_(suyo === true ? texto : suyo);
   if (!c.seco) return cuatroLanzarPedido_(adm, texto, 'esfera', opc);
   var o = cuatroObjetivo_(texto); if (!o.ok) return o;
   var r = cuatroCon_(c.cuatro, function (e, ahora, topes) {
@@ -176,7 +179,7 @@ function esferaOp_(adm, c, b) {
     var texto = String(b.texto || '').replace(/\s+/g, ' ').trim();
     return esferaCon_(c, function (L, e, ahora) {
       if (esferaVivas_(L, e).length >= ESFERA_MAX_) return { ok: false, tres: true, error: 'Ya tengo tres encargos. Cuando termine uno, me das otro.' };
-      var r = esferaLanzar_(adm, c, texto);
+      var r = esferaLanzar_(adm, c, texto, String(b.texto || ''));
       if (!r.ok) return { ok: false, error: r.error };
       var s = esferaNueva_(ahora, r.pedido, texto, String(b.lado || '')); L.push(s);
       return { ok: true, id: s.id, titulo: s.titulo, en_cola: !!r.en_cola, posicion: r.posicion || 0, lista: L, relee: true,
@@ -192,14 +195,14 @@ function esferaOp_(adm, c, b) {
       if (op === 'elegir') {
         var i = Math.floor(Number(b.i)), o = s.opciones[i];
         if (d.estado !== 'decide' || d.tipo !== 'elegir' || !o) return { ok: false, error: 'Esa decisión ya no está abierta.' };
-        var r = esferaLanzar_(adm, c, esferaObjetivoElegida_(s, o));
+        var r = esferaLanzar_(adm, c, esferaObjetivoElegida_(s, o), '', s.pedido);
         if (!r.ok) return { ok: false, error: r.error };
         s.elegida = i; s.pedido = r.pedido; s.opciones = []; s.necesito = ''; s.hecho = ''; s.elegida_nombre = o.nombre; s.gasto = '';
         return { ok: true, lista: L, relee: true, dice: 'Perfecto: vamos con ' + o.nombre + '. Para pagar te aviso.' };
       }
       if (d.estado !== 'decide' || d.tipo !== 'gasto') return { ok: false, error: 'Esa pregunta ya no está abierta.' };
       if (b.si !== true) { s.gasto = 'no'; return { ok: true, lista: L, dice: 'Claro, me quedo con lo que tengo. El resultado está en el Centro de mando.' }; }
-      var r2 = esferaLanzar_(adm, c, esferaObjetivoSeguir_(s));
+      var r2 = esferaLanzar_(adm, c, esferaObjetivoSeguir_(s), '', s.pedido);
       if (!r2.ok) return { ok: false, error: r2.error };
       s.pedido = r2.pedido; s.gasto = 'si';
       return { ok: true, lista: L, relee: true, dice: 'Sigo con hasta US$' + cuatroTopes_().tope_tarea_usd + ' más.' };

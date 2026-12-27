@@ -1,0 +1,77 @@
+# Modelo Alma: junta cada semana las fuentes abiertas del puntaje (LiveBench, Epoch AI y Arena, con crédito a cada una) y los
+# precios de OpenRouter, y se los entrega al Hub por doPost (no gasta el cupo de Google ni toca main). Artificial Analysis no
+# pasa por aquí: su licencia no deja redistribuir y la lee el Hub en privado (apps-script/modeloalma.js).
+# Una fuente que falla no viaja: el Hub conserva su último dato bueno, con su fecha.
+# Dos trabajos: el que abre archivos de afuera no tiene ninguna llave; el que entrega tiene la llave y solo recibe el JSON.
+# Secreto: PARA_ALMA_AVISO_KEY (la llave compartida con el Hub, ya existe).
+# Decisión 182 (docs/decisiones/182-modelo-alma.md)
+name: Modelo Alma
+
+on:
+  schedule:
+    - cron: '23 9 * * 1'   # lunes, 3:23 en Guatemala
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modelo-alma
+  cancel-in-progress: false
+
+jobs:
+  leer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          ref: main
+          sparse-checkout: .github
+          persist-credentials: false
+      - name: Leer las fuentes abiertas (sin llaves)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v"
+          echo 'pyarrow==27.0.0 --hash=sha256:b7c4215d1230d7af4f53c88010bd94a30d91c5b6fc75b4e2dbc49dd366e9fd69' > "$RUNNER_TEMP/req.txt"
+          "$RUNNER_TEMP/v/bin/pip" install -q --only-binary :all: --require-hashes -r "$RUNNER_TEMP/req.txt"
+          "$RUNNER_TEMP/v/bin/python" -I .github/modelo-alma-fuentes.py "$RUNNER_TEMP/fuentes.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: fuentes
+          path: ${{ runner.temp }}/fuentes.json
+          retention-days: 1
+          if-no-files-found: error
+
+  entregar:
+    needs: leer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: fuentes
+          path: ${{ runner.temp }}
+      - name: Entregarlas al Hub y listar los modelos nuevos sin nombre en la tabla
+        env:
+          CL_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
+          CL_HUB: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec
+        run: |
+          if [ -z "$CL_LLAVE" ]; then echo "::error::Falta el secreto PARA_ALMA_AVISO_KEY: no hay cómo hablar con el Hub."; exit 1; fi
+          python3 -I - "$RUNNER_TEMP/fuentes.json" <<'PY'
+          import json, os, sys, urllib.request
+          cuerpo = {'action': 'modeloAlmaFuentes', 'llave': os.environ['CL_LLAVE'], 'fuentes': json.load(open(sys.argv[1], encoding='utf-8'))}
+          req = urllib.request.Request(os.environ['CL_HUB'], data=json.dumps(cuerpo).encode(), headers={'Content-Type': 'text/plain'})
+          try:
+              with urllib.request.urlopen(req, timeout=120) as r:
+                  j = json.loads(r.read().decode() or '{}')
+          except Exception as e:
+              sys.exit('::error::El Hub no contestó (' + type(e).__name__ + ')')
+          if not j.get('ok'):
+              sys.exit('::error::El Hub no guardó las fuentes: ' + str(j.get('error', 'sin motivo'))[:120])
+          for fuente, estado in j.get('fuentes', {}).items():
+              print(('' if estado == 'guardada' else '::warning::') + fuente + ': ' + str(estado)[:120])
+          for fuente, nombres in j.get('sin_alias', {}).items():
+              if nombres:
+                  print('::notice::Modelos sin alias en ' + fuente + ' (se suman con un PR en MODELO_ALMA_ALIAS_): ' + ', '.join(nombres))
+          PY

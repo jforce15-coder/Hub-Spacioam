@@ -36,6 +36,7 @@ function caja(roles, agentes) {
     envioGuardiaAplica_: () => ctx.guardia
   };
   vm.createContext(ctx); vm.runInContext(espSaf + '\n' + SRC, ctx);
+  const c4 = leer('cuatro.js'); ['var CUATRO_LLAVE_RE_ =', 'function cuatroPareceLlave_(', 'function cuatroPareceTarjeta_(', 'function cuatroSecreto_('].forEach(x => { const i = c4.indexOf('\n' + x) + 1, j = /;[ \t]*(\/\/.*)?\n/.exec(c4.slice(i)), k = c4.indexOf('\n}\n', i) + 2, l = c4.slice(i, c4.indexOf('\n', i)); vm.runInContext(c4.slice(i, /^var/.test(x) ? i + j.index + 1 : /\}\s*$/.test(l) ? i + l.length : k), ctx); });   // las de verdad
   ctx.x = x; return ctx;
 }
 

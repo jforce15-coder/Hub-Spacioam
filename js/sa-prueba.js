@@ -101,7 +101,7 @@
     ".sap.full .sap-esc{position:fixed;inset:0;z-index:6;height:auto;min-height:0;background:#141312;padding:calc(60px + env(safe-area-inset-top,0px)) 6px calc(6px + env(safe-area-inset-bottom,0px))}",
     ".sap.full .sap-grande,.sap-fbar{display:none}.sap.full .sap-fbar{position:fixed;z-index:7;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;align-items:center;gap:8px}",
     ".sap-fbar button{flex:none;min-height:44px;min-width:44px;border:0;border-radius:999px;padding:0 14px;background:#FAF8F6;color:#23211F;font:600 13px Montserrat,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px}",
-    ".sap-fbar .sap-mic{padding:0}.sap-fbar .sap-mic.on{background:#E9826A;color:#fff}.sap-fbar .z{flex:none;min-width:44px;text-align:center;color:#EDEAE6;font:600 12px Montserrat,system-ui,sans-serif}.sap-fbar small{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#BDB6AF;font:500 11.5px Montserrat,system-ui,sans-serif}",
+    ".sap-fbar .sap-mic{padding:0}.sap-fbar .sap-mic:not(.sar).on{background:#E9826A;color:#fff}.sap-fbar .z{flex:none;min-width:44px;text-align:center;color:#EDEAE6;font:600 12px Montserrat,system-ui,sans-serif}.sap-fbar small{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#BDB6AF;font:500 11.5px Montserrat,system-ui,sans-serif}",
     /* Abajo, estilo CapCut: la tira de herramientas y las píldoras de la elegida */
     /* Abajo, LA GOTA: las herramientas en fichas (la elegida en tinta), la pregunta en una línea y la barra de vidrio con las
        opciones: la que se ve dice su nombre dentro de la cápsula clara que viaja (SAMov.pildora: el Motion Insignia); deslizar
@@ -161,6 +161,7 @@
     ".sap-fin button{border:0;min-height:44px;padding:0 22px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6}",
     /* La barra píldora (pildora: Tu versión y «Anotar un ajuste») y «Qué es y cómo probar»: van en el panel de abajo, nunca
        encima del prototipo. El campo en 16 px: con menos, el iPhone agranda la página al tocarlo (como en js/sa-pregunta.js). */
+    ".sap-porque{margin:0 2px 8px;font:400 14px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
     ".sap-pt{display:flex;align-items:center;gap:8px;margin:4px 2px 6px}.sap-pt b{flex:1;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}.sap-pt button{flex:none;min-height:36px;border:0;border-radius:999px;padding:0 12px;background:#F3EFEA;color:#3E3F3F;font:600 11px Montserrat,system-ui,sans-serif}",
     ".sap-notas{display:flex;flex-direction:column;gap:4px;max-height:120px;overflow:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}",
     ".sap-notas div{align-self:flex-end;max-width:88%;background:#EEF1F7;color:#3E4A66;border-radius:14px 14px 4px 14px;padding:6px 10px;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;word-break:break-word}",
@@ -168,7 +169,7 @@
     ".sap-chat{display:flex;align-items:flex-end;gap:4px;background:#fff;border:1px solid #DDD8D2;border-radius:24px;padding:3px}",
     ".sap-chat textarea{flex:1;min-width:0;border:0;resize:none;font:500 16px/1.35 Montserrat,system-ui,sans-serif;padding:10px 6px 10px 12px;height:42px;max-height:96px;background:transparent;color:#3E3F3F;outline:none}.sap-chat textarea::placeholder{color:#938B8A}.sap-chat .fo+input+textarea{padding-left:4px}",
     ".sap-chat button{flex:none;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:#6F6867}",
-    ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic.on{background:#E9826A;color:#fff}",
+    ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic:not(.sar).on{background:#E9826A;color:#fff}",
     ".sap-info{font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-info p{margin:0 0 6px}.sap-info h3{margin:10px 0 4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
     ".sap-info ol{margin:4px 0 0;padding-left:20px}.sap-info li{margin:0 0 8px}.sap-info li small{display:block;color:#6F6867;font-size:12.5px}",
     /* Prueba EN LA APP (Juan, 7-dic-2026, eligió A «como Lo que pienso»): sin prototipo ni marco; velo oscuro, los pasos
@@ -274,7 +275,7 @@
     ".sap-latch.apretando .tapa{transition:transform 70ms ease-out,box-shadow 70ms ease-out}",
     ".sap-latch .ico{position:relative;width:24px;height:24px;color:rgba(110,48,0,.6)}.sap-latch .ico svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .18s ease,transform .4s var(--resorte)}",
     ".sap-latch .ico .lleno{opacity:0;transform:scale(.4) rotate(-30deg)}.sap-latch.no .ico .vacio{opacity:0;transform:scale(.4) rotate(30deg)}.sap-latch.no .ico .lleno{opacity:1;transform:none}.sap-latch.no .ico{color:var(--sobre-naranja)}",
-    ".sap.mat .sap-otra-bar .sap-chat,.sap.mat .sap-chat{border:3px solid var(--junta);background:var(--blanco)}.sap.mat .sap-chat .env{background:var(--negro)}.sap.mat .sap-chat .sap-mic.on,.sap.mat .sap-fbar .sap-mic.on{background:var(--naranja)}",
+    ".sap.mat .sap-otra-bar .sap-chat,.sap.mat .sap-chat{border:3px solid var(--junta);background:var(--blanco)}.sap.mat .sap-chat .env{background:var(--negro)}.sap.mat .sap-chat .sap-mic:not(.sar).on,.sap.mat .sap-fbar .sap-mic:not(.sar).on{background:var(--naranja)}",
     ".sap.mat .sap-tuya{background:var(--lav);color:var(--tx)}",
     /* Probar: el paso en una tarjeta de plástico blanco; «Debería» en lavanda; las respuestas en teclas */
     ".sap.mat .sap-paso{border:3px solid var(--junta);border-radius:20px;background:var(--grano,none),linear-gradient(180deg,#fff,var(--blanco-2));box-shadow:0 0 0 2px var(--labio),var(--borde)}",
@@ -327,7 +328,10 @@
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   /* El ícono del micrófono: el micrófono y, encima, el cuadrado de detener (se ve mientras graba: .sap-para). */
-  function micIco(sz) { return '<span class="sap-mi sap-mi-m">' + svg(ICO.mic, sz) + '</span><span class="sap-mi sap-mi-p">' + svg(ICO.parar, sz) + '</span>'; }
+  /* El Botón Record único (js/sa-record.js), Decisión 159 (docs/decisiones/159-boton-record-unico.md): el mismo ícono y el mismo cuerpo redondo con su LED en todas las
+     pantallas. recCls da las clases de la pieza; sin sa-record.js en la página queda el dibujo de antes. */
+  function recCls(tam) { return w.SARecord ? " " + w.SARecord.clase(tam) : ""; }
+  function micIco(sz) { if (w.SARecord) return w.SARecord.icono(sz); return '<span class="sap-mi sap-mi-m">' + svg(ICO.mic, sz) + '</span><span class="sap-mi sap-mi-p">' + svg(ICO.parar, sz) + '</span>'; }
   /* El sonido de inicio: el mismo de cuando empieza una llamada de Alma (js/alma-voz.js, alma-inicio). */
   var SONIDOS = "https://hub.spacioam.com/assets/alma/sonidos/";
   function sonido(n) { try { var a = new Audio(SONIDOS + n + ".wav"); a.volume = 0.9; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
@@ -389,7 +393,7 @@
     grande: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>', probar: '<path d="M8 5l11 7-11 7z"/>', instr: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.5M4 12h.5M4 18h.5"/>',
     ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
     voz: '<path d="M4 10v4h3.5L12 18V6L7.5 10z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>', callada: '<path d="M4 10v4h3.5L12 18V6L7.5 10z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
-    elegir: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>', opciones: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    descartar: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>', elegir: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>', opciones: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
     si: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', deshacer: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     foto: '<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/>', enviar: '<path d="M5 12h13M13 6l6 6-6 6"/>',
     cargar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>', salir: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -821,9 +825,21 @@
     NV.mem[o.cid] = o;
     return nvDb().then(function (db) {
       if (db) return new Promise(function (ok) { try { var tx = db.transaction("n", "readwrite"); tx.objectStore("n").put(o); tx.oncomplete = tx.onerror = tx.onabort = function () { ok(); }; } catch (e) { ok(); } });
-    });
+    }).then(function () { nvLed(); });
   }
-  function nvBorrar(cid) { delete NV.mem[cid]; return nvDb().then(function (db) { if (db) { try { db.transaction("n", "readwrite").objectStore("n").delete(cid); } catch (e) {} } }); }
+  function nvBorrar(cid) { delete NV.mem[cid]; return nvDb().then(function (db) { if (db) { try { db.transaction("n", "readwrite").objectStore("n").delete(cid); } catch (e) {} } }).then(function () { nvLed(); }); }
+  /* El LED del Botón Record (Decisión 159): ámbar fijo mientras quede una nota guardada en el teléfono sin llegar al Hub;
+     se apaga cuando llega. El rojo de grabando manda (lo pone la clase on). */
+  function nvLed(l) {
+    /* cuenta solo las llaves (nunca lee el audio); con la lista que ya trae nvAgenda, ni eso */
+    var hay = l ? Promise.resolve(l.length) : nvDb().then(function (db) {
+      var mem = Object.keys(NV.mem).length;
+      if (!db) return mem;
+      return new Promise(function (ok) { try { var rq = db.transaction("n").objectStore("n").count(); rq.onsuccess = function () { ok(Math.max(mem, rq.result || 0)); }; rq.onerror = function () { ok(mem); }; } catch (e) { ok(mem); } });
+    });
+    return hay.then(function (n) { NV.hay = n > 0; nvLedPoner(d); }, function () {});
+  }
+  function nvLedPoner(raiz) { if (w.SARecord) Array.prototype.forEach.call(raiz.querySelectorAll("button.sap-mic.sar:not(.on)"), function (b) { w.SARecord.estado(b, NV.hay ? "pendiente" : "quieto"); }); }
   function nvTodas() {
     var mem = function () { return Object.keys(NV.mem).map(function (k) { return NV.mem[k]; }); };
     return nvDb().then(function (db) {
@@ -867,6 +883,7 @@
     clearTimeout(NV.timer);
     if (!NV.api || NV.tanda) return;
     nvTodas().then(function (l) {
+      nvLed(l.filter(function (o) { return o && o.cid; }));
       if (NV.tanda) return;
       var ya = Date.now(), prox = Infinity, toca = [];
       l.forEach(function (o) { if (!o || !o.cid || NV.yendo[o.cid]) return; if ((o.proximo || 0) <= ya) toca.push(o); else prox = Math.min(prox, o.proximo); });
@@ -1027,6 +1044,7 @@
         var menu = el("div", "sap-menu"); menu.setAttribute("role", "menu"); A.menu = menu;
         /* «Más»: lo que no es elegir ni mirar (Comentar, Qué es, Compartir…) se guarda aquí; arriba solo queda lo de siempre */
         [["sap-com", ICO.comentar, "Anotar un ajuste", function () { modo(S.modo === "comenta" ? "" : "comenta"); }], ["sap-que", ICO.elegir, "Qué es y cómo probar", function () { modo(S.modo === "info" ? "" : "info"); }, 1],
+          ["sap-desc", ICO.descartar, "Descartar la prueba", function () { modo(S.modo === "descarta" ? "" : "descarta"); }],
           ["sap-comp", ICO.compartir, "Compartir el enlace", function () { compartir(); }], ["", ICO.grande, "Pantalla completa", function () { completa(true); }, 1],
           ["", ICO.cargar, "Volver a cargar el prototipo", function () { var m = S.montado; quitarBanco(); montar(m); }, 1], ["", ICO.salir, "Salir de la prueba", function () { salir(); }]].forEach(function (o) {
           var b = el("button", o[0]); b.type = "button"; b.setAttribute("role", "menuitem"); if (o[4]) b.setAttribute("data-proto", ""); b.innerHTML = svg(o[1], 19); b.appendChild(d.createTextNode(o[2])); b.onclick = function () { menu.classList.remove("on"); o[3](); }; menu.appendChild(b);
@@ -1059,7 +1077,7 @@
         w.addEventListener("resize", ajustarMarco);
         return A;
       }
-      function boton(caja, cls, ico, et, fn) { var b = el("button", cls); b.type = "button"; b.setAttribute("aria-label", et); b.title = et; b.innerHTML = cls === "sap-mic" ? micIco(21) : svg(ico, 21); b.onclick = fn; caja.appendChild(b); return b; }
+      function boton(caja, cls, ico, et, fn) { var b = el("button", cls + (cls === "sap-mic" ? recCls("mediano") : "")); b.type = "button"; b.setAttribute("aria-label", et); b.title = et; b.innerHTML = cls === "sap-mic" ? micIco(21) : svg(ico, 21); b.onclick = fn; if (cls === "sap-mic" && NV.hay && !S.rec && w.SARecord) w.SARecord.estado(b, "pendiente"); caja.appendChild(b); return b; }
       function aviso(t, ms) {
         A.aviso.textContent = t || ""; clearTimeout(aviso.t);
         if (t && ms) aviso.t = setTimeout(function () { if (A.aviso.textContent === t) A.aviso.textContent = ""; }, ms);
@@ -1289,6 +1307,7 @@
         var pn = A.panel, arriba = pn.scrollTop; pn.innerHTML = ""; S.cajaB = null; S.nota = null; S.botones = null;
         if (S.modo === "comenta") { pn.appendChild(pintarChat()); return; }
         if (S.modo === "info") { pn.appendChild(pintarInfo()); return; }
+        if (S.modo === "descarta") { pn.appendChild(pintarDescarta()); return; }
         if (!S.prueba) { pn.appendChild(el("div", "sap-err", "")); return; }
         if (S.enApp) return;   // la prueba en la app: todo está arriba (pintarApp); abajo solo Comentar
         var k = S.herr;
@@ -1681,6 +1700,34 @@
         setTimeout(function () { try { bar.ta.focus({ preventScroll: true }); } catch (e) {} }, 60);
         return cj;
       }
+      /* ── Descartar la prueba (Juan, 25-dic-2026: «el usuario debe poner un motivo vía texto o nota de voz») ──
+         Decisión 208 (docs/decisiones/208-descartar-una-prueba-con-su-motivo.md): mandar el motivo ES descartar; vacío no se puede.
+         Texto y voz van por la misma cola sin pérdidas (NV, con descarta: 1); el Hub la saca de la lista sin borrarla. */
+      function pintarDescarta() {
+        var cj = el("div", ""), pt = el("div", "sap-pt"); pt.appendChild(el("b", "", "¿Por qué la descartas?"));
+        var c = el("button", "", "Cancelar"); c.type = "button"; c.onclick = function () { modo(""); }; pt.appendChild(c); cj.appendChild(pt);
+        cj.appendChild(el("p", "sap-porque", "Escríbelo o dilo. Al mandarlo, la prueba sale de tu lista. No se borra."));
+        var bar = pildora({ ph: "Tu motivo…", etq: "Motivo para descartar la prueba", valor: S.motivo || "",
+          cambio: function (v) { S.motivo = v; },
+          mandar: function (t, env) { if (!descartar(t)) env.disabled = false; },
+          grabar: function () { grabar(null, true); } });
+        cj.appendChild(bar);
+        setTimeout(function () { try { bar.ta.focus({ preventScroll: true }); } catch (e) {} }, 60);
+        return cj;
+      }
+      function descartar(t) {
+        if (!S.prueba) { aviso("Espera a que abra la prueba.", 3000); return false; }
+        if (!api.nota) { aviso("Aquí no se puede descartar.", 4000); return false; }
+        var o = { proyecto_id: S.prueba.proyecto_id || "", prueba_id: String(S.prueba.id || p.id || ""), donde: contexto(), texto: t.slice(0, 1500), descarta: 1, cid: "nv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), creada: Date.now(), intentos: 0 };
+        aviso("Descartando…");
+        nvGuardar(o).then(function () { return nvMandar(api, o); }).then(function (r) { descartada(r); nvAgenda(); });
+        return true;
+      }
+      function descartada(r) {
+        if (!S.vivo) return;
+        aviso(r.ok ? "Descartada ✓" : "Tu motivo quedó guardado aquí. La descarto sola en cuanto haya conexión.");
+        setTimeout(function () { cerrar(); }, r.ok ? 900 : 3200);
+      }
       /* LA BARRA PÍLDORA (Juan, 10-dic-2026: «va a aparecer una barrita de chat en la parte de abajo y va a aparecer un
          microfonito… el cuadro de texto, que debe ser tipo píldora… escribe o narra la nueva versión»). UNA sola pieza para
          «Tu versión» (pintarOpciones) y «Anotar un ajuste» (pintarChat): el campo, la foto (si op.foto), el micrófono (graba
@@ -1694,7 +1741,7 @@
           bar.appendChild(fo); bar.appendChild(inp);
         }
         var ta = el("textarea"); ta.rows = 1; ta.placeholder = op.ph; ta.setAttribute("aria-label", op.etq || op.ph); ta.value = op.valor || "";
-        var mic = el("button", "sap-mic" + (S.rec ? " on" : "") + (S.para ? " sap-para" : "")); mic.type = "button"; mic.setAttribute("aria-label", S.para ? "Terminar la nota de voz" : "Grabar una nota de voz"); mic.innerHTML = micIco(20); mic.onclick = function () { op.grabar(); };
+        var mic = el("button", "sap-mic" + recCls("chico") + (S.rec ? " on" : "") + (S.para ? " sap-para" : "")); mic.type = "button"; mic.setAttribute("aria-label", S.para ? "Terminar la nota de voz" : "Grabar una nota de voz"); mic.innerHTML = micIco(20); mic.onclick = function () { op.grabar(); }; if (NV.hay && !S.rec && w.SARecord) w.SARecord.estado(mic, "pendiente");
         var env = el("button", "env"); env.type = "button"; env.setAttribute("aria-label", "Mandar"); env.innerHTML = svg(ICO.enviar, 18); env.disabled = !ta.value.trim();
         bar.appendChild(ta); bar.appendChild(mic); bar.appendChild(env);
         var alto = function () { ta.style.height = "42px"; ta.style.height = Math.min(96, Math.max(42, ta.scrollHeight)) + "px"; };
@@ -1741,13 +1788,14 @@
          viaja por esa misma cola (con otra: grupo; el Hub la guarda como elección, pruebaNota_). A dónde va se decide al
          empezar a grabar: si se cierra la prueba a media grabación, la nota igual se guarda. */
       var partes = [];
-      function grabar(gr) {
+      function grabar(gr, desc) {
         if (S.rec) { try { S.rec.stop(); } catch (e) {} return; }
-        if (!api.nota || !navigator.mediaDevices || !w.MediaRecorder) { if (gr) aviso("Aquí no puedo grabar; escríbela en la barra.", 4000); else { aviso("Aquí no puedo grabar; escríbelo en la barra.", 4000); modo("comenta"); } return; }
+        if (!api.nota || !navigator.mediaDevices || !w.MediaRecorder) { if (gr) aviso("Aquí no puedo grabar; escríbela en la barra.", 4000); else { aviso("Aquí no puedo grabar; escríbelo en la barra.", 4000); if (!desc) modo("comenta"); } return; }
         if (!S.prueba) { aviso("Espera a que abra la prueba.", 3000); return; }
         if (gr && !(S.prueba.proyecto_id || (gr.auto && /^pv:/.test(String(S.prueba.id || ""))))) { aviso("Esta prueba no guarda elecciones.", 4000); return; }
         var dest = { proyecto_id: S.prueba.proyecto_id || "", prueba_id: String(S.prueba.id || p.id || ""), donde: contexto() };
         if (gr) { dest.otra = gr.grupo; if ((S.otraTx[gr.grupo] || "").trim()) dest.texto = S.otraTx[gr.grupo].trim().slice(0, 1500); }   // lo ya escrito va con el audio
+        if (desc) { dest.descarta = 1; if ((S.motivo || "").trim()) dest.texto = S.motivo.trim().slice(0, 1500); }
         voz.callar(); S.turno++; root.classList.remove("habla");
         sonido("alma-inicio");   // el sound cue: ya está grabando (dentro del toque, para que el teléfono lo deje sonar)
         var ctx = null; try { var AC = w.AudioContext || w.webkitAudioContext; if (AC) ctx = new AC(); } catch (e) { ctx = null; }
@@ -1774,11 +1822,12 @@
       }
       function notaVoz(dest, b64, mime) {
         var o = Object.assign({}, dest, { texto: dest.texto || "", voz: true, audio: b64, audio_mime: mime, transcribir: true, cid: "nv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), creada: Date.now(), intentos: 0 });
-        if (S.vivo) aviso(o.otra ? "Guardando tu versión…" : "Guardando tu nota de voz…");
+        if (S.vivo) aviso(o.descarta ? "Descartando…" : o.otra ? "Guardando tu versión…" : "Guardando tu nota de voz…");
         nvGuardar(o).then(function () { return nvMandar(api, o); }).then(function (r) { notaVozLista(o, r); nvAgenda(); });
       }
       function notaVozLista(o, r) {
         if (!S.vivo) return;   // se cerró la prueba: si no llegó, sigue en el teléfono y la agenda la manda sola (nvAgenda)
+        if (o.descarta) { descartada(r); return; }
         if (!r.ok) { aviso((o.otra ? "Tu versión" : "Tu nota de voz") + " no llegó todavía (" + r.error + ") Sigue guardada aquí y la vuelvo a mandar sola.", 6000); return; }
         if (o.otra) {   // tu versión narrada quedó como la elección de su pregunta
           if (!S.prueba || String(S.prueba.id || p.id || "") !== o.prueba_id) return;
@@ -1805,7 +1854,7 @@
         var paso = function (t) {
           if (MV !== mv || !S.rec) return;
           var nivel = 0;
-          if (an) { an.getFloatTimeDomainData(buf); var s2 = 0; for (var k = 0; k < buf.length; k++) s2 += buf[k] * buf[k]; nivel = Math.min(1, Math.sqrt(s2 / buf.length) * 6 / 2.6); }
+          if (an && w.SARecord) nivel = w.SARecord.nivel(an, buf);   // la cuenta del nivel es una sola: la del Botón Record
           if (!S.para && (nivel > MICV.voz || Date.now() - t0 > MICV.cuadro_ms)) micPara(true);
           var g = gel ? gel.paso(t, nivel) : null;
           if (g) Array.prototype.forEach.call(root.querySelectorAll(".sap-mic.on"), function (b) { b.style.scale = g.sx.toFixed(4) + " " + g.sy.toFixed(4); });
@@ -2021,8 +2070,9 @@
     var l = c.noLlego(); if (!l.length || d.querySelector(".sap-nollego") || d.querySelector(".sap.on")) return;
     var x = l[l.length - 1], a = el("div", "sa-aviso sap-nollego"); a.setAttribute("role", "alert");
     a.style.cssText = "position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2147482990;max-width:420px;margin:0 auto;padding:14px 16px;border-radius:18px;font:15px/1.35 Montserrat,system-ui,sans-serif;display:grid;gap:10px";
-    a.appendChild(el("b", "", "No llegó tu elección"));
-    a.appendChild(el("div", "", (x.titulo ? "En «" + x.titulo + "»" : "En una prueba") + (x.opcion ? " elegiste " + (x.opcion === OTRA ? "tu versión" : x.opcion) : "") + ", pero no se pudo guardar." + (x.error ? " " + x.error : "")));
+    var toque = !!x.action && x.action !== "pruebaElegir";   // un toque de otra pantalla (ALMA.toque): su nombre, sin «elegiste»
+    a.appendChild(el("b", "", toque ? "No se guardó" : "No llegó tu elección"));
+    a.appendChild(el("div", "", toque ? (x.titulo ? "«" + x.titulo + "» quedó como estaba." : "Algo que tocaste quedó como estaba.") + (x.error ? " " + x.error : "") : (x.titulo ? "En «" + x.titulo + "»" : "En una prueba") + (x.opcion ? " elegiste " + (x.opcion === OTRA ? "tu versión" : x.opcion) : "") + ", pero no se pudo guardar." + (x.error ? " " + x.error : "")));
     var fila = el("div"); fila.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
     var ya = el("button", "", "Cerrar"), ir = el("button", "", "Elegir otra vez"); ya.type = ir.type = "button";
     ya.style.cssText = "min-height:44px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:600 14px Montserrat,system-ui,sans-serif";

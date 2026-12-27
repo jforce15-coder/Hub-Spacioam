@@ -1,9 +1,10 @@
 /* ── El Resumen de la isla (Juan, 14-dic-2026: en el banco «El ritmo de los avisos del día» eligió la C · Resumen). Dos
    veces al día (8 y 18 h de su zona) el Hub arma el resumen (apps-script/resumenisla.js) y aquí, con la app abierta, sale
-   como un estado callado de la isla del inicio: «Resumen · 3 cosas de la mañana». Nada se calcula aquí: los renglones y sus
+   como un aviso callado de la isla del inicio: la palabra «Resumen» unos 10 s y luego en el número junto a Los 4.
+   Nada se calcula aquí: los renglones y sus
    botones los manda el Hub («resumen_isla»).
-   · Cede siempre: solo se pone si la isla está libre. Lo que pide algo (js/sa-destino.js) y el avance (js/progreso-isla.js)
-     le quitan el lugar; cuando se van, vuelve en la vuelta siguiente.
+   · Nunca le quita el lugar a nadie: es una cosa más del número. Lo que pide algo (js/sa-destino.js) y el avance
+     (js/progreso-isla.js, que se ve en Los 4 sin texto) conviven con él. Decisión 198 (docs/decisiones/198-los-4-primero.md)
    · Tocarlo abre la tarjeta oscura con sus renglones (como mucho 4), cada uno con su botón; al abrirla queda visto y no vuelve.
    Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) ── */
 (function (w, d) {
@@ -20,13 +21,7 @@
       .then(function (r) { return r.json(); }).catch(function () { return null; });
   }
   function isla() { return w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa() ? w.AlmaIsla : null; }
-  /* Libre: nadie tiene el estado (o es el nuestro) y no hay pedidos fijados rotando. */
-  function libre(I) {
-    var de = I.estadoDe ? I.estadoDe() : "";
-    var fij = 0; try { fij = w.ProgresoIsla && ProgresoIsla.fijados ? ProgresoIsla.fijados().length : 0; } catch (e) {}
-    return (!de || de === ID) && !fij;
-  }
-  function quitar() { var I = isla(); if (I && S.puesto && I.estadoDe && I.estadoDe() === ID) I.quitar(ID); S.puesto = ""; }
+  function quitar() { var I = isla(); if (I) I.quitar(ID); S.puesto = ""; }
   function texto(r) {
     var n = r.renglones.filter(function (x) { return x.que !== "sugerencia"; }).length, de = r.franja === "tarde" ? "de la tarde" : "de la mañana";
     return (n === 1 ? "1 cosa " : n + " cosas ") + de;
@@ -34,10 +29,9 @@
   function pintar() {
     var I = isla(), r = S.r;
     if (!I || !r || !r.renglones || !r.renglones.length) { quitar(); return; }
-    if (!libre(I)) { S.puesto = ""; return; }
     var clave = r.id + "|" + r.renglones.length;
     if (clave === S.puesto) return;
-    var ok = I.estado({ id: ID, quien: "Resumen", texto: texto(r), tocar: abrir });
+    var ok = I.estado({ id: ID, quien: "Resumen", corto: "Resumen", texto: texto(r), tocar: abrir });
     S.puesto = ok ? clave : "";
   }
 
@@ -122,7 +116,7 @@
       if (w.SADestino && SADestino.mensaje) SADestino.mensaje(id);   // ya hubo otro resumen: se lee como cualquier aviso
     });
   }
-  w.ResumenIsla = { traer: traer, pintar: pintar, abrir: abrir, deAviso: deAviso, reglas: { texto: texto, libre: libre } };
+  w.ResumenIsla = { traer: traer, pintar: pintar, abrir: abrir, deAviso: deAviso, reglas: { texto: texto } };
   if (w.SAResumenPedido) deAviso(w.SAResumenPedido);
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", encender); else encender();
 })(window, document);

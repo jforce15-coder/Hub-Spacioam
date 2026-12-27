@@ -35,7 +35,7 @@ function navVozElegir_(ses, b) {
     ops.map(function (o) { return o.n + '. ' + o.rol + ' · «' + o.nombre + '»' + (o.ruta ? ' · ' + o.ruta : '') + (o.zona ? ' · ' + o.zona : ''); }).join('\n') +
     '\n0. ninguna';
   var j = null;
-  try { j = claudeTools_(rapidoModelo_(), system, [{ role: 'user', content: usuario }], [], 8, { sinTemperatura: true, esfuerzo: 'low', sinPensar: true, funcion: 'Navegación por voz · elegir' }); } catch (e) { j = null; }
+  try { j = claudeTools_(rapidoModelo_(), system, [{ role: 'user', content: usuario }], [], 8, { sinTemperatura: true, esfuerzo: 'low', sinPensar: true, funcion: 'Navegación por voz · elegir', tarea: 'clasificar' }); } catch (e) { j = null; }
   if (!j) return { ok: false, error: 'la IA no respondió', n: 0 };
   return { ok: true, n: navVozNumero_(j, ops.length) };
 }

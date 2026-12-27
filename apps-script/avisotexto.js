@@ -13,7 +13,6 @@
    Nunca teléfonos, correos ni códigos (avisoSinDatos_); nunca «Claudio» ni lo interno («PR», «secretaria»): el resultado,
    ya hecho. Las que escribe la IA (Pendientes, temas por retomar) siguen la misma regla en su prompt. Check con dobles:
    .github/avisos-humanos.js. */
-var AVISO_ENTRADA_MAX_ = 120;
 /* Quita lo que no puede ir en una notificación: correos, teléfonos, números largos (códigos de acceso, PIN, tarjetas) y
    llaves. Los enlaces se quedan: la app los quita al decirlo y en el texto sirven (el enlace de un cambio por unir). */
 function avisoSinDatos_(s) {
@@ -74,6 +73,13 @@ function avisoTexto_(tipo, d) {
     case 'tramite_te_toca': out = { titulo: 'Te toca a ti',
       texto: 'En ' + q(d.titulo) + ' ya te toca a ti: ' + avisoCorto_(d.paso, 60) + '.',
       datos: [lin('Tu paso', d.paso), lin('Qué haces', d.que), d.sitio ? lin('Dónde', d.sitio) : 'Dónde: en Los 4, en la app'], voz: d.que ? 'Lo que haces: ' + avisoCorto_(d.que, 100) : '' }; break;
+    /* Los 4 esperan un aparato (sesNadie_, sesiones.js) o están en pausa por el límite de Google (cuatroLPausa_). */
+    case 'cuatro_sin_aparato': out = { titulo: 'Los 4 te esperan',
+      texto: 'Los 4 necesitan que abras Alma en tu iPhone o iPad para seguir con ' + q(d.titulo) + '.',
+      datos: [lin('Pedido', d.titulo), 'Por qué: las páginas se abren en tu aparato, y ahora no hay ninguno con Alma abierta', 'Qué sigue: al abrir Alma, siguen solos'] }; break;
+    case 'cuatro_pausa': out = { titulo: 'Los 4 en pausa',
+      texto: 'Los 4 están en pausa: Google llegó a su límite de hoy. Siguen solos cuando baje.',
+      datos: ['Por qué: guardo lo que queda para tus huéspedes', 'Qué falta: nada de tu parte'] }; break;
     case 'claude_unido': out = { titulo: 'Cambio unido',
       texto: 'Ya quedó unido el cambio de ' + q(d.titulo) + '; en unos minutos está publicado.',
       datos: [lin('Pedido', d.titulo), 'Estado: unido'] }; break;
@@ -100,7 +106,8 @@ function avisoTexto_(tipo, d) {
       texto: 'Uní el cambio para ' + q(d.nombre) + ', pero falló al publicarse; hay que revisarlo: ' + d.url,
       datos: [lin('Pedido', d.nombre), 'Estado: unido, sin publicar', 'Qué falta: revisar la publicación'] }; break;
     /* Huéspedes (Código.js, promesas.js). */
-    case 'huesped_espera': out = { titulo: d.escalado ? 'Huésped escalado' : 'Huésped en rojo',
+    case 'huesped_espera': if (Number(d.varios) > 1) { out = { titulo: 'Huéspedes sin leer', texto: 'Hay ' + Number(d.varios) + ' conversaciones de huéspedes que Alma no pudo leer: alguien tiene que contestarlas ya.', datos: ['Estado: escalado', 'Qué falta: que alguien del equipo les responda'] }; break; }
+      out = { titulo: d.escalado ? 'Huésped escalado' : 'Huésped en rojo',
       texto: 'Hay un huésped' + (d.propiedad ? ' en ' + avisoCorto_(d.propiedad, 40) : '') + ' esperando al equipo' + (d.escalado ? ': su caso está escalado' : ': está en rojo') + '; alguien tiene que responderle ya.',
       datos: [lin('Propiedad', d.propiedad), 'Estado: ' + (d.escalado ? 'escalado' : 'en rojo'), 'Qué falta: que alguien del equipo le responda'] }; break;
     /* UNA promesa vencida sin dueño (promesauna.js): quién, qué le prometimos, cuándo y por qué sigue viva. Nunca un conteo
@@ -180,9 +187,23 @@ function avisoTexto_(tipo, d) {
     case 'claudio_nivel': out = { titulo: 'Cambió de camino',
       texto: 'Tu pedido ' + q(avisoCorto_(d.titulo, 40)) + ' sigue por ' + (d.nivel || 'otro camino') + '.',
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
+    /* Los 4 no pudieron pensar en Claude Code: ese turno y las próximas 3 h van por la API (cuatrocerebro.js,
+       Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)). Avance, uno por episodio: el pedido no se frena. */
+    case 'cuatro_cerebro': out = { titulo: 'Los 4 por la API',
+      texto: 'Los 4 siguen por la API: Claude Code no respondió. Tu pedido no se frena.',
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte; vuelve a Claude Code en 3 h', 'Dónde: Ajustes → Los 4 Fantásticos'] }; break;
     case 'claudio_espera': out = { titulo: 'Pedidos en espera',
       texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
-      datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: subir el tope del mes o esperar', 'Dónde: Ajustes → Gasto de Alma'] }; break;
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), /límite de uso/.test(String(d.por || '')) ? 'Qué falta: esperar, o subir el límite de tu cuenta de Claude' : 'Qué falta: subir el tope del mes o esperar',
+        /límite de uso/.test(String(d.por || '')) ? 'Dónde: platform.claude.com › Settings › Limits' : 'Dónde: Ajustes → Gasto de Alma'] }; break;
+    /* La cuenta de Claude llegó a su límite de uso (ia.js, iaLimiteAnotar_): una vez por episodio, sin IA. */
+    case 'ia_limite': out = { titulo: 'Límite de Claude',
+      texto: 'Tu cuenta de Claude llegó a su límite de uso; ' + (d.vuelve ? 'vuelve sola el ' + d.vuelve + ' (hora de Guatemala).' : 'no dice cuándo vuelve.'),
+      datos: [lin('Desde', d.desde + ' (cuando lo noté)'), 'Qué falta: esperar (mientras, puedo no contestar) o subir el límite', 'Dónde: platform.claude.com › Settings › Limits'] }; break;
+    /* Claude retiró un modelo que usa Alma (ia.js, iaRetiradoAvisar_): una vez por modelo, sin IA. Decisión 184 (docs/decisiones/184-modelo-retirado.md) */
+    case 'ia_modelo_retirado': out = { titulo: 'Modelo de Claude retirado',
+      texto: 'Claude retiró un modelo que uso; ya sigo con su reemplazo y nada se detuvo. Puede cambiar un poco cómo escribo.',
+      datos: ['Antes: ' + String(d.viejo).replace(/-\d{8}$/, ''), 'Ahora: ' + d.nuevo, 'Qué falta: nada de tu parte'] }; break;
     /* Pago de tarjetas (tarjetas.js): las que faltan por pagar, la más urgente primero; por tarjeta el contado en Q y en US$
        (la moneda en 0 no sale), el mínimo y la fecha límite. Si ya venció, lo dice claro. Solo el banco y los últimos 4
        dígitos. Sin montos en la voz: al oído solo cuántas son y cuál vence primero.
@@ -208,6 +229,12 @@ function avisoTexto_(tipo, d) {
     case 'resumen_isla': out = { titulo: d.franja === 'tarde' ? 'Resumen de la tarde' : 'Resumen de la mañana',
       texto: 'Tu resumen de la ' + (d.franja === 'tarde' ? 'tarde' : 'mañana') + ': ' + (Number(d.n) === 1 ? '1 cosa.' : (Number(d.n) || 0) + ' cosas.'),
       datos: (d.lineas || []).map(function (x) { return lin(x && x.k, x && x.v); }) }; break;
+    /* Nada se queda callado 24 h (registroquieto.js; Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md)): UN aviso al día con lo
+       que alguien estaba haciendo y lleva 24 h sin avance; pide Ver · Reintentar · Cerrar (mensajes.js). */
+    case 'proyecto_quieto': { var nq = (d.nombres || []).map(function (x) { return avisoCorto_(x, 36); }).filter(Boolean), tq = Math.max(Number(d.total) || 0, nq.length), mq = tq - 1;
+      out = { titulo: 'Sin avance en 24 h',
+        texto: 'Sin avance en 24 h: ' + q(nq[0] || 'un trabajo') + (mq > 0 ? ' y ' + mq + ' más' : '') + '. ¿Lo reintento o lo cierro?',
+        datos: [lin('Trabajos', nq.join(' · ')), lin('Quieto', 'el más viejo lleva ' + (d.dias || 1) + (Number(d.dias) > 1 ? ' días' : ' día')), d.enlace ? 'Dónde: ' + d.enlace : ''] }; break; }
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

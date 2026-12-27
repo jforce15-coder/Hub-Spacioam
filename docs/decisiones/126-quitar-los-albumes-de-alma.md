@@ -21,7 +21,8 @@ propio es seguro: lo del usuario no se toca.
 
 ## Lo que no se toca
 - «Nunca borra» sigue valiendo para todo lo demás de Ordenar (fotos, álbumes del usuario, archivos).
-- El único lugar que borra fotos sigue siendo el de las fotos que el usuario elige borrar (va a «Eliminado» 30 días).
+- El único lugar que borra fotos sigue siendo el de las fotos que el usuario elige borrar (va a «Eliminado» 30 días):
+  desde el 18-dic-2026, un grupo de Liberar espacio a la vez, con su sí (Decisión 130).
 
 ## Dónde vive
 - `alma/inicio.html`: el texto del ritmo de Ordenar («Nunca borra», que vale para el orden) con su línea de esta decisión.

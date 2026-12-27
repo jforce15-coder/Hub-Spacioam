@@ -540,7 +540,9 @@ function progresoLista_(adm, b) {
   /* Un trámite fijo lleva su línea (pasos, hechos y total reales): así la isla y la Actividad en vivo la dibujan con la app
      cerrada. Los pedidos normales no cambian (su línea de 7 sale de la etapa). Decisión 124 */
   fijados.forEach(function (f) { var x = porId[f.id]; if (x && x.tramite) { f.pasos = x.tramite.isla; f.hechos = x.tramite.hechos; f.total = x.tramite.total; } });
-  return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: progresoLugares_(), usados: progresoUsados_(pedidos), espera: b.solo_fijados ? '' : progresoEspera_() };
+  /* Para quién es el banner de Los 4: su ciudad y sus temas, sin ningún texto (bannerpersona.js). Decisión 201 (docs/decisiones/201-fotos-y-banner-de-alma.md) */
+  var ban = null; try { if (!b.solo_fijados && typeof bannerPersona_ === 'function') ban = bannerPersona_(adm, todos.map(function (p) { return p.nombre; })); } catch (xb) { console.error('progreso banner: ' + xb); }
+  return { ok: true, banner: ban, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: progresoLugares_(), usados: progresoUsados_(pedidos), espera: b.solo_fijados ? '' : progresoEspera_() };
 }
 /* Por qué lo nuevo no empieza, en una línea, o '' (claudioEsperaLinea_, claudiodonde.js). */
 function progresoEspera_() {

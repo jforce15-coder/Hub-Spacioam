@@ -130,7 +130,7 @@
       '.spo-portada{position:relative;height:min(46vh,440px);min-height:260px;overflow:hidden;background:var(--spo-tarjeta)}' +
       '.spo-portada>img,.spo-portada>.spo-arte{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}' +
       '.spo-portada::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.28) 0,rgba(0,0,0,0) 26%,rgba(0,0,0,0) 52%,var(--spo-fondo) 100%)}' +
-      '.spo-arriba{position:absolute;z-index:2;left:var(--spo-l);right:var(--spo-r);top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;align-items:center;gap:10px}' +
+      '.spo-arriba{position:absolute;z-index:2;left:calc(var(--spo-l) + var(--sa-inicio-w,0px));right:var(--spo-r);top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;align-items:center;gap:10px}' +
       '.spo-atras{flex:none;width:44px;height:44px;border-radius:50% !important;padding:12px !important;background:var(--spo-fondo) !important;color:var(--spo-tinta) !important}' +
       /* el botón de Tu estilo va junto a la foto (arriba a la derecha está la esfera de navegación) */
       '.spo-estilo-b{margin-left:auto;margin-bottom:6px;min-height:40px;display:inline-flex !important;align-items:center;gap:7px;padding:0 14px 0 11px !important;border-radius:999px !important;background:var(--spo-tarjeta) !important;color:var(--spo-suave) !important;box-shadow:inset 0 0 0 1px var(--spo-borde);font-size:.8rem !important;font-weight:600 !important}' +

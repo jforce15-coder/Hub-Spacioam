@@ -49,8 +49,8 @@ const bucle = sacar(AGE, 'opAgenteBucle_');
 ok(bucle.indexOf('vencido(agHerrTarda_(u.name))') > 0 && bucle.indexOf('vencido(agHerrTarda_(u.name))') < bucle.indexOf('agEjecutar_(adm, u.name'), '2 · el plazo se mira antes de ejecutar cada herramienta');
 
 /* 3 · pasar a segundo plano rápido y medido */
-const RET = leer('retomar.js'), sg = sacar(RET, 'vozSeguirGuardar_'), pronto = sacar(RET, 'vozSeguirPronto');
-ok(/c\.get\('vsp_disp'\)/.test(sg) && /c\.put\('vsp_disp', '1', 60\)/.test(sg) && sg.indexOf("c.get('vsp_disp')") < sg.indexOf('ScriptApp.newTrigger'), '3 · si ya hay un disparador reciente (vsp_disp), no lo borra ni lo crea otra vez');
+const RET = leer('retomar.js'), sg = sacar(RET, 'vozSeguirGuardar_'), enc = sacar(RET, 'seguirEncolar_'), pronto = sacar(RET, 'vozSeguirPronto');
+ok(/seguirEncolar_\(id, o\.email, paso\)/.test(sg) && !/ScriptApp/.test(sg) && /c\.get\('vsp_disp'\)/.test(enc) && /c\.put\('vsp_disp', '1', 60\)/.test(enc) && enc.indexOf("c.get('vsp_disp')") < enc.indexOf('ScriptApp.newTrigger'), '3 · si ya hay un disparador reciente (vsp_disp), no lo borra ni lo crea otra vez');
 ok(/remove\('vsp_disp'\)/.test(pronto) && pronto.indexOf("remove('vsp_disp')") < pronto.indexOf('for (var n = 0'), '3 · vozSeguirPronto quita la marca al empezar (el próximo corte programa otro)');
 ok(/AG_MS_\.corte_det = det/.test(sg), '3 · vozSeguirGuardar_ deja cuánto tardó cada parte (corte_det)');
 const VOZ = leer('voz.js'), sec = sacar(VOZ, 'vozSecretaria_');

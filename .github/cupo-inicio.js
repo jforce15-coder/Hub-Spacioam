@@ -114,6 +114,15 @@ function caja(extra) {
   const n1 = x.notificacionesTodo_(ses), p1 = x.pendientesTodo_(ses);
   ok(c.llamadas.pcp === 1, '3 · Pendientes y Notificaciones juntas arman Desarrollo una sola vez: ' + c.llamadas.pcp);
   ok(n1.ok && n1.v && p1.ok && p1.v && n1.items.some(z => z.titulo === 'Algo'), '3 · las dos respuestas traen lo de Desarrollo y su huella v');
+  const arm0 = c.llamadas.pcp, u1 = x.pendientesUltima_(ses);
+  ok(u1.ok && u1.ultima > 0 && !u1.v && JSON.stringify(u1.atencion) === JSON.stringify(p1.atencion) && c.llamadas.pcp === arm0, '4 · la última lista (pendientesUltima_) sale entera, sin huella y sin armar nada (Decisión 199)');
+  x.paraClaudePrincipalSes_ = () => null; ok(x.pendientesUltima_(ses).ok === false, '4 · la última lista, solo para el administrador principal'); x.paraClaudePrincipalSes_ = () => JUAN;
+  { let mando = 0; const filas = x.pendFilas_, nota = x.uiNotaPendiente_, prom = x.promTarjetaRespondida_; x.uiNotaPendiente_ = () => ''; x.promTarjetaRespondida_ = () => { mando++; return { ok: true }; };
+    x.pendFilas_ = () => [{ id: 'p1', origen: 'promesa', estado: 'resuelto', titulo: 'x' }, { id: 'p2', origen: 'promesa', estado: 'abierto', titulo: 'y' }];
+    const ya = x.pendResponder_(ses, { id: 'p1', texto: 'Sí, mándalo' }), si = x.pendResponder_(ses, { id: 'p2', texto: 'Sí, mándalo' });
+    ok(ya.ok === false && si.ok === true && mando === 1, '4 · una promesa ya resuelta no manda el mensaje otra vez; una abierta, sí');
+    ok(x.pendientesUltima_(ses).ok === false, '4 · al contestar una tarjeta se borra la última lista');
+    x.pendFilas_ = filas; x.uiNotaPendiente_ = nota; x.promTarjetaRespondida_ = prom; }
   c.mover(25000); x.pendientesTodo_(ses); x.notificacionesTodo_(ses);
   ok(c.llamadas.pcp === 1, '3 · dentro del minuto no se vuelve a armar (la respuesta venció a los 20 s, Desarrollo no)');
   const igual = x.pendientesTodo_(ses, p1.v);

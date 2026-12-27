@@ -1,0 +1,13 @@
+{
+  "name": "alma-navegador-casa",
+  "private": true,
+  "version": "1.0.0",
+  "description": "El Navegador de la casa: Magnitude en la Mac de IA local, solo mira. Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md).",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "magnitude-core": "0.3.1",
+    "zod": "3.25.76"
+  }
+}

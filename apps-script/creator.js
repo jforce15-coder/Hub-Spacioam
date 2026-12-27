@@ -238,7 +238,7 @@ function creatorLector_(lec) {
 var CREATOR_LECTURA_ = {
   mejoras: 1, acciones: 1, usoIA: 1, usoMensual: 1, prompts: 1, guestReview: 1, promesas: 1, limpiezas: 1, pasos: 1, waNumeros: 1,
   reservaInfo: 1, calendarioProps: 1, calendarioProp: 1, programados: 1, cola: 1, pushLog: 1, opLista: 1, opHilo: 1, notificaciones: 1,
-  pendientes: 1, pendientesClaude: 1, areas: 1, inicio: 1, pedidosOrbita: 1, buscarEscritorio: 1, dockLeer: 1, notifAjustes: 1, recetas: 1, vigilancias: 1, personalidad: 1,
+  pendientes: 1, pendientes_ultima: 1, pendientesClaude: 1, areas: 1, inicio: 1, pedidosOrbita: 1, buscarEscritorio: 1, dockLeer: 1, notifAjustes: 1, recetas: 1, vigilancias: 1, personalidad: 1,
   biblioteca: 1, uso: 1, tutoriales: 1, vozCaidas: 1, calleUsoLeer: 1, dsPropuestas: 1, vivoLeer: 1, claudioHilo: 1, llaveEstado: 1, gasto: 1,
   agentes: function (b) { return !b.decidir && !b.correr && !b.estado; },
   correos: function (b) { return String(b.accion || 'lista') === 'lista'; },
@@ -430,7 +430,7 @@ function creatorPedirAlModelo_(html, pedido, antes, ruta) {
   /* Si un clasificador declina, el mismo pedido sigue con otro modelo dentro de la misma llamada (fallbacks). */
   var conRespaldo = /sonnet-5-5|opus-5-5/.test(modelo);
   if (conRespaldo) cuerpo.fallbacks = 'default';
-  var mandar = function (c, beta) { return iaMensajes_(c, { beta: beta ? 'server-side-fallback-2026-07-01' : '' }); };   // la escalera (ia.js)
+  var mandar = function (c, beta) { return iaMensajes_(c, { funcion: 'programar', beta: beta ? 'server-side-fallback-2026-07-01' : '' }); };   // la escalera (ia.js)
   var r = mandar(cuerpo, conRespaldo);
   if (r.getResponseCode() === 400 && conRespaldo && /fallback/i.test(r.getContentText())) { delete cuerpo.fallbacks; r = mandar(cuerpo, false); }
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
@@ -451,7 +451,7 @@ var CREATOR_CLASIFICA_ = { rol: 'Clasificador de pedidos del Modo Creator de Spa
 function creatorClasificar_(pedido) {
   var modelo = creatorEscalonModelo_(0), t0 = Date.now();
   var r = iaMensajes_({ model: modelo, max_tokens: 40, system: JSON.stringify(CREATOR_CLASIFICA_), messages: [{ role: 'user', content: 'Pedido: «' + String(pedido).slice(0, 400) + '»' }],
-      output_config: { format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['escalon'], properties: { escalon: { type: 'integer', enum: [0, 1] } } } } } });   // la escalera (ia.js)
+      output_config: { format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['escalon'], properties: { escalon: { type: 'integer', enum: [0, 1] } } } } } }, { funcion: 'clasificar' });   // la escalera (ia.js)
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: 'Modo Creator · enrutador', modelo: j.model || modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200 }); } catch (e) {}
   if (r.getResponseCode() !== 200) return null;

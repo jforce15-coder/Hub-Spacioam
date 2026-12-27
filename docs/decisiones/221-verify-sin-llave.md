@@ -1,4 +1,4 @@
-# 169 · El login comprueba una sesión sin llave compartida: ningún backend lleva una llave de reserva escrita
+# 221 · El login comprueba una sesión sin llave compartida: ningún backend lleva una llave de reserva escrita
 **Estado:** vigente
 **Fecha:** 23-dic-2026 · **Quién decidió:** Juan (quitar la llave de reserva del código «sin que nadie quede afuera») ·
 Claude (técnica: cómo, sin cambiar la llave de las páginas)

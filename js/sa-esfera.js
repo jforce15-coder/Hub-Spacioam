@@ -330,13 +330,15 @@
       } else if (a.pide) {
         /* El sí de verdad (Juan, 13-dic-2026: su «sí» dibujado en el zoom no contaba): los mismos dos botones que Los 4
            (alma/los4.html), con op permiso. El dibujo del zoom ya no lleva botón: el único botón es este. */
+        var bq = d.createElement("p"); bq.className = "esf-v-que"; bq.textContent = "¿" + (a.pide.que || "Sigo") + "?" + (a.pide.anuncio ? " " + a.pide.anuncio + "." : "");   // lo que vio la app y, aparte, lo que dice el agente
+        v.appendChild(bq);
         var bp = d.createElement("div"); bp.className = "esf-v-pide";
         [["Sí, permitir", true], ["No", false]].forEach(function (o) {
           var b = d.createElement("button"); b.type = "button"; b.textContent = o[0]; if (!o[1]) b.className = "no";
           b.addEventListener("click", function () {
             if (SIM) { msg("alma", "Simulacro: aquí le diría al " + (a.nombre || a.rol) + " que " + (o[1] ? "sí" : "no") + "."); return; }
             var bs = bp.querySelectorAll("button"); for (var i = 0; i < bs.length; i++) bs[i].disabled = true;
-            hub("sesiones", { op: "permiso", rol: a.rol, si: o[1] }).then(function (r) {
+            hub("sesiones", { op: "permiso", rol: a.rol, si: o[1], de: a.pide.id }).then(function (r) {
               if (r && r.ok && r.vista && S.mesa) { S.mesa.vista = r.vista; pintarVentanas(); }
               else { for (var j = 0; j < bs.length; j++) bs[j].disabled = false; msg("alma", (r && r.error) || "No llegó tu respuesta. Tócalo otra vez."); }
             });
@@ -517,6 +519,7 @@
     ".esf-v-pie span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}",
     ".esf-v-pie em{flex:none;font-style:normal;font-weight:700;padding:0 5px;border-radius:999px;background:#E9E4DD}",
     ".esf-v-pie.vacio{color:#A39C95}",
+    ".esf-v-que{position:absolute;left:8px;right:8px;bottom:72px;margin:0;padding:8px 10px;border-radius:12px;background:#fff;color:#2B2826;font:600 13px/1.35 Montserrat,system-ui,sans-serif;max-height:96px;overflow:auto;overflow-wrap:anywhere}",
     ".esf-v-pide{position:absolute;left:8px;right:8px;bottom:30px;display:flex;gap:8px;justify-content:flex-start}",
     ".esf-v-pide button{min-height:36px;border:0;border-radius:999px;padding:0 14px;background:var(--cuatro-azul);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}",
     ".esf-v-pide button.no{background:#F3F1EE;color:#57524D}",

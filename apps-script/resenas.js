@@ -251,7 +251,7 @@ function resenaClasificar_(comentario) {
     'delicada = true si menciona, aunque sea de paso, seguridad de las personas, una lesión, enfermedad o salud, un delito, violencia o acoso, discriminación, algo legal, la policía, o que pide que le devuelvan dinero. ' +
     'Suciedad, ruido, algo que no sirve o mala atención = false. Si dudas, true.';
   try {
-    var m = /\{[\s\S]*\}/.exec(String(claude_(CFG.MODELO_CLASIFICADOR, 80, sys, '<resena>\n' + c.slice(0, 4000) + '\n</resena>', 0) || '')), j = m ? JSON.parse(m[0]) : null;
+    var m = /\{[\s\S]*\}/.exec(String(claude_(CFG.MODELO_CLASIFICADOR, 80, sys, '<resena>\n' + c.slice(0, 4000) + '\n</resena>', 0, undefined, undefined, 'clasificar') || '')), j = m ? JSON.parse(m[0]) : null;
     if (!j || typeof j.delicada !== 'boolean') return null;
     var id = String(j.idioma || '').toLowerCase().replace(/[^a-záéíóúñü ]/g, '').trim().slice(0, 20);
     return { delicada: j.delicada, idioma: id || 'español' };

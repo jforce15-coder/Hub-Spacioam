@@ -287,5 +287,18 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   ok(n.privado === true && b.body && !/9876|3,210/.test(JSON.stringify(b.body)), '11 · un aviso privado sale sin montos ni 4 dígitos');
 }
 
+/* 12 · A media llamada la app manda solo sus pasos (Guardia Hub #1526 parte 4): la cola de avisos queda intacta */
+{
+  const c = caja();
+  c.ctx.avisoPoner_(JUAN, 'huesped_espera', { propiedad: 'Brunelo 1808' }, 'a1', { nivel: 1 });
+  const r = c.ctx.vozAvisos_(SES, { solo_pasos: true, pasos: ['02:54:30 La guía le avisa a Alma un paso del GPS'], anillo: false });
+  const k = Object.keys(c.props).filter(x => /^ANILLO_APP_/.test(x))[0];
+  ok(r.ok && r.solo_pasos && !('avisos' in r), '12 · solo_pasos contesta sin avisos');
+  ok(k && /paso del GPS/.test(c.props[k]), '12 · y los pasos quedan en el anillo del Hub');
+  ok(cola(c).length === 1, '12 · la cola de avisos sigue intacta');
+  const v = c.ctx.vozAvisos_(SES, {});
+  ok(v.avisos.length === 1, '12 · al colgar, el aviso sale como siempre');
+}
+
 if (fallo) process.exit(1);
 console.log('Todo bien.');

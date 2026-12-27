@@ -1,5 +1,5 @@
-/* Prueba con dobles de los Saludos grabados con la voz nivelada (apps-script/saludosgrabados.js; Juan, 27-nov-2026, «A»:
-   alegre, cálida y amigable, pero pareja, sin picos ni gritos; la misma regla v_etiquetas de playbooks/alma.json),
+/* Prueba con dobles de los Saludos grabados con la voz nivelada (apps-script/saludosgrabados.js; Juan, 27-nov-2026, «A», y neutral de
+   base, 23-dic-2026: serena y cálida, pareja, sin picos ni gritos; la misma regla v_etiquetas de playbooks/alma.json),
    sin ElevenLabs ni Drive de verdad.
    1. Textos: cada saludo (con nombre y sin nombre) lleva como mucho una exclamación y solo al saludar: «¡Hola…!» o «¡Juan!».
    2. Tonos: ninguno baja de la estabilidad mínima (SG_ESTABLE_MIN_, al menos 0.5) ni sube del style máximo

@@ -15,6 +15,8 @@ Principio del design system de Spacio AM (ver `readme.md` → Principios). Viene
 | 5 | **Hecho antes de que lo pidas** (trabajo adelantado) | Empezar el trabajo mientras la persona todavía está llenando o decidiendo. | Alma deja lista la ficha y la conexión de voz cada 9 min, para que al tocar suene el beep enseguida. Hola puede subir el DPI mientras el huésped llena el resto. |
 | 6 | **Que se vea el trabajo** (ilusión de trabajo) | Mostrar lo que se está haciendo, con un conteo real, para que la espera valga la pena. | «Leyendo 30 llamadas…», «Revisando 11 conversaciones…», «Buscando en 3 fuentes…». Nunca con números inventados. |
 
+**Al instante: una sola función por truco** (Juan, 24-dic-2026; Decisión 195, docs/decisiones/195-al-instante.md): regla 1, `ALMA.toque` (solo lo que se puede deshacer; en el Hub, `toqueUnaVez_`); regla 3, `SAFotos.fundir` con la copia de 16 px que manda `fotoBorrosaPoner_`; regla 5, lo elegido sube privado mientras escribes y la ✕ lo bota (`ALMA.subidaDescartar`); regla 8, `SACopia`. Una pantalla nueva usa estas; no escribe la suya. Lo cuida `.github/al-instante.js`.
+
 ## Cómo aplicarlas
 - **Por nivel de espera** (los 3 niveles del reporte de llamadas):
   - Nivel 1 (≤10 s): reglas 1 y 2.

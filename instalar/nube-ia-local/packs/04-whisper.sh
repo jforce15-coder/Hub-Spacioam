@@ -3,7 +3,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/comun.sh"
 [ -x "$PY" ] || falla "Falta el entorno de Python: corre primero el pack 02."
 
-PAQ=$(dato packs.4.version.paquete); MOD=$(dato packs.4.version.modelo); COMMIT=$(dato packs.4.version.commit)
+PAQ=$(de_pack 04 version.paquete); MOD=$(de_pack 04 version.modelo); COMMIT=$(de_pack 04 version.commit)
 paso "$PAQ"
 "$PY" -m pip install -q "$PAQ"
 paso "Modelo $MOD"

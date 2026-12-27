@@ -81,7 +81,7 @@ function vvPedir_(adm, texto, o) {
   if (listo && !o.otraVez) return { ok: true, ya: true, video: listo };
   var viendo = ya.filter(function (x) { return x.estado === 'pedido' && ahora - Date.parse(x.creado) < VV_VIENDO_MS_; })[0];
   if (viendo) return { ok: true, viendo: true, video: viendo, min: Math.round((ahora - Date.parse(viendo.creado)) / 60000) };
-  var sh = vvHoja_(), x = { id: 'vv' + ahora + Math.floor(Math.random() * 90 + 10), creado: new Date(ahora).toISOString(), email: (adm && adm.email) || '',
+  var sh = vvHoja_(), x = { id: 'vv' + ahora + Math.floor(Math.random() * 9e5 + 1e5), creado: new Date(ahora).toISOString(), email: (adm && adm.email) || '',
     origen: o.origen || 'claudio', url: e.url || '', drive: e.drive || '', estado: 'pedido' };
   sh.appendRow(VV_CAB_.map(function (k) { return celdaTexto_(String(x[k] || '')); }));
   x.fila = sh.getLastRow();
@@ -241,7 +241,7 @@ function vvCarpetaNuevo_(adm, dias, o) {
       var f = fs.next(), t = Math.max(f.getDateCreated().getTime(), f.getLastUpdated().getTime());
       if (t >= desde) lista.push({ id: f.getId(), nombre: (it.ruta ? it.ruta + '/' : '') + f.getName(), tipo: f.getMimeType(), mb: Math.round(f.getSize() / 104857.6) / 10, creado: f.getDateCreated().toISOString() });
     }
-    var cs = it.c.getFolders(); while (cs.hasNext()) { var s = cs.next(); cola.push({ c: s, ruta: (it.ruta ? it.ruta + '/' : '') + s.getName() }); }
+    var cs = it.c.getFolders(); while (cs.hasNext()) { var s = cs.next(); if (s.getName() !== HILO_NOMBRE_) cola.push({ c: s, ruta: (it.ruta ? it.ruta + '/' : '') + s.getName() }); }
   }
   lista.sort(function (a, b) { return a.creado < b.creado ? -1 : 1; });
   var vistos = 0;

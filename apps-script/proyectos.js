@@ -68,7 +68,9 @@ function proyVer_(nombre, rehacer, de) {
   var p = proyBuscar_(nombre); if (!p) return { error: 'No encontré el proyecto «' + nombre + '».' };
   var res = rehacer ? proyActualizarResumen_(p.proyecto, de) : p.resumen;
   var personas = {}; proyMensajes_(p.proyecto).forEach(function (m) { if (m.persona) personas[m.persona] = 1; });
-  return { proyecto: p.proyecto, objetivo: p.objetivo, personas: Object.keys(personas), resumen: res || '(todavía sin resumen)' };
+  var r = { proyecto: p.proyecto, objetivo: p.objetivo, personas: Object.keys(personas), resumen: res || '(todavía sin resumen)' };
+  var m3 = m3dDeProyecto_(p.proyecto); if (m3) r.modelo_3d = m3;   // su vista 3D y lista de piezas, si tiene (modelo3d.js)
+  return r;
 }
 function proyCerrar_(nombre) {
   var p = proyBuscar_(nombre); if (!p) return { error: 'No encontré el proyecto «' + nombre + '».' };

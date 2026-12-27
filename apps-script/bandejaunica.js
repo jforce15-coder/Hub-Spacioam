@@ -215,7 +215,7 @@ function bandejaCorreos_(marcas) {
 
 /* ── La lista (op «lista»): solo hojas y caché, nada de internet. ── */
 function bandejaPersonas_(q) {
-  var filas = []; try { filas = hubInbox_(); } catch (e) { console.error('bandeja hubInbox_: ' + e); }
+  var filas = q.filas || []; if (!q.filas) { try { filas = hubInbox_(); } catch (e) { console.error('bandeja hubInbox_: ' + e); } }   // q.filas: la bandeja ya leída (hojita.js)
   filas = filas.filter(function (o) { return !/^op:/.test(o.conv_id); });
   var marcas = personasMarcas_();
   if (q.principal) { try { filas = filas.concat(bandejaCorreos_(marcas)); } catch (e) { console.error('bandejaCorreos_: ' + e); } }
@@ -299,11 +299,27 @@ function bandejaHilo_(q, convs) {
   });
   bandejaNotas_(convs).forEach(function (n) { msgs.push(n); });
   msgs.sort(function (a, b) { return (Date.parse(a.ts) || 0) - (Date.parse(b.ts) || 0); });
+  var retenidos = []; try { retenidos = bandejaRetenidos_(convs, msgs); } catch (e) { console.error('bandejaRetenidos_: ' + e); }
   var ultG = msgs.filter(function (m) { return m.de === 'ella' && m.canal !== 'llamada'; }).pop();
   /* Por omisión, el canal donde escribió último: su WhatsApp, o la plataforma o la red de esa conversación. */
   var omision = ultG ? opciones.filter(function (o) { return o.resId === ultG.conv && (ultG.canal === 'whatsapp' ? o.via === 'wa' : o.via !== 'wa' && o.via !== 'correo'); })[0] : null;
   omision = omision || opciones.filter(function (o) { return o.abierta; })[0] || null;
-  return { ok: true, mensajes: msgs.slice(-250), responder_por: opciones, por_omision: omision ? opciones.indexOf(omision) : -1, decisiones: decisiones };
+  return { ok: true, mensajes: msgs.slice(-250), responder_por: opciones, por_omision: omision ? opciones.indexOf(omision) : -1, decisiones: decisiones, retenidos: retenidos };
+}
+/* Lo que Alma escribió y no salió (sin revisar o rechazado, chicoBorradorFila_), completo, desde el primer aviso y hasta que alguien
+   conteste. convs: ya pasaron por bandejaPuede_. Lee la cola solo si lo último es de la persona. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
+function bandejaRetenidos_(convs, msgs) {
+  var ms = function (m) { return Date.parse(m.ts) || 0; }, vivos = msgs.filter(function (m) { return m.canal !== 'llamada'; });
+  var contesto = Math.max.apply(null, [0].concat(vivos.filter(function (m) { return (m.de === 'alma' || m.de === 'nosotros') && !esContencion_(m.texto); }).map(ms)));
+  var suyos = vivos.filter(function (m) { return m.de === 'ella' && ms(m) > contesto; }).map(ms); if (contesto && !suyos.length) return [];
+  var desde = suyos.length ? Math.min.apply(null, suyos) - 1000 : 0, out = {};
+  chicoFilasCola_().forEach(function (f) {
+    var conv = chicoConv_(f), ts = new Date(f.v[C.recibido]).getTime() || 0; if (convs.indexOf(conv) < 0 || ts < desde) return;
+    var b = chicoBorradorFila_(f.v);
+    if (b) out[conv] = { conv: conv, ts: new Date(ts).toISOString(), texto: b.t.slice(0, 4000), por: b.por.slice(0, 300) };
+    else if (/^(respondido|esperando_envio|enviando)$/.test(s_(f.v[C.estado]))) delete out[conv];   // Alma ya tiene otra respuesta a todo
+  });
+  return Object.keys(out).map(function (k) { return out[k]; });
 }
 function bandejaCorreoMensajes_(dir) {
   var sh = ssAlma_().getSheetByName('ALMA_CORREO_BANDEJA'), n = sh ? sh.getLastRow() : 0; if (n < 2 || typeof CORREOS_CAB_ === 'undefined') return [];

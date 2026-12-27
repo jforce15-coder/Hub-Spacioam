@@ -241,7 +241,7 @@ function rapidoIntentar_(adm, texto, system, msgs, tools, ctx, o) {
          8,9 corría entera (modelo + herramientas). Otra vuelta empieza solo si cabe, contando lo que tardó la anterior. */
       if (vuelta && Date.now() + vueltaMs > limite) { motivo = 'tiempo'; break; }
       var tv = Date.now();
-      var j = claudeTools_(modelo, sys, m, herr, 2000, { sinTemperatura: true, esfuerzo: 'low', sinPensar: !pensar, funcion: pre + 'camino rápido' });
+      var j = claudeTools_(modelo, sys, m, herr, 2000, { sinTemperatura: true, esfuerzo: 'low', sinPensar: !pensar, funcion: pre + 'camino rápido', tarea: 'buscar' });
       if (!j) { motivo = 'falló la API'; break; }
       if (j.stop_reason === 'refusal') { motivo = 'se negó'; break; }
       if (j.stop_reason === 'max_tokens') { motivo = 'sin tokens'; break; }

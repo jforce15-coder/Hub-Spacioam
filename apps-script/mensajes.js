@@ -153,7 +153,7 @@ function mensajePedido_(m) {
      · '': lo demás (para leer). Se queda en Notificaciones; la isla no lo cuenta ni lo abre.
    Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
 var MENSAJE_PROGRESO_ = { claude_listo: 1, claude_unido: 1, escalar_entregado: 1, escalar_no_unido: 1, escalar_no_publico: 1,
-  cola_sesion: 1, cuatro_listo: 1, claudio_nivel: 1 };
+  cola_sesion: 1, cuatro_listo: 1, claudio_nivel: 1, cuatro_cerebro: 1 };   // cuatro_cerebro: Los 4 siguen por la API, Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)
 /* Las respuestas rápidas de lo que pide algo sin traer opciones. ir: abre su conversación o su tarjeta (y queda leído);
    despues: vuelve mañana a las 8 (mensajePosponer_). Las demás son la respuesta de Juan (mensajeResponder_). */
 var MENSAJE_LUEGO_ = { texto: 'Más tarde', despues: true };
@@ -163,8 +163,12 @@ var MENSAJE_ACCION_ = {
   promesa_vencida: [{ texto: 'Ver la conversación', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* Claudio sin dónde trabajar: ni el plan ni la API (claudiodonde.js). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   claudio_espera: [{ texto: 'Ver el gasto', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* La cuenta de Claude llegó a su límite de uso (ia.js) */
+  ia_limite: [{ texto: 'Ver el aviso', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  ia_modelo_retirado: [{ texto: 'Ver el aviso', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* La reserva de cupo para huéspedes del cupo de Google en peligro (cupodonde.js). Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
   cupo_huespedes: [{ texto: 'Ver qué gasta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  cuatro_sin_aparato: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   cuatro_necesita: [{ texto: 'Ver y decidir', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_autorizacion: [{ texto: 'Ver el correo', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_respuesta: [{ texto: 'Revisar la respuesta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
@@ -175,14 +179,17 @@ var MENSAJE_ACCION_ = {
   /* Pago de tarjetas (tarjetas.js): el aviso trae «Ya pagué <banco>» por tarjeta en su contexto; esto es por si llega sin él.
      Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
   tarjetas_pago: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, { texto: 'Ya pagué todas' }, MENSAJE_LUEGO_],
-  tarjetas_error: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, MENSAJE_LUEGO_]
+  tarjetas_error: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* Lo que alguien estaba haciendo y lleva 24 h sin avance (registroquieto.js): Reintentar y Cerrar los hace regQuietoResponder_.
+     Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md) */
+  proyecto_quieto: [{ texto: 'Ver', ir: true, recomendada: true }, { texto: 'Reintentar' }, { texto: 'Cerrar' }]
 };
 /* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las cuatro
    listas (MENSAJE_ACCION_, MENSAJE_PROGRESO_, MENSAJE_RESUMEN_ o esta): lo revisa .github/notif-ajustes.js (bloque 14). */
 /* claude_pregunta solo sale en la isla con sus opciones de verdad (contexto, decisionpieza.js); sin ellas se lee en
    Notificaciones. claude_fallo es técnico: nunca le pide nada a Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
 var MENSAJE_SOLO_LEER_ = ['claude_pregunta', 'claude_fallo', 'claude_consulta', 'agenda_salir', 'video_fallo', 'vigilancia_paso', 'vigilancia_error', 'vigilancia_vencio',
-  'vuelo_sin_hora', 'vuelo_cancelado', 'vuelo_aterrizo', 'vuelo_fallo', 'voz_uso_80', 'voz_local', 'voz_iphone', 'voz_hibrida_reporte', 'kindle_nuevo'];
+  'vuelo_sin_hora', 'vuelo_cancelado', 'vuelo_aterrizo', 'vuelo_fallo', 'voz_uso_80', 'voz_local', 'voz_iphone', 'voz_hibrida_reporte', 'kindle_nuevo', 'cuatro_pausa'];
 /* El Resumen de la isla (resumenisla.js): una cuarta clase, 'resumen'. No pide algo ni es avance: sale dos veces al día,
    callado, y trae sus propios botones (los pide la página con «resumen_isla»). Va ANTES de 'accion'.
    Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
@@ -361,6 +368,9 @@ function mensajeResponder_(ses, b) {
     if (!r.ok) return r;
     r.respuesta = r.dice;
   }
+  /* «Reintentar» o «Cerrar» del aviso «Sin avance en 24 h» (registroquieto.js; Decisión 170). */
+  var rq = a.tipo === 'proyecto_quieto' && typeof regQuietoResponder_ === 'function' ? regQuietoResponder_(adm, a.id, out.opcion) : null;
+  if (rq) { if (!rq.ok) return rq; r = { respuesta: rq.dice }; }
   /* «Ya pagué …» del aviso de tarjetas (tarjetas.js): deja de recordar esa tarjeta hasta el estado de cuenta siguiente. */
   if (a.tipo === 'tarjetas_pago' && typeof tarjYaPague_ === 'function' && /^\s*ya pagu[eé]/i.test(out.opcion || out.texto)) {
     if (typeof tarjEsPrincipal_ === 'function' && !tarjEsPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal marca sus tarjetas.' };

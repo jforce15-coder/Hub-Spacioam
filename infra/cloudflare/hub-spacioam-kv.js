@@ -1,6 +1,45 @@
 // hub.spacioam.com servido desde Cloudflare KV; GitHub es la fuente y las páginas se suben a KV al unir. V = versión de los archivos.
 // Decisión 006 (docs/decisiones/006-hub-desde-kv.md)
 const V = 'h1';
+
+/* Laberinto de las 3 llaves (Juan eligió A, 23-dic-2026): la defensa contra copias y agentes. 
+   Decisión 187 (docs/decisiones/187-laberinto-de-las-3-llaves.md).
+   Llave 1 · el aviso: /robots.txt dice a los robots de IA que no entren y, con Content-Signal, que nada de aquí se usa
+   para entrenar ni para responder; cada respuesta lleva X-Robots-Tag «noai, noimageai».
+   Llave 2 · la senda: /senda/ está prohibida en robots.txt y solo la ve un enlace oculto (404.html). Quien entra ignoró el
+   aviso: recibe páginas de relleno, sin nada real y sin leer KV, que llevan a más páginas de relleno. Tiene fondo
+   (SENDA_HONDO niveles × SENDA_RAMAS enlaces, unas 360 páginas) para que un robot no gaste el cupo diario del plan gratis.
+   Llave 3 · el AI Labyrinth de Cloudflare: lo prende Juan en el panel (Seguridad › Bots); este Worker no lo toca. */
+/* Solo los que entrenan o indexan para IA. Los «-User» (ChatGPT-User, Claude-User…) leen una página porque una persona lo
+   pidió (también Claudio o Alma): no van aquí. Tampoco los de vistas previas (facebookexternalhit, Twitterbot, Applebot). */
+const IA_ROBOTS = ['GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'Claude-SearchBot', 'anthropic-ai', 'CCBot',
+  'Google-Extended', 'Applebot-Extended', 'Bytespider', 'PerplexityBot', 'meta-externalagent', 'FacebookBot',
+  'Amazonbot', 'cohere-ai', 'Diffbot', 'YouBot', 'Timpibot', 'ImagesiftBot', 'omgili'];
+const ROBOTS_TXT = '# hub.spacioam.com: herramientas privadas de Spacio AM. Nada de aquí se copia ni se usa para IA.\n' +
+  IA_ROBOTS.map(b => 'User-agent: ' + b + '\nDisallow: /\n').join('\n') +
+  '\nUser-agent: *\nContent-Signal: search=no, ai-input=no, ai-train=no\nDisallow: /senda/\nAllow: /\n';
+const SENDA = '/senda/', SENDA_HONDO = 5, SENDA_RAMAS = 3;
+const SENDA_PALABRAS = ('jardín piedra luz camino puerta ventana patio agua viento hoja río puente torre sombra arena nube ' +
+  'cuarto pasillo escalera mapa llave reloj brújula farol muro fuente sendero colina valle bosque').split(' ');
+function sendaHash(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function sendaPagina(p) {
+  const partes = p.slice(SENDA.length).split('/').filter(Boolean).slice(0, SENDA_HONDO);
+  let h = sendaHash(partes.join('/') || 'inicio');
+  const otra = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0);
+  const palabra = () => SENDA_PALABRAS[otra() % SENDA_PALABRAS.length];
+  const frase = () => { const n = 6 + (otra() % 8), w = []; for (let i = 0; i < n; i++) w.push(palabra()); const t = w.join(' '); return t[0].toUpperCase() + t.slice(1) + '.'; };
+  const titulo = palabra() + ' ' + palabra();
+  let cuerpo = '';
+  for (let i = 0; i < 4; i++) cuerpo += '<p>' + frase() + ' ' + frase() + '</p>';
+  let enlaces = '';
+  if (partes.length < SENDA_HONDO) {
+    const base = SENDA + partes.map(encodeURIComponent).join('/') + (partes.length ? '/' : '');
+    for (let i = 0; i < SENDA_RAMAS; i++) enlaces += '<li><a href="' + base + (otra() % 100000).toString(36) + '/">' + palabra() + '</a></li>';
+  }
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noai, noimageai">' +
+    '<title>' + titulo + '</title></head><body><h1>' + titulo + '</h1>' + cuerpo + (enlaces ? '<ul>' + enlaces + '</ul>' : '') + '</body></html>';
+}
+const NO_IA = 'noai, noimageai';
 async function leer(env, ruta) {
   const r = await env.P.getWithMetadata(V + ':' + ruta, { type: 'arrayBuffer', cacheTtl: 300 });
   return r && r.value ? r : null;
@@ -19,17 +58,21 @@ export default {
   async fetch(req, env) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Método no permitido', { status: 405 });
     const u = new URL(req.url);
-    let p = decodeURIComponent(u.pathname);
+    let p;
+    try { p = decodeURIComponent(u.pathname); } catch (e) { return new Response('Dirección mal escrita', { status: 400 }); }   // un «%» suelto tumbaba el Worker (error 1101)
+    if (p === '/robots.txt') return new Response(req.method === 'HEAD' ? null : ROBOTS_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+    if (p.startsWith(SENDA)) return new Response(req.method === 'HEAD' ? null : sendaPagina(p), { headers: { 'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'public, max-age=86400', 'x-robots-tag': 'noindex, nofollow, ' + NO_IA } });
     /* «/alma/inicio.html» se sirve tal cual, igual que GitHub Pages (sin redirigir a «/alma/inicio»): la app del iPhone
        reconoce su inicio, Health y Creator por la ruta exacta. Decisión 006 (docs/decisiones/006-hub-desde-kv.md). */
     const [r, final] = await buscar(env, p);
     if (!r && final) return Response.redirect(u.origin + final + u.search, 307);
     if (!r) {
       const nf = await leer(env, '/404.html');
-      return new Response(nf ? nf.value : 'No encontrado', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
+      return new Response(nf ? nf.value : 'No encontrado', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': NO_IA } });
     }
     const h = new Headers({ 'content-type': (r.metadata && r.metadata.ct) || 'application/octet-stream',
-      'cache-control': 'public, max-age=0, must-revalidate', 'accept-ranges': 'bytes' });
+      'cache-control': 'public, max-age=0, must-revalidate', 'accept-ranges': 'bytes', 'x-robots-tag': NO_IA });
     const buf = r.value, total = buf.byteLength, rg = req.headers.get('range');
     const m = rg && /^bytes=(\d*)-(\d*)$/.exec(rg);
     if (m) {

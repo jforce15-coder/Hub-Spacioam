@@ -20,6 +20,13 @@ ok(R('CLAUDIO_FORMA_JUAN_')==='FORMA DE RESPONDER A JUAN: '+forma,'1 · la forma
 ok(!/dos a cinco frases|sin títulos/.test(R('CLAUDIO_CHAT_REGLAS_.join(" ")')),'1 · las reglas del hilo no contradicen la forma única (largo y encabezado)');
 ok(!/máximo 3 preguntas/.test(lee('CLAUDE.md')),'1 · CLAUDE.md no trae otra regla de cuándo preguntar');
 
+/* Decisión 212 (docs/decisiones/212-un-solo-chat-de-desarrollo.md): Juan no une a mano ni habla con cada sesión */
+const juanUne=fs.readdirSync(path.join(raiz,'apps-script')).filter(f=>/\.js$/.test(f)&&/No unas: Juan une|'Juan une \(|Nunca unas el PR tú/.test(lee('apps-script/'+f)));
+ok(!juanUne.length,'1 · ningún encargo deja el PR para que Juan lo una'+(juanUne.length?' ('+juanUne.join(', ')+': usa AG_UNE_CLAUDIO_)':''));
+const paso5=(/^5\. PR con la plantilla\. Une tú[^]*?(?=^6\. )/m.exec(C)||[''])[0];
+ok(/sección 3, paso 5/.test(R('AG_UNE_CLAUDIO_'))&&['Decisión 014','datos','dinero o pagos','llaves','permisos o roles','a terceros','no unas','nunca de'].every(t=>paso5.includes(t)),'1 · el encargo apunta a la regla de unir de CLAUDIO.md, con todo lo que espera el sí de Juan');
+ok(C.includes('Claudio - Equipo de desarrollo'),'1 · CLAUDIO.md dice cuál es el único chat de desarrollo con Juan');
+
 /* 2 · el relevo, con una hoja de mentira */
 let mem={},cache={},hoja=[],T=Date.now();
 ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k in mem?mem[k]:null,setProperty:(k,v)=>{mem[k]=String(v)},deleteProperty:k=>{delete mem[k]}})};

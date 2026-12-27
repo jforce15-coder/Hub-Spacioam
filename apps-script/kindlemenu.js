@@ -9,8 +9,6 @@
    Este archivo NO lee nada: recibe los datos ya limpios en d (kpDibujar_ con kindlewidgets.js). NUNCA nombres de
    huéspedes ni montos (lo revisa .github/kindle-pantalla.js, sección 9). Nombres con km. */
 
-var KM_VISTAS_ = ['spacio', 'casa', 'musica', 'lectura', 'familia', 'ciudades'];
-var KM_DIAS_ = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
 /* El lienzo de una pantalla: fondo, menú con «sel» marcado (menu = d.menu, el del perfil de la llave: kindleperfil.js) y la
    lista de zonas táctiles de la pantalla. idioma = d.idioma (el de la llave): el pincel lo lleva (kiT_(p, …)). */

@@ -4,7 +4,8 @@
    1. El carácter (weeboBase_): manda el código si la fila WEEBO de la hoja es una semilla vieja o está vacía; la de Juan,
       si la escribió a mano. Trae las reglas del tino: gancho concreto, nunca risa sola, por grados, el nivel es techo.
    2. Mensajes (weeboBloque_): con el Weebo fijo en 3 y un problema, NIVEL 0.
-   3. Voz: la regla de etiquetas prohíbe [laugh] y las risas escritas y trae las cuatro de la voz nivelada (27-nov-2026); mostrar_gif es de cliente, sin respuesta, y la
+   3. Voz: la regla de etiquetas prohíbe [laugh] y las risas escritas y deja solo [warmly] y [calmly] (neutral de base, 23-dic-2026), las mismas
+      que ElevenLabs recibe; por teléfono hay una pausa antes del saludo, nunca en la app ni en la web; mostrar_gif es de cliente, sin respuesta, y la
       regla del GIF va en el bloque de voz (no en el de la familia).
    4. GIF (gif.js): GIPHY solo por uf_ y con rating g (y descarta lo que no sea g); sin llave o con error, un GIF del catálogo de temas (nunca emoji);
       solo el administrador principal; la idea se limpia.
@@ -79,8 +80,17 @@ ok(/Empiezas en el centro/.test(voz) && /de a un grado/.test(voz) && /Socio: cá
 const A = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'playbooks', 'alma.json'), 'utf8'));
 const et = JSON.stringify(A).match(/"v_etiquetas"[^}]*/)[0];
 ok(/\[laugh\]/.test(et) && /Nunca escribas risas/.test(et), 'La regla de etiquetas prohíbe [laugh] y escribir risas');
-ok(['cheerful', 'warmly', 'friendly', 'happy'].every(t => et.indexOf('[' + t + ']') >= 0) && /ninguna otra \(\[excited\]/.test(et) && !/solo \[warm\]/.test(et), 'Voz nivelada (Juan, 27-nov-2026): [cheerful], [warmly], [friendly] y [happy]; [excited] prohibida');
 const v = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8');
+const permitidas = (et.split('ninguna otra')[0].match(/\[[a-z ]+\]/g) || []).map(x => x.slice(1, -1)).sort().join();
+ok(/Neutral, serena y pareja/.test(et) && permitidas === 'calmly,warmly' && /ninguna otra \(\[happy\], \[excited\]/.test(et), 'Voz neutral de base (Juan, 23-dic-2026): solo [warmly] y [calmly]; [happy] y [excited] prohibidas');
+const trozo = (ini, fin) => { const i = v.indexOf(ini); return v.slice(i, v.indexOf(fin, i) + fin.length); };
+const T = vm.runInNewContext(trozo('var VOZ_ETIQUETAS_ = [', '}];') + trozo('var VOZ_PAUSA_SALUDO_', ';') + trozo('var VOZ_SALUDO_TEL_', ';') + trozo('function vozSaludoTelefono_', '\n}') + ';({ e: VOZ_ETIQUETAS_, s: vozSaludoTelefono_ })');
+ok(T.e.map(x => x.tag).sort().join() === permitidas && T.e.every(x => x.description.length <= 200) && /tts: \{ suggested_audio_tags: VOZ_ETIQUETAS_ \}/.test(v) && /pc\.texto \+ JSON\.stringify\(VOZ_ETIQUETAS_\)/.test(v) && /'FAMILIA_SYNC', forzar, VOZ_ETIQUETAS_\)/.test(fs.readFileSync(path.join(DIR, 'familia.js'), 'utf8')), 'Lo que sugiere ElevenLabs dice lo mismo que el prompt y viaja con él');
+/* La pausa antes del saludo por teléfono (Juan, 23-dic-2026): con nombre, sin identificar y sin duplicarse; la app y la web, no. */
+const saluda = o => T.s(o).conversation_config_override.agent.first_message;
+ok(saluda({ conversation_config_override: { agent: { first_message: '¡Hola, Ana!' } } }) === '[pause] ¡Hola, Ana!' && /^\[pause\] ¡Hola! Te saluda Alma/.test(saluda({})), 'Por teléfono Alma respira antes del saludo, también con quien no conoce');
+{ const o = T.s({ dynamic_variables: { quien_llama: 'x' } }); T.s(o); ok(o.conversation_config_override.agent.first_message.split('[pause]').length === 2 && o.dynamic_variables.quien_llama === 'x', 'La pausa va una sola vez y no toca la ficha'); }
+ok(/out = vozSaludoTelefono_\(vozInicio_\(body\)\)/.test(v) && /saliente: true \}\);[^\n]*\n  ini = vozSaludoTelefono_\(ini\);/.test(v) && (v.match(/vozSaludoTelefono_\(/g) || []).length === 3, 'La pausa va en la llamada que entra y en la que sale; nunca en la app ni en la web');
 const def = v.slice(v.indexOf('function vozMostrarGif_'), v.indexOf('function vozMostrarGif_') + 1500);
 ok(/type: 'client', name: 'mostrar_gif', expects_response: false/.test(def) && /vozMostrarGif_\(\)/.test(v.replace(def, '')), 'mostrar_gif: herramienta de cliente, sin respuesta, en la lista de la voz');
 

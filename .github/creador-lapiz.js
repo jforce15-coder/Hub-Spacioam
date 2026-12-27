@@ -77,6 +77,26 @@ const casi = []; for (let i = 0; i < 14; i++) casi.push(L.normPanel({ seg: 8, no
 ok(L.tope(casi).total === 120, 'El contador llega justo a 2:00');
 ok(L.TOPE_S === 120 && L.TOMA_MIN === 3 && L.TOMA_MAX === 8 && L.mmss(42) === '0:42' && L.mmss(120) === '2:00', 'Tope 2:00, tomas de 3 a 8 s, y el contador en m:ss');
 
+// 4b) Video de artista (specs/2026-12-17-videos-artista, T1): los paneles suman el largo de la canción; redes hasta 2:00,
+//     musical hasta 4:00 con escenas de 3 a 15 s; cada panel marca TÚ o AVATAR y su mundo con IA.
+const redes45 = { video: { formato: 'redes', cancion: { nombre: 'Luna', seg: 45 } } };
+const lr = L.limites(redes45), lm = L.limites({ video: { formato: 'musical', cancion: { seg: 210 } } });
+ok(lr.tope === 45 && lr.tomaMax === 8 && lm.tope === 210 && lm.tomaMax === 15 && L.limites({}).tope === 120 && L.limites({ video: { formato: 'redes', cancion: { seg: 300 } } }).tope === 120 && L.limites({ video: { formato: 'musical', cancion: { seg: 900 } } }).tope === 240,
+  'Video de artista: redes dura lo que la canción hasta 2:00; musical, la canción completa hasta 4:00 con escenas de hasta 15 s; sin video, 2:00');
+const v8 = []; for (let i = 0; i < 10; i++) v8.push(L.normPanel({ seg: 8, nota: 'x' }, i));
+const tv = L.tope(v8, [], lr);
+ok(tv.total === 45 && tv.avisos.some(a => /0:45/.test(a)) && L.tope(v8).total === 80, 'Los paneles se recortan al largo de la canción (0:45) y lo avisan; sin límites, el tope de siempre');
+const mus = []; for (let i = 0; i < 16; i++) mus.push(L.normPanel({ seg: 15, nota: 'x' }, i));
+ok(L.tope(mus, [], lm).total === 210 && L.tope(mus, [], lm).paneles.every(p => p.seg <= 15), 'Un Video musical de 3:30 llega a 3:30 con 16 paneles de hasta 15 s');
+ok(/una toma dura de 3 a 15 s/.test(L.validarEscena({ video: { formato: 'musical', cancion: { seg: 200 } }, paneles: [{ seg: 20, nota: 'x' }] }).errores.join(' ')) && L.validarEscena({ video: { formato: 'musical', cancion: { seg: 200 } }, paneles: [{ seg: 12, nota: 'x' }] }).ok,
+  'En el Video musical una escena de 12 s vale y una de 20 s se rechaza diciendo «de 3 a 15 s»');
+ok(/usa uno de: tu, avatar/.test(L.validarEscena({ paneles: [{ seg: 5, nota: 'x', quien: 'doble' }] }).errores.join(' ')), '«quien» fuera de la lista se rechaza: usa tu o avatar');
+const ev = L.normalizar(Object.assign({ paneles: [{ seg: 5, nota: 'Canta en la luna.', quien: 'tu', mundo: 'desierto de arena dorada, luna enorme' }, { seg: 5, nota: 'Vuela.', quien: 'avatar' }] }, redes45));
+const tt = L.tarjeta(ev.paneles[0], ev, { seq: 1 }), ta = L.tarjeta(ev.paneles[1], ev, { seq: 1 });
+ok(ev.video.formato === 'redes' && ev.video.cancion.seg === 45 && L.normalizar({}).video === null, 'La escena guarda su video (formato y canción); una escena normal no lleva video');
+ok(/data-quien="tu"/.test(tt) && />TÚ</.test(tt) && /Mundo: desierto de arena dorada/.test(tt) && /data-quien="avatar"/.test(ta) && />AVATAR</.test(ta) && !/data-quien/.test(t1), 'La tarjeta marca TÚ o AVATAR y escribe la línea del mundo; una escena normal no lleva marca');
+ok(L.tarjeta(ev.paneles[0], ev, { seq: 1 }) === tt && !/<script/.test(L.tarjeta(L.normPanel({ seg: 5, nota: 'x', quien: 'tu', mundo: '<script>x</script>' }, 0), ev, {})), 'El mismo panel da la misma tarjeta y el mundo se escapa');
+
 // 5) Cambios por voz: primero el storyboard
 const cb = L.aplicarCambios(e, { personajes: [{ id: 'papa', accesorios: ['lentes_aviador'] }] });
 ok(cb.paneles.join(',') === '2' && cb.personajes.join(',') === 'papa' && cb.escena.personajes[0].accesorios.indexOf('lentes_aviador') >= 0, '«Con lentes de aviador» cambia la hoja y redibuja los paneles donde sale');
@@ -87,7 +107,7 @@ ok(cb2.escena.paneles.length === 2 && cb2.escena.paneles[1].fuente.tipo === 'pro
 // 6) Nadie más dibuja, las listas son las mismas, la llamada a Claude va por la escalera
 const pag = fs.readFileSync(path.join(RAIZ, 'alma/creador.html'), 'utf8');
 const gas = fs.readFileSync(path.join(RAIZ, 'apps-script/creador.js'), 'utf8');
-ok(!/<path\b|<ellipse\b|<polyline\b/.test(pag.replace(/<svg class="ic"[\s\S]*?<\/svg>/g, '')) && !/<svg|<path/.test(gas), 'Solo js/creador-lapiz.js dibuja: ni la página ni el Apps Script escriben trazos');
+ok(!/<path\b|<ellipse\b|<polyline\b/.test(pag.replace(/<svg class="ic"[\s\S]*?<\/svg>/g, '').replace(/<a class="[^"]*\bsa-inicio"[\s\S]*?<\/a>/, '')) && !/<svg|<path/.test(gas), 'Solo js/creador-lapiz.js dibuja: ni la página ni el Apps Script escriben trazos');
 ok(/js\/creador-lapiz\.js/.test(pag) && /var L = window\.CreadorLapiz;/.test(pag) && ['tarjeta', 'hoja', 'giroGrande', 'aplicarCambios', 'tope', 'validarEscena'].every(f => pag.includes('L.' + f + '(')), 'La página dibuja con CreadorLapiz (tarjeta, hoja, aplicarCambios y tope)');
 ok(/js\/sa-microfono\.js/.test(pag) && /SAMicrofono\.oir/.test(pag), 'El micrófono de Describir va por SAMicrofono');
 ok(/data-una-pantalla/.test(pag) || /name="viewport"/.test(pag), 'La página tiene su etiqueta viewport');
@@ -98,6 +118,13 @@ const ctx = { PropertiesService: { getScriptProperties: () => ({ getProperty: ()
 vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(RAIZ, 'apps-script/storyboardestilo.js'), 'utf8'), ctx); vm.runInContext(gas, ctx);
 const LS = vm.runInContext('CREADOR_LISTAS_', ctx);
 ok(JSON.stringify(LS) === JSON.stringify(L.ESQUEMA), 'Las listas del prompt (CREADOR_LISTAS_) son las del lápiz (ESQUEMA)');
+ok(JSON.stringify(vm.runInContext('CREADOR_VIDEO_TOPE_', ctx)) === JSON.stringify(L.VIDEO_TOPE) && vm.runInContext('CREADOR_VIDEO_TOMA_.musical', ctx) === L.limites({ video: { formato: 'musical' } }).tomaMax,
+  'Los topes del Video de artista del prompt son los del lápiz (VIDEO_TOPE y la toma del musical)');
+const vctx = vm.runInContext('creadorVideoContexto_(creadorVideo_({ formato: "redes", cancion: { nombre: "Luna", seg: 45 } }))', ctx);
+ok(/EXACTAMENTE 45 s/.test(vctx) && /quien/.test(vctx) && /mundo/.test(vctx) && /coro/.test(vctx) && vm.runInContext('creadorVideo_(null)', ctx) === null && vm.runInContext('creadorVideo_({ formato: "x", cancion: { seg: 999 } }).cancion.seg', ctx) === 120,
+  'El Video de artista le pide a Claude la plantilla «video de canción» (los paneles suman el largo, quien y mundo); lo raro se acota');
+ok(/\?modo=artista/.test(fs.readFileSync(path.join(RAIZ, 'js/jam-oficio.js'), 'utf8')) && /data-jo': 'video'/.test(fs.readFileSync(path.join(RAIZ, 'js/jam-oficio.js'), 'utf8')) && /ARTISTA = \/\[\?&\]modo=artista/.test(pag) && /L\.limites\(/.test(pag),
+  '«Crea tu video» del perfil de Música abre el Modo creador en modo artista y la página cuenta con los límites del video');
 const pr = vm.runInContext('creadorPrompt_()', ctx);
 ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => pr[k]) && /exagerad/.test(JSON.stringify(pr)) && /línea de acción/.test(JSON.stringify(pr)) && /80 y 90/.test(JSON.stringify(pr)),
   'El prompt va en JSON (rol, tarea, contexto, pasos, restricciones, formato_de_respuesta) y pide poses exageradas, línea de acción y encuadres de los 80 y 90');

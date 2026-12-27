@@ -15,7 +15,7 @@
      estado, su hora y si ya la revisaste (el título, el proyecto y la línea son texto libre: rayas); de un mapa, sus números
      y, solo si es el publicado en el repo (alma/mapas.json, público), su título, su esfera y su resumen.
    API: SACopia.titulo(fuente, t) · SACopia.pend(r) · SACopia.noti(r) · SACopia.areas(r) · SACopia.vida(v) ·
-        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) · SACopia.progreso(r) ·
+        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) · SACopia.progreso(r) · SACopia.proyectos(r) ·
         SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
 (function (w) {
   "use strict";
@@ -160,17 +160,35 @@
      el nombre, la frase, el motivo y lo que se puede hacer son texto libre: rayas y sin botón hasta que llegue lo fresco. */
   var PG_GRUPOS = { trabajando: 1, cola: 1, decision: 1, frenada: 1, lista: 1 };
   var PG_ROLES = { coordinador: 1, buscador: 1, revisor: 1, navegador: 1 };
+  /* Para quién es el banner de Los 4: la zona, la ciudad y un número por tema de una lista fija; nada escrito por la persona. */
+  var BA_TEMAS = ["deporte", "mar", "cafe", "cocina", "musica", "familia", "arte", "casa", "negocio", "viaje"];
+  function paraQuien(b) {
+    if (!b || typeof b !== "object") return null;
+    var t = {}; BA_TEMAS.forEach(function (k) { var n = num((b.temas || {})[k]); if (n) t[k] = n; });
+    return { zona: /^[A-Za-z_]+\/[A-Za-z_\/+-]+$/.test(b.zona || "") ? String(b.zona).slice(0, 40) : "", ciudad: txt(b.ciudad).slice(0, 40), temas: t };
+  }
   function progreso(r) {
     if (!r || !r.ok || !Array.isArray(r.pedidos)) return null;
     var et = [].concat(r.etapas || []).slice(0, 20).filter(function (e) { return e && clave(e.k); }).map(function (e) { return { k: e.k, t: txt(e.t).slice(0, 40), rol: PG_ROLES[e.rol] ? e.rol : "coordinador", n: num(e.n) }; });
     var tEt = {}; et.forEach(function (e) { tEt[e.k] = e; });
-    return { ok: true, copia: true, lugares: num(r.lugares), usados: num(r.usados), etapas: et, linea: [].concat(r.linea || []).slice(0, 7).filter(function (k) { return tEt[k]; }),
+    return { ok: true, copia: true, banner: paraQuien(r.banner), lugares: num(r.lugares), usados: num(r.usados), etapas: et, linea: [].concat(r.linea || []).slice(0, 7).filter(function (k) { return tEt[k]; }),
       grupos: [].concat(r.grupos || []).filter(function (g) { return PG_GRUPOS[g]; }),
       pedidos: r.pedidos.slice(0, 80).map(function (x) {
         x = x || {}; var e = x.etapa || {}, f = tEt[e.k] || { k: "", t: "", rol: "coordinador" };
         return { id: "", nombre: null, grupo: PG_GRUPOS[x.grupo] ? x.grupo : "trabajando", lugar: num(x.lugar), turno: num(x.turno), log: [], copia: true,
           etapa: { k: f.k, t: f.t, rol: PG_ROLES[e.rol] ? e.rol : f.rol, quien: "", n: num(e.n), tono: clave(e.tono), frase: null, hecho: !!e.hecho } };
       }) };
+  }
+  /* El registro de proyectos (alma/proyectos.html): los números de arriba y, de cada tarjeta, su tipo, quién espera y hace
+     cuántos días. El nombre, el contexto y las preguntas son texto libre: rayas y sin botón hasta lo fresco. */
+  var PY_TIPOS = { decidir: 1, revisar: 1, desbloquear: 1, probar: 1, informativo: 1, "en marcha": 1 };
+  var PY_CUENTAS = ["decidir", "probar", "desbloquear", "revisar", "informativo", "cerrados_semana", "te_esperan", "en_marcha"];
+  function proyectos(r) {
+    if (!r || !r.ok || !Array.isArray(r.tarjetas)) return null;
+    var c = {}; PY_CUENTAS.forEach(function (k) { c[k] = num((r.cuentas || {})[k]); });
+    return { ok: true, copia: true, cuentas: c, tarjetas: r.tarjetas.filter(function (p) { return p && PY_TIPOS[p.tipo]; }).slice(0, 40).map(function (p) {
+      return { tipo: p.tipo, dias: num(p.dias), nombre: null, copia: true };
+    }) };
   }
   /* La única puerta para escribir y leer una copia en el teléfono. */
   var DIA = 864e5;
@@ -184,6 +202,6 @@
     if (!/^sa_foto:/.test(String(k || ""))) return null;
     try { var f = JSON.parse(w.localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < DIA && f.datos ? f : null; } catch (e) { return null; }
   }
-  var LISTA = { progreso: progreso, pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
-  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, progreso: progreso, guardar: guardar, leer: leer };
+  var LISTA = { proyectos: proyectos, progreso: progreso, pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
+  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, progreso: progreso, proyectos: proyectos, guardar: guardar, leer: leer };
 })(window);

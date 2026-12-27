@@ -13,6 +13,10 @@
       del Hub, el formulario de Grow con el de Grow).
    6. Cada función que manda un WhatsApp o un correo llama a acortarEnTexto_ (o está en la lista de excepciones, con su
       porqué), y hosp_ lo hace con todo mensaje a un huésped.
+   7. Enlace corto privado (Decisión 179 (docs/decisiones/179-enlace-corto-privado.md)): uno del Hub con datos de contacto (?conv=wa:<teléfono>, ig:, fb:, op:<correo>, un
+      teléfono o un correo) da «privado» sin enlace a quien no tiene sesión, a una sesión de alguien que no es administrador
+      y a un administrador que no puede ver esa conversación; con la sesión que sí puede, el enlace y su clic. Una reserva
+      (UUID o HM…), Drive y Docs siguen públicos. 404.html manda la sesión y, si es privado, lleva a entrar al Hub y vuelve.
    node .github/enlaces.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -85,6 +89,12 @@ function caja(o) {
     Session: { getEffectiveUser: () => ({ getEmail: () => 'hola@ejemplo.com' }) },
     GmailApp: { getAliases: () => [], sendEmail: (para, asunto, texto) => correos.push({ para, asunto, texto }) },
     hojaCrear_: () => ({ appendRow() {} }),
+    /* Sesiones y administradores de mentira (Decisión 179): «ses-juan» es el principal, «ses-ana» una administradora que no
+       puede ver wa:50211112222, «ses-cliente» una cuenta sin acceso al Hub; cualquier otra no vale. */
+    sesionLogin_: t => ({ 'ses-juan': { email: 'juan@ejemplo.com' }, 'ses-ana': { email: 'ana@ejemplo.com' }, 'ses-cliente': { email: 'cliente@ejemplo.com' } })[t] || null,
+    vozWebAdmin_: () => null,
+    adminsOp_: () => [{ email: 'juan@ejemplo.com', principal: true, tels: [] }, { email: 'ana@ejemplo.com', principal: false, tels: [] }],
+    privadoPuedeVer_: (a, conv) => a.principal || conv !== 'wa:50211112222',
     /* Grow de mentira (la puerta de la secretaria, op «acortar»): el mismo enlace da el mismo código; caído si o.growCaido. */
     growApi_: (op, d) => { grow.push({ op, d }); if (o.growCaido) return { ok: false, error: 'Grow no respondió: timeout' };
       if (op !== 'acortar' || !/^https:\/\/(grow\.spacioam\.com|drive\.google\.com|docs\.google\.com)[\/?#]/.test(d.url)) return { ok: false, error: 'Ese enlace no se puede acortar' };
@@ -191,6 +201,30 @@ function caja(o) {
   const con = sin.ctx.enlaceAcortarApi_({ email: 'equipo@ejemplo.com' }, PDF);
   ok(con.ok && CORTO.test(con.corto) && CODIGO.test(con.codigo) && sin.filas()[1][4] === 'equipo@ejemplo.com', '«acortar» con sesión da el corto y guarda quién');
   ok(/acortar.*enlaceAcortarApi_\(ses/.test(COD), 'hubApi_ tiene la acción «acortar» (con la sesión)'); }
+
+/* ── 7 ── Enlace corto privado (Decisión 179) */
+{ const WA = 'https://hub.spacioam.com/?conv=wa%3A50211112222', OP = 'https://hub.spacioam.com/?conv=op%3Ajuan%40ejemplo.com&esfera=Finanzas';
+  const c = caja({ filas: [CAB, ['wa222', WA, 'hub', '', '', 0, ''], ['pp222', OP, 'hub', '', '', 0, ''], ['hm222', 'https://hub.spacioam.com/?conv=HMABCD12345', 'hub', '', '', 0, ''], ['uu222', HUB, 'hub', '', '', 0, '']] });
+  const sinSes = c.post({ action: 'enlace', codigo: 'wa222' });
+  ok(sinSes.ok === false && sinSes.privado === true && !sinSes.data && !/5021111/.test(JSON.stringify(sinSes)) && c.filas()[1][5] === 0, 'un enlace con el teléfono de un WhatsApp, sin sesión: «privado», sin enlace ni teléfono, y sin clic');
+  ok(c.get({ enlace: 'wa222' }).privado === true, '…también por doGet (?enlace=), que nunca lleva sesión');
+  const mala = c.post({ action: 'enlace', codigo: 'wa222', session: 'vencida' });
+  ok(mala.privado === true && !mala.data && mala.permiso === undefined, 'con una sesión vencida: «privado» (404.html lleva a entrar)');
+  const cli = c.post({ action: 'enlace', codigo: 'wa222', session: 'ses-cliente' });
+  ok(cli.privado === true && cli.permiso === false && !cli.data, 'con la sesión de alguien que no es administrador del Hub: «privado», sin permiso, sin enlace');
+  const ana = c.post({ action: 'enlace', codigo: 'wa222', session: 'ses-ana' });
+  ok(ana.privado === true && ana.permiso === false && !ana.data, 'una administradora que no puede ver esa conversación: sin enlace');
+  const juan = c.post({ action: 'enlace', codigo: 'wa222', session: 'ses-juan' });
+  ok(juan.ok && juan.data.url === WA && c.filas()[1][5] === 1, 'el principal, con su sesión: el enlace y su clic');
+  ok(c.post({ action: "enlace", codigo: "pp222" }).privado === true && c.post({ action: 'enlace', codigo: 'pp222', session: 'ses-ana' }).data.url === OP, 'el Chat con Alma de un correo (op:<correo>): privado sin sesión; con una que puede verlo, abre');
+  ok(c.post({ action: 'enlace', codigo: 'hm222' }).data.url === 'https://hub.spacioam.com/?conv=HMABCD12345' && c.post({ action: 'enlace', codigo: 'uu222' }).data.url === HUB, 'una reserva (código HM… o UUID) sigue abriendo sin sesión, como siempre');
+  const D = c.ctx.enlaceConContacto_;
+  const si = [WA, 'https://hub.spacioam.com/?conv=ig:1789', 'https://hub.spacioam.com/?conv=fb%3A42', OP, 'https://hub.spacioam.com/alma/x.html?tel=%2B502%205555-1234', 'https://hub.spacioam.com/?a=1&quien=ana%40correo.com', 'https://hub.spacioam.com/?conv=tel:50255551234', 'https://hub.spacioam.com/?conv=whatsapp%3A123', 'https://hub.spacioam.com/?conv=wa%253A50255551234', 'https://hub.spacioam.com/?CONV=sms:1'];
+  const no2 = [HUB, 'https://hub.spacioam.com/?conv=HMABCD12345', 'https://hub.spacioam.com/alma/pagina.html?id=pg12ab34', PDF, 'https://drive.google.com/file/d/1Ab/view?x=50255551234', 'https://hub.spacioam.com/alma/uso.html', 'https://hub.spacioam.com/kindle/?ver=2026-12-23', 'https://hub.spacioam.com/alma/prueba.html?id=pv:1798052568073abc', 'https://hub.spacioam.com/?conv=inq%3A' + HUB.split('conv=')[1]];
+  ok(si.every(D) && !no2.some(D), 'enlaceConContacto_: 10 con contacto sí (wa, ig, fb, op, teléfono, correo, tel, un canal nuevo, doble codificación, CONV en mayúsculas) y 9 sin contacto no (reserva, UUID, página, Drive aunque tenga números, fecha, id con letras)');
+  const P = fs.readFileSync(path.join(DIR, '..', '404.html'), 'utf8');
+  ok(/removeItem\("sa_auth"\)/.test(P) && /session: sesion\(\)/.test(P) && /sa_auth/.test(P) && /j\.privado/.test(P) && /\?return=/.test(P), '404.html manda la sesión (sa_auth) y, si el enlace es privado, lleva a entrar al Hub con ?return= y vuelve');
+  ok(/enlacePublico_\(body\.codigo, body\.session\)/.test(COD), 'doPost le pasa la sesión a «enlace»'); }
 
 /* ── 4 ── */
 { const c = caja(), T = c.ctx.acortarEnTexto_;

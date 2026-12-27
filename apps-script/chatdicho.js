@@ -18,6 +18,7 @@
      - «Claude me pidió (de tu parte): «…»» + respuesta (filas viejas): queda solo la respuesta;
      - bloques <thinking>…</thinking> (o abiertos hasta el final; RAZONAMIENTO_BLOQUE_RX_, salidahuesped.js) y las notas
        «[Hecho con herramienta en ese turno: …]» (agSinNotaImitada_, agente.js): fuera.
+     - la marca <datos_web> del Buscador en paralelo (bparSinMarca_, buscarparalelo.js): se ve la respuesta, sin la marca.
      Lo demás sale igual, sin tocar ni un carácter.
    · chatDicho_(m) → copia del mensaje con su texto, el texto de su superficie (m.ui) y sus acciones ya para la pantalla
      (las acciones con «interno» no se ven). El original no se toca. */
@@ -35,6 +36,7 @@ function chatDichoTexto_(texto, de, canal) {
   }
   if (/<(?:thinking|analysis|reasoning|scratchpad)>/i.test(t)) t = razonamientoSinBloques_(t);
   if (/\[(?:Hecho con herramienta en ese turno|No se pudo en ese turno):/.test(t)) t = agSinNotaImitada_(t);
+  if (/<datos_web>/.test(t)) t = bparSinMarca_(t);
   return t === orig ? orig : (t || 'Listo.');
 }
 function chatDicho_(m) {

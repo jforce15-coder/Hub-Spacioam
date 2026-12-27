@@ -23,6 +23,10 @@ function guardiaResultadoOk_(tr) {
   return !!j && j.ok !== false;
 }
 
+/* Se oyó cortado o con otra voz (vozid.js): Alma ya dijo que no se hizo, así que está contestado y al colgar no se vuelve a pedir.
+   Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md) */
+function guardiaFrenado_(tr) { return !!tr && !!GUARDIA_HERR_[String(tr.tool_name || '')] && /"voz_id"\s*:\s*"(cortada|otra)"/.test(typeof tr.result_value === 'string' ? tr.result_value : JSON.stringify(tr.result_value || '')); }
+
 /* ═══ Parte 2 (Juan, 19-nov-2026, pc1795124809470): el respaldo es por TEMA, no por llamada ═══════════════════════════════
    20:29 UTC: Juan dijo «ese problema [de Grow] necesito que se lo pases a Claudio»; la voz contestó «Listo, se lo paso a
    Claudio» sin llamar a la secretaria. Después pidió otra cosa (un candado) y ESA sí salió por la secretaria. La parte 1
@@ -143,10 +147,10 @@ function guardiaPedidosOk_(tr) {
   tr.forEach(function (m, i) {
     ((m && m.tool_calls) || []).forEach(function (c) { if (c) llamadas.push({ i: i, id: String(c.request_id || ''), n: String(c.tool_name || ''), a: guardiaArgs_(c.params_as_json || (c.params ? JSON.stringify(c.params) : '')) }); });
     ((m && m.tool_results) || []).forEach(function (r) {
-      if (!guardiaResultadoOk_(r)) return;
+      var fr = guardiaFrenado_(r); if (!fr && !guardiaResultadoOk_(r)) return;
       var id = String(r.request_id || ''), c = null;
       for (var k = llamadas.length - 1; k >= 0; k--) { var l = llamadas[k]; if ((id && l.id === id) || (!id && l.n === String(r.tool_name || ''))) { c = l; break; } }
-      out.push({ i: i, args: c ? c.a : '' });
+      out.push({ i: i, args: c ? c.a : '', fr: fr, j: c ? c.i : i });
     });
   });
   return out;
@@ -163,8 +167,9 @@ function guardiaMismoTema_(juan, args) {
    { dichos: [{ seg, dicho }], palabras: 'lo que dijo Juan sin respaldo, tal cual' } o null. */
 function guardiaSinPedir_(transcript) {
   var tr = transcript || [], okEn = [], paseEn = [], dichos = [], turnos = {};
-  tr.forEach(function (m, i) { okEn[i] = ((m && m.tool_results) || []).some(guardiaResultadoOk_); paseEn[i] = guardiaPaseOk_(m); });
+  tr.forEach(function (m, i) { okEn[i] = ((m && m.tool_results) || []).some(function (r) { return guardiaResultadoOk_(r) || guardiaFrenado_(r); }); paseEn[i] = guardiaPaseOk_(m); });
   var pedidos = guardiaPedidosOk_(tr), guia = -1;
+  pedidos.forEach(function (p) { if (p.fr) okEn[p.j] = true; });   // frenado: cuenta donde se pidió, aunque Juan hable antes de que vuelva
   for (var gi = 0; gi < tr.length; gi++) if (guardiaEsGuia_(tr[gi])) { guia = gi; break; }   // desde aquí va una Guía de camino
   var esJuan = guardiaEsJuan_, respaldados = [];   // «...» (sin letras) no es un turno de Juan
   var esDicho = function (m) { var t = m && m.role === 'agent' ? String(m.message || '').trim() : ''; return !!t && (GUARDIA_DICHO_RE_.test(t) || GUARDIA_VIVO_VOZ_RE_.test(t)); };   // también prometer escuchar en vivo (#1941)
@@ -179,7 +184,7 @@ function guardiaSinPedir_(transcript) {
     for (var j = usuario + 1; j < fin; j++) if (okEn[j]) return respalda();   // a) la secretaria volvió en su tramo
     for (var q = usuario + 1; q < fin; q++) if (paseEn[q]) return respalda();   // g) pasó con Claudio/Maricarmen en su tramo: lo cumple la app
     if (guardiaRepite_(tr, i, respaldados)) return respalda();         // c) repite un compromiso ya respaldado
-    if (guardiaYaPedido_(tr[usuario].message, pedidos, usuario)) return respalda();   // d) ya se pidió antes en la llamada
+    if (guardiaYaPedido_(tr[usuario].message, pedidos.filter(function (p) { return !p.fr; }), usuario)) return respalda();   // d) ya se pidió antes en la llamada
     /* Los turnos de Juan que se prometieron: hacia atrás hasta lo que ya salió o hasta el compromiso anterior. */
     var mios = [], piden = 0, trasOk = false;
     for (var k = usuario; k >= 0; k--) {

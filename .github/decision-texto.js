@@ -44,6 +44,7 @@ function caja(clasificaSi) {
     ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => ({ timeBased: () => ({ after: () => ({ create() {} }) }) }) },
     CFG: { HUB_URL: 'https://hub.prueba', MODELO_CLASIFICADOR: 'clasificador', MODELO_REDACTOR: 'redactor', WHATSAPP_JUAN: JUAN, WHATSAPP_NOCTURNO: JUAN },
     USO_REF_: '',
+    celdaTexto_: v => /^[=+\-@]/.test(String(v)) ? "'" + v : v,
     s_: v => (v === null || v === undefined || typeof v === 'object') ? '' : String(v),
     fin8_: x => String(x || '').replace(/\D/g, '').slice(-8),
     normTel_: x => String(x || '').replace(/\D/g, ''),

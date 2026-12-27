@@ -67,6 +67,16 @@ function cuatroNecesitoTexto_(t) {
 }
 var CUATRO_COLA_MAX_ = 5, CUATRO_PEDIDOS_MAX_ = 6;
 var CUATRO_OBJ_MAX_ = 280, CUATRO_NOTA_MAX_ = 500, CUATRO_PASO_MAX_ = 120, CUATRO_MSJ_MAX_ = 1500;
+/* Sitios con riesgo de salida (Mejora de navegación, 20-dic-2026: airbnb.com juntó el 100 % de los errores del día por
+   «la app salió de la pantalla»): los dominios con historial de sacar a la app de la pantalla. Un «abrir» hacia uno de
+   ellos (o un subdominio) lleva la nota interna «sitio_riesgo_salida» (sesEncolar_, sesiones.js): la app le da 60 s de
+   tope y pide tiempo a iOS mientras corre. Juan no nota nada. Se agrega un dominio cuando el reporte de navegación lo
+   muestra en errores_por_sitio con «salió de la pantalla». */
+var CUATRO_SITIOS_SALIDA_ = ['airbnb.com'];
+function cuatroRiesgoSalida_(url) {
+  var m = String(url || '').match(/^https?:\/\/(?:[^\/?#@]*@)?([^\/?#:@]+)/i), h = m ? m[1].toLowerCase().replace(/\.$/, '') : '';
+  return !!h && CUATRO_SITIOS_SALIDA_.some(function (d) { return h === d || h.slice(-(d.length + 1)) === '.' + d; });
+}
 var CUATRO_SIN_AVANCE_MIN_ = 10, CUATRO_NEGADOS_MAX_ = 3, CUATRO_PASO_USD_MAX_ = 50;
 var CUATRO_PROP_ = 'CUATRO_ESTADO', CUATRO_SECO_PROP_ = 'CUATRO_SECO', CUATRO_HORA_LOCA_PROP_ = 'HORA_LOCA', CUATRO_PROP_LETRAS_ = 8800;
 var CUATRO_INF_HOJA_ = 'ALMA_CUATRO_INFORMES';
@@ -586,7 +596,7 @@ function cuatroPedir_(e, ahora, objetivo, origen, opc) {
   if (!cuatroEncendido_(e, ahora)) return { ok: false, error: 'Los 4 Fantásticos están apagados: enciéndelos primero.' };
   var o = cuatroObjetivo_(objetivo); if (!o.ok) return o;
   e.n = (Number(e.n) || 0) + 1;
-  var p = { id: 'c4p' + ahora.toString(36) + '-' + e.n, objetivo: o.texto, creado: ahora, origen: cuatroCorta_(origen, 30), estado: 'en_curso', gasto: 0, ahorro: 0 };
+  var p = { id: 'c4p' + ahora.toString(36) + '-' + e.n, objetivo: o.texto, creado: ahora, origen: cuatroCorta_(origen, 30), estado: 'en_curso', gasto: 0, ahorro: 0, privado: 1 };   // nace privado; solo cuatroLanzarPedido_ lo pone en 0. Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)
   if (Number(opc.tope_usd) > 0) p.tope = cuatroUsd_(Math.min(Number(opc.tope_usd), CUATRO_LIMITES_.tope_tarea_usd[1]));
   if (Array.isArray(opc.roles)) p.roles = opc.roles.filter(function (r) { return r !== 'coordinador' && !!cuatroRol_(r); });
   if (opc.prueba) p.prueba = 1;
@@ -628,7 +638,7 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
     var t = cuatroTerminar_(e, ahora, rol, { tipo: 'tope', motivo: porDia ? 'Llegó al tope del día (US$' + topes.tope_dia_usd + ').' : 'Llegó al tope de la tarea (US$' + topeT + ').', pendiente: a.nota || a.objetivo, forzar: true });
     return { ok: false, seguir: false, tope: porDia ? 'dia' : 'tarea', motivo: t.informe.motivo, informes: [t.informe] };
   }
-  var f = cuatroFoco_([a.objetivo, ped ? ped.objetivo : ''], p.paso, p.porque);
+  var f = cuatroFoco_([a.objetivo, ped ? ped.objetivo : '', ped && ped.foco || ''], p.paso, p.porque);
   if (!f.ok) {
     a.negados = (Number(a.negados) || 0) + 1;
     if (a.negados >= CUATRO_NEGADOS_MAX_) {
@@ -640,8 +650,24 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
   a.negados = 0; a.reintento = 0; a.paso = cuatroCorta_(p.paso, CUATRO_PASO_MAX_); a.ultimo = ahora;
   /* El mismo paso otra vez (REGLA_TRABADO, cuatrobase.js): cuántas veces seguidas lo dijo. Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
   var k = cuatroRepiteClave_(a.paso); a.rep = a.rep && a.rep.k === k ? { k: k, n: (Number(a.rep.n) || 0) + 1 } : { k: k, n: 1 };
+  if (p.faltan !== undefined) a.faltan = cuatroFaltan_(p.faltan);
   a.progreso = Math.max(Number(a.progreso) || 0, Math.min(99, Math.max(0, Math.round(Number(p.progreso) || 0))));
   return { ok: true, seguir: true, queda_tarea_usd: cuatroUsd_(topeT - gastoTarea), queda_dia_usd: cuatroUsd_(topes.tope_dia_usd - e.gasto_dia) };
+}
+/* Los Pasos del pedido (la app, a la derecha del navegador): lo que el agente dice que todavía falta, en orden y corto. Nada
+   secreto ni repetido; sin lista, nada: nunca se completa aquí. */
+var CUATRO_FALTAN_ = 5, CUATRO_FALTAN_LARGO_ = 40;
+function cuatroFaltan_(l) {
+  var out = [];
+  (Array.isArray(l) ? l : []).forEach(function (x) {
+    var t = typeof x === 'string' ? cuatroCorta_(x, CUATRO_FALTAN_LARGO_) : '';
+    if (t.length >= 3 && out.length < CUATRO_FALTAN_ && out.indexOf(t) < 0 && !cuatroSecreto_(x)) out.push(t);
+  });
+  return out;
+}
+/* Cómo terminaron los últimos pedidos (id y estado): sin esto la app no distingue uno hecho de uno cortado. */
+function cuatroCerrados_(e) {
+  return (e.pedidos || []).filter(function (p) { return p.estado !== 'en_curso'; }).slice(-4).map(function (p) { return { id: p.id, estado: p.estado }; });
 }
 /* La llave corta de un paso (sin mayúsculas, acentos ni números): «Abro Safari…» dicho dos veces es el mismo paso. */
 function cuatroRepiteClave_(t) {
@@ -651,6 +677,20 @@ function cuatroRepiteClave_(t) {
 }
 /* El tope de la tarea de un pedido: el de Ajustes o, si el pedido trae uno propio más bajo (la prueba real), ese. */
 function cuatroTopeTarea_(ped, topes) { return ped && Number(ped.tope) > 0 ? Math.min(Number(ped.tope), topes.tope_tarea_usd) : topes.tope_tarea_usd; }
+/* PASOS SEGUIDOS SIN JUAN (23-dic-2026: sin la espera de cada paso, uno que da vueltas gasta más rápido). Cada parte del plan
+   (o el agente, sin parte) da como mucho CUATRO_PASOS_SEGUIDOS_ pasos sin que Juan intervenga; al pasar, a la Base con lo que
+   falta (cuatroLUsar_). Por lo que costaron las últimas
+   entregas, una tarea normal queda muy por debajo. Entregar, trabado y llegar al pago siempre se puede. Vuelve a 0
+   cuando Juan responde, corrige, navega él o toca «Seguir». Los topes en dólares siguen aparte.
+   Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md) */
+var CUATRO_PASOS_SEGUIDOS_ = 40, CUATRO_PASOS_LIBRES_ = ['entregar', 'trabado', 'llegue_al_pago'];
+function cuatroPasosDe_(e, a) { return cuatroPlanParte_(cuatroPedido_(e, a.pedido), a.parte) || a; }
+function cuatroPasosCuenta_(e, rol, nombre) {
+  if (rol === 'coordinador' || CUATRO_PASOS_LIBRES_.indexOf(nombre) >= 0) return true;
+  var x = cuatroPasosDe_(e, e.agentes[rol]), n = Number(x.pasos) || 0;
+  if (n >= CUATRO_PASOS_SEGUIDOS_) return false;
+  x.pasos = n + 1; return true;
+}
 /* Lo gastado de verdad (T4: costoIA_ de cada llamada al modelo) se anota SIEMPRE, también si el agente ya no trabaja
    (lo apagaron mientras el modelo contestaba): el tope del día y el del pedido cuentan cada centavo. */
 function cuatroGastar_(e, rol, usd, contexto) {
@@ -752,7 +792,9 @@ function cuatroDespertar_(e, ahora, s, precio) {
   var ped = cuatroPedido_(e, a.pedido), ah = cuatroAhorro_(a.contexto, a.nota, typeof precio === 'function' ? precio(a.rol) : precio);
   a.ahorro = cuatroUsd_(a.ahorro + ah); e.ahorro_dia = cuatroUsd_(e.ahorro_dia + ah); if (ped) ped.ahorro = cuatroUsd_(ped.ahorro + ah);
   var encargo = { rol: a.rol, objetivo: a.objetivo, objetivo_del_pedido: ped ? ped.objetivo : '', nota: a.nota, llego: { que: que, ref: ref, dato: s.dato == null ? null : s.dato } };
+  if (que === 'pagina' && ped) ped.privado = 1;   // una página de su pestaña o su Safari puede tener su cuenta abierta: se marca antes de entregarla (Decisión 218)
   a.estado = 'trabajando'; a.espera = null; a.negados = 0; a.ultimo = ahora;
+  if (CUATRO_JUAN_.indexOf(que) >= 0 || (s.dato && s.dato.listo === true)) cuatroPasosDe_(e, a).pasos = 0;   // Juan intervino
   if (CUATRO_JUAN_.indexOf(que) >= 0) cuatroVolver_(e, ahora, ped);   // Juan respondió: si su pedido había cedido el lugar, vuelve al frente
   return { ok: true, rol: a.rol, encargo: encargo, ahorro_usd: ah };
 }
@@ -836,7 +878,7 @@ function cuatroPlanVivo_(e) {
    comparar una vista con la anterior (una parte nueva o tomada: el Coordinador le manda; una hecha: pasa al siguiente).
    arrancar: el pedido acaba de llegar y nadie lo está corriendo (la página que lo ve pide el primer turno ya, cuatroApi_).
    Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md) */
-var CUATRO_MAPA_PARTES_ = 12, CUATRO_MAPA_TEXTO_ = 90, CUATRO_MAPA_DECISIONES_ = 6, CUATRO_ARRANCAR_MS_ = 15 * 60000;
+var CUATRO_MAPA_PARTES_ = 12, CUATRO_MAPA_TEXTO_ = 90, CUATRO_MAPA_DECISIONES_ = 6, CUATRO_ARRANCAR_MS_ = 15 * 60000, CUATRO_ARRANCAR_OTRA_S_ = 5;
 function cuatroMapaPedido_(e) {
   var c = e.agentes.coordinador, p = c && c.pedido ? cuatroPedido_(e, c.pedido) : null;
   if (p && p.estado === 'en_curso' && !p.aparte) return p;
@@ -867,14 +909,32 @@ function cuatroMapa_(e, ahora) {
 /* ¿Corre el primer turno ya? (Juan, 17-dic-2026: «que si le hacemos un pedido se ponga a trabajar muy rápido»). El
    disparador de un solo uso (cuatroTicProgramar_ con 3 s) Apps Script lo corre ~1 min tarde; la página que ve el pedido
    (el inicio, Los 4 en Safari o la app) pide el turno con { arrancar: 1 } y el turno corre en ese mismo pedido al Hub.
-   Solo el primero (el Coordinador con un pedido sin plan, de los últimos 15 min) y sin otro tic corriendo: no gasta más,
-   solo empieza antes. */
-function cuatroArrancarToca_(e, ahora) {
-  if (!cuatroEncendido_(e, ahora)) return false;
+   Dos casos, los dos de los últimos 15 min: el Coordinador con un pedido sin plan, y un agente que despertó con lo que le
+   llegó (el resultado de su página, el «Listo» o el sí de Juan) y todavía no tuvo su turno: su nota de despertar sigue
+   guardada (cuatroLDespTomar_ la toma una sola vez). Sin otro tic corriendo (cuatroLTomar_): no gasta más, solo empieza antes. */
+function cuatroPorSeguir_(e, ahora) {
+  if (!cuatroEncendido_(e, ahora)) return '';
   var c = e.agentes.coordinador, p = c && c.pedido ? cuatroPedido_(e, c.pedido) : null;
-  if (!p || (p.plan && !p.plan.solo_previos) || p.estado !== 'en_curso' || c.estado !== 'trabajando' || ahora - (Number(p.creado) || 0) > CUATRO_ARRANCAR_MS_) return false;
+  if (p && !(p.plan && !p.plan.solo_previos) && p.estado === 'en_curso' && c.estado === 'trabajando' && ahora - (Number(p.creado) || 0) <= CUATRO_ARRANCAR_MS_) return 'coordinador';
+  var L = CUATRO_ROLES_.filter(function (r) { var a = e.agentes[r.rol]; return a && a.estado === 'trabajando' && ahora - (Number(a.ultimo) || 0) <= CUATRO_ARRANCAR_MS_; });
+  if (!L.length || typeof cuatroLTrabajo_ !== 'function') return '';
+  var d = {}; try { d = cuatroLTrabajo_().desp; } catch (x) {}
+  /* Lo de un encargo anterior no despierta a nadie: se borra con su caché, con el estado de ahora. */
+  if (L.some(function (r) { return d[r.rol] && !cuatroLDespSuya_(d[r.rol], e.agentes[r.rol]); })) conCandado_(function () { return cuatroLDespLimpiar_(cuatroLeer_(CUATRO_PROP_)); }, { espera: 10000 });
+  L = L.filter(function (r) { return cuatroLDespSuya_(d[r.rol], e.agentes[r.rol]); });
+  return L.length ? L[0].rol : '';
+}
+function cuatroTicCorre_(ahora) {
   var tic = 0; try { tic = Number(cuatroProps_().getProperty(typeof CUATRO_L_TIC_PROP_ === 'string' ? CUATRO_L_TIC_PROP_ : 'CUATRO_TIC') || 0); } catch (x) {}
-  return !(tic && ahora - tic < 6 * CUATRO_MIN_);
+  return !!tic && ahora - tic < 6 * CUATRO_MIN_;
+}
+function cuatroArrancarToca_(e, ahora) { return !!cuatroPorSeguir_(e, ahora) && !cuatroTicCorre_(ahora); }
+/* Lo que se lee de un agente: su paso, o la causa si nadie lo está corriendo (espera.nadie: ningún aparato, sesiones.js
+   sesNadieRevisar_; e.pausa: el límite de Google, cuatroLPausa_). Antes salía su último paso, como si trabajara. */
+var CUATRO_NADIE_DICE_ = 'Abre Alma en tu iPhone o iPad y sigo solo', CUATRO_PAUSA_DICE_ = 'En pausa: Google llegó a su límite de hoy. Sigo solo cuando baje';
+function cuatroPasoDe_(e, a) {
+  if (e && e.pausa && a.estado === 'trabajando') return CUATRO_PAUSA_DICE_;
+  return a.estado === 'durmiendo' && a.espera && a.espera.nadie && !(typeof sesHayAparato_ === 'function' && sesHayAparato_()) ? CUATRO_NADIE_DICE_ : a.paso || '';
 }
 /* Lo que pinta la píldora: la bandera, Hora loca y, de cada uno, rol, color, estado, progreso y paso. */
 function cuatroPildora_(e, ahora, topes, horaLoca) {
@@ -882,7 +942,7 @@ function cuatroPildora_(e, ahora, topes, horaLoca) {
   CUATRO_ESTADOS_.forEach(function (k) { cuenta[k] = 0; });
   var ag = CUATRO_ROLES_.map(function (r) {
     var a = e.agentes[r.rol]; cuenta[a.estado]++;
-    return { rol: r.rol, nombre: r.nombre, color: r.color, estado: a.estado, progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '', como: cuatroActivo_(a) && a.como ? a.como : '' };
+    return { rol: r.rol, nombre: r.nombre, color: r.color, estado: a.estado, progreso: Number(a.progreso) || 0, paso: cuatroPasoDe_(e, a), espera: a.espera ? a.espera.que : '', como: cuatroActivo_(a) && a.como ? a.como : '' };
   });
   var pl = cuatroPlanVivo_(e), cuentaP = { libre: 0, tomada: 0, hecha: 0 };
   if (pl) pl.partes.forEach(function (x) { if (cuentaP[x.estado] != null) cuentaP[x.estado]++; });
@@ -1005,7 +1065,9 @@ function cuatroCon_(prop, fn, seco) {
     inf = inf.concat(r.informes || []); if (r.informe) inf.push(r.informe);
     cuatroGuardar_(prop, e);
     if (seco) r.informes = inf; else { cuatroInformesEscribir_(inf); delete r.informes; delete r.informe; }
-    lanzar = !seco && cuatroEncendido_(e, ahora) && cuatroLanzaToca_(firma, cuatroFirmaCorre_(e));
+    var firma2 = cuatroFirmaCorre_(e);
+    lanzar = !seco && cuatroEncendido_(e, ahora) && cuatroLanzaToca_(firma, firma2);
+    if (!seco && firma !== firma2 && typeof cuatroLDespLimpiar_ === 'function') cuatroLDespLimpiar_(e);   // lo que le llegó a un encargo que ya no corre
     r.estado = e; r.ahora = ahora; r.topes = topes;
     return r;
   }, { espera: 10000 });
@@ -1132,6 +1194,8 @@ function cuatroApi_(ses, b) {
   var por = adm.nombre || 'principal', r;
   if (b.guardar && typeof b.guardar === 'object') {
     r = cuatroAjustesGuardar_(b.guardar);
+  } else if (b.cerebro && typeof cuatroCcFijar_ === 'function') {
+    r = cuatroCcFijar_(String(b.cerebro));   // con qué piensan (cuatrocerebro.js, Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md))
   } else if (b.hora_loca === 'encender' || b.hora_loca === 'apagar') {
     var t0 = Date.now(); r = cuatroHoraLocaPoner_(t0, cuatroTopes_(), b.hora_loca === 'encender', por);
   } else if (b.pagina && typeof b.pagina === 'object' && typeof cuatroPaginaPedir_ === 'function') {
@@ -1153,10 +1217,12 @@ function cuatroApi_(ses, b) {
     if (r.cancelar && r.cancelar.length) cuatroCancelarAfuera_(adm, r.cancelar);
     if (b.apagar && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(3000);   // T4: el tic saca la tarjeta con lo pendiente (cuatrolanzar.js)
   }
-  /* El primer turno ya, en este mismo pedido (cuatroArrancarToca_; Decisión 079): la página no espera la respuesta. */
+  /* El turno ya, en este mismo pedido (cuatroArrancarToca_; Decisión 079): el primero de un pedido o el de quien despertó. La
+     página no espera la respuesta. */
   if (b.arrancar && !r && typeof cuatroTicCorrer_ === 'function') {
     var ya = cuatroCon_(CUATRO_PROP_, function () { return {}; });
-    if (cuatroArrancarToca_(ya.estado, ya.ahora)) { try { var rt = cuatroTicCorrer_(); r = { ok: !!(rt && rt.ok), que: rt && rt.ok ? 'El Coordinador ya empezó.' : '' }; } catch (x3) { console.error('cuatro arrancar: ' + x3); } }
+    var toca = cuatroArrancarToca_(ya.estado, ya.ahora) ? cuatroPorSeguir_(ya.estado, ya.ahora) : '';
+    if (toca) { try { var rt = cuatroTicCorrer_(); r = { ok: !!(rt && rt.ok), que: rt && rt.ok ? (toca === 'coordinador' ? 'El Coordinador ya empezó.' : 'El ' + (cuatroRol_(toca) || { nombre: toca }).nombre + ' ya siguió.') : '' }; } catch (x3) { console.error('cuatro arrancar: ' + x3); } }
   }
   var hecho = r ? { que: r.que || '', ok: r.ok !== false, error: r.error || '' } : null;
   if (hecho && r.pedido) hecho.pedido = r.pedido;   // para «Cancelar» justo después de empezar
@@ -1165,6 +1231,7 @@ function cuatroApi_(ses, b) {
   var ahora = vista.ahora, hl = cuatroHoraLoca_(ahora);
   var out = b.detalle ? cuatroPanel_(vista.estado, ahora, vista.topes, hl) : cuatroPildora_(vista.estado, ahora, vista.topes, hl);
   out.arrancar = cuatroArrancarToca_(vista.estado, ahora);
+  if ((b.detalle || b.ajustes) && typeof cuatroCcVista_ === 'function') { try { out.cerebro = cuatroCcVista_(); } catch (x4) { console.error('cuatroCcVista_: ' + x4); } }
   if (b.mapa) out.mapa = cuatroMapa_(vista.estado, ahora);
   if (b.detalle) { try { out.informes = cuatroInformesLeer_(10); } catch (x) { out.informes = []; } }
   if (b.tareas && typeof cuatroTareas_ === 'function') { try { out.tareas = cuatroTareas_(vista.estado, ahora, cuatroInformesLeer_(60)); } catch (x4) { out.tareas = []; } }   // Tareas anteriores (cuatrotareas.js)
@@ -1173,6 +1240,7 @@ function cuatroApi_(ses, b) {
   if (b.ajustes || b.guardar) out.ajustes = { topes: cuatroTopes_(), fabrica: CUATRO_FABRICA_, limites: CUATRO_LIMITES_ };
   if (b.tarjeta && typeof tjaAjustes_ === 'function') out.tarjeta = tjaAjustes_(b.tarjeta);   // Ajustes › Tarjeta de Alma (Decisión 071)
   try { if (typeof proyectoRuta_ === 'function') out.ruta = proyectoRuta_({ proyecto: 'Alma App', subproyecto: 'Los 4 Fantásticos' }); } catch (x2) {}   // «En curso» del Centro de mando
+  if (b.arrancar) out.reintenta_s = cuatroPorSeguir_(vista.estado, ahora) ? CUATRO_ARRANCAR_OTRA_S_ : 0;   // corre otro turno: quien pidió prueba otra vez en esos segundos
   if (hecho) out.hecho = hecho;
   return out;
 }

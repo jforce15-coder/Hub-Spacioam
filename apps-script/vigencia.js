@@ -179,7 +179,7 @@ function vigIa_(el, res, hilo) {
     '\nRESERVA: ' + (res.status || '¿?') + ' · check-in ' + (res.checkin || '¿?') + ' · salida ' + (res.checkout || '¿?') + ' · hoy ' + (res.hoy || vigDia_(Date.now())) +
     '\n\nANTES DEL CASO:\n' + antes.map(linea).join('\n') + '\n\nDESPUÉS DEL CASO:\n' + luego.map(linea).join('\n');
   USO_REF_ = String(el.conv || '');
-  var raw = String(claude_(CFG.MODELO_CLASIFICADOR, 160, VIG_IA_SYS_, usr, 0) || '');
+  var raw = String(claude_(CFG.MODELO_CLASIFICADOR, 160, VIG_IA_SYS_, usr, 0, undefined, undefined, 'clasificar') || '');
   var m = raw.match(/\{[\s\S]*\}/); if (!m) return null;
   var j = null; try { j = JSON.parse(m[0]); } catch (e) { return null; }
   if (!j || j.vigente !== false) return { v: true, m: '' };

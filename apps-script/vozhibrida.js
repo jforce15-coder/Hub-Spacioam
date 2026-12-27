@@ -609,7 +609,7 @@ function vhJuez_(pregunta, agente, cascada, tipo) {
   var user = 'Tipo: ' + tipo + '\nPregunta: ' + pregunta + '\nA: ' + agente + '\nB: ' + cascada, votos = [], ult = '';
   for (var i = 0; i < VH_JUEZ_INTENTOS_ && votos.length < VH_JUEZ_VOTOS_; i++) {
     try {
-      var t = String(claude_(rapidoModelo_(), 500, VH_JUEZ_SISTEMA_, user, null) || '');
+      var t = String(claude_(rapidoModelo_(), 500, VH_JUEZ_SISTEMA_, user, null, undefined, undefined, 'revisar') || '');
       var v = vhJuezLeer_(t); if (v) votos.push(v); else ult = t.slice(0, 80);
     } catch (e) { ult = String(e).slice(0, 80); }
   }

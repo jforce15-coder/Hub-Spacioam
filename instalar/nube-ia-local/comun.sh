@@ -27,6 +27,17 @@ dato() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1]));
 for k in sys.argv[2].split("."): d=d[int(k)] if isinstance(d,list) else d[k]
 print(d if not isinstance(d,(dict,list)) else json.dumps(d))' "$KIT_DIR/paquetes.json" "$1"; }
 
+# Lee un campo de UN pack por su id (no por su lugar en la lista): «de_pack 05 version.tag». Si el pack o el campo no
+# existen, se detiene diciendo cuál: así un pack nuevo en medio de la lista no hace que otro lea lo ajeno.
+# Decisión 194 (docs/decisiones/194-ia-local-mas-rapida.md)
+de_pack() { python3 -I -c 'import json,sys; d=[p for p in json.load(open(sys.argv[1]))["packs"] if p["id"]==sys.argv[2]]
+if not d: sys.exit("no hay un pack «%s» en paquetes.json" % sys.argv[2])
+d=d[0]
+for k in sys.argv[3].split("."):
+    try: d=d[int(k)] if isinstance(d,list) else d[k]
+    except (KeyError,IndexError,ValueError): sys.exit("el pack «%s» no tiene «%s» en paquetes.json" % (sys.argv[2], sys.argv[3]))
+print(d if not isinstance(d,(dict,list)) else json.dumps(d))' "$KIT_DIR/paquetes.json" "$1" "$2"; }
+
 sha256_de() { sha256sum "$1" | awk '{print $1}'; }
 
 # Baja una URL a un archivo y revisa su huella. Si el archivo ya está con la huella correcta, no baja nada.

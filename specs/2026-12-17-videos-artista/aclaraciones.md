@@ -15,6 +15,7 @@
 | Pestaña del video en el perfil | supuesto | Portada del perfil y tarjeta en Logros, sin pestaña nueva (Decisión 088) | Claude, 17-dic-2026 |
 | La narración | supuesto | Se guarda el texto, no el audio | Claude, 17-dic-2026 |
 | Tope | tinta | Video para redes: 2:00 como el Modo creador. Video musical: el largo de la canción completa | Modo creador; Juan, 17-dic-2026 |
+| Largo máximo del Video musical | supuesto | Hasta 4:00, con escenas de 3 a 15 s para seguir en 16 paneles (`limites` de js/creador-lapiz.js); se sube si una canción lo pide | Claudio, 23-dic-2026, al construir T1 |
 
 ## Pregunta 1 · Qué motor pone el Mundo con IA y quién lo paga
 **Contexto:** el Modo creador se hizo sin servicios de pago (su R-06). Poner un mundo alrededor de una toma real es «video a

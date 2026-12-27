@@ -27,7 +27,7 @@ function segundaMirada_(o) {
   var txt = '';
   try {
     txt = claude_(CFG.MODELO_CLASIFICADOR, 200, SEGUNDA_MIRADA_PROMPT_, 'LO QUE PIDIÓ JUAN: ' + (String(o.pedido || '').trim() || '(sin dato)') +
-      '\nA QUIÉN VA: ' + String(o.para || '(sin dato)') + ' (' + String(o.canal || '') + ')\nEL MENSAJE:\n' + texto.slice(0, 3000), 0);
+      '\nA QUIÉN VA: ' + String(o.para || '(sin dato)') + ' (' + String(o.canal || '') + ')\nEL MENSAJE:\n' + texto.slice(0, 3000), 0, undefined, undefined, 'revisar');
   } catch (e) { console.error('segundaMirada_: ' + e); return { ok: true, sin_respuesta: true }; }
   try {
     var p = JSON.parse(String(txt).match(/\{[\s\S]*\}/)[0]);

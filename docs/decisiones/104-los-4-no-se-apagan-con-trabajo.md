@@ -1,6 +1,7 @@
 # 104 · Los 4 no se apagan con trabajo: la hora vencida nunca mata un pedido
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
+**Cambiada en parte por:** la [198](198-los-4-primero.md) (Los 4 primero: una palabra corta y un número).
 
 ## Contexto
 El 18-dic Juan encontró a Los 4 «sin hacer absolutamente nada». Cuatro pedidos de trámite estaban muertos: al vencer su

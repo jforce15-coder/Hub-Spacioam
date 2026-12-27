@@ -197,11 +197,57 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 155 | [El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado](155-el-progreso-dice-la-verdad.md) (cambia en parte la 143) | vigente |
 | 156 | [La caída de vuelta: al volver al inicio, las barras quietas y la roca cae a su lugar](156-volver-quietas-cae.md) (completa el punto 5 de la 138) | vigente |
 | 158 | [Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada](158-sonidos-de-alma.md) | vigente |
+| 159 | [El Botón Record único: redondo, con su LED, se mueve con la voz; en las pruebas y en «Contestar con voz»](159-boton-record-unico.md) | vigente |
 | 160 | [A los socios no se les contacta por lo operativo (ni mensajes, ni tareas, ni propuestas), salvo que Juan lo pida; si escriben, se les contesta](160-socios-sin-contacto-operativo.md) | vigente |
 | 161 | [La Ficha de mis datos: Alma la arma sola, lo que tú corriges manda y el correo solo sugiere](161-ficha-de-mis-datos.md) | vigente |
 | 162 | [En todo chat, junto a Enviar, siempre Nota de voz y Mejorar](162-trio-junto-a-enviar.md) (cambia en parte la 145, la 106 y la 135) | vigente |
 | 164 | [Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas](164-red-de-dispositivos.md) (amplía la 085) | vigente |
 | 165 | [Publicar el Hub sin versiones: una Entrada fija publicada una vez y el Código vivo en modo desarrollo](165-publicar-sin-versiones.md) (el corte espera el sí de Juan) | vigente |
 | 166 | [Toda decisión trae sus opciones, y lo que no se puede decidir es una notificación](166-toda-decision-con-opciones.md) (cambia en parte la 075 y completa la 091) | vigente |
+| 169 | [Los rótulos sobre el cielo del inicio se quedan como están](169-rotulos-del-inicio-como-estan.md) | vigente |
 | 168 | [Las reseñas difíciles se responden solas: agradecen, dicen que ya tomamos medidas y nunca se disculpan](168-resenas-dificiles-se-responden-solas.md) (cambia en parte la 113) | vigente |
-| 169 | [El login comprueba una sesión sin llave compartida: ningún backend lleva una llave de reserva escrita](169-verify-sin-llave.md) | vigente |
+| 170 | [Nada se queda callado 24 h: un aviso al día con lo que lleva 24 h sin avance](170-nada-se-queda-callado-24-h.md) | vigente |
+| 171 | [Línea sin confianza: por la línea nueva nadie es administrador ni huésped solo por su número](171-linea-sin-confianza.md) | vigente |
+| 172 | [Una queja o una urgencia avisa a una persona sin esperar a la IA, y el agente chico empieza en sombra](172-una-queja-avisa-sin-ia.md) | vigente |
+| 173 | [Lo de hoy en el teléfono, y los accesos aparte y con Face ID](173-lo-de-hoy-en-el-telefono.md) | vigente |
+| 174 | [El código de emergencia sale solo cuando un huésped lleva 15 minutos sin poder entrar](174-codigo-de-emergencia.md) | vigente |
+| 175 | [Un pedido guardado sin internet sale solo con un sí y se hace una sola vez](175-pedido-guardado-una-sola-vez.md) | vigente |
+| 176 | [Las conversaciones se hablan entre sí: el dato que llega después se suma al pedido en proceso](176-las-conversaciones-se-hablan.md) (completa la 070) | vigente |
+| 177 | [Sin revisión no sale: si el revisor falla, la respuesta espera](177-sin-revision-no-sale.md) | vigente |
+| 178 | [El cerebro chico en la nube mira en sombra, fuera del turno y con el mismo contrato](178-cerebro-chico-en-la-nube.md) | vigente |
+| 179 | [Un enlace corto con datos de contacto solo se abre con sesión](179-enlace-corto-privado.md) | vigente |
+| 182 | [El Modelo Alma recomienda con 4 fuentes, y primero solo recomienda](182-modelo-alma.md) | vigente |
+| 183 | [Si la IA se cae a media tarea, Alma sigue donde quedó](183-retoma-donde-quedo.md) | vigente |
+| 184 | [Si Claude retira un modelo, Alma sigue con su equivalente y avisa una vez](184-modelo-retirado.md) | vigente |
+| 185 | [El orden de la IA sale de una tabla de rutas, sin preferir marca, y lo que no llega al mínimo lleva supervisores](185-rutas-de-la-ia-y-supervisores.md) | vigente |
+| 186 | [Solo entra lo que Meta firmó: la Puerta de los mensajes de Meta](186-puerta-de-los-mensajes-de-meta.md) | vigente |
+| 187 | [El laberinto de las 3 llaves: la defensa contra copias y agentes](187-laberinto-de-las-3-llaves.md) | vigente |
+| 188 | [El Buscador en paralelo: hasta 15 páginas públicas a la vez, desde GitHub y con un portero](188-buscador-en-paralelo.md) | vigente |
+| 189 | [Cada paso dice de qué pedido es, y la pestaña de Juan solo se presta para el suyo](189-el-paso-dice-su-pedido.md) (cambia en parte la 079) | vigente |
+| 190 | [Respuestas revisadas antes de salir: consultas y promesas vencidas pasan por el mismo revisor](190-respuestas-revisadas-fuera-de-la-cola.md) | vigente |
+| 191 | [Lo alcanzado no se pierde: si Claudio por la API se corta, lo no subido va a su rama y al relevo](191-lo-alcanzado-no-se-pierde.md) | vigente |
+| 192 | [El peldaño de la Mac: el mismo modelo abierto en la Mac, solo consultas y sin puertos](192-peldano-de-la-mac.md) | vigente |
+| 193 | [El examen propio del Modelo Alma: casos inventados, sin juez, un error grave es 0, apagado y con tope](193-examen-propio.md) | vigente |
+| 194 | [IA local más rápida: un modelo chico adelanta y el grande corrige, y solo se usa si se midió que gana](194-ia-local-mas-rapida.md) | vigente |
+| 195 | [Al instante: la foto borrosa, la última pantalla, tocar sin esperar y subir mientras escribes](195-al-instante.md) | vigente |
+| 196 | [Una solicitud todavía no es una reserva: Alma no le escribe](196-una-solicitud-no-se-contesta.md) | vigente |
+| 198 | [La isla es de Los 4: lo que pide algo entra con una palabra y queda en un número](198-los-4-primero.md) (cambia en parte la 058, 100, 104, 108 y 154) | vigente |
+| 199 | [El Centro de mando no cambia solo: si el Hub falla, se queda lo último en su orden](199-el-centro-de-mando-no-cambia-solo.md) | vigente |
+| 200 | [Los 4 van sin círculos y al tocarlos se ve cómo va todo](200-los-4-sin-circulos-y-a-su-progreso.md) | vigente |
+| 201 | [Alma tiene su propia línea de fotos, y el banner de Los 4 cambia con cada persona](201-fotos-y-banner-de-alma.md) | vigente |
+| 130 | [Alma nunca borra sin permiso: sugiere grupos y el usuario confirma cada uno](130-alma-nunca-borra-sin-permiso.md) | vigente |
+| 206 | [El Consejo de expertos se nombra por lo que cuida cada uno, nunca por un nombre propio](206-consejo-por-su-aporte.md) | vigente |
+| 207 | [El Kindle vive en su propio proyecto: el Hub recibe y se lo pasa, y su destino es un repo abierto](207-kindle-aparte.md) | vigente |
+| 202 | [Find by ALMA es el único nombre del navegador de Alma](202-find-by-alma-unico-nombre.md) | vigente |
+| 157 | [La isla con señal y batería: en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora](157-isla-con-bateria-y-senal.md) | reemplazada por la 211 |
+| 208 | [Una prueba se descarta con su motivo, escrito o en nota de voz](208-descartar-una-prueba-con-su-motivo.md) | vigente |
+| 209 | [Desatar choques: los cambios que chocan solo por ?v= o por un índice se destraban solos](209-desatar-choques.md) | vigente |
+| 210 | [El Navegador de la casa: Magnitude en la Mac, pedido desde el chat de Alma, que solo mira](210-navegador-de-la-casa.md) | vigente |
+| 211 | [La barra real del iPhone: la hora, la señal y la pila son las de iOS, y Los 4 bajan a la barra de arriba](211-la-barra-real-del-iphone.md) | vigente |
+| 212 | [Un solo chat de desarrollo: las demás sesiones le informan a Claudio, y Claudio une](212-un-solo-chat-de-desarrollo.md) | vigente |
+| 213 | [Un solo hilo: lo que Juan habla con la sesión y con el Claudio de la app lo saben los dos](213-un-solo-hilo-con-claudio.md) | vigente |
+| 214 | [Alma usa tu computadora: Windows o Mac, pedido en su chat, con un plan antes y el sí de Juan](214-alma-usa-tu-computadora.md) | vigente |
+| 217 | [La página primero, y mientras le toca a Juan es de Juan](217-la-pagina-primero-y-es-de-juan.md) | vigente |
+| 219 | [Lo que Alma le dice a un huésped tiene detrás a una persona](219-lo-que-alma-dice-tiene-una-persona.md) (completa la 050, la 172 y la 174) | vigente |
+| 218 | [Los 4 piensan con dos cerebros: Claude Code y la API, y el que no puede le deja el turno al otro](218-los-4-con-dos-cerebros.md) | vigente |
+| 221 | [El login comprueba una sesión sin llave compartida: ningún backend lleva una llave de reserva escrita](221-verify-sin-llave.md) | vigente |

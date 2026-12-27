@@ -82,6 +82,56 @@ function caja() {
   const deAntes = c.AGENTE_TEXTO_; c.ENVIO_TURNO_ = ''; ['(Agenda de hoy: nada)\n\n' + NT, 'Ya está publicado el cambio. Hazlo ahora con tus herramientas: ' + NT].forEach(t => { c.AGENTE_TEXTO_ = t; ok(!!c.envioFreno_(juan) && !!c.envioNotaFreno_('mensaje_personal', {}), 'con algo delante (cola sin IA, entrega de un cambio) sigue siendo una nota'); }); c.AGENTE_TEXTO_ = deAntes;
   c.ENVIO_TURNO_ = 'Sí, mándalo'; ok(!c.envioFreno_(juan) && !c.envioNotaFreno_('mensaje_personal', {}), 'su sí de después sí vale');
   ok(/envioEsperaEnvolver_\(adm, nombre, inp, ctx\);\n\s*if \(typeof envioNotaFreno_/.test(require('fs').readFileSync(require('path').join(__dirname, '../apps-script/agente.js'), 'utf8')), 'agEjecutar_: el freno de las notas va antes que cualquier herramienta');
+  /* Turno tardío (iaColaRetomar): agEjecutar_ de verdad; cada herramienta que no solo mira se frena o corre sin permiso de enviar. */
+  {
+    const AG = leer('agente.js'), i0 = AG.indexOf('function agEjecutar_('), cuerpo = AG.slice(i0, AG.indexOf('\n}\n', i0) + 2), sw = cuerpo.indexOf('  switch (nombre) {');
+    const todas = [...cuerpo.slice(sw).matchAll(/^    ((?:case '[a-z_0-9]+': ?)+)/gm)].flatMap(m => [...m[1].matchAll(/'([a-z_0-9]+)'/g)].map(x => x[1]));
+    const e = caja(), corrio = []; Object.assign(e, { CFG: { TZ: 'x' }, Utilities: { formatDate: () => '2026-12-23' }, ahora_: () => new Date(), CORRE: (n, inp) => { corrio.push(n); return { ok: true, confirmado: inp.confirmado, freno: e.envioFreno_(juan), pregunta: e.envioFrenoPregunta_(), directo: e.envioDirecto_(juan) }; } });
+    vm.runInContext(cuerpo.slice(0, sw) + '  return CORRE(nombre, inp);\n}', e);
+    const CON_BORRADOR = ['enviar_a_huesped', 'escribir_a_equipo', 'responder_correo', 'enviar_correo', 'encargar_conversacion'];
+    const ACTUAN = ['mensaje_personal', 'programar_mensaje', 'cancelar_programado', 'cancelar_programados_reserva', 'avisar_aterrizaje', 'cerrar_encargo', 'grow_agendar_visita', 'grow_crear_proyecto', 'grow_mover_etapa', 'dar_acceso_mi_ayudante', 'decidir_propuestas', 'unir_cambio',
+      'pago_enlace', 'codigo_acceso', 'crear_evento', 'mover_evento', 'cancelar_evento', 'preparar_uber', 'enviar_archivo', 'crear_tarea', 'cerrar_tarea', 'agendar_en_epi', 'cambiar_dato_propiedad', 'olvidar_memoria', 'pedir_a_agente', 'mejora_para_claude', 'los_4', 'safari', 'casa_comando', 'envio_en_espera', 'mis_tarjetas', 'guardar_familia', 'marcar_resuelta', 'bloquear_calendario', 'sumar_a_pedido'];
+    ok(todas.length > 90 && CON_BORRADOR.concat(ACTUAN).every(h => todas.includes(h)), 'turno tardío: la prueba mira las ' + todas.length + ' herramientas de agEjecutar_');
+    e.envioFondoPoner_([''], true);
+    const frena = (n, inp) => { corrio.length = 0; const r = e.agEjecutar_(juan, n, inp || {}, { hechas: [] }); return !corrio.length && r.falta_confirmar === true && r.ok === false; };
+    const corren = todas.filter(h => !frena(h)), lee = e.HERR_LEE_.concat(['ver_resenas', 'ficha_socio', 'ver_proyecto', 'grow_cuentas']);
+    ok(ACTUAN.every(h => frena(h) && frena(h, { confirmado: true }) && frena(h, { aplicar: true })), 'turno tardío: lo que escribe, paga, da un acceso, une o borra no corre, tampoco con confirmado');
+    ok(corren.every(h => lee.includes(h) || CON_BORRADOR.includes(h) || h === 'explicar_en_pagina'), 'turno tardío: solo corren las de mirar, las que dejan borrador y la página para Juan' + corren.filter(h => !lee.includes(h) && !CON_BORRADOR.includes(h) && h !== 'explicar_en_pagina').join(', '));
+    ok(frena('herramienta_nueva') && frena('ver_resenas', { responder: true }) && frena('ficha_socio', { accion: 'borrar' }) && frena('grow_cuentas', { guardar: [{}] }), 'turno tardío: una herramienta nueva, o una de mirar que escribe según lo que se le pida, también se frena');
+    ok(e.HERR_LEE_.every(h => todas.includes(h)), 'turno tardío: la lista de mirar no nombra herramientas que no existen');
+    ok(CON_BORRADOR.every(h => { const r = e.agEjecutar_(juan, h, { confirmado: true }, { hechas: [] }); return r.freno && r.pregunta && !r.directo; }), 'turno tardío: las de borrador corren con su freno puesto: queda el borrador');
+    e.CONSULTA_APROBADA_ = true; ok(frena('mensaje_personal') && !!e.envioFreno_(juan), 'turno tardío: ni con una aprobación a medias en el mismo turno'); e.CONSULTA_APROBADA_ = false;
+    e.envioFondoCerrar_(null); ok(!e.ENVIO_TARDE_ && !frena('mensaje_personal'), 'la marca se apaga al cerrar, también si el turno se cayó');
+    e.envioFondoPoner_([''], true); e.envioFondoPoner_(['Sí, mándalo']); ok(!e.ENVIO_TARDE_ && !e.envioFreno_(juan), 'el siguiente pedido no hereda la marca'); e.envioFondoCerrar_(null);
+    ok(/finally \{[^\n]*if \(ENVIO_FONDO_ \|\| ENVIO_TARDE_\) envioFondoCerrar_\(r\); \}/.test(leer('ia.js')), 'iaColaRetomar la apaga siempre (finally)');
+    ok(['envioEsperaAtajo_', 'cuatroChatAtajo_'].every(a => AG.includes("if (!deCola && !AGENTE_PERMITIDAS_ && typeof " + a)) && /if \(!deCola && !\(fotos && fotos\.length\)\) \{ try \{ memo =/.test(AG), 'un pedido de la cola no usa los atajos que hacen cosas sin pasar por agEjecutar_');
+  }
+  /* Pedido guardado sin internet (Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)): no le manda nada a nadie, con agEjecutar_ de verdad. */
+  {
+    const AG = leer('agente.js'), i0 = AG.indexOf('function agEjecutar_('), cuerpo = AG.slice(i0, AG.indexOf('\n}\n', i0) + 2), sw = cuerpo.indexOf('  switch (nombre) {');
+    const todas = [...cuerpo.slice(sw).matchAll(/^    ((?:case '[a-z_0-9]+': ?)+)/gm)].flatMap(m => [...m[1].matchAll(/'([a-z_0-9]+)'/g)].map(x => x[1]));
+    const e = caja(), corrio = []; Object.assign(e, { CFG: { TZ: 'x' }, Utilities: { formatDate: () => '2026-12-23' }, ahora_: () => new Date(), CORRE: (n, inp) => { corrio.push(n); return { ok: true, freno: e.envioFreno_(juan), pregunta: e.envioFrenoPregunta_(), directo: e.envioDirecto_(juan) }; } });
+    vm.runInContext(cuerpo.slice(0, sw) + '  return CORRE(nombre, inp);\n}', e);
+    const BORR = ['enviar_a_huesped', 'escribir_a_equipo', 'responder_correo', 'enviar_correo', 'encargar_conversacion'], SUYAS = ['guardar_nota', 'temporizador', 'recordar_en_propiedad', 'calcular_distancia', 'crear_tarea', 'crear_evento', 'explicar_en_pagina'];
+    const LEE = e.HERR_LEE_.concat(['ver_resenas', 'ficha_socio', 'ver_proyecto', 'grow_cuentas']);
+    const frena = (n, inp) => { corrio.length = 0; const r = e.agEjecutar_(juan, n, inp || {}, { hechas: [] }); return !corrio.length && r.falta_confirmar === true && r.ok === false; };
+    const revisa = donde => {
+      const corren = todas.filter(h => !frena(h));
+      ok(corren.length > 20 && corren.every(h => LEE.includes(h) || BORR.includes(h) || SUYAS.includes(h)), 'guardado (' + donde + '): solo corre lo que mira, lo que deja borrador y lo suyo ' + corren.filter(h => !LEE.includes(h) && !BORR.includes(h) && !SUYAS.includes(h)).join(', '));
+      ok(['mensaje_personal', 'programar_mensaje', 'avisar_aterrizaje', 'enviar_archivo', 'preparar_uber', 'pago_enlace', 'codigo_acceso', 'decidir_propuestas', 'unir_cambio', 'herramienta_nueva'].every(h => frena(h) && frena(h, { confirmado: true })), 'guardado (' + donde + '): las otras formas de enviar, y una nueva, se frenan');
+      ok(frena('crear_tarea', { texto: 'x', quien: 'Flor' }) && frena('crear_evento', { invitar: 'ana@ejemplo.com' }) && frena('crear_evento', { confirmado: true }) && !frena('crear_tarea', { texto: 'x' }) && !frena('guardar_nota', { texto: 'x' }), 'guardado (' + donde + '): su nota y su tarea sí; con otra persona o una invitación, no');
+      ok(BORR.every(h => { const r = e.agEjecutar_(juan, h, { confirmado: true }, { hechas: [] }); return r.freno && r.pregunta && !r.directo; }), 'guardado (' + donde + '): huésped, equipo, correo y encargo corren con su freno: queda el borrador');
+    };
+    ['Sí, mándalo', 'Escríbele a Rosa que ya está listo', 'Dale'].forEach(t => { e.AGENTE_CANAL_ = 'calle'; e.ENVIO_TURNO_ = t; e.AGENTE_TEXTO_ = t; e.ENVIO_GUARDADO_ = true; revisa('en el turno, «' + t + '»');
+      const viaja = e.envioPalabrasTurno_(); e.CONSULTA_APROBADA_ = true; ok(frena('mensaje_personal') && !!e.envioFreno_(juan), 'guardado: ni con una aprobación a medias'); e.CONSULTA_APROBADA_ = false;
+      e.ENVIO_GUARDADO_ = false; ok(!e.envioFreno_(juan) && !frena('mensaje_personal'), 'sin la marca, «' + t + '» en vivo sí vale');
+      ok(viaja.includes(t) && viaja.includes(e.ENVIO_GUARDADO_FRASE_), 'sus palabras viajan con la marca');
+      e.AGENTE_CANAL_ = 'segundo_plano'; e.AGENTE_APP_ = true; e.AGENTE_TEXTO_ = t; e.ENVIO_TURNO_ = ''; e.envioFondoPoner_([viaja]); revisa('por detrás, otra ejecución, «' + t + '»');
+      ok(/¿Lo envío\?/.test(e.envioFondoCerrar_({ respuesta: 'Listo.' }).respuesta), 'y al terminar pregunta «¿Lo envío?»'); ok(!e.envioGuardadoTurno_(), 'la marca no pasa al siguiente'); });
+    e.ENVIO_GUARDADO_ = true; e.AGENTE_TEXTO_ = ''; ok(e.envioOrdenAntes_([{ de: 'yo', ts: new Date().toISOString(), texto: 'Respóndele al huésped del 1808' }, { de: 'alma', ts: new Date().toISOString(), texto: '¿Qué le digo?' }], 'que ya está listo') === '', 'guardado: no contesta «¿Qué le digo?»'); e.ENVIO_GUARDADO_ = false;
+    ok(e.envioSinMarca_(e.ENVIO_GUARDADO_FRASE_ + ' (una nota.)\n\nAnota jabón') === 'Anota jabón', 'la marca y su nota no se le muestran');
+    ok(/envioGuardadoTurno_\(\)\) pedido = ENVIO_GUARDADO_FRASE_/.test(leer('ia.js')) && /IA_COLA_ACTUAL_ \|\| typeof envioGuardadoTurno_/.test(AG), 'la cola sin IA conserva la marca, y el agente no usa los atajos que actúan solos');
+  }
   c.ENVIO_TURNO_ = 'Escríbele a Rosa que ya está listo'; ok(!c.envioFreno_(juan), 'la orden escrita en el chat sigue siendo su sí');
   c.ENVIO_TURNO_ = '¿Qué pasó con lo de Rosa?\n(Nota de la app: Lo último que se dijo: Juan: escríbele a Rosa)'; ok(!!c.envioFreno_(juan), 'la nota de la app no vuelve orden una pregunta');
   c.ENVIO_TURNO_ = '';
@@ -241,7 +291,7 @@ function caja() {
     vozEnvioFallo_() {}, VOZ_ENVIO_TRAS_MS_: 5000, spSalida_: (a, o) => salidas.push(o), AGENTE_CONF_: false, ORBITA_ACTUAL_: null, SP_SALIDA_: null,
     /* El agente intenta mandarle a Rosa: sale solo si la guardia lo deja (como enviar_a_huesped). */
     opAgente_: (adm, pedido, canal) => { q.AGENTE_CANAL_ = canal; q.AGENTE_TEXTO_ = pedido; const f = q.envioFreno_(adm); corridas.push({ pedido, canal, sale: !f }); return { respuesta: f ? 'Te dejé el borrador para Rosa.' : 'Listo, salió a Rosa.', hechas: [] }; } });
-  vm.runInContext(fs.readFileSync(path.join(DIR, 'candado.js'), 'utf8') + fn('vozSecEncolar_') + fn('vozSecProcesar_') + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0], q);
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'candado.js'), 'utf8') + fn('vozSecEncolar_') + fn('vozSecProcesar_') + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0] + '\n' + (/\nvar VOZ_SEC_WA_RX_[\s\S]*?\nfunction vozSecParaMiWhatsApp_[\s\S]*?\n\}/.exec(VOZ) || [''])[0], q);
   const viejo = () => { const l = JSON.parse(props.VOZ_SEC_COLA || '[]'); l.forEach(x => { x.t -= 60000; }); props.VOZ_SEC_COLA = JSON.stringify(l); };
   q.vozSecEncolar_('502555', 'Mándale a Rosa que devuelva la tarjeta', false, false, '¿Qué pasó con lo de Rosa?'); viejo();
   const enCola = JSON.parse(props.VOZ_SEC_COLA)[0];
@@ -269,11 +319,11 @@ function caja() {
 
   /* Cableado */
   const sec = fn('vozSecretaria_'), ag = leer('agente.js'), ret = leer('retomar.js'), ficha = leer('vozficha.js'), sp = leer('segundoplano.js');
-  ok(/return vozSecEncolar_\(tel, pedido, conf, false, envioPalabrasLlamada_\(b\.conv_id, pedido\)\)/.test(sec), 'secretaria con modo segundo_plano: encola con lo que dijo Juan en la llamada');
+  ok(/return vozSecEncolar_\(tel, pedido, conf, false, envioPalabrasLlamada_\(b\.conv_id, pedido\), b\.conv_id\)/.test(sec), 'secretaria con modo segundo_plano: encola con lo que dijo Juan en la llamada');
   ok(/vozSecEncolar_\(tel, String\(b\.pedido\), vozEsConferencia_\(b\.conv_id\), false, envioPalabrasLlamada_\(b\.conv_id/.test(ficha), 'la secretaria que se cayó y pasó a segundo plano, también');
   ok(/vozSeguirGuardar_\(\{[^\n]*juan: typeof envioPalabrasTurno_ === .function. \? envioPalabrasTurno_\(\) : ../.test(ag), 'el turno que no alcanzó el plazo guarda las palabras de Juan');
   const vsp = (/\nfunction vozSeguirPronto\(\) \{[\s\S]*?\n\}/.exec(ret) || [''])[0];
-  ok(/envioFondoPoner_\(\[o\.juan !== undefined/.test(vsp) && vsp.indexOf('envioFondoPoner_') < vsp.indexOf('opAgenteBucle_(') && /envioFondoCerrar_\(r\)/.test(vsp) && /if \(ENVIO_FONDO_\) envioFondoCerrar_\(r\)/.test(vsp) && /sin_si: r && r\.sin_si/.test(vsp), 'vozSeguirPronto: la guardia con sus palabras, se apaga siempre y su aviso pregunta');
+  ok(/envioFondoPoner_\(\[o\.juan !== undefined/.test(vsp) && vsp.indexOf('envioFondoPoner_') < vsp.indexOf('opAgenteBucle_(') && /envioFondoCerrar_\(r\)/.test(vsp) && /if \(ENVIO_FONDO_ \|\| ENVIO_TARDE_\) envioFondoCerrar_\(r\)/.test(vsp) && /sin_si: r && r\.sin_si/.test(vsp), 'vozSeguirPronto: la guardia con sus palabras, se apaga siempre y su aviso pregunta');
   ok(/if \(o\.sin_si\) \{ c\.tipo = 'atencion';/.test(sp), 'la tarjeta de lo que quedó sin su sí pide su atención');
 }
 

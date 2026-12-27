@@ -322,7 +322,7 @@ function hoja(n) {
   const ch = fs.readFileSync(path.join(DIR, 'chat.js'), 'utf8'), iB = ch.indexOf('function claudeBorradorResponder_('), iF = ch.indexOf('if (!tras && !b.espera && !claudeNivelPedido_(texto)', iB), iL = ch.indexOf('opFilas_(adm.email, 8)', iB);
   ok(iF > iB && iF < iL, '17 · borrador: sin nada que ver con el borrador, sale antes de leer el chat');
   const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), ca = fs.readFileSync(path.join(DIR, 'calle.js'), 'utf8');
-  const iVu = ag.indexOf('vrSuaveCorta_(Math.max(iaUltimaMs, 3000))'), iIa = ag.indexOf('j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1600)');
+  const iVu = ag.indexOf('vrSuaveCorta_(Math.max(iaUltimaMs, 3000))'), iIa = ag.indexOf('j = claudeTools_(agModelo_(), system, msgs, tools, 1600)');
   ok(iVu > 0 && iVu < iIa && /vuelta > \(desde \|\| 0\) && typeof vrSuaveCorta_/.test(ag), '17 · el bucle mira el límite suave antes de otra vuelta (nunca antes de la primera)');
   ok(/vrSuaveCorta_\(agHerrTarda_\(u\.name\), u\.name\)/.test(ag) && /vrVuelta_\(iaUltimaMs, j && j\.usage/.test(ag) && /vrVueltaHerr_\(u\.name/.test(ag), '17 · y antes de cada herramienta; cada vuelta y herramienta van a d.vd');
   ok(/vrEncTexto_\(adm, armar\)/.test(ag) && /vrEncOlvidar_\(adm\)/.test(ag.slice(ag.indexOf('function encargoCrear_('))), '17 · enc sale de la copia y encargoCrear_ la olvida');

@@ -233,7 +233,7 @@
       (J.st !== 'apagado' && J.st !== 'terminado' ? '<button type="button" class="detener" data-acc="detener">Detener el Joule</button>' : '') + '</div>';
   }
   function arriba() {
-    return '<div class="rc-top"><button type="button" class="rc-r" data-acc="volver" aria-label="Volver">‹</button><span class="rc-tt">Cocina<small>Recetario de Alma</small></span>' +
+    return '<div class="rc-top"><span class="rc-tt">Cocina<small>Recetario de Alma</small></span>' +
       '<button type="button" class="rc-jl' + (J.st !== 'apagado' || Jn.listo ? ' vivo' : '') + '" data-acc="ajustes" aria-label="El Joule"><i></i><span data-j="pill">' + pildora() + '</span></button></div>';
   }
 
@@ -592,7 +592,6 @@
     else if (a === 'chef') { E.chefDia = v || (CH.hoy && CH.hoy.dia) || ''; abrirDoc('chef'); }
     else if (a === 'chefCocinar') chefCocinar(v);
     else if (a === 'ajustes') { if (o.ajustes) o.ajustes(E.abierto ? elegida() : null); }
-    else if (a === 'volver') { if (o.volver) o.volver(); }
   }
   function circulo(k) {
     if (k === 'chef' && CH.hoy) { E.chefDia = CH.hoy.dia; abrirDoc('chef'); return; }
@@ -614,7 +613,7 @@
     }, { passive: true });
   }
 
-  /* montar(el, { img(k) → dirección de la foto, nativo, joule(m), hub(accion, extra) → Promise, ajustes(receta|null), volver(),
+  /* montar(el, { img(k) → dirección de la foto, nativo, joule(m), hub(accion, extra) → Promise, ajustes(receta|null),
      orient: 'auto' | 'A' | 'B', cambio(estado), tapada() → true si otra vista tapa la biblioteca, chef(CH) al llegar el Chef del día }) */
   function montar(el, op) {
     o = op || {}; raiz = el;

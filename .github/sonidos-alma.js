@@ -81,7 +81,7 @@ async function reglas() {
     T.reloj = 5000;
     const w = { performance: { now: () => T.reloj }, AudioContext, navigator: { userAgent: ua || 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 0 } };
     if (enApp) w.webkit = { messageHandlers: { alma: { postMessage: (m) => T.mandados.push(m) } } };
-    const fetch = (u) => Promise.resolve({ arrayBuffer: () => ({ m: u.replace(/^.*alma-|\.wav$/g, '') }) });
+    const fetch = (u) => Promise.resolve({ ok: true, arrayBuffer: () => ({ m: u.replace(/^.*alma-|\.wav$/g, '') }) });
     const AL = { on: false, min: false, sesTok: '' };
     const DateD = { now: () => T.ahora };
     const p = new Function('w', 'd', 'AL', 'Date', 'performance', 'fetch', codigo)(w, d, AL, DateD, w.performance, fetch);

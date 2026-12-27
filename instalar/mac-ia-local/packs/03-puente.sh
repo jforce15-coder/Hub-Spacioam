@@ -22,8 +22,15 @@ MAC=$(scutil --get ComputerName 2>/dev/null || hostname -s)
 "$PY" -I - "$KIT_DATOS/puente.json" "$HUB" "$MAC" <<'PYEOF'
 import json, os, sys
 ruta, hub, mac = sys.argv[1], sys.argv[2], sys.argv[3][:40]
+c = {}
+try:   # lo que dejaron otros packs (la Red del 04, el modelo del 90) se queda
+    with open(ruta, encoding="utf-8") as f:
+        c = json.load(f)
+except (OSError, ValueError):
+    pass
+c.update({"hub": hub, "mac": mac})
 with open(ruta, "w", encoding="utf-8") as f:
-    json.dump({"hub": hub, "mac": mac}, f, ensure_ascii=False, indent=2)
+    json.dump(c, f, ensure_ascii=False, indent=2)
 os.chmod(ruta, 0o600)
 PYEOF
 bien "Guardada en ~/Library/Application Support/Alma/puente.json (esta Mac se llama «$MAC»)"

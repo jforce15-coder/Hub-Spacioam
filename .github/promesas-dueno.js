@@ -48,6 +48,7 @@ function caja(o) {
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {}, tryLock: () => true }) },
     hojaCrear_: (n, cab) => (hojas[n] = hojas[n] || hoja(cab)),
     claude_: (m, n, sys, usr) => { modelo.push({ sys, usr }); const r = o.modelo ? o.modelo(sys, usr) : ''; if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); },
+    revisarFuera_: () => ({ ok: true }),   // el revisor aprueba: lo que pasa cuando no, lo prueba .github/fuera-revisado.js (Decisión 190)
     inboxUpsert_() {}, decisionCrear_() {},
     hiloConv_: id => ({ code: 200, hilo: (o.hilos || {})[id] || [] }),
     preContexto_: id => (o.reservas || {})[id] || {},
@@ -59,11 +60,11 @@ function caja(o) {
     infoPropiedad_: () => 'FICHA: capacidad máxima 4 personas. Piscina en el nivel 3.',
     conocimiento_: () => o.kb || '', s_: x => String(x), estilo_: () => '',
     pendFilas_: () => pend.map((x, i) => Object.assign(x, { fila: i + 2 })),
-    pendCrear_: (adm, c, op) => { const x = Object.assign({ id: 'pd' + (pend.length + 1), estado: 'abierto', origen: op.origen, detalle: op.detalle }, c, { tarjeta: JSON.stringify(c.tarjeta) }); pend.push(x); return x; },
+    pendCrear_: (adm, c, op) => { const x = Object.assign({ id: 'pd' + (pend.length + 1), estado: 'abierto', origen: op.origen, detalle: op.detalle }, c, { tarjeta: JSON.stringify(c.tarjeta), contexto: c.contexto ? JSON.stringify(c.contexto) : '' }); pend.push(x); return x; },   // como la hoja: el contexto es texto
     pendCerrarCon_: (x, est, mot) => { x.estado = est; x.motivo = mot; },
     pendResolver_: (ses, id) => { const x = pend.find(p => p.id === id); if (x) x.estado = 'resuelto'; },
     pendAvisar_: (adm, t, c) => avisos.push({ tipo: 'presupuesto', t }),
-    hojaPend_: () => ({ getRange: () => ({ setValue() {} }) }), PEND_CAB_: ['id', 'tarjeta', 'detalle'], pcSucio_() {},
+    hojaPend_: () => ({ getRange: () => ({ setValue() {} }) }), PEND_CAB_: ['id', 'tarjeta', 'detalle', 'contexto'], pcSucio_() {},
     decEnlace_: c => 'https://hub.example/c/' + c,
     avisoPoner_: (adm, tipo, d, id, op) => avisos.push({ tipo, d, id, op }),
     vozAvisoPoner_: (adm, t, x, op) => avisos.push({ tipo: 'voz', t, op }),
@@ -195,6 +196,31 @@ function conVencida(o) {
   const prop = pr.ctx.promdPropuesta_('res-9', [{ que: 'x' }], [{ tipo: 'host', texto: 'Tu reserva actual es del 12 al 15 de diciembre.' }], RES, { disponible: 0 });
   ok(!prop.ok && prop.motivo === 'fechas que no son las de la reserva' && /FECHAS DE LA RESERVA[^\n]*2026-12-13 → 2026-12-16/.test(pr.modelo[0].usr), '4. promdPropuesta_ pasa las fechas de la reserva al modelo y a la revisión');
 }
+/* ── 4a. La misma pregunta exacta no se paga dos veces (promdMemo_, Mejora continua 23-dic-2026) ── */
+{
+  const crypto = require('crypto');
+  const conMemo = (resp) => {
+    const x = conVencida({ modelo: () => resp }), guardado = {}, ttl = {};
+    x.ctx.CacheService = { getScriptCache: () => ({ get: k => guardado[k] || null, put: (k, v, s) => { guardado[k] = v; ttl[k] = s; } }) };
+    x.ctx.Utilities = Object.assign({}, x.ctx.Utilities, { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+      computeDigest: (a, t) => Array.from(crypto.createHash(a).update(t, 'utf8').digest()), base64EncodeWebSafe: b => Buffer.from(b).toString('base64url') });
+    return { x, ttl };
+  };
+  const RES = { checkin: '2026-12-13', checkout: '2026-12-16' }, HILO1 = [{ tipo: 'guest', texto: '¿Pueden venir 6 personas?' }];
+  const a = conMemo(RESP('Gracias por tu paciencia. La capacidad máxima es de 4 personas, también por unas horas.'));
+  const p1 = a.x.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 });
+  const p2 = a.x.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 });
+  ok(a.x.modelo.length === 1 && JSON.stringify(p1) === JSON.stringify(p2), '4a. la misma pregunta exacta dos veces: una sola llamada al modelo y la misma propuesta · ' + a.x.modelo.length);
+  ok(Object.values(a.ttl)[0] === 21600, '4a. la propuesta que pasó la revisión se guarda 6 h');
+  a.x.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1.concat([{ tipo: 'guest', texto: '¿Y 5?' }]), RES, { disponible: 0 });
+  ok(a.x.modelo.length === 2, '4a. con un mensaje nuevo en la conversación se pregunta de nuevo');
+  const b = conMemo(RESP('Te escribimos en cuanto sepamos.'));
+  const q = b.x.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 });
+  ok(!q.ok && Object.values(b.ttl)[0] === 1200, '4a. la que no pasó la revisión se guarda solo 20 min, para reintentarla pronto');
+  const c = conVencida({ modelo: () => RESP('Gracias por tu paciencia. La capacidad máxima es de 4 personas.') });
+  c.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 }); c.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 });
+  ok(c.modelo.length === 2, '4a. sin la huella (Utilities), pregunta siempre, como antes');
+}
 /* ── 4b. Fechas de la bandeja en la zona de la hoja (Código.js · inboxDia_) ── */
 {
   const COD = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
@@ -289,9 +315,25 @@ function conVencida(o) {
     : RESP('Gracias por tu paciencia. Ese detalle de la vista no lo tengo confirmado.', { falta_dato: '¿Se ve el volcán desde el apartamento?' })) });
   dz.ctx.promesasEscalar_({ ahora: AHORA, forzar: true });
   ok(/Falta un dato: ¿Se ve el volcán/.test(dz.pend[0].detalle), '3. si falta un dato, la tarjeta lo pide en una línea');
+  const c0 = JSON.parse(dz.pend[0].contexto || '{}');
   const rd = dz.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, dz.pend[0], 'Sí se ve el volcán de Agua desde la sala');
   ok(rd.ok && dz.kb.length === 1 && dz.kb[0].prop === 'Z10 - Prueba - 101' && /volcán/.test(dz.kb[0].dato) && !dz.enviados.length, '7. el dato de Juan se guarda en la ficha de la propiedad y no se manda sin su sí');
   ok(/volcán/.test(JSON.parse(dz.pend[0].tarjeta).envio.propuesta), '7. la tarjeta queda con la respuesta nueva para su sí');
+  /* La notificación abre la decisión con su contexto: al cambiar la tarjeta, cambian sus opciones y su recomendada
+     (antes la tarjeta pasaba a «Sí, mándalo» y el contexto seguía recomendando «Yo le escribo»). Decisión 091. */
+  const tj1 = JSON.parse(dz.pend[0].tarjeta), c1 = JSON.parse(dz.pend[0].contexto || '{}');
+  ok(c0.recomendada && c0.recomendada.texto === 'Sí, mándalo', '7. con respuesta lista (aunque falte un dato), la decisión recomienda «Sí, mándalo»');
+  ok(c1.recomendada && c1.recomendada.texto === tj1.opciones[0] && JSON.stringify(c1.opciones) === JSON.stringify(tj1.opciones) && c1.si && c1.pasaba === c0.pasaba && c1.prometimos === c0.prometimos && c1.regla,
+    '7. con el dato de Juan, el contexto de la decisión cambia con la tarjeta: mismas opciones, recomienda «Sí, mándalo» y conserva qué pasó, lo prometido y la regla');
+  dz.ctx.promdTarjetaCambiar_(dz.pend[0], { propuesta: '', falta: '¿Hay parqueo?', solo_dato: true, dato_ts: AHORA });
+  const c2 = JSON.parse(dz.pend[0].contexto || '{}');
+  ok(c2.recomendada.texto === 'Yo le escribo' && /falta un dato: ¿Hay parqueo\?/.test(c2.problema) && !c2.si && c2.opciones.indexOf('Sí, mándalo') < 0, '7. si Alma ya contestó y solo falta un dato, la decisión lo dice y no ofrece mandar nada');
+  dz.ctx.promdTarjetaCambiar_(dz.pend[0], { propuesta: 'Sí hay parqueo en el sótano.', falta: '', solo_dato: false });
+  const c3 = JSON.parse(dz.pend[0].contexto || '{}');
+  ok(c3.recomendada.texto === 'Sí, mándalo' && c3.opciones[0] === 'Sí, mándalo' && !/falta un dato/.test(c3.problema) && /espera tu sí/.test(c3.no), '7. de «Yo le escribo» a «Sí, mándalo»: la recomendada, el problema y lo que pasa si no cambian juntos');
+  const antes = dz.pend[0].contexto; dz.pend[0].contexto = '{"pasaba":""}';
+  dz.ctx.promdTarjetaCambiar_(dz.pend[0], { propuesta: 'Hola' });
+  ok(dz.pend[0].contexto === '{"pasaba":""}', '7. si el contexto no queda completo, se queda el de antes (nunca uno a medias)'); dz.pend[0].contexto = antes;
 }
 /* ── 8. Una promesa por mensaje, nunca un conteo (Juan, 17-dic-2026; Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md)) ── */
 function conViejas(n, o) {

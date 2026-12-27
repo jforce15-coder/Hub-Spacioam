@@ -236,6 +236,10 @@ ok(J.miembros.length === A.length && J.miembros.every((m, i) => A[i] && A[i].id 
   'apps-script/consejo.js tiene los mismos miembros, en el mismo orden, con el mismo nombre y título que miembros.json');
 ok(JSON.stringify(J.en_alma.siempre) === JSON.stringify(caja.CONSEJO_SIEMPRE_) && J.en_alma.siempre.concat(J.siempre).every(id => J.miembros.some(m => m.id === id)), 'los de «siempre» en Alma son los mismos en las dos partes');
 ok(caja.CONSEJO_PRESIDENCIA_.nombre === J.sintetizador.nombre, 'la presidencia es la misma persona');
+/* Decisión 206 (docs/decisiones/206-consejo-por-su-aporte.md): cada experto se llama por lo que cuida, nunca por un nombre propio. */
+const todosN = J.miembros.concat([J.sintetizador]), porAporte = n => /^(El|La) [^,A-ZÁÉÍÓÚÑ]+( Alma)?$/.test(n) && n.length <= 35;
+ok(todosN.every(m => porAporte(m.nombre)) && !porAporte('Marta') && !porAporte('La Marta'), 'nadie del Consejo lleva nombre propio: «El…» o «La…» y lo que cuida, sin comas y en 35 letras');
+ok(todosN.every(m => /\.$/.test(m.aporte || '')) && new Set(todosN.map(m => m.nombre)).size === todosN.length && new Set(todosN.map(m => m.aporte)).size === todosN.length, 'cada uno dice su aporte en una frase, sin repetir');
 /* Menos personas, las mismas áreas (enmienda del 22-dic-2026): cada tipo se sienta con 2 y entre las dos cubren todo lo que revisaban antes. */
 const AREAS = { pagina: ['ux', 'diseno', 'plataforma', 'rendimiento'], app: ['ux', 'diseno', 'plataforma', 'rendimiento', 'memoria'], backend: ['memoria', 'rendimiento'],
   voz: ['memoria', 'ux'], imagen: ['imagenes', 'diseno', 'marketing'], marketing: ['marketing', 'ux', 'imagenes'], documento: ['memoria'] };
@@ -273,10 +277,10 @@ ok(C.consejoCostoMax_([1, 5], 3000, 450) > 0.003 && C.consejoCostoMax_([1, 5], 3
 ok(C.consejoAlcanza_({ dia: '2026-12-18', usd: 1.49 }, '2026-12-18', 0.03, 1.5).ok === false && C.consejoAlcanza_({ dia: '2026-12-17', usd: 1.49 }, '2026-12-18', 0.03, 1.5).ok, 'tope del día: lo de ayer no cuenta, lo de hoy sí');
 ok(!C.consejoAlcanza_(null, '2026-12-18', 0.2, 5).ok, 'tope por revisión: una revisión cara no se hace');
 ok(/no revisó \(llegó a su tope/.test(C.consejoLinea_({ saltado: 'llegó a su tope del día (US$1.5)' })), 'la línea dice por qué no revisó');
-ok(/Consejo de expertos \(Marta, Raúl, Mateo\): ajusté lo que entregaron\. Ojo: Falta el tercero/.test(C.consejoLinea_({ miembros: ['Marta', 'Raúl', 'Mateo'], cambio: true, observaciones: ['Falta el tercero'] })), 'la línea dice quiénes revisaron y qué debe saber Juan');
+ok(/Consejo de expertos \(la experta en pruebas, el arquitecto de Alma, el ingeniero de calidad\): ajusté lo que entregaron\. Ojo: Falta el tercero/.test(C.consejoLinea_({ miembros: ['La experta en pruebas', 'El arquitecto de Alma', 'El ingeniero de calidad'], cambio: true, observaciones: ['Falta el tercero'] })), 'la línea dice quiénes revisaron y qué debe saber Juan');
 const tj = 'Qué pasaba: pediste «x».\nQué hice: algo feo\nQué necesito: Nada: quedó listo.\nCosto US$0.1 · 3 min · ahorro US$0';
-const tj2 = C.consejoAplicarTarjeta_(tj, { cambio: true, texto: 'algo bonito', linea: 'Consejo de expertos (Marta): todo bien.' }).split('\n');
-ok(tj2[1] === 'Qué hice: algo bonito' && tj2[3] === 'Consejo de expertos (Marta): todo bien.' && /^Costo/.test(tj2[4]), 'tarjeta de Los 4: «Qué hice» arreglado y la línea del Consejo antes del pie');
+const tj2 = C.consejoAplicarTarjeta_(tj, { cambio: true, texto: 'algo bonito', linea: 'Consejo de expertos (la experta en pruebas): todo bien.' }).split('\n');
+ok(tj2[1] === 'Qué hice: algo bonito' && tj2[3] === 'Consejo de expertos (la experta en pruebas): todo bien.' && /^Costo/.test(tj2[4]), 'tarjeta de Los 4: «Qué hice» arreglado y la línea del Consejo antes del pie');
 ok(C.consejoAplicarTarjeta_(tj, null) === tj, 'tarjeta sin Consejo: igual');
 
 /* 2b. El recorrido con dobles: en paralelo, con IA_USO, la presidencia solo si hubo hallazgos, el tope y el apagado. */
@@ -310,7 +314,7 @@ ok(x.llamadas.varios === 0 && x.res.texto === orig && /no revisó/.test(x.res.li
 x = recorrido({ respuestas: [], caidos: [0, 1] });
 ok(/no revisó \(la IA no contestó\)/.test(x.res.linea) && x.res.texto === orig, 'si casi nadie contestó, no dice «todo bien»: dice que no revisó');
 x = recorrido({ respuestas: [], caidos: [2] });
-ok(/\(Marta, Raúl\): todo bien/.test(x.res.linea), 'la línea nombra solo a los que contestaron');
+ok(/\(la experta en pruebas, el arquitecto de Alma\): todo bien/.test(x.res.linea), 'la línea nombra solo a los que contestaron');
 x = recorrido({ respuestas: [], veces: 5 });
 ok(x.llamadas.varios === 3 && /muchos trabajos a la vez/.test(x.mas[3].linea), 'como mucho 3 revisiones por ejecución (los 6 min de Apps Script)');
 x = recorrido({ props: { CONSEJO: '0' }, respuestas: [] });
@@ -326,18 +330,19 @@ ok(/function iaMensajesVarios_[\s\S]*?ufAll_\(/.test(ia) && !/api\.anthropic\.co
 /* 5. Las pruebas de la revisión del PR. */
 const N = nombresDe(J);
 ok(!revisarCuerpo('## Evidencia\nAntes y después', N, J).ok, 'PR sin bloque «Consejo»: falla');
-ok(revisarCuerpo('## Evidencia\n### Consejo\nConsejo · backend · 3 expertos · 1 ronda\nMarta · Funcionalidad OK\nRaúl · Funciones de Alma ALTO arreglado: ya usa la pieza de siempre\nMateo · Calidad OK\nResultado OK, listo para entregar\n## Peligros al unir\nNinguno', N, J).ok, 'PR con el bloque completo: pasa');
-ok(!revisarCuerpo('### Consejo\nMarta · Funcionalidad OK\nResultado OK', N, J).ok, 'un solo miembro: falla');
-ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\n', N, J).ok, 'sin «Resultado»: falla');
-ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\nResultado NO: falta el estado vacío', N, J).ok, '«Resultado NO»: falla');
-ok(['En curso', 'pendiente', 'por revisar'].every(x => !revisarCuerpo('### Consejo\nMarta En curso\nPaula En curso\nResultado ' + x, N, J).ok), '«Resultado En curso» o «pendiente»: falla');
-ok(revisarCuerpo('### Consejo\nMarta OK\nPaula OK\n- Resultado: **OK**, listo', N, J).ok, '«Resultado: **OK**» pasa');
+ok(!revisarCuerpo('### Consejo\nMarta · revisó el pedido completo\nMateo · revisó la prueba nueva\nResultado OK', N, J).ok, 'un bloque con los nombres propios de antes: falla');
+ok(revisarCuerpo('## Evidencia\n### Consejo\nConsejo · backend · 3 expertos · 1 ronda\nLa experta en pruebas · Funcionalidad OK\nEl arquitecto de Alma · Funciones de Alma ALTO arreglado: ya usa la pieza de siempre\nEl ingeniero de calidad · Calidad OK\nResultado OK, listo para entregar\n## Peligros al unir\nNinguno', N, J).ok, 'PR con el bloque completo: pasa');
+ok(!revisarCuerpo('### Consejo\nLa experta en pruebas · Funcionalidad OK\nResultado OK', N, J).ok, 'un solo miembro: falla');
+ok(!revisarCuerpo('### Consejo\nLa experta en pruebas OK\nEl ingeniero de calidad OK\n', N, J).ok, 'sin «Resultado»: falla');
+ok(!revisarCuerpo('### Consejo\nLa experta en pruebas OK\nEl ingeniero de calidad OK\nResultado NO: falta el estado vacío', N, J).ok, '«Resultado NO»: falla');
+ok(['En curso', 'pendiente', 'por revisar'].every(x => !revisarCuerpo('### Consejo\nLa experta en pruebas En curso\nLa experta en facilidad de uso En curso\nResultado ' + x, N, J).ok), '«Resultado En curso» o «pendiente»: falla');
+ok(revisarCuerpo('### Consejo\nLa experta en pruebas OK\nLa experta en facilidad de uso OK\n- Resultado: **OK**, listo', N, J).ok, '«Resultado: **OK**» pasa');
 ok(revisarCuerpo('## Evidencia\nConsejo: no aplica: solo cambia un número en un comentario', N, J).ok, '«Consejo: no aplica: <por qué>» pasa');
 ok(!revisarCuerpo('Consejo: no aplica:', N, J).ok, '«no aplica» sin porqué: falla');
 ok(revisarCuerpo('### Consejo\n- UI/UX OK\n- Calidad y técnicas OK\n- Resultado OK', N, J).ok, 'vale el título del miembro en lugar del nombre, y con viñetas');
 
-ok(!pasaTope('Consejo · pagina · 2 expertos · 1 ronda\nMarta · Funcionalidad OK\nPaula · UI/UX OK\nSeguridad OK\nResultado OK', J), 'tope: 2 personas, 1 ronda y Seguridad no avisa');
-ok(/3 personas/.test(pasaTope('Marta OK\nPaula OK\n- Calidad y técnicas OK', J)) && /2 rondas/.test(pasaTope('Consejo · app · 2 expertos · 2 rondas\nMarta OK', J)), 'tope: 3 personas o 2 rondas avisan');
+ok(!pasaTope('Consejo · pagina · 2 expertos · 1 ronda\nLa experta en pruebas · Funcionalidad OK\nLa experta en facilidad de uso · UI/UX OK\nSeguridad OK\nResultado OK', J), 'tope: 2 personas, 1 ronda y Seguridad no avisa');
+ok(/3 personas/.test(pasaTope('La experta en pruebas OK\nLa experta en facilidad de uso OK\n- Calidad y técnicas OK', J)) && /2 rondas/.test(pasaTope('Consejo · app · 2 expertos · 2 rondas\nLa experta en pruebas OK', J)), 'tope: 3 personas o 2 rondas avisan');
 
 /* El bloque con guías: completo pasa; vacío, a medias, copiado o sin Seguridad, no. */
 const L = { Funcionalidad: 'las 3 cosas del pedido, y sin red en la prueba nueva', 'Funciones de Alma': 'glosario y mapa al día; ya existía avisoPoner_', Calidad: 'la prueba falla si quito el arreglo',
@@ -358,7 +363,7 @@ ok(!pr(bloque({}, { toca: null })) && !pr(bloque({}, { toca: 'un poco de todo' }
 ok(!pr(bloque({}, { res: null })) && !pr(bloque({}, { res: 'NO: falta el iPad' })) && !pr(bloque({}, { res: 'en curso' })), 'guías: sin Resultado, con NO o en curso, falla');
 ok(!pr(bloque({}, { toca: 'envíos y roles' })) && !pr(bloque({}, { toca: 'envíos', seg: 'pendiente' })) && !pr(bloque({}, { toca: 'nada delicado, salvo envíos' })) && !pr(bloque({}, { toca: 'envíos', seg: 'NO: sale sin el sí' })) && pr(bloque({}, { toca: 'envíos', seg: 'OK: todo pasa por envioFreno_' })), 'Seguridad: si el PR dice que toca un caso, exige su renglón terminado');
 ok(!pr(bloque(), ['apps-script/llaves.js']) && !pr('Consejo: no aplica: solo cambia un número', ['apps-script/envioconfirma.js']) && pr(bloque({}, { seg: 'OK: solo cambia un comentario' }), ['apps-script/llaves.js']) && pr(bloque(), ['js/sa-nav.js']), 'Seguridad: también la exigen los archivos, aunque el PR diga que no toca nada o que «no aplica»');
-const EXP = '### Consejo\nMarta · Funcionalidad OK\nPaula · UI/UX OK\nResultado OK, listo';
+const EXP = '### Consejo\nLa experta en pruebas · Funcionalidad OK\nLa experta en facilidad de uso · UI/UX OK\nResultado OK, listo';
 ok(pr(EXP) && !pr(EXP.replace('Resultado', 'Toca  dinero\nResultado')) && pr(EXP.replace('Resultado', 'Toca  dinero\nSeguridad (revisor-seguridad) OK: el tope se revisa en el Hub\nResultado')), 'el bloque de los expertos sigue valiendo, y con «Toca» también exige Seguridad');
 ok(!revisarCuerpo(fs.readFileSync(path.join(RAIZ, '.github/pull_request_template.md'), 'utf8'), N, J).ok, 'la plantilla sin llenar no pasa');
 ok(revisarGuia({}, '# Guía · X\n1. **Haz.** a\n   Bien: b. Mal: c.\n   Pieza: `no/existe.js`', p => false, n => false, n => false).length === 2, 'una guía corta o con una pieza que no existe, falla');
@@ -367,7 +372,7 @@ ok(revisarGuia({}, unaGuia('tramiteToca_ y SANav.roca(el)'), existe, funcion, gl
 /* La gravedad: cómo la escriben los bloques de verdad, y cómo se colaba. En los dos formatos. */
 const ARREGLADOS = ['ALTO arreglado: la cola ya no se traba', 'ALTO arreglados: el scroll y los 44 px', 'alto resuelto: vuelve al colgar', 'CRÍTICO de ronda 2 arreglado: la vista duplicada', 'CRÍTICO y ALTO arreglados: la puerta y el tope', 'ALTO arreglado (ronda 2 OK): los cortes se reintentan', 'Sin crítico ni alto; MEDIO arreglado: el candado', 'MEDIO anotado: el alto se anima con height (0,32 s)', 'MEDIO arreglado: ancho y alto fijos; ALTO arreglado: el texto largo'];
 const ABIERTOS = ['ALTO: la prueba no corre la función', 'ALTO sin arreglar: la cola se traba', 'ALTO no arreglado: la cola se traba', 'alto no resuelto: la cola se traba', 'ALTO anotado: queda para otro PR', 'ALTO: se traba, MEDIO arreglado: el color', 'CRÍTICO abierto; ALTO arreglado: el color', 'MEDIO arreglado: el color; alto: la cola se traba', 'ALTO arreglado a medias: falta el iPad', 'Crítico pendiente: no guarda, ya casi resuelto'];
-const experto = v => '### Consejo\nMarta · Funcionalidad  ' + v + '\nPaula · UI/UX  OK\nResultado  OK, listo';
+const experto = v => '### Consejo\nLa experta en pruebas · Funcionalidad  ' + v + '\nLa experta en facilidad de uso · UI/UX  OK\nResultado  OK, listo';
 const malArr = ARREGLADOS.filter(v => !pr(bloque({ Calidad: v })) || !pr(experto(v))), malAb = ABIERTOS.filter(v => pr(bloque({ Calidad: v })) || pr(experto(v)));
 ok(!malArr.length, 'gravedad: lo arreglado pasa en los dos formatos' + (malArr.length ? ' · no pasó: ' + malArr.join(' | ') : ''));
 ok(!malAb.length, 'gravedad: lo que sigue abierto falla en los dos formatos' + (malAb.length ? ' · se coló: ' + malAb.join(' | ') : ''));

@@ -13,6 +13,10 @@ const ficha = 'Piso: 7\nApartamento / unidad: 703\nWiFi: red Casa clave "abc1234
 ok(X.inqSinPrivado_('Zona 10 - Narama - 703', ficha, 'Está en el piso 7, a 10 min del estadio.') === 'Está en el piso 7, a 10 min del estadio.', '1 · el piso y la distancia salen tal cual');
 ok(X.inqSinPrivado_('Zona 10 - Narama - 703', ficha, 'Está en el piso 7.\nEs el 703.\nLa clave del WiFi es abc12345.\nEl código es 4821.') === 'Está en el piso 7.', '2 · el número de apartamento, el WiFi y el código se quitan');
 ok(X.fugaSinConfirmar_({ tokensPrivados: [] }, 'Tu código es 123456') === true, '3 · fugaSinConfirmar_ corre (RX_CODIGO_ENVIADO_ está definido en el script)');
+/* 26-dic-2026: el filtro pedía un número y una clave de WiFi solo de letras pasaba; las claves alternas no se miraban. */
+{ const f2 = 'Piso: 7\nWiFi: red "Casa", clave "solopalabras"\nWiFi alterno: red "Casa2", clave "otraclave"';
+  ok(X.inqSinPrivado_('Playa - Casa Ejemplo', f2, 'Está frente al mar.\nContraseña: solopalabras\nLa otra es otraclave.') === 'Está frente al mar.', '3 · una clave de WiFi sin números, y la alterna, tampoco salen');
+  ok(X.inqSinPrivado_('Playa - Casa Ejemplo', 'WiFi: red "Casa", clave "no"', 'Aquí no hay mascotas.') === 'Aquí no hay mascotas.', '3 · un relleno en la ficha («no») no borra texto bueno'); }
 ['¿Qué tan lejos queda del estadio?', 'Voy al concierto del sábado, ¿a cuántos minutos queda?', 'How far is it from the stadium?', '¿Cómo llego al aeropuerto?']
   .forEach(t => ok(X.DIST_RX_.test(t), '4 · calcula distancia para «' + t + '»'));
 ok(/piso o nivel/.test(X.REGLAS_FIJAS_INQ_) && /evento/.test(X.REGLAS_FIJAS_INQ_), '5 · la regla fija de datos públicos menciona el piso y los eventos');

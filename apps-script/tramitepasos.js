@@ -22,7 +22,6 @@
    Nada aquí paga, envía, firma ni guarda claves: solo lee el estado y lo cuenta.
    Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
 var TRAMITE_PROP_ = 'TRAMITEP_', TRAMITE_GUARDA_DIAS_ = 14, TRAMITE_LISTA_MAX_ = 6, TRAMITE_TEXTO_MAX_ = 110;
-var TRAMITE_ESTADOS_ = ['los4', 'te_toca', 'listo', 'atorado'];
 /* «Abrir» nunca va vacío: el sitio del paso; si no tiene, el que abrió el Navegador de ese pedido (ped.sitio,
    cuatroTramitePagina_); si tampoco, Los 4, donde está la pestaña del Navegador. Decisión 124 */
 var TRAMITE_ABRIR_LOS4_ = 'https://hub.spacioam.com/alma/los4.html';

@@ -143,7 +143,7 @@ const ped = pedidos[0], publico = [ped.titulo, ped.que_quiere, ped.resumen].join
 ok(publico.indexOf('tardó como tres segundos') < 0 && publico.indexOf('Alice, ¿qué hora es?') < 0 && /el paso 2 salió raro/.test(ped.resumen), '4 · lo público (issue) lleva el resumen sin notas ni trazas');
 ok(/Registro de la prueba \(privado/.test(ped.privado) && ped.privado.indexOf('tardó como tres segundos') >= 0 && ped.privado.indexOf('secretaria') >= 0, '4 · el registro completo va solo en lo privado (la instrucción)');
 const pq = JSON.parse(ped.que_quiere);
-ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => pq[k]) && /NO lo unas/.test(pq.pasos.join(' ')), '4 · el pedido a Claudio va en JSON y dice que no una: espera el «une» de Juan');
+ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => pq[k]) && /Une tú tu PR/.test(pq.restricciones.join(' ')), '4 · el pedido a Claudio va en JSON y lo une Claudio con sus reglas (Decisión 212)');
 const P3 = PT().lista.find(x => x.proyecto_id === ALICE);
 ok(P3 && P3.estado === 'revisa' && P3.linea === 'Algo raro en el paso 2 · Claudio lo revisa', '4 · un «algo raro» nunca la cierra: «Algo raro en el paso 2 · Claudio lo revisa»');
 const pc = fs.readFileSync(path.join(DIR, 'paraclaude.js'), 'utf8');
@@ -224,6 +224,16 @@ API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: 'A' });
 em = API('empezar', { id: EF });
 ok(em.prueba.anotaciones.notas.length === 3 && em.prueba.anotaciones.eleccion.menu.k === 'A', '9 · al volver a la prueba trae sus notas y la elección');
 ok(R('microAjustesJson_(microFilasTodas_().filter(function (m) { return m.id === "' + EF + '"; })[0].ajustes)').indexOf('"tipo":"eleccion"') >= 0, '9 · el ajuste guardado conserva tipo, grupo y opción');
+/* 10 · Descartar con su motivo. Decisión 208 (docs/decisiones/208-descartar-una-prueba-con-su-motivo.md) */
+ok(API('nota', { proyecto_id: EF, descarta: 1 }).ok === false && API('nota', { proyecto_id: EF, descarta: 1, foto: 'eHg=', foto_mime: 'image/jpeg' }).ok === false && API('empezar', { id: EF }).ok, '10 · sin motivo (o solo con una foto) no se descarta');
+const de10 = API('nota', { proyecto_id: EF, descarta: 1, texto: 'Ya no hace falta', cid: 'nvd1' }), m10 = () => R('microFilasTodas_().filter(function (m) { return m.id === "' + EF + '"; })[0]');
+ok(de10.ok && API('nota', { proyecto_id: EF, descarta: 1, texto: 'Ya no hace falta', cid: 'nvd1' }).repetida, '10 · con su motivo sí, y un reintento no lo guarda dos veces');
+ok(m10().quien_espera === 'sesión' && /Juan descartó la prueba\. Su motivo: «Ya no hace falta»/.test(m10().que_falta), '10 · la sesión recibe el motivo');
+ok(!R('pruebaTarjetas_({ email: "juan@x" })').lista.some(x => x.proyecto_id === EF) && !API('empezar', { id: EF }).ok, '10 · sale de Pendientes y ya no se empieza');
+{ const t0 = Date.now(); while (Date.now() - t0 < 1100); }
+ctx.pruebaTranscribir_ = () => ''; ctx.DriveApp.getFileById = () => ({ getBlob: () => null });
+ok(R('pruebaDescartada_([{ ts: 5, descarta: true }], 6)') === false && R('pruebaDescartada_([{ ts: 7, descarta: true }], 6)') === true && R('pruebaDescartada_([{ ts: 7 }], 6)') === false, '10 · si la prueba cambia después, vuelve; una nota normal no descarta');
+ok(API('nota', { proyecto_id: EF, descarta: 1, audio: 'eHg=', audio_mime: 'audio/mp4', transcribir: true, nota_voz: true }).ok, '10 · una nota de voz vale como motivo aunque no se entienda el texto');
 const ui = fs.readFileSync(path.join(__dirname, '..', 'js', 'sa-prueba.js'), 'utf8'), ini = fs.readFileSync(path.join(__dirname, '..', 'alma', 'inicio.html'), 'utf8');
 ok(/function pintarChat\(\)/.test(ui) && /function pintarOpciones\(gr\)/.test(ui) && /m\.que === "elegir"/.test(ui) && /api\.nota\(/.test(ui) && /api\.elegir\(/.test(ui), '9 · la pantalla trae la barra de chat, las opciones y oye la opción que se toca dentro del banco');
 ok(/nota: ALMA\.pruebaNota/.test(ini) && /elegir: ALMA\.pruebaElegir/.test(ini) && /pruebaNota/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'alma-client.js'), 'utf8')), '9 · inicio.html le pasa nota y elegir a la prueba');

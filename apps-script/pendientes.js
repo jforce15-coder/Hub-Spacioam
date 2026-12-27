@@ -163,7 +163,8 @@ function pendVivo_(x, ahora) {
 }
 /* o.sinTema: la tarjeta se cierra porque Juan respondió (el tema sigue: responder no es el resultado). */
 function pendResolver_(ses, id, o) {
-  if (!paraClaudePrincipalSes_(ses)) return { ok: false, error: 'Solo el administrador principal.' };
+  var admR = paraClaudePrincipalSes_(ses); if (!admR) return { ok: false, error: 'Solo el administrador principal.' };
+  pcUltimaBorrar_('pend', admR);
   if (/^vg:/.test(String(id))) return vigDejarApi_(ses, String(id).slice(3));   // «Dejar de vigilar» en la tarjeta (vigilancias.js)
   if (/^pj:/.test(String(id))) return regResolver_(paraClaudePrincipalSes_(ses), String(id).slice(3));   // «Ya está» en un proyecto de una sesión (registro.js)
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x) return { ok: false, error: 'no existe' };
@@ -266,6 +267,11 @@ function pendAreas_(items) {
    («por probar») van aparte, en «pruebas», sin contar (Juan, 26-nov-2026, #1063). Lo que es para leer o ya
    quedó listo es una notificación: va a notificacionesTodo_. Las claves leer/listo quedan vacías por compatibilidad. */
 /* v: la huella que ya tiene la app; si nada cambió, solo { igual: true } (pendcache.js). */
+/* La última lista, al instante (pcUltima_): la misma puerta que pendientesTodo_. Decisión 199 (docs/decisiones/199-el-centro-de-mando-no-cambia-solo.md) */
+function pendientesUltima_(ses) {
+  var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
+  return pcUltima_('pend', adm);
+}
 function pendientesTodo_(ses, v) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   return pcRespuesta_('pend', adm, v, function () {
@@ -482,6 +488,7 @@ function notificacionesArmar_(ses) {
 function pendResponder_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   var texto = String(b.texto || '').trim(), id = String(b.id || ''); if (!texto || !id) return { ok: false, error: 'faltan datos' };
+  pcUltimaBorrar_('pend', adm);
   /* Con la action de su tarjeta (uiAccion_, ui.js): la opción exacta, no un texto que haya que adivinar. */
   var notaUi = uiNotaPendiente_(b.accion, id);
   /* La tarjeta de un microproyecto (#374): una opción o «Responder» a lo que Claude preguntó es un ajuste del mismo
@@ -496,6 +503,8 @@ function pendResponder_(ses, b) {
   /* El canal del chat: «app» por defecto; el Hub manda «hub» y el modo calle (calle.js, respuesta hablada a una notificación) «calle». */
   var canal = { hub: 'hub', calle: 'calle' }[String(b.canal || '')] || 'app';
   if (x) {
+    /* Lo que manda algo afuera (un huésped, una reseña) se contesta una sola vez: ya resuelta, no se repite. Decisión 199 (docs/decisiones/199-el-centro-de-mando-no-cambia-solo.md) */
+    if (/^(promesa|amenidad|resenas)$/.test(String(x.origen)) && String(x.estado) === 'resuelto') return { ok: false, error: 'Esa ya quedó resuelta.' };
     /* «No puedo decidir, me falta X» (o «ya no me traigas X»), escrito, en Otra respuesta o con voz: X entra a la lista de
        ese tipo de decisión y la misma decisión vuelve completa (contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
     var pide = x.tipo === 'atencion' && String(x.estado) === 'abierto' && typeof contextoPideFalta_ === 'function' ? contextoPideFalta_(texto) : null;

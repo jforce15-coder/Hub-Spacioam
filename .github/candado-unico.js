@@ -75,5 +75,28 @@ function caja(o) {
   ok(ctx.conCandado_(() => 7) === 7, '3. conCandado_ devuelve lo que devuelve la función');
 }
 
+/* 4. Con el candado en manos de otra ejecución (la cola de huéspedes): apagar a Alma se guarda igual; un prompt dice «ocupado»
+   y no deja en el historial una mejora que no se aplicó. Y los topes de los registros nunca tocan la cabecera. */
+{
+  const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
+  const fn = n => { const i = cod.indexOf('\nfunction ' + n + '('), j = cod.indexOf('\n}\n', i); if (i < 0 || j < 0) throw new Error('falta ' + n); return cod.slice(i, j + 3); };
+  const hoja = f => ({ f, getLastRow: () => f.length, appendRow: r => { f.push(r.slice()); }, deleteRows: (a, n) => { f.splice(a - 1, n); },
+    getRange: (a, b, c = 1, d = 1) => ({ getValues: () => f.slice(a - 1, a - 1 + c).map(r => Array.from({ length: d }, (_, k) => r[b - 1 + k] ?? '')), getValue: () => (f[a - 1] || [])[b - 1] ?? '', setValue: v => { f[a - 1][b - 1] = v; } }) });
+  const H = { C: hoja([['TOGGLE', 'ON']]), L: hoja([]), I: hoja([['clave', 'prompt', 'notas'], ['REDACTOR', 'viejo', '']]) }, mejoras = []; let libre = false;
+  const ctx = vm.createContext({ console, Date, JSON, NUM_KEYS: [], CTRL_NUM_: null, PROMPTS_: null, CFG: { TAB_CONTROL: 'C', TAB_LOG: 'L', TAB_INSTRUCCIONES: 'I', TZ: 'UTC' }, Utilities: { formatDate: () => 'hoy' },
+    repararControl_() {}, hoja_: n => H[n], leerTabla_: () => [], leerControl_: () => ({}), regMejora_: m => { mejoras.push(m); }, candadoTomar_: () => (libre ? () => {} : null) });
+  vm.runInContext(fn('hubSetControl_') + fn('hubSetPrompt_'), ctx);
+  try { ctx.hubSetControl_({ TOGGLE: 'OFF' }); } catch (e) { console.log('::notice::' + e.message); }
+  ok(H.C.f[0][1] === 'OFF', '4. con el candado ocupado, apagar a Alma se guarda igual');
+  const m = { cambios: [{ a: 1 }] };
+  ok(ctx.hubSetPrompt_('REDACTOR', 'nuevo', 'n', m).ok === false && H.I.f[1][1] === 'viejo' && !mejoras.length, '4. un prompt con el candado ocupado no se guarda ni queda en el historial');
+  libre = true;
+  ok(ctx.hubSetPrompt_('REDACTOR', 'nuevo', 'n', m).ok && H.I.f[1][1] === 'nuevo' && mejoras.length === 1, '4. libre, se guarda y queda una vez en el historial');
+  const an = hoja([['cab']]); for (let i = 0; i < 1199; i++) an.f.push([i]);
+  const ca = vm.createContext({ console, CacheService: { getScriptCache: () => ({ get: () => null, put() {} }) }, hojaCrear_: () => an }); vm.runInContext(fs.readFileSync(path.join(DIR, 'anillo.js'), 'utf8'), ca);
+  ca.anilloGuardar_({ eventos: [{ x: 1 }], sesion: 'ultima' });
+  ok(an.f[0][0] === 'cab' && an.f.length === 1001 && an.f[1000][1] === 'ultima', '4. el tope quita lo más viejo; la cabecera y lo último quedan');
+}
+
 if (fallo) process.exit(1);
 console.log('OK candado único');

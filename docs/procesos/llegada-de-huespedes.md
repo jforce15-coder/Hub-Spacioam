@@ -26,7 +26,7 @@ flowchart TD
   I --> J{¿Entra?}
   J -- sí --> K[Primera noche<br/>first morning de Hospitable]
   J -- pide su código --> J1[AMARILLO: contención + aviso al equipo<br/>revisión a los 6 min]
-  J1 -- sigue sin código --> J3
+  J1 -- nadie responde en 15 min --> J3
   J -- no puede entrar --> J2[Alerta roja: contención + aviso al equipo<br/>se pausan los programados]
   J2 -- nadie responde en 15 min --> J3[Código de emergencia]
   J3 --> K
@@ -46,9 +46,9 @@ flowchart TD
 | 6 | Limpieza hecha (**Formulario de limpieza**) | Equipo | Epi · `formlimpieza.js`; se cuenta en `reporteoperacion.js` | Antes de las **15:00** (a tiempo) | Formulario a las 15:00 o después, o ninguno; queja de limpieza | `equipo_limpieza` · `limpieza_huesped` |
 | 7 | Entrada temprana | Alma | `early.js` (`earlyRegistrar_`, `earlyRevisar_`) | Noche anterior desde las **21:15** | Estado sin datos, vencido o error (aviso a Juan) | — |
 | 8 | Código de acceso | Equipo o plataforma | Por la conversación; código del equipo en `codigos.js`. **Envío programado al huésped: a mano (no está en el sistema)** | Antes de la llegada | Lo pide el día de llegada desde las **14:30** o en la puerta | `sin_entrar` (pidió su código) |
-| 9 | Pidió su código | Alma | `Código.js` `manejarCodigo_` / `verificarCodigo_`; un aviso por reserva cada 2 h (`codigoaviso.js`) | Revisión a los **6 min** | Sigue sin código → código de emergencia | `sin_entrar` |
+| 9 | Pidió su código | Alma | `Código.js` `manejarCodigo_` / `verificarCodigo_`; un aviso por reserva cada 2 h (`codigoaviso.js`) | Segundo aviso al equipo a los **6 min**; código de emergencia a los **15 min** sin respuesta (`codigoemergencia.js`) | Sigue sin código → código de emergencia | `sin_entrar` |
 | 10 | Entra | Huésped | **No está en el sistema** (la cerradura no le avisa al Hub) | Desde las 15:00 | — | — |
-| 11 | No puede entrar | Alma + equipo | `Código.js` alerta roja: `contencionAcceso_`, `avisarRojo_`, `verificarRojo_` | Al instante; código de emergencia a los **15 min** sin respuesta; «sin atender» a los 10 min | Alerta roja o código de emergencia usado | `sin_entrar` (alerta roja) |
+| 11 | No puede entrar | Alma + equipo | `Código.js` alerta roja: `contencionAcceso_`, `avisarRojo_`, `verificarRojo_` | Al instante; código de emergencia a los **15 min** sin respuesta; «sin atender» a los 10 min y otra vez a los 30 | Alerta roja o código de emergencia usado | `sin_entrar` (alerta roja) |
 | 12 | Promesas al huésped | Alma | `promesas.js` (abierta → cumplida / vencida) | Mientras dure la estadía | Promesa vencida | `promesas` · `preguntas` |
 | 13 | Primera noche y seguimiento | Hospitable + equipo | Regla «first morning» de Hospitable (**no está en el sistema del Hub**) | Primera mañana | Sin respuesta más de **60 min** | `sin_respuesta` · `preguntas` |
 | 14 | Daños | Equipo | Epi «Reporte de Daños» | Al limpiar | Daño grave | `danios` |

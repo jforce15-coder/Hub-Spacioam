@@ -103,12 +103,13 @@ function orbitaCambiar_(email, fn) {
 }
 /* Empieza un pedido de segundo plano. Devuelve su id ('' si no se pudo anotar). id: el que ya se guardó con el pedido. */
 function orbitaId_() { return 'ob' + Date.now().toString(36) + Math.floor(Math.random() * 1e4); }
-function orbitaEmpieza_(email, pedido, fuente, paso, id, tema) {
+function orbitaEmpieza_(email, pedido, fuente, paso, id, tema, canal) {
   id = id || orbitaId_();
   var ok = orbitaCambiar_(email, function (l) {
     var x = { id: id, nombre: orbitaNombre_(pedido), texto: orbitaLimpio_(pedido).slice(0, 600), paso: String(paso || ''), fuente: fuente || 'segundo_plano', estado: 'en_curso', desde: Date.now(),
-      pedido: String(pedido || '').slice(0, 400), pasos: [] };
+      pedido: String(pedido || '').slice(0, 1500), pasos: [] };   // entero: con él se sabe si un pedido repetido trae algo nuevo (complementos.js)
     if (tema) x.tema = String(tema);   // su tema (temas.js): al tocar el anillo, el mensaje va ahí
+    if (canal) x.canal = String(canal);   // de dónde lo pidió (complementos.js)
     l.push(x);
     return true;
   });

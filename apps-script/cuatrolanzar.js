@@ -277,7 +277,7 @@ function cuatroLTarjeta_(ped, inf, nec, ahora) {
   var texto = ['Qué pasaba: pediste «' + ped.objetivo + '».', 'Qué hice: ' + hice + (ped.plan && ped.plan.texto ? ' (Plan: ' + ped.plan.texto + '.)' : ''), 'Qué necesito: ' + (necesito || 'Nada: quedó listo.')]
     .concat(msjs.length ? ['Mensajes que salieron (Hora loca): ' + msjs.join(' · ')] : []).concat([pie]).join('\n');
   var atencion = !!necesito;
-  return { texto: texto, clasif: { tipo: atencion ? 'atencion' : 'aviso', area: 'proposito', proyecto: 'Alma App › Los 4 Fantásticos', titulo: 'Los 4 · ' + cuatroCorta_(ped.objetivo, 60),
+  return { texto: texto, clasif: { tipo: atencion ? 'atencion' : 'aviso', area: 'proposito', proyecto: 'Alma App › Los 4 Fantásticos', titulo: nec.titulo || 'Los 4 · ' + cuatroCorta_(ped.objetivo, 60),
     resumen: cuatroCorta_(hice, 160) + ' · ' + pie, aviso: 'Los 4 Fantásticos ' + (ped.estado === 'hecho' ? 'terminaron' : 'se detuvieron') + ': ' + cuatroCorta_(ped.objetivo, 80).replace(/https?:\/\/\S+/g, '') + (atencion ? '. Necesitan algo de ti.' : '.'),
     importancia: atencion ? 2 : 1, acciones: [] } };
 }
@@ -977,7 +977,7 @@ function cuatroLTarjetas_(adm) {
     var c = cuatroLTarjeta_(p, inf.filter(function (i) { return i.pedido === p.id; }), t.nec[p.id] || {}, ahora);
     /* Consejo de expertos (consejo.js, Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)): un pedido que terminó
        bien pasa por el Consejo antes de llegarle a Juan; la línea «Qué hice» sale arreglada y el Consejo dice lo suyo. */
-    if (p.estado === 'hecho' && !p.prueba) {
+    if (p.estado === 'hecho' && !p.prueba && !(t.nec[p.id] || {}).titulo) {
       var hice = (c.texto.split('\n').filter(function (l) { return /^Qué hice: /.test(l); })[0] || '').replace(/^Qué hice: /, '');
       try { c.texto = consejoAplicarTarjeta_(c.texto, consejoEntregar_({ pedido: p.objetivo, resultado: hice, origen: 'Los 4 Fantásticos' })); } catch (e) { console.error('cuatroLTarjetas_ consejo: ' + e); }
     }
@@ -1130,6 +1130,26 @@ function cuatroLAbrirYa_(pedidoId, url, guion) {
     return ps.ok ? sitio : '';
   } catch (x) { console.error('cuatroLAbrirYa_: ' + x); return ''; }   // sin esto, el pedido sigue como siempre
 }
+/* ¿El pedido solo dice «abre esta página y espera a que yo entre»? Una sola palabra de más (crear, bajar, revisar…) y ya no:
+   ese sigue con su plan. Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
+var CUATRO_L_SOLO_ = ' a ahi al alma ahora con cuando cuatro cuenta de el en entonces esta este fantasticos favor haya hasta la link enlace lo los me mi luego navegador pagina para por que quiero se sesion sitio su tu un una web y yo 4 pon ponme pongan poner abre abrir abran abreme entra entrar entren ve vayan espera esperen esperar esperame esperenme entre entro entrado inicie inicio iniciar iniciado conecte conectar conectado ingrese ingresar ingresado login ';
+function cuatroLSoloEntrar_(t, url) {
+  var sitio = sesSitio_(url), L = cuatroLLlano_(String(t || '').replace(/https:\/\/\S+/gi, ' ').replace(/[^\p{L}\p{N}\s]/gu, ' ')).trim(), x = ' ' + L + ' ';
+  return !!sitio && / (yo|me) (haya )?(entr|inici|conect|ingres)/.test(x) && / esper/.test(x) && L.split(' ').every(function (w) { return CUATRO_L_SOLO_.indexOf(' ' + w + ' ') >= 0 || (w.length > 2 && sitio.indexOf(w) >= 0); });
+}
+/* Juan ya entró y su pedido no decía nada más: se cierra y se lo dice, sin gastar un turno del modelo ni esperar al tic. Si
+   después sumó algo (una corrección), no se cierra: el agente sigue. ref: el paso que miró la página. → true si lo cerró */
+function cuatroLYaEntro_(adm, ref, sitio) {
+  var r = cuatroCon_(CUATRO_PROP_, function (e, ahora) {
+    var a = CUATRO_ROLES_.map(function (x) { return e.agentes[x.rol]; }).filter(function (x) { return x.estado === 'durmiendo' && x.espera && x.espera.ref === ref; })[0], ped = a ? cuatroPedido_(e, a.pedido) : null;
+    if (!ped || !ped.solo || ped.estado !== 'en_curso' || cuatroLAlmaDe_(ped.id).some(function (x) { return !/^Juan navegó en la pestaña/.test(x.t); })) return { ok: false };
+    cuatroLTrabajoCon_(function (t) { t.nec[ped.id] = { titulo: 'Ya entraste en ' + sitio + ': ¿qué hago ahí?', hecho: 'Ya entraste en ' + sitio + ' y la página quedó abierta.', necesito: 'Dime qué hago ahí. Si son varios pasos, dámelos numerados.' }; });
+    var c = cuatroCerrarPedido_(e, ahora, ped.id, 'terminado', 'Juan ya entró; falta que diga qué hacer ahí.');
+    return { ok: true, informes: c.informes };
+  });
+  if (r.ok) { try { cuatroLTarjetas_(adm); } catch (x) { console.error('cuatroLYaEntro_: ' + x); } }   // si falla, la saca el tic
+  return !!r.ok;
+}
 function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
   opc = Object.assign({}, opc);
   /* Un pedido largo ya no se devuelve ni pierde sus pasos: el objetivo es corto y sus palabras completas van en el contexto. */
@@ -1142,6 +1162,7 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
   var sucio = !!(suyo.sec || cuatroSecreto_(dicho) || cuatroSecreto_(guion.join('\n')) || guion.some(function (p) { return !!cuatroSecreto_(p); }));
   if (sucio) { dicho = o.texto; guion = []; } if (url && cuatroSecreto_(url)) url = '';
   if (opc.roles && opc.roles.indexOf('navegador') < 0) { guion = []; url = ''; }
+  var solo = !!url && !guion.length && !opc.contexto && !(opc.previos || []).length && cuatroLSoloEntrar_(todo, url) && cuatroLSoloEntrar_(dicho, url);
   if (url && !guion.length && !(opc.previos || []).some(function (x) { return x && x.rol === 'navegador'; }))
     opc.previos = [{ i: 90, rol: 'navegador', objetivo: cuatroCorta_('En ' + sesSitio_(url) + ', hasta donde le toca a Juan: ' + o.texto, 160) }].concat(opc.previos || []);
   var r = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {
@@ -1150,6 +1171,7 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
        pedido de trámite entró dos veces y las dos murieron).
        Decisión 104 (docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md) */
     var ya = typeof cuatroMismoPedido_ === 'function' ? e.pedidos.filter(function (q) { return cuatroVivo_(q) && ahora - Number(q.creado || 0) < (q.estado === 'pendiente' ? 48 * CUATRO_H_ : 30 * CUATRO_MIN_) && cuatroMismoPedido_(q.objetivo, o.texto); })[0] : null;
+    if (ya && !solo) delete ya.solo;   // lo pidió otra vez con algo más: ya no termina al entrar
     if (ya) return { ok: true, pedido: ya.id, ya: true, encendio: en ? en.que : '' };
     var p = cuatroPedir_(e, ahora, o.texto, origen, opc); if (en) p.encendio = en.que;
     /* Los pasos previos del trámite salen ya, en el mismo candado que el pedido.
@@ -1162,6 +1184,7 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
     if (p.ok && esSuyo && (url || !cuatroLDirecciones_(o.texto).length)) cuatroPedido_(e, p.pedido).suyo = 1;
     if (p.ok && guion.length) { cuatroProps_().setProperty(CUATRO_L_GUION_PROP_ + p.pedido, JSON.stringify(guion)); p.previos = cuatroLGuionPoner_(e, ahora, p.pedido, guion); }
     else if (p.ok && opc.previos && opc.previos.length) { var pv = cuatroPreviosPoner_(e, ahora, p.pedido, opc.previos); p.previos = pv.ok ? pv.partes : 0; }
+    if (p.ok && solo) cuatroPedido_(e, p.pedido).solo = 1;
     return p;
   });
   if (!r.ok) return { ok: false, error: r.error };

@@ -494,7 +494,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   var entra = (rol === 'navegador' || (R.abrio && R.abrio.ped === p.pedido)) && r.ok !== false && !r.error && !r.tapado && !r.necesita_permiso && !/^(prueba|base)-/.test(p.ref) && (!R.libre || R.libre !== sesPagina_(r.url)) ? sesPideEntrar_(r.url, r.elementos) : '';
   if (entra === 'quizas' && !p.otra) {   // puede ir de paso a otra página: se mira una vez más, sin despertar al agente
     s.n = (Number(s.n) || 0) + 1;
-    R.pasos.push({ id: 'ps' + ahora.toString(36) + '-' + s.n, ref: p.ref, accion: 'leer', datos: {}, ts: ahora, ap: ap, a: '', te: 0, pedido: p.pedido, otra: 1 });
+    R.pasos.push({ id: 'ps' + ahora.toString(36) + '-' + s.n, ref: p.ref, accion: 'leer', datos: {}, ts: ahora, ap: ap, a: '', te: 0, pedido: p.pedido, otra: 1, tras: p.tras });
     out.espera = true; out.fila = sesFila_(ahora, rol, ap, 'resultado', pasoC, 'parece una entrada: mira otra vez', p.id);
     return out;
   }
@@ -518,6 +518,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   /* Un error siempre se puede leer (Juan, 13-dic-2026: «tocar» tapado por un aviso llegaba como ok:false sin motivo). */
   var err = errTxt || (!bien ? sesErrorLegible_(p, r) : '');
   if (err) dato.error = err;
+  if (p.tras) { dato.nota = 'Juan ya terminó y así quedó la página: sigue con lo que falta, sin volver a abrirla.'; out.entro = bien && sesUrlOk_(r.url) && !r.necesita_permiso && sesPagina_(r.url) !== R.libre && !sesSigueEntrada_(r.url) ? sesSitio_(r.url) : ''; }
   if (p.antes) dato.nota = 'Juan usó tu pestaña: «' + p.antes + '» no se hizo y así quedó la página. Sigue desde aquí, sin volver a abrirla.';
   if (r.texto) dato.texto = sesCorta_(r.texto, 1800);
   if (Array.isArray(r.elementos)) dato.elementos = r.elementos.slice(0, 60).map(function (x) { return sesCorta_(x, 110); });
@@ -558,9 +559,9 @@ function sesEsperaSafari_(a, ahora, minimo) {
 /* «Listo» de Juan en la pantalla privada. */
 function sesListo_(s, rol, ahora) {
   var R = s.roles[rol]; if (!R || !R.pausa) return { ok: false, error: 'Esa pestaña no estaba en una pantalla privada.' };
-  var pz = R.pausa; R.pausa = null; R.toco = ahora; R.libre = pz.pag || '';   // si Juan dice «Listo» y la página sigue igual, no se le vuelve a pedir
+  var pz = R.pausa; R.pausa = null; delete R.mano; R.toco = ahora; R.libre = pz.pag || '';   // si Juan dice «Listo» y la página sigue igual, no se le vuelve a pedir
   sesHist_(s, rol, pz.motivo === 'boton' ? 'Juan terminó su parte en la página' : 'Juan terminó la pantalla privada', ahora, 'listo');
-  return { ok: true, motivo: pz.motivo, fila: sesFila_(ahora, rol, '', 'listo', 'te toca', pz.motivo + ' · ' + pz.sitio) };
+  return { ok: true, motivo: pz.motivo, pausa: pz, fila: sesFila_(ahora, rol, '', 'listo', 'te toca', pz.motivo + ' · ' + pz.sitio) };
 }
 /* Lo que nunca se pide con un sí: pagar, contratar y firmar. Y lo que borra, con sus reglas. Sobre texto llano. */
 var SES_PROHIBIDO_ = /\b(pagar|paga|pay|checkout\w*|comprar|compra|buy|purchase|place ?order|(realizar|hacer|confirmar|enviar) (el )?(pago|pedido)|order (new|create|confirm|place|pay)|cobrar|contratar|contrata|hire|firmar|firma|e ?sign|sign (the |this |your |my )?(contract|lease|agreement|document))\b/;
@@ -678,8 +679,8 @@ function sesMano_(s, rol, si, url, ahora) {
   /* Soltó ya fuera de la entrada (sin saber cuál era, no se supone): es su «Listo». Si sigue en ella (pide el código, otra clave), se le sigue esperando.
      La tarjeta, un pago, un permiso, su llave o un botón solo se dan por hechos con su «Listo». */
   var listo = !!(z && /^(clave|codigo|captcha)$/.test(z.motivo) && sitio && z.pag && sesPagina_(url) !== z.pag && !sesSigueEntrada_(url));
-  if (listo) R.pausa = null;
-  return { ok: true, si: false, sitio: sitio, listo: listo };
+  if (listo) { R.pausa = null; R.entro = ahora; }
+  return { ok: true, si: false, sitio: sitio, listo: listo, pausa: z };
 }
 /* El pedido en curso del agente (el del Coordinador puede ser el del mapa). */
 function sesPedidoDe_(ce, rol) {
@@ -868,6 +869,21 @@ function sesDespertar_(que, ref, dato) {
   /* cuatroCon_ deja el disparador de respaldo; la app pide el turno ya (turno: true → cuatro { arrancar: 1 }). */
   return cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroLDespertarCon_(e, ahora, { que: que, ref: ref, dato: dato }); });
 }
+/* Juan ya terminó de entrar (z: la pausa que se soltó): el Hub mira la página enseguida, en el aparato donde entró y sin
+   gastar antes un turno del modelo; el agente despierta con la página. Si no se puede, sigue despierto, como siempre.
+   Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md) */
+function sesListoYa_(rol, dato, z) {
+  return conCandado_(function () {
+    var w = sesDespertar_('persona', 'listo-' + rol, dato), a = w.ok ? w.estado.agentes[rol] : null;
+    try {
+      if (a && a.estado === 'trabajando' && z && /^(clave|codigo|captcha)$/.test(z.motivo) && sesVivos_(sesLatidos_(), Date.now()).indexOf(z.ap) >= 0)
+        sesHerramienta_(rol, { accion: 'leer', paso: 'Miro cómo quedó la página' }, { parte: a.parte || '', aparato: z.ap, pedido: a.pedido, tras: true, dormir: function (q) {
+          return cuatroCon_(CUATRO_PROP_, function (e, t) { return cuatroEsperar_(e, t, rol, { que: 'pagina', ref: q.id, nota: a.nota }); });
+        } });
+    } catch (x) { console.error('sesListoYa_: ' + x); }
+    return w;
+  }, { espera: 10000 });
+}
 /* El agente que dormía esperando su página pasa a esperar a Juan (pantalla privada o permiso). */
 /* entra: le toca entrar a Juan. Detrás de esa página todo es suyo: el pedido queda marcado y sigue solo por la API.
    Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md) */
@@ -916,7 +932,7 @@ function sesHerramienta_(rol, inp, ctx) {
       if (e.ok) {
         s.roles[rol].parte = ctx.parte || ''; sesHist_(s, rol, inp.paso || sesPasoCorto_(v.paso), t, 'pestana');
         /* El plazo de este paso queda fijo desde ahora (sesVencidos_ lo usa y la fila lo dice). */
-        e.ttl = sesTtl_(sesVivos_(lat, t).length); s.roles[rol].pasos.forEach(function (p) { if (p.id === e.pid) p.ttl = e.ttl; });
+        e.ttl = sesTtl_(sesVivos_(lat, t).length); s.roles[rol].pasos.forEach(function (p) { if (p.id === e.pid) p.ttl = e.ttl; if (p.id === e.pid && ctx.tras) p.tras = ctx.tras; });
       }
       return e;
     });
@@ -1126,7 +1142,7 @@ function sesOp_(adm, b, rolSafari) {
       sesDormirEn_(res.ref, 'persona', 'listo-' + res.rol, res.privada.motivo !== 'boton');
       sesAvisar_(adm, res.rol, res.privada.aviso, res.privada.aviso);
       if (activos && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);   // ceder el lugar ya (cuatroCeder_), sin esperar al tic de 2 min
-    } else wr = sesDespertar_('pagina', res.ref, res.dato);
+    } else if (!(res.entro && cuatroLYaEntro_(adm, res.ref, res.entro))) wr = sesDespertar_('pagina', res.ref, res.dato);
     return { ok: true, privada: !!res.privada, turno: !!(wr && wr.ok) };
   }
   if (op === 'listo' || (op === 'permiso' && !rolSafari)) {
@@ -1144,10 +1160,12 @@ function sesOp_(adm, b, rolSafari) {
       return { ok: true, despierto: !!(ws && ws.ok), turno: !!(ws && ws.ok), vista: sesVista_(xs.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
     }
     var x2 = sesCon_(function (x, t) { return op === 'listo' ? sesListo_(x, rol, t) : sesPermiso_(x, rol, t, b.si === true, String(b.de || '')); });
+    /* La app suelta la pestaña y enseguida manda su «Listo»: si al soltarla ya siguió, no es un error. */
+    if (!x2.ok && op === 'listo' && Date.now() - Number(x2.s.roles[rol].entro || 0) < SES_RECONEXION_S_ * 1000) return { ok: true, turno: true, vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
     if (!x2.ok) return { ok: false, error: x2.error };
     sesBitacora_([x2.fila]);
     var wl = null;
-    if (op === 'listo') wl = sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: x2.motivo === 'boton' ? 'Juan terminó su parte: lee la página para ver cómo quedó antes de seguir. No repitas ese paso; si no se hizo, cuéntalo.' : 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
+    if (op === 'listo') wl = sesListoYa_(rol, { listo: true, nota: x2.motivo === 'boton' ? 'Juan terminó su parte: lee la página para ver cómo quedó antes de seguir. No repitas ese paso; si no se hizo, cuéntalo.' : 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' }, x2.pausa);
     else wl = sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.dice || x2.pedido.que, nota: x2.si ? 'Juan dijo sí por ' + SES_PERMISO_MIN_ + ' min: vuelve a ' + (x2.pedido.tipo === 'abrir' ? 'abrir esa misma dirección' : x2.pedido.sitio ? 'abrir ese sitio' : 'tocar eso mismo') + ' (el Hub pone el permiso). Su sí vale para eso y una sola vez.' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
     return { ok: true, turno: !!(wl && wl.ok), vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }
@@ -1170,7 +1188,7 @@ function sesOp_(adm, b, rolSafari) {
     var rm = String(b.rol || ''), xm = sesCon_(function (x, t) { return sesMano_(x, rm, b.si === true, String(b.url || ''), t); });
     if (xm.ok) sesJuanEntro_(rm);
     if (!xm.ok) return { ok: false, error: xm.error };
-    var wm = xm.listo ? sesDespertar_('persona', 'listo-' + rm, { listo: true, nota: 'Juan terminó y soltó tu pestaña en ' + xm.sitio + ': lee la página y sigue con lo que falta, sin volver a abrirla.' }) : null;
+    var wm = xm.listo ? sesListoYa_(rm, { listo: true, nota: 'Juan terminó y soltó tu pestaña en ' + xm.sitio + ': lee la página y sigue con lo que falta, sin volver a abrirla.' }, xm.pausa) : null;
     if (!xm.si) { sesManoContexto_(rm, xm.sitio); if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_); }
     return { ok: true, si: xm.si, turno: !!(wm && wm.ok), vista: sesVista_(xm.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }

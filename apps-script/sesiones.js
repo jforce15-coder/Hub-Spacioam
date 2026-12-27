@@ -696,7 +696,7 @@ function sesCorregir_(rol, texto) {
   var sec = typeof cuatroSecreto_ === 'function' ? cuatroSecreto_(t) : ''; if (sec) return { ok: false, error: sec };
   var ped = sesPedidoDe_(sesCuatroEstado_(), rol);
   if (!ped || typeof cuatroLContextoSumar_ !== 'function') return { ok: false, error: 'El ' + nombre + ' no tiene una tarea ahora: pídesela a Los 4 desde su pregunta.' };
-  cuatroLContextoSumar_(ped.id, 'Juan corrigió al ' + nombre, 'Corrección de Juan para el ' + nombre + ' (manda sobre el plan y sobre lo que venías haciendo): «' + t + '»');
+  cuatroLContextoSumar_(ped.id, 'Juan corrigió al ' + nombre, 'Corrección de Juan para el ' + nombre + ' (manda sobre el plan y sobre lo que venías haciendo): «' + t + '»', true);
   sesAnotar_(rol, 'Juan corrigió: «' + sesCorta_(t, 70) + '»', 'juan');
   sesJuanEntro_(rol);
   var desperto = sesDespertarPersona_(rol, { correccion: t, nota: 'Juan te corrigió: «' + t + '». Cambia el rumbo con eso y sigue.' });
@@ -869,11 +869,13 @@ function sesDespertar_(que, ref, dato) {
   return cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroLDespertarCon_(e, ahora, { que: que, ref: ref, dato: dato }); });
 }
 /* El agente que dormía esperando su página pasa a esperar a Juan (pantalla privada o permiso). */
-function sesDormirEn_(ref, que, nuevaRef) {
+/* entra: le toca entrar a Juan. Detrás de esa página todo es suyo: el pedido queda marcado y sigue solo por la API.
+   Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md) */
+function sesDormirEn_(ref, que, nuevaRef, entra) {
   if (typeof cuatroCon_ !== 'function' || !ref) return null;
   return cuatroCon_(CUATRO_PROP_, function (e, ahora) {
     var hecho = false;
-    SES_ROLES_.forEach(function (k) { var a = e.agentes[k]; if (!hecho && a && a.estado === 'durmiendo' && a.espera && a.espera.ref === ref) { a.espera = { que: que, ref: nuevaRef, desde: ahora }; a.ultimo = ahora; hecho = true; } });
+    SES_ROLES_.forEach(function (k) { var a = e.agentes[k]; if (!hecho && a && a.estado === 'durmiendo' && a.espera && a.espera.ref === ref) { a.espera = { que: que, ref: nuevaRef, desde: ahora }; a.ultimo = ahora; hecho = true; var p = entra ? cuatroPedido_(e, a.pedido) : null; if (p) p.privado = 1; } });
     return { ok: hecho };
   });
 }
@@ -1121,7 +1123,7 @@ function sesOp_(adm, b, rolSafari) {
     if (/^prueba-/.test(res.ref || '')) sesPruebaGuardar_(res, ap, sesTapar_(b));
     var wr = null;
     if (res.privada) {
-      sesDormirEn_(res.ref, 'persona', 'listo-' + res.rol);
+      sesDormirEn_(res.ref, 'persona', 'listo-' + res.rol, res.privada.motivo !== 'boton');
       sesAvisar_(adm, res.rol, res.privada.aviso, res.privada.aviso);
       if (activos && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);   // ceder el lugar ya (cuatroCeder_), sin esperar al tic de 2 min
     } else wr = sesDespertar_('pagina', res.ref, res.dato);

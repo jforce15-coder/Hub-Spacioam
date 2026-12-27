@@ -122,7 +122,7 @@ vm.createContext(rf); vm.runInContext(RF, rf);
   ok(!/404|1-50|9A Calle/.test(lin), '3. la referencia no trae número de apartamento ni calle');
   ok(!/Piso: /.test(rf.fichaPublicaLineas_('Piso: Cuarto', 'Z10 - Edificio A - 404', null)), '3. si la ficha ya tiene el piso no se repite');
   /* aplicarSinConfirmar_ (reserva sin confirmar) conserva piso y referencia y quita el número de apartamento. */
-  const sc = Object.assign(base(), {}); vm.createContext(sc); vm.runInContext(CANDADO_ + sacar(COD, 'tokensPrivados_') + '\n' + sacar(COD, 'aplicarSinConfirmar_'), sc);
+  const sc = Object.assign(base(), {}); vm.createContext(sc); vm.runInContext(CANDADO_ + (COD.match(/^var RX_(CLAVE|ACCESO)_KB_ = .*$/gm) || []).join('\n') + '\n' + ['clavesFicha_', 'tokensPrivados_', 'conocimientoPublico_', 'aplicarSinConfirmar_', 'propiedadPublica_', 'fichaSinConfirmar_'].map(n => sacar(COD, n)).join('\n'), sc);
   const c = { propiedad: 'Z10 - Edificio A - 404', apartamento: '404', propiedadInfo: 'Apartamento / unidad: 404' + lin };
   sc.aplicarSinConfirmar_(c);
   ok(/Piso: 4/.test(c.propiedadInfo) && /Referencia pública: /.test(c.propiedadInfo) && c.tokensPrivados.indexOf('404') >= 0 && c.tokensPrivados.indexOf('4') < 0, '3. sin confirmar: piso y referencia se quedan; el 404 sigue privado');

@@ -159,12 +159,13 @@
         });
       }
       if (!esAppsScript(url)) return origFetch(input, init);
-      var accion = '';
+      var accion = '', mandada = null;
       try {
         if (init && typeof init.body === 'string' && /^\s*\{/.test(init.body)) {
           var b = JSON.parse(init.body); accion = String(b.action || '');
           var s = leer();
           if (s && !b.session) { b.session = s; init = Object.assign({}, init, { body: JSON.stringify(b) }); }
+          mandada = b.session || null;
         }
       } catch (e) {}
       /* Se lee la respuesta UNA vez y se devuelve una copia nueva. Antes se usaba res.clone(): en Safari
@@ -180,7 +181,7 @@
           try {
             var j = JSON.parse(txt);
             if (j && typeof j === 'object') {
-              if (j.ok && j.session && url.indexOf(LOGIN) >= 0 && (accion === 'login' || accion === 'setInitialPassword')) guardar(j.session);
+              if (j.ok && j.session && url.indexOf(LOGIN) >= 0 && (accion === 'login' || accion === 'setInitialPassword' || (accion === 'setEmail' && mandada && mandada === leer()))) guardar(j.session);   // setEmail: cambió su propio correo, y sigue siendo su sesión la de este navegador
               else if (j.ok === false && j.error === 'session' && leer()) {
                 /* Un backend dice «session»: antes de sacar a la persona se le pregunta al login. Solo si el login
                    confirma que la sesión ya no vale se cierra; si el login dice que vale o no contesta, se queda. */

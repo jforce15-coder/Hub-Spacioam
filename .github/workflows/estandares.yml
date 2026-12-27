@@ -598,6 +598,10 @@ jobs:
         # 27-dic-2026: el lector entrega solo lo que las pantallas usan.
         run: node .github/lector-hojas.js login/apps-script
 
+      - name: Quien cambia su propio correo sigue dentro, y nadie recibe la sesión de otra persona (dobles)
+        # 27-dic-2026: el login devuelve la sesión nueva y js/sa-sesion.js la guarda.
+        run: node .github/correo-propio.js
+
       - name: Entrar sin cupo de Google, sesión firmada y Entrar con Google se comprueban aquí y lo que no tiene firma válida no entra (dobles)
         # 17-nov-2026: Google cortó las llamadas a internet y Juan no podía entrar (tokeninfo de Google y el verify del Hub).
         run: node .github/sesion-sin-cupo.js .

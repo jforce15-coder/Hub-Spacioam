@@ -26,7 +26,7 @@
  *                                               Administrador principal de esa app puede hacerlo
  *   setInitialPassword { email, next }       -> fija contraseña en el primer ingreso
  *   setPassword  { email, current, next }    -> cambia contraseña (todas las apps)
- *   setEmail     { email, next }             -> cambia correo; solo un administrador principal, con su sesión
+ *   setEmail     { email, next }             -> cambia correo; solo un administrador principal, con su sesión (si es el suyo, devuelve la nueva)
  *   setPhoto     { email, url }              -> guarda link de foto
  *   googleLogin  { credential }              -> entra con la cuenta de Google (correo principal o alterno)
  *   faceEnroll   { session }                 -> llave de este dispositivo para entrar con Face ID
@@ -96,7 +96,7 @@ function _handle(e){
       case 'setPassword': return _setPassword(body.email, body.current, body.next);
       case 'setEmail':    if(!ses) return {ok:false, error:'session'};
                           if(!_esAdminPrincipal(ses.e)) return {ok:false, error:'forbidden', message:'El correo de acceso lo cambia un administrador. Pídeselo a tu contacto en Spacio AM.'};
-                          return _setEmail(body.email, body.next);
+                          return _setEmail(body.email, body.next, ses);
       case 'setPhoto':    if(!_puedeEditar(ses, body.email)) return {ok:false, error:'session'}; return _setPhoto(body.email, body.url);
       case 'googleLogin': return _googleLogin(body.credential);
       case 'faceEnroll':  return _faceEnroll(ses);
@@ -429,15 +429,19 @@ function _resetPassword(ses, email){
   _limpiarFallos(email);
   return {ok:true, codigo:codigo, vence:new Date(vence).toISOString(), email:String(f.d.data[f.i][H.email]||'')};
 }
-function _setEmail(email, next){
+/* Quien cambia SU PROPIO correo recibe una sesión con el nuevo, para seguir dentro; al cambiar el de otra persona, no va ninguna. */
+function _setEmail(email, next, ses){
   var f=_findRow(email); if(!f) return {ok:false, error:'no_user'};
   next=_correoLimpio(next); if(!next) return {ok:false, error:'bad_email'};
   if(_findRow(next)) return {ok:false, error:'email_taken'};
+  var yo=ses && _findRow(ses.e), propio=!!yo && yo.i===f.i;
   var sh=f.d.sh, H=f.d.H;
   sh.getRange(f.i+1, H.email+1).setValue(next);
   _touch(sh,H,f.i);
   [f.d.data[f.i][H.email], next].forEach(_faceBorrarTodo);   // Face ID va por correo: se activa de nuevo con el nuevo
-  return {ok:true};
+  if(!propio) return {ok:true};
+  var row=f.d.data[f.i].slice(); row[H.email]=next;
+  return {ok:true, session:_firmarSesion(_publicProfile(row, H))};
 }
 function _setPhoto(email, url){
   var f=_findRow(email); if(!f) return {ok:false, error:'no_user'};

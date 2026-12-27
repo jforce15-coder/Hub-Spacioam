@@ -7,7 +7,7 @@ const src = fs.readdirSync(DIR).filter(f => f.endsWith('.js')).map(f => fs.readF
 const sacar = n => { const m = src.match(new RegExp('^(?:function ' + n + '\\([\\s\\S]*?\\n}|(?:var|const) ' + n + ' = .*;)$', 'm')); if (!m) throw new Error('No encontré ' + n); return m[0].replace(/^const /, 'var '); };
 let fallo = 0; const ok = (c, t) => { console.log((c ? '✓ ' : '::error::') + t); if (!c) fallo = 1; };
 const X = vm.createContext({});
-try { vm.runInContext(['RX_CODIGO_ENVIADO_', 'fugaSinConfirmar_', 'tokensPrivados_', 'inqSinPrivado_', 'DIST_RX_', 'REGLAS_FIJAS_INQ_'].map(sacar).join('\n'), X); }
+try { vm.runInContext(['RX_CODIGO_ENVIADO_', 'fugaSinConfirmar_', 'RX_CLAVE_KB_', 'RX_ACCESO_KB_', 'clavesFicha_', 'tokensPrivados_', 'inqSinPrivado_', 'DIST_RX_', 'REGLAS_FIJAS_INQ_'].map(sacar).join('\n'), X); }
 catch (e) { console.log('::error::' + e.message); process.exit(1); }
 const ficha = 'Piso: 7\nApartamento / unidad: 703\nWiFi: red Casa clave "abc12345"';
 ok(X.inqSinPrivado_('Zona 10 - Narama - 703', ficha, 'Está en el piso 7, a 10 min del estadio.') === 'Está en el piso 7, a 10 min del estadio.', '1 · el piso y la distancia salen tal cual');

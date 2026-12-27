@@ -649,6 +649,10 @@ jobs:
         # 18-dic-2026 (Decisión 114): en las sesiones se trabaja con las guías del Consejo (/consejo); lo que Alma entrega, lo revisa el Consejo.
         run: node .github/consejo.js
 
+      - name: Debate del Consejo, los expertos discuten por turnos y la presidencia cierra, con tope y solo el principal (dobles de la IA)
+        # 27-dic-2026 (issue #2097): Juan eligió «Debate en app» para las reuniones del Consejo.
+        run: node .github/consejo-debate.js
+
       - name: El PR trae el bloque «Consejo» en su Evidencia (guías usadas y qué se comprobó, o «no aplica» con su porqué) y Seguridad si toca sus casos
         run: CUERPO="$CUERPO" node .github/consejo.js --pr
 
@@ -1039,6 +1043,9 @@ jobs:
       - name: Respuestas revisadas antes de salir, consultas y promesas vencidas que Alma contesta sola pasan por el revisor; si no aprueba, no salen (dobles)
         # 24-dic-2026: fuera de la cola, consultas y promesas vencidas salían sin que el revisor leyera el texto (Decisión 190).
         run: node .github/fuera-revisado.js apps-script
+      - name: Refuerzos de privacidad (dobles)
+        # 27-dic-2026: Decisión 220.
+        run: node .github/refuerzos-privacidad.js apps-script
       - name: Conteo diario de respuestas a huespedes, enviadas y retenidas con su motivo, solo numeros del Log (dobles)
         # 24-dic-2026: tras las Decisiones 177 y 190 faltaba ver, dia por dia, cuantas respuestas frena el revisor (Registro pjmy0heinc635).
         run: node .github/respuestas-conteo.js apps-script

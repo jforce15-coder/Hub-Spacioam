@@ -17,7 +17,7 @@
    3. ALERTA SI LA SECRETARIA FALLA MÁS DEL 30 %. Al colgar (vozPostCall_), cada uso de secretaria entra a una ventana de
       1 hora (error = ElevenLabs lo marcó con error o el Hub contestó «interno»). Con 3 usos o más y más de 30 % de error,
       le llega a Juan un aviso al Centro de mando (con notificación, el canal de avisos del Hub) con la tasa, los últimos 3
-      errores (solo el tipo y un trozo técnico, sin números ni correos) y el modo de llamada. Uno cada VOZ_SEC_ALERTA_CADA_H_.
+      errores (solo su tipo, rllErrorTipo_: nada del texto) y el modo de llamada. Uno cada VOZ_SEC_ALERTA_CADA_H_.
    Check con dobles: .github/voz-reintento.js. Decisión 240 (docs/decisiones/240-reintento-de-la-secretaria.md) */
 var VOZ_SEC_REINT_MAX_MS_ = 5000;   // el reintento solo si desde que llegó el pedido pasaron menos de esto (el plazo es de 15 s)
 var VOZ_SEC_ESCRIBIO_ = false;      // vozSecretaria_ lo pone en true justo antes de su primera escritura (chat, cola, Los 4, familia)
@@ -68,13 +68,6 @@ function vozSecretariaConReintento_(b) {
 /* 2 · Menos contexto en la llamada: agHistLimites_ vive en agente.js, junto a opAgente_, que lo usa. */
 
 /* ── 3 · Alerta si la secretaria falla más del 30 % ───────────────────────────────────────── */
-/* Un trozo técnico del error, sin números largos (teléfonos, códigos) ni correos. */
-function vozSecErrorTrozo_(v) {
-  var s = typeof v === 'string' ? v : (function () { try { return JSON.stringify(v); } catch (e) { return ''; } })();
-  var t = String(s || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]').replace(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,}\b/g, '[código]')
-    .replace(/\d[\d\s-]{2,}\d/g, '[n]').replace(/\s+/g, ' ').trim().slice(0, 60);
-  return (typeof rllErrorTipo_ === 'function' ? rllErrorTipo_(s) + ': ' : '') + t;   // el tipo primero; el trozo, sin números de 4 o más ni códigos
-}
 /* ¿Este uso de secretaria fue un error? Lo que ElevenLabs marcó con error, o el «interno» del Hub. */
 function vozSecUsoError_(tr) {
   if (!tr) return false; if (tr.is_error === true) return true;
@@ -86,7 +79,7 @@ function vozSecVentanaSumar_(d, modo, ahora) {
   if (Date.now() - ahora >= VOZ_SEC_VENTANA_MS_) return null;   // una llamada que llega tarde (vozRecoger_) ya no es de esta hora
   var usos = [];
   ((d && d.transcript) || []).forEach(function (t) { (t.tool_results || []).forEach(function (r) {
-    if (String(r.tool_name || '') === 'secretaria') usos.push({ t: ahora, e: vozSecUsoError_(r) ? 1 : 0, m: modo || '', x: vozSecUsoError_(r) ? vozSecErrorTrozo_(r.result_value) : '' });
+    if (String(r.tool_name || '') === 'secretaria') usos.push({ t: ahora, e: vozSecUsoError_(r) ? 1 : 0, m: modo || '', x: vozSecUsoError_(r) ? rllErrorTipo_(r.result_value) : '' });
   }); });
   if (!usos.length) return null;
   var p = PropertiesService.getScriptProperties();

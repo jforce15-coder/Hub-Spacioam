@@ -69,7 +69,7 @@ h1{font-size:clamp(32px,4vw,46px)}header p{margin:2px 0 0;font-size:15px}
 #velar{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(circle at calc(100% - 46px) calc(100% - 50px),#000000b3 0,#00000080 210px,#0000 380px)}.abanico #velar{opacity:1;pointer-events:auto}
 #paleta{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;touch-action:none;display:grid;place-items:center;transition:transform .3s cubic-bezier(.2,1.4,.4,1)}#paleta:active{transform:scale(.93)}
 #paleta i{width:46px;height:46px;border-radius:50%;border:9px solid var(--m,#111);background:var(--c,#b06822);box-shadow:0 0 0 1.5px #ffffffd9}
-#nombre{position:absolute;right:22px;bottom:calc(env(safe-area-inset-bottom) + 262px);margin:0;font:400 27px/1.1 Valky,Georgia,serif;text-align:right;opacity:0;transition:opacity .25s;pointer-events:none}.abanico:not(.puestas) #nombre{opacity:1}.abanico #pie{opacity:0}.puestas #pie{padding-left:18px;padding-right:96px}.puestas #pista{text-align:left}
+#nombre{position:absolute;right:22px;bottom:calc(env(safe-area-inset-bottom) + 262px);margin:0;font:400 27px/1.1 Valky,Georgia,serif;text-align:right;opacity:0;transition:opacity .25s;pointer-events:none}.abanico:not(.puestas) #nombre{opacity:1}.abanico #pie,.suelta #pie,.suelta #cam{opacity:0}.suelta #cam{pointer-events:none}.puestas #pie{padding-left:18px;padding-right:96px}.puestas #pista{text-align:left}
 #carga{position:absolute;left:0;right:0;top:48%;text-align:center;margin:0;padding:0 30px;pointer-events:none;transition:opacity .5s}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -91,6 +91,6 @@ h1{font-size:clamp(32px,4vw,46px)}header p{margin:2px 0 0;font-size:15px}
 <div id="velar" aria-hidden="true"></div><p id="nombre" aria-hidden="true"></p><svg id="abanico" viewBox="0 0 280 280"><defs id="tonos"></defs><g id="mont" role="group" aria-label="Color de la montura"></g><g id="cris" role="group" aria-label="Color del cristal"></g></svg>
 <button id="paleta" class="vidrio" aria-label="Colores" aria-expanded="false" aria-controls="abanico"><i></i></button>
 <p id="carga">Preparando el estudio</p></main>
-<script type="module" src="../js/wearables.js?v=2026-12-28c"></script>
+<script type="module" src="../js/wearables.js?v=2026-12-28d"></script>
 </body>
 </html>

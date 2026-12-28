@@ -62,13 +62,14 @@ export async function crear(lienzo, alAvanzar) {
   Object.assign(luz.shadow.camera, {left: -.13, right: .13, top: .13, bottom: -.13, near: .2, far: 1.4}); esc.add(luz, luz.target);
 
   // Fondo continuo de estudio, con el charco de luz que deja el sol.
-  const uF = {uH: {value: C('#000')}, uM: {value: C('#000')}, uL: {value: C('#000')}, uK: {value: C('#000')}, uC: {value: new T.Vector2(.5, .5)}, uA: {value: 1}, uFoto: {value: null}, uCara: {value: 0}, uEsc: {value: new T.Vector2(1, 1)}, uDes: {value: new T.Vector2(0, 0)}};
+  const uF = {uH: {value: C('#000')}, uM: {value: C('#000')}, uL: {value: C('#000')}, uK: {value: C('#000')}, uC: {value: new T.Vector2(.5, .5)}, uA: {value: 1}, uFoto: {value: null}, uCara: {value: 0}, uEsc: {value: new T.Vector2(1, 1)}, uDes: {value: new T.Vector2(0, 0)}, uSale: {value: 0}};
   const fondo = new T.Mesh(plano, new T.ShaderMaterial({depthTest: false, depthWrite: false, toneMapped: false, uniforms: uF, vertexShader: CUADRO,
-    fragmentShader: `varying vec2 v;uniform vec3 uH,uM,uL,uK;uniform vec2 uC,uEsc,uDes;uniform float uA,uCara;uniform sampler2D uFoto;
+    fragmentShader: `varying vec2 v;uniform vec3 uH,uM,uL,uK;uniform vec2 uC,uEsc,uDes;uniform float uA,uCara,uSale;uniform sampler2D uFoto;
      vec3 li(vec3 t){return mix(t/12.92,pow((t+.055)/1.055,vec3(2.4)),step(.04045,t));}
-     void main(){if(uCara>.5){vec2 q=(v-.5)*uEsc+.5+uDes;vec3 t=min(li(texture2D(uFoto,q).rgb),vec3(.985));gl_FragColor=vec4(t/pow(1.-pow(t,vec3(2.6)),vec3(1./2.6)),1.);return;}
+     void main(){vec3 f=vec3(0.);if(uCara>.5){vec2 q=(v-.5)*uEsc+.5+uDes;vec3 t=li(texture2D(uFoto,q).rgb);if(uSale>0.){for(int i=0;i<24;i++){float k=float(i)+1.,a=k*2.39996;t+=li(texture2D(uFoto,q+vec2(cos(a),sin(a))*sqrt(k)*uSale*vec2(.0075,.0100)).rgb);}t/=25.;}
+       t=min(t,vec3(.985));f=t/pow(1.-pow(t,vec3(2.6)),vec3(1./2.6));if(uSale<=0.){gl_FragColor=vec4(f,1.);return;}}
       float y=v.y;vec3 c=mix(uL,uM,smoothstep(.02,.55,y));c=mix(c,uH,smoothstep(.42,1.02,y));
-      vec2 d=(v-uC)*vec2(uA,1.);c+=uK*exp(-dot(d,d)*5.);vec2 e=(v-vec2(.12,.30))*vec2(uA*.75,1.6);c+=uK*.55*exp(-dot(e,e)*3.);gl_FragColor=vec4(c,1.);}`}));
+      vec2 u=vec2(uCara>.5?1.-v.x:v.x,v.y),d=(u-uC)*vec2(uA,1.);c+=uK*exp(-dot(d,d)*5.);vec2 e=(u-vec2(.12,.30))*vec2(uA*.75,1.6);c+=uK*.55*exp(-dot(e,e)*3.);if(uCara>.5)c=mix(f,c,uSale);gl_FragColor=vec4(c,1.);}`}));
   fondo.frustumCulled = false; fondo.renderOrder = -10; esc.add(fondo);
 
   const g = new T.Group(), raiz = new T.Group(); raiz.add(g); esc.add(raiz);
@@ -133,9 +134,9 @@ export async function crear(lienzo, alAvanzar) {
   const eR = pase(`varying vec2 v;uniform sampler2D t,b;uniform float uA,uCara,uGr,uQ;uniform vec2 uSolP;uniform vec3 uSolC;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
    void main(){vec3 c=texture2D(t,v).rgb;c+=(textureLod(b,v,1.5).rgb*.10+textureLod(b,v,3.).rgb*.09+textureLod(b,v,4.6).rgb*.08)*(1.-uCara);
     vec2 d=(v-uSolP)*vec2(uA,1.);float q=dot(d,d);c+=(1.-uCara)*uSolC*(.30*exp(-q*60.)+.05*exp(-q*7.)+.035*exp(-abs(d.y)*70.)*exp(-abs(d.x)*3.));
-    if(uCara<.5){vec2 w=v-.5;c*=1.-.42*smoothstep(.12,.62,dot(w,w)*1.25);}
+    vec2 w=v-.5;c*=1.-.42*(1.-uCara)*smoothstep(.12,.62,dot(w,w)*1.25);
     c=c/pow(1.+pow(c,vec3(2.6)),vec3(1./2.6));c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));
-    c=clamp(c,0.,1.);if(uCara<.5)c=mix(c,c*c*(3.-2.*c),.32);c+=(h(gl_FragCoord.xy+uQ)-.5)*(uCara>.5?uGr:.022);gl_FragColor=vec4(c,1.);}`, uR);
+    c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.32*(1.-uCara));c+=(h(gl_FragCoord.xy+uQ)-.5)*mix(.022,uGr,uCara);gl_FragColor=vec4(c,1.);}`, uR);
 
   let an = 1, al = 1, hE = -1, hV = -1, kM = 'negro'; const sol = new T.Vector3(), tmp = new T.Vector3(), foco = new T.Vector3(), rayo = new T.Raycaster(), X = new T.Vector3(), Y = new T.Vector3();
   const FON = {dia: ['#4f6b81', '#6f8089', '#867d73'], oro: ['#38445a', '#6f6362', '#856a58'], noc: ['#0a1018', '#161c23', '#25221f']}, tri = (i, h) => { const a = C(FON.noc[i]), b = C(FON.oro[i]), c = C(FON.dia[i]); return h < .4 ? a.lerp(b, paso(.08, .4, h)) : b.lerp(c, paso(.4, .8, h)); };
@@ -173,7 +174,7 @@ export async function crear(lienzo, alAvanzar) {
       if (n < 2 || n % 4 === 3) { r.setRenderTarget(rtB); r.render(eB, uno); } r.setRenderTarget(null); r.render(eR, uno);
     },
     // En la cara: la cámara es la de la foto y la gafa va con la postura de la cabeza.
-    cara(si) { uE.uVivo.value = si ? 1 : 0; hE = -1; mV = -1; if (!si) { r.setRenderTarget(rtV); r.clear(); r.setRenderTarget(null); uE.uAire.value = null; } uF.uCara.value = uR.uCara.value = si ? 1 : 0; piso.visible = !si; uM.uCor.value = si ? -.030 : -9; raiz.matrixAutoUpdate = !si; if (!si) { raiz.position.set(0, 0, 0); raiz.quaternion.identity(); raiz.scale.setScalar(1); raiz.updateMatrix(); luz.target.position.set(0, 0, 0); esc.environmentIntensity = 1; luz.shadow.normalBias = .00035; } },
+    cara(si) { uE.uVivo.value = si ? 1 : 0; hE = -1; mV = -1; if (!si) { r.setRenderTarget(rtV); r.clear(); r.setRenderTarget(null); uE.uAire.value = null; } uF.uCara.value = uR.uCara.value = si ? 1 : 0; uF.uSale.value = 0; piso.visible = !si; uM.uCor.value = si ? -.030 : -9; raiz.matrixAutoUpdate = !si; if (!si) { raiz.position.set(0, 0, 0); raiz.quaternion.identity(); raiz.scale.setScalar(1); raiz.updateMatrix(); luz.target.position.set(0, 0, 0); esc.environmentIntensity = 1; luz.shadow.normalBias = .00035; } },
     pintaCara(v, n) {
       const j = n > 0, a1 = hal(n + 1, 2), a2 = hal(n + 1, 3), b1 = hal(n + 1, 5), b2 = hal(n + 1, 7); if (!j && mV !== v.medida) { mV = v.medida; uE.uSol.value.copy(v.sol); uE.uCs.value.copy(v.tinte); uE.uDura.value = v.dura; uE.uGan.value = Math.min(14, (v.cuarto || 4) * .5); uE.uAire.value = v.aire; r.setRenderTarget(rtV); r.render(eE, uno); rtP = pm.fromEquirectangular(rtV.texture, rtP); esc.environment = rtP.texture; } uL.uS.value = v.uv; uM.uQm.value = n; g.rotation.y = gSom.rotation.y = 0; raiz.matrix.copy(v.pose); raiz.matrixWorldNeedsUpdate = true; raiz.updateMatrixWorld(true);
       esc.environmentIntensity = v.luz * .74; luz.intensity = mez(1.0, 2.6, v.dura) * v.luz; luz.color.copy(v.tinte); sol.copy(v.sol); if (sol.y < .34) { sol.y = .34; sol.normalize(); } uR.uGr.value = mez(.030, .006, Math.min(1, v.luz)); uR.uQ.value = (uR.uQ.value * 1.7 + 13.1) % 97; tmp.copy(sol); if (j) { X.set(0, 1, 0).cross(sol).normalize(); Y.crossVectors(sol, X); const R = .13 * Math.sqrt(b1), f = b2 * 6.2832; tmp.addScaledVector(X, Math.cos(f) * R).addScaledVector(Y, Math.sin(f) * R).normalize(); }

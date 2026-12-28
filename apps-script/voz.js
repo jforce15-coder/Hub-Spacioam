@@ -289,6 +289,8 @@ function vozPostCall_(body) {
   if (!tel && !sinConf) { try { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal && ppal.tels && ppal.tels[0]) { tel = normTel_(ppal.tels[0]); prueba = true; } } catch (x) {} }
   if (!vozMarcar_(convEL)) return { ok: true, duplicado: true };
   try { vozAlColgarDesdeApi_(convEL); } catch (x) { console.error('vozAlColgarDesdeApi_: ' + x); }   // los envíos que esperaban al colgar: con la transcripción leída de ElevenLabs (envioalcolgar.js)
+  /* Alerta si la secretaria falla más del 30 % en una hora (vozreintento.js, #2316): sin textos de nadie. */
+  try { vozSecVentanaSumar_(d, rllModo_({ conversation_initiation_source: s_(md.conversation_initiation_source || d.conversation_initiation_source || (sinConf ? '' : pc.external_number ? 'sip_trunk' : '')) }, dv), (Number(md.start_time_unix_secs || 0) + Number(md.call_duration_secs || 0)) * 1000 || Date.now()); } catch (x) { console.error('vozSecVentanaSumar_: ' + x); }
   var t0 = Number(md.start_time_unix_secs || 0) * 1000 || Date.now(), dur = Number(md.call_duration_secs || 0);
   var rel = null; try { rel = tel ? waReserva_(tel) : null; } catch (x) {}
   /* Consumo de la llamada: queda en IA_USO (el panel de uso del Hub) con minutos, créditos de ElevenLabs y cuánto fue silencio al final. */
@@ -1130,6 +1132,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   /* pedido es lo que entendió la voz; si de aquí sale algo para Claudio o un agente, va con lo que Juan dijo tal cual
      (la transcripción de la llamada; literal.js). Se lee solo si hace falta. */
   literalLlamadaPoner_(b.conv_id, b.palabras_de_juan, Date.now());
+  VOZ_SEC_ESCRIBIO_ = true;   // de aquí en adelante puede escribir (chat, cola, Los 4): ya no se reintenta. Decisión 240 (docs/decisiones/240-reintento-de-la-secretaria.md)
   var t0 = Date.now(); VOZ_MS_ = { antes: 0, ia: 0, n: 0, herr: 0, nh: 0, agente: 0, despues: 0 };
   /* Pedido para Claude: sale al instante (chat.js, claudeMandarYa_). «Mejora para Claude: mándalo / agrégale … / no lo
      envíes» solo contesta un borrador viejo (del 1 al 3-nov); sin borrador, «agrégale …» es un pedido más (va a su
@@ -1228,6 +1231,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
    de Spacio AM. Lo que pide y lo que Alma responde quedan en el chat de Juan, con su nombre. */
 var FAMILIA_HERR_ = ['proyectos_personales', 'ver_proyecto', 'ver_conversacion_personal', 'mensaje_personal'];
 function vozFamilia_(tel, q, b) {
+  VOZ_SEC_ESCRIBIO_ = true;   // escribe en el chat de Juan y corre el agente: no se reintenta (vozreintento.js)
   var jefe = adminsOp_().filter(function (a) { return a.principal; })[0];
   var pedido = String(b.pedido || '').trim();
   if (!jefe || !pedido) return { ok: false, error: 'NO SE HIZO NADA: falta el pedido.' };

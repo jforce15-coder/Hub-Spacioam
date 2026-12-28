@@ -360,6 +360,9 @@ jobs:
       - name: La Habitación de Alma es solo luz sobre el cielo, no gasta quieta y su sol mueve una sola hora (Decisión 238)
         # 28-dic-2026: Juan, «siempre con el mismo fondo y la misma tonalidad… que el usuario pudiera bajar el sol».
         run: node .github/habitacion.js
+      - name: Las páginas que te guían abren algo real, dicen solo lo que hay y no mandan lo que la persona elige (Decisión 239)
+        # 28-dic-2026: Juan, «ya no empieza desde el principio, sino que empieza desde donde se quedó».
+        run: node .github/paginas-guia.js
 
       - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.

@@ -355,6 +355,7 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     /* La lista blanca: clave (tal como se escribe en el código) → [cuántos lugares la escriben, motivo]. «deuda» = guarda
        texto que puede traer a un huésped; ya va por correo, vence y se borra al salir, pero le falta su lista cerrada. */
     const BLANCA = {
+      'js/paginas-guia.js': { 'CLAVE': [1, 'propio: dónde se quedó la persona en una Página que te guía y lo que tocó (opciones fijas de js/paginas-caminos.js y cuántos vienen); no sale del aparato, y «Empezar de nuevo» lo borra (Decisión 239)'] },
       'js/alma-habitacion.js': { 'LLAVE': [1, 'preferencia: cómo se ve el fondo del inicio (la versión, el color y qué tan cerca está Alma); tres números, nunca datos de nadie (Decisión 238)'] },
       'js/alma-expandida.js': { 'k': [1, 'preferencia: el brillo de Alma expandida (suave o viva) y si se abre sola en Modo calle (sa_exp_*); nunca datos de nadie (Decisión 227)'] },
       'js/alma-isla.js': { '"isla_entro"': [1, 'solo la hora en que entró el último aviso a la isla (un número), para no repetir en 10 minutos; nada de lo que dice (Decisión 198)'] },

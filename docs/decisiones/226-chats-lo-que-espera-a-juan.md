@@ -22,7 +22,8 @@ que recordar por qué Alma preguntaba.
   tarjeta que se ve, y si llega otro texto la tarjeta se arma de nuevo y lo dice.
 - El tema se toma de su dueño, y el nombre del trabajo viaja como dato cuando se le escribe a Claudio.
 - Un aviso de Claudio o del Consejo lo firma quien lo escribe, con su tema; con el texto tapado, solo «Alma». Su texto es lo
-  que dijo (la duda, la respuesta o lo que pasó), sin montos; un trabajo de un huésped o de dinero sale sin tema.
+  que dijo (la duda, la respuesta o lo que pasó), sin montos; un trabajo de un huésped o de dinero sale
+  con un aviso general, sin tema ni detalle.
 
 ## Por qué
 Una sola pregunta por pantalla: «¿qué espera por mí?». Cinco se resuelven; cincuenta se ignoran. El historial de un solo tema quita la duda

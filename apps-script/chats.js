@@ -22,11 +22,23 @@ function chatsFirma_(a) {
   var t = String((a && a.tipo) || ''), q = /^(consejo|debate)_/.test(t) ? 'consejo' : /^(claude|claudio|escalar)_/.test(t) ? 'claudio' : '';
   if (!q) return {};
   var p = ((a.datos || []).filter(function (x) { return /^Pedido: /.test(x); })[0] || '').slice(8, 68).trim();
-  /* Un trabajo de un huésped o de dinero no dice su nombre afuera: el aviso sale firmado, sin tema (avisoFuera_). */
-  if (CHATS_RESERVADO_RE_.test([a.texto, a.titulo, a.voz].concat(a.datos || []).join(' '))) return { quien: q, reservado: true };
+  /* Un trabajo de un huésped o de dinero sale con un aviso general: firmado, sin tema ni detalle (chatsReservado_, avisoFuera_). */
+  var todo = [a.texto, a.titulo, a.voz].concat(a.datos || []).join(' ');
+  if (CHATS_HUESPED_RE_.test(todo)) return { quien: q, reservado: 'huesped' };
+  if (CHATS_DINERO_RE_.test(todo) || new RegExp('(^|[^\\w/=])' + AVISO_MONTO_).test(todo)) return { quien: q, reservado: 'dinero' };
   return p ? { quien: q, tema: p } : { quien: q };
 }
-var CHATS_RESERVADO_RE_ = /hu[eé]sped|\bguests?\b|\breserva|\brese[nñ]a|\bestad[ií]as?\b|\bairbnb|\bbooking|check.?(in|out)\b|\bpag(?!in)|\bcobr|\bfactur|\btarjetas?\b|\bbancos?\b|\bsaldo|\bdinero|\bprecio|\btarifa|\bmontos?\b|\bgast|\bingres|\breembols|\bdep[oó]sito|\btransferencia|\bplanilla|\bsueldo|\bquetzal|\bd[oó]lar|\beuros?\b|(Q|\$|€|USD|GTQ|EUR)\s?\d/i;
+var CHATS_HUESPED_RE_ = /hu[eé]sped|\bguests?\b|\breserva|\brese[nñ]a|\bestad[ií]as?\b|\bairbnb|\bbooking|check.?(in|out)\b/i;
+var CHATS_DINERO_RE_ = /\bpag(?!in)|\bcobr|\bfactur|\btarjetas?\b|\bbancos?\b|\bsaldo|\bdinero|\bprecio|\btarifa|\bmontos?\b|\bgast|\bingres|\breembols|\bdep[oó]sito|\btransferencia|\bplanilla|\bsueldo|\bquetzal|\bd[oó]lar|\bpesos\b|\beuros?\b/i;
+/* El aviso general: dice qué hacer, nunca de quién ni cuánto. */
+function chatsReservado_(a, de) {
+  var tipo = String((a && a.tipo) || ''), hay = function (re) { return ((a && a.datos) || []).some(function (x) { return re.test(String(x)); }); };
+  if (tipo === 'claude_pregunta' || hay(/^La duda: /)) return 'Tengo una duda sobre ' + (de === 'huesped' ? 'un huésped' : 'un tema de dinero') + '. Ábrela para verla.';
+  if (tipo === 'claude_consulta' || hay(/^Respuesta: /)) return 'Ya tengo la respuesta que pediste. Ábrela para verla.';
+  if (/^(claude_fallo|escalar_no_)/.test(tipo) || hay(/^Qué pasó: /)) return 'No pude terminar algo que pediste. Ábrelo para ver por qué.';
+  if (/^(claude_listo|claude_unido|escalar_entregado)$/.test(tipo)) return 'Ya quedó algo que pediste. Ábrelo para verlo.';
+  return 'Hay una novedad de algo que pediste. Ábrela para verla.';
+}
 /* Lo que el aviso dice, como en cualquier mensajería: la duda, la respuesta o lo que pasó, no «tengo una duda» (Juan, 28-dic-2026:
    ver qué le dijo). Sale de los datos del aviso (avisotexto.js); sin ellos, ''. */
 function chatsDicho_(a) {
@@ -115,17 +127,17 @@ function chatsItem_(x, ex, ahora) {
   var mo = chatsMotivo_(it, ahora, chatsDia_, chatsHora_), a = (x.acciones || [])[0];
   var o = { id: String(x.id), quien: de, titulo: titulo, frase: frase, porque: mo.frase, motivo: mo.k, ts: ts, tema: String(ex.tema || ''), P: listaPuntaje_(it, ahora, 1).P + CHATS_PESO_[mo.k], pasa: d.necesito ? String(d.pasa || '') : '',
     pide: { necesito: frase, texto: String(d.texto || ''), opciones: d.opciones || [], porque: String(d.porque || '') } };
-  if (o.pide.texto) o.pide.huella = chatsHuella_(o.pide.texto);
+  o.pide.huella = chatsHuella_(o.pide.texto);
   if (x.resolver) o.listo = true;
   if (a && /^https:\/\//.test(String(a.url || '')) && a.texto !== 'Ver proyecto') o.enlace = { url: String(a.url), texto: String(a.texto || 'Abrir') };
   return o;
 }
-/* Lo que se aprueba es el texto que se vio: su huella viaja con la respuesta y pendResponder_ (pendientes.js) la compara con la
+/* Lo que se aprueba es el texto que se vio: su huella viaja con toda respuesta, también sin texto, y pendResponder_ (pendientes.js) la compara con la
    tarjeta de ese momento, recién armada. */
 function chatsHuella_(texto) { return pcHuella_({ texto: String(texto || '') }); }
 function chatsVigente_(ses, id, huella) {
   pcSucio_(); var p = pendientesTodo_(ses), x = p && p.ok ? (p.atencion || []).filter(function (z) { return String(z.id) === id; })[0] : null;
-  return !!(x && x.decision && x.decision.texto && chatsHuella_(x.decision.texto) === String(huella));
+  return !!(x && x.decision && chatsHuella_(x.decision.texto) === String(huella));
 }
 /* De dónde salió cada tarjeta: su tema y su última actividad. */
 function chatsFuentes_() {

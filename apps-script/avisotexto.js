@@ -24,21 +24,26 @@ function avisoSinDatos_(s) {
     .replace(/\b(sk|xi|key|ghp|github_pat)[-_][A-Za-z0-9_-]{8,}/gi, '')
     .replace(/\(\s*\)/g, '').replace(/\s+([,.;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 }
+/* Un monto, como se escriba: Q450, Q.450.00, q450, 450 Q, 20 US$, $450MXN, 1200 pesos, £30, Q450mil, 2 mil dólares. «Q4» solo es un trimestre. */
+var AVISO_MONTO_ = (function () {
+  var num = '\\d(?:[\\d.,]*\\d)?', cod = '[Uu][Ss]\\$|[Uu][Ss][Dd]|[Gg][Tt][Qq]|[Mm][Xx][Nn]|[Ee][Uu][Rr]|[Gg][Bb][Pp]|\\$|€|£', mil = '(?:\\s?(?:mil|mill[oó]n(?:es)?))?';
+  var suf = '\\s?(?:de\\s)?(?:' + cod + '|Q|[Qq]uetzal(?:es)?|[Dd][oó]lar(?:es)?|[Ee]uros?|[Pp]esos?)';
+  return '(?:(?:[Qq]\\.?\\s?(?![1-4](?![\\d.,]*\\d|\\s?mil))|(?:' + cod + ')\\s?)' + num + mil + '(?:' + suf + ')?|' + num + mil + suf + ')(?![\\wáéíóúñ])';
+})();
 /* LO QUE SALE DE ALMA en una notificación, local (vozAvisos) o push (pushAppCuerpo_): la única limpieza. s: vozAvisoSalida_; a: el
    aviso. Sin correos, teléfonos ni códigos; lo de tarjetas (Decisión 131), además, sin título, líneas ni los 4 dígitos. Lo completo
    se lee en la ventanita (mensajeVestir_). Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
 function avisoFuera_(s, a) {
   var priv = !!(a && a.privado) || /^tarjetas_/.test(String((a && a.tipo) || ''));
-  /* Sin montos: «¿Lo aparto por Q450?» → «¿Lo aparto?»; donde el monto es la frase, «un monto». Un trimestre («Q4») no es un monto. */
-  var num = '\\d(?:[\\d.,]*\\d)?', MONTO = '(?:(?:Q\\s?(?![1-4](?![\\d.,]*\\d))|US\\$\\s?|USD\\s?|GTQ\\s?|EUR\\s?|\\$\\s?|€\\s?)' + num + '(?:\\s(?:mil|mill[oó]n(?:es)?))?|' + num + '\\s?(?:mil\\s|mill[oó]n(?:es)?\\s(?:de\\s)?)?(?:quetzales|d[oó]lares|euros|USD|GTQ|EUR|€))(?![\\wáéíóúñ])';
-  var sinMonto = function (x) { return x.replace(new RegExp('\\s(?:por|de|en|a|con)\\s' + MONTO, 'g'), '').replace(new RegExp('(^|[^\\w/=])' + MONTO, 'g'), '$1un monto'); };
+  /* Lo que firma Claudio o el Consejo va sin montos: «¿Lo aparto por Q450?» → «¿Lo aparto?»; en lo demás, «un monto». Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md) */
+  var sinMonto = function (x) { return s.quien ? x.replace(new RegExp('\\spor\\s+' + AVISO_MONTO_, 'g'), '').replace(new RegExp('(^|[^\\w/=])' + AVISO_MONTO_, 'g'), '$1un monto') : x; };
   var l = function (x) { x = sinMonto(avisoSinDatos_(x)); return priv ? x.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim() : x; };
   var o = Object.assign({}, s, { texto: l(s.texto) || 'Alma te dejó un mensaje' });
   delete o.reservado;
   if (priv) { delete o.quien; delete o.tema; delete o.titulo; delete o.lineas; return o; }
-  var dicho = s.quien && typeof chatsDicho_ === 'function' ? l(chatsDicho_(a)) : '';   // firmado, el texto es lo que dijo (chats.js)
+  if (s.reservado) { delete o.tema; delete o.titulo; delete o.lineas; o.texto = chatsReservado_(a, s.reservado); return o; }
+  var dicho = s.quien ? l(chatsDicho_(a)) : '';   // firmado, el texto es lo que dijo (chats.js)
   if (dicho) o.texto = dicho;
-  if (s.reservado) { delete o.tema; delete o.titulo; delete o.lineas; if (!dicho) o.texto = l(String(s.texto || '').replace(/ (?:de|para|sobre|con) «[^»]*»/g, '').replace(/«[^»]*»/g, 'lo que pediste')); return o; }
   if (s.titulo) o.titulo = l(s.titulo);
   if (s.tema) o.tema = l(s.tema);
   if (s.lineas) o.lineas = s.lineas.map(l).filter(Boolean);

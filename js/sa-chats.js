@@ -19,7 +19,7 @@
   var DIA = 86400000;
   function ms(x) { var n = typeof x === "number" ? x : Date.parse(x || ""); return isNaN(n) ? 0 : n; }
   function dia(t, zona) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: zona || undefined, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t)); } catch (e) { return new Date(t).toDateString(); } }
-  function horaDe(t, zona) { return new Intl.DateTimeFormat("es-GT", { timeZone: zona || undefined, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(t)).replace(/\s?([ap])\.?\s?m\.?/i, " $1. m."); }
+  function horaDe(t, zona) { return w.SAHora.texto(t, zona); }
   function diaTexto(t, ahora, zona) {
     var k = dia(t, zona); if (k === dia(ahora, zona)) return "Hoy"; if (k === dia(ahora - DIA, zona)) return "Ayer"; if (k === dia(ahora + DIA, zona)) return "Mañana";
     var o = { timeZone: zona || undefined, weekday: "long", day: "numeric", month: "long" }; if (Math.abs(ahora - t) > 300 * DIA) o.year = "numeric";
@@ -59,7 +59,7 @@
   /* ── El Hub ── (SAChats.conectar(h) lo cambia por uno de mentira: los bancos de prueba) */
   var hub = {
     llama: function (b) { return w.ALMA && ALMA.chats ? ALMA.chats(b) : Promise.resolve({ ok: false, error: "Abre Chats desde la app de Alma." }); },
-    responder: function (x, t) { return ALMA.pendienteResponder(x.id, t).then(function (r) { var a = r && (r.respuesta || (r.alma && r.alma.texto)); return r && r.ok ? { ok: true, respuesta: a || "" } : r; }); },
+    responder: function (x, t) { return ALMA.pendienteResponder(x.id, t, x.pide && x.pide.huella).then(function (r) { var a = r && (r.respuesta || (r.alma && r.alma.texto)); return r && r.ok ? { ok: true, respuesta: a || "" } : r; }); },
     listo: function (x) { return ALMA.pendienteResolver(x.id); },
     escribir: function (t, texto) {
       if (t.escribir === "claudio") return ALMA.claudioEscribir(texto, t.id);
@@ -150,7 +150,9 @@
   function tarjeta(T, x, h) {
     estilos(); h = h || {}; var p = x.pide || {}, c = el("div", "ch-tar"), err = el("p", "ch-err"); err.hidden = true; err.setAttribute("role", "alert");
     function mal(t) { delete c.dataset.va; c.querySelectorAll("[aria-pressed]").forEach(function (b) { b.removeAttribute("aria-pressed"); }); err.textContent = t || "No salió. Inténtalo otra vez."; err.hidden = false; }
-    function hace(b, fn, fin) { if (c.dataset.va) return; c.dataset.va = "1"; err.hidden = true; if (b) b.setAttribute("aria-pressed", "true"); Promise.resolve(fn()).then(function (r) { if (r && r.ok === false) { mal(r.error); return; } c.classList.add("ya"); if (fin) fin(r); }, function (e) { mal(e && e.message); }); }
+    /* El texto cambió mientras lo veías: la tarjeta se arma de nuevo con el de ahora, y se decide sobre ese. */
+    function otra(t) { T.traer().then(function () { if (!T.item || !c.parentNode) { mal("Esa ya no espera nada."); return; } var n = tarjeta(T, T.item, h), e = n.querySelector(".ch-err"); n.className = c.className; e.textContent = t; e.hidden = false; c.parentNode.replaceChild(n, c); }, function () { mal(t); }); }
+    function hace(b, fn, fin) { if (c.dataset.va) return; c.dataset.va = "1"; err.hidden = true; if (b) b.setAttribute("aria-pressed", "true"); Promise.resolve(fn()).then(function (r) { if (r && r.cambio) { otra(r.error); return; } if (r && r.ok === false) { mal(r.error); return; } c.classList.add("ya"); if (fin) fin(r); }, function (e) { mal(e && e.message); }); }
     if (p.necesito) c.appendChild(el("p", "ch-nec", p.necesito));
     if (p.texto) { c.appendChild(el("p", "ch-ex-r", "Esto es lo que saldría")); c.appendChild(el("blockquote", "ch-exacto", p.texto)); }
     (p.opciones || []).forEach(function (o) {
@@ -321,7 +323,7 @@
       ".ach .ch-b{" + p.burbuja + ";" + p.claroLiviano + ";position:relative;width:100%;display:flex;align-items:flex-start;gap:12px;padding:13px 15px;touch-action:pan-y;transition:scale .2s}.ach-cuerpo>.ch-b{margin-bottom:8px}.ach .ch-b:active{scale:.985}",
       ".ch-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ch-l1{display:flex;align-items:baseline;gap:8px}.ch-l1 b{flex:1;min-width:0;font-weight:600;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch-l1 small{flex:none;font-size:12px;color:#6F6867;font-variant-numeric:tabular-nums}",
       ".ch-tema{font-size:13px;color:#6F6867;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch-l2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.36;overflow-wrap:anywhere}.ch-por{margin-top:2px;font-size:12.5px;line-height:1.35;font-weight:600;color:#A04A35}",
-      ".ch-cara{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#E7E0DA;color:#3E3F3F;font:600 14px/1 Montserrat,sans-serif}.ch-cara--alma{color:#fff;font-size:18px;background:linear-gradient(100deg,#E64E37,#EE7552 45%,#F59D68)}.ch-cara--claudio{border-radius:34%;color:#fff;font-size:18px;background:linear-gradient(160deg,#F2A25C,#D65F12)}.ch-cara--equipo{background:#3E3F3F;color:#FFFDFB}.ch-cara--consejo .ch-ic{stroke-width:4.2}",
+      ".ch-cara{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#E7E0DA;color:var(--sa-sobre-claro);font:600 14px/1 Montserrat,sans-serif}.ch-cara--alma{color:var(--sa-sobre-oscuro);font-size:18px;background:linear-gradient(100deg,#E64E37,#EE7552 45%,#F59D68)}.ch-cara--claudio{border-radius:34%;color:var(--sa-sobre-oscuro);font-size:18px;background:linear-gradient(160deg,#F2A25C,#D65F12)}.ch-cara--equipo{background:#3E3F3F;color:var(--sa-sobre-oscuro)}.ch-cara--consejo .ch-ic{stroke-width:4.2}",
       ".ch-fijos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:18px 0 12px}.ach .ch-fijo{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:600;text-align:center;transition:transform .14s}.ch-fijo:active{transform:scale(.95)}.ch-fijo .ch-cara{width:54px;height:54px;font-size:22px;box-shadow:0 0 0 2px rgba(255,255,255,.75)}.ch-fijo>i{position:absolute;top:-4px;left:calc(50% + 14px)}",
       ".ach .ch-linea{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:6px;font-size:13.5px;font-weight:600;color:#FFFDFB}.ch-linea>span{flex:1;min-width:0;overflow-wrap:anywhere}.ch-linea small{display:block;font-size:12.5px;font-weight:500}.ch-linea[aria-expanded] .ch-ic{transition:transform .2s}.ch-linea[aria-expanded=true] .ch-ic{transform:rotate(90deg)}.ach .ch-linea .ch-txt{color:#FFFDFB;text-decoration:underline;text-underline-offset:3px}",
       ".ch-vacio{padding:44px 20px 30px;text-align:center}.ch-vacio h2{margin:0 0 6px;font:400 27px/1.15 Valky,Georgia,serif}.ch-vacio p{margin:0 0 14px}",

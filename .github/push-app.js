@@ -285,6 +285,7 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   const cu = (a) => c.ctx.pushAppCuerpo_(JUAN, a, { app: 'app', key: 'k' }).body, q = { id: 'q1', ts: 5, texto: 'Tengo una duda.', nivel: 1, tipo: 'claude_pregunta', titulo: 'Necesito tu respuesta', datos: ['Pedido: Cámara del iPad', 'La duda: ¿derecha o abajo?'], pedidos: ['mpcam1'], decide: true };
   const b = cu(q); ok(b.headings.es === 'Claudio' && b.data.alma.quien === 'claudio' && b.data.alma.tema === 'Cámara del iPad' && b.data.alma.abrir.id === 'mp:mpcam1', '10c · lo de desarrollo lo firma Claudio, con su tema, y abre ese tema');
   const n = cu({ id: 'n1', ts: 5, texto: 'Hay agua.', nivel: 1 }); ok(n.headings.es === 'Alma' && !('quien' in n.data.alma), '10c · lo demás lo escribe Alma, como siempre');
+  const pv = cu(Object.assign({}, q, { privado: true })); ok(pv.headings.es === 'Alma' && !/laudio|Cámara/.test(JSON.stringify(pv.data) + pv.contents.es), '10c · un aviso privado no dice ni quién ni de qué');
   c.ctx.notifVeTexto_ = () => false; const t = cu(q); ok(t.headings.es === 'Alma' && !/Claudio|claudio|Cámara/.test(JSON.stringify(t.data) + t.contents.es), '10c · sin vista previa no dice ni quién ni de qué');
 }
 

@@ -101,8 +101,8 @@
        justo después de Música en los dos: casa Cocina · Música · Cámara · Lectura…; calle Música · Cámara · Navegación…
        (donde la app no sabe abrirla, no sale y Música queda junto a lo que sigue). ── */
   var APPS = {
-    /* Chats (Juan, 28-dic-2026: «una sección inbox o chat»): lo que espera por él y el chat de cada tema (js/sa-chats.js). Va primero en
-       los dos. Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md) */
+    /* Chats (Juan, 28-dic-2026: «una sección inbox o chat»): lo que espera por él y el chat de cada tema (js/sa-chats.js). Va justo
+       después de Navegación en los dos: lo que Juan pidió primero en su menú (12-dic-2026) no se mueve. Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md) */
     chats: { nombre: "Chats", abre: { hace: "chats" }, solo: "principal" },
     cocina: { nombre: "Cocina", abre: { pagina: "cocina.html" } },
     musica: { nombre: "Música", abre: { pantalla: "musica" } },
@@ -131,8 +131,8 @@
     entretenimiento: { nombre: "Entretenimiento", abre: { pantalla: "entretenimiento" } }
   };
   var ORDEN_MENU = {
-    casa: ["chats", "cocina", "musica", "camara", "lectura", "nav", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "clubs"],
-    calle: ["chats", "musica", "camara", "nav", "clubs", "entretenimiento", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
+    casa: ["cocina", "musica", "camara", "lectura", "nav", "chats", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "clubs"],
+    calle: ["musica", "camara", "nav", "chats", "clubs", "entretenimiento", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
   var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1, entretenimiento: 1, notas: 1 };

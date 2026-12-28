@@ -380,7 +380,7 @@
     notificaciones: function (v) { return call('notificaciones', v ? { v: String(v) } : {}); },
     pendienteResolver: function (id) { return call('pendienteResolver', { id: id }); },
     reporteLlamadas: function (b) { return call('reporteLlamadas', b || {}); },
-    pendienteResponder: function (id, texto) { return call('pendienteResponder', { id: id, texto: texto }); },
+    pendienteResponder: function (id, texto, huella) { return call('pendienteResponder', huella ? { id: id, texto: texto, huella: huella } : { id: id, texto: texto }); },
     pendienteNota: function (o) { return call('pendienteNota', { audio: o.audio, mime: o.mime }); },
     /* Pruebas guiadas (#1063, apps-script/pruebaguiada.js): «Probar» en la pestaña Pruebas de Pendientes (js/sa-prueba.js). */
     pruebaEmpezar: function (id) { return call('pruebaEmpezar', { id: id, aparato: /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'computadora' }); },

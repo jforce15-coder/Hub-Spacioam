@@ -1,4 +1,4 @@
-/* Chats (apps-script/chats.js y js/sa-chats.js; Decisión 226) con dobles: sin Google, internet ni IA. Corre las funciones de verdad y revisa:
+/* Chats (apps-script/chats.js y js/sa-chats.js; Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md)) con dobles: sin Google, internet ni IA. Corre las funciones de verdad y revisa:
    1. solo el administrador principal, por su sesión: otra persona no recibe nada, y el tema de otra persona no viaja;
    2. llegan a Juan una decisión, dinero, alguien que espera o un plazo, 5 a la vista por importancia, cada una con su porqué;
    3. «mañana» se cuenta desde el día en que se escribió, no desde hoy;
@@ -75,7 +75,7 @@ const msj = (id, de, hace, texto, tema, x) => Object.assign({ id, de, ts: new Da
 {
   const largo = []; for (let i = 0; i < 70; i++) largo.push(msj('a' + i, i % 2 ? 'alma' : 'yo', 9 * D - i * 60000, i ? 'Mensaje ' + i : 'Consigue quién arregle la gotera', 'tm1'));
   const o = { atencion: [tj('pd1', '¿Aparto al plomero?')], filas: [fila('pd1', 'tm1'), fila('pd8', 'tm8', { estado: 'resuelto', detalle: 'Ya quedó.' }), fila('pd9', 'tmA', { email: ANA.email })],
-    temas: [{ id: 'tm1', admin: JUAN.email, titulo: 'Fuga', estado: 'abierto', creado: AHORA - 9 * D }, { id: 'tmA', admin: ANA.email, titulo: 'De Ana', estado: 'abierto', creado: AHORA }, { id: 'tmV', admin: JUAN.email, titulo: 'Viejo', estado: 'cerrado', creado: AHORA - 80 * D }],
+    temas: [{ id: 'tm1', admin: JUAN.email, titulo: 'Fuga', estado: 'abierto', creado: AHORA - 9 * D }, { id: 'tmA', admin: ANA.email, titulo: 'De Ana', estado: 'abierto', creado: AHORA }, { id: 'tm5', admin: JUAN.email, titulo: 'Cámara', estado: 'abierto', creado: AHORA - 6 * D }, { id: 'tmV', admin: JUAN.email, titulo: 'Viejo', estado: 'cerrado', creado: AHORA - 80 * D }],
     chat: largo.concat([msj('b1', 'yo', D, 'Otra cosa', 'tm2'), msj('n1', 'yo', D, 'Lo de Ana', 'tmA', { usuario: ANA.email }), msj('v2', 'alma', 10 * D, 'Listo', 'tmV')]),
     archivo: [{ id: 'v1', usuario: JUAN.email, tema_id: 'tmV', ts: new Date(AHORA - 80 * D).toISOString(), de: 'yo', canal: 'voz', texto: 'Pedido viejo [[nota]]' }, { id: 'v0', usuario: ANA.email, tema_id: 'tmV', ts: new Date(AHORA - 80 * D).toISOString(), de: 'yo', canal: 'voz', texto: 'De otra persona' }],
     micros: [{ id: 'mp1', tema_id: 'tm5', quien: JUAN.email, actualizado: AHORA - 5 * H, creado: AHORA - 6 * D, estado: 'en trabajo', nombre: 'Cámara', ajustes: [{ ts: AHORA - 6 * D, de: 'juan', texto: 'La cámara a pantalla completa' }, { ts: AHORA - 5 * D, de: 'claude', texto: 'Ya la ocupa toda' }] }, { id: 'mpA', quien: ANA.email, tema_id: 'tmA', estado: 'en trabajo', nombre: 'De Ana', ajustes: [{ ts: AHORA, de: 'juan', texto: 'Privado' }] }],
@@ -99,17 +99,31 @@ const msj = (id, de, hace, texto, tema, x) => Object.assign({ id, de, ts: new Da
   ok(ca.items.map((x) => x.porque).join('|') === 'Ya quedó listo|Es solo un avance|Es solo para que sepas', 'lo que no entró dice por qué, sin repetirse');
   ok(!c.X._errores.length, 'sin errores escondidos' + (c.X._errores[0] ? ': ' + c.X._errores[0] : ''));
 }
+/* 6b · la tarjeta de un tema sale de la lista al día, y se aprueba el texto que se vio */
+{
+  const o = { atencion: [tj('pd1', '¿Le mando esto?'), tj('pd2', '¿Jueves?')], filas: [fila('pd1', 'tm1'), fila('pd2', 'tm2')], temas: [{ id: 'tm1', admin: JUAN.email, titulo: 'Fuga', estado: 'abierto', creado: AHORA }, { id: 'tm5', admin: JUAN.email, titulo: 'Cámara', estado: 'abierto', creado: AHORA }, { id: 'tmA', admin: ANA.email, titulo: 'De Ana', estado: 'abierto', creado: AHORA }],
+    micros: [{ id: 'mp1', tema_id: 'tm5', quien: JUAN.email, estado: 'en trabajo', nombre: 'Cámara' }, { id: 'mp2', tema_id: 'tmA', quien: JUAN.email, estado: 'en trabajo', nombre: 'Otro' }, { id: 'mp3', tema_id: '', quien: JUAN.email, estado: 'en trabajo', nombre: 'Sin tema' }] };
+  o.atencion[0].decision.texto = 'Hola, llego a las 3.'; const c = caja(o), pide = () => c.api({ op: 'tema', id: 'pd1' }).item.pide;
+  c.api({ op: 'lista' }); const v1 = pide(); ok(v1.texto === 'Hola, llego a las 3.' && v1.huella, 'un texto por aprobar viaja con su huella');
+  c.X._ahora += 30000; o.atencion[0].decision.texto = 'Hola, llego a las 5.'; const v2 = pide(); ok(v2.texto === 'Hola, llego a las 5.' && v2.huella !== v1.huella, 'con un texto por aprobar, la tarjeta sale siempre de la lista al día');
+  ok(!c.X.chatsVigente_({ email: JUAN.email }, 'pd1', v1.huella) && c.X.chatsVigente_({ email: JUAN.email }, 'pd1', v2.huella) && !c.X.chatsVigente_({ email: JUAN.email }, 'pd2', v2.huella), 'se aprueba el texto que se vio, de esa tarjeta');
+  c.X._ahora += 1000; c.api({ op: 'lista' }); o.atencion[1].decision.necesito = '¿Viernes?'; ok(c.api({ op: 'tema', id: 'pd2' }).item.pide.necesito === '¿Jueves?', 'sin cambios marcados, abrir un chat no arma la lista otra vez');
+  c.X._ahora += 1000; c.X.pcSucio_(); ok(c.api({ op: 'tema', id: 'pd2' }).item.pide.necesito === '¿Viernes?', 'si algo cambió después, la copia guardada ya no vale');
+  const s = (id) => c.X.chatsSobre_({ email: JUAN.email }, JUAN, id); ok(s('mp:mp1').tema === 'tm5' && s('mp:mp1').nombre === 'Cámara' && s('mp:mp2') === null && s('mp:mp3') === null && s('tm1') === null && s('<b>') === null, 'el tema se toma de su dueño, y solo si es un trabajo de Claudio');
+  ok(c.api({ op: 'tema', id: 'mp:mp3' }).tema.escribir === '', 'un trabajo sin tema se lee, no se escribe');
+  const r = leer('apps-script/pendientes.js'), f = r.slice(r.indexOf('function pendResponder_(')), h = f.indexOf('!chatsVigente_(ses, id, b.huella)'); ok(h > 0 && h < f.indexOf('microResponder_(') && h < f.indexOf('regResponder_('), 'la huella se compara antes de hacer nada');
+}
 /* 7 · la pantalla (js/sa-chats.js) */
 {
-  const w = {}; vm.runInNewContext(leer('js/sa-chats.js'), { window: w, document: {}, Intl, Date, console }); const R = w.SAChats.reglas, z = 'America/Guatemala';
-  ok(R.cuando(AHORA - H, AHORA, z) === '9:24 a. m.' && R.cuando(AHORA - D, AHORA, z) === 'Ayer' && R.diaTexto(AHORA - 6 * D, AHORA, z) === 'Martes 22 de diciembre', 'las fechas, como en cualquier mensajería');
+  const w = {}; vm.runInNewContext(leer('js/sa-hora.js'), { window: w, Intl, Date }); vm.runInNewContext(leer('js/sa-chats.js'), { window: w, document: {}, Intl, Date, console }); const R = w.SAChats.reglas, z = 'America/Guatemala';
+  ok(R.cuando(AHORA - H, AHORA, z) .replace(/\u00a0/g, ' ') === '9:24 a. m.' && R.cuando(AHORA - D, AHORA, z) === 'Ayer' && R.diaTexto(AHORA - 6 * D, AHORA, z) === 'Martes 22 de diciembre', 'las fechas, como en cualquier mensajería');
   ok(R.repetida({ q: 'a', t: AHORA }, 'a', AHORA + 5000) && !R.repetida({ q: 'a', t: AHORA }, 'b', AHORA + 5000) && !R.repetida({ q: 'a', t: AHORA }, 'a', AHORA + 121000), 'lo recién contestado no vuelve; otra pregunta sí');
   ok(R.unir([{ id: 1 }, { id: 2 }], [{ id: 2 }, { id: 3 }]).length === 3 && R.luego(AHORA).length >= 2 && R.sigue([{ id: 1 }, { id: 2 }], 1).id === 2, 'las páginas no repiten y siempre hay una siguiente');
   ok(!/innerHTML/.test(leer('js/sa-chats.js')), 'los textos entran con textContent');
 }
 /* 8 · los datos de un tema para la pantalla del chat (SAChats.tema) */
 (async () => {
-  const w = {}; vm.runInNewContext(leer('js/sa-chats.js'), { window: w, document: {}, Intl, Date, console, Promise, setTimeout, Object }); const C = w.SAChats, van = [];
+  const w = {}; vm.runInNewContext(leer('js/sa-hora.js'), { window: w, Intl, Date }); vm.runInNewContext(leer('js/sa-chats.js'), { window: w, document: {}, Intl, Date, console, Promise, setTimeout, Object }); const C = w.SAChats, van = [];
   const q = { id: 'pd1', quien: 'alma', titulo: 'Fuga', frase: '¿Lo aparto?', pide: { necesito: '¿Lo aparto?', opciones: [] } };
   const pag = { '': { mensajes: [{ id: 'c' }, { id: 'd' }], hayMas: true, antes: 'c', item: q, tema: { id: 'pd1', escribir: 'alma', orbita: 'tm1' } }, c: { mensajes: [{ id: 'a', texto: 'Lo que pedí' }, { id: 'b' }], hayMas: false, antes: 'a', original: { id: 'a' } } };
   C.conectar({ llama: (b) => { van.push(b.op + (b.antes ? ':' + b.antes : '')); return Promise.resolve(b.op === 'tema' ? (b.id === 'pd1' ? JSON.parse(JSON.stringify(Object.assign({ ok: true }, pag[b.antes || '']))) : { ok: false, no: true }) : { ok: true }); },

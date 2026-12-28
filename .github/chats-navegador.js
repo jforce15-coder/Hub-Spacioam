@@ -1,4 +1,4 @@
-/* Chats en el navegador (js/sa-chats.js sobre alma/inicio.html de verdad; Decisión 226). Hub de mentira, nada sale a internet.
+/* Chats en el navegador (js/sa-chats.js sobre alma/inicio.html de verdad; Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md)). Hub de mentira, nada sale a internet.
    Abre la lista desde el menú, contesta, pospone deslizando, entra a cada chat y a Personas, y toca un aviso. En cada pantalla revisa que
    nada se salga, que lo que se toca mida 44 px, que ninguna letra baje de 12 px y que el texto contraste. Tarda: se corre a mano y la
    repiten los bots después de unir (docs/mapa-funciones.json, «chats»).
@@ -61,7 +61,8 @@ const MIRA = () => {
     await p.goto('http://sitio.local/alma/inicio.html', { waitUntil: 'load' }); await p.waitForTimeout(3500);
     const foto = async (k) => { await p.waitForTimeout(500); if (FOTOS) await p.screenshot({ path: path.join(FOTOS, nom + '-' + k + '.png') }); const m = await p.evaluate(MIRA); ok(!m.length, nom + ' · ' + k + (m.length ? ': ' + m.join(' | ') : ': todo cabe, se toca y se lee')); };
     const ids = () => p.$$eval('.ach-cuerpo > .ch-res', (l) => l.map((x) => x.dataset.id));
-    ok(await p.evaluate(() => { const b = document.querySelector('#tb-apps [data-app=chats]'); return !!b && !b.hidden && b.getAttribute('aria-label') === 'Chats' && b.previousElementSibling.id === 'tb-b-tablero'; }), nom + ' · Chats va primero en el menú');
+    ok(await p.evaluate(() => { const b = document.querySelector('#tb-apps [data-app=chats]'); return !!b && !b.hidden && b.getAttribute('aria-label') === 'Chats' && b.previousElementSibling.dataset.app === 'nav'; }), nom + ' · Chats está en el menú, después de Navegación');
+    console.log('  (' + nom + ' · Chats queda en ' + await p.evaluate(() => { const r = document.querySelector('#tb-apps [data-app=chats]').getBoundingClientRect(); return Math.round(r.left) + '–' + Math.round(r.right) + ' de ' + innerWidth; }) + ' px)');
     await p.evaluate(() => SAChats.abrir()); await p.waitForSelector('.ach.on .ch-res'); await foto('lista');
     ok((await ids()).length === 5 && await p.evaluate(() => document.querySelector('.ch-linea[aria-expanded]').textContent) === '1 más puede esperar', nom + ' · 5 a la vista y el resto doblado');
     /* deslizar: más tarde, y deshacer */

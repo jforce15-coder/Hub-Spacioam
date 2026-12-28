@@ -8,7 +8,7 @@ del aviso y Notificaciones), con lo que no necesitaba nada mezclado en el mismo 
 que recordar por qué Alma preguntaba.
 
 ## Decisión
-**Chats** es el lugar principal: una capa del inicio, primera en el menú, solo del administrador principal.
+**Chats** es el lugar principal: una capa del inicio, en el menú justo después de Navegación (lo que Juan pidió primero ahí no se mueve), solo del administrador principal.
 - **Te esperan**, 5 como mucho. Entra lo que cumple una de cuatro: es una decisión suya, es dinero, hay alguien esperando o tiene un plazo. Cada
   una dice su porqué. El orden es el puntaje de La lista de Alma más el peso de ese motivo (`CHATS_PESO_`).
 - Lo demás va callado, en «Lo que no necesita nada de ti», agrupado por su motivo. Nada se esconde sin decir por qué.
@@ -17,6 +17,10 @@ que recordar por qué Alma preguntaba.
 - Un tema se abre en la **pantalla única del chat** (Decisión 230) con su propio historial, hacia arriba hasta el pedido original. Tocar
   un aviso abre ese mismo chat; si el tema ya no está guardado, abre lo de siempre.
 - Contestar usa las mismas acciones del Centro de mando (`pendienteResponder`, `opEnviar`): no hay otra lista ni otro estado.
+
+- La tarjeta de un tema sale siempre de la lista al día, y se aprueba el texto que se vio: su huella viaja con la respuesta.
+- El tema se toma de su dueño, y el nombre del trabajo viaja como dato cuando se le escribe a Claudio.
+- Un aviso de Claudio o del Consejo lo firma quien lo escribe, con su tema; con el texto tapado, solo «Alma».
 
 ## Por qué
 Una sola pregunta por pantalla: «¿qué espera por mí?». Cinco se resuelven; cincuenta se ignoran. El historial de un solo tema quita la duda

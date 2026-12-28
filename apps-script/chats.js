@@ -92,8 +92,8 @@ function chatsDia_(ms) { return Utilities.formatDate(new Date(ms), CFG.TZ, 'yyyy
 function chatsHora_(ms) { var h = Utilities.formatDate(new Date(ms), CFG.TZ, 'HH:mm'); if (h === '23:59') return h; var n = Number(h.slice(0, 2)); return (n % 12 || 12) + h.slice(2) + (n < 12 ? ' a. m.' : ' p. m.'); }
 /* Escribirle a Claudio desde el chat de un trabajo suyo (claudioEscribirApi_): su tema y su nombre, o null. */
 function chatsSobre_(ses, adm, id) {
-  id = String(id || ''); var o = CHATS_ID_RE_.test(id) ? chatsDe_(ses, adm, id) : null, m = o && o.micro;
-  return m && m.tema_id ? { tema: String(m.tema_id), nombre: String(m.nombre || '') } : null;
+  id = String(id || ''); var o = CHATS_ID_RE_.test(id) ? chatsDe_(ses, adm, id) : null;
+  return o && o.micro && o.tema ? { tema: String(o.tema.id), nombre: String(o.micro.nombre || '').replace(/\s+/g, ' ').slice(0, 120) } : null;
 }
 /* Una tarjeta de Decidir → una fila. ex: { tema, ts } de su fuente (la tarjeta no los trae). */
 function chatsItem_(x, ex, ahora) {
@@ -105,9 +105,17 @@ function chatsItem_(x, ex, ahora) {
   var mo = chatsMotivo_(it, ahora, chatsDia_, chatsHora_), a = (x.acciones || [])[0];
   var o = { id: String(x.id), quien: de, titulo: titulo, frase: frase, porque: mo.frase, motivo: mo.k, ts: ts, tema: String(ex.tema || ''), P: listaPuntaje_(it, ahora, 1).P + CHATS_PESO_[mo.k], pasa: d.necesito ? String(d.pasa || '') : '',
     pide: { necesito: frase, texto: String(d.texto || ''), opciones: d.opciones || [], porque: String(d.porque || '') } };
+  if (o.pide.texto) o.pide.huella = chatsHuella_(o.pide.texto);
   if (x.resolver) o.listo = true;
   if (a && /^https:\/\//.test(String(a.url || '')) && a.texto !== 'Ver proyecto') o.enlace = { url: String(a.url), texto: String(a.texto || 'Abrir') };
   return o;
+}
+/* Lo que se aprueba es el texto que se vio: su huella viaja con la respuesta y pendResponder_ (pendientes.js) la compara con la
+   tarjeta de ese momento, recién armada. */
+function chatsHuella_(texto) { return pcHuella_({ texto: String(texto || '') }); }
+function chatsVigente_(ses, id, huella) {
+  pcSucio_(); var p = pendientesTodo_(ses), x = p && p.ok ? (p.atencion || []).filter(function (z) { return String(z.id) === id; })[0] : null;
+  return !!(x && x.decision && x.decision.texto && chatsHuella_(x.decision.texto) === String(huella));
 }
 /* De dónde salió cada tarjeta: su tema y su última actividad. */
 function chatsFuentes_() {
@@ -166,14 +174,14 @@ function chatsTexto_(t) { return String(t == null ? '' : t).replace(/\[\[[^\]]*\
 function chatsAjustes_(m) {
   return (m.ajustes || []).map(function (a, i) { return { id: 'aj' + (Number(a.ts) || 0) + '-' + i, ts: Number(a.ts) || 0, de: a.de === 'claude' || a.de === 'sesion' ? 'claudio' : 'yo', canal: a.voz ? 'voz' : '', texto: chatsTexto_(a.version || a.texto) }; }).filter(function (a) { return a.texto; });
 }
-/* La tarjeta que todavía espera, si espera. Primero la última lista guardada (abrir un chat no la vuelve a armar); si su trabajo
-   cambió después, o no está, la fresca. */
+/* La tarjeta que todavía espera, si espera. La copia guardada (abrir un chat no vuelve a armar la lista) solo vale si nada cambió
+   después; con un texto por aprobar, siempre la lista al día. */
 function chatsEspera_(ses, adm, id, o) {
   var viva = o.fila ? pendVivo_(o.fila, Date.now()) && o.fila.tipo === 'atencion' : o.micro ? o.micro.estado === MICRO_ESTADOS_.pregunta || (o.micro.origen === REG_ORIGEN_SESION_ && regEsperaJuan_(regVista_(o.micro))) : false;
   if (!viva) return null;
   var ids = [id, o.fila && String(o.fila.id), o.micro && 'mp:' + o.micro.id, o.micro && 'pj:' + o.micro.id], esta = function (r) { return r && r.ok ? (r.esperan || []).concat(r.mas || []).filter(function (x) { return ids.indexOf(x.id) >= 0 || (o.micro && x.id.indexOf('pj:' + o.micro.id + '~') === 0); })[0] || null : null; };
-  var u = pcUltima_('chats', adm), x = u.ok && (!o.micro || u.ultima > Number(o.micro.actualizado)) ? esta(u) : null;
-  if (x) return x;
+  var u = pcUltima_('chats', adm), sucio = Number(CacheService.getScriptCache().get('pc_sucio')) || 0, x = u.ok && u.ultima > sucio && (!o.micro || u.ultima > Number(o.micro.actualizado)) ? esta(u) : null;
+  if (x && !x.pide.texto) return x;
   var p = pendientesTodo_(ses), y = p && p.ok ? (p.atencion || []).filter(function (z) { return z.decision && (ids.indexOf(String(z.id)) >= 0 || (o.micro && String(z.id).indexOf('pj:' + o.micro.id + '~') === 0)); })[0] : null;
   return y ? chatsItem_(y, { tema: o.tema && o.tema.id, ts: o.fila ? o.fila.ts : o.micro && o.micro.actualizado }, Date.now()) : null;   // también lo pospuesto: el chat sí lo deja contestar
 }
@@ -192,7 +200,7 @@ function chatsTema_(ses, adm, id, antes) {
   var listo = m ? m.estado === MICRO_ESTADOS_.unido || m.estado === MICRO_ESTADOS_.cerrado : t ? t.estado !== 'abierto' : f ? String(f.estado) === 'resuelto' : false;
   var out = { ok: true, zona: chatZona_(adm), mensajes: p.mensajes, hayMas: p.hayMas, antes: p.antes, original: p.original,
     tema: { id: id, quien: quien, titulo: String((it && it.titulo) || (m && m.nombre) || (t && temaCorto_(t)) || (f && f.titulo) || (o.aviso && o.aviso.titulo) || 'Aviso'), estado: it ? 'espera tu respuesta' : listo ? 'terminado' : m ? String(m.que_falta || (et && et.paso) || 'en trabajo').toLowerCase() : t ? 'en curso' : '',
-      escribir: m && m.origen === REG_ORIGEN_SESION_ ? '' : m ? 'claudio' : 'alma', orbita: m ? m.id : t ? t.id : '' } };
+      escribir: m && (m.origen === REG_ORIGEN_SESION_ || !t) ? '' : m ? 'claudio' : 'alma', orbita: m ? m.id : t ? t.id : '' } };
   if (it) out.item = it;
   if (et && !listo && !antes) out.pasos = et.pasos.map(function (x) { return { n: x.t, e: x.e }; });
   return out;

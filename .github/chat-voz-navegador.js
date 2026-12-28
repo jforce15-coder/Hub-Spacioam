@@ -9,16 +9,16 @@
       burbujas ricas, una por pieza, y el tablero de la llamada no se pinta.
    3. El hilo frena por pedido (scroll-snap-type y mandatory) y lo viejo sube: el último pedido queda arriba del hilo.
    4. Lo que escribes en la píldora va a la misma llamada (la app recibe «texto») y su eco no se pinta dos veces.
-   5. El botón de colgar cuelga (la app recibe «colgar») y vuelve al chat escrito con la conversación (Decisión 135): el
-      chat de voz se va, el chat escrito se ve vestido con las mismas piezas (cabeza en modo texto, la píldora) y su hilo
-      tiene lo que se dijo en la llamada; la roca va a su lugar del chat sin saltos (ROCA.viajes.colgar.max_px_cuadro).
+   5. El botón de colgar cuelga (la app recibe «colgar») y la misma pantalla queda en texto (Decisión 230): la cabeza en modo
+      texto, la misma píldora y el hilo con lo que se dijo en la llamada; la roca va a su lugar del chat sin saltos (ROCA.viajes.colgar.max_px_cuadro).
    6. En el chat, llamar cambia la cabeza a modo llamada en la misma pantalla; colgar la vuelve a texto y el hilo sigue igual.
-   7. Atrás vuelve al inicio, y una llamada nueva empieza con los últimos turnos del chat (un solo hilo).
+   7. Atrás vuelve al inicio, y una llamada nueva sigue en el mismo hilo.
    8. Enviar nunca queda bajo la roca (Juan, 18-dic-2026: «Alma tapa el botón de Send»; Decisión 145): en el chat escrito, con
       el cuadro vacío y con texto, sin teclado y con el teclado abierto (la ventana baja como en la app), en el iPhone de
       390×844 (teclado: 508) y el iPad de 820×1180 (teclado: 700), Enviar se ve dentro del cuadro (apagado si está vacío),
       lo de arriba en su centro es Enviar (o su píldora, si está apagado) y ni el borde visible de la roca (anillo incluido)
       lo toca; «Mensaje…» va en un renglón.
+   Decisión 230 (docs/decisiones/230-un-solo-chat.md)
    Uso:  node .github/chat-voz-navegador.js
    Necesita playwright (npm i playwright; npx playwright install chromium). */
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -94,8 +94,8 @@ function salto(f) {
       /* la roca baja a su esquina con su viaje (sin saltos): se espera a que llegue */
       await p.waitForFunction(([W, H]) => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(); return r.left + r.width / 2 > W - 70 && r.top + r.height / 2 > H - 110; }, [W, H], { timeout: 8000 }).catch(() => {});
       /* 1 */
-      const v = await p.evaluate(() => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(), cv = document.querySelector('.cv'), ui = document.querySelector('#sa-nav-root .san-ov-ui');
-        return { on: !!(cv && cv.classList.contains('on')), x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, ui: ui ? +getComputedStyle(ui).opacity : 1, pil: !!document.querySelector('.cv-pil .cv-campo'), cab: !!document.querySelector('.cv-pt') }; });
+      const v = await p.evaluate(() => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(), cv = document.querySelector('#sa-nav-root .san-chat'), ui = document.querySelector('#sa-nav-root .san-ov-ui');
+        return { on: !!(cv && cv.classList.contains('cv-ve') && getComputedStyle(cv).visibility === 'visible' && AlmaChatVoz.estado().modo === 'voz'), x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, ui: ui ? +getComputedStyle(ui).opacity : 1, pil: !!document.querySelector('.cv-pil .cv-campo'), cab: !!document.querySelector('.cv-pt') }; });
       ok(v.on && v.pil && v.cab, `${n} 1 · en la llamada se ve el chat de voz: la píldora del tema arriba y la del chat abajo`);
       ok(v.x > W - 70 && v.y > H - 110 && v.x + v.d / 2 <= W && v.y + v.d / 2 <= H, `${n} 1 · Alma (la roca de siempre) está abajo a la derecha y entera (${Math.round(v.x)}, ${Math.round(v.y)})`);
       ok(v.ui < .05, `${n} 1 · el estado, los subtítulos y los botones de la llamada de siempre no se ven`);
@@ -104,8 +104,8 @@ function salto(f) {
       await ev(p, { tipo: 'yo', texto: 'Dame la reserva de mañana.' }); await p.waitForTimeout(300);
       await ev(p, { tipo: 'alma', texto: 'Claro. Aquí tienes todo.' });
       await ev(p, { tipo: 'tarjeta', tarjeta: TARJETA, vista: 'abierta' }); await p.waitForTimeout(2500);
-      const h = await p.evaluate(() => { const ts = document.querySelectorAll('.cv-turno'), ult = ts[ts.length - 1];
-        return { turnos: ts.length, yo: ult ? ult.querySelectorAll('.cv-yo').length : 0, alma: ult ? ult.querySelectorAll('.cv-b:not(.cv-yo)').length : 0, ricas: ult ? ult.querySelectorAll('.cv-rica').length : 0,
+      const h = await p.evaluate(() => { const L = [...document.querySelectorAll('#sa-nav-root .san-msgs>.sa-chat-msg')], k = L.map((x) => x.classList.contains('sa-chat-msg--mia')).lastIndexOf(true), ult = L.slice(k);
+        return { turnos: AlmaChatVoz.estado().turnos + (k > 0 ? 1 : 0), yo: ult.filter((x) => x.classList.contains('sa-chat-msg--mia')).length, alma: ult.filter((x) => x.classList.contains('sa-chat-msg--otro')).length, ricas: ult.reduce((a, x) => a + x.querySelectorAll('.cv-rica').length, 0),
           tablero: /(^|\s)(tv-on|tvb-on|bv-on)(\s|$)/.test(document.documentElement.className), pt: document.querySelector('.cv-pt .cv-c').textContent }; });
       ok(h.turnos === 2 && h.yo === 1 && h.alma >= 1, `${n} 2 · lo que dices empieza un turno y Alma contesta en él (${h.turnos} turnos)`);
       ok(h.ricas >= 3 && !h.tablero, `${n} 2 · la tarjeta entra como burbujas ricas (${h.ricas}) y el tablero de la llamada no se pinta`);
@@ -113,14 +113,14 @@ function salto(f) {
       /* 3 */
       await ev(p, { tipo: 'yo', texto: '¿Qué necesita la huésped?' }); await p.waitForTimeout(300);
       await ev(p, { tipo: 'alma', texto: 'Una cuna. Ya está lista.' }); await p.waitForTimeout(2600);
-      const sc = await p.evaluate(() => { const hi = document.querySelector('.cv-hilo'), ts = document.querySelectorAll('.cv-turno'), u = ts[ts.length - 1];
-        return { snap: getComputedStyle(hi).scrollSnapType, stop: getComputedStyle(u).scrollSnapStop, top: Math.round(u.getBoundingClientRect().top - hi.getBoundingClientRect().top), arriba: hi.scrollTop > 0 }; });
+      const sc = await p.evaluate(() => { const hi = document.querySelector('#sa-nav-root .san-msgs'), ts = hi.querySelectorAll('.sa-chat-msg--mia'), u = ts[ts.length - 1], fr = hi.querySelectorAll('.cv-freno');
+        return { snap: getComputedStyle(hi).scrollSnapType, stop: fr.length >= 3 ? getComputedStyle(fr[fr.length - 1]).scrollSnapStop : 'faltan tramos: ' + fr.length, top: Math.round(u.getBoundingClientRect().top - hi.getBoundingClientRect().top), arriba: hi.scrollTop > 0 }; });
       ok(/y mandatory/.test(sc.snap) && sc.stop === 'always', `${n} 3 · el hilo frena por pedido (${sc.snap}; cada turno: ${sc.stop})`);
       ok(sc.arriba && sc.top < 120, `${n} 3 · lo viejo sube y se esconde: el último pedido queda arriba del hilo (${sc.top} px)`);
       /* 4 */
       await p.fill('.cv-pil .cv-campo', 'Escrito de prueba.'); await p.click('.cv-env'); await p.waitForTimeout(500);
       await ev(p, { tipo: 'yo', texto: 'Escrito de prueba.' }); await p.waitForTimeout(300);
-      const es = await p.evaluate(() => ({ texto: window.__nativa.filter((m) => m && m.accion === 'voz' && m.que === 'texto' && m.texto === 'Escrito de prueba.').length, burbujas: [...document.querySelectorAll('.cv-yo .cv-bt')].filter((x) => x.textContent === 'Escrito de prueba.').length }));
+      const es = await p.evaluate(() => ({ texto: window.__nativa.filter((m) => m && m.accion === 'voz' && m.que === 'texto' && m.texto === 'Escrito de prueba.').length, burbujas: [...document.querySelectorAll('#sa-nav-root .san-msgs .sa-chat-burbuja--mia')].filter((x) => x.textContent === 'Escrito de prueba.').length }));
       ok(es.texto === 1 && es.burbujas === 1, `${n} 4 · lo escrito va a la misma llamada (la app recibe «texto»: ${es.texto}) y su eco no se repite (${es.burbujas} burbuja)`);
       /* 5 */
       const g = grabar(p, 4000); await p.waitForTimeout(50);
@@ -130,18 +130,18 @@ function salto(f) {
       await ev(p, { tipo: 'estado', estado: 'lista', pausada: false });
       const r = salto(await g);
       const fin = await p.evaluate(() => { const c = document.querySelector('#sa-nav-root .san-chat'), cab = c && c.querySelector('.cv-arriba');
-        return { on: document.querySelector('.cv').classList.contains('on'), cvon: document.documentElement.classList.contains('cv-on'), chat: document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'),
+        return { on: AlmaChatVoz.estado().modo === 'voz', cvon: document.documentElement.classList.contains('cv-on'), chat: document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'),
           vestido: !!(c && c.classList.contains('cvt')), modo: cab ? cab.getAttribute('data-modo') : '', pil: !!(c && c.querySelector('form .cv-pil .san-in.cv-campo')),
           hilo: /Una cuna\. Ya está lista\./.test(c ? c.querySelector('.san-msgs').textContent : '') }; });
-      ok(!fin.on && !fin.cvon && fin.chat, `${n} 5 · al colgar, el chat de voz se va y se abre el chat escrito`);
-      ok(fin.vestido && fin.modo === 'texto' && fin.pil, `${n} 5 · el chat escrito es la réplica: las mismas piezas (cabeza en modo texto y la píldora)`);
+      ok(!fin.on && !fin.cvon && fin.chat, `${n} 5 · al colgar, la misma pantalla queda en texto`);
+      ok(fin.vestido && fin.modo === 'texto' && fin.pil, `${n} 5 · con la cabeza en modo texto y la misma píldora`);
       ok(fin.hilo, `${n} 5 · y su hilo tiene lo que se dijo en la llamada (una sola conversación)`);
       ok(r.peor <= MAX, `${n} 5 · la roca va a su lugar del chat sin saltos (el peor cuadro ${r.peor} px, máximo ${MAX})`);
       /* 6 */
       const n0 = await p.evaluate(() => document.querySelectorAll('#sa-nav-root .san-msgs .sa-chat-burbuja').length);
       await p.evaluate(() => document.querySelector('#sa-nav-root .san-chat .cv-llamar').click()); await p.waitForTimeout(400); await llamar(p); await p.waitForTimeout(1200);
-      const ll = await p.evaluate(() => ({ modo: document.querySelector('#sa-nav-root .san-chat .cv-arriba').getAttribute('data-modo'), chat: document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'), cv: document.querySelector('.cv').classList.contains('on') }));
-      ok(ll.modo === 'llamada' && ll.chat && !ll.cv, `${n} 6 · llamar desde el chat cambia la cabeza a modo llamada en la misma pantalla`);
+      const ll = await p.evaluate(() => ({ modo: document.querySelector('#sa-nav-root .san-chat .cv-arriba').getAttribute('data-modo'), chat: document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'), cv: AlmaChatVoz.estado().modo === 'voz' }));
+      ok(ll.modo === 'llamada' && ll.chat && ll.cv, `${n} 6 · llamar desde el chat cambia la cabeza a modo llamada en la misma pantalla`);
       await p.evaluate(() => document.querySelector('#sa-nav-root .san-chat .cv-colgar').click()); await p.waitForTimeout(600);
       const tx = await p.evaluate(() => ({ modo: document.querySelector('#sa-nav-root .san-chat .cv-arriba').getAttribute('data-modo'), chat: document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'), n: document.querySelectorAll('#sa-nav-root .san-msgs .sa-chat-burbuja').length }));
       ok(tx.modo === 'texto' && tx.chat && tx.n >= n0, `${n} 6 · colgar vuelve la cabeza a texto y el hilo sigue (${tx.n} burbujas)`);
@@ -150,8 +150,8 @@ function salto(f) {
       const ini = await p.evaluate(() => !document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'));
       ok(ini, `${n} 7 · atrás vuelve al inicio`);
       await p.waitForTimeout(1500); await p.evaluate(() => SANav.alma()); await llamar(p); await p.waitForTimeout(1500);
-      const sem = await p.evaluate(() => ({ on: document.querySelector('.cv').classList.contains('on'), cuna: /Una cuna\. Ya está lista\./.test(document.querySelector('.cv-in').textContent) }));
-      ok(sem.on && sem.cuna, `${n} 7 · un solo hilo: la llamada nueva empieza con los últimos turnos del chat`);
+      const sem = await p.evaluate(() => ({ on: AlmaChatVoz.estado().modo === 'voz', cuna: /Una cuna\. Ya está lista\./.test(document.querySelector('#sa-nav-root .san-msgs').textContent) }));
+      ok(sem.on && sem.cuna, `${n} 7 · un solo hilo: la llamada nueva sigue en el mismo hilo`);
       ok(!p._errores.length, `${n} · sin errores en la página` + (p._errores.length ? ': ' + p._errores[0] : ''));
       await ctx.close();
     }

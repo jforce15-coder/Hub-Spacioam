@@ -222,6 +222,11 @@ jobs:
         if: always()
         run: node .github/chat-voz-navegador.js
 
+      - name: Un solo chat en el navegador, 390 × 844 y 820 × 1180 (voz y texto iguales, la caja con cada tipo y un tema de Chats)
+        # 28-dic-2026: Decisión 230. Si falla, el arreglo va en js/alma-chatvoz.js, js/alma-chat.js o js/alma-chat-tema.js.
+        if: always()
+        run: node .github/chat-unico-navegador.js
+
       - name: El resumen de pasos con el teclado abierto, 390 × 844, en la app y en Safari (el campo y Enviar a la vista, sin la roca encima)
         # Decisión 147. Si falla, el arreglo va en js/sa-pasos.js (aLaVista, conTeclado) o en js/alma-piensa.js.
         if: always()

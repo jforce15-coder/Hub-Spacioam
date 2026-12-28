@@ -9,6 +9,9 @@ Juan eligió la opción A del banco «Cómo se ven los chats» (Alma arriba, en 
 Enviar esté **siempre** un botón para mejorar lo escrito o dicho, y la opción de mandar una nota de voz en lugar de texto.
 
 ## Decisión
+**Cambió con la Decisión 230:** en el chat de la roca, un toque al micrófono empieza la voz ahí mismo; la Nota de voz es mantenerlo
+presionado y también está en la Caja para mandar. En los demás chats sigue como aquí.
+
 - **El trío junto a Enviar:** Nota de voz · Mejorar · Enviar, siempre a la vista en todo chat: el chat con Alma (sa-nav y su
   píldora C de `js/alma-chatvoz.js`, también en la llamada), «Alma aquí» (`alma/index.html`), Conversaciones y la Bandeja.
   Mejorar con el cuadro vacío se apaga (tenue, `aria-disabled`), no se va, igual que Enviar. Con texto solo la imagen se va

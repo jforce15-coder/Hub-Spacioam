@@ -1,7 +1,7 @@
 /* ── Un tema de la lista de Chats, en el Chat único (Decisión 230) ────────────────────────────────────────────────────────
    La lista (js/sa-chats.js, Decisión 226) trae los datos; aquí se dibuja la conversación en LA MISMA pantalla que voz y texto
    (js/alma-chatvoz.js): el mismo hilo, las mismas burbujas y el mismo cuadro. No habla con el Hub: todo sale de SAChats.tema(id).
-     AlmaChatTema.abrir({ tema: { id, quien, titulo }, desde, previo, siNoEsta, alCerrar }) → true si lo abrió
+     AlmaChatTema.abrir({ tema: { id, quien, titulo }, desde, previo, siNoEsta, alLeer, alCerrar }) → true si lo abrió
      AlmaChatTema.cerrar() · AlmaChatTema.estado()
    Quién ve qué lo decide el servidor. Decisión 230 (docs/decisiones/230-un-solo-chat.md) */
 (function (w, d) {
@@ -134,6 +134,7 @@
         if (!r || !r.ok) { if (r && r.no) { var f = o.siNoEsta; cierra(); if (f) f(); return; } falla((r && r.error) || "No pude abrir este tema."); return; }
         if (r.tema) { V.cabeza({ quien: nombre(r.tema.quien || t.quien), titulo: r.tema.titulo || t.titulo || "" }); c.classList.toggle("sin-caja", r.tema.escribir === "" && !S.T.item); }
         todo(); if (!S.T.d.mensajes.length && !o.previo) S.p.nota("Aquí todavía no hay nada escrito."); V.bajar(true);
+        if (!S.T.item && typeof o.alLeer === "function") o.alLeer();   // se leyó y no espera respuesta: quien lo abrió lo marca
       }, function () { if (S.on && k === S.n) { S.p.pensando(false); falla("No pude abrir este tema. Revisa tu conexión."); } });
     });
     return true;

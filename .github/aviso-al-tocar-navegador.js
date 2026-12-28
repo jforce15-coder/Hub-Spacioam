@@ -32,6 +32,9 @@ function servir() {
   });
 }
 const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
+/* Al administrador principal el aviso le abre el chat de su tema (Decisión 226; lo prueba .github/aviso-en-su-chat-navegador.js).
+   La ventanita que se mide aquí es la de los demás administradores: por eso el perfil de prueba es uno de ellos. */
+PERFIL.apps = { hub: 'admin', alma: 'admin' }; PERFIL.rol = 'admin';
 /* Un aviso de ejemplo que no pide nada (nada real). */
 const AVISO = { id: 'av:ejemplo1:1766400000000', ts: 1766400000000, titulo: 'Ascensor', texto: 'El técnico terminó: el ascensor del edificio de ejemplo ya funciona.', datos: ['Edificio: de ejemplo', 'Revisión: mañana'],
   decide: false, isla: '', orbita: 'mpejemplo1', contexto: { pasaba: 'El técnico terminó: el ascensor del edificio de ejemplo ya funciona.' }, cara: { de: 'Alma', titulo: 'Ascensor', linea: 'El técnico terminó: el ascensor del edificio de ejemplo ya funciona.' } };

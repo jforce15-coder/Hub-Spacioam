@@ -1,0 +1,56 @@
+{
+ "titulo": "Salud y Body",
+ "proyecto": {
+  "id": "pjmy7r4j2c861",
+  "nombre": "Salud y Body en 3D",
+  "proyecto": "Alma App",
+  "subproyecto": "Salud",
+  "guion": {
+   "titulo": "Salud y Body",
+   "intro": "En Salud solo se ve tu silueta en sombra, con la neblina de tu foto, y respira con Alma. En Body el cuerpo es realista y va con los ojos cerrados: los abre cuando acercas a su cara, en Mi look. Ahí los cortes parten del tuyo de hoy. Falta que elijas cuánta neblina.",
+   "minutos": 4,
+   "opciones": [
+    {
+     "grupo": "neblina",
+     "titulo": "Neblina",
+     "opciones": [
+      {
+       "k": "A",
+       "t": "Suave"
+      },
+      {
+       "k": "B",
+       "t": "Como la foto"
+      },
+      {
+       "k": "C",
+       "t": "Densa"
+      }
+     ]
+    }
+   ],
+   "pasos": [
+    {
+     "haces": "En Salud, aleja con dos dedos o con el botón de menos, y gira el cuerpo",
+     "deberia": "Debería verse solo la silueta oscura, del perfil al cuerpo entero, respirando y con el corazón latiendo",
+     "donde": "app"
+    },
+    {
+     "haces": "Toca Body y elige un músculo",
+     "deberia": "Debería oscurecerse el fondo, verse la piel real con su luz y encenderse esa parte",
+     "donde": "app"
+    },
+    {
+     "haces": "Toca Mi look, elige Dejarlo crecer y mueve la meta",
+     "deberia": "Debería abrir los ojos al acercarse, crecer el pelo y decirte cuántos meses tarda y qué recorte pedir cada mes",
+     "donde": "app"
+    },
+    {
+     "haces": "Prueba A, B y C, y elige cuánta neblina",
+     "deberia": "Debería quedar guardada tu elección",
+     "donde": "app"
+    }
+   ]
+  }
+ }
+}

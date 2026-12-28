@@ -1,0 +1,50 @@
+{
+ "titulo": "Entretenimiento",
+ "proyecto": {
+  "nombre": "Entretenimiento con Alma",
+  "proyecto": "Alma App",
+  "subproyecto": "Entretenimiento",
+  "guion": {
+   "titulo": "Entretenimiento",
+   "intro": "Aquí ponemos todo lo que ves en casa, con un solo buscador: le dices a Alma qué quieres y se abre. Falta que elijas cómo te gusta la pantalla.",
+   "minutos": 3,
+   "opciones": [
+    {
+     "grupo": "vista",
+     "titulo": "Vista",
+     "opciones": [
+      {
+       "k": "A",
+       "t": "Estantes"
+      },
+      {
+       "k": "B",
+       "t": "De uno en uno"
+      },
+      {
+       "k": "C",
+       "t": "Alma primero"
+      }
+     ]
+    }
+   ],
+   "pasos": [
+    {
+     "haces": "Mira las tres vistas: A, B y C",
+     "deberia": "Debería cambiar la pantalla, con el mismo buscador en las tres",
+     "donde": "app"
+    },
+    {
+     "haces": "Toca a Alma en el buscador, o una frase en «Dile a Alma»",
+     "deberia": "Debería escribir lo que dijiste y abrirlo de una vez",
+     "donde": "app"
+    },
+    {
+     "haces": "Elige la que más te guste",
+     "deberia": "Debería quedar guardada tu elección",
+     "donde": "app"
+    }
+   ]
+  }
+ }
+}

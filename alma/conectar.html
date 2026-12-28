@@ -12,9 +12,9 @@
 <!-- Ajustes → Conectar (Juan, 28-dic-2026: «una forma sencilla para conectar con personas nuevas. Puede ser foto, nombre, referencia
      o datos más específicos» · «Nada que viole la privacidad de nadie»). Mi código: un QR que abre lo que Juan elija. Persona nueva:
      el dato que le dieron → abrir su perfil, guardarla en el teléfono y un primer mensaje que manda él.
-     Un nombre, un usuario, un correo o un teléfono no salen de este aparato; al Hub solo va el enlace de una página pública, el
-     nombre de un negocio o una foto con algo escrito (apps-script/conectar.js, acción «conectar»), y nada se guarda. Solo el
-     administrador principal. La lógica: js/sa-conectar.js. Decisión 233 (docs/decisiones/233-conectar.md) -->
+     El Hub no busca a nadie ni abre páginas: los perfiles, las páginas y las búsquedas por nombre los abre Juan en su navegador. Lo único
+     que llega al Hub es la foto de una tarjeta, para leer lo escrito (apps-script/conectar.js, acción «conectar»), y no se guarda. Solo
+     el administrador principal. La lógica: js/sa-conectar.js. Decisión 233 (docs/decisiones/233-conectar.md) -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #6F6867; --linea: rgba(62,63,63,.14); --crema: #FAF8F6; --papel: #fff; --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; }
   * { box-sizing: border-box; }
@@ -35,13 +35,12 @@
   input[type=text], textarea { display: block; width: 100%; min-height: 48px; margin-top: 5px; border-radius: 14px; border: 1px solid var(--linea); padding: 11px 13px; font: 500 16px/1.45 Montserrat, sans-serif; color: var(--tinta); background: var(--crema); }
   textarea { min-height: 112px; resize: vertical; }
   .bts { display: flex; flex-wrap: wrap; gap: 8px; }
-  .b { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 17px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 14px Montserrat, sans-serif; text-decoration: none; cursor: pointer; }
+  .b { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 17px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 14px Montserrat, sans-serif; text-decoration: none; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
   .b.si { background: var(--tinta); color: #fff; } .b:active { transform: scale(.97); } .b:disabled { opacity: .5; }
   .b[aria-pressed="true"] { background: var(--tinta); color: #fff; }
   #mio-cual { margin-bottom: 12px; } #mio-abre { margin-top: 12px; }
   #qr { display: grid; justify-items: center; gap: 10px; min-height: 270px; align-content: center; text-align: center; }
   #qr canvas { border-radius: 14px; } #qr small { font: 500 11.5px/1.4 Montserrat, sans-serif; color: var(--suave); max-width: 280px; }
-  ul { margin: 0 0 12px; padding: 0 0 0 18px; } li { margin: 0 0 6px; overflow-wrap: anywhere; }
   #dice:empty { padding: 0; margin: 0; } #dice { position: sticky; top: calc(62px + env(safe-area-inset-top, 0px)); z-index: 15; margin: 0 0 12px; padding: 11px 15px; border-radius: 16px; background: #FBEDE8; font: 500 14px/1.5 Montserrat, sans-serif; color: #8F4534; overflow-wrap: anywhere; } #dice.mal { color: #9A3B27; }
   button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
   .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
@@ -81,10 +80,9 @@
       <label for="dato">¿Qué te dio?<input type="text" id="dato" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" placeholder="Enlace, usuario, teléfono o nombre"></label>
       <div class="bts"><button type="submit" class="b si">Seguir</button><button type="button" class="b" id="b-foto">Foto de su tarjeta</button><input type="file" id="foto" accept="image/*" hidden></div>
     </form>
-    <div class="hoja" id="cual-red" hidden><h2>¿De qué red es ese usuario?</h2><div class="bts" id="redes-bts"></div></div>
+    <div class="hoja" id="pregunta" role="group" aria-labelledby="preg-t" hidden><h2 id="preg-t"></h2><div class="bts" id="preg-bts"></div></div>
     <div id="tarjeta" hidden>
-      <div class="hoja" id="publica" hidden><h2 id="pub-nombre"></h2><ul id="pub-frases"></ul><div class="bts" id="pub-redes"></div><p class="nota" id="pub-fuente" style="margin:12px 0 0"></p></div>
-      <div class="hoja" id="buscar" hidden><h2 id="bus-t"></h2><p class="nota">Mira tú y escoge: Alma no elige a la persona. Cuando la encuentres, copia su enlace y pégalo arriba.</p><div class="bts" id="bus-bts"></div></div>
+      <div class="hoja" id="buscar" hidden><h2 id="bus-t"></h2><p class="nota">Se abre en tu navegador, solo con el nombre. Mira tú y elige; Alma no elige a la persona. Cuando la encuentres, copia su enlace y pégalo arriba.</p><div class="bts" id="bus-bts"></div></div>
       <div class="hoja">
         <label>Nombre<input type="text" id="d-nombre" autocomplete="off" maxlength="80"></label>
         <label>¿Dónde se conocieron?<input type="text" id="d-lugar" autocomplete="off" maxlength="80" placeholder="el café de la esquina"></label>
@@ -98,7 +96,7 @@
         <p class="nota" style="margin:12px 0 0">Lo mandas tú desde tu app. Alma no envía nada.</p>
       </div>
     </div>
-    <p class="nota">Nada de esto se guarda en el Hub. Es para conectar, no para decidir sobre huéspedes, inquilinos ni candidatos a un empleo.</p>
+    <p class="nota">Nada de esto se guarda en el Hub. Lo único que le llega es la foto de una tarjeta, para leer lo escrito. Es para conectar, no para decidir sobre huéspedes, inquilinos ni candidatos a un empleo.</p>
   </section>
 </main>
 <script src="../js/sa-qr.js?v=2026-12-16-arte"></script>
@@ -165,63 +163,54 @@
 
   /* ── Persona nueva: P vive solo mientras la página está abierta. vez: una respuesta que llega tarde no pisa a la persona de ahora ── */
   var P = {}, vez = 0, aMano = false, yo = PF.nombre || PF.name || "";
-  function nueva(d) { P = Object.assign({ enlaces: [] }, d); vez++; aMano = false; $("cual-red").hidden = true; $("publica").hidden = $("buscar").hidden = true; ["nombre", "lugar", "telefono", "correo"].forEach(function (k) { $("d-" + k).value = P[k] || ""; }); $("tarjeta").hidden = false; pintar(); return vez; }
+  var CAMPOS = ["nombre", "lugar", "telefono", "correo"];
+  function campos() { var o = {}; CAMPOS.forEach(function (k) { o[k] = $("d-" + k).value.trim(); }); return o; }
+  function nueva(d) { P = Object.assign({ enlaces: [] }, d); vez++; aMano = false; $("pregunta").hidden = true; CAMPOS.forEach(function (k) { $("d-" + k).value = P[k] || ""; }); $("tarjeta").hidden = false; pintar(); }
   function pintar() {
-    ["nombre", "lugar", "telefono", "correo"].forEach(function (k) { P[k] = $("d-" + k).value.trim(); });
-    if (!aMano) $("d-mensaje").value = C.mensaje({ nombre: P.negocio ? "" : P.nombre, lugar: P.lugar, yo: yo });
-    var m = $("d-mensaje").value, wa = C.whatsapp(P.telefono, m), co = C.correoUrl(P.correo, m);
+    Object.assign(P, campos());
+    if (!aMano) $("d-mensaje").value = C.mensaje({ nombre: P.negocio === P.nombre ? "" : P.nombre, lugar: P.lugar, yo: yo });
+    var m = $("d-mensaje").value, wa = C.whatsapp(P.telefono, m), co = C.correoUrl(P.correo, m), per = P.abre && C.perfil(P.abre), L = per || !$("pregunta").hidden ? [] : C.busquedas(P.nombre);
     $("b-wa").hidden = !wa; if (wa) $("b-wa").href = wa; $("b-mail").hidden = !co; if (co) $("b-mail").href = co;
-    $("b-perfil").hidden = !P.abre; if (P.abre) { $("b-perfil").href = P.abre; $("b-perfil").textContent = C.perfil(P.abre) ? "Abrir su perfil" : "Abrir su página"; }
+    $("b-perfil").hidden = !P.abre; if (P.abre) { $("b-perfil").href = P.abre; $("b-perfil").textContent = per ? "Abrir su perfil" : "Abrir " + C.sitio(P.abre); }
+    $("buscar").hidden = !L.length; $("bus-t").textContent = "Buscar «" + P.nombre + "»"; $("bus-bts").textContent = "";
+    L.forEach(function (b) { $("bus-bts").appendChild(enlace(b.red, b.url)); });
   }
-  ["d-nombre", "d-lugar", "d-telefono", "d-correo"].forEach(function (id) { $(id).oninput = pintar; });
+  CAMPOS.forEach(function (k) { $("d-" + k).oninput = function () { dice(""); pintar(); }; });
   $("d-mensaje").oninput = function () { aMano = true; pintar(); };
 
-  function publica(r) {
-    $("publica").hidden = false; $("pub-nombre").textContent = r.nombre || "Su página"; $("pub-frases").textContent = ""; $("pub-redes").textContent = "";
-    (r.frases || []).forEach(function (f) { $("pub-frases").appendChild(el("li", "", f)); });
-    (r.redes || []).forEach(function (u) { var p = C.perfil(u); if (p) $("pub-redes").appendChild(enlace(p.red, p.url)); });
-    $("pub-fuente").textContent = (r.nombre ? (r.frases || []).length ? "Lo dice su propia página: " : "No dice nada más que pueda mostrarte, y no adivino. Su página: " : "No se deja leer. Te dejo solo el enlace: ") + r.fuente;
+  function perfil(p, d) { nueva(Object.assign({}, d, { abre: p.url, enlaces: [p.url].concat(d.enlaces || []) })); dice("Aquí está su enlace de " + p.red + ". Ábrelo tú: Alma no entra a las redes."); }
+  function web(u, d) { nueva(Object.assign({}, d, { abre: u, enlaces: [u] })); dice("Aquí está su página. Ábrela tú: Alma no la lee."); }
+  /* Una pregunta con botones; lo que ya se sabe de la persona queda en sus casillas y se puede corregir mientras. */
+  function pregunta(t, d, ops) {
+    nueva(d); $("tarjeta").hidden = !(CAMPOS.some(function (k) { return P[k]; }) || P.enlaces.length); $("pregunta").hidden = false; pintar(); dice("");
+    $("preg-t").textContent = t; $("preg-bts").textContent = "";
+    ops.forEach(function (o) { $("preg-bts").appendChild(boton(o[0], function () { o[1](Object.assign({ enlaces: P.enlaces, negocio: P.negocio }, campos())); })); });
   }
-  function leerPagina(u, n) {
-    dice("Leyendo su página…");
-    return pedir({ que: "leer", enlace: u }).then(function (r) {
-      if (n !== vez) return; if (!r || !r.ok) return falla(r);
-      dice(""); publica(r); P.enlaces = [u].concat((r.redes || []).filter(function (x) { return C.perfil(x); }));
-      if (r.nombre && !$("d-nombre").value) { $("d-nombre").value = r.nombre; P.negocio = r.nombre; } pintar();
-    });
-  }
-  function porNombre(d) {
-    var n = nueva(d); $("buscar").hidden = false; $("bus-t").textContent = "Buscar «" + d.nombre + "»"; $("bus-bts").textContent = ""; dice("");
-    C.busquedas(d.nombre).forEach(function (b) { $("bus-bts").appendChild(enlace(b.red, b.url)); });
-    $("bus-bts").appendChild(boton("Es un negocio o una figura pública", function () {
-      var b = this; b.disabled = true; dice("Buscando su página…");
-      pedir({ que: "oficial", nombre: d.nombre }).then(function (r) {
-        b.disabled = false; if (n !== vez) return; if (!r || !r.ok) return falla(r);
-        var l = r.opciones || []; if (!l.length) return dice("No encontré una página propia con ese nombre, y no adivino.");
-        if (l.length === 1) return abrirWeb(l[0], n);
-        dice("Hay más de una con ese nombre. ¿Cuál es?"); l.forEach(function (u) { $("bus-bts").appendChild(boton(u.replace(/^https:\/\/|\/$/g, ""), function () { abrirWeb(u, n); })); });
-      });
-    }));
-  }
-  function abrirWeb(u, n) { $("buscar").hidden = true; P.abre = u; P.enlaces = [u]; pintar(); leerPagina(u, n); }
-  function perfil(p, d) { nueva(Object.assign({ abre: p.url, enlaces: [p.url] }, d)); dice("Aquí está su enlace de " + p.red + ". Ábrelo tú: Alma no entra a las redes."); }
   function cualRed(us, d) {
-    $("tarjeta").hidden = !d; $("cual-red").hidden = false; $("redes-bts").textContent = ""; dice("");
-    C.REDES.forEach(function (r) { $("redes-bts").appendChild(boton(r, function () { var p = C.deUsuario(r, us); if (p) perfil(p, d && { nombre: $("d-nombre").value, lugar: $("d-lugar").value, telefono: $("d-telefono").value, correo: $("d-correo").value }); else dice("Ese usuario no tiene la forma de " + r + ".", true); })); });
+    pregunta("¿De qué red es «" + us + "»?", d, C.REDES.map(function (r) { return [r, function (h) { var p = C.deUsuario(r, us); if (p) perfil(p, h); else dice("Ese usuario no tiene la forma de " + r + ".", true); }]; }));
+  }
+  /* x: lo que entendió SAConecta.leer. d: lo que ya se sabe de la persona. */
+  function seguir(x, d) {
+    if (x.tipo === "perfil") return perfil(x.perfil, d);
+    if (x.tipo === "usuario") { var p = x.red && C.deUsuario(x.red, x.usuario); return p ? perfil(p, d) : cualRed(x.usuario, d); }
+    if (x.tipo === "duda") return pregunta("¿Es su página o su usuario?", d, [["Es su página", function (h) { web(x.web, h); }], ["Es su usuario", function (h) { cualRed(x.usuario, h); }]]);
+    if (x.tipo === "web") return web(x.web, d);
+    nueva(d);
+    if (x.tipo === "nombre") return dice($("buscar").hidden ? "Deja solo el nombre en su casilla y te doy los botones para buscar." : "");
+    dice(P.telefono && $("b-wa").hidden ? "Con el código del país puedes escribirle por WhatsApp. No busco de quién es." : "Guárdalo o escríbele. No busco de quién es.");
   }
   $("dato-form").onsubmit = function (e) {
-    e.preventDefault(); var x = C.leer($("dato").value); $("dato").blur();
+    e.preventDefault(); var x = C.leer($("dato").value), d = {}, antes = campos(); $("dato").blur(); vez++; $("b-foto").disabled = false;
     if (x.tipo === "nada") return dice("Escribe el dato que te dio, o toma una foto de su tarjeta.", true);
     if (x.tipo === "red") return dice("Ese enlace no es de un perfil. Pega el de su perfil o escribe su usuario.", true);
-    if (x.tipo === "perfil") return perfil(x.perfil);
-    if (x.tipo === "usuario") { var p = x.red && C.deUsuario(x.red, x.usuario); return p ? perfil(p) : cualRed(x.usuario); }
-    if (x.tipo === "web") { var n = nueva({ abre: x.web, enlaces: [x.web] }); return leerPagina(x.web, n); }
-    if (x.tipo === "nombre") return porNombre({ nombre: x.nombre, lugar: x.lugar || "" });
-    nueva(x.tipo === "correo" ? { correo: x.correo } : { telefono: x.telefono });
-    dice("Guárdalo o escríbele. No busco de quién es."); if (x.tipo === "telefono" && $("b-wa").hidden) dice("Con el código del país puedes escribirle por WhatsApp. No busco de quién es.");
+    if (x.tipo === "raro") return dice("Ese enlace no se ve bien. Pide otro que esa persona comparta.", true);
+    /* Buscó por el nombre y pega el enlace que encontró: es la misma persona, no se pierde lo escrito. */
+    var sigue = !$("tarjeta").hidden && !$("buscar").hidden && !x.nombre && /^(perfil|usuario|duda|web)$/.test(x.tipo);
+    CAMPOS.forEach(function (k) { d[k] = x[k] || (sigue ? antes[k] : ""); }); if (sigue) d.negocio = P.negocio;
+    seguir(x, d);
   };
 
-  /* ── La foto: un QR se lee aquí mismo; lo escrito lo copia el Hub y la foto no se guarda ── */
+  /* ── La foto: un QR se lee aquí mismo; lo escrito lo copia el Hub (es lo único que le llega) y la foto no se guarda ── */
   $("b-foto").onclick = function () { $("foto").click(); };
   function chica(f) {
     return new Promise(function (ok, mal) {
@@ -236,18 +225,20 @@
     chica(f).then(function (c) {
       return qrDe(c).then(function (q) {
         if (n !== vez) return; if (/^https?:\/\/\S+$/i.test(q)) { $("dato").value = q; dice("El código dice eso. Revísalo y toca Seguir."); return; }
-        return pedir({ que: "foto", foto: c.toDataURL("image/jpeg", .85) }).then(function (r) { if (n !== vez) return; if (!r || !r.ok) return falla(r); leido(r.leido); });
+        return pedir({ foto: c.toDataURL("image/jpeg", .85) }).then(function (r) { if (n !== vez) return; if (!r || !r.ok) return falla(r); leido(r.leido); });
       });
     }, function () { falla({ error: "foto" }); }).then(function () { $("b-foto").disabled = false; }, function () { $("b-foto").disabled = false; falla(); });
   };
   /* Cada dato entra solo si tiene la forma de lo que dice ser; Juan lo revisa antes de usarlo. */
-  function leido(d) {
-    var de = function (k, t) { var x = C.leer(d && d[k]); return x.tipo === t ? x[t] : ""; }, w = C.leer(d && d.web), us = d && String(d.usuario || "").replace(/^@/, "");
-    var o = d ? { nombre: String(d.nombre || d.negocio || "").slice(0, 80), telefono: de("telefono", "telefono"), correo: de("correo", "correo"), negocio: !d.nombre && d.negocio || "" } : {};
-    if (!d || !(o.nombre || o.telefono || o.correo || w.web || w.perfil || us)) { $("tarjeta").hidden = $("cual-red").hidden = true; return dice(C.CARA); }
-    if (w.perfil) return perfil(w.perfil, o);
-    var n = nueva(Object.assign(o, w.web ? { abre: w.web, enlaces: [w.web] } : {})); dice("Esto dice. Revísalo antes de guardarlo.");
-    if (us && !w.web) cualRed(us, o); else if (w.web) leerPagina(w.web, n);
+  function leido(l) {
+    var d = l || {}, n = C.separar(d.nombre || d.negocio), t = C.separar(d.telefono), c = C.separar(d.correo), w = C.leer(d.web), us = String(d.usuario || "").trim().replace(/^@/, ""), u = C.leer(us);
+    var o = { nombre: n.resto.slice(0, 80), telefono: t.telefono || n.telefono, correo: c.correo || n.correo, negocio: !d.nombre && d.negocio ? n.resto.slice(0, 80) : "" };
+    var x = u.tipo === "perfil" ? u : /^[\w.-]{2,60}$/.test(us) ? { tipo: "usuario", usuario: us } : null;
+    if (!/^(perfil|web|duda)$/.test(w.tipo)) w = null;
+    if (!(o.nombre || o.telefono || o.correo || w || x)) { $("tarjeta").hidden = $("pregunta").hidden = true; return dice(C.CARA); }
+    if (w && w.web && x) o.enlaces = [w.web];   // trae su página y su usuario: la página queda en el contacto
+    if (x && !(w && w.perfil)) seguir(x, o); else if (w) seguir(w, o); else nueva(o);
+    if (!w && !x) dice("Esto dice. Revísalo antes de guardarlo.");
   }
 
   /* ── Guardar en el teléfono y copiar ── */

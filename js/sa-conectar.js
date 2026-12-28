@@ -1,8 +1,8 @@
 /* SAConecta · Conectar con una persona nueva (Juan, 28-dic-2026; Decisión 233 (docs/decisiones/233-conectar.md))
    «Una forma sencilla para conectar con personas nuevas. Puede ser foto, nombre, referencia o datos más específicos.»
    La lógica de alma/conectar.html, sin red y sin pantalla: qué dato es lo que Juan escribió, el enlace de un perfil, la búsqueda
-   de cada red (él mira y elige), el contacto para su teléfono, el primer mensaje y el enlace de «Mi código». Nada de esto sale del
-   aparato: un nombre, un usuario, un correo o un teléfono nunca van al Hub. Pruebas: .github/conectar.js. */
+   en Instagram, LinkedIn y Google (la abre él, mira y elige), el contacto para su teléfono, el primer mensaje y el enlace de «Mi código».
+   Nada de lo que escribe va al Hub, y a un buscador solo va el nombre. Pruebas: .github/conectar.js. */
 (function (raiz) {
   "use strict";
   var REDES = {
@@ -14,47 +14,69 @@
   /* Lo que el Hub contesta con una palabra → lo que lee Juan. */
   var ERRORES = {
     session: "Entra primero al Hub con tu usuario. Conectar es solo del administrador principal.", tope: "Ya van 20 en estas horas, que es el tope. Más tarde seguimos.",
-    foto: "No pude abrir esa foto. Prueba con otra.", lectura: "No pude leer la foto ahora. Prueba otra vez.", enlace: "Ese enlace no es de una página pública y segura. Pide otro que esa persona comparta.",
-    nota: "Esa página es una nota sobre alguien, no la suya. Pide la que esa persona publica.", red: "No pude conectar con el Hub. Revisa tu internet y prueba otra vez."
+    foto: "No pude abrir esa foto. Prueba con otra.", lectura: "No pude leer la foto ahora. Prueba otra vez.", red: "No pude conectar con el Hub. Revisa tu internet y prueba otra vez."
   };
   var CARA = "No reconozco a nadie por su cara ni busco con ella. Si tienes su tarjeta, su usuario o su nombre, empezamos por ahí.";
   var limpio = function (t, n) { return String(t == null ? "" : t).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060\ufeff]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 120); };
   var digitos = function (t) { return String(t || "").replace(/\D/g, ""); };
 
-  /* El enlace de un perfil → { red, url } sin lo que rastrea; null si no es de una red o no es un perfil. La misma regla que
-     conectaArmar_ (apps-script/conectar.js): la prueba compara las dos. */
+  /* El enlace de un perfil → { red, url } sin lo que rastrea; null si no es de una red o no es un perfil. */
   function perfil(u) {
-    var m = /^https?:\/\/(?:(?:www|\w\w?)\.)?((instagram|linkedin|facebook|tiktok|youtube|x|twitter|threads)\.(?:com|net))(\/(?:(?:in|company|c|channel)\/)?@?(?!(?:share[\w.]*|log-?in|home|explore|watch|privacy|help|events|in|company)\/?(?:[?#]|$))(?!\S*\d{7})[\w.%-]{2,80})\/?(?:[?#]|$)/i.exec(String(u || "").trim());
+    var m = /^https?:\/\/(?:(?:www|\w\w?)\.)?((instagram|linkedin|facebook|tiktok|youtube|x|twitter|threads)\.(?:com|net))(\/(?:(?:in|company|c|channel)\/)?@?(?!(?:share[\w.]*|log-?in|home|explore|watch|privacy|help|events|in|company)\/?(?:[?#]|$))[\w.%-]{2,80})\/?(?:[?#]|$)/i.exec(String(u || "").trim());
     return m ? { red: HOSTS[m[2].toLowerCase()], url: "https://www." + m[1].toLowerCase() + m[3] } : null;
   }
   /* Un usuario en su red → su perfil, o null. */
   function deUsuario(red, us) {
     us = limpio(us).replace(/^@/, "");
-    return REDES[red] && /^[\w.-]{2,60}$/.test(us) && !/\d{7}/.test(us) ? perfil(REDES[red].base + us) : null;
+    return REDES[red] && /^[\w.-]{2,60}$/.test(us) && digitos(us).length < 7 ? perfil(REDES[red].base + us) : null;
   }
-  /* Qué es lo que escribió: { tipo: perfil | red | web | usuario | correo | telefono | nombre | nada, … }.
-     «Ana, la conocí en el bar Luna» → nombre «Ana», lugar «el bar Luna». */
+  /* Solo el nombre del sitio, para que Juan vea a dónde va antes de abrirlo. */
+  function sitio(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+  /* Un enlace → perfil | red | telefono (wa.me) | web | raro. Nadie lo abre ni lo lee: es para el navegador de Juan. */
+  function deEnlace(t) {
+    var u = "https://" + t.replace(/^https?:\/\//i, ""), p = perfil(u), m = /^https:\/\/(?:wa\.me|api\.whatsapp\.com)\/\D*(\d{7,15})/i.exec(u), o;
+    if (m) return { tipo: "telefono", telefono: "+" + m[1] };
+    if (p) return { tipo: "perfil", perfil: p };
+    if (/^https:\/\/(?:[\w-]+\.)*(?:instagram|linkedin|facebook|tiktok|youtube|threads|twitter)\.(?:com|net)(?:[\/?#]|$)|^https:\/\/x\.com(?:[\/?#]|$)/i.test(u)) return { tipo: "red" };
+    try { o = new URL(u); } catch (e) { return { tipo: "raro" }; }
+    return o.username || o.password || !/\.[a-z][a-z\d-]+$/i.test(o.hostname) ? { tipo: "raro" } : { tipo: "web", web: u };
+  }
+  /* El teléfono (6 a 15 dígitos) y el correo salen del texto a su casilla → { telefono, correo, resto }. */
+  function separar(texto) {
+    var o = { telefono: "", correo: "" }, t = limpio(String(texto == null ? "" : texto).normalize("NFKC").replace(/[\u2010-\u2015\u2212]/g, "-"), 300), QUE = "(^|[\\s,;:(])(?:(?:tel(?:[eé]fono)?|cel(?:ular)?|m[oó]vil|whats ?app|correo|e-?mail)[.:]*\\s*)?";
+    t = t.replace(new RegExp(QUE + "([^\\s@,;:<>()]+@[^\\s@,;:<>()]+)", "gi"), function (x, a, c) { if (o.correo) return x; o.correo = c.replace(/[.!?]+$/, ""); return a + " "; });
+    t = t.replace(new RegExp(QUE + "(\\+?\\(?\\d[\\d\\s().-]*\\d)(?=$|[\\s,;:.!?)])", "gi"), function (x, a, n) { var d = digitos(n).length; if (o.telefono || d < 6 || d > 15) return x; if (/^\([^)]*$/.test(n)) { a += "("; n = n.slice(1); } o.telefono = n; return a + " "; });
+    o.resto = t.replace(/[(<]\s*[>)]/g, " ").replace(/\s*[,;](?:\s*[,;])*/g, ",").replace(/,/g, ", ").replace(/^[\s,;:|)-]+|[\s,;:.|(-]+$/g, "").replace(/\s+/g, " ");
+    return o;
+  }
+  var DOMINIO = "[\\w-]+(?:\\.[\\w-]+)*\\.(?:com|net|org|gt|mx|es|io|co|app|me|info|biz|store|shop|studio|art|dev|ai|tv|us)";
+  var ENLACE = new RegExp("(?:^|[\\s,;(])((?:https?:\\/\\/|www\\.)\\S+|" + DOMINIO + "\\/\\S*)", "i"), SOLO_DOMINIO = new RegExp("^" + DOMINIO + "$", "i");
+  /* Qué es lo que escribió: { tipo: perfil | red | web | duda | raro | usuario | correo | telefono | nombre | nada, telefono, correo, … }.
+     «Ana, la conocí en el bar Luna» → nombre «Ana», lugar «el bar Luna». «ana.art» → duda: puede ser su página o su usuario. */
   function leer(texto) {
-    var t = limpio(texto, 300), m;
-    if (!t) return { tipo: "nada" };
-    if (/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(t)) return { tipo: "correo", correo: t };
-    if (/^[+(]?\d[\d\s().-]*$/.test(t) && digitos(t).length >= 7 && digitos(t).length <= 15) return { tipo: "telefono", telefono: t };
-    if (/^(?:https?:\/\/|www\.)\S+$/i.test(t) || /^[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|gt|mx|es|io|co|app|me|info|biz|store|shop|studio|art|dev|ai|tv|us)(?:\/\S*)?$/i.test(t)) {
-      var u = "https://" + t.replace(/^https?:\/\//i, "");
-      if ((m = /^https:\/\/(?:wa\.me|api\.whatsapp\.com)\/\D*(\d{7,15})/i.exec(u))) return { tipo: "telefono", telefono: "+" + m[1] };
-      var p = perfil(u); if (p) return { tipo: "perfil", perfil: p };
-      return /^https:\/\/(?:[\w-]+\.)*(?:instagram|linkedin|facebook|tiktok|youtube|threads|twitter)\.(?:com|net)(?:[\/?#]|$)|^https:\/\/x\.com(?:[\/?#]|$)/i.test(u) ? { tipo: "red" } : { tipo: "web", web: u };
+    var t = limpio(texto, 300), m = ENLACE.exec(t), s, r, x, y;
+    if (m) {
+      s = separar(t.replace(m[1], " ")); x = deEnlace(m[1].replace(/[.,;)]+$/, "")); y = nombrar(s.resto);
+      if (/^[\p{L}.'’-]+(?: [\p{L}.'’-]+){0,3}$/u.test(y.nombre) && !redDe(y.nombre)) Object.assign(s, y);   // «Ana https://…»; el texto de compartir de una red no es un nombre
+      x.telefono = x.telefono || s.telefono; return Object.assign(s, x);
     }
-    var red = Object.keys(REDES).filter(function (r) { return REDES[r].re.test(t.replace(/@\S+/g, " ")); })[0] || "";
-    m = /(?:^|\s)@([\w.-]{2,60})(?=\s|$)/.exec(t) || (red && /^[\w.-]+$/.test(t.replace(REDES[red].re, "").replace(/\b(?:en|de|su|es|el)\b|:/gi, "").trim()) ? [0, t.replace(REDES[red].re, "").replace(/\b(?:en|de|su|es|el)\b|:/gi, "").trim()] : null) || (/^[\w-]*[._\d][\w.-]*$/.test(t) && /[a-z]/i.test(t) ? [0, t] : null);
-    if (m) return { tipo: "usuario", usuario: m[1], red: red };
-    m = /^(.+?)[,;]?\s+(?:(?:que|a quien)\s+)?(?:(?:la|lo|le|nos)\s+)?conoc(?:í|i|imos)\s+(?:(?:hoy|ayer|anoche)\s+)?en\s+(.+)$/i.exec(t);
-    return m ? { tipo: "nombre", nombre: m[1], lugar: m[2].replace(/[.!]+$/, "") } : { tipo: "nombre", nombre: t };
+    s = separar(t); r = s.resto;
+    if (!r) { s.tipo = s.correo ? "correo" : s.telefono ? "telefono" : "nada"; return s; }
+    if (SOLO_DOMINIO.test(r)) { x = deEnlace(r); return Object.assign(s, x.tipo === "web" ? { tipo: "duda", web: x.web, usuario: r } : x); }
+    var red = redDe(r), solo = red && r.replace(REDES[red].re, "").replace(/\b(?:en|de|su|es|el)\b|:/gi, "").trim();
+    m = /(?:^|\s)@([\w.-]{2,60})(?=[\s,]|$)/.exec(r) || (red && /^[\w.-]+$/.test(solo) ? [0, solo] : null) || (/^[\w-]*[._\d][\w.-]*$/.test(r) && /[a-z]/i.test(r) ? [0, r] : null);
+    return Object.assign(s, m ? { tipo: "usuario", usuario: m[1], red: red } : Object.assign({ tipo: "nombre" }, nombrar(r)));
   }
-  /* La búsqueda de la propia red con el nombre: Juan mira y elige. Alma no la abre ni la lee. */
+  function redDe(t) { return Object.keys(REDES).filter(function (r) { return REDES[r].re.test(t.replace(/@\S+/g, " ")); })[0] || ""; }
+  function nombrar(t) {
+    var m = /^(.+?)[,;]?\s+(?:(?:que|a quien)\s+)?(?:(?:la|lo|le|nos)\s+)?conoc(?:í|i|imos)\s+(?:(?:hoy|ayer|anoche)\s+)?en\s+(.+)$/i.exec(t);
+    return m ? { nombre: m[1], lugar: m[2].replace(/[.!]+$/, "") } : { nombre: t };
+  }
+  /* Los botones para buscar un NOMBRE: los abre Juan en su navegador, mira y elige. Con @ o con 6 dígitos o más no es solo un nombre: sin botones. */
   function busquedas(nombre) {
-    var q = encodeURIComponent(limpio(nombre, 80));
-    return [{ red: "Instagram", url: "https://www.instagram.com/explore/search/keyword/?q=" + q }, { red: "LinkedIn", url: "https://www.linkedin.com/search/results/people/?keywords=" + q }];
+    var n = limpio(String(nombre == null ? "" : nombre).normalize("NFKC"), 80), q = encodeURIComponent(n);
+    if (!/\p{L}/u.test(n) || /@/.test(n) || (n.match(/\p{Nd}/gu) || []).length >= 6) return [];
+    return [{ red: "Instagram", url: "https://www.instagram.com/explore/search/keyword/?q=" + q }, { red: "LinkedIn", url: "https://www.linkedin.com/search/results/people/?keywords=" + q }, { red: "Google", url: "https://www.google.com/search?q=" + q }];
   }
   /* El primer mensaje: corto, y dice de dónde se conocen. Lo manda Juan. d: { nombre, lugar, yo } */
   function mensaje(d) {
@@ -70,7 +92,7 @@
     var e = function (t) { return limpio(t, 300).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1"); }, n = limpio(d.nombre || d.negocio, 80) || "Persona nueva", i = n.indexOf(" ");
     var l = ["BEGIN:VCARD", "VERSION:3.0", "N:" + (i > 0 ? e(n.slice(i + 1)) + ";" + e(n.slice(0, i)) : ";" + e(n)) + ";;;", "FN:" + e(n)];
     if (d.negocio) l.push("ORG:" + e(d.negocio));
-    if (digitos(d.telefono).length >= 7) l.push("TEL;TYPE=CELL:" + (/^\s*\+/.test(d.telefono) ? "+" : "") + digitos(d.telefono));
+    if (digitos(d.telefono).length >= 6) l.push("TEL;TYPE=CELL:" + (/^\s*\+/.test(d.telefono) ? "+" : "") + digitos(d.telefono));
     if (correoUrl(d.correo)) l.push("EMAIL:" + d.correo);
     (d.enlaces || []).forEach(function (u) { if (/^https:\/\/\S+$/.test(u)) l.push("URL:" + u); });
     if (d.lugar) l.push("NOTE:" + e("Nos conocimos en " + limpio(d.lugar, 80).replace(/^en\s+/i, "")));
@@ -83,7 +105,7 @@
     var p = perfil(/^https?:\/\//i.test(v) ? v : /\.com\//i.test(v) ? "https://" + v : "") || deUsuario(que, v);
     return p && p.red === que ? p.url : "";
   }
-  var API = { REDES: Object.keys(REDES), ERRORES: ERRORES, CARA: CARA, leer: leer, perfil: perfil, deUsuario: deUsuario, busquedas: busquedas, mensaje: mensaje, whatsapp: whatsapp, correoUrl: correoUrl, contacto: contacto, miEnlace: miEnlace };
+  var API = { REDES: Object.keys(REDES), ERRORES: ERRORES, CARA: CARA, leer: leer, separar: separar, sitio: sitio, perfil: perfil, deUsuario: deUsuario, busquedas: busquedas, mensaje: mensaje, whatsapp: whatsapp, correoUrl: correoUrl, contacto: contacto, miEnlace: miEnlace };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   raiz.SAConecta = API;
 })(typeof window !== "undefined" ? window : globalThis);

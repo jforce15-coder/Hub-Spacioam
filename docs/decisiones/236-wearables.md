@@ -14,7 +14,7 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
   izquierda lleva la hora del mediodía a la noche y el cristal cambia con ella.
 - **Probármelas**: la cámara frontal en vivo, en espejo, como en la tienda de Meta. Se cambia el color ahí mismo, se ajusta el tamaño y se
   hace una foto, que solo se comparte si la persona la manda. `#probar` deja todo listo; la cámara
-  la enciende siempre un toque, nunca un enlace.
+  la enciende siempre un toque, nunca un enlace ni el regreso a la página.
 - **Todo pasa en el aparato.** La postura de la cabeza la calcula MediaPipe (Google, Apache 2.0) dentro de la página. Ni la imagen ni las
   medidas salen ni se guardan, no se pide micrófono y no se reconoce a nadie. La cámara se apaga al quitárselas o al salir de la pantalla.
 - **La página no lleva sesión y tiene las salidas cerradas** por una política que hace cumplir el navegador. Las librerías viven en

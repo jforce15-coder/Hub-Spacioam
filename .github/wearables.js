@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), {createHash} = require('crypto');
 const R = path.resolve(process.argv[2] || path.join(__dirname, '..')), lee = f => fs.readFileSync(path.join(R, f), 'utf8');
 let mal = 0; const ok = (b, t) => { if (!b) { mal++; console.log('::error::Wearables · ' + t); } };
-const POLITICA = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-tdFhrIRZYAVaw/ItHhi49Wn3+sQaVjYl/qLC/fOZxPI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; worker-src blob:; connect-src 'self' blob: https://static.xx.fbcdn.net https://storage.googleapis.com https://cdn.jsdelivr.net; form-action 'none'; base-uri 'none'";
+const POLITICA = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-tdFhrIRZYAVaw/ItHhi49Wn3+sQaVjYl/qLC/fOZxPI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; worker-src blob:; connect-src 'self' blob: https://static.xx.fbcdn.net/rsrc.php/yN/r/ https://storage.googleapis.com/mediapipe-models/ https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm/; form-action 'none'; base-uri 'none'";
 const HUELLAS = {
   'draco/draco_decoder.wasm': 'a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac',
   'draco/draco_wasm_wrapper.js': '8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6',
@@ -31,7 +31,8 @@ ok(!/localStorage|sessionStorage|indexedDB|document\.cookie|\bcaches\b|MediaReco
 ok((COD.match(/getUserMedia\s*\(/g) || []).length === 1 && (COD.match(/getUserMedia/g) || []).length === 2 && /getUserMedia\(\{video: \{facingMode: 'user'[^)]*audio: false\}\)/.test(COD), 'la cámara se pide en un solo lugar, la frontal y con audio: false.');
 ok(!/<input[^>]*type="?file/i.test(PAG), 'no se piden fotos ni videos: es con la cámara en vivo (Juan, 28-dic-2026).');
 ok((COD.match(/toBlob|toDataURL|convertToBlob/g) || []).length === 1 && /navigator\.share\(\{files: \[f\]\}\)/.test(COD), 'la foto sale solo por el botón de foto y la manda la persona.');
-ok(/location\.hash === '#probar'\) \{[^}]*\}/.test(COD) && !/entra\(\)/.test(COD.match(/location\.hash === '#probar'\) \{[^\n]*/)[0]), 'un enlace no enciende la cámara: #probar solo prepara y la enciende el toque.');
+ok(!/\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|WebTransport|RTC[A-Z]|EventSource|postMessage|window\.open|location\s*(\.href\s*)?=[^=]|location\.(assign|replace)|\.submit\(|\beval\b|new Function/.test(COD), 'la página no manda nada: quita la petición, el mensaje o la navegación.');
+ok((COD.match(/\bentra\b/g) || []).length === 2 && /onclick = \(\) => puestas \|\| abriendo \? sale\(\) : entra\(\);/.test(COD) && !/\$\('ponte'\)\.(click|dispatchEvent)|ponte'\)\.onclick\(/.test(COD), 'la cámara la enciende solo el toque en «Probármelas»: ni un enlace (#probar) ni el regreso a la página.');
 ok(/const apaga = \(\) => \{[^\n]*cam\.cierra\(\)/.test(COD) && /const sale = \(\) => \{ apaga\(\);/.test(COD) && /if \(document\.hidden\) \{[^}]*sale\(\);/.test(COD) && /addEventListener\('pagehide', apaga\)/.test(COD), 'quitárselas, esconder o cerrar la página apaga la cámara.');
 for (const m of COD.matchAll(/import\(?\s*(?:\{[^}]*\}\s*from\s*)?['"]([^'"]+)['"]/g)) ok(/^\.\/|^three$/.test(m[1]), 'librería de fuera: ' + m[1] + '. Va en js/vendor/gafas con su huella.');
 
@@ -54,7 +55,8 @@ for (const f of hay) ok(createHash('sha256').update(fs.readFileSync(path.join(R,
     else ok(fin === (donde === 'falla' ? 'Error' : 'AbortError'), como + ' en ' + donde + ': terminó en ' + fin);
     ok(vivas === 0 && !c.viva, 'la cámara queda prendida si se ' + como + ' en: ' + donde);
   }
-  let vivas = 0; const t = camara(async () => { vivas++; }, () => false); await t.abre(() => new Promise(() => {}), async () => {}, 5).then(() => ok(false, 'sin tope de espera'), x => ok(x.name === 'Error' && vivas === 0, 'el tope de espera no corta antes de prender la cámara'));
+  let vivas = 0; const t = camara(async () => { vivas++; }, () => false); await t.abre(() => new Promise(() => {}), async () => {}, 5).then(() => ok(false, 'sin tope de espera'), x => ok(x.name === 'TimeoutError' && vivas === 0, 'el tope de espera no corta antes de prender la cámara'));
+  { const n = camara(async () => { vivas++; }, () => false), p = n.abre(() => new Promise(() => {}), async () => {}).catch(x => x.name); await espera(1); n.cierra(); ok(await Promise.race([p, espera(50)]) === 'AbortError', '«Cancelar» no responde mientras baja el motor'); }
   if (mal) process.exit(1);
   console.log('✓ Wearables: salidas cerradas, la cámara se apaga en cada espera y ' + hay.length + ' librerías con su huella');
 })();

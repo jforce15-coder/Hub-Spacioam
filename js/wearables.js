@@ -85,12 +85,13 @@ const entra = async () => {
     if (!tex) { tex = new e3.T.VideoTexture(vid); tex.generateMipmaps = false; tex.minFilter = tex.magFilter = e3.T.LinearFilter; }
     ini = 1; vuelo = null; ve.g = ve.a = 0; puestas = true; for (const f of F) { f.v = false; f.k = 0; f.b.style.opacity = f.l.style.opacity = f.o.style.opacity = 0; f.b.style.pointerEvents = 'none'; f.b.tabIndex = -1; }
     e3.uF.uFoto.value = tex; prob.activa(true); prob.est.talla = $('talla').value / 100; prob.est.uv = v.uv; dpr = Math.min(devicePixelRatio || 1, 1.75); e3.talla(an, al, dpr); encaja(); document.body.classList.add('puestas'); $('ponte').textContent = 'Quitármelas'; $('lejos').hidden = true; $('pie').classList.remove('off'); $('pista').textContent = 'Mueve la cabeza y cambia el color'; $('pista').style.opacity = 1; di(''); sinCara = veces = 0; ultT = -1; paso1();
-  } catch (x) { if (puestas) sale(); else { apaga(); $('ponte').textContent = 'Probármelas'; } if (x.name === 'AbortError') di(''); else { console.error(x); di(x.name === 'NotAllowedError' ? 'La cámara no tiene permiso. Dáselo en los ajustes del teléfono y toca otra vez «Probármelas».' : x.name === 'NotFoundError' ? 'Aquí no hay cámara. Ábrelo en tu teléfono.' : 'No abrió. Revisa el internet y toca otra vez «Probármelas».'); } }
+  } catch (x) { if (puestas) sale(); else { apaga(); $('ponte').textContent = 'Probármelas'; } if (x.name === 'TimeoutError') listo = null; if (x.name === 'AbortError') di(''); else { console.error(x); di(x.name === 'NotAllowedError' ? 'La cámara no tiene permiso. Dáselo en los ajustes del teléfono y toca otra vez «Probármelas».' : x.name === 'NotFoundError' ? 'Aquí no hay cámara. Ábrelo en tu teléfono.' : 'No abrió. Revisa el internet y toca otra vez «Probármelas».'); } }
   abriendo = false;
 };
 const sale = () => { apaga(); if (!puestas) return; puestas = false; prob.activa(false); e3.g.visible = true; document.body.classList.remove('puestas'); $('ajuste').hidden = true; $('ponte').textContent = 'Probármelas'; $('pista').textContent = 'Gíralas con un dedo, acércate con dos'; di(''); Object.assign(v, {giro: -.55, alto: .17, z: 1, m: [0, 0, 0]}); dpr = Math.min(devicePixelRatio || 1, 2); e3.talla(an, al, dpr); corre = false; pide(); };
+const invita = () => { $('ponte').classList.add('brilla'); di('Toca «Probármelas» y se enciende la cámara.'); };
 $('ponte').onclick = () => puestas || abriendo ? sale() : entra();
-let volver = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { volver = puestas; sale(); } else if (volver) { volver = false; entra(); } }); addEventListener('pagehide', apaga);
+let volver = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { volver = puestas; sale(); } else if (volver) { volver = false; invita(); } }); addEventListener('pagehide', apaga);
 $('b-ajuste').onclick = () => { $('ajuste').hidden = !$('ajuste').hidden; $('b-ajuste').setAttribute('aria-expanded', !$('ajuste').hidden); };
 $('talla').oninput = () => { if (prob) prob.est.talla = $('talla').value / 100; };
 $('b-foto').onclick = async () => {
@@ -161,5 +162,5 @@ pinta(); diHora();
 try {
   const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-28');
   e3 = await crear(cv, p => { $('carga').textContent = 'Preparando el estudio ' + Math.round(p * 100) + ' %'; }); e3.tomas = matchMedia('(pointer:coarse)').matches ? 40 : TOMAS; e3.vec = m => new e3.T.Vector3(...m);
-  pinta(); mide(); new ResizeObserver(mide).observe(cv); if (ini < 0) ini = 0; pide(); cv.classList.add('on'); $('carga').style.opacity = 0; cv.addEventListener('webglcontextrestored', pide); if (location.hash === '#probar') { $('ponte').classList.add('brilla'); di('Toca «Probármelas» y se enciende la cámara.'); motor().catch(() => {}); }   // un enlace nunca enciende la cámara: la enciende tu toque
+  pinta(); mide(); new ResizeObserver(mide).observe(cv); if (ini < 0) ini = 0; pide(); cv.classList.add('on'); $('carga').style.opacity = 0; cv.addEventListener('webglcontextrestored', pide); if (location.hash === '#probar') { invita(); motor().catch(() => {}); }   // un enlace nunca enciende la cámara: la enciende tu toque
 } catch (x) { console.error(x); $('carga').textContent = 'La vista 3D no abrió. Revisa el internet y vuelve a entrar.'; $('pista').style.opacity = 0; }

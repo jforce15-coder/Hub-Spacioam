@@ -93,7 +93,7 @@ export async function crear(lienzo, alAvanzar) {
   const OT = {Metal_Titanium_Black: met('#2f2f31', .33), BlackMetal: met('#0e0e0f', .42), Gunmetal_Chrome: met('#8b8b8e', .28), LogoBlack: met('#6d6a66', .3), Button_blue: met('#1b1b1e', .4),
     CamGlass: conAO(new T.MeshPhysicalMaterial({color: '#030408', roughness: .02, clearcoat: 1, clearcoatRoughness: .01, iridescence: .7, iridescenceIOR: 1.8, iridescenceThicknessRange: [240, 240]}))};
 
-  const gltf = await new Promise((ok, mal) => { const d = new DRACOLoader().setDecoderPath(DRACO), l = new GLTFLoader().setDRACOLoader(d); l.load(MODELO, x => { d.dispose(); ok(x); }, p => alAvanzar && alAvanzar(Math.min(1, p.loaded / (p.total || 1494000))), mal); });
+  const gltf = await new Promise((ok, mal) => { const d = new DRACOLoader().setDecoderPath(DRACO).setDecoderConfig({type: 'js'}), l = new GLTFLoader().setDRACOLoader(d); l.load(MODELO, x => { d.dispose(); ok(x); }, p => alAvanzar && alAvanzar(Math.min(1, p.loaded / (p.total || 1494000))), mal); });
   gltf.scene.updateMatrixWorld(true);
   const tmp0 = new T.Vector3(), paraSombra = [], solidos = [], cristales = [], dentro = [], piezas = []; gltf.scene.traverse(o => o.isMesh && piezas.push(o));
   for (const o of piezas) {

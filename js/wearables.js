@@ -1,6 +1,6 @@
 // Wearables de Alma (alma/wearables.html, Decisión 236 (docs/decisiones/236-wearables.md)).
 // La gafa en 3D, el sol, las letras que salen al explorar y la cámara en vivo para probárselas. La imagen de la cámara no sale del aparato ni se guarda.
-import {camara} from './wearables-camara.js?v=2026-12-28';
+import {camara} from './wearables-camara.js?v=2026-12-28b';
 const $ = i => document.getElementById(i), mez = (a, b, t) => a + (b - a) * t, lim = (a, b, x) => Math.max(a, Math.min(b, x)), paso = (a, b, x) => { x = lim(0, 1, (x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const M = [['negro', 'Negro', '#111113'], ['caoba', 'Caoba', 'linear-gradient(135deg,#2a100b,#a5551f)'], ['verde', 'Verde', 'linear-gradient(#34462a,#7d9c5b)'], ['arena', 'Arena', '#b39a80']];
 const C = [['Amber', 'Ámbar', '#b06822'], ['Ruby', 'Rubí', '#a83e52'], ['Amethyst', 'Amatista', '#7a589e'], ['Sapphire', 'Zafiro', '#3a68a8'], ['Emerald', 'Esmeralda', '#347c62']];
@@ -66,7 +66,7 @@ const cam = camara(() => navigator.mediaDevices.getUserMedia({video: {facingMode
 const apaga = () => { cancelAnimationFrame(vuelta); cam.cierra(); vid.srcObject = null; };
 // Lo que baja una sola vez: el motor que encuentra la cara y la pieza que pone la gafa.
 const motor = () => listo || (listo = (async () => {
-  const {probador, buscador} = await import('./wearables-cara.js?v=2026-12-28'); if (!prob) prob = probador(e3);
+  const {probador, buscador} = await import('./wearables-cara.js?v=2026-12-28b'); if (!prob) prob = probador(e3);
   busca = await buscador(async () => ({FaceLandmarker: (await import('./vendor/gafas/vision_bundle.js')).FaceLandmarker, wasm: {wasmLoaderPath: VEN + 'vision_wasm_internal.js', wasmBinaryPath: MOTOR}, modelo: CARA}), true);
 })().catch(x => { listo = null; throw x; }));
 const paso1 = () => {
@@ -160,7 +160,7 @@ const letras = dt => {
 };
 pinta(); diHora();
 try {
-  const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-28');
+  const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-28b');
   e3 = await crear(cv, p => { $('carga').textContent = 'Preparando el estudio ' + Math.round(p * 100) + ' %'; }); e3.tomas = matchMedia('(pointer:coarse)').matches ? 40 : TOMAS; e3.vec = m => new e3.T.Vector3(...m);
   pinta(); mide(); new ResizeObserver(mide).observe(cv); if (ini < 0) ini = 0; pide(); cv.classList.add('on'); $('carga').style.opacity = 0; cv.addEventListener('webglcontextrestored', pide); if (location.hash === '#probar') { invita(); motor().catch(() => {}); }   // un enlace nunca enciende la cámara: la enciende tu toque
 } catch (x) { console.error(x); $('carga').textContent = 'La vista 3D no abrió. Revisa el internet y vuelve a entrar.'; $('pista').style.opacity = 0; }

@@ -16,12 +16,11 @@
       pedido, palabras_de_juan, modo): no se toca. Cuánto se mandó queda en voz_traza (d.hist_n, d.hist_c) para medir.
    3. ALERTA SI LA SECRETARIA FALLA MÁS DEL 30 %. Al colgar (vozPostCall_), cada uso de secretaria entra a una ventana de
       1 hora (error = ElevenLabs lo marcó con error o el Hub contestó «interno»). Con 3 usos o más y más de 30 % de error,
-      le llega a Juan un aviso a Pendientes (con notificación, el canal de avisos del Hub) con la tasa, los últimos 3
+      le llega a Juan un aviso al Centro de mando (con notificación, el canal de avisos del Hub) con la tasa, los últimos 3
       errores (solo el tipo y un trozo técnico, sin números ni correos) y el modo de llamada. Uno cada VOZ_SEC_ALERTA_CADA_H_.
    Check con dobles: .github/voz-reintento.js. Decisión 236 (docs/decisiones/236-reintento-de-la-secretaria.md) */
 var VOZ_SEC_REINT_MAX_MS_ = 5000;   // el reintento solo si desde que llegó el pedido pasaron menos de esto (el plazo es de 15 s)
 var VOZ_SEC_ESCRIBIO_ = false;      // vozSecretaria_ lo pone en true justo antes de su primera escritura (chat, cola, Los 4, familia)
-var VOZ_HIST_N_ = 12, VOZ_HIST_C_ = 800;   // la conversación que va al modelo en una llamada (en lo demás: 24 y 2000)
 var VOZ_SEC_VENTANA_MS_ = 3600000, VOZ_SEC_ALERTA_MIN_ = 3, VOZ_SEC_ALERTA_PCT_ = 30, VOZ_SEC_ALERTA_CADA_H_ = 6;
 
 /* ── 1 · Reintento ─────────────────────────────────────────────────────────────────────────── */
@@ -66,9 +65,7 @@ function vozSecretariaConReintento_(b) {
   } finally { VOZ_SEC_ESCRIBIO_ = false; }
 }
 
-/* ── 2 · Menos contexto en la llamada ──────────────────────────────────────────────────────── */
-/* Cuántos mensajes y cuántos caracteres de cada uno van al modelo, según el canal. */
-function agHistLimites_(canal) { return canal === 'llamada' ? { n: VOZ_HIST_N_, c: VOZ_HIST_C_ } : { n: 24, c: 2000 }; }
+/* 2 · Menos contexto en la llamada: agHistLimites_ vive en agente.js, junto a opAgente_, que lo usa. */
 
 /* ── 3 · Alerta si la secretaria falla más del 30 % ───────────────────────────────────────── */
 /* Un trozo técnico del error, sin números largos (teléfonos, códigos) ni correos. */
@@ -89,15 +86,16 @@ function vozSecVentanaSumar_(d, modo, ahora) {
     if (String(r.tool_name || '') === 'secretaria') usos.push({ t: ahora, e: vozSecUsoError_(r) ? 1 : 0, m: modo || '', x: vozSecUsoError_(r) ? vozSecErrorTrozo_(r.result_value) : '' });
   }); });
   if (!usos.length) return null;
-  var p = PropertiesService.getScriptProperties(), lock = null;
-  try { lock = LockService.getScriptLock(); if (lock && lock.tryLock && !lock.tryLock(3000)) lock = null; } catch (e) { lock = null; }
-  try {
-    var l = []; try { l = JSON.parse(p.getProperty('VOZ_SEC_VENTANA') || '[]') || []; } catch (e) {}
-    l = l.concat(usos).filter(function (u) { return u && ahora - Number(u.t) < VOZ_SEC_VENTANA_MS_; }).slice(-60);
-    p.setProperty('VOZ_SEC_VENTANA', JSON.stringify(l));
-    vozSecAlertaSiToca_(l, ahora);
-    return l;
-  } finally { try { if (lock && lock.releaseLock) lock.releaseLock(); } catch (e) {} }
+  var p = PropertiesService.getScriptProperties();
+  var l = conCandado_(function () {   // candado corto, sin internet adentro (candado.js)
+    var v = []; try { v = JSON.parse(p.getProperty('VOZ_SEC_VENTANA') || '[]') || []; } catch (e) {}
+    v = v.concat(usos).filter(function (u) { return u && ahora - Number(u.t) < VOZ_SEC_VENTANA_MS_; }).slice(-60);
+    p.setProperty('VOZ_SEC_VENTANA', JSON.stringify(v));
+    return v;
+  }, { espera: 3000, ocupado: null });
+  if (!l) return null;   // candado ocupado: esta llamada no entra a la ventana (no se espera más al colgar)
+  vozSecAlertaSiToca_(l, ahora);
+  return l;
 }
 /* La cuenta de la ventana: usos, errores y tasa (%). */
 function vozSecVentanaCuenta_(l) {

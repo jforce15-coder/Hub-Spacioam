@@ -20,7 +20,7 @@ function caja() {
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
     Utilities: { formatDate: d => new Date(d).toISOString(), getUuid: () => 'u', computeDigest: (a, s) => Array.from(Buffer.from(String(s))), base64Encode: b => Buffer.from(b).toString('base64'),
       base64EncodeWebSafe: b => Buffer.from(b).toString('base64'), DigestAlgorithm: { MD5: 'md5', SHA_256: 'sha' }, Charset: {}, sleep() {} },
-    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, hasLock: () => true, releaseLock() {} }) },
     SpreadsheetApp: nada, ScriptApp: nada, Session: nada, UrlFetchApp: nada, DriveApp: nada, GmailApp: nada, MailApp: nada,
     CalendarApp: nada, HtmlService: nada, ContentService: nada, DocumentApp: nada, LanguageApp: nada, XmlService: nada, Logger: nada
   };
@@ -61,8 +61,8 @@ const B = { caller_id: '50211110000', pedido: 'ruta de hoy', conv_id: 'conv_x' }
   let tiro = false; try { X.vozSecretariaConReintento_(B); } catch (e) { tiro = true; }
   ok(tiro && n === 2 && intentos(cache).length === 2 && intentos(cache)[0].ok === false, '1 · si el segundo también falla, lanza el error para que vaya a segundo plano, con los dos intentos anotados');
 }
-ok(/r = vozSecretariaConReintento_\(b\)/.test(src('vozficha.js')), '1 · vozSecretariaGuardada_ usa el reintento');
-ok(/familia'\) \{ VOZ_SEC_ESCRIBIO_ = true; return vozFamilia_/.test(src('voz.js')) && /literalLlamadaPoner_\([^\n]*\n\s*VOZ_SEC_ESCRIBIO_ = true;/.test(src('voz.js')), '1 · vozSecretaria_ marca su primera escritura (familia y después de leer quién es)');
+ok(/r = typeof vozSecretariaConReintento_ === 'function' \? vozSecretariaConReintento_\(b\)/.test(src('vozficha.js')), '1 · vozSecretariaGuardada_ usa el reintento');
+ok(/function vozFamilia_\(tel, q, b\) \{\n\s*VOZ_SEC_ESCRIBIO_ = true;/.test(src('voz.js')) && /literalLlamadaPoner_\([^\n]*\n\s*VOZ_SEC_ESCRIBIO_ = true;/.test(src('voz.js')), '1 · vozSecretaria_ marca su primera escritura (familia y después de leer quién es)');
 
 /* 2 · menos contexto en la llamada */
 { const { X } = caja();
@@ -91,7 +91,7 @@ const tr = (err, val) => ({ role: 'agent', tool_results: [{ tool_name: 'secretar
   ok(avisos.length === 1 && /2 de 5 veces/.test(avisos[0].t) && /40 %/.test(avisos[0].t), '3 · 2 de 5 (40 %) avisa a Juan con la tasa (otras herramientas no cuentan)');
   ok(/conferencia \(1\)/.test(avisos[0].t) && /llamada_app \(1\)/.test(avisos[0].t) && /504/.test(avisos[0].t) && /timeout/.test(avisos[0].t), '3 · el aviso dice el modo y los últimos errores');
   ok(!/50211110000|juan@correo/.test(avisos[0].t), '3 · el aviso no lleva números largos ni correos');
-  ok(avisos[0].o.tipo === 'atencion', '3 · va a Pendientes como atención (con notificación)');
+  ok(avisos[0].o.tipo === 'atencion', '3 · va al Centro de mando como atención (con notificación)');
   X.vozSecVentanaSumar_({ transcript: [tr(1, 'timeout')] }, 'conferencia', t0 + 3000);
   ok(avisos.length === 1, '3 · un aviso cada 6 horas, no uno por llamada');
   X.vozSecVentanaSumar_({ transcript: [tr(0)] }, 'conferencia', t0 + 2 * 3600000);

@@ -288,9 +288,9 @@ function vozPostCall_(body) {
   if (!tel && !sinConf) { var tw = vozWebTel_(convEL); if (tw) tel = normTel_(tw); }
   if (!tel && !sinConf) { try { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal && ppal.tels && ppal.tels[0]) { tel = normTel_(ppal.tels[0]); prueba = true; } } catch (x) {} }
   if (!vozMarcar_(convEL)) return { ok: true, duplicado: true };
+  try { vozAlColgarDesdeApi_(convEL); } catch (x) { console.error('vozAlColgarDesdeApi_: ' + x); }   // los envíos que esperaban al colgar: con la transcripción leída de ElevenLabs (envioalcolgar.js)
   /* Alerta si la secretaria falla más del 30 % en una hora (vozreintento.js, #2316): sin textos de nadie. */
   try { vozSecVentanaSumar_(d, rllModo_({ conversation_initiation_source: s_(md.conversation_initiation_source || d.conversation_initiation_source || (sinConf ? '' : pc.external_number ? 'sip_trunk' : '')) }, dv)); } catch (x) { console.error('vozSecVentanaSumar_: ' + x); }
-  try { vozAlColgarDesdeApi_(convEL); } catch (x) { console.error('vozAlColgarDesdeApi_: ' + x); }   // los envíos que esperaban al colgar: con la transcripción leída de ElevenLabs (envioalcolgar.js)
   var t0 = Number(md.start_time_unix_secs || 0) * 1000 || Date.now(), dur = Number(md.call_duration_secs || 0);
   var rel = null; try { rel = tel ? waReserva_(tel) : null; } catch (x) {}
   /* Consumo de la llamada: queda en IA_USO (el panel de uso del Hub) con minutos, créditos de ElevenLabs y cuánto fue silencio al final. */
@@ -1125,7 +1125,7 @@ var VOZ_SECRETARIA_TIMEOUT_S_ = 60;
 function vozEsConferencia_(convId) { convId = String(convId || '').trim(); return !!convId && CacheService.getScriptCache().get('vozconf_' + convId) === '1'; }
 function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.js): un pedido una vez; si falla, «No pude…»
   var tel = normTel_(b.caller_id || b.system__caller_id || ''), adm = tel ? adminPorTel_(tel) : null;
-  if (!adm && tel) { var qf = vozQuien_(tel); if (qf.tipo === 'familia') { VOZ_SEC_ESCRIBIO_ = true; return vozFamilia_(tel, qf, b); } }
+  if (!adm && tel) { var qf = vozQuien_(tel); if (qf.tipo === 'familia') return vozFamilia_(tel, qf, b); }
   if (!adm) return { ok: false, error: b.conv_id && !tel ? 'NO SE HIZO NADA: no pude confirmar la identidad del administrador en esta llamada. Díselo tal cual y pídele que cuelgue y vuelva a abrir la llamada (o que lo pida por WhatsApp).' : 'NO SE HIZO NADA: esta función es solo para administradores de Spacio AM. Ofrece dejarlo anotado para el equipo.' };
   var pedido = String(b.pedido || '').trim(); if (!pedido) return { ok: false, error: 'Falta el pedido.' };
   if (esAdminPrincipal_(adm) && typeof cuatroOidoNorm_ === 'function') pedido = cuatroOidoNorm_(pedido);   // «los 40» es «Los 4» (guardia 13-dic-2026, cuatrooido.js)
@@ -1231,6 +1231,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
    de Spacio AM. Lo que pide y lo que Alma responde quedan en el chat de Juan, con su nombre. */
 var FAMILIA_HERR_ = ['proyectos_personales', 'ver_proyecto', 'ver_conversacion_personal', 'mensaje_personal'];
 function vozFamilia_(tel, q, b) {
+  VOZ_SEC_ESCRIBIO_ = true;   // escribe en el chat de Juan y corre el agente: no se reintenta (vozreintento.js)
   var jefe = adminsOp_().filter(function (a) { return a.principal; })[0];
   var pedido = String(b.pedido || '').trim();
   if (!jefe || !pedido) return { ok: false, error: 'NO SE HIZO NADA: falta el pedido.' };

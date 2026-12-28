@@ -108,7 +108,7 @@ function vozSecretariaGuardada_(b) {
   }
   if (k) c.put(k, '1', VOZ_SEC_REPETIDO_S_);   // en curso: una segunda que llega mientras esta trabaja no sale otra vez
   var r;
-  try { r = vozSecretariaConReintento_(b); }   // un reintento seguro si se cayó antes de escribir nada (vozreintento.js, #2316)
+  try { r = typeof vozSecretariaConReintento_ === 'function' ? vozSecretariaConReintento_(b) : vozSecretaria_(b); }   // un reintento seguro si se cayó antes de escribir nada (vozreintento.js, #2316)
   catch (e) {
     console.error('vozSecretaria_: ' + (e.stack || e));
     var tel = normTel_(b.caller_id || b.system__caller_id || '');

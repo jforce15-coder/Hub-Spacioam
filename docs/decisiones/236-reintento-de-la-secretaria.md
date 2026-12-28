@@ -13,7 +13,7 @@ El pedido (#2316) proponía un reintento inmediato, luego una frase de relleno (
 - **Sin frase nueva.** Si el segundo intento falla, sigue lo de siempre: segundo plano, que lo corre otra vez a los ~45 s y avisa. Ese es el tercer intento.
 - **Cada intento queda aparte** en `voz_traza` (`secretaria_intento`), solo con el tipo de error; el reporte semanal cuenta los errores por tipo.
 - **En una llamada van 12 mensajes de hasta 800 caracteres** al modelo (antes 24 y 2000). El pedido del turno y lo ya hecho van completos.
-- **Aviso a Juan** (Pendientes, atención) si en una hora hubo 3 usos o más y más del 30 % de error; uno cada 6 h, sin números largos ni correos.
+- **Aviso a Juan** (Centro de mando, atención) si en una hora hubo 3 usos o más y más del 30 % de error; uno cada 6 h, sin números largos ni correos.
 
 ## Por qué
 Repetir después de escribir duplicaría el mensaje en el chat o, peor, un envío a un huésped. Una frase nueva cambia lo que Juan oye, y eso pide su sí
@@ -27,4 +27,5 @@ Repetir después de escribir duplicaría el mensaje en el chat o, peor, un enví
 ## Dónde vive
 - `apps-script/vozreintento.js`
 - `apps-script/voz.js`
+- `apps-script/agente.js`
 - `.github/voz-reintento.js`

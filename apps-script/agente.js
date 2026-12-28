@@ -1461,6 +1461,10 @@ function agHechasHistorial_(acciones) {
   return (ok.length ? '\n' + AG_HECHAS_ETIQUETA_ + ok.map(txt).join(' · ') + ']' : '') +
     (mal.length ? '\n[No se pudo en ese turno: ' + mal.map(function (a) { return txt(a) + ' (' + String(a.error).slice(0, 80) + ')'; }).join(' · ') + ']' : '');
 }
+/* Cuántos mensajes y cuántos caracteres de cada uno van al modelo, según el canal: en una llamada, menos (Mejora de
+   llamadas, #2316; antes 24 y 2000 en todos). Lo mide voz_traza (d.hist_n, d.hist_c). Decisión 236 (docs/decisiones/236-reintento-de-la-secretaria.md) */
+var VOZ_HIST_N_ = 12, VOZ_HIST_C_ = 800;
+function agHistLimites_(canal) { return canal === 'llamada' ? { n: VOZ_HIST_N_, c: VOZ_HIST_C_ } : { n: 24, c: 2000 }; }
 function opAgente_(adm, texto, canal, fotos, previos) {
   var rcb = typeof reciboEmpezar_ === 'function' ? reciboEmpezar_(adm, texto, canal) : null, rcbError = true;   // el recibo del pedido (recibos.js): solo anota
   try {
@@ -1511,7 +1515,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   /* Conversación: lo de las últimas 6 h es la conversación activa; lo anterior solo como contexto breve. */
   var corte = Date.now() - 6 * 3600000, msgs = [];
   /* Un solo chat por administrador: Hub, WhatsApp y llamadas (cada turno de voz es corto, por eso caben más). */
-  /* En una llamada va menos: los últimos 12 y cada uno hasta 800 caracteres (vozreintento.js, #2316; antes 24 y 2000). */
+  /* En una llamada va menos: los últimos 12 y cada uno hasta 800 caracteres (agHistLimites_, #2316; antes 24 y 2000). */
   var histL = agHistLimites_(canal);
   previos.filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-histL.n).forEach(function (m) {
     var rol = m.de === 'yo' ? 'user' : 'assistant', t = (m.canal === 'llamada' ? '[por llamada] ' : '') + (String(m.texto || '').slice(0, histL.c) || '…') + (rol === 'assistant' ? agHechasHistorial_(m.acciones) : '');

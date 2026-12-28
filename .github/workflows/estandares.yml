@@ -134,6 +134,11 @@ jobs:
         # La parte del navegador (iPhone 390 x 844 e iPad 820 x 1180, la voz simulada) es .github/chat-voz-navegador.js: se corre a mano y la prueban los bots al unir.
         run: node .github/chat-voz.js
 
+      - name: Un solo chat con Alma - lo que Alma puede pedir (y lo que nunca), la caja para mandar y una sola pantalla
+        # 28-dic-2026: «que el chat de voz y el chat de texto se vean exactamente igual». Decisión 230.
+        # Los estilos calculados y la caja con cada tipo los mide .github/chat-unico-navegador.js (a mano y los bots al unir).
+        run: node .github/chat-unico.js && node .github/chat-unico-tema.js
+
       - name: Chat con Alma - la roca no tapa la caja, nada se fija sin titulo y motivo, Escribiendo con tiempo limite y la piel C
         # 18-dic-2026: captura de Juan (roca gigante encima de la caja, «Pedido · No se pudo», Escribiendo sin respuesta). Decisión 127.
         run: node .github/chat-fallas.js

@@ -2613,8 +2613,10 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-pasos.js?v=2026-12-22-limite2"></script>
 <script src="../js/alma-pantalla.js?v=2026-12-22-pantalla4"></script>
 <script src="../js/alma-piensa.js?v=2026-12-22-pantalla4"></script>
-<script src="../js/alma-chatvoz.js?v=2026-12-22-pantalla4"></script>
-<script src="../js/sa-chats.js?v=2026-12-28-chats2"></script>
+<script src="../js/alma-chatvoz.js?v=2026-12-28-un-chat"></script>
+<script src="../js/alma-chat.js?v=2026-12-28-un-chat"></script>
+<script src="../js/alma-chat-tema.js?v=2026-12-28-un-chat"></script>
+<script src="../js/sa-chats.js?v=2026-12-28-un-chat"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-transporte.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-widgets.js?v=2026-12-22-widgets"></script>
@@ -4177,10 +4179,10 @@ window.SAPulso = {
   }
   /* Las Sugerencias de Alma del reposo dicen su frase en la llamada abierta (Juan, 12-dic-2026; Decisión 055). */
   window.addEventListener("sa-alma-decir", function (e) { var t = e && e.detail && e.detail.texto; if (t) vozTexto(String(t).slice(0, 200)); });
-  /* El chat de voz: lo que escribes en su píldora entra a esta misma llamada; su micrófono silencia la de la app. */
+  /* El chat en voz: su micrófono silencia la llamada, la de la app o la de la página (lo escrito entra por sa-nav, chatEnviar).
+     Decisión 230 (docs/decisiones/230-un-solo-chat.md) */
   if (window.AlmaChatVoz) AlmaChatVoz.iniciar({
-    texto: function (t) { return vozTexto(String(t).slice(0, 600)); },
-    mudo: function (on) { if (NATIVA && VN.soporta && VN.activa) nativa({ accion: "voz", que: "mudo", on: !!on, motivo: "chat de voz" }); }
+    mudo: function (on) { if (NATIVA && VN.soporta && VN.activa) nativa({ accion: "voz", que: "mudo", on: !!on, motivo: "chat de voz" }); else if (VZ.ses && VZ.ses.mute) VZ.ses.mute(!!on); }
   });
   function vozNativa() {
     var web = window.SAAlmaVoz;

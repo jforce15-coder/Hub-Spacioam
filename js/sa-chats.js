@@ -117,7 +117,7 @@
     var T = { id: String(id), d: null, item: null, vistos: {} };
     function guarda(r, antes) {
       if (!r || !r.ok) return r || { ok: false, error: "No pude abrir este tema." };
-      r.mensajes = r.mensajes || []; r.mensajes.forEach(function (m) { T.vistos[m.id] = 1; }); if (r.item && !pendiente(r.item)) r.item = null;
+      r.mensajes = r.mensajes || []; r.mensajes.forEach(function (m) { T.vistos[visto(m)] = 1; }); if (r.item && !pendiente(r.item)) r.item = null;
       if (antes) { T.d.mensajes = unir(r.mensajes, T.d.mensajes); T.d.hayMas = !!(r.hayMas && r.antes && r.antes !== T.d.antes); T.d.antes = r.antes; if (r.original) T.d.original = r.original; r.hayMas = T.d.hayMas; }
       else { T.d = Object.assign({}, r); T.item = r.item || null; }
       return r;
@@ -134,26 +134,30 @@
     };
     /* Se contesta la tarjeta que se ve: su huella es la que viaja. x: la que se tocó; lo escrito a mano usa la pintada (T.vista). */
     T.enviar = function (texto, tocada) {
-      var x = tocada || (T.item && T.vista) || T.item, no = function () { return { ok: false, error: "No salió. Revisa tu conexión e inténtalo otra vez." }; };
+      if (!T.d) return Promise.resolve({ ok: false, error: "Todavía está cargando. Espera un momento." });
+      var x = tocada || (T.item && T.vista) || T.item; if (!x && T.d.tema && T.d.tema.escribir === "") return Promise.resolve({ ok: false, error: "Aquí ya no se escribe." });
+      var no = function () { return { ok: false, error: "No salió. Revisa tu conexión e inténtalo otra vez." }; };
       return Promise.resolve(x ? hub.responder(x, texto) : hub.escribir((T.d && T.d.tema) || { id: T.id }, texto)).then(function (r) {
         if (!r || !r.ok) return r && r.error ? r : no(); if (x) { T.item = T.vista = null; quitar(x); r.contestado = true; } return r;
       }, no);
     };
     T.nuevos = function () {
-      return llama("tema", { id: T.id }).then(function (r) { if (!r || !r.ok) return []; var l = (r.mensajes || []).filter(function (m) { return !T.vistos[m.id]; }); l.forEach(function (m) { T.vistos[m.id] = 1; }); if (r.item && pendiente(r.item)) { T.item = r.item; if (T.vista && firma(T.vista) !== firma(r.item) && T.repinta) T.repinta("Cambió mientras lo veías. Míralo otra vez."); } return l; }, function () { return []; });
+      return llama("tema", { id: T.id }).then(function (r) { if (!r || !r.ok) return []; var l = (r.mensajes || []).filter(function (m) { return !T.vistos[visto(m)]; }); l.forEach(function (m) { T.vistos[visto(m)] = 1; }); if (r.item && pendiente(r.item)) { T.item = r.item; if (T.vista && firma(T.vista) !== firma(r.item) && T.repinta) T.repinta("Cambió mientras lo veías. Míralo otra vez."); } return l; }, function () { return []; });
     };
     T.posponer = function (hasta) { return T.item ? posponer(T.item, hasta) : Promise.resolve({ ok: false, error: "Aquí no hay nada que espere." }); };
     T.listo = function () { var x = T.item; return x ? Promise.resolve(hub.listo(x)).then(function (r) { if (r && r.ok) { T.item = null; quitar(x); } return r; }) : Promise.resolve({ ok: false }); };
     T.sigue = function () { return sigue(esperan(), T.item ? T.item.id : T.id); };
     return T;
   }
+  /* «Qué pasa» no es un mensaje guardado: si su texto cambia, es uno nuevo y se vuelve a mostrar. */
+  function visto(m) { return String(m.id) + (m.suelto ? "|" + String(m.texto || "") : ""); }
   function firma(x) { return x.id + "|" + ((x.pide && x.pide.huella) || ""); }
   /* Lo que Juan decide con un toque: sus opciones (la recomendada, marcada), más tarde y ya está. */
   function tarjeta(T, x, h) {
     estilos(); h = h || {}; T.vista = x; var p = x.pide || {}, c = el("div", "ch-tar"), err = el("p", "ch-err"); err.hidden = true; err.setAttribute("role", "alert");
     function mal(t) { delete c.dataset.va; c.querySelectorAll("[aria-pressed]").forEach(function (b) { b.removeAttribute("aria-pressed"); }); err.textContent = t || "No salió. Inténtalo otra vez."; err.hidden = false; }
     /* La tarjeta cambió mientras la veías (su pregunta, su texto o sus opciones): se arma de nuevo con la de ahora, y se decide sobre esa. */
-    function repinta(t) { if (T.vista !== x || c.dataset.va || !c.parentNode) return; var n = tarjeta(T, T.item, h), e = n.querySelector(".ch-err"); n.className = c.className; e.textContent = t; e.hidden = false; c.parentNode.replaceChild(n, c); }
+    function repinta(t) { if (T.vista !== x || c.dataset.va || !c.parentNode) return; if (h.alCambiar) { h.alCambiar(t); return; } var n = tarjeta(T, T.item, h), e = n.querySelector(".ch-err"); n.className = c.className; e.textContent = t; e.hidden = false; c.parentNode.replaceChild(n, c); }
     T.repinta = repinta;
     function otra(t) { T.traer().then(function () { if (!T.item || !c.parentNode) { mal("Esa ya no espera nada."); return; } delete c.dataset.va; repinta(t); }, function () { mal(t); }); }
     function hace(b, fn, fin) { if (c.dataset.va) return; c.dataset.va = "1"; err.hidden = true; if (b) b.setAttribute("aria-pressed", "true"); Promise.resolve(fn()).then(function (r) { if (r && r.cambio) { otra(r.error); return; } if (r && r.ok === false) { mal(r.error); return; } c.classList.add("ya"); if (fin) fin(r); }, function (e) { mal(e && e.message); }); }

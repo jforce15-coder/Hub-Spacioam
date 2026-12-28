@@ -222,6 +222,11 @@ jobs:
         if: always()
         run: node .github/chat-voz-navegador.js
 
+      - name: Un solo chat en el navegador, 390 × 844 y 820 × 1180 (voz y texto iguales, la caja con cada tipo y un tema de Chats)
+        # 28-dic-2026: Decisión 230. Si falla, el arreglo va en js/alma-chatvoz.js, js/alma-chat.js o js/alma-chat-tema.js.
+        if: always()
+        run: node .github/chat-unico-navegador.js
+
       - name: Alma expandida en el navegador, iPhone (también acostado y con reducir movimiento), iPad y 320 px (dos dedos, rebote, Volver y el Cuadrito)
         # 28-dic-2026 (Decisión 227). Si falla, el arreglo va en js/alma-expandida.js o en dosDedos de js/sa-nav.js.
         if: always()

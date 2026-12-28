@@ -207,7 +207,8 @@ ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_
   ok(/pubSoloWeb_\(/.test(cuerpo(SOLO, 'pubSoloRevisar_')) && !/pubWebRevisar_\(/.test(cuerpo(SOLO, 'pubSoloRevisar_')) && /cupoDondeHoy_\('pubWebRevisar_'\)/.test(cuerpo(SOLO, 'pubSoloWeb_')), '5 · pubSoloRevisar_ sube las web apps solo por pubSoloWeb_, que pregunta a cupoDondeHoy_');
   /* Los filtros de lo servido: los de Python son los del Hub. */
   const RUTAS = ['alma/inicio.html', 'js/sa-nav.js', 'apps-script/x.js', 'docs/y.html', '.well-known/apple-app-site-association', '.clasp.json', '.claude/a.json',
-    'README.md', 'img/a.PNG', 'fuentes/a.woff2', 'node_modules/x.js', 'kits/a.json', 'tools/b.js', 'a.jsx', 'b.mp3', 'assets/alma/sonidos/alma-clave.wav', 'assets/alma/sonidos/musica-espera-1.m4a', 'c.pdf', 'app.build.v', 'specs/x.html', 'trabajos/a.js'];
+    'README.md', 'img/a.PNG', 'fuentes/a.woff2', 'node_modules/x.js', 'kits/a.json', 'tools/b.js', 'a.jsx', 'b.mp3', 'assets/alma/sonidos/alma-clave.wav', 'assets/alma/sonidos/musica-espera-1.m4a', 'c.pdf', 'app.build.v', 'specs/x.html', 'trabajos/a.js',
+    'js/vendor/a.wasm'];
   const tipos = c.R('PUBLICAR_KV_TIPOS_');
   const py = spawnSync('python3', ['-I', path.join(__dirname, 'cupo_kv.py'), 'probar'], { input: RUTAS.join('\n'), env: Object.assign({}, process.env, { KV_TIPOS: JSON.stringify(tipos) }), encoding: 'utf8' });
   const filas = (py.stdout || '').trim().split('\n').map(l => l.split('\t'));

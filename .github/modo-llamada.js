@@ -23,4 +23,5 @@ ok(ctx.rllModo_(web, { quien_llama: 'MODO CONFERENCIA: escucha.' }) === 'confere
 ok(ctx.rllModo_({ conversation_initiation_source: 'sip_trunk' }, { quien_llama: juan }) === 'llamada_whatsapp', '3 · teléfono');
 ok(ctx.rllModo_(web, { quien_llama: juan + '\nESTÁS EN LA APP DE ALMA (iPhone): x' }) === 'llamada_app', '3 · app de Alma');
 ok(ctx.rllModo_(web, {}) === 'llamada_hub', '3 · Hub sin ficha');
+ok(ctx.rllModo_(web, { quien_llama: juan + '\n\nMODO ANILLO: Juan te habla desde su anillo.' }) === 'llamada_app', '3 · el anillo sin conferencia es app');
 process.exit(fallo);

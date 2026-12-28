@@ -174,10 +174,10 @@
   }
 
   /* ── Abrir un tema ── */
-  function abrirTema(x, desde, previo, siNoEsta) {
+  function abrirTema(x, desde, previo, siNoEsta, alLeer) {
     if (w.AlmaChat && AlmaChat.abrir) {
       if (A.r) A.r.classList.add("detras");
-      AlmaChat.abrir({ modo: "texto", tema: { id: x.id, quien: x.quien || "alma", titulo: x.titulo || "" }, desde: desde, previo: previo || "", siNoEsta: function () { vuelta(); if (siNoEsta) siNoEsta(); else avisar("Ese tema ya no está guardado."); }, alCerrar: vuelta });
+      AlmaChat.abrir({ modo: "texto", tema: { id: x.id, quien: x.quien || "alma", titulo: x.titulo || "" }, desde: desde, previo: previo || "", alLeer: alLeer, siNoEsta: function () { vuelta(); if (siNoEsta) siNoEsta(); else avisar("Ese tema ya no está guardado."); }, alCerrar: vuelta });
       return true;
     }
     return SAChats.antes(x);
@@ -191,9 +191,9 @@
     w.location.href = /^(pj|db):/.test(id) ? "proyectos.html" : "claudio.html"; return true;
   }
   /* Tocar una notificación abre su tema (js/sa-destino.js). false: esa persona o esa página siguen con lo de siempre. */
-  function deAviso(t, id, previo, siNoEsta) {
+  function deAviso(t, id, previo, siNoEsta, alLeer) {
     if (!id || !(w.AlmaChat && AlmaChat.abrir) || !puede()) return false; var p = previo && typeof previo === "object" ? previo : {};
-    return abrirTema({ id: id, quien: p.quien, titulo: String(p.titulo || "").slice(0, 80) }, "aviso", String(p.texto || "").slice(0, 1000), siNoEsta);
+    return abrirTema({ id: id, quien: p.quien, titulo: String(p.titulo || "").slice(0, 80) }, "aviso", String(p.texto || "").slice(0, 1000), siNoEsta, alLeer);
   }
   function puede() { try { return !!(w.AlmaAjustes && AlmaAjustes.principal()); } catch (e) { return false; } }
 

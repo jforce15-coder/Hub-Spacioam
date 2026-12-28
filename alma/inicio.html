@@ -2318,6 +2318,10 @@ window.AlmaLatido = (function () {
       <div class="fila boton" id="b-dispositivos" role="button" tabindex="0" hidden>Ver y configurar</div>
       </div>
     </div>
+    <!-- Pruébate unas gafas (alma/wearables.html, Decisión 236 (docs/decisiones/236-wearables.md)): en 3D y en tu cara con la cámara; solo el principal -->
+    <div class="grupo aj-lista" id="g-gafas" hidden>
+      <div class="fila aj-enlace"><a href="wearables.html" id="p-gafas"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5h7v3.2a3.5 3.5 0 0 1-7 0zM14 9.5h7v3.2a3.5 3.5 0 0 1-7 0zM10 11q2-1.2 4 0"/></svg></i><span class="et"><b>Pruébate unas gafas</b><small>En 3D y en tu cara, con la cámara</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+    </div>
     <p class="tit-g" id="t-anillo" data-auto>Anillo</p>
     <div class="grupo" id="g-anillo" hidden>
       <div class="fila"><span class="et">Alma con el anillo</span><label class="interruptor"><input type="checkbox" id="i-anillo" aria-label="Alma con el anillo"><span></span></label></div>
@@ -4105,6 +4109,7 @@ window.SAPulso = {
     estabFila();   // el perfil puede llegar después que el estado de la app
     /* Reportes (7-dic-2026): lleva a Centro de mando › Reportes (Gasto de Alma, Cupos, llamadas…); solo el principal, el Hub lo vuelve a comprobar. */
     $("p-reportes-f").hidden = $("p-health-f").hidden;
+    $("g-gafas").hidden = $("p-health-f").hidden;   // Pruébate unas gafas (alma/wearables.html): solo el principal
     $("p-conectar-f").hidden = $("p-health-f").hidden;   // Conectar (alma/conectar.html, conectar.js): solo el principal
     $("p-misdatos-f").hidden = $("p-health-f").hidden;   // la Ficha de mis datos (alma/mis-datos.html, fichamia.js): solo el principal
     $("p-aprendio-f").hidden = $("p-health-f").hidden;   // las recetas de Alma (alma/aprendio.html): solo el principal

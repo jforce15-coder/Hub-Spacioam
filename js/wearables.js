@@ -1,0 +1,166 @@
+// Wearables de Alma (alma/wearables.html, Decisión 236 (docs/decisiones/236-wearables.md)).
+// La gafa en 3D, el sol, las letras que salen al explorar y la cámara en vivo para probárselas. La imagen de la cámara no sale del aparato ni se guarda.
+import {camara} from './wearables-camara.js?v=2026-12-28';
+const $ = i => document.getElementById(i), mez = (a, b, t) => a + (b - a) * t, lim = (a, b, x) => Math.max(a, Math.min(b, x)), paso = (a, b, x) => { x = lim(0, 1, (x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const M = [['negro', 'Negro', '#111113'], ['caoba', 'Caoba', 'linear-gradient(135deg,#2a100b,#a5551f)'], ['verde', 'Verde', 'linear-gradient(#34462a,#7d9c5b)'], ['arena', 'Arena', '#b39a80']];
+const C = [['Amber', 'Ámbar', '#b06822'], ['Ruby', 'Rubí', '#a83e52'], ['Amethyst', 'Amatista', '#7a589e'], ['Sapphire', 'Zafiro', '#3a68a8'], ['Emerald', 'Esmeralda', '#347c62']];
+// Cada función: dónde está en la gafa, hacia dónde mira y qué dice. Datos de la ficha de Meta.
+const F = [
+  {p: [.0668, .0166, .0600], n: [0, .05, 1], t: 'Cámara de 12 MP', d: 'Ve muy ancho, 100°, y graba en 3K.'},
+  {p: [-.0668, .0166, .0600], n: [0, .05, 1], t: 'Luz de aviso', d: 'Se enciende cuando grabas.'},
+  {p: [.0400, -.0040, .0585], n: [0, 0, 1], t: 'Cristal degradado', d: 'Más color arriba. Baja el sol y míralo cambiar.'},
+  {p: [0, .0105, .0630], n: [0, .35, 1], t: '59,9 gramos', d: 'Es todo lo que pesan.'},
+  {p: [-.0722, .0236, .0340], n: [-.25, 1, 0], t: 'Botón de captura', d: 'Fotos y vídeo sin sacar el teléfono.'},
+  {p: [.0752, .0100, .0060], n: [1, .1, 0], t: 'Más de 8 horas', d: 'Y hasta 40 más con el estuche.'},
+  {p: [.0705, .0185, -.0315], n: [-.2, 1, -.1], t: 'Altavoces abiertos', d: 'Suenan sin taparte los oídos.'},
+  {p: [-.0705, .0020, -.0315], n: [.2, -1, -.1], t: 'Altavoces abiertos', d: 'Suenan sin taparte los oídos.'},
+  {p: [.0118, -.0050, .0500], n: [-.35, 0, -1], t: '6 micrófonos', d: 'Dos aquí, dos en las varillas y dos al frente.'},
+  {p: [-.0125, -.0090, .0490], n: [.35, 0, -1], t: 'Almohadillas', d: 'Se ajustan a tu nariz en tres posiciones.'},
+  {p: [.0655, .0110, .0440], n: [-.8, .1, -.8], t: 'Bisagras de extensión', d: 'Se abren un poco más para no apretar.'}];
+const s = {m: 'negro', c: 'Amber', h: .82}, Q = new URLSearchParams(location.search);
+if (M.some(x => x[0] === Q.get('m'))) s.m = Q.get('m'); if (C.some(x => x[0] === Q.get('c'))) s.c = Q.get('c');   // el color que ya venía elegido
+$('mont').innerHTML = M.map(x => `<button data-v="${x[0]}" aria-label="${x[1]}" title="${x[1]}"><b style="background:${x[2]}"></b></button>`).join('');
+$('cris').innerHTML = C.map(x => `<button data-v="${x[0]}" aria-label="${x[1]}" title="${x[1]}"><b style="background:linear-gradient(${x[2]},${x[2]}80)"></b></button>`).join('');
+let e3 = null, sucio = true, corre = false;
+const pide = () => { sucio = true; if (!corre && e3 && !puestas) { corre = true; antes = performance.now(); requestAnimationFrame(cuadro); } };
+const pinta = () => {
+  const m = M.find(x => x[0] === s.m), c = C.find(x => x[0] === s.c), t = m[1] + ' con ' + c[1].toLowerCase();
+  $('cual').textContent = t;
+  for (const b of $('mont').children) b.setAttribute('aria-pressed', b.dataset.v === s.m); for (const b of $('cris').children) b.setAttribute('aria-pressed', b.dataset.v === s.c);
+  if (e3) { e3.montura(s.m); e3.cristal(c[2]); pide(); }
+};
+for (const [i, k] of [['mont', 'm'], ['cris', 'c']]) $(i).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { s[k] = b.dataset.v; pinta(); } });
+
+// ——— Vista ———
+const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, cv = $('c');
+let an = 1, al = 1, dpr = Math.min(devicePixelRatio || 1, 2), antes = 0, n = 0, lentos = 0, base = .6;
+const v = {giro: -.55, alto: .17, z: 1, m: [0, 0, 0], h: quieto ? s.h : 0, uv: 0, foco: .5}, ve = {g: 0, a: 0}; let vuelo = null, ini = quieto ? 0 : -1;
+let puestas = false;
+const MIN = 1, MAX = 6.5, ancha = () => an / al > 1.05;
+const estado = () => { const k = paso(1, 1.7, v.z); return {giro: v.giro, alto: v.alto, dist: base / v.z, mira: e3.vec(v.m), h: v.h, uv: v.uv, foco: v.foco, x: 0, y: mez(ancha() ? .03 : .07, 0, k), sx: 32 / an, sy: 1 - yAstro() / al}; };
+const caja = () => ({y: al * .19, a: al * .44}), yAstro = () => { const c = caja(); return c.y + 14 + (1 - v.h) * (c.a - 28); };
+const cuadro = ahora => {
+  if (puestas) { corre = false; return; }
+  const dt = lim(.001, .05, (ahora - antes) / 1000); antes = ahora; let mueve = sucio; sucio = false;
+  if (ini >= 0 && ini < 1) { ini = Math.min(1, ini + dt / 2.6); const t = 1 - Math.pow(1 - ini, 3); v.h = s.h * t; if (!vuelo && !dedos.size) v.giro = mez(-1.15, -.55, t); mueve = true; }
+  else if (Math.abs(v.h - s.h) > .0015) { v.h += (s.h - v.h) * (1 - Math.exp(-dt * 11)); mueve = true; } else if (v.h !== s.h) { v.h = s.h; mueve = true; }
+  const uv = paso(.14, .55, v.h); if (Math.abs(uv - v.uv) > .004) { v.uv += (uv - v.uv) * (1 - Math.exp(-dt * 2.4)); mueve = true; } else if (v.uv !== uv) { v.uv = uv; mueve = true; }
+  if (vuelo) { vuelo.t = Math.min(1, vuelo.t + dt / (quieto ? .01 : 1.15)); const t = paso(0, 1, vuelo.t), a = vuelo.a, b = vuelo.b; v.giro = mez(a.giro, b.giro, t); v.alto = mez(a.alto, b.alto, t); v.z = Math.exp(mez(Math.log(a.z), Math.log(b.z), t)); v.m = a.m.map((x, i) => mez(x, b.m[i], t)); if (vuelo.t >= 1) vuelo = null; mueve = true; }
+  if (!dedos.size && (ve.g || ve.a)) { mueveA(ve.g * dt, ve.a * dt); const f = Math.exp(-dt * 3.4); ve.g *= f; ve.a *= f; if (Math.hypot(ve.g, ve.a) < .012) ve.g = ve.a = 0; mueve = true; }
+  if (dedos.size) mueve = true;
+  if (mueve) {
+    if (dt > .036) { if (++lentos > 20 && dpr > 1.2) { dpr = Math.max(1.2, dpr * .8); lentos = 0; e3.talla(an, al, dpr); } } else lentos = Math.max(0, lentos - 1);
+    n = 0; e3.pinta(estado(), 0); quietud = 0;
+  } else { if (n === 0) { const q = e3.golpe(0, estado().y) || e3.golpe(.0, -.1); v.foco = q ? q.d : base / v.z; } n++; e3.pinta(estado(), n); quietud += dt; }
+  letras(dt); astro();
+  corre = mueve || n < e3.tomas || animan; if (corre) requestAnimationFrame(cuadro);
+};
+let quietud = 0;
+// ——— Probármelas: la cámara en vivo, todo en el aparato ———
+const VEN = new URL('./vendor/gafas/', import.meta.url).href, MOTOR = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm/vision_wasm_internal.wasm', CARA = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const vid = document.createElement('video'); vid.muted = vid.playsInline = true; vid.setAttribute('playsinline', '');
+let busca = null, prob = null, tex = null, listo = null, vuelta = 0, sinCara = 0, veces = 0, ultT = -1, abriendo = false;
+const di = t => { $('aviso').textContent = t || ''; $('aviso').hidden = !t; };
+const encaja = () => { const E = prob.est; if (!vid.videoWidth) return; E.W = vid.videoWidth; E.H = vid.videoHeight; E.e = Math.max(an / E.W, al / E.H); prob.limita(an, al, .5, .5); };
+const cam = camara(() => navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 1280}, height: {ideal: 720}, frameRate: {ideal: 30}}, audio: false}), () => document.hidden);
+const apaga = () => { cancelAnimationFrame(vuelta); cam.cierra(); vid.srcObject = null; };
+// Lo que baja una sola vez: el motor que encuentra la cara y la pieza que pone la gafa.
+const motor = () => listo || (listo = (async () => {
+  const {probador, buscador} = await import('./wearables-cara.js?v=2026-12-28'); if (!prob) prob = probador(e3);
+  busca = await buscador(async () => ({FaceLandmarker: (await import('./vendor/gafas/vision_bundle.js')).FaceLandmarker, wasm: {wasmLoaderPath: VEN + 'vision_wasm_internal.js', wasmBinaryPath: MOTOR}, modelo: CARA}), true);
+})().catch(x => { listo = null; throw x; }));
+const paso1 = () => {
+  if (!puestas || !cam.viva) return; vuelta = requestAnimationFrame(paso1); if (vid.readyState < 2 || vid.currentTime === ultT) return; ultT = vid.currentTime;
+  if (prob.est.W !== vid.videoWidth || prob.est.H !== vid.videoHeight) encaja();
+  const ahora = performance.now(), r = busca.detectForVideo(vid, ahora), hay = prob.pon(r, vid.videoWidth, vid.videoHeight, 1); if (veces++ % 20 === 0) prob.mideLuz(vid);
+  sinCara = hay ? 0 : sinCara + 1; if (sinCara === 25) di('Ponte de frente, a la altura de los ojos y con buena luz.'); else if (hay && veces > 1) di('');
+  const uv = paso(.14, .55, s.h) * .8; prob.est.uv += (uv - prob.est.uv) * .12; astro2(); tex.needsUpdate = true; e3.pintaCara(prob.est, 0);
+};
+const astro2 = () => { v.h += (s.h - v.h) * .3; v.uv = prob.est.uv; astro(); };
+const entra = async () => {
+  if (puestas || abriendo || !e3) return; abriendo = true; $('ponte').textContent = 'Cancelar'; $('ponte').classList.remove('brilla'); di('Preparando tus gafas');
+  try {
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) throw Object.assign(new Error('sin cámara'), {name: 'NotFoundError'});
+    await cam.abre(motor, async f => { vid.srcObject = f; await vid.play(); });
+    if (!tex) { tex = new e3.T.VideoTexture(vid); tex.generateMipmaps = false; tex.minFilter = tex.magFilter = e3.T.LinearFilter; }
+    ini = 1; vuelo = null; ve.g = ve.a = 0; puestas = true; for (const f of F) { f.v = false; f.k = 0; f.b.style.opacity = f.l.style.opacity = f.o.style.opacity = 0; f.b.style.pointerEvents = 'none'; f.b.tabIndex = -1; }
+    e3.uF.uFoto.value = tex; prob.activa(true); prob.est.talla = $('talla').value / 100; prob.est.uv = v.uv; dpr = Math.min(devicePixelRatio || 1, 1.75); e3.talla(an, al, dpr); encaja(); document.body.classList.add('puestas'); $('ponte').textContent = 'Quitármelas'; $('lejos').hidden = true; $('pie').classList.remove('off'); $('pista').textContent = 'Mueve la cabeza y cambia el color'; $('pista').style.opacity = 1; di(''); sinCara = veces = 0; ultT = -1; paso1();
+  } catch (x) { if (puestas) sale(); else { apaga(); $('ponte').textContent = 'Probármelas'; } if (x.name === 'TimeoutError') listo = null; if (x.name === 'AbortError') di(''); else { console.error(x); di(x.name === 'NotAllowedError' ? 'La cámara no tiene permiso. Dáselo en los ajustes del teléfono y toca otra vez «Probármelas».' : x.name === 'NotFoundError' ? 'Aquí no hay cámara. Ábrelo en tu teléfono.' : 'No abrió. Revisa el internet y toca otra vez «Probármelas».'); } }
+  abriendo = false;
+};
+const sale = () => { apaga(); if (!puestas) return; puestas = false; prob.activa(false); e3.g.visible = true; document.body.classList.remove('puestas'); $('ajuste').hidden = true; $('ponte').textContent = 'Probármelas'; $('pista').textContent = 'Gíralas con un dedo, acércate con dos'; di(''); Object.assign(v, {giro: -.55, alto: .17, z: 1, m: [0, 0, 0]}); dpr = Math.min(devicePixelRatio || 1, 2); e3.talla(an, al, dpr); corre = false; pide(); };
+const invita = () => { $('ponte').classList.add('brilla'); di('Toca «Probármelas» y se enciende la cámara.'); };
+$('ponte').onclick = () => puestas || abriendo ? sale() : entra();
+let volver = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { volver = puestas; sale(); } else if (volver) { volver = false; invita(); } }); addEventListener('pagehide', apaga);
+$('b-ajuste').onclick = () => { $('ajuste').hidden = !$('ajuste').hidden; $('b-ajuste').setAttribute('aria-expanded', !$('ajuste').hidden); };
+$('talla').oninput = () => { if (prob) prob.est.talla = $('talla').value / 100; };
+$('b-foto').onclick = async () => {
+  if (!puestas) return; tex.needsUpdate = true; for (let i = 0; i < 12; i++) e3.pintaCara(prob.est, i);
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = cv.width; c.height = cv.height; x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(cv, 0, 0);
+  const b = await new Promise(q => c.toBlob(q, 'image/jpeg', .92)), f = new File([b], 'gafas.jpg', {type: 'image/jpeg'});
+  try { if (navigator.canShare && navigator.canShare({files: [f]})) await navigator.share({files: [f]}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'gafas.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } } catch (e) { if (e.name !== 'AbortError') di('No se pudo guardar la foto.'); }
+};
+const mide = () => { an = cv.clientWidth; al = cv.clientHeight; if (!an || !al || !e3) return; const a = an / al, w = a > 1.05 ? .335 : .212; base = Math.max(w / (.4251 * a), .235 / .4251 * (a > 1.05 ? 1 : .6)); e3.talla(an, al, dpr); $('hilos').setAttribute('viewBox', `0 0 ${an} ${al}`); if (puestas) encaja(); pide(); };
+const mueveA = (g, a) => { v.giro += g; v.alto = lim(-1.5, 1.5, v.alto + a); };
+const uso = () => { $('pista').style.opacity = 0; };
+const zoom = (k, x, y) => { if (puestas) return;
+  const z = lim(MIN, MAX, v.z * k); if (z === v.z) return; vuelo = null; const r = v.z / z;
+  if (k > 1) { const q = agarre || (agarre = e3.golpe(x, y)); if (q) v.m = v.m.map((c, i) => c + (q.p.getComponent(i) - c) * (1 - r)); } else { agarre = null; const f = (z - MIN) / Math.max(.001, v.z - MIN); v.m = v.m.map(c => c * f); }
+  v.z = z; uso(); luego(); pide();
+};
+let agarre = null, reloj = 0; const luego = () => { clearTimeout(reloj); reloj = setTimeout(() => { agarre = null; }, 260); $('pie').classList.toggle('off', v.z > 1.35); $('lejos').hidden = v.z <= 1.35; };
+const vuela = b => { const g = Math.PI * 2; b.giro = v.giro + ((b.giro - v.giro + Math.PI) % g + g) % g - Math.PI; ve.g = ve.a = 0; ini = ini < 0 ? ini : 1; vuelo = {t: 0, a: {giro: v.giro, alto: v.alto, z: v.z, m: v.m}, b}; const f = b.z > 1.35; $('pie').classList.toggle('off', f); $('lejos').hidden = !f; pide(); };
+$('lejos').onclick = () => vuela({giro: -.55, alto: .17, z: 1, m: [0, 0, 0]});
+const dedos = new Map(); let toque = null, pinza = 0;
+const xy = e => { const c = cv.getBoundingClientRect(); return [(e.clientX - c.left) / an * 2 - 1, 1 - (e.clientY - c.top) / al * 2]; };
+cv.addEventListener('pointerdown', e => { if (!e3 || puestas) return; try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (ini >= 0) ini = 1; vuelo = null; ve.g = ve.a = 0; dedos.set(e.pointerId, {x: e.clientX, y: e.clientY, t: performance.now()}); if (dedos.size === 2) { const [a, b] = [...dedos.values()]; pinza = Math.hypot(a.x - b.x, a.y - b.y); agarre = null; } toque = dedos.size === 1 ? {x: e.clientX, y: e.clientY, t: performance.now()} : null; pide(); });
+cv.addEventListener('pointermove', e => {
+  const d = dedos.get(e.pointerId); if (!d) return; const t = performance.now(), dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (dedos.size === 1) { const k = 4.6 / Math.min(an, 820) / Math.pow(v.z, .62), q = Math.max(.008, (t - d.t) / 1000); mueveA(dx * k, dy * k * .85); ve.g = mez(ve.g, dx * k / q, .35); ve.a = mez(ve.a, dy * k * .85 / q, .35); if (Math.hypot(e.clientX - (toque ? toque.x : 1e4), e.clientY - (toque ? toque.y : 1e4)) > 8) { toque = null; uso(); } }
+  d.x = e.clientX; d.y = e.clientY; d.t = t;
+  if (dedos.size === 2) { const [a, b] = [...dedos.values()], q = Math.hypot(a.x - b.x, a.y - b.y); if (pinza) zoom(q / pinza, (a.x + b.x) / an - 1, 1 - (a.y + b.y) / al); pinza = q; ve.g = ve.a = 0; }
+});
+let ult = 0; const suelta = e => {
+  const d = dedos.get(e.pointerId); if (!d) return; dedos.delete(e.pointerId); if (dedos.size) { ve.g = ve.a = 0; return; }
+  if (performance.now() - d.t > 80 || quieto) ve.g = ve.a = 0; ve.g = lim(-8, 8, ve.g); ve.a = lim(-5, 5, ve.a);
+  if (toque && !puestas && e.type === 'pointerup') { const t = performance.now(); if (t - ult < 320) { ult = 0; const [x, y] = xy(e); if (v.z > 1.35) $('lejos').onclick(); else { const q = e3.golpe(x, y); if (q) vuela({giro: v.giro, alto: v.alto, z: 3, m: q.p.toArray()}); uso(); } } else ult = t; } pide();
+};
+cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta);
+cv.addEventListener('wheel', e => { e.preventDefault(); if (e3) { const [x, y] = xy(e); zoom(Math.exp(-lim(-60, 60, e.deltaY) * (e.ctrlKey ? .012 : .0042)), x, y); } }, {passive: false});
+for (const g of ['gesturestart', 'gesturechange']) addEventListener(g, e => e.preventDefault(), {passive: false});
+cv.addEventListener('keydown', e => { const k = {ArrowLeft: [-.16, 0], ArrowRight: [.16, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12]}[e.key]; if (k) { e.preventDefault(); mueveA(...k); uso(); pide(); } else if (e.key === '+' || e.key === '=') zoom(1.25, 0, 0); else if (e.key === '-') zoom(.8, 0, 0); });
+
+// ——— El sol ———
+const cielo = $('cielo'); let ap = 0;
+const nombre = h => h > .7 ? 'Mediodía' : h > .46 ? 'Por la tarde' : h > .24 ? 'Atardecer' : 'De noche, en casa';
+const diHora = () => { $('hora').textContent = nombre(s.h); $('hora').classList.add('on'); clearTimeout(ap); ap = setTimeout(() => $('hora').classList.remove('on'), 1500); cielo.setAttribute('aria-valuenow', Math.round(s.h * 100)); cielo.setAttribute('aria-valuetext', nombre(s.h)); };
+const baja = e => { const c = caja(), t = cv.getBoundingClientRect().top; s.h = lim(0, 1, 1 - (e.clientY - t - c.y - 14) / (c.a - 28)); if (ini >= 0) ini = 1; diHora(); pide(); };
+let sol = null; cielo.addEventListener('pointerdown', e => { sol = e.pointerId; try { cielo.setPointerCapture(sol); } catch (x) {} baja(e); }); cielo.addEventListener('pointermove', e => { if (sol === e.pointerId) baja(e); }); for (const k of ['pointerup', 'pointercancel']) cielo.addEventListener(k, () => { sol = null; });
+cielo.addEventListener('keydown', e => { const d = {ArrowUp: .06, ArrowRight: .06, ArrowDown: -.06, ArrowLeft: -.06}[e.key]; if (d) { e.preventDefault(); s.h = lim(0, 1, s.h + d); diHora(); pide(); } });
+const mezcla = (a, b, t) => 'rgb(' + a.map((x, i) => Math.round(mez(x, b[i], t))) + ')';
+const astro = () => { const y = yAstro() - caja().y, h = v.h, a = $('astro'); a.style.top = $('hora').style.top = y + 'px'; a.style.setProperty('--as', h > .3 ? mezcla([255, 176, 104], [255, 249, 236], paso(.3, .75, h)) : mezcla([205, 219, 240], [255, 176, 104], paso(.1, .3, h))); a.style.setProperty('--br', mez(.28, 1, paso(.12, .5, h))); };
+
+// ——— Letras ———
+let animan = false; const S = 'http://www.w3.org/2000/svg';
+for (const f of F) { f.l = document.createElementNS(S, 'line'); f.o = document.createElementNS(S, 'circle'); f.o.setAttribute('r', 2.4); $('hilos').append(f.l, f.o); f.b = document.createElement('button'); f.b.innerHTML = `<b>${f.t}</b><span>${f.d}</span>`; $('letras').append(f.b); f.k = 0; f.v = false; f.b.tabIndex = -1;
+  f.b.onclick = () => { const [x, y, z] = f.n, q = Math.hypot(x, z); vuela({giro: q > .3 ? -Math.atan2(x, z) + (x > 0 ? .32 : -.32) * (Math.abs(x) < .3 ? 1 : .4) : v.giro, alto: lim(-1.1, 1.1, Math.atan2(y, q) * .75 + .1), z: 3.4, m: f.p}); uso(); }; }
+const letras = dt => {
+  const cab = ancha() ? 3 : 2, ini1 = ini >= 0 && ini < .85, cerca = paso(1.25, 2, v.z);
+  for (const f of F) { f.q = e3.proyecta(f.p, f.n); f.x = (f.q.x + 1) / 2 * an; f.y = (1 - f.q.y) / 2 * al; f.pt = f.q.c - Math.hypot(f.q.x, f.q.y) * mez(.10, .75, cerca) + (f.v ? .12 : 0); }
+  if (n === 1 || (n === 0 && (quietud === 0 && Math.random() < .12))) for (const f of F) if (f.q.c > .2) f.tapa = e3.tapado(f.p);
+  const buenas = F.filter(f => !ini1 && !puestas && !f.tapa && f.q.c > (f.v ? .30 : .42) && Math.abs(f.q.x) < .97 && f.y > 70 && f.y < al - (v.z > 1.35 ? 90 : 150)).sort((a, b) => b.pt - a.pt), si = [], ocupa = [];
+  for (const f of buenas) { if (si.length >= cab) break; const w = f.b.offsetWidth || 150, h = f.b.offsetHeight || 40, der = f.lado === undefined || !f.v ? f.x > an / 2 : f.lado; let hecho = null;
+    for (const sg of f.y < al * .5 ? [-1, 1] : [1, -1]) for (const sep of [58, 92, 130]) { if (hecho) break; const x = lim(sg && an < 600 ? 14 : 80, an - w - 14, der ? f.x + 16 - (an < 600 ? w * .7 : 0) : f.x - 16 - w * (an < 600 ? .3 : 1)), y = f.y + sg * sep - (sg < 0 ? h : 0); if (y < 84 || y + h > al - (v.z > 1.35 ? 88 : 150)) continue; if (x < 66 && y + h > al * .19 && y < al * .63 && an >= 600) continue; if (ocupa.some(p => x < p.x + p.w + 10 && x + w + 10 > p.x && y < p.y + p.h + 10 && y + h + 10 > p.y)) continue; hecho = {x, y, w, h, sg}; }
+    if (!hecho) continue; ocupa.push(hecho); f.lado = der; f.r = hecho; si.push(f); }
+  animan = false;
+  for (const f of F) { const on = si.includes(f); f.v = on; const m = on ? 1 : 0; f.k = quieto ? m : Math.abs(m - f.k) < .02 ? m : f.k + (m - f.k) * (1 - Math.exp(-dt * (on ? 4.5 : 9))); if (f.k !== m) animan = true;
+    if (f.r && f.k > 0) { if (f.px === undefined || f.k < .08) { f.px = f.r.x; f.py = f.r.y; } else { const q = 1 - Math.exp(-dt * 12); f.px += (f.r.x - f.px) * q; f.py += (f.r.y - f.py) * q; if (Math.abs(f.r.x - f.px) + Math.abs(f.r.y - f.py) > .4) animan = true; }
+      f.b.style.transform = `translate(${f.px.toFixed(1)}px,${f.py.toFixed(1)}px)`; const yy = f.r.sg < 0 ? f.py + f.r.h + 2 : f.py - 2, xx = lim(f.px + 2, f.px + f.r.w - 2, f.x); f.l.setAttribute('x1', f.x); f.l.setAttribute('y1', f.y); f.l.setAttribute('x2', mez(f.x, xx, f.k)); f.l.setAttribute('y2', mez(f.y, yy, f.k)); f.o.setAttribute('cx', f.x); f.o.setAttribute('cy', f.y); }
+    f.b.style.opacity = f.k; f.l.style.opacity = f.k * .75; f.o.style.opacity = f.k; f.b.style.pointerEvents = on ? 'auto' : 'none'; f.b.tabIndex = on ? 0 : -1; }
+};
+pinta(); diHora();
+try {
+  const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-28');
+  e3 = await crear(cv, p => { $('carga').textContent = 'Preparando el estudio ' + Math.round(p * 100) + ' %'; }); e3.tomas = matchMedia('(pointer:coarse)').matches ? 40 : TOMAS; e3.vec = m => new e3.T.Vector3(...m);
+  pinta(); mide(); new ResizeObserver(mide).observe(cv); if (ini < 0) ini = 0; pide(); cv.classList.add('on'); $('carga').style.opacity = 0; cv.addEventListener('webglcontextrestored', pide); if (location.hash === '#probar') { invita(); motor().catch(() => {}); }   // un enlace nunca enciende la cámara: la enciende tu toque
+} catch (x) { console.error(x); $('carga').textContent = 'La vista 3D no abrió. Revisa el internet y vuelve a entrar.'; $('pista').style.opacity = 0; }

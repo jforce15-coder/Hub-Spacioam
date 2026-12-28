@@ -895,6 +895,9 @@ jobs:
       - name: Conectar, el Hub no busca a nadie ni abre páginas, a un buscador solo va el nombre y nada de la otra persona se guarda (dobles)
         # Juan, 28-dic-2026: «una forma sencilla para conectar con personas nuevas» y «Nada que viole la privacidad de nadie». Decisión 233.
         run: node .github/conectar.js .
+
+      - name: "Wearables: la cámara no manda ni guarda nada (Decisión 236)"
+        run: node .github/wearables.js .
       - name: Estudio de motion, un guion se vuelve video con la voz de Alma, sus topes de gasto y una sola puerta del arte (dobles)
         # Juan, 18-dic-2026: «Deberíamos de armar esto para cuando tengamos que armar videos, o para cuando tengamos que
         # desarrollar motions o graphics». Decisión 119.

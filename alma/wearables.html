@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Sin sesión y con las salidas cerradas: aquí corre la cámara y la página no necesita saber quién eres (Decisión 236). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-tdFhrIRZYAVaw/ItHhi49Wn3+sQaVjYl/qLC/fOZxPI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; worker-src blob:; connect-src 'self' blob: https://static.xx.fbcdn.net/rsrc.php/yN/r/ https://storage.googleapis.com/mediapipe-models/ https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm/; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f6b81">
+<title>Wearables · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Ajustes › Wearables › Pruébate unas gafas (Juan, 28-dic-2026: «Tenemos que crear una sección de wearables en Alma y los lentes son
+     parte importante de ello» · «Preferiría que fuera con cámara en vivo, sin necesidad de subir foto o video»). La gafa en 3D se gira en
+     todas las direcciones, el sol de la izquierda cambia la hora y «Probármelas» la pone en la cara con la cámara. #probar deja todo listo
+     y la cámara se enciende con tu toque; ?m= y ?c= traen el color. La cara se busca en el aparato (MediaPipe): ni la imagen ni las medidas salen de él ni se guardan, y
+     nadie se reconoce. La lógica: js/wearables.js, js/wearables-escena.js, js/wearables-cara.js y
+     js/wearables-camara.js. Decisión 236 (docs/decisiones/236-wearables.md) -->
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#3c4a55;color:#fff;font:16px/1.5 Montserrat,system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+h1,h2,h3{font-family:Valky,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}canvas:focus-visible{outline-offset:-4px}
+#vista{position:fixed;inset:0;overflow:hidden;background:linear-gradient(#4f6b81,#6f8089 50%,#867d73)}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity .9s}#c.on{opacity:1}#c:active{cursor:grabbing}
+header{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:190px;display:flex;gap:12px;align-items:flex-start;text-shadow:0 1px 14px #0005}
+header div{pointer-events:none;padding-top:4px}[hidden]{display:none!important}
+.sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.redondo{width:44px;height:44px;border-radius:50%;background:#0003;border:1px solid #ffffff59;display:grid;place-items:center;color:#fff;text-decoration:none}
+h1{font-size:clamp(27px,4vw,44px)}header p{margin:2px 0 0;font-size:14px;opacity:.92}
+.pill{position:absolute;min-height:44px;padding:0 20px;border-radius:22px;font-weight:600;font-size:15px}
+#lejos{left:50%;transform:translateX(-50%);bottom:34px}.claro{border:1px solid #ffffff8c;background:#0003}#ponte{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:#E9826A;color:#2a1a15}#ponte.brilla{animation:brilla 1.6s ease-in-out infinite}@keyframes brilla{50%{box-shadow:0 0 0 9px #e9826a47}}
+.puestas #c{transform:scaleX(-1);cursor:default}.puestas #ponte{background:#0006;color:#fff;border:1px solid #ffffff8c}.puestas .redondo{background:#0006}.puestas #vista{background:#1c1f22}
+#cam{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + 158px);display:none;flex-direction:column;gap:10px}.puestas #cam{display:flex}
+#ajuste{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 146px);width:min(230px,54vw);padding:10px 18px 12px;border-radius:22px;background:#000a;font-size:14px}#ajuste input{width:100%;accent-color:#E9826A;height:32px;margin:0}#ajuste span{display:flex;justify-content:space-between}#ajuste i{font-style:normal}
+#velo{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;background:linear-gradient(#0009,#0000 22%,#0000 62%,#000b)}.puestas #velo{opacity:1}
+#aviso{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(340px,82vw);margin:0;padding:12px 20px;border-radius:22px;background:#000a;text-align:center;pointer-events:none}#lejos[hidden]{display:none}
+#cielo{position:absolute;left:0;top:19%;height:44%;width:64px;touch-action:none;cursor:ns-resize}
+#cielo i{position:absolute;left:31px;top:0;bottom:0;width:1px;background:linear-gradient(#ffffff00,#ffffff70 12%,#ffffff70 88%,#ffffff00)}
+#astro{position:absolute;left:32px;width:0;height:0}
+#astro::before,#astro::after{content:'';position:absolute;transform:translate(-50%,-50%);border-radius:50%}
+#astro::before{width:20px;height:20px;background:var(--as,#fffaf0);box-shadow:0 0 14px 5px var(--as,#fffaf0)}
+#astro::after{width:130px;height:130px;background:radial-gradient(circle,#fff9 0,#fff3 16%,#fff0 60%),linear-gradient(90deg,#fff0,#ffffff6b,#fff0) 50% 50%/100% 1px no-repeat,linear-gradient(#fff0,#ffffff45,#fff0) 50% 50%/1px 100% no-repeat;opacity:var(--br,1)}
+#hora{position:absolute;left:62px;transform:translateY(-50%);white-space:nowrap;font-size:14px;font-weight:500;text-shadow:0 1px 8px #0007;opacity:0;transition:opacity .5s;pointer-events:none}#hora.on{opacity:1}
+#hilos{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#hilos line{stroke:#fff;stroke-width:1;opacity:0}#hilos circle{fill:#fff;opacity:0}
+#letras button{position:absolute;left:0;top:0;max-width:176px;text-align:left;font-size:13px;line-height:1.35;opacity:0;pointer-events:none;text-shadow:0 1px 9px #000a,0 0 2px #0006;padding:4px 0}
+#letras button.d{text-align:right}#letras b{display:block;font-weight:600;font-size:14px}#letras span{display:block;opacity:.94}
+#pie{position:absolute;left:0;right:0;bottom:0;padding:0 16px max(20px,env(safe-area-inset-bottom));transition:opacity .45s;pointer-events:none}#pie.off{opacity:0}#pie.off *{pointer-events:none!important}
+#pista{text-align:center;font-size:14px;margin:0 0 10px;transition:opacity .5s;text-shadow:0 1px 10px #0006}
+.fila{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 44px}
+.op{display:flex;gap:6px}.op button{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;pointer-events:auto}
+.op b{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 1.5px #ffffffb3;transition:transform .2s}.op [aria-pressed=true] b{transform:scale(1.08);box-shadow:0 0 0 3px #0006,0 0 0 5px #fff}
+#carga{position:absolute;left:0;right:0;top:48%;text-align:center;margin:0;padding:0 30px;pointer-events:none;transition:opacity .5s}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"../js/vendor/gafas/three.module.min.js"}}</script>
+</head>
+<body>
+<main id="vista"><canvas id="c" tabindex="0" role="img" aria-label="Gafas Meta Fury en 3D. Gíralas arrastrando o con las flechas. Acércate con dos dedos, la rueda o las teclas más y menos."></canvas>
+<div id="velo" aria-hidden="true"></div><svg id="hilos" aria-hidden="true"></svg><div id="letras"></div>
+<header><a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a><div><h1>Meta Fury</h1><p id="cual"></p></div></header>
+<button id="ponte" class="pill">Probármelas</button>
+<div id="cam"><button id="b-foto" class="redondo" aria-label="Hacer una foto"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg></button>
+<button id="b-ajuste" class="redondo" aria-label="Ajustar el tamaño" aria-expanded="false" aria-controls="ajuste"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h7v4.5a3.5 3.5 0 0 1-7 0zM14 8h7v4.5a3.5 3.5 0 0 1-7 0zM10 9.5q2-1.2 4 0M5 20h14M7 18l-2 2 2 2M17 18l2 2-2 2"/></svg></button></div>
+<div id="ajuste" hidden><label for="talla">Tamaño en tu cara</label><input id="talla" type="range" min="90" max="112" value="100"><span aria-hidden="true"><i>Menos</i><i>Más</i></span></div>
+<div id="cielo" role="slider" tabindex="0" aria-label="Hora del día" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i><b id="astro"></b><span id="hora"></span></div>
+<button id="lejos" class="pill claro" hidden>Verlas completas</button>
+<p id="aviso" role="status" hidden></p>
+<div id="pie"><p id="pista">Gíralas con un dedo, acércate con dos</p><div class="fila"><div class="op" id="mont" role="group" aria-label="Color de la montura"></div><div class="op" id="cris" role="group" aria-label="Color del cristal"></div></div></div>
+<p id="carga">Preparando el estudio</p></main>
+<script type="module" src="../js/wearables.js?v=2026-12-28"></script>
+</body>
+</html>

@@ -138,6 +138,9 @@
        VIRTUAL.muesca, un poco arriba del borde de abajo de toda muesca, a 30–33 pt): se ve UNA sola forma negra que crece de
        la muesca, nunca dos (Decisión 061) */
     if (v.tipo === "iphone" && h > w && num(o.arriba) >= 40) v.muesca = true;
+    /* el iPhone chico de pie (sin isla ni muesca, con la barra de estado de iOS): al lado de la isla Los 4 quedaban sobre Notas
+       y Ajustes; van en la barra de arriba, como en los demás iPhone de pie. Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md) */
+    else if (v.tipo === "iphone" && h > w && num(o.arriba) >= 18) v.conBarra = true;
     /* Decisión 087 (Juan, 17-dic-2026): plegada, la isla vive EN la barra de estado y mide su alto exacto (arriba), pegada
        arriba; en el iPhone con muesca sale de la muesca misma (una sola forma negra). Sin barra de estado (acostado, en
        ventana), del alto de la de Apple (BARRA_ESTADO). Nunca se monta debajo. */
@@ -175,7 +178,7 @@
   R.CAPA = { los4: 2147483640 };
   /* ── LA BARRA DE ESTADO DEL iPhone ES LA DE iOS (Decisión 211, docs/decisiones/211-la-barra-real-del-iphone.md; Juan,
      25-dic-2026: «el indicador de batería y de señal debe ir en la misma ubicación que está nativamente en el iPhone», y
-     eligió «Barra real del iPhone»). En el iPhone de pie (con Dynamic Island o con muesca) la hora, la señal, el Wi-Fi y la
+     eligió «Barra real del iPhone»). En el iPhone de pie (con Dynamic Island, con muesca o el chico) la hora, la señal, el Wi-Fi y la
      pila son los de iOS, en su lugar de siempre, y nada de la isla en reposo pasa por ahí:
      · Los 4 no van al lado de la isla: su fila baja a la barra de arriba de la página, centrada debajo de la isla, con la
        misma medida (SEMAFORO) y el mismo toque (fila da debajo: true). FILA_DEBAJO.centro es de la zona segura al centro de
@@ -184,7 +187,7 @@
      · La hora solo se esconde mientras el texto de un aviso llega a ella (horaVisible).
      barraDeIos(ap) es la ÚNICA cuenta de «aquí manda la barra de iOS». El iPad, el iPhone acostado y la computadora, igual.
      Decisión 211 (docs/decisiones/211-la-barra-real-del-iphone.md) */
-  R.barraDeIos = function (ap) { return !!ap && ap.tipo === "iphone" && (!ap.virtual || !!ap.muesca); };
+  R.barraDeIos = function (ap) { return !!ap && ap.tipo === "iphone" && (!ap.virtual || !!ap.muesca || !!ap.conBarra); };
   R.FILA_DEBAJO = { centro: 26 };
   R.fila = function (ap) {
     if (!ap || !ap.isla) return null;
@@ -212,6 +215,58 @@
     var dx = fo.x + fo.w - (ap.isla.x + ap.isla.w); if (dx <= 0.5) return f;
     var g = R.fila(Object.assign({}, ap, { isla: Object.assign({}, ap.isla, { w: ap.isla.w + dx }) }));
     return g ? { forma: f.forma, puntos: g.puntos, cara: g.cara, paso: g.paso, toque: g.toque } : f;
+  };
+  /* ── EL LUGAR DE CADA COSA EN LA BARRA DE ARRIBA (Decisión 231, docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md; Juan,
+     28-dic-2026: «Los 4… quedan superpuestos encima de la hora que tenemos ahí arriba en la barra» y «quitemos la hora de
+     esta barra superior… solo dejemos la fecha… y después dejemos esa barra a los 4 fantásticos»). Dónde va la fecha y dónde
+     van Los 4 sale de la MISMA cuenta: hueco() es lo que ocupan Los 4 (sus esferas, su número y lo que se toca de ellos) y
+     arriba() reparte lo demás a los lados de ese hueco. Así no se pueden encimar: lo que no cabe a un lado no se pinta
+     encima, se queda para cuando la barra se abre.
+     · relojNativo(o): ¿el aparato ya enseña su reloj? En la app de iPhone y iPad, sí (la barra de estado de iOS), menos en el
+       iPhone acostado, donde iOS la esconde: ahí nuestra hora se queda. En el navegador, igual que siempre.
+     · hueco(ap, fila): { x0, x1 } en px de la página. El lugar del número se guarda siempre: la fecha no brinca al llegar uno.
+     · arriba(o): { sitios: { pieza: { x, renglon, w } | null }, renglones }. o: { izq, der (la barra, entre los botones),
+       piezas: [{ k, w }] (lo que mide cada una, en px), hueco (null: Los 4 no están o la isla está tapada, y lo que queda se
+       centra: sin un espacio vacío en medio), corta (el teléfono de pie: cerrada, solo la fecha), abierta, colgada (Los 4 van
+       dentro de la barra) }. La primera pieza que hay (la cocción, si está; si no, la fecha) siempre sale. */
+  R.relojNativo = function (o) {
+    o = o || {}; if (!o.app && !o.desdeInicio) return false;
+    var p = o.pantalla && num(o.pantalla.ancho) > 0 ? o.pantalla : o;
+    return !(Math.min(num(p.ancho), num(p.alto)) < 500 && num(o.ancho) > num(o.alto));
+  };
+  R.hueco = function (ap, fila) {
+    if (!ap || !fila) return null;
+    var n = R.numeroEn(ap, fila), t = fila.toque;
+    return { x0: t.x, x1: Math.max(t.x + t.w, n ? n.toque.x + n.toque.w : 0) };
+  };
+  R.ARRIBA = { orden: ["cocina", "valencia", "fecha", "guate", "clima"], extra: ["guate", "clima"], aire: 8 };
+  R.arriba = function (o) {
+    o = o || {}; var A = R.ARRIBA, izq = num(o.izq), der = num(o.der), H = o.hueco, sitios = {}, hay = [];
+    A.orden.forEach(function (k) { (o.piezas || []).forEach(function (p) { if (p.k === k && num(p.w) > 0) { hay.push({ k: k, w: num(p.w) }); sitios[k] = null; } }); });
+    if (!hay.length || der <= izq) return { sitios: sitios, renglones: 1 };
+    var arriba = o.corta ? hay.filter(function (p) { return A.extra.indexOf(p.k) < 0; }) : hay, a = izq, z = der, fin;
+    /* Los 4 al lado de la isla (no dentro de la barra) y una barra tan angosta que ni la primera pieza cabe a su lado: van
+       en renglones distintos de la pantalla, así que se centra como siempre */
+    if (H && !o.colgada && hay[0].w > H.x0 - izq) H = null;
+    function pon(p, x, w) { sitios[p.k] = { x: x, renglon: 0, w: w }; }
+    function centrar(l, renglon, medio) {   // las que caben, en orden, centradas y sin salirse
+      var van = [], suma = 0;
+      l.forEach(function (p) { var s = suma + (van.length ? A.aire : 0) + p.w; if (!van.length || s <= der - izq) { van.push(p); suma = s; } });
+      suma = Math.min(suma, der - izq); var x = Math.max(izq, Math.min(der - suma, medio - suma / 2));
+      van.forEach(function (p) { sitios[p.k] = { x: x, renglon: renglon, w: Math.min(p.w, der - izq) }; x += p.w + A.aire; });
+    }
+    if (!H) centrar(arriba, 0, (izq + der) / 2);
+    else {
+      fin = Math.min(der, H.x0);
+      arriba.forEach(function (p, i) {
+        var der1 = p.k === "clima" && z - p.w >= Math.max(izq, H.x1);          // el clima, a la derecha, junto a los botones
+        if (der1) { pon(p, z - p.w, p.w); z -= p.w + A.aire; return; }
+        if (a + p.w <= fin || !i) { pon(p, a, Math.min(p.w, fin - a)); a += p.w + A.aire; return; }   // la primera siempre sale: si no cabe entera, se acorta
+        if (z - p.w >= Math.max(izq, H.x1)) { pon(p, z - p.w, p.w); z -= p.w + A.aire; }
+      });
+    }
+    if (o.abierta) { var faltan = hay.filter(function (p) { return !sitios[p.k]; }); if (faltan.length) { centrar(faltan, 1, H ? (H.x0 + H.x1) / 2 : (izq + der) / 2); return { sitios: sitios, renglones: 2 }; } }
+    return { sitios: sitios, renglones: 1 };
   };
   /* Lo que la fila ocupa debajo de la zona segura: nada más que la isla (banda). */
   R.bandaFila = function (ap) { return R.fila(ap) ? R.banda(ap) : 0; };
@@ -378,7 +433,7 @@
     if (!fila || x + N.d / 2 > ap.ancho - R.MARGEN / 2) {
       y = I.y + I.h / 2;
       x = ap.tipo === "iphone" && !ap.virtual ? I.x + I.w + 1 + N.d / 2 : I.x + I.w / 2; x0 = x - N.toque / 2;
-    }
+    } else if (fila.debajo) x0 = fila.puntos[3].x + fila.cara / 4;   // en la barra de arriba, los 44 pt empiezan en su orilla: si no, tapaban el botón de Notas (Decisión 231)
     return { x: x, y: y, d: N.d, toque: { x: x0, y: Math.max(0, y - N.toque / 2), w: Math.min(N.toque, ap.ancho - x0), h: N.toque } };
   };
   /* ¿El texto entero cabe sin taparle nada a nadie? En la isla de verdad o en la muesca, nunca (ahí van la hora y la señal). */
@@ -449,6 +504,8 @@
      aparecían Los 4, encima del texto. Eso no puede pasar: o aparecen Los 4 o aparece el texto, no los dos al mismo
      tiempo»). Lo que se ve en la isla lo decide SOLO queSeVe (js/alma-isla.js lo pone en data-ve y el CSS esconde lo otro
      al instante, sin el escalón de Los 4):
+       · «barra»: Los 4 van dentro de la Barra de arriba (iPhone de pie) y ahí está saliendo un texto (el saludo o un aviso,
+         Decisión 144): ceden el centro mientras dura, como la fecha. Decisión 231.
        · «nada»: una pantalla de la app tapa el inicio (una hoja, Sesiones de Los 4, Progreso): la isla de la página no se
          queda borrosa debajo del vidrio ni detrás de la hora de iOS (AlmaIsla.tapada; Juan, 18-dic-2026: «la isla se puso
          borrosa… Los 4 pasaron como a un layer atrás… quedaban atrás de la hora»).
@@ -456,10 +513,10 @@
        · «los4»: sin aviso, Los 4 en su fila (o adentro de la isla grande, Decisión 062) y ningún texto. También con Alma
          escuchando (Decisión 059: la roca y el pulso, sin texto): eso no es texto y Los 4 no se apagan por ella (presidencia
          del Consejo, 18-dic-2026: Los 4 solo se apagan con el texto de un aviso).
-     o: { linea (hay un aviso en la isla), escucha (ese aviso es Alma escuchando), tapada }.
+     o: { linea (hay un aviso en la isla), escucha (ese aviso es Alma escuchando), tapada, barra (hay un texto en su lugar de la barra) }.
      Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md) */
-  R.VE = ["texto", "los4", "nada"];
-  R.queSeVe = function (o) { o = o || {}; return o.tapada ? "nada" : o.linea && !o.escucha ? "texto" : "los4"; };
+  R.VE = ["texto", "los4", "nada", "barra"];
+  R.queSeVe = function (o) { o = o || {}; return o.tapada ? "nada" : o.linea && !o.escucha ? "texto" : o.barra ? "barra" : "los4"; };
   /* La hora de iOS, en UNA sola cuenta (antes se mandaba en cinco lugares y al volver a la página nadie la repetía: la
      hora quedaba encima de Los 4). Se esconde solo en el iPhone (isla de verdad o colgada de la muesca), y solo cuando algo
      de la isla llega a ella: la línea de un aviso que la alcanza (escondeHora) o la isla grande (Decisión 062). La fila de

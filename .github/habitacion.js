@@ -37,4 +37,8 @@ ok(/data-ahorro/.test(H) && /prefers-reduced-motion/.test(H) && /webglcontextlos
 ok(/"data-sa-de-alma"/.test(H) && !/"role", "dialog"/.test(H) && /\[data-sa-de-alma\]/.test(NAV), '4 · editar no aparta a Alma');
 ok(/"data-sa-luz", "no"/.test(H) && /marca === "no"/.test(NAV), '4 · el lienzo no cuenta para la tinta');
 ok(/js\/alma-habitacion\.js\?v=/.test(INI) && /id="b-habitacion"/.test(INI), '4 · el inicio la carga y Ajustes la abre');
+/* 5. En bajo consumo la Habitación se queda, quieta y con menos puntos (Juan, 28-dic-2026: con 13 % de batería no la veía); el techo nunca corta a Alma */
+const APAGA = (/function apagada\(\) \{[^\n]*/.exec(H) || [''])[0], AHORRA = (/function ahorra\(\) \{[^\n]*/.exec(H) || [''])[0];
+ok(APAGA && !/data-ahorro|data-vidrio/.test(APAGA) && /data-ahorro/.test(AHORRA) && /ya = calma\.matches \|\| \(ahorra\(\)/.test(H), '5 · con poca batería la Habitación no se apaga: va quieta, de un solo cuadro');
+ok((H.match(/techo: -?\.\d+/g) || []).length === 3 && /Math\.min\(H \* y\.m\.techo, c\.y - s \* \.62\)/.test(H), '5 · el techo queda siempre arriba de Alma');
 process.exit(mal);

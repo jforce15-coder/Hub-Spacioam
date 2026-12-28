@@ -16,11 +16,12 @@
   var paso = function (a, b, x) { x = lim(0, 1, (x - a) / (b - a)); return x * x * (3 - 2 * x); };
   var calma = w.matchMedia ? w.matchMedia("(prefers-reduced-motion:reduce)") : { matches: false };
   /* ar: qué tan redonda es cada arista · ao: qué tan marcados los rincones · fondo: a qué distancia queda la pared de atrás ·
-     lado y piso: dónde cae en la pantalla su orilla (fracción de media pantalla a lo ancho; fracción del alto) */
+     lado y piso: dónde cae en la pantalla su orilla (fracción de media pantalla a lo ancho; fracción del alto) ·
+     techo: lo mismo arriba, y nunca por debajo de Alma */
   var MODOS = [
-    { id: "flotando", nombre: "Flotando", ar: 2.6, ao: 0, fondo: 2.6, lado: 1.7, piso: .72, linea: 0 },
-    { id: "cubo", nombre: "Cubo", ar: .03, ao: 1, fondo: 1.7, lado: .84, piso: .70, linea: 1 },
-    { id: "mezcla", nombre: "Mezcla", ar: .2, ao: .9, fondo: 1.9, lado: .86, piso: .70, linea: .42 }
+    { id: "flotando", nombre: "Flotando", ar: 2.6, ao: 0, fondo: 2.6, lado: 1.7, piso: .72, techo: -.5, linea: 0 },
+    { id: "cubo", nombre: "Cubo", ar: .03, ao: 1, fondo: 1.5, lado: .765, piso: .70, techo: .15, linea: 1 },
+    { id: "mezcla", nombre: "Mezcla", ar: .13, ao: .95, fondo: 1.6, lado: .775, piso: .70, techo: .145, linea: .6 }
   ];
   var COLORES = [
     { nombre: "El cielo de la hora", ve: "linear-gradient(#819ABE,#B8B5B9 50%,#C5A391)", c: null },
@@ -55,20 +56,23 @@
     "vec3 lo=vec3(-S.x,-S.y,-S.z),hi=vec3(S.x,L.w,9.);vec3 t3=max((lo-o)/d,(hi-o)/d);float t=min(t3.x,min(t3.y,t3.z));vec3 p=o+d*t;" +
     "vec3 a=p-lo,b=hi-p,g=exp(-a/A)-exp(-b/A),n=normalize(g+vec3(0.,0.,1e-4));" +
     "vec3 e=min(a,b);float ma=max(e.x,max(e.y,e.z)),mi=min(e.x,min(e.y,e.z)),me=e.x+e.y+e.z-ma-mi;" +
-    "float rin=1.-O*(.34*exp(-me*2.2)+.26*exp(-me*13.));" +
+    "float rin=1.-O*(.44*exp(-me*2.6)+.30*exp(-me*14.));" +
     /* el sol, la sombra de Alma (más suave cuanto más lejos) y lo que ella tapa */
     "float bb=-dot(p,L.xyz),dd=length(p+L.xyz*bb),pw=.07+max(bb,0.)*.17;float som=bb>0.?smoothstep(.5-pw,.5+pw*1.2,dd):1.;som=mix(1.,som,H);" +
     "float di=max(dot(n,L.xyz),0.),q=length(p),oc=1.-.55*H*max(dot(n,-p/q),0.)*.42/(q*q);" +
     "float luz=mix(1.,(.50+1.0*di*mix(.02,1.,som))/.92,E*.82);luz*=mix(mix(.80,1.,E),1.,.35)*rin*oc;" +
     "float m=pow(clamp(luz,.02,1.),.4545);vec3 su=vec3(1.,.90,.76)*max(luz-1.,0.)*.34;" +
     /* de noche la luz sale de Alma; la línea de cada arista */
-    "su+=vec3(1.,.80,.66)*N*H*(.02+max(dot(n,-p/q),0.))*.46/(.5+q*q)*rin*smoothstep(.04,.36,y);" +
-    "su+=vec3(1.,.97,.93)*I*exp(-me*46.)*mix(.10,.26,E);" +
+    "su+=vec3(1.,.78,.62)*N*H*(.05+max(dot(n,-p/q),0.))*.44/(1.+.5*q*q)*rin*mix(.45,1.,smoothstep(.04,.36,y));" +
+    "su+=vec3(1.,.97,.93)*I*exp(-me*46.)*mix(.13,.26,E);" +
     "vec3 ti=T*mix(1.08,.80,y)*mix(.30,1.,E);vec3 c=clamp(su+ti*K*m,0.,1.);float al=clamp(max(1.-m*(1.-K)+(r1(px)-.5)*.006,max(c.r,max(c.g,c.b))),0.,1.);gl_FragColor=vec4(c*F,al*F);}";   // la luz nunca pasa de su alfa: así suma igual en todo navegador
 
   var cv = null, gl = null, U = {}, sol = null, vivo = false, raf = 0, antes = 0, mal = false;
   var y = { x: 0, y: 0, s: 1, m: null, k: 0, t: [189, 180, 170], z: 1, h: 0, f: 0 }, a = { x: 0, y: 0 };   // y: lo que se ve; a: a dónde va el dedo
-  function apagada() { return h.getAttribute("data-ahorro") === "1" || h.getAttribute("data-vidrio") === "basico"; }
+  /* Solo se apaga donde no se puede ver bien (el Kindle, o ?vidrio=basico para probarlo). En bajo consumo o con poca batería se queda:
+     va quieta, de un solo cuadro y con menos puntos (Juan, 28-dic-2026: tenía 13 % y no la veía). */
+  function apagada() { return /Kindle|Silk\/|KFAPWI|KFTRWI|KFSUWI/.test((w.navigator && w.navigator.userAgent) || "") || /[?&]vidrio=basico/.test((w.location && w.location.search) || ""); }
+  function ahorra() { return h.getAttribute("data-ahorro") === "1" || h.getAttribute("data-vidrio") === "basico"; }
   function crea() {
     if (cv || mal || !d.body) return !!gl;
     cv = d.createElement("canvas"); cv.id = "alma-habitacion"; cv.className = "alma-fondo-luz"; cv.setAttribute("aria-hidden", "true"); cv.setAttribute("data-sa-luz", "no");
@@ -95,19 +99,19 @@
   function cuadro(ms) {
     var dt = lim(.001, .05, (ms - antes) / 1000), c = casa(), W = w.innerWidth, H = w.innerHeight, falta = 0; antes = ms;
     if (!c) return true;
-    var va = function (k, meta, v) { var q = meta - y[k]; if (Math.abs(q) < 5e-4) { y[k] = meta; return; } y[k] = calma.matches ? meta : y[k] + q * (1 - Math.exp(-dt * v)); falta++; };
+    var ya = calma.matches || (ahorra() && !dedos.size), va = function (k, meta, v) { var q = meta - y[k]; if (Math.abs(q) < 5e-4) { y[k] = meta; return; } y[k] = ya ? meta : y[k] + q * (1 - Math.exp(-dt * v)); falta++; };
     var mo = MODOS[G.modo], q = w.SANav.piedra && w.SANav.piedra(), cerca = q && Math.hypot(q.x - c.x, q.y - c.y) < c.s * .3 && q.s > c.s * .6;
     va("x", a.x, dedos.size ? 16 : 4); va("y", a.y, dedos.size ? 16 : 4); va("s", ahora(), 9); va("z", G.zoom, 10); va("h", cerca ? 1 : 0, 6); va("f", apagada() ? 0 : 1, 2.2);
     va("k", COLORES[G.color].c ? .74 : 0, 5);
-    if (!y.m) y.m = { ar: mo.ar, ao: mo.ao, fondo: mo.fondo, lado: mo.lado, piso: mo.piso, linea: mo.linea };
-    Object.keys(y.m).forEach(function (k) { var e = mo[k] - y.m[k]; if (Math.abs(e) < 1e-3) y.m[k] = mo[k]; else { y.m[k] = calma.matches ? mo[k] : y.m[k] + e * (1 - Math.exp(-dt * 6)); falta++; } });
+    if (!y.m) y.m = { ar: mo.ar, ao: mo.ao, fondo: mo.fondo, lado: mo.lado, piso: mo.piso, techo: mo.techo, linea: mo.linea };
+    Object.keys(y.m).forEach(function (k) { var e = mo[k] - y.m[k]; if (Math.abs(e) < 1e-3) y.m[k] = mo[k]; else { y.m[k] = ya ? mo[k] : y.m[k] + e * (1 - Math.exp(-dt * 6)); falta++; } });
     if (COLORES[G.color].c) y.t = y.t.map(function (v, i) { var e = COLORES[G.color].c[i] - v; if (Math.abs(e) < .4) return COLORES[G.color].c[i]; falta++; return v + e * (1 - Math.exp(-dt * 7)); });
-    var e = Math.min(w.devicePixelRatio || 1, W * H > 7e5 ? 1 : 1.5), an = Math.round(W * e), al = Math.round(H * e);
+    var e = Math.min(w.devicePixelRatio || 1, ahorra() || W * H > 7e5 ? 1 : 1.5), an = Math.round(W * e), al = Math.round(H * e);
     if (cv.width !== an || cv.height !== al) { cv.width = an; cv.height = al; gl.viewport(0, 0, an, al); }
     /* la habitación se arma con Alma en su lugar del inicio, y su orilla cae siempre en el mismo sitio de la pantalla */
     var s = c.s, per = (Z + y.m.fondo) / Z * (.62 + .38 * y.z), el = .30 + .72 * paso(.12, 1, y.s), az = .62 * lim(.62, 1.25, W / H + .2), dia = paso(.10, .36, y.s);
     gl.uniform2f(U.R, an, al); gl.uniform2f(U.C, c.x * e, al - c.y * e); gl.uniform1f(U.D, s * e);
-    gl.uniform4f(U.L, -Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el), (c.y - H * -.02) / s * per);
+    gl.uniform4f(U.L, -Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el), (c.y - Math.min(H * y.m.techo, c.y - s * .62)) / s * per);
     gl.uniform3f(U.S, W / 2 * y.m.lado / s * per, (H * y.m.piso - c.y) / s * per, y.m.fondo);
     gl.uniform2f(U.M, lim(-tope(), tope(), y.x), y.y); gl.uniform1f(U.E, dia); gl.uniform1f(U.N, 1 - paso(.06, .30, y.s));
     gl.uniform1f(U.A, y.m.ar); gl.uniform1f(U.O, y.m.ao); gl.uniform1f(U.I, y.m.linea); gl.uniform1f(U.K, y.k); gl.uniform1f(U.F, y.f); gl.uniform1f(U.H, y.h);
@@ -121,7 +125,7 @@
   function mira() {   // lo que puede cambiar solo: el tamaño, el lugar de Alma, la hora, el ahorro
     if (!vivo || d.hidden || raf) return;
     var c = casa(), q = w.SANav && w.SANav.piedra && w.SANav.piedra();
-    var x = [w.innerWidth, w.innerHeight, c && [c.x | 0, c.y | 0, c.s | 0], q && [q.x / 4 | 0, q.y / 4 | 0, q.s / 4 | 0], Math.round(ahora() * 250), apagada()].join();
+    var x = [w.innerWidth, w.innerHeight, c && [c.x | 0, c.y | 0, c.s | 0], q && [q.x / 4 | 0, q.y / 4 | 0, q.s / 4 | 0], Math.round(ahora() * 250), apagada(), ahorra()].join();
     if (x !== huella) { huella = x; pide(); }
   }
 

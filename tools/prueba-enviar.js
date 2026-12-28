@@ -9,6 +9,15 @@
    montos o fotos de verdad. Un prototipo que los necesite va con el robot. */
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const REPO = 'jforce15-coder/Hub-Spacioam';
+/* Una llave o un dato personal, con los mismos patrones del Hub (leídos de su archivo). Dice qué es, nunca el valor. */
+function personal(t) {
+  const hub = f => fs.readFileSync(path.join(__dirname, '../apps-script', f), 'utf8');
+  t = String(t).replace(/data:(?:image\/(?:png|jpe?g|webp)|font\/woff2);base64,[A-Za-z0-9+/=]+/g, ' ');
+  const re = /\nvar CLAUDIO_ACC_LLAVE_RE_ = (\/.*\/);/.exec(hub('claudioacciones.js')), fn = /\nfunction regPersonal_\([\s\S]*?\n\}/.exec(hub('registro.js'));
+  if (!re || !fn) throw new Error('no encontré los patrones del Hub (CLAUDIO_ACC_LLAVE_RE_, regPersonal_)');
+  if (new Function('t', 'return ' + re[1] + '.test(t)')(t.replace(/https:\/\/\S+/g, ' '))) return 'algo que parece una llave';
+  return new Function('t', fn[0] + '\nreturn regPersonal_(t);')(t);
+}
 /* Lo mismo que exige el robot, dicho antes de subir nada. Devuelve la lista de lo que falta. */
 function revisar(html, j, nombre) {
   const mal = [], t = String((j && j.titulo) || '').trim(), g = (j && j.proyecto && j.proyecto.guion) || {}, grupos = [].concat(g.opciones || []);
@@ -18,6 +27,7 @@ function revisar(html, j, nombre) {
   if (!/\sdata-una-pantalla\b/.test(html) || !/<meta[^>]+name=["']viewport["']/i.test(html)) mal.push('el banco es una sola pantalla: data-una-pantalla y la etiqueta viewport');
   if (Buffer.byteLength(html) > 1000000) mal.push('banco.html pesa más de 1 MB');
   if (/(?:src|href)=["']https?:|url\(["']?https?:|@import/i.test(html.replace(/<!--[\s\S]*?-->/g, ''))) mal.push('el banco trae algo de fuera (src, href o url con https): va todo adentro');
+  const p = personal(html) || personal(JSON.stringify(j || {})); if (p) mal.push('trae ' + p + ' y la rama es pública: quítalo');
   if (!grupos.length) mal.push('falta guion.opciones: a Pruebas de Juan van las de elegir');
   if (!Array.isArray(g.pasos) || g.pasos.length < 2 || g.pasos.length > 6 || g.pasos.some(p => !p.haces || !p.deberia)) mal.push('guion.pasos lleva de 2 a 6 pasos con «haces» y «deberia»');
   const hay = {}, re = /<button\b[^>]*>\s*(?:<[^>]+>\s*)*(?:([A-Z0-9]{1,2})\s*[·.:)–—-]\s|([A-F])\s*<\/button>)/g; let m;

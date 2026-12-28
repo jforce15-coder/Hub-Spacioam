@@ -290,7 +290,7 @@ function vozPostCall_(body) {
   if (!vozMarcar_(convEL)) return { ok: true, duplicado: true };
   try { vozAlColgarDesdeApi_(convEL); } catch (x) { console.error('vozAlColgarDesdeApi_: ' + x); }   // los envíos que esperaban al colgar: con la transcripción leída de ElevenLabs (envioalcolgar.js)
   /* Alerta si la secretaria falla más del 30 % en una hora (vozreintento.js, #2316): sin textos de nadie. */
-  try { vozSecVentanaSumar_(d, rllModo_({ conversation_initiation_source: s_(md.conversation_initiation_source || d.conversation_initiation_source || (sinConf ? '' : pc.external_number ? 'sip_trunk' : '')) }, dv)); } catch (x) { console.error('vozSecVentanaSumar_: ' + x); }
+  try { vozSecVentanaSumar_(d, rllModo_({ conversation_initiation_source: s_(md.conversation_initiation_source || d.conversation_initiation_source || (sinConf ? '' : pc.external_number ? 'sip_trunk' : '')) }, dv), (Number(md.start_time_unix_secs || 0) + Number(md.call_duration_secs || 0)) * 1000 || Date.now()); } catch (x) { console.error('vozSecVentanaSumar_: ' + x); }
   var t0 = Number(md.start_time_unix_secs || 0) * 1000 || Date.now(), dur = Number(md.call_duration_secs || 0);
   var rel = null; try { rel = tel ? waReserva_(tel) : null; } catch (x) {}
   /* Consumo de la llamada: queda en IA_USO (el panel de uso del Hub) con minutos, créditos de ElevenLabs y cuánto fue silencio al final. */

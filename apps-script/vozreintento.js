@@ -71,7 +71,9 @@ function vozSecretariaConReintento_(b) {
 /* Un trozo técnico del error, sin números largos (teléfonos, códigos) ni correos. */
 function vozSecErrorTrozo_(v) {
   var s = typeof v === 'string' ? v : (function () { try { return JSON.stringify(v); } catch (e) { return ''; } })();
-  return String(s || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]').replace(/\d[\d\s-]{5,}\d/g, '[n]').replace(/\s+/g, ' ').trim().slice(0, 90);
+  var t = String(s || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]').replace(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,}\b/g, '[código]')
+    .replace(/\d[\d\s-]{2,}\d/g, '[n]').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return (typeof rllErrorTipo_ === 'function' ? rllErrorTipo_(s) + ': ' : '') + t;   // el tipo primero; el trozo, sin números de 4 o más ni códigos
 }
 /* ¿Este uso de secretaria fue un error? Lo que ElevenLabs marcó con error, o el «interno» del Hub. */
 function vozSecUsoError_(tr) {
@@ -81,6 +83,7 @@ function vozSecUsoError_(tr) {
 /* Al colgar: los usos de secretaria de la llamada entran a la ventana; si toca, avisa. Devuelve la ventana (para el check). */
 function vozSecVentanaSumar_(d, modo, ahora) {
   ahora = ahora || Date.now();
+  if (Date.now() - ahora >= VOZ_SEC_VENTANA_MS_) return null;   // una llamada que llega tarde (vozRecoger_) ya no es de esta hora
   var usos = [];
   ((d && d.transcript) || []).forEach(function (t) { (t.tool_results || []).forEach(function (r) {
     if (String(r.tool_name || '') === 'secretaria') usos.push({ t: ahora, e: vozSecUsoError_(r) ? 1 : 0, m: modo || '', x: vozSecUsoError_(r) ? vozSecErrorTrozo_(r.result_value) : '' });
@@ -89,7 +92,7 @@ function vozSecVentanaSumar_(d, modo, ahora) {
   var p = PropertiesService.getScriptProperties();
   var l = conCandado_(function () {   // candado corto, sin internet adentro (candado.js)
     var v = []; try { v = JSON.parse(p.getProperty('VOZ_SEC_VENTANA') || '[]') || []; } catch (e) {}
-    v = v.concat(usos).filter(function (u) { return u && ahora - Number(u.t) < VOZ_SEC_VENTANA_MS_; }).slice(-60);
+    v = v.concat(usos).filter(function (u) { return u && ahora - Number(u.t) < VOZ_SEC_VENTANA_MS_; }).slice(-30);   // tope: cabe en una propiedad (~9 KB)
     p.setProperty('VOZ_SEC_VENTANA', JSON.stringify(v));
     return v;
   }, { espera: 3000, ocupado: null });

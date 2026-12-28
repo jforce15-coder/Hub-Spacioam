@@ -29,7 +29,7 @@ function caja() {
   return { X: ctx, cache, mem, R: c => vm.runInContext(c, ctx) };
 }
 const intentos = cache => { try { return JSON.parse(cache.voz_traza || '[]').filter(x => x.h === 'secretaria_intento'); } catch (e) { return []; } };
-const B = { caller_id: '50211110000', pedido: 'ruta de hoy', conv_id: 'conv_x' };
+const B = { caller_id: '50255550101', pedido: 'ruta de hoy', conv_id: 'conv_x' };
 
 /* 1 · reintento */
 { const { X, R, cache } = caja(); let n = 0;
@@ -83,18 +83,20 @@ ok(/function vozFamilia_\(tel, q, b\) \{\n\s*VOZ_SEC_ESCRIBIO_ = true;/.test(src
 const tr = (err, val) => ({ role: 'agent', tool_results: [{ tool_name: 'secretaria', is_error: !!err, result_value: val || '{"ok":true}' }] });
 { const { X, mem } = caja(); const avisos = [];
   X.adminsOp_ = () => [{ email: 'j@x', principal: true }]; X.pendAvisar_ = (a, t, o) => { avisos.push({ t, o }); return true; };
-  const t0 = Date.now();
+  const t0 = Date.now() - 5000;
   X.vozSecVentanaSumar_({ transcript: [tr(0), tr(0), tr(0)] }, 'conferencia', t0);
-  X.vozSecVentanaSumar_({ transcript: [tr(1, 'Request failed with status code 504 para 50211110000 de juan@correo.com')] }, 'conferencia', t0 + 1000);
+  X.vozSecVentanaSumar_({ transcript: [tr(1, 'Request failed with status code 504 para 50255550101 de ana@prueba.test')] }, 'conferencia', t0 + 1000);
   ok(avisos.length === 0, '3 · 1 error de 4 (25 %) no avisa');
   X.vozSecVentanaSumar_({ transcript: [tr(1, 'timeout'), { role: 'agent', tool_results: [{ tool_name: 'end_call', is_error: true }] }] }, 'llamada_app', t0 + 2000);
   ok(avisos.length === 1 && /2 de 5 veces/.test(avisos[0].t) && /40 %/.test(avisos[0].t), '3 · 2 de 5 (40 %) avisa a Juan con la tasa (otras herramientas no cuentan)');
   ok(/conferencia \(1\)/.test(avisos[0].t) && /llamada_app \(1\)/.test(avisos[0].t) && /504/.test(avisos[0].t) && /timeout/.test(avisos[0].t), '3 · el aviso dice el modo y los últimos errores');
-  ok(!/50211110000|juan@correo/.test(avisos[0].t), '3 · el aviso no lleva números largos ni correos');
+  ok(!/50255550101|ana@prueba/.test(avisos[0].t), '3 · el aviso no lleva números largos ni correos');
   ok(avisos[0].o.tipo === 'atencion', '3 · va al Centro de mando como atención (con notificación)');
   X.vozSecVentanaSumar_({ transcript: [tr(1, 'timeout')] }, 'conferencia', t0 + 3000);
   ok(avisos.length === 1, '3 · un aviso cada 6 horas, no uno por llamada');
   X.vozSecVentanaSumar_({ transcript: [tr(0)] }, 'conferencia', t0 + 2 * 3600000);
+  ok(X.vozSecVentanaSumar_({ transcript: [tr(1)] }, 'conferencia', Date.now() - 2 * 3600000) === null, '3 · una llamada que llega horas tarde no entra a la ventana de ahora');
+  ok(/^http_5xx: /.test(X.vozSecErrorTrozo_('status 504 código 4821 reserva HMABC12345')) && !/4821|HMABC12345/.test(X.vozSecErrorTrozo_('status 504 código 4821 reserva HMABC12345')), '3 · el trozo lleva el tipo y tapa números de 4 o más y códigos de reserva');
   ok(JSON.parse(mem.VOZ_SEC_VENTANA).length === 1, '3 · la ventana es de 1 hora: lo viejo sale');
   ok(X.vozSecUsoError_({ tool_name: 'secretaria', is_error: false, result_value: '{"ok":false,"error":"interno"}' }) && !X.vozSecUsoError_({ is_error: false, result_value: '{"ok":false,"error":"Falta el pedido."}' }), '3 · cuenta como error lo que marcó ElevenLabs o el «interno» del Hub; un «no» de negocio no');
   ok(X.vozSecVentanaSumar_({ transcript: [] }, 'conferencia', t0) === null, '3 · una llamada sin secretaria no toca la ventana');

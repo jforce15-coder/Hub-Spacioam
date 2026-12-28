@@ -35,6 +35,8 @@
   function todo() {
     var D = S.T.d; S.h.innerHTML = ""; S.p.vaciar();
     if (D.hayMas) S.h.appendChild(boton("Ver lo de antes", mas));
+    /* el tema llegó sin mensajes: el texto del aviso que se tocó se queda a la vista */
+    if (!D.mensajes.length && S.o.previo) pinta({ id: "previo", de: S.o.tema.quien || "alma", texto: S.o.previo, ts: Date.now() });
     var or = D.original && D.original.id; D.mensajes.forEach(function (m) {
       var n = pinta(m); if (n && or && m.id === or) { var c = el("p", "cv-pidio", "Tú lo pediste · " + fecha(m.ts)); S.h.insertBefore(c, n); }
     });
@@ -131,7 +133,7 @@
         if (!S.on || k !== S.n) return; S.p.pensando(false);
         if (!r || !r.ok) { if (r && r.no) { var f = o.siNoEsta; cierra(); if (f) f(); return; } falla((r && r.error) || "No pude abrir este tema."); return; }
         if (r.tema) { V.cabeza({ quien: nombre(r.tema.quien || t.quien), titulo: r.tema.titulo || t.titulo || "" }); c.classList.toggle("sin-caja", r.tema.escribir === "" && !S.T.item); }
-        todo(); if (!S.T.d.mensajes.length) S.p.nota("Aquí todavía no hay nada escrito."); V.bajar(true);
+        todo(); if (!S.T.d.mensajes.length && !o.previo) S.p.nota("Aquí todavía no hay nada escrito."); V.bajar(true);
       }, function () { if (S.on && k === S.n) { S.p.pensando(false); falla("No pude abrir este tema. Revisa tu conexión."); } });
     });
     return true;

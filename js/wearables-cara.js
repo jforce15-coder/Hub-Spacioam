@@ -46,7 +46,10 @@ export function probador(e3) {
   const PARES = {ancho: [234, 454], largo: [10, 152], frente: [54, 284], quijada: [172, 397]};
 
   return {est, aire,
-    activa(si) { e3.cara(si); for (const m of [cara, craneo, sombra]) m.visible = si && est.hay; est.medida = 0; est.rostro = null; muestras.length = 0; if (!si) { est.hay = false; esc0 = 0; } },
+    activa(si) { e3.cara(si); for (const m of [cara, craneo, sombra]) m.visible = si && est.hay; est.medida = 0; est.rostro = null; muestras.length = 0; if (!si) this.olvida(); },
+    // Al quitárselas no queda nada de la cara en la página: ni cuadros, ni malla, ni medidas, ni la luz.
+    olvida() { est.hay = false; esc0 = 0; for (const c of [cx, ojo, cuarto]) c.clearRect(0, 0, 200, 200); aire.needsUpdate = true; pos.fill(0); pt.fill(0); geo.attributes.position.needsUpdate = gt.attributes.position.needsUpdate = true; if (geo.attributes.normal) { geo.attributes.normal.array.fill(0); geo.attributes.normal.needsUpdate = true; }
+      est.iris = est.k = est.meta = undefined; est.cuarto = 0; est.luz = 1; est.dura = .35; est.sol.set(-.16, .78, .70).normalize(); est.tinte.setRGB(1, .97, .92); est.oscuro = est.lejos = est.frente = false; est.pose.identity(); cabeza.identity(); inv.identity(); craneo.matrix.identity(); P0.set(0, 0, 0); Q0.identity(); solN.set(0, 0, 0); tinN.setRGB(1, 1, 1); },
     // res: lo que devuelve MediaPipe · W, H: tamaño de la imagen · suave: 0 foto, 1 video
     pon(res, W, H, suave) {
       est.W = W; est.H = H; const L = res.faceLandmarks && res.faceLandmarks[0], M = res.facialTransformationMatrixes && res.facialTransformationMatrixes[0];
@@ -93,7 +96,7 @@ export function probador(e3) {
       const m = {largo: rel('largo'), frente: rel('frente'), quijada: rel('quijada')}; return est.rostro = {forma: forma(m), mm: Math.round(med('mm')), m};
     },
     // Dónde quedan en la pantalla el contorno y las pupilas (0 a 1, sin espejo), para dibujar que ya te encontró.
-    trazo(res, an, al) { const L = res.faceLandmarks[0], a = p => [(p.x - est.cx) * est.W * est.e + an / 2, (p.y - est.cy) * est.H * est.e + al / 2]; return {contorno: CONTORNO.map(i => a(L[i])), ojos: L.length > 473 ? [a(L[468]), a(L[473])] : [], r: Math.hypot((L[469].x - L[471].x) * est.W, (L[469].y - L[471].y) * est.H) * est.e / 2}; },
+    trazo(res, an, al) { const L = res.faceLandmarks[0], a = p => [(p.x - est.cx) * est.W * est.e + an / 2, (p.y - est.cy) * est.H * est.e + al / 2]; return {contorno: CONTORNO.map(i => a(L[i])), ojos: L.length > 473 ? [a(L[468]), a(L[473])] : [], r: L.length < 474 ? 0 : Math.hypot((L[469].x - L[471].x) * est.W, (L[469].y - L[471].y) * est.H) * est.e / 2}; },
     // La cámara te sigue: acerca y centra tu cara, sin perseguir cada movimiento.
     sigue(res, an, al) { const {e, cx: x, cy: y} = est; if (est.hay) { this.encuadra(res, an, al, .45, .56); est.e = Math.min(est.e, Math.max(an / est.W, al / est.H) * 1.9); } else { est.e = Math.max(an / est.W, al / est.H); est.cx = est.cy = .5; }
       const m = est.meta || (est.meta = {e, x, y}); if (Math.abs(est.e / m.e - 1) > .07 || Math.hypot((est.cx - m.x) * est.W, (est.cy - m.y) * est.H) * est.e > an * .05) m.va = true; if (m.va) { m.e = est.e; m.x = est.cx; m.y = est.cy; if (Math.abs(e / m.e - 1) < .01 && Math.hypot(x - m.x, y - m.y) < .006) m.va = false; }

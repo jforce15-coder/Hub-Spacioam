@@ -34,6 +34,7 @@ ok((COD.match(/toBlob|toDataURL|convertToBlob/g) || []).length === 1 && /navigat
 ok(!/\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|WebTransport|RTC[A-Z]|EventSource|postMessage|window\.open|location\s*(\.href\s*)?=[^=]|location\.(assign|replace)|\.submit\(|\beval\b|new Function/.test(COD), 'la página no manda nada: quita la petición, el mensaje o la navegación.');
 ok((COD.match(/\bentra\b/g) || []).length === 2 && /onclick = \(\) => puestas \|\| abriendo \? sale\(\) : entra\(\);/.test(COD) && !/\$\('ponte'\)\.(click|dispatchEvent)|ponte'\)\.onclick\(/.test(COD), 'la cámara la enciende solo el toque en «Probármelas»: ni un enlace (#probar) ni el regreso a la página.');
 ok(/const apaga = \(\) => \{[^\n]*cam\.cierra\(\)/.test(COD) && /const sale = \(\) => \{ apaga\(\);/.test(COD) && /if \(document\.hidden\) \{[^}]*sale\(\);/.test(COD) && /addEventListener\('pagehide', apaga\)/.test(COD), 'quitárselas, esconder o cerrar la página apaga la cámara.');
+ok(/if \(!si\) this\.olvida\(\);/.test(COD) && /olvida\(\) \{[^\n]*clearRect[^\n]*pos\.fill\(0\); pt\.fill\(0\)/.test(COD) && /const sale = [^\n]*removeAttribute\(k\)[^\n]*tex\.dispose\(\)/.test(COD), 'al quitárselas se borra todo lo de la cara: cuadros, malla, medidas y contorno (olvida() y sale()).');
 for (const m of COD.matchAll(/import\(?\s*(?:\{[^}]*\}\s*from\s*)?['"]([^'"]+)['"]/g)) ok(/^\.\/|^three$/.test(m[1]), 'librería de fuera: ' + m[1] + '. Va en js/vendor/gafas con su huella.');
 
 // 3 · Librerías

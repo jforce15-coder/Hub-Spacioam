@@ -30,6 +30,10 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
   action»): una función por escena y una llamada de ejemplo; cualquier toque lo para.
 - **Arriba manda el menú del inicio**: velo negro que se desvanece y la píldora de vidrio con lo principal en la cápsula clara. «Cómpralas» sale
   solo entrando desde Ajustes, que es del principal, y abre la tienda de Meta: Alma no compra nada.
+- **Lo que más se toca, donde llega el pulgar** (Juan, 28-dic-2026: «tomara en cuenta los mapas de calor de móvil»): en el teléfono y el iPad,
+  «Pruébatelas» va abajo a la izquierda, los colores salen de la esquina derecha en un abanico y el sol sigue a la izquierda. Arriba queda
+  solo lo que se lee y la casita. El tamaño se cambia con dos dedos sobre la cara (o con su botón).
+- **Al quitárselas se borra todo lo de la cara**: cuadros, malla, medidas, contorno y luz (`olvida()` y `sale()`; lo exige la revisión).
 - **La cámara lleva turno**: si se cierra o se esconde la página en cualquier espera, lo que llegue tarde se suelta.
 - **El modelo de la gafa se lee del servidor de Meta**, como en su tienda. No se copia al repositorio: no es nuestro y pesa 1,5 MB.
 

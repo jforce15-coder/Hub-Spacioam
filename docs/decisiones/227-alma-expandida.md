@@ -18,6 +18,13 @@ subir fotos y documentos. «Después de cierto porcentaje de recorrido ya se tom
 - **Dos dedos nunca cuelgan** (`dosDedos`): al bajar el segundo se suelta el toque, mantener, deslizar y la esfera, hasta que se levantan los dos.
 - **Un solo halo:** llena, el halo de la roca queda fuera de la pantalla y el borde usa su mismo degradado. Sigue la frase, no cada sílaba.
 - **Siempre hay salida:** Volver a la vista, juntar los dedos, Escape o el fin de la llamada. Un toque suelto no cuelga: enseña Terminar.
+- **En la llamada se queda llena** (Juan, 28-dic-2026: «debe permanecer en esa pantalla completa, a menos que el usuario haga zoom out o pida
+  mostrar más información»). Solo la sacan la persona (Volver, dos dedos, Escape, Terminar), que pida ver más o el fin de la llamada. Lo decide una
+  sola función, `R.sale` (en la app, `AlmaExpandidaReglas.sale`), y todo cierre pasa por ella con su motivo.
+  - **Lo que llega solo** (una tarjeta, el chat que abre Alma con mostrar_en_chat, «¡Llegaste!» del transporte) sale en el Cuadrito con **Ver** al
+    lado de Volver. El Hub no dice si una tarjeta fue pedida: se sabe por lo que dijo la persona (`pideVer`: «muéstrame», «enséñame», «ver más»).
+  - **Un corte no es el fin:** si no colgó la persona, se esperan 3 s; si la llamada vuelve, Alma sigue llena.
+  - En una llamada, la que abrió sola el Modo calle tampoco se cierra; al terminar la llamada vuelven sus reglas.
 - **El Cuadrito** dice un dato a la vez; el giro le gana a la traducción y esta al mensaje. En Modo calle un mensaje solo dice de quién es.
 - **Sola en Modo calle** solo con el interruptor de Ajustes (apagado de fábrica), a pie o en bici y con Alma a la vista. En carro nunca, y si se
   cierra no vuelve en ese recorrido.

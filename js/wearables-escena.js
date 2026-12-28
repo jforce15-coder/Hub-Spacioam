@@ -5,7 +5,7 @@ import {GLTFLoader} from './vendor/gafas/loaders/GLTFLoader.js';
 import {DRACOLoader} from './vendor/gafas/loaders/DRACOLoader.js';
 
 // El modelo es de Meta y se lee de su servidor, como en su tienda: aquí no se guarda copia (pesa 1,5 MB y no es nuestro).
-const MODELO = 'https://static.xx.fbcdn.net/rsrc.php/yN/r/EMO7dYRBLZ0.glb', DRACO = new URL('./vendor/gafas/draco/', import.meta.url).href;
+const MODELO = 'https://static.xx.fbcdn.net/rsrc.php/yN/r/EMO7dYRBLZ0.glb', DRACO = new URL('./vendor/gafas/lector/', import.meta.url).href;
 
 const RUIDO = `
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}

@@ -207,7 +207,8 @@ ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_
   ok(/pubSoloWeb_\(/.test(cuerpo(SOLO, 'pubSoloRevisar_')) && !/pubWebRevisar_\(/.test(cuerpo(SOLO, 'pubSoloRevisar_')) && /cupoDondeHoy_\('pubWebRevisar_'\)/.test(cuerpo(SOLO, 'pubSoloWeb_')), '5 · pubSoloRevisar_ sube las web apps solo por pubSoloWeb_, que pregunta a cupoDondeHoy_');
   /* Los filtros de lo servido: los de Python son los del Hub. */
   const RUTAS = ['alma/inicio.html', 'js/sa-nav.js', 'apps-script/x.js', 'docs/y.html', '.well-known/apple-app-site-association', '.clasp.json', '.claude/a.json',
-    'README.md', 'img/a.PNG', 'fuentes/a.woff2', 'node_modules/x.js', 'kits/a.json', 'tools/b.js', 'a.jsx', 'b.mp3', 'assets/alma/sonidos/alma-clave.wav', 'assets/alma/sonidos/musica-espera-1.m4a', 'c.pdf', 'app.build.v', 'specs/x.html', 'trabajos/a.js', 'js/vendor/gafas/draco/draco_decoder.wasm'];
+    'README.md', 'img/a.PNG', 'fuentes/a.woff2', 'node_modules/x.js', 'kits/a.json', 'tools/b.js', 'a.jsx', 'b.mp3', 'assets/alma/sonidos/alma-clave.wav', 'assets/alma/sonidos/musica-espera-1.m4a', 'c.pdf', 'app.build.v', 'specs/x.html', 'trabajos/a.js',
+    'js/vendor/a.wasm'];
   const tipos = c.R('PUBLICAR_KV_TIPOS_');
   const py = spawnSync('python3', ['-I', path.join(__dirname, 'cupo_kv.py'), 'probar'], { input: RUTAS.join('\n'), env: Object.assign({}, process.env, { KV_TIPOS: JSON.stringify(tipos) }), encoding: 'utf8' });
   const filas = (py.stdout || '').trim().split('\n').map(l => l.split('\t'));
@@ -216,12 +217,16 @@ ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_
   /* Lo que una página o un js/ nombra de assets/ tiene que publicarse (Hub #1856: los sonidos .wav, .mp3 y .m4a no estaban entre los tipos
      servidos y en hub.spacioam.com daban 404). Un tipo nuevo en assets/ va a publicarKvServido_, cupo_kv.py y PUBLICAR_KV_TIPOS_. */
   const enAssets = [], verAssets = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const f = path.join(d, e.name); if (e.isDirectory()) verAssets(f); else if (!e.name.startsWith('.')) enAssets.push(path.relative(path.join(__dirname, '..'), f).split(path.sep).join('/')); });
-  /* También js/vendor/: el motor .wasm de Wearables no estaba entre los tipos servidos y daba 404 (Hub #2331). */
-  ['assets', 'js/vendor'].forEach(d => { if (fs.existsSync(path.join(__dirname, '..', d))) verAssets(path.join(__dirname, '..', d)); });   // sus licencias y LEEME (.md, .txt) no se sirven
+  if (fs.existsSync(path.join(__dirname, '..', 'assets'))) verAssets(path.join(__dirname, '..', 'assets'));
   const paginas = require('child_process').execSync('git ls-files "*.html" "js/*.js"', { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).split('\n').filter(Boolean)
     .map(f => { try { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); } catch (e) { return ''; } }).join('\n');
-  const sinPublicar = enAssets.filter(f => /\.[a-z0-9]+$/i.test(f) && !/^js\/vendor\/.*\.(md|txt)$/i.test(f) && paginas.includes(f.split('/').pop())).filter(f => !c.R('publicarKvServido_(' + JSON.stringify(f) + ')') || !c.R('publicarKvTipo_(' + JSON.stringify(f) + ')'));
-  ok(!sinPublicar.length, '5 · todo lo de assets/ y js/vendor/ se publica en hub.spacioam.com con su tipo' + (sinPublicar.length ? ': falta ' + sinPublicar.slice(0, 5).join(', ') + ' (agrega su extensión en publicarKvServido_, EXT_HUB de cupo_kv.py y PUBLICAR_KV_TIPOS_)' : ''));
+  const sinPublicar = enAssets.filter(f => /\.[a-z0-9]+$/i.test(f) && paginas.includes(f.split('/').pop())).filter(f => !c.R('publicarKvServido_(' + JSON.stringify(f) + ')') || !c.R('publicarKvTipo_(' + JSON.stringify(f) + ')'));
+  ok(!sinPublicar.length, '5 · todo lo de assets/ se publica en hub.spacioam.com con su tipo' + (sinPublicar.length ? ': falta ' + sinPublicar.slice(0, 5).join(', ') + ' (agrega su extensión en publicarKvServido_, EXT_HUB de cupo_kv.py y PUBLICAR_KV_TIPOS_)' : ''));
+  /* Lo mismo para js/vendor/ (Hub #2331: el motor .wasm de Wearables daba 404). Sus licencias y LEEME (.md, .txt) no se sirven. */
+  const enVendor = [], verVendor = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const f = path.join(d, e.name); if (e.isDirectory()) verVendor(f); else if (!e.name.startsWith('.') && !/\.(md|txt)$/i.test(e.name)) enVendor.push(path.relative(path.join(__dirname, '..'), f).split(path.sep).join('/')); });
+  if (fs.existsSync(path.join(__dirname, '..', 'js', 'vendor'))) verVendor(path.join(__dirname, '..', 'js', 'vendor'));
+  const vendorSin = enVendor.filter(f => /\.[a-z0-9]+$/i.test(f) && paginas.includes(f.split('/').pop())).filter(f => !c.R('publicarKvServido_(' + JSON.stringify(f) + ')') || !c.R('publicarKvTipo_(' + JSON.stringify(f) + ')'));
+  ok(!vendorSin.length, '5 · todo lo de js/vendor/ que nombra una página se publica en hub.spacioam.com con su tipo' + (vendorSin.length ? ': falta ' + vendorSin.slice(0, 5).join(', ') + ' (agrega su extensión en publicarKvServido_, EXT_HUB de cupo_kv.py y PUBLICAR_KV_TIPOS_)' : ''));
   const W = fs.readFileSync(path.join(__dirname, 'workflows', 'publicar-web.yml'), 'utf8'), P = fs.readFileSync(path.join(__dirname, 'workflows', 'publicar-paginas.yml'), 'utf8');
   ok(/cupo_kv\.py web/.test(W) && /publicar-web/.test(W) && /secrets\.CLOUDFLARE_KV_TOKEN/.test(W) && /secrets\.CLOUDFLARE_KV_TOKEN/.test(P), '5 · los workflows existen y la llave de Cloudflare viene de los secretos de GitHub');
   const arriba = [W, P].some(y => y.split('\n').some(l => /CLOUDFLARE_KV_TOKEN:/.test(l) && l.search(/\S/) < 10));

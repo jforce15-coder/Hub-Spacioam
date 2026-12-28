@@ -399,6 +399,14 @@
   R.ENTRA = { ms: 6000, cada_ms: 600000 };
   R.PALABRA = { decide: "Decide", toca: "Te toca", para: "Para ti" };
   R.NUMERO = { d: 16, aire: 8, toque: 44, tope: 9 };
+  /* La zona del toque de un aviso (ronda del Equipo Isla, 28-dic-2026): la isla con un aviso mide su alto plegado (20 pt en
+     el iPhone chico, 24 en el iPad y la computadora), menos que el dedo. Lo que se ve no cambia; lo que se toca crece hasta
+     FILA4.toque (44 pt) de alto, a todo su ancho, centrado en la forma y sin salirse por arriba. Lo pinta .i4-dedo (js/alma-isla.js). */
+  R.toqueAviso = function (fo) {
+    if (!fo) return null;
+    var h = Math.max(num(fo.h), R.FILA4.toque), y = Math.max(0, num(fo.y) + num(fo.h) / 2 - h / 2);
+    return { toque: { x: num(fo.x), y: y, w: num(fo.w), h: h } };
+  };
   R.CORTA = { icono: 26, muesca: 84 };      // icono: lo que crece a la izquierda de la cámara (no llega a la hora); muesca: la mitad de la muesca más ancha, con su aire
   R.seQueda = function (a) { return !!a && (!!R.tamanoDe(a) || !!a.sigue); };
   R.palabra = function (a) {

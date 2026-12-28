@@ -6,6 +6,14 @@ const MALLA_F=[173,155,133,246,33,7,382,398,362,263,466,249,308,415,324,78,95,19
 
 const OVALO = new Set([10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]);
 export const FOV = 63;
+// Puntos de piel sin pelo, cejas, ojos ni labios: con ellos se mide de dónde viene la luz.
+const PIEL = [151, 9, 8, 108, 337, 69, 299, 104, 333, 50, 280, 101, 330, 117, 346, 118, 347, 205, 425, 187, 411, 207, 427, 147, 376, 123, 352, 213, 433, 6, 197, 195, 5, 4, 45, 275, 220, 440, 199, 175, 200, 138, 367, 135, 364, 170, 395, 32, 262, 36, 266, 142, 371];
+const CONTORNO = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+const lineal = x => Math.pow(x / 255, 2.2), tope = (a, b, x) => Math.max(a, Math.min(b, x));
+// Resuelve A·x = b (4x4) para ajustar «brillo = base + luz · hacia dónde mira la piel».
+const resuelve = (A, b) => { for (let i = 0; i < 4; i++) { let p = i; for (let j = i + 1; j < 4; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j; [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]]; for (let j = i + 1; j < 4; j++) { const f = A[j][i] / A[i][i]; for (let k = i; k < 4; k++) A[j][k] -= f * A[i][k]; b[j] -= f * b[i]; } } const x = [0, 0, 0, 0]; for (let i = 3; i >= 0; i--) { let s = b[i]; for (let k = i + 1; k < 4; k++) s -= A[i][k] * x[k]; x[i] = s / A[i][i]; } return x; };
+// m: medidas comparadas con una cara promedio (1 = igual). Solo describe la forma; no dice quién es, ni edad ni género.
+export const forma = m => m.largo > 1.075 ? 'alargado' : m.largo < .955 ? (m.quijada > 1.02 ? 'cuadrado' : 'redondo') : m.quijada > 1.045 ? 'cuadrado' : m.frente - m.quijada > .055 ? 'corazón' : m.frente < .965 && m.quijada < .975 ? 'diamante' : 'ovalado';
 
 // motor: () => ({FaceLandmarker, wasm:{wasmLoaderPath, wasmBinaryPath}, modelo: Uint8Array|url})
 export async function buscador(motor, vivo) {
@@ -23,18 +31,25 @@ export function probador(e3) {
   const pt = new Float32Array(N * 3), gt = new T.BufferGeometry(); gt.setAttribute('position', new T.BufferAttribute(pt, 3)); gt.setIndex(MALLA_F);
   const cara = new T.Mesh(gt, tapa), craneo = new T.Mesh(new T.SphereGeometry(1, 40, 28), tapa), {oSol, oCie} = e3.sombras;
   // Sombra suave de la gafa sobre la piel, teñida por el cristal.
-  const uS = {tS: {value: oSol.rt.texture}, tD: {value: oCie.rt.texture}, mS: {value: oSol.m}, mD: {value: oCie.m}, uK: {value: .34}, uQ: {value: 0}};
+  const uS = {tS: {value: oSol.rt.texture}, tD: {value: oCie.rt.texture}, mS: {value: oSol.m}, mD: {value: oCie.m}, uK: {value: .34}, uR: {value: .030}, uQ: {value: 0}};
   const sombra = new T.Mesh(geo, new T.ShaderMaterial({transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor, uniforms: uS,
     vertexShader: 'attribute float w;varying vec3 p;varying float k;void main(){p=position;k=w;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 p;varying float k;uniform sampler2D tS,tD;uniform mat4 mS,mD;uniform float uK,uQ;float r(vec2 q){return fract(52.9829189*fract(dot(q,vec2(.06711056,.00583715))));}
+    fragmentShader: `varying vec3 p;varying float k;uniform sampler2D tS,tD;uniform mat4 mS,mD;uniform float uK,uQ,uR;float r(vec2 q){return fract(52.9829189*fract(dot(q,vec2(.06711056,.00583715))));}
      vec3 lee(sampler2D t,mat4 m,float R,float a){vec2 u=(m*vec4(p,1.)).xy*.5+.5;vec3 s=vec3(0.);for(int i=0;i<20;i++){float f=sqrt((float(i)+.5)/20.),g=float(i)*2.39996+a;s+=texture2D(t,u+vec2(cos(g),sin(g))*f*R).rgb;}return s/20.;}
-     void main(){float a=r(gl_FragCoord.xy+uQ*7.31)*6.283;vec3 s=lee(tS,mS,.030,a),d=lee(tD,mD,.055,a);vec3 c=mix(vec3(1.),s,uK)*mix(vec3(1.),vec3(dot(d,vec3(.333))),.42);gl_FragColor=vec4(mix(vec3(1.),c,smoothstep(0.,.8,k)*smoothstep(.066,.040,p.z)),1.);}`}));
+     void main(){float a=r(gl_FragCoord.xy+uQ*7.31)*6.283;vec3 s=lee(tS,mS,uR,a),d=lee(tD,mD,.055,a);vec3 c=mix(vec3(1.),s,uK)*mix(vec3(1.),vec3(dot(d,vec3(.333))),.42);gl_FragColor=vec4(mix(vec3(1.),c,smoothstep(0.,.8,k)*smoothstep(.066,.040,p.z)),1.);}`}));
   for (const m of [cara, craneo, sombra]) { m.frustumCulled = false; m.visible = false; } cara.renderOrder = craneo.renderOrder = -8; sombra.renderOrder = -7; e3.g.add(cara, craneo, sombra);
-  const est = {pose: new T.Matrix4(), luz: 1, lado: -1, uv: 0, W: 1, H: 1, cx: .5, cy: .5, e: 1, talla: 1, hay: false}, P = new T.Vector3(), Q = new T.Quaternion(), E = new T.Vector3(), P0 = new T.Vector3(), Q0 = new T.Quaternion(); let esc0 = 0;
-  const mini = document.createElement('canvas'); mini.width = mini.height = 24; const cx = mini.getContext('2d', {willReadFrequently: true});
+  const est = {pose: new T.Matrix4(), luz: 1, sol: new T.Vector3(-.16, .78, .70).normalize(), dura: .35, tinte: new T.Color(1, .97, .92), medida: 0, oscuro: false, lejos: false, frente: false, rostro: null, cae: 0, uv: 0, W: 1, H: 1, cx: .5, cy: .5, e: 1, talla: 1, hay: false}, P = new T.Vector3(), Q = new T.Quaternion(), E = new T.Vector3(), P0 = new T.Vector3(), Q0 = new T.Quaternion(); let esc0 = 0;
+  const lona = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', {willReadFrequently: true}); };
+  const cx = lona(96, 96), ojo = lona(40, 20), cuarto = lona(32, 18), N0 = new T.Vector3(), solN = new T.Vector3(), tinN = new T.Color(), giroN = new T.Matrix4(), muestras = [];
+  const aire = new T.CanvasTexture(cuarto.canvas); aire.colorSpace = T.SRGBColorSpace; aire.generateMipmaps = false; aire.minFilter = aire.magFilter = T.LinearFilter;
+  const va = (a, b) => Math.hypot(MALLA_V[a * 3] - MALLA_V[b * 3], MALLA_V[a * 3 + 1] - MALLA_V[b * 3 + 1], MALLA_V[a * 3 + 2] - MALLA_V[b * 3 + 2]), vb = (a, b) => Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]);
+  const PARES = {ancho: [234, 454], largo: [10, 152], frente: [54, 284], quijada: [172, 397]};
 
-  return {est,
-    activa(si) { e3.cara(si); for (const m of [cara, craneo, sombra]) m.visible = si && est.hay; if (!si) { est.hay = false; esc0 = 0; } },
+  return {est, aire,
+    activa(si) { e3.cara(si); for (const m of [cara, craneo, sombra]) m.visible = si && est.hay; est.medida = 0; est.rostro = null; muestras.length = 0; if (!si) this.olvida(); },
+    // Al quitárselas no queda nada de la cara en la página: ni cuadros, ni malla, ni medidas, ni la luz.
+    olvida() { est.hay = false; esc0 = 0; for (const c of [cx, ojo, cuarto]) c.clearRect(0, 0, 200, 200); aire.needsUpdate = true; pos.fill(0); pt.fill(0); geo.attributes.position.needsUpdate = gt.attributes.position.needsUpdate = true; if (geo.attributes.normal) { geo.attributes.normal.array.fill(0); geo.attributes.normal.needsUpdate = true; }
+      est.iris = est.k = est.meta = undefined; est.cuarto = 0; est.luz = 1; est.dura = .35; est.sol.set(-.16, .78, .70).normalize(); est.tinte.setRGB(1, .97, .92); est.oscuro = est.lejos = est.frente = false; est.pose.identity(); cabeza.identity(); inv.identity(); craneo.matrix.identity(); P0.set(0, 0, 0); Q0.identity(); P.set(0, 0, 0); Q.identity(); E.set(1, 1, 1); giroN.identity(); solN.set(0, 0, 0); tinN.setRGB(1, 1, 1); },
     // res: lo que devuelve MediaPipe · W, H: tamaño de la imagen · suave: 0 foto, 1 video
     pon(res, W, H, suave) {
       est.W = W; est.H = H; const L = res.faceLandmarks && res.faceLandmarks[0], M = res.facialTransformationMatrixes && res.facialTransformationMatrixes[0];
@@ -42,17 +57,50 @@ export function probador(e3) {
       cabeza.fromArray(M.data || M); cabeza.decompose(P, Q, E); P.multiplyScalar(.01); const dig = E.x;
       // Tamaño real: el iris mide casi lo mismo en todas las personas (11,7 mm).
       const f = H / 2 / Math.tan(FOV * Math.PI / 360), d = (a, b) => Math.hypot((L[a].x - L[b].x) * W, (L[a].y - L[b].y) * H), z = -P.z; let k = 1;
-      if (L.length > 473) { const px = Math.max(d(469, 471), d(474, 476)), mm = px * (z - .035 * dig) / f * 1000; k = Math.max(.95, Math.min(1.10, 1 + (mm / 11.7 - 1) * .4)); }
+      if (L.length > 473) { const px = Math.max(d(469, 471), d(474, 476)), mm = px * (z - .035 * dig) / f * 1000; est.iris = mm / 11.7; k = Math.max(.95, Math.min(1.10, 1 + (mm / 11.7 - 1) * .4)); }
       if (suave && esc0) { const lejos = P.distanceTo(P0) + Q.angleTo(Q0) * .10, t = Math.max(.30, Math.min(1, lejos * 60)); P.lerpVectors(P0, P, t); Q.slerpQuaternions(Q0, Q, t); k = esc0 + (k - esc0) * .06; }
       P0.copy(P); Q0.copy(Q); esc0 = k;
       // Dónde se apoya: puente en la nariz, pupilas un poco arriba del centro del cristal, varillas hacia las orejas.
-      ajuste.makeRotationX(-.035).setPosition(0, .0232 * dig, -.0040 * dig); est.pose.compose(P, Q, v.set(1, 1, 1)).multiply(ajuste); k *= est.talla; const S = new T.Matrix4().makeScale(k, k, k), Z = new T.Matrix4().makeTranslation(0, 0, .060 * (1 - k)); est.pose.multiply(Z).multiply(S);
+      ajuste.makeRotationX(-.035 - .5 * est.cae).setPosition(0, (.0232 + .085 * est.cae) * dig, (-.0040 + .030 * est.cae) * dig); est.pose.compose(P, Q, v.set(1, 1, 1)).multiply(ajuste); k *= est.talla; const S = new T.Matrix4().makeScale(k, k, k), Z = new T.Matrix4().makeTranslation(0, 0, .060 * (1 - k)); est.pose.multiply(Z).multiply(S);
       inv.copy(est.pose).invert(); cabeza.compose(P, Q, v.set(dig, dig, dig));
       for (let i = 0; i < N; i++) { v.set(MALLA_V[i * 3] / 1e4, MALLA_V[i * 3 + 1] / 1e4, MALLA_V[i * 3 + 2] / 1e4).applyMatrix4(cabeza); const zz = -v.z; v.set((L[i].x - .5) * W / f * zz, (.5 - L[i].y) * H / f * zz, -zz).applyMatrix4(inv); pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z; const q = Math.max(0, Math.min(1, (Math.abs(v.x) - .0075) / .003)); pt[i * 3] = v.x; pt[i * 3 + 1] = v.y; pt[i * 3 + 2] = v.z + (Math.min(v.z, .043) - v.z) * q; }
       geo.attributes.position.needsUpdate = gt.attributes.position.needsUpdate = true; est.k = k; craneo.matrixAutoUpdate = false; craneo.matrix.copy(inv).multiply(cabeza).multiply(new T.Matrix4().makeTranslation(0, .022, -.044)).multiply(new T.Matrix4().makeScale(.0705, .098, .076)); return true;
     },
-    // Cuánta luz hay en la foto y de qué lado viene, para que la gafa se vea en el mismo lugar.
-    mideLuz(fuente) { cx.drawImage(fuente, 0, 0, 24, 24); const d = cx.getImageData(0, 0, 24, 24).data; let t = 0, iz = 0; for (let i = 0; i < 576; i++) { const y = Math.pow((d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255, 2.2); t += y; if (i % 24 < 12) iz += y; } est.luz = Math.max(.34, Math.min(1.25, Math.pow(t / 576 / .22, .6))); est.lado = iz * 2 > t ? -1 : 1; },
+    // La luz del lugar, leída de la propia piel: de dónde viene, qué tan dura es, cuánta hay y de qué color. Todo se queda en estas variables.
+    mideLuz(fuente, res) {
+      const L = res && res.faceLandmarks && res.faceLandmarks[0]; if (!L || !est.hay) return;
+      cx.drawImage(fuente, 0, 0, 96, 96); const d = cx.getImageData(0, 0, 96, 96).data; let t = 0, tr = 0, tg = 0, tb = 0;
+      for (let i = 0; i < 9216; i += 3) { const r = lineal(d[i * 4]), g = lineal(d[i * 4 + 1]), b = lineal(d[i * 4 + 2]); tr += r; tg += g; tb += b; t += r * .213 + g * .715 + b * .072; } t /= 3072;
+      geo.computeVertexNormals(); const nn = geo.attributes.normal, ps = []; giroN.extractRotation(est.pose); let zz = 0;
+      for (const k of PIEL) { const x = Math.round(L[k].x * 95), y = Math.round(L[k].y * 95); if (x < 1 || y < 1 || x > 94 || y > 94) continue; let s = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = ((y + a) * 96 + x + b) * 4; s += lineal(d[q]) * .213 + lineal(d[q + 1]) * .715 + lineal(d[q + 2]) * .072; }
+        N0.fromBufferAttribute(nn, k).transformDirection(giroN); zz += N0.z; ps.push([N0.x, N0.y, N0.z, s / 9, 1]); }
+      if (ps.length < 24) return; const sg = zz < 0 ? -1 : 1, medio = ps.reduce((a, p) => a + p[3], 0) / ps.length; let x = null;
+      for (let v0 = 0; v0 < 3; v0++) { const A = [0, 1, 2, 3].map(() => [0, 0, 0, 0]), b = [0, 0, 0, 0]; for (const p of ps) { const f = [1, p[0] * sg, p[1] * sg, p[2] * sg]; for (let i = 0; i < 4; i++) { b[i] += p[4] * f[i] * p[3] / medio; for (let k = 0; k < 4; k++) A[i][k] += p[4] * f[i] * f[k]; } } for (let i = 1; i < 4; i++) A[i][i] += ps.length * (i === 3 ? .10 : .012); x = resuelve(A, b);
+        for (const p of ps) { const q = Math.abs(p[3] / medio - x[0] - sg * (x[1] * p[0] + x[2] * p[1] + x[3] * p[2])); p[4] = 1 / (1 + (q / .10) ** 2); } }   // un mechón, un reflejo o la barba pesan poco
+      const hor = Math.hypot(x[1], x[2]), dura = tope(0, 1, hor * 1.5); solN.set(x[1], Math.max(x[2], .12) + .10, Math.max(.32, Math.abs(x[3]), hor * .55)).normalize();
+      // El color: el blanco del ojo es la referencia más limpia que hay en una cara; si no se ve, el del cuarto.
+      let mejor = null; for (const [a, b, c, e, i1] of [[33, 133, 159, 145, 468], [362, 263, 386, 374, 473]]) { if (L.length < 474) break; const x0 = L[a].x * est.W, x1 = L[b].x * est.W, y0 = L[c].y * est.H, y1 = L[e].y * est.H, w = x1 - x0, h = y1 - y0; if (w < 26 || h < w * .20) continue; ojo.drawImage(fuente, x0, y0, w, h, 0, 0, 40, 20); const o = ojo.getImageData(0, 0, 40, 20).data, ix = (L[i1].x * est.W - x0) / w * 40, bl = [];
+        for (let yy = 5; yy < 16; yy++) for (let xx = 4; xx < 36; xx++) { if (Math.abs(xx - ix) < 9) continue; const q = (yy * 40 + xx) * 4, r = lineal(o[q]), g = lineal(o[q + 1]), z = lineal(o[q + 2]), m = Math.max(r, g, z); if (m > .9 || m < .02) continue; bl.push([m - 1.4 * (m - Math.min(r, g, z)), r, g, z]); }
+        bl.sort((p, q) => q[0] - p[0]); const u = bl.slice(0, Math.max(6, bl.length >> 2)); if (u.length < 6) continue; const s = [1, 2, 3].map(k => u.reduce((p, q) => p + q[k], 0) / u.length); mejor = mejor ? mejor.map((v1, k) => (v1 + s[k]) / 2) : s; }
+      const [r, g, b] = mejor ? [mejor[0] / 1.10, mejor[1], mejor[2] / .97] : [tr, tg, tb], me = (r + g + b) / 3 || 1, q = mejor ? .8 : .45; tinN.setRGB(tope(.6, 1.6, 1 + (r / me - 1) * q), tope(.7, 1.35, 1 + (g / me - 1) * q), tope(.5, 1.6, 1 + (b / me - 1) * q));
+      // El cuarto, chiquito y borroso: es lo que se refleja en el cristal y en la montura.
+      cuarto.filter = 'blur(1px)'; cuarto.drawImage(cx.canvas, 0, 0, 32, 18); aire.needsUpdate = true;
+      const luz = tope(.22, 1.35, Math.pow((t * .5 + medio * .8) / .27, .62)), k = est.medida ? .28 : 1; est.luz += (luz - est.luz) * k; est.dura += (dura - est.dura) * k; est.sol.lerp(solN, k).normalize(); est.tinte.lerp(tinN, k); uS.uK.value = .24 + .34 * est.dura; uS.uR.value = .046 - .030 * est.dura; est.aire = aire; est.cuarto = 1 / Math.max(.03, t); est.medida++;
+      est.oscuro = medio < .035; est.lejos = Math.abs(L[454].x - L[234].x) * est.W < Math.min(est.W, est.H) * .20;
+    },
+    // De frente y quieto: forma del rostro y qué tan ancho es junto a la gafa. Se calcula con varias miradas y se olvida al quitárselas.
+    mideRostro() {
+      N0.set(0, 0, 1).transformDirection(giroN.extractRotation(est.pose)); est.frente = est.hay && N0.z > .975; if (!est.frente || est.rostro) return est.rostro;
+      const r = {}; for (const k in PARES) r[k] = vb(...PARES[k]); r.mm = r.ancho * est.k / (est.iris || 1) * 1000; muestras.push(r); if (muestras.length < 24) return null;
+      const med = k => muestras.map(m => m[k]).sort((a, b) => a - b)[12], a = med('ancho'), a0 = va(...PARES.ancho), rel = k => med(k) / a / (va(...PARES[k]) / a0);
+      const m = {largo: rel('largo'), frente: rel('frente'), quijada: rel('quijada')}; return est.rostro = {forma: forma(m), mm: Math.round(med('mm')), m};
+    },
+    // Dónde quedan en la pantalla el contorno y las pupilas (0 a 1, sin espejo), para dibujar que ya te encontró.
+    trazo(res, an, al) { const L = res.faceLandmarks[0], a = p => [(p.x - est.cx) * est.W * est.e + an / 2, (p.y - est.cy) * est.H * est.e + al / 2]; return {contorno: CONTORNO.map(i => a(L[i])), ojos: L.length > 473 ? [a(L[468]), a(L[473])] : [], r: L.length < 474 ? 0 : Math.hypot((L[469].x - L[471].x) * est.W, (L[469].y - L[471].y) * est.H) * est.e / 2}; },
+    // La cámara te sigue: acerca y centra tu cara, sin perseguir cada movimiento.
+    sigue(res, an, al) { const {e, cx: x, cy: y} = est; if (est.hay) { this.encuadra(res, an, al, .45, .56); est.e = Math.min(est.e, Math.max(an / est.W, al / est.H) * 1.9); } else { est.e = Math.max(an / est.W, al / est.H); est.cx = est.cy = .5; }
+      const m = est.meta || (est.meta = {e, x, y}); if (Math.abs(est.e / m.e - 1) > .07 || Math.hypot((est.cx - m.x) * est.W, (est.cy - m.y) * est.H) * est.e > an * .05) m.va = true; if (m.va) { m.e = est.e; m.x = est.cx; m.y = est.cy; if (Math.abs(e / m.e - 1) < .01 && Math.hypot(x - m.x, y - m.y) < .006) m.va = false; }
+      const k = .07; est.e = e + (m.e - e) * k; this.limita(an, al, x + (m.x - x) * k, y + (m.y - y) * k); },
     // Recorte: la imagen cubre la pantalla y la cara queda grande y arriba del centro.
     encuadra(res, an, al, y0 = .44, llena = .50) {
       const L = res.faceLandmarks && res.faceLandmarks[0], cubre = Math.max(an / est.W, al / est.H); let e = cubre, x = .5, y = .5;

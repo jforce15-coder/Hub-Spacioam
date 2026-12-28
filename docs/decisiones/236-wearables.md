@@ -12,7 +12,7 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
 - **Una pantalla, `alma/wearables.html`** (Ajustes › Wearables › Pruébate unas gafas). La primera pieza es la Meta Fury; después llegan más.
 - **Con la gafa en la mano**: se gira en todas las direcciones, se acerca con dos dedos y salen letras con cada función. El sol de la
   izquierda lleva la hora del mediodía a la noche y el cristal cambia con ella.
-- **Probármelas**: la cámara frontal en vivo, en espejo, como en la tienda de Meta. Se cambia el color ahí mismo, se ajusta el tamaño y se
+- **Pruébatelas** (antes «Probármelas»): la cámara frontal en vivo, en espejo, como en la tienda de Meta. Se cambia el color ahí mismo, se ajusta el tamaño y se
   hace una foto, que solo se comparte si la persona la manda. `#probar` deja todo listo; la cámara
   la enciende siempre un toque, nunca un enlace ni el regreso a la página.
 - **Todo pasa en el aparato.** La postura de la cabeza la calcula MediaPipe (Google, Apache 2.0) dentro de la página. Ni la imagen ni las
@@ -21,6 +21,22 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
   `js/vendor/gafas/`, con su huella: en el origen del Hub no corre código servido por otros. De fuera solo se leen datos: el modelo de la
   gafa, el de la cara y el motor `.wasm`.
   El Hub no publicaba archivos `.wasm` y en vivo la gafa no salía: ahora ese tipo está en la lista y la revisión lo exige (28-dic-2026).
+- **La gafa toma la luz del lugar** (Juan, 28-dic-2026: «Los lentes deben de verse con la luz del ambiente donde está la persona, para que se
+  sienta como que si realmente los tiene puestos»). De la piel sale de dónde viene la luz y qué tan dura es; del blanco del ojo, su color; el
+  cuarto, chiquito y borroso, se refleja en el cristal. Con eso se mueven el brillo y la sombra sobre la cara.
+- **Es una cámara lista**: te encuentra (dibuja tu contorno y tus ojos y la gafa baja a su lugar), te centra, avisa si hay poca luz o estás
+  lejos, y dice la forma de tu rostro y si te quedan justas. La forma se compara con una cara promedio y se olvida al quitárselas.
+- **En reposo corre el recorrido** (Juan, 28-dic-2026: «mostrando diferentes specs… en sleep mode. Y siempre debería haber un call to
+  action»): una función por escena y una llamada de ejemplo; cualquier toque lo para.
+- **Arriba manda el menú del inicio**: velo negro que se desvanece y la píldora de vidrio con lo principal en la cápsula clara. «Cómpralas» sale
+  solo entrando desde Ajustes, que es del principal, y abre la tienda de Meta: Alma no compra nada.
+- **Lo que más se toca, donde llega el pulgar** (Juan, 28-dic-2026: «tomara en cuenta los mapas de calor de móvil»): en el teléfono y el iPad,
+  «Pruébatelas» va abajo a la izquierda, los colores salen de la esquina derecha en un abanico y el sol sigue a la izquierda. Arriba queda
+  solo lo que se lee y la casita. El tamaño se cambia con dos dedos sobre la cara (o con su botón).
+- **Los colores se ajustan mirando las fotos de la tienda de Meta** (Juan, 28-dic-2026: «el color que le estamos poniendo está demasiado
+  claro»): el caoba es casi chocolate, con manchas miel abajo, y lleva en champán el aro de las cámaras y el logo.
+- **Cerrar los colores nunca toca lo de abajo**: el toque lo recibe el velo, porque debajo está «Pruébatelas», que enciende la cámara.
+- **Al quitárselas se borra todo lo de la cara**: cuadros, malla, medidas, contorno y luz (`olvida()` y `sale()`; lo exige la revisión).
 - **La cámara lleva turno**: si se cierra o se esconde la página en cualquier espera, lo que llegue tarde se suelta.
 - **El modelo de la gafa se lee del servidor de Meta**, como en su tienda. No se copia al repositorio: no es nuestro y pesa 1,5 MB.
 
@@ -31,7 +47,7 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
 
 ## Lo que no se toca
 - La página no manda la imagen ni las medidas, no guarda nada en el aparato y no llama al Hub (por eso tampoco carga `sa-sesion.js`).
-- No se agrega reconocimiento de caras ni se deduce edad, género ni ánimo.
+- No se agrega reconocimiento de caras ni se deduce edad, género ni ánimo. La forma del rostro es geometría para la gafa: ni se guarda ni sale.
 - Si Meta cambia de lugar su modelo, la pantalla dice que no abrió: se actualiza la dirección, no se copia el archivo.
 
 ## Dónde vive

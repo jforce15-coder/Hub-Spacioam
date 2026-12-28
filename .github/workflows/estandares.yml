@@ -164,6 +164,13 @@ jobs:
       - name: Los gestos de la roca - se leen de lo que se dice sin retrasar la voz, empiezan y terminan en neutro y la reacción nunca tapa la roca ni sale con un GIF
         # 3-dic-2026 (Hub #1209 T3): Juan aprobó el prototipo con los gestos (saluda, escucha, piensa, pregunta, se alegra, seria, no pudo, listo) y la reacción aparte.
         run: node .github/roca-gestos.js .
+      - name: Alma expandida - dos dedos nunca cuelgan, antes de la raya vuelve y después llena la pantalla, los ojos y el Cuadrito caben, y sola solo con el interruptor
+        # 28-dic-2026: Juan, «que Alma absorbiera la pantalla y solo se vieran los ojos». Decisión 227 (docs/decisiones/227-alma-expandida.md)
+        # La parte del navegador (dos dedos de verdad en el inicio) es .github/alma-expandida-navegador.js: se corre a mano y la prueban los bots al unir.
+        run: node .github/alma-expandida.js .
+      - name: Lanzar a Alma - arriba voz, abajo texto, corto rebota, un dedo que cambia de idea no hace nada y ningún deslizamiento hacia abajo cuelga
+        # 28-dic-2026: Juan, «un swipe up iniciando desde Alma… después de cierto porcentaje de recorrido». Decisión 227 (docs/decisiones/227-alma-expandida.md)
+        run: node .github/alma-lanzar.js .
 
       - name: Los avisos del halo - uno solo por prioridad, respiran sin saltos ni destellos (3 por segundo como mucho), fijos con reducir movimiento, se quitan por motivo y no suenan
         # 3-dic-2026 (Hub #1209 T4): Juan aprobó los 4 avisos del halo (suave, importante, urgente, de Claudio); qué dato enciende cada uno está por decidir.
@@ -1200,6 +1207,13 @@ jobs:
         # 14-dic-2026: Juan, «un botón para escuchar… identificar, digamos, es reggae o es blues, está en do mayor… y poner
         # los settings de nuestro dispositivo con esos settings» (js/estudio-escucha.js, alma/musica-estudio.html).
         run: node .github/estudio-escucha.js
+      - name: Aprender espera la nota correcta, un error no avanza, el tramo se repite, y sus canciones son de dominio público (la lógica de verdad)
+        # 28-dic-2026: Juan, «Me gusta mucho el tema de que te espera si te equivocas y que puedes repetir» (Decisión 229;
+        # js/aprender-reglas.js, js/aprender-canciones.js).
+        run: node .github/aprender-reglas.js
+      - name: Aprender oye cualquier piano sin dejar pasar una equivocada (piano sintético), el micrófono solo se abre con un toque, se suelta al salir y nada se graba ni se manda
+        # 28-dic-2026: Juan, «debería de funcionar con cualquier piano» (Decisión 229; js/aprender-oido.js, js/aprender.js).
+        run: node .github/aprender-oido.js
       - name: Jam Studio en su app aparte, con la marca JamStudioApp no se ve lo de Alma (menú, roca, Volver, Voz), funciona sin la sesión y todo lo que carga es de lo que su Cáscara deja pasar
         # 16-dic-2026: Juan, «Sí, empieza con Jam Studio como primera app aparte» (Decisión 065; alma/musica-estudio.html y
         # alma-app JamStudio/JamReglas.swift). Con navegador, a mano: node .github/jam-aparte-navegador.js

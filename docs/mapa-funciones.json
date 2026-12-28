@@ -100,6 +100,23 @@
       "revisiones": [".github/alma-tranquila.js", ".github/colgar-roca-navegador.js"]
     },
     {
+     "id": "paginas-guia",
+     "funcion": "Páginas que te guían y Conocer Alma",
+     "app": "Alma (iPhone, iPad, computadora y cualquiera con el enlace)",
+     "para_juan": "Una página me hace una pregunta a la vez y la foto que toco se abre. Si me voy, al volver sigue donde me quedé. En Conocer Alma me dice lo que ya ve de mi correo, mis fotos y mis archivos. Si escribo «abre los chats», pasan las pantallas y se abre la correcta.",
+     "como_verificar": [
+      "Abre alma/guia.html y toca Unas gafas: la foto se abre y sale la primera pregunta.",
+      "Contesta dos y vuelve a abrir la página: dice por dónde ibas.",
+      "Termina el camino: Pruébatelas abre las gafas con el color elegido.",
+      "Escribe chats en «Pídele una página a Alma»: el muro pasa y abre Conversaciones.",
+      "Ajustes › Tú › Conocer Alma: dice lo que hay de verdad, sin ejemplos."
+     ],
+     "sin_bot": "El vuelo y las fotos que se abren se juzgan mirando, y los permisos de fotos y archivos los da la app; .github/paginas-guia.js corre la lista y los caminos y revisa que todo exista.",
+     "revisiones": [
+      ".github/paginas-guia.js"
+     ]
+    },
+    {
      "id": "habitacion",
      "funcion": "Habitación de Alma: el fondo con profundidad",
      "app": "Alma (inicio, en la app de iPhone y en el navegador)",

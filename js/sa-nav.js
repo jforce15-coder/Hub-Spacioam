@@ -4128,6 +4128,9 @@
     v = String(v || "").trim(); if (!v) return false; chatQuieto();
     adjVuelta();
     if (E.adj) { adjEnviar(v); return true; }
+    /* «abre los chats» y nada más: el muro vuela y abre esa página (js/alma-paginas.js; solo donde está cargada). Con otra palabra, le toca a
+       Alma. Decisión 239 (docs/decisiones/239-paginas-que-te-guian.md) */
+    if (!enLlamada() && w.AlmaPaginas && w.AlmaPaginas.orden(v)) { location.href = "guia.html?pide=" + encodeURIComponent(w.AlmaPaginas.orden(v).w.split(" ")[0]); return true; }
     if (AL.chat && chatServidor() && !enLlamada()) { chatPintar(function () { if (E.u) E.u.enviar(v); }); return true; }
     addMsg(v, "u", v); chatPensando(true);   // v: la llamada lo devuelve como tuyo; ese eco no se pinta otra vez (SAChat.repetido)
     if (AL.ses && AL.ses.sendText) { try { AL.ses.sendText(v); } catch (x) {} } else AL.cola = v;   // aún conectando: va en cuanto conecte

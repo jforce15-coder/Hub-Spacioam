@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14100E">
+<title>Alma te guía</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Páginas que te guían (Juan, 28-dic-2026: «nuestras landing pages deberían ser como si fuera la pantalla de inicio de Alma: algo estático, van
+     saliendo diferentes opciones… cuando una persona se va y vuelve a regresar, ya no empieza desde el principio» · «Impleméntalos, me gustan»).
+     Una sola pantalla, sin bajar: una pregunta, la foto que tocas se abre y es lo siguiente. Cada camino con su enlace: #gafas · #estancia · #socio ·
+     #alma. ?pide=chats vuela por el muro y abre esa página. Sin sesión, salvo «Conocer Alma», que mira lo que ya hay. Los caminos:
+     js/paginas-caminos.js; el motor: js/paginas-guia.js; el muro: js/paginas-muro.js; la lista de páginas: js/alma-paginas.js.
+     Decisión 239 (docs/decisiones/239-paginas-que-te-guian.md) -->
+<style>
+:root{color-scheme:dark;--ink:#FAFAFA;--coral:#E9826A;--sale:cubic-bezier(.16,1,.3,1);--abre:cubic-bezier(.72,0,.12,1);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#14100E;color:var(--ink);font:16px/1.5 Montserrat,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button,input,a{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}[hidden]{display:none!important}
+#fondo,#muro,#escena,#fondo i{position:absolute;inset:0;overflow:hidden}
+#fondo i::before{content:"";position:absolute;inset:0;background:var(--f) var(--x,50%) 50%/cover;animation:acerca 22s ease-in-out infinite alternate}
+#fondo i::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(14,10,9,.94),rgba(14,10,9,.72) 38%,rgba(14,10,9,.3) 66%,rgba(14,10,9,.52))}
+#fondo i.abre{animation:abre .95s var(--abre) both}#fondo i.abre::after{animation:vela .95s ease-in both}
+@keyframes acerca{from{transform:scale(1.02)}to{transform:scale(1.13)}}
+@keyframes abre{from{clip-path:inset(var(--ct) var(--cr) var(--cb) var(--cl) round var(--rr))}to{clip-path:inset(0 0 0 0 round 0px)}}
+@keyframes vela{from{opacity:0}60%{opacity:.1}}
+#muro{opacity:0;pointer-events:none;transition:opacity .45s}#muro.va{opacity:1}
+header{position:fixed;z-index:5;left:0;right:0;top:0;padding:calc(14px + var(--top)) 18px 0;height:calc(58px + var(--top));display:flex;align-items:center;justify-content:center}
+.sa-inicio,#atras{position:absolute;left:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);display:grid;place-items:center}
+.sa-inicio{text-decoration:none}#atras{left:66px}#atras svg{width:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-right:3px}
+#rastro{display:flex}#rastro button{width:32px;height:44px;padding:0;display:grid;place-items:center;animation:llega .6s var(--sale) both}
+#rastro i{width:26px;height:26px;border-radius:50%;background:var(--f) 50%/cover,#3a302b;box-shadow:0 0 0 1.5px rgba(255,255,255,.75)}
+#escena{padding:calc(64px + var(--top)) 24px calc(26px + var(--bot));display:flex;flex-direction:column;justify-content:flex-end;transition:opacity .3s}
+.p{width:100%;max-width:1080px;margin:0 auto;display:flex;flex-direction:column}
+.roca{width:62px;height:62px;margin-bottom:20px;clip-path:circle(49.4%)}
+h1{font:300 clamp(40px,11.4vw,82px)/.98 Valky,Georgia,serif;letter-spacing:-.02em;max-width:13ch;text-wrap:balance}
+h1 span{display:inline-block;white-space:pre}.nueva{animation:palabra .8s var(--sale) both;animation-delay:calc(var(--i)*55ms + .28s)}
+.p p{margin-top:14px;max-width:38ch;font-size:17px;color:rgba(255,255,255,.88)}
+.op{margin-top:34px;display:flex;flex-wrap:wrap;gap:10px}
+.p p,.op>*,.roca,.nota{animation:llega .75s var(--sale) both;animation-delay:calc(var(--i,3)*60ms + .42s)}.roca{--i:-4}
+@keyframes palabra{from{opacity:0;filter:blur(14px);transform:translateY(.32em)}}
+@keyframes llega{from{opacity:0;filter:blur(8px);transform:translateY(26px)}}
+.fotos{flex-wrap:nowrap;justify-content:space-between;gap:8px;padding-bottom:20px}
+.fotos button{flex:1 1 0;padding:0;display:grid;justify-items:center;gap:9px;font-size:13.5px;line-height:1.2;font-weight:500;translate:0 var(--y,0)}
+.fotos i{width:min(100%,86px);aspect-ratio:1;border-radius:50%;background:var(--f) var(--x,50%) 50%/cover;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 12px 30px rgba(0,0,0,.4);transition:scale .35s var(--sale)}
+.fotos button:active i{scale:.92}.grande{justify-content:flex-start;gap:14px}.grande button{flex:0 1 164px;font-size:16px}.grande i{width:100%;aspect-ratio:1.25;border-radius:26px;background-size:122% auto;background-position:46% var(--gy,17%)}
+.pild{padding:0 20px;min-height:52px;border-radius:26px;font-weight:500;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);transition:scale .3s var(--sale),background .25s,color .25s;display:inline-flex;align-items:center;text-decoration:none}
+.pild:active{scale:.95}.pild[aria-pressed=true]{background:#fff;color:#26201D}
+.pild.si{background:#fff;color:#26201D;padding:0 26px}
+.cuenta{display:flex;align-items:center;gap:20px;width:100%}.cuenta b{font:300 104px/1 Valky,Georgia,serif;min-width:1.15em;text-align:center;font-variant-numeric:lining-nums}.cuenta .pild{width:60px;height:60px;border-radius:50%;padding:0;justify-content:center;font-size:27px;font-weight:400}
+.nota{margin-top:20px;font-size:13.5px;color:rgba(255,255,255,.7)}
+#busca{display:flex;align-items:center;gap:8px;width:100%;max-width:520px;margin-top:8px;padding:0 6px 0 20px;height:56px;border-radius:28px}
+#busca input{flex:1;background:none;border:0;outline:0;font-size:16px;-webkit-user-select:text;user-select:text;text-overflow:ellipsis}#busca input::placeholder{color:rgba(255,255,255,.8)}#busca:focus-within{box-shadow:inset 0 0 0 2px #fff}
+#busca button{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center}#busca svg{width:20px;fill:none;stroke:#26201D;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sale{pointer-events:none}.sale h1 span:not(.queda){animation:fuera .28s ease-in both}.sale .op>*:not(.eleg),.sale p,.sale .roca,.sale .nota{animation:fuera .28s ease-in both}
+.sale .eleg{animation:elegida .5s var(--sale) both}
+@keyframes fuera{to{opacity:0;filter:blur(10px)}}@keyframes elegida{40%{opacity:1}to{opacity:0;scale:1.25;filter:blur(6px)}}
+@keyframes aparece{from{opacity:0}}
+@media(min-width:700px){#escena{padding:80px 7vw calc(6vh + var(--bot));justify-content:center}h1{max-width:15ch}.fotos{justify-content:flex-start;gap:30px}.fotos button{flex:0 0 132px;font-size:16px}.fotos i{width:124px}.grande button{flex-basis:250px}.grande i{width:250px;background-size:150% auto;--gy:46%}@media(max-height:640px){.roca{width:46px;height:46px;margin-bottom:12px}h1{font-size:clamp(32px,9vw,52px)}.op{margin-top:20px}.cuenta b{font-size:74px}}
+/* Teléfono acostado: todo cabe sin bajar */
+@media(max-height:480px){#escena{padding:12px 24px calc(12px + var(--bot)) 126px;justify-content:center}.roca{width:38px;height:38px;margin-bottom:8px}h1{font-size:34px;max-width:none}.p p{margin-top:8px;font-size:15px}.op{margin-top:12px}.fotos{gap:20px;padding-bottom:26px}.fotos button{flex:0 0 92px;gap:6px;font-size:13px}.fotos i{width:70px}.grande button{flex-basis:170px}.grande i{width:170px;aspect-ratio:1.6}.pild{min-height:44px}#busca{height:48px;margin-top:4px}.nota{margin-top:10px}.cuenta b{font-size:60px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
+
+.sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="fondo" aria-hidden="true"></div>
+<canvas id="muro" aria-hidden="true"></canvas>
+<header><a class="sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a><button id="atras" aria-label="Volver a la pregunta anterior" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><nav id="rastro" aria-label="Lo que ya elegiste"></nav></header>
+<main id="escena" aria-live="polite"></main>
+<noscript><p style="position:fixed;inset:auto 24px 40px">Para seguir, enciende JavaScript en tu navegador.</p></noscript>
+<script src="../js/alma-paginas.js?v=2026-12-28-guia"></script>
+<script src="../js/paginas-caminos.js?v=2026-12-28-guia"></script>
+<script src="../js/paginas-muro.js?v=2026-12-28-guia"></script>
+<script src="../js/paginas-guia.js?v=2026-12-28-guia"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+ "titulo": "Tu Alma en 3D",
+ "proyecto": {
+  "id": "pjmy7sjcfr397",
+  "nombre": "Motor 3D de Alma: el inicio en tres dimensiones",
+  "proyecto": "Alma App",
+  "subproyecto": "Motor 3D",
+  "guion": {
+   "titulo": "Tu Alma en 3D",
+   "intro": "Tu inicio de siempre, ahora en 3D de verdad: el cuarto, Alma, los botones y las barras son objetos que flotan, con luz y sombra. Los botones van en abanico, donde llega tu pulgar, y la llamada es la más grande.",
+   "minutos": 3,
+   "opciones": [
+    {
+     "grupo": "abanico",
+     "titulo": "Forma del abanico",
+     "opciones": [
+      {
+       "k": "A",
+       "t": "Del pulgar"
+      },
+      {
+       "k": "B",
+       "t": "Bajo Alma"
+      }
+     ]
+    }
+   ],
+   "pasos": [
+    {
+     "haces": "Arrastra el dedo por la pantalla y suelta",
+     "deberia": "Debería sentirse como asomarte a un cuarto: todo flota y su sombra se mueve",
+     "donde": "app"
+    },
+    {
+     "haces": "Toca el botón de pantalla completa y alcanza los botones con un solo pulgar",
+     "deberia": "Debería llegarte cómodo a la llamada sin cambiar el agarre",
+     "donde": "app"
+    },
+    {
+     "haces": "Prueba A y B, gira el teléfono y elige el abanico",
+     "deberia": "Debería acomodarse solo en vertical y en horizontal",
+     "donde": "app"
+    }
+   ]
+  }
+ }
+}

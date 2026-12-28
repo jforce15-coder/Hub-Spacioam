@@ -74,7 +74,8 @@
        haya cerrado) y el plazo usado (ttl_s). Las columnas nuevas van al final: las filas viejas siguen leyéndose.
    Aparato válido antes de encolar (Mejora de navegación, 28-dic-2026): si ningún aparato late, el paso que sale al recibir
    el pedido queda sin aparato (esperando uno) y lo toma el primero que vuelva a latir; ya no hereda el carril de un aparato
-   que dejó de latir (sesEncolar_ con suelto). */
+   que dejó de latir (sesEncolar_ con suelto). Solo lo que no depende de la página de una pestaña («abrir»): un «tocar» o un
+   «escribir» siguen en su carril (sus números son de esa página), y un paso suelto nunca lleva el sí de Juan. */
 
 var SES_PROP_ = 'SESIONES_ESTADO', SES_HOJA_ = 'ALMA_SESIONES';
 var SES_CAB_ = ['ts', 'rol', 'aparato', 'tipo', 'paso', 'resultado', 'id', 'reencola_motivo', 'motivo', 'latido_hace_s', 'ttl_s'];   // lo nuevo al final: las filas viejas siguen leyéndose
@@ -202,6 +203,7 @@ function sesEncolar_(s, ahora, rol, paso, ref, ap, pedido, suelto) {
   s.n = (Number(s.n) || 0) + 1;
   var id = 'ps' + ahora.toString(36) + '-' + s.n, datos = JSON.parse(JSON.stringify(paso.datos || {}));
   var pm = r.permiso && r.permiso.de && Number(r.permiso.hasta) > ahora && r.permiso.pedido === String(pedido || '') ? r.permiso : null;
+  if (suelto && !ap) pm = null;   // sin aparato no hay página que comparar: el sí de Juan no viaja en un paso suelto
   if (pm && paso.accion === 'tocar' && pm.tipo === 'tocar' && pm.numero === String(datos.numero) && pm.alcance && pm.alcance === sesAlcance_(sesUrlDe_(r, ap))) datos.confirmado = true;
   var si = !!datos.confirmado || !!(pm && paso.accion === 'abrir' && pm.tipo === 'abrir' && pm.huella === sesHuella_(datos.url));
   var p = { id: id, ref: ref || id, accion: paso.accion, datos: datos, ts: ahora, ap: ap, a: '', te: 0 };
@@ -940,7 +942,7 @@ function sesHerramienta_(rol, inp, ctx) {
       if (ctx.ya && sesDeJuan_(R, t)) return { ok: false, error: 'Juan tiene esa pestaña.' };
       /* El Hub ya abrió esa página al recibir el pedido: el primer «abrir» de lo mismo solo la mira. */
       if (!ctx.ya && abre && R.abrio && R.abrio.h === h && R.abrio.ped === String(ctx.pedido || '')) paso = { accion: 'leer', datos: {} };
-      var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, paso, null, ap, ctx.pedido, !ap);
+      var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, paso, null, ap, ctx.pedido, !ap && (!!ctx.ya || SES_MOVIBLES_.indexOf(paso.accion) >= 0));   // suelto solo lo que no depende de la página de una pestaña
       if (e.ok && abre) R.abrio = ctx.ya ? { h: h, ped: String(ctx.pedido || '') } : null;
       if (e.ok) {
         s.roles[rol].parte = ctx.parte || ''; sesHist_(s, rol, inp.paso || sesPasoCorto_(v.paso), t, 'pestana');

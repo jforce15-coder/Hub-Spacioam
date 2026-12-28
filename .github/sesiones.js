@@ -885,7 +885,18 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const dado = c.sesEntregar_(s, 'ipad', t + 3000);
   ok(dado.length === 1 && dado[0].id === e.pid && s.roles.navegador.pasos[0].ap === 'ipad', 'el primero que vuelve a latir lo toma');
   s = c.sesNuevo_(); s.roles.navegador.carril = 'iphone';
-  ok(c.sesEncolar_(s, t, 'navegador', paso, 'a2', '', 'p1').ap === 'iphone', 'sin suelto, todo sigue como antes (la Base y las pruebas)'); }
+  ok(c.sesEncolar_(s, t, 'navegador', paso, 'a2', '', 'p1').ap === 'iphone', 'sin suelto, todo sigue como antes (la Base y las pruebas)');
+  /* Un «tocar» con la única app al fondo: sigue en su carril (sus números son de esa página), nunca suelto. */
+  const latF = () => { const n = Date.now(); return { iphone: { ts: n - 1000, cada: 3, estado: 'al_fondo', fondo: n - 25000 } }; };
+  c.sesLatidos_ = latF; c.sesCuatroEstado_ = () => null;
+  let st = c.sesNuevo_(); st.roles.navegador.carril = 'iphone';
+  c.sesCon_ = f => { const n = Date.now(), r = f(st, n); r.ahora = n; r.s = st; return r; }; c.conCandado_ = f => f(); c.sesBitacora_ = () => {};
+  const rt = c.sesHerramienta_('navegador', { accion: 'tocar', numero: 3 }, { pedido: 'p1' });
+  ok(rt.ok && st.roles.navegador.pasos[0].ap === 'iphone', 'un «tocar» sin aparato vivo sigue en su carril, no queda suelto');
+  st = c.sesNuevo_(); st.roles.navegador.carril = 'iphone';
+  st.roles.navegador.permiso = { id: 'pm1', de: 'juan', hasta: Date.now() + 600000, pedido: 'p1', tipo: 'abrir', huella: c.sesHuella_('https://www.example.com/x') };
+  const ra = c.sesHerramienta_('navegador', { accion: 'abrir', url: 'https://www.example.com/x' }, { pedido: 'p1' });
+  ok(ra.ok && st.roles.navegador.pasos[0].ap === '' && !st.roles.navegador.pasos[0].permiso, 'un «abrir» suelto no lleva el sí de Juan'); }
 
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }
 console.log('Sesiones de los 4: cumplen.');

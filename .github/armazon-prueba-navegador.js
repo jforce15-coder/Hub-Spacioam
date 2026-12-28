@@ -10,6 +10,7 @@
         graba: suena el inicio, pasa al cuadrado y se mueve con la voz; tocar el cuadrado termina y la nota se guarda;
      4b. TU VERSIÓN: «Otra · Tu versión» abre la barra píldora «Escribe o narra tu versión» (en una línea), sin el círculo de
         Elegir; mandar el texto la elige (k «otra»), Deshacer la quita, y narrarla la manda por la cola de las notas de voz;
+     4c. EL AVISO de lo que está pasando sale junto al micrófono, no arriba, y se mueve mientras escucha o guarda;
      4. tocar una opción solo la muestra; «Elegir» la manda; «Deshacer» la quita;
      5. pantalla completa cubre la pantalla y «Listo» vuelve; sin errores de consola;
      6. una pregunta del guion y la pestaña del banco que la muestra son UNA herramienta: tocar B la muestra en el prototipo;
@@ -97,7 +98,7 @@ var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:
  terminar:function(){return Promise.resolve({ok:true,resumen:'Listo.'})},
  visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:k==='proto'?D.proto:k==='suelto'?D.suelto:k==='opc'?D.opc:D.banco})},
  detalle:function(id){var pv=k!=='bancover';return Promise.resolve({ok:true,prueba:{id:id,proyecto_id:pv?'':'p1',nombre:'Ver',linea:'Para ver',banco:'b1',opciones:pv?[]:G.opciones,anotaciones:an(),pasos:[]}})},
- nota:function(b){LOG.push(['nota',b]);return Promise.resolve({ok:true,nota:{ts:Date.now(),texto:b.texto}})},
+ nota:function(b){LOG.push(['nota',b]);return new Promise(function(si){setTimeout(function(){si({ok:true,nota:{ts:Date.now(),texto:b.texto}})},window.LENTO||0)})},
  elegir:function(b){LOG.push(['elegir',b]);if(b.opcion)el[b.grupo]=b.opcion==='otra'?{k:'otra',texto:b.texto||''}:{k:b.opcion};else delete el[b.grupo];return Promise.resolve({ok:true,anotaciones:an()})},
  dictar:function(){return Promise.resolve({ok:true,texto:'x'})}};
 setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='plano'||k==='pv'||k==='proto'?'pv:abc':'pr:p1',titulo:'Prueba inventada'},api)},30);
@@ -242,7 +243,16 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     await p.click('.sap-elige.no'); await p.waitForTimeout(250);
     ok(await p.evaluate(() => { const l = LOG.filter(x => x[0] === 'elegir').pop(); return l && l[1].opcion === '' && !document.querySelector('.sap-op.sap-otra.elegida'); }), nom + ' · 4b · «Deshacer» quita tu versión igual que una letra');
     await p.click('.sap-dec .sap-op:has-text("Otra · Tu versión")'); await p.waitForTimeout(250);
-    await p.click('.sap-otra-bar .sap-mic'); await p.waitForTimeout(1400); await p.click('.sap-otra-bar .sap-mic'); await p.waitForTimeout(900);
+    await p.click('.sap-otra-bar .sap-mic'); await p.waitForTimeout(1400);
+    /* 4c · el aviso, junto al micrófono y con vida mientras guarda (Juan, 28-dic-2026) */
+    const av = () => p.evaluate(() => { const a = document.querySelector('.sap-aviso'), m = document.querySelector('.sap-otra-bar .sap-mic'); if (!a || !a.textContent || !m) return null; const r = a.getBoundingClientRect(), q = m.getBoundingClientRect(), i = a.querySelector('i');
+      return { t: a.textContent, que: a.dataset.que, junto: Math.abs(r.right - q.left) <= 14 && r.bottom > q.top && r.bottom <= q.bottom + 6, tapa: r.right > q.left + 1, cabe: r.left >= 0 && a.scrollWidth <= a.clientWidth + 1, vivo: i.getAnimations({ subtree: true }).some(x => x.playState === 'running') }; });
+    const a1 = await av(); await p.evaluate(() => { window.LENTO = 900; }); await p.click('.sap-otra-bar .sap-mic'); await p.waitForTimeout(650);
+    const a2 = await av(); if (process.env.CAPTURA_AVISO) await p.screenshot({ path: process.env.CAPTURA_AVISO + W + '.png' }); await p.waitForTimeout(900); await p.evaluate(() => { window.LENTO = 0; });
+    const a3 = await p.evaluate(() => { const a = document.querySelector('.sap-aviso'), g = document.querySelector('.sap-dec'); if (!a || !a.textContent) return null; const r = a.getBoundingClientRect(), i = a.querySelector('i'); return { t: a.textContent, que: a.dataset.que, junto: Math.abs(g.getBoundingClientRect().top - r.bottom) <= 14, vivo: i.getAnimations({ subtree: true }).some(x => x.playState === 'running') }; }); if (process.env.CAPTURA_AVISO) await p.screenshot({ path: process.env.CAPTURA_AVISO + W + '-ok.png' });
+    ok(a1 && a1.que === 'oye' && a1.junto && !a1.tapa && a1.cabe && a1.vivo, nom + ' · 4c · al grabar, el aviso sale junto al micrófono sin taparlo y se mueve (' + JSON.stringify(a1) + ')');
+    ok(a2 && a2.que === 'va' && a2.junto && !a2.tapa && a2.cabe && a2.vivo, nom + ' · 4c · «Guardando tu versión…» sale junto al micrófono y se mueve mientras guarda (' + JSON.stringify(a2) + ')');
+    ok(a3 && a3.que === 'ok' && a3.junto && !a3.vivo, nom + ' · 4c · al quedar guardada lo dice y se queda quieto (' + JSON.stringify(a3) + ')');
     const nv = await p.evaluate(() => { const l = LOG.filter(x => x[0] === 'nota').pop(); return { otra: l && l[1].otra, audio: !!(l && l[1].audio), cid: !!(l && l[1].cid), el: !!document.querySelector('.sap-op.sap-otra.elegida') }; });
     ok(nv.otra === 'forma' && nv.audio && nv.cid && nv.el, nom + ' · 4b · narrar tu versión la manda por la cola de las notas de voz (con su cid) y queda elegida (' + JSON.stringify(nv) + ')');
     await p.click('.sap-mas'); await p.waitForTimeout(150); await p.click('.sap-com'); await p.waitForTimeout(200);

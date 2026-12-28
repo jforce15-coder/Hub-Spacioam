@@ -40,7 +40,7 @@ export function probador(e3) {
   for (const m of [cara, craneo, sombra]) { m.frustumCulled = false; m.visible = false; } cara.renderOrder = craneo.renderOrder = -8; sombra.renderOrder = -7; e3.g.add(cara, craneo, sombra);
   const est = {pose: new T.Matrix4(), luz: 1, sol: new T.Vector3(-.16, .78, .70).normalize(), dura: .35, tinte: new T.Color(1, .97, .92), medida: 0, oscuro: false, lejos: false, frente: false, rostro: null, cae: 0, uv: 0, W: 1, H: 1, cx: .5, cy: .5, e: 1, talla: 1, hay: false}, P = new T.Vector3(), Q = new T.Quaternion(), E = new T.Vector3(), P0 = new T.Vector3(), Q0 = new T.Quaternion(); let esc0 = 0;
   const lona = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', {willReadFrequently: true}); };
-  const cx = lona(96, 96), ojo = lona(40, 20), cuarto = lona(32, 18), N0 = new T.Vector3(), solN = new T.Vector3(), tinN = new T.Color(), giroN = new T.Matrix4(), muestras = [];
+  const cx = lona(96, 96), ojo = lona(40, 20), cuarto = lona(32, 18), N0 = new T.Vector3(), solN = new T.Vector3(), tinN = new T.Color(), v1 = new T.Vector3(1, 1, 1), giroN = new T.Matrix4(), muestras = [];
   const aire = new T.CanvasTexture(cuarto.canvas); aire.colorSpace = T.SRGBColorSpace; aire.generateMipmaps = false; aire.minFilter = aire.magFilter = T.LinearFilter;
   const va = (a, b) => Math.hypot(MALLA_V[a * 3] - MALLA_V[b * 3], MALLA_V[a * 3 + 1] - MALLA_V[b * 3 + 1], MALLA_V[a * 3 + 2] - MALLA_V[b * 3 + 2]), vb = (a, b) => Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]);
   const PARES = {ancho: [234, 454], largo: [10, 152], frente: [54, 284], quijada: [172, 397]};
@@ -48,6 +48,10 @@ export function probador(e3) {
   return {est, aire,
     activa(si) { e3.cara(si); for (const m of [cara, craneo, sombra]) m.visible = si && est.hay; est.medida = 0; est.rostro = null; muestras.length = 0; if (!si) this.olvida(); },
     // Al quitárselas no queda nada de la cara en la página: ni cuadros, ni malla, ni medidas, ni la luz.
+    // Al soltarlas, la cara se va y la gafa viaja sola a su lugar del estudio. A: donde estaba · B: donde la recibe la vitrina (en espejo).
+    suelta(an, al, base, y) { for (const m of [cara, craneo, sombra]) m.visible = false; const A = [new T.Vector3(), new T.Quaternion(), new T.Vector3()], B = [new T.Vector3(), new T.Quaternion(), v1.clone()]; est.pose.decompose(...A);
+      const He = est.H * est.e, fc = He / 2 / Math.tan(FOV * Math.PI / 360), d = fc * base / (al / 2 / Math.tan(Math.PI / 15)); B[0].set((est.cx - .5) * est.W * est.e * d / fc, ((.5 - est.cy) * He + y * al / 2) * d / fc, -d); B[1].setFromEuler(new T.Euler(.17, .55, 0, 'XYZ'));
+      return t => { est.pose.compose(A[0].clone().lerp(B[0], t), A[1].clone().slerp(B[1], t), A[2].clone().lerp(B[2], t)); e3.VC.uCor.value = -.030 - .17 * t; }; },
     olvida() { est.hay = false; esc0 = 0; for (const c of [cx, ojo, cuarto]) c.clearRect(0, 0, 200, 200); aire.needsUpdate = true; pos.fill(0); pt.fill(0); geo.attributes.position.needsUpdate = gt.attributes.position.needsUpdate = true; if (geo.attributes.normal) { geo.attributes.normal.array.fill(0); geo.attributes.normal.needsUpdate = true; }
       est.iris = est.k = est.meta = undefined; est.cuarto = 0; est.luz = 1; est.dura = .35; est.sol.set(-.16, .78, .70).normalize(); est.tinte.setRGB(1, .97, .92); est.oscuro = est.lejos = est.frente = false; est.pose.identity(); cabeza.identity(); inv.identity(); craneo.matrix.identity(); P0.set(0, 0, 0); Q0.identity(); P.set(0, 0, 0); Q.identity(); E.set(1, 1, 1); giroN.identity(); solN.set(0, 0, 0); tinN.setRGB(1, 1, 1); },
     // res: lo que devuelve MediaPipe · W, H: tamaño de la imagen · suave: 0 foto, 1 video

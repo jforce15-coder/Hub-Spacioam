@@ -1,6 +1,6 @@
 // Wearables de Alma (alma/wearables.html, Decisión 236 (docs/decisiones/236-wearables.md)).
 // La gafa en 3D, el sol, las letras que salen al explorar y la cámara en vivo para probárselas. La imagen de la cámara no sale del aparato ni se guarda.
-import {camara} from './wearables-camara.js?v=2026-12-28c';
+import {camara} from './wearables-camara.js?v=2026-12-28d';
 const $ = i => document.getElementById(i), mez = (a, b, t) => a + (b - a) * t, lim = (a, b, x) => Math.max(a, Math.min(b, x)), paso = (a, b, x) => { x = lim(0, 1, (x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const M = [['negro', 'Negro', '#3a3a3f', '#0d0d0f'], ['caoba', 'Caoba', '#7a3a1a', '#1f0b07'], ['verde', 'Verde', '#7d9c5b', '#34462a'], ['arena', 'Arena', '#cdb499', '#97795c']];
 const C = [['Amber', 'Ámbar', '#b06822'], ['Ruby', 'Rubí', '#a83e52'], ['Amethyst', 'Amatista', '#7a589e'], ['Sapphire', 'Zafiro', '#3a68a8'], ['Emerald', 'Esmeralda', '#347c62']];
@@ -79,7 +79,7 @@ const cam = camara(() => navigator.mediaDevices.getUserMedia({video: {facingMode
 const apaga = () => { cancelAnimationFrame(vuelta); cam.cierra(); vid.srcObject = null; };
 // Lo que baja una sola vez: el motor que encuentra la cara y la pieza que pone la gafa.
 const motor = () => listo || (listo = (async () => {
-  const {probador, buscador} = await import('./wearables-cara.js?v=2026-12-28c'); if (!prob) prob = probador(e3);
+  const {probador, buscador} = await import('./wearables-cara.js?v=2026-12-28d'); if (!prob) prob = probador(e3);
   busca = await buscador(async () => ({FaceLandmarker: (await import('./vendor/gafas/vision_bundle.js')).FaceLandmarker, wasm: {wasmLoaderPath: VEN + 'vision_wasm_internal.js', wasmBinaryPath: MOTOR}, modelo: CARA}), true);
 })().catch(x => { listo = null; throw x; }));
 const paso1 = () => {
@@ -107,16 +107,19 @@ const entra = async () => {
     para(); dedos.clear(); ini = 1; vuelo = null; ve.g = ve.a = 0; puestas = true; visto = 0; dicho = false; for (const f of F) { f.v = false; f.k = 0; f.b.style.opacity = f.l.style.opacity = f.o.style.opacity = 0; f.b.style.pointerEvents = 'none'; f.b.tabIndex = -1; }
     e3.uF.uFoto.value = tex; prob.activa(true); prob.est.talla = $('talla').value / 100; prob.est.uv = v.uv; dpr = Math.min(devicePixelRatio || 1, 1.75); e3.talla(an, al, dpr); encaja(); document.body.classList.add('puestas'); $('ponte-t').textContent = 'Quitármelas'; $('lejos').hidden = true; $('pie').classList.remove('off'); $('pista').textContent = 'Mueve la cabeza. Con dos dedos cambias el tamaño'; $('pista').style.opacity = 1; di(''); sinCara = veces = 0; ultT = -1; paso1();
   } catch (x) { if (puestas) sale(); else { apaga(); $('ponte-t').textContent = 'Pruébatelas'; } if (x.name === 'TimeoutError') listo = null; if (x.name === 'AbortError') di(''); else { console.error(x); di(x.name === 'NotAllowedError' ? 'La cámara no tiene permiso. Dáselo en los ajustes del teléfono y toca otra vez «Pruébatelas».' : x.name === 'NotFoundError' ? 'Aquí no hay cámara. Ábrelo en tu teléfono.' : 'No abrió. Revisa el internet y toca otra vez «Pruébatelas».'); } }
-  abriendo = false;
+  finally { abriendo = false; }
 };
-const sale = () => { apaga(); if (!puestas) return; puestas = false; prob.activa(false); e3.g.visible = true; document.body.classList.remove('puestas'); dedos.clear(); $('busca').classList.remove('on'); for (const x of $('busca').children) for (const k of ['d', 'cx', 'cy', 'r']) x.removeAttribute(k); e3.uF.uFoto.value = null; if (tex) { tex.dispose(); tex = null; } $('ajuste').hidden = true; reposa(9000); $('ponte-t').textContent = 'Pruébatelas'; $('pista').textContent = 'Gíralas con un dedo, acércate con dos'; di(''); Object.assign(v, {giro: -.55, alto: .17, z: 1, m: [0, 0, 0]}); dpr = Math.min(devicePixelRatio || 1, 2); e3.talla(an, al, dpr); corre = false; pide(); };
+// La persona se desvanece y queda el lente: la cámara ya está apagada, es el último cuadro, y al llegar se borra.
+let deja = 0; const seVa = () => { const id = deja = performance.now(), ya = x => { if (x) console.error(x); if (deja === id) sale(); }; setTimeout(ya, 1900); try { const va = prob.suelta(an, al, base, ancha() ? .03 : .07); document.body.classList.add('suelta'); e3.uR.uSolP.value.set(1 - 32 / an, 1 - yAstro() / al); $('busca').classList.remove('on'); di('');
+  const p = () => { try { if (deja !== id || !puestas) return; const t = Math.min(1, (performance.now() - id) / 1300); va(paso(.10, 1, t)); const k = paso(0, .72, t); e3.uF.uSale.value = k; e3.uR.uCara.value = 1 - k; e3.pintaCara(prob.est, 0); if (t < 1) requestAnimationFrame(p); else ya(); } catch (x) { ya(x); } }; p(); } catch (x) { ya(x); } };
+const sale = () => { apaga(); if (!puestas) return; if (!deja && !quieto && !document.hidden && prob.est.hay && !prob.est.cae) return seVa(); deja = 0; document.body.classList.remove('suelta'); puestas = false; prob.activa(false); e3.g.visible = true; document.body.classList.remove('puestas'); dedos.clear(); $('busca').classList.remove('on'); for (const x of $('busca').children) for (const k of ['d', 'cx', 'cy', 'r']) x.removeAttribute(k); e3.uF.uFoto.value = null; if (tex) { tex.dispose(); tex = null; } $('ajuste').hidden = true; reposa(9000); $('ponte-t').textContent = 'Pruébatelas'; $('pista').textContent = 'Gíralas con un dedo, acércate con dos'; di(''); Object.assign(v, {giro: -.55, alto: .17, z: 1, m: [0, 0, 0]}); dpr = Math.min(devicePixelRatio || 1, 2); e3.talla(an, al, dpr); corre = false; pide(); };
 const invita = () => { $('ponte').classList.add('brilla'); di('Toca «Pruébatelas» y se enciende la cámara.'); };
 $('ponte').onclick = () => puestas || abriendo ? sale() : entra();
 let volver = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { volver = puestas; sale(); } else if (volver) { volver = false; invita(); } }); addEventListener('pagehide', apaga);
 $('b-ajuste').onclick = () => { $('ajuste').hidden = !$('ajuste').hidden; $('b-ajuste').setAttribute('aria-expanded', !$('ajuste').hidden); };
 $('talla').oninput = () => { if (prob) prob.est.talla = $('talla').value / 100; };
 $('b-foto').onclick = async () => {
-  if (!puestas) return; tex.needsUpdate = true; for (let i = 0; i < 12; i++) e3.pintaCara(prob.est, i);
+  if (!puestas || deja) return; tex.needsUpdate = true; for (let i = 0; i < 12; i++) e3.pintaCara(prob.est, i);
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = cv.width; c.height = cv.height; x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(cv, 0, 0);
   const b = await new Promise(q => c.toBlob(q, 'image/jpeg', .92)), f = new File([b], 'gafas.jpg', {type: 'image/jpeg'});
   try { if (navigator.canShare && navigator.canShare({files: [f]})) await navigator.share({files: [f]}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'gafas.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } } catch (e) { if (e.name !== 'AbortError') di('No se pudo guardar la foto.'); }
@@ -190,8 +193,8 @@ const R = [
   {p: [0, 0, 0], v: {giro: -.55, alto: .17, z: 1, m: [0, 0, 0]}, t: '59,9 gramos', d: 'Cuatro monturas y cinco cristales.', c: 1, s: 7600}];
 const HABLA = [[600, 0, '«¿Ya vienes?»'], [3000, 1, '«Llego en diez. ¿Llevo pan?»'], [6200, 0, '«Sí. Y no cuelgues, que te cuento.»'], [9400, 1, '«Cuéntame. Voy caminando.»']];
 let rec = null, dormir = 0, tiempos = []; const luegoRec = (f, ms) => tiempos.push(setTimeout(f, ms)), callaRec = () => { tiempos.forEach(clearTimeout); tiempos = []; for (const i of ['cuenta', 'ondas', 'llamada']) $(i).classList.remove('on'); };
-const reposa = ms => { clearTimeout(dormir); if (!quieto) dormir = setTimeout(() => { if (e3 && !puestas && !abriendo && !abierto && !document.hidden && !dedos.size) { rec = {i: 0, h: s.h, m: s.m}; $('pista').style.opacity = 0; escena(); } }, ms); };
-const para = () => { clearTimeout(dormir); if (!rec) return; const {h, m} = rec; rec = null; callaRec(); s.h = h; s.m = m; pinta(); };
+const reposa = ms => { clearTimeout(dormir); if (!quieto) dormir = setTimeout(() => { if (e3 && !puestas && !abriendo && !abierto && !document.hidden && !dedos.size) { rec = {i: 0, h: s.h, m: s.m}; $('pista').style.opacity = 0; document.body.classList.add('cine'); escena(); } }, ms); };
+const para = () => { clearTimeout(dormir); if (!rec) return; const {h, m} = rec; rec = null; callaRec(); document.body.classList.remove('cine'); s.h = h; s.m = m; pinta(); };
 const escena = () => {
   if (!rec) return; callaRec(); const x = R[rec.i % R.length]; rec.p = x.p; vuela({m: x.p, ...x.v}, 1.9); if (x.h) { s.h = x.h[0]; luegoRec(() => { s.h = x.h[1]; pide(); }, 2300); } else s.h = rec.h;
   if (x.t) luegoRec(() => { $('cuenta').children[0].textContent = x.t; $('cuenta').children[1].textContent = x.d; $('cuenta').classList.add('on'); }, 1150); if (x.o) luegoRec(() => $('ondas').classList.add('on'), 1700);
@@ -205,7 +208,7 @@ for (const k of ['pointerdown', 'keydown', 'wheel']) addEventListener(k, e => { 
 document.addEventListener('visibilitychange', () => { if (document.hidden) para(); else if (!puestas) reposa(9000); });
 pinta(); diHora();
 try {
-  const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-28c');
+  const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-28d');
   e3 = await crear(cv, p => { $('carga').textContent = 'Preparando el estudio ' + Math.round(p * 100) + ' %'; }); e3.tomas = matchMedia('(pointer:coarse)').matches ? 40 : TOMAS; e3.vec = m => new e3.T.Vector3(...m);
   pinta(); mide(); new ResizeObserver(mide).observe(cv); if (ini < 0) ini = 0; reposa(location.hash === '#probar' ? 20000 : 6500); pide(); cv.classList.add('on'); $('carga').style.opacity = 0; cv.addEventListener('webglcontextrestored', pide); if (location.hash === '#probar') { invita(); motor().catch(() => {}); }   // un enlace nunca enciende la cámara: la enciende tu toque
 } catch (x) { console.error(x); $('carga').textContent = 'La vista 3D no abrió. Revisa el internet y vuelve a entrar.'; $('pista').style.opacity = 0; }

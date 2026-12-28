@@ -15,6 +15,8 @@ var PUBLICAR_KV_TIPOS_ = { html: 'text/html; charset=utf-8', js: 'application/ja
   pdf: 'application/pdf', txt: 'text/plain; charset=utf-8', mp3: 'audio/mpeg',
   /* los sonidos de Alma (assets/alma/sonidos/): sin estos tipos no se publicaban y daban 404 (Hub #1856) */
   wav: 'audio/wav', m4a: 'audio/mp4',
+  /* el motor de Wearables (js/vendor/gafas/draco/draco_decoder.wasm): sin este tipo daba 404 y la gafa no abría (Hub #2331) */
+  wasm: 'application/wasm',
   v: 'text/plain; charset=utf-8' /* app.build.v de Epi: la versión de su compilado */ };
 var PUBLICAR_KV_AASA_ = '.well-known/apple-app-site-association';
 
@@ -29,7 +31,7 @@ function publicarKvServido_(f) {
   f = String(f || '');
   if (f === PUBLICAR_KV_AASA_) return true;
   if (/^(\.github|apps-script|tools|kits|specs|docs|trabajos|playbooks)\//.test(f) || /(^|\/)\./.test(f)) return false;
-  return /\.(html|js|css|json|svg|png|jpg|webp|mp4|woff2?|wav|mp3|m4a)$/.test(f);   // con los sonidos (Hub #1856)
+  return /\.(html|js|css|json|svg|png|jpg|webp|mp4|woff2?|wav|mp3|m4a|wasm)$/.test(f);   // con los sonidos (Hub #1856) y el .wasm de Wearables (Hub #2331)
 }
 function publicarKvTipo_(f) { return f === PUBLICAR_KV_AASA_ ? 'application/json' : PUBLICAR_KV_TIPOS_[f.split('.').pop()]; }
 

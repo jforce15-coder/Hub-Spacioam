@@ -9,10 +9,10 @@ const POLITICA = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha2
 const HUELLAS = {
   'draco/draco_decoder.wasm': 'a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac',
   'draco/draco_wasm_wrapper.js': '8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6',
-  'loaders/DRACOLoader.js': '8a90b39b6c0d7faa70410cdd19348029a83a9f2d5f71e11b665a5f48330a4c72',
-  'loaders/GLTFLoader.js': '45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44',
+  'loaders/DRACOLoader.js': 'b50b8fd61d863e0cb5e0d3cea195d31841e0469d200124fc6d75bf9283ba8416',
+  'loaders/GLTFLoader.js': '8e75bf59460ce06146cf6d1c560a1b8ed661f7a80713b2f271d35b421ac6cd31',
   'three.module.min.js': '08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7',
-  'utils/BufferGeometryUtils.js': 'c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6',
+  'utils/BufferGeometryUtils.js': '9ea979cd1076bcc977328797d977980cb0c6197fa163262fd3a8908900d9d579',
   'vision_bundle.js': 'f353487624b6930eb9db530411344703c955e9aba9009f70d8e34853e5915a82',
   'vision_wasm_internal.js': '4a97e2520ba506c680ecd6ba6acfb146888afa0e2746d57f205352bc6ebb82eb'
 };

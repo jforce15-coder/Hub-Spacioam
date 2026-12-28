@@ -40,6 +40,7 @@ function sendaPagina(p) {
     '<title>' + titulo + '</title></head><body><h1>' + titulo + '</h1>' + cuerpo + (enlaces ? '<ul>' + enlaces + '</ul>' : '') + '</body></html>';
 }
 const NO_IA = 'noai, noimageai';
+const CON_POLITICA = /<meta\s+http-equiv=["']?Content-Security-Policy/i;
 async function leer(env, ruta) {
   const r = await env.P.getWithMetadata(V + ':' + ruta, { type: 'arrayBuffer', cacheTtl: 300 });
   return r && r.value ? r : null;
@@ -74,6 +75,10 @@ export default {
     const h = new Headers({ 'content-type': (r.metadata && r.metadata.ct) || 'application/octet-stream',
       'cache-control': 'public, max-age=0, must-revalidate', 'accept-ranges': 'bytes', 'x-robots-tag': NO_IA });
     const buf = r.value, total = buf.byteLength, rg = req.headers.get('range');
+    /* Una página con su propia política de seguridad (alma/wearables.html, Decisión 236) no lleva la baliza de Cloudflare Web
+       Analytics: su política la bloquea y el navegador lo marcaba como error (Hub #2331). Con «no-transform» Cloudflare no la mete. */
+    if (/^text\/html/.test(h.get('content-type')) && CON_POLITICA.test(new TextDecoder().decode(buf.slice(0, 4096))))
+      h.set('cache-control', 'public, max-age=0, must-revalidate, no-transform');
     const m = rg && /^bytes=(\d*)-(\d*)$/.exec(rg);
     if (m) {
       let a = m[1] === '' ? total - Number(m[2]) : Number(m[1]);

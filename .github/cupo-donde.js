@@ -222,6 +222,11 @@ ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_
     .map(f => { try { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); } catch (e) { return ''; } }).join('\n');
   const sinPublicar = enAssets.filter(f => /\.[a-z0-9]+$/i.test(f) && paginas.includes(f.split('/').pop())).filter(f => !c.R('publicarKvServido_(' + JSON.stringify(f) + ')') || !c.R('publicarKvTipo_(' + JSON.stringify(f) + ')'));
   ok(!sinPublicar.length, '5 · todo lo de assets/ se publica en hub.spacioam.com con su tipo' + (sinPublicar.length ? ': falta ' + sinPublicar.slice(0, 5).join(', ') + ' (agrega su extensión en publicarKvServido_, EXT_HUB de cupo_kv.py y PUBLICAR_KV_TIPOS_)' : ''));
+  /* Lo mismo para js/vendor/ (Hub #2331: el motor .wasm de Wearables daba 404). Sus licencias y LEEME (.md, .txt) no se sirven. */
+  const enVendor = [], verVendor = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const f = path.join(d, e.name); if (e.isDirectory()) verVendor(f); else if (!e.name.startsWith('.') && !/\.(md|txt)$/i.test(e.name)) enVendor.push(path.relative(path.join(__dirname, '..'), f).split(path.sep).join('/')); });
+  if (fs.existsSync(path.join(__dirname, '..', 'js', 'vendor'))) verVendor(path.join(__dirname, '..', 'js', 'vendor'));
+  const vendorSin = enVendor.filter(f => /\.[a-z0-9]+$/i.test(f) && paginas.includes(f.split('/').pop())).filter(f => !c.R('publicarKvServido_(' + JSON.stringify(f) + ')') || !c.R('publicarKvTipo_(' + JSON.stringify(f) + ')'));
+  ok(!vendorSin.length, '5 · todo lo de js/vendor/ que nombra una página se publica en hub.spacioam.com con su tipo' + (vendorSin.length ? ': falta ' + vendorSin.slice(0, 5).join(', ') + ' (agrega su extensión en publicarKvServido_, EXT_HUB de cupo_kv.py y PUBLICAR_KV_TIPOS_)' : ''));
   const W = fs.readFileSync(path.join(__dirname, 'workflows', 'publicar-web.yml'), 'utf8'), P = fs.readFileSync(path.join(__dirname, 'workflows', 'publicar-paginas.yml'), 'utf8');
   ok(/cupo_kv\.py web/.test(W) && /publicar-web/.test(W) && /secrets\.CLOUDFLARE_KV_TOKEN/.test(W) && /secrets\.CLOUDFLARE_KV_TOKEN/.test(P), '5 · los workflows existen y la llave de Cloudflare viene de los secretos de GitHub');
   const arriba = [W, P].some(y => y.split('\n').some(l => /CLOUDFLARE_KV_TOKEN:/.test(l) && l.search(/\S/) < 10));

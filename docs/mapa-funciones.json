@@ -100,6 +100,22 @@
       "revisiones": [".github/alma-tranquila.js", ".github/colgar-roca-navegador.js"]
     },
     {
+     "id": "habitacion",
+     "funcion": "Habitación de Alma: el fondo con profundidad",
+     "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+     "para_juan": "El inicio tiene profundidad: se ven las paredes suaves, el piso y la sombra de Alma. Si dejo el dedo quieto en el fondo, puedo bajar el sol, mover la habitación, acercarla con dos dedos y cambiar el color. Con Listo vuelve todo.",
+     "como_verificar": [
+      "Abre alma/inicio.html: detrás de Alma se ven las esquinas y su sombra a la derecha.",
+      "Ajustes › Tú › Fondo: quedan solo Alma, el sol a la izquierda, las tres versiones y los colores.",
+      "Toca Cubo y un color: cambian con un fundido.",
+      "Toca Listo: vuelven los botones y queda lo elegido."
+     ],
+     "sin_bot": "El bot genérico no deja el dedo quieto ni usa dos dedos, y el fondo se juzga mirando; .github/habitacion.js corre el archivo y comprueba el sol, la hora y que quieta no dibuja.",
+     "revisiones": [
+      ".github/habitacion.js"
+     ]
+    },
+    {
       "id": "alma-expandida",
       "funcion": "Alma expandida: a pantalla completa, solo los ojos",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",

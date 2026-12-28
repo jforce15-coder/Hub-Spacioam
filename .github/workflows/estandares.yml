@@ -357,6 +357,9 @@ jobs:
         run: |
           node .github/fase-dia.js --prueba
           node .github/fase-dia.js .
+      - name: La Habitación de Alma es solo luz sobre el cielo, no gasta quieta y su sol mueve una sola hora (Decisión 238)
+        # 28-dic-2026: Juan, «siempre con el mismo fondo y la misma tonalidad… que el usuario pudiera bajar el sol».
+        run: node .github/habitacion.js
 
       - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.

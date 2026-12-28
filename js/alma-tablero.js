@@ -80,6 +80,7 @@
     camara: '<path d="M3 8.5a2 2 0 0 1 2-2h2.2l1.6-2.5h6.4l1.6 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/>',
     clubs: '<circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="3.4" r="1.7"/><circle cx="19.4" cy="16.3" r="1.7"/><circle cx="4.6" cy="16.3" r="1.7"/>',
     entretenimiento: '<rect x="3" y="5" width="18" height="13" rx="3"/><path d="M10 9v5l4.2-2.5z"/><path d="M8 21h8"/>',
+    chats: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.5-.3-3.6-.9L4 19.5l1.4-4.6a7.5 7.5 0 1 1 14.6-3.4z"/>',
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'
   };
   /* ── EL MENÚ: UNA SOLA TABLA (Juan, 12-dic-2026: «Si estoy en el inicio y pongo Música me aparece un pop-up, nada que ver:
@@ -100,6 +101,9 @@
        justo después de Música en los dos: casa Cocina · Música · Cámara · Lectura…; calle Música · Cámara · Navegación…
        (donde la app no sabe abrirla, no sale y Música queda junto a lo que sigue). ── */
   var APPS = {
+    /* Chats (Juan, 28-dic-2026: «una sección inbox o chat»): lo que espera por él y el chat de cada tema (js/sa-chats.js). Va primero en
+       los dos. Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md) */
+    chats: { nombre: "Chats", abre: { hace: "chats" }, solo: "principal" },
     cocina: { nombre: "Cocina", abre: { pagina: "cocina.html" } },
     musica: { nombre: "Música", abre: { pantalla: "musica" } },
     lectura: { nombre: "Lectura", abre: { pantalla: "lectura" }, solo: "principal" },
@@ -127,8 +131,8 @@
     entretenimiento: { nombre: "Entretenimiento", abre: { pantalla: "entretenimiento" } }
   };
   var ORDEN_MENU = {
-    casa: ["cocina", "musica", "camara", "lectura", "nav", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "clubs"],
-    calle: ["musica", "camara", "nav", "clubs", "entretenimiento", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
+    casa: ["chats", "cocina", "musica", "camara", "lectura", "nav", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "clubs"],
+    calle: ["chats", "musica", "camara", "nav", "clubs", "entretenimiento", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
   var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1, entretenimiento: 1, notas: 1 };
@@ -166,6 +170,7 @@
   }
   /* Lo que hace cada opción del inicio que no es una pantalla del Tablero */
   var HACE = {
+    chats: function () { if (w.SAChats) SAChats.abrir(); },
     finanzas: function () { if (w.AlmaAreas) AlmaAreas.abrir("finanzas"); },
     /* Modo Alice (Juan, 12-dic-2026): con una app que sabe (aliceEnLinea), el inicio se transforma (js/alma-alice.js); si no,
        la app abre su pantalla */

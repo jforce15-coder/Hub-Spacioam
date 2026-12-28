@@ -57,7 +57,7 @@
   }
   /* Cada llamada tiene tiempo máximo: en iPhone una petición cortada al pasar a segundo plano nunca responde
      y dejaba el hub sin actualizar hasta cerrarlo. */
-  var LENTAS = { notas: 1, mapasImplementar: 1, inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
+  var LENTAS = { chats: 1, claudioEscribir: 1, notas: 1, mapasImplementar: 1, inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
   var SALEN = { responder: 1, responderWa: 1 };
   /* Google a veces no logra leer el código del Hub y responde su página de error («reading from storage», DEADLINE_EXCEEDED)
      sin correr nada (8-dic-2026: 1 de cada 6 pedidos). Como el pedido no llegó a correr, se repite una sola vez, también si
@@ -308,6 +308,9 @@
     correos: function (b) { return call('correos', b || {}); },
     /* Bandeja unificada (#888, bandejaunica.js): { op: 'lista' | 'hilo' | 'responder' | 'decision' | 'unir' | 'separar' | 'carpeta' | 'posponer' | 'resolver' | 'nota', … } */
     bandeja: function (b) { return call('bandeja', b || {}); },
+    /* Chats (js/sa-chats.js, apps-script/chats.js; Decisión 226): { op: lista | ultima | tema | casa | callado | posponer, … } */
+    chats: function (b) { return call('chats', b || {}); },
+    claudioEscribir: function (texto, tema) { return call('claudioEscribir', { texto: texto, tema: tema || '' }); },
     usoIA: function (dias) { return call('usoIA', { dias: dias || 30 }); },
     usoMensual: function (mes) { return call('usoMensual', { mes: mes || '' }); },
     mejoraEditar: function (id, cambios, resumen) { return call('mejoraEditar', { id: id, cambios: cambios, resumen: resumen }); },

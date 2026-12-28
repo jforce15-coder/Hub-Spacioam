@@ -758,12 +758,16 @@
 
 
   /* t: "pend" | "noti"; id: el de la tarjeta o "" para la lista; previo: lo que decía la notificación (mensaje). */
-  function abrir(t, id, previo) {
+  function abrir(t, id, previo, directo) {
     if (!TIPOS[t]) return false;
     id = RE.test(String(id || "")) ? String(id) : "";
+    /* Tocar un aviso abre el chat de su tema (js/sa-chats.js), que en una página recién abierta todavía no cargó. Lo que no es un
+       tema guardado, y a quien no es el administrador principal, lo de siempre (directo). Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md) */
+    if (id && !directo && !w.SAChats && d.readyState === "loading") { d.addEventListener("DOMContentLoaded", function () { abrir(t, id, previo); }); return true; }
     inicio(); revisar();
     /* La notificación del Resumen de la isla abre su tarjeta, con sus renglones y botones (js/resumen-isla.js). Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
     if (t === "noti" && /^av:resumen-/.test(id)) { w.SAResumenPedido = id; if (w.ResumenIsla) ResumenIsla.deAviso(id); return true; }
+    if (id && !directo && w.SAChats && SAChats.deAviso(t, id, previo, function () { abrir(t, id, previo, true); })) return true;
     if (t === "noti" && /^(av:|pd)/.test(id)) { mensaje(id, previo); return true; }
     ver(t, id);   // la tarjeta sale ya; si resultó resuelta, se dice encima (antes se esperaba al Hub para abrir)
     if (t !== "pend" || !id) return true;

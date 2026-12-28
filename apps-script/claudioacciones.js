@@ -273,20 +273,22 @@ function claudioEscribirApi_(ses, b) {
   var texto = String(b.texto || '').replace(/[ \t]+/g, ' ').trim().slice(0, 2000);
   if (!texto) return { ok: false, error: 'Escribe algo para Claudio.' };
   if (claudioAccTieneLlave_(texto)) return { ok: false, llave: true, error: CLAUDIO_ACC_LLAVE_AVISO_ };
+  /* Desde el chat de un tema (Chats, chats.js): lo escrito y la respuesta quedan en ese tema, y Claudio sabe de cuál se habla. */
+  var sobre = b.tema ? chatsSobre_(ses, adm, b.tema) : null, clas = sobre ? Object.assign({}, CHAT_DESARROLLO_, { tema: sobre.tema }) : CHAT_DESARROLLO_;
   var conv = claudioHiloConv_(adm), c = CacheService.getScriptCache();
   c.put('claudio_' + conv, normTel_(adm.tels[0]), 21600);
   var historial = [];
   try {
-    historial = opFilas_(String(adm.email).toLowerCase(), 600).filter(function (m) { return chatEsDesarrollo_(m) && m.canal === 'claudio'; }).slice(-12)
+    historial = opFilas_(String(adm.email).toLowerCase(), 600).filter(function (m) { return chatEsDesarrollo_(m) && m.canal === 'claudio' && (!sobre || m.tema === sobre.tema); }).slice(-12)
       .map(function (m) { return { de: m.de === 'alma' ? 'claudio' : 'juan', texto: String(m.texto || '').slice(0, 800) }; });
   } catch (e) { console.error('claudioEscribir historial: ' + e); }
   var ficha = c.get('claudiochat_' + conv);
   if (!ficha) { ficha = claudioFicha_(adm, String(adm.nombre || '').trim().split(/\s+/)[0] || 'Juan', '') + hiloMemoriaBloque_(); try { c.put('claudiochat_' + conv, ficha.slice(0, 90000), 1800); } catch (e) {} }
   literalLlamadaPoner_(conv, '', Date.now(), texto);   // un pedido de este turno lleva lo que escribió, tal cual (literal.js)
   var o = claudioPromptObj_(); delete o.claudio.por_voz; o.claudio.por_escrito = CLAUDIO_CHAT_REGLAS_.concat([CLAUDIO_FORMA_JUAN_]); o.ficha_de_quien_llama = [ficha];
-  var yo = null; try { yo = opGuardar_(adm, 'yo', 'claudio', texto, [], CHAT_DESARROLLO_); } catch (e) { console.error('claudioEscribir yo: ' + e); }
-  var t = claudioLocalTurno_(adm, conv, JSON.stringify(o), claudioLocalMensajes_(historial, texto), { texto: true });
+  var yo = null; try { yo = opGuardar_(adm, 'yo', 'claudio', texto, [], clas); } catch (e) { console.error('claudioEscribir yo: ' + e); }
+  var t = claudioLocalTurno_(adm, conv, JSON.stringify(o), claudioLocalMensajes_(historial, sobre ? 'Sobre «' + sobre.nombre + '»: ' + texto : texto), { texto: true });
   var resp = t.ok ? t.hablar : 'No me llegó bien. ¿Me lo vuelves a escribir?';
-  try { opGuardar_(adm, 'alma', 'claudio', resp, [], CHAT_DESARROLLO_); } catch (e) { console.error('claudioEscribir claudio: ' + e); }
+  try { opGuardar_(adm, 'alma', 'claudio', resp, [], clas); } catch (e) { console.error('claudioEscribir claudio: ' + e); }
   return { ok: true, respuesta: resp, herramientas: t.herramientas || [], yo: yo ? yo.id : '' };
 }

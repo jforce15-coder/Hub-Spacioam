@@ -35,7 +35,9 @@ con dobles). Los 4 ya son el equipo que Juan conoce: que cada etapa tenga a su d
 ## Lo que no se toca
 - No calcules la etapa en la página, la isla ni la app: lee `etapa` del Hub. La revisión lo niega si los nombres de las
   etapas aparecen en otro archivo de progreso.
-- No pongas porcentajes ni «barra de progreso» (glosario, «Pedido en órbita»): la línea dice la etapa y quién trabaja.
+- No pongas porcentajes: la línea dice la etapa y quién trabaja. **Cambió el 28-dic-2026:** Juan pidió «ver barra de progreso de cada
+  tema»; es la **Barra por tema** de Alma en vivo › Desarrollo, con los pasos cumplidos de esta misma línea y sin porcentaje (Decisión 228
+  (docs/decisiones/228-reporte-vivo.md)).
 - La isla del inicio tiene un solo estado fijo: Fijar en la Isla no le quita el lugar a Alma (escucha o acompaña) ni a
   otro (`AlmaIsla.estadoDe`).
 - La hora de quitarse la decide el Hub (`progresoFijadosVivos_`); no copies la hora en otra parte.

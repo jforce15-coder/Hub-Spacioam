@@ -3986,6 +3986,7 @@ function hubApi_(body) {
       case 'cajaNegra': return json_(cajaNegraApi_(ses, body));                             // { eventos } → por qué se cargó cada página (recargas, proceso muerto), sin ids ni textos (cajanegra.js · js/sa-sesion.js)
       case 'acortar': return json_(enlaceAcortarApi_(ses, body.url));                       // enlace corto hub.spacioam.com/<código>, solo con sesión (enlaces.js)
       case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
+      case 'reporteVivo': return json_(reporteVivoApi_(ses, body));                          // Centro de mando › Reportes → Alma en vivo { fresco? }: gasto, respuesta, fallas y cambios por día, solo el principal (reportevivo.js · alma/vivo.html)
       case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
       case 'redDispositivos': return json_(rdisHubApi_(ses, body));   // Red de dispositivos: lista, aprobar con la huella o quitar un equipo; solo el principal (reddispositivos.js · Decisión 164)

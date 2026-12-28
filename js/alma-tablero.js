@@ -315,11 +315,11 @@
   /* El orden de lectura (Juan, 14-dic-2026: «abajo 3 bloques: Aprender, Afinar y Jam Studio. Jam Studio debería estar
      highlighted, llamar la atención y hacer una invitación»): Aprender · Afinar · Jam Studio, y Jam Studio es la tarjeta de
      lámina holográfica (musJam, más abajo) con su invitación y «Entrar». */
-  var MUS_ENT = [["aprender", "Aprender", "Rutas cortas de guitarra, piano y ukelele, con la lección del día.", "Probar"],
+  var MUS_ENT = [["aprender", "Aprender", "Toca tu piano: la clase te espera si te equivocas. También en la pared.", "Entrar"],
     ["afinar", "Afinar", "Afina la guitarra o el ukelele con el micrófono, o cualquier nota.", "Probar"],
     ["estudio", "Jam Studio", "Crea por capas: personajes, ritmos e instrumentos que se repiten en bucle.", "Entrar", "Toca con otros en vivo."]];
   /* las pruebas de lo que todavía no es página: Aprender · Afinar (pjmxkyvg0h531) */
-  var MUS_PRUEBA = { aprender: "pjmxkyvg0h531", afinar: "pjmxkyvg0h531" };
+  var MUS_PRUEBA = { afinar: "pjmxkyvg0h531" };
   var MUS_PORTADA = /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/;
   function hubUrl(p) { return src ? src.replace(/js\/alma-tablero\.js.*$/, p) : "../" + p; }
 
@@ -1305,9 +1305,10 @@
     if (i._u !== v) { i._u = v; if (ok) i.style.backgroundImage = v; }
     i.classList.toggle("tbo-on", ok);
   }
-  /* Las entradas de «Hacer música»: Jam Studio es página (alma/musica-estudio.html); lo demás, su prueba directa */
+  /* Las entradas de «Hacer música»: Jam Studio (alma/musica-estudio.html) y Aprender (alma/musica-aprender.html) son páginas; lo demás, su prueba directa */
   function musEntrar(k) {
     if (k === "estudio") { location.href = hubUrl("alma/musica-estudio.html"); return; }
+    if (k === "aprender") { location.href = hubUrl("alma/musica-aprender.html"); return; }   // Decisión 229 (docs/decisiones/229-aprender-piano.md)
     var id = MUS_PRUEBA[k]; if (!id) return;
     var ok = false; try { ok = !!(w.SANav && SANav.prueba && SANav.prueba(id)); } catch (e) {}
     if (!ok) location.href = hubUrl("alma/prueba.html?id=" + encodeURIComponent(id).replace(/%3A/gi, ":"));   // la prueba, directo (alma/prueba.html)

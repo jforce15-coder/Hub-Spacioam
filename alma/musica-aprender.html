@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es" data-sp-tono="noche">
+<head>
+<meta charset="utf-8">
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
+<script src="../js/aprender-escena.js?v=2026-12-28-aprender"></script>
+<script src="../js/aprender-canciones.js?v=2026-12-28-aprender"></script>
+<script src="../js/aprender-reglas.js?v=2026-12-28-aprender"></script>
+<script src="../js/aprender-oido.js?v=2026-12-28-aprender"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0E0D">
+<title>Aprender · Jam Studio · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<link rel="stylesheet" href="../ds/tokens/colors.css">
+<link rel="stylesheet" href="../ds/tokens/radius-shadow.css">
+<link rel="stylesheet" href="../ds/publico.css?v=2026-12-22-publico">
+<!--
+  APRENDER, DENTRO DE JAM STUDIO (Juan, 28-dic-2026; Decisión 229 (docs/decisiones/229-aprender-piano.md)). Lo que es tinta:
+  «se fueran pudiendo aprender algunas canciones que estén libres de derechos ahí mismo» · «conectarlo con un proyector… tiene que
+  haber un setup y desde el celular marcar la zona» · «también con el iPad» · «me gusta mucho que te espera si te equivocas y que
+  puedes repetir» · «debería de funcionar con cualquier piano».
+  Tres lugares: Practicar (el teléfono o el iPad), Pared (lo que va al proyector) y Preparar (el piano y la zona de la pared).
+  El micrófono: lo enciende la persona, se ve que escucha, no se graba ni sale del aparato y se suelta al salir, al esconder la
+  página o si entra una llamada con Alma. Pasa por js/sa-microfono.js. El cable o el Bluetooth (MIDI) es opcional.
+  Todo suena aquí mismo, sin costo. Con ?pared=1 la página es solo la clase para la segunda pantalla: sin botones, sin micrófono y
+  sin sonido; la maneja la otra. Las piezas: js/aprender-escena.js (lo que se pinta), aprender-canciones.js, aprender-reglas.js
+  (la práctica), aprender-oido.js (el oído) y aprender.js (esta pantalla). -->
+<script>if (/[?&]pared=1/.test(location.search)) document.documentElement.classList.add('es-pared');</script>
+<style>
+:root { --borde: rgba(255, 255, 255, .1); --acento: var(--accent); --display: Valky, Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--sp-fondo); color: var(--sp-fg); }
+body { font: 14px/1.4 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; }
+button:focus-visible, [tabindex]:focus-visible, a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+[hidden] { display: none !important; }
+canvas { display: block; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+h1.titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+main.banco, #escena { height: 100%; }
+.ap { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); grid-template-areas: "alto" "vista" "bajo" "lugares"; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.ap > * { min-width: 0; min-height: 0; }
+
+/* un botón solo en su renglón lo llena */
+.fila > .bot:only-child, .fila > .bot.fuerte:last-child:nth-child(2) { flex: 1; }
+
+/* arriba: volver, la canción, el oído y los ajustes; a la derecha queda el lugar de la roca */
+.alto { grid-area: alto; display: flex; align-items: center; gap: 4px; padding: 6px 104px 6px 8px; min-height: 60px; }
+.red { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--sp-fg); }
+.red:active, .bot:active, .seg button:active, .lugares button:active { transform: scale(.96); }
+.sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.cancion { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; display: flex; flex-direction: column; justify-content: center; padding: 0 4px; }
+.cancion b { font: 300 21px/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cancion small { font-size: 12px; color: var(--sp-fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oido { position: relative; }
+.oido::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--borde); }
+.oido.on { color: var(--acento); }
+.oido.on::before { box-shadow: inset 0 0 0 2px var(--acento); transform: scale(calc(1 + var(--n, 0) * .22)); }
+
+/* la escena */
+.vista { grid-area: vista; position: relative; overflow: hidden; background: #0A0A0B; touch-action: none; }
+.vista > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hud { position: absolute; left: 12px; top: 10px; z-index: 2; display: flex; gap: 6px; pointer-events: none; font-size: 12px; font-weight: 600; }
+.hud span { padding: 4px 10px; border-radius: 99px; background: rgba(10, 9, 10, .72); }
+.voz { position: absolute; left: 0; right: 0; top: 46px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 12px; }
+.voz p { margin: 0; padding: 9px 16px; border-radius: 22px; background: rgba(10, 9, 10, .82); font-weight: 700; font-size: 15px; text-align: center; text-wrap: balance; max-width: 100%; }
+.voz p:empty { display: none; }
+.voz button { pointer-events: auto; }
+
+.bot { min-height: 44px; padding: 0 16px; border-radius: 99px; font-weight: 600; font-size: 14px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px var(--borde); display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; transition: transform .15s; }
+.bot.fuerte { background: var(--acento); color: #1C0F0B; box-shadow: none; }
+.bot[aria-pressed="true"] { background: var(--sp-fg); color: #0B0A09; }
+.bot:disabled { opacity: .45; }
+.bot.opaco { background: rgba(28, 26, 26, .94); }
+
+/* la tarjeta del centro: empezar, y el resumen al terminar */
+.carta { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(372px, calc(100% - 24px)); max-height: calc(100% - 12px); overflow: auto; padding: 20px 20px 18px; border-radius: 26px; background: rgba(20, 18, 18, .95); box-shadow: inset 0 0 0 1px var(--borde), 0 24px 60px -20px #000; display: grid; gap: 12px; text-align: center; }
+.carta h2 { margin: 0; font: 300 30px/1.1 var(--display); text-wrap: balance; }
+.carta p { margin: 0; font-size: 14px; color: var(--sp-fg2); text-wrap: pretty; }
+.carta p b { color: var(--sp-fg); }
+.carta .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.carta .bot { width: 100%; padding: 0 8px; }
+.barras { display: flex; align-items: flex-end; gap: 3px; height: 58px; padding-top: 16px; }
+.barras i { flex: 1; min-width: 0; border-radius: 3px 3px 0 0; background: rgba(243, 238, 231, .28); height: 5px; position: relative; font-style: normal; }
+.barras i.peor { background: var(--acento); }
+.barras i.peor::after { content: attr(data-n); position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); font: 700 12px/1 var(--body); color: var(--sp-fg); }
+
+/* abajo: el tramo y los mandos */
+.bajo { grid-area: bajo; padding: 6px 12px 4px; display: grid; gap: 6px; align-content: center; min-height: 116px; }
+.fila { display: flex; align-items: center; gap: 8px; justify-content: space-between; min-width: 0; }
+.tramo { position: relative; flex: 1; height: 44px; touch-action: none; }
+.tramo .via { position: absolute; left: 18px; right: 18px; top: 10px; height: 24px; display: flex; gap: 2px; }
+.tramo .via i { flex: 1; min-width: 0; border-radius: 4px; background: rgba(243, 238, 231, .13); font: 700 12px/24px var(--body); text-align: center; color: transparent; font-style: normal; position: relative; }
+.tramo .via i.den { background: rgba(243, 238, 231, .32); }
+.tramo .via i.aqui { background: var(--sp-fg); color: #0B0A09; }
+.tramo .via i.duda::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--acento); }
+.asa { position: absolute; top: 0; width: 44px; height: 44px; margin-left: -22px; display: grid; place-items: center; z-index: 1; cursor: ew-resize; touch-action: none; }
+.asa::before { content: ""; width: 10px; height: 34px; border-radius: 6px; background: var(--acento); box-shadow: 0 0 0 3px var(--sp-fondo); }
+.seg { display: flex; border-radius: 99px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px var(--borde); min-width: 0; }
+.seg button { min-width: 46px; min-height: 44px; padding: 0 11px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--sp-fg2); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--sp-fg); color: #0B0A09; }
+.seg.ancho { width: 100%; } .seg.ancho button { flex: 1; padding: 0 4px; }
+.toca { width: 60px; height: 52px; border-radius: 26px; background: var(--acento); color: #1C0F0B; display: grid; place-items: center; flex: none; }
+.toca svg, .cuadro svg.r { width: 24px; height: 24px; fill: currentColor; }
+.cuadro { min-width: 48px; min-height: 44px; border-radius: 22px; font-size: 13px; font-weight: 600; display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--borde); flex: none; }
+.cuadro[aria-pressed="true"] { background: var(--sp-fg); color: #0B0A09; }
+.nota-p { margin: 0; font-size: 13px; color: var(--sp-fg2); text-align: center; text-wrap: balance; flex: 1; }
+
+.lugares { grid-area: lugares; display: flex; padding: 0 12px 6px; gap: 4px; }
+.lugares button { flex: 1; min-height: 48px; border-radius: 16px; font-size: 13px; font-weight: 600; color: var(--sp-fg2); display: flex; align-items: center; justify-content: center; gap: 7px; }
+.lugares button[aria-selected="true"] { color: var(--sp-fg); background: rgba(255, 255, 255, .08); }
+
+/* Pared y Preparar */
+.marco { position: absolute; overflow: hidden; background: #000; }
+.marco > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.muro { position: absolute; inset: 0; pointer-events: none; }
+.m-zona, .m-zona canvas, .m-luz, .m-reja { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.sobre .m-zona, .sobre .m-luz { mix-blend-mode: screen; }
+.asa4 { position: absolute; z-index: 3; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.asa4::before { content: attr(data-n); width: 28px; height: 28px; border-radius: 50%; border: 3px solid #FFF6EC; background: var(--acento); color: #1C0F0B; font: 700 13px/22px var(--body); text-align: center; box-shadow: 0 0 0 2px rgba(12, 10, 10, .7); }
+.asa4.linea::before { content: ""; width: 16px; height: 40px; border-radius: 8px; }
+.asa4.sube { margin-top: -50px; } .asa4.baja { margin-top: -2px; } .asa4.sube::after, .asa4.baja::after { content: ""; position: absolute; left: 24.5px; width: 3px; height: 14px; background: #FFF6EC; } .asa4.sube::after { bottom: 2px; } .asa4.baja::after { top: 2px; }
+.asa4.marca::before { background: #12100F; color: #FFF6EC; border-color: var(--acento); }
+.lupa { z-index: 5; border-radius: 50%; border: 3px solid #FFF6EC; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); pointer-events: none; }
+.vista > canvas.lupa { inset: 10px auto auto 10px; width: 116px; height: 116px; } .vista > canvas.lupa.der { inset: 10px 10px auto auto; }
+.marcas i { position: absolute; width: 11vh; height: 11vh; margin: -5.5vh 0 0 -5.5vh; border-radius: 50%; background: #FFF6EC; color: #0B0A09; font: 700 7vh/11vh var(--body); text-align: center; font-style: normal; }
+.marcas { position: absolute; inset: 0; background: #000; }
+.pasos { display: flex; gap: 4px; }
+.pasos button { flex: 1; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--sp-fg2); position: relative; }
+.pasos button::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 4px; height: 3px; border-radius: 3px; background: var(--borde); }
+.pasos button[aria-selected="true"] { color: var(--sp-fg); } .pasos button[aria-selected="true"]::after { background: var(--acento); }
+#controles { min-height: 100px; display: grid; gap: 6px; align-content: center; min-width: 0; }
+.ajuste { display: flex; align-items: center; gap: 2px; min-width: 0; } .ajuste span { font-size: 12px; font-weight: 600; text-align: center; min-width: 58px; line-height: 1.2; } .ajuste button { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--borde); display: grid; place-items: center; font-size: 18px; flex: none; }
+.pianito { position: absolute; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); display: grid; gap: 16px; text-align: center; justify-items: center; }
+.pianito canvas { width: 100%; height: 92px; }
+.pianito h2 { margin: 0; font: 300 28px/1.1 var(--display); text-wrap: balance; } .pianito p { margin: 0; font-size: 14px; color: var(--sp-fg2); max-width: 44ch; min-height: 40px; text-wrap: pretty; }
+
+.pie { position: absolute; left: 20px; right: 20px; margin: 0; text-align: center; font-size: 14px; color: var(--sp-fg2); text-wrap: balance; }
+
+/* la vista limpia: solo la clase */
+.ap.limpia .alto, .ap.limpia .bajo, .ap.limpia .lugares, .ap.limpia .hud, .es-pared .alto, .es-pared .bajo, .es-pared .lugares, .es-pared .hud, .es-pared .voz { display: none; }
+.ap.limpia, .es-pared .ap { padding: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "vista"; }
+.ap.limpia .vista, .es-pared .vista { background: #000; }
+.salir { position: absolute; z-index: 6; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 8px; }
+
+/* la hoja: canciones y ajustes */
+dialog.hoja { position: fixed; inset: auto 0 0; z-index: 41; overflow: auto; border: 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); margin: 0 auto; width: min(560px, 100%); max-width: 100%; max-height: 92%; border-radius: 26px 26px 0 0; background: #1B1918; color: var(--sp-fg); }
+.velo { position: fixed; inset: 0; z-index: 40; background: rgba(6, 5, 5, .6); }
+.hoja h2 { margin: 0 0 8px; font: 300 24px/1.1 var(--display); display: flex; justify-content: space-between; align-items: center; }
+.hoja .op { width: 100%; min-height: 62px; padding: 8px 14px; border-radius: 16px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hoja .op[aria-pressed="true"] { background: rgba(255, 255, 255, .09); } .hoja .op b { display: block; font: 300 20px/1.2 var(--display); } .hoja .op small { font-size: 12.5px; color: var(--sp-fg2); }
+.hoja .linea { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; font-size: 14px; } .hoja .linea > span { min-width: 0; } .hoja .linea small { display: block; color: var(--sp-fg2); font-size: 12.5px; text-wrap: pretty; }
+
+@media (min-width: 760px) {
+  .bajo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 18px; min-height: 76px; }
+  .bajo.columna { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.3fr); } #controles { min-height: 64px; display: flex; align-items: center; justify-content: flex-end; gap: 14px; } #controles .fila { flex: 0 1 auto; } #controles .nota-p { text-align: right; } #cual-pared { max-width: 420px; } #bajo-pared .fila:first-child { justify-content: flex-start; } #controles .bot { min-width: 120px; }
+  .toca { width: 72px; } .cancion b { font-size: 24px; } .voz p { font-size: 18px; } .lugares { justify-content: center; } .lugares button { flex: 0 0 160px; }
+}
+/* el teléfono acostado: los lugares pasan a la izquierda y lo de abajo en un renglón */
+@media (max-height: 480px) and (min-width: 560px) {
+  .ap { grid-template: auto minmax(0, 1fr) auto / 64px minmax(0, 1fr); grid-template-areas: "lugares alto" "lugares vista" "lugares bajo"; }
+  .alto { min-height: 46px; padding-top: 0; padding-bottom: 0; } .cancion { flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; }
+  .lugares { flex-direction: column; justify-content: center; padding: 0 2px; } .lugares button { flex: 0 0 60px; flex-direction: column; font-size: 12px; gap: 2px; }
+  .bajo { min-height: 52px; padding: 4px 8px; grid-template-columns: minmax(0, 1fr) auto; } .bajo.columna { grid-template-columns: minmax(0, 1fr); gap: 2px; } #controles { min-height: 44px; } #controles .bot { min-width: 0; flex: none; } #controles .seg.ancho { width: auto; } #controles .seg button { min-width: 44px; padding: 0; } #controles .ajuste ~ .nota-p, #controles .ajuste ~ * .nota-p { display: none; }
+  .voz { top: 8px; } .carta { padding: 10px 16px; gap: 6px; width: min(560px, calc(100% - 24px)); } .carta h2 { font-size: 22px; } .barras { height: 40px; } .toca { height: 44px; }
+  .pianito { gap: 6px; } .pianito canvas { height: 56px; } .pianito h2 { font-size: 20px; } .pianito p { min-height: 0; }
+}
+/* un cuadro muy bajo (la prueba guiada sin agrandar): lo primero es tocar */
+@media (max-height: 420px) and (max-width: 559px) { .alto { min-height: 44px; padding-top: 0; padding-bottom: 0; } #bajo-practicar .fila:first-child, .lugares svg, .pie { display: none; } .bajo { min-height: 0; } .lugares { padding-bottom: 2px; } .lugares button { min-height: 44px; } }
+@media (max-height: 420px) and (max-width: 559px), (max-height: 300px) { .carta { padding: 8px 12px; gap: 6px; } .carta p { display: none; } .carta h2 { font-size: 20px; } .hud { display: none; } }
+@media (max-width: 559px) { .alto .ancho-si { display: none; } }
+@media (max-width: 480px) { .alto { gap: 0; padding: 6px 94px 6px 2px; } .cancion b { font-size: 16.5px; } .cancion { padding: 0 2px; } }
+@media (max-width: 380px) { .cancion b { font-size: 15.5px; } .corto-no { display: none; } #controles .seg button { padding: 0; } .seg button { padding: 0 7px; min-width: 44px; } .bajo { padding-left: 8px; padding-right: 8px; } .fila { gap: 5px; } .cuadro { min-width: 44px; } .toca { width: 52px; } .ajuste span { min-width: 48px; } }
+@media (max-width: 340px) { .cancion b { font-size: 13.5px; } }
+@media (prefers-reduced-motion: reduce) { .bot, .oido::before { transition: none; transform: none; } }
+</style>
+</head>
+<body>
+<main class="banco" data-una-pantalla>
+<h1 class="titulo">Aprender piano</h1>
+<section id="escena" aria-label="Aprender">
+<div class="ap" id="ap">
+  <header class="alto">
+    <a class="red sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
+    <button type="button" class="red ancho-si" id="volver" aria-label="Volver a Música"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="cancion" id="abrir-canciones" aria-haspopup="dialog"><b id="c-t"></b><small id="c-s"></small></button>
+    <button type="button" class="red oido" id="oido" aria-pressed="false" aria-label="Oír mi piano con el micrófono"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="4" width="6" height="10" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3"/></svg></button>
+    <button type="button" class="sp-redondo ancho-si" data-calma-toggle aria-pressed="false" aria-label="Modo calma"></button>
+    <button type="button" class="red" id="abrir-ajustes" aria-label="Ajustes" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  </header>
+
+  <div class="vista" id="vista">
+    <canvas id="fondo" aria-hidden="true"></canvas>
+    <canvas id="clase" role="application" aria-label="Teclado para tocar. Con la computadora también sirven las letras."></canvas>
+    <div class="marco" id="marco" hidden><canvas id="foto" aria-hidden="true" hidden></canvas><div id="muro"></div><div class="marcas" id="marcas" hidden></div><div id="asas"></div></div>
+    <p class="pie" id="pie" hidden></p>
+    <canvas class="lupa" id="lupa" width="232" height="232" hidden aria-hidden="true"></canvas>
+    <div class="pianito" id="pianito" hidden><h2 id="pi-t"></h2><canvas id="pi-c" aria-hidden="true"></canvas><p id="pi-p" role="status" aria-live="polite"></p></div>
+    <div class="hud" id="hud" data-calma-oculta><span id="h-compas"></span><span id="h-vuelta" hidden></span></div>
+    <div class="voz" id="voz"><p id="dice" role="status" aria-live="polite"></p><button type="button" class="bot opaco" id="yala" hidden>Ya la toqué</button></div>
+    <div class="carta" id="carta" hidden></div>
+    <div class="salir" id="salir" hidden></div>
+  </div>
+
+  <div class="bajo" id="bajo-practicar">
+    <div class="fila" data-calma-oculta>
+      <div class="tramo" id="tramo"><div class="via" id="via"></div>
+        <div class="asa" id="asa-a" role="slider" tabindex="0" aria-label="Inicio del tramo"></div><div class="asa" id="asa-b" role="slider" tabindex="0" aria-label="Fin del tramo"></div></div>
+      <button type="button" class="cuadro" id="repetir" aria-pressed="false" aria-label="Repetir el tramo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
+    </div>
+    <div class="fila">
+      <div class="seg" id="manos" role="group" aria-label="Manos"><button type="button" data-v="I">Izq.</button><button type="button" data-v="D">Der.</button><button type="button" data-v="2">Dos</button></div>
+      <button type="button" class="toca" data-jugar></button>
+      <button type="button" class="cuadro" id="vel"></button>
+      <button type="button" class="cuadro" id="luces" aria-pressed="false" aria-label="Ahora sin luces"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M8.500 14.500A6 6 0 0 1 7 7M10 4.300A6 6 0 0 1 16 14M4 4l16 16"/></svg></button>
+    </div>
+  </div>
+
+  <div class="bajo" id="bajo-pared" hidden>
+    <div class="fila"><div class="seg ancho" id="cual-pared" role="group" aria-label="Cómo sale en la pared"><button type="button" data-v="plana">Pantalla entera</button><button type="button" data-v="zona">En mi zona</button></div>
+      <button type="button" class="toca" data-jugar></button></div>
+    <div class="fila"><div class="seg" id="amb2" role="group" aria-label="Ambiente"><button type="button" data-v="A">A · Halo</button><button type="button" data-v="B">B · Lago</button></div>
+      <button type="button" class="bot fuerte" id="completa">Solo la clase</button></div>
+  </div>
+
+  <div class="bajo columna" id="bajo-preparar" hidden>
+    <div class="pasos" id="pasos" role="tablist" aria-label="Preparación"></div>
+    <div id="controles"></div>
+  </div>
+
+  <nav class="lugares" id="lugares" data-calma-oculta role="tablist" aria-label="Aprender">
+    <button type="button" role="tab" data-l="practicar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v8M15 5v8M9 13v6M15 13v6"/></svg>Practicar</button>
+    <button type="button" role="tab" data-l="pared"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>Pared</button>
+    <button type="button" role="tab" data-l="preparar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l15-2v14l-15-2zM4 7v10M11.500 6v12"/></svg>Preparar</button>
+  </nav>
+</div>
+</section>
+</main>
+<div class="velo" id="velo" hidden></div>
+<dialog class="hoja" id="hoja"></dialog>
+<!--BANCO-->
+<script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
+<script src="../js/aprender.js?v=2026-12-28-aprender"></script>
+<script src="../js/sa-nav.js?v=2026-12-27-colgar"></script>
+<script>if (window.SANav && !document.documentElement.classList.contains('es-pared')) SANav.pagina({ posFija: "tr", libre: false });</script>
+</body>
+</html>

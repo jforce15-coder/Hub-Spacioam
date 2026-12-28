@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <!-- Ajustes › Wearables › Pruébate unas gafas (Juan, 28-dic-2026: «Tenemos que crear una sección de wearables en Alma y los lentes son
      parte importante de ello» · «Preferiría que fuera con cámara en vivo, sin necesidad de subir foto o video»). La gafa en 3D se gira en
-     todas las direcciones, el sol de la izquierda cambia la hora y «Probármelas» la pone en la cara con la cámara. #probar deja todo listo
+     todas las direcciones, el sol de la izquierda cambia la hora y «Pruébatelas» la pone en la cara con la cámara; en reposo, la gafa se cuenta sola (el recorrido). ?comprar=1 (la entrada de Ajustes, del principal) enseña «Cómpralas». #probar deja todo listo
      y la cámara se enciende con tu toque; ?m= y ?c= traen el color. La cara se busca en el aparato (MediaPipe): ni la imagen ni las medidas salen de él ni se guardan, y
      nadie se reconoce. La lógica: js/wearables.js, js/wearables-escena.js, js/wearables-cara.js y
      js/wearables-camara.js. Decisión 236 (docs/decisiones/236-wearables.md) -->
@@ -23,18 +23,31 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 :focus-visible{outline:2px solid #fff;outline-offset:3px}canvas:focus-visible{outline-offset:-4px}
 #vista{position:fixed;inset:0;overflow:hidden;background:linear-gradient(#4f6b81,#6f8089 50%,#867d73)}
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity .9s}#c.on{opacity:1}#c:active{cursor:grabbing}
-header{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:190px;display:flex;gap:12px;align-items:flex-start;text-shadow:0 1px 14px #0005}
-header div{pointer-events:none;padding-top:4px}[hidden]{display:none!important}
+/* Arriba: un velo negro que se desvanece y los botones del menú del inicio (Menú único: píldora de vidrio, lo principal en la cápsula clara con su icono durazno) */
+:root{--vid-barra:rgba(255,255,255,.22);--vid-luz:rgba(255,255,255,.42);--vid-filtro:blur(12px) saturate(1.5) brightness(1.08);--vid-pil:#fff;--vid-ico-on:#E9826A;--vid-nom-on:#A84B35}
+#arriba{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 210px);pointer-events:none;background:linear-gradient(#000 0,#000000d9 26%,#00000085 56%,#0000)}
+header{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+#tit{pointer-events:none;flex:1}[hidden]{display:none!important}.vidrio{background:var(--vid-barra);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz)}
+#acc{display:flex;padding:4px;border-radius:999px;margin-left:auto}#acc>*{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 13px;border-radius:999px;font-weight:600;font-size:15px;color:#fff;text-decoration:none;white-space:nowrap}#acc svg{width:21px;height:21px;flex:none}
+#ponte{background:var(--vid-pil);color:var(--vid-nom-on)!important}#ponte svg{color:var(--vid-ico-on)}
+@media(max-width:699px){#tit{order:3;flex:1 0 100%}#compra span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#compra{padding:0 12px!important}.puestas header h1{display:none}}
 .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.redondo{width:44px;height:44px;border-radius:50%;background:#0003;border:1px solid #ffffff59;display:grid;place-items:center;color:#fff;text-decoration:none}
-h1{font-size:clamp(27px,4vw,44px)}header p{margin:2px 0 0;font-size:14px;opacity:.92}
+.redondo{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;text-decoration:none}
+h1{font-size:clamp(32px,4vw,46px)}header p{margin:2px 0 0;font-size:15px}
 .pill{position:absolute;min-height:44px;padding:0 20px;border-radius:22px;font-weight:600;font-size:15px}
-#lejos{left:50%;transform:translateX(-50%);bottom:34px}.claro{border:1px solid #ffffff8c;background:#0003}#ponte{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:#E9826A;color:#2a1a15}#ponte.brilla{animation:brilla 1.6s ease-in-out infinite}@keyframes brilla{50%{box-shadow:0 0 0 9px #e9826a47}}
-.puestas #c{transform:scaleX(-1);cursor:default}.puestas #ponte{background:#0006;color:#fff;border:1px solid #ffffff8c}.puestas .redondo{background:#0006}.puestas #vista{background:#1c1f22}
+#lejos{left:50%;transform:translateX(-50%);bottom:34px}#ponte.brilla{animation:brilla 1.6s ease-in-out infinite}@keyframes brilla{50%{box-shadow:0 0 0 9px #e9826a47}}
+#busca{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1);opacity:0;transition:opacity .45s}#busca.on{opacity:1}#busca path{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}#busca.on path{transition:stroke-dashoffset 1.05s cubic-bezier(.5,0,.2,1);stroke-dashoffset:0}#busca circle{fill:none;stroke:#fff;stroke-width:1.6}
+/* El recorrido: en reposo, la gafa se cuenta sola */
+#cuenta{position:absolute;left:0;right:0;bottom:0;padding:120px 24px calc(max(20px,env(safe-area-inset-bottom)) + 26px);text-align:center;pointer-events:none;opacity:0;transition:opacity .5s;background:linear-gradient(#0000,#000000b8)}#cuenta.on{opacity:1}
+#cuenta b{display:block;font:400 clamp(34px,6vw,62px)/1.02 Valky,Georgia,serif;text-wrap:balance}#cuenta span{display:block;margin:10px auto 0;max-width:34ch;font-size:17px;line-height:1.4}
+#ondas{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .4s}#ondas.on{opacity:1}#ondas i{position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;border:1.5px solid #fff;opacity:0}#ondas.on i{animation:onda 2.7s linear infinite}#ondas i:nth-child(2){animation-delay:.9s!important}#ondas i:nth-child(3){animation-delay:1.8s!important}@keyframes onda{0%{transform:scale(.08);opacity:0}12%{opacity:.85}100%{transform:scale(1);opacity:0}}
+#llamada{position:absolute;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 22px);transform:translate(-50%,16px);width:min(340px,86vw);padding:16px 18px;border-radius:26px;opacity:0;transition:opacity .5s,transform .6s cubic-bezier(.16,1,.3,1);pointer-events:none}#llamada.on{opacity:1;transform:translate(-50%,0)}
+#llamada div{display:flex;align-items:center;gap:12px;font-size:14px}#llamada div>i{width:44px;height:44px;border-radius:50%;background:linear-gradient(140deg,#ffd9c7,#E9826A);display:grid;place-items:center;font:400 22px Valky,Georgia,serif;color:#5a2417}#llamada strong{display:block;font-size:16px;font-weight:600}#llamada time{margin-left:auto;font-variant-numeric:tabular-nums}#llamada p{margin:12px 0 0;font-size:17px;line-height:1.35;min-height:46px;transition:opacity .25s}
+.puestas #c{transform:scaleX(-1);cursor:default}.puestas #vista{background:#1c1f22}
 #cam{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + 158px);display:none;flex-direction:column;gap:10px}.puestas #cam{display:flex}
-#ajuste{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 146px);width:min(230px,54vw);padding:10px 18px 12px;border-radius:22px;background:#000a;font-size:14px}#ajuste input{width:100%;accent-color:#E9826A;height:32px;margin:0}#ajuste span{display:flex;justify-content:space-between}#ajuste i{font-style:normal}
+#ajuste{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 160px);width:min(230px,54vw);padding:10px 18px 12px;border-radius:22px;font-size:14px}#ajuste input{width:100%;accent-color:#E9826A;height:32px;margin:0}#ajuste span{display:flex;justify-content:space-between}#ajuste i{font-style:normal}
 #velo{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;background:linear-gradient(#0009,#0000 22%,#0000 62%,#000b)}.puestas #velo{opacity:1}
-#aviso{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(340px,82vw);margin:0;padding:12px 20px;border-radius:22px;background:#000a;text-align:center;pointer-events:none}#lejos[hidden]{display:none}
+#aviso{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(340px,82vw);margin:0;padding:12px 20px;border-radius:22px;background:#000a;text-align:center;pointer-events:none}.puestas #aviso{top:68%}
 #cielo{position:absolute;left:0;top:19%;height:44%;width:64px;touch-action:none;cursor:ns-resize}
 #cielo i{position:absolute;left:31px;top:0;bottom:0;width:1px;background:linear-gradient(#ffffff00,#ffffff70 12%,#ffffff70 88%,#ffffff00)}
 #astro{position:absolute;left:32px;width:0;height:0}
@@ -57,17 +70,18 @@ h1{font-size:clamp(27px,4vw,44px)}header p{margin:2px 0 0;font-size:14px;opacity
 </head>
 <body>
 <main id="vista"><canvas id="c" tabindex="0" role="img" aria-label="Gafas Meta Fury en 3D. Gíralas arrastrando o con las flechas. Acércate con dos dedos, la rueda o las teclas más y menos."></canvas>
-<div id="velo" aria-hidden="true"></div><svg id="hilos" aria-hidden="true"></svg><div id="letras"></div>
-<header><a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a><div><h1>Meta Fury</h1><p id="cual"></p></div></header>
-<button id="ponte" class="pill">Probármelas</button>
-<div id="cam"><button id="b-foto" class="redondo" aria-label="Hacer una foto"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg></button>
-<button id="b-ajuste" class="redondo" aria-label="Ajustar el tamaño" aria-expanded="false" aria-controls="ajuste"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h7v4.5a3.5 3.5 0 0 1-7 0zM14 8h7v4.5a3.5 3.5 0 0 1-7 0zM10 9.5q2-1.2 4 0M5 20h14M7 18l-2 2 2 2M17 18l2 2-2 2"/></svg></button></div>
-<div id="ajuste" hidden><label for="talla">Tamaño en tu cara</label><input id="talla" type="range" min="90" max="112" value="100"><span aria-hidden="true"><i>Menos</i><i>Más</i></span></div>
+<div id="velo" aria-hidden="true"></div><svg id="busca" aria-hidden="true"><path pathLength="1"/><circle/><circle/></svg><svg id="hilos" aria-hidden="true"></svg><div id="letras"></div><div id="ondas" aria-hidden="true"><i></i><i></i><i></i></div><div id="cuenta" aria-hidden="true"><b></b><span></span></div>
+<div id="llamada" class="vidrio" aria-hidden="true"><div><i>M</i><span><strong>Mamá</strong>Llamada en las gafas</span><time>0:00</time></div><p></p></div>
+<div id="arriba" aria-hidden="true"></div>
+<header><a class="redondo vidrio sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a><div id="tit"><h1>Meta Fury</h1><p id="cual"></p></div><div id="acc" class="vidrio"><button id="ponte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h7v3.2a3.5 3.5 0 0 1-7 0zM14 9.5h7v3.2a3.5 3.5 0 0 1-7 0zM10 11q2-1.2 4 0"/></svg><span id="ponte-t">Pruébatelas</span></button><a id="compra" href="https://www.meta.com/es/ai-glasses/meta-glasses/fury/" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8.5h14l-1 11.5H6zM8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5"/></svg><span>Cómpralas</span></a></div></header>
+<div id="cam"><button id="b-foto" class="redondo vidrio" aria-label="Hacer una foto"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg></button>
+<button id="b-ajuste" class="redondo vidrio" aria-label="Ajustar el tamaño" aria-expanded="false" aria-controls="ajuste"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h7v4.5a3.5 3.5 0 0 1-7 0zM14 8h7v4.5a3.5 3.5 0 0 1-7 0zM10 9.5q2-1.2 4 0M5 20h14M7 18l-2 2 2 2M17 18l2 2-2 2"/></svg></button></div>
+<div id="ajuste" class="vidrio" hidden><label for="talla">Tamaño en tu cara</label><input id="talla" type="range" min="90" max="112" value="100"><span aria-hidden="true"><i>Menos</i><i>Más</i></span></div>
 <div id="cielo" role="slider" tabindex="0" aria-label="Hora del día" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i><b id="astro"></b><span id="hora"></span></div>
-<button id="lejos" class="pill claro" hidden>Verlas completas</button>
+<button id="lejos" class="pill vidrio" hidden>Verlas completas</button>
 <p id="aviso" role="status" hidden></p>
 <div id="pie"><p id="pista">Gíralas con un dedo, acércate con dos</p><div class="fila"><div class="op" id="mont" role="group" aria-label="Color de la montura"></div><div class="op" id="cris" role="group" aria-label="Color del cristal"></div></div></div>
 <p id="carga">Preparando el estudio</p></main>
-<script type="module" src="../js/wearables.js?v=2026-12-28b"></script>
+<script type="module" src="../js/wearables.js?v=2026-12-28c"></script>
 </body>
 </html>

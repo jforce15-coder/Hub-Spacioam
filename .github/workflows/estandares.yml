@@ -951,6 +951,9 @@ jobs:
       - name: Encargo preparado y láminas, solo privado, la orden por el issue y cada lámina una vez y de la lista (dobles)
         # 28-dic: Alma conversa de parte de Juan y enseña imágenes (Decisión 225).
         run: node .github/encargos.js apps-script
+      - name: Un prototipo para elegir llega a Pruebas por el issue, del commit exacto y con las reglas del robot (dobles)
+        # 28-dic: «Debes mandármelo siempre allá para poder elegir» (Decisión 241).
+        run: node .github/prueba-enviar.js
       - name: Códigos de acceso, extensión pide el código nuevo una vez y el código ya enviado se reenvía sin emergencia (dobles)
         # 12-nov: con una extensión el PIN de igloohome no se renueva (Estrella, Ignacio 1206; Luis, Ignacio 904) y salía el
         # código de emergencia aunque el PIN ya estaba en la conversación (9 dígitos en su línea: nadie lo veía).

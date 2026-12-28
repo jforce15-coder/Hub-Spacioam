@@ -146,6 +146,26 @@ function pvSubirRobot_(b) {
     id: f.getId(), nombre: nombre, titulo: tVe, aviso_titulo: tAviso || undefined, actualizada: !!destino, como: como, enlace: pruebaEnlace_('pv:' + f.getId()), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso). Cuando lo cambies, súbelo con "reemplaza":"' + f.getId() + '": mismo enlace, sin versiones viejas.' };
 }
 
+/* Un prototipo que llega por un issue «para-alma» del dueño, para una sesión sin la llave del robot (Juan, 28-dic-2026: «Debes
+   mandármelo siempre allá para poder elegir»). Lee prueba.json y banco.html de ese commit exacto y sigue las mismas reglas del
+   robot (pvSubirRobot_ y regUpsert_); solo pasa si queda como prueba de elegir. Sin IA. Lo que vuelve es público.
+   Decisión 241 (docs/decisiones/241-prototipos-siempre-en-pruebas.md) */
+function pvPreparada_(p) {
+  var mal = function (e) { return { ok: false, error: e, texto: 'La prueba no quedó en Pruebas: ' + paraAlmaPublico_(e) + ' Corrígelo y abre otro issue.' }; };
+  var leer = function (n) {
+    var r = paraAlmaGh_('get', '/repos/' + PARA_ALMA_REPO_ + '/contents/' + p.carpeta + '/' + n + '?ref=' + p.commit), c = r.code === 200 && r.json && r.json.type === 'file' ? String(r.json.content || '').replace(/\s+/g, '') : '';
+    return c ? Utilities.newBlob(Utilities.base64Decode(c)).getDataAsString('UTF-8') : '';
+  };
+  var j = null, html = leer('banco.html'); try { j = JSON.parse(leer('prueba.json')); } catch (e) {}
+  if (!html || !j || !j.proyecto || !j.proyecto.guion) return mal('no encontré banco.html (de menos de 1 MB) y prueba.json en ese commit.');
+  var ops = pruebaOpciones_(j.proyecto.guion.opciones);
+  if (ops.error || !ops.lista.length) return mal('le falta guion.opciones: a Pruebas de Juan van las de elegir.');
+  var v = pvSubirRobot_({ titulo: j.titulo, html: html, reemplaza: j.reemplaza, nueva: j.nueva }); if (!v.ok) return mal(v.error);
+  var b = Object.assign({}, j.proyecto, { estado: 'por probar', quien_espera: 'Juan' }); b.guion = Object.assign({}, b.guion, { banco: v.id, titulo: v.titulo });
+  var g = regUpsert_(b); if (!g.ok) return mal(g.error);
+  return { ok: true, resp: 'Te dejé «' + v.titulo + '» en Pruebas para que elijas.', texto: 'Listo: «' + v.titulo + '» ya está en Alma › Pruebas.\n\n' + pruebaEnlace_('pr:' + g.id) };
+}
+
 /* ¿Dibuja el banco su propia roca? Un elemento con class o id «roca» sin la roca oficial (data-roca-quieta o san-st-body). */
 function pvRocaInventada_(html) {
   if (/\sdata-roca-quieta\b|san-st-body/.test(html)) return false;

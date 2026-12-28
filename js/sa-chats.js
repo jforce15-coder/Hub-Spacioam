@@ -117,7 +117,7 @@
     var T = { id: String(id), d: null, item: null, vistos: {} };
     function guarda(r, antes) {
       if (!r || !r.ok) return r || { ok: false, error: "No pude abrir este tema." };
-      r.mensajes = r.mensajes || []; r.mensajes.forEach(function (m) { T.vistos[m.id] = 1; }); if (r.item && !pendiente(r.item)) r.item = null;
+      r.mensajes = r.mensajes || []; r.mensajes.forEach(function (m) { T.vistos[visto(m)] = 1; }); if (r.item && !pendiente(r.item)) r.item = null;
       if (antes) { T.d.mensajes = unir(r.mensajes, T.d.mensajes); T.d.hayMas = !!(r.hayMas && r.antes && r.antes !== T.d.antes); T.d.antes = r.antes; if (r.original) T.d.original = r.original; r.hayMas = T.d.hayMas; }
       else { T.d = Object.assign({}, r); T.item = r.item || null; }
       return r;
@@ -140,13 +140,15 @@
       }, no);
     };
     T.nuevos = function () {
-      return llama("tema", { id: T.id }).then(function (r) { if (!r || !r.ok) return []; var l = (r.mensajes || []).filter(function (m) { return !T.vistos[m.id]; }); l.forEach(function (m) { T.vistos[m.id] = 1; }); if (r.item && pendiente(r.item)) { T.item = r.item; if (T.vista && firma(T.vista) !== firma(r.item) && T.repinta) T.repinta("Cambió mientras lo veías. Míralo otra vez."); } return l; }, function () { return []; });
+      return llama("tema", { id: T.id }).then(function (r) { if (!r || !r.ok) return []; var l = (r.mensajes || []).filter(function (m) { return !T.vistos[visto(m)]; }); l.forEach(function (m) { T.vistos[visto(m)] = 1; }); if (r.item && pendiente(r.item)) { T.item = r.item; if (T.vista && firma(T.vista) !== firma(r.item) && T.repinta) T.repinta("Cambió mientras lo veías. Míralo otra vez."); } return l; }, function () { return []; });
     };
     T.posponer = function (hasta) { return T.item ? posponer(T.item, hasta) : Promise.resolve({ ok: false, error: "Aquí no hay nada que espere." }); };
     T.listo = function () { var x = T.item; return x ? Promise.resolve(hub.listo(x)).then(function (r) { if (r && r.ok) { T.item = null; quitar(x); } return r; }) : Promise.resolve({ ok: false }); };
     T.sigue = function () { return sigue(esperan(), T.item ? T.item.id : T.id); };
     return T;
   }
+  /* «Qué pasa» no es un mensaje guardado: si su texto cambia, es uno nuevo y se vuelve a mostrar. */
+  function visto(m) { return String(m.id) + (m.suelto ? "|" + String(m.texto || "") : ""); }
   function firma(x) { return x.id + "|" + ((x.pide && x.pide.huella) || ""); }
   /* Lo que Juan decide con un toque: sus opciones (la recomendada, marcada), más tarde y ya está. */
   function tarjeta(T, x, h) {

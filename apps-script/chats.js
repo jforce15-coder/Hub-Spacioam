@@ -147,7 +147,7 @@ function chatsItem_(x, ex, ahora) {
 function chatsPregunta_(x) { var d = x.decision || {}; return String(d.necesito || d.pasa || x.resumen || ''); }
 function chatsHuella_(x) {
   var d = x.decision || {};
-  return pcHuella_([String(x.id), chatsPregunta_(x), String(d.texto || ''), (d.opciones || []).map(function (o) { return String(o && typeof o === 'object' ? o.texto : o); })]);
+  return pcHuella_([String(x.id), chatsPregunta_(x), String(d.pasa || ''), String(d.texto || ''), (d.opciones || []).map(function (o) { return String(o && typeof o === 'object' ? o.texto : o); })]);
 }
 function chatsVigente_(ses, id, huella) {
   pcSucio_(); var p = pendientesTodo_(ses), x = p && p.ok ? (p.atencion || []).filter(function (z) { return String(z.id) === id; })[0] : null;

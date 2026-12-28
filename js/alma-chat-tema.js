@@ -93,7 +93,9 @@
   function envia(e) {
     if (!S.on || !e.target.closest || !e.target.closest("form.san-pie")) return;
     e.preventDefault(); e.stopImmediatePropagation(); var c = campo(), t = c ? c.value.trim() : ""; if (!t || !S.p) return;   // aún cargando: lo escrito se queda
-    c.value = ""; c.dispatchEvent(new Event("input", { bubbles: true })); manda(t);
+    c.value = ""; c.dispatchEvent(new Event("input", { bubbles: true })); var k = S.n;
+    /* La tarjeta cambió mientras escribías: se trae la de ahora, y lo escrito sigue en el cuadro para que decidas sobre esa. */
+    manda(t).then(function (r) { if (!r || !r.cambio || !S.on || k !== S.n) return; S.T.traer().then(function () { if (S.on && k === S.n) { todo(); S.p.nota(r.error || "Cambió mientras lo veías. Míralo otra vez."); } }, function () {}); });
   }
   /* El pintor del chat (js/sa-chat.js) lo carga sa-nav la primera vez que se abre: se espera, 10 s como mucho. */
   function conPintor(k, fn, i) {

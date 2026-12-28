@@ -126,7 +126,8 @@
   function avisa(t, a, esHoy) {
     var de = t.per ? t.per.n : "";
     if (t.nueva) return { va: [], txt: "Epi no manda aviso por esta limpieza nueva: avísale tú a " + a + "." };
-    if (t.estado === "confirmada") return { va: [a].concat(de ? [de] : []), txt: "Epi les escribe por correo: a " + a + (de ? " con su ruta nueva y a " + de + " con la suya." : " con su ruta nueva.") };
+    if (t.estado === "confirmada" && de && !t.correo) return { va: [a], txt: "Epi le escribe por correo a " + a + " con su ruta nueva. A " + de + " avísale tú: este trabajo no trae su correo." };
+    if (t.estado === "confirmada") return { va: [a].concat(de ? [de] : []), txt: de ? "Epi les escribe por correo: a " + a + " con su ruta nueva y a " + de + " con la suya." : "Epi le escribe por correo a " + a + " con su ruta nueva." };
     return { va: [], txt: esHoy ? "Este trabajo no está confirmado en Epi, así que no sale ningún correo: avísale tú a " + a + "." : "La ruta todavía no está confirmada: Epi le avisa a " + a + " cuando la confirme (6 p. m.)." };
   }
 

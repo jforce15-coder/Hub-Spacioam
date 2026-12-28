@@ -12,7 +12,7 @@
   var d = document, NS = "http://www.w3.org/2000/svg", EPI = "https://epi.spacioam.com/", R = w.MapaDelDia;
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var quieto = function () { return !!w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; };
-  var S = { pag: 0, mas: 0, seg: "arreglar", per: "", sel: [], aro: null, v: { x: 0, y: 0, k: 40 }, hoja: 0, tocado: false };
+  var S = { pag: 0, mas: 0, seg: "arreglar", per: "", sel: [], aro: null, v: { x: 0, y: 0, k: 40 }, hoja: 0, tocado: false }, PUEDE = null, ultimo = null;   // PUEDE: lo que dijo el servidor (mapaPuede_); null, todavía no contesta
   var M = null, D = null, dentro = false, hub = null, H = {}, ult = {}, coords = null, coordsPide = 0, ficha = null, W = 0, Hh = 0, LADO = false, noClic = 0, arrastra = null;
 
   /* ── Hora y palabras ── */
@@ -30,7 +30,7 @@
     s.innerHTML = '<div class="mdd-mapa" data-pieza="mapa"><canvas aria-hidden="true"></canvas><svg class="mdd-capa" role="group" aria-label="Edificios con trabajo"><path class="mdd-fuera" fill-rule="evenodd"/><circle class="mdd-aro"/><g class="mdd-rutas" aria-hidden="true"></g><g class="mdd-pines"></g><g class="mdd-nombres" aria-hidden="true"></g>' +
       '<g class="mdd-asa mdd-centro" tabindex="0" role="button" aria-label="Centro de la zona. Muévelo con las flechas."><circle r="24" class="mdd-dedo"/><circle r="10"/></g><g class="mdd-asa mdd-borde" tabindex="0" role="slider" aria-label="Tamaño de la zona"><circle r="24" class="mdd-dedo"/><circle r="9"/></g></svg>' +
       '<div class="mdd-chips" data-pieza="filtros"></div><div class="mdd-lados"><button type="button" data-ac="aro" aria-pressed="false" aria-label="Elegir una zona en el mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="1.6"/></svg></button><button type="button" data-ac="centrar" aria-label="Ver todas las propiedades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>' +
-      '<span class="mdd-cred">© OpenStreetMap</span></div>' +
+      '<a class="mdd-cred" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>' +
       '<div class="mdd-hoja" data-pieza="hoja"><div class="mdd-cab"><button type="button" class="mdd-tira" data-ac="hoja" aria-label="Subir o bajar la hoja"><i></i></button><div class="mdd-cifras" data-pieza="cifras" role="group" aria-label="Cifras del día"></div></div>' +
       '<div class="mdd-segs" role="tablist" aria-label="Qué ver"><button type="button" role="tab" data-seg="elegidos">Elegidos</button><button type="button" role="tab" data-seg="arreglar">Por arreglar</button><button type="button" role="tab" data-seg="personas">Personas</button><button type="button" role="tab" data-seg="paradas">Paradas</button></div>' +
       '<div class="mdd-cuerpo" data-pieza="secciones" role="tabpanel" aria-label="Detalle" tabindex="-1"></div></div><p class="mdd-aviso" role="status" aria-live="polite"></p><p class="mdd-voz" role="status" aria-live="polite"></p>';
@@ -288,8 +288,13 @@
     if (!S.tocado) setTimeout(function () { if (dentro && D && !S.tocado) encuadra(antes ? 420 : 0); }, 0);
   }
   function pideLugares() {
-    if (coords || Date.now() - coordsPide < 60000) return; coordsPide = Date.now();
-    hub.hubApi("mapaLugares", {}).then(function (r) { if (r && r.ok && Array.isArray(r.lugares)) { coords = r.lugares; datos(); todo(); } }).catch(function () {});   // sin ellas, el centro de cada zona, y lo dice: «(aprox.)»
+    if (coords || PUEDE === false || Date.now() - coordsPide < 60000) return; coordsPide = Date.now();
+    hub.hubApi("mapaLugares", {}).then(function (r) {
+      if (r && r.no_puede) { PUEDE = false; return delHub(ultimo); }   // el inicio de siempre
+      if (!r || !r.ok || !Array.isArray(r.lugares)) return;
+      if (!M) S.pag = 1;   // ya estaba viendo «Lo de hoy»: el mapa queda a un deslizar, sin saltarle encima
+      PUEDE = true; coords = r.lugares; ult = {}; delHub(ultimo);
+    }).catch(function () {});   // sin ellas, el centro de cada zona, y lo dice: «(aprox.)»
   }
 
   /* ── Lo que se toca ── */
@@ -352,7 +357,7 @@
       Promise.resolve(hub.hoyAsignar({ propertyName: t.prop, habitaciones: t.hab }, v.id, t.entra)).then(function () { setTimeout(function () { if (trab(F.id)) mal("Epi no guardó la limpieza. Prueba otra vez."); else bien(); }, 250); });
       return;
     }
-    hub.hubApi("mapaPasar", { id: t.id, propiedad: t.prop, fecha: D.fecha, a: v.id, de: t.correo }).then(function (r) {
+    hub.hubApi("mapaPasar", { id: t.id, propiedad: t.prop, fecha: D.fecha, a: v.id, de: t.correo, avisa: R.avisa(t, v.n, D.esHoy).va.length > 0 }).then(function (r) {
       if (!r || !r.ok) { mal(r && r.error && !/^(red|no_url|session|token)$/.test(r.error) ? r.error : perdido, !r || r.cambio); hub.hoyCargar(true); return; }
       var f = D.fecha, n = v.ts.length + 1;
       hub.hoySet(function (X) { var c = X.cfg || {}; return { cfg: Object.assign({}, c, { schedules: (c.schedules || []).map(function (s) { return s && String(s.id) === t.id && String(s.fecha).slice(0, 10) === f ? Object.assign({}, s, { vendorId: v.id, vendorEmail: v.correo, vendorRaw: v.n, orden: n, ajustadaPorAdmin: true }) : s; }) }) }; });
@@ -366,7 +371,7 @@
     var P = {}, g = null, z = M.mapa;
     var pos = function (e) { var r = M.s.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     z.addEventListener("pointerdown", function (e) {
-      if (!D || e.button > 0 || e.target.closest("button")) return; var p = pos(e), as = e.target.closest(".mdd-asa"), pin = e.target.closest(".mdd-pin"); P[e.pointerId] = p; vuelo = null;
+      if (!D || e.button > 0 || e.target.closest("button,a")) return; var p = pos(e), as = e.target.closest(".mdd-asa"), pin = e.target.closest(".mdd-pin"); P[e.pointerId] = p; vuelo = null;
       try { z.setPointerCapture(e.pointerId); } catch (x) {}
       if (Object.keys(P).length === 1) g = { a: p, asa: as && S.aro && (as.classList.contains("mdd-centro") ? "c" : "b"), pin: pin && pin.getAttribute("data-lugar"), dx: S.aro ? sx(S.aro.x) - p.x : 0, dy: S.aro ? sy(S.aro.y) - p.y : 0 }; else if (g) { g.va = true; g.asa = null; }
     });
@@ -445,12 +450,15 @@
   }
 
   /* ── La puerta: index.html la llama en cada cambio; solo trabaja si algo cambió ── */
+  /* Mientras el servidor contesta, el papel que trae la sesión: principal del Hub, o administrador en Epi. Manda el servidor. */
+  function porSesion() { var s = w.SA && w.SA.session && w.SA.session(), a = (s && s.apps) || {}; return a.hub === "admin" || a.epi === "admin" || a.epi === "admin2"; }
   function delHub(o) {
-    var html = d.documentElement, toca = o.vista === "hub"; hub = o.hub; H = o.H || {}; html.classList.remove("mdd-antes"); if (!toca && !M) return;
+    var html = d.documentElement, toca = o.vista === "hub"; ultimo = o; hub = o.hub; H = o.H || {}; html.classList.remove("mdd-antes");
+    if (toca) { pideLugares(); toca = PUEDE === null ? porSesion() : PUEDE; } if (!toca && !M) return;
     if (!M) montar();
     if (toca !== dentro) {
       dentro = toca; M.s.classList.toggle("on", toca); M.puntos.classList.toggle("on", toca);
-      if (toca) { medir(); S.tocado = false; ult = {}; ir(S.pag); pideLugares(); } else { html.classList.remove("mdd-tapa"); if (ficha) { ficha.va = false; cierra(); } }
+      if (toca) { medir(); S.tocado = false; ult = {}; ir(S.pag); } else { html.classList.remove("mdd-tapa"); if (ficha) { ficha.va = false; cierra(); } }
     }
     if (!toca) return;
     /* El aviso corto del Hub (hub.aviso) no tenía dónde salir en el inicio: aquí se ve sobre el mapa. */

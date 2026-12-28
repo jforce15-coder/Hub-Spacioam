@@ -56,7 +56,7 @@ html.mdd-tapa .hub-raiz > :not(header) { visibility: hidden; transition: visibil
 .mdd-lados button { width: 44px; height: 44px; border-radius: 14px; background: var(--bg); display: grid; place-items: center; }
 .mdd-lados svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .mdd-lados [aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-.mdd-cred { position: absolute; left: 12px; bottom: calc(var(--mdd-hoja) + 7px); font-size: 12px; color: var(--mapa-tu); opacity: .78; pointer-events: none; padding: 1px 7px; margin-left: -7px; border-radius: 8px; background: var(--mapa-base); }
+.mdd-cred { position: absolute; left: 12px; bottom: calc(var(--mdd-hoja) + 7px); font-size: 12px; color: var(--mapa-tu); opacity: .78; text-decoration: none; padding: 1px 7px; margin-left: -7px; border-radius: 8px; background: var(--mapa-base); }
 
 /* La hoja arriba deja una franja del mapa: los dos botones de la derecha vuelven al bajarla */
 .mdd[data-hoja="1"]:not(.mdd-lado) .mdd-lados { visibility: hidden; }
@@ -99,7 +99,7 @@ html.mdd-tapa .hub-raiz > :not(header) { visibility: hidden; transition: visibil
 /* iPad, computadora y teléfono acostado: la hoja es un panel a la derecha */
 .mdd-lado .mdd-hoja { left: auto; right: 16px; top: 16px; bottom: 16px; height: auto; width: min(372px, 46%); border-radius: 24px; }
 .mdd-lado .mdd-tira { display: none; } .mdd-lado .mdd-cab { padding-top: 18px; } .mdd-lado .mdd-chips { right: calc(min(372px, 46%) + 28px); } .mdd-lado .mdd-lados { right: calc(min(372px, 46%) + 28px); }
-.mdd-lado .mdd-cred { bottom: 10px; } .mdd-lado .mdd-cuerpo { padding-bottom: 20px; }
+.mdd-cred::after { content: ""; position: absolute; inset: -14px -4px -12px; } .mdd-lado .mdd-cred { bottom: 10px; } .mdd-lado .mdd-cuerpo { padding-bottom: 20px; }
 
 /* ── La ficha ── */
 .mdd-velo { position: fixed; inset: 0; z-index: 200; background: rgba(62, 63, 63, .45); opacity: 0; transition: opacity .2s var(--ease); display: flex; align-items: flex-end; justify-content: center; color: var(--fg); font-family: var(--font-sans); font-size: 14px; line-height: 1.45; }

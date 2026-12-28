@@ -5,7 +5,8 @@
    · epiCodigoPermanente_({ propiedad, codigo }): la misma forma que guarda Epi (withCodeMode de app.jsx).
    · epiPasarTrabajo_({ propiedad, fecha, trabajo, tecnico, por }): pasa a otra persona un trabajo que ya existe, sin crear otro
      (Juan, 26-dic-2026: alguien no puede trabajar y su ruta la toma quien ya está en ese edificio). La usa «agendar_en_epi».
-     El Mapa del día (mapadeldia.js; Decisión 235 (docs/decisiones/235-mapa-del-dia.md)) manda { id, tecnico_id, de }: ese trabajo exacto, esa persona exacta, y solo si todavía lo tiene «de».
+     El Mapa del día (mapadeldia.js; Decisión 235 (docs/decisiones/235-mapa-del-dia.md)) manda { id, tecnico_id, de, avisa }: ese trabajo exacto, esa persona exacta, solo si todavía lo tiene «de»
+     y solo si saldrá correo (o no) como lo dijo la pantalla (avisa): si la ruta se confirmó mientras tanto, no se mueve.
    Todas releen Epi justo antes de guardar y lo comprueban después. El código nunca sale en la respuesta ni en un registro.
    Límite conocido: como al agendar, se guarda la lista entera; un cambio hecho en Epi en esos segundos se perdería.
    Lo que lo quita es una acción en Epi que cambie solo esa fila, con su candado.
@@ -56,6 +57,7 @@ function epiPasarTrabajo_(p) {
   var antes = min(t.vendorEmail), viejo = c.vendors.filter(function (v) { return antes && min(v.email) === antes; })[0], r = { ok: true, id: t.id, propiedad: t.propiedad, fecha: fecha, hora: String(t.hora || '').slice(0, 5), de: viejo ? nom(viejo) : '', a: quien };
   r.nombres = [r.de, r.a].filter(Boolean);   // paraalma.js los tapa en el issue, que es público
   if (p.id && min(p.de) !== antes) return { ok: false, cambio: true, nombres: r.nombres, error: 'Ese trabajo ya cambió de persona' + (r.de ? ': ahora lo tiene ' + r.de : '') + '. Actualiza el mapa.' };
+  if (p.id && p.avisa !== (t.estado === 'confirmada')) return { ok: false, cambio: true, nombres: r.nombres, error: (t.estado === 'confirmada' ? 'La ruta se confirmó mientras la mirabas' : 'La ruta cambió mientras la mirabas') + ' y no moví nada. Vuelve, mira a quién se le avisa ahora y confirma otra vez.' };
   if (antes === correo) return Object.assign(r, { igual: true });
   var suyos = function (lista, em) { return lista.filter(function (x) { return vivo(x) && min(x.vendorEmail) === em; }); };
   var cambio = { vendorEmail: correo, vendorId: String(nuevo[0].id || ''), vendorRaw: quien, orden: suyos(l, correo).length + 1, motivo: 'pasada de ' + (r.de || 'sin asignar') + ' a ' + quien + ' por ' + (p.por || 'ALMA'), ajustadaPorAdmin: true, reajustada: true, origEmail: t.origEmail || antes };

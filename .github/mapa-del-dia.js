@@ -30,24 +30,37 @@ ok(!dia({}).trabajos.length && !dia({ schedules: [null, {}], vendors: [null], re
 
 /* ── El servidor ── */
 function servidor(o) {
-  const cfg = { vendors: V.map((v) => Object.assign({}, v)), schedules: [s('a', A1, 1), s('b', A1, 2)] }, avisos = [], g = [];
+  const cfg = { vendors: V.map((v) => Object.assign({}, v)).concat(o.fichas || []), schedules: [s('a', A1, 1), s('b', A1, 2, o.trab)] }, avisos = [], g = [];
   const c = { JSON, Object, String, Array, Date, console: { error() {} }, CFG: { TZ: 'x' }, Utilities: { formatDate: () => o.hoy || HOY }, ahora_: () => new Date(), s_: (x) => String(x == null ? '' : x).trim(), lista_: (x) => (Array.isArray(x) ? x : []),
     CacheService: { getScriptCache: () => ({ remove() {} }) }, propNombre_: (p) => p.name, vendNombre_: (v) => v.name, cdNorm_: (x) => String(x || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim(),
-    hubPapelPerfil_: (ses) => ses.papel || '', adminPorEmail_: () => ({ nombre: 'Admin Ejemplo' }), conCandado_: (fn, x) => (o.ocupado ? x.ocupado : fn()),
-    calpCatalogo_: () => [{ id: '1', nombre: A1, canales: ['x'], foto: 'f', lat: 14.5, lng: -90.5 }, { id: '2', nombre: B }], epiCfg_: () => JSON.parse(JSON.stringify(cfg)),
+    adminPorEmail_: () => ({ nombre: 'Admin Ejemplo' }), conCandado_: (fn, x) => (o.ocupado ? x.ocupado : fn()),
+    calpCatalogo_: () => [{ id: '1', nombre: A1, canales: ['x'], foto: 'f', lat: 14.5, lng: -90.5 }, { id: '2', nombre: B }], epiCfg_: () => { if (o.sinEpi) throw new Error('red'); return JSON.parse(JSON.stringify(cfg)); },
     epiPost_: (a, q) => { if (o.tumba) throw new Error('red'); if (a === 'getConfig') return JSON.parse(JSON.stringify(cfg)); if (a === 'notify') { avisos.push(q); return { ok: true }; } g.push(q.key); cfg[q.key] = q.value; return { ok: true }; } };
   vm.createContext(c); ['epiajustes.js', 'mapadeldia.js'].forEach((f) => vm.runInContext(lee('apps-script/' + f), c));
-  const ses = o.ses === undefined ? { email: 'a@x', papel: 'admin2' } : o.ses;
-  return { r: c.mapaPasarApi_(ses, Object.assign({ id: 'b', propiedad: A1, fecha: HOY, a: '3', de: 'p2@x' }, o.b)), lug: c.mapaLugaresApi_(ses), cfg, avisos, g };
+  const ses = o.ses === undefined ? { email: 'a@x', apps: { epi: 'admin_secundario' } } : o.ses;
+  return { r: c.mapaPasarApi_(ses, Object.assign({ id: 'b', propiedad: A1, fecha: HOY, a: '3', de: 'p2@x', avisa: true }, o.b)), lug: c.mapaLugaresApi_(ses), cfg, avisos, g };
 }
 let q = servidor({});
 ok(q.r.ok && q.cfg.schedules[1].vendorEmail === 'p3@x' && q.cfg.schedules[0].vendorEmail === 'p1@x' && q.avisos.length === 2 && q.r.avisados.length === 2, 'pasa ese trabajo exacto aunque haya dos iguales en la propiedad, y dice a quién le escribió');
 const nada = (x, re) => !x.r.ok && !x.g.length && !x.avisos.length && re.test(x.r.error);
 ok(nada(servidor({ b: { de: 'p1@x' } }), /ya cambió de persona/), 'si otra persona ya lo movió, no lo pisa');
 ok(nada(servidor({ b: { a: '5' } }), /./) && nada(servidor({ b: { a: '99' } }), /./), 'a quien ya no está activa, o no existe, no se le pasa');
-ok(nada(servidor({ ses: { email: 'x@x', papel: '' } }), /administrador/) && nada(servidor({ ses: null }), /administrador/), 'sin papel de administrador no cambia nada');
+ok(nada(servidor({ ses: { email: 'x@x', apps: { hub: 'admin_secundario' } } }), /administrador/) && nada(servidor({ ses: null }), /administrador/), 'sin papel de administrador no cambia nada');
 ok(nada(servidor({ hoy: '2030-03-07' }), /ya pasó/) && nada(servidor({ b: { id: 'zz' } }), /ya no está/) && nada(servidor({ ocupado: true }), /guardando/) && nada(servidor({ tumba: true }), /no contestó/), 'un día pasado, un trabajo que ya no está, Epi ocupada o caída: lo dice y no cambia nada');
 ok(q.lug.ok && JSON.stringify(q.lug.lugares) === JSON.stringify([{ n: A1, lat: 14.5, lng: -90.5 }]) && !servidor({ ses: { email: 'x@x' } }).lug.ok && !servidor({ ses: null }).lug.ok, 'dónde queda cada propiedad: solo nombre y lugar, y solo para administradores');
+/* El papel de verdad (mapaPuede_), sin dobles: con qué sesión se ve el mapa y se pasa un trabajo, y con cuál no. */
+const F = (x) => Object.assign({ id: '8', name: 'Ada Ocho', email: 'Ocho@x', active: true, isAdmin: true }, x), S8 = { email: 'ocho@x', apps: { hub: 'admin_secundario' } };
+const entra = (o) => { const x = servidor(o); if (x.lug.ok !== x.r.ok || (!x.r.ok && (x.g.length || x.avisos.length || !x.lug.no_puede || x.lug.lugares))) return 'mal'; return x.r.ok; };
+ok([{ epi: 'admin_principal' }, { epi: 'admin_secundario' }, { hub: 'admin_principal' }].every((apps) => entra({ ses: { email: 'x@x', apps } }) === true), 'pasa el administrador de Epi (principal o secundario) y el principal del Hub');
+ok([{ hub: 'admin_secundario' }, { hub: 'admin' }, { mi: 'admin_principal' }, { grow: 'admin_principal', hola: 'admin_principal' }, { hub: 'admin_secundario', mi: 'admin_principal' }, { epi: 'supervisor' }, { epi: 'admin' }, {}, undefined].every((apps) => entra({ ses: { email: 'x@x', apps } }) === false) && entra({ ses: { apps: { epi: 'admin_principal' } } }) === false, 'el papel de otra app, el secundario del Hub, supervisión o una sesión sin correo: no');
+ok(entra({ ses: S8, fichas: [F()] }) === true, 'su única ficha activa en Epi, marcada como administrador: sí');
+ok([[F({ isAdmin: 'true' })], [F({ isAdmin: false })], [F({ active: false })], [F(), F({ id: '9' })], [F(), F({ id: '9', isAdmin: false })], [F({ email: 'otra@x', notifEmail: 'ocho@x' })]].every((fichas) => entra({ ses: S8, fichas }) === false) && entra({ ses: S8, fichas: [F()], sinEpi: true }) === false, 'una ficha apagada, sin la marca, repetida o de otro correo, o Epi sin poder leerse: no');
+/* La pantalla prometió a quién se le escribe: si la ruta cambió mientras tanto, no se mueve nada y se vuelve a preguntar. */
+const otra = (x) => !x.r.ok && x.r.cambio === true && !x.g.length && !x.avisos.length;
+ok(otra(servidor({ b: { avisa: false } })) && /se confirmó mientras/.test(servidor({ b: { avisa: false } }).r.error) && otra(servidor({ b: { avisa: undefined } })) && otra(servidor({ b: { avisa: 'true' } })), 'si la ruta se confirmó mientras la mirabas, o falta el dato, no se mueve ni sale un correo');
+ok(otra(servidor({ trab: { estado: 'tentativa' } })) && (q = servidor({ trab: { estado: 'tentativa' }, b: { avisa: false } })).r.ok && q.g.length === 1 && !q.avisos.length, 'una tentativa se pasa sin correo solo si la pantalla dijo que no salía');
+const sc = R.avisa({ per: { n: 'Nora Uno' }, estado: 'confirmada', correo: '' }, 'Vera Tres', true); ok(sc.va.join() === 'Vera Tres' && /A Nora Uno avísale tú/.test(sc.txt), 'si el trabajo no trae el correo de quien lo tenía, no promete avisarle');
+q = servidor({});
 const hub = lee('apps-script/Código.js'), pap = lee('apps-script/papelajustes.js');
 ok(/case 'mapaLugares': return json_\(mapaLugaresApi_\(ses\)\)/.test(hub) && /case 'mapaPasar': return json_\(mapaPasarApi_\(ses, body\)\)/.test(hub) && /mapaPasar: 'admin'/.test(pap), 'las dos acciones van con la sesión, y mapaPasar la comprueba en ese momento');
 
@@ -57,6 +70,7 @@ ok(/SAMapaDia\.hub\(\{ vista: this\.state\.vista, H: this\.state\.hoy, hub: this
 ok(/ausencias: \[\] \}\) \}\);/.test(IX) && !/localStorage|sessionStorage|indexedDB/.test(J), 'el mapa no guarda nada en el teléfono, y las ausencias no van a la copia');
 ok(Object.keys(G.SAMapaGuatemala).sort().join() === 'a,c,fecha,fuente,q,v' && G.SAMapaGuatemala.c.length === 5 && /ODbL/.test(G.SAMapaGuatemala.fuente) && /© OpenStreetMap/.test(J), 'el archivo de calles trae solo calles, verdes y pistas, con su fuente y su fecha; y la pantalla dice de quién son');
 ok(/Las horas son un cálculo/.test(J) && /Las líneas del mapa muestran el orden de las paradas, no las calles/.test(J), 'la pantalla dice que las horas son un cálculo y que las líneas son el orden, no el camino');
+ok(/avisa: R\.avisa\(t, v\.n, D\.esHoy\)\.va\.length > 0/.test(J) && /r\.no_puede/.test(J) && /href="https:\/\/www\.openstreetmap\.org\/copyright"/.test(J), 'la pantalla manda lo que prometió, deja el inicio de siempre a quien no puede, y enlaza la licencia del mapa');
 const kb = fs.statSync(path.join(RAIZ, 'js/mapa-guatemala.js')).size / 1024; ok(kb < 90 && !/mapa-guatemala/.test(IX), 'las calles pesan menos de 90 KB (' + kb.toFixed(0) + ') y se piden después, sin frenar el inicio');
 ok(!/\b14\.[56]\d{3}|-90\.\d{4}/.test((J + CSS + lee('js/mapa-del-dia-reglas.js')).replace(/14\.6095/g, '')), 'ninguna coordenada escrita en la página (14.6095 es el centro del dibujo de la ciudad)');
 process.exit(fallo);

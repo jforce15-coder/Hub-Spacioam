@@ -11,9 +11,12 @@ sube con el pulgar; B, el mapa con tarjetas; C, ver pasar el día en una línea 
 - **A.** El mapa es lo primero y lo que no cuadra se resuelve sin salir de él. C queda como complemento posible.
 - **«Lo de hoy» no cambia.** Sigue montado debajo; el mapa es una capa que se corre. Si el mapa no carga, se ve el inicio de siempre.
 - **Los datos son los que ya llegaban.** Usa lo que trae `hoyCargar` con la sesión de la persona: lo que cada una ve lo recorta Epi. El Hub solo agrega
-  dónde queda cada propiedad (`mapaLugares`, solo administradores).
+  dónde queda cada propiedad (`mapaLugares`).
+- **El mapa pide el papel de Epi** (`mapaPuede_`): administrador principal o secundario en Epi, administrador principal del Hub, o su única ficha activa
+  en Epi marcada como administrador. El servidor lo decide para ver y para pasar; a los demás les queda el inicio de siempre.
 - **Actuar es pasar un trabajo o asignar la limpieza que falta.** Usa lo que Epi ya sabía hacer. Antes de guardar, la pantalla dice a quién le escribe Epi
-  o que no le escribe a nadie. El cambio lleva el trabajo exacto, la persona exacta y quién lo tenía: si ya cambió, no se pisa. La hora, el código y
+  o que no le escribe a nadie. El cambio lleva el trabajo exacto, la persona exacta y quién lo tenía: si ya cambió, no se pisa. También lleva lo que la pantalla
+  dijo del correo: si la ruta se confirmó mientras la mirabas, no se mueve y se vuelve a preguntar. La hora, el código y
   cancelar siguen en Epi.
 - **Calles propias, sin servicio de mapas.** Vienen de OpenStreetMap (© sus colaboradores, licencia ODbL; datos del 28-dic-2026), adaptadas: solo calles,
   verdes y pistas, simplificadas. El archivo derivado queda bajo la misma licencia y el mapa muestra siempre «© OpenStreetMap». Se rehace con

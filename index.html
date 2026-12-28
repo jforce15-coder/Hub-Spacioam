@@ -196,7 +196,7 @@
       cp.lastChild.textContent = "Lo de hace " + (mn < 1 ? "un momento" : mn < 60 ? mn + " min" : Math.round(mn / 60) + " h") + " · actualizando…";
       cp.hidden = false;
     }
-    document.documentElement.classList.add("mdd-antes"); setTimeout(function () { document.documentElement.classList.remove("mdd-antes"); }, 6000);   // lo primero es el Mapa del día
+    var ap = s.apps || {}; if (ap.hub === "admin" || ap.epi === "admin" || ap.epi === "admin2") document.documentElement.classList.add("mdd-antes"); setTimeout(function () { document.documentElement.classList.remove("mdd-antes"); }, 6000);   // lo primero es el Mapa del día
     c.hidden = false;   // sale ya: no espera a que termine de leerse la página
   } catch (e) { quitar(); return; }
   /* Se va en cuanto React dibuja algo (el inicio u otra pantalla). El saludo y las tarjetas de React no vuelven a entrar:
@@ -253,7 +253,7 @@
 <link rel="stylesheet" href="ds/movimiento.css?v=2026-12-10-crece">
 <link rel="stylesheet" href="ds/chat.css?v=2026-12-24-al-instante">
 <link rel="stylesheet" href="ds/tokens/mapa.css">
-<link rel="stylesheet" href="ds/mapa-del-dia.css?v=2026-12-28-mapa">
+<link rel="stylesheet" href="ds/mapa-del-dia.css?v=2026-12-28-mapa2">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js?v=2026-12-12-giro-sin-cortes"></script>
 <script src="js/sa-nav.js?v=2026-12-27-colgar"></script>
@@ -269,7 +269,7 @@
 <script src="js/sa-chat.js?v=2026-12-24-al-instante"></script>
 <script src="js/push.js?v=2026-12-17-destino"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
-<script src="js/mapa-del-dia-reglas.js?v=2026-12-28-mapa"></script>
+<script src="js/mapa-del-dia-reglas.js?v=2026-12-28-mapa2"></script>
 <script src="js/mapa-del-dia.js?v=2026-12-28-mapa2"></script>
 <style>
   *, *::before, *::after { box-sizing:border-box; }

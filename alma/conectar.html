@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF8F6">
+<title>Conectar · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Ajustes → Conectar (Juan, 28-dic-2026: «una forma sencilla para conectar con personas nuevas. Puede ser foto, nombre, referencia
+     o datos más específicos» · «Nada que viole la privacidad de nadie»). Mi código: un QR que abre lo que Juan elija. Persona nueva:
+     el dato que le dieron → abrir su perfil, guardarla en el teléfono y un primer mensaje que manda él.
+     Un nombre, un usuario, un correo o un teléfono no salen de este aparato; al Hub solo va el enlace de una página pública, el
+     nombre de un negocio o una foto con algo escrito (apps-script/conectar.js, acción «conectar»), y nada se guarda. Solo el
+     administrador principal. La lógica: js/sa-conectar.js. Decisión 233 (docs/decisiones/233-conectar.md) -->
+<style>
+  :root { color-scheme: light; --tinta: #3E3F3F; --suave: #6F6867; --linea: rgba(62,63,63,.14); --crema: #FAF8F6; --papel: #fff; --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--crema); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 560px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(120px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .barra { display: flex; align-items: center; gap: 12px; }
+  .barra .t { flex: 1; font: 600 11px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
+  h1 { margin: 22px 0 14px; font: 400 clamp(32px, 8.5vw, 44px)/1.05 Valky, Georgia, serif; letter-spacing: -.01em; }
+  .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--arena); margin-bottom: 18px; }
+  .tabs button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; color: var(--suave); font: 600 14px Montserrat, sans-serif; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--papel); color: var(--tinta); box-shadow: 0 6px 16px -10px rgba(70,50,40,.5); }
+  .hoja { background: var(--papel); border-radius: 22px; padding: 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); margin-bottom: 12px; }
+  .hoja h2 { margin: 0 0 8px; font: 600 15px/1.35 Montserrat, sans-serif; overflow-wrap: anywhere; }
+  .nota { margin: 0 0 12px; font: 500 13px/1.5 Montserrat, sans-serif; color: var(--suave); overflow-wrap: anywhere; }
+  label { display: block; margin: 0 0 12px; font: 600 12.5px Montserrat, sans-serif; color: var(--suave); }
+  input[type=text], textarea { display: block; width: 100%; min-height: 48px; margin-top: 5px; border-radius: 14px; border: 1px solid var(--linea); padding: 11px 13px; font: 500 16px/1.45 Montserrat, sans-serif; color: var(--tinta); background: var(--crema); }
+  textarea { min-height: 112px; resize: vertical; }
+  .bts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .b { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 17px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 14px Montserrat, sans-serif; text-decoration: none; cursor: pointer; }
+  .b.si { background: var(--tinta); color: #fff; } .b:active { transform: scale(.97); } .b:disabled { opacity: .5; }
+  .b[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+  #mio-cual { margin-bottom: 12px; } #mio-abre { margin-top: 12px; }
+  #qr { display: grid; justify-items: center; gap: 10px; min-height: 270px; align-content: center; text-align: center; }
+  #qr canvas { border-radius: 14px; } #qr small { font: 500 11.5px/1.4 Montserrat, sans-serif; color: var(--suave); max-width: 280px; }
+  ul { margin: 0 0 12px; padding: 0 0 0 18px; } li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  #dice:empty { padding: 0; margin: 0; } #dice { position: sticky; top: calc(62px + env(safe-area-inset-top, 0px)); z-index: 15; margin: 0 0 12px; padding: 11px 15px; border-radius: 16px; background: #FBEDE8; font: 500 14px/1.5 Montserrat, sans-serif; color: #8F4534; overflow-wrap: anywhere; } #dice.mal { color: #9A3B27; }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
+  .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
+</style>
+</head>
+<body>
+<main>
+  <div class="barra sa-fija">
+    <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
+    <div class="t">Ajustes · Conectar</div>
+  </div>
+  <h1>Conectar</h1>
+  <div class="tabs" role="tablist" aria-label="Conectar">
+    <button type="button" role="tab" id="t-mio" aria-controls="p-mio" aria-selected="true">Mi código</button>
+    <button type="button" role="tab" id="t-otra" aria-controls="p-otra" aria-selected="false" tabindex="-1">Persona nueva</button>
+  </div>
+  <p id="dice" role="status" aria-live="polite"></p>
+  <section id="p-mio" role="tabpanel" aria-labelledby="t-mio">
+    <div class="hoja" id="mio-ver" hidden>
+      <div class="bts" id="mio-cual" role="group" aria-label="Qué abre tu código"></div>
+      <div id="qr"></div>
+      <p class="nota" id="mio-abre"></p>
+      <div class="bts"><button type="button" class="b si" id="mio-compartir">Compartir enlace</button><button type="button" class="b" id="mio-cambiar">Cambiar</button></div>
+    </div>
+    <form class="hoja" id="mio-form" hidden>
+      <h2>¿Qué quieres compartir?</h2>
+      <p class="nota">Escribe solo lo que quieras. Tu código lo abre directo, sin una página en medio. Queda en este teléfono.</p>
+      <label>Instagram<input type="text" id="mio-Instagram" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Tu usuario"></label>
+      <label>LinkedIn<input type="text" id="mio-LinkedIn" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="El enlace de tu perfil"></label>
+      <label>WhatsApp<input type="text" id="mio-WhatsApp" inputmode="tel" autocomplete="off" placeholder="Con el código del país"></label>
+      <button type="submit" class="b si">Ver mi código</button>
+    </form>
+  </section>
+  <section id="p-otra" role="tabpanel" aria-labelledby="t-otra" hidden>
+    <form class="hoja" id="dato-form">
+      <label for="dato">¿Qué te dio?<input type="text" id="dato" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" placeholder="Enlace, usuario, teléfono o nombre"></label>
+      <div class="bts"><button type="submit" class="b si">Seguir</button><button type="button" class="b" id="b-foto">Foto de su tarjeta</button><input type="file" id="foto" accept="image/*" hidden></div>
+    </form>
+    <div class="hoja" id="cual-red" hidden><h2>¿De qué red es ese usuario?</h2><div class="bts" id="redes-bts"></div></div>
+    <div id="tarjeta" hidden>
+      <div class="hoja" id="publica" hidden><h2 id="pub-nombre"></h2><ul id="pub-frases"></ul><div class="bts" id="pub-redes"></div><p class="nota" id="pub-fuente" style="margin:12px 0 0"></p></div>
+      <div class="hoja" id="buscar" hidden><h2 id="bus-t"></h2><p class="nota">Mira tú y escoge: Alma no elige a la persona. Cuando la encuentres, copia su enlace y pégalo arriba.</p><div class="bts" id="bus-bts"></div></div>
+      <div class="hoja">
+        <label>Nombre<input type="text" id="d-nombre" autocomplete="off" maxlength="80"></label>
+        <label>¿Dónde se conocieron?<input type="text" id="d-lugar" autocomplete="off" maxlength="80" placeholder="el café de la esquina"></label>
+        <label id="l-telefono">Teléfono<input type="text" id="d-telefono" inputmode="tel" autocomplete="off" maxlength="30"></label>
+        <label id="l-correo">Correo<input type="text" id="d-correo" inputmode="email" autocapitalize="none" autocomplete="off" maxlength="120"></label>
+        <div class="bts"><a class="b si" id="b-perfil" target="_blank" rel="noopener noreferrer">Abrir su perfil</a><button type="button" class="b" id="b-guardar">Guardar contacto</button></div>
+      </div>
+      <div class="hoja">
+        <label>Primer mensaje<textarea id="d-mensaje" maxlength="600"></textarea></label>
+        <div class="bts"><button type="button" class="b si" id="b-copiar">Copiar</button><a class="b" id="b-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="b" id="b-mail">Correo</a></div>
+        <p class="nota" style="margin:12px 0 0">Lo mandas tú desde tu app. Alma no envía nada.</p>
+      </div>
+    </div>
+    <p class="nota">Nada de esto se guarda en el Hub. Es para conectar, no para decidir sobre huéspedes, inquilinos ni candidatos a un empleo.</p>
+  </section>
+</main>
+<script src="../js/sa-qr.js?v=2026-12-16-arte"></script>
+<script src="../js/sa-conectar.js?v=2026-12-28-conectar"></script>
+<script>
+(function () {
+  "use strict";
+  var URL_HUB = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
+  var C = window.SAConecta, $ = function (id) { return document.getElementById(id); }, ses = window.SASesion && SASesion.leer && SASesion.leer() || null, PF = window.SASesion && SASesion.perfilRapido && SASesion.perfilRapido() || {};
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function dice(t, mal) { $("dice").textContent = t || ""; $("dice").className = mal ? "mal" : ""; }
+  function enlace(red, url) { var a = el("a", "b", red); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
+  function boton(t, fn) { var b = el("button", "b", t); b.type = "button"; b.onclick = fn; return b; }
+  function pedir(x) {
+    if (window.ALMA_CONECTAR) return window.ALMA_CONECTAR(x);   // para probar la página con datos de ejemplo
+    if (!ses) return Promise.resolve({ ok: false, error: "session" });
+    return fetch(URL_HUB, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: "conectar", session: ses }, x)) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: "red" }; });
+  }
+  function falla(r) { dice(C.ERRORES[r && r.error] || "Algo falló. Prueba otra vez.", true); }
+  function copiar(t, listo) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { dice(listo); }, function () { prompt("Copia esto", t); }); }
+
+  /* ── Las dos pestañas ── */
+  function pestana(k) {
+    ["mio", "otra"].forEach(function (x) { var si = x === k; $("t-" + x).setAttribute("aria-selected", si); $("t-" + x).tabIndex = si ? 0 : -1; $("p-" + x).hidden = !si; });
+    dice("");
+  }
+  ["mio", "otra"].forEach(function (x, i, a) {
+    $("t-" + x).onclick = function () { pestana(x); };
+    $("t-" + x).onkeydown = function (e) { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { var o = a[1 - i]; pestana(o); $("t-" + o).focus(); } };
+  });
+
+  /* ── Mi código: vive en este aparato y se va al cerrar la sesión (sa_foto:, SASesion.borrarCopias) ── */
+  var MIOS = ["Instagram", "LinkedIn", "WhatsApp"], K = "sa_foto:conectar:1:" + (PF.email || ""), MIO = { v: {}, ver: "" }, turno = 0;
+  try { var g = JSON.parse(localStorage.getItem(K) || "null"); if (g && g.v) MIO = g; } catch (e) {}
+  function mios() { return MIOS.filter(function (q) { return C.miEnlace(q, MIO.v[q]); }); }
+  function mio(editar) {
+    var L = mios(), ver = L.length && !editar; $("mio-ver").hidden = !ver; $("mio-form").hidden = !!ver;
+    if (!ver) { MIOS.forEach(function (q) { $("mio-" + q).value = MIO.v[q] || ""; }); return; }
+    if (L.indexOf(MIO.ver) < 0) MIO.ver = L[0];
+    $("mio-cual").textContent = "";
+    L.forEach(function (q) { var b = boton(q, function () { MIO.ver = q; guarda(); mio(); }); b.setAttribute("aria-pressed", q === MIO.ver); $("mio-cual").appendChild(b); });
+    var u = C.miEnlace(MIO.ver, MIO.v[MIO.ver]), n = ++turno, caja = el("div"); caja.style.display = "contents";
+    $("mio-abre").textContent = "Que lo escanee con su cámara. Abre " + u.replace(/^https:\/\/(www\.)?/, "");
+    $("qr").textContent = "Dibujando tu código…";
+    /* Todos nuestros QR llevan arte y solo salen si se leyeron. Decisión 066 (docs/decisiones/066-qr-con-arte.md) */
+    window.SAQR.dibujar(caja, u, { lado: Math.max(200, Math.min(280, document.documentElement.clientWidth - 80)) }).then(function () { if (n !== turno) return; $("qr").textContent = ""; $("qr").appendChild(caja); },
+      function () { if (n === turno) $("qr").textContent = "No pude dibujar el código. Usa «Compartir enlace»."; });
+  }
+  function guarda() { try { localStorage.setItem(K, JSON.stringify(MIO)); } catch (e) {} }
+  $("mio-form").onsubmit = function (e) {
+    e.preventDefault(); var v = {}, mal = "";
+    MIOS.forEach(function (q) { var x = $("mio-" + q).value.trim(); if (x && !C.miEnlace(q, x)) mal = mal || q; else if (x) v[q] = x; });
+    if (mal) { dice(mal === "WhatsApp" ? "Escribe el WhatsApp con el código del país." : "Revisa " + mal + ": pega el enlace de tu perfil o tu usuario.", true); $("mio-" + mal).focus(); return; }
+    MIO.v = v; guarda(); if (!mios().length) { dice("Escribe al menos uno para hacer tu código.", true); return; }
+    dice(""); mio();
+  };
+  $("mio-cambiar").onclick = function () { mio(true); $("mio-Instagram").focus(); };
+  $("mio-compartir").onclick = function () {
+    var u = C.miEnlace(MIO.ver, MIO.v[MIO.ver]);
+    if (navigator.share) navigator.share({ url: u }).catch(function (e) { if (!e || e.name !== "AbortError") copiar(u, "Enlace copiado."); }); else copiar(u, "Enlace copiado.");
+  };
+  mio();
+
+  /* ── Persona nueva: P vive solo mientras la página está abierta. vez: una respuesta que llega tarde no pisa a la persona de ahora ── */
+  var P = {}, vez = 0, aMano = false, yo = PF.nombre || PF.name || "";
+  function nueva(d) { P = Object.assign({ enlaces: [] }, d); vez++; aMano = false; $("cual-red").hidden = true; $("publica").hidden = $("buscar").hidden = true; ["nombre", "lugar", "telefono", "correo"].forEach(function (k) { $("d-" + k).value = P[k] || ""; }); $("tarjeta").hidden = false; pintar(); return vez; }
+  function pintar() {
+    ["nombre", "lugar", "telefono", "correo"].forEach(function (k) { P[k] = $("d-" + k).value.trim(); });
+    if (!aMano) $("d-mensaje").value = C.mensaje({ nombre: P.negocio ? "" : P.nombre, lugar: P.lugar, yo: yo });
+    var m = $("d-mensaje").value, wa = C.whatsapp(P.telefono, m), co = C.correoUrl(P.correo, m);
+    $("b-wa").hidden = !wa; if (wa) $("b-wa").href = wa; $("b-mail").hidden = !co; if (co) $("b-mail").href = co;
+    $("b-perfil").hidden = !P.abre; if (P.abre) { $("b-perfil").href = P.abre; $("b-perfil").textContent = C.perfil(P.abre) ? "Abrir su perfil" : "Abrir su página"; }
+  }
+  ["d-nombre", "d-lugar", "d-telefono", "d-correo"].forEach(function (id) { $(id).oninput = pintar; });
+  $("d-mensaje").oninput = function () { aMano = true; pintar(); };
+
+  function publica(r) {
+    $("publica").hidden = false; $("pub-nombre").textContent = r.nombre || "Su página"; $("pub-frases").textContent = ""; $("pub-redes").textContent = "";
+    (r.frases || []).forEach(function (f) { $("pub-frases").appendChild(el("li", "", f)); });
+    (r.redes || []).forEach(function (u) { var p = C.perfil(u); if (p) $("pub-redes").appendChild(enlace(p.red, p.url)); });
+    $("pub-fuente").textContent = (r.nombre ? (r.frases || []).length ? "Lo dice su propia página: " : "No dice nada más que pueda mostrarte, y no adivino. Su página: " : "No se deja leer. Te dejo solo el enlace: ") + r.fuente;
+  }
+  function leerPagina(u, n) {
+    dice("Leyendo su página…");
+    return pedir({ que: "leer", enlace: u }).then(function (r) {
+      if (n !== vez) return; if (!r || !r.ok) return falla(r);
+      dice(""); publica(r); P.enlaces = [u].concat((r.redes || []).filter(function (x) { return C.perfil(x); }));
+      if (r.nombre && !$("d-nombre").value) { $("d-nombre").value = r.nombre; P.negocio = r.nombre; } pintar();
+    });
+  }
+  function porNombre(d) {
+    var n = nueva(d); $("buscar").hidden = false; $("bus-t").textContent = "Buscar «" + d.nombre + "»"; $("bus-bts").textContent = ""; dice("");
+    C.busquedas(d.nombre).forEach(function (b) { $("bus-bts").appendChild(enlace(b.red, b.url)); });
+    $("bus-bts").appendChild(boton("Es un negocio o una figura pública", function () {
+      var b = this; b.disabled = true; dice("Buscando su página…");
+      pedir({ que: "oficial", nombre: d.nombre }).then(function (r) {
+        b.disabled = false; if (n !== vez) return; if (!r || !r.ok) return falla(r);
+        var l = r.opciones || []; if (!l.length) return dice("No encontré una página propia con ese nombre, y no adivino.");
+        if (l.length === 1) return abrirWeb(l[0], n);
+        dice("Hay más de una con ese nombre. ¿Cuál es?"); l.forEach(function (u) { $("bus-bts").appendChild(boton(u.replace(/^https:\/\/|\/$/g, ""), function () { abrirWeb(u, n); })); });
+      });
+    }));
+  }
+  function abrirWeb(u, n) { $("buscar").hidden = true; P.abre = u; P.enlaces = [u]; pintar(); leerPagina(u, n); }
+  function perfil(p, d) { nueva(Object.assign({ abre: p.url, enlaces: [p.url] }, d)); dice("Aquí está su enlace de " + p.red + ". Ábrelo tú: Alma no entra a las redes."); }
+  function cualRed(us, d) {
+    $("tarjeta").hidden = !d; $("cual-red").hidden = false; $("redes-bts").textContent = ""; dice("");
+    C.REDES.forEach(function (r) { $("redes-bts").appendChild(boton(r, function () { var p = C.deUsuario(r, us); if (p) perfil(p, d && { nombre: $("d-nombre").value, lugar: $("d-lugar").value, telefono: $("d-telefono").value, correo: $("d-correo").value }); else dice("Ese usuario no tiene la forma de " + r + ".", true); })); });
+  }
+  $("dato-form").onsubmit = function (e) {
+    e.preventDefault(); var x = C.leer($("dato").value); $("dato").blur();
+    if (x.tipo === "nada") return dice("Escribe el dato que te dio, o toma una foto de su tarjeta.", true);
+    if (x.tipo === "red") return dice("Ese enlace no es de un perfil. Pega el de su perfil o escribe su usuario.", true);
+    if (x.tipo === "perfil") return perfil(x.perfil);
+    if (x.tipo === "usuario") { var p = x.red && C.deUsuario(x.red, x.usuario); return p ? perfil(p) : cualRed(x.usuario); }
+    if (x.tipo === "web") { var n = nueva({ abre: x.web, enlaces: [x.web] }); return leerPagina(x.web, n); }
+    if (x.tipo === "nombre") return porNombre({ nombre: x.nombre, lugar: x.lugar || "" });
+    nueva(x.tipo === "correo" ? { correo: x.correo } : { telefono: x.telefono });
+    dice("Guárdalo o escríbele. No busco de quién es."); if (x.tipo === "telefono" && $("b-wa").hidden) dice("Con el código del país puedes escribirle por WhatsApp. No busco de quién es.");
+  };
+
+  /* ── La foto: un QR se lee aquí mismo; lo escrito lo copia el Hub y la foto no se guarda ── */
+  $("b-foto").onclick = function () { $("foto").click(); };
+  function chica(f) {
+    return new Promise(function (ok, mal) {
+      var u = URL.createObjectURL(f), im = new Image(); im.onerror = function () { URL.revokeObjectURL(u); mal(); };
+      im.onload = function () { var k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c); };
+      im.src = u;
+    });
+  }
+  function qrDe(c) { try { return window.BarcodeDetector ? new BarcodeDetector({ formats: ["qr_code"] }).detect(c).then(function (r) { return r[0] && r[0].rawValue || ""; }, function () { return ""; }) : Promise.resolve(""); } catch (e) { return Promise.resolve(""); } }
+  $("foto").onchange = function () {
+    var f = this.files[0]; this.value = ""; if (!f) return; var n = ++vez; $("b-foto").disabled = true; dice("Leyendo lo escrito…");
+    chica(f).then(function (c) {
+      return qrDe(c).then(function (q) {
+        if (n !== vez) return; if (/^https?:\/\/\S+$/i.test(q)) { $("dato").value = q; dice("El código dice eso. Revísalo y toca Seguir."); return; }
+        return pedir({ que: "foto", foto: c.toDataURL("image/jpeg", .85) }).then(function (r) { if (n !== vez) return; if (!r || !r.ok) return falla(r); leido(r.leido); });
+      });
+    }, function () { falla({ error: "foto" }); }).then(function () { $("b-foto").disabled = false; }, function () { $("b-foto").disabled = false; falla(); });
+  };
+  /* Cada dato entra solo si tiene la forma de lo que dice ser; Juan lo revisa antes de usarlo. */
+  function leido(d) {
+    var de = function (k, t) { var x = C.leer(d && d[k]); return x.tipo === t ? x[t] : ""; }, w = C.leer(d && d.web), us = d && String(d.usuario || "").replace(/^@/, "");
+    var o = d ? { nombre: String(d.nombre || d.negocio || "").slice(0, 80), telefono: de("telefono", "telefono"), correo: de("correo", "correo"), negocio: !d.nombre && d.negocio || "" } : {};
+    if (!d || !(o.nombre || o.telefono || o.correo || w.web || w.perfil || us)) { $("tarjeta").hidden = $("cual-red").hidden = true; return dice(C.CARA); }
+    if (w.perfil) return perfil(w.perfil, o);
+    var n = nueva(Object.assign(o, w.web ? { abre: w.web, enlaces: [w.web] } : {})); dice("Esto dice. Revísalo antes de guardarlo.");
+    if (us && !w.web) cualRed(us, o); else if (w.web) leerPagina(w.web, n);
+  }
+
+  /* ── Guardar en el teléfono y copiar ── */
+  $("b-guardar").onclick = function () {
+    pintar(); var t = C.contacto({ nombre: P.nombre, negocio: P.negocio && P.negocio === P.nombre ? P.negocio : "", telefono: P.telefono, correo: P.correo, enlaces: P.enlaces, lugar: P.lugar }), f = null;
+    try { f = new File([t], "contacto.vcf", { type: "text/vcard" }); } catch (e) {}
+    if (f && navigator.canShare && navigator.canShare({ files: [f] }) && /iPhone|iPad|Android|Macintosh/.test(navigator.userAgent) && "ontouchend" in document) { navigator.share({ files: [f] }).then(function () { dice("Elige Contactos para guardarlo."); }, function (e) { if (!e || e.name !== "AbortError") bajar(t); }); return; }
+    bajar(t);
+  };
+  function bajar(t) { var u = URL.createObjectURL(new Blob([t], { type: "text/vcard" })), a = document.createElement("a"); a.href = u; a.download = "contacto.vcf"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); dice("Ábrelo para guardarlo en tus contactos."); }
+  $("b-copiar").onclick = function () { copiar($("d-mensaje").value, "Copiado. Pégalo en su chat."); };
+})();
+</script>
+<!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
+<script src="../js/sa-nav.js?v=2026-12-27-colgar"></script>
+<script>SANav.pagina();</script>
+</body>
+</html>

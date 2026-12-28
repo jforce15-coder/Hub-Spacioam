@@ -876,6 +876,9 @@ jobs:
       - name: Buscador en paralelo, solo páginas públicas y permitidas, nada inventado, una respuesta y nada a la vista en los registros (dobles)
         # Juan, 23-dic-2026: «optimizar tiempo abriendo varias pestañas al mismo tiempo». Decisión 188. Cada regla se quita una vez y su caso tiene que fallar.
         run: node .github/buscador-paralelo.js . && python3 -I .github/buscador/prueba.py
+      - name: Conectar, la foto de una cara no busca a nadie, un dato privado no sale y nada de la otra persona se guarda (dobles)
+        # Juan, 28-dic-2026: «una forma sencilla para conectar con personas nuevas» y «Nada que viole la privacidad de nadie». Decisión 233.
+        run: node .github/conectar.js .
       - name: Estudio de motion, un guion se vuelve video con la voz de Alma, sus topes de gasto y una sola puerta del arte (dobles)
         # Juan, 18-dic-2026: «Deberíamos de armar esto para cuando tengamos que armar videos, o para cuando tengamos que
         # desarrollar motions o graphics». Decisión 119.

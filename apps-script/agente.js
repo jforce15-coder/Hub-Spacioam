@@ -247,7 +247,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista', 'hacer_video', 'usar_computadora', 'investigar', 'navegar_en_casa'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista', 'hacer_video', 'usar_computadora', 'conectar', 'investigar', 'navegar_en_casa'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -528,7 +528,8 @@ function agHerramientas_() {
       { vuelo: s('Confirmación o número de vuelo (de ver_vuelos)'), personas: { type: 'array', items: { type: 'string' }, description: 'Nombres; se resuelven solos, con su fuente' }, numero: s('WhatsApp con código de país, si es una sola persona nueva'),
         solo_en: s('Solo al llegar a esa ciudad o aeropuerto'), maleta: { type: 'boolean', description: 'Si lleva maleta documentada (si lo dijo)' }, quitar: { type: 'boolean' } }, ['vuelo']),
     { type: 'web_search_20250305', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', city: 'Guatemala City', timezone: 'America/Guatemala' } }
-  ].concat(typeof bparEncendido_ === 'function' && bparEncendido_() ? [   // buscarparalelo.js, apagado de fábrica. Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
+  ].concat(typeof bparProp_ === 'function' && bparProp_('CONECTAR') === '1' ? [T('conectar', 'Conoció a alguien o quiere mostrar su código: abre Conectar. No busques a la persona.', {})] : []).concat(typeof bparEncendido_ === 'function' && bparEncendido_() ? [   // conectar: Decisión 233 (docs/decisiones/233-conectar.md)
+   // buscarparalelo.js, apagado de fábrica. Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
     T('investigar', 'Abre hasta 15 páginas públicas a la vez y contesta aquí en 1 o 2 minutos: comparar precios entre tiendas, encontrar opciones o listar posibles clientes (empresas). Solo si hay que leer varias páginas; lo que se contesta con una búsqueda va con web_search.',
       { pedido: s('Qué buscar, completo y con el lugar; sin datos de huéspedes ni de personas'), tipo: { type: 'string', enum: BPAR_TIPOS_ } }, ['pedido', 'tipo'])] : []).concat(typeof ncListo_ == 'function' && ncListo_() ? [   // navegadorcasa.js, apagado de fábrica y solo con la Mac despierta. Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md)
     T('navegar_en_casa', 'La Mac de casa mira una página pública y te dice qué ve; contesta aquí.', { tarea: s('Qué mirar, sin datos de huéspedes'), sitio: s('https://…') }, ['tarea'])] : []).concat(typeof compuListas_ == 'function' && compuListas_().length ? [   // computadora.js, apagado de fábrica y solo con un equipo despierto. Decisión 214 (docs/decisiones/214-alma-usa-tu-computadora.md)
@@ -1353,6 +1354,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'consejo': return consejeroPedir_(adm, inp, ctx);   // consejero.js
     case 'indice': return { ok: true, indice: memoriaIndiceTexto_() };   // memoriaindice.js
     case 'hacer_video': { var rMv = motionHerr_(adm, inp, AGENTE_CANAL_); if (rMv.ok && inp.guion && rMv.video) ctx.hechas.push({ tipo: 'video', resumen: 'Video · ' + String(rMv.video.titulo || '').slice(0, 80) }); return rMv; }   // motion.js · Decisión 119 (docs/decisiones/119-estudio-de-motion-hyperframes.md)
+    case 'conectar': return !esAdminPrincipal_(adm) || !/^(hub|app)$/.test(AGENTE_CANAL_) ? { ok: false, error: 'Solo Juan, en su chat.' } : { ok: true, cierra: true, frase: 'Ábrelo aquí:\nhttps://hub.spacioam.com/alma/conectar.html' };   // Decisión 233 (docs/decisiones/233-conectar.md)
     case 'navegar_en_casa': return ncHerr_(adm, inp, AGENTE_CANAL_);   // navegadorcasa.js · Decisión 210
     case 'usar_computadora': return compuHerr_(adm, inp, AGENTE_CANAL_, AGENTE_TEXTO_);   // computadora.js · Decisión 214
     case 'investigar': { var rBq = bparHerr_(adm, inp, AGENTE_CANAL_, AGENTE_TEXTO_); if (rBq.ok) ctx.hechas.push({ tipo: 'busqueda', resumen: 'Buscando · ' + bparLimpio_(inp.pedido, 80) }); return rBq; }   // buscarparalelo.js
@@ -1671,7 +1673,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       resultados.push({ type: 'tool_result', tool_use_id: u.id, content: String(JSON.stringify(res === undefined ? { ok: true } : res)).slice(0, u.name === 'leer_correo' ? 30000 : 12000), is_error: !!(res && res.error) });
     }
     msgs.push({ role: 'user', content: resultados });
-    if (usos.length === 1 && usos[0].name === 'sumar_a_pedido' && res && res.ok && res.cierra) { final = res.frase; break; }   // el mensaje era solo ese dato: la frase fija, sin otra vuelta (complementos.js)
+    if (usos.length === 1 && /^(sumar_a_pedido|conectar)$/.test(usos[0].name) && res && res.ok && res.cierra) { final = res.frase; break; }   // el mensaje era solo ese dato: la frase fija, sin otra vuelta (complementos.js)
   }
   /* Se acabaron las vueltas sin respuesta (Juan, 8-dic-2026: buscó el vuelo de un huésped en 24 consultas durante 6 min y
      contestó «Entendido.»): una vuelta más SIN herramientas para que diga lo que encontró o que no lo encontró. Si ya no

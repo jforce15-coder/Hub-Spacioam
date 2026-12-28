@@ -136,6 +136,24 @@ const msj = (id, de, hace, texto, tema, x) => Object.assign({ id, de, ts: new Da
   ok((await T.traer()).item === null, 'lo recién contestado no vuelve a pedirse'); ok((await C.tema('otro').traer()).no === true, 'un tema que ya no está lo dice, para abrir lo de siempre');
   ok(C.deAviso('pend', 'pd1') === false, 'sin la pantalla del chat o sin ser el principal, el aviso abre lo de siempre');
   ok(R0(C), 'solo un https se vuelve enlace');
+  /* 9 · la respuesta lleva la huella de la tarjeta que se ve */
+  {
+    const nodo = () => ({ hijos: [], dataset: {}, style: {}, attr: {}, className: '', textContent: '', classList: { add() {}, remove() {} }, setAttribute(k, v) { this.attr[k] = v; }, removeAttribute(k) { delete this.attr[k]; }, scrollIntoView() {},
+      appendChild(n) { n.parentNode = this; this.hijos.push(n); return n; }, replaceChild(n, v) { this.hijos[this.hijos.indexOf(v)] = n; n.parentNode = this; v.parentNode = null; }, todos() { return this.hijos.reduce((l, h) => l.concat(h, h.todos()), []); },
+      querySelector(s) { return this.todos().filter((n) => (' ' + n.className + ' ').includes(' ' + s.slice(1) + ' '))[0] || null; }, querySelectorAll() { return []; } });
+    const head = nodo(), v = { matchMedia: () => ({ matches: true }) }; let hub = 'VIEJO', mandado = [];
+    const item = () => ({ id: 'pd9', quien: 'alma', titulo: 'Carta', frase: '¿La mando?', pide: { necesito: '¿La mando?', texto: hub, huella: 'h-' + hub, opciones: [{ texto: 'Sí', rec: true }] } });
+    const ALMA = { pendienteResponder: (id, t, h) => { mandado.push(h); return Promise.resolve(h === 'h-' + hub ? { ok: true, respuesta: 'Va' } : { ok: false, cambio: true, error: 'Ese texto cambió.' }); } };
+    vm.runInNewContext(leer('js/sa-hora.js'), { window: v, Intl, Date }); vm.runInNewContext(leer('js/sa-chats.js'), { window: v, ALMA, document: { head, body: nodo(), createElement: nodo, createElementNS: nodo, getElementById: () => null }, Intl, Date, console, Promise, setTimeout, Object });
+    v.SAChats.conectar({ llama: () => Promise.resolve({ ok: true, tema: { id: 'pd9', escribir: 'alma' }, mensajes: [], item: item() }) });
+    const pinta = async (h) => { hub = 'VIEJO'; mandado = []; const X = v.SAChats.tema('pd9'); await X.traer(); const hilo = nodo(); hilo.appendChild(v.SAChats.tarjeta(X, X.item, h)); return { X, hilo, texto: () => hilo.querySelector('.ch-exacto').textContent, aviso: () => hilo.querySelector('.ch-err') }; };
+    const espera = () => new Promise((r) => setTimeout(r, 20));
+    let a = await pinta(); const toque = a.hilo.querySelector('.ch-op'); a.hilo.hijos[0].parentNode = null; hub = 'NUEVO'; await a.X.nuevos(); toque.onclick(); await espera();
+    ok(mandado.join() === 'h-VIEJO' && a.X.item, 'pintado «VIEJO», llega otro: el toque lleva la huella de «VIEJO» y el Hub se niega');
+    a = await pinta(); a.hilo.hijos[0].parentNode = null; hub = 'NUEVO'; await a.X.nuevos(); const e = await a.X.enviar('Sí, mándala'); ok(mandado.join() === 'h-VIEJO' && !e.ok && e.cambio, 'lo escrito a mano también contesta la tarjeta que se ve');
+    let con = null; a = await pinta({ alElegir: (s, x) => { con = x; return a.X.enviar(s, x); } }); hub = 'NUEVO'; a.hilo.querySelector('.ch-op').onclick(); await espera(); ok(con && con.pide.texto === 'VIEJO' && mandado.join() === 'h-VIEJO' && a.texto() === 'NUEVO', 'la pantalla del chat recibe la tarjeta tocada; si el Hub se niega, queda la de ahora');
+    a = await pinta(); hub = 'NUEVO'; await a.X.nuevos(); ok(a.texto() === 'NUEVO' && !a.aviso().hidden && /Cambió/.test(a.aviso().textContent), 'si llega otro texto, la tarjeta se arma de nuevo y lo dice'); a.hilo.querySelector('.ch-op').onclick(); await espera(); ok(mandado.join() === 'h-NUEVO' && !a.X.item, 'y ahí se decide sobre el que se ve');
+  }
   process.exit(fallo);
 })().catch((e) => { console.log('::error::' + e.stack); process.exit(1); });
 function R0(C) { const p = C.reglas.partes('Mira https://a.co/b, y javascript:alert(1) http://x.y'); return p.length === 3 && p[1].url === 'https://a.co/b' && !p[2].url; }

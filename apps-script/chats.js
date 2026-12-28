@@ -22,7 +22,17 @@ function chatsFirma_(a) {
   var t = String((a && a.tipo) || ''), q = /^(consejo|debate)_/.test(t) ? 'consejo' : /^(claude|claudio|escalar)_/.test(t) ? 'claudio' : '';
   if (!q) return {};
   var p = ((a.datos || []).filter(function (x) { return /^Pedido: /.test(x); })[0] || '').slice(8, 68).trim();
+  /* Un trabajo de un huésped o de dinero no dice su nombre afuera: el aviso sale firmado, sin tema (avisoFuera_). */
+  if (CHATS_RESERVADO_RE_.test([a.texto, a.titulo, a.voz].concat(a.datos || []).join(' '))) return { quien: q, reservado: true };
   return p ? { quien: q, tema: p } : { quien: q };
+}
+var CHATS_RESERVADO_RE_ = /hu[eé]sped|\bguests?\b|\breserva|\brese[nñ]a|\bestad[ií]as?\b|\bairbnb|\bbooking|check.?(in|out)\b|\bpag(?!in)|\bcobr|\bfactur|\btarjetas?\b|\bbancos?\b|\bsaldo|\bdinero|\bprecio|\btarifa|\bmontos?\b|\bgast|\bingres|\breembols|\bdep[oó]sito|\btransferencia|\bplanilla|\bsueldo|\bquetzal|\bd[oó]lar|\beuros?\b|(Q|\$|€|USD|GTQ|EUR)\s?\d/i;
+/* Lo que el aviso dice, como en cualquier mensajería: la duda, la respuesta o lo que pasó, no «tengo una duda» (Juan, 28-dic-2026:
+   ver qué le dijo). Sale de los datos del aviso (avisotexto.js); sin ellos, ''. */
+function chatsDicho_(a) {
+  var d = {}; ((a && a.datos) || []).forEach(function (x) { var m = /^(La duda|Respuesta|Qué pasó|Por qué): ([\s\S]+)$/.exec(String(x)); if (m) d[m[1]] = m[2].trim(); });
+  var mal = d['Qué pasó'] || (/^escalar_no/.test(String((a && a.tipo) || '')) ? d['Por qué'] : '');
+  return d['La duda'] || d.Respuesta || (mal && mal !== 'no quedó terminado' ? 'No se pudo terminar: ' + mal : '');
 }
 
 function chatsApi_(ses, b) {

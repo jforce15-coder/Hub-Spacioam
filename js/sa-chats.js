@@ -132,31 +132,35 @@
       if (!T.d) return Promise.resolve(null); if (T.d.original || !T.d.hayMas || (n || 0) >= 12) return Promise.resolve(T.d.original ? T.d.mensajes.filter(function (m) { return m.id === T.d.original.id; })[0] || null : null);
       return T.mas().then(function (r) { return r && r.ok ? T.origen((n || 0) + 1) : null; });
     };
-    T.enviar = function (texto) {
-      var x = T.item, no = function () { return { ok: false, error: "No salió. Revisa tu conexión e inténtalo otra vez." }; };
+    /* Se contesta la tarjeta que se ve: su huella es la que viaja. x: la que se tocó; lo escrito a mano usa la pintada (T.vista). */
+    T.enviar = function (texto, tocada) {
+      var x = tocada || (T.item && T.vista) || T.item, no = function () { return { ok: false, error: "No salió. Revisa tu conexión e inténtalo otra vez." }; };
       return Promise.resolve(x ? hub.responder(x, texto) : hub.escribir((T.d && T.d.tema) || { id: T.id }, texto)).then(function (r) {
-        if (!r || !r.ok) return r && r.error ? r : no(); if (x) { T.item = null; quitar(x); r.contestado = true; } return r;
+        if (!r || !r.ok) return r && r.error ? r : no(); if (x) { T.item = T.vista = null; quitar(x); r.contestado = true; } return r;
       }, no);
     };
     T.nuevos = function () {
-      return llama("tema", { id: T.id }).then(function (r) { if (!r || !r.ok) return []; var l = (r.mensajes || []).filter(function (m) { return !T.vistos[m.id]; }); l.forEach(function (m) { T.vistos[m.id] = 1; }); if (r.item && pendiente(r.item)) T.item = r.item; return l; }, function () { return []; });
+      return llama("tema", { id: T.id }).then(function (r) { if (!r || !r.ok) return []; var l = (r.mensajes || []).filter(function (m) { return !T.vistos[m.id]; }); l.forEach(function (m) { T.vistos[m.id] = 1; }); if (r.item && pendiente(r.item)) { T.item = r.item; if (T.vista && firma(T.vista) !== firma(r.item) && T.repinta) T.repinta("Cambió mientras lo veías. Míralo otra vez."); } return l; }, function () { return []; });
     };
     T.posponer = function (hasta) { return T.item ? posponer(T.item, hasta) : Promise.resolve({ ok: false, error: "Aquí no hay nada que espere." }); };
     T.listo = function () { var x = T.item; return x ? Promise.resolve(hub.listo(x)).then(function (r) { if (r && r.ok) { T.item = null; quitar(x); } return r; }) : Promise.resolve({ ok: false }); };
     T.sigue = function () { return sigue(esperan(), T.item ? T.item.id : T.id); };
     return T;
   }
+  function firma(x) { return x.id + "|" + ((x.pide && x.pide.huella) || ""); }
   /* Lo que Juan decide con un toque: sus opciones (la recomendada, marcada), más tarde y ya está. */
   function tarjeta(T, x, h) {
-    estilos(); h = h || {}; var p = x.pide || {}, c = el("div", "ch-tar"), err = el("p", "ch-err"); err.hidden = true; err.setAttribute("role", "alert");
+    estilos(); h = h || {}; T.vista = x; var p = x.pide || {}, c = el("div", "ch-tar"), err = el("p", "ch-err"); err.hidden = true; err.setAttribute("role", "alert");
     function mal(t) { delete c.dataset.va; c.querySelectorAll("[aria-pressed]").forEach(function (b) { b.removeAttribute("aria-pressed"); }); err.textContent = t || "No salió. Inténtalo otra vez."; err.hidden = false; }
     /* El texto cambió mientras lo veías: la tarjeta se arma de nuevo con el de ahora, y se decide sobre ese. */
-    function otra(t) { T.traer().then(function () { if (!T.item || !c.parentNode) { mal("Esa ya no espera nada."); return; } var n = tarjeta(T, T.item, h), e = n.querySelector(".ch-err"); n.className = c.className; e.textContent = t; e.hidden = false; c.parentNode.replaceChild(n, c); }, function () { mal(t); }); }
+    function repinta(t) { if (T.vista !== x || c.dataset.va || !c.parentNode) return; var n = tarjeta(T, T.item, h), e = n.querySelector(".ch-err"); n.className = c.className; e.textContent = t; e.hidden = false; c.parentNode.replaceChild(n, c); }
+    T.repinta = repinta;
+    function otra(t) { T.traer().then(function () { if (!T.item || !c.parentNode) { mal("Esa ya no espera nada."); return; } delete c.dataset.va; repinta(t); }, function () { mal(t); }); }
     function hace(b, fn, fin) { if (c.dataset.va) return; c.dataset.va = "1"; err.hidden = true; if (b) b.setAttribute("aria-pressed", "true"); Promise.resolve(fn()).then(function (r) { if (r && r.cambio) { otra(r.error); return; } if (r && r.ok === false) { mal(r.error); return; } c.classList.add("ya"); if (fin) fin(r); }, function (e) { mal(e && e.message); }); }
     if (p.necesito) c.appendChild(el("p", "ch-nec", p.necesito));
     if (p.texto) { c.appendChild(el("p", "ch-ex-r", "Esto es lo que saldría")); c.appendChild(el("blockquote", "ch-exacto", p.texto)); }
     (p.opciones || []).forEach(function (o) {
-      var b = btn("ch-op", null, function () { hace(b, function () { return h.alElegir ? h.alElegir(o.texto) : T.enviar(o.texto); }); }), t = el("span"); t.appendChild(el("b", "", o.texto));
+      var b = btn("ch-op", null, function () { hace(b, function () { return h.alElegir ? h.alElegir(o.texto, x) : T.enviar(o.texto, x); }); }), t = el("span"); t.appendChild(el("b", "", o.texto));
       if (o.rec) { t.appendChild(el("small", "", "Recomendada" + (p.porque ? " · " + p.porque : ""))); b.classList.add("rec"); } b.appendChild(t); b.appendChild(svg(I.ir, 16)); c.appendChild(b);
     });
     if (x.enlace && /^https:\/\//.test(x.enlace.url)) { var a = el("a", "ch-op"); a.href = x.enlace.url; a.appendChild(el("b", "", x.enlace.texto || "Abrir")); a.appendChild(svg(I.ir, 16)); c.appendChild(a); }

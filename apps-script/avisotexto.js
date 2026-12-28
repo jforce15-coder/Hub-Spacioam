@@ -29,9 +29,16 @@ function avisoSinDatos_(s) {
    se lee en la ventanita (mensajeVestir_). Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
 function avisoFuera_(s, a) {
   var priv = !!(a && a.privado) || /^tarjetas_/.test(String((a && a.tipo) || ''));
-  var l = function (x) { x = avisoSinDatos_(x); return priv ? x.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim() : x; };
+  /* Sin montos: «¿Lo aparto por Q450?» → «¿Lo aparto?»; donde el monto es la frase, «un monto». Un trimestre («Q4») no es un monto. */
+  var num = '\\d(?:[\\d.,]*\\d)?', MONTO = '(?:(?:Q\\s?(?![1-4](?![\\d.,]*\\d))|US\\$\\s?|USD\\s?|GTQ\\s?|EUR\\s?|\\$\\s?|€\\s?)' + num + '(?:\\s(?:mil|mill[oó]n(?:es)?))?|' + num + '\\s?(?:mil\\s|mill[oó]n(?:es)?\\s(?:de\\s)?)?(?:quetzales|d[oó]lares|euros|USD|GTQ|EUR|€))(?![\\wáéíóúñ])';
+  var sinMonto = function (x) { return x.replace(new RegExp('\\s(?:por|de|en|a|con)\\s' + MONTO, 'g'), '').replace(new RegExp('(^|[^\\w/=])' + MONTO, 'g'), '$1un monto'); };
+  var l = function (x) { x = sinMonto(avisoSinDatos_(x)); return priv ? x.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim() : x; };
   var o = Object.assign({}, s, { texto: l(s.texto) || 'Alma te dejó un mensaje' });
+  delete o.reservado;
   if (priv) { delete o.quien; delete o.tema; delete o.titulo; delete o.lineas; return o; }
+  var dicho = s.quien && typeof chatsDicho_ === 'function' ? l(chatsDicho_(a)) : '';   // firmado, el texto es lo que dijo (chats.js)
+  if (dicho) o.texto = dicho;
+  if (s.reservado) { delete o.tema; delete o.titulo; delete o.lineas; if (!dicho) o.texto = l(String(s.texto || '').replace(/ (?:de|para|sobre|con) «[^»]*»/g, '').replace(/«[^»]*»/g, 'lo que pediste')); return o; }
   if (s.titulo) o.titulo = l(s.titulo);
   if (s.tema) o.tema = l(s.tema);
   if (s.lineas) o.lineas = s.lineas.map(l).filter(Boolean);

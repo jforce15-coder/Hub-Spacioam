@@ -256,4 +256,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 224 | [«No contestar» es una señal, no un texto](224-no-contestar-es-una-senal.md) (completa la 172 y la 219) | vigente |
 | 225 | [Un encargo preparado: Alma conversa de parte de Juan y enseña láminas](225-encargo-preparado-y-laminas.md) | vigente |
 | 226 | [Chats: lo que espera por Juan, y cada tema en su chat](226-chats-lo-que-espera-a-juan.md) (completa la 089, la 150 y la 199) | vigente |
+| 228 | [Reporte vivo: el gráfico es el control, una sola pieza para todos los reportes](228-reporte-vivo.md) (cambia una línea de la 100) | vigente |
 | 235 | [Spacio AM abre en el Mapa del día, y «Lo de hoy» queda a un deslizar](235-mapa-del-dia.md) | vigente |

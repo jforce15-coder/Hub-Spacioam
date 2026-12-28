@@ -264,3 +264,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 233 | [Conectar: una forma sencilla de conectar con personas nuevas, sin buscar a nadie](233-conectar.md) | vigente |
 | 235 | [Spacio AM abre en el Mapa del día, y «Lo de hoy» queda a un deslizar](235-mapa-del-dia.md) | vigente |
 | 236 | [Wearables: pruébate unas gafas en vivo, con la cámara y sin que nada salga del aparato](236-wearables.md) | vigente |
+| 238 | [La Habitación de Alma: profundidad, sombra y un sol que se baja, sobre el mismo cielo](238-habitacion.md) | vigente |

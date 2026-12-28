@@ -16,7 +16,8 @@
 <!-- Inicio de la app de Alma (iPhone y iPad): el atardecer muy difuminado de fondo y Alma grande al centro, igual que
      la voz de las web apps. Empieza quieta; al tocarla (o Chat) abre la conversación. Terminar la deja quieta otra vez.
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
-<script src="../js/alma-fondo.js?v=2026-12-12-anochecer"></script>
+<script src="../js/alma-fondo.js?v=2026-12-28-habitacion"></script>
+<script defer src="../js/alma-habitacion.js?v=2026-12-28-1"></script>
 <style>
   /* Los colores del mapa de la tarjeta (estilo clay, Decisión 042 (docs/decisiones/042-mapas-estilo-clay.md)): solo de --mapa-*. */
   /* MAPA: GENERADO por tools/mapa-generar.js desde ds/tokens/mapa.json; no lo edites a mano. */
@@ -2251,6 +2252,8 @@ window.AlmaLatido = (function () {
            Ajustes del iPhone; el texto es el aviso de la app, con cómo encenderlas (js/alma-actividad.js) -->
       <div class="fila aj-enlace aj-act" id="g-actividades" hidden role="status"><span class="aj-toque"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><rect x="9.5" y="5" width="5" height="1.8" rx=".9"/><path d="M4 9.5v5M20 9.5v5"/></svg></i><span class="et"><b>Actividades en vivo apagadas</b><small id="t-actividades"></small></span></span></div>
       </div>
+      <!-- La Habitación de Alma (Juan, 28-dic-2026; Decisión 238 (docs/decisiones/238-habitacion.md)): su luz, sus colores y qué tan cerca está -->
+      <div class="grupo aj-lista" data-grupo="tu"><div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-habitacion"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 3.5h17v17h-17zM8 8h8v7H8zM3.5 3.5 8 8M20.5 3.5 16 8M3.5 20.5 8 15M20.5 20.5 16 15"/></svg></i><span class="et"><b>Fondo</b><small>El sol, los colores y la habitación</small></span><span class="aj-chev" aria-hidden="true"></span></button></div></div>
       <!-- El lugar del menú de Ajustes: también con el dedo (ajNavLado); se guarda en este aparato -->
       <div class="grupo" data-grupo="tu"><div class="fila"><span class="et n" id="et-aj-nav">Lugar del menú</span><span class="sel"><select id="s-aj-nav" aria-labelledby="et-aj-nav"><option value="izq">A la izquierda</option><option value="der">A la derecha</option><option value="arr">Arriba</option><option value="aba">Abajo</option></select></span></div>
       <p class="nota-g">También lo mueves dejando el dedo quieto sobre el menú y arrastrándolo.</p></div>
@@ -2602,7 +2605,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-24-banner"></script>
-<script src="../js/sa-nav.js?v=2026-12-28-expandida"></script>
+<script src="../js/sa-nav.js?v=2026-12-28-habitacion"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-28-leido"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
@@ -4140,6 +4143,7 @@ window.SAPulso = {
   function cerrarAjustes() { clearInterval(AJN.viva); AJN.viva = 0; var ab = $("aj-alma"); if (ab) ab.classList.remove("viva"); avisosReloj(false); clearTimeout(AJN.disp.t); AJN.disp.t = 0; $("velo").classList.remove("on"); $("panel").classList.remove("on"); $("panel").setAttribute("aria-hidden", "true"); }
   $("b-ajustes").onclick = abrirAjustes;
   /* El Acomodo del Tablero (Decisión 047): Ajustes se cierra y el Tablero abre en su pantalla de Ajustes */
+  $("b-habitacion").onclick = function () { cerrarAjustes(); setTimeout(function () { if (window.AlmaHabitacion) AlmaHabitacion.abrir(); }, 620); };   // Fondo (js/alma-habitacion.js, Decisión 238)
   $("b-tablero-aco").onclick = function () { cerrarAjustes(); setTimeout(function () { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto()) AlmaTablero.ir("ajustes"); }, 320); };
   /* Health es nativo en la app: se abre encima, sin cargar la página. Si la app es anterior y no contesta, va a la versión web. */
   window.AlmaHealth = { abierto: function () { window.__healthOk = true; cerrarAjustes(); } };

@@ -121,8 +121,8 @@
     return P;
   }
   /* Pone cada capa en su peso: la primera vez con el fundido lento de la apertura; después, con el de un minuto. */
-  function poner(P, t) {
-    var ms = primera ? FUNDIDO_MS : PASO_MS; primera = false;
+  function poner(P, t, ya) {
+    var ms = ya ? 260 : primera ? FUNDIDO_MS : PASO_MS; primera = false;
     ORDEN.forEach(function (k) {
       if (!P[k] && !capas[k]) return;
       var c = capaDe(k); if (!c) return;
@@ -152,5 +152,7 @@
 
   /* probar(t): ver el fondo de la hora «t» (banco de prueba); probar(null) vuelve a la hora real. */
   w.AlmaFondo = { cielo: cielo, momento: momento, puesta: puesta, amanecer: amanecer, base: RAIZ + BASE, actual: function () { return actual; }, lugar: lugar, pesos: pesos,
+    /* La persona baja el sol (js/alma-habitacion.js): el cielo la sigue al momento. La hora la pone SAVidrio.hora. Decisión 238 (docs/decisiones/238-habitacion.md) */
+    yaMismo: function () { poner(pesos(null), null, true); },
     probar: function (t) { prueba = t == null ? null : +t; revisar(); } };
 })(window, document);

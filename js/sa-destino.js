@@ -472,6 +472,13 @@
   function quitarDeLista(m) { M.lista = M.lista.filter(function (x) { return x.id !== m.id; }); }
   /* «Abrir la conversación» (y las demás ir): queda atendido y lleva a donde se resuelve. */
   function irYa(m) { hub("mensaje_leido", { id: m.id }); quitarDeLista(m); cerrar(function () { irDonde(m); }); }
+  /* Leído en su chat (js/sa-chats.js): sale del número, igual que al cerrar la ventanita. Lo que pide algo sigue contando. */
+  function leidoEnChat(id) {
+    hub("mensaje_ver", { id: id }).then(function (r) {
+      if (!r || !r.ok || !r.mensaje || r.mensaje.isla === "accion" || esDecision(r.mensaje)) return;
+      hub("mensaje_leido", { id: id }); quitarDeLista({ id: id }); if (!M.el) chip(); if (!M.lista.length) senalFuera(); else if (M.min) senal();
+    });
+  }
   function leido(m) {
     hub("mensaje_leido", { id: m.id });
     quitarDeLista(m); cerrar();
@@ -767,7 +774,7 @@
     inicio(); revisar();
     /* La notificación del Resumen de la isla abre su tarjeta, con sus renglones y botones (js/resumen-isla.js). Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
     if (t === "noti" && /^av:resumen-/.test(id)) { w.SAResumenPedido = id; if (w.ResumenIsla) ResumenIsla.deAviso(id); return true; }
-    if (id && !directo && w.SAChats && SAChats.deAviso(t, id, previo, function () { abrir(t, id, previo, true); })) return true;
+    if (id && !directo && w.SAChats && SAChats.deAviso(t, id, previo, function () { abrir(t, id, previo, true); }, function () { if (t === "noti" && /^av:/.test(id)) leidoEnChat(id); })) return true;
     if (t === "noti" && /^(av:|pd)/.test(id)) { mensaje(id, previo); return true; }
     ver(t, id);   // la tarjeta sale ya; si resultó resuelta, se dice encima (antes se esperaba al Hub para abrir)
     if (t !== "pend" || !id) return true;

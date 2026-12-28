@@ -190,6 +190,12 @@ jobs:
         if: always()
         run: node .github/aviso-al-tocar-navegador.js
 
+      - name: Un aviso se lee en su chat y queda leído (inicio de verdad, Hub lento, sin red y con una decisión)
+        # Si falla, el arreglo va en js/sa-destino.js (leidoEnChat), js/sa-chats.js (deAviso) o js/alma-chat-tema.js (abrir).
+        # Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md)
+        if: always()
+        run: node .github/aviso-en-su-chat-navegador.js
+
       - name: La aparición del inicio sin cambios de capa, cada apertura, 390 × 844, 393 × 852 y 820 × 1180, reducir movimiento y de vuelta (ningún botón debajo de su vidrio)
         # 18-dic-2026: Juan, «algunos botones en la barra superior aparecen en el layer de atrás y después se pasan adelante».
         # Si falla, el arreglo va en capaVuelo de js/alma-fisica.js: un grupo baja de capa entero (Decisión 141).

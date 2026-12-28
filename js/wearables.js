@@ -2,7 +2,7 @@
 // La gafa en 3D, el sol, las letras que salen al explorar y la cámara en vivo para probárselas. La imagen de la cámara no sale del aparato ni se guarda.
 import {camara} from './wearables-camara.js?v=2026-12-28c';
 const $ = i => document.getElementById(i), mez = (a, b, t) => a + (b - a) * t, lim = (a, b, x) => Math.max(a, Math.min(b, x)), paso = (a, b, x) => { x = lim(0, 1, (x - a) / (b - a)); return x * x * (3 - 2 * x); };
-const M = [['negro', 'Negro', '#3a3a3f', '#0d0d0f'], ['caoba', 'Caoba', '#a5551f', '#2a100b'], ['verde', 'Verde', '#7d9c5b', '#34462a'], ['arena', 'Arena', '#cdb499', '#97795c']];
+const M = [['negro', 'Negro', '#3a3a3f', '#0d0d0f'], ['caoba', 'Caoba', '#7a3a1a', '#1f0b07'], ['verde', 'Verde', '#7d9c5b', '#34462a'], ['arena', 'Arena', '#cdb499', '#97795c']];
 const C = [['Amber', 'Ámbar', '#b06822'], ['Ruby', 'Rubí', '#a83e52'], ['Amethyst', 'Amatista', '#7a589e'], ['Sapphire', 'Zafiro', '#3a68a8'], ['Emerald', 'Esmeralda', '#347c62']];
 // Cada función: dónde está en la gafa, hacia dónde mira y qué dice. Datos de la ficha de Meta.
 const F = [
@@ -42,7 +42,7 @@ for (const [i, k] of [['mont', 'm'], ['cris', 'c']]) { const f = e => { const b 
   p.addEventListener('pointermove', e => { if (!d) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14) d.va = true; if (d.va) bajo(e); });
   p.addEventListener('pointerup', () => { if (d && (d.va || d.era)) abre(false); d = null; }); p.addEventListener('pointercancel', () => { if (d) abre(false); d = null; });
   p.addEventListener('click', e => { if (!e.detail) abre(!abierto); });
-  addEventListener('pointerdown', e => { if (abierto && !e.target.closest('#paleta,.va')) abre(false); }, true); addEventListener('keydown', e => { if (e.key === 'Escape') abre(false); }); }
+  $('velar').addEventListener('click', () => abre(false)); addEventListener('keydown', e => { if (e.key === 'Escape') abre(false); }); }
 
 // ——— Vista ———
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, cv = $('c');

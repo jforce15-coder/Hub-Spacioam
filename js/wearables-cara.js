@@ -49,7 +49,7 @@ export function probador(e3) {
     activa(si) { e3.cara(si); for (const m of [cara, craneo, sombra]) m.visible = si && est.hay; est.medida = 0; est.rostro = null; muestras.length = 0; if (!si) this.olvida(); },
     // Al quitárselas no queda nada de la cara en la página: ni cuadros, ni malla, ni medidas, ni la luz.
     olvida() { est.hay = false; esc0 = 0; for (const c of [cx, ojo, cuarto]) c.clearRect(0, 0, 200, 200); aire.needsUpdate = true; pos.fill(0); pt.fill(0); geo.attributes.position.needsUpdate = gt.attributes.position.needsUpdate = true; if (geo.attributes.normal) { geo.attributes.normal.array.fill(0); geo.attributes.normal.needsUpdate = true; }
-      est.iris = est.k = est.meta = undefined; est.cuarto = 0; est.luz = 1; est.dura = .35; est.sol.set(-.16, .78, .70).normalize(); est.tinte.setRGB(1, .97, .92); est.oscuro = est.lejos = est.frente = false; est.pose.identity(); cabeza.identity(); inv.identity(); craneo.matrix.identity(); P0.set(0, 0, 0); Q0.identity(); solN.set(0, 0, 0); tinN.setRGB(1, 1, 1); },
+      est.iris = est.k = est.meta = undefined; est.cuarto = 0; est.luz = 1; est.dura = .35; est.sol.set(-.16, .78, .70).normalize(); est.tinte.setRGB(1, .97, .92); est.oscuro = est.lejos = est.frente = false; est.pose.identity(); cabeza.identity(); inv.identity(); craneo.matrix.identity(); P0.set(0, 0, 0); Q0.identity(); P.set(0, 0, 0); Q.identity(); E.set(1, 1, 1); giroN.identity(); solN.set(0, 0, 0); tinN.setRGB(1, 1, 1); },
     // res: lo que devuelve MediaPipe · W, H: tamaño de la imagen · suave: 0 foto, 1 video
     pon(res, W, H, suave) {
       est.W = W; est.H = H; const L = res.faceLandmarks && res.faceLandmarks[0], M = res.facialTransformationMatrixes && res.facialTransformationMatrixes[0];

@@ -19,7 +19,7 @@ export const TOMAS = 56;
 // t: cuánto deja pasar la luz · d: a qué profundidad se tiñe · carey: manchas
 const MONTURA = {
   negro: {c: '#060607', m: '#060607', carey: 0, t: 0, at: '#000000', d: 1},
-  caoba: {c: '#4a2012', m: '#c06a2c', carey: 1, t: .42, at: '#8f3f1a', d: .0042},
+  caoba: {c: '#260f09', m: '#6f431b', carey: 1, t: .10, at: '#7a3414', d: .0035},
   verde: {c: '#7f9a66', m: '#7f9a66', carey: 0, t: .86, at: '#4c6a35', d: .0042},
   arena: {c: '#b89a7e', m: '#b89a7e', carey: 0, t: .66, at: '#94704f', d: .0045}
 };
@@ -79,7 +79,7 @@ export async function crear(lienzo, alAvanzar) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo;varying vec3 vO;uniform vec3 uMa;uniform float uCa,uCor,uQm;' + (extra ? RUIDO : ''))
       .replace('#include <aomap_fragment>', `float nv=saturate(dot(geometryNormal,geometryViewDir));float oc=saturate(pow(nv+vAo,exp2(-16.*material.roughness-1.))-1.+vAo);oc=mix(oc,1.,.12);
         reflectedLight.indirectDiffuse*=vAo;reflectedLight.indirectSpecular*=oc;\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect*=oc;\n#endif`);
-    if (extra) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `if(uCa>.5){vec3 q=vO*vec3(58.,74.,44.);float w=n3(q+n3(q*1.7+3.)*1.5)*.72+n3(q*2.6)*.28;float m=smoothstep(.40,.74,w);diffuseColor.rgb=mix(diffuseColor.rgb*.35,uMa,m*m);}`)
+    if (extra) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `if(uCa>.5){vec3 q=vO*vec3(64.,88.,40.);float w=n3(q+n3(q*1.4+3.)*1.3)*.8+n3(q*2.3)*.2;w+=.10*smoothstep(.004,-.022,vO.y)-.07*smoothstep(.004,.018,vO.y);float m=smoothstep(.40,.80,w);diffuseColor.rgb=mix(diffuseColor.rgb,uMa,m*m*.9);}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor*=.80+.5*n3(vO*vec3(420.,300.,260.))*n3(vO*60.);');
     s.fragmentShader = s.fragmentShader.replace('void main() {', 'void main() {\nif(uCor>-1.&&smoothstep(uCor,uCor+.014,vO.z)<fract(52.9829189*fract(dot(gl_FragCoord.xy+uQm*7.31,vec2(.06711056,.00583715))))*.98+.01)discard;');
   }; return m; };
@@ -153,7 +153,7 @@ export async function crear(lienzo, alAvanzar) {
   const api = {
     raiz, g, cam, esc, r, uF, uR, piso, luz, T, uL,
     talla(w, h, dpr) { an = w; al = h; r.setPixelRatio(dpr); r.setSize(w, h, false); const W = Math.round(w * dpr), H = Math.round(h * dpr); rtS.setSize(W, H); rtA.setSize(W, H); cam.aspect = w / h; uF.uA.value = uR.uA.value = w / h; },
-    montura(k) { kM = k; const m = MONTURA[k]; marco.color.set(m.c); uM.uMa.value.set(m.m); uM.uCa.value = m.carey; if ((marco.transmission > 0) !== (m.t > 0)) marco.needsUpdate = true; marco.transmission = m.t; marco.attenuationColor.set(m.at); marco.attenuationDistance = m.d; for (const x of dentro) x.visible = m.t > .5; OT.LogoBlack.color.set(k === 'negro' ? '#29292b' : '#c4bcae'); OT.BlackMetal.color.set(k === 'negro' ? '#0e0e0f' : '#d8d2c6'); },
+    montura(k) { kM = k; const m = MONTURA[k]; marco.color.set(m.c); uM.uMa.value.set(m.m); uM.uCa.value = m.carey; if ((marco.transmission > 0) !== (m.t > 0)) marco.needsUpdate = true; marco.transmission = m.t; marco.attenuationColor.set(m.at); marco.attenuationDistance = m.d; for (const x of dentro) x.visible = m.t > .5; OT.LogoBlack.color.set(k === 'negro' ? '#29292b' : k === 'caoba' ? '#d9c391' : '#c4bcae'); OT.BlackMetal.color.set(k === 'negro' ? '#0e0e0f' : k === 'caoba' ? '#e0cc9c' : '#d8d2c6'); },
     cristal(c) { uL.uT.value.set(c); },
     // v: giro, alto, dist, mira {x,y,z} en la gafa, h (0 noche, 1 mediodía), uv (cristal), x/y en pantalla, foco. n: número de toma; 0 empieza de nuevo.
     pinta(v, n) {

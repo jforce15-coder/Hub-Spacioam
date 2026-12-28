@@ -13,12 +13,15 @@ function archivoPdf_(titulo, lineas, nombre) {
   catch (e) { console.error('archivoPdf_: ' + e); return Utilities.newBlob(titulo + '\n\n' + lineas.join('\n'), 'text/plain', nombre + '.txt'); }
 }
 
-/* Manda un archivo (blob) como documento al WhatsApp de la persona. Devuelve { ok, error }. */
-function waEnviarDocumento_(numero, blob, leyenda) {
+/* Manda un archivo (blob) como documento al WhatsApp de la persona; con o.imagen, como foto (las láminas, encargos.js).
+   Devuelve { ok, error }.
+   Decisión 225 (docs/decisiones/225-encargo-preparado-y-laminas.md) */
+function waEnviarDocumento_(numero, blob, leyenda, o) {
+  var foto = !!(o && o.imagen);
   var W = waCfg_(); if (!W.token || !W.phoneId) return { ok: false, error: 'WhatsApp de ALMA sin configurar' };
   var wa = String(numero || '').replace(/\D/g, ''); if (!wa) return { ok: false, error: 'sin número' };
   leyenda = acortarEnTexto_(String(leyenda || ''), 'whatsapp');   // los enlaces largos salen cortos (enlaces.js)
-  var abierta = false; try { abierta = waVentana_(wa); } catch (e) {}
+  var abierta = !!(o && o.yaVentana); if (!abierta) { try { abierta = waVentana_(wa); } catch (e) {} }   // yaVentana: acaba de escribir y su mensaje todavía no está en la hoja
   if (!abierta) return { ok: false, error: 'ventana', detalle: 'Pasaron más de 24 h desde el último mensaje de esa persona: WhatsApp no deja mandar archivos hasta que escriba a Alma.' };
   var up = uf_('https://graph.facebook.com/v21.0/' + W.phoneId + '/media', { method: 'post', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + W.token }, payload: { messaging_product: 'whatsapp', type: blob.getContentType(), file: blob } });
@@ -26,9 +29,10 @@ function waEnviarDocumento_(numero, blob, leyenda) {
   if (!mid) return { ok: false, error: 'Meta no aceptó el archivo · HTTP ' + up.getResponseCode() + ' · ' + up.getContentText().slice(0, 200) };
   var r = uf_('https://graph.facebook.com/v21.0/' + W.phoneId + '/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + W.token },
-    payload: JSON.stringify({ messaging_product: 'whatsapp', to: wa, type: 'document', document: { id: mid, filename: blob.getName(), caption: String(leyenda || '').slice(0, 1000) } }) });
+    payload: JSON.stringify(foto ? { messaging_product: 'whatsapp', to: wa, type: 'image', image: { id: mid, caption: leyenda.slice(0, 1000) } }
+      : { messaging_product: 'whatsapp', to: wa, type: 'document', document: { id: mid, filename: blob.getName(), caption: String(leyenda || '').slice(0, 1000) } }) });
   var ok = r.getResponseCode() < 300;
-  try { hojaWA_().appendRow(celdaSegura_([new Date().toISOString(), wa, 'ALMA', 'out', 'Archivo · ' + blob.getName() + (ok ? '' : ' · NO SE ENVIÓ'), '', 'wa:' + wa, 'document', 'alma', ''])); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([new Date().toISOString(), wa, 'ALMA', 'out', (foto ? 'Lámina · ' + leyenda : 'Archivo · ' + blob.getName()) + (ok ? '' : ' · NO SE ENVIÓ'), '', 'wa:' + wa, foto ? 'image' : 'document', 'alma', ''])); } catch (e) {}
   return ok ? { ok: true } : { ok: false, error: r.getContentText().slice(0, 200) };
 }
 

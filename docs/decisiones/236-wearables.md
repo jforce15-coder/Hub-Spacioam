@@ -35,7 +35,7 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
 
 ## Dónde vive
 `alma/wearables.html` · `js/wearables.js` (gestos, sol, letras y cámara) · `js/wearables-escena.js` (el estudio en 3D) ·
-`js/wearables-cara.js` (la gafa en la cara) · `js/wearables-camara.js` (quién tiene la cámara) · `js/vendor/gafas/LEEME.md` (las librerías) · `alma/inicio.html` (Ajustes).
+`js/wearables-cara.js` (la gafa en la cara) · `js/wearables-camara.js` (quién tiene la cámara) · las librerías en js/vendor/gafas · `alma/inicio.html` (Ajustes).
 
 ## Cómo se cuida
 `.github/wearables.js`: exige la política exacta, corre la cámara con dobles y la cierra o la esconde en cada espera (nada puede quedar

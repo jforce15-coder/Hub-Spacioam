@@ -4213,6 +4213,7 @@ function hubApi_(body) {
       case 'responder': if (String(body.resId || '').indexOf('op:') === 0) return json_(chatResponderOp_(ses, body));   // chat con Alma: solo el suyo; op:desarrollo = Pedido para Claude (chat.js)
         return json_(hubResponderSeguro_(body, ses));   // si no sale, avisa a quien lo escribió (envio.js)
       case 'responderWa': return json_(hubResponderSeguro_(body, ses));
+      case 'chats': return json_(chatsApi_(ses, body));                                      // Chats: { op: lista | ultima | tema | casa | callado | posponer } (chats.js)
       case 'lista': return json_(listaApi_(ses, body));                                      // La lista de Alma: { op: ver | salida | reabrir | vista } (lista.js)
       case 'bandeja': return json_(bandejaApi_(ses, body));                                  // Bandeja unificada: una persona por fila, todas las redes (bandejaunica.js, #888)
       case 'adjuntoDescartar': return json_(adjDescartar_(ses, body));                       // la ✕ antes de mandar: bota esa subida, solo si es tuya y no se mandó (adjuntos.js)

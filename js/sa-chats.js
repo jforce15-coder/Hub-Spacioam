@@ -134,7 +134,9 @@
     };
     /* Se contesta la tarjeta que se ve: su huella es la que viaja. x: la que se tocó; lo escrito a mano usa la pintada (T.vista). */
     T.enviar = function (texto, tocada) {
-      var x = tocada || (T.item && T.vista) || T.item, no = function () { return { ok: false, error: "No salió. Revisa tu conexión e inténtalo otra vez." }; };
+      if (!T.d) return Promise.resolve({ ok: false, error: "Todavía está cargando. Espera un momento." });
+      var x = tocada || (T.item && T.vista) || T.item; if (!x && T.d.tema && T.d.tema.escribir === "") return Promise.resolve({ ok: false, error: "Aquí ya no se escribe." });
+      var no = function () { return { ok: false, error: "No salió. Revisa tu conexión e inténtalo otra vez." }; };
       return Promise.resolve(x ? hub.responder(x, texto) : hub.escribir((T.d && T.d.tema) || { id: T.id }, texto)).then(function (r) {
         if (!r || !r.ok) return r && r.error ? r : no(); if (x) { T.item = T.vista = null; quitar(x); r.contestado = true; } return r;
       }, no);
@@ -155,7 +157,7 @@
     estilos(); h = h || {}; T.vista = x; var p = x.pide || {}, c = el("div", "ch-tar"), err = el("p", "ch-err"); err.hidden = true; err.setAttribute("role", "alert");
     function mal(t) { delete c.dataset.va; c.querySelectorAll("[aria-pressed]").forEach(function (b) { b.removeAttribute("aria-pressed"); }); err.textContent = t || "No salió. Inténtalo otra vez."; err.hidden = false; }
     /* La tarjeta cambió mientras la veías (su pregunta, su texto o sus opciones): se arma de nuevo con la de ahora, y se decide sobre esa. */
-    function repinta(t) { if (T.vista !== x || c.dataset.va || !c.parentNode) return; var n = tarjeta(T, T.item, h), e = n.querySelector(".ch-err"); n.className = c.className; e.textContent = t; e.hidden = false; c.parentNode.replaceChild(n, c); }
+    function repinta(t) { if (T.vista !== x || c.dataset.va || !c.parentNode) return; if (h.alCambiar) { h.alCambiar(t); return; } var n = tarjeta(T, T.item, h), e = n.querySelector(".ch-err"); n.className = c.className; e.textContent = t; e.hidden = false; c.parentNode.replaceChild(n, c); }
     T.repinta = repinta;
     function otra(t) { T.traer().then(function () { if (!T.item || !c.parentNode) { mal("Esa ya no espera nada."); return; } delete c.dataset.va; repinta(t); }, function () { mal(t); }); }
     function hace(b, fn, fin) { if (c.dataset.va) return; c.dataset.va = "1"; err.hidden = true; if (b) b.setAttribute("aria-pressed", "true"); Promise.resolve(fn()).then(function (r) { if (r && r.cambio) { otra(r.error); return; } if (r && r.ok === false) { mal(r.error); return; } c.classList.add("ya"); if (fin) fin(r); }, function (e) { mal(e && e.message); }); }

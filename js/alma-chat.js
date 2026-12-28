@@ -91,11 +91,14 @@
   function clave() { var p = null; try { p = w.SASesion && w.SASesion.perfilRapido ? w.SASesion.perfilRapido() : null; } catch (e) {} return "sa_borradores:chat:" + String((p && p.email) || "yo").toLowerCase() + (temaB ? ":" + temaB : ""); }
   var temaB = "";
   /* Cada tema tiene su borrador: al entrar se guarda el de antes y sale el suyo. */
-  function borrador(id) { var c = campoChat(); if (c) guarda(c.value); temaB = String(id || ""); var t = ""; try { t = localStorage.getItem(clave()) || ""; } catch (e) {} if (c) poner(c, t); }
-  function guarda(t) { try { if (String(t || "").trim()) localStorage.setItem(clave(), String(t).slice(0, 4000)); else localStorage.removeItem(clave()); } catch (e) {} }
+  function borrador(id) { var c = campoChat(); if (c) guarda(c.value); temaB = String(id || ""); var t = ""; try { t = guardado(); } catch (e) {} if (c) poner(c, t); }
+  function guarda(t) { try { if (String(t || "").trim() && !secreto(t)) localStorage.setItem(clave(), JSON.stringify({ t: String(t).slice(0, 4000), ts: Date.now() })); else localStorage.removeItem(clave()); } catch (e) {} }
+  /* Dura 14 días y nunca guarda lo que parece una llave o una contraseña. */
+  function guardado() { var k = clave(), s = localStorage.getItem(k); if (!s) return ""; var o = null; try { o = JSON.parse(s); } catch (e) {} if (o && o.t && Date.now() - Number(o.ts || 0) < 12096e5) return String(o.t); localStorage.removeItem(k); return ""; }
+  function secreto(t) { t = String(t || "").replace(/https?:\/\/\S+/g, ""); return /(contrase[ñn]a|password|clave|pin|cvv|token|llave)\s*(es|:|=)\s*\S/i.test(t) || /(?=[\w\-]*\d)(?=[\w\-]*[A-Za-z])[\w\-]{24,}/.test(t); }
   function campo(c, f) {
     if (!c || c._borrador) return; c._borrador = true;
-    var t = ""; try { t = localStorage.getItem(clave()) || ""; } catch (e) {}
+    var t = ""; try { t = guardado(); } catch (e) {}
     if (t && !c.value) poner(c, t);
     c.addEventListener("input", function () { guarda(c.value); });
     if (f) f.addEventListener("submit", function () { setTimeout(function () { guarda(c.value); }, 0); });

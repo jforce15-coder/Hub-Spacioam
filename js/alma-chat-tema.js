@@ -42,10 +42,18 @@
     tarjeta();
   }
   function fecha(ts) { try { return new Date(ts).toLocaleDateString("es-GT", { day: "numeric", month: "long" }); } catch (e) { return ""; } }
+  /* Solo se contesta la tarjeta de ahora: las anteriores quedan a la vista, apagadas. */
+  function apaga() { if (S.h) S.h.querySelectorAll(".cv-tarjeta-tema").forEach(function (n) { n.dataset.va = "1"; n.classList.add("ya"); }); }
+  /* Cambió lo que se decide: se trae y se dibuja todo de nuevo, para decidir mirando lo de ahora. */
+  function fresco(t) {
+    var k = S.n; apaga();
+    return Promise.resolve(S.T.traer()).then(function (r) { if (!S.on || k !== S.n) return; if (!r || !r.ok) { falla((r && r.error) || "No pude traer lo nuevo."); return; } todo(); if (t) S.p.nota(t); w.AlmaChatVoz.bajar(); }, function () { if (S.on && k === S.n) falla("No pude traer lo nuevo. Revisa tu conexión."); });
+  }
+  function pon(t) { var c = campo(); if (!c) return; c.value = t; c.dispatchEvent(new Event("input", { bubbles: true })); if (c.focus) c.focus(); }
   function tarjeta() {
-    var T = S.T, x = T.item; if (!x || !w.SAChats.tarjeta) return;
+    apaga(); var T = S.T, x = T.item; if (!x || !w.SAChats.tarjeta) return;
     S.h.appendChild(boton("Por qué me preguntas esto", porque));
-    var c = w.SAChats.tarjeta(T, x, { alElegir: function (t) { return manda(t); }, alSalir: siguiente }); c.classList.add("cv-tarjeta-tema"); S.h.appendChild(c);
+    var c = w.SAChats.tarjeta(T, x, { alElegir: function (t, y) { return manda(t, y); }, alCambiar: fresco, alSalir: siguiente }); c.classList.add("cv-tarjeta-tema"); S.h.appendChild(c);
   }
   function siguiente() {
     var x = S.on && S.T.sigue && S.T.sigue(); if (!x) return;
@@ -65,14 +73,15 @@
       todo(); var n = S.h.querySelector(".cv-pidio"); if (n) requestAnimationFrame(function () { requestAnimationFrame(function () { S.h.scrollTop = Math.max(0, n.offsetTop - 48); }); });
     });
   }
-  function manda(texto) {
+  /* x: la tarjeta que se tocó; sin ella, lo escribió a mano (y si no sale, vuelve al cuadro). */
+  function manda(texto, x) {
     var k = S.n, T = S.T; S.p.yo(texto, Date.now(), { cid: "yo-" + Date.now() }); S.p.pensando(true); w.AlmaChatVoz.bajar();
-    return Promise.resolve(T.enviar(texto)).then(function (r) {
+    return Promise.resolve(T.enviar(texto, x)).then(function (r) {
       if (!S.on || k !== S.n) return r; S.p.pensando(false); r = r || { ok: false };
-      if (!r.ok) { S.p.nota(r.error || "No salió. Inténtalo otra vez."); var c = campo(); if (c && !c.value.trim()) { c.value = texto; c.dispatchEvent(new Event("input", { bubbles: true })); } return r; }
+      if (!r.ok) { S.p.nota(r.error || "No salió. Inténtalo otra vez."); var c = campo(); if (!x && c && !c.value.trim()) pon(texto); return r; }
       if (r.respuesta) pinta({ id: "r-" + Date.now(), de: S.o.tema.quien || "alma", texto: r.respuesta, ts: Date.now() });
       if (r.nota) S.p.nota(r.nota);
-      if (r.contestado) siguiente();
+      if (r.contestado) { apaga(); siguiente(); }
       if (r.sigue) espera(0, k);
       return r;
     }, function () { if (S.on && k === S.n) { S.p.pensando(false); S.p.nota("No salió. Revisa tu conexión e inténtalo otra vez."); } return { ok: false }; });
@@ -84,6 +93,7 @@
       if (!S.on || k !== S.n) return; if (d.hidden) { espera(i, k); return; }
       Promise.resolve(S.T.nuevos()).then(function (L) {
         if (!S.on || k !== S.n) return; L = (L || []).filter(function (m) { return m.de !== "yo"; });
+        if (L.some(function (m) { return m.suelto; })) { S.p.pensando(false); fresco(); return; }
         if (L.length) { S.p.pensando(false); L.forEach(pinta); tarjeta(); w.AlmaChatVoz.bajar(); return; }
         if (i + 1 >= VECES) { S.p.pensando(false); S.p.nota("Sigue en eso. Cuando termine, queda aquí en este tema."); return; } espera(i + 1, k);
       }, function () { if (S.on && k === S.n) espera(i + 1, k); });
@@ -92,10 +102,11 @@
   /* El cuadro es el de siempre; con un tema abierto, lo escrito va a ese tema. */
   function envia(e) {
     if (!S.on || !e.target.closest || !e.target.closest("form.san-pie")) return;
-    e.preventDefault(); e.stopImmediatePropagation(); var c = campo(), t = c ? c.value.trim() : ""; if (!t || !S.p) return;   // aún cargando: lo escrito se queda
+    e.preventDefault(); e.stopImmediatePropagation(); var c = campo(), t = c ? c.value.trim() : ""; if (!t || !S.p) return;
+    if (!S.T.d) { S.p.nota("Todavía está cargando. Lo que escribiste sigue aquí."); return; }
     c.value = ""; c.dispatchEvent(new Event("input", { bubbles: true })); var k = S.n;
     /* La tarjeta cambió mientras escribías: se trae la de ahora, y lo escrito sigue en el cuadro para que decidas sobre esa. */
-    manda(t).then(function (r) { if (!r || !r.cambio || !S.on || k !== S.n) return; S.T.traer().then(function () { if (S.on && k === S.n) { todo(); S.p.nota(r.error || "Cambió mientras lo veías. Míralo otra vez."); } }, function () {}); });
+    manda(t).then(function (r) { if (!r || !r.cambio || !S.on || k !== S.n) return; fresco(r.error || "Cambió mientras lo veías. Míralo otra vez."); });
   }
   /* El pintor del chat (js/sa-chat.js) lo carga sa-nav la primera vez que se abre: se espera, 10 s como mucho. */
   function conPintor(k, fn, i) {
@@ -114,7 +125,7 @@
     if (S.form !== c) { S.form = c; c.addEventListener("submit", envia, true); }
     if (w.AlmaChat && w.AlmaChat.borrador) w.AlmaChat.borrador(t.id);
     conPintor(k, function () {
-      S.p = w.SAChat.pintor(h, { estilo: "messenger", alElegir: function (x) { manda(x); }, alPintar: function () {}, alPensando: function (on) { V.cabeza({ escribe: on }); } });
+      S.p = w.SAChat.pintor(h, { estilo: "messenger", alElegir: pon, alPintar: function () {}, alPensando: function (on) { V.cabeza({ escribe: on }); } });
       if (o.previo) pinta({ id: "previo", de: t.quien || "alma", texto: o.previo, ts: Date.now() }); S.p.pensando(true);
       Promise.resolve(S.T.traer()).then(function (r) {
         if (!S.on || k !== S.n) return; S.p.pensando(false);

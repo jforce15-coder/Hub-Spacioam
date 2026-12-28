@@ -20,7 +20,7 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
 - **La página no lleva sesión y tiene las salidas cerradas** por una política que hace cumplir el navegador. Las librerías viven en
   `js/vendor/gafas/`, con su huella: en el origen del Hub no corre código servido por otros. De fuera solo se leen datos: el modelo de la
   gafa, el de la cara y el motor `.wasm`.
-  El lector del modelo va en `.js`, no en `.wasm`: el Hub no publica ese tipo y en vivo la gafa no salía (28-dic-2026).
+  El Hub no publicaba archivos `.wasm` y en vivo la gafa no salía: ahora ese tipo está en la lista y la revisión lo exige (28-dic-2026).
 - **La cámara lleva turno**: si se cierra o se esconde la página en cualquier espera, lo que llegue tarde se suelta.
 - **El modelo de la gafa se lee del servidor de Meta**, como en su tienda. No se copia al repositorio: no es nuestro y pesa 1,5 MB.
 

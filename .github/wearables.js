@@ -7,7 +7,8 @@ const R = path.resolve(process.argv[2] || path.join(__dirname, '..')), lee = f =
 let mal = 0; const ok = (b, t) => { if (!b) { mal++; console.log('::error::Wearables · ' + t); } };
 const POLITICA = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-tdFhrIRZYAVaw/ItHhi49Wn3+sQaVjYl/qLC/fOZxPI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; worker-src blob:; connect-src 'self' blob: https://static.xx.fbcdn.net/rsrc.php/yN/r/ https://storage.googleapis.com/mediapipe-models/ https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm/; form-action 'none'; base-uri 'none'";
 const HUELLAS = {
-  'draco/draco_decoder.js': '8625489da79a805f4f2a7d511c3e52d8b4085608a9d2a4d5f4f9de5db0aea04f',
+  'lector/draco_decoder.wasm': 'a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac',
+  'lector/draco_wasm_wrapper.js': '8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6',
   'loaders/DRACOLoader.js': 'b50b8fd61d863e0cb5e0d3cea195d31841e0469d200124fc6d75bf9283ba8416',
   'loaders/GLTFLoader.js': '8e75bf59460ce06146cf6d1c560a1b8ed661f7a80713b2f271d35b421ac6cd31',
   'three.module.min.js': '08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7',

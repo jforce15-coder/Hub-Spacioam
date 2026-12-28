@@ -488,7 +488,7 @@ function notificacionesArmar_(ses) {
 function pendResponder_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   var texto = String(b.texto || '').trim(), id = String(b.id || ''); if (!texto || !id) return { ok: false, error: 'faltan datos' };
-  if (b.huella && !chatsVigente_(ses, id, b.huella)) return { ok: false, cambio: true, error: 'Ese texto cambió. Míralo otra vez antes de decidir.' };   // se aprueba lo que se vio (chats.js)
+  if (b.huella && !chatsVigente_(ses, id, b.huella)) return { ok: false, cambio: true, error: 'Esto cambió. Míralo otra vez antes de decidir.' };   // se contesta lo que se vio (chatsHuella_, chats.js)
   pcUltimaBorrar_('pend', adm);
   /* Con la action de su tarjeta (uiAccion_, ui.js): la opción exacta, no un texto que haya que adivinar. */
   var notaUi = uiNotaPendiente_(b.accion, id);

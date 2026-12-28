@@ -152,7 +152,7 @@
   function tarjeta(T, x, h) {
     estilos(); h = h || {}; T.vista = x; var p = x.pide || {}, c = el("div", "ch-tar"), err = el("p", "ch-err"); err.hidden = true; err.setAttribute("role", "alert");
     function mal(t) { delete c.dataset.va; c.querySelectorAll("[aria-pressed]").forEach(function (b) { b.removeAttribute("aria-pressed"); }); err.textContent = t || "No salió. Inténtalo otra vez."; err.hidden = false; }
-    /* El texto cambió mientras lo veías: la tarjeta se arma de nuevo con el de ahora, y se decide sobre ese. */
+    /* La tarjeta cambió mientras la veías (su pregunta, su texto o sus opciones): se arma de nuevo con la de ahora, y se decide sobre esa. */
     function repinta(t) { if (T.vista !== x || c.dataset.va || !c.parentNode) return; var n = tarjeta(T, T.item, h), e = n.querySelector(".ch-err"); n.className = c.className; e.textContent = t; e.hidden = false; c.parentNode.replaceChild(n, c); }
     T.repinta = repinta;
     function otra(t) { T.traer().then(function () { if (!T.item || !c.parentNode) { mal("Esa ya no espera nada."); return; } delete c.dataset.va; repinta(t); }, function () { mal(t); }); }

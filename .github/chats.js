@@ -108,6 +108,13 @@ const msj = (id, de, hace, texto, tema, x) => Object.assign({ id, de, ts: new Da
   c.X._ahora += 30000; o.atencion[0].decision.texto = 'Hola, llego a las 5.'; const v2 = pide(); ok(v2.texto === 'Hola, llego a las 5.' && v2.huella !== v1.huella, 'con un texto por aprobar, la tarjeta sale siempre de la lista al día');
   ok(!c.X.chatsVigente_({ email: JUAN.email }, 'pd1', v1.huella) && c.X.chatsVigente_({ email: JUAN.email }, 'pd1', v2.huella) && !c.X.chatsVigente_({ email: JUAN.email }, 'pd2', v2.huella), 'se aprueba el texto que se vio, de esa tarjeta');
   { const h = c.api({ op: 'tema', id: 'pd2' }).item.pide, antes = o.atencion[1].decision.texto; ok(h.texto === '' && h.huella && c.X.chatsVigente_({ email: JUAN.email }, 'pd2', h.huella), 'sin texto por aprobar, la respuesta también lleva la huella de su tarjeta'); o.atencion[1].decision.texto = 'Hola'; ok(!c.X.chatsVigente_({ email: JUAN.email }, 'pd2', h.huella), 'si apareció un texto, esa huella ya no vale'); o.atencion[1].decision.texto = antes; c.X._ahora += 1000; }
+  { /* la huella cubre toda la tarjeta: cuál es, su pregunta, su texto y sus opciones en orden */
+    const ses = { email: JUAN.email }, d = o.atencion[1].decision, orig = Object.assign({}, d), h = c.X.chatsHuella_(o.atencion[1]), vale = () => c.X.chatsVigente_(ses, 'pd2', h), con = (x) => { Object.assign(d, x); const r = vale(); Object.assign(d, orig); return r; };
+    ok(vale() && h === c.api({ op: 'tema', id: 'pd2' }).item.pide.huella, 'la lista y la comparación usan la misma huella');
+    ok(!con({ necesito: '¿Viernes?' }) && !con({ necesito: '', pasa: 'Otra cosa' }), 'la misma tarjeta con otra pregunta se niega');
+    ok(!con({ opciones: [{ texto: 'Sí' }, { texto: 'Mañana' }] }) && !con({ opciones: [{ texto: 'No' }, { texto: 'Sí' }] }) && !con({ opciones: [{ texto: 'Sí' }] }), 'con otras opciones, o en otro orden, también');
+    ok(vale() && c.X.chatsHuella_(Object.assign({}, o.atencion[1], { id: 'pd3' })) !== h, 'y es de esa tarjeta, no de otra igual');
+  }
   c.X._ahora += 1000; c.api({ op: 'lista' }); o.atencion[1].decision.necesito = '¿Viernes?'; ok(c.api({ op: 'tema', id: 'pd2' }).item.pide.necesito === '¿Jueves?', 'sin cambios marcados, abrir un chat no arma la lista otra vez');
   c.X._ahora += 1000; c.X.pcSucio_(); ok(c.api({ op: 'tema', id: 'pd2' }).item.pide.necesito === '¿Viernes?', 'si algo cambió después, la copia guardada ya no vale');
   const s = (id) => c.X.chatsSobre_({ email: JUAN.email }, JUAN, id); ok(s('mp:mp1').tema === 'tm5' && s('mp:mp1').nombre === 'Cámara' && s('mp:mp2') === null && s('mp:mp3') === null && s('tm1') === null && s('<b>') === null, 'el tema se toma de su dueño, y solo si es un trabajo de Claudio');
@@ -144,7 +151,7 @@ const msj = (id, de, hace, texto, tema, x) => Object.assign({ id, de, ts: new Da
       querySelector(s) { return this.todos().filter((n) => (' ' + n.className + ' ').includes(' ' + s.slice(1) + ' '))[0] || null; }, querySelectorAll() { return []; } });
     const head = nodo(), v = { matchMedia: () => ({ matches: true }) }; let hub = 'VIEJO', mandado = [];
     const item = () => ({ id: 'pd9', quien: 'alma', titulo: 'Carta', frase: '¿La mando?', pide: { necesito: '¿La mando?', texto: hub, huella: 'h-' + hub, opciones: [{ texto: 'Sí', rec: true }] } });
-    const ALMA = { pendienteResponder: (id, t, h) => { mandado.push(h); return Promise.resolve(h === 'h-' + hub ? { ok: true, respuesta: 'Va' } : { ok: false, cambio: true, error: 'Ese texto cambió.' }); } };
+    const ALMA = { pendienteResponder: (id, t, h) => { mandado.push(h); return Promise.resolve(h === 'h-' + hub ? { ok: true, respuesta: 'Va' } : { ok: false, cambio: true, error: 'Esto cambió.' }); } };
     vm.runInNewContext(leer('js/sa-hora.js'), { window: v, Intl, Date }); vm.runInNewContext(leer('js/sa-chats.js'), { window: v, ALMA, document: { head, body: nodo(), createElement: nodo, createElementNS: nodo, getElementById: () => null }, Intl, Date, console, Promise, setTimeout, Object });
     v.SAChats.conectar({ llama: () => Promise.resolve({ ok: true, tema: { id: 'pd9', escribir: 'alma' }, mensajes: [], item: item() }) });
     const pinta = async (h) => { hub = 'VIEJO'; mandado = []; const X = v.SAChats.tema('pd9'); await X.traer(); const hilo = nodo(); hilo.appendChild(v.SAChats.tarjeta(X, X.item, h)); return { X, hilo, texto: () => hilo.querySelector('.ch-exacto').textContent, aviso: () => hilo.querySelector('.ch-err') }; };
@@ -154,6 +161,23 @@ const msj = (id, de, hace, texto, tema, x) => Object.assign({ id, de, ts: new Da
     a = await pinta(); a.hilo.hijos[0].parentNode = null; hub = 'NUEVO'; await a.X.nuevos(); const e = await a.X.enviar('Sí, mándala'); ok(mandado.join() === 'h-VIEJO' && !e.ok && e.cambio, 'lo escrito a mano también contesta la tarjeta que se ve');
     let con = null; a = await pinta({ alElegir: (s, x) => { con = x; return a.X.enviar(s, x); } }); hub = 'NUEVO'; a.hilo.querySelector('.ch-op').onclick(); await espera(); ok(con && con.pide.texto === 'VIEJO' && mandado.join() === 'h-VIEJO' && a.texto() === 'NUEVO', 'la pantalla del chat recibe la tarjeta tocada; si el Hub se niega, queda la de ahora');
     a = await pinta(); hub = 'NUEVO'; await a.X.nuevos(); ok(a.texto() === 'NUEVO' && !a.aviso().hidden && /Cambió/.test(a.aviso().textContent), 'si llega otro texto, la tarjeta se arma de nuevo y lo dice'); a.hilo.querySelector('.ch-op').onclick(); await espera(); ok(mandado.join() === 'h-NUEVO' && !a.X.item, 'y ahí se decide sobre el que se ve');
+  }
+  /* 10 · la pantalla con el Hub de verdad: otra pregunta u otras opciones repintan la tarjeta */
+  {
+    const nodo = () => ({ hijos: [], dataset: {}, style: {}, className: '', textContent: '', classList: { add() {}, remove() {} }, setAttribute() {}, removeAttribute() {}, scrollIntoView() {},
+      appendChild(n) { n.parentNode = this; this.hijos.push(n); return n; }, replaceChild(n, v) { this.hijos[this.hijos.indexOf(v)] = n; n.parentNode = this; v.parentNode = null; }, todos() { return this.hijos.reduce((l, h) => l.concat(h, h.todos()), []); },
+      querySelector(s) { return this.todos().filter((n) => (' ' + n.className + ' ').includes(' ' + s.slice(1) + ' '))[0] || null; }, querySelectorAll() { return []; } });
+    const o = { atencion: [tj('pd1', '¿Jueves?')], filas: [fila('pd1', 'tm1')], temas: [{ id: 'tm1', admin: JUAN.email, titulo: 'Fuga', estado: 'abierto', creado: AHORA }] }, c = caja(o), v = { matchMedia: () => ({ matches: true }) }, ses = { email: JUAN.email }; let hizo = 0;
+    const ALMA = { pendienteResponder: (id, t, h) => { if (!h || !c.X.chatsVigente_(ses, id, h)) return Promise.resolve({ ok: false, cambio: true, error: 'Esto cambió.' }); hizo++; return Promise.resolve({ ok: true, respuesta: 'Va' }); } };
+    vm.runInNewContext(leer('js/sa-hora.js'), { window: v, Intl, Date }); vm.runInNewContext(leer('js/sa-chats.js'), { window: v, ALMA, document: { head: nodo(), body: nodo(), createElement: nodo, createElementNS: nodo, getElementById: () => null }, Intl, Date, console, Promise, setTimeout, Object });
+    v.SAChats.conectar({ llama: (b) => Promise.resolve(JSON.parse(JSON.stringify(c.api(b)))) });
+    const cambia = (x) => { c.X._ahora += 1000; Object.assign(o.atencion[0].decision, x); c.X.pcSucio_(); }, X = v.SAChats.tema('pd1'); await X.traer(); const hilo = nodo(); hilo.appendChild(v.SAChats.tarjeta(X, X.item));
+    const lee = () => hilo.querySelector('.ch-nec').textContent, ops = () => hilo.todos().filter((n) => /\bch-op\b/.test(n.className)).map((n) => n.todos().map((y) => y.textContent).join('')).join('|'), espera = () => new Promise((r) => setTimeout(r, 20)), ini = ops();
+    await X.nuevos(); ok(lee() === '¿Jueves?' && hilo.querySelector('.ch-err').hidden, 'si nada cambió, la tarjeta no se vuelve a pintar');
+    cambia({ necesito: '¿Viernes?' }); await X.nuevos(); ok(lee() === '¿Viernes?' && /Cambió/.test(hilo.querySelector('.ch-err').textContent), 'con otra pregunta, la tarjeta se arma de nuevo y lo dice');
+    cambia({ opciones: [{ texto: 'A las 3', rec: true }, { texto: 'A las 5', rec: false }] }); await X.nuevos(); ok(ops() !== ini && /A las 3/.test(ops()), 'con otras opciones, también');
+    cambia({ necesito: '¿Sábado?' }); hilo.querySelector('.ch-op').onclick(); await espera(); ok(!hizo && X.item && lee() === '¿Sábado?', 'si cambió antes del toque, el Hub se niega y queda la de ahora');
+    hilo.querySelector('.ch-op').onclick(); await espera(); ok(hizo === 1 && !X.item, 'y esa sí se contesta');
   }
   process.exit(fallo);
 })().catch((e) => { console.log('::error::' + e.stack); process.exit(1); });

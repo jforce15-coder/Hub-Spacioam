@@ -18,12 +18,12 @@ que recordar por qué Alma preguntaba.
   un aviso abre ese mismo chat; si el tema ya no está guardado, abre lo de siempre.
 - Contestar usa las mismas acciones del Centro de mando (`pendienteResponder`, `opEnviar`): no hay otra lista ni otro estado.
 
-- La tarjeta de un tema sale siempre de la lista al día, y se aprueba el texto que se vio: la respuesta lleva la huella de la
-  tarjeta que se ve, y si llega otro texto la tarjeta se arma de nuevo y lo dice.
+- La tarjeta de un tema sale siempre de la lista al día. En Chats, la respuesta lleva la huella de la tarjeta que se ve; la
+  huella cubre toda la tarjeta: pregunta, texto y opciones. Si algo cambia, la tarjeta se arma de nuevo y lo dice.
 - El tema se toma de su dueño, y el nombre del trabajo viaja como dato cuando se le escribe a Claudio.
 - Un aviso de Claudio o del Consejo lo firma quien lo escribe, con su tema; con el texto tapado, solo «Alma». Su texto es lo
-  que dijo (la duda, la respuesta o lo que pasó), sin montos; un trabajo de un huésped o de dinero sale
-  con un aviso general, sin tema ni detalle.
+  que dijo (la duda, la respuesta o lo que pasó), con la limpieza de todo aviso; un trabajo de un huésped, de un acceso, de dinero
+  o de otra persona sale con un aviso general, sin tema ni detalle.
 
 ## Por qué
 Una sola pregunta por pantalla: «¿qué espera por mí?». Cinco se resuelven; cincuenta se ignoran. El historial de un solo tema quita la duda

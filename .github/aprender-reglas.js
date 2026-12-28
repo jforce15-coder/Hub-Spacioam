@@ -1,5 +1,5 @@
 /* APRENDER, LAS REGLAS DE LA PRÁCTICA (Juan, 28-dic-2026: «Me gusta mucho el tema de que te espera si te equivocas y que puedes
-   repetir»; Decisión 229). Corre la lógica de verdad (js/aprender-reglas.js) con las canciones de verdad (js/aprender-canciones.js):
+   repetir»; Decisión 229 (docs/decisiones/229-aprender-piano.md)). Corre la lógica de verdad (js/aprender-reglas.js) con las canciones de verdad (js/aprender-canciones.js):
    1. Modo espera: el tiempo pasa y la clase NO cruza la nota que falta; una nota equivocada no avanza.
    2. Un acorde pide todas sus notas (juntas con los dedos; una por una por el micrófono).
    3. Tocar antes de que la nota llegue vale: la clase alcanza a la persona.

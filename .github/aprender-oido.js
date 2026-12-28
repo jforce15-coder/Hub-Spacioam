@@ -1,4 +1,4 @@
-/* APRENDER, EL OÍDO (Juan, 28-dic-2026: «debería de funcionar con cualquier piano»; Decisión 229). Toca un piano SINTÉTICO (cuerdas algo
+/* APRENDER, EL OÍDO (Juan, 28-dic-2026: «debería de funcionar con cualquier piano»; Decisión 229 (docs/decisiones/229-aprender-piano.md)). Toca un piano SINTÉTICO (cuerdas algo
    rígidas, desafinado, con sala, ruido y micrófono de teléfono; no es el sonido de la página) por el oído de verdad, js/aprender-oido.js:
    1. Las notas y los acordes correctos se oyen. 2. Lo peor es dar por buena una equivocada: medio tono, octava, otra nota, un acorde al
    que le falta una y el puro ruido no pasan. 3. La prueba de oído encuentra la tecla más grave, el Do central y la más aguda.

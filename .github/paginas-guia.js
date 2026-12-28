@@ -48,6 +48,8 @@ const o = (a, e) => K.alma.orden(a, e).join();
 ok(o({ pesa: 'Las fotos' }, { correos: null, ord: null }) === 'fotos,archivos' && o({ pesa: 'El correo' }, { correos: {}, ord: { ritmos: [{}] } }) === 'correo,fotos,archivos,ritmo', '3 · Conocer Alma no pregunta por el correo ni por el ritmo si no los puede ver');
 ok(/VIVO\.carga\(\); if \(VIVO\.e\.ses\) return true;/.test(G) && !/sa-sesion|sa-auth|sa-nav/.test(H), '3 · la sesión se carga solo al entrar en Conocer Alma, y la página no trae el menú del Hub');
 
+ok(/addEventListener\('pageshow', e => \{ if \(e\.persisted\) \{ \$\('muro'\)\.classList\.remove\('va'\); abre\(\);/.test(G), '3 · volver con «atrás» sigue donde estaba, no empieza de cero');
+
 /* 4 · nada sale */
 ok((G.match(/fetch\(/g) || []).length === 1 && /action: 'archivosOrbita', que: 'correos'/.test(G) && !/fetch\(|sendBeacon|XMLHttp|postMessage/.test(C + lee('js/paginas-muro.js') + H), '4 · un solo pedido al Hub, el de los correos, y no lleva lo que la persona eligió');
 ok(!/\+?\d[\d\s-]{7,}\d|[$€]\s?\d|\bQ\s?\d/.test(C), '4 · los caminos no llevan teléfonos ni precios');

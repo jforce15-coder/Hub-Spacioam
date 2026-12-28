@@ -169,7 +169,7 @@ const VIVO = (() => {
     if (p.ir) { if (await mira(p.ir)) { s = nuevo(p.ir); await paso(null, p.foto); } await espera(420); $('muro').classList.remove('va'); }
     else location[desde ? 'replace' : 'assign'](p.url);
   });
-  addEventListener('pageshow', e => { if (e.persisted) { $('muro').classList.remove('va'); una(() => inicio()); } });
+  addEventListener('pageshow', e => { if (e.persisted) { $('muro').classList.remove('va'); abre(); } });   // «atrás» sigue donde estaba, nunca de cero
 
   /* ---------- entrada: cada pagina se abre directo con su nombre (#gafas) ---------- */
   const pedida = new URLSearchParams(location.search).get('pide') || '', desde = !!AlmaPaginas.halla(pedida);

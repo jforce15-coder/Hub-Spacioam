@@ -287,7 +287,7 @@ function escalarAvisar_(adm, e, aviso, nivel) {
   var a = typeof aviso === 'string' ? { texto: aviso, datos: [] } : aviso || { texto: '', datos: [] };
   var conDatos = a.texto + ((a.datos || []).length ? '\n\n' + a.datos.map(function (d) { return '· ' + d; }).join('\n') : '');
   try { opGuardar_(adm, 'alma', 'claude', conDatos, [], CHAT_DESARROLLO_); } catch (er) { console.error('escalarAvisar_ chat: ' + er); }
-  try { vozAvisoPoner_(adm, a.texto, null, { nivel: nivel || 2, datos: a.datos, titulo: a.titulo, tipo: a.tipo || '', pedidos: e && e.micro ? [e.micro] : [] }); } catch (er) {}
+  try { vozAvisoPoner_(adm, a.texto, null, { nivel: nivel || 2, datos: a.datos, titulo: a.titulo, tipo: a.tipo || '', reservado: a.reservado, pedidos: e && e.micro ? [e.micro] : [] }); } catch (er) {}
   /* Estos avisos son de unir (no se pudo unir, falló la publicación): ya no van por WhatsApp (Juan, 17-nov-2026); se
      quedan en el chat, en la app de iPhone y en Pendientes. */
 }

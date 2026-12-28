@@ -599,7 +599,7 @@ function paraClaudeRespuesta_(b) {
       var es = ctx ? 'pregunta' : estado;
       if (m && m.ya_no_pide && estado === 'pregunta') return;   // Juan ya contestó mientras se armaban las opciones: no se le pregunta otra vez
       opGuardar_(dest, 'alma', 'claude', paraClaudeFecha_() + ' · ' + texto + (ctx && faltaban ? '\n\n' + ctx.necesito + '\n[[opciones]]\n' + ctx.opciones.join('\n') + '\n[[/opciones]]' : ''), pasosC, CHAT_DESARROLLO_);
-      if (esc !== 'unir') paraClaudeAvisar_(titulo, voz || cuerpoR.slice(0, 200), es === 'listo' && !conPr ? 'consulta' : es, String(v[i][15] || ''), ctx);
+      if (esc !== 'unir') paraClaudeAvisar_(titulo, voz || cuerpoR, es === 'listo' && !conPr ? 'consulta' : es, String(v[i][15] || ''), ctx);
     };
     return { ok: true };
   } finally { soltar(); if (avisar) { try { avisar(); } catch (e) { console.error('paraClaudeRespuesta_ avisar: ' + e); } } eqDesarrolloSuave_(); }   // el estado de Desarrollo, al día (equipos.js)

@@ -24,15 +24,31 @@ function avisoSinDatos_(s) {
     .replace(/\b(sk|xi|key|ghp|github_pat)[-_][A-Za-z0-9_-]{8,}/gi, '')
     .replace(/\(\s*\)/g, '').replace(/\s+([,.;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 }
+/* Un monto, como se escriba: Q450, Q.450.00, q450, Q 1 250, 450 Q, 20 US$, $450MXN, 1200 pesos, £30, Q450mil, 2 mil dólares, 450 al mes, 1.2 millones.
+   «Q4» solo es un trimestre, salvo que diga lo que cuesta. */
+var AVISO_MONTO_ = (function () {
+  var num = '(?:\\d{1,3}(?:\\s\\d{3})+(?:[.,]\\d{1,2})?(?!\\d)|\\d(?:[\\d.,]{0,24}\\d)?)', cod = '[Uu][Ss]\\$|US(?=\\s\\d)|[Uu][Ss][Dd]|[Gg][Tt][Qq]|[Mm][Xx][Nn]|[Ee][Uu][Rr]|[Gg][Bb][Pp]|\\$|€|£|¢', mil = '(?:\\s?(?:mil|mill[oó]n(?:es)?))?';
+  var suf = '\\s?(?:de\\s)?(?:' + cod + '|Q|[Qq]uetzal(?:es)?|[Dd][oó]lar(?:es)?|[Dd]l{1,2}s|[Ee]uros?|[Pp]esos?)';
+  var cada = '(?=\\s(?:al|por|cada|a\\sla)\\s(?:mes|año|semana|d[ií]a|noche)(?![\\wáéíóúñ]))';
+  var solo = '\\d{1,3}(?:,\\d{3})+\\.\\d{2}|\\d[\\d.,]{0,24}\\d' + cada + '|Q\\s?[1-4]' + cada + '|\\d(?:[\\d.,]{0,24}\\d)?\\s?mill[oó]n(?:es)?|\\d[\\d.,]{0,24}\\d\\s?[kK]|(?<=(?:[Cc]uestan?|[Vv]alen?|[Cc]obran?|[Pp]ag(?:o|a|ar|amos))\\s)Q\\s?[1-4]';
+  return '(?:(?:[Qq]\\.?\\s?-?(?![1-4](?![\\d.,]{0,24}\\d|\\s\\d{3}(?!\\d)|\\s?mil))|(?:' + cod + ')\\s?)' + num + mil + '(?:' + suf + ')?|' + num + mil + suf + '|' + solo + ')(?![\\wáéíóúñ])';
+})();
 /* LO QUE SALE DE ALMA en una notificación, local (vozAvisos) o push (pushAppCuerpo_): la única limpieza. s: vozAvisoSalida_; a: el
    aviso. Sin correos, teléfonos ni códigos; lo de tarjetas (Decisión 131), además, sin título, líneas ni los 4 dígitos. Lo completo
    se lee en la ventanita (mensajeVestir_). Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
 function avisoFuera_(s, a) {
   var priv = !!(a && a.privado) || /^tarjetas_/.test(String((a && a.tipo) || ''));
-  var l = function (x) { x = avisoSinDatos_(x); return priv ? x.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim() : x; };
+  /* Lo que firma Claudio o el Consejo va sin montos: «¿Lo aparto por Q450?» → «¿Lo aparto?»; en lo demás, «un monto». Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md) */
+  var sinMonto = function (x) { return s.quien ? x.replace(new RegExp('\\spor\\s+' + AVISO_MONTO_, 'g'), '').replace(new RegExp('(^|[^\\w/=])' + AVISO_MONTO_, 'g'), '$1un monto') : x; };
+  var l = function (x) { x = sinMonto(avisoSinDatos_(x)); return priv ? x.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim() : x; };
   var o = Object.assign({}, s, { texto: l(s.texto) || 'Alma te dejó un mensaje' });
-  if (priv) { delete o.titulo; delete o.lineas; return o; }
+  delete o.reservado;
+  if (priv) { delete o.quien; delete o.tema; delete o.titulo; delete o.lineas; return o; }
+  if (s.reservado) { delete o.tema; delete o.titulo; delete o.lineas; o.texto = chatsReservado_(a, s.reservado); return o; }
+  var dicho = s.quien ? l(chatsDicho_(a)) : '';   // firmado, el texto es lo que dijo (chats.js)
+  if (dicho) o.texto = dicho;
   if (s.titulo) o.titulo = l(s.titulo);
+  if (s.tema) o.tema = l(s.tema);
   if (s.lineas) o.lineas = s.lineas.map(l).filter(Boolean);
   return o;
 }
@@ -243,6 +259,8 @@ function avisoTexto_(tipo, d) {
   out.texto = avisoSinDatos_(out.texto);
   out.voz = out.voz ? avisoSinDatos_(out.voz).replace(/([^.!?…])$/, '$1.') : '';
   out.datos = (out.datos || []).filter(Boolean).slice(0, 3);
+  /* Lo que firma Claudio o el Consejo: ¿es reservado? Se decide con los datos enteros, antes de cortarlos (chats.js). */
+  if (typeof chatsQuien_ === 'function' && chatsQuien_(tipo)) out.reservado = chatsReserva_(Object.keys(d).filter(function (k) { return k !== 'url' && typeof d[k] === 'string'; }).map(function (k) { return d[k]; }).join(' · '));
   out.tipo = tipo || '';   // Alma abre (almaabre.js): qué resultado es, por su tipo
   return out;
 }
@@ -250,13 +268,13 @@ function avisoTexto_(tipo, d) {
    (nivel, resultado, historial…). Devuelve el texto, para quien lo usa también en otro lado (tema por retomar, chat). */
 function avisoPoner_(adm, tipo, d, retId, o) {
   var a = avisoTexto_(tipo, d);
-  vozAvisoPoner_(adm, a.texto, retId, Object.assign({}, o || {}, { datos: a.datos, titulo: a.titulo, voz: a.voz, tipo: tipo }));
+  vozAvisoPoner_(adm, a.texto, retId, Object.assign({}, o || {}, { datos: a.datos, titulo: a.titulo, voz: a.voz, tipo: tipo, reservado: a.reservado }));
   return a.texto;
 }
 /* Igual que avisoPoner_, pero dice si el aviso de verdad quedó puesto (vozAvisoPoner_ lo niega sin contexto, por tipo fuera,
    privado…): quien marca «ya avisé» solo lo marca si quedó. → { texto, puesto } */
 function avisoPonerPuesto_(adm, tipo, d, retId, o) {
   var a = avisoTexto_(tipo, d);
-  var r = vozAvisoPoner_(adm, a.texto, retId, Object.assign({}, o || {}, { datos: a.datos, titulo: a.titulo, voz: a.voz, tipo: tipo }));
+  var r = vozAvisoPoner_(adm, a.texto, retId, Object.assign({}, o || {}, { datos: a.datos, titulo: a.titulo, voz: a.voz, tipo: tipo, reservado: a.reservado }));
   return { texto: a.texto, puesto: !!r };
 }

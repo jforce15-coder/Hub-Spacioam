@@ -119,9 +119,13 @@ function pushAppCuerpo_(adm, a, ll) {
   /* Pago de tarjetas (tarjetas.js): avisoFuera_ ya quitó título, líneas y dígitos: ni montos ni dígitos de la tarjeta en la
      pantalla bloqueada ni en OneSignal. Los montos se ven dentro de la app. Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
   if (ver && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }
+  /* Como en cualquier mensajería: quién escribe y, si se ve el texto, de qué tema (Juan, 28-dic-2026). Tapada, solo «Alma».
+     Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md) */
+  if (ver && s.quien) { datos.quien = s.quien; if (s.tema) datos.tema = s.tema; }
+  var de = datos.quien ? CHATS_QUIEN_[datos.quien] : 'Alma';
   return { tipo: tipo, body: {
     app_id: ll.app, target_channel: 'push', include_aliases: { external_id: [pushAppExterno_(adm)] },
-    headings: { en: 'Alma', es: 'Alma' }, contents: { en: texto || NOTIF_GENERICO_, es: texto || NOTIF_GENERICO_ },
+    headings: { en: de, es: de }, contents: { en: texto || NOTIF_GENERICO_, es: texto || NOTIF_GENERICO_ },
     data: { alma: datos }, mutable_content: true, thread_id: 'alma.retomar',
     content_available: true,   // despierta a la app en segundo plano: pone el aviso en la isla (alma-app, IslaActividades.aviso)
     /* El Resumen de la isla sale callado: sin sonido ni vibración (Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md)) */

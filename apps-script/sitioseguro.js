@@ -80,8 +80,8 @@ function sitioPermisoTexto_(s) {
      de Safe Browsing, pero la que Google da a las empresas: Safe Browsing es solo para uso no comercial.
      Sin llave o si Google no contesta, quedan solo las reglas de sitioSeguro_ (como antes): nunca se frena a Los 4 por la red.
    - Lista que crece: el Plan del trámite propone la página oficial que hallaron Los 4 (sitioOficialCandidato_: https,
-     sin señales de riesgo, limpia en Google y que no es un alojamiento compartido) y entra a SITIO_EXTRA_PROP_ solo cuando
-     Juan aprueba ese plan con «Empezar» (sitioOficialAprender_). Cuenta como oficial solo el sitio exacto, y la señal de
+     sin señales de riesgo, limpia en Google y que no es un alojamiento compartido), el plan se lo dice a Juan con su nombre y
+     entra a SITIO_EXTRA_PROP_ solo cuando él aprueba ESE plan con «Empezar» y el paso sigue ahí (sitioOficialAprender_). Cuenta como oficial solo el sitio exacto, y la señal de
      «se parece al gobierno» sigue valiendo. Sin llave no se aprende nada. El principal la ve y quita uno en la app
      (cuatroApi_ con sitios_oficiales / quitar_oficial); uno que quitó no vuelve a entrar solo. */
 var SITIO_LISTA_LLAVE_ = 'GOOGLE_WEB_RISK_KEY';
@@ -94,7 +94,8 @@ var SITIO_COMPARTIDOS_ = ['github.io', 'gitlab.io', 'blogspot.com', 'google.com'
   'r2.dev', 'web.app', 'firebaseapp.com', 'appspot.com', 'vercel.app', 'herokuapp.com', 'onrender.com', 'fly.dev', 'glitch.me',
   'azurewebsites.net', 'cloudfront.net', 'amazonaws.com', 'wordpress.com', 'wixsite.com', 'wix.com', 'weebly.com', 'squarespace.com',
   'webflow.io', 'framer.website', 'carrd.co', 'notion.site', 'canva.site', 'godaddysites.com', '000webhostapp.com', 'medium.com',
-  'substack.com', 'facebook.com', 'instagram.com', 'youtube.com', 'wikipedia.org', 'linktr.ee', 'bit.ly', 'forms.gle', 'typeform.com'];
+  'substack.com', 'facebook.com', 'instagram.com', 'youtube.com', 'wikipedia.org', 'linktr.ee', 'bit.ly', 'forms.gle', 'typeform.com',
+  'blogspot.com.es', 'netlify.com', 'duckdns.org', 'neocities.org', 'surge.sh', 'replit.app', 'ngrok-free.app', 'myshopify.com', 'surveymonkey.com', 't.co'];
 var SITIO_EXTRA_MEMO_ = null;   // una lectura por ejecución
 var SITIO_PELIGRO_FRASE_ = {
   SOCIAL_ENGINEERING: 'Google lo tiene en su lista de sitios peligrosos: es una estafa que imita a otro sitio para robar tus datos.',
@@ -134,12 +135,27 @@ function sitioCompartido_(h) {
   return SITIO_COMPARTIDOS_.some(function (d) { return h === d || h.slice(-(d.length + 1)) === '.' + d; });
 }
 
-/* Lo que se le pregunta a Google: el sitio y la ruta, sin lo que va después de ? o # (ahí viajan códigos y datos) ni usuario. */
+/* Lo que se le pregunta a Google: el sitio y solo la parte pública de la ruta. La ruta se corta en el primer tramo que no
+   sea una palabra simple (SITIO_TRAMO_RE_) o que nombre algo de una persona (SITIO_TRAMO_CORTA_): ni ese tramo ni lo que
+   sigue se mandan. Decisión 180 (docs/decisiones/180-lista-de-sitios-peligrosos.md) */
+var SITIO_TRAMO_RE_ = /^[a-z][a-z._-]{0,29}$/;
+var SITIO_TRAMO_CORTA_ = ['reset', 'invite', 'invitation', 'invitacion', 'verify', 'verificar', 'confirm', 'confirmar', 'confirmacion', 'token', 'magic',
+  'activate', 'activar', 'code', 'codigo', 'password', 'clave', 'auth', 'session', 'sesion', 'share', 'compartir', 'account', 'cuenta', 'perfil', 'profile',
+  'profiles', 'user', 'users', 'usuario', 'usuarios', 'guest', 'huesped', 'reserva', 'reservas', 'reservation', 'reservations', 'booking', 'bookings'];
 function sitioPregunta_(url) {
   var m = /^(https?):\/\/([^\/?#\s]+)([^?#\s]*)/i.exec(String(url || '').trim());
-  return m ? (m[1].toLowerCase() + '://' + m[2].replace(/^.*@/, '').toLowerCase() + (m[3] || '/')).slice(0, 1500) : '';
+  var h = m ? m[2].replace(/^.*@/, '').split(/[;%\\,&=]/)[0].toLowerCase() : '';
+  if (!h) return '';
+  var tramos = m[3].split('/').slice(1), ruta = '/';
+  for (var i = 0; i < tramos.length; i++) {
+    var t = tramos[i];
+    if (!SITIO_TRAMO_RE_.test(t) || t.split(/[._-]/).some(function (w) { return SITIO_TRAMO_CORTA_.indexOf(w) >= 0; })) break;
+    ruta += t + (i < tramos.length - 1 ? '/' : '');
+  }
+  return (m[1].toLowerCase() + '://' + h + ruta).slice(0, 1500);
 }
-/* ¿Cabe otra consulta en estas 6 h? Pasado el tope no se pregunta más y quedan las reglas: la lista nunca cobra. */
+/* ¿Cabe otra consulta en estas 6 h? Pasado el tope no se pregunta más y quedan las reglas: la lista casi nunca cobra
+   (al crear la llave se le pone además un tope a su cuota en Google Cloud). */
 function sitioCabe_(c) {
   var k = 'sgtope_' + Math.floor(Date.now() / 21600000), n = Number(c.get(k)) || 0;
   if (n > SITIO_TOPE_6H_) return false;
@@ -194,22 +210,27 @@ function sitioPrevio_(paso) {
 }
 
 /* El Plan del trámite halló la página oficial: si es https, sin riesgos, limpia en Google y no es un alojamiento compartido,
-   queda propuesta 2 h (se aprende si Juan aprueba el plan). → el juicio, con candidato: true si quedó propuesta. */
-function sitioOficialCandidato_(host) {
+   queda propuesta 2 h para ese trámite (que): se aprende si Juan aprueba ese plan. → el juicio, con candidato: true si quedó
+   propuesta. */
+function sitioOficialCandidato_(host, que) {
   var h = sitioLimpio_(host);
   if (!h) return sitioSeguro_('');
   var s = sitioSeguroRed_('https://' + h + '/');
-  if (s.nivel === 'confiable' && s.lista === 'limpio' && !sitioCompartido_(h) && sitioExtraLeer_().q.indexOf(h) < 0) {
-    CacheService.getScriptCache().put('sgcand_' + h, '1', 7200);
+  if (que && s.nivel === 'confiable' && s.lista === 'limpio' && !sitioCompartido_(h) && sitioExtraLeer_().q.indexOf(h) < 0) {
+    CacheService.getScriptCache().put('sgcand_' + h, sitioMarca_(que), 7200);
     s.candidato = true;
   }
   return s;
 }
-/* Juan tocó «Empezar» en un plan con ese sitio: si estaba propuesto (sitioOficialCandidato_) y sigue limpio, entra a la
-   lista que crece. → true si entró ahora. */
-function sitioOficialAprender_(host, de) {
-  var h = sitioLimpio_(host), c = CacheService.getScriptCache();
-  if (!h || !c.get('sgcand_' + h)) return false;
+/* La marca de una propuesta: el trámite para el que Juan la vio (su huella, nunca el texto). */
+function sitioMarca_(que) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(que || '').replace(/\s+/g, ' ').trim().slice(0, 280)));
+}
+/* Juan tocó «Empezar» en un plan con ese sitio: si estaba propuesto PARA ESE trámite (la marca de sitioOficialCandidato_)
+   y sigue limpio, entra a la lista que crece. → true si entró ahora. */
+function sitioOficialAprender_(host, de, que) {
+  var h = sitioLimpio_(host), c = CacheService.getScriptCache(), marca = h ? c.get('sgcand_' + h) : '';
+  if (!h || !que || !marca || marca !== sitioMarca_(que)) return false;
   var s = sitioSeguroRed_('https://' + h + '/');
   if (s.nivel !== 'confiable' || s.lista !== 'limpio') return false;
   c.remove('sgcand_' + h);

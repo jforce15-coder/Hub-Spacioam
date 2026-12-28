@@ -164,6 +164,13 @@ jobs:
       - name: Los gestos de la roca - se leen de lo que se dice sin retrasar la voz, empiezan y terminan en neutro y la reacción nunca tapa la roca ni sale con un GIF
         # 3-dic-2026 (Hub #1209 T3): Juan aprobó el prototipo con los gestos (saluda, escucha, piensa, pregunta, se alegra, seria, no pudo, listo) y la reacción aparte.
         run: node .github/roca-gestos.js .
+      - name: Alma expandida - dos dedos nunca cuelgan, antes de la raya vuelve y después llena la pantalla, los ojos y el Cuadrito caben, y sola solo con el interruptor
+        # 28-dic-2026: Juan, «que Alma absorbiera la pantalla y solo se vieran los ojos». Decisión 227 (docs/decisiones/227-alma-expandida.md)
+        # La parte del navegador (dos dedos de verdad en el inicio) es .github/alma-expandida-navegador.js: se corre a mano y la prueban los bots al unir.
+        run: node .github/alma-expandida.js .
+      - name: Lanzar a Alma - arriba voz, abajo texto, corto rebota, un dedo que cambia de idea no hace nada y ningún deslizamiento hacia abajo cuelga
+        # 28-dic-2026: Juan, «un swipe up iniciando desde Alma… después de cierto porcentaje de recorrido». Decisión 227 (docs/decisiones/227-alma-expandida.md)
+        run: node .github/alma-lanzar.js .
 
       - name: Los avisos del halo - uno solo por prioridad, respiran sin saltos ni destellos (3 por segundo como mucho), fijos con reducir movimiento, se quitan por motivo y no suenan
         # 3-dic-2026 (Hub #1209 T4): Juan aprobó los 4 avisos del halo (suave, importante, urgente, de Claudio); qué dato enciende cada uno está por decidir.

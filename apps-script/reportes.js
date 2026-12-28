@@ -24,6 +24,9 @@ var REP_NUNCA_ = '9999-12-31T00:00:00.000Z';   // el «vence» de una página qu
 var REP_HORA_ = 7;                              // a qué hora (Guatemala) Alma arma los recurrentes del día
 var REP_FRECUENCIAS_ = { diaria: { n: 'cada día', dias: 1 }, semanal: { n: 'cada semana', dias: 7 }, mensual: { n: 'cada mes', meses: 1 } };
 var REP_FIJOS_ = [
+  /* Alma en vivo (Juan, 27-dic-2026: «dashboards dinámicos […] el usuario tiene que tener un componente gráfico»): un Reporte vivo
+     (js/reporte-vivo.js), y con él Pendientes, Pruebas y Proyectos juntos. Decisión 228 (docs/decisiones/228-reporte-vivo.md) */
+  { id: 'vivo', titulo: 'Alma en vivo', proyecto: 'Alma app', tema: 'General', cada: 'al momento', abrir: 'vivo.html', linea: 'Mueve el tiempo con el dedo: gasto, respuesta, fallas, cambios y lo pendiente' },
   { id: 'gasto', titulo: 'Gasto de Alma', proyecto: 'Alma app', tema: 'Gasto', cada: 'al día; el del mes, el día 1', abrir: 'gasto.html', linea: 'Cuánto cuesta Alma al mes y en qué se va' },
   { id: 'cupos', titulo: 'Cupos de Google e IA', proyecto: 'Alma app', tema: 'Gasto', cada: 'al momento, por hora', abrir: 'uso.html', linea: 'Cuánto queda del cupo de hoy y qué lo gasta' },
   { id: 'llamadas', titulo: 'Calidad de las llamadas', proyecto: 'Alma app', tema: 'Voz', cada: 'cada lunes', abrir: 'reporte.html', linea: 'Cómo salieron las llamadas de la semana y qué mejorar' },

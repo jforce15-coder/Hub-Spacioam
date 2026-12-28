@@ -1101,6 +1101,9 @@ jobs:
       - name: Centro de mando › Reportes - proyecto › tema, los de Ajustes adentro, para siempre, recurrentes que arma Alma y solo el principal (dobles)
         # Juan, 7-dic-2026: «una nueva pestaña que se llame reportes […] clasificados por proyecto y su tema».
         run: node .github/reportes.js .
+      - name: Reporte vivo - el gráfico es el control, lo que no se leyó dice «sin dato», lo que gasta pide un segundo sí, solo el principal, y ningún reporte nuevo sin gráfico que se toque (dobles)
+        # Juan, 27-dic-2026: «el usuario tiene que tener un componente gráfico […] hacer touch y ir variando todas las variables» (Decisión 228).
+        run: node .github/reporte-vivo.js .
       - name: Reporte de la operación - un conteo por indicador, sin dato nunca es cero, la IA solo el análisis y sin números ajenos, el mes suma y compara, nadie recibe mensajes (dobles)
         # Juan, 7-dic-2026: «todos los días tengamos indicadores del día anterior […] y al final de mes […] cómo estuvo el mes».
         run: node .github/reporte-operacion.js .

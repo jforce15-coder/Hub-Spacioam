@@ -16,7 +16,7 @@ function tokens(f) { return JSON.parse(fs.readFileSync(f || path.join(raiz, 'ds'
 
 /* El bloque de sa-nav: los tokens sin los comentarios ni las descripciones de los estados (eso es documentación). */
 function bloqueJS(t) {
-  const o = JSON.parse(JSON.stringify(t)); delete o._; delete o.estados;
+  const o = JSON.parse(JSON.stringify(t)); delete o._; delete o.estados; if (o.expandida && o.expandida.lanzar) delete o.expandida.lanzar._;
   return INI + '\n  var ROCA = ' + JSON.stringify(o) + ';\n  ' + FIN;
 }
 function conBloque(nav, t) {
@@ -72,6 +72,20 @@ function ojosRoca(t) {
   const p1 = [c1[0] + C.ojos.a1.dx, c1[1] + C.ojos.a1.dy], p2 = [c2[0] + C.ojos.a2.dx, c2[1] + C.ojos.a2.dy];
   return { x: (p2[0] - p1[0]) / 2 / R, medio: ((p1[0] + p2[0]) / 2 - cx) / R, y: (p1[1] - cy) / R, r: Math.min(C.robot.w, C.robot.h) / 2 / R,
     color: t.logo.color, parpadeo_s: C.parpadeo_s, parpadeo_ms: C.parpadeo_ms, parpadeo_cierra: C.parpadeo_cierra };
+}
+/* Alma expandida (Decisión 227): los mismos números en la app (AlmaExpandidaReglas.swift). */
+function expandidaSwift(e) {
+  const n = (o, ks) => ks.map((k) => k[0] + ' = ' + f(o[k[1]])).join(', '), r = (k) => '[' + e[k].map(f).join(', ') + ']';
+  return '    // Alma expandida (Decisión 227 del Hub): el zoom de dos dedos, los ojos, el Cuadrito y el brillo del borde\n' +
+    '    enum Expandida {\n' +
+    '        static let ' + n(e, [['umbral', 'umbral'], ['vuelve', 'vuelve'], ['cojin', 'cojin_px'], ['goma', 'goma'], ['paseo', 'paseo_px'], ['cierra', 'cierra']]) + '\n' +
+    '        static let ' + n(e, [['proyecta', 'proyecta_s'], ['quietoDedo', 'quieto_dedo_s'], ['minimo', 'minimo'], ['lleno', 'lleno']]) + ', quieto = ' + f(e.quieto_ms / 1000) + '\n' +
+    '        static let sigue: [Double] = ' + r('sigue') + ', abre: [Double] = ' + r('abre') + ', cierraResorte: [Double] = ' + r('cierra_r') + ', rebota: [Double] = ' + r('rebota') + '\n' +
+    '        static let ' + n(e.ojos, [['ojosAncho', 'ancho'], ['ojosAlto', 'alto'], ['ojosMax', 'max'], ['ojosY', 'y'], ['ojosYCon', 'y_con'], ['ojosYBajo', 'y_bajo'], ['ojosYConBajo', 'y_con_bajo'], ['bajo', 'bajo_px']]) + '\n' +
+    '        static let cuadritoAsoma = ' + f(e.cuadrito.asoma_ms / 1000) + ', cuadritoMin = ' + f(e.cuadrito.min_ms / 1000) + ', cuadritoPalabra = ' + f(e.cuadrito.palabra_ms / 1000) + ', cuadritoMax = ' + f(e.cuadrito.max_ms / 1000) + '\n' +
+    '        static let ' + n(e.lanzar, [['lanzaRecorrido', 'recorrido'], ['lanzaMin', 'min_px'], ['lanzaMax', 'max_px'], ['lanzaSitio', 'sitio'], ['lanzaPiso', 'piso_px'], ['lanzaToma', 'toma_px'], ['lanzaEje', 'eje'], ['lanzaLibre', 'libre_px'], ['lanzaGoma', 'goma_px']]) + '\n' +
+    '        static let suave = (luz: ' + f(e.brillo.suave.luz) + ', voz: ' + f(e.brillo.suave.voz) + ', ancho: ' + f(e.brillo.suave.ancho) + '), viva = (luz: ' + f(e.brillo.viva.luz) + ', voz: ' + f(e.brillo.viva.voz) + ', ancho: ' + f(e.brillo.viva.ancho) + ')\n' +
+    '    }\n';
 }
 function swift(t) {
   const G = t.gelatina, P = t.pulso, H = t.halo, M = t.material, S = t.sombras, L = t.logo, R = t.resortes, O = ojosRoca(t);
@@ -139,7 +153,8 @@ function swift(t) {
     '        static let x: CGFloat = ' + f(O.x) + ', y: CGFloat = ' + f(O.y) + ', r: CGFloat = ' + f(O.r) + '\n' +
     '        static let color: UInt32 = ' + hex(O.color) + '\n' +
     '        static let parpadeo = ' + f(O.parpadeo_s) + ', dura = ' + f(O.parpadeo_ms / 1000) + ', cierra = ' + f(O.parpadeo_cierra) + '\n' +
-    '    }\n' +
+    '    }\n\n' +
+    expandidaSwift(t.expandida) +
     '}\n\n' +
     '/// Un glifo de la roca (logo, monograma o destello) en su caja SVG.\n' +
     'struct Glifo {\n' +

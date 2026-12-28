@@ -3986,6 +3986,7 @@ function hubApi_(body) {
       case 'cajaNegra': return json_(cajaNegraApi_(ses, body));                             // { eventos } → por qué se cargó cada página (recargas, proceso muerto), sin ids ni textos (cajanegra.js · js/sa-sesion.js)
       case 'acortar': return json_(enlaceAcortarApi_(ses, body.url));                       // enlace corto hub.spacioam.com/<código>, solo con sesión (enlaces.js)
       case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
+      case 'reporteVivo': return json_(reporteVivoApi_(ses, body));                          // Centro de mando › Reportes → Alma en vivo { fresco? }: gasto, respuesta, fallas y cambios por día, solo el principal (reportevivo.js · alma/vivo.html)
       case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
       case 'redDispositivos': return json_(rdisHubApi_(ses, body));   // Red de dispositivos: lista, aprobar con la huella o quitar un equipo; solo el principal (reddispositivos.js · Decisión 164)
@@ -4213,6 +4214,7 @@ function hubApi_(body) {
       case 'responder': if (String(body.resId || '').indexOf('op:') === 0) return json_(chatResponderOp_(ses, body));   // chat con Alma: solo el suyo; op:desarrollo = Pedido para Claude (chat.js)
         return json_(hubResponderSeguro_(body, ses));   // si no sale, avisa a quien lo escribió (envio.js)
       case 'responderWa': return json_(hubResponderSeguro_(body, ses));
+      case 'chats': return json_(chatsApi_(ses, body));                                      // Chats: { op: lista | ultima | tema | casa | callado | posponer } (chats.js)
       case 'lista': return json_(listaApi_(ses, body));                                      // La lista de Alma: { op: ver | salida | reabrir | vista } (lista.js)
       case 'bandeja': return json_(bandejaApi_(ses, body));                                  // Bandeja unificada: una persona por fila, todas las redes (bandejaunica.js, #888)
       case 'adjuntoDescartar': return json_(adjDescartar_(ses, body));                       // la ✕ antes de mandar: bota esa subida, solo si es tuya y no se mandó (adjuntos.js)
@@ -4225,6 +4227,8 @@ function hubApi_(body) {
       case 'waNumeros': return json_({ ok: true, numeros: telsReserva_(body.resId) });
       case 'resolver': return json_(hubResolver_(body.key, body.estado, body.quien, body.ts));
       case 'reservaInfo': return json_(hubReservaInfo_(body.resId));
+      case 'mapaLugares': return json_(mapaLugaresApi_(ses));                               // Mapa del día: dónde queda cada propiedad, solo administradores (mapadeldia.js)
+      case 'mapaPasar': return json_(mapaPasarApi_(ses, body));                             // { id, propiedad, fecha, a, de } → pasa ese trabajo de Epi a otra persona, con el correo de Epi (mapadeldia.js)
       case 'calendarioProps': return json_(calpApi_(ses));                                  // bloque Calendario: las propiedades libres por fecha y zona (calprops.js)
       case 'calendarioVisto': return json_(calpVisto_(ses, body.propiedad, body.por));        // abriste una propiedad → sube en tus Recientes
       case 'calendarioProp': return json_(calpPropCal_(body.propiedad));                      // el calendario de Hospitable de UNA propiedad (bloqueos, estadía mínima)

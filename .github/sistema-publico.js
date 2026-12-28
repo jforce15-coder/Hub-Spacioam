@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = (f) => fs.readFileSync(path.join(R, f), 'utf8');
-const PUBLICO = ['alma/cocina.html', 'alma/musica-estudio.html'];
+const PUBLICO = ['alma/cocina.html', 'alma/musica-estudio.html', 'alma/musica-aprender.html'];
 const CSS = leer('ds/publico.css'), JS = leer('js/sa-publico.js');
 
 PUBLICO.forEach((f) => {

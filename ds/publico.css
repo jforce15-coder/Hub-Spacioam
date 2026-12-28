@@ -4,7 +4,7 @@
    apretar de los botones del inicio. Nadie dibuja otra cabecera, otro botón ni otro cronómetro: usa estas.
    La mezcla: de A, la estructura limpia, los botones con relleno y las líneas de 1 px; de B, la cabecera con el paso y su
    progreso en segmentos, y el Aro cronómetro como botón de iniciar.
-   Páginas que la usan (la misma lista que .github/sistema-publico.js): alma/cocina.html y alma/musica-estudio.html.
+   Páginas que la usan (la misma lista que .github/sistema-publico.js): alma/cocina.html, alma/musica-estudio.html y alma/musica-aprender.html.
    Va después de ds/tokens/colors.css, ds/tokens/radius-shadow.css y ds/movimiento.css; con js/sa-publico.js.
    Las reglas van con «:root .sp-…» (0,2,0) para ganarle al reset de botones de cada página (p. ej. «.rc button» de Cocina,
    0,1,1) sin tocar esos resets; Decisión 153.

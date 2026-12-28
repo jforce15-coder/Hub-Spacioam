@@ -36,6 +36,7 @@ ok((COD.match(/\bentra\b/g) || []).length === 2 && /onclick = \(\) => puestas \|
 ok(/const apaga = \(\) => \{[^\n]*cam\.cierra\(\)/.test(COD) && /const sale = \(\) => \{ apaga\(\);/.test(COD) && /if \(document\.hidden\) \{[^}]*sale\(\);/.test(COD) && /addEventListener\('pagehide', apaga\)/.test(COD), 'quitárselas, esconder o cerrar la página apaga la cámara.');
 ok(/if \(!si\) this\.olvida\(\);/.test(COD) && /olvida\(\) \{[^\n]*clearRect[^\n]*pos\.fill\(0\); pt\.fill\(0\)/.test(COD) && /const sale = [^\n]*removeAttribute\(k\)[^\n]*tex\.dispose\(\)/.test(COD), 'al quitárselas se borra todo lo de la cara: cuadros, malla, medidas y contorno (olvida() y sale()).');
 ok(/\$\('velar'\)\.addEventListener\('click', \(\) => abre\(false\)\)/.test(COD) && !/addEventListener\('pointerdown'[^\n]*abre\(false\)/.test(COD), 'cerrar los colores no puede tocar lo que hay debajo («Pruébatelas» enciende la cámara): lo recibe el velo.');
+ok(/const seVa = [^\n]*setTimeout\(ya, \d+\)[^\n]*\n[^\n]*catch \(x\) \{ ya\(x\); \} \}; p\(\); \} catch \(x\) \{ ya\(x\); \}/.test(COD) && /finally \{ abriendo = false; \}/.test(COD), 'si la despedida falla, la cara igual se borra y el botón no se traba (seVa() con su catch y su reloj, entra() con finally).');
 for (const m of COD.matchAll(/import\(?\s*(?:\{[^}]*\}\s*from\s*)?['"]([^'"]+)['"]/g)) ok(/^\.\/|^three$/.test(m[1]), 'librería de fuera: ' + m[1] + '. Va en js/vendor/gafas con su huella.');
 
 // 3 · Librerías

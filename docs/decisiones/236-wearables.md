@@ -36,6 +36,9 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
 - **Los colores se ajustan mirando las fotos de la tienda de Meta** (Juan, 28-dic-2026: «el color que le estamos poniendo está demasiado
   claro»): el caoba es casi chocolate, con manchas miel abajo, y lleva en champán el aro de las cámaras y el logo.
 - **Cerrar los colores nunca toca lo de abajo**: el toque lo recibe el velo, porque debajo está «Pruébatelas», que enciende la cámara.
+- **Todo se ve de cine, con la receta de Moments** (Juan, 28-dic-2026: «Todo debe verse cinemático así como lo habíamos estipulado en
+  moments»): el mismo Look Cine de la cámara de Alma (`CineReglas.swift` de alma-app, con sus números): sombras a teal, luces tibias, la piel
+  casi sin tocar, adaptado a la noche y a la luz de casa. Si allá cambia, aquí cambia. El recorrido va entre dos franjas de cine.
 - **Al quitárselas, la persona se desvanece y queda el lente** (Juan, 28-dic-2026: «las personas van desapareciendo y se va enfocando en el
   lente»): la cámara se apaga en el toque; el último cuadro se difumina 1,3 s mientras la gafa viaja a la vitrina, y ahí se borra. Si se
   esconde la página o se pide menos movimiento, se borra al instante.

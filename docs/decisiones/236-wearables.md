@@ -1,6 +1,7 @@
 # 236 · Wearables: pruébate unas gafas en vivo, con la cámara y sin que nada salga del aparato
 
-**Fecha:** 28-dic-2026 · **Estado:** vigente
+**Estado:** vigente
+**Fecha:** 28-dic-2026 · **Quién decidió:** Juan (qué y para qué) · Claude (técnica: cómo)
 
 ## Qué pidió Juan
 «Tenemos que crear una sección de wearables en Alma y los lentes son parte importante de ello» · «Foto realista con capacidad de orbitar en
@@ -12,9 +13,14 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
 - **Con la gafa en la mano**: se gira en todas las direcciones, se acerca con dos dedos y salen letras con cada función. El sol de la
   izquierda lleva la hora del mediodía a la noche y el cristal cambia con ella.
 - **Probármelas**: la cámara frontal en vivo, en espejo, como en la tienda de Meta. Se cambia el color ahí mismo, se ajusta el tamaño y se
-  hace una foto, que solo se comparte si la persona la manda. `#probar` abre directo la cámara.
+  hace una foto, que solo se comparte si la persona la manda. `#probar` deja todo listo; la cámara
+  la enciende siempre un toque, nunca un enlace.
 - **Todo pasa en el aparato.** La postura de la cabeza la calcula MediaPipe (Google, Apache 2.0) dentro de la página. Ni la imagen ni las
   medidas salen ni se guardan, no se pide micrófono y no se reconoce a nadie. La cámara se apaga al quitárselas o al salir de la pantalla.
+- **La página no lleva sesión y tiene las salidas cerradas** por una política que hace cumplir el navegador. Las librerías viven en
+  `js/vendor/gafas/`, con su huella: en el origen del Hub no corre código servido por otros. De fuera solo se leen datos: el modelo de la
+  gafa, el de la cara y el motor `.wasm`.
+- **La cámara lleva turno**: si se cierra o se esconde la página en cualquier espera, lo que llegue tarde se suelta.
 - **El modelo de la gafa se lee del servidor de Meta**, como en su tienda. No se copia al repositorio: no es nuestro y pesa 1,5 MB.
 
 ## Por qué
@@ -23,13 +29,14 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
 - El tamaño sale del iris, que mide casi lo mismo en todas las personas; por eso no hay que medir nada antes.
 
 ## Lo que no se toca
-- La página no manda nada: sin peticiones con datos, sin guardar en el aparato y sin llamar al Hub.
+- La página no manda la imagen ni las medidas, no guarda nada en el aparato y no llama al Hub (por eso tampoco carga `sa-sesion.js`).
 - No se agrega reconocimiento de caras ni se deduce edad, género ni ánimo.
 - Si Meta cambia de lugar su modelo, la pantalla dice que no abrió: se actualiza la dirección, no se copia el archivo.
 
 ## Dónde vive
 `alma/wearables.html` · `js/wearables.js` (gestos, sol, letras y cámara) · `js/wearables-escena.js` (el estudio en 3D) ·
-`js/wearables-cara.js` (la gafa en la cara) · `alma/inicio.html` (Ajustes).
+`js/wearables-cara.js` (la gafa en la cara) · `js/wearables-camara.js` (quién tiene la cámara) · `js/vendor/gafas/` · `alma/inicio.html` (Ajustes).
 
 ## Cómo se cuida
-`.github/wearables.js`: sin micrófono, sin envíos ni copias, la cámara se apaga al salir y las librerías van con versión fija y su huella.
+`.github/wearables.js`: exige la política exacta, corre la cámara con dobles y la cierra o la esconde en cada espera (nada puede quedar
+prendido) y compara la huella de cada librería.

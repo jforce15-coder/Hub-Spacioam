@@ -1,5 +1,6 @@
 // Wearables de Alma (alma/wearables.html, Decisión 236 (docs/decisiones/236-wearables.md)).
 // La gafa en 3D, el sol, las letras que salen al explorar y la cámara en vivo para probárselas. La imagen de la cámara no sale del aparato ni se guarda.
+import {camara} from './wearables-camara.js?v=2026-12-28';
 const $ = i => document.getElementById(i), mez = (a, b, t) => a + (b - a) * t, lim = (a, b, x) => Math.max(a, Math.min(b, x)), paso = (a, b, x) => { x = lim(0, 1, (x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const M = [['negro', 'Negro', '#111113'], ['caoba', 'Caoba', 'linear-gradient(135deg,#2a100b,#a5551f)'], ['verde', 'Verde', 'linear-gradient(#34462a,#7d9c5b)'], ['arena', 'Arena', '#b39a80']];
 const C = [['Amber', 'Ámbar', '#b06822'], ['Ruby', 'Rubí', '#a83e52'], ['Amethyst', 'Amatista', '#7a589e'], ['Sapphire', 'Zafiro', '#3a68a8'], ['Emerald', 'Esmeralda', '#347c62']];
@@ -56,15 +57,20 @@ const cuadro = ahora => {
 };
 let quietud = 0;
 // ——— Probármelas: la cámara en vivo, todo en el aparato ———
-const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/', CARA = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const VEN = new URL('./vendor/gafas/', import.meta.url).href, MOTOR = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm/vision_wasm_internal.wasm', CARA = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const vid = document.createElement('video'); vid.muted = vid.playsInline = true; vid.setAttribute('playsinline', '');
-let busca = null, prob = null, flujo = null, tex = null, vuelta = 0, sinCara = 0, veces = 0, ultT = -1, abriendo = false;
+let busca = null, prob = null, tex = null, listo = null, vuelta = 0, sinCara = 0, veces = 0, ultT = -1, abriendo = false;
 const di = t => { $('aviso').textContent = t || ''; $('aviso').hidden = !t; };
 const encaja = () => { const E = prob.est; if (!vid.videoWidth) return; E.W = vid.videoWidth; E.H = vid.videoHeight; E.e = Math.max(an / E.W, al / E.H); prob.limita(an, al, .5, .5); };
-const pideCamara = async () => { const f = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 1280}, height: {ideal: 720}, frameRate: {ideal: 30}}, audio: false}); return f; };
-const apaga = () => { cancelAnimationFrame(vuelta); if (flujo) for (const t of flujo.getTracks()) t.stop(); flujo = null; vid.srcObject = null; };
+const cam = camara(() => navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 1280}, height: {ideal: 720}, frameRate: {ideal: 30}}, audio: false}), () => document.hidden);
+const apaga = () => { cancelAnimationFrame(vuelta); cam.cierra(); vid.srcObject = null; };
+// Lo que baja una sola vez: el motor que encuentra la cara y la pieza que pone la gafa.
+const motor = () => listo || (listo = (async () => {
+  const {probador, buscador} = await import('./wearables-cara.js?v=2026-12-28'); if (!prob) prob = probador(e3);
+  busca = await buscador(async () => ({FaceLandmarker: (await import('./vendor/gafas/vision_bundle.js')).FaceLandmarker, wasm: {wasmLoaderPath: VEN + 'vision_wasm_internal.js', wasmBinaryPath: MOTOR}, modelo: CARA}), true);
+})().catch(x => { listo = null; throw x; }));
 const paso1 = () => {
-  if (!puestas || !flujo) return; vuelta = requestAnimationFrame(paso1); if (vid.readyState < 2 || vid.currentTime === ultT) return; ultT = vid.currentTime;
+  if (!puestas || !cam.viva) return; vuelta = requestAnimationFrame(paso1); if (vid.readyState < 2 || vid.currentTime === ultT) return; ultT = vid.currentTime;
   if (prob.est.W !== vid.videoWidth || prob.est.H !== vid.videoHeight) encaja();
   const ahora = performance.now(), r = busca.detectForVideo(vid, ahora), hay = prob.pon(r, vid.videoWidth, vid.videoHeight, 1); if (veces++ % 20 === 0) prob.mideLuz(vid);
   sinCara = hay ? 0 : sinCara + 1; if (sinCara === 25) di('Ponte de frente, a la altura de los ojos y con buena luz.'); else if (hay && veces > 1) di('');
@@ -72,21 +78,19 @@ const paso1 = () => {
 };
 const astro2 = () => { v.h += (s.h - v.h) * .3; v.uv = prob.est.uv; astro(); };
 const entra = async () => {
-  if (puestas || abriendo || !e3) return; abriendo = true; $('ponte').disabled = true; di('Abriendo la cámara');
+  if (puestas || abriendo || !e3) return; abriendo = true; $('ponte').textContent = 'Cancelar'; $('ponte').classList.remove('brilla'); di('Preparando tus gafas');
   try {
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) throw Object.assign(new Error('sin cámara'), {name: 'NotFoundError'});
-    flujo = await pideCamara(); vid.srcObject = flujo; await vid.play(); if (!busca) di('Preparando tus gafas');
-    if (!prob) { const {probador} = await import('./wearables-cara.js?v=2026-12-28'); prob = probador(e3); tex = new e3.T.VideoTexture(vid); tex.generateMipmaps = false; tex.minFilter = tex.magFilter = e3.T.LinearFilter; }
-    if (!busca) { const {buscador} = await import('./wearables-cara.js?v=2026-12-28'); busca = await buscador(async () => ({FaceLandmarker: (await import(MP + 'vision_bundle.mjs')).FaceLandmarker, wasm: {wasmLoaderPath: MP + 'wasm/vision_wasm_internal.js', wasmBinaryPath: MP + 'wasm/vision_wasm_internal.wasm'}, modelo: CARA}), true); }
-    if (!flujo) throw Object.assign(new Error('cerrada'), {name: 'AbortError'});
+    await cam.abre(motor, async f => { vid.srcObject = f; await vid.play(); });
+    if (!tex) { tex = new e3.T.VideoTexture(vid); tex.generateMipmaps = false; tex.minFilter = tex.magFilter = e3.T.LinearFilter; }
     ini = 1; vuelo = null; ve.g = ve.a = 0; puestas = true; for (const f of F) { f.v = false; f.k = 0; f.b.style.opacity = f.l.style.opacity = f.o.style.opacity = 0; f.b.style.pointerEvents = 'none'; f.b.tabIndex = -1; }
     e3.uF.uFoto.value = tex; prob.activa(true); prob.est.talla = $('talla').value / 100; prob.est.uv = v.uv; dpr = Math.min(devicePixelRatio || 1, 1.75); e3.talla(an, al, dpr); encaja(); document.body.classList.add('puestas'); $('ponte').textContent = 'Quitármelas'; $('lejos').hidden = true; $('pie').classList.remove('off'); $('pista').textContent = 'Mueve la cabeza y cambia el color'; $('pista').style.opacity = 1; di(''); sinCara = veces = 0; ultT = -1; paso1();
-  } catch (x) { console.error(x); apaga(); if (x.name !== 'AbortError') di(x.name === 'NotAllowedError' ? 'La cámara no tiene permiso. Dáselo en los ajustes del teléfono y toca otra vez «Probármelas».' : x.name === 'NotFoundError' ? 'Aquí no hay cámara. Ábrelo en tu teléfono.' : 'No abrió. Revisa el internet y toca otra vez «Probármelas».'); }
-  abriendo = false; $('ponte').disabled = false;
+  } catch (x) { if (puestas) sale(); else { apaga(); $('ponte').textContent = 'Probármelas'; } if (x.name === 'AbortError') di(''); else { console.error(x); di(x.name === 'NotAllowedError' ? 'La cámara no tiene permiso. Dáselo en los ajustes del teléfono y toca otra vez «Probármelas».' : x.name === 'NotFoundError' ? 'Aquí no hay cámara. Ábrelo en tu teléfono.' : 'No abrió. Revisa el internet y toca otra vez «Probármelas».'); } }
+  abriendo = false;
 };
 const sale = () => { apaga(); if (!puestas) return; puestas = false; prob.activa(false); e3.g.visible = true; document.body.classList.remove('puestas'); $('ajuste').hidden = true; $('ponte').textContent = 'Probármelas'; $('pista').textContent = 'Gíralas con un dedo, acércate con dos'; di(''); Object.assign(v, {giro: -.55, alto: .17, z: 1, m: [0, 0, 0]}); dpr = Math.min(devicePixelRatio || 1, 2); e3.talla(an, al, dpr); corre = false; pide(); };
-$('ponte').onclick = () => puestas ? sale() : entra();
-let volver = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { volver = puestas; if (puestas || abriendo) sale(); } else if (volver) { volver = false; entra(); } }); addEventListener('pagehide', apaga);
+$('ponte').onclick = () => puestas || abriendo ? sale() : entra();
+let volver = false; document.addEventListener('visibilitychange', () => { if (document.hidden) { volver = puestas; sale(); } else if (volver) { volver = false; entra(); } }); addEventListener('pagehide', apaga);
 $('b-ajuste').onclick = () => { $('ajuste').hidden = !$('ajuste').hidden; $('b-ajuste').setAttribute('aria-expanded', !$('ajuste').hidden); };
 $('talla').oninput = () => { if (prob) prob.est.talla = $('talla').value / 100; };
 $('b-foto').onclick = async () => {
@@ -157,5 +161,5 @@ pinta(); diHora();
 try {
   const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-28');
   e3 = await crear(cv, p => { $('carga').textContent = 'Preparando el estudio ' + Math.round(p * 100) + ' %'; }); e3.tomas = matchMedia('(pointer:coarse)').matches ? 40 : TOMAS; e3.vec = m => new e3.T.Vector3(...m);
-  pinta(); mide(); new ResizeObserver(mide).observe(cv); if (ini < 0) ini = 0; pide(); cv.classList.add('on'); $('carga').style.opacity = 0; cv.addEventListener('webglcontextrestored', pide); if (location.hash === '#probar') entra();
+  pinta(); mide(); new ResizeObserver(mide).observe(cv); if (ini < 0) ini = 0; pide(); cv.classList.add('on'); $('carga').style.opacity = 0; cv.addEventListener('webglcontextrestored', pide); if (location.hash === '#probar') { $('ponte').classList.add('brilla'); di('Toca «Probármelas» y se enciende la cámara.'); motor().catch(() => {}); }   // un enlace nunca enciende la cámara: la enciende tu toque
 } catch (x) { console.error(x); $('carga').textContent = 'La vista 3D no abrió. Revisa el internet y vuelve a entrar.'; $('pista').style.opacity = 0; }

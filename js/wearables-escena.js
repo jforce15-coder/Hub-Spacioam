@@ -1,11 +1,11 @@
 // Wearables de Alma (alma/wearables.html, Decisión 236 (docs/decisiones/236-wearables.md)).
 // El estudio fotográfico: la Fury en 3D, el sol que se mueve, los acabados y la «exposición» que se acumula al quedarse quieta.
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {GLTFLoader} from './vendor/gafas/loaders/GLTFLoader.js';
+import {DRACOLoader} from './vendor/gafas/loaders/DRACOLoader.js';
 
 // El modelo es de Meta y se lee de su servidor, como en su tienda: aquí no se guarda copia (pesa 1,5 MB y no es nuestro).
-const MODELO = 'https://static.xx.fbcdn.net/rsrc.php/yN/r/EMO7dYRBLZ0.glb', DRACO = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/';
+const MODELO = 'https://static.xx.fbcdn.net/rsrc.php/yN/r/EMO7dYRBLZ0.glb', DRACO = new URL('./vendor/gafas/draco/', import.meta.url).href;
 
 const RUIDO = `
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}

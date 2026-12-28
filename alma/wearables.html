@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="es">
 <head>
-<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
 <meta charset="utf-8">
+<!-- Sin sesión y con las salidas cerradas: aquí corre la cámara y la página no necesita saber quién eres (Decisión 236). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-tdFhrIRZYAVaw/ItHhi49Wn3+sQaVjYl/qLC/fOZxPI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; worker-src blob:; connect-src 'self' blob: https://static.xx.fbcdn.net https://storage.googleapis.com https://cdn.jsdelivr.net; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4f6b81">
 <title>Wearables · Alma</title>
@@ -10,9 +11,10 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <!-- Ajustes › Wearables › Pruébate unas gafas (Juan, 28-dic-2026: «Tenemos que crear una sección de wearables en Alma y los lentes son
      parte importante de ello» · «Preferiría que fuera con cámara en vivo, sin necesidad de subir foto o video»). La gafa en 3D se gira en
-     todas las direcciones, el sol de la izquierda cambia la hora y «Probármelas» la pone en la cara con la cámara. #probar abre directo la
-     cámara; ?m= y ?c= traen el color. La cara se busca en el aparato (MediaPipe): ni la imagen ni las medidas salen de él ni se guardan, y
-     nadie se reconoce. La lógica: js/wearables.js, js/wearables-escena.js y js/wearables-cara.js. Decisión 236 (docs/decisiones/236-wearables.md) -->
+     todas las direcciones, el sol de la izquierda cambia la hora y «Probármelas» la pone en la cara con la cámara. #probar deja todo listo
+     y la cámara se enciende con tu toque; ?m= y ?c= traen el color. La cara se busca en el aparato (MediaPipe): ni la imagen ni las medidas salen de él ni se guardan, y
+     nadie se reconoce. La lógica: js/wearables.js, js/wearables-escena.js, js/wearables-cara.js y
+     js/wearables-camara.js. Decisión 236 (docs/decisiones/236-wearables.md) -->
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#3c4a55;color:#fff;font:16px/1.5 Montserrat,system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
@@ -27,7 +29,7 @@ header div{pointer-events:none;padding-top:4px}[hidden]{display:none!important}
 .redondo{width:44px;height:44px;border-radius:50%;background:#0003;border:1px solid #ffffff59;display:grid;place-items:center;color:#fff;text-decoration:none}
 h1{font-size:clamp(27px,4vw,44px)}header p{margin:2px 0 0;font-size:14px;opacity:.92}
 .pill{position:absolute;min-height:44px;padding:0 20px;border-radius:22px;font-weight:600;font-size:15px}
-#lejos{left:50%;transform:translateX(-50%);bottom:34px}.claro{border:1px solid #ffffff8c;background:#0003}#ponte{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:#E9826A;color:#2a1a15}#ponte:disabled{opacity:.7}
+#lejos{left:50%;transform:translateX(-50%);bottom:34px}.claro{border:1px solid #ffffff8c;background:#0003}#ponte{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:#E9826A;color:#2a1a15}#ponte.brilla{animation:brilla 1.6s ease-in-out infinite}@keyframes brilla{50%{box-shadow:0 0 0 9px #e9826a47}}
 .puestas #c{transform:scaleX(-1);cursor:default}.puestas #ponte{background:#0006;color:#fff;border:1px solid #ffffff8c}.puestas .redondo{background:#0006}.puestas #vista{background:#1c1f22}
 #cam{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + 158px);display:none;flex-direction:column;gap:10px}.puestas #cam{display:flex}
 #ajuste{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 146px);width:min(230px,54vw);padding:10px 18px 12px;border-radius:22px;background:#000a;font-size:14px}#ajuste input{width:100%;accent-color:#E9826A;height:32px;margin:0}#ajuste span{display:flex;justify-content:space-between}#ajuste i{font-style:normal}
@@ -49,9 +51,9 @@ h1{font-size:clamp(27px,4vw,44px)}header p{margin:2px 0 0;font-size:14px;opacity
 .op{display:flex;gap:6px}.op button{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;pointer-events:auto}
 .op b{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 1.5px #ffffffb3;transition:transform .2s}.op [aria-pressed=true] b{transform:scale(1.08);box-shadow:0 0 0 3px #0006,0 0 0 5px #fff}
 #carga{position:absolute;left:0;right:0;top:48%;text-align:center;margin:0;padding:0 30px;pointer-events:none;transition:opacity .5s}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28","https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js":"sha384-Lq1Wl94so5JCKGDvezrdVMJhdeKQkwb8iwRo59QrPPd61CnrCJZLxYmFlQ8ZuOKR","https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js":"sha384-JXQZO/R0iwDZEGdxk3JbWoAzs35LfUvP7bmWw71AII5McToVZHJhsRVwOzYs54th","https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-wOjwauvHlJO7K6APr7FmMGH2nupQa3Ndzas9bJZhsAMOK055efJud8ns4aYmASKv","https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/vision_bundle.mjs":"sha384-TEGT5HHfFhAyD3lPpAhW1FabVTTft5hAZHWpkVb0tkrPR0GYj9KokAxaIqHTyAMV"}}</script>
+<script type="importmap">{"imports":{"three":"../js/vendor/gafas/three.module.min.js"}}</script>
 </head>
 <body>
 <main id="vista"><canvas id="c" tabindex="0" role="img" aria-label="Gafas Meta Fury en 3D. Gíralas arrastrando o con las flechas. Acércate con dos dedos, la rueda o las teclas más y menos."></canvas>

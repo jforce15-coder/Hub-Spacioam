@@ -1,25 +1,60 @@
-/* Wearables (alma/wearables.html, Decisión 236 (docs/decisiones/236-wearables.md)), sin red ni navegador: la cámara nunca manda, guarda
-   ni deja prendido nada.
+/* Wearables (alma/wearables.html, Decisión 236 (docs/decisiones/236-wearables.md)), sin red: la cámara nunca manda, guarda ni se queda
+   prendida. 1. las salidas las cierra el navegador (la política de la página, exacta); 2. se corre js/wearables-camara.js con una cámara
+   de mentira y se cierra o se esconde en cada espera: no puede quedar nada prendido; 3. las librerías son las del repositorio, con su huella.
    Uso:  node .github/wearables.js [carpeta] */
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), {createHash} = require('crypto');
 const R = path.resolve(process.argv[2] || path.join(__dirname, '..')), lee = f => fs.readFileSync(path.join(R, f), 'utf8');
 let mal = 0; const ok = (b, t) => { if (!b) { mal++; console.log('::error::Wearables · ' + t); } };
-const LISTA = ['js/wearables.js', 'js/wearables-escena.js', 'js/wearables-cara.js'], PAG = lee('alma/wearables.html');
-const sin = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '');
-const COD = LISTA.map(f => sin(lee(f))).join('\n'), TODO = COD + sin(PAG);
-ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|RTCPeer|EventSource|script\.google|MediaRecorder|\.submit\(/.test(TODO), 'la página no manda nada: quita la petición, el envío o la grabación (la cara se busca en el aparato).');
-ok(!/localStorage|sessionStorage|indexedDB|document\.cookie|\bcaches\b/.test(TODO), 'la página no guarda nada en el aparato: quita la copia.');
-ok((COD.match(/getUserMedia\(\{/g) || []).length === 1 && /getUserMedia\(\{video: \{facingMode: 'user'[\s\S]{0,140}audio: false\}\)/.test(COD), 'la cámara se pide en un solo lugar, la frontal y con audio: false.');
+const POLITICA = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-tdFhrIRZYAVaw/ItHhi49Wn3+sQaVjYl/qLC/fOZxPI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; worker-src blob:; connect-src 'self' blob: https://static.xx.fbcdn.net https://storage.googleapis.com https://cdn.jsdelivr.net; form-action 'none'; base-uri 'none'";
+const HUELLAS = {
+  'draco/draco_decoder.wasm': 'a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac',
+  'draco/draco_wasm_wrapper.js': '8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6',
+  'loaders/DRACOLoader.js': '8a90b39b6c0d7faa70410cdd19348029a83a9f2d5f71e11b665a5f48330a4c72',
+  'loaders/GLTFLoader.js': '45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44',
+  'three.module.min.js': '08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7',
+  'utils/BufferGeometryUtils.js': 'c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6',
+  'vision_bundle.js': 'f353487624b6930eb9db530411344703c955e9aba9009f70d8e34853e5915a82',
+  'vision_wasm_internal.js': '4a97e2520ba506c680ecd6ba6acfb146888afa0e2746d57f205352bc6ebb82eb'
+};
+const LISTA = ['js/wearables.js', 'js/wearables-escena.js', 'js/wearables-cara.js', 'js/wearables-camara.js'], PAG = lee('alma/wearables.html');
+const sin = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, ''), COD = LISTA.map(f => sin(lee(f))).join('\n'), LIMPIA = sin(PAG);
+
+// 1 · Salidas cerradas
+const pol = LIMPIA.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/), antes = LIMPIA.slice(0, pol ? pol.index : 0);
+ok(pol && pol[1] === POLITICA, 'la política de la página cambió. Es lo que impide que la imagen salga: déjala igual o pasa otra vez por revisor-seguridad.');
+ok(pol && !/<(script|link|img|iframe)/i.test(antes), 'la política va antes de cualquier script o enlace.');
+const mapa = (LIMPIA.match(/<script type="importmap">([\s\S]*?)<\/script>/) || [])[1] || '';
+ok(POLITICA.includes("'sha256-" + createHash('sha256').update(mapa).digest('base64') + "'"), 'el importmap cambió y su huella en la política no: la página no abriría.');
+const scripts = LIMPIA.match(/<script\b[^>]*>/g) || [];
+ok(scripts.length === 2 && scripts.some(s => /src="\.\.\/js\/wearables\.js\?v=/.test(s)), 'la página solo carga js/wearables.js y su importmap (sin sesión: la cámara no necesita saber quién eres).');
+ok(!/localStorage|sessionStorage|indexedDB|document\.cookie|\bcaches\b|MediaRecorder/.test(COD), 'la página no guarda ni graba nada.');
+ok((COD.match(/getUserMedia\s*\(/g) || []).length === 1 && (COD.match(/getUserMedia/g) || []).length === 2 && /getUserMedia\(\{video: \{facingMode: 'user'[^)]*audio: false\}\)/.test(COD), 'la cámara se pide en un solo lugar, la frontal y con audio: false.');
 ok(!/<input[^>]*type="?file/i.test(PAG), 'no se piden fotos ni videos: es con la cámara en vivo (Juan, 28-dic-2026).');
-const apaga = COD.match(/const apaga = \(\) => \{[^\n]*/), sale = COD.match(/const sale = \(\) => \{[^\n]*/);
-ok(apaga && /getTracks\(\)\) t\.stop\(\)/.test(apaga[0]) && sale && /^const sale = \(\) => \{ apaga\(\);/.test(sale[0]), '«Quitármelas» tiene que apagar la cámara (apaga() es lo primero de sale()).');
-ok(/visibilitychange'[\s\S]{0,140}sale\(\)/.test(COD) && /addEventListener\('pagehide', apaga\)/.test(COD), 'al esconder o cerrar la página la cámara se apaga.');
-ok(/navigator\.share\(\{files: \[f\]\}\)/.test(COD) && (COD.match(/toBlob|toDataURL/g) || []).length === 1, 'la foto sale solo por el botón de foto y la manda la persona.');
-const mapa = JSON.parse((PAG.match(/<script type="importmap">([\s\S]*?)<\/script>/) || [])[1] || '{}'), H = mapa.integrity || {};
-ok(Object.keys(H).length >= 5 && Object.values(H).every(x => /^sha384-/.test(x)), 'las librerías van con su huella (integrity) en el importmap.');
-for (const u of TODO.match(/https:\/\/cdn\.jsdelivr\.net\/[^'"` ]+/g) || []) ok(/@\d+\.\d+\.\d+\//.test(u), 'librería sin versión fija: ' + u);
-const HOSTS = new Set((TODO.match(/https:\/\/[a-z0-9.-]+/g) || []));
-for (const h of HOSTS) ok(['https://cdn.jsdelivr.net', 'https://storage.googleapis.com', 'https://static.xx.fbcdn.net', 'https://hub.spacioam.com'].includes(h), 'dirección nueva en la página de la cámara: ' + h);
-for (const f of ['wearables.js', 'wearables-escena.js', 'wearables-cara.js']) ok(new RegExp(f.replace('.', '\\.') + '\\?v=').test(TODO), f + ' se carga sin ?v=.');
-if (mal) process.exit(1);
-console.log('✓ Wearables: la cámara no manda ni guarda nada y se apaga al salir');
+ok((COD.match(/toBlob|toDataURL|convertToBlob/g) || []).length === 1 && /navigator\.share\(\{files: \[f\]\}\)/.test(COD), 'la foto sale solo por el botón de foto y la manda la persona.');
+ok(/location\.hash === '#probar'\) \{[^}]*\}/.test(COD) && !/entra\(\)/.test(COD.match(/location\.hash === '#probar'\) \{[^\n]*/)[0]), 'un enlace no enciende la cámara: #probar solo prepara y la enciende el toque.');
+ok(/const apaga = \(\) => \{[^\n]*cam\.cierra\(\)/.test(COD) && /const sale = \(\) => \{ apaga\(\);/.test(COD) && /if \(document\.hidden\) \{[^}]*sale\(\);/.test(COD) && /addEventListener\('pagehide', apaga\)/.test(COD), 'quitárselas, esconder o cerrar la página apaga la cámara.');
+for (const m of COD.matchAll(/import\(?\s*(?:\{[^}]*\}\s*from\s*)?['"]([^'"]+)['"]/g)) ok(/^\.\/|^three$/.test(m[1]), 'librería de fuera: ' + m[1] + '. Va en js/vendor/gafas con su huella.');
+
+// 3 · Librerías
+const hay = []; const anda = d => { for (const f of fs.readdirSync(path.join(R, d))) { const p = d + '/' + f; if (fs.statSync(path.join(R, p)).isDirectory()) anda(p); else if (!/\.(md|txt)$/.test(f)) hay.push(p.slice('js/vendor/gafas/'.length)); } }; anda('js/vendor/gafas');
+ok(hay.sort().join() === Object.keys(HUELLAS).sort().join(), 'js/vendor/gafas tiene archivos de más o de menos.');
+for (const f of hay) ok(createHash('sha256').update(fs.readFileSync(path.join(R, 'js/vendor/gafas', f))).digest('hex') === HUELLAS[f], 'js/vendor/gafas/' + f + ' no es la copia original.');
+
+// 2 · La cámara de mentira
+(async () => {
+  const {camara} = await import('data:text/javascript;base64,' + Buffer.from(lee('js/wearables-camara.js')).toString('base64'));
+  const espera = ms => new Promise(q => setTimeout(q, ms));
+  for (const como of ['cierra', 'esconde']) for (const donde of ['prepara', 'pide', 'muestra', 'nunca', 'falla', 'otra']) {
+    let vivas = 0, oculta = false, c = null, fin = ''; const golpe = d => { if (d !== donde) return; if (como === 'esconde') oculta = true; c.cierra(); };
+    c = camara(async () => { await espera(1); vivas++; golpe('pide'); let on = true; return {getTracks: () => [{stop() { if (on) { on = false; vivas--; } }}]}; }, () => oculta);
+    const abre = () => c.abre(async () => { await espera(1); golpe('prepara'); }, async () => { await espera(1); golpe('muestra'); if (donde === 'falla') throw new Error('x'); });
+    if (donde === 'otra') { const a = abre().catch(x => x.name); await espera(1); await abre(); fin = await a; ok(fin === 'AbortError' && vivas === 1 && c.viva, 'dos aperturas seguidas dejan ' + vivas + ' cámaras prendidas'); c.cierra(); ok(vivas === 0, 'cerrar no apagó la cámara'); continue; }
+    await abre().then(() => { fin = 'abre'; }, x => { fin = x.name; });
+    if (donde === 'nunca') { ok(fin === 'abre' && vivas === 1 && c.viva, 'la cámara no abre'); c.cierra(); }
+    else ok(fin === (donde === 'falla' ? 'Error' : 'AbortError'), como + ' en ' + donde + ': terminó en ' + fin);
+    ok(vivas === 0 && !c.viva, 'la cámara queda prendida si se ' + como + ' en: ' + donde);
+  }
+  let vivas = 0; const t = camara(async () => { vivas++; }, () => false); await t.abre(() => new Promise(() => {}), async () => {}, 5).then(() => ok(false, 'sin tope de espera'), x => ok(x.name === 'Error' && vivas === 0, 'el tope de espera no corta antes de prender la cámara'));
+  if (mal) process.exit(1);
+  console.log('✓ Wearables: salidas cerradas, la cámara se apaga en cada espera y ' + hay.length + ' librerías con su huella');
+})();

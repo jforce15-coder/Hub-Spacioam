@@ -18,7 +18,7 @@
       1 hora (error = ElevenLabs lo marcó con error o el Hub contestó «interno»). Con 3 usos o más y más de 30 % de error,
       le llega a Juan un aviso al Centro de mando (con notificación, el canal de avisos del Hub) con la tasa, los últimos 3
       errores (solo el tipo y un trozo técnico, sin números ni correos) y el modo de llamada. Uno cada VOZ_SEC_ALERTA_CADA_H_.
-   Check con dobles: .github/voz-reintento.js. Decisión 236 (docs/decisiones/236-reintento-de-la-secretaria.md) */
+   Check con dobles: .github/voz-reintento.js. Decisión 240 (docs/decisiones/240-reintento-de-la-secretaria.md) */
 var VOZ_SEC_REINT_MAX_MS_ = 5000;   // el reintento solo si desde que llegó el pedido pasaron menos de esto (el plazo es de 15 s)
 var VOZ_SEC_ESCRIBIO_ = false;      // vozSecretaria_ lo pone en true justo antes de su primera escritura (chat, cola, Los 4, familia)
 var VOZ_SEC_VENTANA_MS_ = 3600000, VOZ_SEC_ALERTA_MIN_ = 3, VOZ_SEC_ALERTA_PCT_ = 30, VOZ_SEC_ALERTA_CADA_H_ = 6;

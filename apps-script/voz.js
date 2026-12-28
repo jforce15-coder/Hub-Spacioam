@@ -1132,7 +1132,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   /* pedido es lo que entendió la voz; si de aquí sale algo para Claudio o un agente, va con lo que Juan dijo tal cual
      (la transcripción de la llamada; literal.js). Se lee solo si hace falta. */
   literalLlamadaPoner_(b.conv_id, b.palabras_de_juan, Date.now());
-  VOZ_SEC_ESCRIBIO_ = true;   // de aquí en adelante puede escribir (chat, cola, Los 4): ya no se reintenta. Decisión 236 (docs/decisiones/236-reintento-de-la-secretaria.md)
+  VOZ_SEC_ESCRIBIO_ = true;   // de aquí en adelante puede escribir (chat, cola, Los 4): ya no se reintenta. Decisión 240 (docs/decisiones/240-reintento-de-la-secretaria.md)
   var t0 = Date.now(); VOZ_MS_ = { antes: 0, ia: 0, n: 0, herr: 0, nh: 0, agente: 0, despues: 0 };
   /* Pedido para Claude: sale al instante (chat.js, claudeMandarYa_). «Mejora para Claude: mándalo / agrégale … / no lo
      envíes» solo contesta un borrador viejo (del 1 al 3-nov); sin borrador, «agrégale …» es un pedido más (va a su

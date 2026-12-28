@@ -1,4 +1,4 @@
-# 236 · La secretaria de la voz se reintenta una vez, solo antes de escribir nada y sin frase nueva
+# 240 · La secretaria de la voz se reintenta una vez, solo antes de escribir nada y sin frase nueva
 **Estado:** vigente
 **Fecha:** 28-dic-2026 · **Quién decidió:** Juan (qué: reintentar la secretaria tras un error, mandarle menos contexto y avisar si falla más del 30 %,
 sin cambiar lo que oye o ve) · Claude (cuándo se reintenta, los límites y que no haya frase nueva)

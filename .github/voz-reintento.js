@@ -4,7 +4,7 @@
    2. en una llamada van al modelo menos mensajes y más cortos (12 y 800; en lo demás 24 y 2000) y se mide cuánto fue;
    3. la ventana de 1 hora avisa a Juan con 3 usos o más y más de 30 % de error, una vez cada 6 h, sin números ni correos;
    4. el reporte separa los errores por tipo.
-   Decisión 236 (docs/decisiones/236-reintento-de-la-secretaria.md)
+   Decisión 240 (docs/decisiones/240-reintento-de-la-secretaria.md)
    node .github/voz-reintento.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');

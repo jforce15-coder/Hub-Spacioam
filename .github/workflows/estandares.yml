@@ -357,6 +357,9 @@ jobs:
         run: |
           node .github/fase-dia.js --prueba
           node .github/fase-dia.js .
+      - name: La Habitación de Alma es solo luz sobre el cielo, no gasta quieta y su sol mueve una sola hora (Decisión 238)
+        # 28-dic-2026: Juan, «siempre con el mismo fondo y la misma tonalidad… que el usuario pudiera bajar el sol».
+        run: node .github/habitacion.js
 
       - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
@@ -895,6 +898,9 @@ jobs:
       - name: Conectar, el Hub no busca a nadie ni abre páginas, a un buscador solo va el nombre y nada de la otra persona se guarda (dobles)
         # Juan, 28-dic-2026: «una forma sencilla para conectar con personas nuevas» y «Nada que viole la privacidad de nadie». Decisión 233.
         run: node .github/conectar.js .
+
+      - name: "Wearables: la cámara no manda ni guarda nada (Decisión 236)"
+        run: node .github/wearables.js .
       - name: Estudio de motion, un guion se vuelve video con la voz de Alma, sus topes de gasto y una sola puerta del arte (dobles)
         # Juan, 18-dic-2026: «Deberíamos de armar esto para cuando tengamos que armar videos, o para cuando tengamos que
         # desarrollar motions o graphics». Decisión 119.
@@ -1302,7 +1308,7 @@ jobs:
         # 24-nov: guardia, la secretaria (acción calle) tardaba 16-19 s en la voz local y voz_traza no decía en qué.
         run: node .github/voz-secretaria.js apps-script
       - name: La secretaria de la voz se reintenta solo antes de escribir, va con menos contexto en la llamada y avisa si falla más del 30 % (dobles)
-        # 28-dic: Mejora de llamadas (#2316), la secretaria falló 2 de 3 veces en la semana. Decisión 236.
+        # 28-dic: Mejora de llamadas (#2316), la secretaria falló 2 de 3 veces en la semana. Decisión 240.
         run: node .github/voz-reintento.js apps-script
       - name: La secretaria en paralelo con la respuesta rápida, su veredicto en la caché, lo que calienta mientras espera y la llegada en el turno (dobles)
         # 26-nov: guardia, la app pedía la rápida y luego la secretaria en serie: de 3 a 7 s se iban fuera del Hub (dos llegadas).
@@ -1508,6 +1514,9 @@ jobs:
       - name: En el chat, lo de este turno va en su mensaje y el historial se lee de la caché en el turno siguiente (dobles)
         # 24-dic-2026 (#2002): lo del turno iba en el system, antes de la conversación, y el historial se escribía completo cada vez.
         run: node .github/turno-al-mensaje.js apps-script
+      - name: En una conversación larga, la ventana del historial avanza por escalones y el turno siguiente la lee de la caché (dobles)
+        # 28-dic-2026 (pedido pc1798471752147): con más de 24 mensajes en 6 h la ventana se corría cada turno y el historial se escribía completo.
+        run: node .github/historial-escalones.js apps-script
       - name: Modelos nuevos con interruptor por función, apagados de fábrica y sin nada que el modelo rechace (dobles)
         # 23-dic-2026: temperature, thinking apagado y obligar una herramienta dan error 400 en los modelos nuevos.
         run: node .github/modelo-nuevo.js apps-script

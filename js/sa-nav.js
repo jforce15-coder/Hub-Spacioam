@@ -2993,7 +2993,8 @@
     return r.width > 0 && d > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, d: d } : null;
   }
   /* Lo de sa-nav cuenta como roca, salvo sus hojas (Pendientes, Notificaciones), que sí la pueden tapar. */
-  function deLaRoca(e) { return !!(root && (root.contains(e) || (dock.host && dock.host.contains(e))) && !(e.closest && e.closest(HOJAS_NAV))); }
+  /* data-sa-de-alma: una capa sin hoja que es de Alma misma (mover su Habitación, js/alma-habitacion.js): se ve a través, no la tapa. */
+  function deLaRoca(e) { if (e.closest && e.closest("[data-sa-de-alma]")) return true; return !!(root && (root.contains(e) || (dock.host && dock.host.contains(e))) && !(e.closest && e.closest(HOJAS_NAV))); }
   /* La capa de algo: su hoja de sa-nav, o su ancestro fijo más de afuera (fija: true), o el hijo del body donde vive. */
   function capaDe(e) {
     var h = e.closest && e.closest(HOJAS_NAV); if (h && root.contains(h)) return { el: h, fija: true };
@@ -6466,7 +6467,8 @@
      (escena con x, y o s). Decisión 037 (docs/decisiones/037-giro-sin-cortes.md) */
   var CASA = { fn: null };
   function casaPagina() { if (!CASA.fn) return null; var c = null; try { c = CASA.fn(RT.inicio); } catch (e) { c = null; } return c && isFinite(c.x) && isFinite(c.y) && c.s > 0 ? { x: c.x, y: c.y, s: c.s } : null; }
-  function stoneCasa() { var eo = AL.esc ? AL.escO : null, TI = RT.inicio, cp = AL.esc && !eo ? casaPagina() : null; if (cp) return cp; return { x: VW() * (eo && eo.x || ROCA.anclas.inicio[0]), y: VH() * (eo && eo.y || ROCA.anclas.inicio[1]), s: Math.min(VW() * TI.ancho, VH() * TI.alto, eo && eo.s || TI.max) }; }
+  var CASA_ZOOM = 1;   // cuánto la acercó la persona en su Habitación (js/alma-habitacion.js; Decisión 238)
+  function stoneCasa() { var eo = AL.esc ? AL.escO : null, TI = RT.inicio, cp = AL.esc && !eo ? casaPagina() : null; if (cp) return cp; return { x: VW() * (eo && eo.x || ROCA.anclas.inicio[0]), y: VH() * (eo && eo.y || ROCA.anclas.inicio[1]), s: Math.min(VW() * TI.ancho, VH() * TI.alto, eo && eo.s || TI.max) * (AL.esc ? CASA_ZOOM : 1) }; }
   /* El espacio fijo de los subtítulos (rocaSubZona): en la llamada con la roca grande al centro, la capa lleva la clase
      san-sub y sus medidas (--san-pie, --san-sub-alto); solo se escriben cuando cambian. Con la roca en una esquina, arriba
      chica (la tarjeta de la llamada) o en el chat, lo de debajo de la roca se acomoda como siempre. */
@@ -9230,6 +9232,10 @@
     /* La roca de Alma sin voz, respiración ni gelatina: centro y diámetro (px) a los que va. Las órbitas del inicio la usan
        para no seguir el pulso de la voz. null si la roca no está a la vista. */
     piedra: function () { if (!(root && E.stone && AL.vis && isFinite(aS.x))) return null; var sp = stonePt(); return { x: sp.x, y: sp.y, s: aS.x }; },
+    /* El lugar de Alma en el inicio (centro y diámetro, en px) y cuánto la acercó la persona (1 = lo de siempre): la Habitación
+       (js/alma-habitacion.js) arma sus paredes con el primero y mueve el segundo. Decisión 238 */
+    casaRoca: function () { return root && AL.esc ? stoneCasa() : null; },
+    casaZoom: function (k) { CASA_ZOOM = Math.max(.78, Math.min(1.12, +k || 1)); try { w.dispatchEvent(new Event("resize")); } catch (e) {} },
     /* Pulso de tamaño en su sitio (inicio de la app, #831; Juan, 18-nov-2026: «aumenta su tamaño y lo vuelve a reducir»):
        algo se escondió en la roca. Un empujón al resorte del tamaño (el mismo de la escena, .7 / .72) sin cambiar su
        destino: crece ~f (7 %) en ~120 ms y vuelve solo, sin moverse. Quieta con «reducir movimiento». */
@@ -9627,8 +9633,8 @@
      de un borde, el paso de «de» a «a» (k de 0 a 1, ya suavizado); lejos de los bordes, de = a = fase y k = 0. sale y pone:
      la salida y la puesta del sol de ese día (ms). */
   function faseDia(ms) {
-    var fx = ms == null ? fijo() : ""; if (fx && fx !== "basico") return { fase: fx, de: fx, a: fx, k: 0, sale: NaN, pone: NaN };   // ?vidrio=<fase> la fija para probar
-    ms = ms == null ? Date.now() : +ms;
+    var fx = ms == null && HORA == null ? fijo() : ""; if (fx && fx !== "basico") return { fase: fx, de: fx, a: fx, k: 0, sale: NaN, pone: NaN };   // ?vidrio=<fase> la fija para probar
+    ms = ms == null ? ahora() : +ms;
     var F = w.AlmaFondo, f = new Date(ms), am = NaN, pu = NaN, M = 6e4;
     if (F && F.puesta && F.amanecer) { am = +F.amanecer(f); pu = +F.puesta(f); }
     if (!(am === am && pu === pu)) { var o = new Date(ms); o.setHours(0, 0, 0, 0); am = +o + FASE.sin_sol[0] * 36e5; pu = +o + FASE.sin_sol[1] * 36e5; }
@@ -9638,11 +9644,17 @@
     return { fase: fase, de: fase, a: fase, k: 0, sale: am, pone: pu };
   }
   function noche(ms) { return faseDia(ms).fase === "noche"; }
+  /* La hora que Alma pinta: la de verdad o la que la persona eligió al bajar el sol (js/alma-habitacion.js). Una sola para todo
+     (cielo, vidrio y brillo): hora(ms) la pone, hora(null) vuelve a la de verdad. No se guarda.
+     Decisión 238 (docs/decisiones/238-habitacion.md) */
+  var HORA = null;
+  function ahora() { return HORA == null ? Date.now() : HORA; }
+  function hora(ms) { HORA = ms == null ? null : +ms; return poner(); }
   /* La única que decide el vidrio: la fase del día, o «basico» (ms: otra hora, para las pruebas) */
   function vidrioMomento(ms) {
-    var f = fijo(); if (f) return f;
+    var f = HORA == null ? fijo() : ""; if (f) return f;
     if (kindle() || ahorro()) return "basico";
-    return faseDia(ms == null ? Date.now() : ms).fase;
+    return faseDia(ms == null ? ahora() : ms).fase;
   }
   function poner() {
     var k = vidrioMomento();
@@ -9655,7 +9667,7 @@
   if (w.MutationObserver) new MutationObserver(poner).observe(h, { attributes: true, attributeFilter: ["data-ahorro"] });
   d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") poner(); });
   setTimeout(function () { poner(); setInterval(poner, 60000); }, 0);   // la hora cambia sola; AlmaFondo puede llegar después
-  w.SAVidrio = { momento: vidrioMomento, poner: poner, fase: faseDia, noche: noche, FASE: FASE };
+  w.SAVidrio = { momento: vidrioMomento, poner: poner, hora: hora, fase: faseDia, noche: noche, FASE: FASE };
 })(window, document);
 
 /* LA TINTA SOBRE SU FONDO · el Tema insignia (Juan, 15-dic-2026, con la captura de la Prueba guiada: el título y sus líneas en
@@ -9709,6 +9721,7 @@
   /* La luz de una capa: [min, max] o null (no pinta nada que cuente) */
   function capa(e, cs) {
     var marca = e.getAttribute && e.getAttribute("data-sa-luz");
+    if (marca === "no") return null;   // solo luz y sombra sobre el cielo (js/alma-habitacion.js): la luz la dice el cielo
     if (marca) { var q = marca.split(",").map(parseFloat); if (q.length === 2 && q[0] === q[0] && q[1] === q[1]) return q; }
     if (/^(IMG|VIDEO|CANVAS|IFRAME|PICTURE)$/.test(e.tagName)) return [0, 1];
     var L = null, junta = function (c) { if (!c || c[3] < 0.35) return; var l = luz(c); L = L ? [Math.min(L[0], l), Math.max(L[1], l)] : [l, l]; };

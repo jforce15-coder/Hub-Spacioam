@@ -2061,6 +2061,8 @@ function vozAvisoPoner_(adm, texto, retId, o) {
     if (o.voz) nuevo.voz = String(o.voz).replace(/\s+/g, ' ').trim().slice(0, 240);   // el detalle que se agrega al decirla
     /* Alma abre (#509 T4, almaabre.js): el tipo (¿es un resultado?) y de qué pedidos de la fila es resultado. */
     if (o.tipo) nuevo.tipo = String(o.tipo).slice(0, 40);
+    /* Lo que firma Claudio o el Consejo: si es reservado se decide aquí, con el texto entero (chatsReserva_, chats.js). */
+    if (typeof chatsQuien_ === 'function' && chatsQuien_(o.tipo)) { var rsv = o.reservado || chatsReserva_([texto, o.titulo, o.voz].concat(Array.isArray(o.datos) ? o.datos : []).join(' · ')); if (rsv) nuevo.reservado = String(rsv); }
     if (o.origen) nuevo.origen = String(o.origen).slice(0, 30);
     if (o.conv) nuevo.conv = String(o.conv).slice(0, 120);   // la conversación del huésped: al entregarla se mira si el caso sigue vigente (vigencia.js)   // de dónde viene: su tipo en Ajustes → Notificaciones (notifajustes.js)
     /* por qué, el problema, opciones y la recomendada (mensajes.js): solo en el historial, que es de donde lo lee la ventanita;
@@ -2181,6 +2183,7 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
   /* El id para abrir el chat al tocarla (#583 T1.3): el anillo del que es resultado o el tema de su tarjeta. */
   var orb = (a.pedidos || [])[0] || (pd && pd.tema_id) || '';
   if (orb) o.orbita = String(orb).slice(0, 90);
+  if (typeof chatsFirma_ === 'function') Object.assign(o, chatsFirma_(a, pd));   // quién escribe y de qué (Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md))
   if (pd) { o.titulo = String(pd.titulo || '').slice(0, 80); o.lineas = avisoLineas_(pd.detalle || pd.resumen, 3); o.pendiente = String(pd.id); }
   else if (a.datos && a.datos.length) { o.titulo = String(a.titulo || ''); o.lineas = a.datos.slice(0, 3); }   // los datos ordenados del aviso (avisotexto.js)
   /* ¿Espera una decisión de Juan? (Con la app abierta nada sale del sistema: el mensaje va a la isla, alma-app

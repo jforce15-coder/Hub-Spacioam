@@ -37,6 +37,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'MODELO_ALMA_EXAMEN', min: 1, para: 'Examen propio del Modelo Alma: Claudio puede examinar a los modelos conectados con casos inventados de Spacio AM, con tope fijo de US$5 en total; no cambia qué modelo contesta (de fábrica, apagado)' },   // 24-dic-2026 (examenpropio.js). Decisión 193 (docs/decisiones/193-examen-propio.md)
   { nombre: 'IA_MAC', min: 1, para: 'El modelo de la Mac de IA local: si las rutas de siempre no contestan, la Mac responde tus consultas del reporte del mes, el gasto y los procesos, revisada por supervisores y sin nada de huéspedes. Necesita la Mac encendida con el pack 90 del kit (de fábrica, apagado)' },   // 24-dic-2026 (maclocal.js). Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md)
   { nombre: 'BUSCADOR_PARALELO', min: 1, para: 'Buscador en paralelo: Alma abre hasta 15 páginas públicas a la vez al comparar precios, buscar opciones o listar posibles clientes (de fábrica, apagado)' },   // 23-dic-2026 (buscarparalelo.js). Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
+  { nombre: 'CONECTAR', min: 1, para: 'Conectar en el chat: Alma te abre la pantalla (de fábrica, apagado)' },   // conectar.js. Decisión 233 (docs/decisiones/233-conectar.md)
   { nombre: 'COLA_SESION_ENCENDIDA', min: 1, para: 'Cola de sesión: Alma le pasa a Claude, cada 3 horas, los 3 proyectos más viejos que esperan a una sesión (de fábrica, encendida)' },   // 17-dic-2026 (colasesion.js)
   /* Decisión 173 (docs/decisiones/173-lo-de-hoy-en-el-telefono.md): apagados de fábrica y por separado. */
   { nombre: 'HOJITA_SIN_INTERNET', min: 1, para: 'Lo de hoy en el teléfono: la app guarda cifrado lo de hoy y Alma contesta sin internet (de fábrica, apagado)' },   // 23-dic-2026 (hojita.js)
@@ -79,7 +80,7 @@ var LLAVES_CONSEGUIR_ = {
 /* Los que son un interruptor y no una llave: con 1 está encendido y con 0 apagado. El valor es el de fábrica (el que usa el código
    de cada uno cuando nadie lo ha tocado), para que Ajustes diga la verdad y no «falta». */
 var LLAVES_INTERRUPTOR_ = { ESCRITORIO_ENCENDIDO: 0, RED_DISPOSITIVOS_ENCENDIDA: 0, CHICO_RED: 1, CHICO_AVISO: 0, CHICO_SOMBRA: 0, CHICO_SOMBRA_IA: 0,
-  IA_ABIERTO: 0, MODELO_ALMA_EXAMEN: 0, IA_MAC: 0, BUSCADOR_PARALELO: 0, COLA_SESION_ENCENDIDA: 1, HOJITA_SIN_INTERNET: 0, HOJITA_RESUMEN: 0, HOJITA_ACCESOS: 0, NUBE_IA_ENCENDIDO: 1 };
+  IA_ABIERTO: 0, MODELO_ALMA_EXAMEN: 0, IA_MAC: 0, BUSCADOR_PARALELO: 0, CONECTAR: 0, COLA_SESION_ENCENDIDA: 1, HOJITA_SIN_INTERNET: 0, HOJITA_RESUMEN: 0, HOJITA_ACCESOS: 0, NUBE_IA_ENCENDIDO: 1 };
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor
 
 /* El administrador principal con sesión verificada (sesionLogin_ en hubApi_). Sin sesión no hay nadie: la llave vieja

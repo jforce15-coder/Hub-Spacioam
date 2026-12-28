@@ -164,6 +164,13 @@ jobs:
       - name: Los gestos de la roca - se leen de lo que se dice sin retrasar la voz, empiezan y terminan en neutro y la reacción nunca tapa la roca ni sale con un GIF
         # 3-dic-2026 (Hub #1209 T3): Juan aprobó el prototipo con los gestos (saluda, escucha, piensa, pregunta, se alegra, seria, no pudo, listo) y la reacción aparte.
         run: node .github/roca-gestos.js .
+      - name: Alma expandida - dos dedos nunca cuelgan, antes de la raya vuelve y después llena la pantalla, los ojos y el Cuadrito caben, y sola solo con el interruptor
+        # 28-dic-2026: Juan, «que Alma absorbiera la pantalla y solo se vieran los ojos». Decisión 227 (docs/decisiones/227-alma-expandida.md)
+        # La parte del navegador (dos dedos de verdad en el inicio) es .github/alma-expandida-navegador.js: se corre a mano y la prueban los bots al unir.
+        run: node .github/alma-expandida.js .
+      - name: Lanzar a Alma - arriba voz, abajo texto, corto rebota, un dedo que cambia de idea no hace nada y ningún deslizamiento hacia abajo cuelga
+        # 28-dic-2026: Juan, «un swipe up iniciando desde Alma… después de cierto porcentaje de recorrido». Decisión 227 (docs/decisiones/227-alma-expandida.md)
+        run: node .github/alma-lanzar.js .
 
       - name: Los avisos del halo - uno solo por prioridad, respiran sin saltos ni destellos (3 por segundo como mucho), fijos con reducir movimiento, se quitan por motivo y no suenan
         # 3-dic-2026 (Hub #1209 T4): Juan aprobó los 4 avisos del halo (suave, importante, urgente, de Claudio); qué dato enciende cada uno está por decidir.
@@ -757,6 +764,10 @@ jobs:
         # 25-nov: lo mismo vivía en hasta 4 lugares y Alma avisaba al empezar; Juan pidió una lista viva que Alma recorra (#1036).
         run: node .github/lista.js apps-script
 
+      - name: Chats, lo que espera a Juan con su porqué, el historial de un solo tema y nada de otra persona (dobles)
+        # 28-dic: lo pendiente vivía en ocho pantallas y un aviso abría sin su historia; la lista y el tema salen de una sola acción (Decisión 226).
+        run: node .github/chats.js
+
       - name: Operaciones de día solo propone lo de hoy, lo de mañana al cierre, y nunca un mensaje al equipo por tareas vencidas (dobles)
         # 17-nov: Juan pidió descartar los mensajes a Gabriel por tareas ya hechas y no ver de día las limpiezas de mañana (#643, #644).
         run: node .github/operaciones-hoy.js apps-script
@@ -876,6 +887,9 @@ jobs:
       - name: Buscador en paralelo, solo páginas públicas y permitidas, nada inventado, una respuesta y nada a la vista en los registros (dobles)
         # Juan, 23-dic-2026: «optimizar tiempo abriendo varias pestañas al mismo tiempo». Decisión 188. Cada regla se quita una vez y su caso tiene que fallar.
         run: node .github/buscador-paralelo.js . && python3 -I .github/buscador/prueba.py
+      - name: Conectar, el Hub no busca a nadie ni abre páginas, a un buscador solo va el nombre y nada de la otra persona se guarda (dobles)
+        # Juan, 28-dic-2026: «una forma sencilla para conectar con personas nuevas» y «Nada que viole la privacidad de nadie». Decisión 233.
+        run: node .github/conectar.js .
       - name: Estudio de motion, un guion se vuelve video con la voz de Alma, sus topes de gasto y una sola puerta del arte (dobles)
         # Juan, 18-dic-2026: «Deberíamos de armar esto para cuando tengamos que armar videos, o para cuando tengamos que
         # desarrollar motions o graphics». Decisión 119.
@@ -936,6 +950,9 @@ jobs:
         run: node .github/limpieza-sin-codigo.js apps-script
       - name: Ajustes de Epi por el robot, la hora de un solo trabajo y el código permanente sin mostrarlo ni pisar los demás (dobles)
         run: node .github/epi-ajustes.js
+      - name: Mapa del día, las rutas y lo que no cuadra salen de Epi, y pasar un trabajo solo con papel de administrador y sin pisar a otro (dobles)
+        # 28-dic-2026: lo primero que se ve en Spacio AM (Decisión 235 (docs/decisiones/235-mapa-del-dia.md)). El repo es público: solo calles, nunca dónde queda una propiedad.
+        run: node .github/mapa-del-dia.js
       - name: Pedidos en órbita, rápido cerca y largo lejos, check que se va, sin porcentajes ni datos sensibles y sin movimiento si se pide (dobles)
         # 13-nov: Juan quiere ver en el inicio lo que Alma sigue trabajando en segundo plano (#509 T3, prototipo «C · Órbita»).
         run: node .github/orbita.js apps-script
@@ -1101,6 +1118,9 @@ jobs:
       - name: Centro de mando › Reportes - proyecto › tema, los de Ajustes adentro, para siempre, recurrentes que arma Alma y solo el principal (dobles)
         # Juan, 7-dic-2026: «una nueva pestaña que se llame reportes […] clasificados por proyecto y su tema».
         run: node .github/reportes.js .
+      - name: Reporte vivo - el gráfico es el control, lo que no se leyó dice «sin dato», lo que gasta pide un segundo sí, solo el principal, y ningún reporte nuevo sin gráfico que se toque (dobles)
+        # Juan, 27-dic-2026: «el usuario tiene que tener un componente gráfico […] hacer touch y ir variando todas las variables» (Decisión 228).
+        run: node .github/reporte-vivo.js .
       - name: Reporte de la operación - un conteo por indicador, sin dato nunca es cero, la IA solo el análisis y sin números ajenos, el mes suma y compara, nadie recibe mensajes (dobles)
         # Juan, 7-dic-2026: «todos los días tengamos indicadores del día anterior […] y al final de mes […] cómo estuvo el mes».
         run: node .github/reporte-operacion.js .
@@ -1190,6 +1210,13 @@ jobs:
         # 14-dic-2026: Juan, «un botón para escuchar… identificar, digamos, es reggae o es blues, está en do mayor… y poner
         # los settings de nuestro dispositivo con esos settings» (js/estudio-escucha.js, alma/musica-estudio.html).
         run: node .github/estudio-escucha.js
+      - name: Aprender espera la nota correcta, un error no avanza, el tramo se repite, y sus canciones son de dominio público (la lógica de verdad)
+        # 28-dic-2026: Juan, «Me gusta mucho el tema de que te espera si te equivocas y que puedes repetir» (Decisión 229;
+        # js/aprender-reglas.js, js/aprender-canciones.js).
+        run: node .github/aprender-reglas.js
+      - name: Aprender oye cualquier piano sin dejar pasar una equivocada (piano sintético), el micrófono solo se abre con un toque, se suelta al salir y nada se graba ni se manda
+        # 28-dic-2026: Juan, «debería de funcionar con cualquier piano» (Decisión 229; js/aprender-oido.js, js/aprender.js).
+        run: node .github/aprender-oido.js
       - name: Jam Studio en su app aparte, con la marca JamStudioApp no se ve lo de Alma (menú, roca, Volver, Voz), funciona sin la sesión y todo lo que carga es de lo que su Cáscara deja pasar
         # 16-dic-2026: Juan, «Sí, empieza con Jam Studio como primera app aparte» (Decisión 065; alma/musica-estudio.html y
         # alma-app JamStudio/JamReglas.swift). Con navegador, a mano: node .github/jam-aparte-navegador.js

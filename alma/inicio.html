@@ -2237,6 +2237,8 @@ window.AlmaLatido = (function () {
       <div class="grupo aj-lista" data-auto data-grupo="tu">
       <!-- Mis datos: la Ficha de mis datos (alma/mis-datos.html, Decisión 161); solo el principal -->
       <div class="fila aj-enlace" id="p-misdatos-f" hidden><a href="mis-datos.html" id="p-misdatos"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h3.5"/></svg></i><span class="et"><b>Mis datos</b><small>Para rellenar formularios</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+      <!-- Conectar (alma/conectar.html, Decisión 233 (docs/decisiones/233-conectar.md)): Mi código y una persona nueva; solo el principal -->
+      <div class="fila aj-enlace" id="p-conectar-f" hidden><a href="conectar.html" id="p-conectar"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.4"/><rect x="14" y="4" width="6" height="6" rx="1.4"/><rect x="4" y="14" width="6" height="6" rx="1.4"/><path d="M14 14h2.5M20 14v2.5M14 20h2.5M17.5 17.5H20V20"/></svg></i><span class="et"><b>Conectar</b><small>Tu código y una persona nueva</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace" id="p-health-f" hidden><a href="../health/" id="a-health"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5s-7-4.3-7-9.8A4 4 0 0 1 12 7a4 4 0 0 1 7 2.7c0 5.5-7 9.8-7 9.8z"/></svg></i><span class="et"><b>Health</b><small>Sueño, ritmo y pasos</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- El Tablero (Decisión 047): su Acomodo ya no va en su menú (el menú es el mismo del inicio, con los mismos iconos); se elige aquí -->
       <div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-tablero-aco"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span class="et"><b>Tablero</b><small>Cómo se acomodan sus bloques</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
@@ -2339,6 +2341,10 @@ window.AlmaLatido = (function () {
       <div class="fila"><span class="et n" id="et-modo-voz">Al despertarla</span><span class="sel"><select id="s-modo-voz" aria-labelledby="et-modo-voz"><option value="conversacion">Conversación</option><option value="instruccion">Instrucción</option></select></span></div>
       <p class="nota-g" id="n-modo-voz">Conversación: Alma te escucha, te responde y trabaja contigo. Instrucción: como una nota de voz; la roca se vuelve un micrófono, Alma te escucha en silencio, lo hace y te avisa con una notificación (y en el chat). Si necesita algo de ti, te pregunta después. Las llamadas de teléfono siguen igual.</p>
     </div>
+    <div class="grupo" id="g-expandida">
+      <div class="fila"><span class="et n" id="et-exp-brillo">Brillo a pantalla completa</span><span class="sel"><select id="s-exp-brillo" aria-labelledby="et-exp-brillo"><option value="suave">Suave</option><option value="viva">Más vivo</option></select></span></div>
+      <p class="nota-g">En una llamada, toca Expandir o abre dos dedos sobre Alma: llena la pantalla y quedan solo sus ojos. Juntar los dedos o Volver la regresa.</p>
+    </div>
     <div class="grupo" id="g-escucha" hidden>
       <div class="fila"><span class="et">Inicio con escucha activa</span><label class="interruptor"><input type="checkbox" id="i-escucha" aria-label="Inicio con escucha activa"><span></span></label></div>
       <p class="nota-g">Con Alma abierta en el inicio, te escucha en tu iPhone y despierta cuando dices «Alma». No graba ni guarda nada. El botón de la reunión titila en durazno mientras te escucha; tócalo para que deje de escuchar y otra vez para que vuelva.</p>
@@ -2357,6 +2363,8 @@ window.AlmaLatido = (function () {
       <p class="nota-g" id="n-calle-on">Todo en el botón del caminante: un toque y Alma te escucha ya, sin decir «Alma». Un toque largo enciende o apaga el Modo calle: encendido, Alma espera «Alma» con el teléfono bloqueado (el botón respira en durazno y lleva un punto) y se queda así al volver a abrir la app hasta que lo apagues. También con Siri.</p>
       <div class="fila" id="f-calle-musica" hidden><span class="et">Bajar la música cuando Alma hable</span><label class="interruptor"><input type="checkbox" id="i-calle-musica" aria-label="Bajar la música cuando Alma hable en el Modo calle"><span></span></label></div>
       <p class="nota-g" id="n-calle-musica" hidden>Mientras Alma te oye, te contesta o habla contigo, la música de tus otras apps baja (no se pausa) y vuelve al terminar. Con el teléfono bloqueado puede quedarse baja hasta que abras Alma. Con «Alma con el anillo» encendido, la música se pausa: el anillo necesita el audio.</p>
+      <div class="fila"><span class="et">Alma a pantalla completa al caminar</span><label class="interruptor"><input type="checkbox" id="i-exp-sola" aria-label="Alma a pantalla completa, sola, al caminar o ir en bici con el Modo calle"><span></span></label></div>
+      <p class="nota-g">Con el Modo calle encendido y Alma a la vista, se abre sola cuando vas a pie o en bici, y nunca en carro. Si la cierras, no vuelve en ese recorrido.</p>
       <div class="fila boton" id="b-calle-probar" role="button" tabindex="0">Probar el Modo calle</div>
       <p class="nota-g">Mira si el micrófono te oye y con qué fuerza el detector oye «Alma», y ajústalo. También tocando la línea junto al botón del caminante.</p>
     </div>
@@ -2585,14 +2593,14 @@ window.AlmaLatido = (function () {
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-20a"></script>
-<script src="../js/alma-client.js?v=2026-12-24-ultima"></script>
+<script src="../js/alma-client.js?v=2026-12-28-chats"></script>
 <script src="../js/alma-voz.js?v=2026-12-23-sonidos"></script>
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-24-banner"></script>
-<script src="../js/sa-nav.js?v=2026-12-27-colgar"></script>
+<script src="../js/sa-nav.js?v=2026-12-28-expandida"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
-<script src="../js/sa-destino.js?v=2026-12-25-record"></script>
+<script src="../js/sa-destino.js?v=2026-12-28-chats"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
 <script src="../js/alma-alice.js?v=2026-12-22-notas"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
@@ -2603,7 +2611,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-22-notas"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
-<script src="../js/alma-tablero.js?v=2026-12-26-tv"></script>
+<script src="../js/alma-tablero.js?v=2026-12-28-aprender-chats"></script>
 <script src="../js/alma-notas.js?v=2026-12-22-notas2"></script>
 <script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
 <script src="../js/notas-reunion.js?v=2026-12-27-notas"></script>
@@ -2618,10 +2626,12 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-pantalla.js?v=2026-12-22-pantalla4"></script>
 <script src="../js/alma-piensa.js?v=2026-12-22-pantalla4"></script>
 <script src="../js/alma-chatvoz.js?v=2026-12-22-pantalla4"></script>
+<script src="../js/sa-chats.js?v=2026-12-28-chats2"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-transporte.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-widgets.js?v=2026-12-22-widgets"></script>
-<script src="../js/alma-guia.js?v=2026-12-22-widgets"></script>
+<script src="../js/alma-expandida.js?v=2026-12-28-expandida"></script>
+<script src="../js/alma-guia.js?v=2026-12-28-expandida"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-28-fecha"></script>
 <script src="../js/alma-isla.js?v=2026-12-28-fecha"></script>
@@ -4093,6 +4103,7 @@ window.SAPulso = {
     estabFila();   // el perfil puede llegar después que el estado de la app
     /* Reportes (7-dic-2026): lleva a Centro de mando › Reportes (Gasto de Alma, Cupos, llamadas…); solo el principal, el Hub lo vuelve a comprobar. */
     $("p-reportes-f").hidden = $("p-health-f").hidden;
+    $("p-conectar-f").hidden = $("p-health-f").hidden;   // Conectar (alma/conectar.html, conectar.js): solo el principal
     $("p-misdatos-f").hidden = $("p-health-f").hidden;   // la Ficha de mis datos (alma/mis-datos.html, fichamia.js): solo el principal
     $("p-aprendio-f").hidden = $("p-health-f").hidden;   // las recetas de Alma (alma/aprendio.html): solo el principal
     $("p-consejo-f").hidden = $("p-health-f").hidden;   // el Debate del Consejo (alma/consejo.html): solo el principal
@@ -4623,6 +4634,7 @@ window.SAPulso = {
     CALLE.aviso = e.error || (CALLE.activa || CALLE.encendiendo ? "" : CALLE.aviso);
     CALLE.error = e.error || (CALLE.diag && CALLE.diag.error) || "";
     callePintar(CALLE.fase, e);
+    if (window.AlmaExpandida) AlmaExpandida.calle(CALLE.activa);
     if (CALLE.activa && !antes && CONF.activa) nativa({ accion: "conferencia", que: "estado" });   // la app apagó la conferencia
     cpPintar();
   } };
@@ -4638,6 +4650,11 @@ window.SAPulso = {
     if (on) setTimeout(function () { nativa({ accion: "conferencia", que: "estado" }); }, 400);
   }
   /* «Bajar la música cuando Alma hable»: encendido de fábrica en el Modo calle, apagado en conferencia (lo guarda la app). */
+  /* Alma expandida (js/alma-expandida.js). Decisión 227 (docs/decisiones/227-alma-expandida.md) */
+  if (window.AlmaExpandida) {
+    $("i-exp-sola").checked = AlmaExpandida.ajuste("sola"); $("i-exp-sola").onchange = function () { AlmaExpandida.ajuste("sola", this.checked); };
+    $("s-exp-brillo").value = AlmaExpandida.ajuste("brillo"); $("s-exp-brillo").onchange = function () { AlmaExpandida.ajuste("brillo", this.value); };
+  }
   $("i-calle-musica").onchange = function () { nativa({ accion: "calle", que: "musica", on: this.checked }); };
   $("i-conf-musica").onchange = function () { nativa({ accion: "conferencia", que: "musica", on: this.checked }); };
   /* Gestos en la pantalla (js/sa-gestos.js): en la computadora, el interruptor (apagado de fábrica); en la app manda el estabilizador. */
@@ -5634,6 +5651,7 @@ window.SAPulso = {
      encender, qué confirmar al apagar]. Se guarda por la misma puerta (llaveGuardar) y solo lo ve el administrador principal. */
   var LL_INT = {
     BUSCADOR_PARALELO: ["buscar", "Buscador en paralelo", "Alma abre hasta 15 páginas a la vez para comparar precios u opciones.", "Cada búsqueda paga IA, con un tope al día."],
+    CONECTAR: ["buscar", "Conectar en el chat", "Si le cuentas a Alma que conociste a alguien, te abre la pantalla Conectar."],
     HOJITA_SIN_INTERNET: ["hoy", "Lo de hoy sin internet", "Tu iPhone guarda cifrado lo de hoy y Alma contesta aunque no haya señal."],
     HOJITA_RESUMEN: ["hoy", "Resumen de las conversaciones", "Guarda también una frase corta por conversación."],
     HOJITA_ACCESOS: ["hoy", "Wifi y códigos en el teléfono", "Los permanentes y los del equipo de limpieza. Se abren con Face ID.", "El wifi y los códigos de las casas quedan guardados en tu iPhone y tu iPad."],
@@ -6765,6 +6783,7 @@ window.SAPulso = {
       if (chatVoz(e.tarjeta)) return;   // el chat de voz: la tarjeta va como burbujas ricas (js/alma-chatvoz.js)
       if (!e.tarjeta || (e.vista || "nada") === "nada") { if (!TV.local) soltar(); return; }
       seguir(); TV.local = false; TV.t = e.tarjeta; TV.vista = e.vista; pintar();
+      if (window.AlmaExpandida) AlmaExpandida.tarjeta(e.tarjeta);   // expandida: su título, en el Cuadrito (Decisión 227)
     },
     /* La página de la llamada pregunta si debe esperar antes de cerrarse */
     sostiene: function () { return enPantalla(); },

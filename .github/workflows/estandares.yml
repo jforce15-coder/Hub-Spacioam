@@ -947,6 +947,9 @@ jobs:
         run: node .github/limpieza-sin-codigo.js apps-script
       - name: Ajustes de Epi por el robot, la hora de un solo trabajo y el código permanente sin mostrarlo ni pisar los demás (dobles)
         run: node .github/epi-ajustes.js
+      - name: Mapa del día, las rutas y lo que no cuadra salen de Epi, y pasar un trabajo solo con papel de administrador y sin pisar a otro (dobles)
+        # 28-dic-2026: lo primero que se ve en Spacio AM (Decisión 235 (docs/decisiones/235-mapa-del-dia.md)). El repo es público: solo calles, nunca dónde queda una propiedad.
+        run: node .github/mapa-del-dia.js
       - name: Pedidos en órbita, rápido cerca y largo lejos, check que se va, sin porcentajes ni datos sensibles y sin movimiento si se pide (dobles)
         # 13-nov: Juan quiere ver en el inicio lo que Alma sigue trabajando en segundo plano (#509 T3, prototipo «C · Órbita»).
         run: node .github/orbita.js apps-script

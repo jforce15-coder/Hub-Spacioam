@@ -10,7 +10,8 @@
 var HUB_AJUSTES_PAPEL_ = {
   setControl: 'principal', setEscalamiento: 'principal', dsDecidir: 'principal',
   setPrompt: 'admin', setConocimiento: 'admin', setPropiedadDato: 'admin', automejora: 'admin', purgarAutomejora: 'admin',
-  mejoraEditar: 'admin', mejoraEliminar: 'admin', mejoraVerificar: 'admin'
+  mejoraEditar: 'admin', mejoraEliminar: 'admin', mejoraVerificar: 'admin',
+  mapaPasar: 'admin'   // pasar un trabajo de Epi a otra persona (mapadeldia.js): no es un ajuste, pero cambia la ruta de alguien
 };
 /* El mismo cálculo de SA.rolDePerfil (js/sa-session.js): 'admin' (principal), 'admin2' (secundario) o ''. */
 function hubPapelPerfil_(ses) {

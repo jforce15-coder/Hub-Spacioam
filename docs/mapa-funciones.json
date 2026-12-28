@@ -538,6 +538,16 @@
       "revisiones": [".github/operaciones-hoy.js", ".github/tablero-datos.js"]
     },
     {
+      "id": "mapa-del-dia",
+      "funcion": "Hub · Mapa del día",
+      "app": "Hub",
+      "para_juan": "Al abrir Spacio AM veo en el mapa las rutas del día y lo que no cuadra, y paso una limpieza a otra persona sin salir.",
+      "como_verificar": ["Entra a hub.spacioam.com: lo primero es el mapa con las rutas de hoy.", "Toca dos edificios: las cifras cambian a esos dos.", "Toca «Resolver» y una persona: antes de guardar dice a quién le escribe Epi.", "Desliza la hoja de lado: queda Lo de hoy, igual que siempre."],
+      "bot": null,
+      "sin_bot": "Necesita una sesión firmada de verdad: los bots solo llegan a la pantalla de entrar.",
+      "revisiones": [".github/mapa-del-dia.js", ".github/epi-ajustes.js"]
+    },
+    {
       "id": "modo-calle",
       "funcion": "Modo calle",
       "app": "App de iPhone",

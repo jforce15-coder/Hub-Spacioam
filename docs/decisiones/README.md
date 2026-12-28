@@ -259,3 +259,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 226 | [Chats: lo que espera por Juan, y cada tema en su chat](226-chats-lo-que-espera-a-juan.md) (completa la 089, la 150 y la 199) | vigente |
 | 227 | [Alma expandida y lanzada: la roca llena la pantalla con dos dedos, y con uno abre la voz o el texto](227-alma-expandida.md) | vigente |
 | 228 | [Reporte vivo: el gráfico es el control, una sola pieza para todos los reportes](228-reporte-vivo.md) (cambia una línea de la 100) | vigente |
+| 228 | [Reporte vivo: el gráfico es el control, una sola pieza para todos los reportes](228-reporte-vivo.md) (cambia una línea de la 100) | vigente |
+| 235 | [Spacio AM abre en el Mapa del día, y «Lo de hoy» queda a un deslizar](235-mapa-del-dia.md) | vigente |

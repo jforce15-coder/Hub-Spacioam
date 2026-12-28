@@ -21,6 +21,8 @@ separaron: burbujas de otro ancho, otra cabeza, otra distancia, y un hilo que co
   va a la misma llamada y no cuelga. Mantener el micrófono graba una **Nota de voz**, que también está en la caja.
 - **La puerta es una:** `AlmaChat.abrir({ modo, tema, desde })` (js/alma-chat.js). Un tema de la lista de **Chats** (Decisión 226)
   se abre en esta misma pantalla, con su propio hilo y su propio borrador (js/alma-chat-tema.js).
+- **En un tema, cada respuesta va a la tarjeta que se tocó** y solo cuando el tema ya cargó; al contestar, las anteriores se apagan. Si lo que se
+  decide cambia, se dibuja todo de nuevo antes de contestar (lo prueba .github/chat-unico-tema.js). El borrador dura 14 días.
 - **La Caja para mandar** (`AlmaChat.caja({ pide, pregunta, listo })`) sube desde abajo con texto, foto, video o documento; con
   `pide`, solo eso y la pregunta. Se ve antes de mandar, se quita, y si no sube lo dice. El archivo va por el camino de
   siempre (sa-nav `adjCargar`: privado, hasta 8 MB, uno a la vez).

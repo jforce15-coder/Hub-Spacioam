@@ -5,6 +5,7 @@
    · Claude (la sesión de desarrollo de Juan, con su cuenta de GitHub) abre un issue en jforce15-coder/Hub-Spacioam con
      la etiqueta «para-alma» y en el cuerpo un bloque JSON:
        { "instruccion": "lo que Juan diría, en español simple", "responder_a": "whatsapp" | "chat", "hasta": "ISO opcional" }
+     o el nombre de un encargo preparado, sin su detalle (encargos.js): { "encargo": "nombre", "hasta": "ISO opcional" }
    · Cada 2 min (procesarCola, paraAlmaRevisar_) el Hub lee los issues abiertos con esa etiqueta. Solo ejecuta los que abrió
      el dueño del repo y que nadie más editó (el repo es público: cualquiera puede abrir un issue). Si no, lo dice en el
      issue y lo cierra sin hacer nada.
@@ -193,7 +194,10 @@ function paraAlmaLeer_(cuerpo, creado) {
   try { j = JSON.parse(txt); } catch (e) { return { ok: false, error: 'el cuerpo no trae un JSON válido (' + String(e.message || e).slice(0, 120) + ')' }; }
   if (!j || typeof j !== 'object' || Array.isArray(j)) return { ok: false, error: 'el JSON tiene que ser un objeto con «instruccion»' };
   var ins = typeof j.instruccion === 'string' ? j.instruccion.trim() : '';
-  if (!ins) return { ok: false, error: 'falta «instruccion» (texto)' };
+  /* Un encargo preparado (encargos.js): aquí solo viaja su nombre; el detalle está en la carpeta privada. */
+  var enc = typeof j.encargo === 'string' ? j.encargo.trim() : '';
+  if (enc && (ins || !ENCARGO_NOMBRE_RE_.test(enc))) return { ok: false, error: '«encargo» es solo el nombre del archivo (minúsculas, números y guiones) y va sin «instruccion»' };
+  if (!ins && !enc) return { ok: false, error: 'falta «instruccion» (texto)' };
   if (ins.length > 4000) return { ok: false, error: '«instruccion» pasa de 4000 caracteres' };
   var resp = j.responder_a == null || j.responder_a === '' ? 'chat' : String(j.responder_a).trim().toLowerCase();
   if (resp !== 'chat' && resp !== 'whatsapp') return { ok: false, error: '«responder_a» tiene que ser «whatsapp» o «chat»' };
@@ -204,7 +208,7 @@ function paraAlmaLeer_(cuerpo, creado) {
     hasta = new Date(h).getTime();
     if (!hasta) return { ok: false, error: '«hasta» no es una fecha ISO (p. ej. 2026-11-12T08:55:00-06:00)' };
   } else hasta = new Date(creado).getTime() + PARA_ALMA_VIGENCIA_;
-  return { ok: true, instruccion: ins, responder_a: resp, hasta: hasta, conHasta: j.hasta != null && j.hasta !== '' };
+  return { ok: true, instruccion: ins, encargo: enc, responder_a: resp, hasta: hasta, conHasta: j.hasta != null && j.hasta !== '' };
 }
 
 /* ¿Lo abrió el dueño y nadie más lo editó? GitHub da el historial de ediciones solo por GraphQL.
@@ -252,6 +256,7 @@ function paraAlmaFecha_(ms) { return Utilities.formatDate(new Date(ms), CFG.TZ, 
 
 /* Hace la instrucción con Alma, como el administrador principal. Devuelve { ok, texto (para el issue), resumen, error }. */
 function paraAlmaEjecutar_(adm, inst) {
+  if (inst.encargo) return paraAlmaEncargo_(adm, inst.encargo);
   if (!opAgenteActivo_()) return { ok: false, error: 'Alma tiene el agente apagado (OP_AGENTE = 0): no tengo herramientas' };
   var pedido = PARA_ALMA_NOTA_ + inst.instruccion;
   /* Como la entrega de escalar.js: el pedido no se guarda como si Juan lo hubiera escrito. Sin escalar ni Desarrollo. */
@@ -279,6 +284,16 @@ function paraAlmaEjecutar_(adm, inst) {
   var nombres = paraAlmaNombresDe_(hechas);
   texto = paraAlmaPublico_(texto, nombres);
   return { ok: !fallidas.length, texto: texto, resp: resp || 'Listo.', error: fallidas.map(function (h) { return (h.resumen || h.tipo) + ': ' + h.error; }).join('; '), hechas: hechas };   // el error, solo para el WhatsApp a Juan
+}
+
+/* Un encargo preparado: sin IA, queda en Mensajes programados. En el issue solo la hora y el id; el detalle, en el chat de Juan.
+   Decisión 225 (docs/decisiones/225-encargo-preparado-y-laminas.md) */
+function paraAlmaEncargo_(adm, nombre) {
+  var r = encargoProgramar_(adm, nombre);
+  if (!r.ok) return { ok: false, error: r.error, texto: 'No quedó programado: ' + paraAlmaPublico_(r.error) + '. No le escribí a nadie. Para corregirlo, abre otro issue.' };
+  var resp = 'Le escribo a ' + r.para + ' el ' + r.cuando + '. Converso hasta tener lo que necesitas y te traigo el resumen' + (r.laminas ? '; llevo ' + r.laminas + ' láminas para enseñarle' : '') + '.';
+  try { opGuardar_(adm, 'alma', PARA_ALMA_CANAL_, resp, [{ tipo: 'programado', nombre: r.para, cuando: r.cuando, id: r.id, resumen: 'Programado · ' + r.para + ' · ' + r.cuando }]); } catch (e) { console.error('paraAlma chat: ' + e); }
+  return { ok: true, resp: resp, texto: 'Listo: el encargo quedó programado para el ' + r.cuando + ', con ' + r.laminas + ' láminas (id ' + r.id + '). El detalle está en el chat de Juan.' };
 }
 
 /* La pasada (procesarCola, cada 2 min). inicio: cuándo empezó la pasada, para el tope de tiempo. Una instrucción por pasada. */

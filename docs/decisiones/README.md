@@ -265,5 +265,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 235 | [Spacio AM abre en el Mapa del día, y «Lo de hoy» queda a un deslizar](235-mapa-del-dia.md) | vigente |
 | 236 | [Wearables: pruébate unas gafas en vivo, con la cámara y sin que nada salga del aparato](236-wearables.md) | vigente |
 | 238 | [La Habitación de Alma: profundidad, sombra y un sol que se baja, sobre el mismo cielo](238-habitacion.md) | vigente |
+| 239 | [Páginas que te guían: una pregunta a la vez, y nadie empieza dos veces](239-paginas-que-te-guian.md) | vigente |
 | 240 | [La secretaria de la voz se reintenta una vez, solo antes de escribir nada y sin frase nueva](240-reintento-de-la-secretaria.md) | vigente |
 | 241 | [Un prototipo para elegir llega siempre a Alma › Pruebas, también desde una sesión sin la llave del robot](241-prototipos-siempre-en-pruebas.md) | vigente |

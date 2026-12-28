@@ -764,6 +764,10 @@ jobs:
         # 25-nov: lo mismo vivía en hasta 4 lugares y Alma avisaba al empezar; Juan pidió una lista viva que Alma recorra (#1036).
         run: node .github/lista.js apps-script
 
+      - name: Chats, lo que espera a Juan con su porqué, el historial de un solo tema y nada de otra persona (dobles)
+        # 28-dic: lo pendiente vivía en ocho pantallas y un aviso abría sin su historia; la lista y el tema salen de una sola acción (Decisión 226).
+        run: node .github/chats.js
+
       - name: Operaciones de día solo propone lo de hoy, lo de mañana al cierre, y nunca un mensaje al equipo por tareas vencidas (dobles)
         # 17-nov: Juan pidió descartar los mensajes a Gabriel por tareas ya hechas y no ver de día las limpiezas de mañana (#643, #644).
         run: node .github/operaciones-hoy.js apps-script

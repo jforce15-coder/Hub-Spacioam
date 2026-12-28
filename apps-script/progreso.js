@@ -16,7 +16,8 @@
      llegó a «En tu app» se queda hasta que Juan lo toca (progreso_visto) o PROGRESO_QUEDA_MS_ (1 h) y se quita solo. Lo
      decide progresoFijadosVivos_ y cada fijado lleva su quitar_en: la isla del Hub y la Actividad en vivo de la app solo
      comparan la hora (nadie más calcula la hora).
-   · Sin porcentajes ni «barra de progreso» (glosario, «Pedido en órbita»): la línea dice la etapa y el que trabaja. */
+   · Sin porcentajes: la línea dice la etapa y el que trabaja. La barra de cada tema (Juan, 28-dic-2026: «Quiero ver barra de
+     progreso de cada tema») vive en Alma en vivo › Desarrollo y son pasos cumplidos de esta misma línea (Decisión 228). */
 
 /* Las 12 etapas. n: su lugar en la línea de 7 (los desvíos y las esperas van en el lugar donde se quedó el pedido). */
 var PROGRESO_ETAPAS_ = [

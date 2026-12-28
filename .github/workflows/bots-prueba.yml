@@ -227,6 +227,11 @@ jobs:
         if: always()
         run: node .github/chat-unico-navegador.js
 
+      - name: Alma expandida en el navegador, iPhone (también acostado y con reducir movimiento), iPad y 320 px (dos dedos, rebote, Volver y el Cuadrito)
+        # 28-dic-2026 (Decisión 227). Si falla, el arreglo va en js/alma-expandida.js o en dosDedos de js/sa-nav.js.
+        if: always()
+        run: node .github/alma-expandida-navegador.js
+
       - name: El resumen de pasos con el teclado abierto, 390 × 844, en la app y en Safari (el campo y Enviar a la vista, sin la roca encima)
         # Decisión 147. Si falla, el arreglo va en js/sa-pasos.js (aLaVista, conTeclado) o en js/alma-piensa.js.
         if: always()

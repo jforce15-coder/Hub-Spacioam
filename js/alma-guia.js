@@ -171,7 +171,7 @@
   }
 
   /* ── Lo que llama la página y la app ── */
-  function setContexto(e) { if (e && typeof e === 'object') { V.c = e; pintar(); } }
+  function setContexto(e) { if (e && typeof e === 'object') { V.c = e; pintar(); if (w.AlmaExpandida) AlmaExpandida.contexto(e); } }   // a pie o en bici con el Modo calle: js/alma-expandida.js (Decisión 227 (docs/decisiones/227-alma-expandida.md))
   function llamada(on) { if (on === null || on === undefined) return; V.llamada = !!on; pintar(); }
   /* Solo si la app avisó «contexto» en su estado (html[data-contexto]); una vez por vuelta a la vista (la app avisa sola
      cada cambio después). */

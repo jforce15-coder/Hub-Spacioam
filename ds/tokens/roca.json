@@ -421,5 +421,15 @@
       "pasos": 24,
       "neutro": {"w": 1, "h": 1, "tapa": 0, "ang": 0, "abajo": 0, "feliz": 0, "dx": 0, "dy": 0}
     }
+  },
+  "expandida": {
+    "_": "Alma expandida (Decisión 227): la roca crece hasta llenar la pantalla y quedan solo sus ojos. El zoom de dos dedos: umbral (cuánto se abren, con cojin_px para que dé igual empezar juntos o separados), vuelve (cuánto hay que arrepentirse), goma (rubber de sa-nav), paseo_px (cuánto sigue a la mano), cierra (juntar hasta esta parte la regresa), proyecta_s y minimo (un tirón corto cuenta por su velocidad). Resortes [respuesta s, amortiguación]: sigue, abre, cierra_r (el de minimizar), rebota. lleno: cuánto pasa la piedra de las esquinas. ojos: diámetro (parte del ancho, del alto y tope en px) y altura en la pantalla, sola y con el Cuadrito, en pantallas bajas aparte. cuadrito: cuánto dura. brillo: el borde de adentro, con el degradado del halo de la roca (luz en calma, cuánto suma la voz y el ancho en px). Lo usan js/alma-expandida.js y, en la app, AlmaExpandidaReglas.swift.",
+    "umbral": 0.5, "vuelve": 0.12, "cojin_px": 80, "goma": 0.55, "paseo_px": 64, "cierra": 0.72, "proyecta_s": 0.12, "quieto_dedo_s": 0.09, "minimo": 0.22, "lleno": 1.08,
+    "sigue": [0.09, 1], "abre": [0.62, 0.82], "cierra_r": [0.62, 0.82], "rebota": [0.46, 0.52], "quieto_ms": 200,
+    "ojos": { "ancho": 0.19, "alto": 0.17, "max": 132, "y": 0.45, "y_con": 0.3, "y_bajo": 0.42, "y_con_bajo": 0.22, "bajo_px": 500 },
+    "cuadrito": { "asoma_ms": 420, "mira_ms": 950, "min_ms": 4500, "palabra_ms": 420, "max_ms": 9000 },
+    "lanzar": { "_": "Lanzar a Alma: hacia arriba voz, hacia abajo texto. recorrido: la parte del alto de la pantalla que cuenta como 1 (entre min_px y max_px, y sin pasar del sitio que hay hasta el borde por sitio); se toma con toma_px de recorrido y eje veces más de arriba abajo que de lado; sigue al dedo 1 a 1 hasta libre_px y luego pesa (goma_px). La raya, el arrepentirse y el tirón son los del zoom (umbral, vuelve, minimo, proyecta_s).",
+      "recorrido": 0.24, "min_px": 140, "max_px": 240, "sitio": 1.4, "piso_px": 72, "toma_px": 18, "eje": 1.2, "libre_px": 60, "goma_px": 90, "otra_vez_ms": 2500 },
+    "brillo": { "suave": { "luz": 0.68, "voz": 0.45, "ancho": 46 }, "viva": { "luz": 1, "voz": 0.9, "ancho": 96 } }
   }
 }

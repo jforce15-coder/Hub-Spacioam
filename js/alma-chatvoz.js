@@ -217,6 +217,8 @@
       "#sa-nav-root .san-chat.cvt>.cv-nuevo{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl) + 96px);z-index:6;transform:translate(-50%,10px);opacity:0;visibility:hidden;border:0;border-radius:18px;padding:8px 14px;cursor:pointer;font:600 12px Montserrat,system-ui,sans-serif;color:#FFFDFB;background:rgba(40,42,42,.86);" +
         "transition:opacity .3s ease,transform .4s cubic-bezier(.3,1.2,.5,1),visibility 0s linear .3s}",
       "#sa-nav-root .san-chat.cvt>.cv-nuevo.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .3s ease,transform .4s cubic-bezier(.3,1.2,.5,1),visibility 0s}",
+      /* escribiendo dentro de una tarjeta del hilo, «Lo nuevo» se aparta: tapaba el campo y su botón */
+      "#sa-nav-root .san-chat.cvt:has(.san-msgs :is(input,textarea,select):focus)>.cv-nuevo.on{opacity:0;visibility:hidden}",
       "@media (min-width:700px){" + H + "{padding-left:max(20px,calc((100% - 600px)/2));padding-right:max(20px,calc((100% - 600px)/2))}.cv-arriba{padding:16px 22px 4px}#sa-nav-root .san-chat.cvt>form.san-pie{gap:14px;padding:0 16px 16px 20px}}",
       /* mientras el chat de voz manda, lo de la llamada de siempre (estado, subtítulos, botones) no se ve */
       "html.cv-on #sa-nav-root .san-ov .san-ov-ui,html.cv-on #sa-nav-root .san-mcap{opacity:0!important;pointer-events:none!important}",
@@ -439,6 +441,8 @@
     var t = Math.max(0, Math.round(w.innerHeight - vv.height - (vv.offsetTop || 0)));
     if (Math.abs(t - S.tecl) < 4) return;
     S.tecl = t; S.c.style.setProperty("--cv-tecl", t + "px"); medirYa(); if (S.voz) roca(true);
+    /* escribiendo la acomoda sa-nav (onResize): si Safari solo corrió la página, no se enteraba y la roca tapaba «Enviar» */
+    else requestAnimationFrame(function () { try { w.dispatchEvent(new Event("resize")); } catch (e) {} });
   }
 
   /* ── La roca: abajo a la derecha mientras el chat de voz se ve; al colgar vuelve a su lugar con su viaje ── */

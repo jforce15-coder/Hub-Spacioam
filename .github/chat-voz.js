@@ -10,9 +10,11 @@
    4. alma/inicio.html lo carga después de Escucha lo que pienso y del bento, le pasa los avisos de la llamada
       (AlmaChatVoz.envolver en vozNativa().start) y, mientras manda, la tarjeta del tema va a sus burbujas ricas y no al
       tablero ni al bento vivo.
-   5. El chat escrito es su réplica (Decisión 135): las piezas (fondo, cabeza, hilo, burbuja, píldora) existen una sola
-      vez y las usan la llamada y el chat; la burbuja de la llamada y la del hilo de SAChat son la misma regla; colgar lleva
-      al chat escrito (SANav.chatAccion «colgar» → colgarAlChat → almaChat(true)) y el hilo no se borra al llamar ni al colgar.
+   5. Voz y texto son UNA pantalla (Decisión 230; antes, dos con las mismas piezas, Decisión 135): no hay otra capa, ni otro
+      hilo, ni otra burbuja, ni otro cuadro; lo que cambia es el modo de la cabeza y de la píldora. Colgar la deja en texto
+      (SANav.chatAccion «colgar» → colgarAlChat → almaChat(true)) y el hilo no se borra al llamar ni al colgar.
+      Que se vean iguales (los estilos ya calculados) lo mide .github/chat-unico-navegador.js.
+   Decisión 230 (docs/decisiones/230-un-solo-chat.md)
    node .github/chat-voz.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -35,9 +37,6 @@ ok(t && t.titulo === 'Lucía F.' && t.corto === 'Reserva · Lucía F.' && t.sub.
 ok(G.pildora('Conectando…', t) === 'Conectando…' && G.pildora('En pausa', t) === 'En pausa' && G.pildora('Alma habla', t) === 'Reserva · Lucía F.' && G.pildora('Te escucho', null) === 'Te escucho' && G.pildora('', null) === 'En llamada',
   '1 · la píldora chica: conectando y en pausa mandan; si no, el tema; sin tema, lo que pasa');
 ok(G.late('Alma habla') && G.late('Claudio habla') && G.late('Conectando…') && !G.late('Te escucho'), '1 · el pulso late cuando Alma o Claudio hablan o se conecta');
-const ahora = 1e12, es = [{ texto: 'Pídele a Rosa que empiece a las ocho.', ts: ahora - 3000 }];
-ok(G.eco(es, 'pídele a Rosa que empiece a las ocho', ahora) === 0 && G.eco(es, 'otra cosa', ahora) === -1 && G.eco([{ texto: 'hola', ts: ahora - 30000 }], 'hola', ahora) === -1,
-  '1 · lo que escribiste y vuelve como «lo que dijiste» no se pinta dos veces (20 s); otra cosa sí');
 ok(G.alto(700) === 636 && G.alto(100) === 200, '1 · el último turno llena el hilo (menos un respiro): lo viejo sube y se esconde');
 ok(G.duracion('') === 1400 && G.duracion('x'.repeat(50)) === 3100 && G.duracion('x'.repeat(900)) === 12000, '1 · Alma se escribe al ritmo de su voz (62 ms por letra, de 1,4 a 12 s)');
 const g = G.roca(390, 844, 74, 34, 12), gt = G.roca(390, 844, 74, 34 + 300, 12);
@@ -49,13 +48,22 @@ ok(G.aLaVista('san-ov on escena', true) && !G.aLaVista('san-ov on escena', false
 ok(G.colgo('san-ov on escena quieta', 4000) && G.colgo('san-ov escena', 4000) && !G.colgo('san-ov on escena quieta', 600) && !G.colgo('san-ov on escena', 4000) && !G.colgo('san-ov on escena min', 4000),
   '1 · si la página cuelga (la roca quieta en su escena), el chat de voz termina; no en el arranque ni minimizada');
 
-/* 2 · el freno por pedido */
+ok(G.dice({}, 'Alma habla', false) === 'Alma habla' && G.dice({ estado: 'Alma habla · en silencio' }, 'Alma habla') === 'Alma habla · en silencio' && G.dice({ silencio: true }, 'Te escucho') === 'En llamada · en silencio' &&
+  G.dice({}, 'Te escucho', true) === 'Micrófono en silencio' && G.dice({ estado: 'Conectando…' }, '') === 'Conectando…', '1 · lo que pasa en la llamada se dice igual si empezó en el inicio o desde el chat');
+ok(G.pildora('Alma habla · en silencio', t) === 'Alma habla · en silencio' && G.pildora('Micrófono en silencio', t) === 'Micrófono en silencio', '1 · con tema, el silencio se sigue diciendo');
+ok(G.hablando(true, {}) && G.hablando(false, { llamada: true }) && !G.hablando(false, {}) && !G.hablando(false, null), '1 · en voz: la llamada que se vio empezar o la que dice sa-nav dentro del chat');
+
+/* 2 · el freno por pedido: los tramos se miden sobre los mensajes de SAChat, sin tocarlos */
 const css = A.estilos();
 const regla = (sel) => { const m = css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}')); return m ? m[1] : ''; };
-ok(/scroll-snap-type:y mandatory/.test(regla('.cv-hilo')), '2 · el hilo frena por pedido: scroll-snap-type y mandatory');
-ok(/scroll-snap-align:start/.test(regla('.cv-turno')) && /scroll-snap-stop:always/.test(regla('.cv-turno')), '2 · cada turno (cada pedido) se detiene: scroll-snap-align start y scroll-snap-stop always');
-ok(/@media \(prefers-reduced-motion:reduce\)\{[^\n]*\.cv-hilo\{scroll-snap-type:none\}/.test(css), '2 · con «reducir movimiento», sin freno ni animaciones');
-ok(/min-height:var\(--cv-alto/.test(regla('.cv-turno.ultimo')), '2 · el último turno ocupa la pantalla del hilo');
+const HILO = '#sa-nav-root .san-chat.cvt .san-msgs';
+ok(/scroll-snap-type:y mandatory/.test(regla(HILO)), '2 · el hilo frena por pedido: scroll-snap-type y mandatory');
+ok(/scroll-snap-align:start/.test(regla('.cv-freno')) && /scroll-snap-stop:always/.test(regla('.cv-freno')), '2 · cada tramo (cada pedido) se detiene: scroll-snap-align start y scroll-snap-stop always');
+ok(css.split('\n').some((l) => l.indexOf('@media (prefers-reduced-motion:reduce){') === 0 && l.indexOf(HILO + '{scroll-snap-type:none}') > 0), '2 · con «reducir movimiento», sin freno ni animaciones');
+const tr = G.tramos([{ y: 40, a: 60 }, { yo: true, y: 110, a: 50 }, { y: 170, a: 80 }, { yo: true, y: 260, a: 50 }, { yo: true, y: 320, a: 50 }, { y: 380, a: 100 }], 700);
+ok(tr.tramos.map((x) => x.y).join() === '40,110,260' && tr.tramos[1].a === 150 && tr.hueco === G.alto(700) - (480 - 260) && tr.tramos[2].a === G.alto(700), '2 · un tramo por pedido (los tuyos seguidos son uno), lo de antes aparte, y el último llena la pantalla del hilo');
+ok(G.tramos([], 700).tramos.length === 0 && G.tramos([{ y: 40, a: 60 }], 700).hueco === 0 && G.tramos([{ yo: true, y: 40, a: 900 }], 700).hueco === 0, '2 · sin pedidos, o con uno más alto que la pantalla, no sobra espacio');
+ok(/::after\{[^}]*height:var\(--cv-hueco/.test(css), '2 · ese espacio lo pone el hilo (--cv-hueco)');
 
 /* 3 · una sola fuente para la piel, una sola roca */
 ok(['VELO_X', 'BURBUJA_X', 'LIVIANO_X', 'YO_X', 'CABEZA_X', 'PUNTO_X', 'TEXTO_X', 'CURSOR_X', 'NUBE_X'].every((k) => css.indexOf(k) >= 0), '3 · las burbujas, el velo y las nubes salen de AlmaPiensa.piel (js/alma-piensa.js)');
@@ -70,7 +78,7 @@ const iP = INICIO.indexOf('js/alma-piensa.js'), iB = INICIO.indexOf('js/alma-ben
 ok(iC > 0 && iC > iP && iC > iB, '4 · el inicio carga js/alma-chatvoz.js después de Escucha lo que pienso y del bento');
 ok(/start: function \(h(?:, op)?\) \{[\s\S]{0,400}if \(window\.AlmaChatVoz\) h = AlmaChatVoz\.envolver\(h\);[\s\S]{0,80}if \(!VN\.soporta\) return web\.start\(h(?:, op)?\);/.test(INICIO),
   '4 · los avisos de la llamada (la de la app y la de la página) llegan al chat de voz: AlmaChatVoz.envolver en vozNativa().start');
-ok(/AlmaChatVoz\.iniciar\(\{[\s\S]{0,120}texto: function \(t\) \{ return vozTexto\(/.test(INICIO), '4 · lo que escribes en la píldora entra a la misma llamada (vozTexto)');
+ok(/addMsg\(v, "u", v\); chatPensando\(true\);[\s\S]{0,200}AL\.ses\.sendText\(v\)/.test(leer('js/sa-nav.js')) && !/createElement\("form"\)|el\("form"/.test(CV), '4 · lo que escribes en voz entra a la misma llamada por el cuadro de siempre (chatEnviar → sendText); no hay otro formulario');
 ok(/if \(e\.tipo !== "tarjeta"\) return;[\s\S]{0,200}if \(chatVoz\(e\.tarjeta\)\) return;/.test(INICIO) && /function chatVoz\(t\) \{ return !!\(t && window\.AlmaChatVoz && AlmaChatVoz\.manda\(\) && AlmaChatVoz\.tarjeta\(t\)\); \}/.test(INICIO),
   '4 · mientras el chat de voz manda, la tarjeta del tema va a sus burbujas ricas y no al tablero');
 ok(/addEventListener\("sa-voz-tarjeta"[\s\S]{0,300}AlmaChatVoz\.manda\(\)\) return;/.test(INICIO), '4 · tampoco el bento vivo de la llamada de la página (sa-voz-tarjeta)');
@@ -79,23 +87,23 @@ ok(/AlmaBento\.piezas\(t, r\)/.test(CV) && /piezas: function \(t, r\) \{ return 
 /* 5 · el chat escrito es la réplica (Decisión 135) */
 const NAV = leer('js/sa-nav.js');
 const P = A.piezas || {};
-ok(['fondo', 'cabeza', 'hilo', 'burbuja', 'pildora', 'modo'].every((k) => typeof P[k] === 'function'), '5 · AlmaChatVoz.piezas da fondo, cabeza, hilo, burbuja, píldora y modo');
+ok(['fondo', 'cabeza', 'pildora', 'modo'].every((k) => typeof P[k] === 'function'), '5 · AlmaChatVoz.piezas da fondo, cabeza, píldora y modo');
 const una = (re) => (CV.match(re) || []).length === 1;
-ok(una(/function fondo\(/g) && una(/function cabeza\(/g) && una(/function hilo\(/g) && una(/function burbujaPieza\(/g) && una(/function pildora\(/g), '5 · cada pieza se define una sola vez');
+ok(una(/function fondo\(/g) && una(/function cabeza\(/g) && una(/function pildora\(/g) && una(/function vestir\(/g), '5 · cada pieza se define una sola vez');
+ok(!/cv-hilo\b(?!-tema)|cv-turno|"cv-in"|"cv-b[ "]|"cv"\)|function (hilo|burbuja|burbujaPieza|sembrar|construir)\(/.test(CV), '5 · no hay otra capa, otro hilo ni otra burbuja para la voz: el hilo es el de SAChat (.san-msgs)');
 ok(una(/enviarHTML\("cv-env"/g) && una(/class="cv-pb cv-mic"/g) && una(/class="cv-redondo cv-colgar"/g) && una(/class="cv-pt"/g), '5 · Enviar, el micrófono, colgar y la píldora de la cabeza están en un solo lugar (la píldora y la cabeza)');
-ok(/r\.appendChild\(fondo\(\)\); r\.appendChild\(cabeza\("llamada", "voz"\)\); r\.appendChild\(hilo\(\)\)/.test(CV) && /pildora\("llamada"\)/.test(CV), '5 · la llamada del inicio se arma con las piezas en modo llamada');
-ok(/cabeza\("texto", "chat"\)/.test(CV) && /pildora\("texto", campo\)/.test(CV) && /fondo\(\), c\.firstChild/.test(CV), '5 · el chat escrito se viste con las mismas piezas en modo texto (vestir)');
-ok(/"\.cv-b," \+ B\.alma \+ "\{" \+ p\.burbuja/.test(CV) && /"\.cv-b\.cv-yo," \+ B\.yo/.test(CV), '5 · la burbuja de la llamada y la del hilo de SAChat son una sola regla');
+ok((CV.match(/[= ]cabeza\("texto"\)/g) || []).length === 1 && (CV.match(/pildora\("texto", campo\)/g) || []).length === 1 && /fondo\(\), c\.firstChild/.test(CV), '5 · la pantalla se viste una sola vez (vestir); la voz no arma otra');
+ok(/ponModo\(S\.cab, k\.modo\); ponModo\(S\.pil, k\.modo\);/.test(CV) && !/data-modo='(llamada|texto)'[^"\n]*(san-msgs|sa-chat-burbuja|san-pie)/.test(css), '5 · de voz a texto solo cambia el modo de la cabeza y la píldora: ninguna regla del hilo, la burbuja o el pie depende del modo');
 const cab = G.cabezaChat;
 ok(!!cab && cab({ llamada: true, estado: 'Alma habla' }).modo === 'llamada' && cab({ llamada: true, estado: 'Alma habla' }).late && cab({}).modo === 'texto' && cab({ escribe: true }).texto === 'Alma · Escribiendo…', '5 · la cabeza del chat cambia de modo en la misma pantalla (texto ⇄ llamada)');
-ok(/chatAccion\("colgar"\)/.test(CV) && /colgar: function \(\) \{ if \(AL\.chat\) \{ if \(!AL\.sesTok\) return false; chatColgar\(\); return true; \} return colgarAlChat\(\); \}/.test(NAV) && /function colgarAlChat\(\) \{[\s\S]{0,300}chatColgar\(\);[\s\S]{0,80}almaChat\(true\);/.test(NAV),
+ok(/function colgar\(\) \{\s*if \(!accion\("colgar"\)\)/.test(CV) && /w\.SANav\.chatAccion\(n, ancla\)/.test(CV) && /colgar: function \(\) \{ if \(AL\.chat\) \{ if \(!AL\.sesTok\) return false; chatColgar\(\); return true; \} return colgarAlChat\(\); \}/.test(NAV) && /function colgarAlChat\(\) \{[\s\S]{0,300}chatColgar\(\);[\s\S]{0,80}almaChat\(true\);/.test(NAV),
   '5 · colgar (en la llamada del inicio o en el chat) lleva al chat escrito');
 const cuerpo = (n) => (NAV.match(new RegExp('function ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}')) || [''])[0];
 const caminos = ['almaOpen', 'almaMini', 'escActivar'].map(cuerpo);
 ok(caminos.every((c) => c && /empezarLlamada\(\)/.test(c)) && !/chatVaciar/.test(NAV), '5 · los tres caminos a la voz (almaOpen, almaMini, escActivar) usan empezarLlamada y nada vacía el hilo del chat (no existe chatVaciar)');
 ok(!/vaciar|innerHTML/.test(cuerpo('empezarLlamada')), '5 · empezarLlamada solo limpia los subtítulos, nunca el hilo');
-ok(/terminarEscribe\(\); construir\(\); vacio\(\); sembrar\(\);/.test(CV) && /SANav\.chatUltimos\(6\)/.test(CV) && /function chatUltimos\(n\)/.test(NAV), '5 · un solo hilo: la llamada empieza con los últimos turnos del chat (SANav.chatUltimos)');
-ok(/san-chat:not\(\.cvt\)>\.cv-fondo,[^"]*san-chat:not\(\.cvt\)>\.cv-arriba,[^"]*san-chat:not\(\.cvt\)>form>\.cv-pil\{display:none\}/.test(CV), '5 · sin .cvt (hojas encima o chat cerrado) las piezas no se ven ni animan las nubes');
+ok(!/chatUltimos/.test(CV) && /S\.base = msgs/.test(CV), '5 · un solo hilo: la llamada no copia los últimos turnos, sigue en el mismo');
+ok(/\.san-chat\.cvt:not\(\.cv-ve\) \.cv-nube\{animation:none\}/.test(css) && /visibility:hidden;pointer-events:none/.test(regla('#sa-nav-root .san-chat.cvt')), '5 · con la pantalla cerrada (sin .cv-ve) no se ve, no se toca y las nubes no gastan');
 ok(/function llamadaCierra\(\)/.test(NAV) && /function almaEnd\(remote\) \{\n    llamadaCierra\(\);/.test(NAV) && /llamadaCierra\(\); chatColgar\(\)/.test(NAV), '5 · almaEnd y colgarAlChat cierran la llamada con el mismo llamadaCierra');
 ok(/sa-chat-estado/.test(NAV) && /addEventListener\("sa-chat-estado"/.test(CV), '5 · el estado del chat (llamada, Escribiendo, silencio) llega a las piezas por «sa-chat-estado»');
 process.exit(fallo);

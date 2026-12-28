@@ -24,9 +24,14 @@ function rllSemana_(fin) {
 }
 
 /* ── 1 · Los números ── */
+/* Guardia 28-dic-2026 (pedido pc1798471758275, #2324): la conferencia se reconoce por el bloque que pone la app
+   (VozNativa.swift), que abre su línea con «MODO CONFERENCIA:». La regla REUNIONES de la ficha de Juan (vozficha.js) nombra
+   «MODO CONFERENCIA» en medio de una frase: con la palabra suelta, casi toda llamada de Juan contaba como conferencia en
+   Gasto, en el reporte y en las mediciones de ahorro (en una muestra de 12, solo 3 lo eran). */
+var RLL_CONFERENCIA_RX_ = /(^|\n)[ \t]*MODO CONFERENCIA:/;
 function rllModo_(c, dv) {
   var q = String((dv || {}).quien_llama || ''), src = String(c.conversation_initiation_source || '');
-  if (/MODO CONFERENCIA/.test(q)) return 'conferencia';
+  if (RLL_CONFERENCIA_RX_.test(q)) return 'conferencia';
   if (src === 'sip_trunk' || src === 'twilio') return 'llamada_whatsapp';
   if (/MODO ANILLO|APP DE ALMA/.test(q) || src === 'unknown' || src === 'swift_sdk') return 'llamada_app';
   return 'llamada_hub';

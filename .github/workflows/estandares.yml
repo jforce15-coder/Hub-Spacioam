@@ -659,6 +659,10 @@ jobs:
         # 7-dic-2026 (#1428): el reporte contaba la Música de espera como silencio y el disparador .after() sumaba hasta 1 min.
         run: node .github/reporte-llamadas.js apps-script
 
+      - name: De qué modo fue una llamada - la ficha de Juan no cuenta como conferencia, solo el bloque de la app
+        # 28-dic-2026 (pc1798471758275, #2324): con «MODO CONFERENCIA» suelto, casi toda llamada de Juan inflaba la línea de conferencia en Gasto.
+        run: node .github/modo-llamada.js apps-script
+
       - name: Mejora de navegación cuenta lo que frena a Los 4 (pasos lentos, aparato que deja de latir, toques tapados, permisos repetidos, reintentos) (dobles)
         # 13-dic-2026: Juan pidió que la navegación se analice como las llamadas, para que nunca se quede pausada.
         run: node .github/reporte-navegacion.js apps-script

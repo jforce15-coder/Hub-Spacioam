@@ -1,7 +1,7 @@
 /* LA BARRA DE ARRIBA EN LA APP: LA FECHA Y LOS 4, CADA UNO EN SU LUGAR · con navegador (Juan, 28-dic-2026: «Los 4… quedan
    superpuestos encima de la hora que tenemos ahí arriba en la barra» y «quitemos la hora de esta barra superior, para que no
-   repitamos… solo dejemos la fecha… y después dejemos esa barra a los 4 fantásticos»). Decisión 231
-   (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md).
+   repitamos… solo dejemos la fecha… y después dejemos esa barra a los 4 fantásticos»).
+   Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md)
    La cuenta, sin navegador y en cada PR, la revisa .github/los4-fila.js (bloque 5). Esta abre el inicio de verdad, como la
    app (window.webkit y la zona segura del aparato), y mide los rectángulos ya pintados: ni Los 4, ni su número, ni lo que se
    toca de ellos pisa la fecha, el clima o los botones, en ningún tamaño ni estado. Tarda, así que no frena el PR: la corren

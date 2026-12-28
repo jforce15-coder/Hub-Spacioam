@@ -270,6 +270,7 @@ if (fs.existsSync(SW)) {
   const combos = [];
   [false, true].forEach((linea) => [false, true].forEach((escucha) => [false, true].forEach((tapada) => combos.push([linea, escucha, tapada, REG.queSeVe({ linea, escucha, tapada })]))));
   ok(combos.every(([l, e, t, v]) => REG.VE.indexOf(v) >= 0 && (t ? v === 'nada' : l && !e ? v === 'texto' : v === 'los4')), '11 · queSeVe da UNA cosa: con el texto de un aviso el texto, sin aviso o con Alma escuchando (roca y pulso, sin texto) Los 4, tapada por una pantalla de la app nada (Decisión 142)');
+  // Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md)
   ok(REG.queSeVe({ barra: true }) === 'barra' && REG.queSeVe({ barra: true, linea: true }) === 'texto' && REG.queSeVe({ barra: true, tapada: true }) === 'nada' && /\.isla4\[data-ve=\\"barra\\"\] \.i4-u[^{]*\{ opacity: 0 !important/.test(ISLA) && /barra: !!S\.ap && REG\.barraDeIos\(S\.ap\) && S\.casa && enBarra\(\)/.test(ISLA),
     '11 · en el iPhone de pie, con el saludo o un aviso en la barra de arriba Los 4 ceden su lugar («barra»): nunca encima de ese texto (Decisión 231)');
   const av = REG.avisoDe({ quien: 'Cocina', texto: 'El pan está listo' }), oye = REG.avisoDe({ alma: 'escucha' });

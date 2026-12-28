@@ -91,6 +91,24 @@
       "revisiones": [".github/alma-tranquila.js", ".github/colgar-roca-navegador.js"]
     },
     {
+      "id": "alma-expandida",
+      "funcion": "Alma expandida: a pantalla completa, solo los ojos",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "En una llamada toco Expandir, o abro dos dedos sobre Alma, y ella llena la pantalla: solo sus ojos, con un brillo suave por dentro del borde. Si abro poco los dedos, rebota y vuelve. Lo que me quiere mostrar sale un momento debajo de sus ojos.",
+      "como_verificar": ["Abre alma/inicio.html en el teléfono y toca «Iniciar llamada»: aparece Expandir.", "Tócalo: Alma llena la pantalla y se ve Volver.", "Junta dos dedos: vuelve a su tamaño y la llamada sigue.", "Abre poquito dos dedos sobre Alma y suelta: rebota, vuelve y no cuelga."],
+      "sin_bot": "El bot genérico no puede iniciar una llamada ni usar dos dedos; .github/alma-expandida-navegador.js simula las dos cosas y mide el gesto.",
+      "revisiones": [".github/alma-expandida.js", ".github/alma-expandida-navegador.js"]
+    },
+    {
+      "id": "alma-lanzar",
+      "funcion": "Lanzar a Alma: arriba voz, abajo texto",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "Pongo el dedo en Alma y la lanzo hacia arriba: empieza la voz. Hacia abajo: escribo. Si la suelto antes, rebota y no pasa nada. En una llamada, hacia abajo escribo sin colgar.",
+      "como_verificar": ["Abre alma/inicio.html en el teléfono y desliza a Alma un poquito hacia arriba: rebota y no pasa nada.", "Deslízala más: dice «Suelta para hablar» y al soltar empieza la voz.", "En la llamada, deslízala hacia abajo: se abre el chat escrito y la llamada sigue."],
+      "sin_bot": "El bot genérico no puede deslizar sobre la roca ni iniciar una llamada; .github/alma-expandida-navegador.js (gestos) lo hace con toques de verdad.",
+      "revisiones": [".github/alma-lanzar.js", ".github/alma-expandida-navegador.js"]
+    },
+    {
       "id": "inicio-liviano",
       "funcion": "El inicio de Alma liviano y Conversaciones dentro del inicio",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",

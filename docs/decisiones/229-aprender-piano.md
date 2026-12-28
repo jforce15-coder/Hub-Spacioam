@@ -15,7 +15,7 @@ en el teléfono, en el iPad o proyectadas en la pared arriba del piano.
 - **La pared es la misma clase.** Se dibuja igual y se acomoda con la perspectiva exacta de 4 esquinas. Sirve con la pantalla duplicada (AirPlay
   o cable): se marca mirando la pared. Con segunda pantalla propia, la pared muestra solo la clase y la zona también se marca sobre una foto.
 - **La foto se queda en el aparato** y no se guarda; de la Preparación solo se recuerdan números.
-- **Dos ambientes, A · Halo y B · Lago**, hechos con código. Empieza Halo, el más oscuro: en la pared lo negro es «sin luz» y las notas mandan.
+- **Dos ambientes, Halo y Lago**, hechos con código. Empieza Halo, el más oscuro: en la pared lo negro es «sin luz» y las notas mandan.
 - **Una canción nueva entra** solo si quien la compuso murió hace más de 100 años, o si es anónima de antes de 1850, y el arreglo es nuestro.
 
 ## Por qué

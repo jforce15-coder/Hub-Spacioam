@@ -33,7 +33,7 @@
   A._piano = piano;
 
   /* ── Una llamada con Alma manda: Aprender espera y suelta el micrófono ── */
-  function enLlamada() {
+  function enLlamada() { if (nativo.llamada) return true;
     try { if (w.SANav && w.SANav.chatEstado && w.SANav.chatEstado().llamada) return true; } catch (e) {}
     const o = d.querySelector('#sa-nav-root .san-ov'), s = d.querySelector('#sa-nav-root .san-ov-st'), t = s ? String(s.textContent || '') : '';
     return !!(o && o.classList.contains('on') && !o.classList.contains('quieta') && t && !/toca a alma|terminada/i.test(t));
@@ -68,7 +68,7 @@
   const midi = { nombre: '' };
   function conectado(nombre) { const n = String(nombre || '').slice(0, 40); if (n && n !== midi.nombre) di('Piano conectado: ' + n, 3); midi.nombre = n; pintaTitulo(); }
   async function buscarMidi() {
-    if (puente({ que: 'midi' })) return; if (!navigator.requestMIDIAccess) { di('Este navegador no lee pianos por cable. El micrófono sirve con cualquiera.', 5); return; }
+    if (nativo.midi && puente({ que: 'midi' })) return; if (!navigator.requestMIDIAccess) { di('Este navegador no lee pianos por cable. El micrófono sirve con cualquiera.', 5); return; }
     try { const ac = await navigator.requestMIDIAccess(); const enchufa = () => { let n = ''; ac.inputs.forEach(i => { n = n || i.name || 'Piano'; i.onmidimessage = e => { const x = e.data; if (x.length > 2 && (x[0] & 240) === 144) A.nota(x[1], x[2]); else if ((x[0] & 240) === 128) A.nota(x[1], 0); }; }); conectado(n); return n; }; ac.onstatechange = enchufa; if (!enchufa()) di('No veo ningún piano conectado.', 4); } catch (e) { di('No pude leer el piano por cable. El micrófono sirve con cualquiera.', 5); }
   }
   A.nota = (m, v) => { m = +m; if (!(m >= 21 && m <= 108)) return; if (v > 0) { R.abajo[m] = { h: '' }; toca(m, 'midi'); } else delete R.abajo[m]; };
@@ -149,14 +149,21 @@
   function ciclo(t) { if (A._manual) return; requestAnimationFrame(ciclo); if (d.hidden) return; const dt = Math.min(.05, (t - ult) / 1000 || 0); ult = t; cuida(dt); medio ^= 1; if (medio && estado !== 'toca' && estado !== 'oir' && !R.fx.length && !mic.st && !tomada && !Object.keys(R.abajo).length) { pend += dt; return; } const x = dt + pend; pend = 0; A._paso(x, t); }
   let pend = 0, tomada = null;
   A._paso = (dt, t) => {
-    T = t; if (T - llam > 900) { llam = T; if ((mic.st || estado === 'toca' || estado === 'oir') && enLlamada()) { soltar(); if (estado === 'oir') { nueva(); poner('listo'); } else if (estado === 'toca') poner('pausa'); di('Estás en una llamada. Aprender te espera.', 6); } }
+    T = t; if (T - llam > 900) { llam = T; despierta(!d.hidden && (ES_PARED || estado === 'toca' || estado === 'oir' || lugar === 'pared')); if ((mic.st || estado === 'toca' || estado === 'oir') && enLlamada()) { soltar(); if (estado === 'oir') { nueva(); poner('listo'); } else if (estado === 'toca') poner('pausa'); di('Estás en una llamada. Aprender te espera.', 6); } }
     if (ES_PARED) avanzaPared(dt); else { escucha(); avanza(dt); emite(false); }
     if (conMuro()) { if (!geom.caja || geom.caja[1] > 40) pintaMuro(); } else if (lugar === 'practicar' && (geom.caja || (geom.caja = caja($('vista'))))[1] > 40 && geom.caja[0] > 40) { const E = escenaClase(); fo.style.opacity = S.luces ? 1 : .3; A.pintar(cl.getContext('2d'), E, T); } const h = 'Compás ' + (X.compas() + 1) + ' de ' + X.c.compases; if ($('h-compas').textContent !== h) { $('h-compas').textContent = h; aqui(); }
   };
 
   /* ── La segunda pantalla ── le llega lo mismo que se ve aquí; nunca el sonido del micrófono */
   const canal = w.BroadcastChannel ? new BroadcastChannel('aprender-pared') : null, rec = { ver: '', lista: false };
-  const puente = m => { try { const h = w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma; if (!h || !w.__aprenderNativo) return false; h.postMessage(Object.assign({ accion: 'aprender' }, m)); return true; } catch (e) { return false; } };
+  const puente = m => { try { const h = w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma; if (!h || ES_PARED) return false; h.postMessage(Object.assign({ accion: 'aprender' }, m)); return true; } catch (e) { return false; } };
+  /* La app contesta al «hola» con lo que sabe hacer: { midi, llamada }. Una app de antes no contesta y todo sigue por la web. */
+  const nativo = { midi: false, llamada: false }; A.nativo = o => { if (o && !ES_PARED) Object.assign(nativo, o); };
+  /* La pantalla no se duerme mientras tocas (las manos están en el piano, no en el teléfono). */
+  let vela = null, velando = false; function despierta(si) {
+    if (si === velando) return; velando = si; puente({ que: 'despierta', on: si });
+    if (si && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (velando) vela = l; else l.release(); }, () => {}); else if (vela) { vela.release().catch(() => {}); vela = null; }
+  }
   const paredLista = () => paredNativa || T - paredVista < 5000 && paredVista > 0;
   function pideMarcas() { return !limpia && !!foto && !marcas; }
   function emite(ya) {
@@ -238,7 +245,7 @@
   const cabe = t => '<h2>' + t + '<button type="button" class="red" data-h="x" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h2>', seg = (k, ops, v) => '<div class="seg" role="group">' + ops.map(o => '<button type="button" data-k="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (o[0] === v) + '">' + o[1] + '</button>').join('') + '</div>';
   function hojaCanciones() { abre(cabe('¿Qué canción?') + A.canciones.map(c => '<button type="button" class="op" data-h="c" data-v="' + c.id + '" aria-pressed="' + (c.id === S.cancion) + '"><span><b>' + esc(c.t) + '</b><small>' + esc(c.au) + ' · ' + esc(c.an) + '</small></span><small>' + c.compases + ' compases</small></button>').join('') + '<div class="linea"><small>Libres de derechos. El arreglo sencillo es nuestro.</small></div>'); }
   function hojaAjustes() {
-    abre(cabe('Ajustes') + '<div class="linea"><span>Ambiente</span>' + seg('amb', [['A', 'A · Halo'], ['B', 'B · Lago']], S.amb) + '</div><div class="linea"><span>Notas</span>' + seg('nombres', [['do', 'Do Re Mi'], ['c', 'C D E']], S.nombres) + '</div><div class="linea"><span>Ritmo<small>«Te espera» se detiene en cada nota.</small></span>' + seg('modo', [['espera', 'Te espera'], ['ritmo', 'A ritmo']], S.modo) + '</div><div class="linea"><span>La otra mano<small>Alma la toca bajito si practicas una.</small></span>' + seg('otra', [['si', 'Suena'], ['no', 'Callada']], S.otra ? 'si' : 'no') + '</div><div class="linea"><span>Piano por cable o Bluetooth<small>' + (midi.nombre ? 'Conectado: ' + esc(midi.nombre) : 'Opcional. El micrófono sirve con cualquier piano.') + '</small></span><button type="button" class="bot" data-h="midi">Buscar</button></div><div class="linea"><span>Modo calma<small>Quita lo que distrae.</small></span><button type="button" class="sp-redondo" data-calma-toggle aria-pressed="false" aria-label="Modo calma"></button></div>'); const o = d.querySelector('.alto [data-calma-toggle]'), n = hoja.querySelector('[data-calma-toggle]'); n.innerHTML = o.innerHTML; n.setAttribute('aria-pressed', o.getAttribute('aria-pressed'));
+    abre(cabe('Ajustes') + '<div class="linea"><span>Ambiente</span>' + seg('amb', [['A', 'Halo'], ['B', 'Lago']], S.amb) + '</div><div class="linea"><span>Notas</span>' + seg('nombres', [['do', 'Do Re Mi'], ['c', 'C D E']], S.nombres) + '</div><div class="linea"><span>Ritmo<small>«Te espera» se detiene en cada nota.</small></span>' + seg('modo', [['espera', 'Te espera'], ['ritmo', 'A ritmo']], S.modo) + '</div><div class="linea"><span>La otra mano<small>Alma la toca bajito si practicas una.</small></span>' + seg('otra', [['si', 'Suena'], ['no', 'Callada']], S.otra ? 'si' : 'no') + '</div><div class="linea"><span>Piano por cable o Bluetooth<small>' + (midi.nombre ? 'Conectado: ' + esc(midi.nombre) : 'Opcional. El micrófono sirve con cualquier piano.') + '</small></span><button type="button" class="bot" data-h="midi">Buscar</button></div><div class="linea"><span>Modo calma<small>Quita lo que distrae.</small></span><button type="button" class="sp-redondo" data-calma-toggle aria-pressed="false" aria-label="Modo calma"></button></div>'); const o = d.querySelector('.alto [data-calma-toggle]'), n = hoja.querySelector('[data-calma-toggle]'); n.innerHTML = o.innerHTML; n.setAttribute('aria-pressed', o.getAttribute('aria-pressed'));
   }
   hoja.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const h = b.dataset.h, k = b.dataset.k, v = b.dataset.v; if (h === 'x') cierra(); else if (h === 'midi') { cierra(); buscarMidi(); } else if (h === 'c') { cierra(); S.cancion = v; S.a = 0; S.b = 0; S.repetir = false; guardar(); nueva(); poner('listo'); emite(true); } else if (k) { b.parentNode.querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); if (k === 'modo') cambio(() => { S.modo = v; }); else { S[k] = k === 'otra' ? v === 'si' : v; guardar(); pinta(); emite(true); } } });
   hoja.addEventListener('keydown', ev => { if (ev.key === 'Escape') cierra(); }); $('velo').addEventListener('click', cierra); $('abrir-canciones').addEventListener('click', hojaCanciones); $('abrir-ajustes').addEventListener('click', hojaAjustes);
@@ -299,7 +306,7 @@
 
   /* ── Entrar y salir ── */
   const apaga = () => { soltar(); if (estado === 'toca') poner('pausa'); else if (estado === 'oir') { nueva(); poner('listo'); } };
-  d.addEventListener('visibilitychange', () => { if (d.hidden && !ES_PARED) apaga(); }); w.addEventListener('pagehide', () => { soltar(); });
+  d.addEventListener('visibilitychange', () => { if (d.hidden) { despierta(false); if (!ES_PARED) apaga(); } }); w.addEventListener('pagehide', () => { soltar(); despierta(false); puente({ que: 'adios' }); });
   new ResizeObserver(() => pinta()).observe($('vista')); if (d.fonts && d.fonts.ready) d.fonts.ready.then(() => { geom.sello = ''; muro.sello = ''; muro.sr = ''; });
   $('marcas').innerHTML = MAR.map((q, i) => '<i style="left:' + q[0] * 100 + '%;top:' + q[1] * 100 + '%">' + (i + 1) + '</i>').join('');
   if (/[?&]lugar=(pared|preparar)/.test(location.search)) lugar = RegExp.$1; if (ES_PARED) { lugar = 'pared'; dicho = 'Abre Aprender en tu teléfono'; dichoHasta = Infinity; }

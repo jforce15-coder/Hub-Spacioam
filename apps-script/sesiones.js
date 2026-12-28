@@ -71,7 +71,10 @@
        (sesTtl_), se guarda en el paso al encolarlo y va en su fila (ttl_s);
      · cada «vencido» o «devuelta» dice por qué (motivo: sin_heartbeat | ttl_expirado | aparato_desconocido), cuánto
        llevaba su aparato sin latir (latido_hace_s, del último latido que se guarda 6 h en la caché, aunque la app se
-       haya cerrado) y el plazo usado (ttl_s). Las columnas nuevas van al final: las filas viejas siguen leyéndose. */
+       haya cerrado) y el plazo usado (ttl_s). Las columnas nuevas van al final: las filas viejas siguen leyéndose.
+   Aparato válido antes de encolar (Mejora de navegación, 28-dic-2026): si ningún aparato late, el paso que sale al recibir
+   el pedido queda sin aparato (esperando uno) y lo toma el primero que vuelva a latir; ya no hereda el carril de un aparato
+   que dejó de latir (sesEncolar_ con suelto). */
 
 var SES_PROP_ = 'SESIONES_ESTADO', SES_HOJA_ = 'ALMA_SESIONES';
 var SES_CAB_ = ['ts', 'rol', 'aparato', 'tipo', 'paso', 'resultado', 'id', 'reencola_motivo', 'motivo', 'latido_hace_s', 'ttl_s'];   // lo nuevo al final: las filas viejas siguen leyéndose
@@ -181,9 +184,12 @@ function sesValidarPaso_(rol, accion, d) {
    pedido: de qué pedido de Los 4 es el paso ('' = de ninguno: una prueba del robot o la Base). Viaja con el paso y decide
    si vale el sí de Juan. Decisión 189 (docs/decisiones/189-el-paso-dice-su-pedido.md)
    → { ok, id, ap } */
-function sesEncolar_(s, ahora, rol, paso, ref, ap, pedido) {
+/* suelto: ningún aparato late (sesCarril_ dio ''): el paso queda sin aparato y lo toma el primero que vuelva a latir, en vez
+   de quedar atado al carril viejo de un aparato que ya no late (Mejora de navegación, 28-dic-2026: un paso venció con
+   aparato_desconocido; validar el aparato antes de encolar). */
+function sesEncolar_(s, ahora, rol, paso, ref, ap, pedido, suelto) {
   var r = s.roles[rol]; if (!r) return { ok: false, error: 'rol desconocido' };
-  ap = ap || r.carril || '';
+  ap = ap || (suelto ? '' : r.carril) || '';
   if (r.pasos.some(function (p) { return !ap || !p.ap || p.ap === ap; })) return { ok: false, error: 'Tu pestaña' + (ap ? ' del ' + SES_NOMBRE_AP_[ap] : '') + ' todavía corre otro paso: espera su resultado.' };
   if (r.pausa && (!ap || !r.pausa.ap || r.pausa.ap === ap)) return { ok: false, error: 'Tu pestaña está en una pantalla privada («Te toca a ti»): espera a que Juan diga «Listo».' };
   /* Sitio seguro: un sitio no seguro no se abre sin el sí de Juan para ese sitio (pedir_permiso con sitio).
@@ -934,7 +940,7 @@ function sesHerramienta_(rol, inp, ctx) {
       if (ctx.ya && sesDeJuan_(R, t)) return { ok: false, error: 'Juan tiene esa pestaña.' };
       /* El Hub ya abrió esa página al recibir el pedido: el primer «abrir» de lo mismo solo la mira. */
       if (!ctx.ya && abre && R.abrio && R.abrio.h === h && R.abrio.ped === String(ctx.pedido || '')) paso = { accion: 'leer', datos: {} };
-      var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, paso, null, ap, ctx.pedido);
+      var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, paso, null, ap, ctx.pedido, !ap);
       if (e.ok && abre) R.abrio = ctx.ya ? { h: h, ped: String(ctx.pedido || '') } : null;
       if (e.ok) {
         s.roles[rol].parte = ctx.parte || ''; sesHist_(s, rol, inp.paso || sesPasoCorto_(v.paso), t, 'pestana');

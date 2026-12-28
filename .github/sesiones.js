@@ -874,5 +874,18 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   da(['Guardar']); ag.navegador.estado = 'terminado'; ok(nav().faltan.length === 0, 'al terminar, no falta nada');
   ok(JSON.stringify(vista().cerrados) === '[{"id":"p0","estado":"hecho"}]', 'los pedidos cerrados dicen cómo terminaron, sin su texto'); }
 
+/* 23 · Aparato válido antes de encolar (Mejora de navegación, 28-dic-2026): sin ningún aparato que lata, el paso no hereda el
+   carril viejo (un iPhone que dejó de latir); queda sin aparato y lo toma el primero que vuelva a latir. */
+{ const c = caja(), t = 1797800000000;
+  const paso = c.sesValidarPaso_('navegador', 'abrir', { url: 'https://www.example.com/x' }).paso;
+  let s = c.sesNuevo_(); s.roles.navegador.carril = 'iphone';
+  ok(c.sesCarril_(s, {}, t, 'navegador', {}, []) === '', 'sin ningún aparato que lata, no hay carril');
+  const e = c.sesEncolar_(s, t, 'navegador', paso, 'a1', '', 'p1', true);
+  ok(e.ok && e.ap === '' && s.roles.navegador.pasos[0].ap === '', 'suelto: el paso queda sin aparato (no hereda el iPhone que dejó de latir)');
+  const dado = c.sesEntregar_(s, 'ipad', t + 3000);
+  ok(dado.length === 1 && dado[0].id === e.pid && s.roles.navegador.pasos[0].ap === 'ipad', 'el primero que vuelve a latir lo toma');
+  s = c.sesNuevo_(); s.roles.navegador.carril = 'iphone';
+  ok(c.sesEncolar_(s, t, 'navegador', paso, 'a2', '', 'p1').ap === 'iphone', 'sin suelto, todo sigue como antes (la Base y las pruebas)'); }
+
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }
 console.log('Sesiones de los 4: cumplen.');

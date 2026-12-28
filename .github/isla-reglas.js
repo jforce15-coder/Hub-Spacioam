@@ -371,5 +371,14 @@ if (fs.existsSync(SW)) {
     '14 · js/alma-isla.js recibe los datos (AlmaIsla.aparato), los pide al cargar y la hora sale de horaVisible con la isla ancha');
 }
 
+/* 15 · la isla con un aviso se toca con el dedo: 44 pt de alto aunque la forma sea de 20 o 24 (ronda del Equipo Isla, 28-dic-2026) */
+{
+  const ISLA15 = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
+  const aps = [REG.isla({ ancho: 375, alto: 667, arriba: 20, app: true, casa: true }), tel, padV, REG.isla({ ancho: 1280, alto: 800, arriba: 0, app: true, casa: true })].filter(Boolean);
+  const chicos = aps.filter((ap) => { const fo = REG.forma({ quien: 'Recepción', texto: 'Llegó la limpieza' }, ap, { izq: 60, der: 80, linea: 140 }); const t = REG.toqueAviso(fo).toque; return !(t.h >= 44 && t.y >= 0 && t.w === fo.w && t.x === fo.x && t.y <= fo.y && t.y + t.h >= fo.y + fo.h); });
+  ok(aps.length === 4 && chicos.length === 0, '15 · toqueAviso: la zona del toque del aviso es la forma a lo ancho, con 44 pt o más de alto, sin salirse por arriba (' + aps.length + ' aparatos, ' + chicos.length + ' chicos)');
+  ok(/class="i4-dedo" aria-hidden="true"/.test(ISLA15) && /\.isla4\.avisa \.i4-dedo \{ display: block; \}/.test(ISLA15) && /REG\.toqueAviso\(fo\)/.test(ISLA15) && /!dd\.contains\(ev\.target\)/.test(ISLA15), '15 · js/alma-isla.js pinta .i4-dedo con toqueAviso en ponerForma y su toque no cierra la tarjeta por fuera');
+}
+
 if (fallo) process.exit(1);
 console.log('La isla (Los 4 y Alma): todo bien');

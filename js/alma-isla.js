@@ -240,6 +240,9 @@
     /* lo que se toca no se achica: la zona del toque (AlmaIslaReglas.fila().toque), de 44 pt o más de alto */
     ".isla4 .i4-toque { position: fixed; display: none; z-index: 5; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }",
     ".isla4.fila:not(.avisa) .i4-toque { display: block; }",
+    /* y el aviso también: la forma sigue de su alto, el dedo tiene 44 pt (AlmaIslaReglas.toqueAviso; ronda del 28-dic-2026) */
+    ".isla4 .i4-dedo { position: fixed; display: none; z-index: 3; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }",
+    ".isla4.avisa .i4-dedo { display: block; } .isla4.cede .i4-dedo { pointer-events: none; }",
     /* EL NÚMERO junto a Los 4 (Decisión 198): lo que pide algo y sigue sin resolverse; se va con el texto y con «nada» */
     ".isla4 .i4-num { position: fixed; z-index: 6; display: grid; place-items: center; cursor: pointer; opacity: 1; transition: opacity calc(var(--i4-t) * .5) ease; -webkit-tap-highlight-color: transparent; }",
     ".isla4 .i4-num[hidden] { display: none; } .isla4[data-ve=\"texto\"] .i4-num { opacity: 0; pointer-events: none; transition: none; } .isla4 .i4-num:focus-visible { outline: 2px solid #E9826A; border-radius: 12px; }",
@@ -292,7 +295,7 @@
     e.innerHTML = '<div class="i4-f" role="button" tabindex="-1" data-al-paso="agua"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
       ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
       '<div class="i4-ap" role="img"></div>' +
-      '<div class="i4-toque" role="button" aria-label="Los 4 Fantásticos"></div><div class="i4-num" role="button" tabindex="0" hidden><b></b></div><div class="i4-tar sa-aviso" role="dialog" aria-modal="false" data-al-paso="blando"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
+      '<div class="i4-toque" role="button" aria-label="Los 4 Fantásticos"></div><div class="i4-dedo" aria-hidden="true"></div><div class="i4-num" role="button" tabindex="0" hidden><b></b></div><div class="i4-tar sa-aviso" role="dialog" aria-modal="false" data-al-paso="blando"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
     e.querySelector(".i4-mini").innerHTML = ROLES.map(function (r) { return '<i style="--c:' + col(r) + '"></i>'; }).join("");
     try { e.style.setProperty("--i4-tam", String(REG.LOS4.tamano)); e.style.setProperty("--i4-halo", String(REG.LOS4.halo)); } catch (x) {}   // Decisión 062 (16-dic-2026)
     d.body.appendChild(e); S.el = e;
@@ -312,10 +315,11 @@
     f.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
     f.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tocar(); } });
     e.querySelector(".i4-toque").addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
+    var dd = e.querySelector(".i4-dedo"); dd.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });   // el mismo toque que la forma (.i4-f), con 44 pt
     var nu = e.querySelector(".i4-num"), nuevo = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (S.abierta) cerrarTarjeta(); else abrirPend(0); };
     nu.addEventListener("click", nuevo); nu.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") nuevo(ev); });
     e.querySelector(".i4-tar").addEventListener("click", function (ev) { ev.stopPropagation(); boton(ev.target.closest ? ev.target.closest("[data-b]") : null); });
-    d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target) && !e.querySelector(".i4-toque").contains(ev.target) && !nu.contains(ev.target)) cerrarTarjeta(); }, true);
+    d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target) && !e.querySelector(".i4-toque").contains(ev.target) && !dd.contains(ev.target) && !nu.contains(ev.target)) cerrarTarjeta(); }, true);
     /* al irse: la hora a la vista y nada tapado (si la página vuelve del caché, empieza destapada y a la vista: verQue) */
     w.addEventListener("pagehide", function () { S.tapada = false; verQue(); horaSoltar(); });
     /* El inicio vivo de alma-app (#434, InicioVivoReglas): al dejarlo estacionado detrás de otra página manda «alma:estacionado»
@@ -412,6 +416,8 @@
     f.style.left = fo.x.toFixed(1) + "px"; f.style.top = fo.y.toFixed(1) + "px";
     f.style.width = fo.w.toFixed(1) + "px"; f.style.height = fo.h.toFixed(1) + "px"; f.style.borderRadius = fo.r.toFixed(1) + "px";
     S.fo = { x: fo.x, y: fo.y, w: fo.w, h: fo.h, r: fo.r };
+    var dd = $q(".i4-dedo"), p = REG.toqueAviso(fo);   // la zona del toque del aviso: la forma a lo ancho, 44 pt de alto
+    if (dd && p) { dd.style.left = p.toque.x.toFixed(1) + "px"; dd.style.top = p.toque.y.toFixed(1) + "px"; dd.style.width = p.toque.w.toFixed(1) + "px"; dd.style.height = p.toque.h.toFixed(1) + "px"; }
     if (simulada() && S.el && !S.el.hidden) morph(f, de || { x: fo.x + fo.w / 2 - fo.h / 2, y: fo.y, w: fo.h, h: fo.h, r: fo.h / 2 }, fo);   // la primera vez nace de un punto
   }
   /* El morph elástico de la Isla simulada (Decisión 069): de la forma que se ve a la nueva, con los cuadros de

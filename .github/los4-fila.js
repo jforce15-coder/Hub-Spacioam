@@ -125,5 +125,49 @@ ok(/"\.isla4\.fila \.i4-u \.aro \{ display: none; \}"/.test(isla) && !/\.isla4\.
 ok(/S\.fila = !!\(v && v\.ok\);/.test(isla), 'Los 4 siempre a la vista, también en reposo (Juan, 17-dic-2026: «Los 4 siempre están disponibles»; Decisión 087): la fila no depende de que trabajen');
 ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arriba con --isla-banda');
 
+// 5. La barra de arriba: la fecha y Los 4 salen de la misma cuenta y no se pueden encimar
+// (Juan, 28-dic-2026: «quedan superpuestos encima de la hora»). Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md)
+{
+  const num = (re) => Number((ini.match(re) || [])[1]);
+  const boton = num(/--arr-boton: calc\((\d+)px \* var\(--ini-k\)\)/), orilla = num(/--arr-izq: calc\(max\((\d+)px/), aireI = num(/--arr-izq: calc\([^;]*\+ var\(--arr-boton\) \+ (\d+)px\)/), aireD = num(/body:has\(#b-notas\) \{ --arr-der: calc\([^;]*\+ 2 \* var\(--arr-boton\) \+ (\d+)px\)/);
+  ok([boton, orilla, aireI, aireD].every((x) => x > 0), '5 · se leyó de alma/inicio.html el lugar de la barra entre los botones (' + [boton, orilla, aireI, aireD].join(', ') + ')');
+  /* lo que mide cada pieza en el inicio (sin escala), con el día más largo y con letra más ancha: lo mide la prueba con navegador */
+  const MIDE = { valencia: 118, fecha: 60, guate: 76, clima: 66, cocina: 132 };
+  const APAR = [];
+  for (let w = 375; w <= 440; w++) [[59, 852], [62, 912]].forEach(([a, h]) => APAR.push(['iPhone con isla ' + w, 1, { ancho: w, alto: h, arriba: a, app: true, casa: true, pantalla: { ancho: w, alto: h } }]));
+  for (let w = 375; w <= 428; w++) [44, 47, 50].forEach((a) => APAR.push(['iPhone con muesca ' + w, 1, { ancho: w, alto: 844, arriba: a, app: true, casa: true, pantalla: { ancho: w, alto: 844 } }]));
+  APAR.push(['iPhone chico 375', 1, { ancho: 375, alto: 667, arriba: 20, app: true, casa: true, pantalla: { ancho: 375, alto: 667 } }]);
+  for (let w = 700; w <= 1400; w += 4) [0, 24, 32].forEach((a) => APAR.push(['iPad ' + w, 1.25, { ancho: w, alto: 1000, arriba: a, app: true, casa: true, pantalla: { ancho: w, alto: 1000 } }]));
+  for (let w = 812; w <= 956; w += 4) APAR.push(['iPhone acostado ' + w, 1, { ancho: w, alto: 400, arriba: 0, app: true, casa: true, lados: 59, pantalla: { ancho: 400, alto: w } }]);
+  const malos = [], sinFecha = [], hora = [];
+  let cuentas = 0;
+  APAR.forEach(([nom, k, o]) => {
+    const ap = REG.isla(o), f = ap && REG.fila(ap); if (!f) { malos.push(nom + ': sin fila'); return; }
+    const lado = Math.max(orilla, o.lados || 0), izq = lado + boton * k + aireI, der = o.ancho - lado - 2 * boton * k - aireD, corta = o.ancho < 500, nativo = REG.relojNativo(o), H = REG.hueco(ap, f);
+    if (nativo === /acostado/.test(nom)) hora.push(nom);
+    if (corta && !f.debajo) malos.push(nom + ': de pie, Los 4 van en la barra (al lado de la isla quedan sobre Notas)');
+    const n = REG.numeroEn(ap, f), suyos = f.puntos.map((p) => [p.x - f.cara / 2, p.x + f.cara / 2]).concat([[f.toque.x, f.toque.x + f.toque.w], [n.x - n.d / 2, n.x - n.d / 2 + 20], [n.toque.x, n.toque.x + n.toque.w]]);
+    if (suyos.some(([a, b]) => a < H.x0 - 0.01 || b > H.x1 + 0.01) || (f.debajo && H.x1 > der + aireD - 6 * k)) malos.push(nom + ': el hueco no cubre a Los 4 o llega a Notas');
+    [['fecha'], ['fecha', 'guate'], ['fecha', 'guate', 'clima'], ['cocina', 'fecha', 'guate', 'clima']].forEach((ks) => [false, true].forEach((abierta) => [true, false].forEach((estan) => {
+      const ps = ks.concat(nativo ? [] : ['valencia']).map((x) => ({ k: x, w: MIDE[x] * k }));
+      const r = REG.arriba({ izq, der, piezas: ps, hueco: estan ? H : null, colgada: !!f.debajo, corta, abierta: corta && abierta }); cuentas++;
+      const van = Object.keys(r.sitios).filter((x) => r.sitios[x]).map((x) => Object.assign({ k: x }, r.sitios[x]));
+      if (!van.some((v) => v.k === 'fecha' || v.k === 'cocina') || (corta && abierta && van.length < ps.length && ps.length < 4)) sinFecha.push(nom + ' ' + ks.join('+'));
+      van.forEach((v, i) => {
+        if (v.x < izq - 0.01 || v.x + v.w > der + 0.01) malos.push(nom + ': ' + v.k + ' se sale hacia los botones');
+        if (estan && v.renglon === 0 && v.x < H.x1 - 0.01 && v.x + v.w > H.x0 + 0.01) malos.push(nom + ': ' + v.k + ' encima de Los 4');
+        van.slice(i + 1).forEach((u) => { if (u.renglon === v.renglon && u.x < v.x + v.w - 0.01 && v.x < u.x + u.w - 0.01) malos.push(nom + ': ' + v.k + ' encima de ' + u.k); });
+        if (v.k === 'fecha' && v.w < MIDE.fecha * k - 0.01) malos.push(nom + ': la fecha se corta');
+      });
+      if (!estan && !(corta && abierta)) { const a = Math.min(...van.map((v) => v.x)), b = Math.max(...van.map((v) => v.x + v.w)); if (Math.abs((a + b) / 2 - (izq + der) / 2) > 0.6) malos.push(nom + ': sin Los 4 (isla tapada) queda un espacio vacío a un lado'); }
+    })));
+  });
+  ok(!malos.length, '5 · en ' + cuentas + ' combinaciones (iPhone de 375 a 440, acostado, iPad de 700 a 1400; con y sin clima, cocción, barra abierta e isla tapada) nada pisa a Los 4, sus botones ni a otra pieza' + (malos.length ? ': ' + malos.length + ' mal, p. ej. ' + [...new Set(malos)].slice(0, 4).join(' | ') : ''));
+  ok(!sinFecha.length, '5 · la fecha (o la cocción mientras dura) siempre está' + (sinFecha.length ? ': falta en ' + sinFecha.slice(0, 3).join(' | ') : ''));
+  ok(!hora.length && !REG.relojNativo({ ancho: 1280, alto: 800 }), '5 · nuestra hora se quita donde el aparato ya enseña la suya (la app de pie y el iPad); acostado y en el navegador se queda');
+  ok(/colgada: !!\(fi && fi\.debajo\)/.test(isla) && /fi = S\.tapada \? null : filaAhora\(\)/.test(isla) && (isla.match(/setProperty\("--lx"/g) || []).length === 1 && !/--lx:/.test(ini), '5 · el lugar de cada pieza se pone en un solo sitio (acomodar, con AlmaIslaReglas.arriba y el hueco de la fila de verdad)');
+  ok(/html\.hora-nativa\[data-arriba\] #tb-hora \.th \.th-val:not\(\[hidden\]\) \{ display: none; \}/.test(ini), '5 · en la app, la barra de arriba va sin nuestra hora (Juan, 28-dic-2026: «para que no repitamos»)');
+}
+
 if (fallo) { console.log('Los 4 tienen el tamaño de los botones de ventana de Apple, nítidos y a la altura de la isla (Decisión 087): corrige lo de arriba.'); process.exit(1); }
 console.log('OK · Los 4 del tamaño de los semáforos, a la altura de la isla');

@@ -176,6 +176,13 @@ jobs:
         if: always()
         run: node .github/aviso-en-la-hora-navegador.js
 
+      - name: En la app, la fecha y Los 4 no se enciman en la barra de arriba (iPhone de pie y acostado, y iPad)
+        # 28-dic-2026: Juan, «quedan superpuestos encima de la hora… solo dejemos la fecha… y dejemos esa barra a los 4
+        # fantásticos». Si falla, el arreglo va en js/alma-isla-reglas.js (hueco, arriba), nunca en el CSS.
+        # Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md)
+        if: always()
+        run: node .github/barra-arriba-navegador.js
+
       - name: Tocar una notificación enseña ese aviso en el momento (inicio de verdad, Hub lento)
         # 22-dic-2026: Juan, «si hacemos tap en esa notificación, realmente nada pasa… se tarda demasiado en cargar».
         # Si falla, el arreglo va en js/sa-destino.js (mensaje, ponerTocado, deUrl).

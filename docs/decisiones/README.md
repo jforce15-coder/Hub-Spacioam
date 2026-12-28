@@ -259,7 +259,7 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 226 | [Chats: lo que espera por Juan, y cada tema en su chat](226-chats-lo-que-espera-a-juan.md) (completa la 089, la 150 y la 199) | vigente |
 | 227 | [Alma expandida y lanzada: la roca llena la pantalla con dos dedos, y con uno abre la voz o el texto](227-alma-expandida.md) | vigente |
 | 228 | [Reporte vivo: el gráfico es el control, una sola pieza para todos los reportes](228-reporte-vivo.md) (cambia una línea de la 100) | vigente |
-| 228 | [Reporte vivo: el gráfico es el control, una sola pieza para todos los reportes](228-reporte-vivo.md) (cambia una línea de la 100) | vigente |
 | 230 | [Un solo chat con Alma: voz y texto son la misma pantalla, y una caja para mandar](230-un-solo-chat.md) (cambia en parte la 106, la 135 y la 162) | vigente |
+| 231 | [En la app, la barra de arriba lleva la fecha y Los 4; la hora es la del aparato](231-la-fecha-y-los-4-en-la-barra.md) (cambia en parte la 211) | vigente |
 | 233 | [Conectar: una forma sencilla de conectar con personas nuevas, sin buscar a nadie](233-conectar.md) | vigente |
 | 235 | [Spacio AM abre en el Mapa del día, y «Lo de hoy» queda a un deslizar](235-mapa-del-dia.md) | vigente |

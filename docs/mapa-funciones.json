@@ -73,6 +73,15 @@
       "revisiones": [".github/notif-ajustes.js", ".github/aviso-en-la-hora-navegador.js"]
     },
     {
+      "id": "fecha-y-los-4-arriba",
+      "funcion": "La fecha y Los 4 en la barra de arriba, cada uno en su lugar",
+      "app": "Alma (inicio, en la app de iPhone y iPad)",
+      "para_juan": "En la app ya no sale nuestra hora en la barra de arriba (la del teléfono ya está): queda la fecha a la izquierda y Los 4 en el centro, sin encimarse. Al tocar la fecha, la barra se abre con la hora de Guatemala y el clima.",
+      "como_verificar": ["Abre Alma en el iPhone, de pie: la barra de arriba dice el día y la fecha, y Los 4 van al centro, sin tocarla.", "Toca la fecha: la barra se abre con Guatemala y el clima; tócala fuera y se cierra.", "En el iPad, la fecha va a la izquierda y el clima a la derecha, sin nuestra hora."],
+      "sin_bot": "El bot genérico no abre la página como la app; .github/barra-arriba-navegador.js sí (la zona segura de cada aparato y window.webkit) y mide los rectángulos en ocho tamaños y nueve estados.",
+      "revisiones": [".github/los4-fila.js", ".github/isla-reglas.js", ".github/barra-arriba-navegador.js"]
+    },
+    {
       "id": "aviso-al-tocar",
       "funcion": "Tocar una notificación enseña ese aviso en el momento",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",

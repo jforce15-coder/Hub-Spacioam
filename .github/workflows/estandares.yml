@@ -1505,6 +1505,9 @@ jobs:
       - name: En el chat, lo de este turno va en su mensaje y el historial se lee de la caché en el turno siguiente (dobles)
         # 24-dic-2026 (#2002): lo del turno iba en el system, antes de la conversación, y el historial se escribía completo cada vez.
         run: node .github/turno-al-mensaje.js apps-script
+      - name: En una conversación larga, la ventana del historial avanza por escalones y el turno siguiente la lee de la caché (dobles)
+        # 28-dic-2026 (pedido pc1798471752147): con más de 24 mensajes en 6 h la ventana se corría cada turno y el historial se escribía completo.
+        run: node .github/historial-escalones.js apps-script
       - name: Modelos nuevos con interruptor por función, apagados de fábrica y sin nada que el modelo rechace (dobles)
         # 23-dic-2026: temperature, thinking apagado y obligar una herramienta dan error 400 en los modelos nuevos.
         run: node .github/modelo-nuevo.js apps-script

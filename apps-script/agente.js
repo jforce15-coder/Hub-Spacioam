@@ -1461,6 +1461,18 @@ function agHechasHistorial_(acciones) {
   return (ok.length ? '\n' + AG_HECHAS_ETIQUETA_ + ok.map(txt).join(' · ') + ']' : '') +
     (mal.length ? '\n[No se pudo en ese turno: ' + mal.map(function (a) { return txt(a) + ' (' + String(a.error).slice(0, 80) + ')'; }).join(' · ') + ']' : '');
 }
+/* Ahorro · Chat operativo (pedido pc1798471752147): la conversación activa llevaba siempre los últimos 24 mensajes. Con más
+   de 24 en las 6 h, cada turno corría la ventana dos mensajes, el historial empezaba distinto y la caché no lo reusaba: se
+   volvía a escribir completo en cada turno (escribir cuesta 12 veces lo que leer). Ahora la ventana avanza por escalones de
+   AG_HIST_PASO_: lleva de 24 a 24 + PASO - 1 mensajes y empieza en el mismo mensaje durante varios turnos seguidos. Nunca
+   lleva menos de lo que llevaba antes (los mismos 24 últimos, más unos pocos anteriores del mismo día). Check:
+   .github/historial-escalones.js. */
+var AG_HIST_MAX_ = 24, AG_HIST_PASO_ = 8;
+function agHistVentana_(vivos) {
+  var n = (vivos || []).length;
+  if (n <= AG_HIST_MAX_) return (vivos || []).slice();
+  return vivos.slice(Math.floor((n - AG_HIST_MAX_) / AG_HIST_PASO_) * AG_HIST_PASO_);
+}
 function opAgente_(adm, texto, canal, fotos, previos) {
   var rcb = typeof reciboEmpezar_ === 'function' ? reciboEmpezar_(adm, texto, canal) : null, rcbError = true;   // el recibo del pedido (recibos.js): solo anota
   try {
@@ -1511,7 +1523,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   /* Conversación: lo de las últimas 6 h es la conversación activa; lo anterior solo como contexto breve. */
   var corte = Date.now() - 6 * 3600000, msgs = [];
   /* Un solo chat por administrador: Hub, WhatsApp y llamadas (cada turno de voz es corto, por eso caben más). */
-  previos.filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-24).forEach(function (m) {
+  agHistVentana_(previos.filter(function (m) { return new Date(m.ts).getTime() >= corte; })).forEach(function (m) {
     var rol = m.de === 'yo' ? 'user' : 'assistant', t = (m.canal === 'llamada' ? '[por llamada] ' : '') + (String(m.texto || '').slice(0, 2000) || '…') + (rol === 'assistant' ? agHechasHistorial_(m.acciones) : '');
     if (msgs.length && msgs[msgs.length - 1].role === rol) msgs[msgs.length - 1].content += '\n\n' + t; else msgs.push({ role: rol, content: t });
   });

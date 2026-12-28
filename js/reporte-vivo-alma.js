@@ -206,22 +206,34 @@
   var CAPAS = { decidir: ['Decidir', 'punto'], probar: ['Probar', 'pico'], proyecto: ['Proyectos', 'cuadro'] };
   function quien(q) { q = String(q || '').toLowerCase(); return /juan/.test(q) ? 'juan' : /claudio/.test(q) ? 'claudio' : /extern|fuera|terce/.test(q) ? 'fuera' : 'sesion'; }
   function nombreFila(k) { return FILAS.filter(function (f) { return f[0] === k; })[0][1]; }
+  /* Pura. ¿Lo que se contesta puede llegarle a otra persona? Esas se abren en su tarjeta, con el texto completo; aquí solo se ve su
+     resumen. Se contesta aquí solo lo que se sabe que vuelve a Claudio, a una sesión o a quien preguntó; lo que no se sabe, se abre.
+     Decisión 228 (docs/decisiones/228-reporte-vivo.md) */
+  var MANDA = /^\s*(?:s[ií],?\s*)?(?:env[ií]|m[aá]nd|publ[ií][cq]|escr[ií]b|cont[eé]st|resp[oó]nd|av[ií]s|d[ií](?:le|les|selo)\b)/i;
+  function esEnvio(t, opciones) {
+    if ((t.tarjeta && t.tarjeta.envio) || /^(promesa|amenidad|resenas?)$/.test(String(t.origen || ''))) return true;
+    if ((opciones || []).some(function (o) { return MANDA.test(String(o)); })) return true;
+    return !(/^(proyecto|claude|pr)$/.test(String(t.fuente || '')) || (t.fuente === 'alma' && t.origen === 'vara'));
+  }
   /* Pura. Las tres listas en una: cada cosa una sola vez (la tarjeta de un proyecto y el proyecto son lo mismo). */
   function juntar(pv, pe, ahora) {
     /* A Juan solo le esperan las pruebas de elegir (Decisión 075): las demás las prueban los bots, aunque el proyecto diga «por probar». */
     var elige = {}; ((pe && pe.pruebas && pe.pruebas.lista) || []).forEach(function (t) { elige[String(t.id)] = 1; });
     var L = [], ya = {}, h = function (ts) { return Number(ts) ? Math.max(0, (ahora - Number(ts)) / HORA) : null; };
     var pon = function (x) { if (ya[x.id]) return; ya[x.id] = 1; x.sin = x.h == null; if (x.sin) x.h = 0; x.forma = CAPAS[x.capa][1]; x.mal = x.fila === 'juan' && x.h >= 72; L.push(x); };
+    /* La copia de un proyecto en lo que pide Alma trae su detalle y si le escribe a alguien. */
+    var copia = {}; ((pe && pe.atencion) || []).forEach(function (t) { var i = String(t.id).split('~')[0], c = copia[i] || (copia[i] = { detalle: '', envio: false }); c.detalle = c.detalle || t.detalle || ''; c.envio = c.envio || !!(t.tarjeta && t.tarjeta.envio); });
     ((pv && pv.tarjetas) || []).forEach(function (t) {
       if (t.tipo === 'hecho') { ya[t.rid] = 1; return; } var capa = /^(decidir|revisar|desbloquear)$/.test(t.tipo) ? 'decidir' : t.tipo === 'probar' ? 'probar' : 'proyecto', q = t.preguntas || [], bots = capa === 'probar' && !!pe && !elige['pr:' + t.id];
+      var co = copia[t.rid] || {}, ops = q.reduce(function (s, z) { return s.concat(z.o || []); }, []);
       ya['pr:' + t.id] = 1;   // su prueba guiada es la misma cosa
-      pon({ id: t.rid, pid: t.id, capa: capa, tipo: t.tipo, fila: bots ? 'sesion' : quien(t.quien_espera), h: h(t.actualizado), titulo: t.nombre, ruta: (t.ruta && t.ruta.texto) || 'Otro', falta: bots ? 'La prueban los bots' : t.que_falta || '', pasa: t.pasa || '', si_no: t.si_no || '', pasos: t.pasos || [], url: t.url || (t.donde && t.donde[0] && t.donde[0].url) || '', prueba: t.prueba_url || '',
+      pon({ id: t.rid, pid: t.id, envio: !!co.envio || esEnvio({ fuente: 'proyecto', tarjeta: t.tarjeta }, ops), detalle: co.detalle || '', capa: capa, tipo: t.tipo, fila: bots ? 'sesion' : quien(t.quien_espera), h: h(t.actualizado), titulo: t.nombre, ruta: (t.ruta && t.ruta.texto) || 'Otro', falta: bots ? 'La prueban los bots' : t.que_falta || '', pasa: t.pasa || '', si_no: t.si_no || '', pasos: t.pasos || [], url: t.url || (t.donde && t.donde[0] && t.donde[0].url) || '', prueba: t.prueba_url || '',
         preguntas: q.map(function (z) { return { id: t.rid + (q.length > 1 ? '~' + z.k : ''), p: z.p, o: z.o || [], r: Number(z.r) || 0 }; }) });
     });
     ((pe && pe.atencion) || []).forEach(function (t) {
       var o = (t.tarjeta && t.tarjeta.opciones) || [], id = String(t.id).split('~')[0], c = t.contexto || {};
-      pon({ id: id, capa: 'decidir', tipo: 'alma', fila: 'juan', h: h(t.ts), titulo: t.titulo || t.titulo_corto || 'Pendiente', ruta: (t.ruta && t.ruta.texto) || 'Otro', falta: t.resumen || '', pasa: c.pasaba || '', si_no: c.no || '', pasos: t.pasos || [], url: ((t.acciones || [])[0] || {}).url || '', resolver: t.resolver ? t.resolver_texto || 'Ya está' : '',
-        preguntas: o.length ? [{ id: String(t.id), p: t.titulo || '', o: o, r: Math.max(0, o.indexOf(t.recomendada)) }] : [] });
+      pon({ id: id, capa: 'decidir', tipo: 'alma', envio: esEnvio(t, o), detalle: t.detalle || t.original || '', fila: 'juan', h: h(t.ts), titulo: t.titulo || t.titulo_corto || 'Pendiente', ruta: (t.ruta && t.ruta.texto) || 'Otro', falta: t.resumen || '', pasa: [c.pasaba, c.problema].filter(Boolean).join('\n'), si_no: c.no || '', pasos: t.pasos || [], url: ((t.acciones || [])[0] || {}).url || '', resolver: t.resolver ? t.resolver_texto || 'Ya está' : '',
+        preguntas: o.length ? [{ id: String(t.id), p: t.titulo || '', o: o, r: o.indexOf(t.recomendada) }] : [] });
     });
     ((pe && pe.pruebas && pe.pruebas.lista) || []).forEach(function (t) {
       pon({ id: String(t.id), capa: 'probar', tipo: 'elegir', fila: 'juan', h: h(t.ts || t.creado), titulo: t.titulo || t.nombre || 'Prueba', ruta: (t.ruta && t.ruta.texto) || 'Otro', falta: 'Mírala y elige', pasa: '', si_no: '', pasos: [], preguntas: [], prueba: 'prueba.html?id=' + encodeURIComponent(t.id), url: '' });
@@ -232,8 +244,10 @@
     var G = V.campo({ nombre: 'Aro que escoge pendientes. Flechas para moverlo, más y menos para agrandarlo', filas: FILAS, puntos: function (D) { return D.l; }, visible: function (E, D, x) { return !!E.capas[x.capa] && (!E.ruta || x.ruta === E.ruta); } });
     var elegidos = function (E, D) { return D.l.filter(function (x) { return G.elegido(E, D, x); }); };
     var orden = function (L) { return L.slice().sort(function (a, b) { return (b.fila === 'juan') - (a.fila === 'juan') || (b.capa === 'decidir') - (a.capa === 'decidir') || b.h - a.h; }); };
-    var cta = function (x) { return x.preguntas.length ? 'Decidir' : x.prueba && x.fila === 'juan' ? 'Probar' : x.tipo === 'desbloquear' ? 'Hacerlo' : x.tipo === 'revisar' ? 'Revisar' : 'Ver'; };
+    var cta = function (x) { return x.envio ? 'Abrirla' : x.preguntas.length ? 'Decidir' : x.prueba && x.fila === 'juan' ? 'Probar' : x.tipo === 'desbloquear' ? 'Hacerlo' : x.tipo === 'revisar' ? 'Revisar' : 'Ver'; };
+    var aqui = function (x) { return x.fila === 'juan' && !x.envio; };   // lo que se resuelve en esta hoja
     function opciones(E, D, x) {
+      if (x.envio) return [{ t: 'Abrirla para verla completa', enlace: 'inicio.html?ver=pend:' + encodeURIComponent(x.preguntas.length ? x.preguntas[0].id : x.id) }];
       var O = [], P = x.preguntas[0], fuera = function (r) { if (r && r.ok) { if (x.preguntas.length > 1) x.preguntas.shift(); else { D.l = D.l.filter(function (z) { return z.id !== x.id; }); delete E.picks[x.id]; } } return r || { ok: false }; };
       if (P) P.o.forEach(function (o, i) { O.push({ t: o, recomendada: i === P.r, confirma: 'Queda como tu respuesta y el trabajo sigue con ella. Seguir puede gastar.', listo: 'Quedó: ' + o, hacer: function () { return pedir('pendienteResponder', { id: P.id, texto: o, canal: 'hub' }).then(fuera); } }); });
       if (x.tipo === 'revisar') ['Aprobado', 'Necesita cambios'].forEach(function (t) { O.push({ t: t, confirma: 'Queda como tu respuesta y el trabajo sigue con ella. Seguir puede gastar.', listo: 'Quedó: ' + t, hacer: function () { return pedir('pendienteResponder', { id: x.id, texto: t, canal: 'hub' }).then(fuera); } }); });
@@ -246,10 +260,10 @@
       return O;
     }
     function abre(E, D, id, R, cola) {
-      var x = D.l.filter(function (z) { return z.id === id; })[0]; if (!x) return; var P = x.preguntas[0], q = cola || [], vive = function (i) { return D.l.some(function (z) { return z.id === i; }); };
+      var x = D.l.filter(function (z) { return z.id === id; })[0]; if (!x) return; var P = x.envio ? null : x.preguntas[0], q = cola || [], vive = function (i) { return D.l.some(function (z) { return z.id === i; }); };
       var sig = function () { if (vive(id) && x.preguntas.length && x.preguntas[0] !== P) return abre(E, D, id, R, q); var n = q.filter(vive); if (n.length) abre(E, D, n[0], R, n.slice(1)); else R.cierra(); };
-      R.ficha({ titulo: x.titulo, texto: [x.ruta + ' · ' + (x.sin ? 'sin fecha' : 'hace ' + V.edad(x.h)) + (q.length ? ' · después ' + (q.length === 1 ? 'queda 1' : 'quedan ' + q.length) : ''), x.pasa, P && P.p !== x.titulo ? P.p : x.falta, x.si_no && 'Si no: ' + x.si_no].filter(Boolean).join('\n'),
-        html: x.pasos.length ? '<ul class="rv-pasos">' + x.pasos.map(function (p, i) { return '<li><span>' + esc(String(p)) + '</span><span>' + (i + 1) + '</span></li>'; }).join('') + '</ul>' : '', pregunta: P ? 'Qué decides' : 'Qué hacemos', i: P ? Math.min(P.r, P.o.length - 1) : 0, opciones: opciones(E, D, x), despues: cola || x.preguntas.length > 1 ? sig : null, luego: q.length ? function () { abre(E, D, q[0], R, q.slice(1)); } : null });
+      R.ficha({ titulo: x.titulo, texto: [x.ruta + ' · ' + (x.sin ? 'sin fecha' : 'hace ' + V.edad(x.h)) + (q.length ? ' · después ' + (q.length === 1 ? 'queda 1' : 'quedan ' + q.length) : ''), x.pasa, P && P.p !== x.titulo ? P.p : x.falta, x.si_no && 'Si no: ' + x.si_no, x.envio && 'Se contesta en su tarjeta, con el texto completo a la vista.'].filter(Boolean).join('\n'),
+        detalle: x.envio || x.detalle === x.falta ? '' : x.detalle, html: x.pasos.length && !x.envio ? '<ul class="rv-pasos">' + x.pasos.map(function (p, i) { return '<li><span>' + esc(String(p)) + '</span><span>' + (i + 1) + '</span></li>'; }).join('') + '</ul>' : '', pregunta: P ? 'Qué decides' : 'Qué hacemos', opciones: opciones(E, D, x), despues: cola || x.preguntas.length > 1 ? sig : null, luego: q.length ? function () { abre(E, D, q[0], R, q.slice(1)); } : null });
     }
     return {
       id: 'pendientes', titulo: 'Pendientes', estado: { capas: { decidir: 1, probar: 1, proyecto: 1 }, ruta: '', aro: null, picks: {}, fila: '' },
@@ -270,15 +284,15 @@
       atajos: function (E, D) { return Object.keys(CAPAS).map(function (k) { return { t: CAPAS[k][0] + ' ' + D.l.filter(function (x) { return x.capa === k; }).length, on: !!E.capas[k], forma: CAPAS[k][1], hacer: function (e) { e.capas[k] = e.capas[k] ? 0 : 1; if (!e.capas.decidir && !e.capas.probar && !e.capas.proyecto) e.capas = { decidir: 1, probar: 1, proyecto: 1 }; } }; }); },
       cifras: function (E, D) { var L = elegidos(E, D), m = L.reduce(function (s, x) { return Math.max(s, x.h); }, 0); return [{ v: L.filter(function (x) { return x.fila === 'juan'; }).length, t: 'Te esperan' }, { v: L.length, t: 'En total' }, { v: L.filter(function (x) { return x.h >= 24; }).length, t: 'Quietos' }, { v: !L.length ? '—' : m < 24 ? Math.floor(m) : Math.floor(m / 24), u: !L.length ? '' : m < 24 ? 'h' : 'd', t: 'El mayor' }]; },
       secciones: [
-        { id: 'lista', t: 'Lo que sigue', html: function (E, D) { var L = orden(elegidos(E, D)), n = L.filter(function (x) { return x.fila === 'juan'; }).length; if (!D.l.length) return '<p class="rv-nada">No hay nada abierto. Todo al día.</p>'; return (n > 1 ? '<button type="button" class="rv-boton todo" data-ac="todos" data-d="">Resolver ' + n + ', uno tras otro</button>' : '') + (L.slice(0, 40).map(function (x) { return V.renglon({ glifo: V.glifo(x.forma, x.mal), t: x.titulo, s: corto(x.ruta) + ' · ' + (x.sin ? 'sin fecha' : V.edad(x.h)) + (x.falta ? ' · ' + (x.falta.length > 90 ? x.falta.slice(0, 89) + '…' : x.falta) : ''), cta: cta(x), ac: 'abre', d: x.id }); }).join('') || '<p class="rv-nada">Nada con lo que elegiste. Mueve el aro o toca «Ver todo».</p>') + (L.length > 40 ? '<p class="rv-nota">Ves 40 de ' + L.length + '. Usa el aro para acercarte.</p>' : ''); } },
+        { id: 'lista', t: 'Lo que sigue', html: function (E, D) { var L = orden(elegidos(E, D)), n = L.filter(aqui).length; if (!D.l.length) return '<p class="rv-nada">No hay nada abierto. Todo al día.</p>'; return (n > 1 ? '<button type="button" class="rv-boton todo" data-ac="todos" data-d="">Resolver ' + n + ', uno tras otro</button>' : '') + (L.slice(0, 40).map(function (x) { return V.renglon({ glifo: V.glifo(x.forma, x.mal), t: x.titulo, s: corto(x.ruta) + ' · ' + (x.sin ? 'sin fecha' : V.edad(x.h)) + (x.falta ? ' · ' + (x.falta.length > 90 ? x.falta.slice(0, 89) + '…' : x.falta) : ''), cta: cta(x), ac: 'abre', d: x.id }); }).join('') || '<p class="rv-nada">Nada con lo que elegiste. Mueve el aro o toca «Ver todo».</p>') + (L.length > 40 ? '<p class="rv-nota">Ves 40 de ' + L.length + '. Usa el aro para acercarte.</p>' : ''); } },
         { id: 'proyectos', t: 'Por proyecto', html: function (E, D) { var por = {}, K; D.l.filter(function (x) { return E.capas[x.capa] && (E.ruta || G.elegido(E, D, x)); }).forEach(function (x) { var p = por[x.ruta] || (por[x.ruta] = { n: 0, j: 0 }); p.n++; if (x.fila === 'juan') p.j++; }); K = Object.keys(por).sort(function (a, b) { return por[b].n - por[a].n; }); return K.map(function (k) { var p = por[k]; return V.barra({ ac: 'ruta', d: k, t: corto(k), f: p.n / por[K[0]].n, v: p.n + '<small>' + (p.j ? p.j + (p.j === 1 ? ' tuyo' : ' tuyos') : 'ninguno tuyo') + '</small>', on: E.ruta === k, tenue: E.ruta && E.ruta !== k }); }).join('') || '<p class="rv-nada">Nada con lo que elegiste.</p>'; } }
       ],
       acciones: {
         abre: function (E, D, d, R) { abre(E, D, d, R); }, ruta: function (E, D, d) { E.ruta = E.ruta === d ? '' : d; E.picks = {}; },
-        todos: function (E, D, d, R) { var c = orden(elegidos(E, D)).filter(function (x) { return x.fila === 'juan'; }).map(function (x) { return x.id; }); if (c.length) abre(E, D, c[0], R, c.slice(1)); }
+        todos: function (E, D, d, R) { var c = orden(elegidos(E, D)).filter(aqui).map(function (x) { return x.id; }); if (c.length) abre(E, D, c[0], R, c.slice(1)); }
       },
       tabla: function (E, D) { return { cols: ['Qué', 'Quién lo tiene', 'Hace'], filas: orden(elegidos(E, D)).map(function (x) { return [x.titulo, nombreFila(x.fila), x.sin ? 'sin fecha' : V.edad(x.h)]; }) }; }
     };
   }
-  raiz.SAReporteVivoAlma = { alma: alma, pendientes: pendientes, datosAlma: datosAlma, gasto: gasto, medido: medido, tarda: tarda, fallas: fallas, raros: raros, avisos: avisos, porParte: porParte, pasosDe: pasosDe, juntar: juntar };
+  raiz.SAReporteVivoAlma = { alma: alma, pendientes: pendientes, datosAlma: datosAlma, gasto: gasto, medido: medido, tarda: tarda, fallas: fallas, raros: raros, avisos: avisos, porParte: porParte, pasosDe: pasosDe, juntar: juntar, esEnvio: esEnvio };
 })(typeof window !== 'undefined' ? window : this);

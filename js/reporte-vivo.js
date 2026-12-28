@@ -9,6 +9,7 @@
      grafico = SAReporteVivo.linea({…}) · .campo({…}) · uno propio: { svg(E,D,w,h) } o { montar(nodo,api), pintar(E,D,w,h), gestos }
      R.pide · R.lleva · R.seccion · R.ir · R.recargar · R.ficha · R.cierra · R.avisa
    Lo que gasta, escribe, publica o borra (efecto) siempre pide un segundo sí: la pieza lo pone aunque la opción no lo traiga.
+   Ninguna opción viene escogida, «detalle» se lee entero antes del sí y un toque repetido no cuenta (permite).
    Sin dependencias, sin red, sin guardar nada. Estilo: ds/reporte-vivo.css. Lo prueba .github/reporte-vivo.js. */
 (function (raiz) {
   'use strict';
@@ -34,6 +35,11 @@
   var SEGUNDO_SI = { gasta: 'Esto gasta.', escribe: 'Esto le escribe a otra persona.', publica: 'Esto se publica.', borra: 'Esto se borra.' };
   /* El segundo sí de una opción: su texto, el de su efecto o '' si no hace falta. Pura. */
   function segundoSi(o) { return o.confirma || (o.efecto ? SEGUNDO_SI[o.efecto] || 'Esto no se puede deshacer aquí.' : ''); }
+  /* ¿Este toque cuenta? El segundo de un doble toque, o uno en los 600 ms de una hoja que acaba de cambiar, no. Pura. */
+  var PAUSA = 600;
+  function permite(f, clics, ahora) { return !(clics > 1) && ahora >= (f.desde || 0); }
+  /* Una hoja con un solo enlace es un solo botón. Pura. */
+  function soloEnlace(O) { return O.length === 1 && !!enlace(O[0].enlace); }
 
   /* ── Pintar sin tirar lo que ya está: así no se pierden el foco, el scroll ni la animación ── */
   function morf(el, h) { var t = document.createElement('template'); t.innerHTML = h; junta(el, t.content); }
@@ -325,12 +331,12 @@
 
     /* ── La hoja de detalle ── */
     function fondo(b) { [cab, marco].concat([].slice.call(document.querySelectorAll('.rv-brindis'))).forEach(function (x) { if (x !== brin) x.inert = b; }); }
-    function ficha(f) { F = f; f.i = f.i || 0; f.seg = false; f.va = false; f.error = ''; pintaF(true); }
+    function ficha(f) { F = f; f.i = soloEnlace(f.opciones || []) ? 0 : -1; f.desde = hoja.classList.contains('on') ? Date.now() + PAUSA : 0; f.seg = false; f.va = false; f.error = ''; pintaF(true); }
     function pintaF(nueva) {
-      var f = F, O = f.opciones || [], o = O[f.i], h = '<h2 id="rv-ft">' + esc(f.titulo) + '</h2>' + (f.texto ? '<p>' + esc(f.texto) + '</p>' : '') + (f.html || '');
+      var f = F, O = f.opciones || [], o = O[f.i] || {}, solo = soloEnlace(O), h = '<h2 id="rv-ft">' + esc(f.titulo) + '</h2>' + (f.texto ? '<p>' + esc(f.texto) + '</p>' : '') + (f.detalle ? '<div class="rv-detalle">' + esc(f.detalle) + '</div>' : '') + (f.html || '');
       if (O.length) h += f.seg ? '<div class="rv-seguro"><b>' + esc(o.t) + '</b><span>' + esc(segundoSi(o)) + '</span></div><div class="rv-pie"><button type="button" class="rv-boton claro" data-no' + (f.va ? ' disabled' : '') + '>No todavía</button><button type="button" class="rv-boton" data-si' + (f.va ? ' disabled' : '') + '>' + (f.va ? 'Mandando…' : 'Sí, hazlo') + '</button></div>'
-        : '<h3>' + esc(f.pregunta || 'Qué hacemos') + '</h3><div class="rv-ops" role="radiogroup" aria-label="' + esc(f.pregunta || 'Opciones') + '">' + O.map(function (x, i) { return '<button type="button" class="rv-opc" role="radio" data-opc="' + i + '" aria-checked="' + (i === f.i) + '"><span><b>' + esc(x.t) + '</b>' + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + '</span>' + (x.recomendada ? '<i>Recomendada</i>' : '') + '</button>'; }).join('') + '</div><div class="rv-pie">' + (f.luego ? '<button type="button" class="rv-boton claro" data-luego>Luego</button>' : '') +
-          (enlace(o.enlace) ? '<a class="rv-boton" href="' + esc(enlace(o.enlace)) + '">' + esc(o.boton || 'Abrir') + '</a>' : '<button type="button" class="rv-boton" data-sigue' + (f.va ? ' disabled' : '') + '>' + (f.va ? 'Mandando…' : segundoSi(o) ? 'Seguir' : 'Listo') + '</button>') + '</div>';
+        : (solo ? '' : '<h3>' + esc(f.pregunta || 'Qué hacemos') + '</h3><div class="rv-ops" role="radiogroup" aria-label="' + esc(f.pregunta || 'Opciones') + '">' + O.map(function (x, i) { return '<button type="button" class="rv-opc" role="radio" data-opc="' + i + '" aria-checked="' + (i === f.i) + '"><span><b>' + esc(x.t) + '</b>' + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + '</span>' + (x.recomendada ? '<i>Recomendada</i>' : '') + '</button>'; }).join('') + '</div>') + '<div class="rv-pie">' + (f.luego ? '<button type="button" class="rv-boton claro" data-luego>Luego</button>' : '') +
+          (enlace(o.enlace) ? '<a class="rv-boton" href="' + esc(enlace(o.enlace)) + '">' + esc(solo ? o.t : o.boton || 'Abrir') + '</a>' : '<button type="button" class="rv-boton" data-sigue' + (f.va || f.i < 0 ? ' disabled' : '') + '>' + (f.va ? 'Mandando…' : f.i < 0 ? 'Elige una' : segundoSi(o) ? 'Seguir' : 'Listo') + '</button>') + '</div>';
       if (f.error) h += '<p class="rv-mal" role="alert">' + esc(f.error) + '</p>';
       if (nueva) { if (!hoja.classList.contains('on')) volver = document.activeElement; hoja.innerHTML = X + '<div class="rv-fc"></div>'; hoja.scrollTop = 0; }
       morf(hoja.querySelector('.rv-fc'), h); hoja.classList.add('on'); velo.classList.add('on'); fondo(true);
@@ -354,7 +360,7 @@
     /* ── Los toques en botones ── */
     host.addEventListener('click', function (e) { if (Date.now() < tragar) { e.stopPropagation(); e.preventDefault(); } }, true);
     velo.addEventListener('click', cierra);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cierra(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cierra(); else if (e.key === 'Enter' && e.repeat && hoja.contains(e.target)) e.preventDefault(); });
     host.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || b.disabled) return; var a = function (k) { return b.getAttribute('data-' + k); }, s = ST[pag];
       if (a('ir') != null) return ir(+a('ir'));
@@ -366,9 +372,9 @@
       if (a('cierra') != null) return cierra();
       if (a('deshace') != null) { if (deshace) deshace(); deshace = null; brin.classList.remove('on'); return pide(); }
       if (a('ac')) { var fn = s.d.acciones[a('ac')]; if (fn) fn(s.E, s.D, a('d'), R); return pide(); }
-      if (!F) return;
+      if (!F || !permite(F, a('opc') != null ? 0 : e.detail, Date.now())) return;
       if (a('opc') != null) { F.i = +a('opc'); F.error = ''; return pintaF(); }
-      if (a('sigue') != null) { if (segundoSi(F.opciones[F.i])) { F.seg = true; pintaF(); hoja.scrollTop = 9999; } else hazlo(); return; }
+      if (a('sigue') != null) { if (segundoSi(F.opciones[F.i])) { F.seg = true; F.desde = Date.now() + PAUSA; pintaF(); hoja.scrollTop = 9999; } else hazlo(); return; }
       if (a('no') != null) { F.seg = false; return pintaF(); }
       if (a('si') != null) return hazlo();
       if (a('luego') != null) return F.luego();
@@ -379,5 +385,5 @@
     return R;
   }
 
-  raiz.SAReporteVivo = { montar: montar, linea: linea, campo: campo, revisar: revisar, segundoSi: segundoSi, rango: rango, dcorto: dcorto, ventana: ventana, equis: equis, esc: esc, enlace: enlace, edad: edad, barra: barra, aviso: aviso, renglon: renglon, pasos: pasos, glifo: glifo, lim: lim };
+  raiz.SAReporteVivo = { montar: montar, linea: linea, campo: campo, revisar: revisar, segundoSi: segundoSi, permite: permite, soloEnlace: soloEnlace, rango: rango, dcorto: dcorto, ventana: ventana, equis: equis, esc: esc, enlace: enlace, edad: edad, barra: barra, aviso: aviso, renglon: renglon, pasos: pasos, glifo: glifo, lim: lim };
 })(typeof window !== 'undefined' ? window : this);

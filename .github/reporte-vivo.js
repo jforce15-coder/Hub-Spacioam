@@ -7,6 +7,7 @@
    6. La barra de un tema son pasos cumplidos con la etapa del Hub: ningún archivo de aquí vuelve a calcular la etapa.
    7. Pendientes, Pruebas y Proyectos: cada cosa una sola vez, con quién la tiene.
    8. Todo lo que manda algo al Hub pide un segundo sí; un enlace raro no se abre.
+      Lo que le llega a otra persona, o no se sabe, no se contesta aquí: se abre en su tarjeta. El detalle se lee entero.
    9. REGLA: un reporte nuevo es un Reporte vivo (un gráfico que se toca, su lista y una acción). Los de antes están en VIEJOS,
       que solo puede bajar.
    node .github/reporte-vivo.js [raíz] */
@@ -71,11 +72,29 @@ ok(mios.every(f => !etapas.some(k => new RegExp("['\"]" + k + "['\"]").test(leer
 ok(!/<em>'[^;]*%/.test(leer('js/reporte-vivo.js')) && /' de ' \+ o\.total/.test(leer('js/reporte-vivo.js')), '6 · dice «3 de 7», no un porcentaje');
 const T = (id, tipo, q, h, x) => Object.assign({ id, rid: 'pj:' + id, nombre: id, ruta: { texto: 'Alma App › Voz' }, tipo, quien_espera: q, actualizado: AHORA - h * H, preguntas: [], pasos: [], donde: [] }, x);
 const PV = { tarjetas: [T('a', 'decidir', 'Juan', 80, { preguntas: [{ k: 'q1', p: '¿?', o: ['Uno', 'Dos'], r: 1 }, { k: 'q2', p: '¿?', o: ['Tres'], r: 0 }] }), T('b', 'probar', 'Juan', 2, { prueba_url: 'https://hub.example/x' }), T('b2', 'probar', 'Juan', 2), T('c', 'en marcha', 'Claudio', 9), T('d', 'hecho', '', 1), T('e', 'en marcha', 'externo', 30), T('f', 'desbloquear', 'Juan', 1, { url: 'javascript:alert(1)' }), T('g', 'revisar', 'Juan', 1)] };
-const PE = { atencion: [{ id: 'pj:a~q2', titulo: 'repetida', ts: AHORA }, { id: 'k1', titulo: 'De Alma', ts: AHORA - H, tarjeta: { opciones: ['Sí, mándalo', 'No'] }, recomendada: 'No', resolver: true }], pruebas: { lista: [{ id: 'pr:b', titulo: 'repetida' }, { id: 'pv:9', titulo: 'Elegir' }] } };
+const env = (id, origen, x) => Object.assign({ id, titulo: id, resumen: 'RESUMEN', detalle: 'TEXTO QUE SALE', fuente: 'alma', origen, ts: AHORA - H, resolver: true, acciones: [{ url: 'https://hub.example/c' }], tarjeta: { opciones: ['Sí', 'No'] } }, x);
+const ENV = [env('e1', 'promesa'), env('e2', 'amenidad'), env('e3', 'resenas'), env('e4', 'vara', { tarjeta: { opciones: ['Sí', 'No'], envio: {} } }), env('e5', 'algo_nuevo'), env('e6', '', { fuente: undefined }), env('e7', '', { fuente: 'claude', tarjeta: { opciones: ['Sí, mándalo', 'No'] } })];
+const PE = { atencion: [{ id: 'pj:a~q2', titulo: 'repetida', ts: AHORA }, { id: 'k1', titulo: 'De Alma', fuente: 'alma', origen: 'vara', detalle: 'DETALLE <b>entero</b>', ts: AHORA - H, tarjeta: { opciones: ['La primera', 'La segunda'] }, recomendada: 'La segunda', resolver: true }, ...ENV], pruebas: { lista: [{ id: 'pr:b', titulo: 'repetida' }, { id: 'pv:9', titulo: 'Elegir' }] } };
 const J = A.juntar(PV, PE, AHORA), por = {}; J.forEach(x => { por[x.id] = x; });
-ok(J.length === 9 && !por['pr:b'] && !por['pj:d'] && por['pj:a'].preguntas[0].id === 'pj:a~q1', '7 · cada cosa una sola vez; lo hecho no sale; cada pregunta con su id');
+ok(J.length === 9 + ENV.length && !por['pr:b'] && !por['pj:d'] && por['pj:a'].preguntas[0].id === 'pj:a~q1', '7 · cada cosa una sola vez; lo hecho no sale; cada pregunta con su id');
 ok(por['pj:a'].fila === 'juan' && por['pj:a'].mal && por['pj:c'].fila === 'claudio' && por['pj:e'].fila === 'fuera' && por['pj:b'].fila === 'juan' && por['pj:b2'].fila === 'sesion' && por['pv:9'].sin, '7 · quién la tiene (a Juan solo las pruebas de elegir), y sin fecha se dice «sin fecha»');
 
+/* La pieza montada con lo mínimo de un navegador: cada nodo guarda su HTML y sus oyentes; el reloj lo mueve la prueba. */
+function hojaMontada() {
+  let t = AHORA; class Rj extends Date { static now() { return t; } }
+  const nada = () => {}, nodo = n => { const c = new Set(), hijos = {}, el = { innerHTML: '', oy: {}, style: {}, firstChild: null, nextSibling: null };
+    Object.assign(el, { classList: { add: k => c.add(k), remove: k => c.delete(k), toggle: nada, contains: k => c.has(k) }, addEventListener: (k, f) => (el.oy[k] = el.oy[k] || []).push(f), setAttribute: nada, getAttribute: () => null, focus: nada, contains: () => true, insertAdjacentHTML: nada,
+      querySelectorAll: () => [], querySelector: s => hijos[s] || (hijos[s] = nodo(s)), appendChild: y => { el.innerHTML = y.html; } });
+    if (n === '.rv-brindis') { el.firstChild = nodo(''); el.lastChild = nodo(''); } return el; };
+  const plantilla = () => { const p = { content: { firstChild: null } }; Object.defineProperty(p, 'innerHTML', { set: x => { p.content.firstChild = { html: x, nextSibling: null }; } }); return p; };
+  const m = { console, JSON, Object, Array, String, Number, Date: Rj, Math, RegExp, Promise, Error, isNaN, Infinity, setTimeout: () => 0, clearTimeout: nada, requestAnimationFrame: () => 1, cancelAnimationFrame: nada, addEventListener: nada, document: { createElement: plantilla, addEventListener: nada, querySelectorAll: () => [], activeElement: null } }; m.window = m;
+  vm.createContext(m); vm.runInContext(leer('js/reporte-vivo.js'), m);
+  const host = nodo('host'), R = m.SAReporteVivo.montar(host, { reportes: [{ id: 'x', titulo: 'x', cifras: nada, tabla: nada, secciones: [{ id: 's' }], acciones: { a: nada }, grafico: { svg: nada, gestos: false }, cargar: () => new Promise(nada) }] });
+  const html = () => host.querySelector('.rv-ficha').querySelector('.rv-fc').innerHTML;
+  /* Un toque de verdad: solo si el botón está pintado y encendido. */
+  const toca = (k, v, clics) => { const q = html().match(new RegExp('<button[^>]* data-' + k + (v ? '="' + v + '"' : '(?=[ >])') + '[^>]*>')); if (!q || / disabled/.test(q[0])) return; const b = { getAttribute: a => a === 'data-' + k ? v : null }; host.oy.click.forEach(f => f({ target: { closest: () => b }, detail: clics || 1, stopPropagation: nada, preventDefault: nada })); };
+  return { R, html, toca, pasa: ms => { t += ms; } };
+}
 (async () => {
   /* 8 · se recorren todas las hojas: lo que llama al Hub al elegirlo tiene que llevar segundo sí */
   const P = [], pedir = (a, x) => { P.push(a); return Promise.resolve({ ok: true }); }, malas = []; let hojasV = 0, mandan = 0;
@@ -84,6 +103,22 @@ ok(por['pj:a'].fila === 'juan' && por['pj:a'].mal && por['pj:c'].fila === 'claud
   A.avisos(EG, Dv).forEach(a => al.acciones.aviso(EG, Dv, a.id, Rf)); ['mo:1', 'p'].forEach(i => al.acciones.pedido(EG, Dv, i, Rf)); al.acciones.cambio(EG, Dv, 0, Rf); al.acciones.canal(EG, Dv, 'whatsapp', Rf); al.acciones.llamadas(EG, Dv, '', Rf); al.acciones.planes(EG, Dv, '', Rf); al.acciones.aparte(EG, Dv, '', Rf);
   const EP = pe.estado; J.forEach(x => pe.acciones.abre(EP, { l: J.slice() }, x.id, Rf));
   for (const f of fichas) { hojasV++; for (const o of f.opciones) { const n = P.length; if (o.hacer) await o.hacer(); if (P.length > n) { mandan++; if (!V.segundoSi(o)) malas.push(f.titulo + ' › ' + o.t); } } if (!f.opciones.length) malas.push(f.titulo + ' sin opciones'); }
+  const deEnvio = J.filter(x => x.envio), hojaDe = id => { fichas.length = 0; pe.acciones.abre(EP, { l: J.slice() }, id, Rf); return fichas[0]; };
+  ok(deEnvio.map(x => x.id).sort().join() === ENV.map(x => x.id).sort().join() && !por.k1.envio && !por['pj:a'].envio, '8 · lo que le llega a otra persona, o no se sabe, se reconoce: ' + deEnvio.length + ' de ' + ENV.length);
+  ok(A.esEnvio({}, []) && A.esEnvio({ fuente: 'proyecto', tarjeta: { envio: {} } }, []) && A.esEnvio({ fuente: 'proyecto' }, ['Publicarla']) && !A.esEnvio({ fuente: 'proyecto' }, ['Uno', 'Dos']), '8 · sin saber de qué tipo es, se trata como un envío');
+  ok(A.juntar({ tarjetas: [T('z', 'decidir', 'Juan', 1, { preguntas: [{ k: 'q1', p: '¿?', o: ['Uno', 'Dos'], r: 0 }] })] }, { atencion: [env('pj:z', '', { fuente: 'proyecto', tarjeta: { opciones: ['Uno'], envio: {} } })] }, AHORA)[0].envio, '8 · si la copia de un proyecto le escribe a alguien, tampoco se contesta aquí');
+  ok(deEnvio.every(x => { const f = hojaDe(x.id), o = f.opciones; return o.length === 1 && !o[0].hacer && o[0].t === 'Abrirla para verla completa' && o[0].enlace === 'inicio.html?ver=pend:' + x.id && V.soloEnlace(o) && /RESUMEN/.test(f.texto) && !f.detalle; }), '8 · un envío: su resumen y un solo botón que abre su tarjeta');
+  fichas.length = 0; const vistas = []; pe.acciones.todos(EP, { l: J.slice() }, '', { cierra() {}, ficha: f => { vistas.push(f.titulo); if (f.luego) f.luego(); } });
+  ok(vistas.length === J.filter(x => x.fila === 'juan' && !x.envio).length && !vistas.some(t => /^e\d$/.test(t)), '8 · «Resolver N, uno tras otro» no pasa por ningún envío');
+  ok(hojaDe('k1').detalle === 'DETALLE <b>entero</b>' && [hojaDe('k1'), hojaDe('pj:a')].every(f => f.i === undefined), '8 · las demás llevan su detalle entero y ninguna opción escogida');
+  /* La hoja de verdad, montada con un documento de mentira: qué se pinta y qué pasa con cada toque */
+  const h = hojaMontada(); let mando = 0; const manda = () => ({ titulo: 'T', detalle: 'DETALLE <b>entero</b>', opciones: [{ t: 'Uno', recomendada: true, confirma: 'Seguro', hacer() { mando++; return { ok: true }; } }, { t: 'Dos', enlace: 'gasto.html' }], despues: () => h.R.ficha(manda()) });
+  const listo = () => new Promise(z => setTimeout(z, 5)), enHoja = () => /DETALLE &lt;b&gt;entero&lt;\/b&gt;/.test(h.html());
+  h.R.ficha(manda()); ok(enHoja() && !/aria-checked="true"/.test(h.html()) && /data-sigue disabled/.test(h.html()), '8 · la hoja: el detalle entero, como texto, y nada escogido');
+  h.toca('opc', '0'); h.toca('sigue', ''); ok(enHoja() && /data-si/.test(h.html()) && !mando, '8 · el segundo sí también lleva el detalle');
+  h.toca('si', '', 1); h.pasa(599); h.toca('si', '', 1); h.pasa(600); h.toca('si', '', 2); await listo(); ok(mando === 0, '8 · un doble toque no manda nada: ni antes de 600 ms ni como segundo clic');
+  h.toca('si', '', 1); h.toca('si', '', 1); await listo(); ok(mando === 1, '8 · el sí de verdad manda una sola vez');
+  h.toca('opc', '0'); h.toca('sigue', ''); h.toca('si', ''); await listo(); ok(mando === 1 && !/aria-checked="true"/.test(h.html()) && !/data-si\b/.test(h.html()), '8 · al pasar a la siguiente, los toques que sobran no cuentan');
   ok(hojasV >= 14 && mandan >= 12 && !malas.length, '8 · ' + hojasV + ' hojas, ' + mandan + ' opciones que mandan algo, todas con segundo sí' + (malas.length ? ': falta en ' + malas.join(', ') : ''));
   ok(new Set(P).size && [...new Set(P)].every(a => ['claudioEscribir', 'progreso_reintentar', 'pendienteResponder', 'pendienteResolver'].includes(a)), '8 · solo usan acciones que ya existían: ' + [...new Set(P)].join(', '));
   ok(V.enlace('javascript:alert(1)') === '' && V.enlace('//x.com') === '' && V.enlace('http://x.com') === '' && V.enlace('gasto.html#a') && V.enlace('https://hub.spacioam.com/x'), '8 · un enlace de los datos: https o una página de aquí');

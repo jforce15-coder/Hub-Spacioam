@@ -23,6 +23,9 @@ ver barra de progreso de cada tema».
 - **Un aviso dice qué subió y qué coincidió, nunca la causa.** Sale con más de 2.2 veces la mediana de los 7 días anteriores (3 en fallas).
 - **La barra por tema son pasos cumplidos** de la línea que da `progresoEtapa_`: «3 de 7», nunca un porcentaje.
 - **Todo lo que gasta, escribe, publica o borra pide un segundo sí,** y «listo» sale solo cuando el Hub lo confirma.
+  Ninguna opción viene escogida, el detalle se lee entero antes del sí y un toque repetido no cuenta.
+- **Lo que le llega a otra persona se abre en su tarjeta** (`esEnvio`): aquí se ve su resumen y un solo botón, y no entra en «Resolver N».
+  Se contesta aquí solo lo que se sabe que vuelve a Claudio, a una sesión o a quien preguntó.
 - **Quién lo ve lo decide el Hub:** `reporteVivoApi_` comprueba al administrador principal antes de mirar la caché.
 
 ## Por qué

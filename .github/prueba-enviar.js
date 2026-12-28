@@ -40,5 +40,6 @@ function caja(o) {
   ok(revisar(HTML.replace('B · ', ''), J(), 'dos').length === 1 && revisar(HTML + '<img src="https://x/y.png">', J(), 'dos').length === 1 && revisar(HTML, Object.assign(J(), { titulo: 'Uno dos tres cuatro cinco' }), 'dos').length === 1, 'avisa del botón que falta, de lo de fuera y del título largo'); }
 { const { revisar } = require('../tools/prueba-enviar.js'), con = t => revisar(HTML + t, J(), 'dos'), falsa = 'gh' + 'p_' + 'a1'.repeat(12);
   [falsa, 'ana@ejemplo.com', '+502 5555 0000'].forEach(t => { const m = con('<p>' + t + '</p>'); ok(m.length === 1 && /pública/.test(m[0]) && !m[0].includes(t), 'no sube ' + t.slice(0, 4) + '… ni lo repite'); });
-  ok(!con('<style>@font-face{src:url(data:font/woff2;base64,' + 'aB3'.repeat(30) + ')}</style>').length, 'la letra de la marca no es una llave'); }
+  ok(!con('<style>@font-face{src:url(data:font/woff2;base64,' + 'aB3'.repeat(30) + ')}</style>').length, 'la letra de la marca no es una llave');
+  ok(con('<p>https://ejemplo.com/x?k=' + 'aB3'.repeat(16) + '</p>').join().includes('llave'), 'una clave larga dentro de una dirección también se ve'); }
 if (malas) process.exit(1); console.log('Prototipos a Pruebas: OK');

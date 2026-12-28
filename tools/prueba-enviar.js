@@ -15,7 +15,7 @@ function personal(t) {
   t = String(t).replace(/data:(?:image\/(?:png|jpe?g|webp)|font\/woff2);base64,[A-Za-z0-9+/=]+/g, ' ');
   const re = /\nvar CLAUDIO_ACC_LLAVE_RE_ = (\/.*\/);/.exec(hub('claudioacciones.js')), fn = /\nfunction regPersonal_\([\s\S]*?\n\}/.exec(hub('registro.js'));
   if (!re || !fn) throw new Error('no encontré los patrones del Hub (CLAUDIO_ACC_LLAVE_RE_, regPersonal_)');
-  if (new Function('t', 'return ' + re[1] + '.test(t)')(t.replace(/https:\/\/\S+/g, ' '))) return 'algo que parece una llave';
+  if (new Function('t', 'return ' + re[1] + '.test(t)')(t.replace(/https?:\/\/[^\s\/?#"'<>]+/g, ' '))) return 'algo que parece una llave';   // solo se quita el dominio: una llave en la ruta o en los parámetros también cuenta
   return new Function('t', fn[0] + '\nreturn regPersonal_(t);')(t);
 }
 /* Lo mismo que exige el robot, dicho antes de subir nada. Devuelve la lista de lo que falta. */

@@ -31,8 +31,9 @@ function avisoFuera_(s, a) {
   var priv = !!(a && a.privado) || /^tarjetas_/.test(String((a && a.tipo) || ''));
   var l = function (x) { x = avisoSinDatos_(x); return priv ? x.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim() : x; };
   var o = Object.assign({}, s, { texto: l(s.texto) || 'Alma te dejó un mensaje' });
-  if (priv) { delete o.titulo; delete o.lineas; return o; }
+  if (priv) { delete o.tema; delete o.titulo; delete o.lineas; return o; }
   if (s.titulo) o.titulo = l(s.titulo);
+  if (s.tema) o.tema = l(s.tema);
   if (s.lineas) o.lineas = s.lineas.map(l).filter(Boolean);
   return o;
 }

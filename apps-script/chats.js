@@ -16,6 +16,14 @@ var CHATS_PERSONA_ = { rojo: 1, escalado: 1, promesa: 1, socio: 1, amenidad: 1, 
 /* Lo que suma cada motivo al puntaje de La lista: primero lo que se vence o tiene a alguien esperando. */
 var CHATS_PESO_ = { plazo: 30, persona: 25, dinero: 12, trabajo: 8, decision: 0 };
 var CHATS_FIJOS_ = ['alma', 'claudio', 'equipo', 'consejo'];
+/* Quién escribe un aviso y de qué tema: el trabajo de desarrollo es de Claudio y un debate, del Consejo; lo demás, de Alma (sin firma). */
+var CHATS_QUIEN_ = { claudio: 'Claudio', consejo: 'Consejo de sabios' };
+function chatsFirma_(a) {
+  var t = String((a && a.tipo) || ''), q = /^(consejo|debate)_/.test(t) ? 'consejo' : /^(claude|claudio|escalar)_/.test(t) ? 'claudio' : '';
+  if (!q) return {};
+  var p = ((a.datos || []).filter(function (x) { return /^Pedido: /.test(x); })[0] || '').slice(8, 68).trim();
+  return p ? { quien: q, tema: p } : { quien: q };
+}
 
 function chatsApi_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, no: true, error: 'Solo el administrador principal.' };

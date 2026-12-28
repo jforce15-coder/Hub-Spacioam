@@ -2181,6 +2181,7 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
   /* El id para abrir el chat al tocarla (#583 T1.3): el anillo del que es resultado o el tema de su tarjeta. */
   var orb = (a.pedidos || [])[0] || (pd && pd.tema_id) || '';
   if (orb) o.orbita = String(orb).slice(0, 90);
+  if (typeof chatsFirma_ === 'function') Object.assign(o, chatsFirma_(a));   // quién escribe y de qué (Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md))
   if (pd) { o.titulo = String(pd.titulo || '').slice(0, 80); o.lineas = avisoLineas_(pd.detalle || pd.resumen, 3); o.pendiente = String(pd.id); }
   else if (a.datos && a.datos.length) { o.titulo = String(a.titulo || ''); o.lineas = a.datos.slice(0, 3); }   // los datos ordenados del aviso (avisotexto.js)
   /* ¿Espera una decisión de Juan? (Con la app abierta nada sale del sistema: el mensaje va a la isla, alma-app

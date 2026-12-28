@@ -279,6 +279,15 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   ok(!p.titulo && !p.lineas && !/4321|9876/.test(p.texto), '10b · lo de tarjetas, además, sin título, líneas ni dígitos');
 }
 
+/* 10c · Quién escribe y de qué tema (Decisión 226): Claudio firma lo suyo; con el texto tapado, solo «Alma» */
+{
+  const c = caja({ props: LLAVES }); c.ctx.CFG = c.ctx.CFG || { TZ: 'America/Guatemala' }; vm.runInContext(leer('chats.js'), c.ctx, { filename: 'chats.js' });
+  const cu = (a) => c.ctx.pushAppCuerpo_(JUAN, a, { app: 'app', key: 'k' }).body, q = { id: 'q1', ts: 5, texto: 'Tengo una duda.', nivel: 1, tipo: 'claude_pregunta', titulo: 'Necesito tu respuesta', datos: ['Pedido: Cámara del iPad', 'La duda: ¿derecha o abajo?'], pedidos: ['mpcam1'], decide: true };
+  const b = cu(q); ok(b.headings.es === 'Claudio' && b.data.alma.quien === 'claudio' && b.data.alma.tema === 'Cámara del iPad' && b.data.alma.abrir.id === 'mp:mpcam1', '10c · lo de desarrollo lo firma Claudio, con su tema, y abre ese tema');
+  const n = cu({ id: 'n1', ts: 5, texto: 'Hay agua.', nivel: 1 }); ok(n.headings.es === 'Alma' && !('quien' in n.data.alma), '10c · lo demás lo escribe Alma, como siempre');
+  c.ctx.notifVeTexto_ = () => false; const t = cu(q); ok(t.headings.es === 'Alma' && !/Claudio|claudio|Cámara/.test(JSON.stringify(t.data) + t.contents.es), '10c · sin vista previa no dice ni quién ni de qué');
+}
+
 /* 11 · Lo privado (tarjetas pedidas en una llamada que siguió por detrás): a OneSignal, sin título, líneas ni dígitos */
 {
   const c = caja({ props: { ONESIGNAL_APP_ID: 'app', ONESIGNAL_API_KEY: 'os_v2_x' } });

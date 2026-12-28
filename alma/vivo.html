@@ -15,7 +15,7 @@
      una sola pantalla. Mover el gráfico cambia todo; los avisos se resuelven ahí. Decisión 228 (docs/decisiones/228-reporte-vivo.md).
      La pieza: js/reporte-vivo.js · qué dice cada reporte: js/reporte-vivo-alma.js · los datos: apps-script/reportevivo.js y las
      acciones que ya había (progreso_lista, proyectosVer, pendientes). Solo el administrador principal, comprobado en el Hub.
-     vivo.html#pendientes abre en Pendientes. -->
+     vivo.html#pendientes abre en el segundo reporte. -->
 <style>
   html, body { margin: 0; height: 100%; background: #FAFAFA; }
   .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
@@ -25,7 +25,8 @@
 <main id="vivo" class="rv" data-una-pantalla>
   <header class="rv-cab">
     <a class="redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
-    <a class="redondo" href="inicio.html#reportes" aria-label="Volver a Reportes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a class="redondo rv-volver" href="inicio.html#reportes" aria-label="Volver a Reportes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span class="rv-roca" data-sa-slot="tr"></span>
   </header>
 </main>
 <script src="../js/reporte-vivo.js?v=2026-12-28-vivo1"></script>
@@ -49,5 +50,8 @@
   });
 })();
 </script>
+<!-- Una sola roca (#1067): vive en su ranura del encabezado, como en Progreso, para no tapar el gráfico ni los botones. -->
+<script src="../js/sa-nav.js?v=2026-12-27-colgar"></script>
+<script>SANav.pagina({ posFija: "tr", libre: false });</script>
 </body>
 </html>

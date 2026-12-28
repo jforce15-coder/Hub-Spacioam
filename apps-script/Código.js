@@ -4225,6 +4225,8 @@ function hubApi_(body) {
       case 'waNumeros': return json_({ ok: true, numeros: telsReserva_(body.resId) });
       case 'resolver': return json_(hubResolver_(body.key, body.estado, body.quien, body.ts));
       case 'reservaInfo': return json_(hubReservaInfo_(body.resId));
+      case 'mapaLugares': return json_(mapaLugaresApi_(ses));                               // Mapa del día: dónde queda cada propiedad, solo administradores (mapadeldia.js)
+      case 'mapaPasar': return json_(mapaPasarApi_(ses, body));                             // { id, propiedad, fecha, a, de } → pasa ese trabajo de Epi a otra persona, con el correo de Epi (mapadeldia.js)
       case 'calendarioProps': return json_(calpApi_(ses));                                  // bloque Calendario: las propiedades libres por fecha y zona (calprops.js)
       case 'calendarioVisto': return json_(calpVisto_(ses, body.propiedad, body.por));        // abriste una propiedad → sube en tus Recientes
       case 'calendarioProp': return json_(calpPropCal_(body.propiedad));                      // el calendario de Hospitable de UNA propiedad (bloqueos, estadía mínima)

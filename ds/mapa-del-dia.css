@@ -1,0 +1,121 @@
+/* MAPA DEL DÍA (Decisión 230 (docs/decisiones/230-mapa-del-dia.md)): la primera pantalla de Spacio AM (js/mapa-del-dia.js). Los colores del mapa salen de
+   ds/tokens/mapa.css y los demás de ds/; nada se escribe a mano. Capas: 30 el mapa, 41 los puntos, 200 la ficha (debajo de la
+   roca, que siempre se ve). */
+.mdd { position: fixed; left: 0; right: 0; bottom: 0; top: 62px; z-index: 30; display: none; overflow: hidden; overflow: clip; background: var(--mapa-base); color: var(--fg); font-family: var(--font-sans);
+  font-size: 14px; line-height: 1.4; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: transform .42s var(--ease), visibility 0s; }
+.mdd.on { display: block; }
+.mdd.ido { transform: translate3d(-100%, 0, 0); visibility: hidden; transition: transform .42s var(--ease), visibility 0s .42s; }
+.mdd *, .mdd-velo *, .mdd-puntos * { box-sizing: border-box; }
+:where(.mdd, .mdd-velo, .mdd-puntos) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; }
+:where(.mdd, .mdd-velo) :where(h2, h3, p) { margin: 0; font-weight: inherit; }
+.mdd [hidden], .mdd-velo[hidden] { display: none !important; }
+.mdd :focus-visible, .mdd-velo :focus-visible, .mdd-puntos :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.mdd-cuerpo:focus, .mdd-ft:focus { outline: none; }
+.mdd-voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Lo de hoy sigue montado debajo; mientras el mapa lo tapa, no recibe el foco. Al abrir, el cascarón espera con el color del mapa. */
+html.mdd-tapa .hub-raiz > :not(header) { visibility: hidden; transition: visibility 0s .42s; }
+
+/* ── Los dos puntos, en el encabezado ── */
+.mdd-puntos { position: fixed; top: 0; left: 50%; z-index: 41; height: 62px; display: none; align-items: center; transform: translateX(-50%); font-family: var(--font-sans); }
+.mdd-puntos.on { display: flex; }
+.mdd-puntos button { min-width: 44px; height: 44px; display: grid; place-items: center; }
+.mdd-puntos i { width: 9px; height: 9px; border-radius: 9px; background: var(--fg-muted); opacity: .55; }
+.mdd-puntos span { display: none; height: 32px; padding: 0 14px; border-radius: 99px; background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 600; line-height: 32px; white-space: nowrap; }
+.mdd-puntos [aria-selected="true"] i { display: none; } .mdd-puntos [aria-selected="true"] span { display: block; }
+
+/* ── El mapa ── */
+.mdd-mapa { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+.mdd-mapa canvas, .mdd-capa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mdd-capa text { font-family: var(--font-sans); text-anchor: middle; pointer-events: none; }
+.mdd-dedo { fill: transparent; }
+.mdd-pin { cursor: pointer; outline: none; } .mdd-asa { cursor: grab; outline: none; display: none; }
+.mdd-c { fill: var(--mapa-tu); filter: none; } .mdd-pin text { fill: var(--mapa-base); font-size: 14px; font-weight: 700; }
+.mdd-halo { fill: var(--mapa-calle); fill-opacity: .5; stroke: transparent; stroke-width: 2.5; }
+.mdd-pin.mal .mdd-c { fill: var(--mapa-alma); }
+.mdd-pin.lista .mdd-c { fill: var(--mapa-vidrio); } .mdd-pin.lista text { fill: var(--mapa-tu); }
+.mdd-pin.sel .mdd-halo, .mdd-pin:focus-visible .mdd-halo { fill: none; stroke: var(--mapa-tu); }
+.mdd-pin.apaga { opacity: .32; } .mdd-pin { transition: opacity .2s; }
+.mdd-nombres text { fill: var(--mapa-tu); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--mapa-calle); stroke-width: 3.5px; stroke-linejoin: round; }
+.mdd-ruta path { fill: none; stroke: var(--mapa-tu); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+.mdd-ruta .mdd-r0 { stroke: var(--mapa-calle); stroke-width: 6; opacity: .5; }
+.mdd-ruta.foco .mdd-r1 { opacity: 1; stroke-width: 3.25; } .mdd-ruta.apaga { opacity: .16; }
+.mdd-ini circle { fill: var(--mapa-base); stroke: var(--mapa-tu); stroke-width: 1.75; } .mdd-ini text { fill: var(--mapa-tu); font-size: 12px; font-weight: 700; letter-spacing: -.02em; }
+.mdd-aro, .mdd-fuera { display: none; }
+.con-aro .mdd-aro { display: block; fill: var(--mapa-tu); fill-opacity: .08; stroke: var(--mapa-tu); stroke-width: 1.75; }
+.con-aro .mdd-fuera { display: block; fill: var(--mapa-calle); fill-opacity: .42; }
+.con-aro .mdd-asa { display: block; } .mdd-asa circle:last-child { fill: var(--mapa-tu); stroke: var(--mapa-base); stroke-width: 2.5; } .mdd-asa:focus-visible circle:last-child { stroke: var(--mapa-alma); }
+.mdd-chips { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; padding: 2px 0 6px; }
+.mdd-chips::-webkit-scrollbar { display: none; }
+.mdd-chips > * { flex: none; min-height: 44px; border-radius: 99px; background: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: var(--shadow-sm, none); }
+.mdd-chips > button, .mdd-act { padding: 0 15px; display: inline-flex; align-items: center; gap: 7px; }
+.mdd-chips > .on { background: var(--mapa-base); color: var(--mapa-tu); border: 1.5px solid var(--mapa-tu); }
+.mdd-act i { width: 6px; height: 6px; border-radius: 9px; background: var(--accent); animation: mdd-late 1.4s var(--ease) infinite; }
+.mdd-dias { display: flex; } .mdd-dias button { min-width: 48px; height: 44px; padding: 0 14px; border-radius: 99px; text-align: center; color: var(--fg-muted); }
+.mdd-dias [aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.mdd-lados { position: absolute; right: 12px; top: 68px; display: grid; gap: 8px; }
+.mdd-lados button { width: 44px; height: 44px; border-radius: 14px; background: var(--bg); display: grid; place-items: center; }
+.mdd-lados svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mdd-lados [aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.mdd-cred { position: absolute; left: 12px; bottom: calc(var(--mdd-hoja) + 7px); font-size: 12px; color: var(--mapa-tu); opacity: .78; pointer-events: none; padding: 1px 7px; margin-left: -7px; border-radius: 8px; background: var(--mapa-base); }
+
+/* La hoja arriba deja una franja del mapa: los dos botones de la derecha vuelven al bajarla */
+.mdd[data-hoja="1"]:not(.mdd-lado) .mdd-lados { visibility: hidden; }
+.mdd-aviso { position: absolute; z-index: 2; left: 16px; right: 16px; top: 66px; width: fit-content; max-width: 420px; margin-inline: auto; padding: 11px 18px; border-radius: 20px; background: var(--bg); font-size: 13px; line-height: 1.4; font-weight: 500; text-align: center; box-shadow: var(--shadow-sm); visibility: hidden; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.mdd-aviso.on { visibility: visible; opacity: 1; } .mdd-lado .mdd-aviso { right: calc(min(372px, 46%) + 90px); left: 16px; }
+
+/* ── La hoja ── */
+.mdd { --mdd-hoja: 252px; }
+.mdd-hoja { position: absolute; left: 0; right: 0; bottom: 0; height: var(--mdd-hoja); background: var(--bg); border-radius: 24px 24px 0 0; display: flex; flex-direction: column; min-height: 0; transition: height .34s var(--ease); touch-action: none; }
+.mdd[data-hoja="1"] { --mdd-hoja: calc(100% - 200px); }
+.arrastra .mdd-hoja { transition: none; }
+.mdd-cab { flex: none; padding: 0 16px 6px; }
+.mdd-tira { display: block; width: 100%; height: 44px; margin: 0 0 -20px; position: relative; } .mdd-tira i { position: absolute; left: 50%; top: 9px; width: 38px; height: 4px; margin-left: -19px; border-radius: 9px; background: var(--fg-muted); opacity: .45; }
+.mdd-cifras { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1.15fr; position: relative; pointer-events: none; }
+.mdd-cifras > div { padding: 0 6px 0 11px; border-left: 1px solid var(--divider); min-width: 0; } .mdd-cifras > :first-child { border: 0; padding-left: 0; }
+.mdd-cifras b { display: block; font: 400 30px/1.05 var(--font-serif); font-feature-settings: "lnum"; white-space: nowrap; } .mdd-cifras small { font: 500 12px var(--font-sans); color: var(--fg-muted); }
+.mdd-cifras span { font-size: 12px; color: var(--fg-muted); white-space: nowrap; } .mdd-cifras .mal span { color: var(--attention-text); font-weight: 600; }
+.mdd-segs { flex: none; position: relative; display: flex; gap: 2px; margin: 4px 12px 6px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.mdd-segs::-webkit-scrollbar { display: none; }
+.mdd-segs button { position: relative; z-index: 1; flex: 1 0 auto; min-height: 44px; padding: 0 12px; text-align: center; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--fg-muted); border-radius: 99px; transition: color .2s; }
+.mdd-segs [aria-selected="true"] { color: var(--bg); }
+.mdd-cuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 2px 16px calc(116px + env(safe-area-inset-bottom)); }
+.mdd[data-hoja="0"]:not(.mdd-lado) .mdd-cuerpo { overflow: hidden; }
+.mdd-tx { flex: 1; min-width: 0; } .mdd-tx strong, .mdd-per strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; } .mdd-tx small, .mdd-per small { display: block; font-size: 12px; color: var(--fg-muted); line-height: 1.4; margin-top: 1px; }
+.mdd-prob { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 10px 14px; margin-bottom: 7px; border-radius: 16px; background: var(--attention-tint); }
+.mdd-prob em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--attention-text); }
+.mdd-bl { padding: 8px 0 10px; } .mdd-bl + .mdd-bl { border-top: 1px solid var(--divider); }
+.mdd-bl h3 { font-size: 15px; font-weight: 600; } .mdd-bl h3 small { font-size: 12px; font-weight: 500; color: var(--fg-muted); } .mdd-bl p { font-size: 12px; color: var(--fg-muted); }
+.mdd-fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 7px 0; } .mdd-fila > i { font-style: normal; font-size: 20px; color: var(--fg-muted); }
+.mdd-n { flex: none; width: 30px; height: 30px; border-radius: 10px; background: var(--fg); color: var(--bg); display: grid; place-items: center; font-size: 13px; } .mdd-n.mal { background: var(--attention-tint); color: var(--attention-text); }
+.mdd-m { display: inline-block; margin: 4px 6px 0 0; padding: 2px 8px; border-radius: 99px; background: var(--bg-alt); font-size: 12px; font-weight: 500; } .mdd-m.ok { color: var(--fg-muted); }
+.mdd-per { display: block; width: 100%; min-height: 62px; padding: 9px 10px; margin: 0 -10px; width: calc(100% + 20px); border-radius: 14px; } .mdd-per[aria-pressed="true"] { background: var(--bg-alt); }
+.mdd-barra { position: relative; display: block; height: 12px; margin-top: 7px; } .mdd-barra i, .mdd-barra b { position: absolute; left: 0; top: 0; height: 100%; border-radius: 0 4px 4px 0; transition: width .3s var(--ease); } .mdd-barra i { background: var(--divider); } .mdd-barra b { background: var(--fg); }
+.mdd-nota { font-size: 12px; line-height: 1.5; color: var(--fg-muted); padding: 10px 0 2px; } .mdd-nota a { color: inherit; display: inline-block; padding: 12px 4px; margin: -12px -4px; }
+.mdd-vacio { padding: 14px 0; } .mdd-vacio strong { font: 400 22px/1.2 var(--font-serif); } .mdd-vacio p { color: var(--fg-muted); font-size: 13px; margin: 4px 0 12px; }
+.mdd-esq { display: block; width: 30px; height: 24px; margin: 4px 0; border-radius: 8px; background: var(--divider); animation: mdd-late 1.4s var(--ease) infinite; } .mdd-esq.r { width: 100%; height: 62px; margin: 10px 0; border-radius: 16px; }
+@keyframes mdd-late { 0%, 100% { opacity: .5; } 50% { opacity: .95; } }
+.mdd-bot { min-height: 48px; padding: 0 20px; border-radius: 99px; background: var(--fg); color: var(--bg); font-size: 14px; font-weight: 600; text-align: center; } .mdd-bot.claro { background: var(--bg-alt); color: var(--fg); } .mdd-bot[disabled] { opacity: .55; }
+
+/* iPad, computadora y teléfono acostado: la hoja es un panel a la derecha */
+.mdd-lado .mdd-hoja { left: auto; right: 16px; top: 16px; bottom: 16px; height: auto; width: min(372px, 46%); border-radius: 24px; }
+.mdd-lado .mdd-tira { display: none; } .mdd-lado .mdd-cab { padding-top: 18px; } .mdd-lado .mdd-chips { right: calc(min(372px, 46%) + 28px); } .mdd-lado .mdd-lados { right: calc(min(372px, 46%) + 28px); }
+.mdd-lado .mdd-cred { bottom: 10px; } .mdd-lado .mdd-cuerpo { padding-bottom: 20px; }
+
+/* ── La ficha ── */
+.mdd-velo { position: fixed; inset: 0; z-index: 200; background: rgba(62, 63, 63, .45); opacity: 0; transition: opacity .2s var(--ease); display: flex; align-items: flex-end; justify-content: center; color: var(--fg); font-family: var(--font-sans); font-size: 14px; line-height: 1.45; }
+.mdd-velo.on { opacity: 1; }
+.mdd-caja { position: relative; width: 100%; max-width: 520px; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-radius: 26px 26px 0 0; padding: 22px 20px calc(112px + env(safe-area-inset-bottom)); transform: translateY(24px); transition: transform .3s var(--ease); }
+.mdd-velo.on .mdd-caja { transform: none; }
+.mdd-x { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; text-align: center; font-size: 15px; }
+.mdd-ft { font: 400 25px/1.15 var(--font-serif); padding-right: 40px; } .mdd-fs { font-size: 14px; color: var(--fg-muted); margin-top: 8px; } .mdd-fs b { color: var(--fg); font-weight: 600; }
+.mdd-velo h3 { font-size: 13px; font-weight: 600; margin: 18px 0 4px; }
+.mdd-op { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 0; border-bottom: 1px solid var(--divider); } .mdd-op > b { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--fg); color: var(--bg); display: grid; place-items: center; font-size: 12px; } .mdd-op.no > b { background: var(--bg-alt); color: var(--fg-muted); }
+.mdd-op em { flex: none; font-style: normal; font-size: 12px; font-weight: 600; } .mdd-op[disabled] { opacity: .5; cursor: default; } .mdd-ops + .mdd-bot { margin-top: 12px; width: 100%; }
+.mdd-err { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--attention-tint); color: var(--attention-text); font-size: 13px; }
+.mdd-dos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 20px; }
+@media (min-width: 700px) { .mdd-velo { align-items: center; } .mdd-caja { border-radius: 26px; padding-bottom: 26px; max-height: 76dvh; } }
+@media (max-width: 699px) { .mdd-puntos { left: auto; right: 60px; transform: none; } }   /* entre la campana y tu cuenta */
+@media (max-width: 379px) { .mdd-puntos span { padding: 0 10px; } .mdd-segs button { padding: 0 9px; } .mdd { --mdd-hoja: 236px; } .mdd-cifras { grid-template-columns: 1.15fr .9fr .85fr 1.35fr; } }
+@media (max-height: 700px) and (orientation: portrait) { .mdd { --mdd-hoja: 236px; } }
+@media (max-height: 480px) { .mdd-lado .mdd-cuerpo { padding-bottom: 96px; } }
+@media (prefers-reduced-motion: reduce) { .mdd, .mdd.ido, .mdd-hoja, .mdd-velo, .mdd-caja, .mdd-barra * { transition-duration: 0s; } .mdd-act i, .mdd-esq { animation: none; } }

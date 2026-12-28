@@ -237,7 +237,7 @@ function creatorLector_(lec) {
    solo con esos campos (las que leen y escriben según lo que traen). Cualquier otra acción pide aprobación. ── */
 var CREATOR_LECTURA_ = {
   mejoras: 1, acciones: 1, usoIA: 1, usoMensual: 1, prompts: 1, guestReview: 1, promesas: 1, limpiezas: 1, pasos: 1, waNumeros: 1,
-  reservaInfo: 1, calendarioProps: 1, calendarioProp: 1, programados: 1, cola: 1, pushLog: 1, opLista: 1, opHilo: 1, notificaciones: 1,
+  reservaInfo: 1, calendarioProps: 1, mapaLugares: 1, calendarioProp: 1, programados: 1, cola: 1, pushLog: 1, opLista: 1, opHilo: 1, notificaciones: 1,
   pendientes: 1, pendientes_ultima: 1, pendientesClaude: 1, areas: 1, inicio: 1, pedidosOrbita: 1, buscarEscritorio: 1, dockLeer: 1, notifAjustes: 1, recetas: 1, vigilancias: 1, personalidad: 1,
   biblioteca: 1, uso: 1, tutoriales: 1, vozCaidas: 1, calleUsoLeer: 1, dsPropuestas: 1, vivoLeer: 1, claudioHilo: 1, llaveEstado: 1, gasto: 1,
   agentes: function (b) { return !b.decidir && !b.correr && !b.estado; },

@@ -120,6 +120,13 @@
   @media (max-width:779px){ .cs-hoy { order:-3; } .cs-alma { order:-2; grid-column:span 1; grid-row:span 1; } .cs-accion { order:-2; } .cs-grow { grid-column:span 1; } }
   @media (min-width:780px){ .cs-wrap { max-width:920px; } .cs-bento { grid-template-columns:repeat(4,1fr); grid-auto-rows:168px; gap:16px; } }
   @media (prefers-reduced-motion:reduce){ .cs-esq, .cs-alma .cs-n.cs-n-esq { animation:none; } }
+  /* Lo primero es el Mapa del día (js/mapa-del-dia.js, Decisión 230 (docs/decisiones/230-mapa-del-dia.md)): mientras llega, su forma (el fondo oscuro y la hoja) y no el
+     bento, para que el inicio no se vea un instante y se tape. Si el mapa no llegara, a los 6 s sale el bento. */
+  .mdd-antes #sa-casc { position:relative; min-height:100vh; background:#3E3F3F; }
+  .mdd-antes .cs-cab { background:#FAFAFA; }
+  .mdd-antes .cs-cuerpo { visibility:hidden; height:0; overflow:hidden; }
+  .mdd-antes #sa-casc::after { content:""; position:fixed; left:0; right:0; bottom:0; height:252px; border-radius:24px 24px 0 0; background:#FAFAFA; }
+  @media (min-width:900px){ .mdd-antes #sa-casc::after { left:auto; right:16px; top:78px; bottom:16px; width:372px; height:auto; border-radius:24px; } }
 </style>
 <header class="cs-cab"><div><img src="assets/logo-wordmark.png" alt="Spacio AM"><span class="cs-raya" aria-hidden="true"></span><span class="cs-yo" aria-hidden="true"></span></div></header>
 <div class="cs-cuerpo"><div class="cs-luz" aria-hidden="true"></div><div class="cs-pad"><div class="cs-wrap">
@@ -189,7 +196,8 @@
       cp.lastChild.textContent = "Lo de hace " + (mn < 1 ? "un momento" : mn < 60 ? mn + " min" : Math.round(mn / 60) + " h") + " · actualizando…";
       cp.hidden = false;
     }
-    c.hidden = false;   // sale ya, con su bento: no espera a que termine de leerse la página
+    document.documentElement.classList.add("mdd-antes"); setTimeout(function () { document.documentElement.classList.remove("mdd-antes"); }, 6000);   // lo primero es el Mapa del día
+    c.hidden = false;   // sale ya: no espera a que termine de leerse la página
   } catch (e) { quitar(); return; }
   /* Se va en cuanto React dibuja algo (el inicio u otra pantalla). El saludo y las tarjetas de React no vuelven a entrar:
      sa-casc-fin se queda mientras ese inicio esté a la vista (quitarla antes, con un reloj, volvía a correr su entrada a
@@ -244,6 +252,8 @@
 <link rel="stylesheet" href="ds/esqueleto.css">
 <link rel="stylesheet" href="ds/movimiento.css?v=2026-12-10-crece">
 <link rel="stylesheet" href="ds/chat.css?v=2026-12-24-al-instante">
+<link rel="stylesheet" href="ds/tokens/mapa.css">
+<link rel="stylesheet" href="ds/mapa-del-dia.css?v=2026-12-28-mapa">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js?v=2026-12-12-giro-sin-cortes"></script>
 <script src="js/sa-nav.js?v=2026-12-27-colgar"></script>
@@ -259,6 +269,8 @@
 <script src="js/sa-chat.js?v=2026-12-24-al-instante"></script>
 <script src="js/push.js?v=2026-12-17-destino"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
+<script src="js/mapa-del-dia-reglas.js?v=2026-12-28-mapa"></script>
+<script src="js/mapa-del-dia.js?v=2026-12-28-mapa"></script>
 <style>
   *, *::before, *::after { box-sizing:border-box; }
   html, body { margin:0; padding:0; background:#FAFAFA; }
@@ -710,7 +722,7 @@
 </sc-if>
 
 <sc-if value="{{ enHub }}" hint-placeholder-val="{{ false }}">
-<div>
+<div class="hub-raiz">
   <header style="position:sticky; top:0; z-index:40; background:rgba(250,250,250,.8); backdrop-filter:blur(20px) saturate(120%); -webkit-backdrop-filter:blur(20px) saturate(120%); border-bottom:1px solid rgba(62,63,63,.08)">
     <!-- alto fijo (62 px): mientras carga la campana (40 px) el encabezado no crece 2 px y empuja el inicio -->
     <div style="max-width:1040px; height:62px; margin:0 auto; padding:12px clamp(16px,4vw,28px); display:flex; align-items:center; gap:14px">
@@ -4194,7 +4206,7 @@ class Component extends DCLogic {
     window.saRefrescar = function () { return self.state.vista === "alma" ? self.ptrRefrescar() : false; };
     /* Versión nueva sola (js/sa-nav.js · SAVersion) solo recarga el Hub en reposo: en el bento, sin una app (Epi, Hola…) ni una
        ventana abierta. En una conversación o en Epi espera a que vuelvas al inicio (5-dic-2026: la recarga sacaba de ahí). */
-    window.SAOcupada = function () { var st = self.state; return st.vista !== "hub" || !!self._appAbierta || !!(st.razon || st.rvhK || st.infoSheet || st.ctrlAbierto || st.lightbox); };
+    window.SAOcupada = function () { var st = self.state; return st.vista !== "hub" || !!self._appAbierta || !!(st.razon || st.rvhK || st.infoSheet || st.ctrlAbierto || st.lightbox) || !!(window.SAMapaDia && SAMapaDia.estado().ficha); };
     this.pildoras(); window.addEventListener("resize", function () { self.pildoras(); });
     /* Copias en el teléfono: sin sesión se borran todas; con sesión, las de otra persona y las vencidas. */
     this.copiasRevisar();
@@ -4661,6 +4673,7 @@ class Component extends DCLogic {
     if (this.state.vista !== this._vistaG) { this._vistaG = this.state.vista; this.guardarUltima(); }
     this.lugarUrl();
     if (this.state.vista === "hoy" || this.state.vista === "hub" || this.state.vista === "tareas" || this.state.vista === "accion") this.hoyCargar();
+    if (window.SAMapaDia) SAMapaDia.hub({ vista: this.state.vista, H: this.state.hoy, hub: this, toast: this.state.toast }); else document.documentElement.classList.remove("mdd-antes");   // el Mapa del día, encima de «Lo de hoy» (Decisión 230)
     if (this._tareasOk && this.state.tareas !== this._tareasGuardadas) { this._tareasGuardadas = this.state.tareas; this.tareasGuardar(); } }
   /* Los campos de texto no son controlados: si el estado cambió por código (limpiar, una sugerencia), se copia al campo que no está en foco. */
   syncCampos() { var act = document.activeElement; document.querySelectorAll("[data-sync]").forEach(function (el) { if (el === act) return; var v = el.getAttribute("data-v") || ""; if (el.value !== v) el.value = v; }); }
@@ -4981,7 +4994,7 @@ class Component extends DCLogic {
   copiaLimpia(key, val) {
     var solo = function (l, campos) { return l.map(function (x) { var o = {}; campos.forEach(function (k) { if (x && x[k] != null) o[k] = x[k]; }); return o; }); };
     if (key === "hoy" && val && Array.isArray(val.roster)) val = Object.assign({}, val, { roster: solo(val.roster, this.COPIA_REGISTRO) });
-    if (key === "hoy" && val && val.cfg) val = Object.assign({}, val, { cfg: Object.assign({}, val.cfg, { vendors: Array.isArray(val.cfg.vendors) ? solo(val.cfg.vendors, this.COPIA_EQUIPO) : [], schedules: this.sinCodigos(val.cfg.schedules), props: this.sinCodigos(val.cfg.props), codigos: {} }) });
+    if (key === "hoy" && val && val.cfg) val = Object.assign({}, val, { cfg: Object.assign({}, val.cfg, { vendors: Array.isArray(val.cfg.vendors) ? solo(val.cfg.vendors, this.COPIA_EQUIPO) : [], schedules: this.sinCodigos(val.cfg.schedules), props: this.sinCodigos(val.cfg.props), codigos: {}, ausencias: [] }) });
     return this.sinDocs(val);
   }
   /* Al cerrar sesión (y al abrir sin sesión): se borran todas. Espera al IndexedDB (máx. 1.5 s) para que no quede a medias. */
@@ -5057,7 +5070,7 @@ class Component extends DCLogic {
     var marca = this._tareasMarca || 0, pE = this.gpost(EPI, "getConfig", {}, 45000).then(function (j) {
       if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
       self.frescoMarcar("cfg", true); self.tareasDesdeSrv(d.hubTareas, marca);
-      self.hoySet({ cfg: { schedules: self.salvage(d.schedules), vendors: self.salvage(d.vendors), props: self.salvage(d.props).map(slim), reservas: self.salvage(d.reservas), codigos: d.codigos && typeof d.codigos === "object" ? d.codigos : {} } }); setTimeout(guardar, 0);
+      self.hoySet({ cfg: { schedules: self.salvage(d.schedules), vendors: self.salvage(d.vendors), props: self.salvage(d.props).map(slim), reservas: self.salvage(d.reservas), codigos: d.codigos && typeof d.codigos === "object" ? d.codigos : {}, ausencias: self.salvage(d.ausencias).map(function (a) { return { vendorEmail: a && a.vendorEmail, fecha: a && a.fecha, estado: a && a.estado }; }) } }); setTimeout(guardar, 0);
     }).catch(function () { self.frescoMarcar("cfg", false); self.hoySet({ errEpi: "No pudimos leer el programa de Epi. Se muestra lo último guardado." }); });
     var pH = this.gpost(HOLA, "listCached", {}, 180000).then(function (j) {
       if (!j || j.ok === false) throw new Error("hola"); self.frescoMarcar("roster", true); self.hoySet({ roster: j.reservations || [] }); setTimeout(guardar, 0);
@@ -5066,7 +5079,8 @@ class Component extends DCLogic {
     if (!H.hist || forzar) this.gpost(EPI, "getAll", {}, 90000).then(function (j) {
       var reps = ((j && (j.data || j)) || {}).reports || [];
       var hist = reps.filter(function (r) { return /profunda/i.test(String(r.categoria || r.category || "")); }).map(function (r) { return { propiedad: r.propiedad || "", fecha: String(r.fecha || "").slice(0, 10), tipo: "Limpieza profunda" }; });
-      self.frescoMarcar("hist", true); self.hoySet({ hist: hist }); guardar();
+      var corte = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10), hechas = reps.filter(function (r) { return /^(limpieza tradicional|limpieza profunda|ajuste)$/i.test(String(r.categoria || r.category || "").trim()) && String(r.fecha || "").slice(0, 10) >= corte; }).map(function (r) { return { propiedad: r.propiedad || "", fecha: String(r.fecha || "").slice(0, 10) }; });
+      self.frescoMarcar("hist", true); self.hoySet({ hist: hist, hechas: hechas }); guardar();
     }).catch(function () { self.frescoMarcar("hist", false); });
     else this.frescoMarcar("hist", true);
   }

@@ -8279,6 +8279,7 @@
      otra vez (Juan, 2-dic-2026: «en el chat duplica mis mensajes»; SAChat.repetido). */
   function addMsg(t, who, espera) {
     if (who === "a") clearTimeout(pensT);   // llegó la respuesta: el pintor quita «pensando»
+    else if (w.AlmaExpandida && AlmaExpandida.oye) AlmaExpandida.oye(t);   // llena, si pide ver más, sale (Decisión 227 (docs/decisiones/227-alma-expandida.md))
     chatPintar(function (p) {
       if (E.u) { E.u.voz(who === "a" ? "alma" : "yo", t, espera); return; }
       /* Sin el chat único (página sin el cliente del Hub): la misma regla, sobre lo pintado en esta llamada. */
@@ -8388,6 +8389,7 @@
   }
   function almaEnd(remote) {
     llamadaCierra();
+    if (remote && w.AlmaExpandida) AlmaExpandida.colgo(true);   // no la colgó la persona (se cortó o se despidió Alma): llena, espera un momento por si vuelve
     var deIsla = AL.enIsla && AL.min ? islaLugar() : null;   // colgó con Alma en la isla (Decisión 059): la roca sale de ahí
     if (deIsla) { aX.x = aX.t = deIsla.x; aY.x = aY.t = deIsla.y; aS.x = aS.t = deIsla.d; AL.aIsla = true; alReposo([aX, aY, aS], function () { AL.aIsla = false; }, 2500); }
     if (AL.esc && E.ov) {

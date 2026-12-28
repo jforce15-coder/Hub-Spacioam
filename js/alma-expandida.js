@@ -5,6 +5,8 @@
    · Hacia abajo con un dedo, llena: la caja de escribir y adjuntar (AlmaChat.caja, js del equipo «Un solo chat»); la llamada
      sigue y los ojos suben. La caja avisa su alto con AlmaExpandida.caja(alto en px; 0 al cerrarse).
    · Cómo sale: Volver (siempre a la vista), juntar dos dedos, Escape o al terminar la llamada. Un toque suelto no cuelga.
+   · En la llamada se queda llena (Juan, 28-dic-2026: «debe permanecer en esa pantalla completa, a menos que el usuario haga zoom out
+     o pida mostrar más información»): quién la puede sacar lo decide R.sale y nadie más. Lo que llega solo va al Cuadrito, con Ver.
    · No hay otra piedra ni otros ojos: crece la roca de js/sa-nav.js (SANav.expandida). Aquí van el gesto, el brillo del
      borde y el Cuadrito (un dato a la vez debajo de los ojos, que se va solo). Lo que dice el Cuadrito también lo dice Alma.
    · Los números, en ds/tokens/roca.json › expandida; las reglas puras (AlmaExpandida.reglas) las prueba .github/alma-expandida.js y
@@ -58,6 +60,19 @@
     /* ¿Se abre sola? Solo si Juan lo encendió, con el Modo calle, a pie o en bici, a la vista y si no la cerró en este recorrido. */
     sola: function (s) { return !!(s && s.ajuste && s.calle && s.visible && s.puede && !s.cerrada && (s.contexto === 'caminando' || s.contexto === 'bici')); },
     sigueSola: function (s) { return !!(s && s.ajuste && s.calle && s.contexto !== 'ruta'); },
+    /* ¿Esto saca a la persona de la pantalla llena? La única que lo decide; todo cierre pasa por aquí (cerrar).
+       persona: Volver, dos dedos, Escape, Terminar · ver: pidió ver más · fin: se acabó la llamada, y pasado el margen no volvió ·
+       calle: la que abrió sola el Modo calle ya no toca. Lo demás (una tarjeta, un aviso, un corte, un giro) nunca. */
+    margen_ms: 3000, pide_ms: 30000, ver_ms: 10000,
+    sale: function (que, s) { return que === 'persona' || que === 'ver' || (que === 'fin' && !s.llamada && !s.sola) || (que === 'calle' && !s.llamada); },
+    /* ¿Pidió ver algo? 'ya': más de lo que hay («muéstrame más», «enséñamelo»); 'va': algo que Alma todavía trae («enséñame las
+       fotos»); '': no. La misma en alma-app (AlmaExpandidaReglas.pideVer), con los mismos casos en su prueba. */
+    pideVer: function (t) {
+      t = ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+      if (/ no (me |lo |la |los |las )*(muestres|ensenes|quiero ver|quiero mas)/.test(t)) return '';
+      if (/ (muestra|ensena)(me|nos)?(lo|la|los|las) | (quiero|dejame|puedo|quisiera) ver(lo|la|los|las) | ver mas | mas (informacion|detalles?) | en (la )?pantalla | (muestra|ensena)(me|nos) (mas|todo|eso|esto|la tarjeta|el tablero) /.test(t)) return 'ya';
+      return / (muestra|ensena)(me|nos) | (quiero|dejame|puedo|quisiera) ver (?!si |que |a )/.test(t) ? 'va' : '';
+    },
     /* El Cuadrito: qué dice y cuánto dura. En la calle, de un mensaje solo se ve de quién es (el texto se oye). */
     cuadro: function (x, calle) {
       if (!x) return null; var c = function (t, n) { t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; };
@@ -72,7 +87,7 @@
 
   /* ── La pantalla ── */
   var d = document, RM = !!(w.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), API = null, T = null, sQ, sC, sX, sY, sZ;
-  var S = { on: false, quiere: false, sola: false, cerrada: false, g: null, b: null, fija: false, bv: 0, t: 0, foco: '', haloT: 0, capa: null, contexto: 'sin', calle: false, vela: null, cu: null, cuT: 0, cuFin: 0, lz: null, caja: 0, ojos: { r: .0886, y: -.3094 }, bot: 0 };
+  var S = { on: false, quiere: false, sola: false, cerrada: false, g: null, b: null, fija: false, bv: 0, t: 0, foco: '', haloT: 0, capa: null, contexto: 'sin', calle: false, vela: null, cu: null, cuT: 0, cuFin: 0, lz: null, caja: 0, tar: '', pide: 0, alVer: null, verT: 0, colgoT: 0, ojos: { r: .0886, y: -.3094 }, bot: 0 };
   function lee(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guarda(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function brillo() { return lee('sa_exp_brillo') === 'viva' ? 'viva' : 'suave'; }
@@ -115,10 +130,11 @@
     var st = d.createElement('style'); st.textContent = CSS + 'html.san-expandida .san-scope{--san-z:' + API.z + '}'; d.head.appendChild(st);
     var c = S.capa = d.createElement('div'); c.className = 'san-exp'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-label', 'Alma a pantalla completa');
     c.innerHTML = '<div class="san-exp-b" aria-hidden="true"></div><div class="san-exp-cu" aria-hidden="true"></div><div class="san-exp-sr" aria-live="polite"></div>' +
-      '<div class="san-exp-pie"><button type="button" class="vol">' + trazo('<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>') + 'Volver</button><button type="button" class="esc" aria-label="Escribirle a Alma o mandarle una foto" hidden>' + trazo('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>') + '</button><button type="button" class="otro" hidden></button></div>';
+      '<div class="san-exp-pie"><button type="button" class="vol">' + trazo('<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>') + 'Volver</button><button type="button" class="ver" aria-label="Ver completo lo que llegó" hidden>Ver</button><button type="button" class="esc" aria-label="Escribirle a Alma o mandarle una foto" hidden>' + trazo('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>') + '</button><button type="button" class="otro" hidden></button></div>';
     API.ov().appendChild(c); S.bo = c.querySelector('.san-exp-b'); S.cuEl = c.querySelector('.san-exp-cu'); S.sr = c.querySelector('.san-exp-sr'); S.pie = c.querySelector('.san-exp-pie'); S.vol = c.querySelector('.vol'); S.otro = c.querySelector('.otro'); S.esc = c.querySelector('.esc'); S.esc.onclick = function () { otroQuita(); pideCaja(); };
-    S.vol.onclick = function () { cerrar(true); };
-    S.otro.onclick = function () { var v = API.voz(); otroQuita(); if (v.on) { API.terminar(); cerrar(true); } else API.hablar(); };
+    S.vol.onclick = function () { cerrar('persona'); };
+    S.ver = c.querySelector('.ver'); S.ver.onclick = function () { var f = S.alVer; cerrar('ver'); if (f) f(); };
+    S.otro.onclick = function () { var v = API.voz(); otroQuita(); if (v.on) { API.terminar(); cerrar('persona'); } else API.hablar(); };
     var ini = null;
     c.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button')) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) {} ini = API.dedo('baja', e) ? null : [e.clientX, e.clientY]; if (S.lz) sZ.to(0, T.rebota[0], .8); S.lz = ini && S.quiere ? API.lanza.de(T, VH(), e.clientY) : null; });
     c.addEventListener('pointermove', function (e) {
@@ -138,12 +154,12 @@
       e.preventDefault(); if (!rs) { rs = 160; dedos('empieza', [0, 0], [rs, 0]); if (!S.g) { rs = 0; return; } }
       rs = clamp(rs * Math.exp(-e.deltaY * .012), 30, 700); dedos('mueve', [0, 0], [rs, 0]); clearTimeout(rt); rt = setTimeout(sueltaRueda, 140);
     }, { passive: false });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.on && S.quiere) { e.preventDefault(); e.stopPropagation(); cerrar(true); } }, true);
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.on && S.quiere) { e.preventDefault(); e.stopPropagation(); cerrar('persona'); } }, true);
     return true;
   }
   /* El segundo botón sale al tocar y se va solo: en la llamada, Terminar; sin llamada, Hablar. */
   function otroPon() {
-    if (!S.quiere) return; var v = API.voz(); S.otro.className = 'otro' + (v.on ? ' fin' : ''); S.otro.textContent = v.on ? 'Terminar' : 'Hablar'; S.otro.setAttribute('aria-label', v.on ? 'Terminar la llamada' : 'Hablar con Alma'); S.otro.hidden = false; S.esc.hidden = !!S.caja;
+    if (!S.quiere) return; verQuita(true); var v = API.voz(); S.otro.className = 'otro' + (v.on ? ' fin' : ''); S.otro.textContent = v.on ? 'Terminar' : 'Hablar'; S.otro.setAttribute('aria-label', v.on ? 'Terminar la llamada' : 'Hablar con Alma'); S.otro.hidden = false; S.esc.hidden = !!S.caja;
     clearTimeout(S.bot); S.bot = setTimeout(otroQuita, 4000);
   }
   function otroQuita() { clearTimeout(S.bot); if (S.otro && d.activeElement !== S.otro && d.activeElement !== S.esc) S.otro.hidden = S.esc.hidden = true; else if (S.otro) S.bot = setTimeout(otroQuita, 2000); }
@@ -151,7 +167,7 @@
   /* La caja de escribir y adjuntar, sin salir de aquí. Si esta página no la tiene, al chat escrito de siempre (la llamada sigue). */
   function pideCaja() {
     var C = w.AlmaChat; if (C && typeof C.caja === 'function') { try { C.caja({ pide: '', desde: 'expandida' }); return; } catch (e) { console.error(e); } }
-    cerrar(true); var t0 = performance.now(); (function sigue() { if (S.on && performance.now() - t0 < 2500) { requestAnimationFrame(sigue); return; } API.escribir(); })();
+    cerrar('persona'); var t0 = performance.now(); (function sigue() { if (S.on && performance.now() - t0 < 2500) { requestAnimationFrame(sigue); return; } API.escribir(); })();
   }
   /* La caja dice cuánto mide: los ojos suben para dejarle lugar y Volver queda encima de ella. 0: se cerró. */
   function caja(alto) {
@@ -198,12 +214,13 @@
     S.sola = !!(o && o.sola); poner(true); va(1, T.abre); return true;
   }
   function poner(on) {
-    S.quiere = on; S.capa.classList.toggle('manda', on); otroQuita(); S.foco = '';
+    S.quiere = on; S.capa.classList.toggle('manda', on); otroQuita(); S.pide = 0; S.foco = '';
     var a = d.activeElement; if (on ? a && a !== d.body : a && S.capa.contains(a)) S.foco = on ? 'vol' : 'exp';
-    vela(on); if (!on) { S.sola = false; S.lz = null; sZ.to(0, T.rebota[0], .8); cuadritoQuita(); if (S.caja) { try { w.AlmaChat && AlmaChat.cerrarCaja && AlmaChat.cerrarCaja(); } catch (e) {} caja(0); } }
+    verQuita(true); vela(on); if (!on) { S.sola = false; S.lz = null; sZ.to(0, T.rebota[0], .8); cuadritoQuita(); if (S.caja) { try { w.AlmaChat && AlmaChat.cerrarCaja && AlmaChat.cerrarCaja(); } catch (e) {} caja(0); } }
   }
-  function cerrar(porPersona) {
-    if (!S.on || !S.quiere) return false; if (porPersona && S.calle) S.cerrada = true;
+  /* El único camino para salir sin los dedos: que (persona · ver · fin · calle) lo aprueba R.sale. */
+  function cerrar(que) {
+    if (!S.on || !S.quiere || !R.sale(que, { llamada: API.voz().on, sola: S.sola })) return false; if (S.calle && (que === 'persona' || que === 'ver')) S.cerrada = true;
     S.g = null; poner(false); va(0, T.cierra_r); return true;
   }
   /* La pantalla no se apaga mientras Alma está expandida (donde el navegador lo sabe hacer); al volver, se suelta. */
@@ -277,22 +294,38 @@
     S.cuEl.style.top = Math.round(Math.max(p.oy + p.od / 2 + 8, Math.min(arriba, tope))) + 'px';
   }
   function cuadritoQuita(ya) { if (!S.cu) return; S.cu = null; S.cuEl.classList.remove('si'); S.sr.textContent = ''; if (ya) { sC.x = sC.t = 0; sC.v = 0; } else if (!S.caja) sC.to(0, .7, .86); }
-  /* La tarjeta de la llamada (AlmaTarjeta): expandida, su título sale en el Cuadrito; el tablero queda para cuando vuelvas. */
-  function tarjeta(t) { return !!(t && t.titulo && cuadrito({ clase: 'dato', grande: t.titulo, chico: t.subtitulo || '' })); }
+  /* La tarjeta de la llamada (AlmaTarjeta). Si acabas de pedir ver algo, sale entera; si llegó sola, su título va al Cuadrito
+     con Ver y el tablero queda para cuando vuelvas. La misma tarjeta no se dice dos veces. */
+  function tarjeta(t) {
+    if (!t || !t.titulo || t.clave === 'reposo') return false;
+    var id = String(t.id || t.titulo), misma = id === S.tar; S.tar = id; if (!S.on || !S.quiere) return false;
+    if (S.pide > performance.now()) { cerrar('ver'); return false; }
+    if (!misma) { cuadrito({ clase: 'dato', grande: t.titulo, chico: t.subtitulo || t.sub || '' }); verPon(null); } return true;
+  }
+  /* Algo que iba a tapar la pantalla (js/alma-transporte.js): true si Alma está llena en una llamada y se quedó con ella. */
+  function llega(x, alVer) { if (!S.on || !S.quiere || !API.voz().on) return false; cuadrito(x); verPon(alVer); return true; }
+  /* Ver, al lado de Volver: sale con lo que llegó y se va solo. alVer: qué abrir; sin él, volver ya lo enseña. */
+  function verPon(alVer) { S.alVer = alVer || null; otroQuita(); S.ver.hidden = !S.otro.hidden; clearTimeout(S.verT); S.verT = setTimeout(verQuita, R.ver_ms); }
+  function verQuita(ya) { clearTimeout(S.verT); if (!ya && S.ver && d.activeElement === S.ver) S.verT = setTimeout(verQuita, 2000); else if (S.ver) S.ver.hidden = true; }
+  /* Lo que dijo o escribió la persona (sa-nav, addMsg). */
+  function oye(t) { if (!S.on || !S.quiere) return; var p = R.pideVer(t); if (p === 'ya' && S.tar) cerrar('ver'); else if (p) S.pide = performance.now() + R.pide_ms; }
 
   /* ── Sola en Modo calle ── */
   function mira() {
     if (!listo()) return; var s = { ajuste: ajusteSola(), calle: S.calle, contexto: S.contexto, visible: d.visibilityState === 'visible', cerrada: S.cerrada, puede: !S.on && API.puede() };
-    if (S.on && S.sola && !R.sigueSola(s)) { cerrar(false); return; }
+    if (S.on && S.sola && !R.sigueSola(s)) { cerrar('calle'); return; }
     if (R.sola(s)) abrir({ sola: true });
   }
   function contexto(c) { c = c && c.disponible !== false ? String(c.contexto || 'sin') : 'sin'; if (c !== 'caminando' && c !== 'bici' && c !== 'parado') S.cerrada = false; S.contexto = c; mira(); }
   function calle(on) { on = !!on; if (on === S.calle) return; S.calle = on; if (!on) S.cerrada = false; mira(); }
-  function colgo() { if (S.on && S.quiere && !S.sola) cerrar(false); }
+  /* Se acabó la llamada (sa-nav, llamadaCierra). Si no la colgó la persona pudo ser un corte: se espera el margen por si vuelve. */
+  function colgo(sola) { clearTimeout(S.colgoT); S.colgoT = setTimeout(function () { if (API && API.voz().on) return; S.tar = ''; if (!S.on) return; if (S.sola) mira(); else cerrar('fin'); }, sola ? R.margen_ms : 0); }
   w.addEventListener('resize', function () { if (!S.on) return; S.fija = false; API.pone(cuadro); if (S.cu) lugar(); });
   d.addEventListener('visibilitychange', function () { if (d.visibilityState === 'visible') { if (S.quiere) vela(true); mira(); } });
 
-  w.AlmaExpandida = { reglas: R, abrir: abrir, cerrar: function () { return cerrar(true); }, dedos: dedos, cuadrito: cuadrito, tarjeta: tarjeta, contexto: contexto, calle: calle, colgo: colgo, caja: caja, boton: boton,
+  w.AlmaExpandida = { reglas: R, abrir: abrir, cerrar: function () { return cerrar('persona'); }, dedos: dedos, tarjeta: tarjeta, llega: llega, oye: oye,
+    /* lo que manda la app: con ver, el botón Ver le pide que lo abra (alma-app AlmaExpandida.llega) */
+    cuadrito: function (x) { var r = cuadrito(x); if (x && x.ver && S.quiere) verPon(function () { try { w.webkit.messageHandlers.alma.postMessage({ accion: 'expandida', que: 'ver' }); } catch (e) {} }); return r; }, contexto: contexto, calle: calle, colgo: colgo, caja: caja, boton: boton,
     ajuste: function (k, v) { if (k === 'brillo') { if (v != null) { guarda('sa_exp_brillo', v === 'viva' ? 'viva' : 'suave'); try { w.webkit.messageHandlers.alma.postMessage({ accion: 'expandida', que: 'brillo', brillo: brillo() }); } catch (e) {} } return brillo(); } if (v != null) { guarda('sa_exp_sola', v ? '1' : '0'); S.cerrada = false; mira(); } return ajusteSola(); },
     estado: function () { return { on: S.on, llena: S.quiere, sola: S.sola, q: sQ ? sQ.x : 0, fija: S.fija, cuadrito: S.cu ? S.cu.clase : '', caja: S.caja, baja: sZ ? sZ.x : 0, armada: !!(S.g && S.g.arm) }; } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -7,6 +7,8 @@
    5. Sola: solo con el interruptor, el Modo calle y a pie o en bici; nunca en carro ni si ya la cerraste.
    6. El Cuadrito: un dato a la vez, el giro gana, y en la calle un mensaje no enseña su texto.
    7. DOS DEDOS NUNCA CUELGAN: corre dosDedos de sa-nav con un doble; al bajar el segundo dedo se suelta el toque del primero.
+   8. EN LA LLAMADA SE QUEDA LLENA (Juan, 28-dic-2026): solo la sacan la persona, que pida ver más o el fin de la llamada; todo
+      cierre pasa por R.sale, un corte espera el margen y «muéstrame más» se entiende.
    La parte con navegador es .github/alma-expandida-navegador.js.   node .github/alma-expandida.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RA = process.argv[2] || path.join(__dirname, '..');
@@ -58,4 +60,14 @@ ok(R.sigueSola(Object.assign({}, si, { contexto: 'parado' })) && !R.sigueSola(Ob
   ok(v.join(' ') === 'empieza mueve suelta', '7 · el gesto llega completo a Alma expandida (' + v.join(' ') + ')');
   ok(s.dos && s.limpio && s.s1 && s.s2, '7 · sin js/alma-expandida.js, dos dedos tampoco cuelgan');
   const a = arma({ X: null, arrastra: true }); a.ev('baja', e(1, 0)); ok(!a.ev('baja', e(2, 9)), '7 · mientras la arrastras, un segundo dedo no hace nada'); }
+/* 8 · en la llamada se queda llena */
+{ const S = (que, s) => R.sale(que, Object.assign({ llamada: true, sola: false }, s)), X = fs.readFileSync(path.join(RA, 'js/alma-expandida.js'), 'utf8');
+  ok(S('persona') && S('ver'), '8 · la persona (Volver, dos dedos, Escape) y pedir ver más la sacan');
+  ok(!['fin', 'calle', 'tarjeta', 'mensaje', 'aviso', 'corte', 'giro', 'segundo plano', undefined, true, false].some((q) => S(q)), '8 · con la llamada viva, nada más la saca');
+  ok(S('fin', { llamada: false }) && !S('fin', { llamada: false, sola: true }) && S('calle', { llamada: false }), '8 · sin llamada: el fin la cierra, y la del Modo calle sigue sus reglas');
+  const usos = [...X.matchAll(/[^.\w]cerrar\(([^)]*)\)/g)].map((m) => m[1]).filter((a) => a !== 'que'), pone = X.match(/poner\(false\)/g) || [];
+  ok(usos.length >= 6 && usos.every((a) => /^'(persona|ver|fin|calle)'$/.test(a)) && pone.length === 1 && /function cerrar\(que\) \{\s*if \(!S\.on \|\| !S\.quiere \|\| !R\.sale\(que,/.test(X), '8 · todo cierre dice su motivo y pasa por R.sale (' + usos.join(' ') + ')');
+  ok(/llamadaCierra\(\);\n    if \(remote && w\.AlmaExpandida\) AlmaExpandida\.colgo\(true\);/.test(NAV) && R.margen_ms >= 2000 && R.margen_ms <= 5000, '8 · un corte espera ' + R.margen_ms + ' ms por si la llamada vuelve');
+  const mal = [['ya', ['Muéstrame más información', 'enséñamelo', 'ver más', 'dame más detalles', 'Ponlo en la pantalla', '¿Puedo verla?', 'muéstrame la tarjeta']], ['va', ['Enséñame las fotos del apartamento', 'Alma, muéstrame las llegadas de hoy', 'quiero ver los correos', 'No, muéstrame otra']], ['', ['A ver, dime cómo va el día', 'quiero ver si llueve', 'quiero ver a mi mamá', 'no me muestres nada', 'no quiero ver eso', 'la muestra de voz', 'hola', '']]].flatMap(([q, l]) => l.filter((t) => R.pideVer(t) !== q).map((t) => t + ' → ' + (R.pideVer(t) || 'no')));
+  ok(!mal.length, '8 · entiende cuándo pide ver más ' + mal.join(' · ')); }
 process.exit(fallo);

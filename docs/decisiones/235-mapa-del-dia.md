@@ -1,4 +1,4 @@
-# 230 · Spacio AM abre en el Mapa del día y «Lo de hoy» queda a un deslizar
+# 235 · Spacio AM abre en el Mapa del día y «Lo de hoy» queda a un deslizar
 **Estado:** vigente
 **Fecha:** 28-dic-2026 · **Quién decidió:** Juan (qué: reportes que se tocan; en Epi, un mapa con las propiedades y las rutas del día; al deslizar, lo de
 siempre; y que ahí mismo se pueda actuar) · Claude (cuál de los tres prototipos y la técnica)

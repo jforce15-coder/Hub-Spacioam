@@ -1,4 +1,4 @@
-/* MAPA DEL DÍA (Decisión 230 (docs/decisiones/230-mapa-del-dia.md)): la primera pantalla de Spacio AM (js/mapa-del-dia.js). Los colores del mapa salen de
+/* MAPA DEL DÍA (Decisión 235 (docs/decisiones/235-mapa-del-dia.md)): la primera pantalla de Spacio AM (js/mapa-del-dia.js). Los colores del mapa salen de
    ds/tokens/mapa.css y los demás de ds/; nada se escribe a mano. Capas: 30 el mapa, 41 los puntos, 200 la ficha (debajo de la
    roca, que siempre se ve). */
 .mdd { position: fixed; left: 0; right: 0; bottom: 0; top: 62px; z-index: 30; display: none; overflow: hidden; overflow: clip; background: var(--mapa-base); color: var(--fg); font-family: var(--font-sans);

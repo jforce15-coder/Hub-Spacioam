@@ -1,4 +1,4 @@
-/* MAPA DEL DÍA (Juan, 28-dic-2026; Decisión 230 (docs/decisiones/230-mapa-del-dia.md)): lo primero que se ve al abrir Spacio AM. Un mapa que se toca con las rutas de
+/* MAPA DEL DÍA (Juan, 28-dic-2026; Decisión 235 (docs/decisiones/235-mapa-del-dia.md)): lo primero que se ve al abrir Spacio AM. Un mapa que se toca con las rutas de
    Epi, lo que no cuadra y con qué se arregla; al deslizar (o con los dos puntos de arriba) queda «Lo de hoy», el inicio de
    siempre, que sigue montado debajo sin ningún cambio.
    Se monta con SAMapaDia.hub({ vista, H, hub }) desde componentDidUpdate de index.html. No pide nada a Epi por su cuenta: usa lo
@@ -266,7 +266,7 @@
     pon(M.cifras, [[c.trabajos, "Trabajos", f ? " de " + c.de : ""], [c.entran, "Entran", ""], [c.salen, "Salen", ""], [c.problemas.length, "Por arreglar", ""]].map(function (x, i) { return "<div" + (i === 3 && x[0] ? ' class="mal"' : "") + "><b>" + x[0] + (x[2] ? "<small>" + x[2] + "</small>" : "") + "</b><span>" + x[1] + "</span></div>"; }).join(""));
     [].forEach.call(M.segs.querySelectorAll("[data-seg]"), function (b) { var s = b.getAttribute("data-seg"); if (s === "elegidos") b.hidden = !S.sel.length; b.setAttribute("aria-selected", s === seg); b.tabIndex = s === seg ? 0 : -1; });
     var act = M.segs.querySelector('[data-seg="' + seg + '"]'); if (w.SAMov && w.SAMov.insignia && act.offsetWidth) w.SAMov.insignia(M.segs, act);
-    pon(M.cuerpo, SEC[seg](c) + (seg === "paradas" || seg === "personas" ? '<p class="mdd-nota">Las horas son un cálculo: las paradas en orden, con el tiempo por habitación y el traslado que usa Epi.</p>' : "") + (D.sin.length ? '<p class="mdd-nota">' + cuantos(D.sin.length, "propiedad no tiene", "propiedades no tienen") + " lugar en el mapa (" + esc(D.sin.map(function (l) { return l.ed; }).join(", ")) + "); están en Paradas.</p>" : ""));
+    pon(M.cuerpo, SEC[seg](c) + (seg === "paradas" || seg === "personas" ? '<p class="mdd-nota">Las horas son un cálculo: las paradas en orden, con el tiempo por habitación y el traslado que usa Epi. Las líneas del mapa muestran el orden de las paradas, no las calles.</p>' : "") + (D.sin.length ? '<p class="mdd-nota">' + cuantos(D.sin.length, "propiedad no tiene", "propiedades no tienen") + " lugar en el mapa (" + esc(D.sin.map(function (l) { return l.ed; }).join(", ")) + "); están en Paradas.</p>" : ""));
     /* Los filtros puestos, cada uno con su salida, y lo que queda lejos */
     var z = lejos(), per = S.per && persona(S.per), ch = '<div class="mdd-dias" role="group" aria-label="Día">' + ["Hoy", "Mañana"].map(function (t, i) { return '<button type="button" data-ac="dia" data-d="' + i + '" data-k="d' + i + '" aria-pressed="' + (S.mas === i) + '">' + t + "</button>"; }).join("") + "</div>";
     if (per) ch += '<button type="button" class="on" data-ac="persona" data-d="' + esc(per.id) + '" data-k="cp" aria-label="Quitar el filtro de ' + esc(per.n) + '">' + esc(llama(per)) + " ✕</button>";

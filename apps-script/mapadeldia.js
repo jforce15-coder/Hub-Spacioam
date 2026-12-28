@@ -1,4 +1,4 @@
-/* ═══ MAPA DEL DÍA (Decisión 230 (docs/decisiones/230-mapa-del-dia.md)) ═══ La primera pantalla de Spacio AM: js/mapa-del-dia.js.
+/* ═══ MAPA DEL DÍA (Decisión 235 (docs/decisiones/235-mapa-del-dia.md)) ═══ La primera pantalla de Spacio AM: js/mapa-del-dia.js.
    · mapaLugares: dónde queda cada propiedad (el catálogo de Hospitable que ya está en caché, calprops.js). Solo administradores.
    · mapaPasar: pasar UN trabajo de Epi a otra persona, con el mismo correo de Epi de siempre (epiPasarTrabajo_, epiajustes.js).
      Está en HUB_AJUSTES_PAPEL_ (papelajustes.js): la sesión se comprueba en ese momento y sin papel de administrador no pasa.

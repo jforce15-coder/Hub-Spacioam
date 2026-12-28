@@ -1,4 +1,4 @@
-/* MAPA DEL DÍA · las reglas, sin pantalla (Decisión 230 (docs/decisiones/230-mapa-del-dia.md)). De lo que ya trae el Hub de Epi (trabajos, personas, propiedades,
+/* MAPA DEL DÍA · las reglas, sin pantalla (Decisión 235 (docs/decisiones/235-mapa-del-dia.md)). De lo que ya trae el Hub de Epi (trabajos, personas, propiedades,
    reservas, ausencias) salen las rutas de un día, lo que no cuadra y quién puede tomar un trabajo. Los minutos, los traslados y
    la jornada son los del motor de Epi (js/sched-engine.js): aquí no se inventa ninguno.
    En Epi casi todas las limpiezas dicen «11:00»: la hora de cada parada es un CÁLCULO (en orden, tiempo por habitación y

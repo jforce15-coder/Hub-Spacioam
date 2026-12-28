@@ -120,7 +120,7 @@
   @media (max-width:779px){ .cs-hoy { order:-3; } .cs-alma { order:-2; grid-column:span 1; grid-row:span 1; } .cs-accion { order:-2; } .cs-grow { grid-column:span 1; } }
   @media (min-width:780px){ .cs-wrap { max-width:920px; } .cs-bento { grid-template-columns:repeat(4,1fr); grid-auto-rows:168px; gap:16px; } }
   @media (prefers-reduced-motion:reduce){ .cs-esq, .cs-alma .cs-n.cs-n-esq { animation:none; } }
-  /* Lo primero es el Mapa del día (js/mapa-del-dia.js, Decisión 230 (docs/decisiones/230-mapa-del-dia.md)): mientras llega, su forma (el fondo oscuro y la hoja) y no el
+  /* Lo primero es el Mapa del día (js/mapa-del-dia.js, Decisión 235 (docs/decisiones/235-mapa-del-dia.md)): mientras llega, su forma (el fondo oscuro y la hoja) y no el
      bento, para que el inicio no se vea un instante y se tape. Si el mapa no llegara, a los 6 s sale el bento. */
   .mdd-antes #sa-casc { position:relative; min-height:100vh; background:#3E3F3F; }
   .mdd-antes .cs-cab { background:#FAFAFA; }
@@ -270,7 +270,7 @@
 <script src="js/push.js?v=2026-12-17-destino"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
 <script src="js/mapa-del-dia-reglas.js?v=2026-12-28-mapa"></script>
-<script src="js/mapa-del-dia.js?v=2026-12-28-mapa"></script>
+<script src="js/mapa-del-dia.js?v=2026-12-28-mapa2"></script>
 <style>
   *, *::before, *::after { box-sizing:border-box; }
   html, body { margin:0; padding:0; background:#FAFAFA; }
@@ -4673,7 +4673,7 @@ class Component extends DCLogic {
     if (this.state.vista !== this._vistaG) { this._vistaG = this.state.vista; this.guardarUltima(); }
     this.lugarUrl();
     if (this.state.vista === "hoy" || this.state.vista === "hub" || this.state.vista === "tareas" || this.state.vista === "accion") this.hoyCargar();
-    if (window.SAMapaDia) SAMapaDia.hub({ vista: this.state.vista, H: this.state.hoy, hub: this, toast: this.state.toast }); else document.documentElement.classList.remove("mdd-antes");   // el Mapa del día, encima de «Lo de hoy» (Decisión 230)
+    if (window.SAMapaDia) SAMapaDia.hub({ vista: this.state.vista, H: this.state.hoy, hub: this, toast: this.state.toast }); else document.documentElement.classList.remove("mdd-antes");   // el Mapa del día, encima de «Lo de hoy» (Decisión 235)
     if (this._tareasOk && this.state.tareas !== this._tareasGuardadas) { this._tareasGuardadas = this.state.tareas; this.tareasGuardar(); } }
   /* Los campos de texto no son controlados: si el estado cambió por código (limpiar, una sugerencia), se copia al campo que no está en foco. */
   syncCampos() { var act = document.activeElement; document.querySelectorAll("[data-sync]").forEach(function (el) { if (el === act) return; var v = el.getAttribute("data-v") || ""; if (el.value !== v) el.value = v; }); }

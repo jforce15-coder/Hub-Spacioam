@@ -1,4 +1,4 @@
-/* El Mapa del día (Decisión 230 (docs/decisiones/230-mapa-del-dia.md)): las reglas de js/mapa-del-dia-reglas.js con un día inventado, el servidor (mapadeldia.js con
+/* El Mapa del día (Decisión 235 (docs/decisiones/235-mapa-del-dia.md)): las reglas de js/mapa-del-dia-reglas.js con un día inventado, el servidor (mapadeldia.js con
    dobles) y los enganches de index.html. Todo aquí es inventado: ninguna persona, propiedad ni coordenada es real. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), RAIZ = path.join(__dirname, '..'), lee = (f) => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 let fallo = 0; const ok = (c, m) => { console.log(c ? '✓ ' + m : '::error::' + m); if (!c) fallo = 1; };
@@ -56,6 +56,7 @@ const IX = lee('index.html'), J = lee('js/mapa-del-dia.js'), CSS = lee('ds/mapa-
 ok(/SAMapaDia\.hub\(\{ vista: this\.state\.vista, H: this\.state\.hoy, hub: this, toast: this\.state\.toast \}\)/.test(IX) && (IX.match(/<div class="bento">/g) || []).length === 1 && /<div class="hub-raiz">/.test(IX), '«Lo de hoy» sigue montado debajo, con su mismo bento');
 ok(/ausencias: \[\] \}\) \}\);/.test(IX) && !/localStorage|sessionStorage|indexedDB/.test(J), 'el mapa no guarda nada en el teléfono, y las ausencias no van a la copia');
 ok(Object.keys(G.SAMapaGuatemala).sort().join() === 'a,c,fecha,fuente,q,v' && G.SAMapaGuatemala.c.length === 5 && /ODbL/.test(G.SAMapaGuatemala.fuente) && /© OpenStreetMap/.test(J), 'el archivo de calles trae solo calles, verdes y pistas, con su fuente y su fecha; y la pantalla dice de quién son');
+ok(/Las horas son un cálculo/.test(J) && /Las líneas del mapa muestran el orden de las paradas, no las calles/.test(J), 'la pantalla dice que las horas son un cálculo y que las líneas son el orden, no el camino');
 const kb = fs.statSync(path.join(RAIZ, 'js/mapa-guatemala.js')).size / 1024; ok(kb < 90 && !/mapa-guatemala/.test(IX), 'las calles pesan menos de 90 KB (' + kb.toFixed(0) + ') y se piden después, sin frenar el inicio');
 ok(!/\b14\.[56]\d{3}|-90\.\d{4}/.test((J + CSS + lee('js/mapa-del-dia-reglas.js')).replace(/14\.6095/g, '')), 'ninguna coordenada escrita en la página (14.6095 es el centro del dibujo de la ciudad)');
 process.exit(fallo);

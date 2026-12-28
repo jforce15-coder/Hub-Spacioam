@@ -1,4 +1,4 @@
-"""Las calles de verdad del mapa propio (js/mapa-guatemala.js, «Mapa del día»; Decisión 230 (docs/decisiones/230-mapa-del-dia.md)).
+"""Las calles de verdad del mapa propio (js/mapa-guatemala.js, «Mapa del día»; Decisión 235 (docs/decisiones/235-mapa-del-dia.md)).
 Lee lo que se bajó UNA vez de OpenStreetMap (Overpass, licencia ODbL: el mapa siempre dice «© OpenStreetMap») y lo deja en un
 archivo chico: sin llaves, sin pedirle nada a nadie al abrir y sin mandar dónde están las propiedades a un servicio de mapas.
 Uso: python3 -I tools/mapa-guatemala.py <carpeta con gt-may.json, gt-res.json y gt-verde.json> > js/mapa-guatemala.js
@@ -127,7 +127,7 @@ def main(carpeta):
     print('/* Las calles de verdad de la Ciudad de Guatemala y Antigua para el mapa propio. © colaboradores de OpenStreetMap, licencia ODbL\n'
           '   (openstreetmap.org/copyright). Datos del ' + dia + ', adaptados: solo calles, verdes y pistas, simplificados; también bajo ODbL.\n'
           '   Aquí nunca va dónde queda una propiedad: eso llega del Hub con la sesión (mapaLugares).\n'
-          '   GENERADO por tools/mapa-guatemala.py: no lo edites a mano. Decisión 230 (docs/decisiones/230-mapa-del-dia.md). */')
+          '   GENERADO por tools/mapa-guatemala.py: no lo edites a mano. Decisión 235 (docs/decisiones/235-mapa-del-dia.md). */')
     print('window.SAMapaGuatemala = ' + json.dumps(d, ensure_ascii=False, separators=(',', ':')) + ';')
 
 

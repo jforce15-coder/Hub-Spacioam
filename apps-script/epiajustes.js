@@ -5,7 +5,7 @@
    · epiCodigoPermanente_({ propiedad, codigo }): la misma forma que guarda Epi (withCodeMode de app.jsx).
    · epiPasarTrabajo_({ propiedad, fecha, trabajo, tecnico, por }): pasa a otra persona un trabajo que ya existe, sin crear otro
      (Juan, 26-dic-2026: alguien no puede trabajar y su ruta la toma quien ya está en ese edificio). La usa «agendar_en_epi».
-     El Mapa del día (mapadeldia.js; Decisión 230 (docs/decisiones/230-mapa-del-dia.md)) manda { id, tecnico_id, de }: ese trabajo exacto, esa persona exacta, y solo si todavía lo tiene «de».
+     El Mapa del día (mapadeldia.js; Decisión 235 (docs/decisiones/235-mapa-del-dia.md)) manda { id, tecnico_id, de }: ese trabajo exacto, esa persona exacta, y solo si todavía lo tiene «de».
    Todas releen Epi justo antes de guardar y lo comprueban después. El código nunca sale en la respuesta ni en un registro.
    Límite conocido: como al agendar, se guarda la lista entera; un cambio hecho en Epi en esos segundos se perdería.
    Lo que lo quita es una acción en Epi que cambie solo esa fila, con su candado.

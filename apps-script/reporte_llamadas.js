@@ -90,7 +90,7 @@ function rllUna_(c, h) {
       habla += msg.length / 14;
       if (RLL_RELLENO_.test(msg) || previoRelleno) tokRelleno += tt;
       if (RLL_NEGATIVA_.test(msg)) negativas.push(msg.replace(/\s+/g, ' ').slice(0, 120));
-      (t.tool_results || []).forEach(function (r) { herr.push({ n: r.tool_name || '', s: Number(r.tool_latency_secs || 0), error: !!r.is_error }); });
+      (t.tool_results || []).forEach(function (r) { herr.push({ n: r.tool_name || '', s: Number(r.tool_latency_secs || 0), error: !!r.is_error, et: r.is_error ? rllErrorTipo_(r.result_value) : '' }); });
       previoRelleno = false;
     } else { habla += msg.length / 13; previoRelleno = !msg.trim() || RLL_RELLENO_.test(msg); }
   });
@@ -131,15 +131,28 @@ function rllCortes_(lista, M) {
     detalle: MM.slice(0, 8).map(function (x) { return { modo: x.modo, fuente: x.fuente, seg: x.seg, fin: x.fin, ultima_herramienta: x.ultima_herramienta,
       seg_tras_ultimo: x.seg_tras_ultimo, reabierta: reabierta(x.inicio, x.seg) }; }) };
 }
+/* De qué tipo fue el error de una herramienta (#2316): para separar lo pasajero (tiempo, 5xx, red) de lo real (el Hub
+   contestó que no). Solo el tipo: nada del texto. */
+function rllErrorTipo_(v) {
+  var s = typeof v === 'string' ? v : (function () { try { return JSON.stringify(v || ''); } catch (e) { return ''; } })();
+  if (/timed? ?out|timeout|tiempo/i.test(s)) return 'tiempo';
+  if (/\b5\d\d\b/.test(s)) return 'http_5xx';
+  if (/\b4\d\d\b/.test(s)) return 'http_4xx';
+  if (/"error"\s*:\s*"interno"/.test(s)) return 'interno';
+  if (/"ok"\s*:\s*false/.test(s)) return 'respuesta_no';
+  if (/connect|network|socket|dns/i.test(s)) return 'red';
+  return 'otro';
+}
 /* Cuál herramienta tarda (#1428): las 8 que más segundos suman en la muestra. */
 function rllHerramientas_(M) {
   var g = {};
   (M || []).forEach(function (x) { (x.herramientas || []).forEach(function (h) {
-    var k = g[h.n || '?'] = g[h.n || '?'] || { n: 0, tot: 0, max_s: 0, mas_de_8s: 0, errores: 0 };
-    k.n++; k.tot += h.s; k.max_s = Math.max(k.max_s, Math.round(10 * h.s) / 10); if (h.s > 8) k.mas_de_8s++; if (h.error) k.errores++; }); });
+    var k = g[h.n || '?'] = g[h.n || '?'] || { n: 0, tot: 0, max_s: 0, mas_de_8s: 0, errores: 0, tipos: {} };
+    k.n++; k.tot += h.s; k.max_s = Math.max(k.max_s, Math.round(10 * h.s) / 10); if (h.s > 8) k.mas_de_8s++; if (h.error) { k.errores++; k.tipos[h.et || 'otro'] = (k.tipos[h.et || 'otro'] || 0) + 1; } }); });
   var out = {};
   Object.keys(g).sort(function (a, b) { return g[b].tot - g[a].tot; }).slice(0, 8).forEach(function (k) {
-    var x = g[k]; out[k] = { n: x.n, media_s: Math.round(10 * x.tot / x.n) / 10, max_s: x.max_s, mas_de_8s: x.mas_de_8s, errores: x.errores }; });
+    var x = g[k]; out[k] = { n: x.n, media_s: Math.round(10 * x.tot / x.n) / 10, max_s: x.max_s, mas_de_8s: x.mas_de_8s, errores: x.errores };
+    if (x.errores) out[k].tipos_error = x.tipos; });
   return out;
 }
 /* Cuánto llegó tarde el disparador del WhatsApp del administrador (Código.js opWaPronto guarda OP_WA_RETRASOS): mediana en s. */

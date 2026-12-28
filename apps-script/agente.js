@@ -1511,11 +1511,14 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   /* Conversación: lo de las últimas 6 h es la conversación activa; lo anterior solo como contexto breve. */
   var corte = Date.now() - 6 * 3600000, msgs = [];
   /* Un solo chat por administrador: Hub, WhatsApp y llamadas (cada turno de voz es corto, por eso caben más). */
-  previos.filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-24).forEach(function (m) {
-    var rol = m.de === 'yo' ? 'user' : 'assistant', t = (m.canal === 'llamada' ? '[por llamada] ' : '') + (String(m.texto || '').slice(0, 2000) || '…') + (rol === 'assistant' ? agHechasHistorial_(m.acciones) : '');
+  /* En una llamada va menos: los últimos 12 y cada uno hasta 800 caracteres (vozreintento.js, #2316; antes 24 y 2000). */
+  var histL = agHistLimites_(canal);
+  previos.filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-histL.n).forEach(function (m) {
+    var rol = m.de === 'yo' ? 'user' : 'assistant', t = (m.canal === 'llamada' ? '[por llamada] ' : '') + (String(m.texto || '').slice(0, histL.c) || '…') + (rol === 'assistant' ? agHechasHistorial_(m.acciones) : '');
     if (msgs.length && msgs[msgs.length - 1].role === rol) msgs[msgs.length - 1].content += '\n\n' + t; else msgs.push({ role: rol, content: t });
   });
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  if (AG_MS_) { AG_MS_.hist_n = msgs.length; AG_MS_.hist_c = msgs.reduce(function (s, m) { return s + String(m.content || '').length; }, 0); }   // cuánto contexto fue (voz_traza; #2316)
   if (msgs.some(function (m) { return m.role === 'assistant' && String(m.content).indexOf(AG_HECHAS_ETIQUETA_) >= 0; })) turno += AG_HECHAS_REGLA_;   // solo si hay algo hecho en la conversación
   var contenido = (fotos || []).slice(0, 4).map(imgBloque_).filter(Boolean); contenido.push({ type: 'text', text: texto });
   if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs.push({ role: 'assistant', content: '(continúo)' });

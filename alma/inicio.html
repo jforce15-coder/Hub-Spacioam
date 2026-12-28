@@ -2225,6 +2225,8 @@ window.AlmaLatido = (function () {
       <div class="grupo aj-lista" data-auto data-grupo="tu">
       <!-- Mis datos: la Ficha de mis datos (alma/mis-datos.html, Decisión 161); solo el principal -->
       <div class="fila aj-enlace" id="p-misdatos-f" hidden><a href="mis-datos.html" id="p-misdatos"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h3.5"/></svg></i><span class="et"><b>Mis datos</b><small>Para rellenar formularios</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+      <!-- Conectar (alma/conectar.html, Decisión 233 (docs/decisiones/233-conectar.md)): Mi código y una persona nueva; solo el principal -->
+      <div class="fila aj-enlace" id="p-conectar-f" hidden><a href="conectar.html" id="p-conectar"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.4"/><rect x="14" y="4" width="6" height="6" rx="1.4"/><rect x="4" y="14" width="6" height="6" rx="1.4"/><path d="M14 14h2.5M20 14v2.5M14 20h2.5M17.5 17.5H20V20"/></svg></i><span class="et"><b>Conectar</b><small>Tu código y una persona nueva</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace" id="p-health-f" hidden><a href="../health/" id="a-health"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5s-7-4.3-7-9.8A4 4 0 0 1 12 7a4 4 0 0 1 7 2.7c0 5.5-7 9.8-7 9.8z"/></svg></i><span class="et"><b>Health</b><small>Sueño, ritmo y pasos</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- El Tablero (Decisión 047): su Acomodo ya no va en su menú (el menú es el mismo del inicio, con los mismos iconos); se elige aquí -->
       <div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-tablero-aco"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span class="et"><b>Tablero</b><small>Cómo se acomodan sus bloques</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
@@ -4089,6 +4091,7 @@ window.SAPulso = {
     estabFila();   // el perfil puede llegar después que el estado de la app
     /* Reportes (7-dic-2026): lleva a Centro de mando › Reportes (Gasto de Alma, Cupos, llamadas…); solo el principal, el Hub lo vuelve a comprobar. */
     $("p-reportes-f").hidden = $("p-health-f").hidden;
+    $("p-conectar-f").hidden = $("p-health-f").hidden;   // Conectar (alma/conectar.html, conectar.js): solo el principal
     $("p-misdatos-f").hidden = $("p-health-f").hidden;   // la Ficha de mis datos (alma/mis-datos.html, fichamia.js): solo el principal
     $("p-aprendio-f").hidden = $("p-health-f").hidden;   // las recetas de Alma (alma/aprendio.html): solo el principal
     $("p-consejo-f").hidden = $("p-health-f").hidden;   // el Debate del Consejo (alma/consejo.html): solo el principal
@@ -5636,6 +5639,7 @@ window.SAPulso = {
      encender, qué confirmar al apagar]. Se guarda por la misma puerta (llaveGuardar) y solo lo ve el administrador principal. */
   var LL_INT = {
     BUSCADOR_PARALELO: ["buscar", "Buscador en paralelo", "Alma abre hasta 15 páginas a la vez para comparar precios u opciones.", "Cada búsqueda paga IA, con un tope al día."],
+    CONECTAR: ["buscar", "Conectar en el chat", "Si le cuentas a Alma que conociste a alguien, te abre la pantalla Conectar."],
     HOJITA_SIN_INTERNET: ["hoy", "Lo de hoy sin internet", "Tu iPhone guarda cifrado lo de hoy y Alma contesta aunque no haya señal."],
     HOJITA_RESUMEN: ["hoy", "Resumen de las conversaciones", "Guarda también una frase corta por conversación."],
     HOJITA_ACCESOS: ["hoy", "Wifi y códigos en el teléfono", "Los permanentes y los del equipo de limpieza. Se abren con Face ID.", "El wifi y los códigos de las casas quedan guardados en tu iPhone y tu iPad."],

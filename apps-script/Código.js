@@ -4227,6 +4227,8 @@ function hubApi_(body) {
       case 'waNumeros': return json_({ ok: true, numeros: telsReserva_(body.resId) });
       case 'resolver': return json_(hubResolver_(body.key, body.estado, body.quien, body.ts));
       case 'reservaInfo': return json_(hubReservaInfo_(body.resId));
+      case 'mapaLugares': return json_(mapaLugaresApi_(ses));                               // Mapa del día: dónde queda cada propiedad, solo administradores (mapadeldia.js)
+      case 'mapaPasar': return json_(mapaPasarApi_(ses, body));                             // { id, propiedad, fecha, a, de } → pasa ese trabajo de Epi a otra persona, con el correo de Epi (mapadeldia.js)
       case 'calendarioProps': return json_(calpApi_(ses));                                  // bloque Calendario: las propiedades libres por fecha y zona (calprops.js)
       case 'calendarioVisto': return json_(calpVisto_(ses, body.propiedad, body.por));        // abriste una propiedad → sube en tus Recientes
       case 'calendarioProp': return json_(calpPropCal_(body.propiedad));                      // el calendario de Hospitable de UNA propiedad (bloqueos, estadía mínima)
@@ -4246,6 +4248,7 @@ function hubApi_(body) {
       case 'notas': return json_(notasApi_(ses, body));                                    // Notas: { op: 'sincronizar' | 'implementar' } → { ok, notas, temas } (notasalma.js)
       case 'opEnviar': return json_(chatEnviar_(ses, body));                                // { texto, canal: 'hub' | 'app' | 'calle' }
       case 'opLista': return json_(chatLista_(ses));
+      case 'conectar': return json_(conectaApi_(ses, body));                                // Conectar (alma/conectar.html): copia lo escrito en la foto de una tarjeta; no guarda nada (conectar.js)
       case 'calleRapida': return json_(calleRapida_(ses, body));                           // voz local fluida: la respuesta rápida o { pasar, puente } (vozfluida.js)
       case 'calle': return json_(pedidoUnaVez_(ses, body, calle_));                                       // modo calle: una frase tras «Alma» → { hablar, conversar, audio? } (calle.js)
       case 'avisoRespuesta': return json_(avisoRespuesta_(ses, body));                 // ¿lo que se oyó tras un aviso le responde? → { es, por } (avisorespuesta.js)

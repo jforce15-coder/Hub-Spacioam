@@ -254,3 +254,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 221 | [El login comprueba una sesión sin llave compartida: ningún backend lleva una llave de reserva escrita](221-verify-sin-llave.md) | vigente |
 | 224 | [«No contestar» es una señal, no un texto](224-no-contestar-es-una-senal.md) (completa la 172 y la 219) | vigente |
 | 225 | [Un encargo preparado: Alma conversa de parte de Juan y enseña láminas](225-encargo-preparado-y-laminas.md) | vigente |
+| 227 | [Alma expandida y lanzada: la roca llena la pantalla con dos dedos, y con uno abre la voz o el texto](227-alma-expandida.md) | vigente |

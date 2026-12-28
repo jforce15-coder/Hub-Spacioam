@@ -198,6 +198,7 @@ function cuatroBaseReiniciar_(adm, o) {
 function cuatroBaseLlevar_(adm, h) {
   if (h.ref && !/^ps/.test(h.ref) && typeof navdepHerramienta_ === 'function') { try { navdepHerramienta_(adm, { accion: 'cancelar', id: h.ref }); } catch (x) { console.error('cuatroBaseLlevar_ safari: ' + x); } }
   if (typeof sesCon_ !== 'function') return;
+  if (typeof sitioPrevio_ === 'function') sitioPrevio_({ accion: 'abrir', datos: { url: h.url } });   // Google, fuera del candado (Decisión 180)
   try {
     var sac = [], f = sesCon_(function (s, t) {
       var R = s.roles[h.rol];

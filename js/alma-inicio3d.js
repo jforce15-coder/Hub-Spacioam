@@ -79,7 +79,7 @@
   /* TONO: el color del gel (el último número, cuánto). TINTA: la del ícono; sin ella, oscura o clara según la hora (tinta, en el dibujante). */
   var TONO = { llamar: [.36, .92, .52, .62], mando: [.86, .22, .12, .9] }, TINTA = { llamar: { oscura: [0, .05, .02] }, mando: { oscura: [1.4, 1.37, 1.33], clara: [1.4, 1.37, 1.33] } };
   /* El cielo de cada fase, de arriba abajo (Juan eligió A · Amanecer como luz del mundo, 28-dic-2026: la mañana es cálida). */
-  var CIELO = {}; [["noche", "2B3768 323E72 3B477C 4A5487 616690"], ["anochecer", "5C6A87 828BA8 AEAEC4 D0C8D0 D9CAB1"], ["atardecer", "2C3D9E 5659B5 AE7EBD EC9CB0 F8AD89"], ["amanecer", "8FA3C8 B2AEC6 E2B6A6 F1C29C E6A585"], ["dia", "819ABE 97A7C1 B6B2B8 C4A392 958484"]].forEach(function (x) {
+  var CIELO = {}; [["noche", "303B68 3A4675 485380 5C6490 787A9E"], ["anochecer", "5C6A87 828BA8 AEAEC4 D0C8D0 D9CAB1"], ["atardecer", "2C3D9E 5659B5 AE7EBD EC9CB0 F8AD89"], ["amanecer", "8FA3C8 B2AEC6 E2B6A6 F1C29C E6A585"], ["dia", "819ABE 97A7C1 B6B2B8 C4A392 958484"]].forEach(function (x) {
     CIELO[x[0]] = new Float32Array([].concat.apply([], x[1].split(" ").map(function (c) { return [0, 2, 4].map(function (i) { return parseInt(c.slice(i, i + 2), 16) / 255; }); })));
   });
   var L_MENU = 1.9, L_HABLA = 2.55;   // a qué distancia del ojo flota cada grupo
@@ -99,7 +99,7 @@
       ".i3d-b>*{transition:opacity .15s}.i3d-b.bajo>*,.i3d-b.mudo>span{opacity:0}.i3d-b:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px rgba(34,28,26,.6)}@media (prefers-reduced-motion:reduce){.i3d,.i3d-t{transition:none}}" +
       /* con el cuarto puesto: las barras y los botones de siempre se guardan (en su lugar: la siesta los sigue encontrando) y vuelve el que ella toma */
       "html.i3d-on :is(" + SIEMPRE + "):not(.i3d-va),html.i3d-on :is(" + SIEMPRE + ") :not(.i3d-va,.i3d-va *){visibility:hidden!important}html.i3d-on .i3d-va{visibility:visible!important;opacity:1!important}" +
-      "html.i3d-on .san-ob{position:relative;left:var(--i3d-x,0);top:var(--i3d-y,0)}" +
+      "html.i3d-on .ini-tt{visibility:hidden!important}html.i3d-on .san-ob{position:relative;left:var(--i3d-x,0);top:var(--i3d-y,0)}" +
       /* y el cuerpo plano de la roca, cuando el de volumen ya está debajo: su cara, su halo, su anillo y su astro siguen siendo los suyos */
       "html.i3d-alma .san-ov>.san-rock{box-shadow:none!important}html.i3d-alma .san-ov>.san-rock>:is(.san-st-body,.san-st-rim),html.i3d-cara .san-ov>.san-rock>.san-st-spark{visibility:hidden!important}";
     d.head.appendChild(s);
@@ -135,6 +135,7 @@
   }
   function acomoda() {
     var D = V.D, cv = V.cv; if (!cv.clientWidth || !cv.clientHeight) return;
+    var gira = cv.clientWidth > cv.clientHeight; if (V.gira !== undefined && V.gira !== gira) V.P = []; V.gira = gira;   // al girar el aparato cada pieza nace en su lugar nuevo: ninguna cruza la pantalla
     var q = getComputedStyle(V.toque), num = function (x) { return parseFloat(x) || 0; }; V.seg = { ar: num(q.paddingTop), ab: num(q.paddingBottom), iz: num(q.paddingLeft), de: num(q.paddingRight) };
     var l = lugares(), B = []; V.k = l.k;
     V.P = l.L.map(function (x, i) {
@@ -346,7 +347,7 @@
   }
   var noche = function () { return 1 - suave(.10, .42, V.sol); };
   /* Alma nunca queda tapada: si pasa por donde está un nombre o un número, se guardan mientras tanto */
-  function despeja() { var a = V.alma; V.B.forEach(function (c) { var b = V.bots[c.id], x = c.p.sx + c.x, y = c.p.sy + c.y, no = false; if (b.firstChild && a) { var m = CON_NOMBRE[c.id] ? b.firstChild.offsetWidth / 2 : c.an, z = CON_NOMBRE[c.id] ? y + c.al + 14 : y; no = Math.hypot(Math.max(0, Math.abs(a.x - x) - m), Math.max(0, Math.abs(a.y - z) - 12)) < a.D / 2 + 6; } if (c.tapa !== no) { c.tapa = no; b.classList.toggle("bajo", no); } }); }
+  function despeja() { var a = V.alma; V.B.forEach(function (c) { var b = V.bots[c.id], x = c.p.sx + c.x, y = c.p.sy + c.y, no = c.p.crece < .7; if (!no && b.firstChild && a) { var m = CON_NOMBRE[c.id] ? b.firstChild.offsetWidth / 2 : c.an, z = CON_NOMBRE[c.id] ? y + c.al + 14 : y; no = Math.hypot(Math.max(0, Math.abs(a.x - x) - m), Math.max(0, Math.abs(a.y - z) - 12)) < a.D / 2 + 6; } if (c.tapa !== no) { c.tapa = no; b.classList.toggle("bajo", no); } }); }
   function pinta() { V.alma = laRoca(noche()); despeja(); if (V.alma && (V.sucia || V.alma.tam !== V.tam)) { V.sucia = false; V.tam = V.alma.tam; laCara(V.roca); }
     if (V.alma && !V.aparte && w.performance.now() > V.entero) { V.entero = Infinity; h.classList.add("i3d-alma"); h.classList.toggle("i3d-cara", !!V.tallada); }   // el cuerpo plano se va cuando el cuarto ya se ve entero
     V.D.dibuja(Object.assign({ geles: V.P.filter(function (p) { return p.hoja && p.p; }), alma: V.alma }, V.vista, luz()), V.esc); }
@@ -363,7 +364,7 @@
     if (V.ms > V.rinde && V.esc <= Math.max(V.piso, V.tope)) { if (!V.lento) V.lento = hms; if (hms - V.lento > 6000) { V.rendido = true; w.setTimeout(apaga, 0); } } else V.lento = 0;
   }
   function cuadro(hms) {
-    var va = hms - (V.an || hms - 16), dt = lim(.001, .05, va / 1000); if (V.an && va < 4) return;
+    var va = hms - (V.an || hms - 16), dt = lim(.001, .05, va / 1000); if (V.an && va < 4) { pinta(); return; }   // el mismo cuadro, pero la roca volvió a moverse: su cuerpo va donde ella quedó
     if (V.an) puntos(va, hms);
     V.real = V.an ? lim(.001, .3, va / 1000) : dt; V.an = hms; V.duerme = paso(dt); pinta();
   }
@@ -380,7 +381,7 @@
     h.classList.toggle("i3d-on", si); V.entero = si ? w.performance.now() + 320 : Infinity; if (!si) h.classList.remove("i3d-alma", "i3d-cara");
   }
   function aparta() { if (V.capa && !V.aparte) { V.dedo = null; pon(false); } }
-  function vuelve() { if (!V.capa || !V.vivo || !V.aparte) return; V.an = 0; pon(true); revisa(); alinea(); pide(); }
+  function vuelve() { if (!V.capa || !V.vivo || !V.aparte) return; V.an = 0; revisa(); alinea(); pinta(); pon(true); pide(); }   // primero se dibuja y después se enseña: nunca un cuadro vacío
   /* lo que cambia solo: el sol, la hora, los números, qué apps salen en el menú, el lugar de la hora y dónde está la barra de arriba */
   function revisa() {
     if (!V.D) return; var s = elSol(), ini = $("ini-arriba"), casa = SN().casaRoca && SN().casaRoca(); if (Math.abs(s - V.solVa) > 1e-3) { V.solVa = s; pide(); }

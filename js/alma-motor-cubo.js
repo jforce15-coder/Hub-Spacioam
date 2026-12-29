@@ -39,8 +39,8 @@ const FS=COMUN.replace('out vec4 o;','layout(location=0) out vec4 o;layout(locat
  if(piso){vec3 q=reflect(d,pl);fr=(.05+.60*pow(1.-max(dot(-d,pl),0.),4.))*(.9-.25*v2.y);sol+=vec3(1.,.90,.74)*dia*pow(max(dot(q,L),0.),60.)*.30;}
  o=graba(am,fr);o2=graba(sol,rin);}`;
 const FD=COMUN.replace('out vec4 o;','layout(location=0) out vec4 o;layout(location=1) out vec4 o2;')+CAJA+`void main(){vec2 uv=gl_FragCoord.xy/R;caja(uv);vec3 k=almas(p,m,false),re=vec3(0.);
- if(piso){/* el piso pulido: refleja a Alma, al gel y al cuarto */
-  vec3 q=reflect(d,pl);vec3 w=(hi*step(0.,q)+lo*step(q,vec3(0.))-p)/q;float tw=min(w.x,min(w.y,w.z));re=li(cielo(1.-mundoY(p+q*tw)))*(.80+.12*dia);
+ if(d.y<-.02){/* el piso pulido: refleja a Alma, al gel y al cuarto. Se calcula también detrás de las paredes: así el borde no sale con dientes */
+  p=clamp(ojo-d*ojo.y/d.y,lo,hi);vec3 q=vec3(d.x,-d.y,d.z);vec3 w=(hi*step(0.,q)+lo*step(q,vec3(0.))-p)/q;float tw=min(w.x,min(w.y,w.z));re=li(cielo(1.-mundoY(p+q*tw)))*(.80+.12*dia);
   vec3 A=Al.xyz-p;float bb=dot(A,q),hh=length(A-q*bb),W=.03+bb*.09,ca=smoothstep(Al.w+W,Al.w-W,hh);if(bb>0.&&Al.w>0.){vec3 nn=normalize(p+q*(bb-sqrt(max(0.,Al.w*Al.w-hh*hh)))-Al.xyz);re=mix(re,vec3(.86,.83,.79)*(.30+.12*nn.y+.62*dia*smoothstep(-.35,1.,dot(nn,L)))+vec3(1.,.70,.42)*Lu.x*.5,ca);}
   for(int i=0;i<n;i++){vec3 D=P[i].xyz-p;float b2=dot(D,q);if(b2<0.)continue;vec3 E=D-q*b2;float s2=length(vec3(max(abs(E.xy)-F[i].xy,0.),E.z)),W2=.03+b2*.09;re+=.10*(.3+.7*dia)*smoothstep(P[i].w+W2,P[i].w-W2,s2);}}
  /* la luz de Alma en el aire, alrededor de ella */
@@ -48,9 +48,9 @@ const FD=COMUN.replace('out vec4 o;','layout(location=0) out vec4 o;layout(locat
  o=graba(re,1.);o2=vec4(k.x/1.5,k.y,sqrt(clamp(k.z,0.,1.)),clamp(ai,0.,1.));}`;
 const FC=`#version 300 es
 precision highp float;precision highp int;
-uniform vec2 R;uniform vec4 U;uniform float dia;uniform sampler2D q0,q1,m0,m1;out vec4 o;
+uniform vec2 R;uniform float dia;uniform sampler2D q0,q1,m0,m1;out vec4 o;
 vec3 li(vec3 c){return pow(c,vec3(2.2));}
-void main(){vec2 uv=gl_FragCoord.xy/R,w=min(uv*U.xy,U.zw);vec4 a=texture(q0,w),b=texture(q1,w),r=texture(m0,uv),k=texture(m1,uv);vec3 A=li(a.rgb),B=li(b.rgb);float z=k.z*k.z;
+void main(){vec2 uv=gl_FragCoord.xy/R;vec4 a=texture(q0,uv),b=texture(q1,uv),r=texture(m0,uv),k=texture(m1,uv);vec3 A=li(a.rgb),B=li(b.rgb);float z=k.z*k.z;
  vec3 c=(A+B*k.x*1.5)*k.y;c+=(A*1.25+.05*b.a)*vec3(1.,.66,.40)*z*mix(1.7,1.,smoothstep(.1,.5,dia));c=mix(c,li(r.rgb),a.a);c+=vec3(1.,.66,.42)*k.w*mix(.075,.0,smoothstep(.1,.5,dia));
  c*=1.03;c=c/(1.+max(max(c.r,max(c.g,c.b))-.70,0.)*.66);c=pow(max(c,0.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.10);o=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);}`;
 
@@ -124,7 +124,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R,s=uv*2.-1.;vec3 d=normalize(M*vec3(s.x*V.x
  /* íconos adentro, a media profundidad */
  vec2 lc=p.xy-p.z*a.xy/a.z*.85;vec3 q=suelta(vec3(lc,p.z));vec2 u=q.xy/(B.xy+A.w)*.5+.5;u.y=1.-u.y;float m=texture(hoja,u).a*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5),mb=textureLod(hoja,u-vec2(-.0,.03)*A.w/(B.xy+A.w),2.).a;
  /* la tinta llega decidida (oscura o clara); alrededor del trazo el gel se aclara o se oscurece un poco, y se lee a toda hora */
- if(I.w>.5)x*=.72;float ha=clamp(mb*1.5+textureLod(hoja,u,3.6).a*1.2,0.,1.);x=I.w>.5?mix(x,x*.20,ha*.86):mix(x,min(x*1.55+.16,vec3(1.)),ha*.85);x=mix(x,I.rgb,m*.96);
+ float cl=step(.5,I.w),ap=clamp((I.w-cl)*2.5,0.,1.);if(cl>.5)x*=mix(.72,.43,ap);float ha=clamp(mb*1.5+textureLod(hoja,u,3.6).a*1.2,0.,1.);x=cl>.5?mix(x,x*mix(.20,.12,ap),ha*mix(.86,.92,ap)):mix(x,min(x*mix(1.55,1.8,ap)+mix(.16,.36,ap),vec3(1.)),ha*mix(.85,.95,ap));x=mix(x,I.rgb,m*.96);
  x=x/(1.+max(max(x.r,max(x.g,x.b))-.80,0.)*.55);x=pow(max(x,0.),vec3(1./2.2));o=vec4(x,1.)*al;}`;
 const VS='#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 function prog(fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
@@ -144,27 +144,28 @@ const TY=.47,ZC=4.2,YC=1.03,FONDO=1.3;
 const medida=()=>{const as=cv.clientWidth/Math.max(1,cv.clientHeight);return{as,x:Math.min(5,.775*(ZC+FONDO)*TY*as),y:2.86,z:FONDO}};
 function camara(g,a){const cg=Math.cos(g),sg=Math.sin(g),ca=Math.cos(a),sa=Math.sin(a),ojo=[sg*ca*ZC,YC+sa*ZC,cg*ca*ZC];return{ojo,x:[cg,0,-sg],y:[-sg*sa,ca,-cg*sa],z:[sg*ca,sa,cg*ca]}}
 /* Qué tinta lleva cada gel: oscura si lo de atrás y su color lo dejan claro; clara si no. Sale de la hora (no de lo que pase por detrás) y
-   con holgura: no parpadea al cambiar. e.tinta: { oscura, clara } si quiere las suyas; la misma en las dos, fija. */
+   con holgura: no parpadea al cambiar. Mientras la luz va de una hora a otra hay un tramo donde ninguna de las dos gana sola: ahí el gel ayuda más
+   alrededor del trazo (el cuarto número: 1 si la tinta es clara, más ese apoyo, de 0 a .4). e.tinta: { oscura, clara } si quiere las suyas; la misma en las dos, fija. */
 const OSCURA=[.014,.011,.022],CLARA=[1.5,1.48,1.5],Y=c=>.2126*c[0]+.7152*c[1]+.0722*c[2],sua=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 function tinta(e,v,y){const t=Math.max(0,Math.min(3.999,y*4)),i=t|0,c=[0,1,2].map(k=>Math.pow(v.cielo[i*3+k]+(v.cielo[i*3+3+k]-v.cielo[i*3+k])*(t-i),2.2)),d=sua(0,.5,v.dia),color=e.tono,tono=1+(Y(color)-1)*color[3];
- const atras=Y(c)*(.4+.3*v.dia)*tono,gel=(.54+.43*sua(0,.6,v.dia))*(.2+.8*d)*Y(color)*.72,claro=atras+(gel-atras)*(.5*(.72+.28*d)+color[3]*.14);
- e.clara=claro<(e.clara?.25:.19);const x=(e.tinta||{})[e.clara?'clara':'oscura']||(e.clara?CLARA:OSCURA);return x.length>3?x:[...x,Y(x)>.3?1:0]}
+ const atras=Y(c)*(.4+.3*v.dia)*tono,gel=(.54+.43*sua(0,.6,v.dia))*(.34+.66*d)*Y(color)*.72,claro=atras+(gel-atras)*(.5*(.72+.28*d)+color[3]*.14);
+ e.clara=claro<(e.clara?.195:.165);const ap=Math.max(e.clara?.24:0,.4*Math.max(0,1-Math.abs(claro-.18)/.11));const x=(e.tinta||{})[e.clara?'clara':'oscura']||(e.clara?CLARA:OSCURA);return[x[0],x[1],x[2],(x.length>3?x[3]:Y(x)>.3?1:0)+ap]}
 /* v: { g, a (la cámara), L, cielo, dia, geles, alma }. Alma (o null): { x, y (su centro en la pantalla), D (cuánto ocupa), I (deshace su
    matriz), giro, r2 (su radio en la pantalla), p, r (su lugar y su radio en el cuarto), luz, tinte, alfa }.
    esc: puntos por punto de pantalla. */
-let clave='',igual=0,vale=0;const hechos={cuarto:0,cuadros:0};
+let clave='';const hechos={cuarto:0,cuadros:0};
 function dibuja(v,esc){const cw=Math.max(1,cv.clientWidth),ch=Math.max(1,cv.clientHeight),w=Math.max(2,Math.round(cw*esc)),h=Math.max(2,Math.round(ch*esc)),A=v.alma&&v.alma.alfa>.003?v.alma:null,s=medida(),c=camara(v.g,v.a),MA=[...c.x,...c.y,...c.z],AL=A?[...A.p,A.r*A.alfa]:[0,0,0,0];
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}let n=0;for(const e of v.geles){if(n>=MAX)break;if(e.crece<.03)continue;P.set(e.p,n*4);P[n*4+3]=e.t[0]*e.crece;F[n*4]=e.ex*e.crece;F[n*4+1]=e.ey*e.crece;n++}
  const comun=(U,w,h)=>{gl.uniform2f(U.R,w,h);gl.uniform4f(U.V,TY*s.as,TY,2*TY/h,0);gl.uniform3fv(U.ojo,c.ojo);gl.uniform3f(U.S,s.x,s.y,s.z);gl.uniform3fv(U.L,v.L);gl.uniformMatrix3fv(U.M,false,MA);gl.uniform3fv(U.G,v.cielo);gl.uniform1f(U.dia,v.dia);gl.uniform1i(U.n,n);gl.uniform4fv(U.P,P);gl.uniform4fv(U.F,F);gl.uniform4fv(U.Al,AL);gl.uniform1f(U.Es,1);gl.uniform4f(U.Lu,A?A.luz*A.alfa:0,0,0,0);gl.uniform1i(U.grano,2)};
  gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);hechos.cuadros++;
- /* 1 · lo guardado: hasta 2 puntos por punto (y no más de 3 millones). Mientras la hora o la cámara cambian va a la mitad; al quedarse quieto, entero. */
+ /* 1 · lo guardado: hasta 2 puntos por punto (y no más de 3 millones). Solo se vuelve a dibujar si cambió la hora, la luz, la cámara o el tamaño, y siempre entero: a medias se vería borroso al mover el aparato. */
  const fino=Math.min(Math.max(esc,1),2,Math.sqrt(3.2e6/(cw*ch))),qw=Math.max(2,Math.round(cw*fino)),qh=Math.max(2,Math.round(ch*fino)),nueva=mide(Q,qw,qh,[4,5],0,gl.CLAMP_TO_EDGE);
- const cl=[v.g,v.a].map(x=>Math.round(x*700)).concat([...v.L,v.dia].map(x=>Math.round(x*250)),Array.from(v.cielo,x=>Math.round(x*255))).join();if(cl!==clave){clave=cl;igual=0}else igual++;
- if(nueva||igual===0||(vale<1&&igual>=8)){vale=nueva||igual>=8||hechos.cuadros<2?1:.5;const a=Math.max(2,Math.round(qw*vale)),b=Math.max(2,Math.round(qh*vale));Q.u=[a/qw,b/qh,(a-.5)/qw,(b-.5)/qh];hechos.cuarto++;gl.bindFramebuffer(gl.FRAMEBUFFER,Q.f);gl.viewport(0,0,a,b);gl.useProgram(PB.p);comun(PB.u,a,b);gl.drawArrays(gl.TRIANGLES,0,3)}
+ const cl=[v.g,v.a].map(x=>Math.round(x*3e3)).concat([...v.L,v.dia].map(x=>Math.round(x*250)),Array.from(v.cielo,x=>Math.round(x*255))).join();
+ if(nueva||cl!==clave){clave=cl;hechos.cuarto++;gl.bindFramebuffer(gl.FRAMEBUFFER,Q.f);gl.viewport(0,0,qw,qh);gl.useProgram(PB.p);comun(PB.u,qw,qh);gl.drawArrays(gl.TRIANGLES,0,3)}
  /* 2 · lo que se mueve, con medio punto por punto */
  const mw=Math.max(2,Math.round(cw/2)),mh=Math.max(2,Math.round(ch/2));mide(MV,mw,mh,[6,7],0,gl.CLAMP_TO_EDGE);gl.bindFramebuffer(gl.FRAMEBUFFER,MV.f);gl.viewport(0,0,mw,mh);gl.useProgram(PD.p);comun(PD.u,mw,mh);gl.drawArrays(gl.TRIANGLES,0,3);
  /* 3 · juntos: chico para verse a través del gel, y entero en la pantalla. Encima el gel, cada pieza solo donde cabe, y al final Alma: nada la tapa. */
- const fx=Math.max(2,Math.round(cw)),fy=Math.max(2,Math.round(ch)),u=PC.u;mide(AT,fx,fy,[1],1,gl.MIRRORED_REPEAT);gl.useProgram(PC.p);gl.uniform1i(u.q0,4);gl.uniform1i(u.q1,5);gl.uniform1i(u.m0,6);gl.uniform1i(u.m1,7);gl.uniform4f(u.U,...Q.u);gl.uniform1f(u.dia,v.dia);
+ const fx=Math.max(2,Math.round(cw)),fy=Math.max(2,Math.round(ch)),u=PC.u;mide(AT,fx,fy,[1],1,gl.MIRRORED_REPEAT);gl.useProgram(PC.p);gl.uniform1i(u.q0,4);gl.uniform1i(u.q1,5);gl.uniform1i(u.m0,6);gl.uniform1i(u.m1,7);gl.uniform1f(u.dia,v.dia);
  gl.bindFramebuffer(gl.FRAMEBUFFER,AT.f);gl.viewport(0,0,fx,fy);gl.uniform2f(u.R,fx,fy);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE1);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.uniform2f(u.R,w,h);gl.drawArrays(gl.TRIANGLES,0,3);
  const k=w/cv.clientWidth,caja=(x0,y0,x1,y1)=>{x0=Math.max(0,x0*k)|0;y0=Math.max(0,y0*k)|0;x1=Math.min(w,x1*k);y1=Math.min(h,y1*k);if(x1<=x0||y1<=y0)return false;gl.scissor(x0,Math.floor(h-y1),Math.ceil(x1-x0),Math.ceil(y1-y0));return true};

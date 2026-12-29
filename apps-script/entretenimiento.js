@@ -88,7 +88,7 @@ function entPortadasApi_(ses) {
     if (x) fotos[k] = { v: x.artworkUrl600, h: x.artworkUrl600 };
   });
   var out = { ok: true, fotos: fotos };
-  if (Object.keys(fotos).length) try { cache.put('entport:1', JSON.stringify(out), 21600); } catch (e) {}
+  try { cache.put('entport:1', JSON.stringify(out), Object.keys(fotos).length ? 21600 : 600); } catch (e) {}   // sin ninguna, 10 min: no se repite en cada apertura
   return out;
 }
 

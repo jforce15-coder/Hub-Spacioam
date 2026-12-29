@@ -65,3 +65,4 @@ Queda para después (niebla, no lo pidió esta prueba): ver los capítulos y los
 15. Como administrador, veo la imagen de verdad de cada programa; si no hay, el dibujo.
 16. Como administrador, abro Miffy y la pongo en pantalla completa (alma-app `NavegadorReglas.abreAparte`: lo de fuera va a su pestaña).
 Hecho: `entHolo…` y `entPortadas` en `js/alma-tablero.js`, `AlmaEstantes.fotos`, y la acción «entretenimiento_portadas» (nombre y año iguales, o el dibujo).
+Privacidad: al abrir la pantalla, el aparato pide las imágenes a TMDB, Apple y YouTube, sin decir desde qué página ni nada de la persona.

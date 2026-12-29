@@ -325,6 +325,11 @@
     return 'escaneo-' + (parte === 'cara' ? 'cara' : 'cuerpo') + '-' + f.getFullYear() + '-' + dos(f.getMonth() + 1) + '-' + dos(f.getDate()) + '-' + dos(f.getHours()) + dos(f.getMinutes()) + '.zip';
   }
   function nombreFoto(i) { return 'foto-' + dos(i + 1) + '.jpg'; }
+  /* El aparato por su nombre: en un iPad no se dice «teléfono» (el iPad se presenta como una Mac, pero con pantalla que se toca). */
+  function aparato(texto, ua, toques) {
+    var ipad = /iPad/.test(ua || '') || (/Macintosh/.test(ua || '') && toques > 1);
+    return ipad ? String(texto).replace(/teléfono/g, 'iPad') : texto;
+  }
 
   /* VER VOLUMEN (experimental): un casco tallado con las siluetas, suponiendo que la vuelta fue pareja y sobre su lugar.
      Cada silueta se centra en su propio eje (el centro de su mancha) y se le quita a un bloque de cubitos todo lo que
@@ -373,7 +378,7 @@
     tamano: tamano, promedio: promedio, cambio: cambio, ganancia: ganancia, mascara: mascara, caja: caja, espejo: espejo,
     encuadre: encuadre, firme: firme, avisoVuelta: avisoVuelta, angulo: angulo,
     vista: vista, arrastre: arrastre, inercia: inercia, cajaDeTodas: cajaDeTodas, apretar: apretar, soltar: soltar,
-    crc32: crc32, zipPartes: zipPartes, zip: zip, png: png, nombreZip: nombreZip, nombreFoto: nombreFoto,
+    crc32: crc32, zipPartes: zipPartes, zip: zip, png: png, nombreZip: nombreZip, nombreFoto: nombreFoto, aparato: aparato,
     tallar: tallar, vistaCasco: vistaCasco
   };
 });

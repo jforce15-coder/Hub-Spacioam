@@ -24,7 +24,9 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--crema); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
-  main { max-width: 560px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(120px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  /* El lugar de la roca (abajo al centro, dentro de la zona segura): el final de la página y un campo con el foco quedan arriba de ella. */
+  html { scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+  main { max-width: 560px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left)); }
   .barra { display: flex; align-items: center; gap: 12px; }
   .barra .t { flex: 1; font: 600 11px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
   .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
@@ -48,7 +50,10 @@
   #mio-cual { margin-bottom: 12px; } #mio-abre { margin-top: 12px; }
   #qr { display: grid; justify-items: center; gap: 10px; min-height: 270px; align-content: center; text-align: center; }
   #qr canvas { border-radius: 14px; } #qr small { font: 500 11.5px/1.4 Montserrat, sans-serif; color: var(--suave); max-width: 280px; }
-  #dice:empty { padding: 0; margin: 0; } #dice { position: sticky; top: calc(62px + env(safe-area-inset-top, 0px)); z-index: 15; margin: 0 0 12px; padding: 11px 15px; border-radius: 16px; background: #FBEDE8; font: 500 14px/1.5 Montserrat, sans-serif; color: #8F4534; overflow-wrap: anywhere; } #dice.mal { color: #9A3B27; }
+  /* El aviso: una buena noticia va con los colores de la página; el rojo es solo de un error (.mal). Recién dicho se queda unos segundos
+     bajo la barra (.pega, por si estás abajo en la página), con su orilla del color del fondo para que nada asome entre los dos, y luego vuelve a su lugar. */
+  #dice:empty { padding: 0; margin: 0; } #dice { margin: 0 0 12px; padding: 11px 15px; border-radius: 16px; background: var(--arena); font: 500 14px/1.5 Montserrat, sans-serif; color: var(--tinta); overflow-wrap: anywhere; } #dice.mal { background: #FBEDE8; color: #9A3B27; }
+  #dice.pega { position: sticky; top: calc(62px + env(safe-area-inset-top, 0px)); z-index: 15; box-shadow: 0 0 0 6px var(--crema); }
   button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
   .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
   .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */
@@ -121,7 +126,11 @@
   var URL_HUB = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
   var C = window.SAConecta, $ = function (id) { return document.getElementById(id); }, ses = window.SASesion && SASesion.leer && SASesion.leer() || null, PF = window.SASesion && SASesion.perfilRapido && SASesion.perfilRapido() || {};
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
-  function dice(t, mal) { $("dice").textContent = t || ""; $("dice").className = mal ? "mal" : ""; }
+  var pega = 0;
+  function dice(t, mal) {
+    var d = $("dice"); d.textContent = t || ""; d.className = (mal ? "mal " : "") + (t ? "pega" : ""); clearTimeout(pega);
+    if (t) pega = setTimeout(function () { d.classList.remove("pega"); }, 7000);   // ya se leyó: vuelve a su lugar y no tapa lo que sigue
+  }
   function enlace(red, url) { var a = el("a", "b", red); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
   function boton(t, fn) { var b = el("button", "b", t); b.type = "button"; b.onclick = fn; return b; }
   function pedir(x) {

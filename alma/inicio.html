@@ -4160,7 +4160,9 @@ window.SAPulso = {
   $("b-conocer").onclick = function () { location.href = "guia.html#alma"; };   // Páginas que te guían (Decisión 239)
   $("b-habitacion").onclick = function () { cerrarAjustes(); setTimeout(function () { if (window.AlmaHabitacion) AlmaHabitacion.abrir(); }, 620); };   // Fondo (js/alma-habitacion.js, Decisión 238)
   $("b-tablero-aco").onclick = function () { cerrarAjustes(); setTimeout(function () { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto()) AlmaTablero.ir("ajustes"); }, 320); };
-  /* Health es nativo en la app: se abre encima, sin cargar la página. Si la app es anterior y no contesta, va a la versión web. */
+  /* Health es nativo en la app: se abre encima, sin cargar la página. Si la app es anterior y no contesta, va a la versión web.
+     Esta página solo lo abre. En la app, la portada de Health enseña la Silueta de Health con un escaneo que vive solo en ese
+     teléfono y no pasa por aquí. Decisión 247 (docs/decisiones/247-silueta-de-health.md) */
   window.AlmaHealth = { abierto: function () { window.__healthOk = true; cerrarAjustes(); } };
   $("a-health").onclick = function (e) {
     if (!NATIVA) return;

@@ -338,7 +338,7 @@ function progresoFijadosGuardar_(l) { PropertiesService.getScriptProperties().se
    · progresoOrdenar_ (pura): el orden de la pantalla, el lugar de lo que ocupa uno y el turno de la cola.
    · progresoAccion_ (pura): lo que Juan puede hacer ahí mismo, por los caminos que ya existen. Las preguntas y sus ids
      salen de regAccionDe_ (registro.js), la misma que arma las tarjetas del Centro de mando.
-   · Los cambios de GitHub (prs) no viajan a la pantalla: solo con { cambios: true }, para el reporte «Cambios por pedido»
+   · Los cambios de GitHub (prs) no viajan a la pantalla: solo con { cambios: true }, para el reporte «Cambios en vivo»
      (Centro de mando › Reportes, reportes.js). */
 var PROGRESO_GRUPOS_ = ['trabajando', 'cola', 'decision', 'frenada', 'lista'];
 var PROGRESO_TOMADO_ = { tomado: 1, pasado: 1, pr: 1 };   // los códigos de colaSesionOrden_ que dicen «alguien lo tiene»
@@ -472,7 +472,7 @@ function progresoAdmin_(ses) {
   return adm && esAdminPrincipal_(adm) ? adm : null;
 }
 /* progreso_lista { solo_fijados?, build?, cargada?, cambios? } → { etapas, linea, roles, pedidos, fijados, grupos, lugares, usados, espera }.
-   Con cambios: true cada pedido trae también sus cambios de GitHub (prs): solo el reporte «Cambios por pedido» lo pide. */
+   Con cambios: true cada pedido trae también sus cambios de GitHub (prs): solo el reporte «Cambios en vivo» lo pide. */
 function progresoListaApi_(ses, b) {
   var adm = progresoAdmin_(ses); if (!adm) return { ok: false, error: 'El progreso de cada pedido es solo para el administrador principal.' };
   return progresoLista_(adm, b || {});
@@ -527,7 +527,7 @@ function progresoLista_(adm, b) {
       log: [], prs: [], actualizado: Number(m.mov) || ahora, motion: { reintentar: true } });
   });
   pedidos = progresoOrdenar_(pedidos);
-  /* Los cambios de GitHub son registro interno (Juan, 18-dic-2026): solo para el reporte «Cambios por pedido». */
+  /* Los cambios de GitHub son registro interno (Juan, 18-dic-2026): solo para el reporte «Cambios en vivo». */
   if (!b.cambios) pedidos.forEach(function (x) { delete x.prs; });
   pedidos.forEach(function (x) { etapas[x.id] = x.etapa; });
   var v = progresoFijadosVivos_(fij, etapas, ahora);

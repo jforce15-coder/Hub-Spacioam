@@ -14,6 +14,8 @@
      #tb-apps), con sus íconos. Si algo se abre, la capa se aparta y vuelve sola; en la llamada todo es como siempre.
    · La hora y la fecha son las de la Tarjeta de la hora; el cielo, de la fase de Alma (SAVidrio.fase); la altura del sol, de la Habitación
      (AlmaHabitacion.estado). El único sol es el astro que gira alrededor de Alma: la luz llega desde su lado.
+   · EL SOLECITO (abajo a la izquierda de Alma): al apretarlo, ese mismo astro va al dedo; bajándolo baja la luz y subiéndolo sube. Al soltar pregunta
+     hasta cuándo (1, 2 o 3 horas, o Automático) y, al vencer, vuelve sola. Decisión 246 (docs/decisiones/246-solecito.md)
    · Suena solo si se prende «Sonido del gel» y la puerta de los Sonidos de Alma lo deja (SANav.sonidoMotor).
    · Un solo bucle, al paso del de la roca; se duerme con la pantalla oculta, la capa apartada y, en ahorro o con «reducir movimiento», en
      cuanto todo quedó quieto. Si el aparato va lento, baja la resolución sola. Sin WebGL 2, en Kindle o con ?vidrio=basico queda el
@@ -21,7 +23,7 @@
 (function (w, d) {
   "use strict";
   if (w.AlmaInicio3D) return;
-  var LLAVE = "alma_inicio3d", SON = "alma_inicio3d_son", h = d.documentElement;
+  var LLAVE = "alma_inicio3d", SON = "alma_inicio3d_son", LUZ = "alma_luz", h = d.documentElement;
   var apagable = function () { return /Kindle|Silk\/|KFAPWI|KFTRWI|KFSUWI/.test(w.navigator.userAgent || "") || /[?&]vidrio=basico/.test(w.location.search || ""); };
   var ahorra = function () { return h.getAttribute("data-ahorro") === "1" || h.getAttribute("data-vidrio") === "basico"; };
   var enApp = function () { return !!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma); };
@@ -72,12 +74,14 @@
   var DE = { mando: "#tb-b-pend", tablero: "#tb-b-tablero", carpeta: "#b-arch", notas: "#b-notas", ajustes: "#b-ajustes", conf: "#b-conf", llamar: '.san-ob[data-a="start"]', chat: '.san-ob[data-a="chat"]', silencio: '.san-ob[data-a="silencio"]' };
   var deVerdad = function (id) { return DE[id] ? d.querySelector(DE[id]) : null; };
   var IC = {
-    llamar: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', chat: '<path d="M20 12a8 8 0 0 1-11.7 7.1L4 20l1-4A8 8 0 1 1 20 12z"/>', silencio: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'
+    llamar: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', chat: '<path d="M20 12a8 8 0 0 1-11.7 7.1L4 20l1-4A8 8 0 1 1 20 12z"/>', silencio: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+    sol: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'
   };
-  var NOM = { llamar: "Llamar", chat: "Escribir", silencio: "En silencio", conf: "Conferencia", mando: "Centro de mando", tablero: "Tablero", carpeta: "Archivos", notas: "Notas", ajustes: "Ajustes", hora: "La hora" };
-  var CON_NOMBRE = { llamar: 1, chat: 1, silencio: 1 };
+  var NOM = { llamar: "Llamar", chat: "Escribir", silencio: "En silencio", conf: "Conferencia", mando: "Centro de mando", tablero: "Tablero", carpeta: "Archivos", notas: "Notas", ajustes: "Ajustes", hora: "La hora", sol: "Luz", h1: "1 h", h2: "2 h", h3: "3 h", auto: "Automático" };
+  var DICE = { h1: "Dejar la luz así 1 hora", h2: "Dejar la luz así 2 horas", h3: "Dejar la luz así 3 horas", auto: "Luz automática" };
+  var CON_NOMBRE = { llamar: 1, chat: 1, silencio: 1, sol: 1 };
   /* TONO: el color del gel (el último número, cuánto). TINTA: la del ícono; sin ella, oscura o clara según la hora (tinta, en el dibujante). */
-  var TONO = { llamar: [.36, .92, .52, .62], mando: [.86, .22, .12, .9] }, TINTA = { llamar: { oscura: [0, .05, .02] }, mando: { oscura: [1.4, 1.37, 1.33], clara: [1.4, 1.37, 1.33] } };
+  var TONO = { llamar: [.36, .92, .52, .62], mando: [.86, .22, .12, .9], sol: [1, .86, .52, .22] }, TINTA = { llamar: { oscura: [0, .05, .02] }, mando: { oscura: [1.4, 1.37, 1.33], clara: [1.4, 1.37, 1.33] } };
   /* El cielo de cada fase, de arriba abajo (Juan eligió A · Amanecer como luz del mundo, 28-dic-2026: la mañana es cálida). */
   var CIELO = {}; [["noche", "0E1430 111834 151D3B 1E2744 2F3550"], ["anochecer", "5C6A87 828BA8 AEAEC4 D0C8D0 D9CAB1"], ["atardecer", "2C3D9E 5659B5 AE7EBD EC9CB0 F8AD89"], ["amanecer", "8FA3C8 B2AEC6 E2B6A6 F1C29C E6A585"], ["dia", "819ABE 97A7C1 B6B2B8 C4A392 958484"]].forEach(function (x) {
     CIELO[x[0]] = new Float32Array([].concat.apply([], x[1].split(" ").map(function (c) { return [0, 2, 4].map(function (i) { return parseInt(c.slice(i, i + 2), 16) / 255; }); })));
@@ -86,6 +90,9 @@
 
   var V = { capa: null, toque: null, cv: null, D: null, son: null, roca: null, P: [], B: [], bots: {}, raf: 0, vivo: false, aparte: true, reloj: 0, cargando: null, dedo: null, vista: { g: 0, a: 0 }, dest: { g: 0, a: 0 },
     sol: .78, solVa: .78, lado: -.78, cie: null, esc: 1, ec: .66, tope: 1, bien: 0, sucia: true, an: 0, ms: 16, lento: 0, t: 0, real: 0, oyo: 0, quieto: false, huella: "", sueltos: [] };
+  /* La luz que la persona eligió. de: { k (la altura del sol, de 0 a 1), hasta (ms), h (1, 2 o 3) }, lo único que se guarda, y solo en este aparato;
+     puesta: ya se la dimos a la Habitación; dedo: mientras se baja el sol; abre: se ve la pregunta. */
+  var Z = { de: null, puesta: false, dedo: null, abre: false, reloj: 0, calla: 0 };
 
   function estilo() {
     if ($("i3d-css")) return; var s = d.createElement("style"); s.id = "i3d-css";
@@ -96,7 +103,9 @@
       ".i3d-g,.i3d-b{position:absolute;left:0;top:0;border:0;padding:0;background:none;border-radius:999px;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}.i3d-b{cursor:pointer;color:#fff}" +
       ".i3d-b span{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:3px 9px 4px;border-radius:99px;background:rgba(34,28,26,.66);font:600 12px/1.2 Montserrat,-apple-system,system-ui,sans-serif;white-space:nowrap;pointer-events:none}" +
       ".i3d-b i{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#FFFDFB;color:#A9472F;font:700 11px/20px Montserrat,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 6px rgba(40,24,18,.35);pointer-events:none}" +
-      ".i3d-b>*{transition:opacity .15s}.i3d-b.bajo>*,.i3d-b.mudo>span{opacity:0}.i3d-b:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px rgba(34,28,26,.6)}@media (prefers-reduced-motion:reduce){.i3d,.i3d-t{transition:none}}" +
+      ".i3d-via{position:absolute;left:0;top:0;width:3px;margin-left:-1.5px;border-radius:2px;background:linear-gradient(rgba(255,246,224,.95),rgba(255,206,150,.8) 45%,rgba(92,106,150,.75));box-shadow:0 0 0 1px rgba(34,28,26,.28);opacity:0;transition:opacity .2s;pointer-events:none}.i3d-via.va{opacity:1}" +
+      ".i3d-di{position:absolute;left:0;top:0;padding:5px 12px 6px;border-radius:99px;background:rgba(34,28,26,.82);color:#fff;font:600 13px/1.2 Montserrat,-apple-system,system-ui,sans-serif;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}.i3d-di.va{opacity:1}" +
+      ".i3d-b>*{transition:opacity .15s}.i3d-b.bajo>*,.i3d-b.mudo>span{opacity:0}.i3d-b:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px rgba(34,28,26,.6)}@media (prefers-reduced-motion:reduce){.i3d,.i3d-t,.i3d-via,.i3d-di{transition:none}}" +
       /* con el cuarto puesto: las barras y los botones de siempre se guardan (en su lugar: la siesta los sigue encontrando) y vuelve el que ella toma */
       "html.i3d-on :is(" + SIEMPRE + "):not(.i3d-va),html.i3d-on :is(" + SIEMPRE + ") :not(.i3d-va,.i3d-va *){visibility:hidden!important}html.i3d-on .i3d-va{visibility:visible!important;opacity:1!important}" +
       "html.i3d-on .san-ob{position:relative;left:var(--i3d-x,0);top:var(--i3d-y,0)}" +
@@ -131,6 +140,14 @@
       pon("mando", x, y0, 28); pon("menu", x, y1 + M + ey, 28, { ey: ey, f: .6, cosas: [{ id: "tablero" }].concat(apps.slice(0, na).map(function (a, i) { return { id: "app" + i, real: a }; })).map(function (c, i) { return Object.assign(c, { x: 0, y: (i - na / 2) * pa, m: b, pil: 0 }); }) });
       var Ra = Math.min(230 * k, (H - yT - r) * .72); habla(de - 20, H - 34 * k - sb, Ra, [-43, -75, -12, -43]);
     }
+    /* el solecito: a la izquierda y debajo de Alma (acostado, abajo, junto al menú), en el primer lugar libre; su pregunta sale de él, hacia la derecha */
+    var rs = 23 * k, sx = acostado ? iz + 2 * M + 14 + rs : iz + rs, sy = acostado ? H - m - sb - rs : casa.y + casa.s / 2 + rs + 34, paso = acostado ? -4 : 4, libre = function (y) {
+      return !estorba({ x: sx, y: y, r: 23 }) && !L.some(function (p) { return Math.hypot(Math.max(0, Math.abs(p.x - sx) - p.ex), Math.max(0, Math.abs(p.y - y) - p.ey)) < p.r + rs + (Math.abs(p.x - sx) < 60 * k && y < p.y ? 26 : 8); }); }, y1s = sy;
+    for (var i = 0; i < 80 && !libre(y1s); i++) y1s += paso; if (!libre(y1s)) y1s = sy; pon("sol", sx, y1s, 23, { l: L_HABLA });
+    if (Z.abre || Z.sale) {
+      var x0s = sx + rs + 10, an4 = Math.min(324 * k, de - x0s), au = 104 * k, c3 = Math.max(44, (an4 - au - 12 * k) / 3), to = c3 * 3 + au + 12 * k, xs = Math.max(x0s + to / 2, Math.min(casa.x, de - to / 2)), x4 = -to / 2 + 6 * k;
+      pon("tiempo", xs, y1s, 23, { l: 2.2, ex: to / 2 - rs, f: .6, cosas: ["h1", "h2", "h3", "auto"].map(function (id, i) { var w4 = i < 3 ? c3 : au, c = { id: id, x: x4 + w4 / 2, y: 0, m: w4 / 2, pil: Math.max(0, w4 / 2 - 18 * k), texto: 1 }; x4 += w4; return c; }) });
+    }
     return { L: L, k: k };
   }
   function acomoda() {
@@ -140,10 +157,12 @@
     V.P = l.L.map(function (x, i) {
       var p = V.P.find(function (z) { return z.id === x.id; }) || { id: x.id, p: null, v: [0, 0, 0], luz: 0, toca: 0, incl: [0, 0], fase: i * 1.7, crece: V.quieto ? 1 : .01, nace: V.quieto ? 0 : i * .06, dedo: [0, 0], goma: [0, 0], gv: [0, 0], tira: [0, 0], hueco: 0, hv: 0, aprieta: 0, onda: [0, i], S: [1, 1, 1], s: 0, sv: 0, pildora: [0, 0, 0], pv: 0, esta: 0, hoja: null, lienzo: null, dice: "" };
       var k = D.porPunto(x.l), r = x.r * k, c = x.cosas[0];
-      Object.assign(p, { sx: x.x, sy: x.y, l: x.l, px: x.r, pex: x.ex, pey: x.ey, t: [r, r, r], ex: x.ex * k, ey: x.ey * k, f: x.f, k: k, cosas: x.cosas, alcance: r * (x.ex + x.ey > 1 ? 1.5 : 1.25), tono: TONO[x.id] || [1, 1, 1, 0], tinta: TINTA[x.id] || null });
-      p.esta = 0; p.pildora = x.id === "menu" ? [(x.ey ? -c.y : c.x) * k, (c.pil || 0) * k, 1] : [0, 0, 0];
+      Object.assign(p, { sx: x.x, sy: x.y, l: x.l, px: x.r, pex: x.ex, pey: x.ey, t: [r, r, r], ex: x.ex * k, ey: x.ey * k, f: x.f, k: k, cosas: x.cosas, alcance0: r * (x.ex + x.ey > 1 ? 1.5 : 1.25), tono: TONO[x.id] || [1, 1, 1, 0], tinta: TINTA[x.id] || null });
+      p.alcance = p.alcance || p.alcance0; p.ida = x.id === "tiempo" && !Z.abre; p.esta = x.id === "tiempo" ? Z.de ? Z.de.h - 1 : 3 : 0; c = x.cosas[p.esta]; p.pildora = x.id === "menu" || x.id === "tiempo" ? [(x.ey ? -c.y : c.x) * k, (c.pil || 0) * k, 1] : [0, 0, 0];
       x.cosas.forEach(function (c) { c.p = p; c.real = c.real || deVerdad(c.id); c.fuera = V.sueltos.indexOf(c.real) >= 0; B.push(c); }); p.sola = x.cosas.length < 2; return p;
     });
+    /* mientras pregunta, la pieza que quedaría debajo le deja su lugar y después vuelve */
+    var tp = Z.abre && V.P.find(function (p) { return p.id === "tiempo"; }); if (tp) V.P.forEach(function (p) { if (p !== tp && p.sola && Math.hypot(Math.max(0, Math.abs(p.sx - tp.sx) - tp.pex), Math.max(0, Math.abs(p.sy - tp.sy + 14) - 14)) < p.px + tp.px + 4) p.ida = true; });
     V.B = B; botones(); talla(); alinea(); pide();
   }
   /* Los tres de hablar de siempre (guardados) esperan justo detrás de los de gel: si la siesta toma uno, sale de ahí. */
@@ -178,7 +197,7 @@
       e.cosas.forEach(function (o) {
         if (o.fuera && !e.sola) return; var i = im[V.B.indexOf(o)], u = e.sola ? (o.id === "llamar" ? .98 : .9) * e.px : 23 * k;
         if (o.id === "hora") { letra(17); x.fillText(tx[0], o.x - o.m, -8 * k, 2 * o.m); letra(12.5); x.fillText(tx[1], o.x - o.m, 10.5 * k, 2 * o.m); }
-        else if (o.texto) { letra(14.5); var t = NOM[o.id], a = o.x - (u + 7 * k + x.measureText(t).width) / 2; if (i) x.drawImage(i, a, o.y - u / 2, u, u); x.fillText(t, a + u + 7 * k, o.y + .5); }
+        else if (o.texto) { letra(14.5); var t = NOM[o.id], g = i ? u + 7 * k : 0, a = o.x - (g + x.measureText(t).width) / 2; if (i) x.drawImage(i, a, o.y - u / 2, u, u); x.fillText(t, a + g, o.y + .5); }
         else if (i) x.drawImage(i, o.x - u / 2, o.y - u / 2, u, u);
       });
       e.hoja = V.D.hoja(c, e.hoja);
@@ -189,27 +208,32 @@
   /* ——— Los botones de verdad, encima de cada cosa: con su nombre, su foco y su número ——— */
   var numero = function (id) { var e = d.querySelector(id === "mando" ? "#tb-n" : id === "carpeta" ? "#b-arch .arch-n" : "#nada"); return e && !e.hidden ? (e.textContent || "").trim() : ""; };
   function nombra(c) {
-    var b = V.bots[c.id], n = numero(c.id), i = b.querySelector("i"), x = c.id === "hora" ? laHora() : /^app/.test(c.id) ? c.real : null, e = (x && x.getAttribute("aria-label") || NOM[c.id] || "App") + (n ? ", " + n + (c.id === "mando" ? " por ver" : "") : "");
+    var b = V.bots[c.id], n = numero(c.id), i = b.querySelector("i"), x = c.id === "hora" ? laHora() : /^app/.test(c.id) ? c.real : null, e = (x && x.getAttribute("aria-label") || DICE[c.id] || NOM[c.id] || "App") + (n ? ", " + n + (c.id === "mando" ? " por ver" : "") : "");
     if (b.getAttribute("aria-label") !== e) b.setAttribute("aria-label", e);
     if (n && !i) { i = d.createElement("i"); i.setAttribute("aria-hidden", "true"); b.appendChild(i); } if (i) { i.style.display = n ? "" : "none"; if (i.textContent !== n) i.textContent = n; }
+    if (c.id === "sol") {
+      var kz = elSol(), en = { "aria-valuenow": Math.round(kz * 100), "aria-valuetext": laLuz() + (Z.de ? ", hasta las " + reloj(Z.de.hasta) : ", automática") }; Object.keys(en).forEach(function (k) { if (b.getAttribute(k) !== String(en[k])) b.setAttribute(k, en[k]); });
+    } else if (DICE[c.id]) b.setAttribute("aria-pressed", String(c.p.cosas[c.p.esta] === c));
     if (c.id === "conf" && c.real) { var on = c.real.getAttribute("aria-pressed") === "true"; if (c.p.puesto !== on) { c.p.puesto = on; pide(); } b.setAttribute("aria-pressed", String(on)); }
   }
   function botones() {
     var hay = {}, crea = function (k, tag) { var b = V.bots[k]; if (!b) { b = V.bots[k] = d.createElement(tag); if (tag === "button") b.type = "button"; else b.setAttribute("aria-hidden", "true"); V.toque.appendChild(b); } hay[k] = 1; b.hidden = false; return b; };
     V.P.forEach(function (p) { if (p.sola) return; var g = crea("g-" + p.id, "div"); g.className = "i3d-g"; g.setAttribute("data-a", ""); g.setAttribute("data-gel", p.id); g.style.width = 2 * (p.px + p.pex) + "px"; g.style.height = 2 * (p.px + p.pey) + "px"; });
     V.B.forEach(function (c) {
-      var b = crea(c.id, "button"); if (!b.className) { b.className = "i3d-b"; b.setAttribute("data-pieza", c.id); if (CON_NOMBRE[c.id]) { var s = d.createElement("span"); s.textContent = NOM[c.id]; b.appendChild(s); } }
-      c.an = Math.max(22, c.m); c.al = Math.max(22, c.p.sola ? c.m : 22 * V.k); b.style.width = 2 * c.an + "px"; b.style.height = 2 * c.al + "px"; b.style.visibility = c.fuera ? "hidden" : ""; b._c = c; nombra(c);
+      var b = crea(c.id, "button"); if (!b.className) { b.className = "i3d-b"; b.setAttribute("data-pieza", c.id); if (CON_NOMBRE[c.id]) { var s = d.createElement("span"); s.textContent = NOM[c.id]; b.appendChild(s); }
+        if (c.id === "sol") [["role", "slider"], ["aria-orientation", "vertical"], ["aria-valuemin", 0], ["aria-valuemax", 100]].forEach(function (x) { b.setAttribute(x[0], x[1]); }); }
+      c.an = Math.max(22, c.m); c.al = Math.max(22, c.p.sola ? c.m : 22 * V.k); b.style.width = 2 * c.an + "px"; b.style.height = 2 * c.al + "px"; b.style.visibility = c.fuera || c.p.ida ? "hidden" : ""; b._c = c; nombra(c);
     });
     Object.keys(V.bots).forEach(function (k) { if (!hay[k]) V.bots[k].hidden = true; });
     /* en un teléfono chico, el nombre que no cabe se guarda (el botón lo sigue diciendo) */
     var puestos = []; V.P.forEach(function (p) {
       if (!CON_NOMBRE[p.id]) return; var b = V.bots[p.id], m = b.firstChild.offsetWidth / 2 || 40, y = p.sy + p.cosas[0].al + 4, r = { a: p.sx - m, b: p.sx + m, c: y, d: y + 21 };
-      var no = V.P.some(function (o) { if (o === p) return false; var x = Math.max(r.a - o.sx - o.pex, o.sx - o.pex - r.b, 0), z = Math.max(r.c - o.sy - o.pey, o.sy - o.pey - r.d, 0); return Math.hypot(x, z) < o.px + 2; }) || puestos.some(function (q) { return r.a < q.b && q.a < r.b && r.c < q.d && q.c < r.d; });
+      var no = V.P.some(function (o) { if (o === p || o.id === "tiempo") return false; var x = Math.max(r.a - o.sx - o.pex, o.sx - o.pex - r.b, 0), z = Math.max(r.c - o.sy - o.pey, o.sy - o.pey - r.d, 0); return Math.hypot(x, z) < o.px + 2; }) || puestos.some(function (q) { return r.a < q.b && q.a < r.b && r.c < q.d && q.c < r.d; });
       b.classList.toggle("mudo", no); if (!no) puestos.push(r);
     });
   }
   function hazlo(c) {
+    if (LUCES[c.id]) { LUCES[c.id](c.id); return; }
     var hace = /^app/.test(c.id) ? function () { c.real.click(); return true; } : HACE[c.id], p = c.p; if (!hace) return;
     if (V.t - (p.dio || -1) > .34) { p.toca = V.quieto ? 0 : 1; p.dio = V.t; }   // nunca más de 3 destellos por segundo
     if (!V.dedo) { p.dedo = [c.x * p.k, -c.y * p.k]; p.hv += 9 * p.t[0]; } tiembla(p, 1); if (p.id === "menu") p.esta = p.cosas.indexOf(c); suena(p, 1, true); pide();
@@ -229,23 +253,84 @@
       if (V.dedo || e.button || V.aparte) return; var b = e.target.closest(".i3d-b,.i3d-g"); if (!b) return;
       var p = b._c ? b._c.p : V.P.find(function (z) { return z.id === b.getAttribute("data-gel"); }); if (!p || !p.p) return;
       try { b.setPointerCapture(e.pointerId); } catch (x) {}
+      if (p.id === "sol") { V.dedo = { id: e.pointerId, p: p, sol: true }; p.aprieta = 1; dedoEn(p, e); suena(p, .55, false); solToma(e); pide(); return; }
       V.dedo = { id: e.pointerId, p: p, x: e.clientX, y: e.clientY, t: e.timeStamp, c: b._c || cosaEn(p, e), lejos: 0 }; p.aprieta = 1; p.goma = [0, 0]; p.gv = [0, 0]; p.tira = [0, 0]; dedoEn(p, e); suena(p, .55, false); pide();
     });
     t.addEventListener("pointermove", function (e) {
-      var g = V.dedo; if (!g || g.id !== e.pointerId) return; var p = g.p, dx = e.clientX - g.x, dy = e.clientY - g.y, col = p.pey > 1, la = col ? dy : dx, tr = col ? dx : dy; g.lejos = Math.max(g.lejos, Math.hypot(dx, dy));
+      var g = V.dedo; if (!g || g.id !== e.pointerId) return; if (g.sol) { solMueve(e); return; } var p = g.p, dx = e.clientX - g.x, dy = e.clientY - g.y, col = p.pey > 1, la = col ? dy : dx, tr = col ? dx : dy; g.lejos = Math.max(g.lejos, Math.hypot(dx, dy));
       if (!p.sola && (g.desliza || (Math.abs(la) > 8 && Math.abs(la) > Math.abs(tr) * 1.3 && Math.abs(tr) < 30))) {
         g.desliza = true; dedoEn(p, e); var c = cosaEn(p, e); if (c !== g.c) { g.c = c; if (c) suena(p, .4, true); } if (col) dy = 0; else dx = 0;
       }
       var L = p.sola ? 84 : 58, m = Math.hypot(dx, dy) || 1, z = L * (1 - Math.exp(-m / L)) / m; p.tira = [dx * z, dy * z]; pide();
     });
     ["pointerup", "pointercancel"].forEach(function (n) { t.addEventListener(n, function (e) {
-      var g = V.dedo; if (!g || g.id !== e.pointerId) return; var p = g.p, f = Math.hypot(p.tira[0], p.tira[1]) / 40; V.dedo = null; V.ya = Date.now(); p.tira = [0, 0]; p.aprieta = 0;
+      var g = V.dedo; if (!g || g.id !== e.pointerId) return; if (g.sol) { V.dedo = null; V.ya = Date.now(); g.p.aprieta = 0; tiembla(g.p, .6); solDeja(); pide(); return; } var p = g.p, f = Math.hypot(p.tira[0], p.tira[1]) / 40; V.dedo = null; V.ya = Date.now(); p.tira = [0, 0]; p.aprieta = 0;
       var toque = g.lejos < TOQUE || (g.lejos < TOQUE_LARGO && e.timeStamp - g.t < TOQUE_MS);
       if (g.c && n === "pointerup" && (toque || (g.desliza && f < .6))) hazlo(g.c); else { tiembla(p, .5 + f); suena(p, .4 + f * .4, true); } pide();
     }); });
     /* el teclado y VoiceOver llegan como clic; el del dedo ya se atendió arriba */
     t.addEventListener("click", function (e) { var b = e.target.closest(".i3d-b"); if (b && b._c && !V.aparte && Date.now() - (V.ya || 0) > 350) hazlo(b._c); });
+    t.addEventListener("keydown", function (e) {
+      var b = e.target.closest(".i3d-b"), c = b && b._c, m; if (!c || V.aparte || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "Escape" && Z.abre) { e.preventDefault(); pregunta(false, true); return; } if (c.id !== "sol") return;
+      m = { ArrowUp: .1, ArrowRight: .1, ArrowDown: -.1, ArrowLeft: -.1, PageUp: .25, PageDown: -.25, Home: -2, End: 2 }[e.key]; if (!m) return;
+      e.preventDefault(); var k = lim(0, 1, elSol() + m); eligeLuz(k, 1); pregunta(true); nombra(c);
+    });
+    t.addEventListener("focusin", function (e) { if (Z.abre && e.target._c && DICE[e.target._c.id]) espera(); });   // con el foco adentro, la pregunta espera otra vez
   }
+
+  /* ——— El solecito ——— Apretarlo trae el astro de siempre al dedo (SANav.astro); abajo baja la luz, arriba la sube. La luz es UNA: la altura del sol
+     de la Habitación (AlmaHabitacion.sol), que pone la hora que Alma pinta; la fase la sigue decidiendo solo faseDia(). Aquí vive nada más cuánto dura.
+     Decisión 246 (docs/decisiones/246-solecito.md) */
+  var HORA_MS = 36e5, ESPERA_MS = 8000, FASES = { noche: "Noche", anochecer: "Anochecer", atardecer: "Atardecer", amanecer: "Amanecer", dia: "Día" };
+  var laLuz = function () { var F = w.SAVidrio && w.SAVidrio.fase ? w.SAVidrio.fase() : {}; return FASES[F.fase] || "Día"; };
+  var reloj = function (ms) { var f = new Date(ms), n = f.getHours(); return (n % 12 || 12) + ":" + String(f.getMinutes()).padStart(2, "0") + (n < 12 ? " a. m." : " p. m."); };
+  function luzLee() {
+    try { var x = JSON.parse(w.localStorage.getItem(LUZ) || "null"), va = x ? x.hasta - Date.now() : 0; if (x && x.k >= 0 && x.k <= 1 && va > 0 && va <= 3 * HORA_MS) return { k: +x.k, hasta: +x.hasta, h: lim(1, 3, x.h | 0) }; if (x) w.localStorage.removeItem(LUZ); } catch (e) {} return null;
+  }
+  function luzGuarda() { try { if (Z.de) w.localStorage.setItem(LUZ, JSON.stringify(Z.de)); else w.localStorage.removeItem(LUZ); } catch (e) {} }
+  function ponLuz(k) {   // null: la de la hora
+    var A = w.AlmaHabitacion, S = SN().astro; if (!A || !A.sol) return false; A.sol(k); V.solVa = elSol(); if (S) S.luz(k == null ? null : A.horaDe(k)); return true;
+  }
+  function eligeLuz(k, h) { Z.de = { k: k, hasta: Date.now() + h * HORA_MS, h: h }; Z.puesta = ponLuz(k); luzGuarda(); }
+  function luzAuto() { Z.de = null; Z.puesta = false; ponLuz(null); luzGuarda(); }
+  /* Al abrir, cada 0,7 s y al volver a la pantalla: la pone si hace falta y, al vencer, vuelve sola a la automática. Si la persona mueve el sol en la
+     Habitación (o toca «La hora real»), manda lo último que hizo. */
+  function luzPaso() {
+    if (!Z.de || Z.dedo) return; var A = w.AlmaHabitacion; if (!A || !A.sol) return;
+    if (Date.now() >= Z.de.hasta) { luzAuto(); dice("La luz vuelve a ser automática", 3200); return; }
+    if (!Z.puesta) Z.puesta = ponLuz(Z.de.k); else if (A.estado().elegido !== Z.de.k) { Z.de = null; Z.puesta = false; luzGuarda(); if (SN().astro) SN().astro.luz(null); } else if (SN().astro) SN().astro.luz(A.horaDe(Z.de.k));
+  }
+  /* Lo que se lee: el nombre de la luz junto al sol, la pregunta y hasta cuándo queda */
+  function dice(t, ms, x, y) {
+    var e = V.di; if (!e || V.aparte) return; clearTimeout(Z.calla); if (!t) { e.classList.remove("va"); return; }
+    if (e.textContent !== t) e.textContent = t; var p = V.P.find(function (z) { return z.id === "tiempo"; }) || V.P.find(function (z) { return z.id === "sol"; }), W = V.cv.clientWidth, a = e.offsetWidth / 2 + 8; if (x == null) { x = p.id === "sol" ? p.sx + p.px + 10 + a : p.sx; y = p.sy + ((d.querySelector(".esc-busca") || 0).offsetHeight && W < V.cv.clientHeight ? 1 : -1) * (p.px + 20); }   // con el buscador encima, debajo
+    e.style.transform = "translate(" + lim(a, W - a, x).toFixed(1) + "px," + Math.max(20, y).toFixed(1) + "px) translate(-50%,-50%)"; e.classList.add("va"); if (ms) Z.calla = setTimeout(function () { e.classList.remove("va"); }, ms);
+  }
+  function solToma(e) {
+    var H = V.cv.clientHeight, g = Math.min(280, H * .42), k = elSol(), a = lim(Math.min(70, H * .1), H - g - 24, e.clientY - (1 - k) * g); if (Z.abre) pregunta(false, true);
+    Z.dedo = { x: e.clientX, y0: e.clientY, k0: k, k: k, a: a, g: g, dijo: "" }; V.via.style.height = g + "px"; V.via.classList.add("va"); if (w.navigator.vibrate) try { w.navigator.vibrate(6); } catch (x) {} solMueve(e);
+  }
+  function solMueve(e) {
+    var o = Z.dedo; if (!o) return; var k = lim(0, 1, o.k0 - (e.clientY - o.y0) / o.g), x = e.clientX, y = o.a + (1 - k) * o.g, W = V.cv.clientWidth;
+    if (Math.abs(k - o.k) > 1e-4) { o.k = k; ponLuz(k); } V.via.style.transform = "translate(" + x + "px," + o.a + "px)"; if (SN().astro) SN().astro.mano({ x: x, y: y });
+    var t = laLuz(); if (o.dijo && t !== o.dijo && w.navigator.vibrate) try { w.navigator.vibrate(5); } catch (z) {} o.dijo = t; dice(t, 0, x < W * .6 ? x + 96 : x - 96, y); pide();
+  }
+  function solDeja(calla) {
+    var o = Z.dedo; if (!o) return; Z.dedo = null; V.via.classList.remove("va"); if (SN().astro) SN().astro.mano(null);
+    if (Math.abs(o.k - o.k0) > .02) eligeLuz(o.k, 1); else ponLuz(Z.de ? Z.de.k : null); if (!calla) pregunta(true);
+  }
+  function espera() { clearTimeout(Z.reloj); Z.reloj = setTimeout(function () { pregunta(false); }, ESPERA_MS); }
+  /* «¿Hasta cuándo la dejo así?»: 1 h, 2 h, 3 h o Automático. Sin respuesta en 8 s queda 1 hora (o automática, si no se movió) */
+  function pregunta(on, calla) {
+    clearTimeout(Z.reloj); if (!on && !Z.abre) return; var foco = d.activeElement && d.activeElement._c && DICE[d.activeElement._c.id];
+    Z.abre = on; Z.sale = true; acomoda(); if (on) { espera(); dice("¿Hasta cuándo la dejo así?"); return; }
+    if (foco) V.bots.sol.focus({ preventScroll: true }); if (calla) dice(""); else dice(Z.de ? "Luz así hasta las " + reloj(Z.de.hasta) : "Luz automática", 2600);
+  }
+  var LUCES = {
+    sol: function () { if (Z.abre) pregunta(false); else pregunta(true); },
+    auto: function () { luzAuto(); pregunta(false); }
+  }; LUCES.h1 = LUCES.h2 = LUCES.h3 = function (id) { eligeLuz(Z.de ? Z.de.k : elSol(), +id.slice(1)); pregunta(false); };
 
   /* ——— Alma: se lee, nunca se mueve ——— */
   function laRoca(noche) {
@@ -295,13 +380,14 @@
     var en = h.hasAttribute("data-siesta"); if (!en && !V.sueltos.length) return; var A = w.AlmaFisica, L = en && SN().siesta ? SN().siesta().roca.ignora || [] : [], cambia = false;
     L.forEach(function (el) { if (V.sueltos.indexOf(el) < 0) { V.sueltos.push(el); el.classList.add("i3d-va"); cambia = true; } });
     V.sueltos = V.sueltos.filter(function (el) { if (L.indexOf(el) >= 0) return true; var q = A && A.donde ? A.donde(el) : null; if (q && (q.agarrado || q.lejos > 1.5)) return true; el.classList.remove("i3d-va"); cambia = true; return false; });
-    if (cambia) { V.B.forEach(function (c) { c.fuera = V.sueltos.indexOf(c.real) >= 0; V.bots[c.id].style.visibility = c.fuera ? "hidden" : ""; }); talla(); }
+    if (cambia) { V.B.forEach(function (c) { c.fuera = V.sueltos.indexOf(c.real) >= 0; V.bots[c.id].style.visibility = c.fuera || c.p.ida ? "hidden" : ""; }); talla(); }
   }
 
   /* ——— La luz de la hora ——— */
   var elSol = function () { var A = w.AlmaHabitacion; return A && A.estado ? lim(0, 1, +A.estado().sol) : .78; };
   /* de qué lado de Alma va el astro (su ángulo, 0 arriba): de ahí llega la luz */
-  var elLado = function () { var a = V.roca && V.roca.querySelector(".san-astro"), g = a ? parseFloat(a.style.getPropertyValue("--astro-a")) : NaN; return isFinite(g) ? lim(-.85, .85, 1.1 * Math.sin(g * G)) : -.78; };
+  var elLado = function () { var a = V.roca && V.roca.querySelector(".san-astro"), g = a ? parseFloat(a.style.getPropertyValue("--astro-a")) : NaN, l = isFinite(g) ? lim(-.85, .85, 1.1 * Math.sin(g * G)) : -.78, q = SN().astro && SN().astro.donde(), b = V.alma;
+    if (q && q.k > 0 && b) { var x = q.x - b.x; l += (lim(-.85, .85, 1.1 * x / Math.max(b.D * .5, Math.hypot(x, q.y - b.y))) - l) * q.k; } return l; };   // en el dedo, la luz llega de donde está
   function luz() {
     var k = V.sol, L = [V.lado, .16 + .95 * k, .62], l = Math.hypot(L[0], L[1], L[2]);
     return { cielo: V.cie, dia: .10 + .90 * suave(.10, .55, k), L: L.map(function (v) { return v / l; }), };
@@ -311,6 +397,12 @@
     for (var i = 0; i < 15; i++) { var x = A[i] + (B[i] - A[i]) * k - V.cie[i]; falta = Math.max(falta, Math.abs(x) * (1 - f)); V.cie[i] += x * f; } return falta;
   }
 
+  /* Al paso de Alma (Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md), ahora en el gel): lo que ella pisa se hunde justo ahí, más cuanto más encima, y
+     la sigue; al irse, tiembla y se levanta. Solo la mira: nunca la mueve. De 0 a 1. */
+  function alPaso(p) {
+    var a = V.alma; if (!a || !(a.alfa > .2)) return 0; var x = a.x - lim(p.sx - p.pex, p.sx + p.pex, a.x), y = a.y - lim(p.sy - p.pey, p.sy + p.pey, a.y), mete = a.D / 2 + p.px - Math.hypot(x, y); if (mete <= 0) return 0;
+    var r = p.t[0] * .55; p.dedo = [lim(-p.ex - r, p.ex + r, (a.x - p.sx) * p.k), lim(-p.ey - r, p.ey + r, (p.sy - a.y) * p.k)]; return suave(0, p.px * 1.5, mete);
+  }
   /* El gel se mueve con resortes blandos: el centro sigue un poco al dedo, el resto se estira, y todo tiembla antes de quedarse. Con «reducir
      movimiento» obedece al dedo y no tiembla. Devuelve si algo se movió. */
   function gelatina(dt, noche) {
@@ -318,17 +410,18 @@
     V.P.forEach(function (p) {
       var barra = !p.sola, on = V.t * 1.5 + p.fase, sig = barra ? .22 : .62, R = p.t[0], i, des = D.enPantalla(v, p.sx + p.tira[0] * sig - v.g * 70, p.sy + p.tira[1] * sig + al * Math.sin(on) * (barra ? 1.4 : 2.6), p.l);
       if (!p.p) p.p = des.slice(); var go = [p.tira[0] * (1 - sig) * p.k, -p.tira[1] * (1 - sig) * p.k], li = p.alcance * .62, lg = Math.hypot(go[0], go[1]); if (lg > li) { go[0] *= li / lg; go[1] *= li / lg; }
-      var w0 = p.aprieta ? 30 : 15.5, z = p.aprieta ? .75 : V.quieto ? 1 : .15, ob = p.aprieta * R * p.f * .62, cosa = V.dedo && V.dedo.p === p && V.dedo.c || p.cosas[p.esta] || p.cosas[0], xp = (p.pey > 1 ? -cosa.y : cosa.x) * p.k;
+      var w0 = p.aprieta ? 30 : 15.5, z = p.aprieta ? .75 : V.quieto ? 1 : .15, hu = p.aprieta || p.ida ? 0 : alPaso(p), ob = p.aprieta ? R * p.f * .62 : hu * R * p.f * .58, cosa = V.dedo && V.dedo.p === p && V.dedo.c || p.cosas[p.esta] || p.cosas[0], xp = (p.pey > 1 ? -cosa.y : cosa.x) * p.k;
       for (var j = 0; j < n; j++) {
         for (i = 0; i < 3; i++) { p.v[i] += ((des[i] - p.p[i]) * 200 - (V.quieto ? 28 : 14) * p.v[i]) * q; p.p[i] += p.v[i] * q; }
         for (i = 0; i < 2; i++) { p.gv[i] += ((go[i] - p.goma[i]) * w0 * w0 - 2 * z * w0 * p.gv[i]) * q; p.goma[i] += p.gv[i] * q; }
         p.hv += ((ob - p.hueco) * 420 - (p.aprieta ? 20 : V.quieto ? 41 : 7) * p.hv) * q; p.hueco += p.hv * q; p.sv += (((p.aprieta ? .055 : 0) - p.s) * 360 - (V.quieto ? 38 : 6) * p.sv) * q; p.s += p.sv * q;
         if (p.pildora[2]) { p.pv += ((xp - p.pildora[0]) * 330 - (V.quieto ? 36 : 20) * p.pv) * q; p.pildora[0] += p.pv * q; }
       }
+      p.alcance += (p.alcance0 * (1 + .8 * hu) - p.alcance) * e(p.aprieta ? 30 : 12); if (hu > 0 !== !!p.pasa) { if (p.pasa) tiembla(p, .45); p.pasa = hu > 0; }
       p.pildora[1] += ((cosa.pil || 0) * p.k - p.pildora[1]) * e(12); p.onda[0] *= Math.exp(-dt * 3.4); p.onda[1] += dt * 17;
       var a = lim(-.16, .16, p.s), b = al * .010 * Math.sin(on * 1.9), u = p.pex > 1 ? .35 : 1, o = p.pey > 1 ? .35 : 1; p.S = [1 + (a + b) * u, 1 + (a - b) * o, 1 / ((1 + a) * (1 + a))];
       p.incl[0] += (lim(-.4, .4, -p.v[1] * .5) - v.a - p.incl[0]) * e(10); p.incl[1] += (lim(-.4, .4, p.v[0] * .5) * (p.pex > 1 ? .2 : 1) + v.g - p.incl[1]) * e(10);
-      p.nace -= V.real; var va = p.sola && p.cosas[0].fuera ? 0 : 1; if (p.nace < 0 && p.crece !== va) { p.crece = V.quieto ? va : va ? Math.min(1, p.crece + V.real * 3.4) : Math.max(0, p.crece - V.real * 6); if (p.crece === 1) tiembla(p, .7); vivo = true; }
+      p.nace -= V.real; var va = p.ida || p.sola && p.cosas[0].fuera ? 0 : 1; if (p.nace < 0 && p.crece !== va) { p.crece = V.quieto ? va : va ? Math.min(1, p.crece + V.real * 3.4) : Math.max(0, p.crece - V.real * 6); if (p.crece === 1) tiembla(p, .7); vivo = true; }
       p.toca = Math.max(0, p.toca - dt * 1.6); var L = noche * .34 + p.toca * .35 + (p.puesto ? .3 : 0) + p.aprieta * .12, falta = L - p.luz; p.luz += falta * e(9);
       if (Math.hypot(p.v[0], p.v[1], p.v[2]) + Math.abs(p.gv[0]) + Math.abs(p.gv[1]) + Math.abs(p.hv) + Math.abs(p.sv) + Math.abs(p.pv) + Math.abs(falta) > 4e-3 || p.aprieta) vivo = true;
       var s = D.aPantalla(v, p.p), gx = p.goma[0] / p.k * .8, gy = -p.goma[1] / p.k * .8, pone = function (b, x, y) { if (b) b.style.transform = "translate(" + (s[0] + gx + x).toFixed(1) + "px," + (s[1] + gy + y).toFixed(1) + "px) translate(-50%,-50%)"; };
@@ -341,7 +434,7 @@
   function paso(dt) {
     var f = V.quieto ? 1 : 1 - Math.exp(-dt * 9), falta = cieloVa(V.quieto ? 1 : 1 - Math.exp(-dt * 4)), la = elLado(); V.t += dt; manos();
     falta += Math.abs(V.solVa - V.sol) + Math.abs(V.dest.g - V.vista.g) + Math.abs(V.dest.a - V.vista.a) + Math.abs(la - V.lado); V.sol += (V.solVa - V.sol) * f; V.vista.g += (V.dest.g - V.vista.g) * f; V.vista.a += (V.dest.a - V.vista.a) * f; V.lado += (la - V.lado) * f;
-    if (V.son) V.son.cuadro();
+    if (V.son) V.son.cuadro(); if (Z.sale && !Z.abre) { var tp = V.P.find(function (p) { return p.id === "tiempo"; }); if (!tp || tp.crece < .02) { Z.sale = false; acomoda(); } }
     return !gelatina(dt, noche()) && falta < 1e-3 && !V.dedo;
   }
   var noche = function () { return 1 - suave(.10, .42, V.sol); };
@@ -372,7 +465,7 @@
     V.aparte = !si; [V.capa, V.toque].forEach(function (x) { x.classList.toggle("fuera", !si); }); V.toque.inert = !si; if (si) V.toque.removeAttribute("aria-hidden"); else V.toque.setAttribute("aria-hidden", "true");
     h.classList.toggle("i3d-on", si); V.entero = si ? w.performance.now() + 320 : Infinity; if (!si) h.classList.remove("i3d-alma", "i3d-cara");
   }
-  function aparta() { if (V.capa && !V.aparte) { V.dedo = null; pon(false); } }
+  function aparta() { if (V.capa && !V.aparte) { if (V.dedo) V.dedo.p.aprieta = 0; V.dedo = null; solDeja(true); if (Z.abre) pregunta(false, true); dice(""); pon(false); } }
   function vuelve() { if (!V.capa || !V.vivo || !V.aparte) return; V.an = 0; pon(true); revisa(); alinea(); pide(); }
   /* lo que cambia solo: el sol, la hora, los números, qué apps salen en el menú, el lugar de la hora y dónde está la barra de arriba */
   function revisa() {
@@ -393,9 +486,10 @@
     estilo(); var c = d.createElement("div"), t = d.createElement("div"), cv = d.createElement("canvas"), D = null;
     c.className = "i3d fuera"; c.id = "i3d"; c.setAttribute("aria-hidden", "true"); t.className = "i3d-t fuera"; t.id = "i3d-t"; t.setAttribute("role", "group"); t.setAttribute("aria-label", "Tu inicio en 3D");
     [c, t].forEach(function (x) { x.setAttribute("data-sa-de-alma", ""); x.setAttribute("data-sa-luz", "no"); }); t.style.padding = "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    var via = d.createElement("div"), di = d.createElement("div"); via.className = "i3d-via"; via.setAttribute("aria-hidden", "true"); di.className = "i3d-di"; di.setAttribute("role", "status"); t.appendChild(via); t.appendChild(di);
     c.appendChild(cv); d.body.appendChild(c); d.body.appendChild(t);
     try { D = w.AlmaMotorCubo(cv); } catch (e) { console.error(e); } if (!D) { c.remove(); t.remove(); return null; }
-    V.capa = c; V.toque = t; V.cv = cv; V.D = D; V.quieto = ahorra() || w.matchMedia("(prefers-reduced-motion:reduce)").matches; V.esc = ahorra() ? .8 : Math.min(w.devicePixelRatio || 1, 3); V.tope = V.esc;
+    V.capa = c; V.toque = t; V.via = via; V.di = di; V.cv = cv; V.D = D; V.quieto = ahorra() || w.matchMedia("(prefers-reduced-motion:reduce)").matches; V.esc = ahorra() ? .8 : Math.min(w.devicePixelRatio || 1, 3); V.tope = V.esc;
     V.sol = V.solVa = elSol(); V.cie = null; cieloVa(1); V.vista = { g: 0, a: 0 }; V.dest = { g: 0, a: 0 }; V.P = []; V.bots = {}; V.roca = null; V.son = w.AlmaMotorSonido ? w.AlmaMotorSonido() : null; if (V.son) V.son.prender(guardado(SON)); dedos(t);
     cv.addEventListener("webglcontextlost", function () { apaga(); c.remove(); t.remove(); V.D = V.capa = V.toque = V.cv = null; });   // sin lienzo: el inicio de siempre
     new ResizeObserver(function () { if (V.vivo && V.D === D) acomoda(); }).observe(cv);
@@ -409,12 +503,12 @@
     try {
       if (!V.D) { if (!V.cargando) V.cargando = arma(); var D = await V.cargando; V.cargando = null; if (!D) { V.vivo = false; return false; } }
       if (!V.vivo) return false;
-      clearInterval(V.reloj); V.reloj = setInterval(function () { vigila(); if (V.D && V.vivo && !V.aparte && !d.hidden) revisa(); }, 700);
+      clearInterval(V.reloj); luzPaso(); V.reloj = setInterval(function () { luzPaso(); vigila(); if (V.D && V.vivo && !V.aparte && !d.hidden) revisa(); }, 700);
       V.capa.hidden = V.toque.hidden = false; acomoda(); if (reposo()) vuelve(); return true;
     } catch (e) { console.error(e); V.vivo = false; V.cargando = null; apaga(); return false; }
   }
-  function apaga() { V.vivo = false; clearInterval(V.reloj); V.reloj = 0; if (V.raf) w.cancelAnimationFrame(V.raf); V.raf = 0; if (V.capa) { pon(false); V.capa.hidden = V.toque.hidden = true; } }
-  d.addEventListener("visibilitychange", function () { if (!d.hidden && V.vivo && !V.aparte) { V.an = 0; revisa(); pide(); } });
+  function apaga() { V.vivo = false; clearInterval(V.reloj); V.reloj = 0; if (V.raf) w.cancelAnimationFrame(V.raf); V.raf = 0; if (V.capa) { aparta(); pon(false); V.capa.hidden = V.toque.hidden = true; } if (Z.puesta) { Z.puesta = false; ponLuz(null); } }   // apagado, la luz es la de la hora
+  d.addEventListener("visibilitychange", function () { if (!d.hidden && V.vivo) luzPaso(); if (!d.hidden && V.vivo && !V.aparte) { V.an = 0; revisa(); pide(); } });
   w.addEventListener("deviceorientation", function (e) { if (!V.vivo || V.dedo || V.quieto || e.gamma == null) return; V.dest.g = lim(-.09, .09, -e.gamma / 260); });   // el cuarto se asoma; Alma queda en su lugar
 
   /* Ajustes › Tú › «Inicio en 3D» (#i-3d) y «Sonido del gel» (#i-3d-son) en alma/inicio.html */
@@ -423,13 +517,13 @@
     if (apagable() || !w.WebGL2RenderingContext) { if (fila) fila.hidden = true; if (fs) fs.hidden = true; return; }
     var ve = function () { if (fs) fs.hidden = !i.checked || enApp(); };   // en la app la puerta de los sonidos todavía no los deja: no se ofrece
     i.checked = guardado(); ve();
-    i.onchange = function () { var on = i.checked; guarda(on); ve(); if (on) { prende().then(function (ok) { if (!ok) { i.checked = false; guarda(false); ve(); } }); } else apaga(); };
+    i.onchange = function () { var on = i.checked; guarda(on); ve(); if (on) { prende().then(function (ok) { if (!ok) { i.checked = false; guarda(false); ve(); } }); } else { Z.de = null; luzGuarda(); apaga(); } };
     if (s) { s.checked = guardado(SON); s.onchange = function () { guarda(s.checked, SON); if (V.son) V.son.prender(s.checked); }; }
   }
-  function arranca() { engancha(); if (guardado()) prende(); }
+  function arranca() { engancha(); if (guardado()) { if (!apagable()) { Z.de = luzLee(); luzPaso(); } prende(); } }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arranca); else arranca();
 
-  w.AlmaInicio3D = { prende: prende, apaga: apaga, activo: function () { return V.vivo; }, reposo: reposo, hace: HACE, _V: V,
+  w.AlmaInicio3D = { prende: prende, apaga: apaga, activo: function () { return V.vivo; }, reposo: reposo, hace: HACE, _V: V, _Z: Z,
     /* para las pruebas (.github/inicio3d-navegador.js): la cara tallada, y pasar el tiempo sin esperar */
     copia: copia, cara: function () { if (V.roca) laCara(V.roca); return lienzo; },
     adelanta: function (s) { V.real = 1 / 60; for (var i = 0; i < s * 60; i++) paso(1 / 60); pinta(); } };

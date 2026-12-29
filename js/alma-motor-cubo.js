@@ -109,7 +109,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R,s=uv*2.-1.;vec3 d=normalize(M*vec3(s.x*V.x
  /* íconos adentro, a media profundidad */
  vec2 lc=p.xy-p.z*a.xy/a.z*.85;vec3 q=suelta(vec3(lc,p.z));vec2 u=q.xy/(B.xy+A.w)*.5+.5;u.y=1.-u.y;float m=texture(hoja,u).a*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5),mb=textureLod(hoja,u-vec2(-.0,.03)*A.w/(B.xy+A.w),2.).a;
  /* la tinta llega decidida (oscura o clara); alrededor del trazo el gel se aclara o se oscurece un poco, y se lee a toda hora */
- if(I.w>.5)x*=.72;float ha=clamp(mb*1.5+textureLod(hoja,u,3.6).a*1.2,0.,1.);x=I.w>.5?mix(x,x*.20,ha*.86):mix(x,min(x*1.55+.16,vec3(1.)),ha*.85);x=mix(x,I.rgb,m*.96);
+ float cl=step(.5,I.w),ap=clamp((I.w-cl)*2.5,0.,1.);if(cl>.5)x*=mix(.72,.43,ap);float ha=clamp(mb*1.5+textureLod(hoja,u,3.6).a*1.2,0.,1.);x=cl>.5?mix(x,x*mix(.20,.12,ap),ha*mix(.86,.92,ap)):mix(x,min(x*mix(1.55,1.8,ap)+mix(.16,.36,ap),vec3(1.)),ha*mix(.85,.95,ap));x=mix(x,I.rgb,m*.96);
  x=x/(1.+max(max(x.r,max(x.g,x.b))-.80,0.)*.55);x=pow(max(x,0.),vec3(1./2.2));o=vec4(x,1.)*al;}`;
 const VS='#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 function prog(fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
@@ -124,11 +124,12 @@ const TY=.47,ZC=4.2,YC=1.03,FONDO=1.3;
 const medida=()=>{const as=cv.clientWidth/Math.max(1,cv.clientHeight);return{as,x:Math.min(5,.775*(ZC+FONDO)*TY*as),y:2.86,z:FONDO}};
 function camara(g,a){const cg=Math.cos(g),sg=Math.sin(g),ca=Math.cos(a),sa=Math.sin(a),ojo=[sg*ca*ZC,YC+sa*ZC,cg*ca*ZC];return{ojo,x:[cg,0,-sg],y:[-sg*sa,ca,-cg*sa],z:[sg*ca,sa,cg*ca]}}
 /* Qué tinta lleva cada gel: oscura si lo de atrás y su color lo dejan claro; clara si no. Sale de la hora (no de lo que pase por detrás) y
-   con holgura: no parpadea al cambiar. e.tinta: { oscura, clara } si quiere las suyas; la misma en las dos, fija. */
+   con holgura: no parpadea al cambiar. Con el solecito la luz puede quedarse en medio, donde ninguna de las dos gana sola: ahí el gel ayuda más alrededor
+   del trazo (el cuarto número: 1 si la tinta es clara, más ese apoyo, de 0 a .4). Decisión 246 (docs/decisiones/246-solecito.md). e.tinta: { oscura, clara } si quiere las suyas; la misma en las dos, fija. */
 const OSCURA=[.014,.011,.022],CLARA=[1.5,1.48,1.5],Y=c=>.2126*c[0]+.7152*c[1]+.0722*c[2],sua=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 function tinta(e,v,y){const t=Math.max(0,Math.min(3.999,y*4)),i=t|0,c=[0,1,2].map(k=>Math.pow(v.cielo[i*3+k]+(v.cielo[i*3+3+k]-v.cielo[i*3+k])*(t-i),2.2)),d=sua(0,.5,v.dia),color=e.tono,tono=1+(Y(color)-1)*color[3];
  const atras=Y(c)*(.4+.3*v.dia)*tono,gel=(.54+.43*sua(0,.6,v.dia))*(.2+.8*d)*Y(color)*.72,claro=atras+(gel-atras)*(.5*(.72+.28*d)+color[3]*.14);
- e.clara=claro<(e.clara?.25:.19);const x=(e.tinta||{})[e.clara?'clara':'oscura']||(e.clara?CLARA:OSCURA);return x.length>3?x:[...x,Y(x)>.3?1:0]}
+ const ap=.4*Math.max(0,1-Math.abs(claro-.18)/.11);e.clara=claro<(e.clara?.195:.165);const x=(e.tinta||{})[e.clara?'clara':'oscura']||(e.clara?CLARA:OSCURA);return[x[0],x[1],x[2],(x.length>3?x[3]:Y(x)>.3?1:0)+ap]}
 /* v: { g, a (la cámara), L, cielo, dia, geles, alma }. Alma (o null): { x, y (su centro en la pantalla), D (cuánto ocupa), I (deshace su
    matriz), giro, r2 (su radio en la pantalla), p, r (su lugar y su radio en el cuarto), luz, tinte, alfa }.
    esc: puntos por punto de pantalla; ec: con cuántos de esos se dibuja el cuarto (es suave: con menos se ve casi igual y cuesta mucho menos). */

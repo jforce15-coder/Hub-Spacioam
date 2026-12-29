@@ -6,6 +6,8 @@
    4. Cada pieza toca su botón de siempre (no copia caminos), esos botones existen en alma/inicio.html y no hay un botón de Alma: su toque es el de la roca de siempre.
    5. La capa sabe cuándo hay algo encima (paneles, velos, la llamada o el chat de Alma) y entonces se aparta. La siesta NO la aparta.
    6. Una sola Alma: la capa no mueve la roca ni copia sus motions; lee su matriz de la roca (SANav.expandida.piedra()).
+   7. El solecito (Decisión 246 (docs/decisiones/246-solecito.md)): la luz elegida va por la puerta de la Habitación, se guarda solo en el aparato, vence
+      sola (también con la página cerrada), no se pone con el modo apagado y no decide ninguna fase.
    node .github/inicio3d.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.resolve(process.argv[2] || path.join(__dirname, '..')), lee = (f) => fs.readFileSync(path.join(R, f), 'utf8');
@@ -13,7 +15,7 @@ let mal = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { conso
 const JS = lee('js/alma-inicio3d.js'), INI = lee('alma/inicio.html');
 
 function abre(o) {
-  o = o || {}; const nada = () => {}, guardado = Object.assign({}, o.guardado), scripts = [], clics = [], llamadas = [];
+  o = o || {}; const nada = () => {}, guardado = Object.assign({}, o.guardado), scripts = [], clics = [], llamadas = [], soles = []; let puesto = null;
   const el = (id) => ({ id, hidden: false, checked: false, click: () => clics.push(id), closest: () => fila });
   const fila = { hidden: false }, ids = {}; ['i-3d', 'b-conf', 'tb-b-pend', 'tb-b-tablero', 'b-arch', 'b-notas', 'b-ajustes', 'tb-hora'].forEach((i) => { ids[i] = el(i); });
   const doc = { readyState: 'complete', hidden: false, documentElement: { getAttribute: () => null, hasAttribute: (a) => a === 'data-siesta' && !!o.siesta, classList: { contains: () => false, add: nada, remove: nada, toggle: nada } }, addEventListener: nada,
@@ -22,10 +24,10 @@ function abre(o) {
     head: { appendChild: (s) => { if (s.tagName === 'script') scripts.push(s.src); } }, body: { appendChild: nada } };
   const w = { document: doc, navigator: { userAgent: o.ua || 'Mozilla/5.0 (iPhone)' }, location: { search: o.search || '' }, WebGL2RenderingContext: function () {},
     localStorage: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); }, removeItem: (k) => { delete guardado[k]; } },
-    setTimeout: nada, setInterval: () => 1, clearInterval: nada, requestAnimationFrame: () => 1, cancelAnimationFrame: nada, addEventListener: nada, devicePixelRatio: 2,
+    setTimeout: nada, setInterval: () => 1, AlmaHabitacion: { sol: (k) => { soles.push(k); puesto = k; }, estado: () => ({ sol: puesto == null ? .8 : puesto, elegido: puesto }), horaDe: (k) => k }, clearInterval: nada, requestAnimationFrame: () => 1, cancelAnimationFrame: nada, addEventListener: nada, devicePixelRatio: 2,
     matchMedia: () => ({ matches: false }), fetch: () => new Promise(nada), getComputedStyle: () => ({}), Promise, Math, Date, JSON, Object, Array, Image: function () {},
     SANav: { alma: () => { llamadas.push('alma'); return true; }, silencio: () => { llamadas.push('silencio'); return true; }, expandida: { escribir: () => llamadas.push('escribir') }, chatEstado: () => ({ llamada: !!o.llamada }) } };
-  w.window = w; vm.runInNewContext(JS, w); return { A: w.AlmaInicio3D, ids, fila, scripts, clics, llamadas, guardado };
+  w.window = w; vm.runInNewContext(JS, w); return { soles, A: w.AlmaInicio3D, ids, fila, scripts, clics, llamadas, guardado };
 }
 const mundo = (l) => l.some((s) => /alma-inicio3d-mundo\.js|alma-motor/.test(s || '')), motor = (l) => l.length === 2 && ['cubo', 'sonido'].every((k) => l.some((s) => new RegExp('js/alma-motor-' + k + '\\.js\\?v=[\\w-]+$').test(s || '')));
 { const x = abre(); ok(!mundo(x.scripts) && !x.A.activo(), '1 · apagado no pide el motor'); }
@@ -51,4 +53,12 @@ ok(abre({ siesta: true }).A.reposo() === true, '5 · en la siesta la capa se que
 { const sin = JS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^:])\/\/.*$/gm, '$1');
   ok(/SN\(\)\.expandida, el = x && x\.piedra && x\.piedra\(\)/.test(sin) && /new DOMMatrix\(q\.transform\)/.test(sin), '6 · el cuerpo sale de la matriz de la roca de siempre');
   ok(!/\.siesta\(\s*\{|SN\(\)\.cara\(|roca\.style\.(transform|width|height|left|top)\s*=|rocaCae|AlmaMotorEscena|alma-motor-escena/.test(sin), '6 · la capa no mueve a Alma, no empieza siestas ni le cambia la cara: eso es de js/sa-nav.js'); }
+{ const H = 36e5, L = (k, falta, h) => ({ alma_inicio3d: '1', alma_luz: JSON.stringify({ k, hasta: Date.now() + falta, h }) });
+  { const x = abre({ guardado: L(.2, 1.5 * H, 2) }); ok(x.soles.join() === '0.2' && x.A._Z.de.h === 2, '7 · al abrir, la luz elegida que no ha vencido vuelve por AlmaHabitacion.sol'); }
+  { const x = abre({ guardado: L(.2, -1, 1) }); ok(!x.soles.length && !('alma_luz' in x.guardado), '7 · si venció con la página cerrada, abre en automática y se borra'); }
+  { const x = abre({ guardado: L(.2, 9 * H, 3) }); ok(!x.soles.length && !('alma_luz' in x.guardado), '7 · nunca dura más de 3 horas (un reloj cambiado no la deja puesta)'); }
+  { const g = L(.2, H, 1); delete g.alma_inicio3d; const x = abre({ guardado: g }); ok(!x.soles.length, '7 · con el modo apagado no se pone'); }
+  { const x = abre({ guardado: L(.2, H, 1) }); x.ids['i-3d'].checked = false; x.ids['i-3d'].onchange(); ok(x.soles[x.soles.length - 1] === null && !('alma_luz' in x.guardado), '7 · apagar el modo devuelve la luz automática y la borra'); }
+  ok(!/faseDia|amanecer_min|\.puesta\(|\.amanecer\(|SAVidrio\.hora|\.hora\(ms/.test(JS.replace(/\/\*[\s\S]*?\*\//g, '')) && /A\.sol\(k\)/.test(JS), '7 · la capa no decide la fase ni pone la hora: solo la altura, por la puerta de la Habitación');
+  ok(/SN\(\)\.astro\.mano\(\{/.test(JS) && !/san-astro-(sol|luna|v|b)/.test(JS), '7 · no hay otro sol: va al dedo el astro de la roca (SANav.astro)'); }
 process.exit(mal);

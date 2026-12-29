@@ -7,6 +7,7 @@
    3. El reposo nunca se aleja más de reposo.max; el corte termina en su lugar.
    4. El turno del astro: 1 de cada turno_cada salidas de la siesta.
    5. Todo conectado: el cuadro de la roca lo pinta, la siesta le da su turno, los sonidos solo por una función.
+   5b. En el dedo (el solecito; Decisión 246 (docs/decisiones/246-solecito.md)): va y vuelve sin cruzar a Alma, sin saltos y termina en su órbita.
    6. Nombres neutros: ningún personaje ni película.
    node .github/astro-vida.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -81,6 +82,17 @@ const OTRAS = ['astroVidaPinta', 'astroPasoEscena', 'astroEmpieza', 'astroCorta'
 ok(son && /state !== "running"/.test(son) && /\.createOscillator\(/.test(son) && !/createOscillator|new (w\.)?Audio\(|\.play\(/.test(OTRAS), '5 · los sonidos del astro salen solo por una función (astroSonido) y solo con el audio ya despierto por un toque');
 ok(/\.san-astro-v\{/.test(NAV) && /prefers-reduced-motion:reduce\)\{[^"]*\.san-astro-v\{transform:none\}/.test(NAV), '5 · el astro se mueve en su propia capa (.san-astro-v) y con reducir movimiento se queda quieto');
 ok(/o\.probar\.astro/.test(sie), '5 · el banco la puede pedir: SANav.siesta({ probar: { astro, invitado } })');
+/* 5b · en el dedo: a 60 y a 15 cuadros por segundo, desde cuatro horas y hacia varios puntos de la pantalla */
+{ const mano = fn('rocaAstroMano'), M = J.astro.mano, malas = []; ok(mano && M && M.crece <= 1.6 && M.vuelve_hz < M.va_hz, '5b · rocaAstroMano y sus números en astro.mano', 'ds/tokens/roca.json');
+  let cerca = 9, salto = 0, llega = 0, casa = 0;
+  if (mano) for (const P of LUG) for (const D of [[-.6, .75], [-.7, 1.4], [.9, .8], [0, -1], [-1.6, 0]]) for (const hz of [60, 15]) {
+    const m = { k: 0, v: 0, t: null, ms: 0, on: true, x: D[0], y: D[1] }, dt = 1000 / hz; let a = P, t = 0, h;
+    const paso = () => { t += dt; h = mano(m, P, t, M, false); cerca = Math.min(cerca, Math.hypot(h.x, h.y)); if (![h.x, h.y, h.k].every(Number.isFinite)) malas.push('número raro'); if (hz === 60) salto = Math.max(salto, Math.hypot(h.x - a.x, h.y - a.y)); a = h; };
+    while (t < 600) paso(); llega = Math.max(llega, Math.hypot(h.x - D[0], h.y - D[1]));
+    m.on = false; const t1 = t; while (!h.fin && t - t1 < 4000) paso(); if (!h.fin) malas.push('no terminó'); casa = Math.max(casa, Math.hypot(h.x - P.x, h.y - P.y)); }
+  ok(!malas.length && cerca >= .53 && llega < .02 && casa < .01, '5b · va al dedo en 0,6 s y vuelve a su órbita sin cruzar a Alma (lo más cerca: ' + cerca.toFixed(2) + ' diámetros de su centro) ' + (malas[0] || ''));
+  ok(salto < .32, '5b · sin saltos: lo más que avanza en un cuadro son ' + salto.toFixed(2) + ' diámetros');
+  if (mano) { const m = { k: 0, v: 0, t: null, ms: 0, on: true, x: -1, y: 1 }, a = mano(m, LUG[0], 16, M, true); m.on = false; const b = mano(m, LUG[0], 32, M, true); ok(Math.hypot(a.x + 1, a.y - 1) < 1e-9 && b.fin && Math.abs(b.y - LUG[0].y) < 1e-9, '5b · con reducir movimiento, directo'); } }
 /* 6 · nombres */
 const PERSONAJE = /\b(wall[- ]?e|m-o|baymax|big hero|wild robot|roz|hail mary|rocky|chappie|iron giant|gigante de hierro|i,? robot|flubber|pixar|disney|grinch|rudolph|frosty)\b/i;
 const NUEVAS = ['rocaAstroPersonalidad', 'rocaAstroEstilo', 'rocaAstroTic', 'rocaAstroGuion', 'rocaAstroPose', 'rocaAstroReposo', 'astroSonido', 'astroVidaPinta', 'astroEmpieza'].map((f) => fuente(f) || '').join('\n');

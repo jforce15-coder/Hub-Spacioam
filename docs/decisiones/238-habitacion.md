@@ -17,6 +17,7 @@ Wearables (Decisión 236).
   acercan (Alma crece o se achica con ella, entre 0,78 y 1,12), el sol se baja a la izquierda y los colores salen en abanico.
 - **El sol mueve la hora de Alma entera** (`SAVidrio.hora`): cielo, vidrio y brillo cambian juntos. La fase la sigue decidiendo solo `faseDia()`.
 - **Qué se guarda, en ese aparato:** la versión, el color y el tamaño. El sol no: al abrir Alma otra vez, vuelve la hora de verdad.
+  (En el Inicio en 3D, el **Solecito** sí la deja puesta por 1, 2 o 3 horas: Decisión 246.)
 - **No gasta quieta:** dibuja mientras algo cambia y se para. En el Kindle o sin WebGL queda el fondo de siempre.
 - **Con poca batería o en bajo consumo no se apaga** (Juan, 28-dic-2026: con 13 % no la veía): queda quieta, de un solo cuadro y con menos puntos.
 - **Techo, piso y dos lados, a la vista.** El techo cae bajo la barra de arriba y nunca corta a Alma.

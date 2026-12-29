@@ -27,7 +27,8 @@
       del latido y de jouleEstado (cierre: { id, de, empezo, hace_s }) hasta JOULE_CIERRE_VENCE_S_, para que el otro aparato
       cierre la misma cocción (la reconoce por su inicio, «empezo») y, si tiene el Joule y sigue calentando, lo pare de
       verdad (el paro pendiente, JouleReglas.swift). Nadie cierra nada solo: esto solo guarda y cuenta lo que la persona
-      decidió. Si después late una cocción más nueva, el cierre viejo se borra.
+      decidió. Si después late una cocción más nueva, el cierre viejo se borra. Un inicio a más de 60 s en el futuro no
+      se guarda. Antes de mandar un paro pendiente de antes, la app pregunta aquí (jouleEstado) si late otra cocción.
       Decisión 243 (docs/decisiones/243-paro-forzado-del-joule.md)
    Check: .github/joule.js. */
 var JOULE_CAB_ = ['fecha', 'motivo', 'aparato', 'app', 'firmware', 'lineas'];
@@ -243,6 +244,8 @@ function jouleCierreApi_(ses, body) {
   var q = jouleAdmin_(ses); if (q.error) return { ok: false, error: q.error, codigo: q.codigo };
   var de = jouleId_(body && body.id); if (!de) return { ok: false, error: 'id' };
   var empezo = jouleNum_(body.empezo, 1.7e9, 4.1e9); if (empezo == null) return { ok: false, error: 'empezo' };
+  // Una cocción no empieza en el futuro (60 s de margen por la hora de cada aparato): un cierre así taparía a las de después.
+  if (empezo > Date.now() / 1000 + 60) return { ok: false, error: 'empezo' };
   empezo = Math.round(empezo);
   var suelta = candadoTomar_(5000); if (!suelta) return { ok: false, error: 'ocupado' };
   try {

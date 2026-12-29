@@ -17,6 +17,14 @@ desconectó. Entonces no es un proceso de desconexión normal».
   reconoce por su inicio) y deja un **paro pendiente**. Después dice «Si el Joule sigue encendido, apágalo en el aparato».
 - **El paro pendiente**: si el Joule vuelve a conectarse y sigue calentando, la app le manda el «parar» de verdad y lo dice. Se cancela si la
   persona inicia otra cocción, se quita si el Joule vuelve y lleva 15 s quieto, y vence solo a las 12 h.
+- **La pregunta vale 2 minutos y solo para su cocción.** Se apaga antes con «Esperar» (la página manda «esperar»), con un «Parar» que sí
+  llega al Joule, al reconectar y con otra cocción. Un «cerrar» que llega sin pregunta vigente no cierra nada.
+- **Un paro pendiente que no nació en esta conexión le pregunta primero al Hub** (`jouleEstado`, una vez y antes del primer latido, que pisa
+  lo que el Hub sabe del dueño): si el Hub sabe de otra cocción en curso, iniciada desde el otro aparato, el paro se cancela y no se para.
+  Si el Hub no contesta en 4 s, se para igual: es el lado seguro.
+- **«Quieto» y «sigue calentando» salen solo del paso que dijo el feed de esa conexión.** «Quieto» es reposo o error; sin paso todavía,
+  «desconocido» o «actualizando», el paro pendiente se conserva y no se manda nada.
+- **El Hub no guarda un cierre cuyo inicio está a más de 60 s en el futuro**: taparía a las cocciones de después.
 
 ## Por qué
 Perder la señal es normal: el Joule sigue cocinando solo cuando el teléfono se aleja, y la cocción tiene que seguir contando. Solo la persona sabe
@@ -29,6 +37,14 @@ todavía calentando. Las 12 h cubren una cocción larga con el teléfono fuera; 
 - El mensaje «cerrar» sale solo del botón «Cerrar de todos modos», y la app solo lo acepta después de haber preguntado.
 - «cerrar» no es una orden remota: `JOULE_ORDENES_OK_` no cambia. El cierre viaja aparte y solo sirve para cerrar y parar, nunca para prender.
 - Un cierre o un paro pendiente no tocan una cocción más nueva (otro inicio).
+- La pregunta no se vuelve un interruptor que se queda prendido: su vigencia sale de `JouleReglas.ofertaVale` (alma-app).
+- No quitar la consulta al Hub antes de mandar un paro pendiente ni moverla después del latido.
+
+## Lo que la app no puede saber
+Si la cocción nueva se inició **con el botón del aparato**, no pasa por la app ni por el Hub: nadie le dice a la app que es otra. Si en esas
+12 h el Joule vuelve calentando y el Hub no sabe de otra cocción, el paro pendiente la para. Lo acota que el paro se quita cuando el Joule
+vuelve y está quieto 15 s, y que vence a las 12 h. Es un riesgo aceptado: parar de más es más seguro que dejar calentando lo que la
+persona decidió cerrar.
 
 ## Dónde vive
 - `apps-script/joule.js`

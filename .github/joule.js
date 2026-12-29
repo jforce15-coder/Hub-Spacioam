@@ -111,6 +111,14 @@ function caja() {
 // 4 · El paro forzado («Cerrar de todos modos»: lo decide la persona; aquí solo se guarda y se cuenta)
 {
   const { ctx, pasar } = caja(), J = { email: JUAN.email }, X = 1.8e9 + 100, Y = 1.8e9 + 9000;
+  // Una cocción no empieza en el futuro: 60 s de margen por la hora de cada aparato; más allá, el cierre no se guarda.
+  ok(ctx.jouleCierreApi_(J, { id: 'iphone1', empezo: X }).error === 'empezo' && !ctx.jouleEstadoApi_(J, { id: 'ipad1' }).cierre,
+    '4 · un cierre con un inicio a más de 60 s en el futuro se rechaza y no se guarda');
+  pasar(45);   // ahora X queda a 55 s: dentro del margen
+  ok(ctx.jouleCierreApi_(J, { id: 'reloj1', empezo: X }).ok === true, '4 · con el inicio hasta 60 s adelante (la hora de cada aparato) sí se guarda');
+  ctx.jouleLatido_(J, { id: 'reloj1', aparato: 'iphone', estado: { activa: true, empezo: X + 5 }, respuestas: [] });   // una cocción más nueva lo borra
+  ctx.jouleLatido_(J, { id: 'reloj1', aparato: 'iphone', estado: { activa: false }, respuestas: [], soltar: true });
+  pasar(155);  // de aquí en adelante X ya pasó
   ok(ctx.jouleCierreApi_(null, { id: 'iphone1', empezo: X }).error === 'session', '4 · sin sesión no se guarda ningún cierre');
   ok(ctx.jouleCierreApi_({ email: ANA.email }, { id: 'iphone1', empezo: X }).codigo === 'no_principal', '4 · cerrar: solo el administrador principal');
   ok(!ctx.jouleCierreApi_(J, { id: 'iphone1' }).ok && !ctx.jouleCierreApi_(J, { id: 'iphone1', empezo: 'ayer' }).ok && !ctx.jouleCierreApi_(J, { empezo: X }).ok, '4 · sin el inicio de la cocción (o sin id) no se guarda');
@@ -128,6 +136,7 @@ function caja() {
   pasar(600);
   ok(ctx.jouleLatido_(J, { id: 'ipad1', aparato: 'ipad', estado: { activa: false }, respuestas: [] }).cierre.hace_s >= 600, '4 · el Hub cuenta hace cuánto se decidió (no importa la hora de cada aparato)');
   // Otra cocción, más nueva: el cierre viejo se borra y no la toca.
+  pasar(9000);   // la cocción Y ya empezó (una cocción no empieza en el futuro)
   const l2 = ctx.jouleLatido_(J, { id: 'ipad1', aparato: 'ipad', estado: { activa: true, fase: 'calentando', empezo: Y }, respuestas: [] });
   ok(!l2.cierre && !ctx.jouleEstadoApi_(J, { id: 'iphone1' }).cierre, '4 · si late una cocción más nueva, el cierre de la anterior se borra');
   ok(ctx.jouleCierreApi_(J, { id: 'iphone1', empezo: X }).otra === true && !ctx.jouleEstadoApi_(J, { id: 'iphone1' }).cierre && ctx.jouleEstadoApi_(J, { id: 'iphone1' }).dueno.estado.activa === true,
@@ -146,6 +155,8 @@ function caja() {
     '4 · Cocina pregunta «¿Cerrar la cocción aquí?» con «Cerrar de todos modos» y «Esperar»');
   ok((pag.match(/que: "cerrar"/g) || []).length === 1 && /\$\("k-cierre-si"\)\.onclick = function \(\) \{[^\n]*joule\(\{ que: "cerrar" \}\)/.test(pag),
     '4 · «cerrar» solo sale del botón «Cerrar de todos modos»: la cocción nunca se cierra sola');
+  ok((pag.match(/que: "esperar"/g) || []).length === 1 && /function cierreEsperar\(\) \{[\s\S]{0,200}joule\(\{ que: "esperar" \}\)/.test(pag) && /\$\("k-cierre-no"\)\.onclick = cierreEsperar;/.test(pag),
+    '4 · «Esperar» le manda «esperar» a la app: para cerrar después hay que tocar «Parar» y que se pregunte otra vez');
   ok(/id="k-cierre"[^>]*role="alertdialog"[^>]*hidden>/.test(pag), '4 · la pregunta empieza escondida: solo sale cuando la app la pide');
   ok(/function hayQueParar\(\) \{ return !!E\.activo \|\| !!\(E\.coccion && E\.coccion\.activa\); \}/.test(pag) && /ini\.disabled = !listo && !parar;/.test(pag),
     '4 · con una cocción en curso «Parar» se puede tocar aunque el Joule no esté conectado');
@@ -158,7 +169,7 @@ function caja() {
   const els = {}, enviados = [];
   const doc = { activeElement: null, hidden: false, createTextNode: t => ({ textContent: t }), createElement: () => ({ textContent: '' }),
     getElementById: id => els[id] || (els[id] = { id, hidden: new RegExp('id="' + id + '"[^>]*\\shidden').test(h), textContent: '', className: '', dataset: {}, children: [], disabled: false,
-      classList: { toggle() {} }, setAttribute() {}, appendChild: x => x, addEventListener() {}, focus() { doc.activeElement = this; }, firstChild: { textContent: '' }, innerHTML: '' }) };
+      classList: { toggle() {} }, setAttribute() {}, appendChild: x => x, addEventListener(t, f) { this['al_' + t] = f; }, focus() { doc.activeElement = this; }, firstChild: { textContent: '' }, innerHTML: '' }) };
   const win = { webkit: { messageHandlers: { alma: { postMessage: m => enviados.push(JSON.parse(JSON.stringify(m))) } } }, addEventListener() {} };
   const c5 = { window: win, document: doc, webkit: win.webkit, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, location: { href: '' }, confirm: () => true, Number, String, Math, JSON };
   vm.createContext(c5); vm.runInContext(src, c5, { filename: 'cocina.html (Ajustes del Joule)' });
@@ -176,13 +187,17 @@ function caja() {
     && el('k-cierre-no').textContent === 'Esperar', '5 · con «cierre_pregunta» sale «El Joule no responde. ¿Cerrar la cocción aquí?» con sus dos botones');
   ok(doc.activeElement === el('k-cierre-no'), '5 · el foco cae en «Esperar» (lo seguro)');
   enviados.length = 0; el('k-cierre-no').onclick();
-  ok(caja5.hidden === true && enviados.length === 0, '5 · «Esperar» cierra la pregunta y no le manda nada a la app');
+  ok(caja5.hidden === true && enviados.length === 1 && enviados[0].accion === 'joule' && enviados[0].que === 'esperar',
+    '5 · «Esperar» cierra la pregunta y se lo dice a la app («esperar»): la pregunta deja de valer; nunca manda «cerrar»');
+  A.evento(PREG); enviados.length = 0; caja5.al_keydown({ key: 'Escape', preventDefault() {} });
+  ok(caja5.hidden === true && enviados.length === 1 && enviados[0].que === 'esperar', '5 · Escape en la pregunta es «Esperar»');
   A.evento(PREG); enviados.length = 0; el('k-cierre-si').onclick();
   ok(enviados.length === 1 && enviados[0].que === 'cerrar' && caja5.hidden === true, '5 · «Cerrar de todos modos» le manda «cerrar» a la app, una vez');
   A.evento({ tipo: 'orden', que: 'cerrar', ok: true, mensaje: 'Cerré la cocción aquí. Si el Joule sigue encendido, apágalo en el aparato.' });
   ok(caja5.hidden === false && /Si el Joule sigue encendido, apágalo en el aparato\./.test(el('k-cierre-t').textContent) && el('k-cierre-si').hidden === true && el('k-cierre-no').textContent === 'Entendido',
     '5 · después dice «Si el Joule sigue encendido, apágalo en el aparato», con «Entendido»');
-  el('k-cierre-no').onclick();
+  enviados.length = 0; el('k-cierre-no').onclick();
+  ok(caja5.hidden === true && enviados.length === 0, '5 · «Entendido», en el aviso de después, no le manda nada a la app');
   A.evento({ tipo: 'estado', listo: false, activo: false, guardado: true, paroPendiente: true, coccion: { activa: false } });
   ok(ini.disabled === true && ini.textContent === 'Iniciar' && /si el Joule vuelve y sigue encendido, lo paro/.test(el('k-detalle').textContent),
     '5 · cerrada la cocción, el botón vuelve a «Iniciar» y dice que si el Joule vuelve y sigue encendido, lo para');

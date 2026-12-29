@@ -968,11 +968,13 @@
 
   /* El paro forzado (Juan, 29-dic-2026). «Parar» no le llegó al Joule y hay una cocción en curso: la app manda
      «cierre_pregunta» y aquí se pregunta. «Cerrar de todos modos» le manda «cerrar» (la app acaba la cocción en este aparato,
-     le avisa al Hub y, si el Joule vuelve y sigue encendido, lo para); «Esperar» no hace nada. Nunca se cierra sola.
+     le avisa al Hub y, si el Joule vuelve y sigue encendido, lo para); «Esperar» (o Escape) le manda «esperar»: la pregunta
+     deja de valer y para cerrar después hay que tocar «Parar» otra vez. Nunca se cierra sola.
      Después, la misma caja dice lo que pasó, con «Entendido». */
-  var cierreAntes = null;
+  var cierreAntes = null, cierreEsPregunta = false;
   function cierre(texto, pregunta, si, no) {
     var c = $("k-cierre");
+    cierreEsPregunta = !!pregunta;
     $("k-cierre-t").textContent = texto;
     $("k-cierre-si").hidden = !pregunta;
     $("k-cierre-si").textContent = si || "Cerrar de todos modos";
@@ -987,10 +989,16 @@
     try { if (cierreAntes && cierreAntes.focus) cierreAntes.focus(); } catch (x) {}
     cierreAntes = null;
   }
-  $("k-cierre-si").onclick = function () { cierreFuera(); msg("k-msg", "Cerrando la cocción aquí…"); joule({ que: "cerrar" }); };
-  $("k-cierre-no").onclick = cierreFuera;
+  $("k-cierre-si").onclick = function () { cierreEsPregunta = false; cierreFuera(); msg("k-msg", "Cerrando la cocción aquí…"); joule({ que: "cerrar" }); };
+  /* «Esperar» (o Escape) en la pregunta: la app apaga la pregunta. «Entendido», en el aviso de después, no manda nada. */
+  function cierreEsperar() {
+    var era = cierreEsPregunta && !$("k-cierre").hidden;
+    cierreEsPregunta = false; cierreFuera();
+    if (era) joule({ que: "esperar" });
+  }
+  $("k-cierre-no").onclick = cierreEsperar;
   $("k-cierre").addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { cierreFuera(); return; }
+    if (e.key === "Escape") { cierreEsperar(); return; }
     if (e.key !== "Tab") return;   // el foco no sale de la caja
     var b = [$("k-cierre-si"), $("k-cierre-no")].filter(function (x) { return !x.hidden; }), i = b.indexOf(document.activeElement);
     e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();

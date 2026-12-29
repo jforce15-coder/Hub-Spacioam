@@ -261,13 +261,17 @@
   .interruptor { position: relative; width: 51px; height: 31px; flex: none; }
   .interruptor input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
   .interruptor span { position: absolute; inset: 0; border-radius: 16px; background: rgba(120,120,128,.24); transition: background .25s; pointer-events: none; }
-  .interruptor span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.15); transition: transform var(--resorte-d, .42s) var(--resorte, cubic-bezier(.3,1.3,.55,1)), width .18s ease; }
+  .interruptor span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.15); transition: transform var(--resorte-d, .42s) var(--resorte, cubic-bezier(.3,1.3,.55,1)); }
   .interruptor input:checked + span { background: #E9826A; }
   .interruptor input:checked + span::after { transform: translateX(20px); }
-  /* un resorte, no un deslizar (ds/movimiento.md, regla 1): al apretar la perilla se estira; al soltar llega y se asienta */
+  /* un resorte, no un deslizar (ds/movimiento.md, regla 1): al apretar la perilla se estira; al soltar llega y se asienta.
+     Aplastar y estirar (regla 9; Juan, 28-dic-2026): se estira hacia donde va a ir y se aplasta un poco, solo con transform
+     (antes cambiaba su ancho); la orilla de su lado se queda quieta: el corrimiento es la mitad de lo que creció (13.5px =
+     medio ancho). Los mismos números que .sa-interruptor de ds/movimiento.css (--aplasta-x y --aplasta-y). */
   .interruptor span::after { border-radius: 14px; }
-  .interruptor input:active + span::after { width: 33px; }
-  .interruptor input:checked:active + span::after { transform: translateX(14px); }
+  .interruptor input:active + span::after { transition-duration: var(--d-fast, 180ms); transform: translateX(calc(13.5px * (var(--aplasta-x, 1.18) - 1))) scale(var(--aplasta-x, 1.18), var(--aplasta-y, .9)); }
+  .interruptor input:checked:active + span::after { transform: translateX(calc(20px - 13.5px * (var(--aplasta-x, 1.18) - 1))) scale(var(--aplasta-x, 1.18), var(--aplasta-y, .9)); }
+  @media (prefers-reduced-motion: reduce) { .interruptor span::after { transition: none; } .interruptor input:active + span::after { transform: none; } .interruptor input:checked:active + span::after { transform: translateX(20px); } }
   .fila.boton { cursor: pointer; justify-content: center; font-weight: 600; }
   .fila.boton.rojo { color: #D9583A; }
   .fila a { color: inherit; text-decoration: none; flex: 1; }
@@ -1696,7 +1700,8 @@
   .tb-barra #tb-b-pend { background: var(--vid-accion); color: var(--vid-accion-ico); }
   .tb-barra #tb-b-pend svg { color: var(--vid-accion-ico); }
   @media (prefers-reduced-motion: reduce) { .tb-barra button { transition: none; } }
-  .tb-barra .tb-n { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #FFFFFF; color: #B3553E; box-shadow: 0 0 0 2px var(--vid-accion); font: 700 11px/20px Montserrat, system-ui, sans-serif; text-align: center; }
+  .tb-barra .tb-n { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #FFFFFF; color: #B3553E; box-shadow: 0 0 0 2px var(--vid-accion); font: 700 11px/20px Montserrat, system-ui, sans-serif; text-align: center;
+    overflow: hidden; }   /* su ventanita: el dígito que rueda (SAMov.odometro) entra y sale por sus orillas, nunca por fuera */
   .tb-barra .tb-n:empty { display: none; }
   /* La barra va encima de la capa de Alma (z-index 892 > 890 de .san-ov en js/sa-nav.js y 891 de los satélites): con
      z-index 30 quedaba debajo de su fondo y nadie la podía tocar (bots de prueba, Hub #1264). Solo se ve con Alma quieta
@@ -2031,7 +2036,7 @@
   html.tbo-on #sa-nav-root :is(.san-ov-ui, .san-pendb) { visibility: hidden !important; pointer-events: none !important; }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
-<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-10-crece">
+<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-28-micro">
 </head>
 <body class="llegando abriendo">
 <script>
@@ -2604,25 +2609,25 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-client.js?v=2026-12-28-chats"></script>
 <script src="../js/alma-voz.js?v=2026-12-23-sonidos"></script>
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
-<script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
+<script src="../ds/movimiento.js?v=2026-12-28-micro"></script>
 <script src="../js/sa-copia.js?v=2026-12-24-banner"></script>
 <script src="../js/alma-paginas.js?v=2026-12-28-guia"></script>
-<script src="../js/sa-nav.js?v=2026-12-28-sequeda"></script>
+<script src="../js/sa-nav.js?v=2026-12-28-micro"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-28-leido"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
 <script src="../js/alma-alice.js?v=2026-12-22-notas"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-record.js?v=2026-12-25-record"></script>
-<script src="../js/sa-prueba.js?v=2026-12-28-armazon-aviso"></script>
+<script src="../js/sa-prueba.js?v=2026-12-28-armazon-micro"></script>
 <script src="../js/sa-novedades.js?v=2026-12-22-elegir"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-22-notas"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
-<script src="../js/alma-tablero.js?v=2026-12-28-aprender-chats"></script>
+<script src="../js/alma-tablero.js?v=2026-12-28-micro"></script>
 <script src="../js/alma-notas.js?v=2026-12-22-notas2"></script>
-<script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
+<script src="../js/alma-tudia.js?v=2026-12-28-micro"></script>
 <script src="../js/notas-reunion.js?v=2026-12-27-notas"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -4757,7 +4762,9 @@ window.SAPulso = {
       "Detector: oyó «Alma» " + (d.golpes != null ? d.golpes : "—") + " veces" + (d.fuerza != null ? " · fuerza " + d.fuerza + " %" : "") + " · umbral " + d.umbral + " · puntaje " + d.puntaje + " · línea " + d.linea,
       "Modelo: " + (d.modelo || "—"), "Dictado: " + (d.dictadoEnTelefono ? "en el teléfono" : "con internet") + (d.veredicto ? " · " + d.veredicto : "") + (d.dictado ? " · «" + d.dictado + "»" : ""),
       "Voz de la última respuesta: " + (d.voz || "todavía no habla"), "Pasos:"].concat(d.eventos || []).filter(Boolean).join("\n");
-    var listo = function () { b.textContent = "Copiado"; setTimeout(function () { b.textContent = "Copiar el diagnóstico"; }, 1800); };
+    /* el texto que se transforma (ds/movimiento.md, regla 10): «Copi» y «ado» se quedan y lo demás se va */
+    var pon = function (t) { if (window.SAMov && SAMov.texto) SAMov.texto(b, t); else b.textContent = t; };
+    var listo = function () { pon("Copiado"); setTimeout(function () { pon("Copiar el diagnóstico"); }, 1800); };
     try { navigator.clipboard.writeText(t).then(listo, function () { copiarViejo(t); listo(); }); } catch (x) { copiarViejo(t); listo(); }
   };
   function copiarViejo(t) { try { var a = document.createElement("textarea"); a.value = t; a.style.position = "fixed"; a.style.opacity = "0"; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); } catch (x) {} }
@@ -6605,7 +6612,7 @@ window.SAPulso = {
     else if (a.tipo === "aprobar") btn("Unir" + (a.cual ? " " + a.cual : ""), "p", function (x) { listo("", x); });
     else {
       if (url) { var l = el("a", "p", a.destino === "llaves" ? "Abrir Llaves" : a.tipo === "ir_a_pantalla" ? "Ir" : "Abrir"); l.href = url; if (!a.pantalla) { l.target = "_blank"; l.rel = "noopener"; } bs.appendChild(l); }
-      else if (a.texto) btn("Copiar", "p", function (x) { try { navigator.clipboard.writeText(a.texto).then(function () { x.textContent = "Copiado"; }); } catch (e) {} });
+      else if (a.texto) btn("Copiar", "p", function (x) { try { navigator.clipboard.writeText(a.texto).then(function () { if (window.SAMov && SAMov.texto) SAMov.texto(x, "Copiado"); else x.textContent = "Copiado"; }); } catch (e) {} });
       btn("Hecho", "", function (x) { listo("", x); });
     }
     tx.appendChild(bs); tx.appendChild(res);
@@ -8253,7 +8260,8 @@ window.SAPulso = {
 (function () {
   var $ = function (i) { return document.getElementById(i); }, html = document.documentElement;
   function cuenta(sel) { var b = document.querySelector("#sa-nav-root " + sel + " .san-badge"); return b ? (b.textContent || "").trim() : ""; }
-  function pintar() { $("tb-n").textContent = cuenta('[data-a="pend"]'); }
+  /* el número del Centro de mando rueda como un odómetro cuando cambia (ds/movimiento.md, regla 12; Juan, 28-dic-2026) */
+  function pintar() { var n = cuenta('[data-a="pend"]'); if (window.SAMov && SAMov.odometro) SAMov.odometro($("tb-n"), n); else $("tb-n").textContent = n; }
   /* Tocar un botón que flota (Juan, 4-dic-2026: «el tablero en el iPhone no está funcionando: uno lo presiona y no pasa
      absolutamente nada»). Los botones con física se mueven todo el tiempo (flotan, se hunden al apretar): en el iPhone el
      «click» que arma el sistema después del toque puede no llegar, como ya pasaba con la burbuja de Pendientes de sa-nav

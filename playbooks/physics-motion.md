@@ -8,7 +8,7 @@
 |---|---|
 | Hub | `js/alma-fisica.js` (CAE, MATERIAL, planear, simular, capaVuelo), el movimiento de la roca en `js/sa-nav.js` (rocaRitmo, rocaBrillo, rocaHalo, siesta, escenas), `ds/tokens/roca.json`, `ds/movimiento.*` |
 | alma-app | `RocaAlma.swift` y sus reglas (`Alma/Roca*Reglas.swift`), que deben moverse igual que la roca de sa-nav |
-| Revisiones | `.github/al-paso.js`, `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js`, `aparicion-capas-navegador.js` |
+| Revisiones | `.github/al-paso.js`, `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js`, `aparicion-capas-navegador.js`, `microanimaciones.js` (y `microanimaciones-navegador.js`, a mano) |
 
 ## Meta
 Que todo lo que se mueve en Alma se sienta físico, vivo y sin glitch: cada cosa con su peso, nada salta, nada se corta,
@@ -39,6 +39,7 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - **Con cuidado.** Respeta «reducir movimiento» y nunca más de 3 destellos por segundo.
 - **Al paso de Alma** (Juan, 18-dic-2026; Decisión 132): todo lo que Alma toca reacciona según su material, dicho en la pieza (`data-al-paso`: blando, agua, sigue; o `data-material` en un botón, rígido) y deformado solo por `js/alma-fisica.js` (`MATERIAL.blando`, `MATERIAL.agua`, `TOCA`). Una pieza nueva del inicio (botón, barra, header, aviso) dice su material o no pasa `.github/al-paso.js`.
 - **Con la voz que suena** (Juan, 8-dic-2026: «siempre tiene que estar sincronizado con la voz, no con la lectura del texto. Eso es una regla esencial»). Cuando Alma o Claudio narran, la roca, las ondas y el texto se encienden solo cuando el audio empieza a sonar y se apagan con su fin: todo pasa por `SAPrueba.narrar` (Decisión 019; `.github/narrar-con-la-voz.js`). En la app, `PruebaGuiada.swift` avisa «empieza».
+- **Microanimaciones** (Juan, 28-dic-2026; `ds/movimiento.md`, reglas 9 a 14): lo chico que contesta un toque o un cambio (aplastar y estirar, el texto que se transforma, el cambio de ícono, el odómetro, la tarjeta que se traga su botón en arco, del anillo a la casilla) sale de su pieza única de `SAMov` (`ds/movimiento.js`), con los números de `ds/tokens/motion.css`, solo `transform` y `opacity` y sin bucle propio. No son de la roca: no usan `rocaRitmo` ni tocan su brillo ni su halo (`.github/microanimaciones.js`).
 - **Lo visual se decide mirando:** antes de construir un movimiento nuevo, 2 o 3 prototipos en la plataforma de prototipos, con cámara lenta.
 - (Las reglas que Juan agrega por medio de Alma llegan en el pedido: pásalas aquí en el mismo PR.)
 

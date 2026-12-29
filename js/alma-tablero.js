@@ -968,7 +968,9 @@
     pon(q(".th-sr"), "Valencia, " + H.texto(ahora, ZV)); pon(q(".th-am"), v.ampm);
     var dia = String(H.fecha(ahora, ZV, { weekday: "long" }) || ""), fe = String(H.fecha(ahora, ZV, { day: "numeric", month: "short" }) || "").replace(".", "");
     pon(q(".th-dia"), dia.charAt(0).toUpperCase() + dia.slice(1)); pon(q(".th-fe"), fe);
-    pon(q(".th-gt"), H.texto(ahora, ZG));
+    /* la hora de Guatemala rueda como un odómetro al cambiar el minuto (ds/movimiento.md, regla 12; Juan, 28-dic-2026):
+       solo los dígitos que cambiaron y solo con la tarjeta a la vista; las paletas de Valencia siguen siendo paletas */
+    if (anima && w.SAMov && SAMov.odometro) SAMov.odometro(q(".th-gt"), H.texto(ahora, ZG)); else pon(q(".th-gt"), H.texto(ahora, ZG));
     q('[data-th="valencia"]').setAttribute("aria-label", "Hora de Valencia: " + H.texto(ahora, ZV) + ". Toca para ver las horas del mundo");
     q('[data-th="fecha"]').setAttribute("aria-label", fecha(ZV) + ". Toca para ver el día");
     q('[data-th="guate"]').setAttribute("aria-label", "Hora de Guatemala: " + H.texto(ahora, ZG) + ". Toca para ver las horas del mundo");
@@ -990,7 +992,7 @@
   function cieloDe(c) { return CIELO[c.icono === "sol" && c.dia === 0 ? "luna" : c.icono] || CIELO.nube; }
   function thAbrir(k) {
     var ar = TH.el; if (!ar) return;
-    var antes = thAbiertaYa(); TH.abierto = k || ""; thSonar(antes);
+    var antes = thAbiertaYa(); if (TH.abierto) TH.de = TH.abierto; TH.abierto = k || ""; thSonar(antes);
     [].forEach.call(ar.querySelectorAll("[data-th]"), function (b) { var a = b.getAttribute("data-th"); b.setAttribute("aria-expanded", String(!!k && a === k)); });
     ar.classList.toggle("th-abierta", !!k);
     thDetalle();
@@ -1006,7 +1008,26 @@
   function thDetalle() {
     var ar = TH.el; if (!ar) return;
     var det = ar.querySelector(".th-det"), k = TH.abierto, H = hora(), ms = Date.now(), html = "";
-    if (!k) { det.hidden = true; det.classList.remove("th-on"); det._h = ""; return; }
+    /* al cerrar, al detalle se lo traga la pieza que lo abrió (ds/movimiento.md, regla 13; Juan, 28-dic-2026): vuelve a ella
+       en arco y ahí se esconde. Con «reducir movimiento» (o sin la pieza), se esconde en el acto, como antes. */
+    var esconde = function () { TH.traga = null; det.hidden = true; det.classList.remove("th-on"); det._h = ""; };
+    if (!k) {
+      if (det.hidden || TH.traga) return;
+      var pz0 = TH.de && ar.querySelector('[data-th="' + TH.de + '"]'), M = w.SAMov;
+      if (!pz0 || !M || !M.traga) { esconde(); return; }
+      /* la barra compacta se achica en este mismo toque (thCrecer(false) viene después): se guarda dónde se veía el
+         detalle y el viaje arranca cuando la barra ya tiene su forma (una microtarea: antes de que se pinte), hacia donde
+         quedó su pieza. Si la pieza ya no está (Guatemala y el clima se guardan con la barra chica), se lo traga la tarjeta. */
+      var r0 = det.getBoundingClientRect(), vivo = true;
+      TH.traga = { fin: function () { vivo = false; esconde(); } };
+      Promise.resolve().then(function () {
+        if (!vivo) return;
+        var tg = M.traga(det, pz0.getClientRects().length ? pz0 : ar.querySelector(".th"), esconde, { desde: r0 });
+        if (!det.hidden) TH.traga = tg;
+      });
+      return;
+    }
+    if (TH.traga) TH.traga.fin();   /* se volvió a abrir a medio camino: termina ya (esconde) y se pinta el nuevo */
     /* el detalle es otra píldora delgada, debajo (nunca llega a la roca): piezas de dos renglones, como las de la tarjeta */
     var pz = function (t, b, sel) { return '<div class="th-dp' + (sel ? " th-sel" : "") + '"><span class="th-s">' + esc(t) + "</span><b>" + b + "</b></div>"; };
     var raya = '<i class="th-raya" aria-hidden="true"></i>';

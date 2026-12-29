@@ -15,7 +15,7 @@
      estado, su hora y si ya la revisaste (el título, el proyecto y la línea son texto libre: rayas); de un mapa, sus números
      y, solo si es el publicado en el repo (alma/mapas.json, público), su título, su esfera y su resumen.
    API: SACopia.titulo(fuente, t) · SACopia.pend(r) · SACopia.noti(r) · SACopia.areas(r) · SACopia.vida(v) ·
-        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) · SACopia.progreso(r) · SACopia.proyectos(r) ·
+        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) · SACopia.progreso(r) · SACopia.proyectos(r) · SACopia.entUlt(r) ·
         SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
 (function (w) {
   "use strict";
@@ -202,6 +202,9 @@
     if (!/^sa_foto:/.test(String(k || ""))) return null;
     try { var f = JSON.parse(w.localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < DIA && f.datos ? f : null; } catch (e) { return null; }
   }
-  var LISTA = { proyectos: proyectos, progreso: progreso, pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
-  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, progreso: progreso, proyectos: proyectos, guardar: guardar, leer: leer };
+  /* Entretenimiento › «Seguir viendo» (js/alma-estantes.js): solo la clave del último título que abriste de los estantes (un
+     nombre fijo del código, como «bluey»); nada que escriba nadie. */
+  function entUlt(r) { var k = clave(r && r.k); return k ? { k: k, copia: true } : null; }
+  var LISTA = { entUlt: entUlt, proyectos: proyectos, progreso: progreso, pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
+  w.SACopia = { entUlt: entUlt, titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, progreso: progreso, proyectos: proyectos, guardar: guardar, leer: leer };
 })(window);

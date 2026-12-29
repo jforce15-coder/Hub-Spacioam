@@ -52,3 +52,10 @@ el nombre (el id exacto solo lo da la API no oficial de JustWatch). RightNow Med
 ## 26-dic-2026 · TV en vivo y Tus servicios
 IPTV deja de estar pendiente. **TV en vivo** trae Pluto TV y RTVE Play. **Tus servicios**: como administrador, agrego uno con su
 nombre y su enlace, leo el aviso y solo yo lo veo, en todos mis aparatos; lo quito cuando quiera. Alma no trae ninguno puesto.
+
+## 29-dic-2026 · Estantes (Juan eligió «A · Estantes» en la prueba «Entretenimiento con Alma»)
+11. Como administrador, le digo a Alma qué quiero ver (la roca o el micrófono del buscador) y, si es un título de mis estantes, se abre de una vez.
+12. Como administrador, veo «Seguir viendo» con lo último que abrí, y tres estantes: Para los niños, Tus clásicos y Para escuchar y descubrir.
+13. Como administrador, toco una portada y se abre en el servicio donde está en España; si no está en ninguno, Alma me lo dice.
+Hecho: `js/alma-estantes.js` (se carga al abrir la pantalla) y el buscador con Alma en `js/alma-tablero.js`; «Abrir» suma YouTube.
+Queda para después (niebla, no lo pidió esta prueba): ver los capítulos y los «momentos» dentro de Alma, los Libros vivos y Loop Labs del prototipo.

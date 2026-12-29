@@ -1140,6 +1140,9 @@ jobs:
       - name: Modelos 3D - el formato se valida, la lista de piezas se junta y la vista no carga librerías ni dibuja en bucle (dobles)
         # Juan, 24-dic-2026: «Hub › Proyectos: modelos 3D», de las fotos de referencia a la lista de piezas y la vista 3D.
         run: node .github/modelo3d.js
+      - name: Escaneo de prueba - la silueta, el encuadre, la vuelta, el giro y el .zip funcionan, y las fotos del cuerpo no salen del teléfono (figuras dibujadas)
+        # Juan, 29-dic-2026: «Quiero que armemos un escaneo, por lo menos en un prototipo, rápido […] Quiero hacer un scan yo».
+        run: node .github/escaneo-prueba.js
       - name: Centro de mando › Reportes - proyecto › tema, los de Ajustes adentro, para siempre, recurrentes que arma Alma y solo el principal (dobles)
         # Juan, 7-dic-2026: «una nueva pestaña que se llame reportes […] clasificados por proyecto y su tema».
         run: node .github/reportes.js .

@@ -356,6 +356,7 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
        texto que puede traer a un huésped; ya va por correo, vence y se borra al salir, pero le falta su lista cerrada. */
     const BLANCA = {
       'js/paginas-guia.js': { 'CLAVE': [1, 'propio: dónde se quedó la persona en una Página que te guía y lo que tocó (opciones fijas de js/paginas-caminos.js y cuántos vienen); no sale del aparato, y «Empezar de nuevo» lo borra (Decisión 239)'] },
+      'js/sa-escaneo-prueba-pagina.js': { "'sa_escaneo_prueba'": [1, 'propio: el Escaneo de prueba (Juan, 29-dic-2026). Las fotos del cuerpo que la persona se toma, sus siluetas y el fondo vacío, en la IndexedDB de este teléfono: guardarlas ahí es el fin de la página. No vienen del Hub ni salen a ningún lado (la página no lleva sesión y su política cierra las salidas; .github/escaneo-prueba.js); no vencen y solo las borra ella en «Mis escaneos»'] },
       'js/alma-habitacion.js': { 'LLAVE': [1, 'preferencia: cómo se ve el fondo del inicio (la versión, el color y qué tan cerca está Alma); tres números, nunca datos de nadie (Decisión 238)'] },
       'js/alma-inicio3d.js': { 'LLAVE': [1, 'preferencia: si el inicio en 3D está prendido en este aparato (un 1 o nada); nunca datos de nadie (Decisión 242)'] },
       'js/alma-expandida.js': { 'k': [1, 'preferencia: el brillo de Alma expandida (suave o viva) y si se abre sola en Modo calle (sa_exp_*); nunca datos de nadie (Decisión 227)'] },

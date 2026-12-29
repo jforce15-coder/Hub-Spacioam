@@ -1,4 +1,4 @@
-/* Cambios en vivo (alma/progreso.html?cambios=1, js/cambios-vivo.js; Decisión 143). Sin red, con un GitHub y un Hub de mentira, corre
+/* Cambios en vivo (alma/progreso.html?cambios=1, js/cambios-vivo.js). Decisión 143 (docs/decisiones/143-progreso-por-secciones.md). Sin red, con un GitHub y un Hub de mentira, corre
    las funciones de verdad:
    1. unido = Listo, abierto = En proceso, cerrado sin unir = Cerrado; lo que no es un cambio nuestro en GitHub no entra;
    2. los 10 días con hoy salen en la hora del aparato (también al cambiar de horario);

@@ -8613,7 +8613,8 @@
     return { arriba: !no && AL.esc && !AL.on, abajo: !no && (AL.on || AL.esc) };
   }
   function lanzaMueve(dx, dy, e) {
-    if (!sLan) return false; var si = lanzaSi(); rocaLanzaMueve(ROCA.expandida, sLan, dx, dy, performance.now() / 1000, si);
+    if (!sLan || TP.hueco) return false;   // en el hueco de una hoja no se lanza: arrastrarla la levanta y se lleva (huecoLevantar)
+    var si = lanzaSi(); rocaLanzaMueve(ROCA.expandida, sLan, dx, dy, performance.now() / 1000, si);
     if (sLan.eje !== "v") return false;
     clearTimeout(sLp); sMov = Math.max(sMov, Math.hypot(dx, dy)); aDY.x = aDY.t = sLan.y; aDX.x = aDX.t = (dx < 0 ? -1 : 1) * rubber(Math.abs(dx), 22);
     if (sLan.golpe && navigator.vibrate) try { navigator.vibrate(10); } catch (x) {}

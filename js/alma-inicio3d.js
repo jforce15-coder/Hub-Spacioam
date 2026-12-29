@@ -16,7 +16,7 @@
      (AlmaHabitacion.estado). El único sol es el astro que gira alrededor de Alma: la luz llega desde su lado.
    · Suena solo si se prende «Sonido del gel» y la puerta de los Sonidos de Alma lo deja (SANav.sonidoMotor).
    · Un solo bucle, al paso del de la roca; se duerme con la pantalla oculta, la capa apartada y, en ahorro o con «reducir movimiento», en
-     cuanto todo quedó quieto. Si el aparato va lento, baja la resolución sola. Sin WebGL 2, en Kindle o con ?vidrio=basico queda el
+     cuanto todo quedó quieto. Alma, las letras y los íconos van siempre con 2 puntos por punto o más; si el aparato no alcanza, vuelve solo el inicio de siempre. Sin WebGL 2, en Kindle o con ?vidrio=basico queda el
      inicio de siempre; si el aparato pierde el lienzo, también. */
 (function (w, d) {
   "use strict";
@@ -79,13 +79,13 @@
   /* TONO: el color del gel (el último número, cuánto). TINTA: la del ícono; sin ella, oscura o clara según la hora (tinta, en el dibujante). */
   var TONO = { llamar: [.36, .92, .52, .62], mando: [.86, .22, .12, .9] }, TINTA = { llamar: { oscura: [0, .05, .02] }, mando: { oscura: [1.4, 1.37, 1.33], clara: [1.4, 1.37, 1.33] } };
   /* El cielo de cada fase, de arriba abajo (Juan eligió A · Amanecer como luz del mundo, 28-dic-2026: la mañana es cálida). */
-  var CIELO = {}; [["noche", "0E1430 111834 151D3B 1E2744 2F3550"], ["anochecer", "5C6A87 828BA8 AEAEC4 D0C8D0 D9CAB1"], ["atardecer", "2C3D9E 5659B5 AE7EBD EC9CB0 F8AD89"], ["amanecer", "8FA3C8 B2AEC6 E2B6A6 F1C29C E6A585"], ["dia", "819ABE 97A7C1 B6B2B8 C4A392 958484"]].forEach(function (x) {
+  var CIELO = {}; [["noche", "2B3768 323E72 3B477C 4A5487 616690"], ["anochecer", "5C6A87 828BA8 AEAEC4 D0C8D0 D9CAB1"], ["atardecer", "2C3D9E 5659B5 AE7EBD EC9CB0 F8AD89"], ["amanecer", "8FA3C8 B2AEC6 E2B6A6 F1C29C E6A585"], ["dia", "819ABE 97A7C1 B6B2B8 C4A392 958484"]].forEach(function (x) {
     CIELO[x[0]] = new Float32Array([].concat.apply([], x[1].split(" ").map(function (c) { return [0, 2, 4].map(function (i) { return parseInt(c.slice(i, i + 2), 16) / 255; }); })));
   });
   var L_MENU = 1.9, L_HABLA = 2.55;   // a qué distancia del ojo flota cada grupo
 
   var V = { capa: null, toque: null, cv: null, D: null, son: null, roca: null, P: [], B: [], bots: {}, raf: 0, vivo: false, aparte: true, reloj: 0, cargando: null, dedo: null, vista: { g: 0, a: 0 }, dest: { g: 0, a: 0 },
-    sol: .78, solVa: .78, lado: -.78, cie: null, esc: 1, ec: .66, tope: 1, bien: 0, sucia: true, an: 0, ms: 16, lento: 0, t: 0, real: 0, oyo: 0, quieto: false, huella: "", sueltos: [] };
+    sol: .78, solVa: .78, lado: -.78, cie: null, esc: 2, tope: 2, piso: 2, ritmo: [], prueba: null, probado: 0, mira: 0, rinde: 60, sucia: true, an: 0, ms: 16, lento: 0, t: 0, real: 0, oyo: 0, quieto: false, huella: "", sueltos: [] };
 
   function estilo() {
     if ($("i3d-css")) return; var s = d.createElement("style"); s.id = "i3d-css";
@@ -256,7 +256,7 @@
     /* qué tan cerca flota: al fondo del cuarto como en su casa, y más cerca si bajó tanto que ahí ya sería piso (o tan arriba que ya sería techo) */
     var v = 2 * t.f / H - 1, rr = 2 * r / H, l = Math.min(D.ZC, D.YC / .47 / Math.max(.05, v + rr), 1.83 / .47 / Math.max(.05, rr - v)), luz = x.brillo && x.brillo() || { fuerza: 0, color: [255, 255, 255] };
     var co = luz.color.map(function (n) { return Math.pow(n / 255, 2.2); }), mx = Math.max(co[0], co[1], co[2]) || 1;
-    return { giro: Math.atan2(c - b, a + e), r2: r, tam: tam, x: t.e, y: t.f, D: tam * Math.max(1, Math.hypot(a, b), Math.hypot(c, e)), I: [e / det / R, b / det / R, c / det / R, a / det / R], p: D.enPantalla(V.vista, t.e, t.f, l), r: r * D.porPunto(l), luz: Math.min(1.1, luz.fuerza * (.16 + noche) + .30 * noche), tinte: co.map(function (n) { return n / mx; }), alfa: +q.opacity, l: l };
+    return { giro: Math.atan2(c - b, a + e), r2: r, tam: tam, x: t.e, y: t.f, D: tam * Math.max(1, Math.hypot(a, b), Math.hypot(c, e)), I: [e / det / R, b / det / R, c / det / R, a / det / R], p: D.enPantalla(V.vista, t.e, t.f, l), r: r * D.porPunto(l), luz: Math.min(.85, luz.fuerza * (.16 + .7 * noche) + .15 * noche), tinte: co.map(function (n) { return n / mx; }), alfa: +q.opacity, l: l };
   }
   /* Su cara, tallada: el mismo dibujo de siempre (.san-st-spark: el logo, las letras que caminan, los ojos, las expresiones, los accesorios),
      copiado trazo por trazo a un lienzo cada vez que cambia. Si algo no se sabe copiar, la cara de siempre se queda a la vista, encima. */
@@ -303,7 +303,7 @@
   /* de qué lado de Alma va el astro (su ángulo, 0 arriba): de ahí llega la luz */
   var elLado = function () { var a = V.roca && V.roca.querySelector(".san-astro"), g = a ? parseFloat(a.style.getPropertyValue("--astro-a")) : NaN; return isFinite(g) ? lim(-.85, .85, 1.1 * Math.sin(g * G)) : -.78; };
   function luz() {
-    var k = V.sol, L = [V.lado, .16 + .95 * k, .62], l = Math.hypot(L[0], L[1], L[2]);
+    var k = V.sol, L = [V.lado * 1.14, .36 + .40 * k, .62], l = Math.hypot(L[0], L[1], L[2]);
     return { cielo: V.cie, dia: .10 + .90 * suave(.10, .55, k), L: L.map(function (v) { return v / l; }), };
   }
   function cieloVa(f) {   // el cielo de la fase de Alma, con su paso de una a otra; devuelve cuánto le falta
@@ -349,15 +349,22 @@
   function despeja() { var a = V.alma; V.B.forEach(function (c) { var b = V.bots[c.id], x = c.p.sx + c.x, y = c.p.sy + c.y, no = false; if (b.firstChild && a) { var m = CON_NOMBRE[c.id] ? b.firstChild.offsetWidth / 2 : c.an, z = CON_NOMBRE[c.id] ? y + c.al + 14 : y; no = Math.hypot(Math.max(0, Math.abs(a.x - x) - m), Math.max(0, Math.abs(a.y - z) - 12)) < a.D / 2 + 6; } if (c.tapa !== no) { c.tapa = no; b.classList.toggle("bajo", no); } }); }
   function pinta() { V.alma = laRoca(noche()); despeja(); if (V.alma && (V.sucia || V.alma.tam !== V.tam)) { V.sucia = false; V.tam = V.alma.tam; laCara(V.roca); }
     if (V.alma && !V.aparte && w.performance.now() > V.entero) { V.entero = Infinity; h.classList.add("i3d-alma"); h.classList.toggle("i3d-cara", !!V.tallada); }   // el cuerpo plano se va cuando el cuarto ya se ve entero
-    V.D.dibuja(Object.assign({ geles: V.P.filter(function (p) { return p.hoja && p.p; }), alma: V.alma }, V.vista, luz()), V.esc, V.ec); }
+    V.D.dibuja(Object.assign({ geles: V.P.filter(function (p) { return p.hoja && p.p; }), alma: V.alma }, V.vista, luz()), V.esc); }
+  /* NITIDEZ (Juan, 29-dic-2026: «está borroso»). Alma, sus letras y los íconos nunca bajan de 2 puntos por punto de pantalla (o los que tenga la pantalla, si
+     tiene menos). Un aparato puede ir a 30 cuadros por decisión suya (bajo consumo, calor): ahí bajar puntos no ayuda y solo emborrona. Por eso se
+     PRUEBA: baja al piso, mira si de verdad va más rápido y, si no, los devuelve y no vuelve a probar en un minuto. Si ya en el piso cada cuadro
+     tarda más de V.rinde ms durante 6 segundos, el cuarto se quita solo y queda el inicio de siempre: nunca un cuarto borroso ni a tirones. */
+  var media = function (L) { L = L.slice().sort(function (a, b) { return a - b; }); return L[L.length >> 1]; };
+  function puntos(va, hms) {
+    if (va > 400) { V.ritmo = []; V.lento = 0; return; }   // volvió de otra pantalla: eso no es lentitud
+    V.ritmo.push(va); if (V.ritmo.length > 45) V.ritmo.shift(); if (V.ritmo.length < 45 || hms < V.mira) return; V.mira = hms + 250; V.ms = media(V.ritmo);
+    if (V.prueba) { if (V.ms > V.prueba.ms * .88) { V.esc = V.prueba.esc; V.probado = hms; } else V.tope = V.esc; V.prueba = null; V.ritmo = []; return; }
+    if (V.ms > 21 && V.esc > V.piso && (!V.probado || hms - V.probado > 6e4)) { V.prueba = { ms: V.ms, esc: V.esc }; V.esc = V.piso; V.ritmo = []; return; }
+    if (V.ms > V.rinde && V.esc <= Math.max(V.piso, V.tope)) { if (!V.lento) V.lento = hms; if (hms - V.lento > 6000) { V.rendido = true; w.setTimeout(apaga, 0); } } else V.lento = 0;
+  }
   function cuadro(hms) {
     var va = hms - (V.an || hms - 16), dt = lim(.001, .05, va / 1000); if (V.an && va < 4) return;
-    /* si el aparato no alcanza, baja los puntos antes que la fluidez: primero los del cuarto (casi no se nota), después todos; si sobra, los recupera */
-    if (V.an) {
-      V.ms += (Math.min(100, va) - V.ms) * .06; V.lento = V.ms > 20 ? V.lento + dt : 0; V.bien = V.ms < 17.8 ? V.bien + dt : 0;
-      if (V.lento > .7) { var z = lim(.7, .9, Math.sqrt(17 / V.ms)); if (V.ec > .34) V.ec = Math.max(.33, V.ec * z); else { V.tope = Math.max(1, V.esc * .97); V.esc = Math.max(Math.min(1, V.esc), V.esc * z); } V.lento = 0; }
-      else if (V.bien > 5) { if (V.esc < V.tope - .02) V.esc = Math.min(V.tope, V.esc * 1.06); else if (V.ec < .66) V.ec = Math.min(.66, V.ec * 1.1); V.bien = 0; }
-    }
+    if (V.an) puntos(va, hms);
     V.real = V.an ? lim(.001, .3, va / 1000) : dt; V.an = hms; V.duerme = paso(dt); pinta();
   }
   /* El único bucle. Mientras la roca se mueve, ella marca el cuadro (sigueA) y este solo espera; se duerme con la capa apartada, la pantalla
@@ -395,7 +402,7 @@
     [c, t].forEach(function (x) { x.setAttribute("data-sa-de-alma", ""); x.setAttribute("data-sa-luz", "no"); }); t.style.padding = "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
     c.appendChild(cv); d.body.appendChild(c); d.body.appendChild(t);
     try { D = w.AlmaMotorCubo(cv); } catch (e) { console.error(e); } if (!D) { c.remove(); t.remove(); return null; }
-    V.capa = c; V.toque = t; V.cv = cv; V.D = D; V.quieto = ahorra() || w.matchMedia("(prefers-reduced-motion:reduce)").matches; V.esc = ahorra() ? .8 : Math.min(w.devicePixelRatio || 1, 3); V.tope = V.esc;
+    V.capa = c; V.toque = t; V.cv = cv; V.D = D; V.quieto = ahorra() || w.matchMedia("(prefers-reduced-motion:reduce)").matches; V.piso = Math.min(w.devicePixelRatio || 1, 2); V.esc = ahorra() ? V.piso : Math.min(w.devicePixelRatio || 1, 3); V.tope = V.esc; V.ritmo = []; V.prueba = null; V.lento = V.probado = 0;
     V.sol = V.solVa = elSol(); V.cie = null; cieloVa(1); V.vista = { g: 0, a: 0 }; V.dest = { g: 0, a: 0 }; V.P = []; V.bots = {}; V.roca = null; V.son = w.AlmaMotorSonido ? w.AlmaMotorSonido() : null; if (V.son) V.son.prender(guardado(SON)); dedos(t);
     cv.addEventListener("webglcontextlost", function () { apaga(); c.remove(); t.remove(); V.D = V.capa = V.toque = V.cv = null; });   // sin lienzo: el inicio de siempre
     new ResizeObserver(function () { if (V.vivo && V.D === D) acomoda(); }).observe(cv);

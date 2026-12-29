@@ -117,8 +117,10 @@
     var junto = h.classList.contains("arriba-lugar"), an = Math.min(acostado || k > 1 ? 320 * k : 1e4, (de - iz) / 2 - (acostado ? 2 * M + 10 : 0)), ex = an - r, h0 = -ex + r + 12 * k, h1 = ex - 73 * k - 4, hm = Math.min((junto ? 78 : 122) * k, h1 - h0) / 2;
     pon("arriba", (iz + de) / 2, yT, 26, { ex: ex, f: .6, cosas: [{ id: "carpeta", x: -ex + 4 * k, y: 0, m: b }, { id: "hora", x: h0 + hm, y: 0, m: hm }, { id: "notas", x: ex - 50 * k, y: 0, m: b }, { id: "ajustes", x: ex - 4 * k, y: 0, m: b }] });
     var chico = Math.min(W, H) < 350 ? .86 : 1;
+    var bu = d.querySelector(".esc-busca"), caja = bu && bu.offsetHeight ? bu.getBoundingClientRect() : null;   // el buscador de la computadora, si está
+    var estorba = function (z) { return Math.hypot(z.x - casa.x, z.y - casa.y) < casa.s / 2 + z.r * k + 12 || !!caja && Math.hypot(Math.max(0, caja.left - z.x, z.x - caja.right), Math.max(0, caja.top - z.y, z.y - caja.bottom)) < z.r * k + 8; };
     var habla = function (x, y, R1, g) { var sitios = function () { return [["llamar", g[0], R1, 40], ["chat", g[1], R1, 32], ["silencio", g[2], R1, 28], ["conf", g[3], R1 * .52, 24]].map(function (z) { return { id: z[0], x: x + z[2] * Math.sin(z[1] * G), y: y - z[2] * Math.cos(z[1] * G), r: Math.max(24, z[3] * chico) }; }); }, q = sitios();
-      while (R1 > 120 && q.some(function (z) { return Math.hypot(z.x - casa.x, z.y - casa.y) < casa.s / 2 + z.r * k + 12; })) { R1 -= 4; q = sitios(); }   // el abanico se cierra hasta que ninguno pisa a Alma
+      while (R1 > 120 && q.some(estorba)) { R1 -= 4; q = sitios(); }   // el abanico se cierra hasta que ninguno pisa a Alma ni al buscador
       q.forEach(function (z) { if (hay(z.id)) pon(z.id, z.x, z.y, z.r, { l: L_HABLA }); }); };
     if (!acostado) {
       var yB = H - m - M - sb, xm = de - M, cb = xm - M - 9, e = (cb - iz) / 2 - M, ta = 62 * k, x0 = -e - M + 2 * ta + 10 * k, x1 = e + M - 8 * k, n = lim(0, Math.min(APPS_MAX, apps.length), Math.floor((x1 - x0) / (45 * k)));
@@ -375,7 +377,7 @@
   /* lo que cambia solo: el sol, la hora, los números, qué apps salen en el menú, el lugar de la hora y dónde está la barra de arriba */
   function revisa() {
     if (!V.D) return; var s = elSol(), ini = $("ini-arriba"), casa = SN().casaRoca && SN().casaRoca(); if (Math.abs(s - V.solVa) > 1e-3) { V.solVa = s; pide(); }
-    var x = [appsDelMenu().slice(0, APPS_MAX).map(function (b) { return b.getAttribute("aria-label"); }).join(), h.classList.contains("arriba-lugar"), ini && ini.offsetTop, casa && casa.s | 0, casa && casa.y | 0, $("b-conf") && $("b-conf").hidden].join("|"); if (x !== V.huella) { V.huella = x; acomoda(); return; }
+    var x = [appsDelMenu().slice(0, APPS_MAX).map(function (b) { return b.getAttribute("aria-label"); }).join(), h.classList.contains("arriba-lugar"), ini && ini.offsetTop, casa && casa.s | 0, casa && casa.y | 0, $("b-conf") && $("b-conf").hidden, (d.querySelector(".esc-busca") || 0).offsetHeight].join("|"); if (x !== V.huella) { V.huella = x; acomoda(); return; }
     if (laTarjeta().join("|") !== V.tarjeta) talla(); V.B.forEach(nombra); if (V.quieto) pide();
   }
   /* cada 0,7 s (y en cuanto cambia la página): si algo se abrió encima, la capa se aparta; si todo se cerró, vuelve */

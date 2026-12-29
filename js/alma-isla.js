@@ -487,7 +487,7 @@
       ojos = { th: null, vistas: [] };
       try { ojos.ro = new ResizeObserver(acomodar); } catch (e) {}
       try { ojos.mo = new MutationObserver(function () { ojos.vistas = []; acomodar(); }); } catch (e) {}
-      /* el saludo (#hola.on), un aviso en la barra (html.sad-en-hora) o la barra abierta (html.arriba-crece) */
+      /* el saludo (#hola.on), un aviso en la barra (html.sad-en-hora), el chat con Alma (html.cvt-on) o la barra abierta (html.arriba-crece) */
       try {
         var cual = "", cambio = new MutationObserver(function () { var c = [enBarra(), d.documentElement.classList.contains("arriba-crece")].join(); if (c === cual) return; cual = c; verQue(); acomodar(); });
         cambio.observe(d.documentElement, { attributes: true, attributeFilter: ["class", "data-arriba"] });
@@ -500,7 +500,8 @@
     piezas(th).forEach(function (p) { if (ojos.vistas.indexOf(p) < 0) { ojos.vistas.push(p); if (ojos.ro) ojos.ro.observe(p); } });
   }
   function piezas(th) { return Array.prototype.slice.call(th.querySelectorAll(".th-p")); }
-  function enBarra() { var o = d.getElementById("hola"); return d.documentElement.classList.contains("sad-en-hora") || !!(o && o.classList.contains("on")); }
+  /* cvt-on: el chat con Alma (de voz o escrito) llena la pantalla y su barra («Te escucho», agrandar, colgar) está en ese mismo lugar: Los 4 le ceden */
+  function enBarra() { var o = d.getElementById("hola"), c = d.documentElement.classList; return c.contains("sad-en-hora") || c.contains("cvt-on") || !!(o && o.classList.contains("on")); }
   function acomodar() {
     var th = d.getElementById("tb-hora"), h = d.documentElement; if (!S.casa || !th || !th.querySelectorAll) return;
     var ap = S.virt ? null : S.ap, sc = w.screen || {}, clase = h.classList;

@@ -209,6 +209,7 @@
     ["xbox", "Xbox", "Juegos en la nube · con Better xCloud", '<path d="M6.5 9.5h11a3.5 3.5 0 0 1 3.4 4.3l-.8 3.3a2 2 0 0 1-3.5.8L15 16H9l-1.6 1.9a2 2 0 0 1-3.5-.8l-.8-3.3a3.5 3.5 0 0 1 3.4-4.3z"/><path d="M8 12v2M7 13h2M16 12.5h.01M17.5 14h.01"/>', "https://www.xbox.com/es-ES/play"],
     ["netflix", "Netflix", "Abre su app", '<rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M10 9v5l4-2.5z"/>', "https://www.netflix.com/browse"],
     ["disneyplus", "Disney+", "Abre su app", '<rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M10 9v5l4-2.5z"/>', "https://www.disneyplus.com/home"],
+    ["youtube", "YouTube", "Abre su página", '<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z"/>', "https://www.youtube.com/", "web"],
     ["moments", "Moments", "De tu gente cercana y tus grupos", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4"/>', ""]
   ];
   var ENT_BUSCA = { netflix: ["Netflix", "https://www.netflix.com/search?q="], disneyplus: ["Disney+", "https://www.disneyplus.com/search?q="] };
@@ -263,13 +264,47 @@
     return '<button type="button" class="tbo-ent-t" data-ent="' + k + '" aria-label="' + esc(x[1]) + '">' + svg(x[3]) +
       (k === "xbox" ? "<em>Listo para jugar</em>" : "") + txt + (k === "moments" ? '<span class="tbo-ent-mo" aria-hidden="true"><i></i><i></i><i></i></span>' : "") + "</button>";
   }
+  /* El buscador es Alma (Juan, 28-dic-2026: eligió «A · Estantes», con el buscador de la prueba): tocas la roca o el micrófono y le
+     dices qué quieres ver (SAPregunta.dictado, el mismo micrófono de «Pregúntame»), o lo escribes. Si nombras un título de los
+     estantes, se abre de una vez (AlmaEstantes.busca); si no, se busca en qué servicio está (entretenimiento_buscar). Lo que
+     pasa se dice en .tbo-ent-oye, un nodo fijo (aria-live). */
   function entBuscador() {
-    return '<form class="tbo-ent-bus" role="search" autocomplete="off">' + svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>') +
-      '<input type="search" name="q" maxlength="80" enterkeyhint="search" placeholder="Busca una película o serie" aria-label="Buscar una película o serie">' +
-      '<button type="submit">Buscar</button><div class="tbo-ent-res" aria-live="polite"></div></form>';
+    return '<form class="tbo-ent-bus" role="search" autocomplete="off"><button type="button" class="tbo-ent-roca" data-oir aria-label="Decirle a Alma qué quieres ver"></button>' +
+      '<input type="search" name="q" maxlength="80" enterkeyhint="search" placeholder="Dile a Alma qué ver" aria-label="Buscar con Alma una película o serie">' +
+      '<button type="button" class="tbo-ent-mic" data-oir aria-label="Dictar"></button>' +
+      '<p class="tbo-ent-oye" aria-live="polite"></p><div class="tbo-ent-res" aria-live="polite"></div></form>';
+  }
+  function entDice(t) { var o = $(".tbo-ent-oye"); if (!o) return; o.textContent = t || ""; clearTimeout(T.entDiceT); if (t) T.entDiceT = setTimeout(function () { o.textContent = ""; }, 4000); }
+  /* Los estantes (js/alma-estantes.js): se cargan solo al abrir Entretenimiento, para no pesar en el inicio. Mientras, el
+     esqueleto de .tbo-ent-est guarda su lugar. Lo último que abriste: la copia de la última vez (SACopia.entUlt, solo la clave del
+     título; dura 24 h y se borra al cerrar sesión). */
+  function entUltClave() { var c = entClave(); return c && w.SACopia ? "sa_foto:alma:2:ent_ult:" + c.split(":ent_mios:")[1] : ""; }
+  function entEstOps() {
+    return { ir: entIr, fuera: entFuera, dice: entDice,
+      ultimo: function () { var f = entUltClave() ? SACopia.leer(entUltClave()) : null; return f && f.datos && f.datos.k || ""; },
+      guardar: function (k) { if (entUltClave()) SACopia.guardar(entUltClave(), "entUlt", { k: k }); } };
+  }
+  function entEstantes() {
+    var el = $(".tbo-ent-est"); if (!el) return;
+    if (w.AlmaEstantes) { AlmaEstantes.pintar(el, entEstOps()); return; }
+    if (T.entEstCarga) return; T.entEstCarga = 1;
+    var s = d.createElement("script"); s.async = true; s.src = src.replace(/alma-tablero\.js.*$/, "alma-estantes.js?v=2026-12-29-estantes");
+    s.onload = function () { entEstantes(); };
+    s.onerror = function () { T.entEstCarga = 0; el.innerHTML = '<p class="tbo-ent-aviso">No pude cargar los estantes. Vuelve a abrir Entretenimiento.</p>'; };
+    (d.head || d.documentElement).appendChild(s);
+  }
+  /* Al entrar: Tus servicios y los estantes; al irte, el micrófono se apaga */
+  function entVa(si) { if (si) { entMiosTraer(); entEstantes(); } else if (T.entDic) T.entDic.parar(); }
+  function entOir(f) {
+    if (!w.SAPregunta || !SAPregunta.dictado) { entDice("Aquí no puedo grabar: escríbelo"); try { f.q.focus(); } catch (e) {} return; }
+    if (!T.entDic) T.entDic = SAPregunta.dictado({ etiqueta: entDice,
+      grabando: function (si) { f.classList.toggle("tbo-oye", si); $$("[data-oir]", f).forEach(function (b) { b.setAttribute("aria-pressed", si ? "true" : "false"); }); if (w.SARecord) SARecord.estado($(".tbo-ent-mic", f), si ? "graba" : "quieto"); },
+      texto: function (t) { f.q.value = t; entBuscar(f); } });
+    T.entDic.tocar();
   }
   function entAbrir(k) {
     var x = ENT.filter(function (y) { return y[0] === k; })[0]; if (!x) return;
+    if (x[5] === "web") { entFuera(x[4]); return; }   // la app no lo conoce (EntretenimientoReglas): su página, o su app por el enlace universal
     if (enApp() && d.documentElement.hasAttribute("data-entretenimiento")) { nativa({ accion: "entretenimiento", servicio: k }); return; }
     if (x[4]) { w.open(x[4], "_blank", "noopener"); return; }
     var c = $('.tbo-ent-t[data-ent="' + k + '"] small');
@@ -308,6 +343,11 @@
   function entBuscar(f) {
     var q = String(f.q.value || "").replace(/\s+/g, " ").trim(), res = $(".tbo-ent-res", f); if (!res || q.length < 2) return;
     try { f.q.blur(); } catch (e) {}
+    entDice("");   // lo que dijo antes ya no es de esta búsqueda
+    if (w.AlmaEstantes) {
+      var k = AlmaEstantes.busca(q); if (k) { f.q.value = ""; f.classList.remove("tbo-con"); res.innerHTML = ""; AlmaEstantes.abrir(k, entEstOps()); entEstantes(); return; }
+      q = AlmaEstantes.limpia(q) || q; f.q.value = q;
+    }
     res.innerHTML = '<p class="tbo-ent-aviso">Buscando «' + esc(q) + "»…</p>"; f.classList.add("tbo-con");
     hub("entretenimiento_buscar", { q: q }).then(function (r) { if (String(f.q.value || "").replace(/\s+/g, " ").trim() === q) entPintar(res, q, r); },
       function () { entPintar(res, q, null); });
@@ -653,9 +693,11 @@
     ".tbo-musFondo i.tbo-on{opacity:.26}.tbo-musFondo b{position:absolute;inset:0;background:radial-gradient(90% 70% at 18% 0,rgba(227,166,92,.16),transparent 60%),linear-gradient(180deg,rgba(11,10,9,.2),#0B0A09 72%)}",
     ".tbo[data-pantalla=musica],.tbo[data-pantalla=lectura],.tbo[data-pantalla=entretenimiento]{--tbo-tx:#F3EEE7;--tbo-sub:rgba(243,238,231,.6);--tbo-rail:rgba(24,21,19,.66);--tbo-borde:rgba(243,238,231,.1);--tbo-activo:rgba(243,238,231,.92);--tbo-activo-tx:#0B0A09}",
     ".tbo-mus{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;color:#F3EEE7;container-type:inline-size;user-select:text;-webkit-user-select:text}.tbo-mus::-webkit-scrollbar{display:none}",
+    /* ── Entretenimiento · Estantes (Juan, 28-dic-2026, eligió «A · Estantes»): el buscador con Alma arriba, los estantes de
+       js/alma-estantes.js y abajo «Abrir», el bento de los servicios. ── */
     /* ── Entretenimiento (Juan, 17-dic-2026; banco «Bento de entretenimiento», A · Xbox grande mientras Juan elige): negro mate
        como Música; Xbox en el cuadro grande, Moments abajo a lo ancho. Solo el nombre de cada servicio, sin sus logos. ── */
-    ".tbo-ent-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(150px,1fr)) minmax(76px,auto);gap:clamp(8px,1.4cqi,14px);min-height:min(66vh,680px)}",
+    ".tbo-ent-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(128px,auto);gap:clamp(8px,1.4cqi,14px)}",
     ".tbo-ent-t{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;min-width:0;padding:14px 16px;border:1px solid rgba(243,238,231,.12);border-radius:22px;background:rgba(243,238,231,.06);color:inherit;text-align:left;font:inherit;cursor:pointer;transition:background .2s ease,scale .18s ease}",
     ".tbo-ent-t:active{scale:.98}.tbo-ent-t:hover{background:rgba(243,238,231,.1)}",
     ".tbo-ent-t svg{position:absolute;top:14px;left:16px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}",
@@ -663,13 +705,31 @@
     ".tbo-ent-t[data-ent=xbox]{grid-column:span 2;grid-row:span 2;background:radial-gradient(120% 90% at 20% 0%,rgba(140,190,120,.26),rgba(243,238,231,.05) 60%)}",
     ".tbo-ent-t[data-ent=xbox] b{font:300 clamp(34px,6cqi,72px)/.9 Valky,Georgia,serif}",
     ".tbo-ent-t em{position:absolute;top:14px;right:14px;font:600 10px/1 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;font-style:normal;padding:5px 9px;border-radius:999px;background:rgba(243,238,231,.14);white-space:nowrap}",
-    ".tbo-ent-t[data-ent=netflix],.tbo-ent-t[data-ent=disneyplus]{grid-column:span 2}",
-    ".tbo-ent-bus{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 10px 10px 16px;border:1px solid rgba(243,238,231,.16);border-radius:22px;background:rgba(243,238,231,.06);color:inherit}",
-    ".tbo-ent-bus>svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;opacity:.8}",
-    ".tbo-ent-bus input{min-width:0;border:0;outline:0;background:none;color:inherit;font:500 clamp(16px,1.9cqi,19px)/1.3 Montserrat,sans-serif;padding:8px 0;-webkit-appearance:none;appearance:none}.tbo-ent-bus input::placeholder{color:inherit;opacity:.55}",
+    ".tbo-ent-t[data-ent=netflix]{grid-column:span 2;background:#3A0D10}.tbo-ent-t[data-ent=disneyplus]{background:#0B1E6B}.tbo-ent-t[data-ent=youtube]{background:#B00D13}.tbo-ent-t[data-ent=xbox]{background-color:#0E5A0E}",
+    /* El buscador con Alma (Estantes, 28-dic-2026): la roca, el campo y el micrófono en una píldora; grabando, el micrófono se enciende */
+    ".tbo-ent-bus{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:6px 7px;border:1px solid rgba(243,238,231,.14);border-radius:32px;background:#1A1816;color:inherit}",
+    ".tbo-ent-bus input{min-width:0;border:0;outline:0;background:none;color:inherit;font:500 17px/1.3 Montserrat,sans-serif;min-height:46px;padding:0;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}.tbo-ent-bus input::placeholder{color:inherit;opacity:.6}",
     ".tbo-ent-bus input::-webkit-search-cancel-button{display:none}",
-    ".tbo-ent-bus>button{border:0;border-radius:999px;padding:10px 18px;background:#F3EEE7;color:#141210;font:600 13px/1 Montserrat,sans-serif;cursor:pointer}",
-    ".tbo-ent-res{grid-column:1/-1;display:none;flex-direction:column;gap:10px;padding:4px 6px 6px 0}.tbo-ent-bus.tbo-con .tbo-ent-res{display:flex}",
+    ".tbo-ent-roca,.tbo-ent-mic{width:48px;height:48px;flex:none;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:none;color:inherit;cursor:pointer;transition:background .2s ease,color .2s ease}",
+    ".tbo-ent-oye{grid-column:1/-1;margin:0 0 2px 16px;font:500 13px/1.35 Montserrat,sans-serif;color:rgba(243,238,231,.78)}.tbo-ent-oye:empty{display:none}",
+    /* Los estantes (js/alma-estantes.js): «Seguir viendo» grande y tres filas de portadas que se recorren de lado. Quietos, sin
+       bucles: el brillo es un reflejo pintado, no se mueve (Rendimiento 2). */
+    ".ee-h:empty{display:none}.tbo-ent-est{display:grid;gap:clamp(22px,3.4cqi,38px);min-width:0}.tbo-ent-est>*{min-width:0}",
+    ".tbo-ent-h2,.ee-sec h2{margin:0 0 12px;font:400 clamp(23px,3cqi,31px)/1.1 Valky,Georgia,serif;letter-spacing:0}",
+    ".ee-fila,.tbo-ent-esq{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(138px,19cqi,200px);gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 6px;scrollbar-width:none}.ee-fila::-webkit-scrollbar{display:none}",
+    ".tbo-ent-esq{overflow:hidden}.tbo-ent-esq i{aspect-ratio:3/4;border-radius:22px;background:rgba(243,238,231,.07)}",
+    ".ee-cv,.ee-sigue{position:relative;isolation:isolate;display:block;overflow:hidden;border:0;padding:0;margin:0;border-radius:22px;background:#171514;color:#fff;text-align:left;font:inherit;cursor:pointer;transition:scale .18s ease}",
+    ".ee-cv{aspect-ratio:3/4;scroll-snap-align:start}.ee-cv:active,.ee-sigue:active{scale:.98}",
+    ".ee-cv::after,.ee-sigue::after{content:\"\";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2);background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.16) 50%,transparent 62%)}",
+    ".ee-mundo{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}",
+    ".ee-n{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:46px 14px 13px;font:400 clamp(20px,2.6cqi,26px)/1.02 Valky,Georgia,serif;background:linear-gradient(0deg,rgba(0,0,0,.72),transparent);overflow-wrap:anywhere}",
+    ".ee-sv{position:absolute;z-index:2;top:11px;left:11px;padding:6px 9px;border-radius:10px;background:rgba(0,0,0,.66);font:600 11px/1 Montserrat,sans-serif;letter-spacing:.02em}.ee-sv.ee-falta{background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}",
+    ".ee-sigue{width:100%;height:clamp(230px,34cqi,380px)}",
+    ".ee-t{position:absolute;z-index:2;left:0;right:0;bottom:0;display:grid;justify-items:start;gap:6px;padding:80px clamp(18px,3cqi,32px) clamp(18px,2.6cqi,26px);background:linear-gradient(0deg,rgba(9,12,22,.88),transparent)}",
+    ".ee-t small{font:600 10.5px/1.3 Montserrat,sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.85}.ee-t b{font:300 clamp(42px,7.4cqi,86px)/.9 Valky,Georgia,serif;letter-spacing:-.02em}.ee-t span{font-size:15px}",
+    ".ee-t em{margin-top:8px;display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:99px;background:#F5F2EE;color:#0B0A09;font:700 14px/1 Montserrat,sans-serif;font-style:normal}",
+    "@media (prefers-reduced-motion:reduce){.ee-cv,.ee-sigue,.tbo-ent-roca,.tbo-ent-mic{transition:none}}",
+    ".tbo-ent-res{grid-column:1/-1;display:none;flex-direction:column;gap:10px;padding:4px 10px 6px}.tbo-ent-bus.tbo-con .tbo-ent-res{display:flex}",
     ".tbo-ent-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 0;border-top:1px solid rgba(243,238,231,.12)}",
     ".tbo-ent-r p{margin:0;min-width:0}.tbo-ent-r p b{display:block;font:600 15px/1.25 Montserrat,sans-serif}.tbo-ent-r small,.tbo-ent-no,.tbo-ent-fte,.tbo-ent-aviso{font-size:12px;opacity:.65;margin:0}",
     ".tbo-ent-en,.tbo-ent-otros{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tbo-ent-otros span{font:600 10px/1 Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.6;margin-right:4px}",
@@ -677,7 +737,7 @@
     ".tbo-ent-ir small{font:500 11px/1.2 Montserrat,sans-serif;opacity:.65}.tbo-ent-ir.tbo-falta{border-style:dashed;cursor:default;opacity:.75}",
     ".tbo-ent-t[data-ent=moments]{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-left:56px}.tbo-ent-t[data-ent=moments] svg{top:50%;margin-top:-12px}",
     ".tbo-ent-mo{display:flex;gap:8px}.tbo-ent-mo i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#6B5A86,#C0796A)}.tbo-ent-mo i:nth-child(2){background:linear-gradient(135deg,#4F7A86,#A8B46A)}.tbo-ent-mo i:nth-child(3){background:linear-gradient(135deg,#865A6B,#6A8CC0)}",
-    "@container (max-width:620px){.tbo-ent-b{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(170px,auto) minmax(118px,auto) auto;min-height:0}.tbo-ent-t[data-ent=xbox]{grid-row:span 1}.tbo-ent-t[data-ent=netflix],.tbo-ent-t[data-ent=disneyplus]{grid-column:span 1}.tbo-ent-t[data-ent=moments]{padding-left:52px}.tbo-ent-mo i{width:28px;height:28px}.tbo-ent .tbo-mus-cab span{display:none}.tbo-ent-bus>button{padding:10px 14px}}",
+    "@container (max-width:620px){.tbo-ent-b{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(118px,auto)}.tbo-ent-t[data-ent=xbox]{grid-row:span 1;min-height:170px}.tbo-ent-t[data-ent=netflix],.tbo-ent-t[data-ent=disneyplus]{grid-column:span 1}.tbo-ent-t[data-ent=youtube]{grid-column:span 2}.tbo-ent-t[data-ent=moments]{padding-left:52px}.tbo-ent-mo i{width:28px;height:28px}.tbo-ent .tbo-mus-cab span{display:none}}",
     ".tbo-ent-l{grid-column:span 2;display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 16px;border:1px solid rgba(243,238,231,.12);border-radius:22px;background:#1A1816}.tbo-ent-l b{font:600 clamp(15px,1.9cqi,21px)/1.1 Montserrat,sans-serif}.tbo-ent-l small{font-size:12px;opacity:.7}",
     ".tbo-ent-l .tbo-ent-en{margin-top:8px}.tbo-ent-l .tbo-ent-ir,.tbo-ent-mas button{min-height:44px;justify-content:center;max-width:100%;overflow-wrap:anywhere}.tbo-ent-add{border-style:dashed}",
     ".tbo-ent-mas{grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:12px;padding:16px;border:1px solid rgba(243,238,231,.16);border-radius:22px;background:#1A1816}.tbo-ent-mas[hidden]{display:none}.tbo-ent-mas p,.tbo-ent-mas .tbo-ent-en{grid-column:1/-1;margin:0;font:500 13px/1.45 Montserrat,sans-serif}.tbo-ent-err:empty{display:none}.tbo-ent-err{color:#F2A48E}",
@@ -816,8 +876,9 @@
           "</div></div></section>" +
         '<section class="tbo-pantalla tbo-mus tbo-lec" data-p="lectura" aria-label="Lectura"><div class="tbo-mus-in tbo-lec-in" aria-live="polite"></div></section>' +
         '<section class="tbo-pantalla tbo-mus tbo-ent" data-p="entretenimiento" aria-label="Entretenimiento"><div class="tbo-mus-in">' +
-          '<header class="tbo-mus-cab"><h1>Entretenimiento</h1><span>Busca o toca uno</span></header>' +
-          '<div class="tbo-ent-b">' + entBuscador() + ENT.map(entCuadro).join("") + entListas() + "</div></div></section>" +
+          '<header class="tbo-mus-cab"><h1>Entretenimiento</h1><span>Dile a Alma o toca uno</span></header>' + entBuscador() +
+          '<div class="tbo-ent-est"><div class="tbo-ent-esq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>' +
+          '<section class="tbo-ent-abrir" aria-label="Abrir"><h2 class="tbo-ent-h2">Abrir</h2><div class="tbo-ent-b">' + ENT.map(entCuadro).join("") + entListas() + "</div></section></div></section>" +
         '<section class="tbo-pantalla" data-p="notas" aria-label="Notas"></section>' +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
       "</div>";
@@ -845,7 +906,9 @@
     $$(".tbo-ent-t").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); entAbrir(b.getAttribute("data-ent")); }); });
     $$(".tbo-ent-l,.tbo-ent-mas").forEach(function (c) { c.addEventListener("click", entToca); });
     $$(".tbo-ent-mas").forEach(function (f) { f.addEventListener("submit", entAgrega); f.addEventListener("keydown", function (e) { e.stopPropagation(); }); });
-    $$(".tbo-ent-bus").forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); entBuscar(f); }); f.addEventListener("click", function (e) { e.stopPropagation(); }); });
+    $$(".tbo-ent-bus").forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); entBuscar(f); }); f.addEventListener("click", function (e) { e.stopPropagation(); if (e.target.closest && e.target.closest("[data-oir]")) entOir(f); }); });
+    $$(".tbo-ent-roca").forEach(function (b) { if (w.SANav && SANav.roca) { try { SANav.roca(b, { tam: "bandeja" }); } catch (e) {} } });   // la roca de siempre, del tamaño de la bandeja
+    $$(".tbo-ent-mic").forEach(function (b) { if (w.SARecord) SARecord.vestir(b, "mediano"); });   // el botón Record de siempre (js/sa-record.js)
     /* tocar un bloque abre su opción del menú, si sale en el menú (abrirApp); las que no tienen pantalla, nada */
     var LLEVA = { sonando: "musica", casa: "casa", spacio: "spacio" };
     BLOQUES.forEach(function (k) {
@@ -1488,7 +1551,7 @@
     var id = HECHAS[p] ? p : "otra", antes = T.p, vieja = $(".tbo-pantalla.tbo-on"); T.p = p;
     if (id === "otra") { var nm = APPS[p]; $(".tbo-otra b").textContent = nm ? nm.nombre : p; $(".tbo-otra span").textContent = (FALTA_P[p] || (nm && nm.falta) || "") + " Llega pronto al Tablero."; }
     if (id === "casa") casaCargar();
-    if (id === "entretenimiento") entMiosTraer();
+    entVa(id === "entretenimiento");
     T.el.setAttribute("data-pantalla", id);
     if (id === "musica") { pintarMusica(); traer(); holoVa(); }
     if (id === "lectura") { pintarLectura(); lecCargar(); }

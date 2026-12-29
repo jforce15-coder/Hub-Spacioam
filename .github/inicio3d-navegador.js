@@ -80,7 +80,8 @@ const tallada = (p) => p.evaluate(async () => {
   const foto = async (p, n) => { if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); await p.screenshot({ path: path.join(FOTOS, n + '.png') }); } };
   const TAM = [['iphone', 390, 844, 1], ['iphone-chico', 375, 667, 1], ['iphone-320', 320, 568, 1], ['iphone-isla', 393, 852, 1, { top: 59, bottom: 34 }], ['acostado', 844, 390, 1], ['acostado-isla', 852, 393, 1, { left: 59, right: 59, bottom: 21 }], ['ipad', 820, 1180, 1], ['computadora', 1100, 720, 0], ['compu-angosta', 420, 860, 0], ['ancha', 1600, 900, 0]];
   const tam = async ([n, w, h, movil, zona]) => {
-    const p = await abrir(b, base, { w, h, movil, zona }), m = await medir(p); await foto(p, n);
+    const p = await abrir(b, base, { w, h, movil, zona }); await p.waitForFunction(() => !document.documentElement.hasAttribute('data-siesta')); await p.evaluate(() => AlmaInicio3D.adelanta(1));   // con la máquina cargada la siesta ya empezó: se mide con ella en su casa
+    const m = await medir(p); await foto(p, n);
     ok(!p.errores.length && m.c.length >= 10 && !m.sinNombre, `${n}: ${m.c.length} botones con su nombre, sin errores ${p.errores[0] || ''}`);
     ok(!m.chicos.length, `${n}: todos miden 44 px o más ${m.chicos}`); ok(!m.fuera.length, `${n}: ninguno se sale de la pantalla ${m.fuera}`); ok(!m.encima.length, `${n}: ninguno se encima con otro ${m.encima}`);
     ok(!m.ajenos.length, `${n}: cada uno se toca en su lugar ${m.ajenos}`); ok(!m.pisa.length, `${n}: Alma no pisa ninguno ${m.pisa}`); await p.context().close();

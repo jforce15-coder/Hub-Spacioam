@@ -273,3 +273,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 243 | [El paro forzado del Joule: la cocción nunca se cierra sola](243-paro-forzado-del-joule.md) | vigente |
 | 244 | [El motor propio: en Alma, un solo choque mueve, alumbra y suena; Unreal, solo en Body y en Health](244-motor-propio.md) (completa la 158 y la 242) | vigente |
 | 245 | [La Entrada de Cocina y la Rueda del Joule: precalentar sin abrir una receta](245-entrada-de-cocina-y-rueda-del-joule.md) | vigente |
+| 247 | [En Health te ves con tu escaneo, y solo como silueta: el cuerpo en sombra, lo demás con luz y neblina](247-silueta-de-health.md) | vigente |

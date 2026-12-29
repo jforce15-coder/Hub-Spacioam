@@ -3975,7 +3975,7 @@ function hubApi_(body) {
     marcaAcceso_('HUB_ULTIMA_LLAVE');
   }
   if (ses && typeof sombraPermisos_ === 'function') sombraPermisos_(ses, body.action);   // solo cuenta, no decide nada (sombrapermisos.js, temporal)
-  /* Puerta de administradores (puertaadmin.js): una sesión válida de otra app (técnico, socio, familia) no basta para el Hub.
+  /* Puerta de administradores (puertaadmin.js): el Hub recibe a su equipo administrador; lo de cada cuenta pasa por la lista de invitados.
      Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md) */
   const puertaNo = hubPuertaAdmin_(ses, body); if (puertaNo) return json_(puertaNo);
   /* Cupo de Google (cupo.js): el canal de esta llamada y, en crítico, Alma (chat y voz) en pausa con un aviso amable. */

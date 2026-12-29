@@ -3,8 +3,7 @@
 **Fecha:** 27-dic-2026 · **Quién decidió:** Juan (qué: «Sí, publícala», a la regla que comprueba en el servidor que quien usa el Hub es administrador) · Claude (técnica: cómo)
 
 ## Contexto
-El login de Spacio AM es uno para todas las apps: un técnico de Epi, un socio de Mi o una familia de The Gentle Stoic Parent también tienen
-una sesión firmada válida. El Hub es del equipo administrador (`index.html`, `abrirSesion`), y quién lo es se decide en el servidor, en un solo lugar.
+El login de Spacio AM es uno para todas las apps, y cada app decide a quién recibe. El Hub es del equipo administrador (`index.html`, `abrirSesion`), y quién lo es se decide en el servidor, en un solo lugar.
 
 ## Decisión
 - **Una sola puerta, en el servidor.** `hubApi_` llama a `hubPuertaAdmin_` (`apps-script/puertaadmin.js`) justo después de comprobar la sesión
@@ -41,8 +40,7 @@ una sesión firmada válida. El Hub es del equipo administrador (`index.html`, `
   Mientras exista, es una copia idéntica de esta regla (`.github/sombra-permisos.js`); se quita en su propio PR cuando la puerta ya esté en uso.
 
 ## Por qué
-La página no es la seguridad: lo que decide es el servidor. Con una sola puerta, una acción nueva queda protegida aunque su autor olvide
-revisar el rol.
+Quién entra lo decide el servidor, en un solo lugar. Con una sola puerta, toda acción nueva nace con la misma regla.
 
 ## Lo que no se toca
 - La puerta va en `hubApi_`, una sola vez, después de comprobar la sesión y antes de cualquier acción. No se mueve dentro de cada acción.

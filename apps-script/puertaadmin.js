@@ -1,6 +1,5 @@
 /* ═══ PUERTA DE ADMINISTRADORES: el Hub es del equipo administrador, y lo comprueba el servidor ══════════════════════
-   El login de Spacio AM es uno para todas las apps: un técnico de Epi, un socio de Mi o una familia de The Gentle Stoic
-   Parent también tienen una sesión firmada válida. hubApi_ pregunta aquí, una sola vez y antes de cualquier acción, si la
+   El login de Spacio AM es uno para todas las apps, y cada app decide a quién recibe. hubApi_ pregunta aquí, una sola vez y antes de cualquier acción, si la
    sesión es de un administrador. Cada acción sigue con sus propias reglas (solo el principal, lo privado…): esta puerta va antes.
    Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md)
 

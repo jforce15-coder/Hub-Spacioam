@@ -181,6 +181,11 @@ ok(/prefers-reduced-motion: reduce/.test(LIMPIA) && /prefers-reduced-motion: red
 ok((COD.match(/requestAnimationFrame\(/g) || []).length === 1 && !/setInterval\(/.test(COD) && /if \(!pedido && V && !document\.hidden\) pedido = requestAnimationFrame\(cuadro\)/.test(COD), '7 · el giro dibuja con un solo bucle, que se para si la página se esconde');
 ok(!/three(\.module)?(\.min)?\.js|mediapipe|tensorflow|opencv/i.test(COD + LIMPIA), '7 · sin librerías ni modelos de fuera: todo es código propio');
 
+/* ── 8 · El aparato por su nombre: en un iPad no dice «teléfono» ── */
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', DICE = 'Guardado en este teléfono. Apoya el teléfono.';
+ok(E.aparato(DICE, IPHONE, 5) === DICE && E.aparato(DICE, MAC, 0) === DICE && E.aparato(DICE, MAC, 5) === 'Guardado en este iPad. Apoya el iPad.' && E.aparato(DICE, 'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X)', 5) === 'Guardado en este iPad. Apoya el iPad.' && E.aparato('', MAC, 5) === '', '8 · en un iPad (que se presenta como una Mac que se toca) no dice «iPad» donde dice «teléfono», o lo cambia en un iPhone');
+ok(/function ap\(texto\) \{ return E\.aparato\(texto \|\| '', navigator\.userAgent, navigator\.maxTouchPoints\); \}/.test(COD) && ['decir', 'aviso', 'guia', 'nota'].every((f) => new RegExp('function ' + f + '\\([^)]*\\) \\{[^\\n]*\\n?[^\\n]*\\bap\\(').test(COD)) && (LIMPIA.match(/ data-aparato>/g) || []).length === (LIMPIA.match(/teléfono/g) || []).length, '8 · lo que se lee y lo que se oye pasa por «ap», y cada texto de la página que dice «teléfono» lleva data-aparato');
+
 err.forEach((e) => console.log('::error::Escaneo de prueba · ' + e));
 if (!err.length) console.log('✓ escaneo de prueba: la silueta, el encuadre, la vuelta, el giro y el .zip funcionan, y las fotos no salen del teléfono');
 process.exit(err.length ? 1 : 0);

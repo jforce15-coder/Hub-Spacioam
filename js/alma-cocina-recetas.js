@@ -54,6 +54,19 @@
         { t: 'Tuesta el pan', d: 'Sartén a fuego medio con la mantequilla, de los dos lados.', ing: [['pan', '1'], ['mantequilla', '1 cdita']], herr: 'induccion', tiempo: '2′', acc: 'voltear' },
         { t: 'Arma y sirve', d: 'Saca el huevo con una cuchara, escúrrelo y ponlo sobre el pan con su sal.', ing: [['sal', 'pizca']], acc: 'servir' }
       ], nota: NOTA_800 },
+    /* Juan, 29-dic-2026: «Quiero hacer huevos poché… lo voy a hacer con el Joule», con su escalfador de silicona que flota
+       («es para meterlo en agua… ya el huevo abierto adentro»). Su fabricante pide agua de 90 a 95 °C, sin hervir, y unos
+       3 minutos: justo lo que sostiene el Joule. Sin escalfador, el huevo va con su cáscara (la nota). */
+    { id: 'huevo-poche-joule', nombre: 'Huevos poché al Joule', comida: ['desayuno', 'cena'], minutos: 20, porciones: 2, ninos: true,
+      herramientas: ['sous-vide', 'silicona'], tecnica: 'poche', salud: 4, foto: 'd-poche', joule: { temp: 93, min: 3 },
+      ingredientes: [{ k: 'huevo', c: '2' }, { k: 'aceite', c: 'unas gotas' }, { k: 'sal', c: '1 pizca' }],
+      pasos: [
+        { t: 'El agua a 93 °C', d: 'En un recipiente que aguante el calor: metal, vidrio o cerámica. Empieza con agua caliente para que llegue antes. No tiene que hervir.', herr: 'sous-vide', pot: '93 °C', acc: 'calentar' },
+        { t: 'Unta el escalfador', d: 'Unas gotas de aceite por dentro, para que el huevo salga entero.', ing: [['aceite', 'gotas']], herr: 'silicona', acc: 'untar' },
+        { t: 'Rompe el huevo', d: 'Con el escalfador sobre un vaso. Por el colador cae un poco de líquido: no es la clara.', ing: [['huevo', '1']], herr: 'silicona', acc: 'separar' },
+        { t: 'Cierra y al agua', d: 'Ciérralo bien y mételo enseguida, cuando el Joule diga que está listo. Flota solo.', herr: 'sous-vide', pot: '93 °C', tiempo: '3′', acc: 'tapar' },
+        { t: 'Saca y sirve', d: 'Un adulto lo saca por la punta de silicona. Ábrelo y el huevo al plato, con su sal.', ing: [['sal', 'pizca']], acc: 'servir' }
+      ], nota: 'Para la yema más firme, 4 minutos. Lava el escalfador enseguida o déjalo en remojo. Sin escalfador: el huevo con su cáscara, a 75 °C por 13 minutos.' },
     { id: 'panqueques-esponjosos', nombre: 'Panqueques esponjosos', comida: ['desayuno'], minutos: 20, porciones: 3, ninos: true,
       herramientas: ['separador', 'utensilios', 'induccion'], tecnica: 'punto-nieve', salud: 2, foto: 'd-panqueques',
       ingredientes: [{ k: 'harina', c: '120 g' }, { k: 'leche', c: '200 ml' }, { k: 'huevo', c: '2' }, { k: 'azucar', c: '1 cda' }, { k: 'polvo', c: '1 cdita' }, { k: 'mantequilla', c: '1 cda' }, { k: 'sal', c: '1 pizca' }],

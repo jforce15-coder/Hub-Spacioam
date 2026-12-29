@@ -54,6 +54,18 @@
         { t: 'Tuesta el pan', d: 'Sartén a fuego medio con la mantequilla, de los dos lados.', ing: [['pan', '1'], ['mantequilla', '1 cdita']], herr: 'induccion', tiempo: '2′', acc: 'voltear' },
         { t: 'Arma y sirve', d: 'Saca el huevo con una cuchara, escúrrelo y ponlo sobre el pan con su sal.', ing: [['sal', 'pizca']], acc: 'servir' }
       ], nota: NOTA_800 },
+    /* Juan, 29-dic-2026: «Quiero hacer huevos poché… lo voy a hacer con el Joule». El huevo va con su cáscara, así que sirve
+       cualquier recipiente hondo; el separador hace de cuchara con ranuras para escurrir la clara suelta. */
+    { id: 'huevo-poche-joule', nombre: 'Huevos poché al Joule', comida: ['desayuno', 'cena'], minutos: 20, porciones: 4, ninos: true,
+      herramientas: ['sous-vide', 'separador'], tecnica: 'poche', salud: 4, foto: 'd-poche', joule: { temp: 75, min: 13 },
+      ingredientes: [{ k: 'huevo', c: '4' }, { k: 'agua', c: 'para cubrirlos' }, { k: 'sal', c: '1 pizca' }],
+      pasos: [
+        { t: 'El agua a 75 °C', d: 'Sirve cualquier recipiente hondo: el huevo va con su cáscara. Que el agua pase de 4 cm y cubra los huevos.', ing: [['agua', 'para cubrir']], herr: 'sous-vide', pot: '75 °C', acc: 'calentar' },
+        { t: 'Los huevos al agua', d: 'Cuando el Joule diga que está listo, bájalos con una cuchara, enteros y directo de la refrigeradora.', ing: [['huevo', '4']], herr: 'sous-vide', pot: '75 °C', tiempo: '13′', acc: 'esperar' },
+        { t: 'Agua fría', d: 'Un adulto los saca con una cuchara. Un minuto en agua fría, para poder agarrarlos.', tiempo: '1′', acc: 'remojar' },
+        { t: 'Rompe y escurre', d: 'Rompe cada huevo sobre el separador, con suavidad: la clara suelta se va por las ranuras y el poché se queda.', herr: 'separador', acc: 'separar' },
+        { t: 'Sirve', d: 'Al plato, con su sal. La clara queda cuajada y la yema líquida.', ing: [['sal', 'pizca']], acc: 'servir' }
+      ], nota: 'Si los huevos estaban fuera de la refrigeradora, 12 minutos. Para la yema más espesa, 15.' },
     { id: 'panqueques-esponjosos', nombre: 'Panqueques esponjosos', comida: ['desayuno'], minutos: 20, porciones: 3, ninos: true,
       herramientas: ['separador', 'utensilios', 'induccion'], tecnica: 'punto-nieve', salud: 2, foto: 'd-panqueques',
       ingredientes: [{ k: 'harina', c: '120 g' }, { k: 'leche', c: '200 ml' }, { k: 'huevo', c: '2' }, { k: 'azucar', c: '1 cda' }, { k: 'polvo', c: '1 cdita' }, { k: 'mantequilla', c: '1 cda' }, { k: 'sal', c: '1 pizca' }],

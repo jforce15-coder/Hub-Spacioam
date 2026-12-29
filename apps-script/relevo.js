@@ -37,7 +37,7 @@ function relevoGuardar_(msgId, dest, o) {
   m[msgId] = { wa: wa, nombre: String(o.nombre || '+' + wa).slice(0, 80), dest: fin8_(dest), pedido: String(o.pedido || '').slice(0, 400), tipo: o.tipo === 'encargo' ? 'encargo' : 'personal', ts: Date.now(), at: 0 };
   relevoGuardarMapa_(m);
   /* En la hoja con su id: así waCitado_ sabe qué se citó y el historial lo muestra. */
-  try { hojaWA_().appendRow([new Date().toISOString(), normTel_(dest), '', 'out', celdaTexto_(String(o.texto || '').slice(0, 4000)), msgId, 'relevo:' + wa, 'text', 'relevo', '']); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([new Date().toISOString(), normTel_(dest), '', 'out', celdaTexto_(String(o.texto || '').slice(0, 4000)), msgId, 'relevo:' + wa, 'text', 'relevo', ''])); } catch (e) {}
   return true;
 }
 function relevoCitado_(msgId) { var e = msgId ? relevoMapa_()[String(msgId)] : null; return e ? Object.assign({ msg: String(msgId) }, e) : null; }

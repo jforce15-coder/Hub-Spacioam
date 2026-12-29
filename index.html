@@ -94,6 +94,7 @@
   .cs-hoy .cs-ab { margin-top:0; }
   .cs-st { display:flex; gap:18px; margin-top:16px; flex-wrap:wrap; }
   .cs-st small { display:block; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:rgba(250,250,250,.7); margin-bottom:4px; font-weight:500; }
+  @media (min-width:360px) and (max-width:479px){ .cs-st { gap:8px; flex-wrap:nowrap; justify-content:space-between; } .cs-st small { letter-spacing:.1em; } }
   .cs-st b { display:block; font-family:'Valky','Cormorant Garamond',Georgia,serif; font-weight:400; font-size:18px; color:#F5F3F0; min-height:21px; }
   .cs-accion { background:#3E3F3F; }
   .cs-alma { background:#E9826A; color:#FFFFFF; grid-column:span 2; grid-row:span 2; }
@@ -120,6 +121,13 @@
   @media (max-width:779px){ .cs-hoy { order:-3; } .cs-alma { order:-2; grid-column:span 1; grid-row:span 1; } .cs-accion { order:-2; } .cs-grow { grid-column:span 1; } }
   @media (min-width:780px){ .cs-wrap { max-width:920px; } .cs-bento { grid-template-columns:repeat(4,1fr); grid-auto-rows:168px; gap:16px; } }
   @media (prefers-reduced-motion:reduce){ .cs-esq, .cs-alma .cs-n.cs-n-esq { animation:none; } }
+  /* Lo primero es el Mapa del día (js/mapa-del-dia.js, Decisión 235 (docs/decisiones/235-mapa-del-dia.md)): mientras llega, su forma (el fondo oscuro y la hoja) y no el
+     bento, para que el inicio no se vea un instante y se tape. Si el mapa no llegara, a los 6 s sale el bento. */
+  .mdd-antes #sa-casc { position:relative; min-height:100vh; background:#3E3F3F; }
+  .mdd-antes .cs-cab { background:#FAFAFA; }
+  .mdd-antes .cs-cuerpo { visibility:hidden; height:0; overflow:hidden; }
+  .mdd-antes #sa-casc::after { content:""; position:fixed; left:0; right:0; bottom:0; height:252px; border-radius:24px 24px 0 0; background:#FAFAFA; }
+  @media (min-width:900px){ .mdd-antes #sa-casc::after { left:auto; right:16px; top:78px; bottom:16px; width:372px; height:auto; border-radius:24px; } }
 </style>
 <header class="cs-cab"><div><img src="assets/logo-wordmark.png" alt="Spacio AM"><span class="cs-raya" aria-hidden="true"></span><span class="cs-yo" aria-hidden="true"></span></div></header>
 <div class="cs-cuerpo"><div class="cs-luz" aria-hidden="true"></div><div class="cs-pad"><div class="cs-wrap">
@@ -148,7 +156,7 @@
 </div></div></div>
 </div>
 <!-- La lista cerrada de las copias (js/sa-copia.js) va antes del script del cascarón: sus números se leen por SACopia.leer. -->
-<script src="js/sa-copia.js?v=2026-12-24-banner"></script>
+<script src="js/sa-copia.js?v=2026-12-29-holo"></script>
 <script>
 (function () {
   var c = document.getElementById("sa-casc"); if (!c) return;
@@ -189,7 +197,8 @@
       cp.lastChild.textContent = "Lo de hace " + (mn < 1 ? "un momento" : mn < 60 ? mn + " min" : Math.round(mn / 60) + " h") + " · actualizando…";
       cp.hidden = false;
     }
-    c.hidden = false;   // sale ya, con su bento: no espera a que termine de leerse la página
+    var ap = s.apps || {}; if (ap.hub === "admin" || ap.epi === "admin" || ap.epi === "admin2") document.documentElement.classList.add("mdd-antes"); setTimeout(function () { document.documentElement.classList.remove("mdd-antes"); }, 6000);   // lo primero es el Mapa del día
+    c.hidden = false;   // sale ya: no espera a que termine de leerse la página
   } catch (e) { quitar(); return; }
   /* Se va en cuanto React dibuja algo (el inicio u otra pantalla). El saludo y las tarjetas de React no vuelven a entrar:
      sa-casc-fin se queda mientras ese inicio esté a la vista (quitarla antes, con un reloj, volvía a correr su entrada a
@@ -227,7 +236,7 @@
 </script>
 <!-- El cliente del Apps Script (js/alma-client.js, sin dependencias al cargar) va antes de la plantilla (x-dc): el inicio
      pide sus datos apenas React arranca. -->
-<script src="js/alma-client.js?v=2026-12-24-ultima"></script>
+<script src="js/alma-client.js?v=2026-12-28-chats"></script>
 <x-dc>
 <helmet>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -242,11 +251,13 @@
 <!-- ds/styles.css ya trae los tokens con @import: no se enlazan aparte (antes se pedían dos veces). -->
 <link rel="stylesheet" href="ds/styles.css">
 <link rel="stylesheet" href="ds/esqueleto.css">
-<link rel="stylesheet" href="ds/movimiento.css?v=2026-12-10-crece">
+<link rel="stylesheet" href="ds/movimiento.css?v=2026-12-28-micro">
 <link rel="stylesheet" href="ds/chat.css?v=2026-12-24-al-instante">
+<link rel="stylesheet" href="ds/tokens/mapa.css">
+<link rel="stylesheet" href="ds/mapa-del-dia.css?v=2026-12-28-mapa2">
 <script src="ds/bundle.js"></script>
-<script src="ds/movimiento.js?v=2026-12-12-giro-sin-cortes"></script>
-<script src="js/sa-nav.js?v=2026-12-26-ranura"></script>
+<script src="ds/movimiento.js?v=2026-12-28-micro"></script>
+<script src="js/sa-nav.js?v=2026-12-29-inicio3d"></script>
 <script src="js/alma-voz.js?v=2026-12-23-sonidos"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
   <script src="js/sa-auth-client.js?v=2026-12-05-sesion"></script>
@@ -259,6 +270,8 @@
 <script src="js/sa-chat.js?v=2026-12-24-al-instante"></script>
 <script src="js/push.js?v=2026-12-17-destino"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
+<script src="js/mapa-del-dia-reglas.js?v=2026-12-28-mapa2"></script>
+<script src="js/mapa-del-dia.js?v=2026-12-28-mapa2"></script>
 <style>
   *, *::before, *::after { box-sizing:border-box; }
   html, body { margin:0; padding:0; background:#FAFAFA; }
@@ -647,6 +660,9 @@
   .cp-fila:active{ background:#F5F3F0; }
   .cp-ok{ width:26px; height:26px; border-radius:50%; display:grid; place-items:center; flex:none; }
   @media (max-width:360px){ .cal-mini{ width:98px; } }
+  /* La tarjeta Hoy en el teléfono: los 4 números en una sola fila. Con 18 px entre ellos no cabían en 375-430 px y
+     «Check-out» caía solo a una segunda fila (ronda del Hub, 28-dic-2026). Lo mismo en el cascarón (.cs-st). */
+  @media (min-width:360px) and (max-width:479px){ .hoy-st{ gap:8px !important; flex-wrap:nowrap !important; justify-content:space-between; } .hoy-st > div > div:first-child{ letter-spacing:.1em !important; } }
 </style>
 </helmet>
 
@@ -710,7 +726,7 @@
 </sc-if>
 
 <sc-if value="{{ enHub }}" hint-placeholder-val="{{ false }}">
-<div>
+<div class="hub-raiz">
   <header style="position:sticky; top:0; z-index:40; background:rgba(250,250,250,.8); backdrop-filter:blur(20px) saturate(120%); -webkit-backdrop-filter:blur(20px) saturate(120%); border-bottom:1px solid rgba(62,63,63,.08)">
     <!-- alto fijo (62 px): mientras carga la campana (40 px) el encabezado no crece 2 px y empuja el inicio -->
     <div style="max-width:1040px; height:62px; margin:0 auto; padding:12px clamp(16px,4vw,28px); display:flex; align-items:center; gap:14px">
@@ -795,7 +811,7 @@
       <div style="position:relative; z-index:2; margin-top:0px">
         <div style="font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:26px; line-height:1.05; letter-spacing:-.01em; color:#FAFAFA">Hoy</div>
         <div style="font-size:10.5px; color:rgba(250,250,250,.8); line-height:1.35; margin-top:4px; letter-spacing:.01em">Lo que mueve el día en las propiedades.</div>
-        <div style="display:flex; gap:18px; margin-top:16px; flex-wrap:wrap">
+        <div class="hoy-st" style="display:flex; gap:18px; margin-top:16px; flex-wrap:wrap">
           <sc-for list="{{ hoyStats }}" as="s" hint-placeholder-count="4">
             <div>
               <div style="font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:rgba(250,250,250,.7); margin-bottom:4px; font-weight:500">{{ s.etiqueta }}</div>
@@ -1090,6 +1106,7 @@
               </div>
               <sc-if value="{{ r.hayCodigo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.copiar }}" aria-label="Copiar código" title="Copiar código" style="border:1.5px solid #3E3F3F; border-radius:999px; background:#FFFFFF; min-height:40px; min-width:72px; padding:0 12px; font-family:inherit; font-size:13px; font-weight:700; letter-spacing:.08em; font-variant-numeric:tabular-nums; color:#3E3F3F; cursor:pointer; transition:transform .1s" style-active="transform:scale(.96)">{{ r.codigo }}</button></sc-if>
               <sc-if value="{{ r.sinCodigo }}" hint-placeholder-val="{{ true }}"><span aria-label="Sin código" style="display:inline-grid; place-items:center; border:1px solid #D8D4CE; border-radius:999px; min-height:36px; min-width:72px; color:#6F6867">—</span></sc-if>
+              <sc-if value="{{ r.codigoEspera }}" hint-placeholder-val="{{ false }}"><span aria-label="Actualizando el código" style="display:inline-grid; place-items:center; border:1px solid #D8D4CE; border-radius:999px; min-height:36px; min-width:72px; color:#6F6867">…</span></sc-if>
               <button onClick="{{ r.toggle }}" aria-label="Acciones de esta limpieza" aria-expanded="{{ r.abiertoAria }}" style="width:40px; height:40px; border-radius:50%; border:1px solid #D8D4CE; background: {{ r.menuBg }}; display:grid; place-items:center; cursor:pointer; -webkit-tap-highlight-color:transparent" style-hover="border-color:#3E3F3F" style-active="transform:scale(.94)"><x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="menu" size="16" color="#3E3F3F" hint-size="16px,16px"></x-import></button>
               <sc-if value="{{ r.abierto }}" hint-placeholder-val="{{ false }}">
                 <div style="grid-column:1 / -1; display:flex; flex-direction:column; gap:10px; background:#F5F3F0; border-radius:14px; padding:12px; animation:sa-fade .24s cubic-bezier(.22,.61,.36,1) backwards">
@@ -3388,6 +3405,11 @@
 
 <sc-if value="{{ enTareas }}" hint-placeholder-val="{{ false }}">
 <div style="min-height:100vh; background:#FAFAFA; padding:0 0 64px">
+  <sc-if value="{{ hayToast }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed; left:0; right:0; bottom:calc(112px + env(safe-area-inset-bottom)); z-index:90; display:flex; justify-content:center; pointer-events:none; padding:0 16px">
+      <div role="status" aria-live="polite" style="padding:10px 18px; border-radius:20px; background:#3E3F3F; color:#FAFAFA; font-size:12.5px; letter-spacing:.02em; line-height:1.4; box-shadow:0 12px 40px rgba(62,63,63,.18); animation:sa-rise .2s cubic-bezier(.22,.61,.36,1) backwards; text-align:center; max-width:420px">{{ toastTxt }}</div>
+    </div>
+  </sc-if>
   <div style="max-width:880px; margin:0 auto; padding:clamp(22px,5vh,40px) clamp(16px,4vw,28px) 0; display:flex; flex-direction:column; gap:20px">
     <button onClick="{{ volver }}" class="alma-volver" style="min-height:40px; align-self:flex-start; border:1px solid #D8D4CE; border-radius:999px; background:transparent; padding:9px 16px; font-size:10px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:#6F6867; cursor:pointer" style-hover="color:#3E3F3F; border-color:#3E3F3F">← Hub</button>
     <div style="display:flex; flex-direction:column; gap:6px">
@@ -4188,7 +4210,7 @@ class Component extends DCLogic {
     window.saRefrescar = function () { return self.state.vista === "alma" ? self.ptrRefrescar() : false; };
     /* Versión nueva sola (js/sa-nav.js · SAVersion) solo recarga el Hub en reposo: en el bento, sin una app (Epi, Hola…) ni una
        ventana abierta. En una conversación o en Epi espera a que vuelvas al inicio (5-dic-2026: la recarga sacaba de ahí). */
-    window.SAOcupada = function () { var st = self.state; return st.vista !== "hub" || !!self._appAbierta || !!(st.razon || st.rvhK || st.infoSheet || st.ctrlAbierto || st.lightbox); };
+    window.SAOcupada = function () { var st = self.state; return st.vista !== "hub" || !!self._appAbierta || !!(st.razon || st.rvhK || st.infoSheet || st.ctrlAbierto || st.lightbox) || !!(window.SAMapaDia && SAMapaDia.estado().ficha); };
     this.pildoras(); window.addEventListener("resize", function () { self.pildoras(); });
     /* Copias en el teléfono: sin sesión se borran todas; con sesión, las de otra persona y las vencidas. */
     this.copiasRevisar();
@@ -4655,6 +4677,7 @@ class Component extends DCLogic {
     if (this.state.vista !== this._vistaG) { this._vistaG = this.state.vista; this.guardarUltima(); }
     this.lugarUrl();
     if (this.state.vista === "hoy" || this.state.vista === "hub" || this.state.vista === "tareas" || this.state.vista === "accion") this.hoyCargar();
+    if (window.SAMapaDia) SAMapaDia.hub({ vista: this.state.vista, H: this.state.hoy, hub: this, toast: this.state.toast }); else document.documentElement.classList.remove("mdd-antes");   // el Mapa del día, encima de «Lo de hoy» (Decisión 235)
     if (this._tareasOk && this.state.tareas !== this._tareasGuardadas) { this._tareasGuardadas = this.state.tareas; this.tareasGuardar(); } }
   /* Los campos de texto no son controlados: si el estado cambió por código (limpiar, una sugerencia), se copia al campo que no está en foco. */
   syncCampos() { var act = document.activeElement; document.querySelectorAll("[data-sync]").forEach(function (el) { if (el === act) return; var v = el.getAttribute("data-v") || ""; if (el.value !== v) el.value = v; }); }
@@ -4878,7 +4901,7 @@ class Component extends DCLogic {
     var self = this; clearTimeout(this._escT);
     this._escT = setTimeout(function () {
       var p = window.ALMA && ALMA.hasApi() && ALMA.setEscalamiento ? ALMA.setEscalamiento(lista) : Promise.resolve({ ok: true, local: true });
-      p.then(function (r) { self.setState({ escNota: r && r.ok ? (r.local ? "Guardado aquí · conecta el Apps Script" : "Guardado") : "No se pudo guardar. Revisa la conexión." }); })
+      p.then(function (r) { self.setState({ escNota: r && r.ok ? (r.local ? "Guardado aquí · conecta el Apps Script" : "Guardado") : self.ajusteNo(r, "No se pudo guardar. Revisa la conexión.") }); })
         .catch(function () { self.setState({ escNota: "No se pudo guardar. Revisa la conexión." }); });
     }, 900);
   }
@@ -4891,13 +4914,18 @@ class Component extends DCLogic {
       if (!Object.keys(diff).length) { self.setState({ almaCtrl: null, almaControlNota: "" }); return; }
       if (!hayHoja || !orig.TOGGLE) { self.setState({ almaCtrl: null, almaControlNota: "No se pudo leer ALMA_CONTROL; no se guardó nada para no apagar ALMA por error." }); return; }
       self.setState({ almaGuardando: true });
-      var p = window.ALMA && ALMA.hasApi() ? ALMA.setControl(diff) : Promise.resolve({ ok: true, local: true });
+      /* Frenar a Alma sale primero y solo: no espera a los demás cambios ni al login (papelajustes.js). */
+      var frena = {}, resto = {}; Object.keys(diff).forEach(function (k) { (/^TOGGLE=OFF$|^MODO=SOMBRA$/.test(k + "=" + diff[k]) ? frena : resto)[k] = diff[k]; });
+      var dos = Object.keys(frena).length && Object.keys(resto).length;
+      var p = window.ALMA && ALMA.hasApi() ? ALMA.setControl(dos ? frena : diff).then(function (r) {
+        return !dos || !(r && r.ok) ? r : ALMA.setControl(resto).catch(function () { return null; }).then(function (r2) { return r2 && r2.ok ? r2 : Object.assign({}, r2, { ok: false, freno: true }); });
+      }) : Promise.resolve({ ok: true, local: true });
       p.then(function (res) {
         self.setState(function (s) {
           if (s.almaCtrl !== ctrl) return { almaGuardando: false };
           var control = Object.keys(ctrl).map(function (k) { return { clave: k, valor: ctrl[k] == null ? "" : String(ctrl[k]) }; });
           return { almaGuardando: false, alma: res && res.ok ? Object.assign({}, s.alma, { control: control }) : s.alma, almaCtrl: res && res.ok ? null : s.almaCtrl,
-            almaControlNota: res && res.ok ? (res.local ? "Guardado aquí · conecta el Apps Script para que llegue a la hoja" : "Guardado · ALMA lo lee en el próximo minuto") : "No se pudo guardar. Revisa la conexión." };
+            almaControlNota: res && res.ok ? (res.local ? "Guardado aquí · conecta el Apps Script para que llegue a la hoja" : "Guardado · ALMA lo lee en el próximo minuto") : (res && res.freno ? "ALMA ya quedó frenada. Lo demás: " : "") + self.ajusteNo(res, "No se pudo guardar. Revisa la conexión.") };
         });
       });
     }, 700);
@@ -4934,6 +4962,8 @@ class Component extends DCLogic {
   get COPIAS_LS() { return ["sa_alma_hilos", "sa_rv2", "sa_borradores", "sa_hoy_v1", "sa_alma_cache"]; }
   /* Solo lo que Hoy necesita para pintar un registro de Hola: nada del formulario (huéspedes, documentos, contacto). */
   get COPIA_REGISTRO() { return ["id", "code", "guestName", "propertyName", "propertyShort", "apartment", "checkin", "checkout", "statusForm", "status", "estado", "reservationStatus", "statusReserva", "started", "inProgress", "completedAt", "formAt", "maxCapacity", "assignedEmail"]; }
+  /* Y de cada persona del equipo de Epi, lo que Hoy usa para decir de quién es una limpieza. Una ficha con más campos no llega al teléfono. */
+  get COPIA_EQUIPO() { return ["id", "name", "nombre", "firstName", "lastName", "email", "categoria", "active", "activo"]; }
   copiaDueno() { try { var s = window.SA && SA.session && SA.session(); return s && s.email && (!s.exp || s.exp > Date.now()) ? String(s.email).toLowerCase() : ""; } catch (e) { return ""; } }
   copiaClave(base) { var e = this.copiaDueno(); return e ? base + ":" + e : ""; }
   copiaLeer(base) { try { var k = this.copiaClave(base), c = k && JSON.parse(localStorage.getItem(k) || "null"); return c && c.t && Date.now() - c.t < this.COPIA_MS ? c : null; } catch (e) { return null; } }
@@ -4959,9 +4989,16 @@ class Component extends DCLogic {
     };
     return limpiar(v, 0);
   }
+  /* Los códigos de entrada no se guardan en el teléfono: ni los del día, ni los que vienen en una limpieza o una propiedad, ni las
+     notas, donde alguien los pudo escribir. Se piden al abrir. */
+  sinCodigos(l) {
+    if (!Array.isArray(l)) return [];
+    return l.map(function (x) { if (!x || typeof x !== "object") return x; var o = {}; Object.keys(x).forEach(function (k) { if (!/codigo|acceso|clave|contrase|passw|wi-?fi|^pin$|permcode|cerradura|^notas?$/i.test(k)) o[k] = x[k]; }); return o; });
+  }
   copiaLimpia(key, val) {
-    var self = this;
-    if (key === "hoy" && val && Array.isArray(val.roster)) val = Object.assign({}, val, { roster: val.roster.map(function (x) { var o = {}; self.COPIA_REGISTRO.forEach(function (k) { if (x && x[k] != null) o[k] = x[k]; }); return o; }) });
+    var solo = function (l, campos) { return l.map(function (x) { var o = {}; campos.forEach(function (k) { if (x && x[k] != null) o[k] = x[k]; }); return o; }); };
+    if (key === "hoy" && val && Array.isArray(val.roster)) val = Object.assign({}, val, { roster: solo(val.roster, this.COPIA_REGISTRO) });
+    if (key === "hoy" && val && val.cfg) val = Object.assign({}, val, { cfg: Object.assign({}, val.cfg, { vendors: Array.isArray(val.cfg.vendors) ? solo(val.cfg.vendors, this.COPIA_EQUIPO) : [], schedules: this.sinCodigos(val.cfg.schedules), props: this.sinCodigos(val.cfg.props), codigos: {}, ausencias: [] }) });
     return this.sinDocs(val);
   }
   /* Al cerrar sesión (y al abrir sin sesión): se borran todas. Espera al IndexedDB (máx. 1.5 s) para que no quede a medias. */
@@ -5006,7 +5043,7 @@ class Component extends DCLogic {
           var db = r.result;
           try {
             var tx = db.transaction("kv", op === "get" ? "readonly" : "readwrite"), os = tx.objectStore("kv"), q = op === "get" ? os.get(k) : os.put(self.copiaLimpia(key, val), k);
-            q.onsuccess = function () { var v = q.result; res(op === "get" ? (v && v.ts && Date.now() - v.ts < self.COPIA_MS ? v : null) : true); };
+            q.onsuccess = function () { var v = q.result; res(op === "get" ? (v && v.ts && Date.now() - v.ts < self.COPIA_MS ? (key === "hoy" ? self.copiaLimpia(key, v) : v) : null) : true); };
             q.onerror = function () { res(null); };
             /* Se cierra al terminar: una conexión abierta frena el borrado al cerrar sesión. */
             tx.oncomplete = tx.onabort = tx.onerror = function () { try { db.close(); } catch (x) {} };
@@ -5034,10 +5071,10 @@ class Component extends DCLogic {
     this.setState({ hoy: Object.assign({}, H, base, { cargando: true, errEpi: "", errHola: "", ts: Date.now() }) });
     var guardar = function () { var x = self.state.hoy || {}, o = { ts: Date.now(), cfg: x.cfg, roster: x.roster, hist: x.hist }; self.idb("put", "hoy", o); try { localStorage.removeItem("sa_hoy_v1"); } catch (e) {} };
     var slim = function (p) { var o = {}; Object.keys(p || {}).forEach(function (k) { var v = p[k]; if (typeof v === "string" && v.length > 400) return; if (Array.isArray(v) && v.length > 30) return; o[k] = v; }); return o; };
-    var pE = this.gpost(EPI, "getConfig", {}, 45000).then(function (j) {
+    var marca = this._tareasMarca || 0, pE = this.gpost(EPI, "getConfig", {}, 45000).then(function (j) {
       if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
-      self.frescoMarcar("cfg", true); self.tareasDesdeSrv(d.hubTareas);
-      self.hoySet({ cfg: { schedules: self.salvage(d.schedules), vendors: self.salvage(d.vendors), props: self.salvage(d.props).map(slim), reservas: self.salvage(d.reservas), codigos: d.codigos && typeof d.codigos === "object" ? d.codigos : {} } }); setTimeout(guardar, 0);
+      self.frescoMarcar("cfg", true); self.tareasDesdeSrv(d.hubTareas, marca);
+      self.hoySet({ cfg: { schedules: self.salvage(d.schedules), vendors: self.salvage(d.vendors), props: self.salvage(d.props).map(slim), reservas: self.salvage(d.reservas), codigos: d.codigos && typeof d.codigos === "object" ? d.codigos : {}, ausencias: self.salvage(d.ausencias).map(function (a) { return { vendorEmail: a && a.vendorEmail, fecha: a && a.fecha, estado: a && a.estado }; }) } }); setTimeout(guardar, 0);
     }).catch(function () { self.frescoMarcar("cfg", false); self.hoySet({ errEpi: "No pudimos leer el programa de Epi. Se muestra lo último guardado." }); });
     var pH = this.gpost(HOLA, "listCached", {}, 180000).then(function (j) {
       if (!j || j.ok === false) throw new Error("hola"); self.frescoMarcar("roster", true); self.hoySet({ roster: j.reservations || [] }); setTimeout(guardar, 0);
@@ -5046,7 +5083,8 @@ class Component extends DCLogic {
     if (!H.hist || forzar) this.gpost(EPI, "getAll", {}, 90000).then(function (j) {
       var reps = ((j && (j.data || j)) || {}).reports || [];
       var hist = reps.filter(function (r) { return /profunda/i.test(String(r.categoria || r.category || "")); }).map(function (r) { return { propiedad: r.propiedad || "", fecha: String(r.fecha || "").slice(0, 10), tipo: "Limpieza profunda" }; });
-      self.frescoMarcar("hist", true); self.hoySet({ hist: hist }); guardar();
+      var corte = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10), hechas = reps.filter(function (r) { return /^(limpieza tradicional|limpieza profunda|ajuste)$/i.test(String(r.categoria || r.category || "").trim()) && String(r.fecha || "").slice(0, 10) >= corte; }).map(function (r) { return { propiedad: r.propiedad || "", fecha: String(r.fecha || "").slice(0, 10) }; });
+      self.frescoMarcar("hist", true); self.hoySet({ hist: hist, hechas: hechas }); guardar();
     }).catch(function () { self.frescoMarcar("hist", false); });
     else this.frescoMarcar("hist", true);
   }
@@ -5058,23 +5096,112 @@ class Component extends DCLogic {
       o.dias = dif(o.vence); return o;
     });
   }
-  tareasDesdeSrv(raw) {
-    var srv = this.salvage(raw); if (!Array.isArray(srv)) srv = [];
-    var ids = {}; srv.forEach(function (x) { if (x && x.id) ids[x.id] = 1; });
-    var locales = (this.state.tareas || []).filter(function (x) { return x && x.id && !ids[x.id]; });
-    var lista = this.tareasNorm(srv.concat(locales));
-    this._tareasOk = true; this._tareasGuardadas = lista;
-    this.setState({ tareas: lista });
-    if (locales.length) this._tareasGuardadas = null;
+  /* Tareas del equipo: una sola lista en Epi que guardan varias pantallas y Alma. Antes de mandar se relee y se junta tarea
+     por tarea (tareasJuntar); nunca se manda la lista como está en pantalla.
+     · _tareasVistas: cada tarea como vino de Epi o como se guardó allá. Si la de pantalla ya no es ese objeto, se cambió aquí.
+     · _tareasFuera: las borradas aquí. En Epi quedan con «borrada», para que ninguna pantalla las devuelva; las limpia Alma (opTareasPoner_)
+       con la hora del servidor, nunca la página: la hora de un teléfono puede estar mal.
+       Que una tarea no esté en la lista nunca significa que la borraron: otra pantalla pudo guardar una lista vieja.
+     · _tareasPrevias: cómo estaba en Epi lo que se cambió aquí. Si vuelve a llegar igual, es una copia vieja («mod» la distingue).
+     · _tareasAlla: las que Epi tiene, tuvo o pudo recibir. Borrar una que nunca salió de aquí no deja marca.
+     Todo cabe en una celda de Epi: 50.000 caracteres. Las tareas nuevas llegan hasta 49.000, para que siempre se pueda cambiar y borrar. */
+  tareasLeidas(d) {
+    var v = d && d.hubTareas, l = v; if (typeof v === "string" && v.trim()) { try { l = JSON.parse(v); } catch (e) { l = null; } }
+    if (Array.isArray(l)) return l;
+    if ((v === undefined || v === null || v === "") && !Object.keys(this._tareasVistas || {}).length) return [];   // todavía no hay ninguna
+    throw new Error("red");
   }
-  tareasGuardar() {
-    var self = this; clearTimeout(this._tareasT);
-    this._tareasT = setTimeout(function () {
-      var lista = self.tareasNorm(self.state.tareas); self._tareasGuardadas = self.state.tareas;
-      self.gpost(self.EPI_URL, "saveConfig", { key: "hubTareas", value: lista.map(function (x) { var o = Object.assign({}, x); delete o.dias; return o; }) }, 45000)
-        .then(function (r) { if (r && r.ok === false) throw new Error("save"); })
-        .catch(function () { self.aviso("No se pudieron guardar las tareas. Reintentamos al próximo cambio."); self._tareasGuardadas = null; });
-    }, 1200);
+  tareasJuntar(srv) {
+    var V = this._tareasVistas || {}, F = this._tareasFuera || {}, P = this._tareasPrevias || {}, A = this._tareasAlla = this._tareasAlla || {}, gana = !this._tareasNo, mias = {}, esta = {}, ver = [], mandar = [], hay = false, vistas = {}, previas = {}, ahora = new Date().toISOString();
+    var cambios = [], nuevas = [], sobra = {}, mide = function (x) { return JSON.stringify(x).length + 1; }, antes = JSON.stringify(srv).length, n;
+    var sello = function (x) { var o = Object.assign({}, x, { mod: ahora }); delete o.dias; return o; };
+    var mia = this.tareasNorm((this.state.tareas || []).filter(function (x) { if (x && x.id) mias[x.id] = x; return x && x.id; })).reduce(function (m, x) { m[x.id] = x; return m; }, {});
+    srv.forEach(function (x) {
+      if (!x || !x.id) return; var id = x.id, s; esta[id] = A[id] = 1;
+      if (x.borrada) { mandar.push(x); if (gana && mias[id] && V[id] && mias[id] !== V[id]) this.aviso("Otra persona borró «" + String(x.texto).slice(0, 60) + "». Tu cambio no se guardó.", 6000); return; }
+      if (gana && F[id]) { hay = true; mandar.push(F[id].t); return; }
+      if (gana && mia[id] && (mias[id] !== V[id] || P[id] === JSON.stringify(x))) { s = sello(mia[id]); previas[id] = JSON.stringify(x); cambios.push({ t: s, de: x, mas: mide(s) - mide(x) }); mandar.push(s); ver.push(s); return; }
+      vistas[id] = 1; mandar.push(x); ver.push(x);
+    }, this);
+    (this.state.tareas || []).forEach(function (x) { if (!x || !x.id || esta[x.id] || F[x.id] || !mia[x.id]) return; var s = gana ? sello(mia[x.id]) : x; if (gana) nuevas.push(s); ver.push(s); });
+    if (gana) Object.keys(F).forEach(function (id) { if (!esta[id] && !F[id].va) { hay = true; mandar.push(F[id].t); } });
+    /* Lo que no cabe se queda en esta pantalla y se vuelve a probar en cada lectura: primero, lo cambiado que más crece; luego, las nuevas. */
+    n = JSON.stringify(mandar).length;
+    cambios.sort(function (a, b) { return b.mas - a.mas; }).forEach(function (c) {
+      if (n > 50000 && c.mas > 0) { mandar[mandar.indexOf(c.t)] = c.de; n -= c.mas; delete previas[c.t.id]; sobra[c.t.id] = "No cabe ese cambio en"; } else hay = true;
+    });
+    nuevas.reverse().forEach(function (x) {
+      var m = n + mide(x); if (m <= (A[x.id] ? 50000 : Math.max(49000, Math.min(antes, 50000)))) { n = m; hay = true; mandar.push(x); } else sobra[x.id] = A[x.id] ? "No cabe esta tarea" : "No cabe esta tarea nueva";
+    });
+    var lista = this.tareasNorm(ver); this._tareasVistas = {};
+    lista.forEach(function (x) { if (vistas[x.id]) this._tareasVistas[x.id] = x; }, this);
+    this._tareasOk = true; this._tareasGuardadas = lista; this.setState({ tareas: lista, tareasPct: Math.ceil(antes / 500) });
+    return { lista: lista, mandar: mandar, hay: hay, previas: previas, sobra: sobra, esta: esta, n: n };
+  }
+  /* marca: _tareasMarca al pedir la lectura. Si en medio se guardó, o se está guardando, esa lista ya es vieja. */
+  tareasDesdeSrv(raw, marca) {
+    if (this._tareasVan || (marca !== undefined && marca !== (this._tareasMarca || 0))) return;
+    var srv; try { srv = this.tareasLeidas({ hubTareas: raw }); } catch (e) { this._tareasOk = true; return; }
+    if (this.tareasJuntar(srv).hay) this.tareasGuardar();
+  }
+  /* Firma quien lo escribe: el nombre de su sesión, nunca su correo. */
+  tareaComentar(id, txt) {
+    var n = ""; try { n = String((SA.session() || {}).nombre || "").trim(); } catch (e) {}
+    if (!n || n.indexOf("@") >= 0) n = "Equipo";   // sin nombre, la sesión trae el correo (js/sa-session.js)
+    this.setState(function (s) {
+      return { comentarioTexto: "", tareas: s.tareas.map(function (x) { return x.id === id ? Object.assign({}, x, { comentarios: (x.comentarios || []).concat([{ quien: n, texto: txt, hace: "ahora" }]) }) : x; }) };
+    });
+  }
+  tareaBorrada(t) {
+    if (!(this._tareasAlla || {})[t.id]) return;
+    this._tareasFuera = this._tareasFuera || {};   // «hecha» y el texto: así la ve cerrada quien no conoce «borrada»
+    this._tareasFuera[t.id] = { t: { id: t.id, texto: String(t.texto).slice(0, 40), hecha: true, borrada: true, borradaEn: new Date().toISOString() } };
+  }
+  /* Todo lo que esta pantalla guarda en Epi. Si Epi contesta que no, o que no guardó, el error trae «epi» con sus palabras y
+     no se repite solo: la misma lista daría lo mismo. Sin «epi», falló la red. */
+  epiGuardar(key, value) {
+    var self = this;
+    return this.gpost(this.EPI_URL, "saveConfig", { key: key, value: value }, 45000).then(function (r) {
+      if (!r || typeof r !== "object") throw new Error("red");
+      self.epiNo(r); var d = r.data || r;
+      if (d.guardado === false || d.saved === false) self.epiNo({ ok: false, error: d.motivo || "Epi no guardó ese cambio. Actualiza Hoy y revisa cómo quedó." });
+      return r;
+    });
+  }
+  epiNo(r) {
+    if (!r || r.ok !== false) return;
+    var t = String(r.error || "").replace(/^Error:\s*/, "").trim(), e = new Error("epi");
+    e.epi = t === "session" ? "Tu sesión venció. Entra de nuevo para guardar en Epi." : t === "sin_permiso" ? "Tu cuenta no puede cambiar eso en Epi." : /\s/.test(t) ? t.slice(0, 220) : "Epi no guardó ese cambio.";
+    throw e;
+  }
+  epiAviso(e, red) { if (e && e.epi) this.aviso(e.epi, 6000); else this.aviso(red); }
+  tareasGuardar(ms) { var self = this; clearTimeout(this._tareasT); this._tareasT = setTimeout(function () { self.tareasMandar(); }, ms || 1200); }
+  /* Un envío a la vez: relee, junta y manda solo si hay algo de aquí que Epi no tiene. */
+  tareasMandar() {
+    var self = this, j; if (this._tareasVan) { this._tareasOtra = true; return; }
+    this._tareasVan = true; this._tareasOtra = false; this._tareasNo = false;
+    this.gpost(this.EPI_URL, "getConfig", { slim: true }, 45000).then(function (r) {
+      self.epiNo(r); if (!r || typeof r !== "object") throw new Error("red");
+      j = self.tareasJuntar(self.tareasLeidas(r.data || r)); if (!j.hay) return null;
+      if (j.n > 50000) self.epiNo({ ok: false, error: "La lista de tareas está llena. Ese cambio no se guardó." });
+      j.mandar.forEach(function (x) { self._tareasAlla[x.id] = 1; }); return self.epiGuardar("hubTareas", j.mandar);
+    }).then(function () {
+      var D = self._tareasDichas = self._tareasDichas || {}, dice = "";
+      j.lista.forEach(function (x) { var q = j.sobra[x.id], k = x.id + "·" + String(x.texto).length + "·" + JSON.stringify(x.comentarios).length; if (q && !D[k]) { D[k] = 1; dice = q + (/ en$/.test(q) ? "" : ":") + " «" + String(x.texto).slice(0, 40) + "». La lista está llena y quedó solo en esta pantalla."; } });
+      if (dice) self.aviso(dice, 7000);
+      self._tareasRed = 0; self._tareasMarca = (self._tareasMarca || 0) + 1; if (!j.hay) return;
+      self.setState({ tareasPct: Math.ceil(j.n / 500) });
+      if (j.n > 40000 && !dice && !self._tareasLlena) { self._tareasLlena = true; self.aviso("La lista de tareas va al " + Math.ceil(j.n / 500) + " % de su espacio. Avisa al administrador principal.", 6000); }
+      j.lista.forEach(function (x) { if (!j.sobra[x.id]) self._tareasVistas[x.id] = x; }); self._tareasPrevias = Object.assign({}, self._tareasPrevias, j.previas);
+      j.mandar.forEach(function (x) { var f = x.borrada && (self._tareasFuera || {})[x.id]; if (f) f.va = 1; });
+    }).catch(function (e) {
+      if (e && e.epi) {   // hasta que la persona cambie algo; lo borrado aquí vuelve al leer Epi
+        if (j) j.mandar.forEach(function (x) { if (!j.esta[x.id]) delete self._tareasAlla[x.id]; });   // Epi dijo que no: no las recibió
+        self._tareasNo = true; self._tareasRed = 0; var F = self._tareasFuera || {}; Object.keys(F).forEach(function (id) { if (!F[id].va) delete F[id]; }); self.aviso(e.epi, 6000); return;
+      }
+      if (!self._tareasRed) self.aviso("No hay conexión con Epi. Las tareas se guardan solas al volver.");
+      self._tareasRed = Math.min(8, (self._tareasRed || 0) + 1); self.tareasGuardar(15000 * self._tareasRed);
+    }).then(function () { self._tareasVan = false; if (self._tareasOtra) { self._tareasOtra = false; self.tareasGuardar(); } });
   }
   /* Misma llave que normProp_ de Epi para los códigos por propiedad. */
   normPropEpi(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9@.+\s]/g, " ").replace(/\s+/g, " ").trim(); }
@@ -5085,19 +5212,17 @@ class Component extends DCLogic {
     this.hoySet({ rutaBusy: sid });
     var fin = function (msg, patch) { self.hoySet(Object.assign({ rutaBusy: "", rutaConf: {} }, patch || {})); if (msg) self.aviso(msg); };
     this.gpost(this.EPI_URL, "getConfig", { slim: true }, 45000).then(function (j) {
-      if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
+      self.epiNo(j); if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
       var lista = self.salvage(d.schedules) || [], vs = self.salvage(d.vendors) || [];
       var codigos = d.codigos && typeof d.codigos === "object" ? JSON.parse(JSON.stringify(d.codigos)) : {};
       var guardarSch = function (nueva, msg) {
-        return self.gpost(self.EPI_URL, "saveConfig", { key: "schedules", value: nueva }, 45000).then(function (r) {
-          if (r && r.ok === false) throw new Error("save");
+        return self.epiGuardar("schedules", nueva).then(function () {
           self.hoySet(function (H) { return { cfg: Object.assign({}, H.cfg, { schedules: nueva, vendors: vs.length ? vs : (H.cfg || {}).vendors }) }; });
           fin(msg, { rutaMenu: "" });
         });
       };
       var guardarCod = function (msg) {
-        return self.gpost(self.EPI_URL, "saveConfig", { key: "codigos", value: codigos }, 45000).then(function (r) {
-          if (r && r.ok === false) throw new Error("save");
+        return self.epiGuardar("codigos", codigos).then(function () {
           self.hoySet(function (H) { return { cfg: Object.assign({}, H.cfg, { codigos: codigos }) }; });
           fin(msg);
         });
@@ -5124,7 +5249,7 @@ class Component extends DCLogic {
       if (accion === "quitarPerm" || accion === "usaCodigo") { delete codigos.__cfg[k]; return guardarCod(accion === "usaCodigo" ? "Vuelve a usar código" : "Ya no es permanente"); }
       if (accion === "noCodigo") { codigos.__cfg[k] = { mode: "none" }; return guardarCod("Marcada: no usa código"); }
       fin("");
-    }).catch(function () { fin("No se pudo guardar en Epi. Intenta de nuevo."); });
+    }).catch(function (e) { fin(""); self.epiAviso(e, "No se pudo guardar en Epi. Intenta de nuevo."); });
   }
   /* ═══ Reviews: datos reales de Epi (hoja "Reviews" vía getHeavy) + análisis guiado 80/20 ═══ */
   rv2Cargar(forzar) {
@@ -5352,11 +5477,11 @@ class Component extends DCLogic {
         var it = Sh, prop = st.rv2MProp || (it && it.prop), fecha = st.rv2MFecha || mananaISO; if (!it || !prop || st.rv2MBusy) { if (!prop) self.aviso("Elige una propiedad"); return; }
         self.setState({ rv2MBusy: true });
         self.gpost(self.EPI_URL, "getConfig", { slim: true }, 45000).then(function (j) {
-          if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j, lista = self.salvage(d.schedules) || [];
+          self.epiNo(j); if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j, lista = self.salvage(d.schedules) || [];
           lista = lista.concat([{ id: "hub_rv_" + Date.now(), fecha: fecha, hora: "10:00", propiedad: prop, vendorId: "", vendorEmail: "", vendorRaw: "", tipo: "Mantenimiento", codigoAcceso: "", notas: "Desde reviews · " + it.titulo, origen: "manual", estado: "pendiente", motivo: String(it.detalle || "").slice(0, 300) }]);
-          return self.gpost(self.EPI_URL, "saveConfig", { key: "schedules", value: lista }, 45000).then(function (r) { if (r && r.ok === false) throw new Error("save"); });
+          return self.epiGuardar("schedules", lista);
         }).then(function () { self.setState({ rv2MBusy: false, rv2Sheet: null, rv2Modo: "menu" }); self.aviso("Mantenimiento agendado en Epi · " + fecha); })
-          .catch(function () { self.setState({ rv2MBusy: false }); self.aviso("No se pudo agendar en Epi. Intenta de nuevo."); });
+          .catch(function (e) { self.setState({ rv2MBusy: false }); self.epiAviso(e, "No se pudo agendar en Epi. Intenta de nuevo."); });
       },
       rv2Alma: function () { var it = Sh; if (!it) return; self.setState({ rv2Sheet: null, vista: "alma", mejAbierto: true, mejoraClave: "REDACTOR", mejoraTexto: pedidoAlma(it), mejoraPropuesta: null, mejoraNota: "" }); }
     };
@@ -5406,17 +5531,16 @@ class Component extends DCLogic {
     if ((this.state.hoy || {}).asignando) return;
     this.hoySet({ asignando: k });
     this.gpost(this.EPI_URL, "getConfig", {}, 45000).then(function (j) {
-      if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
+      self.epiNo(j); if (!j || j.ok === false) throw new Error("epi"); var d = j.data || j;
       var lista = self.salvage(d.schedules), vs = self.salvage(d.vendors);
       var v = vs.find(function (x) { return String(x.id) === String(vendorId); }) || {};
       var nom = v.name || v.nombre || "";
       lista = lista.concat([{ id: "hub_" + Date.now(), fecha: hoy, hora: "11:00", propiedad: res.propertyName, vendorId: v.id != null ? v.id : vendorId, vendorEmail: v.email || "", vendorRaw: nom, tipo: "Limpieza", codigoAcceso: "", notas: "Asignada desde el hub" + (entrada ? " · tiene entrada hoy" : ""), entradaHoy: !!entrada, origen: "hub" }]);
-      return self.gpost(self.EPI_URL, "saveConfig", { key: "schedules", value: lista }, 45000).then(function (r) {
-        if (r && r.ok === false) throw new Error("save");
+      return self.epiGuardar("schedules", lista).then(function () {
         self.hoySet(function (H) { return { asignando: "", cfg: Object.assign({}, H.cfg, { schedules: lista, vendors: vs.length ? vs : (H.cfg || {}).vendors }) }; });
         self.aviso("Limpieza asignada" + (nom ? " a " + nom : ""));
       });
-    }).catch(function () { self.hoySet({ asignando: "" }); self.aviso("No se pudo asignar. Intenta de nuevo."); });
+    }).catch(function (e) { self.hoySet({ asignando: "" }); self.epiAviso(e, "No se pudo asignar. Intenta de nuevo."); });
   }
   hoyAbrirSum(r, imprimir) {
     var self = this, code = r.code;
@@ -5746,7 +5870,7 @@ class Component extends DCLogic {
     var modoCod = function (p) { var c = cfgCod[npE(p)] || cfgCod[norm(p)]; return c && typeof c === "object" ? c : null; };
     var codDe = function (p) { var m = modoCod(p); if (m && m.mode === "none") return ""; if (m && m.mode === "permanent" && m.permCode) return String(m.permCode); var f = fechasCod[fechasCod.length - 1], c = f && cods[f] ? (cods[f][npE(p)] || cods[f][norm(p)]) : ""; return String(c || ""); };
     var periodo = fechasCod.length ? fC(fechasCod[fechasCod.length - 1]) : "";
-    var modo = H.rutaModo || "apto";
+    var modo = H.rutaModo || "apto", enCopia = !!H.cfg && H.cfg === H.cfgCopia;   // la copia no trae códigos: hasta que llega Epi no se dice «sin código»
     var ruta = hoySch.map(function (s) {
       var v = vDe(s), tec = vNom(v) || String(s.vendorRaw || "").trim() || "Sin asignar", tags = [];
       if (s.entradaHoy || entra(s.propiedad)) tags.push({ t: "Entrada", bg: "rgba(233,130,106,.12)", fg: "#B54D36" });
@@ -5759,7 +5883,7 @@ class Component extends DCLogic {
       var movSel = (H.rutaMover || {})[sid] || (v && v.id != null ? String(v.id) : "");
       var acc = function (a, extra) { return function () { self.hoyAccionRuta(s, a, extra); }; };
       var dosToques = function (a) { return function () { if (conf !== a) { self.hoySet(function (H2) { var o = Object.assign({}, H2.rutaConf); o[sid] = a; return { rutaConf: o }; }); return; } self.hoyAccionRuta(s, a); }; };
-      return { prop: s.propiedad || "—", tec: tec, dot: v ? "#3d6b52" : "#C0392B", tags: tags, codigo: cod, hayCodigo: !!cod, sinCodigo: !cod,
+      return { prop: s.propiedad || "—", tec: tec, dot: v ? "#3d6b52" : "#C0392B", tags: tags, codigo: cod, hayCodigo: !!cod, sinCodigo: !cod && !enCopia, codigoEspera: !cod && enCopia,
         copiar: function () { self.copiar(cod, "Código " + cod + " copiado"); },
         abierto: ab, abiertoAria: ab ? "true" : "false", menuBg: ab ? "#F5F3F0" : "#FFFFFF",
         toggle: function () { self.hoySet({ rutaMenu: ab ? "" : sid, rutaConf: {} }); },
@@ -5984,7 +6108,7 @@ class Component extends DCLogic {
       else if (!(r && r.ok)) self.aviso((r && r.error) || "No pude mejorarlo ahora.");
     }, function () { listo(); self.aviso("Sin conexión. Tu texto sigue igual."); });
   }
-  aviso(t) { var self = this; clearTimeout(this._toastT); this.setState({ toast: "" }, function () { self.setState({ toast: t }); }); this._toastT = setTimeout(function () { self.setState({ toast: "" }); }, 2200); }
+  aviso(t, ms) { var self = this; clearTimeout(this._toastT); this.setState({ toast: "" }, function () { self.setState({ toast: t }); }); this._toastT = setTimeout(function () { self.setState({ toast: "" }); }, ms || 2200); }
   /* Red de seguridad de formato: un bloque largo se parte en párrafos de 2–3 frases. */
   formatoMsg(t) {
     t = String(t || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -6083,7 +6207,7 @@ class Component extends DCLogic {
     if (!(window.ALMA && ALMA.hasApi())) { this.setState({ insError: "Conecta el Apps Script para guardar." }); return; }
     this.setState({ insGuardando: true, insError: "" });
     ALMA.setPrompt(sel.clave, val, "editado en el hub · " + this.quienSoy()).then(function (res) {
-      if (!(res && res.ok)) { self.setState({ insGuardando: false, insError: "No se guardó. Intenta de nuevo." }); return; }
+      if (!(res && res.ok)) { self.setState({ insGuardando: false, insError: self.ajusteNo(res, "No se guardó. Intenta de nuevo.") }); return; }
       self.setState(function (s) { return { insGuardando: false, insSel: null, insLista: (s.insLista || []).map(function (r) { return r.clave === sel.clave ? Object.assign({}, r, { prompt: val }) : r; }) }; });
       self.aviso("Guardado en ALMA_INSTRUCCIONES. ALMA lo usa desde el próximo mensaje.");
     }).catch(function () { self.setState({ insGuardando: false, insError: "No se guardó. Intenta de nuevo." }); });
@@ -6236,6 +6360,8 @@ class Component extends DCLogic {
     if (/^HTTP \d+$/.test(x) || /^respuesta inválida/.test(x)) return (siNo || "No se pudo.") + " El servidor de ALMA no respondió bien; intenta de nuevo en un momento.";
     return x;
   }
+  /* Un ajuste que no se guardó: si el login no contesta, el Hub lo dice con su frase (papelajustes.js). */
+  ajusteNo(r, siNo) { return r && r.sin_login && r.error ? r.error : siNo; }
   /* Cualquier otra acción del Apps Script con la sesión (el calendario de propiedades), sin tocar alma-client.js. */
   hubApi(action, b) {
     var d = window.ALMA && ALMA.destino ? ALMA.destino() : null;
@@ -7216,10 +7342,11 @@ class Component extends DCLogic {
     return arr.filter(function (r) { return t(r) >= umbral || (campo === "recibido" && r.estado && !FIN[String(r.estado).trim()]); });
   }
   /* Salud real de ALMA (no la del último dato guardado): ¿responde el Apps Script y sigue corriendo su proceso de cada minuto?
-     ok · retraso (el proceso lleva 4-10 min sin correr) · caida (no responde hace más de 90 s, o el proceso lleva más de 10 min parado). */
-  saludMarcar(ok, pulso) {
+     ok · retraso (el proceso lleva 4-10 min sin correr) · caida (no responde hace más de 90 s, o el proceso lleva más de 10 min parado).
+     La entrada de Hospitable sin su llave (webhookllave.js) también sale como retraso, con su motivo. */
+  saludMarcar(ok, pulso, entradas) {
     var antes = this.saludAlma().nivel;
-    if (ok) { this._vivoOkTs = Date.now(); this._vivoErrTs = 0; if (pulso) this._pulso = Number(pulso); }
+    if (ok) { this._vivoOkTs = Date.now(); this._vivoErrTs = 0; if (pulso) this._pulso = Number(pulso); if (entradas) this._entradas = entradas; }
     else if (!this._vivoErrTs) this._vivoErrTs = Date.now();
     if (this.saludAlma().nivel !== antes) this.forceUpdate();
   }
@@ -7228,6 +7355,7 @@ class Component extends DCLogic {
     if (this._vivoErrTs && ahora - this._vivoErrTs > 90000) { var desde = this._vivoOkTs || this._vivoErrTs; return { nivel: "caida", txt: "ALMA no responde · desde " + hora(desde) }; }
     if (this._pulso && ahora - this._pulso > 600000) return { nivel: "caida", txt: "ALMA detenida · su proceso no corre desde " + hora(this._pulso) };
     if (this._pulso && ahora - this._pulso > 240000) return { nivel: "retraso", txt: "ALMA con retraso · último proceso " + hora(this._pulso) };
+    if (this._entradas === "revisar") return { nivel: "retraso", txt: "No entran los mensajes de Hospitable · falta su llave en el Hub" };
     return { nivel: "ok", txt: "" };
   }
   almaCargar(soloVivo) {
@@ -7277,7 +7405,7 @@ class Component extends DCLogic {
       ALMA.readLive(Math.max(48, (Number(self.state.convDias) || 2) * 24 + 12), self._vivoHash).then(function (l) {
         self._cargandoVivo = false;
         if (!l || !l.ok) { self.saludMarcar(false); self.setState({ almaCargando: false }); return; }
-        self.saludMarcar(true, l.pulso); self.fotosIphone();   /* #567 T4: a lo mucho cada 12 h, solo en la app y con el principal */
+        self.saludMarcar(true, l.pulso, l.entradas); self.fotosIphone();   /* #567 T4: a lo mucho cada 12 h, solo en la app y con el principal */
         /* Sin cambios desde la última lectura: no se descarga ni se repinta nada. */
         if (l.same) { self._vivoTs = Date.now(); if (self.state.almaCargando) self.setState({ almaCargando: false }); return; }
         if (l.auto) self.setState({ autoConv: Object.assign({}, l.auto, self._autoLocal || {}) });
@@ -7290,7 +7418,7 @@ class Component extends DCLogic {
     ALMA.readLive(Math.max(48, (Number(self.state.convDias) || 2) * 24 + 12)).then(function (l) { if (l && l.auto) self.setState({ autoConv: Object.assign({}, l.auto, self._autoLocal || {}) });
       if (!l || !l.ok) { self.saludMarcar(false); self._vivoFallo = true; if (base && self._basePend) { self._basePend = false; listo(unir(), "Hoja de ALMA · " + horaGT()); guardar(); } else self.forceUpdate(); return; }
       if (seq < (self._vivoSeq || 0)) return; vivo = l; self._vivoSeq = seq; self._vivoTs = Date.now(); self._vivoHash = l.hash || "";
-      self._basePend = false; self.saludMarcar(true, l.pulso);
+      self._basePend = false; self.saludMarcar(true, l.pulso, l.entradas);
       if (base || self.state.alma) { listo(unir(), "En vivo · " + horaGT()); guardar(); }
     }).catch(function () { self.saludMarcar(false); self._vivoFallo = true; if (base && self._basePend) { self._basePend = false; listo(unir(), "Hoja de ALMA · " + horaGT()); guardar(); } else self.forceUpdate(); });
     ALMA.readAll().then(function (d) {
@@ -8444,16 +8572,16 @@ class Component extends DCLogic {
             mejorasHist: estado === "aceptada" ? [{ cuando: cuando, clave: "Auto mejora · " + (CLAVE_LABEL[clave] || clave), resumen: r.resumen }].concat(s.mejorasHist).slice(0, 6) : s.mejorasHist };
         });
         self.aviso(estado === "aceptada" ? "Aplicada · se guarda por detrás" : "Rechazada · ALMA no la usará");
-        var fallo = function () {
+        var fallo = function (res) {
           delete self._autoHecho[r._fila];
           self.setState(function (s) {
             var am = (s.alma.automejora || []).map(function (x) { return x._fila === r._fila ? Object.assign({}, x, { estado: "pendiente" }) : x; });
             return { alma: Object.assign({}, s.alma, { automejora: am }, antes ? { instrucciones: antes.instrucciones, conocimiento: antes.conocimiento } : {}), mejorasHist: antes ? antes.mejorasHist : s.mejorasHist };
           });
-          self.aviso("No se pudo guardar. La mejora volvió a la lista.");
+          self.aviso(self.ajusteNo(res, "No se pudo guardar.") + " La mejora volvió a la lista.");
         };
         var p = window.ALMA && ALMA.hasApi() ? ALMA.automejora(r._fila, estado, lista, undefined, r.fecha) : Promise.resolve({ ok: true, local: true });
-        p.then(function (res) { if (!(res && res.ok)) fallo(); }).catch(fallo);
+        p.then(function (res) { if (!(res && res.ok)) fallo(res); }).catch(fallo);
       };
       return {
         key: key, huesped: r.huesped || "Huésped", propiedad: String(r.propiedad || "").replace(/\s*-\s*/g, " · "), claveLabel: CLAVE_LABEL[clave] || clave,
@@ -8508,7 +8636,7 @@ class Component extends DCLogic {
         var p = window.ALMA && ALMA.hasApi() ? ALMA.setConocimiento(r._fila, fin.tema, fin.contenido, fin.aplica, fin.activo) : Promise.resolve({ ok: true, local: true });
         p.then(function (res) {
           self.setState(function (s) {
-            if (!(res && res.ok)) return { kbBusy: null, kbNota: "No se pudo guardar." };
+            if (!(res && res.ok)) return { kbBusy: null, kbNota: self.ajusteNo(res, "No se pudo guardar.") };
             var kb = (s.alma.conocimiento || []).map(function (x) { return x._fila === r._fila ? Object.assign({}, x, { contenido: fin.contenido, aplica_a: fin.aplica, activo: fin.activo ? "SI" : "NO" }) : x; });
             var e2 = Object.assign({}, s.kbEdit); if (!cambios.contenido || (e2[key] && e2[key].contenido === fin.contenido && e2[key].aplica === fin.aplica)) delete e2[key];
             return { kbBusy: null, kbAbierto: null, kbEdit: e2, kbNota: res.local ? "Guardado aquí · conecta el Apps Script para que llegue a la hoja" : "Guardado", alma: Object.assign({}, s.alma, { conocimiento: kb }) };
@@ -8669,7 +8797,7 @@ class Component extends DCLogic {
             self.setState(function (s) {
               var o = Object.assign({}, s.logProp), a2 = Object.assign({}, s.logAnot), nn = Object.assign({}, s.logNota);
               if (res && res.ok) { delete o[key]; delete a2[key]; nn[key] = res.local ? "Aplicada aquí · conecta el Apps Script para que llegue a la hoja" : "Aplicada. ALMA la usa desde su próximo turno."; }
-              else nn[key] = "No se pudo guardar en ALMA_INSTRUCCIONES.";
+              else nn[key] = self.ajusteNo(res, "No se pudo guardar en ALMA_INSTRUCCIONES.");
               return { logProp: o, logAnot: a2, logNota: nn };
             });
           });
@@ -9510,7 +9638,7 @@ class Component extends DCLogic {
           prepararLabel: st.rzBusy ? "Preparando…" : "Convertir en mejora", nota: st.rzNota || "",
           hayPropuesta: !!pr0, propResumen: pr0 ? pr0.resumen : "",
           propCambios: pr0 ? (pr0.cambios || []).map(function (c) { return { etiqueta: (TIPO[c.tipo] || "Se agrega") + (c.seccion ? " en " + c.seccion : ""), hayAntes: c.tipo === "corregir" && !!c.antes, antes: c.antes || "", despues: c.despues || "" }; }) : [],
-          aplicar: function () { var p = self.state.rzProp; if (!p) return; self.aplicar(p).then(function (res) { self.setState(res && res.ok ? { rzProp: null, rzAnot: "", rzNota: res.local ? "Aplicada aquí · conecta el Apps Script para que llegue a la hoja" : "Aplicada. ALMA la usa desde su próximo turno." } : { rzNota: "No se pudo guardar en ALMA_INSTRUCCIONES." }); }); },
+          aplicar: function () { var p = self.state.rzProp; if (!p) return; self.aplicar(p).then(function (res) { self.setState(res && res.ok ? { rzProp: null, rzAnot: "", rzNota: res.local ? "Aplicada aquí · conecta el Apps Script para que llegue a la hoja" : "Aplicada. ALMA la usa desde su próximo turno." } : { rzNota: self.ajusteNo(res, "No se pudo guardar en ALMA_INSTRUCCIONES.") }); }); },
           descartar: function () { self.setState({ rzProp: null }); }, copiar: copiarRz };
       }
     }
@@ -9710,7 +9838,7 @@ class Component extends DCLogic {
         if (!s0.kbNuevoTema.trim() || !s0.kbNuevoContenido.trim()) { self.setState({ kbNota: "Falta el tema o el contenido." }); return; }
         self.aplicar({ tipo: "conocimiento", tema: s0.kbNuevoTema.trim(), contenido: s0.kbNuevoContenido.trim(), aplica_a: s0.kbNuevoAplica.trim() || "*", resumen: "Nueva entrada: " + s0.kbNuevoTema.trim() }).then(function (res) {
           if (res && res.ok) self.setState({ kbNuevo: false, kbNuevoTema: "", kbNuevoAplica: "*", kbNuevoContenido: "", kbNota: "" });
-          else self.setState({ kbNota: "No se pudo guardar." });
+          else self.setState({ kbNota: self.ajusteNo(res, "No se pudo guardar.") });
         });
       },
       mejoraCambios: prop ? (prop.cambios || []).map(function (c) {
@@ -9721,7 +9849,7 @@ class Component extends DCLogic {
         var pr = self.state.mejoraPropuesta; if (!pr) return;
         self.setState({ mejoraAplicando: true });
         self.aplicar(pr).then(function (res) {
-          if (!(res && res.ok)) { self.setState({ mejoraAplicando: false, mejoraNota: "No se pudo guardar en ALMA_INSTRUCCIONES." }); return; }
+          if (!(res && res.ok)) { self.setState({ mejoraAplicando: false, mejoraNota: self.ajusteNo(res, "No se pudo guardar en ALMA_INSTRUCCIONES.") }); return; }
           self.setState({ mejoraAplicando: false, mejoraPropuesta: null, mejoraTexto: "",
             mejoraNota: res.local ? "Aplicada aquí · conecta el Apps Script para que llegue a la hoja" : "Aplicada. ALMA la usa desde su próximo turno." });
         });
@@ -9762,7 +9890,7 @@ class Component extends DCLogic {
             },
             verificar: function () {
               self.setState({ mejBusy: m.id });
-              ALMA.mejoraVerificar(m.id).then(function (r) { upd("mejVer", m.id, r && r.ok ? r : { nota: "No se pudo verificar ahora", seCumple: null }); self.setState({ mejBusy: null }); }).catch(function () { upd("mejVer", m.id, { nota: "No se pudo verificar ahora", seCumple: null }); self.setState({ mejBusy: null }); });
+              ALMA.mejoraVerificar(m.id).then(function (r) { upd("mejVer", m.id, r && r.ok ? r : { nota: self.ajusteNo(r, "No se pudo verificar ahora"), seCumple: null }); self.setState({ mejBusy: null }); }).catch(function () { upd("mejVer", m.id, { nota: "No se pudo verificar ahora", seCumple: null }); self.setState({ mejBusy: null }); });
             },
             verLabel: busy && !ed ? "Verificando…" : "Verificar", hayVer: !!vn, verNota: vn
           };
@@ -10350,6 +10478,7 @@ class Component extends DCLogic {
         abrir: function () { self.setState({ tareaAbierta: st.tareaAbierta === t.id ? null : t.id }); },
         borrar: function (e) {
           self.quitarFila(e, function (fin) {
+            self.tareaBorrada(t);
             self.setState(function (s) {
               return { tareaAbierta: null, tareas: s.tareas.filter(function (x) { return x.id !== t.id; }) };
             }, fin);
@@ -10358,14 +10487,7 @@ class Component extends DCLogic {
         comentar: function () {
           var txt = (self.state.comentarioTexto || "").trim();
           if (!txt) return;
-          self.setState(function (s) {
-            return {
-              comentarioTexto: "",
-              tareas: s.tareas.map(function (x) {
-                return x.id === t.id ? Object.assign({}, x, { comentarios: (x.comentarios || []).concat([{ quien: "Sofía", texto: txt, hace: "ahora" }]) }) : x;
-              })
-            };
-          });
+          self.tareaComentar(t.id, txt);
         }
       };
     };
@@ -10786,7 +10908,7 @@ class Component extends DCLogic {
       filtroTarea: st.filtroTarea,
       setFiltroTarea: function (v) { self.setState({ filtroTarea: v }); },
       tareasVisibles: visibles.map(function (t, i) { var o = tareaVM(t), k = grupoDe(t); o.haySep = i === 0 || grupoDe(visibles[i - 1]) !== k; o.sep = k; o.sepN = String(nGrupo[k] || 0); return o; }),
-      tareasResumen: abiertasT.length + (abiertasT.length === 1 ? " abierta" : " abiertas") + (vencT ? " · " + vencT + (vencT === 1 ? " vencida" : " vencidas") : "") + (hoyT ? " · " + hoyT + " para hoy" : ""),
+      tareasResumen: abiertasT.length + (abiertasT.length === 1 ? " abierta" : " abiertas") + (vencT ? " · " + vencT + (vencT === 1 ? " vencida" : " vencidas") : "") + (hoyT ? " · " + hoyT + " para hoy" : "") + (esPrincipal && st.tareasPct ? " · " + st.tareasPct + " % de su espacio" : ""),
       tareasVacio: !visibles.length, tareasVacioTxt: st.filtroTarea === "Hoy y antes" ? "Nada vence hoy. Buen día." : st.filtroTarea === "Mías" ? "No tienes tareas abiertas." : "Sin tareas. Agrega la primera arriba.",
       nuevaTarea: st.nuevaTarea, nuevaProp: st.nuevaProp, nuevaQuien: st.nuevaQuien, comentarioTexto: st.comentarioTexto,
       setNuevaTarea: function (e) { self.setState({ nuevaTarea: e.target.value }); },

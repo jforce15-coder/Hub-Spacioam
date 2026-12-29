@@ -32,7 +32,7 @@ const ctx = { console: { log() {}, warn() {}, error(m) { ctx._err = String(m); }
   Utilities: { formatDate: (d, z, f) => { const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: z, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(x => { p[x.type] = x.value; }); return f.replace(/yyyy/, p.year).replace(/MM/, p.month).replace(/dd/, p.day).replace(/HH/, p.hour).replace(/\bH\b/, String(+p.hour)).replace(/mm/, p.minute); } },
   agPrincipal_: () => JUANP, chatZona_: () => 'America/Guatemala', chatSesAdm_: s => s && s.email === JUANP.email ? JUANP : s && s.email ? OTRA : null,
   retClave_: a => 'RETOMAR_' + a.email, vozWebAdmin_: s => ctx.chatSesAdm_(s), MENSAJE_LEIDOS_: 'LEIDOS_', MENSAJE_LEIDOS_MAX_: 60, OP_CAB_: [], AGENTE_CANAL_: 'hub', PARA_ALMA_CANAL_: 'instruccion',
-  opProcesar_: () => { ctx._agente = 1; return { ok: true }; }, hojaOp_: () => ({ appendRow: r => filas.push(r) }), celdaTexto_: t => t,
+  opProcesar_: () => { ctx._agente = 1; return { ok: true }; }, hojaOp_: () => ({ appendRow: r => filas.push(r) }), celdaSegura_: x => x, celdaTexto_: t => t,
   opFilas_: email => filas.filter(r => r[1] === email).map(r => ({ ts: r[0], de: r[3], canal: r[4], texto: r[5], id: r[7], ui: r[12] ? ctx.uiParse_(r[12]) : null })),
   vozAvisoPoner_: (adm, t, id, o) => { const n = { t, id, o }; puestos.push(n); return n; }, vigResueltosLeer_: () => [], callePendDeAviso_: () => null, vigConvRevisable_: () => false };
 vm.createContext(ctx);
@@ -198,7 +198,7 @@ const cls = (e, c) => e.todos(x => x.className.split(' ').includes(c)), esperar 
   { nuevo([BAC, PRO]); const rec = props.TARJETAS_RECORD, tar = props.TARJETAS_PAGO; const malos = ['__proto__||qtz', 'constructor||usd', '__proto__|x|qtz', 'constructor|2027-01-05|usd', 'bac:9876||qtz', 'bac:9876|2027-01-05|eur', 'bac:9876|2027-01-05|qtz|x', ''];
     ok(malos.every(id => !T.tarjMarcarFilas_(JUANP, [id], true).ok && !T.tarjMarcarFilas_(JUANP, ['bac:9876|2027-01-05|qtz', id], true).ok && T.tarjEstadoFilas_([id])[id].hecho === '' && T.tarjEstadoFilas_([id])[id].fija) && props.TARJETAS_RECORD === rec && props.TARJETAS_PAGO === tar && ({}).pagadas === undefined, '8 · ids raros (__proto__, constructor, sin periodo): no marcan ni escriben nada'); }
   { const f = [{ texto: 'Van.', ui: turno(JUANP).c.ui }, { texto: 'Listo', acciones: [{ tipo: 'tarjetas' }] }, { texto: 'Vence la tarjeta BAC 9876' }, { texto: 'Llegan 3 mañana', acciones: [{ tipo: 'nota' }] }, { texto: 'La limpieza cuesta Q 150' }];
-    ok(T.historialSinPrivado_(f).map(x => x.texto).join('|') === 'Llegan 3 mañana|La limpieza cuesta Q 150' && /historialSinPrivado_\(opFilas_\(jefe\.email, 30\)\)/.test(sacar(leer('voz.js'), 'vozFamilia_')) && /historialSinPrivado_\(opFilas_\(adm\.email, 20\)\)/.test(leer('paraalma.js')), '8 · la familia y el issue público reciben el historial sin sus tarjetas'); }
+    ok(T.historialSinPrivado_(f).map(x => x.texto).join('|') === 'Llegan 3 mañana|La limpieza cuesta Q 150' && /historialSinPrivado_\(opFilas_\(jefe\.email, 30\)\)/.test(sacar(leer('voz.js'), 'vozFamilia_')) && !/opFilas_\(/.test(leer('paraalma.js')), '8 · la familia recibe el historial sin sus tarjetas y el issue público va sin historial'); }
 
   /* ── 9. Enganches ── */
   const AG = leer('agente.js'), pag = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');

@@ -51,7 +51,7 @@ function caja() {
     waEnviar_: (n, t) => { wa.push(t); return { ok: true }; },
     hojaWA_: () => ({ appendRow() {} }), inboxUpsert_() {}, s_: x => String(x || '')
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   ['correohilo.js', 'adjuntos.js', 'salidahuesped.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return { ctx, drive, meta, hosp, wa, ia, props };
 }

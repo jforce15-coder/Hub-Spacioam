@@ -86,7 +86,7 @@ const P = '¿A qué hora abre la piscina?', CD = 'Código.js', CH = 'agentechico
   const sale = (st, quien, id, au) => { const a = cola(P), g = a.g; let env = 0; g.hosp_ = () => ({ code: 200, json: { data: { status: st } } }); g.autoConv_ = () => ({ estado: au || '' }); g.hiloConv_ = () => ({ code: 200, hilo: [] }); g.hospEnviarMensaje_ = () => { env++; return { ok: false, error: 'hasta aquí' }; };
     g.hubResponder_(id || U(9), 'Hola', quien, 'plataforma'); return env; };
   [vm.runInContext('PROMD_QUIEN_', cola(P).g), vm.runInContext('RUTH_QUIEN_', cola(P).g), 'ALMA · early check-in'].forEach(q => ok(sale('pending', q) === 0 && sale('accepted', q) === 1, '0. ' + q + ': no le escribe a una solicitud y sí a una reserva'));
-  ok(sale('pending', 'Juan') === 1 && sale('pending', 'Alma (gestión)', '', 'on') === 1, '0. una persona sí puede escribirle'); }
+  ok(sale('pending', 'Juan') === 1 && sale('pending', 'Alma (gestión)', '', 'on') === 0 && sale('accepted', 'Alma (gestión)', '', 'on') === 1, '0. una persona sí puede escribirle; lo que sale solo mira el estado aunque Alma esté activada'); }
 /* ── 1. Con el revisor sano, todo igual ── */
 { const a = cola(P).corre(3); ok(a.S.envios.length === 1 && a.S.envios[0].t === TEXTO && a.S.rev.length === 1 && a.S.red === 1 && !a.avisos() && !a.S.notif.length && a.estado() === 'respondido', '1. revisor sano: sale una vez, con el mismo texto, una sola revisión y ningún aviso');
   ok(a.S.rev[0].modelo === vm.runInContext('CFG.MODELO_CLASIFICADOR', a.g) && a.S.rev[0].marca, '1. la revisión va con el modelo de siempre y su marca de caché');
@@ -235,6 +235,21 @@ const NO = '{"ok":false,"categoria":2,"problema":"concede algo"}';
 { const FN = []; FUENTES.forEach(x => { const re = /^function ([\w$]+)\s*\(/gm, L = []; let m; while ((m = re.exec(x.t))) L.push([m[1], m.index]); L.forEach((y, i) => { const t = x.t.slice(y[1], i + 1 < L.length ? L[i + 1][1] : undefined).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/ .*$/gm, ''); if (/[^\w]redactar_\(/.test(t.slice(9 + y[0].length)) && y[0] !== 'redactar_') FN.push([y[0], t]); }); });
   const REVISAN = ['procesarTurno_', 'redactarVerificado_', 'redactarVerificadoBase_', 'socioNuncaSinRespuesta_'], PERSONA = { hubRedactar_: 'lo lee y lo manda el equipo' }, sin = FN.filter(y => !PERSONA[y[0]] && !(REVISAN.indexOf(y[0]) >= 0 && /verificar_\(|revisado_\(/.test(y[1]))).filter(y => /enviarCanal_|hubResponder_|hosp_\('post'|esperando_envio|return/.test(y[1]) && !/borrador_ia|ALMA habría guardado silencio/.test(y[1])).map(y => y[0]);
   ok(FN.length >= 5 && !sin.length, '7. todo el que escribe con redactar_ lo revisa o se lo da a una persona' + (sin.length ? ' · revisa: ' + sin.join(', ') : '')); }
+
+/* ── 8b. No contestar es una señal. Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md) ── */
+{ const NADA = 'No hay nada nuevo que responder aquí, el huésped solo está agradeciendo.', quieto = a => !a.S.envios.length && !a.avisos() && !a.S.notif.length;
+  let a = cola('ok, vamos para allá', { redactor: v => v === 1 ? NADA : 'SIN_RESPUESTA' }).corre(8); ok(quieto(a) && a.estado() === 'silencio' && a.S.red === 2, '8b. si explica por qué no contesta, se le pide la señal y queda en silencio');
+  a = cola('ok, vamos para allá', { redactor: () => NADA + '\nSIN_RESPUESTA' }).corre(8); ok(quieto(a) && a.estado() === 'silencio' && a.S.red === 1, '8b. la señal con su explicación es silencio a la primera');
+  a = cola(P, { redactor: v => v === 1 ? TEXTO + '\nSIN_RESPUESTA' : TEXTO }).corre(3); ok(a.S.envios.length === 1 && a.S.envios[0].t === TEXTO, '8b. la señal mezclada con una respuesta se reescribe, y sale limpia');
+  a = cola(P, { redactor: () => TEXTO + '\nSIN_RESPUESTA' }).corre(8); ok(!a.S.envios.length && a.estado() === 'borrador' && a.datos().borrador === TEXTO, '8b. si insiste en mezclarla, no sale: queda en borrador para el equipo');
+  const FUERA = 'No tengo el dato de la piscina; debe verlo el equipo.';
+  a = cola('mándame la hora de la piscina', { redactor: v => v === 1 ? FUERA + '\nSIN_RESPUESTA' : 'SIN_RESPUESTA' }).corre(3); ok(!a.S.envios.length && a.estado() === 'borrador' && a.avisos() === 1 && a.datos().borrador === FUERA, '8b. escribió algo más junto a la señal y al reescribir solo queda la señal: lo ve el equipo, con lo que escribió');
+  a = cola(P, { redactor: () => 'SIN_RESPUESTA' }).corre(3); ok(!a.S.envios.length && a.estado() === 'borrador' && a.avisos() === 1, '8b. la señal ante una pregunta no es silencio: llega al equipo');
+  ok(/^Alma no contestó este mensaje/.test(a.S.correo[0].a) && /Alma no contestó este mensaje\./.test(a.S.correo[0].t) && !/no pudo leer/.test(a.texto()), '8b. y el aviso dice que Alma no lo contestó');
+  a = cola('necesito toallas', { redactor: () => 'SIN_RESPUESTA' }).corre(3); ok(!a.S.envios.length && a.estado() === 'borrador' && a.avisos() === 1, '8b. un pedido sin signo de pregunta, igual');
+  a = cola('no funciona el control del televisor', { nivel: 'AMARILLO', redactor: v => v === 1 ? NADA : 'SIN_RESPUESTA' }).corre(3); ok(!a.S.envios.length && a.estado() === 'borrador' && a.avisos() === 1, '8b. en AMARILLO, tampoco, aunque salga de la reescritura');
+  a = cola(P, { modo: 'SOMBRA', redactor: () => 'SIN_RESPUESTA' }).corre(3); ok(quieto(a) && a.estado() === 'silencio', '8b. en SOMBRA, como siempre');
+  a = cola('gracias', { redactor: () => 'SIN_RESPUESTA' }).corre(8); ok(quieto(a) && a.estado() === 'silencio', '8b. un «gracias» con la señal queda en silencio'); }
 
 console.log(fallo ? 'Falla' : 'OK sin-revision (' + n + ' casos)');
 process.exit(fallo);

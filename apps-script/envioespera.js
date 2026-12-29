@@ -140,8 +140,8 @@ function envioEsperaGuardar_(adm, tom) {
   try {
     var sh = hojaCrear_('ALMA_ENVIOS_ESPERA', ENVIO_ESPERA_CAB_), ahora = new Date().toISOString();
     tom.forEach(function (t) {
-      sh.appendRow([t.id, ahora, String((adm && adm.email) || ''), new Date(t.sale).toISOString(), 'espera', t.fn, JSON.stringify(t.args), String(t.para || '').slice(0, 200),
-        String(t.resumen || '').slice(0, 300), t.canal, '', JSON.stringify(t.meta || {}), '']);
+      sh.appendRow(celdaSegura_([t.id, ahora, String((adm && adm.email) || ''), new Date(t.sale).toISOString(), 'espera', t.fn, JSON.stringify(t.args), String(t.para || '').slice(0, 200),
+        String(t.resumen || '').slice(0, 300), t.canal, '', JSON.stringify(t.meta || {}), '']));
     });
     envioEsperaProximo_(sh);
     PropertiesService.getScriptProperties().setProperty('ENVIO_ESPERA_ULT', String(Date.now()));
@@ -176,7 +176,7 @@ function envioEsperaFilas_(sh) {
   }) };
 }
 function envioEsperaMarcar_(sh, f, cambios) {
-  Object.keys(cambios).forEach(function (k) { var j = ENVIO_ESPERA_CAB_.indexOf(k); if (j >= 0) { sh.getRange(f.fila, j + 1).setValue(cambios[k]); f[k] = cambios[k]; } });
+  Object.keys(cambios).forEach(function (k) { var j = ENVIO_ESPERA_CAB_.indexOf(k); if (j >= 0) { sh.getRange(f.fila, j + 1).setValue(celdaSegura_(cambios[k])); f[k] = cambios[k]; } });
 }
 /* Cuándo vence el próximo (propiedad ENVIO_ESPERA_PROX): sin nada pendiente, procesarCola no lee la hoja. */
 function envioEsperaProximo_(sh, filas) {

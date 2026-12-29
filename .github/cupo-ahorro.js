@@ -68,7 +68,7 @@ function caja(o) {
     llaveRobot_: () => o.llave || '', ACCESOS_APPS_: { hola: () => 'https://h', epi: () => 'https://e', grow: () => 'https://g', docs: () => 'https://d', mi: () => 'https://m' },
     paraClaudePrincipalSes_: () => true, USO_CAB_: ['ts'], agPrincipal_: () => null, pendAvisar_() {}, pushA_() {}, waEnviar_() {}
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(CUPO + '\nvar INBOX_CAB_ = ' + INBOX_CAB + ';', ctx);
   return { ctx, props, cache, ttl, hojas, fetches, mover: ms => { ahora += ms; }, hora: () => ahora, hoja };
 }
@@ -149,7 +149,7 @@ function respaldo(o) {
     ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {} } };
   const nombres = [...new Set((cola.match(/try \{ ([A-Za-z0-9_]+)\(/g) || []).map(m => m.slice(6, -1)))];
   nombres.forEach(n => { ctx[n] = () => pasos.push({ n, etiqueta }); });
-  vm.createContext(ctx); vm.runInContext(cola + pronto, ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx); vm.runInContext(cola + pronto, ctx);
   for (let i = 0; i < 30; i++) ctx.procesarCola();
   const vueltas = pasos.filter(p => p.n === 'procesarColaNucleo_').length;
   ok(vueltas === 30, '3 · procesarCola procesa la cola (lo que llegó por webhook) en cada vuelta (' + vueltas + ' de 30)');

@@ -1,0 +1,54 @@
+/* El inicio en 3D (Decisión 242 (docs/decisiones/242-inicio-en-3d.md)): js/alma-inicio3d.js es una capa opcional que toca los botones de siempre.
+   Corre el archivo de verdad con un navegador fingido y comprueba:
+   1. Apagado (de fábrica) no baja nada: el Motor propio (js/alma-motor-*.js; Decisión 244) no se pide ni está en alma/inicio.html, y las mallas de antes tampoco.
+   2. Prenderlo en Ajustes › Tú › «Inicio en 3D» lo guarda en el aparato y pide solo el Motor propio, con su ?v=; apagarlo lo borra.
+   3. En Kindle o con ?vidrio=basico la fila no sale y no se pide nada.
+   4. Cada pieza toca su botón de siempre (no copia caminos), esos botones existen en alma/inicio.html y no hay un botón de Alma: su toque es el de la roca de siempre.
+   5. La capa sabe cuándo hay algo encima (paneles, velos, la llamada o el chat de Alma) y entonces se aparta. La siesta NO la aparta.
+   6. Una sola Alma: la capa no mueve la roca ni copia sus motions; lee su matriz de la roca (SANav.expandida.piedra()).
+   node .github/inicio3d.js [raíz] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const R = path.resolve(process.argv[2] || path.join(__dirname, '..')), lee = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+let mal = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m + ' Decisión 242.'); mal = 1; } };
+const JS = lee('js/alma-inicio3d.js'), INI = lee('alma/inicio.html');
+
+function abre(o) {
+  o = o || {}; const nada = () => {}, guardado = Object.assign({}, o.guardado), scripts = [], clics = [], llamadas = [];
+  const el = (id) => ({ id, hidden: false, checked: false, click: () => clics.push(id), closest: () => fila });
+  const fila = { hidden: false }, ids = {}; ['i-3d', 'b-conf', 'tb-b-pend', 'tb-b-tablero', 'b-arch', 'b-notas', 'b-ajustes', 'tb-hora'].forEach((i) => { ids[i] = el(i); });
+  const doc = { readyState: 'complete', hidden: false, documentElement: { getAttribute: () => null, hasAttribute: (a) => a === 'data-siesta' && !!o.siesta, classList: { contains: () => false, add: nada, remove: nada, toggle: nada } }, addEventListener: nada,
+    getElementById: (i) => ids[i] || null, querySelector: (s) => (/#tb-hora \[data-th=/.test(s) ? el('hora') : o.encima && /\.velo\.on/.test(s) ? {} : null), querySelectorAll: () => [],
+    createElement: (t) => ({ tagName: t, style: {}, setAttribute: nada, appendChild: nada, classList: { add: nada, remove: nada } }),
+    head: { appendChild: (s) => { if (s.tagName === 'script') scripts.push(s.src); } }, body: { appendChild: nada } };
+  const w = { document: doc, navigator: { userAgent: o.ua || 'Mozilla/5.0 (iPhone)' }, location: { search: o.search || '' }, WebGL2RenderingContext: function () {},
+    localStorage: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); }, removeItem: (k) => { delete guardado[k]; } },
+    setTimeout: nada, setInterval: () => 1, clearInterval: nada, requestAnimationFrame: () => 1, cancelAnimationFrame: nada, addEventListener: nada, devicePixelRatio: 2,
+    matchMedia: () => ({ matches: false }), fetch: () => new Promise(nada), getComputedStyle: () => ({}), Promise, Math, Date, JSON, Object, Array, Image: function () {},
+    SANav: { alma: () => { llamadas.push('alma'); return true; }, silencio: () => { llamadas.push('silencio'); return true; }, expandida: { escribir: () => llamadas.push('escribir') }, chatEstado: () => ({ llamada: !!o.llamada }) } };
+  w.window = w; vm.runInNewContext(JS, w); return { A: w.AlmaInicio3D, ids, fila, scripts, clics, llamadas, guardado };
+}
+const mundo = (l) => l.some((s) => /alma-inicio3d-mundo\.js|alma-motor/.test(s || '')), motor = (l) => l.length === 2 && ['cubo', 'sonido'].every((k) => l.some((s) => new RegExp('js/alma-motor-' + k + '\\.js\\?v=[\\w-]+$').test(s || '')));
+{ const x = abre(); ok(!mundo(x.scripts) && !x.A.activo(), '1 · apagado no pide el motor'); }
+ok(!/alma-inicio3d-mundo\.js|js\/alma-motor/.test(INI) && !/alma-inicio3d-mundo\.js/.test(JS), '1 · alma/inicio.html no carga el motor (llega solo al prenderlo) y nadie pide las mallas de antes');
+ok(/<script defer src="\.\.\/js\/alma-inicio3d\.js\?v=[^"]+"><\/script>/.test(INI), '1 · alma/inicio.html carga js/alma-inicio3d.js con defer');
+ok(/<input type="checkbox" id="i-3d" aria-label="Inicio en 3D">/.test(INI), '2 · la fila «Inicio en 3D» está en Ajustes › Tú');
+{ const x = abre(); x.ids['i-3d'].checked = true; x.ids['i-3d'].onchange(); ok(x.guardado.alma_inicio3d === '1', '2 · prenderlo lo guarda en el aparato');
+  ok(motor(x.scripts), '2 · prenderlo pide el Motor propio (dibujante y sonido), con su ?v='); x.ids['i-3d'].checked = false; x.ids['i-3d'].onchange(); ok(!('alma_inicio3d' in x.guardado) && !x.A.activo(), '2 · apagarlo lo borra y se apaga'); }
+{ const x = abre({ guardado: { alma_inicio3d: '1' } }); ok(motor(x.scripts) && x.ids['i-3d'].checked, '2 · guardado prendido: al abrir el inicio se prende solo'); }
+for (const [n, o] of [['Kindle', { ua: 'Mozilla/5.0 (Linux; Kindle Fire) Silk/1.0', guardado: { alma_inicio3d: '1' } }], ['?vidrio=basico', { search: '?vidrio=basico', guardado: { alma_inicio3d: '1' } }]]) {
+  const x = abre(o); ok(x.fila.hidden && !mundo(x.scripts), '3 · ' + n + ': la fila no sale y no se pide nada'); }
+{ const x = abre(), H = x.A.hace; Object.keys(H).forEach((k) => H[k]());
+  const SUYOS = ['b-conf', 'tb-b-pend', 'tb-b-tablero', 'b-arch', 'b-notas', 'b-ajustes'], hora = x.clics.filter((i) => !SUYOS.includes(i));
+  ok(SUYOS.every((i) => x.clics.filter((c) => c === i).length === 1), '4 · Conferencia, Centro de mando, Tablero, Archivos, Notas y Ajustes tocan su botón de siempre');
+  ok(hora.length === 1 && hora[0] === 'hora', '4 · la hora toca la Tarjeta de la hora de siempre');
+  ok(x.llamadas.filter((l) => l === 'alma').length === 1 && x.llamadas.includes('silencio') && x.llamadas.includes('escribir'), '4 · Llamar → SANav.alma, En silencio → SANav.silencio, Escribir → SANav.expandida.escribir');
+  ok(!('alma' in H), '4 · no hay un botón de Alma en la capa: la roca de siempre recibe su toque, su doble toque y su arrastre');
+  SUYOS.concat('tb-hora').forEach((i) => ok(INI.includes('id="' + i + '"'), '4 · #' + i + ' existe en alma/inicio.html')); }
+ok(abre().A.reposo() === true, '5 · sin nada encima, la capa se queda');
+ok(abre({ encima: true }).A.reposo() === false, '5 · con un panel o velo abierto, se aparta');
+ok(abre({ llamada: true }).A.reposo() === false, '5 · en una llamada con Alma, se aparta');
+ok(abre({ siesta: true }).A.reposo() === true, '5 · en la siesta la capa se queda: Alma sigue haciendo lo suyo');
+{ const sin = JS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^:])\/\/.*$/gm, '$1');
+  ok(/SN\(\)\.expandida, el = x && x\.piedra && x\.piedra\(\)/.test(sin) && /new DOMMatrix\(q\.transform\)/.test(sin), '6 · el cuerpo sale de la matriz de la roca de siempre');
+  ok(!/\.siesta\(\s*\{|SN\(\)\.cara\(|roca\.style\.(transform|width|height|left|top)\s*=|rocaCae|AlmaMotorEscena|alma-motor-escena/.test(sin), '6 · la capa no mueve a Alma, no empieza siestas ni le cambia la cara: eso es de js/sa-nav.js'); }
+process.exit(mal);

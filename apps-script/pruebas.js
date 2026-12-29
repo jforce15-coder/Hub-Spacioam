@@ -54,7 +54,7 @@ function pruebasInicio_(ses, b) {
   });
   if (filas.length) {
     var soltar = candadoTomar_(10000) || function () {};
-    try { var sh = hojaCrear_(PRUEBAS_HOJA_, PRUEBAS_CAB_); sh.getRange(sh.getLastRow() + 1, 1, filas.length, PRUEBAS_CAB_.length).setValues(filas); }
+    try { var sh = hojaCrear_(PRUEBAS_HOJA_, PRUEBAS_CAB_); sh.getRange(sh.getLastRow() + 1, 1, filas.length, PRUEBAS_CAB_.length).setValues(celdaSegura_(filas)); }
     finally { soltar(); }
   }
   return { ok: true, activo: true, hasta: v.hasta, anotados: filas.length };

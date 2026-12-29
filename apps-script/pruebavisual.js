@@ -97,8 +97,8 @@ function pvSubirRobot_(b) {
   if (b.titulo != null && String(b.titulo).trim()) { var tt = tituloValidar_(b.titulo); if (!tt.ok) return { ok: false, error: tt.error.replace('El título', 'titulo: el título') }; b.nombre = tt.titulo; }
   if (!/<(html|body|main|div|svg|canvas)\b/i.test(html)) return { ok: false, error: 'Eso no parece una página HTML.' };
   if (html.length > PV_MAX_) return { ok: false, error: 'La página pesa más de 1,5 MB: achica las imágenes.' };
-  /* Las fotos en base64 (el inicio real como imagen) no son llaves: se revisa el resto. */
-  if (claudioAccTieneLlave_(html.replace(/data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+/g, ' '))) return { ok: false, error: 'La página trae algo que parece una llave: quítalo.' };
+  /* Las fotos y la letra en base64 (el inicio real como imagen) no son llaves: se revisa el resto. */
+  if (claudioAccTieneLlave_(html.replace(/data:(?:image\/(?:png|jpe?g|webp)|font\/woff2);base64,[A-Za-z0-9+\/=]+/g, ' '))) return { ok: false, error: 'La página trae algo que parece una llave: quítalo.' };
   /* Una sola pantalla (Juan, 3-dic-2026: «en el tiempo que me tardo en bajar la pantalla ya me perdí la mitad de la
      animación»): lo que se prueba y sus controles se ven a la vez en el teléfono, sin bajar. La página lo promete con
      data-una-pantalla en su contenedor y con la etiqueta viewport; si no, no se guarda. */
@@ -144,6 +144,36 @@ function pvSubirRobot_(b) {
   var bLetras = pruebaBancoBotonesDe_(html), nLetras = phLetrasN_(bLetras);
   return { ok: true, opciones: nLetras, aviso_opciones: nLetras >= PH_OPCIONES_MIN_ ? undefined : 'Sin botones A · B · C: sola no sale en Pruebas de Juan (Decisión 075: solo las de elegir). Si él tiene que escoger, pon cada opción en un botón «A · …», «B · …» o llévala en guion.opciones.',
     id: f.getId(), nombre: nombre, titulo: tVe, aviso_titulo: tAviso || undefined, actualizada: !!destino, como: como, enlace: pruebaEnlace_('pv:' + f.getId()), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso). Cuando lo cambies, súbelo con "reemplaza":"' + f.getId() + '": mismo enlace, sin versiones viejas.' };
+}
+
+/* Un prototipo que llega por un issue «para-alma» del dueño, para una sesión sin la llave del robot (Juan, 28-dic-2026: «Debes
+   mandármelo siempre allá para poder elegir»). Lee prueba.json y banco.html de ese commit exacto y sigue las mismas reglas del
+   robot (pvSubirRobot_ y regUpsert_); solo pasa si queda como prueba de elegir. Sin IA. Lo que vuelve es público.
+   Decisión 241 (docs/decisiones/241-prototipos-siempre-en-pruebas.md) */
+function pvPreparada_(p) {
+  var mal = function (e) { return { ok: false, error: e, texto: 'La prueba no quedó en Pruebas: ' + paraAlmaPublico_(e) + ' Corrígelo y abre otro issue.' }; };
+  var leer = function (n) {
+    var r = paraAlmaGh_('get', '/repos/' + PARA_ALMA_REPO_ + '/contents/' + p.carpeta + '/' + n + '?ref=' + p.commit), c = r.code === 200 && r.json && r.json.type === 'file' ? String(r.json.content || '').replace(/\s+/g, '') : '';
+    return c ? Utilities.newBlob(Utilities.base64Decode(c)).getDataAsString('UTF-8') : '';
+  };
+  var j = null, html = leer('banco.html'); try { j = JSON.parse(leer('prueba.json')); } catch (e) {}
+  if (!html || !j || !j.proyecto || !j.proyecto.guion) return mal('no encontré banco.html (de menos de 1 MB) y prueba.json en ese commit.');
+  /* Todo se comprueba antes de escribir: si algo falla, el prototipo que ya estaba queda igual. Solo pasan estos campos. */
+  var b = { estado: 'por probar', quien_espera: 'Juan' }; ['id', 'nombre', 'proyecto', 'subproyecto'].forEach(function (k) { if (j.proyecto[k]) b[k] = String(j.proyecto[k]); });
+  var gv = pruebaGuion_(Object.assign({}, j.proyecto.guion, { banco: '', en_app: false, titulo: j.titulo })); if (!gv.ok) return mal(gv.error);
+  if (!(gv.guion.opciones || []).length) return mal('le falta guion.opciones: a Pruebas de Juan van las de elegir.');
+  var hay = pruebaBancoBotonesDe_(html), sin = []; gv.guion.opciones.forEach(function (x) { x.opciones.forEach(function (o) { if (!hay[o.k]) sin.push(o.k); }); });
+  if (sin.length) return mal('el banco no tiene un botón para ' + sin.join(', ') + '.');
+  var per = regPersonal_([b.nombre, b.subproyecto].join(' ')); if (per) return mal('el proyecto trae ' + per + '.');
+  var todas = microFilasTodas_(), m = regBuscar_(todas, b);
+  if (b.id && !m) return mal('no existe ese proyecto.');
+  if (m && m.origen !== REG_ORIGEN_SESION_) return mal('ese proyecto es de Claudio de la app: su prueba la lleva él.');
+  if (j.reemplaza && todas.some(function (x) { return x.guion && x.guion.banco === j.reemplaza && !(m && x.id === m.id); })) return mal('«reemplaza» es el banco de otro proyecto.');
+  var v = pvSubirRobot_({ titulo: j.titulo, html: html, reemplaza: j.reemplaza, nueva: j.nueva });
+  if (!v.ok) return mal(v.parecidas ? 'ya hay ' + v.parecidas.length + ' de un tema parecido: manda «reemplaza» con su id, o «nueva»: true si es otro tema.' : v.error);   // los títulos privados no salen al issue
+  b.guion = Object.assign({}, gv.guion, { banco: v.id, titulo: v.titulo });
+  var g = regUpsert_(b); if (!g.ok) return mal(g.error);
+  return { ok: true, resp: 'Te dejé «' + v.titulo + '» en Pruebas para que elijas.', texto: 'Listo: «' + v.titulo + '» ya está en Alma › Pruebas.\n\n' + pruebaEnlace_('pr:' + g.id) };
 }
 
 /* ¿Dibuja el banco su propia roca? Un elemento con class o id «roca» sin la roca oficial (data-roca-quieta o san-st-body). */

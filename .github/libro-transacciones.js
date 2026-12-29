@@ -35,7 +35,7 @@ function caja(o) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
     Utilities: { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * H).toISOString(); return f === 'yyyy-MM' ? g.slice(0, 7) : f === 'yyyy-MM-dd' ? g.slice(0, 10) : f === 'd' ? String(Number(g.slice(8, 10))) : g; } },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    hojaCrear_: (n, cab) => (hojas[n] = hojas[n] || hoja(cab)),
+    celdaSegura_: x => x, hojaCrear_: (n, cab) => (hojas[n] = hojas[n] || hoja(cab)),
     ahora_: () => new DateF(), esAdminPrincipal_: a => !!(a && a.principal), bqBuscar_: () => []
   };
   vm.createContext(ctx);

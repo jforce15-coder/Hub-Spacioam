@@ -30,6 +30,12 @@ function cuatroCorreccionSobra_(t) {
 /* «Dile a Los 4 que ya está listo / que sigan»: el «Listo, sigue» de la app dicho por voz (y nada más). */
 function cuatroEsListo_(t) {
   var s = cuatroOidoNorm_(t);
+  /* Suelta una pantalla de Juan: con una negación, una espera, una condición o una pregunta no se adivina; que toque el botón. */
+  if (/[¿?]|(^|[^\wáéíóúñ])(no|ni|sin|nunca|tampoco|a[uú]n|todav[ií]a|esper[a-záéíóúñ]*|si|cu[aá]ndo|qué|cómo|faltan?|casi|est[aá]n\s+list[oa]s)(?![\wáéíóúñ])/i.test(s)) return false;
+  return cuatroSuenaListo_(s);
+}
+function cuatroSuenaListo_(t) {
+  var s = cuatroOidoNorm_(t);
   if (s.length >= 200) return false;
   if (!/\blos\s+(?:4|cuatro)\b/i.test(s)) return false;
   if (!/\b(list[oa]s?|ya\s+(?:est[aá]|qued[oó])|sig[au]n|segu[ií]r|contin[uú]en|continuar|ya\s+pueden)(?![\wáéíóúñ])/i.test(s)) return false;
@@ -97,7 +103,7 @@ function cuatroVozAtajo_(adm, pedido) {
 /* ¿Pide trabajo a Los 4? Los nombra y pide una tarea; no estado, apagar, encender, una hora más, Hora loca ni listo. */
 function cuatroPideTrabajo_(t) {
   var s = cuatroOidoNorm_(t);
-  if (s.length < 12 || cuatroEsListo_(s)) return false;
+  if (s.length < 12 || cuatroSuenaListo_(s)) return false;
   if (!/\blos\s+(?:4|cuatro)\s+(?:fant[aá]sticos|agentes)\b|\b(?:a|para)\s+Los 4\b|\b(?:a|para)\s+los\s+(?:4|cuatro)\s+(?:a|que|para)\s/i.test(s)) return false;
   if (/c[oó]mo van|qu[eé] (?:hacen|est[aá]n haciendo|son)|qui[eé]nes son|\bestado\b|\bap[aá]g|enci[eé]nde|encender|una hora m[aá]s|hora loca/i.test(s)) return false;
   return /trabaj|busc|busqu|revis|gestion|averig|investig|compar|naveg|encarg|prepar|consig|tramit|ocup|mir[ae]n|lean|hagan?\b|hacer|sac[ae]n?\b|bloque|ayud|pon(?:er|gan|les)?\b/i.test(s);

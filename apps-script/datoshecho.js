@@ -54,7 +54,7 @@ function datoHechoAnotar_(adm, o) {
     if (!r || !r.ok) return r || { ok: false, error: 'Grow no respondió.' };
   }
   if (r.sin_cambio) return { ok: true, sin_cambio: true, antes: r.antes, nota: 'Ya decía eso (o ya tenía un valor y solo se llenaba si estaba vacío): no cambié nada.' };
-  try { hojaCrear_('ALMA_DATOS_HECHO', DATO_HECHO_CAB_).appendRow([new Date().toISOString(), (adm && adm.nombre) || 'Alma', donde, id, r.registro || '', campo, celdaTexto_(r.antes || ''), celdaTexto_(r.ahora), celdaTexto_(fuente)]); } catch (e) { console.error('ALMA_DATOS_HECHO: ' + e); }
+  try { hojaCrear_('ALMA_DATOS_HECHO', DATO_HECHO_CAB_).appendRow(celdaSegura_([new Date().toISOString(), (adm && adm.nombre) || 'Alma', donde, id, r.registro || '', campo, celdaTexto_(r.antes || ''), celdaTexto_(r.ahora), celdaTexto_(fuente)])); } catch (e) { console.error('ALMA_DATOS_HECHO: ' + e); }
   var aviso = 'Anoté en ' + (donde === 'contacto' ? 'contactos' : 'Grow') + ': ' + (r.registro || id) + ' · ' + DATO_HECHO_PALABRA_[campo] + ' ' + r.ahora + ' (' + fuente + (r.antes ? '; antes decía ' + r.antes : '') + ')';
   return { ok: true, antes: r.antes || '', ahora: r.ahora, aviso: aviso };
 }

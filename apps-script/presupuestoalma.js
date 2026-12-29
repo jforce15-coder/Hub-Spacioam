@@ -52,7 +52,7 @@ function presUsar_(convId, monto, tipo, motivo, o) {
     if (!o.aprobada && monto > disp.disponible) return { ok: false, error: 'no cabe: quedan ' + disp.disponible + ' US$ (límite ' + disp.limite_reserva + ' por reserva y ' + disp.limite_mes + ' al mes)' };
     var t = PRES_TIPOS_[tipo] ? tipo : 'cortesia', id = 'ps' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), ahora = o.ahora || Date.now();
     var fila = { id: id, ts: new Date(ahora).toISOString(), mes: presMes_(ahora), conv_id: String(convId || ''), propiedad: String(o.propiedad || ''), monto_usd: monto, tipo: t, motivo: String(motivo || '').slice(0, 200), estado: 'ofrecido', quien: o.aprobada ? 'Juan (aprobada)' : 'Alma' };
-    d.sh.appendRow(PRES_CAB_.map(function (k) { return fila[k]; }));
+    d.sh.appendRow(celdaSegura_(PRES_CAB_.map(function (k) { return fila[k]; })));
   } finally { soltar(); }
   try {
     var adm = chatPrincipal_();
@@ -64,7 +64,7 @@ function presUsar_(convId, monto, tipo, motivo, o) {
 function presAnular_(id, motivo) {
   var d = presFilas_(), f = d.filas.filter(function (x) { return x.id === String(id); })[0]; if (!f || f.estado !== 'ofrecido') return false;
   d.sh.getRange(f.fila, PRES_CAB_.indexOf('estado') + 1).setValue('anulado');
-  d.sh.getRange(f.fila, PRES_CAB_.indexOf('motivo') + 1).setValue((f.motivo + ' · anulado: ' + String(motivo || '')).slice(0, 200));
+  d.sh.getRange(f.fila, PRES_CAB_.indexOf('motivo') + 1).setValue(celdaSegura_((f.motivo + ' · anulado: ' + String(motivo || '')).slice(0, 200)));
   return true;
 }
 var PRES_TOPE_ = 200, PRES_TOPE_MES_ = 1000;

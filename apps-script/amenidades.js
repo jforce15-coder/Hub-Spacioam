@@ -56,7 +56,7 @@ function amenPoner_(o) {
   if (hasta && hasta < desde) return { ok: false, error: '«hasta» es antes de «desde»' };
   var fila = { id: 'am' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), edificio: ed, amenidad: am, estado: est, desde: desde, hasta: hasta, fuente: fu,
     nota: String(o.nota || '').replace(/\s+/g, ' ').slice(0, 200), actualizado: new Date().toISOString(), quien: String(o.quien || '').slice(0, 60) };
-  hojaAmen_().appendRow(AMEN_CAB_.map(function (k) { return fila[k]; }));
+  hojaAmen_().appendRow(celdaSegura_(AMEN_CAB_.map(function (k) { return fila[k]; })));
   return { ok: true, id: fila.id, edificio: ed, amenidad: am, estado: est, desde: desde, hasta: hasta || 'hasta nuevo aviso', fuente: AMEN_FUENTES_[fu] };
 }
 /* Los cierres de un edificio que tocan [desde, hasta]: una apertura anotada después corta el cierre desde su fecha.

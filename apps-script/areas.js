@@ -60,7 +60,7 @@ function areasFilas_() {
 function areasGuardar_(filas, o) {
   var sh = hojaAreas_(), prev = filas[o.clave], cur = prev || {};
   var fila = AREAS_CAB_.map(function (k) { return k === 'actualizado' ? new Date().toISOString() : o[k] != null && String(o[k]) !== '' ? String(o[k]).slice(0, k === 'texto' ? 600 : 200) : (cur[k] || ''); });
-  if (prev) sh.getRange(prev.fila, 1, 1, AREAS_CAB_.length).setValues([fila]); else { sh.appendRow(fila); }
+  if (prev) sh.getRange(prev.fila, 1, 1, AREAS_CAB_.length).setValues(celdaSegura_([fila], true)); else { sh.appendRow(celdaSegura_(fila)); }
   var nuevo = {}; AREAS_CAB_.forEach(function (k, j) { nuevo[k] = fila[j]; }); nuevo.fila = prev ? prev.fila : sh.getLastRow(); filas[o.clave] = nuevo;
 }
 

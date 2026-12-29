@@ -23,8 +23,11 @@
   var CLAVE = "sa_cocina_donde", VIGENCIA = 4 * 3600e3, HUB = "https://hub.spacioam.com/alma/", HERRAMIENTA = "tema_cocina";
   var PANT = { biblioteca: 1, portada: 1, chef: 1 };
   /* Los lugares de la Cocina: el Libro (la portada de la Cocina, js/alma-cocina-libro.js), el Recetario (sus recetas),
-     Ajustes del Joule y la Pantalla de cocción (js/alma-coccion.js). */
-  var LUGARES = { libro: 1, recetario: 1, joule: 1, coccion: 1 };
+     Ajustes del Joule, la Pantalla de cocción (js/alma-coccion.js) y la Entrada de Cocina (js/alma-cocina-entrada.js: su paso
+     es entrada, preparar o rueda).
+     Decisión 245 (docs/decisiones/245-entrada-de-cocina-y-rueda-del-joule.md) */
+  var LUGARES = { libro: 1, recetario: 1, joule: 1, coccion: 1, entrada: 1 };
+  var ENTRADA = { entrada: "la entrada de Cocina («¿Qué quieres cocinar hoy?»)", preparar: "Preparar el Joule (los utensilios y tres pasos)", rueda: "la Rueda del Joule (elegir la temperatura y encender)" };
   var V = { llamada: false, dicho: "", reloj: 0 };
 
   function puente() { try { return (w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) || null; } catch (e) { return null; } }
@@ -67,6 +70,7 @@
     if (!o) return "la Cocina";
     if (o.pagina === "libro") return o.hoja === "todas" ? "la Cocina, en Todas las recetas" : "el Libro de la Cocina" + (o.titulo ? ", en la página «" + o.titulo + "»" : "");
     if (o.pagina === "coccion") return "la Pantalla de cocción del Joule";
+    if (o.pagina === "entrada") return ENTRADA[o.paso] || ENTRADA.entrada;
     if (o.pagina === "joule") return "Ajustes del Joule" + (o.receta ? " (para «" + o.receta + "»)" : "");
     if (o.pant === "biblioteca") return "el Recetario, en la biblioteca de recetas";
     if (o.pant === "chef") return "el Recetario, en la ficha del Chef del día";

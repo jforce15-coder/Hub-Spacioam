@@ -155,7 +155,7 @@ function viajesRevisar_(cuenta) {
   nuevos.forEach(function (m) {
     var asunto = String(m.getSubject() || '').slice(0, 150), texto = '';
     try { texto = String(m.getPlainBody() || ''); } catch (e) {}
-    if (!viajeParecido_(asunto, texto)) { shV.appendRow([m.getId(), cuenta, '', new Date().toISOString(), asunto]); return; }
+    if (!viajeParecido_(asunto, texto)) { shV.appendRow(celdaSegura_([m.getId(), cuenta, '', new Date().toISOString(), asunto])); return; }
     if (conIa.length < VIAJES_POR_VUELTA_) conIa.push({ m: m, asunto: asunto, texto: texto }); else resto++;
   });
   conIa.reverse().forEach(function (x) {
@@ -171,7 +171,7 @@ function viajesRevisar_(cuenta) {
         if (r) { vj = r.id; try { viajePasesGuardar_(m, r.id); } catch (e) { console.error('viajePasesGuardar_: ' + e); } }
       }
     } catch (e) { console.error('viajes correo ' + id + ': ' + e); }
-    if (!reintentar) shV.appendRow([id, cuenta, vj, new Date().toISOString(), asunto]);
+    if (!reintentar) shV.appendRow(celdaSegura_([id, cuenta, vj, new Date().toISOString(), asunto]));
   });
   return resto;
 }
@@ -374,7 +374,7 @@ function viajesReparar_(cuenta) {
     var rg = sh.getRange(2, 1, n - 1, h[1].length), v = rg.getValues(), quedan = v.filter(function (r) { return String(r[1]) !== cuenta; });
     if (quedan.length === v.length) return;
     rg.clearContent();
-    if (quedan.length) sh.getRange(2, 1, quedan.length, h[1].length).setValues(quedan);
+    if (quedan.length) sh.getRange(2, 1, quedan.length, h[1].length).setValues(celdaSegura_(quedan, true));
   });
   CacheService.getScriptCache().remove('viajes_rev_' + cuenta);
   p.setProperty(VIAJES_REPARA_ + cuenta, new Date().toISOString());
@@ -478,7 +478,7 @@ function viajeGuardar_(v) {
   }
   v.actualizado = new Date().toISOString();
   var row = [v.id, v.email, v.confirmacion, v.aerolinea, v.pasajero, JSON.stringify(v.tramos), (v.fuentes || []).join(','), v.checkin_url || '', JSON.stringify(v.pases || []), v.actualizado];
-  if (fila) sh.getRange(fila, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  if (fila) sh.getRange(fila, 1, 1, row.length).setValues(celdaSegura_([row], true)); else sh.appendRow(celdaSegura_(row));
 }
 
 /* ── Pase de abordar ── */

@@ -129,9 +129,9 @@ function casaDispEscribir_(l, quien) {
   var sh = casaDispHoja_(), n = sh.getLastRow(), ahora = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm');
   sh.getRange(1, 1, 1, CASA_DISP_CAB_.length).setValues([CASA_DISP_CAB_]);   // una hoja de antes recibe la columna «color»
   if (n >= 2) sh.getRange(2, 1, n - 1, CASA_DISP_CAB_.length).clearContent();
-  if (l.length) sh.getRange(2, 1, l.length, CASA_DISP_CAB_.length).setValues(l.map(function (x) {
+  if (l.length) sh.getRange(2, 1, l.length, CASA_DISP_CAB_.length).setValues(celdaSegura_(l.map(function (x) {
     return [x.id, celdaTexto_(x.nombre), celdaTexto_(x.etiqueta), celdaTexto_(x.sala), x.tipo, x.regulable ? 'si' : '', x.toda ? 'si' : '', ahora, celdaTexto_(quien || ''), x.color ? 'si' : ''];
-  }));
+  }), true));
   try { CacheService.getScriptCache().remove(CASA_DISP_CACHE_K_); } catch (e) {}
 }
 /* La migración: los comandos sueltos (comando_id, etiqueta, frase, sala) → los dispositivos que nombran sus frases.

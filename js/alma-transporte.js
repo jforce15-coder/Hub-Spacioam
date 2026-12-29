@@ -155,7 +155,11 @@
     pintarHalo();
     if (!V.E) { if (V.on) cerrar(); return; }
     if (V.E.fase === 'pedido' && antes !== 'pedido' && !V.vistas[V.E.empezo + ':abierta']) { V.vistas[V.E.empezo + ':abierta'] = 1; abrir(); }
-    if (V.E.fase === 'llegaste' && !V.on && !V.vistas[V.E.empezo + ':llegaste']) abrir();
+    if (V.E.fase === 'llegaste' && !V.on && !V.vistas[V.E.empezo + ':llegaste'] && !V.vistas[V.E.empezo + ':cuadrito']) {
+      /* En una llamada con Alma llena no la tapa: se dice en el Cuadrito, con Ver. Decisión 227 (docs/decisiones/227-alma-expandida.md) */
+      var tl = tiempo(V.E, seg()), X = w.AlmaExpandida;
+      if (X && X.llega && X.llega({ clase: 'dato', grande: tl.t, chico: tl.s }, function () { delete V.vistas[V.E && V.E.empezo + ':cuadrito']; abrir(); evento(V.E); })) V.vistas[V.E.empezo + ':cuadrito'] = 1; else abrir();
+    }
     var an = animacion(antes, V.E.fase);
     if (V.on && an && !V.vistas[V.E.empezo + ':' + an]) { V.vistas[V.E.empezo + ':' + an] = 1; animar(an); }
     else if (V.on && V.E.fase === 'llegaste' && !V.vistas[V.E.empezo + ':llegaste']) { V.vistas[V.E.empezo + ':llegaste'] = 1; animar('llegaste'); }

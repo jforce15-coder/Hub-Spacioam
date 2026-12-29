@@ -71,7 +71,7 @@ function caja(o) {
     paraClaudePrincipalSes_: () => JUAN, paraClaudePendientes_: () => ({ ok: true, lista: [] }), vigTarjetas_: () => [],
     tituloCorto_: t => String(t || '')
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   ['avisotexto.js', 'pendientes.js', 'pendlimpieza.js', 'microproyectos.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   vm.runInContext(leer('ui.js'), ctx, { filename: 'ui.js' });   // el lector único de opciones (chatOpciones_, #1113)
   return { ctx, props, hojas, avisos, temasCerrados, rets, mover: ms => { ahora += ms; }, ahora: () => ahora };

@@ -100,14 +100,14 @@ function bibliotecaSubir_(ses, b) {
   }
   var texto = biblioLimpio_(r.texto, BIBLIO_TEXTO_MAX_);
   if (!texto && !r.soloArchivo) return { ok: false, error: 'No encontré texto en lo que compartiste.' };
-  var carpeta, f, ft = null, id = 'b' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  var carpeta, f, ft = null, id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   try { carpeta = biblioCarpeta_(); f = carpeta.createFile(blob); if (texto && data) ft = carpeta.createFile(Utilities.newBlob(texto, 'text/plain', id + ' · ' + nombre + '.txt')); }
   catch (e) { console.error('bibliotecaSubir_ Drive: ' + e); return { ok: false, error: 'No pude guardarlo en el Drive del Hub. Intenta de nuevo.' }; }
   try { f.setDescription('Biblioteca de Claudio · ' + tipo + ' · compartido por ' + String(adm.email || '') + ' · ' + new Date().toISOString()); } catch (e) {}
   var textoId = texto ? (ft ? ft.getId() : f.getId()) : '';
   var micro = String(b.pedido || '').trim();
   var pedido = micro ? biblioPedidos_().filter(function (p) { return p.micro === micro; })[0] : null;
-  biblioHoja_().appendRow([id, new Date().toISOString(), nombre, tipo, paraQue, archivo, mime, f.getId(), textoId, texto.length, String(adm.email || ''), 'activo', pedido ? micro : '']);
+  biblioHoja_().appendRow(celdaSegura_([id, new Date().toISOString(), nombre, tipo, paraQue, archivo, mime, f.getId(), textoId, texto.length, String(adm.email || ''), 'activo', pedido ? micro : '']));
   var out = { ok: true, documento: biblioPublico_({ id: id, fecha: new Date().toISOString(), nombre: nombre, tipo: tipo, para_que: paraQue, archivo: archivo, caracteres: texto.length, texto_id: textoId }) };
   /* Lo pidió Claudio: sale solo como ajuste de su microproyecto, con el id, y el pedido deja de esperar. */
   if (pedido) {

@@ -49,10 +49,11 @@
     try { localStorage.removeItem(KEY); } catch (e) {}
     borrarCopias();
   }
-  /* Las copias de la última vez de TODAS las apps (sa_foto:<app>:…, js/sa-copia.js) se van con la sesión: la única función
-     de cierre, la misma para el Hub y la app de Alma (cerrar en una borra también la otra). */
+  /* Las copias de la última vez de TODAS las apps (sa_foto:<app>:…, js/sa-copia.js) y la de Hoy y la bandeja del Hub (IndexedDB
+     «sa_hub»), y las conversaciones, reviews y borradores del Hub (una por correo) se van con la sesión: la única función de cierre, la misma para el Hub y la app de Alma (cerrar en una borra también la otra). */
   function borrarCopias() {
-    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('sa_foto:') === 0) localStorage.removeItem(k); }); } catch (e) {}
+    try { Object.keys(localStorage).forEach(function (k) { if (/^(sa_foto:|(sa_alma_hilos|sa_rv2|sa_borradores|sa_alma_cache|sa_hoy_v1)(:|$))/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+    try { w.indexedDB.deleteDatabase('sa_hub'); } catch (e) {}
   }
   /* Sesión única: comprueba la sesión firmada con el login y devuelve el perfil vigente (o null).
      Cada app la llama al arrancar, antes de mostrar su pantalla de login. Resultado en memoria 5 min. */
@@ -106,7 +107,8 @@
   var esAppsScript = function (u) { return /script\.google(usercontent)?\.com\/macros\//.test(String(u || '')); };
   /* Lector seguro de hojas (fase 2): las descargas gviz de las hojas de Spacio AM pasan por el login, que
      comprueba la sesión y lee la hoja aunque sea privada. Sin sesión, o si el lector falla, se intenta la
-     descarga directa de siempre (funciona mientras la hoja siga pública). */
+     descarga directa de siempre (funciona mientras la hoja siga pública). Si dice que esa hoja no es para esta persona
+     («hoja_no_permitida»), ahí termina: ni se repite ni va directo. */
   var RX_GVIZ = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{30,60}\/gviz\/tq(?:\?[^#]*)?)/;
   function leerHoja(q) {
     return origFetch('https://script.google.com/macros/s/' + LOGIN + '/exec', {
@@ -114,7 +116,7 @@
       body: JSON.stringify({ action: 'hoja', token: 'SpacioAM2026!', session: leer(), q: q })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (j && j.error === 'session') { var es = new Error('session'); es.sesion = true; throw es; }
-      if (!j || !j.ok || typeof j.csv !== 'string') throw new Error((j && j.error) || 'lector');
+      if (!j || !j.ok || typeof j.csv !== 'string') { var el = new Error((j && j.error) || 'lector'); el.fin = !!j && j.error === 'hoja_no_permitida'; throw el; }
       return new Response(new Blob([j.csv], { type: 'text/csv;charset=utf-8' }), { status: 200, headers: { 'Content-Type': 'text/csv; charset=utf-8' } });
     });
   }
@@ -149,22 +151,24 @@
       var g = RX_GVIZ.exec(url);
       if (g && leer() && (!init || !init.method || String(init.method).toUpperCase() === 'GET')) {
         return leerHoja(g[1]).catch(function (e0) {   // un reintento antes de ir directo (la hoja privada no se puede leer directo)
-          if (e0 && e0.sesion) throw e0;
+          if (e0 && (e0.sesion || e0.fin)) throw e0;
           return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return leerHoja(g[1]); });
         }).catch(function (e) {
           /* Sesión vencida o inválida: no tiene sentido leer directo (la hoja es privada). Se borra para que la app pida entrar de nuevo. */
           if (e && e.sesion) { anotar('lector de hojas: sesión vencida', ''); borrar(); try { w.dispatchEvent(new Event('sa-sesion-vencida')); } catch (x) {} throw e; }
+          if (e && e.fin) throw e;
           try { console.warn('[sa-sesion] lector de hojas: ' + (e && e.message) + ' · se intenta directo'); } catch (x) {}
           return origFetch(input, init);
         });
       }
       if (!esAppsScript(url)) return origFetch(input, init);
-      var accion = '';
+      var accion = '', mandada = null;
       try {
         if (init && typeof init.body === 'string' && /^\s*\{/.test(init.body)) {
           var b = JSON.parse(init.body); accion = String(b.action || '');
           var s = leer();
           if (s && !b.session) { b.session = s; init = Object.assign({}, init, { body: JSON.stringify(b) }); }
+          mandada = b.session || null;
         }
       } catch (e) {}
       /* Se lee la respuesta UNA vez y se devuelve una copia nueva. Antes se usaba res.clone(): en Safari
@@ -180,7 +184,7 @@
           try {
             var j = JSON.parse(txt);
             if (j && typeof j === 'object') {
-              if (j.ok && j.session && url.indexOf(LOGIN) >= 0 && (accion === 'login' || accion === 'setInitialPassword')) guardar(j.session);
+              if (j.ok && j.session && url.indexOf(LOGIN) >= 0 && (accion === 'login' || accion === 'setInitialPassword' || (accion === 'setEmail' && mandada && mandada === leer()))) guardar(j.session);   // setEmail: cambió su propio correo, y sigue siendo su sesión la de este navegador
               else if (j.ok === false && j.error === 'session' && leer()) {
                 /* Un backend dice «session»: antes de sacar a la persona se le pregunta al login. Solo si el login
                    confirma que la sesión ya no vale se cierra; si el login dice que vale o no contesta, se queda. */

@@ -49,7 +49,7 @@ function caja() {
     s_: v => (v === null || v === undefined || typeof v === 'object') ? '' : String(v),
     fin8_: x => String(x || '').replace(/\D/g, '').slice(-8),
     normTel_: x => String(x || '').replace(/\D/g, ''),
-    celdaTexto_: x => String(x),
+    celdaSegura_: x => x, celdaTexto_: x => String(x),
     hojaWA_: () => wa,
     hojaCrear_: (nombre, cab) => (dec = dec || hoja(cab)),
     vozColaLock_: () => ({ hasLock: () => false, waitLock() {}, releaseLock() {} }),

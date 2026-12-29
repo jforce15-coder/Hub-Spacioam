@@ -140,6 +140,7 @@
     ".td-btn.sec{background:rgba(62,63,63,.07);color:#3E3F3F}",
     ".td-btn.ok{background:#E8F2ED;color:#3d6b52}",
     ".td-btn[disabled]{opacity:.5}",
+    ".td-btn .sa-casilla{margin-right:8px}",
     ".td-nota{margin:10px 2px 0;font:500 12px Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".td-nota.mal{color:#B54D36}",
     ".td-ayuda{margin-top:12px;background:#fff;border-radius:18px;padding:14px;box-shadow:0 12px 30px -22px rgba(40,30,25,.5)}",
@@ -429,14 +430,23 @@
   function botones(cuerpo, ev, r, conRuta) {
     var bt = el("div", "td-btns");
     if (conRuta) bt.appendChild(boton("Cómo llegar", "", function () { abrirMaps(r.url, r.destino, r.modo); }));
+    /* Del anillo a la casilla (ds/movimiento.md, regla 14; Juan, 28-dic-2026): mientras el aviso se guarda, un anillo da
+       vueltas en el botón; cuando el Hub dice que sí, el anillo se cierra, se vuelve casilla y dibuja su palomita, y el
+       texto se transforma en «Te aviso a las …» (regla 10). Si falla, vuelve a como estaba y lo dice la nota. En una
+       página sin SAMov, el texto solo, como antes. Un aviso que ya estaba guardado sale con su casilla hecha, sin dibujarla. */
+    var M = w.SAMov && w.SAMov.casilla && w.SAMov.texto ? w.SAMov : null;
     var av = boton(r.aviso ? "Te aviso a las " + r.aviso : "Avísame 10 min antes", r.aviso ? "ok" : (conRuta ? "sec" : ""), function (b) {
       if (r.aviso) return;
-      b.disabled = true; b.textContent = "Guardando…";
+      var cas = null, tx = null;
+      b.disabled = true;
+      if (M) { b.textContent = ""; cas = M.casilla(el("span"), "carga"); tx = el("span", "", "Guardando…"); b.appendChild(cas); b.appendChild(tx); }
+      else b.textContent = "Guardando…";
       hub("tuDiaAvisar", { id: ev.id }).then(function (x) {
-        if (x && x.ok) { r.aviso = x.cuando; b.className = "td-btn ok"; b.textContent = "Te aviso a las " + x.cuando; b.disabled = false; }
+        if (x && x.ok) { r.aviso = x.cuando; b.className = "td-btn ok"; if (M) { M.casilla(cas, "hecho"); M.texto(tx, "Te aviso a las " + x.cuando); } else b.textContent = "Te aviso a las " + x.cuando; b.disabled = false; }
         else { b.disabled = false; b.textContent = "Avísame 10 min antes"; nota(cuerpo, (x && x.error) || "No se pudo guardar el aviso.", true); try { if (w.SAMov && SAMov.sacudir) SAMov.sacudir(b); } catch (e) {} }
       });
     });
+    if (r.aviso && M) { var t0 = av.textContent; av.textContent = ""; av.appendChild(M.casilla(el("span"), "hecho", { ya: true })); av.appendChild(el("span", "", t0)); }
     bt.appendChild(av);
     bt.appendChild(boton("Abrir calendario", "sec", function () { abrirCalendario(r.calendario); }));
     cuerpo.appendChild(bt);

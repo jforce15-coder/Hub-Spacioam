@@ -270,6 +270,9 @@ if (fs.existsSync(SW)) {
   const combos = [];
   [false, true].forEach((linea) => [false, true].forEach((escucha) => [false, true].forEach((tapada) => combos.push([linea, escucha, tapada, REG.queSeVe({ linea, escucha, tapada })]))));
   ok(combos.every(([l, e, t, v]) => REG.VE.indexOf(v) >= 0 && (t ? v === 'nada' : l && !e ? v === 'texto' : v === 'los4')), '11 · queSeVe da UNA cosa: con el texto de un aviso el texto, sin aviso o con Alma escuchando (roca y pulso, sin texto) Los 4, tapada por una pantalla de la app nada (Decisión 142)');
+  // Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md)
+  ok(REG.queSeVe({ barra: true }) === 'barra' && REG.queSeVe({ barra: true, linea: true }) === 'texto' && REG.queSeVe({ barra: true, tapada: true }) === 'nada' && /\.isla4\[data-ve=\\"barra\\"\] \.i4-u[^{]*\{ opacity: 0 !important/.test(ISLA) && /barra: !!S\.ap && REG\.barraDeIos\(S\.ap\) && S\.casa && enBarra\(\)/.test(ISLA),
+    '11 · en el iPhone de pie, con el saludo o un aviso en la barra de arriba Los 4 ceden su lugar («barra»): nunca encima de ese texto (Decisión 231)');
   const av = REG.avisoDe({ quien: 'Cocina', texto: 'El pan está listo' }), oye = REG.avisoDe({ alma: 'escucha' });
   const HV = (o) => REG.horaVisible(Object.assign({ ap: tel }, o));
   ok(HV({ fila: true }) && HV({}) && HV({ fila: true, aparato: true }) && !HV({ grande: true }) && !HV({ aviso: av, linea: true }) && !HV({ aviso: av, linea: true, fila: true }) && HV({ aviso: oye, linea: true }) && HV({ aviso: oye, linea: true, fila: true }) && HV({ aviso: av, linea: false, fila: true }) && HV({ grande: true, tapada: true }),
@@ -316,7 +319,7 @@ if (fs.existsSync(SW)) {
   [[393, 852, 59], [402, 874, 62], [430, 932, 59], [440, 956, 62]].forEach(([w, h, a]) => {
     const ap = REG.aparato({ ancho: w, alto: h, arriba: a }), f = REG.forma({ corta: true }, ap, { linea: PAL }), n = REG.numeroEn(ap, REG.fila(ap));
     ok(f.x >= 104 && f.x + f.w <= w - REG.MARGEN + 0.01 && f.h === ap.isla.h && f.tx >= ap.isla.x + ap.isla.w && f.tx + PAL + 1 <= f.x + f.w, '12 · iPhone ' + w + ': la palabra cabe entera, sin llegar a la hora ni ponerse debajo de la cámara');
-    ok(n.x - n.d / 2 > REG.fila(ap).puntos[3].x + 6 && n.x + n.d / 2 <= w - 4 && n.y === REG.fila(ap).puntos[3].y && n.toque.x >= REG.fila(ap).toque.x + REG.fila(ap).toque.w - 0.01, '12 · iPhone ' + w + ': el número va después de Los 4, en su línea (debajo de la isla, Decisión 211), sin encimarse, y su toque no pisa el de ellos');
+    ok(n.x - n.d / 2 > REG.fila(ap).puntos[3].x + 6 && n.x + n.d / 2 <= w - 4 && n.y === REG.fila(ap).puntos[3].y && n.toque.x >= REG.fila(ap).puntos[3].x && n.toque.x <= n.x - n.d / 2 && n.toque.w >= 44 && n.toque.x + n.toque.w <= w - 110, '12 · iPhone ' + w + ': el número va después de Los 4, en su línea (debajo de la isla, Decisión 211), sin encimarse; su toque lo cubre entero y mide 44 pt sin pisar el botón de Notas (a 110 pt de la orilla; antes lo tapaba, Decisión 231)');
   });
   const fm = REG.forma({ corta: true }, mue, { linea: PAL }); ok(mue.muesca && fm.x === mue.isla.x && fm.tx >= 390 / 2 + REG.CORTA.muesca && fm.x + fm.w <= 382.01, '12 · con muesca, la palabra sale después de la muesca');
   [padV, padH].forEach((ap) => { const f = REG.forma({ corta: true }, ap, { linea: 80 }); ok(f.y === ap.isla.y && f.x > REG.IPAD.izq && f.x + f.w < ap.ancho - REG.IPAD.der, '12 · iPad ' + ap.ancho + ': la palabra vive en la franja, lejos de la hora y de la batería'); });
@@ -366,6 +369,15 @@ if (fs.existsSync(SW)) {
   ok(REG.bateriaColor({ bateria: 15, cargando: true, senal: 3 }) === REG.APARATO.carga && REG.bateriaColor({ bateria: 20, senal: 3 }) === REG.APARATO.baja && REG.bateriaColor({ bateria: 21, senal: 3 }) === '#fff', '14 · la pila: verde cargando, roja con 20 % o menos, si no blanca');
   ok(/aparato: function \(x\)/.test(ISLA) && /nativa\(\{ accion: "isla", aparato: "\?" \}\)/.test(ISLA) && /aparato: !!anchaAhora\(\) \}\)\);/.test(ISLA) && /pedirAparato\(\);   \/\/ y manda su batería/.test(ISLA) && /REG\.aparatoAncho\(/.test(ISLA),
     '14 · js/alma-isla.js recibe los datos (AlmaIsla.aparato), los pide al cargar y la hora sale de horaVisible con la isla ancha');
+}
+
+/* 15 · la isla con un aviso se toca con el dedo: 44 pt de alto aunque la forma sea de 20 o 24 (ronda del Equipo Isla, 28-dic-2026) */
+{
+  const ISLA15 = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
+  const aps = [REG.isla({ ancho: 375, alto: 667, arriba: 20, app: true, casa: true }), tel, padV, REG.isla({ ancho: 1280, alto: 800, arriba: 0, app: true, casa: true })].filter(Boolean);
+  const chicos = aps.filter((ap) => { const fo = REG.forma({ quien: 'Recepción', texto: 'Llegó la limpieza' }, ap, { izq: 60, der: 80, linea: 140 }); const t = REG.toqueAviso(fo).toque; return !(t.h >= 44 && t.y >= 0 && t.w === fo.w && t.x === fo.x && t.y <= fo.y && t.y + t.h >= fo.y + fo.h); });
+  ok(aps.length === 4 && chicos.length === 0, '15 · toqueAviso: la zona del toque del aviso es la forma a lo ancho, con 44 pt o más de alto, sin salirse por arriba (' + aps.length + ' aparatos, ' + chicos.length + ' chicos)');
+  ok(/class="i4-dedo" aria-hidden="true"/.test(ISLA15) && /\.isla4\.avisa \.i4-dedo \{ display: block; \}/.test(ISLA15) && /REG\.toqueAviso\(fo\)/.test(ISLA15) && /!dd\.contains\(ev\.target\)/.test(ISLA15), '15 · js/alma-isla.js pinta .i4-dedo con toqueAviso en ponerForma y su toque no cierra la tarjeta por fuera');
 }
 
 if (fallo) process.exit(1);

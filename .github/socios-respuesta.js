@@ -34,7 +34,7 @@ function caja(o) {
     console: { log() {}, warn() {}, error: (...a) => { if (o.verErrores) console.log('  (error) ' + a.join(' ')); } }, JSON, Date: DateF, Math, String, Number, Object, Array, RegExp, isNaN,
     CFG: { WHATSAPP_JUAN: '50255550000' },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
-    fin8_: fin8, normTel_: x => String(x || '').replace(/\D/g, ''), celdaTexto_: x => String(x == null ? '' : x),
+    fin8_: fin8, normTel_: x => String(x || '').replace(/\D/g, ''), celdaSegura_: x => x, celdaTexto_: x => String(x == null ? '' : x),
     chatPrincipal_: () => JUAN,
     socioSeguro_: w => fin8(w) === fin8(SOCIO) ? { wa: SOCIO, nombre: 'Rosa', propiedad: 'Z9 - Prueba - 101' } : null,
     TEMA_MEMO_: null, TEMA_ACT_: null,
@@ -57,6 +57,7 @@ function caja(o) {
     idiomaDe_: t => (/\b(the|thanks|please)\b/i.test(t) ? 'en' : 'es')
   };
   vm.createContext(ctx);
+  vm.runInContext(leer('salidahuesped.js'), ctx, { filename: 'salidahuesped.js' });
   vm.runInContext(sacar(COD, 'textoEnviable_') + sacar(COD, 'revisado_'), ctx, { filename: 'Código.js (extracto)' });
   vm.runInContext(SOC, ctx, { filename: 'socioresponde.js' });
   return { X: ctx, temas, tarjetas, avisos, reloj: ms => { ahora += ms; } };

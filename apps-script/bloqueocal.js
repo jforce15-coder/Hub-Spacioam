@@ -110,7 +110,7 @@ function bcalCorrer_(st) {
     });
     /* El primer envío de la corrida rechazado: se detiene ahí, sin seguir con las demás. */
     if (err && st.primero) {
-      sh.appendRow([new Date().toISOString(), st.por, st.edificio, p.nombre, p.id, desde, hasta, 0, '', st.motivo, 'error']);
+      sh.appendRow(celdaSegura_([new Date().toISOString(), st.por, st.edificio, p.nombre, p.id, desde, hasta, 0, '', st.motivo, 'error']));
       bcalLimpiar_(); return { ok: false, error: err, propiedades: st.hechas, noches: st.noches };
     }
     var estado = err ? 'error' : 'bloqueado';
@@ -120,7 +120,7 @@ function bcalCorrer_(st) {
       if (siguen.length) { estado = 'revisar'; st.revisar.push(p.nombre); }
     }
     if (err) st.revisar.push(p.nombre);
-    sh.appendRow([new Date().toISOString(), st.por, st.edificio, p.nombre, p.id, desde, hasta, fechas.length, bcalRangos_(fechas), st.motivo, estado]);
+    sh.appendRow(celdaSegura_([new Date().toISOString(), st.por, st.edificio, p.nombre, p.id, desde, hasta, fechas.length, bcalRangos_(fechas), st.motivo, estado]));
     st.noches += fechas.length; st.hechas++; st.pendientes.shift();
   }
   bcalLimpiar_();

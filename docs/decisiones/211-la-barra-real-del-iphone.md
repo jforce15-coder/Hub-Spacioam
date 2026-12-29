@@ -2,6 +2,7 @@
 **Estado:** vigente
 **Fecha:** 26-dic-2026 (lo pidió Juan el 25-dic-2026) · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 **Reemplaza a:** la Decisión 157 (la isla ancha con la señal y la pila adentro).
+**Nota (28-dic-2026):** la barra de arriba ya no lleva nuestra hora en la app y la fecha va a la izquierda de Los 4 (Decisión 231).
 
 ## Contexto
 Con la Decisión 157 la isla del inicio se ensanchaba y pintaba adentro la señal y la pila, porque Los 4 iban en fila a la

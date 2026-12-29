@@ -32,6 +32,9 @@ function servir() {
   });
 }
 const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
+/* Al administrador principal el aviso le abre el chat de su tema (Decisión 226; lo prueba .github/aviso-en-su-chat-navegador.js).
+   La ventanita que se mide aquí es la de los demás administradores: por eso el perfil de prueba es uno de ellos. */
+PERFIL.apps = { hub: 'admin', alma: 'admin' }; PERFIL.rol = 'admin';
 /* Un aviso de ejemplo que no pide nada (nada real). */
 const AVISO = { id: 'av:ejemplo1:1766400000000', ts: 1766400000000, titulo: 'Ascensor', texto: 'El técnico terminó: el ascensor del edificio de ejemplo ya funciona.', datos: ['Edificio: de ejemplo', 'Revisión: mañana'],
   decide: false, isla: '', orbita: 'mpejemplo1', contexto: { pasaba: 'El técnico terminó: el ascensor del edificio de ejemplo ya funciona.' }, cara: { de: 'Alma', titulo: 'Ascensor', linea: 'El técnico terminó: el ascensor del edificio de ejemplo ya funciona.' } };
@@ -110,7 +113,9 @@ const VE = () => { const e = document.querySelector('.sa-destino-mensaje'); retu
     const ctx = await contexto(br, 390, 844, { lento: 2000 }), p = await ctx.newPage();
     await p.goto(base + 'alma/inicio.html', { waitUntil: 'load' }); await p.waitForTimeout(4000);
     await p.evaluate((d) => SADestino.abrir('noti', d.id), DECISION); await p.waitForTimeout(500); await boton(p, 'Listo'); await p.waitForTimeout(3000);
-    const r = await p.evaluate(() => ({ v: !!document.querySelector('.sa-destino-mensaje'), n: !!document.querySelector('.sa-destino-chip') || /1 decisión/.test(document.body.innerText) }));
+    const r = await p.evaluate(() => { return { v: !!document.querySelector('.sa-destino-mensaje'), n: !!document.querySelector('.sa-destino-chip') || enNumero() };
+      /* Decisión 198 (docs/decisiones/198-los-4-primero.md): en la isla ya no queda el texto «1 decisión»; queda el número junto a Los 4 (.i4-num): dice 1, se ve y recibe el toque */
+      function enNumero() { const e = document.querySelector('.isla4 .i4-num'); if (!e || e.hidden || e.textContent !== '1' || +getComputedStyle(e).opacity < .9) return false; const c = e.getBoundingClientRect(), t = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); return !!t && e.contains(t); } });
     ok(!(ctx._acciones || []).some((a) => a === 'mensaje_leido ' + DECISION.id), '7 · una decisión cerrada mientras carga no se marca leída');
     ok(!r.v && r.n, '7 · y queda en el número de la isla');
     await p.evaluate((a) => SADestino.abrir('noti', a.id), AVISO); await p.waitForTimeout(500); await boton(p, 'Listo'); await p.waitForTimeout(3000);

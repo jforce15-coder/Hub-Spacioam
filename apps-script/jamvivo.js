@@ -42,7 +42,7 @@ function jamVivoAbierta_(r) { return r && String(r.estado) === 'abierta' && Date
 function jamVivoEscribir_(r) {
   var ps = JSON.stringify((r.personas || []).slice(-JAMV_TOPES_.personas));
   while (ps.length > JAMV_TOPES_.celda && r.personas.length > 1) { r.personas = r.personas.slice(1); ps = JSON.stringify(r.personas); }
-  jamVivoHoja_().getRange(r.fila, 1, 1, JAMV_CAB_.length).setValues([[r.id, r.codigo, r.reunion, r.creada, new Date().toISOString(), r.anfitrion, r.estado, ps]]);
+  jamVivoHoja_().getRange(r.fila, 1, 1, JAMV_CAB_.length).setValues(celdaSegura_([[r.id, r.codigo, r.reunion, r.creada, new Date().toISOString(), r.anfitrion, r.estado, ps]], true));
 }
 /* Solo el principal que lo abrió (el anfitrión) */
 function jamVivoDelAnfitrion_(ses, b) {

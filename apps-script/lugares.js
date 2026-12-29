@@ -101,7 +101,7 @@ function lugGuardar_(adm, o) {
       if (!serie) serie = String(vieja[6] || ''); if (!evento) evento = String(vieja[7] || '').replace(/^'/, '');
     }
     var datos = [id, email, celdaTexto_(nombre), celdaTexto_(alias.join(' | ')), celdaTexto_(dir), modo, serie, celdaTexto_(evento), vieja ? vieja[8] : ahora, ahora];
-    if (fila >= 0) sh.getRange(fila + 2, 1, 1, LUG_CAB_.length).setValues([datos]); else sh.appendRow(datos);
+    if (fila >= 0) sh.getRange(fila + 2, 1, 1, LUG_CAB_.length).setValues(celdaSegura_([datos], true)); else sh.appendRow(celdaSegura_(datos));
   } finally { soltar(); }
   try { CacheService.getScriptCache().remove(lugClave_(email)); } catch (e) {}
   try { if (typeof guiaPrefGuardar_ === 'function') guiaPrefGuardar_(email, dir, modo); } catch (e) {}   // el medio queda también para la Guía de camino

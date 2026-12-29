@@ -89,7 +89,7 @@ const veces = (txt, s) => txt.split(s).length - 1;
   c.ctx.waEntregaGuardar_(estado(RECEP, 'wamid.5', 'delivered'));
   ok(!c.ctx.waCaido_(RECEP), 'entregado: ya no está caído');
   c.ctx.waCaidoMarcar_(RECEP, 'prueba');
-  Object.assign(c.ctx, { inboxUpsert_() {}, pushNuevo_() {}, celdaTexto_: t => t, vGet_: () => String(Date.now()), vSet_() {} });
+  Object.assign(c.ctx, { inboxUpsert_() {}, pushNuevo_() {}, celdaSegura_: x => x, celdaTexto_: t => t, vGet_: () => String(Date.now()), vSet_() {} });
   c.ctx.recepcionEntrante_(RECEP, 'Recepción', 'ok', new Date().toISOString(), [], 'wamid.in', { prop: 'Edificio Prueba' });
   ok(!c.ctx.waCaido_(RECEP), 'la recepción escribió: ya no está caído');
 }

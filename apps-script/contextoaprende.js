@@ -322,7 +322,7 @@ function contextoAntesDeEntregar_(ctx, o) {
 /* ── «Me falta X»: X entra a la lista y la MISMA decisión vuelve completa ── */
 function contextoGuardarEn_(x, ctx) {
   x.contexto = JSON.stringify(ctx);
-  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('contexto') + 1).setValue(x.contexto);
+  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('contexto') + 1).setValue(celdaSegura_(x.contexto));
   try { pcSucio_(); } catch (e) {}
 }
 /* Vuelve a armar el contexto de una decisión abierta con la lista de hoy. → { ok, ctx, motivo } */

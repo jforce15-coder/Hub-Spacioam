@@ -151,7 +151,7 @@ function hojaAg_() {
       v.forEach(function (row) { if (AG_EQUIPOS_MOVIMIENTO_.indexOf(String(row[0])) >= 0 && String(row[ei]) === 'pausado') { row[ei] = 'activo'; cambio = true; } });
       pr.setProperty('AG_EQUIPOS_ENCENDIDOS', '1');
     }
-    if (cambio) sh.getRange(2, 1, n - 1, AG_CAB_.length).setValues(v);
+    if (cambio) sh.getRange(2, 1, n - 1, AG_CAB_.length).setValues(celdaSegura_(v, true));
   }
   return sh;
 }
@@ -163,7 +163,7 @@ function agFilas_(sh, cab) {
 }
 function agGuardar_(sh, cab, o) {
   var fila = cab.map(function (k) { return o[k] != null ? (typeof o[k] === 'object' ? JSON.stringify(o[k]) : o[k]) : ''; });
-  if (o.fila) sh.getRange(o.fila, 1, 1, cab.length).setValues([fila]); else { sh.appendRow(fila); o.fila = sh.getLastRow(); }
+  if (o.fila) sh.getRange(o.fila, 1, 1, cab.length).setValues(celdaSegura_([fila], true)); else { sh.appendRow(celdaSegura_(fila)); o.fila = sh.getLastRow(); }
   return o;
 }
 function agentes_() { return agFilas_(hojaAg_(), AG_CAB_); }
@@ -459,7 +459,7 @@ function agVencer_(o) {
         var i = x.p.fila - 2; if (String(v[i][0]) !== 'pendiente') return;
         var r = v[i].slice(); r[0] = 'vencida'; r[AGP_CAB_.indexOf('resultado') - iEst] = x.m; r[AGP_CAB_.indexOf('decidio') - iEst] = 'alma'; r[AGP_CAB_.indexOf('decidido') - iEst] = cuando; v[i] = r;
       });
-      sh.getRange(2, iEst + 1, n - 1, cols).setValues(v);
+      sh.getRange(2, iEst + 1, n - 1, cols).setValues(celdaSegura_(v, true));
       try { eqRefrescarSuave_(); } catch (e) {}
     }
     var por = {}; out.forEach(function (x) { por[x.p.agente] = (por[x.p.agente] || 0) + 1; });
@@ -547,7 +547,7 @@ function agRobotDescartar_(b) {
       var r = v[i].slice(); r[0] = 'descartada'; r[AGP_CAB_.indexOf('resultado') - iEst] = motivo; r[AGP_CAB_.indexOf('decidio') - iEst] = 'claude'; r[AGP_CAB_.indexOf('decidido') - iEst] = cuando;
       v[i] = r; hechas.push(id);
     });
-    if (hechas.length) { sh.getRange(2, iEst + 1, n - 1, cols).setValues(v); try { eqRefrescarSuave_(); } catch (e) {} }
+    if (hechas.length) { sh.getRange(2, iEst + 1, n - 1, cols).setValues(celdaSegura_(v, true)); try { eqRefrescarSuave_(); } catch (e) {} }
     return { ok: true, descartadas: hechas.length, ids: hechas, no_estaban: ids.filter(function (x) { return hechas.indexOf(x) < 0; }) };
   }, { espera: 20000, ocupado: { ok: false, error: 'Candado ocupado: reintenta en unos segundos.' } });
 }

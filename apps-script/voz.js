@@ -61,14 +61,16 @@ function vozZona_(nombre) {
 function vozPrefijo_(nombre) { return String(nombre || '').split(/\s+-\s+/)[0].trim().toLowerCase(); }
 function vozVigente_(ci, co, hoy) { return !!ci && !!co && sumarDias_(ci, -30) <= hoy && hoy <= sumarDias_(co, 1); }
 
-function vozRespuesta_(r, metodo, hoy) {
+function vozRespuesta_(r, metodo, hoy, rapido) {
   var ci = fecha_(r.checkin_date), co = fecha_(r.checkout_date);
-  return { ok: true, found: true, verified: true, ambiguous: false, metodo: metodo, today: hoy,
+  var out = { ok: true, found: true, verified: true, ambiguous: false, metodo: metodo, today: hoy,
     code: s_(r.code), guest_name: [s_(r.guest_first_name), s_(r.guest_last_name)].filter(Boolean).join(' '),
     check_in: ci, check_out: co, property: vozZona_(r.property_name), guests: s_(r.guest_count),
     form_status: (/complet/i.test(s_(r.status_form)) || (function () { try { return formsOk_().indexOf(s_(r.code).toUpperCase()) >= 0; } catch (e) { return false; } })()) ? 'completo' : 'pendiente',
     stay: hoy < ci ? 'antes_del_checkin' : hoy > co ? 'despues_del_checkout' : 'estadia_activa',
     momento: vozMomento_(hoy < ci ? 'antes_del_checkin' : hoy > co ? 'despues_del_checkout' : 'estadia_activa', ci, co) };   // A10 (vozficha.js)
+  if (!vozReservaOk_(r, rapido)) { out.verified = false; out.reserva_confirmada = false; out.decir = 'La reserva no está confirmada: solo edificio, zona y políticas generales, nunca apartamento, WiFi, códigos ni dirección exacta. No pidas más datos para validarla.'; }   // Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md)
+  return out;
 }
 
 /* ── lookup_reservation ─────────────────────────────────────────────────────────────────── */
@@ -180,14 +182,14 @@ function vozLookupHuesped_(b) {
   var hoy = vozHoy_(), cache = CacheService.getScriptCache();
   var tel = normTel_(b.caller_id || b.system__caller_id || b.telefono || '');
   var kf = 'vozf_' + (fin8_(tel) || 'x');
-  var filas = leerTabla_(CFG.TAB_RESERVAS).filter(function (r) { return !/cancel/i.test(s_(r.status)) && s_(r.code); });
+  var filas = leerTabla_(CFG.TAB_RESERVAS).filter(function (r) { return !/cancel/i.test(s_(r.status) + ' ' + s_(r.reservation_status)) && s_(r.code); });
   var porCodigo = {}; filas.forEach(function (r) { porCodigo[s_(r.code).toUpperCase()] = r; });
 
   // 0) Teléfonos que el huésped dejó en el registro de llegada de hola.spacioam.com (titular, contacto y emergencia).
   if (tel && b.usar_telefono !== false) {
     try {
       var codHola = vozCodigoPorTelHola_(tel), rH = codHola && porCodigo[codHola];
-      if (rH && vozVigente_(fecha_(rH.checkin_date), fecha_(rH.checkout_date), hoy)) return vozRespuesta_(rH, 'telefono_registro', hoy);
+      if (rH && vozVigente_(fecha_(rH.checkin_date), fecha_(rH.checkout_date), hoy)) return vozRespuesta_(rH, 'telefono_registro', hoy, !!b._pasos);
     } catch (e) { console.error('voz hola: ' + e); }
   }
   // 1) El número desde el que llama (WhatsApp vinculado, hoja de reservas o teléfonos del huésped en Hospitable).
@@ -197,7 +199,7 @@ function vozLookupHuesped_(b) {
       if (rel && rel.resId) {
         var pre = preContexto_(rel.resId) || {};
         var rT = pre.codigo && porCodigo[String(pre.codigo).toUpperCase()];
-        if (rT && vozVigente_(fecha_(rT.checkin_date), fecha_(rT.checkout_date), hoy)) return vozRespuesta_(rT, 'telefono', hoy);
+        if (rT && vozVigente_(fecha_(rT.checkin_date), fecha_(rT.checkout_date), hoy)) return vozRespuesta_(rT, 'telefono', hoy, !!b._pasos);
       }
     } catch (x) { console.error('vozLookup_ tel: ' + x); }
   }
@@ -239,9 +241,18 @@ function vozFallo_(cache, kf, hoy, motivo) {
 }
 
 /* ── property_info ──────────────────────────────────────────────────────────────────────── */
+/* La hoja dice si está confirmada; si no lo dice, se pregunta a Hospitable. rapido (el inicio de la llamada): sin buscarla por su código. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
+function vozReservaOk_(r, rapido) {
+  var est = [s_(r.status), s_(r.reservation_status)].filter(Boolean);
+  if (est.some(function (x) { return /cancel/i.test(x); })) return false;
+  if (est.length && est.every(reservaEstadoOk_)) return true;
+  var id = s_(r.reservation_uuid).trim();
+  if (!id) { try { id = s_(reservaConv_(s_(r.code), r, rapido === true ? false : 'corto').conv_id); } catch (e) { console.error('vozReservaOk_: ' + e); } }
+  return reservaConfirmadaYa_(id, '');
+}
 function vozPropertyInfo_(b) {
   var code = String(b.code || b.codigo || '').replace(/\s+/g, '').toUpperCase(), hoy = vozHoy_();
-  var r = code ? leerTabla_(CFG.TAB_RESERVAS).filter(function (x) { return s_(x.code).toUpperCase() === code && !/cancel/i.test(s_(x.status)); })[0] : null;
+  var r = code ? leerTabla_(CFG.TAB_RESERVAS).filter(function (x) { return s_(x.code).toUpperCase() === code; }).filter(function (x) { return vozReservaOk_(x); })[0] : null;
   if (!r) return { ok: true, found: false, verified: false, today: hoy, decir: 'Sin reserva validada solo das edificio, zona y políticas generales: nunca apartamento, WiFi, códigos ni dirección exacta.' };   // A11
   var lang = String(b.lang || 'es').slice(0, 2).toLowerCase() === 'en' ? 'en' : 'es';
   return { ok: true, found: true, verified: true, today: hoy, property: vozZona_(r.property_name), check_in: fecha_(r.checkin_date), check_out: fecha_(r.checkout_date),
@@ -278,6 +289,8 @@ function vozPostCall_(body) {
   if (!tel && !sinConf) { try { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal && ppal.tels && ppal.tels[0]) { tel = normTel_(ppal.tels[0]); prueba = true; } } catch (x) {} }
   if (!vozMarcar_(convEL)) return { ok: true, duplicado: true };
   try { vozAlColgarDesdeApi_(convEL); } catch (x) { console.error('vozAlColgarDesdeApi_: ' + x); }   // los envíos que esperaban al colgar: con la transcripción leída de ElevenLabs (envioalcolgar.js)
+  /* Alerta si la secretaria falla más del 30 % en una hora (vozreintento.js, #2316): sin textos de nadie. */
+  try { vozSecVentanaSumar_(d, rllModo_({ conversation_initiation_source: s_(md.conversation_initiation_source || d.conversation_initiation_source || (sinConf ? '' : pc.external_number ? 'sip_trunk' : '')) }, dv), (Number(md.start_time_unix_secs || 0) + Number(md.call_duration_secs || 0)) * 1000 || Date.now()); } catch (x) { console.error('vozSecVentanaSumar_: ' + x); }
   var t0 = Number(md.start_time_unix_secs || 0) * 1000 || Date.now(), dur = Number(md.call_duration_secs || 0);
   var rel = null; try { rel = tel ? waReserva_(tel) : null; } catch (x) {}
   /* Consumo de la llamada: queda en IA_USO (el panel de uso del Hub) con minutos, créditos de ElevenLabs y cuánto fue silencio al final. */
@@ -319,7 +332,7 @@ function vozPostCall_(body) {
     filas.push(m.role === 'agent' ? [ts, tel, 'ALMA voz', 'out', txt, convEL + '#' + (i + 1), convHilo, 'llamada', 'alma', '']
                                   : [ts, tel, pre.huesped || '', 'in', txt, convEL + '#' + (i + 1), convHilo, 'llamada', '', '']);
   });
-  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(filas);
+  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(celdaSegura_(filas));
   /* Si la llamada cumplía un encargo, el resumen le llega a quien lo pidió. */
   try { encargoCerrarConLlamada_(tel, d, resumen); } catch (x) { console.error('encargo voz: ' + x); }
   /* Con un socio: si Alma retomó el detalle y lo personal que él contó van a su ficha (fichasocio.js, #522). */
@@ -1119,6 +1132,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   /* pedido es lo que entendió la voz; si de aquí sale algo para Claudio o un agente, va con lo que Juan dijo tal cual
      (la transcripción de la llamada; literal.js). Se lee solo si hace falta. */
   literalLlamadaPoner_(b.conv_id, b.palabras_de_juan, Date.now());
+  VOZ_SEC_ESCRIBIO_ = true;   // de aquí en adelante puede escribir (chat, cola, Los 4): ya no se reintenta. Decisión 240 (docs/decisiones/240-reintento-de-la-secretaria.md)
   var t0 = Date.now(); VOZ_MS_ = { antes: 0, ia: 0, n: 0, herr: 0, nh: 0, agente: 0, despues: 0 };
   /* Pedido para Claude: sale al instante (chat.js, claudeMandarYa_). «Mejora para Claude: mándalo / agrégale … / no lo
      envíes» solo contesta un borrador viejo (del 1 al 3-nov); sin borrador, «agrégale …» es un pedido más (va a su
@@ -1217,6 +1231,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
    de Spacio AM. Lo que pide y lo que Alma responde quedan en el chat de Juan, con su nombre. */
 var FAMILIA_HERR_ = ['proyectos_personales', 'ver_proyecto', 'ver_conversacion_personal', 'mensaje_personal'];
 function vozFamilia_(tel, q, b) {
+  VOZ_SEC_ESCRIBIO_ = true;   // escribe en el chat de Juan y corre el agente: no se reintenta (vozreintento.js)
   var jefe = adminsOp_().filter(function (a) { return a.principal; })[0];
   var pedido = String(b.pedido || '').trim();
   if (!jefe || !pedido) return { ok: false, error: 'NO SE HIZO NADA: falta el pedido.' };
@@ -1599,7 +1614,7 @@ function vozUnirPruebas_() {
   if (n >= 2) {
     var v = sh.getRange(2, 1, n - 1, 7).getValues();
     v.forEach(function (r, i) { if (/^llamada:/.test(String(r[6]))) { r[1] = tel; r[6] = 'wa:' + tel; movidas++; } });
-    if (movidas) sh.getRange(2, 1, n - 1, 7).setValues(v);
+    if (movidas) sh.getRange(2, 1, n - 1, 7).setValues(celdaSegura_(v, true));
   }
   var shI = hojaInbox_(), nI = shI.getLastRow(), borradas = 0;
   if (nI >= 2) {
@@ -1800,10 +1815,10 @@ function vozWebTraza_(marcas, ligero, app, tel, tipo) {
   } catch (e) {}
   VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
 }
-function vozWebVincular_(ses, convId, app, b) {
-  b = b || {};
-  var adm = vozWebAdmin_(ses); convId = String(convId || '').trim();
-  if (!adm || !convId) return { ok: false };
+function vozWebVincular_(ses, convId, app, b, m, mide) {
+  b = b || {}; m = m || {}; mide = mide || function (k, fn) { return fn(); };   // medido: vozWebVincularMedido_ (abajo)
+  var adm = mide('admin', function () { return vozWebAdmin_(ses); }); convId = String(convId || '').trim();
+  if (!adm || !convId) { m.motivo = 1; return { ok: false }; }
   CacheService.getScriptCache().put('vozweb_' + convId, normTel_(adm.tels[0]), 21600);
   if (app) CacheService.getScriptCache().put('vozapp_' + convId, '1', 21600);   // la llamada es de la app de Alma (música, casa)
   var conf = !!app && (b.conferencia === true || b.conferencia === 1 || b.conferencia === '1');
@@ -1818,19 +1833,46 @@ function vozWebVincular_(ses, convId, app, b) {
   if (app && Array.isArray(b.tipos)) CacheService.getScriptCache().put('voztvtipos_' + convId, JSON.stringify(b.tipos.map(String).filter(function (x) { return /^[a-z]{2,20}$/.test(x); }).slice(0, 20)), 21600);
   /* El Hub con la voz de Alma expandida (al centro, no minimizada) es el otro lugar donde puede haber tarjeta (tvPermitida_). */
   if (!app && (b.expandida === true || b.expandida === 1 || b.expandida === '1')) CacheService.getScriptCache().put('vozexp_' + convId, '1', 21600);
-  try { vivoInicio_(adm, convId); } catch (e) { console.error('vivoInicio_: ' + e); }   // el modo compañero ve que empezó (vivo.js, #607)
-  try { archivosInteraccion_(adm.email, 'voz:' + convId); } catch (e) { console.error('archivosInteraccion_: ' + e); }   // una vuelta de los Archivos en órbita (archivosorbita.js)
+  mide('vivo', function () { try { vivoInicio_(adm, convId); } catch (e) { console.error('vivoInicio_: ' + e); } });   // el modo compañero ve que empezó (vivo.js, #607)
+  mide('archivos', function () { try { archivosInteraccion_(adm.email, 'voz:' + convId); } catch (e) { console.error('archivosInteraccion_: ' + e); } });   // una vuelta de los Archivos en órbita (archivosorbita.js)
   var c = CacheService.getScriptCache(), rid = c.get('vozret_' + adm.email);
   /* Alma abre (#509 T4): la llamada empezó por un aviso (b.aviso_id), no por el saludo de retomar. Ese aviso cuenta como
      dicho (su tema por retomar no vuelve a salir en el próximo saludo) y el tema del saludo, que no se dijo, sigue igual. */
   var avisoId = String(b.aviso_id || '').slice(0, 80);
-  if (rid) { c.remove('vozret_' + adm.email); if (!avisoId) { try { retMencionado_(adm, rid); } catch (e) {} } }
-  if (avisoId) { try { retMencionado_(adm, avisoId); } catch (e) {} }
+  mide('retomar', function () {
+    if (rid) { c.remove('vozret_' + adm.email); if (!avisoId) { try { retMencionado_(adm, rid); } catch (e) {} } }
+    if (avisoId) { try { retMencionado_(adm, avisoId); } catch (e) {} }
+  });
   var out = { ok: true };
   /* La frase de espera con la voz de Alma, en el formato de audio de la llamada: la app la dice si la secretaria pasa de
      espera_tras segundos. Sin audio, la app no dice nada (queda el tecleo de siempre). */
-  if (conf) { var au = ''; try { au = vozEsperaAudio_(b.hz); } catch (e) { console.error('vozEsperaAudio_: ' + e); } if (au) out.espera = { audio: au, hz: Number(b.hz), texto: VOZ_ESPERA_FRASE_, tras: VOZ_ESPERA_TRAS_S_ }; }
+  if (conf) { var au = mide('espera', function () { try { return vozEsperaAudio_(b.hz); } catch (e) { console.error('vozEsperaAudio_: ' + e); return ''; } }); if (au) out.espera = { audio: au, hz: Number(b.hz), texto: VOZ_ESPERA_FRASE_, tras: VOZ_ESPERA_TRAS_S_ }; }
   return out;
+}
+/* Guardia 29-dic-2026 (Hub #2357): en una llamada desde la app el vínculo agotó dos veces su plazo de 20 s y no se supo si fue
+   el Hub o la red: vozWebVincular_ no dejaba nada en voz_traza. Ahora la ruta vozWebVincular (Código.js) pasa por aquí y deja su fila, solo con sesión válida (h «vincular», una por intento)
+   con lo que tardó cada paso en d: antes (desde que llegó a doPost: la sesión), admin, vivo, archivos, retomar, espera (la
+   frase de espera, que puede ir a ElevenLabs) y total; más intento y causa_antes, que manda la app al reintentar. Si la app
+   vio más que total, la diferencia es el arranque en frío de Apps Script o la red. */
+function vozWebVincularMedido_(ses, convId, app, b) {
+  b = b || {};
+  var t0 = Date.now(), m = { antes: PETICION_T0_ && t0 - PETICION_T0_ < 120000 ? t0 - PETICION_T0_ : 0 }, mide = function (k, fn) { var t = Date.now(); try { return fn(); } finally { m[k] = Date.now() - t; } };
+  var intento = Math.max(0, Math.min(9, Math.floor(Number(b.intento) || 0)));
+  if (intento) m.intento = intento + 1;
+  if (b.causa_antes) m.causa_antes = String(b.causa_antes).replace(/[^\w ()áéíóúñ.-]/gi, '').slice(0, 40);
+  var out = vozWebVincular_(ses, convId, app, b, m, mide);
+  /* Solo con administrador (sesión válida): sin ella no se escribe la traza (nadie sin sesión desplaza las 30 filas) ni se dice por qué. */
+  if (m.motivo) return { ok: false };
+  try { m.total = Date.now() - (PETICION_T0_ && t0 - PETICION_T0_ < 120000 ? PETICION_T0_ : t0); vozVincularTraza_(m, out, app); } catch (e) {}
+  return out;
+}
+function vozVincularTraza_(m, out, app) {
+  var t0Antes = VOZ_T0_, msAntes = VOZ_MS_;
+  try {
+    VOZ_T0_ = Date.now() - (m.total || 0); VOZ_MS_ = m;
+    vozTraza_('vincular', {}, { ok: !!(out && out.ok), caller_type: app ? 'app' : 'web', error: out && out.ok ? '' : 'sin vínculo' });
+  } catch (e) {}
+  VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
 }
 /* «Sigo en eso, ya casi.» en PCM 16 bits (el formato de la llamada de ElevenLabs, sin cabecera: la app lo pone en la misma
    salida que la voz del agente). Se hace una vez por formato y queda 6 h en caché, en partes (la caché guarda 100 KB por valor). */
@@ -2000,7 +2042,7 @@ function opLlamadaGuardar_(adm, d, t0, dur, canal, motivo, resumen) {
   });
   filas.push([new Date(t0 + dur * 1000).toISOString(), adm.email, adm.nombre, 'alma', 'llamada', tx('📞 Llamada por ' + canal + ' · ' + mmss + (titulo ? ' · ' + titulo : '') + (resumen ? '\n' + resumen : '')),
     JSON.stringify([{ tipo: 'llamada', resumen: titulo || 'Llamada', tema: titulo ? titulo.charAt(0).toLowerCase() + titulo.slice(1) : '' }]), id(0), clas.esfera, clas.esfera ? clas.subcategoria : '']);
-  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(filas);
+  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(celdaSegura_(filas));
   try { SpreadsheetApp.flush(); if (typeof jornadaResumir_ === 'function' && jornadaOn_()) { JORNADA_MEMO_ = {}; jornadaResumir_(adm); } else contextoReciente_(adm, true); } catch (e) {}   // el resumen vivo del día (a lo mucho 1 vez por hora, jornada.js)
 }
 
@@ -2050,6 +2092,8 @@ function vozAvisoPoner_(adm, texto, retId, o) {
     if (o.voz) nuevo.voz = String(o.voz).replace(/\s+/g, ' ').trim().slice(0, 240);   // el detalle que se agrega al decirla
     /* Alma abre (#509 T4, almaabre.js): el tipo (¿es un resultado?) y de qué pedidos de la fila es resultado. */
     if (o.tipo) nuevo.tipo = String(o.tipo).slice(0, 40);
+    /* Lo que firma Claudio o el Consejo: si es reservado se decide aquí, con el texto entero (chatsReserva_, chats.js). */
+    if (typeof chatsQuien_ === 'function' && chatsQuien_(o.tipo)) { var rsv = o.reservado || chatsReserva_([texto, o.titulo, o.voz].concat(Array.isArray(o.datos) ? o.datos : []).join(' · ')); if (rsv) nuevo.reservado = String(rsv); }
     if (o.origen) nuevo.origen = String(o.origen).slice(0, 30);
     if (o.conv) nuevo.conv = String(o.conv).slice(0, 120);   // la conversación del huésped: al entregarla se mira si el caso sigue vigente (vigencia.js)   // de dónde viene: su tipo en Ajustes → Notificaciones (notifajustes.js)
     /* por qué, el problema, opciones y la recomendada (mensajes.js): solo en el historial, que es de donde lo lee la ventanita;
@@ -2170,6 +2214,7 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
   /* El id para abrir el chat al tocarla (#583 T1.3): el anillo del que es resultado o el tema de su tarjeta. */
   var orb = (a.pedidos || [])[0] || (pd && pd.tema_id) || '';
   if (orb) o.orbita = String(orb).slice(0, 90);
+  if (typeof chatsFirma_ === 'function') Object.assign(o, chatsFirma_(a, pd));   // quién escribe y de qué (Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md))
   if (pd) { o.titulo = String(pd.titulo || '').slice(0, 80); o.lineas = avisoLineas_(pd.detalle || pd.resumen, 3); o.pendiente = String(pd.id); }
   else if (a.datos && a.datos.length) { o.titulo = String(a.titulo || ''); o.lineas = a.datos.slice(0, 3); }   // los datos ordenados del aviso (avisotexto.js)
   /* ¿Espera una decisión de Juan? (Con la app abierta nada sale del sistema: el mensaje va a la isla, alma-app

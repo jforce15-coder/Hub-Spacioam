@@ -63,7 +63,7 @@ function caja(o) {
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {}, hasLock: () => false }), getUserLock: () => ({ tryLock: () => true, releaseLock() {}, hasLock: () => false }) },
     s_: (v) => (v == null || typeof v === 'object') ? '' : String(v),
     norm_: (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(),
-    celdaTexto_: (x) => { const t = String(x == null ? '' : x); return /^\s*[=+\-@]/.test(t) ? "'" + t : t; },
+    celdaSegura_: x => x, celdaTexto_: (x) => { const t = String(x == null ? '' : x); return /^\s*[=+\-@]/.test(t) ? "'" + t : t; },
     hojaCrear_: (n, cab) => (hojas[n] = hojas[n] || hoja(cab)),
     vozWebAdmin_: (ses) => (ses && ses.email === JUAN.email ? JUAN : ses && ses.email === ANA.email ? ANA : null),
     adminPorEmail_: (e) => (e === JUAN.email ? JUAN : e === ANA.email ? ANA : null),

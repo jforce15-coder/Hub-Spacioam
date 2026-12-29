@@ -55,6 +55,7 @@ function caja(o) {
     preContexto_: id => (o.reservas || {})[id] || {},
     adminPorTel_: () => null,
     claude_: (modelo, max, sys, usr) => { llamadas.push(usr); return typeof o.modelo === 'function' ? o.modelo(usr) : JSON.stringify({ responder: true, mensaje: o.mensaje || BUENA, por_que: 'regla general' }); },
+    promdConfirmada_: () => true,   // la reserva está confirmada: lo demás, en .github/refuerzos-privacidad.js (Decisión 220)
     revisarFuera_: () => ({ ok: true }),   // el revisor aprueba: lo que pasa cuando no, lo prueba .github/fuera-revisado.js (Decisión 190)
     hubResponder_: (conv, texto, quien) => { enviados.push({ conv, texto, quien }); ctx.promesasCumplir_(conv, quien); return { ok: true }; },
     decFilas_: () => ({ filas: o.decisiones || [] }),
@@ -65,7 +66,7 @@ function caja(o) {
     chatPrincipal_: () => ({ email: 'juan@prueba', principal: true }),
     pendAvisar_: (adm, texto, op) => { tarjetas.push({ texto, op }); return true; }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'promesas.js'), 'utf8'), ctx, { filename: 'promesas.js' });
   vm.runInContext(fs.readFileSync(path.join(DIR, 'rutinahora.js'), 'utf8'), ctx, { filename: 'rutinahora.js' });
   const fila = p => {

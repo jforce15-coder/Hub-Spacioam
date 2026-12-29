@@ -20,7 +20,10 @@ const QUIETAS = {
   'alma/bandeja.html': 'pantalla fija: cada columna desplaza por dentro, bajo su encabezado',
   'alma/conversaciones.html': 'pantalla fija: la lista desplaza por dentro, bajo el encabezado',
   'alma/creador.html': 'pantalla fija del Modo creador', 'alma/director.html': 'pantalla fija del Modo creador',
-  'alma/creator.html': 'pantalla fija del Modo Creator', 'alma/musica-estudio.html': 'pantalla fija del estudio',
+  'alma/creator.html': 'pantalla fija del Modo Creator', 'alma/musica-estudio.html': 'pantalla fija del estudio', 'alma/musica-aprender.html': 'pantalla fija de Aprender',
+  'alma/vivo.html': 'pantalla fija (.rv): el gráfico y la lista se mueven por dentro, bajo el encabezado',
+  'alma/guia.html': 'pantalla fija: una sola pregunta a la vez, sin bajar (Decisión 239)',
+  'alma/wearables.html': 'pantalla fija (la gafa y la cámara llenan la pantalla)',
   'alma/claudio.html': 'su encabezado ya es fixed', 'alma/cocina.html': 'la casita ya es fixed', 'health/index.html': 'su firma ya es fixed',
   'alma/los4.html': 'su encabezado ya es sticky', 'alma/modelo3d.html': 'su encabezado ya es sticky', 'alma/progreso.html': 'su encabezado ya es sticky',
   'alma/proyectos.html': 'su encabezado ya es sticky', 'alma/mapas.html': 'su encabezado ya es sticky'

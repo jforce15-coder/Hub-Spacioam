@@ -14,7 +14,7 @@
      'mi')); sin app, el Hub.
    · acortar_(url, por, app) y acortarEnTexto_(texto, por, app): el mismo enlace da siempre el mismo código. Nunca frenan un
      envío: si algo falla, sale el enlace largo. acortarEnTexto_ lo llama el punto final de cada canal (WhatsApp, correo,
-     Hospitable) para que nada se escape; no toca los ya cortos (hub|grow|hola|docs|mi.spacioam.com/<5>), los de otros
+     Hospitable) para que nada se escape; no toca los ya cortos (hub|grow|hola|docs|mi.spacioam.com/<código>), los de otros
      dominios, los que se escriben a mano (una dirección sola o de 40 letras o menos) ni los códigos y números.
    · enlacePublico_(codigo, session): la acción pública «enlace» (doGet y doPost). Solo devuelve el enlace largo y suma un
      clic. La usa 404.html, la página que GitHub Pages muestra para cualquier dirección que no existe.
@@ -22,14 +22,16 @@
      una red, «?conv=wa:<teléfono>», un teléfono o un correo) solo se entrega con la sesión de un administrador que puede
      ver esa conversación (privadoPuedeVer_). Sin ella, la acción pública dice «privado» y nada más: 404.html manda a
      entrar al Hub y vuelve. Así el código de 5 letras nunca deja ver el teléfono de nadie a quien no inició sesión.
-   · El código: 5 caracteres al azar de 23456789abcdefghjkmnpqrstuvwxyz (sin 0/o ni 1/l/i). Si choca, se sortea otro. */
+   · El código: 5 caracteres al azar de 23456789abcdefghjkmnpqrstuvwxyz (sin 0/o ni 1/l/i). Si choca, se sortea otro.
+     Es el del Hub; una app puede dar el suyo de 5 o de 10 (Docs) y los dos valen (ENLACES_COD_APP_). */
 var ENLACES_HOJA_ = 'ENLACES';
 var ENLACES_CAB_ = ['codigo', 'url', 'app', 'creado', 'por', 'clics', 'ultimo'];
 var ENLACES_ABC_ = '23456789abcdefghjkmnpqrstuvwxyz';
 var ENLACES_RX_ = /^[23456789abcdefghjkmnpqrstuvwxyz]{5}$/;
 var ENLACES_BASE_ = 'https://hub.spacioam.com/';
 var ENLACES_GOOGLE_ = ['drive.google.com', 'docs.google.com'];
-var ENLACES_YA_CORTO_ = /^https:\/\/(hub|grow|hola|docs|mi)\.spacioam\.com\/[23456789abcdefghjkmnpqrstuvwxyz]{5}\/?$/i;
+var ENLACES_COD_APP_ = '[23456789abcdefghjkmnpqrstuvwxyz]{5}(?:[23456789abcdefghjkmnpqrstuvwxyz]{5})?';   // el código que da una app: 5 o 10
+var ENLACES_YA_CORTO_ = new RegExp('^https://(?:hub\\.spacioam\\.com/[23456789abcdefghjkmnpqrstuvwxyz]{5}|(?:grow|hola|docs|mi)\\.spacioam\\.com/' + ENLACES_COD_APP_ + ')/?$', 'i');
 var ENLACES_APPS_ = ['grow', 'hola', 'docs', 'mi'];   // las apps con su acortador: cada una da el corto de lo suyo
 var ENLACES_MIN_ = 40;   // el corto mide 30: uno de 40 o menos se deja (y casi siempre es una dirección que se escribe a mano)
 
@@ -114,7 +116,7 @@ function enlaceHub_(u, por) {
       }
       var codigo = enlaceCodigoNuevo_(usados), fila = Math.max(sh.getLastRow(), 1) + 1;
       sh.getRange(fila, 1).setNumberFormat('@');
-      sh.getRange(fila, 1, 1, ENLACES_CAB_.length).setValues([[codigo, u, 'hub', new Date().toISOString(), celdaTexto_(String(por || 'alma').slice(0, 80)), 0, '']]);
+      sh.getRange(fila, 1, 1, ENLACES_CAB_.length).setValues(celdaSegura_([[codigo, u, 'hub', new Date().toISOString(), celdaTexto_(String(por || 'alma').slice(0, 80)), 0, '']]));
       cache.put(k, codigo, 21600);
       return ENLACES_BASE_ + codigo;
     } finally { soltar(); }
@@ -128,7 +130,7 @@ function enlaceHub_(u, por) {
 function enlaceDeApp_(app, u, por) {
   try {
     var cache = CacheService.getScriptCache(), k = app + ':' + enlaceClaveCache_(u), ya = cache.get(k);
-    var suyo = new RegExp('^https://' + app + '\\.spacioam\\.com/[23456789abcdefghjkmnpqrstuvwxyz]{5}$');
+    var suyo = new RegExp('^https://' + app + '\\.spacioam\\.com/' + ENLACES_COD_APP_ + '$');
     if (ya && suyo.test(ya)) return ya;
     if (cache.get('enl_' + app + '_caido')) return u;
     var r = enlacePuerta_(app, u, String(por || 'alma').slice(0, 60));
@@ -240,7 +242,7 @@ function enlacePublico_(codigo, session) {
         if (soltar) {
           try {
             var celdas = sh.getRange(i + 1, 6, 1, 2), act = celdas.getValues()[0];
-            celdas.setValues([[(Number(act[0]) || 0) + 1, new Date().toISOString()]]);
+            celdas.setValues(celdaSegura_([[(Number(act[0]) || 0) + 1, new Date().toISOString()]]));
           } finally { soltar(); }
         }
       } catch (e) { console.warn('enlacePublico_ clic: ' + e); }

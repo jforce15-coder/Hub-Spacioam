@@ -282,11 +282,12 @@ function _writeUsuarios(rows){
   // Así no importa el orden ni cuántas columnas tenga la hoja: cada dato cae en
   // su columna (evita el choque con la validación de «estado», etc.).
   var head = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(c){ return String(c).trim(); });
-  var out=rows.map(function(u){
+  // Solo correos con forma válida (_correoLimpio, en 03-auth-endpoint.js): el principal decide la fila y los alternos se filtran.
+  var out=rows.filter(function(u){ return _correoLimpio(u.email); }).map(function(u){
     var m = {
       user_id:u.user_id, primer_nombre:u.pn||'', segundo_nombre:u.sn||'',
       primer_apellido:u.pa||'', segundo_apellido:u.sa||'', nombre:u.nombre||'',
-      email:u.email, email_alterno:u.email_alterno||'',
+      email:_correoLimpio(u.email), email_alterno:String(u.email_alterno||'').split(/[\s,;]+/).map(_correoLimpio).filter(String).join(', '),
       password_hash:u._rawpass?sha256(u._rawpass):'', foto:u.foto||'', estado:u.estado||'activo',
       es_dueno:u.es_dueno||'no', es_socio:u.es_socio||'no',
       perm_mi:u.perm_mi||'', perm_epi:u.perm_epi||'', perm_grow:u.perm_grow||'', perm_hola:u.perm_hola||'',

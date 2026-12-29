@@ -40,7 +40,7 @@ function caja(props) {
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, RegExp, isNaN,
     CFG: { TZ: 'America/Guatemala' }, MimeType: { PLAIN_TEXT: 'text/plain' },
-    hojaCrear_: () => sh, celdaTexto_: x => String(x),
+    hojaCrear_: () => sh, celdaSegura_: x => x, celdaTexto_: x => String(x),
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => P[k] || '', setProperty: (k, v) => { P[k] = v; } }) },
     DriveApp: { createFolder: () => carpeta('raiz'), getFolderById: id => carpeta(id), getFileById: id => { if (!drive[id]) throw new Error('no'); return archivo(drive[id]); } },
     Utilities: { formatDate: (d) => new Date(d).toISOString().slice(0, 10), base64Encode: () => 'QUJD', base64Decode: () => [] },

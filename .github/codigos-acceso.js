@@ -69,7 +69,7 @@ function caja(o) {
     reintentar_() { throw new Error('no debía reintentar'); }
   };
   vm.createContext(X);
-  ['horaalma.js', 'codigoaviso.js', 'codigoextension.js', 'codigoemergencia.js', 'bandejareserva.js', 'pinfalta.js'].forEach((f) => vm.runInContext(leer(f), X, { filename: f }));
+  ['salidahuesped.js', 'horaalma.js', 'codigoaviso.js', 'codigoextension.js', 'codigoemergencia.js', 'bandejareserva.js', 'pinfalta.js'].forEach((f) => vm.runInContext(leer(f), X, { filename: f }));
   vm.runInContext(['RX_PIDE_CODIGO_', 'codigoEnviadoEnHilo_', 'codigoPendiente_', 'aplicaEmergencia_', 'verificarRojo_', 'verificarCodigo_', 'manejarCodigo_', 'manejarRojo_', 'contencionAcceso_', 'variantes_', 'contencionPool_', 'esContencion_', 'compacto_', 'reservaEstadoOk_', 'procesarTurno_', 'codigosEnHilo_', 'textoCodigos_'].map(sacar).join('\n'), X, { filename: 'Código.js (extracto)' });
   X.PropertiesService.getScriptProperties().getProperty = (k) => (k in props ? props[k] : null);
   vm.runInContext('CONTENCION_BANCO_ = { ES: ["Ya avisé al equipo y te escriben por aquí."] };', X);

@@ -76,8 +76,8 @@ function memoriaGuardar_(propiedad, datos, fuente, pregunta, respuesta, por) {
     if (esPuerta && /\d{4,}/.test(dt.replace(/[\s-]/g, ''))) return;   // código de la puerta del apartamento: cambia con cada reserva, no se guarda
     var estado = String(d.confianza) === 'baja' ? 'por_confirmar' : 'activa';   // lockers y accesos del edificio: fijos, se guardan
     var id = 'mp' + hoy.getTime() + Math.floor(Math.random() * 1000);
-    sh.appendRow([id, hoy.toISOString(), propiedad, aplica, String(d.tema || 'Otro'), String(d.dato).trim().slice(0, 300), temporal ? 'sí' : 'no',
-      temporal ? new Date(hoy.getTime() + dias * 86400000).toISOString() : '', estado, String(fuente || por || '') + (d.nota ? ' · ' + String(d.nota).slice(0, 200) : ''), String(pregunta || '').slice(0, 800), String(respuesta || '').slice(0, 800)]);
+    sh.appendRow(celdaSegura_([id, hoy.toISOString(), propiedad, aplica, String(d.tema || 'Otro'), String(d.dato).trim().slice(0, 300), temporal ? 'sí' : 'no',
+      temporal ? new Date(hoy.getTime() + dias * 86400000).toISOString() : '', estado, String(fuente || por || '') + (d.nota ? ' · ' + String(d.nota).slice(0, 200) : ''), String(pregunta || '').slice(0, 800), String(respuesta || '').slice(0, 800)]));
     MEM_CACHE_ = null;
     out.push({ id: id, dato: d.dato, aplica_a: aplica, temporal: temporal, estado: estado });
   });
@@ -119,7 +119,7 @@ function memoriaVer_(propiedad) {
 }
 function memoriaOlvidar_(id, por) {
   var f = memFilas_().filter(function (x) { return x.id === String(id); })[0]; if (!f) return { error: 'No existe ese recuerdo: ' + id };
-  hojaMem_().getRange(f.fila, MEM_CAB_.indexOf('estado') + 1).setValue('olvidada · ' + String(por || '').slice(0, 40));
+  hojaMem_().getRange(f.fila, MEM_CAB_.indexOf('estado') + 1).setValue(celdaSegura_('olvidada · ' + String(por || '').slice(0, 40)));
   MEM_CACHE_ = null; return { ok: true, olvidado: f.dato };
 }
 

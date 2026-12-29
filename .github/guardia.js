@@ -37,7 +37,7 @@ function caja(o) {
     vozSecEncolar_: (tel, pedido, conf, envio, juan) => { if (o.encolarFalla) throw new Error('sin cola'); cola.push({ tel, pedido, conf, juan }); return { ok: true, en_proceso: true }; },
     pendAvisar_: (adm, t, x) => { pend.push({ t, x }); return true; }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(CANDADO_ + leer('guardia.js'), ctx, { filename: 'guardia.js' });
   if (!o.sinJuez) { vm.runInContext(leer('enviodirecto.js'), ctx, { filename: 'enviodirecto.js' }); vm.runInContext(leer('envioconfirma.js'), ctx, { filename: 'envioconfirma.js' }); }   // el juez de envíos
   if (o.leer) ctx.envioLlamadaLeer_ = o.leer;
@@ -174,7 +174,7 @@ const LLAMADA = [
     opFilas_: () => [], opGuardar_: () => ({ id: 1 }), opAgente_: (adm, pedido) => { hechos.push(pedido); return { respuesta: 'ok', hechas: [] }; },
     chatTurnoCerrar_: () => ({}), orbitaTermina_() {}, vozEnvioFallo_() {}, vozSecAvisar_() {}, AGENTE_CONF_: false, ORBITA_ACTUAL_: null,
     envioFondoPoner_: () => true, envioFondoCerrar_: r => r, spSalida_() {} };
-  vm.createContext(ctx); vm.runInContext(CANDADO_ + enc + pro, ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx); vm.runInContext(CANDADO_ + enc + pro, ctx);
   const largo = 'Pedido de una llamada: ' + DICTADO + DICTADO;
   ctx.vozSecEncolar_('50255550100', largo, false);
   const enCola = JSON.parse(props.VOZ_SEC_COLA || '[]');
@@ -357,7 +357,14 @@ const LLAMADA = [
   const c = caja(); c.X.vozEsConferencia_ = () => true;
   c.X.guardiaAlColgar_(ADM, '50255550100', t, 'c17c');
   ok(!c.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · llamada abierta desde el modo conferencia: las notas sí se toman, no se avisa que no');
+  const n = caja(); n.X.confTomando_ = (e) => e === ADM.email;
+  n.X.guardiaAlColgar_(ADM, '50255550100', t, 'c17n');
+  ok(!n.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · «toma notas de esta reunión» y la app las está tomando (specs/2026-12-27-notas-de-reunion): no se avisa que no');
 }
+
+/* Notas de una reunión (specs/2026-12-27-notas-de-reunion): sus revisiones completas viven aparte y corren con esta. */
+if (require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'notas-reunion.js'), DIR], { stdio: 'inherit' }).status) fallo = 1;
+if (require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'conf-audio-liviano.js'), DIR], { stdio: 'inherit' }).status) fallo = 1;   // la cola del audio de reuniones lee liviano
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }
 console.log('OK guardia del «me encargo»');

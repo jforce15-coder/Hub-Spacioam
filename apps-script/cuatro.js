@@ -1032,7 +1032,7 @@ function cuatroInformesEscribir_(filas) {
   if (!filas || !filas.length) return;
   var sh = hojaCrear_(CUATRO_INF_HOJA_, CUATRO_INF_CAB_);
   var v = filas.map(function (f) { return CUATRO_INF_CAB_.map(function (k) { return k === 'ts' ? new Date(f.ts).toISOString() : f[k] == null ? '' : f[k]; }); });
-  sh.getRange(sh.getLastRow() + 1, 1, v.length, CUATRO_INF_CAB_.length).setValues(v);
+  sh.getRange(sh.getLastRow() + 1, 1, v.length, CUATRO_INF_CAB_.length).setValues(celdaSegura_(v));
 }
 function cuatroInformesLeer_(n) {
   var sh = hojaCrear_(CUATRO_INF_HOJA_, CUATRO_INF_CAB_), u = sh.getLastRow(); if (u < 2) return [];
@@ -1202,6 +1202,9 @@ function cuatroApi_(ses, b) {
     r = cuatroPaginaPedir_(adm, b.pagina);   // Los 4 desde el navegador: la tarjeta de ayuda de la app (cuatrolanzar.js)
   } else if (b.plan_tramite && typeof tramitePlanPedir_ === 'function') {
     r = tramitePlanPedir_(adm, b.plan_tramite);   // Find by ALMA: los pasos del trámite antes de empezar (tramiteplan.js)
+  } else if (b.sitios_oficiales || b.quitar_oficial) {
+    /* La lista de sitios oficiales que crece (sitioseguro.js): verla o quitar uno. Decisión 180 (docs/decisiones/180-lista-de-sitios-peligrosos.md) */
+    r = b.quitar_oficial ? sitioOficialQuitar_(b.quitar_oficial) : { ok: true, lista: sitioOficialesVer_(), llave: !!llave_(SITIO_LISTA_LLAVE_) };
   } else if (b.tramite_ya && typeof tramiteYaApi_ === 'function') {
     r = tramiteYaApi_(adm, b.tramite_ya);   // «Ya lo hice» de un paso de un trámite (tramitepasos.js, Decisión 124)
     if (r.ok) r.que = r.dice;

@@ -48,6 +48,7 @@ function caja(o) {
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {}, tryLock: () => true }) },
     hojaCrear_: (n, cab) => (hojas[n] = hojas[n] || hoja(cab)),
     claude_: (m, n, sys, usr) => { modelo.push({ sys, usr }); const r = o.modelo ? o.modelo(sys, usr) : ''; if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); },
+    reservaConfirmadaYa_: () => true, tokensPrivados_: () => [], conocimientoPublico_: k => k, fichaSinConfirmar_: (p, f) => f, propiedadPublica_: p => p,   // la reserva está confirmada: lo demás, en .github/refuerzos-privacidad.js (Decisión 220)
     revisarFuera_: () => ({ ok: true }),   // el revisor aprueba: lo que pasa cuando no, lo prueba .github/fuera-revisado.js (Decisión 190)
     inboxUpsert_() {}, decisionCrear_() {},
     hiloConv_: id => ({ code: 200, hilo: (o.hilos || {})[id] || [] }),
@@ -72,7 +73,7 @@ function caja(o) {
     hubResponder_: (conv, texto, quien) => { if (o.envioFalla) return { ok: false, error: 'HTTP 500' }; enviados.push({ conv, texto, quien }); return { ok: true }; },
     hubSetConocimiento_: (a, titulo, dato, prop) => { kb.push({ titulo, dato, prop }); return { ok: true }; }
   };
-  vm.createContext(ctx); require('./privado-dobles')(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx); require('./privado-dobles')(ctx);
   /* La pieza única de la decisión (mensajes.js): qué pasó · el problema · qué necesito · opciones · la recomendada. */
   const MSJ = fs.readFileSync(path.join(DIR, 'mensajes.js'), 'utf8');
   ['mensajeLimpio_', 'decisionContexto_'].forEach(fn => vm.runInContext(new RegExp('\\nfunction ' + fn + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(MSJ)[0], ctx));

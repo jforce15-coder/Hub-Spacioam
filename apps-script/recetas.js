@@ -113,7 +113,7 @@ function recVieja_(r, ahora) {
   var t = Math.max(new Date(r.usada).getTime() || 0, new Date(r.creada).getTime() || 0);
   return ahora - t > RECETAS_DIAS_ * 86400000;
 }
-function recBorrarFila_(sh, fila) { REC_MEMO_.filas = null; if (sh.deleteRow) sh.deleteRow(fila); else sh.getRange(fila, 1, 1, RECETAS_CAB_.length).setValues([RECETAS_CAB_.map(function () { return ''; })]); }
+function recBorrarFila_(sh, fila) { REC_MEMO_.filas = null; if (sh.deleteRow) sh.deleteRow(fila); else sh.getRange(fila, 1, 1, RECETAS_CAB_.length).setValues(celdaSegura_([RECETAS_CAB_.map(function () { return ''; })])); }
 /* Las que no se usan en 30 días se van (las de Juan se quedan). De abajo hacia arriba para no mover las filas. */
 function recPurgar_() {
   var sh = recHoja_(), ahora = Date.now(), viejas = recFilas_().filter(function (r) { return recVieja_(r, ahora); });
@@ -128,7 +128,7 @@ function recetaOlvidar_(clave) {
 function recGuardar_(o) {
   var sh = recHoja_(), ya = recFilas_().filter(function (x) { return x.clave === o.clave; })[0];
   var fila = RECETAS_CAB_.map(function (k) { var v = o[k]; return k === 'vars' || k === 'pasos' ? JSON.stringify(v || []) : k === 'mia' ? (v ? 'si' : '') : v == null ? '' : v; });
-  if (ya) sh.getRange(ya.fila, 1, 1, RECETAS_CAB_.length).setValues([fila]); else sh.appendRow(fila);
+  if (ya) sh.getRange(ya.fila, 1, 1, RECETAS_CAB_.length).setValues(celdaSegura_([fila], true)); else sh.appendRow(celdaSegura_(fila));
   REC_MEMO_.filas = null;
 }
 

@@ -240,6 +240,9 @@
     /* lo que se toca no se achica: la zona del toque (AlmaIslaReglas.fila().toque), de 44 pt o más de alto */
     ".isla4 .i4-toque { position: fixed; display: none; z-index: 5; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }",
     ".isla4.fila:not(.avisa) .i4-toque { display: block; }",
+    /* y el aviso también: la forma sigue de su alto, el dedo tiene 44 pt (AlmaIslaReglas.toqueAviso; ronda del 28-dic-2026) */
+    ".isla4 .i4-dedo { position: fixed; display: none; z-index: 3; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }",
+    ".isla4.avisa .i4-dedo { display: block; } .isla4.cede .i4-dedo { pointer-events: none; }",
     /* EL NÚMERO junto a Los 4 (Decisión 198): lo que pide algo y sigue sin resolverse; se va con el texto y con «nada» */
     ".isla4 .i4-num { position: fixed; z-index: 6; display: grid; place-items: center; cursor: pointer; opacity: 1; transition: opacity calc(var(--i4-t) * .5) ease; -webkit-tap-highlight-color: transparent; }",
     ".isla4 .i4-num[hidden] { display: none; } .isla4[data-ve=\"texto\"] .i4-num { opacity: 0; pointer-events: none; transition: none; } .isla4 .i4-num:focus-visible { outline: 2px solid #E9826A; border-radius: 12px; }",
@@ -251,6 +254,8 @@
     /* opacity va con !important porque «.isla4.fila .i4-u:not(.dentro)» la pone en 1 con más peso; lo demás gana solo. La roca
        y el pulso de Alma escuchando (.i4-ln.oye) no son texto: no los esconde (Decisión 059) */
     ".isla4[data-ve=\"texto\"] .i4-u, .isla4[data-ve=\"nada\"] .i4-u { opacity: 0 !important; transition-delay: 0s; transition-duration: calc(var(--i4-t) * .3); }",
+    /* «barra» (Decisión 231): el saludo o un aviso están en el lugar de Los 4 en la barra de arriba: ceden, y la isla sigue */
+    ".isla4[data-ve=\"barra\"] .i4-u, .isla4[data-ve=\"barra\"] .i4-num { opacity: 0 !important; transition-delay: 0s; } .isla4.cede .i4-toque, .isla4.cede .i4-num { pointer-events: none; }",
     ".isla4:not([data-ve=\"texto\"]) .i4-ln:not(.oye), .isla4:not([data-ve=\"texto\"]) .i4-adj { opacity: 0; transition-delay: 0s; }",
     ".isla4 { opacity: 1; transition: opacity calc(var(--i4-t) * .3) ease; } .isla4[data-ve=\"nada\"] { opacity: 0; pointer-events: none; } .isla4[data-ve=\"nada\"] * { pointer-events: none !important; }",
     "@media (prefers-reduced-motion: reduce) { .isla4 { transition: none !important; } }",
@@ -290,7 +295,7 @@
     e.innerHTML = '<div class="i4-f" role="button" tabindex="-1" data-al-paso="agua"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
       ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
       '<div class="i4-ap" role="img"></div>' +
-      '<div class="i4-toque" role="button" aria-label="Los 4 Fantásticos"></div><div class="i4-num" role="button" tabindex="0" hidden><b></b></div><div class="i4-tar sa-aviso" role="dialog" aria-modal="false" data-al-paso="blando"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
+      '<div class="i4-toque" role="button" aria-label="Los 4 Fantásticos"></div><div class="i4-dedo" aria-hidden="true"></div><div class="i4-num" role="button" tabindex="0" hidden><b></b></div><div class="i4-tar sa-aviso" role="dialog" aria-modal="false" data-al-paso="blando"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
     e.querySelector(".i4-mini").innerHTML = ROLES.map(function (r) { return '<i style="--c:' + col(r) + '"></i>'; }).join("");
     try { e.style.setProperty("--i4-tam", String(REG.LOS4.tamano)); e.style.setProperty("--i4-halo", String(REG.LOS4.halo)); } catch (x) {}   // Decisión 062 (16-dic-2026)
     d.body.appendChild(e); S.el = e;
@@ -310,10 +315,11 @@
     f.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
     f.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tocar(); } });
     e.querySelector(".i4-toque").addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
+    var dd = e.querySelector(".i4-dedo"); dd.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });   // el mismo toque que la forma (.i4-f), con 44 pt
     var nu = e.querySelector(".i4-num"), nuevo = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (S.abierta) cerrarTarjeta(); else abrirPend(0); };
     nu.addEventListener("click", nuevo); nu.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") nuevo(ev); });
     e.querySelector(".i4-tar").addEventListener("click", function (ev) { ev.stopPropagation(); boton(ev.target.closest ? ev.target.closest("[data-b]") : null); });
-    d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target) && !e.querySelector(".i4-toque").contains(ev.target) && !nu.contains(ev.target)) cerrarTarjeta(); }, true);
+    d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target) && !e.querySelector(".i4-toque").contains(ev.target) && !dd.contains(ev.target) && !nu.contains(ev.target)) cerrarTarjeta(); }, true);
     /* al irse: la hora a la vista y nada tapado (si la página vuelve del caché, empieza destapada y a la vista: verQue) */
     w.addEventListener("pagehide", function () { S.tapada = false; verQue(); horaSoltar(); });
     /* El inicio vivo de alma-app (#434, InicioVivoReglas): al dejarlo estacionado detrás de otra página manda «alma:estacionado»
@@ -410,6 +416,8 @@
     f.style.left = fo.x.toFixed(1) + "px"; f.style.top = fo.y.toFixed(1) + "px";
     f.style.width = fo.w.toFixed(1) + "px"; f.style.height = fo.h.toFixed(1) + "px"; f.style.borderRadius = fo.r.toFixed(1) + "px";
     S.fo = { x: fo.x, y: fo.y, w: fo.w, h: fo.h, r: fo.r };
+    var dd = $q(".i4-dedo"), p = REG.toqueAviso(fo);   // la zona del toque del aviso: la forma a lo ancho, 44 pt de alto
+    if (dd && p) { dd.style.left = p.toque.x.toFixed(1) + "px"; dd.style.top = p.toque.y.toFixed(1) + "px"; dd.style.width = p.toque.w.toFixed(1) + "px"; dd.style.height = p.toque.h.toFixed(1) + "px"; }
     if (simulada() && S.el && !S.el.hidden) morph(f, de || { x: fo.x + fo.w / 2 - fo.h / 2, y: fo.y, w: fo.h, h: fo.h, r: fo.h / 2 }, fo);   // la primera vez nace de un punto
   }
   /* El morph elástico de la Isla simulada (Decisión 069): de la forma que se ve a la nueva, con los cuadros de
@@ -466,6 +474,50 @@
     /* con la fila (Decisión 077) la barra de arriba baja lo que ella ocupa: Los 4 nunca quedan debajo ni encima de la barra */
     if (libre) h.style.setProperty("--isla-banda", (fi ? REG.bandaFila(ap) : REG.banda(ap)).toFixed(1) + "px"); else h.style.removeProperty("--isla-banda");
     h.classList.toggle("isla-fila", !!fi);
+    acomodar();
+  }
+  /* LA BARRA DE ARRIBA DEL INICIO: dónde va la fecha (y la hora de Guatemala, el clima y la cocción). La cuenta es
+     AlmaIslaReglas.arriba, la misma que sabe dónde van Los 4 (hueco); aquí solo se mide cada pieza y se le pone su lugar
+     (--lx, --ly, y data-fuera si no va). html.arriba-lugar: esta cuenta manda; html.hora-nativa: nuestra hora se quita
+     porque el aparato ya enseña la suya. Sin isla (una pestaña del navegador), nada de esto: la barra de siempre.
+     Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md) */
+  var ojos = null;
+  function mirarArriba(th) {   // cambia lo que mide una pieza (el clima llega, la cocción empieza, las letras cargan): se acomoda otra vez
+    if (!ojos) {
+      ojos = { th: null, vistas: [] };
+      try { ojos.ro = new ResizeObserver(acomodar); } catch (e) {}
+      try { ojos.mo = new MutationObserver(function () { ojos.vistas = []; acomodar(); }); } catch (e) {}
+      /* el saludo (#hola.on), un aviso en la barra (html.sad-en-hora), el chat con Alma (html.cvt-on) o la barra abierta (html.arriba-crece) */
+      try {
+        var cual = "", cambio = new MutationObserver(function () { var c = [enBarra(), d.documentElement.classList.contains("arriba-crece")].join(); if (c === cual) return; cual = c; verQue(); acomodar(); });
+        cambio.observe(d.documentElement, { attributes: true, attributeFilter: ["class", "data-arriba"] });
+        if (d.getElementById("hola")) cambio.observe(d.getElementById("hola"), { attributes: true, attributeFilter: ["class"] });
+      } catch (e) {}
+      w.addEventListener("resize", acomodar);
+    }
+    if (ojos.th !== th) { ojos.th = th; if (ojos.ro) ojos.ro.observe(th); if (ojos.mo) ojos.mo.observe(th, { childList: true }); }
+    var fila = th.querySelector(".th"); if (fila && ojos.fila !== fila) { ojos.fila = fila; if (ojos.mo) ojos.mo.observe(fila, { childList: true }); }
+    piezas(th).forEach(function (p) { if (ojos.vistas.indexOf(p) < 0) { ojos.vistas.push(p); if (ojos.ro) ojos.ro.observe(p); } });
+  }
+  function piezas(th) { return Array.prototype.slice.call(th.querySelectorAll(".th-p")); }
+  /* cvt-on: el chat con Alma (de voz o escrito) llena la pantalla y su barra («Te escucho», agrandar, colgar) está en ese mismo lugar: Los 4 le ceden */
+  function enBarra() { var o = d.getElementById("hola"), c = d.documentElement.classList; return c.contains("sad-en-hora") || c.contains("cvt-on") || !!(o && o.classList.contains("on")); }
+  function acomodar() {
+    var th = d.getElementById("tb-hora"), h = d.documentElement; if (!S.casa || !th || !th.querySelectorAll) return;
+    var ap = S.virt ? null : S.ap, sc = w.screen || {}, clase = h.classList;
+    clase.toggle("arriba-lugar", !!ap);
+    clase.toggle("hora-nativa", !!ap && REG.relojNativo({ ancho: w.innerWidth, alto: w.innerHeight, pantalla: { ancho: sc.width, alto: sc.height }, app: enApp(), desdeInicio: w.navigator.standalone === true }));
+    mirarArriba(th);
+    if (!ap || !th.querySelector(".th")) return;
+    var k = parseFloat(w.getComputedStyle(h).getPropertyValue("--ini-k")) || 1, izq = th.offsetLeft, ancho = th.offsetWidth, fi = S.tapada ? null : filaAhora(), P = piezas(th);
+    var lista = P.map(function (p) { p.style.maxWidth = ""; return { k: p.getAttribute("data-th") || "cocina", w: p.offsetWidth ? (p.offsetWidth + 1) * k : 0 }; });
+    var corta = h.getAttribute("data-arriba") === "compacta", r = REG.arriba({ izq: izq, der: izq + ancho, piezas: lista, hueco: REG.hueco(ap, fi), colgada: !!(fi && fi.debajo), corta: corta, abierta: corta && clase.contains("arriba-crece") });
+    P.forEach(function (p, i) {
+      var s = r.sitios[lista[i].k]; p.toggleAttribute("data-fuera", !s); if (!s) return;
+      if (s.w < lista[i].w) p.style.maxWidth = (s.w / k).toFixed(1) + "px";
+      p.style.setProperty("--lx", ((s.x - izq) / k).toFixed(1) + "px"); p.style.setProperty("--ly", s.renglon ? "52px" : "0px");
+    });
+    th.style.setProperty("--l-alto", r.renglones > 1 ? "96px" : "44px");
   }
   /* los 4 en su asiento o adentro de la isla */
   /* El vuelo Weebo (Juan, 16-dic-2026: «cuando se mueven por la pantalla, todos los 4 fantásticos se deben mover con el
@@ -541,6 +593,7 @@
     aparatoPintar();   // la señal y la pila en la isla ancha (Decisión 157)
     horaPoner();   // AlmaIslaReglas.horaVisible (Decisión 142): la fila pasa por donde iOS pone la señal y la batería (Decisión 087)   // la fila no llega a la hora: cuelga hacia abajo   // la isla grande del iPhone llega a la hora de iOS
     numeroPoner(fi); esperar();   // el número junto a Los 4 (Decisión 198)
+    acomodar();   // la fecha, a un lado de donde quedaron Los 4 (Decisión 231)
   }
   /* la Espera viva: solo los que descansan en su casa (apagados, libres, durmiendo o que terminaron; no adentro de la isla
      con un aviso ni trabajando). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
@@ -579,8 +632,9 @@
   function horaSoltar() { hora(true); }
   function verQue() {
     var e = S.el; if (!e) return;
-    var v = REG.queSeVe({ linea: !!S.actual && !S.mira, escucha: !!S.actual && REG.tamanoDe(S.actual) === "escucha", tapada: S.tapada });
+    var v = REG.queSeVe({ linea: !!S.actual && !S.mira, escucha: !!S.actual && REG.tamanoDe(S.actual) === "escucha", tapada: S.tapada, barra: !!S.ap && REG.barraDeIos(S.ap) && S.casa && enBarra() });
     if (e.getAttribute("data-ve") !== v) e.setAttribute("data-ve", v);
+    e.classList.toggle("cede", enBarra());   // el toque de Los 4 no tapa el saludo ni el aviso de la barra (en el iPad su zona baja hasta ella)
   }
   function claseDe(a) { if (a.de !== "cuatro") return "otro"; return a.tipo === "pide" || a.tipo === "apagados" ? "pide" : a.tipo === "termino" ? "ok" : a.tipo === "trabado" ? "mal" : ""; }
   /* Alma misma en la isla (Decisión 059): su roca donde dice REG.rocaEn, y a la derecha el pulso (escucha) o su línea
@@ -1059,7 +1113,7 @@
     tapada: function (x) {
       var t = !!x; if (S.tapada === t) return t;
       S.tapada = t; if (!S.el) return t;
-      verQue(); horaPoner(true); if (!t) { vuelve(); despues(siguiente, ms(300)); }   // lo que llegó tapado sale ahora
+      verQue(); horaPoner(true); acomodar(); if (!t) { vuelve(); despues(siguiente, ms(300)); }   // lo que llegó tapado sale ahora
       return t;
     },
     vuelve: function () { vuelve(); },

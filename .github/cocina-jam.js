@@ -38,7 +38,7 @@ function caja() {
       getUuid: () => crypto.createHash('md5').update('u' + (++uid)).digest('hex'), formatDate: (dt) => dt.toISOString().slice(0, 16) },
     CacheService: { getScriptCache: () => ({ get: (k) => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); } }) },
     conCandado_: (fn) => fn(),
-    hojaCrear_: () => hoja,
+    celdaSegura_: x => x, hojaCrear_: () => hoja,
     rctQuien_: (ses) => String((ses && ses.email) || '').trim().toLowerCase()
   };
   vm.createContext(ctx);

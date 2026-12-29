@@ -307,9 +307,9 @@ function instTareas_(adm, r, canal, ctx) {
     var nota = [t.prop && t.prop !== '-' && txt.indexOf(t.prop) < 0 ? t.prop : '', v && v < hoy ? 'vencida' : v === hoy ? 'vence hoy' : ''].filter(Boolean).join(', ');
     return txt + (nota ? ' (' + nota + ')' : '');
   });
-  var frTareas = !abiertas.length ? 'No hay tareas abiertas.' :
+  var frTareas = cfg.tareasRota ? 'No pude leer la lista de tareas de Epi.' : !abiertas.length ? 'No hay tareas abiertas.' :
     'Hay ' + abiertas.length + (abiertas.length === 1 ? ' tarea abierta' : ' tareas abiertas') + (vencidas ? ' (' + vencidas + (vencidas === 1 ? ' vencida' : ' vencidas') + ')' : '') + ': ' + instLista_(items, max) + '.';
-  if (r.extra.modo !== 'pendientes' || !esAdminPrincipal_(adm)) { tvCandidata_('datos', function () { return tdTareas_(cfg.tareas, hoy); }); return frTareas; }
+  if (r.extra.modo !== 'pendientes' || !esAdminPrincipal_(adm)) { if (!cfg.tareasRota) tvCandidata_('datos', function () { return tdTareas_(cfg.tareas, hoy); }); return frTareas; }
   /* Lo que espera su sí en Pendientes (lo mismo que ve en la app). Si no se puede leer, mejor la IA. */
   var p = pendientesTodo_({ email: adm.email }); if (!p || !p.ok) return null;
   tvCandidata_('datos', function () { return tdPendientes_(p); });   // lo que espera su sí, en pantalla (tablero.js, #607)

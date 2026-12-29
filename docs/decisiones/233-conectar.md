@@ -1,4 +1,4 @@
-# 233 · Conectar: una forma sencilla de conectar con personas nuevas, sin buscar a nadie
+# 233 · Conectar: una forma sencilla de conectar con personas nuevas
 **Estado:** vigente
 **Fecha:** 28-dic-2026 · **Quién decidió:** Juan (qué y para qué) · Claude (técnica: cómo)
 **Se apoya en:** 066 (QR con arte)
@@ -14,7 +14,8 @@ pública si la hubiese y vínculo para redes» y «Nada que viole la privacidad 
     aparato. No hay página pública nueva ni formulario que reciba datos.
   - **Persona nueva**: el dato que esa persona dio → abrir su perfil, guardarla en el teléfono y un primer mensaje que dice de dónde se
     conocen. Lo manda Juan desde su app: Alma no envía nada.
-- **El Hub no busca a nadie ni abre páginas.** Los perfiles, las páginas y las búsquedas se abren en el navegador de Juan, cuando él los
+- **El Hub no busca a nadie ni abre páginas.** _(Cambió el 29-dic-2026: el Hub busca cuando Juan toca «Que Alma busque»; sigue sin
+  abrir páginas. Anexo 2.)_ Los perfiles, las páginas y las búsquedas se abren en el navegador de Juan, cuando él los
   toca. Lo único que llega al Hub es la foto de una tarjeta: el modelo copia lo escrito y ni la foto ni lo leído se guardan. Tope de 20
   cada 6 horas.
 - **Qué pasa con cada dato**
@@ -36,7 +37,8 @@ pública si la hubiese y vínculo para redes» y «Nada que viole la privacidad 
 - El Hub tiene poco espacio (unos 70 KB de 5 MB). Lo que puede correr en la pantalla corre ahí, y además así no viaja.
 
 ## Lo que no se toca
-- No se agrega al Hub la búsqueda de una persona ni de su sitio, ni la lectura de su página o de sus redes.
+- No se agrega al Hub la búsqueda de una persona ni de su sitio, ni la lectura de su página o de sus redes. _(La búsqueda de una persona
+  por su nombre y su apellido cambió el 29-dic-2026: Anexo 2. La de su sitio y la lectura de su página o de sus redes siguen fuera.)_
 - No se agrega reconocimiento de caras, búsqueda por foto, por correo ni por teléfono, ni una ficha guardada de nadie.
 - No es para decidir sobre huéspedes, inquilinos ni candidatos a un empleo, y la pantalla lo dice.
 
@@ -57,3 +59,50 @@ fácil… Es lo mismo que una persona hace después de conocer personas nuevas. 
 - Sin lugar, quedan los tres de siempre. Un lugar con @ o con 6 dígitos o más no se suma.
 - Lo demás no cambia: las búsquedas las abre Juan en su navegador y elige él; el Hub no busca a nadie ni abre páginas; el teléfono y
   el correo nunca van a un buscador; no se reconocen caras; nada se guarda.
+
+## Anexo 2 · 29-dic-2026: «Que Alma busque»
+Juan: «No necesito que hagas nada raro simplemente buscar personas que conozco en redes sociales como para hacer una conexión más fácil» ·
+«Es lo mismo que una persona hace después de conocer personas nuevas» · «Lo único que quiero es facilitarlo» · «Ya hay herramientas en
+internet que hacen esto. Inclusive con una foto o con un nombre o con un contacto.»
+
+**Qué cambia.** Hasta hoy el Hub no buscaba a nadie. Desde hoy, en la hoja Buscar hay un botón «Que Alma busque»: el Hub busca por Juan
+en páginas públicas y le enseña hasta 6 perfiles. Juan mira y elige. Los botones que abre él a mano se quedan.
+
+- **Qué sale al Hub, y cuándo.** El nombre, el apellido, el lugar y la ciudad (si la escribe), y solo cuando Juan toca el botón. Lo
+  que Juan escribe en Teléfono y Correo nunca va a un buscador (con la foto de una tarjeta sí viajan en la foto, para leerla). Cada
+  casilla de la búsqueda lleva solo letras, dígitos, espacio, punto, apóstrofo, guion y &: con otro signo (@, una coma, una barra),
+  con algo que parezca un dominio o con 6 dígitos o más entre todas las casillas, no hay búsqueda. La regla es la misma en la
+  pantalla y en el Hub.
+- **A una persona se la busca con nombre y apellido.** Con solo el nombre de pila y el lugar, el Hub busca **la cuenta del lugar**, no
+  a la persona, y su nombre no va a la búsqueda: si el lugar o la ciudad traen el nombre de pila, tampoco hay búsqueda. Un nombre de
+  pila y un lugar llevan a muchas personas y a quien no dio su apellido; y la búsqueda web con modelo puede negarse a eso. Ese freno no
+  se rodea cambiando la redacción: si el modelo no busca, la pantalla lo dice y quedan los botones.
+- **La cuenta del lugar es un filtro, no una garantía.** Entra solo el perfil cuyo nombre a la vista o cuyo usuario llevan las palabras
+  del lugar, y que no llevan el nombre de pila de la persona; no basta con que el título nombre el lugar, para que no entre el perfil
+  de alguien que trabaja ahí. Aun así puede colarse la cuenta de una persona que se llama como el lugar: por eso Juan mira antes de
+  abrir, y la pantalla dice «puede ser».
+- **Con qué busca.** La búsqueda web de siempre (`web_search` con el modelo chico), solo en Instagram, LinkedIn, Facebook, TikTok y X,
+  con 3 búsquedas como mucho (2 para un lugar). El Hub no abre ninguna página, no entra a ninguna red, no usa cuentas y no salta
+  ningún bloqueo: solo lee las direcciones y los títulos que trae la búsqueda.
+- **Qué vuelve.** Hasta 6 candidatos, cada uno con su red, su enlace, el nombre que muestra (sale del título) y una línea que arma el
+  código («Su perfil dice … y nombra …»). Lo que escriba el modelo no se usa, así que no puede inventar un perfil ni juntar más datos.
+  Solo entra el perfil cuyo nombre a la vista lleva el nombre y el apellido; una publicación, una página que no es de esas redes, una
+  dirección con %, que termina en .php o que es /tv, /p o /l, o un enlace repetido no entran. La pantalla los revisa otra vez con
+  `SAConecta.candidatos`.
+- **Juan elige.** Al tocar un perfil, queda en «Abrir su perfil» como si él hubiera pegado el enlace. La cuenta de un lugar solo se abre.
+  Alma no elige ni dice cuál es.
+- **Nada se guarda ni se anota.** Ni el nombre, ni el lugar, ni lo encontrado. En el registro de uso queda solo cuántas búsquedas hubo.
+  **Un riesgo que queda escrito:** si la API contesta con un error, `claudeTools_` (pieza común de todo el Hub) anota como siempre el
+  código y el principio del texto de ese error en la consola y, por una hora, en la caché `ag_error`. Ese texto lo escribe la API y
+  no suele repetir el pedido, pero Conectar no lo controla. Quitarlo pide una opción nueva en esa pieza común (anotar solo el código).
+- **Quién y cuánto.** Solo el administrador principal, con el mismo tope de 20 cada 6 horas, que la foto y la búsqueda comparten y que
+  se lee y se suma con candado (dos toques a la vez no cuentan como uno). Cada
+  búsqueda web cuesta US$0.01, más lo que lee el modelo chico.
+
+**Lo que sigue igual.** No se reconocen caras ni se busca con la foto de una persona. No se busca de quién es un teléfono o un correo.
+No hay ficha guardada de nadie. No es para decidir sobre huéspedes, inquilinos ni candidatos a un empleo. En el chat, Alma solo abre la
+pantalla.
+
+**Cómo se cuida.** `.github/conectar.js`, con dobles: la búsqueda vive en un solo lugar y el Hub no tiene con qué abrir una página; con
+solo el nombre de pila se busca el lugar; el teléfono, el correo y un enlace no pasan; lo que escribe el modelo no sale; el uso lleva
+solo la cuenta. Cada regla se quita una vez y su caso tiene que fallar.

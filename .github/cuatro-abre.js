@@ -191,6 +191,9 @@ function wa(filas, inp) {
 { const c = caja(), LINK = 'Reservar el museo de prueba en https://otro.example.net/pagar'; late(c); c.cuatroLanzarPedido_(JUAN, LINK, 'esfera'); c.cuatroCon_(c.CUATRO_PROP_, e => { e.pedidos[0].estado = 'hecho'; return {}; });
   let r = c.cuatroPaginaPedir_(JUAN, { modo: 'tarea', que: LINK }); ok(r.ok && !r.abrio && !late(c).length, '8 · «Pedirla otra vez» un objetivo que no escribió él no abre su enlace');
   const M = 'Revisar los anuncios de prueba en ' + FICHA, d = caja(); late(d); r = d.cuatroPaginaPedir_(JUAN, { modo: 'tarea', que: M }); ok(r.abrio && d.cuatroLDicho_(M).url === FICHA && est(d).pedidos[0].suyo === 1, '8 · si aquel lo escribió él, otra vez sí se abre');
+  /* Varios con el mismo texto: decide el más reciente. */
+  const varios = (...suyos) => { const e = est(d), p = e.pedidos[0]; e.pedidos = suyos.map((s, i) => Object.assign({}, p, { id: p.id + i, creado: p.creado + i, estado: 'hecho', suyo: s })); d.cuatroGuardar_(d.CUATRO_PROP_, e); return d.cuatroLDicho_(M).url; };
+  ok(est(d).pedidos.length === 1 && varios(1, 0) === '' && varios(1, 0, 0) === '' && varios(0, 1) === FICHA && varios(0, 0, 1) === FICHA, '8 · con varios del mismo texto decide el más reciente, no cualquiera de los guardados');
   const N = 'Revisar la ficha de prueba en ' + FICHA, n = caja(); late(n); const a = alma(n, N + ', no la abras', { objetivo: N }), e = est(n); e.pedidos[0].estado = 'hecho'; Object.keys(e.agentes).forEach(k => Object.assign(e.agentes[k], { estado: 'libre', pedido: '', espera: null })); n.cuatroGuardar_(n.CUATRO_PROP_, e);
   const b = n.cuatroPaginaPedir_(JUAN, { modo: 'tarea', que: N }); ok(a.ok && !a.abrio && b.ok && !b.ya && est(n).pedidos.length === 2 && !b.abrio && !late(n).length, '8 · si Juan dijo «no la abras», pedirla otra vez tampoco la abre');
   /* Dos direcciones: niega la primera y deja la segunda. Otra vez, nunca la que negó. */

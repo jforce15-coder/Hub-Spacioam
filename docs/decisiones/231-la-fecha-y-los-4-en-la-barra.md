@@ -27,6 +27,9 @@ Lo técnico que eligió Claude (se puede cambiar):
 - **Isla tapada** (Decisión 142): sin Los 4 a la vista, la fecha va al centro. No queda un espacio vacío.
 - Lo que se toca del número empezaba después de la isla y tapaba parte del botón de Notas. Ahora empieza junto al número.
 - Con una cocción en marcha, en el iPhone la cocción toma el lugar de la fecha si no caben las dos.
+- **El clima va sin aire propio a los lados** (29-dic-2026). En el iPad mini (744 de ancho) entre el número de Los 4 y Notas quedan 74 px, y con
+  su aire el clima medía de 72 a 86 según la temperatura: salía con «9°» y se quedaba fuera con «17°». Ahora mide de 57 a 71 y sale siempre. Al
+  tocarlo, su fondo se ve igual que antes (lo completa una sombra a cada lado). Lo cuida `.github/los4-fila.js` (bloque 5).
 
 ## Por qué
 Primer escalón de la pirámide: antes la isla y la barra calculaban su lugar cada una por su lado. Con una sola cuenta el encimado no se puede

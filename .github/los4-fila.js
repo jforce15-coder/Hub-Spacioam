@@ -140,6 +140,9 @@ ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arrib
   for (let w = 700; w <= 1400; w += 4) [0, 24, 32].forEach((a) => APAR.push(['iPad ' + w, 1.25, { ancho: w, alto: 1000, arriba: a, app: true, casa: true, pantalla: { ancho: w, alto: 1000 } }]));
   for (let w = 812; w <= 956; w += 4) APAR.push(['iPhone acostado ' + w, 1, { ancho: w, alto: 400, arriba: 0, app: true, casa: true, lados: 59, pantalla: { ancho: 400, alto: w } }]);
   const malos = [], sinFecha = [], hora = [];
+  /* El clima en el iPad: en la app va sin aire propio a los lados y mide de 45 («9°») a 56 («-12°»), más 1 del redondeo y 1 de holgura.
+     Con su aire (de 57 a 68) no cabía en el iPad mini entre el número de Los 4 y Notas: salía o no según la temperatura. */
+  const CLIMA_APP = 58, sinClima = [];
   let cuentas = 0;
   APAR.forEach(([nom, k, o]) => {
     const ap = REG.isla(o), f = ap && REG.fila(ap); if (!f) { malos.push(nom + ': sin fila'); return; }
@@ -148,6 +151,10 @@ ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arrib
     if (corta && !f.debajo) malos.push(nom + ': de pie, Los 4 van en la barra (al lado de la isla quedan sobre Notas)');
     const n = REG.numeroEn(ap, f), suyos = f.puntos.map((p) => [p.x - f.cara / 2, p.x + f.cara / 2]).concat([[f.toque.x, f.toque.x + f.toque.w], [n.x - n.d / 2, n.x - n.d / 2 + 20], [n.toque.x, n.toque.x + n.toque.w]]);
     if (suyos.some(([a, b]) => a < H.x0 - 0.01 || b > H.x1 + 0.01) || (f.debajo && H.x1 > der + aireD - 6 * k)) malos.push(nom + ': el hueco no cubre a Los 4 o llega a Notas');
+    if (/^iPad/.test(nom) && o.ancho >= 744) {
+      const c = REG.arriba({ izq, der, piezas: ['fecha', 'guate'].map((x) => ({ k: x, w: MIDE[x] * k })).concat([{ k: 'clima', w: CLIMA_APP * k }]), hueco: H, colgada: !!f.debajo, corta }).sitios.clima;
+      if (!(c && c.renglon === 0 && c.x >= H.x1 - 0.01 && c.x + c.w <= der + 0.01)) sinClima.push(nom);
+    }
     [['fecha'], ['fecha', 'guate'], ['fecha', 'guate', 'clima'], ['cocina', 'fecha', 'guate', 'clima']].forEach((ks) => [false, true].forEach((abierta) => [true, false].forEach((estan) => {
       const ps = ks.concat(nativo ? [] : ['valencia']).map((x) => ({ k: x, w: MIDE[x] * k }));
       const r = REG.arriba({ izq, der, piezas: ps, hueco: estan ? H : null, colgada: !!f.debajo, corta, abierta: corta && abierta }); cuentas++;
@@ -164,6 +171,7 @@ ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arrib
   });
   ok(!malos.length, '5 · en ' + cuentas + ' combinaciones (iPhone de 375 a 440, acostado, iPad de 700 a 1400; con y sin clima, cocción, barra abierta e isla tapada) nada pisa a Los 4, sus botones ni a otra pieza' + (malos.length ? ': ' + malos.length + ' mal, p. ej. ' + [...new Set(malos)].slice(0, 4).join(' | ') : ''));
   ok(!sinFecha.length, '5 · la fecha (o la cocción mientras dura) siempre está' + (sinFecha.length ? ': falta en ' + sinFecha.slice(0, 3).join(' | ') : ''));
+  ok(!sinClima.length && /html\.arriba-lugar\[data-arriba\] #tb-hora \.th \.th-clima:not\(\[hidden\]\) \{ padding: 0;/.test(ini), '5 · en el iPad, desde el mini (744 de ancho), el clima siempre sale en la barra, a la derecha de Los 4, con cualquier temperatura (va sin aire propio a los lados: no se lo devuelvas)' + (sinClima.length ? ': falta en ' + [...new Set(sinClima)].slice(0, 3).join(' | ') : ''));
   ok(!hora.length && !REG.relojNativo({ ancho: 1280, alto: 800 }), '5 · nuestra hora se quita donde el aparato ya enseña la suya (la app de pie y el iPad); acostado y en el navegador se queda');
   ok(/colgada: !!\(fi && fi\.debajo\)/.test(isla) && /fi = S\.tapada \? null : filaAhora\(\)/.test(isla) && (isla.match(/setProperty\("--lx"/g) || []).length === 1 && !/--lx:/.test(ini), '5 · el lugar de cada pieza se pone en un solo sitio (acomodar, con AlmaIslaReglas.arriba y el hueco de la fila de verdad)');
   ok(/html\.hora-nativa\[data-arriba\] #tb-hora \.th \.th-val:not\(\[hidden\]\) \{ display: none; \}/.test(ini), '5 · en la app, la barra de arriba va sin nuestra hora (Juan, 28-dic-2026: «para que no repitamos»)');

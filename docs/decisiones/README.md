@@ -270,3 +270,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 241 | [Un prototipo para elegir llega siempre a Alma › Pruebas, también desde una sesión sin la llave del robot](241-prototipos-siempre-en-pruebas.md) | vigente |
 | 242 | [El inicio en 3D (Motor 3D de Alma): una capa opcional que toca los botones de siempre](242-inicio-en-3d.md) | vigente |
 | 243 | [El paro forzado del Joule: la cocción nunca se cierra sola](243-paro-forzado-del-joule.md) | vigente |
+| 244 | [El motor propio: en Alma, un solo choque mueve, alumbra y suena; Unreal, solo en Body y en Health](244-motor-propio.md) (completa la 158 y la 242) | vigente |

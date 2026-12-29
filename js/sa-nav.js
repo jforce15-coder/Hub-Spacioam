@@ -8530,16 +8530,32 @@
   }
   if (!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) && d.addEventListener) d.addEventListener("pointerdown", sndAbrir, { capture: true, passive: true, once: true });
   if (d.addEventListener) d.addEventListener("visibilitychange", function () { if (!d.hidden) SND.vuelve = Date.now(); });   // al volver del fondo, la tanda de avisos que espera no suena
+  /* Cuándo calla todo, igual para la isla, las barras, el botón clave y los golpes del motor propio. */
+  function sndCalla(ahora) {
+    var h = d.documentElement;
+    if (d.hidden || AL.on || AL.min || AL.sesTok) return true;   // la página al fondo o una llamada viva (también la del chat)
+    if (h.classList.contains("sa-calma") || h.hasAttribute("data-calma")) return true;
+    if (ahora - SND.campana < 800) return true;   // junto a la campana de inicio o fin (SANav.campana, js/alma-voz.js)
+    return (w.performance && performance.now ? performance.now() : 9000) < 4000 || ahora - SND.vuelve < 3000;   // el inicio recién abre o vuelve del fondo: nada suena
+  }
+  /* Los golpes del motor propio (js/alma-motor-sonido.js; Decisión 244 (docs/decisiones/244-motor-propio.md)) no son un archivo: se
+     calculan. Pasan por esta misma puerta: les presta su audio si ahora se puede sonar, y si no, null. También callan 0,25 s
+     después de un sonido de barra. En la app, null: ahí decide SonidosReglas y todavía no tiene este momento. */
+  function sonidoMotor() {
+    try {
+      var c = SND.ctx, ahora = Date.now();
+      if (!c || (w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) || sndCalla(ahora) || ahora - SND.uno < 250) return null;
+      if (c.state === "suspended" && c.resume) c.resume();
+      return c.state === "running" ? c : null;
+    } catch (x) { return null; }
+  }
   function sonidoAlma(m) {
     try {
       if (SND.m.indexOf(m) < 0) return false;
-      var h = d.documentElement, ahora = Date.now();
-      if (d.hidden || AL.on || AL.min || AL.sesTok) return false;   // la página al fondo o una llamada viva (también la del chat)
-      if (h.classList.contains("sa-calma") || h.hasAttribute("data-calma")) return false;
-      if (ahora - SND.campana < 800) return false;   // junto a la campana de inicio o fin (SANav.campana, js/alma-voz.js)
+      var ahora = Date.now();
+      if (sndCalla(ahora)) return false;
       if (ahora - (SND.ult[m] || 0) < 2500 || ahora - SND.uno < 250) return false;
       if (m === "isla-abre" && ahora - (SND.ult["isla-cierra"] || 0) < 2500) return false;   // avisos en tanda: solo el primero suena
-      if ((w.performance && performance.now ? performance.now() : 9000) < 4000 || ahora - SND.vuelve < 3000) return false;   // el inicio recién abre o vuelve del fondo: nada suena
       var app = w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma;
       if (app) { SND.ult[m] = SND.uno = ahora; app.postMessage({ accion: "voz", que: "sonido", n: "alma-" + m }); return true; }
       var c = SND.ctx, b = SND.buf[m]; if (!c || !b) return false;
@@ -9494,6 +9510,8 @@
     rocaMs: function (ms) { rocaRitmoAhora(); return rocaMs(ms); },
     /* Sonidos de Alma: la única puerta para la isla, las barras y el botón clave (sonidoAlma). Devuelve si sonó. */
     sonido: function (m) { return sonidoAlma(m); },
+    /* El audio de la puerta para los golpes del motor propio, o null si ahora se calla (Decisión 244). */
+    sonidoMotor: function () { return sonidoMotor(); },
     /* la campana de inicio o fin acaba de sonar (js/alma-voz.js): la isla y las barras callan 0,8 s */
     campana: function () { SND.campana = Date.now(); },
     /* el halo de un modo de la pantalla (ROCA.halo.modos; el Modo Alice en el inicio): SANav.haloModo("alice", k) o (null) */

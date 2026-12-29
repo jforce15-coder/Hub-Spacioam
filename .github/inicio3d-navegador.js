@@ -4,6 +4,7 @@
    se lee (4,5:1) y los íconos se distinguen (3:1) en las cinco fases. Alma es la de siempre: en su casa, arrastrada y en cada escena de la
    siesta, su cuerpo con volumen va en el mismo punto que su cara, lo que ella toma se ve encima y al final todo vuelve al gel. Con
    «reducir movimiento» el bucle se duerme. Apagado no baja el motor. En la app, la fecha deja el centro para Los 4.
+   La luz que llega a la pantalla (cuarto, gel, Alma y su volumen) tiene un mínimo a toda hora, y el lienzo lleva los puntos de la pantalla.
    Tarda, así que no frena el PR: se corre a mano al tocar js/alma-inicio3d.js o js/alma-motor-cubo.js.
    Uso: node .github/inicio3d-navegador.js [--fotos=carpeta] (necesita playwright) */
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
@@ -16,9 +17,9 @@ const CUATRO = { ok: true, encendido: true, vence_en_min: 40, hasta: Date.now() 
 const servir = () => new Promise((listo) => { const s = http.createServer((q, r) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(R) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }); s.listen(0, '127.0.0.1', () => listo({ s, base: 'http://127.0.0.1:' + s.address().port + '/' })); });
 
 async function abrir(b, base, o) {
-  const ctx = await b.newContext({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: 1, isMobile: !!o.movil, hasTouch: !!o.movil, reducedMotion: o.calma ? 'reduce' : 'no-preference', locale: 'es-ES', timezoneId: 'Europe/Madrid', ...(o.movil ? { userAgent: IPHONE } : {}) });
+  const ctx = await b.newContext({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.movil, hasTouch: !!o.movil, reducedMotion: o.calma ? 'reduce' : 'no-preference', locale: 'es-ES', timezoneId: 'Europe/Madrid', ...(o.movil ? { userAgent: IPHONE } : {}) });
   const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
-  await ctx.addInitScript(([s, o]) => { try { localStorage.setItem('sa_auth', s); if (!o.apagado) localStorage.setItem('alma_inicio3d', '1'); } catch (e) {} if (o.app) window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } }; }, [ses, o]);
+  await ctx.addInitScript(([s, o]) => { try { localStorage.setItem('sa_auth', s); if (!o.apagado) localStorage.setItem('alma_inicio3d', '1'); } catch (e) {} if (o.ahorro) (function pon() { const h = document.documentElement; if (h) h.setAttribute('data-ahorro', '1'); else setTimeout(pon); })(); if (o.app) window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } }; }, [ses, o]);
   await ctx.route('**/*', (route) => {
     const q = route.request(), u = q.url();
     if (/script\.google(usercontent)?\.com/.test(u)) { let x = {}; try { x = JSON.parse(q.postData() || '{}'); } catch (e) {} const r = x.action === 'verify' ? { ok: true, profile: PERFIL } : x.action === 'cuatro' && o.app ? CUATRO : { ok: true, prueba: true }; return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(r) }); }
@@ -30,6 +31,7 @@ async function abrir(b, base, o) {
   if (o.zona) { const c = await ctx.newCDPSession(p); await c.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0, ...o.zona } }); }
   await p.goto(base + 'alma/inicio.html' + (o.q || '?vidrio=dia'), { waitUntil: 'domcontentloaded' });
   if (!o.apagado) { await p.waitForFunction(() => window.AlmaInicio3D && AlmaInicio3D._V.D && !AlmaInicio3D._V.aparte && AlmaInicio3D._V.lista && AlmaInicio3D._V.alma && /\d/.test(AlmaInicio3D._V.tarjeta || ''));
+    await p.evaluate(() => { AlmaInicio3D._V.rinde = 1e9; });   // sin tarjeta gráfica todo va lento: aquí no se rinde (esa regla la prueba .github/inicio3d.js)
     /* el bucle se para: la prueba lleva el tiempo (sin tarjeta gráfica cada cuadro tarda mucho) */
     if (o.suelta) await p.waitForTimeout(1500); else await p.evaluate(() => { const V = AlmaInicio3D._V; clearInterval(V.reloj); V.oido.disconnect(); cancelAnimationFrame(V.raf); V.raf = 1; AlmaInicio3D.adelanta(8); }); }
   else await p.waitForTimeout(5000);
@@ -55,6 +57,16 @@ const contraste = (p) => p.evaluate(() => {
     for (let y = Math.max(8, y0 | 0); y < y1 && y < H - 8; y++) for (let x = Math.max(8, x0 | 0); x < x1 && x < W - 8; x++) { const i = (y * W + x) * 4; if (L(negro, i) > L(sin, i) * .16) continue; let f = 0, n = 0; for (let g = 0; g < 16; g++) { const R = g & 1 ? 4 : 6, j = ((y + Math.round(Math.sin(g * .3927) * R)) * W + x + Math.round(Math.cos(g * .3927) * R)) * 4; if (L(negro, j) > L(sin, j) * .85) { f += L(con, j); n++; } } if (n > 2) { const a = L(con, i), b = f / n; r.push((Math.max(a, b) + .05) / (Math.min(a, b) + .05)); } }
     r.sort((a, b) => a - b); return { id: c.id, texto: c.id === 'hora' || !!c.texto, n: r.length, c: r.length ? r[r.length >> 2] : 0 }; });
 });
+/* La luz que llega a la pantalla (0 negro, 100 blanco; brillo de los colores, no de la luz): el cuarto lejos de Alma y del gel, el cuerpo del gel sin sus letras,
+   y Alma sin su nombre, con lo que va de su lado oscuro a su lado claro (su volumen). MINIMO: lo que tiene que haber a toda hora, también de noche. */
+const MINIMO = { cuarto: 22, gel: 32, alma: 55, volumen: 20 };
+const luces = (p) => p.evaluate(() => {
+  const V = AlmaInicio3D._V, gl = V.D.gl; AlmaInicio3D.adelanta(0); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, o = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, o);
+  const w = V.cv.clientWidth, h = V.cv.clientHeight, e = W / w, Y = (x, y) => { const i = ((H - 1 - Math.round(y * e)) * W + Math.round(x * e)) * 4; return (.2126 * o[i] + .7152 * o[i + 1] + .0722 * o[i + 2]) / 2.55; }, a = V.alma, C = [], G = [], A = [];
+  for (let y = 4; y < h - 4; y += 7) for (let x = 4; x < w - 4; x += 7) { const d = Math.hypot(x - a.x, y - a.y) / a.r2; if (d < .92) { if (Math.abs(y - a.y) / a.r2 > .22) A.push(Y(x, y)); } else if (d > 1.15 && !V.P.some((q) => Math.hypot(Math.max(0, Math.abs(x - q.sx) - q.pex), Math.max(0, Math.abs(y - q.sy) - q.pey)) < q.px + 14)) C.push(Y(x, y)); }
+  V.P.forEach((q) => { for (let t = 0; t < 6.28; t += .2) G.push(Y(q.sx + Math.cos(t) * (q.pex + q.px * .7), q.sy + Math.sin(t) * (q.pey + q.px * .7))); });
+  const m = (l) => l.reduce((x, y) => x + y, 0) / l.length; A.sort((x, y) => x - y); return { cuarto: m(C), gel: m(G), alma: m(A), volumen: A[A.length * .95 | 0] - A[A.length * .05 | 0], puntos: e };
+});
 /* La cara tallada contra la de siempre: el SVG de la roca pintado aparte por el navegador y el lienzo que se talla, punto por punto. */
 const tallada = (p) => p.evaluate(async () => {
   const V = AlmaInicio3D._V, el = SANav.expandida.piedra(), svg = [...el.querySelector('.san-st-spark').children].find((e) => e.getClientRects().length), N = 1024, an = parseFloat(getComputedStyle(svg).width) / parseFloat(el.style.width) * N * 100 / 88, vb = svg.viewBox.baseVal;
@@ -68,7 +80,8 @@ const tallada = (p) => p.evaluate(async () => {
   const foto = async (p, n) => { if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); await p.screenshot({ path: path.join(FOTOS, n + '.png') }); } };
   const TAM = [['iphone', 390, 844, 1], ['iphone-chico', 375, 667, 1], ['iphone-320', 320, 568, 1], ['iphone-isla', 393, 852, 1, { top: 59, bottom: 34 }], ['acostado', 844, 390, 1], ['acostado-isla', 852, 393, 1, { left: 59, right: 59, bottom: 21 }], ['ipad', 820, 1180, 1], ['computadora', 1100, 720, 0], ['compu-angosta', 420, 860, 0], ['ancha', 1600, 900, 0]];
   const tam = async ([n, w, h, movil, zona]) => {
-    const p = await abrir(b, base, { w, h, movil, zona }), m = await medir(p); await foto(p, n);
+    const p = await abrir(b, base, { w, h, movil, zona }); await p.waitForFunction(() => !document.documentElement.hasAttribute('data-siesta')); await p.evaluate(() => AlmaInicio3D.adelanta(1));   // con la máquina cargada la siesta ya empezó: se mide con ella en su casa
+    const m = await medir(p); await foto(p, n);
     ok(!p.errores.length && m.c.length >= 10 && !m.sinNombre, `${n}: ${m.c.length} botones con su nombre, sin errores ${p.errores[0] || ''}`);
     ok(!m.chicos.length, `${n}: todos miden 44 px o más ${m.chicos}`); ok(!m.fuera.length, `${n}: ninguno se sale de la pantalla ${m.fuera}`); ok(!m.encima.length, `${n}: ninguno se encima con otro ${m.encima}`);
     ok(!m.ajenos.length, `${n}: cada uno se toca en su lugar ${m.ajenos}`); ok(!m.pisa.length, `${n}: Alma no pisa ninguno ${m.pisa}`); await p.context().close();
@@ -76,8 +89,13 @@ const tallada = (p) => p.evaluate(async () => {
   for (let i = 0; i < TAM.length; i += 3) await Promise.all(TAM.slice(i, i + 3).map(tam));
   await Promise.all(['amanecer', 'dia', 'atardecer', 'anochecer', 'noche'].map(async (f) => {
     const p = await abrir(b, base, { w: 390, h: 844, movil: 1, q: '?vidrio=' + f }), c = await contraste(p); await foto(p, 'fase-' + f);
-    const bajo = c.filter((x) => !x.n || x.c < (x.texto ? 4.5 : 3)); ok(!bajo.length, `${f}: textos a 4,5:1 e íconos a 3:1 · ` + (bajo.length ? bajo : c).map((x) => `${x.id} ${x.c.toFixed(1)}`).join(' ')); await p.context().close();
+    const bajo = c.filter((x) => !x.n || x.c < (x.texto ? 4.5 : 3)); ok(!bajo.length, `${f}: textos a 4,5:1 e íconos a 3:1 · ` + (bajo.length ? bajo : c).map((x) => `${x.id} ${x.c.toFixed(1)}`).join(' '));
+    const l = await luces(p), flojo = Object.keys(MINIMO).filter((k) => l[k] < MINIMO[k]); ok(!flojo.length, `${f}: hay luz para verlo todo · ` + Object.keys(MINIMO).map((k) => `${k} ${l[k].toFixed(0)} (mínimo ${MINIMO[k]})`).join(' · ')); await p.context().close();
   }));
+  /* la luz se queda en medio al pasar de una hora a otra: ahí también se lee */
+  await Promise.all([[.13, .25], [.3, .38], [.5, .6]].map(async (S) => { const p = await abrir(b, base, { w: 390, h: 844, movil: 1, q: '?hora=real' }); for (const k of S) { await p.evaluate((k) => { AlmaHabitacion.probar({ sol: k }); AlmaInicio3D._V.solVa = k; AlmaInicio3D.adelanta(2.5); }, k); const c = await contraste(p), bajo = c.filter((x) => x.n && x.c < (x.texto ? 4.5 : 3)), l = await luces(p); ok(!bajo.length && l.cuarto >= MINIMO.cuarto && l.gel >= MINIMO.gel, `con el sol a ${k}: se lee todo ${bajo.map((x) => x.id + ' ' + x.c.toFixed(1))} · cuarto ${l.cuarto.toFixed(0)}, gel ${l.gel.toFixed(0)}`); } await p.context().close(); }));
+  /* nítido en su aparato: los puntos del lienzo contra los de la pantalla, en iPhone (3), iPad (2) y con ahorro de batería */
+  for (const [n, w, h, dpr, ahorro, min] of [['iphone', 393, 852, 3, 0, 3], ['iphone con ahorro', 393, 852, 3, 1, 2], ['ipad', 820, 1180, 2, 0, 2]]) { const p = await abrir(b, base, { w, h, movil: 1, dpr, ahorro }), l = await luces(p), si = await p.evaluate(() => document.documentElement.dataset.ahorro === '1'); ok(l.puntos >= min - .01 && si === !!ahorro, `${n}: ${l.puntos.toFixed(2)} puntos por punto (mínimo ${min})`); await p.context().close(); }
   { const p = await abrir(b, base, { w: 390, h: 844, movil: 0 });
     await p.evaluate(() => { window._hizo = []; const H = AlmaInicio3D.hace; Object.keys(H).forEach((k) => { H[k] = () => { _hizo.push(k); return false; }; }); });
     const ids = await p.evaluate(() => [...document.querySelectorAll('#i3d-t .i3d-b')].filter((x) => !x.hidden && !/^app/.test(x.dataset.pieza)).map((x) => x.dataset.pieza));
@@ -112,8 +130,8 @@ const tallada = (p) => p.evaluate(async () => {
     for (const o of que) { await p.evaluate((o) => SANav.cara(o), o); await p.waitForTimeout(o.ex ? 700 : 250); r[o.ex || o.ir || o.apertura] = await tallada(p); if (FOTOS && /amor|cara|m$/.test(o.ex || o.ir || '')) await foto(p, 'cara-' + (o.ex || o.ir)); }
     const mal2 = Object.keys(r).filter((k) => !r[k].bien || r[k].dif > .06); ok(!mal2.length && Object.values(r).filter((x) => x.hay > 900).length > 15, `la cara tallada es la de siempre en ${Object.keys(r).length} momentos (lo más distinto: ${(Math.max(...Object.values(r).map((x) => x.dif)) * 100).toFixed(1)} %) ${mal2.map((k) => k + ' ' + JSON.stringify(r[k]))}`); await p.context().close(); }
   /* girar el teléfono: Alma viaja a su nueva casa con su giro de siempre, y el cuarto la sigue */
-  { const p = await abrir(b, base, { w: 390, h: 844, movil: 1, suelta: 1 }); await p.waitForFunction(() => document.documentElement.classList.contains('i3d-alma')); await p.setViewportSize({ width: 844, height: 390 }); let lejos = 0, n = 0; for (let i = 0; i < 25; i++) { await p.waitForTimeout(150); const q = await p.evaluate(() => { const a = AlmaInicio3D._V.alma, r = SANav.expandida.piedra().getBoundingClientRect(); return a && !AlmaInicio3D._V.aparte ? Math.hypot(a.x - r.x - r.width / 2, a.y - r.y - r.height / 2) : -1; }); if (q >= 0) { n++; lejos = Math.max(lejos, q); } } await foto(p, 'girado');
-    const m = await medir(p); ok(n > 8 && lejos < .6 && !m.pisa.length && !m.encima.length && !m.fuera.length, `girar el teléfono: cuerpo y cara juntos (${lejos.toFixed(2)} px en ${n} miradas) y todo en su lugar ${m.pisa} ${m.encima} ${m.fuera}`); await p.context().close(); }
+  { const p = await abrir(b, base, { w: 390, h: 844, movil: 1, suelta: 1 }); await p.waitForFunction(() => document.documentElement.classList.contains('i3d-alma')); await p.setViewportSize({ width: 844, height: 390 }); let lejos = 0, n = 0, viejo = 0; for (let i = 0; i < 25; i++) { await p.waitForTimeout(150); const q = await p.evaluate(() => { const a = AlmaInicio3D._V.alma, r = SANav.expandida.piedra().getBoundingClientRect(); window._viejo = window._viejo || [...document.querySelectorAll('.ini-tt,#tb-menu,#ini-arriba')].some((e) => { const s = getComputedStyle(e); return !AlmaInicio3D._V.aparte && s.visibility === 'visible' && s.display !== 'none' && +s.opacity > .02; }); return a && !AlmaInicio3D._V.aparte ? Math.hypot(a.x - r.x - r.width / 2, a.y - r.y - r.height / 2) : -1; }); if (q >= 0) { n++; lejos = Math.max(lejos, q); } } await foto(p, 'girado');
+    viejo = await p.evaluate(() => _viejo); const m = await medir(p); ok(!viejo, 'girar: el menú de siempre no se asoma encima del cuarto'); ok(n > 8 && lejos < .6 && !m.pisa.length && !m.encima.length && !m.fuera.length, `girar el teléfono: cuerpo y cara juntos (${lejos.toFixed(2)} px en ${n} miradas) y todo en su lugar ${m.pisa} ${m.encima} ${m.fuera}`); await p.context().close(); }
   { const p = await abrir(b, base, { w: 390, h: 844, movil: 0, suelta: 1 }), lee = () => p.evaluate(() => { const q = SANav.expandida.piedra().getBoundingClientRect(), a = AlmaInicio3D._V.alma; return { x: q.x + q.width / 2, y: q.y + q.height / 2, lejos: a ? Math.hypot(a.x - q.x - q.width / 2, a.y - q.y - q.height / 2) : -1, cuarto: !AlmaInicio3D._V.aparte }; }), a = await lee();
     await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(a.x + 60, a.y + 90, { steps: 8 }); await p.waitForTimeout(300); const m = await lee(); ok(Math.hypot(m.x - a.x, m.y - a.y) > 30 && (!m.cuarto || (m.lejos >= 0 && m.lejos < .6)), `arrastrar a Alma es lo de siempre (se movió ${Math.hypot(m.x - a.x, m.y - a.y) | 0} px; ${m.cuarto ? 'en el cuarto, cuerpo y cara a ' + m.lejos.toFixed(2) + ' px' : 'la capa se apartó'})`); await p.mouse.up(); await p.context().close(); }
   { const p = await abrir(b, base, { w: 390, h: 844, movil: 1, calma: 1, suelta: 1 }); await p.waitForTimeout(6000); const q = await p.evaluate(async () => { let n = 0; const D = AlmaInicio3D._V.D, f = D.dibuja; D.dibuja = function () { n++; return f.apply(this, arguments); }; await new Promise((r) => setTimeout(r, 3500)); return n; }); await foto(p, 'calma'); ok(q <= 6, `con «reducir movimiento» el bucle se duerme (${q} cuadros en 3,5 s)`); await p.context().close(); }

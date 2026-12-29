@@ -1689,6 +1689,9 @@ jobs:
       - name: Banner de Los 4 - cuatro ejemplos segun la ciudad y los temas de cada persona, sin sacar del Hub ningun texto suyo, con la coleccion de fotos de Alma y sin mandar nada solo (dobles)
         # 24-dic-2026 (Decisión 201; Juan eligió A · Producto): «los banners tienen que adaptarse al usuario, ubicación… gustos, intereses, proyectos».
         run: node .github/banner-los-4.js
+      - name: Cambios en vivo - los 10 dias en la hora del aparato, lo que espera a Juan solo si lo dice el Hub, y si GitHub falla o pide esperar queda lo ultimo con su hora (dobles)
+        # 29-dic-2026 (Decisión 143; Juan): «un status en vivo de todos los cambios de los últimos 10 días incluidos hoy y ayer».
+        run: node .github/cambios-vivo.js
       - name: La llave del escenario de la Sala - una llave aleatoria por sala (nunca en el enlace que se comparte), solo viaja al faro, el faro registra su huella y solo da el papel de escenario si coincide; un par no se sube solo
         # 16-dic-2026 (Decisión 063): «yo=escenario» era un valor fijo y cualquiera con esa dirección entraba como escenario.
         run: node .github/sala-llave.js

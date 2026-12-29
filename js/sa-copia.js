@@ -15,7 +15,7 @@
      estado, su hora y si ya la revisaste (el título, el proyecto y la línea son texto libre: rayas); de un mapa, sus números
      y, solo si es el publicado en el repo (alma/mapas.json, público), su título, su esfera y su resumen.
    API: SACopia.titulo(fuente, t) · SACopia.pend(r) · SACopia.noti(r) · SACopia.areas(r) · SACopia.vida(v) ·
-        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) · SACopia.progreso(r) · SACopia.proyectos(r) · SACopia.entUlt(r) ·
+        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) · SACopia.progreso(r) · SACopia.proyectos(r) · SACopia.entUlt(r) · SACopia.entPort(r) ·
         SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
 (function (w) {
   "use strict";
@@ -205,6 +205,12 @@
   /* Entretenimiento › «Seguir viendo» (js/alma-estantes.js): solo la clave del último título que abriste de los estantes (un
      nombre fijo del código, como «bluey»); nada que escriba nadie. */
   function entUlt(r) { var k = clave(r && r.k); return k ? { k: k, copia: true } : null; }
-  var LISTA = { entUlt: entUlt, proyectos: proyectos, progreso: progreso, pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
-  w.SACopia = { entUlt: entUlt, titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, progreso: progreso, proyectos: proyectos, guardar: guardar, leer: leer };
+  /* Entretenimiento › las imágenes de los estantes: direcciones públicas de TMDB o Apple por título, iguales para todos. */
+  function entPort(r) {
+    var o = {}, n = 0, si = function (u) { return /^https:\/\/(image\.tmdb\.org\/t\/p\/|is\d-ssl\.mzstatic\.com\/)[\w\/.:%-]{1,260}$/.test(String(u || "")) ? String(u) : ""; };
+    Object.keys(r || {}).slice(0, 40).forEach(function (k) { var f = r[k] || {}, v = si(f.v), h = si(f.h); if (clave(k) && (v || h)) { o[k] = { v: v, h: h }; n++; } });
+    return n ? { fotos: o, copia: true } : null;
+  }
+  var LISTA = { entPort: entPort, entUlt: entUlt, proyectos: proyectos, progreso: progreso, pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
+  w.SACopia = { entPort: entPort, entUlt: entUlt, titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, progreso: progreso, proyectos: proyectos, guardar: guardar, leer: leer };
 })(window);

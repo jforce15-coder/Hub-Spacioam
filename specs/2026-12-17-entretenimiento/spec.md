@@ -59,3 +59,9 @@ nombre y su enlace, leo el aviso y solo yo lo veo, en todos mis aparatos; lo qui
 13. Como administrador, toco una portada y se abre en el servicio donde está en España; si no está en ninguno, Alma me lo dice.
 Hecho: `js/alma-estantes.js` (se carga al abrir la pantalla) y el buscador con Alma en `js/alma-tablero.js`; «Abrir» suma YouTube.
 Queda para después (niebla, no lo pidió esta prueba): ver los capítulos y los «momentos» dentro de Alma, los Libros vivos y Loop Labs del prototipo.
+
+## 29-dic-2026 · La lámina, las imágenes y la pantalla completa (corrección de Juan)
+14. Como administrador, veo la lámina holográfica en las portadas y en «Abrir»; se mueve con el iPad o con el dedo.
+15. Como administrador, veo la imagen de verdad de cada programa; si no hay, el dibujo.
+16. Como administrador, abro Miffy y la pongo en pantalla completa (alma-app `NavegadorReglas.abreAparte`: lo de fuera va a su pestaña).
+Hecho: `entHolo…` y `entPortadas` en `js/alma-tablero.js`, `AlmaEstantes.fotos`, y la acción «entretenimiento_portadas» (nombre y año iguales, o el dibujo).

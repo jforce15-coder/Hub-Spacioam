@@ -13,8 +13,8 @@
   if (w.SACambios) return;
   const DUENO = "jforce15-coder", API = "https://api.github.com/search/issues", MIN = 60000, POR_PAGINA = 100, DIAS = 10, POR_MINUTO = 9;
   const EST = { l: "Listo", t: "En proceso", j: "Te espera", f: "Frenado", d: "Cerrado" };
-  const APPS = { "Hub-Spacioam": "Hub", "alma-app": "App de Alma", "epi-spacioam": "Epi", "hola-spacioam": "Hola", "docs-spacioam": "Docs", "grow-spacioam": "Grow", "mi-spacioam": "Mi", "the-gentle-stoic-parent": "The Gentle Stoic Parent", "spacio-am": "Spacio AM" };
-  const app = (repo) => APPS[repo] || repo;
+  const APPS = { "hub-spacioam": "Hub", navegador: "Navegador", "alma-app": "App de Alma", "epi-spacioam": "Epi", "hola-spacioam": "Hola", "docs-spacioam": "Docs", "grow-spacioam": "Grow", "mi-spacioam": "Mi", "the-gentle-stoic-parent": "The Gentle Stoic Parent", "spacio-am": "Spacio AM" };
+  const app = (repo) => APPS[String(repo).toLowerCase()] || repo;   // unos repos van con mayúscula y otros no
   const enlace = (c) => "https://github.com/" + DUENO + "/" + encodeURIComponent(c.a) + "/pull/" + Number(c.n);
 
   /* ── Puro ── */
@@ -222,5 +222,5 @@
       }
     };
   }
-  w.SACambios = { montar: montar, lector: lector, puro: { deGitHub: deGitHub, juntar: juntar, dias: dias, claveDia: claveDia, vista: vista, esperaHasta: esperaHasta, enlace: enlace } };
+  w.SACambios = { montar: montar, lector: lector, puro: { deGitHub: deGitHub, juntar: juntar, dias: dias, claveDia: claveDia, vista: vista, esperaHasta: esperaHasta, enlace: enlace, app: app } };
 })(window);

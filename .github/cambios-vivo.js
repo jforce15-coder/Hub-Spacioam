@@ -16,7 +16,7 @@ let AHORA = T0;
 class Reloj extends Date { constructor(...a) { if (a.length) super(...a); else super(AHORA); } static now() { return AHORA; } }
 const LS = {}, w = { Date: Reloj, setTimeout: () => 0, clearTimeout() {}, AbortController, console, localStorage: { getItem: (k) => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = v; } } }; w.window = w;
 vm.createContext(w); ['js/sa-copia.js', 'js/cambios-vivo.js'].forEach((f) => vm.runInContext(leer(f), w, { filename: f }));
-const { deGitHub, dias, vista, esperaHasta, enlace } = w.SACambios.puro, iso = (t) => new Date(t).toISOString();
+const { deGitHub, dias, vista, esperaHasta, enlace, app } = w.SACambios.puro, iso = (t) => new Date(t).toISOString();
 const G = (n, o) => Object.assign({ html_url: 'https://github.com/jforce15-coder/Hub-Spacioam/pull/' + n, title: 'Cambio de ejemplo ' + n, state: 'open', updated_at: iso(T0 - n * MIN), closed_at: null, pull_request: { merged_at: null } }, o || {});
 
 /* 1 */
@@ -24,6 +24,7 @@ const u = deGitHub(G(1, { state: 'closed', closed_at: iso(T0 - H), pull_request:
 ok(u.e === 'l' && u.f === T0 - H && deGitHub(G(3)).e === 't' && c.e === 'd' && c.f === T0 - 2 * H, '1 · unido es Listo con la hora en que se unió, abierto es En proceso y cerrado sin unir es Cerrado');
 ok([G(4, { html_url: 'https://github.com.malo.test/jforce15-coder/x/pull/4' }), G(4, { html_url: 'javascript:alert(1)' }), G(4, { html_url: 'https://github.com/otro/x/pull/4' }), G(4, { state: 'raro' }), G(4, { updated_at: '' }), null].every((x) => deGitHub(x) === null), '1 · otra página, otro dueño, un estado raro o sin fecha: no entra');
 ok(enlace({ a: '../../x"', n: '7' }).startsWith('https://github.com/jforce15-coder/..%2F..%2Fx%22/pull/7'), '1 · el enlace se arma aquí y solo puede ir a GitHub');
+ok(app('Epi-spacioam') === 'Epi' && app('hola-spacioam') === 'Hola' && app('Hub-Spacioam') === 'Hub' && app('repo-nuevo') === 'repo-nuevo', '1 · cada app con su nombre, y una nueva sale con el de su repo');
 /* 2 */
 const D = dias(T0), O = dias(new Date(2026, 9, 27, 0, 5).getTime());
 ok(D.length === 10 && D[9].k === '2026-12-29' && D[0].k === '2026-12-20' && new Date(D[0].desde).getHours() === 0, '2 · diez días con hoy, desde la medianoche del aparato');

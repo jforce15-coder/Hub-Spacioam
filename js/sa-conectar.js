@@ -18,7 +18,7 @@
     foto: "No pude abrir esa foto. Prueba con otra.", lectura: "No pude leer la foto ahora. Prueba otra vez.", red: "No pude conectar con el Hub. Revisa tu internet y prueba otra vez."
   };
   var CARA = "No reconozco a nadie por su cara ni busco con ella. Si tienes su tarjeta, su usuario o su nombre, empezamos por ahí.";
-  var limpio = function (t, n) { return String(t == null ? "" : t).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060\ufeff]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 120); };
+  var limpio = function (t, n) { t = String(t == null ? "" : t).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060\ufeff]+/g, " ").replace(/\s+/g, " ").trim(); return Array.from(t).slice(0, n || 120).join("").trim(); };
   var digitos = function (t) { return String(t || "").replace(/\D/g, ""); };
 
   /* El enlace de un perfil → { red, url } sin lo que rastrea; null si no es de una red o no es un perfil. */
@@ -82,7 +82,9 @@
        que quiero es facilitarlo». Con el lugar donde se conocieron, la búsqueda lo suma y aparece la cuenta del lugar: ahí, en sus
        etiquetadas y sus seguidores, suele estar la persona. Sigue abriéndola Juan y sigue eligiendo él. Decisión 233 (anexo). */
     var l = limpio(String(lugar == null ? "" : lugar).normalize("NFKC"), 80).replace(/^en\s+/i, ""), ql = encodeURIComponent(l), nl = encodeURIComponent(n + " " + l);
-    if (!l || !/\p{L}/u.test(l) || !(l.indexOf("@") < 0 && (l.match(/\p{Nd}/gu) || []).length < 6)) return L;
+    /* El teléfono y el correo nunca van a un buscador: los dígitos se cuentan con el nombre y el lugar juntos, y un enlace no es un lugar. */
+    var dig = ((n + " " + l).match(/\p{Nd}/gu) || []).length;
+    if (!l || !/\p{L}/u.test(l) || l.indexOf("@") >= 0 || dig >= 6 || /:\/\/|\bwww\./i.test(l)) return L;
     return [L[0], { red: "Instagram · " + l, url: "https://www.instagram.com/explore/search/keyword/?q=" + ql },
       { red: "LinkedIn", url: "https://www.linkedin.com/search/results/people/?keywords=" + nl }, { red: "Google", url: "https://www.google.com/search?q=" + nl + encodeURIComponent(" instagram") },
       { red: "Facebook", url: "https://www.facebook.com/search/people/?q=" + q }, { red: "TikTok", url: "https://www.tiktok.com/search/user?q=" + q }];

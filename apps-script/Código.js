@@ -6308,15 +6308,20 @@ function opNotaNumeros_(texto) {
 }
 function adminPorTel_(wa) { const k = fin8_(wa); return adminsOp_().find(a => a.tels.some(t => fin8_(t) === k)) || null; }
 function adminPorEmail_(email) { email = String(email || '').trim().toLowerCase(); return adminsOp_().find(a => a.email === email) || (email ? { email: email, nombre: nombreAcceso_(email) || email.split('@')[0], tels: [], principal: false } : null); }
-function opFilas_(email, n) {
+/* ligero (guardia 29-dic-2026, Hub #2357: i_j_filas de la ficha de la llamada tardó 5,1 s): solo las columnas ts…id (A:H),
+   sin esfera, subcategoría, tarjeta, tema ni la superficie ui (JSON largo); esas llegan vacías. Para quien solo usa ts, de,
+   canal, texto e id (la Conversación del día, jornada.js). OP_FILAS_ULT_: cuántas filas leyó la última vez y si fue hondo. */
+var OP_FILAS_ULT_ = null;
+function opFilas_(email, n, ligero) {
   const sh = hojaOp_(), last = sh.getLastRow(); if (last < 2) return [];
-  const tope = Math.max(2, last - 2999);
+  const tope = Math.max(2, last - 2999), ncol = ligero ? 8 : OP_CAB_.length;
+  OP_FILAS_ULT_ = { leidas: 0, hondo: 0 };
   /* Primero se filtra por persona y solo entonces se convierten acciones y ui (guardia 30-nov-2026: antes se convertían
      las filas de todos y se tiraban después). Mismo resultado. */
-  const leer = (desde, hasta) => sh.getRange(desde, 1, hasta - desde + 1, OP_CAB_.length).getValues()
+  const leer = (desde, hasta) => { OP_FILAS_ULT_.leidas += hasta - desde + 1; return sh.getRange(desde, 1, hasta - desde + 1, ncol).getValues()
     .filter(r => !email || String(r[1]) === email)
     .map(r => ({ ts: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), usuario: String(r[1]), nombre: String(r[2]), de: String(r[3]), canal: String(r[4]), texto: String(r[5]),
-      acciones: (() => { try { return r[6] ? JSON.parse(r[6]) : []; } catch (e) { return []; } })(), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), tarjeta: String(r[10] || ''), tema: String(r[11] || ''), ui: r[12] ? uiParse_(String(r[12])) : null }));
+      acciones: (() => { try { return r[6] ? JSON.parse(r[6]) : []; } catch (e) { return []; } })(), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), tarjeta: String(r[10] || ''), tema: String(r[11] || ''), ui: r[12] ? uiParse_(String(r[12])) : null })); };
   /* Pocas filas (la secretaria pide 20 por turno; el chat, 60): primero solo la cola de la hoja y, si ahí no alcanzan, el
      resto hasta las 3000. Mismo resultado, sin leer 3000 filas con textos de hasta 4000 caracteres en cada llamada (#498 T1). */
   if (n && n <= 120) {
@@ -6325,6 +6330,7 @@ function opFilas_(email, n) {
     /* En un turno de voz con plazo, si la cola ya trae lo que usa el agente (VR_FILAS_VOZ_), sin la lectura honda (vozlocaltope.js). */
     if (typeof vrTurnoVoz_ === 'function' && vrTurnoVoz_() && cola.length >= Math.min(n, VR_FILAS_VOZ_)) return cola.slice(-n);
     if (typeof AG_MS_ !== 'undefined' && AG_MS_) AG_MS_.filas_hondo = 1;
+    OP_FILAS_ULT_.hondo = 1;
     return leer(tope, desde0 - 1).concat(cola).slice(-n);
   }
   return leer(tope, last).slice(-(n || 3000));

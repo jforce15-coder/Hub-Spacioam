@@ -261,7 +261,7 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 228 | [Reporte vivo: el gráfico es el control, una sola pieza para todos los reportes](228-reporte-vivo.md) (cambia una línea de la 100) | vigente |
 | 230 | [Un solo chat con Alma: voz y texto son la misma pantalla, y una caja para mandar](230-un-solo-chat.md) (cambia en parte la 106, la 135 y la 162) | vigente |
 | 231 | [En la app, la barra de arriba lleva la fecha y Los 4; la hora es la del aparato](231-la-fecha-y-los-4-en-la-barra.md) (cambia en parte la 211) | vigente |
-| 233 | [Conectar: una forma sencilla de conectar con personas nuevas, sin buscar a nadie](233-conectar.md) | vigente |
+| 233 | [Conectar: una forma sencilla de conectar con personas nuevas](233-conectar.md) | vigente |
 | 235 | [Spacio AM abre en el Mapa del día, y «Lo de hoy» queda a un deslizar](235-mapa-del-dia.md) | vigente |
 | 236 | [Wearables: pruébate unas gafas en vivo, con la cámara y sin que nada salga del aparato](236-wearables.md) | vigente |
 | 238 | [La Habitación de Alma: profundidad, sombra y un sol que se baja, sobre el mismo cielo](238-habitacion.md) | vigente |

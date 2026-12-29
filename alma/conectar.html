@@ -12,9 +12,12 @@
 <!-- Ajustes → Conectar (Juan, 28-dic-2026: «una forma sencilla para conectar con personas nuevas. Puede ser foto, nombre, referencia
      o datos más específicos» · «Nada que viole la privacidad de nadie»). Mi código: un QR que abre lo que Juan elija. Persona nueva:
      el dato que le dieron → abrir su perfil, guardarla en el teléfono y un primer mensaje que manda él.
-     El Hub no busca a nadie ni abre páginas: los perfiles, las páginas y las búsquedas por nombre los abre Juan en su navegador. Lo único
-     que llega al Hub es la foto de una tarjeta, para leer lo escrito (apps-script/conectar.js, acción «conectar»), y no se guarda. Solo
-     el administrador principal. La lógica: js/sa-conectar.js. Decisión 233 (docs/decisiones/233-conectar.md) -->
+     Los perfiles, las páginas y las búsquedas por nombre los abre Juan en su navegador. Al Hub le llegan dos cosas, y ninguna se guarda
+     (apps-script/conectar.js, acción «conectar»): la foto de una tarjeta, para leer lo escrito, y, solo cuando Juan toca «Que Alma
+     busque», el nombre, el lugar y la ciudad (Juan, 29-dic-2026: «simplemente buscar personas que conozco en redes sociales como para
+     hacer una conexión más fácil»). El Hub busca en páginas públicas, sin abrir ninguna ni entrar a una red, y devuelve hasta 6 perfiles:
+     Juan mira y elige. El teléfono y el correo nunca salen. Solo el administrador principal. La lógica: js/sa-conectar.js.
+     Decisión 233 (docs/decisiones/233-conectar.md) -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #6F6867; --linea: rgba(62,63,63,.14); --crema: #FAF8F6; --papel: #fff; --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; }
   * { box-sizing: border-box; }
@@ -38,6 +41,9 @@
   .b { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 17px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 14px Montserrat, sans-serif; text-decoration: none; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
   .b.si { background: var(--tinta); color: #fff; } .b:active { transform: scale(.97); } .b:disabled { opacity: .5; }
   .b[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+  #alma { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linea); } #alma .nota { margin: 12px 0 0; }
+  .cand { display: block; width: 100%; min-height: 56px; margin-top: 8px; padding: 11px 14px; border-radius: 16px; border: 1px solid var(--linea); background: var(--crema); color: var(--tinta); font: 500 12.5px/1.45 Montserrat, sans-serif; text-align: left; text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+  .cand b { display: block; font: 600 14px/1.35 Montserrat, sans-serif; } .cand span { display: block; color: var(--suave); } .cand:active { transform: scale(.99); }
   #mio-cual { margin-bottom: 12px; } #mio-abre { margin-top: 12px; }
   #qr { display: grid; justify-items: center; gap: 10px; min-height: 270px; align-content: center; text-align: center; }
   #qr canvas { border-radius: 14px; } #qr small { font: 500 11.5px/1.4 Montserrat, sans-serif; color: var(--suave); max-width: 280px; }
@@ -82,7 +88,14 @@
     </form>
     <div class="hoja" id="pregunta" role="group" aria-labelledby="preg-t" hidden><h2 id="preg-t"></h2><div class="bts" id="preg-bts"></div></div>
     <div id="tarjeta" hidden>
-      <div class="hoja" id="buscar" hidden><h2 id="bus-t"></h2><p class="nota">Se abre en tu navegador, con el nombre y el lugar donde se conocieron. En la cuenta del lugar, mira sus etiquetadas y sus seguidores: ahí suele estar. Eliges tú; cuando la encuentres, copia su enlace y pégalo arriba.</p><div class="bts" id="bus-bts"></div></div>
+      <div class="hoja" id="buscar" hidden><h2 id="bus-t"></h2><p class="nota">Se abre en tu navegador, con el nombre y el lugar donde se conocieron. En la cuenta del lugar, mira sus etiquetadas y sus seguidores: ahí suele estar. Eliges tú; cuando la encuentres, copia su enlace y pégalo arriba.</p><div class="bts" id="bus-bts"></div>
+        <div id="alma" hidden>
+          <label>Ciudad, si la sabes<input type="text" id="d-ciudad" autocomplete="off" maxlength="60"></label>
+          <div class="bts"><button type="button" class="b si" id="b-alma">Que Alma busque</button></div>
+          <p class="nota">Con su nombre y su apellido, Alma busca en páginas públicas y te enseña hasta 6 perfiles. Con solo el nombre, te enseña la cuenta del lugar. No entra a ninguna red y no guarda nada: eliges tú.</p>
+          <div id="alma-lista" role="group" aria-label="Lo que encontró Alma"></div>
+        </div>
+      </div>
       <div class="hoja">
         <label>Nombre<input type="text" id="d-nombre" autocomplete="off" maxlength="80"></label>
         <label>¿Dónde se conocieron?<input type="text" id="d-lugar" autocomplete="off" maxlength="80" placeholder="el café de la esquina"></label>
@@ -96,11 +109,11 @@
         <p class="nota" style="margin:12px 0 0">Lo mandas tú desde tu app. Alma no envía nada.</p>
       </div>
     </div>
-    <p class="nota">Nada de esto se guarda en el Hub. Lo único que le llega es la foto de una tarjeta, para leer lo escrito. Es para conectar, no para decidir sobre huéspedes, inquilinos ni candidatos a un empleo.</p>
+    <p class="nota">Nada de esto se guarda en el Hub. Le llega la foto de una tarjeta, para leer lo escrito, y, si tocas «Que Alma busque», el nombre, el lugar y la ciudad. El teléfono y el correo nunca van al Hub ni a un buscador. Es para conectar, no para decidir sobre huéspedes, inquilinos ni candidatos a un empleo.</p>
   </section>
 </main>
 <script src="../js/sa-qr.js?v=2026-12-16-arte"></script>
-<script src="../js/sa-conectar.js?v=2026-12-29-lugar"></script>
+<script src="../js/sa-conectar.js?v=2026-12-29-busca"></script>
 <script>
 (function () {
   "use strict";
@@ -162,10 +175,10 @@
   mio();
 
   /* ── Persona nueva: P vive solo mientras la página está abierta. vez: una respuesta que llega tarde no pisa a la persona de ahora ── */
-  var P = {}, vez = 0, aMano = false, yo = PF.nombre || PF.name || "";
+  var P = {}, vez = 0, aMano = false, yo = PF.nombre || PF.name || "", hallo = 0, hallado = "";
   var CAMPOS = ["nombre", "lugar", "telefono", "correo"];
   function campos() { var o = {}; CAMPOS.forEach(function (k) { o[k] = $("d-" + k).value.trim(); }); return o; }
-  function nueva(d) { P = Object.assign({ enlaces: [] }, d); vez++; aMano = false; $("pregunta").hidden = true; CAMPOS.forEach(function (k) { $("d-" + k).value = P[k] || ""; }); $("tarjeta").hidden = false; pintar(); }
+  function nueva(d) { P = Object.assign({ enlaces: [] }, d); vez++; aMano = false; $("pregunta").hidden = true; CAMPOS.forEach(function (k) { $("d-" + k).value = P[k] || ""; }); $("d-ciudad").value = ""; $("tarjeta").hidden = false; pintar(); }
   function pintar() {
     Object.assign(P, campos());
     if (!aMano) $("d-mensaje").value = C.mensaje({ nombre: P.negocio === P.nombre ? "" : P.nombre, lugar: P.lugar, yo: yo });
@@ -174,8 +187,11 @@
     $("b-perfil").hidden = !P.abre; if (P.abre) { $("b-perfil").href = P.abre; $("b-perfil").textContent = per ? "Abrir su perfil" : "Abrir " + C.sitio(P.abre); }
     $("buscar").hidden = !L.length; $("bus-t").textContent = "Buscar «" + P.nombre + "»"; $("bus-bts").textContent = "";
     L.forEach(function (b) { $("bus-bts").appendChild(enlace(b.red, b.url)); });
+    /* Si cambió el nombre, el lugar o la ciudad, lo que Alma encontró ya no es de esta búsqueda: se quita, y lo que venga en camino no entra. */
+    var q = C.pedido(P.nombre, P.lugar, $("d-ciudad").value), k = q ? JSON.stringify(q) : ""; $("alma").hidden = !k;
+    if (k !== hallado) { hallado = k; hallo++; $("alma-lista").textContent = ""; $("b-alma").disabled = false; $("b-alma").textContent = "Que Alma busque"; }
   }
-  CAMPOS.forEach(function (k) { $("d-" + k).oninput = function () { dice(""); pintar(); }; });
+  CAMPOS.concat("ciudad").forEach(function (k) { $("d-" + k).oninput = function () { dice(""); pintar(); }; });
   $("d-mensaje").oninput = function () { aMano = true; pintar(); };
 
   function perfil(p, d) { nueva(Object.assign({}, d, { abre: p.url, enlaces: [p.url].concat(d.enlaces || []) })); dice("Aquí está su enlace de " + p.red + ". Ábrelo tú: Alma no entra a las redes."); }
@@ -208,6 +224,28 @@
     var sigue = !$("tarjeta").hidden && !$("buscar").hidden && !x.nombre && /^(perfil|usuario|duda|web)$/.test(x.tipo);
     CAMPOS.forEach(function (k) { d[k] = x[k] || (sigue ? antes[k] : ""); }); if (sigue) d.negocio = P.negocio;
     seguir(x, d);
+  };
+
+  /* ── Que Alma busque (Juan, 29-dic-2026; Decisión 233, anexo 2): al Hub solo va lo que arma SAConecta.pedido (nombre, lugar y ciudad),
+     y solo al tocar el botón. Lo que vuelve pasa por SAConecta.candidatos. Un perfil elegido queda como si Juan hubiera pegado su
+     enlace; la cuenta de un lugar solo se abre. hallo: la respuesta de una búsqueda vieja no pisa a la de ahora ── */
+  function candidato(x, lugar) {
+    var e = el(lugar ? "a" : "button", "cand"); e.appendChild(el("b", "", x.red + " · " + x.nombre)); e.appendChild(el("span", "", x.url.replace(/^https:\/\/www\./, ""))); if (x.por_que) e.appendChild(el("span", "", x.por_que));
+    if (lugar) { e.href = x.url; e.target = "_blank"; e.rel = "noopener noreferrer"; return e; }
+    e.type = "button"; e.onclick = function () { perfil({ red: x.red, url: x.url }, Object.assign({ enlaces: P.enlaces, negocio: P.negocio }, campos())); };
+    return e;
+  }
+  $("b-alma").onclick = function () {
+    pintar(); var q = C.pedido(P.nombre, P.lugar, $("d-ciudad").value), n = ++hallo, B = this; if (!q) return;
+    B.disabled = true; B.textContent = "Buscando…"; $("alma-lista").textContent = ""; dice("Busco en páginas públicas. Tarda unos segundos.");
+    pedir({ busca: q }).then(function (r) {
+      if (n !== hallo) return; B.disabled = false; B.textContent = "Que Alma busque";
+      if (!r || !r.ok) return falla(r);
+      var lugar = r.modo === "lugar", L = C.candidatos(r.candidatos, r.modo), uno = L.length === 1;
+      L.forEach(function (x) { $("alma-lista").appendChild(candidato(x, lugar)); });
+      if (lugar) dice(L.length ? "Con solo el nombre no busco a una persona. " + (uno ? "Esta puede ser la cuenta" : "Estas pueden ser las cuentas") + " del lugar. Con su apellido en Nombre, busco su perfil." : "No encontré la cuenta del lugar. Con su apellido en Nombre, busco su perfil.");
+      else dice(L.length ? "Encontré " + L.length + (uno ? " perfil" : " perfiles") + " con ese nombre. Mira y elige: Alma no sabe cuál es." : "No encontré un perfil público con ese nombre. Te quedan los botones: los abres tú.");
+    });
   };
 
   /* ── La foto: un QR se lee aquí mismo; lo escrito lo copia el Hub (es lo único que le llega) y la foto no se guarda ── */

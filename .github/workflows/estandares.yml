@@ -363,6 +363,9 @@ jobs:
       - name: El inicio en 3D es opcional, no baja sus mallas apagado y cada pieza toca su botón de siempre (Decisión 242)
         # 28-dic-2026: Juan eligió en Pruebas «Tu Alma en 3D» (abanico A · Del pulgar).
         run: node .github/inicio3d.js
+      - name: El motor propio de Alma, su física, un solo evento por choque para la luz y el sonido, sin parpadeos y con los ojos oficiales (Decisión 244)
+        # 29-dic-2026: Juan, «en el área de todo lo que es el app de Alma, vamos a usar nuestro motor propio… iluminación, sonidos».
+        run: node .github/alma-motor.js
       - name: Las páginas que te guían abren algo real, dicen solo lo que hay y no mandan lo que la persona elige (Decisión 239)
         # 28-dic-2026: Juan, «ya no empieza desde el principio, sino que empieza desde donde se quedó».
         run: node .github/paginas-guia.js

@@ -115,21 +115,28 @@ function conferenciaAudio_(ses, b) {
   sa.appendRow(celdaSegura_([id, n, f.getId(), 'pendiente', '', new Date().toISOString()]));
   return { ok: true };
 }
-/* procesarCola: transcribe hasta 2 partes por vuelta (cada parte de 5 min tarda unos segundos) y borra su audio. */
+/* procesarCola: transcribe hasta 2 partes por vuelta (cada parte de 5 min tarda unos segundos) y borra su audio.
+   Ronda de la API (29-dic-2026): corre cada vuelta de procesarCola y antes leía la hoja ENTERA, con la columna texto (hasta
+   45 000 caracteres por parte, de todas las reuniones que hubo). Ahora lee solo la columna estado y, de las pendientes,
+   solo id, n y archivo (confAudioPendientes_). Mismo resultado, sin mover los textos cada minuto. */
+function confAudioPendientes_(sh, n, max) {
+  var est = sh.getRange(2, 4, n - 1, 1).getValues(), out = [];
+  for (var i = 0; i < est.length && out.length < max; i++) if (String(est[i][0]) === 'pendiente') out.push({ fila: i + 2, v: sh.getRange(i + 2, 1, 1, 3).getValues()[0] });
+  return out;
+}
 function confAudioProcesar_() {
   var sh = hojaConfA_(), n = sh.getLastRow(); if (n < 2) return;
   var key = PropertiesService.getScriptProperties().getProperty('ELEVENLABS_KEY'); if (!key) return;
-  var v = sh.getRange(2, 1, n - 1, CONFA_CAB_.length).getValues(), hechas = 0;
-  for (var i = 0; i < v.length && hechas < 2; i++) {
-    if (String(v[i][3]) !== 'pendiente') continue; hechas++;
-    var fila = i + 2, texto = '', estado = 'listo';
+  var pend = confAudioPendientes_(sh, n, 2);
+  for (var i = 0; i < pend.length; i++) {
+    var fila = pend[i].fila, v = pend[i].v, texto = '', estado = 'listo';
     try {
-      var f = DriveApp.getFileById(String(v[i][2]));
+      var f = DriveApp.getFileById(String(v[2]));
       var r = uf_('https://api.elevenlabs.io/v1/speech-to-text', { method: 'post', muteHttpExceptions: true, headers: { 'xi-api-key': key },
         payload: { model_id: 'scribe_v1', diarize: 'true', language_code: 'spa', file: f.getBlob() } });
       if (r.getResponseCode() !== 200) { var eS = new Error(''); eS.name = 'Scribe ' + r.getResponseCode(); throw eS; }
       var j = JSON.parse(r.getContentText() || '{}');
-      texto = confVoces_(j, Number(v[i][1]));
+      texto = confVoces_(j, Number(v[1]));
       try { registrarUso_({ app: 'ALMA', funcion: 'Modo conferencia · Scribe', modelo: 'elevenlabs-scribe', usage: {}, minutos: 5, ok: true }); } catch (e) {}
       f.setTrashed(true);   // el audio no se guarda
     } catch (e) { estado = 'error'; texto = confTipoError_(e); console.error('confAudioProcesar_: ' + texto); }
@@ -168,14 +175,23 @@ function confVoces_(j, n) {
     return '[parte ' + (n + 1) + ' · ' + (m < 10 ? '0' : '') + m + ':' + (sgs < 10 ? '0' : '') + sgs + '] Persona ' + (Number(u.sp) + 1) + ': ' + u.x.trim();
   }).join('\n') || String(j.text || '');
 }
-/* Lo que Scribe transcribió de una reunión, en orden; null si todavía faltan partes. */
+/* Lo que Scribe transcribió de una reunión, en orden; null si todavía faltan partes.
+   Ronda de la API (29-dic-2026): primero id, n y estado de todas (sin la columna texto) y, solo si ya están todas, el texto
+   del tramo de filas de esta reunión. Mismo resultado, sin leer lo que se transcribió de las demás. */
 function confTextoVoces_(id, partes, forzar) {
   var sh = hojaConfA_(), n = sh.getLastRow(); if (n < 2) return null;
-  var mias = sh.getRange(2, 1, n - 1, CONFA_CAB_.length).getValues().filter(function (r) { return String(r[0]) === String(id); });
-  var listas = mias.filter(function (r) { return r[3] === 'listo' || r[3] === 'error'; });
+  var mias = [];
+  sh.getRange(2, 1, n - 1, 4).getValues().forEach(function (r, i) { if (String(r[0]) === String(id)) mias.push({ fila: i + 2, n: r[1], estado: r[3] }); });
+  var listas = mias.filter(function (r) { return r.estado === 'listo' || r.estado === 'error'; });
   if (!forzar && (listas.length < partes || listas.length < mias.length)) return null;
-  var buenas = listas.filter(function (r) { return r[3] === 'listo'; }).sort(function (a, b) { return a[1] - b[1]; });
-  return buenas.length ? buenas.map(function (r) { return r[4]; }).join('\n') : '';
+  var buenas = listas.filter(function (r) { return r.estado === 'listo'; }).sort(function (a, b) { return a.n - b.n; });
+  if (!buenas.length) return '';
+  var desde = Math.min.apply(null, buenas.map(function (r) { return r.fila; })), hasta = Math.max.apply(null, buenas.map(function (r) { return r.fila; }));
+  /* Con su id: si entre las dos lecturas se corrieron las filas (confTempLimpiar_ borra filas), nunca se junta texto de otra
+     reunión; se devuelve null y la próxima vuelta lo intenta otra vez (revisor-seguridad, PR 2368). */
+  var txt = sh.getRange(desde, 1, hasta - desde + 1, 5).getValues();
+  if (buenas.some(function (r) { return String(txt[r.fila - desde][0]) !== String(id); })) return null;
+  return buenas.map(function (r) { return txt[r.fila - desde][4]; }).join('\n');
 }
 
 /* Respaldo (procesarCola): las que quedaron abiertas 20 min sin tramos se cierran solas (la app se apagó o perdió red), y un

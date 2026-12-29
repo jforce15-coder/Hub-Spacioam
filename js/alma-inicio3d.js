@@ -116,7 +116,7 @@
     var hay = function (id) { var e = deVerdad(id); return !e || !e.hidden || !!CON_NOMBRE[id]; }, r = 26 * k, yT = ini && ini.offsetHeight > 30 ? ini.offsetTop + ini.offsetHeight / 2 : Math.max(m, S.ar) + r;   // la barra de siempre baja si la isla está arriba (--arr-top)
     var pon = function (id, x, y, r, o) { L.push(Object.assign({ id: id, x: x, y: y, r: r * k, ex: 0, ey: 0, f: .74, l: L_MENU, cosas: [{ id: id, x: 0, y: 0, m: Math.max(22, r * k) }] }, o)); };
     /* arriba: archivos, la hora, notas y ajustes; en la app el centro es de Los 4 y la fecha queda a la izquierda (Decisión 231) */
-    var junto = centroDeLos4(), an = Math.min(acostado || k > 1 ? 320 * k : 1e4, (de - iz) / 2 - (acostado ? 2 * M + 10 : 0)), ex = an - r, h0 = -ex + r + 12 * k, h1 = ex - 73 * k - 4, hm = Math.min((junto ? 78 : 122) * k, h1 - h0) / 2;
+    var junto = centroDeLos4(), an = Math.min(acostado || k > 1 ? 320 * k : 1e4, (de - iz) / 2 - (acostado ? 2 * M + 10 : 0)), ex = an - r, h0 = -ex + r + 12 * k, h1 = ex - 73 * k - 4, hm = Math.min((junto ? 72 : 122) * k, h1 - h0) / 2;
     pon("arriba", (iz + de) / 2, yT, 26, { ex: ex, f: .6, cosas: [{ id: "carpeta", x: -ex + 4 * k, y: 0, m: b }, { id: "hora", x: h0 + hm, y: 0, m: hm }, { id: "notas", x: ex - 50 * k, y: 0, m: b }, { id: "ajustes", x: ex - 4 * k, y: 0, m: b }] });
     var chico = Math.min(W, H) < 350 ? .86 : 1;
     var bu = d.querySelector(".esc-busca"), caja = bu && bu.offsetHeight ? bu.getBoundingClientRect() : null;   // el buscador de la computadora, si está

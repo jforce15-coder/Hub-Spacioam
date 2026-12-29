@@ -78,7 +78,7 @@ vec3 roca(vec3 l,vec3 m,vec3 p,vec3 d,float px){float nv=max(dot(m,-d),0.);
  vec3 rf=reflect(d,mm);float fe=.045+(.75-.45*ru)*pow(1.-nm,5.);vec3 en=mix(ab,mix(fo,ar,smoothstep(.2,1.,rf.y)),smoothstep(-.35,.25,rf.y));float ven=smoothstep(.55,.80,dot(rf,normalize(L+vec3(.1,.5,.1))));x+=(en*1.05+sol*ven*.9)*fe*k.y;
  x+=al*vec3(1.,.66,.42)*k.z*.9;/* su brillo interno, el oficial: núcleo blanco cálido y tinte; la fuerza y el color los da rocaBrillo */
  x+=mix(Te*vec3(1.,.86,.68),vec3(1.,.80,.54),pow(nv,2.)*.6)*Lu.x*(.26+.66*pow(nv,1.4))*(.90+.20*smoothstep(.2,.8,v1.x))*(1.-.62*tin);return x;}
-void main(){vec2 e=mat2(I.xy,I.zw)*(gl_FragCoord.xy-B.xy);float h=length(e),a=clamp((1.012-h)/max(fwidth(h),1e-4)+.5,0.,1.)*alfa;if(a<=0.){o=vec4(0.);return;}
+void main(){vec2 e=mat2(I.xy,I.zw)*(gl_FragCoord.xy-B.xy);float h=length(e),a=clamp((1.022-h)/max(fwidth(h),1e-4)+.5,0.,1.)*alfa;if(a<=0.){o=vec4(0.);return;}
  e*=min(1.,.9995/max(h,1e-4));vec3 l=vec3(e,sqrt(max(0.,1.-dot(e,e))));vec2 q=(gl_FragCoord.xy-B.xy)/B.z;vec3 m=M*normalize(vec3(l.xy*mat2(I.xy,I.zw)*B.z,l.z)),p=Al.xyz+M*vec3(q,l.z)*Al.w;
  o=vec4(revela(roca(l,m,p,normalize(p-ojo),1./B.z)),1.)*a;}`;
 /* El grano se hornea una vez al abrir: ruido propio que se repite sin costura. xy = pendiente, z = nubes y vetas, w = poros. */
@@ -117,7 +117,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R,s=uv*2.-1.;vec3 d=normalize(M*vec3(s.x*V.x
  float pas=pow(clamp(dot(n.xy,-normalize(l.xy+1e-4))*bo*1.5,0.,1.),1.6);x+=mix(vec3(1.,.95,.88),ma,T.a)*pas*(.10+.62*dia);
  x+=mix(vec3(1.),ma,T.a*.8)*vec3(.92,.90,1.)*luz*(.07+.26*pow(nv,1.5));
  /* píldora: el gel se aclara donde estás */
- vec3 su=suelta(p);vec2 pi=B.x>=B.y?vec2(su.x-Se.x,su.y):vec2(su.y-Se.x,su.x);float dp=length(vec2(max(abs(pi.x)-Se.y,0.),pi.y))-A.w*.80;x+=Se.z*(.03+.18*smoothstep(0.,.6,dia))*smoothstep(A.w*.10,-A.w*.10,dp);
+ vec3 su=suelta(p);vec2 pi=B.x>=B.y?vec2(su.x-Se.x,su.y):vec2(su.y-Se.x,su.x);float dp=length(vec2(max(abs(pi.x)-Se.y,0.),pi.y))-A.w*.80;x+=Se.z*(.015+.195*smoothstep(0.,.6,dia))*smoothstep(A.w*.10,-A.w*.10,dp);
  /* mojado: ventana de luz arriba, punto del sol y borde claro */
  vec3 h=normalize(l-b);float an=max(dot(n,h),0.);float ven=smoothstep(.42,.62,n.y)*smoothstep(.93,.72,n.y)*smoothstep(.05,.35,n.z);
  x+=vec3(1.)*(ven*.20+pow(an,140.)*.9*(B.x+B.y>A.w?.45:1.)+pow(an,14.)*.09)*(.46+.54*dia);x+=mix(le,vec3(1.),.4)*pow(bo,3.2)*.55;x*=1.-.20*smoothstep(.35,.0,nv)*smoothstep(.2,-.7,n.y);
@@ -149,7 +149,7 @@ function camara(g,a){const cg=Math.cos(g),sg=Math.sin(g),ca=Math.cos(a),sa=Math.
 const OSCURA=[.014,.011,.022],CLARA=[1.5,1.48,1.5],Y=c=>.2126*c[0]+.7152*c[1]+.0722*c[2],sua=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 function tinta(e,v,y){const t=Math.max(0,Math.min(3.999,y*4)),i=t|0,c=[0,1,2].map(k=>Math.pow(v.cielo[i*3+k]+(v.cielo[i*3+3+k]-v.cielo[i*3+k])*(t-i),2.2)),d=sua(0,.5,v.dia),color=e.tono,tono=1+(Y(color)-1)*color[3];
  const atras=Y(c)*(.4+.3*v.dia)*tono,gel=(.54+.43*sua(0,.6,v.dia))*(.34+.66*d)*Y(color)*.72,claro=atras+(gel-atras)*(.5*(.72+.28*d)+color[3]*.14);
- e.clara=claro<(e.clara?.195:.165);const ap=Math.max(e.clara?.24:0,.4*Math.max(0,1-Math.abs(claro-.18)/.11));const x=(e.tinta||{})[e.clara?'clara':'oscura']||(e.clara?CLARA:OSCURA);return[x[0],x[1],x[2],(x.length>3?x[3]:Y(x)>.3?1:0)+ap]}
+ e.clara=claro<(e.clara?.195:.165);const ap=Math.max(e.clara?.34:0,.4*Math.max(0,1-Math.abs(claro-.18)/.11));const x=(e.tinta||{})[e.clara?'clara':'oscura']||(e.clara?CLARA:OSCURA);return[x[0],x[1],x[2],(x.length>3?x[3]:Y(x)>.3?1:0)+ap]}
 /* v: { g, a (la cámara), L, cielo, dia, geles, alma }. Alma (o null): { x, y (su centro en la pantalla), D (cuánto ocupa), I (deshace su
    matriz), giro, r2 (su radio en la pantalla), p, r (su lugar y su radio en el cuarto), luz, tinte, alfa }.
    esc: puntos por punto de pantalla. */

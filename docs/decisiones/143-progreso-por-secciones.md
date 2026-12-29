@@ -31,7 +31,14 @@ revisar, como algún reporte». Lo que pasaba: un pedido que nadie había tomado
   instante y nunca se desmarca; en la app el cuerpo lleva cid y creada y espera en el aparato hasta el ok.
 - **Los filtros filtran**: uno a la vez (Todas, Trabajando, En cola, Te espera, Frenadas, Listas), con su número.
 - **GitHub no se ve**: `progreso_lista` ya no manda los cambios (`prs`) salvo con `cambios: true`, que usa el reporte
-  «Cambios por pedido» de Centro de mando › Reportes (`progreso.html?cambios=1`). La etapa «Unido» se llama «Casi listo».
+  «Cambios en vivo» de Centro de mando › Reportes (`progreso.html?cambios=1`). La etapa «Unido» se llama «Casi listo».
+- **Cambios en vivo** (Juan, 29-dic-2026: «Quiero ver un status en vivo de todos los cambios de los últimos 10 días incluidos hoy y
+  ayer»; antes «Cambios por pedido»): esa misma vista los lee de GitHub desde el aparato, sin llave (el repo es público): todo al abrir
+  y, cada minuto con la página a la vista, lo que se movió. Unido = Listo, abierto = En proceso, cerrado sin unir = Cerrado. «Te
+  espera» y «Frenado» salen solo de `progreso_lista`; con varios cambios abiertos en un pedido frenado se dice del pedido. La hora a
+  la vista es la de la última lectura completa: si GitHub no contesta o pide esperar, queda lo último y se dice. Se entra también
+  desde Progreso y Proyectos con «Cambios en vivo». No es la línea «Cambios» de Alma en vivo (Decisión 228 (docs/decisiones/228-reporte-vivo.md)), que cuenta lo unido
+  en el tiempo.
 
 ## Por qué
 Lo que Juan veía «parado» casi siempre estaba en cola: con secciones se ve qué ocupa los lugares y qué espera turno. Si
@@ -41,13 +48,15 @@ la página o la app decidieran la sección, el Hub y la app dirían cosas distin
 ## Lo que no se toca
 - No calcules la sección, el lugar ni el turno en la página ni en la app: léelos de `progreso_lista`.
 - No copies el orden de la cola ni las preguntas: usa `colaSesionOrden_` y `regAccionDe_`.
-- No pongas enlaces de GitHub, números de cambio ni «Unido» en la pantalla: van al reporte «Cambios por pedido».
+- No pongas enlaces de GitHub, números de cambio ni «Unido» en la pantalla: van a «Cambios en vivo».
+- No pongas una llave de GitHub en la página ni guardes en el teléfono lo que dice el Hub de un pedido: solo lo público (`SACopia.cambios`).
 - No inventes otro camino para contestar: usa los de Pendientes y Pruebas.
 
 ## Dónde vive
 - `apps-script/progreso.js` (progresoGrupo_, progresoOrdenar_, progresoAccion_; Decisión 100 para la etapa)
 - `alma/progreso.html` (las secciones, los filtros, la hoja y la vista ?cambios=1)
-- `apps-script/reportes.js` (el reporte fijo «Cambios por pedido»)
+- `js/cambios-vivo.js` (Cambios en vivo; solo se carga en ?cambios=1) y `.github/cambios-vivo.js` (su revisión)
+- `apps-script/reportes.js` (el reporte fijo «Cambios en vivo»)
 - `apps-script/colasesion.js` (colaSesionOrden_) y `apps-script/registro.js` (regAccionDe_)
 - `.github/progreso.js` (la revisión, secciones 7 y 6) y `.github/elegir-instantaneo.js` (1b)
 - En alma-app (otro repo): Alma/ProgresoReglas.swift y Alma/ProgresoVista.swift

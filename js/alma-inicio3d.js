@@ -18,7 +18,7 @@
      hasta cuándo (1, 2 o 3 horas, o Automático) y, al vencer, vuelve sola. Decisión 246 (docs/decisiones/246-solecito.md)
    · Suena solo si se prende «Sonido del gel» y la puerta de los Sonidos de Alma lo deja (SANav.sonidoMotor).
    · Un solo bucle, al paso del de la roca; se duerme con la pantalla oculta, la capa apartada y, en ahorro o con «reducir movimiento», en
-     cuanto todo quedó quieto. Si el aparato va lento, baja la resolución sola. Sin WebGL 2, en Kindle o con ?vidrio=basico queda el
+     cuanto todo quedó quieto. Alma, las letras y los íconos van siempre con 2 puntos por punto o más; si el aparato no alcanza, vuelve solo el inicio de siempre. Sin WebGL 2, en Kindle o con ?vidrio=basico queda el
      inicio de siempre; si el aparato pierde el lienzo, también. */
 (function (w, d) {
   "use strict";
@@ -83,13 +83,13 @@
   /* TONO: el color del gel (el último número, cuánto). TINTA: la del ícono; sin ella, oscura o clara según la hora (tinta, en el dibujante). */
   var TONO = { llamar: [.36, .92, .52, .62], mando: [.86, .22, .12, .9], sol: [1, .86, .52, .22] }, TINTA = { llamar: { oscura: [0, .05, .02] }, mando: { oscura: [1.4, 1.37, 1.33], clara: [1.4, 1.37, 1.33] } };
   /* El cielo de cada fase, de arriba abajo (Juan eligió A · Amanecer como luz del mundo, 28-dic-2026: la mañana es cálida). */
-  var CIELO = {}; [["noche", "0E1430 111834 151D3B 1E2744 2F3550"], ["anochecer", "5C6A87 828BA8 AEAEC4 D0C8D0 D9CAB1"], ["atardecer", "2C3D9E 5659B5 AE7EBD EC9CB0 F8AD89"], ["amanecer", "8FA3C8 B2AEC6 E2B6A6 F1C29C E6A585"], ["dia", "819ABE 97A7C1 B6B2B8 C4A392 958484"]].forEach(function (x) {
+  var CIELO = {}; [["noche", "303B68 3A4675 485380 5C6490 787A9E"], ["anochecer", "5C6A87 828BA8 AEAEC4 D0C8D0 D9CAB1"], ["atardecer", "2C3D9E 5659B5 AE7EBD EC9CB0 F8AD89"], ["amanecer", "8FA3C8 B2AEC6 E2B6A6 F1C29C E6A585"], ["dia", "819ABE 97A7C1 B6B2B8 C4A392 958484"]].forEach(function (x) {
     CIELO[x[0]] = new Float32Array([].concat.apply([], x[1].split(" ").map(function (c) { return [0, 2, 4].map(function (i) { return parseInt(c.slice(i, i + 2), 16) / 255; }); })));
   });
   var L_MENU = 1.9, L_HABLA = 2.55;   // a qué distancia del ojo flota cada grupo
 
   var V = { capa: null, toque: null, cv: null, D: null, son: null, roca: null, P: [], B: [], bots: {}, raf: 0, vivo: false, aparte: true, reloj: 0, cargando: null, dedo: null, vista: { g: 0, a: 0 }, dest: { g: 0, a: 0 },
-    sol: .78, solVa: .78, lado: -.78, cie: null, esc: 1, ec: .66, tope: 1, bien: 0, sucia: true, an: 0, ms: 16, lento: 0, t: 0, real: 0, oyo: 0, quieto: false, huella: "", sueltos: [] };
+    sol: .78, solVa: .78, lado: -.78, cie: null, esc: 2, tope: 2, piso: 2, ritmo: [], prueba: null, probado: 0, probo: 0, mira: 0, rinde: 60, sucia: true, an: 0, ms: 16, lento: 0, t: 0, real: 0, oyo: 0, quieto: false, huella: "", sueltos: [] };
   /* La luz que la persona eligió. de: { k (la altura del sol, de 0 a 1), hasta (ms), h (1, 2 o 3) }, lo único que se guarda, y solo en este aparato;
      puesta: ya se la dimos a la Habitación; dedo: mientras se baja el sol; abre: se ve la pregunta. */
   var Z = { de: null, puesta: false, dedo: null, abre: false, reloj: 0, calla: 0 };
@@ -108,7 +108,7 @@
       ".i3d-b>*{transition:opacity .15s}.i3d-b.bajo>*,.i3d-b.mudo>span{opacity:0}.i3d-b:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px rgba(34,28,26,.6)}@media (prefers-reduced-motion:reduce){.i3d,.i3d-t,.i3d-via,.i3d-di{transition:none}}" +
       /* con el cuarto puesto: las barras y los botones de siempre se guardan (en su lugar: la siesta los sigue encontrando) y vuelve el que ella toma */
       "html.i3d-on :is(" + SIEMPRE + "):not(.i3d-va),html.i3d-on :is(" + SIEMPRE + ") :not(.i3d-va,.i3d-va *){visibility:hidden!important}html.i3d-on .i3d-va{visibility:visible!important;opacity:1!important}" +
-      "html.i3d-on .san-ob{position:relative;left:var(--i3d-x,0);top:var(--i3d-y,0)}" +
+      "html.i3d-on .ini-tt{opacity:0!important}html.i3d-on .san-ob{position:relative;left:var(--i3d-x,0);top:var(--i3d-y,0)}" +
       /* y el cuerpo plano de la roca, cuando el de volumen ya está debajo: su cara, su halo, su anillo y su astro siguen siendo los suyos */
       "html.i3d-alma .san-ov>.san-rock{box-shadow:none!important}html.i3d-alma .san-ov>.san-rock>:is(.san-st-body,.san-st-rim),html.i3d-cara .san-ov>.san-rock>.san-st-spark{visibility:hidden!important}";
     d.head.appendChild(s);
@@ -117,13 +117,15 @@
   /* ——— Dónde va cada pieza: su espacio de siempre; los de hablar, en la zona del pulgar (abanico A · Del pulgar, mano derecha) ———
      Una pieza: { id, x, y (centro), r, ex, ey (cuánto se alarga), f (cuánto se aplasta), l, cosas }. Una cosa es un botón dentro de ella:
      { id, x, y (desde el centro), m (medio ancho), pil (medio ancho de su píldora), texto, real (su botón de siempre) }. */
+  /* Los 4 llevan el centro de la barra: siempre en la app, y en la web de un teléfono parado cuando se ven. La hora les deja su lugar. */
+  function centroDeLos4() { return h.classList.contains("arriba-lugar") || h.classList.contains("c4-puntos") && w.innerWidth < 500; }
   function lugares() {
     var W = V.cv.clientWidth, H = V.cv.clientHeight, S = V.seg, k = Math.min(W, H) > 600 ? 1.25 : 1, m = 14, acostado = W > H, L = [], apps = appsDelMenu();
     var iz = Math.max(m, S.iz), de = W - Math.max(m, S.de), sb = Math.max(0, S.ab - 8), M = 28 * k, b = 22 * k, ini = $("ini-arriba"), casa = SN().casaRoca && SN().casaRoca() || { x: W / 2, y: H * .42, s: Math.min(W, H) * .6 };
     var hay = function (id) { var e = deVerdad(id); return !e || !e.hidden || !!CON_NOMBRE[id]; }, r = 26 * k, yT = ini && ini.offsetHeight > 30 ? ini.offsetTop + ini.offsetHeight / 2 : Math.max(m, S.ar) + r;   // la barra de siempre baja si la isla está arriba (--arr-top)
     var pon = function (id, x, y, r, o) { L.push(Object.assign({ id: id, x: x, y: y, r: r * k, ex: 0, ey: 0, f: .74, l: L_MENU, cosas: [{ id: id, x: 0, y: 0, m: Math.max(22, r * k) }] }, o)); };
     /* arriba: archivos, la hora, notas y ajustes; en la app el centro es de Los 4 y la fecha queda a la izquierda (Decisión 231) */
-    var junto = h.classList.contains("arriba-lugar"), an = Math.min(acostado || k > 1 ? 320 * k : 1e4, (de - iz) / 2 - (acostado ? 2 * M + 10 : 0)), ex = an - r, h0 = -ex + r + 12 * k, h1 = ex - 73 * k - 4, hm = Math.min((junto ? 78 : 122) * k, h1 - h0) / 2;
+    var junto = centroDeLos4(), an = Math.min(acostado || k > 1 ? 320 * k : 1e4, (de - iz) / 2 - (acostado ? 2 * M + 10 : 0)), ex = an - r, h0 = -ex + r + 12 * k, h1 = ex - 73 * k - 4, hm = Math.min((junto ? 72 : 122) * k, h1 - h0) / 2;
     pon("arriba", (iz + de) / 2, yT, 26, { ex: ex, f: .6, cosas: [{ id: "carpeta", x: -ex + 4 * k, y: 0, m: b }, { id: "hora", x: h0 + hm, y: 0, m: hm }, { id: "notas", x: ex - 50 * k, y: 0, m: b }, { id: "ajustes", x: ex - 4 * k, y: 0, m: b }] });
     var chico = Math.min(W, H) < 350 ? .86 : 1;
     var bu = d.querySelector(".esc-busca"), caja = bu && bu.offsetHeight ? bu.getBoundingClientRect() : null;   // el buscador de la computadora, si está
@@ -152,6 +154,7 @@
   }
   function acomoda() {
     var D = V.D, cv = V.cv; if (!cv.clientWidth || !cv.clientHeight) return;
+    var gira = cv.clientWidth > cv.clientHeight, giro = V.gira !== undefined && V.gira !== gira; if (giro) { V.P = []; if (V.dedo) { V.dedo = null; solDeja(true); } } V.gira = gira;   // al girar el aparato cada pieza nace en su lugar nuevo: ninguna cruza la pantalla
     var q = getComputedStyle(V.toque), num = function (x) { return parseFloat(x) || 0; }; V.seg = { ar: num(q.paddingTop), ab: num(q.paddingBottom), iz: num(q.paddingLeft), de: num(q.paddingRight) };
     var l = lugares(), B = []; V.k = l.k;
     V.P = l.L.map(function (x, i) {
@@ -163,7 +166,7 @@
     });
     /* mientras pregunta, la pieza que quedaría debajo le deja su lugar y después vuelve */
     var tp = Z.abre && V.P.find(function (p) { return p.id === "tiempo"; }); if (tp) V.P.forEach(function (p) { if (p !== tp && p.sola && Math.hypot(Math.max(0, Math.abs(p.sx - tp.sx) - tp.pex), Math.max(0, Math.abs(p.sy - tp.sy + 14) - 14)) < p.px + tp.px + 4) p.ida = true; });
-    V.B = B; botones(); talla(); alinea(); pide();
+    V.B = B; botones(); talla(); alinea(); if (giro && Z.abre) dice(PREGUNTA); pide();
   }
   /* Los tres de hablar de siempre (guardados) esperan justo detrás de los de gel: si la siesta toma uno, sale de ahí. */
   function alinea() {
@@ -282,7 +285,7 @@
   /* ——— El solecito ——— Apretarlo trae el astro de siempre al dedo (SANav.astro); abajo baja la luz, arriba la sube. La luz es UNA: la altura del sol
      de la Habitación (AlmaHabitacion.sol), que pone la hora que Alma pinta; la fase la sigue decidiendo solo faseDia(). Aquí vive nada más cuánto dura.
      Decisión 246 (docs/decisiones/246-solecito.md) */
-  var HORA_MS = 36e5, ESPERA_MS = 8000, FASES = { noche: "Noche", anochecer: "Anochecer", atardecer: "Atardecer", amanecer: "Amanecer", dia: "Día" };
+  var HORA_MS = 36e5, ESPERA_MS = 8000, PREGUNTA = "¿Hasta cuándo la dejo así?", FASES = { noche: "Noche", anochecer: "Anochecer", atardecer: "Atardecer", amanecer: "Amanecer", dia: "Día" };
   var laLuz = function () { var F = w.SAVidrio && w.SAVidrio.fase ? w.SAVidrio.fase() : {}; return FASES[F.fase] || "Día"; };
   var reloj = function (ms) { var f = new Date(ms), n = f.getHours(); return (n % 12 === 1 ? "la " : "las ") + (n % 12 || 12) + ":" + String(f.getMinutes()).padStart(2, "0") + (n < 12 ? " a. m." : " p. m."); };
   function luzLee() {
@@ -324,7 +327,7 @@
   /* «¿Hasta cuándo la dejo así?»: 1 h, 2 h, 3 h o Automático. Sin respuesta en 8 s queda 1 hora (o automática, si no se movió) */
   function pregunta(on, calla) {
     clearTimeout(Z.reloj); if (!on && !Z.abre) return; var foco = d.activeElement && d.activeElement._c && DICE[d.activeElement._c.id];
-    Z.abre = on; Z.sale = true; acomoda(); if (on) { espera(); dice("¿Hasta cuándo la dejo así?"); return; }
+    Z.abre = on; Z.sale = true; acomoda(); if (on) { espera(); dice(PREGUNTA); return; }
     if (foco) V.bots.sol.focus({ preventScroll: true }); if (calla) dice(""); else dice(Z.de ? "Luz así hasta " + reloj(Z.de.hasta) : "Luz automática", 2600);
   }
   var LUCES = {
@@ -341,7 +344,7 @@
     /* qué tan cerca flota: al fondo del cuarto como en su casa, y más cerca si bajó tanto que ahí ya sería piso (o tan arriba que ya sería techo) */
     var v = 2 * t.f / H - 1, rr = 2 * r / H, l = Math.min(D.ZC, D.YC / .47 / Math.max(.05, v + rr), 1.83 / .47 / Math.max(.05, rr - v)), luz = x.brillo && x.brillo() || { fuerza: 0, color: [255, 255, 255] };
     var co = luz.color.map(function (n) { return Math.pow(n / 255, 2.2); }), mx = Math.max(co[0], co[1], co[2]) || 1;
-    return { giro: Math.atan2(c - b, a + e), r2: r, tam: tam, x: t.e, y: t.f, D: tam * Math.max(1, Math.hypot(a, b), Math.hypot(c, e)), I: [e / det / R, b / det / R, c / det / R, a / det / R], p: D.enPantalla(V.vista, t.e, t.f, l), r: r * D.porPunto(l), luz: Math.min(1.1, luz.fuerza * (.16 + noche) + .30 * noche), tinte: co.map(function (n) { return n / mx; }), alfa: +q.opacity, l: l };
+    return { giro: Math.atan2(c - b, a + e), r2: r, tam: tam, x: t.e, y: t.f, D: tam * Math.max(1, Math.hypot(a, b), Math.hypot(c, e)), I: [e / det / R, b / det / R, c / det / R, a / det / R], p: D.enPantalla(V.vista, t.e, t.f, l), r: r * D.porPunto(l), luz: Math.min(.85, luz.fuerza * (.16 + .7 * noche) + .15 * noche), tinte: co.map(function (n) { return n / mx; }), alfa: +q.opacity, l: l };
   }
   /* Su cara, tallada: el mismo dibujo de siempre (.san-st-spark: el logo, las letras que caminan, los ojos, las expresiones, los accesorios),
      copiado trazo por trazo a un lienzo cada vez que cambia. Si algo no se sabe copiar, la cara de siempre se queda a la vista, encima. */
@@ -378,7 +381,8 @@
   /* Lo que la siesta tiene en las manos se ve como siempre, encima del cuarto; su gemelo de gel se guarda hasta que vuelve a su lugar. */
   function manos() {
     var en = h.hasAttribute("data-siesta"); if (!en && !V.sueltos.length) return; var A = w.AlmaFisica, L = en && SN().siesta ? SN().siesta().roca.ignora || [] : [], cambia = false;
-    L.forEach(function (el) { if (V.sueltos.indexOf(el) < 0) { V.sueltos.push(el); el.classList.add("i3d-va"); cambia = true; } });
+    L.forEach(function (el) { if (V.sueltos.indexOf(el) < 0 && el.style.visibility !== "hidden") {   // lo que el inicio tiene guardado (silenciar el micrófono, fuera de una llamada) sigue guardado
+      V.sueltos.push(el); el.classList.add("i3d-va"); cambia = true; } });
     V.sueltos = V.sueltos.filter(function (el) { if (L.indexOf(el) >= 0) return true; var q = A && A.donde ? A.donde(el) : null; if (q && (q.agarrado || q.lejos > 1.5)) return true; el.classList.remove("i3d-va"); cambia = true; return false; });
     if (cambia) { V.B.forEach(function (c) { c.fuera = V.sueltos.indexOf(c.real) >= 0; V.bots[c.id].style.visibility = c.fuera || c.p.ida ? "hidden" : ""; }); talla(); }
   }
@@ -389,7 +393,7 @@
   var elLado = function () { var a = V.roca && V.roca.querySelector(".san-astro"), g = a ? parseFloat(a.style.getPropertyValue("--astro-a")) : NaN, l = isFinite(g) ? lim(-.85, .85, 1.1 * Math.sin(g * G)) : -.78, q = SN().astro && SN().astro.donde(), b = V.alma;
     if (q && q.k > 0 && b) { var x = q.x - b.x; l += (lim(-.85, .85, 1.1 * x / Math.max(b.D * .5, Math.hypot(x, q.y - b.y))) - l) * q.k; } return l; };   // en el dedo, la luz llega de donde está
   function luz() {
-    var k = V.sol, L = [V.lado, .16 + .95 * k, .62], l = Math.hypot(L[0], L[1], L[2]);
+    var k = V.sol, L = [V.lado * 1.14, .36 + .40 * k, .62], l = Math.hypot(L[0], L[1], L[2]);
     return { cielo: V.cie, dia: .10 + .90 * suave(.10, .55, k), L: L.map(function (v) { return v / l; }), };
   }
   function cieloVa(f) {   // el cielo de la fase de Alma, con su paso de una a otra; devuelve cuánto le falta
@@ -441,18 +445,25 @@
   }
   var noche = function () { return 1 - suave(.10, .42, V.sol); };
   /* Alma nunca queda tapada: si pasa por donde está un nombre o un número, se guardan mientras tanto */
-  function despeja() { var a = V.alma; V.B.forEach(function (c) { var b = V.bots[c.id], x = c.p.sx + c.x, y = c.p.sy + c.y, no = false; if (b.firstChild && a) { var m = CON_NOMBRE[c.id] ? b.firstChild.offsetWidth / 2 : c.an, z = CON_NOMBRE[c.id] ? y + c.al + 14 : y; no = Math.hypot(Math.max(0, Math.abs(a.x - x) - m), Math.max(0, Math.abs(a.y - z) - 12)) < a.D / 2 + 6; } if (c.tapa !== no) { c.tapa = no; b.classList.toggle("bajo", no); } }); }
+  function despeja() { var a = V.alma; V.B.forEach(function (c) { var b = V.bots[c.id], x = c.p.sx + c.x, y = c.p.sy + c.y, no = c.p.crece < .7; if (!no && b.firstChild && a) { var m = CON_NOMBRE[c.id] ? b.firstChild.offsetWidth / 2 : c.an, z = CON_NOMBRE[c.id] ? y + c.al + 14 : y; no = Math.hypot(Math.max(0, Math.abs(a.x - x) - m), Math.max(0, Math.abs(a.y - z) - 12)) < a.D / 2 + 6; } if (c.tapa !== no) { c.tapa = no; b.classList.toggle("bajo", no); } }); }
   function pinta() { V.alma = laRoca(noche()); despeja(); if (V.alma && (V.sucia || V.alma.tam !== V.tam)) { V.sucia = false; V.tam = V.alma.tam; laCara(V.roca); }
     if (V.alma && !V.aparte && w.performance.now() > V.entero) { V.entero = Infinity; h.classList.add("i3d-alma"); h.classList.toggle("i3d-cara", !!V.tallada); }   // el cuerpo plano se va cuando el cuarto ya se ve entero
-    V.D.dibuja(Object.assign({ geles: V.P.filter(function (p) { return p.hoja && p.p; }), alma: V.alma }, V.vista, luz()), V.esc, V.ec); }
+    V.D.dibuja(Object.assign({ geles: V.P.filter(function (p) { return p.hoja && p.p; }), alma: V.alma }, V.vista, luz()), V.esc); }
+  /* NITIDEZ (Juan, 29-dic-2026: «está borroso»). Alma, sus letras y los íconos nunca bajan de 2 puntos por punto de pantalla (o los que tenga la pantalla, si
+     tiene menos). Un aparato puede ir a 30 cuadros por decisión suya (bajo consumo, calor): ahí bajar puntos no ayuda y solo emborrona. Por eso se
+     PRUEBA: baja al piso, mira si de verdad va más rápido y, si no, los devuelve y no vuelve a probar mientras no vaya todavía más lento. Si ya en el piso cada cuadro
+     tarda más de V.rinde ms durante 4 segundos, el cuarto se quita solo y queda el inicio de siempre: nunca un cuarto borroso ni a tirones. */
+  var media = function (L) { L = L.slice().sort(function (a, b) { return a - b; }); return L[L.length >> 1]; };
+  function puntos(va, hms) {
+    if (va > 400) { V.ritmo = []; V.lento = 0; return; }   // volvió de otra pantalla: eso no es lentitud
+    V.ritmo.push(va); if (V.ritmo.length > 30) V.ritmo.shift(); if (V.ritmo.length < 30 || hms < V.mira) return; V.mira = hms + 250; V.ms = media(V.ritmo);
+    if (V.prueba) { if (V.ms > V.prueba.ms * .88) { V.esc = V.prueba.esc; V.probado = V.prueba.ms; V.probo = hms; } else V.tope = V.esc; V.prueba = null; V.ritmo = []; return; }
+    if (V.ms > 21 && V.esc > V.piso && (!V.probado || V.ms > V.probado * 1.3 && hms - V.probo > 6e4)) { V.prueba = { ms: V.ms, esc: V.esc }; V.esc = V.piso; V.ritmo = []; return; }
+    if (V.ms > V.rinde && V.esc <= Math.max(V.piso, V.tope)) { if (!V.lento) V.lento = hms; if (hms - V.lento > 4000) { V.rendido = true; w.setTimeout(apaga, 0); } } else V.lento = 0;
+  }
   function cuadro(hms) {
-    var va = hms - (V.an || hms - 16), dt = lim(.001, .05, va / 1000); if (V.an && va < 4) return;
-    /* si el aparato no alcanza, baja los puntos antes que la fluidez: primero los del cuarto (casi no se nota), después todos; si sobra, los recupera */
-    if (V.an) {
-      V.ms += (Math.min(100, va) - V.ms) * .06; V.lento = V.ms > 20 ? V.lento + dt : 0; V.bien = V.ms < 17.8 ? V.bien + dt : 0;
-      if (V.lento > .7) { var z = lim(.7, .9, Math.sqrt(17 / V.ms)); if (V.ec > .34) V.ec = Math.max(.33, V.ec * z); else { V.tope = Math.max(1, V.esc * .97); V.esc = Math.max(Math.min(1, V.esc), V.esc * z); } V.lento = 0; }
-      else if (V.bien > 5) { if (V.esc < V.tope - .02) V.esc = Math.min(V.tope, V.esc * 1.06); else if (V.ec < .66) V.ec = Math.min(.66, V.ec * 1.1); V.bien = 0; }
-    }
+    var va = hms - (V.an || hms - 16), dt = lim(.001, .05, va / 1000); if (V.an && va < 4) { pinta(); return; }   // el mismo cuadro, pero la roca volvió a moverse: su cuerpo va donde ella quedó
+    if (V.an) puntos(va, hms);
     V.real = V.an ? lim(.001, .3, va / 1000) : dt; V.an = hms; V.duerme = paso(dt); pinta();
   }
   /* El único bucle. Mientras la roca se mueve, ella marca el cuadro (sigueA) y este solo espera; se duerme con la capa apartada, la pantalla
@@ -468,11 +479,11 @@
     h.classList.toggle("i3d-on", si); V.entero = si ? w.performance.now() + 320 : Infinity; if (!si) h.classList.remove("i3d-alma", "i3d-cara");
   }
   function aparta() { if (V.capa && !V.aparte) { if (V.dedo) V.dedo.p.aprieta = 0; V.dedo = null; solDeja(true); if (Z.abre) pregunta(false, true); dice(""); pon(false); } }
-  function vuelve() { if (!V.capa || !V.vivo || !V.aparte) return; V.an = 0; pon(true); revisa(); alinea(); pide(); }
+  function vuelve() { if (!V.capa || !V.vivo || !V.aparte) return; V.an = 0; revisa(); alinea(); pinta(); pon(true); pide(); }   // primero se dibuja y después se enseña: nunca un cuadro vacío
   /* lo que cambia solo: el sol, la hora, los números, qué apps salen en el menú, el lugar de la hora y dónde está la barra de arriba */
   function revisa() {
     if (!V.D) return; var s = elSol(), ini = $("ini-arriba"), casa = SN().casaRoca && SN().casaRoca(); if (Math.abs(s - V.solVa) > 1e-3) { V.solVa = s; pide(); }
-    var x = [appsDelMenu().slice(0, APPS_MAX).map(function (b) { return b.getAttribute("aria-label"); }).join(), h.classList.contains("arriba-lugar"), ini && ini.offsetTop, casa && casa.s | 0, casa && casa.y | 0, $("b-conf") && $("b-conf").hidden, (d.querySelector(".esc-busca") || 0).offsetHeight].join("|"); if (x !== V.huella) { V.huella = x; acomoda(); return; }
+    var x = [appsDelMenu().slice(0, APPS_MAX).map(function (b) { return b.getAttribute("aria-label"); }).join(), h.classList.contains("arriba-lugar"), centroDeLos4(), ini && ini.offsetTop, casa && casa.s | 0, casa && casa.y | 0, $("b-conf") && $("b-conf").hidden, (d.querySelector(".esc-busca") || 0).offsetHeight].join("|"); if (x !== V.huella) { V.huella = x; acomoda(); return; }
     if (laTarjeta().join("|") !== V.tarjeta) talla(); V.B.forEach(nombra); if (V.quieto) pide();
   }
   /* cada 0,7 s (y en cuanto cambia la página): si algo se abrió encima, la capa se aparta; si todo se cerró, vuelve */
@@ -481,7 +492,7 @@
   var carga = function (src) { return new Promise(function (ok, mal) { var s = d.createElement("script"); s.src = src; s.onload = ok; s.onerror = mal; d.head.appendChild(s); }); };
   var raiz = function () { var s = d.querySelector('script[src*="alma-inicio3d.js"]'); return s ? s.src.replace(/js\/alma-inicio3d\.js.*$/, "") : "../"; };
   /* Lo que se baja del Motor propio, con su ?v= (si cambia uno, sube el suyo; lo revisa .github/inicio3d.js) */
-  var MOTOR = [["AlmaMotorCubo", "js/alma-motor-cubo.js?v=2026-12-29-gel"], ["AlmaMotorSonido", "js/alma-motor-sonido.js?v=2026-12-29-gel"]];
+  var MOTOR = [["AlmaMotorCubo", "js/alma-motor-cubo.js?v=2026-12-29-nitido"], ["AlmaMotorSonido", "js/alma-motor-sonido.js?v=2026-12-29-gel"]];
 
   async function arma() {
     var R = raiz(); await Promise.all(MOTOR.map(function (x) { return w[x[0]] ? 0 : carga(R + x[1]); }));
@@ -491,10 +502,10 @@
     var via = d.createElement("div"), di = d.createElement("div"); via.className = "i3d-via"; via.setAttribute("aria-hidden", "true"); di.className = "i3d-di"; di.setAttribute("role", "status"); t.appendChild(via); t.appendChild(di);
     c.appendChild(cv); d.body.appendChild(c); d.body.appendChild(t);
     try { D = w.AlmaMotorCubo(cv); } catch (e) { console.error(e); } if (!D) { c.remove(); t.remove(); return null; }
-    V.capa = c; V.toque = t; V.via = via; V.di = di; V.cv = cv; V.D = D; V.quieto = ahorra() || w.matchMedia("(prefers-reduced-motion:reduce)").matches; V.esc = ahorra() ? .8 : Math.min(w.devicePixelRatio || 1, 3); V.tope = V.esc;
+    V.capa = c; V.toque = t; V.via = via; V.di = di; V.cv = cv; V.D = D; V.quieto = ahorra() || w.matchMedia("(prefers-reduced-motion:reduce)").matches; V.piso = Math.min(w.devicePixelRatio || 1, 2); V.esc = ahorra() ? V.piso : Math.min(w.devicePixelRatio || 1, 3); V.tope = V.esc; V.ritmo = []; V.prueba = null; V.lento = V.probado = V.probo = 0;
     V.sol = V.solVa = elSol(); V.cie = null; cieloVa(1); V.vista = { g: 0, a: 0 }; V.dest = { g: 0, a: 0 }; V.P = []; V.bots = {}; V.roca = null; V.son = w.AlmaMotorSonido ? w.AlmaMotorSonido() : null; if (V.son) V.son.prender(guardado(SON)); dedos(t);
     cv.addEventListener("webglcontextlost", function () { apaga(); c.remove(); t.remove(); V.D = V.capa = V.toque = V.cv = null; });   // sin lienzo: el inicio de siempre
-    new ResizeObserver(function () { if (V.vivo && V.D === D) acomoda(); }).observe(cv);
+    new ResizeObserver(function () { if (V.vivo && V.D === D) { acomoda(); if (!V.aparte && !d.hidden) pinta(); } }).observe(cv);   // y se dibuja ya, en el mismo cuadro en que cambió el tamaño
     new MutationObserver(function () { if (V.D === D) vigila(); }).observe(h, { attributes: true, attributeFilter: ["class", "data-apertura"] });
     if ($("hola")) new MutationObserver(function () { if (V.vivo && V.D === D) setTimeout(revisa, $("hola").classList.contains("on") ? 0 : 260); }).observe($("hola"), { attributes: true, attributeFilter: ["class"] });   // el saludo se va y entra la hora
     return D;
@@ -525,7 +536,7 @@
   function arranca() { engancha(); if (guardado()) { if (!apagable()) { Z.de = luzLee(); luzPaso(); } prende(); } }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arranca); else arranca();
 
-  w.AlmaInicio3D = { prende: prende, apaga: apaga, activo: function () { return V.vivo; }, reposo: reposo, hace: HACE, _V: V, _Z: Z,
+  w.AlmaInicio3D = { prende: prende, apaga: apaga, activo: function () { return V.vivo; }, reposo: reposo, hace: HACE, _V: V, _Z: Z, puntos: puntos,
     /* para las pruebas (.github/inicio3d-navegador.js): la cara tallada, y pasar el tiempo sin esperar */
     copia: copia, cara: function () { if (V.roca) laCara(V.roca); return lienzo; },
     adelanta: function (s) { V.real = 1 / 60; for (var i = 0; i < s * 60; i++) paso(1 / 60); pinta(); } };

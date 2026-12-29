@@ -114,6 +114,7 @@
   .vacio { margin: 40px 0; text-align: center; }
   .vacio h1 { margin: 0 0 6px; font: 400 30px/1.1 Valky, Georgia, serif; }
   .vacio p { margin: 0 auto; max-width: 44ch; color: var(--suave); font-size: 14px; }
+  .a-vivo { display: flex; width: fit-content; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; font: 600 14px Montserrat, sans-serif; color: var(--tinta); text-decoration: none; }
   .solos { margin: 8px 2px 0; font-size: 13px; color: var(--suave); }
   /* A · Bandeja por urgencia: lo próximo en grande y el resto en fila */
   .grupo.proximo { box-shadow: 0 0 0 1.5px rgba(230,106,14,.45), 0 8px 22px -14px rgba(60,40,20,.5); }
@@ -153,9 +154,11 @@
   <section id="datos" aria-label="Resumen"></section>
   <nav class="filtros" id="filtros" aria-label="Filtrar por tipo"></nav>
   <div class="selects" id="selects"></div>
+  <!-- Cambios en vivo: el status de los últimos 10 días (Juan, 29-dic-2026; Decisión 143) -->
+  <a class="a-vivo" href="progreso.html?cambios=1">Cambios en vivo<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
   <div id="cuerpo"><div class="cargando" aria-hidden="true"><i></i><i></i><i></i></div></div>
 </main>
-<script src="../js/sa-copia.js?v=2026-12-29-holo"></script>
+<script src="../js/sa-copia.js?v=2026-12-30-vivo"></script>
 <script>
 (function () {
   "use strict";

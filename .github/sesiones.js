@@ -32,7 +32,7 @@ function caja() {
     CFG: { TZ: 'America/Guatemala', MODELO_REDACTOR: 'modelo-mediano', MODELO_CLASIFICADOR: 'modelo-chico' },
     precioIA_: () => [1, 5], costoIA_: () => 0.001, Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
-    CacheService: { getScriptCache: () => ({ get: k => cache[k] == null ? null : cache[k], put: (k, v) => { cache[k] = String(v); } }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] == null ? null : cache[k], put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
     celdaSegura_: x => x, conCandado_: fn => fn(),
     hojaCrear_: (n, cab) => { const f = hojas[n] = hojas[n] || [cab]; return { getLastRow: () => f.length, getLastColumn: () => f[0].length, getRange: (r, c, nr) => ({ setValue: v => { f[r - 1][c - 1] = v; }, setValues: v => { v.forEach((y, i) => { f[r - 1 + i] = y; }); }, getValues: () => f.slice(r - 1, r - 1 + nr) }) }; },
     adminPorEmail_: () => PRINCIPAL, esAdminPrincipal_: a => !!(a && a.principal), vozWebAdmin_: () => null, agPrincipal_: () => PRINCIPAL,
@@ -652,6 +652,37 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(nd2.ok && s.roles.navegador.pasos[0].ap === 'iphone' && c.sesEntregar_(s, 'iphone', t + 10000).length === 0, 'un «leer» se queda en su aparato y no se vuelve a dar enseguida');
   const vuelta = c.sesEntregar_(s, 'iphone', t + 95000, null, true);
   ok(vuelta.length === 1 && vuelta[0].reencolado === true && vuelta[0].id === e4.pid, 'al volver a latir después de 90 s, sale con reencolado');
+  /* La app contesta igual si Juan acaba de tocar esa pestaña: el «abrir» no se va a otro aparato. */
+  const conJuan = (tocar) => { const x = c.sesNuevo_(); tocar(x, t - 5000, 0); const q = c.sesEncolar_(x, t, 'navegador', paso('abrir', { url: 'https://www.airbnb.com/x' }), 'r5', 'iphone'); if (!c.sesEntregar_(x, 'iphone', t + 1000).length) throw new Error('no se entregó'); tocar(x, t + 1500, 1);
+    const r = c.sesResultado_(x, 'iphone', { id: q.pid, ok: false, no_disponible: true }, t + 2000, ['ipad', 'iphone']); return { r, p: x.roles.navegador.pasos[0], x }; };
+  const mano = (x, cuando, si) => c.sesMano_(x, 'navegador', si, '', cuando), espera = q => q.r.ok && q.r.no_disponible && q.p.ap === 'iphone' && !q.p.a && /Juan está en la pestaña/.test(JSON.stringify(q.r.fila));
+  ok(espera(conJuan((x, k, n) => { if (n) mano(x, k, true); })), 'no_disponible con Juan en la pestaña: el «abrir» no pasa al iPad, espera ahí');
+  ok(espera(conJuan((x, k, n) => { if (n) { mano(x, k, true); mano(x, k + 200, false); } })), 'y si la acaba de soltar con el paso ya entregado, tampoco');
+  const antes = conJuan((x, k, n) => { if (!n) { mano(x, k - 1000, true); mano(x, k, false); } });
+  ok(espera(antes) && c.sesEntregar_(antes.x, 'ipad', t + 3000).length === 0 && c.sesEntregar_(antes.x, 'iphone', t + 23000).length === 1, 'ni si la soltó unos segundos antes de que llegara el paso: el iPad no lo recibe y el iPhone sí, a los 20 s');
+  ok(conJuan((x, k, n) => { if (!n) { mano(x, k - 61000, true); mano(x, k - 60000, false); } }).p.ap === 'ipad', 'si la tocó hace un minuto, pasa al otro aparato como siempre');
+  /* La app dice que es por Juan (juan: true), aunque su aviso «mano» no haya llegado al Hub. */
+  const dice = (juan) => { const x = c.sesNuevo_(), q = c.sesEncolar_(x, t, 'navegador', paso('abrir', { url: 'https://www.airbnb.com/x' }), 'r6', 'iphone'); c.sesEntregar_(x, 'iphone', t + 1000);
+    const r = c.sesResultado_(x, 'iphone', Object.assign({ id: q.pid, ok: false, no_disponible: true }, juan === undefined ? {} : { juan }), t + 2000, ['ipad', 'iphone']); return { r, p: x.roles.navegador.pasos[0], x }; };
+  ok(espera(dice(true)), 'no_disponible con juan: true: el «abrir» no pasa al iPad aunque el Hub no sepa que la tiene');
+  ok([undefined, false, 'true', 1].every(v => dice(v).p.ap === 'ipad'), 'sin ese campo, o con otra cosa, pasa al otro aparato como siempre');
+  /* Lo mismo por la entrada de verdad, con el paso ya pasado de los 120 s del reencolo: el iPad late justo después. */
+  const tras120 = (juan) => { const k = caja(), h = Date.now(), x = k.sesNuevo_(), late = (a, hace) => { k._cache['ses_lat_' + a] = JSON.stringify({ ts: h - (hace || 0), cada: 3, estado: 'activa' }); }, est = () => JSON.parse(k._props.SESIONES_ESTADO).roles.navegador.pasos[0];
+    const q = k.sesEncolar_(x, h - 125000, 'navegador', paso('abrir', { url: 'https://www.airbnb.com/x' }), 'r8', 'iphone'), p = x.roles.navegador.pasos[0]; p.a = 'iphone'; p.te = h - 1000; k.sesGuardar_(x); late('iphone', 1000);
+    const r = k.sesionesApi_(SES_OBJ, Object.assign({ op: 'resultado', aparato: 'iphone', id: q.pid, ok: false, no_disponible: true }, juan ? { juan: true } : {})), sigue = !!k._cache.ses_lat_iphone, a1 = est().ap;
+    const l = k.sesionesApi_(SES_OBJ, { op: 'latido', aparato: 'ipad', version: 't', seguro: true, estado: 'activa' }); return { r, sigue, a1, a2: est().ap, id: est().id === q.pid, pasos: (l.pasos || []).length }; };
+  const cj = tras120(true), sj = tras120(false);
+  ok(cj.r.ok && cj.r.no_disponible && cj.a1 === 'iphone' && cj.sigue && cj.a2 === 'iphone' && cj.id && !cj.pasos, 'con juan: true y más de 120 s, el iPad late y el «abrir» sigue en el iPhone');
+  ok(sj.r.ok && !sj.sigue && sj.a2 === 'ipad' && sj.pasos === 1, 'sin ese campo (la app al fondo), su latido se borra y el «abrir» pasa al iPad como siempre');
+  /* Un paso que la app devuelve una y otra vez vence a los 10 min de la primera, aunque la reconexión empiece su espera de nuevo. */
+  const vueltas = (antes) => { const x = c.sesNuevo_(), R = x.roles.navegador; c.sesEncolar_(x, t, 'navegador', paso('leer'), 'r7', 'iphone'); let fin = null, recon = 0;
+    for (let k = 1; k <= 1500 && !fin; k++) { const h = t + k * 1000; if (antes) antes(x, k, h);
+      const v = c.sesVencidos_(x, { iphone: { ts: h, cada: 3 } }, h); if (v.length) { fin = { k, v }; break; }
+      c.sesEntregar_(x, 'iphone', h).forEach(o => { if (o.reencola) recon++; c.sesResultado_(x, 'iphone', { id: o.id, ok: false, no_disponible: true }, h, ['iphone']); }); }
+    return { fin, recon, quedan: R.pasos.length }; };
+  const vf = vueltas(); ok(vf.fin && vf.fin.k === 601 && vf.fin.v.length === 1 && vf.fin.v[0].ref === 'r7' && vf.fin.v[0].motivo === 'ttl_expirado' && !vf.quedan, 'devuelto una y otra vez: vence a los 10 min de la primera devolución y el agente se entera' + (vf.fin ? '' : ' (nunca venció)'));
+  const vr = vueltas((x, k, h) => { if (k === 300) { const p = x.roles.navegador.pasos[0]; p.vence = h; } }); ok(vr.recon === 1 && vr.fin && vr.fin.k === 601, 'la reconexión a la mitad no le da otros 10 min');
+  const vj = vueltas((x, k, h) => { if (k === 100) mano(x, h, true); if (k === 200) mano(x, h, false); }); ok(vj.fin && vj.fin.k === 800, 'si Juan la tuvo, los 10 min se cuentan desde que la suelta');
 }
 
 /* 15c. Reconexión, app al fondo y sitios con riesgo de salida (Mejora de navegación, 20-dic-2026). */

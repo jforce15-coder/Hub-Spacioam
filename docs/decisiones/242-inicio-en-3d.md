@@ -44,8 +44,13 @@ lo tenemos actualmente… va a seguir comportándose igual, con hacer los movimi
 - **El solecito** baja la luz por un rato (Decisión 246).
 - **El gel puede sonar** al apretarlo, apagado de fábrica (Ajustes › Tú › «Sonido del gel»), por la puerta única `SANav.sonidoMotor()`.
 - **Un solo bucle**, que se duerme con la pantalla oculta o la capa apartada; en ahorro o con «reducir movimiento» el gel no tiembla, todo queda
-  quieto y se para en cuanto llegó. Empieza con todos los puntos de la pantalla; si va lento, baja primero los del cuarto y después los demás, y
-  los recupera. Sin WebGL 2, en Kindle o con `?vidrio=basico`, la fila no sale.
+  quieto y se para en cuanto llegó. Sin WebGL 2, en Kindle o con `?vidrio=basico`, la fila no sale.
+- **Siempre nítido** (Juan, 29-dic-2026: «está borroso»): Alma, las letras y los íconos nunca bajan de 2 puntos por punto de pantalla, tampoco en
+  ahorro. Ir a 30 cuadros no es ir lento (el aparato lo decide por batería o calor): se prueba una vez con menos puntos y, si no ayuda, se
+  devuelven. Lo que cuesta se baja guardando el cuarto dibujado, no quitando puntos. Si ni así alcanza (más de 60 ms por cuadro durante 4
+  segundos), vuelve solo el inicio de siempre.
+- **La noche tiene luz** (Juan, 29-dic-2026: «la iluminación está totalmente oscura»): luna de un lado, la luz tibia de Alma y el cuarto a la
+  vista. El mínimo que tiene que llegar a la pantalla en las cinco horas está en `MINIMO` (.github/inicio3d-navegador.js).
 
 ## Por qué
 Juan lo eligió mirando. Como capa opcional que toca los botones de siempre, el inicio sigue siendo uno solo: lo que cambie en un botón
@@ -57,6 +62,7 @@ igual» sea cierto también mañana: hay una sola fuente de sus movimientos.
 - No cargues nada del motor con el modo apagado.
 - No muevas a Alma desde la capa, no copies aquí un motion ni su cara y no pongas Almas chicas en el inicio.
 - No subas el cuarto por encima de la roca ni le quites sus toques.
+- No bajes los puntos para ganar velocidad ni oscurezcas la noche por debajo de `MINIMO`.
 - No le pongas `role=dialog` a la capa (guardaría a Alma en su esquina).
 
 ## Dónde vive

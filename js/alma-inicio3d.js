@@ -141,7 +141,7 @@
       var Ra = Math.min(230 * k, (H - yT - r) * .72); habla(de - 20, H - 34 * k - sb, Ra, [-43, -75, -12, -43]);
     }
     /* el solecito: a la izquierda y debajo de Alma (acostado, abajo, junto al menú), en el primer lugar libre; su pregunta sale de él, hacia la derecha */
-    var rs = 23 * k, sx = acostado ? iz + 2 * M + 14 + rs : iz + rs, sy = acostado ? H - m - sb - rs : casa.y + casa.s / 2 + rs + 34, paso = acostado ? -4 : 4, libre = function (y) {
+    var rs = 23 * k, sx = acostado ? iz + 2 * M + 14 + rs : iz + rs, sy = acostado ? H - m - sb - rs - (H > 500 ? 22 : 0) : casa.y + casa.s / 2 + rs + 34, paso = acostado ? -4 : 4, libre = function (y) {
       return !estorba({ x: sx, y: y, r: 23 }) && !L.some(function (p) { return Math.hypot(Math.max(0, Math.abs(p.x - sx) - p.ex), Math.max(0, Math.abs(p.y - y) - p.ey)) < p.r + rs + (Math.abs(p.x - sx) < 60 * k && y < p.y ? 26 : 8); }); }, y1s = sy;
     for (var i = 0; i < 80 && !libre(y1s); i++) y1s += paso; if (!libre(y1s)) y1s = sy; pon("sol", sx, y1s, 23, { l: L_HABLA });
     if (Z.abre || Z.sale) {
@@ -212,7 +212,7 @@
     if (b.getAttribute("aria-label") !== e) b.setAttribute("aria-label", e);
     if (n && !i) { i = d.createElement("i"); i.setAttribute("aria-hidden", "true"); b.appendChild(i); } if (i) { i.style.display = n ? "" : "none"; if (i.textContent !== n) i.textContent = n; }
     if (c.id === "sol") {
-      var kz = elSol(), en = { "aria-valuenow": Math.round(kz * 100), "aria-valuetext": laLuz() + (Z.de ? ", hasta las " + reloj(Z.de.hasta) : ", automática") }; Object.keys(en).forEach(function (k) { if (b.getAttribute(k) !== String(en[k])) b.setAttribute(k, en[k]); });
+      var kz = elSol(), en = { "aria-valuenow": Math.round(kz * 100), "aria-valuetext": laLuz() + (Z.de ? ", hasta " + reloj(Z.de.hasta) : ", automática") }; Object.keys(en).forEach(function (k) { if (b.getAttribute(k) !== String(en[k])) b.setAttribute(k, en[k]); });
     } else if (DICE[c.id]) b.setAttribute("aria-pressed", String(c.p.cosas[c.p.esta] === c));
     if (c.id === "conf" && c.real) { var on = c.real.getAttribute("aria-pressed") === "true"; if (c.p.puesto !== on) { c.p.puesto = on; pide(); } b.setAttribute("aria-pressed", String(on)); }
   }
@@ -228,7 +228,7 @@
     /* en un teléfono chico, el nombre que no cabe se guarda (el botón lo sigue diciendo) */
     var puestos = []; V.P.forEach(function (p) {
       if (!CON_NOMBRE[p.id]) return; var b = V.bots[p.id], m = b.firstChild.offsetWidth / 2 || 40, y = p.sy + p.cosas[0].al + 4, r = { a: p.sx - m, b: p.sx + m, c: y, d: y + 21 };
-      var no = V.P.some(function (o) { if (o === p || o.id === "tiempo") return false; var x = Math.max(r.a - o.sx - o.pex, o.sx - o.pex - r.b, 0), z = Math.max(r.c - o.sy - o.pey, o.sy - o.pey - r.d, 0); return Math.hypot(x, z) < o.px + 2; }) || puestos.some(function (q) { return r.a < q.b && q.a < r.b && r.c < q.d && q.c < r.d; });
+      var no = r.d > V.cv.clientHeight - 2 || V.P.some(function (o) { if (o === p || o.id === "tiempo") return false; var x = Math.max(r.a - o.sx - o.pex, o.sx - o.pex - r.b, 0), z = Math.max(r.c - o.sy - o.pey, o.sy - o.pey - r.d, 0); return Math.hypot(x, z) < o.px + 2; }) || puestos.some(function (q) { return r.a < q.b && q.a < r.b && r.c < q.d && q.c < r.d; });
       b.classList.toggle("mudo", no); if (!no) puestos.push(r);
     });
   }
@@ -284,7 +284,7 @@
      Decisión 246 (docs/decisiones/246-solecito.md) */
   var HORA_MS = 36e5, ESPERA_MS = 8000, FASES = { noche: "Noche", anochecer: "Anochecer", atardecer: "Atardecer", amanecer: "Amanecer", dia: "Día" };
   var laLuz = function () { var F = w.SAVidrio && w.SAVidrio.fase ? w.SAVidrio.fase() : {}; return FASES[F.fase] || "Día"; };
-  var reloj = function (ms) { var f = new Date(ms), n = f.getHours(); return (n % 12 || 12) + ":" + String(f.getMinutes()).padStart(2, "0") + (n < 12 ? " a. m." : " p. m."); };
+  var reloj = function (ms) { var f = new Date(ms), n = f.getHours(); return (n % 12 === 1 ? "la " : "las ") + (n % 12 || 12) + ":" + String(f.getMinutes()).padStart(2, "0") + (n < 12 ? " a. m." : " p. m."); };
   function luzLee() {
     try { var x = JSON.parse(w.localStorage.getItem(LUZ) || "null"), va = x ? x.hasta - Date.now() : 0; if (x && x.k >= 0 && x.k <= 1 && va > 0 && va <= 3 * HORA_MS) return { k: +x.k, hasta: +x.hasta, h: lim(1, 3, x.h | 0) }; if (x) w.localStorage.removeItem(LUZ); } catch (e) {} return null;
   }
@@ -325,7 +325,7 @@
   function pregunta(on, calla) {
     clearTimeout(Z.reloj); if (!on && !Z.abre) return; var foco = d.activeElement && d.activeElement._c && DICE[d.activeElement._c.id];
     Z.abre = on; Z.sale = true; acomoda(); if (on) { espera(); dice("¿Hasta cuándo la dejo así?"); return; }
-    if (foco) V.bots.sol.focus({ preventScroll: true }); if (calla) dice(""); else dice(Z.de ? "Luz así hasta las " + reloj(Z.de.hasta) : "Luz automática", 2600);
+    if (foco) V.bots.sol.focus({ preventScroll: true }); if (calla) dice(""); else dice(Z.de ? "Luz así hasta " + reloj(Z.de.hasta) : "Luz automática", 2600);
   }
   var LUCES = {
     sol: function () { if (Z.abre) pregunta(false); else pregunta(true); },
@@ -398,10 +398,12 @@
   }
 
   /* Al paso de Alma (Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md), ahora en el gel): lo que ella pisa se hunde justo ahí, más cuanto más encima, y
-     la sigue; al irse, tiembla y se levanta. Solo la mira: nunca la mueve. De 0 a 1. */
+     la sigue; la orilla se dobla hacia afuera alrededor de ella y, al irse, tiembla y se levanta. Solo la mira: nunca la mueve. De 0 a 1. */
   function alPaso(p) {
     var a = V.alma; if (!a || !(a.alfa > .2)) return 0; var x = a.x - lim(p.sx - p.pex, p.sx + p.pex, a.x), y = a.y - lim(p.sy - p.pey, p.sy + p.pey, a.y), mete = a.D / 2 + p.px - Math.hypot(x, y); if (mete <= 0) return 0;
-    var r = p.t[0] * .55; p.dedo = [lim(-p.ex - r, p.ex + r, (a.x - p.sx) * p.k), lim(-p.ey - r, p.ey + r, (p.sy - a.y) * p.k)]; return suave(0, p.px * 1.5, mete);
+    var r = p.t[0] * .55; p.dedo = [lim(-p.ex - r, p.ex + r, (a.x - p.sx) * p.k), lim(-p.ey - r, p.ey + r, (p.sy - a.y) * p.k)]; var f = suave(0, p.px * 1.5, mete), n = Math.hypot(x, y), W = V.cv.clientWidth, H = V.cv.clientHeight, col = p.pey > 1, ux = -x / (n || 1), uy = -y / (n || 1), c = suave(p.px * .5, 0, n);
+    if (c > 0) { if (col) ux += ((p.sx < W / 2 ? -1 : 1) - ux) * c; else uy += ((p.sy < H / 2 ? -1 : 1) - uy) * c; }   // si está justo encima, hacia la orilla de la pantalla
+    p.cede = [ux * f * p.px * (p.sola ? .4 : .32), uy * f * p.px * (p.sola ? .4 : .32)]; p.ancho = Math.max(p.alcance0, a.D * .62 * p.k); return f;
   }
   /* El gel se mueve con resortes blandos: el centro sigue un poco al dedo, el resto se estira, y todo tiembla antes de quedarse. Con «reducir
      movimiento» obedece al dedo y no tiembla. Devuelve si algo se movió. */
@@ -409,15 +411,15 @@
     var D = V.D, v = V.vista, c = D.camara(v.g, v.a), al = V.quieto ? 0 : 1, n = 4, q = dt / n, vivo = false, e = function (x) { return 1 - Math.exp(-dt * x); };
     V.P.forEach(function (p) {
       var barra = !p.sola, on = V.t * 1.5 + p.fase, sig = barra ? .22 : .62, R = p.t[0], i, des = D.enPantalla(v, p.sx + p.tira[0] * sig - v.g * 70, p.sy + p.tira[1] * sig + al * Math.sin(on) * (barra ? 1.4 : 2.6), p.l);
-      if (!p.p) p.p = des.slice(); var go = [p.tira[0] * (1 - sig) * p.k, -p.tira[1] * (1 - sig) * p.k], li = p.alcance * .62, lg = Math.hypot(go[0], go[1]); if (lg > li) { go[0] *= li / lg; go[1] *= li / lg; }
-      var w0 = p.aprieta ? 30 : 15.5, z = p.aprieta ? .75 : V.quieto ? 1 : .15, hu = p.aprieta || p.ida ? 0 : alPaso(p), ob = p.aprieta ? R * p.f * .62 : hu * R * p.f * .58, cosa = V.dedo && V.dedo.p === p && V.dedo.c || p.cosas[p.esta] || p.cosas[0], xp = (p.pey > 1 ? -cosa.y : cosa.x) * p.k;
+      if (!p.p) p.p = des.slice(); var hu = p.aprieta || p.ida ? 0 : alPaso(p), ce = hu > 0 ? p.cede : [0, 0], go = [(p.tira[0] * (1 - sig) + ce[0]) * p.k, -(p.tira[1] * (1 - sig) + ce[1]) * p.k], li = p.alcance * .62, lg = Math.hypot(go[0], go[1]); if (lg > li) { go[0] *= li / lg; go[1] *= li / lg; }
+      var w0 = p.aprieta ? 30 : 15.5, z = p.aprieta ? .75 : V.quieto ? 1 : .15, ob = p.aprieta ? R * p.f * .62 : hu * R * p.f * .58, cosa = V.dedo && V.dedo.p === p && V.dedo.c || p.cosas[p.esta] || p.cosas[0], xp = (p.pey > 1 ? -cosa.y : cosa.x) * p.k;
       for (var j = 0; j < n; j++) {
         for (i = 0; i < 3; i++) { p.v[i] += ((des[i] - p.p[i]) * 200 - (V.quieto ? 28 : 14) * p.v[i]) * q; p.p[i] += p.v[i] * q; }
         for (i = 0; i < 2; i++) { p.gv[i] += ((go[i] - p.goma[i]) * w0 * w0 - 2 * z * w0 * p.gv[i]) * q; p.goma[i] += p.gv[i] * q; }
-        p.hv += ((ob - p.hueco) * 420 - (p.aprieta ? 20 : V.quieto ? 41 : 7) * p.hv) * q; p.hueco += p.hv * q; p.sv += (((p.aprieta ? .055 : 0) - p.s) * 360 - (V.quieto ? 38 : 6) * p.sv) * q; p.s += p.sv * q;
+        p.hv += ((ob - p.hueco) * 420 - (p.aprieta ? 20 : V.quieto ? 41 : 7) * p.hv) * q; p.hueco += p.hv * q; p.sv += (((p.aprieta ? .055 : hu * .05) - p.s) * 360 - (V.quieto ? 38 : 6) * p.sv) * q; p.s += p.sv * q;
         if (p.pildora[2]) { p.pv += ((xp - p.pildora[0]) * 330 - (V.quieto ? 36 : 20) * p.pv) * q; p.pildora[0] += p.pv * q; }
       }
-      p.alcance += (p.alcance0 * (1 + .8 * hu) - p.alcance) * e(p.aprieta ? 30 : 12); if (hu > 0 !== !!p.pasa) { if (p.pasa) tiembla(p, .45); p.pasa = hu > 0; }
+      p.alcance += (p.alcance0 + ((p.ancho || 0) - p.alcance0) * Math.min(1, hu * 2) - p.alcance) * e(p.aprieta ? 30 : 12); if (hu > 0 !== !!p.pasa) { if (p.pasa) tiembla(p, .45); p.pasa = hu > 0; }
       p.pildora[1] += ((cosa.pil || 0) * p.k - p.pildora[1]) * e(12); p.onda[0] *= Math.exp(-dt * 3.4); p.onda[1] += dt * 17;
       var a = lim(-.16, .16, p.s), b = al * .010 * Math.sin(on * 1.9), u = p.pex > 1 ? .35 : 1, o = p.pey > 1 ? .35 : 1; p.S = [1 + (a + b) * u, 1 + (a - b) * o, 1 / ((1 + a) * (1 + a))];
       p.incl[0] += (lim(-.4, .4, -p.v[1] * .5) - v.a - p.incl[0]) * e(10); p.incl[1] += (lim(-.4, .4, p.v[0] * .5) * (p.pex > 1 ? .2 : 1) + v.g - p.incl[1]) * e(10);

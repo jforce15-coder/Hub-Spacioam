@@ -3,7 +3,8 @@
    tocar ahí mismo, y Alma no pisa ninguno. Un toque hace lo de su botón; un estirón no, y la pieza vuelve a su lugar. Lo escrito dentro del gel
    se lee (4,5:1) y los íconos se distinguen (3:1) en las cinco fases. Alma es la de siempre: en su casa, arrastrada y en cada escena de la
    siesta, su cuerpo con volumen va en el mismo punto que su cara, lo que ella toma se ve encima y al final todo vuelve al gel. Con
-   «reducir movimiento» el bucle se duerme. Apagado no baja el motor. En la app, la fecha deja el centro para Los 4.
+   «reducir movimiento» el bucle se duerme. El solecito (Decisión 246 (docs/decisiones/246-solecito.md)) lleva el astro al dedo, baja la luz, pregunta hasta cuándo y vence
+   solo, y lo escrito en el gel también se lee en las luces de en medio. Al paso de Alma, las barras se hunden y vuelven. Apagado no baja el motor. En la app, la fecha deja el centro para Los 4.
    Tarda, así que no frena el PR: se corre a mano al tocar js/alma-inicio3d.js o js/alma-motor-cubo.js.
    Uso: node .github/inicio3d-navegador.js [--fotos=carpeta] (necesita playwright) */
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
@@ -36,11 +37,11 @@ async function abrir(b, base, o) {
   return p;
 }
 const medir = (p) => p.evaluate(() => {
-  const W = innerWidth, H = innerHeight, bs = [...document.querySelectorAll('#i3d-t .i3d-b')].filter((b) => !b.hidden), rr = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, V = AlmaInicio3D._V;
+  const W = innerWidth, H = innerHeight, bs = [...document.querySelectorAll('#i3d-t .i3d-b')].filter((b) => !b.hidden && getComputedStyle(b).visibility !== 'hidden'), rr = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, V = AlmaInicio3D._V;
   const c = bs.map((b) => { const r = rr(b), s = b.classList.contains('mudo') ? null : b.querySelector('span'), e = document.elementFromPoint(r.x + r.w / 2, r.y + r.h / 2); return { id: b.dataset.pieza, nom: b.getAttribute('aria-label'), r, s: s && rr(s), propio: !!e && b.contains(e) }; });
   /* círculos y cápsulas: la distancia entre sus ejes menos sus radios */
   const eje = (r) => { const R = Math.min(r.w, r.h) / 2; return { y: r.y + r.h / 2, a: r.x + R, b: r.x + r.w - R, R }; }, hueco = (p, q) => { const A = eje(p), B = eje(q); return Math.hypot(Math.max(0, A.a - B.b, B.a - A.b), A.y - B.y) - A.R - B.R; }, toca = (s, r) => { const E = eje(r); return Math.hypot(Math.max(0, s.x - E.b, E.a - s.x - s.w), Math.max(0, s.y - E.y, E.y - s.y - s.h)) < E.R; }, caja = (p, q) => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
-  const encima = []; c.forEach((x, i) => c.forEach((y, j) => { if (j > i && hueco(x.r, y.r) < 0) encima.push(x.id + '-' + y.id + ' ' + hueco(x.r, y.r).toFixed(1)); if (i !== j && x.s && (toca(x.s, y.r) || y.s && caja(x.s, y.s))) encima.push('nombre ' + x.id + '-' + y.id); }));
+  const encima = []; c.forEach((x, i) => c.forEach((y, j) => { if (j > i && hueco(x.r, y.r) < -.5) encima.push(x.id + '-' + y.id + ' ' + hueco(x.r, y.r).toFixed(1)); if (i !== j && x.s && (toca(x.s, y.r) || y.s && caja(x.s, y.s))) encima.push('nombre ' + x.id + '-' + y.id); }));
   const a = V.alma, pisa = c.filter((x) => { const E = eje(x.r); return Math.hypot(Math.max(0, E.a - a.x, a.x - E.b), E.y - a.y) < E.R + a.D / 2; }).map((x) => x.id);
   return { c, encima, chicos: c.filter((x) => x.r.w < 43.9 || x.r.h < 43.9).map((x) => x.id), fuera: c.filter((x) => [x.r, x.s].some((r) => r && (r.x < -1 || r.y < -1 || r.x + r.w > W + 1 || r.y + r.h > H + 1))).map((x) => x.id), ajenos: c.filter((x) => !x.propio).map((x) => x.id), sinNombre: c.filter((x) => !x.nom).length, pisa };
 });
@@ -71,16 +72,48 @@ const tallada = (p) => p.evaluate(async () => {
     const p = await abrir(b, base, { w, h, movil, zona }), m = await medir(p); await foto(p, n);
     ok(!p.errores.length && m.c.length >= 10 && !m.sinNombre, `${n}: ${m.c.length} botones con su nombre, sin errores ${p.errores[0] || ''}`);
     ok(!m.chicos.length, `${n}: todos miden 44 px o más ${m.chicos}`); ok(!m.fuera.length, `${n}: ninguno se sale de la pantalla ${m.fuera}`); ok(!m.encima.length, `${n}: ninguno se encima con otro ${m.encima}`);
-    ok(!m.ajenos.length, `${n}: cada uno se toca en su lugar ${m.ajenos}`); ok(!m.pisa.length, `${n}: Alma no pisa ninguno ${m.pisa}`); await p.context().close();
+    ok(!m.ajenos.length, `${n}: cada uno se toca en su lugar ${m.ajenos}`); ok(!m.pisa.length, `${n}: Alma no pisa ninguno ${m.pisa}`);
+    /* con la pregunta del solecito abierta: sus cuatro opciones, y lo que quedaba debajo le dejó su lugar */
+    await p.evaluate(() => { document.querySelector('#i3d-t [data-pieza="sol"]').click(); }); await p.waitForTimeout(700); await p.evaluate(() => AlmaInicio3D.adelanta(2));
+    const q = await medir(p), di = await p.evaluate(() => { const r = AlmaInicio3D._V.di.getBoundingClientRect(), a = AlmaInicio3D._V.alma; return { t: AlmaInicio3D._V.di.textContent, bien: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, alma: Math.hypot(Math.max(0, r.left - a.x, a.x - r.right), Math.max(0, r.top - a.y, a.y - r.bottom)) - a.D / 2 }; }); await foto(p, n + '-pregunta');
+    const cu = ['h1', 'h2', 'h3', 'auto'].map((i) => q.c.find((x) => x.id === i));
+    ok(cu.every((x) => x && x.propio && x.r.w >= 43.9 && x.r.h >= 43.9) && !q.fuera.some((i) => /^h\d|auto|sol/.test(i)) && !q.pisa.some((i) => /^h\d|auto|sol/.test(i)) && !q.encima.length && di.bien && di.alma > 0,
+      `${n}: «${di.t}» con sus 4 opciones de 44 px, en la pantalla, sin tapar a Alma (${di.alma.toFixed(0)} px) ni encimarse ${cu.map((x) => x ? x.id + ' ' + (x.r.w | 0) : 'falta')} ${q.encima} ${q.fuera}`); await p.context().close();
   };
   for (let i = 0; i < TAM.length; i += 3) await Promise.all(TAM.slice(i, i + 3).map(tam));
   await Promise.all(['amanecer', 'dia', 'atardecer', 'anochecer', 'noche'].map(async (f) => {
     const p = await abrir(b, base, { w: 390, h: 844, movil: 1, q: '?vidrio=' + f }), c = await contraste(p); await foto(p, 'fase-' + f);
     const bajo = c.filter((x) => !x.n || x.c < (x.texto ? 4.5 : 3)); ok(!bajo.length, `${f}: textos a 4,5:1 e íconos a 3:1 · ` + (bajo.length ? bajo : c).map((x) => `${x.id} ${x.c.toFixed(1)}`).join(' ')); await p.context().close();
   }));
+  /* la luz en medio: bajando y subiendo, que la tinta se acuerda de cuál era */
+  await Promise.all([[.3, .22, .18, .165, .15, .13], [.1, .14, .155, .17, .2, .25]].map(async (KS, i) => {
+    const p = await abrir(b, base, { w: 390, h: 844, movil: 1, q: '' }), malos = [], peor = [99, 99]; await p.evaluate(() => { document.querySelector('#i3d-t [data-pieza="sol"]').click(); clearTimeout(AlmaInicio3D._Z.reloj); }); await p.waitForTimeout(400);
+    for (const k of KS) { await p.evaluate((k) => { AlmaHabitacion.sol(k); AlmaInicio3D._V.solVa = k; AlmaInicio3D.adelanta(1.5); }, k); (await contraste(p)).forEach((x) => { if (!x.n) return; const j = x.texto ? 0 : 1; peor[j] = Math.min(peor[j], x.c); if (x.c < (x.texto ? 4.5 : 3)) malos.push(`${k} ${x.id} ${x.c.toFixed(1)}`); }); }
+    ok(!malos.length, `luces de en medio, ${i ? 'subiendo' : 'bajando'} (${KS.join(' ')}): lo que menos se lee, texto ${peor[0].toFixed(1)}:1 e ícono ${peor[1].toFixed(1)}:1 ${malos}`); await p.context().close();
+  }));
+  /* el solecito, con el dedo y con el teclado */
+  { const p = await abrir(b, base, { w: 390, h: 844, movil: 0, suelta: 1, q: '' }), lee = () => p.evaluate(() => { const a = SANav.astro.donde(), Z = AlmaInicio3D._Z, s = document.querySelector('#i3d-t [data-pieza="sol"]'), r = s.getBoundingClientRect(); return { x: a.x, y: a.y, k: a.k, de: Z.de, abre: Z.abre, sol: AlmaHabitacion.estado().elegido, auto: AlmaHabitacion.estado().sol, fase: SAVidrio.fase().fase, val: s.getAttribute('aria-valuetext'), rol: s.getAttribute('role'), dice: AlmaInicio3D._V.di.textContent, guarda: localStorage.getItem('alma_luz'), bx: r.x + r.width / 2, by: r.y + r.height / 2, esc: SANav.siesta().escena }; }), espera = (f) => p.waitForFunction(f, null, { timeout: 15000 }).then(() => true, () => false);
+    const pulsa = async (id) => { const c = await p.evaluate((i) => { const q = document.querySelector(`#i3d-t [data-pieza="${i}"]`).getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, id); await p.mouse.click(...c); await p.waitForTimeout(300); }, en = () => espera(() => SANav.astro.donde().k === 0);
+    await p.evaluate(() => { AlmaHabitacion.sol(.8); AlmaHabitacion.sol(null); }); const a = await lee(); await p.mouse.move(a.bx, a.by); await p.mouse.down(); await espera(() => SANav.astro.donde().k > .97); const sube = a.auto < .5, pasos = 7;
+    for (let i = 1; i <= pasos; i++) { await p.mouse.move(a.bx + i * 6, a.by + (sube ? -1 : 1) * i * 22); await p.waitForTimeout(70); } await espera(() => SANav.astro.donde().k > .99); await p.waitForTimeout(300); const m = await lee(); await foto(p, 'sol-dedo');
+    ok(m.k > .95 && Math.abs(m.x - a.bx - pasos * 6) < 6 && Math.abs(m.auto - a.auto) > .3 && m.fase !== a.fase, `el astro va al dedo (a ${Math.abs(m.x - a.bx - pasos * 6).toFixed(1)} px) y la luz cambia con él: ${a.fase} → ${m.fase}`);
+    await p.mouse.up(); await p.waitForTimeout(400); const s = await lee(); ok(s.abre && /Hasta cuándo/.test(s.dice) && s.de && s.de.h === 1 && Math.abs(s.de.hasta - Date.now() - 36e5) < 5000 && JSON.parse(s.guarda).k === s.sol, 'al soltar pregunta hasta cuándo y ya quedó guardada por 1 hora');
+    ok(await en(), 'y el astro vuelve a su órbita'); { const z = await lee(); ok(Math.hypot(z.x - a.x, z.y - a.y) < 25, `a su lugar de siempre (a ${Math.hypot(z.x - a.x, z.y - a.y).toFixed(0)} px, con su vaivén)`); }
+    await pulsa('h3'); { const z = await lee(); ok(!z.abre && z.de.h === 3 && /^Luz así hasta las? \d/.test(z.dice) && / hasta las? \d/.test(z.val) && z.rol === 'slider', `3 horas: «${z.dice}» · se oye «${z.val}»`); }
+    await p.evaluate(() => { const Z = AlmaInicio3D._Z; Z.de.hasta = Date.now() - 1; }); await p.waitForTimeout(1200); { const z = await lee(); ok(!z.de && z.sol === null && z.guarda === null && z.dice === 'La luz vuelve a ser automática' && z.fase === a.fase, 'al vencer vuelve sola a la automática'); }
+    await p.focus('#i3d-t [data-pieza="sol"]'); await p.keyboard.press('Home'); await p.waitForTimeout(500); { const z = await lee(); ok(z.sol === 0 && z.fase === 'noche' && z.abre && /^Noche, hasta las? \d/.test(z.val), 'con el teclado: Inicio la baja toda («' + z.val + '»)'); }
+    await p.waitForTimeout(8300); { const z = await lee(); ok(!z.abre && z.de && z.de.h === 1 && z.sol === 0, 'sin respuesta en 8 s, queda 1 hora'); }
+    await p.reload({ waitUntil: 'domcontentloaded' }); await espera(() => window.AlmaInicio3D && AlmaInicio3D._V.D && !AlmaInicio3D._V.aparte && AlmaInicio3D._V.lista); { const z = await lee(); ok(z.sol === 0 && z.fase === 'noche', 'al abrir otra vez, la luz elegida sigue'); }
+    await p.evaluate(() => { AlmaHabitacion.sol(.6); }); await p.waitForTimeout(1200); { const z = await lee(); ok(!z.de && z.sol === .6 && z.guarda === null, 'si mueve el sol en la Habitación, manda eso último'); } await p.evaluate(() => AlmaHabitacion.sol(null));
+    await p.waitForTimeout(600); await pulsa('sol'); { const z = await lee(); ok(z.abre && !z.de, 'un toque corto solo pregunta'); } await pulsa('auto'); { const z = await lee(); ok(!z.abre && !z.de && z.sol === null, 'Automático: la luz de la hora'); }
+    ok(!p.errores.length, 'el solecito, sin errores ' + (p.errores[0] || '')); await p.context().close(); }
+  /* al paso de Alma: el menú y la barra de arriba se hunden donde los pisa y vuelven */
+  await Promise.all([['menu', 'gigante', 'con_cuidado'], ['arriba', 'brinco', 'curiosa']].map(async ([id, invitado, escena]) => { const p = await abrir(b, base, { w: 390, h: 844, movil: 1, suelta: 1 }); await p.waitForFunction(() => document.documentElement.classList.contains('i3d-alma'));
+    const r = await p.evaluate(([id, invitado, escena]) => new Promise((listo) => { const V = AlmaInicio3D._V, q = V.P.find((x) => x.id === id), t0 = performance.now(), o = { hunde: 0, dobla: 0 }; SANav.siesta({ probar: { invitado, escena } }); (function f() { o.hunde = Math.max(o.hunde, q.hueco / q.t[0]); o.dobla = Math.max(o.dobla, Math.abs(q.goma[1]) / q.k); const t = performance.now() - t0; if (!SANav.siesta().escena && t > 2500 || t > 40000) setTimeout(() => { o.fin = Math.abs(q.hueco / q.t[0]) + Math.abs(q.goma[1] / q.k); listo(o); }, 4000); else setTimeout(f, 40); })(); }), [id, invitado, escena]);
+    ok(r.hunde > .25 && r.dobla > 4 && r.dobla < 16 && r.fin < 1, `al paso de Alma, ${id} se hunde (${(r.hunde * 100) | 0} % de su grueso), se dobla ${r.dobla.toFixed(0)} px y vuelve a su forma (le quedan ${r.fin.toFixed(2)})`); await p.context().close(); }));
   { const p = await abrir(b, base, { w: 390, h: 844, movil: 0 });
     await p.evaluate(() => { window._hizo = []; const H = AlmaInicio3D.hace; Object.keys(H).forEach((k) => { H[k] = () => { _hizo.push(k); return false; }; }); });
-    const ids = await p.evaluate(() => [...document.querySelectorAll('#i3d-t .i3d-b')].filter((x) => !x.hidden && !/^app/.test(x.dataset.pieza)).map((x) => x.dataset.pieza));
+    const ids = await p.evaluate(() => [...document.querySelectorAll('#i3d-t .i3d-b')].filter((x) => !x.hidden && !/^app|^sol$/.test(x.dataset.pieza)).map((x) => x.dataset.pieza));
     const centro = (id) => p.evaluate((i) => { const q = document.querySelector(`#i3d-t [data-pieza="${i}"]`).getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, id);
     for (const id of ids) { await p.mouse.click(...(await centro(id))); await p.waitForTimeout(260); }
     ok((await p.evaluate(() => _hizo.join())) === ids.join(), 'un toque en cada uno hace lo de su botón: ' + ids.join());

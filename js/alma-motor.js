@@ -4,7 +4,7 @@
    · Cada choque se anota UNA vez en m.golpes (si la página puso m.golpes = []): { quien, con_quien, fuerza, donde }. quien y
      con_quien son piezas (con_quien es null si chocó contra el cuarto), fuerza va en m/s y donde es el punto del choque. De ese
      único evento salen la luz y el sonido (js/alma-motor-escena.js), a la vez que el rebote.
-   · Código nuestro, sin librerías ni código de otros motores. */
+   · Código propio, sin librerías; nadie trae aquí código de otro motor. */
 var AlmaMotor=(()=>{
 const PASO=1/120,LIMITE=12,RODAR=.55;
 const COLOR={rojo:[.80,.09,.07],azul:[.06,.22,.62],verde:[.07,.40,.20],amarillo:[.95,.63,.05],naranja:[.93,.33,.05],morado:[.33,.13,.52],rosa:[.90,.36,.47],blanco:[.86,.85,.82],negro:[.035,.035,.04],gris:[.38,.38,.38],dorado:[.95,.66,.26],plateado:[.86,.87,.88],cafe:[.30,.15,.07],celeste:[.30,.62,.85]};

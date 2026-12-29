@@ -73,6 +73,8 @@ vale(!s.golpes.length&&vivos<=1&&JSON.stringify(m.piezas.map(e=>e.p))===antes,'e
 vale(m.piezas.every(e=>Math.abs(e.luz-(e.flota?.62:.42))<1e-9),'en calma la luz de noche queda fija');const e=m.piezas[3];e.p=[0,2.4,.1];N.despierta(e);es.cuadro(1/60,1);vale(e.dormida&&e.v.every(x=>x===0)&&e.p[1]<2.3,'en calma, lo que sueltas queda en su lugar de una vez')}
 {const cae=k=>{const m=N.mundo(),p=N.crear(m,'pelota',{p:[0,3,0]}),es=Escena({m,ritmo:()=>k});for(let i=0;i<30;i++)es.cuadro(1/60,0);return 3-p.p[1]};const r=cae(.5)/cae(1);vale(r>.2&&r<.3,'va con el ritmo de Alma: a la mitad de velocidad cae un cuarto: '+r)}
 
+{const c=JSON.parse(fs.readFileSync(path.join(R,'ds/tokens/roca.json'),'utf8')).pulso.ciclo_s,mide=o=>{const m=N.mundo();N.crear(m,'pelota');const es=Escena({m,...o});return Array.from({length:300},()=>(es.cuadro(1/60,1),m.piezas[0].luz)).join()};vale(mide({})===mide({ciclo_s:c}),'la respiración de fábrica dura lo del token pulso.ciclo_s de roca.json')}
+
 // 4 · el sonido
 const audio=()=>{const T={arranca:0,rampas:[],c:null};const par=()=>({value:0,setValueAtTime(){},cancelScheduledValues(){},linearRampToValueAtTime(v,t){this.value=v;T.rampas.push(v)},exponentialRampToValueAtTime(){}});
 const nodo=()=>({connect(x){return x},disconnect(){},gain:par(),frequency:par(),threshold:par(),pan:par(),start(){T.arranca++},stop(){}});

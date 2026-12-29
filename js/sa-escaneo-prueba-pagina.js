@@ -125,6 +125,8 @@
     aviso('');
     audioListo();
     decir('Vamos.');   /* dentro del toque: así iOS deja hablar después */
+    /* Dentro de otra página (un marco) no se abre la cámara: quien la envuelve podría taparla o hacerse pasar por ella. */
+    if (window.top !== window.self) { aviso('Abre esta página directo, no dentro de otra página: así nadie más ve tu cámara.'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { aviso('Aquí no se puede usar la cámara. Abre esta página en Safari.'); return; }
     soltar(); encima(''); botones([]); pintaOjo(null);
     paso('camara'); guia('Abriendo la cámara', '');
@@ -135,6 +137,10 @@
       return;
     }
     if (t !== S.turno) { apagar(); return; }
+    /* Si algo falla de aquí en adelante, la cámara no se queda prendida: cancelar la apaga y descarta lo no guardado. */
+    try { await escanear(t, parte); } catch (e) { if (t === S.turno) cancelar('Algo falló. Prueba otra vez.'); }
+  }
+  async function escanear(t, parte) {
     video.srcObject = S.flujo;
     try { await video.play(); } catch (e) {}
     for (var i = 0; i < 60 && !video.videoWidth; i++) if (!(await pausa(100, t))) return;
@@ -274,12 +280,15 @@
       var datos = await Promise.all(fotos.map(function (f) { return aBytes(f); }));
       if (t !== S.turno) return;
       await guardar(meta, datos);
+      /* Si canceló o salió de la pantalla mientras se guardaba, se borra: «no quedó nada guardado» tiene que ser cierto. */
+      if (t !== S.turno) { await borrar(meta.id).catch(function () {}); return; }
       guardado = true;
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
     } catch (e) {}
     if (t !== S.turno) return;
-    S.turno++; soltar();
+    soltar();
     abrirVisor(meta, fotos, siluetas, chicos, guardado ? 'Guardado en este teléfono. Para no perderlo, guárdalo también en Archivos.' : 'No se pudo guardar en este teléfono (¿navegación privada?). Guárdalo en Archivos antes de salir.', !guardado);
+    S.turno++;   /* el escaneo terminó: lo que quede esperando de este turno se suelta */
   }
 
   /* ───── Lo guardado: solo en este teléfono (IndexedDB «sa_escaneo_prueba») ───── */
@@ -342,7 +351,11 @@
         /* Borrar pregunta antes */
         f.textContent = '';
         txt.lastChild.textContent = '¿Borrar este escaneo? No se puede deshacer.';
-        f.append(boton('Sí, borrar', 'peligro', function () { borrar(m.id).then(function () { if (V && V.meta.id === m.id) cerrarVisor(); art.remove(); if (!$('lista').children.length) abrirLista(); }); }),
+        f.append(boton('Sí, borrar', 'peligro', function () {
+          if (V && V.meta.id === m.id) cerrarVisor();   /* primero se cierra su giro: un Recorte en curso ya no puede reescribir lo borrado */
+          borrar(m.id).then(function () { art.remove(); if (!$('lista').children.length) abrirLista(); })
+            .catch(function () { txt.lastChild.textContent = 'No se pudo borrar. Prueba otra vez.'; normal(); });
+        }),
           boton('No', 'claro', function () { txt.lastChild.textContent = m.total + ' fotos'; normal(); }));
       }));
     }
@@ -542,7 +555,7 @@
     yo.siluetas = siluetas; yo.caja = E.cajaDeTodas(siluetas, m.mw, m.mh); yo.clave = ''; yo.casco = null; yo.zip = null;
     if (yo.modo === 'volumen') yo.casco = E.tallar(siluetas, m.mw, m.mh, { lado: 56 });
     m.umbral = umbral; m.siluetas = E.apretar(siluetas, m.mw, m.mh);
-    guardarMeta(m).catch(function () {});
+    if (V === yo) guardarMeta(m).catch(function () {});   /* solo si su giro sigue abierto (borrarlo lo cierra antes) */
     nota('Recorte ajustado.'); pide(); zipAntes();
   }
 
@@ -574,7 +587,7 @@
       zip = await armarZip(yo);
       if (V !== yo) return;
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [zip] })) {
-        try { await navigator.share({ files: [zip] }); nota('Listo. Quedó donde lo guardaste.'); return; }
+        try { await navigator.share({ files: [zip] }); nota('Listo. Si lo guardaste en iCloud Drive, esa copia sí sube a tu iCloud.'); return; }
         catch (e) {
           if (e && e.name === 'AbortError') { nota(''); return; }
           if (e && e.name === 'NotAllowedError') { nota('Ya está listo. Toca otra vez «Guardar en Archivos».'); return; }

@@ -103,6 +103,7 @@
   #p-lista { position: absolute; inset: 0; z-index: 25; background: var(--crema); padding-top: env(safe-area-inset-top, 0px); }
   #p-lista .centro { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   #p-lista h2 { margin: 6px 0 10px; font: 400 30px/1.1 Georgia, "Times New Roman", serif; }
+  .ojo-lista { margin: 0 0 12px; font-size: 13.5px; line-height: 1.45; color: var(--suave); }
   #lista { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; gap: 10px; align-content: start; padding-bottom: 10px; }
   .esc { background: var(--papel); border-radius: 20px; padding: 14px; display: grid; gap: 10px; }
   .esc b { display: block; font-size: 16px; }
@@ -210,11 +211,12 @@
     <header class="cab"><button type="button" id="b-cerrar-lista" class="redondo" aria-label="Volver"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="t">En este teléfono</div></header>
     <div class="centro">
       <h2 id="tit-lista">Mis escaneos</h2>
+      <p class="ojo-lista">Quien use este teléfono desbloqueado puede abrir esta lista. Si guardas un escaneo en iCloud Drive, esa copia sí sube a tu iCloud.</p>
       <div id="lista"></div>
     </div>
   </section>
 </main>
-<script src="../js/sa-escaneo-prueba.js?v=2026-12-29a"></script>
-<script src="../js/sa-escaneo-prueba-pagina.js?v=2026-12-29a"></script>
+<script src="../js/sa-escaneo-prueba.js?v=2026-12-29b"></script>
+<script src="../js/sa-escaneo-prueba-pagina.js?v=2026-12-29b"></script>
 </body>
 </html>

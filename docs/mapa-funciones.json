@@ -141,6 +141,7 @@
       "Abre alma/inicio.html › Ajustes › Tú y prende «Inicio en 3D»: aparece el cuarto con una sola Alma en su lugar de siempre, la barra de arriba y el menú de gel, y el abanico abajo a la derecha.",
       "Estira una pieza de gel y suéltala: se deforma, no abre nada y vuelve a su lugar. Un toque corto sí abre.",
       "Toca Ajustes en el cuarto: se abre Ajustes y, al cerrarlo, vuelve el cuarto.",
+      "Mira de noche y de día, en iPhone y en iPad: el cuarto, el gel y Alma se ven con luz y volumen, y las letras y los íconos, nítidos. Gira el aparato: cada cosa sale en su lugar nuevo y ninguna cruza la pantalla.",
       "Apaga «Inicio en 3D»: vuelve el inicio de siempre."
      ],
      "sin_bot": "El bot genérico no tiene WebGL 2 de verdad y el cuarto se juzga mirando; .github/inicio3d.js corre el archivo y comprueba que apagado no baja el motor, que cada pieza toca su botón y que se aparta con algo encima.",

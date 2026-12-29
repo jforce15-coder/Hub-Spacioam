@@ -364,6 +364,7 @@ const LLAMADA = [
 
 /* Notas de una reunión (specs/2026-12-27-notas-de-reunion): sus revisiones completas viven aparte y corren con esta. */
 if (require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'notas-reunion.js'), DIR], { stdio: 'inherit' }).status) fallo = 1;
+if (require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'conf-audio-liviano.js'), DIR], { stdio: 'inherit' }).status) fallo = 1;   // la cola del audio de reuniones lee liviano
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }
 console.log('OK guardia del «me encargo»');

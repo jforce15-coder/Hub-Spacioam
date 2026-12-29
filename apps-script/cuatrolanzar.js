@@ -840,7 +840,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
     if (nombre === 'pestana' || nombre === 'pedir_permiso') {
       if (typeof sesValidarPaso_ !== 'function') return { ok: false, seguir: true, error: 'Las pestañas de agente no están en este Hub.' };
       if (String(inp.nota || '').trim().length < 10) return { ok: false, seguir: true, error: 'Falta la nota de descanso: qué harás con el resultado.' };
-      if (nombre === 'pestana') { var vp = sesValidarPaso_(rol, inp.accion, inp); if (!vp.ok) return { ok: false, seguir: true, error: vp.error }; }
+      if (nombre === 'pestana') { var vp = sesValidarPaso_(rol, inp.accion, inp, pedidoId); if (!vp.ok) return { ok: false, seguir: true, error: vp.error }; }
       else if ((SES_ROL_PASOS_[rol] || []).indexOf('tocar') < 0) return { ok: false, seguir: true, error: 'Tu pestaña solo mira: no pides permisos.' };
       if (nombre === 'pestana' && como === 'navegador') cuatroTramitePagina_(ped, ahora, inp.accion === 'abrir' ? inp.url : '');
       return { r: { ok: true }, afuera: { tipo: nombre, pedido: pedidoId, parte: pt ? pt.id : '', aparato: pt ? pt.aparato : '' } };

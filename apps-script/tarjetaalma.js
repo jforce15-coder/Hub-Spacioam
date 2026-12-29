@@ -11,7 +11,7 @@
    · Una autorización = una compra (un sitio, un monto en dólares, 15 min). Se gasta y se cuenta AL ENTREGARLA a la app, con
      su id, dentro del candado; vuelve solo si la app contesta que no escribió nada (no_escrito). Un resultado perdido no la devuelve.
    · La tarjeta del dueño en su iPhone (Juan, 22-dic-2026): si el aparato dice en su latido que tiene una, la entrega lleva
-     solo { local: true } y la compra autorizada (id, sitio, monto, segundos); la app usa la suya después de Face ID. El Hub
+     solo { local: true } y la compra autorizada (id, sitio, monto, segundos); la app usa la suya después del toque en «Llenar» y de Face ID. El Hub
      nunca la recibe ni la guarda, y no le pide nada a Mercury. Con ella Alma SOLO LLENA: nunca toca Pagar (Juan ve el total
      y lo toca él), así que esa compra no se anota en el Libro ni se dice «pagada».
    · Sin tarjeta en el aparato y sin MERCURY_TOKEN o sin el id de la tarjeta: modo seco (decide, autoriza y cuenta; no pide la tarjeta ni llena). ═══ */
@@ -63,6 +63,18 @@ function tjaAutPoner_(g, ahora, rol, pago, usd, pedido) {
   g.aut[rol] = { id: 'tja' + ahora.toString(36), sitio: tjaSitio_(pago.sitio), usd: usd, hasta: ahora + TJA_AUT_MS_, pedido: String(pedido || ''), que: cuatroCorta_(pago.que, 80) };
   tjaGuardaGasto_(g);
 }
+/* La compra autorizada de ese rol, solo para un paso del mismo pedido (el pedido del paso lo pone el Hub). La única puerta: la
+   miran quien acepta el paso (sesValidarPaso_) y quien lo entrega (tjaEntrega_). */
+function tjaAutDe_(g, rol, pedido) { var au = g.aut[rol], p = String(pedido || ''); return au && p && String(au.pedido || '') === p ? au : null; }
+/* Un pedido cerró (cuatroCon_, con el candado de Los 4; antes: los que vivían al empezar): su autorización se borra y lo que ya
+   se entregó de él no la trae de vuelta. */
+function tjaCierra_(e, antes) {
+  var ya = antes.filter(function (id) { return !cuatroVivo_(cuatroPedido_(e, id)); }); if (!ya.length) return;
+  var g = tjaGasto_(Date.now()), n = 0, suyo = function (au) { return ya.indexOf(String((au || {}).pedido || '')) >= 0; };
+  Object.keys(g.aut).forEach(function (k) { if (suyo(g.aut[k])) { delete g.aut[k]; n++; } });
+  Object.keys(g.ent).forEach(function (k) { if (!g.ent[k].cerrado && suyo(g.ent[k].au)) { g.ent[k].cerrado = 1; n++; } });
+  if (n) tjaGuardaGasto_(g);
+}
 /* El Navegador llegó al pago (cuatrolanzar llegue_al_pago, con el candado de Los 4). Con 'sola' deja la autorización. */
 function tjaAlPago_(e, ahora, rol, pago) {
   if (String(pago.que || '').trim().length < 3 || !tjaSitioVale_(tjaSitio_(pago.sitio))) return { error: 'Falta qué se paga y el sitio completo (ej. ubereats.com; en un alojamiento compartido, la tienda: mitienda.myshopify.com).' };
@@ -90,7 +102,7 @@ function tjaCompra_(rol, si) {
   var w = sesDespertar_('pago', esp.ref, { pagado: false, tarjeta: !!si, nota: si ? 'Juan dijo sí: usa la Tarjeta de Alma (pestana accion tarjeta; pagar true si el botón de pago es claro; con la tarjeta de su teléfono solo se llena y Juan toca Pagar). Vale una vez, ' + TJA_AUT_MS_ / 60000 + ' min, solo en ' + tjaSitio_(esp.pago.sitio) + '.' : 'Juan dijo que no a la compra: no compres y entrega lo que tienes.' });
   return { ok: true, si: !!si, despierto: !!(w && w.ok) };
 }
-/* Al entregar un paso «tarjeta» (sesOp_ latido, fuera del candado de sesiones): con la autorización vigente de ese rol, 60 s
+/* Al entregar un paso «tarjeta» (sesOp_ latido, fuera del candado de sesiones): con la autorización vigente de ese rol y de ese pedido, 60 s
    o más por delante y su pestaña en el sitio autorizado, la autorización se gasta y se cuenta AQUÍ, dentro del candado, y esta
    copia del paso lleva su id, la compra (sitio, monto y los segundos que le quedan) y { local: true } si el aparato tiene su
    tarjeta (local); si no, la de Mercury, SOLO aquí. Con local nunca lleva pagar: Juan toca el botón. Un paso ya entregado no
@@ -100,7 +112,7 @@ function tjaEntrega_(o, url, safari, local) {
   var c = JSON.parse(JSON.stringify(o)), cfg = tjaCfg_();
   c.datos = {};
   var r = conCandado_(function () {
-    var ahora = Date.now(), g = tjaGasto_(ahora), au = g.aut[o.rol], no = safari ? 'El Safari no llena tarjetas: solo la pestaña de la app.'
+    var ahora = Date.now(), g = tjaGasto_(ahora), au = tjaAutDe_(g, o.rol, o.pedido), no = safari ? 'El Safari no llena tarjetas: solo la pestaña de la app.'
       : g.ent[o.id] ? 'Esa compra ya se entregó a la pestaña y no se repite: puede que la tarjeta ya esté puesta. Que Juan mire la pestaña.' : !au ? 'No hay una compra autorizada vigente: vuelve a llegue_al_pago.'
       : !tjaEnSitio_(url, au.sitio) ? 'La pestaña no está en ' + au.sitio + ': la tarjeta solo se llena ahí.' : Number(au.hasta) - ahora < TJA_MIN_MS_ ? 'A la compra autorizada le queda menos de un minuto: vuelve a llegue_al_pago.'
       : !local && tjaSeco_(cfg) ? 'Modo seco: en este aparato la tarjeta falta o venció (Ajustes › Tú › Tarjeta). Esta vez paga Juan.' : '';
@@ -117,7 +129,7 @@ function tjaEntrega_(o, url, safari, local) {
   return c;
 }
 /* Nada se escribió (Mercury no dio la tarjeta o la app lo dijo con no_escrito): la compra se descuenta y la autorización
-   vuelve con su mismo id, por el tiempo que le quede. Única puerta de vuelta. Con el candado ocupado se queda contada y sigue:
+   vuelve con su mismo id, por el tiempo que le quede (si su pedido ya cerró, no vuelve). Única puerta de vuelta. Con el candado ocupado se queda contada y sigue:
    nunca corta el resultado del paso, que es lo que despierta al agente. */
 function tjaDevolver_(paso) {
   try { conCandado_(function () {
@@ -125,7 +137,7 @@ function tjaDevolver_(paso) {
     delete g.ent[paso];
     if (x.d === g.d) g.dia = Math.max(0, tjaR2_(g.dia - x.au.usd));
     if (x.m === g.m) g.mes = Math.max(0, tjaR2_(g.mes - x.au.usd));
-    if (!g.aut[x.rol]) g.aut[x.rol] = x.au;
+    if (!x.cerrado && !g.aut[x.rol]) g.aut[x.rol] = x.au;
     tjaGuardaGasto_(g);
   }); } catch (e) { console.error('tjaDevolver_: no se devolvió una compra y queda contada: ' + e); }
 }

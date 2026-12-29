@@ -27,7 +27,7 @@ agente. Hasta hoy los agentes se detenían en «Aprobar pago» y Juan pagaba en 
   · Y dentro del **monto sin preguntar** del día (lo gastado + lo autorizado + esta compra).
 - Los montos y el id de la tarjeta los pone el dueño en Ajustes › Tú › Tarjeta (el id de Mercury, en Ajustes › Los 4 Fantásticos) y viven en la propiedad
   `TARJETA_ALMA`; el contador, en `TARJETA_ALMA_GASTO`. Nunca en el repo. La llave `MERCURY_TOKEN`, en Ajustes › Llaves.
-- **Una autorización = una compra**: un rol, un sitio, un monto, 15 min. Se gasta y se cuenta (día y mes) **al
+- **Una autorización = una compra**: un pedido, un rol, un sitio, un monto, 15 min (`tjaAutDe_`; al cerrar el pedido se borra, `tjaCierra_`). Se gasta y se cuenta (día y mes) **al
   entregarla** a la app, con su id y dentro del candado (`tjaEntrega_`), nunca con menos de 60 s por delante. Vuelve solo si la app
   contesta `no_escrito: true` (`tjaDevolver_`): un resultado perdido, tardío o a medias la deja gastada, así que el contador puede
   quedar alto (seguro), nunca bajo, y la tarjeta no se escribe dos veces. Lo que llenó Mercury se anota en el Libro de transacciones.
@@ -38,7 +38,7 @@ agente. Hasta hoy los agentes se detenían en «Aprobar pago» y Juan pagaba en 
 - **Dónde se llena**: en la pestaña de agente de la app (paso `tarjeta`, solo el Navegador). El Hub pide la tarjeta a Mercury
   **al entregar** ese paso y la pone solo en esa entrega (`tjaEntrega_`): nunca en `SESIONES_ESTADO`, la bitácora, `ALMA_LOG`,
   el registro, las capturas ni lo que ve el modelo. La app la escribe en los campos de tarjeta que ella misma encuentra y
-  devuelve solo sí o no, nunca texto de la página. El Safari de respaldo no llena tarjetas. Lo que el modelo ve es solo
+  devuelve solo sí o no, nunca texto de la página (el Hub tampoco lo deja pasar, `sesSoloTarjeta_`). El Safari de respaldo no llena tarjetas. Lo que el modelo ve es solo
   «pestana accion tarjeta».
 - **Aprobar compra**: el aviso «Aprobar pago» con `tarjeta: true`; el dueño toca «Sí, con la Tarjeta de Alma» (sesiones op
   `compra`, solo su sesión) y el agente despierta autorizado; con «No», no compra.
@@ -68,11 +68,14 @@ frenos de abajo, Claude (técnica).
   autorizada: su id, sitio, monto con su moneda y segundos que le quedan. Con tarjeta en el aparato no se llama a Mercury; sin ella, sigue Mercury, y
   sin ninguna, el modo seco.
 - **El Hub sigue decidiendo**: `tjaDecidir_`, los montos, la tarea del dueño, el máximo mensual y el contador no cambian.
-- **La app vuelve a mirar** antes de empezar y justo antes de escribir (también después de Face ID): https, el sitio autorizado y el
-  tiempo. Un «no» del Hub manda aunque haya tarjeta. Face ID dice cuánto y en qué dirección real está la pestaña, y solo se escribe
-  en esa misma. La app recuerda los id que ya usó, también después de cerrarse, y no repite ninguno.
-- **«Sin preguntar» también pide Face ID** con esta tarjeta: no hay «Aprobar compra», pero la cara sí. Una tarjeta personal no
-  tiene detrás el tope de la tarjeta de agente de Mercury, y el monto lo dice el agente: la cara de Juan es ese freno.
+- **«Llenar» antes de Face ID** (29-dic-2026): Face ID se cumple con solo mirar el teléfono, así que el sí es un toque. Una hoja de la
+  app («Llenar tu tarjeta») enseña la dirección real de la pestaña y el monto, con «Llenar» y «No»; sin ese toque no se lee la tarjeta.
+- **La app vuelve a mirar** antes de empezar, después del toque y justo antes de escribir: https, el sitio autorizado y el
+  tiempo. Un «no» del Hub manda aunque haya tarjeta, y solo se escribe en la dirección que enseñó la hoja.
+- **Solo en campos claros**: número, vencimiento y código en el mismo formulario y a la vista; con dos candidatos no adivina, y nunca en
+  uno de regalo, de socio, de identidad o un cupón: ahí la escribe Juan. La app recuerda los id que ya usó, también después de cerrarse, y no repite ninguno.
+- **«Sin preguntar» también pide «Llenar» y Face ID** con esta tarjeta: no hay «Aprobar compra», pero el toque y la cara sí. Una tarjeta personal no
+  tiene detrás el tope de la tarjeta de agente de Mercury, y el monto lo dice el agente: el toque y la cara de Juan son ese freno.
 
 ## Por qué
 La regla en una sola función, la tarjeta solo en la entrega y la autorización de una sola compra hacen imposible que el
@@ -83,14 +86,14 @@ garantía de fondo: aunque una página engañara al agente sobre el monto, el ba
 - No le des al agente una herramienta que devuelva datos de la tarjeta, ni la guardes en una propiedad, la caché o una hoja.
 - No cuentes la tarea con las palabras del Coordinador ni de la página: solo con las del pedido del dueño.
 - No dejes que el sí del dueño pase el máximo mensual.
-- No mandes al Hub la tarjeta del aparato ni sus últimos 4, no la guardes fuera del llavero y no quites Face ID de cada compra.
+- No mandes al Hub la tarjeta del aparato ni sus últimos 4, no la guardes fuera del llavero y no quites «Llenar» ni Face ID de cada compra.
 - No hagas que Alma toque Pagar con la tarjeta del teléfono, ni devuelvas una autorización por tiempo agotado o sin respuesta.
 - No dejes llenar desde el Safari de respaldo ni desde sesiones_probar.
 - Lo revisan `.github/tarjeta-alma.js` y, en alma-app, `Pruebas/Tarjeta` y el paso «Probar la Tarjeta de Alma».
 
 ## Dónde vive
-- `apps-script/tarjetaalma.js` (tjaDecidir_, tjaTarea_, tjaAlPago_, tjaCompra_, tjaEntrega_, tjaDevolver_, tjaMercury_, tjaResultado_, tjaAjustes_)
+- `apps-script/tarjetaalma.js` (tjaDecidir_, tjaTarea_, tjaAutDe_, tjaCierra_, tjaAlPago_, tjaCompra_, tjaEntrega_, tjaDevolver_, tjaMercury_, tjaResultado_, tjaAjustes_)
 - `apps-script/cuatrolanzar.js` (llegue_al_pago), `apps-script/cuatro.js` (cuatroEsperar_, cuatroApi_), `apps-script/sesiones.js`
   (paso tarjeta, op compra, entrega y resultado), `apps-script/llaves.js` (MERCURY_TOKEN), `alma/inicio.html` (Ajustes)
-- En alma-app (otro repo): Alma/TarjetaTelefono.swift, TarjetaTelefonoReglas.swift y TarjetaTelefonoVista.swift, TarjetaMontos.swift (con
+- En alma-app (otro repo): Alma/TarjetaTelefono.swift, TarjetaTelefonoReglas.swift, TarjetaTelefonoVista.swift y TarjetaLlenarVista.swift, TarjetaMontos.swift (con
   Pruebas/TarjetaTelefono), Alma/TarjetaReglas.swift, Alma/SesionAgente.swift, Alma/TeToca.swift y Pruebas/Tarjeta/main.swift

@@ -123,11 +123,11 @@ var SES_TOLERA_ = 2.5, SES_CALIENTE_S_ = 120, SES_FIJO_MIN_ = 10, SES_PRUEBA_CAC
 var SES_SAFARI_AVISO_MS_ = 90000;
 var SES_MOTIVOS_ = { clave: 'Inicia sesión en', codigo: 'Escribe el código de', tarjeta: 'Escribe la tarjeta en', captcha: 'Demuestra que eres humano en', pago: 'Aprueba el pago en', acceso: 'Da el permiso en', llave: 'Guarda tu llave nueva de', boton: 'Toca tú el botón en' };   // las frases del modo enfoque (alma-app EnfoqueReglas)
 /* Lo que le toca a Juan. En «boton» (lo delicado de su pestaña, Decisión 189), cuál es: «Eliminar · Ana».
-   «pago» solo llega del paso tarjeta (Decisión 071): la tarjeta del teléfono quedó puesta y falta su toque; con medias, la
-   página no tomó todo o no contestó. */
+   «pago» con puesta (solo la pone sesResultado_ con el paso tarjeta, Decisión 071): la tarjeta del teléfono quedó puesta y falta
+   su toque; con medias, la página no tomó todo o no contestó. Un «pago» de cualquier otro paso no habla de la tarjeta. */
 function sesPausaDice_(z) {
   var donde = z.sitio || 'la página';
-  return z.que || (z.motivo !== 'pago' ? SES_MOTIVOS_[z.motivo] + ' ' + donde : z.medias ? 'Revisa tu tarjeta en ' + donde + ': faltó algún dato' : 'Tu tarjeta ya está puesta: mira el total y toca Pagar en ' + donde);
+  return z.que || (!z.puesta ? SES_MOTIVOS_[z.motivo] + ' ' + donde : z.medias ? 'Revisa tu tarjeta en ' + donde + ': faltó algún dato' : 'Tu tarjeta ya está puesta: mira el total y toca Pagar en ' + donde);
 }
 var SES_ROLES_ = ['coordinador', 'buscador', 'navegador', 'revisor'];
 /* La cola del carril para las sesiones de Claude Code (sesiones_probar con tarea): cuántas tareas caben y cuánto se
@@ -160,8 +160,8 @@ function sesAlcance_(url) {
 }
 
 /* Un paso que el agente quiere dar. rol: quién; accion: el paso; d: sus datos. → { ok, paso: { accion, datos } } o
-   { ok: false, error } en simple (la herramienta se niega a lo demás). */
-function sesValidarPaso_(rol, accion, d) {
+   { ok: false, error } en simple (la herramienta se niega a lo demás). pedido: el de Los 4 que lo pide (lo pone el Hub, nunca d). */
+function sesValidarPaso_(rol, accion, d, pedido) {
   d = d || {}; accion = String(accion || '').trim().toLowerCase();
   if (SES_PASOS_.indexOf(accion) < 0) return { ok: false, error: 'accion: ' + SES_PASOS_.join(', ') + '. La pestaña no conoce otra cosa.' };
   var permitidos = SES_ROL_PASOS_[rol] || [];
@@ -179,7 +179,7 @@ function sesValidarPaso_(rol, accion, d) {
     datos.texto = t; if (d.enter === true) datos.enter = true;
   }
   if (accion === 'tarjeta') {
-    if (typeof tjaGasto_ !== 'function' || !tjaGasto_(Date.now()).aut[rol]) return { ok: false, error: 'No hay una compra autorizada: primero llegue_al_pago (o el sí de Juan a «Aprobar compra»).' };
+    if (typeof tjaGasto_ !== 'function' || !tjaAutDe_(tjaGasto_(Date.now()), rol, pedido)) return { ok: false, error: 'No hay una compra autorizada: primero llegue_al_pago (o el sí de Juan a «Aprobar compra»).' };
     if (d.pagar === true) datos.pagar = true;
   }
   if (accion === 'leer' && d.para) datos.para = sesCorta_(d.para, 120);
@@ -508,6 +508,11 @@ function sesTapar_(v) {
     return secretosDatos_(x);
   })(v);
 }
+/* De un paso «tarjeta» no entra nada de la página: solo si salió, el motivo de la app y a quién le toca (Decisión 071). */
+function sesSoloTarjeta_(r) {
+  var o = {}; ['id', 'ok', 'error', 'te_toca', 'no_disponible', 'juan', 'url'].forEach(function (k) { if (r[k] !== undefined) o[k] = r[k]; });
+  return o;
+}
 function sesResultado_(s, ap, r, ahora, vivos) {
   r = sesTapar_(r);   // una llave a la vista nunca se guarda ni llega al modelo (Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md))
   var rol = null, p = null;
@@ -515,6 +520,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   if (!rol) return { ok: false, error: 'Ese paso ya no está (se canceló o venció).' };
   var R = s.roles[rol];
   if (p.a !== ap) return { ok: false, error: 'Ese paso es de otro aparato.' };
+  if (p.accion === 'tarjeta') r = sesSoloTarjeta_(r);
   /* La app estaba al fondo y no lo intentó (no_disponible): el paso sigue en la cola, sin error y sin despertar al agente.
      Un «abrir» pasa al otro aparato vivo; lo demás espera a que esta app vuelva a la pantalla. La app contesta lo mismo si
      Juan acaba de tocar esa pestaña (la app nueva lo dice con juan: true): entonces no pasa a ninguno, espera a que la suelte.
@@ -532,7 +538,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   var pasoC = sesPasoCorto_(p), out = { ok: true, rol: rol, ref: p.ref, accion: p.accion };
   if (r.te_toca && typeof r.te_toca === 'object') {
     var motivo = SES_MOTIVOS_[r.te_toca.motivo] ? r.te_toca.motivo : 'clave', sitio = sesSitio_('https://' + String(r.te_toca.sitio || '').replace(/^https?:\/\//, '')) || sesSitio_(sesUrlDe_(R, ap));
-    R.pausa = { motivo: motivo, sitio: sitio, desde: ahora, ap: ap, pag: sesPagina_(sesUrlOk_(r.url) ? r.url : '') }; if (r.te_toca.medias === true) R.pausa.medias = true;   // nada de la página: solo qué y dónde
+    R.pausa = { motivo: motivo, sitio: sitio, desde: ahora, ap: ap, pag: sesPagina_(sesUrlOk_(r.url) ? r.url : '') }; if (motivo === 'pago' && p.accion === 'tarjeta' && ap !== 'safari') { R.pausa.puesta = true; if (r.te_toca.medias === true) R.pausa.medias = true; }   // nada de la página: solo qué y dónde
     if (/^(clave|codigo|captcha)$/.test(motivo)) sesCuenta_(R, ap, p.pedido);
     if (motivo === 'boton') { R.visto = null; if (r.te_toca.que) R.pausa.que = sesCorta_(r.te_toca.que, 120); }   // y cuál botón: lo toca Juan, no hay sí que pedir
     sesHist_(s, rol, 'Te toca a ti: ' + (R.pausa.que || sesPausaDice_(R.pausa).toLowerCase()), ahora, 'te_toca');
@@ -564,7 +570,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   R.ultimo = { paso: pasoC, ts: ahora, ok: bien };
   if (!bien && p.accion === 'abrir') R.abrio = null;   // no cargó: el agente sí puede abrirla otra vez
   R.fallos = bien ? 0 : (Number(R.fallos) || 0) + 1; R.tapado = !bien && !!r.tapado;   // REGLA_TRABADO (cuatrobase.js): errores y lo que tapa la página
-  var dato = { ok: bien, url: sesUrlDe_(R, ap), titulo: R.titulo };
+  var dato = p.accion === 'tarjeta' ? { ok: bien } : { ok: bien, url: sesUrlDe_(R, ap), titulo: R.titulo };   // con «tarjeta», solo ok, error y el cambio de tjaResultado_
   /* Un error siempre se puede leer (Juan, 13-dic-2026: «tocar» tapado por un aviso llegaba como ok:false sin motivo). */
   var err = errTxt || (!bien ? sesErrorLegible_(p, r) : '');
   if (err) dato.error = err;
@@ -834,7 +840,7 @@ function sesVista_(s, ce, lat, ahora) {
   var ag = SES_ROLES_.map(function (k) {
     var R = s.roles[k], a = ce && ce.agentes ? ce.agentes[k] || {} : {}, rr = typeof cuatroRol_ === 'function' ? cuatroRol_(k) || {} : {};
     return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: typeof cuatroPasoDe_ === 'function' ? cuatroPasoDe_(ce, a) : a.paso || '', faltan: typeof cuatroActivo_ === 'function' && cuatroActivo_(a) ? a.faltan || [] : [], espera: a.espera ? a.espera.que : '', sombrero: a.estado && a.estado !== 'libre' && a.espn ? a.espn : '',
-      url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, que: R.pausa.que, aviso: sesPausaDice_(R.pausa), medias: R.pausa.medias === true } : null,
+      url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, que: R.pausa.que, aviso: sesPausaDice_(R.pausa), puesta: R.pausa.puesta === true, medias: R.pausa.medias === true } : null,
       pide: R.pide ? { id: R.pide.de || '', que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, compra: a.espera && a.espera.pago || null, corriendo: R.pasos.length > 0, carriles: R.pasos.map(function (p) { return p.ap; }), pestana: (SES_ROL_PASOS_[k] || []).length > 0,
       ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0, mano: sesManoViva_(R, ahora),
       espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_), sigue: sesSigueEn_(s, ce, k, viva) };
@@ -963,7 +969,7 @@ function sesAvisar_(adm, rol, titulo, aviso) {
    Sin ningún aparato con la app abierta, se niega y dice el respaldo. */
 function sesHerramienta_(rol, inp, ctx) {
   inp = inp || {}; ctx = ctx || {};
-  var v = sesValidarPaso_(rol, inp.accion, inp); if (!v.ok) return v;
+  var v = sesValidarPaso_(rol, inp.accion, inp, (ctx || {}).pedido); if (!v.ok) return v;
   var lat = sesLatidos_(), ahora = Date.now();
   /* ctx.ya: el «abrir» que sale al recibir el pedido espera en la cola aunque ningún aparato lata: el primero lo toma. */
   if (!ctx.ya && !SES_APARATOS_.some(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_); }))
@@ -1226,7 +1232,7 @@ function sesOp_(adm, b, rolSafari) {
     if (!x2.ok) return { ok: false, error: x2.error };
     sesBitacora_([x2.fila]);
     var wl = null;
-    if (op === 'listo') wl = sesListoYa_(rol, { listo: true, nota: x2.motivo === 'boton' ? 'Juan terminó su parte: lee la página para ver cómo quedó antes de seguir. No repitas ese paso; si no se hizo, cuéntalo.' : x2.motivo === 'pago' ? 'Juan tocó «Listo» después de ver la tarjeta puesta. Lee la página (si no puedes leerla, abre sus pedidos): solo si dice que la compra se confirmó la das por pagada; si no, dilo así.' : 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' }, x2.pausa);
+    if (op === 'listo') wl = sesListoYa_(rol, { listo: true, nota: x2.motivo === 'boton' ? 'Juan terminó su parte: lee la página para ver cómo quedó antes de seguir. No repitas ese paso; si no se hizo, cuéntalo.' : x2.pausa.puesta ? 'Juan tocó «Listo» después de ver la tarjeta puesta. Lee la página (si no puedes leerla, abre sus pedidos): solo si dice que la compra se confirmó la das por pagada; si no, dilo así.' : 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' }, x2.pausa);
     else wl = sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.dice || x2.pedido.que, nota: x2.si ? 'Juan dijo sí por ' + SES_PERMISO_MIN_ + ' min: vuelve a ' + (x2.pedido.tipo === 'abrir' ? 'abrir esa misma dirección' : x2.pedido.sitio ? 'abrir ese sitio' : 'tocar eso mismo') + ' (el Hub pone el permiso). Su sí vale para eso y una sola vez.' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
     return { ok: true, turno: !!(wl && wl.ok), vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }

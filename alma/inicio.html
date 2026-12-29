@@ -6051,7 +6051,7 @@ window.SAPulso = {
     $("aj-tj-ico").hidden = hay; $("aj-tj-mini").hidden = !hay; $("aj-tj-agrega").hidden = hay;
     $("aj-sub-tarjeta").textContent = !hay ? "Alma la llena, tú tocas Pagar" : "Termina en " + L.ultimos4 + (L.vencida ? " · ya venció" : !t ? "" : !(t.mes > 0) ? " · falta tu máximo al mes" : t.dia > 0 ? " · US$" + Number(t.dia).toLocaleString("en-US") + " al día" : " · siempre pregunta");
   }
-  /* La app contesta con { hay, ultimos4, nombre, vence, vencida, ajena?, dia?, mes? } (nunca el número; ajena: la agregó otra cuenta y la fila no sale) al abrir Ajustes y cada vez que cambia; sin la app no contesta y la fila no sale. */
+  /* La app contesta con { hay, ultimos4, vencida, ajena?, dia?, mes? } (nunca el número, la marca ni el vencimiento; ajena: la agregó otra cuenta y la fila no sale) al abrir Ajustes y cada vez que cambia; sin la app no contesta y la fila no sale. */
   function tjaApp(que) { try { webkit.messageHandlers.alma.postMessage({ accion: "tarjetaAlma", que: que }); } catch (e) {} }
   window.AlmaTuTarjeta = { evento: function (e) {
     if (!e || e.tipo !== "estado") return;

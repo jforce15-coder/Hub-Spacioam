@@ -143,12 +143,12 @@
       var Ra = Math.min(230 * k, (H - yT - r) * .72); habla(de - 20, H - 34 * k - sb, Ra, [-43, -75, -12, -43]);
     }
     /* el solecito: a la izquierda y debajo de Alma (acostado, abajo, junto al menú), en el primer lugar libre; su pregunta sale de él, hacia la derecha */
-    var rs = 23 * k, sx = acostado ? iz + 2 * M + 14 + rs : iz + rs, sy = acostado ? H - m - sb - rs - (H > 500 ? 22 : 0) : casa.y + casa.s / 2 + rs + 34, paso = acostado ? -4 : 4, libre = function (y) {
+    var rs = 23 * k, sx = acostado ? iz + 2 * M + 14 + rs : iz + rs, sy = acostado ? H - (H > 500 ? m + 22 : 6) - sb - rs : casa.y + casa.s / 2 + rs + 50, paso = acostado ? -4 : 4, libre = function (y) {
       return !estorba({ x: sx, y: y, r: 23 }) && !L.some(function (p) { return Math.hypot(Math.max(0, Math.abs(p.x - sx) - p.ex), Math.max(0, Math.abs(p.y - y) - p.ey)) < p.r + rs + (Math.abs(p.x - sx) < 60 * k && y < p.y ? 26 : 8); }); }, y1s = sy;
     for (var i = 0; i < 80 && !libre(y1s); i++) y1s += paso; if (!libre(y1s)) y1s = sy; pon("sol", sx, y1s, 23, { l: L_HABLA });
     if (Z.abre || Z.sale) {
       var x0s = sx + rs + 10, an4 = Math.min(324 * k, de - x0s), au = 104 * k, c3 = Math.max(44, (an4 - au - 12 * k) / 3), to = c3 * 3 + au + 12 * k, xs = Math.max(x0s + to / 2, Math.min(casa.x, de - to / 2)), x4 = -to / 2 + 6 * k;
-      pon("tiempo", xs, y1s, 23, { l: 2.2, ex: to / 2 - rs, f: .6, cosas: ["h1", "h2", "h3", "auto"].map(function (id, i) { var w4 = i < 3 ? c3 : au, c = { id: id, x: x4 + w4 / 2, y: 0, m: w4 / 2, pil: Math.max(0, w4 / 2 - 18 * k), texto: 1 }; x4 += w4; return c; }) });
+      pon("tiempo", xs, y1s, 23, { l: 2.2, ex: to / 2 - rs, f: .6, cosas: ["h1", "h2", "h3", "auto"].map(function (id, i) { var w4 = i < 3 ? c3 : au, c = { id: id, x: x4 + w4 / 2, y: 0, m: w4 / 2 - .5, pil: Math.max(0, w4 / 2 - 18 * k), texto: 1 }; x4 += w4; return c; }) });
     }
     return { L: L, k: k };
   }
@@ -307,7 +307,7 @@
   /* Lo que se lee: el nombre de la luz junto al sol, la pregunta y hasta cuándo queda */
   function dice(t, ms, x, y) {
     var e = V.di; if (!e || V.aparte) return; clearTimeout(Z.calla); if (!t) { e.classList.remove("va"); return; }
-    if (e.textContent !== t) e.textContent = t; var p = V.P.find(function (z) { return z.id === "tiempo"; }) || V.P.find(function (z) { return z.id === "sol"; }), W = V.cv.clientWidth, a = e.offsetWidth / 2 + 8; if (x == null) { x = p.id === "sol" ? p.sx + p.px + 10 + a : p.sx; y = p.sy + ((d.querySelector(".esc-busca") || 0).offsetHeight && W < V.cv.clientHeight ? 1 : -1) * (p.px + 20); }   // con el buscador encima, debajo
+    if (e.textContent !== t) e.textContent = t; var p = V.P.find(function (z) { return z.id === "tiempo"; }) || V.P.find(function (z) { return z.id === "sol"; }), W = V.cv.clientWidth, a = e.offsetWidth / 2 + 8; if (x == null) { x = p.id === "sol" ? p.sx + p.px + 10 + a : p.sx; y = p.sy + ((d.querySelector(".esc-busca") || 0).offsetHeight && W < V.cv.clientHeight ? 1 : -1) * (p.px + 20); var al = V.alma, R = al ? al.D / 2 + 12 : 0; if (al && Math.abs(y - al.y) < R + 14 && Math.abs(x - al.x) < R + a - 8) x = al.x + R + a - 8; }   // con el buscador encima, debajo; si ahí pisa el lugar de Alma, a su derecha (los avisos nunca la tapan)
     e.style.transform = "translate(" + lim(a, W - a, x).toFixed(1) + "px," + Math.max(20, y).toFixed(1) + "px) translate(-50%,-50%)"; e.classList.add("va"); if (ms) Z.calla = setTimeout(function () { e.classList.remove("va"); }, ms);
   }
   function solToma(e) {
@@ -492,7 +492,7 @@
   var carga = function (src) { return new Promise(function (ok, mal) { var s = d.createElement("script"); s.src = src; s.onload = ok; s.onerror = mal; d.head.appendChild(s); }); };
   var raiz = function () { var s = d.querySelector('script[src*="alma-inicio3d.js"]'); return s ? s.src.replace(/js\/alma-inicio3d\.js.*$/, "") : "../"; };
   /* Lo que se baja del Motor propio, con su ?v= (si cambia uno, sube el suyo; lo revisa .github/inicio3d.js) */
-  var MOTOR = [["AlmaMotorCubo", "js/alma-motor-cubo.js?v=2026-12-29-nitido"], ["AlmaMotorSonido", "js/alma-motor-sonido.js?v=2026-12-29-gel"]];
+  var MOTOR = [["AlmaMotorCubo", "js/alma-motor-cubo.js?v=2026-12-30-solecito"], ["AlmaMotorSonido", "js/alma-motor-sonido.js?v=2026-12-29-gel"]];
 
   async function arma() {
     var R = raiz(); await Promise.all(MOTOR.map(function (x) { return w[x[0]] ? 0 : carga(R + x[1]); }));

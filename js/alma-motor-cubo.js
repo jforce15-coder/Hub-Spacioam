@@ -120,7 +120,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R,s=uv*2.-1.;vec3 d=normalize(M*vec3(s.x*V.x
  vec3 su=suelta(p);vec2 pi=B.x>=B.y?vec2(su.x-Se.x,su.y):vec2(su.y-Se.x,su.x);float dp=length(vec2(max(abs(pi.x)-Se.y,0.),pi.y))-A.w*.80;x+=Se.z*(.015+.195*smoothstep(0.,.6,dia))*smoothstep(A.w*.10,-A.w*.10,dp);
  /* mojado: ventana de luz arriba, punto del sol y borde claro */
  vec3 h=normalize(l-b);float an=max(dot(n,h),0.);float ven=smoothstep(.42,.62,n.y)*smoothstep(.93,.72,n.y)*smoothstep(.05,.35,n.z);
- x+=vec3(1.)*(ven*.20+pow(an,140.)*.9*(B.x+B.y>A.w?.45:1.)+pow(an,14.)*.09)*(.46+.54*dia);x+=mix(le,vec3(1.),.4)*pow(bo,3.2)*.55;x*=1.-.20*smoothstep(.35,.0,nv)*smoothstep(.2,-.7,n.y);
+ x+=vec3(1.)*(ven*.20+pow(an,140.)*.9*(B.x+B.y>A.w?.45:1.)+pow(an,14.)*.09*smoothstep(0.,.5,dia))*(.46+.54*dia);x+=mix(le,vec3(1.),.4)*pow(bo,3.2)*.55;x*=1.-.20*smoothstep(.35,.0,nv)*smoothstep(.2,-.7,n.y);
  /* íconos adentro, a media profundidad */
  vec2 lc=p.xy-p.z*a.xy/a.z*.85;vec3 q=suelta(vec3(lc,p.z));vec2 u=q.xy/(B.xy+A.w)*.5+.5;u.y=1.-u.y;float m=texture(hoja,u).a*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5),mb=textureLod(hoja,u-vec2(-.0,.03)*A.w/(B.xy+A.w),2.).a;
  /* la tinta llega decidida (oscura o clara); alrededor del trazo el gel se aclara o se oscurece un poco, y se lee a toda hora */
@@ -149,7 +149,7 @@ function camara(g,a){const cg=Math.cos(g),sg=Math.sin(g),ca=Math.cos(a),sa=Math.
 const OSCURA=[.014,.011,.022],CLARA=[1.5,1.48,1.5],Y=c=>.2126*c[0]+.7152*c[1]+.0722*c[2],sua=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 function tinta(e,v,y){const t=Math.max(0,Math.min(3.999,y*4)),i=t|0,c=[0,1,2].map(k=>Math.pow(v.cielo[i*3+k]+(v.cielo[i*3+3+k]-v.cielo[i*3+k])*(t-i),2.2)),d=sua(0,.5,v.dia),color=e.tono,tono=1+(Y(color)-1)*color[3];
  const atras=Y(c)*(.4+.3*v.dia)*tono,gel=(.54+.43*sua(0,.6,v.dia))*(.34+.66*d)*Y(color)*.72,claro=atras+(gel-atras)*(.5*(.72+.28*d)+color[3]*.14);
- e.clara=claro<(e.clara?.195:.165);const ap=Math.max(e.clara?.34:0,.4*Math.max(0,1-Math.abs(claro-.18)/.11));const x=(e.tinta||{})[e.clara?'clara':'oscura']||(e.clara?CLARA:OSCURA);return[x[0],x[1],x[2],(x.length>3?x[3]:Y(x)>.3?1:0)+ap]}
+ e.clara=claro<(e.clara?.166:.154);const ap=Math.max(e.clara?.4:0,.4*Math.max(0,1-Math.abs(claro-.16)/.11));const x=(e.tinta||{})[e.clara?'clara':'oscura']||(e.clara?CLARA:OSCURA);return[x[0],x[1],x[2],(x.length>3?x[3]:Y(x)>.3?1:0)+ap]}
 /* v: { g, a (la cámara), L, cielo, dia, geles, alma }. Alma (o null): { x, y (su centro en la pantalla), D (cuánto ocupa), I (deshace su
    matriz), giro, r2 (su radio en la pantalla), p, r (su lugar y su radio en el cuarto), luz, tinte, alfa }.
    esc: puntos por punto de pantalla. */

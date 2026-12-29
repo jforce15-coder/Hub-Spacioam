@@ -1123,7 +1123,7 @@
      llega sin pasarse y a su órbita vuelve pasándose un poco. El camino rodea a Alma (gira y se aleja; nunca la cruza). M: astro.mano de
      roca.json. rm: sin camino, directo. Cambia m; → { x, y, k, fin }. Decisión 246 (docs/decisiones/246-solecito.md) */
   function rocaAstroMano(m, P, ahora, M, rm) {
-    var dt = Math.min(.05, Math.max(0, (ahora - m.ms) / 1000)), n = Math.max(1, Math.ceil(dt * 240)), q = dt / n, w0 = 2 * Math.PI * (m.on ? M.va_hz : M.vuelve_hz), z = m.on ? 1 : M.amort, PI = Math.PI, i;
+    var dt = Math.min(.1, Math.max(0, (ahora - m.ms) / 1000)), n = Math.max(1, Math.ceil(dt * 240)), q = dt / n, w0 = 2 * Math.PI * (m.on ? M.va_hz : M.vuelve_hz), z = m.on ? 1 : M.amort, PI = Math.PI, i;
     var vuelta = function (a) { return ((a % (2 * PI)) + 3 * PI) % (2 * PI) - PI; }; m.ms = ahora;
     if (rm) { m.k = m.on ? 1 : 0; m.v = 0; } else for (i = 0; i < n; i++) { m.v += (((m.on ? 1 : 0) - m.k) * w0 * w0 - 2 * z * w0 * m.v) * q; m.k += m.v * q; }
     var r0 = Math.hypot(P.x, P.y), t0 = Math.atan2(P.x, -P.y), r1 = Math.hypot(m.x, m.y), t1 = Math.atan2(m.x, -m.y);

@@ -1634,7 +1634,7 @@ function vozWebAdmin_(ses) {
   /* Usuario unificado: el administrador puede estar registrado en Control de usuarios con cualquiera de sus correos. */
   var adm = null;
   if (ses) adm = hubFichas_(ses).filter(function (a) { return a.tels && a.tels.length; })[0] || null;   // la regla, en puertaadmin.js (Decisión 222)
-  if (!ses) { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal) adm = ppal; }   // llave antigua del Hub: solo administradores
+  if (!ses) { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal) adm = ppal; }   // sin sesión responde por el principal; hubApi_ no llama a ninguna acción de la voz sin sesión (puertaadmin.js)
   return adm && adm.tels && adm.tels.length ? adm : null;
 }
 /* Quita las notas de actuación del modelo de voz ([warm], [softly]…) de lo que se guarda o se muestra. */

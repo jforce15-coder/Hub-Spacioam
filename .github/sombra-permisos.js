@@ -17,7 +17,7 @@ function caja(o) {
     Utilities: { formatDate: () => o.dia || '2026-12-27' }, paraClaudeHuella_: t => crypto.createHash('sha256').update(t).digest('hex'),
     candadoTomar_: () => (o.candado ? () => { S.suelto = 1; } : null), adminsOp_: () => o.lista || [],
     SpreadsheetApp: { openById: () => { S.hojas++; if (!o.filas) throw new Error('hoja'); return { getSheets: () => [{ getDataRange: () => ({ getDisplayValues: () => o.filas }) }] }; } } });
-  vm.runInContext(CUPO_ACC + SRC, g); return { g, S, o, d: () => JSON.parse(S.props.SOMBRA_PERMISOS || '{}') };
+  vm.runInContext(CUPO_ACC + SRC, g); if (o.puerta) vm.runInContext(o.puerta, g, { filename: 'puertaadmin.js' }); return { g, S, o, d: () => JSON.parse(S.props.SOMBRA_PERMISOS || '{}') };
 }
 /* 1. Qué cambiaría: [caso, sesión, acción, entra, principal, ficha]. */
 { const g = caja().g, l = [FP, FE];
@@ -40,7 +40,7 @@ function caja(o) {
   try { r = c.g.sombraPermisos_({ email: P, apps: {} }, 'calleRapida'); } catch (e) { r = 'lanzó'; } ok(r === undefined && c.S.hojas === 0 && !c.S.props.SOMBRA_PERMISOS && !c.S.aviso.some(a => /@/.test(a)), q + ': la llamada sigue, sin leer hojas'); });
 { const c = caja(); [null, {}, { email: '' }].forEach(s => c.g.sombraPermisos_(s, 'opEnviar')); ok(!c.S.puso, 'sin sesión no cuenta');
   const cod = leer('apps-script/Código.js'), i = cod.indexOf('sombraPermisos_(ses, body.action);'), L = cod.slice(cod.lastIndexOf('\n', i), cod.indexOf('\n', i));
-  ok((cod.match(/sombraPermisos_\(/g) || []).length === 1 && i > cod.indexOf("marcaAcceso_('HUB_ULTIMA_LLAVE')") && i < cod.indexOf('switch (body.action)', cod.indexOf('function hubApi_(')) && /^\s*if \(ses && typeof sombraPermisos_ === 'function'\) sombra/.test(L), 'hubApi_ la llama una vez, con la sesión comprobada, y no usa su respuesta'); }
+  ok((cod.match(/sombraPermisos_\(/g) || []).length === 1 && cod.indexOf("if (ses) marcaAcceso_('HUB_ULTIMA_SESION')") > 0 && i > cod.indexOf("if (ses) marcaAcceso_('HUB_ULTIMA_SESION')") && i < cod.indexOf('switch (body.action)', cod.indexOf('function hubApi_(')) && /^\s*if \(ses && typeof sombraPermisos_ === 'function'\) sombra/.test(L), 'hubApi_ la llama una vez, con la sesión comprobada, y no usa su respuesta'); }
 /* 4. Los principales y la línea de Ajustes. */
 { const c = caja({ lista: [FP, FE, FS] }), t = c.g.sombraAjustes_(), p = c.d().principales; c.g.sombraAjustes_();
   ok(p.hay === 2 && p.solo_por_admin === 1 && p.con_telefono === 1 && p.siguen === 2 && c.S.hojas === 1 && !/@|Persona/.test(c.S.props.SOMBRA_PERMISOS), 'cuenta los principales, con el perfil del login, una vez por hora'); ok(/todavía sin entradas/.test(t) && !/@/.test(t), 'la línea, sin entradas: ' + t);
@@ -48,6 +48,13 @@ function caja(o) {
   c.g.sombraPermisos_({ email: N, apps: {} }, 'opEnviar'); ok(/^Revisión de permisos: 1 entrada cambiaría de 2 \(entrar al Hub, 1; ser el principal, 0; su ficha, 0\), desde/.test(c.g.sombraAjustes_()), 'la línea: ' + c.g.sombraAjustes_());
   [['1', 'encendido'], ['0', 'apagado'], [undefined, 'apagado']].forEach(([v, d]) => { if (v === undefined) delete c.S.props.HUB_SOLO_SESION; else c.S.props.HUB_SOLO_SESION = v; const l = c.g.sombraAjustes_(); ok(/^Revisión de permisos/.test(l) && l.endsWith(' Modo «solo con sesión»: ' + d + '.') && !/HUB_|\n/.test(l), 'la línea dice si el modo «solo con sesión» está ' + d + (v === undefined ? ' (sin configurar)' : '')); });
   const v = caja({ filas: null }); ok(/^Revisión/.test(v.g.sombraAjustes_()) && !v.S.puso, 'si la hoja no se puede leer, la línea sale igual');
+  /* La Puerta de administradores apagada a mano se dice en la misma línea (cuando puertaadmin.js está). */
+  { const pf = process.argv[3] || path.join(RAIZ, 'apps-script/puertaadmin.js');
+    if (fs.existsSync(pf)) { const w = caja({ puerta: fs.readFileSync(pf, 'utf8') }), fin = ' Modo «solo con sesión»: apagado.', linea = x => { if (x === undefined) delete w.S.props.HUB_PUERTA_ADMIN; else w.S.props.HUB_PUERTA_ADMIN = x; return w.g.sombraAjustes_(); };
+      const off = linea('0'); ok(/^Revisión de permisos/.test(off) && off.includes(fin + ' Puerta de administradores: apagada a mano') && off.endsWith('.') && !/HUB_|\n|@/.test(off), 'la línea dice cuando la Puerta de administradores está apagada a mano: ' + off.slice(off.indexOf(fin) + fin.length));
+      ok([undefined, '1', ''].every(x => linea(x).endsWith(fin)), 'con la puerta encendida, la línea no la nombra');
+      w.g.sombraLinea_ = () => { throw new Error('de prueba'); }; ok(/^Puerta de administradores: apagada a mano/.test(linea('0')) && linea('1') === '', 'si la línea falla, la frase de la puerta apagada sale igual'); }
+    else console.log('· puertaadmin.js todavía no está: la frase de la puerta apagada se prueba cuando llegue'); }
   const h = c.S.hojas, a = c.g.sombraParaAlma_(FP); ok(a.ok && /cambiaría/.test(a.resumen) && a.principales.hay === 2 && !/@|Persona/.test(JSON.stringify(a)) && c.S.hojas === h && c.g.sombraParaAlma_(FE).ok === false && c.g.sombraParaAlma_(null).ok === false, 'Alma se lo dice solo al principal, sin leer hojas');
   c.g.AGENTE_CANAL_ = 'instruccion'; const q = c.g.sombraParaAlma_(FP); ok(q.ok === false && Object.keys(q).join() === 'ok,error' && !/\d/.test(q.error) && c.S.hojas === h, 'en un issue público se niega, sin números'); }
 { const T = leer('apps-script/tarjetadatos.js'), i = T.indexOf('function historialSinPrivado_('), g = vm.createContext({}); vm.runInContext(T.slice(i, T.indexOf('\n}', i) + 2), g);

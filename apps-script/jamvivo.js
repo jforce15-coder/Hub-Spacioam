@@ -9,7 +9,7 @@
      jamVivoAprobar { id, ficha, si }                        → dejar pasar o no                             solo el principal
      jamVivoCerrar  { id }                                   → terminada                                    solo el principal
    Robot (dsBotApi_): jam_vivo_lista { dias? } → id, código, fechas, estado y cuántas personas (sin nombres).
-   hubApi_ deja pasar sin sesión con la llave pública del cliente: por eso cada función revisa la sesión ella misma.
+   hubApi_ pide la sesión (puertaadmin.js) y cada función revisa además, ella misma, de quién es.
    La hoja ALMA_JAM_VIVO es privada; el repo es público: aquí nunca van nombres ni textos de una sesión. */
 var JAMV_HOJA_ = 'ALMA_JAM_VIVO';
 var JAMV_CAB_ = ['id', 'codigo', 'reunion', 'creada', 'actualizada', 'anfitrion', 'estado', 'personas'];

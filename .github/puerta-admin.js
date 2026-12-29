@@ -6,8 +6,10 @@
    3. Una sesión que no es de administrador se rechaza con «admin» en cualquier acción que no sea de invitados.
    4. La lista de invitados es la de las Decisiones 122 y 123 más las de siempre.
    5. Corridas de verdad con hubApi_, esas acciones le dicen que no a quien no le toca, sin escribir nada, y sí a quien le toca.
-   6. El apagado de emergencia, con el robot puerta_admin; se lee antes de comprobar quién es.
-      Toda acción pide sesión; la reunión sigue con su llave.
+   6. El apagado de emergencia, con el robot puerta_admin: solo quita la comprobación de administrador y vale aunque esa
+      comprobación falle. Toda acción pide sesión, también con la puerta apagada; la reunión sigue con su llave, también
+      con el modo «solo con sesión»; el medidor de la llave del cliente se marca después de la puerta; y Ajustes dice
+      cuando está apagada.
    7. De quién es la sesión: una sola regla (hubFichasDe_) para la voz, el chat, los enlaces, el estudio y el Hub chico.
    Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md)
      node .github/puerta-admin.js [raíz del repo] */
@@ -20,8 +22,9 @@ const ok = (c, m) => { if (c) console.log('✓ ' + m); else { fallos++; console.
 /* 1. El cableado en hubApi_. */
 const cod_ = leer('Código.js'), ini = cod_.indexOf('function hubApi_(body) {'), fin = cod_.indexOf('\n}\n', ini);
 const hub = cod_.slice(ini, fin);
-const iSes = hub.indexOf("marcaAcceso_('HUB_ULTIMA_LLAVE')"), iPuerta = hub.indexOf('hubPuertaAdmin_(ses, body)'), iSwitch = hub.indexOf('switch (body.action)');
+const iSes = hub.indexOf("if (ses) marcaAcceso_('HUB_ULTIMA_SESION')"), iPuerta = hub.indexOf('hubPuertaAdmin_(ses, body)'), iSwitch = hub.indexOf('switch (body.action)'), iLlave = hub.indexOf("marcaAcceso_('HUB_ULTIMA_LLAVE')");
 ok(ini >= 0 && iPuerta > iSes && iSes > 0, 'hubApi_ llama a la puerta después de comprobar la sesión');
+ok(iLlave > iPuerta && iLlave < iSwitch && hub.split("'HUB_ULTIMA_LLAVE'").length === 2, 'el medidor de la llave del cliente se marca una vez, después de la puerta');
 ok(iPuerta > 0 && iPuerta < iSwitch && iPuerta < hub.indexOf('hubApiPrivado_('), 'la puerta va antes de lo privado y de cualquier acción');
 ok(hub.split('hubPuertaAdmin_(').length === 2, 'una sola puerta en hubApi_');
 ok(/if \(puertaNo\) return json_\(puertaNo\)/.test(hub), 'si la puerta dice que no, hubApi_ responde eso y no sigue');
@@ -67,13 +70,18 @@ const tec = { email: 'tec@ejemplo.test', apps: { epi: 'tecnico' } };
 });
 ok(m.hubPuertaAdmin_({ email: 'principal@ejemplo.test' }, { action: 'llaveGuardar' }) === null, 'el administrador pasa');
 ['pendientes', 'llaveGuardar', 'estudio', 'cocina', 'cajaNegra', 'cualquierCosa', ''].forEach(a => { const r = m.hubPuertaAdmin_(null, { action: a }); ok(r && r.ok === false && r.error === 'session', 'sin sesión, «' + (a || '(vacía)') + '» pide entrar'); });
-ok([...m.HUB_PUERTA_CON_LLAVE_].join() === 'reunionGuardar,reunionGrabar' && m.HUB_PUERTA_CON_LLAVE_.every(a => m.hubPuertaAdmin_(null, { action: a }) === null && m.HUB_PUERTA_INVITADOS_.includes(a)), 'la reunión sigue con su propia llave');
+const LL = 'k'.repeat(40);
+ok([...m.HUB_PUERTA_CON_LLAVE_].join() === 'reunionGuardar,reunionGrabar' && m.HUB_PUERTA_CON_LLAVE_.every(a => m.hubPuertaAdmin_(null, { action: a, llave: LL }) === null && m.HUB_PUERTA_INVITADOS_.includes(a)), 'la reunión sigue con su propia llave');
+ok(m.HUB_PUERTA_CON_LLAVE_.every(a => [undefined, '', 'corta', 'k'.repeat(81), 123, { length: 40 }, ['k'.repeat(40)]].every(ll => { const r = m.hubPuertaAdmin_(null, { action: a, llave: ll }); return r && r.error === 'session' && m.hubPuertaConLlave_({ action: a, llave: ll }) === false; })) && m.hubPuertaConLlave_({ action: 'pendientes', llave: LL }) === false && m.hubPuertaConLlave_(null) === false, 'sin sesión, la reunión sin una llave con forma de llave pide entrar; y esa llave no le sirve a otra acción');
 m.HUB_PUERTA_INVITADOS_.forEach(a => ok(m.hubPuertaAdmin_(tec, { action: a }) === null, 'invitados: «' + a + '» llega a su propia regla'));
 const apagada = mundo({ HUB_PUERTA_ADMIN: '0' }, ADM);
-ok(apagada.hubPuertaAdmin_(tec, { action: 'pendientes' }) === null && apagada.__avisos.some(x => /apagada/.test(x)), 'apagada a mano deja pasar y lo anota');
+ok(apagada.hubPuertaAdmin_(tec, { action: 'pendientes' }) === null && apagada.__avisos.some(x => /apagada/.test(x)), 'apagada a mano deja pasar a quien trae sesión y lo anota');
+ok(['pendientes', 'llaveGuardar', 'estudio', 'cajaNegra', 'reunionAbrir', 'reunionGuardar', ''].every(a => { const r = apagada.hubPuertaAdmin_(null, { action: a }); return r && r.ok === false && r.error === 'session'; }) && apagada.HUB_PUERTA_CON_LLAVE_.every(a => apagada.hubPuertaAdmin_(null, { action: a, llave: LL }) === null), 'apagada a mano sigue pidiendo sesión; solo sigue la reunión con su llave');
+{ const a = apagada.hubPuertaAviso_(), e = m.hubPuertaAviso_(), u = mundo({ HUB_PUERTA_ADMIN: '1' }, ADM).hubPuertaAviso_(), roto = mundo({}, ADM); roto.PropertiesService.getScriptProperties = () => { throw new Error('propiedades'); };
+  ok(/^ Puerta de administradores: apagada a mano/.test(a) && /\.$/.test(a) && !/HUB_|_ADMIN|\n|@/.test(a) && e === '' && u === '' && roto.hubPuertaAviso_() === '', 'Ajustes: una frase mientras está apagada, sin nombres de propiedades; encendida, nada'); }
 { const falla = p => { const w = mundo(p, ADM); w.hubEsAdmin_ = () => { throw new Error('de prueba'); }; return w; }, jefe = { email: 'principal@ejemplo.test' };
   const a = falla({ HUB_PUERTA_ADMIN: '0' }), b = falla({}), r = b.hubPuertaAdmin_(jefe, { action: 'pendientes' });
-  ok(a.hubPuertaAdmin_(jefe, { action: 'pendientes' }) === null && a.hubPuertaAdmin_(null, { action: 'pendientes' }) === null, 'el apagado de emergencia funciona aunque comprobar quién es falle');
+  ok(a.hubPuertaAdmin_(jefe, { action: 'pendientes' }) === null && a.hubPuertaAdmin_(tec, { action: 'pendientes' }) === null && (a.hubPuertaAdmin_(null, { action: 'pendientes' }) || {}).error === 'session', 'el apagado de emergencia funciona aunque comprobar quién es falle, y sigue pidiendo sesión');
   ok(r && r.ok === false && r.sin_revisar === true && /No pude comprobar tu acceso/.test(r.error) && !/de prueba/.test(JSON.stringify(r)) && b.__avisos.length === 0, 'si comprobar quién es falla, se rechaza con un aviso claro');
   const c = mundo({}, ADM); c.PropertiesService.getScriptProperties = () => { throw new Error('propiedades'); }; ok(c.hubPuertaAdmin_(jefe, { action: 'pendientes' }) === null && c.hubPuertaAdmin_(tec, { action: 'pendientes' }).error === 'admin', 'si no se puede leer el apagado, la puerta sigue encendida'); }
 ok(mundo({ HUB_PUERTA_ADMIN: '1' }, ADM).hubPuertaAdmin_(tec, { action: 'pendientes' }).error === 'admin', 'cualquier otro valor la deja cerrada');
@@ -165,7 +173,30 @@ ok(lg(h.llama(OTRA, 'perfil_oficio', CASOS.perfil_oficio[0])).length === 1 && lg
 ok((h.llama(OTRA, 'cocina', CASOS.cocina[0]).herramientas || []).length === 1 && h.llama(TERCERA, 'cocina', deOtra).herramientas.length === 0, 'Cocina: guarda sus propias herramientas y nadie más las ve');
 ok(h.g.recetarioChefApi_(null, { dia: '2026-12-27' }).error === 'session' && h.llama(OTRA, 'recetarioChef', { dia: '2026-12-27' }).ok === true, 'Chef del día: con sesión, sí');
 ok(h.llama(OTRA, 'reunionGuardar', { id: REUID, llave: LLAVE, eventos: [] }).ok === true, 'la reunión: con su llave, sí');
-{ const sin = (a, b) => h.llama(null, a, Object.assign({ session: '', token: 'x' }, b)); ok(sin('pendientes').error === 'session' && sin('reunionAbrir').error === 'session' && sin('reunionGuardar', { id: REUID, llave: LLAVE, eventos: [] }).ok === true && sin('reunionGuardar', { id: REUID, llave: 'otra', eventos: [] }).ok === false, 'hubApi_ entero: toda acción pide sesión, y la reunión sigue solo con su llave'); }
+{ const sin = (a, b) => h.llama(null, a, Object.assign({ session: '', token: 'x' }, b)); ok(sin('pendientes').error === 'session' && sin('reunionAbrir').error === 'session' && sin('reunionGuardar', { id: REUID, llave: LLAVE, eventos: [] }).ok === true && sin('reunionGuardar', { id: REUID, llave: 'otra', eventos: [] }).ok === false && niega(sin('reunionGuardar', { id: REUID, llave: 'z'.repeat(40), eventos: [] }), /no es tuya/), 'hubApi_ entero: toda acción pide sesión, y la reunión sigue solo con su llave'); }
+/* Sin sesión, de punta a punta: con la puerta apagada, con el modo «solo con sesión» y el medidor. Cada caso en su propio Hub. */
+{ const nuevo = props => { const t = hubDeVerdad(), marcas = []; Object.assign(t.S.props, props); t.g.marcaAcceso_ = k => marcas.push(k);
+    t.g.hojaCrear_(t.g.REU_HOJA_, t.g.REU_CAB_).appendRow([REUID, 'sala', new Date().toISOString(), '', PRIN.email, t.g.reuHash_(LLAVE), 'abierta', '[]', '{}', 0]);
+    return { t, marcas, sin: (a, b) => { marcas.length = 0; return t.llama(null, a, Object.assign({ session: '', token: 'x' }, b)); }, con: (s, a, b) => { marcas.length = 0; return t.llama(s, a, b); } }; };
+  const guarda = { id: REUID, llave: LLAVE, eventos: [] }, graba = Object.assign({}, CASOS.reunionGrabar[0], { llave: LLAVE }), entro = r => !!r && !r.lanzo && r.error !== 'session' && r.error !== 'token' && r.error !== 'admin';
+  /* la puerta apagada: sin sesión, nada; con sesión, cualquier cuenta */
+  { const a = nuevo({ HUB_PUERTA_ADMIN: '0' }), antes = a.t.escrito();
+    ok(['pendientes', 'reunionAbrir', 'llaveEstado', 'estudio', 'cajaNegra'].every(x => a.sin(x).error === 'session') && a.sin('reunionGuardar', { id: REUID, llave: 'otra', eventos: [] }).error === 'session' && a.t.escrito() === antes, 'hubApi_ entero, con la puerta apagada: sin sesión, toda acción pide entrar y nada se escribe');
+    ok(a.sin('reunionGuardar', guarda).ok === true && a.con(OTRA, 'reunionAbrir', { sala: 'sala' }).error !== 'admin' && /principal/.test(String(a.con(OTRA, 'reunionAbrir', { sala: 'sala' }).error)), 'hubApi_ entero, con la puerta apagada: la reunión sigue con su llave, y con sesión cada acción conserva su propia regla');
+    ok(/apagada a mano/.test(String(a.con(PRIN, 'llaveEstado').permisos)) && !/HUB_/.test(String(a.con(PRIN, 'llaveEstado').permisos)) && niega(a.con(OTRA, 'llaveEstado'), /principal/) && !('permisos' in a.con(OTRA, 'llaveEstado')), 'Ajustes › Diagnóstico: con la puerta apagada, el principal lo lee en la línea de permisos; otra cuenta no'); }
+  { const e = nuevo({}); ok(e.con(PRIN, 'llaveEstado').ok === true && !/Puerta de administradores/.test(String(e.con(PRIN, 'llaveEstado').permisos)), 'Ajustes › Diagnóstico: con la puerta encendida, la línea no la nombra'); }
+  /* el modo «solo con sesión»: la reunión con su llave sigue; lo demás, no */
+  { const s = nuevo({ HUB_SOLO_SESION: '1' }), antes = s.t.escrito(), sinNada = (a, b) => { s.marcas.length = 0; return s.t.llama(null, a, Object.assign({ session: '' }, b)); };
+    ok(s.sin('reunionGuardar', guarda).ok === true && entro(s.sin('reunionGrabar', graba)) && sinNada('reunionGuardar', guarda).ok === true && entro(sinNada('reunionGrabar', graba)), 'modo «solo con sesión»: la reunión sigue con la llave de su reunión');
+    const e1 = s.t.escrito();
+    ok(['pendientes', 'reunionAbrir', 'llaveEstado', 'estudio'].every(x => niega(s.sin(x), /^(session|token)$/) && niega(sinNada(x), /^(session|token)$/)) && niega(s.sin('reunionGuardar', { id: REUID, llave: 'otra', eventos: [] }), /^(session|token)$/) && niega(s.sin('reunionGuardar', { id: REUID, llave: 'z'.repeat(40), eventos: [] }), /no es tuya/) && niega(s.sin('reunionGrabar', Object.assign({}, graba, { llave: 'z'.repeat(40) })), /no es tuya/) && s.t.escrito() === e1 && e1 >= antes, 'modo «solo con sesión»: sin sesión no sigue nada más, y otra llave no abre la reunión');
+    ok(s.con(PRIN, 'reunionGuardar', { id: REUID, eventos: [] }).ok === true && s.con(OTRA, 'pendientes').error === 'admin', 'modo «solo con sesión»: con sesión, todo igual');
+    s.sin('reunionGuardar', guarda); const m1 = s.marcas.join(); s.sin('pendientes'); ok(m1 === '' && s.marcas.join() === '', 'modo «solo con sesión»: el medidor de la llave del cliente no se mueve'); }
+  /* el medidor: solo lo que sí siguió */
+  { const d = nuevo({}); d.sin('pendientes'); const m1 = d.marcas.join(); d.sin('reunionGuardar', { id: REUID, llave: 'otra', eventos: [] }); const m2 = d.marcas.join(); d.sin('reunionGuardar', guarda); const m3 = d.marcas.join(); d.con(PRIN, 'reunionGuardar', guarda); const m4 = d.marcas.join(); d.con(OTRA, 'pendientes'); const m5 = d.marcas.join();
+    d.marcas.length = 0; d.t.llama(null, 'reunionGuardar', Object.assign({ session: '', token: 'otra' }, guarda)); const m6 = d.marcas.join();
+    ok(m1 === '' && m2 === '', 'el medidor: una llamada que la puerta rechaza no lo mueve');
+    ok(m3 === 'HUB_ULTIMA_LLAVE' && m4 === 'HUB_ULTIMA_SESION' && m5 === 'HUB_ULTIMA_SESION' && m6 === '', 'el medidor: lo mueve la llamada sin sesión que sí siguió; con sesión, el de la sesión'); } }
 ok(h.llama({ email: 'invitada@ejemplo.test', apps: {} }, 'estudio').ok === true, 'Mini estudio: la persona invitada, sí');
 
 /* Cada cuenta, lo suyo, en todo lo que decide notifQuien_. Los administradores tienen teléfono y guardan algo en cada acción;

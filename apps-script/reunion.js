@@ -39,8 +39,8 @@ function reuEscribir_(r) {
   reuHoja_().getRange(r.fila, 1, 1, REU_CAB_.length).setValues(celdaSegura_([[r.id, r.sala, r.creada, r.actualizada, r.email, r.llave, r.estado,
     JSON.stringify(r.participantes || []).slice(0, 4000), JSON.stringify(r.grabacion || {}).slice(0, 20000), r.eventos || 0]], true));
 }
-/* Quién puede escribir en una reunión: el principal con su sesión, o quien trae la llave de ESA reunión. hubApi_ deja pasar
-   sin sesión con la llave pública del cliente: por eso sin sesión de principal, la llave de la reunión es obligatoria. */
+/* Quién puede escribir en una reunión: el principal con su sesión, o quien trae la llave de ESA reunión. Son las únicas
+   acciones que hubApi_ deja seguir sin sesión (hubPuertaConLlave_, puertaadmin.js): aquí se comprueba que la llave sea la suya. */
 function reuAcceso_(ses, b) {
   var r = reuBuscar_(b && b.id); if (!r) return { error: 'No encuentro esa reunión.' };
   var llave = String(b.llave || '');

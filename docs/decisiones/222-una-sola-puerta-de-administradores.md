@@ -30,12 +30,19 @@ El login de Spacio AM es uno para todas las apps, y cada app decide a quién rec
 - **Los ajustes propios de cada cuenta**: `dockLeer`, `dockGuardar`, `notifAjustes`, `notifAjustesGuardar`, `vozModo` y `vozModoGuardar`. De quién es lo decide
   `notifQuien_` (`apps-script/notifajustes.js`), en un solo lugar: cada cuenta, lo suyo.
 - **La regla**: la puerta cierra lo que es del administrador; no le quita a nadie algo que ya usa a propósito.
-- **Apagado de emergencia**: el robot `{"action":"puerta_admin","valor":"0"}` la deja abierta y lo anota en el registro; `"1"` la
-  enciende y sin `valor` dice cómo está. Responde también `cambio`, la fecha del último cambio. Solo lo pide una persona.
+- **Apagado de emergencia**: el robot `{"action":"puerta_admin","valor":"0"}` deja de comprobar quién es administrador y lo anota en el
+  registro; `"1"` la enciende y sin `valor` dice cómo está. Responde también `cambio`, la fecha del último cambio. Solo lo pide una persona.
+  La sesión se pide igual, apagada o encendida. Mientras está apagada, la línea «Revisión de permisos» de Ajustes › Diagnóstico se lo
+  dice al principal (`hubPuertaAviso_`).
 - **Toda llamada trae su sesión**: sin ella la puerta responde `session` y la página pide entrar. Solo siguen `reunionGuardar` y `reunionGrabar`
-  (`HUB_PUERTA_CON_LLAVE_`), que comprueban la llave de su reunión: la Sala de Alma sigue guardando aunque la sesión venza a la mitad.
-- **El orden**: primero el apagado de emergencia, luego la sesión, los invitados y por último quién es administrador. Si esa comprobación falla,
+  (`HUB_PUERTA_CON_LLAVE_`), que traen la llave de su reunión (`hubPuertaConLlave_` mira su forma y `reuAcceso_` comprueba que sea la suya):
+  la Sala de Alma sigue guardando aunque la sesión venza a la mitad. Vale igual con el modo «solo con sesión» encendido.
+- **La otra entrada sin sesión de login** es la llave de lectura del Modo Creator (`creatorLecturaPuerta_`, `apps-script/creator.js`): la crea
+  el Hub cuando el principal abre el Modo Creator, vale 6 horas, entra como ese principal y solo contesta lecturas de una lista cerrada
+  (`CREATOR_LECTURA_`). Cualquier otra acción con esa llave responde que no, sin tocar nada.
+- **El orden**: primero la sesión, luego el apagado de emergencia, los invitados y por último quién es administrador. Si esa comprobación falla,
   la puerta no deja pasar y lo dice («No pude comprobar tu acceso. Prueba otra vez en un minuto.»).
+- **El medidor de la llave del cliente** (`marcaAcceso_`) se marca después de la puerta: cuenta solo las llamadas sin sesión que sí siguieron.
 - **La Revisión de permisos** (`apps-script/sombrapermisos.js`, temporal) solo cuenta: va justo antes de la puerta en `hubApi_` y nadie usa su respuesta.
   Mientras exista, es una copia idéntica de esta regla (`.github/sombra-permisos.js`); se quita en su propio PR cuando la puerta ya esté en uso.
 
@@ -46,9 +53,10 @@ Quién entra lo decide el servidor, en un solo lugar. Con una sola puerta, toda 
 - La puerta va en `hubApi_`, una sola vez, después de comprobar la sesión y antes de cualquier acción. No se mueve dentro de cada acción.
 - No se suma a `HUB_PUERTA_INVITADOS_` una acción cuya función no revise por su cuenta la sesión o la llave.
 - No se apaga sola: el apagado es solo el robot `puerta_admin`, a mano y en emergencia. Un respaldo no la cambia.
+- La sesión va antes que el apagado de emergencia: apagada, la puerta sigue pidiendo sesión.
 
 ## Dónde vive
-- `apps-script/puertaadmin.js`: hubPuertaAdmin_, hubEsAdmin_, puertaAdminRobot_ y la lista HUB_PUERTA_INVITADOS_.
+- `apps-script/puertaadmin.js`: hubPuertaAdmin_, hubEsAdmin_, hubPuertaConLlave_, hubPuertaAviso_, puertaAdminRobot_ y la lista HUB_PUERTA_INVITADOS_.
 - `apps-script/Código.js`: la llamada en hubApi_.
 - `apps-script/respaldo.js`: un respaldo no la vuelve a apagar.
 - `.github/puerta-admin.js`: su revisión.
@@ -56,4 +64,6 @@ Quién entra lo decide el servidor, en un solo lugar. Con una sola puerta, toda 
 ## Cómo se cuida
 `.github/puerta-admin.js` (paso «Puerta de administradores» de `estandares.yml`): la puerta está en `hubApi_` una sola vez y antes de las
 acciones; quién es administrador y quién no; las acciones de invitados son las de las
-Decisiones 122 y 123 más las de siempre, y corridas de verdad rechazan a quien no les toca; toda acción pide sesión; el apagado de emergencia, también cuando la comprobación falla.
+Decisiones 122 y 123 más las de siempre, y corridas de verdad rechazan a quien no les toca; toda acción pide sesión, también con la puerta
+apagada; la reunión sigue con su llave, también con el modo «solo con sesión»; el medidor se marca después de la puerta; el apagado de
+emergencia, también cuando la comprobación falla.

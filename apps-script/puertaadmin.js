@@ -16,7 +16,8 @@
    (HUB_PUERTA_CON_LLAVE_). Una acción nueva para invitados se agrega aquí y su función debe revisar quién
    llama (lo cuida .github/puerta-admin.js).
    Apagado de emergencia: el robot { action: 'puerta_admin', valor: '0' } (puertaAdminRobot_; '1' la enciende) y queda en el
-   registro. Se lee antes que todo lo demás de la puerta. Solo lo pide una persona: ningún otro código la apaga. */
+   registro. Solo deja de comprobar quién es administrador: la sesión se pide siempre, apagada o encendida. Mientras está
+   apagada, Ajustes › Diagnóstico se lo dice al principal (hubPuertaAviso_). Solo lo pide una persona: ningún otro código la apaga. */
 
 var HUB_PUERTA_INVITADOS_ = [
   'cajaNegra',        // por qué se recargó una página: solo conteos, sin ids ni textos (cajanegra.js)
@@ -97,18 +98,33 @@ function hubEsAdmin_(ses) { return !!hubRolSes_(ses) || hubFichas_(ses).length >
 /* Lo que entra con la llave de su reunión, aunque la sesión de quien la abrió ya no esté: la Sala de Alma sigue guardando
    (reunion.js, reuAcceso_ comprueba la llave). Todo lo demás del Hub pide sesión. */
 var HUB_PUERTA_CON_LLAVE_ = ['reunionGuardar', 'reunionGrabar'];
+/* ¿Es una acción de la reunión y trae una llave con forma de llave? Aquí solo la forma: que sea la de esa reunión lo
+   comprueba reuAcceso_. La usan hubApi_ y la puerta, para que sin sesión no siga nada más. */
+function hubPuertaConLlave_(body) {
+  var ll = body && body.llave;
+  return !!body && HUB_PUERTA_CON_LLAVE_.indexOf(String(body.action || '')) >= 0 && typeof ll === 'string' && ll.length >= 32 && ll.length <= 80;
+}
+
+/* ¿Está apagada a mano? Solo sí o no. Si no se puede leer, cuenta como encendida. */
+function hubPuertaApagada_() {
+  try { return String(PropertiesService.getScriptProperties().getProperty('HUB_PUERTA_ADMIN') || '') === '0'; } catch (e) { console.error('hubPuertaApagada_: no pude leer si está apagada: ' + e); return false; }
+}
+/* La frase de Ajustes › Diagnóstico mientras está apagada ('' si está encendida). Solo la ve el principal (llaveEstadoApi_). */
+function hubPuertaAviso_() {
+  return hubPuertaApagada_() ? ' Puerta de administradores: apagada a mano; mientras tanto entra cualquier cuenta con sesión.' : '';
+}
 
 /* La puerta. null = sigue; si no, la respuesta que da hubApi_ sin hacer nada más.
-   El apagado de emergencia se lee primero: vale aunque comprobar quién es administrador falle. */
+   Primero la sesión, siempre. Después el apagado de emergencia, que solo quita la comprobación de administrador y vale
+   aunque esa comprobación falle. */
 function hubPuertaAdmin_(ses, body) {
-  var accion = String((body && body.action) || ''), corta = accion.slice(0, 40), valor = '';
-  try { valor = String(PropertiesService.getScriptProperties().getProperty('HUB_PUERTA_ADMIN') || ''); } catch (e) { console.error('hubPuertaAdmin_: no pude leer si está apagada: ' + e); }
-  if (valor === '0') { console.warn('hubPuertaAdmin_: apagada; sigue «' + corta + '»'); return null; }
+  var accion = String((body && body.action) || ''), corta = accion.slice(0, 40);
   if (!ses) {
-    if (HUB_PUERTA_CON_LLAVE_.indexOf(accion) >= 0) return null;
+    if (hubPuertaConLlave_(body)) return null;
     console.warn('hubPuertaAdmin_: falta la sesión; «' + corta + '» rechazada');
     return { ok: false, error: 'session', texto: 'Entra con tu usuario y vuelve a intentarlo.' };
   }
+  if (hubPuertaApagada_()) { console.warn('hubPuertaAdmin_: apagada; sigue «' + corta + '»'); return null; }
   if (HUB_PUERTA_INVITADOS_.indexOf(accion) >= 0) return null;
   try { if (hubEsAdmin_(ses)) return null; } catch (e) {
     console.error('hubPuertaAdmin_: no pude comprobar quién es; «' + corta + '» rechazada: ' + e);

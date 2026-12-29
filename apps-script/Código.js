@@ -3964,20 +3964,19 @@ function adjuntos_(lista) {
 function hubApi_(body) {
   const p = PropertiesService.getScriptProperties();
   const tok = p.getProperty('HUB_TOKEN');
-  /* Fase 1b: la app envía la sesión firmada del login (body.session). Mientras todas las apps se actualizan,
-     la llave antigua (HUB_TOKEN) sigue valiendo; HUB_SOLO_SESION=1 la apaga. */
+  /* La app envía la sesión firmada del login (body.session) y toda acción la pide. Sin sesión solo sigue la reunión que
+     trae la llave de su reunión (hubPuertaConLlave_, puertaadmin.js): lo demás responde aquí o en la puerta, sin hacer nada. */
   /* Modo Creator: el borrador trae una llave de LECTURA (crlec_…), nunca la sesión: solo contesta lecturas (creator.js). */
   const lec = creatorLecturaPuerta_(body); if (lec && lec.salida) return json_(lec.salida);
   const ses = lec ? lec.ses : body.session ? (hubAjusteEs_(body.action) && !hubAjusteApaga_(body) ? sesionFresca_(body.session) : body.action === 'calleRapida' ? sesionRapida_(body.session) : sesionLogin_(body.session)) : null;   // la voz rápida no espera el candado del login (vozfluida.js); guardar un ajuste la comprueba en el momento (papelajustes.js)
+  const conCliente = !ses && !!tok && body.token === tok && p.getProperty('HUB_SOLO_SESION') !== '1';   // la llamada sin sesión que trae la llave del cliente (con el modo «solo con sesión», no cuenta)
   if (ses) marcaAcceso_('HUB_ULTIMA_SESION');
-  else {
-    if (p.getProperty('HUB_SOLO_SESION') === '1' || !tok || body.token !== tok) return json_({ ok: false, error: body.session ? 'session' : 'token' });
-    marcaAcceso_('HUB_ULTIMA_LLAVE');
-  }
+  else if (!conCliente && !hubPuertaConLlave_(body)) return json_({ ok: false, error: body.session ? 'session' : 'token' });
   if (ses && typeof sombraPermisos_ === 'function') sombraPermisos_(ses, body.action);   // solo cuenta, no decide nada (sombrapermisos.js, temporal)
   /* Puerta de administradores (puertaadmin.js): el Hub recibe a su equipo administrador; lo de cada cuenta pasa por la lista de invitados.
      Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md) */
   const puertaNo = hubPuertaAdmin_(ses, body); if (puertaNo) return json_(puertaNo);
+  if (conCliente) marcaAcceso_('HUB_ULTIMA_LLAVE');   // el medidor, después de la puerta: cuenta solo lo que sí siguió
   /* Cupo de Google (cupo.js): el canal de esta llamada y, en crítico, Alma (chat y voz) en pausa con un aviso amable. */
   cupoCanal_(cupoCanalAccion_(body.action)); cupoFuncion_('hub · ' + String(body.action || '').slice(0, 40));
   /* Lo privado (privado.js): una acción que nombra una conversación privada solo sigue con el principal o con quien él la compartió. */
@@ -7171,7 +7170,7 @@ function sesionLocal_(session) {
     return Object.assign({}, d.p && d.p.email ? d.p : { email: d.e, nombre: d.n || '', apps: d.apps || {} }, { firma_local: true });   // firma_local: el login no contestó; los accesos en el teléfono no la aceptan (hojitaaccesos.js)
   } catch (e) { console.warn('sesionLocal_: ' + e); return null; }
 }
-/* Última vez que se entró con sesión y con la llave antigua: sirve para saber cuándo se puede apagar la llave. */
+/* El medidor de hubApi_: la última vez que una llamada siguió con sesión y la última que siguió sin ella. Como mucho una vez por hora. */
 function marcaAcceso_(clave) {
   const c = CacheService.getScriptCache();
   if (c.get('m_' + clave)) return;

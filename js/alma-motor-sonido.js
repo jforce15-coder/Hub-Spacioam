@@ -1,6 +1,6 @@
 /* MOTOR PROPIO DE ALMA · el sonido de los golpes: no hay grabaciones, cada golpe se calcula. Piedra chica = agudo, grande = grave;
    más fuerte = más claro; suena del lado donde pasó. Todas las notas caen en una misma escala: muchos golpes juntos no desafinan.
-   Decisión 244 (docs/decisiones/244-motor-propio.md) y Decisión 158 (docs/decisiones/158-sonidos-de-alma.md)
+   Decisión 244 (docs/decisiones/244-motor-propio.md), Decisión 242 (docs/decisiones/242-inicio-en-3d.md) y Decisión 158 (docs/decisiones/158-sonidos-de-alma.md)
    · Apagado de fábrica: solo suena si la página llama prender(true), y eso lo elige Juan en el inicio.
    · Nunca abre su propio audio ni decide cuándo se puede: le pide el audio a la puerta única, SANav.sonidoMotor() (js/sa-nav.js),
      en cada golpe. Si la puerta dice que no (llamada, Modo calma, página al fondo…), calla, también lo que venía sonando. */
@@ -23,7 +23,12 @@ function golpe(ev,sala){if(!prendido)return false;const c=puerta();if(!c){paso(f
  const otra=ev.con_quien&&ev.con_quien.tipo==='pelota'?ev.con_quien:null,f=Math.min(1,ev.fuerza/6),r=otra?Math.min(ev.quien.t[0],otra.t[0]):ev.quien.t[0],vol=.02+.20*f*f;
  const p=nota(tono(r)*(otra?1:.5),vol,ev.donde[0]/(sala?sala.max[0]:ANCHO)*.8,.16+.34*f+r*.5),s=ac.createBufferSource(),q=ac.createBiquadFilter(),v=ac.createGain();
  s.buffer=ruido;q.type='lowpass';q.frequency.value=700+4200*f;v.gain.value=vol*1.4;s.connect(q).connect(v).connect(p);s.onended=()=>{s.disconnect();q.disconnect();v.disconnect()};s.start();return true}
+/* El gel, al tocarlo: un sonido corto y blando que baja (o sube) de tono; pieza más grande, más grave. Pasa por la misma puerta. */
+function gel(r,fuerza,x,sube){if(!prendido)return false;const c=puerta();if(!c){paso(false);return false}if(c!==ac)arma(c);if(suenan>12)return false;paso(true);
+ const t=ac.currentTime,f=Math.min(520,34/r),o=ac.createOscillator(),g=ac.createGain(),q=ac.createBiquadFilter(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();if(p.pan)p.pan.value=Math.max(-.7,Math.min(.7,x));
+ o.type='sine';o.frequency.setValueAtTime(f*(sube?.75:1.5),t);o.frequency.exponentialRampToValueAtTime(f*(sube?1.7:.62),t+.10);q.type='lowpass';q.frequency.value=900;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16*fuerza,t+.008);g.gain.exponentialRampToValueAtTime(1e-4,t+.17);
+ o.connect(q).connect(g).connect(p);p.connect(sale.entra);p.connect(eco);suenan++;o.onended=()=>{suenan--;o.disconnect();q.disconnect();g.disconnect();p.disconnect()};o.start(t);o.stop(t+.2);return true}
 /* En cada cuadro: si la puerta se cerró mientras algo sonaba, se apaga ahí mismo. */
 function cuadro(){if(abierto&&!puerta())paso(false)}
-return{golpe,cuadro,tono,prender(si){prendido=!!si;if(!prendido)paso(false);return prendido},get prendido(){return prendido}}};
+return{golpe,gel,cuadro,tono,prender(si){prendido=!!si;if(!prendido)paso(false);return prendido},get prendido(){return prendido}}};
 if(typeof module!=='undefined')module.exports=AlmaMotorSonido;

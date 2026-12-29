@@ -136,14 +136,14 @@
      "id": "inicio-3d",
      "funcion": "Inicio en 3D: el cuarto, Alma y los botones con volumen",
      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
-     "para_juan": "Si prendo Ajustes › Tú › Inicio en 3D, mi inicio se vuelve un cuarto: Alma y los botones flotan con luz y sombra, y Llamar, Escribir, En silencio y Conferencia van en abanico donde llega mi pulgar. Cada botón hace lo de siempre; al apagarlo vuelve el inicio de siempre.",
+     "para_juan": "Si prendo Ajustes › Tú › Inicio en 3D, mi inicio se vuelve un cuarto: las barras y los botones son de gel, Alma (la misma, con sus movimientos de siempre) tiene volumen, y Llamar, Escribir, En silencio y Conferencia van en abanico donde llega mi pulgar. Cada botón hace lo de siempre; al apagarlo vuelve el inicio de siempre.",
      "como_verificar": [
-      "Abre alma/inicio.html › Ajustes › Tú y prende «Inicio en 3D»: aparece el cuarto con Alma al centro y el abanico abajo a la derecha.",
-      "Arrastra el dedo por el cuarto: todo se asoma y vuelve solo al soltar.",
+      "Abre alma/inicio.html › Ajustes › Tú y prende «Inicio en 3D»: aparece el cuarto con una sola Alma en su lugar de siempre, la barra de arriba y el menú de gel, y el abanico abajo a la derecha.",
+      "Estira una pieza de gel y suéltala: se deforma, no abre nada y vuelve a su lugar. Un toque corto sí abre.",
       "Toca Ajustes en el cuarto: se abre Ajustes y, al cerrarlo, vuelve el cuarto.",
       "Apaga «Inicio en 3D»: vuelve el inicio de siempre."
      ],
-     "sin_bot": "El bot genérico no tiene WebGL 2 de verdad y el cuarto se juzga mirando; .github/inicio3d.js corre el archivo y comprueba que apagado no baja las mallas, que cada pieza toca su botón y que se aparta con algo encima.",
+     "sin_bot": "El bot genérico no tiene WebGL 2 de verdad y el cuarto se juzga mirando; .github/inicio3d.js corre el archivo y comprueba que apagado no baja el motor, que cada pieza toca su botón y que se aparta con algo encima.",
      "revisiones": [
       ".github/inicio3d.js"
      ]

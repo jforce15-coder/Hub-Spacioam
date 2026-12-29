@@ -82,7 +82,7 @@
     </form>
     <div class="hoja" id="pregunta" role="group" aria-labelledby="preg-t" hidden><h2 id="preg-t"></h2><div class="bts" id="preg-bts"></div></div>
     <div id="tarjeta" hidden>
-      <div class="hoja" id="buscar" hidden><h2 id="bus-t"></h2><p class="nota">Se abre en tu navegador, solo con el nombre. Mira tú y elige; Alma no elige a la persona. Cuando la encuentres, copia su enlace y pégalo arriba.</p><div class="bts" id="bus-bts"></div></div>
+      <div class="hoja" id="buscar" hidden><h2 id="bus-t"></h2><p class="nota">Se abre en tu navegador, con el nombre y el lugar donde se conocieron. En la cuenta del lugar, mira sus etiquetadas y sus seguidores: ahí suele estar. Eliges tú; cuando la encuentres, copia su enlace y pégalo arriba.</p><div class="bts" id="bus-bts"></div></div>
       <div class="hoja">
         <label>Nombre<input type="text" id="d-nombre" autocomplete="off" maxlength="80"></label>
         <label>¿Dónde se conocieron?<input type="text" id="d-lugar" autocomplete="off" maxlength="80" placeholder="el café de la esquina"></label>
@@ -100,7 +100,7 @@
   </section>
 </main>
 <script src="../js/sa-qr.js?v=2026-12-16-arte"></script>
-<script src="../js/sa-conectar.js?v=2026-12-28-conectar"></script>
+<script src="../js/sa-conectar.js?v=2026-12-29-lugar"></script>
 <script>
 (function () {
   "use strict";
@@ -169,7 +169,7 @@
   function pintar() {
     Object.assign(P, campos());
     if (!aMano) $("d-mensaje").value = C.mensaje({ nombre: P.negocio === P.nombre ? "" : P.nombre, lugar: P.lugar, yo: yo });
-    var m = $("d-mensaje").value, wa = C.whatsapp(P.telefono, m), co = C.correoUrl(P.correo, m), per = P.abre && C.perfil(P.abre), L = per || !$("pregunta").hidden ? [] : C.busquedas(P.nombre);
+    var m = $("d-mensaje").value, wa = C.whatsapp(P.telefono, m), co = C.correoUrl(P.correo, m), per = P.abre && C.perfil(P.abre), L = per || !$("pregunta").hidden ? [] : C.busquedas(P.nombre, P.lugar);
     $("b-wa").hidden = !wa; if (wa) $("b-wa").href = wa; $("b-mail").hidden = !co; if (co) $("b-mail").href = co;
     $("b-perfil").hidden = !P.abre; if (P.abre) { $("b-perfil").href = P.abre; $("b-perfil").textContent = per ? "Abrir su perfil" : "Abrir " + C.sitio(P.abre); }
     $("buscar").hidden = !L.length; $("bus-t").textContent = "Buscar «" + P.nombre + "»"; $("bus-bts").textContent = "";

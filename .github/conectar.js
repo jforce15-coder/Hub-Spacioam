@@ -3,6 +3,7 @@
    1. El Hub no busca a nadie ni abre páginas: solo copia lo escrito en la foto de una tarjeta, y no la guarda.
    2. Foto de una cara → no se busca ni se describe.
    3. A un buscador solo va el nombre; el teléfono y el correo pasan a sus casillas.
+      Desde el 29-dic-2026 (Juan: «Lo único que quiero es facilitarlo») también va el lugar donde se conocieron, si lo escribió.
    4. Un perfil o una página solo se abren en el navegador de Juan; si no se sabe si es página o usuario, se pregunta.
    5. Solo el administrador principal, con tope; en el chat nace apagado y solo abre la pantalla.
    6. El contacto, el mensaje y «Mi código» salen bien en el aparato.
@@ -56,13 +57,14 @@ correr({
   'con @ no hay botones de búsqueda': q => ['Ana @ x', 'Ana ana@x.test', 'Ana ＠ana'].every(n => !apar(q).busquedas(n).length),
   'con 6 dígitos o más no hay botones de búsqueda': q => ['Ana 555010', 'Ana 5/5/5/5/0/1', 'Ana ٥٥٥٥٠١٠٠'].every(n => !apar(q).busquedas(n).length) && apar(q).busquedas('Ana 2').length === 3,
   'sin un nombre no hay botones de búsqueda': q => ['', null, '  ', '12'].every(n => !apar(q).busquedas(n).length),
+  'con el lugar, la búsqueda suma la cuenta del lugar y más redes; un lugar con @ o con 6 dígitos no suma nada': q => { const c = apar(q), L = c.busquedas('Ana', 'en el bar Luna'), d = u => decodeURIComponent(u.split('=').pop()); return L.map(b => b.red).join() === 'Instagram,Instagram · el bar Luna,LinkedIn,Google,Facebook,TikTok' && d(L[0].url) === 'Ana' && d(L[1].url) === 'el bar Luna' && d(L[2].url) === 'Ana el bar Luna' && d(L[3].url) === 'Ana el bar Luna instagram' && d(L[4].url) === 'Ana' && d(L[5].url) === 'Ana' && ['luna@x.test', 'tel 5555 0100', '', null, '12', 'https://x.test/luna', 'www.x.test'].every(l => c.busquedas('Ana', l).map(b => b.red).join() === 'Instagram,LinkedIn,Google') && c.busquedas('Ana 5555', 'bar 0100').length === 3 && c.busquedas('Ana', 'ﬃ'.repeat(26) + 'x😀').length > 0 && !c.busquedas('', 'el bar Luna').length; },
   'parece dominio y no trae https, www ni ruta: se pregunta si es página o usuario': q => ['ana.art', 'maria.dev', 'cafeluna-inventado.com'].every(t => es(q, t, { tipo: 'duda', web: 'https://' + t, usuario: t })) && ['https://ana.art', 'www.ana.art', 'ana.art/'].every(t => es(q, t, { tipo: 'web' })) && es(q, '@ana.art', { tipo: 'usuario' }) && es(q, 'instagram.com', { tipo: 'red' }),
   'un enlace que aparenta otro sitio, o sin dominio, no se ofrece': q => ['https://instagram.com@malo.test/ana', 'https://localhost/', 'https://10.0.0.1/'].every(t => es(q, t, { tipo: 'raro' })),
   'un enlace con el nombre al lado llena los dos; el texto de compartir no es un nombre': q => es(q, 'Ana https://www.tiktok.com/@ana.inv', { tipo: 'perfil', nombre: 'Ana' }) && es(q, 'Mira el perfil de Instagram de Ana (@ana.inv) https://www.instagram.com/ana.inv', { tipo: 'perfil', nombre: undefined }),
   'un número de teléfono no pasa por usuario': q => !apar(q).deUsuario('Instagram', 'ana5555-0100') && !!apar(q).deUsuario('Instagram', '@ana_1990')
 }, [
   ['if (o.telefono || d < 6', 'if (1 || o.telefono || d < 6', 'el teléfono sale'], ['if (o.correo) return x;', 'return x;', 'el correo sale'], ['if (o.correo) return x;', 'return x;', 'todo junto'],
-  [' || /@/.test(n)', '', 'con @'], [' || (n.match(/\\p{Nd}/gu) || []).length >= 6', '', 'con 6 dígitos'], ['!/\\p{L}/u.test(n) || ', '', 'sin un nombre'], ['if (SOLO_DOMINIO.test(r))', 'if (false)', 'parece dominio'], ['x.tipo === "web" ? { tipo: "duda"', 'false ? { tipo: "duda"', 'parece dominio'],
+  [' || /@/.test(n)', '', 'con @'], [' || l.indexOf("@") >= 0', '', 'con el lugar'], [' || dig >= 6', '', 'con el lugar'], ['!/\\p{L}/u.test(l) || ', '', 'con el lugar'], [' || /:\\/\\/|\\bwww\\./i.test(l)', '', 'con el lugar'], [' || (n.match(/\\p{Nd}/gu) || []).length >= 6', '', 'con 6 dígitos'], ['!/\\p{L}/u.test(n) || ', '', 'sin un nombre'], ['if (SOLO_DOMINIO.test(r))', 'if (false)', 'parece dominio'], ['x.tipo === "web" ? { tipo: "duda"', 'false ? { tipo: "duda"', 'parece dominio'],
   ['o.username || o.password || ', '', 'un enlace que aparenta'], ['!/\\.[a-z][a-z\\d-]+$/i.test(o.hostname)', 'false', 'un enlace que aparenta'], [' && !redDe(y.nombre)', ' || true', 'un enlace con el nombre'], [' && digitos(us).length < 7', '', 'un número de teléfono']
 ]);
 ok(C.mensaje({ nombre: 'Ana Inventada', lugar: 'en el bar Luna', yo: 'Juan Inventado' }) === '¡Hola, Ana! Soy Juan. Nos conocimos en el bar Luna y me dio gusto platicar contigo. ¿Seguimos en contacto?' && !/undefined|Soy \./.test(C.mensaje({})), 'el primer mensaje dice de dónde se conocen');

@@ -2,7 +2,8 @@
    «Una forma sencilla para conectar con personas nuevas. Puede ser foto, nombre, referencia o datos más específicos.»
    La lógica de alma/conectar.html, sin red y sin pantalla: qué dato es lo que Juan escribió, el enlace de un perfil, la búsqueda
    en Instagram, LinkedIn y Google (la abre él, mira y elige), el contacto para su teléfono, el primer mensaje y el enlace de «Mi código».
-   Nada de lo que escribe va al Hub, y a un buscador solo va el nombre. Pruebas: .github/conectar.js. */
+   Nada de lo que escribe va al Hub, y a un buscador solo va el nombre y, si Juan lo escribió, el lugar donde se conocieron
+   (Juan, 29-dic-2026). El teléfono y el correo nunca van. Pruebas: .github/conectar.js. */
 (function (raiz) {
   "use strict";
   var REDES = {
@@ -17,7 +18,7 @@
     foto: "No pude abrir esa foto. Prueba con otra.", lectura: "No pude leer la foto ahora. Prueba otra vez.", red: "No pude conectar con el Hub. Revisa tu internet y prueba otra vez."
   };
   var CARA = "No reconozco a nadie por su cara ni busco con ella. Si tienes su tarjeta, su usuario o su nombre, empezamos por ahí.";
-  var limpio = function (t, n) { return String(t == null ? "" : t).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060\ufeff]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 120); };
+  var limpio = function (t, n) { t = String(t == null ? "" : t).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060\ufeff]+/g, " ").replace(/\s+/g, " ").trim(); return Array.from(t).slice(0, n || 120).join("").trim(); };
   var digitos = function (t) { return String(t || "").replace(/\D/g, ""); };
 
   /* El enlace de un perfil → { red, url } sin lo que rastrea; null si no es de una red o no es un perfil. */
@@ -73,10 +74,20 @@
     return m ? { nombre: m[1], lugar: m[2].replace(/[.!]+$/, "") } : { nombre: t };
   }
   /* Los botones para buscar un NOMBRE: los abre Juan en su navegador, mira y elige. Con @ o con 6 dígitos o más no es solo un nombre: sin botones. */
-  function busquedas(nombre) {
+  function busquedas(nombre, lugar) {
     var n = limpio(String(nombre == null ? "" : nombre).normalize("NFKC"), 80), q = encodeURIComponent(n);
     if (!/\p{L}/u.test(n) || /@/.test(n) || (n.match(/\p{Nd}/gu) || []).length >= 6) return [];
-    return [{ red: "Instagram", url: "https://www.instagram.com/explore/search/keyword/?q=" + q }, { red: "LinkedIn", url: "https://www.linkedin.com/search/results/people/?keywords=" + q }, { red: "Google", url: "https://www.google.com/search?q=" + q }];
+    var L = [{ red: "Instagram", url: "https://www.instagram.com/explore/search/keyword/?q=" + q }, { red: "LinkedIn", url: "https://www.linkedin.com/search/results/people/?keywords=" + q }, { red: "Google", url: "https://www.google.com/search?q=" + q }];
+    /* Juan, 29-dic-2026: «simplemente buscar personas que conozco en redes sociales como para hacer una conexión más fácil… Lo único
+       que quiero es facilitarlo». Con el lugar donde se conocieron, la búsqueda lo suma y aparece la cuenta del lugar: ahí, en sus
+       etiquetadas y sus seguidores, suele estar la persona. Sigue abriéndola Juan y sigue eligiendo él. Decisión 233 (anexo). */
+    var l = limpio(String(lugar == null ? "" : lugar).normalize("NFKC"), 80).replace(/^en\s+/i, ""), ql = encodeURIComponent(l), nl = encodeURIComponent(n + " " + l);
+    /* El teléfono y el correo nunca van a un buscador: los dígitos se cuentan con el nombre y el lugar juntos, y un enlace no es un lugar. */
+    var dig = ((n + " " + l).match(/\p{Nd}/gu) || []).length;
+    if (!l || !/\p{L}/u.test(l) || l.indexOf("@") >= 0 || dig >= 6 || /:\/\/|\bwww\./i.test(l)) return L;
+    return [L[0], { red: "Instagram · " + l, url: "https://www.instagram.com/explore/search/keyword/?q=" + ql },
+      { red: "LinkedIn", url: "https://www.linkedin.com/search/results/people/?keywords=" + nl }, { red: "Google", url: "https://www.google.com/search?q=" + nl + encodeURIComponent(" instagram") },
+      { red: "Facebook", url: "https://www.facebook.com/search/people/?q=" + q }, { red: "TikTok", url: "https://www.tiktok.com/search/user?q=" + q }];
   }
   /* El primer mensaje: corto, y dice de dónde se conocen. Lo manda Juan. d: { nombre, lugar, yo } */
   function mensaje(d) {

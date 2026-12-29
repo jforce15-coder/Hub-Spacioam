@@ -6,6 +6,7 @@
    4. Cada pieza toca su botón de siempre (no copia caminos), esos botones existen en alma/inicio.html y no hay un botón de Alma: su toque es el de la roca de siempre.
    5. La capa sabe cuándo hay algo encima (paneles, velos, la llamada o el chat de Alma) y entonces se aparta. La siesta NO la aparta.
    6. Una sola Alma: la capa no mueve la roca ni copia sus motions; lee su matriz de la roca (SANav.expandida.piedra()).
+   7. Nítido: un aparato fijo a 30 cuadros no pierde puntos, nada baja de 2 puntos por punto, y si ni así alcanza vuelve el inicio de siempre.
    node .github/inicio3d.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.resolve(process.argv[2] || path.join(__dirname, '..')), lee = (f) => fs.readFileSync(path.join(R, f), 'utf8');
@@ -22,7 +23,7 @@ function abre(o) {
     head: { appendChild: (s) => { if (s.tagName === 'script') scripts.push(s.src); } }, body: { appendChild: nada } };
   const w = { document: doc, navigator: { userAgent: o.ua || 'Mozilla/5.0 (iPhone)' }, location: { search: o.search || '' }, WebGL2RenderingContext: function () {},
     localStorage: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); }, removeItem: (k) => { delete guardado[k]; } },
-    setTimeout: nada, setInterval: () => 1, clearInterval: nada, requestAnimationFrame: () => 1, cancelAnimationFrame: nada, addEventListener: nada, devicePixelRatio: 2,
+    setTimeout: (f, ms) => { if (ms === 0) f(); }, setInterval: () => 1, clearInterval: nada, requestAnimationFrame: () => 1, cancelAnimationFrame: nada, addEventListener: nada, devicePixelRatio: 2,
     matchMedia: () => ({ matches: false }), fetch: () => new Promise(nada), getComputedStyle: () => ({}), Promise, Math, Date, JSON, Object, Array, Image: function () {},
     SANav: { alma: () => { llamadas.push('alma'); return true; }, silencio: () => { llamadas.push('silencio'); return true; }, expandida: { escribir: () => llamadas.push('escribir') }, chatEstado: () => ({ llamada: !!o.llamada }) } };
   w.window = w; vm.runInNewContext(JS, w); return { A: w.AlmaInicio3D, ids, fila, scripts, clics, llamadas, guardado };
@@ -51,4 +52,12 @@ ok(abre({ siesta: true }).A.reposo() === true, '5 · en la siesta la capa se que
 { const sin = JS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^:])\/\/.*$/gm, '$1');
   ok(/SN\(\)\.expandida, el = x && x\.piedra && x\.piedra\(\)/.test(sin) && /new DOMMatrix\(q\.transform\)/.test(sin), '6 · el cuerpo sale de la matriz de la roca de siempre');
   ok(!/\.siesta\(\s*\{|SN\(\)\.cara\(|roca\.style\.(transform|width|height|left|top)\s*=|rocaCae|AlmaMotorEscena|alma-motor-escena/.test(sin), '6 · la capa no mueve a Alma, no empieza siestas ni le cambia la cara: eso es de js/sa-nav.js'); }
+{ /* la regla de los puntos, con aparatos fingidos: cuánto tarda un cuadro según los puntos que se dibujan */
+  const corre = (tarda, dpr, seg) => { const A = abre({ guardado: { alma_inicio3d: '1' } }).A, V = A._V; V.vivo = true; V.piso = Math.min(dpr, 2); V.esc = V.tope = dpr; let t = 1, menos = V.esc, cambios = 0; while (t < seg * 1000 && !V.rendido) { const x = tarda(V.esc), e = V.esc; t += x; A.puntos(x, t); if (V.esc !== e) cambios++; menos = Math.min(menos, V.esc); } return { esc: V.esc, menos, cambios, rendido: !!V.rendido, vivo: A.activo(), t }; };
+  const fijo = corre(() => 33.4, 3, 120), carga = corre((e) => 30 * e * e / 9, 3, 60), bien = corre(() => 16.7, 3, 60), pad = corre(() => 33.4, 2, 120), malo = corre(() => 90, 3, 60), uno = corre(() => 33.4, 1, 60);
+  ok(fijo.esc === 3 && fijo.cambios <= 2 && !fijo.rendido, '7 · fijo a 30 cuadros (bajo consumo, calor o la app): prueba una sola vez y se queda con sus 3 puntos por punto');
+  ok(carga.esc === 2 && !carga.rendido, '7 · si de verdad le pesa, baja a 2 puntos por punto y ahí se queda');
+  ok(bien.esc === 3 && !bien.cambios && pad.esc === 2 && !pad.cambios && !pad.rendido && uno.esc === 1, '7 · el que va bien no cambia, un iPad (2 puntos) a 30 cuadros tampoco, y una pantalla de 1 punto se queda en 1');
+  ok([fijo, carga, bien, pad, malo].every((x) => x.menos >= 2), '7 · nunca menos de 2 puntos por punto');
+  ok(malo.rendido && !malo.vivo && malo.t < 25000, '7 · si ni así alcanza, vuelve solo el inicio de siempre (' + Math.round(malo.t / 1000) + ' s)'); }
 process.exit(mal);

@@ -1,7 +1,7 @@
 /* MOTOR PROPIO DE ALMA · el dibujante: el cuarto de yeso con su piso pulido, el gel (las barras y los botones del inicio en 3D) y Alma, de
    alabastro tallado. Todo sale de fórmulas, punto por punto de la pantalla, no de triángulos: por eso los bordes son exactos.
    Decisión 244 (docs/decisiones/244-motor-propio.md) y Decisión 242 (docs/decisiones/242-inicio-en-3d.md)
-   · AlmaMotorCubo(canvas) → null sin WebGL 2 (la página deja el fondo de siempre). dibuja(v, esc, ec): qué lleva v, en dibuja().
+   · AlmaMotorCubo(canvas) → null sin WebGL 2 (la página deja el fondo de siempre). dibuja(v, esc): qué lleva v, en dibuja().
    · Aquí no hay ojos, letras ni logo: lo tallado llega en un lienzo (cara) que la página copia de la cara oficial de la roca. La hora del
      día tampoco se decide aquí: llega en v, de la fase de Alma (Decisión 035). */
 var AlmaMotorCubo=cv=>{
@@ -102,7 +102,7 @@ vec3 suelta(vec3 p){p/=S;float w=exp(-dot(p.xy-H.xy,p.xy-H.xy)/(H.z*H.z));p.xy-=
 float forma(vec3 q){vec3 p=suelta(q);float w=exp(-dot(p.xy-H.xy,p.xy-H.xy)/(H.z*H.z*.55)),z=A.w*B.z;p.z+=H.w*w*smoothstep(-.6*z,.6*z,p.z);
  vec2 e=p.xy-clamp(p.xy,-B.xy,B.xy),se=B.x>=B.y?vec2(p.x-Se.x,p.y):vec2(p.y-Se.x,p.x);float b=Se.z*(1.-smoothstep(Se.y*.55,Se.y+A.w*.9,abs(se.x)));
  float f=B.z*(1.+.16*b);return(length(vec3(e,p.z/f))-A.w*(1.+.035*b))*min(f,1.)*min(S.x,min(S.y,S.z));}
-vec3 lej(vec2 u,float l){vec3 c=vec3(0.);float e=exp2(l)*.62;for(int i=0;i<8;i++){float a=float(i)*2.39996,r=sqrt(float(i)+.5)*.42;c+=textureLod(atras,u+vec2(cos(a),sin(a))*r*e/R,max(l-fe,0.)).rgb;}return c/8.;}
+vec3 lej(vec2 u,float l){vec3 c=vec3(0.);float e=exp2(l)*.62;for(int i=0;i<4;i++){vec2 g=vec2(i<2?1.:-1.,i==0||i==3?1.:-1.)*vec2(.42,.78);if((i&1)==1)g=g.yx;c+=textureLod(atras,u+g*e/R,max(l-fe,0.)).rgb;}return c/4.;}
 void main(){vec2 uv=gl_FragCoord.xy/R,s=uv*2.-1.;vec3 d=normalize(M*vec3(s.x*V.x,s.y*V.y,-1.));mat3 G=mat3(vec3(cos(An.y),0.,-sin(An.y)),vec3(sin(An.x)*sin(An.y),cos(An.x),sin(An.x)*cos(An.y)),vec3(cos(An.x)*sin(An.y),-sin(An.x),cos(An.x)*cos(An.y)));
  vec3 a=(ojo-A.xyz)*G,b=d*G;float zz=A.w*B.z*1.9,t0=(a.z-zz)/-b.z,t=t0,fin=(a.z+zz)/-b.z,mi=1e9,tm=t;bool si=false;float px=V.z*t0;
  for(int i=0;i<30;i++){float k=forma(a+b*t);if(k<mi){mi=k;tm=t;}if(k<px*.18){si=true;break;}t+=k*.92;if(t>fin)break;}

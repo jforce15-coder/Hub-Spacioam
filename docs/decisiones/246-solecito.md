@@ -22,6 +22,7 @@ La Habitación (Decisión 238) ya bajaba el sol y movía la hora de Alma entera,
 - **Se guarda solo en ese aparato** (`alma_luz`: altura, hasta cuándo y cuántas horas; nada más). Al vencer vuelve sola a Automática, también si la
   página estuvo cerrada. Apagar el Inicio en 3D la borra. Si después alguien mueve el sol en la Habitación, manda eso último.
 - **Se usa sin el dedo:** es un control deslizante con nombre («Atardecer, hasta las 9:40 p. m.»), flechas, Inicio y Fin; Escape cierra la pregunta.
+- **Los letreros no tapan nada:** la pregunta, la confirmación y el nombre de la luz buscan el primer lugar que no pise a Alma, un botón ni su nombre.
 - **No estorba:** solo cuenta lo que empieza en su pieza. Mientras se baja la luz la siesta espera; tocar o arrastrar a Alma es lo de siempre.
 - **La tinta del gel se midió en toda la luz**, no solo en las cinco fases: ahora la persona puede dejarla en cualquier punto intermedio.
 

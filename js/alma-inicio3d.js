@@ -105,7 +105,7 @@
       ".i3d-b i{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#FFFDFB;color:#A9472F;font:700 11px/20px Montserrat,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 6px rgba(40,24,18,.35);pointer-events:none}" +
       ".i3d-via{position:absolute;left:0;top:0;width:3px;margin-left:-1.5px;border-radius:2px;background:linear-gradient(rgba(255,246,224,.95),rgba(255,206,150,.8) 45%,rgba(92,106,150,.75));box-shadow:0 0 0 1px rgba(34,28,26,.28);opacity:0;transition:opacity .2s;pointer-events:none}.i3d-via.va{opacity:1}" +
       ".i3d-di{position:absolute;left:0;top:0;padding:5px 12px 6px;border-radius:99px;background:rgba(34,28,26,.82);color:#fff;font:600 13px/1.2 Montserrat,-apple-system,system-ui,sans-serif;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}.i3d-di.va{opacity:1}" +
-      ".i3d-b>*{transition:opacity .15s}.i3d-b.bajo>*,.i3d-b.mudo>span{opacity:0}.i3d-b:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px rgba(34,28,26,.6)}@media (prefers-reduced-motion:reduce){.i3d,.i3d-t,.i3d-via,.i3d-di{transition:none}}" +
+      ".i3d-b>*{transition:opacity .15s}.i3d-b.bajo>*,.i3d-b.mudo>span{opacity:0}.i3d-b.nace>*{transition:none}.i3d-b:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px rgba(34,28,26,.6)}@media (prefers-reduced-motion:reduce){.i3d,.i3d-t,.i3d-via,.i3d-di{transition:none}}" +
       /* con el cuarto puesto: las barras y los botones de siempre se guardan (en su lugar: la siesta los sigue encontrando) y vuelve el que ella toma */
       "html.i3d-on :is(" + SIEMPRE + "):not(.i3d-va),html.i3d-on :is(" + SIEMPRE + ") :not(.i3d-va,.i3d-va *){visibility:hidden!important}html.i3d-on .i3d-va{visibility:visible!important;opacity:1!important}" +
       "html.i3d-on .ini-tt{opacity:0!important}html.i3d-on .san-ob{position:relative;left:var(--i3d-x,0);top:var(--i3d-y,0)}" +
@@ -166,7 +166,7 @@
     });
     /* mientras pregunta, la pieza que quedaría debajo le deja su lugar y después vuelve */
     var tp = Z.abre && V.P.find(function (p) { return p.id === "tiempo"; }); if (tp) V.P.forEach(function (p) { if (p !== tp && p.sola && Math.hypot(Math.max(0, Math.abs(p.sx - tp.sx) - tp.pex), Math.max(0, Math.abs(p.sy - tp.sy + 14) - 14)) < p.px + tp.px + 4) p.ida = true; });
-    V.B = B; botones(); talla(); alinea(); if (giro && Z.abre) dice(PREGUNTA); pide();
+    V.B = B; botones(); talla(); alinea(); if (Z.abre && V.di && (giro || V.di.textContent === PREGUNTA)) dice(PREGUNTA); pide();
   }
   /* Los tres de hablar de siempre (guardados) esperan justo detrás de los de gel: si la siesta toma uno, sale de ahí. */
   function alinea() {
@@ -305,19 +305,30 @@
     if (!Z.puesta) Z.puesta = ponLuz(Z.de.k); else if (A.estado().elegido !== Z.de.k) { Z.de = null; Z.puesta = false; luzGuarda(); if (SN().astro) SN().astro.luz(null); } else if (SN().astro) SN().astro.luz(A.horaDe(Z.de.k));
   }
   /* Lo que se lee: el nombre de la luz junto al sol, la pregunta y hasta cuándo queda */
+  /* Dónde cabe un letrero de medio ancho a: de estos lugares, el primero que no tapa ni a Alma en su casa ni un botón ni su nombre (si todos tapan algo, el que menos) */
+  function sitio(a, S) {
+    var W = V.cv.clientWidth, H = V.cv.clientHeight, casa = SN().casaRoca && SN().casaRoca(), mejor = null;
+    S.forEach(function (q) {
+      var x = lim(a + 8, W - a - 8, q[0]), y = lim(20, H - 16, q[1]), f = 0, pisa = function (X, Y, an, al) { f += Math.max(0, an + a + 4 - Math.abs(X - x)) * Math.max(0, al + 17 - Math.abs(Y - y)); };
+      if (casa) f += 100 * Math.max(0, casa.s / 2 + 12 - Math.hypot(Math.max(0, Math.abs(casa.x - x) - a), Math.max(0, Math.abs(casa.y - y) - 14)));
+      V.B.forEach(function (c) { if (c.fuera || (Z.abre ? c.p.ida : c.p.id === "tiempo")) return; var X = c.p.sx + c.x, Y = c.p.sy + c.y, b = V.bots[c.id]; pisa(X, Y, c.an, c.al); if (CON_NOMBRE[c.id] && b.firstChild) pisa(X, Y + c.al + 14, b.firstChild.offsetWidth / 2, 10); });
+      if (!mejor || f < mejor[2] - .5) mejor = [x, y, f];
+    });
+    return mejor;
+  }
   function dice(t, ms, x, y) {
     var e = V.di; if (!e || V.aparte) return; clearTimeout(Z.calla); if (!t) { e.classList.remove("va"); return; }
-    if (e.textContent !== t) e.textContent = t; var p = V.P.find(function (z) { return z.id === "tiempo"; }) || V.P.find(function (z) { return z.id === "sol"; }), W = V.cv.clientWidth, a = e.offsetWidth / 2 + 8; if (x == null) { x = p.id === "sol" ? p.sx + p.px + 10 + a : p.sx; y = p.sy + ((d.querySelector(".esc-busca") || 0).offsetHeight && W < V.cv.clientHeight ? 1 : -1) * (p.px + 20); var al = V.alma, R = al ? al.D / 2 + 12 : 0; if (al && Math.abs(y - al.y) < R + 14 && Math.abs(x - al.x) < R + a - 8) x = al.x + R + a - 8; }   // con el buscador encima, debajo; si ahí pisa el lugar de Alma, a su derecha (los avisos nunca la tapan)
+    if (e.textContent !== t) e.textContent = t; var p = V.P.find(function (z) { return z.id === (Z.abre ? "tiempo" : "sol"); }), W = V.cv.clientWidth, a = e.offsetWidth / 2 + 8; if (x == null) { var ar = p.sy - p.px - 20, ab = p.sy + p.px + 20, de = p.sx + p.pex + p.px + a, busca = (d.querySelector(".esc-busca") || 0).offsetHeight && W < V.cv.clientHeight, S = p.id === "sol" ? [[p.sx, ar], [p.sx + p.px + 10 + a, p.sy], [p.sx + p.px + 10 + a, ar], [p.sx, ab + 20]] : [[p.sx, ar], [p.sx, ab], [de, p.sy], [de, V.cv.clientHeight - 18], [de, ar]], q = sitio(a - 8, busca && S[2] ? [S[1], S[0]].concat(S.slice(2)) : S); x = q[0]; y = q[1]; }
     e.style.transform = "translate(" + lim(a, W - a, x).toFixed(1) + "px," + Math.max(20, y).toFixed(1) + "px) translate(-50%,-50%)"; e.classList.add("va"); if (ms) Z.calla = setTimeout(function () { e.classList.remove("va"); }, ms);
   }
-  function solToma(e) {
+  function solToma(e) {   // el nombre de la luz (di) va encima del riel: ni el dedo ni un botón lo tapan
     var H = V.cv.clientHeight, g = Math.min(280, H * .42), k = elSol(), a = lim(Math.min(70, H * .1), H - g - 24, e.clientY - (1 - k) * g); if (Z.abre) pregunta(false, true);
-    Z.dedo = { x: e.clientX, y0: e.clientY, k0: k, k: k, a: a, g: g, dijo: "" }; V.via.style.height = g + "px"; V.via.classList.add("va"); if (w.navigator.vibrate) try { w.navigator.vibrate(6); } catch (x) {} solMueve(e);
+    Z.dedo = { x: e.clientX, y0: e.clientY, k0: k, k: k, a: a, g: g, dijo: "" }; Z.dedo.di = sitio(52, [[e.clientX, a - 24], [e.clientX + 64, a - 24], [e.clientX - 64, a - 24], [e.clientX + 72, a + g], [e.clientX - 72, a + g]]); V.via.style.height = g + "px"; V.via.classList.add("va"); if (w.navigator.vibrate) try { w.navigator.vibrate(6); } catch (x) {} solMueve(e);
   }
   function solMueve(e) {
-    var o = Z.dedo; if (!o) return; var k = lim(0, 1, o.k0 - (e.clientY - o.y0) / o.g), x = e.clientX, y = o.a + (1 - k) * o.g, W = V.cv.clientWidth;
+    var o = Z.dedo; if (!o) return; var k = lim(0, 1, o.k0 - (e.clientY - o.y0) / o.g), x = e.clientX, y = o.a + (1 - k) * o.g;
     if (Math.abs(k - o.k) > 1e-4) { o.k = k; ponLuz(k); } V.via.style.transform = "translate(" + x + "px," + o.a + "px)"; if (SN().astro) SN().astro.mano({ x: x, y: y });
-    var t = laLuz(); if (o.dijo && t !== o.dijo && w.navigator.vibrate) try { w.navigator.vibrate(5); } catch (z) {} o.dijo = t; dice(t, 0, x < W * .6 ? x + 96 : x - 96, y); pide();
+    var t = laLuz(); if (o.dijo && t !== o.dijo && w.navigator.vibrate) try { w.navigator.vibrate(5); } catch (z) {} o.dijo = t; dice(t, 0, o.di[0], o.di[1]); pide();
   }
   function solDeja(calla) {
     var o = Z.dedo; if (!o) return; Z.dedo = null; V.via.classList.remove("va"); if (SN().astro) SN().astro.mano(null);
@@ -445,7 +456,7 @@
   }
   var noche = function () { return 1 - suave(.10, .42, V.sol); };
   /* Alma nunca queda tapada: si pasa por donde está un nombre o un número, se guardan mientras tanto */
-  function despeja() { var a = V.alma; V.B.forEach(function (c) { var b = V.bots[c.id], x = c.p.sx + c.x, y = c.p.sy + c.y, no = c.p.crece < .7; if (!no && b.firstChild && a) { var m = CON_NOMBRE[c.id] ? b.firstChild.offsetWidth / 2 : c.an, z = CON_NOMBRE[c.id] ? y + c.al + 14 : y; no = Math.hypot(Math.max(0, Math.abs(a.x - x) - m), Math.max(0, Math.abs(a.y - z) - 12)) < a.D / 2 + 6; } if (c.tapa !== no) { c.tapa = no; b.classList.toggle("bajo", no); } }); }
+  function despeja() { var a = V.alma; V.B.forEach(function (c) { var b = V.bots[c.id], x = c.p.sx + c.x, y = c.p.sy + c.y, no = c.p.crece < .7; if (!no && b.firstChild && a) { var m = CON_NOMBRE[c.id] ? b.firstChild.offsetWidth / 2 : c.an, z = CON_NOMBRE[c.id] ? y + c.al + 14 : y; no = Math.hypot(Math.max(0, Math.abs(a.x - x) - m), Math.max(0, Math.abs(a.y - z) - 12)) < a.D / 2 + 6; } if (c.tapa !== no) { c.tapa = no; b.classList.toggle("bajo", no); b.classList.toggle("nace", c.p.crece < .1); } }); }   // al nacer (girar el aparato), el letrero se guarda de una: sin quedarse un momento solo donde estaba
   function pinta() { V.alma = laRoca(noche()); despeja(); if (V.alma && (V.sucia || V.alma.tam !== V.tam)) { V.sucia = false; V.tam = V.alma.tam; laCara(V.roca); }
     if (V.alma && !V.aparte && w.performance.now() > V.entero) { V.entero = Infinity; h.classList.add("i3d-alma"); h.classList.toggle("i3d-cara", !!V.tallada); }   // el cuerpo plano se va cuando el cuarto ya se ve entero
     V.D.dibuja(Object.assign({ geles: V.P.filter(function (p) { return p.hoja && p.p; }), alma: V.alma }, V.vista, luz()), V.esc); }

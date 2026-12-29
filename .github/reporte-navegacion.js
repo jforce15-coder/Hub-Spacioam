@@ -86,4 +86,8 @@ ok(!m.frenos.some(f => f.que === 'tardó en entregarse'), '10 · y la espera con
 /* 11 · Causa del vencimiento (23-dic-2026): la fila trae motivo, segundos sin latir y plazo; las filas viejas cuentan como sin_dato */
 m = ctx.rnvAnalizar_([Object.assign(F(0, 'navegador', 'iphone', 'devuelta', '', 'x'), { motivo: 'sin_heartbeat', latido_hace_s: 97, ttl_s: 90 }), F(5, 'buscador', 'ipad', 'vencido', '', 'y')]);
 ok(m.vencidos_por_motivo.sin_heartbeat === 1 && m.vencidos_por_motivo.sin_dato === 1 && m.frenos.some(f => f.motivo === 'sin_heartbeat' && f.latido_hace_s === 97 && f.ttl_s === 90), '11 · el freno dice por qué venció, cuánto llevaba sin latir y el plazo');
+/* 12 · Plazo extra y aparato desconocido (29-dic-2026): el cancelado sin id se cuenta aparte; el vencido con plazo extendido se audita */
+m = ctx.rnvAnalizar_([Object.assign(F(0, 'navegador', '', 'cancelado', 'tocar #3', 'aparato desconocido'), { motivo: 'aparato_desconocido' }), Object.assign(F(2, 'navegador', 'iphone', 'ttl_extendido', '', 'reconexión reciente: +60 s'), { id: 'h', ttl_s: 150 }),
+  Object.assign(F(5, 'navegador', 'iphone', 'devuelta', '', 'x'), { id: 'h', motivo: 'sin_heartbeat', ttl_s: 90 }), Object.assign(F(6, 'buscador', 'ipad', 'ttl_extendido', '', 'reconexión reciente: +60 s'), { id: 'k', ttl_s: 150 })]);
+ok(m.cancelados === 1 && m.cancelados_por_aparato_desconocido === 1 && m.ttl_extendidos === 2 && m.ttl_vencio_igual === 1 && m.errores === 0 && m.reencola_por_reconexion === 0 && m.frenos.filter(f => f.ttl_extendido === true).length === 1, '12 · cancelado por aparato desconocido y plazo extendido, contados aparte (no son errores)');
 process.exit(fallo);

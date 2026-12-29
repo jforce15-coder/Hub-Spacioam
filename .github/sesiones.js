@@ -16,6 +16,8 @@
       iPhone deja de latir y su parte vuelve a la cola; nadie queda libre con partes sin dueño.
    12. La cola del carril (13-dic-2026): sesiones_probar sin tarea igual que antes; con tarea, una espera su lugar («En
       cola, posición n»), caben 5, cede quien espera a Juan o calla 120 s y vuelve al frente cuando Juan responde.
+   24. Plazo extra y aparato desconocido (29-dic-2026): el TTL crece una vez 60 s tras una reconexión reciente (fila
+      «ttl_extendido»); un aparato que no es de Alma sale cancelado sin entrar a la cola.
    node .github/sesiones.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -897,6 +899,43 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   st.roles.navegador.permiso = { id: 'pm1', de: 'juan', hasta: Date.now() + 600000, pedido: 'p1', tipo: 'abrir', huella: c.sesHuella_('https://www.example.com/x') };
   const ra = c.sesHerramienta_('navegador', { accion: 'abrir', url: 'https://www.example.com/x' }, { pedido: 'p1' });
   ok(ra.ok && st.roles.navegador.pasos[0].ap === '' && !st.roles.navegador.pasos[0].permiso, 'un «abrir» suelto no lleva el sí de Juan'); }
+
+/* 24 · Plazo extra y aparato desconocido (Mejora de navegación, 29-dic-2026). */
+{ const c = caja(), t = 1797900000000;
+  const leer = c.sesValidarPaso_('navegador', 'leer', {}).paso, abrir = c.sesValidarPaso_('navegador', 'abrir', { url: 'https://www.example.com/x' }).paso;
+  /* Aparato desconocido: sale cancelado y no ocupa la cola. */
+  let s = c.sesNuevo_();
+  const e = c.sesEncolar_(s, t, 'navegador', leer, 'u1', 'tostadora', 'p1');
+  ok(!e.ok && e.cancelado && e.motivo === 'aparato_desconocido' && s.roles.navegador.pasos.length === 0, 'un aparato que no es de Alma: cancelado con aparato_desconocido, sin fila en la cola');
+  ok(c.sesEncolar_(s, t, 'navegador', leer, 'u2', 'ipad', 'p1').ok, 'un aparato de Alma se encola como siempre');
+  const fc = c.sesFila_(t, 'navegador', '', 'cancelado', 'leer', 'aparato desconocido', '', { motivo: 'aparato_desconocido' });
+  ok(fc.motivo === 'aparato_desconocido' && !('ttl_extendido' in fc), 'su fila «cancelado» lleva el motivo');
+  /* Plazo extra: con reconexión reciente, una sola vez y 60 s. */
+  const lat = { ipad: { ts: 0, cada: 3 }, iphone: { ts: 0, cada: 3 } };
+  const armar = recon => { const s2 = c.sesNuevo_(); c.sesEncolar_(s2, t, 'navegador', leer, 'v1', 'iphone', 'p1'); const p = s2.roles.navegador.pasos[0]; p.ttl = 90; p.a = 'iphone'; p.te = t; if (recon != null) s2.recon = { iphone: recon }; return s2; };
+  const vivo = n => { lat.ipad.ts = n; lat.iphone.ts = t; };
+  let s2 = armar(t - 60000); let n = t + 95000; vivo(n);
+  const ext = []; let v = c.sesVencidos_(s2, lat, n, ext);
+  ok(ext.length === 1 && ext[0].ttl === 150 && ext[0].ap === 'iphone' && v.length === 0 && s2.roles.navegador.pasos[0].ext === true && s2.roles.navegador.pasos[0].ttl === 150, 'reconectó hace 1 min: el plazo crece una vez 60 s (90 → 150) en vez de devolver el paso');
+  n = t + 155000; vivo(n); v = c.sesVencidos_(s2, lat, n);
+  ok(v.length === 1 && v[0].devuelta && v[0].motivo === 'sin_heartbeat' && v[0].ttl_extendido === true, 'si aun así no late, se devuelve una vez, con ttl_extendido');
+  const fx = c.sesFila_(n, 'navegador', 'iphone', 'ttl_extendido', '', 'reconexión reciente: +60 s', ext[0].id, { ttl: ext[0].ttl });
+  ok(fx.tipo === 'ttl_extendido' && fx.id === v[0].id && fx.ttl_s === 150 && !fx.reencola_motivo && !fx.motivo, 'su fila «ttl_extendido» lleva el id del paso y el plazo nuevo, aparte de reencola_por_reconexion');
+  s2 = armar(t - 11 * 60000); n = t + 95000; vivo(n); v = c.sesVencidos_(s2, lat, n);
+  ok(v.length === 1 && v[0].ttl_extendido === false, 'reconexión de hace más de 10 min: se devuelve como siempre');
+  s2 = armar(null); n = t + 95000; vivo(n); v = c.sesVencidos_(s2, lat, n);
+  ok(v.length === 1 && v[0].ttl_extendido === false, 'sin reconexión: igual que antes');
+  /* La reconexión se anota al volver a dar el paso. */
+  const s3 = c.sesNuevo_(); c.sesEncolar_(s3, t, 'navegador', abrir, 'w1', 'iphone', 'p1'); s3.roles.navegador.pasos[0].vence = t;
+  const d = c.sesEntregar_(s3, 'iphone', t + 5000);
+  ok(d[0] && d[0].reencola === 'reencola_por_reconexion' && s3.recon.iphone === t + 5000 && c.sesReconReciente_(s3, 'iphone', t + 6000) && !c.sesReconReciente_(s3, 'iphone', t + 5000 + 600000), 'el reencola_por_reconexion deja la hora de la reconexión de ese aparato (vale 10 min)');
+  /* Una prueba del robot sin tarea no borra el paso de un agente de Los 4 en esa pestaña (desaparecía sin despertarlo). */
+  const c2 = caja(), s4 = c2.sesNuevo_(), ag = c2.sesEncolar_(s4, Date.now(), 'navegador', abrir, 'agente-1', 'iphone', 'p1');
+  c2.sesGuardar_(s4); c2._cache.ses_lat_iphone = JSON.stringify({ ts: Date.now(), seguro: true });
+  const rb = c2.sesionesRobot_({ action: 'sesiones_probar', rol: 'navegador', accion: 'leer', aparato: 'iphone' }), quedan = c2.sesLeer_().roles.navegador.pasos;
+  ok(!rb.ok && quedan.length === 1 && quedan[0].id === ag.pid, 'una prueba del robot no borra el paso de un agente de Los 4: espera su resultado');
+  const rb2 = c2.sesionesRobot_({ action: 'sesiones_probar', rol: 'navegador', accion: 'leer', aparato: 'ipad' });
+  ok(rb2.ok, 'en la otra pestaña sí corre'); }
 
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }
 console.log('Sesiones de los 4: cumplen.');

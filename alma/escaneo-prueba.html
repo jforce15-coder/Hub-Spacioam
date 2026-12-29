@@ -82,7 +82,7 @@
   #anillo-n small { display: block; text-align: center; font-size: .22em; font-weight: 600; opacity: .9; margin-top: .2em; }
   .pie { flex: none; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 12px 16px max(14px, env(safe-area-inset-bottom)); }
   .pie .pill { flex: 1 1 150px; max-width: 320px; min-height: 60px; font-size: 18px; }
-  .pie .pill.vidrio { background: rgba(255,255,255,.16); color: #fff; }
+  .pie .pill.gris { background: #3B3B3F; color: #fff; }
   .pie .pill.blanco { background: #fff; color: var(--noche); }
 
   /* Paso 5 · El giro */
@@ -178,8 +178,8 @@
     <div class="pie">
       <button type="button" id="b-apoyado" class="pill blanco" hidden>Ya lo apoyé</button>
       <button type="button" id="b-reintentar" class="pill blanco" hidden>Tomar el fondo otra vez</button>
-      <button type="button" id="b-seguir" class="pill vidrio" hidden>Seguir así</button>
-      <button type="button" id="b-cancelar" class="pill vidrio">Cancelar</button>
+      <button type="button" id="b-seguir" class="pill gris" hidden>Seguir así</button>
+      <button type="button" id="b-cancelar" class="pill gris">Cancelar</button>
     </div>
   </section>
 

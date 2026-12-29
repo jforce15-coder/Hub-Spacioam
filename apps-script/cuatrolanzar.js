@@ -1078,11 +1078,13 @@ function cuatroLTurnoJuan_(voz) {
   } catch (x) { console.error('cuatroLTurnoJuan_: ' + x); return ''; }
 }
 function cuatroLLlano_(x) { return ' ' + String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,;:!?¡¿«»"“”'()*…]+(?=\s|$)/g, '').replace(/(^|\s)[¡¿«"“'(*]+/g, '$1').replace(/\s+/g, ' ').trim() + ' '; }
-/* «Pedirla otra vez» manda el objetivo guardado de un pedido: es de Juan solo si aquel lo escribió él (ped.suyo). */
+/* «Pedirla otra vez» manda el objetivo guardado de un pedido: es de Juan solo si aquel lo escribió él (ped.suyo). Con varios del
+   mismo texto decide el más reciente (cuatroLeer_ los da del más viejo al más nuevo). */
 function cuatroLRepite_(texto) {
   try {
     var t = cuatroLLlano_(texto).trim(), L = cuatroLeer_(CUATRO_PROP_).pedidos.filter(function (p) { return cuatroLLlano_(p.objetivo).indexOf(t) >= 0; });
-    return L.length > 0 && !L.some(function (p) { return p.suyo && cuatroLLlano_(p.objetivo).trim() === t; });
+    var ultimo = L.filter(function (p) { return cuatroLLlano_(p.objetivo).trim() === t; }).pop();
+    return L.length > 0 && !(ultimo && ultimo.suyo);
   } catch (x) { console.error('cuatroLRepite_: ' + x); return true; }
 }
 /* { url, guion, suyo } de un texto. Sin turno, el texto ya es de Juan (lo escribió en la página). Con turno (una función que

@@ -20,6 +20,7 @@ flotan con luz y sombra, con los botones de hablar en abanico donde llega el pul
 - **Abanico A · Del pulgar**, mano derecha: la llamada, la más grande, en lo más cómodo del pulgar; luego Escribir; En silencio y
   Conferencia, chicos. En horizontal el abanico sale de la esquina de abajo a la derecha y el menú va a la izquierda.
 - **La luz sigue la hora de Alma** (`SAVidrio.fase`, la única que la decide): amanecer (cálida, la que Juan eligió), día, atardecer y noche.
+- **La física, el evento del choque y el sonido son los del motor propio** (Decisión 244) el día que algo choque aquí; este archivo solo dibuja.
 - **La roca es la oficial** (`assets/alma/guia/roca.svg`, de `tools/roca-generar.js`).
 - **Un solo bucle**, que se duerme con la pantalla oculta o la capa apartada; en ahorro o con «reducir movimiento» queda quieto y se para en
   cuanto todo llegó. Si el aparato va lento, baja la resolución sola. Sin WebGL 2, en Kindle o con `?vidrio=basico`, la fila no sale.

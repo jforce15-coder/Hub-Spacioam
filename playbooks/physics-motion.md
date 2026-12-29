@@ -1,5 +1,5 @@
 # Playbook · Physics and Motion
-> Cuándo: algo de Alma se mueve, cae, flota, camina, respira o reacciona (en el Hub o en la app).
+> Cuándo: algo de Alma se mueve, cae, flota, camina, respira, reacciona o suena al chocar (en el Hub o en la app).
 
 **Su área:** todo lo que se mueve en Alma, en los dos repos. Es la jefa del movimiento: los subdepartamentos de cada app
 (Hub, App de Alma) le pasan lo que se mueve, y ella decide el cómo con las mismas piezas en la web y en la app.
@@ -8,7 +8,8 @@
 |---|---|
 | Hub | `js/alma-fisica.js` (CAE, MATERIAL, planear, simular, capaVuelo), el movimiento de la roca en `js/sa-nav.js` (rocaRitmo, rocaBrillo, rocaHalo, siesta, escenas), `ds/tokens/roca.json`, `ds/movimiento.*` |
 | alma-app | `RocaAlma.swift` y sus reglas (`Alma/Roca*Reglas.swift`), que deben moverse igual que la roca de sa-nav |
-| Revisiones | `.github/al-paso.js`, `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js`, `aparicion-capas-navegador.js`, `microanimaciones.js` (y `microanimaciones-navegador.js`, a mano) |
+| Motor propio | `js/alma-motor.js` (núcleo), `js/alma-motor-cubo.js` (dibujante), `js/alma-motor-escena.js` (junta movimiento, luz y sonido) y `js/alma-motor-sonido.js` (los golpes); Decisión 244 |
+| Revisiones | `.github/alma-motor.js`, `.github/sonidos-alma.js` (la puerta), `.github/al-paso.js`, `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js`, `aparicion-capas-navegador.js`, `microanimaciones.js` (y `microanimaciones-navegador.js`, a mano) |
 
 ## Meta
 Que todo lo que se mueve en Alma se sienta físico, vivo y sin glitch: cada cosa con su peso, nada salta, nada se corta,
@@ -35,6 +36,7 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - **Quieta no es apagada** (Juan, 7-dic-2026): en reposo la roca no se desplaza, pero su pulso y el de su halo siguen como siempre (`.github/alma-tranquila.js` 8).
 - **La mirada sigue** (Juan, 7-dic-2026): en la siesta los ojos siguen al botón que vuelve a su lugar, uno a la vez; emociones leves, solo de los ojos (`rocaMiraSigue`, `.github/alma-tranquila.js` 9).
 - **Cada 5.ª apertura es juguetona** (Atorado → Perdido → Pelea): caricaturesca, corta, y Alma ayuda.
+- **Un golpe, tres cosas a la vez** (Juan, 29-dic-2026; Decisión 244): en el motor propio, el rebote, la luz y el sonido salen del mismo evento `{ quien, con_quien, fuerza, donde }`. El sonido pasa por la puerta única (`SANav.sonidoMotor`) y viene apagado. La Alma grande es siempre la roca oficial; el motor solo mueve las **Almas del cubo**. Unreal, solo en Body y en Health; aquí nadie copia su código (`.github/alma-motor.js`).
 - **Nombres propios.** Ningún movimiento lleva el nombre de un personaje o película: se usan los nuestros (Flotar, Revoloteo, Carril, Oruga, Globo…).
 - **Con cuidado.** Respeta «reducir movimiento» y nunca más de 3 destellos por segundo.
 - **Al paso de Alma** (Juan, 18-dic-2026; Decisión 132): todo lo que Alma toca reacciona según su material, dicho en la pieza (`data-al-paso`: blando, agua, sigue; o `data-material` en un botón, rígido) y deformado solo por `js/alma-fisica.js` (`MATERIAL.blando`, `MATERIAL.agua`, `TOCA`). Una pieza nueva del inicio (botón, barra, header, aviso) dice su material o no pasa `.github/al-paso.js`.

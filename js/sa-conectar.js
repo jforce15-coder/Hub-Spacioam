@@ -99,10 +99,10 @@
      Con apellido, el Hub busca a la persona; con solo el nombre de pila, busca la cuenta del lugar. El teléfono, el correo y un
      enlace no salen por aquí: cada casilla lleva solo letras, dígitos, espacio, punto, apóstrofo, guion y & (la misma lista que en
      el Hub, conectaPedido_), nada que parezca un dominio, y los dígitos se cuentan con las tres casillas juntas. */
-  var LETRAS = /^[\p{L}\p{M}\p{Nd} .\u0027\u2019&-]*$/u, DOMINIO_FIN = /\.[a-z]{2,}(?:\s|$)/i;
+  var LETRAS = /^[\p{L}\p{M}\p{Nd} .\u0027\u2019&-]*$/u, PARECE_DOMINIO = /\p{L}\.\p{L}{2,}/u;   /* letra, punto y dos letras o más, en cualquier parte: «Dr. Ana», «Co.» y «S.A.» pasan */
   function pedido(nombre, lugar, ciudad) {
     var n = limpio(String(nombre == null ? "" : nombre).normalize("NFKC"), 80), l = limpio(String(lugar == null ? "" : lugar).normalize("NFKC"), 80).replace(/^en\s+/i, ""), c = limpio(String(ciudad == null ? "" : ciudad).normalize("NFKC"), 60), todo = n + " " + l + " " + c;
-    if (!/\p{L}{2}/u.test(n) || !LETRAS.test(todo) || [n, l, c].some(function (v) { return DOMINIO_FIN.test(v); }) || (todo.match(/\p{Nd}/gu) || []).length >= 6) return null;
+    if (!/\p{L}{2}/u.test(n) || !LETRAS.test(todo) || PARECE_DOMINIO.test(todo) || (todo.match(/\p{Nd}/gu) || []).length >= 6) return null;
     var i = n.indexOf(" "), o = { nombre: i < 0 ? n : n.slice(0, i), apellido: i < 0 ? "" : n.slice(i + 1), lugar: l, ciudad: c };
     return o.apellido || /\p{L}{3}/u.test(l) ? o : null;
   }

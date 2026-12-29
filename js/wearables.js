@@ -66,8 +66,12 @@ const cuadro = ahora => {
     n = 0; e3.pinta(estado(), 0); quietud = 0;
   } else { if (n === 0) { const q = e3.golpe(0, estado().y) || e3.golpe(.0, -.1); v.foco = q ? q.d : base / v.z; } n++; e3.pinta(estado(), n); quietud += dt; }
   letras(dt); astro(); if (rec && rec.p) { const q = e3.proyecta(rec.p, [0, 0, 1]); $('ondas').style.transform = `translate(${((q.x + 1) / 2 * an).toFixed(1)}px,${((1 - q.y) / 2 * al).toFixed(1)}px)`; }
-  corre = mueve || n < e3.tomas || animan; if (corre) requestAnimationFrame(cuadro);
+  corre = mueve || n < e3.tomas || animan; if (corre) sigue(real);
 };
+/* En un aparato lento (un cuadro de más de 0,1 s) la gafa deja respirar a la página entre cuadro y cuadro: sin ese hueco, los
+   cuadros iban uno tras otro y un toque en «Pruébatelas» tardaba segundos en responder (Hub #2331: el bot no alcanzaba a verlo).
+   En uno rápido sigue cuadro a cuadro, igual que antes. */
+const sigue = real => { if (real <= .1) return requestAnimationFrame(cuadro); e3.lento = true; setTimeout(() => requestAnimationFrame(cuadro), Math.round(real * 500)); };
 let quietud = 0;
 // ——— Probármelas: la cámara en vivo, todo en el aparato ———
 const VEN = new URL('./vendor/gafas/', import.meta.url).href, MOTOR = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm/vision_wasm_internal.wasm', CARA = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
@@ -208,7 +212,7 @@ for (const k of ['pointerdown', 'keydown', 'wheel']) addEventListener(k, e => { 
 document.addEventListener('visibilitychange', () => { if (document.hidden) para(); else if (!puestas) reposa(9000); });
 pinta(); diHora();
 try {
-  const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-28d');
+  const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-29a');
   e3 = await crear(cv, p => { $('carga').textContent = 'Preparando el estudio ' + Math.round(p * 100) + ' %'; }); e3.tomas = matchMedia('(pointer:coarse)').matches ? 40 : TOMAS; e3.vec = m => new e3.T.Vector3(...m);
   pinta(); mide(); new ResizeObserver(mide).observe(cv); if (ini < 0) ini = 0; reposa(location.hash === '#probar' ? 20000 : 6500); pide(); cv.classList.add('on'); $('carga').style.opacity = 0; cv.addEventListener('webglcontextrestored', pide); if (location.hash === '#probar') { invita(); motor().catch(() => {}); }   // un enlace nunca enciende la cámara: la enciende tu toque
 } catch (x) { console.error(x); $('carga').textContent = 'La vista 3D no abrió. Revisa el internet y vuelve a entrar.'; $('pista').style.opacity = 0; }

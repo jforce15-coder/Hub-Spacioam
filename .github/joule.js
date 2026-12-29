@@ -117,6 +117,7 @@ function caja() {
   pasar(45);   // ahora X queda a 55 s: dentro del margen
   ok(ctx.jouleCierreApi_(J, { id: 'reloj1', empezo: X }).ok === true, '4 · con el inicio hasta 60 s adelante (la hora de cada aparato) sí se guarda');
   ctx.jouleLatido_(J, { id: 'reloj1', aparato: 'iphone', estado: { activa: true, empezo: X + 5 }, respuestas: [] });   // una cocción más nueva lo borra
+  ctx.jouleLatido_(J, { id: 'reloj1', aparato: 'iphone', estado: { activa: false }, respuestas: [] });   // y termina
   ctx.jouleLatido_(J, { id: 'reloj1', aparato: 'iphone', estado: { activa: false }, respuestas: [], soltar: true });
   pasar(155);  // de aquí en adelante X ya pasó
   ok(ctx.jouleCierreApi_(null, { id: 'iphone1', empezo: X }).error === 'session', '4 · sin sesión no se guarda ningún cierre');
@@ -147,6 +148,31 @@ function caja() {
   ok(ctx.jouleEstadoApi_(J, { id: 'ipad1' }).cierre, '4 · el cierre sigue contándose hasta las 12 h');
   pasar(10);
   ok(!ctx.jouleEstadoApi_(J, { id: 'ipad1' }).cierre && !ctx.jouleLatido_(J, { id: 'ipad1', aparato: 'ipad', estado: {}, respuestas: [] }).cierre, '4 · a las 12 h vence solo');
+  // «Soltar el Joule» borra al dueño: el inicio de la cocción que latía se conserva (ultima), para que el paro pendiente
+  // de una cocción anterior, en el aparato que toma el Joule, no pare la nueva.
+  {
+    const b = caja(), V = 1.8e9 - 5000, N = 1.8e9 - 600;   // V: la vieja, ya cerrada en el iPhone; N: la nueva, del iPad
+    b.ctx.jouleLatido_(J, { id: 'ipad1', aparato: 'ipad', estado: { activa: true, fase: 'cocinando', empezo: N }, respuestas: [] });
+    ok(!b.ctx.jouleEstadoApi_(J, { id: 'iphone1' }).ultima, '4 · con dueño no hace falta «ultima»: la cocción va en su estado');
+    b.ctx.jouleLatido_(J, { id: 'iphone1', aparato: 'iphone', estado: {}, respuestas: [], soltar: true });
+    ok(b.ctx.jouleEstadoApi_(J, { id: 'iphone1' }).dueno && !('JOULE_ULTIMA' in b.props), '4 · solo el dueño puede soltar: el otro aparato no borra nada');
+    b.ctx.jouleLatido_(J, { id: 'ipad1', aparato: 'ipad', estado: {}, respuestas: [], soltar: true });
+    const s1 = b.ctx.jouleEstadoApi_(J, { id: 'iphone1' });
+    ok(s1.dueno === null && s1.ultima && s1.ultima.empezo === N && s1.ultima.hace_s < 1 && Object.keys(s1.ultima).length === 2,
+      '4 · al soltar el Joule con una cocción en curso, jouleEstado conserva su inicio (ultima: { empezo, hace_s })');
+    ok(b.ctx.jouleCierreApi_(J, { id: 'iphone1', empezo: V }).otra === true && !b.ctx.jouleEstadoApi_(J, { id: 'ipad1' }).cierre,
+      '4 · el cierre de una cocción anterior a la que latía al soltar no se guarda (otra: true)');
+    ok(b.ctx.jouleCierreApi_(J, { id: 'iphone1', empezo: N }).ok === true && b.ctx.jouleEstadoApi_(J, { id: 'ipad1' }).cierre.empezo === N,
+      '4 · el cierre de esa misma cocción sí se guarda');
+    b.pasar(12 * 3600 + 1);
+    ok(!b.ctx.jouleEstadoApi_(J, { id: 'iphone1' }).ultima, '4 · «ultima» deja de contarse a las 12 h');
+    b.ctx.jouleCierreApi_(J, { id: 'iphone1', empezo: V });
+    ok(!('JOULE_ULTIMA' in b.props), '4 · y vencida se borra de verdad');
+    const c2 = caja();
+    c2.ctx.jouleLatido_(J, { id: 'ipad1', aparato: 'ipad', estado: { activa: false }, respuestas: [] });
+    c2.ctx.jouleLatido_(J, { id: 'ipad1', aparato: 'ipad', estado: {}, respuestas: [], soltar: true });
+    ok(!c2.ctx.jouleEstadoApi_(J, { id: 'iphone1' }).ultima && !('JOULE_ULTIMA' in c2.props), '4 · soltar sin cocción en curso no guarda nada');
+  }
   // Los ganchos.
   const cod = leer('Código.js'), cupo = leer('cupo.js'), pag = fs.readFileSync(path.join(RAIZ, 'alma', 'cocina.html'), 'utf8'), jo = leer('joule.js');
   ok(/case 'jouleCierre':/.test(cod) && /\bjouleCierre\b/.test(cupo), '4 · Código.js atiende jouleCierre y cuenta en el cupo');

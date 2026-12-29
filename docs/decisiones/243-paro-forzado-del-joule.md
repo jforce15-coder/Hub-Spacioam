@@ -21,7 +21,9 @@ desconectó. Entonces no es un proceso de desconexión normal».
   llega al Joule, al reconectar y con otra cocción. Un «cerrar» que llega sin pregunta vigente no cierra nada.
 - **Un paro pendiente que no nació en esta conexión le pregunta primero al Hub** (`jouleEstado`, una vez y antes del primer latido, que pisa
   lo que el Hub sabe del dueño): si el Hub sabe de otra cocción en curso, iniciada desde el otro aparato, el paro se cancela y no se para.
-  Si el Hub no contesta en 4 s, se para igual: es el lado seguro.
+  Si el Hub no contesta en 4 s, se para igual: es el lado seguro. Solo cancela una cocción que empezó **después** de la cerrada; una
+  anterior es un estado viejo. «Soltar el Joule» borra al dueño en el Hub, así que el Hub conserva el inicio de la cocción que latía
+  (`ultima` en `jouleEstado`, hasta 12 h) y esa también cancela. Si `jouleCierre` responde `otra: true`, la app quita su paro pendiente.
 - **«Quieto» y «sigue calentando» salen solo del paso que dijo el feed de esa conexión.** «Quieto» es reposo o error; sin paso todavía,
   «desconocido» o «actualizando», el paro pendiente se conserva y no se manda nada.
 - **El Hub no guarda un cierre cuyo inicio está a más de 60 s en el futuro**: taparía a las cocciones de después.
@@ -45,6 +47,9 @@ Si la cocción nueva se inició **con el botón del aparato**, no pasa por la ap
 12 h el Joule vuelve calentando y el Hub no sabe de otra cocción, el paro pendiente la para. Lo acota que el paro se quita cuando el Joule
 vuelve y está quieto 15 s, y que vence a las 12 h. Es un riesgo aceptado: parar de más es más seguro que dejar calentando lo que la
 persona decidió cerrar.
+
+Lo mismo si **el Hub tarda más de 4 s o no hay internet al reconectar**: el paro pendiente se manda igual, aunque haya una cocción nueva
+iniciada desde el otro aparato. La app no espera más porque, sin respuesta, lo único que sabe es que la persona decidió cerrar.
 
 ## Dónde vive
 - `apps-script/joule.js`

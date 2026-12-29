@@ -471,7 +471,8 @@
     ".san-scope .san-ov.pend .san-pend{opacity:1;transform:none;pointer-events:auto}",
     ".san-scope .san-pend header{position:relative;display:flex;align-items:center;padding:18px 18px 12px;gap:10px}.san-scope .san-pend header .t{flex:1}.san-scope .san-pend header b{display:block;font:400 30px/1 Valky,Georgia,serif;color:#3E3F3F}.san-scope .san-pend header small{display:block;margin-top:6px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39B93}",
     ".san-scope .san-pend-l{flex:1;min-height:0;overflow:auto;padding:8px 16px 28px;display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
-    ".san-scope .san-pop{animation:sanPop .26s cubic-bezier(.3,1.3,.55,1)}@keyframes sanPop{35%{transform:scale(.9)}100%{transform:scale(1)}}",
+    /* aplastar y estirar (ds/movimiento.md, regla 9; Juan, 28-dic-2026): los mismos cuadros que sa-pop de ds/movimiento.css */
+    ".san-scope .san-pop{animation:sanPop .26s cubic-bezier(.3,1.3,.55,1)}@keyframes sanPop{35%{transform:scale(.95,.87)}70%{transform:scale(.985,1.03)}100%{transform:scale(1)}}",
     ".san-scope .san-se-va{overflow:hidden;transition:height .24s cubic-bezier(.22,.61,.36,1),opacity .16s ease,margin .24s ease,padding .24s ease}",
     ".san-scope .san-ultima{opacity:.72}.san-scope .san-foto{margin:0 0 10px;text-align:center;font:500 11.5px Montserrat,system-ui,sans-serif;color:#9C928A}.san-scope .san-pend-l>.san-foto:not(.san-mal){color:#fff;font-weight:600;text-shadow:0 1px 10px rgba(40,30,25,.4)}.san-scope .san-foto.san-mal{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:4px 6px 4px 16px;border-radius:22px;background:#FFFDFB;color:#5C5650;text-align:left;font-size:12.5px;line-height:1.35}.san-scope .san-mal span{flex:1}.san-scope .san-mal button{flex:none;min-height:44px;padding:0 12px;border:0;background:none;color:#A8432E;font:600 12.5px Montserrat,system-ui,sans-serif;cursor:pointer}",
     ".san-scope .san-visto{box-shadow:0 0 0 2px rgba(233,130,106,.55),0 10px 24px rgba(233,130,106,.18)!important;transition:box-shadow .6s ease}",
@@ -4391,7 +4392,14 @@
     var on = !!AL.sesTok && !AL.chat;
     b.hidden = !on; if (!on) return;
     var mu = !!AL.silencio;
-    if (b.getAttribute("aria-pressed") !== String(mu)) { b.setAttribute("aria-pressed", String(mu)); b.innerHTML = svg(mu ? P_VOZ_NO : P_VOZ_SI, 21) + "<span>" + (mu ? "Con voz" : "En silencio") + "</span>"; }
+    if (b.getAttribute("aria-pressed") !== String(mu)) {
+      /* al tocarlo, un ícono se funde en el otro y su nombre se transforma (ds/movimiento.md, reglas 10 y 11; Juan,
+         28-dic-2026); la primera vez, o en una página sin SAMov, se pinta directo */
+      var ic0 = b.querySelector("svg"), tx0 = b.querySelector("span"), M = w.SAMov;
+      b.setAttribute("aria-pressed", String(mu));
+      if (ic0 && tx0 && M && M.icono && M.texto) { M.icono(ic0, svg(mu ? P_VOZ_NO : P_VOZ_SI, 21)); M.texto(tx0, mu ? "Con voz" : "En silencio"); }
+      else b.innerHTML = svg(mu ? P_VOZ_NO : P_VOZ_SI, 21) + "<span>" + (mu ? "Con voz" : "En silencio") + "</span>";
+    }
     b.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "En silencio: Alma te oye y contesta escrito");
   }
   /* Lo que Alma dice en silencio, escrito en la isla (una línea, como subtítulos): trozos de pocas palabras al ritmo de su voz
@@ -4419,7 +4427,7 @@
     var on = !!(AL.chat && AL.sesTok), l = c.querySelector(".san-llamar"), m = c.querySelector(".san-silencio"), e = c.querySelector(".san-estado");
     c.classList.toggle("en-llamada", on);
     if (l) l.setAttribute("aria-label", on ? "Colgar la llamada" : "Llamar a Alma");
-    if (m) { var mu = !!AL.silencio; if (m.getAttribute("aria-pressed") !== String(mu)) { m.setAttribute("aria-pressed", String(mu)); m.innerHTML = svg(mu ? P_VOZ_NO : P_VOZ_SI, 22); }
+    if (m) { var mu = !!AL.silencio; if (m.getAttribute("aria-pressed") !== String(mu)) { m.setAttribute("aria-pressed", String(mu)); var mi = m.querySelector("svg"); if (mi && w.SAMov && w.SAMov.icono) w.SAMov.icono(mi, svg(mu ? P_VOZ_NO : P_VOZ_SI, 22)); else m.innerHTML = svg(mu ? P_VOZ_NO : P_VOZ_SI, 22); }
       m.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "En silencio: Alma te oye y contesta escrito"); }
     E.chatLl = on ? (t || (AL.silencio ? "En llamada · en silencio" : AL.mudo ? "En llamada · micrófono en silencio" : "En llamada")) : "En línea";
     if (e && !c.classList.contains("escribe")) e.textContent = E.chatLl;

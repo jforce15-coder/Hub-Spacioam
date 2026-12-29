@@ -371,6 +371,11 @@ jobs:
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
         run: node .github/motion-insignia.js
 
+      - name: "Microanimaciones: cada una con su pieza única, sus tokens, solo transform y opacity (ds/movimiento.md, reglas 9 a 14)"
+        # 28-dic-2026: Juan, «Tenemos que implementar estos en diferentes partes del app de Alma. Donde corresponda».
+        # La parte del navegador (iPhone 390 x 844 e iPad 820 x 1180, cuadro a cuadro) es .github/microanimaciones-navegador.js: se corre a mano.
+        run: node .github/microanimaciones.js
+
       - name: "Modo Alice en el inicio: la píldora se vuelve Alice (morph con SAMov.morph, halo azul marino de rocaHalo)"
         # 12-dic-2026: Juan pidió que Traducción transforme el inicio en el Modo Alice (banco, opción A).
         run: node .github/alice-inicio.js

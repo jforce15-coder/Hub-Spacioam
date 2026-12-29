@@ -4,6 +4,7 @@
    1. procesarCola transcribe las mismas partes pendientes (las 2 primeras) sin leer los textos de las demás;
    2. confTextoVoces_ junta las voces de UNA reunión en orden, sin leer el texto de las otras;
    3. con partes sin terminar espera (null), forzado junta lo que hay, y una reunión sin voces da vacío.
+   4. si las filas se corren entre sus dos lecturas, espera (null) y nunca junta texto de otra reunión.
    La corre .github/guardia.js (ya está en estandares.yml).   node .github/conf-audio-liviano.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -42,5 +43,9 @@ intenta('3', () => {
   ok(c.X.confTextoVoces_('m14', 40, false) === null, '3 · con partes sin transcribir, espera');
   const f = c.X.confTextoVoces_('m14', 40, true); ok(/^T5[6-8]\d /.test(f) && f.split('\n').length >= 25, '3 · forzado, junta lo que ya hay');
   ok(c.X.confTextoVoces_('nadie', 1, true) === '', '3 · una reunión sin voces da vacío');
+  /* 4 · si las filas se corren entre las dos lecturas, no junta texto de otra reunión */
+  const d = caja(), sh = d.X.hojaConfA_(), gr = sh.getRange; let n = 0;
+  d.X.hojaConfA_ = () => ({ getLastRow: sh.getLastRow, getRange: (f, col, a, b) => { if (col === 1 && b === 5 && !n++) d.filas.splice(0, 40); return gr(f, col, a, b); } });
+  ok(d.X.confTextoVoces_('m3', 40, false) === null, '4 · filas corridas entre las dos lecturas: espera, sin texto de otra reunión');
 });
 process.exit(fallo);

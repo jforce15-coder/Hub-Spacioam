@@ -187,8 +187,11 @@ function confTextoVoces_(id, partes, forzar) {
   var buenas = listas.filter(function (r) { return r.estado === 'listo'; }).sort(function (a, b) { return a.n - b.n; });
   if (!buenas.length) return '';
   var desde = Math.min.apply(null, buenas.map(function (r) { return r.fila; })), hasta = Math.max.apply(null, buenas.map(function (r) { return r.fila; }));
-  var txt = sh.getRange(desde, 5, hasta - desde + 1, 1).getValues();
-  return buenas.map(function (r) { return txt[r.fila - desde][0]; }).join('\n');
+  /* Con su id: si entre las dos lecturas se corrieron las filas (confTempLimpiar_ borra filas), nunca se junta texto de otra
+     reunión; se devuelve null y la próxima vuelta lo intenta otra vez (revisor-seguridad, PR 2368). */
+  var txt = sh.getRange(desde, 1, hasta - desde + 1, 5).getValues();
+  if (buenas.some(function (r) { return String(txt[r.fila - desde][0]) !== String(id); })) return null;
+  return buenas.map(function (r) { return txt[r.fila - desde][4]; }).join('\n');
 }
 
 /* Respaldo (procesarCola): las que quedaron abiertas 20 min sin tramos se cierran solas (la app se apagó o perdió red), y un

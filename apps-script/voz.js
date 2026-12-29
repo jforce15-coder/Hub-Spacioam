@@ -1815,10 +1815,10 @@ function vozWebTraza_(marcas, ligero, app, tel, tipo) {
   } catch (e) {}
   VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
 }
-function vozWebVincular_(ses, convId, app, b) {
-  b = b || {};
-  var adm = vozWebAdmin_(ses); convId = String(convId || '').trim();
-  if (!adm || !convId) return { ok: false };
+function vozWebVincular_(ses, convId, app, b, m, mide) {
+  b = b || {}; m = m || {}; mide = mide || function (k, fn) { return fn(); };   // medido: vozWebVincularMedido_ (abajo)
+  var adm = mide('admin', function () { return vozWebAdmin_(ses); }); convId = String(convId || '').trim();
+  if (!adm || !convId) { m.motivo = 1; return { ok: false }; }
   CacheService.getScriptCache().put('vozweb_' + convId, normTel_(adm.tels[0]), 21600);
   if (app) CacheService.getScriptCache().put('vozapp_' + convId, '1', 21600);   // la llamada es de la app de Alma (música, casa)
   var conf = !!app && (b.conferencia === true || b.conferencia === 1 || b.conferencia === '1');
@@ -1833,19 +1833,46 @@ function vozWebVincular_(ses, convId, app, b) {
   if (app && Array.isArray(b.tipos)) CacheService.getScriptCache().put('voztvtipos_' + convId, JSON.stringify(b.tipos.map(String).filter(function (x) { return /^[a-z]{2,20}$/.test(x); }).slice(0, 20)), 21600);
   /* El Hub con la voz de Alma expandida (al centro, no minimizada) es el otro lugar donde puede haber tarjeta (tvPermitida_). */
   if (!app && (b.expandida === true || b.expandida === 1 || b.expandida === '1')) CacheService.getScriptCache().put('vozexp_' + convId, '1', 21600);
-  try { vivoInicio_(adm, convId); } catch (e) { console.error('vivoInicio_: ' + e); }   // el modo compañero ve que empezó (vivo.js, #607)
-  try { archivosInteraccion_(adm.email, 'voz:' + convId); } catch (e) { console.error('archivosInteraccion_: ' + e); }   // una vuelta de los Archivos en órbita (archivosorbita.js)
+  mide('vivo', function () { try { vivoInicio_(adm, convId); } catch (e) { console.error('vivoInicio_: ' + e); } });   // el modo compañero ve que empezó (vivo.js, #607)
+  mide('archivos', function () { try { archivosInteraccion_(adm.email, 'voz:' + convId); } catch (e) { console.error('archivosInteraccion_: ' + e); } });   // una vuelta de los Archivos en órbita (archivosorbita.js)
   var c = CacheService.getScriptCache(), rid = c.get('vozret_' + adm.email);
   /* Alma abre (#509 T4): la llamada empezó por un aviso (b.aviso_id), no por el saludo de retomar. Ese aviso cuenta como
      dicho (su tema por retomar no vuelve a salir en el próximo saludo) y el tema del saludo, que no se dijo, sigue igual. */
   var avisoId = String(b.aviso_id || '').slice(0, 80);
-  if (rid) { c.remove('vozret_' + adm.email); if (!avisoId) { try { retMencionado_(adm, rid); } catch (e) {} } }
-  if (avisoId) { try { retMencionado_(adm, avisoId); } catch (e) {} }
+  mide('retomar', function () {
+    if (rid) { c.remove('vozret_' + adm.email); if (!avisoId) { try { retMencionado_(adm, rid); } catch (e) {} } }
+    if (avisoId) { try { retMencionado_(adm, avisoId); } catch (e) {} }
+  });
   var out = { ok: true };
   /* La frase de espera con la voz de Alma, en el formato de audio de la llamada: la app la dice si la secretaria pasa de
      espera_tras segundos. Sin audio, la app no dice nada (queda el tecleo de siempre). */
-  if (conf) { var au = ''; try { au = vozEsperaAudio_(b.hz); } catch (e) { console.error('vozEsperaAudio_: ' + e); } if (au) out.espera = { audio: au, hz: Number(b.hz), texto: VOZ_ESPERA_FRASE_, tras: VOZ_ESPERA_TRAS_S_ }; }
+  if (conf) { var au = mide('espera', function () { try { return vozEsperaAudio_(b.hz); } catch (e) { console.error('vozEsperaAudio_: ' + e); return ''; } }); if (au) out.espera = { audio: au, hz: Number(b.hz), texto: VOZ_ESPERA_FRASE_, tras: VOZ_ESPERA_TRAS_S_ }; }
   return out;
+}
+/* Guardia 29-dic-2026 (Hub #2357): en una llamada desde la app el vínculo agotó dos veces su plazo de 20 s y no se supo si fue
+   el Hub o la red: vozWebVincular_ no dejaba nada en voz_traza. Ahora la ruta vozWebVincular (Código.js) pasa por aquí y deja su fila, solo con sesión válida (h «vincular», una por intento)
+   con lo que tardó cada paso en d: antes (desde que llegó a doPost: la sesión), admin, vivo, archivos, retomar, espera (la
+   frase de espera, que puede ir a ElevenLabs) y total; más intento y causa_antes, que manda la app al reintentar. Si la app
+   vio más que total, la diferencia es el arranque en frío de Apps Script o la red. */
+function vozWebVincularMedido_(ses, convId, app, b) {
+  b = b || {};
+  var t0 = Date.now(), m = { antes: PETICION_T0_ && t0 - PETICION_T0_ < 120000 ? t0 - PETICION_T0_ : 0 }, mide = function (k, fn) { var t = Date.now(); try { return fn(); } finally { m[k] = Date.now() - t; } };
+  var intento = Math.max(0, Math.min(9, Math.floor(Number(b.intento) || 0)));
+  if (intento) m.intento = intento + 1;
+  if (b.causa_antes) m.causa_antes = String(b.causa_antes).replace(/[^\w ()áéíóúñ.-]/gi, '').slice(0, 40);
+  var out = vozWebVincular_(ses, convId, app, b, m, mide);
+  /* Solo con administrador (sesión válida): sin ella no se escribe la traza (nadie sin sesión desplaza las 30 filas) ni se dice por qué. */
+  if (m.motivo) return { ok: false };
+  try { m.total = Date.now() - (PETICION_T0_ && t0 - PETICION_T0_ < 120000 ? PETICION_T0_ : t0); vozVincularTraza_(m, out, app); } catch (e) {}
+  return out;
+}
+function vozVincularTraza_(m, out, app) {
+  var t0Antes = VOZ_T0_, msAntes = VOZ_MS_;
+  try {
+    VOZ_T0_ = Date.now() - (m.total || 0); VOZ_MS_ = m;
+    vozTraza_('vincular', {}, { ok: !!(out && out.ok), caller_type: app ? 'app' : 'web', error: out && out.ok ? '' : 'sin vínculo' });
+  } catch (e) {}
+  VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
 }
 /* «Sigo en eso, ya casi.» en PCM 16 bits (el formato de la llamada de ElevenLabs, sin cabecera: la app lo pone en la misma
    salida que la voz del agente). Se hace una vez por formato y queda 6 h en caché, en partes (la caché guarda 100 KB por valor). */

@@ -310,7 +310,8 @@ function jornadaAhoraLinea_(a) {
 var JORNADA_MEMO_ = {};
 function jornadaHoyFilas_(adm, f) {
   var k = adm.email + '|' + f.dia; if (JORNADA_MEMO_[k]) return JORNADA_MEMO_[k];
-  var filas = []; try { filas = opFilas_(adm.email, 120); } catch (e) { console.error('jornadaHoyFilas_: ' + e); }
+  /* Guardia 29-dic-2026 (Hub #2357): solo las columnas que usa la jornada (ts, de, canal, texto, id), sin la superficie ui. */
+  var filas = []; try { filas = opFilas_(adm.email, 120, true); } catch (e) { console.error('jornadaHoyFilas_: ' + e); }
   var hoy = filas.filter(function (m) { return String(m.texto || '').trim() && Utilities.formatDate(new Date(m.ts), f.zona, 'yyyy-MM-dd') === f.dia; });
   JORNADA_MEMO_[k] = { hoy: hoy, todas: filas };
   return JORNADA_MEMO_[k];
@@ -397,6 +398,8 @@ function jornadaFicha_(adm, o) {
   if (P && JORNADA_RESPALDO_USO_) P.j_respaldo = 1;
   if (P && JORNADA_SIN_COPIA_) P.j_sin = 1;
   var nom = String(adm.nombre || '').trim().split(/\s+/)[0] || 'Él', d = mide('filas', function () { return jornadaHoyFilas_(adm, f); }), hoy = d.hoy, ahora = Date.now();
+  /* Guardia 29-dic-2026 (Hub #2357): con i_j_filas lento, cuántas filas leyó (i_j_leidas) y si tuvo que ir hondo (i_j_hondo, hasta 3000). */
+  if (P && OP_FILAS_ULT_ && P.j_filas > 1500) { P.j_leidas = OP_FILAS_ULT_.leidas; if (OP_FILAS_ULT_.hondo) P.j_hondo = 1; }
   var dia = mide('dia', function () { return jornadaDiaLeer_(adm); }); if (dia && dia.dia !== f.dia) dia = null;
   var ult = hoy.length ? hoy[hoy.length - 1] : null, hace = ult ? Math.max(1, Math.round((ahora - Date.parse(ult.ts)) / 60000)) : 0;
   var previo = d.todas.filter(function (m) { return m.de === 'yo'; }).pop(), sinHablarH = previo ? (ahora - Date.parse(previo.ts)) / 3600000 : 99;

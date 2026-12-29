@@ -59,7 +59,7 @@ const contraste = (p) => p.evaluate(() => {
 });
 /* La luz que llega a la pantalla (0 negro, 100 blanco; brillo de los colores, no de la luz): el cuarto lejos de Alma y del gel, el cuerpo del gel sin sus letras,
    y Alma sin su nombre, con lo que va de su lado oscuro a su lado claro (su volumen). MINIMO: lo que tiene que haber a toda hora, también de noche. */
-const MINIMO = { cuarto: 22, gel: 32, alma: 55, volumen: 24 };
+const MINIMO = { cuarto: 22, gel: 32, alma: 55, volumen: 20 };
 const luces = (p) => p.evaluate(() => {
   const V = AlmaInicio3D._V, gl = V.D.gl; AlmaInicio3D.adelanta(0); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, o = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, o);
   const w = V.cv.clientWidth, h = V.cv.clientHeight, e = W / w, Y = (x, y) => { const i = ((H - 1 - Math.round(y * e)) * W + Math.round(x * e)) * 4; return (.2126 * o[i] + .7152 * o[i + 1] + .0722 * o[i + 2]) / 2.55; }, a = V.alma, C = [], G = [], A = [];

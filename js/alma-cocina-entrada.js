@@ -370,6 +370,7 @@
   }
   function encender() {
     if (encendido()) {   // «Apagar»: siempre se puede pedir; si no le llega al Joule, la app pregunta (el paro forzado)
+      clearTimeout(S.tTemp); S.tTemp = 0;   // un cambio de temperatura a medio mandar no sale después de «Apagar»
       S.pidio = 'parar'; dice(); manda({ que: 'parar' });
       setTimeout(function () { if (S.pidio === 'parar') { S.pidio = ''; dice(); } }, 8000);
       return;

@@ -38,6 +38,7 @@ ok(/class="ce-perilla"/.test(src) && !/ce-arco|ce-regla/.test(src), '2 · solo l
 // 3 · Encender y apagar ahí mismo
 ok(/manda\(\{ que: 'iniciar', temp_c: S\.most, minutos: 0 \}\)/.test(src), '3 · «Encender» le pide a la app «iniciar» a la temperatura de la rueda, sin tiempo');
 ok(/S\.pidio = 'parar'; dice\(\); manda\(\{ que: 'parar' \}\);/.test(src) && !/confirm\(/.test(src), '3 · «Apagar» manda «parar» sin confirmar');
+ok(/clearTimeout\(S\.tTemp\); S\.tTemp = 0;[^\n]*\n\s*S\.pidio = 'parar';/.test(src), '3 · «Apagar» tira el cambio de temperatura que estaba por salir: nada le llega al Joule después');
 ok(/function encendido\(\) \{ return !!E\.activo \|\| !!\(C && C\.activa\) \|\| !!\(E\.coccion && E\.coccion\.activa\); \}/.test(src)
   && /pod\.disabled = !nativa\(\) \|\| \(!on && !con\) \|\| !!S\.pidio;/.test(src),
   '3 · con una cocción en curso «Apagar» se puede tocar aunque el Joule no esté conectado (la app pregunta; Decisión 243)');

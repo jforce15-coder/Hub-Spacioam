@@ -1813,7 +1813,11 @@
   #tb-hora .th-g { font: 300 17px/1 Montserrat, system-ui, sans-serif; letter-spacing: -.02em; }
   /* el detalle: otra píldora delgada del mismo vidrio, justo debajo (nunca llega a la roca, ni en un iPhone con muesca);
      si no cabe todo, se desliza de lado */
-  #tb-hora .th-det { position: absolute; left: 0; right: 0; top: calc(100% + 6px); height: 50px; box-sizing: border-box; border-radius: 25px; overflow: hidden; white-space: nowrap; text-align: left; pointer-events: auto;
+  /* tan ancha como lo que lleva, nunca menos que la tarjeta ni más que la barra, y centrada bajo la barra (la tarjeta queda
+     corrida por los dos botones de la derecha): en la computadora se cortaba en «Anoch…» con la pantalla libre (ronda del
+     Equipo Menú de arriba, 29-dic-2026). Centrada con translate y margin: transform es del resorte. */
+  #tb-hora .th-det { position: absolute; left: 50%; right: auto; width: max-content; min-width: 100%; max-width: calc((100vw - 40px) / var(--ini-k, 1)); translate: -50% 0;
+    margin-left: calc((var(--arr-der) - var(--arr-izq)) / 2 / var(--ini-k, 1)); top: calc(100% + 6px); height: 50px; box-sizing: border-box; border-radius: 25px; overflow: hidden; white-space: nowrap; text-align: left; pointer-events: auto;
     color: var(--tbo-tx, #2F2E2E); background: var(--tbo-card, rgba(255,252,249,.58)); -webkit-backdrop-filter: blur(26px) saturate(1.35); backdrop-filter: blur(26px) saturate(1.35);
     box-shadow: inset 0 0 0 1px var(--tbo-borde, rgba(255,255,255,.55)), 0 20px 40px -28px rgba(0,0,0,.45);
     opacity: 0; transform: translateY(-8px) scale(.97); transform-origin: 50% 0; transition: opacity .2s ease, transform .34s cubic-bezier(.2,.9,.3,1.2); }
@@ -1981,10 +1985,10 @@
   :is(#b-arch, #b-notas, #b-ajustes) svg { width: calc(20px * var(--ini-k)); height: calc(20px * var(--ini-k)); }
   /* compacta: la hora y la fecha; Guatemala y el clima, en un segundo renglón cuando crece */
   html[data-arriba="compacta"] #tb-hora .th { flex-wrap: wrap; height: auto; min-height: 44px; row-gap: 8px; max-width: 216px; }
-  html[data-arriba="compacta"]:not(.arriba-crece) #tb-hora :is([data-th="guate"], [data-th="clima"], .th-raya) { display: none; }
+  html[data-arriba="compacta"]:not(.arriba-crece) #tb-hora :is([data-th="guate"], [data-th="clima"], .th > .th-raya) { display: none; }
   html[data-arriba="compacta"]:not(.arriba-crece) #tb-hora .th { flex-wrap: nowrap; }   /* sin crecer, un renglón: en el iPhone SE la fecha bajaba fuera de la barra */
-  html[data-arriba="compacta"] #tb-hora .th-raya:not(.th-rc) { display: none; }
-  html[data-arriba="compacta"].arriba-crece #tb-hora .th-raya:first-of-type { display: block; flex-basis: 100%; height: 0; width: 0; }   /* el salto de renglón */
+  html[data-arriba="compacta"] #tb-hora .th > .th-raya:not(.th-rc) { display: none; }
+  html[data-arriba="compacta"].arriba-crece #tb-hora .th > .th-raya:first-of-type { display: block; flex-basis: 100%; height: 0; width: 0; }   /* el salto de renglón, solo en la tarjeta (.th >): en el detalle volvía hueco su primera raya y el pronóstico quedaba fuera, a la derecha */
   /* En la app (html.arriba-lugar): cada pieza va donde dice AlmaIslaReglas.arriba, la misma cuenta que pone a Los 4
      (js/alma-isla.js, acomodar): la fecha a la izquierda y el centro de Los 4; lo que no cabe se queda fuera (data-fuera) y
      sale en el segundo renglón al tocar la fecha. Nuestra hora se quita donde el aparato ya enseña la suya (html.hora-nativa).

@@ -116,6 +116,7 @@ function waPendienteSoltar_(wa, o) {
   delete pend[k]; p.setProperty('WA_PEND', JSON.stringify(pend));
   var tsIn = Date.parse(o.ts || '') || 0, antes = tsIn && !esAcuseCorto_(o.texto);
   L.forEach(function (m, i) { var r = waEnviar_(wa, m.texto, { yaVentana: true }); if (r && r.ok) { contactoRegistrar_(wa, m.nombre, m.texto, antes ? new Date(tsIn - (L.length - i) * 1000).toISOString() : '', r.id); try { personalNotar_(wa, 'alma', m.texto); } catch (e) {} } });
+  try { laminasSalir_(wa, 'inicio', { yaVentana: true }); } catch (e) { console.error('laminasSalir_: ' + e); }   // con el primer mensaje, sus láminas (encargos.js). Decisión 225 (docs/decisiones/225-encargo-preparado-y-laminas.md)
   return true;
 }
 /* «Hola», «sí, dime», «ok», «buenas tardes»: un saludo o acuse que no pide nada (no hace falta contestarlo después de
@@ -178,7 +179,7 @@ function waRetomarFallido_(wa, idMsg) {
 /* id: el de Meta, para que una respuesta que lo CITE se asocie a este mensaje (waCitado_ busca por id; antes iba vacío). */
 function contactoRegistrar_(wa, nombre, texto, ts, id) {
   var t = ts || new Date().toISOString();
-  try { hojaWA_().appendRow([t, wa, nombre || '', 'out', String(texto).slice(0, 4000), id || '', 'wa:' + wa, 'text', 'alma', '']); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([t, wa, nombre || '', 'out', String(texto).slice(0, 4000), id || '', 'wa:' + wa, 'text', 'alma', ''])); } catch (e) {}
   try { contactoBandeja_(wa, nombre, texto, t); } catch (e) { console.error('contactoBandeja_: ' + e); }
 }
 
@@ -284,6 +285,7 @@ var PERSONAL_PLANTILLA_ = 'asistente_personal';
 function personalEnviar_(adm, persona, numero, texto, objetivo, contexto, proyecto, o) {
   var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('personalEnviar_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   o = o || {};   // { forzarPlantilla }: sin esto, cada mensaje personal fallaba con «o is not defined»
+  var malE = salidaSueltaMal_(texto); if (malE) return { ok: false, error: 'no se mandó: el texto ' + malE + '. Escríbelo de nuevo.' };   // salidahuesped.js
   texto = acortarEnTexto_(texto, 'whatsapp');   // los enlaces largos salen cortos, también lo guardado (enlaces.js)
   var wa = normTel_(numero); if (!wa) return { ok: false, error: 'número inválido' };
   var nombre = String(persona || '').trim(), primer = /^[+\d]/.test(nombre) || !nombre ? '' : nombre.split(' ')[0];
@@ -293,10 +295,11 @@ function personalEnviar_(adm, persona, numero, texto, objetivo, contexto, proyec
   if (proyecto && prev.proy && prev.proy !== proy) prev.h = [];   // cambió de proyecto: la conversación empieza de nuevo
   personalRelay_(wa, { proy: proy, nombre: nombre || prev.nombre || '+' + wa, dest: (adm && (adm.tels || [])[0]) || CFG.WHATSAPP_JUAN || prev.dest || '', adm: (adm && adm.email) || prev.adm || '', de: de,
     objetivo: objetivo ? String(objetivo).slice(0, 1500) : (prev.objetivo || ''), ctx: contexto ? String(contexto).slice(0, 4000) : (prev.ctx || ''), h: prev.h || [], fin: objetivo ? false : !!prev.fin });
+  if (o.laminas || proyecto || objetivo) laminasGuardar_(wa, o.laminas || []);   // las de este encargo; uno nuevo no hereda las de otro (encargos.js)
   var abierta = false; if (!o.forzarPlantilla) { try { abierta = waVentana_(wa); } catch (e) {} }   // forzarPlantilla: Meta ya dijo que pasaron las 24 h
   if (abierta) {
     var r = waEnviar_(wa, texto, { yaVentana: true });
-    if (r && r.ok) { contactoRegistrar_(wa, nombre, texto); personalNotar_(wa, 'alma', texto); return { ok: true, modo: r.modo || 'texto' }; }
+    if (r && r.ok) { contactoRegistrar_(wa, nombre, texto); personalNotar_(wa, 'alma', texto); if (r.modo === 'texto') laminasSalir_(wa, 'inicio'); return { ok: true, modo: r.modo || 'texto' }; }
   }
   if (!personalPlantillaOk_()) return { ok: false, error: 'No ha escrito al número de ALMA en las últimas 24 h y la plantilla personal (' + PERSONAL_PLANTILLA_ + ') aún no está aprobada por Meta.' };
   var W = waCfg_();
@@ -335,6 +338,8 @@ function personalNotar_(wa, quien, texto) {
   var p = PropertiesService.getScriptProperties(), m = {}; try { m = JSON.parse(p.getProperty('WA_RELAY') || '{}'); } catch (e) {}
   var r = m[fin8_(wa)]; if (!r) return;
   r.h = (r.h || []).concat([{ q: quien, t: String(texto).slice(0, 700), ts: Date.now() }]).slice(-16);
+  /* Todas las conversaciones personales comparten una propiedad (tope de 9 KB): si no cabe, se van las notas más viejas de esta. */
+  while (r.h.length > 4 && Utilities.newBlob(JSON.stringify(m)).getBytes().length > 8500) r.h.shift();
   p.setProperty('WA_RELAY', JSON.stringify(m));
   if (r.proy) proyNotar_(r.proy, r.nombre, r.wa, quien === 'alma' ? 'alma' : 'persona', texto);
 }
@@ -353,7 +358,7 @@ function personalAvisar_(rel, texto, resumen) {
      inventar ni decidir nada; si pregunta algo que solo Juan sabe, se lo pasa. Al terminar, le manda el resumen.
    · Sin objetivo (o ya cumplido): lo que escriba se le reenvía a Juan tal cual. */
 function personalEntrante_(wa, nombre, texto, ts, media, msgId, rel) {
-  try { hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_(String(texto).slice(0, 4000)), msgId, 'wa:' + wa, 'text', 'personal', (media || []).join(' ')]); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([ts, wa, nombre, 'in', celdaTexto_(String(texto).slice(0, 4000)), msgId, 'wa:' + wa, 'text', 'personal', (media || []).join(' ')])); } catch (e) {}
   personalNotar_(wa, 'ella', texto);
   var quien = rel.nombre || nombre || ('+' + wa), de = rel.de || 'Juan';
   if (esRespuestaAutomatica_(texto)) return;   // «Gracias por contactarnos · horarios de atención…»: no se le reenvía a Juan
@@ -363,20 +368,23 @@ function personalEntrante_(wa, nombre, texto, ts, media, msgId, rel) {
   if (!rel.objetivo || rel.fin) { personalAvisar_(rel, quien + ' respondió:\n\n' + texto + '\n\n(Dime qué le contesto y se lo escribo.)' + dhTxt, 'Respuesta de ' + quien); return; }
   if (dhTxt) personalAvisar_(rel, dhTxt.trim(), 'Datos anotados · ' + quien);
   var r2 = personalDe_(wa) || rel, hist = (r2.h || []).map(function (x) { return (x.q === 'alma' ? 'ALMA' : quien) + ': ' + x.t; }).join('\n');
+  var lam = laminasBloque_(wa);   // las imágenes de este encargo que puede enseñar (encargos.js)
   var sys = 'Eres Alma, la asistente personal de ' + de + '. Conversas por WhatsApp con ' + quien + ' para cumplir un encargo PERSONAL de ' + de + ' (no es tema de ningún negocio: nunca menciones Spacio AM ni hables de alquileres). ' +
     'Tono cálido, natural y breve, como una asistente de confianza; tutea si la otra persona tutea. Una o dos preguntas por mensaje, no un formulario. ' +
     'No inventes datos ni tomes decisiones por ' + de + ': si preguntan algo que no sabes o que debe decidir ' + de + ', di que se lo consultas y márcalo en para_juan. ' +
     'Cuando tengas todo lo que pide el objetivo (o la persona no puede/no quiere dar más), agradece, despídete en una línea y marca completo. ' +
-    'Responde SOLO JSON: {"respuesta":"mensaje para ' + quien + ' (vacío si no hace falta responder)","para_juan":"pregunta o dato urgente para ' + de + ' (vacío si nada)","completo":true|false,"resumen":"si completo: resumen ordenado para ' + de + ' con todo lo reunido (fechas, horas, números, detalles), en viñetas «· »; si hay CONTEXTO de otras personas, intégralo y señala diferencias o datos que se contradicen"}';
+    'Responde SOLO JSON: {"respuesta":"mensaje para ' + quien + ' (vacío si no hace falta responder)","para_juan":"pregunta o dato urgente para ' + de + ' (vacío si nada)","completo":true|false,"resumen":"si completo: resumen ordenado para ' + de + ' con todo lo reunido (fechas, horas, números, detalles), en viñetas «· »; si hay CONTEXTO de otras personas, intégralo y señala diferencias o datos que se contradicen"' + (lam ? ',"laminas":[números de las láminas que mandas ahora, o []]' : '') + '}';
   var estB = ''; try { estB = estiloHablaBloque_(contactoFicha_(wa)); } catch (e) {}   // la familia con su Estilo de habla (estilohabla.js)
   if (estB) sys += '\n\n' + estB + ' Así escribes «respuesta»; «para_juan» y «resumen» siguen en español para ' + de + '.';
-  var usr = 'OBJETIVO DEL ENCARGO: ' + rel.objetivo + (r2.proy ? '\n\n' + proyContexto_(r2.proy, wa) + '\n(Usa el contexto del proyecto para no repetir lo que ya se sabe, completar lo que falta y contrastar.)' : r2.ctx ? '\n\nCONTEXTO (lo que ya se habló con otras personas sobre este tema; úsalo para no volver a preguntar lo que ya se sabe, para contrastar y para completar):\n' + r2.ctx : '') + '\n\nCONVERSACIÓN HASTA AHORA:\n' + hist;
+  var usr = 'OBJETIVO DEL ENCARGO: ' + rel.objetivo + (r2.proy ? '\n\n' + proyContexto_(r2.proy, wa) + '\n(Usa el contexto del proyecto para no repetir lo que ya se sabe, completar lo que falta y contrastar.)' : r2.ctx ? '\n\nCONTEXTO (lo que ya se habló con otras personas sobre este tema; úsalo para no volver a preguntar lo que ya se sabe, para contrastar y para completar):\n' + r2.ctx : '') + lam + '\n\nCONVERSACIÓN HASTA AHORA:\n' + hist;
   var out = {};
   try { var raw = String(claude_(CFG.MODELO_REDACTOR, 900, sys, usr, 0.4) || ''); out = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { out = {}; }
   if (!out || (out.respuesta == null && !out.completo)) { personalAvisar_(rel, quien + ' respondió:\n\n' + texto + '\n\n(No pude seguir la conversación sola; dime qué le contesto.)', 'Respuesta de ' + quien); return; }
+  var malP = salidaSueltaMal_(out.respuesta, true);   // una explicación o un marcador no es un mensaje (salidahuesped.js)
+  if (malP) { out.respuesta = ''; if (malP !== 'explica por qué no contesta' && !out.para_juan) out.para_juan = 'Mi respuesta no salió porque ' + malP + '. Su mensaje: ' + texto; }
   if (String(out.respuesta || '').trim()) {
     var w = waEnviar_(wa, String(out.respuesta).trim());
-    if (w && w.ok) { contactoRegistrar_(wa, quien, out.respuesta); personalNotar_(wa, 'alma', out.respuesta); }
+    if (w && w.ok) { contactoRegistrar_(wa, quien, out.respuesta); personalNotar_(wa, 'alma', out.respuesta); if (Array.isArray(out.laminas)) laminasSalir_(wa, out.laminas); }
   }
   if (String(out.para_juan || '').trim()) personalAvisar_(rel, quien + ' pregunta algo que debes decidir tú:\n\n' + String(out.para_juan).trim() + '\n\n(Dime qué le respondo.)', 'Consulta de ' + quien);
   if (out.completo) {
@@ -437,7 +445,7 @@ function contactoCancelar_(tel) {
   var p = PropertiesService.getScriptProperties(), pend = {}; try { pend = JSON.parse(p.getProperty('WA_PEND') || '{}'); } catch (e) {}
   var habia = (pend[k] || []).length; delete pend[k]; p.setProperty('WA_PEND', JSON.stringify(pend));
   var cerrados = 0, sh = hojaEnc_(), n = sh.getLastRow();
-  if (n >= 2) sh.getRange(2, 1, n - 1, ENC_CAB_.length).getValues().forEach(function (r, i) { if (fin8_(r[5]) === k && r[7] === 'abierto') { sh.getRange(i + 2, 8, 1, 3).setValues([['cancelado', 'Enviado por error: cancelado por el administrador.', new Date().toISOString()]]); cerrados++; } });
+  if (n >= 2) sh.getRange(2, 1, n - 1, ENC_CAB_.length).getValues().forEach(function (r, i) { if (fin8_(r[5]) === k && r[7] === 'abierto') { sh.getRange(i + 2, 8, 1, 3).setValues(celdaSegura_([['cancelado', 'Enviado por error: cancelado por el administrador.', new Date().toISOString()]])); cerrados++; } });
   return { ok: true, mensajes_borrados: habia, encargos_cerrados: cerrados };
 }
 function contactoReenviar_(tel, nombre, texto, plantilla) {

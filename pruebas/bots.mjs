@@ -12,6 +12,8 @@
          node bots.mjs --vivo              prueba hub.spacioam.com ya publicado (después de unir), igual sin registros
          node bots.mjs --paginas alma/inicio.html,alma/correos.html
          node bots.mjs --mapa              solo recorre el mapa de funciones (docs/mapa-funciones.json)
+         node bots.mjs --parte 2/4         hace solo su parte (páginas, usuarios y mapa) y deja salida/parte.json; después
+                                           node informe.mjs <carpeta con las partes> las junta en un solo informe
    Además de los usuarios ficticios, recorren el MAPA DE FUNCIONES: por cada función que Juan usa, abren su página y
    comprueban que se ve lo que debe verse (y, si dice «tocar», que al tocar aparece lo de «luego»). Lo que falta va al
    informe como «Función del mapa que no se ve».
@@ -24,6 +26,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { revisar } from './revisar.mjs';
+import { escribirInforme, leerParte, meToca } from './informe.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SALIDA = path.join(RAIZ, 'pruebas', 'salida');
@@ -31,6 +34,7 @@ const ARG = process.argv.slice(2);
 const VIVO = ARG.includes('--vivo');
 const SOLO = (ARG[ARG.indexOf('--paginas') + 1] || '').split(',').filter((x) => ARG.includes('--paginas') && x);
 const SOLO_MAPA = ARG.includes('--mapa');
+const PARTE = ARG.includes('--parte') ? leerParte(ARG[ARG.indexOf('--parte') + 1]) : null;
 const MAPA = JSON.parse(fs.readFileSync(path.join(RAIZ, 'docs', 'mapa-funciones.json'), 'utf8')).funciones.filter((f) => f.bot && (!SOLO.length || SOLO.includes(f.bot.pagina)));
 const CDN_LOCAL = process.env.CDN_LOCAL || '';
 
@@ -360,34 +364,22 @@ async function recorrerFuncion(browser, base, f) {
 fs.rmSync(SALIDA, { recursive: true, force: true }); fs.mkdirSync(SALIDA, { recursive: true });
 const srv = VIVO ? null : await servir();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const lista = paginas(), todos = [];
-if (!SOLO_MAPA) for (const pag of lista) for (const bot of BOTS) { process.stdout.write('· ' + pag + ' — ' + bot.nombre + '\n'); todos.push(...await probar(browser, srv ? srv.base : '', pag, bot)); }
-const mapa = [];
-for (const f of MAPA) {
+const lista = paginas(), todos = [], mapa = [];
+/* El trabajo en orden, uno por uno: cada página con cada usuario y, al final, cada función del mapa. Una parte (--parte i/n)
+   hace los que le tocan, de n en n; todos conservan su número para que el informe junto salga en el mismo orden. */
+const trabajo = [];
+if (!SOLO_MAPA) for (const pag of lista) for (const bot of BOTS) trabajo.push({ pag, bot });
+for (const f of MAPA) trabajo.push({ f });
+for (let n = 0; n < trabajo.length; n++) {
+  if (!meToca(n, PARTE)) continue;
+  const { pag, bot, f } = trabajo[n];
+  if (!f) { process.stdout.write('· ' + pag + ' — ' + bot.nombre + '\n'); for (const h of await probar(browser, srv ? srv.base : '', pag, bot)) todos.push({ ...h, orden: n }); continue; }
   process.stdout.write('· mapa — ' + f.funcion + '\n');
-  const r = await recorrerFuncion(browser, srv ? srv.base : '', f); mapa.push(r);
-  if (!r.ok) todos.push({ pagina: r.pagina, bot: 'Mapa de funciones', nivel: 'media', que: 'Función del mapa que no se ve: ' + r.funcion, detalle: r.falta.join(' · ') + (r.foto ? ' — ' + r.foto : '') });
+  const r = await recorrerFuncion(browser, srv ? srv.base : '', f); mapa.push({ ...r, orden: n });
+  if (!r.ok) todos.push({ pagina: r.pagina, bot: 'Mapa de funciones', nivel: 'media', que: 'Función del mapa que no se ve: ' + r.funcion, detalle: r.falta.join(' · ') + (r.foto ? ' — ' + r.foto : ''), orden: n });
 }
 await browser.close(); if (srv) srv.s.close();
 
-/* El mismo problema visto por varios bots se cuenta una vez (con quiénes lo vieron). */
-const unidos = {};
-for (const h of todos) { const k = h.pagina + '|' + h.nivel + '|' + h.que + '|' + h.detalle.replace(/ — \S+\.png$/, '').slice(0, 120); (unidos[k] = unidos[k] || { ...h, bots: [] }).bots.push(h.bot); }
-const L = Object.values(unidos).sort((a, b) => ['grave', 'media', 'leve'].indexOf(a.nivel) - ['grave', 'media', 'leve'].indexOf(b.nivel) || a.pagina.localeCompare(b.pagina));
-const cuenta = (n) => L.filter((h) => h.nivel === n).length;
-const icono = { grave: '🔴', media: '🟠', leve: '🟡' };
-let md = '## 🤖 Bots de prueba · ' + (VIVO ? 'hub.spacioam.com publicado' : 'esta versión') + '\n\n' +
-  (SOLO_MAPA ? '' : lista.length + ' páginas × ' + BOTS.length + ' usuarios ficticios (' + BOTS.map((b) => b.nombre).join(' · ') + '). ') + 'Sin registros: todo lo que iba al servidor se contestó con datos de prueba.\n\n' +
-  '**Mapa de funciones** (docs/mapa-funciones.json): ' + mapa.filter((r) => r.ok).length + ' de ' + mapa.length + ' funciones se ven' + (mapa.some((r) => !r.ok) ? ' · faltan: ' + mapa.filter((r) => !r.ok).map((r) => r.funcion).join(', ') : ' ✅') + '\n\n' +
-  '**' + cuenta('grave') + ' graves · ' + cuenta('media') + ' medios · ' + cuenta('leve') + ' leves**\n\n';
-if (!L.length) md += 'Todo bien: ningún bot encontró problemas. ✅\n';
-for (const nivel of ['grave', 'media', 'leve']) {
-  const g = L.filter((h) => h.nivel === nivel); if (!g.length) continue;
-  md += '### ' + icono[nivel] + ' ' + { grave: 'Graves', media: 'Medios', leve: 'Leves' }[nivel] + '\n\n';
-  for (const h of g.slice(0, nivel === 'leve' ? 25 : 60)) md += '- **' + h.pagina + '** · ' + h.que + ' — ' + h.detalle + ' _(' + [...new Set(h.bots)].map((b) => b.split(' · ')[0]).join(', ') + ')_\n';
-  if (g.length > (nivel === 'leve' ? 25 : 60)) md += '- …y ' + (g.length - (nivel === 'leve' ? 25 : 60)) + ' más en informe.json\n';
-  md += '\n';
-}
-fs.writeFileSync(path.join(SALIDA, 'informe.md'), md);
-fs.writeFileSync(path.join(SALIDA, 'informe.json'), JSON.stringify({ vivo: VIVO, paginas: SOLO_MAPA ? [] : lista, mapa, graves: cuenta('grave'), medios: cuenta('media'), leves: cuenta('leve'), hallazgos: L }, null, 1));
-console.log('\n' + md);
+const crudo = { vivo: VIVO, soloMapa: SOLO_MAPA, paginas: SOLO_MAPA ? [] : lista, usuarios: BOTS.map((b) => b.nombre), trabajo: trabajo.length, hechos: trabajo.map((x, n) => n).filter((n) => meToca(n, PARTE)), todos, mapa };
+if (PARTE) { fs.writeFileSync(path.join(SALIDA, 'parte.json'), JSON.stringify({ parte: PARTE.i, de: PARTE.n, ...crudo }, null, 1)); console.log('\nParte ' + PARTE.i + ' de ' + PARTE.n + ': ' + crudo.hechos.length + ' de ' + trabajo.length + ' hechos.'); }
+else console.log('\n' + escribirInforme(SALIDA, crudo));

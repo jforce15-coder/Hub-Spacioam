@@ -73,7 +73,7 @@ function caja(o) {
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, putAll: (m) => { Object.keys(m).forEach(k => { cache[k] = String(m[k]); }); }, remove: k => { delete cache[k]; } }) },
     hojaCrear_: (n, cab) => hojas[n] || (hojas[n] = hojaDoble(cab)),
     hoja_: () => ({ appendRow: r => log.push(r) }),
-    celdaTexto_: x => { const t = String(x == null ? '' : x); return /^\s*[=+\-@]/.test(t) ? "'" + t : t; },
+    celdaSegura_: x => x, celdaTexto_: x => { const t = String(x == null ? '' : x); return /^\s*[=+\-@]/.test(t) ? "'" + t : t; },
     uf_: (url, op) => { const b = JSON.parse(op.payload); red.push({ url, b }); const r = respuesta(url, b); return { getResponseCode: () => r.code, getContentText: () => JSON.stringify(r.body) }; },
     adminsOp_: () => o.admins || [JUAN, ANA],
     adminPorEmail_: e => { e = String(e || '').trim().toLowerCase(); return (o.admins || [JUAN, ANA]).find(a => a.email === e) || (e ? { email: e, nombre: e, tels: [], principal: false } : null); },

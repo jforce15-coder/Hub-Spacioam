@@ -76,7 +76,7 @@ ok(!!sinM && sinM('[por llamada] Es la llamada fallida.') === 'Es la llamada fal
 ok(/function mensajePedido_\(m\)/.test(MEN) && /out\.pedido = ped/.test(MEN), '3 · el mensaje de Alma trae su pedido (mensajePedido_: nombre y motivo)', 'apps-script/mensajes.js');
 
 /* 4 · la piel C en el chat escrito */
-ok(/chatEscrito: function \(clase\)/.test(CV) && /h\.classList\.toggle\("cvt-on", on && !!CH\.cab\)/.test(CV) && /function vestir\(c\)/.test(CV) && /p\.claroLiviano/.test(CV), '4 · el chat escrito se viste con las piezas del chat de voz (vestir, la misma piel de AlmaPiensa)', 'js/alma-chatvoz.js');
+ok(/chatEscrito: function \(clase\)/.test(CV) && /h\.classList\.toggle\("cv-on", voz\); h\.classList\.add\("cvt-on"\)/.test(CV) && /function vestir\(o\)/.test(CV) && /c\.classList\.add\("cvt"\)/.test(CV) && /p\.claroLiviano/.test(CV), '4 · el chat escrito se viste con las piezas del chat de voz (vestir, la misma piel de AlmaPiensa)', 'js/alma-chatvoz.js');
 ok(!/html\.cvt-on[^"]*!important/.test(CV), '4 · sin capa con !important encima del chat escrito (Decisión 135): cambia la pieza', 'js/alma-chatvoz.js');
 ok(/<header data-pieza="chat-cabecera">/.test(NAV) && /data-pieza="chat-caja"/.test(NAV), '4 · la cabecera y la caja del chat son piezas separadas (data-pieza)');
 
@@ -114,8 +114,8 @@ ok(!!mej && !/enviar|submit|\.click\(\)/i.test(mej), '6 · Mejorar nunca envía:
 ok(/class="san-pb san-mic san-nota" aria-label="Nota de voz"/.test(NAV) && /class="san-pb san-mejorar" aria-label="Mejorar tu texto"[^>]*aria-disabled="true"/.test(NAV) && /SAComp\.mejorar\(/.test(NAV) && /SAComp\.nota\(/.test(NAV),
   '6 · el cuadro de sa-nav trae Nota de voz y Mejorar (nace apagado) junto a Enviar, con la lógica de SAComp');
 ok(!/san-nota\{display:none|san-mejorar\{display:none|lleno[^"]*\.san-(nota|mejorar)\{display:none/.test(NAV), '6 · ninguna regla de sa-nav esconde Nota de voz o Mejorar');
-ok(/class="cv-pb cv-mejorar"/.test(CV) && /b\("\.cv-mejorar", "mejorar"\)/.test(CV) && !/\.cv-mic,[^"]*\{display:none\}|\.cv-mic\{display:none\}|\.cv-mejorar[^{"]*\{display:none\}/.test(CV),
-  '6 · la píldora C trae Mejorar junto a Enviar y nada esconde el micrófono (Nota de voz) ni Mejorar', 'js/alma-chatvoz.js');
+ok(/class="cv-pb cv-mejorar"/.test(CV) && /b\("\.cv-mejorar", function \(\) \{ accion\("mejorar"\); \}\)/.test(CV) && /largo = true; notaDeVoz\(\);/.test(CV) && !/\.cv-mic,[^"]*\{display:none\}|\.cv-mic\{display:none\}|\.cv-mejorar[^{"]*\{display:none\}/.test(CV),
+  '6 · la píldora C trae Mejorar junto a Enviar y nada esconde el micrófono (mantenerlo es la Nota de voz) ni Mejorar', 'js/alma-chatvoz.js');
 ok(/SAComp\.trio\(\{[^}]*modo: "cuadro"/.test(BAN) && /sa-compositor\.js\?v=/.test(BAN), '6 · la Bandeja trae el trío y su nota de voz queda escrita en el cuadro (modo «cuadro»: nunca sale sola a un huésped)', 'alma/bandeja.html');
 ok(/SAComp\.trio\(/.test(CONV) && /sa-compositor\.js\?v=/.test(CONV), '6 · Conversaciones trae el trío', 'alma/conversaciones.html');
 ok(/SAComp\.trio\(/.test(AQUI) && !/id="mic"/.test(AQUI), '6 · «Alma aquí» trae el trío (Nota de voz reemplaza al micrófono que dictaba)', 'alma/index.html');

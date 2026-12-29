@@ -93,7 +93,7 @@ function correoPuente_(b) {
   if (n >= 2) sh.getRange(Math.max(2, n - 3000), 1, Math.min(n - 1, 3001), 1).getValues().forEach(function (v) { ya[String(v[0])] = 1; });
   var nuevos = (b.correos || []).slice(0, 60).filter(function (m) { return m && m.id && !ya[c.cuenta + '|' + m.id]; });
   var filas = correoClasificar_(c, nuevos).map(function (o) { return CORREOS_CAB_.map(function (k) { return o[k] != null ? o[k] : ''; }); });
-  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, CORREOS_CAB_.length).setValues(filas);
+  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, CORREOS_CAB_.length).setValues(celdaSegura_(filas));
   /* el puente trajo hilos completos que Alma tiene que responder */
   var deHilos = [];
   (b.hilos || []).slice(0, 5).forEach(function (h) { try { deHilos = deHilos.concat(correoRedactar_(c, h)); } catch (e) { console.error('correo redactar: ' + e); } });
@@ -146,9 +146,10 @@ function correoRedactar_(c, h) {
   var hilo = msgs.map(function (x) { return 'De: ' + x.de + ' · ' + horaParaAlma_(x.fecha) + '\n' + String(x.cuerpo || '').replace(/\n>.*$/gm, '').slice(0, 3000); }).join('\n\n---\n\n');
   var t = String(claude_(CFG.MODELO_REDACTOR, 900, sys, 'Asunto: ' + row.asunto + '\n\n' + hilo, 0.4, []) || '').trim();
   if (!t) return [];
+  var malo = salidaSueltaMal_(t, true);   // una explicación o un marcador no sale sola: queda de borrador (salidahuesped.js)
   t = t.replace(/\n+(saludos|atentamente|un abrazo)[^\n]*\n+alma[\s\S]*$/i, '') + firma;
   row.actualizado = new Date().toISOString();
-  if (row.sola === 'si' && correoSolaHoy_(c.cuenta) < CORREO_SOLA_MAX_DIA_ && !(typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(c.cuenta))) {   // buzón del cPanel sin «Enviar como»: queda de borrador
+  if (row.sola === 'si' && !malo && correoSolaHoy_(c.cuenta) < CORREO_SOLA_MAX_DIA_ && !(typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(c.cuenta))) {   // buzón del cPanel sin «Enviar como»: queda de borrador
     correoSolaHoy_(c.cuenta, true);
     row.estado = 'enviado'; row.borrador = t; row.enviados = Number(row.enviados || 0) + 1; agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, row);
     return [{ hilo: row.hilo, accion: 'responder', texto: t }];

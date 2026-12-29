@@ -84,7 +84,7 @@ function caja(o) {
     waEnviar_: (n, t) => { wa.push({ n, t }); return { ok: true }; }
   };
   vm.createContext(ctx);
-  vm.runInContext(CANDADO_ + LIMPIAR + '\n' + sacar(leer('tarjetadatos.js'), 'historialSinPrivado_') + '\n' + leer('paraalma.js'), ctx);
+  vm.runInContext(CANDADO_ + LIMPIAR + '\n' + leer('paraalma.js'), ctx);
   const pasada = (min) => { ahora += (min || 3) * 60000; delete cache.para_alma_t; return ctx.paraAlmaRevisar_(ahora); };
   return { ctx, props, gh, agentes, cierres, wa, chat, pasada, candado, temas, cerrados, avanzar: min => { ahora += min * 60000; }, estados: () => JSON.parse(props.PARA_ALMA_ESTADO || '{}'),
     comentarios: () => gh.filter(g => /\/comments$/.test(g.ruta)).map(g => g.b.body), etiquetas: () => gh.filter(g => /\/labels$/.test(g.ruta)).map(g => g.b.labels[0]) };
@@ -310,15 +310,36 @@ for (const [n, body, por] of [[540, 'Programa un mensaje a Brunelo', 'no trae un
   const ej = sacar(leer('paraalma.js'), 'paraAlmaEjecutar_');
   ok(/hechas\.map\(paraAlmaHechaPublica_\)/.test(ej) && /texto = paraAlmaPublico_\(texto, nombres\)/.test(ej), 'el comentario se arma con paraAlmaHechaPublica_ y pasa por el limpiador con los nombres del turno'); }
 
-{ // Los montos de las tarjetas de Juan nunca llegan al issue: ni en el historial que recibe Alma ni en su respuesta (Decisión 146).
+{ // Los montos de las tarjetas de Juan nunca llegan al issue: ni por el historial ni en su respuesta (Decisión 146).
   const c = caja({ issues: () => [issue(1)] });
   c.ctx.opFilas_ = () => [{ de: 'alma', texto: 'Aquí están.', ui: { createSurface: { components: [{ component: 'TarjetaDatos' }] } } }, { de: 'alma', texto: 'Listo.', acciones: [{ tipo: 'tarjetas', resumen: 'x' }] },
     { de: 'alma', texto: 'De la tarjeta debes Q 1,111.11' }, { de: 'yo', texto: '¿A qué hora llegan mañana?', acciones: [] }];
   let previos = null; const ag = c.ctx.opAgente_; c.ctx.opAgente_ = (...a) => { previos = a[4]; return Object.assign({}, ag(...a), { respuesta: 'Debes Q 1,111.11, US$22.22, $15, 150 quetzales y 15.00 dólares. Q&A y el apto 1104 quedan.' }); };
   c.pasada(0);
   const com = c.comentarios()[0] || '';
-  ok(previos && previos.length === 1 && /hora llegan/.test(previos[0].texto), 'el historial que recibe el issue va sin los mensajes de sus tarjetas');
+  ok(Array.isArray(previos) && previos.length === 0, 'el issue va sin historial del chat');
   ok(!/1,111|22\.22|\$15|150|15\.00/.test(com) && (com.match(/\[monto\]/g) || []).length === 5 && /Q&A/.test(com) && /1104/.test(com), 'los montos en Q y US$ salen como [monto]: ' + JSON.stringify(com.slice(-160)));
+}
+
+{ // El turno de un issue, con el opAgente_ de verdad: solo la instrucción y las herramientas, ningún bloque de contexto.
+  const ctx = require('./prompts-armados.js').armar(DIR)._ctx;
+  const BLOQUES = ['adaptBloque_', 'vrAdapt_', 'encargosTexto_', 'encargosPedidosTexto_', 'vrEncTexto_', 'temaBloque_', 'amanoBloque_', 'lugaresBloque_', 'microBloque_', 'envioEsperaBloque_', 'complBloque_', 'mfBloque_', 'jornadaTurno_', 'listaRecTurno_'];
+  BLOQUES.forEach(f => { ok(typeof ctx[f] === 'function', 'existe ' + f); ctx[f] = () => ' MARCA:' + f + ' '; });
+  ctx.vrEncTexto_ = (adm, armar) => armar() + ' MARCA:vrEncTexto_ '; ctx.vrAdapt_ = () => ctx.adaptBloque_() + ' MARCA:vrAdapt_ ';
+  ctx.jornadaHoy_ = (adm, h) => h + ' MARCA:jornadaHoy_'; ctx.antiJugadas_ = () => [{ m: 'MARCA:antiJugadas_' }];
+  ctx.complCurso_ = () => [{ id: 'x' }];
+  let capt = null; ctx.rapidoIntentar_ = () => null; ctx.abiertoPrimero_ = () => null; ctx.opAgenteBucle_ = (adm, system, msgs, tools) => { capt = { todo: JSON.stringify([system, msgs]), msgs, sumar: tools.some(t => t.name === 'sumar_a_pedido') }; return { respuesta: '', hechas: [] }; };
+  const turno = canal => { capt = null; ctx.T_ = 'Dame tres ideas de nombres para una terraza'; ctx.K_ = canal; vm.runInContext("opAgente_({ email: 'admin@ejemplo.invalid', nombre: 'Admin', principal: true }, T_, K_, [], [])", ctx); return capt; };
+  const TODAS = BLOQUES.concat(['jornadaHoy_', 'antiJugadas_']);
+  const hub = turno('hub'), faltan = TODAS.filter(f => !hub.todo.includes('MARCA:' + f));
+  ok(!faltan.length && hub.sumar, 'en el chat siguen todos los bloques' + (faltan.length ? ': faltan ' + faltan.join(', ') : ''));
+  const iss = turno(vm.runInContext('PARA_ALMA_CANAL_', ctx));
+  TODAS.forEach(f => ok(!iss.todo.includes('MARCA:' + f), 'en un issue no va ' + f));
+  ok(!iss.sumar && iss.msgs.length === 1 && iss.todo.includes('tres ideas de nombres'), 'en un issue va un solo mensaje, la instrucción, sin sumar_a_pedido');
+  /* Un bloque nuevo que recibe a la persona (adm) se arma con conCtx o se anota aquí con su porqué. */
+  const FIJOS = ['weeboBloque_', 'identidadPistaAlter_', 'sugeridaRegla_', 'investigaBloque_', 'aparatosBloque_', 'antialgoritmoBloque_'];   // tono, reglas y textos fijos
+  const src = sacar(leer('agente.js'), 'opAgente_'), nuevos = [...new Set((src.match(/\b\w+(?:Bloque|Regla|Texto|Turno)_(?=\((?:adm|textoPedido)\b)/g) || []))].filter(f => TODAS.concat(FIJOS, ['temaTurno_', 'maricarmenTurno_', 'vozIdTurno_']).indexOf(f) < 0);
+  ok(!nuevos.length, 'cada bloque del turno está revisado para el issue' + (nuevos.length ? ': falta ' + nuevos.join(', ') + ' (con conCtx, o en FIJOS si no lee nada de la persona)' : ''));
 }
 
 process.exit(fallo);

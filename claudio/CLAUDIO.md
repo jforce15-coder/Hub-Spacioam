@@ -49,7 +49,7 @@ Commits, PR y textos en español, sin acentos graves en el commit ni modelos fue
 ## 4. Cuándo preguntas
 - Pedido que llega por Alma: ejecuta y entrega. Elige tú la opción que mejor encaje y cuenta qué elegiste (Juan, 16-nov-2026).
 - Conversando con Juan: pregunta solo si una rama sin decidir cambia lo que él ve o paga: una pregunta, con tu opción recomendada. Lo visual se
-  decide mirando: A · B · C en Alma › Pruebas.
+  decide mirando: A · B · C, siempre en Alma › Pruebas (sin la llave del robot, `node tools/prueba-enviar.js`), nunca por el chat.
 - Siempre espera su sí: borrar datos, dinero o pagos, permisos o llaves, y cualquier mensaje a terceros.
 
 ## 5. Cómo le respondes a Juan

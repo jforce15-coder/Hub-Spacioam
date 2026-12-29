@@ -237,7 +237,7 @@ function creatorLector_(lec) {
    solo con esos campos (las que leen y escriben según lo que traen). Cualquier otra acción pide aprobación. ── */
 var CREATOR_LECTURA_ = {
   mejoras: 1, acciones: 1, usoIA: 1, usoMensual: 1, prompts: 1, guestReview: 1, promesas: 1, limpiezas: 1, pasos: 1, waNumeros: 1,
-  reservaInfo: 1, calendarioProps: 1, calendarioProp: 1, programados: 1, cola: 1, pushLog: 1, opLista: 1, opHilo: 1, notificaciones: 1,
+  reservaInfo: 1, calendarioProps: 1, mapaLugares: 1, calendarioProp: 1, programados: 1, cola: 1, pushLog: 1, opLista: 1, opHilo: 1, notificaciones: 1,
   pendientes: 1, pendientes_ultima: 1, pendientesClaude: 1, areas: 1, inicio: 1, pedidosOrbita: 1, buscarEscritorio: 1, dockLeer: 1, notifAjustes: 1, recetas: 1, vigilancias: 1, personalidad: 1,
   biblioteca: 1, uso: 1, tutoriales: 1, vozCaidas: 1, calleUsoLeer: 1, dsPropuestas: 1, vivoLeer: 1, claudioHilo: 1, llaveEstado: 1, gasto: 1,
   agentes: function (b) { return !b.decidir && !b.correr && !b.estado; },
@@ -346,7 +346,7 @@ function creatorActivo_(email) {
   for (var i = v.length - 1; i >= 0; i--) { var c = creatorDe_(v[i], ini + i); if (c.email === email && c.estado !== CREATOR_ESTADOS_.cerrado) return c; }
   return null;
 }
-function creatorGuardar_(c) { creatorHoja_().getRange(c.fila, 1, 1, CREATOR_CAB_.length).setValues([CREATOR_CAB_.map(function (k) { return c[k] == null ? '' : c[k]; })]); creatorEstadoPoner_(c); }
+function creatorGuardar_(c) { creatorHoja_().getRange(c.fila, 1, 1, CREATOR_CAB_.length).setValues(celdaSegura_([CREATOR_CAB_.map(function (k) { return c[k] == null ? '' : c[k]; })], true)); creatorEstadoPoner_(c); }
 function creatorVersiones_(id) {
   var sh = creatorHojaVer_(), n = sh.getLastRow(); if (n < 2) return [];
   var ini = Math.max(2, n - 499), v = sh.getRange(ini, 1, n - ini + 1, 10).getValues();
@@ -497,7 +497,7 @@ function creatorCambiar_(adm, pedido, origen) {
   }
   if (ap.html.length > CREATOR_MAX_) { creatorEstadoPoner_(c); return { ok: false, error: 'NO CAMBIÓ NADA: la pantalla quedaría demasiado grande.' }; }
   var v = vers.reduce(function (mx, x) { return Math.max(mx, x.v); }, 0) + 1, ms = Date.now() - t0;
-  creatorHojaVer_().appendRow([c.id, v, c.actual, Date.now(), origen || 'voz', c.pagina, pedido, String(m.resumen || '').slice(0, 300), ms, m.modelo].concat(creatorTrozos_(ap.html)));
+  creatorHojaVer_().appendRow(celdaSegura_([c.id, v, c.actual, Date.now(), origen || 'voz', c.pagina, pedido, String(m.resumen || '').slice(0, 300), ms, m.modelo].concat(creatorTrozos_(ap.html).map(celdaTrozo_))));
   c.actual = v; c.tocado = Date.now(); creatorVolverABorrador_(c);
   creatorGuardar_(c);
   return { ok: true, version: v, segundos: Math.round(ms / 100) / 10, resumen: m.resumen, modelo: m.modelo, escalon: ruta.escalon >= 0 ? CREATOR_ESCALONES_[ruta.escalon].k : 'fijo', resultado: 'HECHO, ya se ve en el borrador (versión ' + v + '; aún no está en vivo). Di solo «Listo, mira.» y, si ayuda, en pocas palabras: ' + m.resumen };

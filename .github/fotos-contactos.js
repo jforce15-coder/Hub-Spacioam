@@ -62,7 +62,7 @@ function caja(o) {
       getFileById: (id) => ({ setTrashed: () => { drive.papelera.push(id); }, getBlob: () => ({ getBytes: () => (drive.archivos[id] || { bytes: [] }).bytes }) })
     },
     ssAlma_: () => ({ getSheetByName: () => (hoja.filas ? mkSheet() : null) }),
-    hojaCrear_: (n, cab) => { if (!hoja.filas) hoja.filas = [cab.slice()]; return mkSheet(); },
+    celdaSegura_: x => x, hojaCrear_: (n, cab) => { if (!hoja.filas) hoja.filas = [cab.slice()]; return mkSheet(); },
     BANDEJA_ESFERA_CACHE_: 'bandeja_esfera_v1',
     hubInbox_: () => { uso.inbox++; return JSON.parse(JSON.stringify(o.inbox || [])); },
     bandejaEsferaFoto_: (filas) => filas,   // la foto del huésped, del login o de la reserva ya viene en .foto (bandejaesfera.js tiene su prueba)

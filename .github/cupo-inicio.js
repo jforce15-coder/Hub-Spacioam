@@ -74,7 +74,7 @@ function caja(extra) {
       base64EncodeWebSafe: b => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'), sleep: ms => { ahora += ms; }, formatDate: () => '24 nov' },
     CFG: { TZ: 'America/Guatemala' }
   }, extra || {});
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   return { ctx, cache, props, llamadas, mover: ms => { ahora += ms; } };
 }
 
@@ -140,7 +140,7 @@ function caja(extra) {
   c.mover(21000); x.pcSucio_(); x.notificacionesTodo_(ses);
   ok(c.llamadas.pcp === 5, '3 · mientras algo se publica, Desarrollo dura 20 s (la barra avanza)');
   const pend = leer('pendientes.js');
-  ok(/try \{ pcSucio_\(\); \} catch \(e\) \{\}[^\n]*\n?[^\n]*/.test(pend) && /appendRow\(PEND_CAB_[^\n]*\n(?:[^\n]*\n){0,2}\s*try \{ pcSucio_\(\); \}/.test(pend), '3 · una tarjeta nueva marca vieja la respuesta (pendCrear_)');
+  ok(/try \{ pcSucio_\(\); \} catch \(e\) \{\}[^\n]*\n?[^\n]*/.test(pend) && /appendRow\(celdaSegura_\(PEND_CAB_[^\n]*\n(?:[^\n]*\n){0,2}\s*try \{ pcSucio_\(\); \}/.test(pend), '3 · una tarjeta nueva marca vieja la respuesta (pendCrear_)');
   ok(/pcSucio_\(true\)/.test(leer('microproyectos.js')) && /pcSucio_\(true\)/.test(leer('paraclaude.js')) && /pcSucio_\(true\)/.test(leer('unir.js')) && /pcSucio_\(\)/.test(leer('voz.js')),
     '3 · lo que cambia Desarrollo (microproyecto, respuesta de Claudio, unir) y un aviso nuevo marcan vieja la respuesta');
 }

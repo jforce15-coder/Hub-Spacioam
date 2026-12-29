@@ -128,7 +128,7 @@ function adjEnviarWa_(numero, texto, items, convId, autor) {
     idWa = s_(j.messages && j.messages[0] && j.messages[0].id) || idWa;
     adjPublicar_([x]);   // ya salió: el enlace que guarda la hoja y pinta el chat (a WhatsApp el archivo se subió directo)
     var ts = new Date().toISOString(), guardado = (tipoWa === 'image' ? '📷 Foto' : tipoWa === 'audio' ? '🎧 ' + x.nombre : '📄 ' + x.nombre) + (pie ? ' · ' + pie : '');
-    try { hojaWA_().appendRow([ts, wa, '', 'out', guardado.slice(0, 4000), s_(j.messages && j.messages[0] && j.messages[0].id), String(convId || 'wa:' + wa), cuerpo.type, autor || 'Equipo', x.url]); } catch (e) {}
+    try { hojaWA_().appendRow(celdaSegura_([ts, wa, '', 'out', guardado.slice(0, 4000), s_(j.messages && j.messages[0] && j.messages[0].id), String(convId || 'wa:' + wa), cuerpo.type, autor || 'Equipo', x.url])); } catch (e) {}
     try { inboxUpsert_(String(convId || 'wa:' + wa), { ultimo_texto: guardado.slice(0, 300), ultimo_de: 'host', ultimo_ts: ts, ultimo_host_ts: ts, ultimo_canal: 'whatsapp', wa: wa }); } catch (e) {}
   }
   /* El texto que no salió como pie (sin adjuntos, o el primero era un audio, que no lleva pie) sale solo, después. */

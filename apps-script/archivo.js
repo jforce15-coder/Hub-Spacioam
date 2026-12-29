@@ -49,12 +49,12 @@ function archivar_(seco) {
       out.tablas[r.tab] = { filas: v.length - 1, mover: mover.length, quedan: quedan.length - 1 };
       if (seco || !mover.length) return;
       var ss = archivoSS_(), dst = ss.getSheetByName(r.tab) || ss.insertSheet(r.tab);
-      if (dst.getLastRow() < 1) dst.getRange(1, 1, 1, v[0].length).setValues([v[0]]);
-      for (var k = 0; k < mover.length; k += 2000) { var lote = mover.slice(k, k + 2000); dst.getRange(dst.getLastRow() + 1, 1, lote.length, v[0].length).setValues(lote); }
+      if (dst.getLastRow() < 1) dst.getRange(1, 1, 1, v[0].length).setValues(celdaSegura_([v[0]], true));
+      for (var k = 0; k < mover.length; k += 2000) { var lote = mover.slice(k, k + 2000); dst.getRange(dst.getLastRow() + 1, 1, lote.length, v[0].length).setValues(celdaSegura_(lote, true)); }
       SpreadsheetApp.flush();
       /* Se reescribe la hoja viva con lo que queda (una escritura, sin borrar fila por fila). */
       sh.getRange(1, 1, v.length, v[0].length).clearContent();
-      sh.getRange(1, 1, quedan.length, v[0].length).setValues(quedan);
+      sh.getRange(1, 1, quedan.length, v[0].length).setValues(celdaSegura_(quedan, true));
       var sobra = sh.getMaxRows() - quedan.length; if (sobra > 500) sh.deleteRows(quedan.length + 200, sobra - 200);
     });
     if (!seco) { PropertiesService.getScriptProperties().setProperty('ARCHIVO_ULT', new Date().toISOString()); try { CacheService.getScriptCache().removeAll(['op_admins2']); } catch (e) {} }

@@ -34,7 +34,7 @@ function caja() {
     LockService: { getScriptLock: () => lock, getUserLock: () => lock },
     Utilities: { base64EncodeWebSafe: b => Buffer.from(typeof b === 'string' ? b : Buffer.from(b)).toString('base64url'),
       computeDigest: (a, t) => Array.from(require('crypto').createHash('md5').update(String(t)).digest()), DigestAlgorithm: { MD5: 'md5' }, Charset: { UTF_8: 'utf8' } },
-    ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ after: () => ({ create() {} }) }) }) },
+    celdaSegura_: x => x, ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ after: () => ({ create() {} }) }) }) },
     adminsOp_: () => [JUAN, GABY], adminPorEmail_: e => [JUAN, GABY].filter(a => a.email === String(e).toLowerCase())[0] || { email: e, principal: false, tels: [] },
     esAdminPrincipal_: a => !!(a && a.principal), vozColaLock_: () => lock,
     retClave_: a => 'VOZ_RET_' + a.email.replace(/\W/g, ''), retLeer_: () => [], retMencionado_: (a, id) => mencionados.push(id),

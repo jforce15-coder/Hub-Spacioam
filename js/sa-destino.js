@@ -472,6 +472,13 @@
   function quitarDeLista(m) { M.lista = M.lista.filter(function (x) { return x.id !== m.id; }); }
   /* «Abrir la conversación» (y las demás ir): queda atendido y lleva a donde se resuelve. */
   function irYa(m) { hub("mensaje_leido", { id: m.id }); quitarDeLista(m); cerrar(function () { irDonde(m); }); }
+  /* Leído en su chat (js/sa-chats.js): sale del número, igual que al cerrar la ventanita. Lo que pide algo sigue contando. */
+  function leidoEnChat(id) {
+    hub("mensaje_ver", { id: id }).then(function (r) {
+      if (!r || !r.ok || !r.mensaje || r.mensaje.isla === "accion" || esDecision(r.mensaje)) return;
+      hub("mensaje_leido", { id: id }); quitarDeLista({ id: id }); if (!M.el) chip(); if (!M.lista.length) senalFuera(); else if (M.min) senal();
+    });
+  }
   function leido(m) {
     hub("mensaje_leido", { id: m.id });
     quitarDeLista(m); cerrar();
@@ -758,12 +765,16 @@
 
 
   /* t: "pend" | "noti"; id: el de la tarjeta o "" para la lista; previo: lo que decía la notificación (mensaje). */
-  function abrir(t, id, previo) {
+  function abrir(t, id, previo, directo) {
     if (!TIPOS[t]) return false;
     id = RE.test(String(id || "")) ? String(id) : "";
+    /* Tocar un aviso abre el chat de su tema (js/sa-chats.js), que en una página recién abierta todavía no cargó. Lo que no es un
+       tema guardado, y a quien no es el administrador principal, lo de siempre (directo). Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md) */
+    if (id && !directo && !w.SAChats && d.readyState === "loading") { d.addEventListener("DOMContentLoaded", function () { abrir(t, id, previo); }); return true; }
     inicio(); revisar();
     /* La notificación del Resumen de la isla abre su tarjeta, con sus renglones y botones (js/resumen-isla.js). Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
     if (t === "noti" && /^av:resumen-/.test(id)) { w.SAResumenPedido = id; if (w.ResumenIsla) ResumenIsla.deAviso(id); return true; }
+    if (id && !directo && w.SAChats && SAChats.deAviso(t, id, previo, function () { abrir(t, id, previo, true); }, function () { if (t === "noti" && /^av:/.test(id)) leidoEnChat(id); })) return true;
     if (t === "noti" && /^(av:|pd)/.test(id)) { mensaje(id, previo); return true; }
     ver(t, id);   // la tarjeta sale ya; si resultó resuelta, se dice encima (antes se esperaba al Hub para abrir)
     if (t !== "pend" || !id) return true;

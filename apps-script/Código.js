@@ -168,9 +168,12 @@ function doPost(e) {
     if (body.recepcionEstado) return json_(recepcionEstados_(body.codes));   // Hola: estado del envío a recepción por código
     if (body.recepcion) return json_(recepcionEncolar_(body));   // Hola: registro enviado → ALMA manda el PDF a la recepción (recepcion.js)
 
+    /* Sin llave no entra nada. */
     const clave = props.getProperty('WEBHOOK_KEY');
-    if (clave && (!e || !e.parameter || e.parameter.k !== clave)) return ok_('ignorado: clave');
+    if (!clave) { try { webhookLlaveRevisar_(); } catch (x) { console.error('webhookLlaveRevisar_: ' + x); } return ok_('ignorado: clave'); }
+    if (!e || !e.parameter || e.parameter.k !== clave) return ok_('ignorado: clave');
     cupoFuncion_('webhook Hospitable');
+    try { webhookLlego_(!body.action || body.action === 'message.created'); } catch (x) { console.error('webhookLlego_: ' + x); }   // para avisar si deja de entrar (webhookllave.js)
 
     const d = body.data || body;
     if (body.action && /^reservation\./.test(body.action)) { try { return ok_(reservaCambio_(body.action, d)); } catch (x) { console.error('reservaCambio_: ' + x); return ok_('error cambio'); } }
@@ -204,9 +207,9 @@ function doPost(e) {
     let pre = {}; try { pre = preContexto_(convId); } catch (x) { console.error('pre: ' + x); }
     const datos0 = Object.assign({}, pre, fotos.length ? { fotos: fotos } : {});
     const sh = hoja_(CFG.TAB_COLA);
-    sh.appendRow([new Date().toISOString(), msgId, convId, s_(d.conversation_id),
+    sh.appendRow(celdaSegura_([new Date().toISOString(), msgId, convId, s_(d.conversation_id),
       celdaTexto_(s_(d.sender && d.sender.first_name) || s_(pre.huesped)), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
-      Object.keys(datos0).length ? JSON.stringify(datos0) : '']);
+      Object.keys(datos0).length ? JSON.stringify(datos0) : '']));
 
     props.setProperty('ALMA_ACTIVO', '1');
     props.setProperty('ULTIMO_POST', String(Date.now()));
@@ -302,7 +305,7 @@ function vincularReserva_(cid, resId, res) {
         INBOX_CAB_.forEach((k, i) => { if ((b[i] === '' || b[i] == null) && a[i] !== '' && a[i] != null) b[i] = a[i]; });
         ['ultimo_guest_ts', 'ultimo_host_ts'].forEach(k => { if (tsMs_(a[ix(k)]) > tsMs_(b[ix(k)])) b[ix(k)] = a[ix(k)]; });
         b[0] = resId; b[ix('tipo')] = 'reserva'; b[ix('hosp_conv')] = cid;
-        sh.getRange(fr + 2, 1, 1, w).setValues([b.map(x => x instanceof Date ? x.toISOString() : x)]); sh.deleteRow(fi + 2);
+        sh.getRange(fr + 2, 1, 1, w).setValues(celdaSegura_([b.map(x => x instanceof Date ? x.toISOString() : x)], true)); sh.deleteRow(fi + 2);
       }
     }
     /* El mismo id en el resto de hojas (cola, log, hitos, resueltas, mensajes de consulta…). */
@@ -332,7 +335,7 @@ function reservaDeConsulta_(uid) {
 function registrarEnvioInq_(convId, texto, ref) {
   texto = s_(texto).trim(); if (!convId || !texto) return;
   const ts = new Date().toISOString();
-  try { hojaCrear_('ALMA_MSG_INQ', MSG_INQ_CAB_).appendRow([convId, ts, 'host', '', texto.slice(0, 5000), '', ref ? 'ref:' + ref : 'enviado']); } catch (e) { console.error('registrarEnvioInq_: ' + e); }
+  try { hojaCrear_('ALMA_MSG_INQ', MSG_INQ_CAB_).appendRow(celdaSegura_([convId, ts, 'host', '', texto.slice(0, 5000), '', ref ? 'ref:' + ref : 'enviado'])); } catch (e) { console.error('registrarEnvioInq_: ' + e); }
   try { inboxUpsert_(convId, { ultimo_texto: texto.slice(0, 300), ultimo_de: 'host', ultimo_ts: ts, ultimo_host_ts: ts, ultimo_canal: 'hospitable' }); } catch (e) {}
   try { CacheService.getScriptCache().removeAll(['hf_' + convId, 'hr_' + convId]); } catch (e) {}
 }
@@ -542,7 +545,7 @@ function inboxUpsert_(convId, o) {
     });
     cur.conv_id = convId; cur.actualizado = new Date().toISOString();
     const row = INBOX_CAB_.map(k => k === 'checkin' || k === 'checkout' ? inboxDia_(cur[k]) : cur[k] instanceof Date ? cur[k].toISOString() : cur[k]);   // las fechas, en su día (inboxDia_)
-    if (fila) sh.getRange(fila, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+    if (fila) sh.getRange(fila, 1, 1, row.length).setValues(celdaSegura_([row], true)); else sh.appendRow(celdaSegura_(row));
   } finally { soltar(); }
 }
 /* ── Revisión de "sin respuesta" ──
@@ -593,7 +596,7 @@ function escribirRevisionSR_(fila, id, ug, requiere, razon) {
     if (String(row[ix('conv_id')]) !== id) return;                                             // la fila se movió
     if ((tsMs_(row[ix('ultimo_guest_ts')]) || tsMs_(row[ix('ultimo_ts')])) !== ug) return;     // entró un mensaje nuevo
     const iso = new Date(ug).toISOString();
-    sh.getRange(fila, ix('revisado_ts') + 1, 1, 3).setValues([[iso, requiere ? '' : iso, requiere ? '' : razon]]);
+    sh.getRange(fila, ix('revisado_ts') + 1, 1, 3).setValues(celdaSegura_([[iso, requiere ? '' : iso, requiere ? '' : razon]]));
   } finally { soltar(); }
 }
 /* La API pública de Hospitable no expone el historial de una consulta (solo enviar). Cada mensaje que llega por
@@ -603,7 +606,7 @@ function guardarMsgInq_(convId, d) {
   const sh = hojaCrear_('ALMA_MSG_INQ', MSG_INQ_CAB_);
   const guest = String(d.sender_type || '').toLowerCase() === 'guest', fotos = adjuntos_(d.attachments);
   const texto = s_(d.body); if (!texto && !fotos.length) return;
-  sh.appendRow([convId, s_(d.created_at) || new Date().toISOString(), guest ? 'guest' : 'host', !guest && s_(d.source) === 'automated' ? 'si' : '', texto.slice(0, 5000), fotos.join(' '), s_(d.id)]);
+  sh.appendRow(celdaSegura_([convId, s_(d.created_at) || new Date().toISOString(), guest ? 'guest' : 'host', !guest && s_(d.source) === 'automated' ? 'si' : '', texto.slice(0, 5000), fotos.join(' '), s_(d.id)]));
 }
 const isoDe_ = v => { if (v instanceof Date) return v.toISOString(); const x = String(v || '').trim(); if (!x) return ''; const t = Date.parse(/^\d{4}-\d\d-\d\d \d/.test(x) ? x.replace(' ', 'T') + '-06:00' : x); return isNaN(t) ? '' : new Date(t).toISOString(); };
 function hiloInqLocal_(id) {
@@ -771,7 +774,7 @@ function repararHilosConsultas(max) {
       if (msgs.length) {
         const loc = hiloInqLocal_(id), k = m => m.tipo + '|' + String(m.texto).slice(0, 80), vis = {}; loc.forEach(m => vis[k(m)] = 1);
         const shM = hojaCrear_('ALMA_MSG_INQ', MSG_INQ_CAB_);
-        normalizarHilo_({ data: msgs }).filter(m => !vis[k(m)] && s_(m.texto)).forEach(m => shM.appendRow([id, m.created, m.tipo === 'guest' ? 'guest' : 'host', m.auto ? 'si' : '', String(m.texto).slice(0, 5000), (m.fotos || []).join(' '), 'backfill']));
+        normalizarHilo_({ data: msgs }).filter(m => !vis[k(m)] && s_(m.texto)).forEach(m => shM.appendRow(celdaSegura_([id, m.created, m.tipo === 'guest' ? 'guest' : 'host', m.auto ? 'si' : '', String(m.texto).slice(0, 5000), (m.fotos || []).join(' '), 'backfill'])));
       }
       const hilo = hiloInqLocal_(id);
       if (hilo.length) {
@@ -879,7 +882,8 @@ function procesarColaPronto() {
 function pulso_() { try { PropertiesService.getScriptProperties().setProperty('PULSO', String(Date.now())); } catch (e) {} }
 function saludAlma_() {
   const t = Number(PropertiesService.getScriptProperties().getProperty('PULSO') || 0), min = t ? Math.round((Date.now() - t) / 60000) : -1;
-  return { ok: true, pulso: t ? new Date(t).toISOString() : '', pulso_min: min, sano: t > 0 && min <= 5 };
+  return { ok: true, pulso: t ? new Date(t).toISOString() : '', pulso_min: min, sano: t > 0 && min <= 5,
+    entradas: typeof webhookLlaveFalta_ === 'function' && webhookLlaveFalta_() ? 'revisar' : 'ok' };   // la entrada de Hospitable (webhookllave.js); «sano» sigue siendo solo el reloj
 }
 function procesarCola() {
   if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return;   // Hub viejo después del corte a alma@: no atiende la cola (trasladocorte.js)
@@ -887,6 +891,7 @@ function procesarCola() {
   pulso_();
   cupoCanal_('Huéspedes');   // lo de huéspedes, documentos, Epi y limpieza nunca se pausa por cupo (CUPO_NUNCA_, cupo.js)
   /* Cada paso dice su nombre (cupoFuncion_): «Uso» muestra cuánto gasta cada uno (cupo.js, por función). */
+  cupoFuncion_('webhookLlaveRevisar_'); try { if (!webhookLlaveRevisar_()) webhookSilencioRevisar_(); } catch (e) { console.error('webhookLlaveRevisar_: ' + e); }   // falta la llave de la entrada de Hospitable, o lleva horas sin entrar nada: avisa (webhookllave.js)
   cupoFuncion_('enviarPropios_'); try { enviarPropios_(); } catch (e) { console.error('enviarPropios_: ' + e); }
   cupoFuncion_('procesarColaNucleo_'); try { procesarColaNucleo_(); } catch (e) { console.error('procesarColaNucleo_: ' + e); }
   cupoFuncion_('chicoVigia_'); try { if (typeof chicoVigia_ === 'function') chicoVigia_(); } catch (e) { console.error('chicoVigia_: ' + e); }   // lo que Alma no pudo leer avisa a una persona (agentechico.js); sin esperas solo lee una propiedad y la caché
@@ -923,6 +928,7 @@ function procesarCola() {
   cupoFuncion_('confCerrarViejas_'); try { confCerrarViejas_(); } catch (e) { console.error('confCerrarViejas_: ' + e); }   // modo conferencia: cierra las que quedaron abiertas (conferencia.js)   // lo que Alma resolvió → Pendientes (pendientes.js)
   cupoFuncion_('fotoProcesar_'); try { fotoProcesar_(); } catch (e) { console.error('fotoProcesar_: ' + e); }
   cupoFuncion_('sincronizarInbox_'); try { sincronizarInbox_(); } catch (e) { console.error('sincronizarInbox_: ' + e); }
+  cupoFuncion_('hospRecuperar_'); try { hospRecuperar_(); } catch (e) { console.error('hospRecuperar_: ' + e); }   // conversaciones, reservas y cambios que no llegaron por el aviso; no le escribe a nadie de fuera (hosprecupera.js)
   cupoFuncion_('revisarSinRespuesta_'); try { revisarSinRespuesta_(); } catch (e) { console.error('revisarSinRespuesta_: ' + e); }
   cupoFuncion_('promesasRevisar_'); try { promesasRevisar_(); } catch (e) { console.error('promesasRevisar_: ' + e); }
   cupoFuncion_('socioDeudasRevisar_'); try { socioDeudasRevisar_(); } catch (e) { console.error('socioDeudasRevisar_: ' + e); }   // Juan respondió y nadie le escribió al socio en 2 h: la tarjeta vuelve (socioresponde.js; solo hojas)
@@ -1251,6 +1257,16 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   /* Un socio nunca se queda sin respuesta: ni silencio ni borrador retenido (socioresponde.js; Decisión 017). */
   if (ctx.ruta === 'socio') red = socioNuncaSinRespuesta_(ctx, red);
   if (ctx.factura) registrarFactura_(ctx);
+  /* No contestar a quien pide algo no es silencio: lo ve una persona, como un borrador retenido. Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md) */
+  if (red.silencio && ctx.modo !== 'SOMBRA' && calladoPide_(ctx)) {
+    const porque = 'Alma no contestó este mensaje', dejo = s_(ctx.mezclaTexto);
+    set_(sh, lider, { datos: JSON.stringify(compacto_(ctx, { borrador: dejo, retenido: porque, callado: true })) });
+    ctx.callado = true;
+    const avisa = () => notificarRetenido_(ctx, dejo || '(sin borrador)', porque);
+    if (typeof chicoRetenido_ !== 'function' || !chicoRetenido_(lider, ctx, avisa)) avisa();
+    marcarTodos('borrador', ctx.nivel + ' · retenido por QA: sin respuesta');
+    return log_(ctx, dejo, 'RETENIDO por QA (no enviado): ' + porque);
+  }
   if (red.silencio) {
     marcarTodos('silencio', 'nada nuevo que agregar');
     return log_(ctx, '', 'sin respuesta: nada nuevo que agregar');
@@ -1356,7 +1372,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   const env = enviarCanal_(Object.assign({}, d, { cola: true }), d.borrador);
   if ((env.code < 200 || env.code >= 300) && prom && prom.promesa && !prom.promesa.repetida) { try { promesaAnular_(prom.promesa.id, 'el mensaje no salió'); } catch (e) {} }
   if (env.bloqueado === 'razonamiento') {   // traía el análisis interno de Alma y no se pudo separar: no se reintenta, queda en revisión (salidahuesped.js)
-    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador traía razonamiento interno · revisar en el Centro de mando' });
+    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador ' + (String(env.error || '').indexOf(SALIDA_H_IDIOMA_) >= 0 ? SALIDA_H_IDIOMA_ : 'traía razonamiento interno') + ' · revisar en el Centro de mando' });
     chicoPrometio_(d.resId, new Date(d.ultimoGuestAt).getTime());   // el huésped se quedó sin respuesta: insiste si nadie le contesta
     return log_(d, d.borrador, 'RETENIDO (no enviado): razonamiento interno en el borrador');
   }
@@ -2229,7 +2245,7 @@ function sembrarInstrucciones_(faltan) {
   try {
     const sh = hoja_(CFG.TAB_INSTRUCCIONES); if (!sh) return;
     const resp = promptsRespaldo_(), sello = Utilities.formatDate(new Date(), CFG.TZ, 'dd MMM yyyy HH:mm') + ' · agregado desde el script';
-    faltan.forEach(k => { sh.appendRow([k, resp[k], (NOTAS_PROMPTS[k] || '') + '\n' + sello]); PROMPTS_CLAVES_[k] = 1; PROMPTS_[k] = String(resp[k] || '').trim(); });
+    faltan.forEach(k => { sh.appendRow(celdaSegura_([k, resp[k], (NOTAS_PROMPTS[k] || '') + '\n' + sello])); PROMPTS_CLAVES_[k] = 1; PROMPTS_[k] = String(resp[k] || '').trim(); });
     console.log('ALMA_INSTRUCCIONES: se agregaron ' + faltan.join(', '));
   } catch (e) { console.error('sembrarInstrucciones_: ' + e); }
 }
@@ -2248,7 +2264,7 @@ function hubPrompts_() {
 
 /* Reglas de código: se añaden siempre, aunque el prompt de la hoja cambie. */
 const REGLAS_FIJAS_CLASIFICADOR = '\n\nREGLAS FIJAS (prevalecen sobre todo lo anterior):\n· ESCALAR A UNA PERSONA: agrega al JSON "escalar" (true/false) y, si es true, "motivo_escalar" con uno de: acceso, seguridad, emergencia_edificio, afuera_sin_entrar, pide_humano, urgente_sin_solucion. Escalar es raro y solo por urgencia operativa: true SOLO si (a) es urgente y ALMA no puede resolverlo, (b) el huésped no puede acceder a la propiedad, (c) hay un riesgo de seguridad, (d) hay una emergencia del edificio (sin electricidad, sin agua, riesgo de incendio, fuga grave), (e) el huésped está afuera y no puede entrar, o (f) pide hablar con una persona DESPUÉS de que ALMA ya intentó ayudar en el hilo. NUNCA escales por disponibilidad, cambios de reserva, información general, preguntas no urgentes ni nada que ALMA pueda resolver. Si escalar=true, el nivel es ROJO. En la duda, escalar=false.\n· IMÁGENES: puedes verlas. Si son documentos de identidad, pasaportes, comprobantes, capturas de pantalla o fotos enviadas sin pregunta y sin un problema visible, es SILENCIO: el equipo las recibe y no hace falta responder. Si muestran un problema (cerradura, panel, fuga, daño, algo roto), clasifica según ese problema.\n· Si CONTENCION_YA_ENVIADA=true y el huésped solo agrega fotos, detalles o insiste sobre lo mismo, es SILENCIO: el equipo ya está alertado. Solo vuelve a ROJO si aparece un riesgo nuevo y distinto.\n· Un saludo o acuse sin pregunta es SILENCIO.\n· ACCESO: agrega al JSON "acceso" con uno de tres valores. "apartamento" cuando el problema es la puerta del apartamento: el huésped dice cosas como "no puedo entrar", "no me sirve el código", "no me abre", "la cerradura no funciona", "el código no funciona". "edificio" cuando el problema es la portería o recepción: dice cosas como "no me dejan entrar", "no me permiten el ingreso", "mi reserva no está notificada", "el guardia no me deja pasar", "no aparezco en la lista", "recepción no tiene mi reserva". null en cualquier otro caso. Si hay duda entre los dos, elige "edificio": el código de emergencia solo sirve para la puerta del apartamento y darlo cuando el problema es la portería no resuelve nada.\n· Si FORM_STATUS=pendiente y el problema es "edificio", la causa más probable es que no se ha llenado el registro de llegada (con él avisamos al edificio): sigue siendo ROJO, pero indícalo en "razon".\n· SIN RESERVA CONFIRMADA (RESERVA_CONFIRMADA=false: consulta, solicitud o pendiente): no existe un problema de acceso. acceso=null, escalar=false y nunca ROJO por acceso; una "razon" sobre no poder entrar es inválida.\n· PREGUNTAS INFORMATIVAS (parqueo, amenidades, precio, políticas, ubicación, cómo llegar) son VERDE cuando la respuesta está en la ficha o el conocimiento; AMARILLO solo si de verdad falta el dato. Nunca las marques como acceso.\n· "razon" describe el tema real del último turno en pocas palabras (ej. "pregunta por parqueo"); nunca un tema que el huésped no mencionó.\n· FECHAS SOLICITADAS no disponibles: nunca SILENCIO. Es VERDE: ALMA informa con calidez y ofrece alternativas.\n· HITO de conversación resuelta: lo anterior al hito ya quedó atendido. No lo retomes ni lo uses para subir el nivel; un mensaje nuevo se clasifica solo por lo que dice.\n· SENSIBILIDAD DE ROJO (prevalece sobre tus criterios de ROJO): ROJO es SOLO para algo que pasa AHORA y necesita a una persona en minutos: el huésped no puede entrar o está afuera durante su estadía (hoy entre checkin y checkout); sin agua, luz o gas en el apartamento; fuga, inundación, humo o riesgo de incendio; seguridad o salud en riesgo. Todo lo demás es AMARILLO aunque el tono sea fuerte: quejas, amenaza de mala reseña, dinero, reembolsos, cobros, cancelaciones, compensaciones, ruido de vecinos, wifi, limpieza, faltantes, pedidos de hablar con una persona. Si el problema de acceso ya se resolvió en el hilo, o el huésped solo pregunta cómo entrará (aún no llega), no es ROJO. En la duda entre ROJO y AMARILLO, AMARILLO.';
-const REGLAS_FIJAS_REDACTOR = '\n\nREGLAS FIJAS (prevalecen sobre todo lo anterior):\n· PROHIBIDO escribirle al huésped SIN_RESPUESTA, NO_RESPONDER, SILENCIO o cualquier marcador interno. Si de verdad no hay nada nuevo que decir, devuelve exactamente SIN_RESPUESTA y nada más: el sistema lo detecta y no envía. Nunca lo mezcles con un mensaje.\n· FACTURA: si el huésped pide factura, revisa el HILO completo y reúne: NIT (o CF / pasaporte si es extranjero) y nombre o razón social. Opcional: correo y comentario. Si falta un dato obligatorio, pide SOLO lo que falta, en una sola frase amable, sin repetir lo que ya dio. Cuando estén completos, confírmale los datos tal como los dio y que la factura se entrega dentro de los 5 días hábiles posteriores a la salida y cierre de la reserva. En ese mismo mensaje agrega al final, en una línea aparte, [[FACTURA: {"nit":"…","razon_social":"…","correo":"…","comentario":"…"}]] (el sistema lo quita y lo registra; el huésped no lo ve). Nunca inventes ni completes un dato que el huésped no escribió.\n· ESCALAMIENTO: si ESCALADO=true, explica en una o dos frases, con calma, que ya avisaste a una persona del equipo y que te contactará por este chat. No prometas un tiempo exacto ni des el nombre ni el teléfono de nadie.\n· TIEMPO: lee MOMENTO DE LA ESTADÍA y HORA LOCAL. Si el check-in es HOY, nunca digas "mañana" para algo que debe estar listo antes de la llegada: di "antes de tu llegada" o "en cuanto el equipo entre esta mañana". Si el check-in es mañana, lo que se confirma "temprano" debe ser antes de las 15:00. Nunca propongas resolver algo después de la fecha en que el huésped lo necesita.\n· EARLY CHECK-IN / LATE CHECKOUT: usa DISPONIBILIDAD y la BASE DE CONOCIMIENTO. Guardar maletas (desde las 12:00 / hasta las 14:00) siempre lo puedes ofrecer directamente; el early check-in en sí nunca lo confirmas tú: se confirma a las 21:00 del día previo. Presenta solo las opciones que apliquen y pide que elija una.\n· SEGUIMIENTO: si el huésped eligió algo que el equipo debe gestionar (guardar maletas, confirmar early check-in a las 21:00, noche adicional, factura con NIT), termina con una última línea exacta: [[SEGUIMIENTO: qué debe hacer el equipo y cuándo]]. Esa línea se retira antes de enviar; el huésped no la ve.\n· IMÁGENES: si ves un documento de identidad o comprobante, no leas ni repitas sus datos; a lo sumo confirma en una frase que lo recibiste. Si muestra un problema, descríbelo solo lo necesario para orientar.\n· VARIEDAD: lee NUESTROS ÚLTIMOS MENSAJES y no repitas su apertura, su estructura ni sus frases. Cada mensaje debe sonar como una continuación natural de la conversación, nunca como una plantilla.\n· REGISTRO PENDIENTE: con FORM_STATUS=pendiente nunca confirmes que el registro está listo o recibido.\n· REGISTRO COMPLETO: si FORM_STATUS=completo y el huésped pregunta por su llegada, acceso, códigos, dirección, WiFi, parqueo o cómo funciona algo del apartamento, respóndele lo que sepas y recuérdale en una frase que tiene todas sus instrucciones en hola.spacioam.com con el código de su reserva. En este caso el recordatorio no tiene el límite de una mención por conversación.\n· Si ya dijimos que el equipo está con el tema y no tienes nada nuevo que aportar, devuelve exactamente SIN_RESPUESTA (sin más texto).';
+const REGLAS_FIJAS_REDACTOR = '\n\nREGLAS FIJAS (prevalecen sobre todo lo anterior):\n· PROHIBIDO escribirle al huésped SIN_RESPUESTA, NO_RESPONDER, SILENCIO o cualquier marcador interno. Si de verdad no hay nada nuevo que decir, devuelve exactamente SIN_RESPUESTA y nada más: el sistema lo detecta y no envía. Nunca lo mezcles con un mensaje ni expliques por qué no contestas.\n· FACTURA: si el huésped pide factura, revisa el HILO completo y reúne: NIT (o CF / pasaporte si es extranjero) y nombre o razón social. Opcional: correo y comentario. Si falta un dato obligatorio, pide SOLO lo que falta, en una sola frase amable, sin repetir lo que ya dio. Cuando estén completos, confírmale los datos tal como los dio y que la factura se entrega dentro de los 5 días hábiles posteriores a la salida y cierre de la reserva. En ese mismo mensaje agrega al final, en una línea aparte, [[FACTURA: {"nit":"…","razon_social":"…","correo":"…","comentario":"…"}]] (el sistema lo quita y lo registra; el huésped no lo ve). Nunca inventes ni completes un dato que el huésped no escribió.\n· ESCALAMIENTO: si ESCALADO=true, explica en una o dos frases, con calma, que ya avisaste a una persona del equipo y que te contactará por este chat. No prometas un tiempo exacto ni des el nombre ni el teléfono de nadie.\n· TIEMPO: lee MOMENTO DE LA ESTADÍA y HORA LOCAL. Si el check-in es HOY, nunca digas "mañana" para algo que debe estar listo antes de la llegada: di "antes de tu llegada" o "en cuanto el equipo entre esta mañana". Si el check-in es mañana, lo que se confirma "temprano" debe ser antes de las 15:00. Nunca propongas resolver algo después de la fecha en que el huésped lo necesita.\n· EARLY CHECK-IN / LATE CHECKOUT: usa DISPONIBILIDAD y la BASE DE CONOCIMIENTO. Guardar maletas (desde las 12:00 / hasta las 14:00) siempre lo puedes ofrecer directamente; el early check-in en sí nunca lo confirmas tú: se confirma a las 21:00 del día previo. Presenta solo las opciones que apliquen y pide que elija una.\n· SEGUIMIENTO: si el huésped eligió algo que el equipo debe gestionar (guardar maletas, confirmar early check-in a las 21:00, noche adicional, factura con NIT), termina con una última línea exacta: [[SEGUIMIENTO: qué debe hacer el equipo y cuándo]]. Esa línea se retira antes de enviar; el huésped no la ve.\n· IMÁGENES: si ves un documento de identidad o comprobante, no leas ni repitas sus datos; a lo sumo confirma en una frase que lo recibiste. Si muestra un problema, descríbelo solo lo necesario para orientar.\n· VARIEDAD: lee NUESTROS ÚLTIMOS MENSAJES y no repitas su apertura, su estructura ni sus frases. Cada mensaje debe sonar como una continuación natural de la conversación, nunca como una plantilla.\n· REGISTRO PENDIENTE: con FORM_STATUS=pendiente nunca confirmes que el registro está listo o recibido.\n· REGISTRO COMPLETO: si FORM_STATUS=completo y el huésped pregunta por su llegada, acceso, códigos, dirección, WiFi, parqueo o cómo funciona algo del apartamento, respóndele lo que sepas y recuérdale en una frase que tiene todas sus instrucciones en hola.spacioam.com con el código de su reserva. En este caso el recordatorio no tiene el límite de una mención por conversación.\n· Si ya dijimos que el equipo está con el tema y no tienes nada nuevo que aportar, devuelve exactamente SIN_RESPUESTA (sin más texto).';
 
 function clasificar_(ctx) {
   if (ctx.esWA) {
@@ -2353,16 +2369,19 @@ function redactar_(ctx, correccion) {
   /* Con un socio: la pregunta para Juan ([[CONSULTA_JUAN: …]]) se guarda para su tarjeta; el socio no la ve (socioresponde.js). */
   if (ctx.ruta === 'socio') { const cj = socioConsultaExtraer_(r.texto); r.texto = cj.texto; if (cj.pregunta) ctx.consultaJuan = cj.pregunta; }
   const L = limpiarSalida_(r.texto);
+  ctx.senalMezclada = !!L.mezcla;   // «no contestar» junto a un mensaje: se reescribe una vez y, si sigue, queda en borrador (redactarVerificado_)
   if (L.silencio) ctx.pidioSilencio = true;
   if (L.silencio) return L.texto;
   let out = formatearMensaje_(L.texto);
+  if (L.mezcla) ctx.mezclaTexto = out;   // por si al reescribir solo queda la señal (calladoPide_)
   /* Pensó en voz alta («Wait, I need to reconsider…») o contestó con la dirección a quien preguntó por una cosa: se reescribe una vez,
      para que el huésped reciba su respuesta. Si sigue igual, la puerta no la deja salir (salidahuesped.js).
      Decisión 219 (docs/decisiones/219-lo-que-alma-dice-tiene-una-persona.md) */
-  const sal = salidaHuesped_(out), cosa = direccionDesviada_(ctx, out);
+  const sal = salidaHuesped_(out), cosa = direccionDesviada_(ctx, out), otroId = typeof salidaOtroIdioma_ === 'function' ? salidaOtroIdioma_(out, ctx.texto, ctx.idioma) : '';
   if (sal.ok) out = sal.texto;
-  if ((!sal.ok || cosa) && String(correccion || '').indexOf('REESCRIBE_LIMPIO') === -1) return redactar_(ctx, (correccion ? correccion + '\n\n' : '') + 'REESCRIBE_LIMPIO: ' +
-    (!sal.ok ? 'tu borrador traía tu análisis interno. Escribe solo el mensaje para el huésped, en su idioma, sin pensar en voz alta ni hablar de él en tercera persona.' : 'el huésped pregunta por «' + cosa + '», no por la dirección del edificio. Contéstale eso; si tus fuentes no dicen dónde está, dilo y pásalo al equipo.'));
+  if ((!sal.ok || cosa || L.mezcla || otroId) && String(correccion || '').indexOf('REESCRIBE_LIMPIO') === -1) return redactar_(ctx, (correccion ? correccion + '\n\n' : '') + 'REESCRIBE_LIMPIO: ' +
+    (!sal.ok || L.mezcla ? 'tu borrador traía tu análisis interno. Escribe solo el mensaje para el huésped, en su idioma, sin pensar en voz alta ni hablar de él en tercera persona.' + (/prohibido/i.test(String(correccion || '')) ? '' : ' Si no hace falta contestarle, devuelve solo SIN_RESPUESTA, sin explicar por qué.')
+      : otroId ? 'tu borrador ' + otroId + '. Escríbelo en el idioma del último mensaje del huésped.' : 'el huésped pregunta por «' + cosa + '», no por la dirección del edificio. Contéstale eso; si tus fuentes no dicen dónde está, dilo y pásalo al equipo.'));
   /* Red de seguridad: sin reserva confirmada nunca sale el número de apartamento ni un código. */
   if (ctx.sinConfirmar && fugaSinConfirmar_(ctx, out)) {
     if (!correccion || correccion.indexOf('FUGA_SIN_CONFIRMAR') === -1) return redactar_(ctx, (correccion ? correccion + '\n\n' : '') + 'FUGA_SIN_CONFIRMAR: tu borrador incluía el número de apartamento o un código, y la reserva NO está confirmada. Reescríbelo sin ese dato: solo zona, edificio y piso.');
@@ -2378,22 +2397,22 @@ function fugaSinConfirmar_(ctx, t) {
   if (RX_CODIGO_ENVIADO_.test(t)) return true;
   return (ctx.tokensPrivados || []).some(k => new RegExp('(^|[^A-Za-z0-9])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z0-9])', 'i').test(t));
 }
-/* Los marcadores internos (SIN_RESPUESTA, NO_RESPONDER, [[...]]) jamás llegan al huésped.
-   Si el modelo solo pidió silencio, se devuelve vacío y el caso queda en silencio, sin enviar nada. */
-const TOKEN_SILENCIO_ = /\[?\s*\b(SIN[\s_-]*RESPUESTA|NO[\s_-]*RESPONDER|NO[\s_-]*REPLY|NO[\s_-]*RESPONSE|SILENCIO)\b\s*\]?\.?/ig;
+/* Los marcadores internos (SIN_RESPUESTA, NO_RESPONDER, [[...]]) jamás llegan al huésped. «No contestar» es una señal, no un texto:
+   · la señal sola, o con la explicación de Alma al lado → silencio (texto vacío: lo que explicó no se manda);
+   · la señal junto a cualquier otra cosa → mezcla: nadie sabe cuál vale, así que no sale (redactar_ y enviarCanal_).
+   Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md) */
 function limpiarSalida_(t) {
-  const crudo = String(t || '');
-  const tenia = /\b(SIN[\s_-]*RESPUESTA|NO[\s_-]*RESPONDER|NO[\s_-]*REPLY|NO[\s_-]*RESPONSE)\b/i.test(crudo) || /^\s*\[?\s*SILENCIO\s*\]?\.?\s*$/i.test(crudo);
+  const crudo = String(t || ''), senal = senalSilencio_(crudo);
   let s = crudo.replace(/\[\[[\s\S]*?\]\]/g, '');
-  if (tenia) s = s.replace(TOKEN_SILENCIO_, '');
+  if (senal) s = senalSilencioQuitar_(s);
   s = s.replace(/\n{3,}/g, '\n\n').trim();
   try { s = sinVoseo_(s); } catch (e) {}   // de tú, nunca voseo (sinvoseo.js)
-  const vacio = s.replace(/[\s.,;:·—\-–()\[\]"'«»]/g, '').length < 12;
-  return { texto: tenia && vacio ? '' : s, silencio: tenia && vacio };
+  const silencio = senal && !salidaLetras_(salidaSinExplicar_(s));   // si queda cualquier otra cosa, no es silencio
+  return { texto: silencio ? '' : s, silencio: silencio, mezcla: senal && !silencio };
 }
 function textoEnviable_(t) {
   const s = String(t || '').trim();
-  return !!s && !/\b(SIN[\s_-]*RESPUESTA|NO[\s_-]*RESPONDER|NO[\s_-]*REPLY|NO[\s_-]*RESPONSE)\b|\[\[|^\s*\{[\s\S]*\}\s*$|^\s*SILENCIO\s*\.?\s*$/i.test(s);
+  return !!s && !senalSilencio_(s) && !/\[\[|^\s*\{[\s\S]*\}\s*$/.test(s);
 }
 function extraerFactura_(txt) {
   const s = String(txt || ''), m = s.match(/\[\[FACTURA:\s*(\{[\s\S]*?\})\s*\]\]/i);
@@ -2430,7 +2449,7 @@ function registrarFactura_(c) {
       if (ya >= 0) {
         const nota = String(fac.comentario || '').trim(), antes = ix.comentario >= 0 ? String(datos[ya][ix.comentario] || '').trim() : '';
         const emitida = ix.estado >= 0 && /^(lista|enviada|done|emitida)$/i.test(String(datos[ya][ix.estado]).trim());
-        if (nota && ix.comentario >= 0 && !emitida && antes.toLowerCase().indexOf(nota.toLowerCase()) < 0) sh.getRange(ya + 2, ix.comentario + 1).setValue((antes ? antes + ' · ' : '') + nota);
+        if (nota && ix.comentario >= 0 && !emitida && antes.toLowerCase().indexOf(nota.toLowerCase()) < 0) sh.getRange(ya + 2, ix.comentario + 1).setValue(celdaSegura_((antes ? antes + ' · ' : '') + nota));
         return;
       }
       const pend = (ix.estado >= 0 && datos.map(r => r[ix.estado]).find(v => /^pendiente$/i.test(String(v).trim()))) || 'pendiente';
@@ -2441,7 +2460,7 @@ function registrarFactura_(c) {
       put('nit', String(fac.nit).trim()); put('razon', String(fac.razon_social || fac.nombre || '').trim());
       put('correo', String(fac.correo || '').trim()); put('comentario', String(fac.comentario || '').trim());
       put('estado', pend); put('origen', 'ALMA · ' + (c.canal === 'whatsapp' ? 'WhatsApp' : 'Hospitable'));
-      sh.appendRow(fila);
+      sh.appendRow(celdaSegura_(fila));
       log_(c, '', 'FACTURA registrada como pendiente · NIT ' + String(fac.nit).trim());
     } finally { soltar(); }
   } catch (e) { console.error('registrarFactura_: ' + e); }
@@ -2587,8 +2606,8 @@ function borradorFuera_(t, nota) {
   return l === t || nota === false ? l : l + '\n(Sin códigos ni datos de contacto; completo, en el Hub.)';
 }
 function notificarRetenido_(ctx, borrador, problema) {
-  notificar_(CFG.WHATSAPP_JUAN, 'ALMA · borrador retenido (' + ctx.nivel + ') · ' + ctx.propiedad,
-    'No se envió automáticamente porque no pasó el control de calidad: ' + borradorFuera_(problema) +
+  notificar_(CFG.WHATSAPP_JUAN, (ctx.callado ? 'ALMA · mensaje sin contestar (' : 'ALMA · borrador retenido (') + ctx.nivel + ') · ' + ctx.propiedad,
+    (ctx.callado ? 'Alma no contestó este mensaje y puede necesitar respuesta.' : 'No se envió automáticamente porque no pasó el control de calidad: ' + borradorFuera_(problema)) +
     '\n\nHuésped: ' + ctx.huesped + '\nCódigo: ' + ctx.codigo + '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borradorFuera_(borrador), ctx.resId);
 }
 /* Regla fija (código, no hoja): lo que NUNCA es error, aunque el prompt editable diga otra cosa. */
@@ -2612,12 +2631,13 @@ function despedida_(ctx, hilo) {
 }
 function redactarVerificado_(ctx) {
   const r = redactarVerificadoBase_(ctx);
+  if (r && r.texto && ctx.senalMezclada) return { texto: r.texto, ok: false, problema: 'el borrador venía con la señal de no contestar: léelo antes de mandarlo' };
   if (!r || !r.texto || r.silencio || !r.ok || typeof controlRespuesta_ !== 'function') return r;
   /* Control fijo (respuestafija.js): disculpa por la demora, el piso que preguntó y la tarifa de la plataforma. Rechaza y
      re-redacta una vez; lo que aún falte lo agrega procesarTurno_ con una frase fija. */
   const faltas = controlRespuesta_(ctx, r.texto); if (!faltas.length) return r;
   const otra = redactar_(ctx, controlCorreccion_(faltas) + ' Escríbelo de nuevo corrigiéndolo.\n\nBORRADOR ANTERIOR:\n' + r.texto);
-  if (ctx.pidioSilencio || !textoEnviable_(otra) || controlRespuesta_(ctx, otra).length >= faltas.length) { ctx.pidioSilencio = false; return r; }
+  if (ctx.pidioSilencio || ctx.senalMezclada || !textoEnviable_(otra) || controlRespuesta_(ctx, otra).length >= faltas.length) { ctx.pidioSilencio = false; return r; }
   const v = verificar_(ctx, otra);
   return v.ok ? { texto: otra, ok: true, problema: 'control fijo: ' + faltas.map(x => x.k).join(', ') } : r;
 }
@@ -2763,7 +2783,7 @@ function registrarUso_(o) {
     s_(o.modelo), Number(u.input_tokens) || 0, Number(u.output_tokens) || 0, Number(u.cache_read_input_tokens) || 0, Number(u.cache_creation_input_tokens) || 0, Math.round(usd * 1e6) / 1e6, Number(o.ms) || '', o.ok === false ? 'no' : 'si'];
   try { if (typeof reciboUso_ === 'function') reciboUso_(o.modelo, usd); } catch (e) {}   // el recibo del pedido suma cerebro y costo (recibos.js)
   if (typeof USO_LUEGO_ !== 'undefined' && USO_LUEGO_ && usoLuegoGuardar_(fila)) return;   // la voz rápida: se anota después (vozfluida.js)
-  hojaCrear_('IA_USO', USO_CAB_).appendRow(fila);
+  hojaCrear_('IA_USO', USO_CAB_).appendRow(celdaSegura_(fila));
 }
 /* Llamada desde otra app. Ejecuta claveUsoIA() una vez para crear la clave y pégala en esa app como USO_KEY. */
 const APPS_IA_ = ['ALMA', 'EPI', 'Hola', 'mi', 'Docs', 'Grow'];
@@ -2880,15 +2900,17 @@ function hosp_(metodo, ruta, payload, o) {
   try {
     // Consultas previas a la reserva (Pre-approved / Inquiry): Hospitable las expone en /inquiries/{uuid}.
     ruta = rutaN;
+    const tope = typeof HOSP_TOPE_ === 'object' && !payload ? HOSP_TOPE_ : null;   // hosprecupera.js
+    if (tope && !hospTopeCabe_(tope)) return { code: 0, json: null, error: 'tope de lecturas del repaso' };
     let r = uf_(CFG.HOSPITABLE_API + ruta, opt);
     /* 429 (límite de Hospitable): hasta 2 reintentos con espera corta, respetando Retry-After si es breve. */
-    for (let k = 0; k < (o && o.sinReintentos ? 0 : 2) && r.getResponseCode() === 429; k++) {
+    for (let k = 0; k < (o && o.sinReintentos ? 0 : 2) && r.getResponseCode() === 429 && (!tope || hospTopeCabe_(tope)); k++) {
       const ra = Number((r.getHeaders() || {})['Retry-After'] || (r.getHeaders() || {})['retry-after']) || 0;
       Utilities.sleep(Math.min(6000, ra ? ra * 1000 : 1500 * (k + 1)) + Math.floor(Math.random() * 400));
       r = uf_(CFG.HOSPITABLE_API + ruta, opt);
     }
     let json = null; try { json = JSON.parse(r.getContentText()); } catch (e) { }
-    const code = r.getResponseCode();
+    const code = r.getResponseCode(); if (tope && code === 429) tope.corte = 429;
     if (claveRep && code >= 300) salidaRepetidaSoltar_(claveRep);   // no salió: un reintento sí puede mandarlo
     /* Enviado a una consulta (ALMA o el equipo): queda en el hilo y cuenta como respuesta aunque el webhook no llegue ligado. */
     const mr = String(metodo).toLowerCase() === 'post' && code < 300 && ruta.match(/^\/reservations\/([^\/?]+)\/messages/);
@@ -2997,7 +3019,7 @@ function partirAlerta_(texto) {
 }
 function hojaCrear_(nombre, cab) {
   const ss = ssAlma_(); let sh = ss.getSheetByName(nombre);
-  if (!sh) { sh = ss.insertSheet(nombre); sh.appendRow(cab); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet(nombre); sh.appendRow(celdaSegura_(cab)); sh.setFrozenRows(1); }
   return sh;
 }
 /* enlace: a dónde abre el botón (sin él, el Hub). → { ok }: false si Gmail no lo aceptó. */
@@ -3019,7 +3041,7 @@ function correo_(para, asunto, texto, enlace) {
   } catch (e) { estado = 'error: ' + String(e).slice(0, 200); console.error('email: ' + e); }
   try {
     const sh = hojaCrear_('ALMA_CORREOS', ['fecha', 'tipo', 'para', 'desde', 'asunto', 'propiedad', 'codigo', 'estado', 'texto', 'html']);
-    sh.appendRow([new Date().toISOString(), tipo, para, desde, sinEmoji_(asunto), fila('propiedad'), fila('código') || fila('codigo'), estado, sinEmoji_(texto).slice(0, 4000), built.html.slice(0, 45000)]);
+    sh.appendRow(celdaSegura_([new Date().toISOString(), tipo, para, desde, sinEmoji_(asunto), fila('propiedad'), fila('código') || fila('codigo'), estado, sinEmoji_(texto).slice(0, 4000), built.html.slice(0, 45000)]));
     if (sh.getLastRow() > 3000) sh.deleteRows(2, 500);
   } catch (e) { console.error('log correo: ' + e); }
   return { ok: estado === 'enviado' };
@@ -3046,7 +3068,7 @@ function nombreAcceso_(email) {
 }
 function hojaEsc_() {
   const ss = ssAlma_(); let sh = ss.getSheetByName('ALMA_ESCALAMIENTO');
-  if (!sh) { sh = ss.insertSheet('ALMA_ESCALAMIENTO'); sh.getRange(1, 1, 1, ESC_CAB_.length).setValues([ESC_CAB_]); sh.setFrozenRows(1); sh.getRange(2, 1, ESC_DEF_.length, ESC_CAB_.length).setValues(ESC_DEF_); sh.getRange('D:E').setNumberFormat('@'); }
+  if (!sh) { sh = ss.insertSheet('ALMA_ESCALAMIENTO'); sh.getRange(1, 1, 1, ESC_CAB_.length).setValues([ESC_CAB_]); sh.setFrozenRows(1); sh.getRange(2, 1, ESC_DEF_.length, ESC_CAB_.length).setValues(celdaSegura_(ESC_DEF_)); sh.getRange('D:E').setNumberFormat('@'); }
   return sh;
 }
 function escalamiento_() {
@@ -3265,7 +3287,7 @@ function pushNuevo_(convId, quien, propiedad, texto, de) {
 }
 /* ALMA_PUSH: cada aviso enviado, a quién, y qué respondió OneSignal. */
 function logPush_(emails, titulo, http, id, dest, err) {
-  try { hojaCrear_('ALMA_PUSH', ['fecha', 'para', 'titulo', 'http', 'id', 'destinatarios', 'error']).appendRow([new Date().toISOString(), emails && emails.length ? emails.join(', ') : 'todos', String(titulo || '').slice(0, 120), http, id, dest, err]); } catch (e) {}
+  try { hojaCrear_('ALMA_PUSH', ['fecha', 'para', 'titulo', 'http', 'id', 'destinatarios', 'error']).appendRow(celdaSegura_([new Date().toISOString(), emails && emails.length ? emails.join(', ') : 'todos', String(titulo || '').slice(0, 120), http, id, dest, err])); } catch (e) {}
 }
 /* Lo que ALMA intentó avisar en las últimas N horas (para diagnosticar desde el hub). */
 function hubPushLog_(horas) {
@@ -3295,7 +3317,7 @@ function hubSetEscalamiento_(lista) {
   const sh = hojaEsc_(), n = sh.getLastRow();
   if (n >= 2) sh.getRange(2, 1, n - 1, ESC_CAB_.length).clearContent();
   sh.getRange('D:E').setNumberFormat('@');
-  if (filas.length) sh.getRange(2, 1, filas.length, ESC_CAB_.length).setValues(filas);
+  if (filas.length) sh.getRange(2, 1, filas.length, ESC_CAB_.length).setValues(celdaSegura_(filas));
   return { ok: true, n: filas.length, deTurno: deTurno_().map(p => p.nombre || p.email) };
 }
 
@@ -3372,7 +3394,7 @@ function repararControl_() {
   filas.forEach(r => { const ks = String(r[0] || '').trim().split(/\s+/); if (ks.length === 1) { const K = ks[0].toUpperCase(); const d = String(r[2] || '').trim(); if (K && d && K !== 'CLAVE') desc[K] = d; } });
   const salida = [['clave', 'valor', 'qué hace']].concat(Object.keys(o).map(K => [K, o[K], desc[K] || CONTROL_DESC_[K] || '']));
   sh.clearContents();
-  sh.getRange(1, 1, salida.length, 3).setValues(salida);
+  sh.getRange(1, 1, salida.length, 3).setValues(celdaSegura_(salida, true));
   try { hoja_(CFG.TAB_LOG).appendRow([Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), '', '', 'CONTROL', 'Cabecera de ALMA_CONTROL reparada', '', '', '', '', 'control: ' + Object.keys(o).map(K => K + '=' + o[K]).join(' · ')]); } catch (e) {}
   return true;
 }
@@ -3412,7 +3434,7 @@ function log_(c, respuesta, accion) {
     fotos: JSON.stringify(c.fotos || []), reservation_id: c.resId || '',
     respondido_por: quienRespondio_(c, accion || c.accion)
   };
-  sh.appendRow(h.map(k => val[k] !== undefined ? val[k] : ''));
+  sh.appendRow(celdaSegura_(h.map(k => val[k] !== undefined ? val[k] : '')));
   /* ALMA envió algo que promete un seguimiento del equipo → pendiente rastreable (promesas.js). */
   if (respuesta && !c.promesaAsegurada && /^ENVIADO/i.test(String(accion || '')) && !/equipo|llamada atendida/i.test(String(accion || ''))) { try { promesaRegistrar_(c, respuesta, 'texto'); } catch (e) { console.error('promesa: ' + e); } }
   if (respuesta && /^ENVIADO/i.test(String(accion || '')) && !/equipo|llamada atendida/i.test(String(accion || ''))) { try { promesaEspera_(c, respuesta); } catch (e) { console.error('promesaEspera_: ' + e); } }
@@ -3421,7 +3443,7 @@ function log_(c, respuesta, accion) {
 function set_(sh, f, cambios) {
   Object.keys(cambios).forEach(k => {
     f.v[C[k]] = cambios[k];
-    sh.getRange(f.fila, C[k] + 1).setValue(cambios[k]);
+    sh.getRange(f.fila, C[k] + 1).setValue(celdaSegura_(cambios[k]));
   });
 }
 
@@ -3456,6 +3478,13 @@ function s_(v) { return (v === null || v === undefined || typeof v === 'object')
    Juan mandó «+502 …» (número de una socia nueva) en la primera línea y Alma nunca lo vio. Un número solo se volvería
    número. El apóstrofo lo deja como texto y no aparece al leer la celda. */
 function celdaTexto_(x) { const t = s_(x); return /^\s*[=+\-@]/.test(t) || /^\d[\d\s.]*$/.test(t) ? "'" + t : t; }
+/* Lo que se escribe en una hoja pasa por aquí: una celda, una fila o varias filas. Solo cambia un texto que empieza con = + - @
+   (celdaTexto_: se guarda y se lee igual); números, fechas y los demás textos van como estaban.
+   leida = true al volver a guardar filas que se leyeron de la hoja: un texto de solo cifras («0423», un número largo) sigue siendo
+   ese texto; un número sigue siendo número. Lo pide .github/celda-segura.js. */
+function celdaSegura_(v, leida) { if (Array.isArray(v)) return v.map(x => celdaSegura_(x, leida)); return typeof v === 'string' && (/^\s*[=+\-@]/.test(v) || (leida && /^\s*\d[\d\s.]*$/.test(v))) ? (/^\s/.test(v) ? "'" + v : celdaTexto_(v)) : v; }
+/* Un trozo de un texto partido en varias celdas (el HTML de una página): va siempre como texto, para que al unirlos salga igual. */
+function celdaTrozo_(t) { return t ? "'" + t : ''; }
 function ok_(msg) { return ContentService.createTextOutput(JSON.stringify({ ok: true, msg: msg })).setMimeType(ContentService.MimeType.JSON); }
 function vence_(f, ahora) { return !f.v[C.proximo] || new Date(f.v[C.proximo]).getTime() <= ahora.getTime(); }
 function enVentana_(d) {
@@ -3546,7 +3575,7 @@ function configurar() {
   pestañas.forEach(([nombre, filas]) => {
     if (ss.getSheetByName(nombre)) return;
     const sh = ss.insertSheet(nombre);
-    filas.forEach(f => sh.appendRow(f));
+    filas.forEach(f => sh.appendRow(celdaSegura_(f)));
     sh.setFrozenRows(1);
   });
   // ALMA_LOG: agrega al final las columnas que falten (huesped, checkin, checkout, apartamento, fotos)
@@ -3627,7 +3656,7 @@ function amHoja_() {
 }
 function amAppend_(o) {
   const x = amHoja_(); if (!x) return;
-  x.sh.appendRow(x.head.map(k => o[k] == null ? '' : o[k]));
+  x.sh.appendRow(celdaSegura_(x.head.map(k => o[k] == null ? '' : o[k])));
 }
 /* Conversación completa (no solo el último mensaje) antes de un momento dado: texto para el entrenador y
    una versión corta para el snapshot del hub. */
@@ -3779,7 +3808,7 @@ function aprender() {
     if (n >= 10 || String(v[col('estado')]).trim() !== 'observando') return;
     if (new Date(v[col('fecha')]).getTime() > limite) return;
     n++;
-    const fila = i + 2, setv = (k, x) => sh.getRange(fila, col(k) + 1).setValue(x);
+    const fila = i + 2, setv = (k, x) => sh.getRange(fila, col(k) + 1).setValue(celdaSegura_(x));
     try {
       const resId = s_(v[col('reservation_id')]);
       const hc = hiloConv_(resId);
@@ -3939,12 +3968,13 @@ function hubApi_(body) {
      la llave antigua (HUB_TOKEN) sigue valiendo; HUB_SOLO_SESION=1 la apaga. */
   /* Modo Creator: el borrador trae una llave de LECTURA (crlec_…), nunca la sesión: solo contesta lecturas (creator.js). */
   const lec = creatorLecturaPuerta_(body); if (lec && lec.salida) return json_(lec.salida);
-  const ses = lec ? lec.ses : body.session ? (body.action === 'calleRapida' ? sesionRapida_(body.session) : sesionLogin_(body.session)) : null;   // la voz rápida no espera el candado del login (vozfluida.js)
+  const ses = lec ? lec.ses : body.session ? (hubAjusteEs_(body.action) && !hubAjusteApaga_(body) ? sesionFresca_(body.session) : body.action === 'calleRapida' ? sesionRapida_(body.session) : sesionLogin_(body.session)) : null;   // la voz rápida no espera el candado del login (vozfluida.js); guardar un ajuste la comprueba en el momento (papelajustes.js)
   if (ses) marcaAcceso_('HUB_ULTIMA_SESION');
   else {
     if (p.getProperty('HUB_SOLO_SESION') === '1' || !tok || body.token !== tok) return json_({ ok: false, error: body.session ? 'session' : 'token' });
     marcaAcceso_('HUB_ULTIMA_LLAVE');
   }
+  if (ses && typeof sombraPermisos_ === 'function') sombraPermisos_(ses, body.action);   // solo cuenta, no decide nada (sombrapermisos.js, temporal)
   /* Puerta de administradores (puertaadmin.js): una sesión válida de otra app (técnico, socio, familia) no basta para el Hub.
      Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md) */
   const puertaNo = hubPuertaAdmin_(ses, body); if (puertaNo) return json_(puertaNo);
@@ -3953,11 +3983,13 @@ function hubApi_(body) {
   /* Lo privado (privado.js): una acción que nombra una conversación privada solo sigue con el principal o con quien él la compartió. */
   const privadoNo = hubApiPrivado_(ses, body); if (privadoNo) return json_(privadoNo);
   if (CUPO_ACC_ALMA_.indexOf(body.action) >= 0 && !cupoPermite_('alma')) return json_({ ok: false, error: CUPO_PAUSA_ALMA_, cupo: true });
+  const papelNo = hubAjustePapelNo_(ses, body.action, hubAjusteApaga_(body)); if (papelNo) return json_(papelNo);   // los ajustes piden el papel de su pantalla (papelajustes.js)
   try {
     switch (body.action) {
       case 'cajaNegra': return json_(cajaNegraApi_(ses, body));                             // { eventos } → por qué se cargó cada página (recargas, proceso muerto), sin ids ni textos (cajanegra.js · js/sa-sesion.js)
       case 'acortar': return json_(enlaceAcortarApi_(ses, body.url));                       // enlace corto hub.spacioam.com/<código>, solo con sesión (enlaces.js)
       case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
+      case 'reporteVivo': return json_(reporteVivoApi_(ses, body));                          // Centro de mando › Reportes → Alma en vivo { fresco? }: gasto, respuesta, fallas y cambios por día, solo el principal (reportevivo.js · alma/vivo.html)
       case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
       case 'redDispositivos': return json_(rdisHubApi_(ses, body));   // Red de dispositivos: lista, aprobar con la huella o quitar un equipo; solo el principal (reddispositivos.js · Decisión 164)
@@ -3979,7 +4011,7 @@ function hubApi_(body) {
       case 'personalidadFijar': return json_(personalidadFijarApi_(ses, body));             // { adapt_tope?, adapt_tope_huesped?, weebo_modo?, weebo_nivel? }
       case 'gif': return json_(gifApi_(ses, body.idea, body));                              // { idea, emocion?, saltados? } → el GIF de la broma o de la emoción (GIPHY rating g, nunca emoji) y la cuenta del día; solo el principal (gif.js · js/alma-gif.js)
       case 'gifTemas': return json_(gifTemasApi_(ses, body.tema));                          // los GIFs de cada tema (7 por tema, guardados; tema: el que va primero, p. ej. «cocina»; gif.js · js/alma-cocina-gif.js)
-      case 'setControl': return json_(hubSetControl_(body.valores || {}));
+      case 'setControl': return json_(hubSetControl_(body.valores || {}, hubAjusteQuien_(ses)));
       case 'tutoriales': return json_(hubTutoriales_());                                 // quién vio cada tutorial (tutoriales.js)
       case 'llaveClaude': return json_(paraClaudeLlave_(ses, body.llave, body.sencilla));
       case 'llaveEstado': return json_(llaveEstadoApi_(ses));                               // Ajustes → Llaves: si cada llave permitida está y sus 4 últimas letras, solo el principal con sesión (llaves.js)
@@ -4069,6 +4101,7 @@ function hubApi_(body) {
       case 'tablero_lectura': return json_(tableroAlmaLecturaApi_(ses, body));           // la pantalla Lectura del Tablero: la Lectura de la semana del Kindle ({ v, t?, p? }; tableroalma.js)
       case 'entretenimiento_buscar': return json_(entBuscarApi_(ses, body));             // el buscador de Entretenimiento: en qué servicio está una película ({ q }; entretenimiento.js)
       case 'entretenimiento_mios': return json_(entMiosApi_(ses, body));                 // los servicios que esta persona agregó a Entretenimiento ({ lista } los guarda; entretenimiento.js)
+      case 'entretenimiento_portadas': return json_(entPortadasApi_(ses));                 // las imágenes de verdad de los estantes de Entretenimiento (entretenimiento.js)
       case 'areas': return json_(areas_(ses));                                            // app de Alma: las 6 áreas de vida (areas.js)
       case 'areaMover': return json_(areaMover_(ses, body.clave, body.area));
       case 'fotosContacto': return json_(fotosContactoApi_(ses, body));                      // la foto del contacto sin reserva: ver · faltan · subir · quitar (fotoscontacto.js, #567 T4)
@@ -4101,6 +4134,7 @@ function hubApi_(body) {
       case 'jouleLatido': return json_(jouleLatido_(ses, body));                          // un Joule, dos aparatos: el dueño late { id, aparato, estado, respuestas, soltar } → sus órdenes (joule.js)
       case 'jouleEstado': return json_(jouleEstadoApi_(ses, body));                       // { id, orden? } → quién tiene el Joule, su estado y la respuesta de la orden (joule.js)
       case 'jouleOrden': return json_(jouleOrdenApi_(ses, body));                         // { id, aparato, orden } → orden para el dueño (lista cerrada, límites, 30 s) (joule.js)
+      case 'jouleCierre': return json_(jouleCierreApi_(ses, body));                       // el paro forzado: { id, aparato, empezo } → la persona cerró la cocción de todos modos; el otro aparato también la cierra (joule.js)
       case 'spotifyApp': return json_(spotifyAppApi_(ses));                                  // app de iPhone: el Client ID para Spotify en la app (no es secreto; musica.js)
       case 'musicaVuelve': return json_(musicaVuelveApi_(ses));                                // app de iPhone: Spotify se pausó por Alma y ya terminó: que siga (musica.js, #822)
       case 'musica_estado': return json_(musicaEstadoApi_(ses, body));                         // qué suena, dónde y las playlists de Spotify { fresco? }; solo el principal (kindlemusica.js)
@@ -4129,7 +4163,7 @@ function hubApi_(body) {
       case 'vozMuestra': return json_(vozMuestraApi_(ses, body));                         // Muestra de voz { voice_id, frase, hz? }: la app en la llamada con Claudio (PCM) y el hilo de Claudio (mp3), solo el principal (muestrasvoz.js)
       case 'vozSaludosGrabados': return json_(saludosGrabadosApi_(ses, body));            // app de iPhone: los Saludos grabados y el Aviso de volver a llamar, con la voz de Alma (saludosgrabados.js, #724)
       case 'vozFirma': return json_(vozWebUrlApi_(ses));                                  // solo la URL firmada de la voz, pedida por adelantado (voz.js · vozacceso.js)
-      case 'vozWebVincular': return json_(vozWebVincular_(ses, body.conv_id, body.app === 'alma', body));   // { conferencia, hz, pantalla }: plazo largo y frase de espera (voz.js)
+      case 'vozWebVincular': return json_(vozWebVincularMedido_(ses, body.conv_id, body.app === 'alma', body));   // { conferencia, hz, pantalla }: plazo largo y frase de espera (voz.js)
       case 'vozSecCortada': return json_(vozSecCortadaApi_(ses, body));                  // app de iPhone: el ruido cortó a la secretaria en conferencia; su resultado va al oído (seccortada.js)
       case 'vozSigue': return json_(vozSigueApi_(ses, body));   // app de iPhone: ¿la llamada espera un encargo por detrás? (seccortada.js, Decisión 054)
       case 'vozTurno': return json_(vozTurnoApi_(ses, body));                             // la tarjeta de cada turno { conv_id, alma, yo }: siempre algo en pantalla (tarjetaturno.js)
@@ -4185,6 +4219,7 @@ function hubApi_(body) {
       case 'responder': if (String(body.resId || '').indexOf('op:') === 0) return json_(chatResponderOp_(ses, body));   // chat con Alma: solo el suyo; op:desarrollo = Pedido para Claude (chat.js)
         return json_(hubResponderSeguro_(body, ses));   // si no sale, avisa a quien lo escribió (envio.js)
       case 'responderWa': return json_(hubResponderSeguro_(body, ses));
+      case 'chats': return json_(chatsApi_(ses, body));                                      // Chats: { op: lista | ultima | tema | casa | callado | posponer } (chats.js)
       case 'lista': return json_(listaApi_(ses, body));                                      // La lista de Alma: { op: ver | salida | reabrir | vista } (lista.js)
       case 'bandeja': return json_(bandejaApi_(ses, body));                                  // Bandeja unificada: una persona por fila, todas las redes (bandejaunica.js, #888)
       case 'adjuntoDescartar': return json_(adjDescartar_(ses, body));                       // la ✕ antes de mandar: bota esa subida, solo si es tuya y no se mandó (adjuntos.js)
@@ -4197,6 +4232,8 @@ function hubApi_(body) {
       case 'waNumeros': return json_({ ok: true, numeros: telsReserva_(body.resId) });
       case 'resolver': return json_(hubResolver_(body.key, body.estado, body.quien, body.ts));
       case 'reservaInfo': return json_(hubReservaInfo_(body.resId));
+      case 'mapaLugares': return json_(mapaLugaresApi_(ses));                               // Mapa del día: dónde queda cada propiedad, solo administradores (mapadeldia.js)
+      case 'mapaPasar': return json_(mapaPasarApi_(ses, body));                             // { id, propiedad, fecha, a, de } → pasa ese trabajo de Epi a otra persona, con el correo de Epi (mapadeldia.js)
       case 'calendarioProps': return json_(calpApi_(ses));                                  // bloque Calendario: las propiedades libres por fecha y zona (calprops.js)
       case 'calendarioVisto': return json_(calpVisto_(ses, body.propiedad, body.por));        // abriste una propiedad → sube en tus Recientes
       case 'calendarioProp': return json_(calpPropCal_(body.propiedad));                      // el calendario de Hospitable de UNA propiedad (bloqueos, estadía mínima)
@@ -4216,6 +4253,7 @@ function hubApi_(body) {
       case 'notas': return json_(notasApi_(ses, body));                                    // Notas: { op: 'sincronizar' | 'implementar' } → { ok, notas, temas } (notasalma.js)
       case 'opEnviar': return json_(chatEnviar_(ses, body));                                // { texto, canal: 'hub' | 'app' | 'calle' }
       case 'opLista': return json_(chatLista_(ses));
+      case 'conectar': return json_(conectaApi_(ses, body));                                // Conectar (alma/conectar.html): copia lo escrito en la foto de una tarjeta; no guarda nada (conectar.js)
       case 'calleRapida': return json_(calleRapida_(ses, body));                           // voz local fluida: la respuesta rápida o { pasar, puente } (vozfluida.js)
       case 'calle': return json_(pedidoUnaVez_(ses, body, calle_));                                       // modo calle: una frase tras «Alma» → { hablar, conversar, audio? } (calle.js)
       case 'avisoRespuesta': return json_(avisoRespuesta_(ses, body));                 // ¿lo que se oyó tras un aviso le responde? → { es, por } (avisorespuesta.js)
@@ -4256,10 +4294,10 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 /* ALMA_CONTROL: clave | valor | qué hace. Solo toca el valor de las claves conocidas. */
 /* Solo escribe claves válidas con valores válidos (nunca vacíos en los interruptores) y deja huella en
    ALMA_LOG de cada cambio para saber quién apagó o cambió qué y cuándo. */
-function hubSetControl_(valores) {
+function hubSetControl_(valores, quien) {
   repararControl_();
   /* Con candado si está libre (dos cambios juntos duplicaban la clave). Apagar a Alma NUNCA depende de él: la cola de huéspedes lo tiene más de 10 s. */
-  const cambios = [];
+  const cambios = []; let freno = false;
   const soltar = candadoTomar_(3000) || function () {};
   try {
   const sh = hoja_(CFG.TAB_CONTROL);
@@ -4277,14 +4315,15 @@ function hubSetControl_(valores) {
     const antes = i === -1 ? '' : String(filas[i][1]).trim().toUpperCase();
     if (antes === v) return;
     if (i === -1) sh.appendRow([K, v, (CONTROL_DESC_[K] || '')]); else sh.getRange(i + 1, 2).setValue(v);
-    cambios.push(K + ': ' + (antes || '—') + ' → ' + v);
+    cambios.push(K + ': ' + (antes || '—') + ' → ' + v); if (v === HUB_AJUSTE_FRENA_[K]) freno = true;
   });
   CTRL_NUM_ = null;
   } finally { soltar(); }
   if (cambios.length) {
     try {
-      hoja_(CFG.TAB_LOG).appendRow([Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), '', '', 'CONTROL', 'Cambio desde el hub', '', '', '', '', 'control: ' + cambios.join(' · ')]);
+      hoja_(CFG.TAB_LOG).appendRow([Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), '', '', 'CONTROL', 'Cambio desde el hub', '', '', '', '', 'control: ' + cambios.join(' · ') + (quien ? ' · por ' + quien : '')]);
     } catch (e) { console.error('log control: ' + e); }
+    if (freno) hubFrenoAvisar_(cambios, quien);   // frenar a Alma se avisa en el momento (papelajustes.js)
   }
   return { ok: true, control: leerControl_(), cambios: cambios };
 }
@@ -4293,6 +4332,7 @@ function hubSetControl_(valores) {
 function hubSetPrompt_(clave, prompt, nota, meta) {
   clave = String(clave || '').trim().toUpperCase();
   if (!clave || !prompt) return { ok: false, error: 'faltan datos' };
+  if (!hubPromptClaveOk_(clave)) return { ok: false, error: 'Esa instrucción no existe.' };   // lista fija (papelajustes.js)
   /* No dejar guardar un prompt que pierde más de la mitad (T1: así se rompió la fila REDACTOR el 29-oct). Para vaciarlo
      de verdad, meta.forzar = true. */
   const antes = String((PROMPTS_ ? PROMPTS_[clave] : '') || (function () { try { return leerTabla_(CFG.TAB_INSTRUCCIONES).filter(r => String(r.clave || '').trim().toUpperCase() === clave).map(r => String(r.prompt || ''))[0] || ''; } catch (e) { return ''; } })()).trim();
@@ -4307,11 +4347,11 @@ function hubSetPrompt_(clave, prompt, nota, meta) {
     const claves = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => String(r[0]).trim().toUpperCase());
     const i = claves.indexOf(clave);
     const sello = Utilities.formatDate(new Date(), CFG.TZ, 'dd MMM yyyy HH:mm') + ' · ' + String(nota || 'mejora desde el hub');
-    if (i === -1) sh.appendRow([clave, prompt, sello]);
+    if (i === -1) sh.appendRow(celdaSegura_([clave, prompt, sello]));
     else {
       const notasPrev = String(sh.getRange(i + 1, 3).getValue() || '');
-      sh.getRange(i + 1, 2).setValue(prompt);
-      sh.getRange(i + 1, 3).setValue((notasPrev ? notasPrev + '\n' : '') + sello);
+      sh.getRange(i + 1, 2).setValue(celdaSegura_(prompt));
+      sh.getRange(i + 1, 3).setValue(celdaSegura_((notasPrev ? notasPrev + '\n' : '') + sello));
     }
     PROMPTS_ = null;
     if (meta && Array.isArray(meta.cambios) && meta.cambios.length) regMejora_({ por: meta.por, origen: meta.origen || 'hub', tipo: 'prompt', clave: clave, resumen: nota, cambios: meta.cambios, pedido: meta.pedido });   // después de guardar: el historial nunca cuenta una mejora que no se aplicó
@@ -4330,7 +4370,7 @@ function hojaMej_() { return hojaCrear_('ALMA_MEJORAS', MEJ_CAB_); }
 function regMejora_(o) {
   try {
     const id = 'M' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-    hojaMej_().appendRow([id, s_(o.fecha) || new Date().toISOString(), s_(o.por), s_(o.origen) || 'hub', s_(o.tipo) || 'prompt', s_(o.clave).toUpperCase(), s_(o.resumen).slice(0, 500), JSON.stringify(o.cambios || []), s_(o.ref), 'activa', '', '']);
+    hojaMej_().appendRow(celdaSegura_([id, s_(o.fecha) || new Date().toISOString(), s_(o.por), s_(o.origen) || 'hub', s_(o.tipo) || 'prompt', s_(o.clave).toUpperCase(), s_(o.resumen).slice(0, 500), JSON.stringify(o.cambios || []), s_(o.ref), 'activa', '', '']));
     MEJ_CACHE_ = null; try { secretariaPromptOlvidar_(); } catch (e) {} return id;
   } catch (e) { console.error('regMejora_: ' + e); return ''; }
 }
@@ -4400,13 +4440,13 @@ function promptEditarLineas_(clave, pares) {
   });
   return lineas.join('\n').replace(/\n{3,}/g, '\n\n');
 }
-function mejoraGuardar_(m, o) { const sh = hojaMej_(); Object.keys(o).forEach(k => { const c = MEJ_CAB_.indexOf(k); if (c >= 0) sh.getRange(m._fila, c + 1).setValue(o[k]); }); MEJ_CACHE_ = null; try { secretariaPromptOlvidar_(); } catch (e) {} }
+function mejoraGuardar_(m, o) { const sh = hojaMej_(); Object.keys(o).forEach(k => { const c = MEJ_CAB_.indexOf(k); if (c >= 0) sh.getRange(m._fila, c + 1).setValue(celdaSegura_(o[k])); }); MEJ_CACHE_ = null; try { secretariaPromptOlvidar_(); } catch (e) {} }
 function hubMejoraEditar_(id, cambios, resumen) {
   const m = mejorasFilas_().find(x => x.id === id); if (!m) return { ok: false, error: 'ya no existe' };
   cambios = Array.isArray(cambios) ? cambios.map(x => s_(x).trim()) : [];
   if (m.tipo === 'conocimiento') {
     const sh = hoja_(CFG.TAB_CONOCIMIENTO), f = Number(m.ref), t = cambios[0]; if (!t) return { ok: false, error: 'texto vacío' };
-    if (f >= 2 && f <= sh.getLastRow()) sh.getRange(f, 2).setValue(t); else { const r = hubSetConocimiento_(null, (m.cambiosL[0] || {}).tema || m.resumen, t, (m.cambiosL[0] || {}).aplica_a || '*', true); m.ref = String(r.fila); }
+    if (f >= 2 && f <= sh.getLastRow()) sh.getRange(f, 2).setValue(celdaSegura_(t)); else { const r = hubSetConocimiento_(null, (m.cambiosL[0] || {}).tema || m.resumen, t, (m.cambiosL[0] || {}).aplica_a || '*', true); m.ref = String(r.fila); }
     m.cambiosL = [Object.assign({}, m.cambiosL[0] || {}, { despues: t })];
   } else if (m.tipo === 'dato') {
     const c0 = m.cambiosL[0] || {}; const r = hubSetPropiedadDato_(m.ref, c0.campo, cambios[0] || ''); if (!r.ok) return r; c0.despues = cambios[0] || ''; m.cambiosL = [c0];
@@ -4508,7 +4548,7 @@ function hubAutomejora_(fila, estado, cambios, nota, fecha) {
     sh.getRange(fila, col('cambios')).setValue(JSON.stringify(lista));
   }
   sh.getRange(fila, col('estado')).setValue(estado === 'aceptada' ? 'aceptada' : 'rechazada');
-  if (nota) sh.getRange(fila, col('nota')).setValue(nota);
+  if (nota) sh.getRange(fila, col('nota')).setValue(celdaSegura_(nota));
   return { ok: true };
 }
 
@@ -4517,8 +4557,8 @@ function hubSetConocimiento_(fila, tema, contenido, aplica, activo, meta) {
   if (!sh) return { ok: false, error: 'sin pestaña' };
   const row = [String(tema || '').trim(), String(contenido || '').trim(), String(aplica || '*').trim() || '*', activo === false || activo === 'NO' ? 'NO' : 'SI', Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm')];
   fila = Number(fila);
-  if (fila >= 2 && fila <= sh.getLastRow()) sh.getRange(fila, 1, 1, row.length).setValues([row]);
-  else { sh.appendRow(row); fila = sh.getLastRow(); }
+  if (fila >= 2 && fila <= sh.getLastRow()) sh.getRange(fila, 1, 1, row.length).setValues(celdaSegura_([row], true));
+  else { sh.appendRow(celdaSegura_(row)); fila = sh.getLastRow(); }
   if (meta) regMejora_({ por: meta.por, origen: meta.origen || 'hub', tipo: 'conocimiento', clave: 'CONOCIMIENTO', resumen: meta.resumen || tema, cambios: [{ tipo: 'conocimiento', tema: row[0], despues: row[1], aplica_a: row[2] }], ref: fila });
   return { ok: true, fila: fila };
 }
@@ -4634,7 +4674,7 @@ function conocimientoPublico_(kb, propiedad, privados) {
     if (!general && RX_ACCESO_KB_.test(tit) && !/early|late check|temprano|tard[eí]/i.test(tit)) return '';
     let antes = false; const conRed = RX_RED_KB_.test(sec);
     const pasa = l => {
-      const clave = RX_CLAVE_KB_.test(l), mal = privadaLinea_(ctx, l) || conRed && /clave|contrase[nñ]a|pass\s?word|passcode/i.test(l) && !soloCuandoLlega_(l) || antes && (/\d{3,}/.test(l) || l.trim() && l.trim().split(/\s+/).length < 3);
+      const clave = RX_CLAVE_KB_.test(l), mal = privadaLinea_(ctx, l) || conRed && /clave|contrase[nñ]a|pass\s?word|passcode/i.test(l) || antes && (/\d{3,}/.test(l) || l.trim() && l.trim().split(/\s+/).length < 3);
       antes = clave; return !mal;
     };
     /* Lo general viene en párrafos largos: se quita la frase, no el párrafo. Lo de una propiedad, la línea entera. */
@@ -4646,21 +4686,16 @@ function conocimientoPublico_(kb, propiedad, privados) {
     return /\n\s*\S/.test(out) ? out : '';
   }).filter(Boolean).join('\n\n');
 }
-function privadaLinea_(ctx, l) { return fugaSinConfirmar_(ctx, l) || /\[ACCESO/.test(l) || /maps\.app|goo\.gl|google\.[a-z.]+\/maps|waze\.com/i.test(l) || RX_CLAVE_KB_.test(l) && /\d{3,}/.test(l) || !soloCuandoLlega_(l) && (RX_RED_KB_.test(l) && RX_LLAVE_RED_KB_.test(l) || RX_PASOS_KB_.some(r => r.test(l))); }
+function privadaLinea_(ctx, l) { return fugaSinConfirmar_(ctx, l) || /\[ACCESO/.test(l) || /maps\.app|goo\.gl|google\.[a-z.]+\/maps|waze\.com/i.test(l) || RX_CLAVE_KB_.test(l) && /\d{3,}/.test(l) || RX_RED_KB_.test(l) && RX_LLAVE_RED_KB_.test(l) || RX_PASOS_KB_.some(r => r.test(l)); }
 var RX_RED_KB_ = /wi[\s\u2010-\u2015-]?fi|wireless|inal[aá]mbric|(^|[^\p{L}])(red|redes|internet|network|ssid)(?![\p{L}])/iu;
 var RX_LLAVE_RED_KB_ = /(^|[^\p{L}])(claves?|contrase[nñ]as?|pass\s?words?|passcode|passwd|pwd|pass|key|c[oó]digos?|code)(?![\p{L}])/iu;
-/* ¿La frase solo dice cuándo o cómo llega un dato? Todas sus palabras son de esta lista: una que no esté puede ser el dato. */
-var RX_LLEGA_KB_ = /^(lleg\w*|recib\w*|envi\w*|mand\w*|compart\w*|encontrar\w*|aparec\w*|get|receive|arrives?|sent|send|shared?|find|appears?)$/;
-var LLEGA_VOCAB_ = ' a al ante antes con cuando de del despues desde dia dias el ella en es esta estan estara estaran hola spacioam com hora horas la las le les lo los mensaje mensajes mismo misma nosotros o para por plataforma portal registro reserva reservacion formulario completar completes completas completado llenar llenes llenas confirmada confirmado confirmar confirmes confirmada guia que se ser sera seran son su sus te tu tus ti todo todos un una uno y ya tambien siempre solo automaticamente aqui chat airbnb booking whatsapp correo ingreso llegada estadia check in entrada previo previa anterior semana apartamento alojamiento huesped huespedes wifi wi fi red internet clave claves contrasena contrasenas codigo codigos password passwords passcode code network key direccion acceso datos instrucciones the of your you will be is are it its and one day days before after on at once when we us our to by from through via message platform guest guests booking reservation confirmed registration form complete completed fill filled out arrival stay apartment with hours hour prior via automatically guide address ';
-function soloCuandoLlega_(l) {
-  const p = String(l).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b\d{1,2}(:\d\d)?\b/g, ' ').split(/[^\p{L}\d]+/u).filter(Boolean);
-  return p.some(x => RX_LLEGA_KB_.test(x)) && p.every(x => RX_LLEGA_KB_.test(x) || LLEGA_VOCAB_.indexOf(' ' + x + ' ') !== -1);
-}
 /* Una clave sin números, la red, la dirección y los pasos para entrar. */
 var RX_PASOS_KB_ = [/(clave|contrase[nñ]a|password|passcode)[^\n:=]{0,25}?(:|=|\bes\b|\bis\b)\s*\S/i, /(^|[^\p{L}])(red|network|ssid)(?:\s+(?:de |del )?(?:wi-?fi|internet))?\s*(:|=|\bes\b|\bis\b|se llama|["«“])/iu, /wi-?fi\s*[:=]/i,
   /direcci[oó]n\s*(exacta|:|\bes\b)|\baddress\b/i, /(^|[^\p{L}])(calle|avenida|av\.?|ave\.?|boulevard|bulevar|blvd\.?|calzada|diagonal|carretera)\s+(?:[\p{L}.]+\s+){0,4}\d/iu, /\d+\s*(?:a|ª|av|º)?\.?\s*(calle|avenida|av\.|ave\.)/i,
-  /(^|[^\p{L}])(entra|entras|entrar|ingresa|ingresas|ingresar|sube|subes|baja|bajas|cruza|pasa)\s+(por|hasta|al|a la|en|directo|con\s+(?:\p{L}+\s+)?(?:tarjeta|llave|c[oó]digo|clave|huella|control|app))(?![\p{L}])/iu, /(^|[^\p{L}])para\s+(entrar|ingresar|subir|abrir|acceder|llegar\s+(al?\s+(?:la\s+|tu\s+)?(?:edificio|apartamento|apto|unidad|puerta|piso|lobby|entrada|elevador|ascensor|parqueo|torre|casa)|hay|debes|tienes|usa|entra|sube|toma))(?![\p{L}])/iu,
-  /(abre|abrir|empuja|jala|gira|desliza|toca|presiona|marca|digita|enter)\s+(?:el|la|los|las|en|the)\s+(?:\p{L}+\s+)?(puerta|port[oó]n|reja|cerradura|chapa|manija|llave|teclado|timbre|bot[oó]n|intercomunicador|door|gate|keypad)/iu, /(llaves?|(?<!(?:pag[oa]\p{L}*|cobr\p{L}+|acept\p{L}+|recibimos)\s+(?:\p{L}+\s+){0,2})tarjetas?(?! de (?:cr[eé]dito|d[eé]bito)))[^.\n]{0,30}(est[aá]n?|quedan?|se dejan?|se recogen?|en la)\s/iu, /(go through|enter through|take the (stairs|elevator)|the key is)/i];
+  /(^|[^\p{L}])(entra|entras|entrar|ingresa|ingresas|ingresar|sube|subes|baja|bajas|cruza|pasa)\s+(por|hasta|al|a la|en|directo|con\s+(?:\p{L}+\s+)?(?:tarjeta|llave|c[oó]digo|clave|huella|control|app))(?![\p{L}])/iu, /(^|[^\p{L}])para\s+(entrar|ingresar|subir|abrir|acceder|llegar\s+(al?\s+(?:la\s+|tu\s+)?(?:edificio|apartamento|apto|unidad|puerta|piso|lobby|entrada|elevador|ascensor|parqueo|torre|casa|s[oó]tano|garita|recepci[oó]n)|hay|debes|tienes|usa|entra|sube|toma))(?![\p{L}])/iu,
+  /(abre|abrir|empuja|jala|gira|desliza|toca|presiona|marca|digita|enter)\s+(?:el|la|los|las|en|the)\s+(?:\p{L}+\s+)?(puerta|port[oó]n|reja|cerradura|chapa|manija|llave|teclado|timbre|bot[oó]n|intercomunicador|door|gate|keypad)/iu, /(llaves?|tarjetas?(?! de (?:cr[eé]dito|d[eé]bito)))[^.\n]{0,30}(est[aá]n?|quedan?|se dejan?|se recogen?)\s/i, /(llaves?|(?<!(?:pag[oa]\p{L}*|cobr\p{L}+|acept\p{L}+)\s+(?:\p{L}+\s+){0,2}con\s+)tarjetas?(?! de (?:cr[eé]dito|d[eé]bito)))[^.\n]{0,30}en la\s/iu, /(go through|enter through|take the (stairs|elevator)|the key is)/i,
+  /(^|[^\p{L}])(pid[ea]s?|pedir|recog(?:es?|er)|recoja|(?:te|se|le)\s+(?:l[ao]s?\s+)?(?:d(?:an?|amos|aremos|ar[aá]n?)|entreg\p{L}+))(?![\p{L}])[^.\n]{0,40}(llaves?|tarjetas?(?! de (?:cr[eé]dito|d[eé]bito)))(?![\p{L}])/iu, /(^|[^\p{L}])(llaves?|tarjetas?(?! de (?:cr[eé]dito|d[eé]bito)))[^.\n]{0,40}[^\p{L}](pid[ea]s?|pedir|recog(?:es?|er)|recoja|(?:te|se|le)\s+(?:l[ao]s?\s+)?(?:d(?:an?|amos|aremos|ar[aá]n?)|entreg\p{L}+))(?![\p{L}])/iu, /(^|[^\p{L}])tom(?:as?|ar|e)\s+(?:el|un)\s+(?:\p{L}+\s+)?(pasillo|ascensor|elevador)/iu,
+  /(c[oó]digos?|code)(?:[^\n]{0,30}?(?<!\d)\d{1,3}(?:(?:[\s.,\-\u2010-\u2015·\/_*#]|y)+\d{1,3})+|[^\n:=]{0,25}?(?::|=|\bes\b|\bis\b)\s*\d)/iu];
 /* De lo que enseñó el equipo, solo lo del edificio que ya es público en Cerebro (cerMemPublica_). */
 function memoriaPublica_(propiedad, ctx) {
   const L = memoriaDe_(propiedad).filter(x => x.estado === 'activa' && cerMemPublica_(x, cerNorm_(memEdificio_(propiedad)), []) && !RX_ACCESO_KB_.test(x.tema + ' ' + x.dato) && !privadaLinea_(ctx, String(x.dato)));
@@ -4747,7 +4782,7 @@ function hubResolver_(key, estado, quien, tsCli) {
   const sh = hojaCrear_('ALMA_RESUELTAS', ['res_key', 'estado', 'ts', 'por', 'ts_ms']);
   if (sh.getLastColumn() < 5) sh.getRange(1, 5).setValue('ts_ms');
   const ms = Math.max(Date.now(), Number(tsCli) || 0);
-  sh.appendRow([String(key), estado === 'abierta' ? 'abierta' : 'resuelta', new Date().toISOString(), String(quien || '').slice(0, 80), ms]);
+  sh.appendRow(celdaSegura_([String(key), estado === 'abierta' ? 'abierta' : 'resuelta', new Date().toISOString(), String(quien || '').slice(0, 80), ms]));
   if (estado !== 'abierta') { try { promesasCumplir_(key, quien, 'resuelta'); } catch (e) {} }   // resolverla cierra lo que ALMA prometió
   if (estado !== 'abierta') { try { decisionCerrar_(key, quien); } catch (e) {} }               // y la decisión del equipo que esperaba (decisiones.js)
   return { ok: true, ts: ms };
@@ -4821,7 +4856,7 @@ function inquiryProgramado_(uuid) {
    respuesta normal y la consulta queda para que el equipo la pre-apruebe a mano. */
 function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   const inf = inquiryInfo_(convInq);
-  const base = { huesped: inf.huesped || huesped, propiedad: inf.propiedad };
+  const base = { huesped: inf.huesped || huesped, propiedad: inf.propiedad, conv: 'inq:' + inf.uuid };   // conv: a dónde lleva el aviso si algo se frena (inqFrenada_)
   const esperaMs = Math.max(0, Number(cfg_('INQUIRY_ESPERA_MIN')) || 12) * 60000;
   const prog = inquiryProgramado_(inf.uuid);
   /* Booking no tiene pre-aprobación: el automático es solo bienvenida y la API no lo deja ver programado, así que esperarlo
@@ -4883,6 +4918,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
     if (!nuevo || nuevo.length < prog.texto.length * 0.6 || /SIN_RESPUESTA/.test(nuevo)) return Object.assign(base, { estado: 'omitido', nota: 'fusión inválida', nivel: 'AMARILLO', razon: 'No se pudo integrar la respuesta en el automático · sale tal cual; responde "' + s_(ev.pregunta).slice(0, 100) + '" a mano', accion: 'revisar manualmente' });
     try { const hc = horarioCuidar_(ctxHor, nuevo); if (hc.cambio) nuevo = hc.texto; } catch (e) { console.error('horarioCuidar_ fusión: ' + e); }   // la fusión tampoco confirma el horario (horarios.js)
     if (ctrl.modo === 'SOMBRA') return Object.assign(base, { estado: 'sombra', nota: 'inquiry: propuesta sin aplicar', nivel: 'VERDE', razon: 'SOMBRA · adaptaría el automático con: ' + s_(ev.pregunta), texto: nuevo, accion: 'SOMBRA · no aplicado' });
+    const idF = salidaOtroIdioma_(nuevo, pregunta, ''); if (idF) return inqFrenada_(base, { ok: false, texto: nuevo, problema: idF }, ev, ' · el automático sale tal cual', pa);   // Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md)
     const rvF = inqRevisar_(inf, nuevo, Object.assign({}, fuentes, { avisos: fuentes.avisos + 'MENSAJE AUTOMÁTICO DE HOSPITABLE (lo escribió el equipo; sus datos valen):\n' + prog.texto }));
     if (!rvF.ok) return inqFrenada_(base, rvF, ev, ' · el automático sale tal cual', pa);
     let p = hosp_('patch', '/scheduled-messages/' + prog.id, { body: nuevo, send_now: true });
@@ -4893,6 +4929,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   }
   /* Último recurso: respuesta normal + el equipo pre-aprueba. */
   if (ctrl.modo === 'SOMBRA') return Object.assign(base, { estado: 'sombra', nota: 'inquiry sombra', nivel: 'AMARILLO', razon: 'SOMBRA · respondería normal: ' + s_(ev.pregunta) + preaprobar, texto: s_(ev.respuesta), accion: 'SOMBRA · no aplicado' });
+  const idM = salidaOtroIdioma_(s_(ev.respuesta), pregunta, ''); if (idM) return inqFrenada_(base, { ok: false, texto: s_(ev.respuesta).trim(), problema: idM }, ev, preaprobar, pa);
   if (ia) { const rv = inqRevisar_(inf, s_(ev.respuesta).trim(), fuentes); if (!rv.ok) return inqFrenada_(base, rv, ev, preaprobar, pa); }
   const env = hosp_('post', '/inquiries/' + inf.uuid + '/messages', { body: s_(ev.respuesta).trim() });
   const motivo = prog && !esBooking ? ' · PRE-APROBAR a mano: Hospitable no dejó editar el automático' : preaprobar;
@@ -4912,6 +4949,8 @@ function inqRevisar_(inf, texto, fuentes) {
 function inqFrenada_(base, rv, ev, extra, pa) {
   if (pa && pa.promesa && !pa.promesa.repetida) { try { promesaAnular_(pa.promesa.id, 'la revisión no la dejó salir'); } catch (e) {} }
   if (rv.sinRevision) return Object.assign(base, { sinRevision: true, nota: 'consulta sin revisión: ' + SIN_REVISION_ });
+  /* Nadie más avisa de una consulta retenida: va a Pendientes, una vez por texto. Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md) */
+  try { salidaHuespedAvisar_(base.conv, rv.problema, rv.texto, true); } catch (e) { console.error('inqFrenada_ aviso: ' + e); }
   return Object.assign(base, { estado: 'borrador', nota: 'consulta retenida por QA', nivel: 'AMARILLO', razon: 'La revisión frenó la respuesta a «' + s_(ev.pregunta).slice(0, 100) + '»: ' + borradorFuera_(rv.problema, false) + (extra || ''), texto: rv.texto, accion: 'RETENIDO por QA (no enviado) · revisar manualmente' });
 }
 /* Consulta en fechas ya reservadas (21-nov-2026): se responde de una vez que están ocupadas, con alternativas libres del
@@ -4931,6 +4970,7 @@ function inqOcupada_(inf, base, prog, ci, co, occ, pregunta, ctrl) {
   txt = inqSinPrivado_(inf.propiedad, '', txt);
   /* Lo que escribió el modelo pasa por el revisor; si no aprueba (o no contesta), sale el texto fijo de abajo, que no escribe la IA. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
   if (txt && ctrl.modo !== 'SOMBRA' && !inqRevisar_(inf, txt, { hilo: '[HUÉSPED] ' + s_(pregunta).slice(0, 1500), ficha: '', kb: '', avisos: 'CALENDARIO (revisado ahora): del ' + ci + ' al ' + co + ' las noches YA ESTÁN RESERVADAS en este apartamento.\nDISPONIBILIDAD (opciones libres, revisadas ahora):\n' + disp }).ok) txt = '';
+  if (txt && salidaOtroIdioma_(txt, pregunta, '')) txt = '';   // en otro idioma que la pregunta: sale el texto fijo
   if (!txt || /SIN_RESPUESTA|revis(o|amos|ar[eé]|aremos)\s+(la\s+)?disponibilidad|check(ing)?\s+(the\s+)?availability/i.test(txt)) txt = idioma === 'es'
     ? 'Hola, te saluda Alma.\n\nGracias por escribirnos. Del ' + ci + ' al ' + co + ' ese apartamento ya está reservado, así que no está disponible en esas fechas.\n\n¿Tienes flexibilidad de fechas? Con gusto te ayudamos a encontrar otra opción.'
     : "Hi, this is Alma.\n\nThanks for reaching out. From " + ci + ' to ' + co + " this apartment is already booked, so it isn't available on those dates.\n\nAre your dates flexible? We'd be happy to help you find another option.";
@@ -4975,7 +5015,7 @@ function enviarPropios_() {
       sh.getRange(i + 2, 5, 1, 1).setValue('enviando');
       let r; try { r = hubResponder_(String(v[1]), String(v[3]), String(v[5] || 'Equipo') + ' · programado'); } catch (e) { r = { ok: false, error: String(e) }; }
       sh.getRange(i + 2, 5, 1, 1).setValue(r.ok ? 'enviado' : 'error');
-      sh.getRange(i + 2, 8, 1, 1).setValue(r.ok ? 'enviado ' + Utilities.formatDate(new Date(), CFG.TZ, 'dd MMM HH:mm') : String(r.error || 'error').slice(0, 200));
+      sh.getRange(i + 2, 8, 1, 1).setValue(celdaSegura_(r.ok ? 'enviado ' + Utilities.formatDate(new Date(), CFG.TZ, 'dd MMM HH:mm') : String(r.error || 'error').slice(0, 200)));
       return;
     }
     const env = hosp_('post', '/reservations/' + v[1] + '/messages', { body: String(v[3]) });
@@ -4992,7 +5032,7 @@ function hubProgramar_(resId, texto, envio, quien) {
   if (t.getTime() < Date.now() - 60000) return { ok: false, error: 'La hora ya pasó' };
   if (t.getTime() > Date.now() + 14 * 86400000) return { ok: false, error: 'Máximo 14 días adelante' };
   const sh = hojaProg_();
-  sh.appendRow([new Date().toISOString(), String(resId), t.toISOString(), texto.slice(0, 4000), 'pendiente', String(quien || 'Equipo').slice(0, 80), 'equipo', 'programado desde el hub']);
+  sh.appendRow(celdaSegura_([new Date().toISOString(), String(resId), t.toISOString(), texto.slice(0, 4000), 'pendiente', String(quien || 'Equipo').slice(0, 80), 'equipo', 'programado desde el hub']));
   return { ok: true, id: 'alma:' + sh.getLastRow(), envio: t.toISOString() };
 }
 function textoListo_(t) {
@@ -5009,7 +5049,7 @@ function hubAdelantar_(resId, id, texto) {
     const t = String(texto || v[3] || '').trim(), e = textoListo_(t); if (e) return { ok: false, error: e };
     const env = hosp_('post', '/reservations/' + resId + '/messages', { body: t });
     if (env.code >= 300) return { ok: false, error: 'Hospitable ' + env.code };
-    sh.getRange(f, 4, 1, 2).setValues([[t, 'enviado']]);
+    sh.getRange(f, 4, 1, 2).setValues(celdaSegura_([[t, 'enviado']]));
     return { ok: true };
   }
   const r = hubProgramados_(resId); if (!r.ok) return r;
@@ -5033,7 +5073,7 @@ function hubEditarProg_(resId, id, texto, quien) {
   texto = String(texto || '').trim(); if (!texto) return { ok: false, error: 'El mensaje está vacío' };
   if (String(id).indexOf('alma:') === 0) {
     const f = filaProp_(id); if (!f) return { ok: false, error: 'id inválido' };
-    hojaProg_().getRange(f, 4, 1, 1).setValue(texto); return { ok: true, id: id };
+    hojaProg_().getRange(f, 4, 1, 1).setValue(celdaSegura_(texto)); return { ok: true, id: id };
   }
   const r = hubProgramados_(resId); if (!r.ok) return r;
   const m = r.lista.filter(x => String(x.id) === String(id))[0];
@@ -5042,7 +5082,7 @@ function hubEditarProg_(resId, id, texto, quien) {
   const c = cancelarHosp_(id);
   if (c.code >= 300) return { ok: false, error: 'No pude cancelar el original (Hospitable ' + c.code + ')' };
   const sh = hojaProg_();
-  sh.appendRow([new Date().toISOString(), resId, m.envio, texto, 'pendiente', String(quien || '').slice(0, 80), m.titulo, 'editado desde el hub']);
+  sh.appendRow(celdaSegura_([new Date().toISOString(), resId, m.envio, texto, 'pendiente', String(quien || '').slice(0, 80), m.titulo, 'editado desde el hub']));
   return { ok: true, id: 'alma:' + sh.getLastRow() };
 }
 /* Cola en vivo (sin la caché de gviz): últimas 300 filas con los mismos nombres de columna. */
@@ -5106,9 +5146,10 @@ function hubCola_(horas, hashPrev, ses) {
   /* Huella del contenido: si el Hub ya tiene exactamente esto, se responde «sin cambios» (unos bytes) y no repinta nada. */
   const huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(out), Utilities.Charset.UTF_8));
   const pulsoMs = Number(PropertiesService.getScriptProperties().getProperty('PULSO') || 0);
-  if (hashPrev && hashPrev === huella) return { ok: true, same: true, hash: huella, ts: new Date().toISOString(), pulso: pulsoMs };
+  const entradas = typeof webhookLlaveFalta_ === 'function' && webhookLlaveFalta_() ? 'revisar' : 'ok';   // webhookllave.js: la página lo muestra en la salud de Alma
+  if (hashPrev && hashPrev === huella) return { ok: true, same: true, hash: huella, ts: new Date().toISOString(), pulso: pulsoMs, entradas: entradas };
   out.hash = huella; out.ts = new Date().toISOString();
-  out.pulso = pulsoMs; return out;
+  out.pulso = pulsoMs; out.entradas = entradas; return out;
 }
 /* Códigos con registro de llegada enviado (pestaña Formularios de hola), descontando los que el administrador reinició
    después. Es la fuente real: Reservas.status_form a veces queda desactualizado. Caché 5 min. */
@@ -5135,7 +5176,7 @@ function autoConv_(id) { return autoTodos_()[String(id || '')] || {}; }
 function hubSetAuto_(resId, on, quien) {
   if (!resId) return { ok: false, error: 'falta resId' };
   const ts = new Date().toISOString();
-  hojaCrear_('ALMA_AUTO', ['conv_id', 'estado', 'ts', 'por']).appendRow([String(resId), on ? 'on' : 'off', ts, String(quien || '').slice(0, 80)]);
+  hojaCrear_('ALMA_AUTO', ['conv_id', 'estado', 'ts', 'por']).appendRow(celdaSegura_([String(resId), on ? 'on' : 'off', ts, String(quien || '').slice(0, 80)]));
   AUTO_ = null;
   if (on) {   // ALMA relee la conversación, clasifica y envía lo que haga falta
     const wa = String(resId).indexOf('wa:') === 0 ? String(resId).slice(3) : '';
@@ -5550,7 +5591,7 @@ function waEntrante_(m, nombre, o) {
     const sis = m.type === 'system' ? (m.system || {}) : null, nuevoWa = sis ? normTel_(s_(sis.wa_id || sis.new_wa_id)) : '';
     if (nuevoWa && fin8_(nuevoWa) !== fin8_(wa)) texto += ' · número nuevo: +' + nuevoWa;
     if (sis && (/changed_number/.test(s_(sis.type)) || (nuevoWa && fin8_(nuevoWa) !== fin8_(wa)))) { try { waCambioNumero_(wa, nuevoWa); } catch (e) { console.error('waCambioNumero_: ' + e); } }
-    hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_(texto.slice(0, 4000)), s_(m.id), 'wa:' + wa, s_(m.type), 'sistema', media.join(' ')]);
+    hojaWA_().appendRow(celdaSegura_([ts, wa, nombre, 'in', celdaTexto_(texto.slice(0, 4000)), s_(m.id), 'wa:' + wa, s_(m.type), 'sistema', media.join(' ')]));
     inboxUpsert_('wa:' + wa, { huesped: nombre || '+' + wa, propiedad: 'WhatsApp · Mensaje del sistema', tipo: 'sistema', canal: 'whatsapp', wa: wa, ultimo_canal: 'whatsapp',
       ultimo_texto: texto.slice(0, 300), ultimo_de: 'guest', ultimo_ts: ts, ultimo_guest_ts: ts });
     log_({ resId: 'wa:' + wa, huesped: nombre || '+' + wa, propiedad: 'WhatsApp · Mensaje del sistema', canal: 'whatsapp', nivel: 'SILENCIO', texto: texto, razon: 'mensaje del sistema de WhatsApp / Meta: no se clasifica ni se responde' }, '', 'SISTEMA · no se responde');
@@ -5584,20 +5625,20 @@ function waEntrante_(m, nombre, o) {
     let temaCita = ''; try { temaCita = !reenv && m.context && m.context.id ? temaPorMsg_(m.context.id, admOp.email) : ''; } catch (e) { console.error('temaPorMsg_: ' + e); }
     /* Entero (una celda aguanta 50 000): opWaProcesar_ lo lee de esta hoja y con el corte viejo de 4000 Alma nunca veía lo que
        seguía (Juan, 21-dic-2026: «estaban incluidas las notas después de "Notas:"»; .github/texto-largo.js). */
-    hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_((reenv + (cita ? '[respondiendo a: «' + cita + '»] ' : '') + texto).slice(0, 45000)), s_(m.id), 'op:' + admOp.email, s_(m.type), 'operativo_pend', media.join(' '), temaCita]);
+    hojaWA_().appendRow(celdaSegura_([ts, wa, nombre, 'in', celdaTexto_((reenv + (cita ? '[respondiendo a: «' + cita + '»] ' : '') + texto).slice(0, 45000)), s_(m.id), 'op:' + admOp.email, s_(m.type), 'operativo_pend', media.join(' '), temaCita]));
     PropertiesService.getScriptProperties().setProperty('OP_WA_PEND', '1');
     opWaProgramar_();
     return;
   }
-  hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_(texto.slice(0, 4000)), s_(m.id), convId, s_(m.type), '', media.join(' ')]);
+  hojaWA_().appendRow(celdaSegura_([ts, wa, nombre, 'in', celdaTexto_(texto.slice(0, 4000)), s_(m.id), convId, s_(m.type), '', media.join(' ')]));
   if (!res && (actor !== 'externo' || cat !== 'reserva')) { try { contactoEncolar_(wa, ''); } catch (e) {} }   // proveedor, técnico, socio… (contactos.js)
   let pre = {}; try { pre = preContexto_(convId); } catch (e) {}
   inboxUpsert_(convId, { codigo: pre.codigo, huesped: pre.huesped || nombre || '+' + wa, foto: pre.foto, propiedad: res ? (pre.propiedad || 'Reserva') : (RUTA_NOMBRE_[cat] || 'WhatsApp · Posible reserva'),
     tipo: res ? (pre.tipo || 'reserva') : cat, checkin: pre.checkin, checkout: pre.checkout, canal: pre.canal || 'whatsapp', wa: wa, ultimo_canal: 'whatsapp',
     ultimo_texto: (m.type === 'audio' ? texto : texto.replace(/\[envió una foto[^\]]*\]/, '[foto]')).slice(0, 300), ultimo_de: 'guest', ultimo_ts: ts, ultimo_guest_ts: ts });
   pushNuevo_(convId, pre.huesped || nombre || '+' + wa, pre.propiedad || 'WhatsApp', (m.type === 'audio' ? 'Nota de voz: ' : '') + texto.replace(/\[envió una foto[^\]]*\]/, 'Envió una foto'));
-  hoja_(CFG.TAB_COLA).appendRow([new Date().toISOString(), s_(m.id), convId, '', celdaTexto_(pre.huesped || nombre), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
-    JSON.stringify(Object.assign({}, pre, { canal: 'whatsapp', wa: wa, categoria: cat, actor: actor }, media.filter(u => /thumbnail/.test(u)).length ? { fotos: media.filter(u => /thumbnail/.test(u)) } : {}))]);
+  hoja_(CFG.TAB_COLA).appendRow(celdaSegura_([new Date().toISOString(), s_(m.id), convId, '', celdaTexto_(pre.huesped || nombre), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
+    JSON.stringify(Object.assign({}, pre, { canal: 'whatsapp', wa: wa, categoria: cat, actor: actor }, media.filter(u => /thumbnail/.test(u)).length ? { fotos: media.filter(u => /thumbnail/.test(u)) } : {}))]));
   const props = PropertiesService.getScriptProperties();
   props.setProperty('ALMA_ACTIVO', '1'); props.setProperty('ULTIMO_POST', String(Date.now()));
   programarPronto_();
@@ -6049,13 +6090,16 @@ function waResponder_(wa, texto, convId, autor, idioma, nombre) {
   if (code >= 300 && !abierta && !soc) { const pc = waHuespedPrimerContacto_(wa, texto, nombre); if (pc.ok) return pc; }   // Meta rechazó la de retomar: la de primer contacto
   if (code >= 300) return { ok: false, code: code, error: abierta ? ((j.error && (j.error.error_user_msg || j.error.message)) || 'HTTP ' + code) : waErrorMeta_(code, j, wa, !!soc) };
   const ts = new Date().toISOString();
-  hojaWA_().appendRow([ts, wa, '', 'out', celdaTexto_(guardado.slice(0, 4000)), s_(j.messages && j.messages[0] && j.messages[0].id), String(convId || 'wa:' + wa), abierta ? 'text' : 'template', autor || 'alma', '']);
+  hojaWA_().appendRow(celdaSegura_([ts, wa, '', 'out', celdaTexto_(guardado.slice(0, 4000)), s_(j.messages && j.messages[0] && j.messages[0].id), String(convId || 'wa:' + wa), abierta ? 'text' : 'template', autor || 'alma', '']));
   try { inboxUpsert_(String(convId || 'wa:' + wa), { ultimo_texto: guardado.slice(0, 300), ultimo_de: 'host', ultimo_ts: ts, ultimo_host_ts: ts, ultimo_canal: 'whatsapp', wa: wa }); } catch (e) {}
   return { ok: true, code: 200, plantilla: !abierta };
 }
 /* Envía por el canal del turno: WhatsApp o Hospitable. Devuelve { code } como hosp_. */
 function enviarCanal_(d, texto, autor) {
-  texto = limpiarSalida_(texto).texto;
+  const L = limpiarSalida_(texto), conv = String(d.resId || 'wa:' + d.wa);
+  if (L.mezcla) return salidaHuespedBloqueo_('trae la señal de no contestar', conv, L.texto);
+  texto = L.texto;
+  const otroId = d.cola ? salidaOtroIdioma_(texto, d.texto, d.idioma) : ''; if (otroId) return salidaHuespedBloqueo_(otroId, conv, texto);   // solo lo que Alma manda sola: una persona del equipo escribe en el idioma que quiera
   if (!textoEnviable_(texto)) { console.error('enviarCanal_ bloqueó un texto no enviable: ' + String(texto).slice(0, 80)); return { code: 422, error: 'texto bloqueado (marcador interno o vacío)', bloqueado: true }; }
   if (d.canal === 'whatsapp' && d.wa) { const w = waResponder_(d.wa, texto, d.resId, autor || 'alma', d.idioma, d.huesped); return { code: w.ok ? 200 : (w.code || 500), error: w.error, bloqueado: w.bloqueado }; }
   if (/^(ig|fb):/.test(String(d.resId))) { const rr = redesEnviar_(d.resId, texto, autor || 'alma'); return { code: rr.ok ? 200 : (rr.code || 500), error: rr.error, bloqueado: rr.bloqueado }; }   // Instagram y Messenger (redesmeta.js)
@@ -6272,15 +6316,20 @@ function opNotaNumeros_(texto) {
 }
 function adminPorTel_(wa) { const k = fin8_(wa); return adminsOp_().find(a => a.tels.some(t => fin8_(t) === k)) || null; }
 function adminPorEmail_(email) { email = String(email || '').trim().toLowerCase(); return adminsOp_().find(a => a.email === email) || (email ? { email: email, nombre: nombreAcceso_(email) || email.split('@')[0], tels: [], principal: false } : null); }
-function opFilas_(email, n) {
+/* ligero (guardia 29-dic-2026, Hub #2357: i_j_filas de la ficha de la llamada tardó 5,1 s): solo las columnas ts…id (A:H),
+   sin esfera, subcategoría, tarjeta, tema ni la superficie ui (JSON largo); esas llegan vacías. Para quien solo usa ts, de,
+   canal, texto e id (la Conversación del día, jornada.js). OP_FILAS_ULT_: cuántas filas leyó la última vez y si fue hondo. */
+var OP_FILAS_ULT_ = null;
+function opFilas_(email, n, ligero) {
   const sh = hojaOp_(), last = sh.getLastRow(); if (last < 2) return [];
-  const tope = Math.max(2, last - 2999);
+  const tope = Math.max(2, last - 2999), ncol = ligero ? 8 : OP_CAB_.length;
+  OP_FILAS_ULT_ = { leidas: 0, hondo: 0 };
   /* Primero se filtra por persona y solo entonces se convierten acciones y ui (guardia 30-nov-2026: antes se convertían
      las filas de todos y se tiraban después). Mismo resultado. */
-  const leer = (desde, hasta) => sh.getRange(desde, 1, hasta - desde + 1, OP_CAB_.length).getValues()
+  const leer = (desde, hasta) => { OP_FILAS_ULT_.leidas += hasta - desde + 1; return sh.getRange(desde, 1, hasta - desde + 1, ncol).getValues()
     .filter(r => !email || String(r[1]) === email)
     .map(r => ({ ts: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), usuario: String(r[1]), nombre: String(r[2]), de: String(r[3]), canal: String(r[4]), texto: String(r[5]),
-      acciones: (() => { try { return r[6] ? JSON.parse(r[6]) : []; } catch (e) { return []; } })(), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), tarjeta: String(r[10] || ''), tema: String(r[11] || ''), ui: r[12] ? uiParse_(String(r[12])) : null }));
+      acciones: (() => { try { return r[6] ? JSON.parse(r[6]) : []; } catch (e) { return []; } })(), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), tarjeta: String(r[10] || ''), tema: String(r[11] || ''), ui: r[12] ? uiParse_(String(r[12])) : null })); };
   /* Pocas filas (la secretaria pide 20 por turno; el chat, 60): primero solo la cola de la hoja y, si ahí no alcanzan, el
      resto hasta las 3000. Mismo resultado, sin leer 3000 filas con textos de hasta 4000 caracteres en cada llamada (#498 T1). */
   if (n && n <= 120) {
@@ -6289,6 +6338,7 @@ function opFilas_(email, n) {
     /* En un turno de voz con plazo, si la cola ya trae lo que usa el agente (VR_FILAS_VOZ_), sin la lectura honda (vozlocaltope.js). */
     if (typeof vrTurnoVoz_ === 'function' && vrTurnoVoz_() && cola.length >= Math.min(n, VR_FILAS_VOZ_)) return cola.slice(-n);
     if (typeof AG_MS_ !== 'undefined' && AG_MS_) AG_MS_.filas_hondo = 1;
+    OP_FILAS_ULT_.hondo = 1;
     return leer(tope, desde0 - 1).concat(cola).slice(-n);
   }
   return leer(tope, last).slice(-(n || 3000));
@@ -6305,7 +6355,7 @@ function opGuardar_(adm, de, canal, texto, acciones, clas, tarjeta, ui) {
   let sup = ui || null;
   if (sup && typeof datosSellar_ === 'function') sup = datosSellar_(sup, id, tx);   // la Tarjeta de datos toma el id del mensaje y su frase (tarjetadatos.js)
   if (!sup && de === 'alma') { try { sup = uiDeTexto_(tx, 'chat:' + id).superficie; } catch (e) { console.error('uiDeTexto_: ' + e); } }
-  hojaOp_().appendRow([ts, adm.email, adm.nombre, de, canal, celdaTexto_(tx), acciones && acciones.length ? JSON.stringify(acciones) : '', id, esf, sub, celdaTexto_(String(tarjeta || '')), tema, sup ? JSON.stringify(sup) : '']);
+  hojaOp_().appendRow(celdaSegura_([ts, adm.email, adm.nombre, de, canal, celdaTexto_(tx), acciones && acciones.length ? JSON.stringify(acciones) : '', id, esf, sub, celdaTexto_(String(tarjeta || '')), tema, sup ? JSON.stringify(sup) : '']));
   if (typeof fluidaHistoriaSumar_ === 'function') fluidaHistoriaSumar_(adm.email, { ts: ts, de: de, texto: tx });   // la conversación reciente de la voz rápida, al día (vozfluida.js)
   if (typeof fichaCacheMovio_ === 'function') fichaCacheMovio_(adm.email);   // la Conversación del día guardada para la llamada ya no sirve (fichacache.js)
   return { ts: ts, id: id, de: de, canal: canal, texto: String(texto || ''), acciones: acciones || [], esfera: esf, subcategoria: sub, tarjeta: String(tarjeta || ''), tema: tema, ui: sup };
@@ -6338,7 +6388,23 @@ function epiPost_(action, payload) {
   return j;
 }
 const lista_ = x => { if (Array.isArray(x)) return x; try { const p = JSON.parse(x); return Array.isArray(p) ? p : []; } catch (e) { return []; } };
-function epiCfg_() { const j = epiPost_('getConfig', { slim: true }), d = j.data || j; return { tareas: lista_(d.hubTareas), schedules: lista_(d.schedules), vendors: lista_(d.vendors), props: lista_(d.props) }; }
+/* tareas: sin las borradas. tareasTodas: con ellas, solo para guardar (tareasJuntar en index.html).
+   tareasRota: Epi mandó algo que no es una lista (como tareasLeidas en la página); así no se guardan tareas. */
+function epiCfg_() { const j = epiPost_('getConfig', { slim: true }), d = j.data || j, v = d.hubTareas, todas = lista_(v), rota = v != null && v !== '' && !Array.isArray(v) && !/^\s*\[\s*\]\s*$/.test(v) && !todas.length; return { tareasRota: rota, tareas: todas.filter(x => !(x && x.borrada)), tareasTodas: todas, schedules: lista_(d.schedules), vendors: lista_(d.vendors), props: lista_(d.props) }; }
+/* Guarda la lista en su celda de Epi: 50.000 caracteres; las nuevas, hasta 49.000 (los mismos números de tareasJuntar). Las borradas se
+   limpian solo aquí: a los 30 días de que este servidor las vio (vistaEn; la hora de un teléfono puede estar mal) o, si no cabe, de la más
+   vieja a la más nueva. Si una nueva no cabe ni así, se guarda lo demás. */
+function opTareasPoner_(nuevas, base, out) {
+  const ahora = Date.now(), T = x => { const v = Date.parse(x); return v <= ahora ? v : NaN; }, edad = {}, largo = l => JSON.stringify(l).length;
+  const vivas = base.filter(x => x && !(x.borrada && ahora - T(x.vistaEn) > 30 * 864e5)).map(x => { if (!x.borrada) return x; edad[x.id] = T(x.vistaEn) || T(x.borradaEn) || ahora; return T(x.vistaEn) ? x : Object.assign({}, x, { vistaEn: new Date(ahora).toISOString() }); });
+  const viejas = vivas.filter(x => x.borrada).sort((a, b) => edad[a.id] - edad[b.id]), cabe = l => { const tope = l.length ? 49000 : 50000, van = l.concat(vivas); let n = largo(van); for (let i = 0; n > tope && i < viejas.length; i++) { van.splice(van.indexOf(viejas[i]), 1); n = largo(van); } return n > tope ? null : van; };
+  let van = cabe(nuevas), k = 0; while (!van && k < nuevas.length) van = cabe(nuevas.slice(++k));
+  nuevas.slice(0, k).forEach(x => out.forEach(o => { if (o.id === x.id) o.error = 'no cabe esta tarea nueva: la lista de tareas está llena'; }));
+  if (!van) throw new Error('La lista de tareas está llena. No se guardó');
+  const o = out.find(x => /tarea|hecha|comentario/.test(x.tipo) && !x.error); if (!o) return;   // solo había nuevas y no cupo ninguna
+  epiPost_('saveConfig', { key: 'hubTareas', value: van });
+  if (largo(van) > 40000) o.resumen += ' · la lista de tareas va al ' + Math.ceil(largo(van) / 500) + ' % de su espacio';
+}
 const propNombre_ = p => String((p && (p.nombre || p.name || p.propiedad || p.id)) || p || '').trim();
 const vendNombre_ = v => String((v && (v.nombre || v.name || v.email)) || '').trim();
 function opMatch_(txt, lista) {
@@ -6393,7 +6459,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   const user = conAgente ? '' : 'HOY: ' + hoy + ' (' + dia + ', Guatemala)\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' (admin principal)' : '') +
     '\nCANAL: ' + (canal === 'whatsapp' ? 'WhatsApp: responde breve' : 'hub') + (errEpi ? '\nAVISO: no se pudo leer Epi (' + errEpi + '). No ejecutes acciones de Epi ni de tareas; dilo.' : '') +
     '\n\nPROPIEDADES:\n' + (props.join(' | ') || '(sin datos)') + '\n\nEQUIPO:\n' + (equipo.join(' | ') || '(sin datos)') +
-    '\n\nTAREAS ABIERTAS (id · texto · propiedad · quién · vence):\n' + (abiertas.map(t => [t.id, t.texto, t.prop || '-', t.quien || '-', t.vence || '-'].join(' · ')).join('\n') || '(ninguna)') +
+    '\n\nTAREAS ABIERTAS (id · texto · propiedad · quién · vence):\n' + (abiertas.map(t => [t.id, t.texto, t.prop || '-', t.quien || '-', t.vence || '-'].join(' · ')).join('\n') || (cfg.tareasRota ? '(no se pudo leer la lista: dilo así, nunca que no hay)' : '(ninguna)')) +
     '\n\nPROGRAMA DE EPI (próximos):\n' + (prox.map(s => [s.fecha, s.hora, s.tipo, s.propiedad, s.vendorRaw || s.vendorEmail || ''].join(' · ')).join('\n') || '(vacío)') +
     '\n\nNOTAS QUE GUARDASTE:\n' + (notas.join('\n') || '(ninguna)') +
     (() => {
@@ -6558,7 +6624,7 @@ function opEjecutar_(adm, acciones, cfg, props) {
         tareas = [o].concat(tareas); cambT = true; out.push({ tipo: 'tarea', id: o.id, resumen: 'Tarea · ' + o.texto + (o.prop ? ' · ' + o.prop : '') + ' · vence ' + o.vence });
       } else if ((t === 'hecha' || t === 'comentario') && a.id) {
         const i = tareas.findIndex(x => x && String(x.id) === String(a.id));
-        if (i < 0) { out.push({ tipo: t, resumen: 'Tarea ' + a.id, error: 'no la encontré' }); return; }
+        if (i < 0) { out.push({ tipo: t, resumen: 'Tarea ' + a.id, error: cfg.tareasRota ? 'la lista de tareas de Epi no se puede leer' : 'no la encontré' }); return; }
         const x = Object.assign({}, tareas[i]);
         if (t === 'hecha') { x.hecha = true; out.push({ tipo: 'hecha', id: x.id, resumen: 'Cerrada · ' + x.texto }); }
         else { x.comentarios = (x.comentarios || []).concat([{ quien: 'ALMA · ' + adm.nombre, texto: s_(a.texto).slice(0, 500), ts: new Date().toISOString() }]); out.push({ tipo: 'comentario', id: x.id, resumen: 'Comentario en · ' + x.texto }); }
@@ -6583,8 +6649,8 @@ function opEjecutar_(adm, acciones, cfg, props) {
     if (cambT || cambS) {
       const fresco = epiCfg_();
       if (cambT) { const nuevas = tareas.filter(x => !cfg.tareas.some(y => y && y.id === x.id)), mod = {}; tareas.forEach(x => { mod[x.id] = x; });
-        const base = fresco.tareas.map(x => x && mod[x.id] && cfg.tareas.some(y => y && y.id === x.id && JSON.stringify(y) !== JSON.stringify(mod[x.id])) ? mod[x.id] : x);
-        try { epiPost_('saveConfig', { key: 'hubTareas', value: nuevas.concat(base) }); } catch (e) { out.forEach(o => { if (/tarea|hecha|comentario/.test(o.tipo)) o.error = String(e.message || e); }); } }
+        const base = (fresco.tareasTodas || fresco.tareas).map(x => x && !x.borrada && mod[x.id] && cfg.tareas.some(y => y && y.id === x.id && JSON.stringify(y) !== JSON.stringify(mod[x.id])) ? mod[x.id] : x);
+        try { if (fresco.tareasRota) throw new Error('La lista de tareas de Epi no se puede leer; no se tocó'); if (cfg.tareas.length && !(fresco.tareasTodas || fresco.tareas).length) throw new Error('Epi no devolvió la lista de tareas; no se tocó'); opTareasPoner_(nuevas, base, out); } catch (e) { out.forEach(o => { if (/tarea|hecha|comentario/.test(o.tipo) && !o.error) o.error = String(e.message || e); }); } }
       if (cambS) { const nuevos = schedules.filter(x => !cfg.schedules.some(y => y && y.id === x.id));
         try { epiPost_('saveConfig', { key: 'schedules', value: fresco.schedules.concat(nuevos) }); } catch (e) { out.forEach(o => { if (o.tipo === 'epi') o.error = String(e.message || e); }); } }
     }
@@ -6661,7 +6727,7 @@ function dsDecidir_(id, decision, nota, quien) {
     const h = dsHoja_(), f = dsFilas_().find(r => String(r.id) === String(id));
     if (!f) return { ok: false, error: 'no existe' };
     if (String(f.estado) === 'aplicada') return { ok: false, error: 'ya aplicada' };
-    const set = (k, v) => h.sh.getRange(f._fila, h.col(k)).setValue(v);
+    const set = (k, v) => h.sh.getRange(f._fila, h.col(k)).setValue(celdaSegura_(v));
     set('estado', 'decidida'); set('decision', decision); set('nota', String(nota || '').slice(0, 2000));
     set('quien', String(quien || '').slice(0, 200)); set('decidido_en', new Date());
     return { ok: true };
@@ -6801,6 +6867,7 @@ function dsBotApi_(body) {
       case 'voz_llamar': return json_(vozLlamar_(body.tel, body.motivo || ''));
       case 'voz_permiso': return json_(vozPermiso_(body.tel));
       case 'prog_ultimos': { const shP = hojaWaProg_(), nP = shP.getLastRow(); return json_({ ok: true, filas: nP < 2 ? [] : shP.getRange(Math.max(2, nP - 9), 1, Math.min(10, nP - 1), WAPROG_CAB_.length).getValues().map(v => ({ id: v[0], creado: v[1], para: v[3], cuando: v[6], zona: v[7], estado: v[9], resultado: String(v[10]).slice(0, 120) })) }); }   // diagnóstico (sin textos)
+      case 'salidas_revisar': return json_(salidasRevisar_(body.dias));   // { dias: 1–90 } → de lo que ya salió a huéspedes, cuánto no saldría hoy: solo números y el número de fila (salidahuesped.js)
       case 'respuestas_conteo': return json_(respConteo_(body.dias));   // { dias: 1–31 } → enviadas y retenidas (y su motivo) por día, en hora de Guatemala, solo números (respuestasconteo.js)
       case 'qa_retenidos': { const shL = hoja_(CFG.TAB_LOG), nL = shL.getLastRow(), cab = LOG_HEADERS; const iA = cab.indexOf('accion'), iN = cab.indexOf('nivel'), iF = cab.indexOf('fecha'), iP = cab.indexOf('propiedad'); return json_({ ok: true, filas: nL < 2 ? [] : shL.getRange(Math.max(2, nL - 400), 1, Math.min(401, nL - 1), cab.length).getValues().filter(v => /RETENIDO|QA/.test(String(v[iA]))).slice(-15).map(v => ({ fecha: v[iF], propiedad: v[iP], nivel: v[iN], accion: String(v[iA]).slice(0, 300) })) }); }   // diagnóstico del control de calidad (sin textos de huéspedes)
       case 'voz_unir_pruebas': return json_(vozUnirPruebas_());   // una vez: las llamadas de prueba sin número pasan a la conversación del admin principal
@@ -6968,15 +7035,15 @@ function dsPublicar_(lista) {
       const fila = ya[id];
       if (fila) {                                    // ya existía: solo se actualiza si sigue pendiente
         if (String(fila.estado) === 'pendiente') {
-          h.sh.getRange(fila._fila, h.col('titulo')).setValue(String(p.titulo || ''));
-          h.sh.getRange(fila._fila, h.col('recomendacion')).setValue(String(p.recomendacion || ''));
+          h.sh.getRange(fila._fila, h.col('titulo')).setValue(celdaSegura_(String(p.titulo || '')));
+          h.sh.getRange(fila._fila, h.col('recomendacion')).setValue(celdaSegura_(String(p.recomendacion || '')));
           h.sh.getRange(fila._fila, h.col('json')).setValue(json);
         }
         return;
       }
       nuevas.push(DS_CAB_.map(k => ({ id: id, fecha: new Date(), estado: 'pendiente', titulo: String(p.titulo || ''), app_origen: String(p.origen || ''), recomendacion: String(p.recomendacion || ''), json: json })[k] || ''));
     });
-    if (nuevas.length) h.sh.getRange(h.sh.getLastRow() + 1, 1, nuevas.length, DS_CAB_.length).setValues(nuevas);
+    if (nuevas.length) h.sh.getRange(h.sh.getLastRow() + 1, 1, nuevas.length, DS_CAB_.length).setValues(celdaSegura_(nuevas));
     return { ok: true, nuevas: nuevas.length, errores: errores };
   } finally { soltar(); }
 }
@@ -6985,7 +7052,7 @@ function dsAplicada_(id, resultado) {
   if (!f) return { ok: false, error: 'no existe' };
   h.sh.getRange(f._fila, h.col('estado')).setValue('aplicada');
   h.sh.getRange(f._fila, h.col('aplicada_en')).setValue(new Date());
-  h.sh.getRange(f._fila, h.col('resultado')).setValue(String(resultado || '').slice(0, 5000));
+  h.sh.getRange(f._fila, h.col('resultado')).setValue(celdaSegura_(String(resultado || '').slice(0, 5000)));
   return { ok: true };
 }
 
@@ -7030,8 +7097,8 @@ function vSet_(k, v) {
     VINC_.mapa = null; vincCargar_();                     // relee dentro del lock por si otra ejecución escribió
     if (VINC_.mapa[k] === v) return;
     const sh = vincHoja_();
-    if (VINC_.filas[k]) sh.getRange(VINC_.filas[k], 2, 1, 2).setValues([[v, new Date()]]);
-    else { sh.appendRow([k, v, new Date()]); VINC_.filas[k] = sh.getLastRow(); }
+    if (VINC_.filas[k]) sh.getRange(VINC_.filas[k], 2, 1, 2).setValues(celdaSegura_([[v, new Date()]]));
+    else { sh.appendRow(celdaSegura_([k, v, new Date()])); VINC_.filas[k] = sh.getLastRow(); }
     VINC_.mapa[k] = v;
   } finally { soltar(); }
   try { CacheService.getScriptCache().put('v_' + k, v, 21600); } catch (e) {}

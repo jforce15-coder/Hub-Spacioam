@@ -54,7 +54,7 @@ function caja(o) {
       return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ stop_reason: 'end_turn', usage: { server_tool_use: { web_search_requests: 1 } }, content: [{ type: 'server_tool_use' }, { type: 'text', text: texto }] }) };
     }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'ia.js'), 'utf8'), ctx);   // la escalera de la IA: salasBuscar_ llama por iaMensajes_
   vm.runInContext(fs.readFileSync(path.join(DIR, 'salas.js'), 'utf8'), ctx);
   return { ctx, llamadas, cache, hoja, vaciarCache: () => Object.keys(cache).forEach((k) => delete cache[k]) };

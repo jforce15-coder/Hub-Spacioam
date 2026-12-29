@@ -17,7 +17,7 @@ function earlyRegistrar_(c) {
   if (/maleta|equipaje|luggage|bags?/i.test(c.seguimiento) && !/early|ingres|entrar/i.test(c.seguimiento)) return;
   var sh = hojaEarly_(), n = sh.getLastRow();
   if (n >= 2 && sh.getRange(2, 3, n - 1, 9).getValues().some(function (v) { return String(v[0]) === String(c.resId) && String(v[7]) === 'pendiente'; })) return;
-  sh.appendRow(['ec' + Date.now(), new Date().toISOString(), c.resId, c.codigo || '', c.huesped || '', c.propiedad || '', fecha_(c.checkin), c.idioma || '', c.canal || 'hospitable', c.wa || '', 'pendiente', '', '']);
+  sh.appendRow(celdaSegura_(['ec' + Date.now(), new Date().toISOString(), c.resId, c.codigo || '', c.huesped || '', c.propiedad || '', fecha_(c.checkin), c.idioma || '', c.canal || 'hospitable', c.wa || '', 'pendiente', '', '']));
 }
 
 /* Early check-in del día (Juan, 16-dic-2026, #1764): «si no hubo reserva la noche anterior y es el día de hoy, el early
@@ -44,8 +44,8 @@ function earlyAprobarHoy_(ctx) {
   if (v.some(function (r) { return mismo(r) && String(r[col('estado')]) === 'confirmado'; })) return { ok: true, ya: true };
   var resultado = 'aprobado al momento: llegada hoy y noche anterior libre (regla de Juan, 16-dic-2026)', ahora = new Date().toISOString();
   var iPend = -1; v.forEach(function (r, i) { if (iPend < 0 && String(r[col('res_id')]) === String(ctx.resId) && String(r[col('estado')]) === 'pendiente') iPend = i; });
-  if (iPend >= 0) sh.getRange(iPend + 2, col('estado') + 1, 1, 3).setValues([['confirmado', resultado, ahora]]);
-  else sh.appendRow(['ec' + Date.now(), ahora, ctx.resId, ctx.codigo || '', ctx.huesped || '', ctx.propiedad || '', ci, ctx.idioma || '', ctx.canal || 'hospitable', ctx.wa || '', 'confirmado', resultado, ahora]);
+  if (iPend >= 0) sh.getRange(iPend + 2, col('estado') + 1, 1, 3).setValues(celdaSegura_([['confirmado', resultado, ahora]]));
+  else sh.appendRow(celdaSegura_(['ec' + Date.now(), ahora, ctx.resId, ctx.codigo || '', ctx.huesped || '', ctx.propiedad || '', ci, ctx.idioma || '', ctx.canal || 'hospitable', ctx.wa || '', 'confirmado', resultado, ahora]));
   try {
     notificar_(CFG.WHATSAPP_JUAN, 'ALMA · para organizar · ' + (ctx.propiedad || ''), 'Solo para que lo sepas, no tienes que decidir nada: ' + (ctx.huesped || 'el huésped') + ' (' + (ctx.codigo || '') + ') llega hoy y la noche anterior quedó libre, así que Alma ya le confirmó el early check-in (regla del 16-dic). Que el equipo tenga el espacio listo y coordine su ingreso.', ctx.resId);
   } catch (e) {}
@@ -101,13 +101,13 @@ function earlyRevisar_() {
             : '¡Hola' + (nom ? ' ' + nom : '') + '! Qué buena noticia: revisamos y mañana sí puedes llegar antes del check-in. Tu espacio estará listo para recibirte temprano.\n\nEscríbenos por aquí cuando vengas en camino y coordinamos tu ingreso.')
       : (en ? 'Hi' + (nom ? ' ' + nom : '') + ', we checked availability for tomorrow and this time an early arrival won\'t be possible. We are happy to store your luggage from 12:00 so you can explore the area without carrying anything, and your space will be ready at 15:00.\n\nLet us know here when you are arriving and the team will welcome you.'
             : 'Hola' + (nom ? ' ' + nom : '') + ', revisamos la disponibilidad para mañana y esta vez no será posible el ingreso antes de las 15:00. Con gusto guardamos tus maletas desde las 12:00 para que recorras la zona sin cargar nada, y tu espacio estará listo a las 15:00.\n\nAvísanos por aquí cuando estés llegando y el equipo te recibe.');
-    if (!auto) { sh.getRange(i + 2, col('estado') + 1, 1, 2).setValues([[libre ? 'libre_sin_enviar' : 'ocupado_sin_enviar', 'EARLY_AUTO=0']]); return; }
+    if (!auto) { sh.getRange(i + 2, col('estado') + 1, 1, 2).setValues(celdaSegura_([[libre ? 'libre_sin_enviar' : 'ocupado_sin_enviar', 'EARLY_AUTO=0']])); return; }
     var res = { ok: false };
     try {
       res = String(r[col('canal')]) === 'whatsapp' ? hubResponderWa_(String(r[col('res_id')]), texto, 'ALMA · early check-in', String(r[col('wa')] || ''))
                                                   : hubResponder_(String(r[col('res_id')]), texto, 'ALMA · early check-in', 'plataforma');
     } catch (e) { res = { ok: false, error: String(e) }; }
-    sh.getRange(i + 2, col('estado') + 1, 1, 3).setValues([[res && res.ok ? (libre ? 'confirmado' : 'no_disponible') : 'error', res && res.ok ? (libre ? 'buena noticia enviada' : 'alternativa de maletas enviada') : String((res && res.error) || 'no salió').slice(0, 200), new Date().toISOString()]]);
+    sh.getRange(i + 2, col('estado') + 1, 1, 3).setValues(celdaSegura_([[res && res.ok ? (libre ? 'confirmado' : 'no_disponible') : 'error', res && res.ok ? (libre ? 'buena noticia enviada' : 'alternativa de maletas enviada') : String((res && res.error) || 'no salió').slice(0, 200), new Date().toISOString()]]));
     if (!(res && res.ok)) { try { notificar_(CFG.WHATSAPP_JUAN, 'ALMA · early check-in no enviado', 'No pude avisarle a ' + r[col('huesped')] + ' (' + r[col('codigo')] + ') el resultado del early check-in (' + (libre ? 'sí se puede' : 'no se puede') + '). Escríbele desde el Hub.'); } catch (e) {} }   // sin conv: early check-in de una reserva (Propósito), solo a Juan
   });
 }

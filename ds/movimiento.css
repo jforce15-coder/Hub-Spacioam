@@ -13,15 +13,19 @@
 .sa-interruptor input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .sa-interruptor span { position: absolute; inset: 0; border-radius: 16px; background: rgba(120,120,128,.24); transition: background .25s; pointer-events: none; }
 .sa-interruptor span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff;
-  box-shadow: 0 3px 8px rgba(0,0,0,.15); transition: transform var(--resorte-d) var(--resorte), width .18s ease; }
+  box-shadow: 0 3px 8px rgba(0,0,0,.15); transition: transform var(--resorte-d) var(--resorte); }
 .sa-interruptor input:checked + span { background: var(--accent, #E9826A); }
 .sa-interruptor input:checked + span::after { transform: translateX(20px); }
-.sa-interruptor input:active + span::after { width: 33px; }   /* se estira al apretar */
-.sa-interruptor input:checked:active + span::after { transform: translateX(14px); }
+/* 9 · aplastar y estirar: al apretar, la perilla se estira hacia donde va a ir y se aplasta un poco (solo transform: la
+   orilla de su lado se queda quieta porque el corrimiento es la mitad de lo que creció, 13.5px = medio ancho) */
+.sa-interruptor input:active + span::after { transition-duration: var(--d-fast, 180ms);
+  transform: translateX(calc(13.5px * (var(--aplasta-x, 1.18) - 1))) scale(var(--aplasta-x, 1.18), var(--aplasta-y, .9)); }
+.sa-interruptor input:checked:active + span::after { transform: translateX(calc(20px - 13.5px * (var(--aplasta-x, 1.18) - 1))) scale(var(--aplasta-x, 1.18), var(--aplasta-y, .9)); }
 .sa-interruptor input:focus-visible + span { outline: 2px solid var(--accent, #E9826A); outline-offset: 2px; }
 /* 2 · el toque se siente */
 .sa-pop { animation: sa-pop 260ms var(--resorte); }
-@keyframes sa-pop { 0% { transform: scale(1); } 35% { transform: scale(.9); } 100% { transform: scale(1); } }
+/* 9 · aplastar y estirar: se aplasta (más ancho que alto), se estira apenas (≤ 3 %) y se asienta */
+@keyframes sa-pop { 0% { transform: scale(1); } 35% { transform: scale(.95, .87); } 70% { transform: scale(.985, 1.03); } 100% { transform: scale(1); } }
 /* 3 · sale de donde tocaste: el que abre pone --origen (p. ej. "100% 0" o "40px 12px") */
 .sa-desde { transform-origin: var(--origen, 50% 0); animation: sa-desde 280ms var(--resorte) both; }
 @keyframes sa-desde { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
@@ -52,8 +56,54 @@
 @keyframes sa-crece-asienta { 0% { opacity: 0; transform: scale(.94); } 55% { opacity: 1; transform: scale(1.012, .992); } 80% { transform: scale(.998, 1.002); } 100% { opacity: 1; transform: none; } }
 /* 6 · nada salta: SAMov.quitar() cierra el hueco */
 .sa-se-va { overflow: hidden; transition: height 240ms var(--ease, ease), opacity 160ms ease, margin 240ms var(--ease, ease), padding 240ms var(--ease, ease); }
+/* ── Microanimaciones (Juan, 28-dic-2026; ds/movimiento.md, reglas 9 a 14). Solo transform y opacity; los números, de
+   ds/tokens/motion.css (aquí va el mismo valor de respaldo: el inicio no carga esa hoja; lo compara .github/microanimaciones.js). ── */
+/* 10 · el texto que se transforma (SAMov.texto): cada letra es una pieza que se puede mover. Etiquetas propias (<sa-tx>, <sa-l>,
+   <sa-f>; en el odómetro <sa-odo>, <sa-c>, <sa-n>; en la casilla <sa-i>) para que ninguna regla de la página sobre span o i les caiga. */
+sa-tx { position: relative; display: inline-block; white-space: pre; }
+sa-l { display: inline-block; }
+sa-f { position: absolute; display: block; pointer-events: none; }
+sa-f::before { content: attr(data-l); content: attr(data-l) / ""; }
+/* 11 · el cambio de ícono (SAMov.icono): el de antes se queda encima, sin ocupar lugar, mientras se funde */
+.sa-ic-f { position: absolute; margin: 0; pointer-events: none; }
+/* 12 · el odómetro (SAMov.odometro): el dígito nuevo es el texto de verdad; el de antes va en ::before (data-antes) y
+   quien lee la página no lo oye. Sube cuando el número crece (--dir: 1) y baja cuando baja (--dir: -1); al rodar se
+   estira y se aclara, que es como se ve algo que pasa rápido. */
+sa-c { display: inline-block; position: relative; font-variant-numeric: tabular-nums; }
+sa-c > sa-n { display: inline-block; animation: sa-odo-entra var(--odometro-d, 420ms) var(--ease, cubic-bezier(.22,.61,.36,1)) both;
+  animation-delay: calc(var(--i, 0) * var(--micro-escalon, 28ms)); }
+sa-c::before { content: attr(data-antes); content: attr(data-antes) / ""; position: absolute; left: 0; right: 0; top: 0; text-align: center; pointer-events: none;
+  animation: sa-odo-sale var(--odometro-d, 420ms) var(--ease, cubic-bezier(.22,.61,.36,1)) both; animation-delay: calc(var(--i, 0) * var(--micro-escalon, 28ms)); }
+@keyframes sa-odo-entra { 0% { opacity: 0; transform: translateY(calc(var(--dir, 1) * var(--odometro-viaje, .75em))) scaleY(1.35); } 55% { opacity: .55; } 100% { opacity: 1; transform: none; } }
+@keyframes sa-odo-sale { 0% { opacity: 1; transform: none; } 45% { opacity: .45; } 100% { opacity: 0; transform: translateY(calc(var(--dir, 1) * -1 * var(--odometro-viaje, .75em))) scaleY(1.35); } }
+/* 14 · del anillo a la casilla (SAMov.casilla): data-estado = espera (aro tenue) · carga (un tramo da vueltas) · hecho
+   (el aro se cierra, se vuelve casilla llena y la palomita se dibuja: un trazo y luego el otro, cada uno crece desde su
+   punta). Tamaño --cas (1.25em), color del aro currentColor, de la casilla --cas-llena y de la palomita --cas-palomita;
+   --cas-radio: 50% la deja redonda. Va con aria-hidden: lo que pasa lo dice el texto de al lado. */
+.sa-casilla { position: relative; display: inline-block; flex: none; width: var(--cas, 1.25em); height: var(--cas, 1.25em); vertical-align: -.28em; }
+.sa-casilla > sa-i { position: absolute; display: block; box-sizing: border-box; pointer-events: none; }
+.sa-cas-aro, .sa-cas-tramo { inset: 0; border-radius: 50%; border: 2px solid currentColor; }
+.sa-cas-aro { opacity: .28; }
+.sa-cas-tramo { border-color: transparent; border-top-color: currentColor; opacity: 0; }
+.sa-cas-llena { inset: 0; border-radius: var(--cas-radio, 32%); background: var(--cas-llena, #2F6B47); opacity: 0; transform: scale(.3); }
+.sa-cas-p { height: 9%; min-height: 1.5px; border-radius: 999px; background: var(--cas-palomita, #fff); transform-origin: 0 50%; }
+.sa-cas-p1 { left: 20.8%; top: 47.6%; width: 26.5%; transform: rotate(45deg) scaleX(0); }
+.sa-cas-p2 { left: 39.6%; top: 66.3%; width: 56%; transform: rotate(-45deg) scaleX(0); }
+.sa-casilla[data-estado="carga"] .sa-cas-tramo { opacity: 1; animation: sa-cas-gira var(--casilla-gira, 900ms) linear infinite; }
+.sa-casilla[data-estado="hecho"] .sa-cas-aro { opacity: 0; animation: sa-cas-cierra var(--casilla-d, 420ms) var(--ease, ease) both; }
+.sa-casilla[data-estado="hecho"] .sa-cas-llena { opacity: 1; transform: none; animation: sa-cas-llena var(--casilla-d, 420ms) var(--ease, ease) both; }
+.sa-casilla[data-estado="hecho"] .sa-cas-p1 { transform: rotate(45deg) scaleX(1); animation: sa-cas-p1 var(--casilla-d, 420ms) var(--ease, ease) both; }
+.sa-casilla[data-estado="hecho"] .sa-cas-p2 { transform: rotate(-45deg) scaleX(1); animation: sa-cas-p2 var(--casilla-d, 420ms) var(--ease, ease) both; }
+.sa-casilla.sa-cas-ya > sa-i { animation: none !important; }   /* ya estaba hecha al pintar: sin repetir el dibujo */
+@keyframes sa-cas-gira { to { transform: rotate(360deg); } }
+@keyframes sa-cas-cierra { 0% { opacity: .28; } 28% { opacity: 1; } 55% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes sa-cas-llena { 0%, 22% { opacity: 0; transform: scale(.3); } 55% { opacity: 1; transform: scale(1.04); } 68%, 100% { opacity: 1; transform: none; } }
+@keyframes sa-cas-p1 { 0%, 52% { transform: rotate(45deg) scaleX(0); } 72%, 100% { transform: rotate(45deg) scaleX(1); } }
+@keyframes sa-cas-p2 { 0%, 70% { transform: rotate(-45deg) scaleX(0); } 100% { transform: rotate(-45deg) scaleX(1); } }
 @media (prefers-reduced-motion: reduce) {
   .sa-pop, .sa-desde, .sa-sacude { animation: none; }
   .sa-interruptor span::after, .sa-pildora, .sa-se-va, .sa-insignia-nom { transition: none; }
   .sa-insignia-entra, .sa-insignia-sale, .sa-crece-asienta { animation: none; }
+  .sa-interruptor input:active + span::after { transform: none; } .sa-interruptor input:checked:active + span::after { transform: translateX(20px); }
+  sa-c > sa-n, .sa-casilla > sa-i { animation: none !important; } sa-c::before { animation: none; opacity: 0; }
 }

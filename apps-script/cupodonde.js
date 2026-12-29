@@ -44,9 +44,9 @@ var CUPO_CLASES_ = ['huespedes', 'alma', 'pedido', 'fondo'];
    o cupoDondeHoy_) o decir «sin red»: lo revisa .github/cupo-donde.js. */
 var CUPO_TAREAS_ = {
   /* procesarCola, fuera de la pausa */
-  enviarPropios_: ['huespedes', ''], procesarColaNucleo_: ['huespedes', ''], chicoVigia_: ['huespedes', ''], chicoNube_: ['fondo', ''],   /* Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md) */ recepcionProcesar_: ['huespedes', ''],
+  webhookLlaveRevisar_: ['huespedes', ''], enviarPropios_: ['huespedes', ''], procesarColaNucleo_: ['huespedes', ''], chicoVigia_: ['huespedes', ''], chicoNube_: ['fondo', ''],   /* Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md) */ recepcionProcesar_: ['huespedes', ''],
   progProcesar_: ['huespedes', ''], envioEsperaProcesar_: ['huespedes', ''], earlyRevisar_: ['huespedes', ''],
-  extensionRevisar_: ['huespedes', ''], pinFaltaRevisar_: ['huespedes', ''], sincronizarInbox_: ['huespedes', ''], revisarSinRespuesta_: ['huespedes', ''],
+  extensionRevisar_: ['huespedes', ''], pinFaltaRevisar_: ['huespedes', ''], sincronizarInbox_: ['huespedes', ''], hospRecuperar_: ['huespedes', ''], revisarSinRespuesta_: ['huespedes', ''],
   hubDespuesProcesar_: ['huespedes', ''], decisionesSalir_: ['huespedes', ''], decisionesProcesar_: ['huespedes', ''],
   usoLuegoVolcar_: ['alma', ''], recibosVolcar_: ['alma', ''], opWaProcesar_: ['alma', ''], nrRevisar_: ['alma', ''], bparRevisar_: ['alma', ''],
   diaAvisosProcesar_: ['alma', ''], vozSecProcesar_: ['alma', ''], complRevisar_: ['alma', ''], pendProcesar_: ['alma', ''], chatPreguntasRevisar_: ['alma', ''],

@@ -361,7 +361,7 @@ function orbitaNombreGuardar_(adm, x, nombre) {
     if (!x.mid) return;
     var m = microFilas_().filter(function (y) { return String(y.id) === String(x.mid); })[0]; if (!m) return;
     var viejo = m.nombre;
-    if (viejo !== nombre && m.fila) microHoja_().getRange(m.fila, MICRO_CAB_.indexOf('nombre') + 1).setValue(nombre);
+    if (viejo !== nombre && m.fila) microHoja_().getRange(m.fila, MICRO_CAB_.indexOf('nombre') + 1).setValue(celdaSegura_(nombre));
     if (!m.tema_id) return;
     temaAliasSumar_(m.tema_id, nombre);
     TEMA_MEMO_ = null; var t = temaLeer_(m.tema_id);

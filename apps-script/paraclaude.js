@@ -149,7 +149,7 @@ function paraClaudeCrear_(adm, inp) {
   try { microGuardar_(m); } catch (e) { console.error('microGuardar_: ' + e); }
   if (m.fila) { try { abrePedido_(adm && adm.email, m.id); } catch (e) { console.error('abrePedido_: ' + e); } }   // uno de sus pedidos recientes (almaabre.js)
   /* chat: en qué chat con Alma caen sus respuestas (el de quien lo pidió). micro: su microproyecto. */
-  try { paraClaudeHoja_().appendRow([id, fecha, quien, inp.app || 'Otro', inp.tipo || 'mejora', inp.prioridad || 'normal', ajuste ? m.nombre : titulo, cuerpo.slice(0, 45000), disparo.ok ? 'con Claude' : 'pendiente', issue, disparo.url || '', '', disparo.ok ? paraClaudeHuella_(llave) : '', '', (adm && adm.email) || '', m.id, nivel, disparo.ok && lector ? paraClaudeHuella_(lector) : '', disparo.ok && lector ? Date.now() : '']); }
+  try { paraClaudeHoja_().appendRow(celdaSegura_([id, fecha, quien, inp.app || 'Otro', inp.tipo || 'mejora', inp.prioridad || 'normal', ajuste ? m.nombre : titulo, cuerpo.slice(0, 45000), disparo.ok ? 'con Claude' : 'pendiente', issue, disparo.url || '', '', disparo.ok ? paraClaudeHuella_(llave) : '', '', (adm && adm.email) || '', m.id, nivel, disparo.ok && lector ? paraClaudeHuella_(lector) : '', disparo.ok && lector ? Date.now() : ''])); }
   catch (e) { return { ok: false, error: 'No pude guardarlo: ' + e }; }
   /* Lo que no salió de un mensaje suyo (rondas de los agentes, bots de prueba, Pendientes) queda anotado en su chat.
      Lo que sí salió de su chat (sinChat) ya está ahí: su mensaje y la respuesta de Alma. */
@@ -378,7 +378,7 @@ function paraClaudeReintentar_() {
         reg[id] = (reg[id] || 0) + 1; continue;
       }
       sh.getRange(fila, C.estado + 1).setValue('con Claude');
-      sh.getRange(fila, C.sesion + 1).setValue(d.url || '');
+      sh.getRange(fila, C.sesion + 1).setValue(celdaSegura_(d.url || ''));
       sh.getRange(fila, C.llave + 1).setValue(paraClaudeHuella_(llave));
       sh.getRange(fila, C.nivel + 1).setValue(claudeNivel_(d.nivel));
       if (lector) { sh.getRange(fila, C.lector + 1).setValue(paraClaudeHuella_(lector)); sh.getRange(fila, C.fecha_lector + 1).setValue(Date.now()); }
@@ -582,8 +582,8 @@ function paraClaudeRespuesta_(b) {
        entrega el resultado (Juan, 12-nov-2026); entonces ni «Unir el PR» ni «para que lo unas». */
     var esc = ''; try { esc = escalarAlResponder_(String(v[i][15] || ''), estado, enlaces, cuerpoR); } catch (e) { console.error('escalarAlResponder_: ' + e); }
     /* Sin «Unir el PR» en Acciones: Claudio une y publica solo (Juan, 17-nov-2026, pc1794936657400). */
-    sh.getRange(i + 2, 9).setValue(estado === 'listo' ? (conPr ? 'PR listo' : 'respondido') : estado);
-    sh.getRange(i + 2, 12, 1, 2).setValues([[texto.slice(0, 45000), '']]);   // la llave ya no sirve
+    sh.getRange(i + 2, 9).setValue(celdaSegura_(estado === 'listo' ? (conPr ? 'PR listo' : 'respondido') : estado));
+    sh.getRange(i + 2, 12, 1, 2).setValues(celdaSegura_([[texto.slice(0, 45000), '']]));   // la llave ya no sirve
     /* Pendientes y Notificaciones lo ven en su próxima consulta, con su PR nuevo (pendcache.js; la lista de PR se vuelve a pedir). */
     try { pcSucio_(true); } catch (e) {} if (enlaces.some(function (u) { return /\/pull\/\d+/.test(u); })) { try { CacheService.getScriptCache().remove('prs_abiertos'); } catch (e) {} }
     if (v[i][17]) sh.getRange(i + 2, 18).setValue('');                         // ni el lector de la biblioteca
@@ -599,7 +599,7 @@ function paraClaudeRespuesta_(b) {
       var es = ctx ? 'pregunta' : estado;
       if (m && m.ya_no_pide && estado === 'pregunta') return;   // Juan ya contestó mientras se armaban las opciones: no se le pregunta otra vez
       opGuardar_(dest, 'alma', 'claude', paraClaudeFecha_() + ' · ' + texto + (ctx && faltaban ? '\n\n' + ctx.necesito + '\n[[opciones]]\n' + ctx.opciones.join('\n') + '\n[[/opciones]]' : ''), pasosC, CHAT_DESARROLLO_);
-      if (esc !== 'unir') paraClaudeAvisar_(titulo, voz || cuerpoR.slice(0, 200), es === 'listo' && !conPr ? 'consulta' : es, String(v[i][15] || ''), ctx);
+      if (esc !== 'unir') paraClaudeAvisar_(titulo, voz || cuerpoR, es === 'listo' && !conPr ? 'consulta' : es, String(v[i][15] || ''), ctx);
     };
     return { ok: true };
   } finally { soltar(); if (avisar) { try { avisar(); } catch (e) { console.error('paraClaudeRespuesta_ avisar: ' + e); } } eqDesarrolloSuave_(); }   // el estado de Desarrollo, al día (equipos.js)
@@ -662,7 +662,7 @@ function paraClaudeMarcar_(id, estado, nota) {
   var sh = ssAlma_().getSheetByName('ALMA_PARA_CLAUDE'); if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'sin hoja' };
   var ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]); }), i = ids.indexOf(String(id));
   if (i < 0) return { ok: false, error: 'no existe' };
-  sh.getRange(i + 2, 9).setValue(String(estado || 'hecho') + (nota ? ' · ' + String(nota).slice(0, 300) : ''));
+  sh.getRange(i + 2, 9).setValue(celdaSegura_(String(estado || 'hecho') + (nota ? ' · ' + String(nota).slice(0, 300) : '')));
   try { pcSucio_(true); } catch (e) {}
   return { ok: true };
 }
@@ -688,7 +688,7 @@ function accionCrear_(titulo, instruccion, enlace, origen) {
       for (var k = 0; k < v.length; k++) if (String(v[k][4]) === enlace && String(v[k][5]) === 'pendiente') return { ok: true, id: String(v[k][0]), repetida: true };
     }
     var id = 'ac' + Date.now();
-    sh.appendRow([id, Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm'), titulo, String(instruccion || '').trim().slice(0, 2000), enlace, 'pendiente', String(origen || '').slice(0, 60)]);
+    sh.appendRow(celdaSegura_([id, Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm'), titulo, String(instruccion || '').trim().slice(0, 2000), enlace, 'pendiente', String(origen || '').slice(0, 60)]));
     return { ok: true, id: id };
   } finally { soltar(); }
 }

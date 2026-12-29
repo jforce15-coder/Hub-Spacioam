@@ -162,6 +162,7 @@ function amanoLimpieza_() {
     corto.push(venc.length + (venc.length === 1 ? ' tarea vencida o de hoy' : ' tareas vencidas o de hoy') + ' (de ' + ab.length + ' abiertas).');
     detalle.push('Tareas vencidas o de hoy: ' + venc.slice(0, 8).map(function (t) { return amanoCorta_(t.texto, 70) + (t.prop && t.prop !== '-' ? ' (' + t.prop + ')' : ''); }).join('; '));
   } else if (ab.length) corto.push(ab.length + (ab.length === 1 ? ' tarea abierta' : ' tareas abiertas') + ', ninguna vencida.');
+  else if (cfg.tareasRota) corto.push('No se pudo leer la lista de tareas de Epi.');
   /* Llegadas y salidas de hoy, según la hoja de reservas (las canceladas no cuentan). */
   try {
     /* Del paquete de llegadas y salidas si está al día (amanollegadas.js); si no, la hoja como antes. */

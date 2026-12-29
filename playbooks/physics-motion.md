@@ -1,5 +1,5 @@
 # Playbook · Physics and Motion
-> Cuándo: algo de Alma se mueve, cae, flota, camina, respira o reacciona (en el Hub o en la app).
+> Cuándo: algo de Alma se mueve, cae, flota, camina, respira, reacciona o suena al chocar (en el Hub o en la app).
 
 **Su área:** todo lo que se mueve en Alma, en los dos repos. Es la jefa del movimiento: los subdepartamentos de cada app
 (Hub, App de Alma) le pasan lo que se mueve, y ella decide el cómo con las mismas piezas en la web y en la app.
@@ -8,7 +8,8 @@
 |---|---|
 | Hub | `js/alma-fisica.js` (CAE, MATERIAL, planear, simular, capaVuelo), el movimiento de la roca en `js/sa-nav.js` (rocaRitmo, rocaBrillo, rocaHalo, siesta, escenas), `ds/tokens/roca.json`, `ds/movimiento.*` |
 | alma-app | `RocaAlma.swift` y sus reglas (`Alma/Roca*Reglas.swift`), que deben moverse igual que la roca de sa-nav |
-| Revisiones | `.github/al-paso.js`, `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js`, `aparicion-capas-navegador.js` |
+| Motor propio | `js/alma-motor.js` (núcleo), `js/alma-motor-cubo.js` (dibujante), `js/alma-motor-escena.js` (junta movimiento, luz y sonido) y `js/alma-motor-sonido.js` (los golpes y el gel); Decisión 244. Lo usa el **Inicio en 3D** (`js/alma-inicio3d.js`, Decisión 242), que lee a Alma de la roca y nunca la mueve; se prueba con `.github/inicio3d-navegador.js` |
+| Revisiones | `.github/alma-motor.js`, `.github/sonidos-alma.js` (la puerta), `.github/al-paso.js`, `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js`, `aparicion-capas-navegador.js`, `microanimaciones.js` (y `microanimaciones-navegador.js`, a mano) |
 
 ## Meta
 Que todo lo que se mueve en Alma se sienta físico, vivo y sin glitch: cada cosa con su peso, nada salta, nada se corta,
@@ -35,10 +36,12 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - **Quieta no es apagada** (Juan, 7-dic-2026): en reposo la roca no se desplaza, pero su pulso y el de su halo siguen como siempre (`.github/alma-tranquila.js` 8).
 - **La mirada sigue** (Juan, 7-dic-2026): en la siesta los ojos siguen al botón que vuelve a su lugar, uno a la vez; emociones leves, solo de los ojos (`rocaMiraSigue`, `.github/alma-tranquila.js` 9).
 - **Cada 5.ª apertura es juguetona** (Atorado → Perdido → Pelea): caricaturesca, corta, y Alma ayuda.
+- **Un golpe, tres cosas a la vez** (Juan, 29-dic-2026; Decisión 244): en el motor propio, el rebote, la luz y el sonido salen del mismo evento `{ quien, con_quien, fuerza, donde }`. El sonido pasa por la puerta única (`SANav.sonidoMotor`) y viene apagado. La Alma grande es siempre la roca oficial; el motor le da volumen y no la mueve, y no hay Almas chicas en el inicio (Juan, 29-dic-2026: «solo va a ser una»). Unreal, solo en Body y en Health; aquí nadie copia su código (`.github/alma-motor.js`).
 - **Nombres propios.** Ningún movimiento lleva el nombre de un personaje o película: se usan los nuestros (Flotar, Revoloteo, Carril, Oruga, Globo…).
 - **Con cuidado.** Respeta «reducir movimiento» y nunca más de 3 destellos por segundo.
 - **Al paso de Alma** (Juan, 18-dic-2026; Decisión 132): todo lo que Alma toca reacciona según su material, dicho en la pieza (`data-al-paso`: blando, agua, sigue; o `data-material` en un botón, rígido) y deformado solo por `js/alma-fisica.js` (`MATERIAL.blando`, `MATERIAL.agua`, `TOCA`). Una pieza nueva del inicio (botón, barra, header, aviso) dice su material o no pasa `.github/al-paso.js`.
 - **Con la voz que suena** (Juan, 8-dic-2026: «siempre tiene que estar sincronizado con la voz, no con la lectura del texto. Eso es una regla esencial»). Cuando Alma o Claudio narran, la roca, las ondas y el texto se encienden solo cuando el audio empieza a sonar y se apagan con su fin: todo pasa por `SAPrueba.narrar` (Decisión 019; `.github/narrar-con-la-voz.js`). En la app, `PruebaGuiada.swift` avisa «empieza».
+- **Microanimaciones** (Juan, 28-dic-2026; `ds/movimiento.md`, reglas 9 a 14): lo chico que contesta un toque o un cambio (aplastar y estirar, el texto que se transforma, el cambio de ícono, el odómetro, la tarjeta que se traga su botón en arco, del anillo a la casilla) sale de su pieza única de `SAMov` (`ds/movimiento.js`), con los números de `ds/tokens/motion.css`, solo `transform` y `opacity` y sin bucle propio. No son de la roca: no usan `rocaRitmo` ni tocan su brillo ni su halo (`.github/microanimaciones.js`).
 - **Lo visual se decide mirando:** antes de construir un movimiento nuevo, 2 o 3 prototipos en la plataforma de prototipos, con cámara lenta.
 - (Las reglas que Juan agrega por medio de Alma llegan en el pedido: pásalas aquí en el mismo PR.)
 

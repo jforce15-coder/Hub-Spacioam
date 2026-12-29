@@ -105,14 +105,14 @@ function macroGuardada_(ses, b) {
     fila[col.nombre] = f.nombre; fila[col.tipo] = f.tipo; fila[col.forma] = formaTxt; fila[col.leccion] = leccionTxt; fila[col.pasos_antes] = mcPasos_(f);
     ['que_logra', 'forma_directa', 'pasos_despues', 'por_que', 'prueba', 'corrida_directa'].forEach(function (k) { fila[col[k]] = ''; });
     fila[col.estado] = 'nueva'; fila[col.actualizado] = ahora;
-    sh.getRange(i + 2, 1, 1, MC_CAB_.length).setValues([fila]);
+    sh.getRange(i + 2, 1, 1, MC_CAB_.length).setValues(celdaSegura_([fila], true));
     mcAvisarNueva_();
     return { ok: true, id: id, estado: 'nueva', nueva: true, pasos: mcPasos_(f) };
   }
   var nueva = MC_CAB_.map(function () { return ''; });
   nueva[col.id] = id; nueva[col.creada] = ahora; nueva[col.nombre] = f.nombre; nueva[col.sitio] = f.sitio; nueva[col.tipo] = f.tipo;
   nueva[col.forma] = formaTxt; nueva[col.leccion] = leccionTxt; nueva[col.pasos_antes] = mcPasos_(f); nueva[col.estado] = 'nueva'; nueva[col.actualizado] = ahora;
-  sh.appendRow(nueva);
+  sh.appendRow(celdaSegura_(nueva));
   mcAvisarNueva_();
   return { ok: true, id: id, estado: 'nueva', nueva: true, pasos: mcPasos_(f) };
 }
@@ -149,8 +149,8 @@ function macroCorrida_(ses, b) {
   var sh = mcHoja_(), v = mcFilas_(sh), cId = MC_CAB_.indexOf('id'), cCorr = MC_CAB_.indexOf(r.version === 'directa' ? 'corrida_directa' : 'corrida_original');
   for (var i = 0; i < v.length; i++) {
     if (String(v[i][cId]) !== id) continue;
-    sh.getRange(i + 2, cCorr + 1, 1, 1).setValues([[JSON.stringify(resumen)]]);
-    sh.getRange(i + 2, MC_CAB_.indexOf('actualizado') + 1, 1, 1).setValues([[ts]]);
+    sh.getRange(i + 2, cCorr + 1, 1, 1).setValues(celdaSegura_([[JSON.stringify(resumen)]]));
+    sh.getRange(i + 2, MC_CAB_.indexOf('actualizado') + 1, 1, 1).setValues(celdaSegura_([[ts]]));
     break;
   }
   return { ok: true, id: id, linea: mcLineaCorrida_(resumen) };
@@ -276,8 +276,8 @@ function mcAnalizar_(id) {
   for (var k = 0; k < v.length; k++) if (String(v[k][col.id]) === String(id)) { i = k; break; }
   if (i < 0) return { ok: false, error: 'No hay una Macro con ese id (macros_mejora lista).' };
   var fila = v[i].slice(), f = mcFormaFila_(fila, col), ahora = new Date().toISOString(), previo = mcJson_(fila[col.por_que], {});
-  var poner = function () { fila[col.actualizado] = new Date().toISOString(); sh.getRange(i + 2, 1, 1, MC_CAB_.length).setValues([fila]); };
-  fila[col.estado] = 'analizando'; fila[col.actualizado] = ahora; sh.getRange(i + 2, 1, 1, MC_CAB_.length).setValues([fila]);
+  var poner = function () { fila[col.actualizado] = new Date().toISOString(); sh.getRange(i + 2, 1, 1, MC_CAB_.length).setValues(celdaSegura_([fila], true)); };
+  fila[col.estado] = 'analizando'; fila[col.actualizado] = ahora; sh.getRange(i + 2, 1, 1, MC_CAB_.length).setValues(celdaSegura_([fila], true));
   var ag = mcDirecta_(f);
   if (ag.error) {
     var n = (Number(previo && previo.intentos) || 0) + 1;
@@ -384,7 +384,7 @@ function macroMejoras_(ses, b) {
         }
       }
     }
-    if (cambio) { r[col.por_que] = JSON.stringify(pq); r[col.actualizado] = new Date(ahora).toISOString(); sh.getRange(i + 2, 1, 1, MC_CAB_.length).setValues([r]); }
+    if (cambio) { r[col.por_que] = JSON.stringify(pq); r[col.actualizado] = new Date(ahora).toISOString(); sh.getRange(i + 2, 1, 1, MC_CAB_.length).setValues(celdaSegura_([r], true)); }
     var re = pq.reemplazo;
     if (re && Number(re.ts) >= limite) {
       decisiones.push({ id: id, nombre: String(r[col.nombre]), sitio: String(r[col.sitio]), decision: re.decision, motivo: String(re.motivo || ''), ts: Number(re.ts),

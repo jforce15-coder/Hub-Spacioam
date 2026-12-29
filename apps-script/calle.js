@@ -839,7 +839,7 @@ function calleUso_(ses, b) {
   var sh = calleUsoHoja_(), ya = {};
   if (sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach(function (r) { ya[r[0] + '|' + (r[1] instanceof Date ? r[1].toISOString() : String(r[1]))] = true; });
   var nuevas = filas.filter(function (f) { var k = f[1] + '|' + f[2]; if (ya[k]) return false; ya[k] = true; return true; });
-  if (nuevas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevas.length, CALLE_USO_CAB_.length).setValues(nuevas);
+  if (nuevas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevas.length, CALLE_USO_CAB_.length).setValues(celdaSegura_(nuevas));
   return { ok: true, guardadas: nuevas.length };
 }
 /* calleUsoLeer { n? } → { ok, usos: [{ inicio, minutos, bateriaGastada, bateriaHora, despertares, falsos, despertaresHora,

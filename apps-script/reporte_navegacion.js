@@ -22,12 +22,12 @@ function rnvTop_(o, n) { return Object.keys(o).sort(function (a, b) { return o[b
 function rnvAnalizar_(F) {
   F = (F || []).slice().sort(function (a, b) { return a.ts - b.ts; });
   var m = { filas: F.length, pasos: 0, resultados: 0, ok: 0, errores: 0, tapado: 0, sin_motivo: 0, necesita_permiso: 0, permiso_pide: 0, permiso_si: 0, permiso_no: 0,
-    pide_otra_vez: 0, te_toca: 0, vencidos: 0, devueltas: 0, cambios_turno: 0, reintentos: 0, lentos: 0, reentregas: 0, reencolados: 0, reencola_por_reconexion: 0, cancelados: 0, tarde: 0, por_aparato: {}, por_accion: {}, vencidos_por_motivo: {} };
+    pide_otra_vez: 0, te_toca: 0, vencidos: 0, devueltas: 0, cambios_turno: 0, reintentos: 0, lentos: 0, reentregas: 0, reencolados: 0, reencola_por_reconexion: 0, cancelados: 0, cancelados_por_aparato_desconocido: 0, ttl_extendidos: 0, ttl_vencio_igual: 0, tarde: 0, por_aparato: {}, por_accion: {}, vencidos_por_motivo: {} };
   var Q = {}, sitio = {}, ultSi = {}, ultPaso = {}, racha = {}, pideDesde = {}, tocaDesde = {}, err = {}, errSitio = {}, cola = [], corre = [], humano = [], frenos = [];
   var q = function (k) { return Q[k] = Q[k] || { cola: [], corre: [] }; };
   /* Desde el 13-dic-2026 la fila trae el id del paso: se empareja por id (un paso cancelado, una re-entrega o un resultado
      tarde ya no corren la cola). Las filas sin id siguen con la cola por rol|aparato de antes. */
-  var porId = {};
+  var porId = {}, ext = {};
   var medir = function (f, x, t) {
     var s = (t - (x.te || x.t0)) / 1000; corre.push(s);
     if (s > RNV_LENTO_S_) { m.lentos++; frenos.push({ que: 'tardó en volver', rol: f.rol, aparato: f.aparato, paso: x.paso, segundos: Math.round(s) }); }
@@ -47,6 +47,8 @@ function rnvAnalizar_(F) {
   F.forEach(function (f) {
     seguir(f);
     var k = f.rol + '|' + f.aparato, acc = String(f.paso || '').split(' ')[0], t = f.ts, id = String(f.id || '');
+    /* 29-dic-2026: el plazo de un paso creció 60 s tras una reconexión reciente (sesiones.js); no es error ni freno. */
+    if (f.tipo === 'ttl_extendido') { m.ttl_extendidos++; if (id) ext[id] = 1; return; }
     if (id && f.tipo !== 'paso') {
       if (f.tipo === 'entregado') { var xe = porId[id]; if (xe && !xe.te) { xe.te = t; cola.push((t - xe.t0) / 1000); } return; }
       if (f.tipo === 'reentregado') { m.reentregas++; return; }
@@ -67,6 +69,8 @@ function rnvAnalizar_(F) {
       if (racha[f.rol] === RNV_REINTENTO_) m.reintentos++;
     } else if (f.tipo === 'reentregado' || f.tipo === 'cancelado' || f.tipo === 'tarde') {
       m[f.tipo === 'reentregado' ? 'reentregas' : f.tipo === 'cancelado' ? 'cancelados' : 'tarde']++;
+      /* 29-dic-2026: el paso para un aparato que no es de Alma ya no se encola: sale cancelado (sesiones.js sesEncolar_). */
+      if (f.tipo === 'cancelado' && f.motivo === 'aparato_desconocido') m.cancelados_por_aparato_desconocido++;
     } else if (f.tipo === 'entregado') {
       var p = q(k).cola.shift(); if (p) { cola.push((t - p.t) / 1000); q(k).corre.push({ t: t, t0: p.t, paso: p.paso }); }
     } else if (f.tipo === 'resultado' || f.tipo === 'te_toca') {
@@ -85,6 +89,8 @@ function rnvAnalizar_(F) {
       if (f.motivo) { fr.motivo = String(f.motivo); rnvSuma_(m.vencidos_por_motivo, fr.motivo); } else rnvSuma_(m.vencidos_por_motivo, 'sin_dato');
       if (f.latido_hace_s !== '' && f.latido_hace_s != null && isFinite(Number(f.latido_hace_s))) fr.latido_hace_s = Number(f.latido_hace_s);
       if (Number(f.ttl_s) > 0) fr.ttl_s = Number(f.ttl_s);
+      /* 29-dic-2026: venció aunque su plazo ya había crecido 60 s por una reconexión reciente (sesiones.js). */
+      if (ext[String(f.id || '')]) { fr.ttl_extendido = true; m.ttl_vencio_igual++; }
       frenos.push(fr);
       Object.keys(Q).forEach(function (x) { if (x.indexOf(f.rol + '|') === 0) Q[x] = { cola: [], corre: [] }; });
     } else if (f.tipo === 'permiso') { m.permiso_pide++; pideDesde[f.rol] = t; }
@@ -117,7 +123,7 @@ function rnvProponer_(m, previa) {
     'pide_otra_vez, permisos que se volvieron a pedir porque el sí venció; reintentos, el mismo paso 3 veces seguidas. ' +
     'El Hub no carga páginas ni manda headers ni código: solo encola pasos de una lista cerrada que la app corre; «tardó en entregarse» es que ningún aparato recogió el paso (app cerrada o al fondo), no la carga del sitio. ' +
     'espera_siguiente_s son los segundos entre el resultado de un paso y el paso siguiente del mismo agente (arrancar su turno y pensar). ' +
-    'reentregas, reencolados (aparato dormido o al fondo), reencola_por_reconexion (iba a vencer y su aparato volvió a tiempo: no es un reintento), cancelados y tarde explican frenos falsos. Nunca propongas cambiar el User-Agent ni reintentar toques solos. Cada una: titulo (máx. 8 palabras), porque (1 frase con la cifra), ' +
+    'reentregas, reencolados (aparato dormido o al fondo), reencola_por_reconexion (iba a vencer y su aparato volvió a tiempo: no es un reintento), cancelados (cancelados_por_aparato_desconocido: el paso no se encoló), ttl_extendidos (pasos cuyo plazo creció 60 s tras una reconexión; ttl_vencio_igual: los que vencieron aun así) y tarde explican frenos falsos. Nunca propongas cambiar el User-Agent ni reintentar toques solos. Cada una: titulo (máx. 8 palabras), porque (1 frase con la cifra), ' +
     'efecto (qué indicador mueve y cuánto), tipo ("invisible" si Juan no nota nada: tiempos de espera, reintentos, cómo se lee la página, avisos que la app cierra sola; "visible" si cambia lo que Juan ve o hace: ' +
     'cuánto dura su permiso, qué se le pide, la pantalla de Los 4) y para_claude (instrucción técnica, 2 a 4 frases, diciendo el repo: Hub-Spacioam sesiones.js/cuatro.js, alma-app SesionesReglas.swift, o navegador). ' +
     'Si no hubo frenos, dilo y propone menos. Responde SOLO JSON: {"lectura":"2 frases: cómo estuvo el día","propuestas":[…]}.';

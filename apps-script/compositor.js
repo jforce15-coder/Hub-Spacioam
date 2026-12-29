@@ -37,7 +37,7 @@ function compPlantillas_(ses, b) {
     var mias = compPlantLeer_(sh).filter(function (r) { return String(r[1]).toLowerCase() === email; });
     if (mias.length >= 60) return { ok: false, error: 'Ya tienes 60 plantillas: borra alguna para guardar otra.' };
     if (mias.some(function (r) { return String(r[3]).trim() === texto; })) return compPlantLista_(sh, email, 'Esa plantilla ya estaba guardada.');
-    sh.appendRow(['p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), email, nombre, texto, new Date()]);
+    sh.appendRow(celdaSegura_(['p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), email, nombre, texto, new Date()]));
     return compPlantLista_(sh, email, 'Guardada.');
   }
   if (que === 'borrar') {

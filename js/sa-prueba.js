@@ -79,7 +79,16 @@
        Nada de barras de nivel. */
     ".sap-mic{position:relative;transition:background-color .2s}.sap-mi{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .22s ease,transform .34s cubic-bezier(.3,1.4,.5,1)}",
     ".sap-mi-p{opacity:.001;transform:scale(.3) rotate(-45deg)}.sap-para>.sap-mi-m{opacity:.001;transform:scale(.3)}.sap-para>.sap-mi-p{opacity:1;transform:none}",
-    ".sap-aviso{position:absolute;z-index:9;right:14px;top:calc(68px + env(safe-area-inset-top,0px));max-width:calc(100% - 28px);padding:8px 14px;border-radius:16px;background:#23211F;color:#F4F2EF;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 30px -16px rgba(40,30,25,.6);pointer-events:none}.sap-aviso:empty{display:none}",
+    /* EL AVISO de lo que está pasando (Juan, 28-dic-2026: «debería de aparecer cerca del botón de grabar… un color más distintivo…
+       que haga entender que se está ejecutando una acción»). Su lugar lo pone avisoLugar y su estado avisoQue: data-que = oye · va
+       (naranja y con vida) · ok · nota (oscuro, quieto). Un solo bucle, y solo mientras algo pasa. */
+    ".sap-aviso{position:absolute;z-index:9;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:42px;padding:8px 14px 8px 11px;border-radius:21px;background:#2B2B2E;color:#F4F2EF;font:600 13px/1.3 Montserrat,system-ui,sans-serif;box-shadow:0 12px 26px -14px rgba(60,40,20,.7);pointer-events:none;transform-origin:100% 100%;animation:sapAviso .38s cubic-bezier(.3,1.3,.5,1)}.sap-aviso:empty{display:none}",
+    ".sap-aviso[data-que=va],.sap-aviso[data-que=oye]{background:#F08A24;color:#1F1F21}.sap-aviso span{flex:1;min-width:0;overflow-wrap:anywhere}",
+    ".sap-aviso i{flex:none;position:relative;width:20px;height:20px;display:grid;place-items:center;font:700 14px/1 Montserrat,system-ui,sans-serif;color:#F9A44A}.sap-aviso i svg{width:20px;height:20px}",
+    ".sap-aviso[data-que=va] i::before{content:'';position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2.5px solid rgba(31,31,33,.24);border-top-color:#1F1F21;animation:sapGira .8s linear infinite}",
+    ".sap-aviso[data-que=oye] i::before{content:'';width:11px;height:11px;border-radius:50%;background:#1F1F21;animation:sapLate 1s ease-in-out infinite alternate}",
+    "@keyframes sapAviso{from{opacity:0;transform:translateY(8px) scale(.94)}}@keyframes sapGira{to{transform:rotate(1turn)}}@keyframes sapLate{from{transform:scale(.6);opacity:.55}}@keyframes sapPulsa{from{opacity:.4}}",
+    "@media (prefers-reduced-motion:reduce){.sap-aviso{animation:none}.sap-aviso[data-que=va] i::before,.sap-aviso[data-que=oye] i::before{animation:sapPulsa 1.2s ease-in-out infinite alternate}}",
     ".sap-menu{position:absolute;right:12px;top:66px;z-index:8;min-width:244px;padding:6px;border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 24px 50px -24px rgba(40,30,25,.45),inset 0 1px 0 #fff;transform-origin:88% 0;display:none}.sap-menu.on{display:block;animation:sapMenu .38s cubic-bezier(.3,1.3,.5,1)}",
     "@keyframes sapMenu{from{opacity:0;transform:scale(.7)}}",
     ".sap-menu button{display:flex;width:100%;min-height:46px;align-items:center;gap:12px;border:0;border-radius:14px;background:transparent;padding:0 12px;color:#3E3F3F;font:500 14px Montserrat,system-ui,sans-serif;text-align:left}.sap-menu button:active{background:#F3EFEA}.sap-menu button svg{color:#E9826A;flex:none}.sap-menu button.on{background:#F3EFEA}",
@@ -197,6 +206,9 @@
     ".sap-appv li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(62,63,63,.08)}.sap-appv li:first-child{border-top:0}",
     ".sap-appv li>i{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;display:grid;place-items:center;background:#EFEAE4;color:#55524F;font:600 11px Montserrat,system-ui,sans-serif;font-style:normal}",
     ".sap-appv li.ok>i{background:#2F6B47;color:#fff}.sap-appv li.no>i{background:#B54D36;color:#fff}.sap-appv li.raro>i{background:#9A6B12;color:#fff}",
+    /* Del anillo a la casilla (ds/movimiento.md, regla 14; Juan, 28-dic-2026): mientras un paso se guarda, su número es un
+       anillo que da vueltas; guardado, el anillo se cierra y dibuja su palomita en el mismo círculo verde de siempre. */
+    ".sap-appv li>i.sa-casilla{background:none;color:#55524F;--cas-radio:50%;--cas-llena:#2F6B47}",
     ".sap-appv li b{display:block;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-appv li small{display:block;margin-top:3px;font:500 12.5px/1.45 Montserrat,system-ui,sans-serif;color:#5E5857}",
     ".sap-apie{width:100%;max-width:400px;margin-top:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:12px}.sap-apie>p{margin:0;font:400 22px/1.25 Valky,Georgia,serif;color:var(--sa-tinta)}",
     ".sap-apie .dos{display:flex;gap:10px;width:100%}.sap-apie .dos>button{flex:1}",
@@ -282,7 +294,7 @@
     ".sap.mat .sap-paso p{color:var(--tx)}.sap.mat .sap-paso .esp,.sap.mat .sap-pn-top .deb{background:var(--lav);color:var(--tx)}.sap.mat .sap-paso .esp b{color:var(--tx2)}",
     ".sap.mat .sap-barra i{background:var(--blanco-3)}.sap.mat .sap-barra i.on{background:var(--naranja)}.sap.mat .sap-ondas i{background:var(--naranja)}",
     ".sap.mat .sap-resp .si,.sap.mat .sap-fin button,.sap.mat .sap-nota button{background:var(--negro);color:var(--sobre-negro)}",
-    ".sap.mat .sap-aviso{background:var(--negro)}.sap.mat .sap-menu button svg{color:var(--naranja)}",
+    ".sap.mat .sap-menu button svg{color:var(--naranja)}",
     ".sap.mat .sap-lente .sap-no{overflow-wrap:normal;word-break:normal;hyphens:none}",   // nunca partir una palabra a la mitad
     "@media (max-width:389px){.sap.mat .sap-lente{gap:6px}.sap.mat .sap-lente .sap-op:not(.sap-otra){padding:5px 3px;gap:4px}}",   // en el iPhone angosto cada opción se lee entera
     "@media (min-width:700px){.sap.mat .sap-lente .sap-op:not(.sap-otra){flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:64px;padding:6px 8px}.sap.mat .sap-lente .sap-otra{align-self:stretch}}",   // en el iPad la columna es angosta y sobra alto: la letra arriba, el nombre debajo
@@ -934,7 +946,7 @@
       var cerrar = function (despues) {
         if (!S.vivo) return; S.vivo = false; S.turno++; if (S.colaNo) { S.colaNo(); S.colaNo = null; } if (S.muUrl) { try { URL.revokeObjectURL(S.muUrl); } catch (e) {} S.muUrl = ""; } NV.avisar = null; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
         huecoEn(null);   // la roca vuelve a su lugar mientras la prueba se desvanece
-        d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
+        d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco); w.removeEventListener("resize", avisoLugar);
         if (S.tapa) { S.tapa = false; tapar(false, root); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
         root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420);
         if (despues && despues.then) { var listo = false, ok = function () { if (!listo) { listo = true; cerrarOk(); } }; despues.then(ok, ok); setTimeout(ok, 6000); }
@@ -1074,13 +1086,35 @@
         lado.addEventListener("click", function () { if (S.min) plegar(false); });   // tocar los Ajustes minimizados los vuelve a abrir
         root.appendChild(cu);
         if (w.ResizeObserver) { A.ro = new w.ResizeObserver(function () { ajustarMarco(); }); A.ro.observe(esc); }
-        w.addEventListener("resize", ajustarMarco);
+        w.addEventListener("resize", ajustarMarco); w.addEventListener("resize", avisoLugar);
         return A;
       }
       function boton(caja, cls, ico, et, fn) { var b = el("button", cls + (cls === "sap-mic" ? recCls("mediano") : "")); b.type = "button"; b.setAttribute("aria-label", et); b.title = et; b.innerHTML = cls === "sap-mic" ? micIco(21) : svg(ico, 21); b.onclick = fn; if (cls === "sap-mic" && NV.hay && !S.rec && w.SARecord) w.SARecord.estado(b, "pendiente"); caja.appendChild(b); return b; }
+      /* Una sola función dice qué está pasando: te oye, está en eso, quedó o es una nota. Lo que termina en «…» sigue pasando. */
+      function avisoQue(t) { return /^Te escucho/.test(t) ? "oye" : /…$|^Quédate/.test(t) ? "va" : /✓|^Elegiste|^Listo|^Volvieron|copiado/.test(t) ? "ok" : "nota"; }
       function aviso(t, ms) {
-        A.aviso.textContent = t || ""; clearTimeout(aviso.t);
-        if (t && ms) aviso.t = setTimeout(function () { if (A.aviso.textContent === t) A.aviso.textContent = ""; }, ms);
+        var a = A.aviso, q = avisoQue(t = t || ""); clearTimeout(aviso.t); a.textContent = "";
+        if (!t) return;
+        if (a.dataset.que !== q) { a.dataset.que = q; a.style.animation = "none"; void a.offsetWidth; a.style.animation = ""; }   // entra otra vez solo si cambió lo que pasa
+        var i = el("i"); i.setAttribute("aria-hidden", "true"); if (q === "ok") i.innerHTML = svg(ICO.elegir, 20); else if (q === "nota") i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 6v7M12 17.6v.1"/></svg>';
+        a.appendChild(i); a.appendChild(el("span", "", t)); avisoLugar(); setTimeout(avisoLugar, 60); setTimeout(avisoLugar, 620);   // las opciones se vuelven a dibujar y los Ajustes se pliegan (.55s)
+        if (ms) aviso.t = setTimeout(function () { a.textContent = ""; }, ms);
+      }
+      /* Junto a lo que se tocó: sobre el campo de la barra píldora, pegado al micrófono (si hay algo escrito, encima de la barra
+         para no taparlo); sin barra, encima de las decisiones; en pantalla completa, bajo sus botones. Nunca arriba, lejos del dedo. */
+      function avisoLugar() {
+        var a = A.aviso, R = root.getBoundingClientRect(); if (!a || !a.firstChild || !R.width) return;
+        var ve = function (x) { var r = x && x.getBoundingClientRect(); return r && r.width && r.height && r.top < R.bottom && r.bottom > R.top ? r : null; };
+        var pon = function (iz, de, ab, ar) { a.style.left = iz === null ? "auto" : iz + "px"; a.style.right = de + "px"; a.style.bottom = ab === null ? "auto" : ab + "px"; a.style.top = ar ? ar + "px" : "auto"; a.style.maxWidth = (R.width - 24) + "px"; };
+        var f = root.classList.contains("full") && ve(root.querySelector(".sap-fbar")); if (f) { pon(null, 12, null, f.bottom - R.top + 8); return; }
+        var b = root.querySelector(".sap-chat"), c = ve(b);
+        if (c) {
+          var ta = b.querySelector("textarea"), t = ta.getBoundingClientRect(), m = b.querySelector(".sap-mic").getBoundingClientRect();
+          if (!ta.value) pon(t.left - R.left, R.right - m.left + 6, R.bottom - m.bottom + Math.max(0, (m.height - 42) / 2));
+          else pon(null, R.right - c.right, R.bottom - c.top + 6);
+          return;
+        }
+        var g = ve(A.dec) || ve(A.lado); pon(null, 14, g ? R.bottom - g.top + 6 : 24);
       }
 
       /* ── El escenario: montar el archivo, el marco de su aparato y la pantalla completa ── */
@@ -1153,9 +1187,12 @@
         v.appendChild(el("p", "res", soloVer ? "Así se prueba." : S.afase === "leer" ? "Léelo, ve a la app a probarlo y vuelve a contarme." : "Dime cómo te fue."));
         if (S.muEl) v.appendChild(S.muEl);   // arriba de los pasos
         var ol = el("ol");
+        S.pasoI = [];
         pasos.forEach(function (x, i) {
           var r = S.resp[i], li = el("li", r === "funciono" ? "ok" : r || ""), t = el("div");
-          li.appendChild(el("i", "", r === "funciono" ? "✓" : r === "no" ? "✕" : r === "raro" ? "!" : String(i + 1)));
+          var ci = el("i", "", r === "funciono" ? "✓" : r === "no" ? "✕" : r === "raro" ? "!" : String(i + 1)); S.pasoI[i] = ci;
+          if (r === "funciono") casillaPaso(ci, "hecho", true);   // ya estaba hecho: sin volver a dibujarlo
+          li.appendChild(ci);
           t.appendChild(el("b", "", x.haces)); t.appendChild(el("small", "", deberiaTxt(x.deberia))); li.appendChild(t); ol.appendChild(li);
         });
         v.appendChild(ol);
@@ -1201,6 +1238,21 @@
         }
         S.err = el("div", "sap-err"); pie.appendChild(S.err);
       }
+      /* El círculo de un paso mientras se guarda (ds/movimiento.md, regla 14): "carga" lo vuelve un anillo que da vueltas,
+         "hecho" lo cierra y dibuja la palomita (solo cuando el Hub dijo que sí) y "" lo devuelve a su número (no se guardó).
+         Sin SAMov en la página (prueba.html, consejo.html), no hace nada: el paso se pinta al final, como antes. */
+      function casillaMov() { return w.SAMov && w.SAMov.casilla ? w.SAMov : null; }
+      /* el círculo dice su estado también a quien escucha la pantalla (antes lo decía el «✓» escrito) */
+      function casillaPaso(ci, estado, ya) {
+        var M = casillaMov(); if (!M) return false;
+        M.casilla(ci, estado, { ya: !!ya }); ci.removeAttribute("aria-hidden"); ci.setAttribute("role", "img"); ci.setAttribute("aria-label", estado === "hecho" ? "Funcionó" : "Guardando");
+        return true;
+      }
+      function pasoCirculo(k, estado) {
+        var ci = S.pasoI && S.pasoI[k]; if (!casillaMov() || !ci || !ci.isConnected) return;
+        if (estado) { casillaPaso(ci, estado); if (estado === "hecho") ci.parentNode.className = "ok"; return; }
+        ci.className = ""; ["data-estado", "role", "aria-label"].forEach(function (a) { ci.removeAttribute(a); }); ci.textContent = String(k + 1);
+      }
       /* Los pasos se guardan uno por uno (api.paso), en orden; el último cierra la prueba (terminar). */
       function guardarPasos(L, resp, nota) {
         if (S.ocupado) return Promise.resolve(null);
@@ -1209,10 +1261,11 @@
         var uno = function () {
           if (i >= L.length) return Promise.resolve(ult);
           var k = L[i++], es = typeof resp === "function" ? resp(k) : resp;
+          if (es === "funciono") pasoCirculo(k, "carga");
           return Promise.resolve(api.paso({ prueba_id: S.prueba.id, i: k, respuesta: es, nota: es === "funciono" ? "" : nota || "", sin_nota: es !== "funciono" && !nota })).then(function (r) {
             if (!r || !r.ok) throw new Error((r && r.error) || "No se guardó. Intenta otra vez.");
-            S.resp[k] = r.respuesta; ult = r; return uno();
-          });
+            S.resp[k] = r.respuesta; ult = r; if (r.respuesta === "funciono") pasoCirculo(k, "hecho"); return uno();
+          }).then(null, function (e) { if (S.resp[k] !== "funciono") pasoCirculo(k, ""); throw e; });   // no se guardó: vuelve su número (los ya guardados conservan su palomita)
         };
         return uno().then(function (r) { S.ocupado = false; botones(true); return r; }, function (e) { S.ocupado = false; botones(true); if (S.err) S.err.textContent = String(e && e.message || "No se guardó. Intenta otra vez."); return null; });
       }

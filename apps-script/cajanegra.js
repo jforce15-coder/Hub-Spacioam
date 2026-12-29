@@ -45,7 +45,7 @@ function cajaNegraApi_(ses, body) {
   });
   if (!filas.length) return { ok: true, n: 0 };
   var sh = cajaHoja_();
-  sh.getRange(sh.getLastRow() + 1, 1, filas.length, CAJA_CAB_.length).setValues(filas);
+  sh.getRange(sh.getLastRow() + 1, 1, filas.length, CAJA_CAB_.length).setValues(celdaSegura_(filas));
   var sobra = sh.getLastRow() - 1 - CAJA_MAX_FILAS_;
   if (sobra > 500) sh.deleteRows(2, sobra);
   return { ok: true, n: filas.length };

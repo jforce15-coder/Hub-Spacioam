@@ -150,8 +150,8 @@ function colaDescartar_(body) {
       set_(sh, f, { estado: 'descartado', nota: ('descartada por el robot ' + ts.slice(0, 16) + ': ' + motivo + ' · antes: ' + s_(f.v[C.nota])).slice(0, 480) });
       try {
         var d = {}; try { d = JSON.parse(f.v[C.datos] || '{}') || {}; } catch (e) {}
-        hoja_(CFG.TAB_LOG).appendRow([Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), s_(d.codigo), s_(d.propiedad), 'DESCARTADO',
-          'Fila ' + n + ' de ALMA_COLA descartada: ' + motivo, s_(f.v[C.texto]).slice(0, 300), '', '', '', 'descartada por el robot (no se mandó nada)']);
+        hoja_(CFG.TAB_LOG).appendRow(celdaSegura_([Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), s_(d.codigo), s_(d.propiedad), 'DESCARTADO',
+          'Fila ' + n + ' de ALMA_COLA descartada: ' + motivo, s_(f.v[C.texto]).slice(0, 300), '', '', '', 'descartada por el robot (no se mandó nada)']));
       } catch (e) { console.error('colaDescartar_ registro: ' + e); }
       out.push({ fila: n, hecho: true });
     });

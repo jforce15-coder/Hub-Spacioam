@@ -31,7 +31,8 @@ function progCrear_(adm, o) {
   if (d.getTime() > Date.now() + 60 * 86400000) return { error: 'Solo programo hasta 60 días adelante.' };
   var tel = normTel_(o.tel); if (!tel) return { error: 'Falta el número de WhatsApp de ' + (o.persona || 'esa persona') + '.' };
   var id = 'pg' + Date.now(), tema = ''; try { if (typeof temaActualId_ === 'function') tema = temaActualId_(adm) || ''; } catch (e) { console.error('progCrear_ tema: ' + e); }
-  hojaWaProg_().appendRow([id, new Date().toISOString(), (adm && adm.email) || '', o.persona || '', tel, String(o.texto).slice(0, 3500), d.toISOString(), zona, o.tipo === 'personal' ? 'personal' : 'equipo', 'pendiente', '', '', tema]);
+  hojaWaProg_().appendRow(celdaSegura_([id, new Date().toISOString(), (adm && adm.email) || '', o.persona || '', tel, String(o.texto).slice(0, 3500), d.toISOString(), zona, o.tipo === 'personal' ? 'personal' : 'equipo', 'pendiente', '', '', tema]));
+  if (o.extra) PropertiesService.getScriptProperties().setProperty('PROG_X_' + id, JSON.stringify(o.extra));   // qué averiguar y sus láminas (encargos.js)
   progProximo_();
   return { ok: true, id: id, para: o.persona || '+' + tel, cuando: Utilities.formatDate(d, zona, "EEEE d 'de' MMMM, HH:mm") + ' (' + (zona === CFG.TZ ? 'hora de Guatemala' : zona) + ')',
     en_espana: Utilities.formatDate(d, 'Europe/Madrid', 'd MMM HH:mm') + ' hora de España' };
@@ -47,9 +48,18 @@ function progCancelar_(id) {
   var v = sh.getRange(2, 1, n - 1, WAPROG_CAB_.length).getValues();
   for (var i = 0; i < v.length; i++) if (String(v[i][0]) === String(id)) {
     if (v[i][9] !== 'pendiente') return { error: 'Ese mensaje ya está ' + v[i][9] + '.' };
-    sh.getRange(i + 2, 10).setValue('cancelado'); progProximo_(); return { ok: true, cancelado: v[i][3] || v[i][4] };
+    sh.getRange(i + 2, 10).setValue('cancelado'); progExtra_(id); progProximo_(); return { ok: true, cancelado: v[i][3] || v[i][4] };
   }
   return { error: 'No encontré ese mensaje programado.' };
+}
+
+/* Lo que acompaña a un encargo preparado { objetivo, laminas }; se lee una vez y se borra.
+   Decisión 225 (docs/decisiones/225-encargo-preparado-y-laminas.md) */
+function progExtra_(id) {
+  var p = PropertiesService.getScriptProperties(), k = 'PROG_X_' + id, j = null;
+  try { j = JSON.parse(p.getProperty(k) || 'null'); } catch (e) {}
+  if (j) p.deleteProperty(k);
+  return j || {};
 }
 
 /* Guarda cuándo vence el próximo, para no leer la hoja cada minuto si no hay nada. */
@@ -72,11 +82,12 @@ function progProcesar_() {
       sh.getRange(i + 2, 10).setValue('enviando');
       var adm = r[2] ? adminPorEmail_(String(r[2])) : null, res;
       try {
-        res = r[8] === 'personal' ? personalEnviar_(adm, String(r[3]), String(r[4]), String(r[5]))
+        var x = progExtra_(String(r[0]));
+        res = r[8] === 'personal' ? personalEnviar_(adm, String(r[3]), String(r[4]), String(r[5]), x.objetivo || '', '', '', x.laminas ? { laminas: x.laminas } : null)
           : waEnviarAlguien_(String(r[4]), String(r[5]), { nombre: String(r[3]), de: (adm && adm.nombre) || 'Spacio AM' });
       } catch (e) { res = { ok: false, error: String(e) }; }
       var txt = res.ok ? (res.modo === 'plantilla' ? 'enviado · primer contacto (el mensaje sale cuando responda)' : 'enviado') : ('error · ' + (res.error || ''));
-      sh.getRange(i + 2, 10, 1, 3).setValues([[res.ok ? 'enviado' : 'error', txt.slice(0, 400), new Date().toISOString()]]);
+      sh.getRange(i + 2, 10, 1, 3).setValues(celdaSegura_([[res.ok ? 'enviado' : 'error', txt.slice(0, 400), new Date().toISOString()]]));
       var quien = r[3] || ('+' + r[4]);
       if (adm) {
         var aviso = res.ok ? 'Mensaje programado enviado a ' + quien + (res.modo === 'plantilla' ? ' (no había escrito en 24 h: le llegó el primer contacto y el mensaje sale cuando responda).' : '.') : 'No pude enviar el mensaje programado a ' + quien + ': ' + (res.error || 'error') ;

@@ -44,7 +44,7 @@ function caja(o) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     ssAlma_: () => ({ getSheetByName: n => hojas[n] || null }),
-    hojaCrear_: (n, cab) => hojas[n] || hoja(n, [cab]),
+    celdaSegura_: x => x, hojaCrear_: (n, cab) => hojas[n] || hoja(n, [cab]),
     cupoFuncion_() {}, uf_() { throw new Error('sin red en la prueba'); },
     rllModo_: c => c.src || 'llamada_app',
     cupoLeer_: () => ({}), cupoCalcular_: () => ({ nivel: 'verde', pctHoy: 10, usado: 100, limite: 20000 }),

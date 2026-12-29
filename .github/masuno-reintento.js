@@ -60,7 +60,7 @@ function caja(o) {
       return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ messages: [{ id: 'wamid.p' + posts.length }] }) };
     }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(['normTel_'].map(n => sacar(COD, n)).join('\n'), ctx, { filename: 'Código.js (extracto)' });
   ['candado.js', 'socios.js', 'salidahuesped.js', 'contacto.js', 'entrega.js', 'masuno.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return { ctx, props, cache, posts, filas, avisos, fallos, creadas, lecturas };

@@ -23,7 +23,7 @@ function caja() {
     CFG: { TZ: 'America/Guatemala', MODELO_REDACTOR: 'm', MODELO_CLASIFICADOR: 'c' }, precioIA_: () => [1, 5],
     Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
-    conCandado_: fn => fn(), hojaCrear_: () => ({ getLastRow: () => 1, getRange: () => ({ setValues: () => {}, getValues: () => [] }) }),
+    celdaSegura_: x => x, conCandado_: fn => fn(), hojaCrear_: () => ({ getLastRow: () => 1, getRange: () => ({ setValues: () => {}, getValues: () => [] }) }),
     adminPorEmail_: e => e === PRINCIPAL.email ? PRINCIPAL : OTRO, esAdminPrincipal_: a => !!(a && a.principal), vozWebAdmin_: () => null, agPrincipal_: () => PRINCIPAL,
     CUATRO_L_CTX_MAX_: 6000,
     cuatroLContexto_: id => x.contexto[id] || '',

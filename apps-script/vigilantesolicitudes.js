@@ -155,7 +155,7 @@ function vigSolCerrar_(adm, e) {
     var sh = hojaCrear_(VIGSOL_HOJA_, VIGSOL_CAB_);
     var filas = res.tipos.map(function (t) { return [ahora, e.desde, e.hasta, t.tipo, t.solicitudes, t.pct, t.tiempo_prom_s == null ? '' : t.tiempo_prom_s, t.tiempo_total_min, t.tipo === res.mas_tiempo ? 'sí' : '', JSON.stringify(t.canales), t.ejemplos.join(' · ')]; });
     res.nuevos.forEach(function (x) { filas.push([ahora, e.desde, e.hasta, 'nuevo: ' + x.nombre, x.solicitudes, res.total ? Math.round(1000 * x.solicitudes / res.total) / 10 : 0, '', '', '', '', x.ejemplo || '']); });
-    if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, VIGSOL_CAB_.length).setValues(filas);
+    if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, VIGSOL_CAB_.length).setValues(celdaSegura_(filas));
   } catch (err) { console.error('vigSolCerrar_ hoja: ' + err); }
   var prop = vigSolPropuestas_(res), P = PropertiesService.getScriptProperties(), ya = {};
   try { ya = JSON.parse(P.getProperty('VIGSOL_PROPUESTOS') || '{}') || {}; } catch (err) { ya = {}; }

@@ -268,8 +268,10 @@ ok(h.llama({ email: 'invitada@ejemplo.test', apps: {} }, 'estudio').ok === true,
     r = lee(BUENA); r.g.estudioInvitados_ = () => ['cuenta@ejemplo.test', 'sinfila@ejemplo.test'];
     const inv = r.g.estudioInvitadosRobot_(); ok(inv.ok && inv.invitados === 2 && inv.sin_fila === 1 && !/@/.test(JSON.stringify(inv)), 'estudio_invitados: cuántos no tienen fila, sin correos');
     r = lee(null); ok(r.g.estudioInvitadosRobot_().ok === false, '…y si la hoja no se puede leer, lo dice'); }
-  /* Una sola regla: nadie más vuelve a leer el otro correo del perfil para decidir quién es. */
-  const usan = fs.readdirSync(DIR).filter(f => f.endsWith('.js') && /ses\.email_alterno/.test(leer(f)));
+  /* Una sola regla: nadie más vuelve a leer el otro correo del perfil para decidir quién es. La Revisión de permisos
+     (sombrapermisos.js, temporal) solo cuenta y no decide: que su copia sea exacta y que nadie use su respuesta lo cuida
+     .github/sombra-permisos.js. */
+  const usan = fs.readdirSync(DIR).filter(f => f.endsWith('.js') && f !== 'sombrapermisos.js' && /ses\.email_alterno/.test(leer(f)));
   ok(usan.join() === 'puertaadmin.js' && !/email_alterno/.test(fs.readFileSync(path.join(RAIZ, 'voz-chico', 'chico.js'), 'utf8')), 'una sola función decide de quién es la sesión: hubFichasDe_ (puertaadmin.js)' + (usan.length > 1 ? ' · también en ' + usan.join(', ') : '')); }
 
 if (fallos) { console.log('::error::Puerta de administradores: ' + fallos + ' fallo(s). Mira apps-script/puertaadmin.js y la Decisión 222.'); process.exit(1); }

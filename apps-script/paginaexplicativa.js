@@ -50,7 +50,7 @@ function pagFilas_() {
   });
 }
 function pagFila_(id) { id = String(id || ''); return id ? pagFilas_().filter(function (f) { return String(f.id) === id; })[0] || null : null; }
-function pagPoner_(f, campos) { var sh = pagHoja_(); Object.keys(campos).forEach(function (k) { sh.getRange(f.fila, PAG_CAB_.indexOf(k) + 1).setValue(campos[k]); f[k] = campos[k]; }); }
+function pagPoner_(f, campos) { var sh = pagHoja_(); Object.keys(campos).forEach(function (k) { sh.getRange(f.fila, PAG_CAB_.indexOf(k) + 1).setValue(celdaSegura_(/^html[12]$/.test(k) ? celdaTrozo_(campos[k]) : campos[k])); f[k] = campos[k]; }); }
 function pagVencida_(f, ahora) { return !f || new Date(f.vence).getTime() <= (ahora || Date.now()); }
 function pagUsadasHoy_() { var hoy = pagDia_(Date.now()); return pagFilas_().filter(function (f) { return f.creado && pagDia_(f.creado) === hoy; }).length; }
 

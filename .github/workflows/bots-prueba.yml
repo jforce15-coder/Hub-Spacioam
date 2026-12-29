@@ -9,6 +9,12 @@
 # · Al unir a main: esperan a que se publique y prueban hub.spacioam.com. Si encuentran problemas abren (o
 #   actualizan) el aviso «🤖 Bots de prueba» con la etiqueta bots-prueba; el Hub se lo pasa a Claude, que abre el PR
 #   con el arreglo. Cuando vuelven a probar y todo está bien, cierran el aviso solos.
+#
+# Van en trabajos que corren a la vez (27-dic-2026): todo en uno tardaba unos 48 minutos, pasaba del tope de 45 y GitHub lo
+# cancelaba sin terminar. El tope no se sube: se reparte. Los bots van en 4 partes (cada página, usuario y función del mapa le
+# toca a una) y «aviso» las junta en un solo informe; si falta una parte, no hay informe ni se cierra el aviso. Las pruebas de
+# este repositorio en el navegador van en sus tres trabajos y no esperan la publicación. Una prueba nueva entra en el que más
+# se le parece.
 name: Bots de prueba
 
 on:
@@ -25,12 +31,20 @@ concurrency:
   group: bots-prueba-${{ github.ref }}
   cancel-in-progress: true
 
+# Las pruebas de .github piden playwright con require: está en pruebas/node_modules y sin esto no lo encuentran. Tres nunca
+# llegaron a correr aquí por eso («Cannot find module 'playwright'»).
+env:
+  NODE_PATH: ${{ github.workspace }}/pruebas/node_modules
+
 jobs:
   bots:
+    name: Bots (parte ${{ matrix.parte }} de 4)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      GH_TOKEN: ${{ github.token }}
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -50,7 +64,39 @@ jobs:
 
       - name: Que prueben los bots
         working-directory: pruebas
-        run: node bots.mjs ${{ github.event_name == 'push' && '--vivo' || '' }}
+        run: node bots.mjs --parte ${{ matrix.parte }}/4 ${{ github.event_name == 'push' && '--vivo' || '' }}
+
+      - name: Guardar la parte y sus capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bots-parte-${{ matrix.parte }}
+          path: pruebas/salida/
+          retention-days: 14
+
+  aviso:
+    name: Informe y aviso
+    needs: bots
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Traer las partes
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bots-parte-*
+          path: pruebas/partes
+
+      - name: Juntar el informe (si falta una parte, truena aquí)
+        working-directory: pruebas
+        run: node informe.mjs partes
 
       - name: Guardar el informe y las capturas
         if: always()
@@ -73,15 +119,105 @@ jobs:
           if [ -n "$ABIERTO" ]; then gh issue edit "$ABIERTO" --body-file /tmp/cuerpo.md; gh issue comment "$ABIERTO" -b "Volvieron a probar: siguen $N problema(s) graves o medios."
           else gh issue create --title "🤖 Bots de prueba: $N problema(s) en hub.spacioam.com" --label bots-prueba --body-file /tmp/cuerpo.md; fi
 
+  armazon:
+    name: Navegador · el armazón de la prueba
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Preparar el navegador de los bots
+        working-directory: pruebas
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
       - name: Armazón de la prueba en el navegador, 390 × 844 y 820 × 1180 (prototipo grande, micrófono siempre, Elegir aparte)
         # 5-dic-2026: mide el escenario de toda prueba en el teléfono y el iPad; si falla, el arreglo va en js/sa-prueba.js.
         if: always()
         run: node .github/armazon-prueba-navegador.js
 
+  inicio:
+    name: Navegador · el inicio y sus avisos
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Preparar el navegador de los bots
+        working-directory: pruebas
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
       - name: La caída de vuelta en el navegador, 390 × 844 y 820 × 1180 (volver al inicio vivo; la roca cae y queda exacta)
         # 22-dic-2026: Juan eligió B «Quietas, cae» (Decisión 156). Si falla, el arreglo va en js/sa-nav.js (rocaVuelveCae).
         if: always()
         run: node .github/volver-cae-navegador.js
+
+      - name: La esquina limpia al cargar el inicio, 390 × 844 y 820 × 1180, en la app y en el navegador (nada en (0, 0), ninguna mancha blanca de un momento)
+        # 18-dic-2026: Juan, «en la esquina de arriba a la izquierda, al cargar la pantalla de inicio, aparece por un momento
+        # un objeto blanco». Si falla, el mensaje dice qué elemento y en qué milisegundo: dale su lugar antes de mostrarlo.
+        if: always()
+        run: node .github/esquina-limpia-navegador.js
+
+      - name: El aviso del inicio va dentro de la Tarjeta de la hora, 390 × 844, 844 × 390, 320 × 568 y 820 × 1180 (botones quietos, la hora vuelve, se muda con la barra)
+        # 18-dic-2026: Juan, «el botón de archivo, settings y browser se quedan fijos… ahí se va a desplegar la notificación… y
+        # después se quita con animación y vuelve». Si falla, el arreglo va en js/sa-destino.js (lugarAviso, montar, revisarLugar).
+        # Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md)
+        if: always()
+        run: node .github/aviso-en-la-hora-navegador.js
+
+      - name: En la app, la fecha y Los 4 no se enciman en la barra de arriba (iPhone de pie y acostado, y iPad)
+        # 28-dic-2026: Juan, «quedan superpuestos encima de la hora… solo dejemos la fecha… y dejemos esa barra a los 4
+        # fantásticos». Si falla, el arreglo va en js/alma-isla-reglas.js (hueco, arriba), nunca en el CSS.
+        # Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md)
+        if: always()
+        run: node .github/barra-arriba-navegador.js
+
+      - name: Tocar una notificación enseña ese aviso en el momento (inicio de verdad, Hub lento)
+        # 22-dic-2026: Juan, «si hacemos tap en esa notificación, realmente nada pasa… se tarda demasiado en cargar».
+        # Si falla, el arreglo va en js/sa-destino.js (mensaje, ponerTocado, deUrl).
+        # Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)
+        if: always()
+        run: node .github/aviso-al-tocar-navegador.js
+
+      - name: Un aviso se lee en su chat y queda leído (inicio de verdad, Hub lento, sin red y con una decisión)
+        # Si falla, el arreglo va en js/sa-destino.js (leidoEnChat), js/sa-chats.js (deAviso) o js/alma-chat-tema.js (abrir).
+        # Decisión 226 (docs/decisiones/226-chats-lo-que-espera-a-juan.md)
+        if: always()
+        run: node .github/aviso-en-su-chat-navegador.js
+
+      - name: La aparición del inicio sin cambios de capa, cada apertura, 390 × 844, 393 × 852 y 820 × 1180, reducir movimiento y de vuelta (ningún botón debajo de su vidrio)
+        # 18-dic-2026: Juan, «algunos botones en la barra superior aparecen en el layer de atrás y después se pasan adelante».
+        # Si falla, el arreglo va en capaVuelo de js/alma-fisica.js: un grupo baja de capa entero (Decisión 141).
+        if: always()
+        run: node .github/aparicion-capas-navegador.js
+
+  chats:
+    name: Navegador · chats, voz y pasos
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Preparar el navegador de los bots
+        working-directory: pruebas
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
 
       - name: Elegir sin red en el navegador (se marca al instante, Atrás invita, llega una vez al volver la red)
         # 18-dic-2026: «si se va la señal, se cierra la aplicación o lo que sea, esa opción ya quedó elegida» (Decisión 137).
@@ -99,31 +235,17 @@ jobs:
         if: always()
         run: node .github/chat-voz-navegador.js
 
+      - name: Un solo chat en el navegador, 390 × 844 y 820 × 1180 (voz y texto iguales, la caja con cada tipo y un tema de Chats)
+        # 28-dic-2026: Decisión 230. Si falla, el arreglo va en js/alma-chatvoz.js, js/alma-chat.js o js/alma-chat-tema.js.
+        if: always()
+        run: node .github/chat-unico-navegador.js
+
+      - name: Alma expandida en el navegador, iPhone (también acostado y con reducir movimiento), iPad y 320 px (dos dedos, rebote, Volver y el Cuadrito)
+        # 28-dic-2026 (Decisión 227). Si falla, el arreglo va en js/alma-expandida.js o en dosDedos de js/sa-nav.js.
+        if: always()
+        run: node .github/alma-expandida-navegador.js
+
       - name: El resumen de pasos con el teclado abierto, 390 × 844, en la app y en Safari (el campo y Enviar a la vista, sin la roca encima)
         # Decisión 147. Si falla, el arreglo va en js/sa-pasos.js (aLaVista, conTeclado) o en js/alma-piensa.js.
         if: always()
         run: node .github/resumen-pasos-navegador.js
-
-      - name: La esquina limpia al cargar el inicio, 390 × 844 y 820 × 1180, en la app y en el navegador (nada en (0, 0), ninguna mancha blanca de un momento)
-        # 18-dic-2026: Juan, «en la esquina de arriba a la izquierda, al cargar la pantalla de inicio, aparece por un momento
-        # un objeto blanco». Si falla, el mensaje dice qué elemento y en qué milisegundo: dale su lugar antes de mostrarlo.
-        if: always()
-        run: node .github/esquina-limpia-navegador.js
-
-      - name: El aviso del inicio va dentro de la Tarjeta de la hora, 390 × 844, 844 × 390, 320 × 568 y 820 × 1180 (botones quietos, la hora vuelve, se muda con la barra)
-        # 18-dic-2026: Juan, «el botón de archivo, settings y browser se quedan fijos… ahí se va a desplegar la notificación… y
-        # después se quita con animación y vuelve». Si falla, el arreglo va en js/sa-destino.js (lugarAviso, montar, revisarLugar).
-        # Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md)
-        if: always()
-        run: node .github/aviso-en-la-hora-navegador.js
-      - name: Tocar una notificación enseña ese aviso en el momento (inicio de verdad, Hub lento)
-        # 22-dic-2026: Juan, «si hacemos tap en esa notificación, realmente nada pasa… se tarda demasiado en cargar».
-        # Si falla, el arreglo va en js/sa-destino.js (mensaje, ponerTocado, deUrl).
-        # Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)
-        if: always()
-        run: node .github/aviso-al-tocar-navegador.js
-      - name: La aparición del inicio sin cambios de capa, cada apertura, 390 × 844, 393 × 852 y 820 × 1180, reducir movimiento y de vuelta (ningún botón debajo de su vidrio)
-        # 18-dic-2026: Juan, «algunos botones en la barra superior aparecen en el layer de atrás y después se pasan adelante».
-        # Si falla, el arreglo va en capaVuelo de js/alma-fisica.js: un grupo baja de capa entero (Decisión 141).
-        if: always()
-        run: node .github/aparicion-capas-navegador.js

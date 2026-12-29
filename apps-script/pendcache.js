@@ -75,7 +75,7 @@ function pcRespuesta_(accion, adm, v, armar) {
     r.v = pcHuella_(r);
     var j = JSON.stringify({ t: Date.now(), r: r });
     try { pcGuardar_(c, k, j, PC_RESP_SEG_); } catch (e) { console.warn('pcRespuesta_: ' + e); }
-    if (accion === 'pend') try { pcGuardar_(c, k + '_ult', j, PC_ULTIMA_SEG_); } catch (e) { console.warn('pcRespuesta_ última: ' + e); }
+    if (accion === 'pend' || accion === 'chats') try { pcGuardar_(c, k + '_ult', j, PC_ULTIMA_SEG_); } catch (e) { console.warn('pcRespuesta_ última: ' + e); }
   }
   if (v && String(v) === r.v) return { ok: true, igual: true, v: r.v };
   return r;
@@ -92,5 +92,6 @@ function pcUltima_(accion, adm) {
 }
 /* Al contestar o cerrar una tarjeta, la última lista ya no vale: no puede volver a mostrarla. */
 function pcUltimaBorrar_(accion, adm) {
-  try { CacheService.getScriptCache().remove('pc_' + accion + '_' + vivoClave_(adm.email) + '_ult'); } catch (e) {}
+  /* Chats (chats.js) pinta las mismas tarjetas: su copia se borra con la de Pendientes. */
+  try { CacheService.getScriptCache().removeAll([accion, 'chats'].map(function (a) { return 'pc_' + a + '_' + vivoClave_(adm.email) + '_ult'; })); } catch (e) {}
 }

@@ -161,7 +161,7 @@ function torDeshacer_(id, por) {
     TEMA_MEMO_ = null; var t = temaLeer_(f.de_id);
     if (t && t.estado === 'cerrado') { t.estado = 'abierto'; t.resultado = ''; t.cerrado = ''; t.actualizado = Date.now(); temaGuardar_(t); }
   }
-  torHoja_().getRange(f.fila, TOR_CAB_.indexOf('deshecho') + 1, 1, 2).setValues([[new Date().toISOString(), String(por || '').slice(0, 60)]]);
+  torHoja_().getRange(f.fila, TOR_CAB_.indexOf('deshecho') + 1, 1, 2).setValues(celdaSegura_([[new Date().toISOString(), String(por || '').slice(0, 60)]]));
   return { ok: true };
 }
 

@@ -134,6 +134,11 @@ jobs:
         # La parte del navegador (iPhone 390 x 844 e iPad 820 x 1180, la voz simulada) es .github/chat-voz-navegador.js: se corre a mano y la prueban los bots al unir.
         run: node .github/chat-voz.js
 
+      - name: Un solo chat con Alma - lo que Alma puede pedir (y lo que nunca), la caja para mandar y una sola pantalla
+        # 28-dic-2026: «que el chat de voz y el chat de texto se vean exactamente igual». Decisión 230.
+        # Los estilos calculados y la caja con cada tipo los mide .github/chat-unico-navegador.js (a mano y los bots al unir).
+        run: node .github/chat-unico.js && node .github/chat-unico-tema.js
+
       - name: Chat con Alma - la roca no tapa la caja, nada se fija sin titulo y motivo, Escribiendo con tiempo limite y la piel C
         # 18-dic-2026: captura de Juan (roca gigante encima de la caja, «Pedido · No se pudo», Escribiendo sin respuesta). Decisión 127.
         run: node .github/chat-fallas.js
@@ -164,6 +169,13 @@ jobs:
       - name: Los gestos de la roca - se leen de lo que se dice sin retrasar la voz, empiezan y terminan en neutro y la reacción nunca tapa la roca ni sale con un GIF
         # 3-dic-2026 (Hub #1209 T3): Juan aprobó el prototipo con los gestos (saluda, escucha, piensa, pregunta, se alegra, seria, no pudo, listo) y la reacción aparte.
         run: node .github/roca-gestos.js .
+      - name: Alma expandida - dos dedos nunca cuelgan, antes de la raya vuelve y después llena la pantalla, los ojos y el Cuadrito caben, y sola solo con el interruptor
+        # 28-dic-2026: Juan, «que Alma absorbiera la pantalla y solo se vieran los ojos». Decisión 227 (docs/decisiones/227-alma-expandida.md)
+        # La parte del navegador (dos dedos de verdad en el inicio) es .github/alma-expandida-navegador.js: se corre a mano y la prueban los bots al unir.
+        run: node .github/alma-expandida.js .
+      - name: Lanzar a Alma - arriba voz, abajo texto, corto rebota, un dedo que cambia de idea no hace nada y ningún deslizamiento hacia abajo cuelga
+        # 28-dic-2026: Juan, «un swipe up iniciando desde Alma… después de cierto porcentaje de recorrido». Decisión 227 (docs/decisiones/227-alma-expandida.md)
+        run: node .github/alma-lanzar.js .
 
       - name: Los avisos del halo - uno solo por prioridad, respiran sin saltos ni destellos (3 por segundo como mucho), fijos con reducir movimiento, se quitan por motivo y no suenan
         # 3-dic-2026 (Hub #1209 T4): Juan aprobó los 4 avisos del halo (suave, importante, urgente, de Claudio); qué dato enciende cada uno está por decidir.
@@ -263,6 +275,10 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Entrada de Cocina y Rueda del Joule, la pregunta según la hora, la rueda A de 20 a 99 con sus atajos, encender sin tiempo y apagar siempre sin irse al inicio (dobles)
+        # 29-dic-2026: Juan eligió la rueda A · Perilla en el banco «Cocina y Joule» (Decisión 245).
+        run: node .github/cocina-entrada.js
+
       - name: Sistema del público, las páginas que ven terceros usan la pieza del inicio (ds/publico.css y js/sa-publico.js) con Modo calma y sin paleta propia
         # 22-dic-2026: Juan pidió unificar Cocina y Jam Studio con el sistema del inicio (Decisión 153).
         run: node .github/sistema-publico.js
@@ -349,10 +365,27 @@ jobs:
         run: |
           node .github/fase-dia.js --prueba
           node .github/fase-dia.js .
+      - name: La Habitación de Alma es solo luz sobre el cielo, no gasta quieta y su sol mueve una sola hora (Decisión 238)
+        # 28-dic-2026: Juan, «siempre con el mismo fondo y la misma tonalidad… que el usuario pudiera bajar el sol».
+        run: node .github/habitacion.js
+      - name: El inicio en 3D es opcional, no baja sus mallas apagado y cada pieza toca su botón de siempre (Decisión 242)
+        # 28-dic-2026: Juan eligió en Pruebas «Tu Alma en 3D» (abanico A · Del pulgar).
+        run: node .github/inicio3d.js
+      - name: El motor propio de Alma, su física, un solo evento por choque para la luz y el sonido, sin parpadeos y con los ojos oficiales (Decisión 244)
+        # 29-dic-2026: Juan, «en el área de todo lo que es el app de Alma, vamos a usar nuestro motor propio… iluminación, sonidos».
+        run: node .github/alma-motor.js
+      - name: Las páginas que te guían abren algo real, dicen solo lo que hay y no mandan lo que la persona elige (Decisión 239)
+        # 28-dic-2026: Juan, «ya no empieza desde el principio, sino que empieza desde donde se quedó».
+        run: node .github/paginas-guia.js
 
       - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
         run: node .github/motion-insignia.js
+
+      - name: "Microanimaciones: cada una con su pieza única, sus tokens, solo transform y opacity (ds/movimiento.md, reglas 9 a 14)"
+        # 28-dic-2026: Juan, «Tenemos que implementar estos en diferentes partes del app de Alma. Donde corresponda».
+        # La parte del navegador (iPhone 390 x 844 e iPad 820 x 1180, cuadro a cuadro) es .github/microanimaciones-navegador.js: se corre a mano.
+        run: node .github/microanimaciones.js
 
       - name: "Modo Alice en el inicio: la píldora se vuelve Alice (morph con SAMov.morph, halo azul marino de rocaHalo)"
         # 12-dic-2026: Juan pidió que Traducción transforme el inicio en el Modo Alice (banco, opción A).
@@ -495,6 +528,10 @@ jobs:
         # Proyecto «Alma App › Número fijo: PBX con agente de IA» (24-dic-2026): robot voz_lineas con revisar.
         run: node .github/numero-fijo.js apps-script
 
+      - name: Entrada de Hospitable, siempre con su llave, y si falta Alma lo dice (dobles)
+        # 27-dic-2026: apps-script/webhookllave.js. Trae el inventario de lo que entra por doPost sin «k».
+        run: node .github/entrada-hospitable.js apps-script
+
       - name: Puerta de los mensajes de Meta, solo entra lo que Meta firmó (dobles)
         # 23-dic-2026: el /exec aceptaba cualquier POST con forma de WhatsApp, Instagram o Messenger. Decisión 186.
         run: node .github/meta-puerta.js apps-script
@@ -593,6 +630,18 @@ jobs:
       - name: Reiniciar contraseña, solo con la sesión firmada del administrador principal y sin ninguna llave escrita en la página (dobles)
         # 16-nov-2026: usuarios.html llevaba la llave compartida de las apps y no mandaba la sesión: el botón nunca reiniciaba.
         run: node .github/usuarios-reinicio.js login/apps-script
+
+      - name: Correos de Control de usuarios, los cambia un administrador principal, entran limpios y cada quien ve lo suyo (dobles)
+        # 27-dic-2026: el correo de acceso lo cambia un administrador principal; principal, alternos y secundarios se comparan igual.
+        run: node .github/correos-usuarios.js login/apps-script
+
+      - name: Lector de hojas del login, cada hoja y pestaña de la lista, y el límite de intentos cuenta el mismo correo igual (dobles)
+        # 27-dic-2026: el lector entrega solo lo que las pantallas usan.
+        run: node .github/lector-hojas.js login/apps-script
+
+      - name: Quien cambia su propio correo sigue dentro, y nadie recibe la sesión de otra persona (dobles)
+        # 27-dic-2026: el login devuelve la sesión nueva y js/sa-sesion.js la guarda.
+        run: node .github/correo-propio.js
 
       - name: Entrar sin cupo de Google, sesión firmada y Entrar con Google se comprueban aquí y lo que no tiene firma válida no entra (dobles)
         # 17-nov-2026: Google cortó las llamadas a internet y Juan no podía entrar (tokeninfo de Google y el verify del Hub).
@@ -745,6 +794,10 @@ jobs:
         # 25-nov: lo mismo vivía en hasta 4 lugares y Alma avisaba al empezar; Juan pidió una lista viva que Alma recorra (#1036).
         run: node .github/lista.js apps-script
 
+      - name: Chats, lo que espera a Juan con su porqué, el historial de un solo tema y nada de otra persona (dobles)
+        # 28-dic: lo pendiente vivía en ocho pantallas y un aviso abría sin su historia; la lista y el tema salen de una sola acción (Decisión 226).
+        run: node .github/chats.js
+
       - name: Operaciones de día solo propone lo de hoy, lo de mañana al cierre, y nunca un mensaje al equipo por tareas vencidas (dobles)
         # 17-nov: Juan pidió descartar los mensajes a Gabriel por tareas ya hechas y no ver de día las limpiezas de mañana (#643, #644).
         run: node .github/operaciones-hoy.js apps-script
@@ -864,6 +917,12 @@ jobs:
       - name: Buscador en paralelo, solo páginas públicas y permitidas, nada inventado, una respuesta y nada a la vista en los registros (dobles)
         # Juan, 23-dic-2026: «optimizar tiempo abriendo varias pestañas al mismo tiempo». Decisión 188. Cada regla se quita una vez y su caso tiene que fallar.
         run: node .github/buscador-paralelo.js . && python3 -I .github/buscador/prueba.py
+      - name: Conectar, el Hub no busca a nadie ni abre páginas, a un buscador solo va el nombre y nada de la otra persona se guarda (dobles)
+        # Juan, 28-dic-2026: «una forma sencilla para conectar con personas nuevas» y «Nada que viole la privacidad de nadie». Decisión 233.
+        run: node .github/conectar.js .
+
+      - name: "Wearables: la cámara no manda ni guarda nada (Decisión 236)"
+        run: node .github/wearables.js .
       - name: Estudio de motion, un guion se vuelve video con la voz de Alma, sus topes de gasto y una sola puerta del arte (dobles)
         # Juan, 18-dic-2026: «Deberíamos de armar esto para cuando tengamos que armar videos, o para cuando tengamos que
         # desarrollar motions o graphics». Decisión 119.
@@ -882,6 +941,15 @@ jobs:
       - name: Consultas sin reserva - lo público sale sin esperar a Juan y lo privado nunca (dobles)
         # 17-nov-2026: Juan pidió que Alma conteste sola el piso y las distancias a eventos; fugaSinConfirmar_ fallaba sin RX_CODIGO_ENVIADO_.
         run: node .github/consulta-publica.js apps-script
+      - name: Revisión de permisos - solo cuenta, sin correos ni hojas, y nunca frena una llamada (dobles)
+        # 27-dic-2026: temporal; se quita con apps-script/sombrapermisos.js.
+        run: node .github/sombra-permisos.js .
+      - name: Los ajustes de Alma piden el papel de su pantalla y las instrucciones salen de una lista fija (dobles)
+        # 27-dic-2026: apps-script/papelajustes.js. Un ajuste nuevo de hubApi_ se anota ahí.
+        run: node .github/papel-ajustes.js apps-script
+      - name: Lo que llega de fuera se guarda en la hoja como texto (celdaSegura_) y ninguna escritura nueva va directa (dobles)
+        # 27-dic-2026: un mensaje que empieza con «-» o «+» se guarda y se lee igual. La cuenta de .github/celda-segura.json solo baja.
+        run: node .github/celda-segura.js apps-script
       - name: Consulta que quiere reservar - siempre recibe cómo reservar y en Booking sale sin esperar el automático (dobles)
         # 19-nov-2026: «can we book please» en Booking (Mónaco B2) quedó sin respuesta y la primera tardó ~6 min.
         run: node .github/consulta-reservar.js apps-script
@@ -902,6 +970,12 @@ jobs:
       - name: Instrucción a Alma desde una sesión de Claude, solo del dueño, una vez, con error visible, sin datos en el issue y la respuesta siempre llega (dobles)
         # 12-nov: Juan quiso que Claude le pidiera a Alma programar un WhatsApp de prueba a Recepción Brunelo; no había por dónde.
         run: node .github/para-alma.js apps-script
+      - name: Encargo preparado y láminas, solo privado, la orden por el issue y cada lámina una vez y de la lista (dobles)
+        # 28-dic: Alma conversa de parte de Juan y enseña imágenes (Decisión 225).
+        run: node .github/encargos.js apps-script
+      - name: Un prototipo para elegir llega a Pruebas por el issue, del commit exacto y con las reglas del robot (dobles)
+        # 28-dic: «Debes mandármelo siempre allá para poder elegir» (Decisión 241).
+        run: node .github/prueba-enviar.js
       - name: Códigos de acceso, extensión pide el código nuevo una vez y el código ya enviado se reenvía sin emergencia (dobles)
         # 12-nov: con una extensión el PIN de igloohome no se renueva (Estrella, Ignacio 1206; Luis, Ignacio 904) y salía el
         # código de emergencia aunque el PIN ya estaba en la conversación (9 dígitos en su línea: nadie lo veía).
@@ -912,6 +986,9 @@ jobs:
         run: node .github/limpieza-sin-codigo.js apps-script
       - name: Ajustes de Epi por el robot, la hora de un solo trabajo y el código permanente sin mostrarlo ni pisar los demás (dobles)
         run: node .github/epi-ajustes.js
+      - name: Mapa del día, las rutas y lo que no cuadra salen de Epi, y pasar un trabajo solo con papel de administrador y sin pisar a otro (dobles)
+        # 28-dic-2026: lo primero que se ve en Spacio AM (Decisión 235 (docs/decisiones/235-mapa-del-dia.md)). El repo es público: solo calles, nunca dónde queda una propiedad.
+        run: node .github/mapa-del-dia.js
       - name: Pedidos en órbita, rápido cerca y largo lejos, check que se va, sin porcentajes ni datos sensibles y sin movimiento si se pide (dobles)
         # 13-nov: Juan quiere ver en el inicio lo que Alma sigue trabajando en segundo plano (#509 T3, prototipo «C · Órbita»).
         run: node .github/orbita.js apps-script
@@ -935,6 +1012,8 @@ jobs:
         # 26-nov (Servidor A, rebanada 1): las lecturas de Hospitable del respaldo pasan a un Cloud Run Job; el Hub aplica con
         # su propio código y su candado. Sin JOB_HOSPITABLE_ON = 1 nada cambia; si el trabajo no corre, el Hub vuelve a sondear.
         run: node .github/job-hospitable.js apps-script
+      - name: Repaso de Hospitable, encuentra conversaciones y cambios de reserva que no llegaron por el aviso, sin repetir, con tope de gasto y sin escribirle a un huésped (dobles)
+        run: node .github/hosp-recupera.js apps-script
       - name: El Modo inicio no gasta cupo en cada consulta, ninguna lectura frecuente va a internet sin caché (grafo y dobles)
         # 24-nov: «Modo inicio» era lo que más gastaba (3 549 en 24 h): Pendientes y Notificaciones le preguntaban a GitHub por
         # cada microproyecto unido de la semana. Ahora Desarrollo se arma una vez por minuto, compartido, y la app manda su huella.
@@ -943,6 +1022,9 @@ jobs:
         # 6-dic-2026 (Juan eligió A): la caja negra decía «proceso_muerto» en el inicio; el iPhone cerraba la app por memoria.
         # La parte del navegador (relojes, capas, abrir y cerrar Conversaciones) es «node .github/inicio-liviano.js --navegador».
         run: node .github/inicio-liviano.js
+      - name: Si Epi no guarda lo que manda el Hub, la pantalla dice por qué y solo reintenta si falló la red (dobles)
+        # 27-dic-2026: las tareas se volvían a mandar solas aunque Epi hubiera contestado que no, y el motivo no se veía.
+        run: node .github/guarda-en-epi.js
       - name: El inicio del Hub se siente instantáneo, la banda pide al cargar y en una llamada, con lugar reservado y la copia de la última vez sin huéspedes (dobles)
         # 27-nov-2026: Juan eligió C («se ve lo de la última vez apenas atenuado… hasta que llega lo nuevo»). En el teléfono la
         # banda «Tu día» llegaba a los 7,5 s y empujaba ~620 px: esperaba el tic de un reloj y a la más lenta de 3 llamadas.
@@ -1072,6 +1154,9 @@ jobs:
       - name: Centro de mando › Reportes - proyecto › tema, los de Ajustes adentro, para siempre, recurrentes que arma Alma y solo el principal (dobles)
         # Juan, 7-dic-2026: «una nueva pestaña que se llame reportes […] clasificados por proyecto y su tema».
         run: node .github/reportes.js .
+      - name: Reporte vivo - el gráfico es el control, lo que no se leyó dice «sin dato», lo que gasta pide un segundo sí, solo el principal, y ningún reporte nuevo sin gráfico que se toque (dobles)
+        # Juan, 27-dic-2026: «el usuario tiene que tener un componente gráfico […] hacer touch y ir variando todas las variables» (Decisión 228).
+        run: node .github/reporte-vivo.js .
       - name: Reporte de la operación - un conteo por indicador, sin dato nunca es cero, la IA solo el análisis y sin números ajenos, el mes suma y compara, nadie recibe mensajes (dobles)
         # Juan, 7-dic-2026: «todos los días tengamos indicadores del día anterior […] y al final de mes […] cómo estuvo el mes».
         run: node .github/reporte-operacion.js .
@@ -1161,6 +1246,13 @@ jobs:
         # 14-dic-2026: Juan, «un botón para escuchar… identificar, digamos, es reggae o es blues, está en do mayor… y poner
         # los settings de nuestro dispositivo con esos settings» (js/estudio-escucha.js, alma/musica-estudio.html).
         run: node .github/estudio-escucha.js
+      - name: Aprender espera la nota correcta, un error no avanza, el tramo se repite, y sus canciones son de dominio público (la lógica de verdad)
+        # 28-dic-2026: Juan, «Me gusta mucho el tema de que te espera si te equivocas y que puedes repetir» (Decisión 229;
+        # js/aprender-reglas.js, js/aprender-canciones.js).
+        run: node .github/aprender-reglas.js
+      - name: Aprender oye cualquier piano sin dejar pasar una equivocada (piano sintético), el micrófono solo se abre con un toque, se suelta al salir y nada se graba ni se manda
+        # 28-dic-2026: Juan, «debería de funcionar con cualquier piano» (Decisión 229; js/aprender-oido.js, js/aprender.js).
+        run: node .github/aprender-oido.js
       - name: Jam Studio en su app aparte, con la marca JamStudioApp no se ve lo de Alma (menú, roca, Volver, Voz), funciona sin la sesión y todo lo que carga es de lo que su Cáscara deja pasar
         # 16-dic-2026: Juan, «Sí, empieza con Jam Studio como primera app aparte» (Decisión 065; alma/musica-estudio.html y
         # alma-app JamStudio/JamReglas.swift). Con navegador, a mano: node .github/jam-aparte-navegador.js
@@ -1240,6 +1332,9 @@ jobs:
       - name: La secretaria de la voz local no repite la respuesta rápida, cuenta la llegada real y deja sus tramos en voz_traza (dobles)
         # 24-nov: guardia, la secretaria (acción calle) tardaba 16-19 s en la voz local y voz_traza no decía en qué.
         run: node .github/voz-secretaria.js apps-script
+      - name: La secretaria de la voz se reintenta solo antes de escribir, va con menos contexto en la llamada y avisa si falla más del 30 % (dobles)
+        # 28-dic: Mejora de llamadas (#2316), la secretaria falló 2 de 3 veces en la semana. Decisión 240.
+        run: node .github/voz-reintento.js apps-script
       - name: La secretaria en paralelo con la respuesta rápida, su veredicto en la caché, lo que calienta mientras espera y la llegada en el turno (dobles)
         # 26-nov: guardia, la app pedía la rápida y luego la secretaria en serie: de 3 a 7 s se iban fuera del Hub (dos llegadas).
         run: node .github/voz-paralelo.js apps-script
@@ -1444,6 +1539,9 @@ jobs:
       - name: En el chat, lo de este turno va en su mensaje y el historial se lee de la caché en el turno siguiente (dobles)
         # 24-dic-2026 (#2002): lo del turno iba en el system, antes de la conversación, y el historial se escribía completo cada vez.
         run: node .github/turno-al-mensaje.js apps-script
+      - name: En una conversación larga, la ventana del historial avanza por escalones y el turno siguiente la lee de la caché (dobles)
+        # 28-dic-2026 (pedido pc1798471752147): con más de 24 mensajes en 6 h la ventana se corría cada turno y el historial se escribía completo.
+        run: node .github/historial-escalones.js apps-script
       - name: Modelos nuevos con interruptor por función, apagados de fábrica y sin nada que el modelo rechace (dobles)
         # 23-dic-2026: temperature, thinking apagado y obligar una herramienta dan error 400 en los modelos nuevos.
         run: node .github/modelo-nuevo.js apps-script

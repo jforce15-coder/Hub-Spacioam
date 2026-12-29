@@ -31,7 +31,7 @@ function caja(o) {
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     ssAlma_: () => ({ getSheetByName: n => hojas[n] || null }), hojaCrear_: (n, cab) => hoja(n, cab), hoja_: n => hoja(n),
-    s_: v => (v === null || v === undefined || typeof v === 'object') ? '' : String(v), celdaTexto_: x => String(x), ok_: m => ({ ok: true, msg: m }),
+    s_: v => (v === null || v === undefined || typeof v === 'object') ? '' : String(v), celdaSegura_: x => x, celdaTexto_: x => String(x), ok_: m => ({ ok: true, msg: m }),
     fin8_: x => String(x || '').replace(/\D/g, '').slice(-8), normTel_: x => String(x || '').replace(/\D/g, ''),
     vGet_: k => vmap[k] || null, vSet_: (k, v) => { vmap[k] = v; },
     inboxUpsert_: (id, x) => inbox.push([id, x]), pushNuevo_: () => {}, programarPronto_: () => {}, acortarEnTexto_: t => t,

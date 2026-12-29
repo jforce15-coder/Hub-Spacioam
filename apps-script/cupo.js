@@ -89,11 +89,11 @@ var CUPO_PAUSA_ALMA_ = 'Alma está en pausa por cupo; vuelve en un rato.';
 var CUPO_VOZ_SIN_ = 'Google se quedó sin cupo de llamadas a internet por hoy y no puedo abrir la voz. Vuelvo sola en cuanto Google lo reinicie; no es el Modo Inicio.';
 /* Canal de cada acción del Hub (hubApi_). Lo que no está aquí cuenta como «Otros». */
 var CUPO_ACCIONES_ = {
-  inicio: 'pendientes notificaciones pendiente_estado mensaje_ver mensajes_sin_leer mensaje_leido areas areaMover pendienteResolver pendienteResponder pendienteNota pendienteHecho pendientesClaude unirPr vozAvisos notifAjustes notifAjustesGuardar notifPrueba pedidosOrbita buscarEscritorio dockLeer dockGuardar recetarioFavoritas recetarioFavorita recetarioChef recetarioChefCocinar cocina jamCocinaAbrir jamCocinaEntrar jamCocinaLatido jamCocinaPaso jamCocinaTemporizador jamCocinaMoment jamCocinaTerminar logros archivosOrbita anilloBle estabilizadorBle jouleRegistro jouleLatido jouleEstado jouleOrden anilloResumen tutoriales biblioteca bibliotecaSubir bibliotecaQuitar bibliotecaPedidoDejar recetas recetaBorrar vigilancias vigilanciaDejar llaveEstado llaveGuardar',
+  inicio: 'pendientes notificaciones pendiente_estado mensaje_ver mensajes_sin_leer mensaje_leido areas areaMover pendienteResolver pendienteResponder pendienteNota pendienteHecho pendientesClaude unirPr vozAvisos notifAjustes notifAjustesGuardar notifPrueba pedidosOrbita buscarEscritorio dockLeer dockGuardar recetarioFavoritas recetarioFavorita recetarioChef recetarioChefCocinar cocina jamCocinaAbrir jamCocinaEntrar jamCocinaLatido jamCocinaPaso jamCocinaTemporizador jamCocinaMoment jamCocinaTerminar logros archivosOrbita anilloBle estabilizadorBle jouleRegistro jouleLatido jouleEstado jouleOrden jouleCierre anilloResumen tutoriales biblioteca bibliotecaSubir bibliotecaQuitar bibliotecaPedidoDejar recetas recetaBorrar vigilancias vigilanciaDejar llaveEstado llaveGuardar',
   chat: 'opEnviar uiAccion opHilo opLista almaFoto almaArchivo mejorarCampo dictar plantillas claudioHilo claudioEscribir claudioAccion vozMuestra creatorVer creatorCambiar creatorDeshacer creatorPublicar creatorAbrir creatorIr',
   voz: 'musicaVuelve spotifyApp vozWeb vozLocal vozFirma vozClaudio vozClaudioPanel claudioLocal vozWebVincular conferencia conferenciaAudio reporteLlamadas calle calleUso calleUsoLeer calleVoz calleRapida vozHibrida avisoHablar vozCaida vozCaidas vozWebPasos pruebasInicio',
   huespedes: 'responder responderWa adjunto hilo redactarHub cola reservaInfo programados programar adelantar cancelarProg editarProg setAuto setBorrador enviarAhora retener ' +
-    'guestReview enviarReview reviewHuesped respuestaReview publicarRespuesta apelacionReview waNumeros resolver limpiezas pasos foto promesas promesaCerrar ajustarBorrador decision calendarioProps calendarioVisto calendarioProp bandeja',
+    'guestReview enviarReview reviewHuesped respuestaReview publicarRespuesta apelacionReview waNumeros resolver limpiezas pasos foto promesas promesaCerrar ajustarBorrador decision calendarioProps calendarioVisto calendarioProp mapaLugares mapaPasar bandeja',
   cerebro: 'cerebro conexiones',
   viajes: 'viajes viajePase vueloVivo',   // botón del avión (viajes.js): leer el correo con la IA se pausa como lo de fondo, salvo con un tramo en 48 h
   fondo: 'mejoras automejora purgarAutomejora mejoraEditar mejoraEliminar mejoraVerificar proponerMejora prompts setPrompt agentes correos usoIA usoMensual uso ' +
@@ -343,12 +343,12 @@ function cupoVolcar_() {
     }
     if (filasF.length) {   // el detalle por función, en su propia hoja: no suma al total (ese sale de los canales)
       var shF = hojaCrear_(CUPO_FUNC_HOJA_, CUPO_FUNC_CAB_);
-      shF.getRange(shF.getLastRow() + 1, 1, filasF.length, CUPO_FUNC_CAB_.length).setValues(filasF);
+      shF.getRange(shF.getLastRow() + 1, 1, filasF.length, CUPO_FUNC_CAB_.length).setValues(celdaSegura_(filasF));
       if (shF.getLastRow() > 30000) shF.deleteRows(2, 6000);
     }
     if (!filas.length) return 0;
     var sh = hojaCrear_(CUPO_HOJA_, CUPO_CAB_);
-    sh.getRange(sh.getLastRow() + 1, 1, filas.length, CUPO_CAB_.length).setValues(filas);
+    sh.getRange(sh.getLastRow() + 1, 1, filas.length, CUPO_CAB_.length).setValues(celdaSegura_(filas));
     if (sh.getLastRow() > 9000) sh.deleteRows(2, 2000);   // ~40 días bastan
     return filas.length;
   } catch (e) { console.warn('cupoVolcar_: ' + e); return 0; }

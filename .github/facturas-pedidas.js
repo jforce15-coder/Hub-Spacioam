@@ -9,7 +9,7 @@ function hoja(cab) {
   const D = [cab], ctx = { console, Date, String, Math, Array, RegExp, log_() {}, candadoTomar_: () => () => {} };
   const sh = { getName: () => 'Facturas', getLastColumn: () => cab.length, getLastRow: () => D.length, appendRow: r => D.push(r),
     getRange: (r, c, n, m) => ({ getDisplayValues: () => D.slice(r - 1, r - 1 + n).map(x => x.slice(c - 1, c - 1 + m).map(String)), setValue: v => { D[r - 1][c - 1] = v; } }) };
-  ctx.ssWebapp_ = () => ({ getSheets: () => [sh] }); vm.createContext(ctx); vm.runInContext(f, ctx);
+  ctx.ssWebapp_ = () => ({ getSheets: () => [sh] }); ctx.celdaSegura_ = x => x; vm.createContext(ctx); vm.runInContext(f, ctx);
   return { D, pide: (cod, nit, com) => ctx.registrarFactura_({ codigo: cod, propiedad: 'Prueba - 101', checkin: '2026-12-01', factura: { nit, razon_social: 'Empresa Prueba', comentario: com || '' } }) };
 }
 const h = hoja(['at', 'code', 'apartment', 'checkin_date', 'nit', 'razon_social', 'comentario', 'deadline', 'status', 'factura_url']);

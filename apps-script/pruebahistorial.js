@@ -461,7 +461,7 @@ function revisadoMarcar_(adm, ids) {
     var ks = Object.keys(rev.mapa).sort(function (a, b) { return rev.mapa[b] - rev.mapa[a]; }).slice(0, REV_MAX_), c = {};
     ks.forEach(function (k) { c[k] = Math.floor(rev.mapa[k] / 1000).toString(36); });
     var fila = [email, JSON.stringify(c), rev.desde || ahora, ahora], sh = revisadoHoja_();
-    if (rev.fila) sh.getRange(rev.fila, 1, 1, REV_CAB_.length).setValues([fila]); else sh.appendRow(fila);
+    if (rev.fila) sh.getRange(rev.fila, 1, 1, REV_CAB_.length).setValues(celdaSegura_([fila], true)); else sh.appendRow(celdaSegura_(fila));
     return { ok: true, marcados: ids.length };
   } finally { soltar(); }
 }

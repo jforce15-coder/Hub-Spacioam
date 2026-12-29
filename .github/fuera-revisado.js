@@ -36,6 +36,7 @@ function mundo(o) {
       if (/^P:VERIFICADOR/.test(s)) { S.rev.push(typeof usr === 'string' ? usr : JSON.stringify(usr)); if (o.revisor === CAIDO) throw new Error('Tiempo de espera agotado'); return o.revisor; }
       S.escribe.push(s.slice(0, 40));
       if (/^P:INQUIRY_EVALUAR/.test(s)) return JSON.stringify({ hay_pregunta: true, puede_responder: true, pregunta: 'horario de la piscina', respuesta: o.resp || RESP, idioma: 'es' });
+      if (o.fusion && /^P:INQUIRY_FUSIONAR/.test(s)) return o.fusion;
       if (/^P:INQUIRY_FUSIONAR/.test(s)) return RESP + '\n\n' + AUTO;
       if (/fechas que YA ESTÁN RESERVADAS/.test(s)) return 'Hola, te saluda Alma. Esas fechas ya no están libres; ¿tienes flexibilidad?';
       if (/nadie lo hizo/.test(s)) return JSON.stringify({ mensaje: 'Gracias por tu paciencia. La piscina abre de 7 a 21 horas.', resuelve: 'todo', falta_dato: '', cortesia_usd: 0, por_que: 'x' });
@@ -83,6 +84,16 @@ const enviado = m => m.S.hosp.filter(x => x.m === 'post' || x.m === 'patch').map
   const c = consulta({ prog: true, revisor: CAIDO }); ok(!enviado(c).length && c.r.sinRevision === true, '2c. fusión sin revisor: no sale y vuelve a la cola');
   const q = consulta({ prog: true, revisor: MAL, quita: [[CD, "if (!rvF.ok) return inqFrenada_(base, rvF, ev, ' · el automático sale tal cual', pa);"]] });
   ok(enviado(q).length === 1, '2d. (sin la revisión de la fusión, el rechazo saldría: la prueba lo ve)'); }
+
+/* ── 2b. El idioma de la pregunta. Decisión 224 (docs/decisiones/224-no-contestar-es-una-senal.md) ── */
+{ const EN = 'Hi, the pool is open from seven to nine and there are towels in the bathroom for you.', a = consulta({ plataforma: 'booking', resp: EN, promesa: true });
+  ok(!enviado(a).length && a.r.estado === 'borrador' && /idioma/.test(a.r.razon) && a.r.texto === EN && (a.S.anuladas || []).join() === 'p9', '2e. consulta en español con la respuesta en inglés: no sale y queda retenida con su borrador');
+  const avisos = o => { const l = []; const m = consulta(Object.assign({}, o, { dobles: () => ({ avisarAdmins_: (a, t, c, d) => l.push({ a, t, d }) }) })); m.l = l; return m; };
+  const b = avisos({ plataforma: 'booking', resp: EN }); ok(!enviado(b).length && b.l.length === 1 && /otro idioma/.test(b.l[0].a) && b.l[0].d === 'inq:u1' && b.l[0].t.indexOf(EN) > 0, '2g. y el equipo recibe un aviso con el borrador');
+  const c = avisos({ prog: true, fusion: EN + ' ' + EN }); ok(!enviado(c).length && c.r.estado === 'borrador' && c.l.length === 1 && /otro idioma/.test(c.l[0].a), '2h. con el automático, igual: no se toca y llega un aviso');
+  const d = avisos({ plataforma: 'booking', revisor: MAL }); ok(!enviado(d).length && d.l.length === 1 && /revisión/.test(d.l[0].a) && !/análisis interno/.test(d.l[0].t), '2i. si la frena el revisor, también llega un aviso');
+  ok(!avisos({ plataforma: 'booking', revisor: CAIDO }).l.length && !avisos({ plataforma: 'booking' }).l.length, '2j. sin revisor vuelve a la cola y, si sale, no avisa');
+  const m = mundo({ plataforma: 'booking', resp: EN }); m.r = m.g.inquiryResponder_('inq:u1', 'Hi, what time is the pool open?', 'Persona', { modo: 'AUTO' }, Date.now() - 3600000); ok(enviado(m)[0] === EN, '2f. y si preguntó en inglés, sale'); }
 
 /* ── 3. Lo que escribe el código no se revisa ── */
 { const a = consulta({ plataforma: 'booking', horario: true }); ok(!a.S.rev.length && enviado(a).length === 1, '3. el texto fijo del pedido de horario sale sin gastar en revisar'); }

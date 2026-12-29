@@ -34,7 +34,7 @@ function contactoGuardar_(wa, o) {
     var sh = hojaContactos_(), prev = contactoFicha_(wa), cur = prev || {};
     contactosCabAsegurar_(sh);
     var fila = CONTACTOS_CAB_.map(function (k) { return k === 'tel' ? normTel_(wa) : k === 'actualizado' ? new Date().toISOString() : (o[k] != null && String(o[k]).trim() !== '' ? String(o[k]).slice(0, k === 'resumen' ? 2500 : 200) : (cur[k] || '')); });
-    if (prev) sh.getRange(prev.fila, 1, 1, CONTACTOS_CAB_.length).setValues([fila]); else sh.appendRow(fila);
+    if (prev) sh.getRange(prev.fila, 1, 1, CONTACTOS_CAB_.length).setValues(celdaSegura_([fila], true)); else sh.appendRow(celdaSegura_(fila));
     CacheService.getScriptCache().remove('contactos_v1');
   } finally { soltar(); }
 }

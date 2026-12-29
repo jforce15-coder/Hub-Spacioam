@@ -70,7 +70,7 @@ var TEMA_TIBIO_ = false;         // la secretaria en paralelo ya las leyó mient
 function temaCabecera_(sh, cab) {
   try {
     if (sh.getMaxColumns() < cab.length) sh.insertColumnsAfter(sh.getMaxColumns(), cab.length - sh.getMaxColumns());
-    if (sh.getLastColumn() < cab.length) sh.getRange(1, 1, 1, cab.length).setValues([cab]);
+    if (sh.getLastColumn() < cab.length) sh.getRange(1, 1, 1, cab.length).setValues(celdaSegura_([cab]));
   } catch (e) { console.error('temaCabecera_: ' + e); }
   return sh;
 }
@@ -100,8 +100,8 @@ function temaGuardar_(t) {
   var sh = temaHoja_(), v = [t.id, t.creado, t.actualizado, t.admin, celdaTexto_(t.titulo), t.tipo, celdaTexto_(t.apartamento), JSON.stringify((t.personas || []).slice(-6)),
     t.estado, celdaTexto_(String(t.ultimo_paso || '').slice(0, 300)), t.espera || '', t.origen || '', String(t.origen_id || ''), celdaTexto_(String(t.resultado || '').slice(0, 500)), t.cerrado || '',
     String(t.msgs || ''), JSON.stringify((t.hilo || []).slice(-TEMA_HILO_))];
-  if (!t.fila) { sh.appendRow(v); t.fila = sh.getLastRow(); if (TEMA_MEMO_) TEMA_MEMO_.push(t); return t; }
-  sh.getRange(t.fila, 1, 1, t.hilo ? TEMA_CAB_.length : TEMA_COLS_LEER_).setValues([t.hilo ? v : v.slice(0, TEMA_COLS_LEER_)]);
+  if (!t.fila) { sh.appendRow(celdaSegura_(v)); t.fila = sh.getLastRow(); if (TEMA_MEMO_) TEMA_MEMO_.push(t); return t; }
+  sh.getRange(t.fila, 1, 1, t.hilo ? TEMA_CAB_.length : TEMA_COLS_LEER_).setValues(celdaSegura_([t.hilo ? v : v.slice(0, TEMA_COLS_LEER_)], true));
   return t;
 }
 /* ── Un nombre corto y legible (#583 T2) ──
@@ -754,7 +754,7 @@ function temasRenombrar_() {
   microFilas_().forEach(function (m) {
     var pidio = String(((m.ajustes || []).filter(function (a) { return a.de !== 'claude'; })[0] || {}).texto || '');
     var nuevo = mejor(microNombre_, [m.nombre, pidio]) || m.nombre;
-    if (nuevo !== m.nombre && !tope()) { microHoja_().getRange(m.fila, MICRO_CAB_.indexOf('nombre') + 1).setValue(nuevo); m.nombre = nuevo; n++; nM++; }
+    if (nuevo !== m.nombre && !tope()) { microHoja_().getRange(m.fila, MICRO_CAB_.indexOf('nombre') + 1).setValue(celdaSegura_(nuevo)); m.nombre = nuevo; n++; nM++; }
     if (m.tema_id) porTema[m.tema_id] = { nombre: m.nombre, pidio: pidio };
   });
   TEMA_MEMO_ = null;

@@ -71,7 +71,7 @@ function waEntregaFallo_(wa, motivo, cod) {
   var q = waQuienEs_(wa), recep = q.tipo === 'recepcion';
   var nombre = recep ? q.nombre : (enc && enc.persona && !/^\d+$/.test(String(enc.persona)) ? enc.persona : '') || P.nombre || q.nombre;
   var quien = nombre ? nombre + ' (+' + wa + ')' : '+' + wa;
-  try { hojaWA_().appendRow([new Date().toISOString(), wa, nombre || ('+' + wa), 'out', '⚠ No se entregó: ' + motivo, '', 'wa:' + wa, 'sistema', 'sistema', '']); } catch (e) {}
+  try { hojaWA_().appendRow(celdaSegura_([new Date().toISOString(), wa, nombre || ('+' + wa), 'out', '⚠ No se entregó: ' + motivo, '', 'wa:' + wa, 'sistema', 'sistema', ''])); } catch (e) {}
   var adm = (enc && adminPorEmail_(enc.solicitante)) || adminsOp_().filter(function (a) { return a.principal; })[0];
   if (!adm) return;
   var txt = recep && caido

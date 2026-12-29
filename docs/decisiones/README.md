@@ -216,6 +216,7 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 177 | [Sin revisión no sale: si el revisor falla, la respuesta espera](177-sin-revision-no-sale.md) | vigente |
 | 178 | [El cerebro chico en la nube mira en sombra, fuera del turno y con el mismo contrato](178-cerebro-chico-en-la-nube.md) | vigente |
 | 179 | [Un enlace corto con datos de contacto solo se abre con sesión](179-enlace-corto-privado.md) | vigente |
+| 180 | [La lista de sitios peligrosos sale de Google y la de oficiales crece sola](180-lista-de-sitios-peligrosos.md) | vigente |
 | 182 | [El Modelo Alma recomienda con 4 fuentes, y primero solo recomienda](182-modelo-alma.md) | vigente |
 | 183 | [Si la IA se cae a media tarea, Alma sigue donde quedó](183-retoma-donde-quedo.md) | vigente |
 | 184 | [Si Claude retira un modelo, Alma sigue con su equivalente y avisa una vez](184-modelo-retirado.md) | vigente |
@@ -252,3 +253,23 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 220 | [Refuerzos de privacidad](220-refuerzos-de-privacidad.md) (completa la 190 y la 196) | vigente |
 | 218 | [Los 4 piensan con dos cerebros: Claude Code y la API, y el que no puede le deja el turno al otro](218-los-4-con-dos-cerebros.md) | vigente |
 | 222 | [Una sola puerta de administradores: el servidor del Hub comprueba que quien llama es administrador](222-una-sola-puerta-de-administradores.md) | vigente |
+| 221 | [El login comprueba una sesión sin llave compartida: ningún backend lleva una llave de reserva escrita](221-verify-sin-llave.md) | vigente |
+| 224 | [«No contestar» es una señal, no un texto](224-no-contestar-es-una-senal.md) (completa la 172 y la 219) | vigente |
+| 229 | [Aprender piano: espera, repite y se proyecta en la pared, con cualquier piano](229-aprender-piano.md) | vigente |
+| 225 | [Un encargo preparado: Alma conversa de parte de Juan y enseña láminas](225-encargo-preparado-y-laminas.md) | vigente |
+| 226 | [Chats: lo que espera por Juan, y cada tema en su chat](226-chats-lo-que-espera-a-juan.md) (completa la 089, la 150 y la 199) | vigente |
+| 227 | [Alma expandida y lanzada: la roca llena la pantalla con dos dedos, y con uno abre la voz o el texto](227-alma-expandida.md) | vigente |
+| 228 | [Reporte vivo: el gráfico es el control, una sola pieza para todos los reportes](228-reporte-vivo.md) (cambia una línea de la 100) | vigente |
+| 230 | [Un solo chat con Alma: voz y texto son la misma pantalla, y una caja para mandar](230-un-solo-chat.md) (cambia en parte la 106, la 135 y la 162) | vigente |
+| 231 | [En la app, la barra de arriba lleva la fecha y Los 4; la hora es la del aparato](231-la-fecha-y-los-4-en-la-barra.md) (cambia en parte la 211) | vigente |
+| 233 | [Conectar: una forma sencilla de conectar con personas nuevas, sin buscar a nadie](233-conectar.md) | vigente |
+| 235 | [Spacio AM abre en el Mapa del día, y «Lo de hoy» queda a un deslizar](235-mapa-del-dia.md) | vigente |
+| 236 | [Wearables: pruébate unas gafas en vivo, con la cámara y sin que nada salga del aparato](236-wearables.md) | vigente |
+| 238 | [La Habitación de Alma: profundidad, sombra y un sol que se baja, sobre el mismo cielo](238-habitacion.md) | vigente |
+| 239 | [Páginas que te guían: una pregunta a la vez, y nadie empieza dos veces](239-paginas-que-te-guian.md) | vigente |
+| 240 | [La secretaria de la voz se reintenta una vez, solo antes de escribir nada y sin frase nueva](240-reintento-de-la-secretaria.md) | vigente |
+| 241 | [Un prototipo para elegir llega siempre a Alma › Pruebas, también desde una sesión sin la llave del robot](241-prototipos-siempre-en-pruebas.md) | vigente |
+| 242 | [El inicio en 3D: un cuarto, las barras de gel y la misma Alma con volumen; cada pieza toca su botón de siempre](242-inicio-en-3d.md) | vigente |
+| 243 | [El paro forzado del Joule: la cocción nunca se cierra sola](243-paro-forzado-del-joule.md) | vigente |
+| 244 | [El motor propio: en Alma, un solo choque mueve, alumbra y suena; Unreal, solo en Body y en Health](244-motor-propio.md) (completa la 158 y la 242) | vigente |
+| 245 | [La Entrada de Cocina y la Rueda del Joule: precalentar sin abrir una receta](245-entrada-de-cocina-y-rueda-del-joule.md) | vigente |

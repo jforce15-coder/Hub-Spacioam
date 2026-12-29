@@ -18,7 +18,7 @@
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
 <script src="../js/alma-fondo.js?v=2026-12-28-habitacion"></script>
 <script defer src="../js/alma-habitacion.js?v=2026-12-28-ahorro"></script>
-<script defer src="../js/alma-inicio3d.js?v=2026-12-29-gel"></script>
+<script defer src="../js/alma-inicio3d.js?v=2026-12-29-nitido"></script>
 <style>
   /* Los colores del mapa de la tarjeta (estilo clay, Decisión 042 (docs/decisiones/042-mapas-estilo-clay.md)): solo de --mapa-*. */
   /* MAPA: GENERADO por tools/mapa-generar.js desde ds/tokens/mapa.json; no lo edites a mano. */
@@ -4168,7 +4168,9 @@ window.SAPulso = {
   $("b-conocer").onclick = function () { location.href = "guia.html#alma"; };   // Páginas que te guían (Decisión 239)
   $("b-habitacion").onclick = function () { cerrarAjustes(); setTimeout(function () { if (window.AlmaHabitacion) AlmaHabitacion.abrir(); }, 620); };   // Fondo (js/alma-habitacion.js, Decisión 238)
   $("b-tablero-aco").onclick = function () { cerrarAjustes(); setTimeout(function () { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto()) AlmaTablero.ir("ajustes"); }, 320); };
-  /* Health es nativo en la app: se abre encima, sin cargar la página. Si la app es anterior y no contesta, va a la versión web. */
+  /* Health es nativo en la app: se abre encima, sin cargar la página. Si la app es anterior y no contesta, va a la versión web.
+     Esta página solo lo abre. En la app, la portada de Health enseña la Silueta de Health con un escaneo que vive solo en ese
+     teléfono y no pasa por aquí. Decisión 247 (docs/decisiones/247-silueta-de-health.md) */
   window.AlmaHealth = { abierto: function () { window.__healthOk = true; cerrarAjustes(); } };
   $("a-health").onclick = function (e) {
     if (!NATIVA) return;

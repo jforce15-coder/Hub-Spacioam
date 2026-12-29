@@ -99,7 +99,11 @@ function sombraLinea_(d) {
   var t = 'Revisión de permisos: ' + (d.cambian ? d.cambian + (d.cambian === 1 ? ' entrada cambiaría' : ' entradas cambiarían') + ' de ' + n + ' (entrar al Hub, ' + suma('entra') + '; ser el principal, ' + suma('principal') + '; su ficha, ' + suma('ficha') + ')' : n ? 'todo igual' : 'todavía sin entradas') + (d.desde ? ', desde el ' + d.desde.split('-').reverse().slice(0, 2).join('/') : '') + '.';
   return t + (p ? ' Principales: ' + p.hay + (p.siguen === p.hay ? ', ' + (p.hay === 1 ? 'sigue igual' : 'siguen igual') : ', ' + (p.hay - p.siguen) + ' cambiaría' + (p.hay - p.siguen > 1 ? 'n' : '')) + (p.solo_por_admin ? '; ' + p.solo_por_admin + ' solo por «admin»' : '') + '; con teléfono, ' + p.con_telefono + '.' : '');
 }
-function sombraAjustes_() { try { sombraContar_(); } catch (e) { console.warn('sombraContar_: no se pudo'); } try { return sombraLinea_(sombraLeer_()); } catch (e) { return ''; } }
+/* Si el modo «solo con sesión» está encendido (HUB_SOLO_SESION, lo que lee hubApi_). Solo sí o no, nunca un valor. */
+function sombraSesion_() {
+  try { return ' Modo «solo con sesión»: ' + (PropertiesService.getScriptProperties().getProperty('HUB_SOLO_SESION') === '1' ? 'encendido' : 'apagado') + '.'; } catch (e) { return ''; }
+}
+function sombraAjustes_() { try { sombraContar_(); } catch (e) { console.warn('sombraContar_: no se pudo'); } try { return sombraLinea_(sombraLeer_()) + sombraSesion_(); } catch (e) { return ''; } }
 /* Para Alma (revision_permisos): lo guardado, sin leer hojas. Nunca en un issue público; de ahí también se va del historial (historialSinPrivado_). */
 function sombraParaAlma_(adm) {
   if (!adm || !adm.principal) return { ok: false, error: 'Solo el administrador principal ve la revisión de permisos.' };

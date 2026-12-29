@@ -43,6 +43,9 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
   lente»): la cámara se apaga en el toque; el último cuadro se difumina 1,3 s mientras la gafa viaja a la vitrina, y ahí se borra. Si se
   esconde la página o se pide menos movimiento, se borra al instante.
 - **Al quitárselas se borra todo lo de la cara**: cuadros, malla, medidas, contorno y luz (`olvida()` y `sale()`; lo exige la revisión).
+- **En un aparato lento, la página sigue respondiendo** (Hub #2331): si un cuadro de la gafa tarda más de 0,1 s, deja un hueco antes del
+  siguiente y el reflejo del cielo se rehace en pasos más grandes mientras el sol se mueve. En uno rápido va cuadro a cuadro, sin cambios.
+  La política de la página no se afloja por la baliza de Cloudflare: el Worker del Hub la sirve con `no-transform`.
 - **La cámara lleva turno**: si se cierra o se esconde la página en cualquier espera, lo que llegue tarde se suelta.
 - **El modelo de la gafa se lee del servidor de Meta**, como en su tienda. No se copia al repositorio: no es nuestro y pesa 1,5 MB.
 

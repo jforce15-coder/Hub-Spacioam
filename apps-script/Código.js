@@ -4158,7 +4158,7 @@ function hubApi_(body) {
       case 'vozMuestra': return json_(vozMuestraApi_(ses, body));                         // Muestra de voz { voice_id, frase, hz? }: la app en la llamada con Claudio (PCM) y el hilo de Claudio (mp3), solo el principal (muestrasvoz.js)
       case 'vozSaludosGrabados': return json_(saludosGrabadosApi_(ses, body));            // app de iPhone: los Saludos grabados y el Aviso de volver a llamar, con la voz de Alma (saludosgrabados.js, #724)
       case 'vozFirma': return json_(vozWebUrlApi_(ses));                                  // solo la URL firmada de la voz, pedida por adelantado (voz.js · vozacceso.js)
-      case 'vozWebVincular': return json_(vozWebVincular_(ses, body.conv_id, body.app === 'alma', body));   // { conferencia, hz, pantalla }: plazo largo y frase de espera (voz.js)
+      case 'vozWebVincular': return json_(vozWebVincularMedido_(ses, body.conv_id, body.app === 'alma', body));   // { conferencia, hz, pantalla }: plazo largo y frase de espera (voz.js)
       case 'vozSecCortada': return json_(vozSecCortadaApi_(ses, body));                  // app de iPhone: el ruido cortó a la secretaria en conferencia; su resultado va al oído (seccortada.js)
       case 'vozSigue': return json_(vozSigueApi_(ses, body));   // app de iPhone: ¿la llamada espera un encargo por detrás? (seccortada.js, Decisión 054)
       case 'vozTurno': return json_(vozTurnoApi_(ses, body));                             // la tarjeta de cada turno { conv_id, alma, yo }: siempre algo en pantalla (tarjetaturno.js)

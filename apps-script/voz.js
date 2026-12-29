@@ -1815,32 +1815,8 @@ function vozWebTraza_(marcas, ligero, app, tel, tipo) {
   } catch (e) {}
   VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
 }
-/* Guardia 29-dic-2026 (Hub #2357): en una llamada desde la app el vínculo agotó dos veces su plazo de 20 s y no se supo si fue
-   el Hub o la red: vozWebVincular_ no dejaba nada en voz_traza. Ahora deja siempre su fila (h «vincular», una por intento)
-   con lo que tardó cada paso en d: antes (desde que llegó a doPost: la sesión), admin, vivo, archivos, retomar, espera (la
-   frase de espera, que puede ir a ElevenLabs) y total; más intento y causa_antes, que manda la app al reintentar. Si la app
-   vio más que total, la diferencia es el arranque en frío de Apps Script o la red. */
-function vozWebVincular_(ses, convId, app, b) {
-  b = b || {};
-  var t0 = Date.now(), m = { antes: PETICION_T0_ && t0 - PETICION_T0_ < 120000 ? t0 - PETICION_T0_ : 0 }, mide = function (k, fn) { var t = Date.now(); try { return fn(); } finally { m[k] = Date.now() - t; } };
-  var intento = Math.max(0, Math.min(9, Math.floor(Number(b.intento) || 0)));
-  if (intento) m.intento = intento + 1;
-  if (b.causa_antes) m.causa_antes = String(b.causa_antes).replace(/[^\w ()áéíóúñ.-]/gi, '').slice(0, 40);
-  var out = vozWebVincularHacer_(ses, convId, app, b, m, mide);
-  /* Solo con administrador (sesión válida): sin ella no se escribe la traza (nadie sin sesión desplaza las 30 filas) ni se dice por qué. */
-  if (m.motivo) return { ok: false };
-  try { m.total = Date.now() - (PETICION_T0_ && t0 - PETICION_T0_ < 120000 ? PETICION_T0_ : t0); vozVincularTraza_(m, out, app); } catch (e) {}
-  return out;
-}
-function vozVincularTraza_(m, out, app) {
-  var t0Antes = VOZ_T0_, msAntes = VOZ_MS_;
-  try {
-    VOZ_T0_ = Date.now() - (m.total || 0); VOZ_MS_ = m;
-    vozTraza_('vincular', {}, { ok: !!(out && out.ok), caller_type: app ? 'app' : 'web', error: out && out.ok ? '' : 'sin vínculo' });
-  } catch (e) {}
-  VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
-}
-function vozWebVincularHacer_(ses, convId, app, b, m, mide) {
+function vozWebVincular_(ses, convId, app, b, m, mide) {
+  b = b || {}; m = m || {}; mide = mide || function (k, fn) { return fn(); };   // medido: vozWebVincularMedido_ (abajo)
   var adm = mide('admin', function () { return vozWebAdmin_(ses); }); convId = String(convId || '').trim();
   if (!adm || !convId) { m.motivo = 1; return { ok: false }; }
   CacheService.getScriptCache().put('vozweb_' + convId, normTel_(adm.tels[0]), 21600);
@@ -1872,6 +1848,31 @@ function vozWebVincularHacer_(ses, convId, app, b, m, mide) {
      espera_tras segundos. Sin audio, la app no dice nada (queda el tecleo de siempre). */
   if (conf) { var au = mide('espera', function () { try { return vozEsperaAudio_(b.hz); } catch (e) { console.error('vozEsperaAudio_: ' + e); return ''; } }); if (au) out.espera = { audio: au, hz: Number(b.hz), texto: VOZ_ESPERA_FRASE_, tras: VOZ_ESPERA_TRAS_S_ }; }
   return out;
+}
+/* Guardia 29-dic-2026 (Hub #2357): en una llamada desde la app el vínculo agotó dos veces su plazo de 20 s y no se supo si fue
+   el Hub o la red: vozWebVincular_ no dejaba nada en voz_traza. Ahora la ruta vozWebVincular (Código.js) pasa por aquí y deja su fila, solo con sesión válida (h «vincular», una por intento)
+   con lo que tardó cada paso en d: antes (desde que llegó a doPost: la sesión), admin, vivo, archivos, retomar, espera (la
+   frase de espera, que puede ir a ElevenLabs) y total; más intento y causa_antes, que manda la app al reintentar. Si la app
+   vio más que total, la diferencia es el arranque en frío de Apps Script o la red. */
+function vozWebVincularMedido_(ses, convId, app, b) {
+  b = b || {};
+  var t0 = Date.now(), m = { antes: PETICION_T0_ && t0 - PETICION_T0_ < 120000 ? t0 - PETICION_T0_ : 0 }, mide = function (k, fn) { var t = Date.now(); try { return fn(); } finally { m[k] = Date.now() - t; } };
+  var intento = Math.max(0, Math.min(9, Math.floor(Number(b.intento) || 0)));
+  if (intento) m.intento = intento + 1;
+  if (b.causa_antes) m.causa_antes = String(b.causa_antes).replace(/[^\w ()áéíóúñ.-]/gi, '').slice(0, 40);
+  var out = vozWebVincular_(ses, convId, app, b, m, mide);
+  /* Solo con administrador (sesión válida): sin ella no se escribe la traza (nadie sin sesión desplaza las 30 filas) ni se dice por qué. */
+  if (m.motivo) return { ok: false };
+  try { m.total = Date.now() - (PETICION_T0_ && t0 - PETICION_T0_ < 120000 ? PETICION_T0_ : t0); vozVincularTraza_(m, out, app); } catch (e) {}
+  return out;
+}
+function vozVincularTraza_(m, out, app) {
+  var t0Antes = VOZ_T0_, msAntes = VOZ_MS_;
+  try {
+    VOZ_T0_ = Date.now() - (m.total || 0); VOZ_MS_ = m;
+    vozTraza_('vincular', {}, { ok: !!(out && out.ok), caller_type: app ? 'app' : 'web', error: out && out.ok ? '' : 'sin vínculo' });
+  } catch (e) {}
+  VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
 }
 /* «Sigo en eso, ya casi.» en PCM 16 bits (el formato de la llamada de ElevenLabs, sin cabecera: la app lo pone en la misma
    salida que la voz del agente). Se hace una vez por formato y queda 6 h en caché, en partes (la caché guarda 100 KB por valor). */

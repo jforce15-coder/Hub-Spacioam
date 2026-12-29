@@ -53,6 +53,9 @@ persona decidió cerrar.
 Lo mismo si **el Hub tarda más de 4 s o no hay internet al reconectar**: el paro pendiente se manda igual, aunque haya una cocción nueva
 iniciada desde el otro aparato. La app no espera más porque, sin respuesta, lo único que sabe es que la persona decidió cerrar.
 
+Y si **el aparato que inicia la cocción nueva tiene la hora más de 60 s adelantada y además suelta el Joule**, el Hub no guarda ese inicio
+(`jouleInicioVale_`) y un paro anterior podría pararla. También falla hacia parar, y se corrige solo cuando la hora real alcanza ese inicio.
+
 ## Dónde vive
 - `apps-script/joule.js`
 - `alma/cocina.html`

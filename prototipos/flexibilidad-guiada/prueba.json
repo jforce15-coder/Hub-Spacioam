@@ -1,0 +1,66 @@
+{
+ "nueva": true,
+ "titulo": "Flexibilidad guiada",
+ "proyecto": {
+  "nombre": "Flexibilidad guiada en Body",
+  "proyecto": "Alma App",
+  "subproyecto": "Body Skills",
+  "guion": {
+   "titulo": "Flexibilidad guiada",
+   "intro": "En Body, una entrenadora dibujada te guía en tres pruebas de flexibilidad y tu cuerpo se ve como una figura de palitos. El peso es opcional y no se muestra si no quieres. Todo es simulado: aquí no se usa la cámara. Falta que elijas cómo te guía. A, Dúo: ella y tu espejo a la vez. B, Molde: llenas su silueta. C, Voz: se entiende de lejos. Te recomiendo la A.",
+   "minutos": 4,
+   "opciones": [
+    {
+     "grupo": "guia",
+     "titulo": "Guía",
+     "opciones": [
+      {
+       "k": "A",
+       "t": "Dúo"
+      },
+      {
+       "k": "B",
+       "t": "Molde"
+      },
+      {
+       "k": "C",
+       "t": "Voz"
+      }
+     ]
+    }
+   ],
+   "pasos": [
+    {
+     "haces": "Responde si quieres medir tu peso",
+     "deberia": "Debería dejarte seguir sin medirlo y, si lo mides, preguntarte antes de mostrarlo",
+     "donde": "app"
+    },
+    {
+     "haces": "Mira el paso atrás y las tres pruebas",
+     "deberia": "Debería guiarte con voz y texto, contar tres segundos y darte puntos en cada una",
+     "donde": "app"
+    },
+    {
+     "haces": "Cambia entre A, B y C",
+     "deberia": "Debería repetir la misma prueba con la otra forma de guiarte",
+     "donde": "app"
+    },
+    {
+     "haces": "En Ajustes, en Ejecución, toca «Con un error»",
+     "deberia": "Debería ponerse roja la articulación que va mal, con una flecha y una frase corta para corregirla",
+     "donde": "app"
+    },
+    {
+     "haces": "En Ajustes, en Paso, toca «Resultado»",
+     "deberia": "Debería mostrarte tus puntos, tu nivel en cada prueba y tu meta siguiente",
+     "donde": "app"
+    },
+    {
+     "haces": "Elige cómo quieres que te guíe: A, B o C",
+     "deberia": "Debería quedar guardada tu elección",
+     "donde": "app"
+    }
+   ]
+  }
+ }
+}

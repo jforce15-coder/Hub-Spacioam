@@ -1,0 +1,66 @@
+{
+ "nueva": true,
+ "titulo": "Cocina y Joule",
+ "proyecto": {
+  "nombre": "Entrada de Cocina y control del Joule",
+  "proyecto": "Alma App",
+  "subproyecto": "Cocina",
+  "guion": {
+   "titulo": "Cocina y Joule",
+   "intro": "Al entrar a Cocina, Alma te pregunta qué quieres cocinar hoy, según la hora. Desde ahí precalientas el Joule sin abrir una receta, con una rueda y el botón de encender ahí mismo. Falta que elijas cómo se siente la rueda. Te recomiendo la A, la perilla.",
+   "minutos": 4,
+   "opciones": [
+    {
+     "grupo": "rueda",
+     "titulo": "Rueda",
+     "opciones": [
+      {
+       "k": "A",
+       "t": "Perilla"
+      },
+      {
+       "k": "B",
+       "t": "Arco"
+      },
+      {
+       "k": "C",
+       "t": "Regla"
+      }
+     ]
+    }
+   ],
+   "pasos": [
+    {
+     "haces": "En la entrada de Cocina, mira la pregunta y toca «Joule» arriba",
+     "deberia": "Debería preguntarte qué quieres cocinar hoy según la hora, con las recetas de esa comida abajo, y llevarte a preparar el Joule",
+     "donde": "app"
+    },
+    {
+     "haces": "Revisa lo que hace falta y toca «Elegir temperatura»",
+     "deberia": "Debería decirte los utensilios y tres pasos cortos, y abrir la rueda",
+     "donde": "app"
+    },
+    {
+     "haces": "Gira la rueda con el dedo en A, B y C, y toca los atajos 56, 63, 75 y 93",
+     "deberia": "Debería sentirse cada grado como una muesca, parar en 20 y en 99, y el número rodar como un odómetro",
+     "donde": "app"
+    },
+    {
+     "haces": "Toca Encender en la rueda y después Apagar",
+     "deberia": "Debería empezar a calentar ahí mismo, avisar cuando el agua esté lista y poder pararse siempre",
+     "donde": "app"
+    },
+    {
+     "haces": "En Paso toca «Sin conexión» y luego «Cerrar de todos modos»",
+     "deberia": "Debería decir «El Joule no responde. ¿Cerrar la cocción aquí?» y cerrar la cocción aunque no haya conexión",
+     "donde": "app"
+    },
+    {
+     "haces": "Elige la rueda que más te guste: A, B o C",
+     "deberia": "Debería quedar guardada tu elección",
+     "donde": "app"
+    }
+   ]
+  }
+ }
+}

@@ -18,7 +18,13 @@
      Ajustes del Joule: el sous vide Joule original de ChefSteps (CS10001) por Bluetooth, sin la app ni la
      nube de Breville. Lo hace la app de Alma (alma-app Joule.swift y JouleReglas.swift, portado de joule-ble, Apache-2.0):
      esta página le pide por el puente webkit.messageHandlers.alma, accion "joule" (que: estado · emparejar · iniciar ·
-     temperatura · tiempo · comida · parar · olvidar · soltar · mandarRegistro), y la app contesta AlmaJoule.evento(e).
+     temperatura · tiempo · comida · parar · cerrar · olvidar · soltar · mandarRegistro), y la app contesta AlmaJoule.evento(e).
+     El paro forzado (Juan, 29-dic-2026: «ya lo apagué, pero Alma se quedó trabada todavía en cocinando… un force stop… Eso
+     es algo que el usuario va a decidir»): con una cocción en curso «Parar» siempre se puede tocar, aunque el Joule no esté
+     conectado. Si «Parar» no le llega al Joule, la app manda «cierre_pregunta» y aquí se pregunta «El Joule no responde.
+     ¿Cerrar la cocción aquí?» con «Cerrar de todos modos» (que: cerrar) y «Esperar». Nunca se cierra sola. Al cerrar dice
+     «Si el Joule sigue encendido, apágalo en el aparato»; si el Joule vuelve y sigue encendido, la app lo para y lo dice.
+     Decisión 243 (docs/decisiones/243-paro-forzado-del-joule.md)
      La cocción en curso (Juan, 12-dic-2026): arriba dice qué estamos cocinando (la receta con su temperatura y tiempo, o
      «Cocción libre»); tras Iniciar (o «Ya metí la comida») con éxito vuelve al inicio, donde la píldora de la hora sigue la
      cocción (js/sa-nav.js, coccionJoule) y la app la cuida aunque se cierre la página, con su alarma (alma-app CoccionJoule.swift).
@@ -675,6 +681,16 @@
     .cc-calor, .cc-lista, .cc-txt, .cc-foto img, .cc-velo { transition: none; }
   }
   /* coccion:fin */
+  /* cierre:inicio — el paro forzado (Juan, 29-dic-2026): «El Joule no responde. ¿Cerrar la cocción aquí?» con «Cerrar de
+     todos modos» y «Esperar». Solo aparece cuando la app lo pide (AlmaJoule.evento, «cierre_pregunta»): lo decide la persona.
+     Va encima del Recetario, de Ajustes del Joule y de la Pantalla de cocción. Sin animación. */
+  .k-cierre { position: fixed; inset: 0; z-index: 2147483001; display: grid; align-items: end; justify-items: center; padding: 16px max(16px, env(safe-area-inset-right)) max(16px, calc(env(safe-area-inset-bottom) + 12px)) max(16px, env(safe-area-inset-left)); background: var(--overlay); }
+  .k-cierre-caja { width: min(100%, 440px); background: var(--surface); color: var(--fg); border-radius: 24px; padding: 22px 18px 18px; box-shadow: var(--shadow-lg); display: grid; gap: 10px; }
+  .k-cierre-caja p { margin: 0 4px 8px; font: 400 22px/1.25 Valky, Georgia, serif; text-wrap: balance; }
+  .k-cierre-caja button { min-height: 52px; width: 100%; border-radius: 999px; border: 0; font: 600 14px Montserrat, sans-serif; letter-spacing: -.01em; cursor: pointer; }
+  .k-cierre-si { background: var(--fg); color: var(--fg-inverse); }
+  .k-cierre-no { background: var(--bg-alt); color: var(--fg); box-shadow: inset 0 0 0 1px var(--divider); }
+  /* cierre:fin */
   /* La casita es una sola para las dos vistas: en El Joule va con su encabezado; en el Recetario, fija sobre el Libro, las recetas
      y Mi cocina (su ‹ va al lado). El documental y las hojas de Mi cocina la tapan. */
   body > .sa-inicio { position: absolute; z-index: 30; top: max(22px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left), calc(50% - 364px)); }
@@ -751,6 +767,14 @@
     <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p></div>
   </div>
 </main>
+<!-- El paro forzado: la pregunta (la pide la app cuando «Parar» no le llega al Joule; lo decide la persona) y, después, lo que pasó. -->
+<div class="k-cierre" id="k-cierre" role="alertdialog" aria-modal="true" aria-labelledby="k-cierre-t" hidden>
+  <div class="k-cierre-caja">
+    <p id="k-cierre-t">El Joule no responde. ¿Cerrar la cocción aquí?</p>
+    <button type="button" class="k-cierre-si" id="k-cierre-si">Cerrar de todos modos</button>
+    <button type="button" class="k-cierre-no" id="k-cierre-no">Esperar</button>
+  </div>
+</div>
 <script src="../ds/movimiento.js?v=2026-12-28-micro" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
 <script src="../js/alma-recetario.js?v=2026-12-24-casita"></script>
@@ -940,13 +964,46 @@
       pintar();
     }
   };
-  window.addEventListener("alma-coccion", function (ev) { if (ev.detail) { E.coccion = ev.detail; pintarReceta(); } });
+  window.addEventListener("alma-coccion", function (ev) { if (ev.detail) { E.coccion = ev.detail; pintar(); } });
+
+  /* El paro forzado (Juan, 29-dic-2026). «Parar» no le llegó al Joule y hay una cocción en curso: la app manda
+     «cierre_pregunta» y aquí se pregunta. «Cerrar de todos modos» le manda «cerrar» (la app acaba la cocción en este aparato,
+     le avisa al Hub y, si el Joule vuelve y sigue encendido, lo para); «Esperar» no hace nada. Nunca se cierra sola.
+     Después, la misma caja dice lo que pasó, con «Entendido». */
+  var cierreAntes = null;
+  function cierre(texto, pregunta, si, no) {
+    var c = $("k-cierre");
+    $("k-cierre-t").textContent = texto;
+    $("k-cierre-si").hidden = !pregunta;
+    $("k-cierre-si").textContent = si || "Cerrar de todos modos";
+    $("k-cierre-no").textContent = pregunta ? (no || "Esperar") : "Entendido";
+    if (c.hidden) cierreAntes = document.activeElement;
+    c.hidden = false;
+    $("k-cierre-no").focus();   // lo seguro primero: «Esperar»
+  }
+  function cierreFuera() {
+    var c = $("k-cierre"); if (c.hidden) return;
+    c.hidden = true;
+    try { if (cierreAntes && cierreAntes.focus) cierreAntes.focus(); } catch (x) {}
+    cierreAntes = null;
+  }
+  $("k-cierre-si").onclick = function () { cierreFuera(); msg("k-msg", "Cerrando la cocción aquí…"); joule({ que: "cerrar" }); };
+  $("k-cierre-no").onclick = cierreFuera;
+  $("k-cierre").addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { cierreFuera(); return; }
+    if (e.key !== "Tab") return;   // el foco no sale de la caja
+    var b = [$("k-cierre-si"), $("k-cierre-no")].filter(function (x) { return !x.hidden; }), i = b.indexOf(document.activeElement);
+    e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+  });
 
   /* Tras Iniciar (o «Ya metí la comida») con éxito, al inicio: la píldora de la hora sigue la cocción. Una sola salida. */
   function alInicio() {
     if (yendo) return; yendo = true;
     setTimeout(function () { location.href = "inicio.html"; }, 1200);
   }
+
+  /* ¿El botón grande es «Parar»? Sí si el Joule calienta o cocina, o si queda una cocción en curso en Alma. */
+  function hayQueParar() { return !!E.activo || !!(E.coccion && E.coccion.activa); }
 
   function pintar() {
     var listo = !!E.listo, chip = $("k-chip");
@@ -958,6 +1015,7 @@
     else if (E.buscando) { chip.textContent = "Buscando"; chip.className = ""; $("k-detalle").textContent = "Buscando tu Joule cerca…"; }
     else if (E.solte) { chip.textContent = "Lo soltaste"; chip.className = "no"; $("k-detalle").textContent = "Ahora lo puede tomar el otro aparato. Toca «Conectar otra vez» para tomarlo aquí."; }
     else { chip.textContent = "Sin conectar"; chip.className = "no"; $("k-detalle").textContent = E.guardado ? "Se reconecta solo cuando esté enchufado y cerca." : "Toca «Emparejar» para conectarlo."; }
+    if (E.paroPendiente && !listo) $("k-detalle").textContent += " Cerraste la cocción: si el Joule vuelve y sigue encendido, lo paro.";
     $("k-emparejar").hidden = listo;
     $("k-emparejar").textContent = E.guardado ? "Conectar otra vez" : "Emparejar";
     $("k-olvidar").hidden = !E.guardado || !!E.remoto;
@@ -965,10 +1023,11 @@
     $("k-agua").textContent = typeof E.agua === "number" ? decimal(E.agua) + " °C" : "—";
     $("k-paso").textContent = listo ? (E.pasoTexto || "—") : "—";
     $("k-queda").textContent = listo && E.restanteTexto ? E.restanteTexto : (listo && E.activo && !E.temporizador && minutos > 0 ? tiempoTxt(minutos) + " al meter la comida" : "—");
-    var ini = $("k-iniciar");
-    ini.disabled = !listo;
-    ini.textContent = E.activo ? "Parar" : "Iniciar";
-    ini.classList.toggle("parar", !!E.activo);
+    // Con una cocción en curso siempre se puede parar, aunque el Joule no esté conectado (el paro forzado: la app pregunta).
+    var ini = $("k-iniciar"), parar = hayQueParar();
+    ini.disabled = !listo && !parar;
+    ini.textContent = parar ? "Parar" : "Iniciar";
+    ini.classList.toggle("parar", parar);
     $("k-comida").hidden = !(listo && E.paso === "esperando_comida");
     pintarAjustes();
     pintarReceta();
@@ -998,10 +1057,13 @@
           msg("k-msg", e.mensaje || "", e.ok ? "bien" : "mal");
           // «delOtro»: este aparato cumplió una orden del otro; aquí nadie tocó nada, así que no se va.
           if (e.ok && (e.que === "iniciar" || e.que === "comida") && !e.delOtro) alInicio();
+          // El paro forzado: lo que pasó se dice en la caja, se vea Ajustes del Joule o el Recetario.
+          if (e.ok && (e.que === "cerrar" || e.que === "paro_pendiente") && e.mensaje) cierre(e.mensaje, false);
           break;
         case "orden_enviada": msg("k-msg", e.mensaje || "Se lo mando al otro aparato…"); break;
         case "registro_enviado": clearTimeout(tReg); msg("k-reg-msg", e.mensaje || (e.ok ? "Listo: Claude ya tiene el registro." : "No se pudo mandar."), e.ok ? "bien" : "mal"); break;
         case "sin_conexion": msg("k-msg", "El Joule no está conectado.", "mal"); break;
+        case "cierre_pregunta": cierre(e.mensaje || "El Joule no responde. ¿Cerrar la cocción aquí?", true, e.si, e.no); break;
       }
     }
   };
@@ -1024,7 +1086,7 @@
   $("k-olvidar").onclick = function () { if (confirm("¿Olvidar este Joule? Para usarlo otra vez tendrás que emparejarlo.")) joule({ que: "olvidar" }); };
   $("k-soltar").onclick = function () { if (confirm("¿Soltar el Joule? Se desconecta de este aparato para que lo tome el otro. Sigue cocinando.")) { msg("k-msg", "Soltándolo…"); joule({ que: "soltar" }); } };
   $("k-iniciar").onclick = function () {
-    if (E.activo) { if (confirm("¿Parar el Joule? Deja de calentar el agua.")) { msg("k-msg", "Parando…"); joule({ que: "parar" }); } return; }
+    if (hayQueParar()) { if (confirm("¿Parar el Joule? Deja de calentar el agua.")) { msg("k-msg", "Parando…"); joule({ que: "parar" }); } return; }
     clearTimeout(tTemp); tTemp = null; clearTimeout(tTiempo); tTiempo = null;
     msg("k-msg", "Iniciando a " + grados(temp) + " °C…");
     var m = { que: "iniciar", temp_c: temp, minutos: minutos };

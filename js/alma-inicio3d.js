@@ -246,7 +246,6 @@
   }
 
   /* ——— Alma: se lee, nunca se mueve ——— */
-  var EN = function (s, k) { return parseFloat(s.getPropertyValue(k)) || 0; };
   function laRoca(noche) {
     var x = SN().expandida, el = x && x.piedra && x.piedra(); if (!el || !V.D) return null; if (V.roca !== el) sigueA(el);
     var q = getComputedStyle(el), s = el.style, tam = parseFloat(s.width) || el.offsetWidth; if (!tam || q.visibility === "hidden" || q.transform === "none") return null;

@@ -160,7 +160,7 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   const a = r.pedidos.find(x => x.id === 'pjA');
   ok(a.etapa.k === 'choco' && a.etapa.quien === 'Revisor' && a.fijado && !('prs' in a), 'el pedido con PR: chocó, el Revisor, fijado y sin su cambio de GitHub a la vista (Decisión 143)');
   const rc = c.progresoListaApi_({ ses: 1 }, { cambios: true });
-  ok(rc.pedidos.find(x => x.id === 'pjA').prs[0].endsWith('/pull/42'), 'Decisión 143 · con cambios (el reporte «Cambios por pedido») sí llega el enlace');
+  ok(rc.pedidos.find(x => x.id === 'pjA').prs[0].endsWith('/pull/42'), 'Decisión 143 · con cambios (el reporte «Cambios en vivo») sí llega el enlace');
   ok(r.grupos.join() === 'trabajando,cola,decision,frenada,lista' && r.lugares === 3, 'Decisión 143 · las secciones y los lugares viajan con la respuesta');
   ok(r.pedidos[0].grupo === 'trabajando' && r.pedidos[0].lugar === 0 && r.usados === 0 && r.pedidos[1].grupo === 'decision', 'Decisión 143 · primero lo que trabaja (lo de una sesión, sin lugar: Decisión 155) y luego lo que te espera');
   ok(r.pedidos.find(x => x.id === 'pjB').accion.tipo === 'texto' && r.pedidos.find(x => x.id === 'pjB').accion.id === 'pj:pjB', 'Decisión 143 · lo que te espera trae cómo contestarlo ahí mismo (pj:)');

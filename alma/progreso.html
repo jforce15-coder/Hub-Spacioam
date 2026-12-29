@@ -25,8 +25,8 @@
      un pedido, la hoja deja actuar ahí mismo: elegir A · B · C, tocar una opción, escribir la respuesta, «Ya lo hice» o
      reintentar (los mismos caminos del Centro de mando y de Pruebas). La sección, el lugar, el turno y lo que se puede hacer los
      manda el Hub (progreso.js: progresoGrupo_, progresoOrdenar_, progresoAccion_): aquí solo se pinta.
-     Nada de GitHub a la vista (Juan: «es un registro interno… al usuario no le beneficia»): los cambios con su número se
-     ven solo en ?cambios=1, el reporte «Cambios por pedido» de Centro de mando › Reportes. Decisión 143 (docs/decisiones/143-progreso-por-secciones.md). -->
+     Nada de GitHub a la vista (Juan: «es un registro interno… al usuario no le beneficia»): los cambios se ven solo en
+     ?cambios=1, el reporte «Cambios en vivo» de Centro de mando › Reportes (js/cambios-vivo.js, que solo se carga ahí). Decisión 143 (docs/decisiones/143-progreso-por-secciones.md). -->
 <link rel="stylesheet" href="../ds/tokens/colors.css">
 <link rel="stylesheet" href="../ds/tokens/radius-shadow.css">
 <link rel="stylesheet" href="../ds/esqueleto.css">
@@ -192,14 +192,39 @@
   .boton.prin { background: var(--color-ink); border-color: var(--color-ink); color: #FFF; }
   .boton.lila { background: var(--lila); border-color: var(--lila); color: #FFF; }
   .boton[disabled] { opacity: .5; }
-  .navega { min-height: 44px; display: flex; align-items: center; gap: 4px; margin: 0 auto; padding: 0 16px; border: 0; background: none; font-size: .9rem; font-weight: 600; color: var(--tinta); }
+  .navega { min-height: 44px; width: fit-content; text-decoration: none; display: flex; align-items: center; gap: 4px; margin: 0 auto; padding: 0 16px; border: 0; background: none; font-size: .9rem; font-weight: 600; color: var(--tinta); }
   main:not([data-filtro="todas"]) #banner, main:not([data-filtro="todas"]) .navega { display: none; }   /* con un filtro, la lista va primero */
-  /* La vista interna (?cambios=1): el reporte «Cambios por pedido» */
+  .navega + .navega { margin-top: -6px; }
+  /* La vista interna (?cambios=1): el reporte «Cambios en vivo» (js/cambios-vivo.js) */
+  .cv { --info: #3B6691; padding-top: 14px; }
+  .cv-punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; } .cv-punto.no { background: var(--desv-c); }
+  .cv-cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .cv-cifra { min-height: 72px; border: 0; border-radius: var(--r-lg); background: var(--alt); padding: 10px 8px; text-align: left; font-size: .74rem; line-height: 1.2; color: var(--suave); }
+  .cv-cifra b { display: block; font-size: 1.7rem; line-height: 1.1; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+  .cv-cifra.l b, .cv-e.l { color: var(--ok); } .cv-cifra.t b, .cv-e.t { color: var(--info); } .cv-cifra.j b, .cv-e.j { color: var(--lila); } .cv-cifra.f b, .cv-e.f { color: var(--mal); }
+  .cv-cifra[disabled] { cursor: default; } .cv-cifra[disabled] b { color: var(--suave); }
+  .cv-cifra[aria-pressed="true"], .cv-cifra[aria-pressed="true"] b { background: var(--color-ink); color: #FFFFFF; }
+  .cv-graf .sec-h { position: static; }
+  .cv-dias { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .cv-d { border: 0; background: none; border-radius: var(--r-md); padding: 6px 2px; min-height: 160px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: .78rem; font-weight: 600; }
+  .cv-d i { display: block; width: 78%; min-height: 3px; border-radius: 6px 6px 2px 2px; background: var(--ok); }
+  .cv-d small { font-size: .7rem; line-height: 1.3; font-weight: 500; color: var(--suave); text-align: center; }
+  .cv-d[aria-pressed="true"] { background: var(--ok-f); } .cv-d[aria-pressed="true"] small { color: var(--tinta); }
+  .cv-q { width: 100%; min-height: 48px; margin-top: 18px; padding: 0 18px; border: 1px solid var(--gris); border-radius: var(--r-pill); background: var(--fondo); color: var(--tinta); font-family: inherit; }
+  .cv-apps { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .cv-c { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 0 10px; align-items: start; border-bottom: 1px solid var(--linea); padding: 2px 0; }
+  .cv-c > * { padding: 11px 0; } .cv-e { font-size: .76rem; line-height: 1.6; }
+  .cv-t { color: var(--tinta); text-decoration: none; font-size: .9rem; line-height: 1.4; min-height: 44px; overflow-wrap: anywhere; } .cv-t:active { text-decoration: underline; } @media (hover: hover) { .cv-t:hover { text-decoration: underline; } }
+  .cv-c small { color: var(--suave); font-size: .74rem; line-height: 1.7; white-space: nowrap; }
+  .cv-p { grid-column: 2 / -1; margin-top: -8px; padding: 0 0 11px; font-style: normal; font-size: .78rem; color: var(--suave); overflow-wrap: anywhere; }
+  a.cv-p { min-height: 44px; padding: 8px 0 11px; font-weight: 600; color: var(--lila); } .cv-e.f ~ a.cv-p { color: var(--mal); }
+  .cv-mas { margin: 18px auto 0; } .cv-ped { margin-top: 26px; } .cv-ped summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; } .cv-ped summary::after { content: "›"; margin-left: 8px; transition: transform .2s var(--ease); } .cv-ped[open] summary::after { transform: rotate(90deg); }
+  @media (max-width: 520px) { .cv-c { grid-template-columns: 74px minmax(0, 1fr); } .cv-c small { grid-column: 2; grid-row: 2; padding: 0 0 11px; margin-top: -8px; } }
   .cambio { border-bottom: 1px solid var(--linea); padding: 12px 0; }
   .cambio b { display: block; font-size: .9rem; }
   .cambio small { display: block; color: var(--suave); font-size: .76rem; }
-  .cambio a { display: inline-block; margin: 6px 8px 0 0; font-size: .8rem; font-weight: 600; color: var(--acento); }
-  @media (prefers-reduced-motion: reduce) { .det, .hoja, .aviso, .fila { transition: none; } .c4-gi, .c4-ti, .redondo.gira svg { animation: none !important; } }
+  .cambio a { display: inline-flex; align-items: center; min-height: 44px; margin: 0 14px 0 0; font-size: .8rem; font-weight: 600; color: var(--acento); }
+  @media (prefers-reduced-motion: reduce) { .det, .hoja, .aviso, .fila, .cv-ped summary::after { transition: none; } .c4-gi, .c4-ti, .redondo.gira svg { animation: none !important; } }
   .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
@@ -220,6 +245,7 @@
        navegar. Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) -->
   <div id="banner"></div>
   <button type="button" class="navega" id="b-navegar" hidden>Abrir el Navegador<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+  <a class="navega" id="a-vivo" href="progreso.html?cambios=1" hidden>Cambios en vivo<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
   <div id="lista"><div class="sa-esq" aria-label="Cargando el progreso"><i class="corta"></i><i class="c"></i><i class="c"></i><i class="c"></i></div></div>
 </main>
 <div class="det" id="det" role="dialog" aria-modal="true" aria-labelledby="det-t">
@@ -232,7 +258,7 @@
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/alma-client.js?v=2026-12-28-chats"></script>
-<script src="../js/sa-copia.js?v=2026-12-29-holo"></script>
+<script src="../js/sa-copia.js?v=2026-12-30-vivo"></script>
 <script src="../js/alma-banner.js?v=2026-12-24-banner"></script>
 <script>
 (function () {
@@ -241,8 +267,8 @@
   var CARGADA = Date.now();   // el Hub compara con la hora en que se publicó: lo publicado después de esto todavía no está aquí
   var $ = function (id) { return document.getElementById(id); };
   var C4 = window.AlmaCuatroColores;
-  /* ?cambios=1: el reporte «Cambios por pedido» (lo interno de GitHub, que no va en la pantalla de siempre). */
-  var CAMBIOS = /[?&]cambios=1\b/.test(location.search);
+  /* ?cambios=1: el reporte «Cambios en vivo» (lo interno de GitHub, que no va en la pantalla de siempre). */
+  var CAMBIOS = /[?&]cambios=1\b/.test(location.search), vivo = null;
   /* La copia de la última vez (SACopia.progreso, la lista cerrada de js/sa-copia.js): solo la forma (secciones, lugares,
      turnos, etapas); los nombres salen como rayas y sin botón hasta que llegue lo fresco. */
   function copiaClave() {
@@ -269,7 +295,7 @@
     if (!ses) return Promise.resolve({ ok: false, error: "Entra primero al Hub con tu usuario y vuelve a abrir esta página." });
     return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
       .then(function (r) { return r.json(); })
-      .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
+      .catch(function () { return { ok: false, red: true, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function chispa(rol) { return C4 ? C4.chispa(rol, "pg-") : ""; }
@@ -374,7 +400,6 @@
       lista.innerHTML = '<div class="vacio"><b>No pude traer el progreso</b>' + esc((D && D.error) || "Intenta de nuevo.") + '<br><button type="button" class="boton prin" id="b-otra">Intentar de nuevo</button></div>';
       $("b-otra").onclick = function () { cargar(); }; return;
     }
-    if (CAMBIOS) return pintarCambios();
     pintarFiltros();
     if (!D.pedidos.length) { lista.innerHTML = '<div class="vacio"><b>Nada en curso</b>Cuando me pidas algo, aquí ves en qué va.</div>'; return; }
     var h = "", lug = D.lugares || 3, u = lugaresUsados();
@@ -391,14 +416,17 @@
     vigilar();
     if (abierto && !D.copia && !$("det").classList.contains("on")) { var q = D.pedidos.filter(function (x) { return x.id === abierto; })[0]; if (q) detalle(q); else abierto = null; }
   }
-  /* El reporte interno: cada pedido con sus cambios de GitHub (solo aquí) */
+  /* El reporte interno «Cambios en vivo»: todo vive en js/cambios-vivo.js y solo se trae aquí. Mientras llega, el esqueleto. */
   function pintarCambios() {
-    $("titulo").textContent = "Cambios por pedido"; $("sub").textContent = "Registro interno: los cambios de cada pedido"; $("filtros").hidden = true;
-    var l = D.pedidos.filter(function (p) { return (p.prs || []).length; });
-    $("lista").innerHTML = l.length ? l.map(function (p) {
-      return '<div class="cambio"><b>' + esc(p.nombre) + "</b><small>" + esc(p.etapa.t + " · " + p.etapa.frase) + "</small>" +
-        p.prs.map(function (u) { var m = /github\.com\/[^\/]+\/([^\/]+)\/pull\/(\d+)/.exec(u); return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(m ? m[1] + " #" + m[2] : u) + "</a>"; }).join("") + "</div>";
-    }).join("") : '<div class="vacio"><b>Sin cambios abiertos</b>Ningún pedido tiene un cambio en camino.</div>';
+    $("titulo").textContent = "Cambios en vivo"; document.title = "Cambios en vivo · Alma"; $("sub").textContent = "Leyendo los últimos 10 días…"; $("filtros").hidden = true;
+    var k = window.ALMA_PROGRESO ? "" : copiaClave().replace(":progreso:", ":cambios:"), s = document.createElement("script"), c = k && window.SACopia ? SACopia.leer(k) : null;
+    s.src = "../js/cambios-vivo.js?v=2026-12-30-vivo";
+    s.onload = function () {
+      vivo = SACambios.montar({ lista: $("lista"), sub: $("sub"), problema: $("por-que-espera"), copia: c && c.datos, guardar: function (d) { if (k) SACopia.guardar(k, "cambios", d); }, otra: function () { cargar(); leerVivo(true); } });
+      if (D) vivo.hub(D); leerVivo();
+    };
+    s.onerror = function () { $("lista").innerHTML = '<div class="vacio"><b>No pude abrir los cambios</b>Revisa tu internet y baja la página para actualizar.</div>'; };
+    document.head.appendChild(s);
   }
   /* Solo se mueven los que se ven */
   var io = null;
@@ -546,6 +574,7 @@
       var vieja = mio < fresca;   // salió antes de que contestaras: no reabre la pregunta
       j = j || { ok: false };
       if (j.ok && !Array.isArray(j.pedidos)) j = { ok: false, error: "El Hub contestó sin la lista. Intenta de nuevo." };   // una respuesta a medias no rompe la página (Hub #1856)
+      if (CAMBIOS) { D = j; if (vivo) vivo.hub(j); return; }
       if (!j.ok && D && D.ok) { avisar(j.error || "No pude actualizar."); return; }   // con algo ya pintado, se queda y avisa
       var txt = JSON.stringify(j.pedidos || j.error || "") + (j.lugares || "") + (j.espera || "");
       var abierta = $("det").classList.contains("on");
@@ -566,7 +595,9 @@
   });
   $("det").addEventListener("click", function (ev) { if (ev.target === $("det")) cerrar(); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") cerrar(); });
-  $("b-recargar").onclick = function () { cargar(); };
+  /* Cambios en vivo se lee aparte del Hub: al abrir, cada minuto con la página a la vista y con Actualizar */
+  function leerVivo(todo) { if (vivo) vivo.leer(todo === true); }
+  $("b-recargar").onclick = function () { cargar(); leerVivo(true); };
   /* Navegar: en la app, el Navegador (toque = 1: quietos, la Pregunta de Los 4; trabajando o si te toca, sus pestañas; lo
      decide alma-app Alma/Los4ToqueReglas.swift); sin la app, Los 4 en Safari. Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) */
   function navegar(texto) {
@@ -574,7 +605,7 @@
     if (m) { try { m.postMessage(texto ? { accion: "sesiones", toque: 1, texto: texto } : { accion: "sesiones", toque: 1 }); return; } catch (e) {} }
     location.href = "los4.html";
   }
-  $("b-navegar").hidden = CAMBIOS;
+  $("b-navegar").hidden = $("a-vivo").hidden = CAMBIOS;
   $("b-navegar").onclick = function () { navegar(""); };
   /* El banner: el ejemplo tocado llega escrito a la Pregunta de Los 4 (la app no lo manda sola). Para quién es lo dice el
      Hub en progreso_lista (banner). Decisión 201 (docs/decisiones/201-fotos-y-banner-de-alma.md) */
@@ -593,10 +624,11 @@
   if ("ResizeObserver" in window) new ResizeObserver(function () { document.documentElement.style.setProperty("--cab", $("cab").offsetHeight + "px"); }).observe($("cab"));
   else document.documentElement.style.setProperty("--cab", $("cab").offsetHeight + "px");
   /* Un solo reloj: cada minuto mientras se ve; se para si la página no se ve */
-  function encender() { if (!reloj) reloj = setInterval(cargar, 60000); }
+  function encender() { if (!reloj) reloj = setInterval(function () { cargar(); leerVivo(); }, 60000); }
   function apagar() { if (reloj) { clearInterval(reloj); reloj = null; } }
-  document.addEventListener("visibilitychange", function () { if (document.hidden) apagar(); else { cargar(); encender(); } });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) apagar(); else { cargar(); leerVivo(); encender(); } });
   if (laCopia && laCopia.datos.pedidos.length) { D = laCopia.datos; pintar(); }
+  if (CAMBIOS) pintarCambios();
   cargar(); encender();
 })();
 </script>

@@ -778,7 +778,7 @@
 <script src="../ds/movimiento.js?v=2026-12-28-micro" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
 <script src="../js/alma-recetario.js?v=2026-12-24-casita"></script>
-<script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
+<script src="../js/alma-cocina.js?v=2026-12-29-entrada"></script>
 <script src="../js/alma-cocina-libro.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-cocina-gif.js?v=2026-12-18-jam"></script>
@@ -788,6 +788,7 @@
 <script src="../js/sa-perfil-oficio.js?v=2026-12-24-casita"></script>
 <script src="../js/alma-cocina-mia.js?v=2026-12-22-publico"></script>
 <script src="../js/alma-cocina-jam.js?v=2026-12-18-jam"></script>
+<script src="../js/alma-cocina-entrada.js?v=2026-12-29-entrada"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {
@@ -815,6 +816,7 @@
   }
   /* Dónde está la Cocina ahora, en palabras del Recetario (su API pública: estado, RECETA, PASOS, TERM). */
   function dondeAhora() {
+    if (window.CocinaEntrada && CocinaEntrada.abierta()) return { pagina: "entrada", paso: CocinaEntrada.estado().paso };   // la Entrada de Cocina va encima de todo
     if (!jl.hidden) return { pagina: "joule", receta: recJoule };
     if (window.CocinaMia && CocinaMia.abierta()) {   // Mi cocina va sobre el Libro: Alma lo cuenta como una página del Libro
       var m = CocinaMia.estado(), nom = { disenador: "Diseñador de cocina", ficha: "Ficha", historia: "Historias", mia: "Mi cocina", desayunos: "Desayunos rápidos" }[m.vista] || "Mi cocina";
@@ -836,6 +838,7 @@
      llega del Hub un poco después: si su ficha todavía no está, se reintenta unas veces. */
   function restaurar(o) {
     if (!o) return;
+    if (o.pagina === "entrada") { verJoule(false); if (window.CocinaEntrada) CocinaEntrada.abrir(o.paso); return; }
     if (o.pagina === "joule") { verJoule(true, o.receta ? Recetario.elegida() : null); return; }
     verJoule(false);
     if (o.pagina === "coccion" && window.PantallaCoccion) { PantallaCoccion.abrir(); return; }
@@ -885,6 +888,19 @@
     extra: Mia ? function () { return [Mia.hojaDesayunos()]; } : null,
     alExtra: function (v) { if (Mia && v === "desayunos") Mia.desayunos(); }
   });
+  /* La Entrada de Cocina (js/alma-cocina-entrada.js; Decisión 245 (docs/decisiones/245-entrada-de-cocina-y-rueda-del-joule.md)):
+     al abrir Cocina, «¿Qué quieres cocinar hoy?» según la hora, el Joule para precalentar sin receta (Preparar y la Rueda
+     del Joule, A · Perilla) y las recetas de esa comida. Va encima del Libro; «Ver el libro de recetas» la cierra. */
+  if (window.CocinaEntrada) CocinaEntrada.montar(rc, {
+    nativa: NATIVA,
+    joule: function (m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} },
+    ajustes: function () { verJoule(true); },
+    receta: Mia ? function (id) { Mia.receta(id); } : null,
+    disenar: Mia ? function (k) { Mia.comida(k); } : null,
+    libro: function () { if (window.CocinaLibro) CocinaLibro.ir("portada"); },
+    tema: function (claro) { Recetario.quieto(claro); if (tema) tema.setAttribute("content", claro ? "#FAFAFA" : (jl.hidden ? "#0B0A09" : "#FAF8F6")); },
+    cambio: function () { contar(); }
+  });
   document.getElementById("k-volver").onclick = function () { verJoule(false); };
   document.getElementById("k-rec-volver").onclick = function () { verJoule(false); };
   window.KVerJoule = verJoule;
@@ -894,7 +910,10 @@
     var c = window.AlmaCoccion && AlmaCoccion.estado ? AlmaCoccion.estado() : null;
     restaurar(window.AlmaCocina && AlmaCocina.donde(c));
     if (!window.AlmaCocina || !AlmaCocina.donde(c)) verJoule(false);
-  } else verJoule(location.hash === "#joule");
+  } else {
+    verJoule(location.hash === "#joule");
+    if (!location.hash && !/[?&]jam=/.test(location.search) && window.CocinaEntrada) CocinaEntrada.abrir("entrada");   // abrir Cocina: primero la Entrada
+  }
   if (volviendo) contar(true);   // la llamada sigue abierta: Alma sabe que volvió aquí y su pantalla se baja
   window.addEventListener("alma-coccion", function () { contar(); });
   /* La roca (app de Alma): un toque, Alma aquí sobre lo que se ve; dos o más, al inicio. Lo que cuenta la llamada
@@ -1045,6 +1064,7 @@
     evento: function (e) {
       contesto = true; if (!e) return;
       if (window.Recetario) Recetario.joule(e);   // el Recetario sigue al mismo Joule
+      if (window.CocinaEntrada) window.CocinaEntrada.joule(e);   // y la Rueda del Joule de la Entrada de Cocina
       switch (e.tipo) {
         case "estado": case "vivo":
           E = e;
@@ -1064,7 +1084,8 @@
         case "orden":
           msg("k-msg", e.mensaje || "", e.ok ? "bien" : "mal");
           // «delOtro»: este aparato cumplió una orden del otro; aquí nadie tocó nada, así que no se va.
-          if (e.ok && (e.que === "iniciar" || e.que === "comida") && !e.delOtro) alInicio();
+          // Encendido desde la Rueda del Joule (la Entrada de Cocina): se queda ahí y avisa cuando el agua esté lista.
+          if (e.ok && (e.que === "iniciar" || e.que === "comida") && !(window.CocinaEntrada && window.CocinaEntrada.abierta()) && !e.delOtro) alInicio();
           // El paro forzado: lo que pasó se dice en la caja, se vea Ajustes del Joule o el Recetario.
           if (e.ok && (e.que === "cerrar" || e.que === "paro_pendiente") && e.mensaje) cierre(e.mensaje, false);
           break;

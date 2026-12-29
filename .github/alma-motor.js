@@ -5,7 +5,8 @@
       en calma nada cae ni se enciende ni suena, y todo queda en su lugar; quieta de día, deja dormir el bucle; va con el ritmo de Alma.
    4. El sonido (js/alma-motor-sonido.js): apagado de fábrica, solo con el audio que presta la puerta única (SANav.sonidoMotor; sus
       reglas las corre .github/sonidos-alma.js) y calla en cuanto ella se cierra. Ningún archivo del motor abre su propio audio.
-   5. Los ojos y el logo del dibujante son, punto por punto, los de ds/tokens/roca.json.
+   5. El dibujante no dibuja ojos ni letras: la cara llega tallada, copiada trazo por trazo de la de siempre (copia, en js/alma-inicio3d.js),
+      con los trazos oficiales de ds/tokens/roca.json tal cual.
    node .github/alma-motor.js */
 const fs=require('fs'),path=require('path'),R=path.join(__dirname,'..');
 const N=require('../js/alma-motor.js'),Escena=require('../js/alma-motor-escena.js'),Sonido=require('../js/alma-motor-sonido.js'),A=require('assert');
@@ -89,11 +90,16 @@ vale(s.tono(.115)>s.tono(.2)&&s.tono(.2)>s.tono(.4),'la piedra chica suena más 
 const MOTOR=fs.readdirSync(path.join(R,'js')).filter(f=>/^alma-motor.*\.js$/.test(f)),codigo=f=>fs.readFileSync(path.join(R,'js',f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
 for(const f of MOTOR){const s=codigo(f);vale(!/AudioContext|new Audio\b|audioSession/.test(s),`js/${f} abre su propio audio: pídeselo a SANav.sonidoMotor() (js/sa-nav.js), la única puerta (Decisión 158).`);vale(!/\bimport\b|https?:|importScripts|fetch\(/.test(s),`js/${f} trae algo de fuera: el motor propio no lleva librerías.`)}
 
-// 5 · los ojos y el logo oficiales
-{const L=JSON.parse(fs.readFileSync(path.join(R,'ds/tokens/roca.json'),'utf8')).logo,glsl=codigo('alma-motor-cubo.js'),fun=k=>glsl.slice(glsl.indexOf('float '+k+'(vec2 p)')).split('}')[0],num=s=>+s;
-const tramos=s=>[...s.matchAll(/vec2\((-?[\d.]+),(-?[\d.]+)\),vec2\((-?[\d.]+),(-?[\d.]+)\)\)/g)].map(m=>m.slice(1).map(num));
-const oficial=d=>{const r=[];let p=[0,0];for(const m of d.matchAll(/([MLVH])([^MLVH]*)/g)){const v=(m[2].match(/-?[\d.]+/g)||[]).map(num);let i=0,lapiz=m[1];while(i<v.length){const q=lapiz==='V'?[p[0],v[i++]]:lapiz==='H'?[v[i++],p[1]]:[v[i++],v[i++]];if(lapiz==='M')lapiz='L';else r.push([...p,...q]);p=q}}return r};
-const igual=(a,b)=>a.length===b.length&&a.length>0&&b.every(t=>a.some(u=>u.every((x,i)=>Math.abs(x-t[i])<1e-6)));
-const ojos=tramos(fun('ojos'));vale(igual([...ojos,...ojos.map(([a,b,c,d])=>[-a,b,-c,d]).map(([a,b,c,d])=>[c,d,a,b])],oficial(L.monograma.d)),'los ojos no son los de roca.json (logo.monograma.d)');vale(fun('ojos').includes('-'+L.monograma.trazo/2+';'),'el grueso de los ojos no es el de roca.json');
-vale(igual(tramos(fun('logo')),oficial(L.completo.d)),'el logo no es el de roca.json (logo.completo.d)')}
-if(!mal)console.log(`✓ Motor propio: ${n} comprobaciones (física, evento, luz, sonido y ojos oficiales)`);process.exitCode=mal;
+// 5 · la cara: el dibujante no lleva ninguna; la página copia la oficial sin tocarla
+{const L=JSON.parse(fs.readFileSync(path.join(R,'ds/tokens/roca.json'),'utf8')).logo,dibujante=codigo('alma-motor-cubo.js'),pagina=fs.readFileSync(path.join(R,'js/alma-inicio3d.js'),'utf8'),junto=s=>s.replace(/\s+/g,'');
+vale(!/vec2\(-?[\d.]+,-?[\d.]+\),vec2\(-?[\d.]+,-?[\d.]+\)\)/.test(dibujante)&&!/\b(ojos|logo|letra)\w*\(/.test(dibujante)&&!/Path2D|getContext\('2d'\)|<svg/.test(dibujante),'el dibujante trae trazos de una cara: la cara llega en un lienzo (cara), copiada de la oficial');
+for(const k of['completo','monograma'])vale(!junto(pagina).includes(junto(L[k].d)),`js/alma-inicio3d.js copió el dibujo ${k} de roca.json: se lee de la roca (.san-st-spark), no se escribe otra vez`);
+vale(/querySelector\("\.san-st-spark"\)/.test(pagina),'la cara tallada sale de la cara de la roca (.san-st-spark)');
+const hechos=[],lienzo=()=>{const p=[],x={lineWidth:0,globalAlpha:1,m:[1,0,0,1,0,0],save(){p.push([x.m,x.globalAlpha,x.lineWidth])},restore(){[x.m,x.globalAlpha,x.lineWidth]=p.pop()},transform(...m){x.m=m},beginPath(){},rect(){},clip(){},setLineDash(){},fill(q){hechos.push(['fill',q.d,x.globalAlpha,x.m])},stroke(q){hechos.push(['stroke',q.d,x.globalAlpha,x.m,x.lineWidth])}};return x};
+const nodo=(t,a={},h=[],m)=>({nodeType:1,tagName:t,childNodes:h,style:{getPropertyValue:()=>''},getAttribute:k=>k in a?String(a[k]):null,hasAttribute:k=>k in a,getTotalLength:()=>100,transform:m&&{baseVal:{numberOfItems:1,consolidate:()=>({matrix:{a:m[0],b:m[1],c:m[2],d:m[3],e:m[4],f:m[5]}})}}}),nada=()=>{};
+const w={document:{readyState:'loading',addEventListener:nada,getElementById:()=>null,querySelector:()=>null,documentElement:{classList:{contains:()=>false},getAttribute:()=>null}},navigator:{userAgent:''},location:{search:''},localStorage:{getItem:()=>null},addEventListener:nada,matchMedia:()=>({matches:false}),setTimeout:nada,setInterval:nada,Path2D:function(d){this.d=d}};w.window=w;
+require('vm').runInNewContext(pagina,w);const copia=w.AlmaInicio3D.copia;
+for(const k of['completo','monograma']){hechos.length=0;const bien=copia(lienzo(),nodo('g',{opacity:.5},[nodo('path',{d:L[k].d,fill:'none',stroke:'currentColor','stroke-width':L[k].trazo})],[1,2,3,4,5,6]),1);vale(bien&&JSON.stringify(hechos)===JSON.stringify([['stroke',L[k].d,.5,[1,2,3,4,5,6],L[k].trazo]]),`la copia cambia el dibujo ${k}: ${JSON.stringify(hechos)}`)}
+hechos.length=0;vale(copia(lienzo(),nodo('g',{},[nodo('path',{d:'M0 0',fill:'currentColor'}),nodo('path',{d:'M1 1',fill:'currentColor',opacity:0})]),1)&&hechos.length===1&&hechos[0][0]==='fill','los ojos van rellenos y lo apagado no se talla');
+vale(copia(lienzo(),nodo('g',{},[nodo('image')]),1)===false,'lo que no se sabe copiar se avisa: la cara de siempre queda a la vista')}
+if(!mal)console.log(`✓ Motor propio: ${n} comprobaciones (física, evento, luz, sonido y la cara oficial)`);process.exitCode=mal;

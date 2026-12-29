@@ -18,7 +18,7 @@
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
 <script src="../js/alma-fondo.js?v=2026-12-28-habitacion"></script>
 <script defer src="../js/alma-habitacion.js?v=2026-12-28-ahorro"></script>
-<script defer src="../js/alma-inicio3d.js?v=2026-12-29-motor3d"></script>
+<script defer src="../js/alma-inicio3d.js?v=2026-12-29-gel"></script>
 <style>
   /* Los colores del mapa de la tarjeta (estilo clay, Decisión 042 (docs/decisiones/042-mapas-estilo-clay.md)): solo de --mapa-*. */
   /* MAPA: GENERADO por tools/mapa-generar.js desde ds/tokens/mapa.json; no lo edites a mano. */
@@ -2264,8 +2264,8 @@ window.AlmaLatido = (function () {
       </div>
       <!-- La Habitación de Alma (Juan, 28-dic-2026; Decisión 238 (docs/decisiones/238-habitacion.md)): su luz, sus colores y qué tan cerca está -->
       <div class="grupo aj-lista" data-grupo="tu"><div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-habitacion"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 3.5h17v17h-17zM8 8h8v7H8zM3.5 3.5 8 8M20.5 3.5 16 8M3.5 20.5 8 15M20.5 20.5 16 15"/></svg></i><span class="et"><b>Fondo</b><small>El sol, los colores y la habitación</small></span><span class="aj-chev" aria-hidden="true"></span></button></div><div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-conocer"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></svg></i><span class="et"><b>Conocer Alma</b><small>Lo que ya veo y lo que me falta</small></span><span class="aj-chev" aria-hidden="true"></span></button></div></div>
-      <!-- El inicio en 3D (Motor 3D de Alma; Decisión 242 (docs/decisiones/242-inicio-en-3d.md)): apagado de fábrica; se guarda en este aparato (js/alma-inicio3d.js) -->
-      <div class="grupo" data-grupo="tu"><div class="fila"><span class="et">Inicio en 3D</span><label class="interruptor"><input type="checkbox" id="i-3d" aria-label="Inicio en 3D"><span></span></label></div><p class="nota-g">Tu inicio como un cuarto de verdad: Alma, los botones y las barras flotan con luz y sombra, y los de hablar van en abanico donde llega tu pulgar.</p></div>
+      <!-- El inicio en 3D (con el Motor propio; Decisión 242 (docs/decisiones/242-inicio-en-3d.md)): apagado de fábrica; se guarda en este aparato (js/alma-inicio3d.js) -->
+      <div class="grupo" data-grupo="tu"><div class="fila"><span class="et">Inicio en 3D</span><label class="interruptor"><input type="checkbox" id="i-3d" aria-label="Inicio en 3D"><span></span></label></div><div class="fila" hidden><span class="et">Sonido del gel</span><label class="interruptor"><input type="checkbox" id="i-3d-son" aria-label="Sonido del gel"><span></span></label></div><p class="nota-g">Tu inicio como un cuarto de verdad, con la luz de la hora. Alma tiene volumen y hace todo lo de siempre; tus barras y botones son de gel: se aprietan, se estiran y tiemblan.</p></div>
       <!-- Conocer Alma: el camino que mira lo que ya hay (alma/guia.html#alma; Decisión 239 (docs/decisiones/239-paginas-que-te-guian.md)) -->
       <!-- El lugar del menú de Ajustes: también con el dedo (ajNavLado); se guarda en este aparato -->
       <div class="grupo" data-grupo="tu"><div class="fila"><span class="et n" id="et-aj-nav">Lugar del menú</span><span class="sel"><select id="s-aj-nav" aria-labelledby="et-aj-nav"><option value="izq">A la izquierda</option><option value="der">A la derecha</option><option value="arr">Arriba</option><option value="aba">Abajo</option></select></span></div>
@@ -2619,7 +2619,7 @@ window.AlmaLatido = (function () {
 <script src="../ds/movimiento.js?v=2026-12-28-micro"></script>
 <script src="../js/sa-copia.js?v=2026-12-29-holo"></script>
 <script src="../js/alma-paginas.js?v=2026-12-28-guia"></script>
-<script src="../js/sa-nav.js?v=2026-12-29-hueco"></script>
+<script src="../js/sa-nav.js?v=2026-12-29-inicio3d"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-28-leido"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>

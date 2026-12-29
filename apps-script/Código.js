@@ -4130,6 +4130,7 @@ function hubApi_(body) {
       case 'jouleLatido': return json_(jouleLatido_(ses, body));                          // un Joule, dos aparatos: el dueño late { id, aparato, estado, respuestas, soltar } → sus órdenes (joule.js)
       case 'jouleEstado': return json_(jouleEstadoApi_(ses, body));                       // { id, orden? } → quién tiene el Joule, su estado y la respuesta de la orden (joule.js)
       case 'jouleOrden': return json_(jouleOrdenApi_(ses, body));                         // { id, aparato, orden } → orden para el dueño (lista cerrada, límites, 30 s) (joule.js)
+      case 'jouleCierre': return json_(jouleCierreApi_(ses, body));                       // el paro forzado: { id, aparato, empezo } → la persona cerró la cocción de todos modos; el otro aparato también la cierra (joule.js)
       case 'spotifyApp': return json_(spotifyAppApi_(ses));                                  // app de iPhone: el Client ID para Spotify en la app (no es secreto; musica.js)
       case 'musicaVuelve': return json_(musicaVuelveApi_(ses));                                // app de iPhone: Spotify se pausó por Alma y ya terminó: que siga (musica.js, #822)
       case 'musica_estado': return json_(musicaEstadoApi_(ses, body));                         // qué suena, dónde y las playlists de Spotify { fresco? }; solo el principal (kindlemusica.js)

@@ -105,6 +105,7 @@ function mensajeVestir_(a, adm, leidos) {
   var s = {}; try { s = vozAvisoSalida_(a, rets, pends, adm.nombre) || {}; } catch (e) {}
   var ctx = mensajeContexto_(a.texto, { contexto: a.ctx || null, origen: a.origen, tipo: a.tipo, nivel: a.nivel });
   var donde = s.abrir && s.abrir.t !== 'noti' ? s.abrir : null;   // el renglón en Notificaciones es este mismo mensaje
+  if (donde && donde.t === 'tetoca') donde = s.pendiente ? { t: 'pend', id: String(s.pendiente) } : null;   // la pestaña del agente solo existe en la app: aquí, su tarjeta
   if (!donde && !s.orbita && s.pendiente) donde = { t: 'noti', id: String(s.pendiente) };   // su tarjeta para leer, con el detalle completo
   /* «Ver el estado de cuenta» del Pago de tarjetas abre el correo del banco (tarjetas.js; irDonde 'correo', js/sa-destino.js). */
   if (/^tarjetas_/.test(String(a.tipo || '')) && typeof tarjDonde_ === 'function') { try { donde = tarjDonde_(a.id) || donde; } catch (e) {} }

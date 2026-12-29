@@ -49,6 +49,9 @@ Lo único que no depende de pensar es abrir la página que Juan dio. Y recargarl
 - `CUATRO_SUYO_TURNO_` solo dice qué texto es de Juan para Los 4: no la uses para el sí a un envío.
 - No vuelvas a cortar los pasos de Juan ni a devolver un pedido por largo.
 - No cuentes una espera desde antes de que Juan suelte la pestaña.
+- No pases a otro aparato un «abrir» que la app devolvió con Juan en esa pestaña (`sesResultado_`): espera a que la suelte.
+- «Te toca a ti» lleva a la pestaña del agente en la app (`tetoca`, `sesAbre_`); en las páginas, a su tarjeta (`mensajeVestir_`).
+- Ninguna página le manda «latir» a la app mientras la app no le diga que lo entiende: una anterior abriría la pantalla de Los 4.
 
 ## Dónde vive
 - `apps-script/cuatrolanzar.js` (cuatroLanzarPedido_, cuatroLDicho_, cuatroLTurnoJuan_, cuatroLDeWa_, cuatroLDireccion_, cuatroLPasosJuan_, cuatroLGuionPoner_, cuatroLAbrirYa_)

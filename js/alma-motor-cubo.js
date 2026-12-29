@@ -77,7 +77,7 @@ vec3 roca(vec3 l,vec3 m,vec3 p,vec3 d,float px){float nv=max(dot(m,-d),0.);
  float ru=clamp(.33+.26*v3.y-.14*(v2.x-.5),.20,.7),a2=ru*ru*ru*ru;vec3 hv=normalize(L-d);float nh=max(dot(mm,hv),0.),vh=max(dot(-d,hv),0.),nm=max(dot(mm,-d),.05),q=nh*nh*(a2-1.)+1.;float ds=a2/(3.1416*q*q),gg=.5/mix(2.*max(dn,.02)*nm,max(dn,.02)+nm,ru*ru),fr=.045+.955*pow(1.-vh,5.);x+=sol*dn*k.x*min(ds*gg*fr,2.2)*1.25;
  vec3 rf=reflect(d,mm);float fe=.045+(.75-.45*ru)*pow(1.-nm,5.);vec3 en=mix(ab,mix(fo,ar,smoothstep(.2,1.,rf.y)),smoothstep(-.35,.25,rf.y));float ven=smoothstep(.55,.80,dot(rf,normalize(L+vec3(.1,.5,.1))));x+=(en*1.05+sol*ven*.9)*fe*k.y;
  x+=al*vec3(1.,.66,.42)*k.z*.9;/* su brillo interno, el oficial: núcleo blanco cálido y tinte; la fuerza y el color los da rocaBrillo */
- x+=mix(Te*vec3(1.,.86,.68),vec3(1.,.80,.54),pow(nv,2.)*.6)*Lu.x*(.26+.66*pow(nv,1.4))*(.90+.20*smoothstep(.2,.8,v1.x))*(1.-.62*tin);return x;}
+ x+=mix(Te*vec3(1.,.86,.68),vec3(1.,.80,.54),pow(nv,2.)*.6)*Lu.x*(.26+.66*pow(nv,1.4))*(.90+.20*smoothstep(.2,.8,v1.x))*(.34+.66*smoothstep(-.25,.85,nl))*(1.-.62*tin);return x;}
 void main(){vec2 e=mat2(I.xy,I.zw)*(gl_FragCoord.xy-B.xy);float h=length(e),a=clamp((1.022-h)/max(fwidth(h),1e-4)+.5,0.,1.)*alfa;if(a<=0.){o=vec4(0.);return;}
  e*=min(1.,.9995/max(h,1e-4));vec3 l=vec3(e,sqrt(max(0.,1.-dot(e,e))));vec2 q=(gl_FragCoord.xy-B.xy)/B.z;vec3 m=M*normalize(vec3(l.xy*mat2(I.xy,I.zw)*B.z,l.z)),p=Al.xyz+M*vec3(q,l.z)*Al.w;
  o=vec4(revela(roca(l,m,p,normalize(p-ojo),1./B.z)),1.)*a;}`;

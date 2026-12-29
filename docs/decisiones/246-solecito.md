@@ -40,6 +40,5 @@ una sola fuente de la luz y nada que limpiar al vencer.
 - `js/alma-inicio3d.js`
 - `js/alma-habitacion.js`
 - `js/sa-nav.js`
-- `ds/tokens/roca.json`
 - `.github/inicio3d.js`
 - `.github/inicio3d-navegador.js`

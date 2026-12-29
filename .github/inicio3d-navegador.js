@@ -51,7 +51,8 @@ const medir = (p) => p.evaluate(() => {
 
 /* Lo de adentro del gel contra el gel que lo rodea: con el cuadro sin nada adentro y con tinta negra (y el mismo halo) se sabe dónde hay trazo entero y dónde no hay
    nada; en el cuadro de verdad, cada punto del trazo se compara con lo que tiene a 2 o 3 puntos de pantalla. */
-const contraste = (p) => p.evaluate(() => {
+const contraste = async (p) => { let c; for (let i = 0; i < 4; i++) { c = await contrasta(p); if (c.every((x) => x.n)) break; await p.waitForTimeout(1500); await p.evaluate(() => AlmaInicio3D.adelanta(1)); } return c; };   // si un ícono todavía no llega (la imagen se arma aparte), se le espera; si no llega, falla
+const contrasta = (p) => p.evaluate(() => {
   const V = AlmaInicio3D._V, D = V.D, gl = D.gl, esc = V.esc; V.esc = 2; const lee = () => { AlmaInicio3D.adelanta(0); const o = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, o); return o; };
   const uno = document.createElement('canvas'), N = [0, 0, 0]; uno.width = uno.height = 1; const nada = D.hoja(uno), T = V.P.map((q) => q.tinta), H0 = V.P.map((q) => q.hoja), con = lee(); V.P.forEach((q, i) => { q.tinta = { oscura: [...N, T[i] && T[i].oscura && T[i].oscura[0] > .5 ? 1 : 0], clara: [...N, 1] }; }); const negro = lee(); V.P.forEach((q) => { q.hoja = nada; }); const sin = lee(); V.P.forEach((q, i) => { q.tinta = T[i]; q.hoja = H0[i]; }); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; V.esc = esc; AlmaInicio3D.adelanta(0);
   const lin = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, L = (a, i) => .2126 * lin(a[i]) + .7152 * lin(a[i + 1]) + .0722 * lin(a[i + 2]);
@@ -156,7 +157,7 @@ const tallada = (p) => p.evaluate(async () => {
   if (va('siesta')) for (let i = 0; i < ESC.length; i += 3) await Promise.all(ESC.slice(i, i + 3).map(async ([inv, esc]) => {
     const p = await abrir(b, base, { w: 390, h: 844, movil: 1, suelta: 1 }); await p.waitForFunction(() => document.documentElement.classList.contains('i3d-alma'));
     if (inv !== 'astro' && INV[inv].escenas[esc].objeto === 'satelite') { await p.evaluate(() => AlmaOrbita.probar([1, 2, 3].map((n) => ({ id: 'prueba' + n, nombre: 'Prueba ' + n, tipo: n < 3 ? 'rapido' : 'largo', estado: 'en_curso', paso: 'En curso' })))); await p.waitForTimeout(3000); }   // las que juegan con satélites necesitan pedidos en órbita
-    await p.waitForFunction(() => SANav.siesta().puede && !SANav.siesta().escena);   // con la máquina cargada, la apertura todavía no la deja empezar
+    await p.waitForFunction(() => { const s = SANav.siesta(), q = SANav.expandida.piedra().getBoundingClientRect(), x = [q.x, q.y].map(Math.round), a = window._calma, n = performance.now(); if (!s.puede || s.escena || !a || Math.hypot(a.x[0] - x[0], a.x[1] - x[1]) > 12) window._calma = { t: n, x }; return n - window._calma.t > 3000; }, null, { polling: 100 });   // la apertura ya terminó: 3 s seguidos en su casa y con permiso de dormir
     const r = await p.evaluate(([invitado, escena]) => new Promise((listo) => {
       const V = AlmaInicio3D._V, o = { hecho: SANav.siesta({ probar: invitado === 'astro' ? { astro: escena } : { invitado, escena } }).hecho, cuadros: 0, lejos: 0, tapada: 0, viaje: 0, tomo: {} }, t0 = performance.now(); let casa = null;
       (function mira() { const s = SANav.siesta(), a = V.alma, q = SANav.expandida.piedra().getBoundingClientRect(), x = q.x + q.width / 2, y = q.y + q.height / 2; if (V.aparte) o.tapada++; casa = casa || [x, y];

@@ -261,7 +261,7 @@
   }
   function entCuadro(x) {
     var k = x[0], txt = "<div><b>" + esc(x[1]) + "</b><small>" + esc(x[2]) + "</small></div>";
-    return '<button type="button" class="tbo-ent-t" data-ent="' + k + '" aria-label="' + esc(x[1]) + '">' + svg(x[3]) +
+    return '<button type="button" class="tbo-ent-t" data-ent="' + k + '" aria-label="' + esc(x[1]) + '"><span class="ho-f" aria-hidden="true"></span><span class="ho-g" aria-hidden="true"></span>' + svg(x[3]) +
       (k === "xbox" ? "<em>Listo para jugar</em>" : "") + txt + (k === "moments" ? '<span class="tbo-ent-mo" aria-hidden="true"><i></i><i></i><i></i></span>' : "") + "</button>";
   }
   /* El buscador es Alma (Juan, 28-dic-2026: eligió «A · Estantes», con el buscador de la prueba): tocas la roca o el micrófono y le
@@ -281,17 +281,63 @@
   function entUltClave() { var c = entClave(); return c && w.SACopia ? "sa_foto:alma:2:ent_ult:" + c.split(":ent_mios:")[1] : ""; }
   function entEstOps() {
     return { ir: entIr, fuera: entFuera, dice: entDice,
+      lista: entHoloArma,
       ultimo: function () { var f = entUltClave() ? SACopia.leer(entUltClave()) : null; return f && f.datos && f.datos.k || ""; },
       guardar: function (k) { if (entUltClave()) SACopia.guardar(entUltClave(), "entUlt", { k: k }); } };
   }
   function entEstantes() {
     var el = $(".tbo-ent-est"); if (!el) return;
-    if (w.AlmaEstantes) { AlmaEstantes.pintar(el, entEstOps()); return; }
+    if (w.AlmaEstantes) { AlmaEstantes.pintar(el, entEstOps()); entPortadas(el); entHoloArma(); return; }
     if (T.entEstCarga) return; T.entEstCarga = 1;
-    var s = d.createElement("script"); s.async = true; s.src = src.replace(/alma-tablero\.js.*$/, "alma-estantes.js?v=2026-12-29-estantes");
+    var s = d.createElement("script"); s.async = true; s.src = src.replace(/alma-tablero\.js.*$/, "alma-estantes.js?v=2026-12-29-holo");
     s.onload = function () { entEstantes(); };
     s.onerror = function () { T.entEstCarga = 0; el.innerHTML = '<p class="tbo-ent-aviso">No pude cargar los estantes. Vuelve a abrir Entretenimiento.</p>'; };
     (d.head || d.documentElement).appendChild(s);
+  }
+  /* Los carteles de verdad (Juan, 29-dic-2026): los da el Hub (entretenimiento_portadas, TMDB) y se guardan 24 h en el
+     aparato (SACopia.entPort; iguales para todos: nada personal). Sin llave o sin red se queda la imagen del video o el dibujo. */
+  function entPortadas(el) {
+    if (T.entPort) return; T.entPort = 1;
+    var k = "sa_foto:alma:2:ent_port", c = w.SACopia ? SACopia.leer(k) : null;
+    if (c && c.datos.fotos) { AlmaEstantes.fotos(el, c.datos.fotos); return; }
+    hub("entretenimiento_portadas").then(function (r) {
+      if (!r || !r.ok || !r.fotos) { T.entPort = 0; return; }
+      if (w.SACopia) SACopia.guardar(k, "entPort", r.fotos);
+      AlmaEstantes.fotos(el, r.fotos);
+    }, function () { T.entPort = 0; });
+  }
+  /* La lámina holográfica de Entretenimiento (Juan, 29-dic-2026): la de Jam Studio, en cada portada y en «Abrir». Sigue el giro
+     del aparato, el dedo o el mouse y, sin nada de eso, se mece sola. Va en el único bucle (tarea), solo mueve transform y solo lo
+     que se ve; se para al irte. Con «reducir movimiento» queda quieta. */
+  var EH = { vis: [], io: null, dedo: null, tD: 0, x: .2, y: -.1, corre: false, t0: 0 };
+  function entHoloArma() {
+    var pan = $(".tbo-ent"); if (!pan || RM || !w.IntersectionObserver) return;
+    if (!EH.io) {
+      EH.io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { var i = EH.vis.indexOf(e.target); if (e.isIntersecting && i < 0) EH.vis.push(e.target); else if (!e.isIntersecting && i >= 0) EH.vis.splice(i, 1); });
+        entHoloVa();
+      });
+      var sigue = function (e) { EH.dedo = [e.clientX / w.innerWidth * 2 - 1, e.clientY / w.innerHeight * 2 - 1]; EH.tD = w.performance ? performance.now() : Date.now(); };
+      ["pointermove", "pointerdown"].forEach(function (n) { pan.addEventListener(n, sigue, { passive: true }); });
+      d.addEventListener("visibilitychange", entHoloVa);
+    }
+    $$(".ho-f", pan).forEach(function (f, i) { var c = f.parentNode; if (c._ho) return; c._ho = { f: f, g: f.nextSibling, p: (i * 67) % 90, ch: c.classList.contains("ee-cv") }; EH.io.observe(c); });
+    entHoloVa();
+  }
+  function entHoloSi() { return EH.vis.length && T.abierto && T.p === "entretenimiento" && !d.hidden; }
+  function entHoloVa() { if (!EH.corre && entHoloSi()) { EH.corre = true; EH.t0 = 0; tarea(entHoloPaso); } }
+  function entHoloPaso(now) {
+    if (!entHoloSi()) { EH.corre = false; return false; }
+    var dt = EH.t0 ? Math.min(.05, (now - EH.t0) / 1000) : 0, t = now / 1000, k = Math.min(1, dt * 4.5); EH.t0 = now;
+    var o = EH.dedo && now - EH.tD < 1600 ? EH.dedo : HO.sen && now - HO.tSen < 1500 ? HO.sen : [Math.sin(t * .62) * .85, Math.sin(t * .41 + 1) * .6];
+    EH.x += (o[0] - EH.x) * k; EH.y += (o[1] - EH.y) * k;
+    EH.vis.forEach(function (c) {
+      var h = c._ho;
+      h.f.style.transform = h.ch ? "translate3d(" + (EH.x * 22 + (h.p - 45) * .12).toFixed(2) + "%," + (EH.y * 12).toFixed(2) + "%,0)"
+        : "translate3d(" + (EH.x * 12).toFixed(2) + "%," + (EH.y * 9).toFixed(2) + "%,0) rotate(" + (h.p + EH.x * 42 + EH.y * 14).toFixed(2) + "deg)";
+      h.g.style.transform = "translate3d(" + (EH.x * 34).toFixed(2) + "%,0,0)";
+    });
+    return true;
   }
   /* Al entrar: Tus servicios y los estantes; al irte, el micrófono se apaga */
   function entVa(si) { if (si) { entMiosTraer(); entEstantes(); } else if (T.entDic) T.entDic.parar(); }
@@ -712,15 +758,23 @@
     ".tbo-ent-bus input::-webkit-search-cancel-button{display:none}",
     ".tbo-ent-roca,.tbo-ent-mic{width:48px;height:48px;flex:none;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:none;color:inherit;cursor:pointer;transition:background .2s ease,color .2s ease}",
     ".tbo-ent-oye{grid-column:1/-1;margin:0 0 2px 16px;font:500 13px/1.35 Montserrat,sans-serif;color:rgba(243,238,231,.78)}.tbo-ent-oye:empty{display:none}",
-    /* Los estantes (js/alma-estantes.js): «Seguir viendo» grande y tres filas de portadas que se recorren de lado. Quietos, sin
-       bucles: el brillo es un reflejo pintado, no se mueve (Rendimiento 2). */
+    /* Los estantes (js/alma-estantes.js): «Seguir viendo» grande y tres filas de portadas que se recorren de lado. Encima
+       del dibujo va la imagen de verdad (.ee-foto) y, sobre ella, la lámina holográfica (.ho-f, .ho-g; la mueve entHoloPaso):
+       está pintada una vez y solo se mueve con transform. El velo del nombre va encima: el texto siempre se lee. */
+    ".ho-f,.ho-g{position:absolute;z-index:1;pointer-events:none;will-change:transform}",
+    ".ho-f{left:50%;top:50%;width:260%;aspect-ratio:1;margin:-130% 0 0 -130%;opacity:.24;background:repeating-conic-gradient(#ff9ad5 0deg,#ffe27a 5deg,#a6ffb8 10deg,#8fe3ff 15deg,#b6a2ff 20deg,#ff9ad5 25deg)}",
+    ".ee-cv .ho-f{inset:-20% -50%;left:-50%;top:-20%;width:auto;aspect-ratio:auto;margin:0;opacity:.36;background:repeating-linear-gradient(112deg,transparent 0 9%,#ff9ad5 14%,#ffe27a 18%,#a6ffb8 22%,#8fe3ff 26%,#b6a2ff 30%,transparent 35% 44%)}",
+    ".ho-g{inset:-10% -50%;background:linear-gradient(112deg,transparent 42%,rgba(255,255,255,.42) 50%,transparent 58%)}",
+    ".tbo-ent-t{overflow:hidden;isolation:isolate}.tbo-ent-t>:not(.ho-f):not(.ho-g){z-index:2}.tbo-ent-t>div{position:relative}.tbo-ent-t b,.tbo-ent-t small{text-shadow:0 1px 10px rgba(0,0,0,.6)}",
+    ".ee-foto{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;display:block;animation:ee-foto .3s ease both}@keyframes ee-foto{from{opacity:0}}",
+    ".ee-cartel .ee-n{display:none}.ee-cre{margin:0;font:500 12px/1.45 Montserrat,sans-serif;color:rgba(243,238,231,.62)}.ee-cre[hidden]{display:none}",
     ".ee-h:empty{display:none}.tbo-ent-est{display:grid;gap:clamp(22px,3.4cqi,38px);min-width:0}.tbo-ent-est>*{min-width:0}",
     ".tbo-ent-h2,.ee-sec h2{margin:0 0 12px;font:400 clamp(23px,3cqi,31px)/1.1 Valky,Georgia,serif;letter-spacing:0}",
     ".ee-fila,.tbo-ent-esq{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(138px,19cqi,200px);gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 6px;scrollbar-width:none}.ee-fila::-webkit-scrollbar{display:none}",
-    ".tbo-ent-esq{overflow:hidden}.tbo-ent-esq i{aspect-ratio:3/4;border-radius:22px;background:rgba(243,238,231,.07)}",
+    ".tbo-ent-esq{overflow:hidden}.tbo-ent-esq i{aspect-ratio:2/3;border-radius:22px;background:rgba(243,238,231,.07)}",
     ".ee-cv,.ee-sigue{position:relative;isolation:isolate;display:block;overflow:hidden;border:0;padding:0;margin:0;border-radius:22px;background:#171514;color:#fff;text-align:left;font:inherit;cursor:pointer;transition:scale .18s ease}",
-    ".ee-cv{aspect-ratio:3/4;scroll-snap-align:start}.ee-cv:active,.ee-sigue:active{scale:.98}",
-    ".ee-cv::after,.ee-sigue::after{content:\"\";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2);background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.16) 50%,transparent 62%)}",
+    ".ee-cv{aspect-ratio:2/3;scroll-snap-align:start}.ee-cv:active,.ee-sigue:active{scale:.98}",
+    ".ee-cv::after,.ee-sigue::after{content:\"\";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}",
     ".ee-mundo{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}",
     ".ee-n{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:46px 14px 13px;font:400 clamp(20px,2.6cqi,26px)/1.02 Valky,Georgia,serif;background:linear-gradient(0deg,rgba(0,0,0,.72),transparent);overflow-wrap:anywhere}",
     ".ee-sv{position:absolute;z-index:2;top:11px;left:11px;padding:6px 9px;border-radius:10px;background:rgba(0,0,0,.66);font:600 11px/1 Montserrat,sans-serif;letter-spacing:.02em}.ee-sv.ee-falta{background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}",
@@ -728,7 +782,7 @@
     ".ee-t{position:absolute;z-index:2;left:0;right:0;bottom:0;display:grid;justify-items:start;gap:6px;padding:80px clamp(18px,3cqi,32px) clamp(18px,2.6cqi,26px);background:linear-gradient(0deg,rgba(9,12,22,.88),transparent)}",
     ".ee-t small{font:600 10.5px/1.3 Montserrat,sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.85}.ee-t b{font:300 clamp(42px,7.4cqi,86px)/.9 Valky,Georgia,serif;letter-spacing:-.02em}.ee-t span{font-size:15px}",
     ".ee-t em{margin-top:8px;display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:99px;background:#F5F2EE;color:#0B0A09;font:700 14px/1 Montserrat,sans-serif;font-style:normal}",
-    "@media (prefers-reduced-motion:reduce){.ee-cv,.ee-sigue,.tbo-ent-roca,.tbo-ent-mic{transition:none}}",
+    "@media (prefers-reduced-motion:reduce){.ee-cv,.ee-sigue,.tbo-ent-roca,.tbo-ent-mic{transition:none}.ee-foto{animation:none}}",
     ".tbo-ent-res{grid-column:1/-1;display:none;flex-direction:column;gap:10px;padding:4px 10px 6px}.tbo-ent-bus.tbo-con .tbo-ent-res{display:flex}",
     ".tbo-ent-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 0;border-top:1px solid rgba(243,238,231,.12)}",
     ".tbo-ent-r p{margin:0;min-width:0}.tbo-ent-r p b{display:block;font:600 15px/1.25 Montserrat,sans-serif}.tbo-ent-r small,.tbo-ent-no,.tbo-ent-fte,.tbo-ent-aviso{font-size:12px;opacity:.65;margin:0}",
@@ -1342,7 +1396,7 @@
   }
   function pintarMusica() {
     if (!T.el) return;
-    holoVa();   // la lámina de Jam Studio, si Música está a la vista (no hace nada si ya corre)
+    holoVa(); entHoloVa();   // la lámina de Jam Studio o la de Entretenimiento, si están a la vista (no hace nada si ya corre)
     var el = $(".tbo-mus-son"), fe = $(".tbo-mus-fecha"), tb = T.tb, m = tb.musica, html;
     if (fe) { var ft = fecha(ZV); if (fe.textContent !== ft) fe.textContent = ft; }
     var disco = '<div class="tbo-mus-por"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19"/><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="1.4"/></svg></div>';
@@ -1426,10 +1480,10 @@
     ["pointerleave", "pointercancel"].forEach(function (n) { pan.addEventListener(n, function () { HO.dedo = null; }, { passive: true }); });
     el.addEventListener("pointerup", function (e) { if (e.pointerType !== "mouse") HO.dedo = null; }, { passive: true });
     w.addEventListener("devicemotion", function (e) {
-      var g = e && e.accelerationIncludingGravity; if (!g || g.x == null || !T.abierto || T.p !== "musica") return;
+      var g = e && e.accelerationIncludingGravity; if (!g || g.x == null || !T.abierto || (T.p !== "musica" && T.p !== "entretenimiento")) return;
       if (!HO.base) HO.base = [g.x, g.y];
       HO.base[0] += (g.x - HO.base[0]) * .01; HO.base[1] += (g.y - HO.base[1]) * .01;   // el «derecho» se acomoda despacio a cómo lo sostiene
-      HO.sen = [cl((g.x - HO.base[0]) / 3), cl((g.y - HO.base[1]) / 3)]; HO.tSen = w.performance ? performance.now() : Date.now(); holoVa();
+      HO.sen = [cl((g.x - HO.base[0]) / 3), cl((g.y - HO.base[1]) / 3)]; HO.tSen = w.performance ? performance.now() : Date.now(); holoVa(); entHoloVa();
     }, { passive: true });
     d.addEventListener("visibilitychange", holoVa);
   }

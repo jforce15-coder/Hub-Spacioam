@@ -1,7 +1,10 @@
 /* ── Entretenimiento · Estantes (Juan, 28-dic-2026: eligió «A · Estantes» en la prueba «Entretenimiento con Alma») ───────────
    Los estantes de la pantalla Entretenimiento del Tablero (js/alma-tablero.js): «Seguir viendo» (lo último que abriste, en este
    aparato), «Para los niños», «Tus clásicos» y «Para escuchar y descubrir». Cada portada es un dibujo nuestro (quieto: en
-   Estantes nada se mueve, como en la prueba) y abre el título con un toque en el servicio donde está en España (JustWatch,
+   Estantes el dibujo no se mueve) con la imagen de verdad del programa encima cuando la hay, y su lámina holográfica (Juan,
+   29-dic-2026: «no veo el holográfico… no veo imágenes de los programas reales»). La lámina la mueve js/alma-tablero.js
+   (entHolo). La imagen: el video oficial que se abre (YouTube) o el cartel de TMDB (AlmaEstantes.fotos, que llena el
+   Tablero con «entretenimiento_portadas»); si no carga, se queda el dibujo. Cada portada abre el título con un toque en el servicio donde está en España (JustWatch,
    28-dic-2026); si todavía no está en ninguno, lo dice. Se carga solo al abrir Entretenimiento: no pesa en el inicio.
      AlmaEstantes.pintar(el, { ir(servicio, url), fuera(url), dice(texto), ultimo(), guardar(k) })
      AlmaEstantes.busca(texto)  → el título que nombra («quiero ver Friends», «pon Bluey») o null
@@ -41,6 +44,34 @@
   /* El dibujo de cada portada: [clave] → svg (ancho: el de «Seguir viendo») */
   let n = 0;
   const mundo = (k, ancho) => { const id = "ee" + (++n); return `<svg class="ee-mundo" viewBox="${ancho ? "-430 48 860 300" : "0 0 300 400"}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(M[k] || M.gentle).replaceAll("#ID", "#" + id).replace('id="ID"', `id="${id}"`)}</svg>`; };
+
+  /* La imagen de verdad. FO[k] = { v: cartel, h: apaisada }, de TMDB; sin él, la del video que se abre. Solo de estos sitios. */
+  const FO = {}, SITIO = /^https:\/\/(image\.tmdb\.org\/t\/p\/|is\d-ssl\.mzstatic\.com\/|i\.ytimg\.com\/vi\/)[\w\/.:%-]+$/;
+  const HOLO = '<span class="ho-f" aria-hidden="true"></span><span class="ho-g" aria-hidden="true"></span>';
+  const video = (k) => { const m = /[?&]v=([\w-]{11})$/.exec(T[k].url || ""); return m ? "https://i.ytimg.com/vi/" + m[1] + "/" : ""; };
+  /* Pone la imagen encima del dibujo cuando ya cargó; YouTube contesta una gris de 120 px si no tiene la grande */
+  function foto(b, k, ancho) {
+    const f = FO[k] || {}, y = video(k), cartel = ancho ? f.h : f.v, l = [cartel].concat(y ? [y + "maxresdefault.jpg", y + "mqdefault.jpg"] : []).filter((u) => u && SITIO.test(u));
+    if (!l.length || b._foto === l[0]) return; b._foto = l[0];
+    const prueba = (i) => {
+      if (i >= l.length || b._foto !== l[0]) return;
+      const im = new Image(); im.className = "ee-foto"; im.alt = ""; im.decoding = "async"; im.referrerPolicy = "no-referrer";
+      im.onerror = () => prueba(i + 1);
+      im.onload = () => {
+        if (im.naturalWidth <= 120) { prueba(i + 1); return; } if (b._foto !== l[0]) return;
+        const v = b.querySelector(".ee-foto"); if (v) v.remove();
+        b.querySelector(".ee-mundo").after(im); b.classList.toggle("ee-cartel", !ancho && l[i] === cartel);
+      };
+      im.src = l[i];
+    };
+    prueba(0);
+  }
+  function fotos(el, nuevas) {
+    if (nuevas) Object.keys(nuevas).forEach((k) => { if (de(k) && nuevas[k]) FO[k] = nuevas[k]; });
+    if (!el) return;
+    el.querySelectorAll("[data-ee]").forEach((b) => foto(b, b.getAttribute("data-ee"), b.classList.contains("ee-sigue")));
+    const c = el.querySelector(".ee-cre"); if (c) c.hidden = !Object.keys(FO).some((k) => /tmdb/.test(FO[k].v || ""));
+  }
 
   /* s: dónde abre (netflix y disneyplus por ir; lo demás por fuera) · en: dónde está en España · url: su enlace (si no, la
      búsqueda del servicio con el nombre) · falta: todavía no está en ningún servicio de España */
@@ -98,21 +129,22 @@
     return true;
   }
   const marca = (t) => t.falta ? '<span class="ee-sv ee-falta">Falta</span>' : `<span class="ee-sv">${esc(NS[t.s])}</span>`;
-  const portada = (k) => { const t = T[k]; return `<button type="button" class="ee-cv" data-ee="${k}" aria-label="${esc(t.n + ". " + t.en)}">${mundo(k)}${marca(t)}<span class="ee-n">${esc(t.n)}</span></button>`; };
+  const portada = (k) => { const t = T[k]; return `<button type="button" class="ee-cv" data-ee="${k}" aria-label="${esc(t.n + ". " + t.en)}">${mundo(k)}${HOLO}${marca(t)}<span class="ee-n">${esc(t.n)}</span></button>`; };
   /* «Seguir viendo»: lo último que abriste (op.ultimo). Se rehace solo si cambió, sin tocar los estantes ni su scroll. */
   function heroe(el) {
     const h = el.querySelector(".ee-h"), u = el._op.ultimo ? el._op.ultimo() : "", t = de(u); if (!h || h._u === u) return; h._u = u;
-    h.innerHTML = t ? `<button type="button" class="ee-sigue" data-ee="${u}" aria-label="${esc("Seguir viendo " + t.n + ". " + t.en)}">${mundo(u, 1)}<span class="ee-t"><small>Seguir viendo</small><b>${esc(t.n)}</b><span>${esc(t.en)}</span><em>Volver a abrir</em></span></button>` : "";
+    h.innerHTML = t ? `<button type="button" class="ee-sigue" data-ee="${u}" aria-label="${esc("Seguir viendo " + t.n + ". " + t.en)}">${mundo(u, 1)}${HOLO}<span class="ee-t"><small>Seguir viendo</small><b>${esc(t.n)}</b><span>${esc(t.en)}</span><em>Volver a abrir</em></span></button>` : "";
   }
   /* Se llama cada vez que abres Entretenimiento: la primera vez arma los estantes; después solo pone al día «Seguir viendo» */
   function pintar(el, op) {
     if (!el) return; el._op = op;
     if (!el._ee) {
       el._ee = 1;
-      el.innerHTML = '<div class="ee-h"></div>' + FILAS.map((f) => `<section class="ee-sec" aria-label="${f[1]}"><h2>${f[1]}</h2><div class="ee-fila">${f[2].map(portada).join("")}</div></section>`).join("");
-      el.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-ee]"); if (!b) return; e.stopPropagation(); abrir(b.getAttribute("data-ee"), el._op); heroe(el); });
+      el.innerHTML = '<div class="ee-h"></div>' + FILAS.map((f) => `<section class="ee-sec" aria-label="${f[1]}"><h2>${f[1]}</h2><div class="ee-fila">${f[2].map(portada).join("")}</div></section>`).join("") +
+        '<p class="ee-cre" hidden>Carteles: TMDB. Alma usa la API de TMDB, pero TMDB no la avala ni la certifica.</p>';
+      el.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-ee]"); if (!b) return; e.stopPropagation(); abrir(b.getAttribute("data-ee"), el._op); heroe(el); fotos(el); if (el._op.lista) el._op.lista(); });
     }
-    heroe(el);
+    heroe(el); fotos(el);
   }
-  w.AlmaEstantes = { pintar, busca, limpia, abrir: (k, op) => abrir(k, op), titulos: T, filas: FILAS };
+  w.AlmaEstantes = { pintar, fotos, busca, limpia, abrir: (k, op) => abrir(k, op), titulos: T, filas: FILAS };
 })(window);

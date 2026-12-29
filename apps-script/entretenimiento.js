@@ -55,6 +55,43 @@ function entBuscarApi_(ses, body) {
   return out;
 }
 
+/* ── Las imágenes de verdad de los estantes (Juan, 29-dic-2026: «no veo imágenes de los programas reales»). La acción de sesión
+   «entretenimiento_portadas» → { ok, fotos: { clave: { v: cartel, h: apaisada } } }. La lista es fija (las claves de
+   js/alma-estantes.js): la página no manda nada. Un cartel solo cuenta si el nombre es el mismo y el año cuadra: mejor el
+   dibujo que el programa equivocado. Los podcasts, de la búsqueda pública de Apple. Caché de 6 h; el aparato, 24 h. ── */
+var ENT_PORTADAS_ = {
+  bluey: ['Bluey', 2018], stillwater: ['Stillwater', 2020], daniel: ["Daniel Tiger's Neighborhood", 2012], kipper: ['Kipper', 1997],
+  miffy: ["Miffy's Adventures Big and Small", 2015], number: ['Numberblocks', 2017], gullah: ['Gullah Gullah Island', 1994],
+  friends: ['Friends', 1994], himym: ['How I Met Your Mother', 2005], mork: ['Mork & Mindy', 1978], alf: ['ALF', 1986],
+  genio: ['I Dream of Jeannie', 1965], chavo: ['El Chavo del Ocho', 1973]
+};
+var ENT_PODCASTS_ = { yotod: 'Yoto Daily', gentle: 'Gentle Stoic Minds' };
+function entNombre_(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); }
+function entPortadasApi_(ses) {
+  var adm = ses && ses.email ? adminPorEmail_(ses.email) : null;
+  if (!ses || !(esAdminOp_(adm) || areasAdmin_(ses))) return { ok: false, error: 'El Tablero es solo de los administradores.' };
+  var cache = CacheService.getScriptCache(), c = cache.get('entport:1'); if (c) { try { return JSON.parse(c); } catch (e) {} }
+  var pr = PropertiesService.getScriptProperties(), tok = pr.getProperty('TMDB_TOKEN'), key = pr.getProperty('TMDB_KEY');
+  var tv = tok || key ? Object.keys(ENT_PORTADAS_) : [], pod = Object.keys(ENT_PODCASTS_), fotos = {}, resp = [];
+  var pedidos = tv.map(function (k) { return Object.assign({ url: entBusUrl_('/search/tv?include_adult=false&language=es-ES&page=1&query=' + encodeURIComponent(ENT_PORTADAS_[k][0]), key, tok) }, entBusOpc_(tok)); })
+    .concat(pod.map(function (k) { return { url: 'https://itunes.apple.com/search?media=podcast&country=ES&limit=5&term=' + encodeURIComponent(ENT_PODCASTS_[k]), muteHttpExceptions: true }; }));
+  try { resp = ufAll_(pedidos); } catch (e) { return { ok: false, error: 'Las imágenes no llegaron esta vez.' }; }
+  var lista = function (i) { try { return resp[i].getResponseCode() === 200 ? JSON.parse(resp[i].getContentText()).results || [] : []; } catch (e) { return []; } };
+  var ruta = function (p, t) { return /^\/[\w-]+\.(jpg|png)$/.test(p || '') ? 'https://image.tmdb.org/t/p/' + t + p : ''; };
+  tv.forEach(function (k, i) {
+    var n = entNombre_(ENT_PORTADAS_[k][0]), x = lista(i).filter(function (y) {
+      return y && y.poster_path && (entNombre_(y.name) === n || entNombre_(y.original_name) === n) && Math.abs(Number(String(y.first_air_date || '').slice(0, 4)) - ENT_PORTADAS_[k][1]) <= 1; })[0];
+    if (x) fotos[k] = { v: ruta(x.poster_path, 'w500'), h: ruta(x.backdrop_path, 'w1280') };
+  });
+  pod.forEach(function (k, i) {
+    var x = lista(tv.length + i).filter(function (y) { return y && entNombre_(y.collectionName) === entNombre_(ENT_PODCASTS_[k]) && /^https:\/\/is\d-ssl\.mzstatic\.com\//.test(y.artworkUrl600 || ''); })[0];
+    if (x) fotos[k] = { v: x.artworkUrl600, h: x.artworkUrl600 };
+  });
+  var out = { ok: true, fotos: fotos };
+  try { cache.put('entport:1', JSON.stringify(out), Object.keys(fotos).length ? 21600 : 600); } catch (e) {}   // sin ninguna, 10 min: no se repite en cada apertura
+  return out;
+}
+
 function entBusUrl_(ruta, key, tok) {
   return 'https://api.themoviedb.org/3' + ruta + (key && !tok ? (ruta.indexOf('?') < 0 ? '?' : '&') + 'api_key=' + encodeURIComponent(key) : '');
 }

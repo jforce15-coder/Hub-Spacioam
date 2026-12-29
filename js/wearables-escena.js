@@ -155,12 +155,14 @@ export async function crear(lienzo, alAvanzar) {
     luz.color.copy(esSol ? cs : C('#ff9a52')); luz.intensity = esSol ? 3.2 * kS : 1.5 * kL; if (!esSol) sol.set(-.40, .72, .57).normalize();
     uF.uH.value.copy(tri(0, h)); uF.uM.value.copy(tri(1, h)); uF.uL.value.copy(tri(2, h)); uF.uK.value.copy(cs).multiplyScalar(.12 * kS).add(C('#ffab6e').multiplyScalar(.03 * kL)); uP.uK.value = Math.max(.72 * kS, .50 * kL);
     uR.uSolC.value.copy(cs).multiplyScalar(.75 * kS).add(C('#ffa860').multiplyScalar(.16 * kL));
-    if (Math.abs(h - hE) > .015 || (h !== hE && h === hV)) { hE = h; r.setRenderTarget(rtE); r.render(eE, uno); rtP = pm.fromEquirectangular(rtE.texture, rtP); esc.environment = rtP.texture; }
+    /* En un aparato lento (api.lento, lo marca js/wearables.js) el reflejo del cielo se rehace en pasos más grandes mientras el sol se
+       mueve; al quedarse quieto se rehace exacto, como en uno rápido (Hub #2331). */
+    if (Math.abs(h - hE) > (api.lento ? .1 : .015) || (h !== hE && h === hV)) { hE = h; r.setRenderTarget(rtE); r.render(eE, uno); rtP = pm.fromEquirectangular(rtE.texture, rtP); esc.environment = rtP.texture; }
     hV = h;
   };
 
   const api = {
-    raiz, g, cam, esc, r, uF, uR, piso, luz, T, uL,
+    raiz, g, cam, esc, r, uF, uR, piso, luz, T, uL, lento: false,
     talla(w, h, dpr) { an = w; al = h; r.setPixelRatio(dpr); r.setSize(w, h, false); const W = Math.round(w * dpr), H = Math.round(h * dpr); rtS.setSize(W, H); rtA.setSize(W, H); cam.aspect = w / h; uF.uA.value = uR.uA.value = w / h; },
     montura(k) { kM = k; const m = MONTURA[k]; marco.color.set(m.c); uM.uMa.value.set(m.m); uM.uCa.value = m.carey; if ((marco.transmission > 0) !== (m.t > 0)) marco.needsUpdate = true; marco.transmission = m.t; marco.attenuationColor.set(m.at); marco.attenuationDistance = m.d; for (const x of dentro) x.visible = m.t > .5; OT.LogoBlack.color.set(k === 'negro' ? '#29292b' : k === 'caoba' ? '#d9c391' : '#c4bcae'); OT.BlackMetal.color.set(k === 'negro' ? '#0e0e0f' : k === 'caoba' ? '#e0cc9c' : '#d8d2c6'); },
     cristal(c) { uL.uT.value.set(c); },

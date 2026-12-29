@@ -34,6 +34,8 @@ una sesión firmada válida. El Hub es del equipo administrador (`index.html`, `
 - **Apagado de emergencia**: el robot `{"action":"puerta_admin","valor":"0"}` la deja abierta y lo anota en el registro; `"1"` la
   enciende y sin `valor` dice cómo está. Responde también `cambio`, la fecha del último cambio. Solo lo pide una persona.
 - La puerta revisa las llamadas con sesión.
+- **La Revisión de permisos** (`apps-script/sombrapermisos.js`, temporal) solo cuenta: va justo antes de la puerta en `hubApi_` y nadie usa su respuesta.
+  Mientras exista, es una copia idéntica de esta regla (`.github/sombra-permisos.js`); se quita en su propio PR cuando la puerta ya esté en uso.
 
 ## Por qué
 La página no es la seguridad: lo que decide es el servidor. Con una sola puerta, una acción nueva queda protegida aunque su autor olvide

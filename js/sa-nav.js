@@ -9377,7 +9377,9 @@
     expandida: {
       T: ROCA.expandida, z: CAPA.z, puede: function () { return expPuede(); }, dedo: function (q, e) { return dosDedos(q, e); }, resorte: function (v) { return S(v); },
       pone: function (fn) { if (fn && !EXP.fn) expOjos(); EXP.fn = fn || null; if (!fn) EXP.mira = null; libreMarca(); if (E.stone && AL.vis) { almaLoopOn(); stoneRender(); } }, mira: function (m) { EXP.mira = m || null; },
-      ov: function () { return E.ov; }, piedra: function () { return E.stone; }, halo: function () { var g = E.stone && E.stone.querySelector(".san-st-glow"); return g ? getComputedStyle(g).backgroundImage : ""; }, voz: function () { return { on: AL.on, habla: !!AL.habla, env: J.env, p: J.p }; },
+      ov: function () { return E.ov; }, piedra: function () { return E.stone; },
+      brillo: function () { var s = E.stone && E.stone.style, n = function (k) { return parseFloat(s.getPropertyValue(k)) || 0; }; return s ? { fuerza: Math.max(0, n("--lit") + n("--av-luz") + n("--brillo-mas")), color: (s.getPropertyValue("--san-luz-4") || rocaBrilloMezcla(MAT.luz, null, 0)[4]).split(",").map(Number) } : null; },   // solo para leerlo: cuánta luz tiene adentro y de qué color (la misma, en el Inicio en 3D; Decisión 242 (docs/decisiones/242-inicio-en-3d.md)); la cambia solo rocaBrillo
+      halo: function () { var g = E.stone && E.stone.querySelector(".san-st-glow"); return g ? getComputedStyle(g).backgroundImage : ""; }, voz: function () { return { on: AL.on, habla: !!AL.habla, env: J.env, p: J.p }; },
       terminar: function () { almaEnd(false); }, hablar: function () { escActivar(false); }, escribir: function () { lanzaHace(1); }, lanza: { de: rocaLanzaDe, mueve: rocaLanzaMueve, suelta: rocaLanzaSuelta }, goma: function (x, lim) { return rubber(x, lim); }
     },
     casa: function (fn) { CASA.fn = typeof fn === "function" ? fn : null; },   // la casa de Alma que da la página (el inicio acostado, Decisión 037)

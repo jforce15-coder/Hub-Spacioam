@@ -50,8 +50,15 @@
   /* lo que no abre nada encima: la capa se queda */
   var QUEDA = { silencio: 1 };
   var laHora = function () { return d.querySelector('#tb-hora [data-th="' + (h.classList.contains("hora-nativa") ? "fecha" : "valencia") + '"]'); };
+  /* La apertura es la de siempre: los botones caen, flotan o se los pelea Alma como hoy, y el cuarto llega cuando ya todos están en su lugar */
+  function abriendo() {
+    if (h.hasAttribute("data-apertura")) return true; if (V.visto) return false; var a = w.AlmaApertura, A = w.AlmaFisica, ya = w.performance ? w.performance.now() : 0;
+    if (a && !a.abierta()) return true; V.abrio = V.abrio || ya || 1;
+    if (a && ya - V.abrio < 9000 && (ya - V.abrio < 800 || A && A.donde && A.donde().some(function (q) { return q.lejos > 6; }))) return true; V.visto = true; return false;
+  }
   /* el inicio está en reposo: nada abierto encima (paneles, velos, la llamada, el chat o Alma expandida, Tus áreas, la hora, la Habitación) */
   function reposo() {
+    if (abriendo()) return false;
     if (d.querySelector(".velo.on, .panel.on, .areas[aria-hidden='false'], #sa-nav-root .san-ov.on:not(.quieta), #sa-nav-root .san-ov.san-exp-on, html.hab-on, html.arriba-crece, #tb-hora.th-abierta")) return false;
     var e = SN().chatEstado && SN().chatEstado(); return !(e && e.llamada);
   }
@@ -246,9 +253,9 @@
     var t = new DOMMatrix(q.transform), z = q.scale && q.scale !== "none" ? parseFloat(q.scale) || 1 : 1, a = t.a * z, b = t.b * z, c = t.c * z, e = t.d * z, det = a * e - b * c; if (!(Math.abs(det) > 1e-4)) return null;
     var R = tam / 2, r = R * Math.sqrt(Math.abs(det)), W = V.cv.clientWidth, H = V.cv.clientHeight, D = V.D;
     /* qué tan cerca flota: al fondo del cuarto como en su casa, y más cerca si bajó tanto que ahí ya sería piso (o tan arriba que ya sería techo) */
-    var v = 2 * t.f / H - 1, rr = 2 * r / H, l = Math.min(D.ZC, D.YC / .47 / Math.max(.05, v + rr), 1.83 / .47 / Math.max(.05, rr - v)), lit = Math.max(0, EN(s, "--lit") + EN(s, "--av-luz") + EN(s, "--brillo-mas"));
-    var co = (s.getPropertyValue("--san-luz-4") || "249,205,176").split(",").map(function (n) { return Math.pow(+n / 255, 2.2); }), mx = Math.max(co[0], co[1], co[2]) || 1;
-    return { giro: Math.atan2(c - b, a + e), r2: r, tam: tam, x: t.e, y: t.f, D: tam * Math.max(1, Math.hypot(a, b), Math.hypot(c, e)), I: [e / det / R, b / det / R, c / det / R, a / det / R], p: D.enPantalla(V.vista, t.e, t.f, l), r: r * D.porPunto(l), luz: Math.min(1.1, lit * (.16 + noche) + .30 * noche), tinte: co.map(function (n) { return n / mx; }), alfa: +q.opacity, l: l };
+    var v = 2 * t.f / H - 1, rr = 2 * r / H, l = Math.min(D.ZC, D.YC / .47 / Math.max(.05, v + rr), 1.83 / .47 / Math.max(.05, rr - v)), luz = x.brillo && x.brillo() || { fuerza: 0, color: [255, 255, 255] };
+    var co = luz.color.map(function (n) { return Math.pow(n / 255, 2.2); }), mx = Math.max(co[0], co[1], co[2]) || 1;
+    return { giro: Math.atan2(c - b, a + e), r2: r, tam: tam, x: t.e, y: t.f, D: tam * Math.max(1, Math.hypot(a, b), Math.hypot(c, e)), I: [e / det / R, b / det / R, c / det / R, a / det / R], p: D.enPantalla(V.vista, t.e, t.f, l), r: r * D.porPunto(l), luz: Math.min(1.1, luz.fuerza * (.16 + noche) + .30 * noche), tinte: co.map(function (n) { return n / mx; }), alfa: +q.opacity, l: l };
   }
   /* Su cara, tallada: el mismo dibujo de siempre (.san-st-spark: el logo, las letras que caminan, los ojos, las expresiones, los accesorios),
      copiado trazo por trazo a un lienzo cada vez que cambia. Si algo no se sabe copiar, la cara de siempre se queda a la vista, encima. */
@@ -391,7 +398,7 @@
     V.sol = V.solVa = elSol(); V.cie = null; cieloVa(1); V.vista = { g: 0, a: 0 }; V.dest = { g: 0, a: 0 }; V.P = []; V.bots = {}; V.roca = null; V.son = w.AlmaMotorSonido ? w.AlmaMotorSonido() : null; if (V.son) V.son.prender(guardado(SON)); dedos(t);
     cv.addEventListener("webglcontextlost", function () { apaga(); c.remove(); t.remove(); V.D = V.capa = V.toque = V.cv = null; });   // sin lienzo: el inicio de siempre
     new ResizeObserver(function () { if (V.vivo && V.D === D) acomoda(); }).observe(cv);
-    new MutationObserver(function () { if (V.D === D) vigila(); }).observe(h, { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(function () { if (V.D === D) vigila(); }).observe(h, { attributes: true, attributeFilter: ["class", "data-apertura"] });
     if ($("hola")) new MutationObserver(function () { if (V.vivo && V.D === D) setTimeout(revisa, $("hola").classList.contains("on") ? 0 : 260); }).observe($("hola"), { attributes: true, attributeFilter: ["class"] });   // el saludo se va y entra la hora
     return D;
   }

@@ -2,8 +2,10 @@
    «Una forma sencilla para conectar con personas nuevas. Puede ser foto, nombre, referencia o datos más específicos.»
    La lógica de alma/conectar.html, sin red y sin pantalla: qué dato es lo que Juan escribió, el enlace de un perfil, la búsqueda
    en Instagram, LinkedIn y Google (la abre él, mira y elige), el contacto para su teléfono, el primer mensaje y el enlace de «Mi código».
-   Nada de lo que escribe va al Hub, y a un buscador solo va el nombre y, si Juan lo escribió, el lugar donde se conocieron
-   (Juan, 29-dic-2026). El teléfono y el correo nunca van. Pruebas: .github/conectar.js. */
+   A un buscador solo va el nombre y, si Juan lo escribió, el lugar donde se conocieron (Juan, 29-dic-2026). Al Hub lo escrito
+   va solo cuando Juan toca «Que Alma busque», y solo el nombre, el lugar y la ciudad (pedido); lo que el Hub encuentra se revisa
+   aquí otra vez (candidatos). Lo que Juan escribe en Teléfono y Correo nunca va a un buscador (con la foto de una tarjeta sí viajan
+   en la foto). Pruebas: .github/conectar.js. */
 (function (raiz) {
   "use strict";
   var REDES = {
@@ -15,8 +17,11 @@
   /* Lo que el Hub contesta con una palabra → lo que lee Juan. */
   var ERRORES = {
     session: "Entra primero al Hub con tu usuario. Conectar es solo del administrador principal.", tope: "Ya van 20 en estas horas, que es el tope. Más tarde seguimos.",
-    foto: "No pude abrir esa foto. Prueba con otra.", lectura: "No pude leer la foto ahora. Prueba otra vez.", red: "No pude conectar con el Hub. Revisa tu internet y prueba otra vez."
+    foto: "No pude abrir esa foto. Prueba con otra.", lectura: "No pude leer la foto ahora. Prueba otra vez.", red: "No pude conectar con el Hub. Revisa tu internet y prueba otra vez.",
+    busca: "Para que Alma busque, deja en Nombre su nombre y su apellido, o escribe dónde se conocieron.", busqueda: "No pude buscar ahora. Prueba otra vez, o usa los botones: los abres tú.",
+    sinbuscar: "Alma no pudo hacer esta búsqueda. Te quedan los botones: los abres tú.", ocupado: "El Hub está ocupado. Prueba otra vez en un momento."
   };
+  var FIJAS = ["Instagram", "LinkedIn", "Facebook", "TikTok", "X"];
   var CARA = "No reconozco a nadie por su cara ni busco con ella. Si tienes su tarjeta, su usuario o su nombre, empezamos por ahí.";
   var limpio = function (t, n) { t = String(t == null ? "" : t).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060\ufeff]+/g, " ").replace(/\s+/g, " ").trim(); return Array.from(t).slice(0, n || 120).join("").trim(); };
   var digitos = function (t) { return String(t || "").replace(/\D/g, ""); };
@@ -89,6 +94,30 @@
       { red: "LinkedIn", url: "https://www.linkedin.com/search/results/people/?keywords=" + nl }, { red: "Google", url: "https://www.google.com/search?q=" + nl + encodeURIComponent(" instagram") },
       { red: "Facebook", url: "https://www.facebook.com/search/people/?q=" + q }, { red: "TikTok", url: "https://www.tiktok.com/search/user?q=" + q }];
   }
+  /* «Que Alma busque» (Juan, 29-dic-2026: «simplemente buscar personas que conozco en redes sociales como para hacer una conexión
+     más fácil»). Decisión 233 (anexo 2). Lo único que sale al Hub: { nombre, apellido, lugar, ciudad }, o null si no hay qué buscar.
+     Con apellido, el Hub busca a la persona; con solo el nombre de pila, busca la cuenta del lugar. El teléfono, el correo y un
+     enlace no salen por aquí: cada casilla lleva solo letras, dígitos, espacio, punto, apóstrofo, guion y & (la misma lista que en
+     el Hub, conectaPedido_), nada que parezca un dominio, y los dígitos se cuentan con las tres casillas juntas. */
+  var LETRAS = /^[\p{L}\p{M}\p{Nd} .\u0027\u2019&-]*$/u, PARECE_DOMINIO = /\p{L}\.\p{L}{2,}/u;   /* letra, punto y dos letras o más, en cualquier parte: «Dr. Ana», «Co.» y «S.A.» pasan */
+  function pedido(nombre, lugar, ciudad) {
+    var n = limpio(String(nombre == null ? "" : nombre).normalize("NFKC"), 80), l = limpio(String(lugar == null ? "" : lugar).normalize("NFKC"), 80).replace(/^en\s+/i, ""), c = limpio(String(ciudad == null ? "" : ciudad).normalize("NFKC"), 60), todo = n + " " + l + " " + c;
+    if (!/\p{L}{2}/u.test(n) || !LETRAS.test(todo) || PARECE_DOMINIO.test(todo) || (todo.match(/\p{Nd}/gu) || []).length >= 6) return null;
+    var i = n.indexOf(" "), o = { nombre: i < 0 ? n : n.slice(0, i), apellido: i < 0 ? "" : n.slice(i + 1), lugar: l, ciudad: c };
+    return o.apellido || /\p{L}{3}/u.test(l) ? o : null;
+  }
+  /* Lo que el Hub encontró → hasta 6 { red, url, nombre, por_que }: solo el perfil de una de las cinco redes fijas, sin repetir y
+     sin lo que rastrea. Lo que no pasa por perfil() no se muestra, y tampoco una dirección con %, que termina en .php o que es
+     /tv, /p o /l. modo «lugar»: son cuentas del lugar, no de una persona. */
+  function candidatos(lista, modo) {
+    var vistos = {}, L = [];
+    (Array.isArray(lista) ? lista : []).forEach(function (x) {
+      var p = perfil(x && x.url), n = limpio(x && x.nombre, 60), k = p && p.url.toLowerCase();
+      if (!p || FIJAS.indexOf(p.red) < 0 || !n || vistos[k] || L.length >= 6 || /%|\.php$|\/(?:tv|p|l)$/.test(k) || /linkedin\.com\/(?:in|company)\//.test(k) && /\/in\//.test(k) === (modo === "lugar")) return;
+      vistos[k] = 1; L.push({ red: p.red, url: p.url, nombre: n, por_que: limpio(x.por_que, 160) });
+    });
+    return L;
+  }
   /* El primer mensaje: corto, y dice de dónde se conocen. Lo manda Juan. d: { nombre, lugar, yo } */
   function mensaje(d) {
     var n = limpio(d.nombre, 60).split(" ")[0], yo = limpio(d.yo, 60).split(" ")[0], l = limpio(d.lugar, 80).replace(/^en\s+/i, "");
@@ -116,7 +145,7 @@
     var p = perfil(/^https?:\/\//i.test(v) ? v : /\.com\//i.test(v) ? "https://" + v : "") || deUsuario(que, v);
     return p && p.red === que ? p.url : "";
   }
-  var API = { REDES: Object.keys(REDES), ERRORES: ERRORES, CARA: CARA, leer: leer, separar: separar, sitio: sitio, perfil: perfil, deUsuario: deUsuario, busquedas: busquedas, mensaje: mensaje, whatsapp: whatsapp, correoUrl: correoUrl, contacto: contacto, miEnlace: miEnlace };
+  var API = { REDES: Object.keys(REDES), ERRORES: ERRORES, CARA: CARA, leer: leer, separar: separar, sitio: sitio, perfil: perfil, deUsuario: deUsuario, busquedas: busquedas, pedido: pedido, candidatos: candidatos, mensaje: mensaje, whatsapp: whatsapp, correoUrl: correoUrl, contacto: contacto, miEnlace: miEnlace };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   raiz.SAConecta = API;
 })(typeof window !== "undefined" ? window : globalThis);

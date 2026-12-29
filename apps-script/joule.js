@@ -30,7 +30,8 @@
       decidió. Si después late una cocción más nueva, el cierre viejo se borra. Un inicio a más de 60 s en el futuro no
       se guarda. Antes de mandar un paro pendiente de antes, la app pregunta aquí (jouleEstado) si late otra cocción;
       «Soltar el Joule» borra al dueño, así que el inicio de la cocción que latía queda en JOULE_ULTIMA { empezo, t }
-      (jouleEstado: ultima) hasta 12 h.
+      (jouleEstado: ultima) hasta 12 h. Un inicio a más de 60 s en el futuro (jouleInicioVale_) no se guarda ni se
+      compara: ni como cierre, ni como «ultima», ni como la cocción más nueva que late.
       Decisión 243 (docs/decisiones/243-paro-forzado-del-joule.md)
    Check: .github/joule.js. */
 var JOULE_CAB_ = ['fecha', 'motivo', 'aparato', 'app', 'firmware', 'lineas'];
@@ -177,7 +178,7 @@ function jouleLatido_(ses, body) {
         // Al soltar se borra al dueño y, con él, lo que el Hub sabe de su cocción. Se conserva el inicio de la que latía
         // (JOULE_ULTIMA): así el paro pendiente de una cocción anterior, en el aparato que ahora toma el Joule, no la para.
         var e0 = d0.estado && d0.estado.activa === true ? Number(d0.estado.empezo) : NaN;
-        if (e0 > 0) jouleProp_('JOULE_ULTIMA', { empezo: e0, t: ahora });
+        if (jouleInicioVale_(e0)) jouleProp_('JOULE_ULTIMA', { empezo: e0, t: ahora });
         jouleProp_('JOULE_DUENO', null);
       }
     } else {
@@ -198,7 +199,7 @@ function jouleLatido_(ses, body) {
     var cie = jouleProp_('JOULE_CIERRE');
     if (cie) {
       var vista = jouleCierreVista_(cie);
-      if (!vista || est && est.activa && est.empezo > cie.empezo + 1) jouleProp_('JOULE_CIERRE', null);
+      if (!vista || est && est.activa && jouleInicioVale_(est.empezo) && est.empezo > cie.empezo + 1) jouleProp_('JOULE_CIERRE', null);
       else res.cierre = vista;
     }
     return res;
@@ -248,9 +249,16 @@ function jouleCierreVista_(c) {
   if (hace >= JOULE_CIERRE_VENCE_S_) return null;
   return { id: c.id, de: c.de, empezo: c.empezo, hace_s: hace };
 }
+/* ¿Un inicio de cocción que se puede creer? Una cocción no empieza en el futuro (60 s de margen por la hora de cada
+   aparato). Con un reloj adelantado, un inicio así pasaría por «la cocción más nueva» hasta 12 h: taparía los cierres y
+   haría que la app quite un paro pendiente legítimo. No se guarda ni se compara. */
+function jouleInicioVale_(e) {
+  e = Number(e);
+  return e > 0 && e <= Date.now() / 1000 + 60;
+}
 /* La cocción que latía cuando su dueño soltó el Joule: solo su inicio, y hasta 12 h (después no cuenta y se borra). */
 function jouleUltimaVista_(u) {
-  if (!u || !(Number(u.empezo) > 0)) return null;
+  if (!u || !jouleInicioVale_(u.empezo)) return null;
   var hace = Math.max(0, Math.round((Date.now() - Number(u.t || 0)) / 100) / 10);
   if (hace >= JOULE_CIERRE_VENCE_S_) return null;
   return { empezo: Number(u.empezo), hace_s: hace };
@@ -264,13 +272,13 @@ function jouleCierreApi_(ses, body) {
   var de = jouleId_(body && body.id); if (!de) return { ok: false, error: 'id' };
   var empezo = jouleNum_(body.empezo, 1.7e9, 4.1e9); if (empezo == null) return { ok: false, error: 'empezo' };
   // Una cocción no empieza en el futuro (60 s de margen por la hora de cada aparato): un cierre así taparía a las de después.
-  if (empezo > Date.now() / 1000 + 60) return { ok: false, error: 'empezo' };
+  if (!jouleInicioVale_(empezo)) return { ok: false, error: 'empezo' };
   empezo = Math.round(empezo);
   var suelta = candadoTomar_(5000); if (!suelta) return { ok: false, error: 'ocupado' };
   try {
     var c = jouleProp_('JOULE_CIERRE');
     if (c && c.de === de && c.empezo === empezo && jouleCierreVista_(c)) return { ok: true, repetido: true };
-    var d = jouleProp_('JOULE_DUENO'), e = d && d.estado && d.estado.activa === true ? Number(d.estado.empezo) : null;
+    var d = jouleProp_('JOULE_DUENO'), e = d && d.estado && d.estado.activa === true && jouleInicioVale_(d.estado.empezo) ? Number(d.estado.empezo) : null;
     var u0 = jouleProp_('JOULE_ULTIMA'), u = jouleUltimaVista_(u0);
     if (u0 && !u) jouleProp_('JOULE_ULTIMA', null);   // vencida: se borra de verdad
     if (e != null && e > empezo + 1 || u && u.empezo > empezo + 1) return { ok: true, otra: true };

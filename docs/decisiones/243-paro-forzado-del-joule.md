@@ -26,7 +26,9 @@ desconectó. Entonces no es un proceso de desconexión normal».
   (`ultima` en `jouleEstado`, hasta 12 h) y esa también cancela. Si `jouleCierre` responde `otra: true`, la app quita su paro pendiente.
 - **«Quieto» y «sigue calentando» salen solo del paso que dijo el feed de esa conexión.** «Quieto» es reposo o error; sin paso todavía,
   «desconocido» o «actualizando», el paro pendiente se conserva y no se manda nada.
-- **El Hub no guarda un cierre cuyo inicio está a más de 60 s en el futuro**: taparía a las cocciones de después.
+- **El Hub no guarda un cierre cuyo inicio está a más de 60 s en el futuro**: taparía a las cocciones de después. Tampoco guarda ni
+  compara un inicio así como «la cocción más nueva» (la que late el dueño o `ultima`): con un reloj adelantado respondería `otra: true`
+  hasta 12 h y la app quitaría un paro pendiente legítimo.
 
 ## Por qué
 Perder la señal es normal: el Joule sigue cocinando solo cuando el teléfono se aleja, y la cocción tiene que seguir contando. Solo la persona sabe
@@ -50,6 +52,9 @@ persona decidió cerrar.
 
 Lo mismo si **el Hub tarda más de 4 s o no hay internet al reconectar**: el paro pendiente se manda igual, aunque haya una cocción nueva
 iniciada desde el otro aparato. La app no espera más porque, sin respuesta, lo único que sabe es que la persona decidió cerrar.
+
+Y si **el aparato que inicia la cocción nueva tiene la hora más de 60 s adelantada y además suelta el Joule**, el Hub no guarda ese inicio
+(`jouleInicioVale_`) y un paro anterior podría pararla. También falla hacia parar, y se corrige solo cuando la hora real alcanza ese inicio.
 
 ## Dónde vive
 - `apps-script/joule.js`

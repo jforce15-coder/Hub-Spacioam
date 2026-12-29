@@ -16,7 +16,8 @@
      (apps-script/conectar.js, acción «conectar»): la foto de una tarjeta, para leer lo escrito, y, solo cuando Juan toca «Que Alma
      busque», el nombre, el lugar y la ciudad (Juan, 29-dic-2026: «simplemente buscar personas que conozco en redes sociales como para
      hacer una conexión más fácil»). El Hub busca en páginas públicas, sin abrir ninguna ni entrar a una red, y devuelve hasta 6 perfiles:
-     Juan mira y elige. El teléfono y el correo nunca salen. Solo el administrador principal. La lógica: js/sa-conectar.js.
+     Juan mira y elige. Lo que Juan escribe en Teléfono y Correo nunca va a un buscador (con la foto de una tarjeta sí viajan en la
+     foto). Solo el administrador principal. La lógica: js/sa-conectar.js.
      Decisión 233 (docs/decisiones/233-conectar.md) -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #6F6867; --linea: rgba(62,63,63,.14); --crema: #FAF8F6; --papel: #fff; --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; }
@@ -109,11 +110,11 @@
         <p class="nota" style="margin:12px 0 0">Lo mandas tú desde tu app. Alma no envía nada.</p>
       </div>
     </div>
-    <p class="nota">Nada de esto se guarda en el Hub. Le llega la foto de una tarjeta, para leer lo escrito, y, si tocas «Que Alma busque», el nombre, el lugar y la ciudad. El teléfono y el correo nunca van al Hub ni a un buscador. Es para conectar, no para decidir sobre huéspedes, inquilinos ni candidatos a un empleo.</p>
+    <p class="nota">Nada de esto se guarda en el Hub. Le llega la foto de una tarjeta, para leer lo escrito, y, si tocas «Que Alma busque», el nombre, el lugar y la ciudad. Lo que escribes en Teléfono y Correo nunca va a un buscador. Es para conectar, no para decidir sobre huéspedes, inquilinos ni candidatos a un empleo.</p>
   </section>
 </main>
 <script src="../js/sa-qr.js?v=2026-12-16-arte"></script>
-<script src="../js/sa-conectar.js?v=2026-12-29-busca"></script>
+<script src="../js/sa-conectar.js?v=2026-12-29-busca2"></script>
 <script>
 (function () {
   "use strict";
@@ -175,7 +176,7 @@
   mio();
 
   /* ── Persona nueva: P vive solo mientras la página está abierta. vez: una respuesta que llega tarde no pisa a la persona de ahora ── */
-  var P = {}, vez = 0, aMano = false, yo = PF.nombre || PF.name || "", hallo = 0, hallado = "";
+  var P = {}, vez = 0, aMano = false, yo = PF.nombre || PF.name || "", hallo = 0, hallado = "", buscando = false;
   var CAMPOS = ["nombre", "lugar", "telefono", "correo"];
   function campos() { var o = {}; CAMPOS.forEach(function (k) { o[k] = $("d-" + k).value.trim(); }); return o; }
   function nueva(d) { P = Object.assign({ enlaces: [] }, d); vez++; aMano = false; $("pregunta").hidden = true; CAMPOS.forEach(function (k) { $("d-" + k).value = P[k] || ""; }); $("d-ciudad").value = ""; $("tarjeta").hidden = false; pintar(); }
@@ -189,7 +190,7 @@
     L.forEach(function (b) { $("bus-bts").appendChild(enlace(b.red, b.url)); });
     /* Si cambió el nombre, el lugar o la ciudad, lo que Alma encontró ya no es de esta búsqueda: se quita, y lo que venga en camino no entra. */
     var q = C.pedido(P.nombre, P.lugar, $("d-ciudad").value), k = q ? JSON.stringify(q) : ""; $("alma").hidden = !k;
-    if (k !== hallado) { hallado = k; hallo++; $("alma-lista").textContent = ""; $("b-alma").disabled = false; $("b-alma").textContent = "Que Alma busque"; }
+    if (k !== hallado) { hallado = k; hallo++; $("alma-lista").textContent = ""; }   // el botón sigue en «Buscando…» hasta que el Hub conteste: no se reactiva a medias
   }
   CAMPOS.concat("ciudad").forEach(function (k) { $("d-" + k).oninput = function () { dice(""); pintar(); }; });
   $("d-mensaje").oninput = function () { aMano = true; pintar(); };
@@ -236,10 +237,10 @@
     return e;
   }
   $("b-alma").onclick = function () {
-    pintar(); var q = C.pedido(P.nombre, P.lugar, $("d-ciudad").value), n = ++hallo, B = this; if (!q) return;
-    B.disabled = true; B.textContent = "Buscando…"; $("alma-lista").textContent = ""; dice("Busco en páginas públicas. Tarda unos segundos.");
+    pintar(); var q = C.pedido(P.nombre, P.lugar, $("d-ciudad").value), n = ++hallo, B = this; if (!q || buscando) return;
+    buscando = true; B.disabled = true; B.textContent = "Buscando…"; $("alma-lista").textContent = ""; dice("Busco en páginas públicas. Tarda unos segundos.");
     pedir({ busca: q }).then(function (r) {
-      if (n !== hallo) return; B.disabled = false; B.textContent = "Que Alma busque";
+      buscando = false; B.disabled = false; B.textContent = "Que Alma busque"; if (n !== hallo) return;
       if (!r || !r.ok) return falla(r);
       var lugar = r.modo === "lugar", L = C.candidatos(r.candidatos, r.modo), uno = L.length === 1;
       L.forEach(function (x) { $("alma-lista").appendChild(candidato(x, lugar)); });

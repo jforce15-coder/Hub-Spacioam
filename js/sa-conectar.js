@@ -4,7 +4,8 @@
    en Instagram, LinkedIn y Google (la abre él, mira y elige), el contacto para su teléfono, el primer mensaje y el enlace de «Mi código».
    A un buscador solo va el nombre y, si Juan lo escribió, el lugar donde se conocieron (Juan, 29-dic-2026). Al Hub lo escrito
    va solo cuando Juan toca «Que Alma busque», y solo el nombre, el lugar y la ciudad (pedido); lo que el Hub encuentra se revisa
-   aquí otra vez (candidatos). El teléfono y el correo nunca van, ni al Hub ni a un buscador. Pruebas: .github/conectar.js. */
+   aquí otra vez (candidatos). Lo que Juan escribe en Teléfono y Correo nunca va a un buscador (con la foto de una tarjeta sí viajan
+   en la foto). Pruebas: .github/conectar.js. */
 (function (raiz) {
   "use strict";
   var REDES = {
@@ -18,7 +19,7 @@
     session: "Entra primero al Hub con tu usuario. Conectar es solo del administrador principal.", tope: "Ya van 20 en estas horas, que es el tope. Más tarde seguimos.",
     foto: "No pude abrir esa foto. Prueba con otra.", lectura: "No pude leer la foto ahora. Prueba otra vez.", red: "No pude conectar con el Hub. Revisa tu internet y prueba otra vez.",
     busca: "Para que Alma busque, deja en Nombre su nombre y su apellido, o escribe dónde se conocieron.", busqueda: "No pude buscar ahora. Prueba otra vez, o usa los botones: los abres tú.",
-    sinbuscar: "Alma no pudo hacer esta búsqueda. Te quedan los botones: los abres tú."
+    sinbuscar: "Alma no pudo hacer esta búsqueda. Te quedan los botones: los abres tú.", ocupado: "El Hub está ocupado. Prueba otra vez en un momento."
   };
   var FIJAS = ["Instagram", "LinkedIn", "Facebook", "TikTok", "X"];
   var CARA = "No reconozco a nadie por su cara ni busco con ella. Si tienes su tarjeta, su usuario o su nombre, empezamos por ahí.";
@@ -96,20 +97,23 @@
   /* «Que Alma busque» (Juan, 29-dic-2026: «simplemente buscar personas que conozco en redes sociales como para hacer una conexión
      más fácil»). Decisión 233 (anexo 2). Lo único que sale al Hub: { nombre, apellido, lugar, ciudad }, o null si no hay qué buscar.
      Con apellido, el Hub busca a la persona; con solo el nombre de pila, busca la cuenta del lugar. El teléfono, el correo y un
-     enlace nunca salen: los dígitos se cuentan con las tres casillas juntas. */
+     enlace no salen por aquí: cada casilla lleva solo letras, dígitos, espacio, punto, apóstrofo, guion y & (la misma lista que en
+     el Hub, conectaPedido_), nada que parezca un dominio, y los dígitos se cuentan con las tres casillas juntas. */
+  var LETRAS = /^[\p{L}\p{M}\p{Nd} .\u0027\u2019&-]*$/u, DOMINIO_FIN = /\.[a-z]{2,}(?:\s|$)/i;
   function pedido(nombre, lugar, ciudad) {
     var n = limpio(String(nombre == null ? "" : nombre).normalize("NFKC"), 80), l = limpio(String(lugar == null ? "" : lugar).normalize("NFKC"), 80).replace(/^en\s+/i, ""), c = limpio(String(ciudad == null ? "" : ciudad).normalize("NFKC"), 60), todo = n + " " + l + " " + c;
-    if (!/\p{L}{2}/u.test(n) || todo.indexOf("@") >= 0 || (todo.match(/\p{Nd}/gu) || []).length >= 6 || /:\/\/|\bwww\./i.test(todo)) return null;
+    if (!/\p{L}{2}/u.test(n) || !LETRAS.test(todo) || [n, l, c].some(function (v) { return DOMINIO_FIN.test(v); }) || (todo.match(/\p{Nd}/gu) || []).length >= 6) return null;
     var i = n.indexOf(" "), o = { nombre: i < 0 ? n : n.slice(0, i), apellido: i < 0 ? "" : n.slice(i + 1), lugar: l, ciudad: c };
     return o.apellido || /\p{L}{3}/u.test(l) ? o : null;
   }
   /* Lo que el Hub encontró → hasta 6 { red, url, nombre, por_que }: solo el perfil de una de las cinco redes fijas, sin repetir y
-     sin lo que rastrea. Lo que no pasa por perfil() no se muestra. modo «lugar»: son cuentas del lugar, no de una persona. */
+     sin lo que rastrea. Lo que no pasa por perfil() no se muestra, y tampoco una dirección con %, que termina en .php o que es
+     /tv, /p o /l. modo «lugar»: son cuentas del lugar, no de una persona. */
   function candidatos(lista, modo) {
     var vistos = {}, L = [];
     (Array.isArray(lista) ? lista : []).forEach(function (x) {
       var p = perfil(x && x.url), n = limpio(x && x.nombre, 60), k = p && p.url.toLowerCase();
-      if (!p || FIJAS.indexOf(p.red) < 0 || !n || vistos[k] || L.length >= 6 || /linkedin\.com\/(?:in|company)\//.test(k) && /\/in\//.test(k) === (modo === "lugar")) return;
+      if (!p || FIJAS.indexOf(p.red) < 0 || !n || vistos[k] || L.length >= 6 || /%|\.php$|\/(?:tv|p|l)$/.test(k) || /linkedin\.com\/(?:in|company)\//.test(k) && /\/in\//.test(k) === (modo === "lugar")) return;
       vistos[k] = 1; L.push({ red: p.red, url: p.url, nombre: n, por_que: limpio(x.por_que, 160) });
     });
     return L;

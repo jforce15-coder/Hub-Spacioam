@@ -47,6 +47,7 @@ function envioDirecto_(adm) {
   var canal = String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '');
   if (canal === (typeof PARA_ALMA_CANAL_ === 'undefined' ? 'instruccion' : PARA_ALMA_CANAL_)) return false;   // una sesión de Claude (paraalma.js)
   try { if (String(PropertiesService.getScriptProperties().getProperty('ENVIO_DIRECTO') || '').trim() === '0') return false; } catch (e) {}
+  if (typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_()) return false;   // lo pidió sin internet. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
   var t = envioDirectoTexto_(canal);
   if (typeof envioArmadaTurno_ === 'function' && envioArmadaTurno_()) return false;   // la opción la escribió un modelo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   if (typeof envioEsNota_ === 'function' && envioEsNota_(t)) return false;   // lo de Notas nunca sale directo (Decisión 148)

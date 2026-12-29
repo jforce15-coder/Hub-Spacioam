@@ -153,7 +153,7 @@ const en = (c, src) => vm.runInContext(src, c);
   {
     P.TARJETA_ALMA_GASTO = PV; const g = gasto(); g.aut = {}; g.dia = g.mes = 0; g.ent = {}; g.ent[pt.id] = { rol: 'navegador', te: Date.now(), d: g.d, m: g.m, local: true, au: { id: 'tjaprueba', usd: 14 } }; P.TARJETA_ALMA_GASTO = JSON.stringify(g);
     const estado = JSON.stringify(c.sesLeer_()), desp = c.sesDespertar_; let nota = '';
-    c.sesDespertar_ = (q, r, d) => { nota = d.nota; return { ok: true }; };
+    c.sesDespertar_ = (q, r, d) => { nota = d.nota; return { ok: true, estado: { agentes: {} } }; };
     const rl = c.sesOp_(PRINCIPAL, { op: 'resultado', aparato: 'iphone', id: pt.id, te_toca: { motivo: 'pago', sitio: 'campero.com' } }, '');
     const z = c.sesVista_(c.sesLeer_(), null, c.sesLatidos_(), Date.now()).agentes.filter(a => a.rol === 'navegador')[0].pausa;
     ok(rl.ok && rl.privada && z.motivo === 'pago' && /ya está puesta: mira el total y toca Pagar en campero\.com/.test(z.aviso), 'Con la tarjeta puesta, el aviso a Juan dice que mire el total y toque Pagar');
@@ -163,8 +163,19 @@ const en = (c, src) => vm.runInContext(src, c);
     c.sesOp_(PRINCIPAL, { op: 'resultado', aparato: 'iphone', id: pt.id, te_toca: { motivo: 'pago', sitio: 'campero.com', medias: true } }, '');
     const zm = c.sesVista_(c.sesLeer_(), null, c.sesLatidos_(), Date.now()).agentes.filter(a => a.rol === 'navegador')[0].pausa;
     ok(zm.medias === true && zm.aviso === 'Revisa tu tarjeta en campero.com: faltó algún dato' && gasto().ent[pt.id], 'A medias: el aviso pide revisarla y la compra sigue contada');
+    // Juan tenía la página (Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md)): el paso vuelve sin escribir y la compra se entrega otra vez, sin contarse doble
+    {
+      c.sesGuardar_(JSON.parse(estado)); const gj = gasto(); gj.aut = {}; gj.dia = gj.mes = 14; gj.ent = {};
+      gj.ent[pt.id] = { rol: 'navegador', te: Date.now(), d: gj.d, m: gj.m, local: true, au: { id: 'tjaprueba', sitio: 'campero.com', usd: 14, hasta: Date.now() + 600000, pedido: 'p1', que: 'Comida' } }; P.TARJETA_ALMA_GASTO = JSON.stringify(gj);
+      const rj = c.sesOp_(PRINCIPAL, { op: 'resultado', aparato: 'iphone', id: pt.id, ok: false, no_disponible: true, juan: true, no_escrito: true }, '');
+      ok(rj.ok && gasto().mes === 0 && gasto().aut.navegador.id === 'tjaprueba' && !gasto().ent[pt.id], 'Juan tenía la página: no se escribió y la autorización vuelve');
+      const sj = c.sesLeer_(); sj.roles.navegador.pasos.forEach(p => { p.nd = 0; }); c.sesGuardar_(sj);   // pasó la espera de lo no disponible
+      const otra = c.sesOp_(PRINCIPAL, { op: 'latido', aparato: 'iphone', tarjeta_local: true }, '').pasos.filter(p => p.accion === 'tarjeta')[0];
+      ok(otra && otra.id === pt.id && otra.datos.local === true && otra.datos.aut === 'tjaprueba' && !otra.datos.pagar && !otra.datos.tarjeta && gasto().mes === 14, 'Y el mismo paso se entrega otra vez con esa compra, contada una sola vez');
+      P.TARJETA_ALMA_GASTO = JSON.stringify(g);
+    }
     // El candado ocupado al devolver: el resultado llega igual y el agente se despierta; la compra queda contada
-    c.sesGuardar_(JSON.parse(estado)); let desperto = 0, r3 = null, err = console.error; c.sesDespertar_ = () => { desperto++; return { ok: true }; };
+    c.sesGuardar_(JSON.parse(estado)); let desperto = 0, r3 = null, err = console.error; c.sesDespertar_ = () => { desperto++; return { ok: true, estado: { agentes: {} } }; };
     const g3 = gasto(); g3.mes = g3.dia = 14; P.TARJETA_ALMA_GASTO = JSON.stringify(g3); const cand = c.conCandado_; console.error = () => {};
     c.tjaDevolver_ = (f => id => { c._x.ocupado = true; try { return f(id); } finally { c._x.ocupado = false; } })(c.tjaDevolver_);
     try { r3 = c.sesOp_(PRINCIPAL, { op: 'resultado', aparato: 'iphone', id: pt.id, ok: false, no_escrito: true, error: 'x' }, ''); } catch (e) {} console.error = err;
@@ -198,6 +209,7 @@ const en = (c, src) => vm.runInContext(src, c);
   const si = en(c2, "sesOp_(agPrincipal_(), { op: 'compra', rol: 'navegador', si: true }, '')");
   ok(/no va con la Tarjeta/.test((() => { const c3 = caja(); c3.sesCuatroEstado_ = () => ({ agentes: { navegador: { estado: 'durmiendo', espera: { que: 'pago', pago: { monto: 5, moneda: 'USD', sitio: 'campero.com' } } } } }); return c3.tjaCompra_('navegador', true).error; })()), 'Un «Aprobar pago» sin Tarjeta de Alma no se autoriza con ella');
   ok(si.ok && si.despierto && JSON.parse(c2._props.TARJETA_ALMA_GASTO).aut.navegador.usd === 80, 'El sí del dueño: autoriza esa compra (80) y despierta al agente');
+  ok(si.turno === true, 'La compra contesta turno: true: la app pide el turno ya (Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md))');
   ok(!en(c2, "sesOp_(agPrincipal_(), { op: 'compra', rol: 'navegador', si: true }, 'navegador')").ok, 'El Safari no aprueba compras');
 }
 /* 4. Estático */

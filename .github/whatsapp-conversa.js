@@ -35,6 +35,7 @@ const dobles = {
 };
 const ctx = Object.assign({}, dobles);
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(DIR, 'salidahuesped.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'contacto.js'), 'utf8'), ctx);
 vm.runInContext(sacar('waEnviar_') + '\n' + sacar('waPrincipalEs_'), ctx);
 Object.assign(ctx, dobles);   // contacto.js trae las suyas (la plantilla aprobada, el personal): mandan los dobles

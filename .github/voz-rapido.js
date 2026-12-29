@@ -123,8 +123,10 @@ const LEER = 'Verificar si Ana Ruiz ya llegó';
   ok(rp[1].messages.some((m) => m.role === 'assistant' && Array.isArray(m.content) && m.content[0].type === 'thinking'), '1 · los bloques de pensamiento vuelven tal cual en la vuelta siguiente');
   /* El mismo pedido con el interruptor apagado: lo que recibe el de siempre. */
   const c0 = caja({ props: { VOZ_RAPIDO: '0' } }); c0.turno(LEER); const s0 = c0.de(SONNET)[0].system;
-  const t1 = JSON.parse(rp[0].system[1].text).este_turno, t0 = JSON.parse(s0[1].text).este_turno;
-  ok(rp[0].system.length === 2 && rp[0].system[0].text === s0[0].text && t1 && t1.camino_rapido && !t0.camino_rapido && JSON.stringify(Object.assign({}, t1, { camino_rapido: undefined })) === JSON.stringify(t0),
+  /* Lo de este turno va al inicio del mensaje del turno, después de su nota (ahorro, #2002; agCuerpoCache_ en agente.js). */
+  const turnoDe = (p) => { const m = p.messages.filter((x) => x.role === 'user' && Array.isArray(x.content) && !x.content.some((b) => b.type === 'tool_result')).pop(); const t = m && m.content[0].text || ''; return t.indexOf(c.X.AG_TURNO_NOTA_) === 0 ? JSON.parse(t.slice(c.X.AG_TURNO_NOTA_.length)).este_turno : null; };
+  const t1 = turnoDe(rp[0]), t0 = turnoDe(c0.de(SONNET)[0]);
+  ok(rp[0].system.length === 1 && s0.length === 1 && rp[0].system[0].text === s0[0].text && t1 && t1.camino_rapido && !t0.camino_rapido && JSON.stringify(Object.assign({}, t1, { camino_rapido: undefined })) === JSON.stringify(t0),
     '1 · el rápido recibe el mismo system de Alma (lo fijo igual, en JSON) y solo una línea más en este_turno: camino_rapido');
   ok(c.corridas.join() === 'buscar_reservas', '1 · corrió solo la lectura que pidió');
   ok(ms.via === 'rapido' && ms.modelo === RAPIDO && ms.rapido >= 0 && ms.n === 2 && ms.nh === 1, '1 · el cronómetro dice que contestó el rápido: ' + JSON.stringify({ via: ms.via, modelo: ms.modelo, n: ms.n, nh: ms.nh }));
@@ -146,7 +148,7 @@ const LEER = 'Verificar si Ana Ruiz ya llegó';
   const s = c.de(SONNET), m = s[0] && s[0].messages;
   ok(c.de(RAPIDO).length === 2 && s.length === 1 && r.respuesta === 'Respuesta del de siempre.' && ms.tipo === 'compuesta' && ms.modo === 'compuesta',
     '2 · compuesta «' + pedido + '»: primero el rápido ubica, después el de siempre hace (' + ms.motivo + ')');
-  ok(/SOLICITUD COMPUESTA, fase 1/.test(c.de(RAPIDO)[0].system.map((b) => b.text).join('')) && nombres(c.de(RAPIDO)[0]).indexOf('enviar_a_huesped') < 0,
+  ok(/SOLICITUD COMPUESTA, fase 1/.test(c.de(RAPIDO)[0].system.map((b) => b.text).join('') + JSON.stringify(c.de(RAPIDO)[0].messages)) && nombres(c.de(RAPIDO)[0]).indexOf('enviar_a_huesped') < 0,
     '2 · compuesta: la fase 1 lo sabe y solo tiene herramientas de leer');
   ok(m && m.length === 3 && m[2].content[0].type === 'tool_result' && ms.reuso === 2 && c.corridas.join() === 'buscar_reservas' && s[0].temperature === 0.2 && nombres(s[0]).indexOf('enviar_a_huesped') >= 0,
     '2 · compuesta: el de siempre recibe lo leído (sin releer) con todas sus herramientas y su temperatura');

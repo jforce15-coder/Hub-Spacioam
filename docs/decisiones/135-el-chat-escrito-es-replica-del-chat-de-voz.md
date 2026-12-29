@@ -11,6 +11,9 @@ no usaba la cabecera del chat de voz y colgar en el chat de voz (Decisión 106) 
 una llamada en el inicio borraba el hilo del chat y el hilo del chat de voz se vaciaba en cada llamada.
 
 ## Decisión
+**Cambió con la Decisión 230:** ya no son dos pantallas con las mismas piezas, sino una sola con dos estados; `hilo`, `burbuja` y
+`SANav.chatUltimos` ya no se usan en la llamada (el hilo es el de SAChat).
+
 - Las piezas del chat de voz viven **una vez** en `AlmaChatVoz.piezas` (js/alma-chatvoz.js): `fondo` (velo y nubes),
   `cabeza(modo, lugar)` (modo «texto»: atrás · Alma y su estado · llamar · «⋯»; modo «llamada»: la píldora del tema ·
   colgar, y en el chat también el silencio), `hilo`, `burbuja` (su dibujo y su CSS: una sola regla para la burbuja de la

@@ -31,8 +31,12 @@
     oido: '<path d="M8 15c-1.5-1-2.5-3-2.5-5a6.5 6.5 0 0 1 13 0c0 3-2 4-3 5.5S14 19 12 19.5"/><path d="M10 10a2.5 2.5 0 0 1 5 0"/>',
     alma: '<path d="M6.5 15L10 7l3.5 8M13.5 15L17 7l3.5 8"/>',
     estrella: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7z"/>',
-    nota: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'
+    nota: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/>'
   };
+  /* «Crea tu video» (Video de artista, T1; specs/2026-12-17-videos-artista): abre el Modo creador en modo artista, directo
+     al Tablero de corcho (Juan eligió B · Tablero primero, 17-dic-2026). */
+  var VIDEO_URL = '/alma/creador.html?modo=artista';
   /* LA lista de logros de música (con sesión, el Hub acepta solo estas claves: PO_MUSICA_CLAVE_). */
   var LOGROS = [
     { clave: 'primera-pista', titulo: 'Tu primera pista', texto: 'Grabaste a tiempo con el pedal.', icono: 'grabar', puntos: 3, si: function (x) { return x.pistas >= 1; } },
@@ -140,6 +144,7 @@
           { titulo: 'Lo que más tocas', sub: 'Con 30 notas ya suena; con 300, fluye.', vacio: 'Toca un instrumento y aparece aquí.', tarjetas: tocados.map(function (i) { var c = x.notas[i[0]] || 0; return { titulo: nombres[i[0]] || i[1], sub: punto(c) + ' · ' + c + (i[0] === 'rit' ? ' ritmos' : ' notas'), icono: svg(i[0]), attrs: { 'data-jo': 'inst', 'data-v': i[0] } }; }) }
         ] },
         { id: 'herramientas', t: 'Herramientas', grupos: [
+          { titulo: 'Tu video', sub: 'Tu canción en escenas: tú o tu avatar, con un mundo hecho con IA.', tarjetas: [{ titulo: 'Crea tu video', sub: 'Cuenta tu idea en el tablero', icono: svg('video'), attrs: { 'data-jo': 'video' } }] },
           { titulo: 'En Jam Studio', sub: 'Toca uno para tocarlo ahora.', tarjetas: INSTR.map(function (i) { var c = x.notas[i[0]] || 0; return { titulo: nombres[i[0]] || i[1], sub: c ? punto(c) : 'Sin tocar todavía', icono: svg(i[0]), attrs: { 'data-jo': 'inst', 'data-v': i[0] } }; }) }
         ] },
         { id: 'logros', t: 'Logros', grupos: [
@@ -157,6 +162,7 @@
       capa = d.createElement('div'); capa.className = 'jo-capa'; capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', 'Tu perfil de música');
       capa.style.cssText = 'position:fixed;inset:0;z-index:80;-webkit-user-select:none;user-select:none';
       capa.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-jo="video"]')) { cerrar(); w.location.href = VIDEO_URL; return; }
         var b = ev.target.closest('[data-jo="inst"]'); if (!b) return;
         var k = b.getAttribute('data-v'); cerrar(); if (O.instrumento) O.instrumento(k);
       });
@@ -168,5 +174,5 @@
     return true;
   }
   function cerrar() { if (capa && capa.parentNode) capa.parentNode.removeChild(capa); }
-  w.JamOficio = { anotar: anotar, abrir: abrir, cerrar: cerrar, datos: leer, ganados: ganados, nivel: nivel, LOGROS: LOGROS, cfg: cfg };
+  w.JamOficio = { VIDEO_URL: VIDEO_URL, anotar: anotar, abrir: abrir, cerrar: cerrar, datos: leer, ganados: ganados, nivel: nivel, LOGROS: LOGROS, cfg: cfg };
 })(window, document);

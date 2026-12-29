@@ -128,7 +128,7 @@ function promUnaRespondida_(ses, adm, x, texto) {
   }
   if (op === PROM_UNA_A_) {
     var res = promReservaRapida_(f.conv_id, {}, ahora), dueno = promDueno_(f.conv_id) || String(adm && adm.nombre || 'Juan'), vence = ahora + promPlazoMin_(res, ahora) * 60000;
-    var col = function (k, v) { f[k] = v; d.sh.getRange(f.fila, PROM_CAB_.indexOf(k) + 1).setValue(v); };
+    var col = function (k, v) { f[k] = v; d.sh.getRange(f.fila, PROM_CAB_.indexOf(k) + 1).setValue(celdaSegura_(v)); };
     col('dueno', dueno); col('vence', new Date(vence).toISOString()); col('escalada', '');   // desde aquí sigue el camino de las promesas con dueño (promesadueno.js)
     promCerrar_(d.sh, f, 'abierta', 'Juan pidió que el equipo la cumpla hoy', '');
     promInboxSync_(f.conv_id, d.filas);
@@ -161,7 +161,7 @@ function promUnaCtxCambiar_(x, cambios) {
   var c = {}; try { c = JSON.parse(String(x.contexto || '{}')) || {}; } catch (e) {}
   var n = decisionContexto_(Object.assign({}, c, cambios)); if (!n) return false;
   x.contexto = JSON.stringify(n);
-  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('contexto') + 1).setValue(x.contexto);
+  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('contexto') + 1).setValue(celdaSegura_(x.contexto));
   try { pcSucio_(); } catch (e) {}
   return true;
 }

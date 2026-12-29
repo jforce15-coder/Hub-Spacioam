@@ -23,7 +23,7 @@ function espaciadoConfuso_(ctx) {
     'la persona sigue mezclando temas, deja preguntas sin responder o manda notas de voz poco claras, y todavía no se entiende qué pide. ' +
     'NO es confusa si pide algo concreto, aclaró lo anterior, es una emergencia o un problema urgente, o es el primer mensaje. ' +
     'Devuelve SOLO JSON: {"confuso":true|false}',
-    'HILO RECIENTE:\n' + String(ctx.hiloTexto || '').slice(-2500) + '\n\nMENSAJES DE ESTE TURNO:\n' + ctx.texto, 0);
+    'HILO RECIENTE:\n' + String(ctx.hiloTexto || '').slice(-2500) + '\n\nMENSAJES DE ESTE TURNO:\n' + ctx.texto, 0, undefined, undefined, 'clasificar');
   try { return JSON.parse(String(txt).match(/\{[\s\S]*\}/)[0]).confuso === true; } catch (e) { return false; }
 }
 

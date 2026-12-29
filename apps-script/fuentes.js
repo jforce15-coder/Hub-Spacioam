@@ -86,8 +86,8 @@ function fuentesCache_(propiedad, clave) {
 function fuentesGuardar_(propiedad, tema, r) {
   var dias = r.estado === 'respondida' ? FUENTES_DIAS_OK_ : FUENTES_DIAS_DUDA_;
   try {
-    fuentesHoja_().appendRow([new Date().toISOString(), propiedad, tema.clave, celdaTexto_(tema.pregunta), r.estado, celdaTexto_(String(r.respuesta || '').slice(0, 500)),
-      r.fuente || '', celdaTexto_(String(r.detalle || '').slice(0, 500)), Number(r.fotos || 0), new Date(Date.now() + dias * 86400000).toISOString()]);
+    fuentesHoja_().appendRow(celdaSegura_([new Date().toISOString(), propiedad, tema.clave, celdaTexto_(tema.pregunta), r.estado, celdaTexto_(String(r.respuesta || '').slice(0, 500)),
+      r.fuente || '', celdaTexto_(String(r.detalle || '').slice(0, 500)), Number(r.fotos || 0), new Date(Date.now() + dias * 86400000).toISOString()]));
   } catch (e) { console.error('fuentesGuardar_: ' + e); }
 }
 function fuentesJson_(txt) { try { var m = String(txt || '').match(/\{[\s\S]*\}/); return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } }
@@ -103,6 +103,7 @@ function fuentesTextoHosp_(propId) {
 }
 function fuentesLeerTexto_(tema, ctx, pregunta) {
   var hosp = fuentesTextoHosp_(ctx.propId);
+  if (ctx.sinConfirmar && hosp) hosp = conocimientoPublico_('## HOSPITABLE\n' + hosp, ctx.propiedad, ctx.tokensPrivados);   // Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md)
   var txt = claude_(CFG.MODELO_CLASIFICADOR, 300,
     'Revisas la información escrita de un apartamento de Spacio AM para responder UNA pregunta de un huésped sobre lo que hay en el apartamento. ' +
     'Responde solo con lo que está escrito, sin suponer. «claro» es true solo si el texto lo dice de forma directa y sin contradicciones; si no lo menciona, false (que no se mencione no prueba que no exista). ' +
@@ -216,6 +217,7 @@ function respuestaConFuentes_(ctx, avance) {
   if (tema.prohibido) { ctx.razon = (ctx.razon || '') + ' · respuesta con fuentes: no aplica (tema que decide el equipo)'; return { estado: 'prohibido' }; }
 
   var r = null, previa = fuentesCache_(ctx.propiedad, tema.clave);
+  if (previa && ctx.sinConfirmar && previa.estado === 'respondida' && !/^fotos/.test(previa.fuente)) previa = null;   // esa respuesta salió de la ficha completa
   if (previa) r = { estado: previa.estado, respuesta: previa.respuesta, fuente: previa.fuente, detalle: previa.detalle, fotos: 0, cache: true };
   else {
     var revisado = [];
@@ -234,7 +236,7 @@ function respuestaConFuentes_(ctx, avance) {
       if (vl && vl.claro === true && s_(vl.respuesta)) r = { estado: 'respondida', respuesta: s_(vl.respuesta), fuente: 'fotos de limpieza' + (fl[0].fecha ? ' del ' + fl[0].fecha : ''), detalle: 'fotos ' + (vl.fotos_usadas || []).join(', '), fotos: vl.fotos, foto: true };
       else if (!r) r = { estado: (va || vl) ? 'dudosa' : 'sin_dato', respuesta: '', fuente: revisado.join(' · '), detalle: s_((vl && vl.duda) || (va && va.duda) || (t && t.duda)), fotos: ((va && va.fotos) || 0) + ((vl && vl.fotos) || 0) };
     }
-    fuentesGuardar_(ctx.propiedad, tema, r);
+    if (!ctx.sinConfirmar || r.estado === 'respondida') fuentesGuardar_(ctx.propiedad, tema, r);   // con la ficha recortada, no encontrarlo no dice nada
   }
 
   if (r.estado === 'respondida') {

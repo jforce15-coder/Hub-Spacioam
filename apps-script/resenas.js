@@ -251,7 +251,7 @@ function resenaClasificar_(comentario) {
     'delicada = true si menciona, aunque sea de paso, seguridad de las personas, una lesión, enfermedad o salud, un delito, violencia o acoso, discriminación, algo legal, la policía, o que pide que le devuelvan dinero. ' +
     'Suciedad, ruido, algo que no sirve o mala atención = false. Si dudas, true.';
   try {
-    var m = /\{[\s\S]*\}/.exec(String(claude_(CFG.MODELO_CLASIFICADOR, 80, sys, '<resena>\n' + c.slice(0, 4000) + '\n</resena>', 0) || '')), j = m ? JSON.parse(m[0]) : null;
+    var m = /\{[\s\S]*\}/.exec(String(claude_(CFG.MODELO_CLASIFICADOR, 80, sys, '<resena>\n' + c.slice(0, 4000) + '\n</resena>', 0, undefined, undefined, 'clasificar') || '')), j = m ? JSON.parse(m[0]) : null;
     if (!j || typeof j.delicada !== 'boolean') return null;
     var id = String(j.idioma || '').toLowerCase().replace(/[^a-záéíóúñü ]/g, '').trim().slice(0, 20);
     return { delicada: j.delicada, idioma: id || 'español' };
@@ -368,7 +368,7 @@ function resenaTarjetaRespondida_(ses, adm, x, texto) {
   var b = resenaRedactar_(resenaVista_(r), e.idioma, otra ? 'Escríbela distinta, con otras palabras.' : 'Juan quiere que diga: ' + t, e.texto);
   if (!b.ok) return { ok: false, error: 'No pude redactar otra: ' + b.error };
   tj.envio.texto = b.texto; hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('tarjeta') + 1).setValue(JSON.stringify(tj));
-  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('detalle') + 1).setValue('Respuesta propuesta:\n«' + b.texto + '»'); try { pcSucio_(); } catch (er) {}
+  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('detalle') + 1).setValue(celdaSegura_('Respuesta propuesta:\n«' + b.texto + '»')); try { pcSucio_(); } catch (er) {}
   var mal = resenaTextoMal_(b.texto);
   return { ok: true, a: 'alma', sigue: true, respuesta: 'Así quedaría: «' + b.texto + '»' + (mal ? ' Ojo: ' + mal + '.' : '') + ' ¿La publico?' };
 }

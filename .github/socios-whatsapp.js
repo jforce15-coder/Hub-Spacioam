@@ -50,7 +50,7 @@ function caja(o) {
     RMES_HOJA_: 'hoja-mi', SHEET_ACCESOS_ID: 'hoja-usuarios', CFG: { TZ: 'America/Guatemala', WHATSAPP_JUAN: JUAN },
     fin8_: x => String(x || '').replace(/\D/g, '').slice(-8),
     s_: v => (v === null || v === undefined || typeof v === 'object') ? '' : String(v),
-    celdaTexto_: x => String(x), acortarEnTexto_: t => t, idiomaDe_: t => (/\b(the|thanks|you|is)\b/i.test(t) ? 'en' : 'es'),
+    celdaSegura_: x => x, celdaTexto_: x => String(x), acortarEnTexto_: t => t, idiomaDe_: t => (/\b(the|thanks|you|is)\b/i.test(t) ? 'en' : 'es'),
     adminsOp_: () => [{ nombre: 'Juan Prueba', email: 'juan@prueba', tels: [JUAN], principal: true }],
     adminPorTel_: w => (ctx.fin8_(w) === ctx.fin8_(JUAN) ? ctx.adminsOp_()[0] : null), adminPorEmail_: () => ctx.adminsOp_()[0],
     opFilas_: () => (o.chat || []).map(t => ({ de: 'yo', ts: '2026-11-13T19:14:08.000Z', texto: t })),
@@ -73,7 +73,7 @@ function caja(o) {
   };
   vm.createContext(ctx);
   vm.runInContext(['telsEnTexto_', 'normTel_', 'telsDe_'].map(n => sacar(COD, n)).join('\n'), ctx, { filename: 'Código.js (extracto)' });
-  ['horaalma.js', 'candado.js', 'sociosmi.js', 'socios.js', 'contacto.js', 'entrega.js', 'masuno.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['horaalma.js', 'candado.js', 'sociosmi.js', 'socios.js', 'salidahuesped.js', 'contacto.js', 'entrega.js', 'masuno.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   vm.runInContext(['encargoRespuestaFalta_', 'agSocio_'].map(n => sacar(AGE, n)).join('\n'), ctx, { filename: 'agente.js (extracto)' });
   return { ctx, props, posts, wa, datos, fichas, guardadas, pend, avanzar: ms => { reloj += ms; } };
 }

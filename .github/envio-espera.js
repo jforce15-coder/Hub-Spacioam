@@ -74,7 +74,7 @@ function caja(o) {
     cx.hechas.push({ tipo: 'mensaje', canal: 'plataforma', huesped: 'Ana Prueba', resumen: 'Mensaje al huésped (plataforma) · Ana Prueba, Ciudad 12B', error: r2.ok ? '' : r2.error });
     return r2.ok ? { ok: true, enviado_a: { huesped: 'Ana Prueba' } } : { error: 'NO SE ENVIÓ: ' + r2.error };
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   ['envioespera.js'].concat(o.archivos || []).forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   const ordenar = () => { const cx = { hechas: [] }; const r = ctx.agEjecutar_(JUAN, 'enviar_a_huesped', { texto: TEXTO }, cx); return { r, cx }; };
   return { X: ctx, reloj, enviados, pend, chat, borr, sh, props, cache, ordenar };
@@ -188,7 +188,7 @@ const filasEn = (sh, estado) => sh.rows.slice(1).filter(r => r[4] === estado).le
 { const ctx = { console: { log() {}, warn() {}, error() {} }, JSON, Math, String, Number, Object, Array, RegExp, Date, ENVIO_FONDO_: false, ENVIO_TURNO_: false, ENVIO_LLAMADA_: null, ENVIO_PREVIO_: '',
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) }, CacheService: { getScriptCache: () => ({ get: () => null, put() {} }) },
     claude_: () => '{"resultado":"envio","costo":false,"retirado":false,"ya":true,"por":"pidió que salga ya, es urgente"}' };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   ['enviodirecto.js', 'envioconfirma.js', 'entregable.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   ok(/4\. Prisa/.test(ctx.ENTREGABLE_SYSTEM_) && /"ya":false/.test(ctx.ENTREGABLE_SYSTEM_), '8 · el juez tiene el criterio 4 (prisa) y el campo ya');
   const d = ctx.envioJuzgar_('Mándale a Ana ya mismo, es urgente', '', 'Juan: Mándale a Ana ya mismo, es urgente');

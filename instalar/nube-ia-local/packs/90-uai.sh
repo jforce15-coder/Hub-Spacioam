@@ -13,8 +13,8 @@
 #   · Uso: solo trabajo interno creativo y audiovisual. Nunca grokbot, phone ni code de uai (abren enlaces o herramientas).
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/comun.sh"
 
-REPO=$(dato packs.6.version.repo); COMMIT=$(dato packs.6.version.commit)
-H_PY=$(dato packs.6.version.sha256_uai_py); H_SH=$(dato packs.6.version.sha256_install_sh)
+REPO=$(de_pack 90 version.repo); COMMIT=$(de_pack 90 version.commit)
+H_PY=$(de_pack 90 version.sha256_uai_py); H_SH=$(de_pack 90 version.sha256_install_sh)
 CLON="$IA/uai"
 command -v ollama >/dev/null 2>&1 && curl -fs http://127.0.0.1:11434/api/version >/dev/null || falla "Falta Ollama corriendo (pack 05): uai no lo instala por su cuenta aquí."
 

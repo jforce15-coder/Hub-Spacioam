@@ -34,7 +34,7 @@ function fn(nombre, deps) {
 /* 1 · la hoja vieja no vuelve */
 const temas = fuente('pendTemas'), lista = fuente('pendLista');
 ok(!!temas, '1 · sa-nav.js tiene una sola pendTemas (Todo por temas)');
-ok(!!lista && /pendTemas\(lz, AL\.pendData\)/.test(lista), '1 · pendLista pinta Pendientes con pendTemas');
+ok(!!lista && /pendTemas\(lz, D\)/.test(lista), '1 · pendLista pinta Pendientes con pendTemas');
 ok(!/function pendListaEsferas\(/.test(NAV) && !/\bPEND_SEC\b/.test(NAV), '1 · la hoja vieja (pendListaEsferas, PEND_SEC) ya no existe: en su lugar va pendTemas');
 
 /* 2 · lo que Juan ve */

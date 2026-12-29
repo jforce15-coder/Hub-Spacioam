@@ -16,6 +16,10 @@
 var LITERAL_LLAMADA_ = null;   // { conv, copia, hasta, texto? } mientras se atiende un pedido de una llamada
 var LITERAL_MAX_ = 3000, LITERAL_TURNOS_ = 4;
 var LITERAL_NOTA_MAX_ = 40000;   // lo que viene de Notas va entero: la idea está al principio y no se puede perder (Juan, 22-dic-2026)
+/* Lo que Juan ESCRIBIÓ (chat, WhatsApp, Pendientes) va entero hasta LITERAL_ESCRITO_MAX_: el corte de 3000 que guarda solo lo
+   último es para lo que dijo en una llamada. Un texto escrito más largo guarda el principio (la instrucción) y el final
+   (Juan, 21-dic-2026: sus notas iban después de «Notas:» y se perdieron). Cabe dos veces en el pedido a Claudio (paraclaude.js). */
+var LITERAL_ESCRITO_MAX_ = 20000, LITERAL_ESCRITO_FIN_ = 6000;
 
 /* Al empezar un pedido de una llamada: el id de la conversación, lo que copió la voz y el momento del pedido. dicho: lo que
    ya se sabe que dijo, tal cual (Claudio local: el dictado del iPhone de este turno); con él no se lee ElevenLabs. Si ya
@@ -31,9 +35,10 @@ function literalLlamadaPoner_(conv, copia, hasta, dicho) {
    turno del usuario, pero no lo dijo Juan (4-dic-2026: se coló en sus palabras de un pedido a Claudio). Nunca cuenta. */
 var LITERAL_AVISO_RE_ = /\(Aviso de la app, no lo dije yo[\s\S]*?(?:sigue escuchando\.\)|$)/gi;
 function literalSinAviso_(t) { return String(t || '').replace(LITERAL_AVISO_RE_, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n'); }
-function literalCortar_(t) {
+function literalCortar_(t, escrito) {
   t = literalSinAviso_(t).replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
   if (typeof ENVIO_NOTA_RE_ !== 'undefined' && ENVIO_NOTA_RE_.test(t)) return t.slice(0, LITERAL_NOTA_MAX_);
+  if (escrito) return t.length > LITERAL_ESCRITO_MAX_ ? t.slice(0, LITERAL_ESCRITO_MAX_ - LITERAL_ESCRITO_FIN_ - 3) + '\n…\n' + t.slice(-LITERAL_ESCRITO_FIN_) : t;
   return t.length > LITERAL_MAX_ ? '…' + t.slice(-(LITERAL_MAX_ - 1)) : t;   // lo último que dijo es lo que pide
 }
 function literalNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim(); }
@@ -68,7 +73,7 @@ function literalDeJuan_(texto) {
     }
     return L.texto;
   }
-  return literalCortar_(texto !== undefined ? texto : (typeof AGENTE_TEXTO_ !== 'undefined' ? AGENTE_TEXTO_ : ''));
+  return literalCortar_(texto !== undefined ? texto : (typeof AGENTE_TEXTO_ !== 'undefined' ? AGENTE_TEXTO_ : ''), true);   // escrito: entero
 }
 
 /* La regla que va en cada pedido (pasos del JSON). */

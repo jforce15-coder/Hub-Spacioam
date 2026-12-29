@@ -319,7 +319,7 @@ function gastoMesGuardar_(rep) {
   if (n >= 2) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r, i) { if (String(r[0]) === rep.mes) fila = i + 2; });
   var v = [rep.mes, new Date(), rep.total.usd, rep.total.medido, rep.total.estimado, rep.total.faltan.join(', '),
     JSON.stringify(rep.proveedores.map(function (p) { return { id: p.id, usd: p.usd, estado: p.estado }; }))];
-  if (fila > 0) sh.getRange(fila, 1, 1, v.length).setValues([v]); else sh.appendRow(v);
+  if (fila > 0) sh.getRange(fila, 1, 1, v.length).setValues(celdaSegura_([v], true)); else sh.appendRow(celdaSegura_(v));
 }
 
 /* ── Para la pantalla (solo el administrador principal) ── */
@@ -435,8 +435,8 @@ function gastoPareto_(seco) {
     var adm = agPrincipal_(), r = { ok: false };
     try { r = paraClaudeCrear_(adm, { titulo: 'Ahorro · ' + x.lugar.slice(0, 80), nombre: 'Ahorro · ' + x.lugar.slice(0, 50), que_quiere: JSON.stringify(prop.pedido), resumen: prop.resumen, app: 'Hub', tipo: 'mejora', nivel: 'complejo', canal: 'pareto', sinChat: true }); }
     catch (e) { r = { ok: false, error: String(e) }; }
-    gastoAhorroHoja_().appendRow([prop.id, new Date(), x.lugar, x.tipo, x.pct, gastoR2_(x.usd), prop.hipotesis, prop.ahorro_esperado_pct, prop.calidad_como,
-      (r.micro && r.micro.id) || '', r.issue || '', '', r.ok ? 'en trabajo' : 'propuesto', '', 'pendiente', new Date()]);
+    gastoAhorroHoja_().appendRow(celdaSegura_([prop.id, new Date(), x.lugar, x.tipo, x.pct, gastoR2_(x.usd), prop.hipotesis, prop.ahorro_esperado_pct, prop.calidad_como,
+      (r.micro && r.micro.id) || '', r.issue || '', '', r.ok ? 'en trabajo' : 'propuesto', '', 'pendiente', new Date()]));
     hechos.push({ lugar: x.lugar, ok: !!r.ok, issue: r.issue || '' });
   });
   return { ok: true, total_por_uso_usd: p.total, top_80: p.top.map(function (x) { return { lugar: x.lugar, pct: x.pct }; }), abiertos: hechos, seco: !!seco };
@@ -513,7 +513,7 @@ function gastoAhorroSincronizar_(aplicar) {
         }
       }
     } else if (m.estado === MICRO_ESTADOS_.cerrado) est = 'descartado';
-    sh.getRange(x.fila, 12, 1, 8).setValues([[pr, est, med === '' || med == null ? '' : med, cal, new Date(), dec, mot, apl]]); n++;
+    sh.getRange(x.fila, 12, 1, 8).setValues(celdaSegura_([[pr, est, med === '' || med == null ? '' : med, cal, new Date(), dec, mot, apl]], true)); n++;
   });
   return { ok: true, n: n, hechos: hechos };
 }

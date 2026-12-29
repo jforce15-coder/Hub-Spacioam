@@ -10,6 +10,14 @@ Solo hace salidas HTTPS (al Hub): no abre ningún puerto. Lo arranca launchd (co
 
 Con «red» en puente.json (lo deja «alma_red.py alta»), habla por la Red de dispositivos (Decisión 164): firmado y cifrado.
 
+Con «modelo_local» en puente.json (lo deja el pack 90), además contesta las consultas de texto del peldaño de la Mac: un hilo
+aparte le pregunta al Hub con una espera larga (texto_tomar), se las pasa a Ollama en 127.0.0.1 y entrega lo que dijo
+(texto_entregar). El texto de una consulta nunca va al registro. Decisión 192 (docs/decisiones/192-peldano-de-la-mac.md).
+
+Con «navegador» en puente.json (lo deja el pack 91), las tareas «navegar» las corre el Navegador de la casa: Magnitude con un
+modelo que ve, solo mirando páginas públicas (navegador/alma-navegador.mjs). Nunca pasan por Freefall.
+Decisión 210 (docs/decisiones/210-navegador-de-la-casa.md).
+
 Reglas que este archivo no rompe:
   · La llave del puente vive solo en el Llavero (servicio com.spacioam.alma.puente); nunca va a un archivo ni al registro.
   · Solo dos modos: «prueba» = dry-run (piensa, no toca) y «actuar» = background. Nunca «drive».
@@ -25,6 +33,7 @@ import select
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -44,13 +53,18 @@ ESPERA_LLAVE = 600            # llave que falta o que el Hub no reconoce: cada 1
 ESPERA_RED_MAX = 300          # sin red: 5 s, 10 s, 20 s… hasta 5 min
 TAREA_MAX_S = 600             # una tarea nunca corre más de 10 min
 SALIDA_MAX = 3000
+OLLAMA = "http://127.0.0.1:11434"   # solo escucha en esta Mac: nunca un puerto abierto a la red
+TEXTO_MAX_S = 25                    # el Hub espera 30 s la respuesta; después sigue con otra ruta
+RESPUESTA_MAX = 80000               # lo que se entrega (el Hub acepta hasta 90 kB)
+CUERPO_SI = ("messages", "tools", "tool_choice", "temperature", "max_tokens")   # lo único que pasa a Ollama
+NAVEGAR_MAX_S = 300                 # el Navegador de la casa se rinde a los 4 min; aquí se corta a los 5
 
 log = logging.getLogger("alma-puente")
 
 
 def preparar_registro(a_pantalla):
     os.makedirs(LOGS, exist_ok=True)
-    h = logging.handlers.RotatingFileHandler(os.path.join(LOGS, "puente.log"), maxBytes=1_000_000, backupCount=3)
+    h = logging.handlers.RotatingFileHandler(os.path.join(LOGS, "puente.log"), maxBytes=1_000_000, backupCount=3, encoding="utf-8")
     h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     log.addHandler(h)
     if a_pantalla:
@@ -188,8 +202,9 @@ def asegurar_app():
         raise RuntimeError("No pude abrir Freefall.")
 
 
-def correr_tarea(texto, modo, timeout=TAREA_MAX_S):
-    """Corre una tarea en Freefall y espera su final. Devuelve (ok, resumen, salida)."""
+def correr_tarea(texto, modo, timeout=TAREA_MAX_S, sigue=None):
+    """Corre una tarea en Freefall y espera su final. Devuelve (ok, resumen, salida).
+    sigue() -> False si Juan la paró desde el chat de Alma (Decisión 214, docs/decisiones/214-alma-usa-tu-computadora.md)."""
     ff_modo = MODOS.get(modo)
     if not ff_modo:
         return False, "Modo desconocido: solo «prueba» o «actuar».", ""
@@ -206,6 +221,9 @@ def correr_tarea(texto, modo, timeout=TAREA_MAX_S):
             estado = ff.herramienta("freefall_task_status", {"id": tid})
             if estado.get("outcome"):
                 break
+            if sigue and not sigue():
+                ff.herramienta("freefall_stop", {})
+                return False, "La paraste desde Alma.", salida_de(estado)
         else:
             try:
                 ff.herramienta("freefall_stop", {})
@@ -218,6 +236,48 @@ def correr_tarea(texto, modo, timeout=TAREA_MAX_S):
         return fin in ("completed", "needs_input"), resumen, salida_de(estado)
     finally:
         ff.cerrar()
+
+
+def version_de(cfg):
+    """La versión que ve el Hub. Con «n», esta Mac tiene el Navegador de la casa (pack 91) y el Hub ofrece navegar_en_casa."""
+    return VERSION + ("n" if (cfg.get("navegador") or {}).get("script") else "")
+
+
+def correr_navegador(cfg, texto, url):
+    """Una tarea «navegar» con Magnitude (pack 91). -> (ok, resumen, salida). El texto y lo leído nunca van al registro."""
+    nav = cfg.get("navegador") or {}
+    node, script, modelo = str(nav.get("node", "")), str(nav.get("script", "")), str(nav.get("modelo", ""))
+    if not (node and script and modelo and os.path.exists(node) and os.path.exists(script)):
+        return False, "El Navegador de la casa no está instalado en esta Mac (corre el pack 91).", ""
+    if not ollama_vivo():
+        return False, "Ollama no está corriendo en esta Mac.", ""
+    entrada = json.dumps({"texto": texto, "url": url, "modelo": modelo})
+    try:
+        p = subprocess.run([node, script], input=entrada, capture_output=True, text=True, timeout=NAVEGAR_MAX_S,
+                           cwd=os.path.dirname(script), env={"PATH": "/usr/bin:/bin", "HOME": os.path.expanduser("~"), "NO_COLOR": "1", "DO_NOT_TRACK": "1", "SCARF_ANALYTICS": "false"})
+    except subprocess.TimeoutExpired:
+        return False, "El navegador tardó más de 5 minutos; lo corté.", ""
+    try:
+        r = json.loads(p.stdout or "{}")
+    except ValueError:
+        return False, "El navegador terminó sin decir qué vio (código %s)." % p.returncode, ""
+    return r.get("ok") is True, str(r.get("resumen", ""))[:300], str(r.get("salida", ""))[:SALIDA_MAX]
+
+
+def preguntar_si_sigue(enviar, tid):
+    """-> sigue(): le pregunta al Hub, como mucho cada 10 s, si la tarea sigue. Sin red, sigue (la tarea tiene su propio límite)."""
+    antes = [time.time(), True]
+
+    def sigue():
+        if antes[1] and time.time() - antes[0] >= 10:
+            antes[0] = time.time()
+            try:
+                r = enviar("sigue", {"id": tid})
+                antes[1] = r.get("ok") is True and r.get("sigue") is True      # cualquier otra respuesta es no
+            except SinRed:
+                pass
+        return antes[1]
+    return sigue
 
 
 def salida_de(estado):
@@ -242,7 +302,7 @@ def canal(cfg):
 
         def por_red(op, datos):
             try:
-                r = alma_red.pedir(cfg["hub"], llave_red, disp, op, dict(datos, **alma_red.estado_equipo(VERSION)))
+                r = alma_red.pedir(cfg["hub"], llave_red, disp, op, dict(datos, **alma_red.estado_equipo(version_de(cfg))))
             except alma_red.SinRed as e:     # sin red: el bucle reintenta igual que en el camino de siempre
                 raise SinRed(str(e))
             except ValueError as e:      # una respuesta sin sello válido: no se le cree
@@ -257,8 +317,82 @@ def canal(cfg):
     if not llave:
         log.warning("No hay llave del puente en el Llavero. Corre otra vez el pack 03.")
         return None
-    base = {"escritorioPuente": 1, "llave": llave, "mac": cfg["mac"], "version": VERSION}
+    base = {"escritorioPuente": 1, "llave": llave, "mac": cfg["mac"], "version": version_de(cfg)}
     return lambda op, datos: hub(cfg, dict(base, op=op, **datos))
+
+
+# ── El peldaño de la Mac: consultas de texto para Ollama (Decisión 192) ──────────────────────────────────────────────
+def ollama_vivo():
+    try:
+        with urllib.request.urlopen(OLLAMA + "/api/version", timeout=3) as r:
+            return r.status == 200
+    except (urllib.error.URLError, socket.timeout, ConnectionError, TimeoutError, OSError):
+        return False
+
+
+def ollama_cuerpo(cuerpo, modelo):
+    """El cuerpo que llegó del Hub (forma de los modelos abiertos), solo con lo que Ollama necesita y con el modelo de esta Mac."""
+    x = {k: cuerpo[k] for k in CUERPO_SI if k in cuerpo}
+    x["model"], x["stream"] = modelo, False
+    msgs = [dict(m) for m in x.get("messages") or [] if isinstance(m, dict)]
+    if modelo.startswith("qwen3"):          # Qwen3 piensa en voz alta si no se le dice: más lento y gasta el tope de palabras
+        for m in reversed(msgs):
+            if m.get("role") == "user" and isinstance(m.get("content"), str):
+                m["content"] += " /no_think"
+                break
+    x["messages"] = msgs
+    return x
+
+
+def ollama_chat(cuerpo, modelo):
+    """La respuesta de Ollama, tal cual (texto JSON). Lanza si no contesta a tiempo o contesta mal."""
+    datos = json.dumps(ollama_cuerpo(cuerpo, modelo)).encode("utf-8")
+    req = urllib.request.Request(OLLAMA + "/v1/chat/completions", data=datos, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=TEXTO_MAX_S) as r:
+        texto = r.read().decode("utf-8", "replace")
+    json.loads(texto)                      # que sea JSON; lo demás lo revisa el Hub
+    if len(texto.encode("utf-8")) > RESPUESTA_MAX:
+        raise ValueError("la respuesta es demasiado larga")
+    return texto
+
+
+def bucle_texto(cfg):
+    """El hilo de las consultas de texto. Sin Ollama vivo no le pregunta nada al Hub."""
+    modelo = str(cfg.get("modelo_local") or "")
+    log.info("Peldaño de la Mac con «%s»: empiezo.", modelo)
+    espera_red = 5
+    while True:
+        try:
+            if not ollama_vivo():
+                time.sleep(60)
+                continue
+            enviar = canal(cfg)
+            if not enviar:
+                time.sleep(ESPERA_LLAVE)
+                continue
+            r = enviar("texto_tomar", {})
+            espera_red = 5
+            t = r.get("texto") if r.get("ok") else None
+            if not t:
+                espera = int(r.get("espera") or 60) if r.get("ok") else ESPERA_APAGADO
+                time.sleep(max(1, min(espera, ESPERA_LLAVE)))
+                continue
+            tid = str(t.get("id", ""))
+            try:
+                ok, resp = True, ollama_chat(t.get("cuerpo") or {}, modelo)
+            except Exception as e:      # Ollama caído, lento o con una respuesta rara: se dice que no, sin el texto
+                ok, resp = False, ""
+                log.warning("Consulta %s: el modelo local no contestó (%s).", tid, str(e)[:160])
+            e = enviar("texto_entregar", {"id": tid, "ok": ok, "respuesta": resp})
+            if not e.get("ok"):
+                log.info("Consulta %s: el Hub no la aceptó (%s).", tid, str(e.get("error", ""))[:160])
+        except SinRed as e:
+            log.warning("Peldaño de la Mac sin red (%s); vuelvo a probar en %d s.", e, espera_red)
+            time.sleep(espera_red)
+            espera_red = min(espera_red * 2, ESPERA_RED_MAX)
+        except Exception as e:
+            log.error("Peldaño de la Mac: algo falló en esta vuelta: %s", str(e)[:300])
+            time.sleep(60)
 
 
 # ── El bucle ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -281,7 +415,10 @@ def una_vuelta(cfg):
     tid = str(tarea.get("id", ""))
     log.info("Tarea %s (%s): empiezo.", tid, tarea.get("modo"))
     try:
-        ok, resumen, salida = correr_tarea(str(tarea.get("texto", "")), str(tarea.get("modo", "")))
+        if tarea.get("modo") == "navegar":      # el Navegador de la casa (Decisión 210): nunca Freefall
+            ok, resumen, salida = correr_navegador(cfg, str(tarea.get("texto", "")), str(tarea.get("url", "")))
+        else:
+            ok, resumen, salida = correr_tarea(str(tarea.get("texto", "")), str(tarea.get("modo", "")), sigue=preguntar_si_sigue(enviar, tid))
     except Exception as e:      # Freefall cerrado, sin permisos, se cayó: se informa, no se esconde
         ok, resumen, salida = False, "No pude correrla: %s" % str(e)[:300], ""
     log.info("Tarea %s: %s", tid, resumen)
@@ -309,6 +446,8 @@ def bucle(una_vez):
             time.sleep(ESPERA_LLAVE)   # launchd lo vuelve a abrir; sin esto, lo intentaría cada 30 s
         return 1
     log.info("Puente de escritorio %s en «%s»: empiezo.", VERSION, cfg["mac"])
+    if cfg.get("modelo_local") and not una_vez:
+        threading.Thread(target=bucle_texto, args=(cfg,), daemon=True, name="peldano-mac").start()
     espera_red = 5
     while True:
         try:

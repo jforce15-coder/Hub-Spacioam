@@ -3,8 +3,8 @@
 # ComfyUI escucha solo en 127.0.0.1 (lo arranca el pack 06): ningún puerto queda abierto a la red.
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/comun.sh"
 
-TAG=$(dato packs.2.version.tag); COMMIT=$(dato packs.2.version.commit)
-TORCH=$(dato packs.2.python.torch); TV=$(dato packs.2.python.torchvision)
+TAG=$(de_pack 02 version.tag); COMMIT=$(de_pack 02 version.commit)
+TORCH=$(de_pack 02 python.torch); TV=$(de_pack 02 python.torchvision)
 
 paso "Entorno de Python en $VENV"
 [ -x "$PY" ] || python3 -m venv "$VENV"

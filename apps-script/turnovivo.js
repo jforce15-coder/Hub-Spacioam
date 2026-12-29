@@ -153,6 +153,7 @@ function vivoSiBorrador_(adm, texto, filas) {
   var B = vivoBorradores_(adm); if (!B.length) return null;
   var u = vivoUltimaAlma_(adm, filas);
   if (!u || Date.now() - u.ts > VIVO_PREGUNTA_MIN_ * 60000 || !VIVO_ALMA_PIDE_SI_RE_.test(u.texto)) return null;
+  if (typeof compuEsPregunta_ === 'function' && compuEsPregunta_(u.texto)) return null;   // ese sí es para la computadora, aunque su plan diga «lo envío» (computadora.js)
   return B.length === 1 ? B[0] : vivoBorradorNombrado_(B, u.texto);
 }
 /* Con varios borradores esperando, el sí es para el que nombró la pregunta de Alma («Listo para Yinghao, 1808. ¿Lo
@@ -177,6 +178,7 @@ function vivoSi_(adm, texto, canal, filas) {
   var malo = ctx.hechas.filter(function (h) { return h && h.error; })[0];
   var nom = vivoNombre1_(b.para);
   if (salio) return { por: 'sí a un borrador', hechas: ctx.hechas, hablar: 'Listo, salió a ' + nom + '.', texto: 'Listo, salió a ' + b.para + '.' };
+  if (r && r.voz_id === 'cortada') return { por: 'sí a un borrador (se oyó cortado)', hechas: ctx.hechas, hablar: 'Perdona, se me cortó el audio y todavía no lo envié. ¿Me lo repites?', texto: 'Todavía no salió el mensaje para ' + b.para + ': se oyó cortado. ¿Me lo repites?' };   // Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   /* Hoy no se activa (la conversación en vivo no es la llamada); queda lista para cuando el Modo calle mande veredictos. */
   if (r && r.voz_id === 'otra') return { por: 'sí a un borrador (Voice ID)', hechas: ctx.hechas, hablar: 'No reconocí tu voz, así que no lo envié. Escríbemelo en el chat.', texto: 'No salió el mensaje para ' + b.para + ': no reconocí tu voz (Voice ID). Quedó como borrador; confírmalo por escrito.' };   // Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   var porque = (malo && malo.error) || (r && (r.error || r.nota)) || 'no se envió';

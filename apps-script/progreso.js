@@ -16,7 +16,8 @@
      llegó a «En tu app» se queda hasta que Juan lo toca (progreso_visto) o PROGRESO_QUEDA_MS_ (1 h) y se quita solo. Lo
      decide progresoFijadosVivos_ y cada fijado lleva su quitar_en: la isla del Hub y la Actividad en vivo de la app solo
      comparan la hora (nadie más calcula la hora).
-   · Sin porcentajes ni «barra de progreso» (glosario, «Pedido en órbita»): la línea dice la etapa y el que trabaja. */
+   · Sin porcentajes: la línea dice la etapa y el que trabaja. La barra de cada tema (Juan, 28-dic-2026: «Quiero ver barra de
+     progreso de cada tema») vive en Alma en vivo › Desarrollo y son pasos cumplidos de esta misma línea (Decisión 228). */
 
 /* Las 12 etapas. n: su lugar en la línea de 7 (los desvíos y las esperas van en el lugar donde se quedó el pedido). */
 var PROGRESO_ETAPAS_ = [
@@ -143,7 +144,7 @@ function progresoEtapa_(p, h, ahora) {
     var tk = tv.estado === 'te_toca' ? 'decision' : tv.estado === 'atorado' ? 'detenido' : tv.estado === 'listo' ? 'en_app' : hk ? 'construyendo' : 'analizando';
     var te = progresoEtapaDe_(tk), trol = tv.estado === 'te_toca' || tv.estado === 'atorado' ? 'coordinador' : PROGRESO_ROLES_[pa.rol] ? pa.rol : 'navegador';   // en curso: el de Los 4 que hace el paso de ahora (el mismo punto grande de la línea)
     var tt = tv.estado === 'te_toca' ? 'Te toca a ti' : tv.estado === 'atorado' ? 'Atorado' : tv.estado === 'listo' ? 'Listo' : 'Paso ' + Math.min(tot, (Number(tv.ahora) || 0) + 1) + ' de ' + tot;
-    var tf = progresoCorto_(tv.estado === 'te_toca' && tv.te_toca ? tv.te_toca.t + ' · ' + tv.te_toca.porque : (pa.t || tv.que), 80);
+    var tf = progresoCorto_(tv.estado === 'te_toca' && tv.te_toca ? tv.te_toca.t + ' · ' + tv.te_toca.porque : tv.nadie ? CUATRO_NADIE_DICE_ : (pa.t || tv.que), 80);   // sin Alma abierta, fijo en la isla dice qué falta, no el paso como si corriera
     return { k: tk, t: tt, rol: trol, quien: PROGRESO_ROLES_[trol], n: tv.estado === 'listo' ? 6 : Math.min(5, Math.round(6 * hk / tot)), tono: tv.estado === 'te_toca' ? 'decision' : tv.estado === 'atorado' ? 'detenido' : tv.estado === 'listo' ? 'listo' : 'curso',
       frase: tf, hecho: tv.estado === 'listo', desvio: false, choques: {}, tramite: true };
   }
@@ -540,7 +541,9 @@ function progresoLista_(adm, b) {
   /* Un trámite fijo lleva su línea (pasos, hechos y total reales): así la isla y la Actividad en vivo la dibujan con la app
      cerrada. Los pedidos normales no cambian (su línea de 7 sale de la etapa). Decisión 124 */
   fijados.forEach(function (f) { var x = porId[f.id]; if (x && x.tramite) { f.pasos = x.tramite.isla; f.hechos = x.tramite.hechos; f.total = x.tramite.total; } });
-  return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: progresoLugares_(), usados: progresoUsados_(pedidos), espera: b.solo_fijados ? '' : progresoEspera_() };
+  /* Para quién es el banner de Los 4: su ciudad y sus temas, sin ningún texto (bannerpersona.js). Decisión 201 (docs/decisiones/201-fotos-y-banner-de-alma.md) */
+  var ban = null; try { if (!b.solo_fijados && typeof bannerPersona_ === 'function') ban = bannerPersona_(adm, todos.map(function (p) { return p.nombre; })); } catch (xb) { console.error('progreso banner: ' + xb); }
+  return { ok: true, banner: ban, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: progresoLugares_(), usados: progresoUsados_(pedidos), espera: b.solo_fijados ? '' : progresoEspera_() };
 }
 /* Por qué lo nuevo no empieza, en una línea, o '' (claudioEsperaLinea_, claudiodonde.js). */
 function progresoEspera_() {

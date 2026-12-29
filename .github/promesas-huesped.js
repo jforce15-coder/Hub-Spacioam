@@ -52,7 +52,7 @@ function caja(o) {
     adminPorTel_: t => (t === '50255550100' ? { nombre: 'Juan' } : null),
     chatPrincipal_: () => 'juan', vozAvisoPoner_: (a, t) => avisos.push(t), escalar_: (t, cuerpo) => avisos.push(t + '\n' + cuerpo)
   };
-  vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
   vm.runInContext(CANDADO_ + fs.readFileSync(path.join(DIR, 'avisotexto.js'), 'utf8'), ctx);   // las notificaciones humanas (#509)
   vm.runInContext(fs.readFileSync(path.join(DIR, 'horaalma.js'), 'utf8'), ctx);   // la hora con su zona para el modelo
   vm.runInContext(fs.readFileSync(path.join(DIR, 'promesas.js'), 'utf8'), ctx);

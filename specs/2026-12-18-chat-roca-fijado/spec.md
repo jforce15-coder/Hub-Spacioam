@@ -22,5 +22,5 @@ Juan quiere el chat de texto con el diseño nuevo del chat de voz (Chat de voz C
 4. Como administrador, el chat de texto se ve como el chat de voz C.
 
 ## Fuera de esta rebanada
-Dónde va lo fijado en la piel C: va a Juan en un banco A · B · C (registro pjmxsvjvb8398); por ahora, tarjeta bajo la
-cabecera (A). Las dos barras que se transforman al entrar al chat las diseña otro trabajo.
+Dónde va lo fijado en la piel C: Juan eligió en el banco A · B · C (registro pjmxsvjvb8398) la A, tarjeta bajo la
+cabecera, que es la que ya quedó en esta rebanada (Decisión 127). Las dos barras que se transforman al entrar al chat las diseña otro trabajo.

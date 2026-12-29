@@ -11,14 +11,20 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/tokens/colors.css">
 <link rel="stylesheet" href="../ds/tokens/radius-shadow.css">
-<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-10-crece">
+<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-28-micro">
 <link rel="stylesheet" href="../ds/publico.css?v=2026-12-22-publico">
 <!-- Cocina (Juan, 12-dic-2026): arriba el Recetario de Alma (js/alma-recetario.js: horizontal A, vertical B, el Chef del día y el documental C al
      cocinar; specs/2026-12-12-recetario) y, con el botón «Joule», Ajustes del Joule (lo de abajo; cocina.html#joule abre directo).
      Ajustes del Joule: el sous vide Joule original de ChefSteps (CS10001) por Bluetooth, sin la app ni la
      nube de Breville. Lo hace la app de Alma (alma-app Joule.swift y JouleReglas.swift, portado de joule-ble, Apache-2.0):
      esta página le pide por el puente webkit.messageHandlers.alma, accion "joule" (que: estado · emparejar · iniciar ·
-     temperatura · tiempo · comida · parar · olvidar · soltar · mandarRegistro), y la app contesta AlmaJoule.evento(e).
+     temperatura · tiempo · comida · parar · cerrar · olvidar · soltar · mandarRegistro), y la app contesta AlmaJoule.evento(e).
+     El paro forzado (Juan, 29-dic-2026: «ya lo apagué, pero Alma se quedó trabada todavía en cocinando… un force stop… Eso
+     es algo que el usuario va a decidir»): con una cocción en curso «Parar» siempre se puede tocar, aunque el Joule no esté
+     conectado. Si «Parar» no le llega al Joule, la app manda «cierre_pregunta» y aquí se pregunta «El Joule no responde.
+     ¿Cerrar la cocción aquí?» con «Cerrar de todos modos» (que: cerrar) y «Esperar». Nunca se cierra sola. Al cerrar dice
+     «Si el Joule sigue encendido, apágalo en el aparato»; si el Joule vuelve y sigue encendido, la app lo para y lo dice.
+     Decisión 243 (docs/decisiones/243-paro-forzado-del-joule.md)
      La cocción en curso (Juan, 12-dic-2026): arriba dice qué estamos cocinando (la receta con su temperatura y tiempo, o
      «Cocción libre»); tras Iniciar (o «Ya metí la comida») con éxito vuelve al inicio, donde la píldora de la hora sigue la
      cocción (js/sa-nav.js, coccionJoule) y la app la cuida aunque se cierre la página, con su alarma (alma-app CoccionJoule.swift).
@@ -139,9 +145,8 @@
   .rc .jbar b { color: var(--ambar); }
   .rc .jchip { position: absolute; z-index: 5; left: 50%; top: calc(var(--st) + 14px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: #24201C; box-shadow: inset 0 0 0 1px rgba(227,166,92,.4); font-size: .7rem; font-weight: 600; white-space: nowrap; }
   .rc .atras { position: absolute; z-index: 6; left: calc(var(--sl) + 12px); top: calc(var(--st) + 10px); width: 44px; height: 44px; border-radius: 50%; background: rgba(11,10,9,.62); display: grid; place-items: center; font-size: 24px; line-height: 1; }
-  /* arriba: volver · Cocina · el Joule */
+  /* arriba: Cocina · el Joule */
   .rc-top { position: absolute; z-index: 7; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: calc(var(--st) + 8px) calc(var(--sr) + 14px) 10px calc(var(--sl) + 14px); background: linear-gradient(180deg, rgba(11,10,9,.8), rgba(11,10,9,0)); }
-  .rc-r { flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(11,10,9,.55) !important; font-size: 24px !important; line-height: 1; display: grid; place-items: center; }
   .rc-tt { flex: 1; min-width: 0; font: 400 1.08rem/1.1 var(--dis); }
   .rc-tt small { display: block; font: 600 .56rem var(--cue); letter-spacing: .18em; text-transform: uppercase; color: var(--gris); margin-top: 2px; }
   .rc-jl { flex: none; display: inline-flex !important; align-items: center; gap: 7px; height: 38px; padding: 0 13px !important; border-radius: 999px; background: #24201C !important; box-shadow: inset 0 0 0 1px rgba(227,166,92,.35); font-size: .72rem !important; font-weight: 600; max-width: 56vw; white-space: nowrap; overflow: hidden; }
@@ -676,9 +681,31 @@
     .cc-calor, .cc-lista, .cc-txt, .cc-foto img, .cc-velo { transition: none; }
   }
   /* coccion:fin */
+  /* cierre:inicio — el paro forzado (Juan, 29-dic-2026): «El Joule no responde. ¿Cerrar la cocción aquí?» con «Cerrar de
+     todos modos» y «Esperar». Solo aparece cuando la app lo pide (AlmaJoule.evento, «cierre_pregunta»): lo decide la persona.
+     Va encima del Recetario, de Ajustes del Joule y de la Pantalla de cocción. Sin animación. */
+  .k-cierre { position: fixed; inset: 0; z-index: 2147483001; display: grid; align-items: end; justify-items: center; padding: 16px max(16px, env(safe-area-inset-right)) max(16px, calc(env(safe-area-inset-bottom) + 12px)) max(16px, env(safe-area-inset-left)); background: var(--overlay); }
+  .k-cierre-caja { width: min(100%, 440px); background: var(--surface); color: var(--fg); border-radius: 24px; padding: 22px 18px 18px; box-shadow: var(--shadow-lg); display: grid; gap: 10px; }
+  .k-cierre-caja p { margin: 0 4px 8px; font: 400 22px/1.25 Valky, Georgia, serif; text-wrap: balance; }
+  .k-cierre-caja button { min-height: 52px; width: 100%; border-radius: 999px; border: 0; font: 600 14px Montserrat, sans-serif; letter-spacing: -.01em; cursor: pointer; }
+  .k-cierre-si { background: var(--fg); color: var(--fg-inverse); }
+  .k-cierre-no { background: var(--bg-alt); color: var(--fg); box-shadow: inset 0 0 0 1px var(--divider); }
+  /* cierre:fin */
+  /* La casita es una sola para las dos vistas: en El Joule va con su encabezado; en el Recetario, fija sobre el Libro, las recetas
+     y Mi cocina (su ‹ va al lado). El documental y las hojas de Mi cocina la tapan. */
+  body > .sa-inicio { position: absolute; z-index: 30; top: max(22px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left), calc(50% - 364px)); }
+  .sp-cabeza { padding-left: 56px; }
+  .rc-on > .sa-inicio.sp-redondo { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 12px); background: rgba(11,10,9,.62); color: rgb(243,238,231); }
+  .rc-on:has(.rc.doc-on, .cm-velo) > .sa-inicio { display: none; }
+  .rc-on:has(.cm.on.papel) > .sa-inicio.sp-redondo { background: rgb(241,238,234); color: rgb(43,42,40); }
+  .lb-cab, .rc-top, .cm-cab, .fi-top, .hi-top, .hi-cab, .lb-tcab { padding-left: calc(var(--sl) + 68px) !important; }
+  .rc { --sa-inicio-w: 52px; }   /* el perfil (js/sa-perfil-oficio.js) deja ahí el lugar de la casita */
+  .rc .atras { left: calc(var(--sl) + 64px); }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body class="rc-on">
+<a class="sp-redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
 <div id="recetario" aria-label="Recetario de Alma"></div>
 <main id="joule" hidden>
   <header class="sp-cabeza">
@@ -740,19 +767,28 @@
     <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p></div>
   </div>
 </main>
-<script src="../ds/movimiento.js?v=2026-12-12-alice" defer></script>
+<!-- El paro forzado: la pregunta (la pide la app cuando «Parar» no le llega al Joule; lo decide la persona) y, después, lo que pasó. -->
+<div class="k-cierre" id="k-cierre" role="alertdialog" aria-modal="true" aria-labelledby="k-cierre-t" hidden>
+  <div class="k-cierre-caja">
+    <p id="k-cierre-t">El Joule no responde. ¿Cerrar la cocción aquí?</p>
+    <button type="button" class="k-cierre-si" id="k-cierre-si">Cerrar de todos modos</button>
+    <button type="button" class="k-cierre-no" id="k-cierre-no">Esperar</button>
+  </div>
+</div>
+<script src="../ds/movimiento.js?v=2026-12-28-micro" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
-<script src="../js/alma-recetario.js?v=2026-12-12-libro"></script>
-<script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
+<script src="../js/alma-recetario.js?v=2026-12-24-casita"></script>
+<script src="../js/alma-cocina.js?v=2026-12-29-entrada"></script>
 <script src="../js/alma-cocina-libro.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-cocina-gif.js?v=2026-12-18-jam"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-logros.js?v=2026-12-17-c-luego-a"></script>
-<script src="../js/alma-cocina-recetas.js?v=2026-12-17-cocina"></script>
-<script src="../js/sa-perfil-oficio.js?v=2026-12-17-tu-estilo"></script>
+<script src="../js/alma-cocina-recetas.js?v=2026-12-29-poche"></script>
+<script src="../js/sa-perfil-oficio.js?v=2026-12-24-casita"></script>
 <script src="../js/alma-cocina-mia.js?v=2026-12-22-publico"></script>
 <script src="../js/alma-cocina-jam.js?v=2026-12-18-jam"></script>
+<script src="../js/alma-cocina-entrada.js?v=2026-12-29-entrada"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {
@@ -780,6 +816,7 @@
   }
   /* Dónde está la Cocina ahora, en palabras del Recetario (su API pública: estado, RECETA, PASOS, TERM). */
   function dondeAhora() {
+    if (window.CocinaEntrada && CocinaEntrada.abierta()) return { pagina: "entrada", paso: CocinaEntrada.estado().paso };   // la Entrada de Cocina va encima de todo
     if (!jl.hidden) return { pagina: "joule", receta: recJoule };
     if (window.CocinaMia && CocinaMia.abierta()) {   // Mi cocina va sobre el Libro: Alma lo cuenta como una página del Libro
       var m = CocinaMia.estado(), nom = { disenador: "Diseñador de cocina", ficha: "Ficha", historia: "Historias", mia: "Mi cocina", desayunos: "Desayunos rápidos" }[m.vista] || "Mi cocina";
@@ -801,6 +838,7 @@
      llega del Hub un poco después: si su ficha todavía no está, se reintenta unas veces. */
   function restaurar(o) {
     if (!o) return;
+    if (o.pagina === "entrada") { verJoule(false); if (window.CocinaEntrada) CocinaEntrada.abrir(o.paso); return; }
     if (o.pagina === "joule") { verJoule(true, o.receta ? Recetario.elegida() : null); return; }
     verJoule(false);
     if (o.pagina === "coccion" && window.PantallaCoccion) { PantallaCoccion.abrir(); return; }
@@ -817,7 +855,6 @@
     joule: function (m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} },
     hub: hub,
     ajustes: function (receta) { verJoule(true, receta); },
-    volver: function () { location.href = "inicio.html"; },
     cambio: function (s) { contar(); vioVideo(); if (window.CocinaJam) CocinaJam.cambio(s); },   // cada pantalla nueva del Recetario: dónde quedó (y si abrió el documental) y la Jam session (js/alma-cocina-jam.js)
     tapada: function () { return !!window.CocinaLibro; },   // el Libro de la Cocina va al frente: la biblioteca no corre debajo
     chef: function () { if (window.CocinaLibro) CocinaLibro.chef(); }
@@ -851,6 +888,19 @@
     extra: Mia ? function () { return [Mia.hojaDesayunos()]; } : null,
     alExtra: function (v) { if (Mia && v === "desayunos") Mia.desayunos(); }
   });
+  /* La Entrada de Cocina (js/alma-cocina-entrada.js; Decisión 245 (docs/decisiones/245-entrada-de-cocina-y-rueda-del-joule.md)):
+     al abrir Cocina, «¿Qué quieres cocinar hoy?» según la hora, el Joule para precalentar sin receta (Preparar y la Rueda
+     del Joule, A · Perilla) y las recetas de esa comida. Va encima del Libro; «Ver el libro de recetas» la cierra. */
+  if (window.CocinaEntrada) CocinaEntrada.montar(rc, {
+    nativa: NATIVA,
+    joule: function (m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} },
+    ajustes: function () { verJoule(true); },
+    receta: Mia ? function (id) { Mia.receta(id); } : null,
+    disenar: Mia ? function (k) { Mia.comida(k); } : null,
+    libro: function () { if (window.CocinaLibro) CocinaLibro.ir("portada"); },
+    tema: function (claro) { Recetario.quieto(claro); if (tema) tema.setAttribute("content", claro ? "#FAFAFA" : (jl.hidden ? "#0B0A09" : "#FAF8F6")); },
+    cambio: function () { contar(); }
+  });
   document.getElementById("k-volver").onclick = function () { verJoule(false); };
   document.getElementById("k-rec-volver").onclick = function () { verJoule(false); };
   window.KVerJoule = verJoule;
@@ -860,7 +910,10 @@
     var c = window.AlmaCoccion && AlmaCoccion.estado ? AlmaCoccion.estado() : null;
     restaurar(window.AlmaCocina && AlmaCocina.donde(c));
     if (!window.AlmaCocina || !AlmaCocina.donde(c)) verJoule(false);
-  } else verJoule(location.hash === "#joule");
+  } else {
+    verJoule(location.hash === "#joule");
+    if (!location.hash && !/[?&]jam=/.test(location.search) && window.CocinaEntrada) CocinaEntrada.abrir("entrada");   // abrir Cocina: primero la Entrada
+  }
   if (volviendo) contar(true);   // la llamada sigue abierta: Alma sabe que volvió aquí y su pantalla se baja
   window.addEventListener("alma-coccion", function () { contar(); });
   /* La roca (app de Alma): un toque, Alma aquí sobre lo que se ve; dos o más, al inicio. Lo que cuenta la llamada
@@ -930,13 +983,54 @@
       pintar();
     }
   };
-  window.addEventListener("alma-coccion", function (ev) { if (ev.detail) { E.coccion = ev.detail; pintarReceta(); } });
+  window.addEventListener("alma-coccion", function (ev) { if (ev.detail) { E.coccion = ev.detail; pintar(); } });
+
+  /* El paro forzado (Juan, 29-dic-2026). «Parar» no le llegó al Joule y hay una cocción en curso: la app manda
+     «cierre_pregunta» y aquí se pregunta. «Cerrar de todos modos» le manda «cerrar» (la app acaba la cocción en este aparato,
+     le avisa al Hub y, si el Joule vuelve y sigue encendido, lo para); «Esperar» (o Escape) le manda «esperar»: la pregunta
+     deja de valer y para cerrar después hay que tocar «Parar» otra vez. Nunca se cierra sola.
+     Después, la misma caja dice lo que pasó, con «Entendido». */
+  var cierreAntes = null, cierreEsPregunta = false;
+  function cierre(texto, pregunta, si, no) {
+    var c = $("k-cierre");
+    cierreEsPregunta = !!pregunta;
+    $("k-cierre-t").textContent = texto;
+    $("k-cierre-si").hidden = !pregunta;
+    $("k-cierre-si").textContent = si || "Cerrar de todos modos";
+    $("k-cierre-no").textContent = pregunta ? (no || "Esperar") : "Entendido";
+    if (c.hidden) cierreAntes = document.activeElement;
+    c.hidden = false;
+    $("k-cierre-no").focus();   // lo seguro primero: «Esperar»
+  }
+  function cierreFuera() {
+    var c = $("k-cierre"); if (c.hidden) return;
+    c.hidden = true;
+    try { if (cierreAntes && cierreAntes.focus) cierreAntes.focus(); } catch (x) {}
+    cierreAntes = null;
+  }
+  $("k-cierre-si").onclick = function () { cierreEsPregunta = false; cierreFuera(); msg("k-msg", "Cerrando la cocción aquí…"); joule({ que: "cerrar" }); };
+  /* «Esperar» (o Escape) en la pregunta: la app apaga la pregunta. «Entendido», en el aviso de después, no manda nada. */
+  function cierreEsperar() {
+    var era = cierreEsPregunta && !$("k-cierre").hidden;
+    cierreEsPregunta = false; cierreFuera();
+    if (era) joule({ que: "esperar" });
+  }
+  $("k-cierre-no").onclick = cierreEsperar;
+  $("k-cierre").addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { cierreEsperar(); return; }
+    if (e.key !== "Tab") return;   // el foco no sale de la caja
+    var b = [$("k-cierre-si"), $("k-cierre-no")].filter(function (x) { return !x.hidden; }), i = b.indexOf(document.activeElement);
+    e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+  });
 
   /* Tras Iniciar (o «Ya metí la comida») con éxito, al inicio: la píldora de la hora sigue la cocción. Una sola salida. */
   function alInicio() {
     if (yendo) return; yendo = true;
     setTimeout(function () { location.href = "inicio.html"; }, 1200);
   }
+
+  /* ¿El botón grande es «Parar»? Sí si el Joule calienta o cocina, o si queda una cocción en curso en Alma. */
+  function hayQueParar() { return !!E.activo || !!(E.coccion && E.coccion.activa); }
 
   function pintar() {
     var listo = !!E.listo, chip = $("k-chip");
@@ -948,6 +1042,7 @@
     else if (E.buscando) { chip.textContent = "Buscando"; chip.className = ""; $("k-detalle").textContent = "Buscando tu Joule cerca…"; }
     else if (E.solte) { chip.textContent = "Lo soltaste"; chip.className = "no"; $("k-detalle").textContent = "Ahora lo puede tomar el otro aparato. Toca «Conectar otra vez» para tomarlo aquí."; }
     else { chip.textContent = "Sin conectar"; chip.className = "no"; $("k-detalle").textContent = E.guardado ? "Se reconecta solo cuando esté enchufado y cerca." : "Toca «Emparejar» para conectarlo."; }
+    if (E.paroPendiente && !listo) $("k-detalle").textContent += " Cerraste la cocción: si el Joule vuelve y sigue encendido, lo paro.";
     $("k-emparejar").hidden = listo;
     $("k-emparejar").textContent = E.guardado ? "Conectar otra vez" : "Emparejar";
     $("k-olvidar").hidden = !E.guardado || !!E.remoto;
@@ -955,10 +1050,11 @@
     $("k-agua").textContent = typeof E.agua === "number" ? decimal(E.agua) + " °C" : "—";
     $("k-paso").textContent = listo ? (E.pasoTexto || "—") : "—";
     $("k-queda").textContent = listo && E.restanteTexto ? E.restanteTexto : (listo && E.activo && !E.temporizador && minutos > 0 ? tiempoTxt(minutos) + " al meter la comida" : "—");
-    var ini = $("k-iniciar");
-    ini.disabled = !listo;
-    ini.textContent = E.activo ? "Parar" : "Iniciar";
-    ini.classList.toggle("parar", !!E.activo);
+    // Con una cocción en curso siempre se puede parar, aunque el Joule no esté conectado (el paro forzado: la app pregunta).
+    var ini = $("k-iniciar"), parar = hayQueParar();
+    ini.disabled = !listo && !parar;
+    ini.textContent = parar ? "Parar" : "Iniciar";
+    ini.classList.toggle("parar", parar);
     $("k-comida").hidden = !(listo && E.paso === "esperando_comida");
     pintarAjustes();
     pintarReceta();
@@ -968,6 +1064,7 @@
     evento: function (e) {
       contesto = true; if (!e) return;
       if (window.Recetario) Recetario.joule(e);   // el Recetario sigue al mismo Joule
+      if (window.CocinaEntrada) window.CocinaEntrada.joule(e);   // y la Rueda del Joule de la Entrada de Cocina
       switch (e.tipo) {
         case "estado": case "vivo":
           E = e;
@@ -987,11 +1084,15 @@
         case "orden":
           msg("k-msg", e.mensaje || "", e.ok ? "bien" : "mal");
           // «delOtro»: este aparato cumplió una orden del otro; aquí nadie tocó nada, así que no se va.
-          if (e.ok && (e.que === "iniciar" || e.que === "comida") && !e.delOtro) alInicio();
+          // Encendido desde la Rueda del Joule (la Entrada de Cocina): se queda ahí y avisa cuando el agua esté lista.
+          if (e.ok && (e.que === "iniciar" || e.que === "comida") && !(window.CocinaEntrada && window.CocinaEntrada.abierta()) && !e.delOtro) alInicio();
+          // El paro forzado: lo que pasó se dice en la caja, se vea Ajustes del Joule o el Recetario.
+          if (e.ok && (e.que === "cerrar" || e.que === "paro_pendiente") && e.mensaje) cierre(e.mensaje, false);
           break;
         case "orden_enviada": msg("k-msg", e.mensaje || "Se lo mando al otro aparato…"); break;
         case "registro_enviado": clearTimeout(tReg); msg("k-reg-msg", e.mensaje || (e.ok ? "Listo: Claude ya tiene el registro." : "No se pudo mandar."), e.ok ? "bien" : "mal"); break;
         case "sin_conexion": msg("k-msg", "El Joule no está conectado.", "mal"); break;
+        case "cierre_pregunta": cierre(e.mensaje || "El Joule no responde. ¿Cerrar la cocción aquí?", true, e.si, e.no); break;
       }
     }
   };
@@ -1014,7 +1115,7 @@
   $("k-olvidar").onclick = function () { if (confirm("¿Olvidar este Joule? Para usarlo otra vez tendrás que emparejarlo.")) joule({ que: "olvidar" }); };
   $("k-soltar").onclick = function () { if (confirm("¿Soltar el Joule? Se desconecta de este aparato para que lo tome el otro. Sigue cocinando.")) { msg("k-msg", "Soltándolo…"); joule({ que: "soltar" }); } };
   $("k-iniciar").onclick = function () {
-    if (E.activo) { if (confirm("¿Parar el Joule? Deja de calentar el agua.")) { msg("k-msg", "Parando…"); joule({ que: "parar" }); } return; }
+    if (hayQueParar()) { if (confirm("¿Parar el Joule? Deja de calentar el agua.")) { msg("k-msg", "Parando…"); joule({ que: "parar" }); } return; }
     clearTimeout(tTemp); tTemp = null; clearTimeout(tTiempo); tTiempo = null;
     msg("k-msg", "Iniciando a " + grados(temp) + " °C…");
     var m = { que: "iniciar", temp_c: temp, minutos: minutos };
@@ -1036,7 +1137,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/sa-nav.js?v=2026-12-29-inicio3d"></script>
 <script>SANav.pagina(window.KToques ? { alToques: window.KToques } : undefined);</script>
 </body>
 </html>

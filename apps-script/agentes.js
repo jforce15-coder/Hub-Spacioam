@@ -151,7 +151,7 @@ function hojaAg_() {
       v.forEach(function (row) { if (AG_EQUIPOS_MOVIMIENTO_.indexOf(String(row[0])) >= 0 && String(row[ei]) === 'pausado') { row[ei] = 'activo'; cambio = true; } });
       pr.setProperty('AG_EQUIPOS_ENCENDIDOS', '1');
     }
-    if (cambio) sh.getRange(2, 1, n - 1, AG_CAB_.length).setValues(v);
+    if (cambio) sh.getRange(2, 1, n - 1, AG_CAB_.length).setValues(celdaSegura_(v, true));
   }
   return sh;
 }
@@ -163,7 +163,7 @@ function agFilas_(sh, cab) {
 }
 function agGuardar_(sh, cab, o) {
   var fila = cab.map(function (k) { return o[k] != null ? (typeof o[k] === 'object' ? JSON.stringify(o[k]) : o[k]) : ''; });
-  if (o.fila) sh.getRange(o.fila, 1, 1, cab.length).setValues([fila]); else { sh.appendRow(fila); o.fila = sh.getLastRow(); }
+  if (o.fila) sh.getRange(o.fila, 1, 1, cab.length).setValues(celdaSegura_([fila], true)); else { sh.appendRow(celdaSegura_(fila)); o.fila = sh.getLastRow(); }
   return o;
 }
 function agentes_() { return agFilas_(hojaAg_(), AG_CAB_); }
@@ -373,7 +373,7 @@ function agTitulo_(h, inp) {
   var M = { enviar_a_huesped: 'Escribirle al huésped (' + q(inp.codigo) + '): «' + q(inp.texto) + '»',
     escribir_a_equipo: 'Escribirle a ' + q(inp.persona || inp.numero) + ': «' + q(inp.texto) + '»',
     crear_tarea: 'Crear tarea' + (inp.propiedad ? ' en ' + q(inp.propiedad) : '') + ': ' + q(inp.texto) + (inp.quien ? ' (para ' + q(inp.quien) + ')' : ''), cerrar_tarea: 'Cerrar la tarea ' + q(inp.id) + (inp.comentario ? ': ' + q(inp.comentario) : ''),
-    agendar_en_epi: 'Agendar en Epi: ' + q(inp.trabajo) + ' · ' + q(inp.propiedad) + ' · ' + q(inp.fecha) + (inp.hora ? ' ' + q(inp.hora) : ''), programar_mensaje: 'Programar mensaje a ' + q(inp.persona || inp.numero) + ' (' + q(inp.cuando) + '): «' + q(inp.texto) + '»',
+    agendar_en_epi: 'Agendar en Epi: ' + q(inp.trabajo) + ' · ' + q(inp.propiedad) + ' · ' + q(inp.fecha) + (inp.hora ? ' ' + q(inp.hora) : '') + (inp.tecnico ? ' para ' + q(inp.tecnico) + ' (si ya existe, cambia de persona y Epi les avisa por correo)' : ''), programar_mensaje: 'Programar mensaje a ' + q(inp.persona || inp.numero) + ' (' + q(inp.cuando) + '): «' + q(inp.texto) + '»',
     cancelar_programado: 'Cancelar mensaje programado ' + q(inp.id), marcar_resuelta: 'Marcar como resuelta la conversación ' + q(inp.codigo),
     cambiar_dato_propiedad: 'Cambiar ' + q(inp.campo) + ' de ' + q(inp.propiedad) + ' a «' + q(inp.valor) + '»', recordar_en_propiedad: 'Recordar en ' + q(inp.propiedad) + ': ' + q(inp.dato),
     guardar_nota: 'Guardar nota: ' + q(inp.texto || inp.nota), grow_mover_etapa: 'Grow: mover el proyecto ' + q(inp.proyecto_id) + ' a ' + q(inp.etapa), grow_agendar_visita: 'Grow: agendar visita al proyecto ' + q(inp.proyecto_id) + ' · ' + q(inp.fecha) };
@@ -459,7 +459,7 @@ function agVencer_(o) {
         var i = x.p.fila - 2; if (String(v[i][0]) !== 'pendiente') return;
         var r = v[i].slice(); r[0] = 'vencida'; r[AGP_CAB_.indexOf('resultado') - iEst] = x.m; r[AGP_CAB_.indexOf('decidio') - iEst] = 'alma'; r[AGP_CAB_.indexOf('decidido') - iEst] = cuando; v[i] = r;
       });
-      sh.getRange(2, iEst + 1, n - 1, cols).setValues(v);
+      sh.getRange(2, iEst + 1, n - 1, cols).setValues(celdaSegura_(v, true));
       try { eqRefrescarSuave_(); } catch (e) {}
     }
     var por = {}; out.forEach(function (x) { por[x.p.agente] = (por[x.p.agente] || 0) + 1; });
@@ -547,7 +547,7 @@ function agRobotDescartar_(b) {
       var r = v[i].slice(); r[0] = 'descartada'; r[AGP_CAB_.indexOf('resultado') - iEst] = motivo; r[AGP_CAB_.indexOf('decidio') - iEst] = 'claude'; r[AGP_CAB_.indexOf('decidido') - iEst] = cuando;
       v[i] = r; hechas.push(id);
     });
-    if (hechas.length) { sh.getRange(2, iEst + 1, n - 1, cols).setValues(v); try { eqRefrescarSuave_(); } catch (e) {} }
+    if (hechas.length) { sh.getRange(2, iEst + 1, n - 1, cols).setValues(celdaSegura_(v, true)); try { eqRefrescarSuave_(); } catch (e) {} }
     return { ok: true, descartadas: hechas.length, ids: hechas, no_estaban: ids.filter(function (x) { return hechas.indexOf(x) < 0; }) };
   }, { espera: 20000, ocupado: { ok: false, error: 'Candado ocupado: reintenta en unos segundos.' } });
 }
@@ -604,6 +604,10 @@ function agAccion_(ses, b) {
 }
 
 /* ── Desarrollo: la ronda de revisión la hace Claude (Claude Code, con los repos, Playwright y los skills de diseño) ── */
+/* Quién une lo de una ronda o un pedido de desarrollo: Claudio mismo, con sus reglas de unir. Juan (26-dic-2026): «Yo ya no tengo que
+   unir manualmente». Decía «Juan une» y sus PR en verde se quedaban esperándolo.
+   Decisión 212 (docs/decisiones/212-un-solo-chat-de-desarrollo.md) */
+var AG_UNE_CLAUDIO_ = 'Une tú tu PR con tus reglas (claudio/CLAUDIO.md, sección 3, paso 5) y comprueba que se publicó. Lo que ahí y en la sección 4 espera el sí de Juan (datos, dinero, llaves, permisos, envíos a terceros, debilitar una revisión), déjalo sin unir y dilo.';
 var AG_DEV_OBJETIVOS_ = [
   { app: 'Hub', que: 'hub.spacioam.com (repo Hub-Spacioam): index.html, la bandeja, la conversación completa y su botón encajado, js/sa-nav.js (el botón roca, su menú y sus hints)' },
   { app: 'API', que: 'el Apps Script (apps-script/ en Hub-Spacioam): la API del Hub y de Alma, sus disparadores, hojas y tiempos de respuesta' },
@@ -621,7 +625,7 @@ var AG_DEV_OBJETIVOS_ = [
   { app: 'Auditoría del Consejo', que: 'lo unido en Hub-Spacioam y alma-app desde la última auditoría (docs/auditorias-consejo.md) y las guías de .claude/skills/consejo/guias/',
     pasos: ['Sigue playbooks/auditoria-consejo.md en orden, con su tope: 8 cambios de muestra, 4 revisores y 1 ronda. Si se unieron menos de 5 cambios, termina ahí y dilo.',
       'Cada hallazgo real termina en su arreglo y en un cambio de la guía de su área o en una revisión automática.'],
-    restricciones: ['Ninguna corrección quita ni limita una función: la que lo haría es una pregunta para Juan, con tu opción recomendada.', 'Un solo PR por repo. No unas: Juan une.'] }
+    restricciones: ['Ninguna corrección quita ni limita una función: la que lo haría es una pregunta para Juan, con tu opción recomendada.', 'Un solo PR por repo.', AG_UNE_CLAUDIO_] }
 ];
 function agDesarrolloRetro_(a, adm, origen) {
   var que = [
@@ -680,10 +684,10 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
       'Además de CLAUDE.md: ábrelo de verdad, sírvelo localmente y míralo con Playwright en iPhone SE (375×667), iPhone 15 (390×844), iPhone Pro Max (430×932), iPad (820×1180) y computadora (1280×800). Donde haga falta sesión, usa datos de prueba, nunca datos reales de huéspedes.',
       'Revisa con los skills de diseño: web-design-guidelines, apple-design, emil-design-eng, improve-animations y find-animation-opportunities, design-taste-frontend; para la app, ios-liquid-glass y write-swift. Respeta el sistema de diseño (ds/).',
       'Busca: textos cortados o que se salen, contraste bajo, botones que no se ven o miden menos de 44 px, cosas tapadas por la barra o el teclado, áreas seguras, cargas sin transición, animaciones bruscas, funciones que fallan y textos confusos.',
-      'No corras los bots de prueba antes del PR: corren solos después de que Juan une. Mira su último aviso (etiqueta bots-prueba) por si dejaron algo de tu app.',
+      'No corras los bots de prueba antes del PR: corren solos después de unir. Mira su último aviso (etiqueta bots-prueba) por si dejaron algo de tu app.',
       'Arregla lo claro y pequeño en UN PR de tu app, con evidencia antes y después.'
     ]),
-    restricciones: obj.restricciones || ['No toques otras apps: si encuentras algo de otra, anótalo para su subdepartamento.', 'No unas: Juan une.'],
+    restricciones: obj.restricciones || ['No toques otras apps: si encuentras algo de otra, anótalo para su subdepartamento.', AG_UNE_CLAUDIO_],
     formato_de_respuesta: 'Antes de responder, revisa el «listo significa» de tu playbook punto por punto. A Alma: resumen corto con el enlace al PR, la línea «Listo: ✓ …» o «Falta: ✗ …», y lo que encontraste y no tocaste, de mayor a menor importancia.'
   }, null, 2);
   var r = paraClaudeCrear_(adm, { titulo: (obj ? a.nombre + ' · ronda' : 'Desarrollo · ' + String(pedido).slice(0, 60)), app: obj ? obj.app : 'Otro', tipo: 'mejora', prioridad: 'normal', que_quiere: que, literal: lit });

@@ -1639,14 +1639,18 @@
   },
   {
    "id": "publicar",
-   "version": "2026-12-06.1",
+   "version": "2026-12-23.1",
    "titulo": "Cómo publicamos un cambio",
    "esfera": "Plataforma",
-   "resumen": "El camino de una idea a producción: rama, PR, robots que revisan, Merge, y la publicación de la web y del Apps Script en alma@.",
+   "resumen": "El camino de una idea a producción: Alma recibe el pedido y elige el cerebro, rama, PR, robots que revisan, Merge, y la publicación de la web y del Apps Script en alma@.",
    "carriles": [
     {
      "id": "pide",
      "nombre": "Pedir"
+    },
+    {
+     "id": "orquesta",
+     "nombre": "Orquestar"
     },
     {
      "id": "hace",
@@ -1676,13 +1680,70 @@
      "donde": ""
     },
     {
+     "id": "orquesta",
+     "carril": "orquesta",
+     "orden": 1,
+     "etiqueta": "Alma orquesta",
+     "tipo": "cerebro",
+     "detalle": "Recibe el pedido de Juan, lo clasifica y decide qué cerebro es el más adecuado según el tipo de tarea. Por defecto elige la mejor opción disponible. Hoy ya elige el tipo de pedido y dónde corre Claudio (tu plan, la API o la espera).",
+     "donde": "solicitudTipo_ (solicitudtipo.js), claudioDonde_ (claudiodonde.js)"
+    },
+    {
      "id": "claude",
      "carril": "hace",
      "orden": 1,
      "etiqueta": "Claude Code",
      "tipo": "cerebro",
-     "detalle": "Trabaja en una rama y abre el PR.",
-     "donde": ""
+     "detalle": "Toca el repositorio: trabaja en una rama y abre el PR. Corre en tu plan (la rutina) o en la API de GitHub, según lo que diga Alma.",
+     "donde": "paraClaudeDisparar_ (paraclaude.js)"
+    },
+    {
+     "id": "claude-api",
+     "carril": "hace",
+     "orden": 2,
+     "etiqueta": "Claude API",
+     "tipo": "cerebro",
+     "detalle": "Responde pedidos de texto, análisis o generación sin necesidad de tocar el repositorio.",
+     "donde": "iaMensajes_ (ia.js)"
+    },
+    {
+     "id": "multimodal",
+     "carril": "hace",
+     "orden": 3,
+     "etiqueta": "Multimodal auto",
+     "tipo": "cerebro",
+     "detalle": "Procesa entradas mixtas (voz, imagen, texto) y genera la respuesta o artefacto correspondiente de forma automática. Hoy existen sus piezas (generar imagen y video); falta que Alma lo elija sola.",
+     "donde": "generarImagen_, generarVideo_ (generador.js)",
+     "propuesto": true
+    },
+    {
+     "id": "ia-local",
+     "carril": "hace",
+     "orden": 4,
+     "etiqueta": "IA local",
+     "tipo": "cerebro",
+     "detalle": "Modelo que corre en la máquina local. Se usa cuando la tarea requiere privacidad o no hay conexión estable. Nunca manda mensajes hacia afuera ni atiende huéspedes.",
+     "donde": "",
+     "propuesto": true
+    },
+    {
+     "id": "ia-nube",
+     "carril": "hace",
+     "orden": 5,
+     "etiqueta": "IA en la nube",
+     "tipo": "cerebro",
+     "detalle": "Modelo externo en la nube (distinto a Claude). Se activa para tareas especializadas o cuando los otros cerebros no son suficientes. Tope de US$30 al mes.",
+     "donde": "nubeModeloTexto_ (nubeia.js), Decisión 120"
+    },
+    {
+     "id": "cerebro-usuario",
+     "carril": "hace",
+     "orden": 6,
+     "etiqueta": "Cerebro del usuario",
+     "tipo": "cerebro",
+     "detalle": "Cualquier cerebro adicional que Juan o el equipo quieran conectar en el futuro. Alma lo incorpora al menú de opciones. Mismo proceso, mismas reglas y revisiones: solo cambia el cerebro.",
+     "donde": "",
+     "propuesto": true
     },
     {
      "id": "compila",
@@ -1742,9 +1803,81 @@
    "flechas": [
     {
      "de": "juan",
-     "a": "claude",
+     "a": "orquesta",
      "etiqueta": "pedido",
      "tipo": "flujo"
+    },
+    {
+     "de": "orquesta",
+     "a": "claude",
+     "etiqueta": "elige Claude Code",
+     "tipo": "flujo"
+    },
+    {
+     "de": "orquesta",
+     "a": "claude-api",
+     "etiqueta": "elige Claude API",
+     "tipo": "flujo"
+    },
+    {
+     "de": "orquesta",
+     "a": "multimodal",
+     "etiqueta": "elige multimodal",
+     "tipo": "flujo",
+     "propuesto": true
+    },
+    {
+     "de": "orquesta",
+     "a": "ia-local",
+     "etiqueta": "elige IA local",
+     "tipo": "flujo",
+     "propuesto": true
+    },
+    {
+     "de": "orquesta",
+     "a": "ia-nube",
+     "etiqueta": "elige IA nube",
+     "tipo": "flujo"
+    },
+    {
+     "de": "orquesta",
+     "a": "cerebro-usuario",
+     "etiqueta": "elige cerebro custom",
+     "tipo": "flujo",
+     "propuesto": true
+    },
+    {
+     "de": "claude-api",
+     "a": "checks",
+     "etiqueta": "entrega",
+     "tipo": "flujo"
+    },
+    {
+     "de": "multimodal",
+     "a": "checks",
+     "etiqueta": "entrega",
+     "tipo": "flujo",
+     "propuesto": true
+    },
+    {
+     "de": "ia-local",
+     "a": "checks",
+     "etiqueta": "entrega",
+     "tipo": "flujo",
+     "propuesto": true
+    },
+    {
+     "de": "ia-nube",
+     "a": "checks",
+     "etiqueta": "entrega",
+     "tipo": "flujo"
+    },
+    {
+     "de": "cerebro-usuario",
+     "a": "checks",
+     "etiqueta": "entrega",
+     "tipo": "flujo",
+     "propuesto": true
     },
     {
      "de": "claude",

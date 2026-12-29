@@ -34,7 +34,7 @@ function caja(o) {
     console: { log() {}, warn() {}, error: (...a) => { if (o.verErrores) console.log('  (error) ' + a.join(' ')); } }, JSON, Date: DateF, Math, String, Number, Object, Array, RegExp, isNaN,
     CFG: { WHATSAPP_JUAN: '50255550000' },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
-    fin8_: fin8, normTel_: x => String(x || '').replace(/\D/g, ''), celdaTexto_: x => String(x == null ? '' : x),
+    fin8_: fin8, normTel_: x => String(x || '').replace(/\D/g, ''), celdaSegura_: x => x, celdaTexto_: x => String(x == null ? '' : x),
     chatPrincipal_: () => JUAN,
     socioSeguro_: w => fin8(w) === fin8(SOCIO) ? { wa: SOCIO, nombre: 'Rosa', propiedad: 'Z9 - Prueba - 101' } : null,
     TEMA_MEMO_: null, TEMA_ACT_: null,
@@ -53,11 +53,12 @@ function caja(o) {
     pendCerrarCon_: (x, estado, motivo) => { tarjetas[x.fila - 2].estado = estado; tarjetas[x.fila - 2].motivo = motivo; },
     pcSucio_() {}, notificar_: (a, b, c) => avisos.push(c),
     tituloCorto_: (t, n) => String(t).slice(0, n),
-    redactar_: () => (redactor.length ? redactor.shift() : ''),
+    redactar_: () => (redactor.length ? redactor.shift() : ''), verificar_: () => o.revisor || { ok: true, problema: '' },
     idiomaDe_: t => (/\b(the|thanks|please)\b/i.test(t) ? 'en' : 'es')
   };
   vm.createContext(ctx);
-  vm.runInContext(sacar(COD, 'textoEnviable_'), ctx, { filename: 'Código.js (extracto)' });
+  vm.runInContext(leer('salidahuesped.js'), ctx, { filename: 'salidahuesped.js' });
+  vm.runInContext(sacar(COD, 'textoEnviable_') + sacar(COD, 'revisado_'), ctx, { filename: 'Código.js (extracto)' });
   vm.runInContext(SOC, ctx, { filename: 'socioresponde.js' });
   return { X: ctx, temas, tarjetas, avisos, reloj: ms => { ahora += ms; } };
 }
@@ -105,6 +106,9 @@ const turno = (x) => Object.assign({ ruta: 'socio', resId: 'wa:' + SOCIO, huespe
   const c2 = caja({ redactor: ['¡Con gusto, Rosa! Cualquier cosa, aquí estoy.'] });
   const r2 = c2.X.socioNuncaSinRespuesta_(turno({ texto: 'Gracias' }), { texto: '', ok: true, silencio: true });
   ok(r2.ok && /Con gusto/.test(r2.texto), '4 · si el segundo intento escribe algo, sale eso');
+  const cr = caja({ redactor: ['Sí, Rosa, ya quedó aprobado.'], revisor: { ok: false, sinRevision: true, problema: 'el revisor no contestó' } }), ctxr = turno({ texto: 'Gracias' });
+  const rr = cr.X.socioNuncaSinRespuesta_(ctxr, { texto: '', ok: true, silencio: true });
+  ok(/Lo consulto con Juan/.test(rr.texto) && /ya quedó aprobado/.test(ctxr.consultaJuan), '4 · si ese segundo intento no pasa la revisión (o el revisor no contesta), sale la frase fija y el borrador va a Juan (Decisión 177)');
   const c3 = caja();
   const ctx3 = turno();
   const r3 = c3.X.socioNuncaSinRespuesta_(ctx3, { texto: 'Claro, subimos el precio a partir de mañana.', ok: false, problema: 'confirma un cambio de precio' });

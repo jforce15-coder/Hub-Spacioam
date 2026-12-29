@@ -18,4 +18,28 @@ for (const [p, t] of [['/alma/inicio.html', 'inicio'], ['/alma/inicio', 'inicio'
 }
 const nf = await pedir('/no/existe.html');
 ok(nf.s === 404, 'lo que no existe da 404');
+/* Laberinto de las 3 llaves (Decisión 187 (docs/decisiones/187-laberinto-de-las-3-llaves.md)): el aviso, la senda con fondo y «noai» en todo. */
+const rob = await w.fetch(new Request('https://hub.spacioam.com/robots.txt'), env), rt = await rob.text();
+ok(rob.status === 200 && /User-agent: GPTBot\nDisallow: \//.test(rt) && /User-agent: ClaudeBot\nDisallow: \//.test(rt), 'robots.txt cierra la puerta a los robots de IA');
+ok(/Content-Signal: search=no, ai-input=no, ai-train=no/.test(rt) && /Disallow: \/senda\//.test(rt), 'robots.txt prohíbe la senda y dice «no IA» con Content-Signal');
+const pag = await w.fetch(new Request('https://hub.spacioam.com/alma/inicio.html'), env);
+ok((pag.headers.get('x-robots-tag') || '').includes('noai'), 'las páginas de verdad llevan X-Robots-Tag noai');
+let leyo = 0; const envCuenta = { P: { getWithMetadata: async (k) => { leyo++; return env.P.getWithMetadata(k); } } };
+const s0 = await w.fetch(new Request('https://hub.spacioam.com/senda/'), envCuenta), t0 = await s0.text();
+ok(s0.status === 200 && leyo === 0 && /noindex/.test(s0.headers.get('x-robots-tag') || ''), 'la senda responde sin leer KV y con noindex');
+ok(!/inicio|alma|creator/.test(t0), 'la senda no trae nada real');
+const s0b = await (await w.fetch(new Request('https://hub.spacioam.com/senda/'), env)).text();
+ok(s0b === t0, 'la misma dirección de la senda da la misma página (parece real)');
+// Recorre toda la senda: tiene fondo y no se escapa de /senda/
+const vistas = new Set(), cola = ['/senda/'];
+while (cola.length && vistas.size < 5000) {
+  const q = cola.shift(); if (vistas.has(q)) continue; vistas.add(q);
+  const t = await (await w.fetch(new Request('https://hub.spacioam.com' + q), env)).text();
+  for (const m of t.matchAll(/href="([^"]+)"/g)) { if (!m[1].startsWith('/senda/')) { ok(false, 'la senda enlaza fuera: ' + m[1]); } else cola.push(m[1]); }
+}
+const mal = await w.fetch(new Request('https://hub.spacioam.com/senda/%E0%A4%A'), env);
+ok(mal.status === 400, 'una dirección mal escrita da 400, sin tumbar el Worker');
+const rtUser = /User-agent: (ChatGPT|Claude|Perplexity)-User/.test(rt);
+ok(!rtUser, 'los robots que leen por pedido de una persona (-User) no se bloquean');
+ok(vistas.size > 50 && vistas.size <= 400, 'la senda tiene fondo: ' + vistas.size + ' páginas en total (máx. 400, para no gastar el cupo)');
 process.exit(fallo);

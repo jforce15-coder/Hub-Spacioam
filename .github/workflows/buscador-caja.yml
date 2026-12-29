@@ -1,0 +1,22 @@
+# La caja del Buscador en paralelo, con Docker de verdad y sitios de mentira. Decisión 188 (docs/decisiones/188-buscador-en-paralelo.md)
+# Los dobles corren en «Revisar estándares»; esto comprueba, en la misma clase de máquina donde se usa, que quien abre páginas no tiene
+# red, ni permisos, ni dónde escribir. Sin secretos. Solo cuando cambia el lector.
+name: Buscador en paralelo, la caja
+
+on:
+  pull_request:
+    paths: [".github/buscador/**", ".github/workflows/buscador-caja.yml", ".github/workflows/buscador-paralelo.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  caja:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/buscador
+          persist-credentials: false
+      - run: python3 -I .github/buscador/prueba.py --docker

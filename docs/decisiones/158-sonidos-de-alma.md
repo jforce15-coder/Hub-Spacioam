@@ -26,6 +26,8 @@ momentos y las reglas de calma están en `specs/2026-12-18-sonidos-de-alma/spec.
 - **En el Hub también** callan con la llamada del chat, a 0,8 s de la campana (SANav.campana, que llama js/alma-voz.js),
   los primeros 4 s del inicio y cuando los avisos llegan en tanda (la isla no vuelve a abrir a menos de 2,5 s de cerrar).
   La barra de abajo suena solo donde está (el inicio) y nunca al levantar la roca.
+- **Los golpes del motor propio** (Decisión 244) no son archivos: se calculan. Pasan por esta misma puerta, que les presta su audio con
+  `SANav.sonidoMotor()` o devuelve null cuando calla. Apagados de fábrica; en la app, callan.
 - **Los archivos** los hace `tools/sonidos-de-alma.py` (solo biblioteca estándar, semilla fija); nada sale de un video ni de
   ElevenLabs (spec R-04).
 

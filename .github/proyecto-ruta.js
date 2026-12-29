@@ -64,7 +64,7 @@ ok(/'Por proyecto'/.test(cuerpo(tab, 'tdPendientes_')) && !/esfera/i.test(cuerpo
 ok(/ruta\.texto/.test(cuerpo(cor, 'ctriTexto_')) && !/nomArea|AREAS_/.test(cuerpo(cor, 'ctriTexto_')), '3 · correo: la decisión y «En cola» por ruta');
 ok(/'Por proyecto:'/.test(cuerpo(uso, 'usoMensualTexto_')) && !/r\.esferas/.test(cuerpo(uso, 'usoMensualTexto_')), '3 · reporte mensual de consumo: por proyecto');
 ok(/x\.ruta/.test(cuerpo(nav, 'pvJuntar')) && !/D\.areas/.test(cuerpo(nav, 'pvJuntar')) && /D\.proyectos/.test(cuerpo(nav, 'pvTemasVista')), '3 · el Centro de mando de la app agrupa por la ruta del Hub (D.proyectos), no por D.areas');
-ok(/p\.ruta/.test(cuerpo(nav, 'pruebasLista')) && /x\.ruta/.test(cuerpo(nav, 'notiEsferas')), '3 · Pruebas y Notificaciones de la app muestran la ruta');
+ok(/pvSub\(x, x\.p\)/.test(cuerpo(nav, 'pvParaDonde')) && /x\.ruta/.test(cuerpo(nav, 'notiEsferas')), '3 · Pruebas y Notificaciones de la app muestran la ruta');
 ok(/j\.proyectos/.test(pj) && !/j\.esferas/.test(pj), '3 · alma/proyectos.html pinta por proyecto');
 
 /* 4 · el glosario */

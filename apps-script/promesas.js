@@ -143,7 +143,7 @@ function promCerrar_(sh, f, estado, motivo, evidencia, quien) {
   if (cierra) { f.cerrada_por = String(quien || 'Alma (repaso)').slice(0, 80); f.cerrada_ts = ts; }
   sh.getRange(f.fila, PROM_CAB_.indexOf('estado') + 1).setValue(estado);
   var i0 = PROM_CAB_.indexOf('cerrada_por'), filaV = [f.cerrada_por || '', f.cerrada_ts || '', f.tipo, f.motivo, f.evidencia, f.revisada];
-  sh.getRange(f.fila, i0 + 1, 1, filaV.length).setValues([filaV]);   // de cerrada_por a revisada (dueno y escalada van aparte)
+  sh.getRange(f.fila, i0 + 1, 1, filaV.length).setValues(celdaSegura_([filaV], true));   // de cerrada_por a revisada (dueno y escalada van aparte)
 }
 /* La bandeja (ALMA_INBOX) muestra la última promesa viva de la conversación o, si no queda ninguna, cómo cerró. */
 function promInboxSync_(convId, filas) {
@@ -239,7 +239,7 @@ function promesaRegistrar_(c, texto, origen, pYa) {
     var vence = new Date(ahora + plazoMin * 60000).toISOString(), id = 'pr' + ahora + Math.floor(Math.random() * 1000);
     var nueva = { id: id, creada: new Date(ahora).toISOString(), conv_id: convId, huesped: c.huesped || '', propiedad: c.propiedad || '', canal: p.canal, que: p.que, vence: vence,
       estado: 'abierta', origen: origen || 'texto', texto: String(texto).slice(0, 1500), avisos: 1, tipo: tipo, dueno: dueno };
-    d.sh.appendRow(PROM_CAB_.map(function (k) { return nueva[k] === undefined ? '' : nueva[k]; }));
+    d.sh.appendRow(celdaSegura_(PROM_CAB_.map(function (k) { return nueva[k] === undefined ? '' : nueva[k]; })));
     try { inboxUpsert_(convId, { promesa: p.que, promesa_vence: vence, promesa_id: id, promesa_estado: 'abierta' }); } catch (e) {}
     try { decisionCrear_(Object.assign({}, c, { resId: convId }), 'promesa', p.que); } catch (e) { console.error('decisionCrear_ promesa: ' + e); }   // opciones A/B/C para el equipo (decisiones.js)
     /* Sin aviso al crearla: si vence sin respuesta, sube sola a Juan como urgencia con una respuesta propuesta (promesadueno.js). */
@@ -281,6 +281,32 @@ function promesaAsegurar_(c, texto) {
   if (r && r.id) return { texto: texto, ok: true, promesa: r };
   console.error('promesaAsegurar_: la promesa no quedó registrada; se quita la frase · ' + convId);
   return { texto: promesaQuitar_(texto), ok: false, quitada: true };
+}
+/* ═══ Lo que Alma dice del equipo deja una espera (27-dic-2026) ═════════════════════════════════════════════════════════
+   «El equipo está en eso» o «el equipo te escribe» salía sin que nadie quedara esperando: el filtro (PROM_RX_) no la conocía, el
+   modelo dijo que no era promesa, o se sumó a una que ya había avisado. log_ es la puerta de todo lo que Alma ya mandó: si el texto
+   lo dice, queda una espera en la red de avisos (CHICO_ESPERA) que solo cierra una persona, y a los ESPERA_ROJO_SEG avisa «SIN
+   ATENDER». Lo decide el código, no el modelo. Si la promesa quedó en ALMA_PROMESAS y sigue sin subir, avisa ella (Decisión 050) y
+   no se duplica. Al huésped no le sale nada. Decisión 219 (docs/decisiones/219-lo-que-alma-dice-tiene-una-persona.md) */
+var PROM_EQUIPO_RX_ = new RegExp([
+  'equipo (ya )?(est[aá] (en eso|en ello|enterado|al tanto|vi[eé]ndolo|revis[aá]ndolo|trabajando)|lo (tiene|est[aá]|revisa|ve)|te (lo )?(escrib|contact|respond|llam|confirm|avis|atiend|ayud)|se (comunic|pondr|pone))',
+  '(avis|report|pas|notific|inform)[eé][^.!?\\n]{0,25} (al|a nuestro) equipo', 'puse al equipo', '(en manos|al tanto) del equipo', 'lo (confirmo|reviso|consulto|verifico) con (el|nuestro) equipo',
+  'te (escriben|escribir[aá]n|escribimos|escribiremos|contactan|contactar[aá]n|contactamos|contactaremos|responden|responder[aá]n|respondemos|llaman|llamar[aá]n|llamamos|llamaremos|avisamos|avisaremos|confirmamos|confirmaremos)(?! que)(?![\\wáéíóú])',
+  'team (is (already )?(on it|aware|checking|looking|working|handling)|already has|has been (notified|alerted|informed)|(member )?(will|\'ll|’ll) (contact|reach|write|message|reply|respond|get back|call|confirm|be in touch|help))', '(the|our) team know\\b', '(alerted|notified|informed) (the|our) team', '(passed|handed) [^.!?\\n]{0,25}to (the|our) team',
+  "they(['’]ll| will) (reach|reply|get back|contact|write|message|respond)", "someone (from (the|our) team )?(will|['’]ll) (contact|reach|write|message|reply|respond|get back|call|confirm|be in touch|help)", "(we|I)(['’]ll| will) (get back to you|check with (the|our) team|confirm with (the|our) team)",
+  'equipe (j[aá] )?(est[aá] (cuidando|vendo|verificando|ciente)|te (escrev|respond|contat|lig|avis)|vai (te|entrar|responder|escrever|confirmar)|entrar[aá] em contato)', '(avisei|passei para) a (nossa )?equipe', 'te (escrevem|escrevemos|respondem|respondemos|retornamos)\\b'
+].join('|'), 'i');
+/* Una oferta no es una promesa: «si necesitas algo, el equipo te ayuda». */
+var PROM_OFERTA_RX_ = /^[^\wáéíóúñ]*(si|if|cualquier|en caso|should you|whenever|se (voc[eê]|precisar|tiver|quiser)|qualquer|cuando (llegues|quieras|gustes)|for any|any)(?![\wáéíóúñ])/i;
+function promEquipo_(texto) { return String(texto || '').split(/[.!?\n]+/).some(function (f) { return PROM_EQUIPO_RX_.test(f) && !PROM_OFERTA_RX_.test(f); }); }
+function promesaEspera_(c, texto) {
+  c = c || {}; var conv = String(c.espera || c.resId || ''); if (!conv || /^op:/.test(conv) || (c.ruta && c.ruta !== 'huesped') || !promEquipo_(texto)) return false;
+  if (promEsInterna_({ conv_id: conv, huesped: c.huesped, propiedad: c.propiedad })) return false;
+  var ahora = Date.now(), viva = null;
+  try { viva = promFilas_().filas.filter(function (f) { return f.conv_id === conv && f.estado === 'abierta' && f.dueno && !f.escalada && promTs_(f.vence) > ahora; })[0]; } catch (e) { console.error('promesaEspera_: ' + e); }
+  /* Una que no nombra tema se cierra con cualquier mensaje, también de Alma (promEvidencia_): esa además espera a una persona. */
+  if (viva && promClaves_(viva.que).length) return false;
+  return chicoPrometio_(conv, new Date(c.ultimoGuestAt).getTime() || ahora, viva ? promTs_(viva.vence) : 0);
 }
 /* El mensaje con la promesa no salió: la promesa ya no aplica (el reintento la vuelve a crear). */
 function promesaAnular_(id, motivo) {

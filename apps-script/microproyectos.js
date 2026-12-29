@@ -68,7 +68,7 @@ function microLeer_(id) { id = String(id || ''); if (!id) return null; return mi
 function microAjustesJson_(aj) {
   aj = (aj || []).map(function (a) {
     var o = { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' || a.de === 'sesion' ? a.de : 'juan', texto: String(a.texto || '').slice(0, a.voz ? 10000 : 1500) };   // sesion: una sesión de Claude Code (registro.js); una nota de voz, entera (PRUEBA_VOZ_MAX_, pruebaguiada.js)
-    if (a.tipo === 'nota' || a.tipo === 'eleccion') { o.tipo = a.tipo; if (a.grupo) o.grupo = String(a.grupo).slice(0, 30); if (a.opcion) o.opcion = String(a.opcion).slice(0, 12); if (a.voz) o.voz = true; if (a.donde) o.donde = String(a.donde).slice(0, 160);   // Pruebas v2 (#1220); donde: lo que veía (5-dic-2026)
+    if (a.tipo === 'nota' || a.tipo === 'eleccion') { o.tipo = a.tipo; if (a.grupo) o.grupo = String(a.grupo).slice(0, 30); if (a.opcion) o.opcion = String(a.opcion).slice(0, 12); if (a.voz) o.voz = true; if (a.descarta) o.descarta = true; if (a.donde) o.donde = String(a.donde).slice(0, 160);   // Pruebas v2 (#1220); donde: lo que veía (5-dic-2026)
       if (a.version) o.version = String(a.version).slice(0, 10000);   // «Tu versión» (su texto o su nota de voz transcrita): sin esto se perdía al guardar y la elección quedaba sin texto
       if (a.cid) o.cid = String(a.cid).replace(/[^\w-]/g, '').slice(0, 40);   // el reintento del teléfono no la repite (pruebaNotaPorCid_, pruebaguiada.js)
       if (a.adjunto && a.adjunto.id) o.adjunto = { id: String(a.adjunto.id).slice(0, 80), nombre: String(a.adjunto.nombre || '').slice(0, 80), mime: String(a.adjunto.mime || '').slice(0, 60) }; }
@@ -93,8 +93,8 @@ function microGuardar_(m) {
   /* «relevo» es la última columna y aquí no se toca: esta fila pudo leerse antes de que otro cerebro anotara por dónde va. La escribe
      solo claudioRelevoEscribir_ (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
   var sinRelevo = MICRO_CAB_.indexOf('relevo');
-  if (m.fila) sh.getRange(m.fila, 1, 1, sinRelevo).setValues([v.slice(0, sinRelevo)]);
-  else { sh.appendRow(v); m.fila = sh.getLastRow(); }
+  if (m.fila) sh.getRange(m.fila, 1, 1, sinRelevo).setValues(celdaSegura_([v.slice(0, sinRelevo)], true));
+  else { sh.appendRow(celdaSegura_(v)); m.fila = sh.getLastRow(); }
   try { pcSucio_(true); } catch (e) {}   // Pendientes y Notificaciones lo ven en su próxima consulta (pendcache.js)
   /* Unido (o cerrado) es su resultado: su tema se cierra con eso (temas.js). */
   if (m.estado === MICRO_ESTADOS_.unido || m.estado === MICRO_ESTADOS_.cerrado) { try { retQuitarRef_(m.id); } catch (e) { console.error('retQuitarRef_: ' + e); } }   // su tema por retomar ya no hace falta (retomar.js, #607)

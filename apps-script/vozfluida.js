@@ -91,6 +91,14 @@ var FLUIDA_NUM_ = { uno: 1, primero: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, se
   trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiuno: 21, veintiun: 21,
   veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29,
   treinta: 30, treintayuno: 31 };
+/* LA FECHA DE HOY, en toda ficha de llamada (vozInicio_). Juan, 25-dic-2026: la ficha solo traía la hora, Alma dijo «viernes
+   quince» en Navidad y la repitió dos veces después de corregida. El número va también en palabras: la voz lo adivinaba. */
+function vozFechaHoy_(adm, ms) {
+  var z = CFG.TZ; try { if (adm) z = jornadaZona_(adm) || z; } catch (e) {}
+  var d = new Date(Utilities.formatDate(new Date(ms || Date.now()), z, 'yyyy-MM-dd') + 'T12:00:00Z'), n = d.getUTCDate();
+  if (!n) return '';
+  return '\n\nHOY ES ' + CALENDARIO_DIAS_[d.getUTCDay()] + ' ' + n + ' (' + Object.keys(FLUIDA_NUM_).filter(function (k) { return FLUIDA_NUM_[k] === n; })[0].replace('tay', 'ta y ') + ') de ' + CALENDARIO_MESES_[d.getUTCMonth()] + ' de ' + d.getUTCFullYear() + '. Si te corrigen la fecha, vuelve a leerla aquí: nunca repitas la que dijiste.';
+}
 var FLUIDA_FECHA_RE_ = /^(?:y |pero |oye |alma |entonces |una pregunta )*(?:que|cual|en que) dia (?:de la semana )?(?:cae|caen|es|son|seria|serian|sera|seran|toca|tocan|queda|quedan) (?:el |los )?(.+?)$/;
 var FLUIDA_FECHA_ANTES_RE_ = /^(?:y |pero |oye |alma |entonces |una pregunta |el |los )*(.+?) (?:que |y |en )*(?:que|cual) dias? (?:de la semana )?(?:cae|caen|es|son|seria|serian|sera|seran|toca|tocan|queda|quedan)$/;
 var FLUIDA_MES_RE_ = /\b(?:de )?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/g;
@@ -293,6 +301,7 @@ function calleRapidaNucleo_(ses, b) {
   var sTipo = solicitudTipo_(texto), camino = fluidaDecide_(texto, sTipo.tipo); paso('decide');   // el tipo, una vez (Jev primero; solicitudtipo.js)
   ms.tipo = sTipo.tipo; ms.portero = sTipo.por; if (sTipo.ms != null) ms.jev_ms = sTipo.ms;
   if (camino !== 'rapida') return pasar(camino === 'hacer' ? 'hacer' : 'leer', camino);
+  if (typeof complPuede_ === 'function' && complPuede_(adm, pedido)) return pasar('hacer', 'puede completar un pedido en proceso', !b.especulativo);   // la secretaria sí lo puede sumar (complementos.js). Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md)
   /* Las preguntas instantáneas (ruta, operación, una reserva, un código, tareas), sin IA. */
   try {
     var inst = instResponder_(adm, pedido, 'calle', b.compuerta ? { soloLeer: true } : null); paso('inst');   // la compuerta no mueve La lista
@@ -338,6 +347,7 @@ function fluidaModelo_(adm, texto, pedido, t0, o, p) {
   sys += FLUIDA_CORTE_ + 'HOY: ' + hoy + ' (hora de Guatemala).' + (dia ? '\n' + fluidaDias_(dia) : '');
   if (typeof listaVozResumen_ === 'function') { try { sys += listaVozResumen_(adm) || ''; } catch (e) {} }   // La lista, solo si ya está en la caché (lista.js)
   if (typeof amanoBloque_ === 'function') { try { sys += amanoBloque_(adm, pedido) || ''; } catch (e) {} }
+  if (typeof complChico_ === 'function') { try { sys += complChico_(adm); } catch (e) {} }   // lo que sigue en proceso: un dato para eso, a la secretaria (complementos.js)
   var solo = fluidaSoloContesta_(pedido); if (solo) sys += '\n\n' + FLUIDA_SOLO_CONTESTA_[solo];   // después del corte: la caché no cambia
   paso('amano');
   /* La conversación reciente (Chat con Alma, últimas 6 h): así «¿me repites?» o «¿y mañana?» tienen sentido. */
@@ -423,7 +433,7 @@ function usoLuegoVolcar_() {
     if (!filas.length) return 0;
     var sh = hojaCrear_('IA_USO', USO_CAB_), ancho = Math.max.apply(null, filas.map(function (f) { return f.length; }));
     filas = filas.map(function (f) { while (f.length < ancho) f.push(''); return f; }).sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
-    sh.getRange(sh.getLastRow() + 1, 1, filas.length, ancho).setValues(filas);
+    sh.getRange(sh.getLastRow() + 1, 1, filas.length, ancho).setValues(celdaSegura_(filas));
     return filas.length;
   } finally { c.remove('usoq_volcando'); }
 }

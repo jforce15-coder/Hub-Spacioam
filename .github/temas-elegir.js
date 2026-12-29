@@ -63,7 +63,7 @@ function caja(o) {
     propNombre_: p => String(p || ''), claudeNivel_: x => x || 'complejo'
   };
   vm.createContext(ctx);
-  vm.runInContext(['s_', 'celdaTexto_', 'normTel_', 'telsEnTexto_'].map(n => sacar(COD, n)).join('\n') + '\nvar fin8_ = x => String(x || "").replace(/\\D/g, "").slice(-8);\n' +
+  vm.runInContext(['s_', 'celdaTexto_', 'celdaSegura_', 'normTel_', 'telsEnTexto_'].map(n => sacar(COD, n)).join('\n') + '\nvar fin8_ = x => String(x || "").replace(/\\D/g, "").slice(-8);\n' +
     sacar(leer('contacto.js'), 'esAcuseCorto_') + '\n' + /var MICRO_CAB_ = [^\n]*/.exec(MICRO)[0] + '\n' + /var MICRO_ESTADOS_ = [^\n]*/.exec(MICRO)[0] + '\n' +
     ['microHoja_', 'microDe_', 'microFilas_', 'microNombre_'].map(n => sacar(MICRO, n)).join('\n'), ctx, { filename: 'extractos' });
   ['sociosmi.js', 'rapido.js', 'solicitudtipo.js', 'orbita.js', 'episnap.js', 'temas.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
@@ -201,7 +201,7 @@ function caja(o) {
   const seg = /if \(ag && ag\.seguira\) (?:\{|return [^\n]*'seguira', \(\) => \{)[\s\S]*?return \{ ok: true, yo: yo, alma: sigue, seguira: true \};/.exec(COD);
   ok(seg && /temaCerrarTurno_\(adm, texto, txtSigue/.test(seg[0]) && /TEMA_ACT_ = null/.test(seg[0]), '5 · opProcesar_ (rama seguira) cierra el turno en su tema antes de devolver');
   const ret = leer('retomar.js');
-  ok(/o\.tema = temaActualId_\(\{ email: o\.email \}\)/.test(sacar(ret, 'vozSeguirGuardar_')) && /temaSumarResultado_\(adm, o\.tema, r\)/.test(sacar(leer('segundoplano.js'), 'spSalida_')) && /tema: o\.tema/.test(sacar(ret, 'vozSeguirPronto')) && /orbitaEmpieza_\(adm\.email, o\.pedido, 'segundo_plano', '', o\.orb, o\.tema \|\| ''\)/.test(sacar(ret, 'vozSeguirPronto')),
+  ok(/o\.tema = temaActualId_\(\{ email: o\.email \}\)/.test(sacar(ret, 'vozSeguirGuardar_')) && /temaSumarResultado_\(adm, o\.tema, r\)/.test(sacar(leer('segundoplano.js'), 'spSalida_')) && /tema: o\.tema/.test(sacar(ret, 'vozSeguirPronto')) && /orbitaEmpieza_\(adm\.email, o\.pedido, 'segundo_plano', '', o\.orb, o\.tema \|\| '', o\.canal \|\| ''\)/.test(sacar(ret, 'vozSeguirPronto')),
     '5 · vozSeguirGuardar_ guarda el tema y vozSeguirPronto le suma lo que salió');
 }
 

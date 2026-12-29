@@ -15,7 +15,8 @@
      guardan su entrega (propiedad ESCALAR_ENTREGAS, con pedido_por y para_entregar). Cuando Claude responde con PR, Alma
      lo une con sus revisiones en verde (unirCambio_), espera que se publique, hace lo que Juan pidió y se lo entrega con
      el enlace (escalarRevisar_, cada 2 min desde procesarCola). Revisiones en rojo, choque o PR cerrado: no une y le
-     avisa con el enlace y la causa. Todo lo demás sigue esperando el «une» de Juan (unir.js). */
+     avisa con el enlace y la causa. Todo lo demás lo une Claudio con sus reglas (AG_UNE_CLAUDIO_, agentes.js).
+     Decisión 212 (docs/decisiones/212-un-solo-chat-de-desarrollo.md) */
 
 var ESCALAR_PROP_ = 'ESCALAR_ENTREGAS', ESCALAR_MAX_ = 6, ESCALAR_VIGENCIA_ = 3 * 86400000, ESCALAR_ESPERA_CI_ = 2 * 3600000;
 var ESCALAR_FRASE_ = 'Eso todavía no lo puedo hacer yo sola, así que ya quedó pedido; en cuanto esté, te lo entrego aquí con el enlace del cambio.';
@@ -63,7 +64,7 @@ function escalarJson_(adm, x) {
       intento_de_alma: { dijo: String(x.intento || '').replace(/\s+/g, ' ').slice(0, 700), herramientas: hechas, por_que_escalo: ESCALAR_MOTIVOS_[x.motivo] || x.motivo || '' },
       para_entregar: entrega ? juan : '',
       seguimiento_de: x.seguimiento ? String(x.seguimiento).slice(0, 1500) : undefined,
-      union: entrega ? 'Si es un PR necesario para entregar este pedido, Alma lo une sola con las revisiones en verde, espera la publicación y le entrega el resultado a Juan (Juan, 12-nov-2026).' : 'Juan une (dice «une»).'
+      union: entrega ? 'Si es un PR necesario para entregar este pedido, Alma lo une sola con las revisiones en verde, espera la publicación y le entrega el resultado a Juan (Juan, 12-nov-2026).' : principal ? AG_UNE_CLAUDIO_ : 'Espera el sí de Juan.'
     },
     pasos: x.pasos || [
       'Lee CLAUDE.md, ESTANDARES.md y docs/GLOSARIO.md.',
@@ -73,7 +74,7 @@ function escalarJson_(adm, x) {
       'Lo que sea decisión de Juan, pregúntalo (estado pregunta) con tu opción recomendada.'
     ],
     restricciones: x.restricciones || [
-      entrega ? 'No unas tú: Alma une sola solo lo necesario para este pedido del administrador principal y con las revisiones en verde.' : 'No unas: Juan une.',
+      entrega ? 'No unas tú: Alma une sola solo lo necesario para este pedido del administrador principal y con las revisiones en verde.' : principal ? AG_UNE_CLAUDIO_ : 'No unas: espera el sí de Juan.',
       'Sin datos personales de huéspedes, llaves, teléfonos ni correos en código o PRs.',
       'Español en commits, PRs y textos.'
     ],
@@ -103,7 +104,7 @@ function escalarPedir_(adm, x) {
   var mi = r.micro || {};
   /* Ya estaba pedido y Claude sigue en eso (unificar.js): sin otra entrega. */
   if (r.repetido) return { ok: true, repetido: true, texto: 'Eso ya está pedido y sigue en trabajo; en cuanto esté, te lo entrego aquí con el enlace del cambio.', micro: mi.id || '', claude: { ok: true, micro: mi.id || '' } };
-  /* Solo el pedido del principal se une solo (Juan, 12-nov-2026); el de otra persona espera su «une». Un pedido que se
+  /* Solo el pedido del principal se une solo (Juan, 12-nov-2026); el de otra persona espera su sí. Un pedido que se
      sumó a un microproyecto con su entrega ya guardada no guarda otra (unificar.js). */
   if (esAdminPrincipal_(adm) && mi.id && !escalarDeMicro_(mi.id)) escalarGuardar_({ id: 'esc' + Date.now(), micro: mi.id, nombre: mi.nombre || escalarTitulo_(juan), email: adm.email, canal: canal,
     pedido_por: 'principal', para_entregar: juan.slice(0, 700), clave: clave, t: Date.now(), estado: 'pedido', prs: [], unidos: [] });
@@ -118,6 +119,7 @@ function escalarCerrarTurno_(adm, pedido, ag, o) {
   if (hechas.some(function (h) { return h && (h.tipo === 'pedido_desarrollo' || h.tipo === 'borrador_claude'); })) return null;   // ya salió en este turno
   if (ESCALAR_ESTADO_RE_.test(escalarNorm_(pedido))) return null;
   var motivo = escalarNoPudo_(ag && ag.respuesta, ag); if (!motivo) return null;
+  if (typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_()) return { texto: 'Eso todavía no lo puedo hacer yo sola. ' + chatDesarrolloGuardado_(adm, pedido, {}).texto, motivo: motivo };   // Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
   var r = escalarPedir_(adm, { pedido: pedido, intento: ag && ag.respuesta, canal: o.canal, motivo: motivo, hechas: hechas });
   r.motivo = motivo;
   return r;
@@ -285,7 +287,7 @@ function escalarAvisar_(adm, e, aviso, nivel) {
   var a = typeof aviso === 'string' ? { texto: aviso, datos: [] } : aviso || { texto: '', datos: [] };
   var conDatos = a.texto + ((a.datos || []).length ? '\n\n' + a.datos.map(function (d) { return '· ' + d; }).join('\n') : '');
   try { opGuardar_(adm, 'alma', 'claude', conDatos, [], CHAT_DESARROLLO_); } catch (er) { console.error('escalarAvisar_ chat: ' + er); }
-  try { vozAvisoPoner_(adm, a.texto, null, { nivel: nivel || 2, datos: a.datos, titulo: a.titulo, tipo: a.tipo || '', pedidos: e && e.micro ? [e.micro] : [] }); } catch (er) {}
+  try { vozAvisoPoner_(adm, a.texto, null, { nivel: nivel || 2, datos: a.datos, titulo: a.titulo, tipo: a.tipo || '', reservado: a.reservado, pedidos: e && e.micro ? [e.micro] : [] }); } catch (er) {}
   /* Estos avisos son de unir (no se pudo unir, falló la publicación): ya no van por WhatsApp (Juan, 17-nov-2026); se
      quedan en el chat, en la app de iPhone y en Pendientes. */
 }

@@ -213,7 +213,7 @@ function casaGuardarApi_(ses, b) {
   }
   var sh = casaHoja_(), n = sh.getLastRow(), quien = adm.nombre || adm.email, ahora = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm');
   if (n >= 2) sh.getRange(2, 1, n - 1, CASA_CAB_.length).clearContent();
-  if (out.length) sh.getRange(2, 1, out.length, CASA_CAB_.length).setValues(out.map(function (x) { return [x.comando_id, celdaTexto_(x.etiqueta), celdaTexto_(x.frase), celdaTexto_(x.sala), ahora, celdaTexto_(quien)]; }));
+  if (out.length) sh.getRange(2, 1, out.length, CASA_CAB_.length).setValues(celdaSegura_(out.map(function (x) { return [x.comando_id, celdaTexto_(x.etiqueta), celdaTexto_(x.frase), celdaTexto_(x.sala), ahora, celdaTexto_(quien)]; }), true));
   try { CacheService.getScriptCache().remove(CASA_CACHE_K_); } catch (e) {}
   try { hoja_(CFG.TAB_LOG).appendRow([Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), '', '', 'CASA', 'Lista de Casa guardada desde Ajustes', '', '', '', '', 'casa: ' + out.length + ' comandos · por ' + quien]); } catch (e) { console.error('log casa: ' + e); }
   return casaListaApi_(ses);

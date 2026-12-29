@@ -108,7 +108,7 @@ function ctriLeerHub_(dias) {
       agregar.push(f); guardadas[f.id] = f;
     });
   });
-  if (agregar.length) sh.getRange(sh.getLastRow() + 1, 1, agregar.length, CTRI_CAB_.length).setValues(agregar.map(function (f) { return CTRI_CAB_.map(function (k) { return f[k] != null ? f[k] : ''; }); }));
+  if (agregar.length) sh.getRange(sh.getLastRow() + 1, 1, agregar.length, CTRI_CAB_.length).setValues(celdaSegura_(agregar.map(function (f) { return CTRI_CAB_.map(function (k) { return f[k] != null ? f[k] : ''; }); })));
   ctriPodar_(sh);
   var items = Object.keys(guardadas).map(function (k) { return guardadas[k]; })
     .filter(function (f) { return new Date(f.fecha).getTime() >= limite; })
@@ -122,7 +122,7 @@ function ctriPodar_(sh) {
   var quedan = v.filter(function (r) { var t = new Date(r[ix]).getTime(); return !(t && t < limite); });
   if (quedan.length === v.length) return 0;
   sh.getRange(2, 1, n - 1, CTRI_CAB_.length).clearContent();
-  if (quedan.length) sh.getRange(2, 1, quedan.length, CTRI_CAB_.length).setValues(quedan);
+  if (quedan.length) sh.getRange(2, 1, quedan.length, CTRI_CAB_.length).setValues(celdaSegura_(quedan, true));
   return v.length - quedan.length;
 }
 function ctriAutomatico_(m) {

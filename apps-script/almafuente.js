@@ -255,7 +255,7 @@ var ALMA_FUENTE_ = {
     },
     {
      "id": "v_etiquetas",
-     "texto": "Alegre y cálida, como con un amigo, pero pareja: sin picos, gritos ni susurros. Etiquetas: [cheerful] o [warmly] al saludar, [friendly] al explicar, [warmly] al cerrar una idea, [happy] ante algo bueno; ninguna otra ([excited], [laugh]…). Exclamación solo al saludar. Nunca escribas risas."
+     "texto": "Neutral, serena y pareja: sin picos, gritos ni susurros; la calidez va en las palabras. Casi todo sin etiqueta. Solo [warmly] al saludar o ante una buena noticia y [calmly] ante un problema; ninguna otra ([happy], [excited], [laugh]…). Exclamación solo al saludar. Nunca escribas risas."
     },
     {
      "id": "v_numeros",

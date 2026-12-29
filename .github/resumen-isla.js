@@ -84,7 +84,8 @@ ok(f && f.renglones.length === 2 && AVISOS.length === 2 && JSON.stringify(PROPS)
 /* 4. La página */
 const INI = fs.readFileSync(path.join(R, 'alma', 'inicio.html'), 'utf8'), PI = fs.readFileSync(path.join(R, 'js', 'progreso-isla.js'), 'utf8');
 ok(/<script src="\.\.\/js\/resumen-isla\.js\?v=[^"]+"><\/script>/.test(INI), '4 · el inicio carga js/resumen-isla.js con su ?v=');
-ok(/de === "resumen"/.test(PI), '4 · el avance (js/progreso-isla.js) le quita el lugar al resumen');
+const RI = fs.readFileSync(path.join(R, 'js', 'resumen-isla.js'), 'utf8');
+ok(/I\.estado\(\{ id: ID, avance:/.test(PI) && /I\.estado\(\{ id: ID, quien: "Resumen", corto: "Resumen",/.test(RI) && !/sigue:/.test(RI), '4 · el avance (js/progreso-isla.js) nunca espera al resumen: va en Los 4, sin texto, y el resumen no se queda en la isla (entra con su palabra y pasa al número; Decisión 198)');
 ok(/case 'resumen_isla': return json_\(resumenIslaApi_/.test(leer('Código.js')) && /resumenIslaRonda_\(\)/.test(leer('Código.js')), '4 · la acción resumen_isla existe y aprender() corre la ronda');
 
 /* 5. El de prueba del robot (guardar) no pisa al real: la ronda no lo repite y la página lo muestra */

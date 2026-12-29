@@ -35,7 +35,7 @@ function caja(filas, op) {
     console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, String, Number, Object, Array, RegExp,
     CFG: { TZ: 'America/Guatemala' },
     LockService: { getScriptLock: () => lock, getUserLock: () => lock },
-    hojaCrear_: (n, cab) => (st.hojas[n] = st.hojas[n] || hoja(cab, n === 'ALMA_AG_PROPUESTAS' ? filas : [])),
+    celdaSegura_: x => x, hojaCrear_: (n, cab) => (st.hojas[n] = st.hojas[n] || hoja(cab, n === 'ALMA_AG_PROPUESTAS' ? filas : [])),
     agEjecutar_: () => { st.ejecutadas++; return { ok: true }; },
     epiSnap_: () => ({}), adminsOp_: () => [{ email: 'juan@x', principal: true }], esAdminPrincipal_: () => true,
     eqRefrescarSuave_: () => { st.refrescos++; }

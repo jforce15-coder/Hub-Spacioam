@@ -2,7 +2,7 @@
    Sin navegador, con dobles:
    1. Sin marcas: ni Lékué, Westmark, Cosori, Siemens, Sage, Instant Pot, Dunavox ni Breville en el código de la Cocina ni en
       los nombres de assets/cocina (el folleto es solo referencia de estilo; los nombres comerciales viven en el Hub, privados).
-   2. Los Desayunos rápidos: de 6 a 8, cada uno con su herramienta, su foto y la seguridad de los niños; los pasos de
+   2. Los Desayunos rápidos: de 6 a 12 (Juan pidió uno más el 29-dic-2026), cada uno con su herramienta, su foto y la seguridad de los niños; los pasos de
       microondas dicen 800 W y la receta lleva la nota de que cambia según el microondas.
    3. Un solo vocabulario de tipos: los de la página (js/alma-cocina-mia.js) son los del Hub (CMI_TIPOS_), y cada receta usa
       solo tipos que existen.
@@ -29,7 +29,7 @@ ok(assets.length >= 10 && !assets.some((f) => MARCAS.test(f)), 'assets/cocina ti
 /* ── 2 · los Desayunos rápidos ── */
 const w = {}; vm.runInNewContext(REC, { window: w });
 const CR = w.CocinaRecetas, des = CR.desayunos();
-ok(des.length >= 6 && des.length <= 8, 'de 6 a 8 Desayunos rápidos (hay ' + des.length + ')');
+ok(des.length >= 6 && des.length <= 12, 'de 6 a 12 Desayunos rápidos (hay ' + des.length + ')');
 ok(/800 ?W/.test(CR.NOTA_800) && /cambia|var[ií]a/i.test(CR.NOTA_800), 'la nota de 800 W dice que cambia según el microondas');
 ok(/adulto/i.test(CR.SEGURIDAD) && /caliente/i.test(CR.SEGURIDAD), 'la seguridad: un adulto maneja el microondas y lo caliente');
 des.forEach((r) => {

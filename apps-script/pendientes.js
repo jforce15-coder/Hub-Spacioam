@@ -144,7 +144,7 @@ function pendCrear_(adm, c, o) {
   /* Si la hoja no se puede escribir (candado ocupado), la notificación igual sale (25-nov-2026: antes se perdía todo). */
   try {
     var soltar = candadoTomar_(10000, { lanzar: true });
-    try { hojaPend_().appendRow(PEND_CAB_.map(function (k) { return fila[k]; })); } finally { soltar(); }
+    try { hojaPend_().appendRow(celdaSegura_(PEND_CAB_.map(function (k) { return fila[k]; }))); } finally { soltar(); }
   } catch (e) { console.error('pendCrear_ hoja: ' + e); fila.sin_hoja = true; }
   try { pcSucio_(); } catch (e) {}   // la tarjeta nueva se ve en la próxima consulta (pendcache.js)
   /* Lo que no pide nada (Para leer, Listo hoy) también llega a la app como notificación de nivel 3 (calle.js), con el id
@@ -163,12 +163,13 @@ function pendVivo_(x, ahora) {
 }
 /* o.sinTema: la tarjeta se cierra porque Juan respondió (el tema sigue: responder no es el resultado). */
 function pendResolver_(ses, id, o) {
-  if (!paraClaudePrincipalSes_(ses)) return { ok: false, error: 'Solo el administrador principal.' };
+  var admR = paraClaudePrincipalSes_(ses); if (!admR) return { ok: false, error: 'Solo el administrador principal.' };
+  pcUltimaBorrar_('pend', admR);
   if (/^vg:/.test(String(id))) return vigDejarApi_(ses, String(id).slice(3));   // «Dejar de vigilar» en la tarjeta (vigilancias.js)
   if (/^pj:/.test(String(id))) return regResolver_(paraClaudePrincipalSes_(ses), String(id).slice(3));   // «Ya está» en un proyecto de una sesión (registro.js)
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x) return { ok: false, error: 'no existe' };
   hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto'); try { pcSucio_(); } catch (e) {}
-  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(o && o.sinTema ? 'Juan respondió' : 'Juan: «Ya está»'); } catch (e) {}
+  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(celdaSegura_(o && o.sinTema ? 'Juan respondió' : 'Juan: «Ya está»')); } catch (e) {}
   if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
   if (!(o && o.sinTema)) { try { temaTarjetaResuelta_(x); } catch (e) { console.error('temaTarjetaResuelta_: ' + e); } }   // el tema que nació de la tarjeta (temas.js)
   return { ok: true };
@@ -179,7 +180,7 @@ function pendResolver_(ses, id, o) {
 function pendCerrar_(id, motivo) {
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x || String(x.estado) !== 'abierto') return false;
   hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto'); try { pcSucio_(); } catch (e) {}
-  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(String(motivo || 'ya se respondió en el chat').slice(0, 200)); } catch (e) {}
+  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(celdaSegura_(String(motivo || 'ya se respondió en el chat').slice(0, 200))); } catch (e) {}
   if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
   try { temaTarjetaResuelta_(x); } catch (e) { console.error('temaTarjetaResuelta_: ' + e); }
   return true;
@@ -266,6 +267,11 @@ function pendAreas_(items) {
    («por probar») van aparte, en «pruebas», sin contar (Juan, 26-nov-2026, #1063). Lo que es para leer o ya
    quedó listo es una notificación: va a notificacionesTodo_. Las claves leer/listo quedan vacías por compatibilidad. */
 /* v: la huella que ya tiene la app; si nada cambió, solo { igual: true } (pendcache.js). */
+/* La última lista, al instante (pcUltima_): la misma puerta que pendientesTodo_. Decisión 199 (docs/decisiones/199-el-centro-de-mando-no-cambia-solo.md) */
+function pendientesUltima_(ses) {
+  var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
+  return pcUltima_('pend', adm);
+}
 function pendientesTodo_(ses, v) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   return pcRespuesta_('pend', adm, v, function () {
@@ -430,7 +436,7 @@ function pendReemplazar_(origen, salvo, motivo) {
   var sh = hojaPend_(), ce = PEND_CAB_.indexOf('estado') + 1, cm = PEND_CAB_.indexOf('motivo') + 1, n = 0;
   pendFilas_().forEach(function (x) {
     if (x.origen !== origen || String(x.estado) !== 'abierto' || String(x.id) === String(salvo || '')) return;
-    sh.getRange(x.fila, ce).setValue('resuelto'); sh.getRange(x.fila, cm).setValue(motivo); n++;
+    sh.getRange(x.fila, ce).setValue('resuelto'); sh.getRange(x.fila, cm).setValue(celdaSegura_(motivo)); n++;
     if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
     try { temaTarjetaResuelta_(x); } catch (e) {}
   });
@@ -482,6 +488,8 @@ function notificacionesArmar_(ses) {
 function pendResponder_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   var texto = String(b.texto || '').trim(), id = String(b.id || ''); if (!texto || !id) return { ok: false, error: 'faltan datos' };
+  if (b.huella && !chatsVigente_(ses, id, b.huella)) return { ok: false, cambio: true, error: 'Esto cambió. Míralo otra vez antes de decidir.' };   // se contesta lo que se vio (chatsHuella_, chats.js)
+  pcUltimaBorrar_('pend', adm);
   /* Con la action de su tarjeta (uiAccion_, ui.js): la opción exacta, no un texto que haya que adivinar. */
   var notaUi = uiNotaPendiente_(b.accion, id);
   /* La tarjeta de un microproyecto (#374): una opción o «Responder» a lo que Claude preguntó es un ajuste del mismo
@@ -496,6 +504,8 @@ function pendResponder_(ses, b) {
   /* El canal del chat: «app» por defecto; el Hub manda «hub» y el modo calle (calle.js, respuesta hablada a una notificación) «calle». */
   var canal = { hub: 'hub', calle: 'calle' }[String(b.canal || '')] || 'app';
   if (x) {
+    /* Lo que manda algo afuera (un huésped, una reseña) se contesta una sola vez: ya resuelta, no se repite. Decisión 199 (docs/decisiones/199-el-centro-de-mando-no-cambia-solo.md) */
+    if (/^(promesa|amenidad|resenas)$/.test(String(x.origen)) && String(x.estado) === 'resuelto') return { ok: false, error: 'Esa ya quedó resuelta.' };
     /* «No puedo decidir, me falta X» (o «ya no me traigas X»), escrito, en Otra respuesta o con voz: X entra a la lista de
        ese tipo de decisión y la misma decisión vuelve completa (contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
     var pide = x.tipo === 'atencion' && String(x.estado) === 'abierto' && typeof contextoPideFalta_ === 'function' ? contextoPideFalta_(texto) : null;

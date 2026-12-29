@@ -255,6 +255,35 @@ ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir()
   ok(caja(null).tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, {}).vacia === true, '12 · sin Lectura guardada dice que está vacía');
 }
 
+/* 13 · Tus servicios de Entretenimiento: solo https y solo el sitio (en la ruta y después de «?» viajan usuarios y contraseñas), 8 como mucho,
+   cada quien los suyos, y el código no trae ninguno puesto. */
+{
+  const props = {}, src = fs.readFileSync(path.join(R, 'apps-script/entretenimiento.js'), 'utf8');
+  const c = vm.createContext({ PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = v; } }) },
+    dockQuien_: (x) => (x && x.email) || '', adminPorEmail_: (e) => (/^admin/.test(e) ? { email: e } : null), esAdminOp_: (x) => !!x, areasAdmin_: () => false });
+  vm.runInContext(src, c);
+  const A = { email: 'admin-a@x' }, B = { email: 'admin-b@x' }, g = (x) => JSON.stringify(x);
+  const r = c.entMiosApi_(A, { lista: [{ nombre: ' Mi  <b>tele ', url: 'https://Tele.Ejemplo.com/ver?usuario=yo&clave=1234#x' }, { nombre: 'm3u', url: 'https://srv.ejemplo.com/live/yo/clave123/5.m3u8' }, { nombre: 'a', url: 'http://ejemplo.com' }, { nombre: 'b', url: 'javascript:alert(1)' }, { nombre: 'c', url: 'https://yo:clave@ejemplo.com/' }, { nombre: '', url: 'https://ejemplo.com' }] });
+  ok(g(r.lista) === g([{ nombre: 'Mi b tele', url: 'https://tele.ejemplo.com/' }, { nombre: 'm3u', url: 'https://srv.ejemplo.com/' }]) && !/1234|clave/.test(g(props)), '13 · Tus servicios: solo https y sin usuario ni contraseña en el enlace (' + g(r.lista) + ')');
+  ok(g(c.entMiosApi_(A, {}).lista) === g(r.lista) && c.entMiosApi_(B, {}).lista.length === 0, '13 · cada quien ve solo los suyos y nadie empieza con uno puesto');
+  ok(c.entMiosApi_(A, { lista: Array.from({ length: 12 }, (_, i) => ({ nombre: 's' + i, url: 'https://ejemplo.com/' + i })) }).lista.length === 8 && c.entMiosApi_(A, { lista: [] }).lista.length === 0, '13 · 8 como mucho y se pueden quitar todos');
+  ok(c.entMiosApi_({ email: 'huesped@x' }, { lista: [] }).ok === false && c.entMiosApi_(null, {}).ok === false, '13 · solo los administradores, como el Tablero');
+}
+
+/* 14 · Las imágenes de Entretenimiento: solo el programa de ese nombre y ese año, solo de TMDB o Apple, y solo para administradores. */
+{
+  const caja = (props, resp) => { const c = vm.createContext({ CacheService: { getScriptCache: () => ({ get: () => null, put: () => {} }) }, PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null }) },
+    adminPorEmail_: (e) => (/^admin/.test(e) ? { email: e } : null), esAdminOp_: (x) => !!x, areasAdmin_: () => false,
+    ufAll_: (l) => l.map((p) => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ results: resp(decodeURIComponent(p.url)) }) })) });
+    vm.runInContext(fs.readFileSync(path.join(R, 'apps-script/entretenimiento.js'), 'utf8'), c); return c; };
+  const A = { email: 'admin@x' }, tv = (name, y, p) => ({ name, original_name: name, first_air_date: y + '-01-01', poster_path: p, backdrop_path: '/b.jpg' });
+  const c = caja({ TMDB_TOKEN: 'x' }, (u) => /query=Bluey/.test(u) ? [tv('Bluey', 1976, '/viejo.jpg'), tv('Bluey', 2018, '/bien.jpg')] : /query=Friends/.test(u) ? [tv('Friends with Benefits', 1994, '/otro.jpg')] :
+    /query=ALF/.test(u) ? [tv('ALF', 1986, '/../x.jpg')] : /Yoto/.test(u) ? [{ collectionName: 'Yoto Daily', artworkUrl600: 'https://malo.example/a.jpg' }] : []);
+  const f = c.entPortadasApi_(A).fotos;
+  ok(f.bluey && f.bluey.v === 'https://image.tmdb.org/t/p/w500/bien.jpg' && !f.friends && !f.yotod && !(f.alf && f.alf.v), '14 · la portada es del programa con ese nombre y ese año, y solo de TMDB o Apple');
+  ok(c.entPortadasApi_({ email: 'huesped@x' }).ok === false && c.entPortadasApi_(null).ok === false && Object.keys(caja({}, () => []).entPortadasApi_(A).fotos).length === 0, '14 · solo administradores; sin llave no falla, queda el dibujo');
+}
+
 if (!process.argv.includes('--navegador')) { console.log('(la parte con navegador: node .github/tablero.js --navegador)'); process.exit(fallo); }
 
 /* ── Con navegador ── */

@@ -26,12 +26,57 @@ var HORARIO_TIPOS_ = [
 /* «llegar a las 10» también es ingreso temprano (de las 6 a las 14, o «a la 1» / «a las 2» de la tarde). */
 var HORARIO_LLEGAR_HORA_RX_ = /(?:llegar|entrar|ingresar|ingreso|arrive|check ?in)[^.?!\n]{0,25}?\b(?:a las|a la|tipo|como a las|at|around)\s+(\d{1,2})(?::\d{2})?/i;
 
+/* ── QUÉ DÍA Y A QUÉ HORA (Juan, 26-dic-2026: «revisa si no está pasando con los chats») ──
+   · Un huésped avisó que llegaría un día después de su check-in y Alma le negó entrar temprano «porque ese día sale otro
+     huésped»: miraba el día del check-in. Desde ese día el apartamento ya es suyo.
+   · Una hora sin decir si era de la mañana o de la noche se leyó como ingreso temprano.
+   · El hilo iba sin fechas («mañana» de ayer parecía de hoy) y HOY sin el día de la semana.
+   Ante la duda la red de seguridad se queda puesta: soltarla de más promete un apartamento ocupado. */
+var FECHAS_REGLA_ = 'FECHAS: en el HILO, «hoy» y «mañana» cuentan desde la fecha de ese mensaje. Si llega DESPUÉS del día de su CHECKIN, el apartamento ya es suyo: entra a la hora que quiera, sin early check-in ni maletas. Si una hora puede ser de la mañana o de la noche («llegamos a las 9») y cambia la respuesta, pregúntale cuál; no supongas ingreso temprano.';
+/* '2026-12-25' → '2026-12-25 (viernes)' */
+function diaSemana_(y) {
+  var d = new Date(String(y || '').slice(0, 10) + 'T12:00:00Z');
+  return isNaN(d) ? String(y || '') : y + ' (' + CALENDARIO_DIAS_[d.getUTCDay()] + ')';
+}
+/* La fecha local de un mensaje, dentro de su etiqueta del hilo: «[HUÉSPED · 2026-12-18 17:23]». */
+function hiloFecha_(m) {
+  var d = new Date((m && m.created) || NaN);
+  return isNaN(d) ? '' : ' · ' + Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd HH:mm');
+}
+function horarioHoy_(ctx) {
+  if (ctx.hoy) return String(ctx.hoy);
+  try { return Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'); } catch (e) { return ''; }
+}
+/* ¿Pide entrar un día en que el apartamento ya es suyo? Solo si TODO lo que dice de llegar va pegado a «mañana» («entrar
+   temprano el día de mañana») y nada dice «hoy». Cuenta desde que se escribió el primer mensaje del turno (ctx.turnoAt). */
+var HORARIO_ENTRAR_ = '\\b(?:llegar\\w*|llegamos|llego|entr(?:ar\\w*|amos|o)|ingres(?:ar\\w*|o|amos)|check.?in|arriv\\w*|(?:get|be) there)\\b';
+var HORARIO_ENTRAR_MANANA_RX_ = new RegExp(HORARIO_ENTRAR_ + '(?:\\s+(?:m[aá]s|temprano|antes|early|earlier|al apartamento|el|d[ií]a|de|hasta|only|until))*\\s+(?:pasado ma[nñ]ana|ma[nñ]ana|day after tomorrow|tomorrow)(?=\\s*(?:$|[.,;?!\\n]|(?:por|en) la |temprano|early|morning|a las? \\d|at \\d))', 'gi');
+function horarioLlegaDespues_(ctx, delHilo) {
+  var ci = String(ctx.checkin || '').slice(0, 10), t = String(ctx.texto || ''), d = new Date(ctx.turnoAt || NaN);
+  if (!ci || isNaN(d) || ctx.consulta || /pr[oó]xim|siguiente|segunda|\bnext\b|another|upcoming|otra (?:reserva|fecha)|\b(?:el|del) (?:d[ií]a )?\d/i.test(t)) return false;
+  var base = Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd');
+  if (base > ci) return base <= String(ctx.checkout || '').slice(0, 10);
+  var dias = t.match(HORARIO_ENTRAR_MANANA_RX_) || [];
+  if (delHilo || !dias.length || dias.length !== t.match(new RegExp(HORARIO_ENTRAR_, 'gi')).length || /\bhoy\b|\btoday\b|tonight|esta (?:noche|tarde|ma[nñ]ana)|this |\b(?:mis?|sus?|my|his|her|their)\b/i.test(t) || horarioPedido_(t.replace(HORARIO_ENTRAR_MANANA_RX_, ' '))) return false;
+  return dias.every(function (x) { return new Date(Date.parse(base + 'T12:00:00Z') + (/pasado|after/i.test(x) ? 2 : 1) * 864e5).toISOString().slice(0, 10) > ci; });
+}
+/* La hora de llegada: 'si' es temprano · '' no («9 pm») · 'duda': no dice si es de la mañana o de la noche. */
+function horarioHoraTemprana_(t, m) {
+  var h = Number(m[1]), resto = t.slice(m.index + m[0].length), x = /^\s*(?:(?:a|y|to|or|o|-|–)\s*(?:las\s+)?(\d{1,2})(?::\d{2})?)?\s*(p\.?\s?m\b|(?:de|en|por) la (?:noche|tarde)|at night|tonight|esta noche|in the (?:evening|afternoon))?/i.exec(resto), h2 = Number(x[1] || h);
+  if (!((h >= 6 && h <= 14) || h === 1 || h === 2)) return '';
+  if (h > 5 && /^\s*(?:a\.?\s?m\b|(?:de|en|por) la ma[nñ]ana|in the morning)/i.test(resto)) return 'si';
+  if ((x[2] || /esta noche|tonight/i.test(m[0])) && h2 >= h && h2 < 12 && h > 5) return '';
+  if (h === 12 && /noche|night/i.test(x[2] || '')) return '';
+  if (h > 11 || h < 6) return 'si';
+  return /^[^.!\n]{0,80}\?|^[^.?!\n]{0,12}(?:a\.?\s?m\b|ma[nñ]ana|morning)/i.test(resto) || /podemos|puedo|podr[ií]a|posible|quisi|quer|can (?:we|i)|could|possible/i.test(t) ? 'si' : 'duda';
+}
+
 function horarioPedido_(texto) {
   var t = String(texto || ''); if (!t.trim()) return null;
   for (var i = 0; i < HORARIO_TIPOS_.length; i++) if (HORARIO_TIPOS_[i][1].test(t)) return { tipo: HORARIO_TIPOS_[i][0] };
-  var m = t.match(HORARIO_LLEGAR_HORA_RX_);
-  if (m) { var h = Number(m[1]); if ((h >= 6 && h <= 14) || h === 1 || h === 2) return { tipo: 'temprano' }; }
-  return null;
+  var rx = new RegExp(HORARIO_LLEGAR_HORA_RX_.source, 'gi'), m, r = '';
+  while (r !== 'si' && (m = rx.exec(t))) r = horarioHoraTemprana_(t, m) || r;
+  return r ? { tipo: 'temprano', duda: r === 'duda' } : null;
 }
 
 /* Lo que pidió el huésped en sus últimos mensajes (seguimiento: «sí, hoy por favor» después de pedir uso diurno). */
@@ -78,8 +123,7 @@ function horarioEsRegla_(tipo, choque) { return tipo === 'tarde' || !!(choque &&
 function horarioEarly21_(tipo, choque, ctx) {
   ctx = ctx || {};
   if (tipo !== 'temprano' || !choque || choque.choca !== false || ctx.consulta || /^inq:/.test(String(ctx.resId || ''))) return false;
-  var hoy = String(ctx.hoy || '');
-  if (!hoy && typeof Utilities !== 'undefined' && typeof CFG !== 'undefined') { try { hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'); } catch (e) { hoy = ''; } }
+  var hoy = horarioHoy_(ctx);
   return !!hoy && String(ctx.checkin || '').slice(0, 10) > hoy;
 }
 function horarioEarly21Texto_(idioma) {
@@ -137,6 +181,8 @@ function horarioTexto_(tipo, choque, idioma, seguimiento) {
     : 'Eso no lo puedo confirmar yo: se lo consulto al equipo y te escribimos por aquí mismo con la respuesta. Mientras tanto, sigue el horario de siempre: ' + base + '.';
 }
 
+function horarioDudaTexto_(idioma) { return idioma === 'en' ? 'Is that in the morning or at night? Check-in is from 15:00.' : '¿Esa hora es de la mañana o de la noche? El ingreso es desde las 15:00.'; }
+
 /* Saludo del primer mensaje a una consulta (sin el automático de Hospitable, que ya saluda). */
 function horarioSaludo_(idioma, huesped) {
   var nom = String(huesped || '').trim().split(/\s+/)[0] || '';
@@ -156,8 +202,9 @@ function horarioMotivo_(tipo, choque, ctx) {
    Devuelve null (no pide horario) o { tipo, choque, texto, idioma, decision }. */
 function horarioAtender_(ctx) {
   ctx = ctx || {};
-  var p = horarioPedido_(ctx.texto); if (!p) return null;
+  var p = horarioPedido_(ctx.texto); if (!p || (p.tipo === 'temprano' && horarioLlegaDespues_(ctx))) return null;
   var ch = horarioChoque_(p.tipo, ctx), idioma = horarioIdioma_(ctx.idioma, ctx.texto);
+  if (p.duda) return { tipo: p.tipo, choque: ch, idioma: idioma, texto: horarioDudaTexto_(idioma), decision: null };
   var e21 = horarioEarly21_(p.tipo, ch, ctx), hoyOk = horarioEarlyHoy_(p.tipo, ch, ctx);
   if (hoyOk) { horarioEarlyHoyAnotar_(ctx); return { tipo: p.tipo, choque: ch, idioma: idioma, texto: horarioEarlyHoyTexto_(idioma), decision: null, aprobado: true }; }
   var out = { tipo: p.tipo, choque: ch, idioma: idioma, texto: e21 ? horarioEarly21Texto_(idioma) : horarioTexto_(p.tipo, ch, idioma, !!ctx.seguimiento), decision: null };
@@ -200,7 +247,9 @@ function horarioFrases_(par) { return String(par || '').split(/(?<=[.!?])\s+/); 
 function horarioCuidar_(ctx, texto) {
   ctx = ctx || {}; texto = String(texto || '');
   var enTurno = horarioPedido_(ctx.texto), p = enTurno || horarioPedido_(horarioHiloGuest_(ctx));
-  if (!p || !texto.trim()) return { texto: texto, cambio: false };
+  /* La hora dudosa era de un mensaje anterior y ahora la aclara. */
+  if (p && p.duda && !enTurno) p = /^\W*(?:(?:es|ser[ií]a|at) )?(?:a las )?(?:\d{1,2}(?::\d\d)?\s*)?(?:(?:de|en|por) la (?:noche|tarde)|p\.?\s?m\b|at night|in the evening)[\s.,!]*(?:gracias|thanks)?\W*$/i.test(ctx.texto) ? null : { tipo: p.tipo, duda: !/ma[nñ]ana|morning|\ba\.?\s?m\b/i.test(ctx.texto) };
+  if (!p || !texto.trim() || (p.tipo === 'temprano' && horarioLlegaDespues_(ctx, !enTurno))) return { texto: texto, cambio: false };
   var ch = horarioChoque_(p.tipo, ctx), e21 = horarioEarly21_(p.tipo, ch, ctx), hoyOk = horarioEarlyHoy_(p.tipo, ch, ctx), regla = horarioEsRegla_(p.tipo, ch) || e21 || hoyOk, quitadas = [];
   var pars = texto.split(/\n\s*\n/).map(function (par) {
     var parTema = HORARIO_TEMA_RX_.test(par);
@@ -214,6 +263,7 @@ function horarioCuidar_(ctx, texto) {
   var idioma = horarioIdioma_(ctx.idioma, ctx.texto), resto = pars.join('\n\n');
   /* Lo que queda ya dice que el equipo lo consulta: no se repite. Si es regla, el «no» fijo siempre va. */
   var fijo = hoyOk ? horarioEarlyHoyTexto_(idioma) : e21 ? horarioEarly21Texto_(idioma) : !regla && HORARIO_REVISA_RX_.test(resto) ? '' : horarioTexto_(p.tipo, ch, idioma, !enTurno);
+  if (p.duda) return { texto: [resto, horarioDudaTexto_(idioma)].filter(Boolean).join('\n\n'), cambio: true, tipo: p.tipo, choque: ch, quitadas: quitadas };
   if (hoyOk) horarioEarlyHoyAnotar_(ctx);
   else if (e21) horarioEarly21Anotar_(ctx);
   if (!regla && typeof decisionCrear_ === 'function' && ctx.resId) { try { decisionCrear_(ctx, 'horario', horarioMotivo_(p.tipo, ch, ctx)); } catch (e) { console.error('horarioCuidar_ decisionCrear_: ' + e); } }

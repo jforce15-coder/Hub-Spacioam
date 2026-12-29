@@ -18,7 +18,22 @@
       de los límites del Joule (fuera de ellos se rechazan, no se acotan) y caducan a los JOULE_ORDEN_VENCE_S_ (la app del
       dueño las revisa otra vez: JouleReglas.ordenValida). «Soltar el Joule» (soltar: true en el latido) borra al dueño
       para que el otro lo tome. La lógica de cuándo relevar vive en la app (JouleReglas.swift); aquí solo se guarda y se
-      revisa. Check: .github/joule.js. */
+      revisa.
+
+   3. EL PARO FORZADO (Juan, 29-dic-2026: «ya lo apagué, pero Alma se quedó trabada todavía en cocinando… un force stop…
+      Eso es algo que el usuario va a decidir»). Si «Parar» no llega al Joule y hay una cocción en curso, la app pregunta
+      «El Joule no responde. ¿Cerrar la cocción aquí?»; con «Cerrar de todos modos» cierra la cocción en ese aparato y avisa
+      aquí (jouleCierre { id, aparato, empezo }): queda en JOULE_CIERRE { id, de, aparato, empezo, t } y va en la respuesta
+      del latido y de jouleEstado (cierre: { id, de, empezo, hace_s }) hasta JOULE_CIERRE_VENCE_S_, para que el otro aparato
+      cierre la misma cocción (la reconoce por su inicio, «empezo») y, si tiene el Joule y sigue calentando, lo pare de
+      verdad (el paro pendiente, JouleReglas.swift). Nadie cierra nada solo: esto solo guarda y cuenta lo que la persona
+      decidió. Si después late una cocción más nueva, el cierre viejo se borra. Un inicio a más de 60 s en el futuro no
+      se guarda. Antes de mandar un paro pendiente de antes, la app pregunta aquí (jouleEstado) si late otra cocción;
+      «Soltar el Joule» borra al dueño, así que el inicio de la cocción que latía queda en JOULE_ULTIMA { empezo, t }
+      (jouleEstado: ultima) hasta 12 h. Un inicio a más de 60 s en el futuro (jouleInicioVale_) no se guarda ni se
+      compara: ni como cierre, ni como «ultima», ni como la cocción más nueva que late.
+      Decisión 243 (docs/decisiones/243-paro-forzado-del-joule.md)
+   Check: .github/joule.js. */
 var JOULE_CAB_ = ['fecha', 'motivo', 'aparato', 'app', 'firmware', 'lineas'];
 var JOULE_FILAS_MAX_ = 200;
 var JOULE_LINEAS_MAX_ = 400;
@@ -27,6 +42,7 @@ var JOULE_ORDEN_VENCE_S_ = 30;
 var JOULE_ORDENES_OK_ = ['iniciar', 'temperatura', 'tiempo', 'comida', 'parar'];
 var JOULE_TEMP_ = [20, 99];
 var JOULE_MIN_MAX_ = 72 * 60;
+var JOULE_CIERRE_VENCE_S_ = 12 * 3600;
 
 /* Solo el administrador principal, con su sesión (sin sesión, nada: vozWebAdmin_ sin sesión daría el principal). */
 function jouleAdmin_(ses) {
@@ -151,15 +167,23 @@ function jouleLatido_(ses, body) {
   var id = jouleId_(body && body.id); if (!id) return { ok: false, error: 'id' };
   var suelta = candadoTomar_(5000); if (!suelta) return { ok: false, error: 'ocupado' };
   try {
-    var ords = jouleOrdenesVigentes_(jouleProp_('JOULE_ORDENES')), ahora = Date.now(), dar = [];
+    var ords = jouleOrdenesVigentes_(jouleProp_('JOULE_ORDENES')), ahora = Date.now(), dar = [], est = null;
     (Array.isArray(body.respuestas) ? body.respuestas : []).slice(0, 10).forEach(function (r) {
       var o = ords.filter(function (x) { return x.id === jouleId_(r && r.id); })[0];
       if (o) { o.estado = r.ok === true ? 'ok' : 'error'; o.mensaje = jouleTexto_(r.mensaje, 200); o.r = ahora; }
     });
     if (body.soltar === true) {
-      var d0 = jouleProp_('JOULE_DUENO'); if (d0 && d0.id === id) jouleProp_('JOULE_DUENO', null);
+      var d0 = jouleProp_('JOULE_DUENO');
+      if (d0 && d0.id === id) {
+        // Al soltar se borra al dueño y, con él, lo que el Hub sabe de su cocción. Se conserva el inicio de la que latía
+        // (JOULE_ULTIMA): así el paro pendiente de una cocción anterior, en el aparato que ahora toma el Joule, no la para.
+        var e0 = d0.estado && d0.estado.activa === true ? Number(d0.estado.empezo) : NaN;
+        if (jouleInicioVale_(e0)) jouleProp_('JOULE_ULTIMA', { empezo: e0, t: ahora });
+        jouleProp_('JOULE_DUENO', null);
+      }
     } else {
-      jouleProp_('JOULE_DUENO', { id: id, aparato: jouleAparato_(body.aparato), t: ahora, estado: jouleEstadoLimpio_(body.estado) });
+      est = jouleEstadoLimpio_(body.estado);
+      jouleProp_('JOULE_DUENO', { id: id, aparato: jouleAparato_(body.aparato), t: ahora, estado: est });
       ords.forEach(function (o) {
         if (o.estado !== 'pendiente' || o.para !== id) return;
         o.estado = 'tomada';
@@ -169,15 +193,28 @@ function jouleLatido_(ses, body) {
     jouleProp_('JOULE_ORDENES', ords.length ? ords : null);
     // ¿El otro aparato está mirando (preguntó hace menos de 30 s)? Así el dueño late rápido solo cuando hace falta.
     var mira = Number(CacheService.getScriptCache().get('joule_mira') || 0);
-    return { ok: true, ordenes: dar, otro_mira: !!mira && ahora - mira < JOULE_ORDEN_VENCE_S_ * 1000 };
+    var res = { ok: true, ordenes: dar, otro_mira: !!mira && ahora - mira < JOULE_ORDEN_VENCE_S_ * 1000 };
+    // El paro forzado: el cierre que decidió la persona en el otro aparato va en el latido. Vencido, o si ya late una
+    // cocción más nueva (otro inicio, posterior), se borra.
+    var cie = jouleProp_('JOULE_CIERRE');
+    if (cie) {
+      var vista = jouleCierreVista_(cie);
+      if (!vista || est && est.activa && jouleInicioVale_(est.empezo) && est.empezo > cie.empezo + 1) jouleProp_('JOULE_CIERRE', null);
+      else res.cierre = vista;
+    }
+    return res;
   } finally { suelta(); }
 }
-/* Cualquiera de los dos aparatos: { id, orden? } → { ok, dueno: { id, aparato, hace_s, estado } | null, orden? }. */
+/* Cualquiera de los dos aparatos: { id, orden? } → { ok, dueno: { id, aparato, hace_s, estado } | null, orden?, cierre?,
+   ultima? }. Sin dueño (lo soltaron), ultima: { empezo, hace_s } es el inicio de la cocción que latía al soltar. */
 function jouleEstadoApi_(ses, body) {
   var q = jouleAdmin_(ses); if (q.error) return { ok: false, error: q.error, codigo: q.codigo };
   var r = { ok: true, dueno: jouleDuenoVista_(jouleProp_('JOULE_DUENO')) };
   var yo = jouleId_(body && body.id);
   if (r.dueno && yo && r.dueno.id !== yo) CacheService.getScriptCache().put('joule_mira', String(Date.now()), 60);   // el otro mira: en caché, no en propiedades
+  var cie = jouleCierreVista_(jouleProp_('JOULE_CIERRE'));   // el paro forzado: lo que la persona decidió en el otro aparato
+  if (cie) r.cierre = cie;
+  if (!r.dueno) { var ult = jouleUltimaVista_(jouleProp_('JOULE_ULTIMA')); if (ult) r.ultima = ult; }   // soltaron el Joule con una cocción en curso
   var oid = jouleId_(body && body.orden);
   if (oid) {
     var o = jouleOrdenesVigentes_(jouleProp_('JOULE_ORDENES')).filter(function (x) { return x.id === oid; })[0];
@@ -201,5 +238,52 @@ function jouleOrdenApi_(ses, body) {
     ords.push(o);
     jouleProp_('JOULE_ORDENES', jouleOrdenesVigentes_(ords));
     return { ok: true, id: o.id };
+  } finally { suelta(); }
+}
+
+/* ── 3 · El paro forzado ── */
+/* El cierre vigente como lo ve cada aparato: hace cuántos segundos se decidió (lo cuenta el Hub). Vencido (12 h), null. */
+function jouleCierreVista_(c) {
+  if (!c || !c.id) return null;
+  var hace = Math.max(0, Math.round((Date.now() - Number(c.t || 0)) / 100) / 10);
+  if (hace >= JOULE_CIERRE_VENCE_S_) return null;
+  return { id: c.id, de: c.de, empezo: c.empezo, hace_s: hace };
+}
+/* ¿Un inicio de cocción que se puede creer? Una cocción no empieza en el futuro (60 s de margen por la hora de cada
+   aparato). Con un reloj adelantado, un inicio así pasaría por «la cocción más nueva» hasta 12 h: taparía los cierres y
+   haría que la app quite un paro pendiente legítimo. No se guarda ni se compara. */
+function jouleInicioVale_(e) {
+  e = Number(e);
+  return e > 0 && e <= Date.now() / 1000 + 60;
+}
+/* La cocción que latía cuando su dueño soltó el Joule: solo su inicio, y hasta 12 h (después no cuenta y se borra). */
+function jouleUltimaVista_(u) {
+  if (!u || !jouleInicioVale_(u.empezo)) return null;
+  var hace = Math.max(0, Math.round((Date.now() - Number(u.t || 0)) / 100) / 10);
+  if (hace >= JOULE_CIERRE_VENCE_S_) return null;
+  return { empezo: Number(u.empezo), hace_s: hace };
+}
+/* «Cerrar de todos modos» en un aparato: { id, aparato, empezo } → { ok }. Solo guarda qué cocción se cerró (su inicio) y
+   qué aparato lo decidió; el estado que latió el dueño de esa misma cocción deja de decir «activa» (así no vuelve por un
+   latido viejo). Repetido (la app lo reintenta sin internet) no cambia nada. Si ya late una cocción más nueva (o latía al
+   soltar el Joule), no se guarda y responde otra: true: la app quita su paro pendiente. */
+function jouleCierreApi_(ses, body) {
+  var q = jouleAdmin_(ses); if (q.error) return { ok: false, error: q.error, codigo: q.codigo };
+  var de = jouleId_(body && body.id); if (!de) return { ok: false, error: 'id' };
+  var empezo = jouleNum_(body.empezo, 1.7e9, 4.1e9); if (empezo == null) return { ok: false, error: 'empezo' };
+  // Una cocción no empieza en el futuro (60 s de margen por la hora de cada aparato): un cierre así taparía a las de después.
+  if (!jouleInicioVale_(empezo)) return { ok: false, error: 'empezo' };
+  empezo = Math.round(empezo);
+  var suelta = candadoTomar_(5000); if (!suelta) return { ok: false, error: 'ocupado' };
+  try {
+    var c = jouleProp_('JOULE_CIERRE');
+    if (c && c.de === de && c.empezo === empezo && jouleCierreVista_(c)) return { ok: true, repetido: true };
+    var d = jouleProp_('JOULE_DUENO'), e = d && d.estado && d.estado.activa === true && jouleInicioVale_(d.estado.empezo) ? Number(d.estado.empezo) : null;
+    var u0 = jouleProp_('JOULE_ULTIMA'), u = jouleUltimaVista_(u0);
+    if (u0 && !u) jouleProp_('JOULE_ULTIMA', null);   // vencida: se borra de verdad
+    if (e != null && e > empezo + 1 || u && u.empezo > empezo + 1) return { ok: true, otra: true };
+    if (e != null && Math.abs(e - empezo) <= 1) { d.estado = { activa: false }; jouleProp_('JOULE_DUENO', d); }
+    jouleProp_('JOULE_CIERRE', { id: Utilities.getUuid(), de: de, aparato: jouleAparato_(body.aparato), empezo: empezo, t: Date.now() });
+    return { ok: true };
   } finally { suelta(); }
 }

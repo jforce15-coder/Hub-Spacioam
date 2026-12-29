@@ -1,0 +1,17 @@
+{
+  "kit": "construir",
+  "nombre": "kindle-aparte",
+  "abierto": "2026-12-25",
+  "fase": "consejo",
+  "hechas": {
+    "recibir": "2026-12-25",
+    "especificar": "2026-12-25",
+    "aclarar": "2026-12-25",
+    "planear": "2026-12-25",
+    "tareas": "2026-12-25",
+    "construir": "2026-12-25"
+  },
+  "veredicto": null,
+  "prs": [],
+  "registro": ""
+}

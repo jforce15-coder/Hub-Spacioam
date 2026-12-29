@@ -13,7 +13,8 @@ tu iPhone con la app de Alma y una llave de Anthropic (la creas ese día en cons
 | 01 | Base | Herramientas de Apple para la Terminal, Homebrew y Python 3.12 |
 | 02 | Freefall | La app que ve la pantalla y mueve el mouse y el teclado, con Claude Haiku y tu llave en el Llavero |
 | 03 | Puente con Alma | Alma le puede pedir tareas a la Mac, sin abrir puertos |
-| 90 | Ollama (más adelante) | Modelos gratis en la Mac: el peldaño local de la Escalera de la IA. No se instala hasta que lo pidas |
+| 90 | Ollama y su modelo | El peldaño de la Mac: Alma contesta tus consultas con un modelo gratis en esta Mac cuando las demás rutas no contestan. Ya dijiste que sí; se corre después del puente |
+| 91 | El Navegador de la casa (Magnitude) | Le pides a Alma por escrito que la Mac mire una página pública y te contesta ahí mismo. Solo mira: no llena formularios, no compra ni envía, y nunca entra a la red de la casa. Se corre después del 90 |
 
 La lista con los detalles está en [paquetes.json](paquetes.json).
 
@@ -36,10 +37,10 @@ La lista con los detalles está en [paquetes.json](paquetes.json).
 5. **Pack 03, el puente.** La Terminal crea la llave de esta Mac y la copia sin mostrarla. En tu iPhone: app de Alma ›
    Ajustes › Llaves › **ESCRITORIO_LLAVE** › pegar › guardar. Escribe «listo» en la Terminal.
    *Deberías ver* «Agente cargado» y «La cola de escritorio está apagada en el Hub» (está bien: viene apagada).
-6. **Enciende la cola.** En la app de Alma › Ajustes › Llaves › **ESCRITORIO_ENCENDIDO**, escribe `1` y guarda.
-   *Deberías ver* que, en un minuto, Claude o Alma pueden mandarle una tarea de prueba a la Mac y te dicen qué vio.
+6. **Enciende la cola.** En la app de Alma › Ajustes › Diagnóstico, enciende **Computadora conectada**.
+   *Deberías ver* que, en unos minutos, Alma contesta si le escribes «en mi Mac, abre Notas y escribe hola»: primero el plan, y lo hace con tu sí.
 7. **Revisa.** `bash ~/Hub-Spacioam/instalar/mac-ia-local/instalar.sh --estado`
-   *Deberías ver* ✓ en 01, 02 y 03, y «90 · Ollama (más adelante)».
+   *Deberías ver* ✓ en 01, 02 y 03, y «90 · Ollama y su modelo (el peldaño de la Mac en la tabla de rutas de la IA) (más adelante)».
 
 ## Si algo se corta
 
@@ -49,9 +50,10 @@ espera «listo», se detiene sin romper nada. Para repetir un solo pack: `instal
 ## Lo que queda apagado o esperando
 
 - **La cola de escritorio** viene apagada (`ESCRITORIO_ENCENDIDO`). Sin ella, la Mac pregunta cada 5 minutos y no hace nada.
-- **Ollama** (pack 90) no se instala solo: `instalar.sh --con 90` cuando decidas.
+- **Ollama y su modelo** (pack 90): `bash instalar.sh --con 90`, después del puente. Luego enciéndelo en Ajustes › Diagnóstico › **Tu Mac de respaldo**. *Deberías ver* «Listo» al final del pack.
+- **El Navegador de la casa** (pack 91): `bash instalar.sh --con 91`, después del 90. Con la cola encendida (**Computadora conectada** en Ajustes), Alma ya lo ofrece en su chat. *Deberías ver* «Listo» al final del pack.
 - **Modo actuar:** Claude solo puede pedir tareas **prueba** (Freefall piensa los pasos y no toca nada). Una tarea que
-  **actúa** la pides tú; si envía, paga, borra o compra, primero tu sí, y Freefall además te pregunta en la Mac
+  **actúa** la pides tú en el chat de Alma, siempre con un plan antes (Decisión 214); si envía, paga, borra o compra, primero tu sí, y Freefall además te pregunta en la Mac
   (60 segundos; si nadie contesta, es «no»).
 
 ## Seguridad, en corto

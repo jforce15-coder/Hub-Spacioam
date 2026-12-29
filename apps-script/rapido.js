@@ -49,7 +49,7 @@ var VOZ_RAPIDO_MODELO_ = 'claude-haiku-5-5';
    agEjecutar_, que revisa el rol igual que siempre (códigos y agenda solo del principal). */
 var VOZ_RAPIDO_HERR_ = ['buscar_reservas', 'cancelaciones', 'historial_reserva', 'programados_reserva', 'ver_conversacion', 'ver_agenda', 'ruta_del_dia',
   'tareas_abiertas', 'promesas_abiertas', 'mensajes_programados', 'propuestas_agentes', 'estado_equipos', 'vigilancias', 'ver_propiedad', 'codigo_acceso',
-  'memoria_propiedad', 'consultas_tema', 'cupo_google', 'gasto_alma', 'buscar_en_mi_chat', 'buscar_todo', 'anillo', 'pedidos_en_orbita'];
+  'memoria_propiedad', 'consultas_tema', 'cupo_google', 'revision_permisos', 'gasto_alma', 'buscar_en_mi_chat', 'buscar_todo', 'anillo', 'pedidos_en_orbita'];
 /* Tope del camino rápido. Guardia 19-nov-2026 (parte 3, propuesta de Juan): de 9 s a 5 s. Con 9 s el rápido gastaba
    7-13 s antes de pasar al completo y se pagaban dos vueltas; ahora, pasados 5 s, lo ya leído pasa al completo (rapidoReusar_)
    y no se espera otra vuelta. La propiedad VOZ_RAPIDO_MS (ms, 2000 a 15000) lo cambia sin un PR. */
@@ -241,7 +241,7 @@ function rapidoIntentar_(adm, texto, system, msgs, tools, ctx, o) {
          8,9 corría entera (modelo + herramientas). Otra vuelta empieza solo si cabe, contando lo que tardó la anterior. */
       if (vuelta && Date.now() + vueltaMs > limite) { motivo = 'tiempo'; break; }
       var tv = Date.now();
-      var j = claudeTools_(modelo, sys, m, herr, 2000, { sinTemperatura: true, esfuerzo: 'low', sinPensar: !pensar, funcion: pre + 'camino rápido' });
+      var j = claudeTools_(modelo, sys, m, herr, 2000, { sinTemperatura: true, esfuerzo: 'low', sinPensar: !pensar, funcion: pre + 'camino rápido', tarea: 'buscar' });
       if (!j) { motivo = 'falló la API'; break; }
       if (j.stop_reason === 'refusal') { motivo = 'se negó'; break; }
       if (j.stop_reason === 'max_tokens') { motivo = 'sin tokens'; break; }

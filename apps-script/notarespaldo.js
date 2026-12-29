@@ -42,7 +42,7 @@ function nrBuscar_(id) { return nrFilas_().filter(function (x) { return x.id ===
 function nrGuardar_(x, cambios) {
   Object.keys(cambios).forEach(function (k) { x[k] = cambios[k]; });
   var y = nrBuscar_(x.id); if (!y) return;
-  nrHoja_().getRange(y.fila, 1, 1, NR_CAB_.length).setValues([NR_CAB_.map(function (k) { return celdaTexto_(String(x[k] == null ? '' : x[k])); })]);
+  nrHoja_().getRange(y.fila, 1, 1, NR_CAB_.length).setValues(celdaSegura_([NR_CAB_.map(function (k) { return celdaTexto_(String(x[k] == null ? '' : x[k])); })]));
 }
 /* Anota la nota y lanza el workflow. Devuelve la nota, o null si GitHub no lo lanzó. */
 function nrNueva_(d) {

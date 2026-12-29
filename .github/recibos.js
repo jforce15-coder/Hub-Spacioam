@@ -19,7 +19,7 @@ let abrioHoja = 0;
 const ctx = { console, JSON, Math, String, Number, Object, Array, RegExp, Date,
   CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, getAll: ks => { const o = {}; ks.forEach(k => { if (cache[k]) o[k] = cache[k]; }); return o; },
     put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; }, removeAll: ks => ks.forEach(k => delete cache[k]) }) },
-  hojaCrear_: (n, cab) => { abrioHoja++; if (!hoja.filas.length) hoja.filas.push(cab); hoja.nombre = n; return hoja; } };
+  celdaSegura_: x => x, hojaCrear_: (n, cab) => { abrioHoja++; if (!hoja.filas.length) hoja.filas.push(cab); hoja.nombre = n; return hoja; } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'recibos.js'), 'utf8'), ctx);
 const recibos = () => Object.keys(cache).filter(k => /^recq_\d/.test(k)).map(k => JSON.parse(cache[k]));

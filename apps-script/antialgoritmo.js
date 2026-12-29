@@ -115,7 +115,7 @@ function antiSacarJugada_(texto) {
 function antialgoritmoBloque_(texto, canal, o) {
   var it = null; try { it = antiIntencion_(texto); } catch (e) { console.error('antiIntencion_: ' + e); }
   if (!it) return '';
-  var semilla = antiSemilla_(it.tipo, o), jugadas = antiJugadas_().map(function (j) { return j.m; });
+  var semilla = antiSemilla_(it.tipo, o), jugadas = o && o.sinJugadas ? [] : antiJugadas_().map(function (j) { return j.m; });
   var oral = canal === 'llamada' || canal === 'calle';
   var regla = {
     por_que: it.por === 'explicito' ? 'Juan pidió pensar fuera de la caja (o que no sea lo genérico).' : 'Juan pide ideas, nombres o algo creativo y deja la elección abierta.',

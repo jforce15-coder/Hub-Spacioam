@@ -72,22 +72,22 @@ function redesEntrante_(canal, ev, cuentaId) {
   if (eco) {
     /* Lo mandó el equipo desde la app de Instagram o Facebook (lo que sale por la API ya quedó guardado con su mid). */
     if (redesMidGuardado_(msg.mid)) return;
-    hojaRedes_().appendRow([ts, canal, persona, '', 'out', celdaTexto_(texto.slice(0, 4000)), s_(msg.mid), convId, 'equipo · app de ' + redesNombreCanal_(canal), media.join(' ')]);
+    hojaRedes_().appendRow(celdaSegura_([ts, canal, persona, '', 'out', celdaTexto_(texto.slice(0, 4000)), s_(msg.mid), convId, 'equipo · app de ' + redesNombreCanal_(canal), media.join(' ')]));
     inboxUpsert_(convId, { ultimo_texto: texto.slice(0, 300), ultimo_de: 'host', ultimo_ts: ts, ultimo_host_ts: ts, ultimo_canal: canal, canal: canal });
     try { decisionAlResponder_(convId, 'Equipo'); } catch (e) { console.error('redes decisionAlResponder_: ' + e); }
     return;
   }
   var perfil = redesPerfil_(canal, persona);
   var nombre = perfil.nombre || (canal === 'instagram' ? 'Instagram' : 'Messenger') + ' · …' + persona.slice(-4);
-  hojaRedes_().appendRow([ts, canal, persona, nombre, 'in', celdaTexto_(texto.slice(0, 4000)), s_(msg.mid), convId, '', media.join(' ')]);
+  hojaRedes_().appendRow(celdaSegura_([ts, canal, persona, nombre, 'in', celdaTexto_(texto.slice(0, 4000)), s_(msg.mid), convId, '', media.join(' ')]));
   inboxUpsert_(convId, { huesped: nombre, foto: perfil.foto, propiedad: redesNombreCanal_(canal) + ' · Mensaje directo', tipo: 'redes', canal: canal, ultimo_canal: canal,
     ultimo_texto: texto.slice(0, 300), ultimo_de: 'guest', ultimo_ts: ts, ultimo_guest_ts: ts });
   try { CacheService.getScriptCache().remove('hf_' + convId); } catch (e) {}
   try { pushNuevo_(convId, nombre, redesNombreCanal_(canal), texto); } catch (e) { console.error('redes pushNuevo_: ' + e); }
   /* Apagado sin su llave: se guarda y se ve, pero Alma no lo contesta (no podría enviar). */
   if (!redesActivo_(canal)) return;
-  hoja_(CFG.TAB_COLA).appendRow([new Date().toISOString(), s_(msg.mid), convId, '', celdaTexto_(nombre), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
-    JSON.stringify({ canal: canal, red: persona, categoria: 'reserva', actor: 'externo', huesped: nombre, propiedad: 'Sin reserva', fotos: media })]);
+  hoja_(CFG.TAB_COLA).appendRow(celdaSegura_([new Date().toISOString(), s_(msg.mid), convId, '', celdaTexto_(nombre), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
+    JSON.stringify({ canal: canal, red: persona, categoria: 'reserva', actor: 'externo', huesped: nombre, propiedad: 'Sin reserva', fotos: media })]));
   var props = PropertiesService.getScriptProperties();
   props.setProperty('ALMA_ACTIVO', '1'); props.setProperty('ULTIMO_POST', String(Date.now()));
   programarPronto_(texto);
@@ -167,7 +167,7 @@ function redesEnviar_(convId, texto, autor) {
     mids.push(s_(j.message_id));
   }
   var ts = new Date().toISOString();
-  hojaRedes_().appendRow([ts, canal, persona, '', 'out', celdaTexto_(texto.slice(0, 4000)), mids[0] || '', convId, esAlma ? 'alma' : String(autor).slice(0, 80), '']);
+  hojaRedes_().appendRow(celdaSegura_([ts, canal, persona, '', 'out', celdaTexto_(texto.slice(0, 4000)), mids[0] || '', convId, esAlma ? 'alma' : String(autor).slice(0, 80), '']));
   try { inboxUpsert_(convId, { ultimo_texto: texto.slice(0, 300), ultimo_de: 'host', ultimo_ts: ts, ultimo_host_ts: ts, ultimo_canal: canal }); } catch (e) {}
   try { CacheService.getScriptCache().remove('hf_' + convId); } catch (e) {}
   return { ok: true, code: 200, humano: cuerpo.tag === 'HUMAN_AGENT' };

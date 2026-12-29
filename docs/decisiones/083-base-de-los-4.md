@@ -36,6 +36,11 @@ avanzando. Es como un reinicio».
    enciende 1 h y retoman lo que tenían, con su plan; lo del correo no se retoma) y «Darla por hecha» (el pedido queda
    hecho).
 
+7. Sin ningún aparato que abra su página no está trabado (26-dic-2026): la píldora dice «Abre Alma en tu iPhone o iPad y sigo
+   solo», Juan recibe un aviso por pedido y el agente espera sin gastar hasta 24 h (`sesNadie_`, `sesNadieEspera_`). Al volver a
+   latir la app, sigue solo (`sesNadieVolvio_`). Un trámite fijo en la isla dice lo mismo, sin otro aviso (`tramiteVista_`,
+   `nadie`). Lo revisan `.github/cuatro-nadie.js` y `.github/tramites.js`.
+
 ## Por qué
 Un agente trabado tenía el carril tomado y nadie lo soltaba: ni un plazo para el Safari, ni una regla de paso repetido.
 Un reinicio único, con una regla única, hace que el equipo siempre siga avanzando y que lo hecho no se pierda.

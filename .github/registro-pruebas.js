@@ -29,7 +29,7 @@ function caja(principal) {
     ScriptApp: { getProjectTriggers: () => triggers.slice(), deleteTrigger: t => triggers.splice(triggers.indexOf(t), 1),
       newTrigger: f => ({ timeBased: () => ({ at: d => ({ create: () => triggers.push({ getHandlerFunction: () => f, at: d }) }) }) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    hojaCrear_: () => hoja, hoja_: () => hoja,
+    celdaSegura_: x => x, hojaCrear_: () => hoja, hoja_: () => hoja,
     chatSesAdm_: s => (s ? { email: 'p@x', principal: principal !== false } : null), esAdminPrincipal_: a => !!(a && a.principal),
     agPrincipal_: () => ({ email: 'p@x' }), pendAvisar_: (a, t) => avisos.push(t), pushA_() {}
   };

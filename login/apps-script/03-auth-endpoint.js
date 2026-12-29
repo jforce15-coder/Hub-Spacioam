@@ -10,19 +10,23 @@
  * Copia la URL /exec resultante: es SA_AUTH_URL para las apps.
  *
  * Protocolo: POST con JSON { action, token, ... }.
- * Token compartido para evitar llamadas anónimas de terceros.
+ * Token compartido para evitar llamadas anónimas de terceros. verify no lo pide: basta la sesión firmada (Decisión 221).
  *
  * Acciones:
  *   login        { email, password }        -> perfil + apps permitidas
- *   profile      { email }                   -> perfil (sin hash)
- *   users        { app }                     -> equipo con permiso en esa app (Grow lo usa como única fuente)
+ *   profile      { email }                   -> el propio perfil (sin hash); el de otra persona, solo para
+ *                                               un administrador principal o el robot. El correo alterno va solo para la propia persona, un
+ *                                               administrador principal o el robot (igual en owners y addUser)
+ *   users        { app }                     -> equipo con permiso en esa app (Grow lo usa como única fuente):
+ *                                               completo para administradores, sin propietarios para el equipo de Grow
  *   owners       { }                         -> propietarios/socios de TODA la hoja (es_dueno o es_socio),
- *                                               sin importar en qué app tengan permiso
+ *                                               sin importar en qué app tengan permiso; para un administrador
+ *                                               principal o el robot (los demás, solo su propia fila)
  *   addUser      { by, email, nombre, app, rol } -> crea (o da permiso a) un usuario desde la app; solo un
  *                                               Administrador principal de esa app puede hacerlo
  *   setInitialPassword { email, next }       -> fija contraseña en el primer ingreso
  *   setPassword  { email, current, next }    -> cambia contraseña (todas las apps)
- *   setEmail     { email, next }             -> cambia correo
+ *   setEmail     { email, next }             -> cambia correo; solo un administrador principal, con su sesión (si es el suyo, devuelve la nueva)
  *   setPhoto     { email, url }              -> guarda link de foto
  *   googleLogin  { credential }              -> entra con la cuenta de Google (correo principal o alterno)
  *   faceEnroll   { session }                 -> llave de este dispositivo para entrar con Face ID
@@ -38,6 +42,7 @@ var AUTH_TOKEN = PropertiesService.getScriptProperties().getProperty('AUTH_TOKEN
 var ROLES_ADMIN = ['admin_principal', 'admin_secundario'];
 var SHEET_TAB  = 'Usuarios';
 var APP_KEYS   = ['mi','epi','grow','hola'];
+var ROL_EXTERNO = /due(n|ñ)o|propiet|owner|socio/i;   // roles que no son del equipo
 // ID de la hoja «Control de usuarios» (proyecto independiente → openById).
 var CONTROL_SHEET_ID = '1r5LYE-YZw2_1JCt6919jZlcBf7AkHk5Hf2eIsP_wX2U';
 
@@ -62,33 +67,43 @@ function _handle(e){
     if(body.action === 'diagLector') return _diagLector(body.robot);
     if(body.action === 'diagClaves') return _diagClaves(body.robot);
     if(body.action === 'diagAlternos') return _diagAlternos(body.robot);
+    if(body.action === 'diagCorreos') return _diagCorreos(body.robot);
     if(body.action === 'diagTraslado') return _diagTraslado(body.robot);   // prueba de humo del traslado (04-traslado-diag.js)
     if(body.action === 'resolverSocios') return _resolverSocios(body.robot, body.aplicar === true);
     if(body.action === 'crearContador') return _crearContador(body.robot, body.email, body.alternos, body.nombre, body.aplicar === true);
     if(body.action === 'accesoAyudanteMi'){   // robot (el Hub) o la sesión firmada de un admin principal
       var sesAyu = body.session ? _verificarSesion(body.session) : null;
-      if(!_esRobot(body.robot) && !(sesAyu && _esAdminPrincipal(sesAyu.e))) return {ok:false, error:'token'};
+      if(!_esRobot(body.robot) && !(sesAyu && _esAdminPrincipal(sesAyu))) return {ok:false, error:'token'};
       return _accesoAyudanteMi(body.socio_email, body.ayudante_email, body.nombre, body.aplicar === true);
     }
+    /* verify no pide la llave compartida (23-dic-2026): la prueba es la sesión firmada misma (HMAC con SESSION_SECRET), y
+       la llave compartida está escrita en las páginas públicas de todas las apps. Así los backends (Hola, Mi, Epi, Grow,
+       Docs) le preguntan al login sin llevar ninguna llave escrita en su código ni depender de una propiedad que se
+       quede vieja. No la vuelvas a exigir aquí: dejaría afuera a quien no tenga LOGIN_TOKEN al día.
+       Decisión 221 (docs/decisiones/221-verify-sin-llave.md). */
+    if(body.action === 'verify') return _verify(body.session);
     /* Reiniciar una contraseña (16-nov-2026): solo con la sesión firmada y vigente de quien HOY es administrador
        principal en Control de usuarios. La llave compartida está en el código público de todas las apps: para esto ni
        hace falta ni alcanza, así que se decide antes de mirarla y la página de usuarios ya no la lleva escrita. */
     if(body.action === 'resetPassword') return _resetPassword(body.session ? _verificarSesion(body.session) : null, body.email);
-    if(body.token !== AUTH_TOKEN) return {ok:false, error:'token'};
+    /* addUser y profile ya exigen la sesión firmada o la llave del robot (abajo): con una de las dos no piden además la llave
+       compartida, para que Grow dé de alta dueños y un backend pida un perfil sin llave de reserva escrita. Decisión 221 (docs/decisiones/221-verify-sin-llave.md). */
+    if(body.token !== AUTH_TOKEN && !((body.action === 'addUser' || body.action === 'profile') && (body.session || body.robot))) return {ok:false, error:'token'};
     var ses = body.session ? _verificarSesion(body.session) : null;   // sesión firmada (si la app ya la envía)
     switch(body.action){
       case 'login':       return _login(body.email, body.password);
-      case 'verify':      return _verify(body.session);
       case 'hoja':        return _hoja(ses, body.q);
       /* Fase 1c: la llave compartida (AUTH_TOKEN) está en el código público de todas las apps; sola ya no basta
          para ver el equipo ni para dar de alta usuarios. Hace falta sesión firmada o la llave del robot. */
-      case 'profile':     if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _profile(body.email);
-      case 'users':       if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _users(body.app);
-      case 'owners':      if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _owners();
-      case 'addUser':     if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _addUser(ses ? ses.e : body.by, body.email, body.nombre, body.app, body.rol, !!ses);
+      case 'profile':     if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _profile(body.email, ses, body.robot);
+      case 'users':       if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _users(body.app, ses, body.robot);
+      case 'owners':      if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; return _sinAlternos(_owners(ses, body.robot), ses, body.robot);
+      case 'addUser':     if(!ses && !_esRobot(body.robot)) return {ok:false, error:'session'}; if(ses && !_filaSesion(ses)) return {ok:false, error:'no_user'}; return _sinAlternos(_addUser(ses ? ses.e : body.by, body.email, body.nombre, body.app, body.rol, !!ses), ses, body.robot);
       case 'setInitialPassword': return _setInitialPassword(body.email, body.next);
       case 'setPassword': return _setPassword(body.email, body.current, body.next);
-      case 'setEmail':    if(!_puedeEditar(ses, body.email)) return {ok:false, error:'session'}; return _setEmail(body.email, body.next);
+      case 'setEmail':    if(!ses) return {ok:false, error:'session'};
+                          if(!_esAdminPrincipal(ses)) return {ok:false, error:'forbidden', message:'El correo de acceso lo cambia un administrador. Pídeselo a tu contacto en Spacio AM.'};
+                          return _setEmail(body.email, body.next, ses);
       case 'setPhoto':    if(!_puedeEditar(ses, body.email)) return {ok:false, error:'session'}; return _setPhoto(body.email, body.url);
       case 'googleLogin': return _googleLogin(body.credential);
       case 'faceEnroll':  return _faceEnroll(ses);
@@ -155,22 +170,32 @@ function _all(){
   head.forEach(function(c,i){ H[String(c).trim()]=i; });
   return {sh:sh, data:data, H:H};
 }
+/* Un correo se compara siempre igual (principal, alterno o secundario de Mi): sin espacios y en minúsculas. */
+function _correoClave(x){ return String(x==null?'':x).replace(/\s+/g,'').toLowerCase(); }
+/* Lo único que se escribe como correo en la hoja: un solo correo con forma válida, ya limpio. Si no lo es, ''.
+   Empieza con letra, número o guion bajo, así la hoja nunca lo toma como otra cosa que texto. */
+function _correoLimpio(x){
+  var c=_correoClave(x);
+  return c.length<=254 && c.indexOf('..')<0 && /^[a-z0-9_][a-z0-9._%+'&-]*@([a-z0-9-]+\.)+[a-z][a-z0-9-]*[a-z0-9]$/.test(c) ? c : '';
+}
+/* Texto que escribe una persona (nombre, foto): sin los signos con los que la hoja empieza una fórmula. */
+function _textoHoja(x){ return String(x==null?'':x).trim().replace(/^[=+@\-\s]+/,''); }
 function _findRow(email){
-  var d=_all(), key=String(email||'').toLowerCase();
+  var d=_all(), key=_correoClave(email); if(!key) return null;
   for(var i=1;i<d.data.length;i++){
-    if(String(d.data[i][d.H.email]).replace(/\s+/g,'').toLowerCase()===key.replace(/\s+/g,'')) return {i:i, d:d};
+    if(_correoClave(d.data[i][d.H.email])===key) return {i:i, d:d};
   }
   // Correo alterno (personas con varios correos, p. ej. la contadora): entra con cualquiera de ellos. El principal siempre gana.
-  if(key && d.H.email_alterno!=null){
+  if(d.H.email_alterno!=null){
     for(var j=1;j<d.data.length;j++){
       var alt=String(d.data[j][d.H.email_alterno]||'').toLowerCase().split(/[\s,;]+/);
       if(alt.indexOf(key)>=0) return {i:j, d:d};
     }
   }
   // Correos secundarios que el socio guardó en Mi (SETUP · «secondary user email»): llevan a su correo principal.
-  var prin=key ? _alternosMi()[key] : '';
+  var prin=_correoClave(_alternosMi()[key]);
   if(prin && prin!==key){
-    for(var q=1;q<d.data.length;q++){ if(String(d.data[q][d.H.email]).toLowerCase()===prin) return {i:q, d:d}; }
+    for(var q=1;q<d.data.length;q++){ if(_correoClave(d.data[q][d.H.email])===prin) return {i:q, d:d}; }
   }
   return null;
 }
@@ -187,6 +212,14 @@ function _publicProfile(row, H){
   };
 }
 
+/* El correo alterno es de la propia persona: lo ve ella, un administrador principal o el robot. Los demás reciben ''. */
+function _sinAlternos(r, ses, robot){
+  var ps=((r && r.owners)||[]).concat((r && r.profile)||[]).filter(function(p){ return p.email_alterno && !(ses && _correoClave(ses.e)===_correoClave(p.email) && (!_idSesion(ses) || _idSesion(ses)===String(p.user_id||'').trim())); });
+  if(!ps.length || _esRobot(robot) || (ses && _esAdminPrincipal(ses))) return r;
+  ps.forEach(function(p){ p.email_alterno=''; });
+  return r;
+}
+
 function _login(email, password){
   if(_bloqueado(email)) return {ok:false, error:'too_many', detail:'Demasiados intentos. Espera 15 minutos.'};
   var f=_findRow(email); if(!f){ _fallo(email); return {ok:false, error:'no_user'}; }
@@ -194,7 +227,7 @@ function _login(email, password){
   if(row[H.estado]==='suspendido') return {ok:false, error:'suspended'};
   var hash=String(row[H.password_hash]||'');
   // password_hash vacío → primer ingreso: la app debe pedir crear contraseña
-  if(!hash) return {ok:false, error:'needs_password', profile:_publicProfile(row, H)};
+  if(!hash) return _sinAlternos({ok:false, error:'needs_password', profile:_publicProfile(row, H)});
   // Contraseña reiniciada por un admin: entra con el código temporal y la app le pide crear una nueva.
   if(_esReinicio(hash)){
     var rp=String(hash).split('|');
@@ -214,26 +247,50 @@ function _login(email, password){
 }
 function _verify(session){
   var s=_verificarSesion(session); if(!s) return {ok:false, error:'session'};
-  var f=_findRow(s.e); if(!f) return {ok:false, error:'no_user'};
+  var f=_filaSesion(s); if(!f) return {ok:false, error:'no_user'};
   var row=f.d.data[f.i]; if(row[f.d.H.estado]==='suspendido') return {ok:false, error:'suspended'};
   var prof=_publicProfile(row, f.d.H);
-  // Renueva la sesión (perfil al día, 30 días más) solo si es del formato anterior o tiene más de un día:
+  // Renueva la sesión (perfil al día, 30 días más) solo si es del formato anterior, le falta el user_id o tiene más de un día:
   // así no cambia en cada comprobación y los backends aprovechan su caché.
-  var renovar = !s.p || (Date.now() - (s.iat||0) > 86400000);
+  var renovar = !s.p || (!_idSesion(s) && !!prof.user_id) || (Date.now() - (s.iat||0) > 86400000);
   return {ok:true, profile:prof, exp:s.exp, session: renovar ? _firmarSesion(prof) : undefined};
 }
-function _profile(email){
-  var f=_findRow(email); if(!f) return {ok:false, error:'no_user'};
-  return {ok:true, profile:_publicProfile(f.d.data[f.i], f.d.H)};
+/* Cada quien ve su perfil; el de otra persona, un administrador principal (Grow: alta de usuario) o el robot. */
+function _profile(email, ses, robot){
+  var f=_findRow(email);
+  if(!_esSuFila(ses, f) && !_veATodos(ses, robot)) return {ok:false, error:'forbidden'};
+  if(!f) return {ok:false, error:'no_user'};
+  return _sinAlternos({ok:true, profile:_publicProfile(f.d.data[f.i], f.d.H)}, ses, robot);
+}
+
+function _veATodos(ses, robot){ return _esRobot(robot) || !!(ses && _esAdminPrincipal(ses)); }
+/* La fila de quien tiene la sesión: la de su correo, y con el mismo user_id. Las sesiones sin user_id (formato anterior) valen por el
+   correo, y _verify las renueva con él. Todo lo que busque a la persona de una sesión pasa por aquí. */
+function _idSesion(ses){ return String((ses && ses.p && ses.p.user_id)||'').trim(); }
+function _filaSesion(ses){
+  var f=_findRow(ses && ses.e), id=_idSesion(ses); if(!f) return null;
+  return !id || id===String(f.d.data[f.i][f.d.H.user_id]||'').trim() ? f : null;
+}
+/* La fila es de quien pide: por su user_id, que sigue igual aunque el correo cambie. Si ese user_id está en más de una fila, o la
+   sesión no lo trae, además por el correo: la misma regla de _filaSesion. */
+function _esSuFila(ses, f){
+  if(!ses || !f) return false;
+  var id=_idSesion(ses), es=function(row){ return String(row[f.d.H.user_id]||'').trim()===id; };
+  if(id && !es(f.d.data[f.i])) return false;
+  if(id && f.d.data.slice(1).filter(es).length===1) return true;
+  var yo=_filaSesion(ses); return !!yo && yo.i===f.i;
 }
 
 // Lista de usuarios con permiso en una app (por defecto grow). Es la única
 // fuente del equipo para Grow: miembros de proyecto, asignación de visitas,
 // responsables y menciones. Nunca devuelve el hash. Omite suspendidos.
-function _users(app){
+// Los administradores reciben a todos; el equipo de Grow, al equipo (sin propietarios); los demás, solo a sí mismos.
+function _users(app, ses, robot){
   app = String(app || 'grow').toLowerCase();
   if (APP_KEYS.indexOf(app) < 0) return {ok:false, error:'app'};
-  var d = _all(), users = [];
+  var d = _all(), users = [], esRobot = _esRobot(robot), todos = esRobot || !!_papelUsuarios(ses);
+  var yo = _filaSesion(ses), miRol = yo && yo.d.data[yo.i][yo.d.H.estado] !== 'suspendido' ? String(yo.d.data[yo.i][yo.d.H['perm_' + app]] || '').trim() : '';
+  var equipo = app === 'grow' && !!miRol && !ROL_EXTERNO.test(miRol);
   for (var i = 1; i < d.data.length; i++){
     var row = d.data[i], H = d.H;
     var email = String(row[H.email] || '').trim().toLowerCase();
@@ -241,8 +298,10 @@ function _users(app){
     if (row[H.estado] === 'suspendido') continue;
     var rol = String(row[H['perm_' + app]] || '').trim();
     if (!rol) continue;                       // sin acceso a esta app
-    var p = _publicProfile(row, H);
-    users.push({ user_id: p.user_id, email: email, nombre: p.nombre, foto: p.foto, es_dueno: p.es_dueno, rol: rol, apps: p.apps });
+    if (!todos && !(equipo && !ROL_EXTERNO.test(rol)) && !(yo && yo.i === i)) continue;
+    var p = _publicProfile(row, H), u = { user_id: p.user_id, email: email, nombre: p.nombre, foto: p.foto, rol: rol, apps: {} };
+    u.apps[app] = rol; if (esRobot) { u.apps = p.apps; u.es_dueno = p.es_dueno; }
+    users.push(u);
   }
   return {ok:true, users: users};
 }
@@ -275,8 +334,8 @@ function _addUser(by, email, nombre, app, rol, conSesion){
   // ahora es quien tiene la sesión; antes bastaba con escribir el correo de un principal en «by»).
   var esPrincipal = /principal/i.test(permBy), esAdmin = esPrincipal || /secundario/i.test(permBy);
   if (ROLES_ADMIN.indexOf(rol) >= 0 ? !esPrincipal : !esAdmin) return {ok:false, error:'forbidden'};
-  email = String(email || '').trim().toLowerCase();
-  if (email.indexOf('@') < 0) return {ok:false, error:'bad_email'};
+  email = _correoLimpio(email); nombre = _textoHoja(nombre);
+  if (!email) return {ok:false, error:'bad_email'};
   var f = _findRow(email), sh, H, i;
   if (f){
     // Ya existe: solo se da/actualiza el permiso. El nombre se conserva tal como está.
@@ -309,15 +368,16 @@ function _addUser(by, email, nombre, app, rol, conSesion){
 
 // Propietarios y socios de toda la hoja. A diferencia de _users, NO filtra por permiso
 // de app: un dueño suele tener acceso solo al dashboard (perm_mi) y aun así debe poder
-// vincularse a un proyecto en Grow.
-function _owners(){
-  var d = _all(), out = [];
+// vincularse a un proyecto en Grow. Vincular es del administrador principal: los demás reciben solo su propia fila.
+function _owners(ses, robot){
+  var d = _all(), out = [], todos = _veATodos(ses, robot), yo = todos ? null : _filaSesion(ses);
   for (var i = 1; i < d.data.length; i++){
     var row = d.data[i], H = d.H;
     var email = String(row[H.email] || '').trim().toLowerCase();
     if (!email) continue;
     if (row[H.estado] === 'suspendido') continue;
     if (row[H.es_dueno] !== 'sí' && row[H.es_socio] !== 'sí') continue;
+    if (!todos && !(yo && yo.i === i)) continue;
     var p = _publicProfile(row, H);
     out.push({ user_id: p.user_id, email: email, nombre: p.nombre, primer_nombre: p.primer_nombre, primer_apellido: p.primer_apellido,
                foto: p.foto, es_dueno: p.es_dueno, es_socio: p.es_socio, email_alterno: p.email_alterno });
@@ -363,19 +423,19 @@ function _setPassword(email, current, next){
 var REINICIO_HORAS = 48;
 function _esReinicio(h){ return /^reset\|/.test(String(h||'')); }
 function _permisoReinicio(email){ return 'rp_'+String(email||'').toLowerCase().slice(0,200); }
-function _esAdminPrincipal(email){
-  var f=_findRow(email); if(!f) return false;
+function _esAdminPrincipal(ses){
+  var f=_filaSesion(ses); if(!f) return false;
   var row=f.d.data[f.i], H=f.d.H;
   if(row[H.estado]==='suspendido') return false;
   return APP_KEYS.some(function(a){ return String(row[H['perm_'+a]]||'')==='admin_principal'; });
 }
 function _puedeEditar(ses, email){
   if(!ses) return false;
-  return String(ses.e||'')===String(email||'').trim().toLowerCase() || _esAdminPrincipal(ses.e);
+  return _esSuFila(ses, _findRow(email)) || _esAdminPrincipal(ses);
 }
 function _resetPassword(ses, email){
   if(!ses) return {ok:false, error:'session'};
-  if(!_esAdminPrincipal(ses.e)) return {ok:false, error:'forbidden'};
+  if(!_esAdminPrincipal(ses)) return {ok:false, error:'forbidden'};
   var f=_findRow(email); if(!f) return {ok:false, error:'no_user'};
   var ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789', bytes=Utilities.getUuid().replace(/-/g,'') + Utilities.getUuid().replace(/-/g,''), codigo='';
   for(var k=0;k<8;k++) codigo+=ABC.charAt(parseInt(bytes.substr(k*4,4),16) % ABC.length);
@@ -386,19 +446,24 @@ function _resetPassword(ses, email){
   _limpiarFallos(email);
   return {ok:true, codigo:codigo, vence:new Date(vence).toISOString(), email:String(f.d.data[f.i][H.email]||'')};
 }
-function _setEmail(email, next){
+/* Quien cambia SU PROPIO correo recibe una sesión con el nuevo, para seguir dentro; al cambiar el de otra persona, no va ninguna. */
+function _setEmail(email, next, ses){
   var f=_findRow(email); if(!f) return {ok:false, error:'no_user'};
-  if(!next || String(next).indexOf('@')<0) return {ok:false, error:'bad_email'};
+  next=_correoLimpio(next); if(!next) return {ok:false, error:'bad_email'};
   if(_findRow(next)) return {ok:false, error:'email_taken'};
+  var yo=_filaSesion(ses), propio=!!yo && yo.i===f.i;
   var sh=f.d.sh, H=f.d.H;
-  sh.getRange(f.i+1, H.email+1).setValue(String(next).trim());
+  sh.getRange(f.i+1, H.email+1).setValue(next);
   _touch(sh,H,f.i);
-  return {ok:true};
+  [f.d.data[f.i][H.email], next].forEach(_faceBorrarTodo);   // Face ID va por correo: se activa de nuevo con el nuevo
+  if(!propio) return {ok:true};
+  var row=f.d.data[f.i].slice(); row[H.email]=next;
+  return {ok:true, session:_firmarSesion(_publicProfile(row, H))};
 }
 function _setPhoto(email, url){
   var f=_findRow(email); if(!f) return {ok:false, error:'no_user'};
   var sh=f.d.sh, H=f.d.H;
-  sh.getRange(f.i+1, H.foto+1).setValue(String(url||'').trim());
+  sh.getRange(f.i+1, H.foto+1).setValue(_textoHoja(url));
   _touch(sh,H,f.i);
   return {ok:true};
 }
@@ -462,7 +527,7 @@ function _verificarSesion(tok){
     return d;
   }catch(e){ return null; }
 }
-function _claveFallos(email){ return 'fail_'+String(email||'').toLowerCase().slice(0,200); }
+function _claveFallos(email){ return 'fail_'+_correoClave(email).slice(0,200); }
 function _bloqueado(email){ return Number(CacheService.getScriptCache().get(_claveFallos(email))||0) >= 5; }
 function _fallo(email){ var c=CacheService.getScriptCache(), k=_claveFallos(email); c.put(k, String(Number(c.get(k)||0)+1), 900); }
 function _limpiarFallos(email){ CacheService.getScriptCache().remove(_claveFallos(email)); }
@@ -472,7 +537,10 @@ function _limpiarFallos(email){ CacheService.getScriptCache().remove(_claveFallo
    públicas. Ahora sa-sesion.js envía esas lecturas aquí: solo con sesión firmada válida y solo para las
    hojas de Spacio AM. Este script corre como el dueño, así que puede leer hojas PRIVADAS.
    · q: lo que va después de /spreadsheets/d/ en la URL original (id + /gviz/tq?…).
-   · La hoja «Control de usuarios» nunca devuelve la columna password_hash.
+   · La hoja «Control de usuarios» es solo de administradores, y nunca salen password_hash ni email_alterno.
+   · De cada hoja salen solo las pestañas de PESTANAS_LECTOR, completas y sin columnas privadas.
+   · La hoja ALMA y la pestaña Reservas son de administradores. De las propiedades, quien tiene permiso de Epi recibe el nombre y el wi-fi.
+   · Reportes y la hoja de Mi, del administrador principal de Mi.
    · Caché de 30 s por consulta (si el CSV cabe), para no repetir lecturas al abrir varias pantallas.
    ════════════════════════════════════════════════════════════════════════════ */
 var HOJAS_PERMITIDAS = {
@@ -480,10 +548,19 @@ var HOJAS_PERMITIDAS = {
   '1K8_MUCmJ4_Ks4DMKLSCbua1qC7X6QuilRaMvCquZ7kk': 'alma',       // ALMA (Hub)
   '12TF-FO6vld2VkzDr9YlUnHlNjh4d1u9Ss6qWz3F3KeQ': 'hola',       // Hola / reservas
   '1l9wLH8880NlN9ac2jvne2U6cqej6gycqAD77Z25cLF4': 'epi',        // Mi (Spacio AM 2025): solo el admin principal de Mi (_leeHojaMi)
-  '1-SfKC-evkK24qfOrrvIrcDs6ckGAmRzSLS_IYB8cYZg': 'docs',       // Docs / reportes
-  '1r__zfIAFLr6mxcuAN6HwQF1OmLTG-lce-jv_naGRDVU': 'docs2',      // Docs
-  '11V5EoY84H8tDQ6DvZ9jqtIcoBarY7EODqueNmNr71iM': 'tgsp'        // The Gentle Stoic Parent
+  '1-SfKC-evkK24qfOrrvIrcDs6ckGAmRzSLS_IYB8cYZg': 'docs'        // Epi / reportes
 };
+/* Las pestañas de cada hoja que una pantalla lee hoy, con una columna que siempre traen (así se sabe que es esa pestaña).
+   La primera es la que sale si no se pide ninguna. Una pantalla que necesite otra la agrega aquí, con su caso en
+   .github/lector-hojas.js. */
+var PESTANAS_LECTOR = {
+  alma: { ALMA_CONTROL:'', ALMA_COLA:'message_id', ALMA_LOG:'pregunta', ALMA_INSTRUCCIONES:'prompt', ALMA_AUTOMEJORA:'borrador_ia',
+          ALMA_CONOCIMIENTO:'tema', ALMA_CORREOS:'asunto', ALMA_RESUELTAS:'res_key', ALMA_ESCALAMIENTO:'email' },   // Hub (js/alma-client.js)
+  hola: { PropiedadesInfo:'info_json', Reservas:'code', Propiedades:'info_json', PropiedadesInfo_backup:'info_json' },   // Hub y Epi (wi-fi)
+  docs: { Reportes:'categoria' },   // Mi (reportes-import.js)
+  epi:  { SETUP:'' }                // diagnóstico del lector
+};
+var COLUMNAS_PRIVADAS = /^(pass|password|contrase(n|ñ)a|pwd|pin|hash|sesi(o|ó)n|session|token|llave|secreto|secret)$|[_ ](hash|token|pin|secret|secreto|llave)$|^(codigo|código|clave|pin)[_ ](de[_ ])?(la[_ ])?(puerta|acceso|cerradura)$|^(door|lock|access)[_ ]?code$/i;
 function _hoja(ses, q){
   if(!ses) return {ok:false, error:'session'};
   q=String(q||'');
@@ -491,8 +568,20 @@ function _hoja(ses, q){
   if(!m) return {ok:false, error:'consulta'};
   var id=m[1], tipo=HOJAS_PERMITIDAS[id];
   if(!tipo) return {ok:false, error:'hoja_no_permitida'};
-  if(tipo==='epi' && !_leeHojaMi(ses)) return {ok:false, error:'hoja_no_permitida'};
-  var cache=CacheService.getScriptCache(), ck='h_'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, q)).slice(0,40);
+  /* Quién pide, según Control de usuarios hoy y antes de mirar la caché. Reportes los muestra Mi a su administrador principal; las
+     propiedades de Hola, a los administradores y a quien tiene permiso de Epi (wi-fi). */
+  var yo=_filaSesion(ses), fila=yo && yo.d.data[yo.i], papel=_papelDe(yo);
+  var puede=!!fila && fila[yo.d.H.estado]!=='suspendido' && (tipo==='epi' || tipo==='docs' ? _leeHojaMi(yo) : !!papel || (tipo==='hola' && !!String(fila[yo.d.H.perm_epi]||'').trim()));
+  if(!puede) return {ok:false, error:'hoja_no_permitida'};
+  /* Control de usuarios se lee siempre con una sola consulta, la pestaña completa: la que usan usuarios.html y el Hub. */
+  if(tipo==='usuarios'){ q=id+'/gviz/tq?tqx=out:csv&sheet='+SHEET_TAB+'&headers=1'; m=[q, id, '?tqx=out:csv&sheet='+SHEET_TAB]; }
+  /* Las demás, igual: la pestaña completa y solo si está en la lista. El «_» del Hub (pedir lo de ahora) solo separa la caché. */
+  var pest='', extra='|'+(papel||'equipo')+'|';   // la marca de la caché: el papel siempre primero
+  if(tipo!=='usuarios'){
+    var pedido=_pedidoHoja(m[2]); pest=_pestanaLector(tipo, pedido); if(!pest || (pest==='Reservas' && !papel)) return {ok:false, error:'hoja_no_permitida'};
+    var qs='?tqx=out:csv&sheet='+encodeURIComponent(pest); q=id+'/gviz/tq'+qs+'&headers=1'; m=[q, id, qs]; extra+=/^\d{1,20}$/.test(pedido._||'') ? pedido._ : '';
+  }
+  var cache=CacheService.getScriptCache(), ck='h_'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, q+extra)).slice(0,40);
   var hit=cache.get(ck); if(hit!=null) return {ok:true, csv:hit, cache:true};
   var t0=Date.now(), code=0, csv='';
   try{
@@ -508,7 +597,9 @@ function _hoja(ses, q){
     if(alt==null) return {ok:false, error:'google_'+code};
     csv=alt;
   }
-  if(tipo==='usuarios') csv=_sinColumna(csv, 'password_hash');
+  if(tipo==='usuarios') csv=_usuariosPara(csv, papel);
+  else csv=_soloPestana(csv, tipo, pest);
+  if(tipo==='hola' && !papel) csv=_soloWifi(csv);
   if(csv.length<90000){ try{ cache.put(ck, csv, 30); }catch(e){} }
   return {ok:true, csv:csv};
 }
@@ -516,20 +607,76 @@ function _hoja(ses, q){
    propio Apps Script (leerHojas), que le da a cada quien solo lo suyo, y Epi pide solo nombre + enlace al suyo. Por aquí
    la lee entera solo el administrador principal de Mi (hoy, el diagnóstico del lector); antes la leía cualquier sesión
    firmada, de cualquier app y de cualquier socio. Se mira su permiso de hoy en Control de usuarios, no el de la sesión. */
-function _leeHojaMi(ses){
-  var f=_findRow(ses && ses.e); if(!f) return false;
+function _leeHojaMi(f){
+  if(!f) return false;
   var row=f.d.data[f.i], H=f.d.H;
   return row[H.estado]!=='suspendido' && H.perm_mi!=null && String(row[H.perm_mi]||'')==='admin_principal';
 }
-/* Quita una columna de un CSV (por nombre de cabecera), respetando comillas. */
 function _lectorError(q, err, ms){
   try{ var c=CacheService.getScriptCache(), l=[]; try{ l=JSON.parse(c.get('lector_err')||'[]'); }catch(e){}
     l.unshift({ t:new Date().toISOString(), q:String(q).replace(/^[^\/]+/, function(x){ return (HOJAS_PERMITIDAS[x]||'?'); }).slice(0,120), err:String(err).slice(0,120), ms:ms });
     c.put('lector_err', JSON.stringify(l.slice(0,40)), 21600); }catch(e){}
 }
+/* Control de usuarios: el administrador principal lee la tabla sin contraseñas ni correos alternos; el secundario, solo correo,
+   nombre, estado y permisos (lo que usa el Hub); los demás, nada. Se mira su permiso de hoy en la hoja, no el de la sesión. */
+function _papelUsuarios(ses){
+  return _papelDe(_filaSesion(ses));
+}
+function _papelDe(f){
+  if(!f) return '';
+  var row=f.d.data[f.i], H=f.d.H; if(row[H.estado]==='suspendido') return '';
+  var roles=APP_KEYS.map(function(a){ var i=H['perm_'+a]; return i==null ? '' : String(row[i]||''); });
+  return ROLES_ADMIN.filter(function(r){ return roles.indexOf(r)>=0; })[0]||'';
+}
+function _usuariosPara(csv, papel){
+  var filas=Utilities.parseCsv(csv); if(!filas.length) return '';
+  var van=filas[0].map(function(h){ h=String(h).trim().toLowerCase(); return papel==='admin_principal' ? h!=='email_alterno' && !COLUMNAS_PRIVADAS.test(h) : /^(email|nombre|estado|perm_[a-z0-9]+)$/.test(h); });
+  return _csv(filas.map(function(f){ return f.filter(function(c,i){ return van[i]; }); }));
+}
+function _pedidoHoja(qs){
+  var p={}; String(qs||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='), t=function(x){ try{ return decodeURIComponent(x.replace(/\+/g,' ')); }catch(e){ return x; } };
+    p[t(kv.slice(0,i<0?kv.length:i))]=t(i<0?'':kv.slice(i+1)); });
+  return p;
+}
+/* El nombre de la pestaña como está en la lista, o '' si no está. */
+function _pestanaLector(tipo, p){
+  var l=Object.keys(PESTANAS_LECTOR[tipo]||{}); if(p.gid) return '';
+  if(!p.sheet) return l[0]||'';
+  return l.filter(function(n){ return n.toLowerCase()===String(p.sheet).trim().toLowerCase(); })[0]||'';
+}
+/* Si lo que llegó no es esa pestaña (no existe o está vacía), sale vacío. ALMA_CONTROL se lee por posición: sus dos primeras columnas. */
+function _soloPestana(csv, tipo, pest){
+  var filas=Utilities.parseCsv(csv); if(!filas.length) return '';
+  var cab=filas[0].map(function(h){ return String(h).trim().toLowerCase(); }), marca=PESTANAS_LECTOR[tipo][pest];
+  if(marca && cab.indexOf(marca)<0) return '';
+  if(pest==='ALMA_CONTROL') return filas.some(function(f){ return /(^|\s)TOGGLE(\s|$)/i.test(String(f[0])); }) ? _csv(filas.map(function(f){ return f.slice(0,2); })) : '';
+  var van=cab.map(function(h){ return !COLUMNAS_PRIVADAS.test(h) && !(tipo!=='alma' && h==='clave'); });
+  return van.every(Boolean) ? csv : _csv(filas.map(function(f){ return f.filter(function(c,i){ return van[i]; }); }));
+}
+/* De las pestañas de propiedades, a quien no es administrador: el nombre y el wi-fi (red, contraseña y nota), buscados igual que en Epi
+   (wifiDeFicha en app.jsx): el primero que aparece, a cualquier profundidad hasta 4 y con sus otros nombres. */
+var CAMPOS_WIFI = { wifiNet:/^(wifi ?net|wifi ?name|wifi ?ssid|ssid|wifi ?red|red ?wifi)$/, wifiPass:/^(wifi ?pass|wifi ?password|wifi ?clave|clave ?wifi|contrasena ?wifi)$/, wifiNote:/^wifi ?note$/ };
+function _soloWifi(csv){
+  var filas=csv ? Utilities.parseCsv(csv) : []; if(!filas.length) return '';
+  var cab=filas[0].map(function(h){ return String(h).trim().toLowerCase(); }), j=cab.indexOf('info_json'); if(j<0) return '';
+  var n=cab.map(function(h){ return /^(property[ _]?name|propiedad|apartamento|nombre|property|unidad)$/.test(h); }).indexOf(true); if(n<0) n=1;
+  return _csv([['property_name','info_json']].concat(filas.slice(1).map(function(f){
+    var o=null, w={}; try{ o=JSON.parse(f[j]||'{}'); }catch(e){}
+    (function ve(x, d){
+      if(!x || typeof x!=='object' || d>4) return;
+      Object.keys(x).forEach(function(k){
+        var v=x[k], t=k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9@.+\s]/g,' ').replace(/\s+/g,' ').trim();
+        if(typeof v!=='string') return ve(v, d+1);
+        var c=Object.keys(CAMPOS_WIFI).filter(function(q){ return !w[q] && CAMPOS_WIFI[q].test(t); })[0]; if(c) w[c]=v.trim();
+      });
+    })(o, 0);
+    return [f[n], JSON.stringify(w)];
+  })));
+}
+function _csv(filas){ return filas.map(function(f){ return f.map(function(c){ c=String(c); return /[",\n\r]/.test(c) ? '"'+c.replace(/"/g,'""')+'"' : c; }).join(','); }).join('\n'); }
 function _hojaDirecta(id, qs){
   try{
-    var p={}; String(qs||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); p[decodeURIComponent(kv.slice(0,i<0?kv.length:i))]=decodeURIComponent((i<0?'':kv.slice(i+1)).replace(/\+/g,' ')); });
+    var p=_pedidoHoja(qs);
     if(p.tq || (p.tqx && !/out:csv/.test(p.tqx))) return null;      // consultas gviz: no se emulan
     var ss=SpreadsheetApp.openById(id), sh=p.sheet ? ss.getSheetByName(p.sheet) : (p.gid ? ss.getSheets().filter(function(x){ return String(x.getSheetId())===String(p.gid); })[0] : ss.getSheets()[0]);
     if(!sh) return null;
@@ -554,12 +701,6 @@ function _diagLector(token){
   var h=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token||''), Utilities.Charset.UTF_8).map(function(b){ return ('0'+(b&0xff).toString(16)).slice(-2); }).join('');
   if(h!=='b0d3ca9d3adb76025e4b4289181cb6300d7769a1d53a2a0c91636df9e0c65ed5') return {ok:false, error:'token'};
   return {ok:true, errores: JSON.parse(CacheService.getScriptCache().get('lector_err')||'[]')};
-}
-function _sinColumna(csv, nombre){
-  var filas=Utilities.parseCsv(csv); if(!filas.length) return csv;
-  var i=filas[0].map(function(h){ return String(h).trim().toLowerCase(); }).indexOf(nombre);
-  if(i<0) return csv;
-  return filas.map(function(f){ f.splice(i,1); return f.map(function(c){ c=String(c); return /[",\n\r]/.test(c) ? '"'+c.replace(/"/g,'""')+'"' : c; }).join(','); }).join('\n');
 }
 /* Ejecútala UNA vez desde el editor tras publicar esta versión: concede el permiso nuevo de leer hojas
    y conectarse a Google (UrlFetch). Sin esto el lector responde error de autorización. */
@@ -620,6 +761,44 @@ function _diagAlternos(token){
   return {ok:true, mi:r, socios_sin_usuario:sinUsuario};
 }
 
+// Robot, solo lectura: cómo están los correos de Control de usuarios. Solo cantidades y sí/no, sin correos ni nombres.
+function _diagCorreos(token){
+  if(!_diagLector(token).ok) return {ok:false, error:'token'};
+  var d=_all(), H=d.H, formulas=d.sh.getDataRange().getFormulas(), mi=_alternosMi(), prin={}, alt={};
+  var lista=function(x){ return String(x||'').toLowerCase().split(/[\s,;]+/).filter(String); };
+  var suma=function(m, k, i){ m[k]=m[k]||[]; if(m[k].indexOf(i)<0) m[k].push(i); };
+  var alternos=function(i){ return H.email_alterno!=null ? lista(d.data[i][H.email_alterno]) : []; };
+  var esFormula=function(i, c){ return c!=null && (!!(formulas[i]||[])[c] || /^\s*[=+@\-]/.test(String(d.data[i][c]||''))); };
+  var r={filas:0, sin_correo:0, principal_es_alterno_de_otra:0, principales_repetidos:0, alternos_repetidos:0, con_formula:0,
+         principales_mal_formados:0, alternos_mal_formados:0, administradores:0, administradores_con_alterno:0, correos_de_administradores_sin_fila:0, user_id_repetidos:0, user_id_vacios:0}, ids={};
+  for(var i=1;i<d.data.length;i++){
+    if(!d.data[i].some(function(v){ return String(v)!==''; })) continue;
+    r.filas++;
+    var uid=String(d.data[i][H.user_id]||'').trim(); if(uid) suma(ids, uid, i); else r.user_id_vacios++;
+    var k=_correoClave(d.data[i][H.email]);
+    if(!k) r.sin_correo++; else { suma(prin, k, i); if(!_correoLimpio(k)) r.principales_mal_formados++; }
+    alternos(i).forEach(function(a){ suma(alt, a, i); if(!_correoLimpio(a)) r.alternos_mal_formados++; });
+    if(esFormula(i, H.email) || esFormula(i, H.email_alterno)) r.con_formula++;
+  }
+  Object.keys(prin).forEach(function(k){
+    if(prin[k].length>1) r.principales_repetidos++;
+    prin[k].forEach(function(i){ if((alt[k]||[]).some(function(j){ return j!==i; })) r.principal_es_alterno_de_otra++; });
+  });
+  Object.keys(alt).forEach(function(k){ if(alt[k].length>1) r.alternos_repetidos++; });
+  Object.keys(ids).forEach(function(k){ if(ids[k].length>1) r.user_id_repetidos++; });
+  // Los demás correos de cada administrador (alternos de aquí y secundarios de Mi) que no tienen una fila propia.
+  var sueltos={};
+  for(var j=1;j<d.data.length;j++){
+    if(!APP_KEYS.some(function(a){ return ROLES_ADMIN.indexOf(String(d.data[j][H['perm_'+a]]||''))>=0; })) continue;
+    var suyo=_correoClave(d.data[j][H.email]), otros=alternos(j);
+    r.administradores++; if(otros.length) r.administradores_con_alterno++;
+    otros.concat(Object.keys(mi).filter(function(a){ return suyo && _correoClave(mi[a])===suyo; })).forEach(function(a){ if(!prin[a]) sueltos[a]=1; });
+  }
+  r.correos_de_administradores_sin_fila=Object.keys(sueltos).length;
+  r.hay_que_revisar=!!(r.principal_es_alterno_de_otra || r.principales_repetidos || r.alternos_repetidos || r.con_formula || r.principales_mal_formados || r.alternos_mal_formados || r.user_id_repetidos);
+  return {ok:true, correos:r};
+}
+
 // ---- Socios de Mi sin usuario por correo (robot) ----
 // Control de usuarios manda: si el socio ya existe ahí (user_id = su código «Socio_###»), su correo es el bueno y se
 // escribe en Mi (SETUP · User email), dejando el correo viejo de Mi como secundario para que siga sirviendo.
@@ -658,7 +837,8 @@ function _resolverSocios(token, aplicar){
         if(cs>=0) ms.getRange(r+1, cs+1).setValue(sec.join(', '));
       });
     } else {
-      var correoMi=lista(md[s.filas[0]][cp])[0];
+      var correoMi=_correoLimpio(lista(md[s.filas[0]][cp])[0]);
+      if(!correoMi){ out.push({socio:code, existe:false, accion:'nada: el correo de Mi no tiene forma válida', filas_mi:s.filas.length}); return; }
       out.push({socio:code, existe:false, accion:'dar de alta con el correo de Mi', filas_mi:s.filas.length});
       if(aplicar){
         var fila=d.data[0].map(function(){ return ''; }), put=function(c,v){ if(H[c]!=null) fila[H[c]]=v; };
@@ -677,8 +857,8 @@ function _resolverSocios(token, aplicar){
    Sin aplicar, solo dice qué haría. */
 function _crearContador(token, email, alternos, nombre, aplicar){
   if(!_diagLector(token).ok) return {ok:false, error:'token'};
-  email=String(email||'').trim().toLowerCase(); if(email.indexOf('@')<0) return {ok:false, error:'bad_email'};
-  var alt=[].concat(alternos||[]).map(function(x){ return String(x||'').trim().toLowerCase(); }).filter(function(x){ return x.indexOf('@')>0 && x!==email; });
+  email=_correoLimpio(email); if(!email) return {ok:false, error:'bad_email'};
+  var alt=[].concat(alternos||[]).map(_correoLimpio).filter(function(x){ return x && x!==email; });
   var d=_all(), sh=d.sh, H=d.H, f=_findRow(email);
   if(H.perm_mi==null) return {ok:false, error:'sin columna perm_mi'};
   if(f){
@@ -691,7 +871,7 @@ function _crearContador(token, email, alternos, nombre, aplicar){
     return {ok:true, actualizado:true};
   }
   if(!aplicar) return {ok:true, existe:false, haria:'crear usuario contador', alternos:alt.length, columna_alterno:H.email_alterno!=null};
-  nombre=String(nombre||'Contabilidad').trim();
+  nombre=_textoHoja(nombre)||'Contabilidad';
   var row=[]; for(var k=0;k<sh.getLastColumn();k++) row.push('');
   var set=function(col, v){ if(H[col]!=null) row[H[col]]=v; };
   set('user_id', 'U-' + Utilities.getUuid().slice(0, 8).toUpperCase()); set('nombre', nombre); set('email', email);
@@ -714,8 +894,8 @@ function _crearContador(token, email, alternos, nombre, aplicar){
 function _accesoAyudanteMi(socioEmail, ayudanteEmail, nombre, aplicar){
   var norm=function(x){ return String(x||'').replace(/\s+/g,'').toLowerCase(); };
   var lista=function(x){ return String(x||'').toLowerCase().split(/[\s,;]+/).map(norm).filter(function(e){ return e.indexOf('@')>0; }); };
-  var socio=norm(socioEmail), ayu=norm(ayudanteEmail); nombre=String(nombre||'').trim().replace(/\s+/g,' ');
-  if(socio.indexOf('@')<1 || ayu.indexOf('@')<1) return {ok:false, error:'bad_email'};
+  var socio=norm(socioEmail), ayu=_correoLimpio(ayudanteEmail); nombre=_textoHoja(nombre).replace(/\s+/g,' ');
+  if(socio.indexOf('@')<1 || !ayu) return {ok:false, error:'bad_email'};
   if(!nombre) return {ok:false, error:'needs_name'};
   var d=_all(), sh=d.sh, H=d.H;
   if(H.perm_mi==null) return {ok:false, error:'sin columna perm_mi'};
@@ -875,7 +1055,7 @@ function _faceLista(email){ try{ return JSON.parse(PropertiesService.getScriptPr
 function _faceHuella(llave){ return _hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(llave), Utilities.Charset.UTF_8)); }
 function _faceEnroll(ses){
   if(!ses) return {ok:false, error:'session'};
-  var f=_findRow(ses.e); if(!f) return {ok:false, error:'no_user'};
+  var f=_filaSesion(ses); if(!f) return {ok:false, error:'no_user'};
   var email=String(f.d.data[f.i][f.d.H.email]||ses.e).toLowerCase();
   var llave=Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'');
   var l=_faceLista(email); l.push({h:_faceHuella(llave), t:Date.now()});
@@ -891,7 +1071,7 @@ function _faceLogin(email, llave){
 }
 function _faceOff(ses, llave){
   if(!ses) return {ok:false, error:'session'};
-  var f=_findRow(ses.e); if(!f) return {ok:false, error:'no_user'};
+  var f=_filaSesion(ses); if(!f) return {ok:false, error:'no_user'};
   var email=String(f.d.data[f.i][f.d.H.email]||ses.e).toLowerCase(), h=_faceHuella(llave||'');
   PropertiesService.getScriptProperties().setProperty(_faceClave(email), JSON.stringify(_faceLista(email).filter(function(x){ return x.h!==h; })));
   return {ok:true};

@@ -28,6 +28,12 @@ La referencia de usos de la isla que mandó Juan, solo como idea (nada de captur
 - **Gráfica en vivo**: el pulso del anillo.
 - **Pastillas compactas** con icono y dato: la cuenta atrás de un momento, una llamada, la batería.
 - **Tocar la isla la expande** a una tarjeta con controles.
+- **Anillo de cuenta atrás** alrededor del punto de color (ronda del 24-dic-2026): el aro se va cerrando mientras se acerca
+  un momento (la llegada de un huésped, una limpieza que debe terminar); al cerrarse, el punto late una vez. Solo pide
+  algo o muestra un avance (Decisión 117); sin número que cambie cada segundo.
+- **Borde apilado** (ronda del 28-dic-2026): con 2 o más pedidos esperando, un filo negro de 2 pt asoma debajo de la isla,
+  como las notificaciones apiladas de iOS; se ve que hay más sin escribir un número. Tocar la isla los recorre («1 de 2»).
+  Visible: se decide con banco A/B/C antes de hacerse.
 
 Colores vivos sobre negro, con la paleta de Alma (los colores de Los 4 de `js/alma-cuatro-colores.js` y los tokens de `ds/`).
 El equipo busca patrones nuevos así **de forma continua**: cada ronda trae al menos uno al catálogo (aquí, en el mismo PR).

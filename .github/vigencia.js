@@ -58,7 +58,7 @@ function caja(o) {
     pendAvisar_: (adm, texto, op) => { tarjetas.push({ texto, op }); return true; },
     callePendDeAviso_: (pends, id) => (pends || []).filter(x => String(x.ret_id) === String(id) || String(x.id) === String(id)).pop() || null
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   ['horaalma.js', 'promesas.js', 'vigencia.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
   const prom = p => {
     const CAB = ctx.PROM_CAB_, s = ctx.hojaProm_(), id = 'pr' + s.filas.length;

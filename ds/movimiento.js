@@ -6,6 +6,11 @@
   function repite(el, cls, ms) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, ms || 500); }
   function token(n, def) { try { var v = parseFloat(getComputedStyle(d.documentElement).getPropertyValue(n)); return isFinite(v) && v > 0 ? v : def; } catch (e) { return def; } }
   function tr(x, y, extra) { return "translate(" + x + "px," + y + "px)" + (extra ? " " + extra : ""); }
+  /* ¿está en la página y ocupa lugar? Lo que no se ve no se mueve ni se mide. */
+  function seVe(el) { try { return !!(el && el.isConnected && el.getClientRects().length); } catch (e) { return false; } }
+  /* cuánto agranda la pantalla a el (un padre con scale, como --ini-k en el iPad): lo medido se pasa a sus propios px */
+  function escalaDe(el, caja) { var a = el.offsetWidth, k = a ? caja.width / a : 1; return k > 0 && isFinite(k) ? k : 1; }
+  var EASE = "cubic-bezier(.22,.61,.36,1)", PAR = /[\uD800-\uDFFF]/;
   w.SAMov = {
     /* 4 · error: sacude (si se puede) y deja el borde rojo hasta que la persona vuelva a escribir */
     sacudir: function (el) {
@@ -233,6 +238,182 @@
       if (!panel || !boton) return; var a = boton.getBoundingClientRect(), b = panel.getBoundingClientRect();
       panel.style.setProperty("--origen", Math.round(a.left + a.width / 2 - b.left) + "px " + Math.round(a.top + a.height / 2 - b.top) + "px");
       if (!quieto()) repite(panel, "sa-desde");
+    },
+
+    /* ── Microanimaciones (Juan, 28-dic-2026: «Tenemos que implementar estos en diferentes partes del app de Alma. Donde
+       corresponda»; ds/movimiento.md, reglas 9 a 14). Lo chico que contesta un toque o un cambio. Todas: solo transform y
+       opacity, con Web Animations o una clase (corren solas, sin bucle propio), los números de ds/tokens/motion.css y, con
+       «reducir movimiento», el cambio se hace igual pero sin viaje. El texto del elemento es siempre el nuevo desde el
+       primer momento: quien lo lee (una revisión, un lector de pantalla, otro código) nunca ve uno a medias. ── */
+
+    /* 10 · qué letras se quedan (pura, sin tocar la página): la subsecuencia común más larga entre el texto de antes y el
+       nuevo. → { quedan: [[i en antes, j en nuevo]…], salen: [i…], entran: [j…] } */
+    letras: function (a, b) {
+      a = String(a == null ? "" : a); b = String(b == null ? "" : b);
+      var n = a.length, m = b.length, i, j, L = [];
+      for (i = 0; i <= n; i++) { L.push([]); for (j = 0; j <= m; j++) L[i].push(0); }
+      for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = a.charAt(i) === b.charAt(j) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+      var quedan = [], salen = [], entran = []; i = 0; j = 0;
+      while (i < n && j < m) {
+        if (a.charAt(i) === b.charAt(j)) { quedan.push([i, j]); i++; j++; }
+        else if (L[i + 1][j] >= L[i][j + 1]) salen.push(i++);
+        else entran.push(j++);
+      }
+      while (i < n) salen.push(i++);
+      while (j < m) entran.push(j++);
+      return { quedan: quedan, salen: salen, entran: entran };
+    },
+    /* 10 · el texto que se transforma: al cambiar una palabra por otra, las letras que coinciden se deslizan a su lugar
+       nuevo, las que sobran se apagan donde estaban y las nuevas aparecen. el: un elemento que solo lleva texto, en un
+       renglón (un botón, una etiqueta, un estado). Si no se puede (dos renglones, muy largo, no se ve), pone el texto y ya.
+       Al terminar queda el texto solo, como si nada. */
+    texto: function (el, nuevo) {
+      if (!el) return; nuevo = String(nuevo == null ? "" : nuevo);
+      if (el._saTxFin) el._saTxFin();
+      var antes = el.textContent, nodo = el.firstChild;
+      if (antes === nuevo) return;
+      var MAX = 60, directo = function () { el.textContent = nuevo; };
+      if (quieto() || !el.animate || !d.createRange || !antes || !nuevo || el.childNodes.length !== 1 || nodo.nodeType !== 3 ||
+        antes.length > MAX || nuevo.length > MAX || PAR.test(antes + nuevo) || !seVe(el)) { directo(); return; }
+      var unRenglon = function (cajas) { var t = null; return cajas.every(function (c) { if (!c.width) return true; if (t === null) t = c.top; return Math.abs(c.top - t) < c.height * .5; }); };
+      var rg = d.createRange(), de = [], i;
+      for (i = 0; i < antes.length; i++) { rg.setStart(nodo, i); rg.setEnd(nodo, i + 1); de.push(rg.getBoundingClientRect()); }
+      if (!unRenglon(de)) { directo(); return; }
+      /* las letras van juntas en una sola caja (<sa-tx>): si el es flex o grid, sigue teniendo un solo hijo, como con su
+         texto. Las etiquetas son propias (<sa-tx>, <sa-l>, <sa-f>) y no span ni i: así ninguna regla de la página que diga
+         «.boton span { … }» les cae encima. */
+      var sp = [], cj = d.createElement("sa-tx");
+      for (i = 0; i < nuevo.length; i++) { var s = d.createElement("sa-l"); s.textContent = nuevo.charAt(i); cj.appendChild(s); sp.push(s); }
+      el.textContent = ""; el.appendChild(cj);
+      var a = sp.map(function (x) { return x.getBoundingClientRect(); });
+      if (!unRenglon(a)) { directo(); return; }
+      var E = cj.getBoundingClientRect(), k = escalaDe(cj, E), P = w.SAMov.letras(antes, nuevo), D = token("--micro-d", 260), esc = token("--micro-escalon", 28), anims = [];
+      var ve = function (x, ks, op) { try { anims.push(x.animate(ks, op)); } catch (e) {} };
+      P.quedan.forEach(function (q) {
+        var dx = (de[q[0]].left - a[q[1]].left) / k, dy = (de[q[0]].top - a[q[1]].top) / k;
+        if (Math.abs(dx) > .5 || Math.abs(dy) > .5) ve(sp[q[1]], [{ transform: tr(dx.toFixed(2), dy.toFixed(2)) }, { transform: "none" }], { duration: D, easing: EASE });
+      });
+      P.entran.forEach(function (j, n) {
+        ve(sp[j], [{ opacity: 0, transform: "translateY(.35em) scale(.8)" }, { opacity: 1, transform: "none" }], { duration: D * .7, delay: D * .3 + Math.min(n * esc, D * .5), fill: "backwards", easing: EASE });
+      });
+      P.salen.forEach(function (i0) {
+        var f = d.createElement("sa-f"), c = de[i0]; f.setAttribute("aria-hidden", "true"); f.setAttribute("data-l", antes.charAt(i0));
+        f.style.left = ((c.left - E.left) / k).toFixed(2) + "px"; f.style.top = ((c.top - E.top) / k).toFixed(2) + "px";
+        cj.appendChild(f); ve(f, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-.35em) scale(.8)" }], { duration: D * .6, fill: "forwards", easing: EASE });
+      });
+      var hecho = false, t = 0, fin = function () {
+        if (hecho) return; hecho = true; clearTimeout(t); el._saTxFin = null;
+        anims.forEach(function (x) { try { x.cancel(); } catch (e) {} });
+        if (cj.parentNode === el) el.textContent = nuevo;   /* si alguien puso otro texto mientras tanto, ese se queda */
+      };
+      el._saTxFin = fin; t = setTimeout(fin, D * 1.5 + 60);
+    },
+    /* 11 · el cambio de ícono: uno se funde en el otro. viejo: el ícono que se ve (un svg, un i, un span); html: el
+       nuevo. El nuevo toma su lugar en el acto (mismo padre, mismo sitio: las reglas de CSS le siguen llegando) y el de antes
+       se queda encima, sin ocupar lugar, mientras se achica y se apaga. → el ícono nuevo. */
+    icono: function (viejo, html) {
+      if (!viejo || !viejo.parentNode) return null;
+      var padre = viejo.parentNode, caja = d.createElement(padre.nodeName === "svg" ? "g" : "span"); caja.innerHTML = html;
+      var nuevo = caja.firstElementChild; if (!nuevo) return null;
+      if (viejo._saIcFin) viejo._saIcFin();
+      var c = viejo.getBoundingClientRect();
+      if (quieto() || !nuevo.animate || !seVe(viejo) || !c.width) { padre.replaceChild(nuevo, viejo); return nuevo; }
+      /* dónde queda el de antes dentro de quien lo contiene (su padre, si ya está posicionado; si no, el de su padre) */
+      var cont = getComputedStyle(padre).position !== "static" ? padre : (padre.offsetParent || d.body), C = cont.getBoundingClientRect(), k = escalaDe(cont, C);
+      padre.insertBefore(nuevo, viejo);
+      viejo.classList.add("sa-ic-f"); viejo.setAttribute("aria-hidden", "true");
+      viejo.style.left = ((c.left - C.left) / k - cont.clientLeft).toFixed(2) + "px"; viejo.style.top = ((c.top - C.top) / k - cont.clientTop).toFixed(2) + "px";
+      viejo.style.width = (c.width / k).toFixed(2) + "px"; viejo.style.height = (c.height / k).toFixed(2) + "px";
+      var D = token("--micro-d", 260), anims = [], hecho = false, fin = function () {
+        if (hecho) return; hecho = true; nuevo._saIcFin = null;
+        anims.forEach(function (x) { try { x.cancel(); } catch (e) {} });
+        if (viejo.parentNode) viejo.parentNode.removeChild(viejo);
+      };
+      try {
+        anims.push(viejo.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.5) rotate(-18deg)" }], { duration: D * .7, fill: "forwards", easing: EASE }));
+        anims.push(nuevo.animate([{ opacity: 0, transform: "scale(.5) rotate(18deg)" }, { opacity: 1, transform: "none" }], { duration: D, fill: "backwards", easing: EASE }));
+        anims[1].onfinish = fin; anims[1].oncancel = fin;
+      } catch (e) { fin(); }
+      nuevo._saIcFin = fin;
+      return nuevo;
+    },
+    /* 12 · el odómetro: al cambiar un número, solo ruedan los dígitos que cambiaron, uno tras otro desde las unidades; el
+       que sale y el que entra se estiran y se aclaran al pasar. Sube si el número crece y baja si baja. el: un elemento que
+       solo lleva el número (o una hora: «5:30 p. m.»); texto: lo nuevo. La primera vez, vacío o sin verse, lo pone y ya. */
+    odometro: function (el, texto) {
+      if (!el) return; texto = String(texto == null ? "" : texto);
+      if (el._saOdoFin) el._saOdoFin();
+      var antes = el.textContent;
+      if (antes === texto) return;
+      if (quieto() || !antes || !texto || el.children.length || texto.length > 24 || PAR.test(antes + texto) || !seVe(el)) { el.textContent = texto; return; }
+      var num = function (t) { return +(t.replace(/\D/g, "") || 0); }, dir = num(texto) < num(antes) ? -1 : 1;
+      /* todo va en una sola caja (<sa-odo>, con sus columnas <sa-c> y su dígito <sa-n>: etiquetas propias, como en SAMov.texto):
+         si el es flex o grid, sigue teniendo un solo hijo, como con su texto */
+      var n = texto.length, corre = antes.length - n, frag = d.createElement("sa-odo"), fijo = "", cols = [], i;
+      for (i = 0; i < n; i++) {
+        var c = texto.charAt(i), v = i + corre >= 0 ? antes.charAt(i + corre) : "";
+        if (c === v) { fijo += c; continue; }
+        if (fijo) { frag.appendChild(d.createTextNode(fijo)); fijo = ""; }
+        var col = d.createElement("sa-c"), cara = d.createElement("sa-n"); col.setAttribute("data-antes", v);
+        col.style.setProperty("--dir", dir); cara.textContent = c; col.appendChild(cara); frag.appendChild(col); cols.push(col);
+      }
+      if (fijo) frag.appendChild(d.createTextNode(fijo));
+      cols.forEach(function (col, j) { col.style.setProperty("--i", cols.length - 1 - j); });   /* las unidades primero */
+      el.textContent = ""; el.appendChild(frag);
+      var hecho = false, t = 0, fin = function () {
+        if (hecho) return; hecho = true; clearTimeout(t); el._saOdoFin = null;
+        if (frag.parentNode === el) el.textContent = texto;
+      };
+      el._saOdoFin = fin; t = setTimeout(fin, token("--odometro-d", 420) + cols.length * token("--micro-escalon", 28) + 60);
+    },
+    /* 13 · se lo traga su botón: al cerrar una tarjeta, vuelve al botón que la abrió. Viaja en arco (no en línea recta:
+       --traga-arco), se angosta primero por donde entra y al final se apaga dentro del botón. listo() se llama al
+       terminar: ahí se esconde de verdad (la animación no deja nada puesto). opts.desde: la caja donde se veía la tarjeta
+       (getBoundingClientRect), si la página cambió de forma en el mismo toque y la tarjeta ya no está ahí: el viaje sale
+       de donde se veía, sin brinco. → { fin } para terminarla ya (p. ej. si se vuelve a abrir). Con «reducir movimiento»
+       o sin verse, listo() en el acto. */
+    traga: function (panel, boton, listo, opts) {
+      var hecho = false, a = null, fin = function () {
+        if (hecho) return; hecho = true;
+        if (listo) listo();
+        if (a) { a.onfinish = a.oncancel = null; try { a.cancel(); } catch (e) {} }
+      };
+      if (!panel || !boton || quieto() || !panel.animate || !seVe(panel) || !seVe(boton)) { fin(); return { fin: fin }; }
+      var P = panel.getBoundingClientRect(), B = boton.getBoundingClientRect(), V = (opts && opts.desde) || P, k = escalaDe(panel, P);
+      if (!P.width || !P.height || !B.width || !V.width) { fin(); return { fin: fin }; }
+      var x0 = (V.left + V.width / 2 - P.left - P.width / 2) / k, y0 = (V.top + V.height / 2 - P.top - P.height / 2) / k,
+        x1 = (B.left + B.width / 2 - P.left - P.width / 2) / k, y1 = (B.top + B.height / 2 - P.top - P.height / 2) / k,
+        sx = Math.max(.04, Math.min(1, B.width / P.width)), sy = Math.max(.04, Math.min(1, B.height / P.height)),
+        arco = Math.max(0, Math.min(1, token("--traga-arco", .6))), N = 12, ks = [];
+      /* el botón queda arriba o abajo de la tarjeta: primero se pone bajo él y al final sube (o baja) hacia él; si queda a
+         un lado, al revés. El punto de control del arco es esa esquina, tanto como diga --traga-arco. */
+      var vertical = V.top >= B.bottom - 1 || V.bottom <= B.top + 1;
+      var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, cx = mx + ((vertical ? x1 : x0) - mx) * arco, cy = my + ((vertical ? y0 : y1) - my) * arco;
+      /* el transform escala desde el transform-origin de la tarjeta: se descuenta para que su centro siga el arco */
+      var og = String(getComputedStyle(panel).transformOrigin || "").split(" "), ox = parseFloat(og[0]), oy = parseFloat(og[1]);
+      var qx = (isFinite(ox) ? P.width / k / 2 - ox : 0), qy = (isFinite(oy) ? P.height / k / 2 - oy : 0);
+      for (var i = 0; i <= N; i++) {
+        var u = i / N, e = Math.pow(u, 1.7), r = 1 - e, pronto = 1 - Math.pow(1 - Math.min(1, u * 1.4), 2);
+        var fx = 1 - (1 - sx) * (vertical ? pronto : e), fy = 1 - (1 - sy) * (vertical ? e : pronto);
+        var x = r * r * x0 + 2 * r * e * cx + e * e * x1 + qx * (1 - fx), y = r * r * y0 + 2 * r * e * cy + e * e * y1 + qy * (1 - fy);
+        ks.push({ offset: u, opacity: u < .6 ? 1 : Math.max(0, 1 - (u - .6) / .4), transform: tr(x.toFixed(2), y.toFixed(2), "scale(" + fx.toFixed(4) + "," + fy.toFixed(4) + ")") });
+      }
+      try { a = panel.animate(ks, { duration: token("--traga-d", 300), easing: "linear", fill: "forwards" }); a.onfinish = a.oncancel = fin; } catch (e) { fin(); }
+      return { fin: fin };
+    },
+    /* 14 · del anillo a la casilla: mientras algo se guarda, un anillo da vueltas; cuando el Hub dice que sí, el anillo se
+       cierra, se vuelve casilla y dibuja su palomita. el: un <span> vacío (se vuelve .sa-casilla la primera vez);
+       estado: "espera" | "carga" | "hecho"; opts.ya: pintarla ya hecha, sin el dibujo (lo que ya estaba hecho al abrir).
+       «Hecho» solo cuando de verdad se guardó: si falla, vuelve a "espera" y el error lo dice su texto. → el */
+    casilla: function (el, estado, opts) {
+      if (!el) return null;
+      if (!el.classList.contains("sa-casilla")) {
+        el.classList.add("sa-casilla"); el.setAttribute("aria-hidden", "true"); el.textContent = "";
+        ["sa-cas-aro", "sa-cas-tramo", "sa-cas-llena", "sa-cas-p sa-cas-p1", "sa-cas-p sa-cas-p2"].forEach(function (c) { var i = d.createElement("sa-i"); i.className = c; el.appendChild(i); });
+      }
+      el.classList.toggle("sa-cas-ya", !!(opts && opts.ya));
+      el.setAttribute("data-estado", estado === "carga" || estado === "hecho" ? estado : "espera");
+      return el;
     }
   };
 })(window, document);

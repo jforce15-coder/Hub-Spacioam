@@ -108,24 +108,47 @@ function tarjPar_(t, re, hasta) {
 function tarjLimiteTexto_(t, contado, minimo) {
   var signo = '(?:Qtz\\.?\\s*\\(Q\\)|Dls\\.?\\s*\\(\\$\\)|US\\$|[Q$.:*\\s])*', monto = '(\\d{1,3}(?:,\\d{3})*\\.\\d{2})', re = /l[ií]mite de cr[eé]dito/gi, m, l = [];
   while ((m = re.exec(t))) { var x = new RegExp('^' + signo + monto + signo + monto + '(?!\\d)').exec(t.slice(m.index + m[0].length, m.index + m[0].length + 90)); if (x) l.unshift([tarjNumero_(x[1]), tarjNumero_(x[2])]); }
+  return tarjLimiteBueno_(l, contado, minimo);
+}
+/* El primero de los pares candidatos que puede ser un límite, o null. Pura. */
+function tarjLimiteBueno_(l, contado, minimo) {
   var igual = function (a, b) { return !!b && a[0] === b[0] && a[1] === b[1]; };
   l = l.filter(function (p) { return p[0] >= 500 && !igual(p, contado) && !igual(p, minimo) && !(contado && (contado[0] > p[0] * 1.5 || (p[1] > 0 && contado[1] > p[1] * 1.5))); });
   return l.length ? { qtz: l[0][0], usd: l[0][1] } : null;
+}
+/* El cuadro de pago de Promerica por columnas: el orden en que su PDF guarda el texto (comprobado con un estado de cuenta real,
+   23-dic-2026, issue #1999): primero los tres montos en Q (contado, mínimo, límite) y luego los tres en US$
+   («Pago al Contado Qtz.(Q) 1,111.11 Pago Mínimo * LÍMITE DE CRÉDITO 150.00 … 99,000.00 Dls.($) 22.22 15.00 Dls.($) 9,000.00»).
+   Solo con las etiquetas en orden, un solo monto antes de «Pago Mínimo», exactamente seis hasta «Tasa de interés» y «Dls.($)»
+   entre el 3.º y el 4.º; si no,
+   null y se lee por filas. Así el contado no se toma de la fila de otra columna (el disponible al corte). Pura. */
+function tarjPromColumnas_(t) {
+  var i = t.search(/pago al contado/i); if (i < 0) return null;
+  var r = t.slice(i), j = r.search(/tasa de inter/i); if (j < 0) return null;
+  r = r.slice(0, j);
+  var mi = r.search(/pago m[ií]nimo/i), li = r.search(/l[ií]mite de cr[eé]dito/i);
+  if (mi < 0 || li < mi || (r.slice(0, mi).match(TARJ_MONTO_RE_) || []).length !== 1) return null;
+  var re = new RegExp(TARJ_MONTO_RE_.source, 'g'), m, n = [], fin = [];
+  while ((m = re.exec(r))) { n.push(tarjNumero_(m[0])); fin.push([m.index, m.index + m[0].length]); }
+  if (n.length !== 6 || n.some(function (x) { return x == null; })) return null;
+  /* la columna en US$ empieza en el 4.º monto: «Dls.($)» va entre el 3.º y el 4.º */
+  if (!/dls|us\$|d[oó]lares/i.test(r.slice(fin[2][1], fin[3][0]))) return null;
+  return { contado: [n[0], n[3]], minimo: [n[1], n[4]], limite: [n[2], n[5]] };
 }
 /* Promerica: el texto del PDF adjunto («FECHA DE CORTE 02/01/2027 FECHA DE PAGO 25/01/2027 … Pago al Contado 1,111.11
    22.22 Pago Mínimo * 150.00 15.00», en quetzales y luego en dólares). Las dos fechas pueden salir juntas después de sus
    etiquetas: la más vieja es el corte y la otra la fecha de pago. */
 function tarjLeerPromerica_(texto) {
-  var t = tarjLimpio_(texto);
-  var contado = tarjPar_(t, /pago al contado/i, /pago m[ií]nimo/i) || tarjPar_(t, /saldo al corte/i, /disponible/i);
-  var minimo = tarjPar_(t, /pago m[ií]nimo/i, /tasa de inter/i);
+  var t = tarjLimpio_(texto), col = tarjPromColumnas_(t);
+  var contado = col ? col.contado : tarjPar_(t, /pago al contado/i, /pago m[ií]nimo/i) || tarjPar_(t, /saldo al corte/i, /disponible/i);
+  var minimo = col ? col.minimo : tarjPar_(t, /pago m[ií]nimo/i, /tasa de inter/i);
   var i = t.search(/fecha de corte/i), fechas = [];
   if (i >= 0) (t.slice(i, i + 160).match(/\d{1,2}\/\d{1,2}\/\d{4}/g) || []).forEach(function (f) { f = tarjFecha_(f); if (f && fechas.indexOf(f) < 0) fechas.push(f); });
   fechas = fechas.slice(0, 2).sort();
   var j = t.search(/fecha de pago/i);
   if (fechas.length < 2 && j >= 0) { var f2 = tarjFecha_((t.slice(j).match(/\d{1,2}\/\d{1,2}\/\d{4}/) || [])[0]); if (f2) fechas = [fechas[0] || '', f2]; }
   return tarjCompleta_({
-    credito: tarjLimiteTexto_(t, contado, minimo),   // null: no se pudo leer (el aviso sale igual)
+    credito: col ? tarjLimiteBueno_([col.limite], contado, minimo) : tarjLimiteTexto_(t, contado, minimo),   // null: no se pudo leer (el aviso sale igual)
     qtz: { contado: contado ? contado[0] : null, minimo: minimo ? minimo[0] : null },
     usd: { contado: contado ? contado[1] : null, minimo: minimo ? minimo[1] : null },
     corte: fechas.length === 2 ? fechas[0] : '', limite: fechas.length === 2 ? fechas[1] : (fechas[0] || ''),

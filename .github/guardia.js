@@ -37,7 +37,7 @@ function caja(o) {
     vozSecEncolar_: (tel, pedido, conf, envio, juan) => { if (o.encolarFalla) throw new Error('sin cola'); cola.push({ tel, pedido, conf, juan }); return { ok: true, en_proceso: true }; },
     pendAvisar_: (adm, t, x) => { pend.push({ t, x }); return true; }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(CANDADO_ + leer('guardia.js'), ctx, { filename: 'guardia.js' });
   if (!o.sinJuez) { vm.runInContext(leer('enviodirecto.js'), ctx, { filename: 'enviodirecto.js' }); vm.runInContext(leer('envioconfirma.js'), ctx, { filename: 'envioconfirma.js' }); }   // el juez de envíos
   if (o.leer) ctx.envioLlamadaLeer_ = o.leer;
@@ -90,6 +90,18 @@ const LLAMADA = [
   ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c3') === true && cola.length === 1, 'la secretaria con ok:false no respalda → se pide');
   const t2 = [U(5, 'Busca el anuncio.'), A(8, '', { tool_results: [{ tool_name: 'lookup_reservation', result_value: '{"ok":true}' }] }), A(10, 'Me encargo.')];
   ok(caja().X.guardiaSinPedir_(t2) !== null, 'otra herramienta (buscar una reserva) no cuenta como pedirlo');
+}
+
+/* 3b · Se oyó cortado o con otra voz (vozid.js): Alma ya dijo que no se hizo; al colgar no se vuelve a pedir. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md) */
+{ const FR = v => ({ tool_calls: [{ request_id: 'f1', tool_name: 'enviar_confirmado', params_as_json: '{"pedido":"Mándale a Pedro el horario de la piscina"}' }], tool_results: [{ request_id: 'f1', tool_name: 'enviar_confirmado', result_value: JSON.stringify({ ok: false, voz_id: v, error: 'NO SE HIZO' }) }] });
+  for (const v of ['cortada', 'otra']) {
+    const t = [U(5, 'Mándale a Pedro el horario de la piscina.'), A(8, 'Me encargo de mandárselo.'), A(9, '', FR(v)), A(10, 'Todavía no lo envié. ¿Me lo repites?'), U(14, 'Déjalo, luego hablamos.')];
+    const c = caja(); ok(c.X.guardiaAlColgar_(ADM, '50255550100', t, 'f') === false && !c.cola.length, 'lo que Voice ID frenó (' + v + ') no se vuelve a pedir al colgar');
+  }
+  const f3 = FR('cortada'), t3 = [U(5, 'Dile a Ana que ya vamos.'), A(8, 'Me encargo.', { tool_calls: f3.tool_calls }), U(9, 'Qué bonito está el día hoy.'), A(10, '', { tool_results: f3.tool_results }), U(14, 'Déjalo.')];
+  const c3 = caja(); ok(c3.X.guardiaAlColgar_(ADM, '50255550100', t3, 'f3') === false && !c3.cola.length, 'tampoco si Juan habló antes de que volviera el resultado');
+  const t2 = [U(5, 'Mándale a Pedro el horario de la piscina.'), A(8, 'Me encargo de mandárselo.'), A(9, '', FR('cortada')), A(10, '¿Me lo repites?'), U(14, 'Que le mandes a Pedro el horario de la piscina.'), A(16, 'Me encargo de mandárselo.')];
+  const c2 = caja(); ok(c2.X.guardiaAlColgar_(ADM, '50255550100', t2, 'f2') === true && c2.cola.length === 1 && /Que le mandes a Pedro/.test(c2.cola[0].pedido), 'si lo repitió y Alma no lo pidió, sí se pide');
 }
 
 /* 4 · Lo que ya salió no se repite */
@@ -151,7 +163,7 @@ const LLAMADA = [
 { const VOZ = leer('voz.js');
   const pc = (/\nfunction vozPostCall_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0];
   ok(/if \(admC\) \{ try \{ guardiaAlColgar_\(admC, tel, d\.transcript, convEL\)/.test(pc), 'vozPostCall_ corre la guardia con un administrador');
-  const enc = (/\nfunction vozSecEncolar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0], pro = (/\nfunction vozSecProcesar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0] + '\n' + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0];
+  const enc = (/\nfunction vozSecEncolar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0], pro = (/\nfunction vozSecProcesar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0] + '\n' + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0] + '\n' + (/\nvar VOZ_SEC_WA_RX_[\s\S]*?\nfunction vozSecParaMiWhatsApp_[\s\S]*?\n\}/.exec(VOZ) || [''])[0];
   /* Encolar y procesar un pedido largo con dobles: la propiedad lleva 3000 caracteres y la caché el pedido completo. */
   const props = {}, cache = {}, hechos = [];
   const ctx = { console: { log() {}, error() {} }, JSON, Math, String, Number, Object, Array, Date,
@@ -162,7 +174,7 @@ const LLAMADA = [
     opFilas_: () => [], opGuardar_: () => ({ id: 1 }), opAgente_: (adm, pedido) => { hechos.push(pedido); return { respuesta: 'ok', hechas: [] }; },
     chatTurnoCerrar_: () => ({}), orbitaTermina_() {}, vozEnvioFallo_() {}, vozSecAvisar_() {}, AGENTE_CONF_: false, ORBITA_ACTUAL_: null,
     envioFondoPoner_: () => true, envioFondoCerrar_: r => r, spSalida_() {} };
-  vm.createContext(ctx); vm.runInContext(CANDADO_ + enc + pro, ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx); vm.runInContext(CANDADO_ + enc + pro, ctx);
   const largo = 'Pedido de una llamada: ' + DICTADO + DICTADO;
   ctx.vozSecEncolar_('50255550100', largo, false);
   const enCola = JSON.parse(props.VOZ_SEC_COLA || '[]');
@@ -345,7 +357,14 @@ const LLAMADA = [
   const c = caja(); c.X.vozEsConferencia_ = () => true;
   c.X.guardiaAlColgar_(ADM, '50255550100', t, 'c17c');
   ok(!c.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · llamada abierta desde el modo conferencia: las notas sí se toman, no se avisa que no');
+  const n = caja(); n.X.confTomando_ = (e) => e === ADM.email;
+  n.X.guardiaAlColgar_(ADM, '50255550100', t, 'c17n');
+  ok(!n.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · «toma notas de esta reunión» y la app las está tomando (specs/2026-12-27-notas-de-reunion): no se avisa que no');
 }
+
+/* Notas de una reunión (specs/2026-12-27-notas-de-reunion): sus revisiones completas viven aparte y corren con esta. */
+if (require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'notas-reunion.js'), DIR], { stdio: 'inherit' }).status) fallo = 1;
+if (require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'conf-audio-liviano.js'), DIR], { stdio: 'inherit' }).status) fallo = 1;   // la cola del audio de reuniones lee liviano
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }
 console.log('OK guardia del «me encargo»');

@@ -19,7 +19,7 @@ var USOM_ESFERAS_ = ['Propósito', 'Relaciones', 'Finanzas', 'Health', 'Comunida
 
 function usoMesReglas_() {
   var sh = hojaCrear_('IA_CATEGORIAS', USOM_CAB_);
-  if (sh.getLastRow() < 2) USOM_SEMILLA_.forEach(function (f) { sh.appendRow(f); });
+  if (sh.getLastRow() < 2) USOM_SEMILLA_.forEach(function (f) { sh.appendRow(celdaSegura_(f)); });
   return sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().filter(function (r) { return r[0]; }).map(function (r) {
     var re = null; try { re = new RegExp(String(r[0]), 'i'); } catch (e) {}
     var sub = String(r[2] || 'General');

@@ -158,7 +158,9 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     });
     ok(ab.ve && ab.exp === 'true' && /17°/.test(ab.txt) && /máx\. 19°/.test(ab.txt) && ab.alto <= 51 * (vp.width > 700 ? 1.25 : 1), `${n} · tocar el clima abre el Pronóstico debajo, en una píldora delgada (${Math.round(ab.alto)} px): «${ab.txt.slice(0, 50)}»`);
     await p.mouse.click(vp.width / 2, vp.height - 200); await p.clock.runFor(400);
-    ok(await p.evaluate(() => document.querySelector('#tb-hora .th-det').hidden), `${n} · tocar fuera lo cierra`);
+    let cerrado = false; // al detalle se lo traga su pieza (SAMov.traga, ds/movimiento.md regla 13): esa animación corre con el reloj real y se espera hasta 3 s
+    for (let i = 0; i < 30 && !cerrado; i++) { cerrado = await p.evaluate(() => document.querySelector('#tb-hora .th-det').hidden); if (!cerrado) await p.waitForTimeout(100); }
+    ok(cerrado && await p.evaluate(() => !document.querySelector('#tb-hora .th-det').getAnimations().length), `${n} · tocar fuera lo cierra (se lo traga su pieza y no queda nada puesto)`);
     await p.evaluate(() => document.documentElement.classList.add('san-ocupada')); await p.clock.runFor(1200);
     let oculta = false; // la transición de CSS corre con el reloj real: se espera hasta 3 s
     for (let k = 0; k < 15 && !oculta; k++) { oculta = await p.evaluate(() => getComputedStyle(document.getElementById('tb-hora')).visibility === 'hidden'); if (!oculta) await new Promise((r) => setTimeout(r, 200)); }

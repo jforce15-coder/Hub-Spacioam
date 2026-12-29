@@ -45,6 +45,7 @@ móvil, no deberían estar abajo del island bar».
 - **Corrección de Juan (17-dic-2026)**: la primera versión de esta decisión (Hub #1801, alma-app #399) cambió el dibujo por
   un círculo sólido sin partículas. Juan: «Me cambiaste nuevamente me hiciste más grande los 4 fantásticos, que lo agradezco, pero ahora los 4 fantásticos ya no son destellos ni son galaxias como lo habíamos diseñado con partículas, sino que ahora son círculos y no es lo que habíamos pedido. Necesito que por favor no cambies ese tipo de diseño porque no lo pedí en ningún momento. No hicimos ninguno de esos cambios. Lo que cambiamos fue únicamente funcionalidad y visibilidad y comportamiento.»
   Cambiar tamaño, lugar o comportamiento nunca autoriza a cambiar el dibujo: el aspecto de Los 4 solo lo cambia Juan.
+- **Cambiado por la Decisión 200** ([200-los-4-sin-circulos-y-a-su-progreso.md](200-los-4-sin-circulos-y-a-su-progreso.md)): la fila va sin aros y tocarla abre el Progreso de cada pedido.
 - **Solo las 4 esferas, sin texto** («No me gusta que tenga el texto de libre abajo»). **El estado se lee en el punto**: trabajando se mueve a su manera (pasitos, carrito, picada, péndulo, a la mitad de amplitud) con un aro fino de
   su color; trabado, un aro ámbar quieto; «te toca a ti», el aro durazno que late (también sin aviso). Apagados, su dibujo entero (sin atenuar).
   Las palabras quedan para VoiceOver (la etiqueta de la zona del toque) y para las Sesiones de los 4.

@@ -35,10 +35,11 @@
   <a href="inicio.html" id="pp-ini">Volver al inicio</a>
 </main>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/alma-client.js?v=2026-12-28-chats"></script>
+<script src="../js/sa-nav.js?v=2026-12-29-inicio3d"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
-<script src="../js/sa-prueba.js?v=2026-12-22-armazon-elegir"></script>
+<script src="../js/sa-record.js?v=2026-12-25-record"></script>
+<script src="../js/sa-prueba.js?v=2026-12-28-armazon-micro"></script>
 <script>
 (function () {
   "use strict";
@@ -81,6 +82,10 @@
     if (!pv && r && r.sin_guion && r.proyecto_id) { location.replace("proyectos.html#" + encodeURIComponent(r.proyecto_id)); return null; }
     if (!pv && !(r && r.ok && r.prueba)) { decir("No encuentro esa prueba", (r && r.error) || "Puede que ya la hayan cerrado. Mírala en Pruebas, en el Centro de mando."); return null; }
     /* Por probar (o «Claudio la revisó»: probar otra vez): la prueba guiada. Lo demás: ver, elegir y anotar. */
+    /* La roca de verdad, viva en su hueco de la prueba, igual que en el inicio (Juan, 7-dic-2026: «Alma está como estática en
+       esta pantalla»): el hueco solo recibe a la piedra de una escena (js/sa-nav.js, huecoDe) y esta página no tenía ninguna,
+       así que desde que la prueba abre sin el inicio el hueco quedaba vacío. Nace donde está el botón y viaja a su hueco. */
+    if (window.SANav && SANav.escena) { try { var bo = SANav.tapada().roca; SANav.escena(bo ? { x: bo.x / innerWidth, y: bo.y / innerHeight, s: bo.tam } : null); } catch (e) {} }
     $("pp").style.visibility = "hidden";   // «Abriendo la prueba…» ya cumplió: no queda como una mancha oscura detrás del vidrio de la prueba
     return !pv && r.prueba.puede_probar && r.prueba.proyecto_id ? probar(r) : ver(r);
   }, function () { decir("No pude abrir la prueba", "Revisa tu internet e intenta otra vez."); return null; }).then(function (cerro) {

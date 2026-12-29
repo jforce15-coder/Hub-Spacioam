@@ -9,6 +9,16 @@
   --insignia-curva:cubic-bezier(.34,1.36,.5,1); /* @kind other */
   /* El Acordeón del Giro (Juan, 11-dic-2026; Decisión 034): el menú se guarda en la roca y se despliega uno tras otro (SAMov.acordeon) */
   --resorte-rebote:1.04; /* @kind other */ --acordeon-escalon:32ms; /* @kind other */ --acordeon-pasa:.3; /* @kind other */
+  /* Microanimaciones (Juan, 28-dic-2026; ds/movimiento.md, reglas 9 a 14): lo chico que contesta un toque o un cambio.
+     --micro-d: cambio de ícono y de texto · --micro-escalon: entre una letra o un dígito y el siguiente · --odometro-d y
+     --odometro-viaje: cuánto tarda y cuánto rueda un dígito · --aplasta-x / --aplasta-y: cuánto se estira y se aplasta lo
+     que se aprieta · --traga-d y --traga-arco: la tarjeta que vuelve a su botón (0 = en línea recta, 1 = por la esquina) ·
+     --casilla-d: del anillo a la casilla con su palomita · --casilla-gira: una vuelta del anillo mientras carga */
+  --micro-d:260ms; /* @kind other */ --micro-escalon:28ms; /* @kind other */
+  --odometro-d:420ms; /* @kind other */ --odometro-viaje:.75em; /* @kind other */
+  --aplasta-x:1.18; /* @kind other */ --aplasta-y:.9; /* @kind other */
+  --traga-d:300ms; /* @kind other */ --traga-arco:.6; /* @kind other */
+  --casilla-d:420ms; /* @kind other */ --casilla-gira:900ms; /* @kind other */
 }
 @keyframes sa-fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes sa-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}

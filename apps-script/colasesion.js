@@ -16,14 +16,13 @@
    4. Un aviso corto a Juan (avisoPoner_, tipo cola_sesion) con lo que tomó. Los resultados llegan por la respuesta de la
       rutina, como cualquier pedido.
    Sin dónde trabajar (ni el plan ni la API, claudioDonde_ en claudiodonde.js) no dispara y lo anota en COLA_SESION_ULTIMA.
-   Apagar: COLA_SESION_ENCENDIDA = 0 en Ajustes › Llaves (de fábrica, encendida). Robot: cola_sesion { ensayo: true por
+   Apagar: COLA_SESION_ENCENDIDA = 0 en Ajustes › Los 4 Fantásticos (de fábrica, encendida). Robot: cola_sesion { ensayo: true por
    defecto; ensayo:false corre ya } y cola_sesion_instalar. Lo revisa .github/cola-sesion.js. */
 var COLA_SESION_FN_ = 'colaSesionHora';
 var COLA_SESION_CADA_H_ = 3;        // Juan: cada 3 horas
 var COLA_SESION_MAX_ = 3;           // Juan: los 3 más viejos (cada uno es una sesión de Claude entera)
 var COLA_SESION_REPETIR_H_ = 6;     // lo que otra corrida tomó, o una sesión tocó, hace menos de 6 h: no
 var COLA_SESION_CHICO_ = 140;       // un que_falta de hasta 140 letras es un pedido chico
-var COLA_SESION_MARCA_ = 'Lo tomó la sesión automática';
 var COLA_SESION_PROP_ = 'COLA_SESION_ULTIMA';
 
 /* Puro (lo prueba .github/cola-sesion.js con dobles). filas: las del registro (microFilasTodas_); prs: los PR abiertos

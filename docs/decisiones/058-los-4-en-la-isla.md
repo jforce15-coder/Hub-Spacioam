@@ -1,6 +1,7 @@
 # 058 · Los 4 viven en la isla de arriba y sus avisos son de una sola línea (altos solo con imagen o archivo)
 **Estado:** vigente
 **Fecha:** 14-dic-2026 · **Quién decidió:** Juan (banco pv:1krdDL5LjVvKLqcO7xYyNLGqbqMgpN-hS, «B · Isla anfitriona»); el cómo, Claude (técnica)
+**Cambiada en parte por:** la [198](198-los-4-primero.md) (Los 4 primero: una palabra corta y un número).
 
 ## Contexto
 Juan, 14-dic-2026: «Necesito que los 4 fantásticos vivan en el espacio que te marqué en rojo. Y esa barrita negra que está

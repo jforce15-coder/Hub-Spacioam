@@ -114,9 +114,9 @@ function fctEscribir_(cambios) {
   tels.forEach(function (t) {
     var k = fin8_(t), o = porK[k], c = cambios[t];
     var fila = FCT_CAB_.map(function (h) { return h === 'tel' ? normTel_(t) : (c[h] != null ? String(c[h]) : (o ? o[h] : '')); });
-    if (o) sh.getRange(o.fila, 1, 1, FCT_CAB_.length).setValues([fila]); else nuevas.push(fila);
+    if (o) sh.getRange(o.fila, 1, 1, FCT_CAB_.length).setValues(celdaSegura_([fila], true)); else nuevas.push(fila);
   });
-  if (nuevas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevas.length, FCT_CAB_.length).setValues(nuevas);
+  if (nuevas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevas.length, FCT_CAB_.length).setValues(celdaSegura_(nuevas));
   fctOlvidarCache_();
 }
 /* La carpeta privada del Drive del Hub (no se comparte con nadie). */

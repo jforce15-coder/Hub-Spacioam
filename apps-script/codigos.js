@@ -26,19 +26,25 @@ function cdQuincena_(f) {
   var semanas = Math.floor(Math.round((d2 - d1) / 86400000) / 7), bloque = Math.floor(semanas / 2), ini = d1 + bloque * 14 * 86400000;
   return { key: new Date(ini).toISOString().slice(0, 10), hasta: new Date(ini + 13 * 86400000).toISOString().slice(0, 10) };
 }
-/* JSON de códigos de Epi (cacheado 5 min). */
+/* El JSON de códigos de Epi, de la hoja y sin caché; null si no está la fila o está dañada (accesos en el teléfono, hojitaaccesos.js).
+   Decisión 173 (docs/decisiones/173-lo-de-hoy-en-el-telefono.md) */
+function cdTablaLeer_() {
+  var sh = SpreadsheetApp.openById(CFG.SHEET_EPI_ID).getSheetByName('Config');
+  var vals = sh.getRange(1, 1, sh.getLastRow(), 2).getValues(), fila = vals.filter(function (r) { return String(r[0]).trim() === 'codigos'; })[0];
+  if (!fila) return null;
+  try { var j = JSON.parse(String(fila[1] || '{}')); return j && typeof j === 'object' ? j : null; } catch (e) { return null; }   // sin anotar el error: trae un pedazo de la tabla
+}
+/* La misma, cacheada 5 min. */
 function cdTabla_() {
   var c = CacheService.getScriptCache(), k = 'epi_codigos_v1', v = c.get(k);
   if (v) { try { return JSON.parse(v); } catch (e) {} }
-  var sh = SpreadsheetApp.openById(CFG.SHEET_EPI_ID).getSheetByName('Config');
-  var vals = sh.getRange(1, 1, sh.getLastRow(), 2).getValues(), fila = vals.filter(function (r) { return String(r[0]).trim() === 'codigos'; })[0];
-  var j = {}; try { j = JSON.parse(String((fila && fila[1]) || '{}')); } catch (e) { j = {}; }
-  if (fila) { try { var txt = JSON.stringify(j); if (txt.length < 90000) c.put(k, txt, 300); } catch (e) {} }
+  var j = cdTablaLeer_(); if (!j) return {};
+  try { var txt = JSON.stringify(j); if (txt.length < 90000) c.put(k, txt, 300); } catch (e) {}
   return j;
 }
-/* Código del equipo para una propiedad y fecha, igual que Epi. Devuelve null si no hay. */
-function codigoEquipo_(propiedad, fecha, schedules) {
-  var j = cdTabla_(), k = cdNorm_(propiedad), f = String(fecha || Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd')).slice(0, 10);
+/* Código del equipo para una propiedad y fecha, igual que Epi. Devuelve null si no hay. tabla: la ya leída (si no, la de la caché). */
+function codigoEquipo_(propiedad, fecha, schedules, tabla) {
+  var j = tabla || cdTabla_(), k = cdNorm_(propiedad), f = String(fecha || Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd')).slice(0, 10);
   if (!k) return null;
   var cfg = (j.__cfg || {})[k];
   if (cfg && cfg.mode === 'none') return { codigo: '', tipo: 'sin código', nota: 'En Epi esta propiedad está marcada como «no usa código».' };

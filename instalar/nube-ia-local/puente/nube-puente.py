@@ -37,13 +37,14 @@ OLLAMA_URL = "http://127.0.0.1:11434"
 FLUJOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "flujos")
 LATIDO = "/run/alma-nube/latido"
 ESTADO_CREATIVO = IA + "/estado/modelo-creativo.json"
+ESTADO_RAPIDO = IA + "/estado/modelo-rapido.json"     # pack 07 · Decisión 194 (docs/decisiones/194-ia-local-mas-rapida.md)
 ESPERA_LIBRE = 10
 ESPERA_RED_MAX = 120
 TRABAJO_MAX_S = {"imagen": 600, "video": 2400, "texto": 300}
 ARCHIVO_MAX = 30 * 1024 * 1024
 # Los mismos de nubeia.js (NUBE_CANALES_INTERNOS_ y NUBE_MODELOS_TEXTO_). Si cambian allá, cambian aquí (hay una revisión).
 CANALES_INTERNOS = ["estudio", "guion", "prompt", "prueba"]
-MODELOS_TEXTO = ["qwen3:4b", "alma-creativo"]
+MODELOS_TEXTO = ["qwen3:4b", "alma-creativo", "alma-rapido"]
 ASPECTOS_IMAGEN = {"1:1": (1024, 1024), "4:3": (1152, 864), "3:4": (864, 1152), "16:9": (1344, 768), "9:16": (768, 1344)}
 ASPECTOS_VIDEO = {"16:9": (1280, 704), "9:16": (704, 1280), "1:1": (960, 960)}
 
@@ -191,6 +192,15 @@ def modelo_creativo():
         return None
 
 
+def modelo_rapido():
+    """Lo que dejó el pack 07: si «alma-rapido» le ganó a Qwen3 4B solo, y por cuánto. Decisión 194."""
+    try:
+        with open(ESTADO_RAPIDO, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def gpu():
     try:
         return subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
@@ -221,7 +231,7 @@ def bucle(una_vez=False):
     except (OSError, ValueError):
         pass
     zona = metadato("instance/zone").strip().split("/")[-1]
-    hub.op("hola", gpu=gpu(), modelo_creativo=modelo_creativo(), instalado_s=instalado_s,
+    hub.op("hola", gpu=gpu(), modelo_creativo=modelo_creativo(), modelo_rapido=modelo_rapido(), instalado_s=instalado_s,
            proyecto=metadato("project/project-id").strip(), zona=zona)
     latido()
     espera_red = 5

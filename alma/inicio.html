@@ -16,7 +16,9 @@
 <!-- Inicio de la app de Alma (iPhone y iPad): el atardecer muy difuminado de fondo y Alma grande al centro, igual que
      la voz de las web apps. Empieza quieta; al tocarla (o Chat) abre la conversación. Terminar la deja quieta otra vez.
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
-<script src="../js/alma-fondo.js?v=2026-12-12-anochecer"></script>
+<script src="../js/alma-fondo.js?v=2026-12-28-habitacion"></script>
+<script defer src="../js/alma-habitacion.js?v=2026-12-28-ahorro"></script>
+<script defer src="../js/alma-inicio3d.js?v=2026-12-29-gel"></script>
 <style>
   /* Los colores del mapa de la tarjeta (estilo clay, Decisión 042 (docs/decisiones/042-mapas-estilo-clay.md)): solo de --mapa-*. */
   /* MAPA: GENERADO por tools/mapa-generar.js desde ds/tokens/mapa.json; no lo edites a mano. */
@@ -80,7 +82,9 @@
   .san-scope .san-ov:has(.san-pendb[data-a="pend"][hidden]) .san-pendb.san-notib { left: max(16px, env(safe-area-inset-left)); }
   /* El indicador del Modo compañero, la Carpeta de archivos y el Navegador: los ubica colUbicar (con lugares()) y se esconden
      con los botones de abajo. Debajo de las hojas. El indicador no se toca: solo se ve con el compañero conectado (durazno). */
-  .ajustes.col { right: auto; top: 0; left: 0; z-index: 891; }
+  /* 893: encima de la Tarjeta de la hora (#tb-hora, 892). En el iPhone SE su píldora es más ancha que su hueco y tapaba
+     Archivos con su borde vacío (bots, Hub #1856); los botones de los lados siempre reciben el dedo. */
+  .ajustes.col { right: auto; top: 0; left: 0; z-index: 893; }
   body:has(.san-ov.suelta) .ajustes.col { opacity: 0 !important; pointer-events: none !important; }
   /* Dónde va cada botón chico (Juan, 18-nov-2026: «los siento muy apretados todos»; los ubica lugares()): la Carpeta arriba
      a la izquierda, en la fila de Ajustes; Notas arriba a la derecha, junto a Ajustes (quieto); el indicador del
@@ -209,6 +213,17 @@
   .calle-linea[hidden] { display: none; }
   .calle-linea .e { margin-top: 2px; font-weight: 600; color: #FFE3D9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .calle-linea .e:empty { display: none; }
+  /* Notas de la reunión (#conf-linea y #nr-panel; specs/2026-12-27-notas-de-reunion): la misma línea y el mismo panel. */
+  #nr-velo { z-index: 2147483240; }
+  .conf-linea { max-width: none; align-items: center; text-align: center; justify-content: flex-end; padding: 0; }
+  .conf-linea .f { font-weight: 600; }
+  html.notas-on #sa-nav-root .san-ov-st { visibility: hidden; }   /* «Toca a Alma» le deja su lugar */
+  .conf-linea .e { font-weight: 500; }
+  .conf-linea.va .e { color: #FFFDFB; -webkit-line-clamp: 2; }
+  .nr-txt { margin: 0; padding: 12px 16px; min-height: 120px; max-height: 42vh; overflow: auto; font-size: 14px; line-height: 1.5; color: #3E3F3F; overflow-wrap: anywhere; box-sizing: border-box; }
+  .nr-txt p { margin: 0 0 8px; }
+  .nr-txt .h { color: var(--fg-muted, #6F6867); font-size: 12px; margin-right: 6px; }
+  .nr-txt .va { color: #6E6A66; }
   /* «Probar el Modo calle» (#cp-panel): lo que oye el micrófono, la fuerza del detector, el dictado y lo que pasó. */
   #cp-velo { z-index: 2147483240; }
   .panel.cp { z-index: 2147483250; }
@@ -247,13 +262,17 @@
   .interruptor { position: relative; width: 51px; height: 31px; flex: none; }
   .interruptor input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
   .interruptor span { position: absolute; inset: 0; border-radius: 16px; background: rgba(120,120,128,.24); transition: background .25s; pointer-events: none; }
-  .interruptor span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.15); transition: transform var(--resorte-d, .42s) var(--resorte, cubic-bezier(.3,1.3,.55,1)), width .18s ease; }
+  .interruptor span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.15); transition: transform var(--resorte-d, .42s) var(--resorte, cubic-bezier(.3,1.3,.55,1)); }
   .interruptor input:checked + span { background: #E9826A; }
   .interruptor input:checked + span::after { transform: translateX(20px); }
-  /* un resorte, no un deslizar (ds/movimiento.md, regla 1): al apretar la perilla se estira; al soltar llega y se asienta */
+  /* un resorte, no un deslizar (ds/movimiento.md, regla 1): al apretar la perilla se estira; al soltar llega y se asienta.
+     Aplastar y estirar (regla 9; Juan, 28-dic-2026): se estira hacia donde va a ir y se aplasta un poco, solo con transform
+     (antes cambiaba su ancho); la orilla de su lado se queda quieta: el corrimiento es la mitad de lo que creció (13.5px =
+     medio ancho). Los mismos números que .sa-interruptor de ds/movimiento.css (--aplasta-x y --aplasta-y). */
   .interruptor span::after { border-radius: 14px; }
-  .interruptor input:active + span::after { width: 33px; }
-  .interruptor input:checked:active + span::after { transform: translateX(14px); }
+  .interruptor input:active + span::after { transition-duration: var(--d-fast, 180ms); transform: translateX(calc(13.5px * (var(--aplasta-x, 1.18) - 1))) scale(var(--aplasta-x, 1.18), var(--aplasta-y, .9)); }
+  .interruptor input:checked:active + span::after { transform: translateX(calc(20px - 13.5px * (var(--aplasta-x, 1.18) - 1))) scale(var(--aplasta-x, 1.18), var(--aplasta-y, .9)); }
+  @media (prefers-reduced-motion: reduce) { .interruptor span::after { transition: none; } .interruptor input:active + span::after { transform: none; } .interruptor input:checked:active + span::after { transform: translateX(20px); } }
   .fila.boton { cursor: pointer; justify-content: center; font-weight: 600; }
   .fila.boton.rojo { color: #D9583A; }
   .fila a { color: inherit; text-decoration: none; flex: 1; }
@@ -285,13 +304,31 @@
     font: 400 16px system-ui, sans-serif; color: #3E3F3F; background: rgba(255,255,255,.9); box-sizing: border-box; }
   .fila input.nuevo:focus-visible, .fila .quitar:focus-visible, .fila .agregar:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
   .fila input.nuevo.c4-num { flex: 0 0 96px; text-align: right; font-variant-numeric: tabular-nums; }   /* Ajustes › Los 4 Fantásticos (T2) */
-  /* Llaves (apps-script/llaves.js): cada llave permitida con su estado, y abajo el campo para guardarla (solo el principal) */
-  #l-llaves:not(:empty) + .fila { border-top: .5px solid rgba(62,63,63,.12); }
+  /* Llaves (apps-script/llaves.js): lo que falta arriba, lo conectado por tema y al final el campo para pegarla a mano (solo el principal) */
   #l-llaves .fila { flex-wrap: wrap; row-gap: 2px; }
   #l-llaves .fila > small { flex: 1 0 100%; font-size: 12px; line-height: 1.4; color: #8A8580; }
-  #l-llaves .va.falta { color: #D9583A; }
+  #panel #l-llaves .va.falta { color: #B5492F; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { #panel #l-llaves .va.falta { color: #F0957F; } }
   #l-llaves.cargando .va { opacity: .45; }
   #n-llave.error { color: #D9583A; }
+  /* Cada llave con su botón (Juan, 24-dic-2026): conseguirla en la página del servicio, pegarla y guardarla ahí mismo */
+  .ll-bot { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 2px; }
+  .ll-bot a, .ll-bot button { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; box-sizing: border-box;
+    background: rgba(62,63,63,.06); background: var(--aj-toque, rgba(62,63,63,.06)); color: inherit; font: 600 14px Montserrat, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  .ll-bot .pri { background: #B5492F; color: #fff; }
+  .ll-bot button:disabled { opacity: .45; }
+  .ll-bot :focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
+  .ll-dice { flex: 1 0 100%; margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
+  .ll-dice.error { color: #D9583A; }
+  #l-llaves .fila > small.ll-tec { overflow-wrap: anywhere; }
+  #l-llaves .ll-cab { flex: 1 0 100%; display: flex; align-items: center; gap: 12px; min-height: 44px; margin: -6px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #l-llaves .ll-cab::after { content: "›"; flex: none; color: inherit; transition: transform .25s; }
+  #l-llaves .ll-cab[aria-expanded="true"]::after { transform: rotate(90deg); }
+  #l-llaves .ll-cab:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; border-radius: 8px; }
+  #l-llaves .grupo + .tit-g { margin-top: 22px; }
+  .aj-int .fila { flex-wrap: wrap; }
+  .aj-int .interruptor input:focus-visible + span { outline: 2px solid #E9826A; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { #l-llaves .ll-cab::after { transition: none; } }
 
   /* ── Ajustes a pantalla completa (Juan, 17-nov-2026: «muy al estilo Apple, y lo de WhatsApp»). En el iPhone, una lista
      de grupos y cada uno abre su página (entra por la derecha y vuelve por la derecha); en el iPad (ancho ≥ 900 px), la
@@ -341,7 +378,7 @@
   #panel .grupo { background: var(--aj-tarjeta); border-radius: 16px; margin-bottom: 26px; }
   #panel .tit-g { margin: 0 16px 8px; color: var(--aj-suave); letter-spacing: .12em; }
   #panel .tit-g + .grupo { margin-top: 0; }
-  #panel .fila + .fila, #panel #l-atajos:not(:empty) + .fila, #panel #l-llaves:not(:empty) + .fila { border-top-color: var(--aj-linea); }
+  #panel .fila + .fila, #panel #l-atajos:not(:empty) + .fila { border-top-color: var(--aj-linea); }
   #panel .fila .va, #panel .nota-g, #panel .nota-p, #panel .yo small, #panel .pp-esc, #panel .pp-cab .v, #panel .pp-seg button small { color: var(--aj-suave); }
   #panel .nota-g { padding-top: 2px; }
   #panel .fila.boton { color: var(--aj-accion); font-weight: 500; }
@@ -1669,7 +1706,8 @@
   .tb-barra #tb-b-pend { background: var(--vid-accion); color: var(--vid-accion-ico); }
   .tb-barra #tb-b-pend svg { color: var(--vid-accion-ico); }
   @media (prefers-reduced-motion: reduce) { .tb-barra button { transition: none; } }
-  .tb-barra .tb-n { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #FFFFFF; color: #B3553E; box-shadow: 0 0 0 2px var(--vid-accion); font: 700 11px/20px Montserrat, system-ui, sans-serif; text-align: center; }
+  .tb-barra .tb-n { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #FFFFFF; color: #B3553E; box-shadow: 0 0 0 2px var(--vid-accion); font: 700 11px/20px Montserrat, system-ui, sans-serif; text-align: center;
+    overflow: hidden; }   /* su ventanita: el dígito que rueda (SAMov.odometro) entra y sale por sus orillas, nunca por fuera */
   .tb-barra .tb-n:empty { display: none; }
   /* La barra va encima de la capa de Alma (z-index 892 > 890 de .san-ov en js/sa-nav.js y 891 de los satélites): con
      z-index 30 quedaba debajo de su fondo y nadie la podía tocar (bots de prueba, Hub #1264). Solo se ve con Alma quieta
@@ -1714,6 +1752,10 @@
      Decisión 034 (docs/decisiones/034-giro-del-menu.md) */
   html[data-tb="b"] .tb-barra { align-items: center; gap: 10px; }
   html[data-tb="b"] .tb-barra .tb-apps { flex: 0 1 auto; min-width: 0; min-height: 0; pointer-events: auto; }
+  /* Centrada, la fila se traslada para dejar a la elegida en el centro (Decisión 064) y lo que pasa la orilla se corta: el
+     menú toma todo el largo de la barra hasta el Centro de mando. Con su largo natural, en el iPad y la computadora quedaban
+     escondidas cinco apps y un hueco vacío de ~200 px junto al Centro de mando (ronda del Equipo Barra de abajo, 25-dic-2026). */
+  html[data-tb="b"] .tb-barra .tb-apps.sa-menu-centrada { flex-grow: 1; }
   html[data-tb="b"] .tb-barra .sa-menu-op svg { color: inherit; }
   html[data-tb="b"] .tb-barra .sa-menu-op[aria-selected="true"] svg { color: var(--vid-ico-on); }
   html[data-tb="b"] .tb-barra .sa-menu-op:active { background: transparent; }
@@ -1776,7 +1818,11 @@
   #tb-hora .th-g { font: 300 17px/1 Montserrat, system-ui, sans-serif; letter-spacing: -.02em; }
   /* el detalle: otra píldora delgada del mismo vidrio, justo debajo (nunca llega a la roca, ni en un iPhone con muesca);
      si no cabe todo, se desliza de lado */
-  #tb-hora .th-det { position: absolute; left: 0; right: 0; top: calc(100% + 6px); height: 50px; box-sizing: border-box; border-radius: 25px; overflow: hidden; white-space: nowrap; text-align: left; pointer-events: auto;
+  /* tan ancha como lo que lleva, nunca menos que la tarjeta ni más que la barra, y centrada bajo la barra (la tarjeta queda
+     corrida por los dos botones de la derecha): en la computadora se cortaba en «Anoch…» con la pantalla libre (ronda del
+     Equipo Menú de arriba, 29-dic-2026). Centrada con translate y margin: transform es del resorte. */
+  #tb-hora .th-det { position: absolute; left: 50%; right: auto; width: max-content; min-width: 100%; max-width: calc((100vw - 40px) / var(--ini-k, 1)); translate: -50% 0;
+    margin-left: calc((var(--arr-der) - var(--arr-izq)) / 2 / var(--ini-k, 1)); top: calc(100% + 6px); height: 50px; box-sizing: border-box; border-radius: 25px; overflow: hidden; white-space: nowrap; text-align: left; pointer-events: auto;
     color: var(--tbo-tx, #2F2E2E); background: var(--tbo-card, rgba(255,252,249,.58)); -webkit-backdrop-filter: blur(26px) saturate(1.35); backdrop-filter: blur(26px) saturate(1.35);
     box-shadow: inset 0 0 0 1px var(--tbo-borde, rgba(255,255,255,.55)), 0 20px 40px -28px rgba(0,0,0,.45);
     opacity: 0; transform: translateY(-8px) scale(.97); transform-origin: 50% 0; transition: opacity .2s ease, transform .34s cubic-bezier(.2,.9,.3,1.2); }
@@ -1883,15 +1929,17 @@
     0% { transform: translate(-2px, 0); } 10% { transform: translate(-1px, -1.8px); } 20% { transform: translate(0, 0); } 30% { transform: translate(1px, -1.8px); } 40% { transform: translate(2px, 0); } 50% { transform: translate(3px, -1.8px); }
     60% { transform: translate(4px, 0); } 70% { transform: translate(-2px, 0); } 100% { transform: translate(-2px, 0); } }
   /* trabajando: la hora y la fecha se deslizan a la derecha y se apilan (la hora arriba, la fecha abajo), junto a Ajustes.
-     Mientras la barra crece (el teléfono, al tocar la hora) o un detalle está abierto, vuelven a su lugar y los puntitos se van. */
+     Mientras la barra crece (el teléfono, al tocar la hora) o un detalle está abierto, vuelven a su lugar y los puntitos se van.
+     En espera, si los puntitos no caben a la izquierda de la hora (iPhone SE, o de 390 px sin isla: tapaban el botón de
+     Archivos y la fecha caía fuera de la barra), la hora y la fecha se apilan igual (html.c4-apila, lo decide barraMedir). */
   #tb-hora [data-th="valencia"] { transform-origin: var(--c4-vo, 6px 0); transition: transform .8s var(--c4-curva), background .2s ease; }
   #tb-hora .th-fe { display: block; transition: transform .8s var(--c4-curva); }
   #tb-hora .th-dia { transition: opacity .4s ease; }
   #tb-hora :is([data-th="guate"], [data-th="clima"], .th-raya) { transition: opacity .4s ease, visibility 0s linear 0s; }
-  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) [data-th="valencia"] { transform: translate(var(--c4-vx, 0px), var(--c4-vy, 0px)) scale(var(--c4-vs, 1)); }
-  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-fe { transform: translate(var(--c4-fx, 0px), var(--c4-fy, 0px)); }
-  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-dia { opacity: 0; }
-  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) :is([data-th="guate"], [data-th="clima"], .th-raya) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, visibility 0s linear .4s; }
+  html.c4-apila:not(.arriba-crece) #tb-hora:not(.th-abierta) [data-th="valencia"], html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) [data-th="valencia"] { transform: translate(var(--c4-vx, 0px), var(--c4-vy, 0px)) scale(var(--c4-vs, 1)); }
+  html.c4-apila:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-fe, html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-fe { transform: translate(var(--c4-fx, 0px), var(--c4-fy, 0px)); }
+  html.c4-apila:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-dia, html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-dia { opacity: 0; }
+  html.c4-apila:not(.arriba-crece) #tb-hora:not(.th-abierta) :is([data-th="guate"], [data-th="clima"], .th-raya), html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) :is([data-th="guate"], [data-th="clima"], .th-raya) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, visibility 0s linear .4s; }
   html.arriba-crece #tb-hora .c4, #tb-hora.th-abierta .c4, .hola.on ~ #tb-hora .c4 { opacity: 0; }
   /* el brillo de toda la barra */
   .ini-arriba .c4-brillo { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
@@ -1942,9 +1990,22 @@
   :is(#b-arch, #b-notas, #b-ajustes) svg { width: calc(20px * var(--ini-k)); height: calc(20px * var(--ini-k)); }
   /* compacta: la hora y la fecha; Guatemala y el clima, en un segundo renglón cuando crece */
   html[data-arriba="compacta"] #tb-hora .th { flex-wrap: wrap; height: auto; min-height: 44px; row-gap: 8px; max-width: 216px; }
-  html[data-arriba="compacta"]:not(.arriba-crece) #tb-hora :is([data-th="guate"], [data-th="clima"], .th-raya) { display: none; }
-  html[data-arriba="compacta"] #tb-hora .th-raya:not(.th-rc) { display: none; }
-  html[data-arriba="compacta"].arriba-crece #tb-hora .th-raya:first-of-type { display: block; flex-basis: 100%; height: 0; width: 0; }   /* el salto de renglón */
+  html[data-arriba="compacta"]:not(.arriba-crece) #tb-hora :is([data-th="guate"], [data-th="clima"], .th > .th-raya) { display: none; }
+  html[data-arriba="compacta"]:not(.arriba-crece) #tb-hora .th { flex-wrap: nowrap; }   /* sin crecer, un renglón: en el iPhone SE la fecha bajaba fuera de la barra */
+  html[data-arriba="compacta"] #tb-hora .th > .th-raya:not(.th-rc) { display: none; }
+  html[data-arriba="compacta"].arriba-crece #tb-hora .th > .th-raya:first-of-type { display: block; flex-basis: 100%; height: 0; width: 0; }   /* el salto de renglón, solo en la tarjeta (.th >): en el detalle volvía hueco su primera raya y el pronóstico quedaba fuera, a la derecha */
+  /* En la app (html.arriba-lugar): cada pieza va donde dice AlmaIslaReglas.arriba, la misma cuenta que pone a Los 4
+     (js/alma-isla.js, acomodar): la fecha a la izquierda y el centro de Los 4; lo que no cabe se queda fuera (data-fuera) y
+     sale en el segundo renglón al tocar la fecha. Nuestra hora se quita donde el aparato ya enseña la suya (html.hora-nativa).
+     Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md) */
+  html.arriba-lugar #tb-hora .th-caja { flex: none; width: calc(100% / var(--ini-k)); }
+  html.arriba-lugar[data-arriba] #tb-hora .th { display: block; position: relative; width: 100%; max-width: none; padding: 0; height: var(--l-alto, 44px); min-height: 44px; pointer-events: none; }
+  html.arriba-lugar[data-arriba] #tb-hora .th .th-p:not([hidden]) { display: flex; position: absolute; left: 0; top: 0; box-sizing: border-box; pointer-events: auto; transform: translate(var(--lx, 0px), var(--ly, 0px)); transition: transform .8s var(--c4-curva), opacity .4s ease, background .2s ease; }
+  html.arriba-lugar[data-arriba] #tb-hora .th .th-p[data-fuera] { opacity: 0; visibility: hidden; pointer-events: none; }
+  html.arriba-lugar[data-arriba] #tb-hora .th .th-raya { display: none; }
+  html.arriba-lugar #tb-hora .th-cocina b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  html.hora-nativa[data-arriba] #tb-hora .th .th-val:not([hidden]) { display: none; }
+  @media (prefers-reduced-motion: reduce) { html.arriba-lugar[data-arriba] #tb-hora .th .th-p:not([hidden]) { transition: none; } }
   /* el saludo, en el centro de la barra (el mismo lugar de la hora) */
   html .hola { top: calc(var(--arr-centro) - 22px * var(--ini-k)); left: var(--arr-izq); right: var(--arr-der); height: calc(44px * var(--ini-k)); display: flex; align-items: center; justify-content: center;
     z-index: 892; font: 400 calc(24px * var(--ini-k))/1 Valky, Georgia, serif; color: var(--vid-tx); text-shadow: none; white-space: nowrap; overflow: hidden;
@@ -1985,7 +2046,7 @@
   html.tbo-on #sa-nav-root :is(.san-ov-ui, .san-pendb) { visibility: hidden !important; pointer-events: none !important; }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
-<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-10-crece">
+<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-28-micro">
 </head>
 <body class="llegando abriendo">
 <script>
@@ -2080,6 +2141,7 @@ window.AlmaLatido = (function () {
 <button type="button" class="ajustes conf mudo" id="b-mudo" data-fisica="bloque" data-material="vidrio" aria-label="Silenciar el micrófono" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/><path class="tacha" d="M4 4l16 16"/></svg></button>
 <button type="button" class="ajustes conf" id="b-conf" data-fisica="bloque" data-material="vidrio" aria-label="Modo conferencia" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="2.5"/><path d="M8 14.5a4 4 0 0 1 8 0"/><circle cx="5" cy="9.5" r="1.9"/><path d="M2 15.5a3 3 0 0 1 4.8-2.4"/><circle cx="19" cy="9.5" r="1.9"/><path d="M22 15.5a3 3 0 0 0-4.8-2.4"/><path d="M4 19h16"/></svg><span class="et-lado" aria-hidden="true">Conferencia</span></button>
 <button type="button" class="calle-linea" id="calle-linea" aria-label="Probar el Modo calle" hidden><span class="f" id="calle-fase" aria-live="polite"></span><span class="e" id="calle-error" role="alert"></span></button>
+<button type="button" class="calle-linea conf-linea" id="conf-linea" aria-label="Ver las notas de la reunión" hidden><span class="f" id="conf-fase"></span><span class="e" id="conf-dice"></span></button>
 <button type="button" class="ajustes conf calle" id="b-calle" data-fisica="bloque" data-material="vidrio" aria-label="Modo calle" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="4.3" r="1.9"/><path d="M12.6 8.2l-1.7 6.1"/><path d="M8 12.2l2.4-3.1 2.2-.9 2.4 2.6 2.6 1"/><path d="M10.9 14.3l-2.6 6.2"/><path d="M10.9 14.3l3.1 2.4.9 4.1"/></svg><span class="et-lado" aria-hidden="true">Modo calle</span></button>
 <button type="button" class="ajustes avion" id="b-avion" data-fisica="bloque" data-material="vidrio" aria-label="Tu viaje" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></button>
 <button type="button" class="vj-vivo" id="vj-vivo" aria-label="Tu vuelo" hidden></button>
@@ -2107,6 +2169,7 @@ window.AlmaLatido = (function () {
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
+<div class="velo" id="nr-velo"></div>
 <div class="velo" id="arch-velo"></div>
 <div class="panel arch" id="arch-panel" role="dialog" aria-label="Carpeta de archivos" aria-hidden="true"><div class="asa"></div><h2>Archivos</h2>
   <!-- Ordenar todo (Juan eligió B el 14-dic-2026; banco «Carpeta de archivos › Ordenar»): Fotos · Archivos · Correos, en ese
@@ -2138,6 +2201,12 @@ window.AlmaLatido = (function () {
   <div class="grupo"><div class="fila boton" id="arch-cerrar" role="button" tabindex="0">Listo</div></div>
 </div>
 <div class="soltar" id="soltar" aria-hidden="true">Suelta el archivo para Alma</div>
+<div class="panel cp" id="nr-panel" role="dialog" aria-label="Notas de la reunión" aria-hidden="true"><div class="asa"></div><h2>Notas de la reunión</h2>
+  <p class="cp-guia">Avísales a los demás que estás tomando notas. Oigo lo que suena cerca del teléfono; con audífonos, solo te oigo a ti.</p>
+  <p class="cp-error" id="nr-error" role="alert" hidden></p>
+  <div class="grupo"><div class="nr-txt" id="nr-txt" tabindex="0" aria-label="Lo que se va diciendo"></div></div>
+  <div class="grupo"><button type="button" class="fila boton rojo" id="b-nr-fin" style="width:100%;border:0;background:none;font-family:inherit">Terminar las notas</button></div>
+</div>
 <div class="panel cp" id="cp-panel" role="dialog" aria-label="Probar el Modo calle" aria-hidden="true"><div class="asa"></div><h2>Probar el Modo calle</h2>
   <p class="cp-guia">Di «Alma» como lo dirías en la calle. Aquí ves si el micrófono te oye, con qué fuerza te oyó el detector y qué entendió el dictado.</p>
   <div class="grupo">
@@ -2187,6 +2256,8 @@ window.AlmaLatido = (function () {
       <div class="grupo aj-lista" data-auto data-grupo="tu">
       <!-- Mis datos: la Ficha de mis datos (alma/mis-datos.html, Decisión 161); solo el principal -->
       <div class="fila aj-enlace" id="p-misdatos-f" hidden><a href="mis-datos.html" id="p-misdatos"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h3.5"/></svg></i><span class="et"><b>Mis datos</b><small>Para rellenar formularios</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+      <!-- Conectar (alma/conectar.html, Decisión 233 (docs/decisiones/233-conectar.md)): Mi código y una persona nueva; solo el principal -->
+      <div class="fila aj-enlace" id="p-conectar-f" hidden><a href="conectar.html" id="p-conectar"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.4"/><rect x="14" y="4" width="6" height="6" rx="1.4"/><rect x="4" y="14" width="6" height="6" rx="1.4"/><path d="M14 14h2.5M20 14v2.5M14 20h2.5M17.5 17.5H20V20"/></svg></i><span class="et"><b>Conectar</b><small>Tu código y una persona nueva</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace" id="p-health-f" hidden><a href="../health/" id="a-health"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5s-7-4.3-7-9.8A4 4 0 0 1 12 7a4 4 0 0 1 7 2.7c0 5.5-7 9.8-7 9.8z"/></svg></i><span class="et"><b>Health</b><small>Sueño, ritmo y pasos</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- El Tablero (Decisión 047): su Acomodo ya no va en su menú (el menú es el mismo del inicio, con los mismos iconos); se elige aquí -->
       <div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-tablero-aco"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span class="et"><b>Tablero</b><small>Cómo se acomodan sus bloques</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
@@ -2199,6 +2270,11 @@ window.AlmaLatido = (function () {
            Ajustes del iPhone; el texto es el aviso de la app, con cómo encenderlas (js/alma-actividad.js) -->
       <div class="fila aj-enlace aj-act" id="g-actividades" hidden role="status"><span class="aj-toque"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><rect x="9.5" y="5" width="5" height="1.8" rx=".9"/><path d="M4 9.5v5M20 9.5v5"/></svg></i><span class="et"><b>Actividades en vivo apagadas</b><small id="t-actividades"></small></span></span></div>
       </div>
+      <!-- La Habitación de Alma (Juan, 28-dic-2026; Decisión 238 (docs/decisiones/238-habitacion.md)): su luz, sus colores y qué tan cerca está -->
+      <div class="grupo aj-lista" data-grupo="tu"><div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-habitacion"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 3.5h17v17h-17zM8 8h8v7H8zM3.5 3.5 8 8M20.5 3.5 16 8M3.5 20.5 8 15M20.5 20.5 16 15"/></svg></i><span class="et"><b>Fondo</b><small>El sol, los colores y la habitación</small></span><span class="aj-chev" aria-hidden="true"></span></button></div><div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-conocer"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></svg></i><span class="et"><b>Conocer Alma</b><small>Lo que ya veo y lo que me falta</small></span><span class="aj-chev" aria-hidden="true"></span></button></div></div>
+      <!-- El inicio en 3D (con el Motor propio; Decisión 242 (docs/decisiones/242-inicio-en-3d.md)): apagado de fábrica; se guarda en este aparato (js/alma-inicio3d.js) -->
+      <div class="grupo" data-grupo="tu"><div class="fila"><span class="et">Inicio en 3D</span><label class="interruptor"><input type="checkbox" id="i-3d" aria-label="Inicio en 3D"><span></span></label></div><div class="fila" hidden><span class="et">Sonido del gel</span><label class="interruptor"><input type="checkbox" id="i-3d-son" aria-label="Sonido del gel"><span></span></label></div><p class="nota-g">Tu inicio como un cuarto de verdad, con la luz de la hora. Alma tiene volumen y hace todo lo de siempre; tus barras y botones son de gel: se aprietan, se estiran y tiemblan.</p></div>
+      <!-- Conocer Alma: el camino que mira lo que ya hay (alma/guia.html#alma; Decisión 239 (docs/decisiones/239-paginas-que-te-guian.md)) -->
       <!-- El lugar del menú de Ajustes: también con el dedo (ajNavLado); se guarda en este aparato -->
       <div class="grupo" data-grupo="tu"><div class="fila"><span class="et n" id="et-aj-nav">Lugar del menú</span><span class="sel"><select id="s-aj-nav" aria-labelledby="et-aj-nav"><option value="izq">A la izquierda</option><option value="der">A la derecha</option><option value="arr">Arriba</option><option value="aba">Abajo</option></select></span></div>
       <p class="nota-g">También lo mueves dejando el dedo quieto sobre el menú y arrastrándolo.</p></div>
@@ -2223,6 +2299,7 @@ window.AlmaLatido = (function () {
       <div class="fila aj-enlace"><a href="bandeja.html" id="p-bandeja"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5 6.5 6h11l2.5 7.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><path d="M4 13.5h4.5l1.2 2h4.6l1.2-2H20"/></svg></i><span class="et"><b>Bandeja</b><small>Todas las redes, una persona por fila</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace"><a href="correos.html" id="p-correos"><i class="aj-ico azul2" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.6"/><path d="m4.5 7.5 7.5 5.6 7.5-5.6"/></svg></i><span class="et"><b>Tus correos</b><small>Lo que Alma lee y responde</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace" id="p-aprendio-f" hidden><a href="aprendio.html" id="p-aprendio"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 18h5M10.5 21h3M12 3.5a5.8 5.8 0 0 0-3.4 10.5v2h6.8v-2A5.8 5.8 0 0 0 12 3.5z"/></svg></i><span class="et"><b>Lo que Alma aprendió</b><small>Sus recetas</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+      <div class="fila aj-enlace" id="p-consejo-f" hidden><a href="consejo.html" id="p-consejo"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h10a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H9l-3.5 3v-3H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2z"/><path d="M18 9h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1v2.5L16 17h-3"/></svg></i><span class="et"><b>Debate del Consejo</b><small>Los expertos discuten</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace" id="p-claudio-f" hidden><a href="claudio.html" id="p-claudio"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8 10h8M8 13h5"/></svg></i><span class="et"><b>Hilo de Claudio</b><small>Lo que le pediste, sus respuestas y acciones</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace" id="p-biblioteca-f" hidden><a href="biblioteca.html" id="p-biblioteca"><i class="aj-ico malva" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h3.5v15H5zM10.5 4.5H14v15h-3.5zM15.6 5.4l3.3-.9 2.6 14.5-3.3.9z"/></svg></i><span class="et"><b>Biblioteca de Claudio</b><small>Skills y documentos</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace" id="p-estudio-f" hidden><a href="estudio.html" id="p-estudio"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></i><span class="et"><b>Mini estudio</b><small>Grabar la voz oficial de Alma</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
@@ -2265,6 +2342,10 @@ window.AlmaLatido = (function () {
       <div class="fila boton" id="b-dispositivos" role="button" tabindex="0" hidden>Ver y configurar</div>
       </div>
     </div>
+    <!-- Pruébate unas gafas (alma/wearables.html, Decisión 236 (docs/decisiones/236-wearables.md)): en 3D y en tu cara con la cámara; solo el principal -->
+    <div class="grupo aj-lista" id="g-gafas" hidden>
+      <div class="fila aj-enlace"><a href="wearables.html?comprar=1" id="p-gafas"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5h7v3.2a3.5 3.5 0 0 1-7 0zM14 9.5h7v3.2a3.5 3.5 0 0 1-7 0zM10 11q2-1.2 4 0"/></svg></i><span class="et"><b>Pruébate unas gafas</b><small>En 3D y en tu cara, con la cámara</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+    </div>
     <p class="tit-g" id="t-anillo" data-auto>Anillo</p>
     <div class="grupo" id="g-anillo" hidden>
       <div class="fila"><span class="et">Alma con el anillo</span><label class="interruptor"><input type="checkbox" id="i-anillo" aria-label="Alma con el anillo"><span></span></label></div>
@@ -2288,6 +2369,10 @@ window.AlmaLatido = (function () {
       <div class="fila"><span class="et n" id="et-modo-voz">Al despertarla</span><span class="sel"><select id="s-modo-voz" aria-labelledby="et-modo-voz"><option value="conversacion">Conversación</option><option value="instruccion">Instrucción</option></select></span></div>
       <p class="nota-g" id="n-modo-voz">Conversación: Alma te escucha, te responde y trabaja contigo. Instrucción: como una nota de voz; la roca se vuelve un micrófono, Alma te escucha en silencio, lo hace y te avisa con una notificación (y en el chat). Si necesita algo de ti, te pregunta después. Las llamadas de teléfono siguen igual.</p>
     </div>
+    <div class="grupo" id="g-expandida">
+      <div class="fila"><span class="et n" id="et-exp-brillo">Brillo a pantalla completa</span><span class="sel"><select id="s-exp-brillo" aria-labelledby="et-exp-brillo"><option value="suave">Suave</option><option value="viva">Más vivo</option></select></span></div>
+      <p class="nota-g">En una llamada, toca Expandir o abre dos dedos sobre Alma: llena la pantalla y quedan solo sus ojos. Juntar los dedos o Volver la regresa.</p>
+    </div>
     <div class="grupo" id="g-escucha" hidden>
       <div class="fila"><span class="et">Inicio con escucha activa</span><label class="interruptor"><input type="checkbox" id="i-escucha" aria-label="Inicio con escucha activa"><span></span></label></div>
       <p class="nota-g">Con Alma abierta en el inicio, te escucha en tu iPhone y despierta cuando dices «Alma». No graba ni guarda nada. El botón de la reunión titila en durazno mientras te escucha; tócalo para que deje de escuchar y otra vez para que vuelva.</p>
@@ -2306,6 +2391,8 @@ window.AlmaLatido = (function () {
       <p class="nota-g" id="n-calle-on">Todo en el botón del caminante: un toque y Alma te escucha ya, sin decir «Alma». Un toque largo enciende o apaga el Modo calle: encendido, Alma espera «Alma» con el teléfono bloqueado (el botón respira en durazno y lleva un punto) y se queda así al volver a abrir la app hasta que lo apagues. También con Siri.</p>
       <div class="fila" id="f-calle-musica" hidden><span class="et">Bajar la música cuando Alma hable</span><label class="interruptor"><input type="checkbox" id="i-calle-musica" aria-label="Bajar la música cuando Alma hable en el Modo calle"><span></span></label></div>
       <p class="nota-g" id="n-calle-musica" hidden>Mientras Alma te oye, te contesta o habla contigo, la música de tus otras apps baja (no se pausa) y vuelve al terminar. Con el teléfono bloqueado puede quedarse baja hasta que abras Alma. Con «Alma con el anillo» encendido, la música se pausa: el anillo necesita el audio.</p>
+      <div class="fila"><span class="et">Alma a pantalla completa al caminar</span><label class="interruptor"><input type="checkbox" id="i-exp-sola" aria-label="Alma a pantalla completa, sola, al caminar o ir en bici con el Modo calle"><span></span></label></div>
+      <p class="nota-g">Con el Modo calle encendido y Alma a la vista, se abre sola cuando vas a pie o en bici, y nunca en carro. Si la cierras, no vuelve en ese recorrido.</p>
       <div class="fila boton" id="b-calle-probar" role="button" tabindex="0">Probar el Modo calle</div>
       <p class="nota-g">Mira si el micrófono te oye y con qué fuerza el detector oye «Alma», y ajústalo. También tocando la línea junto al botón del caminante.</p>
     </div>
@@ -2338,13 +2425,17 @@ window.AlmaLatido = (function () {
       <div class="fila" id="f-comp-son"><span class="et">Sonido de la llamada aquí</span><label class="interruptor"><input type="checkbox" id="i-comp-son" aria-label="Modo compañero: que la voz de la llamada también suene en este dispositivo"><span></span></label></div>
       <p class="nota-g" id="n-comp-son">Apagado (así viene), solo suena el dispositivo de la llamada o sus audífonos: una sola voz y sin avisos repetidos. Enciéndelo si quieres oír a Alma por las bocinas de este dispositivo.</p>
     </div>
-    <p class="tit-g" id="t-nav" hidden>Navegador de Alma</p>
+    <p class="tit-g" id="t-nav" hidden>Find by ALMA</p>
     <div class="grupo" id="g-nav" hidden>
-      <div class="fila"><span class="et">Bloquear rastreadores y anuncios</span><label class="interruptor"><input type="checkbox" id="i-nav-bloqueo" aria-label="Bloquear rastreadores y anuncios en el navegador de Alma"><span></span></label></div>
+      <div class="fila"><span class="et">Bloquear rastreadores y anuncios</span><label class="interruptor"><input type="checkbox" id="i-nav-bloqueo" aria-label="Bloquear rastreadores y anuncios en Find by ALMA"><span></span></label></div>
       <p class="nota-g">Las páginas cargan más rápido y sin espías de otras empresas. En Airbnb, Booking, Hospitable, Google, Meta, tus bancos y Spacio AM no se bloquea nada. Si una página falla, apágalo aquí.</p>
       <div class="fila boton" id="b-nav-medir" role="button" tabindex="0">Medir cuánto baja la carga</div>
       <p class="nota-g" id="n-nav-medir">Abre unas páginas sin bloqueo y con bloqueo, sin que las veas, y compara. Tarda como un minuto.</p>
     </div>
+    <p class="tit-g" data-auto hidden>Búsquedas</p>
+    <div class="grupo aj-int" data-int="buscar" hidden></div>
+    <p class="tit-g" data-auto hidden>Sin internet</p>
+    <div class="grupo aj-int" data-int="hoy" hidden></div>
     </div>
   </section>
   <section class="aj-pag" data-pag="avisos" aria-label="Notificaciones" hidden>
@@ -2366,6 +2457,8 @@ window.AlmaLatido = (function () {
       <div class="fila" style="border-top: .5px solid rgba(62,63,63,.12)"><a href="avisos.html" id="p-avisos-tipo">Por tipo</a><span class="va">›</span></div>
       <p class="nota-g">Habladas: las que Alma te dice al oído, con su voz, con la app abierta, en conferencia y en el Modo calle. En el teléfono: las que suenan. Si bajas el nivel, vuelve solo a «Todo».</p>
     </div>
+    <p class="tit-g" data-auto hidden>Mensajes urgentes de huéspedes</p>
+    <div class="grupo aj-int" data-int="urgente" hidden></div>
     </div>
   </section>
   <section class="aj-pag" data-pag="personalidad" aria-label="Personalidad" hidden>
@@ -2443,6 +2536,9 @@ window.AlmaLatido = (function () {
       <!-- Sesiones de los 4 (specs/2026-12-12-sesiones-de-los-4): las cuatro pestañas de agente; en la app, su pantalla nativa (SesionesVista) -->
       <div class="fila boton" id="b-c4-sesiones" role="button" tabindex="0">Ver sus pestañas</div>
       <div class="fila"><span class="et">Hora loca</span><label class="interruptor"><input type="checkbox" id="i-c4-loca" aria-label="Hora loca"><span></span></label></div>
+      <!-- Con qué piensan Los 4 (apps-script/cuatrocerebro.js, Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md)) -->
+      <div class="fila"><span class="et n" id="et-c4-cerebro">Piensan con</span><span class="sel"><select id="s-c4-cerebro" aria-labelledby="et-c4-cerebro"><option value="claude_code">Claude Code y la API</option><option value="api">Todo por la API</option></select></span></div>
+      <p class="nota-g" id="n-c4-cerebro" aria-live="polite">Con tu plan de Claude y, cuando es más rápido, por la API. Si uno no puede, sigue el otro donde iba.</p>
       <p class="nota-g" id="n-c4-loca">Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.</p>
     </div>
     <p class="tit-g" data-auto>Tiempo y topes</p>
@@ -2463,16 +2559,22 @@ window.AlmaLatido = (function () {
       <div class="fila boton" id="b-tja-guardar" role="button" tabindex="0">Guardar</div>
       <p class="nota-g" id="n-tja">Son hasta cuánto puede Alma preparar una compra que le pediste, al día y al mes; lo que pase del día te lo pregunta y el máximo al mes nunca se pasa. Con la tarjeta de tu teléfono, Alma solo la llena y tú tocas Pagar.</p>
     </div>
+    <p class="tit-g" data-auto hidden>Claudio</p>
+    <div class="grupo aj-int" data-int="claudio" hidden></div>
     </div>
   </section>
   <section class="aj-pag" data-pag="llaves" aria-label="Llaves" hidden>
     <header class="aj-barra"><button type="button" class="aj-atras" aria-label="Volver a Ajustes"><span aria-hidden="true"></span>Ajustes</button><b class="aj-tit-chico">Llaves</b><button type="button" class="aj-listo">Listo</button></header>
     <div class="aj-scroll">
       <h3 class="aj-titulo">Llaves</h3>
-      <p class="aj-bajada">Las llaves de los servicios que usa el Hub. Solo el administrador principal.</p>
+      <p class="aj-bajada">Las llaves de los servicios que usa Alma. Solo el administrador principal.</p>
     <p class="tit-g" id="t-llaves" hidden>Llaves</p>
     <div class="grupo" id="g-llaves" hidden>
-      <div id="l-llaves"></div>
+      <div class="fila"><input type="search" class="nuevo" id="i-llave-busca" placeholder="Buscar una llave" aria-label="Buscar una llave" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
+    </div>
+    <div id="l-llaves"></div>
+    <p class="tit-g" id="t-llave-mano" hidden>Pegarla a mano</p>
+    <div class="grupo" id="g-llave-mano" hidden>
       <div class="fila" id="f-llave-cual" hidden><span class="et n" id="et-llave">Cuál</span><span class="sel"><select id="s-llave" aria-labelledby="et-llave"></select></span></div>
       <div class="fila"><input type="password" class="nuevo" id="i-llave" placeholder="Pega la llave" aria-label="Llave para guardar" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="agregar" id="b-llave" disabled>Guardar</button></div>
       <p class="nota-g" id="n-llave">Se guarda en el Hub. Nadie la vuelve a ver: aquí solo salen sus 4 últimas letras.</p>
@@ -2483,13 +2585,20 @@ window.AlmaLatido = (function () {
     <header class="aj-barra"><button type="button" class="aj-atras" aria-label="Volver a Ajustes"><span aria-hidden="true"></span>Ajustes</button><b class="aj-tit-chico">Diagnóstico</b><button type="button" class="aj-listo">Listo</button></header>
     <div class="aj-scroll">
       <h3 class="aj-titulo">Diagnóstico</h3>
-      <p class="aj-bajada">Lo técnico, por si algo falla: qué pasó la última vez y qué manda el anillo.</p>
+      <p class="aj-bajada">Lo técnico: qué manda el anillo, los modelos de respaldo, lo que está en prueba y tus equipos.</p>
     <p class="tit-g" data-auto>Alma con el anillo</p>
     <div class="grupo" id="g-diag">
       <div class="fila boton" id="b-anillo-ble" role="button" tabindex="0" hidden>Diagnóstico del anillo (Bluetooth)</div>
       <p class="nota-g" id="n-anillo-ble" hidden>Mira qué manda tu anillo por Bluetooth cuando lo tocas y mándalo al Hub. No cambia cómo funciona hoy.</p>
       <p class="nota-g" id="d-anillo" hidden></p>
     </div>
+    <p class="tit-g" data-auto hidden>Si la IA de siempre falla</p>
+    <div class="grupo aj-int" data-int="respaldo" hidden></div>
+    <p class="tit-g" data-auto hidden>En prueba</p>
+    <div class="grupo aj-int" data-int="prueba" hidden></div>
+    <p class="tit-g" data-auto hidden>Tu Mac y tus equipos</p>
+    <div class="grupo aj-int" data-int="equipos" hidden></div>
+    <p class="nota-g" id="n-permisos" role="status" hidden></p>
     </div>
   </section>
 </div>
@@ -2512,51 +2621,58 @@ window.AlmaLatido = (function () {
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-20a"></script>
-<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
-<script src="../js/alma-voz.js?v=2026-12-22-sonidos"></script>
-<script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
-<script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
-<script src="../js/sa-copia.js?v=2026-12-22-elegir"></script>
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/alma-client.js?v=2026-12-28-chats"></script>
+<script src="../js/alma-voz.js?v=2026-12-23-sonidos"></script>
+<script src="../js/alma-cocina.js?v=2026-12-29-entrada"></script>
+<script src="../ds/movimiento.js?v=2026-12-28-micro"></script>
+<script src="../js/sa-copia.js?v=2026-12-29-holo"></script>
+<script src="../js/alma-paginas.js?v=2026-12-28-guia"></script>
+<script src="../js/sa-nav.js?v=2026-12-29-inicio3d"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
-<script src="../js/sa-destino.js?v=2026-12-22-decide"></script>
+<script src="../js/sa-destino.js?v=2026-12-28-leido"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
 <script src="../js/alma-alice.js?v=2026-12-22-notas"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
-<script src="../js/sa-prueba.js?v=2026-12-22-armazon-elegir"></script>
+<script src="../js/sa-record.js?v=2026-12-25-record"></script>
+<script src="../js/sa-prueba.js?v=2026-12-28-armazon-micro"></script>
 <script src="../js/sa-novedades.js?v=2026-12-22-elegir"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-22-notas"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
-<script src="../js/alma-tablero.js?v=2026-12-22-sonidos"></script>
+<script src="../js/alma-tablero.js?v=2026-12-29-holo"></script>
 <script src="../js/alma-notas.js?v=2026-12-22-notas2"></script>
-<script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
+<script src="../js/alma-tudia.js?v=2026-12-28-micro"></script>
+<script src="../js/notas-reunion.js?v=2026-12-27-notas"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-niveles.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-gestos-reglas.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
-<script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
+<script src="../js/sa-pregunta.js?v=2026-12-29-estantes"></script>
 <script src="../js/sa-pasos.js?v=2026-12-22-limite2"></script>
 <script src="../js/alma-pantalla.js?v=2026-12-22-pantalla4"></script>
 <script src="../js/alma-piensa.js?v=2026-12-22-pantalla4"></script>
-<script src="../js/alma-chatvoz.js?v=2026-12-22-pantalla4"></script>
+<script src="../js/alma-chatvoz.js?v=2026-12-28-un-chat2"></script>
+<script src="../js/alma-chat.js?v=2026-12-28-un-chat"></script>
+<script src="../js/alma-chat-tema.js?v=2026-12-28-leido"></script>
+<script src="../js/sa-chats.js?v=2026-12-28-leido"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
-<script src="../js/alma-transporte.js?v=2026-12-22-piezas3"></script>
+<script src="../js/alma-transporte.js?v=2026-12-28-sequeda"></script>
 <script src="../js/alma-widgets.js?v=2026-12-22-widgets"></script>
-<script src="../js/alma-guia.js?v=2026-12-22-widgets"></script>
+<script src="../js/alma-expandida.js?v=2026-12-28-sequeda"></script>
+<script src="../js/alma-guia.js?v=2026-12-28-expandida"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
-<script src="../js/alma-isla-reglas.js?v=2026-12-22-entrega-c"></script>
-<script src="../js/alma-isla.js?v=2026-12-22-sonidos"></script>
+<script src="../js/alma-isla-reglas.js?v=2026-12-28-dedo"></script>
+<script src="../js/alma-isla.js?v=2026-12-29-chat"></script>
 <!-- Fijar en la Isla (Decisión 100): los pedidos fijados rotan en la isla; la etapa la manda el Hub (apps-script/progreso.js) -->
-<script src="../js/progreso-isla.js?v=2026-12-22-tramite-resumen"></script>
+<script src="../js/progreso-isla.js?v=2026-12-24-los4-primero"></script>
 <!-- El Resumen de la isla: dos veces al día, callado (js/resumen-isla.js). Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) -->
-<script src="../js/resumen-isla.js?v=2026-12-22-resumen"></script>
+<script src="../js/resumen-isla.js?v=2026-12-24-los4-primero"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-22-piezas3"></script>
-<script src="../js/sa-esfera.js?v=2026-12-22-sonidos"></script>
+<script src="../js/sa-esfera.js?v=2026-12-24-permiso"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -2666,8 +2782,8 @@ window.SAPulso = {
           nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
           dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null;
     if (prAbrirApi) window.AlmaPruebasApi = { abrir: prAbrirApi, ver: prVerApi };
-    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes).then(function (r) { return window.AlmaWidgets ? AlmaWidgets.pend(r) : r; }); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
-      resolver: function (id) { return ALMA.pendienteResolver(id); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
+    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes).then(function (r) { return window.AlmaWidgets ? AlmaWidgets.pend(r) : r; }); }, ultima: ALMA.pendientesUltima, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id, volver) { return ALMA.toque("pendienteHecho", { id: id }, { titulo: "Ya lo hice", volver: volver }); },
+      resolver: function (id, volver) { return ALMA.toque("pendienteResolver", { id: id }, { titulo: "Ya está", volver: volver }); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
       /* Pruebas guiadas (#1063): la pestaña Pruebas de Pendientes abre la prueba guiada (js/sa-prueba.js) con la voz local de Alma */
       pruebas: prAbrirApi ? { abrir: prAbrirApi,
         /* Plataforma de pruebas (Juan, 4-dic-2026): el historial (Recientes y por tipo) y abrir para ver, elegir y anotar sin probar */
@@ -2708,6 +2824,7 @@ window.SAPulso = {
       AlmaApertura.luego(function () { SANav.prueba(decodeURIComponent(prQ[1])); }, 1200);
     }
     AlmaApertura.luego(function () { $("b-ajustes").classList.add("on"); $("comp-ind").classList.add("on"); }, 900);
+    notasChat();
     /* Tu equipo en esferas (#990, js/alma-equipo.js): al preguntar en qué trabaja el equipo, sus áreas alrededor de la roca,
        con lo que hizo cada una y lo que espera tu sí (Sí / No, las opciones de Claudio, Unir). Solo el administrador principal. */
     if (window.AlmaEquipo && window.ALMA && ALMA.agentes) {
@@ -3637,6 +3754,8 @@ window.SAPulso = {
     if (document.documentElement.getAttribute("data-arriba") !== f) { document.documentElement.setAttribute("data-arriba", f); document.documentElement.classList.remove("arriba-crece"); }
   }
   arribaPon(); addEventListener("resize", arribaPon); setTimeout(arribaPon, 0);
+  /* el papel del aparato se anota más abajo en la página: al anotarse se vuelve a elegir (en una carga lenta el iPad se quedaba con la forma del teléfono) */
+  try { new MutationObserver(arribaPon).observe(document.documentElement, { attributes: true, attributeFilter: ["data-aparato"] }); } catch (e) {}
 
   /* ── Ajustes: datos de la cuenta, Face ID y cerrar sesión ── */
   var ROLES = { admin_principal: "Administrador principal", admin_secundario: "Administrador secundario", socio: "Socio", contador: "Contador", dueno: "Dueño",
@@ -3924,7 +4043,7 @@ window.SAPulso = {
     var na = $("l-atajos").querySelectorAll(".fila").length;
     ajTexto("aj-sub-atajos", $("i-atajos-todos").checked ? "Todos permitidos" : na ? na + (na === 1 ? " atajo permitido" : " atajos permitidos") : "Ninguno todavía");
     var nl = $("l-llaves").querySelectorAll(".fila").length, nf = $("l-llaves").querySelectorAll(".va.falta").length;
-    if (nl) ajTexto("aj-sub-llaves", nf ? (nf === 1 ? "Falta 1" : "Faltan " + nf) + " de " + nl : "Las " + nl + " guardadas");
+    if (nl) ajTexto("aj-sub-llaves", nf ? (nf === 1 ? "Falta 1" : "Faltan " + nf) + " de " + nl : "Las " + nl + " conectadas");
     /* la vista previa de Notificaciones sigue a «En el teléfono» */
     var calla = /silencio/i.test(tel), vi = $("aj-vista");
     if (vi) { vi.classList.toggle("callada", calla); ajTexto("aj-vista-n", calla ? "Con «Silencio», el teléfono no suena" : tel ? "Así te llega con «" + tel + "»" : "Así te llega un aviso que pide algo de ti"); }
@@ -4015,8 +4134,11 @@ window.SAPulso = {
     estabFila();   // el perfil puede llegar después que el estado de la app
     /* Reportes (7-dic-2026): lleva a Centro de mando › Reportes (Gasto de Alma, Cupos, llamadas…); solo el principal, el Hub lo vuelve a comprobar. */
     $("p-reportes-f").hidden = $("p-health-f").hidden;
+    $("g-gafas").hidden = $("p-health-f").hidden;   // Pruébate unas gafas (alma/wearables.html): solo el principal
+    $("p-conectar-f").hidden = $("p-health-f").hidden;   // Conectar (alma/conectar.html, conectar.js): solo el principal
     $("p-misdatos-f").hidden = $("p-health-f").hidden;   // la Ficha de mis datos (alma/mis-datos.html, fichamia.js): solo el principal
     $("p-aprendio-f").hidden = $("p-health-f").hidden;   // las recetas de Alma (alma/aprendio.html): solo el principal
+    $("p-consejo-f").hidden = $("p-health-f").hidden;   // el Debate del Consejo (alma/consejo.html): solo el principal
     $("p-biblioteca-f").hidden = $("p-health-f").hidden;
     $("p-estudio-f").hidden = $("p-health-f").hidden;   // Mini estudio (alma/estudio.html): el principal; sus invitados entran con el enlace   // skills y documentos para Claudio (alma/biblioteca.html): solo el principal
     $("p-claudio-f").hidden = $("p-health-f").hidden;   // el hilo de Claudio (alma/claudio.html, #743): solo el principal
@@ -4043,6 +4165,8 @@ window.SAPulso = {
   function cerrarAjustes() { clearInterval(AJN.viva); AJN.viva = 0; var ab = $("aj-alma"); if (ab) ab.classList.remove("viva"); avisosReloj(false); clearTimeout(AJN.disp.t); AJN.disp.t = 0; $("velo").classList.remove("on"); $("panel").classList.remove("on"); $("panel").setAttribute("aria-hidden", "true"); }
   $("b-ajustes").onclick = abrirAjustes;
   /* El Acomodo del Tablero (Decisión 047): Ajustes se cierra y el Tablero abre en su pantalla de Ajustes */
+  $("b-conocer").onclick = function () { location.href = "guia.html#alma"; };   // Páginas que te guían (Decisión 239)
+  $("b-habitacion").onclick = function () { cerrarAjustes(); setTimeout(function () { if (window.AlmaHabitacion) AlmaHabitacion.abrir(); }, 620); };   // Fondo (js/alma-habitacion.js, Decisión 238)
   $("b-tablero-aco").onclick = function () { cerrarAjustes(); setTimeout(function () { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto()) AlmaTablero.ir("ajustes"); }, 320); };
   /* Health es nativo en la app: se abre encima, sin cargar la página. Si la app es anterior y no contesta, va a la versión web. */
   window.AlmaHealth = { abierto: function () { window.__healthOk = true; cerrarAjustes(); } };
@@ -4101,10 +4225,10 @@ window.SAPulso = {
   }
   /* Las Sugerencias de Alma del reposo dicen su frase en la llamada abierta (Juan, 12-dic-2026; Decisión 055). */
   window.addEventListener("sa-alma-decir", function (e) { var t = e && e.detail && e.detail.texto; if (t) vozTexto(String(t).slice(0, 200)); });
-  /* El chat de voz: lo que escribes en su píldora entra a esta misma llamada; su micrófono silencia la de la app. */
+  /* El chat en voz: su micrófono silencia la llamada, la de la app o la de la página (lo escrito entra por sa-nav, chatEnviar).
+     Decisión 230 (docs/decisiones/230-un-solo-chat.md) */
   if (window.AlmaChatVoz) AlmaChatVoz.iniciar({
-    texto: function (t) { return vozTexto(String(t).slice(0, 600)); },
-    mudo: function (on) { if (NATIVA && VN.soporta && VN.activa) nativa({ accion: "voz", que: "mudo", on: !!on, motivo: "chat de voz" }); }
+    mudo: function (on) { if (NATIVA && VN.soporta && VN.activa) nativa({ accion: "voz", que: "mudo", on: !!on, motivo: "chat de voz" }); else if (VZ.ses && VZ.ses.mute) VZ.ses.mute(!!on); }
   });
   function vozNativa() {
     var web = window.SAAlmaVoz;
@@ -4264,7 +4388,7 @@ window.SAPulso = {
   $("i-atajo").onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); atajoAgregar(); } };
   $("b-atajo").onclick = atajoAgregar;
   $("i-atajos-todos").onchange = function () { nativa({ accion: "atajos", que: "todos", on: this.checked }); };
-  /* ── Navegador de Alma (Bloqueo.swift en la app): el bloqueo de rastreadores y anuncios y «Medir» (sin y con bloqueo).
+  /* ── Find by ALMA (Bloqueo.swift en la app): el bloqueo de rastreadores y anuncios y «Medir» (sin y con bloqueo).
      Vive en el teléfono; aquí solo se pinta lo que cuenta AlmaBloqueo.evento. Una app sin esto no contesta y no se ve. ── */
   var NAV_MEDIR = "Abre unas páginas sin bloqueo y con bloqueo, sin que las veas, y compara. Tarda como un minuto.";
   window.AlmaBloqueo = { evento: function (e) {
@@ -4299,7 +4423,7 @@ window.SAPulso = {
     try { if (window.AlmaPrueba) AlmaPrueba.conf(e); } catch (x) {}   // registro de pruebas (#764)
     /* «Bajar la música cuando Alma hable» (AudioCalle.swift): solo si la app lo sabe (una versión vieja no lo manda). */
     if (typeof e.musica === "boolean") { $("t-conf-aj").hidden = $("g-conf-aj").hidden = false; $("i-conf-musica").checked = e.musica; }
-    CONF.enLlamada = !!e.enLlamada; recPintar();
+    CONF.enLlamada = !!e.enLlamada; recPintar(); notasEvento(e);
     /* En una reunión no salen avisos solos: solo el número en la isla (C · la píldora).
        Decisión 103 (docs/decisiones/103-las-tres-formas-del-aviso.md) */
     try { if (window.SADestino && SADestino.momento) SADestino.momento({ conferencia: CONF.activa || CONF.enLlamada }); } catch (x) {}
@@ -4312,18 +4436,94 @@ window.SAPulso = {
   /* Un toque: si Alma está escuchando (modo conferencia o el minuto del inicio con escucha activa) deja de escuchar del
      todo —regla de Juan: aunque estemos en el primer minuto del inicio, apagar el botón apaga la escucha—; si no estaba
      escuchando, enciende el modo conferencia. Suena como una grabadora antigua: «clac» y motor al grabar, al revés al parar. */
-  $("b-conf").onclick = function () {
-    vozConfig();
-    if (recOn()) {
-      ESC.apagado = true; nativa({ accion: "escucha", que: "pagina", on: false }); ESC.quieto = false;
-      if (CONF.activa) nativa({ accion: "conferencia", que: "off" });
-      MUDO.on = false; MUDO.esc = false; mudoPintar();
-      CONF.activa = false; ESC.escuchando = false; recPintar(); grabadora(false);
-    } else {
-      ESC.apagado = false; nativa({ accion: "conferencia", que: "on" }); CONF.activa = true; recPintar(); grabadora(true);
-      if (CALLE.activa) { CALLE.activa = false; callePintar("quieta"); setTimeout(function () { nativa({ accion: "calle", que: "estado" }); }, 400); }   // uno a la vez: la app apaga el Modo calle
-    }
-  };
+  $("b-conf").onclick = function () { vozConfig(); if (recOn()) confApagar(); else confEncender(); };
+  function confApagar() {
+    ESC.apagado = true; nativa({ accion: "escucha", que: "pagina", on: false }); ESC.quieto = false;
+    if (CONF.activa) nativa({ accion: "conferencia", que: "off" });
+    MUDO.on = false; MUDO.esc = false; mudoPintar();
+    CONF.activa = false; ESC.escuchando = false; recPintar(); grabadora(false);
+  }
+  function confEncender() {
+    ESC.apagado = false; nativa({ accion: "conferencia", que: "on" }); CONF.activa = true; recPintar(); grabadora(true);
+    if (CALLE.activa) { CALLE.activa = false; callePintar("quieta"); setTimeout(function () { nativa({ accion: "calle", que: "estado" }); }, 400); }   // uno a la vez: la app apaga el Modo calle
+  }
+  /* ── Notas de la reunión (Juan, 27-dic-2026; specs/2026-12-27-notas-de-reunion): mientras Alma escucha, sobre los botones va lo último que se
+     dijo o por qué no oye; tocarlo abre la transcripción. La app manda «notas», «oye», «vivo» y, con el panel abierto, «lineas»;
+     una versión vieja no los manda y aquí no sale nada. La transcripción no se guarda en la página. ── */
+  var NOTAS = { on: false, minutos: 0, vivo: "", aviso: "", lineas: [], ahora: "", desde: 0, final: "", panel: false };
+  function notasEvento(e) {
+    var antes = NOTAS.on; NOTAS.on = !!(e.activa && e.notas);
+    if (e.sinNota) { NOTAS.final = String(e.sinNota); setTimeout(function () { NOTAS.final = ""; notasLinea(); }, 15000); }
+    if (NOTAS.on) {
+      if (!antes) { NOTAS.desde = Date.now(); NOTAS.final = ""; setTimeout(notasLinea, 12100); }
+      NOTAS.minutos = Number(e.minutos) || 0; NOTAS.vivo = String(e.vivo || "").replace(/^\[\d\d:\d\d\] /, ""); NOTAS.aviso = String(e.aviso || "");
+      if (Array.isArray(e.lineas)) { NOTAS.lineas = e.lineas; NOTAS.ahora = String(e.ahora || ""); }
+    } else { NOTAS.vivo = NOTAS.aviso = NOTAS.ahora = ""; NOTAS.lineas = []; if (NOTAS.panel) notasCerrar(); }
+    notasLinea(); notasPintar();
+  }
+  /* De una frase larga, lo último que se dijo (lo de antes está en el panel). */
+  function notasCola(t) { return t.length <= 60 ? t : "…" + t.slice(-58).replace(/^\S*\s/, ""); }
+  function notasLinea() {
+    var l = $("conf-linea"), b = $("b-calle"), c = $("b-conf");
+    var ve = (NOTAS.on || !!NOTAS.final) && $("calle-linea").hidden && !c.hidden && c.style.visibility !== "hidden" && !CONF.enLlamada;
+    l.hidden = !ve; document.documentElement.classList.toggle("notas-on", ve); if (!ve) return;
+    var mudo = MUDO.on && NOTAS.on, dice = NOTAS.on ? (mudo ? "En silencio" : NOTAS.aviso || (Date.now() - NOTAS.desde < 12000 ? "Avísales a los demás" : notasCola(NOTAS.vivo))) : NOTAS.final;
+    $("conf-fase").textContent = NOTAS.on ? (NOTAS.aviso && !mudo ? "No oigo la reunión" : "Tomando notas" + (NOTAS.minutos ? " · " + NOTAS.minutos + " min" : "")) : "Sin nota";
+    if (NOTAS.on && NOTAS.aviso && !mudo) dice = dice.replace(/^No oigo la reunión: /, "").replace(/^./, function (x) { return x.toUpperCase(); });
+    if ($("conf-dice").textContent !== dice) $("conf-dice").textContent = dice;
+    l.classList.toggle("va", NOTAS.on && !NOTAS.aviso);
+    /* Dónde: en el hueco de «Toca a Alma» (que calla mientras tanto), centrada sobre la fila de botones y sin tocar el Silencio
+       ni el Modo calle. Los botones no se mueven. */
+    var f = [], izq = 12, der = innerWidth - 12;
+    document.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob").forEach(function (o) { var q = o.getBoundingClientRect(); if (q.width && getComputedStyle(o).display !== "none") f.push(q); });
+    if (!f.length) { l.hidden = true; return; }
+    var arriba = Math.min.apply(null, f.map(function (q) { return q.top; })) - 8, cx = (Math.min.apply(null, f.map(function (q) { return q.left; })) + Math.max.apply(null, f.map(function (q) { return q.right; }))) / 2;
+    [b, c, $("b-mudo")].forEach(function (o) {
+      var q = o.getBoundingClientRect(); if (o.hidden || !q.width || o.style.visibility === "hidden" || q.top > arriba || q.bottom < arriba - 72) return;
+      if (q.left + q.width / 2 > cx) der = Math.min(der, q.left - 10); else izq = Math.max(izq, q.right + 10);
+    });
+    var an = 2 * Math.min(cx - izq, der - cx); if (an < 240) { an = der - izq; cx = (izq + der) / 2; }   // en el teléfono, todo el hueco
+    an = Math.round(Math.min(300, an));
+    l.style.width = an + "px"; l.style.left = Math.round(cx - an / 2) + "px"; l.style.bottom = Math.round(innerHeight - arriba) + "px";
+  }
+  function notasPintar() {
+    if (!NOTAS.panel) return;
+    var t = $("nr-txt"), abajo = t.scrollHeight - t.scrollTop - t.clientHeight < 40, er = $("nr-error");
+    er.hidden = !NOTAS.aviso; er.textContent = NOTAS.aviso; t.textContent = "";
+    var pon = function (txt, va) {
+      var m = /^\[(\d\d:\d\d)\] ([\s\S]*)$/.exec(txt), p = document.createElement("p"); if (va) p.className = "va";
+      if (m) { var h = document.createElement("span"); h.className = "h"; h.textContent = m[1]; p.appendChild(h); }
+      p.appendChild(document.createTextNode(m ? m[2] : txt)); t.appendChild(p);
+    };
+    NOTAS.lineas.forEach(function (x) { pon(String(x)); }); if (NOTAS.ahora) pon(NOTAS.ahora, true);
+    if (!t.firstChild) pon("Todavía no oigo a nadie.", true);
+    if (abajo) t.scrollTop = t.scrollHeight;
+  }
+  function notasAbrir() {
+    if (!NOTAS.on) return;
+    NOTAS.panel = true; nativa({ accion: "conferencia", que: "vivo", on: true });
+    $("nr-velo").classList.add("on"); $("nr-panel").classList.add("on"); $("nr-panel").setAttribute("aria-hidden", "false"); notasPintar(); $("nr-txt").scrollTop = $("nr-txt").scrollHeight;
+  }
+  function notasCerrar() {
+    NOTAS.panel = false; nativa({ accion: "conferencia", que: "vivo", on: false });
+    $("nr-velo").classList.remove("on"); $("nr-panel").classList.remove("on"); $("nr-panel").setAttribute("aria-hidden", "true");
+  }
+  $("conf-linea").onclick = notasAbrir; $("nr-velo").onclick = notasCerrar;
+  $("b-nr-fin").onclick = function () { notasCerrar(); if (CONF.activa) confApagar(); };   // lo mismo que tocar el botón
+  /* Escrito en el chat: «toma notas de esta reunión» / «termina las notas» lo hace esta página, sin ir al Hub. Sin la app no
+     hay micrófono que siga oyendo: se dice dónde. */
+  function notasChat() {
+    if (!window.SANotasReunion || !window.ALMA || !ALMA.opEnviar || ALMA.opEnviar._notas) return;
+    var va = ALMA.opEnviar, eq = va._eq, bv = va._bv;
+    ALMA.opEnviar = function (q) {
+      var p = q && typeof q === "object" && !q.seguir ? SANotasReunion.pide(q.texto) : "", di = function (t) { return Promise.resolve({ ok: true, alma: { texto: t, ts: Date.now() } }); };
+      if (p === "empezar" && !NATIVA) return di("Las notas las tomo con la app de Alma en tu iPhone o iPad. Ábrela y dime «toma notas de esta reunión».");
+      if (p === "empezar") { if (!CONF.activa) confEncender(); else nativa({ accion: "conferencia", que: "on" }); return di("Estoy tomando notas. Avísales a los demás y deja el teléfono cerca de donde suena la reunión. Cuando acabe, dime «termina las notas»."); }
+      if (p === "terminar" && NATIVA && CONF.activa) { confApagar(); return di("Listo, dejé de escuchar. En unos minutos tienes el resumen y lo que sigue para cada persona en el Centro de mando."); }
+      return va.apply(ALMA, arguments);
+    };
+    ALMA.opEnviar._notas = true; if (eq) ALMA.opEnviar._eq = true; if (bv) ALMA.opEnviar._bv = true;
+  }
   function recOn() { return MUDO.on || (CONF.activa && !CONF.enLlamada) || (ESC.escuchando && ESC.quieto && !ESC.apagado); }
   function recPintar() { var b = $("b-conf"), on = recOn(); b.classList.toggle("rec", on); b.classList.toggle("rec-mudo", on && MUDO.on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
   /* Silenciar: en espejo del botón de conferencia, a la izquierda de «Chat». Solo se ve si algo escucha (o está en mudo). */
@@ -4437,7 +4637,8 @@ window.SAPulso = {
   }
   /* La línea a la izquierda del botón: «Modo calle · esperando «Alma»» y, debajo, el error si hay. Se ve con el Modo calle
      encendido o con un error; va y se esconde con el botón. */
-  function calleLinea() {
+  function calleLinea() { calleLineaPon(); notasLinea(); }   // nunca las dos: la de las notas solo sale si esta no está
+  function calleLineaPon() {
     var l = $("calle-linea"), b = $("b-calle");
     var ve = !b.hidden && b.style.visibility !== "hidden" && (calleOn() || !!CALLE.error || (CALLE.ahora && CALLE.fase !== "quieta") || Date.now() < CALLE.recien);
     l.hidden = !ve; if (!ve) return;
@@ -4467,6 +4668,7 @@ window.SAPulso = {
     CALLE.aviso = e.error || (CALLE.activa || CALLE.encendiendo ? "" : CALLE.aviso);
     CALLE.error = e.error || (CALLE.diag && CALLE.diag.error) || "";
     callePintar(CALLE.fase, e);
+    if (window.AlmaExpandida) AlmaExpandida.calle(CALLE.activa);
     if (CALLE.activa && !antes && CONF.activa) nativa({ accion: "conferencia", que: "estado" });   // la app apagó la conferencia
     cpPintar();
   } };
@@ -4482,6 +4684,11 @@ window.SAPulso = {
     if (on) setTimeout(function () { nativa({ accion: "conferencia", que: "estado" }); }, 400);
   }
   /* «Bajar la música cuando Alma hable»: encendido de fábrica en el Modo calle, apagado en conferencia (lo guarda la app). */
+  /* Alma expandida (js/alma-expandida.js). Decisión 227 (docs/decisiones/227-alma-expandida.md) */
+  if (window.AlmaExpandida) {
+    $("i-exp-sola").checked = AlmaExpandida.ajuste("sola"); $("i-exp-sola").onchange = function () { AlmaExpandida.ajuste("sola", this.checked); };
+    $("s-exp-brillo").value = AlmaExpandida.ajuste("brillo"); $("s-exp-brillo").onchange = function () { AlmaExpandida.ajuste("brillo", this.value); };
+  }
   $("i-calle-musica").onchange = function () { nativa({ accion: "calle", que: "musica", on: this.checked }); };
   $("i-conf-musica").onchange = function () { nativa({ accion: "conferencia", que: "musica", on: this.checked }); };
   /* Gestos en la pantalla (js/sa-gestos.js): en la computadora, el interruptor (apagado de fábrica); en la app manda el estabilizador. */
@@ -4570,7 +4777,9 @@ window.SAPulso = {
       "Detector: oyó «Alma» " + (d.golpes != null ? d.golpes : "—") + " veces" + (d.fuerza != null ? " · fuerza " + d.fuerza + " %" : "") + " · umbral " + d.umbral + " · puntaje " + d.puntaje + " · línea " + d.linea,
       "Modelo: " + (d.modelo || "—"), "Dictado: " + (d.dictadoEnTelefono ? "en el teléfono" : "con internet") + (d.veredicto ? " · " + d.veredicto : "") + (d.dictado ? " · «" + d.dictado + "»" : ""),
       "Voz de la última respuesta: " + (d.voz || "todavía no habla"), "Pasos:"].concat(d.eventos || []).filter(Boolean).join("\n");
-    var listo = function () { b.textContent = "Copiado"; setTimeout(function () { b.textContent = "Copiar el diagnóstico"; }, 1800); };
+    /* el texto que se transforma (ds/movimiento.md, regla 10): «Copi» y «ado» se quedan y lo demás se va */
+    var pon = function (t) { if (window.SAMov && SAMov.texto) SAMov.texto(b, t); else b.textContent = t; };
+    var listo = function () { pon("Copiado"); setTimeout(function () { pon("Copiar el diagnóstico"); }, 1800); };
     try { navigator.clipboard.writeText(t).then(listo, function () { copiarViejo(t); listo(); }); } catch (x) { copiarViejo(t); listo(); }
   };
   function copiarViejo(t) { try { var a = document.createElement("textarea"); a.value = t; a.style.position = "fixed"; a.style.opacity = "0"; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); } catch (x) {} }
@@ -4712,6 +4921,7 @@ window.SAPulso = {
     try { localStorage.removeItem("sa_alma_voz_ficha"); } catch (e) {}
     fotoBorrar();
     if (NATIVA) nativa({ accion: "voz", que: "anillo", on: false });
+    if (NATIVA) nativa({ accion: "voz", que: "salir" });   // la app borra Lo de hoy guardado (Decisión 173; alma-app LoDeHoy.salir)
     SARecarga.recargar("salir");   // la única recarga (js/sa-sesion.js): queda en la caja negra
   }
   $("b-salir").onclick = salir;
@@ -5447,14 +5657,64 @@ window.SAPulso = {
 </script>
 <script>
 /* ── Llaves (apps-script/llaves.js; Juan, 13-nov-2026, opción A) ───────────────────────────────────────────────────────
-   En Ajustes, solo el administrador principal: cada llave permitida con su estado («guardada · termina en ab12» o
-   «falta») y el campo para guardarla. La pantalla de Propiedades del script ya no deja agregar más. El valor sale de aquí
+   En Ajustes, solo el administrador principal: cada llave permitida con su estado («Conectada» o «Falta»;
+   al abrirla, sus 4 últimas letras) y el campo para guardarla. La pantalla de Propiedades del script ya no deja agregar más. El valor sale de aquí
    una sola vez, hacia el Hub: el campo se borra al enviar, no se guarda en el teléfono y el Hub nunca lo devuelve.
    El Hub vuelve a comprobar que es el principal con su sesión. Bloque aparte: no toca el arranque del inicio. */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var LL = { datos: null, guardando: false };
+  /* abierta: la fila con sus pasos a la vista; fue: la que se fue a conseguir a la página del servicio; dice: lo último que pasó en ella; nueva: la que se pegó sobre una que ya estaba y
+     espera el sí (solo en memoria, se suelta al minuto) */
+  var LL = { datos: null, guardando: false, ver: "", abierta: "", fue: "", dice: null, vez: 0, nueva: null, reloj: 0, sure: null };
+  /* Cómo se llama cada llave y para qué sirve, por tema (Juan, 24-dic-2026: en Llaves solo van llaves). El nombre técnico sale al abrirla.
+     Una llave nueva de apps-script/llaves.js va aquí con su nombre; .github/llaves.js lo revisa. */
+  var LL_NOM = [
+    ["Mensajes", { WA_VERIFY_TOKEN: ["WhatsApp", "La palabra que comparten Meta y Alma."], META_PAGE_TOKEN: ["Messenger", "Los mensajes de la página de Facebook."],
+      IG_TOKEN: ["Instagram", "Leer y contestar sus mensajes."], META_APP_SECRET: ["Firma de Meta", "Solo entran los mensajes que Meta firmó."] }],
+    ["Avisos", { ONESIGNAL_IOS_APP_ID: ["App que recibe los avisos", "El número que la identifica."], ONESIGNAL_IOS_KEY: ["Avisos al iPhone", "Hace sonar los avisos de Alma."],
+      PARA_ALMA_AVISO_KEY: ["Avisos de GitHub", "Los encargos para Alma llegan al instante."] }],
+    ["Alma", { JEV_KEY: ["Voz rápida", "Alma contesta antes en las llamadas."], TMDB_TOKEN: ["Películas y series", "Dice en cuál app está cada una."], GIPHY_KEY: ["GIFs", "Los de sus bromas."] }],
+    ["Casa y equipos", { CASA_PUENTE_URL: ["Dirección de la casa", "Por dónde Alma le habla a tu casa."], CASA_PUENTE_TOKEN: ["La casa", "Luces, enchufes, la tele y el aire."],
+      ESCRITORIO_LLAVE: ["Tu Mac", "Conecta tu Mac con Alma."], ESCRITORIO_LLAVE_WIN: ["Tu Windows", "Conecta tu Windows con Alma."], KINDLE_EMAIL: ["Correo de tu Kindle", "Para mandarle la lectura de la semana."] }],
+    ["Navegación y Hub", { NAVEGACION_URL: ["Navegación: dirección", "Dónde vive el equipo que navega."], NAVEGACION_LLAVE: ["Navegación", "Abre el equipo que navega."], GOOGLE_WEB_RISK_KEY: ["Lista de sitios peligrosos", "Google dice si un sitio está señalado."],
+      SESIONES_SAFARI_LLAVE: ["Los 4 en Safari", "Conecta las pestañas de tu Safari."],
+      CUATRO_RUTINA_PUERTA: ["Los 4 en Claude Code: puerta", "La dirección por donde habla con el Hub. Va primero."], CUATRO_RUTINA_TOKEN: ["Los 4 en Claude Code", "La llave de su rutina, para que piensen con tu plan."], CUATRO_RUTINA_ID: ["Los 4 en Claude Code: ID", "Cuál es su rutina: empieza con trig_."], CLOUDFLARE_KV_TOKEN: ["Publicar páginas", "Lo nuevo sale solo en el Hub."], LOGIN_TOKEN: ["Entrar al Hub", "Reconoce a quien inicia sesión."] }],
+    ["Modelos de IA", { NUBE_IA_LLAVE: ["La nube de Alma", "Le abre su propia IA."], DASHSCOPE_API_KEY: ["Videos simples", "Hace videos cortos."], ARTIFICIAL_ANALYSIS_KEY: ["Puntaje de modelos", "Compara cuál es mejor."] }],
+    ["Pagos", { STRIPE_SECRET: ["Cobros con tarjeta", "Tus clientes pagan con tarjeta."], MERCURY_TOKEN: ["Tarjeta de Alma", "Alma paga lo que le encargas."] }]
+  ];
+  /* Lo que se enciende y se apaga no es una llave: vive en su sección de Ajustes (el data-int de su grupo). [sección, nombre, qué hace, qué confirmar al
+     encender, qué confirmar al apagar]. Se guarda por la misma puerta (llaveGuardar) y solo lo ve el administrador principal. */
+  var LL_INT = {
+    BUSCADOR_PARALELO: ["buscar", "Buscador en paralelo", "Alma abre hasta 15 páginas a la vez para comparar precios u opciones.", "Cada búsqueda paga IA, con un tope al día."],
+    CONECTAR: ["buscar", "Conectar en el chat", "Si le cuentas a Alma que conociste a alguien, te abre la pantalla Conectar."],
+    HOJITA_SIN_INTERNET: ["hoy", "Lo de hoy sin internet", "Tu iPhone guarda cifrado lo de hoy y Alma contesta aunque no haya señal."],
+    HOJITA_RESUMEN: ["hoy", "Resumen de las conversaciones", "Guarda también una frase corta por conversación."],
+    HOJITA_ACCESOS: ["hoy", "Wifi y códigos en el teléfono", "Los permanentes y los del equipo de limpieza. Se abren con Face ID.", "El wifi y los códigos de las casas quedan guardados en tu iPhone y tu iPad."],
+    CHICO_RED: ["urgente", "Avisar si la IA se cae", "Una persona recibe todo mensaje de huésped que Alma no pudo leer.", "", "Si la IA se cae, nadie se entera del mensaje de un huésped."],
+    CHICO_AVISO: ["urgente", "Avisar lo urgente al instante", "Seguridad y «no puedo entrar» avisan a quien está de turno, sin esperar a la IA."],
+    COLA_SESION_ENCENDIDA: ["claudio", "Claudio sigue lo atrasado", "Cada 3 horas toma los 3 proyectos que más llevan esperando."],
+    IA_ABIERTO: ["respaldo", "Modelos de respaldo en la nube", "Contestan tus consultas de reportes, sin nada de huéspedes.", "Cada respuesta de respaldo se paga en Google."],
+    IA_MAC: ["respaldo", "Tu Mac de respaldo", "Contesta lo mismo desde tu Mac, si está encendida."],
+    NUBE_IA_ENCENDIDO: ["respaldo", "IA propia en la nube", "Alma la prende cuando la necesita.", "Puede gastar hasta US$30 al mes."],
+    CHICO_SOMBRA: ["prueba", "Ensayo de respuestas", "Anota qué contestaría a un huésped. No manda nada."],
+    CHICO_SOMBRA_IA: ["prueba", "Ensayo con otro modelo", "También ensaya otra IA. Necesita «Ensayo de respuestas».", "Se paga por uso en Google."],
+    MODELO_ALMA_EXAMEN: ["prueba", "Examen de modelos", "Los prueba con casos inventados.", "Puede gastar hasta US$5 en total."],
+    ESCRITORIO_ENCENDIDO: ["equipos", "Computadora conectada", "Alma usa tu Mac o tu Windows cuando se lo pides."],
+    RED_DISPOSITIVOS_ENCENDIDA: ["equipos", "Red de dispositivos", "Recibe trabajos y equipos de quien elijas abajo."],
+    RED_DISPOSITIVOS_ETAPA: ["equipos", "Quién puede conectar equipos", "Hasta dónde se abre la red.", "Más personas podrán conectar sus equipos a tu red."]
+  };
+  /* Lo que solo se pregunta según cómo está otro: la red ya abierta a más personas, y el ensayo que prende también el modelo que se paga */
+  function preguntaDe(n, enciende) {
+    var hay = function (k) { return ((LL.datos && LL.datos.llaves) || []).filter(function (l) { return l.nombre === k; })[0] || {}; };
+    if (enciende && n === "RED_DISPOSITIVOS_ENCENDIDA") { var e = etapaDe(hay("RED_DISPOSITIVOS_ETAPA")); return e[0] === "propios" ? "" : "Está abierta a «" + e[1] + "»: sus equipos aprobados vuelven a entrar."; }
+    if (enciende && n === "CHICO_SOMBRA") return hay("CHICO_SOMBRA_IA").encendido ? "También prende «Ensayo con otro modelo», que se paga por uso en Google." : "";
+    return LL_INT[n][enciende ? 3 : 4];
+  }
+  /* Con algo guardado que no es de las tres, el Hub la trata como la más abierta: se enseña esa, nunca una más cerrada */
+  function etapaDe(l) { return LL_ETAPAS.filter(function (e) { return l.termina_en && e[0].slice(-4) === l.termina_en; })[0] || LL_ETAPAS[l.guardada ? 2 : 0]; }
+  var LL_ETAPAS = [["propios", "Solo míos"], ["equipo", "Equipo"], ["asociados", "Socios"]];
+  function nombreDe(n) { for (var i = 0; i < LL_NOM.length; i++) if (LL_NOM[i][1][n]) return { tema: LL_NOM[i][0], t: LL_NOM[i][1][n][0], d: LL_NOM[i][1][n][1] }; return { tema: "Otras", t: n, d: "" }; }
   function ses() { try { return window.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) { return null; } }
   function principal() {
     try { var s = ses(); if (!s) return false; var c = s.slice(0, s.lastIndexOf(".")).replace(/-/g, "+").replace(/_/g, "/");
@@ -5471,48 +5731,184 @@ window.SAPulso = {
       .then(function (r) { return r.json(); }).then(function (j) { if (window.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j; })
       .catch(function () { return { ok: false, error: "red" }; });
   }
-  function mostrar(on) { $("t-llaves").hidden = !on; $("g-llaves").hidden = !on; }
-  function estado(l) { return l.guardada ? "guardada · termina en " + l.termina_en : "falta"; }
+  function mostrar(on) {
+    ["t-llaves", "g-llaves", "l-llaves", "t-llave-mano", "g-llave-mano"].forEach(function (id) { $(id).hidden = !on; });
+    if (on) return;
+    $("n-permisos").hidden = true; $("n-permisos").textContent = "";
+    soltar(); LL.datos = LL.dice = LL.sure = null; LL.ver = LL.abierta = LL.fue = "";   // sin sesión no queda nada a la vista ni en memoria
+    $("l-llaves").textContent = $("s-llave").textContent = $("i-llave").value = "";
+    gruposInt().forEach(function (g) { g.hidden = true; g.textContent = ""; });
+  }
+  function gruposInt() { return [].slice.call(document.querySelectorAll("#panel .aj-int[data-int]")); }
+  function boton(t, pri, hacer) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; if (pri) b.className = "pri"; b.disabled = LL.guardando; b.onclick = hacer; return b; }
+  function di(nombre, t, error) { LL.dice = { nombre: nombre, t: t, error: !!error }; pintar(); }
+  function soltar() { clearTimeout(LL.reloj); LL.nueva = null; }
+  function abrir(nombre) { soltar(); LL.dice = null; LL.abierta = nombre; pintar(); }
+  /* Pegar y guardar: el iPhone pregunta si deja pegar. Si no se puede leer lo copiado, queda el campo de abajo con esa llave elegida. */
+  function pegar(l) {
+    var aMano = function () { abrir(l.nombre); $("s-llave").value = l.nombre; nota("Pega aquí la de «" + nombreDe(l.nombre).t + "» y toca Guardar."); $("i-llave").focus(); };
+    if (!navigator.clipboard || !navigator.clipboard.readText) { aMano(); return; }
+    navigator.clipboard.readText().then(function (v) {
+      v = String(v || "").trim();
+      if (!v) { di(l.nombre, "No hay nada copiado. Copia la llave y vuelve a tocar aquí.", true); return; }
+      if (/\s/.test(v) || v.length > 512) { di(l.nombre, "Lo último que copiaste no es una llave. Cópiala y vuelve a tocar aquí.", true); return; }
+      poner(l, v);
+    }, aMano);
+  }
+  /* La única puerta para guardar una llave, pegada o escrita: encima de una que ya está, pregunta antes */
+  function poner(l, v) {
+    if (!l.guardada) { mandar(l.nombre, v); return; }
+    $("i-llave").value = ""; botonListo();
+    if (v.slice(-4) === l.termina_en) { di(l.nombre, "La que copiaste termina igual que la guardada. Copia la nueva.", true); return; }
+    soltar(); LL.dice = null; LL.nueva = { nombre: l.nombre, valor: v }; LL.reloj = setTimeout(function () { soltar(); pintar(); }, 60000); pintar();
+    var f = $("l-llaves").querySelector('[data-llave="' + l.nombre + '"]'); if (f) { f.scrollIntoView({ block: "center" }); f.querySelector(".ll-bot > *").focus({ preventScroll: true }); }
+  }
+  function acciones(l) {
+    var c = document.createElement("div"); c.className = "ll-bot";
+    if (LL.nueva && LL.nueva.nombre === l.nombre) {
+      c.appendChild(boton("Cambiarla", true, function () { var v = LL.nueva.valor; soltar(); mandar(l.nombre, v); }));
+      c.appendChild(boton("Dejar la de antes", false, function () { abrir(""); })); return c;
+    }
+    var ab = LL.abierta === l.nombre;
+    if (l.guardada && !ab) { c.appendChild(boton("Cambiar", false, function () { abrir(l.nombre); })); return c; }
+    if (l.conseguir && /^https:\/\//.test(l.conseguir.url)) {
+      var a = document.createElement("a"); a.href = l.conseguir.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Conseguir la llave"; if (!ab || LL.fue !== l.nombre) a.className = "pri";
+      a.onclick = function () { LL.fue = l.nombre; setTimeout(function () { abrir(l.nombre); }, 0); }; c.appendChild(a);
+    }
+    c.appendChild(boton("Pegar y guardar", !l.conseguir || (ab && LL.fue === l.nombre), function () { pegar(l); }));
+    if (ab && l.guardada) c.appendChild(boton("Dejarla igual", false, function () { abrir(""); }));
+    return c;
+  }
+  function nodo(t, clase, texto) { var e = document.createElement(t); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; }
+  function filaLlave(l) {
+    var N = nombreDe(l.nombre), f = nodo("div", "fila"), nv = LL.nueva && LL.nueva.nombre === l.nombre, esta = LL.dice && LL.dice.nombre === l.nombre;
+    var ab = !l.guardada || nv || LL.abierta === l.nombre || LL.ver === l.nombre, cab = f;
+    f.dataset.llave = l.nombre; f.dataset.busca = llano(N.t + " " + N.d + " " + N.tema + " " + l.nombre + " " + l.para);
+    if (l.guardada) {
+      cab = nodo("button", "ll-cab"); cab.type = "button"; cab.setAttribute("aria-expanded", String(!!ab)); f.appendChild(cab);
+      cab.onclick = function () { soltar(); LL.dice = null; LL.abierta = ""; LL.ver = ab ? "" : l.nombre; pintar(); };
+    }
+    cab.appendChild(nodo("span", "et", N.t)); cab.appendChild(nodo("span", "va" + (l.guardada ? "" : " falta"), l.guardada ? "Conectada" : "Falta"));
+    if (N.d) f.appendChild(nodo("small", "", N.d));
+    if (ab) {
+      if (l.guardada) f.appendChild(nodo("small", "", "Termina en " + l.termina_en + (l.guardada_el ? " · guardada el " + l.guardada_el : "")));
+      if (l.guardada || !l.conseguir) f.appendChild(nodo("small", "ll-tec", l.nombre + " · " + l.para));
+    }
+    if (nv || esta || (l.conseguir && (!l.guardada || LL.abierta === l.nombre))) {
+      var d = nodo("p", "ll-dice" + (!nv && esta && LL.dice.error ? " error" : "")); if (nv || esta) d.setAttribute("role", "status");
+      d.textContent = nv ? "¿Cambio la que termina en " + l.termina_en + " por la que termina en " + LL.nueva.valor.slice(-4) + "?" : esta ? LL.dice.t : l.conseguir.pasos;
+      f.appendChild(d);
+    }
+    if (ab) f.appendChild(acciones(l));
+    return f;
+  }
+  function llano(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  /* Buscar esconde filas, no las quita: la cuenta de «Faltan N» sigue siendo la de todas */
+  function filtrar() {
+    var q = llano($("i-llave-busca").value).trim(), lista = $("l-llaves"), hay = 0;
+    [].forEach.call(lista.querySelectorAll(".grupo"), function (g) {
+      var n = 0; [].forEach.call(g.children, function (f) { f.hidden = !!q && f.dataset.busca.indexOf(q) < 0; if (!f.hidden) n++; });
+      g.hidden = !n; g.previousElementSibling.hidden = !n; hay += n;
+    });
+    var v = lista.querySelector(".ll-nada"); if (v) v.hidden = !!hay || !q;
+  }
   function pintar() {
     var L = (LL.datos && LL.datos.llaves) || [], lista = $("l-llaves"), sel = $("s-llave"), antes = sel.value;
+    var K = L.filter(function (l) { return !LL_INT[l.nombre]; }), faltan = K.filter(function (l) { return !l.guardada; });
+    var act = lista.contains(document.activeElement) ? document.activeElement.closest(".fila") : null, foco = act ? act.dataset.llave : "", enCab = !!act && document.activeElement.classList.contains("ll-cab");
     lista.textContent = ""; sel.textContent = "";
-    L.forEach(function (l) {
-      var f = document.createElement("div"); f.className = "fila";
-      var et = document.createElement("span"); et.className = "et"; et.textContent = l.nombre;
-      var va = document.createElement("span"); va.className = "va" + (l.guardada ? "" : " falta"); va.textContent = estado(l);
-      var sm = document.createElement("small"); sm.textContent = l.para + (l.guardada && l.guardada_el ? " · guardada el " + l.guardada_el : "");
-      f.appendChild(et); f.appendChild(va); f.appendChild(sm); lista.appendChild(f);
-      var o = document.createElement("option"); o.value = l.nombre; o.textContent = l.nombre; sel.appendChild(o);
-    });
+    function grupo(t, filas) { if (!filas.length) return; lista.appendChild(nodo("p", "tit-g", t)); var g = nodo("div", "grupo"); filas.forEach(function (l) { g.appendChild(filaLlave(l)); }); lista.appendChild(g); }
+    grupo("Por conectar", faltan);
+    LL_NOM.map(function (x) { return x[0]; }).concat("Otras").forEach(function (t) { grupo(t, K.filter(function (l) { return l.guardada && nombreDe(l.nombre).tema === t; })); });
+    var nada = nodo("p", "nota-g ll-nada", "Ninguna llave se llama así."); nada.hidden = true; lista.appendChild(nada);
+    K.forEach(function (l) { var o = nodo("option", "", nombreDe(l.nombre).t); o.value = l.nombre; sel.appendChild(o); });
+    $("t-llaves").textContent = faltan.length ? (faltan.length === 1 ? "Falta 1" : "Faltan " + faltan.length) + " de " + K.length : "Las " + K.length + " conectadas";
+    filtrar();
+    if (foco) { var fq = '[data-llave="' + foco + '"] ', ff = (enCab ? null : lista.querySelector(fq + ".ll-bot > *")) || lista.querySelector(fq + ".ll-cab"); if (ff) ff.focus({ preventScroll: true }); }   // al repintar, el foco sigue en su fila
     if (antes) sel.value = antes;
-    $("f-llave-cual").hidden = L.length < 2;   // con una sola llave no hace falta elegir
-    botonListo();
+    $("f-llave-cual").hidden = K.length < 2;   // con una sola llave no hace falta elegir
+    pintarInt(L); botonListo();
+  }
+  /* Los interruptores, cada uno en su sección. Lo que cuesta, abre la puerta a otros o quita un aviso, pregunta antes. */
+  function pintarInt(L) {
+    var act = document.activeElement, foco = act && act.closest && act.closest(".aj-int") ? act.dataset.int : "";
+    gruposInt().forEach(function (g) {
+      g.textContent = "";
+      Object.keys(LL_INT).forEach(function (n) {
+        var x = LL_INT[n], l = L.filter(function (y) { return y.nombre === n; })[0]; if (!l || x[0] !== g.dataset.int) return;
+        var etapa = n === "RED_DISPOSITIVOS_ETAPA", f = nodo("div", "fila"), c;
+        f.appendChild(nodo("span", "et", x[1]));
+        if (etapa) {
+          var s = nodo("span", "sel");
+          c = document.createElement("select"); LL_ETAPAS.forEach(function (e) { var o = nodo("option", "", e[1]); o.value = e[0]; c.appendChild(o); });
+          c.value = etapaDe(l)[0]; s.appendChild(c); f.appendChild(s);
+          c.onchange = function () { cambiar(l, c.value, c.value === "propios" ? "" : x[3]); };
+        } else {
+          var lab = nodo("label", "interruptor"); c = document.createElement("input"); c.type = "checkbox"; c.checked = !!l.encendido; lab.appendChild(c); lab.appendChild(document.createElement("span")); f.appendChild(lab);
+          c.onchange = function () { cambiar(l, c.checked ? "1" : "0", preguntaDe(n, c.checked)); };
+        }
+        c.setAttribute("aria-label", x[1]); c.dataset.int = n; g.appendChild(f);
+        g.appendChild(nodo("p", "nota-g", x[2]));
+        var su = LL.sure && LL.sure.nombre === n, dice = LL.dice && LL.dice.nombre === n;
+        if (!su && !dice) return;
+        var p = nodo("div", "fila"), d = nodo("p", "ll-dice" + (!su && LL.dice.error ? " error" : ""), su ? LL.sure.t : LL.dice.t); d.setAttribute("role", "status"); p.appendChild(d);
+        if (su) {
+          var b = nodo("div", "ll-bot"), v = LL.sure.v;
+          b.appendChild(boton(etapa ? "Sí, abrirla" : v === "1" ? "Encender" : "Apagar", true, function () { cambiar(l, v, ""); }));
+          b.appendChild(boton("Dejarlo como está", false, function () { LL.sure = null; pintar(); })); p.appendChild(b);
+        }
+        g.appendChild(p);
+      });
+      g.hidden = !g.children.length;
+      if (g.previousElementSibling) g.previousElementSibling.hidden = g.hidden;
+    });
+    if (foco) { var e = document.querySelector('#panel .aj-int [data-int="' + foco + '"]'); if (e) e.focus({ preventScroll: true }); }
+  }
+  function cambiar(l, v, pregunta) {
+    if (LL.guardando) { pintar(); return; }   // se está guardando otro: este vuelve a como estaba, sin perder el foco
+    LL.dice = null;
+    if (pregunta) { LL.sure = { nombre: l.nombre, v: v, t: pregunta }; pintar(); return; }
+    LL.sure = null; mandar(l.nombre, v);
   }
   function nota(t, error) { var n = $("n-llave"); n.textContent = t; n.classList.toggle("error", !!error); if (error && window.SAMov && SAMov.sacudir) SAMov.sacudir(n); }
   function botonListo() { $("b-llave").disabled = LL.guardando || !LL.datos || !$("i-llave").value.trim(); }
   function cargar() {
     if (!principal()) { mostrar(false); return; }
     mostrar(true); $("l-llaves").classList.add("cargando");
+    var vez = ++LL.vez;
     hub("llaveEstado").then(function (r) {
       $("l-llaves").classList.remove("cargando");
-      if (r && r.ok && Array.isArray(r.llaves)) { LL.datos = r; pintar(); }
+      if (r && r.ok && vez !== LL.vez) { if (!LL.guardando) cargar(); return; }   // se guardó algo mientras venía: esta respuesta ya es vieja
+      if (r && r.ok && Array.isArray(r.llaves)) { LL.datos = r; pintar(); $("n-permisos").textContent = r.permisos || ""; $("n-permisos").hidden = !r.permisos; }   // Revisión de permisos (sombrapermisos.js, temporal)
       else if (r && r.error !== "red" && r.error !== "no_url") mostrar(false);   // no es el principal: no se ve
-      else if (!LL.datos) nota("Sin conexión: no pude ver las llaves.", true);
+      else if (!LL.datos) { $("t-llaves").textContent = "Llaves"; nota("Sin conexión: no pude ver las llaves.", true); }
     });
   }
   function guardar() {
-    var i = $("i-llave"), v = i.value.trim(), L = (LL.datos && LL.datos.llaves) || [];
-    var nombre = L.length > 1 ? $("s-llave").value : (L[0] && L[0].nombre);
-    if (!v || !nombre || LL.guardando) return;
-    i.value = ""; LL.guardando = true; botonListo(); nota("Guardando…");
+    var v = $("i-llave").value.trim(), L = (LL.datos && LL.datos.llaves) || [];
+    var nombre = $("s-llave").value;
+    var l = L.filter(function (x) { return x.nombre === nombre; })[0]; if (v && l) poner(l, v);
+  }
+  function mandar(nombre, v) {
+    if (LL.guardando) return;
+    var i = $("i-llave"), L = (LL.datos && LL.datos.llaves) || [];
+    i.value = ""; LL.guardando = true; LL.vez++; di(nombre, "Guardando…");
     hub("llaveGuardar", { nombre: nombre, valor: v }).then(function (r) {
-      LL.guardando = false; v = "";
+      LL.guardando = false; v = ""; LL.vez++;
+      if (!LL.datos) return;   // la sesión se venció mientras guardaba
+      L = LL.datos.llaves;
       if (r && r.ok) {
-        L.forEach(function (l) { if (l.nombre === r.nombre) { l.guardada = true; l.termina_en = r.termina_en; l.guardada_el = r.guardada_el; } });
-        pintar(); nota("Listo, quedó guardada " + r.nombre + " · termina en " + r.termina_en + ".");
-      } else { botonListo(); nota(r && r.error === "red" ? "Sin conexión: no se guardó. Vuelve a pegarla." : "No se guardó" + (r && r.error ? ": " + r.error : "."), true); }
+        var t = "";
+        L.forEach(function (l) { if (l.nombre !== r.nombre) return;
+          l.guardada = true; l.guardada_el = r.guardada_el;
+          if (l.interruptor) { l.encendido = r.termina_en === "1"; t = l.encendido ? "Listo, encendido." : "Listo, apagado."; }
+          else if (LL_INT[l.nombre]) { l.termina_en = r.termina_en; t = "Listo, guardado."; }
+          else { l.termina_en = r.termina_en; t = "Listo, quedó guardada. Termina en " + r.termina_en + "."; } });
+        LL.abierta = LL.fue = ""; di(nombre, t); if (!LL_INT[nombre]) nota("Se guarda en el Hub. Nadie la vuelve a ver: aquí solo salen sus 4 últimas letras.");
+      } else { t = r && r.error === "red" ? "Sin conexión: no se guardó. Vuelve a intentarlo." : "No se guardó" + (r && r.error ? ": " + r.error : "."); di(nombre, t, true); if (!LL_INT[nombre]) nota(t, true); }
     });
   }
+  $("i-llave-busca").oninput = filtrar;
   $("i-llave").oninput = botonListo;
   $("i-llave").onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); guardar(); } };
   $("b-llave").onclick = guardar;
@@ -5573,6 +5969,7 @@ window.SAPulso = {
     var sub = $("aj-sub-cuatro"); if (sub) sub.textContent = r.encendido ? "Encendidos · " + r.vence_en_min + " min" : "Apagados";
     barraPintar(r);
     if (r.tarjeta) tjaPintar(r.tarjeta);
+    if (r.cerebro) cerebroPintar(r.cerebro);
     if (r.ajustes && !C4.cambio) {
       var t = r.ajustes.topes || {};
       $("i-c4-horas").value = t.horas; $("i-c4-dia").value = t.tope_dia_usd; $("i-c4-tarea").value = t.tope_tarea_usd;
@@ -5614,11 +6011,12 @@ window.SAPulso = {
   toque($("b-c4-apagar"), function () { hacer({ apagar: 1 }, "Apagando…"); });
   toque($("b-c4-guardar"), guardar);
   /* Sus pestañas (sesiones.js): en Alma App, la pantalla nativa de las cuatro (iPad mosaico, iPhone tarjetas); en Safari, alma/los4.html. */
-  /* toque = 1: lo tocaron en la barra. La app decide (alma-app Alma/Los4ToqueReglas.swift, una sola regla): trabajando,
-     trabados o «Te toca a ti» → sus pestañas; quietos → la Pregunta de Los 4 en una pestaña nueva del Navegador.
-     Una app vieja no lee toque y abre sus pestañas como antes (Juan, 17-dic-2026: «se puede presionar en cualquier lado»). */
+  /* toque = 1: los tocaron (la barra o la isla) → el Progreso de cada pedido: cómo va todo lo que llevan (Juan, 24-dic-2026:
+     «debería llevarnos a ver cómo van todos los pendientes… Hoy nos lleva directo al buscador»). De ahí, «Navegar» abre el
+     Navegador. Se va a la página: el inicio queda vivo detrás (Decisión 138). Decisión 200 (docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md) */
   function abrirSesiones(toque) {
-    if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) { try { webkit.messageHandlers.alma.postMessage(toque === 1 ? { accion: "sesiones", toque: 1 } : { accion: "sesiones" }); } catch (e) {} return; }
+    if (toque === 1) { location.href = "progreso.html"; return; }
+    if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) { try { webkit.messageHandlers.alma.postMessage({ accion: "sesiones" }); } catch (e) {} return; }
     location.href = "los4.html";   // sin la app: el respaldo, Los 4 en Safari (R3)
   }
   toque($("b-c4-sesiones"), abrirSesiones);
@@ -5660,6 +6058,16 @@ window.SAPulso = {
   } };
   toque($("b-tarjeta"), function () { tjaApp("abrir"); });
   $("b-ajustes").addEventListener("click", function () { tjaApp("estado"); });
+  /* Con qué piensan Los 4 (cuatrocerebro.js, Decisión 218): el Hub dice el elegido, dónde piensan ahora y por qué. */
+  function cerebroPintar(c) {
+    if (!C4.ocupado) $("s-c4-cerebro").value = c.modo;
+    $("n-c4-cerebro").textContent = c.modo === "api" ? "Los 4 piensan por la API, pagando por uso."
+      : !c.llaves ? "Todavía por la API: falta su rutina de Claude en Ajustes › Llaves."
+      : c.ahora === "api" ? "Ahora por la API: " + (c.por || "Claude Code no respondió") + "."
+      : c.sesion === "pensando" ? "Están pensando en Claude Code, con tu plan."
+      : "Con tu plan de Claude y, cuando es más rápido, por la API. Si uno no puede, sigue el otro donde iba.";
+  }
+  $("s-c4-cerebro").onchange = function () { hacer({ cerebro: this.value }, "Cambiando con qué piensa…"); };
   ["i-tja-dia", "i-tja-mes", "i-tja-id"].forEach(function (id) { $(id).oninput = function () { C4.tja = true; }; });
 
   /* ── T3 · Los 4 en la barra de arriba (el CSS «Los 4 Fantásticos en la barra de arriba» dice cómo se ve; banco
@@ -5725,18 +6133,22 @@ window.SAPulso = {
       var ov = V.offsetLeft, cw = Math.max(0, V.offsetWidth - 12), ft = fl.offsetTop, fh = fl.offsetHeight, fw = fe.offsetWidth, fhh = fe.offsetHeight;
       var R = (rt.width - 10 - cl) / k, alto = fh * VS + 1 + fhh, top0 = 22 - alto / 2, px = function (n) { return n.toFixed(1) + "px"; };
       var pila = Math.min(R - cw * VS, R - fw), fin, pd = 0;
+      /* en espera los 4 puntitos miden 36 px (4 de 4 px con 2,5 de aire a cada lado); si no caben antes de la hora (se vale
+         entrar 6 px en el aire junto al botón de Archivos), la hora y la fecha se apilan como trabajando: html.c4-apila */
+      var espera = cl + k * (ov + 6) - 3, apila = !trabaja && espera + 6 < 36;
       th.style.setProperty("--c4-vo", "6px " + px(ft - V.offsetTop));
       th.style.setProperty("--c4-vx", px(R - cw * VS - (ov + 6))); th.style.setProperty("--c4-vy", px(top0 - ft)); th.style.setProperty("--c4-vs", String(VS));
       th.style.setProperty("--c4-fx", px(R - fw - fe.offsetLeft)); th.style.setProperty("--c4-fy", px(top0 + fh * VS + 1 - fe.offsetTop));
       if (trabaja) { fin = cl + k * pila - 8 * k; pd = Math.max(0, (fin - 136 * k) / 2); }   // 4 chispas: 14 px y 10 px de aire a cada lado
-      else fin = cl + k * (ov + 6) - 3;
+      else if (apila) fin = cl + k * pila - 8 * k;   // en espera y apiladas: los puntitos, pegados a la pila
+      else fin = espera;
       th.style.setProperty("--c4-fin", px(Math.max(0, fin))); th.style.setProperty("--c4-pd", px(pd));
-      return true;
+      return apila;
     } catch (e) { return false; }
   }
   function barraPintar(v) {
     var h = document.documentElement;
-    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja", "c4-isla"); if (window.AlmaIsla) AlmaIsla.pintar(null); if (BAR.esp) BAR.esp.activos(false); return; }
+    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja", "c4-apila", "c4-isla"); if (window.AlmaIsla) AlmaIsla.pintar(null); if (BAR.esp) BAR.esp.activos(false); return; }
     var c = barraArmar(), br = brilloArmar(); if (!c) return;
     var on = !!v.encendido, ag = v.agentes || [], k = ritmo().toFixed(3), trab = [], partes = [];
     c.style.setProperty("--c4-r", k); if (br) br.style.setProperty("--c4-r", k);
@@ -5749,7 +6161,7 @@ window.SAPulso = {
       partes.push(NOMBRE[a.rol] + " " + (ESTADO[a.estado] || "libre") + (a.estado === "trabajando" || a.estado === "durmiendo" ? " (" + (Number(a.progreso) || 0) + " %)" : ""));
     });
     var trabaja = trab.length > 0;
-    barraMedir(trabaja);   // primero las medidas, luego las clases: la transición sale de donde está hacia donde va
+    var apila = barraMedir(trabaja);   // primero las medidas, luego las clases: la transición sale de donde está hacia donde va
     h.classList.add("c4-puntos");
     h.classList.toggle("c4-on", on); h.classList.toggle("c4-duerme", !on);
     h.classList.toggle("c4-trabaja", trabaja); h.classList.toggle("c4-brilla", trabaja);
@@ -5760,6 +6172,7 @@ window.SAPulso = {
     var enIsla = !!(window.AlmaIsla && AlmaIsla.pintar(v, { chispa: chispa, sesiones: abrirSesiones, cargar: cargar }));
     h.classList.toggle("c4-isla", enIsla);
     if (enIsla) h.classList.remove("c4-puntos", "c4-trabaja");
+    h.classList.toggle("c4-apila", apila && !enIsla);   // con la isla no hay puntitos en la barra: nada que apilar
     if (BAR.esp) BAR.esp.activos(!enIsla && !trabaja);   // en espera (nadie trabaja) y en la barra: la Espera viva
     if (br && trabaja) br.style.setProperty("--c4g", degradado(trab.length >= 4 ? ARCOIRIS : trab.map(function (r) { return COL[r][3]; })));
     var b = c.firstChild;
@@ -6235,7 +6648,7 @@ window.SAPulso = {
     else if (a.tipo === "aprobar") btn("Unir" + (a.cual ? " " + a.cual : ""), "p", function (x) { listo("", x); });
     else {
       if (url) { var l = el("a", "p", a.destino === "llaves" ? "Abrir Llaves" : a.tipo === "ir_a_pantalla" ? "Ir" : "Abrir"); l.href = url; if (!a.pantalla) { l.target = "_blank"; l.rel = "noopener"; } bs.appendChild(l); }
-      else if (a.texto) btn("Copiar", "p", function (x) { try { navigator.clipboard.writeText(a.texto).then(function () { x.textContent = "Copiado"; }); } catch (e) {} });
+      else if (a.texto) btn("Copiar", "p", function (x) { try { navigator.clipboard.writeText(a.texto).then(function () { if (window.SAMov && SAMov.texto) SAMov.texto(x, "Copiado"); else x.textContent = "Copiado"; }); } catch (e) {} });
       btn("Hecho", "", function (x) { listo("", x); });
     }
     tx.appendChild(bs); tx.appendChild(res);
@@ -6422,6 +6835,7 @@ window.SAPulso = {
         if (e.tarjeta && e.tarjetaVista && (!TV.t || TV.t.id !== e.tarjeta.id || TV.vista !== e.tarjetaVista)) { seguir(); TV.t = e.tarjeta; TV.vista = e.tarjetaVista; pintar(); }   // la página se abrió a media llamada
         return;
       }
+      if (e.tipo === "tarjeta" && (e.vista || "nada") !== "nada") expandida(e.tarjeta);
       if (e.tipo !== "tarjeta") return;
       if (e.tarjeta && window.AlmaEquipo && AlmaEquipo.tarjeta(e.tarjeta)) return;   // tu equipo: esferas alrededor de la roca (#990)
       if (chatVoz(e.tarjeta)) return;   // el chat de voz: la tarjeta va como burbujas ricas (js/alma-chatvoz.js)
@@ -6442,6 +6856,8 @@ window.SAPulso = {
      las mismas piezas (los cuadros de la tarjeta, AlmaBento.piezas) una por una en el hilo. Mientras manda, el tablero de la
      llamada y el bento vivo no se pintan. Apagado (localStorage sa_chatvoz = "0"), todo como antes.
      Decisión 106 (docs/decisiones/106-chat-de-voz.md) */
+  /* Alma llena: el título va al Cuadrito, y sale entera solo si la pidió. Decisión 227 (docs/decisiones/227-alma-expandida.md) */
+  function expandida(t) { if (t && window.AlmaExpandida) AlmaExpandida.tarjeta(t); }
   function chatVoz(t) { return !!(t && window.AlmaChatVoz && AlmaChatVoz.manda() && AlmaChatVoz.tarjeta(t)); }
   if (window.AlmaChatVoz) AlmaChatVoz.iniciar({ cuadro: function (c, t) { return cuadro(c, t); }, claudio: function (t) { return esClaudio(t) ? pintarClaudio(t) : null; } });
   /* La llamada web de la computadora (js/alma-voz.js) también trae la tarjeta del tema para el Bento vivo. */
@@ -6457,6 +6873,7 @@ window.SAPulso = {
   window.addEventListener("sa-voz-tarjeta", function (e) {
     var x = (e && e.detail) || {};
     if (x.fin) { soltar(); return; }
+    expandida(x.tarjeta);
     if (x.tarjeta && window.AlmaEquipo && AlmaEquipo.tarjeta(x.tarjeta)) return;   // tu equipo (#990)
     if (x.tarjeta && window.AlmaChatVoz && AlmaChatVoz.manda()) return;   // el chat de voz la pinta (escucha sa-voz-tarjeta él mismo)
     if (x.tarjeta && x.tarjeta.id) { seguir(); TV.local = false; TV.t = x.tarjeta; TV.vista = "abierta"; pintar(); }
@@ -7757,7 +8174,10 @@ window.SAPulso = {
     var l = e.ritmo === "avisa" ? [["campana", "Alma no ordena sola. Cada 3 días, a las 9:00, te avisa y tú tocas Ordenar."]]
       : [["luna", nombre + ", de noche y con el iPhone cargando, Alma ordena sola en álbumes y carpetas. Nunca borra."],
          ["campana", "iOS decide cuándo la deja trabajar. Si no le dio tiempo, a las 9:00 te avisa con Ordenar · Mañana."]];
-    l.push(["caja", "Lo que sobra (capturas viejas, repetidas, ráfagas) va a Para revisar. Solo se borra con tu sí y el de iOS."]);
+    /* Alma nunca borra sin permiso: sugiere grupos (capturas, memes, repetidas, borrosas; nunca recuerdos ni lo que tomaste)
+       y solo se borra el grupo que el usuario confirma, con la pregunta de iOS después.
+       Decisión 130 (docs/decisiones/130-alma-nunca-borra-sin-permiso.md) */
+    l.push(["caja", "Lo que sobra (capturas, memes, repetidas, borrosas) se sugiere por grupos. Solo se borra el grupo que tú confirmas, y iOS pregunta otra vez."]);
     l.forEach(function (p) {
       var f = document.createElement("div"); f.className = "fila";
       f.innerHTML = '<i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ORD_I[p[0]] + '</svg></i><span class="et"></span>';
@@ -7876,7 +8296,8 @@ window.SAPulso = {
 (function () {
   var $ = function (i) { return document.getElementById(i); }, html = document.documentElement;
   function cuenta(sel) { var b = document.querySelector("#sa-nav-root " + sel + " .san-badge"); return b ? (b.textContent || "").trim() : ""; }
-  function pintar() { $("tb-n").textContent = cuenta('[data-a="pend"]'); }
+  /* el número del Centro de mando rueda como un odómetro cuando cambia (ds/movimiento.md, regla 12; Juan, 28-dic-2026) */
+  function pintar() { var n = cuenta('[data-a="pend"]'); if (window.SAMov && SAMov.odometro) SAMov.odometro($("tb-n"), n); else $("tb-n").textContent = n; }
   /* Tocar un botón que flota (Juan, 4-dic-2026: «el tablero en el iPhone no está funcionando: uno lo presiona y no pasa
      absolutamente nada»). Los botones con física se mueven todo el tiempo (flotan, se hunden al apretar): en el iPhone el
      «click» que arma el sistema después del toque puede no llegar, como ya pasaba con la burbuja de Pendientes de sa-nav

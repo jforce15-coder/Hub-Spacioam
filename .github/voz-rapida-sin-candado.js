@@ -46,7 +46,7 @@ ctx.claudeTools_ = (modelo, sys, msgs, tools) => { ia.push({ msgs }); ctx.regist
 /* registrarUso_ de verdad (Código.js), con la hoja de dobles. */
 let usoFilas = [], usoAppend = 0;
 const hojaUso = { appendRow: f => { usoAppend++; usoFilas.push(f); }, getLastRow: () => 1 + usoFilas.length, getRange: (r, c, n, w) => ({ setValues: v => { usoFilas.push(...v); } }) };
-ctx.hojaCrear_ = () => hojaUso; ctx.USO_CAB_ = []; ctx.USO_DET_ = ''; ctx.USO_REF_ = ''; ctx.s_ = x => (x == null ? '' : String(x)); ctx.costoIA_ = () => 0.001;
+ctx.celdaSegura_ = x => x; ctx.hojaCrear_ = () => hojaUso; ctx.USO_CAB_ = []; ctx.USO_DET_ = ''; ctx.USO_REF_ = ''; ctx.s_ = x => (x == null ? '' : String(x)); ctx.costoIA_ = () => 0.001;
 const mUso = leer('Código.js').match(/function registrarUso_\([\s\S]*?\n\}/);
 if (mUso) vm.runInContext(mUso[0].replace(/\bconst\b/g, 'var'), ctx, { filename: 'Código.js (registrarUso_)' });
 ctx.guiaPideCamino_ = () => false;

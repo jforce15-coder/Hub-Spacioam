@@ -206,7 +206,7 @@ ok(!txt.includes('llave-maestra') && !txt.includes(SECRETO) && !txt.includes(K2)
   const { armar: armar9 } = require(path.join(RAIZ, 'traslado', 'empacar.js'));
   const cfg = JSON.parse(fs.readFileSync(path.join(RAIZ, 'traslado', 'proyectos.json'), 'utf8'));
   const a9 = armar9(['publicar', 'hub-vivo', path.join(RAIZ, 'traslado'), 'sha1', '/dev/null'], { MUDADOR_LLAVE: 'x' });
-  ok(a9.cuerpo.accion === 'subir' && cfg['hub-vivo'].biblioteca === true && armar9(['publicar', 'hub', path.join(RAIZ, 'traslado'), 'sha1', '/dev/null'], { MUDADOR_LLAVE: 'x' }).cuerpo.accion === 'publicar',
+  ok(a9.cuerpo.accion === 'subir' && cfg['hub-vivo'].biblioteca === true && armar9(['publicar', 'hub', path.join(RAIZ, 'apps-script'), 'sha1', '/dev/null'], { MUDADOR_LLAVE: 'x', PARTES: 'kindle=' + cfg.kindle.biblioteca_id }).cuerpo.accion === 'publicar',
     '9. empacar arma «subir» para hub-vivo y «publicar» para hub');
 }
 
@@ -286,7 +286,7 @@ for (const [copia, entrada] of [['apps-script/traslado.js', 'apps-script/Código
       getValues: () => { const o = []; for (let i = 0; i < nr; i++) { const row = filas[r - 1 + i] || []; o.push(Array.from({ length: nc }, (_, j) => row[c - 1 + j] === undefined ? '' : row[c - 1 + j])); } return o; },
       setValues: v => v.forEach((vr, i) => { filas[r - 1 + i] = filas[r - 1 + i] || []; vr.forEach((x, j) => { filas[r - 1 + i][c - 1 + j] = x; }); }),
       setValue: x => { filas[r - 1] = filas[r - 1] || []; filas[r - 1][c - 1] = x; } }; } };
-  Object.assign(ctxH, { hojaCrear_: () => hoja, candadoTomar_: () => () => {}, claudeNivel_: x => x || 'complejo', retQuitarRef_() {}, temaCerrar_() {}, temaActualId_: () => '', temaCrear_: () => ({ id: '' }) });
+  Object.assign(ctxH, { celdaSegura_: x => x, hojaCrear_: () => hoja, candadoTomar_: () => () => {}, claudeNivel_: x => x || 'complejo', retQuitarRef_() {}, temaCerrar_() {}, temaActualId_: () => '', temaCrear_: () => ({ id: '' }) });
   const H = (c, b) => { ctxH.B_ = b; return vm.runInContext(c, ctxH); };
   /* El robot: dsBot con su token, y proyecto_upsert va a regUpsert_ (lo que ya está publicado en el Hub). */
   robotHub = o => { const b = JSON.parse(o.payload); if (b.dsBot !== 1 || b.token !== ROBOT_TOKEN) return respuesta(200, { ok: false, error: 'token' });

@@ -55,7 +55,7 @@ function caja(o) {
       computeDigest: (alg, s) => Array.from(crypto.createHash(alg).update(String(s)).digest()).map(b => (b > 127 ? b - 256 : b))
     },
     hojaCrear_: (n, cab) => { if (!filas.length) filas.push(cab.slice()); return hoja; },
-    celdaTexto_: x => String(x == null ? '' : x),
+    celdaSegura_: x => x, celdaTrozo_: x => x, celdaTexto_: x => String(x == null ? '' : x),
     esAdminOp_: a => !!(a && admins.some(x => x.email === a.email)),
     chatSesAdm_: ses => (ses && ses.email ? (admins.find(a => a.email === ses.email) || { email: ses.email, nombre: 'Otro' }) : null),
     agPrincipal_: () => admins[0],

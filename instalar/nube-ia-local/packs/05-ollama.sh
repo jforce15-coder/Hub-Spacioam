@@ -3,7 +3,7 @@
 # Escucha solo en 127.0.0.1; los modelos viven en el disco de datos.
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/comun.sh"
 
-TAG=$(dato packs.5.version.tag); ARCH=$(dato packs.5.version.archivo); HUELLA=$(dato packs.5.version.sha256); MODELO=$(dato packs.5.modelo.nombre)
+TAG=$(de_pack 05 version.tag); ARCH=$(de_pack 05 version.archivo); HUELLA=$(de_pack 05 version.sha256); MODELO=$(de_pack 05 modelo.nombre)
 paso "Ollama $TAG"
 if [ "$(/usr/local/bin/ollama --version 2>/dev/null | grep -o '[0-9][0-9.]*' | tail -1)" != "${TAG#v}" ]; then
   bajar_con_huella "https://github.com/ollama/ollama/releases/download/$TAG/$ARCH" "$IA/descargas/$ARCH" "$HUELLA"

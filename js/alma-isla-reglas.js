@@ -138,6 +138,9 @@
        VIRTUAL.muesca, un poco arriba del borde de abajo de toda muesca, a 30–33 pt): se ve UNA sola forma negra que crece de
        la muesca, nunca dos (Decisión 061) */
     if (v.tipo === "iphone" && h > w && num(o.arriba) >= 40) v.muesca = true;
+    /* el iPhone chico de pie (sin isla ni muesca, con la barra de estado de iOS): al lado de la isla Los 4 quedaban sobre Notas
+       y Ajustes; van en la barra de arriba, como en los demás iPhone de pie. Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md) */
+    else if (v.tipo === "iphone" && h > w && num(o.arriba) >= 18) v.conBarra = true;
     /* Decisión 087 (Juan, 17-dic-2026): plegada, la isla vive EN la barra de estado y mide su alto exacto (arriba), pegada
        arriba; en el iPhone con muesca sale de la muesca misma (una sola forma negra). Sin barra de estado (acostado, en
        ventana), del alto de la de Apple (BARRA_ESTADO). Nunca se monta debajo. */
@@ -173,10 +176,29 @@
      Centro de mando en vidrio quedaba encima de la isla y la desenfocaba (Juan, 18-dic-2026: «el Island Bar se mira borroso
      en la parte de arriba»). La isla es la barra de estado de Alma: nada se pinta encima de ella. Decisión 108. */
   R.CAPA = { los4: 2147483640 };
+  /* ── LA BARRA DE ESTADO DEL iPhone ES LA DE iOS (Decisión 211, docs/decisiones/211-la-barra-real-del-iphone.md; Juan,
+     25-dic-2026: «el indicador de batería y de señal debe ir en la misma ubicación que está nativamente en el iPhone», y
+     eligió «Barra real del iPhone»). En el iPhone de pie (con Dynamic Island, con muesca o el chico) la hora, la señal, el Wi-Fi y la
+     pila son los de iOS, en su lugar de siempre, y nada de la isla en reposo pasa por ahí:
+     · Los 4 no van al lado de la isla: su fila baja a la barra de arriba de la página, centrada debajo de la isla, con la
+       misma medida (SEMAFORO) y el mismo toque (fila da debajo: true). FILA_DEBAJO.centro es de la zona segura al centro de
+       la fila: el aire de la barra de arriba (6) más medio botón (40 / 2), los de alma/inicio.html (lo revisa los4-fila.js).
+     · La isla no se ensancha con la señal y la pila (aparatoAncho da null): son las de iOS.
+     · La hora solo se esconde mientras el texto de un aviso llega a ella (horaVisible).
+     barraDeIos(ap) es la ÚNICA cuenta de «aquí manda la barra de iOS». El iPad, el iPhone acostado y la computadora, igual.
+     Decisión 211 (docs/decisiones/211-la-barra-real-del-iphone.md) */
+  R.barraDeIos = function (ap) { return !!ap && ap.tipo === "iphone" && (!ap.virtual || !!ap.muesca || !!ap.conBarra); };
+  R.FILA_DEBAJO = { centro: 26 };
   R.fila = function (ap) {
     if (!ap || !ap.isla) return null;
     var F = R.FILA4, I = ap.isla, c = F.cara, paso = c + F.hueco;
     var cy = I.y + I.h / 2, x0 = I.x + I.w + F.hueco + c / 2, puntos = [];
+    if (R.barraDeIos(ap)) {   // Decisión 211: debajo de la isla, en la barra de arriba; la forma de reposo sigue siendo la isla
+      var yb = num(ap.arriba) + R.FILA_DEBAJO.centro;
+      for (var j = 0; j < 4; j++) puntos.push({ x: I.x + I.w / 2 + (j - 1.5) * paso, y: yb });
+      return { forma: { x: I.x, y: I.y, w: I.w, h: I.h, r: I.h / 2, adjunto: null }, puntos: puntos, cara: c, paso: paso, debajo: true,
+        toque: { x: I.x, y: I.y, w: I.w, h: yb + F.toque / 2 - I.y } };
+    }
     for (var k = 0; k < 4; k++) puntos.push({ x: x0 + k * paso, y: cy });
     var fin = puntos[3].x + c / 2;
     if (fin > num(ap.ancho) - R.MARGEN) return null;   // no cabe: Los 4 se quedan en la barra de arriba
@@ -189,10 +211,62 @@
      ella; la forma de reposo y el alto no cambian. Sin forma o si no es más ancha, la fila de siempre. Si corrida no cabe,
      la de siempre también (fila da null y Los 4 se quedan en la barra). Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md) */
   R.filaJunto = function (ap, fo) {
-    var f = R.fila(ap); if (!f || !fo) return f;
+    var f = R.fila(ap); if (!f || !fo || f.debajo) return f;   // debajo de la isla (Decisión 211) nada la corre
     var dx = fo.x + fo.w - (ap.isla.x + ap.isla.w); if (dx <= 0.5) return f;
     var g = R.fila(Object.assign({}, ap, { isla: Object.assign({}, ap.isla, { w: ap.isla.w + dx }) }));
     return g ? { forma: f.forma, puntos: g.puntos, cara: g.cara, paso: g.paso, toque: g.toque } : f;
+  };
+  /* ── EL LUGAR DE CADA COSA EN LA BARRA DE ARRIBA (Decisión 231, docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md; Juan,
+     28-dic-2026: «Los 4… quedan superpuestos encima de la hora que tenemos ahí arriba en la barra» y «quitemos la hora de
+     esta barra superior… solo dejemos la fecha… y después dejemos esa barra a los 4 fantásticos»). Dónde va la fecha y dónde
+     van Los 4 sale de la MISMA cuenta: hueco() es lo que ocupan Los 4 (sus esferas, su número y lo que se toca de ellos) y
+     arriba() reparte lo demás a los lados de ese hueco. Así no se pueden encimar: lo que no cabe a un lado no se pinta
+     encima, se queda para cuando la barra se abre.
+     · relojNativo(o): ¿el aparato ya enseña su reloj? En la app de iPhone y iPad, sí (la barra de estado de iOS), menos en el
+       iPhone acostado, donde iOS la esconde: ahí nuestra hora se queda. En el navegador, igual que siempre.
+     · hueco(ap, fila): { x0, x1 } en px de la página. El lugar del número se guarda siempre: la fecha no brinca al llegar uno.
+     · arriba(o): { sitios: { pieza: { x, renglon, w } | null }, renglones }. o: { izq, der (la barra, entre los botones),
+       piezas: [{ k, w }] (lo que mide cada una, en px), hueco (null: Los 4 no están o la isla está tapada, y lo que queda se
+       centra: sin un espacio vacío en medio), corta (el teléfono de pie: cerrada, solo la fecha), abierta, colgada (Los 4 van
+       dentro de la barra) }. La primera pieza que hay (la cocción, si está; si no, la fecha) siempre sale. */
+  R.relojNativo = function (o) {
+    o = o || {}; if (!o.app && !o.desdeInicio) return false;
+    var p = o.pantalla && num(o.pantalla.ancho) > 0 ? o.pantalla : o;
+    return !(Math.min(num(p.ancho), num(p.alto)) < 500 && num(o.ancho) > num(o.alto));
+  };
+  R.hueco = function (ap, fila) {
+    if (!ap || !fila) return null;
+    var n = R.numeroEn(ap, fila), t = fila.toque;
+    return { x0: t.x, x1: Math.max(t.x + t.w, n ? n.toque.x + n.toque.w : 0) };
+  };
+  R.ARRIBA = { orden: ["cocina", "valencia", "fecha", "guate", "clima"], extra: ["guate", "clima"], aire: 8 };
+  R.arriba = function (o) {
+    o = o || {}; var A = R.ARRIBA, izq = num(o.izq), der = num(o.der), H = o.hueco, sitios = {}, hay = [];
+    A.orden.forEach(function (k) { (o.piezas || []).forEach(function (p) { if (p.k === k && num(p.w) > 0) { hay.push({ k: k, w: num(p.w) }); sitios[k] = null; } }); });
+    if (!hay.length || der <= izq) return { sitios: sitios, renglones: 1 };
+    var arriba = o.corta ? hay.filter(function (p) { return A.extra.indexOf(p.k) < 0; }) : hay, a = izq, z = der, fin;
+    /* Los 4 al lado de la isla (no dentro de la barra) y una barra tan angosta que ni la primera pieza cabe a su lado: van
+       en renglones distintos de la pantalla, así que se centra como siempre */
+    if (H && !o.colgada && hay[0].w > H.x0 - izq) H = null;
+    function pon(p, x, w) { sitios[p.k] = { x: x, renglon: 0, w: w }; }
+    function centrar(l, renglon, medio) {   // las que caben, en orden, centradas y sin salirse
+      var van = [], suma = 0;
+      l.forEach(function (p) { var s = suma + (van.length ? A.aire : 0) + p.w; if (!van.length || s <= der - izq) { van.push(p); suma = s; } });
+      suma = Math.min(suma, der - izq); var x = Math.max(izq, Math.min(der - suma, medio - suma / 2));
+      van.forEach(function (p) { sitios[p.k] = { x: x, renglon: renglon, w: Math.min(p.w, der - izq) }; x += p.w + A.aire; });
+    }
+    if (!H) centrar(arriba, 0, (izq + der) / 2);
+    else {
+      fin = Math.min(der, H.x0);
+      arriba.forEach(function (p, i) {
+        var der1 = p.k === "clima" && z - p.w >= Math.max(izq, H.x1);          // el clima, a la derecha, junto a los botones
+        if (der1) { pon(p, z - p.w, p.w); z -= p.w + A.aire; return; }
+        if (a + p.w <= fin || !i) { pon(p, a, Math.min(p.w, fin - a)); a += p.w + A.aire; return; }   // la primera siempre sale: si no cabe entera, se acorta
+        if (z - p.w >= Math.max(izq, H.x1)) { pon(p, z - p.w, p.w); z -= p.w + A.aire; }
+      });
+    }
+    if (o.abierta) { var faltan = hay.filter(function (p) { return !sitios[p.k]; }); if (faltan.length) { centrar(faltan, 1, H ? (H.x0 + H.x1) / 2 : (izq + der) / 2); return { sitios: sitios, renglones: 2 }; } }
+    return { sitios: sitios, renglones: 1 };
   };
   /* Lo que la fila ocupa debajo de la zona segura: nada más que la isla (banda). */
   R.bandaFila = function (ap) { return R.fila(ap) ? R.banda(ap) : 0; };
@@ -281,6 +355,7 @@
     if (!ap) return null;
     var I = ap.isla, m = medida || {}, alma = aviso ? R.tamanoDe(aviso) : "", adj = aviso && !alma ? R.adjuntoDe(aviso.adjunto) : null, w, h, x;
     if (alma === "escucha" || alma === "acompana") return formaAlma(alma, ap, m);
+    if (aviso && aviso.corta && !adj) return formaCorta(ap, m);   // la palabra corta (Decisión 198)
     if (ap.virtual) {
       /* sin cámara en medio (la isla virtual o la simulada libre, Decisión 069): una línea centrada, arriba al centro; sin
          aviso, la barrita (la isla misma). Crece hacia los lados hasta IPAD.max sin salirse de la pantalla. */
@@ -310,6 +385,89 @@
     if (adj) w = Math.max(w, Math.min(maxW, 300));
     h = I.h + (adj ? R.ALTO_ADJUNTO.ipad : 0);
     return { x: ap.ancho / 2 - w / 2, y: aviso ? I.y + I.h + R.IPAD.bajo : I.y, w: w, h: h, r: adj ? 14 : I.h / 2, adjunto: adj };
+  };
+
+  /* LOS 4 PRIMERO (Juan, 24-dic-2026: «ya nunca se miran Los 4 porque siempre está en notificación… tapan la señal, el texto
+     no sale completo… en la forma más minimizada, tal vez poner iconos o textos rápidos… si el usuario hace clic, se expande»).
+       · En reposo la isla es de Los 4. Lo que pide algo entra con UNA palabra corta y entera (PALABRA) unos 10 s
+         (ENTRA.ms, a la base del reloj de Alma) y se vuelve un número junto a Los 4, que no se va hasta que se resuelve.
+       · Entra uno cada ENTRA.cada_ms como mucho; los demás suman al número callados. Lo urgente entra siempre.
+       · El mismo aviso (mismo id o mismo texto) no se repite: cambia en su lugar.
+       · Se quedan sin tiempo solo Alma misma y algo en vivo que la persona empezó (sigue: En vivo de Jam Studio).
+       · Un texto que no cabe entero no se corta: sale su palabra; el texto completo va en la tarjeta que baja al tocar.
+     Todo sale de aquí; js/alma-isla.js solo lo pinta. Decisión 198 (docs/decisiones/198-los-4-primero.md) */
+  R.ENTRA = { ms: 6000, cada_ms: 600000 };
+  R.PALABRA = { decide: "Decide", toca: "Te toca", para: "Para ti" };
+  R.NUMERO = { d: 16, aire: 8, toque: 44, tope: 9 };
+  /* La zona del toque de un aviso (ronda del Equipo Isla, 28-dic-2026): la isla con un aviso mide su alto plegado (20 pt en
+     el iPhone chico, 24 en el iPad y la computadora), menos que el dedo. Lo que se ve no cambia; lo que se toca crece hasta
+     FILA4.toque (44 pt) de alto, a todo su ancho, centrado en la forma y sin salirse por arriba. Lo pinta .i4-dedo (js/alma-isla.js). */
+  R.toqueAviso = function (fo) {
+    if (!fo) return null;
+    var h = Math.max(num(fo.h), R.FILA4.toque), y = Math.max(0, num(fo.y) + num(fo.h) / 2 - h / 2);
+    return { toque: { x: num(fo.x), y: y, w: num(fo.w), h: h } };
+  };
+  R.CORTA = { icono: 26, muesca: 84 };      // icono: lo que crece a la izquierda de la cámara (no llega a la hora); muesca: la mitad de la muesca más ancha, con su aire
+  R.seQueda = function (a) { return !!a && (!!R.tamanoDe(a) || !!a.sigue); };
+  R.palabra = function (a) {
+    a = a || {};
+    if (a.corto) return a.corto;
+    if (a.decide || a.espera === "aprobacion" || a.espera === "pago") return R.PALABRA.decide;
+    return a.espera === "persona" || a.tipo === "apagados" ? R.PALABRA.toca : R.PALABRA.para;
+  };
+  /* Llega algo que pide: la lista de pendientes que queda y si entra a la isla. ultima: cuándo entró el último (ms). */
+  R.llega = function (lista, a, ultima, ahora) {
+    var antes = null, texto = String(a.texto || "").trim().toLowerCase(), quien = String(a.quien || "");
+    var queda = (lista || []).filter(function (x) {
+      var igual = x.id === a.id || (texto && String(x.texto || "").trim().toLowerCase() === texto && String(x.quien || "") === quien);
+      if (igual) antes = x; return !igual;
+    });
+    queda.push(a);
+    queda.sort(function (x, y) { return (!!y.urgente - !!x.urgente) || (!!(y.decide || y.espera) - !!(x.decide || x.espera)) || (!!x.callado - !!y.callado); });   // lo urgente, lo que decides y lo demás
+    var pasado = num(ahora) - num(ultima);
+    return { lista: queda, entra: a.urgente ? !(antes && antes.urgente) : !antes && !a.callado && (!num(ultima) || pasado < 0 || pasado >= R.ENTRA.cada_ms) };
+  };
+  R.numero = function (lista) {
+    var n = (lista || []).reduce(function (s, x) { return s + Math.max(1, Math.round(num(x.cuantos))); }, 0);
+    return !n ? "" : n > R.NUMERO.tope ? R.NUMERO.tope + "+" : String(n);
+  };
+  /* Dónde va el número: después del cuarto de Los 4 (fila); sin fila, pegado a la isla de verdad (antes de la señal) o en
+     medio de la isla simulada, que no tiene cámara. { x, y, d, toque } */
+  R.numeroEn = function (ap, fila) {
+    if (!ap || !ap.isla) return null;
+    var N = R.NUMERO, I = ap.isla, x, y = I.y + I.h / 2, x0;
+    if (fila && fila.debajo) y = fila.puntos[3].y;   // Decisión 211: la fila va debajo de la isla y el número, en su línea
+    if (fila) { x = fila.puntos[3].x + fila.cara / 2 + N.aire + N.d / 2; x0 = fila.toque.x + fila.toque.w; }
+    if (!fila || x + N.d / 2 > ap.ancho - R.MARGEN / 2) {
+      y = I.y + I.h / 2;
+      x = ap.tipo === "iphone" && !ap.virtual ? I.x + I.w + 1 + N.d / 2 : I.x + I.w / 2; x0 = x - N.toque / 2;
+    } else if (fila.debajo) x0 = fila.puntos[3].x + fila.cara / 4;   // en la barra de arriba, los 44 pt empiezan en su orilla: si no, tapaban el botón de Notas (Decisión 231)
+    return { x: x, y: y, d: N.d, toque: { x: x0, y: Math.max(0, y - N.toque / 2), w: Math.min(N.toque, ap.ancho - x0), h: N.toque } };
+  };
+  /* ¿El texto entero cabe sin taparle nada a nadie? En la isla de verdad o en la muesca, nunca (ahí van la hora y la señal). */
+  R.cabe = function (ap, medida) {
+    if (!ap || (ap.tipo === "iphone" && !ap.virtual) || ap.muesca) return false;
+    var tope = ap.virtual ? Math.max(ap.isla.w, Math.min(ap.ancho - 2 * R.MARGEN, R.IPAD.max)) : Math.max(R.IPAD.min, Math.min(R.IPAD.max, 2 * (ap.ancho / 2 - R.IPAD.izq) - 10));
+    return texto((medida || {}).linea) + 2 * R.AIRE <= tope;
+  };
+  /* La forma de la palabra corta: con cámara, el ícono a su izquierda y la palabra a su derecha, en el lugar de Los 4 (que
+     en ese momento no se ven); con muesca, solo la palabra, después de ella; sin cámara, centrada en la franja (en el iPad
+     no baja: es tan corta que no llega a la hora ni tapa la tarjeta de la hora). tx: dónde empieza la palabra. */
+  function formaCorta(ap, m) {
+    var I = ap.isla, w = texto(m.linea), x = I.x, tx, fin;
+    if ((ap.tipo === "iphone" && !ap.virtual) || ap.muesca) {
+      if (!ap.muesca) x -= R.CORTA.icono;
+      tx = ap.muesca ? Math.max(I.x + I.w, ap.ancho / 2 + R.CORTA.muesca) : I.x + I.w + R.PEGADO;
+      fin = Math.min(ap.ancho - R.MARGEN, tx + w + R.AIRE);
+      return { x: x, y: I.y, w: fin - x, h: I.h, r: I.h / 2, adjunto: null, tx: tx };
+    }
+    w = Math.max(I.w, Math.min(ap.ancho - 2 * R.MARGEN, w + 2 * R.AIRE));
+    return { x: ap.ancho / 2 - w / 2, y: I.y, w: w, h: I.h, r: I.h / 2, adjunto: null, tx: null };
+  }
+  /* El avance de los pedidos se cuenta con Los 4, no con texto: qué estado muestra cada uno. avance: { rol: «mueve» | «atorado» } */
+  R.conAvance = function (estado, av) {
+    if (av === "mueve" && estado !== "trabado" && estado !== "durmiendo") return "trabajando";
+    return av === "atorado" && estado !== "trabajando" ? "trabado" : estado;
   };
 
   /* El tamaño de Alma en la isla de un aviso: «escucha», «acompana» o "" (un aviso de los de siempre). */
@@ -354,6 +512,8 @@
      aparecían Los 4, encima del texto. Eso no puede pasar: o aparecen Los 4 o aparece el texto, no los dos al mismo
      tiempo»). Lo que se ve en la isla lo decide SOLO queSeVe (js/alma-isla.js lo pone en data-ve y el CSS esconde lo otro
      al instante, sin el escalón de Los 4):
+       · «barra»: Los 4 van dentro de la Barra de arriba (iPhone de pie) y ahí está saliendo un texto (el saludo o un aviso,
+         Decisión 144): ceden el centro mientras dura, como la fecha. Decisión 231.
        · «nada»: una pantalla de la app tapa el inicio (una hoja, Sesiones de Los 4, Progreso): la isla de la página no se
          queda borrosa debajo del vidrio ni detrás de la hora de iOS (AlmaIsla.tapada; Juan, 18-dic-2026: «la isla se puso
          borrosa… Los 4 pasaron como a un layer atrás… quedaban atrás de la hora»).
@@ -361,21 +521,76 @@
        · «los4»: sin aviso, Los 4 en su fila (o adentro de la isla grande, Decisión 062) y ningún texto. También con Alma
          escuchando (Decisión 059: la roca y el pulso, sin texto): eso no es texto y Los 4 no se apagan por ella (presidencia
          del Consejo, 18-dic-2026: Los 4 solo se apagan con el texto de un aviso).
-     o: { linea (hay un aviso en la isla), escucha (ese aviso es Alma escuchando), tapada }.
+     o: { linea (hay un aviso en la isla), escucha (ese aviso es Alma escuchando), tapada, barra (hay un texto en su lugar de la barra) }.
      Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md) */
-  R.VE = ["texto", "los4", "nada"];
-  R.queSeVe = function (o) { o = o || {}; return o.tapada ? "nada" : o.linea && !o.escucha ? "texto" : "los4"; };
+  R.VE = ["texto", "los4", "nada", "barra"];
+  R.queSeVe = function (o) { o = o || {}; return o.tapada ? "nada" : o.linea && !o.escucha ? "texto" : o.barra ? "barra" : "los4"; };
   /* La hora de iOS, en UNA sola cuenta (antes se mandaba en cinco lugares y al volver a la página nadie la repetía: la
      hora quedaba encima de Los 4). Se esconde solo en el iPhone (isla de verdad o colgada de la muesca), y solo cuando algo
-     de la isla llega a ella: la línea de un aviso que la alcanza (escondeHora), la fila de Los 4 (Decisión 087) o la isla
-     grande (Decisión 062). Tapada por una pantalla de la app, se ve (es la de esa pantalla).
+     de la isla llega a ella: la línea de un aviso que la alcanza (escondeHora) o la isla grande (Decisión 062). La fila de
+     Los 4 ya no: va debajo de la isla (Decisión 211, docs/decisiones/211-la-barra-real-del-iphone.md). Tapada por una
+     pantalla de la app, se ve (es la de esa pantalla).
      o: { ap, aviso (el que se ve), linea (su línea ya se ve), fila, grande, tapada } → true: la hora se ve. Decisión 142 */
   R.horaVisible = function (o) {
     o = o || {}; var ap = o.ap;
     if (!ap || o.tapada || ap.tipo !== "iphone" || (ap.virtual && !ap.muesca)) return true;
     if (o.aviso && o.linea && R.escondeHora(o.aviso, ap)) return false;   // la línea llega a la hora (Alma escuchando no)
-    return !(o.fila || o.grande);   // entrando o saliendo un aviso, la de reposo: la hora no parpadea entre uno y otro
+    return !o.grande;   // Decisión 211: la fila va debajo de la isla y la señal y la pila son las de iOS; solo la isla grande llega a la hora
   };
+
+  /* ── LA ISLA CON SEÑAL Y BATERÍA (Decisión 157, docs/decisiones/157-isla-con-bateria-y-senal.md; Juan eligió el
+     18-dic-2026 en el banco de prueba «¿Cómo van la batería y la señal?»: «A · Isla ancha: todo adentro, en blanco»). En el
+     inicio del iPhone con Dynamic Island, Los 4 van a la derecha de la isla y la app esconde la barra de estado de iOS: Juan
+     se quedaba sin batería ni señal. La isla se ensancha y las muestra ADENTRO de lo negro, en blanco, sin la hora.
+     · La «señal» es la calidad de la conexión de la app (iOS no le da a una app las barras del celular), de 0 a 3. La regla
+       vive SOLO en alma-app (IslaAparatoReglas.senalNivel): la página recibe el nivel hecho y solo lo pinta.
+     · Señal a la izquierda de la cámara, la pila con su número a la derecha (como iOS). APARATO.izq y APARATO.der son lo que
+       la isla crece de cada lado. Si con la pila a la derecha Los 4 ya no caben en su fila, la pila se pasa a la izquierda,
+       junto a la señal: nunca se esconden Los 4 por la batería.
+     · Con Alma escuchando (una llamada minimizada, Decisión 059) la isla es la suya (la roca y el pulso) y la señal y la pila
+       se van mientras dura: dos cosas a cada lado de la cámara no caben. Vuelven al recogerse.
+     · Solo el iPhone con Dynamic Island de pie (la isla de verdad), en la casa (el inicio) y con los datos de la app. Sin
+       datos (aún no llegan, o es Safari), null: todo queda como antes. Muesca, iPad y navegador, igual que antes.
+     Decisión 211 (docs/decisiones/211-la-barra-real-del-iphone.md): reemplazó a la 157, que ya no se pinta en el iPhone de pie */
+  /* izq y der: lo que crece la isla de cada lado (pt); aire: de la orilla de la isla a la señal y a la pila; bajo: desde
+     cuánto la pila es roja; los colores, los de siempre de Apple (rojo baja, verde cargando). */
+  R.APARATO = { izq: 36, der: 44, aire: 8, bajo: 20, baja: "#FF453A", carga: "#30D158" };
+  R.SENAL = ["Sin internet", "Señal baja", "Señal regular", "Señal buena"];
+  /* Lo que manda la app, limpio: { bateria 0..100 (entero), cargando, senal 0..3 } o null si falta algo. */
+  R.aparatoDatos = function (x) {
+    if (!x || typeof x !== "object") return null;
+    var b = Number(x.bateria), s = Number(x.senal);
+    if (!isFinite(b) || b < 0 || b > 100 || !isFinite(s) || s < 0 || s > 3) return null;
+    return { bateria: Math.round(b), cargando: !!x.cargando, senal: Math.round(s) };
+  };
+  /* La isla ancha de reposo: null, o { forma, izq, der, juntas } (izq y der: lo que crece de cada lado; juntas: la pila se
+     pasó a la izquierda). o: { casa, fila (Los 4 en su fila a la derecha), numero (hay algo esperando) }. */
+  R.aparatoAncho = function (ap, dat, o) {
+    o = o || {};
+    if (R.barraDeIos(ap)) return null;   // Decisión 211: la señal y la pila son las de iOS, en su lugar; la isla no se ensancha
+    if (!o.casa || !ap || !ap.isla || ap.tipo !== "iphone" || ap.virtual || !R.aparatoDatos(dat)) return null;
+    var I = ap.isla, A = R.APARATO;
+    function forma(izq, der) { return { x: I.x - izq, y: I.y, w: I.w + izq + der, h: I.h, r: I.h / 2, adjunto: null, aparato: true }; }
+    var fo = forma(A.izq, A.der), juntas = false;
+    if (o.fila && R.fila(ap)) {
+      var fj = R.filaJunto(ap, fo);
+      /* con algo en el número de la isla (Decisión 198), tiene que caber él también después de Los 4 */
+      var fin = fj && fj.puntos[3].x + fj.cara / 2 + (o.numero ? R.NUMERO.aire + R.NUMERO.d : 0);
+      if (!fj || fj.puntos[0].x - fj.cara / 2 < fo.x + fo.w - 0.01 || (o.numero && fin > num(ap.ancho) - R.MARGEN / 2)) { juntas = true; fo = forma(A.izq + A.der, 0); }
+    }
+    if (fo.x < R.MARGEN || fo.x + fo.w > num(ap.ancho) - R.MARGEN) return null;
+    return { forma: fo, izq: I.x - fo.x, der: fo.x + fo.w - I.x - I.w, juntas: juntas };
+  };
+  /* Señal y batería se ven solo con la isla en reposo con Los 4 (o sin ellos): no con el texto de un aviso, ni tapada,
+     ni con la isla grande. */
+  R.aparatoSeVe = function (o) { o = o || {}; return !o.tapada && !o.grande && !o.aviso && o.ve !== "texto" && o.ve !== "nada"; };
+  /* Lo que lee VoiceOver, en el orden en que se ve: «Señal buena. Batería 84 por ciento, cargando». */
+  R.aparatoDice = function (dat) {
+    var d = R.aparatoDatos(dat); if (!d) return "";
+    return R.SENAL[d.senal] + ". Batería " + d.bateria + " por ciento" + (d.cargando ? ", cargando" : "");
+  };
+  /* El color del relleno de la pila: verde cargando, rojo baja, si no blanco. */
+  R.bateriaColor = function (dat) { var d = R.aparatoDatos(dat); return !d ? "" : d.cargando ? R.APARATO.carga : d.bateria <= R.APARATO.bajo ? R.APARATO.baja : "#fff"; };
 
   /* Dónde se sientan los 4 (el centro de cada chispa): su casa (casa, abajo: UNA sola función). Dentro de la isla
      (durante un aviso): su centro. */
@@ -664,6 +879,9 @@
      · fijo: se queda hasta que se contesta o se quita (AlmaIsla.quitar(id)); sin fijo se recoge solo.
      · tarjeta: { titulo, texto } lo que dice la tarjeta al tocar (si no, quien y texto).
      · alma: «escucha» o «acompana» (Decisión 059): es Alma misma en la isla, con su roca; nunca alto (sin adjunto).
+     · fijo (o un estado sin sigue): pide algo; entra con su palabra y queda en el número (Decisión 198). corto: su palabra
+       (12 letras); decide, urgente, callado (solo suma al número); cuantos suma; detalle: el botón de la tarjeta que
+       llama a tocar(); sigue: algo en vivo que la persona empezó y se queda a la vista.
      Devuelve null si no trae ni quien ni texto (ni alma). */
   R.MAX = { quien: 24, texto: 90, etiqueta: 22, boton: 18, tarjeta: 240 };
   function linea(x, n) { return String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n); }
@@ -678,7 +896,8 @@
     }).filter(Boolean).slice(0, 2);
     var tj = x.tarjeta && typeof x.tarjeta === "object" ? { titulo: linea(x.tarjeta.titulo, R.MAX.texto), texto: linea(x.tarjeta.texto, R.MAX.tarjeta) } : null;
     return { id: linea(x.id, 60), quien: quien, texto: texto, etiqueta: linea(x.etiqueta, R.MAX.etiqueta), color: color,
-      icono: x.icono === "vivo" ? "vivo" : "punto", adjunto: alma ? null : R.adjuntoDe(x.adjunto), botones: botones, fijo: !!x.fijo, tarjeta: tj, alma: alma };
+      icono: x.icono === "vivo" ? "vivo" : "punto", corto: linea(x.corto, 12), sigue: !!x.sigue, decide: !!x.decide, urgente: !!x.urgente, callado: !!x.callado,
+      cuantos: Math.max(1, Math.round(num(x.cuantos))), detalle: linea(x.detalle, R.MAX.boton), adjunto: alma ? null : R.adjuntoDe(x.adjunto), botones: botones, fijo: !!x.fijo, tarjeta: tj, alma: alma };
   };
 
   function pideDe(a) { return !!a && (a.estado === "durmiendo" || a.estado === "trabado") && R.JUAN.indexOf(a.espera) >= 0; }

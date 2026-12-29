@@ -3,13 +3,14 @@
    (github.com/codeWithNitish01/OpenUltron, Apache 2.0, ver su NOTICE; derivado de OpenJarvis de Stanford) limpia todo texto
    que va a un modelo en la nube (server/ultron_safety.py): llaves, JWT, códigos de un solo uso y tarjetas. Aquí la idea se
    escribe de nuevo, en una sola función (secretosTachar_), sin copiar su código.
-   Dónde corre (diseño, escalón 1 de la pirámide): en iaMensajes_ (ia.js), por donde pasan TODAS las llamadas a Claude
+   Dónde corre (diseño, escalón 1 de la pirámide): en sesResultado_ (sesiones.js), antes de guardar lo que se ve en una página;
+   en iaMensajes_ (ia.js), por donde pasan TODAS las llamadas a Claude
    (directo y Vertex); y al guardar cada fila del chat (texto y acciones), para que tampoco lleguen a las sesiones de Claude
    que leen el historial (op_rango, op_ultimos). Nadie más arma su propio tachado: .github/secretos-tachar.js lo revisa.
    Qué se tacha (y qué NO, a propósito):
      · llaves con prefijo conocido (sk-ant-, sk-, nvapi-, ghp_/gho_/github_pat_, AIza, xox?-, AKIA, rk_/pk_live_, whsec_);
      · encabezados «Bearer …» y JWT (tres trozos base64url que empiezan con eyJ);
-     · tarjetas: 13 a 19 dígitos (con espacios o guiones) que pasan Luhn y empiezan como una tarjeta (3, 4, 5, 6);
+     · tarjetas: 13 a 19 dígitos (con espacios o guiones) que pasan Luhn y empiezan como una tarjeta (3, 4, 5, 6 o, con 16, 2221 a 2720);
      · códigos de verificación: 4 a 8 dígitos SOLO junto a «código de verificación», «verification code», «OTP», «código de
        un solo uso», «one-time»… Los códigos de puerta, de caja, de la cerradura o de wifi NO se tachan: Alma los necesita para la operación
        («el código de la puerta es 4821» pasa igual).
@@ -19,7 +20,7 @@
 var SECRETOS_LLAVE_RE_ = /\b(?:sk-ant-[A-Za-z0-9_\-]{16,}|sk-(?:proj-)?[A-Za-z0-9_\-]{20,}|nvapi-[A-Za-z0-9_\-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_\-]{30,}|xox[abpsr]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}|(?:rk|sk|pk)_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,})/g;
 var SECRETOS_BEARER_RE_ = /\b(Bearer)\s+[A-Za-z0-9._~+\/=\-]{20,}/g;
 var SECRETOS_JWT_RE_ = /\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}/g;
-var SECRETOS_TARJETA_RE_ = /(?:^|[^\d])([3-6]\d{3}(?:[ \-]?\d){9,15})(?!\d)/g;
+var SECRETOS_TARJETA_RE_ = /(?:^|[^\d])((?:2[2-7]|[3-6]\d)\d\d(?:[ \u00a0\-]?\d){9,15})(?!\d)/g;
 /* Sin «código de seguridad», «security code» ni «passcode» a propósito: así llaman a veces al de una caja o una
    cerradura inteligente, y esos son de la operación (ronda 2 de revisión, specs/2026-12-17-ultron/rondas.md). */
 var SECRETOS_OTP_RE_ = /((?:c[oó]digo(?: de)? (?:verificaci[oó]n|un solo uso|confirmaci[oó]n de (?:inicio|acceso))|verification code|one[- ]time (?:code|password|passcode)|\bOTP\b|\b2FA\b)[^\d\n]{0,25})(\d{4,8})(?!\d)/gi;
@@ -35,17 +36,21 @@ function secretosLuhn_(digitos) {
   return s % 10 === 0;
 }
 
+/* Las que empiezan en 2 son solo las Mastercard: 16 dígitos, de 2221 a 2720. Un DPI (13 dígitos, muchos empiezan en 22 a 27) o dos
+   teléfonos seguidos no son una tarjeta. */
+function secretosDeTarjeta_(d) { var p = +d.slice(0, 4); return d.charAt(0) !== '2' || (d.length === 16 && p >= 2221 && p <= 2720); }
+
 /* Cuántos caracteres del comienzo de «num» son una tarjeta (0 = ninguna). La regla de arriba se come también un grupo
    corto que venga después («4111 1111 1111 1111 12/28» → «… 1111 12»): si el total no pasa Luhn, se prueba quitando
    grupos del final, uno por uno, mientras queden 13 dígitos o más (ronda 2 de revisión). */
 function secretosTarjetaLargo_(num) {
-  var cortes = [num.length], re = /[ \-]/g, x;
+  var cortes = [num.length], re = /[ \u00a0\-]/g, x;
   while ((x = re.exec(num))) cortes.push(x.index);
   cortes.sort(function (a, b) { return b - a; });
   for (var i = 0; i < cortes.length; i++) {
-    var d = num.slice(0, cortes[i]).replace(/[ \-]/g, '');
+    var d = num.slice(0, cortes[i]).replace(/[ \u00a0\-]/g, '');
     if (d.length < 13) break;
-    if (d.length <= 19 && secretosLuhn_(d)) return cortes[i];
+    if (d.length <= 19 && secretosDeTarjeta_(d) && secretosLuhn_(d)) return cortes[i];
   }
   return 0;
 }

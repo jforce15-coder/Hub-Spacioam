@@ -101,6 +101,14 @@ ok(/por_escrito/.test(claude[0].system) && !/"por_voz"/.test(claude[0].system), 
 ok(chat.length === n0 + 2 && chat[n0].canal === 'claudio' && chat[n0 + 1].de === 'alma', 'guarda las dos burbujas en el chat de Desarrollo');
 ok(!R("claudioEscribirApi_({ email: 'ana@x' }, { texto: 'hola' })").ok, 'escribirle a Claudio es solo del principal');
 
+/* 5b. En el chat de un trabajo (Chats, Decisión 226) */
+{
+  const n1 = chat.length, l1 = claude.length; ctx.chatsSobre_ = (s, a, id) => id === 'mp:mp1' ? { tema: 'tm5', nombre: 'Cámara del iPad' } : null;
+  const no = R("claudioEscribirApi_({ email: 'juan@x' }, { texto: 'hola', tema: 'mp:viejo' })"); ok(!no.ok && no.error === 'Ese tema ya no está guardado.' && chat.length === n1 && claude.length === l1, 'si el tema ya no está, no guarda ni pregunta nada');
+  const si = R("claudioEscribirApi_({ email: 'juan@x' }, { texto: '¿Cómo va?', tema: 'mp:mp1' })"), q = claude[l1]; ok(si.ok && chat.length === n1 + 2 && /trabajo_del_que_habla[\s\S]*Cámara del iPad/.test(q.system) && !/Cámara del iPad/.test(JSON.stringify(q.messages)), 'el nombre del trabajo viaja como dato, no en lo que dijo Juan');
+  ok(R("claudioEscribirApi_({ email: 'juan@x' }, { texto: 'hola', tema: 'con:claudio' })").ok, 'hablar con Claudio en general va aparte');
+}
+
 /* 6. Por dónde llegan */
 ok(/claudioAccCrear_\(dAcc, b\.acciones/.test(leer('paraclaude.js')), 'la respuesta de un pedido trae «acciones» (paraClaudeRespuesta_)');
 ok(/acciones/.test(R('MICRO_RESPONDER_')) && /llaves/.test(R('MICRO_RESPONDER_')), 'Claudio sabe mandarlas y que una llave va a Ajustes → Llaves');

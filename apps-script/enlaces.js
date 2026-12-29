@@ -14,18 +14,24 @@
      'mi')); sin app, el Hub.
    · acortar_(url, por, app) y acortarEnTexto_(texto, por, app): el mismo enlace da siempre el mismo código. Nunca frenan un
      envío: si algo falla, sale el enlace largo. acortarEnTexto_ lo llama el punto final de cada canal (WhatsApp, correo,
-     Hospitable) para que nada se escape; no toca los ya cortos (hub|grow|hola|docs|mi.spacioam.com/<5>), los de otros
+     Hospitable) para que nada se escape; no toca los ya cortos (hub|grow|hola|docs|mi.spacioam.com/<código>), los de otros
      dominios, los que se escriben a mano (una dirección sola o de 40 letras o menos) ni los códigos y números.
-   · enlacePublico_(codigo): la acción pública «enlace» (doGet y doPost). Solo devuelve el enlace largo y suma un clic.
-     La usa 404.html, la página que GitHub Pages muestra para cualquier dirección que no existe.
-   · El código: 5 caracteres al azar de 23456789abcdefghjkmnpqrstuvwxyz (sin 0/o ni 1/l/i). Si choca, se sortea otro. */
+   · enlacePublico_(codigo, session): la acción pública «enlace» (doGet y doPost). Solo devuelve el enlace largo y suma un
+     clic. La usa 404.html, la página que GitHub Pages muestra para cualquier dirección que no existe.
+   · Enlace corto privado (Decisión 179 (docs/decisiones/179-enlace-corto-privado.md)): un enlace del Hub que lleva datos de contacto (la conversación de un WhatsApp o
+     una red, «?conv=wa:<teléfono>», un teléfono o un correo) solo se entrega con la sesión de un administrador que puede
+     ver esa conversación (privadoPuedeVer_). Sin ella, la acción pública dice «privado» y nada más: 404.html manda a
+     entrar al Hub y vuelve. Así el código de 5 letras nunca deja ver el teléfono de nadie a quien no inició sesión.
+   · El código: 5 caracteres al azar de 23456789abcdefghjkmnpqrstuvwxyz (sin 0/o ni 1/l/i). Si choca, se sortea otro.
+     Es el del Hub; una app puede dar el suyo de 5 o de 10 (Docs) y los dos valen (ENLACES_COD_APP_). */
 var ENLACES_HOJA_ = 'ENLACES';
 var ENLACES_CAB_ = ['codigo', 'url', 'app', 'creado', 'por', 'clics', 'ultimo'];
 var ENLACES_ABC_ = '23456789abcdefghjkmnpqrstuvwxyz';
 var ENLACES_RX_ = /^[23456789abcdefghjkmnpqrstuvwxyz]{5}$/;
 var ENLACES_BASE_ = 'https://hub.spacioam.com/';
 var ENLACES_GOOGLE_ = ['drive.google.com', 'docs.google.com'];
-var ENLACES_YA_CORTO_ = /^https:\/\/(hub|grow|hola|docs|mi)\.spacioam\.com\/[23456789abcdefghjkmnpqrstuvwxyz]{5}\/?$/i;
+var ENLACES_COD_APP_ = '[23456789abcdefghjkmnpqrstuvwxyz]{5}(?:[23456789abcdefghjkmnpqrstuvwxyz]{5})?';   // el código que da una app: 5 o 10
+var ENLACES_YA_CORTO_ = new RegExp('^https://(?:hub\\.spacioam\\.com/[23456789abcdefghjkmnpqrstuvwxyz]{5}|(?:grow|hola|docs|mi)\\.spacioam\\.com/' + ENLACES_COD_APP_ + ')/?$', 'i');
 var ENLACES_APPS_ = ['grow', 'hola', 'docs', 'mi'];   // las apps con su acortador: cada una da el corto de lo suyo
 var ENLACES_MIN_ = 40;   // el corto mide 30: uno de 40 o menos se deja (y casi siempre es una dirección que se escribe a mano)
 
@@ -110,7 +116,7 @@ function enlaceHub_(u, por) {
       }
       var codigo = enlaceCodigoNuevo_(usados), fila = Math.max(sh.getLastRow(), 1) + 1;
       sh.getRange(fila, 1).setNumberFormat('@');
-      sh.getRange(fila, 1, 1, ENLACES_CAB_.length).setValues([[codigo, u, 'hub', new Date().toISOString(), celdaTexto_(String(por || 'alma').slice(0, 80)), 0, '']]);
+      sh.getRange(fila, 1, 1, ENLACES_CAB_.length).setValues(celdaSegura_([[codigo, u, 'hub', new Date().toISOString(), celdaTexto_(String(por || 'alma').slice(0, 80)), 0, '']]));
       cache.put(k, codigo, 21600);
       return ENLACES_BASE_ + codigo;
     } finally { soltar(); }
@@ -124,7 +130,7 @@ function enlaceHub_(u, por) {
 function enlaceDeApp_(app, u, por) {
   try {
     var cache = CacheService.getScriptCache(), k = app + ':' + enlaceClaveCache_(u), ya = cache.get(k);
-    var suyo = new RegExp('^https://' + app + '\\.spacioam\\.com/[23456789abcdefghjkmnpqrstuvwxyz]{5}$');
+    var suyo = new RegExp('^https://' + app + '\\.spacioam\\.com/' + ENLACES_COD_APP_ + '$');
     if (ya && suyo.test(ya)) return ya;
     if (cache.get('enl_' + app + '_caido')) return u;
     var r = enlacePuerta_(app, u, String(por || 'alma').slice(0, 60));
@@ -175,9 +181,47 @@ function acortarEnObjeto_(o, por, app, hondo) {
   return out;
 }
 
-/* Acción pública «enlace» (doGet ?enlace=, doPost { action: 'enlace', codigo }): solo el enlace largo, y suma un clic.
-   Nunca crea la hoja ni filas; un código con otra forma o que no existe da el mismo error, sin más datos. */
-function enlacePublico_(codigo) {
+/* ¿El enlace del Hub lleva datos de contacto? (Decisión 179) Mira cada valor de la dirección, ya decodificado: toda «conv=» que no es una reserva, una
+   conversación de WhatsApp, Instagram, Facebook o del Chat con Alma (wa:, ig:, fb:, op:), un teléfono (un valor que es solo
+   un número de 8 a 15 dígitos, con o sin +, espacios o guiones; un id con letras o una fecha no
+   cuentan) o un correo. Drive y Docs nunca (sus ids no son contacto y los abren huéspedes). */
+function enlaceConContacto_(url) {
+  var u = String(url == null ? '' : url).trim();
+  if (enlaceHost_(u) !== 'hub.spacioam.com') return false;
+  var q = u.replace(/^[^?#]*/, '');
+  if (!q) return false;
+  return q.slice(1).split(/[&#?;]/).some(function (par) {
+    var k = par.indexOf('=') >= 0 ? par.slice(0, par.indexOf('=')) : '', v = par.indexOf('=') >= 0 ? par.slice(par.indexOf('=') + 1) : par;
+    for (var n = 0; n < 3 && /%[0-9a-f]{2}/i.test(v); n++) { try { v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) { break; } }
+    try { k = decodeURIComponent(k).toLowerCase(); } catch (e) { k = k.toLowerCase(); }
+    /* Una conversación nace privada: solo una reserva (UUID, inq:<UUID> o código HM…) abre sin sesión; un canal nuevo no se escapa. */
+    if (k === 'conv' && !/^\s*((inq:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|HM[A-Z0-9]{6,14})\s*$/i.test(v)) return true;
+    return /^\s*(wa|ig|fb|op|tel):/i.test(v) || (/^\s*\+?[\d\s().-]+$/.test(v) && !/^\d{4}-\d{2}-\d{2}/.test(v) && /^\d{8,15}$/.test(v.replace(/\D/g, ''))) || /[^\s@\/]+@[^\s@\/]+\.[a-z]{2,}/i.test(v);
+  });
+}
+
+/* ¿Esta sesión puede abrir el enlace privado? Un administrador del Hub (vozWebAdmin_ o su correo en adminsOp_) que puede ver
+   la conversación que nombra (privadoPuedeVer_). → 'si' | 'sesion' (sin sesión o vencida) | 'no' (no es suya). */
+function enlacePrivadoPuede_(url, session) {
+  var ses = null;
+  try { ses = session ? sesionLogin_(session) : null; } catch (e) { console.error('enlacePrivadoPuede_ sesión: ' + e); }
+  if (!ses) return 'sesion';
+  var adm = null;
+  try {
+    adm = vozWebAdmin_(ses);
+    if (!adm) { var em = String(ses.email || '').trim().toLowerCase(); adm = adminsOp_().filter(function (a) { return em && a.email === em; })[0] || null; }
+  } catch (e) { console.error('enlacePrivadoPuede_ admin: ' + e); }
+  if (!adm) return 'no';
+  var m = /[?&]conv=([^&#]+)/.exec(url), conv = '';
+  if (m) { try { conv = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { conv = m[1]; } }
+  try { return !conv || privadoPuedeVer_(adm, conv) ? 'si' : 'no'; } catch (e) { console.error('enlacePrivadoPuede_ privado: ' + e); return 'no'; }
+}
+
+/* Acción pública «enlace» (doGet ?enlace=, doPost { action: 'enlace', codigo, session }): solo el enlace largo, y suma un
+   clic. Nunca crea la hoja ni filas; un código con otra forma o que no existe da el mismo error, sin más datos. Un enlace
+   con datos de contacto (enlaceConContacto_) solo sale con la sesión que puede verlo; si no, { privado: true } sin enlace
+   (Decisión 179). */
+function enlacePublico_(codigo, session) {
   var NO = { ok: false, error: 'Este enlace no existe.' };
   try {
     var c = String(codigo == null ? '' : codigo).trim().toLowerCase();
@@ -188,12 +232,17 @@ function enlacePublico_(codigo) {
       if (String(v[i][0] == null ? '' : v[i][0]).trim().toLowerCase() !== c) continue;
       var url = enlaceValido_(v[i][1]);   // por si alguien editó la hoja a mano: nunca redirige a otro dominio
       if (!url) return NO;
+      if (enlaceConContacto_(url)) {
+        var puede = enlacePrivadoPuede_(url, session);
+        if (puede === 'sesion') return { ok: false, privado: true, error: 'Este enlace se abre con tu sesión del Hub.' };
+        if (puede !== 'si') return { ok: false, privado: true, permiso: false, error: 'Este enlace es de una conversación que tu cuenta no puede ver.' };
+      }
       try {   // contar el clic nunca frena la apertura
         var soltar = candadoTomar_(3000, { usuario: true });
         if (soltar) {
           try {
             var celdas = sh.getRange(i + 1, 6, 1, 2), act = celdas.getValues()[0];
-            celdas.setValues([[(Number(act[0]) || 0) + 1, new Date().toISOString()]]);
+            celdas.setValues(celdaSegura_([[(Number(act[0]) || 0) + 1, new Date().toISOString()]]));
           } finally { soltar(); }
         }
       } catch (e) { console.warn('enlacePublico_ clic: ' + e); }

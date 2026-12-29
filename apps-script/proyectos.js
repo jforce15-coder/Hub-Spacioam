@@ -23,15 +23,15 @@ function proyAsegurar_(adm, nombre, objetivo) {
   nombre = String(nombre || '').trim(); if (!nombre) return '';
   var p = proyBuscar_(nombre);
   if (p) {
-    if (objetivo && p.objetivo.indexOf(String(objetivo).slice(0, 60)) < 0) hojaProy_().getRange(p.fila, 4).setValue((p.objetivo ? p.objetivo + '\n· ' : '· ') + String(objetivo).slice(0, 800));
+    if (objetivo && p.objetivo.indexOf(String(objetivo).slice(0, 60)) < 0) hojaProy_().getRange(p.fila, 4).setValue(celdaSegura_((p.objetivo ? p.objetivo + '\n· ' : '· ') + String(objetivo).slice(0, 800)));
     return p.proyecto;
   }
-  hojaProy_().appendRow([nombre, new Date().toISOString(), (adm && adm.email) || '', objetivo ? '· ' + String(objetivo).slice(0, 800) : '', '', 'abierto', new Date().toISOString()]);
+  hojaProy_().appendRow(celdaSegura_([nombre, new Date().toISOString(), (adm && adm.email) || '', objetivo ? '· ' + String(objetivo).slice(0, 800) : '', '', 'abierto', new Date().toISOString()]));
   return nombre;
 }
 function proyNotar_(proyecto, persona, wa, quien, texto) {
   if (!proyecto) return;
-  try { hojaProyMsg_().appendRow([new Date().toISOString(), proyecto, persona || '', wa || '', quien, String(texto).slice(0, 2000)]); } catch (e) {}
+  try { hojaProyMsg_().appendRow(celdaSegura_([new Date().toISOString(), proyecto, persona || '', wa || '', quien, String(texto).slice(0, 2000)])); } catch (e) {}
 }
 function proyMensajes_(proyecto) {
   var sh = hojaProyMsg_(), n = sh.getLastRow(); if (n < 2) return [];
@@ -56,7 +56,7 @@ function proyActualizarResumen_(proyecto, de) {
     'Marca con ⚠ los datos que se contradicen entre personas y al final una sección «Falta» con lo que aún no se sabe según el objetivo. Sin introducción.';
   var res = '';
   try { res = String(claude_(CFG.MODELO_REDACTOR, 1100, sys, 'PROYECTO: ' + proyecto + '\nOBJETIVO:\n' + (p.objetivo || '(sin objetivo escrito)') + '\n\nRESUMEN ANTERIOR:\n' + (p.resumen || '(ninguno)') + '\n\nMENSAJES:\n' + msgs, 0.2) || '').trim(); } catch (e) {}
-  if (res) hojaProy_().getRange(p.fila, 5, 1, 3).setValues([[res.slice(0, 8000), p.estado, new Date().toISOString()]]);
+  if (res) hojaProy_().getRange(p.fila, 5, 1, 3).setValues(celdaSegura_([[res.slice(0, 8000), p.estado, new Date().toISOString()]]));
   return res || p.resumen;
 }
 function proyLista_() {
@@ -68,7 +68,9 @@ function proyVer_(nombre, rehacer, de) {
   var p = proyBuscar_(nombre); if (!p) return { error: 'No encontré el proyecto «' + nombre + '».' };
   var res = rehacer ? proyActualizarResumen_(p.proyecto, de) : p.resumen;
   var personas = {}; proyMensajes_(p.proyecto).forEach(function (m) { if (m.persona) personas[m.persona] = 1; });
-  return { proyecto: p.proyecto, objetivo: p.objetivo, personas: Object.keys(personas), resumen: res || '(todavía sin resumen)' };
+  var r = { proyecto: p.proyecto, objetivo: p.objetivo, personas: Object.keys(personas), resumen: res || '(todavía sin resumen)' };
+  var m3 = m3dDeProyecto_(p.proyecto); if (m3) r.modelo_3d = m3;   // su vista 3D y lista de piezas, si tiene (modelo3d.js)
+  return r;
 }
 function proyCerrar_(nombre) {
   var p = proyBuscar_(nombre); if (!p) return { error: 'No encontré el proyecto «' + nombre + '».' };

@@ -9,9 +9,9 @@
 <script src="../js/estudio-escucha.js?v=2026-12-14-escuchar"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
 <script src="../js/sa-logros.js?v=2026-12-17-c-luego-a"></script>
-<script src="../js/sa-perfil-oficio.js?v=2026-12-17-tu-estilo"></script>
-<script src="../js/jam-oficio.js?v=2026-12-17-tu-estilo"></script>
-<script src="../ds/movimiento.js?v=2026-12-12-alice" defer></script>
+<script src="../js/sa-perfil-oficio.js?v=2026-12-24-casita"></script>
+<script src="../js/jam-oficio.js?v=2026-12-25-tu-video"></script>
+<script src="../ds/movimiento.js?v=2026-12-28-micro" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E0D">
@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/tokens/colors.css">
 <link rel="stylesheet" href="../ds/tokens/radius-shadow.css">
-<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-10-crece">
+<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-28-micro">
 <link rel="stylesheet" href="../ds/publico.css?v=2026-12-22-publico">
 <!--
   JAM STUDIO, LA SECCIÓN DE MÚSICA DE ALMA (Juan, 12-dic-2026; specs/2026-12-13-estudio-loops). Se llama Jam Studio desde el
@@ -91,6 +91,8 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .perilla i { position: absolute; left: 50%; top: 4px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--ambar); transform-origin: 1px 16px; }
 .interruptor { position: relative; width: 34px; height: 20px; border-radius: 10px; background: #0A0A09; box-shadow: inset 0 1px 3px #000, 0 0 0 1px rgba(255,255,255,.06); flex: none; }
 .interruptor::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5A5753, #2A2826); box-shadow: 0 1px 2px #000; transition: transform .15s; }
+/* La zona del dedo crece a 44 × 44 sin cambiar el dibujo de 34 × 20 (bots, Hub #1856: «Botones muy chicos»). */
+.interruptor::before { content: ""; position: absolute; inset: -12px -5px; }
 .interruptor[aria-checked="true"]::after { transform: translateX(14px); background: radial-gradient(circle at 40% 35%, #FFD08A, var(--ambar)); }
 .lcd { font: 600 12px/1 var(--mono); color: var(--ambar); background: #0A0907; border-radius: 6px; padding: 5px 7px; box-shadow: inset 0 1px 3px #000; letter-spacing: .04em; white-space: nowrap; }
 
@@ -298,7 +300,10 @@ html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { disp
 .est.vert.tel .tapa { padding-right: 96px; gap: 6px; }
 /* En el teléfono más angosto (iPhone SE, 320 px) la tapa no cabe antes de la roca y ★ Favoritos quedaba debajo de ella
    (Hub #1653): sin el nombre «Jam Studio», como en el teléfono de lado. */
-@media (max-width: 360px) { .est.vert.tel .tapa .titulo { display: none; } }
+@media (max-width: 440px) { .est.vert.tel .tapa .titulo { display: none; } }   /* la casita y ‹ usan su lugar; Tu perfil también se abre desde ★ */
+/* En un teléfono angosto (iPhone SE) la fila no cabía antes del hueco de la roca y la roca tapaba ★ (Hub #1856): el tempo se
+   cambia dejando presionado el número y arrastrando, así que − y + se van y los huecos se achican. */
+@media (max-width: 360px) { .est.vert.tel .tapa { gap: 4px; } .est.vert.tel .tapa .tempo .tecla { display: none; } }
 .est.vert.tel .titulo { font-size: 17px; line-height: .95; }
 /* «Jam Studio» en dos renglones en el teléfono de pie: ocupa menos ancho que el «Estudio» de antes y deja su lugar a Alma */
 .est.vert.tel .titulo .t2 { display: block; }
@@ -392,12 +397,14 @@ html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { disp
 .aparte .tapa, .aparte .est.vert.tel .tapa { padding-right: 12px; }
 .aparte .est.vert.tel .centro { padding-top: 10px; }
 .aparte .est.tab .alma .fila-a:first-child { padding-right: 0; }
-@media (max-width: 360px) { .aparte .est.vert.tel .tapa .titulo { display: block; } }
+@media (max-width: 440px) { .aparte .est.vert.tel .tapa .titulo { display: block; } }
+  .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
 </style>
 </head>
 <body>
 <main class="est" id="est" data-pers="A" data-pedal="A">
   <header class="tapa">
+    <a class="volver sp-redondo sa-inicio" href="inicio.html" aria-label="Inicio de Alma"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20h-5.5v-5.6h-5V20H4z"/></svg></a>
     <a class="volver sp-redondo" id="volver" href="inicio.html#tablero-musica" aria-label="Volver a Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
     <button type="button" class="titulo" id="perfil-abrir" aria-label="Jam Studio · tu perfil de música">Jam <span class="t2">Studio</span></button>
     <div class="tempo" role="group" aria-label="Tempo">
@@ -1791,7 +1798,7 @@ html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { disp
 </script>
 <!-- Una sola roca (#1067): Alma fija arriba a la derecha, lejos de donde tocan los pulgares y las manos (el pedal, la kalimba
      y el piano viven abajo y a los lados). -->
-<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
+<script src="../js/sa-nav.js?v=2026-12-29-inicio3d"></script>
 <script>if (window.SANav && !document.documentElement.classList.contains('aparte')) SANav.pagina({ posFija: "tr", libre: false });</script>
 <script>
 /* El En vivo de Jam Studio, Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md): solo dentro de
@@ -1800,8 +1807,8 @@ html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { disp
 (function () {
   if (document.documentElement.classList.contains('aparte')) return;
   /* la isla de Alma (como la Sala): sin ella el En vivo no puede decir «● En vivo · Grabando» arriba */
-  var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-22-entrega-c', '../js/alma-isla.js?v=2026-12-22-sonidos'];
-  l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-director', '../js/jam-vivo.js?v=2026-12-18-director']);
+  var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-28-dedo', '../js/alma-isla.js?v=2026-12-29-chat'];
+  l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-director', '../js/jam-vivo.js?v=2026-12-24-los4-primero']);
   var n = 0, fin = function () { if (++n === l.length && window.JamVivo) JamVivo.iniciar({ boton: 'vivo-abrir', caja: 'vivo' }); };
   l.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = fin; document.body.appendChild(s); });
 })();

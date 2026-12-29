@@ -41,7 +41,7 @@ function caja(holaNums) {
       return r(404, {});
     }
   };
-  vm.createContext(ctx);
+  ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(ayudas + '\n' + fs.readFileSync(path.join(DIR, 'recepcion.js'), 'utf8'), ctx);
   ctx.recepcionPlantillaUsar_ = () => 'registro_recepcion';
   return { ctx, meta, props, filasWA, filasLog };

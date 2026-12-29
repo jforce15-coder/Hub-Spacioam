@@ -76,6 +76,8 @@ function paraClaudeHuella_(t) {
 function esAdminPrincipal_(adm) { return !!adm && (adm.principal || !adminsOp_().some(function (a) { return a.principal; })); }
 
 function paraClaudeCrear_(adm, inp) {
+  var freno = typeof envioGuardadoFrena_ === 'function' ? envioGuardadoFrena_() : '';   // un pedido en GitHub es público. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
+  if (freno) return { ok: false, error: freno };
   inp = inp || {};
   if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal puede pedir cambios al sistema. Dile que se lo pida a Juan.' };
   var titulo = String(inp.titulo || '').trim().slice(0, 100); if (!titulo || !String(inp.que_quiere || '').trim()) return { ok: false, error: 'Falta el título o qué se quiere.' };
@@ -147,7 +149,7 @@ function paraClaudeCrear_(adm, inp) {
   try { microGuardar_(m); } catch (e) { console.error('microGuardar_: ' + e); }
   if (m.fila) { try { abrePedido_(adm && adm.email, m.id); } catch (e) { console.error('abrePedido_: ' + e); } }   // uno de sus pedidos recientes (almaabre.js)
   /* chat: en qué chat con Alma caen sus respuestas (el de quien lo pidió). micro: su microproyecto. */
-  try { paraClaudeHoja_().appendRow([id, fecha, quien, inp.app || 'Otro', inp.tipo || 'mejora', inp.prioridad || 'normal', ajuste ? m.nombre : titulo, cuerpo.slice(0, 45000), disparo.ok ? 'con Claude' : 'pendiente', issue, disparo.url || '', '', disparo.ok ? paraClaudeHuella_(llave) : '', '', (adm && adm.email) || '', m.id, nivel, disparo.ok && lector ? paraClaudeHuella_(lector) : '', disparo.ok && lector ? Date.now() : '']); }
+  try { paraClaudeHoja_().appendRow(celdaSegura_([id, fecha, quien, inp.app || 'Otro', inp.tipo || 'mejora', inp.prioridad || 'normal', ajuste ? m.nombre : titulo, cuerpo.slice(0, 45000), disparo.ok ? 'con Claude' : 'pendiente', issue, disparo.url || '', '', disparo.ok ? paraClaudeHuella_(llave) : '', '', (adm && adm.email) || '', m.id, nivel, disparo.ok && lector ? paraClaudeHuella_(lector) : '', disparo.ok && lector ? Date.now() : ''])); }
   catch (e) { return { ok: false, error: 'No pude guardarlo: ' + e }; }
   /* Lo que no salió de un mensaje suyo (rondas de los agentes, bots de prueba, Pendientes) queda anotado en su chat.
      Lo que sí salió de su chat (sinChat) ya está ahí: su mensaje y la respuesta de Alma. */
@@ -376,7 +378,7 @@ function paraClaudeReintentar_() {
         reg[id] = (reg[id] || 0) + 1; continue;
       }
       sh.getRange(fila, C.estado + 1).setValue('con Claude');
-      sh.getRange(fila, C.sesion + 1).setValue(d.url || '');
+      sh.getRange(fila, C.sesion + 1).setValue(celdaSegura_(d.url || ''));
       sh.getRange(fila, C.llave + 1).setValue(paraClaudeHuella_(llave));
       sh.getRange(fila, C.nivel + 1).setValue(claudeNivel_(d.nivel));
       if (lector) { sh.getRange(fila, C.lector + 1).setValue(paraClaudeHuella_(lector)); sh.getRange(fila, C.fecha_lector + 1).setValue(Date.now()); }
@@ -487,7 +489,6 @@ function claudioFueraDelToken_(pedido) {
   return CLAUDIO_FUERA_TOKEN_RE_.test(txt);
 }
 function paraClaudeDisparar_(pedido, nivel) {
-  var p = PropertiesService.getScriptProperties(), tok = '', rutina = '', nota = '';
   nivel = claudeNivel_(nivel);
   /* Dónde trabaja Claudio (Juan, 6-dic-2026, claudioapi.js): tokens → todo por la API; hibrido → la rutina del plan solo
      piensa (modo «orquestar») y la API ejecuta; claude_code → todo en la rutina.
@@ -512,12 +513,26 @@ function paraClaudeDisparar_(pedido, nivel) {
   if (donde.forma === 'orquestar') pedido = Object.assign({}, pedido, { modo: 'orquestar' });
   else if (donde.cambio) pedido = Object.assign({}, pedido, { respaldo: donde.por });
   try { claudioApiGuardarPedido_(pedido, nivel); } catch (e) { console.error('claudioApiGuardarPedido_: ' + e); }
+  var lz = claudioRutinaLanzar_(pedido, nivel);
+  if (!lz.ok) return respaldo(lz.motivo);
+  try { claudioRutinaEsperar_(pedido.id, nivel0); } catch (e) { console.error('claudioRutinaEsperar_: ' + e); }
+  return { ok: true, url: lz.url, nivel: lz.nivel, nota: lz.nota };
+}
+/* Lanzar una sesión de la rutina del plan (Claude Code) con un pedido: la ÚNICA llamada a /routines/…/fire del Hub. La usan
+   Claudio (paraClaudeDisparar_) y Los 4 (nivel «cuatro»: su rutina propia, sin repositorios ni más red que el Hub; cuatrocerebro.js,
+   Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md); su llave nunca cae en la de Claudio).
+   nivel «sencillo» usa su rutina si tiene llave; si no, la compleja. Un 429 o «límite» marca el plan lleno (claudioPlanLlenoMarcar_).
+   → { ok, url, nivel, nota } · { ok:false, motivo, lleno } */
+function claudioRutinaLanzar_(pedido, nivel) {
+  var p = PropertiesService.getScriptProperties(), tok = '', rutina = '', nota = '';
+  var los4 = nivel === 'cuatro'; if (!los4) nivel = claudeNivel_(nivel);
+  if (los4) { tok = p.getProperty('CUATRO_RUTINA_TOKEN'); rutina = p.getProperty('CUATRO_RUTINA_ID'); if (!rutina) tok = ''; }
   if (nivel === 'sencillo') {
     tok = p.getProperty('CLAUDE_RUTINA_TOKEN_SENCILLO'); rutina = p.getProperty('CLAUDE_RUTINA_ID_SENCILLO') || CLAUDE_RUTINA_SENCILLO_DEF_;
-    if (!tok) { nivel = 'complejo'; nota = 'Fue con Opus: la tarea sencilla todavía no tiene su llave.'; console.log('paraClaudeDisparar_: sin llave de la tarea sencilla, va a la compleja'); }
+    if (!tok) { nivel = 'complejo'; nota = 'Fue con Opus: la tarea sencilla todavía no tiene su llave.'; console.log('claudioRutinaLanzar_: sin llave de la tarea sencilla, va a la compleja'); }
   }
   if (nivel === 'complejo') { tok = p.getProperty('CLAUDE_RUTINA_TOKEN'); rutina = p.getProperty('CLAUDE_RUTINA_ID') || CLAUDE_RUTINA_DEF_; }
-  if (!tok) return respaldo('la rutina del plan no tiene su llave');
+  if (!tok) return { ok: false, motivo: 'la rutina del plan no tiene su llave' };
   pedido = Object.assign({}, pedido, { nivel: nivel });
   try {
     var r = uf_('https://api.anthropic.com/v1/claude_code/routines/' + rutina + '/fire', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -526,12 +541,12 @@ function paraClaudeDisparar_(pedido, nivel) {
     var c = r.getResponseCode(), j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
     if (c >= 300) {
       console.error('Rutina Claude (' + nivel + ') ' + c + ': ' + r.getContentText().slice(0, 300));
-      if (c === 429 || /limit|usage|quota/i.test(String((j.error && j.error.message) || ''))) claudioPlanLlenoMarcar_();
-      return respaldo('la rutina del plan respondió ' + c);
+      var lleno = c === 429 || /limit|usage|quota/i.test(String((j.error && j.error.message) || ''));
+      if (lleno && !los4) claudioPlanLlenoMarcar_();   // el límite por hora de Los 4 no frena a Claudio
+      return { ok: false, motivo: 'la rutina del plan respondió ' + c, lleno: lleno };
     }
-    try { claudioRutinaEsperar_(pedido.id, nivel0); } catch (e) { console.error('claudioRutinaEsperar_: ' + e); }
     return { ok: true, url: j.claude_code_session_url || '', nivel: nivel, nota: nota };
-  } catch (e) { console.error('paraClaudeDisparar_: ' + e); return respaldo('la rutina del plan no se pudo lanzar'); }
+  } catch (e) { console.error('claudioRutinaLanzar_: ' + e); return { ok: false, motivo: 'la rutina del plan no se pudo lanzar' }; }
 }
 /* Claude responde (doPost con {mejora:1, action:'respuesta'}). La llave es de un solo uso: se borra al aceptarla. */
 function paraClaudeRespuesta_(b) {
@@ -567,8 +582,8 @@ function paraClaudeRespuesta_(b) {
        entrega el resultado (Juan, 12-nov-2026); entonces ni «Unir el PR» ni «para que lo unas». */
     var esc = ''; try { esc = escalarAlResponder_(String(v[i][15] || ''), estado, enlaces, cuerpoR); } catch (e) { console.error('escalarAlResponder_: ' + e); }
     /* Sin «Unir el PR» en Acciones: Claudio une y publica solo (Juan, 17-nov-2026, pc1794936657400). */
-    sh.getRange(i + 2, 9).setValue(estado === 'listo' ? (conPr ? 'PR listo' : 'respondido') : estado);
-    sh.getRange(i + 2, 12, 1, 2).setValues([[texto.slice(0, 45000), '']]);   // la llave ya no sirve
+    sh.getRange(i + 2, 9).setValue(celdaSegura_(estado === 'listo' ? (conPr ? 'PR listo' : 'respondido') : estado));
+    sh.getRange(i + 2, 12, 1, 2).setValues(celdaSegura_([[texto.slice(0, 45000), '']]));   // la llave ya no sirve
     /* Pendientes y Notificaciones lo ven en su próxima consulta, con su PR nuevo (pendcache.js; la lista de PR se vuelve a pedir). */
     try { pcSucio_(true); } catch (e) {} if (enlaces.some(function (u) { return /\/pull\/\d+/.test(u); })) { try { CacheService.getScriptCache().remove('prs_abiertos'); } catch (e) {} }
     if (v[i][17]) sh.getRange(i + 2, 18).setValue('');                         // ni el lector de la biblioteca
@@ -584,7 +599,7 @@ function paraClaudeRespuesta_(b) {
       var es = ctx ? 'pregunta' : estado;
       if (m && m.ya_no_pide && estado === 'pregunta') return;   // Juan ya contestó mientras se armaban las opciones: no se le pregunta otra vez
       opGuardar_(dest, 'alma', 'claude', paraClaudeFecha_() + ' · ' + texto + (ctx && faltaban ? '\n\n' + ctx.necesito + '\n[[opciones]]\n' + ctx.opciones.join('\n') + '\n[[/opciones]]' : ''), pasosC, CHAT_DESARROLLO_);
-      if (esc !== 'unir') paraClaudeAvisar_(titulo, voz || cuerpoR.slice(0, 200), es === 'listo' && !conPr ? 'consulta' : es, String(v[i][15] || ''), ctx);
+      if (esc !== 'unir') paraClaudeAvisar_(titulo, voz || cuerpoR, es === 'listo' && !conPr ? 'consulta' : es, String(v[i][15] || ''), ctx);
     };
     return { ok: true };
   } finally { soltar(); if (avisar) { try { avisar(); } catch (e) { console.error('paraClaudeRespuesta_ avisar: ' + e); } } eqDesarrolloSuave_(); }   // el estado de Desarrollo, al día (equipos.js)
@@ -647,7 +662,7 @@ function paraClaudeMarcar_(id, estado, nota) {
   var sh = ssAlma_().getSheetByName('ALMA_PARA_CLAUDE'); if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'sin hoja' };
   var ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]); }), i = ids.indexOf(String(id));
   if (i < 0) return { ok: false, error: 'no existe' };
-  sh.getRange(i + 2, 9).setValue(String(estado || 'hecho') + (nota ? ' · ' + String(nota).slice(0, 300) : ''));
+  sh.getRange(i + 2, 9).setValue(celdaSegura_(String(estado || 'hecho') + (nota ? ' · ' + String(nota).slice(0, 300) : '')));
   try { pcSucio_(true); } catch (e) {}
   return { ok: true };
 }
@@ -673,7 +688,7 @@ function accionCrear_(titulo, instruccion, enlace, origen) {
       for (var k = 0; k < v.length; k++) if (String(v[k][4]) === enlace && String(v[k][5]) === 'pendiente') return { ok: true, id: String(v[k][0]), repetida: true };
     }
     var id = 'ac' + Date.now();
-    sh.appendRow([id, Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm'), titulo, String(instruccion || '').trim().slice(0, 2000), enlace, 'pendiente', String(origen || '').slice(0, 60)]);
+    sh.appendRow(celdaSegura_([id, Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm'), titulo, String(instruccion || '').trim().slice(0, 2000), enlace, 'pendiente', String(origen || '').slice(0, 60)]));
     return { ok: true, id: id };
   } finally { soltar(); }
 }

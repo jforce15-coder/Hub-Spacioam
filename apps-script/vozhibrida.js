@@ -262,7 +262,7 @@ function vhGuardar_(f) {
   var sh = vhHoja_(), ya = vhFilas_().filter(function (x) { return x.dia === f.dia && x.modelo === f.modelo && x.canal === f.canal; })[0];
   f.actualizado = new Date().toISOString();
   var fila = VH_CAB_.map(function (k) { return k === 'dia' ? "'" + f.dia : (f[k] == null ? '' : f[k]); });
-  if (ya) sh.getRange(ya._fila, 1, 1, VH_CAB_.length).setValues([fila]); else sh.appendRow(fila);
+  if (ya) sh.getRange(ya._fila, 1, 1, VH_CAB_.length).setValues(celdaSegura_([fila], true)); else sh.appendRow(celdaSegura_(fila));
 }
 /* Mide el agente de un día y lo guarda (app y teléfono). */
 function vhCerrarAgente_(dia) {
@@ -488,8 +488,8 @@ function vozReportePagina_(adm, b) {
   var c = vozComparar_(b), html = vhReporteHtml_(c), seg = pagHtmlSeguro_(html);
   var id = 'pg' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), ahora = Date.now();
-  pagHoja_().appendRow([id, new Date(ahora).toISOString(), new Date(ahora + PAG_DIAS_ * 86400000).toISOString(), String((adm && adm.email) || ''), 'voz híbrida',
-    'Voz híbrida contra el agente completo', '', 'lista', pagHuella_(token), '', '', 'código', 0, seg.html.slice(0, PAG_TROZO_), seg.html.slice(PAG_TROZO_)]);
+  pagHoja_().appendRow(celdaSegura_([id, new Date(ahora).toISOString(), new Date(ahora + PAG_DIAS_ * 86400000).toISOString(), String((adm && adm.email) || ''), 'voz híbrida',
+    'Voz híbrida contra el agente completo', '', 'lista', pagHuella_(token), '', '', 'código', 0, celdaTrozo_(seg.html.slice(0, PAG_TROZO_)), celdaTrozo_(seg.html.slice(PAG_TROZO_))]));
   return { ok: true, id: id, enlace: CFG.HUB_URL + PAG_RUTA_ + '?id=' + id + '&t=' + token, comparar: c };
 }
 /* El reporte de la voz híbrida en Centro de mando › Reportes (reportes.js): Alma app › Voz, una entrega por página, para
@@ -609,7 +609,7 @@ function vhJuez_(pregunta, agente, cascada, tipo) {
   var user = 'Tipo: ' + tipo + '\nPregunta: ' + pregunta + '\nA: ' + agente + '\nB: ' + cascada, votos = [], ult = '';
   for (var i = 0; i < VH_JUEZ_INTENTOS_ && votos.length < VH_JUEZ_VOTOS_; i++) {
     try {
-      var t = String(claude_(rapidoModelo_(), 500, VH_JUEZ_SISTEMA_, user, null) || '');
+      var t = String(claude_(rapidoModelo_(), 500, VH_JUEZ_SISTEMA_, user, null, undefined, undefined, 'revisar') || '');
       var v = vhJuezLeer_(t); if (v) votos.push(v); else ult = t.slice(0, 80);
     } catch (e) { ult = String(e).slice(0, 80); }
   }

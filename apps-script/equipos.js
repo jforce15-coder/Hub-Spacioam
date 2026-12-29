@@ -124,6 +124,7 @@ function eqArmar_() {
   try {
     var cfg = epiSnap_(false), hoy = recHoy_();
     if (!cfg || !cfg.tareas) epi = { error: 'Epi sin respuesta' };
+    else if (cfg.tareasRota) epi = { error: 'la lista llegó dañada' };
     else {
       var ab = cfg.tareas.filter(function (t) { return t && t.id && !t.hecha; });
       var venc = ab.filter(function (t) { return t.vence && String(t.vence).slice(0, 10) < hoy; });

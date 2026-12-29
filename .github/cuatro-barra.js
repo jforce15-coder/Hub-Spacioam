@@ -138,6 +138,18 @@ if (pintar) {
   ok(clases() === 'c4-puntos c4-on', '3 · encendidos sin nadie trabajando: sin brillo y en espera (' + clases() + ')');
   const d = pintar.degradado(['#111111', '#222222']);
   ok(/^linear-gradient\(90deg, #111111 0\.00%/.test(d) && /#111111 100\.00%\)$/.test(d), '3 · el degradado empieza y termina en el mismo color (sin costura al deslizarse)');
+  /* iPhone SE (y 390 px sin isla): #tb-hora de 193 px y la tarjeta casi del mismo ancho; en espera los puntitos (36 px) no
+     caben antes de la hora: tapaban el botón de Archivos. Ahí la hora y la fecha se apilan igual que trabajando (c4-apila). */
+  caja({ getBoundingClientRect: () => ({ left: 64, top: 12, width: 193, height: 44 }) }, tb);
+  caja({ offsetWidth: 188, getBoundingClientRect: () => ({ left: 64 + 2.5, top: 12, width: 188, height: 44 }) }, cj);
+  pintar.barraPintar({ ok: true, encendido: false, agentes: AG(['libre', 'libre', 'libre', 'libre']) });
+  const finSE = px('--c4-fin'), pilaSE = 2.5 + Math.min(4 + 6 + px('--c4-vx'), 150 + px('--c4-fx'));
+  ok(html.classList.contains('c4-apila') && !html.classList.contains('c4-trabaja'), '2 · en espera, si los puntitos no caben antes de la hora, la hora y la fecha se apilan (c4-apila, sin trabajar)');
+  ok(finSE >= 36 && finSE < pilaSE, '2 · apiladas en espera, los 4 puntitos caben enteros antes de la pila (fin ' + finSE.toFixed(1) + ' entre 36 y ' + pilaSE.toFixed(1) + ')');
+  caja({ getBoundingClientRect: () => ({ left: 64, top: 12, width: 262, height: 44 }) }, tb);
+  caja({ offsetWidth: 180, getBoundingClientRect: () => ({ left: 64 + 41, top: 12, width: 180, height: 44 }) }, cj);
+  pintar.barraPintar({ ok: true, encendido: false, agentes: AG(['libre', 'libre', 'libre', 'libre']) });
+  ok(!html.classList.contains('c4-apila'), '2 · con lugar, en espera la hora no se mueve (sin c4-apila)');
   pintar.barraPintar(null);
   ok(clases() === '', '1 · sin datos del Hub (o no es el principal), nada en la barra');
 }

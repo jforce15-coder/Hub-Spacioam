@@ -9,7 +9,10 @@
      node .github/correcciones.js            las líneas agregadas y los mensajes de commit del cambio
      node .github/correcciones.js --pr       el título y el cuerpo del PR (TITULO y CUERPO; solo en GitHub)
      node .github/correcciones.js --todo     cuenta las copias que ya existen en todo el repo (inventario, no falla)
-     node .github/correcciones.js --prueba   sus propios casos (dobles), sin git */
+     node .github/correcciones.js --prueba   sus propios casos (dobles), sin git
+     node .github/correcciones.js --privado [carpeta]   solo llaves y datos personales en lo agregado de esa carpeta: lo
+                                             corre «Guardar lo alcanzado» (.github/claudio/claudio.py) antes de subir un
+                                             trabajo cortado a GitHub, que es público. Decisión 191 (docs/decisiones/191-lo-alcanzado-no-se-pierde.md) */
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const RAIZ = path.join(__dirname, '..');
 const YO = '.github/correcciones.js';
@@ -25,6 +28,8 @@ const LLAVES = [
   /hooks\.slack\.com\/services\/T[0-9A-Z]+\/B[0-9A-Z]+\/[0-9A-Za-z]+/,
   /\b(?:sk|rk)_live_[0-9A-Za-z]{20,}/,                     // Stripe
   /\b\d{9,10}:AA[0-9A-Za-z_-]{33}\b/,                      // Telegram
+  /\bsk-ant-[A-Za-z0-9_-]{20,}/,                          // Anthropic
+  /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})\b/,   // GitHub
   /\b(?:token|secret|secreto|api_?key|apikey|password|contrase(?:ñ|n)a|llave|clave)["']?\s*[:=]\s*["'](?![^"']*(?:prueba|test|fake|falsa|falso|ejemplo|dummy|xxxx|0000|\.\.\.|<|\$\{))(?=[^"']*\d)(?=[^"']*[A-Za-z])[A-Za-z0-9+/_=.-]{28,}["']/i
 ];
 /* Llave con valor de respaldo (16-dic-2026): «getProperty('ALGO_TOKEN') || '…'» o «setProperty('ALGO_TOKEN', '…')» deja la
@@ -57,7 +62,8 @@ const GLOSARIO_EVITAR = ['popup', 'sidebar', 'screensaver', 'salvapantallas', 'f
   'crash log', 'throttling', 'deep link', 'Alma offline', 'Claudio offline', 'voz offline', 'TTS local', 'Alma 2', 'burbuja',
   'modo debug', 'pull-to-refresh', 'scroll infinito', 'inbox unificado', 'check azul', 'URL corta', 'guardrail', 'gadgets',
   'modo sleep', 'botones rápidos', 'caja de chat', 'drill-down', 'huddle', 'companion',
-  'Estudio de música', 'Music Studio'];   // Jam Studio (Juan, 14-dic-2026)
+  'Estudio de música', 'Music Studio',   // Jam Studio (Juan, 14-dic-2026)
+  'Navegador de Alma'];   // Find by ALMA (Juan, 20-dic-2026: «Sí, todo de una vez»). Decisión 202 (docs/decisiones/202-find-by-alma-unico-nombre.md)
 /* Personajes y películas (Juan, 3-dic-2026: «no quisiera meterme en problemas» con los derechos de autor): los movimientos
    y textos de la roca usan nombres neutros; la inspiración vive solo en la cartera privada. «Weebo» queda fuera mientras
    Juan decide el nombre visible del Modo Weebo (es la palabra de weebo.js y de nivel_weebo). */
@@ -337,6 +343,10 @@ const REGLAS = [
     aplica: (f) => TEMA_ARCHIVOS(f) && !/^(ds|kindle)\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CAMPO_CHICO(x); },
     mensaje: 'Con menos de 16 px, el iPhone agranda la página al tocar el campo. Pon font-size: 16px en ese input, textarea o select (si se ve grande, baja el alto o el relleno, no la letra) o usa la barra Pregúntame (js/sa-pregunta.js).' },
+  { id: 'ruta-raiz-infra', regla: 'Una página de infra/cloudflare/ pide sus archivos con ruta relativa: el Hub también la publica en una subcarpeta (Hub #1856)',
+    aplica: (f) => /^infra\/cloudflare\/[^/]+\/.+\.html$/.test(f),
+    mira: (l) => /\b(?:src|srcset|href)=["']\/(?![\/#])|\bsrcset=["'][^"']*,\s*\/(?!\/)/.test(l),
+    mensaje: 'En hub.spacioam.com esta página vive en /infra/cloudflare/<nombre>/ y «/f/foto.webp» pide la raíz del Hub (404, los bots la marcan rota). Escribe la ruta sin la barra del principio («f/foto.webp»): en su dominio la página se sirve en «/», así que resuelve igual.' },
   { id: 'opcion-borrada', regla: 'Un prompt no nombra lo que se quitó («ya no usamos X», «reemplaza lo anterior»): se borra (Juan, 18-dic-2026; ESTANDARES.md, Cómo se escribe un prompt)',
     aplica: (f) => /(^|\/)(CLAUDE|AGENTS|ESTANDARES)\.md$|^\.claude\/(agents|skills\/(?!mercadeo\/biblioteca\/))[^]*\.md$|^kits\/.+\.md$/.test(f),
     mira: (l) => OPCION_BORRADA.test(l.replace(OPCION_CITADA, '')),
@@ -354,7 +364,8 @@ function revisarCommit(cuerpo) {
 }
 
 /* ── git ── */
-function git(args) { return cp.execFileSync('git', args, { cwd: RAIZ, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }); }
+let GIT_RAIZ = RAIZ;   // --privado mira otra carpeta (otro repo clonado al lado)
+function git(args) { return cp.execFileSync('git', args, { cwd: GIT_RAIZ, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }); }
 function agregadas(base) {
   const diff = git(['-c', 'core.quotepath=off', 'diff', '--unified=0', '--no-color', '--no-ext-diff', base + '...HEAD']);
   const out = []; let f = null, n = 0, previa = '';
@@ -395,6 +406,23 @@ function principal() {
   if (!fallo) console.log('Bien: ' + REGLAS.length + ' reglas sobre lo agregado y los mensajes de commit.');
   return fallo;
 }
+/* Solo lo que no puede quedar a la vista en un repo público. Las demás reglas (estilo, glosario) las mira el PR después. */
+const REGLAS_PRIVADO = ['llave', 'llave-de-respaldo', 'dato-personal'];
+function privado(carpeta) {
+  if (carpeta) GIT_RAIZ = path.resolve(carpeta);
+  const BASE = 'origin/' + (process.env.BASE || 'main');
+  try { git(['rev-parse', '--verify', BASE]); } catch (e) { console.log('::error::Sin ' + BASE + ': no hay con qué comparar, no se sube.'); return 1; }
+  const reglas = REGLAS.filter((r) => REGLAS_PRIVADO.indexOf(r.id) >= 0);
+  const fallos = [];
+  for (const x of agregadas(BASE)) for (const r of reglas) if (r.aplica(x.f) && r.mira(x.l, x.previa, x.f)) fallos.push({ r, x });
+  /* Ni el archivo ni la línea: lo que cae puede ser justo el dato privado, y el registro del workflow es público. */
+  /* Los mensajes de los commits que no se habían subido también quedan a la vista. */
+  for (const c of git(['log', '--no-merges', '--format=%B%x1e', BASE + '..HEAD']).split('\x1e')) for (const l of c.split('\n'))
+    for (const r of reglas) if (r.id !== 'llave-de-respaldo' && r.mira(l, '', 'commit')) fallos.push({ r, x: null });
+  if (fallos.length) { [...new Set(fallos.map((y) => y.r.id))].forEach((id) => console.log('::error::[' + id + '] lo agregado trae algo así: no se sube.')); return 1; }
+  console.log('Bien: sin llaves ni datos personales en lo agregado.');
+  return 0;
+}
 function pr() {
   const texto = (process.env.TITULO || '') + '\n' + (process.env.CUERPO || '');
   const m = texto.match(MODELO);
@@ -425,6 +453,8 @@ function prueba() {
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "g = JSON.parse(p.getProperty('GOOGLE_LLAVES') || '{}');"), 'llave-de-respaldo · un JSON vacío de respaldo pasa');
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "const m = p.getProperty('VOZ_TTS_MODELO') || 'eleven_multilingual_v2';"), 'llave-de-respaldo · un modelo de fábrica no es llave');
   ok(!cae('llave-de-respaldo', '.github/x.js', "props.setProperty('WA_TOKEN', 'T');"), 'llave-de-respaldo · los dobles de las pruebas pasan');
+  ok(cae('ruta-raiz-infra', 'infra/cloudflare/ontai/index.html', '<img src="/f/pan-1200.webp">') && cae('ruta-raiz-infra', 'infra/cloudflare/ontai/index.html', '<img srcset="f/a.webp 720w, /f/b.webp 1200w">'), 'ruta-raiz-infra · una ruta desde la raíz en una página de infra cae');
+  ok(!cae('ruta-raiz-infra', 'infra/cloudflare/ontai/index.html', '<img src="f/pan.webp" srcset="f/a.webp 720w, f/b.webp 1200w"><a href="#inicio"></a><a href="https://ontai.app/">') && !cae('ruta-raiz-infra', 'alma/x.html', '<img src="/f/x.webp">'), 'ruta-raiz-infra · lo relativo, un ancla, una dirección completa y otras carpetas pasan');
   ok(cae('campo-16px', 'alma/x.html', '.caja textarea { width: 100%; font: 500 14px var(--f); }') && cae('campo-16px', 'js/x.js', '<input type="text" style="font-size:13.5px">'), 'campo-16px · un campo de texto de menos de 16 px cae');
   ok(['.caja input + label { font-size: 13px }', 'textarea ~ .nota { font: 500 12px var(--f); }', '.x select > option { font-size: 13px }', '<input style="font-size:12px" type="checkbox">', "<input style='font-size:12px' type=range>"].every(l => !cae('campo-16px', 'alma/x.html', l)), 'campo-16px · si el campo no es lo último del selector, o el type va después del style, no cae');
   ok(['.nota, .caja input { font-size: 13px }', '.x > input[type=text]:focus { font-size: 14px }', '<input style="font-size:12px" type="text">', 'label + textarea.grande { font: 500 15px var(--f) }'].every(l => cae('campo-16px', 'alma/x.html', l)), 'campo-16px · el campo al final del selector, o con el type de texto después, cae');
@@ -471,6 +501,7 @@ function prueba() {
   ok(!cae('dato-personal', 'playbooks/x.md', 'línea de Alma: +502 3128 0966'), 'dato-personal · la línea pública de Alma pasa');
   ok(cae('glosario', 'alma/x.html', '<button>Abrir el sidebar</button>'), 'glosario · «sidebar» en un botón cae');
   ok(cae('glosario', 'alma/x.html', '<input placeholder="Busca en tu inbox">'), 'glosario · en un placeholder cae');
+  ok(cae('glosario', 'alma/x.html', '<p class="tit-g">Navegador de Alma</p>'), 'glosario · «Navegador de Alma» cae: es Find by ALMA (Decisión 202)');
   ok(!cae('glosario', 'alma/x.html', '<div class="sidebar">Pendientes</div>'), 'glosario · una clase de estilo no es texto');
   ok(cae('centro-de-mando', 'apps-script/x.js', "aviso: 'Te lo dejé en Pendientes.'"), 'centro-de-mando · «en Pendientes» en un texto cae');
   ok(cae('centro-de-mando', 'alma/x.html', '<button aria-label="Pendientes">'), 'centro-de-mando · el nombre del botón cae');
@@ -611,9 +642,12 @@ function prueba() {
   ok(revisarCommit('Arreglo sin pie').avisos.length === 1, 'commit · sin pie de atribución es aviso, no error');
   const glos = fs.readFileSync(path.join(RAIZ, 'docs/GLOSARIO.md'), 'utf8').toLowerCase();
   const fuera = GLOSARIO_EVITAR.filter((t) => glos.indexOf(t.toLowerCase()) < 0);
+  ok(cae('llave', 'x.js', "const k = '" + 'sk-' + 'ant-' + 'Ab9_'.repeat(8) + "';"), 'llave · una llave de Anthropic cae');
+  ok(cae('llave', 'x.js', 'tok=' + 'gh' + 'p_' + 'A1b2'.repeat(9)), 'llave · un token de GitHub cae');
+  ok(REGLAS_PRIVADO.every((id) => REGLAS.some((r) => r.id === id)), 'privado · las reglas que mira «Guardar lo alcanzado» siguen existiendo');
   ok(!fuera.length, 'glosario · cada término revisado sigue en docs/GLOSARIO.md' + (fuera.length ? ' (faltan: ' + fuera.join(', ') + ')' : ''));
   return fallo;
 }
 
 const a = process.argv.slice(2);
-process.exitCode = a.includes('--prueba') ? prueba() : a.includes('--pr') ? pr() : a.includes('--todo') ? todo() : principal();
+process.exitCode = a.includes('--privado') ? privado(a[a.indexOf('--privado') + 1]) : a.includes('--prueba') ? prueba() : a.includes('--pr') ? pr() : a.includes('--todo') ? todo() : principal();

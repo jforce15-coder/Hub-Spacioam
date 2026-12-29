@@ -1,5 +1,6 @@
 /* Una pieza por cosa. Decisión 136 (docs/decisiones/136-una-pieza-por-cosa.md). ds/tokens/piezas.json es la única fuente de
-   las piezas compartidas (Los 4, la escala común, los estados de la pieza de Los 4 y la escala de la roca). La pieza de Los 4
+   las piezas compartidas (Los 4, la escala común, los estados de la pieza de Los 4, la escala de la roca y el Botón Record).
+   El Botón Record vive en js/sa-record.js: Decisión 159 (docs/decisiones/159-boton-record-unico.md). La pieza de Los 4
    vive en js/alma-cuatro-colores.js (liviano: lo cargan también Pagar y la Base de Los 4, que no cargan sa-nav) y la de la
    roca y Enviar en js/sa-nav.js, y Grabar (el pedal) en js/sa-pedal.js; ninguno puede leer un JSON al vuelo y Swift no lee JSON del Hub: este script escribe, tal cual, el
    bloque PIEZAS de los dos archivos y Alma/Piezas/PiezasTokens.swift de la app (el patrón de tools/roca-generar.js).
@@ -11,7 +12,7 @@ const fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const INI = '/* PIEZAS: GENERADO por tools/piezas-generar.js desde ds/tokens/piezas.json; no lo edites a mano. */';
 const FIN = '/* fin PIEZAS */';
-const ARCHIVOS = ['js/alma-cuatro-colores.js', 'js/sa-nav.js', 'js/sa-pedal.js'];
+const ARCHIVOS = ['js/alma-cuatro-colores.js', 'js/sa-nav.js', 'js/sa-pedal.js', 'js/sa-record.js'];
 
 function tokens(f) { return JSON.parse(fs.readFileSync(f || path.join(raiz, 'ds', 'tokens', 'piezas.json'), 'utf8')); }
 
@@ -26,6 +27,9 @@ function limpio(o) {
 function parte(t, nombre) {
   const o = limpio(t), n = String(nombre || '');
   if (/sa-pedal\.js$/.test(n)) return { version: o.version, grabar: o.grabar };
+  /* sa-record.js (el Botón Record único, Decisión 159) lleva solo lo suyo: es liviano; los demás no lo llevan. */
+  if (/sa-record\.js$/.test(n)) return { record: o.record };
+  delete o.record;
   if (/sa-nav\.js$/.test(n)) { delete o.los4; delete o.grabar; }
   return o;
 }
@@ -89,6 +93,12 @@ function swift(t) {
     '        static let pequeno: CGFloat = ' + f(G.escala.pequeno) + ', mediano: CGFloat = ' + f(G.escala.mediano) + ', grande: CGFloat = ' + f(G.escala.grande) + '\n' +
     '        static let rojo: UInt32 = ' + hex(G.colores.rojo) + ', verde: UInt32 = ' + hex(G.colores.verde) + ', ambar: UInt32 = ' + hex(G.colores.ambar) + ', gris: UInt32 = ' + hex(G.colores.gris) + '\n' +
     '    }\n' +
+    (t.record ? '\n    /// El Botón Record único (Hub Decisión 159): círculos chico, mediano y grande; la píldora completa con «Record»; su LED.\n' +
+    '    enum Record {\n' +
+    '        static let chico: CGFloat = ' + f(t.record.chico) + ', mediano: CGFloat = ' + f(t.record.mediano) + ', grande: CGFloat = ' + f(t.record.grande) + '\n' +
+    '        static let pildoraAlto: CGFloat = ' + f(t.record.pildora_alto) + ', toque: CGFloat = ' + f(t.record.toque) + ', led: CGFloat = ' + f(t.record.led) + ', bajaPx: CGFloat = ' + f(t.record.baja_px) + '\n' +
+    Object.keys(t.record.colores).map((k) => '        static let ' + nombreSwift(k) + ': UInt32 = ' + hex(t.record.colores[k])).join('\n') + '\n' +
+    '    }\n' : '') +
     '}\n';
 }
 

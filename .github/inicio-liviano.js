@@ -11,7 +11,7 @@
    Con navegador (a mano y los bots después de unir; ~40 s):  node .github/inicio-liviano.js --navegador
    4. En un iPhone de 390×844 con datos de ejemplo: el inicio tiene como mucho TOPE.relojes relojes y TOPE.capasMB de capas.
    5. Abrir una conversación: un iframe en la capa, el inicio de abajo escondido y sin vidrio a la vista; cambiar de página
-      adentro no suma pasos al historial; «atrás» la cierra y su iframe ya no existe; el ✕ de adentro también la cierra;
+      adentro no suma pasos al historial; «atrás» la cierra y su iframe ya no existe; la casita de adentro también la cierra;
       inicio.html?conv=… (una notificación) cae ahí mismo.
    Necesita playwright para la parte del navegador (npm i playwright; npx playwright install chromium). */
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -107,7 +107,7 @@ function archivo(u) {
   await p.evaluate(() => AlmaConv.abrir('/alma/bandeja.html?p=prueba')); await p.waitForTimeout(2500);
   await p.evaluate(() => { const a = document.querySelector('#conv-capa iframe').contentDocument.querySelector('a.volver'); a.click(); });
   await p.waitForTimeout(900);
-  ok(await p.evaluate(() => !AlmaConv.abierta() && !document.querySelector('#conv-capa iframe') && /inicio\.html$/.test(location.pathname)), '5 · el ✕ de adentro cierra la capa sin cargar otro inicio');
+  ok(await p.evaluate(() => !AlmaConv.abierta() && !document.querySelector('#conv-capa iframe') && /inicio\.html$/.test(location.pathname)), '5 · la casita de adentro cierra la capa sin cargar otro inicio');
   /* una notificación: inicio.html?conv=… cae en la capa y la dirección queda limpia (recargar no la vuelve a abrir) */
   await p.goto('http://sitio.local/alma/inicio.html?conv=' + encodeURIComponent('bandeja.html?p=prueba'), { waitUntil: 'load' });
   await p.waitForTimeout(2500);

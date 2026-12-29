@@ -34,7 +34,7 @@ primero porque se cierran en una sola sesión y vacían la cola más rápido.
 - No uses una segunda forma de disparar rutinas: siempre `paraClaudeCrear_`.
 - Lo que Juan dijo y eligió va en `privado` (solo la instrucción de Claude), nunca en el issue: el repo es público.
 - Lo que pide algo de Juan no se toma: la instrucción además le prohíbe a Claude escribirle a nadie de fuera.
-- `COLA_SESION_ENCENDIDA = 0` (Ajustes › Llaves) la apaga. El robot `cola_sesion` hace el ensayo (`ensayo: false` corre ya)
+- `COLA_SESION_ENCENDIDA = 0` (Ajustes › Los 4 Fantásticos) la apaga. El robot `cola_sesion` hace el ensayo (`ensayo: false` corre ya)
   y `cola_sesion_instalar` crea el activador sin esperar a `aprender()`.
 - Lo revisa `.github/cola-sesion.js`.
 

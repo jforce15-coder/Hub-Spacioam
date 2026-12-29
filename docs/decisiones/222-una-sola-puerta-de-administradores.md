@@ -33,7 +33,10 @@ una sesión firmada válida. El Hub es del equipo administrador (`index.html`, `
 - **La regla**: la puerta cierra lo que es del administrador; no le quita a nadie algo que ya usa a propósito.
 - **Apagado de emergencia**: el robot `{"action":"puerta_admin","valor":"0"}` la deja abierta y lo anota en el registro; `"1"` la
   enciende y sin `valor` dice cómo está. Responde también `cambio`, la fecha del último cambio. Solo lo pide una persona.
-- La puerta revisa las llamadas con sesión.
+- **Toda llamada trae su sesión**: sin ella la puerta responde `session` y la página pide entrar. Solo siguen `reunionGuardar` y `reunionGrabar`
+  (`HUB_PUERTA_CON_LLAVE_`), que comprueban la llave de su reunión: la Sala de Alma sigue guardando aunque la sesión venza a la mitad.
+- **El orden**: primero el apagado de emergencia, luego la sesión, los invitados y por último quién es administrador. Si esa comprobación falla,
+  la puerta no deja pasar y lo dice («No pude comprobar tu acceso. Prueba otra vez en un minuto.»).
 - **La Revisión de permisos** (`apps-script/sombrapermisos.js`, temporal) solo cuenta: va justo antes de la puerta en `hubApi_` y nadie usa su respuesta.
   Mientras exista, es una copia idéntica de esta regla (`.github/sombra-permisos.js`); se quita en su propio PR cuando la puerta ya esté en uso.
 
@@ -55,4 +58,4 @@ revisar el rol.
 ## Cómo se cuida
 `.github/puerta-admin.js` (paso «Puerta de administradores» de `estandares.yml`): la puerta está en `hubApi_` una sola vez y antes de las
 acciones; quién es administrador y quién no; las acciones de invitados son las de las
-Decisiones 122 y 123 más las de siempre, y corridas de verdad rechazan a quien no les toca; el apagado de emergencia.
+Decisiones 122 y 123 más las de siempre, y corridas de verdad rechazan a quien no les toca; toda acción pide sesión; el apagado de emergencia, también cuando la comprobación falla.

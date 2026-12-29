@@ -47,3 +47,13 @@ pública si la hubiese y vínculo para redes» y «Nada que viole la privacidad 
 ## Cómo se cuida
 `.github/conectar.js`, con personas y páginas inventadas: el Hub no tiene con qué buscar ni abrir una página, la foto de una cara no se lee,
 a un buscador solo va el nombre y lo que Juan escribe no sale de la pantalla. Cada regla se quita una vez y su caso tiene que fallar.
+
+## Anexo · 29-dic-2026: la búsqueda también lleva el lugar
+Juan: «No necesito que hagas nada raro, simplemente buscar personas que conozco en redes sociales como para hacer una conexión más
+fácil… Es lo mismo que una persona hace después de conocer personas nuevas. Lo único que quiero es facilitarlo.»
+- Cuando Juan escribe dónde se conocieron, los botones de búsqueda suman ese lugar: Instagram con el nombre, **la cuenta del lugar en
+  Instagram** (en sus etiquetadas y sus seguidores suele estar la persona), LinkedIn y Google con el nombre y el lugar, y Facebook y
+  TikTok con el nombre.
+- Sin lugar, quedan los tres de siempre. Un lugar con @ o con 6 dígitos o más no se suma.
+- Lo demás no cambia: las búsquedas las abre Juan en su navegador y elige él; el Hub no busca a nadie ni abre páginas; el teléfono y
+  el correo nunca van a un buscador; no se reconocen caras; nada se guarda.

@@ -72,6 +72,7 @@
     ["clasicos", "Tus clásicos", ["friends", "himym", "mork", "alf", "genio", "chiflados", "chavo"]],
     ["oir", "Para escuchar y descubrir", ["yotod", "yotor", "tonies", "rober", "gentle"]]];
 
+  const de = (k) => Object.prototype.hasOwnProperty.call(T, k) ? T[k] : null;   // solo un título de verdad (revisor-seguridad: «constructor» no)
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pl = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   /* «Quiero ver…», «pon…», «la película…»: lo que sobra se quita y queda lo que se busca */
@@ -88,7 +89,7 @@
       ks.find((k) => pl(T[k].n).length > 3 && (" " + q + " ").includes(" " + pl(T[k].n) + " ")) || null;
   }
   function abrir(k, op) {
-    const t = T[k]; if (!t) return false;
+    const t = de(k); if (!t) return false;
     if (t.falta) { op.dice(t.n + ": " + t.en.charAt(0).toLowerCase() + t.en.slice(1) + "."); return true; }
     const url = t.url || BUSCA[t.s] + encodeURIComponent(t.n);
     op.dice("Abriendo " + t.n + " en " + NS[t.s] + "…");
@@ -100,7 +101,7 @@
   const portada = (k) => { const t = T[k]; return `<button type="button" class="ee-cv" data-ee="${k}" aria-label="${esc(t.n + ". " + t.en)}">${mundo(k)}${marca(t)}<span class="ee-n">${esc(t.n)}</span></button>`; };
   /* «Seguir viendo»: lo último que abriste (op.ultimo). Se rehace solo si cambió, sin tocar los estantes ni su scroll. */
   function heroe(el) {
-    const h = el.querySelector(".ee-h"), u = el._op.ultimo ? el._op.ultimo() : "", t = T[u]; if (!h || h._u === u) return; h._u = u;
+    const h = el.querySelector(".ee-h"), u = el._op.ultimo ? el._op.ultimo() : "", t = de(u); if (!h || h._u === u) return; h._u = u;
     h.innerHTML = t ? `<button type="button" class="ee-sigue" data-ee="${u}" aria-label="${esc("Seguir viendo " + t.n + ". " + t.en)}">${mundo(u, 1)}<span class="ee-t"><small>Seguir viendo</small><b>${esc(t.n)}</b><span>${esc(t.en)}</span><em>Volver a abrir</em></span></button>` : "";
   }
   /* Se llama cada vez que abres Entretenimiento: la primera vez arma los estantes; después solo pone al día «Seguir viendo» */

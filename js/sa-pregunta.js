@@ -37,10 +37,43 @@
 
   function el(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
+  /* El micrófono solo, sin la barra (lo usa montar y Entretenimiento, js/alma-estantes.js): tocar empieza a grabar, tocar otra
+     vez termina y lo pasa a texto con el Hub (ALMA.dictar). o.etiqueta(t) dice qué pasa (sin t, lo de siempre), o.texto(t)
+     recibe lo dictado, o.grabando(si) cambia el botón, o.alGrabar() al empezar. Devuelve { tocar, parar }. */
+  function dictado(o) {
+    var rec = null, et = o.etiqueta || function () {}, gr = o.grabando || function () {};
+    function parar() { if (rec) { try { rec.stop(); } catch (e) {} } }
+    function tocar() {
+      if (rec) { parar(); return; }
+      if (!w.ALMA || !ALMA.dictar || !w.navigator || !navigator.mediaDevices || !w.MediaRecorder) { et("Aquí no puedo grabar: escríbelo"); return; }
+      try { if (o.alGrabar) o.alGrabar(); } catch (e) {}
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
+        var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return w.MediaRecorder.isTypeSupported && w.MediaRecorder.isTypeSupported(t); })[0], partes = [];
+        var r = rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+        r.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
+        r.onstop = function () {
+          flujo.getTracks().forEach(function (t) { t.stop(); }); rec = null; gr(false);
+          var mime = r.mimeType || tipo || "audio/mp4"; if (!partes.length) { et("No se grabó nada"); return; }
+          et("Pasándolo a texto…");
+          var fr = new FileReader();
+          fr.onload = function () {
+            Promise.resolve(ALMA.dictar({ audio: String(fr.result).split(",")[1], mime: mime })).then(function (j) {
+              var t = j && j.ok && j.texto ? String(j.texto).trim() : "";
+              if (t) { et(); try { o.texto(t); } catch (e) {} } else et("No te entendí: inténtalo otra vez");
+            }, function () { et("No te entendí: inténtalo otra vez"); });
+          };
+          fr.readAsDataURL(new Blob(partes, { type: mime }));
+        };
+        r.start(); gr(true); et("Te escucho… toca otra vez para terminar");
+      }, function () { et("Sin permiso del micrófono: escríbelo"); });
+    }
+    return { tocar: tocar, parar: parar };
+  }
+
   function montar(contenedor, o) {
     o = o || {};
     if (!d.getElementById("sap-css")) { var s = el("style"); s.id = "sap-css"; s.textContent = CSS; d.head.appendChild(s); }
-    var base = o.etiqueta || ETIQUETA, rec = null;
+    var base = o.etiqueta || ETIQUETA;
     var raiz = el("div", "sap"), etq = el("span", "sap-etq", base), fila = el("div", "sap-fila");
     var mic = el("button", "sap-mic"); mic.type = "button"; mic.setAttribute("aria-label", "Dictar"); mic.innerHTML = MIC;
     var campo = el("input", "sap-campo"); campo.type = "text"; campo.setAttribute("enterkeyhint", "send"); campo.setAttribute("autocomplete", "off");
@@ -56,31 +89,10 @@
     campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); enviar(); } });
     env.onclick = enviar;
 
-    function parar() { if (rec) { try { rec.stop(); } catch (e) {} } }
-    mic.onclick = function () {
-      if (rec) { parar(); return; }
-      if (!w.ALMA || !ALMA.dictar || !w.navigator || !navigator.mediaDevices || !w.MediaRecorder) { etiqueta("Aquí no puedo grabar: escríbelo"); return; }
-      try { if (o.alGrabar) o.alGrabar(); } catch (e) {}
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
-        var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return w.MediaRecorder.isTypeSupported && w.MediaRecorder.isTypeSupported(t); })[0], partes = [];
-        var r = rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
-        r.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
-        r.onstop = function () {
-          flujo.getTracks().forEach(function (t) { t.stop(); }); rec = null; mic.classList.remove("rec"); mic.setAttribute("aria-label", "Dictar");
-          var mime = r.mimeType || tipo || "audio/mp4"; if (!partes.length) { etiqueta("No se grabó nada"); return; }
-          etiqueta("Pasándolo a texto…");
-          var fr = new FileReader();
-          fr.onload = function () {
-            Promise.resolve(ALMA.dictar({ audio: String(fr.result).split(",")[1], mime: mime })).then(function (j) {
-              var t = j && j.ok && j.texto ? String(j.texto).trim() : "";
-              if (t) { etiqueta(); mandar(t); } else etiqueta("No te entendí: inténtalo otra vez");
-            }, function () { etiqueta("No te entendí: inténtalo otra vez"); });
-          };
-          fr.readAsDataURL(new Blob(partes, { type: mime }));
-        };
-        r.start(); mic.classList.add("rec"); mic.setAttribute("aria-label", "Terminar de dictar"); etiqueta("Te escucho… toca otra vez para terminar");
-      }, function () { etiqueta("Sin permiso del micrófono: escríbelo"); });
-    };
+    var dic = dictado({ etiqueta: etiqueta, texto: mandar, alGrabar: o.alGrabar,
+      grabando: function (si) { mic.classList.toggle("rec", si); mic.setAttribute("aria-label", si ? "Terminar de dictar" : "Dictar"); } });
+    mic.onclick = dic.tocar;
+    var parar = dic.parar;
 
     return {
       el: raiz,
@@ -90,5 +102,5 @@
     };
   }
 
-  w.SAPregunta = { montar: montar };
+  w.SAPregunta = { montar: montar, dictado: dictado };
 })(window, document);

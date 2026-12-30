@@ -35,7 +35,7 @@ var PASOS_LEE_ = [
   [/^(mensajes_programados|programados_reserva)$/, 'Revisé los mensajes programados'],
   [/^(reporte_mes|reporte_operacion)$/, 'Saqué el reporte'],
   [/^pagos_epi$/, 'Revisé los pagos'],
-  [/^precio_por_noche$/, 'Revisé los precios'],
+  [/^(precio_por_noche|precios_del_dia)$/, 'Revisé los precios'],
   [/^ver_vuelos$/, 'Busqué el vuelo'],
   [/^ver_resenas$/, 'Leí las reseñas'],
   [/^(ver_imagenes|grow_fotos_visita)$/, 'Miré las fotos'],

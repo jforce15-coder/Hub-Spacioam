@@ -3772,6 +3772,7 @@ function aprender() {
   /* Todo lo de aquí es de fondo y se pausa con el cupo en 60 % o más, salvo el agente de Operaciones (rutas y limpiezas: CUPO_NUNCA_). */
   if (!cupoPermite_('fondo')) {
     try { agentesLatido_(['operaciones']); } catch (e) { console.error('agentesLatido_ operaciones: ' + e); }
+    try { pdiSiToca_(); } catch (e) { console.error('pdiSiToca_: ' + e); }
     console.log('aprender: lo de fondo en pausa por cupo de Google (' + Math.round(cupoNivel_().pct) + ' %)'); return;
   }
   try { agentesLatido_(); } catch (e) { console.error('agentesLatido_: ' + e); }   // el equipo de agentes detrás de Alma (agentes.js)
@@ -3788,6 +3789,7 @@ function aprender() {
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
   try { repRecurrentesSiToca_(); } catch (e) { console.error('repRecurrentesSiToca_: ' + e); }
   try { ropSiToca_(); } catch (e) { console.error('ropSiToca_: ' + e); }   // Reporte de la operación: a las 7 programa su armado aparte (reporteoperacion.js)   // reportes recurrentes: el que toca, a la cola de Alma (reportes.js)
+  try { pdiSiToca_(); } catch (e) { console.error('pdiSiToca_: ' + e); }   // Precios del día: desde las 5 programa su corrida aparte; arriba, con el cupo en pausa, solo deja dicho que no corrió (preciosdia.js)
   try { rddSiToca_(); } catch (e) { console.error('rddSiToca_: ' + e); }   // Reporte del día (gasto + llamadas): a las 7 programa su armado aparte (reportedia.js)
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
@@ -3986,6 +3988,7 @@ function hubApi_(body) {
       case 'cajaNegra': return json_(cajaNegraApi_(ses, body));                             // { eventos } → por qué se cargó cada página (recargas, proceso muerto), sin ids ni textos (cajanegra.js · js/sa-sesion.js)
       case 'acortar': return json_(enlaceAcortarApi_(ses, body.url));                       // enlace corto hub.spacioam.com/<código>, solo con sesión (enlaces.js)
       case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
+      case 'preciosVivo': return json_(pdiVivoApi_(ses));   // Centro de mando › Reportes → Precios del día: el ensayo de la última corrida, solo el principal (preciosdia.js · alma/precios.html)
       case 'reporteVivo': return json_(reporteVivoApi_(ses, body));                          // Centro de mando › Reportes → Alma en vivo { fresco? }: gasto, respuesta, fallas y cambios por día, solo el principal (reportevivo.js · alma/vivo.html)
       case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
@@ -6832,6 +6835,8 @@ function dsBotApi_(body) {
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)
       case 'reporte_operacion': return json_(ropRobot_(body));   // Reporte de la operación ya: { dia } o { mes }; { ver } solo los números (reporteoperacion.js)
+      case 'precios_dia_seco': return json_(pdiRobotSeco_(body));   // Precios del día en seco: lee calendarios (solo GET) y devuelve SOLO conteos; { max } limita las lecturas (preciosdia.js)
+      case 'precios_dia_estado': return json_(pdiRobotEstado_());   // Precios del día: modo, si corrió hoy, si el cupo lo pausó y conteos; nunca montos
       case 'reporte_dia': return json_(rddRobot_(body));   // Reporte del día: {} lo guardado (ayer, mes, 14 días); { dia, ver } sin guardar; { desde, hasta } lo vuelve a armar; { mes } (reportedia.js)
       case 'recetario_chef_siguiente': return json_(rctChefSiguienteRobot_(body));   // la tarea diaria: qué chef toca y qué «Cocinar esta» faltan (recetariochef.js)
       case 'recetario_chef_guardar': return json_(rctChefGuardarRobot_(body));       // { dia, chef, historia, receta, fuente, clip_url?, clip_estado, revision? } → el Chef del día, privado

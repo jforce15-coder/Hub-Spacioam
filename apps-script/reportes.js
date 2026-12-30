@@ -40,7 +40,9 @@ var REP_FIJOS_ = [
   { id: 'operacion-dia', titulo: 'Operación de ayer', proyecto: 'Spacio AM', tema: 'Operación', cada: 'cada día a las 7', hoja: true, linea: 'Cancelaciones, huéspedes sin respuesta, promesas, entradas, limpieza, daños y consultas' },
   { id: 'operacion-mes', titulo: 'Operación del mes', proyecto: 'Spacio AM', tema: 'Operación', cada: 'el día 1 de cada mes', hoja: true, linea: 'Los mismos indicadores del mes que cerró, comparados con el anterior' },
   /* Reporte del día (Juan, 12-dic-2026; reportedia.js, A · Cifra grande): lo arma el Hub con código cada mañana; hoja como la Operación. */
-  { id: 'gasto-dia', titulo: 'Gasto y llamadas de ayer', proyecto: 'Alma app', tema: 'Gasto', cada: 'cada día a las 7', hoja: true, linea: 'Cuánto costó todo ayer, en grande, el mes con su proyección y las llamadas' }
+  { id: 'gasto-dia', titulo: 'Gasto y llamadas de ayer', proyecto: 'Alma app', tema: 'Gasto', cada: 'cada día a las 7', hoja: true, linea: 'Cuánto costó todo ayer, en grande, el mes con su proyección y las llamadas' },
+  /* Precios del día (preciosdia.js; Decisión 248): un Reporte vivo que pinta lo que dejó la corrida de la madrugada. */
+  { id: 'precios-dia', titulo: 'Precios del día', proyecto: 'Spacio AM', tema: 'Precios', cada: 'cada día a las 5', abrir: 'precios.html', linea: 'Ensayo: qué precio cambiaría en cada noche y por qué, sin escribir en Hospitable' }
 ];
 function repFijo_(id) { return REP_FIJOS_.filter(function (f) { return f.id === id; })[0] || null; }
 

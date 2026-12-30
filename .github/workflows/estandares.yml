@@ -1655,6 +1655,9 @@ jobs:
       - name: Bloqueo de calendario - solo noches libres, solo con el sí de Juan, se detiene si Hospitable no acepta, queda anotado (dobles)
         # 13-dic-2026 (pedido pc1797192138474): Juan pidió que Los 4 bloqueen Mónaco por la transición de venta. Decisión 057.
         run: node .github/bloqueo-calendario.js apps-script
+      - name: Precios del día - la pila de estrategias respeta piso, techo y el paso del día, no mueve en la zona plana, corre una vez al día, solo lee Hospitable y los robots no dan montos (dobles)
+        # 29-dic-2026: Juan pidió el análisis de precios para todas las propiedades, a diario. Rebanadas 1 y 2: ensayo. Decisión 248.
+        run: node .github/precios-dia.js apps-script
       - name: Los 4 por voz - «los 40» es Los 4, «Listo, sigue» directo sin el bucle, la corrección que sobra no abre otro encargo y «estoy bien» no cuelga con un encargo en espera (dobles)
         # 13-dic-2026 (guardia, #1660).
         run: node .github/cuatro-oido.js apps-script

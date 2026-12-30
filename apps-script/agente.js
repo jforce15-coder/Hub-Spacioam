@@ -396,6 +396,8 @@ function agHerramientas_() {
         id: s('Id de la reseña si lo tienes'), ajuste: s('Lo que Juan quiere cambiar del borrador'), texto: s('El texto aprobado'), confirmado: CAL_SI_ }),
     T('precio_por_noche', 'Por noche: desglose de una reserva de Airbnb del último mes ÷ noches y largo plazo de Hola. Solo principal.',
       { propiedad: s('«Mónaco», «Z7»…') }, ['propiedad']),
+    T('precios_del_dia', 'Precios del día (ensayo): qué precio cambiaría y por qué; con propiedad, los suyos. Solo principal.',
+      { propiedad: s('opcional: su nombre o parte') }, []),
     T('grow_proyectos', 'Grow (captación y montaje de apartamentos nuevos): busca proyectos por edificio, apartamento, zona o dueño, o lista los de una etapa. Sin filtros da el conteo por etapa. Devuelve id, etapa, dueño y visita.',
       { buscar: s('Edificio, apartamento, zona o nombre del dueño'), etapa: { type: 'string', enum: GROW_ETAPAS_, description: 'Solo los de esta etapa' } }),
     T('grow_crear_proyecto', 'Grow: da de alta un apartamento nuevo (prospecto) con su dueño. Con correo del dueño, entra ya a Grow. Si ese edificio + apartamento existe, devuelve el existente.',
@@ -1177,6 +1179,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'pagos_epi': { var rPg = pagosEpi_(adm, inp); if (rPg && rPg.ok) ctx.hechas.push({ tipo: 'consulta', resumen: 'Pagos de Epi · ' + rPg.persona + ': pendiente ' + rPg.pendiente_texto }); return rPg; }   // pagosepi.js
     case 'mis_tarjetas': return tarjHerramienta_(adm, inp, ctx);   // tarjetas.js
     case 'precio_por_noche': return precioPorNoche_(adm, inp);   // precionoche.js
+    case 'precios_del_dia': return pdiHerramienta_(adm, inp);   // preciosdia.js: el ensayo de precios, solo lectura
     case 'consultas_tema': return consultasTema_(adm, inp);   // consultastema.js
     case 'ver_resenas': return inp && (inp.responder === true || inp.responder === 'true') ? responderResena_(adm, inp) : verResenas_(adm, inp);   // resenas.js
     case 'reporte_operacion': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve el reporte de la operación.' }; return ropArmarSemana_(inp.desde, inp.hasta); }   // reporteoperacion.js

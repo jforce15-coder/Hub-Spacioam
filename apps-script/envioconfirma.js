@@ -241,7 +241,7 @@ function envioConError_(msgs) {
 }
 var ENVIO_TARDE_ = '', ENVIO_POR_TARDE_ = 'el pedido esperó horas a que volviera la IA y su sí era para ese momento';
 var HERR_LEE_ = ['buscar_reservas', 'cancelaciones', 'historial_reserva', 'programados_reserva', 'ver_conversacion', 'buscar_en_conversaciones', 'buscar_reuniones', 'ver_vuelos',
-  'ver_agenda', 'buscar_todo', 'buscar_en_mi_chat', 'buscar_contacto', 'ver_imagenes', 'ruta_del_dia', 'tareas_abiertas', 'ver_propiedad', 'pagos_epi', 'precio_por_noche',
+  'ver_agenda', 'buscar_todo', 'buscar_en_mi_chat', 'buscar_contacto', 'ver_imagenes', 'ruta_del_dia', 'tareas_abiertas', 'ver_propiedad', 'pagos_epi', 'precio_por_noche', 'precios_del_dia',
   'consultas_tema', 'reporte_operacion', 'reporte_mes', 'anillo', 'promesas_abiertas', 'grow_proyectos', 'grow_fotos_visita', 'memoria_propiedad', 'mensajes_programados',
   'proyectos_personales', 'ver_conversacion_personal', 'suena', 'leer_playbook', 'buscar_en_cerebro', 'estado_equipos', 'propuestas_agentes', 'leer_correo', 'resumen_correos',
   'vigilancias', 'cupo_google', 'revision_permisos', 'gasto_alma', 'consejo', 'indice', 'pedidos_en_orbita'];

@@ -7,9 +7,12 @@
     "recibir": "2026-12-29",
     "especificar": "2026-12-29",
     "aclarar": "2026-12-29",
-    "construir": "2026-12-30"
+    "construir": "2026-12-30",
+    "consejo": "2026-12-30"
   },
   "veredicto": null,
-  "prs": [],
+  "prs": [
+    2394
+  ],
   "registro": null
 }

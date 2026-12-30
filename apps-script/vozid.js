@@ -29,6 +29,7 @@ var VOZID_ACTUAN_ = {
   enviar_a_huesped: 'si', escribir_a_equipo: 'si', responder_correo: 'si', dar_acceso_mi_ayudante: 'si',
   enviar_correo: 1, encargar_conversacion: 1, mensaje_personal: 1, programar_mensaje: 1,   // enviar
   avisar_aterrizaje: 1, cerrar_encargo: 1, grow_agendar_visita: 1, agendar_en_epi: 1,      // también le escriben a alguien
+  oferta_enviar: 1,                                                                       // una Oferta aprobada le escribe al huésped y al equipo (oferta.js)
   pago_enlace: 1,                                                                         // pagar
   codigo_acceso: 1                                                                        // abrir puertas
 };

@@ -5,7 +5,7 @@
    · personal → personalEnviar_ («Alma, la asistente de Juan»; nunca Spacio AM)
    La hora se guarda en hora de Guatemala salvo que se indique otra zona. Si el envío falla, se le avisa a quien lo pidió. */
 
-var WAPROG_CAB_ = ['id', 'creado', 'solicitante', 'persona', 'tel', 'texto', 'cuando', 'zona', 'tipo', 'estado', 'resultado', 'enviado', 'tema_id'];   // tema_id: la solicitud de la que salió (resumen de pasos, Decisión 147)
+var WAPROG_CAB_ = ['id', 'creado', 'solicitante', 'persona', 'tel', 'texto', 'cuando', 'zona', 'tipo', 'estado', 'resultado', 'enviado', 'tema_id', 'encargo'];   // tema_id: la solicitud de la que salió (resumen de pasos, Decisión 147) · encargo: el nombre del encargo preparado (encargos.js)
 function hojaWaProg_() {
   var sh = hojaCrear_('ALMA_WA_PROGRAMADOS', WAPROG_CAB_);
   if (sh.getLastColumn && sh.getLastColumn() < WAPROG_CAB_.length) sh.getRange(1, 1, 1, WAPROG_CAB_.length).setValues([WAPROG_CAB_]);   // una columna nueva en una hoja que ya existía
@@ -31,7 +31,7 @@ function progCrear_(adm, o) {
   if (d.getTime() > Date.now() + 60 * 86400000) return { error: 'Solo programo hasta 60 días adelante.' };
   var tel = normTel_(o.tel); if (!tel) return { error: 'Falta el número de WhatsApp de ' + (o.persona || 'esa persona') + '.' };
   var id = 'pg' + Date.now(), tema = ''; try { if (typeof temaActualId_ === 'function') tema = temaActualId_(adm) || ''; } catch (e) { console.error('progCrear_ tema: ' + e); }
-  hojaWaProg_().appendRow(celdaSegura_([id, new Date().toISOString(), (adm && adm.email) || '', o.persona || '', tel, String(o.texto).slice(0, 3500), d.toISOString(), zona, o.tipo === 'personal' ? 'personal' : 'equipo', 'pendiente', '', '', tema]));
+  hojaWaProg_().appendRow(celdaSegura_([id, new Date().toISOString(), (adm && adm.email) || '', o.persona || '', tel, String(o.texto).slice(0, 3500), d.toISOString(), zona, o.tipo === 'personal' ? 'personal' : 'equipo', 'pendiente', '', '', tema, o.encargo || '']));
   if (o.extra) PropertiesService.getScriptProperties().setProperty('PROG_X_' + id, JSON.stringify(o.extra));   // qué averiguar y sus láminas (encargos.js)
   progProximo_();
   return { ok: true, id: id, para: o.persona || '+' + tel, cuando: Utilities.formatDate(d, zona, "EEEE d 'de' MMMM, HH:mm") + ' (' + (zona === CFG.TZ ? 'hora de Guatemala' : zona) + ')',
@@ -51,6 +51,19 @@ function progCancelar_(id) {
     sh.getRange(i + 2, 10).setValue('cancelado'); progExtra_(id); progProximo_(); return { ok: true, cancelado: v[i][3] || v[i][4] };
   }
   return { error: 'No encontré ese mensaje programado.' };
+}
+
+/* Qué pasó con un mensaje programado, por su id o el nombre de su encargo (el más reciente). La fila no se borra. Lo que vuelve es
+   público (issue «para-alma»): solo una frase de esta lista, nunca a quién, ni el tema, ni el texto, ni el error tal cual.
+   Decisión 225 (docs/decisiones/225-encargo-preparado-y-laminas.md) */
+var PROG_ESTADO_ = { pendiente: 'todavía no sale', enviando: 'está saliendo o se cortó a la mitad', cancelado: 'se canceló antes de salir', respondio: 'salió completo y ya respondió', espera: 'salió la plantilla; el texto espera su respuesta',
+  fallo: 'salió, pero WhatsApp no lo entregó', entregado: 'salió completo y le llegó; todavía no responde', leido: 'salió completo y lo leyó; todavía no responde', salio: 'salió completo; WhatsApp todavía no confirma que llegó' };
+function progEstado_(q) {
+  var sh = hojaWaProg_(), n = sh.getLastRow(), r = n < 2 || !q ? null : sh.getRange(2, 1, n - 1, WAPROG_CAB_.length).getValues().filter(function (v) { return String(v[0]) === q || String(v[13]) === q; }).pop();
+  if (!r) return { ok: false, error: 'no encontré ese encargo entre los mensajes programados' };
+  var e = String(r[9]), m = String(r[10]), t = e === 'enviado' ? PROG_ESTADO_[waLlegada_(String(r[4]), new Date(r[11]).getTime())] : PROG_ESTADO_[e];
+  if (e === 'error') t = 'falló: ' + (/plantilla/i.test(m) ? 'la plantilla no se pudo usar' : /n[uú]mero/i.test(m) ? 'el número no sirve' : /24 h/.test(m) ? 'pasaron las 24 h para escribirle' : /meta|whatsapp/i.test(m) ? 'WhatsApp lo rechazó' : 'por otra causa') + '. El detalle está en el chat de Juan';
+  return t ? { ok: true, texto: t } : { ok: false, error: 'ese encargo no tiene un estado que conozca' };
 }
 
 /* Lo que acompaña a un encargo preparado { objetivo, laminas }; se lee una vez y se borra.
@@ -86,11 +99,11 @@ function progProcesar_() {
         res = r[8] === 'personal' ? personalEnviar_(adm, String(r[3]), String(r[4]), String(r[5]), x.objetivo || '', '', '', x.laminas ? { laminas: x.laminas } : null)
           : waEnviarAlguien_(String(r[4]), String(r[5]), { nombre: String(r[3]), de: (adm && adm.nombre) || 'Spacio AM' });
       } catch (e) { res = { ok: false, error: String(e) }; }
-      var txt = res.ok ? (res.modo === 'plantilla' ? 'enviado · primer contacto (el mensaje sale cuando responda)' : 'enviado') : ('error · ' + (res.error || ''));
+      var txt = res.ok ? (/^(plantilla|guardado)$/.test(res.modo) ? 'enviado · primer contacto (el mensaje sale cuando responda)' : 'enviado') : ('error · ' + (res.error || ''));
       sh.getRange(i + 2, 10, 1, 3).setValues(celdaSegura_([[res.ok ? 'enviado' : 'error', txt.slice(0, 400), new Date().toISOString()]]));
       var quien = r[3] || ('+' + r[4]);
       if (adm) {
-        var aviso = res.ok ? 'Mensaje programado enviado a ' + quien + (res.modo === 'plantilla' ? ' (no había escrito en 24 h: le llegó el primer contacto y el mensaje sale cuando responda).' : '.') : 'No pude enviar el mensaje programado a ' + quien + ': ' + (res.error || 'error') ;
+        var aviso = res.ok ? 'Mensaje programado enviado a ' + quien + (/^(plantilla|guardado)$/.test(res.modo) ? ' (no había escrito en 24 h: le salió el primer contacto y el mensaje sale cuando responda).' : '.') : 'No pude enviar el mensaje programado a ' + quien + ': ' + (res.error || 'error') ;
         try { opGuardar_(adm, 'alma', 'whatsapp', aviso, [{ tipo: 'programado', resumen: (res.ok ? 'Programado enviado · ' : 'Programado falló · ') + quien, error: res.ok ? '' : (res.error || 'error') }], r[12] ? { tema: String(r[12]) } : null); } catch (e) {}
         var enPend = pendAvisar_(adm, aviso, { origen: 'programado', tipo: res.ok ? 'hecho' : 'atencion', push: !res.ok });   // al principal: a Pendientes
         if (!enPend && !res.ok && adm.tels && adm.tels[0]) { try { waEnviar_(adm.tels[0], aviso); } catch (e) {} }

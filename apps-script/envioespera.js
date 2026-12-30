@@ -22,7 +22,7 @@
    Check con dobles: .github/envio-espera.js. */
 
 var ENVIO_ESPERA_MIN_ = 2;   // Decisión 013 (ventana para deshacer): lo que Alma envía por orden de Juan sale a los 2 minutos
-var ENVIO_ESPERA_HERR_ = ['enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal', 'responder_correo', 'enviar_correo'];
+var ENVIO_ESPERA_HERR_ = ['enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal', 'responder_correo', 'enviar_correo', 'oferta_enviar'];
 var ENVIO_ESPERA_CAB_ = ['id', 'creado', 'email', 'sale', 'estado', 'fn', 'args', 'para', 'resumen', 'canal', 'resultado', 'meta', 'terminado'];
 var ENVIO_ESPERA_FRASE_ = 'Sale en ' + ENVIO_ESPERA_MIN_ + ' minutos; si cambias de idea, dime «no lo mandes».';
 var ENVIO_ESPERA_NO_ = 'No lo mandes', ENVIO_ESPERA_YA_ = 'Mándalo ya';   // los botones del chat
@@ -285,6 +285,7 @@ function envioEsperaOlvidar_(f) {
   var m = {}; try { m = JSON.parse(f.meta || '{}') || {}; } catch (e) {}
   var c = CacheService.getScriptCache();
   (m.cache || []).forEach(function (k) { try { c.remove(String(k)); } catch (e) {} });
+  if (m.oferta) ofertaAlDeshacer_(String(m.oferta), String(f.estado));   // la Oferta se para con su mensaje (oferta.js). Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
   if (m.dup_rid && typeof huespedEnviadosLeer_ === 'function') {
     var l = huespedEnviadosLeer_(), k = huespedEnvioClave_(m.dup_rid, m.dup_txt || '');
     if (l[k]) { delete l[k]; PropertiesService.getScriptProperties().setProperty(HUESPED_DUP_PROP_, JSON.stringify(l)); }

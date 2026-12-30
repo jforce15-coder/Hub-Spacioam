@@ -1749,7 +1749,7 @@ function contextoHosp_(resId, hilo, modo) {
       .join('\n---\n').slice(-8000),
     propiedadInfo: (function () { const i = infoPropiedad_(nombreProp, idiomaCtx); try { return i + fichaPublicaLineas_(i, nombreProp, prop); } catch (e) { return i; } })(),   // + piso y referencia pública (respuestafija.js)
     codigos: codigosEnHilo_(hilo),
-    instrucciones: prompt_('REGLAS_EXTRA'),
+    instrucciones: prompt_('REGLAS_EXTRA') + ofertaAviso_(resId),   // si tiene una Oferta: su precio no se negocia (ofertapuerta.js)
     dispSolicitud: (function () { if (reservaEstadoOk_(estado)) return ''; try { return dispSolicitud_(s_(prop.id || prop.uuid), nombreProp, checkin, checkout, resId + checkin + checkout, codigo); } catch (e) { console.error('dispSolicitud_: ' + e); return ''; } })()
   };
 }
@@ -2481,6 +2481,7 @@ function avisarSeguimiento_(c) {
 const PROMPT_VERIFICADOR = 'Eres el control de calidad de las respuestas de Spacio AM a huéspedes. Recibes el CONTEXTO (reglas de Alma, avisos internos, ficha de la propiedad, hilo, nivel) y un BORRADOR. Marca error SOLO en estos casos graves:\n(1) El borrador menciona un horario, cifra, precio, dato de acceso, WiFi, dirección o regla que NO aparece en el contexto o que lo contradice.\n(2) El nivel es AMARILLO o ROJO y el borrador concede lo que el huésped pide: dice que sí se puede, que está aprobado, confirmado o garantizado, o que "no hay problema".\n(3) Comparte un código de cerradura que no está en CÓDIGOS YA ENVIADOS ni en el HILO, o lo da con RESERVA_CONFIRMADA=false.\n(4) Promete una visita, reparación o acción para esta misma noche.\nNO es error: agradecer, decir "con gusto", decir que se pasa o traslada al equipo, pedir datos para que el equipo revise, ni decir que el equipo confirmará por este canal. Eso es acoger sin resolver, que es justo lo correcto en AMARILLO.\nAnte la duda, aprueba. Devuelve SOLO JSON: {"ok":true} o {"ok":false,"categoria":<1, 2, 3 o 4>,"problema":"<qué está mal, en una frase>"}.';
 
 function verificar_(ctx, borrador) {
+  const of = typeof ofertaNoSale_ === 'function' ? ofertaNoSale_(ctx.resId, borrador, { huesped: ctx.huesped, propiedad: ctx.propiedad }) : ''; if (of) return { ok: false, problema: of, categoria: 1 };   // un huésped con una Oferta: ningún otro precio. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
   /* El verificador ve las MISMAS reglas que el redactor (incluidas las fijas y la disponibilidad); antes solo veía el prompt base
      y frenaba respuestas correctas que seguían reglas que él no conocía (early check-in, guardar maletas, noche adicional). */
   /* Las REGLAS DE ALMA son iguales en cada llamada: van primero, en su propio bloque con la marca de caché (Mejora
@@ -2553,7 +2554,7 @@ function revisarFuera_(o) {
   const ahora = ahora_(), ctx = { nivel: o.nivel || 'VERDE', reservaConfirmada: !!o.confirmada, hoy: Utilities.formatDate(ahora, CFG.TZ, 'yyyy-MM-dd'),
     horaLocal: Utilities.formatDate(ahora, CFG.TZ, 'HH:mm'), checkin: s_(o.checkin).slice(0, 10), checkout: s_(o.checkout).slice(0, 10), formStatus: '?',
     codigos: o.codigos || null, instrucciones: s_(o.avisos) + (o.confirmada ? '' : '\nRESERVA SIN CONFIRMAR: el número de apartamento, cualquier código, el WiFi o los pasos de acceso en el borrador son error de categoría 3.'), conocimiento: s_(o.conocimiento), momento: o.confirmada ? '' : 'consulta, todavía sin reserva',
-    propiedadInfo: s_(o.ficha) || '(ninguna)', hiloTexto: s_(o.hilo) };
+    propiedadInfo: s_(o.ficha) || '(ninguna)', hiloTexto: s_(o.hilo), resId: s_(o.resId), huesped: s_(o.huesped), propiedad: s_(o.propiedad) };
   return revisado_(ctx, s_(o.texto));
 }
 /* AUTO, con el borrador escrito y sin revisar: el turno vuelve a la cola (se escribe y se revisa de nuevo, con lo que haya
@@ -3760,7 +3761,8 @@ function aprender() {
   try { eqRefrescar_(); } catch (e) { console.error('eqRefrescar_: ' + e); }
   /* Los pedidos de Juan a Claudio que no salieron (sin cupo de Google u otro error): se vuelven a mandar. No es fondo (paraclaude.js). */
   try { paraClaudeReintentar_(); } catch (e) { console.error('paraClaudeReintentar_: ' + e); }
-  try { vigiaDestinatarioSiToca_(); } catch (e) { console.error('vigia: ' + e); }   // Vigía · correo: el principal, 1 vez al día (vigia.js)
+  ofertaCadaHora_();   // nunca se pausa
+  try { vigiaDestinatarioSiToca_(); } catch (e) { console.error('vigia: ' + e); }   // 1 vez al día (vigia.js)
   try { rspSiToca_(); } catch (e) { console.error('rspSiToca_: ' + e); }   // Respaldo diario de las Propiedades del script, sin llaves (respaldo.js)
   try { resumenIslaRonda_(); } catch (e) { console.error('resumenIsla: ' + e); }   // 8 y 18 h (resumenisla.js)
   try { tarjetasRutina_(); } catch (e) { console.error('tarjetasRutina_: ' + e); }   // Pago de tarjetas, sin cupo de fondo: Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md)
@@ -4878,10 +4880,11 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   /* Una consulta no tiene reserva: quien escribe y quien revisa ven solo lo público; la ficha entera queda aquí, para reconocer lo privado. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
   const fichaT = infoPropiedad_(inf.propiedad, inf.idioma) || '', privados = tokensPrivados_(inf.propiedad, fichaT, ''), ficha = fichaSinConfirmar_(inf.propiedad, fichaT + fichaPublicaLineas_(fichaT, inf.propiedad)),
     kb = conocimientoPublico_((conocimiento_(inf.propiedad) || '') + distanciaBloque_(inf.propiedad, pregunta), inf.propiedad, privados);
+  const ofN = ofertaAviso_('inq:' + inf.uuid, { huesped: base.huesped, propiedad: inf.propiedad });   // su Oferta, si tiene (ofertapuerta.js)
   const evalTxt = hor ? '' : claude_(CFG.MODELO_CLASIFICADOR || CFG.MODELO_REDACTOR, 500, prompt_('INQUIRY_EVALUAR') + REGLAS_FIJAS_INQ_ + (occ.libre === true ? REGLA_INQ_LIBRE_ : ''),
     'HOY (Guatemala): ' + diaSemana_(Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd')) + '\nPROPIEDAD: ' + (inf.propiedad ? propiedadPublica_(inf.propiedad) : 'sin dato') + '\nFECHAS: ' + inf.checkin + ' → ' + inf.checkout +
     (occ.libre === true ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.' : occ.libre === false ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches YA ESTÁN RESERVADAS (ya se le avisó). Nunca digas que se revisará la disponibilidad.' : '') +
-    '\n\nFICHA:\n' + ficha + '\n\nBASE DE CONOCIMIENTO:\n' + kb + '\n\nMENSAJE DEL HUÉSPED:\n' + pregunta, 0);
+    ofN + '\n\nFICHA:\n' + ficha + '\n\nBASE DE CONOCIMIENTO:\n' + kb + '\n\nMENSAJE DEL HUÉSPED:\n' + pregunta, 0);
   let ev = null; try { ev = hor ? { hay_pregunta: true, puede_responder: true, pregunta: 'pide ' + (HORARIO_NOMBRE_[hor.tipo] || hor.tipo), respuesta: (!prog && !segInq ? horarioSaludo_(hor.idioma, base.huesped) + '\n\n' : '') + hor.texto, idioma: hor.idioma } : JSON.parse(String(evalTxt).match(/\{[\s\S]*\}/)[0]); } catch (e) { }
   if (!ev && typeof chicoSinIA_ === 'function') chicoSinIA_();   // contestó algo que no se entiende: igual que si no contestara
   let ia = !hor && !!ev;   // lo escribió el modelo: pasa por el revisor antes de salir (Decisión 190)
@@ -4911,8 +4914,8 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   if (!textoEnviable_(pa.texto)) return Object.assign(base, { estado: 'omitido', nota: 'inquiry: promesa sin dueño', nivel: 'AMARILLO', razon: 'La respuesta solo prometía algo y la promesa no quedó registrada: ' + s_(ev.pregunta).slice(0, 140), accion: 'revisar manualmente' });
   ev.respuesta = pa.texto; base.promesaAsegurada = true;
   /* Las fuentes que tuvo quien escribió: las mismas ve el revisor (inqRevisar_). Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
-  const fuentes = { ficha: ficha, kb: kb, privados: privados, hilo: (ctxHor.hiloGuest || []).concat([pregunta]).map(t => '[HUÉSPED] ' + s_(t).slice(0, 600)).join('\n---\n'),
-    avisos: occ.libre === true ? 'CALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.\n' : '' };
+  const fuentes = { huesped: base.huesped, ficha: ficha, kb: kb, privados: privados, hilo: (ctxHor.hiloGuest || []).concat([pregunta]).map(t => '[HUÉSPED] ' + s_(t).slice(0, 600)).join('\n---\n'),
+    avisos: (occ.libre === true ? 'CALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.\n' : '') + ofN };
   if (!ia) fuentes.hilo += '\n---\n[RESPUESTA FIJA DEL CÓDIGO, puede traer el nombre que dio la persona] ' + s_(ev.respuesta).slice(0, 1500);   // como dato, dentro del JSON
   if (prog) {
     let nuevo = String(claude_(CFG.MODELO_REDACTOR, 1400, prompt_('INQUIRY_FUSIONAR'),
@@ -4943,7 +4946,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
 /* Lo que escribió la IA en una consulta, antes de salir: el revisor de la cola con las fuentes de quien escribió (revisarFuera_).
    Una consulta nunca tiene la reserva confirmada: un código o el número de apartamento frenan. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
 function inqRevisar_(inf, texto, fuentes) {
-  return revisarFuera_({ texto: texto, hilo: fuentes.hilo, ficha: fuentes.ficha, conocimiento: fuentes.kb, privados: fuentes.privados, avisos: fuentes.avisos, checkin: inf.checkin, checkout: inf.checkout, confirmada: false, propiedad: inf.propiedad });
+  return revisarFuera_({ texto: texto, hilo: fuentes.hilo, ficha: fuentes.ficha, conocimiento: fuentes.kb, privados: fuentes.privados, avisos: fuentes.avisos, checkin: inf.checkin, checkout: inf.checkout, confirmada: false, propiedad: inf.propiedad, resId: 'inq:' + inf.uuid, huesped: fuentes.huesped });
 }
 /* No aprobó: no sale. Sin revisión, el turno vuelve a la cola (procesarTurno_ → reintentar_, y al tercero a una persona); con un
    reparo, queda retenida con su borrador para una persona, como en la cola. La promesa que se registró para ese texto se anula: no se le

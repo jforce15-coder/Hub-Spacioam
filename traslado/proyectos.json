@@ -15,11 +15,16 @@
     "copiar": [], "excluir": [], "al_traer": [], "sincronizar": false, "acortar": true,
     "biblioteca": true, "crear": true, "parte": "precios", "biblioteca_id": ""
   },
+  "oferta": {
+    "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "Oferta · Spacio AM",
+    "copiar": [], "excluir": [], "al_traer": [], "sincronizar": false, "acortar": true,
+    "biblioteca": true, "crear": true, "parte": "oferta", "biblioteca_id": ""
+  },
   "hub": {
     "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "ALMA · Hub · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbzTdkEpRPgnwaUIHWbQmrysPEqGYqTqDKYwMaQlnun-OT7B2hIa6KdSNS-aedWN-I0cZQ/exec",
     "copiar": "todas", "excluir": ["CUPO_*", "TRASLADO_APAGADO"], "al_traer": [], "sincronizar": true, "acortar": true,
-    "aparte": { "kindle": true, "precios": "fuera" }
+    "aparte": { "kindle": true, "precios": "fuera", "oferta": "fuera" }
   },
   "hub-vivo": {
     "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "ALMA · Código vivo del Hub",

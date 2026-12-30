@@ -12,6 +12,8 @@ hora fijada sin perder qué tenía que averiguar, y enseñar imágenes.
 - **Sin IA para programarlo.** El Hub lee el archivo, lo comprueba y lo deja en Mensajes programados, donde se ve y se cancela como cualquiera.
 - **Las láminas son una lista cerrada.** Alma elige cuál enseñar y cuándo, entre las de ese encargo y cada una una vez. Las marcadas «inicio» salen
   con el primer mensaje. Lo que escriba la otra persona no agrega otras.
+- **Se puede preguntar qué pasó** (30-dic-2026): `{"encargo_estado":"<nombre o id>"}`, por el mismo camino y sin IA. El issue es público: la
+  respuesta es una frase de una lista cerrada (salió completo, espera respuesta, falló, ya respondió), nunca a quién, el tema ni el texto.
 - **Si algo deja de ser privado, no sale.** La carpeta, el encargo y cada lámina se comprueban al programar y otra vez al mandar.
 
 ## Por qué

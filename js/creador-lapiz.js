@@ -897,7 +897,8 @@
   function personajeDe(e, id) { var l = (e && e.personajes) || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function generico(g) { return normPersonaje({ id: 'x', edad: g.tipo === 'persona' ? 'adulto' : 'adulto' }); }
   /* Las capas del panel para la Profundidad de escena (js/creador-luz.js): dónde queda cada figura y su pie, con la misma
-     cuenta que la dibuja. Solo anota: el SVG sale igual con o sin capas (lo revisa .github/creador-luz.js). */
+     cuenta que la dibuja. Solo anota: el SVG sale igual con o sin capas (lo revisa .github/creador-luz.js).
+     Decisión 255 (docs/decisiones/255-profundidad-de-escena.md). */
   var CAPAS = null;
   function anota(x, y, w, h) { if (CAPAS) CAPAS.figuras.push({ x0: f2(x - w / 2), x1: f2(x + w / 2), y0: f2(y - h), y1: f2(y), pie: f2(y) }); }
   function dibujoPanel(p, e, o) {

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Profundidad de escena del Modo creador (Juan, 30-dic-2026; registro pjmya161lb556): corre js/creador-luz.js y la parte de
    js/creador-lapiz.js que le da las capas. Juan eligió la C · Luz viva y pidió que también suba y baje, y ajustes para oscurecer
-   solo el fondo, aclarar solo el frente, luces de estudio, de cine y niebla atrás o adelante. Sin red ni datos reales. */
+   solo el fondo, aclarar solo el frente, luces de estudio, de cine y niebla atrás o adelante. Sin red ni datos reales.
+   Decisión 255 (docs/decisiones/255-profundidad-de-escena.md). */
 'use strict';
 const fs = require('fs');
 const path = require('path');

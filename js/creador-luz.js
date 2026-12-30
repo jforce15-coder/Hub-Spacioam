@@ -6,7 +6,8 @@
      - ajustes para elegir: solo oscurecer el fondo, solo aclarar el frente, luces de estudio al frente, luz de cine,
        niebla en el fondo y niebla al frente.
    Una sola pieza: aquí viven los ajustes, la distancia, la cuenta de la luz y la frase que va a la ficha (iluminación),
-   de donde sale el prompt del movie still (apps-script/storyboardestilo.js). No llama a nadie ni gasta nada.
+   de donde sale el prompt del movie still (storyboardPromptStill_ de apps-script/storyboardestilo.js: aquí no se arma
+   ningún prompt). No llama a nadie ni gasta nada.
    Lo revisa .github/creador-luz.js. Decisión 255 (docs/decisiones/255-profundidad-de-escena.md). */
 (function (raiz) {
   'use strict';

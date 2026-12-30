@@ -8,7 +8,9 @@
    4. Cableado: opProcesar_ y calleRapida antes del modelo; la voz local con su plazo largo; el Modo calle con 15 s.
    5. El chat pinta lo que termina en segundo plano (la vigía de js/sa-chat.js).
    6. «¿Lo tienes listo?» por un pedido para Claudio (guardia 25-nov-2026, el reporte de Mónaco): su estado real, nunca
-      «quedó» si sigue en curso. */
+      «quedó» si sigue en curso.
+   7. El pedido para Claudio se empata por su tema entero (guardias 10-dic, 18-dic y 30-dic-2026): cubre al menos la mitad
+      de las palabras de la pregunta; una palabra suelta («respuesta») con un huésped y una propiedad que no tiene, no. */
 /* (sigue la cabecera)
    node .github/turno-vivo.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -198,7 +200,9 @@ const TOCAR = '¿Qué pasó con «Salida anticipada Brunelo»? Cuéntame qué se
     const v = c.vivoEstado_(JUAN, t), r = c.vivoRapida_(JUAN, t);
     ok(!(v && /interactivas/.test(v.hablar)) && !(r && /interactivas/.test(r.hablar || '')), 'guardia 30-dic: «respuesta» suelta (con un huésped y una propiedad que el pedido no tiene) no empata con «Respuestas interactivas»: «' + t + '»');
   });
-  const c = caja({ micros: [RI] }); const v = c.vivoEstado_(JUAN, '¿Cómo va lo de las respuestas interactivas?');
-  ok(v && /interactivas/.test(v.hablar), 'su tema de verdad («interactivas») sí se contesta: ' + (v && v.hablar));
+  ['¿Cómo va lo de las respuestas interactivas?', '¿Cómo va lo de las respuestas interactivas del chat?'].forEach(t => {
+    const c = caja({ micros: [RI] }); const v = c.vivoEstado_(JUAN, t);
+    ok(v && /interactivas/.test(v.hablar), 'su tema de verdad («interactivas», también con una palabra de su pedido original) sí se contesta: «' + t + '» → ' + (v && v.hablar));
+  });
 }
 process.exit(fallo);

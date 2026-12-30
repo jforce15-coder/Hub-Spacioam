@@ -460,8 +460,8 @@
   function pinta() { V.alma = laRoca(noche()); despeja(); if (V.alma && (V.sucia || V.alma.tam !== V.tam)) { V.sucia = false; V.tam = V.alma.tam; laCara(V.roca); }
     if (V.alma && !V.aparte && w.performance.now() > V.entero) { V.entero = Infinity; h.classList.add("i3d-alma"); h.classList.toggle("i3d-cara", !!V.tallada); }   // el cuerpo plano se va cuando el cuarto ya se ve entero
     V.D.dibuja(Object.assign({ geles: V.P.filter(function (p) { return p.hoja && p.p; }), alma: V.alma }, V.vista, luz()), V.esc, imagen()); }
-  /* LA CADENA DE IMAGEN del motor (js/alma-motor-cubo.js): cuánto cine lleva el inicio. Hoy 0 (como siempre) hasta que Juan elija mirando el banco «Imagen de cine»;
-     al elegir, se cambia IMAGEN aquí (AlmaMotorCubo.IMAGEN.suave o .intenso) y nada más. La plantilla de luz y las nubes salen de la fase de Alma (SAVidrio.fase) y las hojas se
+  /* LA CADENA DE IMAGEN del motor (js/alma-motor-cubo.js): cuánto cine lleva el inicio. 0 (como siempre): Juan miró el banco «Imagen de cine» y eligió «como hoy» (30-dic-2026);
+     solo si él lo pide otra vez, se cambia IMAGEN aquí (AlmaMotorCubo.IMAGEN.suave o .intenso) y nada más. La plantilla de luz y las nubes salen de la fase de Alma (SAVidrio.fase) y las hojas se
      mecen con el tiempo de la página; quieto (ahorro o «reducir movimiento»), ni se mecen ni hay desenfoque ni estela. El nivel lo elige el motor (puntos).
      Decisión 252 (docs/decisiones/252-imagen-de-cine.md) */
   var IMAGEN = 0;

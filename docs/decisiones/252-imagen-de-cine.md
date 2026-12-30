@@ -1,7 +1,7 @@
-# 252 · La cadena de imagen del motor propio: cine con fórmulas propias, por niveles, y apagada hasta que Juan elija mirando
+# 252 · La cadena de imagen del motor propio: cine con fórmulas propias, por niveles, y apagada: Juan eligió «como hoy»
 
 **Estado:** vigente
-**Fecha:** 30-dic-2026 · **Quién decidió:** Juan (qué: subir toda la imagen del motor a nivel de cine, con cada técnica de su lista, y la plantilla de luz) · Claude (técnica: cómo) · Cuál de las tres se queda (como hoy · cine suave · cine intenso): **pendiente**, la elige Juan en el banco «Imagen de cine» de Alma › Pruebas
+**Fecha:** 30-dic-2026 · **Quién decidió:** Juan (qué: subir toda la imagen del motor a nivel de cine, con cada técnica de su lista, y la plantilla de luz) · Claude (técnica: cómo) · Cuál de las tres se queda (como hoy · cine suave · cine intenso): **Juan eligió A · «como hoy»** (30-dic-2026, banco «Imagen de cine» de Alma › Pruebas): `IMAGEN` sigue en 0
 
 ## Contexto
 Juan, 30-dic-2026, con la captura de un pedido para subir «toda la cadena de dibujo a nivel AAA» (luz de ambiente de imagen, materiales físicos con relieve y aspereza,
@@ -15,7 +15,8 @@ cine): «necesito que uses estos de referencia y lo adaptes a nosotros con nuest
   la luz de ambiente sale del cielo de la fase de Alma (no de una foto ajena); la aspereza y el relieve salen del grano que el motor hornea al abrir.
 - **Es una opción de `dibuja(v, esc, o)`.** Sin `o` (o con `imagen` 0) el dibujante compila y corre exactamente lo de siempre. Con `o.imagen` (de 0 a 1:
   `AlmaMotorCubo.IMAGEN`, suave 0,5 e intenso 1) compila la variante marcada con `CINE` la primera vez que se pide.
-- **Apagada de fábrica.** El inicio en 3D sigue en «hoy» (`IMAGEN = 0` en `js/alma-inicio3d.js`) hasta que Juan elija mirando. Al elegir, se cambia ese número y nada más.
+- **Apagada de fábrica.** El inicio en 3D sigue en «hoy» (`IMAGEN = 0` en `js/alma-inicio3d.js`). Juan miró las tres y eligió «como hoy» (30-dic-2026): el número se queda en 0.
+  La cadena sigue lista en el dibujante (suave e intenso) por si Juan la pide otra vez; se prende cambiando ese número y nada más.
 - **Tres niveles, y el motor elige solo** (`AlmaMotorCubo.nivel`, con lo que tarda el cuadro): **alto** (todo), **medio** (sin suavizado en el tiempo ni desenfoque) y
   **bajo** (solo lo que no cuesta un paso más: la luz, la plantilla, la sombra de contacto, el aire, los reflejos y la curva). Si el cuadro pasa de 21 ms baja un nivel;
   si va sobrado medio minuto prueba a subir, y si recae ya no lo intenta. Con ahorro de batería, siempre bajo. Primero baja el nivel y solo después se prueban los puntos
@@ -40,7 +41,7 @@ Con fórmulas propias no entra ningún archivo ajeno y el motor sigue siendo uno
 niveles, un teléfono con poca batería no paga lo que no puede.
 
 ## Lo que no se toca
-- No prendas la cadena en el inicio sin la elección de Juan, ni cambies cómo se ve «hoy»: sin `o`, el dibujante hace los pasos de siempre (lo revisa `.github/alma-motor.js`).
+- No prendas la cadena en el inicio: Juan eligió «como hoy» (30-dic-2026); solo se prende si él lo pide otra vez. Tampoco cambies cómo se ve «hoy»: sin `o`, el dibujante hace los pasos de siempre (lo revisa `.github/alma-motor.js`).
 - No decidas la plantilla, su giro ni las nubes con un reloj del motor: salen de la fase de Alma. No la metas en lo guardado del cuarto: va con lo que se mueve.
 - No quites la regla de calma ni dejes que el nivel suba los puntos o baje la nitidez.
 - No dejes que el resplandor salga del gel o caiga sobre él, ni quites el techo del gel con tinta clara: sin eso, de noche los íconos bajan de 3:1
@@ -56,6 +57,6 @@ niveles, un teléfono con poca batería no paga lo que no puede.
 - `.github/inicio3d.js`
 
 ## Lo que sigue
-- La elección de Juan en Alma › Pruebas («Imagen de cine»). Con ella, `IMAGEN` en `js/alma-inicio3d.js`.
+- ~~La elección de Juan en Alma › Pruebas («Imagen de cine»)~~: hecha, eligió A · «como hoy» (30-dic-2026); `IMAGEN` se queda en 0.
 - Que el gel reciba la plantilla, si Juan lo pide al verla.
 - **Chispas y polvo**, la cuarta reacción del golpe de la Decisión 244: hechas, en la Decisión 253.

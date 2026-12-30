@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imagen de cine</title>
+<!-- BANCO DE PRUEBA (docs/plantillas/banco-prueba.html) · Motor propio de Alma: la cadena de imagen. Arriba el cuarto de verdad, dibujado por js/alma-motor-cubo.js;
+     abajo A · B · C. Es un prototipo para elegir: no lleva datos de nadie y no se une. -->
+<style>
+:root { --bg: #FAF8F6; --fg: #2E2D2C; --muted: #77716C; --line: #E6E0D9; --panel: #FFFFFF; --suave: #F3EFEA; --alma: #B3553E;
+  --display: Valky, Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 14px/1.45 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; }
+main.banco { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); padding: 6px 12px 10px; }
+main.banco > * { min-width: 0; }
+.cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 2px 6px; }
+.cab h1 { margin: 0; font: 400 1.08rem/1.15 var(--display); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--alma); outline-offset: 2px; }
+.chico { flex: none; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 11px; min-height: 44px; font-size: .72rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.escena { min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 2px 0 8px; }
+.marco { position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; background: #97A7C1; }
+.marco canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#dice { flex: none; margin: 0; font-size: .74rem; color: var(--muted); text-align: center; height: 1.45em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; }
+.tabs button { border: 0; background: none; padding: 4px 12px; min-height: 44px; border-radius: 999px; font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--suave); color: var(--fg); }
+.fila { display: none; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 2px 10px; margin: 0 -10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-height: 50px; align-items: center; }
+.fila::-webkit-scrollbar { display: none; }
+.fila.on { display: flex; }
+.fila > * { flex: none; }
+.op { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 6px 12px; font-size: .8rem; font-weight: 500; white-space: nowrap; min-height: 44px; text-align: left; }
+.op small { display: block; font-size: .64rem; color: var(--muted); }
+.op[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.op[aria-pressed="true"] small { color: inherit; opacity: .75; }
+.op[disabled] { opacity: .4; cursor: default; }
+#opciones .op { flex: 1 1 0; min-width: 0; white-space: normal; padding: 6px 9px; font-size: .76rem; line-height: 1.2; }
+dialog#ayuda { max-width: min(560px, 92vw); max-height: 86%; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--fg); padding: 16px 18px; font-size: .86rem; }
+dialog#ayuda::backdrop { background: rgba(0, 0, 0, .4); }
+dialog#ayuda h2 { margin: 0 0 8px; font: 400 1.1rem var(--display); }
+dialog#ayuda p { margin: 0 0 8px; color: var(--muted); }
+@media (min-width: 900px) {
+  main.banco { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; }
+  .cab { grid-column: 1 / -1; }
+  .dock { border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 20px; align-content: start; overflow-y: auto; }
+  .fila, .fila.on { display: flex; flex-wrap: wrap; margin: 0; padding: 0; }
+  .tabs { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="banco" data-una-pantalla data-sin-mapa>
+  <header class="cab">
+    <h1 id="titulo">Imagen de cine</h1>
+    <button type="button" class="chico" id="ayuda-abrir">Qué es y cómo probar</button>
+  </header>
+  <section class="escena" id="escena" aria-label="Escena">
+    <div class="marco"><canvas id="c" aria-label="El cuarto de Alma en 3D. Puedes arrastrar a Alma con el dedo." role="img"></canvas></div>
+    <p id="dice" role="status" aria-live="polite"></p>
+  </section>
+  <section class="dock" id="dock" aria-label="Opciones">
+    <div class="tabs" role="tablist" aria-label="Pestañas">
+      <button type="button" role="tab" aria-selected="true" aria-controls="opciones" data-tab="opciones">Imagen</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="horas" data-tab="horas">Hora</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="mirar" data-tab="mirar">Mirar</button>
+    </div>
+    <div class="fila on" id="opciones" role="tabpanel" aria-label="Imagen">
+      <button type="button" class="op" data-imagen="hoy" aria-pressed="false">A · Como está hoy<small>sin cambios</small></button>
+      <button type="button" class="op" data-imagen="suave" aria-pressed="true">B · Cine suave<small>leve</small></button>
+      <button type="button" class="op" data-imagen="intenso" aria-pressed="false">C · Cine intenso<small>con más ambiente</small></button>
+    </div>
+    <div class="fila" id="horas" role="tabpanel" aria-label="Hora">
+      <button type="button" class="op" data-fase="amanecer" aria-pressed="false">Amanecer<small>persiana</small></button>
+      <button type="button" class="op" data-fase="dia" aria-pressed="false">Día<small>hojas</small></button>
+      <button type="button" class="op" data-fase="atardecer" aria-pressed="false">Atardecer<small>ventana</small></button>
+      <button type="button" class="op" data-fase="anochecer" aria-pressed="false">Anochecer<small>persiana</small></button>
+      <button type="button" class="op" data-fase="noche" aria-pressed="false">Noche<small>ventana</small></button>
+    </div>
+    <div class="fila" id="mirar" role="tabpanel" aria-label="Mirar">
+      <button type="button" class="op" id="cae">Alma cae<small>saltan chispas</small></button>
+      <button type="button" class="op" id="pasea" aria-pressed="false">Alma pasea<small>el desenfoque</small></button>
+      <button type="button" class="op" id="lenta" aria-pressed="false">Cámara lenta<small>a la mitad</small></button>
+      <button type="button" class="op" id="calma" aria-pressed="false">En calma<small>reducir movimiento</small></button>
+    </div>
+  </section>
+</main>
+<dialog id="ayuda">
+  <h2>Qué es y cómo probar</h2>
+  <p>Es el cuarto del inicio en 3D, dibujado por el motor propio de Alma. Abajo eliges cómo se ve: A como está hoy, B cine suave o C cine intenso.</p>
+  <p>En Hora cambias la luz del día: cada hora trae su sombra con dibujo (persiana, hojas o ventana).</p>
+  <p>En Mirar, Alma cae y rebota: en B y C, donde toca saltan unas pocas chispas y un poco de polvo. También pasea para ver el desenfoque, y hay cámara lenta. Puedes arrastrarla con el dedo.</p>
+  <button type="button" class="chico" id="ayuda-cerrar">Entendido</button>
+</dialog>
+<script>
+/* MOTOR PROPIO DE ALMA · el dibujante: el cuarto de yeso con su piso pulido, el gel (las barras y los botones del inicio en 3D) y Alma, de
+   alabastro tallado. Todo sale de fórmulas, punto por punto de la pantalla, no de triángulos: por eso los bordes son exactos.
+   Decisión 244 (docs/decisiones/244-motor-propio.md) y Decisión 242 (docs/decisiones/242-inicio-en-3d.md)
+   · AlmaMotorCubo(canvas) → null sin WebGL 2 (la página deja el fondo de siempre). dibuja(v, esc): qué lleva v, en dibuja().
+   · Aquí no hay ojos, letras ni logo: lo tallado llega en un lienzo (cara) que la página copia de la cara oficial de la roca. La hora del
+     día tampoco se decide aquí: llega en v, de la fase de Alma (Decisión 035).
+   · LA CADENA DE IMAGEN (dibuja(v, esc, o), con o.imagen mayor que 0; sin eso todo se dibuja como siempre): la luz de ambiente del cielo propio (con sus nubes),
+     la plantilla de luz, la sombra de contacto, el aire, los reflejos del cuarto de verdad, el brillo de superficie real también en paredes y piso,
+     la curva de tono de cine, el resplandor, el suavizado en el tiempo y el desenfoque por velocidad. Va por niveles (alto, medio, bajo); en calma,
+     nada deja estela. Cada pieza está marcada con CINE.
+     Decisión 252 (docs/decisiones/252-imagen-de-cine.md) */
+var AlmaMotorCubo=cv=>{
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'high-performance'});if(!gl)return null;
+const MAX=12;
+/* LA CURVA DE TONO DE CINE, una sola para el cuarto, el gel y Alma: el mismo hombro de siempre (lo muy claro no se quema), más contraste, sombras apenas frías y
+   luces apenas tibias, las esquinas un poco más oscuras y grano fino. sale(): directo a la pantalla, o sin revelar hacia la cadena de imagen. */
+const CURVA=`float tr(){return fract(52.9829189*fract(dot(gl_FragCoord.xy+Ci.z,vec2(.06711056,.00583715))))-.5;}
+vec3 cine(vec3 c){float k=Ci.x;vec2 q=gl_FragCoord.xy/R-.5;c*=(1.03+.12*k)*(1.-k*.22*smoothstep(.42,1.1,dot(q,q)*2.2));c=c/(1.+max(max(c.r,max(c.g,c.b))-.70,0.)*.66);c=pow(max(c,0.),vec3(1./2.2));
+ c=mix(c,c*c*(3.-2.*c),.10+.16*k);float l=dot(c,vec3(.3,.59,.11));c+=k*.03*(l-.42)*vec3(1.,.2,-.9);return mix(vec3(l),c,1.+.08*k)+tr()*(1.+2.*k)/255.;}
+vec3 sale(vec3 c){return Ci.y>.5?pow(max(c,0.)*.5,vec3(1./2.2))+tr()/255.:cine(c);}`;
+/* V: tangente x, tangente y, tamaño de un punto. Al: Alma y su radio. Es: cuánto se estira. Lu: su luz de adentro. P y F: las piezas de gel. */
+const COMUN=`#version 300 es
+precision highp float;precision highp int;
+uniform vec2 R;uniform vec4 V,Al,Lu;uniform vec3 ojo,S,L;uniform mat3 M;uniform vec3 G[5];uniform float dia,Es;uniform int n;uniform vec4 P[${MAX}],F[${MAX}];uniform sampler2D grano;out vec4 o;
+vec3 li(vec3 c){return pow(c,vec3(2.2));}
+vec3 cielo(float y){float t=clamp(y,0.,1.)*4.;int i=int(min(t,3.));return mix(G[i],G[i+1],t-float(i));}
+#ifdef CINE
+uniform vec4 Go;uniform vec3 Ci;uniform vec2 Ji,Nu;uniform sampler2D atras;/* Go: la plantilla (cuál, giro, fuerza, vaivén). Ci: cuánto cine (0 a 1), a dónde sale (0 pantalla · 1 cadena · 2 lo de atrás del gel), grano. Ji: el corrimiento del cuadro */
+/* LA PLANTILLA DE LUZ: una figura delante del sol que deja su sombra con dibujo sobre todo. 0 ventana de cuadros · 1 persiana · 2 hojas. Borde suave siempre. */
+float pla(vec3 p){if(Go.z<=0.)return 1.;vec3 tx=normalize(vec3(L.z,0.,-L.x)),ty=cross(L,tx);vec3 e0=p-vec3(0.,1.3,-S.z);vec2 u=vec2(dot(e0,tx),dot(e0,ty));float c=cos(Go.y),s=sin(Go.y),g=1.,b=.045;u=mat2(c,s,-s,c)*u;
+ if(Go.x<.5){vec2 a=abs(u);g=smoothstep(0.,b,.70-a.x)*smoothstep(0.,b,.93-a.y)*smoothstep(.028,.028+b,abs(fract(u.x/.70+.5)-.5)*.70)*smoothstep(.028,.028+b,abs(fract((u.y+.93)/.62+.5)-.5)*.62);}
+ else if(Go.x<1.5)g=smoothstep(.17,.33,abs(fract(u.y/.21)-.5));
+ else for(int i=0;i<3;i++){float f=float(i),a=-.12-.44*f+.05*sin(Go.w+f*2.1),n=1.15-.14*f;vec2 q=u-vec2(-.98+.17*f,-.42+.50*f);q=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a));float e=q.x/n,y=abs(q.y),w=.30*n*pow(max(sin(3.1416*clamp(e,0.,1.)),0.),.7),d0=.26*(1.-.75*y/max(w,1e-3));
+  g*=1.-smoothstep(0.,.06,e)*smoothstep(1.,.94,e)*max(smoothstep(.03,.014,y),smoothstep(w,w-b,y)*smoothstep(d0+.08,d0,abs(fract((q.x-y*.6)*8./n)-.5)));}
+ return mix(1.-Go.z,1.+.12*Go.z,g);}
+/* LAS NUBES del cielo propio: suaves, hechas con una fórmula (ondas que se doblan unas a otras), sin dibujo de nadie. Nu: cuánta nube (de 0 a 1) y su deriva.
+   u: por dónde se mira el cielo. Devuelve de 0 (cielo limpio) a 1 (nube). De ellas salen la sombra que pasa despacio sobre el sol y lo que Alma refleja del cielo. */
+float nub(vec2 u){if(Nu.x<=0.)return 0.;u=u*1.3+vec2(Nu.y,Nu.y*.37);u+=.55*sin(u.yx*1.9+vec2(1.7,4.1));float m=.5+.25*sin(u.x)*sin(u.y)+.15*sin(u.x*2.3+1.3)*sin(u.y*2.1+.7)+.10*sin(u.x*4.7+2.1)*sin(u.y*4.3+4.2);return smoothstep(.78-Nu.x,1.22-Nu.x,m+.5*Nu.x);}
+/* el brillo de una superficie real (GGX), el mismo de la piedra de Alma, para las paredes y el piso */
+float ggx(vec3 n,vec3 v,vec3 l,float ru){float a2=ru*ru*ru*ru,dn=max(dot(n,l),0.),nm=max(dot(n,v),.05);vec3 h=normalize(l+v);float nh=max(dot(n,h),0.),q=nh*nh*(a2-1.)+1.;return dn*min(a2/(3.1416*q*q)*.5/mix(2.*max(dn,.02)*nm,max(dn,.02)+nm,ru*ru)*(.04+.96*pow(1.-max(dot(v,h),0.),5.)),2.2);}
+#endif
+float SG;/* las sombras: Alma y el gel. x = sol que llega, y = cielo que se ve, z = luz que da Alma */
+vec3 almas(vec3 p,vec3 m,bool yo){float s=1.,a=1.,g=0.;SG=0.;if(!yo&&Al.w>0.){vec3 d=Al.xyz-p;float l2=dot(d,d),l=sqrt(l2),b=dot(d,L),r=Al.w*Es;if(b>0.){float w=.05+b*.15,e=length(d-L*b);s*=.18+.82*smoothstep(r-w,r+w*1.2,e);}float c=dot(m,d)/l,k=min(1.,r*r/l2);a*=1.-clamp(c*.75+.25,0.,1.)*k*.78;g+=Lu.x*max(c*.8+.2,0.)*k;
+#ifdef CINE
+  a*=1.-Ci.x*.5*exp(-max(l-r,0.)/(r*.2))*clamp(c,0.,1.);/* la sombra de contacto: se cierra donde casi se tocan */
+#endif
+ }
+ for(int i=0;i<n;i++){float r=P[i].w;if(r<.004)continue;vec3 d=P[i].xyz-p;float b=dot(d,L);vec3 e=d-L*b;d.xy-=clamp(d.xy,-F[i].xy,F[i].xy);float l2=dot(d,d),se=length(vec3(max(abs(e.xy)-F[i].xy,0.),e.z));
+  if(b>0.){float w=.02+b*.09,q=1.-smoothstep(r-w,r+w*1.25,se);s*=1.-.36*q;SG+=q*smoothstep(r*1.05,r*.35,se)*.30;}
+  float c=dot(m,d)/sqrt(l2),k=min(1.,r*r/l2);a*=1.-clamp(c*.75+.25,0.,1.)*k*.30;
+#ifdef CINE
+  a*=1.-Ci.x*.42*exp(-max(sqrt(l2)-r,0.)/(r*.3))*clamp(c,0.,1.);
+#endif
+ }
+#ifdef CINE
+ s*=yo?mix(1.,pla(p),.6):pla(p);/* sobre Alma, más leve: su cara se sigue leyendo */
+ s*=1.-.30*Ci.x*nub((p.xz+L.xz*(3.-p.y)/max(L.y,.25))*.9);/* la sombra de las nubes: suave y grande, pasa despacio */
+#endif
+ return vec3(s*(1.+SG),a,g);}
+/* El grano de la piedra y del yeso: pendiente, vetas y poros, a tres caras y siempre con el detalle justo para la pantalla. */
+vec4 gr(vec2 u,float l){return textureLod(grano,u,l);}
+vec3 tri(vec3 p,vec3 m,float k,float px,out vec2 vp){vec3 w=pow(abs(m),vec3(6.));w/=w.x+w.y+w.z;float l=max(log2(px*k*1024.),0.);vec4 a=gr(p.yz*k,l),b=gr(p.zx*k+.37,l),c=gr(p.xy*k+.71,l);vp=a.zw*w.x+b.zw*w.y+c.zw*w.z;vec2 A=(a.xy-.5)*w.x,B=(b.xy-.5)*w.y,C=(c.xy-.5)*w.z;return vec3(B.y+C.x,A.x+C.y,A.y+B.x);}
+float mundoY(vec3 p){return clamp((p.y-ojo.y)/((ojo.z-p.z)*V.y)*.5+.5,0.,1.);}
+vec3 alb(vec2 vp){return mix(vec3(.775,.725,.665),vec3(.925,.905,.875),smoothstep(.28,.70,vp.x))*(1.-.10*vp.y);}
+vec3 revela(vec3 c){c*=1.03;c=c/(1.+max(max(c.r,max(c.g,c.b))-.70,0.)*.66);c=pow(max(c,0.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.10);return c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;}
+#ifdef CINE
+${CURVA}
+#endif
+`;
+/* EL CUARTO va en tres pasos, para que sea nítido y casi no cueste: 1) FS, lo que no se mueve (paredes, piso, grano, la luz que llega a cada lugar): se
+   dibuja con todos sus puntos y se GUARDA hasta que cambie la hora, el tamaño o la cámara; 2) FD, lo que Alma y el gel le hacen (sombras, luz de Alma,
+   reflejos): es suave, va con pocos puntos en cada cuadro; 3) FC los junta. Antes se dibujaba todo entero en cada cuadro y, en cuanto el aparato no
+   alcanzaba, había que bajar los puntos y se veía borroso. */
+const CAJA=`vec3 lo,hi,p,m,pl,d;float t,me,rin;bool piso;vec3 t3;
+void caja(vec2 uv){vec2 s=uv*2.-1.;d=normalize(M*vec3(s.x*V.x,s.y*V.y,-1.));lo=vec3(-S.x,0.,-S.z);hi=vec3(S.x,S.y,9.);t3=max((lo-ojo)/d,(hi-ojo)/d);t=min(t3.x,min(t3.y,t3.z));p=ojo+d*t;vec3 a=p-lo,b=hi-p;m=t==t3.x?vec3(-sign(d.x),0.,0.):t==t3.y?vec3(0.,-sign(d.y),0.):vec3(0.,0.,1.);pl=m;piso=t==t3.y&&d.y<0.;
+ vec3 g=exp(-a/.10)-exp(-b/.10);m=normalize(mix(m,normalize(g+vec3(0.,0.,1e-4)),.7));vec3 e=min(a,b);float ma=max(e.x,max(e.y,e.z)),mi=min(e.x,min(e.y,e.z));me=e.x+e.y+e.z-ma-mi;rin=1.-.36*exp(-me*2.8)-.26*exp(-me*13.);}
+vec4 graba(vec3 c,float a){return vec4(pow(max(c,0.),vec3(1./2.2))+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,a);}`;
+const FS=COMUN.replace('out vec4 o;','layout(location=0) out vec4 o;layout(location=1) out vec4 o2;')+CAJA+`void main(){vec2 uv=gl_FragCoord.xy/R;caja(uv);
+ vec2 pu=t==t3.x?p.yz:t==t3.y?p.zx:p.xy;float lw=log2(V.z*t*1024.);vec4 w1=gr(pu*.42,max(lw-1.25,0.)),w2=gr(pu*1.9+.37,max(lw+.93,0.));vec2 v1=w1.zw,v2=w2.zw,hu=(w1.xy-.5)*.55+(w2.xy-.5)*.30;vec3 h=t==t3.x?vec3(0.,hu):t==t3.y?vec3(hu.y,0.,hu.x):vec3(hu,0.);vec3 mm=normalize(m-h*(piso?.10:.24));
+ vec3 c=li(cielo(1.-uv.y))*(1.+.13*(v1.x-.5)-.05*v2.y);float so=max(dot(mm,L),0.),fr=0.;
+ vec3 am=c*vec3(.60+.12*mm.y)*mix(.92,1.,dia)*rin+c*exp(-me*42.)*.14,sol=c*mix(vec3(.62,.74,1.)*.62,vec3(1.,.92,.80)*.98,smoothstep(.1,.5,dia))*so*rin;
+ if(piso){vec3 q=reflect(d,pl);fr=(.05+.60*pow(1.-max(dot(-d,pl),0.),4.))*(.9-.25*v2.y);
+#ifndef CINE
+  sol+=vec3(1.,.90,.74)*dia*pow(max(dot(q,L),0.),60.)*.30;
+#endif
+ }
+#ifdef CINE
+ {/* la luz de ambiente sale del cielo propio: de arriba el cielo alto, del lado del sol el horizonte, de abajo lo que rebota el piso */
+  vec3 ar=li(cielo(.05)),ho=li(cielo(.62)),ab=li(cielo(.92))*(.6+.5*dia);ar=mix(ar,ho*1.2+.05*dia,Nu.x*.5);/* con nubes, el cielo alto se aclara hacia el color del horizonte */float la=(1.-abs(mm.y))*dot(mm,normalize(vec3(L.x,0.,L.z)+1e-4)),nv=max(dot(-d,pl),0.);vec3 ib=mix(ab,ar,smoothstep(-1.,1.,mm.y))+ho*(1.-abs(mm.y))*.45+ho*la*.4;
+  am*=mix(vec3(1.),mix(vec3(1.),ib/max(dot(ib,vec3(.3333)),1e-3),.3)*(.92+.10*mm.y+.16*la),Ci.x*.8);
+  /* paredes de yeso (ásperas) y piso pulido (su aspereza sale del grano), con el reflejo que le toca a cada ángulo */
+  if(piso)fr=(.04+.96*pow(1.-nv,5.))*(.95-.3*v2.y);sol+=mix(vec3(.62,.74,1.)*.62,vec3(1.,.92,.80),smoothstep(.1,.5,dia))*ggx(piso?mm:m,-d,L,piso?.15+.22*v2.y:.78)*rin*.45*(.4+.6*Ci.x);
+  /* el aire: lo lejano se va al color del horizonte */
+  float ai=(1.-exp(-max(t-4.1,0.)*.6))*Ci.x*.34;am=mix(am,ho*(.26+.22*dia),ai);sol*=1.-ai*.4;}
+#endif
+ o=graba(am,fr);o2=graba(sol,rin);}`;
+const FD=COMUN.replace('out vec4 o;','layout(location=0) out vec4 o;layout(location=1) out vec4 o2;')+CAJA+`void main(){vec2 uv=gl_FragCoord.xy/R;float ry=1.;
+#ifdef CINE
+ uv+=Ji/R;
+#endif
+ caja(uv);vec3 k=almas(p,m,false),re=vec3(0.);
+ if(d.y<-.02){/* el piso pulido: refleja a Alma, al gel y al cuarto. Se calcula también detrás de las paredes: así el borde no sale con dientes */
+  p=clamp(ojo-d*ojo.y/d.y,lo,hi);vec3 q=vec3(d.x,-d.y,d.z);vec3 w=(hi*step(0.,q)+lo*step(q,vec3(0.))-p)/q;float tw=min(w.x,min(w.y,w.z));re=li(cielo(1.-mundoY(p+q*tw)))*(.80+.12*dia);
+#ifdef CINE
+  {/* el piso refleja el cuarto de verdad (con su sol, sus sombras y su plantilla): lo ya dibujado, visto desde el punto reflejado; más lejos, más borroso */
+   vec3 sc=(p+q*tw-ojo)*M;re=li(textureLod(atras,sc.xy/(-sc.z*V.xy)*.5+.5,1.+tw*1.2).rgb)*.94;}
+#endif
+  vec3 A=Al.xyz-p;float bb=dot(A,q),hh=length(A-q*bb),W=.03+bb*.09,ca=smoothstep(Al.w+W,Al.w-W,hh);if(bb>0.&&Al.w>0.){vec3 nn=normalize(p+q*(bb-sqrt(max(0.,Al.w*Al.w-hh*hh)))-Al.xyz);re=mix(re,vec3(.86,.83,.79)*(.30+.12*nn.y+.62*dia*smoothstep(-.35,1.,dot(nn,L)))+vec3(1.,.70,.42)*Lu.x*.5,ca);}
+  for(int i=0;i<n;i++){vec3 D=P[i].xyz-p;float b2=dot(D,q);if(b2<0.)continue;vec3 E=D-q*b2;float s2=length(vec3(max(abs(E.xy)-F[i].xy,0.),E.z)),W2=.03+b2*.09;re+=.10*(.3+.7*dia)*smoothstep(P[i].w+W2,P[i].w-W2,s2);}}
+ /* la luz de Alma en el aire, alrededor de ella */
+ float ai=0.;if(Al.w>0.){vec3 A=Al.xyz-ojo;float h=length(A-d*dot(A,d));ai=Lu.x*exp(-max(0.,h-Al.w)/Al.w*2.2);}
+#ifdef CINE
+ /* los rayos en el aire: cuánta luz de la plantilla cruza la mirada antes de llegar a la pared */
+ if(Lu.y>0.){ry=0.;for(int i=0;i<8;i++)ry+=pla(ojo+d*mix(2.4,t,(float(i)+.5)/8.));ry=clamp((ry/8.-1.+Go.z)/(Go.z*1.12),0.,1.);}
+#endif
+ o=graba(re,ry);o2=vec4(k.x/1.5,k.y,sqrt(clamp(k.z,0.,1.)),clamp(ai,0.,1.));}`;
+const FC=`#version 300 es
+precision highp float;precision highp int;
+uniform vec2 R;uniform float dia;uniform sampler2D q0,q1,m0,m1;out vec4 o;
+#ifdef CINE
+uniform vec3 Ci;uniform float ra;
+${CURVA}
+#endif
+vec3 li(vec3 c){return pow(c,vec3(2.2));}
+void main(){vec2 uv=gl_FragCoord.xy/R;vec4 a=texture(q0,uv),b=texture(q1,uv),r=texture(m0,uv),k=texture(m1,uv);vec3 A=li(a.rgb),B=li(b.rgb);float z=k.z*k.z;
+ vec3 c=(A+B*k.x*1.5)*k.y;c+=(A*1.25+.05*b.a)*vec3(1.,.66,.40)*z*mix(1.7,1.,smoothstep(.1,.5,dia));c=mix(c,li(r.rgb),a.a);c+=vec3(1.,.66,.42)*k.w*mix(.075,.0,smoothstep(.1,.5,dia));
+#ifdef CINE
+ c+=mix(vec3(.45,.56,.9)*.45,vec3(1.,.90,.72),smoothstep(.1,.5,dia))*(r.a-.5)*ra;if(Ci.y<1.5){o=vec4(sale(c),1.);return;}
+#endif
+ c*=1.03;c=c/(1.+max(max(c.r,max(c.g,c.b))-.70,0.)*.66);c=pow(max(c,0.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.10);o=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);}`;
+
+/* ——— ALMA ——— La roca de siempre (js/sa-nav.js) manda: aquí solo se le da volumen. Llega su centro (B, en puntos), la matriz (I) que
+   deshace su tamaño, giro y aplastado de ese cuadro, y sus ejes (Aq): la piedra queda debajo de su halo y su astro, punto por punto. */
+const FA=COMUN+`uniform vec3 B,Te;uniform vec4 I;uniform mat3 Aq;uniform float alfa;uniform sampler2D cara;
+/* Lo tallado: D es cuánto se hunde. El borde se redondea, la pared da sombra y el fondo recibe menos luz. */
+float hun(vec2 u,float l){return textureLod(cara,u,l).a;}
+vec3 roca(vec3 l,vec3 m,vec3 p,vec3 d,float px){float nv=max(dot(m,-d),0.);
+ vec2 v1,v2,v3;vec3 h=tri(l,l,.17,px,v1)*.17+tri(l+3.1,l,.62,px,v2)*.12+tri(l+7.7,l,2.3,px,v3)*.10;float D=0.,sh=1.,ao=1.,tin=0.;vec3 Ll=L*Aq;
+ if(l.z>.05){float es=50./88.;vec2 u=vec2(.5+l.x*es,.5-l.y*es);float pe=px*es*1024./max(l.z,.35),lv=max(log2(pe),0.),lb=max(lv,2.1),q=exp2(lb)/1024.*.75,w=smoothstep(.05,.3,l.z);
+  /* se ve hundido: la mirada entra un poco antes de tocar el fondo */
+  vec3 vl=d*Aq;float ho=.020;D=hun(u,lb);u+=vec2(vl.x,-vl.y)/max(-vl.z,.35)*ho*D*es;
+  D=hun(u,lb);vec2 gD=vec2(hun(u+vec2(q,0.),lb)-hun(u-vec2(q,0.),lb),hun(u-vec2(0.,q),lb)-hun(u+vec2(0.,q),lb))/(2.*q)*es;h-=vec3(gD*ho*1.15,0.)*w;
+  vec2 pa=vec2(Ll.x,-Ll.y)/max(Ll.z,.30)*ho*es*1.25;for(int i=1;i<=5;i++){float f=float(i)/5.;sh=min(sh,1.-clamp((D-hun(u+pa*f,lb*.8)-f*.62)*2.6,0.,1.));}
+  float bl=hun(u,4.6);tin=hun(u,lv)*w;ao=1.-D*w*(.20+.34*(1.-bl));sh=mix(1.,mix(sh,.62+.38*sh,smoothstep(.10,.45,bl)),w);tin*=1.+.75*smoothstep(.10,.45,bl);}
+ vec3 mm=normalize(m-Aq*h*.55);vec3 al=alb(vec2(v1.x*.62+v2.x*.38,v3.y));float ve=abs(v1.x*.7+v2.x*.3-.5);float v4=abs(v2.x*.6+v1.y*.1+v3.x*.1-.42);al=mix(al,al*vec3(.80,.70,.58),smoothstep(.05,.0,ve)*.42+smoothstep(.03,.0,v4)*.20);al*=1.-tin*.36;
+ vec3 k=almas(p,m,true);k.x*=sh;k.y*=ao;float nl=dot(mm,L),dn=max(nl,0.);
+ vec3 ar=li(cielo(.05)),ab=li(cielo(.86)),fo=li(cielo(.5));float cer=clamp(p.y/(Al.w*2.4),0.,1.);
+ vec3 am=mix(ab*mix(.45,1.05,cer),mix(ar,fo,.35)+.11*dia,smoothstep(-.95,.95,mm.y))*mix(.75,1.,smoothstep(.1,.5,dia));vec3 sol=mix(vec3(.72,.82,1.)*.80,vec3(1.,.925,.80)*1.02,smoothstep(.1,.5,dia));
+ /* el alabastro deja pasar luz: en la orilla de la sombra se pone tibio */
+ float pas=smoothstep(-.38,.22,nl)*(1.-smoothstep(.0,.55,nl));vec3 x=al*(am*.66*k.y+sol*(dn*(.94+.06*nl))*k.x+sol*vec3(1.,.60,.38)*pas*.15*mix(.5,1.,k.x));
+ /* brillo de piedra pulida, con las medidas de una superficie real (GGX) */
+ float ru=clamp(.33+.26*v3.y-.14*(v2.x-.5),.20,.7),a2=ru*ru*ru*ru;vec3 hv=normalize(L-d);float nh=max(dot(mm,hv),0.),vh=max(dot(-d,hv),0.),nm=max(dot(mm,-d),.05),q=nh*nh*(a2-1.)+1.;float ds=a2/(3.1416*q*q),gg=.5/mix(2.*max(dn,.02)*nm,max(dn,.02)+nm,ru*ru),fr=.045+.955*pow(1.-vh,5.);x+=sol*dn*k.x*min(ds*gg*fr,2.2)*1.25;
+ vec3 rf=reflect(d,mm);float fe=.045+(.75-.45*ru)*pow(1.-nm,5.);vec3 en=mix(ab,mix(fo,ar,smoothstep(.2,1.,rf.y)),smoothstep(-.35,.25,rf.y));float ven=smoothstep(.55,.80,dot(rf,normalize(L+vec3(.1,.5,.1))));
+#ifdef CINE
+ en=mix(en,fo*1.25+.06*dia,.6*Ci.x*smoothstep(0.,.3,rf.y)*nub(rf.xz/(max(rf.y,0.)+.3)*1.6));/* las nubes del cielo propio, en lo que Alma refleja */
+#endif
+x+=(en*1.05+sol*ven*.9)*fe*k.y;
+ x+=al*vec3(1.,.66,.42)*k.z*.9;/* su brillo interno, el oficial: núcleo blanco cálido y tinte; la fuerza y el color los da rocaBrillo */
+ x+=mix(Te*vec3(1.,.86,.68),vec3(1.,.80,.54),pow(nv,2.)*.6)*Lu.x*(.26+.66*pow(nv,1.4))*(.90+.20*smoothstep(.2,.8,v1.x))*(.34+.66*smoothstep(-.25,.85,nl))*(1.-.62*tin);return x;}
+void main(){vec2 e=mat2(I.xy,I.zw)*(gl_FragCoord.xy-B.xy);float h=length(e),a=clamp((1.022-h)/max(fwidth(h),1e-4)+.5,0.,1.)*alfa;if(a<=0.){o=vec4(0.);return;}
+ e*=min(1.,.9995/max(h,1e-4));vec3 l=vec3(e,sqrt(max(0.,1.-dot(e,e))));vec2 q=(gl_FragCoord.xy-B.xy)/B.z;vec3 m=M*normalize(vec3(l.xy*mat2(I.xy,I.zw)*B.z,l.z)),p=Al.xyz+M*vec3(q,l.z)*Al.w;
+#ifdef CINE
+ o=vec4(sale(roca(l,m,p,normalize(p-ojo),1./B.z)),1.)*a;
+#else
+ o=vec4(revela(roca(l,m,p,normalize(p-ojo),1./B.z)),1.)*a;
+#endif
+}`;
+/* El grano se hornea una vez al abrir: ruido propio que se repite sin costura. xy = pendiente, z = nubes y vetas, w = poros. */
+const FN=`#version 300 es
+precision highp float;out vec4 o;
+vec2 az(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453)*2.-1.;}
+float ru(vec2 p,float k){p*=k;vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);float a=dot(az(mod(i,k)),f),b=dot(az(mod(i+vec2(1,0),k)),f-vec2(1,0)),c=dot(az(mod(i+vec2(0,1),k)),f-vec2(0,1)),d=dot(az(mod(i+1.,k)),f-1.);return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);}
+float po(vec2 p,float k){p*=k;vec2 i=floor(p),f=fract(p);float m=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),h=az(mod(i+g,k))*.5+.5;float r=.10+.30*fract(h.x*7.3+h.y*3.1);m=min(m,length(g+h-f)/r);}return smoothstep(1.,.25,m);}
+float al(vec2 p){float h=0.,a=1.;for(float k=6.;k<800.;k*=2.){h+=ru(p,k)*a;a*=.60;}return h-.55*po(p,38.)*.35-.30*po(p+.13,90.)*.35;}
+void main(){vec2 p=gl_FragCoord.xy/1024.;float e=1./1024.;vec2 g=vec2(al(p+vec2(e,0))-al(p-vec2(e,0)),al(p+vec2(0,e))-al(p-vec2(0,e)))/(2.*e);
+ vec2 q=p+vec2(ru(p,4.),ru(p+.5,4.))*.10;float v=ru(q,3.)*.9+ru(q,7.)*.55+ru(q,15.)*.30+ru(q,31.)*.16;o=vec4(clamp(g*.016+.5,0.,1.),clamp(v*.62+.5,0.,1.),max(po(p,38.),po(p+.13,90.)*.7));}`;
+
+/* ——— EL GEL ——— Vidrio líquido esmerilado y blando, como un juguete que se aprieta. Cada pieza es una almohadilla con los
+   bordes redondos; el dedo la hunde (H), la estira como goma (J) y al soltarla tiembla (O, S). Lo de atrás se ve a través:
+   doblado por la curva y borroso. Los íconos van adentro y se deforman con ella. */
+const FG=`#version 300 es
+precision highp float;precision highp int;
+uniform vec2 R,Z,J,O;uniform vec4 V,A,B,H,T,I;uniform vec3 ojo,L,S,Se,An;uniform mat3 M;uniform float dia,luz,ti,fe;uniform sampler2D atras,hoja;out vec4 o;
+#ifdef CINE
+uniform vec3 Ci;
+${CURVA}
+#endif
+/* A: centro y radio. B: medio largo, medio alto, aplastado, grosor del ícono. H: dedo x, y, alcance, cuánto hunde. Z: giro. Se: píldora x, medio ancho, fuerza. */
+vec3 suelta(vec3 p){p/=S;float w=exp(-dot(p.xy-H.xy,p.xy-H.xy)/(H.z*H.z));p.xy-=J*w;p.y+=O.x*sin(p.x*5.5/A.w*.35+O.y)*(B.x>B.y?1.:.35);p.x+=O.x*sin(p.y*5.5/A.w*.35+O.y*1.1)*(B.y>B.x?1.:.35);return p;}
+float forma(vec3 q){vec3 p=suelta(q);float w=exp(-dot(p.xy-H.xy,p.xy-H.xy)/(H.z*H.z*.55)),z=A.w*B.z;p.z+=H.w*w*smoothstep(-.6*z,.6*z,p.z);
+ vec2 e=p.xy-clamp(p.xy,-B.xy,B.xy),se=B.x>=B.y?vec2(p.x-Se.x,p.y):vec2(p.y-Se.x,p.x);float b=Se.z*(1.-smoothstep(Se.y*.55,Se.y+A.w*.9,abs(se.x)));
+ float f=B.z*(1.+.16*b);return(length(vec3(e,p.z/f))-A.w*(1.+.035*b))*min(f,1.)*min(S.x,min(S.y,S.z));}
+vec3 lej(vec2 u,float l){vec3 c=vec3(0.);float e=exp2(l)*.62;for(int i=0;i<4;i++){vec2 g=vec2(i<2?1.:-1.,i==0||i==3?1.:-1.)*vec2(.42,.78);if((i&1)==1)g=g.yx;c+=textureLod(atras,u+g*e/R,max(l-fe,0.)).rgb;}return c/4.;}
+void main(){vec2 uv=gl_FragCoord.xy/R,s=uv*2.-1.;vec3 d=normalize(M*vec3(s.x*V.x,s.y*V.y,-1.));mat3 G=mat3(vec3(cos(An.y),0.,-sin(An.y)),vec3(sin(An.x)*sin(An.y),cos(An.x),sin(An.x)*cos(An.y)),vec3(cos(An.x)*sin(An.y),-sin(An.x),cos(An.x)*cos(An.y)));
+ vec3 a=(ojo-A.xyz)*G,b=d*G;float zz=A.w*B.z*1.9,t0=(a.z-zz)/-b.z,t=t0,fin=(a.z+zz)/-b.z,mi=1e9,tm=t;bool si=false;float px=V.z*t0;
+ for(int i=0;i<30;i++){float k=forma(a+b*t);if(k<mi){mi=k;tm=t;}if(k<px*.18){si=true;break;}t+=k*.92;if(t>fin)break;}
+ float al=si?1.:clamp(1.-mi/px,0.,1.);if(al<=0.){o=vec4(0.);return;}t=si?t:tm;vec3 p=a+b*t;vec2 e=vec2(1.,-1.)*A.w*.02;
+ vec3 n=normalize(e.xyy*forma(p+e.xyy)+e.yyx*forma(p+e.yyx)+e.yxy*forma(p+e.yxy)+e.xxx*forma(p+e.xxx));float nv=clamp(dot(n,-b),0.,1.),bo=1.-nv;vec3 nw=G*n,l=L*G;
+ /* lo de atrás, doblado hacia adentro en los bordes, y esmerilado */
+ vec2 cu=n.xy*pow(bo,1.35)*A.w/(V.z*t)*1.25;float lv=log2(max(A.w/(V.z*t),2.))-1.75;
+ vec3 r=pow(lej(uv-cu/R,lv),vec3(2.2));
+ float gru=pow(nv,.8);vec3 le=mix(vec3(.50,.54,.66),vec3(.97,.97,.98),smoothstep(0.,.6,dia))*mix(.34,1.,smoothstep(0.,.5,dia));vec3 ma=T.rgb;
+ vec3 x=r*mix(vec3(1.),ma,T.a*.85)*1.06;x=mix(x,le*ma*(.62+.30*n.y+.18*max(dot(n,l),0.)),mix(.30,.58,gru)*mix(.72,1.,smoothstep(0.,.5,dia))+T.a*.14);
+ /* la luz entra por un lado y se junta en el otro, como en la gelatina */
+ float pas=pow(clamp(dot(n.xy,-normalize(l.xy+1e-4))*bo*1.5,0.,1.),1.6);x+=mix(vec3(1.,.95,.88),ma,T.a)*pas*(.10+.62*dia);
+ x+=mix(vec3(1.),ma,T.a*.8)*vec3(.92,.90,1.)*luz*(.07+.26*pow(nv,1.5));
+ /* píldora: el gel se aclara donde estás */
+ vec3 su=suelta(p);vec2 pi=B.x>=B.y?vec2(su.x-Se.x,su.y):vec2(su.y-Se.x,su.x);float dp=length(vec2(max(abs(pi.x)-Se.y,0.),pi.y))-A.w*.80;x+=Se.z*(.015+.195*smoothstep(0.,.6,dia))*smoothstep(A.w*.10,-A.w*.10,dp);
+ /* mojado: ventana de luz arriba, punto del sol y borde claro */
+ vec3 h=normalize(l-b);float an=max(dot(n,h),0.);float ven=smoothstep(.42,.62,n.y)*smoothstep(.93,.72,n.y)*smoothstep(.05,.35,n.z);
+ x+=vec3(1.)*(ven*.20+pow(an,140.)*.9*(B.x+B.y>A.w?.45:1.)+pow(an,14.)*.09*smoothstep(0.,.5,dia))*(.46+.54*dia);x+=mix(le,vec3(1.),.4)*pow(bo,3.2)*.55;x*=1.-.20*smoothstep(.35,.0,nv)*smoothstep(.2,-.7,n.y);
+ /* íconos adentro, a media profundidad */
+ vec2 lc=p.xy-p.z*a.xy/a.z*.85;vec3 q=suelta(vec3(lc,p.z));vec2 u=q.xy/(B.xy+A.w)*.5+.5;u.y=1.-u.y;float m=texture(hoja,u).a*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5),mb=textureLod(hoja,u-vec2(-.0,.03)*A.w/(B.xy+A.w),2.).a;
+ /* la tinta llega decidida (oscura o clara); alrededor del trazo el gel se aclara o se oscurece un poco, y se lee a toda hora */
+ float cl=step(.5,I.w),ap=clamp((I.w-cl)*2.5,0.,1.);if(cl>.5)x*=mix(.72,.43,ap);
+#ifdef CINE
+ if(cl>.5){float yx=dot(x,vec3(.3,.59,.11));x*=min(1.,(.12+max(yx-.12,0.)*.25)/max(yx,1e-3));}/* con la cadena, lo de atrás del gel se ve más claro (el piso refleja el cuarto de verdad): con tinta clara, el gel no pasa de un techo suave, para que lo escrito se lea igual que siempre; donde ya era oscuro no cambia */
+#endif
+ float ha=clamp(mb*1.5+textureLod(hoja,u,3.6).a*1.2,0.,1.);x=cl>.5?mix(x,x*mix(.20,.12,ap),ha*mix(.86,.92,ap)):mix(x,min(x*mix(1.55,1.8,ap)+mix(.16,.36,ap),vec3(1.)),ha*mix(.85,.95,ap));x=mix(x,I.rgb,m*.96);
+#ifdef CINE
+ o=vec4(sale(x),1.)*al;
+#else
+ x=x/(1.+max(max(x.r,max(x.g,x.b))-.80,0.)*.55);x=pow(max(x,0.),vec3(1./2.2));o=vec4(x,1.)*al;
+#endif
+}`;
+/* ——— LA CADENA DE IMAGEN ——— cuatro pasos, solo en los niveles medio y alto; el único con todos los puntos es el final. FL: lo más claro de la escena. FR: eso mismo,
+   borroso y chico (el resplandor): así el final lo lee de un solo toque. FT: el suavizado en el tiempo de lo que se mueve (cada cuadro se dibuja corrido un poquito y se
+   junta con los anteriores; lo viejo se recorta a lo que hay ahora, para no dejar estela). FP: el final: el desenfoque por velocidad de Alma (lo único que viaja), el
+   resplandor y la curva de cine. EL RESPLANDOR NO TOCA EL GEL: ni sale de él ni cae sobre él (lo escrito se lee igual); el gel deja su marca en la cuarta
+   cuenta de la escena (0 donde hay gel) y de ahí lo saben FL y FP. */
+const FL=`#version 300 es
+precision highp float;
+uniform vec2 R;uniform float um;uniform sampler2D es;out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy/R,e=.5/R;vec3 c=vec3(0.);for(int i=0;i<4;i++){vec4 t=texture(es,uv+e*vec2(i<2?1.:-1.,(i&1)==0?1.:-1.));c+=pow(t.rgb,vec3(2.2))*.5*t.a;}o=vec4(pow(c*smoothstep(um,um+.45,max(c.r,max(c.g,c.b)))*.5,vec3(1./2.2)),1.);}`;
+const FT=`#version 300 es
+precision highp float;
+uniform vec2 R,Ji;uniform float pe;uniform sampler2D m0,m1,h0,h1;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+void main(){vec2 uv=gl_FragCoord.xy/R,u=uv-Ji/R;vec4 a=texture(m0,u),b=texture(m1,u),lo=a,hi=a,l2=b,h2=b;for(int i=0;i<4;i++){vec2 g=vec2(i<2?1.:-1.,(i&1)==0?1.:-1.)/R;vec4 x=texture(m0,u+g),y=texture(m1,u+g);lo=min(lo,x);hi=max(hi,x);l2=min(l2,y);h2=max(h2,y);}
+ o=mix(clamp(texture(h0,uv),lo,hi),a,pe);o2=mix(clamp(texture(h1,uv),l2,h2),b,pe);}`;
+const FR=`#version 300 es
+precision highp float;
+uniform vec2 R,Rb;uniform sampler2D bl;out vec4 o;
+vec3 lej(vec2 u,float l){vec3 c=vec3(0.);float e=exp2(l)*.62;for(int i=0;i<4;i++){vec2 g=vec2(i<2?1.:-1.,i==0||i==3?1.:-1.)*vec2(.42,.78);if((i&1)==1)g=g.yx;c+=pow(textureLod(bl,u+g*e/Rb,l).rgb,vec3(2.2));}return c/4.;}
+void main(){vec2 uv=gl_FragCoord.xy/R;o=vec4(pow((lej(uv,1.5)+lej(uv,3.5))*.5,vec3(1./2.2)),1.);}`;
+const FP=`#version 300 es
+precision highp float;
+uniform vec2 R,Ve;uniform vec3 Ci,Mo;uniform float fb;uniform sampler2D es,rs;out vec4 o;
+${CURVA}
+vec3 de(vec3 c){return pow(c,vec3(2.2))*2.;}
+void main(){vec2 uv=gl_FragCoord.xy/R,ve=Ve*smoothstep(Mo.z*1.08+length(Ve)*.5,Mo.z*.9,distance(gl_FragCoord.xy,Mo.xy));vec3 c;
+ if(dot(ve,ve)>1.){c=vec3(0.);for(int i=0;i<7;i++)c+=de(texture(es,uv+ve*(float(i)/6.-.5)/R).rgb);c/=7.;}else c=de(texture(es,uv).rgb);
+ o=vec4(cine(c+de(texture(rs,uv).rgb)*fb*texture(es,uv).a),1.);}`;
+/* ——— LAS CHISPAS Y EL POLVO ——— (o.chispas; Decisión 253 (docs/decisiones/253-chispas-y-polvo.md)) un solo paso de puntos, solo cuando hay: cada una es un punto suave que
+   suma su luz a la escena, detrás del gel y de Alma (nada los tapa). b: dónde (x, y), tamaño en puntos, y cuánta vida le queda (negativa si es polvo). */
+const VX='#version 300 es\nlayout(location=1) in vec4 b;out float k,tp;void main(){gl_Position=vec4(b.xy,0.,1.);gl_PointSize=b.z;k=abs(b.w);tp=step(b.w,0.);}';
+const FX=`#version 300 es
+precision highp float;
+uniform vec3 Ci,co,cp;in float k,tp;out vec4 o;
+void main(){vec2 q=gl_PointCoord*2.-1.;float s=max(1.-dot(q,q),0.);s*=s;vec3 c=mix(co*(s*s*2.6+s*.5)*k,cp*s*.11*k*(2.-k),tp);o=vec4(pow(c*(Ci.y>.5?.5:1.),vec3(1./2.2)),0.);}`;
+const VS='#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+function prog(fs,cine,vs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs||VS],[gl.FRAGMENT_SHADER,cine?fs.replace('300 es\n','300 es\n#define CINE\n'):fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
+const PN=prog(FN),PR=[],arma=c=>({PB:prog(FS,c),PD:prog(FD,c),PC:prog(FC,c),PG:prog(FG,c),PA:prog(FA,c),...(c?{PL:prog(FL),PR:prog(FR),PT:prog(FT),PP:prog(FP)}:0)});PR[0]=arma(0);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+/* Los lienzos de adentro. q0 y q1: lo guardado del cuarto (unidades 4 y 5). m0 y m1: lo que se mueve (6 y 7). ft: el cuarto ya junto, chico y con sus
+   versiones borrosas, para verse a través del gel (1). */
+const lienzo=(u,w,h,l,rep,f)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,l,f||gl.RGBA8,w,h);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,l>1?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,rep],[gl.TEXTURE_WRAP_T,rep]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);return t};
+const marco=(...t)=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);t.forEach((x,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,x,0));gl.drawBuffers(t.map((x,i)=>gl.COLOR_ATTACHMENT0+i));gl.bindFramebuffer(gl.FRAMEBUFFER,null);return f};
+const nuevo=()=>({w:0,h:0,t:[],f:null}),Q=nuevo(),MV=nuevo(),AT=nuevo(),ES=nuevo(),BL=nuevo(),RS=nuevo(),HI=[nuevo(),nuevo()];/* ES: la escena sin revelar (12). BL: lo más claro (13). RS: el resplandor (14). HI: lo que se mueve, ya suavizado (8 a 11) */
+function mide(o,w,h,us,l,rep,f){if(o.w===w&&o.h===h)return false;o.t.forEach(t=>gl.deleteTexture(t));if(o.f)gl.deleteFramebuffer(o.f);o.w=w;o.h=h;o.t=us.map(u=>lienzo(u,w,h,l?1+Math.floor(Math.log2(Math.max(w,h))):1,rep,f));o.f=marco(...o.t);return true}
+/* La escena sin revelar guarda también lo que pasa de blanco, si el aparato deja dibujar en ese formato; si no, cabe en el de siempre (el resplandor sale igual, más corto). */
+let ANCHO=0;const ancho=()=>{if(!ANCHO){ANCHO=gl.RGBA8;if(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float')){const x=nuevo();mide(x,4,4,[12],0,gl.CLAMP_TO_EDGE,gl.RGBA16F);gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE)ANCHO=gl.RGBA16F;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(x.f);gl.deleteTexture(x.t[0])}}return ANCHO};
+const P=new Float32Array(MAX*4),F=P.slice();
+const grano=gl.createTexture();{const f=gl.createFramebuffer(),x=gl.getExtension('EXT_texture_filter_anisotropic');gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,grano);gl.texStorage2D(gl.TEXTURE_2D,11,gl.RGBA8,1024,1024);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,grano,0);gl.viewport(0,0,1024,1024);gl.useProgram(PN.p);gl.drawArrays(gl.TRIANGLES,0,3);gl.generateMipmap(gl.TEXTURE_2D);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);gl.activeTexture(gl.TEXTURE0)}
+let lacara=null;const cara=c=>{gl.activeTexture(gl.TEXTURE3);lacara=lacara||gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,lacara);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0)};
+function hoja(c,vieja){const t=vieja||gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
+/* La cámara mira de frente y se corre un poco con el dedo; el cubo se acomoda al ancho de la pantalla. */
+const TY=.47,ZC=4.2,YC=1.03,FONDO=1.3;
+const medida=()=>{const as=cv.clientWidth/Math.max(1,cv.clientHeight);return{as,x:Math.min(5,.775*(ZC+FONDO)*TY*as),y:2.86,z:FONDO}};
+function camara(g,a){const cg=Math.cos(g),sg=Math.sin(g),ca=Math.cos(a),sa=Math.sin(a),ojo=[sg*ca*ZC,YC+sa*ZC,cg*ca*ZC];return{ojo,x:[cg,0,-sg],y:[-sg*sa,ca,-cg*sa],z:[sg*ca,sa,cg*ca]}}
+/* Qué tinta lleva cada gel: oscura si lo de atrás y su color lo dejan claro; clara si no. Sale de la hora (no de lo que pase por detrás) y
+   con holgura: no parpadea al cambiar. Mientras la luz va de una hora a otra hay un tramo donde ninguna de las dos gana sola: ahí el gel ayuda más
+   alrededor del trazo (el cuarto número: 1 si la tinta es clara, más ese apoyo, de 0 a .4). e.tinta: { oscura, clara } si quiere las suyas; la misma en las dos, fija. */
+const OSCURA=[.014,.011,.022],CLARA=[1.5,1.48,1.5],Y=c=>.2126*c[0]+.7152*c[1]+.0722*c[2],sua=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+function tinta(e,v,y){const t=Math.max(0,Math.min(3.999,y*4)),i=t|0,c=[0,1,2].map(k=>Math.pow(v.cielo[i*3+k]+(v.cielo[i*3+3+k]-v.cielo[i*3+k])*(t-i),2.2)),d=sua(0,.5,v.dia),color=e.tono,tono=1+(Y(color)-1)*color[3];
+ const atras=Y(c)*(.4+.3*v.dia)*tono,gel=(.54+.43*sua(0,.6,v.dia))*(.34+.66*d)*Y(color)*.72,claro=atras+(gel-atras)*(.5*(.72+.28*d)+color[3]*.14);
+ e.clara=claro<(e.clara?.166:.154);const ap=Math.max(e.clara?.4:0,.4*Math.max(0,1-Math.abs(claro-.16)/.11));const x=(e.tinta||{})[e.clara?'clara':'oscura']||(e.clara?CLARA:OSCURA);return[x[0],x[1],x[2],(x.length>3?x[3]:Y(x)>.3?1:0)+ap]}
+/* v: { g, a (la cámara), L, cielo, dia, geles, alma }. Alma (o null): { x, y (su centro en la pantalla), D (cuánto ocupa), I (deshace su
+   matriz), giro, r2 (su radio en la pantalla), p, r (su lugar y su radio en el cuarto), luz, tinte, alfa }.
+   esc: puntos por punto de pantalla.
+   o (la cadena de imagen; sin o, o con imagen 0, todo sale como siempre): { imagen (cuánto cine, de 0 a 1: AlmaMotorCubo.IMAGEN), nivel ('alto', 'medio' o
+   'bajo': AlmaMotorCubo.nivel), calma (sin desenfoque, sin suavizado en el tiempo y con el grano quieto), plantilla ([cuál, giro, fuerza, vaivén]: AlmaMotorCubo.plantilla),
+   nubes ([cuánta, deriva]: AlmaMotorCubo.nubes), chispas (las de la escena: es.chispas de AlmaMotorEscena; en calma no se dibujan) }. */
+let clave='',his=0,ant=null,tibio=false,PX=null,puntos=null;const hechos={cuarto:0,cuadros:0,nivel:'hoy',chispas:0},CHISPAS=32,OBTURADOR=.5,ESTELA=22;/* cuánto del camino de un cuadro se desenfoca, y hasta cuántos puntos */
+function dibuja(v,esc,o){const K=o&&o.imagen>0?Math.min(1,o.imagen):0,ci=K?1:0,nv=!ci?0:o.nivel==='bajo'?0:o.nivel==='medio'?1:2,vivo=nv>1&&!o.calma,{PB,PD,PC,PG,PA,PL,PR:PF,PT,PP}=PR[ci]||(PR[ci]=arma(ci));
+ const cw=Math.max(1,cv.clientWidth),ch=Math.max(1,cv.clientHeight),w=Math.max(2,Math.round(cw*esc)),h=Math.max(2,Math.round(ch*esc)),A=v.alma&&v.alma.alfa>.003?v.alma:null,s=medida(),c=camara(v.g,v.a),MA=[...c.x,...c.y,...c.z],AL=A?[...A.p,A.r*A.alfa]:[0,0,0,0];
+ const pt=ci&&o.plantilla||[0,0,0,0],go=[pt[0],pt[1],pt[2]*K,o&&o.calma?0:pt[3]],nb=ci&&o.nubes||[0,0],nu=[Math.max(0,Math.min(1,nb[0]||0)),o&&o.calma?0:nb[1]||0],rayos=nv>0&&go[2]>0?1:0,ji=vivo?[hechos.cuadros*.6180339%1-.5,hechos.cuadros*.7548777%1-.5]:[0,0],gz=ci&&!o.calma?hechos.cuadros%61*7.31:0,sa=nv>0?1:0;hechos.nivel=ci?AlmaMotorCubo.NIVELES[nv]:'hoy';
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}let n=0;for(const e of v.geles){if(n>=MAX)break;if(e.crece<.03)continue;P.set(e.p,n*4);P[n*4+3]=e.t[0]*e.crece;F[n*4]=e.ex*e.crece;F[n*4+1]=e.ey*e.crece;n++}
+ const comun=(U,w,h,sale,g)=>{gl.uniform2f(U.R,w,h);gl.uniform4f(U.V,TY*s.as,TY,2*TY/h,0);gl.uniform3fv(U.ojo,c.ojo);gl.uniform3f(U.S,s.x,s.y,s.z);gl.uniform3fv(U.L,v.L);gl.uniformMatrix3fv(U.M,false,MA);gl.uniform3fv(U.G,v.cielo);gl.uniform1f(U.dia,v.dia);gl.uniform1i(U.n,n);gl.uniform4fv(U.P,P);gl.uniform4fv(U.F,F);gl.uniform4fv(U.Al,AL);gl.uniform1f(U.Es,1);gl.uniform4f(U.Lu,A?A.luz*A.alfa:0,rayos,0,0);gl.uniform1i(U.grano,2);
+  if(ci){gl.uniform4fv(U.Go,go);gl.uniform3f(U.Ci,K,sale,g);gl.uniform2fv(U.Ji,ji);gl.uniform2fv(U.Nu,nu);gl.uniform1i(U.atras,1)}};
+ gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);hechos.cuadros++;
+ /* 1 · lo guardado: hasta 2 puntos por punto (y no más de 3 millones). Solo se vuelve a dibujar si cambió la hora, la luz, la cámara o el tamaño, y siempre entero: a medias se vería borroso al mover el aparato. */
+ const fino=Math.min(Math.max(esc,1),2,Math.sqrt(3.2e6/(cw*ch))),qw=Math.max(2,Math.round(cw*fino)),qh=Math.max(2,Math.round(ch*fino)),nueva=mide(Q,qw,qh,[4,5],0,gl.CLAMP_TO_EDGE);
+ const cl=[v.g,v.a].map(x=>Math.round(x*3e3)).concat([...v.L,v.dia].map(x=>Math.round(x*250)),Array.from(v.cielo,x=>Math.round(x*255)),K,Math.round(nu[0]*100)).join(),otra=nueva||cl!==clave;
+ if(otra){clave=cl;hechos.cuarto++;gl.bindFramebuffer(gl.FRAMEBUFFER,Q.f);gl.viewport(0,0,qw,qh);gl.useProgram(PB.p);comun(PB.u,qw,qh,0,0);gl.drawArrays(gl.TRIANGLES,0,3)}
+ /* 2 · lo que se mueve, con medio punto por punto. Con la cadena en alto y sin calma, cada cuadro va corrido un poquito y se junta con los anteriores (HI). */
+ const mw=Math.max(2,Math.round(cw/2)),mh=Math.max(2,Math.round(ch/2)),fx=Math.max(2,Math.round(cw)),fy=Math.max(2,Math.round(ch)),u=PC.u;mide(MV,mw,mh,[6,7],0,gl.CLAMP_TO_EDGE);
+ /* 3 · juntos: chico para verse a través del gel, y entero en la pantalla (o, con la cadena, en la escena sin revelar). Encima el gel, cada pieza solo donde cabe, y al final Alma: nada la tapa. */
+ const primera=mide(AT,fx,fy,[1],1,gl.MIRRORED_REPEAT);let m0=6,m1=7;
+ for(let i=ci&&primera?0:1;i<2;i++){/* la primera vez con la cadena va dos veces: el piso refleja lo ya dibujado, y todavía no hay nada */
+  gl.bindFramebuffer(gl.FRAMEBUFFER,MV.f);gl.viewport(0,0,mw,mh);gl.useProgram(PD.p);comun(PD.u,mw,mh,0,vivo?gz:0);gl.drawArrays(gl.TRIANGLES,0,3);
+  if(vivo){const q=[mide(HI[0],mw,mh,[8,9],0,gl.CLAMP_TO_EDGE),mide(HI[1],mw,mh,[10,11],0,gl.CLAMP_TO_EDGE)],t=PT.u;gl.useProgram(PT.p);gl.bindFramebuffer(gl.FRAMEBUFFER,HI[1-his].f);gl.uniform2f(t.R,mw,mh);gl.uniform2fv(t.Ji,ji);gl.uniform1f(t.pe,otra||q[0]||q[1]||!tibio?1:.22);gl.uniform1i(t.m0,6);gl.uniform1i(t.m1,7);gl.uniform1i(t.h0,8+2*his);gl.uniform1i(t.h1,9+2*his);gl.drawArrays(gl.TRIANGLES,0,3);his=1-his;m0=8+2*his;m1=9+2*his}
+  gl.useProgram(PC.p);gl.uniform1i(u.q0,4);gl.uniform1i(u.q1,5);gl.uniform1i(u.m0,m0);gl.uniform1i(u.m1,m1);gl.uniform1f(u.dia,v.dia);gl.uniform1f(u.ra,rayos*go[2]*(.05+.13*K));gl.uniform3f(u.Ci,K,2,gz);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,AT.f);gl.viewport(0,0,fx,fy);gl.uniform2f(u.R,fx,fy);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE1);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0)}
+ tibio=vivo;if(sa)mide(ES,w,h,[12],0,gl.CLAMP_TO_EDGE,ancho());
+ gl.bindFramebuffer(gl.FRAMEBUFFER,sa?ES.f:null);gl.viewport(0,0,w,h);gl.uniform2f(u.R,w,h);gl.uniform3f(u.Ci,K,sa,gz);gl.drawArrays(gl.TRIANGLES,0,3);
+ const k=w/cv.clientWidth;hechos.chispas=0;if(ci&&!o.calma&&o.chispas&&o.chispas.length)chispea(v,o.chispas,k,w,h,K,sa);
+ const caja=(x0,y0,x1,y1)=>{x0=Math.max(0,x0*k)|0;y0=Math.max(0,y0*k)|0;x1=Math.min(w,x1*k);y1=Math.min(h,y1*k);if(x1<=x0||y1<=y0)return false;gl.scissor(x0,Math.floor(h-y1),Math.ceil(x1-x0),Math.ceil(y1-y0));return true};
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.SCISSOR_TEST);
+ if(sa)gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);/* con la cadena, el gel marca dónde está: ahí no va el resplandor */
+ gl.useProgram(PG.p);const g=PG.u;gl.uniform1i(g.atras,1);gl.uniform1i(g.hoja,0);gl.uniform1f(g.fe,Math.log2(w/fx));gl.uniform2f(g.R,w,h);gl.uniform4f(g.V,TY*s.as,TY,2*TY/h,0);gl.uniform3fv(g.ojo,c.ojo);gl.uniformMatrix3fv(g.M,false,MA);gl.uniform3fv(g.L,v.L);gl.uniform1f(g.dia,v.dia);gl.uniform3f(g.Ci,K,sa,gz);
+ for(const e of v.geles){const q=aPantalla(v,e.p),mg=e.px*.45+Math.abs(e.tira[0])+Math.abs(e.tira[1])+10;if(!e.hoja||e.crece<.03||!caja(q[0]-e.px-e.pex-mg,q[1]-e.px-e.pey-mg,q[0]+e.px+e.pex+mg,q[1]+e.px+e.pey+mg))continue;
+  gl.bindTexture(gl.TEXTURE_2D,e.hoja);gl.uniform4f(g.A,...e.p,e.t[0]*e.crece);gl.uniform4f(g.B,e.ex*e.crece,e.ey*e.crece,e.f,0);gl.uniform4f(g.H,...e.dedo,e.alcance,e.hueco);gl.uniform2f(g.J,...e.goma);gl.uniform2f(g.O,...e.onda);gl.uniform3f(g.S,...e.S);gl.uniform3f(g.Se,...e.pildora);gl.uniform3f(g.An,...e.incl,0);gl.uniform4f(g.T,...e.tono);gl.uniform4f(g.I,...tinta(e,v,q[1]/cv.clientHeight));gl.uniform1f(g.luz,e.luz);gl.drawArrays(gl.TRIANGLES,0,3)}
+ if(sa)gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ if(A&&lacara&&caja(A.x-A.D*.72,A.y-A.D*.72,A.x+A.D*.72,A.y+A.D*.72)){gl.useProgram(PA.p);const a=PA.u,i=A.I,q=Math.cos(A.giro),z=Math.sin(A.giro);comun(a,w,h,sa,gz);gl.uniform3f(a.B,A.x*k,h-A.y*k,A.r2*k);gl.uniform4f(a.I,i[0]/k,i[1]/k,i[2]/k,i[3]/k);gl.uniformMatrix3fv(a.Aq,false,[...c.x.map((x,j)=>x*q+c.y[j]*z),...c.y.map((y,j)=>y*q-c.x[j]*z),...c.z]);gl.uniform3fv(a.Te,A.tinte);gl.uniform1f(a.alfa,A.alfa);gl.uniform1i(a.cara,3);gl.drawArrays(gl.TRIANGLES,0,3)}
+ gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);
+ /* 4 · la cadena de imagen: lo más claro, chico y borroso (el resplandor), y el final en la pantalla. Alma solo se desenfoca si viaja, en alto y sin calma. */
+ let ve=[0,0];if(A&&vivo&&ant){ve=[(A.x-ant[0])*k*OBTURADOR,(ant[1]-A.y)*k*OBTURADOR];const l=Math.hypot(ve[0],ve[1]),m=ESTELA*k;if(l>m)ve=[ve[0]*m/l,ve[1]*m/l]}ant=A?[A.x,A.y]:null;
+ if(sa){mide(BL,fx,fy,[13],1,gl.CLAMP_TO_EDGE,ancho());gl.bindFramebuffer(gl.FRAMEBUFFER,BL.f);gl.viewport(0,0,fx,fy);gl.useProgram(PL.p);gl.uniform2f(PL.u.R,fx,fy);gl.uniform1f(PL.u.um,1.05-.2*K);gl.uniform1i(PL.u.es,12);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE13);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
+  mide(RS,mw,mh,[14],0,gl.CLAMP_TO_EDGE,ancho());gl.bindFramebuffer(gl.FRAMEBUFFER,RS.f);gl.viewport(0,0,mw,mh);gl.useProgram(PF.p);gl.uniform2f(PF.u.R,mw,mh);gl.uniform2f(PF.u.Rb,fx,fy);gl.uniform1i(PF.u.bl,13);gl.drawArrays(gl.TRIANGLES,0,3);
+  const p=PP.u;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(PP.p);gl.uniform2f(p.R,w,h);gl.uniform2fv(p.Ve,ve);gl.uniform3f(p.Ci,K,0,gz);gl.uniform3f(p.Mo,A?A.x*k:0,A?h-A.y*k:0,A?A.D*.5*k:0);gl.uniform1f(p.fb,.52*K);gl.uniform1i(p.es,12);gl.uniform1i(p.rs,14);gl.drawArrays(gl.TRIANGLES,0,3)}}
+/* Las chispas y el polvo: la primera vez arma su programa y su lista de puntos; sin chispas no se llega aquí (no cuesta nada). Suman luz (no tapan) y no tocan la
+   cuarta cuenta de la escena. Después se dibujan el gel y Alma, encima. */
+function chispea(v,ch,k,w,h,K,sa){
+ if(!PX){PX=prog(FX,0,VX);puntos={v:gl.createVertexArray(),b:gl.createBuffer(),d:new Float32Array(CHISPAS*4),tope:(gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)||[1,64])[1]};gl.bindVertexArray(puntos.v);gl.bindBuffer(gl.ARRAY_BUFFER,puntos.b);gl.bufferData(gl.ARRAY_BUFFER,puntos.d,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);gl.bindVertexArray(null)}
+ const W=cv.clientWidth,H=cv.clientHeight,d=puntos.d;let n=0;for(const c of ch){if(n>=CHISPAS)break;const s=aPantalla(v,c.p),vida=1-c.e/c.d;if(!(s[2]>.2)||!(vida>0))continue;d[n*4]=s[0]/W*2-1;d[n*4+1]=1-s[1]/H*2;d[n*4+2]=Math.min(puntos.tope,Math.max(2,2*c.r/porPunto(s[2])*k));d[n*4+3]=c.t?-vida:vida;n++}
+ if(!n)return;const i=9,sol=sua(.1,.5,v.dia),g=x=>Math.pow(v.cielo[i+x],2.2)*(.25+.75*v.dia);
+ gl.useProgram(PX.p);gl.uniform3f(PX.u.Ci,K,sa,0);gl.uniform3f(PX.u.co,2.4,1.5+.35*sol,.62+.5*sol);gl.uniform3f(PX.u.cp,g(0),g(1),g(2));
+ gl.bindVertexArray(puntos.v);gl.bindBuffer(gl.ARRAY_BUFFER,puntos.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,d,0,n*4);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);gl.drawArrays(gl.POINTS,0,n);gl.disable(gl.BLEND);gl.bindVertexArray(null);hechos.chispas=n}
+function dedo(v,x,y){const c=camara(v.g,v.a),b=cv.getBoundingClientRect(),s=medida(),a=((x-b.left)/b.width*2-1)*TY*s.as,k=(1-(y-b.top)/b.height*2)*TY,d=[0,1,2].map(i=>c.x[i]*a+c.y[i]*k-c.z[i]),l=Math.hypot(...d);return{o:c.ojo,d:d.map(q=>q/l)}}
+/* De un punto de la pantalla a un lugar del cuarto a cierta distancia del ojo, y al revés. */
+const enPantalla=(v,x,y,l)=>{const c=camara(v.g,v.a),W=cv.clientWidth,H=cv.clientHeight,a=(x/W*2-1)*TY*W/H*l,b=(1-y/H*2)*TY*l;return[0,1,2].map(i=>c.ojo[i]+c.x[i]*a+c.y[i]*b-c.z[i]*l)};
+const aPantalla=(v,p)=>{const c=camara(v.g,v.a),W=cv.clientWidth,H=cv.clientHeight,d=p.map((q,i)=>q-c.ojo[i]),s=k=>k[0]*d[0]+k[1]*d[1]+k[2]*d[2],l=-s(c.z);return[(s(c.x)/l/TY/(W/H)+1)*W/2,(1-s(c.y)/l/TY)*H/2,l]};
+const porPunto=l=>2*TY*l/cv.clientHeight;
+return{gl,hechos,dibuja,cara,dedo,medida,camara,hoja,enPantalla,aPantalla,porPunto,MAX,YC,ZC}};
+/* ——— LAS REGLAS DE LA CADENA DE IMAGEN ——— sin lienzo, para que se prueben solas (.github/alma-motor.js).
+   IMAGEN: cuánto cine. Lo elige Juan mirando; mientras, el inicio sigue en «hoy». */
+AlmaMotorCubo.IMAGEN={hoy:0,suave:.5,intenso:1};
+/* LA PLANTILLA DE LUZ sale de la fase de Alma (lo que devuelve SAVidrio.fase(): { fase, de, a, k }), nunca de un reloj de aquí: [cuál (0 ventana de cuadros · 1 persiana ·
+   2 hojas), giro, fuerza]. Entre dos fases, la que se va se apaga y la que llega se enciende (sin salto). t: el tiempo de la página, que mece las hojas; quieto, no se mecen. */
+AlmaMotorCubo.PLANTILLAS={amanecer:[1,.10,.75],dia:[2,0,.70],atardecer:[0,-.22,.60],anochecer:[1,.32,.55],noche:[0,.14,.40]};
+AlmaMotorCubo.plantilla=(F,t,quieto)=>{F=F||{};const P=AlmaMotorCubo.PLANTILLAS,a=P[F.de]||P[F.fase]||P.dia,b=P[F.a]||a,k=Math.max(0,Math.min(1,F.k||0)),x=k<.5?a:b;
+ return a[0]===b[0]?[a[0],a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,quieto?0:t||0]:[x[0],x[1],x[2]*Math.abs(2*k-1),quieto?0:t||0]};
+/* LAS NUBES del cielo propio salen también de la fase de Alma: cuánta nube lleva el cielo de cada fase (de 0 a 1). Entre dos fases pasa de una a otra sin salto.
+   t: el tiempo de la página, que las hace pasar despacio (DERIVA por segundo); quieto, no se mueven. Devuelve [cuánta, deriva]. */
+AlmaMotorCubo.NUBES={amanecer:.45,dia:.30,atardecer:.55,anochecer:.40,noche:.18};AlmaMotorCubo.DERIVA=.05;
+AlmaMotorCubo.nubes=(F,t,quieto)=>{F=F||{};const N=AlmaMotorCubo.NUBES,a=N[F.de]!=null?N[F.de]:N[F.fase]!=null?N[F.fase]:N.dia,b=N[F.a]!=null?N[F.a]:a,k=Math.max(0,Math.min(1,F.k||0));return[a+(b-a)*k,quieto?0:(t||0)*AlmaMotorCubo.DERIVA]};
+/* EL NIVEL lo elige el motor solo, con lo que tarda el cuadro (ms: la mediana de los últimos; hms: la hora del cuadro): si pasa de LENTO baja un nivel y espera; si va
+   sobrado un buen rato, prueba a subir uno, y si al subir vuelve a ir lento, ya no lo intenta. Con ahorro de batería, siempre bajo. e: su memoria ({} al empezar). */
+AlmaMotorCubo.NIVELES=['bajo','medio','alto'];AlmaMotorCubo.RITMO={lento:21,sobrado:13,espera:1500,calma:3e4,recaida:1e4};
+AlmaMotorCubo.nivel=(e,ms,hms,ahorro)=>{const T=AlmaMotorCubo.RITMO,NIVELES=AlmaMotorCubo.NIVELES;if(e.n==null){e.n=e.tope=2;e.t=hms}if(ahorro){e.n=0;e.t=hms;e.bien=null;return NIVELES[0]}
+ if(ms<T.sobrado){if(e.bien==null)e.bien=hms}else e.bien=null;
+ if(hms-e.t>=T.espera){if(ms>T.lento&&e.n>0){if(e.subio!=null&&hms-e.subio<T.recaida)e.tope=e.n-1;e.n--;e.t=hms}else if(e.bien!=null&&e.n<e.tope&&hms-e.bien>=T.calma){e.n++;e.t=e.subio=hms;e.bien=null}}return NIVELES[e.n]};
+if(typeof module!=='undefined')module.exports=AlmaMotorCubo;
+
+/* MOTOR PROPIO DE ALMA · el núcleo: el mundo, la física y las órdenes (Juan, 29-dic-2026: «En el área de todo lo que es el app
+   de Alma, vamos a usar nuestro motor propio»). Decisión 244 (docs/decisiones/244-motor-propio.md)
+   · No dibuja nada y no depende de la página: se prueba solo (.github/alma-motor.js). Unidades: metros y segundos; Y es arriba.
+   · Cada choque se anota UNA vez en m.golpes (si la página puso m.golpes = []): { quien, con_quien, fuerza, donde }. quien y
+     con_quien son piezas (con_quien es null si chocó contra el cuarto), fuerza va en m/s y donde es el punto del choque. De ese
+     único evento salen la luz y el sonido (js/alma-motor-escena.js), a la vez que el rebote.
+   · Código propio, sin librerías; nadie trae aquí código de otro motor. */
+var AlmaMotor=(()=>{
+const PASO=1/120,LIMITE=12,RODAR=.55;
+const COLOR={rojo:[.80,.09,.07],azul:[.06,.22,.62],verde:[.07,.40,.20],amarillo:[.95,.63,.05],naranja:[.93,.33,.05],morado:[.33,.13,.52],rosa:[.90,.36,.47],blanco:[.86,.85,.82],negro:[.035,.035,.04],gris:[.38,.38,.38],dorado:[.95,.66,.26],plateado:[.86,.87,.88],cafe:[.30,.15,.07],celeste:[.30,.62,.85]};
+const METAL={dorado:.16,plateado:.08};
+const suma=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],punto=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cruz=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const entre=(x,a,b)=>Math.min(b,Math.max(a,x));
+
+function mundo(){return{piezas:[],sig:1,g:9.81,hora:'dia',luz:1}}
+/* t = medias medidas. En la pelota las tres son el radio. */
+function crear(m,tipo,o={}){
+  const t=o.t||(tipo==='pelota'?[.4,.4,.4]:tipo==='caja'?[.5,.5,.5]:[.4,.6,.4]);
+  const e={id:m.sig++,tipo,t:[...t],p:o.p?[...o.p]:[0,t[1],0],color:o.color||'rojo',v:o.v?[...o.v]:[0,0,0],w:[0,0,0],q:[0,0,0,1],quieta:0,meta:null};
+  m.piezas.push(e);return e}
+const quitar=(m,e)=>{m.piezas=m.piezas.filter(x=>x!==e)};
+
+/* Punto de la pieza fija más cercano al centro de la pelota: da la normal y cuánto se metió. */
+function choqueFijo(c,r,f){
+  const d=[c[0]-f.p[0],c[1]-f.p[1],c[2]-f.p[2]];
+  if(f.tipo==='caja'){
+    const k=d.map((x,i)=>entre(x,-f.t[i],f.t[i])),s=[d[0]-k[0],d[1]-k[1],d[2]-k[2]],l=Math.hypot(...s);
+    if(l>r)return null;
+    if(l>1e-7)return{n:s.map(x=>x/l),h:r-l};
+    let i=0,mejor=1e9;for(let j=0;j<3;j++){const q=f.t[j]-Math.abs(d[j]);if(q<mejor){mejor=q;i=j}}
+    const n=[0,0,0];n[i]=d[i]<0?-1:1;return{n,h:r+mejor}}
+  const R=f.t[0],a=Math.hypot(d[0],d[2]),u=a>1e-7?[d[0]/a,d[2]/a]:[1,0],ka=Math.min(a,R),ky=entre(d[1],-f.t[1],f.t[1]),s=[u[0]*(a-ka),d[1]-ky,u[1]*(a-ka)],l=Math.hypot(...s);
+  if(l>r)return null;
+  if(l>1e-7)return{n:s.map(x=>x/l),h:r-l};
+  const lado=R-a,tapa=f.t[1]-Math.abs(d[1]);
+  return lado<tapa?{n:[u[0],0,u[1]],h:r+lado}:{n:[0,d[1]<0?-1:1,0],h:r+tapa}}
+
+/* Un toque contra algo fijo: rebota y, por el roce, el deslizar se vuelve rodar (esfera maciza: 2/7). */
+/* Cada golpe se anota una vez: de ahí salen el sonido, la luz y lo que haga falta, siempre a la vez que el movimiento.
+   f: la pieza fija que tocó, o nada si fue el piso o una pared. */
+let golpes=null;
+function toca(e,n,h,dt,f=null){
+  const r=e.t[0],p=e.p,v=e.v,w=e.w,[a,b,c]=n;p[0]+=a*h;p[1]+=b*h;p[2]+=c*h;
+  const vn=v[0]*a+v[1]*b+v[2]*c;if(vn>0)return;if(golpes&&vn<-.45&&golpes.length<24)golpes.push({quien:e,con_quien:f,fuerza:-vn,donde:[p[0]-a*r,p[1]-b*r,p[2]-c*r]});
+  const jn=-(1+(vn<-.6?.62:0))*vn;v[0]+=a*jn;v[1]+=b*jn;v[2]+=c*jn;
+  const bx=-a*r,by=-b*r,bz=-c*r;let x=v[0]+w[1]*bz-w[2]*by,y=v[1]+w[2]*bx-w[0]*bz,z=v[2]+w[0]*by-w[1]*bx;
+  const q=x*a+y*b+z*c;x-=q*a;y-=q*b;z-=q*c;const l=Math.sqrt(x*x+y*y+z*z);
+  if(l>1e-6){const k=-Math.min(l*2/7,.7*jn+.02*dt)/l,g=2.5/(r*r);x*=k;y*=k;z*=k;v[0]+=x;v[1]+=y;v[2]+=z;w[0]+=(by*z-bz*y)*g;w[1]+=(bz*x-bx*z)*g;w[2]+=(bx*y-by*x)*g}
+  const u=Math.exp(-RODAR*dt),o=(v[0]*a+v[1]*b+v[2]*c)*(1-u);v[0]=v[0]*u+a*o;v[1]=v[1]*u+b*o;v[2]=v[2]*u+c*o;w[0]*=u;w[1]*=u;w[2]*=u}
+const PISO=[0,1,0],EJE=[[1,0,0],[0,1,0],[0,0,1],[-1,0,0],[0,-1,0],[0,0,-1]];
+/* Casillas para saber qué pelotas están cerca, sin compararlas todas con todas. */
+let tabla=new Int32Array(1024),sigue=new Int32Array(512),casX=new Int32Array(512),casY=new Int32Array(512),casZ=new Int32Array(512);
+const VEC=[];for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++)if(x>0||(x===0&&(y>0||(y===0&&z>0))))VEC.push([x,y,z]);
+const llave=(x,y,z,k)=>(Math.imul(x,0x466f45d)^Math.imul(y,0x127409f)^Math.imul(z,0x4f9ffb7))&k;
+function choquePelotas(a,b){
+  if(a.dormida&&b.dormida)return;const A=a.p,B=b.p,x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],ra=a.t[0],rb=b.t[0],s=ra+rb,d2=x*x+y*y+z*z;if(d2>=s*s)return;
+  let d=Math.sqrt(d2),i=0,j=1,k=0;if(d>1e-6){i=x/d;j=y/d;k=z/d}else d=0;
+  const ma=ra*ra*ra,mb=rb*rb*rb,ka=mb/(ma+mb),kb=1-ka,h=(s-d)*.8,v=a.v,w=b.v;
+  A[0]-=i*h*ka;A[1]-=j*h*ka;A[2]-=k*h*ka;B[0]+=i*h*kb;B[1]+=j*h*kb;B[2]+=k*h*kb;
+  const vn=(w[0]-v[0])*i+(w[1]-v[1])*j+(w[2]-v[2])*k;
+  if(vn<0){if(golpes&&vn<-.35&&golpes.length<24)golpes.push({quien:a,con_quien:b,fuerza:-vn,donde:[A[0]+i*ra,A[1]+j*ra,A[2]+k*ra]});const q=(1+(vn<-.6?.7:0))*vn;v[0]+=i*q*ka;v[1]+=j*q*ka;v[2]+=k*q*ka;w[0]-=i*q*kb;w[1]-=j*q*kb;w[2]-=k*q*kb;if(vn<-.05){a.dormida=b.dormida=false;a.quieta=b.quieta=0}}
+  a.toco=b.toco=true}
+
+function paso(m,dt=PASO){
+  const bolas=[],fijas=[];golpes=m.golpes||null;
+  for(const e of m.piezas){
+    if(e.tipo==='pelota'){if(!e.agarrada)bolas.push(e)}else{
+      if(e.meta){let falta=0;for(let i=0;i<3;i++){const d=e.meta[i]-e.p[i];e.p[i]+=d*Math.min(1,dt*7);falta+=Math.abs(d)}if(falta<.002){e.p=[...e.meta];e.meta=null}}
+      fijas.push(e)}}
+  for(const e of bolas){
+    if(e.dormida){if(Math.hypot(...e.v)<1e-6&&!fijas.some(f=>f.meta))continue;e.dormida=false;e.quieta=0}
+    if(e.flota){const k=1-Math.min(1,3.4*dt);for(let i=0;i<3;i++)e.v[i]=e.v[i]*k+(e.flota[i]-e.p[i])*26*dt}else e.v[1]-=m.g*dt;
+    e.p[0]+=e.v[0]*dt;e.p[1]+=e.v[1]*dt;e.p[2]+=e.v[2]*dt;e.toco=false;
+    if(m.sala){const r=e.t[0],a=m.sala.min,b=m.sala.max;for(let i=0;i<3;i++){if(e.p[i]<a[i]+r){toca(e,EJE[i],a[i]+r-e.p[i],dt);if(i===1)e.toco=true}else if(e.p[i]>b[i]-r)toca(e,EJE[i+3],e.p[i]-b[i]+r,dt)}}
+    else{
+    if(e.p[1]<e.t[0]){toca(e,PISO,e.t[0]-e.p[1],dt);e.toco=true}
+    for(const i of[0,2])if(Math.abs(e.p[i])>LIMITE-e.t[0]){const n=[0,0,0];n[i]=-Math.sign(e.p[i]);toca(e,n,Math.abs(e.p[i])-LIMITE+e.t[0],dt)}}
+    for(const f of fijas){const c=choqueFijo(e.p,e.t[0],f);if(c){toca(e,c.n,c.h,dt,f);if(c.n[1]>.5)e.toco=true}}
+  }
+  const n=bolas.length;
+  if(n>1){
+    let R=.1;for(const e of bolas)if(e.t[0]>R)R=e.t[0];const L=1/(R*2.01);
+    if(sigue.length<n){const k=n*2;sigue=new Int32Array(k);casX=new Int32Array(k);casY=new Int32Array(k);casZ=new Int32Array(k)}
+    let T=1024;while(T<n*2)T*=2;if(tabla.length<T)tabla=new Int32Array(T);const K=tabla.length-1;tabla.fill(-1);
+    for(let i=0;i<n;i++){const p=bolas[i].p,k=llave(casX[i]=Math.floor(p[0]*L),casY[i]=Math.floor(p[1]*L),casZ[i]=Math.floor(p[2]*L),K);sigue[i]=tabla[k];tabla[k]=i}
+    for(let i=0;i<n;i++){const a=bolas[i],x=casX[i],y=casY[i],z=casZ[i];
+      for(let j=sigue[i];j>=0;j=sigue[j])if(casX[j]===x&&casY[j]===y&&casZ[j]===z)choquePelotas(a,bolas[j]);
+      for(let q=0;q<13;q++){const v=VEC[q],X=x+v[0],Y=y+v[1],Z=z+v[2];for(let j=tabla[llave(X,Y,Z,K)];j>=0;j=sigue[j])if(casX[j]===X&&casY[j]===Y&&casZ[j]===Z)choquePelotas(a,bolas[j])}}}
+  for(const e of bolas){if(e.dormida)continue;
+    const s=Math.hypot(...e.v);if(s>30)e.v=e.v.map(x=>x*30/s);
+    girar(e,dt);
+    if(e.toco&&s<.035&&m.g>0&&!e.flota){e.quieta+=dt;if(e.quieta>.5){e.dormida=true;e.v=[0,0,0];e.w=[0,0,0]}}else e.quieta=0}
+}
+function girar(e,dt){const q=e.q,x=q[0],y=q[1],z=q[2],w=q[3],a=e.w[0],b=e.w[1],c=e.w[2],h=dt/2,X=x+h*(a*w+b*z-c*y),Y=y+h*(b*w+c*x-a*z),Z=z+h*(c*w+a*y-b*x),W=w-h*(a*x+b*y+c*z),l=1/Math.sqrt(X*X+Y*Y+Z*Z+W*W);q[0]=X*l;q[1]=Y*l;q[2]=Z*l;q[3]=W*l}
+/* Cuando va despacio, la pieza se endereza y voltea su frente (+Z) hacia un punto. */
+function mirar(e,o,dt,fuerza=1){
+  const s=Math.hypot(...e.v)+Math.hypot(...e.w)*e.t[0],k=Math.max(0,1-s/1.1);if(!k)return;
+  const x=o[0]-e.p[0],y=o[1]-e.p[1],z=o[2]-e.p[2],g=Math.atan2(x,z)/2,a=-Math.atan2(y,Math.hypot(x,z))*.8/2,sg=Math.sin(g),cg=Math.cos(g),sa=Math.sin(a),ca=Math.cos(a),t=[cg*sa,sg*ca,-sg*sa,cg*ca],q=e.q;
+  const d=q[0]*t[0]+q[1]*t[1]+q[2]*t[2]+q[3]*t[3],u=1-Math.exp(-dt*5*k*k*fuerza),h=d<0?-u:u;let l=0;for(let i=0;i<4;i++){q[i]+=t[i]*h-q[i]*u;l+=q[i]*q[i]}l=1/Math.sqrt(l);for(let i=0;i<4;i++)q[i]*=l;for(let i=0;i<3;i++)e.w[i]*=1-u*.7}
+const despierta=e=>{e.dormida=false;e.quieta=0};
+/* Al mover, estirar o borrar algo fijo, lo que descansaba encima tiene que volver a caer. */
+const despiertaTodo=m=>m.piezas.forEach(e=>{if(e.tipo==='pelota')despierta(e),e.v[1]-=1e-4});
+
+/* Rayo desde el dedo: qué pieza toca, dónde y en qué cara. */
+function rayo(m,o,d){
+  let mejor=null;const pon=(k,e,n)=>{if(k>1e-4&&(!mejor||k<mejor.k))mejor={k,e,n,p:suma(o,d,k)}};
+  for(const e of m.piezas){const q=[o[0]-e.p[0],o[1]-e.p[1],o[2]-e.p[2]];
+    if(e.tipo==='pelota'){const b=punto(q,d),c=punto(q,q)-e.t[0]**2,D=b*b-c;if(D>0){const k=-b-Math.sqrt(D);pon(k,e,suma(q,d,k).map(x=>x/e.t[0]))}}
+    else if(e.tipo==='caja'){let a=-1e9,z=1e9,n=null;for(let i=0;i<3;i++){const inv=1/(d[i]||1e-12);let u=(-e.t[i]-q[i])*inv,v=(e.t[i]-q[i])*inv,s=-1;if(u>v){[u,v]=[v,u];s=1}if(u>a){a=u;n=[0,0,0];n[i]=s}z=Math.min(z,v)}if(a<z)pon(a,e,n)}
+    else{const A=d[0]**2+d[2]**2,B=q[0]*d[0]+q[2]*d[2],C=q[0]**2+q[2]**2-e.t[0]**2,D=B*B-A*C;
+      if(A>1e-9&&D>0){const k=(-B-Math.sqrt(D))/A,y=q[1]+d[1]*k;if(Math.abs(y)<=e.t[1])pon(k,e,[(q[0]+d[0]*k)/e.t[0],0,(q[2]+d[2]*k)/e.t[0]])}
+      if(Math.abs(d[1])>1e-9){const s=d[1]<0?1:-1,k=(s*e.t[1]-q[1])/d[1];if((q[0]+d[0]*k)**2+(q[2]+d[2]*k)**2<=e.t[0]**2)pon(k,e,[0,s,0])}}}
+  return mejor}
+
+/* Estirar una cara: la contraria se queda donde estaba, como en SketchUp. d = metros que se jaló hacia afuera. */
+function estirar(e,ini,n,d){
+  if(e.tipo==='pelota'){const r=entre(ini.t[0]+d,.08,3);e.t=[r,r,r];e.p[1]=Math.max(e.p[1],r);return}
+  if(e.tipo==='cilindro'&&Math.abs(n[1])<.5){const r=entre(ini.t[0]+d,.05,5);e.t[0]=e.t[2]=r;return}
+  const i=n.findIndex(x=>Math.abs(x)>.5),s=Math.sign(n[i]);let mitad=entre(ini.t[i]+d/2,.025,6);
+  if(i===1&&s<0)mitad=Math.min(mitad,(ini.p[1]+ini.t[1])/2);
+  e.t[i]=mitad;e.p[i]=ini.p[i]+s*(mitad-ini.t[i])}
+
+const guardar=m=>JSON.stringify({sig:m.sig,g:m.g,hora:m.hora,luz:m.luz,piezas:m.piezas.map(e=>({id:e.id,tipo:e.tipo,t:e.t,p:e.meta||e.p,color:e.color,q:e.q}))});
+function cargar(m,s){const d=typeof s==='string'?JSON.parse(s):s;if(!d||!Array.isArray(d.piezas))throw Error('escena dañada');
+  const num=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
+  const p=d.piezas.filter(e=>['pelota','caja','cilindro'].includes(e.tipo)&&num(e.t,3)&&num(e.p,3)&&e.t.every(x=>x>0));
+  m.piezas=p.map((e,i)=>({id:Number.isInteger(e.id)?e.id:1e6+i,tipo:e.tipo,t:[...e.t],p:[...e.p],color:COLOR[e.color]?e.color:'rojo',q:num(e.q,4)?[...e.q]:[0,0,0,1],v:[0,0,0],w:[0,0,0],quieta:0,meta:null}));
+  m.sig=Math.max(0,...m.piezas.map(e=>e.id))+1;m.g=Number.isFinite(d.g)?d.g:9.81;m.hora=['dia','tarde','noche'].includes(d.hora)?d.hora:'dia';m.luz=entre(+d.luz||1,.3,2.5)}
+
+/* ---------- Órdenes habladas o escritas ---------- */
+const NUM={un:1,una:1,uno:1,otro:1,otra:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,quince:15,veinte:20,treinta:30,cincuenta:50,cien:100};
+const llano=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[«»"¿?¡!.;:]+(?=\s|$)|[«»"¿¡]/g,' ').replace(/\s+/g,' ').trim();
+const NOMBRE=[['pelota',/\b(pelotas?|bolas?|balon(es)?|esferas?)\b/],['caja',/\b(cajas?|cubos?|bloques?|pared(es)?|mesas?)\b/],['cilindro',/\b(cilindros?|columnas?|tubos?|postes?)\b/]];
+const TONO=Object.keys(COLOR).map(c=>[c,new RegExp('\\b'+({rojo:'roj[oa]s?',negro:'negr[oa]s?',blanco:'blanc[oa]s?',amarillo:'amarill[oa]s?',morado:'morad[oa]s?|violetas?',dorado:'dorad[oa]s?|(de )?oro',plateado:'platead[oa]s?|(de )?plata|cromo|cromad[oa]s?',azul:'azul(es)?',verde:'verdes?',rosa:'rosad[oa]s?|rosas?',gris:'gris(es)?',cafe:'cafes?|marron(es)?',naranja:'naranjas?|anaranjad[oa]s?',celeste:'celestes?'}[c])+'\\b')]);
+const ES={pelota:'la pelota',caja:'la caja',cilindro:'el cilindro'};
+function cuanto(s,defecto){const m=s.match(/(\d+(?:[.,]\d+)?|\b(?:medio|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b)\s*(metros?|mts?|m|centimetros?|cms?)\b(\s+y medio)?/);if(!m)return defecto;let n=m[1]==='medio'?.5:NUM[m[1]]??parseFloat(m[1].replace(',','.'));if(m[3])n+=.5;return/^c/.test(m[2])?n/100:n}
+function cantidad(s){const m=s.match(/\b(\d+)\b(?!\s*(?:m|mts?|metros?|cms?|centimetros?)\b)(?![.,]\d)/);if(m)return+m[1];for(const w of s.split(' '))if(NUM[w]>1&&!new RegExp('\\b'+w+' (metros?|centimetros?)').test(s))return NUM[w];return 1}
+
+/* ctx: {elegida, derecha:[x,z], frente:[x,z], camara(accion), modo(m), deshacer()}. Devuelve {ok, dice}. */
+function ordenar(m,texto,ctx){
+  const partes=llano(texto).split(/\s*(?:,| y luego | luego | despues | y despues | y (?=(?:pon|haz|mueve|muev|empuj|borr|quit|pint|que |sub|baj|salt|tir|lanz|agreg|crea|dibuj|cambi|estir|acerc|alej)))\s*/).filter(Boolean),r=[];let ok=true;
+  if(!partes.length)return{ok:false,dice:'Dime qué hago.'};
+  for(const s of partes){const x=una(m,s,ctx);r.push(x.dice);if(!x.ok){ok=false;break}}
+  return{ok,dice:r.join(' ')}}
+function una(m,s,ctx){
+  const si=dice=>({ok:true,dice}),no=dice=>({ok:false,dice}),nom=NOMBRE.find(([,r])=>r.test(s))?.[0],col=TONO.find(([,r])=>r.test(s))?.[0];
+  if(/\b(deshaz|deshacer|regresa eso|quita eso ultimo)\b/.test(s))return ctx.deshacer()?si('Deshecho.'):no('No hay nada que deshacer.');
+  if(/\b(empieza de nuevo|empezar de nuevo|reinicia|escena nueva)\b/.test(s)){ctx.nueva();return si('Escena nueva.')}
+  if(/\b(foto|realista)\b/.test(s)){ctx.modo('foto');return si('Haciendo la foto. Se va limpiando sola.')}
+  if(/\bnoche\b/.test(s)){m.hora='noche';return si('De noche.')}
+  if(/\b(atardecer|tarde)\b/.test(s)){m.hora='tarde';return si('Atardecer.')}
+  if(/\bde dia\b|\bmediodia\b/.test(s)){m.hora='dia';return si('De día.')}
+  if(/\bluz\b/.test(s)){const k=/\bmenos\b|\bbaja/.test(s)?.75:1.33;m.luz=entre(m.luz*k,.3,2.5);return si(k<1?'Menos luz.':'Más luz.')}
+  if(/\bgravedad\b|\bluna\b/.test(s)){m.g=/\bsin\b/.test(s)?0:/\bluna\b/.test(s)?1.62:/\bmarte\b/.test(s)?3.71:9.81;despiertaTodo(m);return si(m.g===0?'Sin gravedad.':m.g===1.62?'Gravedad de la Luna.':m.g===3.71?'Gravedad de Marte.':'Gravedad normal.')}
+  if(/\b(acercate|acerca|mas cerca)\b/.test(s)){ctx.camara('cerca');return si('Más cerca.')}
+  if(/\b(alejate|aleja|mas lejos)\b/.test(s)){ctx.camara('lejos');return si('Más lejos.')}
+  if(/\b(desde arriba|vista de arriba)\b/.test(s)){ctx.camara('arriba');return si('Vista desde arriba.')}
+  if(/\bde frente\b/.test(s)){ctx.camara('frente');return si('De frente.')}
+  if(/\b(gira|rodea|da la vuelta|dale la vuelta)\b/.test(s)&&!nom){ctx.camara('gira');return si('Girando alrededor.')}
+  if(/\b(borra|borrar|quita|elimina|limpia)\b.*\b(todo|todas|todos)\b/.test(s)){m.piezas=[];return si('Todo borrado. Puedes decir «deshaz».')}
+
+  if(/\b(lluev|lluvia)/.test(s)||(/\b(tira|lanza|suelta|avienta)\b/.test(s)&&cantidad(s)>1)){
+    const n=Math.min(200,cantidad(s)>1?cantidad(s):20),cs=['rojo','azul','amarillo','blanco','verde','naranja'];
+    for(let i=0;i<n;i++){const a=i*2.4,r=.35*Math.sqrt(i),t=.16+.12*((i*37%10)/10);crear(m,'pelota',{t:[t,t,t],p:[Math.cos(a)*r,3+i*.12,Math.sin(a)*r],color:col||cs[i%cs.length]})}
+    return si(n+' pelotas cayendo.')}
+
+  const nueva=/\b(un|una|unos|unas|otro|otra|otros|otras)\b/.test(s)||(cantidad(s)>1&&nom);
+  if(nom&&nueva&&!/\b(salt|rebot|muev|empuj|borr|quit|pint)/.test(s)){
+    const n=Math.min(50,cantidad(s)),med=cuanto(s,null),alto=/\bde alt[oa]\b|\baltura\b/.test(s),chico=/\b(chic[oa]s?|pequen[oa]s?|chiquit[oa]s?)\b/.test(s),gran=/\b(grandes?|gigantes?|enormes?)\b/.test(s);let e;
+    for(let i=0;i<n;i++){let t;const k=chico?.5:gran?2:1;
+      if(nom==='pelota'){const r=entre(med?med/2:.4*k,.05,3);t=[r,r,r]}
+      else if(/\bpared/.test(s))t=[1.5*k,med?med/2:1*k,.08];
+      else if(nom==='caja'){const h=entre(med?med/2:.5*k,.03,6);t=alto?[.5,h,.5]:[h,h,h]}
+      else{const h=entre(med?med/2:.6*k,.03,6);t=[.35*k,h,.35*k]}
+      const p=libre(m,t,ctx);if(nom==='pelota')p[1]=t[1]+1.2;e=crear(m,nom,{t,p,color:col||(nom==='pelota'?'rojo':nom==='caja'?'azul':'amarillo')})}
+    ctx.elegida=e;return si(n>1?`Puse ${n}.`:`Puse ${nom==='pelota'?'una pelota':nom==='caja'?'una caja':'un cilindro'}.`)}
+
+  let e=null;
+  if(nom){const l=m.piezas.filter(x=>x.tipo===nom);e=(col&&l.filter(x=>x.color===col).pop())||(l.includes(ctx.elegida)?ctx.elegida:l[l.length-1]);if(!e)return no(`No veo ${ES[nom]}. Di «pon ${nom==='cilindro'?'un cilindro':'una '+nom}».`)}
+  else e=m.piezas.includes(ctx.elegida)?ctx.elegida:m.piezas[m.piezas.length-1];
+  if(!e)return no('No hay piezas todavía. Di «pon una pelota».');
+  ctx.elegida=e;const Q=ES[e.tipo];
+  if(/\b(borra|borrala|borralo|quita|quitala|quitalo|elimina|eliminala|eliminalo)\b/.test(s)){quitar(m,e);ctx.elegida=null;despiertaTodo(m);return si(`Quité ${Q}.`)}
+  if(/\b(para|parala|deten|detenla|frena|quiet[oa])\b/.test(s)){e.v=[0,0,0];e.w=[0,0,0];e.meta=null;return si('Quieta.')}
+  if(/\b(salt|rebot|brinc)/.test(s)){if(e.tipo!=='pelota')return no('Solo salta la pelota.');const h=cuanto(s,/\b(alto|mucho|fuerte)\b/.test(s)?3:1.4);despierta(e);e.v[1]=Math.sqrt(2*Math.max(m.g,.5)*entre(h,.1,8));return si('¡Arriba!')}
+  if(/\b(el doble)\b/.test(s)||/\bmas (grande|gord[oa]|ampli[oa])\b|\bagranda|\bcrec/.test(s)){escala(e,/doble/.test(s)?2:1.35);despiertaTodo(m);return si('Más grande.')}
+  if(/\bla mitad\b/.test(s)||/\bmas (chic[oa]|pequen[oa])\b|\bachic|\bencog/.test(s)){escala(e,/mitad/.test(s)?.5:.74);despiertaTodo(m);return si('Más chica.')}
+  if(/\bmas (alt[oa]|baj[oa])\b|\bestira|\bde alt[oa]\b|\baltura\b/.test(s)&&e.tipo!=='pelota'){const med=cuanto(s,null),ini={t:[...e.t],p:[...e.p]},d=med==null?(/\bbaj[oa]\b/.test(s)?-e.t[1]*.6:e.t[1]*.8):/\bmas\b/.test(s)?(/\bbaj[oa]\b/.test(s)?-med:med):med-e.t[1]*2;estirar(e,ini,[0,1,0],d);despiertaTodo(m);return si(`Ahora mide ${(e.t[1]*2).toFixed(2).replace('.',',')} m de alto.`)}
+  const dir=/\bderecha\b/.test(s)?[1,0]:/\bizquierda\b/.test(s)?[-1,0]:/\b(adelante|fondo|lejos)\b/.test(s)?[0,1]:/\b(atras|aca|hacia mi)\b/.test(s)?[0,-1]:null;
+  if(dir){const d=cuanto(s,/\b(fuerte|rapido|mucho)\b/.test(s)?5:2),x=ctx.derecha[0]*dir[0]+ctx.frente[0]*dir[1],z=ctx.derecha[1]*dir[0]+ctx.frente[1]*dir[1],l=Math.hypot(x,z)||1;
+    if(e.tipo==='pelota'){despierta(e);const v=d*RODAR,r=e.t[0];e.v=[x/l*v,e.v[1],z/l*v];e.w=[z/l*v/r,0,-x/l*v/r];return si('Rodando.')}
+    e.meta=[entre(e.p[0]+x/l*d,-LIMITE,LIMITE),e.p[1],entre(e.p[2]+z/l*d,-LIMITE,LIMITE)];despiertaTodo(m);return si(`Moví ${Q}.`)}
+  if(/\bcentro\b/.test(s)){if(e.tipo==='pelota'){e.p=[0,e.t[0],0];e.v=[0,0,0];e.w=[0,0,0]}else e.meta=[0,e.p[1],0];return si('Al centro.')}
+  if(/\b(sub|arriba|levanta)/.test(s)){const d=cuanto(s,2);if(e.tipo==='pelota'){e.p[1]+=d;e.v=[0,0,0];despierta(e);return si('La solté desde arriba.')}e.meta=[e.p[0],e.p[1]+d,e.p[2]];return si(`Subí ${Q}.`)}
+  if(/\b(baja|bajala|bajalo|al piso|abajo)\b/.test(s)){e.meta=e.tipo==='pelota'?null:[e.p[0],e.t[1],e.p[2]];despiertaTodo(m);return si('Al piso.')}
+  if(/\b(rueda|ruede|empuj|muev|mueva)/.test(s)&&e.tipo==='pelota'){const v=3*RODAR*1.4,r=e.t[0],[x,z]=ctx.derecha;despierta(e);e.v=[x*v,e.v[1],z*v];e.w=[z*v/r,0,-x*v/r];return si('Rodando.')}
+  if(col){e.color=col;return si(`Listo, ${/a$/.test(Q)?({rojo:'roja',negro:'negra',blanco:'blanca',amarillo:'amarilla',morado:'morada',dorado:'dorada',plateado:'plateada'}[col]||col):col}.`)}
+  return no('No te entendí. Prueba «haz saltar la pelota» o «pon una caja azul».')}
+function escala(e,k){k=entre(k,.05/Math.min(...e.t),4/Math.max(...e.t));const base=e.p[1]-e.t[1];e.t=e.t.map(x=>x*k);e.p[1]=base+e.t[1]}
+/* Un lugar libre cerca de donde mira la cámara. */
+function libre(m,t,ctx){const c=ctx.centro||[0,0];for(let i=0;i<220;i++){const a=i*2.4,r=.42*Math.sqrt(i),x=entre(c[0]+Math.cos(a)*r,-10,10),z=entre(c[1]+Math.sin(a)*r,-10,10);if(!m.piezas.some(e=>Math.abs(e.p[0]-x)<e.t[0]+t[0]+.12&&Math.abs(e.p[2]-z)<e.t[2]+t[2]+.12))return[x,t[1],z]}return[c[0],t[1]+4,c[1]]}
+return{mirar,PASO,LIMITE,COLOR,METAL,mundo,crear,quitar,paso,rayo,estirar,escala,guardar,cargar,ordenar,libre,despierta,despiertaTodo,suma,punto,cruz,entre}
+})();
+if(typeof module!=='undefined')module.exports=AlmaMotor;
+
+/* MOTOR PROPIO DE ALMA · la escena: junta el movimiento, la luz y el sonido. Un solo choque del núcleo, tres cosas a la vez: rebota,
+   se enciende un momento y suena. Decisión 244 (docs/decisiones/244-motor-propio.md)
+     var es = AlmaMotorEscena({ m, sonido, ritmo, calma, ojo, ciclo_s, alGolpe, chispas });   es.cuadro(dt, noche) en el bucle de la página.
+   · m: el mundo de AlmaMotor. sonido: AlmaMotorSonido() (o nada). alGolpe(ev): quien más quiera reaccionar al mismo evento.
+   · ritmo(): la velocidad del reloj de Alma (SANav.rocaRitmo().k): este archivo no tiene otro reloj. Sin él, 1.
+   · calma(): «reducir movimiento», ahorro o Modo calma: todo queda en su lugar de una vez, sin caer, sin encenderse y sin sonar.
+   · noche: 0 a 1, qué tan de noche está. Lo dice la fase de Alma (SAVidrio.fase); aquí no se mira la hora.
+   · cuadro devuelve true si algo cambió; con false la página duerme su bucle. es.mira(punto) la hace voltear ahí un momento.
+   · Nunca parpadea: una misma pieza no se vuelve a encender antes de ENTRE_LUCES (menos de 3 veces por segundo).
+   · chispas: true para la cuarta reacción del mismo golpe: CHISPAS Y POLVO (apagadas de fábrica). Saltan del punto del choque solo si el golpe
+     encendió su luz, y nunca dos veces antes de ENTRE_LUCES en toda la escena. Pocas y cortas (AlmaMotorEscena.CHISPAS); en calma no hay.
+     es.chispas las lleva ({ p, e: edad, d: cuánto dura, t: 0 chispa · 1 polvo, r: tamaño }) para quien las dibuje. Sin golpes no cuestan nada.
+     Decisión 253 (docs/decisiones/253-chispas-y-polvo.md) */
+var AlmaMotorEscena=(o)=>{
+const N=typeof AlmaMotor!=='undefined'?AlmaMotor:require('./alma-motor.js'),m=o.m,uno=()=>1,no=()=>false,ritmo=o.ritmo||uno,calma=o.calma||no,ciclo=o.ciclo_s||3.6;
+const ENTRE_LUCES=.34,ASIENTA_S=12;let resto=0,reloj=0,real=0,mira=null,mirando=0,semilla=7,salto=-9;m.golpes=[];const chispas=[],azar=()=>(semilla=semilla*16807%0x7fffffff)/0x7fffffff;
+const libre=e=>e.tipo==='pelota'&&!e.agarrada,quieta=e=>e.dormida||(e.flota&&(e.reposa||0)>.5);
+/* La que flota no se duerme: está quieta si lleva medio segundo casi sin moverse (un instante en la punta del vaivén no cuenta). */
+function avanza(){N.paso(m);for(const e of m.piezas)if(e.flota)e.reposa=!e.agarrada&&Math.hypot(...e.v)<.01?(e.reposa||0)+N.PASO:0}
+function enciende(e,fuerza){if(!e||e.tipo!=='pelota'||real-(e.encendio??-9)<ENTRE_LUCES)return false;e.encendio=real;e.toca=Math.max(e.toca||0,Math.min(.75,fuerza*.13));return true}
+/* Las chispas salen rasantes de donde se tocó, abriéndose a los lados sobre la pared o el piso (así no quedan detrás de la pieza), y apenas hacia afuera; el polvo se
+   levanta despacio. */
+function salta(ev){const C=AlmaMotorEscena.CHISPAS;if(ev.fuerza<C.fuerza||real-salto<ENTRE_LUCES)return;salto=real;
+ const q=ev.quien,d=ev.donde,n0=q&&q.p?[q.p[0]-d[0],q.p[1]-d[1],q.p[2]-d[2]]:[0,1,0],l=Math.hypot(...n0)||1,n=n0.map(x=>x/l),u=Math.abs(n[1])<.9?[0,1,0]:[1,0,0],a=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]],la=Math.hypot(...a),t1=a.map(x=>x/la),t2=[n[1]*t1[2]-n[2]*t1[1],n[2]*t1[0]-n[0]*t1[2],n[0]*t1[1]-n[1]*t1[0]];
+ const k=Math.min(1,ev.fuerza/C.fuerte),cu=Math.round(C.por_golpe[0]+(C.por_golpe[1]-C.por_golpe[0])*k);
+ for(let i=0;i<cu+C.polvo&&chispas.length<C.tope;i++){const t=i<cu?0:1,g=azar()*6.2832,va=t?.15+.25*azar():(.15+.5*azar())*(1+k),vl=t?.2+.35*azar():(1+1.8*azar())*(1+k),D=t?C.dura_polvo:C.dura,cg=Math.cos(g)*vl,sg=Math.sin(g)*vl;
+  chispas.push({p:[d[0]+n[0]*.02,d[1]+n[1]*.02,d[2]+n[2]*.02],v:[n[0]*va+t1[0]*cg+t2[0]*sg,n[1]*va+t1[1]*cg+t2[1]*sg,n[2]*va+t1[2]*cg+t2[2]*sg],e:0,d:D[0]+(D[1]-D[0])*azar(),t,r:t?.03+.025*azar():.012+.012*azar()})}}
+/* Vuelan con el mismo reloj de todo (dt ya viene con el ritmo de Alma): la chispa cae con su peso y rebota apenas en el piso; el polvo se frena y sube un poco. */
+function vuelan(dt){let j=0;const piso=m.sala?m.sala.min[1]:-1e9;for(const c of chispas){c.e+=dt;if(c.e>=c.d)continue;const f=c.t?Math.exp(-dt*2.4):Math.exp(-dt*.8);c.v[0]*=f;c.v[2]*=f;c.v[1]=c.t?c.v[1]*f+.12*dt:c.v[1]*f-m.g*.5*dt;
+  for(let i=0;i<3;i++)c.p[i]+=c.v[i]*dt;if(c.p[1]<piso){c.p[1]=piso;c.v[1]*=-.35}chispas[j++]=c}chispas.length=j}
+function reparte(ev){const a=enciende(ev.quien,ev.fuerza),b=enciende(ev.con_quien,ev.fuerza);if(o.chispas&&(a||b))salta(ev);if(o.sonido)o.sonido.golpe(ev,m.sala);if(o.alGolpe)o.alGolpe(ev)}
+/* En calma no se ve caer nada: la física corre de una vez hasta que todo descansa, y los golpes de ese rato no cuentan. */
+function asienta(){
+ for(let i=0;i<ASIENTA_S/N.PASO&&m.piezas.some(e=>libre(e)&&!quieta(e));i++)avanza();for(const e of m.piezas)if(libre(e)){e.v=[0,0,0];e.w=[0,0,0];if(e.flota)e.reposa=1;else e.dormida=true}m.golpes.length=0;resto=0}
+function cuadro(dtReal,noche=0){
+ const qu=!!calma();real+=dtReal;const dt=Math.min(.05,dtReal)*(qu?1:ritmo());reloj+=dt;let cambia=false;
+ if(chispas.length){if(qu)chispas.length=0;else vuelan(dt);cambia=true}
+ if(qu){if(m.piezas.some(e=>libre(e)&&!quieta(e))){asienta();cambia=true}}
+ else{resto=Math.min(resto+dt,.05);while(resto>=N.PASO){avanza();resto-=N.PASO}for(const ev of m.golpes)reparte(ev);m.golpes.length=0}
+ if(o.sonido)o.sonido.cuadro();
+ mirando=Math.max(0,mirando-dt/2.2);const ojo=o.ojo?o.ojo():null;
+ m.piezas.forEach((e,i)=>{if(e.tipo!=='pelota')return;const a=mirando>0&&mira&&!e.agarrada?mira:ojo;
+  if(a){const q=[...e.q];N.mirar(e,a,qu?9:dt,e.flota?.8:1);if(Math.hypot(q[0]-e.q[0],q[1]-e.q[1],q[2]-e.q[2],q[3]-e.q[3])>1e-4)cambia=true}
+  const c=qu?1:Math.min(1,(e.crece??1)+dt*3.2);if(c!==(e.crece??1))cambia=true;e.crece=c;
+  e.toca=qu?0:Math.max(0,(e.toca||0)-dt*1.1);const l=noche*(e.flota?.62:.42)*(qu?1:.92+.08*Math.sin(reloj*2*Math.PI/ciclo+i*1.9))+e.toca*.55,antes=e.luz||0;
+  e.luz=qu?l:antes+(l-antes)*(1-Math.exp(-dt*7));if(Math.abs(e.luz-antes)>2e-4||e.agarrada||!quieta(e)&&!qu)cambia=true});
+ return cambia}
+return{cuadro,mira(p){mira=[...p];mirando=1},m,chispas}};
+/* Cuántas y cuánto duran: de por_golpe[0] a por_golpe[1] chispas según la fuerza (fuerza: la mínima, en m/s; fuerte: desde ahí, todas), más polvo; nunca más de
+   tope a la vez en toda la escena, y todas se van en menos de un segundo. */
+AlmaMotorEscena.CHISPAS={por_golpe:[3,8],polvo:3,tope:32,fuerza:.8,fuerte:5,dura:[.22,.5],dura_polvo:[.5,.9]};
+if(typeof module!=='undefined')module.exports=AlmaMotorEscena;
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, cv = $('c'), M = window.AlmaMotorCubo, D = null, dice = $('dice');
+  try { D = M(cv); } catch (e) {}
+  if (!D) { dice.textContent = 'Este aparato no puede dibujar el cuarto en 3D.'; return; }
+  var LOGO = {"d":"M-1.98 115L51 0.5L103.98 115M156.5 -5V95.5H223M283.5 115V0L333.5 45.05L383.5 0V115M438.02 115L491 0.5L543.98 115","trazo":9,"caja":[-9,-9,560,118],"ancho":0.6199};
+  /* el cielo de cada fase (los mismos cinco colores del inicio en 3D) y qué tan alto va el sol */
+  var CIELO = {}, SOL = { noche: .04, anochecer: .2, atardecer: .38, amanecer: .44, dia: .78 }, NOM = { noche: 'Noche', anochecer: 'Anochecer', atardecer: 'Atardecer', amanecer: 'Amanecer', dia: 'Día' }, FIGURA = ['ventana', 'persiana', 'hojas'];
+  [['noche', '303B68 3A4675 485380 5C6490 787A9E'], ['anochecer', '5C6A87 828BA8 AEAEC4 D0C8D0 D9CAB1'], ['atardecer', '2C3D9E 5659B5 AE7EBD EC9CB0 F8AD89'], ['amanecer', '8FA3C8 B2AEC6 E2B6A6 F1C29C E6A585'], ['dia', '819ABE 97A7C1 B6B2B8 C4A392 958484']].forEach(function (x) {
+    CIELO[x[0]] = [].concat.apply([], x[1].split(' ').map(function (c) { return [0, 2, 4].map(function (i) { return parseInt(c.slice(i, i + 2), 16) / 255; }); })); });
+  var mq = window.matchMedia('(prefers-reduced-motion: reduce)'), h = new Date().getHours(), f0 = h < 5 || h >= 20 ? 'noche' : h < 7 ? 'amanecer' : h < 17 ? 'dia' : h < 19 ? 'atardecer' : 'anochecer';
+  var S = { op: 'suave', fase: f0, de: f0, k: 1, cie: new Float32Array(CIELO[f0]), sol: SOL[f0], t: 0, lenta: false, calma: mq.matches, pasea: false, niv: {}, nivel: 'alto', ms: [], an: 0, raf: 0, sucia: true, sig: 0, va: 0 };
+  var A = { x: 0, y: 0, hx: 0, hy: 0, tx: 0, ty: 0, vx: 0, vy: 0, R: 60, dedo: null }, V = { g: 0, a: 0 }, P = [], W = 0, H = 0, CA = null;
+  var suave = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  /* la cara tallada: el logo oficial, trazo por trazo, en un lienzo */
+  (function () { var c = document.createElement('canvas'), x, k = 1024 / 88 * 100 * LOGO.ancho / LOGO.caja[2]; c.width = c.height = 1024; x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 512 - (LOGO.caja[0] + LOGO.caja[2] / 2) * k, 512 - (LOGO.caja[1] + LOGO.caja[3] / 2) * k); x.lineWidth = LOGO.trazo; x.strokeStyle = '#000'; x.stroke(new Path2D(LOGO.d)); D.cara(c); })();
+  /* las piezas de gel: la barra de arriba, el menú y dos botones, con lo de adentro dibujado simple */
+  function pieza(x, y, r, o, pinta) {
+    var l = o.l || 1.9, k = D.porPunto(l), p = { sx: x, sy: y, l: l, px: r, pex: o.ex || 0, pey: 0, t: [r * k, r * k, r * k], ex: (o.ex || 0) * k, ey: 0, f: o.f || .74, crece: 1, dedo: [0, 0], alcance: r * k * 1.25, hueco: 0, goma: [0, 0], onda: [0, 0], S: [1, 1, 1], pildora: o.pil ? [o.pil[0] * k, o.pil[1] * k, 1] : [0, 0, 0], incl: [0, 0], tono: o.tono || [1, 1, 1, 0], tinta: o.tinta || null, tira: [0, 0], luz: 0, p: D.enPantalla(V, x, y, l), hoja: null };
+    var w = 2 * (r + p.pex), a = 2 * r, z = Math.min(3, 2000 / w), c = document.createElement('canvas'), q; c.width = Math.ceil(w * z); c.height = Math.ceil(a * z); q = c.getContext('2d'); q.scale(z, z); q.translate(w / 2, a / 2); q.fillStyle = q.strokeStyle = '#fff'; q.textBaseline = 'middle'; q.lineCap = q.lineJoin = 'round';
+    pinta(q, r, p.pex); p.hoja = D.hoja(c); return p;
+  }
+  var letra = function (q, t) { q.font = '600 ' + t + 'px Montserrat,-apple-system,system-ui,sans-serif'; };
+  function acomoda() {
+    W = cv.clientWidth; H = cv.clientHeight; if (W < 40 || H < 40) return; P.forEach(function (p) { D.gl.deleteTexture(p.hoja); });
+    var ch = Math.min(1, W / 390, H / 520), rb = 24 * ch, ex = Math.max(10, W / 2 - rb - 14);
+    A.R = Math.min(W * .27, H * .2); A.hx = W / 2; A.hy = H * .44; if (!A.x) { A.x = A.hx; A.y = A.hy; } A.tx = A.hx; A.ty = A.hy;
+    P = [pieza(W / 2, 12 + rb, rb, { ex: ex, f: .6 }, function (q, r, e) { letra(q, 16 * ch); q.fillText('9:41 a. m.', -e + 4, -8 * ch); letra(q, 11.5 * ch); q.fillText('Miércoles, 30 dic', -e + 4, 9.5 * ch); q.lineWidth = 2 * ch; q.beginPath(); q.arc(e - 6, 0, 8 * ch, 0, 7); q.stroke(); }),
+      pieza(W / 2 - rb - 8, H - 12 - rb, rb, { ex: ex - rb - 8, f: .6, pil: [-(ex - rb - 8) + 46 * ch, 34 * ch] }, function (q, r, e) { letra(q, 14 * ch); q.fillText('Tablero', -e + 12 * ch, .5); q.lineWidth = 2 * ch; [.25, .6, .95].forEach(function (u) { q.beginPath(); q.arc(e * u, 0, 8 * ch, 0, 7); q.stroke(); }); }),
+      pieza(W - 14 - rb, H - 12 - rb, rb, { tono: [.86, .22, .12, .9], tinta: { oscura: [1.4, 1.37, 1.33], clara: [1.4, 1.37, 1.33] } }, function (q, r) { q.lineWidth = 2.4 * ch; [-.3, 0, .3].forEach(function (u) { q.beginPath(); q.moveTo(-r * .32, r * u); q.lineTo(r * .36, r * u); q.stroke(); }); }),
+      pieza(W * .5, H * .8, 34 * ch, { l: 2.55, tono: [.36, .92, .52, .62], tinta: { oscura: [0, .05, .02] } }, function (q, r) { q.lineWidth = r * .16; q.beginPath(); q.arc(r * .2, -r * .2, r * .5, 1.75, 2.95); q.stroke(); }),
+      pieza(W * .2, H * .86, 26 * ch, { l: 2.55 }, function (q, r) { q.lineWidth = r * .13; q.beginPath(); q.arc(0, -r * .04, r * .4, .9, 6.9); q.lineTo(-r * .38, r * .46); q.closePath(); q.stroke(); })];
+    S.sucia = true;
+  }
+  /* la escena de un cuadro: el sol y el cielo de la fase, Alma donde va, y la cadena de imagen que se eligió */
+  function pinta() {
+    var k = S.sol, L = [-.78 * 1.14, .36 + .40 * k, .62], n = Math.hypot(L[0], L[1], L[2]), no = 1 - suave(.10, .42, k), l = D.ZC;
+    var alma = { x: A.x, y: A.y, D: 2 * A.R, I: [1 / A.R, 0, 0, 1 / A.R], giro: 0, r2: A.R, p: D.enPantalla(V, A.x, A.y, l), r: A.R * D.porPunto(l), luz: Math.min(.85, .5 * (.16 + .7 * no) + .15 * no), tinte: [1, 1, 1], alfa: 1 };
+    P.forEach(function (p) { p.luz = no * .34; });
+    var F = { fase: S.fase, de: S.de, a: S.fase, k: S.k }, v = { g: V.g, a: V.a, L: L.map(function (x) { return x / n; }), cielo: S.cie, dia: .10 + .90 * suave(.10, .55, k), geles: P, alma: alma };
+    D.dibuja(v, Math.min(window.devicePixelRatio || 1, 3), M.IMAGEN[S.op] ? { imagen: M.IMAGEN[S.op], nivel: S.nivel, calma: S.calma, plantilla: M.plantilla(F, S.t, S.calma), nubes: M.nubes(F, S.t, S.calma), chispas: CA ? CA.es.chispas : null } : null);
+  }
+  /* ALMA CAE: la suelta el núcleo del motor en el mismo cuarto (sus paredes y su piso), y del mismo golpe salen el rebote y, con la cadena, las chispas y el polvo
+     (la escena del motor). En calma no cae. Al rato vuelve flotando a su lugar. */
+  function cae() {
+    if (S.calma || !W || !window.AlmaMotor || !window.AlmaMotorEscena) return; var N = window.AlmaMotor, s = D.medida(), l = D.ZC, r = A.R * D.porPunto(l), m = N.mundo(); m.sala = { min: [-s.x, 0, -s.z], max: [s.x, s.y, 9] };
+    var p = N.crear(m, 'pelota', { t: [r, r, r], p: D.enPantalla(V, A.x, A.y, l), v: [(Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * .7), 1.4, 0] });
+    CA = { m: m, p: p, t: 0, es: window.AlmaMotorEscena({ m: m, chispas: true, ritmo: function () { return S.lenta ? .5 : 1; }, calma: function () { return S.calma; } }) }; S.pasea = false; A.dedo = null;
+  }
+  var SITIOS = [[.5, .44], [.32, .33], [.68, .55], [.32, .58], [.68, .3]];
+  function cuadro(hms) {
+    S.raf = 0; if (document.hidden || !W) return; var va = hms - (S.an || hms - 16), dt = Math.min(.05, va / 1000) * (S.lenta ? .5 : 1), vivo = S.sucia; S.an = hms; S.sucia = false; S.t += dt;
+    /* el nivel lo elige el motor con lo que tarda el cuadro */
+    if (va < 400) { S.ms.push(va); if (S.ms.length > 30) S.ms.shift(); if (S.ms.length === 30 && hms > S.va) { S.va = hms + 250; var nv = M.nivel(S.niv, S.ms.slice().sort(function (a, b) { return a - b; })[15], hms, false); if (nv !== S.nivel) { S.nivel = nv; S.ms = []; cuenta(); } } }
+    /* la hora: el cielo, el sol y la plantilla pasan de una fase a otra sin salto (en calma, de una vez) */
+    var f = S.calma ? 1 : 1 - Math.exp(-dt * 4), falta = 0, C = CIELO[S.fase]; for (var i = 0; i < 15; i++) { var x = C[i] - S.cie[i]; falta = Math.max(falta, Math.abs(x)); S.cie[i] += x * f; }
+    falta += Math.abs(SOL[S.fase] - S.sol); S.sol += (SOL[S.fase] - S.sol) * f; if (S.k < 1) { S.k = S.calma ? 1 : Math.min(1, S.k + dt / 1.2); falta += 1; if (S.k >= 1) S.de = S.fase; }
+    /* Alma: sigue al dedo, pasea de un lugar a otro, o vuelve a su casa. En calma no viaja: aparece donde va. */
+    if (S.pasea && !A.dedo && !S.calma && S.t > S.sig) { S.sig = S.t + 1.7; var s = SITIOS[1 + (Math.random() * (SITIOS.length - 1) | 0)]; A.tx = W * s[0]; A.ty = H * s[1]; }
+    if (!S.pasea && !A.dedo) { A.tx = A.hx; A.ty = A.hy; }
+    if (CA && (S.calma || A.dedo)) CA = null;
+    if (CA) { CA.es.cuadro(Math.min(.05, va / 1000), 0); CA.t += dt; var q = D.aPantalla(V, CA.p.p); A.x = q[0]; A.y = q[1]; A.vx = A.vy = 0; vivo = true; if (CA.t > 3.4 || (CA.t > 1.2 && CA.p.dormida && !CA.es.chispas.length)) CA = null; }
+    else if (S.calma) { if (A.x !== A.tx || A.y !== A.ty) vivo = true; A.x = A.tx; A.y = A.ty; A.vx = A.vy = 0; }
+    else { var w2 = A.dedo ? 26 : 13; A.vx += ((A.tx - A.x) * w2 * w2 - 2 * w2 * A.vx) * dt; A.vy += ((A.ty - A.y) * w2 * w2 - 2 * w2 * A.vy) * dt; A.x += A.vx * dt; A.y += A.vy * dt; if (Math.hypot(A.tx - A.x, A.ty - A.y) + Math.hypot(A.vx, A.vy) * .05 > .05) vivo = true; }
+    pinta();
+    /* despierto mientras algo cambie; sin calma, las hojas se mecen y el grano vive, así que sigue. En calma, quieto, se duerme. */
+    if (vivo || falta > 1e-3 || S.pasea || A.dedo || (!S.calma && M.IMAGEN[S.op])) pide(); else S.an = 0;
+  }
+  function pide() { if (!S.raf && !document.hidden) S.raf = window.requestAnimationFrame(cuadro); }
+  function cuenta() {
+    var pl = M.plantilla({ fase: S.fase }, 0, true), t = { hoy: 'A · Hoy', suave: 'B · Suave', intenso: 'C · Intenso' }[S.op] + ' · ' + NOM[S.fase];
+    dice.textContent = M.IMAGEN[S.op] ? t + ' · ' + FIGURA[pl[0]] + ' · nivel ' + S.nivel + (S.calma ? ' · en calma' : '') : t;
+  }
+  var marca = function (sel, on) { [].forEach.call(document.querySelectorAll(sel), function (b) { b.setAttribute('aria-pressed', on(b) ? 'true' : 'false'); }); };
+  function pon() { marca('[data-imagen]', function (b) { return b.getAttribute('data-imagen') === S.op; }); marca('[data-fase]', function (b) { return b.getAttribute('data-fase') === S.fase; }); $('pasea').setAttribute('aria-pressed', S.pasea); $('pasea').disabled = S.calma; $('cae').disabled = S.calma; $('lenta').setAttribute('aria-pressed', S.lenta); $('calma').setAttribute('aria-pressed', S.calma); cuenta(); S.sucia = true; pide(); }
+  $('dock').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.hasAttribute('data-tab')) { [].forEach.call(document.querySelectorAll('.tabs button'), function (t) { var si = t === b; t.setAttribute('aria-selected', si ? 'true' : 'false'); $(t.getAttribute('data-tab')).classList.toggle('on', si); }); return; }
+    if (b.hasAttribute('data-imagen')) S.op = b.getAttribute('data-imagen');
+    else if (b.hasAttribute('data-fase')) { var f = b.getAttribute('data-fase'); if (f !== S.fase) { S.de = S.fase; S.fase = f; S.k = 0; } }
+    else if (b.id === 'cae') cae();
+    else if (b.id === 'pasea') { S.pasea = !S.pasea; S.sig = 0; }
+    else if (b.id === 'lenta') S.lenta = !S.lenta;
+    else if (b.id === 'calma') { S.calma = !S.calma; if (S.calma) S.pasea = false; }
+    pon();
+  });
+  /* arrastrar a Alma con el dedo */
+  cv.addEventListener('pointerdown', function (e) { var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (Math.hypot(x - A.x, y - A.y) > A.R * 1.25) return; A.dedo = e.pointerId; A.tx = x; A.ty = y; try { cv.setPointerCapture(e.pointerId); } catch (z) {} pide(); });
+  cv.addEventListener('pointermove', function (e) { if (A.dedo !== e.pointerId) return; var r = cv.getBoundingClientRect(); A.tx = Math.max(A.R, Math.min(W - A.R, e.clientX - r.left)); A.ty = Math.max(A.R, Math.min(H - A.R, e.clientY - r.top)); pide(); });
+  var suelta = function (e) { if (A.dedo === e.pointerId) { A.dedo = null; pide(); } }; cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta);
+  $('ayuda-abrir').onclick = function () { $('ayuda').showModal(); }; $('ayuda-cerrar').onclick = function () { $('ayuda').close(); };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { S.an = 0; pide(); } });
+  cv.addEventListener('webglcontextlost', function () { W = 0; dice.textContent = 'El cuarto se cerró. Abre la prueba otra vez.'; });
+  new ResizeObserver(function () { acomoda(); if (W) { pinta(); pide(); } }).observe(cv);
+  /* para las revisiones de la sesión: el estado y el dibujante */
+  window.BANCO = { S: S, A: A, D: D, pinta: pinta, pon: pon, cae: cae, caida: function () { return CA; } };
+  acomoda(); pon();
+})();
+</script>
+</body>
+</html>

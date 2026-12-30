@@ -1,0 +1,60 @@
+{
+  "titulo": "Imagen de cine",
+  "proyecto": {
+    "id": "pjmy9r3few398",
+    "nombre": "Imagen de cine del motor propio",
+    "proyecto": "Alma",
+    "subproyecto": "Motor propio",
+    "guion": {
+      "intro": "El cuarto del inicio en 3D con la nueva cadena de imagen del motor propio. Elige cómo se ve mejor: como está hoy, cine suave o cine intenso.",
+      "minutos": 3,
+      "opciones": [
+        {
+          "grupo": "imagen",
+          "titulo": "¿Cómo se ve mejor?",
+          "opciones": [
+            {
+              "k": "A",
+              "t": "Como está hoy"
+            },
+            {
+              "k": "B",
+              "t": "Cine suave"
+            },
+            {
+              "k": "C",
+              "t": "Cine intenso"
+            }
+          ]
+        }
+      ],
+      "pasos": [
+        {
+          "haces": "Toca A, B y C y mira el cuarto, las barras y a Alma.",
+          "deberia": "Debería cambiar la luz del cuarto: en B y C hay más contraste y una sombra con dibujo en la pared; las letras se leen igual.",
+          "donde": "app"
+        },
+        {
+          "haces": "En Hora, toca Amanecer, Día, Atardecer y Noche.",
+          "deberia": "Debería cambiar la sombra con cada hora (persiana, hojas, ventana) sin saltos, y de noche el cuarto sigue viéndose.",
+          "donde": "app"
+        },
+        {
+          "haces": "En Mirar, toca «Alma pasea» y luego «Cámara lenta». También arrástrala con el dedo.",
+          "deberia": "Debería verse nítida cuando está quieta y con un desenfoque corto solo mientras viaja, sin estela que se quede.",
+          "donde": "app"
+        },
+        {
+          "haces": "En B o en C, en Mirar, toca «Alma cae».",
+          "deberia": "Debería caer, rebotar en el piso y en la pared, y soltar unas pocas chispas y un poco de polvo donde toca; duran menos de un segundo y luego vuelve a su lugar.",
+          "donde": "app"
+        },
+        {
+          "haces": "En Mirar, toca «En calma».",
+          "deberia": "Debería quedar todo quieto: las hojas no se mecen, Alma no pasea ni cae, y no hay desenfoque ni chispas.",
+          "donde": "app"
+        }
+      ]
+    }
+  }
+}

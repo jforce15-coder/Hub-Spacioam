@@ -250,8 +250,15 @@ vec3 de(vec3 c){return pow(c,vec3(2.2))*2.;}
 void main(){vec2 uv=gl_FragCoord.xy/R,ve=Ve*smoothstep(Mo.z*1.08+length(Ve)*.5,Mo.z*.9,distance(gl_FragCoord.xy,Mo.xy));vec3 c;
  if(dot(ve,ve)>1.){c=vec3(0.);for(int i=0;i<7;i++)c+=de(texture(es,uv+ve*(float(i)/6.-.5)/R).rgb);c/=7.;}else c=de(texture(es,uv).rgb);
  o=vec4(cine(c+de(texture(rs,uv).rgb)*fb*texture(es,uv).a),1.);}`;
+/* ——— LAS CHISPAS Y EL POLVO ——— (o.chispas; Decisión 253 (docs/decisiones/253-chispas-y-polvo.md)) un solo paso de puntos, solo cuando hay: cada una es un punto suave que
+   suma su luz a la escena, detrás del gel y de Alma (nada los tapa). b: dónde (x, y), tamaño en puntos, y cuánta vida le queda (negativa si es polvo). */
+const VX='#version 300 es\nlayout(location=1) in vec4 b;out float k,tp;void main(){gl_Position=vec4(b.xy,0.,1.);gl_PointSize=b.z;k=abs(b.w);tp=step(b.w,0.);}';
+const FX=`#version 300 es
+precision highp float;
+uniform vec3 Ci,co,cp;in float k,tp;out vec4 o;
+void main(){vec2 q=gl_PointCoord*2.-1.;float s=max(1.-dot(q,q),0.);s*=s;vec3 c=mix(co*(s*s*2.6+s*.5)*k,cp*s*.11*k*(2.-k),tp);o=vec4(pow(c*(Ci.y>.5?.5:1.),vec3(1./2.2)),0.);}`;
 const VS='#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
-function prog(fs,cine){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,cine?fs.replace('300 es\n','300 es\n#define CINE\n'):fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
+function prog(fs,cine,vs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs||VS],[gl.FRAGMENT_SHADER,cine?fs.replace('300 es\n','300 es\n#define CINE\n'):fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
 const PN=prog(FN),PR=[],arma=c=>({PB:prog(FS,c),PD:prog(FD,c),PC:prog(FC,c),PG:prog(FG,c),PA:prog(FA,c),...(c?{PL:prog(FL),PR:prog(FR),PT:prog(FT),PP:prog(FP)}:0)});PR[0]=arma(0);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
 /* Los lienzos de adentro. q0 y q1: lo guardado del cuarto (unidades 4 y 5). m0 y m1: lo que se mueve (6 y 7). ft: el cuarto ya junto, chico y con sus
    versiones borrosas, para verse a través del gel (1). */
@@ -281,8 +288,8 @@ function tinta(e,v,y){const t=Math.max(0,Math.min(3.999,y*4)),i=t|0,c=[0,1,2].ma
    esc: puntos por punto de pantalla.
    o (la cadena de imagen; sin o, o con imagen 0, todo sale como siempre): { imagen (cuánto cine, de 0 a 1: AlmaMotorCubo.IMAGEN), nivel ('alto', 'medio' o
    'bajo': AlmaMotorCubo.nivel), calma (sin desenfoque, sin suavizado en el tiempo y con el grano quieto), plantilla ([cuál, giro, fuerza, vaivén]: AlmaMotorCubo.plantilla),
-   nubes ([cuánta, deriva]: AlmaMotorCubo.nubes) }. */
-let clave='',his=0,ant=null,tibio=false;const hechos={cuarto:0,cuadros:0,nivel:'hoy'},OBTURADOR=.5,ESTELA=22;/* cuánto del camino de un cuadro se desenfoca, y hasta cuántos puntos */
+   nubes ([cuánta, deriva]: AlmaMotorCubo.nubes), chispas (las de la escena: es.chispas de AlmaMotorEscena; en calma no se dibujan) }. */
+let clave='',his=0,ant=null,tibio=false,PX=null,puntos=null;const hechos={cuarto:0,cuadros:0,nivel:'hoy',chispas:0},CHISPAS=32,OBTURADOR=.5,ESTELA=22;/* cuánto del camino de un cuadro se desenfoca, y hasta cuántos puntos */
 function dibuja(v,esc,o){const K=o&&o.imagen>0?Math.min(1,o.imagen):0,ci=K?1:0,nv=!ci?0:o.nivel==='bajo'?0:o.nivel==='medio'?1:2,vivo=nv>1&&!o.calma,{PB,PD,PC,PG,PA,PL,PR:PF,PT,PP}=PR[ci]||(PR[ci]=arma(ci));
  const cw=Math.max(1,cv.clientWidth),ch=Math.max(1,cv.clientHeight),w=Math.max(2,Math.round(cw*esc)),h=Math.max(2,Math.round(ch*esc)),A=v.alma&&v.alma.alfa>.003?v.alma:null,s=medida(),c=camara(v.g,v.a),MA=[...c.x,...c.y,...c.z],AL=A?[...A.p,A.r*A.alfa]:[0,0,0,0];
  const pt=ci&&o.plantilla||[0,0,0,0],go=[pt[0],pt[1],pt[2]*K,o&&o.calma?0:pt[3]],nb=ci&&o.nubes||[0,0],nu=[Math.max(0,Math.min(1,nb[0]||0)),o&&o.calma?0:nb[1]||0],rayos=nv>0&&go[2]>0?1:0,ji=vivo?[hechos.cuadros*.6180339%1-.5,hechos.cuadros*.7548777%1-.5]:[0,0],gz=ci&&!o.calma?hechos.cuadros%61*7.31:0,sa=nv>0?1:0;hechos.nivel=ci?AlmaMotorCubo.NIVELES[nv]:'hoy';
@@ -305,7 +312,8 @@ function dibuja(v,esc,o){const K=o&&o.imagen>0?Math.min(1,o.imagen):0,ci=K?1:0,n
   gl.bindFramebuffer(gl.FRAMEBUFFER,AT.f);gl.viewport(0,0,fx,fy);gl.uniform2f(u.R,fx,fy);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE1);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0)}
  tibio=vivo;if(sa)mide(ES,w,h,[12],0,gl.CLAMP_TO_EDGE,ancho());
  gl.bindFramebuffer(gl.FRAMEBUFFER,sa?ES.f:null);gl.viewport(0,0,w,h);gl.uniform2f(u.R,w,h);gl.uniform3f(u.Ci,K,sa,gz);gl.drawArrays(gl.TRIANGLES,0,3);
- const k=w/cv.clientWidth,caja=(x0,y0,x1,y1)=>{x0=Math.max(0,x0*k)|0;y0=Math.max(0,y0*k)|0;x1=Math.min(w,x1*k);y1=Math.min(h,y1*k);if(x1<=x0||y1<=y0)return false;gl.scissor(x0,Math.floor(h-y1),Math.ceil(x1-x0),Math.ceil(y1-y0));return true};
+ const k=w/cv.clientWidth;hechos.chispas=0;if(ci&&!o.calma&&o.chispas&&o.chispas.length)chispea(v,o.chispas,k,w,h,K,sa);
+ const caja=(x0,y0,x1,y1)=>{x0=Math.max(0,x0*k)|0;y0=Math.max(0,y0*k)|0;x1=Math.min(w,x1*k);y1=Math.min(h,y1*k);if(x1<=x0||y1<=y0)return false;gl.scissor(x0,Math.floor(h-y1),Math.ceil(x1-x0),Math.ceil(y1-y0));return true};
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.SCISSOR_TEST);
  if(sa)gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);/* con la cadena, el gel marca dónde está: ahí no va el resplandor */
  gl.useProgram(PG.p);const g=PG.u;gl.uniform1i(g.atras,1);gl.uniform1i(g.hoja,0);gl.uniform1f(g.fe,Math.log2(w/fx));gl.uniform2f(g.R,w,h);gl.uniform4f(g.V,TY*s.as,TY,2*TY/h,0);gl.uniform3fv(g.ojo,c.ojo);gl.uniformMatrix3fv(g.M,false,MA);gl.uniform3fv(g.L,v.L);gl.uniform1f(g.dia,v.dia);gl.uniform3f(g.Ci,K,sa,gz);
@@ -319,6 +327,14 @@ function dibuja(v,esc,o){const K=o&&o.imagen>0?Math.min(1,o.imagen):0,ci=K?1:0,n
  if(sa){mide(BL,fx,fy,[13],1,gl.CLAMP_TO_EDGE,ancho());gl.bindFramebuffer(gl.FRAMEBUFFER,BL.f);gl.viewport(0,0,fx,fy);gl.useProgram(PL.p);gl.uniform2f(PL.u.R,fx,fy);gl.uniform1f(PL.u.um,1.05-.2*K);gl.uniform1i(PL.u.es,12);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE13);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
   mide(RS,mw,mh,[14],0,gl.CLAMP_TO_EDGE,ancho());gl.bindFramebuffer(gl.FRAMEBUFFER,RS.f);gl.viewport(0,0,mw,mh);gl.useProgram(PF.p);gl.uniform2f(PF.u.R,mw,mh);gl.uniform2f(PF.u.Rb,fx,fy);gl.uniform1i(PF.u.bl,13);gl.drawArrays(gl.TRIANGLES,0,3);
   const p=PP.u;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(PP.p);gl.uniform2f(p.R,w,h);gl.uniform2fv(p.Ve,ve);gl.uniform3f(p.Ci,K,0,gz);gl.uniform3f(p.Mo,A?A.x*k:0,A?h-A.y*k:0,A?A.D*.5*k:0);gl.uniform1f(p.fb,.52*K);gl.uniform1i(p.es,12);gl.uniform1i(p.rs,14);gl.drawArrays(gl.TRIANGLES,0,3)}}
+/* Las chispas y el polvo: la primera vez arma su programa y su lista de puntos; sin chispas no se llega aquí (no cuesta nada). Suman luz (no tapan) y no tocan la
+   cuarta cuenta de la escena. Después se dibujan el gel y Alma, encima. */
+function chispea(v,ch,k,w,h,K,sa){
+ if(!PX){PX=prog(FX,0,VX);puntos={v:gl.createVertexArray(),b:gl.createBuffer(),d:new Float32Array(CHISPAS*4),tope:(gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)||[1,64])[1]};gl.bindVertexArray(puntos.v);gl.bindBuffer(gl.ARRAY_BUFFER,puntos.b);gl.bufferData(gl.ARRAY_BUFFER,puntos.d,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);gl.bindVertexArray(null)}
+ const W=cv.clientWidth,H=cv.clientHeight,d=puntos.d;let n=0;for(const c of ch){if(n>=CHISPAS)break;const s=aPantalla(v,c.p),vida=1-c.e/c.d;if(!(s[2]>.2)||!(vida>0))continue;d[n*4]=s[0]/W*2-1;d[n*4+1]=1-s[1]/H*2;d[n*4+2]=Math.min(puntos.tope,Math.max(2,2*c.r/porPunto(s[2])*k));d[n*4+3]=c.t?-vida:vida;n++}
+ if(!n)return;const i=9,sol=sua(.1,.5,v.dia),g=x=>Math.pow(v.cielo[i+x],2.2)*(.25+.75*v.dia);
+ gl.useProgram(PX.p);gl.uniform3f(PX.u.Ci,K,sa,0);gl.uniform3f(PX.u.co,2.4,1.5+.35*sol,.62+.5*sol);gl.uniform3f(PX.u.cp,g(0),g(1),g(2));
+ gl.bindVertexArray(puntos.v);gl.bindBuffer(gl.ARRAY_BUFFER,puntos.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,d,0,n*4);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);gl.drawArrays(gl.POINTS,0,n);gl.disable(gl.BLEND);gl.bindVertexArray(null);hechos.chispas=n}
 function dedo(v,x,y){const c=camara(v.g,v.a),b=cv.getBoundingClientRect(),s=medida(),a=((x-b.left)/b.width*2-1)*TY*s.as,k=(1-(y-b.top)/b.height*2)*TY,d=[0,1,2].map(i=>c.x[i]*a+c.y[i]*k-c.z[i]),l=Math.hypot(...d);return{o:c.ojo,d:d.map(q=>q/l)}}
 /* De un punto de la pantalla a un lugar del cuarto a cierta distancia del ojo, y al revés. */
 const enPantalla=(v,x,y,l)=>{const c=camara(v.g,v.a),W=cv.clientWidth,H=cv.clientHeight,a=(x/W*2-1)*TY*W/H*l,b=(1-y/H*2)*TY*l;return[0,1,2].map(i=>c.ojo[i]+c.x[i]*a+c.y[i]*b-c.z[i]*l)};

@@ -511,7 +511,7 @@
   var carga = function (src) { return new Promise(function (ok, mal) { var s = d.createElement("script"); s.src = src; s.onload = ok; s.onerror = mal; d.head.appendChild(s); }); };
   var raiz = function () { var s = d.querySelector('script[src*="alma-inicio3d.js"]'); return s ? s.src.replace(/js\/alma-inicio3d\.js.*$/, "") : "../"; };
   /* Lo que se baja del Motor propio, con su ?v= (si cambia uno, sube el suyo; lo revisa .github/inicio3d.js) */
-  var MOTOR = [["AlmaMotorCubo", "js/alma-motor-cubo.js?v=2026-12-30-cine"], ["AlmaMotorSonido", "js/alma-motor-sonido.js?v=2026-12-29-gel"]];
+  var MOTOR = [["AlmaMotorCubo", "js/alma-motor-cubo.js?v=2026-12-30-chispas"], ["AlmaMotorSonido", "js/alma-motor-sonido.js?v=2026-12-29-gel"]];
 
   async function arma() {
     var R = raiz(); await Promise.all(MOTOR.map(function (x) { return w[x[0]] ? 0 : carga(R + x[1]); }));

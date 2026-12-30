@@ -58,4 +58,4 @@ niveles, un teléfono con poca batería no paga lo que no puede.
 ## Lo que sigue
 - La elección de Juan en Alma › Pruebas («Imagen de cine»). Con ella, `IMAGEN` en `js/alma-inicio3d.js`.
 - Que el gel reciba la plantilla, si Juan lo pide al verla.
-- **Chispas y polvo** (pedido el 30-dic-2026, sin empezar): la cuarta reacción del golpe de la Decisión 244. Su ticket está en `specs/2026-12-30-motor-imagen-cine/tareas.md` (T7).
+- **Chispas y polvo**, la cuarta reacción del golpe de la Decisión 244: hechas, en la Decisión 253.

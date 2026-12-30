@@ -278,3 +278,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 250 | [Señales de demanda: el recolector solo junta filas con su fuente; nunca pone un precio](250-senales-de-demanda.md) | vigente |
 | 251 | [Precios vive en su propio proyecto: nace fuera del Hub y se enciende como biblioteca, igual que el Kindle](251-precios-aparte.md) (completa la 207, la 248 y la 250) | vigente |
 | 252 | [La cadena de imagen del motor propio: cine con fórmulas propias, por niveles, y apagada hasta que Juan elija mirando](252-imagen-de-cine.md) (completa la 244 y la 242) | vigente |
+| 253 | [Chispas y polvo: la cuarta reacción del mismo golpe del motor propio, pocas, cortas y apagadas de fábrica](253-chispas-y-polvo.md) (completa la 244 y la 252) | vigente |

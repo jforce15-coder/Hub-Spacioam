@@ -34,7 +34,7 @@ prototipo (Almas que caen, ruedan y chocan dentro de un cubo) y aquí entra al H
 
 ## Por qué
 Con un solo evento, el golpe, el destello y el sonido no se pueden desfasar ni contradecir. Con una sola puerta de sonido, las reglas de
-calma siguen en un lugar. Sin mallas ni librerías pesa unos 74 KB (58 antes de la cadena de imagen, Decisión 252).
+calma siguen en un lugar. Sin mallas ni librerías pesa unos 80 KB (58 antes de la cadena de imagen, Decisión 252; 74 antes de las chispas, Decisión 253).
 
 ## Lo que no se toca
 - No abras un `AudioContext` en el motor ni toques un golpe sin la puerta. No lo prendas de fábrica.
@@ -53,4 +53,5 @@ calma siguen en un lugar. Sin mallas ni librerías pesa unos 74 KB (58 antes de 
 
 ## Lo que sigue
 - La cadena de imagen del dibujante (cine, por niveles, apagada hasta que Juan elija): Decisión 252.
+- Chispas y polvo, la cuarta reacción del mismo golpe (apagadas de fábrica): Decisión 253.
 - Que las escenas de la siesta con golpes (la caja, la pelota) usen el evento del choque para su luz y su sonido.

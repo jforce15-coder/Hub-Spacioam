@@ -57,9 +57,10 @@ Para todo cuerpo de persona que generemos: Health, Body, el Coach y cualquier re
 6. **Uno sigue al otro.** El hombro empieza, el codo llega un momento después y la muñeca al final. El codo nunca se dobla al revés.
 7. **Lo revisa una máquina:** pie que resbala, articulación que salta y ciclo que no cierra.
 
-**Qué lo revisa.** En la app, `Pruebas/Cuerpo/RevisaCuerpo.swift`: ahí viven los topes, los límites y sus fuentes, y corre en «Probar el coach» con todos los
-ejercicios, junto con cuánto tardan en bajar y subir. Un cuerpo nuevo arma sus cuadros y le pregunta lo mismo; si trae manos, le pasa también la muñeca, y si camina, el giro de pelvis y torso. La 1 y la 2 se
-miran además en el PR: la fuente y las medidas van en el código. Un render sin esqueleto (un video) no pasa por ahí: revísalo contra las 7, cuadro por cuadro y a 0,5×.
+**Qué lo revisa.** En la app, `Pruebas/Cuerpo/RevisaCuerpo.swift`: ahí viven los topes, los límites y sus fuentes, y corre en «Probar el coach»
+con todos los ejercicios, junto con cuánto tardan en bajar y subir. Un cuerpo nuevo arma sus cuadros y le pregunta lo mismo; si trae manos, le
+pasa también la muñeca, y si camina, el giro de pelvis y torso. La 1 y la 2 se miran además en el PR: la fuente y las medidas van en el código.
+Un render sin esqueleto (un video) no pasa por ahí: revísalo contra las 7, cuadro por cuadro y a 0,5×.
 
 ## Caja de herramientas
 - `ds/movimiento.md`, `ds/velocidad.md`, `ds/tokens/roca.json`

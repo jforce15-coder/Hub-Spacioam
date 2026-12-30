@@ -48,6 +48,8 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'NUBE_IA_LLAVE', min: 32, para: 'IA local en la nube: la llave que muestra UNA vez docs/infra/nube-ia-setup.sh en Cloud Shell; pégala tal cual (64 letras)' },   // 18-dic-2026 (nubeia.js). Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)
   { nombre: 'NUBE_IA_ENCENDIDO', min: 1, para: 'IA local en la nube: el Hub puede prenderla en cuanto está su llave; el tope de US$30 al mes siempre manda (de fábrica, encendida)' },   // 18-dic-2026 (nubeia.js)
   { nombre: 'DASHSCOPE_API_KEY', min: 20, para: 'Videos simples con Wan · Alibaba Model Studio' },   // 17-dic-2026 (generador.js)
+  { nombre: 'ARK_API_KEY', min: 20, para: 'Videos con Seedance · BytePlus ModelArk (la cuenta pide saldo y activar el modelo)' },   // 30-dic-2026 (generador.js). Decisión 254 (docs/decisiones/254-tres-rutas-de-video.md)
+  { nombre: 'META_MODEL_API_KEY', min: 20, para: 'Imágenes y videos con Meta · Meta Model API (Muse Image y Muse Video)' },   // 30-dic-2026 (generador.js)
   { nombre: 'ARTIFICIAL_ANALYSIS_KEY', para: 'Modelo Alma: la llave gratis de Artificial Analysis (artificialanalysis.ai → API); sin ella el puntaje sale de las otras 3 fuentes' },   // 23-dic-2026 (modeloalma.js)
   /* Los 4 con Claude Code: apagado hasta que estén las tres. Decisión 218 (docs/decisiones/218-los-4-con-dos-cerebros.md) */
   { nombre: 'CUATRO_RUTINA_PUERTA', min: 20, para: 'Los 4 con Claude Code: la dirección de su puerta (empieza con https://los4-puerta.). Va primero: sin ella, la llave y el ID no hacen nada' },
@@ -75,6 +77,8 @@ var LLAVES_CONSEGUIR_ = {
   GOOGLE_WEB_RISK_KEY: { url: 'https://console.cloud.google.com/apis/library/webrisk.googleapis.com', pasos: '«Habilitar» · en «Credenciales», una «Clave de API» solo para Web Risk · en «Cuotas», ponle un tope.' },
   TMDB_TOKEN: { url: 'https://www.themoviedb.org/settings/api', pasos: 'Copia el «Token de acceso de lectura de la API», el largo.', forma: /^eyJ/ },
   DASHSCOPE_API_KEY: { url: 'https://modelstudio.console.alibabacloud.com/', pasos: 'Arriba a la derecha elige Singapur. Abre «API Key», crea una y cópiala.', forma: /^sk-/ },
+  ARK_API_KEY: { url: 'https://ai.byteplus.com/ark/region:ap-southeast-1/apiKey', pasos: 'Toca «Create API key» y cópiala. Antes activa el modelo Seedance: pide saldo en la cuenta.' },
+  META_MODEL_API_KEY: { url: 'https://dev.meta.ai/', pasos: 'Entra, abre «API keys», toca «Create API key» y cópiala: sale una sola vez.' },
   ARTIFICIAL_ANALYSIS_KEY: { url: 'https://artificialanalysis.ai/data-api', pasos: 'Entra con tu cuenta gratis, crea una llave y cópiala.' }
 };
 /* Los que son un interruptor y no una llave: con 1 está encendido y con 0 apagado. El valor es el de fábrica (el que usa el código

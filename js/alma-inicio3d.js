@@ -89,7 +89,7 @@
   var L_MENU = 1.9, L_HABLA = 2.55;   // a qué distancia del ojo flota cada grupo
 
   var V = { capa: null, toque: null, cv: null, D: null, son: null, roca: null, P: [], B: [], bots: {}, raf: 0, vivo: false, aparte: true, reloj: 0, cargando: null, dedo: null, vista: { g: 0, a: 0 }, dest: { g: 0, a: 0 },
-    sol: .78, solVa: .78, lado: -.78, cie: null, esc: 2, tope: 2, piso: 2, ritmo: [], prueba: null, probado: 0, probo: 0, mira: 0, rinde: 60, sucia: true, an: 0, ms: 16, lento: 0, t: 0, real: 0, oyo: 0, quieto: false, huella: "", sueltos: [] };
+    sol: .78, solVa: .78, lado: -.78, cie: null, esc: 2, tope: 2, piso: 2, ritmo: [], prueba: null, probado: 0, probo: 0, mira: 0, rinde: 60, imagen: 0, nivel: "alto", niv: {}, sucia: true, an: 0, ms: 16, lento: 0, t: 0, real: 0, oyo: 0, quieto: false, huella: "", sueltos: [] };
   /* La luz que la persona eligió. de: { k (la altura del sol, de 0 a 1), hasta (ms), h (1, 2 o 3) }, lo único que se guarda, y solo en este aparato;
      puesta: ya se la dimos a la Habitación; dedo: mientras se baja el sol; abre: se ve la pregunta. */
   var Z = { de: null, puesta: false, dedo: null, abre: false, reloj: 0, calla: 0 };
@@ -459,7 +459,13 @@
   function despeja() { var a = V.alma; V.B.forEach(function (c) { var b = V.bots[c.id], x = c.p.sx + c.x, y = c.p.sy + c.y, no = c.p.crece < .7; if (!no && b.firstChild && a) { var m = CON_NOMBRE[c.id] ? b.firstChild.offsetWidth / 2 : c.an, z = CON_NOMBRE[c.id] ? y + c.al + 14 : y; no = Math.hypot(Math.max(0, Math.abs(a.x - x) - m), Math.max(0, Math.abs(a.y - z) - 12)) < a.D / 2 + 6; } if (c.tapa !== no) { c.tapa = no; b.classList.toggle("bajo", no); b.classList.toggle("nace", c.p.crece < .1); } }); }   // al nacer (girar el aparato), el letrero se guarda de una: sin quedarse un momento solo donde estaba
   function pinta() { V.alma = laRoca(noche()); despeja(); if (V.alma && (V.sucia || V.alma.tam !== V.tam)) { V.sucia = false; V.tam = V.alma.tam; laCara(V.roca); }
     if (V.alma && !V.aparte && w.performance.now() > V.entero) { V.entero = Infinity; h.classList.add("i3d-alma"); h.classList.toggle("i3d-cara", !!V.tallada); }   // el cuerpo plano se va cuando el cuarto ya se ve entero
-    V.D.dibuja(Object.assign({ geles: V.P.filter(function (p) { return p.hoja && p.p; }), alma: V.alma }, V.vista, luz()), V.esc); }
+    V.D.dibuja(Object.assign({ geles: V.P.filter(function (p) { return p.hoja && p.p; }), alma: V.alma }, V.vista, luz()), V.esc, imagen()); }
+  /* LA CADENA DE IMAGEN del motor (js/alma-motor-cubo.js): cuánto cine lleva el inicio. Hoy 0 (como siempre) hasta que Juan elija mirando el banco «Imagen de cine»;
+     al elegir, se cambia IMAGEN aquí (AlmaMotorCubo.IMAGEN.suave o .intenso) y nada más. La plantilla de luz y las nubes salen de la fase de Alma (SAVidrio.fase) y las hojas se
+     mecen con el tiempo de la página; quieto (ahorro o «reducir movimiento»), ni se mecen ni hay desenfoque ni estela. El nivel lo elige el motor (puntos).
+     Decisión 252 (docs/decisiones/252-imagen-de-cine.md) */
+  var IMAGEN = 0;
+  function imagen() { var M = w.AlmaMotorCubo, k = V.imagen || IMAGEN; if (!k || !M.plantilla) return null; var q = V.quieto || ahorra(), F = w.SAVidrio && w.SAVidrio.fase ? w.SAVidrio.fase() : null; if (ahorra()) V.nivel = "bajo"; return { imagen: k, nivel: V.nivel, calma: q, plantilla: M.plantilla(F, V.t, q), nubes: M.nubes(F, V.t, q) }; }
   /* NITIDEZ (Juan, 29-dic-2026: «está borroso»). Alma, sus letras y los íconos nunca bajan de 2 puntos por punto de pantalla (o los que tenga la pantalla, si
      tiene menos). Un aparato puede ir a 30 cuadros por decisión suya (bajo consumo, calor): ahí bajar puntos no ayuda y solo emborrona. Por eso se
      PRUEBA: baja al piso, mira si de verdad va más rápido y, si no, los devuelve y no vuelve a probar mientras no vaya todavía más lento. Si ya en el piso cada cuadro
@@ -468,6 +474,8 @@
   function puntos(va, hms) {
     if (va > 400) { V.ritmo = []; V.lento = 0; return; }   // volvió de otra pantalla: eso no es lentitud
     V.ritmo.push(va); if (V.ritmo.length > 30) V.ritmo.shift(); if (V.ritmo.length < 30 || hms < V.mira) return; V.mira = hms + 250; V.ms = media(V.ritmo);
+    /* con la cadena de imagen, primero baja ella (alto → medio → bajo) y solo después se prueban los puntos: lo último que se toca es la nitidez */
+    if (V.imagen || IMAGEN) { var nv = w.AlmaMotorCubo.nivel(V.niv, V.ms, hms, ahorra()); if (nv !== V.nivel) { V.nivel = nv; V.ritmo = []; return; } if (nv !== "bajo" && V.ms > w.AlmaMotorCubo.RITMO.lento) return; }
     if (V.prueba) { if (V.ms > V.prueba.ms * .88) { V.esc = V.prueba.esc; V.probado = V.prueba.ms; V.probo = hms; } else V.tope = V.esc; V.prueba = null; V.ritmo = []; return; }
     if (V.ms > 21 && V.esc > V.piso && (!V.probado || V.ms > V.probado * 1.3 && hms - V.probo > 6e4)) { V.prueba = { ms: V.ms, esc: V.esc }; V.esc = V.piso; V.ritmo = []; return; }
     if (V.ms > V.rinde && V.esc <= Math.max(V.piso, V.tope)) { if (!V.lento) V.lento = hms; if (hms - V.lento > 4000) { V.rendido = true; w.setTimeout(apaga, 0); } } else V.lento = 0;
@@ -503,7 +511,7 @@
   var carga = function (src) { return new Promise(function (ok, mal) { var s = d.createElement("script"); s.src = src; s.onload = ok; s.onerror = mal; d.head.appendChild(s); }); };
   var raiz = function () { var s = d.querySelector('script[src*="alma-inicio3d.js"]'); return s ? s.src.replace(/js\/alma-inicio3d\.js.*$/, "") : "../"; };
   /* Lo que se baja del Motor propio, con su ?v= (si cambia uno, sube el suyo; lo revisa .github/inicio3d.js) */
-  var MOTOR = [["AlmaMotorCubo", "js/alma-motor-cubo.js?v=2026-12-30-solecito"], ["AlmaMotorSonido", "js/alma-motor-sonido.js?v=2026-12-29-gel"]];
+  var MOTOR = [["AlmaMotorCubo", "js/alma-motor-cubo.js?v=2026-12-30-cine"], ["AlmaMotorSonido", "js/alma-motor-sonido.js?v=2026-12-29-gel"]];
 
   async function arma() {
     var R = raiz(); await Promise.all(MOTOR.map(function (x) { return w[x[0]] ? 0 : carga(R + x[1]); }));

@@ -1,0 +1,15 @@
+# Tareas: motor-imagen-cine
+- [x] T1 [H4] La variante CINE del dibujante, apagada sin `o` (`js/alma-motor-cubo.js`) · prueba: `node .github/alma-motor.js` (los pasos de siempre) · Cómo probarlo: 1. Abre el inicio en 3D. Debería verse igual que antes.
+- [x] T2 [H1] Luz del cielo propio, plantilla de luz, sombra de contacto, aire, reflejos del cuarto de verdad, brillo de superficie real y curva de cine · prueba: capturas de antes y después y `node .github/inicio3d-navegador.js --parte=luz --imagen=intenso`.
+- [x] T3 [H1][H3] Resplandor, suavizado en el tiempo y desenfoque por velocidad (niveles medio y alto; nada en calma) · prueba: `node .github/alma-motor.js`.
+- [x] T4 [H2] El nivel lo elige el motor (`AlmaMotorCubo.nivel`) y el inicio lo usa antes de tocar los puntos (`js/alma-inicio3d.js`) · prueba: `node .github/alma-motor.js`.
+- [x] T5 [H1] El banco «Imagen de cine» (A · B · C, hora y mirar), revisado con `node .github/prueba-liviana.js` y `node tools/prueba-enviar.js --solo-revisar`.
+- [x] T5b [H1] Nubes del cielo propio, con fórmula y según la fase de Alma (`AlmaMotorCubo.nubes`): sombra suave que pasa y reflejo en Alma; quietas en calma · prueba: `node .github/alma-motor.js`.
+- [ ] T6 [H1] Juan elige; con su elección, `IMAGEN` en `js/alma-inicio3d.js`.
+- [ ] T7 [H1] **Chispas y polvo** (siguiente ticket, sin empezar; pedido el 30-dic-2026). La cuarta reacción del mismo golpe de la Decisión 244 (del evento único del núcleo ya salen el movimiento, la luz y el sonido). Sin niebla:
+  - Nace de `golpe` del núcleo (`js/alma-motor.js`), nunca de un evento aparte: pocas partículas (tope fijo por golpe y en total), cortas (menos de un segundo), con la fuerza del golpe.
+  - Respeta `ENTRE_LUCES` (nunca más de 3 destellos por segundo): si la luz del golpe se calló, las chispas también.
+  - Con «reducir movimiento», ahorro o Modo calma no aparecen.
+  - Las dibuja el dibujante (`js/alma-motor-cubo.js`) en un solo paso, con la curva de cine; no agrega un segundo brillo a Alma.
+  - No cuesta nada cuando no hay golpes, y con 700 piezas en el núcleo el paso de física no sube (se mide igual que aquí: 1, 60 y 700 piezas).
+  - Prueba: en `.github/alma-motor.js` (un golpe da chispas una vez; en calma, ninguna; dentro de `ENTRE_LUCES`, ninguna) · Cómo probarlo: una opción en el banco «Imagen de cine» (o su banco propio) donde Alma choca y saltan.

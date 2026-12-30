@@ -7,9 +7,11 @@
    solo, y lo escrito en el gel también se lee en las luces de en medio. Al paso de Alma, las barras se hunden y vuelven. Apagado no baja el motor. En la app, la fecha deja el centro para Los 4.
    La luz que llega a la pantalla (cuarto, gel, Alma y su volumen) tiene un mínimo a toda hora, y el lienzo lleva los puntos de la pantalla.
    Tarda, así que no frena el PR: se corre a mano al tocar js/alma-inicio3d.js o js/alma-motor-cubo.js.
-   Uso: node .github/inicio3d-navegador.js [--fotos=carpeta] [--parte=tamanos|luz|solecito|gestos|siesta|cara] (necesita playwright; sin --parte, todas. Partida, va en paralelo) */
+   Con --imagen=suave|intenso (y --nivel=alto|medio|bajo) todo lo anterior se mide con la cadena de imagen del motor prendida. Decisión 252 (docs/decisiones/252-imagen-de-cine.md)
+   Uso: node .github/inicio3d-navegador.js [--fotos=carpeta] [--imagen=suave|intenso] [--nivel=alto|medio|bajo] [--parte=tamanos|luz|solecito|gestos|siesta|cara] (necesita playwright; sin --parte, todas. Partida, va en paralelo) */
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
 const R = path.join(__dirname, '..'), FOTOS = (process.argv.find((a) => a.startsWith('--fotos=')) || '').split('=')[1] || '';
+const IMAGEN = (process.argv.find((a) => a.startsWith('--imagen=')) || '').split('=')[1] || '', NIVEL = (process.argv.find((a) => a.startsWith('--nivel=')) || '').split('=')[1] || 'alto';   // la cadena de imagen del motor: suave o intenso, y su nivel (sin --imagen, el inicio como siempre)
 const PARTE = (process.argv.find((a) => a.startsWith('--parte=')) || '').split('=')[1] || '', PARTES = ['tamanos', 'luz', 'solecito', 'gestos', 'siesta', 'cara'], va = (n) => !PARTE || PARTE === n; if (PARTE && !PARTES.includes(PARTE)) { console.log('::error::No hay parte «' + PARTE + '»: ' + PARTES.join(', ')); process.exit(1); }
 let mal = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); mal = 1; } };
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2' };
@@ -33,7 +35,7 @@ async function abrir(b, base, o) {
   if (o.zona) { const c = await ctx.newCDPSession(p); await c.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0, ...o.zona } }); }
   await p.goto(base + 'alma/inicio.html' + (o.q || '?vidrio=dia'), { waitUntil: 'domcontentloaded' });
   if (!o.apagado) { await p.waitForFunction(() => window.AlmaInicio3D && AlmaInicio3D._V.D && !AlmaInicio3D._V.aparte && AlmaInicio3D._V.lista && AlmaInicio3D._V.alma && /\d/.test(AlmaInicio3D._V.tarjeta || ''));
-    await p.evaluate(() => { AlmaInicio3D._V.rinde = 1e9; });   // sin tarjeta gráfica todo va lento: aquí no se rinde (esa regla la prueba .github/inicio3d.js)
+    await p.evaluate(([i, n]) => { const V = AlmaInicio3D._V; V.rinde = 1e9; if (i) { V.imagen = AlmaMotorCubo.IMAGEN[i]; V.nivel = n; AlmaMotorCubo.nivel = () => n; } }, [IMAGEN, NIVEL]);   // sin tarjeta gráfica todo va lento: aquí no se rinde (esa regla la prueba .github/inicio3d.js)
     /* el bucle se para: la prueba lleva el tiempo (sin tarjeta gráfica cada cuadro tarda mucho) */
     if (o.suelta) await p.waitForTimeout(1500); else await p.evaluate(() => { const V = AlmaInicio3D._V; clearInterval(V.reloj); V.oido.disconnect(); cancelAnimationFrame(V.raf); V.raf = 1; setInterval(() => SANav.siesta({ despertar: true }), 5000); AlmaInicio3D.adelanta(8); }); }   // y Alma no se duerme a media medida: como si alguien tocara la pantalla
   else await p.waitForTimeout(5000);

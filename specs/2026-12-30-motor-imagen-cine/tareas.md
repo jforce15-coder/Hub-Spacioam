@@ -5,7 +5,7 @@
 - [x] T4 [H2] El nivel lo elige el motor (`AlmaMotorCubo.nivel`) y el inicio lo usa antes de tocar los puntos (`js/alma-inicio3d.js`) · prueba: `node .github/alma-motor.js`.
 - [x] T5 [H1] El banco «Imagen de cine» (A · B · C, hora y mirar), revisado con `node .github/prueba-liviana.js` y `node tools/prueba-enviar.js --solo-revisar`.
 - [x] T5b [H1] Nubes del cielo propio, con fórmula y según la fase de Alma (`AlmaMotorCubo.nubes`): sombra suave que pasa y reflejo en Alma; quietas en calma · prueba: `node .github/alma-motor.js`.
-- [ ] T6 [H1] Juan elige; con su elección, `IMAGEN` en `js/alma-inicio3d.js`.
+- [x] T6 [H1] Juan elige; con su elección, `IMAGEN` en `js/alma-inicio3d.js`. Eligió A · «como hoy» (30-dic-2026): `IMAGEN` se queda en 0.
 - [x] T7 [H1] **Chispas y polvo** (hecho en su propio PR, Decisión 253; pedido el 30-dic-2026). La cuarta reacción del mismo golpe de la Decisión 244 (del evento único del núcleo ya salen el movimiento, la luz y el sonido). Sin niebla:
   - Nace de `golpe` del núcleo (`js/alma-motor.js`), nunca de un evento aparte: pocas partículas (tope fijo por golpe y en total), cortas (menos de un segundo), con la fuerza del golpe.
   - Respeta `ENTRE_LUCES` (nunca más de 3 destellos por segundo): si la luz del golpe se calló, las chispas también.

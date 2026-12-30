@@ -30,7 +30,8 @@ lo tenemos actualmente… va a seguir comportándose igual, con hacer los movimi
   foco, uno por cosa. El fondo sigue siendo de la roca: tocar el vacío empieza lo mismo de siempre. **La siesta no aparta ni pausa la capa.**
 - **Gel.** Cada barra es una sola pieza con sus íconos adentro (los del menú de verdad); Llamar, En silencio, Escribir, Conferencia y Centro
   de mando, piezas del mismo gel. Se hunde donde la tocas y se estira. **Un toque corto siempre abre** (hasta 16 px de dedo corrido); **un
-  estirón nunca abre**. La tinta de adentro la decide la hora: textos a 4,5:1 e íconos a 3:1, en las cinco fases.
+  estirón nunca abre**. Al paso de Alma se hunde donde ella lo pisa y al irse tiembla y se levanta (como las barras de siempre, Decisión 132): la
+  capa solo la mira. La tinta de adentro la decide la hora: textos a 4,5:1 e íconos a 3:1, en las cinco fases y en las luces de en medio.
 - **Cada pieza toca su botón de siempre** y no copia ningún camino: Llamar → `SANav.alma`, Escribir → `SANav.expandida.escribir`, En silencio
   → `SANav.silencio`, Conferencia → `#b-conf`, Centro de mando → `#tb-b-pend`, Tablero → `#tb-b-tablero`, Archivos, Notas y Ajustes →
   `#b-arch`, `#b-notas`, `#b-ajustes`, la hora → la Tarjeta de la hora, y las apps del menú → sus botones de `#tb-apps`.
@@ -40,6 +41,7 @@ lo tenemos actualmente… va a seguir comportándose igual, con hacer los movimi
   Conferencia, chicos. Se cierra solo hasta que ninguno pisa a Alma. En horizontal sale de la esquina de abajo a la derecha y el menú va a la
   izquierda.
 - **La luz y el cielo son los de Alma** (`SAVidrio.fase`, la única que los decide), y el sol del cuarto es el astro de la roca: la luz llega de su lado.
+- **El solecito** baja la luz por un rato (Decisión 246).
 - **El gel puede sonar** al apretarlo, apagado de fábrica (Ajustes › Tú › «Sonido del gel»), por la puerta única `SANav.sonidoMotor()`.
 - **Un solo bucle**, que se duerme con la pantalla oculta o la capa apartada; en ahorro o con «reducir movimiento» el gel no tiembla, todo queda
   quieto y se para en cuanto llegó. Sin WebGL 2, en Kindle o con `?vidrio=basico`, la fila no sale.
@@ -74,5 +76,5 @@ igual» sea cierto también mañana: hay una sola fuente de sus movimientos.
 - `.github/inicio3d-navegador.js`
 
 ## Lo que sigue
-- El control de la luz con el astro (un solecito que se arrastra), la mano izquierda y los avisos de la isla dentro del cuarto.
+- La mano izquierda y los avisos de la isla dentro del cuarto.
 - Borrar `js/alma-inicio3d-mundo.js`, cuando Juan diga.

@@ -1,4 +1,7 @@
 # Spec: inicio-widgets
+
+> **30-dic-2026:** Juan quitó estos widgets del inicio. Quedan apagados con EN_INICIO en `js/alma-guia.js` (Decisión 256:
+> `docs/decisiones/256-sin-widget-arriba-de-alma.md`). Las barras que viajan al chat de voz siguen igual.
 **Problema:** el inicio tiene demasiadas cosas sueltas (la nube de pensamiento, las órbitas, la frase de Alma guía, los
 avisos que aparecen arriba de la roca) y, al entrar a una llamada o a un chat, las dos barras desaparecen y aparecen otras:
 se pierde el lugar de las cosas.

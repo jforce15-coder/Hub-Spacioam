@@ -280,4 +280,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 252 | [La cadena de imagen del motor propio: cine con fórmulas propias, por niveles, y apagada: Juan eligió «como hoy»](252-imagen-de-cine.md) (completa la 244 y la 242) | vigente |
 | 253 | [Chispas y polvo: la cuarta reacción del mismo golpe del motor propio, pocas, cortas y apagadas de fábrica](253-chispas-y-polvo.md) (completa la 244 y la 252) | vigente |
 | 255 | [Profundidad de escena: la luz por distancia del Movie still, con luz viva que también sube y baja y ajustes por zona](255-profundidad-de-escena.md) | vigente |
+| 256 | [Arriba de Alma, en el inicio, no hay ningún widget: la Pantalla de Alma queda apagada](256-sin-widget-arriba-de-alma.md) (cambia la 121 y la 167) | vigente |
 | 254 | [Tres rutas de video y dos de imagen: cada una con la API oficial de su proveedor, y quien pide nombra el motor](254-tres-rutas-de-video.md) (completa la 102) | vigente |

@@ -23,10 +23,15 @@ function calpPartes_(nombre) {
 }
 function calpClave_(nombre) { return norm_(nombre).replace(/[^a-z0-9]+/g, ''); }
 
+/* El catálogo solo si ya está en caché (null si no): para lo de fondo que no debe llamar a Hospitable (preciossenales.js).
+   Decisión 250 (docs/decisiones/250-senales-de-demanda.md) */
+function calpCatalogoGuardado_() {
+  try { var c0 = CacheService.getScriptCache().get('calp_catalogo'); return c0 ? JSON.parse(c0) : null; } catch (e) { return null; }
+}
 /* El catálogo de Hospitable (id, nombre y en qué canales está anunciada): una llamada por página cada 6 h. */
 function calpCatalogo_() {
-  var cache = CacheService.getScriptCache(), c0 = cache.get('calp_catalogo');
-  if (c0) { try { return JSON.parse(c0); } catch (e) {} }
+  var cache = CacheService.getScriptCache(), ya = calpCatalogoGuardado_();
+  if (ya) return ya;
   var out = [], p = 1;
   while (p <= 5) {
     var r = hosp_('get', '/properties?per_page=100&include=listings&page=' + p); if (r.code !== 200) break;

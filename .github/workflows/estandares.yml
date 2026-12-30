@@ -1159,6 +1159,9 @@ jobs:
       - name: Reporte de la operación - un conteo por indicador, sin dato nunca es cero, la IA solo el análisis y sin números ajenos, el mes suma y compara, nadie recibe mensajes (dobles)
         # Juan, 7-dic-2026: «todos los días tengamos indicadores del día anterior […] y al final de mes […] cómo estuvo el mes».
         run: node .github/reporte-operacion.js .
+      - name: Señales de demanda - feriados y Semana Santa calculados, ritmo de reservas, sin fuente no entra, lo manual no se pisa, la regla entre fuentes y cada recolector apagado o con tope; nunca un precio (dobles)
+        # Juan, 29-dic-2026: «Usar estrategias inteligentes como las de ver mapas de Google para ver parqueos y ver aumento de demanda antes. Ver eventos importantes en redes» (Decisión 250).
+        run: node .github/precios-senales.js .
       - name: Reporte del día - planes prorrateados por día, sin monto nunca es cero, el plan de Claude solo prorrateado, llamadas del día, el mes suma y nadie recibe mensajes (dobles)
         # Juan, 12-dic-2026: «quiero saber cuánto me está costando todo esto que estamos haciendo por día, y también por mes».
         run: node .github/reporte-dia.js .

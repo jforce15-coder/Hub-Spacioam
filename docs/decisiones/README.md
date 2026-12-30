@@ -275,3 +275,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 246 | [El solecito: bajar la luz de Alma por un rato, con el mismo astro y una sola luz](246-solecito.md) (completa la 238 y la 242) | vigente |
 | 247 | [En Health te ves con tu escaneo, y solo como silueta: el cuerpo en sombra, lo demás con luz y neblina](247-silueta-de-health.md) | vigente |
 | 248 | [Precios del día: una pila de estrategias en ensayo, que no escribe en Hospitable](248-precios-del-dia.md) | vigente |
+| 250 | [Señales de demanda: el recolector solo junta filas con su fuente; nunca pone un precio](250-senales-de-demanda.md) | vigente |

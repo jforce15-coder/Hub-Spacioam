@@ -2736,7 +2736,7 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
   viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen', lecturaSemanaModelo_: 'Lectura de la semana · Nuestra semana',
-  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero',
+  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', psePaginaLeer_: 'Señales de demanda · leer eventos', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero',
   tecladoMejorar_: 'Teclado de Alma · Mejora', segundaMirada_: 'Segunda mirada', consejeroPedir_: 'Consejero', poEstiloDisenar_: 'Perfil de oficio · Tu estilo' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
@@ -3794,6 +3794,8 @@ function aprender() {
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
   try { momentosPasada_(); } catch (e) { console.error('momentosPasada_: ' + e); }   // momentos de la conversación: de 7 a 22, solo lo que cambió, con tope diario (momentos.js, #1102 T4)
+  try { pseSiToca_(); } catch (e) { console.error('pseSiToca_: ' + e); }   // Señales de demanda: desde las 2 programa su corrida aparte, una vez al día (preciossenales.js)
+  try { pseTraficoSiToca_(); } catch (e) { console.error('pseTraficoSiToca_: ' + e); }   // tráfico hacia recintos: apagado de fábrica, sin su llave no corre (preciosrecolectores.js)
   try { torSiToca_(); } catch (e) { console.error('torSiToca_: ' + e); }   // reclasificación de temas: una vez, de noche (temasorden.js, #1102 T6)
   try { fotosGoogleRepasar_(); } catch (e) { console.error('fotosGoogleRepasar_: ' + e); }   // la foto del contacto desde los Contactos de Google de Juan (fotoscontacto.js, #567 T4)
   if (!automejoraOn_()) return;
@@ -6934,6 +6936,7 @@ function dsBotApi_(body) {
       case 'micro_estado': return json_(regMicroEstado_(body));   // una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan (pregunta y opciones); nunca borra (registro.js)
       case 'kindle_arte_prueba': { if (body.rehacer) { try { PropertiesService.getScriptProperties().deleteProperty('KINDLE_ARTE_META'); CacheService.getScriptCache().remove('ka_intento'); } catch (e) {} } const c0 = kaCatalogo_(), o = kaSiguiente_(); return json_({ ok: true, en_catalogo: (c0 && c0.length) || 0, obra: o ? { titulo: o.titulo, artista: o.artista, fecha: o.fecha, url: o.url } : null }); }   // Arte del tablero: arma el catálogo si falta y da la siguiente obra (kindlearte.js); solo lectura del museo
       case 'lectura_armar': case 'lectura_enviar': case 'lectura_cfg': case 'lectura_fuente': case 'lectura_tema': case 'lectura_instalar': case 'lectura_correo': case 'lectura_archivo': case 'lectura_buscar': case 'lectura_mapa': case 'lectura_temas_favoritos': case 'lectura_probar': case 'lectura_armado': case 'lectura_seguir': return json_(lecturaRobot_(body));   // Lectura de la semana al Kindle (lectura.js, T6)
+      case 'precios_senal': return json_(pseRobot_(body));   // Señales de demanda: { fecha, zona, fuerza, fuente } anota una manual; { filas, origen } · { ver } · { correr } · { config } (preciossenales.js)
       case 'mi_reservas': return json_(miReservasRobot_(body));   // { op: sincronizar|estado }: Mi trae ya las reservas de Hospitable a su hoja (mireservas.js)
       case 'claudio_api': return json_(claudioApiEstado_());
       case 'relevo': return json_(claudioRelevoRobot_(body));   // { que: ver|tomar|anotar|soltar, proyecto, quien, … }: por dónde va un trabajo y qué cerebro lo tiene (claudiorelevo.js)

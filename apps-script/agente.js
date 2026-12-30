@@ -384,6 +384,9 @@ function agHerramientas_() {
     T('consultas_tema', '% de consultas de una propiedad que pidieron un tema (30 y 60 días). Solo Juan.', { propiedad: s('Edificio'), tema: s('Vacío: parqueo') }, ['propiedad']),
     T('reporte_mes', 'Reporte del mes de una propiedad como lo cierra Mi (noches, estadías, ocupación en %, ADR, ingresos, fee, gastos, depósito en USD, mes anterior). Para ocupación, ingresos o depósito: repite sus cifras tal cual; si el mes no está, no lo calcules. Cada estadía cuenta en su mes de entrada. Solo Juan.',
       { propiedad: s('Como la digan («Rue 301», «z4 rue»)'), mes: s('AAAA-MM, «octubre», «octubre 2026» o «el mes pasado»; vacío = el último cerrado'), meses: { type: 'integer', description: 'Cuántos meses hacia atrás, para comparar' } }, ['propiedad']),
+    /* Señales de demanda (preciossenales.js; Decisión 250 (docs/decisiones/250-senales-de-demanda.md)): anota un dato para Precios del día; nunca cambia un precio. */
+    T('senal_demanda', 'Anota una señal de demanda: una noche en una zona con más (o menos) gente de lo normal, con su fuente. No cambia precios. Sin confirmado da la pregunta: hazla UNA vez; con su sí, confirmado = true. Solo Juan.',
+      { fecha: s('AAAA-MM-DD: la noche'), zona: s('Zona como la dicen («Z10», «Antigua») o TODO'), fuerza: { type: 'integer', description: '-1 menos de lo normal, 0 no cuenta, 1, 2, 3 lo más alto' }, fuente: s('De dónde salió el dato: quién lo dijo o la dirección'), nota: s('El porqué, en una línea'), probable: { type: 'boolean', description: 'true si no está confirmado' }, confirmado: CAL_SI_ }, ['fecha', 'zona', 'fuerza', 'fuente']),
     /* Reporte de la operación de un rango (reporteoperacion.js, pedido pc1797453190519): los números y el bien · mal · fallas los escribe el código. */
     T('reporte_operacion', 'Operación de Spacio AM de un rango (vacío = últimos 7 días): indicadores vs el período anterior, lo que salió bien, mal, fallas y enlace. Repite sus cifras. Solo Juan.',
       { desde: s('AAAA-MM-DD'), hasta: s('AAAA-MM-DD') }),
@@ -1183,6 +1186,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'consultas_tema': return consultasTema_(adm, inp);   // consultastema.js
     case 'ver_resenas': return inp && (inp.responder === true || inp.responder === 'true') ? responderResena_(adm, inp) : verResenas_(adm, inp);   // resenas.js
     case 'reporte_operacion': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve el reporte de la operación.' }; return ropArmarSemana_(inp.desde, inp.hasta); }   // reporteoperacion.js
+    case 'senal_demanda': { var rSd = pseHerramienta_(adm, inp); if (rSd.hecho) ctx.hechas.push({ tipo: 'dato', resumen: rSd.hecho }); return rSd; }   // preciossenales.js
     case 'reporte_mes': { var rMe = reporteMes_(adm, inp); if (rMe && rMe.ok) tvCandidata_('datos', function () { return tdMes_(rMe); }); return rMe; }   // reportemes.js; el mes en pantalla (tablero.js)
     case 'anillo': return anilloHerramienta_(adm);   // anillo.js: la Lectura del anillo que mandó la app
     case 'ficha_socio': {   // fichasocio.js (#522); al verla en una llamada, el tablero del socio (tarjeta.js, #508 Fase 2)

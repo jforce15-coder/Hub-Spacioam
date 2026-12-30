@@ -17,6 +17,7 @@ function opWaPronto(e) { return Vivo.opWaPronto(e); }
 function pagProcesar(e) { return Vivo.pagProcesar(e); }
 function paraClaudeVozPronto(e) { return Vivo.paraClaudeVozPronto(e); }
 function preciosDia(e) { return Vivo.preciosDia(e); }
+function preciosSenales(e) { return Vivo.preciosSenales(e); }
 function procesarCola(e) { return Vivo.procesarCola(e); }
 function procesarColaPronto(e) { return Vivo.procesarColaPronto(e); }
 function pruebaAbHora(e) { return Vivo.pruebaAbHora(e); }

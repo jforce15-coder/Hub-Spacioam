@@ -14,6 +14,8 @@
    3c. Lo que cuida el dinero y las llaves en esas rutas: el tope del día de Seedance y Meta (con candado; cotizar no suma), el
       gasto anotado al crear y corregido al terminar, cotizar resuelto primero en toda ruta, la bajada que no sigue redirecciones
       sola (la llave solo viaja a la API de su proveedor), los errores sin la llave y solo tareas que el Hub guardó.
+   3d. Lo reservado solo vuelve al tope del día si el proveedor dijo que no (y solo si la tarea es de hoy); las tareas y la
+      devolución se guardan con el candado, releyendo; y NINGUNA llamada del generador sigue redirecciones: todas salen por genUf_.
    4. Gasto: la fila va a IA_USO como «Generación · <tipo> · <ruta>», Gasto de Alma y el Reporte del día la sacan de Claude y la
       ponen en Google u Otros; la comparación de 30 días dice cuánto por ruta y si conviene el plan de Higgsfield.
    node .github/generador.js [raíz] */
@@ -57,28 +59,38 @@ ok(!vistos.length, 'Ningún archivo llama directo a un generador de imágenes o 
   '\n  En su lugar: generarImagen_({ texto, para, aspecto, tamano }) o generarVideo_({ texto, para }) (apps-script/generador.js); lo complejo, ruta higgsfield desde una sesión y generacion_anotar.' : ''));
 const GEN = leer(PUERTA);
 ok((GEN.match(/:generateContent/g) || []).length === 1 && (GEN.match(/video-synthesis/g) || []).length === 1, 'generador.js tiene UNA llamada de imagen y UNA de video');
-ok((GEN.match(/\buf_\(/g) || []).length === 6 && (GEN.match(/function generarVideo_\(/g) || []).length === 1 && (GEN.match(/function generarVideoEstado_\(/g) || []).length === 1,
+ok((GEN.match(/\bgenUf_\(/g) || []).length === 7 && (GEN.match(/function generarVideo_\(/g) || []).length === 1 && (GEN.match(/function generarVideoEstado_\(/g) || []).length === 1,
   'Las tres rutas de video comparten UNA función que crea y UNA que trae la tarea (6 llamadas a internet en todo el archivo: imagen de Google, imagen de Meta, crear, estado, bajar y listar modelos)');
+ok((GEN.match(/\buf_\(/g) || []).length === 1 && GEN.includes('function genUf_(url, op) { op.muteHttpExceptions = true; op.followRedirects = false; return uf_(url, op); }') && !/followRedirects:|muteHttpExceptions:/.test(GEN),
+  'Las 6 llamadas llevan una llave y salen por UNA sola puerta (genUf_), que nunca sigue redirecciones; ninguna llamada lo cambia por su cuenta');
 
 /* ── Dobles ── */
+const TODOS = [], ESCRITOS = [];   // toda llamada a internet y toda escritura de GEN_TAREAS o GEN_GASTO_DIA, de todas las pruebas
 function mundo(props) {
   const P = Object.assign({}, props || {}), filas = [], pedidos = [], archivos = [], cache = {}, nube = [];
   /* reloj.dia: el día que dice el Hub · reloj.sinHoja: IA_USO no deja escribir · candado.ocupado: otro tiene el candado. */
-  const reloj = { dia: '20261217-120000', sinHoja: false }, candado = { ocupado: false, n: 0 };
+  const reloj = { dia: '20261217-120000', sinHoja: false }, candado = { ocupado: false, n: 0, dentro: 0 };
+  const escribir = (k, v) => { if (/^GEN_(TAREAS|GASTO_DIA)$/.test(k)) ESCRITOS.push({ k, dentro: candado.dentro, ocupado: candado.ocupado }); P[k] = String(v); };
   let respuestas = [];
   const blob = (bytes, mime) => { let nombre = ''; const b = { getBytes: () => bytes, getContentType: () => mime, setName: n => { nombre = n; return b; }, setContentType: m => { mime = m; return b; }, getName: () => nombre }; return b; };
   const ctx = {
     console: { log() {}, error() {} }, JSON, Object, Array, String, Number, Date, Math, RegExp, encodeURIComponent, isNaN, isFinite, Buffer,
     CFG: { TZ: 'America/Guatemala' },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (P[k] == null ? null : P[k]), setProperty: (k, v) => { P[k] = String(v); } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (P[k] == null ? null : P[k]), setProperty: escribir }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
-    Utilities: { formatDate: () => reloj.dia, base64Decode: s => Array.from(Buffer.from(s, 'base64')), newBlob: (b, m) => blob(b, m) },
+    /* El día: el de reloj.dia; una fecha de hace más de un día es «otro día». */
+    Utilities: { formatDate: d => reloj.dia + (d && d.getTime && Date.now() - d.getTime() > 864e5 ? ' (otro día)' : ''), base64Decode: s => Array.from(Buffer.from(s, 'base64')), newBlob: (b, m) => blob(b, m) },
     DriveApp: { getFolderById: () => ({ createFile: b => { archivos.push({ nombre: b.getName(), mime: b.getContentType() }); return { getId: () => 'f' + archivos.length }; } }),
       createFolder: () => ({ getId: () => 'carpeta', createFile: b => { archivos.push({ nombre: b.getName(), mime: b.getContentType() }); return { getId: () => 'f' + archivos.length }; } }) },
-    uf_: (url, op) => { pedidos.push({ url, op: op || {} }); const r = respuestas.shift() || { cod: 500, cuerpo: '{}' }; if (r.tira) throw new Error(r.tira);
+    uf_: (url, op) => { const x = { url, op: op || {}, dentro: candado.dentro }; pedidos.push(x); TODOS.push(x); const r = respuestas.shift() || { cod: 500, cuerpo: '{}' };
+      if (r.antes) r.antes();   // lo que otra pasada hizo mientras esta esperaba al proveedor
+      if (r.tira) throw new Error(r.tira);
       return { getResponseCode: () => r.cod, getContentText: () => r.cuerpo || '', getHeaders: () => r.cab || {}, getBlob: () => blob([1, 2, 3], 'application/octet-stream') }; },
     llave_: k => String(P[k] || ''),
-    conCandado_: (fn, op) => { candado.n++; return candado.ocupado ? op.ocupado : fn(); },
+    /* Como el candado único (apps-script/candado.js): quien ya lo tiene pasa; ocupado, devuelve op.ocupado (o lo llama) o falla. */
+    conCandado_: (fn, op) => { candado.n++;
+      if (candado.ocupado && !candado.dentro) { if (!op || !('ocupado' in op)) throw new Error('candado ocupado'); return typeof op.ocupado === 'function' ? op.ocupado() : op.ocupado; }
+      candado.dentro++; try { return fn(); } finally { candado.dentro--; } },
     nubePedir_: o => { nube.push(o); return { ok: false, error: 'la máquina no está' }; },
     registrarUso_: o => { if (reloj.sinHoja) throw new Error('la hoja no deja escribir'); filas.push(o); }
   };
@@ -388,12 +400,79 @@ r = [M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }), M.c
 ok(r[0].ok && !r[1].ok && r[1].clase === 'tope' && /US\$1 /.test(r[1].error.replace(';', ' ')) && M.pedidos.length === 1, 'Tope del día: la propiedad GEN_TOPE_DIA_USD lo cambia');
 M.P.GEN_TOPE_DIA_USD = '1.2';
 r = [M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }), M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' })];
-ok(!r[0].ok && !r[1].ok && r[0].clase !== 'tope' && r[1].clase !== 'tope' && M.pedidos.length === 3 && hoyVan(M) === 0.5076 && M.filas.length === 1, 'Tope del día: si el proveedor no creó el video (error o caída), su estimado se devuelve y no se anota');
+ok(!r[0].ok && !r[1].ok && r[0].clase !== 'tope' && r[1].clase !== 'tope' && M.pedidos.length === 3 && hoyVan(M) === 1.0152 && M.filas.length === 2 && /estimado/.test(M.filas[1].detalle) && Object.keys(JSON.parse(M.P.GEN_TAREAS)).length === 1,
+  'Tope del día: si el proveedor dijo que no, su estimado se devuelve y no se anota; si no respondió, se queda en la cuenta y se anota como estimado');
 ok(['0', 'abc', '-3'].every(t => { const W = mundo(Object.assign({ GEN_TOPE_DIA_USD: t }, TODAS)), x = W.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta' }), y = W.ctx.generarImagen_({ texto: 'x', para: 'prueba', motor: 'meta' }); return !x.ok && !y.ok && x.clase === 'tope' && y.clase === 'tope' && !W.pedidos.length; }),
   'Tope del día: con cero, o con algo que no es un número, no se crea nada de pago');
 M = mundo(TODAS); M.candado.ocupado = true;
 r = M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' });
 ok(!r.ok && /ocupado/.test(r.error) && !M.pedidos.length && !M.filas.length, 'Tope del día: si no consigue el candado, no crea el video (pide que lo intenten otra vez)');
+
+/* ── 3d. Lo reservado solo vuelve si el proveedor dijo que no; las tareas y la devolución, con candado; ninguna llamada sigue
+   redirecciones (Decisión 254) ── */
+/* Sin respuesta, o una respuesta buena sin tarea o sin imagen: se queda en la cuenta y se anota */
+M = mundo(TODAS);
+M.responder([{ cod: 200, cuerpo: '{}' }, { cod: 200, cuerpo: 'no es json' }, { cod: 200, cuerpo: '{"data":[]}' }, { tira: 'Timeout' },
+  { cod: 400, cuerpo: '{"error":{"message":"Unsupported size 2048x1536. Closest supported size: 2048x1520."}}' }, { tira: 'Timeout' }]);
+const n1 = [M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }), M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta' }),
+  M.ctx.generarImagen_({ texto: 'x', para: 'prueba', motor: 'meta' }), M.ctx.generarImagen_({ texto: 'x', para: 'prueba', motor: 'meta' }), M.ctx.generarImagen_({ texto: 'x', para: 'prueba', motor: 'meta' })];
+ok(n1.every(x => !x.ok) && M.pedidos.length === 6 && hoyVan(M) === 0.9376 && M.filas.length === 5 && suma(M) === 0.9376 && M.filas.every(f => /estimado/.test(f.detalle)) && !M.P.GEN_TAREAS && !M.archivos.length,
+  'Si el proveedor no respondió, o respondió bien pero sin tarea o sin imagen, pudo cobrarlo: lo reservado se queda en el tope del día y se anota como estimado');
+M = mundo({ DASHSCOPE_API_KEY: 'sk-wan' });
+M.responder([{ cod: 200, cuerpo: '{}' }, { tira: 'Timeout' }]);
+ok(!M.ctx.generarVideo_({ texto: 'x', para: 'prueba' }).ok && !M.ctx.generarVideo_({ texto: 'x', para: 'prueba' }).ok && !M.filas.length && !M.P.GEN_GASTO_DIA, 'Wan sigue como siempre: no entra en esa cuenta ni anota al crear');
+
+/* Ninguna llamada sigue redirecciones: un 3xx es un error más */
+const salto = { cod: 302, cuerpo: '', cab: { Location: 'https://otro.example/x' } };
+M = mundo(TODAS);
+M.P.GEN_TAREAS = JSON.stringify({ 'cgt-s': { t: Date.now(), ruta: 'seedance', modelo: 'm', seg: 5, para: 'p', aspecto: '9:16', est: 0.5 }, video_s: { t: Date.now(), ruta: 'meta', modelo: 'm', seg: 5, para: 'p', aspecto: '9:16', est: 0.4 }, 't-s': { t: Date.now(), modelo: 'm', seg: 5, para: 'p', aspecto: '9:16' } });
+const tareasAntes = M.P.GEN_TAREAS;
+M.responder(Array.from({ length: 9 }, () => salto));
+const n4 = [M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'wan' }), M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }), M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta' }),
+  M.ctx.generarImagen_({ texto: 'x', para: 'prueba', motor: 'meta' }), M.ctx.generarImagen_({ texto: 'x', para: 'prueba' }), M.ctx.generarVideoEstado_('cgt-s'), M.ctx.generarVideoEstado_('video_s'), M.ctx.generarVideoEstado_('t-s')];
+ok(n4.every(x => x.ok === false) && M.pedidos.length === 8 && M.pedidos.every(x => !/otro\.example/.test(x.url) && x.op.followRedirects === false) && !M.filas.length && hoyVan(M) === 0 && M.P.GEN_TAREAS === tareasAntes && !M.archivos.length,
+  'Al crear, al preguntar por una tarea y en la imagen (Wan, Seedance, Meta y Google) tampoco se sigue una redirección: llega como un error, sin gasto');
+M.ctx.genEstado_(true);
+ok(M.pedidos.length === 9 && M.pedidos[8].op.followRedirects === false && !/otro\.example/.test(M.pedidos[8].url), 'Listar los modelos de Google, igual');
+
+/* La devolución: una vez, con candado, releyendo la tarea; al tope del día solo si la tarea es de hoy */
+M = mundo(TODAS);
+const falla = id => ({ cod: 200, cuerpo: '{"id":"' + id + '","status":"failed","error":{"code":"Raro","message":"x"}}' });
+M.responder([{ cod: 200, cuerpo: '{"id":"cgt-hoy"}' }, { cod: 200, cuerpo: '{"id":"cgt-ayer"}' }, falla('cgt-ayer'), falla('cgt-hoy'), falla('cgt-hoy')]);
+M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }); M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' });
+let TT = JSON.parse(M.P.GEN_TAREAS); TT['cgt-ayer'].t = Date.now() - 2 * 864e5; M.P.GEN_TAREAS = JSON.stringify(TT);
+r = M.ctx.generarVideoEstado_('cgt-ayer');
+ok(!r.ok && r.estado === 'fallo' && hoyVan(M) === 1.0152 && M.filas.length === 3 && M.filas[2].usd === -0.5076 && tareaDe(M, 'cgt-ayer').est === 0, 'Una tarea de otro día que falla: su renglón del gasto se devuelve, pero la cuenta de hoy no se toca (ya no estaba ahí)');
+M.ctx.generarVideoEstado_('cgt-hoy');
+ok(hoyVan(M) === 0.5076 && M.filas.length === 4 && suma(M) === 0 && tareaDe(M, 'cgt-hoy').est === 0 && tareaDe(M, 'cgt-hoy').fallo === 'failed', 'Una tarea de hoy que falla vuelve también a la cuenta de hoy, y queda con su estimado en cero');
+TT = JSON.parse(M.P.GEN_TAREAS); delete TT['cgt-hoy'].fallo; M.P.GEN_TAREAS = JSON.stringify(TT);
+M.ctx.generarVideoEstado_('cgt-hoy');
+ok(hoyVan(M) === 0.5076 && M.filas.length === 4, 'Lo ya devuelto no se devuelve otra vez (lo dice el estimado en cero, no una marca aparte)');
+M = mundo(TODAS);
+M.responder([{ cod: 200, cuerpo: '{"id":"cgt-dos"}' }, Object.assign(falla('cgt-dos'), { antes: () => { const t = JSON.parse(M.P.GEN_TAREAS); t['cgt-dos'].est = 0; t['cgt-dos'].fallo = 'failed'; M.P.GEN_TAREAS = JSON.stringify(t); } })]);
+M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' });
+r = M.ctx.generarVideoEstado_('cgt-dos');
+ok(!r.ok && r.estado === 'fallo' && hoyVan(M) === 0.5076 && M.filas.length === 1, 'Dos pasadas a la vez por la misma tarea: la segunda relee la tarea con el candado y no devuelve lo que la primera ya devolvió');
+M = mundo(TODAS);
+M.responder([{ cod: 200, cuerpo: '{"id":"cgt-oc"}' }, falla('cgt-oc'), falla('cgt-oc')]);
+M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' });
+M.candado.ocupado = true; r = M.ctx.generarVideoEstado_('cgt-oc'); M.candado.ocupado = false;
+ok(!r.ok && r.estado === 'fallo' && hoyVan(M) === 0.5076 && M.filas.length === 1 && tareaDe(M, 'cgt-oc').est === 0.5076 && !tareaDe(M, 'cgt-oc').fallo, 'Sin el candado no se devuelve nada (dice que falló y lo deja para la próxima pasada)');
+M.ctx.generarVideoEstado_('cgt-oc');
+ok(hoyVan(M) === 0 && M.filas.length === 2 && suma(M) === 0 && tareaDe(M, 'cgt-oc').est === 0, 'La próxima pasada lo devuelve, una vez');
+/* Las tareas se guardan releyendo, y nunca se pierden */
+M = mundo(TODAS);
+const otraTarea = id => () => { const t = JSON.parse(M.P.GEN_TAREAS || '{}'); t[id] = { t: Date.now(), ruta: 'meta', modelo: 'm', seg: 5, para: 'otra pasada', aspecto: '9:16', est: 0 }; M.P.GEN_TAREAS = JSON.stringify(t); };
+M.responder([creaMeta('video_m'), listoMeta('video_m'), { cod: 200, antes: otraTarea('video_otra') }]);
+M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta' });
+r = M.ctx.generarVideoEstado_('video_m');
+ok(r.ok && r.estado === 'listo' && tareaDe(M, 'video_m').archivo && tareaDe(M, 'video_m').usd === 0.4 && tareaDe(M, 'video_otra') && tareaDe(M, 'video_otra').para === 'otra pasada', 'Al terminar se guarda solo lo de esa tarea, releyendo: la tarea que otra pasada guardó mientras se bajaba el video no se pierde');
+M = mundo({ DASHSCOPE_API_KEY: 'sk-wan' });
+M.responder([{ cod: 200, cuerpo: '{"output":{"task_id":"t-oc","task_status":"PENDING"}}' }, { cod: 200, cuerpo: '{"output":{"task_status":"SUCCEEDED","video_url":"https://dashscope-result.example/v.mp4"},"usage":{"video_duration":5}}' }, { cod: 200 }]);
+M.candado.ocupado = true;
+r = [M.ctx.generarVideo_({ texto: 'x', para: 'prueba' }), M.ctx.generarVideoEstado_('t-oc')];
+M.candado.ocupado = false;
+ok(r[0].ok && r[1].ok && r[1].estado === 'listo' && tareaDe(M, 't-oc').archivo && M.filas.length === 1 && M.ctx.generarVideoEstado_('t-oc').estado === 'listo' && M.pedidos.length === 3, 'Con el candado ocupado, una tarea que el proveedor ya aceptó se guarda igual (nunca se pierde), y su video también');
 
 /* ── 4. Gasto y comparación ── */
 ok(M.ctx.gastoGen_('Generación · imagen · google').ruta === 'google' && M.ctx.gastoGen_('Chat operativo') === null && M.ctx.gastoGenFuncion_('video', 'wan') === 'Generación · video · wan', 'Un solo lugar arma y lee el nombre de la función (gasto.js)');
@@ -443,7 +522,9 @@ const INI = leer('alma/inicio.html'), motores = vm.runInContext('GEN_MOTORES_', 
 ok(Object.keys(motores).every(k => new RegExp("nombre: '" + motores[k].llave + "'").test(LL) && new RegExp('\\n  ' + motores[k].llave + ": \\{ url: 'https://").test(LL) && INI.includes(motores[k].llave + ': ["')),
   'La llave de cada motor se guarda desde Ajustes › Llaves, con dónde conseguirla, y sale en la pantalla (ARK_API_KEY, META_MODEL_API_KEY)');
 ok(/motor: b\.motor/.test(GEN) && (GEN.match(/motor: b\.motor/g) || []).length === 2 && /motor === 'meta' \? 'meta' : undefined/.test(leer('apps-script/motion.js')), 'El robot deja nombrar el motor en generar_imagen y generar_video, y el Estudio de motion puede mandar su arte por Meta');
-ok((GEN.match(/followRedirects: false/g) || []).length === 1 && /function genTopeDia_\(usd\) \{\n  return conCandado_\(/.test(GEN) && !/LockService/.test(GEN), 'La bajada es UNA y no sigue redirecciones; el tope del día suma con el candado único del Hub');
+ok(/function genTopeDia_\(usd, t\) \{\n  return conCandado_\(/.test(GEN) && !/LockService/.test(GEN) && (GEN.match(/genTareasGuardar_\(/g) || []).length === 3, 'El tope del día suma con el candado único del Hub, y GEN_TAREAS solo se guarda en dos lugares, los dos con el candado');
+ok(TODOS.length > 80 && TODOS.every(x => x.op.followRedirects === false && x.op.muteHttpExceptions === true && !x.dentro), 'En todas las pruebas (' + TODOS.length + ' llamadas): ninguna sigue redirecciones sola y ninguna sale con el candado tomado');
+ok(ESCRITOS.length > 40 && ESCRITOS.every(x => x.dentro || x.ocupado), 'En todas las pruebas: la cuenta del día y las tareas solo se guardan con el candado (o, si estaba ocupado, para no perder una tarea ya aceptada)');
 ok(!/setSharing|ANYONE/.test(GEN) && /llave_\('GEMINI_KEY'\)/.test(GEN) && /llave_\('DASHSCOPE_API_KEY'\)/.test(GEN) && !/UrlFetchApp/.test(GEN), 'Lo generado queda privado, las llaves se leen con llave_ y todo va por uf_');
 
 if (fallo) { console.log('::error::Ruta propia: revisa apps-script/generador.js (la única puerta a los generadores) y gastoGen_ de gasto.js.'); process.exit(1); }

@@ -40,9 +40,11 @@
    · TOPE DEL DÍA de Seedance y Meta (cobran por uso): al crear se suma el estimado de lista a la cuenta del día (GEN_GASTO_DIA,
      con el candado único) y, si con eso pasa de GEN_TOPE_DIA_USD (de fábrica US$5), se niega sin llamar al proveedor y dice el
      tope y cómo cambiarlo. Ese mismo estimado se anota en IA_USO al crear («· estimado»); al terminar solo se anota la
-     diferencia («· ajuste») y, si el proveedor no lo creó o la tarea falló, se devuelve. Wan y Google siguen como siempre.
-   · La bajada del video no sigue redirecciones sola y la llave de un proveedor solo viaja a su propia API. Lo que dice un
-     proveedor en un error se devuelve y se guarda sin la llave (genQuita_). */
+     diferencia («· ajuste»). Lo reservado solo se devuelve si el proveedor dijo que no (300 o más) o si la tarea falló (al
+     tope, solo si es de hoy); si no respondió, o respondió bien sin tarea o sin imagen, se queda y se anota. La devolución
+     y las tareas se guardan con el candado, releyendo. Wan y Google siguen como siempre.
+   · Ninguna llamada del generador sigue redirecciones sola (todas salen por genUf_) y la llave de un proveedor solo viaja a
+     su propia API. Lo que dice un proveedor en un error se devuelve y se guarda sin la llave (genQuita_). */
 
 /* Del más nuevo al anterior conocido. Para cambiar al más nuevo sin tocar código: propiedad GEN_IMAGEN_MODELO. */
 var GEN_IMAGEN_MODELOS_ = ['gemini-nano-banana-3', 'gemini-3-pro-image-preview', 'gemini-2.5-flash-image'];
@@ -130,14 +132,20 @@ function genErrorRutaTexto_(R, clase, cod, msg, modelo) {
     cupo: R.nombre + ' dice que se pasó el cupo: espera un rato y pídelo otra vez.'
   })[clase] || (R.nombre + ' respondió ' + cod + ': ' + msg);
 }
+/* La ÚNICA llamada a internet del generador. Todas llevan una llave, así que ninguna sigue redirecciones sola (un 3xx llega
+   como un error más) y ninguna revienta por el código de la respuesta. */
+function genUf_(url, op) { op.muteHttpExceptions = true; op.followRedirects = false; return uf_(url, op); }
 /* Lo que dice un proveedor nunca lleva la llave: se quita antes de devolverlo o guardarlo (y antes de recortarlo). */
 function genQuita_(s, llave) { return String(s || '').split(llave).join('***'); }
 /* El tope del día de las rutas de pago por uso (Seedance y Meta): al crear se suma el estimado de lista y, si con eso pasa de
    GEN_TOPE_DIA_USD (de fábrica GEN_TOPE_DIA_USD_), no se crea. Con candado: dos pedidos a la vez no se cuelan. Un número negativo
-   devuelve lo reservado (el proveedor no lo creó o no lo cobró). → '' si cabe, o el porqué. Cotizar nunca pasa por aquí. */
-function genTopeDia_(usd) {
+   devuelve lo reservado (el proveedor dijo que no, o no lo cobró); con t (cuándo se reservó), solo si fue hoy: lo de otro día ya
+   no está en esta cuenta. → '' si cabe, o el porqué. Cotizar nunca pasa por aquí. */
+function genTopeDia_(usd, t) {
   return conCandado_(function () {
-    var P = PropertiesService.getScriptProperties(), hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), tope = Number(P.getProperty('GEN_TOPE_DIA_USD') || GEN_TOPE_DIA_USD_), g = {};
+    var dia = function (d) { return Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd'); }, hoy = dia(new Date());
+    if (t && dia(new Date(t)) !== hoy) return '';
+    var P = PropertiesService.getScriptProperties(), tope = Number(P.getProperty('GEN_TOPE_DIA_USD') || GEN_TOPE_DIA_USD_), g = {};
     try { g = JSON.parse(P.getProperty('GEN_GASTO_DIA')) || {}; } catch (e) {}
     var van = g.dia === hoy ? Number(g.usd) || 0 : 0;
     if (usd > 0 && !(van + usd <= tope)) return 'Con esto se pasa el tope del día de Seedance y Meta (US$' + tope + '; hoy van US$' + van + '). Se cambia en las Propiedades del script: GEN_TOPE_DIA_USD.';
@@ -228,13 +236,16 @@ function genImagenMeta_(o, texto, para, aspecto, tamano) {
   if (refs.length) c.images = refs;
   var intentos = [], t0 = Date.now(), cod, j, e, msg, clase, no = genTopeDia_(usd);
   if (no) return { ok: false, ruta: 'meta', clase: 'tope', error: no };
+  /* Lo reservado solo vuelve si Meta dijo que no (300 o más). Si no respondió, o respondió bien sin imagen, pudo cobrarla:
+     se queda en el tope del día y se anota como estimado. */
+  var queda = function () { try { genAnotar_({ tipo: 'imagen', ruta: 'meta', modelo: modelo, usd: usd, para: para, detalle: 'estimado' }); } catch (x) {} };
   for (var i = 0; i < 2; i++) {
     j = {};
     try {
-      var r = uf_(GEN_META_URL_ + (refs.length ? 'images/edits' : 'images/generations'), { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      var r = genUf_(GEN_META_URL_ + (refs.length ? 'images/edits' : 'images/generations'), { method: 'post', contentType: 'application/json',
         headers: { Authorization: 'Bearer ' + llave }, payload: JSON.stringify(c) });
       cod = r.getResponseCode(); try { j = JSON.parse(r.getContentText() || '{}'); } catch (x) {}
-    } catch (x) { genTopeDia_(-usd); return { ok: false, ruta: 'meta', error: 'No pude llamar a Meta: ' + String(x).slice(0, 120), intentos: intentos }; }
+    } catch (x) { queda(); return { ok: false, ruta: 'meta', error: 'No pude llamar a Meta: ' + String(x).slice(0, 120), intentos: intentos }; }
     e = j.error || {}; msg = genQuita_(e.message, llave).slice(0, 200); clase = cod >= 300 ? genErrorRuta_(cod, e.code || e.type, msg) : 'otro';
     intentos.push({ via: 'api', modelo: modelo, codigo: cod, tamano: c.size, error: cod >= 300 && clase !== 'llave' ? msg.slice(0, 160) : undefined });
     var otro = cod === 400 && !i && (msg.match(/\d{3,5}x\d{3,5}/g) || []).filter(function (t) { return t !== c.size; }).pop();
@@ -243,7 +254,7 @@ function genImagenMeta_(o, texto, para, aspecto, tamano) {
   }
   var img = ((j.data || [])[0] || {}).b64_json;
   if (cod >= 300 || !img) {
-    genTopeDia_(-usd);   // Meta solo cobra la imagen que devuelve
+    if (cod >= 300) genTopeDia_(-usd); else queda();
     genUltimo_({ tipo: 'imagen', ok: false, intentos: intentos });
     return { ok: false, ruta: 'meta', modelo: modelo, clase: clase, error: cod >= 300 ? genErrorRutaTexto_(R, clase, cod, msg, modelo) : 'Meta no devolvió imagen: cambia el texto.', intentos: intentos };
   }
@@ -272,8 +283,8 @@ function generarImagen_(o) {
     var conf = { aspectRatio: aspecto }; if (!/2\.5-flash-image/.test(modelo)) conf.imageSize = tamano;
     var r, cod, cuerpo, j;
     try {
-      r = uf_(V.url + encodeURIComponent(modelo) + ':generateContent', {
-        method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: V.headers,
+      r = genUf_(V.url + encodeURIComponent(modelo) + ':generateContent', {
+        method: 'post', contentType: 'application/json', headers: V.headers,
         payload: JSON.stringify({ contents: [{ role: 'user', parts: partes }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: conf } })
       });
       cod = r.getResponseCode(); cuerpo = r.getContentText() || ''; j = {}; try { j = JSON.parse(cuerpo); } catch (e) {}
@@ -369,24 +380,25 @@ function generarVideo_(o) {
   if (o.cotizar) return { ok: true, cotizacion: true, ruta: ruta, modelo: p.modelo, segundos: p.seg, usd_estimado: usd };
   /* Seedance y Meta cobran por uso: su estimado entra al tope del día antes de crear y se anota en cuanto el proveedor acepta
      (el gasto no depende de que alguien pregunte después). Wan sigue como siempre: se anota al terminar. */
-  var pago = ruta !== 'wan', no = pago && genTopeDia_(usd);
+  var pago = ruta !== 'wan', no = pago && genTopeDia_(usd), est = 0;   // est: lo ya anotado de esta tarea
   if (no) return { ok: false, ruta: ruta, clase: 'tope', error: no };
+  /* Lo reservado solo vuelve si el proveedor dijo que no (300 o más). Si aceptó, no respondió o respondió bien sin tarea, pudo
+     cobrarlo: se queda en el tope del día y se anota como estimado. Si la hoja no deja, est queda en 0 y se anota al terminar. */
+  var queda = function () { if (pago) try { genAnotar_({ tipo: 'video', ruta: ruta, modelo: p.modelo, usd: usd, para: para, detalle: p.seg + ' s ' + p.aspecto + ' · estimado' }); est = usd; } catch (e) {} };
   var r, j = {}, cod;
   try {
-    r = uf_(p.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: Object.assign({ Authorization: 'Bearer ' + llave }, p.cab), payload: JSON.stringify(p.cuerpo) });
+    r = genUf_(p.url, { method: 'post', contentType: 'application/json', headers: Object.assign({ Authorization: 'Bearer ' + llave }, p.cab), payload: JSON.stringify(p.cuerpo) });
     cod = r.getResponseCode(); try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
-  } catch (e) { pago && genTopeDia_(-usd); return { ok: false, ruta: ruta, error: 'No pude llamar a ' + R.nombre + ': ' + String(e).slice(0, 120) }; }
+  } catch (e) { queda(); return { ok: false, ruta: ruta, error: 'No pude llamar a ' + R.nombre + ': ' + String(e).slice(0, 120) }; }
   var tarea = (j.output && j.output.task_id) || j.id;
   if (cod >= 300 || !tarea) {
     var x = j.error || j, msg = genQuita_([x.code, x.message].filter(Boolean).join(': ') || r.getContentText(), llave).slice(0, 160), clase = genErrorRuta_(cod, x.code || x.type, msg);
-    pago && genTopeDia_(-usd);
+    if (cod < 300) queda(); else if (pago) genTopeDia_(-usd);
     genUltimo_({ tipo: 'video', ok: false, ruta: ruta, codigo: cod, error: clase === 'llave' ? '' : msg });
     return { ok: false, ruta: ruta, modelo: p.modelo, clase: clase, error: genErrorRutaTexto_(R, clase, cod, msg, p.modelo) };
   }
-  var est = 0;   // lo ya anotado de esta tarea; si la hoja no dejó, queda en 0 y se anota entero al terminar (la tarea nunca se pierde)
-  if (pago) try { genAnotar_({ tipo: 'video', ruta: ruta, modelo: p.modelo, usd: usd, para: para, detalle: p.seg + ' s ' + p.aspecto + ' · estimado' }); est = usd; } catch (e) {}
-  var T = genTareas_(); T[tarea] = { t: Date.now(), ruta: ruta, modelo: p.modelo, seg: p.seg, para: para.slice(0, 60), aspecto: p.aspecto, res: p.res, est: est };
-  genTareasGuardar_(T);
+  queda();
+  genTareaPon_(tarea, { ruta: ruta, modelo: p.modelo, seg: p.seg, para: para.slice(0, 60), aspecto: p.aspecto, res: p.res, est: est });
   return { ok: true, ruta: ruta, modelo: p.modelo, pendiente: true, tarea: tarea, segundos: p.seg, usd_estimado: usd, mensaje: R.nombre + ' tarda unos minutos: pide generar_video_estado con esta tarea.' };
 }
 function genTareas_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GEN_TAREAS') || '{}') || {}; } catch (e) { return {}; } }
@@ -395,13 +407,21 @@ function genTareasGuardar_(T) {
   ks.forEach(function (k) { o[k] = T[k]; });
   PropertiesService.getScriptProperties().setProperty('GEN_TAREAS', JSON.stringify(o));
 }
+/* Guarda cambios de UNA tarea con el candado único y releyendo GEN_TAREAS (otra pasada pudo guardar entre medio). Si no consigue
+   el candado lo guarda igual: una tarea que el proveedor ya aceptó nunca se pierde. Nunca se llama a internet con el candado. */
+function genTareaPon_(tarea, c) {
+  var f = function () { var T = genTareas_(); T[tarea] = Object.assign(T[tarea] || { t: Date.now() }, c); genTareasGuardar_(T); };
+  conCandado_(f, { ocupado: f });
+}
 /* Trae una tarea de video: cada tarea recuerda su ruta (las de antes de la Decisión 254 son de Wan). Si terminó, guarda el video
    en el Drive privado y deja el gasto anotado UNA vez. Los estados de los tres proveedores se leen igual: Wan dice SUCCEEDED ·
    FAILED en output.task_status; Seedance, succeeded · failed · expired · cancelled en status; Meta, completed · failed en status.
    El video de Wan y Seedance llega como enlace (24 h); el de Meta se baja de videos/<id>/content con la llave (lo guarda 30 días).
    · La bajada no sigue redirecciones: si el proveedor manda a otro lado, se baja de ahí (solo https) sin ninguna cabecera.
    · Seedance y Meta ya anotaron su estimado al crear (x.est): al terminar solo se anota la diferencia con lo que de verdad costó
-     («· ajuste»), y si la tarea falla, el proveedor no la cobra: se devuelve entera, una vez. Se anota antes de marcar el archivo. */
+     («· ajuste»), y si la tarea falla, el proveedor no la cobra: se devuelve entera, una vez. Se anota antes de marcar el archivo.
+     La devolución se decide con el candado, releyendo la tarea, y deja su est en 0 (dos pasadas a la vez no devuelven dos veces);
+     al tope del día solo vuelve si la tarea es de hoy. Sin candado no se devuelve: lo hace la próxima pasada. */
 function generarVideoEstado_(tarea) {
   tarea = String(tarea || '').trim();
   if (/^nia[a-z0-9]+$/.test(tarea)) return genLocalEstado_(tarea);
@@ -410,15 +430,20 @@ function generarVideoEstado_(tarea) {
   if (x.archivo) return { ok: true, ruta: ruta, estado: 'listo', modelo: x.modelo, usd: x.usd, archivo: x.archivo };
   var llave = llave_(R.llave); if (!llave) return genFaltaLlave_(ruta);
   var cab = { Authorization: 'Bearer ' + llave }, donde = R.estado + encodeURIComponent(tarea), j = {}, cod;
-  try { var q = uf_(donde, { muteHttpExceptions: true, headers: cab }); cod = q.getResponseCode(); j = JSON.parse(q.getContentText() || '{}'); }
+  try { var q = genUf_(donde, { headers: cab }); cod = q.getResponseCode(); j = JSON.parse(q.getContentText() || '{}'); }
   catch (e) { return { ok: false, ruta: ruta, error: 'No pude preguntarle a ' + R.nombre + ': ' + String(e).slice(0, 120) }; }
   var out = j.output || {}, e2 = j.error || {}, u = j.usage || {}, est = String(out.task_status || j.status || '').toLowerCase();
   var codigo = e2.code || out.code || j.code, msg = genQuita_([codigo, out.message || e2.message || j.message].filter(Boolean).join(': '), llave).slice(0, 160) || est;
   if (cod >= 300) { var c1 = genErrorRuta_(cod, codigo, msg); return { ok: false, ruta: ruta, clase: c1, error: genErrorRutaTexto_(R, c1, cod, msg, x.modelo) }; }
   var nota = function (usd, que) { genAnotar_({ tipo: 'video', ruta: ruta, modelo: x.modelo, usd: usd, ms: Date.now() - x.t, para: x.para, detalle: que + (x.est ? ' · ajuste' : '') }); };
   if (/^(failed|canceled|cancelled|unknown|expired)$/.test(est)) {
-    if (x.est && !x.fallo) { nota(-x.est, 'no se cobró'); genTopeDia_(-x.est); }
-    x.fallo = est; T[tarea] = x; genTareasGuardar_(T);
+    var dev = conCandado_(function () {
+      var T2 = genTareas_(), y = T2[tarea], d = y && y.est || 0;
+      if (y) { y.fallo = est; y.est = 0; genTareasGuardar_(T2); }
+      if (d) genTopeDia_(-d, y.t);
+      return d;
+    }, { ocupado: 0 });
+    if (dev) nota(-dev, 'no se cobró');
     var c2 = genErrorRuta_(0, codigo, msg);
     return { ok: false, ruta: ruta, estado: 'fallo', clase: c2, error: c2 === 'otro' ? msg : genErrorRutaTexto_(R, c2, 0, msg, x.modelo) };
   }
@@ -427,7 +452,7 @@ function generarVideoEstado_(tarea) {
   var v, vc = 0, k = 0, h;
   try {
     do {   // la llave solo viaja al propio Meta (k = 0); a donde mande después, hasta 3 saltos, ninguna cabecera
-      v = uf_(url, { muteHttpExceptions: true, followRedirects: false, headers: ruta === 'meta' && !k ? cab : {} });
+      v = genUf_(url, { headers: ruta === 'meta' && !k ? cab : {} });
       vc = v.getResponseCode(); h = v.getHeaders() || {}; url = String(h.Location || h.location || '');
     } while (vc > 299 && vc < 400 && /^https:\/\//.test(url) && ++k < 4);
   } catch (e) { vc = 0; }
@@ -436,7 +461,7 @@ function generarVideoEstado_(tarea) {
   var archivo = genGuardar_(v.getBlob().setContentType('video/mp4'), 'video-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMdd-HHmmss') + '-' + genSlug_(x.para) + '.mp4');
   var usd = genPrecioVideo_(x.modelo, seg, genPreciosProp_(), { res: j.resolution || x.res, tokens: Number(u.completion_tokens) || 0 }), d = Math.round((usd - (x.est || 0)) * 1e4) / 1e4;
   if (d) nota(d, seg + ' s ' + x.aspecto);
-  x.archivo = archivo; x.usd = usd; T[tarea] = x; genTareasGuardar_(T);
+  genTareaPon_(tarea, { archivo: archivo, usd: usd });
   return { ok: true, ruta: ruta, estado: 'listo', modelo: x.modelo, usd: usd, archivo: archivo };
 }
 
@@ -553,7 +578,7 @@ function genEstado_(listar) {
     desde: P.getProperty('GEN_DESDE') || '', sin_llave: sl, ultimo: u, tareas: Object.keys(genTareas_()).length };
   if (listar && r.llaves.google) {
     try {
-      var j = JSON.parse(uf_('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { muteHttpExceptions: true, headers: { 'x-goog-api-key': llave_('GEMINI_KEY') } }).getContentText() || '{}');
+      var j = JSON.parse(genUf_('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': llave_('GEMINI_KEY') } }).getContentText() || '{}');
       r.google_modelos = (j.models || []).filter(function (m) { return /image|banana|veo|imagen/i.test(m.name); })
         .map(function (m) { return { modelo: String(m.name).replace(/^models\//, ''), nombre: m.displayName || '', metodos: m.supportedGenerationMethods || [] }; });
       if (j.error) r.google_error = String(j.error.message || '').slice(0, 160);

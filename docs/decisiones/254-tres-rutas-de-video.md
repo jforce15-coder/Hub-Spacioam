@@ -36,13 +36,16 @@ en `specs/2026-12-30-video-wan-seedance-meta/investigacion.md`.
 - **Tope del día** (segunda vuelta, 30-dic-2026): Seedance y Meta cobran por uso, así que comparten una cuenta del día. Al crear
   se suma el estimado de lista (con el candado único del Hub) y, si con eso pasa del tope, se niega sin llamar al proveedor y
   dice el tope y cómo cambiarlo. De fábrica son US$5 de lista al día (`GEN_TOPE_DIA_USD_`); Juan lo cambia con la propiedad
-  `GEN_TOPE_DIA_USD`. Cotizar no suma. Si el proveedor no lo creó, o la tarea falló, el estimado se devuelve. Wan y Google
-  siguen como estaban. No se subió ningún tope que ya existiera.
+  `GEN_TOPE_DIA_USD`. Cotizar no suma. Lo reservado solo se devuelve si el proveedor dijo que no (respondió 300 o más) o si
+  la tarea falló, y a la cuenta del día solo vuelve lo de hoy; si no respondió, o respondió bien sin tarea o sin imagen, se
+  queda en la cuenta y se anota como estimado. La devolución se hace una vez, con el candado y releyendo la tarea. Wan y
+  Google siguen como estaban. No se subió ningún tope que ya existiera.
 - **El gasto se anota al crear:** en Seedance y Meta, el mismo estimado del tope queda en IA_USO en cuanto el proveedor acepta
   («· estimado»); al terminar solo se anota la diferencia («· ajuste») y el video se marca como guardado después de anotar.
   Así el gasto no depende de que alguien pregunte por la tarea.
 - **Las llaves** (`ARK_API_KEY`, `META_MODEL_API_KEY`) se cargan en Ajustes › Llaves, como la de Wan. La de Meta solo viaja a la
-  API de Meta; ninguna viaja al enlace de un video. La bajada no sigue redirecciones sola: si el proveedor manda a otro lado,
+  API de Meta; ninguna viaja al enlace de un video. Ninguna llamada del generador sigue redirecciones sola: todas salen por
+  `genUf_`, y un 3xx al crear, al preguntar o en una imagen es un error más. En la bajada, si el proveedor manda a otro lado,
   se baja de ahí (solo https, hasta 3 saltos) sin ninguna cabecera. Lo que dice un proveedor en un error se devuelve y se
   guarda sin la llave.
 - **El gasto:** «Generación · video · seedance», «Generación · video · meta» y «Generación · imagen · meta», en Otros de Alma,
@@ -59,19 +62,21 @@ la Ruta propia parecería más barata de lo que es, justo cuando Juan decide si 
 - No llames a Seedance, a Meta ni a Wan desde otro archivo: `.github/generador.js` lo niega.
 - No subas `GEN_VIDEO_SEG_MAX_` ni `GEN_TOPE_DIA_USD_` por código: lo decide Juan (el tope, con su propiedad).
 - No saques a Seedance ni a Meta del tope del día, ni sumes a esa cuenta sin el candado.
-- No dejes que la bajada siga redirecciones sola ni mandes una llave a un enlace.
+- No llames a internet desde el generador por fuera de `genUf_`, ni dejes que una llamada siga redirecciones sola, ni mandes
+  una llave a un enlace.
+- No guardes `GEN_TAREAS` ni la cuenta del día sin el candado, ni llames a internet con el candado tomado.
 - Seedance no recibe fotos con caras de personas reales, y las condiciones de Meta piden el permiso de la persona para generar
   su imagen: eso no se rodea.
 - El chef del día y la suscripción de Higgsfield siguen como están hasta que Juan cancele.
 
 ## Dónde vive
 - `apps-script/generador.js`: GEN_MOTORES_, generarVideo_, generarVideoEstado_, genImagenMeta_, genErrorRuta_, genPrecioVideo_,
-  genTopeDia_ y genQuita_.
+  genTopeDia_, genTareaPon_, genUf_ y genQuita_.
 - `apps-script/gasto.js` (GASTO_GEN_PROV_), `apps-script/llaves.js` (las llaves, que también salen en la pantalla de Ajustes) y
   `apps-script/motion.js` (motionArte_).
 
 ## Cómo se cuida
-`.github/generador.js` (partes 3b y 3c), con respuestas fingidas que tienen la forma de la documentación oficial: elegir la
+`.github/generador.js` (partes 3b, 3c y 3d), con respuestas fingidas que tienen la forma de la documentación oficial: elegir la
 ruta, la falta de llave, cada clase de error, el precio, la tarea que recuerda su ruta y el gasto una sola vez; y, en la 3c, el
-tope del día, el gasto al crear, cotizar primero, la bajada que no sigue redirecciones y los errores sin la llave. Nunca llama a
-un proveedor.
+tope del día, el gasto al crear, cotizar primero, la bajada que no sigue redirecciones y los errores sin la llave; en la 3d,
+qué se devuelve y cuándo, el candado y que ninguna llamada siga redirecciones. Nunca llama a un proveedor.

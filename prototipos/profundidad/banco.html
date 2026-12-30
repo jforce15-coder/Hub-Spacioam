@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profundidad de escena</title>
+<!--
+  BANCO DE PRUEBA · Profundidad de escena (Modo creador, fase Movie still). Prototipo desechable: no se une.
+  Una escena de pelicula dibujada por codigo (trazado propio en WebGL, sin librerias ni imagenes) con su distancia
+  exacta en cada punto. La distancia sirve para alumbrar por zona: cerca, medio y fondo, cada una con su luz.
+  Lo que se elige es la FORMA de escoger la zona y cambiarle la luz: A sobre el mapa de distancia, B sobre las capas
+  separadas como maqueta, C con una luz que se arrastra en profundidad.
+  Todo es local: nada sale a internet. Con «reducir movimiento» nada se mueve solo.
+-->
+<style>
+:root {
+  --bg: #121211; --fg: #FAFAFA; --muted: #A39E96; --line: #3f3d3a; --panel: #2E2D2C; --suave: #232221;
+  --ambar: #F0A64A; --tinta-oscura: #1a1310;
+  --display: Valky, "Cormorant Garamond", Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 14px/1.45 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; height: 100dvh; -webkit-tap-highlight-color: transparent; }
+main.banco { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); padding: 6px 12px 10px; }
+main.banco > * { min-width: 0; }
+.cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 6px; }
+.cab h1 { margin: 0; font: 400 1.12rem/1.15 var(--display); letter-spacing: .01em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, .asa:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
+.chico { flex: none; min-height: 44px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 0 13px; font-size: .72rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+/* La escena: el fotograma */
+.escena { min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 2px 0 8px; }
+.marco { position: relative; flex: 1; min-height: 0; width: 100%; border-radius: 16px; overflow: hidden; background: #0b0b0c; touch-action: none; user-select: none; -webkit-user-select: none; }
+#lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.rot { position: absolute; z-index: 2; padding: 6px 10px; border-radius: 10px; background: rgba(18, 18, 17, .8); font-size: .74rem; font-weight: 600; line-height: 1.25; pointer-events: none; }
+.pista { left: 10px; top: 10px; max-width: calc(100% - 20px); }
+.pista small { display: block; font-weight: 500; font-size: .68rem; color: #cfc9c0; }
+.leyenda { right: 10px; bottom: 66px; display: flex; align-items: center; gap: 6px; font-size: .64rem; letter-spacing: .08em; text-transform: uppercase; }
+.leyenda i { width: 64px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #FFF1B8, #F7B955, #E0623A, #A23468, #4B3F9E, #17306B, #070C1E); }
+.pie { left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 10px; pointer-events: none; padding: 7px 10px; }
+.pie .txt { flex: 1; min-width: 0; }
+.pie b { font-weight: 700; }
+.pie .pt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; background: var(--ambar); }
+.pie small { display: block; font-weight: 500; font-size: .68rem; color: #cfc9c0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pie button { pointer-events: auto; flex: none; min-height: 44px; border: 1px solid #5a5651; background: var(--fg); color: var(--bg); border-radius: 999px; padding: 0 16px; font-size: .78rem; font-weight: 700; }
+.asa { position: absolute; z-index: 2; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; }
+.asa::after { content: "‹ ›"; position: absolute; left: 50%; bottom: 24%; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; background: var(--fg); color: var(--bg); display: grid; place-items: center; font: 700 .9rem var(--body); letter-spacing: -.05em; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+.marco.bajo .pista small, .marco.bajo .pie small, .marco.bajo .leyenda { display: none; }
+.marco.bajo .pista { padding: 4px 9px; font-size: .68rem; }
+.marco.bajo .pie { padding: 4px 9px; bottom: 6px; }
+.marco.bajo .asa::after { bottom: 34%; }
+.carga { left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; }
+
+/* El dock: pestañas y filas de botones (abajo) */
+.dock { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; }
+.tabs button { border: 0; background: none; padding: 4px 12px; min-height: 44px; border-radius: 999px; font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--suave); color: var(--fg); }
+.fila { display: none; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 2px 10px; margin: 0 -10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-height: 50px; align-items: center; }
+.fila::-webkit-scrollbar { display: none; }
+.fila.on { display: flex; }
+.fila > * { flex: none; }
+.op { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 5px 10px; font-size: .78rem; font-weight: 600; white-space: nowrap; min-height: 46px; min-width: 46px; text-align: left; }
+.op small { display: block; font-size: .64rem; font-weight: 500; color: var(--muted); }
+.op[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.op[aria-pressed="true"] small { color: inherit; opacity: .7; }
+.op:disabled { opacity: .4; cursor: default; }
+.etq { font-size: .62rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding-left: 4px; }
+
+dialog#ayuda { max-width: min(560px, 92vw); max-height: 86%; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--fg); padding: 16px 18px; font-size: .86rem; }
+dialog#ayuda::backdrop { background: rgba(0, 0, 0, .55); }
+dialog#ayuda h2 { margin: 0 0 8px; font: 400 1.15rem var(--display); }
+dialog#ayuda p { margin: 0 0 8px; color: #d6d0c8; }
+
+@media (min-width: 900px) {
+  main.banco { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr); column-gap: 22px; }
+  .cab { grid-column: 1 / -1; }
+  .dock { border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 18px; align-content: start; overflow-y: auto; gap: 14px; }
+  .fila, .fila.on { display: flex; flex-wrap: wrap; margin: 0; padding: 0; }
+  .tabs { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="banco" data-una-pantalla data-sin-mapa>
+  <header class="cab">
+    <h1 id="titulo">Profundidad de escena</h1>
+    <button type="button" class="chico" id="ayuda-abrir">Qué es y cómo probar</button>
+  </header>
+
+  <section class="escena" id="escena" aria-label="Escena">
+    <div class="marco" id="marco">
+      <canvas id="lienzo" role="img" aria-label="Fotograma de una escena de noche: un viajero con su maleta en un corredor, una planta cerca y una plaza con un volcán al fondo"></canvas>
+      <div class="rot pista" id="pista"></div>
+      <div class="rot leyenda" id="leyenda" hidden>cerca <i></i> lejos</div>
+      <div class="asa" id="asa" role="slider" tabindex="0" aria-label="Cortina entre la imagen y el mapa de distancia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></div>
+      <div class="rot pie" id="pie" aria-live="polite"><span class="txt" id="pie-txt"></span><button type="button" id="separar" hidden>Juntar</button></div>
+      <div class="rot carga" id="carga">Revelando el fotograma…</div>
+    </div>
+  </section>
+
+  <section class="dock" id="dock" aria-label="Opciones">
+    <div class="tabs" role="tablist" aria-label="Pestañas">
+      <button type="button" role="tab" aria-selected="true" aria-controls="opciones" data-tab="opciones">Forma</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="luz" data-tab="luz">Luz</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="ambientes" data-tab="ambientes">Ambientes</button>
+    </div>
+    <div class="fila on" id="opciones" role="tabpanel" aria-label="Forma">
+      <button type="button" class="op" data-forma="A" aria-pressed="true">A · Mapa<small>tocas una zona</small></button>
+      <button type="button" class="op" data-forma="B" aria-pressed="false">B · Capas<small>maqueta de papel</small></button>
+      <button type="button" class="op" data-forma="C" aria-pressed="false">C · Luz viva<small>la arrastras</small></button>
+    </div>
+    <div class="fila" id="luz" role="tabpanel" aria-label="Luz">
+      <button type="button" class="op" id="b-capa">Capa<small id="s-capa">Medio</small></button>
+      <button type="button" class="op" id="b-cerca" hidden>Acercar<small>hacia ti</small></button>
+      <button type="button" class="op" id="b-lejos" hidden>Alejar<small>al fondo</small></button>
+      <button type="button" class="op" id="b-menos">Menos<small>luz</small></button>
+      <button type="button" class="op" id="b-mas">Más<small>luz</small></button>
+      <button type="button" class="op" id="b-tono">Tono<small id="s-tono">Fría</small></button>
+      <button type="button" class="op" id="b-lado">Lado<small id="s-lado">Izquierda</small></button>
+    </div>
+    <div class="fila" id="ambientes" role="tabpanel" aria-label="Ambientes">
+      <button type="button" class="op" data-amb="noche" aria-pressed="false">Noche azul<small>luna fría</small></button>
+      <button type="button" class="op" data-amb="atardecer" aria-pressed="false">Atardecer<small>sol bajo</small></button>
+      <button type="button" class="op" data-amb="contraluz" aria-pressed="false">Contraluz<small>silueta</small></button>
+      <button type="button" class="op" data-amb="original" aria-pressed="true">Luz original<small>como estaba</small></button>
+    </div>
+  </section>
+</main>
+
+<dialog id="ayuda">
+  <h2>Qué es y cómo probar</h2>
+  <p>Es un fotograma de película del Modo creador, dibujado aquí mismo, que sabe a qué distancia está cada cosa: la planta cerca, el viajero en medio y la plaza con el volcán al fondo.</p>
+  <p>Esa distancia sirve para alumbrar cada zona por separado: cuánta luz, de qué tono (fría o cálida) y de qué lado viene. La luz respeta la forma: hay sombras y un borde de luz en el viajero.</p>
+  <p>A · Mapa: una cortina separa la imagen del mapa de distancia (cálido cerca, frío lejos). Tocas una zona y le cambias la luz.</p>
+  <p>B · Capas: las tres capas se separan como una maqueta de papel. Tocas una capa, le cambias la luz y las juntas para ver el resultado.</p>
+  <p>C · Luz viva: arrastras una luz por el piso, hacia ti o hacia el fondo. Alumbra lo que tiene cerca y la cámara la sigue.</p>
+  <p>En Ambientes hay tres luces ya hechas y un botón para volver a la luz original. Elige la forma que te resulte más natural.</p>
+  <button type="button" class="chico" id="ayuda-cerrar">Entendido</button>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var marco = $('marco'), cv = $('lienzo'), asa = $('asa');
+  var quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var ALTA = /[?&]alta\b/.test(location.search || '');
+
+  /* ── La escena y sus números (metros). Una sola cámara, fija: el fotograma. ── */
+  var F = 2.2, OJO = [0, 1.5, 0];
+  var LIM = [3.2, 11.5];                         // donde acaba cerca y donde empieza el fondo
+  var CAPAS = [
+    { n: 'Cerca', r: 'hasta 3 m', q: 'la planta y el farol' },
+    { n: 'Medio', r: 'de 3 a 11 m', q: 'el viajero, su maleta y el corredor' },
+    { n: 'Fondo', r: 'más de 11 m', q: 'la plaza, la fuente, el volcán y la luna' }
+  ];
+  var NIV = [0, 0.35, 0.7, 1.1, 1.6, 2.3], NIV_N = ['apagada', 'muy poca', 'poca', 'media', 'mucha', 'muchísima'];
+  var TONO_N = ['Fría', 'Neutra', 'Cálida'];
+  var LADOS = ['izq', 'der', 'contra', 'frente'], LADO_N = { izq: 'Izquierda', der: 'Derecha', contra: 'Contraluz', frente: 'De frente' };
+  function nor(v) { var l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
+  var DIR = { izq: nor([-0.8, 0.5, -0.25]), der: nor([0.8, 0.46, -0.3]), contra: nor([0.1, 0.2, 1]), frente: nor([0.15, 0.4, -1]) };
+  var MSK = { izq: [1, 0, 0, 0], der: [0, 1, 0, 0], contra: [0, 0, 1, 0], frente: [0, 0, 0, 1] };
+  function tonoColor(t) {
+    var f = [0.5, 0.7, 1], n = [1, 0.95, 0.88], c = [1, 0.62, 0.28], a = t < 0 ? f : c, k = Math.abs(t);
+    return [n[0] + (a[0] - n[0]) * k, n[1] + (a[1] - n[1]) * k, n[2] + (a[2] - n[2]) * k];
+  }
+  var AMB = {
+    original: { capas: [[1, 0, 'frente'], [2, -0.6, 'izq'], [2, -0.8, 'izq']], amb: [0.05, 0.07, 0.12], prac: 1, cielo: [0.01, 0.02, 0.07], hor: [0.05, 0.09, 0.2], niebla: [0.05, 0.08, 0.16, 0.012], est: 1 },
+    noche: { capas: [[1, -1, 'izq'], [3, -1, 'izq'], [4, -1, 'izq']], amb: [0.04, 0.07, 0.16], prac: 0.22, cielo: [0.01, 0.03, 0.1], hor: [0.06, 0.13, 0.3], niebla: [0.05, 0.1, 0.22, 0.02], est: 1 },
+    atardecer: { capas: [[2, 1, 'der'], [4, 1, 'izq'], [4, 0.8, 'izq']], amb: [0.13, 0.08, 0.1], prac: 0.15, cielo: [0.12, 0.1, 0.3], hor: [1, 0.45, 0.18], niebla: [0.55, 0.28, 0.2, 0.02], est: 0.15 },
+    contraluz: { capas: [[0, 0, 'contra'], [4, 0.2, 'contra'], [5, -0.2, 'contra']], amb: [0.02, 0.03, 0.05], prac: 0.3, cielo: [0.03, 0.05, 0.12], hor: [0.25, 0.32, 0.5], niebla: [0.2, 0.24, 0.32, 0.035], est: 0.6 }
+  };
+  var VIAJERA0 = { x: 0.7, y: 1.3, z: 4.1, niv: 3, tono: 1 };
+  var E = { forma: 'A', capa: 1, amb: 'original', base: 'original', luz: [], v: null, curt: 0.5, sep: 0, giro: 0 };
+  function ponAmb(k) { var a = AMB[k]; E.luz = a.capas.map(function (c) { return { niv: c[0], tono: c[1], lado: c[2] }; }); E.amb = k; E.base = k; }
+  ponAmb('original'); E.v = Object.assign({}, VIAJERA0);
+
+  /* ── WebGL propio: sin librerías ── */
+  var gl = null;
+  try { gl = cv.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }) || cv.getContext('experimental-webgl'); } catch (e) {}
+  if (!gl) { $('carga').textContent = 'Este aparato no puede dibujar la escena.'; $('pista').hidden = true; return; }
+
+  function v3(a) { return 'vec3(' + a.map(function (x) { return x.toFixed(5); }).join(',') + ')'; }
+  var VERT = 'attribute vec2 a;varying vec2 vUv;void main(){vUv=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
+  var COMUN = 'precision highp float;varying vec2 vUv;const vec3 RO=' + v3(OJO) + ';float dec(float e){return 8.*e/max(1.-e,.002);}';
+
+  /* 1 · El fotograma: se traza una vez. Guarda color propio, distancia, forma (normal), sombras de tres lados y más. */
+  var FR_ESCENA = COMUN + `
+uniform vec2 uA;uniform float uF;uniform vec3 uPl;uniform vec3 uLn;uniform int uOut;
+float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+float box2(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+float sdCaps(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
+float sdHoja(vec3 p,vec3 a,vec3 b,float r1,float r2){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(r1,r2,h);}
+float sdEll(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/k1;}
+float sdCyl(vec3 p,float r,float h){vec2 d=abs(vec2(length(p.xz),p.y))-vec2(r,h);return min(max(d.x,d.y),0.)+length(max(d,0.));}
+float sdCono(vec3 p,float r1,float r2,float h){float b=(r1-r2)/h,a=sqrt(1.-b*b);vec2 q=vec2(length(p.xz),p.y);float k=dot(q,vec2(-b,a));if(k<0.)return length(q)-r1;if(k>a*h)return length(q-vec2(0.,h))-r2;return dot(q,vec2(a,b))-r1;}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+vec2 mn(vec2 a,vec2 b){return a.x<b.x?a:b;}
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+
+vec2 viajero(vec3 p){
+  p-=vec3(-.2,0.,5.2);
+  float bd=length(p-vec3(.1,.9,0.))-1.25;if(bd>.25)return vec2(bd,7.);
+  vec3 q=p;q.x*=.86;
+  float abrigo=sdCono(q-vec3(0.,.6,0.),.25,.165,.8);
+  abrigo=smin(abrigo,sdCaps(p,vec3(-.19,1.4,0.),vec3(.19,1.4,0.),.085),.06);
+  abrigo=min(abrigo,sdCaps(p,vec3(-.25,1.38,0.),vec3(-.29,.86,.07),.058));
+  abrigo=min(abrigo,sdCaps(p,vec3(.25,1.38,0.),vec3(.31,.84,0.),.058));
+  vec2 r=vec2(abrigo,7.);
+  r=mn(r,vec2(length(p-vec3(0.,1.6,0.))-.105,9.));
+  float som=min(sdCyl(p-vec3(0.,1.72,0.),.105,.055)-.01,sdCyl(p-vec3(0.,1.675,0.),.2,.012));
+  r=mn(r,vec2(som,8.));
+  r=mn(r,vec2(sdEll(p-vec3(0.,1.47,0.),vec3(.135,.055,.135)),11.));
+  float pier=min(sdCaps(p,vec3(-.085,.62,0.),vec3(-.09,.08,-.1),.07),sdCaps(p,vec3(.085,.62,0.),vec3(.09,.08,.14),.07));
+  r=mn(r,vec2(pier,10.));
+  float zap=min(sdEll(p-vec3(-.09,.045,-.07),vec3(.06,.045,.12)),sdEll(p-vec3(.09,.045,.17),vec3(.06,.045,.12)));
+  r=mn(r,vec2(zap,8.));
+  r=mn(r,vec2(sdBox(p-vec3(.34,.36,0.),vec3(.075,.24,.18))-.02,11.));
+  r=mn(r,vec2(sdCaps(p,vec3(.34,.6,0.),vec3(.33,.8,0.),.014),14.));
+  return r;
+}
+vec2 planta(vec3 p){
+  vec3 q=p-uPl;
+  float bd=length(q-vec3(0.,.7,0.))-.95;if(bd>.25)return vec2(bd,12.);
+  vec2 r=vec2(sdCyl(q-vec3(0.,.2,0.),.19,.19)-.02,12.);
+  float h=1e5;
+  for(int i=0;i<7;i++){float fi=float(i),a=fi*2.399,s=.55+.45*fract(fi*.37);
+    vec3 tip=vec3(cos(a)*.27*s,.78+.5*fract(fi*.61+.2),sin(a)*.27*s);
+    h=min(h,sdHoja(q,vec3(cos(a)*.05,.38,sin(a)*.05),tip,.052,.012));}
+  return mn(r,vec2(h,13.));
+}
+vec2 farol(vec3 p){
+  vec3 q=p-uLn;
+  vec2 r=vec2(sdCaps(q,vec3(0.,.24,0.),vec3(0.,3.,0.),.011),14.);
+  float bd=length(q)-.34;if(bd>.2)return mn(r,vec2(bd,14.));
+  r=mn(r,vec2(sdBox(q,vec3(.08,.115,.08))-.012,19.));
+  float t=min(sdBox(q-vec3(0.,.14,0.),vec3(.105,.014,.105)),sdCono(q-vec3(0.,.16,0.),.07,.02,.07));
+  t=min(t,sdBox(q+vec3(0.,.135,0.),vec3(.1,.014,.1)));
+  return mn(r,vec2(t,14.));
+}
+vec2 cosas(vec3 p){
+  float qz=p.z-5.25;qz-=3.5*clamp(floor(qz/3.5+.5),-1.,1.);
+  float pil=sdBox(vec3(p.x+2.3,p.y-2.,qz),vec3(.24,2.,.24))-.02;
+  float sp=sdBox(p-vec3(-2.3,3.2,5.35),vec3(.26,.8,5.35));
+  float az=p.z-3.5*floor(p.z/3.5+.5);
+  sp=max(sp,-(length(vec2(p.y-2.4,az))-1.45));
+  vec2 r=vec2(min(pil,sp),4.);
+  vec3 q=p-vec3(0.,3.3,6.);q.z=abs(q.z)-2.;
+  r=mn(r,vec2(length(q)-.16,6.));
+  r=mn(r,vec2(sdCaps(q,vec3(0.,.16,0.),vec3(0.,.62,0.),.012),14.));
+  r=mn(r,viajero(p));
+  r=mn(r,planta(p));
+  r=mn(r,farol(p));
+  vec3 lp=vec3(abs(p.x)-2.2,p.y,p.z-15.);lp.z-=7.*clamp(floor(lp.z/7.+.5),0.,3.);
+  r=mn(r,vec2(sdCaps(lp,vec3(0.),vec3(0.,3.1,0.),.045),16.));
+  r=mn(r,vec2(length(lp-vec3(0.,3.3,0.))-.17,6.));
+  vec3 f=p-vec3(.5,0.,18.5);
+  float fo=min(sdCyl(f-vec3(0.,.2,0.),1.2,.2),min(sdCyl(f-vec3(0.,.8,0.),.13,.8),sdCyl(f-vec3(0.,1.55,0.),.55,.05)));
+  r=mn(r,vec2(fo,15.));
+  return r;
+}
+vec2 caja(vec3 p){
+  vec2 r=vec2(p.y,1.);
+  r=mn(r,vec2(sdBox(p-vec3(-.15,4.3,5.35),vec3(2.45,.3,5.35)),3.));
+  float qz=p.z-5.25;qz-=3.5*clamp(floor(qz/3.5+.5),-1.,1.);
+  r=mn(r,vec2(sdBox(vec3(p.x,p.y-3.88,qz),vec3(2.3,.12,.09)),3.));
+  float w=sdBox(p-vec3(2.6,2.,5.35),vec3(.3,2.,5.35));
+  w=max(w,-sdBox(vec3(p.x-2.3,p.y-1.1,abs(p.z-5.4)-2.2),vec3(.1,1.1,.5)));
+  r=mn(r,vec2(w,2.));
+  float e=sdBox(p-vec3(0.,2.,10.5),vec3(2.9,2.,.2));
+  float ab=min(box2(vec2(p.x,p.y-1.15),vec2(1.5,1.15)),length(vec2(p.x,p.y-2.3))-1.5);
+  e=max(e,-ab);
+  r=mn(r,vec2(e,4.));
+  r=mn(r,vec2(sdBox(p-vec3(0.,1.8,42.),vec3(30.,1.8,2.)),17.));
+  vec3 b=vec3(p.x+6.5,p.y-.7,mod(p.z,6.)-3.);
+  r=mn(r,vec2(sdEll(b,vec3(1.7,1.5,2.1)),18.));
+  return r;
+}
+vec2 map(vec3 p){return mn(cosas(p),caja(p));}
+vec3 normal(vec3 p,float t){vec2 e=vec2(1.,-1.)*.0012*max(1.,t*.4);
+  return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
+float sombra(vec3 ro,vec3 rd){float res=1.,t=.06;
+  for(int i=0;i<30;i++){float h=cosas(ro+rd*t).x;res=min(res,9.*h/t);t+=clamp(h,.03,.6);if(res<.01||t>13.)break;}
+  return clamp(res,0.,1.);}
+float oclusion(vec3 p,vec3 n){float o=0.,s=1.;
+  for(int i=0;i<5;i++){float h=.02+.11*float(i);o+=(h-map(p+n*h).x)*s;s*=.7;}
+  return clamp(1.-2.2*o,0.,1.);}
+void color(float m,vec3 p,out vec3 al,out float br,out float em){
+  al=vec3(.5);br=0.;em=0.;
+  if(m<1.5){
+    if(p.z<10.7&&p.x>-2.56&&p.x<2.3){vec2 g=p.xz/.6;vec2 c=floor(g);vec2 f=abs(fract(g)-.5);
+      al=mix(vec3(.5,.26,.17),vec3(.41,.2,.14),mod(c.x+c.y,2.));al*=.85+.3*hash(c);al*=smoothstep(.5,.47,max(f.x,f.y))*.75+.25;br=.55;
+      em=.7*exp(-(2.3-p.x)*7.)*step(abs(abs(p.z-5.4)-2.2),.42);}
+    else if(p.x<=-2.56&&p.z<12.){al=vec3(.09,.16,.07)*(.8+.4*hash(floor(p.xz*3.)));}
+    else{vec2 g=p.xz/.34;g.x+=.5*mod(floor(g.y),2.);al=vec3(.3,.29,.28)*(.7+.5*hash(floor(g)));vec2 f=abs(fract(g)-.5);al*=smoothstep(.5,.42,max(f.x,f.y))*.6+.4;br=.3;}
+  }else if(m<2.5){al=p.y<1.?vec3(.17,.3,.33):vec3(.74,.66,.55);if(p.y>.98&&p.y<1.04)al=vec3(.5,.42,.3);if(p.x>2.37){al=vec3(.25,.14,.08);br=.25;}}
+  else if(m<3.5){al=vec3(.17,.105,.07);}
+  else if(m<4.5){al=p.y<.3?vec3(.5,.45,.38):vec3(.78,.72,.62);}
+  else if(m<6.5){al=vec3(1.,.8,.5);em=1.;}
+  else if(m<7.5){al=vec3(.56,.37,.12);}
+  else if(m<8.5){al=vec3(.1,.07,.06);}
+  else if(m<9.5){al=vec3(.6,.45,.36);}
+  else if(m<10.5){al=vec3(.09,.1,.15);}
+  else if(m<11.5){al=vec3(.72,.31,.22);br=.2;}
+  else if(m<12.5){al=vec3(.62,.32,.2);}
+  else if(m<13.5){al=vec3(.13,.34,.16);br=.25;}
+  else if(m<14.5){al=vec3(.13,.13,.14);br=.8;}
+  else if(m<15.5){al=vec3(.5,.5,.48);br=.2;}
+  else if(m<16.5){al=vec3(.08,.08,.09);br=.5;}
+  else if(m<17.5){al=vec3(.45,.4,.36);vec2 g=vec2(p.x/1.7,p.y/1.5);vec2 f=fract(g);
+    float v=step(.3,f.x)*step(f.x,.7)*step(.45,f.y)*step(f.y,.85)*step(.55,hash(floor(g)+7.));em=.75*v;}
+  else if(m<18.5){al=vec3(.07,.14,.07);}
+  else{al=(abs(abs(p.x-uLn.x)-.08)<.03&&abs(abs(p.z-uLn.z)-.08)<.03)?vec3(.13,.13,.14):vec3(.5,.56,.54);br=.9;}
+}
+void main(){
+  vec3 rd=normalize(vec3((vUv*2.-1.)*uA,uF));
+  float t=0.,m=0.;bool hit=false;
+  for(int i=0;i<120;i++){vec2 d=map(RO+rd*t);if(d.x<.0006*t+.0004){hit=true;m=d.y;break;}t+=d.x*.9;if(t>140.)break;}
+  if(!hit){
+    float az=rd.x/rd.z,el=rd.y/length(rd.xz);
+    float h1=min(.19-.95*abs(az-.03),.158+.004*sin(az*90.));
+    float h2=.13-.45*abs(az+.72);
+    float pr=max(max(h1,h2),.012+.01*sin(az*7.+1.)+.006*sin(az*23.));
+    if(el<pr){
+      if(uOut==0)gl_FragColor=vec4(sqrt(vec3(.13,.15,.21)*(.8+.4*hash(floor(vec2(az*60.,el*90.))))),300./308.);
+      else if(uOut==1)gl_FragColor=vec4(normalize(vec3(sign(az-.03)*.6,.55,-.58))*.5+.5,0.);
+      else if(uOut==2)gl_FragColor=vec4(1.);
+      else gl_FragColor=vec4(0.,0.,0.,1.);
+    }else{
+      vec3 md=normalize(vec3(-.075,.2,1.));float d=dot(rd,md);
+      float luna=smoothstep(.99955,.9997,d)-.94*smoothstep(.9996,.99975,dot(rd,normalize(md+vec3(.012,.005,0.))));
+      vec2 g=vec2(az,el)*70.;float hh=hash(floor(g));
+      float est=step(.93,hh)*smoothstep(.3,0.,length(fract(g)-.5))*(.35+.65*fract(hh*37.));
+      float em=clamp(max(luna,0.)+pow(max(d,0.),900.)*.22+est*.8,0.,1.);
+      if(uOut==0)gl_FragColor=vec4(0.,0.,0.,1.);
+      else if(uOut==1)gl_FragColor=vec4(.5,.5,0.,em);
+      else if(uOut==2)gl_FragColor=vec4(1.);
+      else gl_FragColor=vec4(0.,0.,1.,1.);
+    }
+    return;
+  }
+  vec3 P=RO+rd*t;
+  if(uOut==0){vec3 al;float br,em;color(m,P,al,br,em);gl_FragColor=vec4(sqrt(al),t/(t+8.));return;}
+  vec3 N=normal(P,t);
+  if(uOut==1){vec3 al;float br,em;color(m,P,al,br,em);gl_FragColor=vec4(N*.5+.5,em);return;}
+  if(uOut==2){vec3 o=P+N*.03;
+    gl_FragColor=vec4(sombra(o,${v3(DIR.izq)}),sombra(o,${v3(DIR.der)}),sombra(o,${v3(DIR.contra)}),oclusion(P,N));return;}
+  vec3 al;float br,em;color(m,P,al,br,em);
+  float pr=0.;
+  for(int i=0;i<2;i++){vec3 L=vec3(0.,3.3,4.+4.*float(i))-P;float d2=dot(L,L);pr+=max(dot(N,L/sqrt(d2)),0.)/(1.+.5*d2);}
+  float k=clamp(floor((P.z-15.)/7.+.5),0.,3.);
+  for(int i=0;i<2;i++){vec3 L=vec3(i==0?-2.2:2.2,3.3,15.+7.*k)-P;float d2=dot(L,L);pr+=1.4*max(dot(N,L/sqrt(d2)),0.)/(1.+.5*d2);}
+  gl_FragColor=vec4(clamp(pr*3.,0.,1.),br,((m>5.5&&m<16.5)||m>18.5)?.5:0.,1.);
+}`;
+
+  /* 2 · La luz: cada zona con la suya (cuánta, tono y lado), con forma, sombra y borde de luz; y la luz viajera */
+  var FR_LUZ = COMUN + `
+uniform sampler2D T0,T1,T2,T3;uniform vec2 uA;uniform float uF;
+uniform vec3 uCol[3];uniform vec3 uDir[3];uniform vec4 uMsk[3];
+uniform vec3 uAmb;uniform float uPrac;uniform vec3 uSkyT,uSkyH;uniform vec4 uFog;uniform float uEst;
+uniform vec3 uPL,uPLc;
+void main(){
+  vec4 g0=texture2D(T0,vUv),g1=texture2D(T1,vUv),g2=texture2D(T2,vUv),g3=texture2D(T3,vUv);
+  float t=dec(g0.a);
+  vec3 rd=normalize(vec3((vUv*2.-1.)*uA,uF));
+  float pl=step(.0005,dot(uPLc,vec3(1.)));
+  vec3 col;
+  if(g3.b>.75){
+    float el=rd.y/length(rd.xz);
+    col=mix(uSkyH,uSkyT,smoothstep(-.02,.4,el))+g1.a*uEst*vec3(.95,.97,1.)*1.7;
+  }else{
+    vec3 P=RO+rd*t,N=normalize(g1.xyz*2.-1.),V=-rd,al=g0.rgb*g0.rgb;
+    float wn=1.-smoothstep(2.85,3.55,t),wf=smoothstep(10.7,12.3,t);
+    vec3 w=vec3(wn,1.-wn-wf,wf);
+    float rim=pow(1.-max(dot(N,V),0.),3.)*step(.25,g3.b);
+    vec3 dif=vec3(0.),spc=vec3(0.);
+    for(int i=0;i<3;i++){
+      vec3 L=uDir[i];float sh=clamp(dot(uMsk[i].xyz,g2.rgb)+uMsk[i].w,0.,1.);
+      float ndl=dot(N,L);vec3 c=uCol[i]*w[i]*sh;
+      dif+=c*(max(ndl,0.)+rim*.6*smoothstep(-.35,.45,ndl));
+      spc+=c*pow(max(dot(N,normalize(L+V)),0.),48.);
+    }
+    col=al*(uAmb*g2.a*(.55+.45*N.y)+dif+vec3(1.,.6,.27)*g3.r*g2.a*.3*uPrac)+spc*g3.g*1.3;
+    col+=vec3(1.,.7,.36)*g1.a*(.25+2.2*uPrac);
+    if(pl>.5){
+      vec3 Lv=uPL-P;float d=length(Lv);vec3 L=Lv/d;float ndl=dot(N,L);
+      float s=1.;float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      for(int i=1;i<25;i++){
+        vec3 q=P+N*.04+Lv*((float(i)+jit-.5)/25.);float qz=q.z-RO.z;if(qz<.3)continue;
+        vec2 su=(q.xy-RO.xy)/qz*uF/uA*.5+.5;if(su.x<0.||su.x>1.||su.y<0.||su.y>1.)continue;
+        float df=length(q-RO)-dec(texture2D(T0,su).a);if(df>.06&&df<.7)s-=.22;
+      }
+      s=clamp(s,.12,1.);
+      col+=al*uPLc*s*(max(ndl,0.)+rim*.5*smoothstep(-.35,.45,ndl))/(1.+d*d);
+      col+=uPLc*s*g3.g*.5*pow(max(dot(N,normalize(L+V)),0.),40.)/(1.+d*d);
+    }
+    col=mix(col,uFog.rgb,1.-exp(-t*uFog.a));
+  }
+  for(int i=0;i<6;i++){
+    vec3 lp=i<2?vec3(0.,3.3,4.+4.*float(i)):vec3(mod(float(i),2.)<.5?-2.2:2.2,3.3,i<4?15.:22.);
+    float tc=dot(lp-RO,rd);vec3 c=RO+rd*tc-lp;float d2=dot(c,c);
+    col+=vec3(1.,.58,.24)*uPrac*smoothstep(-.3,.1,t-tc)*(i<2?.012/(d2+.03):.03/(d2+.1));
+  }
+  if(pl>.5){
+    float tc=dot(uPL-RO,rd);vec3 c=RO+rd*tc-uPL;float d2=dot(c,c);
+    float vis=smoothstep(-.12,.12,t-tc)*step(0.,tc);
+    col+=uPLc*vis*(.0016/(d2+.0011)+.012/(d2+.3)*(.4+uFog.a*30.));
+  }
+  col*=1.12;vec3 x=max(vec3(0.),col-.004);col=(x*(6.2*x+.5))/(x*(6.2*x+1.7)+.06);
+  gl_FragColor=vec4(col,g0.a);
+}`;
+
+  /* 3 · A la pantalla: la imagen, el mapa de distancia con su cortina (A) y la cámara que sigue a la luz (C) */
+  var FR_VER = COMUN + `
+uniform sampler2D uLit;uniform vec2 uInt;uniform float uModo,uCurt,uSel;uniform vec3 uCam;uniform float uFoco,uAper,uPiv;uniform vec2 uPx;
+float nd(vec2 uv){return texture2D(uLit,(floor(uv*uInt)+.5)/uInt).a;}
+float zona(float t){return t<${LIM[0].toFixed(2)}?0.:(t<${LIM[1].toFixed(2)}?1.:2.);}
+vec3 rampa(float x){
+  vec3 a=vec3(1.,.945,.72),b=vec3(.97,.725,.33),c=vec3(.88,.385,.23),d=vec3(.635,.205,.41),e=vec3(.295,.245,.62),f=vec3(.09,.19,.42),g=vec3(.03,.045,.12);
+  x*=6.;
+  return x<1.?mix(a,b,x):x<2.?mix(b,c,x-1.):x<3.?mix(c,d,x-2.):x<4.?mix(d,e,x-3.):x<5.?mix(e,f,x-4.):mix(f,g,clamp(x-5.,0.,1.));
+}
+void main(){
+  vec2 uv=vUv;vec3 col;
+  if(uModo>.5){
+    uv=(uv-.5)*uCam.z+.5;vec2 u0=uv;
+    if(abs(uCam.x)>.0005){
+      float a=.72,b=.72;
+      for(int i=0;i<16;i++){
+        b=.72*(1.-float(i)/15.);vec2 su=u0-uCam.xy*(b-1./uPiv);
+        if(1./dec(texture2D(uLit,su).a)>=b)break;a=b;
+      }
+      for(int i=0;i<4;i++){float m=.5*(a+b);if(1./dec(texture2D(uLit,u0-uCam.xy*(m-1./uPiv)).a)>=m)b=m;else a=m;}
+      uv=u0-uCam.xy*(b-1./uPiv);
+    }
+    uv=clamp(uv,vec2(.002),vec2(.998));
+    vec4 c=texture2D(uLit,uv);float t=dec(c.a);
+    float coc=clamp((1./uFoco-1./t)*uAper,0.,1.);
+    col=c.rgb;
+    if(coc>.03){
+      vec3 acc=c.rgb;float ws=1.;vec2 px=.0065*max(uInt.x,uInt.y)/uInt;
+      for(int i=0;i<24;i++){
+        float a=float(i)*2.39996,r=sqrt((float(i)+.5)/24.)*coc;
+        vec4 s=texture2D(uLit,uv+vec2(cos(a),sin(a))*r*px);
+        float sc=clamp((1./uFoco-1./dec(s.a))*uAper,0.,1.);
+        float w=clamp(sc/max(r,.03),.08,1.);float l=dot(s.rgb,vec3(.3,.6,.1));w*=1.+2.*l*l*l*l;
+        acc+=s.rgb*w;ws+=w;
+      }
+      col=acc/ws;
+    }
+  }else{
+    vec4 c=texture2D(uLit,uv);col=c.rgb;
+    if(uv.x>uCurt){
+      float e=nd(uv),t=dec(e),z=zona(t);
+      vec3 mp=rampa(e>.99?1.:clamp(log(t/1.5)/log(40.),0.,.93));
+      mp*=.8+.75*dot(col,vec3(.3,.6,.1));
+      vec2 p=1.6/uInt;
+      float zb=max(max(abs(zona(dec(nd(uv+vec2(p.x,0.))))-z),abs(zona(dec(nd(uv-vec2(p.x,0.))))-z)),max(abs(zona(dec(nd(uv+vec2(0.,p.y))))-z),abs(zona(dec(nd(uv-vec2(0.,p.y))))-z)));
+      if(uSel>-.5&&abs(z-uSel)>.5)mp=mix(vec3(dot(mp,vec3(.33))),mp,.5)*.5;
+      mp=mix(mp,vec3(1.,.98,.94),step(.5,zb)*.9);
+      col=mp;
+    }
+    col=mix(col,vec3(1.),1.-step(1.2,abs(uv.x-uCurt)/uPx.x));
+  }
+  float v=length((vUv-.5)*1.5);col*=mix(1.,.66,smoothstep(.45,1.05,v));
+  col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.035;
+  gl_FragColor=vec4(col,1.);
+}`;
+
+  /* 4 · La maqueta (B): cada capa es una lámina con solo lo que está a su distancia */
+  var VERT_LAM = 'attribute vec2 a;varying vec2 vUv;uniform mat4 uM;uniform vec2 uMed;uniform float uZ;void main(){vUv=a*.5+.5;gl_Position=uM*vec4(a*uMed,uZ,1.);}';
+  var FR_LAM = COMUN + `
+uniform sampler2D uLit;uniform vec2 uInt;uniform vec2 uRango;uniform float uSep,uDim,uToca;uniform vec2 uBw;
+float mk(vec2 uv){float t=dec(texture2D(uLit,(floor(uv*uInt)+.5)/uInt).a);return step(uRango.x,t)*step(t,uRango.y);}
+void main(){
+  float m=mk(vUv);vec2 px=1.7/uInt;
+  float e=min(min(mk(vUv+vec2(px.x,0.)),mk(vUv-vec2(px.x,0.))),min(mk(vUv+vec2(0.,px.y)),mk(vUv-vec2(0.,px.y))));
+  float b=1.-step(uBw.x,min(vUv.x,1.-vUv.x))*step(uBw.y,min(vUv.y,1.-vUv.y));
+  vec3 papel=mix(vec3(.93,.9,.84),vec3(.94,.65,.29),uToca);
+  if(m>.5){vec3 c=texture2D(uLit,vUv).rgb*uDim;c=mix(c,papel,(1.-e)*.9*uSep);gl_FragColor=vec4(c,1.);}
+  else{float al=(b*.8+.05+.05*uToca)*uSep;if(al<.004)discard;gl_FragColor=vec4(papel,al);}
+}`;
+
+  function prog(vs, fs) {
+    function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+    var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    var u = {}; return { p: p, u: function (n) { return n in u ? u[n] : (u[n] = gl.getUniformLocation(p, n)); } };
+  }
+  var pEsc, pLuz, pVer, pLam;
+  try { pEsc = prog(VERT, FR_ESCENA); pLuz = prog(VERT, FR_LUZ); pVer = prog(VERT, FR_VER); pLam = prog(VERT_LAM, FR_LAM); }
+  catch (e) { $('carga').textContent = 'Este aparato no puede dibujar la escena.'; window.__errorEscena = String(e && e.message || e); return; }
+  var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  function lienzoDe(w, h, suave) {
+    var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    var f = suave ? gl.LINEAR : gl.NEAREST; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    return { t: t, f: fb };
+  }
+
+  /* ── El fotograma: se traza una sola vez por forma del marco, en franjas (se va revelando) ── */
+  var G = null, DIST = null, escala = 1, FRANJAS = 8, HECHOS = [];
+  var LUZ = null, V = { w: 0, h: 0, asp: 1, ax: 1, ay: 1 };          // el marco en pantalla
+  function medidas() {
+    var r = marco.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    V.w = w; V.h = h; V.cw = r.width; V.ch = r.height; V.asp = w / h; marco.classList.toggle('bajo', r.height < 330);
+  }
+  function trazar() {
+    medidas();
+    var asp = V.asp, lado = Math.round(Math.min(1152, Math.max(V.w, V.h)) * escala), w, h;
+    if (asp >= 1) { w = lado; h = Math.max(2, Math.round(lado / asp)); } else { h = lado; w = Math.max(2, Math.round(lado * asp)); }
+    V.ax = Math.max(1, asp); V.ay = Math.max(1, 1 / asp);
+    var ya = HECHOS.filter(function (g) { return Math.abs(g.asp / asp - 1) < 0.03 && g.esc === escala; })[0];
+    function luzDe(w, h) { if (!LUZ || LUZ.w !== w || LUZ.h !== h) { if (LUZ) { gl.deleteTexture(LUZ.t); gl.deleteFramebuffer(LUZ.f); } LUZ = lienzoDe(w, h, true); LUZ.w = w; LUZ.h = h; } }
+    if (ya) { G = ya; luzDe(G.w, G.h); V.ax = Math.max(1, G.asp); V.ay = Math.max(1, 1 / G.asp); DIST = G.dist || null; HECHOS.splice(HECHOS.indexOf(ya), 1); HECHOS.push(ya); $('carga').hidden = G.listo; sucio = true; pide(); return; }
+    while (HECHOS.length > 1) { HECHOS.shift().b.forEach(function (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }); }
+    luzDe(w, h);
+    G = { esc: escala, w: w, h: h, asp: asp, b: [0, 1, 2, 3].map(function () { return lienzoDe(w, h, false); }), franja: 0, listo: false,
+      pl: [Math.min(0.62 * 2.3 * V.ax / F, 1.75), 0, 2.3], ln: [-0.6 * 1.7 * V.ax / F, 1.5 + 0.55 * 1.7 * V.ay / F, 1.7] };
+    HECHOS.push(G); DIST = null; $('carga').hidden = false; $('carga').textContent = 'Revelando el fotograma…';
+    sucio = true; pide();
+  }
+  function franja() {
+    var t0 = performance.now(), k = G.franja, y0 = Math.round(G.h * (FRANJAS - 1 - k) / FRANJAS), y1 = Math.round(G.h * (FRANJAS - k) / FRANJAS);
+    gl.useProgram(pEsc.p); gl.disable(gl.BLEND); gl.viewport(0, 0, G.w, G.h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y0, G.w, y1 - y0);
+    gl.uniform2f(pEsc.u('uA'), V.ax, V.ay); gl.uniform1f(pEsc.u('uF'), F); gl.uniform3fv(pEsc.u('uPl'), G.pl); gl.uniform3fv(pEsc.u('uLn'), G.ln);
+    for (var o = 0; o < 4; o++) { gl.bindFramebuffer(gl.FRAMEBUFFER, G.b[o].f); gl.uniform1i(pEsc.u('uOut'), o); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.disable(gl.SCISSOR_TEST);
+    var dt = 0;
+    if (k === 0) { var px = new Uint8Array(4); gl.readPixels(0, y0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); dt = performance.now() - t0; }   // espera a la primera franja: mide el aparato
+    else gl.flush();
+    if (k === 0 && dt > 900 && !ALTA && escala > 0.3) { escala *= 0.6; HECHOS.pop().b.forEach(function (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }); G = null; trazar(); return; }   // aparato lento: fotograma más chico
+    G.franja++;
+    $('carga').textContent = 'Revelando el fotograma… ' + Math.round(G.franja / FRANJAS * 100) + ' %';
+    if (G.franja >= FRANJAS) {
+      G.listo = true; $('carga').hidden = true;
+      var todo = new Uint8Array(G.w * G.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, G.b[0].f); gl.readPixels(0, 0, G.w, G.h, gl.RGBA, gl.UNSIGNED_BYTE, todo);
+      DIST = G.dist = new Uint8Array(G.w * G.h); for (var i = 0; i < DIST.length; i++) DIST[i] = todo[i * 4 + 3];
+      window.__listo = true;
+    }
+  }
+  function distancia(u, v) {             // u, v de 0 a 1 (v hacia arriba) → metros
+    if (!DIST) return 6;
+    var x = Math.min(G.w - 1, Math.max(0, Math.floor(u * G.w))), y = Math.min(G.h - 1, Math.max(0, Math.floor(v * G.h))), e = DIST[y * G.w + x] / 255;
+    return 8 * e / Math.max(1 - e, 0.002);
+  }
+  function capaDe(t) { return t < LIM[0] ? 0 : t < LIM[1] ? 1 : 2; }
+  function rayo(u, v) { return nor([(u * 2 - 1) * V.ax, (v * 2 - 1) * V.ay, F]); }
+
+  /* ── Lo que se dibuja: los números de la luz, con su paso suave (o de golpe con «reducir movimiento») ── */
+  var N = 48, R = new Float32Array(N), R0 = new Float32Array(N), RT = new Float32Array(N), anim = null, sucio = true, raf = 0;
+  /* 0-8 color de cada capa · 9-17 lado · 18-29 sombra · 30-32 ambiente · 33 lámparas · 34-36 cielo · 37-39 horizonte · 40-43 niebla ·
+     44 estrellas · 45 maqueta separada · 46 luz viajera encendida · 47 libre */
+  function meta() {
+    var a = AMB[E.base], enC = E.forma === 'C', baja = enC ? 0.5 : 1, i, T = RT;
+    for (i = 0; i < 3; i++) {
+      var l = E.luz[i], c = tonoColor(l.tono), k = NIV[l.niv] * baja;
+      T[i * 3] = c[0] * k; T[i * 3 + 1] = c[1] * k; T[i * 3 + 2] = c[2] * k;
+      T.set(DIR[l.lado], 9 + i * 3); T.set(MSK[l.lado], 18 + i * 4);
+    }
+    var f = E.luz[2], kc = 0.45 + 0.55 * NIV[f.niv] / 1.1, tc = tonoColor(f.tono * 0.4);
+    T.set(a.amb, 30); T[33] = a.prac * (enC ? 0.6 : 1);
+    for (i = 0; i < 3; i++) { T[34 + i] = a.cielo[i] * kc * tc[i]; T[37 + i] = a.hor[i] * kc * tc[i]; }
+    T.set(a.niebla, 40); T[44] = a.est; T[45] = E.forma === 'B' ? E.sep : 0; T[46] = enC ? 1 : 0;
+  }
+  function cambia(deGolpe) {
+    meta();
+    if (deGolpe || quieto.matches) { R.set(RT); anim = null; } else { R0.set(R); anim = { t0: performance.now(), d: 380 }; }
+    sucio = true; pide(); pinta();
+  }
+  function pide() { if (!raf && !document.hidden) raf = window.requestAnimationFrame(cuadro); }
+
+  /* matrices propias para la maqueta */
+  function mul(a, b) { var o = new Float32Array(16), i, j, k; for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { var s = 0; for (k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+  function persp(th, asp, n, f) { var o = new Float32Array(16); o[0] = 1 / (th * asp); o[5] = 1 / th; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; }
+  function rotY(a) { var c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); }
+  function rotX(a) { var c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); }
+  function tras(z) { return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, z, 1]); }
+  var TH = 0.25, D0 = 4;
+  function maqueta() {
+    var s = R[45], e = s * s * (3 - 2 * s), hx = V.asp, giro = E.giro * e, inc = 0.12 * e, SEP = hx < 0.8 ? 0.62 : 0.95;
+    var D1 = D0, cg = Math.cos(E.giro), sg = Math.sin(E.giro), ci = Math.cos(0.12), si = Math.sin(0.12), alto = V.ch < 330 ? 0.8 : 0.72;
+    for (var c = 0; c < 12; c++) {       // las 4 esquinas de las 3 láminas, ya giradas: la cámara se aleja hasta que caben
+      var x = (c & 1 ? hx : -hx), y = (c & 2 ? 1 : -1), z = SEP * (1 - (c >> 2)), xr = x * cg + z * sg, zr = -x * sg + z * cg, yr = y * ci - zr * si, zv = y * si + zr * ci;
+      D1 = Math.max(D1, zv + Math.abs(xr) / (0.9 * V.asp * TH), zv + Math.abs(yr) / (alto * TH));
+    }
+    var D = D0 + (D1 - D0) * e;
+    return { e: e, hx: hx, giro: giro, inc: inc, D: D, z: [SEP * e, 0, -SEP * e], m: mul(persp(TH, V.asp, 0.1, 60), mul(tras(-D), mul(rotX(inc), rotY(giro)))) };
+  }
+  function tocaMaqueta(px, py) {         // px, py de 0 a 1 en el marco (py hacia abajo) → la capa tocada, o -1
+    var q = maqueta(), nx = px * 2 - 1, ny = 1 - py * 2, d = [nx * TH * V.asp, ny * TH, -1], o = [0, 0, q.D];
+    function inv(v) {                    // deshace la inclinación y el giro
+      var c = Math.cos(-q.inc), s = Math.sin(-q.inc), y = v[1] * c - v[2] * s, z = v[1] * s + v[2] * c, x = v[0];
+      var c2 = Math.cos(-q.giro), s2 = Math.sin(-q.giro); return [x * c2 + z * s2, y, -x * s2 + z * c2];
+    }
+    var ol = inv(o), dl = inv(d), dentro = -1;
+    for (var i = 0; i < 3; i++) {
+      var k = (q.z[i] - ol[2]) / dl[2]; if (!(k > 0)) continue;
+      var u = (ol[0] + k * dl[0]) / q.hx * 0.5 + 0.5, v = (ol[1] + k * dl[1]) * 0.5 + 0.5;
+      if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+      if (dentro < 0) dentro = i;
+      if (capaDe(distancia(u, v)) === i) return i;
+    }
+    return dentro;
+  }
+
+  function viajeraColor() { var c = tonoColor(E.v.tono), k = NIV[E.v.niv] * 3.8 * R[46]; return [c[0] * k, c[1] * k, c[2] * k]; }
+  function cuadro(ts) {
+    raf = 0;
+    if (G && !G.listo) { franja(); sucio = true; }
+    if (anim) {
+      var k = Math.min(1, (performance.now() - anim.t0) / anim.d), e = 1 - Math.pow(1 - k, 3);
+      for (var i = 0; i < N; i++) R[i] = R0[i] + (RT[i] - R0[i]) * e;
+      if (k >= 1) anim = null; sucio = true;
+    }
+    if (sucio && G) { sucio = false; dibuja(); }
+    if ((G && !G.listo) || anim) pide();
+  }
+  function dibuja() {
+    /* la luz, al tamaño del fotograma */
+    gl.bindFramebuffer(gl.FRAMEBUFFER, LUZ.f); gl.viewport(0, 0, G.w, G.h); gl.disable(gl.BLEND); gl.useProgram(pLuz.p);
+    for (var i = 0; i < 4; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, G.b[i].t); gl.uniform1i(pLuz.u('T' + i), i); }
+    gl.uniform2f(pLuz.u('uA'), V.ax, V.ay); gl.uniform1f(pLuz.u('uF'), F);
+    gl.uniform3fv(pLuz.u('uCol[0]'), R.subarray(0, 9)); gl.uniform3fv(pLuz.u('uDir[0]'), R.subarray(9, 18)); gl.uniform4fv(pLuz.u('uMsk[0]'), R.subarray(18, 30));
+    gl.uniform3fv(pLuz.u('uAmb'), R.subarray(30, 33)); gl.uniform1f(pLuz.u('uPrac'), R[33]);
+    gl.uniform3fv(pLuz.u('uSkyT'), R.subarray(34, 37)); gl.uniform3fv(pLuz.u('uSkyH'), R.subarray(37, 40)); gl.uniform4fv(pLuz.u('uFog'), R.subarray(40, 44)); gl.uniform1f(pLuz.u('uEst'), R[44]);
+    gl.uniform3f(pLuz.u('uPL'), E.v.x, E.v.y, E.v.z); gl.uniform3fv(pLuz.u('uPLc'), viajeraColor());
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    /* a la pantalla */
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, V.w, V.h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LUZ.t);
+    if (E.forma === 'B' || R[45] > 0.001) {
+      var q = maqueta(), sel = E.forma === 'B' ? E.capa : -1, rangos = [[0, LIM[0]], [LIM[0], LIM[1]], [LIM[1], 1e9]];
+      gl.clearColor(0.055, 0.055, 0.06, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(pLam.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform1i(pLam.u('uLit'), 0); gl.uniform2f(pLam.u('uInt'), G.w, G.h); gl.uniformMatrix4fv(pLam.u('uM'), false, q.m);
+      gl.uniform2f(pLam.u('uMed'), q.hx, 1); gl.uniform1f(pLam.u('uSep'), q.e); gl.uniform2f(pLam.u('uBw'), 0.006 / q.hx, 0.006);
+      for (var c = 2; c >= 0; c--) {
+        gl.uniform1f(pLam.u('uZ'), q.z[c]); gl.uniform2f(pLam.u('uRango'), rangos[c][0], rangos[c][1]);
+        gl.uniform1f(pLam.u('uDim'), sel < 0 || sel === c ? 1 : 1 - 0.36 * q.e); gl.uniform1f(pLam.u('uToca'), sel === c ? 1 : 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      gl.disable(gl.BLEND);
+    } else {
+      var enC = E.forma === 'C', dz = Math.max(-0.5, Math.min(1.5, (E.v.z - 5) / 10)), cam = -E.v.x * 0.055 * R[46];
+      gl.useProgram(pVer.p); gl.uniform1i(pVer.u('uLit'), 0); gl.uniform2f(pVer.u('uInt'), G.w, G.h); gl.uniform2f(pVer.u('uPx'), 1 / V.w, 1 / V.h);
+      gl.uniform1f(pVer.u('uModo'), enC ? 1 : 0); gl.uniform1f(pVer.u('uCurt'), E.curt); gl.uniform1f(pVer.u('uSel'), DIST ? E.capa : -1);
+      gl.uniform3f(pVer.u('uCam'), cam * F / (2 * V.ax), 0, 0.94 - 0.03 * dz * R[46]);
+      gl.uniform1f(pVer.u('uFoco'), Math.max(1.6, Math.hypot(E.v.x, E.v.y - 1.5, E.v.z))); gl.uniform1f(pVer.u('uAper'), 2.2 * R[46]); gl.uniform1f(pVer.u('uPiv'), 4);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+
+  /* ── Lo escrito sobre la escena y los botones de abajo ── */
+  function pon(el, t) { if (el.textContent !== t) el.textContent = t; }
+  function luzDice(l) { return 'luz ' + NIV_N[l.niv] + (l.niv ? ', ' + TONO_N[l.tono < -0.33 ? 0 : l.tono > 0.33 ? 2 : 1].toLowerCase() : '') + (l.lado && l.niv ? ', ' + LADO_N[l.lado].toLowerCase() : ''); }
+  function pinta() {
+    var f = E.forma, c = CAPAS[E.capa], l = f === 'C' ? E.v : E.luz[E.capa];
+    $('pista').innerHTML = f === 'A' ? 'Toca una zona y cámbiale la luz<small>La cortina separa la imagen del mapa de distancia</small>'
+      : f === 'B' ? 'Toca una capa y cámbiale la luz<small>Arrastra de lado para girar la maqueta</small>'
+      : 'Arrastra la luz por el piso<small>Hacia arriba se va al fondo; la cámara la sigue</small>';
+    $('leyenda').hidden = f !== 'A'; asa.hidden = f !== 'A'; $('separar').hidden = f !== 'B';
+    pon($('separar'), E.sep ? 'Juntar' : 'Separar');
+    asa.style.left = (E.curt * 100) + '%'; asa.setAttribute('aria-valuenow', String(Math.round(E.curt * 100)));
+    var txt = $('pie-txt');
+    if (f === 'C') txt.innerHTML = '<span class="pt"></span><b>Luz viva</b> · a ' + Math.round(Math.hypot(E.v.x, E.v.z)) + ' m<small>' + luzDice({ niv: E.v.niv, tono: E.v.tono }) + '</small>';
+    else txt.innerHTML = '<span class="pt"></span><b>' + c.n + '</b> · ' + c.r + '<small>' + c.q + ' · ' + luzDice(l) + '</small>';
+    $('b-capa').hidden = $('b-lado').hidden = f === 'C'; $('b-cerca').hidden = $('b-lejos').hidden = f !== 'C';
+    pon($('s-capa'), c.n); pon($('s-tono'), TONO_N[l.tono < -0.33 ? 0 : l.tono > 0.33 ? 2 : 1]); if (f !== 'C') pon($('s-lado'), LADO_N[l.lado]);
+    $('b-menos').disabled = l.niv <= 0; $('b-mas').disabled = l.niv >= NIV.length - 1;
+    $('b-cerca').disabled = E.v.z <= 1.5; $('b-lejos').disabled = E.v.z >= 23.9;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-forma]'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.forma === f)); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-amb]'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.amb === E.amb)); });
+  }
+  function esta() { return E.forma === 'C' ? E.v : E.luz[E.capa]; }
+  function limitaLuz() { var v = E.v; v.z = Math.max(1.4, Math.min(24, v.z)); var m = v.z < 10.2 ? 1.9 : 3.6; v.x = Math.max(-m, Math.min(m, v.x)); }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-forma]'), function (b) {
+    b.addEventListener('click', function () { E.forma = b.dataset.forma; if (E.forma === 'B') { E.sep = 1; E.giro = V.asp < 0.8 ? -0.62 : -0.82; } cambia(); });
+  });
+  $('b-capa').addEventListener('click', function () { E.capa = (E.capa + 1) % 3; cambia(true); });
+  $('b-menos').addEventListener('click', function () { var l = esta(); if (l.niv > 0) { l.niv--; E.amb = ''; cambia(); } });
+  $('b-mas').addEventListener('click', function () { var l = esta(); if (l.niv < NIV.length - 1) { l.niv++; E.amb = ''; cambia(); } });
+  $('b-tono').addEventListener('click', function () { var l = esta(), i = l.tono < -0.33 ? 0 : l.tono > 0.33 ? 2 : 1; l.tono = [-1, 0, 1][(i + 1) % 3]; E.amb = ''; cambia(); });
+  $('b-lado').addEventListener('click', function () { var l = E.luz[E.capa]; l.lado = LADOS[(LADOS.indexOf(l.lado) + 1) % LADOS.length]; E.amb = ''; cambia(); });
+  $('b-cerca').addEventListener('click', function () { E.v.z /= 1.4; limitaLuz(); cambia(true); });
+  $('b-lejos').addEventListener('click', function () { E.v.z *= 1.4; limitaLuz(); cambia(true); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-amb]'), function (b) {
+    b.addEventListener('click', function () { ponAmb(b.dataset.amb); if (b.dataset.amb === 'original') E.v = Object.assign({}, VIAJERA0); cambia(); });
+  });
+  $('separar').addEventListener('click', function () { E.sep = E.sep ? 0 : 1; cambia(); });
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs [role=tab]'), function (t) {
+    t.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.tabs [role=tab]'), function (x) { x.setAttribute('aria-selected', String(x === t)); var p = $(x.dataset.tab); if (p) p.classList.toggle('on', x === t); });
+    });
+  });
+  var dlg = $('ayuda');
+  $('ayuda-abrir').addEventListener('click', function () { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } });
+  $('ayuda-cerrar').addEventListener('click', function () { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } });
+
+  /* ── El dedo sobre la escena ── */
+  var P = null;
+  function piso(px, py) {                // el punto del piso bajo el dedo (px, py de 0 a 1, py hacia abajo)
+    var d = rayo(px, 1 - py); if (d[1] > -0.03) { d = nor([d[0], -0.03, d[2]]); }
+    var k = 1.5 / -d[1]; return [d[0] * k, d[2] * k];
+  }
+  marco.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button') || !G || !G.listo) return;
+    var r = marco.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    P = { id: e.pointerId, cx: e.clientX, cy: e.clientY, x: x, y: y, mov: false, que: '' };
+    if (E.forma === 'A' && (e.target === asa || Math.abs(e.clientX - (r.left + E.curt * r.width)) < 24)) P.que = 'cortina';
+    else if (E.forma === 'B') { P.que = 'giro'; P.g0 = E.giro; }
+    else if (E.forma === 'C') { P.que = 'luz'; P.f0 = piso(x, y); P.x0 = E.v.x; P.z0 = E.v.z; }
+    try { marco.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  marco.addEventListener('pointermove', function (e) {
+    if (!P || e.pointerId !== P.id) return;
+    var r = marco.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    if (!P.mov && Math.hypot(e.clientX - P.cx, e.clientY - P.cy) < 7) return;
+    P.mov = true;
+    if (P.que === 'cortina') { E.curt = Math.max(0.04, Math.min(0.96, x)); asa.style.left = (E.curt * 100) + '%'; }
+    else if (P.que === 'giro') { if (!E.sep) return; E.giro = Math.max(-1.2, Math.min(1.2, P.g0 + (e.clientX - P.cx) / r.width * 2.4)); }
+    else if (P.que === 'luz') { var f = piso(x, y); E.v.x = P.x0 + (f[0] - P.f0[0]); E.v.z = P.z0 + (f[1] - P.f0[1]); limitaLuz(); pinta(); }
+    else return;
+    sucio = true; pide();
+  });
+  function suelta(e) {
+    if (!P || e.pointerId !== P.id) return; var p = P; P = null;
+    if (p.mov) { if (p.que === 'cortina') pinta(); return; }
+    if (E.forma === 'A') { E.capa = capaDe(distancia(p.x, 1 - p.y)); cambia(true); }
+    else if (E.forma === 'B') { var c = E.sep ? tocaMaqueta(p.x, p.y) : capaDe(distancia(p.x, 1 - p.y)); if (c >= 0) { E.capa = c; cambia(true); } }
+    else { var z = 0.94 - 0.03 * Math.max(-0.5, Math.min(1.5, (E.v.z - 5) / 10)), u = (p.x - 0.5) * z + 0.5, v = (0.5 - p.y) * z + 0.5, t = Math.min(26, distancia(u, v)) * 0.88, d = rayo(u, v);
+      E.v.x = d[0] * t; E.v.z = d[2] * t; limitaLuz(); cambia(true); }
+  }
+  marco.addEventListener('pointerup', suelta); marco.addEventListener('pointercancel', function (e) { if (P && e.pointerId === P.id) P = null; });
+  asa.addEventListener('keydown', function (e) {
+    var d = e.key === 'ArrowLeft' ? -0.05 : e.key === 'ArrowRight' ? 0.05 : 0; if (!d) return;
+    e.preventDefault(); E.curt = Math.max(0.04, Math.min(0.96, E.curt + d)); pinta(); sucio = true; pide();
+  });
+
+  /* ── El tamaño: si el marco cambia de forma, el fotograma se traza otra vez ── */
+  var tRes = 0;
+  function alCambiar() {
+    clearTimeout(tRes);
+    tRes = setTimeout(function () {
+      var c = $('escena').getBoundingClientRect(), alto = c.height - 10;   // nunca más ancho que una pantalla de cine
+      marco.style.maxWidth = alto > 8 && c.width / alto > 2.39 ? Math.round(alto * 2.39) + 'px' : '';
+      var r = marco.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return;
+      medidas();
+      if (!G || Math.abs(V.asp / G.asp - 1) > 0.03) trazar(); else { sucio = true; pide(); }
+    }, G ? 220 : 60);
+  }
+  window.addEventListener('resize', alCambiar);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { sucio = true; pide(); } });
+  cv.addEventListener('webglcontextlost', function () { $('carga').hidden = false; $('carga').textContent = 'La escena se detuvo. Cierra la prueba y ábrela otra vez.'; });
+  meta(); R.set(RT); pinta(); alCambiar();
+})();
+</script>
+</body>
+</html>

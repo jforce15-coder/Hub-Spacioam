@@ -1,0 +1,50 @@
+{
+  "titulo": "Profundidad de escena",
+  "proyecto": {
+    "nombre": "Profundidad de escena en el Modo creador",
+    "proyecto": "Alma",
+    "subproyecto": "Modo creador",
+    "guion": {
+      "intro": "Un fotograma de película que sabe a qué distancia está cada cosa. Esa distancia sirve para alumbrar por separado lo cercano, el medio y el fondo. Elige cómo prefieres escoger la zona y cambiarle la luz.",
+      "minutos": 4,
+      "opciones": [
+        {
+          "grupo": "forma",
+          "titulo": "¿Cómo prefieres alumbrar por distancia?",
+          "opciones": [
+            { "k": "A", "t": "Mapa" },
+            { "k": "B", "t": "Capas" },
+            { "k": "C", "t": "Luz viva" }
+          ]
+        }
+      ],
+      "pasos": [
+        {
+          "haces": "Toca A, B y C y mira la escena en cada una.",
+          "deberia": "Debería verse en A una cortina con el mapa de distancia (cálido cerca, frío lejos), en B las tres capas separadas como maqueta de papel y en C una luz que flota en el corredor.",
+          "donde": "app"
+        },
+        {
+          "haces": "En A, toca el fondo en el mapa y luego, en Luz, toca Más, Tono y Lado. Mueve la cortina para ver la imagen.",
+          "deberia": "Debería cambiar solo la luz del fondo, al instante: la plaza y el volcán cambian y el viajero y la planta quedan como estaban.",
+          "donde": "app"
+        },
+        {
+          "haces": "En B, toca la capa del viajero, ponle Lado en Contraluz y toca Juntar.",
+          "deberia": "Debería resaltarse esa capa y decir qué hay en ella; al juntar, el viajero queda en silueta con borde de luz y su sombra larga viene hacia ti.",
+          "donde": "app"
+        },
+        {
+          "haces": "En C, arrastra la luz por el piso: hacia arriba, hacia abajo y de lado.",
+          "deberia": "Debería irse al fondo o venir hacia ti, alumbrar solo lo que tiene cerca, pasar por detrás del viajero y dejar su sombra en el piso; la cámara se mueve un poco con ella.",
+          "donde": "app"
+        },
+        {
+          "haces": "En Ambientes, toca Noche azul, Atardecer y Contraluz, y al final Luz original.",
+          "deberia": "Debería cambiar toda la luz de un toque, con aspecto de cine, y volver a como estaba con Luz original.",
+          "donde": "app"
+        }
+      ]
+    }
+  }
+}

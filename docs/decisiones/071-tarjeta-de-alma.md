@@ -27,14 +27,17 @@ agente. Hasta hoy los agentes se detenían en «Aprobar pago» y Juan pagaba en 
   · Y dentro del **monto sin preguntar** del día (lo gastado + lo autorizado + esta compra).
 - Los montos y el id de la tarjeta los pone el dueño en Ajustes › Tú › Tarjeta (el id de Mercury, en Ajustes › Los 4 Fantásticos) y viven en la propiedad
   `TARJETA_ALMA`; el contador, en `TARJETA_ALMA_GASTO`. Nunca en el repo. La llave `MERCURY_TOKEN`, en Ajustes › Llaves.
-- **Una autorización = una compra**: un pedido, un rol, un sitio, un monto, 15 min (`tjaAutDe_`; al cerrar el pedido se borra, `tjaCierra_`). Se gasta y se cuenta (día y mes) **al
+- **Una autorización = una compra**: un pedido, un rol, un sitio, un monto, 15 min (`tjaAutDe_`; al cerrar el pedido o apagar a Los 4 se borra, `tjaCierra_`). Se gasta y se cuenta (día y mes) **al
   entregarla** a la app, con su id y dentro del candado (`tjaEntrega_`), nunca con menos de 60 s por delante. Vuelve solo si la app
   contesta `no_escrito: true` (`tjaDevolver_`): un resultado perdido, tardío o a medias la deja gastada, así que el contador puede
   quedar alto (seguro), nunca bajo, y la tarjeta no se escribe dos veces. Lo que llenó Mercury se anota en el Libro de transacciones.
 - **Solo dólares.** El Hub no tiene una tasa propia: si la página cobra en otra moneda, o no se sabe en cuál, se niega y paga Juan.
   Una conversión que diga el agente nunca cuenta.
 - **El sitio es una tienda, no un alojamiento**: `myshopify.com`, `web.app`, `github.io` y parecidos (`TJA_COMPARTIDOS_`) no se
-  autorizan enteros; `mitienda.myshopify.com`, sí.
+  autorizan enteros; `mitienda.myshopify.com`, sí. Tampoco una terminación que comparten todos (`or.jp`, `co.com`; `tjaSitioVale_`): en un
+  país, una marca de 3 letras o menos (`kfc.gt`) la paga Juan. La app tiene la misma regla (`sitioSirve`) y los mismos casos de prueba.
+- **Un no es un no** (29-dic-2026): si Juan toca «No» en la hoja o en «Aprobar compra», la compra se descuenta, la autorización no vuelve y,
+  desde ahí, ninguna compra de ese pedido va sola: siempre «Aprobar compra» (`tjaNo_`). Si nadie contesta la hoja, vuelve una sola vez.
 - **Dónde se llena**: en la pestaña de agente de la app (paso `tarjeta`, solo el Navegador). El Hub pide la tarjeta a Mercury
   **al entregar** ese paso y la pone solo en esa entrega (`tjaEntrega_`): nunca en `SESIONES_ESTADO`, la bitácora, `ALMA_LOG`,
   el registro, las capturas ni lo que ve el modelo. La app la escribe en los campos de tarjeta que ella misma encuentra y
@@ -69,10 +72,12 @@ frenos de abajo, Claude (técnica).
   sin ninguna, el modo seco.
 - **El Hub sigue decidiendo**: `tjaDecidir_`, los montos, la tarea del dueño, el máximo mensual y el contador no cambian.
 - **«Llenar» antes de Face ID** (29-dic-2026): Face ID se cumple con solo mirar el teléfono, así que el sí es un toque. Una hoja de la
-  app («Llenar tu tarjeta») enseña la dirección real de la pestaña y el monto, con «Llenar» y «No»; sin ese toque no se lee la tarjeta.
+  app («Llenar tu tarjeta») enseña la dirección real de la pestaña y el monto, con «Llenar» y «No»; sin ese toque no se lee la tarjeta. Con la pantalla grabándose o
+  compartida no se llena.
 - **La app vuelve a mirar** antes de empezar, después del toque y justo antes de escribir: https, el sitio autorizado y el
   tiempo. Un «no» del Hub manda aunque haya tarjeta, y solo se escribe en la dirección que enseñó la hoja.
-- **Solo en campos claros**: número, vencimiento y código en el mismo formulario y a la vista; con dos candidatos no adivina, y nunca en
+- **Solo en campos claros**: número, vencimiento y código en el mismo formulario y a la vista (mirar si un campo se ve es el mejor esfuerzo de
+  la app, no una garantía: por eso Juan ve el sitio en la hoja y toca Pagar él); con dos candidatos no adivina, y nunca en
   uno de regalo, de socio, de identidad o un cupón: ahí la escribe Juan. La app recuerda los id que ya usó, también después de cerrarse, y no repite ninguno.
 - **«Sin preguntar» también pide «Llenar» y Face ID** con esta tarjeta: no hay «Aprobar compra», pero el toque y la cara sí. Una tarjeta personal no
   tiene detrás el tope de la tarjeta de agente de Mercury, y el monto lo dice el agente: el toque y la cara de Juan son ese freno.
@@ -92,7 +97,7 @@ garantía de fondo: aunque una página engañara al agente sobre el monto, el ba
 - Lo revisan `.github/tarjeta-alma.js` y, en alma-app, `Pruebas/Tarjeta` y el paso «Probar la Tarjeta de Alma».
 
 ## Dónde vive
-- `apps-script/tarjetaalma.js` (tjaDecidir_, tjaTarea_, tjaAutDe_, tjaCierra_, tjaAlPago_, tjaCompra_, tjaEntrega_, tjaDevolver_, tjaMercury_, tjaResultado_, tjaAjustes_)
+- `apps-script/tarjetaalma.js` (tjaDecidir_, tjaTarea_, tjaAutDe_, tjaCierra_, tjaNo_, tjaDijoNo_, tjaAlPago_, tjaCompra_, tjaEntrega_, tjaDevolver_, tjaMercury_, tjaResultado_, tjaAjustes_)
 - `apps-script/cuatrolanzar.js` (llegue_al_pago), `apps-script/cuatro.js` (cuatroEsperar_, cuatroApi_), `apps-script/sesiones.js`
   (paso tarjeta, op compra, entrega y resultado), `apps-script/llaves.js` (MERCURY_TOKEN), `alma/inicio.html` (Ajustes)
 - En alma-app (otro repo): Alma/TarjetaTelefono.swift, TarjetaTelefonoReglas.swift, TarjetaTelefonoVista.swift y TarjetaLlenarVista.swift, TarjetaMontos.swift (con

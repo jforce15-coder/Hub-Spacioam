@@ -9,6 +9,7 @@
       la bitácora ni el paso guardado); seco sin llave; Safari, otro sitio o autorización vencida → sin tarjeta; se gasta y se
       cuenta al entregar, dentro del candado, solo a un paso de su mismo pedido, y vuelve solo si la app dice que no escribió nada; lo de Mercury va al Libro.
       Con tarjeta en el aparato (latido tarjeta_local: true): van la compra y local, nunca una tarjeta ni pagar, y Mercury ni se toca.
+      El «No» de Juan en la hoja se descuenta, no vuelve y ese pedido ya no compra solo; sin respuesta, vuelve una sola vez.
    4. Estático: ningún monto de Juan en el código, la llave en llaves.js, nada de la respuesta de Mercury al registro.
    5. Ajustes: la función que decide si se ve la sección de Mercury, en cualquier orden de llegada.
    node .github/tarjeta-alma.js [carpeta apps-script] */
@@ -25,7 +26,7 @@ function caja() {
   const log = (...a) => x.logs.push(a.map(String).join(' '));
   const ctx = { console: { log, error: log, warn: log }, JSON, String, Number, Object, Array, RegExp, Date, Math, isFinite, Error, encodeURIComponent,
     CFG: { TZ: 'America/Guatemala', MODELO_REDACTOR: 'modelo-mediano', MODELO_CLASIFICADOR: 'modelo-chico' },
-    precioIA_: () => [1, 5], costoIA_: () => 0.001, Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
+    celdaSegura_: v => v, precioIA_: () => [1, 5], costoIA_: () => 0.001, Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { if (k === 'TARJETA_ALMA_GASTO' && !x.dentro) x.fuera++; props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] == null ? null : cache[k], put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
     conCandado_: (fn, op) => { if (x.ocupado && op && 'ocupado' in op) return op.ocupado; if (x.ocupado) throw new Error('ocupado'); x.dentro = true; try { return fn(); } finally { x.dentro = false; } },
@@ -130,6 +131,9 @@ const en = (c, src) => vm.runInContext(src, c);
     P.MERCURY_TOKEN = 'llave-de-prueba';
     const nov = [c.tjaEntrega_(paso, U, true, true), c.tjaEntrega_(paso, 'https://campero.com.evil.test/', false, true), c.tjaEntrega_(Object.assign({}, paso, { rol: 'buscador' }), U, false, true)];
     ok(nov.every(x => x.datos.no && !x.datos.local && !x.datos.sitio), 'También con tarjeta en el aparato: Safari, otro sitio o sin autorización, no');
+    // Los mismos casos que Pruebas/Tarjeta en alma-app
+    const NO = 'or.jp ne.jp me.uk co.com in.th k12.ca.us tienda.ca.us com.gt co.uk uk.com us.com com.de asso.fr info.tr blogspot.com.gt t.co jp.net com gt .com a..com'.split(' '), SI = 'campero.com ups.com hm.com tienda.com.gt amazon.co.uk ebay.de rappi.co rakuten.co.jp tienda.me.uk pagos.hbo.com tienda.myshopify.com target.us'.split(' ');
+    ok(NO.every(s => !c.tjaSitioVale_(s)) && SI.every(s => c.tjaSitioVale_(s)), 'Una terminación que comparten todos no es un sitio: ' + NO.filter(s => c.tjaSitioVale_(s)).concat(SI.filter(s => !c.tjaSitioVale_(s))).join(' '));
     ok(!c.tjaEnSitio_('https://cualquiera.com.gt/', 'com.gt') && c.tjaEnSitio_('https://pagos.tienda.com.gt/', 'tienda.com.gt'), 'Una terminación compartida (com.gt) no es un sitio');
     ok(['myshopify.com', 'web.app', 'github.io', 'vercel.app'].every(h => !c.tjaEnSitio_('https://mala.' + h + '/', h) && c.tjaAlPago_(e, ahora, 'navegador', Object.assign({}, pago, { sitio: h })).error) && c.tjaEnSitio_('https://tienda.myshopify.com/', 'tienda.myshopify.com'), 'Un alojamiento compartido no se declara como sitio; una tienda completa sí');
     rearma('', 59000);
@@ -143,6 +147,31 @@ const en = (c, src) => vm.runInContext(src, c);
     da({ ok: false, no_escrito: true });
     ok(gasto().mes === 0 && gasto().dia === 0 && gasto().aut.navegador.id === 'tjaprueba' && c._x.fuera === 0, 'Si la app dice que no escribió nada, vuelve la misma autorización y se descuenta');
     c.tjaResultado_({ id: 'x', ok: false, no_escrito: true }, {}); ok(gasto().mes === 0, 'Y se descuenta una sola vez');
+    // Juan tocó «No»: se descuenta, no vuelve, el agente oye la frase del Hub y ese pedido ya no compra solo
+    {
+      const d = da({ ok: false, no_escrito: true, juan_no: true, error: 'otra cosa' });
+      ok(gasto().mes === 0 && gasto().dia === 0 && !gasto().aut.navegador && !gasto().ent.x && c._x.fuera === 0, 'Con el «No» de Juan se descuenta y la autorización no vuelve');
+      ok(d.ok === false && d.error === 'Juan dijo que no a la compra: no compres y entrega lo que tienes.', 'Y el agente oye la frase fija del Hub');
+      const limpia = () => { const g = gasto(); g.aut = {}; g.dia = g.mes = 0; P.TARJETA_ALMA_GASTO = JSON.stringify(g); }, pide = () => { limpia(); return c.tjaAlPago_(e, ahora, 'navegador', pago); };
+      ok(pide().como === 'pide_si' && !gasto().aut.navegador, 'La siguiente compra de ese pedido pide «Aprobar compra»');
+      const olvida = () => { const g = gasto(); g.no = {}; P.TARJETA_ALMA_GASTO = JSON.stringify(g); Object.keys(c._cache).forEach(k => { if (/^tja_no_/.test(k)) delete c._cache[k]; }); };
+      Object.keys(c._cache).forEach(k => { if (/^tja_no_/.test(k)) delete c._cache[k]; });
+      ok(pide().como === 'pide_si', 'Y sigue así cuando la caché ya se vació');
+      olvida(); ok(pide().como === 'sola', 'Sin ese no, la misma compra va sola');
+      c._x.ocupado = true; try { c.tjaNo_('p1'); } finally { c._x.ocupado = false; }
+      ok(!(gasto().no || {}).p1 && pide().como === 'pide_si', 'Con el candado ocupado el no queda igual');
+      olvida(); rearma(); c.tjaEntrega_(paso, U, false, true); c.tjaResultado_({ id: 'x', ok: false, no_escrito: true, juan_no: true }, null);
+      const tarde = gasto().mes; olvida(); const lt = c.sesOp_(PRINCIPAL, { op: 'resultado', aparato: 'iphone', id: 'x', ok: false, no_escrito: true, juan_no: true }, '');
+      ok(!lt.ok && tarde === 14 && gasto().mes === 14 && pide().como === 'pide_si', 'Si el no llega tarde, el pedido tampoco compra solo (y la compra sigue contada)');
+      olvida(); rearma(); c.tjaEntrega_(paso, U, false, true); c.tjaResultado_({ id: 'x', ok: false, no_escrito: true }, null);
+      ok(gasto().mes === 14 && !gasto().aut.navegador, 'Otro resultado tardío no devuelve nada');
+      // Sin respuesta: vuelve una sola vez
+      olvida(); da({ ok: false, no_escrito: true, no_contesto: true });
+      ok(gasto().mes === 0 && gasto().aut.navegador.id === 'tjaprueba', 'Si nadie contestó la hoja, la autorización vuelve');
+      const dos = Object.assign({}, paso, { id: 'x2' }); c.tjaEntrega_(dos, U, false, true); c.tjaResultado_({ id: 'x2', ok: false, no_escrito: true, no_contesto: true }, { ok: false });
+      ok(gasto().mes === 0 && !gasto().aut.navegador && pide().como === 'pide_si', 'La segunda vez se descuenta, no vuelve y la siguiente pide «Aprobar compra»');
+      olvida(); { const g = gasto(); g.aut = {}; P.TARJETA_ALMA_GASTO = JSON.stringify(g); }
+    }
     const antesL = c._x.libro.length, dl = da({ ok: true, pago_tocado: true });
     ok(/NO está pagada/.test(dl.cambio) && c._x.libro.length === antesL, 'Con la del teléfono, el agente oye que NO está pagada y no va al Libro');
     rearma(); const f0 = c.UrlFetchApp.fetch; c.UrlFetchApp.fetch = () => ({ getResponseCode: () => 500, getContentText: () => '' });
@@ -168,6 +197,8 @@ const en = (c, src) => vm.runInContext(src, c);
       const con = (accion, apar) => { const e0 = JSON.parse(estado), q = e0.roles.navegador.pasos.filter(p => p.id === pt.id)[0]; q.accion = accion; q.a = q.ap = apar; c.sesGuardar_(e0);
         const s1 = c.sesLeer_(), r1 = c.sesResultado_(s1, apar, { id: pt.id, te_toca: { motivo: 'pago', sitio: 'campero.com', medias: true } }, Date.now(), []); c.sesGuardar_(s1);
         return { aviso: r1.privada.aviso, z: c.sesVista_(c.sesLeer_(), null, c.sesLatidos_(), Date.now()).agentes.filter(a => a.rol === 'navegador')[0].pausa }; };
+      const sinE = gasto(), g0 = JSON.stringify(sinE); sinE.ent = {}; P.TARJETA_ALMA_GASTO = JSON.stringify(sinE); const s0 = con('tarjeta', 'iphone'); P.TARJETA_ALMA_GASTO = g0;
+      ok(s0.aviso === 'Aprueba el pago en campero.com' && !s0.z.puesta && !s0.z.medias, 'Y solo si el Hub entregó una compra en ese paso');
       const l = con('leer', 'iphone'), sf = con('tarjeta', 'safari'), t = con('tarjeta', 'iphone');
       ok([l, sf].every(x => x.aviso === 'Aprueba el pago en campero.com' && !x.z.puesta && !x.z.medias) && t.z.puesta && t.z.medias, 'Un «pago» de un paso «leer» o del Safari dice «Aprueba el pago en…»; el del paso tarjeta, que está puesta');
       con('leer', 'iphone'); c.sesOp_(PRINCIPAL, { op: 'listo', rol: 'navegador' }, '');
@@ -177,6 +208,7 @@ const en = (c, src) => vm.runInContext(src, c);
     // Del resultado de un paso tarjeta no pasa nada de la página
     {
       const de = r => { c.sesGuardar_(JSON.parse(estado)); return c.sesResultado_(c.sesLeer_(), 'iphone', Object.assign({ id: pt.id, titulo: 'T-pagina', texto: 'X-pagina', cambio: 'C-pagina', que: 'Q-pagina', fila: 'F-pagina', elementos: ['1 · E-pagina'], enlaces: [{ texto: 'L-pagina', url: 'https://www.campero.com/l' }], archivo: { nombre: 'A-pagina' }, archivos: [{ nombre: 'B-pagina' }], tapado_por: 'P-pagina', url: 'https://www.campero.com/pago' }, r), Date.now(), []).dato; };
+      ok([{}, { ok: 'true' }, { ok: 1 }, { ok: null }].every(r => de(r).ok === false && de(r).error), 'Y solo cuenta como hecho con un ok: true de la app');
       const si = de({ ok: true }), no = de({ ok: false, error: 'No encuentro los campos' }), pe = de({ ok: true, necesita_permiso: true }), ta = de({ ok: false, tapado: true });
       ok(Object.keys(si).join() === 'ok' && Object.keys(no).sort().join() === 'error,ok' && no.error === 'No encuentro los campos' && Object.keys(pe).join() === 'ok' && Object.keys(ta).sort().join() === 'error,ok' && !/-pagina/.test(JSON.stringify([si, no, pe, ta])), 'Del paso tarjeta al agente solo le llegan ok y error: nada de la página');
       c.sesGuardar_(JSON.parse(estado));
@@ -215,6 +247,15 @@ const en = (c, src) => vm.runInContext(src, c);
     ok(gasto().aut.navegador, 'Cierra otro pedido: sigue');
     cierra('p1');
     ok(!gasto().aut.navegador && c._x.fuera === 0, 'Cierra su pedido: se borra, dentro del candado');
+    // Al apagar a Los 4 no queda ninguna autorizada, aunque el pedido siga pendiente
+    const apaga = f => en(c, "cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) { return " + f + "; })");
+    apaga("cuatroEncender_(e, ahora, topes, 'Juan')"); vivo(); rearma(); apaga('{}');
+    ok(gasto().aut.navegador, 'Encendidos: la autorización sigue');
+    pide('p1'); apaga("cuatroApagar_(e, ahora, 'Juan', 'Lo apagó Juan.')"); const pen = en(c, "cuatroLeer_(CUATRO_PROP_).pedidos.some(function (p) { return p.estado === 'pendiente'; })");
+    c.tjaResultado_({ id: 'y', ok: false, no_escrito: true }, { ok: false });
+    ok(pen && !gasto().aut.navegador && gasto().mes === 0, 'Apagados con la compra entregada: el pedido queda pendiente y la autorización no vuelve');
+    apaga("cuatroEncender_(e, ahora, topes, 'Juan')"); vivo(); rearma(); apaga("cuatroApagar_(e, ahora, 'Juan', 'Lo apagó Juan.')");
+    ok(!gasto().aut.navegador && c._x.fuera === 0, 'Al apagar a Los 4 se borra la autorización');
     rearma(); vivo(); pide('p1'); cierra('p1'); c.tjaResultado_({ id: 'y', ok: false, no_escrito: true }, {});
     ok(gasto().mes === 0 && !gasto().aut.navegador, 'Cerrado con la compra ya entregada: si no se escribió, se descuenta y no vuelve');
   }
@@ -247,6 +288,12 @@ const en = (c, src) => vm.runInContext(src, c);
   ok(si.ok && si.despierto && JSON.parse(c2._props.TARJETA_ALMA_GASTO).aut.navegador.usd === 80, 'El sí del dueño: autoriza esa compra (80) y despierta al agente');
   ok(si.turno === true, 'La compra contesta turno: true: la app pide el turno ya (Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md))');
   ok(!en(c2, "sesOp_(agPrincipal_(), { op: 'compra', rol: 'navegador', si: true }, 'navegador')").ok, 'El Safari no aprueba compras');
+  {
+    const c4 = caja(); c4._props.TARJETA_ALMA = JSON.stringify({ dia: 25, mes: 400 }); c4.sesDespertar_ = () => ({ ok: true });
+    c4.sesCuatroEstado_ = () => ({ agentes: { navegador: { estado: 'durmiendo', pedido: 'p1', espera: { que: 'pago', ref: 'r', pago: Object.assign({ tarjeta: true }, pago) } } } });
+    c4.tjaCompra_('navegador', false);
+    ok(c4.tjaAlPago_(e, ahora, 'navegador', pago).como === 'pide_si', 'El no a «Aprobar compra» también: ese pedido ya no compra solo');
+  }
 }
 /* 4. Estático */
 {

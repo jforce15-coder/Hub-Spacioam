@@ -538,7 +538,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   var pasoC = sesPasoCorto_(p), out = { ok: true, rol: rol, ref: p.ref, accion: p.accion };
   if (r.te_toca && typeof r.te_toca === 'object') {
     var motivo = SES_MOTIVOS_[r.te_toca.motivo] ? r.te_toca.motivo : 'clave', sitio = sesSitio_('https://' + String(r.te_toca.sitio || '').replace(/^https?:\/\//, '')) || sesSitio_(sesUrlDe_(R, ap));
-    R.pausa = { motivo: motivo, sitio: sitio, desde: ahora, ap: ap, pag: sesPagina_(sesUrlOk_(r.url) ? r.url : '') }; if (motivo === 'pago' && p.accion === 'tarjeta' && ap !== 'safari') { R.pausa.puesta = true; if (r.te_toca.medias === true) R.pausa.medias = true; }   // nada de la página: solo qué y dónde
+    R.pausa = { motivo: motivo, sitio: sitio, desde: ahora, ap: ap, pag: sesPagina_(sesUrlOk_(r.url) ? r.url : '') }; if (motivo === 'pago' && p.accion === 'tarjeta' && ap !== 'safari' && typeof tjaGasto_ === 'function' && tjaGasto_(ahora).ent[p.id]) { R.pausa.puesta = true; if (r.te_toca.medias === true) R.pausa.medias = true; }   // nada de la página: solo qué y dónde
     if (/^(clave|codigo|captcha)$/.test(motivo)) sesCuenta_(R, ap, p.pedido);
     if (motivo === 'boton') { R.visto = null; if (r.te_toca.que) R.pausa.que = sesCorta_(r.te_toca.que, 120); }   // y cuál botón: lo toca Juan, no hay sí que pedir
     sesHist_(s, rol, 'Te toca a ti: ' + (R.pausa.que || sesPausaDice_(R.pausa).toLowerCase()), ahora, 'te_toca');
@@ -566,7 +566,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   if (r.titulo != null) R.titulo = sesCorta_(r.titulo, 100);
   /* Un error de solo espacios es un error sin motivo (Mejora de navegación, 13-dic-2026: llegaba «error: » vacío). */
   var errTxt = r.error ? sesCorta_(r.error, 300) : '';
-  var bien = r.ok !== false && !errTxt && !r.tapado;
+  var bien = (p.accion === 'tarjeta' ? r.ok === true : r.ok !== false) && !errTxt && !r.tapado;   // con «tarjeta», el sí se dice
   R.ultimo = { paso: pasoC, ts: ahora, ok: bien };
   if (!bien && p.accion === 'abrir') R.abrio = null;   // no cargó: el agente sí puede abrirla otra vez
   R.fallos = bien ? 0 : (Number(R.fallos) || 0) + 1; R.tapado = !bien && !!r.tapado;   // REGLA_TRABADO (cuatrobase.js): errores y lo que tapa la página
@@ -1195,6 +1195,7 @@ function sesOp_(adm, b, rolSafari) {
     var vivosR = rolSafari ? [] : sesVivos_(sesLatidos_(), Date.now());
     var res = sesCon_(function (x, t) { return sesResultado_(x, ap, b, t, vivosR); });
     /* Un resultado que llegó con el paso ya fuera: su fila «tarde» explica una espera que no era de la página. */
+    if (!res.ok && b.juan_no === true && typeof tjaResultado_ === 'function') tjaResultado_(b, null);   // el no de Juan cuenta aunque llegue tarde
     if (!res.ok && /ya no está/.test(res.error || '')) sesBitacora_([sesFila_(res.ahora, '', ap, 'tarde', '', 'el paso ya no estaba', String(b.id || '').slice(0, 40))]);
     if (!res.ok) return { ok: false, error: res.error };
     sesBitacora_([res.fila]);

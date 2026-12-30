@@ -1058,12 +1058,12 @@ function cuatroCon_(prop, fn, seco) {
   var lanzar = false;
   var out = conCandado_(function () {
     var e = cuatroLeer_(prop), off = seco ? (Number(e.reloj_min) || 0) * CUATRO_MIN_ : 0, ahora = Date.now() + off, topes = cuatroTopes_();
-    var firma = cuatroFirmaCorre_(e), vivos = prop === CUATRO_PROP_ ? e.pedidos.filter(cuatroVivo_).map(function (p) { return p.id; }) : [];
+    var firma = cuatroFirmaCorre_(e), vivos = prop === CUATRO_PROP_ ? e.pedidos.filter(cuatroVivo_).map(function (p) { return p.id; }) : [], prendidos = prop === CUATRO_PROP_ && !!e.encendido;
     var inf = cuatroAlDia_(e, ahora, cuatroDia_(ahora));
     var r = fn(e, ahora, topes) || {};
     inf = inf.concat(r.informes || []); if (r.informe) inf.push(r.informe);
     cuatroGuardar_(prop, e);
-    if (vivos.length && typeof tjaCierra_ === 'function') try { tjaCierra_(e, vivos); } catch (x) { console.error('tjaCierra_: ' + x); }   // un pedido que cerró no deja su compra autorizada (Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md))
+    if ((vivos.length || prendidos) && typeof tjaCierra_ === 'function') try { tjaCierra_(e, vivos, prendidos && !e.encendido); } catch (x) { console.error('tjaCierra_: ' + x); }   // un pedido que cerró, o apagarlos, no deja una compra autorizada (Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md))
     if (seco) r.informes = inf; else { cuatroInformesEscribir_(inf); delete r.informes; delete r.informe; }
     var firma2 = cuatroFirmaCorre_(e);
     lanzar = !seco && cuatroEncendido_(e, ahora) && cuatroLanzaToca_(firma, firma2);

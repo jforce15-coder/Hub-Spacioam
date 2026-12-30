@@ -172,12 +172,37 @@ function vigIaPuede_() {
   if (c.n >= VIG_IA_DIA_) return false;
   c.n++; P.setProperty('VIG_IA_DIA', JSON.stringify(c)); return true;
 }
-function vigIa_(el, res, hilo) {
+/* Lo que lee el modelo sobre un caso: el caso, la reserva con la fecha de hoy y los mensajes de antes y de después. */
+function vigIaEntrada_(el, res, hilo) {
   var linea = function (m) { return '[' + horaParaAlma_(m.created) + ' · ' + (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM') + '] ' + String(m.texto || '').replace(/\s+/g, ' ').slice(0, 400); };
   var antes = hilo.filter(function (m) { return vigMs_(m.created) <= el.creada; }).slice(-4), luego = hilo.filter(function (m) { return vigMs_(m.created) > el.creada; }).slice(-16);
   var usr = 'CASO (' + (el.fuente === 'promesa' ? 'promesa al huésped' : el.fuente === 'decision' ? 'decisión del equipo' : 'pendiente') + ', desde ' + horaParaAlma_(el.creada) + '): ' + String(el.texto).slice(0, 500) +
     '\nRESERVA: ' + (res.status || '¿?') + ' · check-in ' + (res.checkin || '¿?') + ' · salida ' + (res.checkout || '¿?') + ' · hoy ' + (res.hoy || vigDia_(Date.now())) +
     '\n\nANTES DEL CASO:\n' + antes.map(linea).join('\n') + '\n\nDESPUÉS DEL CASO:\n' + luego.map(linea).join('\n');
+  return usr;
+}
+/* Misma entrada, misma respuesta (Mejora continua, 30-dic-2026). El veredicto vive 6 h en la caché (el máximo de CacheService) y,
+   al vencer, la pasada volvía a preguntar por el mismo caso con exactamente el mismo texto: en la semana del 23 al 30-dic, la mitad
+   de las preguntas repetía una que ya se había hecho ese mismo día (el mismo caso, unas 4 veces al día, cada ~7 h). Ahora se guarda
+   la huella de lo que leyó el modelo cuando dijo «sigue vigente»; si la entrada es idéntica (mismo caso, misma reserva, mismo día
+   y mismos mensajes), vale esa respuesta y no se pregunta otra vez. Con cualquier cambio (un mensaje nuevo, otro estado de la
+   reserva o un día nuevo) la huella cambia y se pregunta como siempre. Lo que dijo «ya no aplica» se cierra: no necesita huella. */
+var VIG_HUELLAS_ = 'VIG_IA_HUELLAS';
+function vigHuella_(t) {
+  t = String(t || ''); var a = 0x811c9dc5, b = 0x01000193 ^ t.length;
+  for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b ^ c, 2246822519) >>> 0; }
+  return a.toString(36) + '.' + b.toString(36) + '.' + t.length.toString(36);
+}
+function vigHuellasLeer_(P) { try { return JSON.parse(P.getProperty(VIG_HUELLAS_) || '{}') || {}; } catch (e) { return {}; } }
+/* Solo las de casos que siguen vivos, y que quepa en una propiedad (9 KB). */
+function vigHuellasGuardar_(P, h, vivos) {
+  var o = {}; Object.keys(h).forEach(function (k) { if (vivos[k]) o[k] = h[k]; });
+  var ks = Object.keys(o), s = JSON.stringify(o);
+  while (s.length > 8500 && ks.length) { delete o[ks.shift()]; s = JSON.stringify(o); }
+  P.setProperty(VIG_HUELLAS_, s);
+}
+function vigIa_(el, res, hilo, usr) {
+  usr = usr || vigIaEntrada_(el, res, hilo);
   USO_REF_ = String(el.conv || '');
   var raw = String(claude_(CFG.MODELO_CLASIFICADOR, 160, VIG_IA_SYS_, usr, 0, undefined, undefined, 'clasificar') || '');
   var m = raw.match(/\{[\s\S]*\}/); if (!m) return null;
@@ -294,7 +319,7 @@ function vigAvisos_(lista, o) {
 /* ── La pasada de cada hora (rutinaHora_) y el robot vigencia_revisar. o: { seco, ia (por defecto sí), max, ahora, hasta,
    todos (devolver también lo vigente) } → { revisados, cerrados, ia, conversaciones, lista } ── */
 function vigenciaPasada_(o) {
-  o = o || {}; var ahora = o.ahora || Date.now(), hasta = o.hasta || ahora + 45000, out = { revisados: 0, cerrados: 0, ia: 0, conversaciones: 0, lista: [] };
+  o = o || {}; var ahora = o.ahora || Date.now(), hasta = o.hasta || ahora + 45000, out = { revisados: 0, cerrados: 0, ia: 0, repetidas: 0, conversaciones: 0, lista: [] };
   try { cupoFuncion_('Vigencia'); } catch (e) {}
   var leer = typeof cupoPermite_ !== 'function' || cupoPermite_('fondo');
   var dP = promFilas_(), dD = decFilas_(), pends = pendFilas_(), jefe = chatPrincipal_(), rets = jefe ? retLeer_(jefe) : [];
@@ -309,7 +334,8 @@ function vigenciaPasada_(o) {
   /* Las menos revisadas primero: así, con el tope, todas pasan en unas horas. */
   var P = PropertiesService.getScriptProperties(), rev = {}; try { rev = JSON.parse(P.getProperty('VIG_REV') || '{}') || {}; } catch (e) {}
   var convs = Object.keys(porConv).sort(function (a, b) { return (rev[a] || 0) - (rev[b] || 0); });
-  var reab = vigReabiertos_(), cache = CacheService.getScriptCache(), iaN = 0, conHilo = 0, conRes = 0;
+  var reab = vigReabiertos_(), cache = CacheService.getScriptCache(), iaN = 0, conHilo = 0, conRes = 0, huellas = vigHuellasLeer_(P), vivosK = {};
+  els.forEach(function (e) { vivosK[vigClave_(e)] = 1; });
   /* Cupo: si la bandeja dice que la conversación no se movió desde la última revisión, vale la copia guardada del hilo
      (hiloGuardado_, sin internet), como en el repaso de promesas (promHilo_). */
   var act = convs.length && typeof ssAlma_ === 'function' ? promActividad_() : {};
@@ -326,8 +352,9 @@ function vigenciaPasada_(o) {
       var v = vigente_(e, { res: res, hilo: hilo, ahora: ahora, veredicto: ver, reabierto: !!reab[e.fuente.slice(0, 2) + '_' + e.id] });
       /* Con duda: el modelo, si hay algo nuevo desde su último veredicto y queda tope. */
       if (v.vigente && v.duda && hilo && o.ia !== false && iaN < VIG_IA_MAX_ && Date.now() < hasta && !(ver && ver.v && ver.u >= v.ultimo)) {
-        var r = null;
-        if (vigIaPuede_()) { iaN++; try { r = vigIa_(e, res, hilo); } catch (x) { console.error('vigIa_: ' + x); } }
+        var r = null, ent = vigIaEntrada_(e, res, hilo), hu = vigHuella_(ent), kh = vigClave_(e);
+        if (huellas[kh] === hu) { r = { v: true, m: '' }; out.repetidas++; }   // la misma entrada ya dijo «sigue vigente»: no se pregunta otra vez
+        else if (vigIaPuede_()) { iaN++; try { r = vigIa_(e, res, hilo, ent); } catch (x) { console.error('vigIa_: ' + x); } if (r && r.v && !o.seco) huellas[kh] = hu; }
         if (r) {
           if (!o.seco) { try { cache.put(vigClave_(e), JSON.stringify({ v: r.v, m: r.m, u: v.ultimo }), VIG_CACHE_S_); } catch (x) {} }   // en seco no deja veredicto: nada se cierra después por él
           if (!r.v) v = { vigente: false, motivo: r.m, por: 'modelo' };
@@ -343,9 +370,10 @@ function vigenciaPasada_(o) {
   if (!o.seco) {
     var vivas = {}; convs.filter(function (c) { return rev[c]; }).sort(function (a, b) { return rev[b] - rev[a]; }).slice(0, 110).forEach(function (c) { vivas[c] = rev[c]; });
     P.setProperty('VIG_REV', JSON.stringify(vivas));   // solo las que siguen vivas, y que quepa en una propiedad
+    try { vigHuellasGuardar_(P, huellas, vivosK); } catch (e) { console.error('vigHuellasGuardar_: ' + e); }
     try { vigResumen_(jefe); } catch (e) { console.error('vigResumen_: ' + e); }
   }
-  console.log('vigenciaPasada_: ' + JSON.stringify({ revisados: out.revisados, cerrados: out.cerrados, ia: out.ia, conversaciones: out.conversaciones, seco: !!o.seco }));
+  console.log('vigenciaPasada_: ' + JSON.stringify({ revisados: out.revisados, cerrados: out.cerrados, ia: out.ia, repetidas: out.repetidas, conversaciones: out.conversaciones, seco: !!o.seco }));
   return out;
 }
 /* La reserva desde la caché de preContexto_ (sin internet), para las conversaciones que no tocan en esta pasada. */

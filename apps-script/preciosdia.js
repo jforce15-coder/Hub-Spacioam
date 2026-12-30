@@ -80,7 +80,7 @@ function pdiFactorFila_(r) {
 function pdiFactores_() { return leerTablaHoja_(ssAlma_().getSheetByName(PDI_FACTORES_)).map(pdiFactorFila_).filter(function (f) { return f.grupo; }); }
 function pdiSenalFila_(r) {
   return { fecha: pdiDia_(r.fecha), zona: String(r.zona == null ? '' : r.zona).trim(), fuerza: r.fuerza === '' || r.fuerza == null ? NaN : Number(r.fuerza), fuente: String(r.fuente == null ? '' : r.fuente).trim(),
-    nota: String(r.nota == null ? '' : r.nota).trim().slice(0, 80), vigente_hasta: pdiDia_(r.vigente_hasta), confirmado: String(r.confirmado == null ? '' : r.confirmado).trim() };
+    origen: String(r.origen == null ? '' : r.origen).trim().slice(0, 20), vigente_hasta: pdiDia_(r.vigente_hasta), confirmado: String(r.confirmado == null ? '' : r.confirmado).trim() };   // la nota de la fila no se lee: ninguna razón la cita
 }
 function pdiSenales_() { return leerTablaHoja_(ssAlma_().getSheetByName(PDI_SENALES_)).map(pdiSenalFila_).filter(function (s) { return s.fecha; }); }
 /* Las reglas: si la hoja no existe, nace con los valores de arranque (para que se vean y se ajusten ahí). */

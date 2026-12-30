@@ -297,7 +297,7 @@ function pseFusionar_(actuales, nuevas, origen, op) {
    suben, +1 (tope 3). Una baja (−1) solo queda si nada sube esa noche. Lo vencido y lo de fuerza 0 no cuentan. Una fila
    de apoyo (las búsquedas en tendencia, PSE_F_TEND_) nunca cuenta sola: solo da el +1 a otra fuente. TODO se combina
    aparte: quien lee una zona mira su fila y la de TODO.
-   → [{ fecha, zona, fuerza, fuentes: n, fuente (la de la más fuerte), nota }] */
+   → [{ fecha, zona, fuerza, fuentes: n, fuente y origen (los de la más fuerte), nota }] */
 function pseCombinar_(filas, hoy) {
   var G = {}, orden = [];
   (filas || []).forEach(function (f) {
@@ -312,8 +312,8 @@ function pseCombinar_(filas, hoy) {
   });
   return orden.sort().map(function (k) {
     var g = G[k], n = Object.keys(g.sube).length;
-    if (!g.mejor) return g.baja ? { fecha: g.fecha, zona: g.zona, fuerza: -1, fuentes: 1, fuente: g.baja.fuente, nota: g.baja.nota || '' } : null;
-    return { fecha: g.fecha, zona: g.zona, fuerza: Math.min(PSE_FUERZA_MAX_, Number(g.mejor.fuerza) + (n >= 2 ? 1 : 0)), fuentes: n, fuente: g.mejor.fuente, nota: g.mejor.nota || '' };
+    if (!g.mejor) return g.baja ? { fecha: g.fecha, zona: g.zona, fuerza: -1, fuentes: 1, fuente: g.baja.fuente, origen: g.baja.origen || '', nota: g.baja.nota || '' } : null;
+    return { fecha: g.fecha, zona: g.zona, fuerza: Math.min(PSE_FUERZA_MAX_, Number(g.mejor.fuerza) + (n >= 2 ? 1 : 0)), fuentes: n, fuente: g.mejor.fuente, origen: g.mejor.origen || '', nota: g.mejor.nota || '' };
   }).filter(Boolean);
 }
 
@@ -402,7 +402,8 @@ function pseLeer_(hoy) {
 
 /* ── La corrida del día ─────────────────────────────────────────────────────────────────────────────────────────────── */
 /* Calcula feriados y señales propias y los guarda (solo hojas y caché: ni internet ni IA); después pasan los demás
-   recolectores que estén encendidos (pseRecolectores_, preciosrecolectores.js). → resumen con números. */
+   recolectores que estén encendidos (pseRecolectores_, preciosrecolectores.js). → resumen con números.
+   op.alGuardar(resumen): se llama con lo de base ya guardado y antes de salir a internet. */
 function pseCorrer_(ahora, op) {
   ahora = ahora || Date.now(); op = op || {};
   var hoy = pseHoy_(ahora), d = pseLeer_(hoy), rit = pseRitmo_(d.estadias, d.unidades, hoy), on = typeof pseRecOn_ === 'function' ? pseRecOn_ : function () { return true; }, lotes = [];
@@ -414,6 +415,7 @@ function pseCorrer_(ahora, op) {
   Object.keys(rit.metodo).forEach(function (z) { metodos[rit.metodo[z]] = (metodos[rit.metodo[z]] || 0) + 1; });
   r.lotes.forEach(function (l) { out[l.origen] = l; });
   if (out.propia) out.metodo_ritmo = metodos;
+  if (typeof op.alGuardar === 'function') op.alGuardar(out);
   if (!op.soloBase && typeof pseRecolectores_ === 'function') { try { out.recolectores = pseRecolectores_({ hoy: hoy, ahora: ahora, zonas: d.zonas }); } catch (e) { console.error('pseRecolectores_: ' + e); out.recolectores = { error: 'fallaron' }; } }
   return out;
 }
@@ -434,15 +436,17 @@ function pseTocaProgramar_(ahora) {
 }
 function pseProgramada_(ahora) { var est = pseEstado_(); est.prog = ahora || Date.now(); pseEstadoPoner_(est); return true; }
 /* La corrida del disparador preciosSenales (que vive en el Hub: preciospuerta.js). Sin cupo de fondo no corre y no marca el
-   día: la hora siguiente lo programa otra vez. */
+   día: la hora siguiente lo programa otra vez. El día se marca con lo de base ya guardado y antes de salir a internet: los
+   recolectores de fuera corren una vez al día, terminen o no. */
 function pseCorrida_() {
   precQuitarDisparos_('preciosSenales');
   cupoCanal_('Mejoras y fondo'); cupoFuncion_('preciosSenales');
   if (!cupoPermite_('fondo')) return;
-  var r = pseCorrer_(Date.now());
-  if (!r.ok) { console.error('preciosSenales: ' + (r.error || 'no se guardó')); return; }
   var n = function (l) { return l ? l.agregadas + l.actualizadas + l.iguales : 0; };
-  pseEstadoPoner_({ dia: r.dia, prog: 0, res: { total: r.total, feriado: n(r.feriado), propia: n(r.propia), vencidas: (r.feriado ? r.feriado.vencidas : 0) + (r.propia ? r.propia.vencidas : 0) } });
+  var r = pseCorrer_(Date.now(), { alGuardar: function (b) {
+    pseEstadoPoner_({ dia: b.dia, prog: 0, res: { total: b.total, feriado: n(b.feriado), propia: n(b.propia), vencidas: (b.feriado ? b.feriado.vencidas : 0) + (b.propia ? b.propia.vencidas : 0) } });
+  } });
+  if (!r.ok) console.error('preciosSenales: ' + (r.error || 'no se guardó'));
 }
 
 /* ── Entrada manual: el robot y Alma ────────────────────────────────────────────────────────────────────────────────── */
@@ -467,38 +471,63 @@ function pseAnotar_(o, soloVer) {
   if (!(l.agregadas + l.actualizadas + l.iguales)) return { ok: false, error: l.sin_lugar ? 'La hoja de señales está llena: no entró.' : 'No se guardó.' };
   return { ok: true, fila: v.fila, frase: pseFrase_(v.fila), nueva: l.agregadas > 0, total: r.total };
 }
-/* Robot precios_senal:
+/* Robot precios_senal. Devuelve SOLO cuentas: nunca una fuente, un recinto, un punto, el nombre de una zona ni un texto.
      { fecha, zona, fuerza, fuente, nota?, vigente_hasta?, confirmado? }   anota una señal manual
      { filas: [...], origen: 'evento' | 'mercado' | 'manual', reemplaza? }    lo que trae otro recolector (pseCargar_)
-     { ver: true }       cuántas hay por origen y cómo fue la última corrida (solo números)
+     { ver: true }       cuántas hay por origen y por fuerza, y cómo fue la última corrida
      { correr: true }    la corrida del día, ya · { correr: 'base' } solo feriados y señales propias
-     { config: … }       los recolectores, las fuentes y los recintos (pseConfigRobot_, preciosrecolectores.js) */
+     { config: … }       los recolectores y cuántas filas tiene la configuración (pseConfigRobot_, preciosrecolectores.js) */
 function pseRobot_(b) {
   b = b || {};
   if (b.config) return typeof pseConfigRobot_ === 'function' ? pseConfigRobot_(b.config) : { ok: false, error: 'Los recolectores no están en este Hub.' };
   if (b.correr) return pseCorrer_(Date.now(), { soloBase: b.correr === 'base' });
   if (b.ver) {
-    var por = {}, fz = {}, filas = pseLeerFilas_(pseHoja_());
-    filas.forEach(function (f) { var o = f.origen || 'manual'; por[o] = (por[o] || 0) + 1; fz[String(f.fuerza)] = (fz[String(f.fuerza)] || 0) + 1; });
-    return { ok: true, total: filas.length, combinadas: pseCombinar_(filas, pseHoy_()).length, por_origen: por, por_fuerza: fz, ultima: pseEstado_(), zonas: pseZonas_() };
+    var por = {}, fz = {}, filas = pseLeerFilas_(pseHoja_()), est = pseEstado_(), res = est.res || {};
+    filas.forEach(function (f) { var o = PSE_ORIGENES_.indexOf(f.origen) >= 0 ? f.origen : 'manual', k = String(Math.round(Number(f.fuerza)) || 0); por[o] = (por[o] || 0) + 1; fz[k] = (fz[k] || 0) + 1; });
+    return { ok: true, total: filas.length, combinadas: pseCombinar_(filas, pseHoy_()).length, por_origen: por, por_fuerza: fz, zonas: pseZonas_().length,
+      ultima: { dia: pseFechaOk_(est.dia) ? est.dia : '', total: Number(res.total) || 0, feriado: Number(res.feriado) || 0, propia: Number(res.propia) || 0, vencidas: Number(res.vencidas) || 0 } };
   }
   if (b.filas) {
     if (['evento', 'mercado', 'manual'].indexOf(b.origen) < 0) return { ok: false, error: 'origen: evento | mercado | manual' };
     return pseCargar_(b.filas, b.origen, { reemplaza: b.reemplaza === true });
   }
   var r = pseAnotar_(b);
-  return r.ok ? { ok: true, nueva: r.nueva, total: r.total, fila: r.fila } : r;
+  return r.ok ? { ok: true, nueva: r.nueva, total: r.total } : r.falta ? { ok: false, falta: r.falta, error: PSE_POR_TXT_[r.falta] } : { ok: false, ocupado: r.ocupado === true, error: r.ocupado ? 'La hoja de señales está ocupada. Prueba otra vez en un momento.' : 'No se guardó.' };
 }
-/* Lo que Alma anota (herramienta precio_por_noche con que = «senal»; agente.js), solo del administrador principal. Sin confirmado = true no se escribe nada: se
-   devuelve la pregunta lista; con su sí, la misma llamada con confirmado = true. */
-function pseHerramienta_(adm, inp) {
+/* Lo que Alma anota (herramienta precio_por_noche con que = «senal»; llega por precSenalDeAlma_, preciospuerta.js), solo
+   del administrador principal. LA PREGUNTA LA HACE EL CÓDIGO, SIEMPRE: la primera llamada de una señal devuelve la pregunta
+   y la deja anotada como hecha (PSE_PREGUNTA_PROP_), diga lo que diga «confirmado». Se escribe solo en otra llamada con
+   confirmado === true, para esa misma señal y dentro de PSE_PREGUNTA_MIN_ minutos. Una señal para TODAS las zonas con la
+   fuerza más alta pide además que la fecha y la fuente estén en las palabras de Juan (dicho: el texto de su turno).
+   Decisión 250 (docs/decisiones/250-senales-de-demanda.md) */
+var PSE_PREGUNTA_PROP_ = 'PSE_PREGUNTA', PSE_PREGUNTA_MIN_ = 30;
+function pseHuella_(f) { return [f.fecha, pseNorm_(f.zona), f.fuerza, pseNorm_(f.fuente), f.confirmado, f.vigente_hasta].join('|'); }
+/* Pura. ¿Están la fecha y la fuente de la fila en lo que dijo Juan? La fecha, como AAAA-MM-DD, «31 de diciembre» o 31/12; la
+   fuente, con todas sus palabras de cuatro letras o más (o entera, si es más corta). */
+function pseDicho_(fila, dicho) {
+  var t = pseNorm_(dicho), d = Number(fila.fecha.slice(8, 10)), m = Number(fila.fecha.slice(5, 7)); if (!t) return false;
+  var fecha = t.indexOf(fila.fecha) >= 0 || new RegExp('(^|[^0-9])0?' + d + ' (de )?' + pseNorm_(PSE_MESES_TXT_[m - 1]) + '([^a-z]|$)').test(t) || new RegExp('(^|[^0-9])0?' + d + '[/-]0?' + m + '([^0-9]|$)').test(t);
+  var entera = pseNorm_(fila.fuente).replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim(), pal = entera.split(' ').filter(function (w) { return w.length >= 4; });
+  var limpio = t.replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ');
+  return fecha && !!entera && (pal.length ? pal.every(function (w) { return limpio.indexOf(w) >= 0; }) : (' ' + limpio + ' ').indexOf(' ' + entera + ' ') >= 0);
+}
+function pseHerramienta_(adm, inp, dicho) {
   if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal anota señales de demanda.' };
   inp = inp || {};
   var dato = { fecha: inp.fecha, zona: inp.zona, fuerza: inp.fuerza, fuente: inp.fuente, nota: inp.nota, vigente_hasta: inp.vigente_hasta, confirmado: inp.probable === true ? 'probable' : 'si' };
   var v = pseAnotar_(dato, true);
   if (!v.ok) return v;
-  if (inp.confirmado !== true) return { ok: true, falta_confirmar: true, pregunta: '¿Anoto la señal de demanda: ' + v.frase + '?',
-    nota: 'Todavía NO está anotada. Pregúntaselo a Juan una sola vez; con su sí, llama otra vez igual con confirmado = true. Esto no cambia ningún precio: es un dato para Precios del día.' };
+  var p = PropertiesService.getScriptProperties(), h = pseHuella_(v.fila), ahora = Date.now(), pend = {};
+  try { pend = JSON.parse(p.getProperty(PSE_PREGUNTA_PROP_) || '{}') || {}; } catch (e) {}
+  var preguntada = pend.h === h && Number(pend.t) > 0 && ahora >= Number(pend.t) && ahora - Number(pend.t) < PSE_PREGUNTA_MIN_ * 60000;
+  if (inp.confirmado !== true || !preguntada) {
+    if (v.fila.zona === 'TODO' && Number(dato.fuerza) === PSE_FUERZA_MAX_ && !pseDicho_(v.fila, dicho)) return { ok: false, falta: 'dicho',
+      error: 'Una señal para todas las zonas con la fuerza más alta solo se anota si Juan dice él mismo la fecha y la fuente. Pídeselas y vuelve a llamar con sus palabras. No está anotada.' };
+    p.setProperty(PSE_PREGUNTA_PROP_, JSON.stringify({ h: h, t: ahora }));
+    return { ok: true, falta_confirmar: true, pregunta: '¿Anoto la señal de demanda: ' + v.frase + '?',
+      nota: 'Todavía NO está anotada. Pregúntaselo a Juan una sola vez; con su sí, llama otra vez igual con confirmado = true. Esto no cambia ningún precio: es un dato para Precios del día.' };
+  }
+  p.setProperty(PSE_PREGUNTA_PROP_, '');
   var r = pseAnotar_(dato);
   if (!r.ok) return r;
   return { ok: true, hecho: 'Señal de demanda anotada: ' + r.frase + '.', nota: 'No cambia ningún precio por sí sola: Precios del día la lee en su siguiente pasada.' };

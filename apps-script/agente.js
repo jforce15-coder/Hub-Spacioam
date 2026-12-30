@@ -1182,7 +1182,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'mis_tarjetas': return tarjHerramienta_(adm, inp, ctx);   // tarjetas.js
     case 'precio_por_noche': {   // precionoche.js; con «que», el ensayo de Precios del día (preciosdia.js, solo lectura) y las Señales de demanda (preciossenales.js)
       if (inp && inp.que === 'ensayo') return pdiHerramienta_(adm, inp);
-      if (inp && inp.que === 'senal') { var rSd = pseHerramienta_(adm, inp); if (rSd.hecho) ctx.hechas.push({ tipo: 'dato', resumen: rSd.hecho }); return rSd; }
+      if (inp && inp.que === 'senal') return precSenalDeAlma_(adm, inp, ctx);   // la pregunta la hace el código (preciospuerta.js)
       return precioPorNoche_(adm, inp); }
     case 'consultas_tema': return consultasTema_(adm, inp);   // consultastema.js
     case 'ver_resenas': return inp && (inp.responder === true || inp.responder === 'true') ? responderResena_(adm, inp) : verResenas_(adm, inp);   // resenas.js

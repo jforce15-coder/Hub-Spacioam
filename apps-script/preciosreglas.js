@@ -27,12 +27,16 @@ var PRG_ORDEN_ = ['base', 'prueba', 'temporada', 'dia_semana', 'demanda_externa'
 var PRG_DESCUENTOS_ = ['ultimo_minuto', 'noche_huerfana', 'anuncio_frio'];
 var PRG_MESES_ = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 var PRG_DIAS_ = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+/* El tope absoluto del paso del día. Vive aquí y no en la hoja: tope_dia_pct de la hoja solo puede bajarlo. */
+var PRG_TOPE_DIA_MAX_ = 15;
+/* De qué clase es una señal, por el origen que trae su fila. */
+var PRG_SENAL_CLASE_ = { feriado: 'de un feriado', propia: 'de las reservas del Hub', evento: 'de un evento', mercado: 'del mercado', manual: 'anotada a mano' };
 /* Los valores de arranque. «motor» no es una estrategia: son los números del motor (cuántos días propone, el paso del día, cuántos
    comparables hacen un grupo). La hoja manda: una fila con el mismo nombre cambia «activa» y solo los parámetros que traiga. */
 var PRG_REGLAS_ = {
   motor: { activa: true, nota: 'Los números del motor. No se apaga.',
     p: { dias_propone: 30, dias_foto: 180, paso_dia_pct: 8, tope_dia_pct: 15, comparables_min: 3, cambio_min_pct: 2, tope_demanda_sube_pct: 30, tope_demanda_baja_pct: 20, deriva_dias: 7,
-      fin_de_semana: [4, 5] } },   // paso_dia_pct: lo que se mueve en un día; tope_dia_pct: su máximo absoluto. fin_de_semana: 4 = viernes, 5 = sábado
+      fin_de_semana: [4, 5] } },   // paso_dia_pct: lo que se mueve en un día; tope_dia_pct: su máximo, que nunca pasa de PRG_TOPE_DIA_MAX_. fin_de_semana: 4 = viernes, 5 = sábado
   base: { activa: true, nota: 'El precio de un día normal del grupo, por la diferencia de calidad de cada propiedad. Sin base no hay propuesta.',
     p: { min_vendidas: 5, quieta_dias: 14, piso_pct: 70 } },
   prueba: { activa: false, nota: 'Prueba por edificios completos (columna «prueba» de la hoja de propiedades: A o B). Cada brazo lleva su factor y se cruzan cada «cada_dias» noches de estancia desde «desde». Apagada de arranque.',
@@ -278,11 +282,24 @@ function prgEDiaSemana_(c, p) {
   var t = (Number(p.tope_pct) || 0) / 100, f = prgAcotar_(d, 1 - t, 1 + t);
   return f === 1 ? null : { factor: f, razon: 'los ' + PRG_DIAS_[c.dow] + ' de su grupo (' + prgPct_(f) + ')' };
 }
+/* El nombre de una fuente como va en una razón: el de la hoja, corto y solo con letras, números y signos simples; de una
+   dirección, solo su sitio. */
+function prgFuenteDice_(t) {
+  var m = String(t == null ? '' : t).match(/^https:\/\/([a-z0-9.-]+)/i);
+  return (m ? m[1].toLowerCase() : String(t == null ? '' : t)).replace(/[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ .,()-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'sin nombre';
+}
+/* Lo que una razón dice de una señal: su clase, la noche, la zona, la fuerza y el nombre de su fuente. Nunca su nota ni otro
+   texto libre: lo que un recolector leyó afuera no llega a una razón, al reporte ni a lo que lee Alma. */
+function prgSenalDice_(c) {
+  var s = c.senal;
+  return 'señal de ' + (s.fuerza < 0 ? 'menos demanda ' : 'demanda ') + (PRG_SENAL_CLASE_[prgNorm_(s.origen)] || 'anotada en la hoja') + ' (' + String(c.fecha || '').slice(0, 10) + (s.zona ? ', ' + prgFuenteDice_(s.zona) : '') +
+    ', fuerza ' + (Number(s.fuerza) || 0) + (s.fuentes > 1 ? ', ' + Number(s.fuentes) + ' fuentes' : '') + '; fuente: ' + prgFuenteDice_(s.fuente) + ')';
+}
 function prgEDemandaExterna_(c, p) {
   var s = c.senal; if (!s) return null;
-  if (s.fuerza < 0) { var b = Number(p.baja_pct) || 0; return b > 0 ? { factor: 1 - b / 100, razon: 'señal de menos demanda: «' + (s.nota || s.fuente) + '» (−' + b + ' %)' } : null; }
+  if (s.fuerza < 0) { var b = Number(p.baja_pct) || 0; return b > 0 ? { factor: 1 - b / 100, razon: prgSenalDice_(c) + ' (−' + b + ' %)' } : null; }
   var pct = Number((p.fuerza_pct || [])[s.fuerza]) || 0; if (!(pct > 0)) return null;
-  return { factor: 1 + pct / 100, razon: 'señal de demanda: «' + (s.nota || s.fuente) + '» (+' + pct + ' %)' };
+  return { factor: 1 + pct / 100, razon: prgSenalDice_(c) + ' (+' + pct + ' %)' };
 }
 function prgEAnticipacion_(c, p) {
   var T = (p.tramos || []).slice().sort(function (a, b) { return b[0] - a[0]; }), t = T.filter(function (x) { return c.dias >= Number(x[0]); })[0];
@@ -332,7 +349,8 @@ var PRG_ESTRATEGIAS_ = { base: prgEBase_, prueba: prgEPrueba_, temporada: prgETe
    lim: { piso, techo, primero (el primer precio del día), primeraCarga (nunca le pusimos precio a esa noche) }.
    → null si no hay base; si no, { antes, despues, pct, cambia, razon, actuaron: [{ regla, factor }], limite, objetivo }.
    Dos excepciones al paso del día, las dos solo hacia arriba y nunca sobre el techo: la primera carga de una fecha especial y la
-   subida por escasez. El resto del movimiento sigue con su paso (paso_dia_pct, nunca mayor que tope_dia_pct).
+   subida por escasez. El resto del movimiento sigue con su paso (paso_dia_pct, nunca mayor que tope_dia_pct, y este nunca
+   mayor que PRG_TOPE_DIA_MAX_: sin tope en la hoja, con cero o con uno más alto, vale el del código).
    Zona plana: sin evento, señal, escasez ni prueba, si el ingreso estimado (prgIngreso_, con c.ancla = ocupación de su grupo para
    ese tipo de día) cambia menos que la tolerancia, no se mueve (plana: true). ── */
 function prgPrecio_(c, reglas, lim) {
@@ -364,7 +382,8 @@ function prgPrecio_(c, reglas, lim) {
   if (noSubir && valor > c.precio) valor = c.precio;
   if (valor < piso) { valor = piso; limite = 'el piso'; }
   if (valor > techo) { valor = techo; limite = 'el techo'; }
-  var paso = Number(M.paso_dia_pct) || 0, max = Number(M.tope_dia_pct) || 0, t = (paso > 0 && max > 0 ? Math.min(paso, max) : paso || max) / 100, lo = Math.ceil(lim.primero * (1 - t)), hi = Math.floor(lim.primero * (1 + t) * exento);
+  var paso = Number(M.paso_dia_pct), max = Number(M.tope_dia_pct); max = max > 0 && max < PRG_TOPE_DIA_MAX_ ? max : PRG_TOPE_DIA_MAX_;
+  var t = (paso > 0 ? Math.min(paso, max) : max) / 100, lo = Math.ceil(lim.primero * (1 - t)), hi = Math.floor(lim.primero * (1 + t) * exento);
   if (valor > hi) { valor = hi; limite = 'el paso del día'; }
   if (valor < lo) { valor = lo; limite = 'el paso del día'; }
   /* El rango donde cabe el precio final: dentro del paso del día siempre, y dentro de piso y techo cuando el paso lo deja. */
@@ -395,7 +414,8 @@ function prgPrecio_(c, reglas, lim) {
     actuaron: quienes, limite: frena ? limite : '', objetivo: objetivo };
 }
 
-/* Las señales de una zona, ya combinadas, por fecha: { 'AAAA-MM-DD': { fuerza, fuente, nota, fuentes } }.
+/* Las señales de una zona, ya combinadas, por fecha: { 'AAAA-MM-DD': { fuerza, fuente, origen, zona, fuentes } }. La nota de una
+   fila no sale de aquí: el motor no la usa y ninguna razón la cita.
    UNA SOLA REGLA ENTRE FUENTES, la de pseCombinar_ (preciossenales.js; Decisión 250): la mayor; dos fuentes distintas que suben, +1
    (tope 3); la de menos demanda (−1) solo si nada sube; una fila de apoyo nunca cuenta sola. Las filas de zona «TODO» (o «*»)
    valen para todas: se juntan con las de la zona ANTES de combinar, así cuentan con la misma regla. Aquí solo se filtra lo que
@@ -407,11 +427,11 @@ function prgSenalesZona_(senales, zona, hoy) {
     if (!s || !String(s.fuente || '').trim()) return false;
     var sz = prgClave_(s.zona); if (sz !== z && sz !== '*' && sz !== 'todo' && sz !== 'todas') return false;
     var f = Number(s.fuerza); return f === Math.round(f) && f >= -1 && f <= 3;
-  }).map(function (s) { return { fecha: s.fecha, zona: z || 'todo', fuerza: Number(s.fuerza), fuente: String(s.fuente).trim(), nota: String(s.nota || '').trim(), vigente_hasta: s.vigente_hasta || '' }; });
-  pseCombinar_(filas, hoy).forEach(function (c) { out[c.fecha] = { fuerza: c.fuerza, fuente: c.fuente, nota: c.nota, fuentes: c.fuentes }; });
+  }).map(function (s) { return { fecha: s.fecha, zona: z || 'todo', fuerza: Number(s.fuerza), fuente: String(s.fuente).trim(), origen: prgNorm_(s.origen), vigente_hasta: s.vigente_hasta || '' }; });
+  pseCombinar_(filas, hoy).forEach(function (c) { out[c.fecha] = { fuerza: c.fuerza, fuente: c.fuente, origen: c.origen || '', zona: String(zona == null ? '' : zona).trim(), fuentes: c.fuentes }; });
   return out;
 }
-/* La señal que vale para una zona y una fecha → { fuerza, fuente, nota, fuentes } o null. */
+/* La señal que vale para una zona y una fecha → { fuerza, fuente, origen, zona, fuentes } o null. */
 function prgSenal_(senales, fecha, zona, hoy) { return prgSenalesZona_(senales, zona, hoy)[fecha] || null; }
 /* Los huecos de una propiedad: { fecha: cuántas noches libres seguidas tiene el hueco }, solo si hay reserva a los dos lados. */
 function prgHuecos_(noches) {

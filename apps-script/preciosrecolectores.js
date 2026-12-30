@@ -17,6 +17,9 @@
    paginas       APAGADO      lee páginas públicas de eventos (las fuentes de la configuración), los lunes. Respeta
                               robots.txt y nunca lee los sitios de PSE_HOST_VETADO_. Un modelo saca los eventos; la
                               fuerza y la zona las pone el código con la tabla de recintos.
+   clima, trafico y paginas se encienden solo en la pestaña, a mano: el robot los puede apagar, nunca encender.
+   Lo que se lee afuera (el nombre de un evento, una búsqueda, una tormenta) nunca va en una fila de señal: el nombre queda
+   limpio (letras, números y espacios) solo en la hoja «por revisar». El robot devuelve solo cuentas.
    Lo de pago (mercado por API, vuelos) no tiene recolector: cuando exista entra por pseCargar_(filas, 'mercado').
 
    LA CONFIGURACIÓN (pestaña ALMA_PRECIOS_FUENTES; nada de esto vive en el código):
@@ -44,6 +47,12 @@ var PSE_TRAFICO_TOPE_MES_ = 3000;   // el tramo gratis son 5 000 llamadas al mes
 var PSE_TRAFICO_HOJA_ = 'ALMA_PRECIOS_TRAFICO', PSE_TRAFICO_CAB_ = ['ts', 'recinto', 'dia', 'hora', 'razon'], PSE_TRAFICO_PROP_ = 'PSE_TRAFICO_MES', PSE_TRAFICO_MAX_ = 3000;
 var PSE_PAGINAS_TOPE_ = 8;          // páginas (y llamadas al modelo) por corrida
 var PSE_PAGINA_LETRAS_ = 14000, PSE_ROBOTS_DIAS_ = 30;
+var PSE_PAGINA_BRUTO_ = 400000;     // de una página se mira, como mucho, este tanto; lo demás no se toca
+var PSE_RESPUESTA_MAX_ = 2000000, PSE_ROBOTS_LETRAS_ = 100000, PSE_RSS_LETRAS_ = 300000;
+var PSE_SALTOS_ = 3;                // redirecciones que se aceptan, cada una comprobada
+var PSE_NOMBRE_LETRAS_ = 60;        // largo de un nombre leído afuera
+var PSE_RECINTO_MIN_ = 4;           // letras que tiene que tener el nombre de un recinto para reconocerlo
+var PSE_REC_SOLO_HOJA_ = { clima: true, trafico: true, paginas: true };   // se encienden solo en la pestaña
 /* Nunca se leen: el que cierra el paso a los lectores de IA y los sitios de reservas. */
 var PSE_HOST_VETADO_ = /(^|\.)(guatemala\.com|airbnb\.[a-z.]+|booking\.com|vrbo\.com|expedia\.[a-z.]+|tripadvisor\.[a-z.]+|hotels\.com|hoteles\.com|agoda\.com|despegar\.[a-z.]+|trivago\.[a-z.]+|kayak\.[a-z.]+|hospitable\.com)$/;
 
@@ -63,12 +72,24 @@ function pseRecOn_(id) {
   var f = pseConfigDe_('recolector', true).filter(function (x) { return pseNorm_(x.clave) === id; })[0];
   return f ? f.activa : PSE_REC_[id] === true;
 }
-function pseHostDe_(url) { var m = String(url || '').trim().match(/^https:\/\/([a-z0-9.-]+)(?::\d+)?(\/[^\s"'<>]*)?$/i); return m ? m[1].toLowerCase().replace(/^www\./, '') : ''; }
+/* Pura. Una dirección que se puede leer: solo https y un dominio con letras, sin puerto ni usuario; nunca una IP, localhost
+   ni un nombre de red interna. → { host (el que se pide), base (sin www ni punto final: el que se compara), ruta } o null. */
+function pseUrlPartes_(url) {
+  var m = String(url || '').trim().match(/^https:\/\/([a-z0-9.-]{1,254})(\/[^\s"'<>\\]*)?$/i); if (!m) return null;
+  var h = m[1].toLowerCase().replace(/\.$/, '');
+  if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/.test(h) || /(^|\.)(localhost|local|internal|intranet|lan|home|corp|arpa)$/.test(h)) return null;
+  return { host: h, base: h.replace(/^www\./, ''), ruta: m[2] || '/' };
+}
+function pseHostDe_(url) { var p = pseUrlPartes_(url); return p ? p.base : ''; }
 function pseHostVetado_(url) { var h = pseHostDe_(url); return !h || PSE_HOST_VETADO_.test(h); }
+/* Un nombre leído afuera: solo letras, números y espacios, y corto. */
+function pseNombreLimpio_(t) { return String(t == null ? '' : t).replace(/[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, PSE_NOMBRE_LETRAS_); }
 function psePunto_(t) { var m = String(t || '').match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/); return m && Math.abs(Number(m[1])) <= 90 && Math.abs(Number(m[2])) <= 180 ? { lat: Number(m[1]), lng: Number(m[2]) } : null; }
 /* Pura. Junta la configuración guardada con las filas que llegan (mismo tipo y clave = la misma fila). Lo que no pasa se
-   cuenta en rechazadas: una fuente que no es https o que está vetada, un recolector que no existe, un punto mal escrito. */
-function pseConfigJuntar_(actuales, nuevas, ahora) {
+   cuenta en rechazadas: una fuente que no es https o que está vetada, un recolector que no existe, un punto mal escrito.
+   deDentro: true solo cuando escribe el propio Hub. Lo que llega de fuera (el robot) no enciende clima, trafico ni paginas
+   (eso es de la pestaña) y no trae el «extra» de una fuente: lo que dijo su robots.txt lo anota solo el Hub. */
+function pseConfigJuntar_(actuales, nuevas, ahora, deDentro) {
   var por = {}, orden = [], mal = 0, k = function (f) { return f.tipo + '|' + pseNorm_(f.clave); };
   (actuales || []).forEach(function (f) { if (!por[k(f)]) { por[k(f)] = f; orden.push(k(f)); } });
   (nuevas || []).forEach(function (x) {
@@ -76,31 +97,33 @@ function pseConfigJuntar_(actuales, nuevas, ahora) {
     var t = function (v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
     var f = { tipo: pseNorm_(x.tipo), clave: t(x.clave, 300), activa: !pseNo_(x.activa), valor: t(x.valor, 120), detalle: t(x.detalle, 300), extra: t(x.extra, 120), actualizada: ahora || '' };
     var bien = PSE_CONFIG_TIPOS_.indexOf(f.tipo) >= 0 && !!f.clave;
-    if (bien && f.tipo === 'recolector') { f.clave = pseNorm_(f.clave); bien = f.clave in PSE_REC_; }
+    if (bien && f.tipo === 'recolector') { f.clave = pseNorm_(f.clave); bien = f.clave in PSE_REC_ && (deDentro === true || !f.activa || PSE_REC_SOLO_HOJA_[f.clave] !== true); }
     if (bien && f.tipo === 'fuente') bien = !pseHostVetado_(f.clave);
     if (bien && f.tipo === 'recinto') bien = (!f.valor || Number(f.valor) >= 0) && (!f.extra || f.extra.split('>').length === 2 && f.extra.split('>').every(psePunto_));
     if (bien && f.tipo === 'lugar') bien = !!psePunto_(f.extra);
     var ya = por[k(f)];
     if (bien && !ya && orden.length >= PSE_CONFIG_MAX_) bien = false;
     if (!bien) { mal++; return; }
-    if (ya && f.tipo === 'fuente' && !x.extra) f.extra = ya.extra;   // lo que dijo su robots.txt se conserva
+    if (f.tipo === 'fuente' && (deDentro !== true || !x.extra)) f.extra = ya ? ya.extra : '';   // lo que dijo su robots.txt se conserva
     if (!ya) orden.push(k(f));
     por[k(f)] = f;
   });
   return { filas: orden.map(function (q) { return por[q]; }), rechazadas: mal };
 }
-function pseConfigPoner_(nuevas) {
+function pseConfigPoner_(nuevas, deDentro) {
   return conCandado_(function () {
     PSE_CONFIG_MEMO_ = null;
-    var sh = hojaCrear_(PSE_CONFIG_HOJA_, PSE_CONFIG_CAB_), j = pseConfigJuntar_(pseConfigFilas_(), nuevas, new Date().toISOString()), n = sh.getLastRow(), w = PSE_CONFIG_CAB_.length;
+    var sh = hojaCrear_(PSE_CONFIG_HOJA_, PSE_CONFIG_CAB_), j = pseConfigJuntar_(pseConfigFilas_(), nuevas, new Date().toISOString(), deDentro === true), n = sh.getLastRow(), w = PSE_CONFIG_CAB_.length;
     if (n > 1) sh.getRange(2, 1, n - 1, w).clearContent();
     if (j.filas.length) sh.getRange(2, 1, j.filas.length, w).setValues(celdaSegura_(j.filas.map(function (f) { return [f.tipo, f.clave, f.activa ? 'si' : 'no', f.valor, f.detalle, f.extra, f.actualizada]; })));
     PSE_CONFIG_MEMO_ = null;
     return { ok: true, total: j.filas.length, rechazadas: j.rechazadas };
   }, { espera: 20000, ocupado: { ok: false, ocupado: true, error: 'La configuración está ocupada. Prueba otra vez en un momento.' } });
 }
-/* Robot precios_senal { config: 'ver' } → qué está encendido, qué le falta a cada uno y la configuración.
-   { config: { recolector: 'clima', activa: true } } · { config: { filas: [{ tipo, clave, activa, valor, detalle, extra }] } } */
+/* Robot precios_senal { config: 'ver' } → qué está encendido, qué le falta a cada uno y cuántas filas hay de cada tipo: solo
+   cuentas, nunca una dirección, un recinto, un punto ni un nombre.
+   { config: { recolector: 'tendencias', activa: false } } · { config: { filas: [{ tipo, clave, activa, valor, detalle, extra }] } }
+   Por aquí clima, trafico y paginas se pueden apagar; encenderlos es de la pestaña. */
 function pseConfigRobot_(c) {
   if (c && typeof c === 'object') {
     var filas = Array.isArray(c.filas) ? c.filas.slice() : [];
@@ -108,7 +131,7 @@ function pseConfigRobot_(c) {
     if (!filas.length) return { ok: false, error: 'config: «ver», { recolector, activa } o { filas: [{ tipo, clave, … }] }' };
     return pseConfigPoner_(filas);
   }
-  var p = PropertiesService.getScriptProperties(), rec = {}, control = {}, ver = function (t) { return pseConfigDe_(t, true).map(function (f) { return { clave: f.clave, activa: f.activa, valor: f.valor, detalle: f.detalle, extra: f.extra }; }); };
+  var p = PropertiesService.getScriptProperties(), rec = {}, control = {}, cuantas = function (t) { return pseConfigDe_(t, true).length; }, largo = function (v) { return Array.isArray(v) ? v.length : 0; };
   Object.keys(PSE_REC_).forEach(function (id) { rec[id] = { encendido: pseRecOn_(id), de_fabrica: PSE_REC_[id] }; });
   rec.clima.listo = !!p.getProperty(PSE_CLIMA_UA_PROP_) && pseConfigDe_('lugar').length > 0;
   rec.trafico.listo = !!p.getProperty(PSE_ROUTES_PROP_) && pseConfigDe_('recinto').some(function (r) { return !!r.extra; });
@@ -116,17 +139,21 @@ function pseConfigRobot_(c) {
   rec.paginas.listo = pseConfigDe_('fuente').length > 0 && pseConfigDe_('recinto').length > 0;
   try { control = JSON.parse(p.getProperty(PSE_CONTROL_PROP_) || '{}'); } catch (e) {}
   var shR = ssAlma_().getSheetByName(PSE_REVISAR_HOJA_);
-  return { ok: true, recolectores: rec, fuentes: ver('fuente'), recintos: ver('recinto'), lugares: ver('lugar'), palabras: ver('palabra').map(function (x) { return x.clave; }), control_feriados: control, por_revisar: shR ? Math.max(0, shR.getLastRow() - 1) : 0 };
+  return { ok: true, recolectores: rec, fuentes: cuantas('fuente'), recintos: cuantas('recinto'), lugares: cuantas('lugar'), palabras: cuantas('palabra'),
+    control_feriados: { anio: Number(control.anio) || 0, publicados: Number(control.publicados) || 0, faltan: largo(control.faltan), sobran: largo(control.sobran) }, por_revisar: shR ? Math.max(0, shR.getLastRow() - 1) : 0 };
 }
 
-/* ── Por revisar: lo que un recolector vio y no pudo volver fila (sin duplicar, con tope) ───────────────────────────── */
+/* ── Por revisar: lo que un recolector vio y no pudo volver fila (sin duplicar, con tope) ─────────────────────────────
+   Es el único lugar donde queda un nombre leído afuera, y queda limpio (pseNombreLimpio_): { texto: el nombre, fecha, recinto }
+   → «nombre · fecha · recinto». de = 'evento': el nombre de un evento que sí dio fila (lo usa tendencias para reconocerlo). */
 function pseRevisarJuntar_(actuales, nuevas, de, ahora) {
   var ya = {}, out = (actuales || []).slice(), n = 0;
   out.forEach(function (r) { ya[pseNorm_(r.texto)] = 1; });
   (nuevas || []).forEach(function (x) {
-    var t = String((x && x.texto) || '').replace(/\s+/g, ' ').trim().slice(0, 200), k = pseNorm_(t);
+    x = x || {};
+    var t = [pseNombreLimpio_(x.texto)].concat(pseFechaOk_(x.fecha) ? [x.fecha] : [], x.recinto ? [pseNombreLimpio_(x.recinto)] : []).filter(Boolean).join(' · '), k = pseNorm_(t);
     if (!k || ya[k]) return;
-    ya[k] = 1; n++; out.push({ ts: ahora, de: de, texto: t, fuente: String((x && x.fuente) || '').slice(0, 300) });
+    ya[k] = 1; n++; out.push({ ts: ahora, de: de, texto: t, fuente: String(x.fuente || '').slice(0, 300) });
   });
   return { filas: out.slice(-PSE_REVISAR_MAX_), nuevas: n };
 }
@@ -141,17 +168,45 @@ function pseRevisarAnotar_(nuevas, de) {
     return j.nuevas;
   }, { espera: 10000, ocupado: 0 });
 }
+/* Los nombres de los eventos que dieron fila: [{ nombre, fecha, recinto }] (de = 'evento' en la hoja «por revisar»). */
+function pseRevisarEventos_() {
+  var sh = ssAlma_().getSheetByName(PSE_REVISAR_HOJA_);
+  return (sh ? leerTablaHoja_(sh) : []).filter(function (r) { return s_(r.de) === 'evento'; }).map(function (r) {
+    var m = s_(r.texto).match(/^(.*) · (\d{4}-\d\d-\d\d) · (.*)$/); return m ? { nombre: m[1], fecha: m[2], recinto: m[3] } : null;
+  }).filter(Boolean);
+}
 
 /* ── Internet: una sola forma de salir ──────────────────────────────────────────────────────────────────────────────── */
-/* GET (o POST con op.cuerpo) por uf_, que cuenta el cupo. → { code, texto, json }. Nunca lanza: un fallo es code 0. */
+/* Pura. A dónde manda una redirección: una dirección completa en https o una ruta del mismo sitio. '' si no se puede leer. */
+function pseDestino_(desde, a) {
+  var p = pseUrlPartes_(desde), t = String(a == null ? '' : a).trim(); if (!p || !t) return '';
+  var d = /^https:\/\//i.test(t) ? t : t.slice(0, 2) === '//' ? 'https:' + t : t.charAt(0) === '/' ? 'https://' + p.host + t : '', q = pseUrlPartes_(d);
+  return q ? 'https://' + q.host + q.ruta : '';
+}
+function pseCabecera_(r, nombre) {
+  var H = (r && typeof r.getHeaders === 'function' && r.getHeaders()) || {}, v = '';
+  Object.keys(H).forEach(function (k) { if (k.toLowerCase() === nombre) v = Array.isArray(H[k]) ? H[k][0] : H[k]; });
+  return String(v == null ? '' : v);
+}
+/* GET (o POST con op.cuerpo) por uf_, que cuenta el cupo. → { code, texto, json }. Nunca lanza: un fallo es code 0.
+   Una redirección nunca se sigue sola: el destino tiene que ser una dirección que se puede leer (pseUrlPartes_) y pasar
+   op.salto(destino); sin op.salto solo vale el mismo sitio. Como mucho PSE_SALTOS_, y un POST no salta. Si no pasa, code 0. */
 function pseTraer_(url, op) {
   op = op || {};
-  var o = { muteHttpExceptions: true, followRedirects: true, method: op.cuerpo ? 'post' : 'get', headers: op.headers || {} };
+  var o = { muteHttpExceptions: true, followRedirects: false, method: op.cuerpo ? 'post' : 'get', headers: op.headers || {} };
   if (op.cuerpo) { o.contentType = 'application/json'; o.payload = JSON.stringify(op.cuerpo); }
   try {
-    var r = uf_(url, o, PSE_CANAL_), t = String(r.getContentText() || ''), j = null;
-    try { j = JSON.parse(t); } catch (e) {}
-    return { code: r.getResponseCode(), texto: t, json: j };
+    for (var n = 0; ; n++) {
+      var r = uf_(url, o, PSE_CANAL_), code = r.getResponseCode();
+      if ([301, 302, 303, 307, 308].indexOf(code) < 0) {
+        var t = String(r.getContentText() || '').slice(0, PSE_RESPUESTA_MAX_), j = null;
+        try { j = JSON.parse(t); } catch (e) {}
+        return { code: code, texto: t, json: j };
+      }
+      var d = pseDestino_(url, pseCabecera_(r, 'location'));
+      if (op.cuerpo || n >= PSE_SALTOS_ || !d || !(op.salto ? op.salto(d) === true : pseHostDe_(d) === pseHostDe_(url))) return { code: 0, texto: '', json: null, redirige: true };
+      url = d;
+    }
   } catch (e) { console.error('pseTraer_ ' + pseHostDe_(url) + ': ' + String(e).slice(0, 120)); return { code: 0, texto: '', json: null }; }
 }
 
@@ -183,7 +238,8 @@ function pseXmlTexto_(t) {
 /* Pura. El RSS → [{ titulo, noticias: [títulos] }], hasta 30. */
 function pseRssItems_(xml) {
   var out = [], re = /<item\b[^>]*>([\s\S]*?)<\/item>/g, m;
-  while ((m = re.exec(String(xml || ''))) && out.length < 30) {
+  xml = String(xml || '').slice(0, PSE_RSS_LETRAS_);
+  while ((m = re.exec(xml)) && out.length < 30) {
     var t = (m[1].match(/<title\b[^>]*>([\s\S]*?)<\/title>/) || [])[1], not = [], rn = /<ht:news_item_title\b[^>]*>([\s\S]*?)<\/ht:news_item_title>/g, x;
     while ((x = rn.exec(m[1])) && not.length < 5) not.push(pseXmlTexto_(x[1]).slice(0, 200));
     if (t && pseXmlTexto_(t)) out.push({ titulo: pseXmlTexto_(t).slice(0, 120), noticias: not });
@@ -194,21 +250,28 @@ function psePalabras_(t) { return pseNorm_(t).replace(/[^a-z0-9ñ ]+/g, ' ').spl
 /* Pura. Nunca crea una fila sola: si las palabras propias de la búsqueda (sin las comunes ni las de evento) están todas
    en la nota de un evento que ya está en la hoja, deja una fila de apoyo (+1 con pseCombinar_) en esa misma noche y zona.
    Si no está y la búsqueda habla de un evento o de un recinto, va a «por revisar». Lo demás se ignora.
-   filas: las de la hoja · extra: { palabras, recintos } de la configuración → { filas, revisar } */
+   La fila de apoyo no lleva la búsqueda: dice solo que está en tendencia. El nombre de un evento leído de una página no
+   está en su fila: llega en extra.eventos (pseRevisarEventos_) y se junta por su noche y su recinto.
+   filas: las de la hoja · extra: { palabras, recintos, eventos } → { filas, revisar } */
 function pseTendencias_(items, filas, hoy, extra) {
   extra = extra || {};
   var deEvento = PSE_TEND_PALABRAS_.concat((extra.palabras || []).map(pseNorm_)), comunes = {}, out = [], revisar = [], puesta = {};
   deEvento.concat(PSE_TEND_COMUNES_).forEach(function (w) { comunes[w] = 1; });
-  var recintos = (extra.recintos || []).map(pseNorm_).filter(Boolean);
+  var recintos = (extra.recintos || []).map(pseNorm_).filter(function (r) { return r.replace(/[^a-z0-9ñ]/g, '').length >= PSE_RECINTO_MIN_; });
+  var nombres = (extra.eventos || []).map(function (x) { return { fecha: x.fecha, recinto: pseNorm_(x.recinto), pal: psePalabras_(x.nombre) }; }).filter(function (x) { return x.recinto; });
   var eventos = (filas || []).filter(function (f) { return (f.origen === 'evento' || f.origen === 'manual' || !f.origen) && f.fecha >= hoy && Number(f.fuerza) >= 1 && pseNorm_(f.fuente).indexOf(pseNorm_(PSE_F_TEND_)) !== 0; })
-    .map(function (f) { var w = {}; psePalabras_(f.nota).forEach(function (p) { w[p] = 1; }); return { f: f, w: w }; });
+    .map(function (f) {
+      var w = {}, nota = pseNorm_(f.nota); psePalabras_(f.nota).forEach(function (p) { w[p] = 1; });
+      nombres.forEach(function (x) { if (x.fecha === f.fecha && nota.indexOf(x.recinto) >= 0) x.pal.forEach(function (p) { w[p] = 1; }); });
+      return { f: f, w: w };
+    });
   (items || []).forEach(function (it) {
     var todas = psePalabras_(it.titulo), propias = todas.filter(function (w) { return w.length >= 4 && !comunes[w] && !/^\d+$/.test(w); }), n = 0;
     if (propias.length) eventos.forEach(function (e) {
       if (n >= 12 || !propias.every(function (w) { return e.w[w]; })) return;
       var k = e.f.fecha + '|' + pseNorm_(e.f.zona); if (puesta[k]) return;
       puesta[k] = 1; n++;
-      out.push({ fecha: e.f.fecha, zona: e.f.zona, fuerza: 1, fuente: PSE_F_TEND_ + ' (' + PSE_TEND_URL_ + ')', nota: 'En tendencia hoy: «' + it.titulo + '».', vigente_hasta: e.f.fecha < pseMas_(hoy, 2) ? e.f.fecha : pseMas_(hoy, 2), confirmado: 'si' });
+      out.push({ fecha: e.f.fecha, zona: e.f.zona, fuerza: 1, fuente: PSE_F_TEND_ + ' (' + PSE_TEND_URL_ + ')', nota: 'En tendencia hoy en las búsquedas de Guatemala.', vigente_hasta: e.f.fecha < pseMas_(hoy, 2) ? e.f.fecha : pseMas_(hoy, 2), confirmado: 'si' });
     });
     if (n) return;
     var junto = pseNorm_(it.titulo + ' ' + (it.noticias || []).join(' ')), pal = psePalabras_(junto);
@@ -219,7 +282,7 @@ function pseTendencias_(items, filas, hoy, extra) {
 function pseRecTendencias_(ctx) {
   var r = pseTraer_(PSE_TEND_URL_);
   if (r.code !== 200) return { corre: true, ok: false, error: 'el RSS de tendencias respondió ' + r.code };
-  var t = pseTendencias_(pseRssItems_(r.texto), pseLeerFilas_(pseHoja_()), ctx.hoy, { palabras: pseConfigDe_('palabra').map(function (x) { return x.clave; }), recintos: pseConfigDe_('recinto').map(function (x) { return x.clave; }) });
+  var t = pseTendencias_(pseRssItems_(r.texto), pseLeerFilas_(pseHoja_()), ctx.hoy, { palabras: pseConfigDe_('palabra').map(function (x) { return x.clave; }), recintos: pseConfigDe_('recinto').map(function (x) { return x.clave; }), eventos: pseRevisarEventos_() });
   var c = pseCargar_(t.filas, 'evento', { hoy: ctx.hoy, zonas: ctx.zonas, reemplaza: true, solo: PSE_F_TEND_ });
   return { corre: true, ok: !!c.ok, apoyos: t.filas.length, por_revisar: pseRevisarAnotar_(t.revisar, 'tendencias') };
 }
@@ -242,7 +305,7 @@ function pseKm_(a, b) {
   var r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2), y = Math.sin((b.lng - a.lng) * r / 2), h = x * x + Math.cos(a.lat * r) * Math.cos(b.lat * r) * y * y;
   return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-/* Pura. El nombre de la tormenta activa a menos de 500 km del punto, o ''. */
+/* Pura. El nombre de la tormenta activa a menos de 500 km del punto, o ''. Solo dice si hay una: el nombre no va a ninguna fila. */
 function pseTormentaCerca_(nhc, punto) {
   var t = ((nhc && nhc.activeStorms) || []).filter(function (s) {
     var la = Number(s.latitudeNumeric), lo = Number(s.longitudeNumeric);
@@ -258,7 +321,7 @@ function pseClimaFilas_(lluvia, zona, hoy, tormenta) {
     var s = pseMas_(hoy, k), mes = Number(s.slice(5, 7)), d = pseMas_(s, 1), ls = lluvia[s], ld = lluvia[d];
     if (pseDow_(s) !== 6 || mes < 5 || mes > 10 || !ls) continue;
     var peor = Math.max(ls.total, ld ? ld.total : 0), fz = tormenta || peor > 30 ? -1 : ls.dia < 2 && (!ld || ld.dia < 2) ? 1 : 0; if (!fz) continue;
-    var nota = tormenta ? 'Tormenta ' + tormenta + ' activa a menos de 500 km: fin de semana con menos gente.' : fz < 0 ? 'Lluvia fuerte prevista el fin de semana (' + Math.round(peor) + ' mm en un día).' : 'Fin de semana seco en época de lluvia (menos de 2 mm de día).';
+    var nota = tormenta ? 'Tormenta activa a menos de 500 km: fin de semana con menos gente.' : fz < 0 ? 'Lluvia fuerte prevista el fin de semana (' + Math.round(peor) + ' mm en un día).' : 'Fin de semana seco en época de lluvia (menos de 2 mm de día).';
     [pseMas_(s, -1), s].forEach(function (f) { if (f >= hoy) out.push({ fecha: f, zona: zona, fuerza: fz, fuente: tormenta ? PSE_F_MET_ + ' y ' + PSE_F_NHC_ : PSE_F_MET_, nota: nota, vigente_hasta: f < pseMas_(hoy, 2) ? f : pseMas_(hoy, 2), confirmado: 'si' }); });
   }
   return out;
@@ -331,8 +394,8 @@ function pseTraficoSiToca_(ahora) {
 function pseRobotsPermite_(txt, ruta) {
   ruta = ruta || '/';
   var grupos = [], g = null, enAgentes = false;
-  String(txt || '').split(/\r?\n/).forEach(function (l) {
-    var m = l.replace(/#.*$/, '').match(/^\s*([a-z-]+)\s*:\s*(.*?)\s*$/i); if (!m) return;
+  String(txt || '').slice(0, PSE_ROBOTS_LETRAS_).split(/\r?\n/).forEach(function (l) {
+    var m = l.slice(0, 2000).replace(/#.*$/, '').match(/^\s*([a-z-]+)\s*:\s*(.*?)\s*$/i); if (!m) return;
     var k = m[1].toLowerCase(), v = m[2];
     if (k === 'user-agent') { if (!enAgentes) { g = { ag: [], re: [] }; grupos.push(g); } g.ag.push(v.toLowerCase()); enAgentes = true; return; }
     enAgentes = false;
@@ -346,9 +409,39 @@ function pseRobotsPermite_(txt, ruta) {
   };
   return grupos.filter(function (x) { return x.ag.some(function (a) { return a === '*' || /claude|anthropic/.test(a); }); }).every(deja);
 }
-/* Pura. HTML → texto plano recortado (sin guiones, estilos ni etiquetas). */
+/* Puras. De una página se mira como mucho PSE_PAGINA_BRUTO_; todo lo de abajo recorre el texto una sola vez. */
+function pseCar_(n) { return n >= 32 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : ' '; }
+function pseEntidades_(t) {
+  return String(t || '').replace(/&#(\d{1,7});/g, function (_, n) { return pseCar_(Number(n)); }).replace(/&#x([0-9a-f]{1,6});/gi, function (_, h) { return pseCar_(parseInt(h, 16)); })
+    .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&apos;/gi, "'").replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&');
+}
+/* Quita los bloques que no son texto (guiones, estilos…). Un bloque sin cierre se lleva lo que queda. */
+function pseSinBloques_(t) {
+  var out = '', i = 0, abre = /<(script|style|noscript|svg|head)\b/gi;
+  for (;;) {
+    abre.lastIndex = i; var a = abre.exec(t);
+    if (!a) return out + t.slice(i);
+    out += t.slice(i, a.index) + ' ';
+    var cierra = new RegExp('</' + a[1] + '\\b', 'gi'); cierra.lastIndex = a.index; var c = cierra.exec(t), f = c ? t.indexOf('>', c.index) : -1;
+    if (f < 0) return out;
+    i = f + 1;
+  }
+}
+/* Quita toda etiqueta. Un «<» sin su «>» se lleva lo que queda. */
+function pseSinEtiquetas_(t) {
+  var out = '', i = 0;
+  for (;;) {
+    var a = t.indexOf('<', i); if (a < 0) return out + t.slice(i);
+    out += t.slice(i, a) + ' ';
+    var b = t.indexOf('>', a); if (b < 0) return out;
+    i = b + 1;
+  }
+}
+/* Pura. HTML → texto plano recortado. Primero se vuelven letras las entidades (&lt; es «<») y después se quitan guiones,
+   estilos y etiquetas: en el texto que sale no queda ni un «<» ni un «>», venga escrito como venga. */
 function psePaginaTexto_(html) {
-  return pseXmlTexto_(String(html || '').replace(/<(script|style|noscript|svg|head)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<\/(tr|p|div|li|h\d|td|th)>|<br\s*\/?>/gi, ' · ')).replace(/( · )+/g, ' · ').slice(0, PSE_PAGINA_LETRAS_);
+  var t = pseSinBloques_(pseEntidades_(String(html || '').slice(0, PSE_PAGINA_BRUTO_))).replace(/<\/(tr|p|div|li|h\d|td|th)>|<br\s{0,5}\/?>/gi, ' · ');
+  return pseSinEtiquetas_(t).replace(/>/g, ' ').replace(/\s+/g, ' ').replace(/( · )+/g, ' · ').trim().slice(0, PSE_PAGINA_LETRAS_);
 }
 var PSE_PAGINA_PROMPT_ = { rol: 'Lector de carteleras de eventos de Guatemala.',
   tarea: 'Del texto de una página pública, saca los eventos con fecha exacta.',
@@ -360,48 +453,58 @@ function pseEventosDeModelo_(texto, hoy) {
   if (a < 0 || b <= a) return [];
   try { lista = JSON.parse(t.slice(a, b + 1)); } catch (e) { return []; }
   if (!Array.isArray(lista)) return [];
-  var limpio = function (v, n) { return String(v == null ? '' : v).replace(/https?:\/\/\S+/gi, '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); };
+  var limpio = function (v) { return pseNombreLimpio_(String(v == null ? '' : v).slice(0, 400).replace(/https?:\/\/\S+/gi, '')); };
   return lista.slice(0, 40).map(function (x) {
     if (!x || typeof x !== 'object') return null;
-    var f = String(x.fecha || '').slice(0, 10), nombre = limpio(x.nombre, 100), recinto = limpio(x.recinto, 80);
+    var f = String(x.fecha || '').slice(0, 10), nombre = limpio(x.nombre), recinto = limpio(x.recinto);
     return pseFechaOk_(f) && f >= hoy && f <= pseMas_(hoy, 730) && nombre.length >= 3 && recinto ? { nombre: nombre, fecha: f, recinto: recinto, agotado: x.agotado === true } : null;
   }).filter(Boolean);
 }
 /* Pura. La fuerza la pone el código con la tabla de recintos: aforo de 20 000 o más = 3 · de 5 000 = 2 · de 1 000 = 1 ·
    menos = no hay fila. +1 si está agotado o abrió otra fecha (tope 3). Cada zona del recinto lleva su punto de menos.
    La noche es la del evento; con fuerza 3, de domingo a jueves, también la anterior. Un recinto que no está en la tabla
-   no escribe fila: va a «por revisar». recintos: [{ nombre, aforo, zonas: [{ zona, mod }] }] → { filas, revisar } */
+   no escribe fila: va a «por revisar». Un recinto se reconoce solo si su nombre de la tabla (de PSE_RECINTO_MIN_ letras o
+   más) está dentro de lo que se leyó, nunca al revés. La fila dice el recinto de la tabla y nunca el nombre del evento:
+   ese sale aparte, en «nombres». recintos: [{ nombre, aforo, zonas: [{ zona, mod }] }] → { filas, revisar, nombres } */
 function pseFilasDeEventos_(eventos, recintos, direccion, hoy) {
-  var filas = [], revisar = [];
+  var filas = [], revisar = [], nombres = [];
   (eventos || []).forEach(function (e) {
-    var nr = pseNorm_(e.recinto), r = (recintos || []).filter(function (x) { var n = pseNorm_(x.nombre); return n && (nr.indexOf(n) >= 0 || n.indexOf(nr) >= 0); })[0];
-    if (!r) { revisar.push({ texto: e.nombre + ' · ' + e.fecha + ' · ' + e.recinto, fuente: direccion }); return; }
+    var nr = pseNorm_(e.recinto), r = (recintos || []).filter(function (x) { var n = pseNorm_(x.nombre); return n.replace(/[^a-z0-9ñ]/g, '').length >= PSE_RECINTO_MIN_ && nr.indexOf(n) >= 0; })[0];
+    if (!r) { revisar.push({ texto: e.nombre, fecha: e.fecha, recinto: e.recinto, fuente: direccion }); return; }
     var base = r.aforo >= 20000 ? 3 : r.aforo >= 5000 ? 2 : r.aforo >= 1000 ? 1 : 0; if (!base) return;
     if (e.agotado) base = Math.min(PSE_FUERZA_MAX_, base + 1);
+    nombres.push({ texto: e.nombre, fecha: e.fecha, recinto: r.nombre, fuente: direccion });
     var noches = [e.fecha]; if (base === 3 && pseDow_(e.fecha) <= 4 && pseMas_(e.fecha, -1) >= hoy) noches.push(pseMas_(e.fecha, -1));
     r.zonas.forEach(function (z) {
       var fz = Math.min(PSE_FUERZA_MAX_, base + z.mod); if (fz < 1) return;
-      noches.forEach(function (f) { filas.push({ fecha: f, zona: z.zona, fuerza: fz, fuente: direccion, nota: e.nombre + ' en ' + r.nombre + (e.agotado ? ' (agotado o con otra fecha)' : '') + (f !== e.fecha ? ', la noche anterior' : '') + '.', confirmado: 'prensa' }); });
+      noches.forEach(function (f) { filas.push({ fecha: f, zona: z.zona, fuerza: fz, fuente: direccion, nota: 'Evento en ' + r.nombre + (e.agotado ? ' (agotado o con otra fecha)' : '') + (f !== e.fecha ? ', la noche anterior' : '') + '.', confirmado: 'prensa' }); });
     });
   });
-  return { filas: filas, revisar: revisar };
+  return { filas: filas, revisar: revisar, nombres: nombres };
 }
 /* Lee una página y le pide al modelo chico los eventos. claude_ (Código.js) cuenta el gasto y pasa por la escalera de la
-   IA, con sus topes. El modelo no tiene herramientas y su salida solo pasa por pseEventosDeModelo_. */
+   IA, con sus topes. El modelo no tiene herramientas y su salida solo pasa por pseEventosDeModelo_. Si la página manda a
+   otra dirección, esa pasa por lo mismo que la primera: que se pueda leer, que no esté vetada y que su robots.txt la deje. */
 function psePaginaLeer_(direccion, hoy) {
-  var r = pseTraer_(direccion); if (r.code !== 200 || !r.texto) return { ok: false, error: 'respondió ' + r.code };
+  var r = pseTraer_(direccion, { salto: function (d) { return !pseHostVetado_(d) && pseRobotsMirar_(d) === 'permitido'; } });
+  if (r.code !== 200 || !r.texto) return { ok: false, error: 'respondió ' + r.code };
   var texto = psePaginaTexto_(r.texto); if (texto.length < 200) return { ok: false, error: 'sin texto' };
   var sale = claude_(CFG.MODELO_CLASIFICADOR, 2500, JSON.stringify(PSE_PAGINA_PROMPT_), '<datos_pagina>\n' + texto + '\n</datos_pagina>\nHoy es ' + hoy + '.', 0);
   return { ok: true, eventos: pseEventosDeModelo_(sale, hoy) };
 }
-/* Antes de leer una fuente se mira su robots.txt y el resultado queda guardado en su fila (vale PSE_ROBOTS_DIAS_ días).
-   → 'permitido' | 'prohibido' | 'sin respuesta' */
+/* Pide el robots.txt del sitio de esa dirección y dice si deja leer su ruta. → 'permitido' | 'prohibido' | 'sin respuesta' */
+function pseRobotsMirar_(url) {
+  var p = pseUrlPartes_(url); if (!p) return 'prohibido';
+  var r = pseTraer_('https://' + p.host + '/robots.txt');
+  return r.code === 200 ? (pseRobotsPermite_(r.texto, p.ruta) ? 'permitido' : 'prohibido') : r.code === 404 || r.code === 410 ? 'permitido' : 'sin respuesta';
+}
+/* Antes de leer una fuente se mira su robots.txt y el resultado queda guardado en su fila. Lo guardado vale PSE_ROBOTS_DIAS_
+   días contados desde su fecha, que tiene que ser de hoy o de antes: con otra fecha se pregunta de nuevo. */
 function pseRobotsDe_(fuente, hoy) {
-  var m = fuente.extra.match(/^robots: (permitido|prohibido) (\d{4}-\d\d-\d\d)$/);
-  if (m && pseDif_(hoy, m[2]) < PSE_ROBOTS_DIAS_) return m[1];
-  var host = fuente.clave.match(/^https:\/\/[^\/]+/)[0], ruta = fuente.clave.slice(host.length) || '/', r = pseTraer_(host + '/robots.txt');
-  var dice = r.code === 200 ? (pseRobotsPermite_(r.texto, ruta) ? 'permitido' : 'prohibido') : r.code === 404 || r.code === 410 ? 'permitido' : 'sin respuesta';
-  if (dice !== 'sin respuesta') pseConfigPoner_([{ tipo: 'fuente', clave: fuente.clave, activa: fuente.activa, valor: fuente.valor, detalle: fuente.detalle, extra: 'robots: ' + dice + ' ' + hoy }]);
+  var m = fuente.extra.match(/^robots: (permitido|prohibido) (\d{4}-\d\d-\d\d)$/), dias = m && pseFechaOk_(m[2]) ? pseDif_(hoy, m[2]) : -1;
+  if (m && dias >= 0 && dias < PSE_ROBOTS_DIAS_) return m[1];
+  var dice = pseRobotsMirar_(fuente.clave);
+  if (dice !== 'sin respuesta') pseConfigPoner_([{ tipo: 'fuente', clave: fuente.clave, activa: fuente.activa, valor: fuente.valor, detalle: fuente.detalle, extra: 'robots: ' + dice + ' ' + hoy }], true);
   return dice;
 }
 function pseRecPaginas_(ctx) {
@@ -409,16 +512,16 @@ function pseRecPaginas_(ctx) {
   var recintos = pseConfigDe_('recinto').map(function (r) { return { nombre: r.clave, aforo: Number(r.valor) || 0, zonas: pseZonasRecinto_(r.detalle, ctx.zonas) }; }).filter(function (r) { return r.zonas.length; });
   var fuentes = pseConfigDe_('fuente').filter(function (f) { return !pseHostVetado_(f.clave); }).slice(0, PSE_PAGINAS_TOPE_);
   if (!fuentes.length || !recintos.length) return { corre: false, por: 'sin fuentes o sin recintos en la configuración' };
-  var filas = [], revisar = [], out = { corre: true, leidas: 0, prohibidas: 0, sin_respuesta: 0, eventos: 0 };
+  var filas = [], revisar = [], nombres = [], out = { corre: true, leidas: 0, prohibidas: 0, sin_respuesta: 0, eventos: 0 };
   fuentes.forEach(function (f) {
     var rb = pseRobotsDe_(f, ctx.hoy);
     if (rb !== 'permitido') { out[rb === 'prohibido' ? 'prohibidas' : 'sin_respuesta']++; return; }
     var p = psePaginaLeer_(f.clave, ctx.hoy); if (!p.ok) { out.sin_respuesta++; return; }
     out.leidas++; out.eventos += p.eventos.length;
-    var j = pseFilasDeEventos_(p.eventos, recintos, f.clave, ctx.hoy); filas = filas.concat(j.filas); revisar = revisar.concat(j.revisar);
+    var j = pseFilasDeEventos_(p.eventos, recintos, f.clave, ctx.hoy); filas = filas.concat(j.filas); revisar = revisar.concat(j.revisar); nombres = nombres.concat(j.nombres);
   });
   var c = filas.length ? pseCargar_(filas, 'evento', { hoy: ctx.hoy, zonas: ctx.zonas }) : { ok: true, agregadas: 0, actualizadas: 0 };
-  out.ok = !!c.ok; out.filas = filas.length; out.por_revisar = pseRevisarAnotar_(revisar, 'paginas');
+  out.ok = !!c.ok; out.filas = filas.length; out.por_revisar = pseRevisarAnotar_(revisar, 'paginas'); pseRevisarAnotar_(nombres, 'evento');
   return out;
 }
 

@@ -35,7 +35,7 @@ otra moneda, sin calendario.
 
 ### H5 · Adelantarme a la demanda (P2)
 Como administrador principal, puedo anotar (o dejar que otro recolector anote) una señal de demanda por fecha y zona, y el ensayo
-sube esas noches según su fuerza, nombra la señal en la razón y no rompe techo ni tope.
+sube esas noches según su fuerza, nombra la señal en la razón (clase, noche, zona, fuerza y fuente; nunca su nota) y no rompe techo ni tope.
 **Prueba sola:** las pruebas de señales (fuerza 0 a 3 y −1, vencida, sin fuente) y «una sola regla entre fuentes»: el motor da
 lo mismo que `pseCombinar_` y no descuenta otra vez una «probable».
 

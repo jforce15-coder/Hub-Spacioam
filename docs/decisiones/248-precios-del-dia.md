@@ -41,8 +41,10 @@ Lo que se confirmó en la documentación pública de Hospitable (developer.hospi
      no hay propuesta y se dice. Solo se compara en la misma moneda. Lo bloqueado no cuenta como vendido ni como disponible.
    - Nunca por debajo del piso ni por encima del techo. Sin techo en la hoja no hay propuesta; sin piso, el motor usa una parte
      de la base.
-   - Un paso corto por día contra el primer precio del día, con un tope absoluto que la hoja no puede pasar. **Dos excepciones**,
-     solo hacia arriba y nunca sobre el techo: la primera carga de una fecha especial y la subida por escasez.
+   - Un paso corto por día contra el primer precio del día, con un tope absoluto de 15 % que es una constante del código
+     (`PRG_TOPE_DIA_MAX_`): la hoja lo puede bajar, nunca subir; sin tope en la hoja, con cero o con uno más alto, vale el del
+     código. **Dos excepciones**, solo hacia arriba y nunca sobre el techo: la primera carga de una fecha especial y la subida
+     por escasez.
    - **Zona plana.** Si el ingreso estimado casi no cambia entre el precio de hoy y el propuesto, el motor no mueve. La estimación
      es gruesa (la ocupación responde al precio como una curva en S, con la ocupación del grupo para ese tipo de día como ancla):
      sirve para no mover cuando da igual, no para decidir el precio. No frena una fecha con evento, señal, escasez o prueba.
@@ -57,7 +59,10 @@ Lo que se confirmó en la documentación pública de Hospitable (developer.hospi
    solo la lee. Una señal sin fuente o vencida no cuenta. Entre fuentes hay **una sola regla**, la del recolector
    (`pseCombinar_`): la mayor; dos fuentes distintas que suben, +1 (tope 3); la de menos demanda solo si nada sube. Las de zona
    `TODO` cuentan junto con las de la zona. Una «probable» llega ya con un nivel menos: el motor no la descuenta otra vez.
-   La razón del cambio nombra la señal.
+   La razón del cambio nombra la señal por su clase (de un feriado, de las reservas del Hub, de un evento, del mercado o anotada
+   a mano), su noche, su zona, su fuerza y el nombre de su fuente tal como está en la hoja. **Nunca cita la nota de la fila ni
+   otro texto libre:** el motor no lee la nota, así que lo que un recolector leyó afuera no llega a una razón, al reporte, a la
+   bitácora ni a lo que lee Alma.
 8. **Otra herramienta.** Una propiedad cuyo precio de noche libre cambia de un día al otro sin un cambio nuestro queda como «la
    mueve otra herramienta o una persona». La que tiene los **precios dinámicos de Hospitable** encendidos (columna
    `precio_dinamico` = si) también: el ensayo igual calcula y muestra la diferencia entre lo que pide esa herramienta y lo que

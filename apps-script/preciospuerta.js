@@ -41,3 +41,16 @@ function pseSiToca_(ahora) {
   pseProgramada_(ahora);
   return true;
 }
+/* Lo que Alma anota como señal de demanda (agente.js, precio_por_noche con que = «senal»). La pregunta la hace el código: en el
+   turno en que se preguntó no se anota, diga lo que diga la llamada; el sí llega en otro turno. A Precios le pasa las palabras
+   de Juan de este turno (envioTurnoTexto_, envioconfirma.js). ctx: el del turno (agEjecutar_).
+   Decisión 250 (docs/decisiones/250-senales-de-demanda.md). */
+function precSenalDeAlma_(adm, inp, ctx) {
+  ctx = ctx || {};
+  var dato = {}; Object.keys(inp || {}).forEach(function (k) { dato[k] = inp[k]; });
+  if (ctx.senalPreguntada) dato.confirmado = false;
+  var r = pseHerramienta_(adm, dato, typeof envioTurnoTexto_ === 'function' ? envioTurnoTexto_() : '');
+  if (r && r.falta_confirmar) ctx.senalPreguntada = true;
+  if (r && r.hecho && ctx.hechas) ctx.hechas.push({ tipo: 'dato', resumen: r.hecho });
+  return r;
+}

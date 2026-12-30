@@ -1,7 +1,7 @@
 /* EL MOTOR PROPIO DE ALMA (Decisión 244 (docs/decisiones/244-motor-propio.md)): corre los archivos de verdad, sin navegador ni red.
    1. La física (js/alma-motor.js): cae, rebota, rueda sin patinar, no atraviesa, descansa; las órdenes; guardar y abrir.
    2. El evento de un choque { quien, con_quien, fuerza, donde }: uno por golpe, con su fuerza y su punto; quieta no avisa.
-   3. La escena (js/alma-motor-escena.js): del mismo evento salen la luz y el sonido; nunca parpadea más de 3 veces por segundo;
+   3. La escena (js/alma-motor-escena.js): del mismo evento salen la luz, el sonido y, si se piden, las chispas y el polvo; nunca parpadea más de 3 veces por segundo;
       en calma nada cae ni se enciende ni suena, y todo queda en su lugar; quieta de día, deja dormir el bucle; va con el ritmo de Alma.
    4. El sonido (js/alma-motor-sonido.js): apagado de fábrica, solo con el audio que presta la puerta única (SANav.sonidoMotor; sus
       reglas las corre .github/sonidos-alma.js) y calla en cuanto ella se cierra. Ningún archivo del motor abre su propio audio.
@@ -79,6 +79,23 @@ vale(m.piezas.every(e=>Math.abs(e.luz-(e.flota?.62:.42))<1e-9),'en calma la luz 
 
 {const c=JSON.parse(fs.readFileSync(path.join(R,'ds/tokens/roca.json'),'utf8')).pulso.ciclo_s,mide=o=>{const m=N.mundo();N.crear(m,'pelota');const es=Escena({m,...o});return Array.from({length:300},()=>(es.cuadro(1/60,1),m.piezas[0].luz)).join()};vale(mide({})===mide({ciclo_s:c}),'la respiración de fábrica dura lo del token pulso.ciclo_s de roca.json')}
 
+// las chispas y el polvo: la cuarta reacción del mismo golpe. Decisión 253 (docs/decisiones/253-chispas-y-polvo.md)
+{const C=Escena.CHISPAS,una=o=>{const m=N.mundo();m.sala={min:[-2,0,-2],max:[2,3,2]};const p=N.crear(m,'pelota',{t:[.5,.5,.5],p:[0,1.5,0],v:[1.2,0,0]});return{m,p,es:Escena({m,...o})}};
+ {const{m,es}=una({chispas:true}),luces=[];let antes=0,rafagas=[],max=0,largas=0,bajo=0,t=0,despierto=0,ultimo=0;const oye=m.golpes;
+  for(let i=0;i<600;i++){const g=oye.length,c=es.cuadro(1/60,0);t+=1/60;if(es.chispas.length>antes)rafagas.push(t);antes=es.chispas.length;max=Math.max(max,antes);for(const c of es.chispas){if(c.d>=1)largas++;if(c.p[1]<-1e-9)bajo++}if(c)despierto=i;if(antes)ultimo=i}
+  vale(rafagas.length>=1&&rafagas.length<=4&&max>=C.por_golpe[0]+C.polvo&&max<=C.tope,'del golpe saltan chispas y polvo, pocas: '+rafagas.length+' veces, hasta '+max+' a la vez');
+  vale(!largas&&!bajo&&es.chispas.length===0&&ultimo<300,'son cortas (menos de un segundo), no atraviesan el piso y se van solas');
+  vale(rafagas.every((x,i)=>!i||x-rafagas[i-1]>=.34-1e-9),'nunca saltan dos veces antes de ENTRE_LUCES (menos de 3 destellos por segundo)');
+  vale(despierto<599,'sin golpes y sin chispas la escena deja dormir el bucle: no cuestan nada (último cuadro despierto: '+despierto+')')}
+ {const{es}=una({});let hubo=0;for(let i=0;i<300;i++){es.cuadro(1/60,0);hubo+=es.chispas.length}vale(hubo===0,'apagadas de fábrica: sin pedirlas no hay chispas')}
+ {let quieto=false;const{es}=una({chispas:true,calma:()=>quieto});let antes=0;for(let i=0;i<300&&!es.chispas.length;i++)es.cuadro(1/60,0);antes=es.chispas.length;quieto=true;es.cuadro(1/60,0);const tras=es.chispas.length;let hubo=0;for(let i=0;i<120;i++){es.cuadro(1/60,0);hubo+=es.chispas.length}
+  vale(antes>0&&tras===0&&hubo===0,'en calma («reducir movimiento», ahorro o Modo calma) no hay chispas, y las que había se van de una vez')}
+ {const m=N.mundo();m.sala={min:[-9,0,-9],max:[9,9,9]};for(let i=0;i<700;i++)N.crear(m,'pelota',{t:[.12,.12,.12],p:[(i%26)*.6-7.5,.5+((i/26)|0)*.3,(i%7)*.5-1.5],v:[(i%3-1)*3,-2,(i%5-2)]});const es=Escena({m,chispas:true});let max=0,golpes=0;const saltos=[];
+  for(let i=0;i<180;i++){golpes+=m.golpes.length;es.cuadro(1/60,0);if(es.chispas.some(c=>c.e===0))saltos.push(i/60);max=Math.max(max,es.chispas.length)}
+  vale(max>0&&max<=C.tope&&saltos.length>=3&&saltos.every((x,i)=>!i||x-saltos[i-1]>=.34-1e-9),'con 700 piezas chocando a la vez siguen siendo pocas: hasta '+max+' (tope '+C.tope+'), y saltan '+saltos.length+' veces en 3 s, nunca dos antes de ENTRE_LUCES')}
+ {const{m,p,es}=una({chispas:true}),guarda=C.por_golpe;C.por_golpe=[40,40];m.golpes.push({quien:p,con_quien:null,fuerza:9,donde:[0,1,0]});es.cuadro(1e-6,0);C.por_golpe=guarda;vale(es.chispas.length===C.tope,'por fuerte que sea el golpe, nunca hay más del tope a la vez: '+es.chispas.length)}
+ {const{m,p,es}=una({chispas:true});p.p=[-.5,.03,0];p.dormida=true;m.golpes.push({quien:p,con_quien:null,fuerza:5,donde:[0,.03,0]});let bajo=0,toca=0;for(let i=0;i<40;i++){es.cuadro(1/60,0);for(const c of es.chispas){if(c.p[1]<-1e-9)bajo++;if(c.p[1]===0)toca++}}vale(!bajo&&toca>0,'las chispas que llegan al piso rebotan apenas; ninguna lo atraviesa')}
+ {const{m,p,es}=una({chispas:true});p.encendio=0;let hubo=0;const quieta=es.cuadro(0,0);es.m.golpes.push({quien:p,con_quien:null,fuerza:4,donde:[0,0,0]});p.dormida=true;es.cuadro(1e-6,0);hubo=es.chispas.length;vale(hubo===0,'si la luz del golpe se calló (la pieza se encendió hace menos de ENTRE_LUCES), las chispas también: '+hubo)}}
 // 4 · el sonido
 const audio=()=>{const T={arranca:0,rampas:[],c:null};const par=()=>({value:0,setValueAtTime(){},cancelScheduledValues(){},linearRampToValueAtTime(v,t){this.value=v;T.rampas.push(v)},exponentialRampToValueAtTime(){}});
 const nodo=()=>({connect(x){return x},disconnect(){},gain:par(),frequency:par(),threshold:par(),pan:par(),start(){T.arranca++},stop(){}});
@@ -130,7 +147,7 @@ const fuentes=new Map,hecho=[];let prog=null,marco=null,nid=0,mezcla='';const U=
  if(k==='getShaderParameter')return true;if(k==='getProgramParameter'){if(a[1]==='ACTIVE_UNIFORMS'){const fs=a[0].sh[1].src,cine=/#define CINE/.test(fs),src=fs.replace(/#ifdef CINE\n([\s\S]*?)#endif/g,(m,x)=>cine?x.split('#else')[0]:(x.split('#else')[1]||'')),ns=[];src.replace(/uniform \w+ ([^;]+);/g,(m,l)=>l.split(',').forEach(x=>ns.push(x.replace(/\[.*/,''))));a[0].ns=ns;a[0].cine=cine;return ns.length}return true}
  if(k==='getActiveUniform')return{name:a[0].ns[a[1]]};if(k==='getUniformLocation')return{p:a[0],n:a[1]};if(k==='useProgram'){prog=a[0];return}if(k==='blendFunc'||k==='blendFuncSeparate'){mezcla=a.join();return}if(k==='bindFramebuffer'){marco=a[1];return}
  if(/^uniform/.test(k)){if(a[0])U.set(a[0].p.id+'|'+a[0].n,Array.from(a.length>2&&!ArrayBuffer.isView(a[a.length-1])&&!Array.isArray(a[a.length-1])?a.slice(1):[].concat(Array.isArray(a[a.length-1])||ArrayBuffer.isView(a[a.length-1])?Array.from(a[a.length-1]):a[1])));return}
- if(k==='drawArrays'){const q=prog,foto=new Map(U);hecho.push({p:q,pantalla:!marco,mezcla,u:n=>foto.get(q.id+'|'+n)});return}if(k==='checkFramebufferStatus')return'FRAMEBUFFER_COMPLETE';if(k==='getExtension')return null;return undefined}}});
+ if(k==='drawArrays'){const q=prog,foto=new Map(U);hecho.push({p:q,pantalla:!marco,mezcla,modo:a[0],cuantos:a[2],u:n=>foto.get(q.id+'|'+n)});return}if(k==='checkFramebufferStatus')return'FRAMEBUFFER_COMPLETE';if(k==='getExtension')return null;return undefined}}});
 const cv={getContext:()=>gl,clientWidth:390,clientHeight:844,width:0,height:0},D=Cubo(cv),gel={p:[0,.4,.5],t:[.1,.1,.1],crece:1,ex:.3,ey:0,f:.6,px:20,pex:60,pey:0,tira:[0,0],hoja:{},dedo:[0,0],alcance:.1,hueco:0,goma:[0,0],onda:[0,0],S:[1,1,1],pildora:[0,0,0],incl:[0,0],tono:[1,1,1,0],luz:0};
 const escena=x=>({g:0,a:0,L:[-.6,.6,.5],cielo:new Float32Array(15).fill(.6),dia:1,geles:[gel],alma:{x,y:400,D:200,I:[.01,0,0,.01],giro:0,r2:100,p:[0,1,0],r:.4,luz:.2,tinte:[1,1,1],alfa:1}});
 const corre=(o,x)=>{hecho.length=0;D.dibuja(escena(x==null?195:x),2,o);return hecho.slice()},cine=h=>h.filter(d=>d.p.cine).length,de=(h,n)=>h.filter(d=>d.p.ns.includes(n));D.cara({});
@@ -148,5 +165,10 @@ vale(!de(calma,'h0').length&&de(calma,'Ve')[0].u('Ve').every(x=>x===0)&&de(calma
 vale(de(calma,'Ci').every(d=>d.u('Ci')[2]===0)&&de(calma,'Go').every(d=>d.u('Go')[3]===0)&&de(calma,'Go').some(d=>d.u('Go')[2]>0),'en calma el grano queda quieto y las hojas no se mecen, pero la plantilla sigue');
 {const con=de(corre({imagen:1,nivel:'alto',plantilla:pl,nubes:[.4,3]}),'Nu'),quietas=de(corre({imagen:1,nivel:'alto',calma:true,plantilla:pl,nubes:[.4,3]}),'Nu'),sin=de(corre({imagen:1,nivel:'alto',plantilla:pl}),'Nu');
  vale(con.length>0&&con.every(d=>d.u('Nu')[0]===.4&&d.u('Nu')[1]===3)&&quietas.every(d=>d.u('Nu')[0]===.4&&d.u('Nu')[1]===0)&&sin.every(d=>d.u('Nu')[0]===0),'las nubes llegan al dibujante, en calma no se mueven, y sin pedirlas no hay')}
+{const ch=[{p:[0,.5,0],e:.1,d:.4,t:0,r:.02},{p:[.2,.3,0],e:.2,d:.8,t:1,r:.08},{p:[0,.5,0],e:.5,d:.4,t:0,r:.02},{p:[0,1,9],e:0,d:.4,t:0,r:.02}],pinta=o=>corre(o).filter(d=>d.modo==='POINTS');
+ for(const nv of['bajo','medio','alto']){const todo=corre({imagen:1,nivel:nv,plantilla:pl,chispas:ch}),x=todo.filter(d=>d.modo==='POINTS'),i=todo.indexOf(x[0]);
+  vale(x.length===1&&x[0].cuantos===2&&D.hechos.chispas===2&&x[0].mezcla==='ONE,ONE,ZERO,ONE'&&todo.slice(i+1).some(d=>d.p.ns.includes('Se'))&&todo.slice(i+1).some(d=>d.p.ns.includes('Aq'))&&x[0].pantalla===(nv==='bajo'),'en '+nv+', las chispas van en un solo paso de puntos que suma luz, antes del gel y de Alma (nada los tapa); las gastadas y las de atrás del ojo no se dibujan')}
+ vale(!pinta({imagen:1,nivel:'alto',plantilla:pl,chispas:[]}).length&&!pinta({imagen:1,nivel:'alto',plantilla:pl}).length&&!pinta({imagen:1,nivel:'alto',calma:true,plantilla:pl,chispas:ch}).length&&D.hechos.chispas===0,'sin chispas no hay paso (no cuesta nada), y en calma tampoco aunque lleguen');
+ corre();const sin=corre();vale(sin.length===hoy.length&&!sin.some(d=>d.modo==='POINTS'),'sin la cadena, el dibujante sigue con los pasos de siempre')}
 vale(de(corre({imagen:.5,nivel:'alto',plantilla:pl}),'Go').every(d=>Math.abs(d.u('Go')[2]-.35)<1e-6)&&de(corre({imagen:1,nivel:'alto'}),'Go').every(d=>d.u('Go')[2]===0),'la plantilla pesa según cuánto cine, y sin plantilla no hay ninguna')}
-if(!mal)console.log(`✓ Motor propio: ${n} comprobaciones (física, evento, luz, sonido, la cara oficial y la cadena de imagen)`);process.exitCode=mal;
+if(!mal)console.log(`✓ Motor propio: ${n} comprobaciones (física, evento, luz, sonido, chispas, la cara oficial y la cadena de imagen)`);process.exitCode=mal;

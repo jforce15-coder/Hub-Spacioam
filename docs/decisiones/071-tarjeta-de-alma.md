@@ -76,8 +76,8 @@ frenos de abajo, Claude (técnica).
   compartida no se llena.
 - **La app vuelve a mirar** antes de empezar, después del toque y justo antes de escribir: https, el sitio autorizado y el
   tiempo. Un «no» del Hub manda aunque haya tarjeta, y solo se escribe en la dirección que enseñó la hoja.
-- **Solo en campos claros**: número, vencimiento y código en el mismo formulario y a la vista (mirar si un campo se ve es el mejor esfuerzo de
-  la app, no una garantía: por eso Juan ve el sitio en la hoja y toca Pagar él); con dos candidatos no adivina, y nunca en
+- **Solo en campos claros**: número, vencimiento y código en el mismo formulario y a la vista (la app mira que cada campo se vea, y
+  Juan ve el sitio en la hoja y toca Pagar él); con dos candidatos no adivina, y nunca en
   uno de regalo, de socio, de identidad o un cupón: ahí la escribe Juan. La app recuerda los id que ya usó, también después de cerrarse, y no repite ninguno.
 - **«Sin preguntar» también pide «Llenar» y Face ID** con esta tarjeta: no hay «Aprobar compra», pero el toque y la cara sí. Una tarjeta personal no
   tiene detrás el tope de la tarjeta de agente de Mercury, y el monto lo dice el agente: el toque y la cara de Juan son ese freno.

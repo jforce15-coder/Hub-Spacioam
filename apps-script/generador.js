@@ -35,7 +35,14 @@
      Sin motor nombrado nada cambia: video por Wan e imagen por Google. Un motor nombrado sin su llave responde «falta la llave
      de X en Ajustes › Llaves» y NUNCA cae solo a otra ruta. Todas las rutas de video comparten una sola forma (crear → tarea →
      estado → bajar → anotar una vez): cada motor solo dice cómo arma su pedido (gen<Motor>Pedido_) y dónde se pregunta su tarea.
-     «cotizar» dice el modelo y el costo estimado sin llamar al proveedor (el costo, dicho antes). */
+     «cotizar» dice el modelo y el costo estimado sin llamar al proveedor (el costo, dicho antes): se resuelve primero, en toda
+     ruta, y no pide el trabajo ni toca ninguna cuenta.
+   · TOPE DEL DÍA de Seedance y Meta (cobran por uso): al crear se suma el estimado de lista a la cuenta del día (GEN_GASTO_DIA,
+     con el candado único) y, si con eso pasa de GEN_TOPE_DIA_USD (de fábrica US$5), se niega sin llamar al proveedor y dice el
+     tope y cómo cambiarlo. Ese mismo estimado se anota en IA_USO al crear («· estimado»); al terminar solo se anota la
+     diferencia («· ajuste») y, si el proveedor no lo creó o la tarea falló, se devuelve. Wan y Google siguen como siempre.
+   · La bajada del video no sigue redirecciones sola y la llave de un proveedor solo viaja a su propia API. Lo que dice un
+     proveedor en un error se devuelve y se guarda sin la llave (genQuita_). */
 
 /* Del más nuevo al anterior conocido. Para cambiar al más nuevo sin tocar código: propiedad GEN_IMAGEN_MODELO. */
 var GEN_IMAGEN_MODELOS_ = ['gemini-nano-banana-3', 'gemini-3-pro-image-preview', 'gemini-2.5-flash-image'];
@@ -69,6 +76,7 @@ var GEN_SEEDANCE_URL_ = 'https://ark.ap-southeast.bytepluses.com/api/v3/contents
 var GEN_META_URL_ = 'https://api.meta.ai/v1/', GEN_META_VIDEO_ = 'muse-video-2.0', GEN_META_IMAGEN_ = 'muse-image-2.0';
 var GEN_VIDEO_ASPECTOS_ = ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'];   // los seis que hacen Seedance y Meta
 var GEN_VIDEO_SEG_MAX_ = 15;   // lo más largo que pide el Hub por Seedance o Meta (ellos llegan a 30 s): cada segundo cuesta
+var GEN_TOPE_DIA_USD_ = 5;   // tope del día de Seedance y Meta juntos, en USD de lista; propiedad GEN_TOPE_DIA_USD para otro
 var GEN_USD_CREDITO_ = 0.053;   // un crédito de Higgsfield en USD (tabla de planes del Hub, 17-dic-2026); propiedad GEN_USD_CREDITO
 var GEN_COMPARAR_DIAS_ = 30, GEN_COMPARAR_VENTANA_ = 14;   // la comparación sale en el Reporte del día del día 30 al 44
 var GEN_RAIZ_ = 'Alma · Ruta propia';
@@ -121,6 +129,21 @@ function genErrorRutaTexto_(R, clase, cod, msg, modelo) {
     modelo: R.cuenta + ' no conoce o no tiene activado el modelo ' + modelo + ': actívalo en su consola.',
     cupo: R.nombre + ' dice que se pasó el cupo: espera un rato y pídelo otra vez.'
   })[clase] || (R.nombre + ' respondió ' + cod + ': ' + msg);
+}
+/* Lo que dice un proveedor nunca lleva la llave: se quita antes de devolverlo o guardarlo (y antes de recortarlo). */
+function genQuita_(s, llave) { return String(s || '').split(llave).join('***'); }
+/* El tope del día de las rutas de pago por uso (Seedance y Meta): al crear se suma el estimado de lista y, si con eso pasa de
+   GEN_TOPE_DIA_USD (de fábrica GEN_TOPE_DIA_USD_), no se crea. Con candado: dos pedidos a la vez no se cuelan. Un número negativo
+   devuelve lo reservado (el proveedor no lo creó o no lo cobró). → '' si cabe, o el porqué. Cotizar nunca pasa por aquí. */
+function genTopeDia_(usd) {
+  return conCandado_(function () {
+    var P = PropertiesService.getScriptProperties(), hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), tope = Number(P.getProperty('GEN_TOPE_DIA_USD') || GEN_TOPE_DIA_USD_), g = {};
+    try { g = JSON.parse(P.getProperty('GEN_GASTO_DIA')) || {}; } catch (e) {}
+    var van = g.dia === hoy ? Number(g.usd) || 0 : 0;
+    if (usd > 0 && !(van + usd <= tope)) return 'Con esto se pasa el tope del día de Seedance y Meta (US$' + tope + '; hoy van US$' + van + '). Se cambia en las Propiedades del script: GEN_TOPE_DIA_USD.';
+    P.setProperty('GEN_GASTO_DIA', JSON.stringify({ dia: hoy, usd: Math.max(0, Math.round((van + usd) * 1e4) / 1e4) }));
+    return '';
+  }, { ocupado: 'El generador está ocupado: pídelo otra vez.' });
 }
 function genFaltaLlave_(ruta) { var R = GEN_MOTORES_[ruta]; return { ok: false, ruta: ruta, motivo: 'sin_llave', clase: 'llave', error: 'Falta la llave de ' + R.nombre + ' (' + R.llave + ') en Ajustes › Llaves.' }; }
 /* Qué dice un error de Google: 'modelo' (no existe: pasa al siguiente), 'facturacion', 'llave', 'cupo' u 'otro'. */
@@ -197,28 +220,30 @@ function genImagenMeta_(o, texto, para, aspecto, tamano) {
   var R = GEN_MOTORES_.meta, llave = llave_(R.llave);
   if (!llave) return genFaltaLlave_('meta');
   var modelo = PropertiesService.getScriptProperties().getProperty('GEN_META_IMAGEN_MODELO') || GEN_META_IMAGEN_;
-  if (o.cotizar) return { ok: true, cotizacion: true, ruta: 'meta', modelo: modelo, usd_estimado: genPrecioImagen_(modelo, tamano, genPreciosProp_()) };
+  var usd = genPrecioImagen_(modelo, tamano, genPreciosProp_());
+  if (o.cotizar) return { ok: true, cotizacion: true, ruta: 'meta', modelo: modelo, usd_estimado: usd };
   var ab = aspecto.split(':'), L = { '1K': 1024, '2K': 2048, '4K': 4096 }[tamano], lado = function (n) { return Math.round(L * n / Math.max(ab[0], ab[1]) / 16) * 16; };
   var c = { model: modelo, prompt: texto.slice(0, 4000), n: 1, size: lado(ab[0]) + 'x' + lado(ab[1]), output_format: 'png', response_format: 'b64_json' };
   var refs = (o.imagenes || []).slice(0, 4).map(function (x) { return { image_url: 'data:' + String(x.mime || 'image/jpeg') + ';base64,' + String(x.base64 || '') }; });
   if (refs.length) c.images = refs;
-  var intentos = [], t0 = Date.now(), cod, j, e, msg;
+  var intentos = [], t0 = Date.now(), cod, j, e, msg, clase, no = genTopeDia_(usd);
+  if (no) return { ok: false, ruta: 'meta', clase: 'tope', error: no };
   for (var i = 0; i < 2; i++) {
     j = {};
     try {
       var r = uf_(GEN_META_URL_ + (refs.length ? 'images/edits' : 'images/generations'), { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
         headers: { Authorization: 'Bearer ' + llave }, payload: JSON.stringify(c) });
       cod = r.getResponseCode(); try { j = JSON.parse(r.getContentText() || '{}'); } catch (x) {}
-    } catch (x) { return { ok: false, ruta: 'meta', error: 'No pude llamar a Meta: ' + String(x).slice(0, 120), intentos: intentos }; }
-    e = j.error || {}; msg = String(e.message || '').slice(0, 200);
-    intentos.push({ via: 'api', modelo: modelo, codigo: cod, tamano: c.size, error: cod >= 300 ? msg.slice(0, 160) : undefined });
+    } catch (x) { genTopeDia_(-usd); return { ok: false, ruta: 'meta', error: 'No pude llamar a Meta: ' + String(x).slice(0, 120), intentos: intentos }; }
+    e = j.error || {}; msg = genQuita_(e.message, llave).slice(0, 200); clase = cod >= 300 ? genErrorRuta_(cod, e.code || e.type, msg) : 'otro';
+    intentos.push({ via: 'api', modelo: modelo, codigo: cod, tamano: c.size, error: cod >= 300 && clase !== 'llave' ? msg.slice(0, 160) : undefined });
     var otro = cod === 400 && !i && (msg.match(/\d{3,5}x\d{3,5}/g) || []).filter(function (t) { return t !== c.size; }).pop();
     if (!otro) break;
     c.size = otro;
   }
   var img = ((j.data || [])[0] || {}).b64_json;
   if (cod >= 300 || !img) {
-    var clase = cod >= 300 ? genErrorRuta_(cod, e.code || e.type, msg) : 'otro';
+    genTopeDia_(-usd);   // Meta solo cobra la imagen que devuelve
     genUltimo_({ tipo: 'imagen', ok: false, intentos: intentos });
     return { ok: false, ruta: 'meta', modelo: modelo, clase: clase, error: cod >= 300 ? genErrorRutaTexto_(R, clase, cod, msg, modelo) : 'Meta no devolvió imagen: cambia el texto.', intentos: intentos };
   }
@@ -320,12 +345,9 @@ function genMetaPedido_(o, img, P) {
 /* Los motores: un nombre, su llave (Ajustes › Llaves), su cuenta, para qué sirve en una línea, cómo arma el pedido y dónde se
    pregunta por la tarea. Todos llevan la llave como «Authorization: Bearer». */
 var GEN_MOTORES_ = {
-  wan: { nombre: 'Wan', llave: 'DASHSCOPE_API_KEY', cuenta: 'Alibaba Model Studio', para: 'El más barato: videos simples y cortos.', pedido: genWanPedido_,
-    estado: function (t) { return GEN_WAN_HOST_ + '/api/v1/tasks/' + encodeURIComponent(t); } },
-  seedance: { nombre: 'Seedance', llave: 'ARK_API_KEY', cuenta: 'BytePlus ModelArk', para: 'El que mejor sigue el guion, con sonido; el más caro.', pedido: genSeedancePedido_,
-    estado: function (t) { return GEN_SEEDANCE_URL_ + '/' + encodeURIComponent(t); } },
-  meta: { nombre: 'Meta', llave: 'META_MODEL_API_KEY', cuenta: 'Meta Model API', para: 'Video con sonido a precio medio; en imagen, el más barato.', pedido: genMetaPedido_,
-    estado: function (t) { return GEN_META_URL_ + 'videos/' + encodeURIComponent(t); } }
+  wan: { nombre: 'Wan', llave: 'DASHSCOPE_API_KEY', cuenta: 'Alibaba Model Studio', para: 'El más barato: videos simples y cortos.', pedido: genWanPedido_, estado: GEN_WAN_HOST_ + '/api/v1/tasks/' },
+  seedance: { nombre: 'Seedance', llave: 'ARK_API_KEY', cuenta: 'BytePlus ModelArk', para: 'El que mejor sigue el guion, con sonido; el más caro.', pedido: genSeedancePedido_, estado: GEN_SEEDANCE_URL_ + '/' },
+  meta: { nombre: 'Meta', llave: 'META_MODEL_API_KEY', cuenta: 'Meta Model API', para: 'Video con sonido a precio medio; en imagen, el más barato.', pedido: genMetaPedido_, estado: GEN_META_URL_ + 'videos/' }
 };
 function generarVideo_(o) {
   o = o || {};
@@ -339,24 +361,31 @@ function generarVideo_(o) {
   var ruta = motor || 'wan', R = GEN_MOTORES_[ruta], llave = llave_(R.llave);
   /* Un motor nombrado sin su llave lo dice y no cae a otra ruta; sin motor nombrado, lo de siempre: la ruta de hoy, anotada. */
   if (!llave && motor) return genFaltaLlave_(ruta);
-  if (!llave) { genSinLlave_('falta DASHSCOPE_API_KEY'); return { ok: false, ruta: 'higgsfield', pendiente: true, motivo: 'sin_llave',
+  if (!llave) { o.cotizar || genSinLlave_('falta DASHSCOPE_API_KEY'); return { ok: false, ruta: 'higgsfield', pendiente: true, motivo: 'sin_llave',
     mensaje: 'Falta la llave de Wan (DASHSCOPE_API_KEY, en Ajustes › Llaves): este video va por la ruta de hoy (Higgsfield, desde una sesión) y se anota con generacion_anotar.' }; }
   var img = /^https:\/\//.test(String(o.imagen_url || '')) ? String(o.imagen_url) : '';
   var p = R.pedido({ texto: texto, aspecto: o.aspecto, segundos: o.segundos }, img, PropertiesService.getScriptProperties());
   var usd = genPrecioVideo_(p.modelo, p.seg, genPreciosProp_(), { res: p.res });
   if (o.cotizar) return { ok: true, cotizacion: true, ruta: ruta, modelo: p.modelo, segundos: p.seg, usd_estimado: usd };
+  /* Seedance y Meta cobran por uso: su estimado entra al tope del día antes de crear y se anota en cuanto el proveedor acepta
+     (el gasto no depende de que alguien pregunte después). Wan sigue como siempre: se anota al terminar. */
+  var pago = ruta !== 'wan', no = pago && genTopeDia_(usd);
+  if (no) return { ok: false, ruta: ruta, clase: 'tope', error: no };
   var r, j = {}, cod;
   try {
     r = uf_(p.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: Object.assign({ Authorization: 'Bearer ' + llave }, p.cab), payload: JSON.stringify(p.cuerpo) });
     cod = r.getResponseCode(); try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
-  } catch (e) { return { ok: false, ruta: ruta, error: 'No pude llamar a ' + R.nombre + ': ' + String(e).slice(0, 120) }; }
+  } catch (e) { pago && genTopeDia_(-usd); return { ok: false, ruta: ruta, error: 'No pude llamar a ' + R.nombre + ': ' + String(e).slice(0, 120) }; }
   var tarea = (j.output && j.output.task_id) || j.id;
   if (cod >= 300 || !tarea) {
-    var x = j.error || j, msg = [x.code, x.message].filter(Boolean).join(': ').slice(0, 160) || String(r.getContentText() || '').slice(0, 160), clase = genErrorRuta_(cod, x.code || x.type, msg);
-    genUltimo_({ tipo: 'video', ok: false, ruta: ruta, codigo: cod, error: msg });
+    var x = j.error || j, msg = genQuita_([x.code, x.message].filter(Boolean).join(': ') || r.getContentText(), llave).slice(0, 160), clase = genErrorRuta_(cod, x.code || x.type, msg);
+    pago && genTopeDia_(-usd);
+    genUltimo_({ tipo: 'video', ok: false, ruta: ruta, codigo: cod, error: clase === 'llave' ? '' : msg });
     return { ok: false, ruta: ruta, modelo: p.modelo, clase: clase, error: genErrorRutaTexto_(R, clase, cod, msg, p.modelo) };
   }
-  var T = genTareas_(); T[tarea] = { t: Date.now(), ruta: ruta, modelo: p.modelo, seg: p.seg, para: para.slice(0, 60), aspecto: p.aspecto, res: p.res };
+  var est = 0;   // lo ya anotado de esta tarea; si la hoja no dejó, queda en 0 y se anota entero al terminar (la tarea nunca se pierde)
+  if (pago) try { genAnotar_({ tipo: 'video', ruta: ruta, modelo: p.modelo, usd: usd, para: para, detalle: p.seg + ' s ' + p.aspecto + ' · estimado' }); est = usd; } catch (e) {}
+  var T = genTareas_(); T[tarea] = { t: Date.now(), ruta: ruta, modelo: p.modelo, seg: p.seg, para: para.slice(0, 60), aspecto: p.aspecto, res: p.res, est: est };
   genTareasGuardar_(T);
   return { ok: true, ruta: ruta, modelo: p.modelo, pendiente: true, tarea: tarea, segundos: p.seg, usd_estimado: usd, mensaje: R.nombre + ' tarda unos minutos: pide generar_video_estado con esta tarea.' };
 }
@@ -367,39 +396,48 @@ function genTareasGuardar_(T) {
   PropertiesService.getScriptProperties().setProperty('GEN_TAREAS', JSON.stringify(o));
 }
 /* Trae una tarea de video: cada tarea recuerda su ruta (las de antes de la Decisión 254 son de Wan). Si terminó, guarda el video
-   en el Drive privado y anota el gasto UNA vez. Los estados de los tres proveedores se leen igual: Wan dice SUCCEEDED · FAILED en
-   output.task_status; Seedance, succeeded · failed · expired · cancelled en status; Meta, completed · failed en status. El video
-   de Wan y Seedance llega como enlace (24 h); el de Meta se baja de videos/<id>/content con la llave (lo guarda 30 días). */
+   en el Drive privado y deja el gasto anotado UNA vez. Los estados de los tres proveedores se leen igual: Wan dice SUCCEEDED ·
+   FAILED en output.task_status; Seedance, succeeded · failed · expired · cancelled en status; Meta, completed · failed en status.
+   El video de Wan y Seedance llega como enlace (24 h); el de Meta se baja de videos/<id>/content con la llave (lo guarda 30 días).
+   · La bajada no sigue redirecciones: si el proveedor manda a otro lado, se baja de ahí (solo https) sin ninguna cabecera.
+   · Seedance y Meta ya anotaron su estimado al crear (x.est): al terminar solo se anota la diferencia con lo que de verdad costó
+     («· ajuste»), y si la tarea falla, el proveedor no la cobra: se devuelve entera, una vez. Se anota antes de marcar el archivo. */
 function generarVideoEstado_(tarea) {
   tarea = String(tarea || '').trim();
   if (/^nia[a-z0-9]+$/.test(tarea)) return genLocalEstado_(tarea);
-  var T = genTareas_(), x = T[tarea];
-  if (!x) return { ok: false, error: 'No conozco esa tarea (solo las que pidió el Hub, las últimas 20).' };
-  var ruta = x.ruta || 'wan', R = GEN_MOTORES_[ruta];
+  var T = genTareas_(), x = Object.prototype.hasOwnProperty.call(T, tarea) && T[tarea], ruta = (x || {}).ruta || 'wan', R = GEN_MOTORES_.hasOwnProperty(ruta) && GEN_MOTORES_[ruta];
+  if (!x || !R) return { ok: false, error: 'No conozco esa tarea (solo las que pidió el Hub, las últimas 20).' };
   if (x.archivo) return { ok: true, ruta: ruta, estado: 'listo', modelo: x.modelo, usd: x.usd, archivo: x.archivo };
   var llave = llave_(R.llave); if (!llave) return genFaltaLlave_(ruta);
-  var cab = { Authorization: 'Bearer ' + llave }, j = {}, cod;
-  try { var q = uf_(R.estado(tarea), { muteHttpExceptions: true, headers: cab }); cod = q.getResponseCode(); j = JSON.parse(q.getContentText() || '{}'); }
+  var cab = { Authorization: 'Bearer ' + llave }, donde = R.estado + encodeURIComponent(tarea), j = {}, cod;
+  try { var q = uf_(donde, { muteHttpExceptions: true, headers: cab }); cod = q.getResponseCode(); j = JSON.parse(q.getContentText() || '{}'); }
   catch (e) { return { ok: false, ruta: ruta, error: 'No pude preguntarle a ' + R.nombre + ': ' + String(e).slice(0, 120) }; }
   var out = j.output || {}, e2 = j.error || {}, u = j.usage || {}, est = String(out.task_status || j.status || '').toLowerCase();
-  var codigo = e2.code || out.code || j.code, msg = [codigo, out.message || e2.message || j.message].filter(Boolean).join(': ').slice(0, 160) || est;
+  var codigo = e2.code || out.code || j.code, msg = genQuita_([codigo, out.message || e2.message || j.message].filter(Boolean).join(': '), llave).slice(0, 160) || est;
   if (cod >= 300) { var c1 = genErrorRuta_(cod, codigo, msg); return { ok: false, ruta: ruta, clase: c1, error: genErrorRutaTexto_(R, c1, cod, msg, x.modelo) }; }
+  var nota = function (usd, que) { genAnotar_({ tipo: 'video', ruta: ruta, modelo: x.modelo, usd: usd, ms: Date.now() - x.t, para: x.para, detalle: que + (x.est ? ' · ajuste' : '') }); };
   if (/^(failed|canceled|cancelled|unknown|expired)$/.test(est)) {
+    if (x.est && !x.fallo) { nota(-x.est, 'no se cobró'); genTopeDia_(-x.est); }
     x.fallo = est; T[tarea] = x; genTareasGuardar_(T);
     var c2 = genErrorRuta_(0, codigo, msg);
     return { ok: false, ruta: ruta, estado: 'fallo', clase: c2, error: c2 === 'otro' ? msg : genErrorRutaTexto_(R, c2, 0, msg, x.modelo) };
   }
-  var url = ruta === 'meta' ? R.estado(tarea) + '/content' : String(out.video_url || (j.content || {}).video_url || '');
+  var url = ruta === 'meta' ? donde + '/content' : String(out.video_url || (j.content || {}).video_url || '');
   if (!/^(succeeded|completed)$/.test(est) || !url) return { ok: true, ruta: ruta, estado: 'en_proceso', proveedor: est || 'sin estado' };
-  var v = uf_(url, { muteHttpExceptions: true, headers: ruta === 'meta' ? cab : {} });   // la llave solo viaja al propio Meta, nunca a un enlace
-  if (v.getResponseCode() >= 300) return { ok: false, ruta: ruta, estado: 'listo', error: 'No pude bajar el video de ' + R.nombre + ' (' + v.getResponseCode() + ').' };
+  var v, vc = 0, k = 0, h;
+  try {
+    do {   // la llave solo viaja al propio Meta (k = 0); a donde mande después, hasta 3 saltos, ninguna cabecera
+      v = uf_(url, { muteHttpExceptions: true, followRedirects: false, headers: ruta === 'meta' && !k ? cab : {} });
+      vc = v.getResponseCode(); h = v.getHeaders() || {}; url = String(h.Location || h.location || '');
+    } while (vc > 299 && vc < 400 && /^https:\/\//.test(url) && ++k < 4);
+  } catch (e) { vc = 0; }
+  if (vc !== 200) return { ok: false, ruta: ruta, estado: 'listo', error: 'No pude bajar el video de ' + R.nombre + ' (' + vc + ').' };
   var seg = Number(u.video_duration || u.duration || j.duration || j.seconds) || x.seg;
-  var nombre = 'video-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMdd-HHmmss') + '-' + genSlug_(x.para) + '.mp4';
-  x.archivo = genGuardar_(v.getBlob().setContentType('video/mp4'), nombre);
-  x.usd = genPrecioVideo_(x.modelo, seg, genPreciosProp_(), { res: j.resolution || x.res, tokens: Number(u.completion_tokens) || 0 });
-  T[tarea] = x; genTareasGuardar_(T);
-  genAnotar_({ tipo: 'video', ruta: ruta, modelo: x.modelo, usd: x.usd, ms: Date.now() - x.t, para: x.para, detalle: seg + ' s ' + x.aspecto });
-  return { ok: true, ruta: ruta, estado: 'listo', modelo: x.modelo, usd: x.usd, archivo: x.archivo };
+  var archivo = genGuardar_(v.getBlob().setContentType('video/mp4'), 'video-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMdd-HHmmss') + '-' + genSlug_(x.para) + '.mp4');
+  var usd = genPrecioVideo_(x.modelo, seg, genPreciosProp_(), { res: j.resolution || x.res, tokens: Number(u.completion_tokens) || 0 }), d = Math.round((usd - (x.est || 0)) * 1e4) / 1e4;
+  if (d) nota(d, seg + ' s ' + x.aspecto);
+  x.archivo = archivo; x.usd = usd; T[tarea] = x; genTareasGuardar_(T);
+  return { ok: true, ruta: ruta, estado: 'listo', modelo: x.modelo, usd: usd, archivo: archivo };
 }
 
 /* ── La IA local en la nube (nubeia.js, Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)): la puerta para que lo audiovisual vaya a
@@ -413,6 +451,7 @@ function genRutaLocal_(tipo, ruta) {
   return String(PropertiesService.getScriptProperties().getProperty(tipo === 'video' ? 'GEN_VIDEO_RUTA' : 'GEN_IMAGEN_RUTA') || '').trim() === 'local';
 }
 function genLocal_(tipo, o, texto, para) {
+  if (o.cotizar) return { ok: true, cotizacion: true, ruta: 'local' };   // cotizar nunca pide el trabajo
   var r = nubePedir_({ tipo: tipo, texto: texto, para: para, aspecto: o.aspecto, segundos: o.segundos }, 'Ruta propia · ' + para);
   if (!r.ok) return { ok: false, ruta: 'local', error: r.error };
   /* devolver (el Estudio de motion): una imagen se espera aquí mismo, hasta GEN_LOCAL_ESPERA_MS_ (máquina fría: arranca y carga). */
@@ -460,9 +499,10 @@ function genCompararDe_(filas, planMes, dias, usdCredito, ahora) {
   (filas || []).forEach(function (v) {
     var t = v[0] instanceof Date ? v[0].getTime() : Date.parse(v[0]); if (!(t >= desde && t <= ahora)) return;
     var g = gastoGen_(v[2]); if (!g || !R[g.ruta] || String(v[12]) === 'no') return;
-    R[g.ruta].n++;
+    var n = /no se cobró/.test(v[3]) ? -1 : /· ajuste/.test(v[3]) ? 0 : 1;   // la corrección de un estimado suma dinero, no otro video; el que falló se descuenta
+    R[g.ruta].n += n;
     if (g.ruta === 'higgsfield') { var m = /créditos ([\d.]+)/.exec(String(v[3] || '')); R.higgsfield.creditos += m ? Number(m[1]) || 0 : 0; }
-    else { R[g.ruta].usd += Number(v[10]) || 0; if (g.tipo === 'video') vid++; else img++; }
+    else { R[g.ruta].usd += Number(v[10]) || 0; if (g.tipo === 'video') vid += n; else img += n; }
   });
   var r2 = function (x) { return Math.round(x * 100) / 100; };
   var propia = r2(R.google.usd + R.wan.usd + R.seedance.usd + R.meta.usd), valorHf = r2(R.higgsfield.creditos * (Number(usdCredito) || GEN_USD_CREDITO_));

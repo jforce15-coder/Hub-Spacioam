@@ -9,5 +9,5 @@
 | Si Meta tiene API pública directa | hecho | Sí: Meta Model API (`api.meta.ai/v1`), con Muse Video 2 y Muse Image 2 | `investigacion.md` |
 | Qué modelo de Seedance de fábrica | elegido por Claudio | Seedance 2.6 flash a 720p (el más nuevo en su versión económica); se cambia con la propiedad `GEN_SEEDANCE_MODELO` | precios de lista en `investigacion.md`; se le cuenta a Juan |
 | Cuánto dura un video | elegido por Claudio | 5 segundos de fábrica; por Seedance o Meta, de 4 a 15 (ellos llegan a 30): cada segundo cuesta | se le cuenta a Juan |
-| Topes de gasto | hecho | El generador no tenía un tope de dinero; no se subió ni se agregó ninguno de dinero | `apps-script/generador.js` |
+| Topes de gasto | elegido por Claudio | **Tope del día** para Seedance y Meta juntos: US$5 de lista de fábrica; Juan lo cambia con la propiedad `GEN_TOPE_DIA_USD`. Wan y Google siguen como estaban; no se subió ningún tope que ya existiera | la revisión de seguridad del PR, 30-dic-2026; se le cuenta a Juan |
 | Cómo pide Alma un clip | niebla | Alma no tiene hoy esa herramienta; hacerla abre preguntas (cómo le llega el resultado a Juan, el aviso al terminar, el sí al precio): ticket T8 | pendiente |

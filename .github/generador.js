@@ -11,6 +11,9 @@
       nombrarlo nada cambia; un motor sin su llave lo dice y NUNCA cae a otra ruta; cada tarea recuerda su ruta; los errores de
       llave, saldo, modelo, cupo y contenido se dicen claro; el precio sale de la tabla y, en Seedance, de los tokens que usó.
       Las respuestas fingidas tienen la forma de la documentación oficial (docs.byteplus.com y dev.meta.ai, 30-dic-2026).
+   3c. Lo que cuida el dinero y las llaves en esas rutas: el tope del día de Seedance y Meta (con candado; cotizar no suma), el
+      gasto anotado al crear y corregido al terminar, cotizar resuelto primero en toda ruta, la bajada que no sigue redirecciones
+      sola (la llave solo viaja a la API de su proveedor), los errores sin la llave y solo tareas que el Hub guardó.
    4. Gasto: la fila va a IA_USO como «Generación · <tipo> · <ruta>», Gasto de Alma y el Reporte del día la sacan de Claude y la
       ponen en Google u Otros; la comparación de 30 días dice cuánto por ruta y si conviene el plan de Higgsfield.
    node .github/generador.js [raíz] */
@@ -59,7 +62,9 @@ ok((GEN.match(/\buf_\(/g) || []).length === 6 && (GEN.match(/function generarVid
 
 /* ── Dobles ── */
 function mundo(props) {
-  const P = Object.assign({}, props || {}), filas = [], pedidos = [], archivos = [], cache = {};
+  const P = Object.assign({}, props || {}), filas = [], pedidos = [], archivos = [], cache = {}, nube = [];
+  /* reloj.dia: el día que dice el Hub · reloj.sinHoja: IA_USO no deja escribir · candado.ocupado: otro tiene el candado. */
+  const reloj = { dia: '20261217-120000', sinHoja: false }, candado = { ocupado: false, n: 0 };
   let respuestas = [];
   const blob = (bytes, mime) => { let nombre = ''; const b = { getBytes: () => bytes, getContentType: () => mime, setName: n => { nombre = n; return b; }, setContentType: m => { mime = m; return b; }, getName: () => nombre }; return b; };
   const ctx = {
@@ -67,17 +72,20 @@ function mundo(props) {
     CFG: { TZ: 'America/Guatemala' },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (P[k] == null ? null : P[k]), setProperty: (k, v) => { P[k] = String(v); } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
-    Utilities: { formatDate: () => '20261217-120000', base64Decode: s => Array.from(Buffer.from(s, 'base64')), newBlob: (b, m) => blob(b, m) },
+    Utilities: { formatDate: () => reloj.dia, base64Decode: s => Array.from(Buffer.from(s, 'base64')), newBlob: (b, m) => blob(b, m) },
     DriveApp: { getFolderById: () => ({ createFile: b => { archivos.push({ nombre: b.getName(), mime: b.getContentType() }); return { getId: () => 'f' + archivos.length }; } }),
       createFolder: () => ({ getId: () => 'carpeta', createFile: b => { archivos.push({ nombre: b.getName(), mime: b.getContentType() }); return { getId: () => 'f' + archivos.length }; } }) },
-    uf_: (url, op) => { pedidos.push({ url, op: op || {} }); const r = respuestas.shift() || { cod: 500, cuerpo: '{}' }; return { getResponseCode: () => r.cod, getContentText: () => r.cuerpo, getBlob: () => blob([1, 2, 3], 'application/octet-stream') }; },
+    uf_: (url, op) => { pedidos.push({ url, op: op || {} }); const r = respuestas.shift() || { cod: 500, cuerpo: '{}' }; if (r.tira) throw new Error(r.tira);
+      return { getResponseCode: () => r.cod, getContentText: () => r.cuerpo || '', getHeaders: () => r.cab || {}, getBlob: () => blob([1, 2, 3], 'application/octet-stream') }; },
     llave_: k => String(P[k] || ''),
-    registrarUso_: o => { filas.push(o); }
+    conCandado_: (fn, op) => { candado.n++; return candado.ocupado ? op.ocupado : fn(); },
+    nubePedir_: o => { nube.push(o); return { ok: false, error: 'la máquina no está' }; },
+    registrarUso_: o => { if (reloj.sinHoja) throw new Error('la hoja no deja escribir'); filas.push(o); }
   };
   vm.createContext(ctx);
   vm.runInContext(leer('apps-script/gasto.js'), ctx, { filename: 'gasto.js' });
   vm.runInContext(GEN, ctx, { filename: 'generador.js' });
-  return { ctx, P, filas, pedidos, archivos, responder: l => { respuestas = l; } };
+  return { ctx, P, filas, pedidos, archivos, cache, nube, reloj, candado, responder: l => { respuestas = l; } };
 }
 const IMG = Buffer.from('png falso').toString('base64');
 const okImagen = JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: IMG } }] } }] });
@@ -155,6 +163,7 @@ ok(M.ctx.generarVideoEstado_('no-existe').ok === false, 'Solo trae tareas que pi
 /* ── 3b. Tres rutas de video y dos de imagen (Decisión 254) ── */
 const TODAS = { DASHSCOPE_API_KEY: 'sk-wan', ARK_API_KEY: 'ark-prueba-0000', META_MODEL_API_KEY: 'meta-prueba-0000', GEMINI_KEY: 'k-prueba' };
 const cuerpoDe = x => JSON.parse(x.op.payload);
+const suma = W => Math.round(W.filas.reduce((a, f) => a + f.usd, 0) * 1e4) / 1e4, hoyVan = W => JSON.parse(W.P.GEN_GASTO_DIA || '{"usd":0}').usd;
 /* Elegir la ruta */
 M = mundo(TODAS);
 M.responder([{ cod: 200, cuerpo: '{"output":{"task_id":"t-9","task_status":"PENDING"}}' }]);
@@ -181,11 +190,12 @@ ok(cs.model === 'dreamina-seedance-2-6-flash-261215' && cs.content.length === 1 
   'Seedance: pide el modelo de fábrica, 5 segundos, 720p y el aspecto');
 ok(Math.abs(r.usd_estimado - 0.5076) < 1e-9 && r.segundos === 5, 'Seedance: dice el costo estimado antes (5 s a 720p con 2.6 flash = US$0,5076 de lista)');
 M.responder([{ cod: 200, cuerpo: '{"id":"cgt-20261230-abcd","model":"dreamina-seedance-2-6-flash-261215","status":"running"}' }]);
-ok(M.ctx.generarVideoEstado_('cgt-20261230-abcd').estado === 'en_proceso' && /tasks\/cgt-20261230-abcd$/.test(M.pedidos[1].url) && !M.filas.length, 'Seedance: mientras trabaja no anota nada');
+ok(M.filas.length === 1 && M.filas[0].funcion === 'Generación · video · seedance' && Math.abs(M.filas[0].usd - 0.5076) < 1e-9 && /estimado/.test(M.filas[0].detalle), 'Seedance: el gasto se anota al crear, con el estimado de lista (no espera a que alguien pregunte)');
+ok(M.ctx.generarVideoEstado_('cgt-20261230-abcd').estado === 'en_proceso' && /tasks\/cgt-20261230-abcd$/.test(M.pedidos[1].url) && M.filas.length === 1, 'Seedance: mientras trabaja no anota nada más');
 M.responder([{ cod: 200, cuerpo: '{"id":"cgt-20261230-abcd","model":"dreamina-seedance-2-6-flash-261215","status":"succeeded","content":{"video_url":"https://ark-content-generation.example/v.mp4"},"usage":{"completion_tokens":110000,"total_tokens":110000},"resolution":"720p","ratio":"16:9","duration":5,"framespersecond":24}' }, { cod: 200, cuerpo: '' }]);
 r = M.ctx.generarVideoEstado_('cgt-20261230-abcd');
-ok(r.ok && r.estado === 'listo' && r.ruta === 'seedance' && M.ctx.generarVideoEstado_('cgt-20261230-abcd').estado === 'listo' && M.filas.length === 1 && M.filas[0].funcion === 'Generación · video · seedance' && Math.abs(M.filas[0].usd - 0.517) < 1e-9 && M.archivos.length === 1,
-  'Seedance: al terminar guarda el video privado y anota UNA vez, con los tokens que de verdad usó (110 000 a US$4,70 el millón = US$0,517)');
+ok(r.ok && r.estado === 'listo' && r.ruta === 'seedance' && Math.abs(r.usd - 0.517) < 1e-9 && M.ctx.generarVideoEstado_('cgt-20261230-abcd').estado === 'listo' && M.filas.length === 2 && M.filas[1].funcion === 'Generación · video · seedance' && /ajuste/.test(M.filas[1].detalle) && Math.abs(M.filas[1].usd - 0.0094) < 1e-9 && suma(M) === 0.517 && M.archivos.length === 1,
+  'Seedance: al terminar guarda el video privado y corrige el estimado UNA vez, con los tokens que de verdad usó (110 000 a US$4,70 el millón = US$0,517 en total)');
 ok(M.pedidos[3].url === 'https://ark-content-generation.example/v.mp4' && !(M.pedidos[3].op.headers || {}).Authorization, 'Seedance: la llave no viaja al enlace del video');
 M = mundo(TODAS);
 M.responder([{ cod: 200, cuerpo: '{"id":"cgt-foto"}' }, { cod: 200, cuerpo: '{"id":"cgt-largo"}' }, { cod: 200, cuerpo: '{"id":"cgt-corto"}' }]);
@@ -201,17 +211,19 @@ ok(r.ok && r.cotizacion && r.modelo === 'dreamina-seedance-2-0-mini-260615' && M
 ok(Math.abs(M.ctx.genPrecioVideo_('dreamina-seedance-2-6-261215', 5, {}, { res: '1080p' }) - 3.1104) < 1e-9 && M.ctx.genPrecioVideo_('dreamina-seedance-2-6-flash-261215', 5, { 'seedance-2-6-flash': 0.2 }) === 1 && M.ctx.genPrecioVideo_('wan2.2-t2v-plus', 5, {}) === 0.1,
   'El precio de Seedance sale por resolución, la propiedad GEN_PRECIOS manda y el de Wan no cambió');
 /* Errores de Seedance, con los códigos de su documentación */
-const errSeedance = (cod, code, msg) => { const W = mundo(TODAS); W.responder([{ cod, cuerpo: JSON.stringify({ error: { code, message: msg, type: 'x' } }) }]); const x = W.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance', imagen_url: 'https://fotos.example/a.jpg' }); return Object.assign(x, { filas: W.filas.length, tareas: W.P.GEN_TAREAS }); };
+const errSeedance = (cod, code, msg) => { const W = mundo(TODAS); W.responder([{ cod, cuerpo: JSON.stringify({ error: { code, message: msg, type: 'x' } }) }]); const x = W.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance', imagen_url: 'https://fotos.example/a.jpg' }); return Object.assign(x, { filas: W.filas.length, tareas: W.P.GEN_TAREAS, van: hoyVan(W) }); };
 let e1 = errSeedance(401, 'AuthenticationError', 'The API key or AK/SK in the request is missing or invalid.'), e2 = errSeedance(403, 'AccountOverdueError', 'The request failed because your account has an overdue balance.'),
   e3 = errSeedance(404, 'ModelNotOpen', 'Your account has not activated the model.'), e4 = errSeedance(429, 'QuotaExceeded', 'quota exceeded'), e5 = errSeedance(400, 'InputImageSensitiveContentDetected.PrivacyInformation', 'The request failed because the input image may contain real person.');
 ok(e1.clase === 'llave' && /ARK_API_KEY/.test(e1.error) && e2.clase === 'facturacion' && /saldo/.test(e2.error) && /BytePlus/.test(e2.error) && e3.clase === 'modelo' && /activ/.test(e3.error) && e4.clase === 'cupo' && e5.clase === 'contenido' && /caras de personas reales/.test(e5.error),
   'Seedance: llave mala, cuenta sin saldo (aunque llegue como 403), modelo sin activar, cupo y foto con cara real se dicen claro');
-ok([e1, e2, e3, e4, e5].every(x => !x.ok && x.ruta === 'seedance' && !x.filas && !x.tareas && !/ark-prueba/.test(JSON.stringify(x))), 'Un error al crear no anota gasto, no guarda tarea y no repite la llave');
+ok([e1, e2, e3, e4, e5].every(x => !x.ok && x.ruta === 'seedance' && !x.filas && !x.tareas && x.van === 0 && !/ark-prueba/.test(JSON.stringify(x))), 'Un error al crear no anota gasto, no guarda tarea, no gasta del tope del día y no repite la llave');
 M = mundo(TODAS);
 M.responder([{ cod: 200, cuerpo: '{"id":"cgt-malo"}' }, { cod: 200, cuerpo: '{"id":"cgt-malo","status":"failed","error":{"code":"OutputVideoSensitiveContentDetected","message":"The request failed because the output video may contain sensitive information."}}' }]);
 M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' });
 r = M.ctx.generarVideoEstado_('cgt-malo');
-ok(!r.ok && r.estado === 'fallo' && r.clase === 'contenido' && !M.filas.length && !M.archivos.length, 'Seedance: una tarea que falla no se cobra ni se anota, y dice por qué');
+M.responder([{ cod: 200, cuerpo: '{"id":"cgt-malo","status":"failed","error":{"code":"OutputVideoSensitiveContentDetected","message":"x"}}' }]);
+M.ctx.generarVideoEstado_('cgt-malo');
+ok(!r.ok && r.estado === 'fallo' && r.clase === 'contenido' && M.filas.length === 2 && /no se cobró/.test(M.filas[1].detalle) && suma(M) === 0 && hoyVan(M) === 0 && !M.archivos.length, 'Seedance: una tarea que falla no se cobra: su estimado se devuelve UNA vez (al gasto y al tope del día), y dice por qué');
 M.responder([{ cod: 401, cuerpo: '{"error":{"code":"AuthenticationError","message":"invalid"}}' }]);
 M.P.GEN_TAREAS = JSON.stringify({ 'cgt-x': { t: 1, ruta: 'seedance', modelo: 'm', seg: 5, para: 'p', aspecto: '9:16' }, 't-viejo': { t: 2, modelo: 'wan2.2-t2v-plus', seg: 5, para: 'p', aspecto: '9:16' } });
 r = M.ctx.generarVideoEstado_('cgt-x');
@@ -232,9 +244,9 @@ M.responder([{ cod: 200, cuerpo: '{"type":"video","id":"video_abc123","object":"
 ok(M.ctx.generarVideoEstado_('video_abc123').estado === 'en_proceso' && M.pedidos[1].url === 'https://api.meta.ai/v1/videos/video_abc123', 'Meta: mientras trabaja no anota nada');
 M.responder([{ cod: 200, cuerpo: '{"type":"video","id":"video_abc123","object":"video","model":"muse-video-2.0","status":"completed","created_at":1798675200,"completed_at":1798675320,"seconds":"8","size":"1680x720"}' }, { cod: 200, cuerpo: '' }]);
 r = M.ctx.generarVideoEstado_('video_abc123');
-ok(r.ok && r.estado === 'listo' && M.pedidos[3].url === 'https://api.meta.ai/v1/videos/video_abc123/content' && M.pedidos[3].op.headers.Authorization === 'Bearer meta-prueba-0000', 'Meta: el video se baja de su propia API, con la llave');
+ok(r.ok && r.estado === 'listo' && M.pedidos[3].url === 'https://api.meta.ai/v1/videos/video_abc123/content' && M.pedidos[3].op.headers.Authorization === 'Bearer meta-prueba-0000' && M.pedidos[3].op.followRedirects === false, 'Meta: el video se baja de su propia API, con la llave, sin seguir redirecciones');
 ok(M.ctx.generarVideoEstado_('video_abc123').estado === 'listo' && M.filas.length === 1 && M.filas[0].funcion === 'Generación · video · meta' && Math.abs(M.filas[0].usd - 0.64) < 1e-9 && /\.mp4$/.test(M.archivos[0].nombre) && M.pedidos.length === 4,
-  'Meta: guarda el video privado y anota el gasto UNA vez (8 s a US$0,08 = US$0,64)');
+  'Meta: guarda el video privado y el gasto queda anotado UNA vez, desde que se creó (8 s a US$0,08 = US$0,64)');
 M = mundo(TODAS);
 M.responder([{ cod: 200, cuerpo: '{"id":"video_foto","status":"queued","seconds":"5"}' }, { cod: 402, cuerpo: '{"error":{"message":"Billing is not configured for this team.","type":"billing_error","param":null,"code":"billing_not_configured"}}' },
   { cod: 200, cuerpo: '{"id":"video_foto","status":"failed","seconds":"5","error":{"code":"content_policy_violation","message":"The request was blocked by the content policy.","retryable":false}}' }]);
@@ -244,7 +256,7 @@ ok(cs.reference_images[0].image_url === 'https://fotos.example/gato.png' && /@Im
 r = M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta' });
 ok(!r.ok && r.clase === 'facturacion' && /Meta Model API/.test(r.error), 'Meta: sin facturación lo dice claro');
 r = M.ctx.generarVideoEstado_('video_foto');
-ok(!r.ok && r.estado === 'fallo' && r.clase === 'contenido' && !M.filas.length, 'Meta: un video bloqueado por contenido no se anota y dice por qué');
+ok(!r.ok && r.estado === 'fallo' && r.clase === 'contenido' && M.filas.length === 2 && suma(M) === 0 && hoyVan(M) === 0, 'Meta: un video bloqueado por contenido no se cobra (su estimado se devuelve) y dice por qué');
 
 /* Meta: Muse Image */
 const okMeta = JSON.stringify({ created: 1798675200, data: [{ b64_json: IMG }], output_format: 'png', size: '2048x1536', usage: { input_tokens: 20, output_tokens: 4000, total_tokens: 4020 } });
@@ -279,6 +291,110 @@ ok(r.ok && r.ruta === 'google' && /generativelanguage/.test(M.pedidos[0].url) &&
 const est = M.ctx.genEstado_(false);
 ok(est.llaves.seedance === true && est.llaves.meta === true && est.motores.length === 3 && est.motores.every(m => m.para && m.para.length <= 70 && m.llave) && !/prueba-0000|sk-wan/.test(JSON.stringify(est)), 'El estado dice qué motores hay, para qué sirve cada uno en una línea y si su llave está, nunca la llave');
 
+/* ── 3c. Tope del día, el gasto al crear, cotizar primero, la bajada y los errores (Decisión 254) ── */
+const creaMeta = id => ({ cod: 200, cuerpo: '{"id":"' + id + '","status":"queued","seconds":"5"}' }), listoMeta = id => ({ cod: 200, cuerpo: '{"id":"' + id + '","status":"completed","seconds":"5"}' });
+const tareaDe = (W, id) => JSON.parse(W.P.GEN_TAREAS)[id];
+/* La bajada no sigue redirecciones */
+M = mundo(TODAS);
+M.responder([creaMeta('video_r'), listoMeta('video_r'), { cod: 302, cab: { Location: 'https://cdn.otro.example/v.mp4?firma=1' } }, { cod: 200 }]);
+M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta' });
+r = M.ctx.generarVideoEstado_('video_r');
+let baja = M.pedidos.slice(2);
+ok(r.ok && r.estado === 'listo' && baja.length === 2 && baja.every(p => p.op.followRedirects === false) && baja[0].op.headers.Authorization === 'Bearer meta-prueba-0000' && baja[1].url === 'https://cdn.otro.example/v.mp4?firma=1' && !Object.keys(baja[1].op.headers).length && M.archivos.length === 1,
+  'La bajada no sigue redirecciones sola: si Meta manda a otro lado, el video se baja de ahí sin ninguna cabecera');
+ok(M.pedidos.every(p => /^https:\/\/api\.meta\.ai\//.test(p.url) || !/meta-prueba/.test(JSON.stringify(p))), 'La llave de Meta solo viaja a la API de Meta');
+M = mundo(TODAS);
+M.responder([creaMeta('video_h'), listoMeta('video_h'), { cod: 302, cab: { location: 'http://cdn.otro.example/v.mp4' } }, listoMeta('video_h'), { tira: 'Timeout' }, listoMeta('video_h'), { cod: 200 }]);
+M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta' });
+r = M.ctx.generarVideoEstado_('video_h');
+ok(!r.ok && /No pude bajar/.test(r.error) && M.pedidos.length === 3 && !M.archivos.length && !tareaDe(M, 'video_h').archivo, 'Un salto que no es https no se sigue, y el video no queda marcado como guardado');
+r = M.ctx.generarVideoEstado_('video_h');
+ok(!r.ok && /No pude bajar/.test(r.error) && !M.archivos.length && M.filas.length === 1 && suma(M) === 0.4, 'Si la bajada se cae, lo dice sin romperse; el gasto ya quedó anotado desde que se creó');
+r = M.ctx.generarVideoEstado_('video_h');
+ok(r.ok && r.estado === 'listo' && M.archivos.length === 1 && M.filas.length === 1 && suma(M) === 0.4, 'Al volver a pedirla se baja, sin anotar el gasto otra vez');
+M = mundo(TODAS);
+M.responder([{ cod: 200, cuerpo: '{"id":"cgt-salta"}' }, { cod: 200, cuerpo: '{"id":"cgt-salta","status":"succeeded","content":{"video_url":"https://ark-content-generation.example/v.mp4"}}' }].concat(Array.from({ length: 8 }, (_, i) => ({ cod: 302, cab: { Location: 'https://salto' + i + '.example/v.mp4' } }))));
+M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' });
+r = M.ctx.generarVideoEstado_('cgt-salta');
+ok(!r.ok && M.pedidos.length === 6 && M.pedidos.slice(2).every(p => !Object.keys(p.op.headers).length && p.op.followRedirects === false) && !M.archivos.length, 'La bajada da como mucho 3 saltos (nunca un bucle) y la llave no viaja a ningún enlace');
+/* El gasto se anota antes de marcar el video como guardado */
+M = mundo(TODAS);
+M.responder([{ cod: 200, cuerpo: '{"id":"cgt-n"}' }, { cod: 200, cuerpo: '{"id":"cgt-n","status":"succeeded","content":{"video_url":"https://ark-content-generation.example/v.mp4"},"usage":{"completion_tokens":110000}}' }, { cod: 200 },
+  { cod: 200, cuerpo: '{"id":"cgt-n","status":"succeeded","content":{"video_url":"https://ark-content-generation.example/v.mp4"},"usage":{"completion_tokens":110000}}' }, { cod: 200 }]);
+M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' });
+M.reloj.sinHoja = true;
+let cayo = false; try { M.ctx.generarVideoEstado_('cgt-n'); } catch (e) { cayo = true; }
+M.reloj.sinHoja = false;
+ok(cayo && !tareaDe(M, 'cgt-n').archivo && M.ctx.generarVideoEstado_('cgt-n').estado === 'listo' && M.filas.length === 2 && suma(M) === 0.517, 'Si el gasto no se pudo anotar, el video no queda como terminado: la próxima vez se anota (ningún gasto se pierde)');
+M = mundo(TODAS); M.reloj.sinHoja = true;
+M.responder([creaMeta('video_s'), listoMeta('video_s'), { cod: 200 }]);
+r = M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta' });
+M.reloj.sinHoja = false;
+ok(r.ok && r.tarea === 'video_s' && tareaDe(M, 'video_s').est === 0 && M.ctx.generarVideoEstado_('video_s').estado === 'listo' && M.filas.length === 1 && suma(M) === 0.4 && !/ajuste/.test(M.filas[0].detalle),
+  'Si al crear no se pudo anotar el estimado, la tarea no se pierde y el gasto entero se anota al terminar');
+
+/* Cotizar se resuelve primero */
+M = mundo(Object.assign({ GEN_VIDEO_RUTA: 'local', GEN_IMAGEN_RUTA: 'local' }, TODAS));
+let antes = JSON.stringify(M.P);
+const cl = [M.ctx.generarVideo_({ texto: 'x', para: 'p', cotizar: true }), M.ctx.generarImagen_({ texto: 'x', para: 'p', cotizar: true }), M.ctx.generarImagen_({ texto: 'x', para: 'p', ruta: 'local', cotizar: true })];
+ok(cl.every(x => x.ok && x.cotizacion && x.ruta === 'local') && !M.nube.length && !M.pedidos.length && !M.filas.length && JSON.stringify(M.P) === antes, 'Cotizar por la ruta local no pide el trabajo');
+M.ctx.generarVideo_({ texto: 'x', para: 'p' });
+ok(M.nube.length === 1, 'Sin cotizar, la ruta local sí pide el trabajo (nada cambia)');
+M = mundo({ GEMINI_KEY: 'k' });
+r = M.ctx.generarVideo_({ texto: 'x', para: 'p', cotizar: true });
+ok(!r.ok && r.motivo === 'sin_llave' && !M.P.GEN_RUTA_DE_HOY && !M.pedidos.length, 'Cotizar sin la llave de Wan no suma a la cuenta de la ruta de hoy');
+M = mundo(TODAS); antes = JSON.stringify(M.P);
+ok(['wan', 'seedance', 'meta', ''].every(m => M.ctx.generarVideo_({ texto: 'x', para: 'p', motor: m, cotizar: true }).cotizacion) && ['google', 'meta'].every(m => M.ctx.generarImagen_({ texto: 'x', para: 'p', motor: m, cotizar: true }).cotizacion) && JSON.stringify(M.P) === antes && !M.pedidos.length && !M.filas.length && !M.candado.n,
+  'Cotizar, por cualquier motor, no llama a nadie, no anota y no toca ninguna cuenta (ni el tope del día)');
+
+/* Lo que dice el proveedor nunca lleva la llave */
+M = mundo(TODAS);
+M.responder([{ cod: 401, cuerpo: '{"error":{"code":"AuthenticationError","message":"The API key ark-prueba-0000 is invalid."}}' }, { cod: 500, cuerpo: 'upstream error for Bearer ark-prueba-0000' }]);
+r = M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' });
+const u1 = M.cache.gen_ultimo, r5 = M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }), u2 = M.cache.gen_ultimo;
+ok(r.clase === 'llave' && !/ark-prueba/.test(JSON.stringify(r) + u1) && !/invalid/.test(u1) && JSON.parse(u1).codigo === 401, 'Con una llave que no sirve, lo que dijo el proveedor no se guarda (solo el código)');
+ok(r5.clase === 'otro' && /\*\*\*/.test(r5.error) && /upstream error/.test(u2) && !/ark-prueba/.test(JSON.stringify(r5) + u2), 'Si el proveedor repite la llave en su error, se quita antes de devolverlo o guardarlo');
+M.P.GEN_TAREAS = JSON.stringify({ 'cgt-e': { t: 1, ruta: 'seedance', modelo: 'm', seg: 5, para: 'p', aspecto: '9:16' } });
+M.responder([{ cod: 500, cuerpo: '{"error":{"code":"InternalServiceError","message":"failed for ark-prueba-0000"}}' }, { cod: 200, cuerpo: '{"id":"cgt-e","status":"failed","error":{"code":"Raro","message":"key ark-prueba-0000 rejected"}}' }]);
+const r6 = M.ctx.generarVideoEstado_('cgt-e'), r7 = M.ctx.generarVideoEstado_('cgt-e');
+ok(!r6.ok && !r7.ok && r7.estado === 'fallo' && /\*\*\*/.test(r6.error + r7.error) && !/ark-prueba/.test(JSON.stringify([r6, r7])), 'Al preguntar por una tarea, tampoco');
+M = mundo(TODAS);
+M.responder([{ cod: 401, cuerpo: '{"error":{"message":"Invalid API key meta-prueba-0000.","code":"invalid_api_key"}}' }, { cod: 500, cuerpo: '{"error":{"message":"boom meta-prueba-0000","code":"server_error"}}' }]);
+const r8 = M.ctx.generarImagen_({ texto: 'x', para: 'prueba', motor: 'meta' }), u8 = M.cache.gen_ultimo, r9 = M.ctx.generarImagen_({ texto: 'x', para: 'prueba', motor: 'meta' });
+ok(r8.clase === 'llave' && !/Invalid API key/.test(u8) && r9.clase === 'otro' && /boom \*\*\*/.test(r9.error) && !/meta-prueba/.test(JSON.stringify([r8, r9]) + u8 + M.cache.gen_ultimo) && hoyVan(M) === 0, 'En la imagen por Meta, igual; y una imagen que no salió no gasta del tope del día');
+
+/* Una tarea que el Hub no pidió, o de una ruta que no existe */
+M = mundo(TODAS);
+M.P.GEN_TAREAS = JSON.stringify({ 't-rara': { t: 1, ruta: 'constructor', modelo: 'm', seg: 5, para: 'p' }, 't-otra': { t: 2, ruta: 'sora', modelo: 'm' } });
+ok(['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf', 't-rara', 't-otra'].every(t => { const x = M.ctx.generarVideoEstado_(t); return x.ok === false && /No conozco esa tarea/.test(x.error); }) && !M.pedidos.length,
+  'Solo se trae una tarea que el Hub guardó, de una ruta que existe (un nombre raro no pasa por tarea)');
+
+/* Tope del día de Seedance y Meta */
+M = mundo(TODAS);
+M.responder(Array.from({ length: 12 }, (_, i) => ({ cod: 200, cuerpo: '{"id":"cgt-' + i + '"}' })));
+const tanda = Array.from({ length: 11 }, () => M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }));
+ok(tanda.slice(0, 9).every(x => x.ok) && tanda.slice(9).every(x => !x.ok && x.clase === 'tope' && /US\$5/.test(x.error) && /GEN_TOPE_DIA_USD/.test(x.error)) && M.pedidos.length === 9 && hoyVan(M) === 4.5684 && M.filas.length === 9 && M.candado.n >= 11,
+  'Tope del día: de fábrica US$5 entre Seedance y Meta; lo que se pasa se niega sin llamar al proveedor y dice el tope y cómo cambiarlo (con candado)');
+r = M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta', segundos: 8 });
+ok(!r.ok && r.clase === 'tope' && M.pedidos.length === 9 && M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta', segundos: 8, cotizar: true }).usd_estimado === 0.64 && hoyVan(M) === 4.5684, 'Tope del día: Seedance y Meta suman a la misma cuenta; cotizar sigue respondiendo y no suma');
+M.responder([{ cod: 200, cuerpo: '{"output":{"task_id":"t-w","task_status":"PENDING"}}' }, { cod: 200, cuerpo: okMeta }]);
+ok(M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'wan' }).ok && hoyVan(M) === 4.5684 && M.ctx.generarImagen_({ texto: 'x', para: 'prueba', motor: 'meta' }).ok && hoyVan(M) === 4.5784, 'Tope del día: Wan no entra en esta cuenta (sigue como siempre); la imagen por Meta sí');
+M.reloj.dia = '20261218-080000';
+M.responder([{ cod: 200, cuerpo: '{"id":"cgt-manana"}' }]);
+ok(M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }).ok && hoyVan(M) === 0.5076, 'Tope del día: al otro día la cuenta empieza de cero');
+M = mundo(Object.assign({ GEN_TOPE_DIA_USD: '1' }, TODAS));
+M.responder([{ cod: 200, cuerpo: '{"id":"cgt-a"}' }, { cod: 500, cuerpo: '{}' }, { tira: 'Timeout' }]);
+r = [M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }), M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' })];
+ok(r[0].ok && !r[1].ok && r[1].clase === 'tope' && /US\$1 /.test(r[1].error.replace(';', ' ')) && M.pedidos.length === 1, 'Tope del día: la propiedad GEN_TOPE_DIA_USD lo cambia');
+M.P.GEN_TOPE_DIA_USD = '1.2';
+r = [M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' }), M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' })];
+ok(!r[0].ok && !r[1].ok && r[0].clase !== 'tope' && r[1].clase !== 'tope' && M.pedidos.length === 3 && hoyVan(M) === 0.5076 && M.filas.length === 1, 'Tope del día: si el proveedor no creó el video (error o caída), su estimado se devuelve y no se anota');
+ok(['0', 'abc', '-3'].every(t => { const W = mundo(Object.assign({ GEN_TOPE_DIA_USD: t }, TODAS)), x = W.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'meta' }), y = W.ctx.generarImagen_({ texto: 'x', para: 'prueba', motor: 'meta' }); return !x.ok && !y.ok && x.clase === 'tope' && y.clase === 'tope' && !W.pedidos.length; }),
+  'Tope del día: con cero, o con algo que no es un número, no se crea nada de pago');
+M = mundo(TODAS); M.candado.ocupado = true;
+r = M.ctx.generarVideo_({ texto: 'x', para: 'prueba', motor: 'seedance' });
+ok(!r.ok && /ocupado/.test(r.error) && !M.pedidos.length && !M.filas.length, 'Tope del día: si no consigue el candado, no crea el video (pide que lo intenten otra vez)');
+
 /* ── 4. Gasto y comparación ── */
 ok(M.ctx.gastoGen_('Generación · imagen · google').ruta === 'google' && M.ctx.gastoGen_('Chat operativo') === null && M.ctx.gastoGenFuncion_('video', 'wan') === 'Generación · video · wan', 'Un solo lugar arma y lee el nombre de la función (gasto.js)');
 M = mundo({});
@@ -297,6 +413,8 @@ ok(c.veredicto === 'falta_dato' && /Falta el precio del plan/.test(c.texto), 'Si
 c = M.ctx.genCompararDe_(filas.concat([fila(d(1), 'Generación · video · seedance', 'x', 0.5), fila(d(2), 'Generación · video · meta', 'x', 0.64), fila(d(2), 'Generación · imagen · meta', 'x', 0.01)]), 49, 30, 0.053, ahora);
 ok(c.ruta_propia.usd === 1.35 && c.ruta_propia.imagenes === 3 && c.ruta_propia.videos === 3 && c.ruta_propia.seedance_usd === 0.5 && c.ruta_propia.meta_usd === 0.65 && /Seedance US\$0\.5/.test(c.texto) && /Meta US\$0\.65/.test(c.texto),
   'La comparación también suma lo de Seedance y lo de Meta (si no, la Ruta propia parecería más barata de lo que es)');
+c = M.ctx.genCompararDe_(filas.concat([fila(d(1), 'Generación · video · seedance', 'p · 5 s 9:16 · estimado', 0.5), fila(d(1), 'Generación · video · seedance', 'p · 5 s 9:16 · ajuste', 0.01), fila(d(2), 'Generación · video · meta', 'p · 8 s 9:16 · estimado', 0.64), fila(d(2), 'Generación · video · meta', 'p · no se cobró · ajuste', -0.64)]), 49, 30, 0.053, ahora);
+ok(c.ruta_propia.usd === 0.71 && c.ruta_propia.videos === 2 && c.ruta_propia.seedance_usd === 0.51 && c.ruta_propia.meta_usd === 0, 'La comparación cuenta un video una vez: el ajuste de su estimado solo suma dinero y el que falló se descuenta');
 ok(!M.ctx.genCompararToca_('2026-12-17', '2027-01-15') && M.ctx.genCompararToca_('2026-12-17', '2027-01-16') && M.ctx.genCompararToca_('2026-12-17', '2027-01-30') && !M.ctx.genCompararToca_('2026-12-17', '2027-01-31') && !M.ctx.genCompararToca_('', '2027-01-16'),
   'La comparación sale en el Reporte del día del día 30 al 44 desde la primera generación');
 
@@ -325,6 +443,7 @@ const INI = leer('alma/inicio.html'), motores = vm.runInContext('GEN_MOTORES_', 
 ok(Object.keys(motores).every(k => new RegExp("nombre: '" + motores[k].llave + "'").test(LL) && new RegExp('\\n  ' + motores[k].llave + ": \\{ url: 'https://").test(LL) && INI.includes(motores[k].llave + ': ["')),
   'La llave de cada motor se guarda desde Ajustes › Llaves, con dónde conseguirla, y sale en la pantalla (ARK_API_KEY, META_MODEL_API_KEY)');
 ok(/motor: b\.motor/.test(GEN) && (GEN.match(/motor: b\.motor/g) || []).length === 2 && /motor === 'meta' \? 'meta' : undefined/.test(leer('apps-script/motion.js')), 'El robot deja nombrar el motor en generar_imagen y generar_video, y el Estudio de motion puede mandar su arte por Meta');
+ok((GEN.match(/followRedirects: false/g) || []).length === 1 && /function genTopeDia_\(usd\) \{\n  return conCandado_\(/.test(GEN) && !/LockService/.test(GEN), 'La bajada es UNA y no sigue redirecciones; el tope del día suma con el candado único del Hub');
 ok(!/setSharing|ANYONE/.test(GEN) && /llave_\('GEMINI_KEY'\)/.test(GEN) && /llave_\('DASHSCOPE_API_KEY'\)/.test(GEN) && !/UrlFetchApp/.test(GEN), 'Lo generado queda privado, las llaves se leen con llave_ y todo va por uf_');
 
 if (fallo) { console.log('::error::Ruta propia: revisa apps-script/generador.js (la única puerta a los generadores) y gastoGen_ de gasto.js.'); process.exit(1); }

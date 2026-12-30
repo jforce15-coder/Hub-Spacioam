@@ -191,4 +191,14 @@ const TOCAR = '¿Qué pasó con «Salida anticipada Brunelo»? Cuéntame qué se
   const c = caja({ micros: [ONB] }); const v = c.vivoEstado_(JUAN, '¿Cómo va lo del onboarding?');
   ok(v && /onboarding/.test(v.hablar), 'su tema de verdad («onboarding») sí se contesta: ' + (v && v.hablar));
 }
+{
+  const RI = { id: 'mp11', nombre: 'Respuestas interactivas', estado: 'unido', actualizado: Date.now() - 65 * 60 * MIN, ajustes: [{ de: 'juan', texto: 'Respuestas interactivas en el chat de Alma' }] };
+  ['¿Qué pasó con Rosa Prueba en Brunelo y qué tipo de respuesta necesita?', '¿Qué pasó con la reserva de Rosa? ¿Ya le contestaste?', '¿Cómo va la consulta del huésped de Brunelo?'].forEach(t => {
+    const c = caja({ micros: [RI] });
+    const v = c.vivoEstado_(JUAN, t), r = c.vivoRapida_(JUAN, t);
+    ok(!(v && /interactivas/.test(v.hablar)) && !(r && /interactivas/.test(r.hablar || '')), 'guardia 30-dic: «respuesta» suelta (con un huésped y una propiedad que el pedido no tiene) no empata con «Respuestas interactivas»: «' + t + '»');
+  });
+  const c = caja({ micros: [RI] }); const v = c.vivoEstado_(JUAN, '¿Cómo va lo de las respuestas interactivas?');
+  ok(v && /interactivas/.test(v.hablar), 'su tema de verdad («interactivas») sí se contesta: ' + (v && v.hablar));
+}
 process.exit(fallo);

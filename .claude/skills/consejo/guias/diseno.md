@@ -14,5 +14,6 @@ Que todo sea de la misma familia que el inicio de Alma.
    Bien: aparece el grupo entero. Mal: botones detrás de un vidrio que todavía no pinta.
    Pieza: `docs/decisiones/141-un-grupo-baja-entero.md`. Visto en: #1936.
 5. **El movimiento dice algo.** Motion Insignia en menús y pantallas, resorte solo en lo que se toca, quieto con «reducir movimiento».
+   Un cuerpo de persona (Health, Body, el Coach, un render) cumple además «Cuerpos que se mueven».
    Bien: SAMov.insignia. Mal: transition: .3s suelto, o un plan que se muestra 1,5 s y nadie alcanza a leer.
-   Pieza: `ds/movimiento.md`, `ds/movimiento.js`. Visto en: #1916.
+   Pieza: `ds/movimiento.md`, `ds/movimiento.js`; para el cuerpo, `playbooks/physics-motion.md`. Visto en: #1916.

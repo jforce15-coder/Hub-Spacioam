@@ -1810,6 +1810,9 @@ jobs:
       - name: Modo creador, una sola pieza dibuja el storyboard (mismo JSON mismo SVG, lápiz azul, grises y papel), lo malo de Claude se rechaza diciendo qué usar, tope 2:00, tarjeta mixta TU VIDEO o POR GENERAR, cambios por voz primero el storyboard
         # 14-dic-2026 (registro pjmxnc57n8715): Juan quiere describir la escena y ver el storyboard como los story sketch de los 80 y 90.
         run: node .github/creador-lapiz.js
+      - name: Profundidad de escena del Modo creador, la luz viva se mueve de lado, al fondo y en vertical, y cada ajuste (oscurecer el fondo, aclarar el frente, estudio, cine, niebla atras o adelante) toca solo su zona
+        # 30-dic-2026 (registro pjmya161lb556): Juan eligio la C · Luz viva y pidio que tambien suba y baje, y ajustes por zona.
+        run: node .github/creador-luz.js
       - name: Storyboards, el estilo vive en una sola pieza (Disney 80 y 90 y Pixar; sin monigotes) y el Modo creador va Storyboard, Movie still y Creación con notas por voz pegadas al cuadro
         run: node .github/storyboard-estilo.js
       - name: Modo director, mundo 3D en el orden de un director (Maqueta, Ensayo, Rodaje, Revisión sin saltarse un paso), topes de cada toma y la voz entiende lo que debe y NO lo que no (una pregunta no mueve nada)

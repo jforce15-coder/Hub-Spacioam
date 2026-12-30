@@ -19,7 +19,7 @@
   header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
   header .t { flex: 1; }
   h1 { margin: 0; font: 400 32px/1.05 Valky, Georgia, serif; }
-  header small { display: block; margin-top: 6px; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); }
+  header small { display: block; margin-top: 6px; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); text-wrap: balance; }
   .redondo { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
   .redondo svg { width: 20px; height: 20px; }
   .sec { margin: 26px 4px 10px; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); display: flex; align-items: center; gap: 8px; }
@@ -500,6 +500,8 @@
     if (!window.ALMA || !ALMA.correos) { raiz.innerHTML = '<div class="vacio">Abre esta página desde la app de Alma.</div>'; return; }
     ALMA.correos({ accion: "lista" }).then(function (r) {
       if (!r || !r.ok) { noCargo(r); return; }
+      // Una lista que el Hub no manda (cuenta sin conectar, versión vieja) llega vacía: sin esto, pintar se caía y la página quedaba en blanco.
+      ["cuentas", "responder", "codigos", "verificacion", "autorizacion", "fyi", "hilos", "proyectos", "promociones", "spam"].forEach(function (k) { if (!Array.isArray(r[k])) r[k] = []; });
       fallo = false; D = r; pintar();
     }, function () { noCargo({ error: "red" }); });
   }

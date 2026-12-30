@@ -653,6 +653,8 @@
     ESQUEMA.ficha.forEach(function (k) { o[k] = String(st[k] == null ? '' : st[k]).replace(/\s+/g, ' ').trim().slice(0, 400); });
     o.acabado = uno(st.acabado, ESQUEMA.acabado, 'cine');
     o.imagen = fotoOk(st.imagen) && !/^data:/.test(st.imagen) ? st.imagen : '';
+    var CL = raiz.CreadorLuz || (typeof require === 'function' ? (function () { try { return require('./creador-luz.js'); } catch (er) { return null; } })() : null);
+    if (st.luz && CL) o.luz = CL.normLuz(st.luz);   // la Profundidad de escena del panel (js/creador-luz.js), para volver a editarla
     return o;
   }
   function normNotas(l) {
@@ -894,14 +896,21 @@
   var ENCUADRE = { general: { alto: 30 }, conjunto: { alto: 68 }, medio: { tramo: 0.55 }, primer_plano: { tramo: 0.26 }, detalle: { tramo: 0.16 } };
   function personajeDe(e, id) { var l = (e && e.personajes) || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function generico(g) { return normPersonaje({ id: 'x', edad: g.tipo === 'persona' ? 'adulto' : 'adulto' }); }
-  function dibujoPanel(p, e) {
+  /* Las capas del panel para la Profundidad de escena (js/creador-luz.js): dónde queda cada figura y su pie, con la misma
+     cuenta que la dibuja. Solo anota: el SVG sale igual con o sin capas (lo revisa .github/creador-luz.js).
+     Decisión 255 (docs/decisiones/255-profundidad-de-escena.md). */
+  var CAPAS = null;
+  function anota(x, y, w, h) { if (CAPAS) CAPAS.figuras.push({ x0: f2(x - w / 2), x1: f2(x + w / 2), y0: f2(y - h), y1: f2(y), pie: f2(y) }); }
+  function dibujoPanel(p, e, o) {
+    var soloFig = !!(o && o.solo === 'figuras');   // la máscara de la Profundidad de escena: las figuras solas, en su mismo lugar
     var h = H(), cam = p.camara, cerca = ['medio', 'primer_plano', 'detalle'].indexOf(p.encuadre) >= 0;
     sem(9100 + p.n * 31);
     var hz = p.fondo.horizonte * 90 + (cam.altura === 'baja' ? 12 : cam.altura === 'alta' ? -16 : 0);
     hz = Math.max(16, Math.min(80, hz));
+    if (CAPAS) CAPAS.hz = hz;
     var vx = 70 + ((p.n * 37) % 30);
     fondo(h, p.fondo, hz, cerca, vx);
-    var capas = out(h, 1), fig = '';
+    var capas = soloFig ? '' : out(h, 1), fig = '';
     // la escala del mundo según el encuadre (el más alto de las personas manda)
     var hayPersona = p.figuras.some(function (g) { return g.tipo === 'persona'; });
     var EN = cerca && !hayPersona ? { alto: p.encuadre === 'medio' ? 120 : 170 } : ENCUADRE[p.encuadre], esc;   // sin personas, el encuadre cercano se acerca a lo que hay
@@ -927,14 +936,16 @@
           var fgB = figura(pj, 'ciclista', (espejo ? -1 : 1) * PI / 2, { expr: g.expresion, linea: g.linea });
           var dx = -fgB.cadera[0], dy2 = -fgB.cadera[1];   // la cadera al asiento de la bici
           fig += '<g transform="translate(' + f2(x) + ' ' + f2(y) + ') scale(' + f2(espejo ? -1 : 1) + ' 1)">' + grupo(out(hb, kDe(sb)), 0, 0, sb) + '</g>';
+          anota(x, y, 34 * sb, fgB.alto * s + 28.6 * sb);
           fig += '<g transform="translate(' + f2(x + (espejo ? 5.5 : -5.5) * sb) + ' ' + f2(y - 28.6 * sb) + ') scale(' + f2(s) + ') translate(' + f2(dx) + ' ' + f2(dy2) + ')">' + figuraSVG(fgB, s) + '</g>';
         } else {
           var fg = figura(pj, g.pose, T, { expr: g.expresion, linea: g.linea });
           if (fg.asiento) { var ha = H(); var cy = fg.cadera[1]; ha.v2 += mancha([[fg.cadera[0] - 14, cy + 2], [fg.cadera[0] + 6, cy + 2], [fg.cadera[0] + 6, 0], [fg.cadera[0] - 14, 0]], 0.2); ha.gr += rect(fg.cadera[0] - 14, cy + 2, 20, -cy - 2, 1); fig += grupo(out(ha, kDe(s)), x, y, s); }
           fig += '<g transform="translate(' + f2(x) + ' ' + f2(y) + ') scale(' + f2(s) + ')">' + figuraSVG(fg, s) + '</g>';
+          anota(x, y, fg.alto * s * 0.42, fg.alto * s);
         }
-      } else if (g.tipo === 'perro') { var sp = s * 1.9; fig += grupo(out(perro(g.pose), kDe(sp)), x, y, sp, espejo); }
-      else if (g.tipo === 'bici') { var hb2 = H(); bici(hb2); var sb2 = s * 2.25; fig += grupo(out(hb2, kDe(sb2)), x, y, sb2, espejo); }
+      } else if (g.tipo === 'perro') { var sp = s * 1.9; anota(x, y, 34 * sp, 24 * sp); fig += grupo(out(perro(g.pose), kDe(sp)), x, y, sp, espejo); }
+      else if (g.tipo === 'bici') { var hb2 = H(); bici(hb2); var sb2 = s * 2.25; anota(x, y, 34 * sb2, 30 * sb2); fig += grupo(out(hb2, kDe(sb2)), x, y, sb2, espejo); }
       else {
         var ho = H(), so = s;
         if (g.tipo === 'pelota') { ho.v1 += manchaEli(0, -8, 8, 8); ho.gr += eli(0, -8, 8, 8, 2) + crv([[-7, -11], [0, -6], [7, -11]], 1, 0.1); ho.v1 += manchaEli(3, 0, 9, 1.2); }
@@ -948,16 +959,26 @@
           ho.v1 += manchaEli(0, 0, 76, 3);
         }
         fig += grupo(out(ho, kDe(so)), x, y, so, espejo);
+        var med = { pelota: [18, 16], maleta: [30, 29], globo: [24, 92], auto: [150, 53] }[g.tipo] || [20, 20];
+        anota(x, y, med[0] * so, med[1] * so);
       }
       if (p.palabra && o.i === 0) fig += texto(Math.min(140, x + 8), Math.max(14, y - (EN.alto ? 60 * s : 50)), p.palabra);
     });
+    if (soloFig) return fig;
     var hc = H(); sem(9100 + p.n * 31 + 99); marcasCamara(hc, cam, cerca);
     return capas + fig + out(hc, 1);
   }
-  function panel(pIn, e) {
+  /* capas(panel, escena) → { hz, figuras: [{ x0, x1, y0, y1, pie }] } en el viewBox 160 × 90, de atrás para adelante. */
+  function capas(pIn, e) {
+    var p = pIn && pIn.fondo && pIn.camara && pIn.n ? pIn : normPanel(pIn, 0);
+    e = e && e.personajes && (!e.personajes[0] || e.personajes[0].atuendos) ? e : normalizar(e);
+    CAPAS = { hz: 50, figuras: [] };
+    try { dibujoPanel(p, e); return CAPAS; } finally { CAPAS = null; }
+  }
+  function panel(pIn, e, o) {
     var p = pIn && pIn.fondo && pIn.camara && pIn.n ? pIn : normPanel(pIn, 0);
     e = e && e.personajes && e.personajes[0] && e.personajes[0].atuendos ? e : normalizar(e);
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet" data-panel="' + p.n + '" stroke-linecap="round" stroke-linejoin="round">' + dibujoPanel(p, e) + '</svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet" data-panel="' + p.n + '" stroke-linecap="round" stroke-linejoin="round">' + dibujoPanel(p, e, o) + '</svg>';
   }
 
   /* ═════════ La tarjeta: papel con grano, tachuela o cinta, cabecera, dibujo (o tu cuadro), marca y nota a mano ═════════ */
@@ -1061,7 +1082,7 @@
     return s + '</svg>';
   }
 
-  var API = { panel: panel, tarjeta: tarjeta, hoja: hoja, giroGrande: giroGrande, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
+  var API = { panel: panel, capas: capas, tarjeta: tarjeta, hoja: hoja, giroGrande: giroGrande, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
     tope: tope, limites: limites, normVideo: normVideo, aplicarCambios: aplicarCambios, normalizar: normalizar, normPanel: normPanel, normPersonaje: normPersonaje, mmss: mmss, fotoOk: fotoOk,
     fichaFalta: fichaFalta, fichaDeStoryboard: fichaDeStoryboard, puedeFase: puedeFase, transicionDe: transicionDe, agregarNota: agregarNota, aplicarFicha: aplicarFicha,
     ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, VIDEO_TOPE: VIDEO_TOPE, version: '2026-12-23' };

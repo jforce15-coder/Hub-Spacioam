@@ -659,6 +659,10 @@ jobs:
         # 25-dic-2026, Decisión 207: Juan pidió separar las funciones del Hub, empezando por el Kindle.
         run: node .github/kindle-aparte.js
 
+      - name: Precios en su propio proyecto, nace fuera del Hub sin crear nada en Google, la frontera está al día, los activadores viven en el Hub y separado responde igual que junto (dobles)
+        # 30-dic-2026, Decisión 251: Precios del día y las Señales de demanda no caben en el Hub (tope de 5 MB, Decisión 021); mismo camino que el Kindle.
+        run: node .github/precios-aparte.js
+
       - name: Vigía de ALMA en Cloudflare, un aviso por caída y uno al volver, correo desde un script aparte con llave y tope, WhatsApp solo si sigue siendo cierto (dobles)
         # 30-nov-2026, Juan eligió «A: correo + WhatsApp»: GitHub no corre sus horarios y el Vigía de GitHub dejó de vigilar.
         run: node .github/vigia-alma.js
@@ -1159,6 +1163,9 @@ jobs:
       - name: Reporte de la operación - un conteo por indicador, sin dato nunca es cero, la IA solo el análisis y sin números ajenos, el mes suma y compara, nadie recibe mensajes (dobles)
         # Juan, 7-dic-2026: «todos los días tengamos indicadores del día anterior […] y al final de mes […] cómo estuvo el mes».
         run: node .github/reporte-operacion.js .
+      - name: Señales de demanda - feriados y Semana Santa calculados, ritmo de reservas, sin fuente no entra, lo manual no se pisa, la regla entre fuentes y cada recolector apagado o con tope; nunca un precio (dobles)
+        # Juan, 29-dic-2026: «Usar estrategias inteligentes como las de ver mapas de Google para ver parqueos y ver aumento de demanda antes. Ver eventos importantes en redes» (Decisión 250).
+        run: node .github/precios-senales.js .
       - name: Reporte del día - planes prorrateados por día, sin monto nunca es cero, el plan de Claude solo prorrateado, llamadas del día, el mes suma y nadie recibe mensajes (dobles)
         # Juan, 12-dic-2026: «quiero saber cuánto me está costando todo esto que estamos haciendo por día, y también por mes».
         run: node .github/reporte-dia.js .
@@ -1655,6 +1662,9 @@ jobs:
       - name: Bloqueo de calendario - solo noches libres, solo con el sí de Juan, se detiene si Hospitable no acepta, queda anotado (dobles)
         # 13-dic-2026 (pedido pc1797192138474): Juan pidió que Los 4 bloqueen Mónaco por la transición de venta. Decisión 057.
         run: node .github/bloqueo-calendario.js apps-script
+      - name: Precios del día - la pila de estrategias respeta piso, techo y el paso del día, no mueve en la zona plana, corre una vez al día, solo lee Hospitable y los robots no dan montos (dobles)
+        # 29-dic-2026: Juan pidió el análisis de precios para todas las propiedades, a diario. Rebanadas 1 y 2: ensayo. Decisión 248.
+        run: node .github/precios-dia.js apps-script
       - name: Los 4 por voz - «los 40» es Los 4, «Listo, sigue» directo sin el bucle, la corrección que sobra no abre otro encargo y «estoy bien» no cuelga con un encargo en espera (dobles)
         # 13-dic-2026 (guardia, #1660).
         run: node .github/cuatro-oido.js apps-script

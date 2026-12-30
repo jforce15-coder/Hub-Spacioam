@@ -123,7 +123,7 @@ ok(!b.e.trampa.length, '3 · la biblioteca nunca usa sus propias Propiedades, ca
 ok(typeof a.kindleBienvenidaApi_ === 'function' && ['kindlePantallaPost_', 'kaCatalogo_', 'kiT_'].every(n => typeof b[n] === 'function'), '3 · en el Hub separado las funciones de Kindle siguen siendo funciones (typeof)');
 
 /* 4 · Encender y apagar. */
-const P = JSON.parse(fs.readFileSync(path.join(TR, 'proyectos.json'), 'utf8')), con = (enc, k) => { const q = JSON.parse(JSON.stringify(P)); q.hub.aparte.kindle = enc; Object.assign(q.kindle, k); return q; };
+const P = JSON.parse(fs.readFileSync(path.join(TR, 'proyectos.json'), 'utf8')), con = (enc, k) => { const q = JSON.parse(JSON.stringify(P)); q.hub.aparte = { kindle: enc }; Object.assign(q.kindle, k); return q; };   // solo el ajuste del Kindle: otra parte (Precios) tiene su prueba, .github/precios-aparte.js
 const listo = { biblioteca_id: 'I'.repeat(40), sincronizar: true }, tira = f => { try { f(); return ''; } catch (e) { return e.message; } };
 ok(/biblioteca_id/.test(tira(() => A.repartir('hub', lista, con(true, { biblioteca_id: 'PENDIENTE' })))), '4 · encender sin la biblioteca creada no publica');
 ok(/sincronizar/.test(tira(() => A.repartir('hub', lista, con(true, Object.assign({}, listo, { sincronizar: false }))))), '4 · encender con la biblioteca sin sincronizar no publica');
@@ -138,8 +138,10 @@ ok(!lista.some(x => cfg.archivos.includes(x.name) && /newTrigger\(/.test(x.sourc
 
 /* 5 · El peso, y lo que falta para que el Kindle viva en un repo abierto: solo puede bajar. */
 const mb = l => (bytes_(l) / 1e6).toFixed(2);
-console.log('  5 · el Hub sube ' + mb(junto) + ' MB junto y ' + mb(hub) + ' MB separado (' + Math.round((bytes_(junto) - bytes_(hub)) / 1000) + ' KB menos); el proyecto Kindle, ' + Math.round(bytes_(kindle) / 1000) + ' KB');
-if (bytes_(junto) > 5000000) console.log('::warning::5 · junto pasa de 5 MB: apagar «aparte.kindle» ya no alcanza para volver atrás; habría que sacar antes ' + Math.ceil((bytes_(junto) - 5000000) / 1000) + ' KB (Decisión 207).');
+/* Lo de otra parte que no sube con el Hub (Precios, «fuera» o encendida) no cuenta aquí: con el Kindle apagado tampoco subiría. */
+const otras = Object.keys(P.hub.aparte).filter(p => p !== 'kindle' && P.hub.aparte[p] !== false).reduce((l, p) => l.concat(A.config(p).archivos), []), sinOtras = l => l.filter(x => !otras.includes(x.name));
+console.log('  5 · el Hub sube ' + mb(sinOtras(junto)) + ' MB junto y ' + mb(sinOtras(hub)) + ' MB separado (' + Math.round((bytes_(junto) - bytes_(hub)) / 1000) + ' KB menos); el proyecto Kindle, ' + Math.round(bytes_(kindle) / 1000) + ' KB');
+if (bytes_(sinOtras(junto)) > 5000000) console.log('::warning::5 · junto pasa de 5 MB: apagar «aparte.kindle» ya no alcanza para volver atrás; habría que sacar antes ' + Math.ceil((bytes_(sinOtras(junto)) - 5000000) / 1000) + ' KB (Decisión 207).');
 ok(bytes_(hub) < bytes_(junto) - 200000, '5 · el Hub baja más de 200 KB');
 const PRIV_ = /spacio|hospit|juan|@[a-z0-9-]+\.[a-z]{2,}|script\.google\.com|valencia|guatemala/gi, priv = lista.filter(x => cfg.archivos.includes(x.name)).reduce((s, x) => s + (x.source.match(PRIV_) || []).length, 0);
 ok(priv <= cfg.marcas_propias, '5 · el código del Kindle nombra ' + priv + ' veces cosas nuestras (tope ' + cfg.marcas_propias + ')' + (priv > cfg.marcas_propias ? ': lo nuestro llega por el puente o por ajustes, no escrito en el código' : ''));

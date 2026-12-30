@@ -1,0 +1,67 @@
+{
+  "_nota": "La frontera entre Precios (Precios del día y Señales de demanda) y el Hub. Decisión 251 (docs/decisiones/251-precios-aparte.md). se_quedan: archivos de Precios que siguen en el Hub y su tope en KB del repo; el tope solo baja.",
+  "id": "precios",
+  "nombre": "Precios",
+  "simbolo": "PreciosAparte",
+  "prefijo": "^precios",
+  "archivos": [
+    "preciosdia",
+    "preciosrecolectores",
+    "preciosreglas",
+    "preciossenales"
+  ],
+  "se_quedan": {
+    "preciospuerta": {
+      "tope_kb": 4,
+      "por": "Los activadores de Precios del día y de las Señales de demanda: un activador solo lo crea y lo corre el proyecto que recibe"
+    }
+  },
+  "del_hub": [
+    "CFG",
+    "agPrincipal_",
+    "calpCatalogoGuardado_",
+    "calpClave_",
+    "calpDia_",
+    "calpEstadias_",
+    "calpPartes_",
+    "celdaSegura_",
+    "chatPrincipal_",
+    "claude_",
+    "conCandado_",
+    "cupoCanal_",
+    "cupoFuncion_",
+    "cupoPermite_",
+    "esAdminPrincipal_",
+    "fecha_",
+    "hojaCrear_",
+    "hosp_",
+    "inboxDia_",
+    "leerTablaHoja_",
+    "leerTabla_",
+    "paraClaudePrincipalSes_",
+    "pendAvisar_",
+    "precProgramar_",
+    "precQuitarDisparos_",
+    "s_",
+    "ssAlma_",
+    "uf_"
+  ],
+  "al_hub": [
+    "pdiCorrida_",
+    "pdiHerramienta_",
+    "pdiProgramada_",
+    "pdiRobotEstado_",
+    "pdiRobotSeco_",
+    "pdiTocaProgramar_",
+    "pdiVivoApi_",
+    "pseCorrida_",
+    "pseHerramienta_",
+    "pseProgramada_",
+    "pseRobot_",
+    "pseTocaProgramar_",
+    "pseTraficoSiToca_"
+  ],
+  "servicios": [
+    "PropertiesService.getScriptProperties"
+  ]
+}

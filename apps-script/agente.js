@@ -394,8 +394,12 @@ function agHerramientas_() {
            pagaría en cada turno). Se publica solo con el sí de Juan. Decisión 113 (docs/decisiones/113-resenas-dificiles.md) */
         responder: { type: 'boolean', description: 'true para la respuesta pública (tono general) a una de 3 ★ o menos. Sin confirmado da el borrador: léelo a Juan y pregunta UNA vez. Solo principal' },
         id: s('Id de la reseña si lo tienes'), ajuste: s('Lo que Juan quiere cambiar del borrador'), texto: s('El texto aprobado'), confirmado: CAL_SI_ }),
-    T('precio_por_noche', 'Por noche: desglose de una reserva de Airbnb del último mes ÷ noches y largo plazo de Hola. Solo principal.',
-      { propiedad: s('«Mónaco», «Z7»…') }, ['propiedad']),
+    /* Precios del día y Señales de demanda viven en esta misma herramienta, con «que»: su nombre ya está en la lista de a demanda y
+       uno nuevo se pagaría en cada turno (como la respuesta pública de ver_resenas). Decisión 251 (docs/decisiones/251-precios-aparte.md) */
+    T('precio_por_noche', 'Por noche: desglose de una reserva de Airbnb del último mes ÷ noches y largo plazo de Hola. Solo principal. Con que = «ensayo»: Precios del día (ensayo): qué precio cambiaría y por qué; con propiedad, los suyos. Con que = «senal»: anota una señal de demanda (una noche en una zona con más o menos gente de lo normal, con su fuente); no cambia precios; sin confirmado da la pregunta: hazla UNA vez; con su sí, confirmado = true.',
+      { propiedad: s('«Mónaco», «Z7»…; con «ensayo» es opcional: su nombre o parte'), que: s('vacío: el precio por noche · «ensayo»: Precios del día · «senal»: anotar una señal de demanda'),
+        fecha: s('señal: AAAA-MM-DD, la noche'), zona: s('señal: zona como la dicen («Z10», «Antigua») o TODO'), fuerza: { type: 'integer', description: 'señal: -1 menos de lo normal, 0 no cuenta, 1, 2, 3 lo más alto' },
+        fuente: s('señal: de dónde salió el dato: quién lo dijo o la dirección'), nota: s('señal: el porqué, en una línea'), probable: { type: 'boolean', description: 'señal: true si no está confirmado' }, confirmado: CAL_SI_ }, []),
     T('grow_proyectos', 'Grow (captación y montaje de apartamentos nuevos): busca proyectos por edificio, apartamento, zona o dueño, o lista los de una etapa. Sin filtros da el conteo por etapa. Devuelve id, etapa, dueño y visita.',
       { buscar: s('Edificio, apartamento, zona o nombre del dueño'), etapa: { type: 'string', enum: GROW_ETAPAS_, description: 'Solo los de esta etapa' } }),
     T('grow_crear_proyecto', 'Grow: da de alta un apartamento nuevo (prospecto) con su dueño. Con correo del dueño, entra ya a Grow. Si ese edificio + apartamento existe, devuelve el existente.',
@@ -1176,7 +1180,10 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'pagos_epi': { var rPg = pagosEpi_(adm, inp); if (rPg && rPg.ok) ctx.hechas.push({ tipo: 'consulta', resumen: 'Pagos de Epi · ' + rPg.persona + ': pendiente ' + rPg.pendiente_texto }); return rPg; }   // pagosepi.js
     case 'mis_tarjetas': return tarjHerramienta_(adm, inp, ctx);   // tarjetas.js
-    case 'precio_por_noche': return precioPorNoche_(adm, inp);   // precionoche.js
+    case 'precio_por_noche': {   // precionoche.js; con «que», el ensayo de Precios del día (preciosdia.js, solo lectura) y las Señales de demanda (preciossenales.js)
+      if (inp && inp.que === 'ensayo') return pdiHerramienta_(adm, inp);
+      if (inp && inp.que === 'senal') return precSenalDeAlma_(adm, inp, ctx);   // la pregunta la hace el código (preciospuerta.js)
+      return precioPorNoche_(adm, inp); }
     case 'consultas_tema': return consultasTema_(adm, inp);   // consultastema.js
     case 'ver_resenas': return inp && (inp.responder === true || inp.responder === 'true') ? responderResena_(adm, inp) : verResenas_(adm, inp);   // resenas.js
     case 'reporte_operacion': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve el reporte de la operación.' }; return ropArmarSemana_(inp.desde, inp.hasta); }   // reporteoperacion.js

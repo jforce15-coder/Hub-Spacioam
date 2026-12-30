@@ -2736,7 +2736,7 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
   viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen', lecturaSemanaModelo_: 'Lectura de la semana · Nuestra semana',
-  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero',
+  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', psePaginaLeer_: 'Señales de demanda · leer eventos', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero',
   tecladoMejorar_: 'Teclado de Alma · Mejora', segundaMirada_: 'Segunda mirada', consejeroPedir_: 'Consejero', poEstiloDisenar_: 'Perfil de oficio · Tu estilo' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
@@ -3772,6 +3772,7 @@ function aprender() {
   /* Todo lo de aquí es de fondo y se pausa con el cupo en 60 % o más, salvo el agente de Operaciones (rutas y limpiezas: CUPO_NUNCA_). */
   if (!cupoPermite_('fondo')) {
     try { agentesLatido_(['operaciones']); } catch (e) { console.error('agentesLatido_ operaciones: ' + e); }
+    try { pdiSiToca_(); } catch (e) { console.error('pdiSiToca_: ' + e); }
     console.log('aprender: lo de fondo en pausa por cupo de Google (' + Math.round(cupoNivel_().pct) + ' %)'); return;
   }
   try { agentesLatido_(); } catch (e) { console.error('agentesLatido_: ' + e); }   // el equipo de agentes detrás de Alma (agentes.js)
@@ -3788,10 +3789,13 @@ function aprender() {
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
   try { repRecurrentesSiToca_(); } catch (e) { console.error('repRecurrentesSiToca_: ' + e); }
   try { ropSiToca_(); } catch (e) { console.error('ropSiToca_: ' + e); }   // Reporte de la operación: a las 7 programa su armado aparte (reporteoperacion.js)   // reportes recurrentes: el que toca, a la cola de Alma (reportes.js)
+  try { pdiSiToca_(); } catch (e) { console.error('pdiSiToca_: ' + e); }   // Precios del día: desde las 5 programa su corrida aparte; arriba, con el cupo en pausa, solo deja dicho que no corrió (preciospuerta.js; la cuenta vive en Precios aparte)
   try { rddSiToca_(); } catch (e) { console.error('rddSiToca_: ' + e); }   // Reporte del día (gasto + llamadas): a las 7 programa su armado aparte (reportedia.js)
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
   try { momentosPasada_(); } catch (e) { console.error('momentosPasada_: ' + e); }   // momentos de la conversación: de 7 a 22, solo lo que cambió, con tope diario (momentos.js, #1102 T4)
+  try { pseSiToca_(); } catch (e) { console.error('pseSiToca_: ' + e); }   // Señales de demanda: desde las 2 programa su corrida aparte, una vez al día (preciospuerta.js)
+  try { pseTraficoSiToca_(); } catch (e) { console.error('pseTraficoSiToca_: ' + e); }   // tráfico hacia recintos: apagado de fábrica, sin su llave no corre (preciosrecolectores.js)
   try { torSiToca_(); } catch (e) { console.error('torSiToca_: ' + e); }   // reclasificación de temas: una vez, de noche (temasorden.js, #1102 T6)
   try { fotosGoogleRepasar_(); } catch (e) { console.error('fotosGoogleRepasar_: ' + e); }   // la foto del contacto desde los Contactos de Google de Juan (fotoscontacto.js, #567 T4)
   if (!automejoraOn_()) return;
@@ -3986,6 +3990,7 @@ function hubApi_(body) {
       case 'cajaNegra': return json_(cajaNegraApi_(ses, body));                             // { eventos } → por qué se cargó cada página (recargas, proceso muerto), sin ids ni textos (cajanegra.js · js/sa-sesion.js)
       case 'acortar': return json_(enlaceAcortarApi_(ses, body.url));                       // enlace corto hub.spacioam.com/<código>, solo con sesión (enlaces.js)
       case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
+      case 'preciosVivo': return json_(pdiVivoApi_(ses));   // Centro de mando › Reportes → Precios del día: el ensayo de la última corrida, solo el principal (preciosdia.js · alma/precios.html)
       case 'reporteVivo': return json_(reporteVivoApi_(ses, body));                          // Centro de mando › Reportes → Alma en vivo { fresco? }: gasto, respuesta, fallas y cambios por día, solo el principal (reportevivo.js · alma/vivo.html)
       case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
@@ -6832,6 +6837,8 @@ function dsBotApi_(body) {
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)
       case 'reporte_operacion': return json_(ropRobot_(body));   // Reporte de la operación ya: { dia } o { mes }; { ver } solo los números (reporteoperacion.js)
+      case 'precios_dia_seco': return json_(pdiRobotSeco_(body));   // Precios del día en seco: lee calendarios (solo GET) y devuelve SOLO conteos; { max } limita las lecturas (preciosdia.js)
+      case 'precios_dia_estado': return json_(pdiRobotEstado_());   // Precios del día: modo, si corrió hoy, si el cupo lo pausó y conteos; nunca montos
       case 'reporte_dia': return json_(rddRobot_(body));   // Reporte del día: {} lo guardado (ayer, mes, 14 días); { dia, ver } sin guardar; { desde, hasta } lo vuelve a armar; { mes } (reportedia.js)
       case 'recetario_chef_siguiente': return json_(rctChefSiguienteRobot_(body));   // la tarea diaria: qué chef toca y qué «Cocinar esta» faltan (recetariochef.js)
       case 'recetario_chef_guardar': return json_(rctChefGuardarRobot_(body));       // { dia, chef, historia, receta, fuente, clip_url?, clip_estado, revision? } → el Chef del día, privado
@@ -6929,6 +6936,7 @@ function dsBotApi_(body) {
       case 'micro_estado': return json_(regMicroEstado_(body));   // una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan (pregunta y opciones); nunca borra (registro.js)
       case 'kindle_arte_prueba': { if (body.rehacer) { try { PropertiesService.getScriptProperties().deleteProperty('KINDLE_ARTE_META'); CacheService.getScriptCache().remove('ka_intento'); } catch (e) {} } const c0 = kaCatalogo_(), o = kaSiguiente_(); return json_({ ok: true, en_catalogo: (c0 && c0.length) || 0, obra: o ? { titulo: o.titulo, artista: o.artista, fecha: o.fecha, url: o.url } : null }); }   // Arte del tablero: arma el catálogo si falta y da la siguiente obra (kindlearte.js); solo lectura del museo
       case 'lectura_armar': case 'lectura_enviar': case 'lectura_cfg': case 'lectura_fuente': case 'lectura_tema': case 'lectura_instalar': case 'lectura_correo': case 'lectura_archivo': case 'lectura_buscar': case 'lectura_mapa': case 'lectura_temas_favoritos': case 'lectura_probar': case 'lectura_armado': case 'lectura_seguir': return json_(lecturaRobot_(body));   // Lectura de la semana al Kindle (lectura.js, T6)
+      case 'precios_senal': return json_(pseRobot_(body));   // Señales de demanda: { fecha, zona, fuerza, fuente } anota una manual; { filas, origen } · { ver } · { correr } · { config } (preciossenales.js)
       case 'mi_reservas': return json_(miReservasRobot_(body));   // { op: sincronizar|estado }: Mi trae ya las reservas de Hospitable a su hoja (mireservas.js)
       case 'claudio_api': return json_(claudioApiEstado_());
       case 'relevo': return json_(claudioRelevoRobot_(body));   // { que: ver|tomar|anotar|soltar, proyecto, quien, … }: por dónde va un trabajo y qué cerebro lo tiene (claudiorelevo.js)

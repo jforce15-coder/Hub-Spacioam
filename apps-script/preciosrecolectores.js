@@ -1,5 +1,5 @@
 /* ═══ SEÑALES DE DEMANDA · los recolectores que salen a internet (Juan, 29-dic-2026) ═══════════════════════════════════
-   Cada fuente es un recolector aparte que se prende o se apaga en la pestaña privada ALMA_PRECIOS_CONFIG, y todos
+   Cada fuente es un recolector aparte que se prende o se apaga en la pestaña privada ALMA_PRECIOS_FUENTES, y todos
    entran por la misma puerta: pseCargar_ (preciossenales.js), que valida la fila y descarta lo demás. Ninguno pone un
    precio ni le escribe a nadie; todas las llamadas son de lectura y no llevan datos de propiedades ni de huéspedes.
    Decisión 250 (docs/decisiones/250-senales-de-demanda.md)
@@ -19,7 +19,7 @@
                               fuerza y la zona las pone el código con la tabla de recintos.
    Lo de pago (mercado por API, vuelos) no tiene recolector: cuando exista entra por pseCargar_(filas, 'mercado').
 
-   LA CONFIGURACIÓN (pestaña ALMA_PRECIOS_CONFIG; nada de esto vive en el código):
+   LA CONFIGURACIÓN (pestaña ALMA_PRECIOS_FUENTES; nada de esto vive en el código):
      tipo recolector  clave = su nombre · activa si | no
      tipo fuente      clave = dirección https · valor = nombre · detalle = qué da · extra = lo que dijo su robots.txt
      tipo recinto     clave = nombre · valor = aforo · detalle = zonas («Z9, Z10:-1» = un punto menos) · extra = la ruta
@@ -27,7 +27,7 @@
      tipo lugar       clave = zona · extra = «lat,lng» del punto del pronóstico
      tipo palabra     clave = palabra que hace que una búsqueda en tendencia se mire */
 
-var PSE_CONFIG_HOJA_ = 'ALMA_PRECIOS_CONFIG', PSE_CONFIG_CAB_ = ['tipo', 'clave', 'activa', 'valor', 'detalle', 'extra', 'actualizada'];
+var PSE_CONFIG_HOJA_ = 'ALMA_PRECIOS_FUENTES', PSE_CONFIG_CAB_ = ['tipo', 'clave', 'activa', 'valor', 'detalle', 'extra', 'actualizada'];
 var PSE_CONFIG_TIPOS_ = ['recolector', 'fuente', 'recinto', 'lugar', 'palabra'], PSE_CONFIG_MAX_ = 300;
 var PSE_REC_ = { calendario: true, propias: true, tendencias: true, clima: false, trafico: false, paginas: false };
 var PSE_REVISAR_HOJA_ = 'ALMA_PRECIOS_REVISAR', PSE_REVISAR_CAB_ = ['ts', 'de', 'texto', 'fuente'], PSE_REVISAR_MAX_ = 300;

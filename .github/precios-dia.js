@@ -69,7 +69,7 @@ function caja(o) {
       return { code: 200, json: { data: { days: dias } } };
     } };
   vm.createContext(ctx);
-  ['calprops.js', 'preciosreglas.js', 'preciosdia.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['calprops.js', 'preciospuerta.js', 'preciossenales.js', 'preciosreglas.js', 'preciosdia.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   ctx._x = x;
   return ctx;
 }
@@ -188,11 +188,25 @@ const noches = (k, fn) => Array.from({ length: k }, (_, i) => { const r = fn(i, 
     { fecha: '2027-03-14', zona: 'z 10', fuerza: 3, fuente: 'prensa', nota: 'probable', confirmado: 'probable' }, { fecha: '2027-03-15', zona: 'Z10', fuerza: 1, fuente: 'prensa', confirmado: 'probable' },
     { fecha: '2027-03-19', zona: 'TODO', fuerza: 1, fuente: 'ley', nota: 'feriado' },
     { fecha: '2027-03-16', zona: 'Z10', fuerza: -1, fuente: 'prensa', confirmado: 'si' }, { fecha: '2027-03-17', zona: 'Z10', fuerza: 0, fuente: 'prensa' }];
-  const sn = f => c0.prgSenal_(S, f, 'Z10', HOY, true);
-  ok(sn('2027-03-13').fuerza === 2 && sn('2027-03-13').nota === 'concierto', 'Señales: una sin fuente, una vencida y una de otra zona no cuentan; queda la de fuerza 2');
-  ok(sn('2027-03-14').fuerza === 2 && sn('2027-03-15') === null && sn('2027-03-16').fuerza === -1 && sn('2027-03-17') === null && sn('2027-03-18') === null, 'Señales: con probable_resta, «probable» cuenta un nivel menos (3 → 2, 1 → nada); −1 pasa y fuerza 0 no es señal');
-  ok(c0.prgSenal_(S, '2027-03-14', 'Z10', HOY).fuerza === 3 && c0.prgSenal_(S, '2027-03-15', 'Z10', HOY).fuerza === 1 && R().demanda_externa.p.probable_resta === false && sn('2027-03-19').fuerza === 1 && c0.prgSenal_(S, '2027-03-19', 'Z15', HOY).nota === 'feriado',
-    'Señales: de arranque «probable» no se descuenta otra vez (la hoja puede traerla ya descontada), y una de zona TODO vale para todas');
+  const sn = f => c0.prgSenal_(S, f, 'Z10', HOY);
+  ok(sn('2027-03-13').fuerza === 2 && sn('2027-03-13').nota === 'concierto' && sn('2027-03-13').fuentes === 1, 'Señales: una sin fuente, una vencida y una de otra zona no cuentan; queda la de fuerza 2');
+  ok(sn('2027-03-14').fuerza === 3 && sn('2027-03-15').fuerza === 1 && !('probable_resta' in R().demanda_externa.p) && !/probable_resta|confirmado/.test(leer('preciosreglas.js')),
+    'Señales: «probable» NO se descuenta en el motor (la hoja ya la trae con un nivel menos: pseFuerzaCuenta_); descontarla dos veces la borraría');
+  ok(sn('2027-03-16').fuerza === -1 && sn('2027-03-17') === null && sn('2027-03-18') === null && sn('2027-03-19').fuerza === 1 && c0.prgSenal_(S, '2027-03-19', 'Z15', HOY).nota === 'feriado',
+    'Señales: −1 pasa, fuerza 0 no es señal y una de zona TODO vale para todas');
+  /* Una sola regla entre fuentes: la de pseCombinar_ (preciossenales.js), con las filas de TODO juntas con las de la zona. */
+  const U = [{ fecha: '2027-03-20', zona: 'Z10', fuerza: 2, fuente: 'boletera', nota: 'concierto' }, { fecha: '2027-03-20', zona: 'TODO', fuerza: 1, fuente: 'ley', nota: 'asueto' },
+    { fecha: '2027-03-21', zona: 'Z10', fuerza: 2, fuente: 'boletera', nota: 'uno' }, { fecha: '2027-03-21', zona: 'Z10', fuerza: 1, fuente: 'Boletera', nota: 'la misma fuente' },
+    { fecha: '2027-03-22', zona: 'Z10', fuerza: 3, fuente: 'boletera', nota: 'feria' }, { fecha: '2027-03-22', zona: 'Z10', fuerza: 3, fuente: 'ley', nota: 'asueto' },
+    { fecha: '2027-03-23', zona: 'Z10', fuerza: -1, fuente: 'clima', nota: 'tormenta' }, { fecha: '2027-03-23', zona: 'TODO', fuerza: 1, fuente: 'ley', nota: 'asueto' },
+    { fecha: '2027-03-24', zona: 'Z10', fuerza: 2, fuente: c0.PSE_F_TEND_, nota: 'búsquedas' }, { fecha: '2027-03-25', zona: 'Z10', fuerza: 4, fuente: 'boletera', nota: 'fuera de rango' }];
+  const un = (f, z) => c0.prgSenal_(U, f, z || 'Z10', HOY), comb = f => c0.pseCombinar_(U.filter(x => x.fecha === f).map(x => Object.assign({}, x, { zona: 'z10' })), HOY)[0];
+  ok(un('2027-03-20').fuerza === 3 && un('2027-03-20').fuentes === 2 && un('2027-03-20').nota === 'concierto' && un('2027-03-20', 'Z15').fuerza === 1,
+    'Una sola regla entre fuentes: la de la zona (2) y la de TODO (1) son dos fuentes distintas que suben → 3; la otra zona solo ve la de TODO');
+  ok(un('2027-03-21').fuerza === 2 && un('2027-03-22').fuerza === 3 && un('2027-03-23').fuerza === 1 && un('2027-03-24') === null && un('2027-03-25') === null,
+    'Una sola regla: la misma fuente dos veces no suma, el tope es 3, la de menos demanda solo queda si nada sube, una fila de apoyo no cuenta sola y una fuerza fuera de −1 a 3 no es señal');
+  ok(['2027-03-20', '2027-03-21', '2027-03-22', '2027-03-23'].every(f => un(f).fuerza === comb(f).fuerza && un(f).fuente === comb(f).fuente) && /pseCombinar_\(filas, hoy\)/.test(leer('preciosreglas.js')),
+    'El motor da lo mismo que pseCombinar_ para las mismas filas: no tiene una regla propia para elegir entre fuentes');
   ok(JSON.stringify(c0.prgHuecos_(noches(7, i => [[0, 3, 4, 6].indexOf(i) >= 0 ? 'R' : 'L', 9000]))) === JSON.stringify({ [sumar(HOY, 1)]: 2, [sumar(HOY, 2)]: 2, [sumar(HOY, 5)]: 1 }), 'Huecos: solo las noches libres con reserva a los dos lados');
   const rep = c0.prgReparto_([{ clave: 't1', zona: 'z10', unidades: 6 }, { clave: 't2', zona: 'z10', unidades: 4 }, { clave: 't3', zona: 'z10', unidades: 2 }, { clave: 'l1', zona: 'z15', unidades: 3 }], { t3: 'B' });
   ok(rep.mapa.t3 === 'B' && rep.mapa.t1 === 'A' && rep.mapa.t2 === 'B' && rep.resumen.A.unidades + rep.resumen.B.unidades === 15 && Object.keys(rep.mapa).length === 4, 'Reparto para pruebas: cada edificio entero a un lado, parejo dentro de la zona, y lo ya repartido no cambia');
@@ -253,7 +267,7 @@ const planDe = (o) => { const c = caja(o); const r = c.pdiCorrer_({}); return { 
   ok(est.corrio_hoy === true && est.lecturas_hospitable === 12 && est.escrituras_hospitable === 0 && est.conteos.propiedades === 12 && est.hojas.config === 12 && limpio(est), 'Robot precios_dia_estado: solo conteos y porcentajes, sin montos ni nombres');
   ok(seco.ok && seco.seco && seco.estado === 'listo' && seco.lecturas_hospitable === 0 && seco.conteos.por_estado.ok === 6 && limpio(seco) && x.hojas.ALMA_PRECIOS_CAMBIOS.length - 1 === r.cambios && x.tarjetas.length === 1,
     'Robot precios_dia_seco: solo conteos, usa la foto del día (0 lecturas) y no guarda bitácora ni tarjeta');
-  ok(c.pdiHerramienta_(OTRO, {}).ok === false && c.pdiHerramienta_(PRINCIPAL, {}).resumen.length === 3, 'Herramienta precios_del_dia: se niega a quien no es el administrador principal');
+  ok(c.pdiHerramienta_(OTRO, {}).ok === false && c.pdiHerramienta_(PRINCIPAL, {}).resumen.length === 3, 'Herramienta de Alma (precio_por_noche con que = «ensayo»): se niega a quien no es el administrador principal');
   const h = c.pdiHerramienta_(PRINCIPAL, { propiedad: 'torre uno 104' }), h5 = c.pdiHerramienta_(PRINCIPAL, { propiedad: 'Torre Uno - 105' });
   ok(h.propiedades.length === 1 && /no se puede escribir/.test(h.propiedades[0].precio_dinamico_hospitable) && h.propiedades[0].cambios.length > 0 && /no se toca/.test(h5.propiedades[0].motivo), 'Herramienta: de una propiedad da sus cambios, si no se puede escribir y por qué no tiene propuesta');
   /* Al día siguiente: alguien movió un precio de noche libre de a1 y a2 vendió una noche. */
@@ -295,8 +309,10 @@ const planDe = (o) => { const c = caja(o); const r = c.pdiCorrer_({}); return { 
   ok(/pdiSiToca_\(\)/.test(pausa) && /pdiSiToca_\(\)/.test(apr.slice(apr.indexOf("lo de fondo en pausa por cupo"), apr.indexOf('rutinaHora_()'))), 'aprender() llama a pdiSiToca_ con el cupo en pausa (para dejar dicho que no corrió) y con cupo (para programar la corrida)');
   ok(/case 'precios_dia_seco': return json_\(pdiRobotSeco_\(body\)\);/.test(cod) && /case 'precios_dia_estado': return json_\(pdiRobotEstado_\(\)\);/.test(cod), 'Código.js tiene los robots precios_dia_seco y precios_dia_estado');
   ok(/\{ id: 'precios-dia', [^}]*abrir: 'precios\.html'/.test(rep) && /case 'preciosVivo': return json_\(pdiVivoApi_\(ses\)\);/.test(cod), 'REP_FIJOS_ tiene «precios-dia» como Reporte vivo (precios.html) y su acción pasa la sesión a la función que comprueba');
-  ok(/T\('precios_del_dia',[^\n]*Solo principal\./.test(ag) && /case 'precios_del_dia': return pdiHerramienta_\(adm, inp\);/.test(ag) && /'precios_del_dia'/.test(leer('envioconfirma.js')) && /precios_del_dia/.test(leer('pasosresumen.js')),
-    'La herramienta precios_del_dia está en agente.js, en las de lectura (envioconfirma.js) y en pasosresumen.js');
+  ok(/T\('precio_por_noche',[^\n]*Solo principal\.[^\n]*que = «ensayo»: Precios del día/.test(ag) && /if \(inp && inp\.que === 'ensayo'\) return pdiHerramienta_\(adm, inp\);/.test(ag) && /'precio_por_noche'/.test(leer('envioconfirma.js')) && /precio_por_noche/.test(leer('pasosresumen.js')),
+    'Alma ve el ensayo por la herramienta precio_por_noche (que = «ensayo»), que ya está en las de lectura (envioconfirma.js) y en pasosresumen.js');
+  ok(!/T\('(precios_del_dia|senal_demanda)'/.test(ag) && !/precios_del_dia|senal_demanda/.test(leer('envioconfirma.js') + leer('pasosresumen.js')),
+    'Ninguna herramienta nueva con nombre propio: un nombre más se paga en cada turno de Alma (Decisión 251)');
   const sinCom = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''), codigo = sinCom(reglas + corrida), llamadas = codigo.match(/hosp_\(\s*'[a-z]+'/g) || [];
   ok(llamadas.length === 1 && llamadas[0] === "hosp_('get'" && !/UrlFetchApp|MailApp|GmailApp|anthropic|claude|gemini|whats|correo/i.test(codigo.replace(/paraClaudePrincipalSes_/g, '')) && !/hosp_|SpreadsheetApp|ssAlma_|PropertiesService/.test(sinCom(reglas)),
     'Ningún PUT, POST ni PATCH a Hospitable: una sola llamada y es GET; sin red propia, sin correo, sin IA; y las reglas son puras');

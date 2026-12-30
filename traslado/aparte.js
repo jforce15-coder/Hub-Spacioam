@@ -1,4 +1,4 @@
-/* Separa del Hub una parte (hoy, el Kindle) al publicar: el código sigue en apps-script/ y aquí se reparte en dos proyectos de
+/* Separa del Hub una parte (el Kindle, Precios) al publicar: el código sigue en apps-script/ y aquí se reparte en dos proyectos de
    Apps Script. Decisión 207 (docs/decisiones/207-kindle-aparte.md).
      · La PARTE sube a su propio proyecto (una biblioteca del Mudador, como el Código vivo): sus archivos y un «puente».
      · El HUB sube sin esos archivos, con el mismo puente del otro lado y la biblioteca en su manifiesto. Sigue recibiendo
@@ -10,6 +10,10 @@
      · un valor (CFG, listas): se lee por el puente en cada uso, así nunca queda una copia vieja;
      · Propiedades, caché, candado, ScriptApp y Session: los da el Hub (la biblioteca tendría los suyos, vacíos).
    Encender o apagar: "aparte": { "kindle": true | false } en el proyecto hub de traslado/proyectos.json.
+   Una parte que ya no cabe en el Hub (Precios) nace «fuera»: "aparte": { "precios": "fuera" }. Sus archivos no suben al Hub ni a
+   ningún lado, y en el Hub queda el puente con cada función suya respondiendo { ok: false, apagado: true }: unir no crea nada
+   en Google y el Hub mide lo que de verdad sube. Se enciende igual que el Kindle (true, con su biblioteca creada).
+   Decisión 251 (docs/decisiones/251-precios-aparte.md).
      node traslado/aparte.js kindle --revisar            la frontera está al día (y cuánto mide cada lado)
      node traslado/aparte.js kindle --escribir           reescribe del_hub, al_hub y servicios con lo que usa el código
      node traslado/aparte.js kindle --exportar <carpeta> deja ahí el proyecto de la parte, para mirarlo o llevarlo a su repo */
@@ -93,13 +97,17 @@ function separarAqui_(acorn, lista, cfg, op) {
     '\n  });\n  return APARTE_' + cfg.simbolo + '_;\n}\n' + fn(r.al_hub).map(n => 'function ' + n + '() { return ' + hub + '().' + n + '.apply(undefined, arguments); }').join('\n') + '\n';
   const puenteParte = 'var APARTE_ = null;\nfunction conectar(hub) {\n  APARTE_ = hub;\n  return {\n' + fn(r.al_hub).map(n => '  ' + n + ': ' + n).concat(lee(r.al_hub)).join(',\n') + '\n  };\n}\n' +
     fn(r.del_hub).map(n => 'function ' + n + '() { return APARTE_.' + n + '.apply(undefined, arguments); }').join('\n') + '\n';
+  /* «fuera»: todavía no hay biblioteca. Cada función de la parte existe en el Hub y responde que no está encendida; nunca tira. */
+  const fueraTxt = JSON.stringify({ ok: false, apagado: true, error: cfg.nombre + ' todavía no está encendido.' });
+  const puenteFuera = 'function ' + hub + '() { return ' + fueraTxt + '; }\n' + fn(r.al_hub).map(n => 'function ' + n + '() { return ' + hub + '(); }').join('\n') + '\n';
+  if (op && op.fuera && val(r.al_hub).length) errores.push('«fuera»: el Hub lee valores de ' + cfg.nombre + ' (' + val(r.al_hub).join(', ') + ') y sin biblioteca no existen. Pásalos por una función');
   const man = lista.find(a => a.name === 'appsscript'), base = man ? JSON.parse(man.source) : {};
   const manHub = JSON.parse(JSON.stringify(base)); manHub.dependencies = manHub.dependencies || {};
   manHub.dependencies.libraries = (manHub.dependencies.libraries || []).concat([{ userSymbol: cfg.simbolo, libraryId: (op && op.id) || 'PENDIENTE', version: '0', developmentMode: true }]);
   const manParte = { timeZone: base.timeZone, dependencies: {}, exceptionLogging: base.exceptionLogging, runtimeVersion: 'V8' };
   const json = o => ({ name: 'appsscript', type: 'JSON', source: JSON.stringify(o, null, 2) });
   r.hub = lista.filter(a => a.name !== 'appsscript' && !dela.has(a.name)).map(a => a.type === 'SERVER_JS' ? poner(a) : a)
-    .concat([{ name: 'aparte_' + cfg.id, type: 'SERVER_JS', source: puenteHub }, json(manHub)]);
+    .concat([{ name: 'aparte_' + cfg.id, type: 'SERVER_JS', source: op && op.fuera ? puenteFuera : puenteHub }, json(op && op.fuera ? base : manHub)]);
   r.parte = js.filter(a => dela.has(a.name)).map(poner).concat([{ name: 'aparte_puente', type: 'SERVER_JS', source: puenteParte }, json(manParte)]);
   return r;
 }
@@ -126,9 +134,15 @@ function repartir(proyecto, lista, proyectos, subidas) {
     if (subidas && subidas[p] !== id) throw new Error('el biblioteca_id de ' + p + ' en traslado/proyectos.json no es el del proyecto que publica el Mudador: el Hub usaría el código de otro');
     lista = limpio(separar(lista, p, { id })).hub;
   }
+  for (const p of fuera(cfg)) {
+    if (!proyectos[p] || proyectos[p].parte !== p) throw new Error('«aparte.' + p + '» está «fuera» y no hay un proyecto ' + p + ' con esa parte en traslado/proyectos.json');
+    lista = limpio(separar(lista, p, { fuera: true })).hub;
+  }
   return lista;
 }
 function encendidas(cfg) { return Object.keys(cfg.aparte || {}).filter(p => cfg.aparte[p] === true); }
+/* Las partes que todavía no tienen biblioteca: ni en el Hub ni en su proyecto. Solo vale el texto exacto «fuera». */
+function fuera(cfg) { return Object.keys(cfg.aparte || {}).filter(p => cfg.aparte[p] === 'fuera'); }
 /* Una parte encendida, y el Hub que la usa, salen solo de main: la biblioteca queda viva al instante. */
 function soloMain(proyecto, proyectos) {
   const c = proyectos[proyecto] || {}, enUso = p => Object.keys(proyectos).some(k => k[0] !== '_' && encendidas(proyectos[k]).includes(p));
@@ -136,13 +150,14 @@ function soloMain(proyecto, proyectos) {
 }
 /* Va en la huella: encender, apagar o cambiar el reparto publica aunque apps-script/ no cambie. */
 function marca(cfg, proyectos) {
-  const ps = cfg.parte ? [cfg.parte] : encendidas(cfg); if (!ps.length) return '';
+  const ps = cfg.parte ? [cfg.parte] : encendidas(cfg), fu = cfg.parte ? [] : fuera(cfg); if (!ps.length && !fu.length) return '';
   const h = require('crypto').createHash('sha256').update(fs.readFileSync(__filename));
   ps.forEach(p => h.update(fs.readFileSync(path.join(__dirname, 'aparte', p + '.json'))).update(String((proyectos[p] || {}).biblioteca_id || '')));
+  fu.forEach(p => h.update('fuera:' + p).update(fs.readFileSync(path.join(__dirname, 'aparte', p + '.json'))));
   return '-p' + h.digest('hex').slice(0, 12);
 }
 
-module.exports = { separar, repartir, encendidas, soloMain, marca, config, SERVICIOS_ };
+module.exports = { separar, repartir, encendidas, fuera, soloMain, marca, config, SERVICIOS_ };
 
 if (require.main === module) {
   if (process.argv[2] === '--stdin') {

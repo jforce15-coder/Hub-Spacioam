@@ -59,7 +59,7 @@ function mundo(archivos) {
     cupoPermite_: () => M.cupo, cupoCanal_() {}, cupoFuncion_() {}, esAdminPrincipal_: (a) => !!a && !!a.principal };
   vm.createContext(ctx);
   vm.runInContext('var __ahora = ' + AHORA0 + '; Date.now = function () { return __ahora; };', ctx);
-  (archivos || ['calprops.js', 'preciossenales.js', 'preciosrecolectores.js']).forEach((f) => vm.runInContext(leer(f), ctx, { filename: f }));
+  (archivos || ['calprops.js', 'preciospuerta.js', 'preciossenales.js', 'preciosrecolectores.js']).forEach((f) => vm.runInContext(leer(f), ctx, { filename: f }));
   M.reloj = (ms) => { M.ahora = ms; vm.runInContext('__ahora = ' + ms, ctx); };
   M.c = ctx; return M;
 }
@@ -348,7 +348,7 @@ const COD = leer('Código.js'), AG = leer('agente.js'), PS = leer('preciossenale
 const iFondo = COD.indexOf("if (!cupoPermite_('fondo')) {\n    try { agentesLatido_(['operaciones'])"), apr = COD.slice(iFondo, COD.indexOf('if (!automejoraOn_()) return;', iFondo));
 ok(/try \{ pseSiToca_\(\); \}/.test(apr) && /try \{ pseTraficoSiToca_\(\); \}/.test(apr), '12 · aprender los llama dentro de lo de fondo (después de preguntar el cupo)');
 ok(/case 'precios_senal': return json_\(pseRobot_\(body\)\)/.test(COD) && /psePaginaLeer_: 'Señales de demanda · leer eventos'/.test(COD), '12 · el robot precios_senal está conectado y la lectura de páginas tiene su renglón en el gasto de IA');
-ok(/T\('senal_demanda'/.test(AG) && /case 'senal_demanda': \{ var rSd = pseHerramienta_\(adm, inp\)/.test(AG), '12 · la herramienta senal_demanda de Alma está conectada');
+ok(/T\('precio_por_noche',[^\n]*que = «senal»: anota una señal de demanda/.test(AG) && /if \(inp && inp\.que === 'senal'\) \{ var rSd = pseHerramienta_\(adm, inp\)/.test(AG) && !/T\('senal_demanda'/.test(AG), '12 · Alma anota una señal por la herramienta precio_por_noche (que = «senal»), sin un nombre nuevo en su lista');
 ok(!/hosp_\(|UrlFetchApp|GmailApp|MailApp|enviarWhats|waEnviar|correo_\(/.test(PS + PR) && (PR.match(/\buf_\(/g) || []).length === 1 && !/\buf_\(|claude_\(/.test(PS), '12 · nada escribe a Hospitable ni le manda un mensaje a nadie; internet sale por un solo lugar (uf_, que cuenta el cupo)');
 ok((PR.match(/claude_\(/g) || []).length === 1 && /function psePaginaLeer_[\s\S]{0,400}claude_\(CFG\.MODELO_CLASIFICADOR/.test(PR), '12 · el modelo se llama en un solo lugar, el chico, por la función del Hub que cuenta el gasto');
 console.log(fallo ? '\nSeñales de demanda: HAY FALLAS' : '\nSeñales de demanda: ' + pasos + ' comprobaciones, todas bien');

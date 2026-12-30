@@ -22,12 +22,12 @@
      feriado  la tabla de asuetos de abajo, la Semana Santa calculada y los fines de semana largos. Sin internet.
      propia   el ritmo de reservas y las consultas por zona, con lo que el Hub ya tiene en sus hojas (calpEstadias_).
               Cero llamadas a Hospitable: el catálogo se usa solo si ya está en caché.
-   Los demás recolectores (preciosrecolectores.js) se prenden o apagan en la pestaña ALMA_PRECIOS_CONFIG y todos entran
+   Los demás recolectores (preciosrecolectores.js) se prenden o apagan en la pestaña ALMA_PRECIOS_FUENTES y todos entran
    por la misma puerta: pseCargar_(filas, origen), que valida y guarda. Un modelo puede leer una página y resumirla,
    pero lo único que entra es la fila. Para leer la hoja ya combinada: pseCombinar_ (la mayor por fecha y zona, +1 si
    coinciden dos fuentes distintas, tope 3).
 
-   CUÁNDO: aprender (cada hora) llama a pseSiToca_; desde las 2 de la madrugada de Guatemala programa una corrida aparte,
+   CUÁNDO: aprender (cada hora) llama a pseSiToca_ (preciospuerta.js, en el Hub); desde las 2 de la madrugada de Guatemala programa una corrida aparte,
    una vez al día, solo con cupo de fondo. Si no pudo, la hora siguiente lo intenta otra vez. */
 
 var PSE_HOJA_ = 'ALMA_PRECIOS_SENALES';
@@ -425,21 +425,18 @@ function pseToca_(hoy, h, est, ahora) {
   if (h < PSE_HORA_ || h > PSE_ULTIMA_H_ || est.dia === hoy) return false;
   return !(est.prog && ahora - est.prog < 50 * 60000);   // ya hay una programada en esta hora
 }
-/* Desde aprender, dentro de lo de fondo: programa la corrida en su propia ejecución. */
-function pseSiToca_(ahora) {
+/* ¿Hay que programar la corrida? Lo pregunta la puerta del Hub (pseSiToca_, preciospuerta.js), desde aprender y dentro de lo
+   de fondo: el activador solo lo puede crear el proyecto que recibe. → true solo si toca.
+   Decisión 251 (docs/decisiones/251-precios-aparte.md) */
+function pseTocaProgramar_(ahora) {
   ahora = ahora || Date.now();
-  var est = pseEstado_();
-  if (!pseToca_(pseHoy_(ahora), Number(Utilities.formatDate(new Date(ahora), CFG.TZ, 'H')), est, ahora)) return false;
-  try {
-    ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'preciosSenales'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
-    ScriptApp.newTrigger('preciosSenales').timeBased().after(60000).create();
-  } catch (e) { console.error('pseSiToca_: ' + e); return false; }
-  est.prog = ahora; pseEstadoPoner_(est);
-  return true;
+  return pseToca_(pseHoy_(ahora), Number(Utilities.formatDate(new Date(ahora), CFG.TZ, 'H')), pseEstado_(), ahora);
 }
-/* El disparador. Sin cupo de fondo no corre y no marca el día: la hora siguiente lo programa otra vez. */
-function preciosSenales() {
-  try { ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'preciosSenales'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {}
+function pseProgramada_(ahora) { var est = pseEstado_(); est.prog = ahora || Date.now(); pseEstadoPoner_(est); return true; }
+/* La corrida del disparador preciosSenales (que vive en el Hub: preciospuerta.js). Sin cupo de fondo no corre y no marca el
+   día: la hora siguiente lo programa otra vez. */
+function pseCorrida_() {
+  precQuitarDisparos_('preciosSenales');
   cupoCanal_('Mejoras y fondo'); cupoFuncion_('preciosSenales');
   if (!cupoPermite_('fondo')) return;
   var r = pseCorrer_(Date.now());
@@ -492,7 +489,7 @@ function pseRobot_(b) {
   var r = pseAnotar_(b);
   return r.ok ? { ok: true, nueva: r.nueva, total: r.total, fila: r.fila } : r;
 }
-/* Herramienta de Alma senal_demanda, solo del administrador principal. Sin confirmado = true no se escribe nada: se
+/* Lo que Alma anota (herramienta precio_por_noche con que = «senal»; agente.js), solo del administrador principal. Sin confirmado = true no se escribe nada: se
    devuelve la pregunta lista; con su sí, la misma llamada con confirmado = true. */
 function pseHerramienta_(adm, inp) {
   if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal anota señales de demanda.' };

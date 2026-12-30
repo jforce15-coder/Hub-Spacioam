@@ -36,7 +36,8 @@ otra moneda, sin calendario.
 ### H5 · Adelantarme a la demanda (P2)
 Como administrador principal, puedo anotar (o dejar que otro recolector anote) una señal de demanda por fecha y zona, y el ensayo
 sube esas noches según su fuerza, nombra la señal en la razón y no rompe techo ni tope.
-**Prueba sola:** las pruebas de señales (fuerza 0 a 3 y −1, vencida, sin fuente, probable).
+**Prueba sola:** las pruebas de señales (fuerza 0 a 3 y −1, vencida, sin fuente) y «una sola regla entre fuentes»: el motor da
+lo mismo que `pseCombinar_` y no descuenta otra vez una «probable».
 
 ### H6 · Ver quién más mueve los precios (P2)
 Como administrador principal, puedo ver qué propiedades mueve otra herramienta o una persona, y cuáles tienen los precios dinámicos
@@ -45,7 +46,8 @@ de Hospitable encendidos y por eso no se pueden escribir.
 
 ### H7 · Preguntarle a Alma (P3)
 Como administrador principal, puedo preguntarle a Alma por los precios del día y me contesta con el resumen del ensayo; a nadie más.
-**Prueba sola:** la herramienta `precios_del_dia` se niega a quien no es el administrador principal.
+**Prueba sola:** lo que Alma lee (herramienta `precio_por_noche` con `que` = «ensayo») se niega a quien no es el administrador
+principal, y la lista de herramientas de Alma no gana ningún nombre.
 
 ### H8 · Que no gaste de más (P3)
 Como administrador principal, puedo contar con que corre una sola vez al día, se pausa si el cupo está en pausa y me lo dice.
@@ -65,3 +67,13 @@ cambia; y con que viernes y sábado se comparan contra su propia base.
 Como administrador principal, puedo contar con que cada día queda guardada la foto de cada noche futura y cada reserva nueva, y con
 que la prueba por edificios enteros está lista y apagada.
 **Prueba sola:** las pruebas «la foto guarda cada noche», «bitácora de reservas» y «prueba por edificios».
+
+### H12 · Que el Hub no pase su tope (P1)
+Como administrador principal, puedo contar con que Precios vive en su propio proyecto y el Hub no pasa de 5 MB: nace «fuera»,
+unir no crea nada en Google, y se enciende en dos pasos cortos cuando yo diga.
+**Prueba sola:** `node .github/precios-aparte.js` (frontera, «fuera», separado igual que junto, el ajuste, el peso y los pasos
+del workflow). Los pasos para encender: `encender.md`.
+
+### H13 · Señales y motor, una sola cuenta (P2)
+Como administrador principal, puedo decirle a Alma una señal de demanda y al día siguiente el ensayo la nombra en su razón.
+**Prueba sola:** el recorrido de `node .github/precios-aparte.js` («la señal que Alma anotó la lee el motor al día siguiente»).

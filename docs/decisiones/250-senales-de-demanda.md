@@ -27,7 +27,7 @@ lee. Aquí se decide qué puede hacer el que junta y qué no.
   búsqueda en tendencia nunca cuenta sola: solo da ese +1 a un evento que ya está en la hoja. Una baja queda solo si nada sube.
 - **Lo automático vence.** Si su fuente deja de confirmarla, una fila automática vence a los 8 días y se borra; nunca vale después de
   su noche. Feriados y señales propias se calculan enteros cada día.
-- **Cada fuente se prende y se apaga** en la pestaña `ALMA_PRECIOS_CONFIG`, donde también viven las direcciones que se leen, los
+- **Cada fuente se prende y se apaga** en la pestaña `ALMA_PRECIOS_FUENTES`, donde también viven las direcciones que se leen, los
   recintos con su aforo y sus zonas, y los puntos del pronóstico. Nada de eso va en el código.
   - Encendidos de fábrica: el **calendario** (feriados de ley, Semana Santa calculada, fines de semana largos; cada lunes se compara
     con una fuente pública y la diferencia queda anotada), las **señales propias** (ritmo de reservas y consultas, con las hojas que
@@ -58,6 +58,10 @@ fuente nueva no trae reglas nuevas.
 - `apps-script/preciosrecolectores.js`
 - `apps-script/calprops.js`
 - `.github/precios-senales.js`
+
+## Dónde corre
+En el proyecto aparte de Precios, junto con el motor; el activador vive en el Hub (Decisión 251). Alma anota una señal por
+la herramienta `precio_por_noche` con `que` = «senal»: su lista no gana un nombre.
 
 ## Lo que sigue
 - Que Juan decida si se encienden el clima, el tráfico y la lectura de páginas, y con qué contacto y qué llave.

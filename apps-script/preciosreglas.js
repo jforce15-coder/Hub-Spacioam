@@ -1,6 +1,7 @@
 /* ═══ PRECIOS DEL DÍA · las reglas (Juan, 29-dic-2026: «el análisis del otro día […] para todas las propiedades y que evaluáramos y
    cambiáramos precios a diario de forma inteligente»; «Usemos las mejores estrategias de pricing»; «ver aumento de demanda antes») ═══
    Solo funciones puras: no leen hojas, no llaman a Hospitable y no escriben nada. Quien lee y guarda es preciosdia.js.
+   Para juntar las señales de varias fuentes usa la regla de preciossenales.js (pseCombinar_, también pura): una sola regla.
    Decisión 248 (docs/decisiones/248-precios-del-dia.md)
 
    El precio de una noche libre sale de una PILA de estrategias, no de una sola regla. Cada estrategia es una función que recibe el
@@ -39,7 +40,7 @@ var PRG_REGLAS_ = {
   temporada: { activa: true, nota: 'Factor del mes y de las fechas especiales del grupo (hoja ALMA_PRECIOS_FACTORES).', p: { min: 0.8, max: 1.6 } },
   dia_semana: { activa: true, nota: 'Factor del día de la semana del grupo (hoja ALMA_PRECIOS_FACTORES).', p: { tope_pct: 25 } },
   demanda_externa: { activa: true, nota: 'Señal vigente y con fuente de ALMA_PRECIOS_SENALES: sube según su fuerza (0 a 3); con fuerza -1 (menos demanda) baja.',
-    p: { fuerza_pct: [0, 5, 10, 20], baja_pct: 5, probable_resta: false } },
+    p: { fuerza_pct: [0, 5, 10, 20], baja_pct: 5 } },
   anticipacion: { activa: true, nota: 'Prima por reservar lejos: [desde cuántos días, % que sube].', p: { tramos: [[61, 15], [31, 10]] } },
   ritmo: { activa: true, nota: 'Lo vendido del grupo para esa fecha ÷ lo esperado a esa anticipación (curva de la hoja). Tramos: [razón desde, %].',
     p: { hasta_dias: 60, min_unidades: 5, min_esperada_pct: 10, tramos: [[1.6, 15], [1.3, 10], [1.1, 5], [0.9, 0], [0.7, -5], [0, -10]] } },
@@ -394,24 +395,24 @@ function prgPrecio_(c, reglas, lim) {
     actuaron: quienes, limite: frena ? limite : '', objetivo: objetivo };
 }
 
-/* La señal que vale para una zona y una fecha: con fuente, sin vencer y con fuerza de 1 a 3 (más demanda) o -1 (menos de lo normal).
-   Gana la más fuerte; la de menos demanda solo si no hay ninguna de más. zona «TODO» (o «*») vale para todas.
-   «probable» cuenta un nivel menos solo si resta = true (demanda_externa.probable_resta): quien llena la hoja puede guardarla ya
-   descontada, y descontarla dos veces la borraría. → { fuerza, fuente, nota } o null. */
-function prgSenal_(senales, fecha, zona, hoy, resta) {
-  var z = prgClave_(zona), mejor = null, baja = null;
-  (senales || []).forEach(function (s) {
-    if (!s || s.fecha !== fecha || !String(s.fuente || '').trim()) return;
-    if (s.vigente_hasta && s.vigente_hasta < hoy) return;
-    var sz = prgClave_(s.zona); if (sz !== '*' && sz !== 'todo' && sz !== 'todas' && sz !== z) return;
-    var f = Math.round(Number(s.fuerza)); if (isNaN(f) || f > 3 || f < -1) return;
-    if (resta && /^probable/.test(prgNorm_(s.confirmado))) f = f > 0 ? f - 1 : f < 0 ? f + 1 : 0;
-    var o = { fuerza: f, fuente: String(s.fuente).trim(), nota: String(s.nota || '').trim() };
-    if (f >= 1 && (!mejor || f > mejor.fuerza)) mejor = o;
-    if (f === -1 && !baja) baja = o;
-  });
-  return mejor || baja;
+/* Las señales de una zona, ya combinadas, por fecha: { 'AAAA-MM-DD': { fuerza, fuente, nota, fuentes } }.
+   UNA SOLA REGLA ENTRE FUENTES, la de pseCombinar_ (preciossenales.js; Decisión 250): la mayor; dos fuentes distintas que suben, +1
+   (tope 3); la de menos demanda (−1) solo si nada sube; una fila de apoyo nunca cuenta sola. Las filas de zona «TODO» (o «*»)
+   valen para todas: se juntan con las de la zona ANTES de combinar, así cuentan con la misma regla. Aquí solo se filtra lo que
+   no es una señal (sin fuente, fuerza fuera de −1 a 3); lo vencido lo quita pseCombinar_. «probable» NO se descuenta aquí:
+   la hoja ya la trae con un nivel menos (pseFuerzaCuenta_) y descontarla dos veces la borraría. */
+function prgSenalesZona_(senales, zona, hoy) {
+  var z = prgClave_(zona), out = {};
+  var filas = (senales || []).filter(function (s) {
+    if (!s || !String(s.fuente || '').trim()) return false;
+    var sz = prgClave_(s.zona); if (sz !== z && sz !== '*' && sz !== 'todo' && sz !== 'todas') return false;
+    var f = Number(s.fuerza); return f === Math.round(f) && f >= -1 && f <= 3;
+  }).map(function (s) { return { fecha: s.fecha, zona: z || 'todo', fuerza: Number(s.fuerza), fuente: String(s.fuente).trim(), nota: String(s.nota || '').trim(), vigente_hasta: s.vigente_hasta || '' }; });
+  pseCombinar_(filas, hoy).forEach(function (c) { out[c.fecha] = { fuerza: c.fuerza, fuente: c.fuente, nota: c.nota, fuentes: c.fuentes }; });
+  return out;
 }
+/* La señal que vale para una zona y una fecha → { fuerza, fuente, nota, fuentes } o null. */
+function prgSenal_(senales, fecha, zona, hoy) { return prgSenalesZona_(senales, zona, hoy)[fecha] || null; }
 /* Los huecos de una propiedad: { fecha: cuántas noches libres seguidas tiene el hueco }, solo si hay reserva a los dos lados. */
 function prgHuecos_(noches) {
   var N = (noches || []).slice().sort(function (a, b) { return a.f < b.f ? -1 : 1; }), out = {}, i = 0;
@@ -453,7 +454,7 @@ function prgPlan_(e) {
   /* Lo vendido por fecha, por grupo y por zona (para el ritmo y la escasez). */
   var ventaDe = function (ids) { var m = {}; ids.forEach(function (id) { porId[id].noches.forEach(function (n) { if (n.e === 'B') return; var x = m[n.f] = m[n.f] || { res: 0, vend: 0 }; x.vend++; if (n.e === 'R') x.res++; }); }); return m; };
   var zonas = {}; conCal.forEach(function (p) { var z = prgClave_(p.zona); if (z) (zonas[z] = zonas[z] || []).push(p.id); });
-  var ventaZona = {}; Object.keys(zonas).forEach(function (z) { ventaZona[z] = ventaDe(zonas[z]); });
+  var ventaZona = {}, senalesDe = {}; Object.keys(zonas).forEach(function (z) { ventaZona[z] = ventaDe(zonas[z]); });
   var nombresDe = function (p, g) { return g && g.nivel === 'zona' ? [g.nombre, p.zona, '*'] : [g ? g.nombre : '', p.grupo, p.edificio, p.zona, '*']; };
   var bases = {}, sinCurva = 0, FS = M.fin_de_semana || [];
   /* La prueba: el edificio entero va en un brazo. Si sus propiedades no dicen lo mismo en la hoja, ese edificio no entra. */
@@ -497,6 +498,7 @@ function prgPlan_(e) {
     var F = prgFactoresDe_(e.factores, nombresDe(p, g)), curvas = { grupo: F.curva, zona: prgFactoresDe_(e.factores, [p.zona, '*']).curva };
     if (!curvas.grupo && !curvas.zona) sinCurva++;
     var huecos = prgHuecos_(p.noches), z = prgClave_(p.zona), propia = prgVenta_([p.noches], hoy, fin);
+    var senZ = senalesDe[z] || (senalesDe[z] = prgSenalesZona_(e.senales, p.zona, hoy));   // una vez por zona, ya combinadas con la regla de pseCombinar_
     var otras = prgVenta_(g.ids.filter(function (id) { return id !== p.id; }).map(function (id) { return porId[id].noches; }), hoy, fin);
     var sinRes = p.ult_reserva ? prgDif_(p.ult_reserva, hoy) : (p.primera ? prgDif_(p.primera, hoy) : null);
     var frio = { dias: sinRes, ocup: propia.vend ? propia.res / propia.vend : null, ocupGrupo: otras.vend ? otras.res / otras.vend : null, gemelas: G[k1] ? G[k1].ids.length - 1 : 0 };
@@ -508,7 +510,7 @@ function prgPlan_(e) {
       if (n.e !== 'L' || !(n.c > 0) || n.f < hoy || n.f >= fin) return;
       C.noches_revisadas++;
       var venta = { grupo: g.venta[n.f] || { res: 0, vend: 0 }, zona: (ventaZona[z] || {})[n.f] || { res: 0, vend: 0 } }, d = prgDif_(hoy, n.f);
-      var senal = prgSenal_(e.senales, n.f, p.zona, hoy, R.demanda_externa.p.probable_resta === true), menos = !!senal && senal.fuerza < 0, fer = !menos && !!(F.fechas && Number(F.fechas[n.f]) > 1);
+      var senal = senZ[n.f] || null, menos = !!senal && senal.fuerza < 0, fer = !menos && !!(F.fechas && Number(F.fechas[n.f]) > 1);
       var esF = FS.indexOf(prgDow_(n.f)) >= 0;
       var c = { precio: n.c, base: esF && baseF ? baseF : base, tipo: baseF ? (esF ? 'finde' : 'semana') : '', brazo: brazo, ancla: g.ancla[esF ? 'finde' : 'semana'], pendiente: F.pendiente, fecha: n.f, dias: d, dow: prgDow_(n.f), mes: Number(n.f.slice(5, 7)), min: n.m || 0, factores: F, venta: venta,
         ritmo: prgRitmo_(venta, curvas, d, R.ritmo.p), hueco: huecos[n.f] ? { noches: huecos[n.f] } : null, frio: frio, senal: senal, feriado: fer, evento: fer || (!!senal && senal.fuerza > 0) };

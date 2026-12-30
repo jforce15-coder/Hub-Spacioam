@@ -3789,12 +3789,12 @@ function aprender() {
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
   try { repRecurrentesSiToca_(); } catch (e) { console.error('repRecurrentesSiToca_: ' + e); }
   try { ropSiToca_(); } catch (e) { console.error('ropSiToca_: ' + e); }   // Reporte de la operación: a las 7 programa su armado aparte (reporteoperacion.js)   // reportes recurrentes: el que toca, a la cola de Alma (reportes.js)
-  try { pdiSiToca_(); } catch (e) { console.error('pdiSiToca_: ' + e); }   // Precios del día: desde las 5 programa su corrida aparte; arriba, con el cupo en pausa, solo deja dicho que no corrió (preciosdia.js)
+  try { pdiSiToca_(); } catch (e) { console.error('pdiSiToca_: ' + e); }   // Precios del día: desde las 5 programa su corrida aparte; arriba, con el cupo en pausa, solo deja dicho que no corrió (preciospuerta.js; la cuenta vive en Precios aparte)
   try { rddSiToca_(); } catch (e) { console.error('rddSiToca_: ' + e); }   // Reporte del día (gasto + llamadas): a las 7 programa su armado aparte (reportedia.js)
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
   try { momentosPasada_(); } catch (e) { console.error('momentosPasada_: ' + e); }   // momentos de la conversación: de 7 a 22, solo lo que cambió, con tope diario (momentos.js, #1102 T4)
-  try { pseSiToca_(); } catch (e) { console.error('pseSiToca_: ' + e); }   // Señales de demanda: desde las 2 programa su corrida aparte, una vez al día (preciossenales.js)
+  try { pseSiToca_(); } catch (e) { console.error('pseSiToca_: ' + e); }   // Señales de demanda: desde las 2 programa su corrida aparte, una vez al día (preciospuerta.js)
   try { pseTraficoSiToca_(); } catch (e) { console.error('pseTraficoSiToca_: ' + e); }   // tráfico hacia recintos: apagado de fábrica, sin su llave no corre (preciosrecolectores.js)
   try { torSiToca_(); } catch (e) { console.error('torSiToca_: ' + e); }   // reclasificación de temas: una vez, de noche (temasorden.js, #1102 T6)
   try { fotosGoogleRepasar_(); } catch (e) { console.error('fotosGoogleRepasar_: ' + e); }   // la foto del contacto desde los Contactos de Google de Juan (fotoscontacto.js, #567 T4)

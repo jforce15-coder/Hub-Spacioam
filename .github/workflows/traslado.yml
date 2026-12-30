@@ -2,7 +2,7 @@
 # cuenta vieja. Spec: docs/specs/traslado-workspace.md.
 #
 # Secretos (los pone Juan en GitHub, nunca en el chat): MUDADOR_URL y MUDADOR_LLAVE.
-# proyecto = docs | hub | login | hola | epi | grow | mi | voz-chico | vigia-correo | kindle (traslado/proyectos.json), «mudador» (se sube a sí mismo),
+# proyecto = docs | hub | login | hola | epi | grow | mi | voz-chico | vigia-correo | kindle | precios (traslado/proyectos.json), «mudador» (se sube a sí mismo),
 # «estado» (qué hay en alma@) o «sincronizar». crear = true solo la primera vez de cada proyecto.
 #
 # Unir = publicar (18-nov-2026). «sincronizar» publica desde main todas las apps ya cortadas («sincronizar»: true en

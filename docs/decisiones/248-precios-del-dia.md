@@ -53,9 +53,11 @@ Lo que se confirmó en la documentación pública de Hospitable (developer.hospi
 6. **Los descuentos de la plataforma van encima.** Los descuentos por semana y por mes que se configuran en Airbnb se aplican
    sobre el precio que pone el motor y pueden dejar la noche bajo el piso. El motor tiene que conocerlos: la columna
    `descuento_max` de la configuración sube el piso lo necesario para que, ya descontado, el precio no lo rompa.
-7. **Demanda externa.** La hoja `ALMA_PRECIOS_SENALES` la llena otro recolector; el motor solo la lee. Una señal sin fuente o
-   vencida no cuenta; «probable» cuenta un nivel menos. La razón del cambio nombra la señal.
-   Si ese recolector guarda las «probables» ya descontadas, el motor no las descuenta otra vez (`probable_resta`, apagado de arranque).
+7. **Demanda externa.** La hoja `ALMA_PRECIOS_SENALES` la llena el recolector de Señales de demanda (Decisión 250); el motor
+   solo la lee. Una señal sin fuente o vencida no cuenta. Entre fuentes hay **una sola regla**, la del recolector
+   (`pseCombinar_`): la mayor; dos fuentes distintas que suben, +1 (tope 3); la de menos demanda solo si nada sube. Las de zona
+   `TODO` cuentan junto con las de la zona. Una «probable» llega ya con un nivel menos: el motor no la descuenta otra vez.
+   La razón del cambio nombra la señal.
 8. **Otra herramienta.** Una propiedad cuyo precio de noche libre cambia de un día al otro sin un cambio nuestro queda como «la
    mueve otra herramienta o una persona». La que tiene los **precios dinámicos de Hospitable** encendidos (columna
    `precio_dinamico` = si) también: el ensayo igual calcula y muestra la diferencia entre lo que pide esa herramienta y lo que
@@ -82,6 +84,9 @@ Lo que se confirmó en la documentación pública de Hospitable (developer.hospi
   primer día, con los precios dinámicos apagados en esos edificios; ahí hay que decidir si el paso del día la frena o no.
 - En la foto, «quién puso el precio» pasa a decir «motor» y con qué regla cuando el cambio sea de aquí.
 
+## Dónde corre
+Precios vive en su propio proyecto de Apps Script, como biblioteca del Hub, y nace «fuera»: Decisión 251.
+
 ## Por qué
 - Un ensayo deja ver el criterio antes de arriesgar ingresos; y deja medir contra qué se compara.
 - Una pila con orden fijo y una razón por cambio se puede explicar, apagar por partes y ajustar desde la hoja sin tocar código.
@@ -95,7 +100,7 @@ Lo que se confirmó en la documentación pública de Hospitable (developer.hospi
 
 ## Dónde vive
 - `apps-script/preciosreglas.js` (la pila, el motor y el plan; funciones puras)
-- `apps-script/preciosdia.js` (lecturas, foto del día, bitácoras, resumen, robots, la herramienta precios_del_dia y los datos del reporte)
+- `apps-script/preciosdia.js` (lecturas, foto del día, bitácoras, resumen, robots, lo que Alma lee por precio_por_noche y los datos del reporte)
 - `alma/precios.html` · `js/reporte-vivo-precios.js` (el Reporte vivo)
 - `.github/precios-dia.js` (la prueba con dobles)
 - Las hojas privadas (configuración, reglas, factores, señales, cambios, reservas y foto) no están en el repo: sus nombres los tiene `apps-script/preciosdia.js`.

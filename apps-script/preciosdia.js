@@ -240,26 +240,26 @@ function pdiToca_(hoy, h, est, ahora, modo) {
   if (modo === 'apagado' || h < PDI_HORA_ || h > PDI_ULTIMA_H_ || est.dia === hoy) return false;
   return !(est.prog && ahora - est.prog < 50 * 60000);   // ya hay uno programado en esta hora
 }
-function pdiQuitarDisparos_() { try { ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'preciosDia'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {} }
-function pdiProgramar_() { pdiQuitarDisparos_(); ScriptApp.newTrigger('preciosDia').timeBased().after(60000).create(); }
 function pdiSinCupo_(hoy) {
   var est = pdiEstado_(); if (est.cupo === hoy) return false;
   est.cupo = hoy; pdiEstadoPoner_(est);
   try { pdiTarjeta_('Precios del día', ['Precios del día no corrió todavía hoy: el cupo de Google está en pausa para lo de fondo.', 'En cuanto el cupo vuelva, corre solo. No se escribió nada en Hospitable.']); } catch (e) { console.error('pdiSinCupo_: ' + e); }
   return true;
 }
-function pdiSiToca_(ahora) {
+/* ¿Hay que programar la corrida? Lo pregunta la puerta del Hub (pdiSiToca_, preciospuerta.js): el activador solo lo puede crear el
+   proyecto que recibe. Aquí se decide y se anota; allá se crea. → true solo si toca. Decisión 251 (docs/decisiones/251-precios-aparte.md) */
+function pdiTocaProgramar_(ahora) {
   ahora = ahora || Date.now();
-  var modo = pdiModo_(), hoy = pdiHoy_(ahora), est = pdiEstado_();
-  if (!pdiToca_(hoy, pdiHora_(ahora), est, ahora, modo)) return false;
+  var hoy = pdiHoy_(ahora);
+  if (!pdiToca_(hoy, pdiHora_(ahora), pdiEstado_(), ahora, pdiModo_())) return false;
   if (!cupoPermite_('fondo')) { pdiSinCupo_(hoy); return false; }
-  try { pdiProgramar_(); } catch (e) { console.error('pdiSiToca_: ' + e); return false; }
-  est.prog = ahora; pdiEstadoPoner_(est);
   return true;
 }
-/* El activador. El candado es corto y solo para tomar la corrida: adentro no hay internet. */
-function preciosDia() {
-  pdiQuitarDisparos_();
+function pdiProgramada_(ahora) { var est = pdiEstado_(); est.prog = ahora || Date.now(); pdiEstadoPoner_(est); return true; }
+/* La corrida del activador preciosDia (que vive en el Hub: preciospuerta.js). El candado es corto y solo para tomar la corrida:
+   adentro no hay internet. */
+function pdiCorrida_() {
+  precQuitarDisparos_('preciosDia');
   cupoCanal_('Mejoras y fondo'); cupoFuncion_('preciosDia');
   var modo = pdiModo_(), ahora = Date.now(), hoy = pdiHoy_(ahora);
   if (modo === 'apagado') return { ok: true, estado: 'apagado' };
@@ -274,7 +274,7 @@ function preciosDia() {
   var est = pdiEstado_(); est.tomado = 0; est.llamadas = (est.llamadas || 0) + (r.llamadas || 0);
   if (r.estado === 'leyendo') {
     est.leidas = r.leidas; est.faltan = r.faltan; est.prog = Date.now(); pdiEstadoPoner_(est);
-    try { pdiProgramar_(); } catch (e) { console.error('preciosDia: ' + e); }
+    try { precProgramar_('preciosDia'); } catch (e) { console.error('preciosDia: ' + e); }
     return { ok: true, estado: 'leyendo', leidas: r.leidas, faltan: r.faltan };
   }
   if (!r.ok) {
@@ -308,7 +308,7 @@ function pdiRobotEstado_() {
     hojas: { config: filas(pdiConfigHoja_()), reglas: filas(PDI_REGLAS_), senales: filas(PDI_SENALES_), factores: filas(PDI_FACTORES_), cambios: filas(PDI_CAMBIOS_), foto: filas(PDI_FOTO_), reservas: filas(PDI_RESERVAS_) } };
 }
 
-/* ── La herramienta de lectura de Alma: precios_del_dia. Solo el administrador principal. ── */
+/* ── La herramienta de lectura de Alma: por precio_por_noche con que = «ensayo» (agente.js). Solo el administrador principal. ── */
 function pdiHerramienta_(adm, inp) {
   if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Los precios del día solo los ve el administrador principal.' };
   var o = pdiDice_(), est = pdiEstado_(), q = prgClave_(inp && inp.propiedad); if (!q) return o;

@@ -36,12 +36,17 @@ var VIVO_ALMA_PIDE_SI_RE_ = /lo env[ií]o|lo mando|se lo (?:mando|env[ií]o)|esp
 var VIVO_VACIAS_ = {}; ('alma que con del los las una uno para por pase paso como esta este eso esto cuentame cuenta estado quedo hizo hiciste ' +
   'escribiste mandaste enviaste respondiste mensaje mensajes huesped huespeda pendiente envio enviar salio salida pedido tema sobre ' +
   'tienes tiene listo lista listos listas habia pedi pediste encargue terminaste terminado acabaste claudio').split(' ').forEach(function (w) { VIVO_VACIAS_[w] = 1; });
-var VIVO_MICRO_GENERICAS_RE_ = /^(?:revis|arregl|cambi|mejor|correg|ajust|error|falla|fallo|problem|guardi|prueb|verific|chequ|pendient|asunto|cosas?$|proces|tramit|avanc|progres|gestion|situacion|seguimient|status|estatus|prepar|preparativ|hacer$|hecho$)/;
+var VIVO_MICRO_GENERICAS_RE_ = /^(?:revis|arregl|cambi|mejor|correg|ajust|error|falla|fallo|problem|guardi|prueb|verific|chequ|pendient|asunto|cosas?$|proces|tramit|avanc|progres|gestion|situacion|seguimient|status|estatus|prepar|preparativ|hacer$|hecho$|respuest|contest|mensaj|reserv|huesped|consult|necesit|tipo$)/;
 /* Un pedido a Claudio se empata por su TEMA, nunca por un verbo común ni por las 4 primeras letras (guardia 10-dic-2026,
    conv_4301m9g13s9veqda6m6bmwppnrkn: «¿qué pasó con la mala calificación…? revísalo» se contestó con el estado de
    «Revisión de Física»). La palabra tiene que estar entera al inicio de una palabra del texto.
    Guardia 18-dic-2026 (conv_1201ma4zwbtne3qrpxmvs9fjcy6y): «¿cómo va el proceso de mi trámite?» se contestó con
-   «ya quedó Preparar el proceso de onboarding»: «proceso», «trámite», «avance» y parecidas tampoco son un tema. */
+   «ya quedó Preparar el proceso de onboarding»: «proceso», «trámite», «avance» y parecidas tampoco son un tema.
+   Guardia 30-dic-2026 (conv_4801mb36bfgkfs48pmjes4wvfmkq, la tercera de la misma clase): «¿Qué pasó con <huésped> en
+   <propiedad> y qué tipo de respuesta necesita?» se contestó con «ya quedó Respuestas interactivas». Ya no basta sumar
+   palabras a la lista: el pedido tiene que cubrir al menos la MITAD de las palabras del tema (VIVO_MICRO_CUBRE_); si la
+   pregunta trae un nombre (de huésped, de propiedad) que el pedido no tiene, no es ese pedido y sigue el camino de siempre. */
+var VIVO_MICRO_CUBRE_ = 0.5;
 function vivoMicroCoincide_(w, texto) { return (' ' + vivoNorm_(texto) + ' ').indexOf(' ' + w) >= 0; }
 
 function vivoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -116,13 +121,13 @@ function vivoEstado_(adm, texto, o) {
 function vivoMicro_(adm, pal) {
   pal = (pal || []).filter(function (w) { return !VIVO_MICRO_GENERICAS_RE_.test(w); }); if (!pal.length) return null;
   var M = []; try { M = microAbiertos_(adm.email); } catch (e) { return null; }
-  var mejor = null, pts = 0;
+  var mejor = null, pts = 0, cubre = 0;
   (M || []).forEach(function (m) {
     var orig = ((m.ajustes || []).filter(function (a) { return a && a.de === 'juan'; })[0] || {}).texto || '';
-    var p = 0; pal.forEach(function (w) { if (vivoMicroCoincide_(w, m.nombre || '')) p += 2; else if (orig && vivoMicroCoincide_(w, orig)) p += 1; });
-    if (p > pts) { pts = p; mejor = m; }   // microAbiertos_ viene del más reciente al más viejo: el empate se queda con el reciente
+    var p = 0, n = 0; pal.forEach(function (w) { if (vivoMicroCoincide_(w, m.nombre || '')) { p += 2; n++; } else if (orig && vivoMicroCoincide_(w, orig)) { p += 1; n++; } });
+    if (p > pts) { pts = p; mejor = m; cubre = n; }   // microAbiertos_ viene del más reciente al más viejo: el empate se queda con el reciente
   });
-  if (!mejor || pts < 2) return null;
+  if (!mejor || pts < 2 || cubre < pal.length * VIVO_MICRO_CUBRE_) return null;   // guardia 30-dic: el tema entero, no una palabra suelta
   var E = typeof MICRO_ESTADOS_ !== 'undefined' ? MICRO_ESTADOS_ : {}, nom = String(mejor.nombre || 'eso').slice(0, 60), cuando = mejor.actualizado ? vivoHace_(mejor.actualizado) : '';
   if (mejor.estado === E.unido || mejor.estado === E.cerrado) {
     var h0 = 'Sí, ya quedó «' + nom + '»' + (cuando ? ', ' + cuando : '') + '. Lo tienes en el hilo de Claudio.';

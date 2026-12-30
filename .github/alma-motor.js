@@ -7,6 +7,9 @@
       reglas las corre .github/sonidos-alma.js) y calla en cuanto ella se cierra. Ningún archivo del motor abre su propio audio.
    5. El dibujante no dibuja ojos ni letras: la cara llega tallada, copiada trazo por trazo de la de siempre (copia, en js/alma-inicio3d.js),
       con los trazos oficiales de ds/tokens/roca.json tal cual.
+   6. La cadena de imagen (js/alma-motor-cubo.js): sin pedirla, el dibujante hace exactamente los pasos de siempre; la plantilla de luz y las nubes salen de la
+      fase de Alma y no de un reloj; el nivel baja solo cuando el cuadro tarda y con ahorro; en bajo no cuesta ni un paso más; en calma no hay
+      desenfoque, ni suavizado en el tiempo, ni grano que se mueva, ni hojas que se mezan. Decisión 252 (docs/decisiones/252-imagen-de-cine.md)
    node .github/alma-motor.js */
 const fs=require('fs'),path=require('path'),R=path.join(__dirname,'..');
 const N=require('../js/alma-motor.js'),Escena=require('../js/alma-motor-escena.js'),Sonido=require('../js/alma-motor-sonido.js'),A=require('assert');
@@ -102,4 +105,48 @@ require('vm').runInNewContext(pagina,w);const copia=w.AlmaInicio3D.copia;
 for(const k of['completo','monograma']){hechos.length=0;const bien=copia(lienzo(),nodo('g',{opacity:.5},[nodo('path',{d:L[k].d,fill:'none',stroke:'currentColor','stroke-width':L[k].trazo})],[1,2,3,4,5,6]),1);vale(bien&&JSON.stringify(hechos)===JSON.stringify([['stroke',L[k].d,.5,[1,2,3,4,5,6],L[k].trazo]]),`la copia cambia el dibujo ${k}: ${JSON.stringify(hechos)}`)}
 hechos.length=0;vale(copia(lienzo(),nodo('g',{},[nodo('path',{d:'M0 0',fill:'currentColor'}),nodo('path',{d:'M1 1',fill:'currentColor',opacity:0})]),1)&&hechos.length===1&&hechos[0][0]==='fill','los ojos van rellenos y lo apagado no se talla');
 vale(copia(lienzo(),nodo('g',{},[nodo('image')]),1)===false,'lo que no se sabe copiar se avisa: la cara de siempre queda a la vista')}
-if(!mal)console.log(`✓ Motor propio: ${n} comprobaciones (física, evento, luz, sonido y la cara oficial)`);process.exitCode=mal;
+
+// 6 · la cadena de imagen. El dibujante corre de verdad sobre un lienzo de mentira que anota qué programa dibuja y con qué números.
+{const Cubo=require('../js/alma-motor-cubo.js'),FASES=['amanecer','dia','atardecer','anochecer','noche'],P=Cubo.PLANTILLAS,fijo=f=>({fase:f,de:f,a:f,k:0});
+vale(Cubo.IMAGEN.hoy===0&&Cubo.IMAGEN.suave>0&&Cubo.IMAGEN.intenso<=1&&Cubo.IMAGEN.suave<Cubo.IMAGEN.intenso,'la imagen de siempre es 0 y las de cine van de 0 a 1');
+vale(FASES.every(f=>P[f]&&JSON.stringify(Cubo.plantilla(fijo(f),7,false))===JSON.stringify([...P[f],7])),'cada fase de Alma tiene su plantilla de luz, y sale tal cual de la fase');
+vale([0,1,2].every(t=>FASES.some(f=>P[f][0]===t))&&FASES.every(f=>P[f][2]>0&&P[f][2]<=1),'hay ventana de cuadros, persiana y hojas, con una fuerza de 0 a 1');
+vale(JSON.stringify(Cubo.plantilla(fijo('dia'),7,false))===JSON.stringify(Cubo.plantilla(fijo('dia'),7,false))&&Cubo.plantilla(fijo('dia'),7,true)[3]===0&&Cubo.plantilla(fijo('dia'),99,true)[3]===0,'la misma fase da siempre la misma plantilla, y quieta no se mece');
+{const paso=k=>Cubo.plantilla({fase:'dia',de:'dia',a:'atardecer',k},0,false);vale(paso(0)[0]===P.dia[0]&&paso(1)[0]===P.atardecer[0]&&paso(.5)[2]===0&&paso(.25)[2]<P.dia[2]&&paso(.25)[2]>0,'entre dos fases la plantilla que se va se apaga antes de que entre la otra: sin salto')}
+vale(JSON.stringify(Cubo.plantilla(null,0,false))===JSON.stringify([...P.dia,0])&&JSON.stringify(Cubo.plantilla({fase:'otra'},0,false))===JSON.stringify([...P.dia,0]),'sin fase (o con una que no conoce) va la del día');
+{const N=Cubo.NUBES,nu=(F,t,q)=>Cubo.nubes(F,t,q);
+ vale(FASES.every(f=>N[f]>0&&N[f]<1&&nu(fijo(f),0,false)[0]===N[f])&&N.noche<N.dia&&N.dia<N.atardecer,'cada fase de Alma tiene sus nubes (pocas de noche, más al atardecer), y salen tal cual de la fase');
+ const paso=k=>nu({fase:'dia',de:'dia',a:'atardecer',k},0,false)[0];vale(paso(0)===N.dia&&paso(1)===N.atardecer&&paso(.5)>N.dia&&paso(.5)<N.atardecer,'entre dos fases las nubes pasan de una a otra sin salto');
+ vale(nu(fijo('dia'),100,false)[1]===100*Cubo.DERIVA&&Cubo.DERIVA<=.1&&nu(fijo('dia'),100,true)[1]===0&&nu(null,0,false)[0]===N.dia,'las nubes pasan despacio con el tiempo de la página, quietas no se mueven, y sin fase van las del día')}
+vale(!/Date\.now|new Date|performance\.now|getHours|setInterval|requestAnimationFrame/.test(codigo('alma-motor-cubo.js')),'el dibujante lleva un reloj propio: la hora, la plantilla y el vaivén le llegan de la página (SAVidrio.fase y su tiempo)');
+// el nivel
+{const T=Cubo.RITMO;let e={},t=0;const va=(ms,seg,ah)=>{let r;for(let i=0;i<seg*4;i++){t+=250;r=Cubo.nivel(e,ms,t,ah)}return r};
+vale(Cubo.nivel(e,10,0)==='alto','empieza en alto');vale(va(T.lento+9,.5)==='alto','medio segundo lento todavía no lo baja');vale(va(T.lento+9,T.espera/1000)==='medio'&&va(T.lento+9,T.espera/1000)==='bajo'&&va(99,9)==='bajo','si el cuadro tarda, baja de a un nivel y nunca de bajo');
+vale(va(T.sobrado-3,T.calma/1000-1)==='bajo'&&va(T.sobrado-3,2)==='medio','si va sobrado un buen rato, prueba a subir uno');vale(va(T.lento+9,T.espera/1000+.5)==='bajo'&&va(T.sobrado-3,T.calma/250)==='bajo','y si al subir volvió a ir lento, ya no lo intenta');
+e={};t=0;vale(Cubo.nivel(e,5,0,true)==='bajo'&&va(5,60,true)==='bajo','con ahorro de batería, siempre bajo');vale(va((T.lento+T.sobrado)/2,120)==='bajo','entre lento y sobrado se queda donde está')}
+// los pasos
+const fuentes=new Map,hecho=[];let prog=null,marco=null,nid=0,mezcla='';const U=new Map,gl=new Proxy({},{get:(o,k)=>{if(typeof k!=='string')return undefined;if(/^[A-Z][A-Z_0-9]*$/.test(k))return k;return(...a)=>{
+ if(k==='createShader'||k==='createProgram'||k==='createTexture'||k==='createFramebuffer')return{id:++nid,sh:[]};if(k==='shaderSource'){a[0].src=a[1];return}if(k==='attachShader'){a[0].sh.push(a[1]);return}
+ if(k==='getShaderParameter')return true;if(k==='getProgramParameter'){if(a[1]==='ACTIVE_UNIFORMS'){const fs=a[0].sh[1].src,cine=/#define CINE/.test(fs),src=fs.replace(/#ifdef CINE\n([\s\S]*?)#endif/g,(m,x)=>cine?x.split('#else')[0]:(x.split('#else')[1]||'')),ns=[];src.replace(/uniform \w+ ([^;]+);/g,(m,l)=>l.split(',').forEach(x=>ns.push(x.replace(/\[.*/,''))));a[0].ns=ns;a[0].cine=cine;return ns.length}return true}
+ if(k==='getActiveUniform')return{name:a[0].ns[a[1]]};if(k==='getUniformLocation')return{p:a[0],n:a[1]};if(k==='useProgram'){prog=a[0];return}if(k==='blendFunc'||k==='blendFuncSeparate'){mezcla=a.join();return}if(k==='bindFramebuffer'){marco=a[1];return}
+ if(/^uniform/.test(k)){if(a[0])U.set(a[0].p.id+'|'+a[0].n,Array.from(a.length>2&&!ArrayBuffer.isView(a[a.length-1])&&!Array.isArray(a[a.length-1])?a.slice(1):[].concat(Array.isArray(a[a.length-1])||ArrayBuffer.isView(a[a.length-1])?Array.from(a[a.length-1]):a[1])));return}
+ if(k==='drawArrays'){const q=prog,foto=new Map(U);hecho.push({p:q,pantalla:!marco,mezcla,u:n=>foto.get(q.id+'|'+n)});return}if(k==='checkFramebufferStatus')return'FRAMEBUFFER_COMPLETE';if(k==='getExtension')return null;return undefined}}});
+const cv={getContext:()=>gl,clientWidth:390,clientHeight:844,width:0,height:0},D=Cubo(cv),gel={p:[0,.4,.5],t:[.1,.1,.1],crece:1,ex:.3,ey:0,f:.6,px:20,pex:60,pey:0,tira:[0,0],hoja:{},dedo:[0,0],alcance:.1,hueco:0,goma:[0,0],onda:[0,0],S:[1,1,1],pildora:[0,0,0],incl:[0,0],tono:[1,1,1,0],luz:0};
+const escena=x=>({g:0,a:0,L:[-.6,.6,.5],cielo:new Float32Array(15).fill(.6),dia:1,geles:[gel],alma:{x,y:400,D:200,I:[.01,0,0,.01],giro:0,r2:100,p:[0,1,0],r:.4,luz:.2,tinte:[1,1,1],alfa:1}});
+const corre=(o,x)=>{hecho.length=0;D.dibuja(escena(x==null?195:x),2,o);return hecho.slice()},cine=h=>h.filter(d=>d.p.cine).length,de=(h,n)=>h.filter(d=>d.p.ns.includes(n));D.cara({});
+corre();const hoy=corre();vale(hoy.length===5&&!cine(hoy)&&hoy.filter(d=>d.pantalla).length===3&&D.hechos.nivel==='hoy','sin pedir la cadena, los pasos de siempre (lo que se mueve, lo de atrás del gel, el cuarto, el gel y Alma) y ningún programa de cine: '+hoy.length);
+vale(JSON.stringify(corre({imagen:0,nivel:'alto'}).map(d=>d.p.id))===JSON.stringify(hoy.map(d=>d.p.id)),'con imagen 0 dibuja lo mismo que sin pedirla');
+const pl=[2,0,.7,5];corre({imagen:1,nivel:'bajo',plantilla:pl});const bajo=corre({imagen:1,nivel:'bajo',plantilla:pl});vale(bajo.length===hoy.length&&cine(bajo)===bajo.length&&D.hechos.nivel==='bajo','en bajo, los mismos pasos que hoy (ni uno más), todos con la curva de cine: '+bajo.length);
+corre({imagen:1,nivel:'medio',plantilla:pl});const medio=corre({imagen:1,nivel:'medio',plantilla:pl});vale(medio.length===hoy.length+3&&!de(medio,'h0').length&&de(medio,'Ve').length===1&&medio.filter(d=>d.pantalla).length===1,'en medio, tres pasos más (lo más claro, el resplandor y el final; solo el final con todos los puntos) y nada en el tiempo: '+medio.length);
+vale(de(medio,'Ve')[0].u('Ve').every(x=>x===0),'en medio no hay desenfoque por velocidad');
+vale(de(medio,'Se').length===1&&de(medio,'Se')[0].mezcla==='ONE,ONE_MINUS_SRC_ALPHA,ZERO,ONE_MINUS_SRC_ALPHA'&&de(medio,'Aq')[0].mezcla==='ONE,ONE_MINUS_SRC_ALPHA'&&de(bajo,'Se')[0].mezcla==='ONE,ONE_MINUS_SRC_ALPHA'&&de(hoy,'Se')[0].mezcla==='ONE,ONE_MINUS_SRC_ALPHA','con resplandor, el gel marca dónde está (ahí el resplandor ni sale ni cae: lo escrito se lee igual) y Alma no; sin resplandor, el gel se mezcla como siempre');
+corre({imagen:1,nivel:'alto',plantilla:pl},195);const alto=corre({imagen:1,nivel:'alto',plantilla:pl},215),ve=de(alto,'Ve')[0].u('Ve');vale(alto.length===hoy.length+4&&de(alto,'h0').length===1,'en alto, además, el suavizado en el tiempo: '+alto.length);
+vale(ve[0]>0&&ve[1]===0&&Math.hypot(...ve)<=22*2+1e-6,'Alma viajó 20 puntos a la derecha: se desenfoca hacia allá, con tope: '+ve);vale(de(alto,'Ji').some(d=>d.u('Ji').some(x=>x!==0)),'en alto cada cuadro va corrido un poquito');
+corre({imagen:1,nivel:'alto',plantilla:pl},195);const lejos=de(corre({imagen:1,nivel:'alto',plantilla:pl},900),'Ve')[0].u('Ve');vale(Math.abs(Math.hypot(...lejos)-22*2)<1e-6,'un salto grande no deja una estela larga: '+lejos);
+corre({imagen:1,nivel:'alto',calma:true,plantilla:pl},195);const calma=corre({imagen:1,nivel:'alto',calma:true,plantilla:pl},215);
+vale(!de(calma,'h0').length&&de(calma,'Ve')[0].u('Ve').every(x=>x===0)&&de(calma,'Ji').every(d=>d.u('Ji').every(x=>x===0)),'en calma no hay suavizado en el tiempo ni desenfoque, aunque Alma viaje');
+vale(de(calma,'Ci').every(d=>d.u('Ci')[2]===0)&&de(calma,'Go').every(d=>d.u('Go')[3]===0)&&de(calma,'Go').some(d=>d.u('Go')[2]>0),'en calma el grano queda quieto y las hojas no se mecen, pero la plantilla sigue');
+{const con=de(corre({imagen:1,nivel:'alto',plantilla:pl,nubes:[.4,3]}),'Nu'),quietas=de(corre({imagen:1,nivel:'alto',calma:true,plantilla:pl,nubes:[.4,3]}),'Nu'),sin=de(corre({imagen:1,nivel:'alto',plantilla:pl}),'Nu');
+ vale(con.length>0&&con.every(d=>d.u('Nu')[0]===.4&&d.u('Nu')[1]===3)&&quietas.every(d=>d.u('Nu')[0]===.4&&d.u('Nu')[1]===0)&&sin.every(d=>d.u('Nu')[0]===0),'las nubes llegan al dibujante, en calma no se mueven, y sin pedirlas no hay')}
+vale(de(corre({imagen:.5,nivel:'alto',plantilla:pl}),'Go').every(d=>Math.abs(d.u('Go')[2]-.35)<1e-6)&&de(corre({imagen:1,nivel:'alto'}),'Go').every(d=>d.u('Go')[2]===0),'la plantilla pesa según cuánto cine, y sin plantilla no hay ninguna')}
+if(!mal)console.log(`✓ Motor propio: ${n} comprobaciones (física, evento, luz, sonido, la cara oficial y la cadena de imagen)`);process.exitCode=mal;

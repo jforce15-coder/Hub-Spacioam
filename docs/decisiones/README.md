@@ -277,3 +277,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 248 | [Precios del día: una pila de estrategias en ensayo, que no escribe en Hospitable](248-precios-del-dia.md) | vigente |
 | 250 | [Señales de demanda: el recolector solo junta filas con su fuente; nunca pone un precio](250-senales-de-demanda.md) | vigente |
 | 251 | [Precios vive en su propio proyecto: nace fuera del Hub y se enciende como biblioteca, igual que el Kindle](251-precios-aparte.md) (completa la 207, la 248 y la 250) | vigente |
+| 252 | [La cadena de imagen del motor propio: cine con fórmulas propias, por niveles, y apagada hasta que Juan elija mirando](252-imagen-de-cine.md) (completa la 244 y la 242) | vigente |

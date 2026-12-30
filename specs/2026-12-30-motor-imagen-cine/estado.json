@@ -1,0 +1,17 @@
+{
+  "kit": "construir",
+  "nombre": "motor-imagen-cine",
+  "abierto": "2026-12-30",
+  "fase": "converger",
+  "hechas": {
+    "recibir": "2026-12-30",
+    "especificar": "2026-12-30",
+    "aclarar": "2026-12-30",
+    "planear": "2026-12-30",
+    "tareas": "2026-12-30",
+    "construir": "2026-12-30"
+  },
+  "veredicto": null,
+  "prs": [],
+  "registro": null
+}

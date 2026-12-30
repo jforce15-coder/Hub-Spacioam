@@ -1,5 +1,5 @@
 # Playbook · Physics and Motion
-> Cuándo: algo de Alma se mueve, cae, flota, camina, respira, reacciona o suena al chocar (en el Hub o en la app).
+> Cuándo: algo de Alma se mueve, cae, flota, camina, respira, reacciona o suena al chocar (en el Hub o en la app), o se mueve el cuerpo de una persona (Health, Body, el Coach, un render).
 
 **Su área:** todo lo que se mueve en Alma, en los dos repos. Es la jefa del movimiento: los subdepartamentos de cada app
 (Hub, App de Alma) le pasan lo que se mueve, y ella decide el cómo con las mismas piezas en la web y en la app.
@@ -7,7 +7,7 @@
 | Dónde | Qué es suyo |
 |---|---|
 | Hub | `js/alma-fisica.js` (CAE, MATERIAL, planear, simular, capaVuelo), el movimiento de la roca en `js/sa-nav.js` (rocaRitmo, rocaBrillo, rocaHalo, siesta, escenas), `ds/tokens/roca.json`, `ds/movimiento.*` |
-| alma-app | `RocaAlma.swift` y sus reglas (`Alma/Roca*Reglas.swift`), que deben moverse igual que la roca de sa-nav |
+| alma-app | `RocaAlma.swift` y sus reglas (`Alma/Roca*Reglas.swift`), que deben moverse igual que la roca de sa-nav; y el cuerpo del Coach (`Alma/Health/CoachMovimientoReglas.swift`) |
 | Motor propio | `js/alma-motor.js` (núcleo), `js/alma-motor-cubo.js` (dibujante), `js/alma-motor-escena.js` (junta movimiento, luz y sonido) y `js/alma-motor-sonido.js` (los golpes y el gel); Decisión 244. Lo usa el **Inicio en 3D** (`js/alma-inicio3d.js`, Decisión 242), que lee a Alma de la roca y nunca la mueve; se prueba con `.github/inicio3d-navegador.js` |
 | Revisiones | `.github/alma-motor.js`, `.github/sonidos-alma.js` (la puerta), `.github/al-paso.js`, `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js`, `aparicion-capas-navegador.js`, `microanimaciones.js` (y `microanimaciones-navegador.js`, a mano) |
 
@@ -47,6 +47,20 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - **Lo visual se decide mirando:** antes de construir un movimiento nuevo, 2 o 3 prototipos en la plataforma de prototipos, con cámara lenta.
 - (Las reglas que Juan agrega por medio de Alma llegan en el pedido: pásalas aquí en el mismo PR.)
 
+## Cuerpos que se mueven
+Para todo cuerpo de persona que generemos: Health, Body, el Coach y cualquier render o animación (Juan, 30-dic-2026).
+1. **Primero, cómo lo hace un cuerpo.** Busca la biomecánica de ese movimiento en una fuente pública antes de escribir una sola clave, y deja la fuente junto al número.
+2. **Con sus medidas.** Cada movimiento dice su ritmo, cuánto baja o avanza y cuánto se inclina el torso. En un ejercicio, cuánto tarda en bajar y en subir; al caminar, los pasos por minuto y el largo del paso.
+3. **Hasta donde llega la articulación.** Columna, cuello, hombro, codo, muñeca, cadera, rodilla y tobillo tienen tope. Si la pose no cabe, cambia la pose, nunca el tope.
+4. **El pie manda cuando pisa.** Plantado, no se mueve y la pierna se acomoda a él (IK). En el aire, la pierna se recupera desde la cadera (FK).
+5. **Pelvis y torso se contestan, y la cabeza va estable.** Al caminar a paso normal o rápido giran al revés; al agacharse, el cuello compensa y la mirada sigue al frente.
+6. **Uno sigue al otro.** El hombro empieza, el codo llega un momento después y la muñeca al final. El codo nunca se dobla al revés.
+7. **Lo revisa una máquina:** pie que resbala, articulación que salta y ciclo que no cierra.
+
+**Qué lo revisa.** En la app, `Pruebas/Cuerpo/RevisaCuerpo.swift`: ahí viven los topes, los límites y sus fuentes, y corre en «Probar el coach» con todos los
+ejercicios, junto con cuánto tardan en bajar y subir. Un cuerpo nuevo arma sus cuadros y le pregunta lo mismo; si trae manos, le pasa también la muñeca, y si camina, el giro de pelvis y torso. La 1 y la 2 se
+miran además en el PR: la fuente y las medidas van en el código. Un render sin esqueleto (un video) no pasa por ahí: revísalo contra las 7, cuadro por cuadro y a 0,5×.
+
 ## Caja de herramientas
 - `ds/movimiento.md`, `ds/velocidad.md`, `ds/tokens/roca.json`
 - `pruebas/bots.mjs` y Playwright con grabación (video o cuadros cada 100 ms)
@@ -70,6 +84,7 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - [ ] Grabado en iPhone e iPad: sin saltos, sin doble brillo, sin roca escondida
 - [ ] La roca de la app se mueve igual que la de la web en lo que cambió
 - [ ] Probado con «reducir movimiento»
+- [ ] Si se mueve un cuerpo de persona: cumple «Cuerpos que se mueven»
 - [ ] Dice en qué orden unir los PRs
 
 Y siempre: sigue [CLAUDE.md](../CLAUDE.md) y [ESTANDARES.md](../ESTANDARES.md).

@@ -11,9 +11,13 @@
    · Solo el principal ve la música (musica_estado lo exige); los demás ven la frase y el Moment.
    · Sin la app: alma/inicio.html#guia-demo recorre los 7 contextos cada 4 s con música de ejemplo.
    Decisión 121 (docs/decisiones/121-alma-guia.md). Lo revisa .github/alma-guia.js.
-   AlmaGuia = { contexto, llamada, pedir, pintar, demo, reglas } */
+   AlmaGuia = { enInicio, contexto, llamada, pedir, pintar, demo, reglas } */
 (function (w) {
   'use strict';
+  /* Apagada en el inicio (Juan, 30-dic-2026: «El widget que está arriba de alma en la pantalla de inicio lo vamos a quitar»):
+     no se pinta nada arriba de la roca ni se le pregunta a Spotify. Lo demás sigue (el contexto del momento para el Modo
+     calle, las reglas y la muestra #guia-demo). Decisión 256 (docs/decisiones/256-sin-widget-arriba-de-alma.md) */
+  var EN_INICIO = false;
   var CONTEXTOS = ['casa', 'caminando', 'bici', 'ruta', 'parado', 'creando', 'sin'];
   var FRASES = {
     casa: 'Estás en casa. ¿Te pongo algo?', caminando: 'Vas caminando. Te dejo la música a mano.', bici: 'Vas en bici. Solo lo justo.',
@@ -74,7 +78,7 @@
       body: JSON.stringify(Object.assign({ hub: 1, action: action, token: dst.token, session: ses }, body || {})) }).then(function (r) { clearTimeout(t); return r.json(); }, function (e) { clearTimeout(t); throw e; });
   }
   function traer(fresco) {
-    if (V.demo || V.pide || V.noMusica) return;
+    if (!EN_INICIO || V.demo || V.pide || V.noMusica) return;
     V.pide = true;
     hub('musica_estado', fresco ? { fresco: true } : {}).then(function (r) {
       V.pide = false; V.m = r && r.ok ? r : null;
@@ -100,6 +104,7 @@
   }
   function pintar() {
     var g = el(); if (!g) return;
+    if (!EN_INICIO && !V.demo) { g.hidden = true; return; }   // apagada: ver EN_INICIO
     var ctx = contexto(V.c, document.documentElement.getAttribute('data-aparato'));
     var L = botones(ctx, V.m, puedeMoment());
     var f = V.msg || frase(ctx, V.m);
@@ -201,6 +206,6 @@
     if (w.AlmaLatido) AlmaLatido(pintar, 800);   // lo que esconde la hora (Tablero, órbita, llamada…) también la esconde a ella
     w.addEventListener('resize', function () { V.techo = null; g0()._alto = 0; V.top = null; pintar(); });
   }
-  w.AlmaGuia = { contexto: setContexto, llamada: llamada, pedir: pedir, pintar: pintar, demo: demo, reglas: reglas };
+  w.AlmaGuia = { enInicio: EN_INICIO, contexto: setContexto, llamada: llamada, pedir: pedir, pintar: pintar, demo: demo, reglas: reglas };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();
 })(window);

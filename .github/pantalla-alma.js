@@ -77,6 +77,26 @@ const fn = (piensa.match(/function nube\(g, n\) \{[\s\S]*?\n  \}\n/) || [''])[0]
 if (!/Pa\.poner\("piensa", nubeRocaQuieta\(g\) \? \{[^}]*toca: function \(\) \{ lista\(\); \}/.test(fn)) mal('js/alma-piensa.js, nube(): con la Pantalla, «Escucha lo que pienso» es el widget «piensa», abre la lista y se va con la roca fuera de su lugar (nubeRocaQuieta).');
 if (!/if \(!g \|\| !n \|\| !g\.capa\) \{[^\n]*Pa\.quitar\("piensa"\)/.test(fn)) mal('js/alma-piensa.js, nube(): sin pedidos en curso, el widget «piensa» se quita.');
 
+/* 4b. Apagada en el inicio (Juan, 30-dic-2026). Decisión 256 (docs/decisiones/256-sin-widget-arriba-de-alma.md): corre Alma
+   guía con una página de mentira: escondida y sin preguntarle a Spotify; la muestra (#guia-demo) sí la pinta. */
+{
+  const prende = (demo) => {
+    const g = { hidden: false, pintada: 0, setAttribute() {}, classList: { add() {}, remove() {} }, style: {} }, pide = [], luego = [];
+    const doc = { readyState: 'complete', visibilityState: 'visible', body: { matches: () => false }, documentElement: { getAttribute: () => 'casa', hasAttribute: () => false, matches: () => false },
+      getElementById: (id) => id === 'alma-guia' ? g : null, querySelector: () => null, addEventListener() {} };
+    const win = { addEventListener() {}, AlmaPantalla: { reglas: { musica: () => null }, poner() {}, ocupada: () => false, pintar: () => { g.pintada++; return { hay: true, cambio: false }; } } };
+    const corre = (f) => luego.push(f);
+    vm.runInNewContext(guia, { window: win, document: doc, location: { hash: demo ? '#guia-demo' : '' }, navigator: {}, setTimeout: corre, setInterval: corre, clearTimeout() {},
+      ALMA: win.ALMA = { destino: () => ({ url: 'x', token: 'x' }) }, SAAuth: win.SAAuth = { session: () => 'x' }, fetch: (...a) => { pide.push(a); return Promise.resolve({ json: () => ({}) }); },
+      Promise, JSON, Math, String, Object, Array, Number });
+    if (!demo) luego.forEach((f) => f());
+    return { g, pide: pide.length, en: win.AlmaGuia.enInicio };
+  };
+  const real = prende(false), muestra = prende(true);
+  if (real.en !== false || !real.g.hidden || real.g.pintada || real.pide) mal('Juan quitó el widget de arriba de Alma (30-dic-2026, Decisión 256): en el inicio, Alma guía queda escondida, no pinta y no le pregunta a Spotify (EN_INICIO en js/alma-guia.js).');
+  if (!muestra.g.pintada) mal('js/alma-guia.js: la muestra #guia-demo sigue pintando la Pantalla de Alma (la usan los bots).');
+}
+
 /* 5. Las barras que no se van */
 if (!/caja\("\.ini-arriba"\)/.test(cv) || !/caja\("\.tb-barra"\)/.test(cv)) mal('js/alma-chatvoz.js, mostrar(): mide .ini-arriba y .tb-barra antes de encender el chat de voz.');
 if (!/viaja\(\[\[r\.querySelector\("\.cv-pt"\)[^\n]*\[r\.querySelector\("\.cv-pil"\)/.test(cv)) mal('js/alma-chatvoz.js: el encabezado (.cv-pt) y la píldora (.cv-pil) nacen con la caja de las barras y viajan a la suya.');

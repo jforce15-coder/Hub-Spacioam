@@ -17,8 +17,8 @@
      la voz de las web apps. Empieza quieta; al tocarla (o Chat) abre la conversación. Terminar la deja quieta otra vez.
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
 <script src="../js/alma-fondo.js?v=2026-12-28-habitacion"></script>
-<script defer src="../js/alma-habitacion.js?v=2026-12-28-ahorro"></script>
-<script defer src="../js/alma-inicio3d.js?v=2026-12-29-nitido"></script>
+<script defer src="../js/alma-habitacion.js?v=2026-12-29-solecito"></script>
+<script defer src="../js/alma-inicio3d.js?v=2026-12-29-solecito"></script>
 <style>
   /* Los colores del mapa de la tarjeta (estilo clay, Decisión 042 (docs/decisiones/042-mapas-estilo-clay.md)): solo de --mapa-*. */
   /* MAPA: GENERADO por tools/mapa-generar.js desde ds/tokens/mapa.json; no lo edites a mano. */
@@ -1997,6 +1997,12 @@
   html.arriba-lugar[data-arriba] #tb-hora .th { display: block; position: relative; width: 100%; max-width: none; padding: 0; height: var(--l-alto, 44px); min-height: 44px; pointer-events: none; }
   html.arriba-lugar[data-arriba] #tb-hora .th .th-p:not([hidden]) { display: flex; position: absolute; left: 0; top: 0; box-sizing: border-box; pointer-events: auto; transform: translate(var(--lx, 0px), var(--ly, 0px)); transition: transform .8s var(--c4-curva), opacity .4s ease, background .2s ease; }
   html.arriba-lugar[data-arriba] #tb-hora .th .th-p[data-fuera] { opacity: 0; visibility: hidden; pointer-events: none; }
+  /* El clima, sin aire propio a los lados: en el iPad mini (744 de ancho) entre el número de Los 4 y Notas quedan 74 px, y con
+     su aire el clima medía de 72 a 86 según la temperatura (salía con «9°» y se quedaba fuera con «17°» o «24°»). Al tocarlo
+     o abierto, su fondo se ve igual que el de las demás piezas: lo completa una sombra a cada lado, que no ocupa lugar.
+     Lo cuida .github/los4-fila.js (bloque 5). Decisión 231 (docs/decisiones/231-la-fecha-y-los-4-en-la-barra.md) */
+  html.arriba-lugar[data-arriba] #tb-hora .th .th-clima:not([hidden]) { padding: 0; transition: transform .8s var(--c4-curva), opacity .4s ease, background .2s ease, box-shadow .2s ease; }
+  html.arriba-lugar[data-arriba] #tb-hora .th .th-clima:is(:active, [aria-expanded="true"]) { box-shadow: -6px 0 0 var(--tbo-linea, rgba(47,46,46,.12)), 6px 0 0 var(--tbo-linea, rgba(47,46,46,.12)); }
   html.arriba-lugar[data-arriba] #tb-hora .th .th-raya { display: none; }
   html.arriba-lugar #tb-hora .th-cocina b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   html.hora-nativa[data-arriba] #tb-hora .th .th-val:not([hidden]) { display: none; }
@@ -2619,7 +2625,7 @@ window.AlmaLatido = (function () {
 <script src="../ds/movimiento.js?v=2026-12-28-micro"></script>
 <script src="../js/sa-copia.js?v=2026-12-30-vivo"></script>
 <script src="../js/alma-paginas.js?v=2026-12-28-guia"></script>
-<script src="../js/sa-nav.js?v=2026-12-29-inicio3d"></script>
+<script src="../js/sa-nav.js?v=2026-12-29-solecito"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-28-leido"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>

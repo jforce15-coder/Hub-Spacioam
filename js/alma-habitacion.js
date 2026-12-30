@@ -232,6 +232,9 @@
   if (d.readyState === "complete") arranca(); else w.addEventListener("load", arranca);
   w.addEventListener("resize", pide); d.addEventListener("visibilitychange", function () { huella = ""; mira(); });
   w.AlmaHabitacion = { abrir: abrir, cerrar: cerrar, MODOS: MODOS, COLORES: COLORES, altura: altura, horaDe: horaDe,
-    estado: function () { return { modo: MODOS[G.modo].id, color: G.color, zoom: G.zoom, sol: ahora(), dibuja: !!raf, viva: vivo }; },
+    /* la puerta del solecito del Inicio en 3D (js/alma-inicio3d.js): sol(k) pone la luz, sol(null) vuelve a la de la hora; cuánto dura la guarda él.
+       Decisión 246 (docs/decisiones/246-solecito.md) */
+    sol: solPon,
+    estado: function () { return { modo: MODOS[G.modo].id, color: G.color, zoom: G.zoom, sol: ahora(), elegido: sol, dibuja: !!raf, viva: vivo }; },
     probar: function (o) { if (o.modo != null) G.modo = o.modo; if (o.color != null) G.color = o.color; if (o.zoom) zoom(o.zoom); if ("sol" in o) solPon(o.sol); if (o.x != null) a.x = o.x; pinta(); pide(); } };
 })(window, document);

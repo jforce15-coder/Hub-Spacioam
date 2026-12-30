@@ -9,6 +9,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var QUIETO = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var video = $('video'), camara = $('p-camara'), ojo = $('ojo');
+  /* En un iPad dice «iPad» donde dice «teléfono»: en lo que se lee, en lo que se oye y en lo que la página ya trae escrito. */
+  function ap(texto) { return E.aparato(texto || '', navigator.userAgent, navigator.maxTouchPoints); }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-aparato]'), function (e) { e.textContent = ap(e.textContent); });
 
   /* turno: cada vez que algo se cancela o se sale, sube. Lo que estaba esperando (una cuenta, una foto, la voz) ve que su
      turno ya no es el de ahora y se suelta sin tocar nada. */
@@ -25,6 +28,7 @@
   function callar() { if (hayVoz) try { window.speechSynthesis.cancel(); } catch (e) {} }
   /* Dice el texto y avisa cuando terminó (o cuando ya debió terminar: en algunos teléfonos la voz no avisa). */
   function decir(texto) {
+    texto = ap(texto);
     return new Promise(function (listo) {
       var ya = false, fin = function () { if (!ya) { ya = true; clearTimeout(reloj); listo(); } };
       var reloj = setTimeout(fin, hayVoz ? 1100 + texto.length * 90 : 500 + texto.length * 45);
@@ -75,8 +79,8 @@
     $('p-lista').hidden = nombre !== 'lista';
     document.querySelector('meta[name="theme-color"]').setAttribute('content', nombre === 'camara' ? '#151515' : '#FAF8F6');
   }
-  function aviso(texto) { var a = $('aviso'); a.textContent = texto || ''; a.hidden = !texto; }
-  function guia(titulo, bajo, tono) { $('guia-t').textContent = titulo; $('guia-s').textContent = bajo || ''; camara.setAttribute('data-tono', tono || ''); }
+  function aviso(texto) { var a = $('aviso'); a.textContent = ap(texto); a.hidden = !texto; }
+  function guia(titulo, bajo, tono) { $('guia-t').textContent = ap(titulo); $('guia-s').textContent = ap(bajo); camara.setAttribute('data-tono', tono || ''); }
   function encima(que, texto) {
     $('cuenta').hidden = que !== 'cuenta'; $('flecha').hidden = que !== 'flecha'; $('anillo').hidden = que !== 'anillo';
     if (que === 'cuenta') $('cuenta').textContent = texto;
@@ -335,7 +339,7 @@
     var caja = $('lista'); caja.textContent = '';
     listar().then(function (todos) {
       todos.sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
-      if (!todos.length) { caja.append(Object.assign(document.createElement('p'), { className: 'vacio', textContent: 'Todavía no hay escaneos guardados en este teléfono.' })); return; }
+      if (!todos.length) { caja.append(Object.assign(document.createElement('p'), { className: 'vacio', textContent: ap('Todavía no hay escaneos guardados en este teléfono.') })); return; }
       todos.forEach(function (m) { caja.append(fila(m)); });
     }).catch(function () {
       caja.append(Object.assign(document.createElement('p'), { className: 'vacio', textContent: 'Este navegador no deja guardar aquí (¿navegación privada?).' }));
@@ -371,7 +375,7 @@
 
   /* ───── Paso 5 · El giro: la silueta en sombra, sobre fondo claro, con neblina abajo, dentro de un cubo ───── */
   var V = null, lienzo = $('lienzo'), pedido = 0, antes = 0, pintado = 0;
-  function nota(texto, mal) { var n = $('visor-nota'); n.textContent = texto || ''; n.className = 'nota' + (mal ? ' mal' : ''); }
+  function nota(texto, mal) { var n = $('visor-nota'); n.textContent = ap(texto); n.className = 'nota' + (mal ? ' mal' : ''); }
   function cerrarVisor() {
     if (!V) return;
     V.urls.forEach(function (u) { URL.revokeObjectURL(u); });
@@ -393,7 +397,7 @@
     $('b-sombra').setAttribute('aria-pressed', String(cual === 'sombra'));
     $('b-foto').setAttribute('aria-pressed', String(cual === 'foto'));
     $('b-volumen').setAttribute('aria-pressed', String(cual === 'volumen'));
-    $('recorte-caja').hidden = cual === 'foto';
+    $('recorte-caja').classList.toggle('fuera', cual === 'foto');   /* en «Foto» no hay recorte, pero guarda su lugar: los botones no brincan */
     if (cual === 'volumen' && !V.casco) V.casco = E.tallar(V.siluetas, V.meta.mw, V.meta.mh, { lado: 56 });
     if (cual === 'volumen') nota('Volumen de prueba: supone que giraste parejo y sobre tu lugar.');
     else if (/^Volumen de prueba/.test($('visor-nota').textContent)) nota('');
@@ -493,6 +497,8 @@
     var sombra = x.createRadialGradient(pies[0], pies[1], 0, pies[0], pies[1], ancho * 0.7);
     sombra.addColorStop(0, 'rgba(30,26,22,.26)'); sombra.addColorStop(1, 'rgba(30,26,22,0)');
     x.save(); x.translate(pies[0], pies[1]); x.scale(1, 0.24); x.translate(-pies[0], -pies[1]); x.fillStyle = sombra; x.beginPath(); x.arc(pies[0], pies[1], ancho * 0.7, 0, 7); x.fill(); x.restore();
+    var delante = 'rgba(62,63,63,.3)';
+    if (V.modo === 'foto') lineas(true, delante);   /* la foto va encima del cubo: ninguna arista la cruza */
     if (ancho > 1 && alto > 1) {
       var f = figura(k, ancho, alto);
       x.drawImage(f, pies[0] - ancho * respira / 2, pies[1] - alto * respira, ancho * respira, alto * respira);
@@ -510,8 +516,8 @@
       var sube = u * (V.meta.parte === 'cara' ? 0.75 : 0.25), velo = x.createLinearGradient(0, pies[1] - sube, 0, pies[1] + u * 0.25);
       velo.addColorStop(0, 'rgba(246,243,238,0)'); velo.addColorStop(1, 'rgba(246,243,238,.96)');
       x.fillStyle = velo; x.fillRect(0, pies[1] - sube, W, H);
+      lineas(true, delante);
     }
-    lineas(true, 'rgba(62,63,63,.3)');
   }
 
   /* El dedo recorre las vistas; al soltar queda una inercia corta. */

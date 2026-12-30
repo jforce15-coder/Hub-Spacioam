@@ -96,6 +96,7 @@
   .mando .fila > * { flex: 1; min-width: 0; }
   .recorte { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--suave); }
   .recorte input { flex: 1; min-width: 0; height: 44px; accent-color: var(--tinta); }
+  .recorte.fuera { visibility: hidden; }   /* en «Foto» no se usa, pero guarda su lugar: Sombra · Foto · Volumen no se mueven */
   .nota { margin: 0; min-height: 38px; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--verde); text-align: center; }
   .nota.mal { color: var(--rojo); }
 
@@ -142,7 +143,7 @@
   <section id="p-preparar" class="paso" aria-labelledby="tit-preparar">
     <div class="centro">
       <h1 id="tit-preparar">Escanéate tú solo</h1>
-      <p class="bajo">El teléfono te guía en grande y en voz alta, y toma las fotos solo mientras giras.</p>
+      <p class="bajo" data-aparato>El teléfono te guía en grande y en voz alta, y toma las fotos solo mientras giras.</p>
       <div class="seg" role="group" aria-label="Qué vas a escanear">
         <button type="button" id="b-cuerpo" aria-pressed="true">Cuerpo</button>
         <button type="button" id="b-cara" aria-pressed="false">Cara</button>
@@ -152,7 +153,7 @@
         <li><b aria-hidden="true">2</b><span>Un <strong>fondo liso</strong>: una pared sin cosas ni gente.</span></li>
         <li><b aria-hidden="true">3</b><span><strong>Ropa ajustada</strong>, de un color distinto a la pared.</span></li>
       </ul>
-      <p class="privado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg><span>Tus fotos se quedan en este teléfono. No se suben a ningún lado.</span></p>
+      <p class="privado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg><span data-aparato>Tus fotos se quedan en este teléfono. No se suben a ningún lado.</span></p>
       <p id="aviso" class="aviso" role="status" hidden></p>
       <div class="abajo">
         <button type="button" id="b-empezar" class="pill">Empezar</button>
@@ -208,15 +209,15 @@
 
   <!-- Mis escaneos -->
   <section id="p-lista" class="paso" aria-labelledby="tit-lista" hidden>
-    <header class="cab"><button type="button" id="b-cerrar-lista" class="redondo" aria-label="Volver"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="t">En este teléfono</div></header>
+    <header class="cab"><button type="button" id="b-cerrar-lista" class="redondo" aria-label="Volver"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="t" data-aparato>En este teléfono</div></header>
     <div class="centro">
       <h2 id="tit-lista">Mis escaneos</h2>
-      <p class="ojo-lista">Quien use este teléfono desbloqueado puede abrir esta lista. Si guardas un escaneo en iCloud Drive, esa copia sí sube a tu iCloud.</p>
+      <p class="ojo-lista" data-aparato>Quien use este teléfono desbloqueado puede abrir esta lista. Si guardas un escaneo en iCloud Drive, esa copia sí sube a tu iCloud.</p>
       <div id="lista"></div>
     </div>
   </section>
 </main>
-<script src="../js/sa-escaneo-prueba.js?v=2026-12-29b"></script>
-<script src="../js/sa-escaneo-prueba-pagina.js?v=2026-12-29b"></script>
+<script src="../js/sa-escaneo-prueba.js?v=2026-12-29c"></script>
+<script src="../js/sa-escaneo-prueba-pagina.js?v=2026-12-29c"></script>
 </body>
 </html>

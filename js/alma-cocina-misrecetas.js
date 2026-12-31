@@ -91,7 +91,7 @@
       var x = r || { nombre: '', porciones: 0, ingredientes: [], pasos: [], nota: '', ambiente: '' }, nuevoId = id8(), foto = '', mini = '', sinFoto = false, tocada = false, oido = null, ocupada = false;
       var el = d.createElement('div'); el.className = 'cm-velo mr-velo';
       el.innerHTML = '<form class="cm-hoja mr-hoja" role="dialog" aria-modal="true" aria-label="' + (r ? 'Cambiar receta' : 'Nueva receta') + '" novalidate><h3>' + (r ? 'Cambiar receta' : 'Cuéntame tu receta') + '</h3>' +
-        '<div class="mr-cuenta"><textarea name="cuenta" rows="' + (r ? 2 : 4) + '" maxlength="6000" aria-label="' + (r ? 'Qué le cambias' : 'Cuéntala con tus palabras') + '" placeholder="' + (r ? 'Le faltó la sal cuando se cocinaba la carne' : 'Hoy hice unas quesadillas. Llevan…') + '"></textarea>' +
+        '<div class="mr-cuenta"><textarea name="cuenta" rows="' + (r ? 2 : 4) + '" maxlength="6000" aria-label="' + (r ? 'Qué le cambias' : 'Cuéntala con tus palabras') + '" placeholder="' + (r ? 'Le faltó un poco de sal' : 'Hoy hice unas quesadillas. Llevan…') + '"></textarea>' +
         '<button type="button" class="cm-mic" data-h="mic" aria-label="Decirlo con la voz" aria-pressed="false">' + ico('mic') + '</button></div>' +
         '<button type="button" class="btn suave" data-h="armar">' + (r ? 'Cambiarla así' : 'Ordenarla') + '</button>' +
         '<div class="mr-dif" role="status" aria-live="polite"></div>' +

@@ -27,7 +27,7 @@ Un tiempo inventado en una receta se cocina. Pedirle al modelo que no invente no
 
 ## Lo que no se toca
 - Que nada se guarde ni se borre con el sí del mismo mensaje.
-- Nombres, marcas, fotos o recetas de una persona en el repo, los PR o los issues, ni guardadas en el aparato.
+- Nombres, marcas, fotos o recetas de una persona en el repo, los PR o los issues, ni guardadas en el aparato (ahí solo queda el nombre de la que está abierta, para saber dónde quedó Cocina).
 - El parpadeo del letrero: una sola vez al abrir, y nada con «reducir movimiento».
 
 ## Dónde vive

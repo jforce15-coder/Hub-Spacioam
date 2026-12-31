@@ -47,12 +47,14 @@
   .en-app .sa-inicio { display: none; } .en-app .modos .ranura-roca { width: 74px; }
   .modo { flex: none; font: 600 .7rem var(--body); letter-spacing: .14em; color: #6f6a63; white-space: nowrap; }
   @media (max-width: 380px) { .modos { gap: 6px; padding: 8px 8px 6px; } }
-  @media (max-width: 560px) { .modo:not(.on) { display: none; } }
+  @media (max-width: 560px) { .modo:not(.on) { display: none; }   /* en el teléfono, «3D» y las fotos con su número: caben enteros (el nombre completo lo lee VoiceOver) */
+    .modos .largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .modos .chico { position: relative; min-width: 44px; justify-content: center; padding: 6px 8px; } .modos { gap: 7px; } }
+  @media (min-width: 561px) { #b-material svg { display: none; } }
   .en-app .modos { padding-right: 70px; }   /* arriba a la derecha va la X de la app */
   .modo.on { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--ambar); color: #1a1310; }
   .esp { flex: 1; }
   .chico { flex: none; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 6px 11px; font-size: .72rem; font-weight: 600; color: var(--gris); white-space: nowrap; }
-  a.chico { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }   /* «● Mundo 3D»: abre el Modo director (zona de 44 px) */
+  .modos .chico { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-decoration: none; }   /* «● Mundo 3D» (abre el Modo director) y «Tu material»: zona de 44 px */
   .pasos { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 2px 14px 8px; scrollbar-width: none; }
   .pasos::-webkit-scrollbar { display: none; }
   .paso { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #3a3937; background: var(--cuerpo); color: #bdb6ac; border-radius: 999px; padding: 4px 10px 4px 4px; min-height: 32px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
@@ -97,7 +99,7 @@
   .hacer .grande { min-height: 50px; border-radius: 16px; box-shadow: 0 -10px 22px 8px var(--negro); } .hacer small { display: block; font-weight: 500; font-size: .74rem; }
   .pago { position: fixed; inset: 0; z-index: 30; display: grid; align-items: end; justify-items: center; background: rgba(11,10,10,.72); }
   .pago > div { width: min(100%, 520px); max-height: 88dvh; overflow-y: auto; display: grid; gap: 12px; padding: 20px 18px max(18px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--cuerpo); }
-  .pago h2 { margin: 0; font: 600 1.5rem/1.15 var(--display); } .pago p { margin: 0; color: var(--papel); font-size: .88rem; } .pago ul { list-style: none; margin: 0; padding: 0; }
+  .pago h2 { margin: 0; font: 500 1.32rem/1.2 var(--display); letter-spacing: -.01em; } .pago p { margin: 0; color: var(--papel); font-size: .88rem; } .pago ul { list-style: none; margin: 0; padding: 0; }
   .pago li { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid #45423f; font-size: .9rem; } .pago li b { flex: none; } .pago li.total { border: 0; font-weight: 700; font-size: 1.05rem; } .pago li.falta { color: var(--ambar); }
   .pago .grande { min-height: 50px; border-radius: 16px; font-size: 1rem; } .pago .grande:disabled { opacity: .6; }
   @media (min-width: 700px) { .pago { align-items: center; } .pago > div { border-radius: 22px; } }
@@ -133,7 +135,27 @@
   .agregar input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   .agregar em { font-style: normal; font-weight: 500; color: var(--gris); font-size: .7rem; }
   .seguir { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
-  /* Video de artista: la canción y el formato antes del tablero (B · Tablero primero; specs/2026-12-17-videos-artista) */
+  /* Video de artista: el estudio por pasos (Juan, 25-dic-2026: «A · Del perfil al estudio»; specs/2026-12-17-videos-artista) */
+  .estudio { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 0 14px 8px; }
+  .estudio .cima { font: 600 .66rem var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
+  .estudio .cima b { color: var(--tinta); }
+  .estudio .x { width: 44px; height: 44px; margin: -10px -8px -10px 0; border: 0; background: none; color: var(--gris); font-size: 1.1rem; }
+  .estudio .raya { grid-column: 1 / -1; display: flex; gap: 3px; margin: 2px 0 4px; }
+  .estudio .raya i { flex: 1; height: 4px; border-radius: 2px; background: var(--boton); } .estudio .raya i.hecho { background: #8a6a3c; } .estudio .raya i.ahora { background: var(--ambar); }
+  .estudio h2 { grid-column: 1 / -1; margin: 0; outline: 0; font: 500 1.28rem/1.16 var(--display); letter-spacing: -.01em; }
+  .estudio p { grid-column: 1 / -1; margin: 0; color: var(--gris); font-size: .8rem; }
+  .pie-e { display: flex; gap: 8px; align-items: center; } .pie-e .grande { flex: 1; min-height: 44px; } .pie-e span { flex: 1; text-align: center; color: var(--gris); font-size: .78rem; }
+  .app:not([data-paso="3"])[data-paso] .pasos, .app[data-paso="1"] .cuenta { display: none; }
+  .idea { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #1b1a19; font-size: .9rem; } .idea small { display: block; margin-bottom: 3px; font: 600 .62rem var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
+  #material { z-index: 2; }   /* «Tu material» se abre encima del paso */
+  .narra ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .narra li button { width: 100%; min-height: 56px; display: flex; gap: 10px; align-items: flex-start; text-align: left; border: 1.5px solid transparent; border-radius: 14px; background: #1b1a19; padding: 10px 12px; }
+  .narra li button[aria-pressed="true"] { border-color: var(--ambar); }
+  .narra em { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--boton); display: grid; place-items: center; font: 700 .78rem var(--body); } .narra li button[aria-pressed="true"] em { background: var(--ambar); color: #1a1310; }
+  @media (orientation: landscape) and (max-height: 500px) {   /* acostado: el paso en una línea y sus botones al lado de lo que se dicta */
+    .estudio { grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: 14px; padding-bottom: 6px; } .estudio h2 { grid-column: 2; grid-row: 1; font-size: 1.15rem; } .estudio .raya { grid-column: 3; grid-row: 1; margin: 0; } .estudio .x { grid-column: 4; } .estudio p { display: none; }
+    .app[data-paso] .abajo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; } .app[data-paso] .cuenta { grid-column: 1 / -1; } .app[data-paso] .oido { display: none; } }
+  .narra b { display: block; font-size: .74rem; color: var(--gris); font-weight: 600; } .narra span span { display: block; font-size: .92rem; }
   .tuvideo label.campo { display: block; margin: 12px 0 6px; font: 600 .62rem var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
   .tuvideo input[type="text"] { width: 100%; border: 1px solid #4a4743; border-radius: 12px; background: var(--negro); color: var(--tinta); padding: 11px 12px; font-size: 1rem; }
   .fichas { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -149,7 +171,7 @@
   .lamina[hidden] { display: none; }
   @keyframes entra { from { opacity: 0; transform: translateY(14px) scale(.98); } }
   .lamina .cab { flex: none; display: flex; align-items: center; gap: 8px; }
-  .lamina .cab h2 { min-width: 0; margin: 0; font: 600 1.5rem/1.15 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lamina .cab h2 { min-width: 0; margin: 0; font: 500 1.32rem/1.2 var(--display); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lamina .sello { flex: none; border-radius: 8px; padding: 4px 9px; background: var(--cuerpo); font-size: .74rem; font-weight: 600; }
   .lamina .sello.ok { background: var(--listo); color: #fff; }
   .lamina .sello.cambio { background: var(--ambar); color: #1a1310; }
@@ -216,9 +238,13 @@
   .texto input { flex: 1; min-width: 0; border: 0; border-radius: 999px; padding: 11px 14px; background: var(--boton); color: var(--tinta); font: 500 1rem var(--body); }   /* 16 px: el iPhone no agranda la página al escribir */
   .texto input::placeholder { color: #8f8981; }
   .personaje { flex: none; border: 1px solid #5a5650; background: transparent; border-radius: 999px; padding: 10px 13px; font-weight: 600; font-size: .82rem; }
-  .aviso { position: absolute; left: 50%; bottom: 12px; z-index: 5; transform: translateX(-50%); max-width: 92%; padding: 8px 14px; border-radius: 12px; background: rgba(18,18,17,.92); border: 1px solid #3a3937; color: var(--tinta); font-size: .8rem; text-align: center; }
+  .aviso { position: absolute; left: 50%; bottom: 12px; z-index: 5; transform: translateX(-50%); width: max-content; max-width: 92%; padding: 8px 14px; border-radius: 12px; background: rgba(18,18,17,.92); border: 1px solid #3a3937; color: var(--tinta); font-size: .8rem; text-align: center; }
   .aviso[hidden] { display: none; }
   .lamina:not([hidden]) ~ .aviso { bottom: 96px; }   /* con la hoja abierta, el aviso va sobre el dibujo: nunca tapa «Así se queda» */
+  @media (min-height: 501px), (orientation: portrait) { .lamina:has(.fijar[hidden]):not([hidden]) ~ .aviso { bottom: 40px; } }
+  /* El aviso no tapa lo que se lee: mientras sale, lo de atrás le deja su alto (Juan, 31-dic-2026) */
+  .centro:not(.con-ficha):has(> .aviso:not([hidden])) > :is(.material, .corcho) { bottom: var(--aviso-h, 56px); }
+  .lamina:has(~ .aviso:not([hidden])) .lienzo { margin-bottom: calc(var(--aviso-h, 56px) - 8px); }
   @media (orientation: landscape) and (max-height: 500px) { .lamina:not([hidden]) ~ .aviso { position: fixed; z-index: 7; bottom: 14px; left: auto; right: 24px; transform: none; max-width: 45%; } }
   .aviso.mal { border-color: #b5432f; }
   .ocupado { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center; gap: 8px; background: rgba(18,18,17,.55); color: var(--papel); font: 600 1rem var(--mano); text-align: center; padding: 20px; }
@@ -295,6 +321,7 @@
   .luzv .grupo button { flex: none; min-height: 44px; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 0 10px; font-size: .78rem; font-weight: 600; color: var(--tinta); }
   .luzv .grupo button[aria-pressed="true"] { background: var(--tinta); color: var(--negro); border-color: var(--tinta); }
   .ficha .pildora.luzb { margin-top: 8px; }
+  .ficha .salto { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(181,67,47,.12); color: var(--grafito); font-size: .84rem; } .ficha .salto b, .ficha .salto span { display: block; } .ficha .salto span { margin-top: 8px; } .ficha .salto .pildora { margin-top: 8px; }
   /* Teléfono acostado: el centro es muy bajo; la Profundidad toma la pantalla, la escena a la izquierda y los ajustes a la derecha
      (con lugar para la roca arriba a la izquierda). */
   @media (orientation: landscape) and (max-height: 500px) {
@@ -316,9 +343,14 @@
     <span class="modo">FOTO</span><span class="modo">VIDEO</span><span class="modo">MOMENTS</span>
     <span class="modo on">✎ CREADOR</span>
     <span class="esp"></span>
-    <a class="chico" id="a-director" href="director.html" aria-label="Modo director: mundo 3D">● Mundo 3D</a>   <!-- Modo director (Juan, 24-dic-2026; registro pjmy1i0g8g95): alma/director.html -->
-    <button class="chico" id="b-material" type="button">Tu material · <span id="n-mat">0</span></button>
+    <a class="chico" id="a-director" href="director.html" aria-label="Modo director: mundo 3D">● <span class="largo">Mundo</span> 3D</a>   <!-- Modo director (Juan, 24-dic-2026; registro pjmy1i0g8g95): alma/director.html -->
+    <button class="chico" id="b-material" type="button"><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polyline points="7 3.5 20.5 3.5 20.5 17"/><rect x="3.5" y="7" width="13.5" height="13.5"/></svg><span class="largo">Tu material ·</span><span id="n-mat">0</span></button>
   </div>
+  <header class="estudio" id="estudio" hidden>
+    <span class="cima">Paso <b id="e-n">1</b> de 7</span><button type="button" class="x" id="e-x" aria-label="Volver a Jam Studio">✕</button>
+    <div class="raya" id="e-raya" aria-hidden="true"></div>
+    <h2 id="e-t" tabindex="-1"></h2><p id="e-s"></p>
+  </header>
   <div class="pasos" id="pasos" role="group" aria-label="Pasos del Modo creador">
     <button class="paso" type="button" aria-pressed="true" data-fase="storyboard"><i>1</i>Storyboard</button>
     <button class="paso" type="button" aria-pressed="false" data-fase="still"><i>2</i>Movie still</button>
@@ -340,9 +372,7 @@
       </div>
       <div class="seguir"><button class="grande" id="b-seguir" type="button">Seguir: describe la escena</button></div>
     </section>
-    <section class="material tuvideo" id="tuvideo" hidden aria-label="Tu video">
-      <h2>Tu video</h2>
-      <p class="sub">Elige la canción y para qué es. Después cuentas tu idea en el tablero y la armo en escenas del largo de tu canción.</p>
+    <section class="material tuvideo" id="tuvideo" hidden aria-label="Concepto">
       <label class="campo" for="v-nombre">Tu canción</label>
       <input id="v-nombre" type="text" maxlength="60" autocomplete="off" placeholder="Cómo se llama">
       <label class="campo">Para qué es</label>
@@ -352,8 +382,10 @@
       </div>
       <label class="campo">Cuánto dura</label>
       <div class="fichas" id="v-largo" role="group" aria-label="Cuánto dura"></div>
-      <div class="seguir"><button class="grande" id="v-seguir" type="button">Al tablero</button></div>
+      <div class="idea" id="v-idea"></div>
+      <div class="seguir" id="v-otro" hidden><button class="grande sec" id="v-nuevo" type="button">Empezar otro video</button></div>
     </section>
+    <section class="material narra" id="narra" hidden aria-label="Narra cada escena"><ol id="narra-l"></ol></section>
     <div class="lamina" id="lamina" hidden role="dialog" aria-label="Hoja de personaje">
       <div class="cab"><h2 id="hoja-nombre"></h2><span class="sello" id="hoja-sello"></span><button class="cerrar" id="hoja-x" type="button" aria-label="Cerrar la hoja">×</button></div>
       <div class="barra" id="pjs" role="group" aria-label="Personajes"></div>
@@ -393,6 +425,7 @@
       <button class="destino" id="b-destino" type="button" aria-pressed="false" hidden>Transición</button>
       <button class="personaje" id="b-personaje" type="button">Personajes</button>
     </div>
+    <div class="pie-e" id="pie-e" hidden><button class="grande sec" id="e-atras" type="button">Atrás</button><button class="grande" id="e-sigue" type="button">Siguiente</button><span id="e-pronto" hidden></span></div>
   </div>
 </div>
 
@@ -411,14 +444,14 @@
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/creador-corrido.js?v=2026-12-31"></script>
 <script src="../js/creador-luz.js?v=2026-12-31-escena"></script>
-<script src="../js/creador-lapiz.js?v=2026-12-31-tablero"></script>
+<script src="../js/creador-lapiz.js?v=2026-12-31-salto"></script>
 <script>
 (function () {
   "use strict";
   var URL_HUB = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
   var L = window.CreadorLapiz;
   var EN_APP = /[?&]app=1\b/.test(location.search);
-  /* Video de artista (T1): «Crea tu video» del perfil de Música abre ?modo=artista: canción y formato, y directo al tablero. */
+  /* Video de artista (T1): «Crea tu video» del perfil de Música abre ?modo=artista: el estudio por pasos. */
   var ARTISTA = /[?&]modo=artista\b/.test(location.search);
   var QUIETO = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var LADO = 384, CALIDAD = 0.6, MAX_CUADROS = 6, MAX_MAT = 8;
@@ -440,7 +473,7 @@
       .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet." }; });
   }
   var tAviso = 0;
-  function aviso(t, mal, ms) { var a = $("aviso"); clearTimeout(tAviso); a.textContent = t || ""; a.className = "aviso" + (mal ? " mal" : ""); a.hidden = !t; if (t) tAviso = setTimeout(function () { a.hidden = true; }, ms || 4200); }
+  function aviso(t, mal, ms) { var a = $("aviso"); clearTimeout(tAviso); a.textContent = t || ""; a.className = "aviso" + (mal ? " mal" : ""); a.hidden = !t; if (t) { $("centro").style.setProperty("--aviso-h", a.offsetHeight + 20 + "px"); tAviso = setTimeout(function () { a.hidden = true; }, ms || 4200); } }
   function ocupado(t) { S.ocupado = !!t; $("ocupado").hidden = !t; $("ocupado-t").textContent = t || ""; }
 
   /* ── Las fases (Juan, 18-dic-2026): Storyboard → Movie still → Creación; Video dice «pronto». No se salta un paso. ── */
@@ -456,6 +489,7 @@
   }
   function pintarPista() {
     var f = S.escena.fase || "storyboard";
+    if (ARTISTA && S.paso < 3) { $("i-texto").placeholder = S.paso === 2 ? "Narra la escena " + (S.foco || 1) + "…" : S.escena.paneles.length ? "Qué le cambias a tu idea…" : "Cuenta tu idea…"; return; }
     $("i-texto").placeholder = f === "still" ? (S.campo ? PISTA[S.campo] : "Di cómo es: luz, lugar, quién, efectos…") : f === "creacion" ? (S.destino === "transicion" ? "Cómo pasa al siguiente panel…" : "Qué pasa en este panel…") : "Escribe aquí…";
   }
   $("pasos").addEventListener("click", function (ev) {
@@ -502,7 +536,7 @@
     S.foco = n; S.campo = ""; S.fichaCerrada = false;
     if (n && n >= S.escena.paneles.length && S.destino === "transicion") { ponerDestino("escena"); }   // el último panel no tiene transición
     Array.prototype.forEach.call($("rejilla").children, function (c) { c.setAttribute("aria-pressed", Number(c.dataset.n) === S.foco ? "true" : "false"); });
-    pintarCuenta(); pintarPista(); pintarFicha(); alVista();
+    pintarCuenta(); pintarPista(); pintarFicha(); alVista(); pintarNarra();
   }
   function fila(k, st, falta) {
     var b = el("button", "fila" + (falta.indexOf(k) >= 0 ? " falta" : "")); b.type = "button"; b.dataset.campo = k;
@@ -546,6 +580,8 @@
       rs.type = "button"; rs.setAttribute("aria-expanded", S.stillAbierto ? "true" : "false"); rs.onclick = function () { S.stillAbierto = !S.stillAbierto; pintarFicha(); };
       cu.appendChild(rs);
       if (S.stillAbierto) L.ESQUEMA.ficha.forEach(function (k) { var r = fila(k, st, falta); r.disabled = true; cu.appendChild(r); });
+      var ns = S.escena.video ? 0 : L.saltos(S.escena, p.n).length;   // arriba, para que se vea sin bajar; tocarla lleva al aviso
+      if (ns) { var av = el("button", "resumen falta", (ns === 1 ? "Hay un salto" : "Hay " + ns + " saltos") + " al pasar al " + (p.n + 1) + " ▾"); av.type = "button"; av.onclick = function () { var d = cu.querySelector(".salto"); cu.scrollTop = d.offsetTop - cu.offsetTop; }; cu.appendChild(av); }
       cu.appendChild(el("h4", "", "Qué pasa"));
       var pp = el("button", "papeles"); pp.type = "button"; pp.setAttribute("aria-pressed", S.destino === "escena" ? "true" : "false"); pp.setAttribute("aria-label", "Notas del panel " + p.n + ": dicta aquí");
       if (p.notas.length) {
@@ -560,11 +596,21 @@
         var tn = p.transicion.notas; pl.appendChild(el("em", "", tn.length ? tn[tn.length - 1].texto + (tn.length > 1 ? " (y " + (tn.length - 1) + " más)" : "") : "Tócala y di cómo pasa al siguiente."));
         pl.onclick = function () { ponerDestino("transicion"); };
         cu.appendChild(pl);
+        if (!S.escena.video) pintarSaltos(cu, p.n);
         if (!S.escena.video) { var an = el("button", "pildora", "Animar del " + p.n + " al " + (p.n + 1)); an.type = "button"; an.appendChild(el("em", "", "Primero ves cuánto cuesta.")); an.onclick = function () { verPrecio("paso", [p.n]); }; cu.appendChild(an); }
       }
     }
     box.appendChild(cu); cu.scrollTop = arriba;
     medirFicha();
+  }
+  /* El aviso del salto (CreadorLapiz.saltos): lo que cambia sin razón al pasar al siguiente y cómo dejarlo bien. Es a lápiz: gratis. */
+  function pintarSaltos(cu, n) {
+    var l = L.saltos(S.escena, n); if (!l.length) return;
+    var d = el("div", "salto"); d.appendChild(el("b", "", l.length === 1 ? "Aquí hay un salto" : "Aquí hay " + l.length + " saltos"));
+    function boton(t, f) { var b = el("button", "pildora", t); b.type = "button"; b.onclick = function () { f(); pintarTablero([]); pintarFicha(); guardar(); }; d.appendChild(b); }
+    l.forEach(function (s) { d.appendChild(el("span", "", s.texto)); boton(s.arreglo, function () { L.arreglaSalto(S.escena, n, s); aviso("Listo: arreglé el panel " + (n + 1) + "."); }); });
+    boton("Es a propósito: pasa por negro", function () { S.escena.paneles[n - 1].transicion.tipo = "fundido_negro"; aviso("Listo: del " + n + " al " + (n + 1) + " pasa por negro."); });
+    cu.appendChild(d);
   }
   /* ═════════ Profundidad de escena (Juan eligió C · Luz viva, 30-dic-2026; registro pjmya161lb556) ═════════
      El panel en foco a pantalla, con su mapa de distancia (CreadorLapiz.capas → CreadorLuz.mapa). La luz viva es la luz principal
@@ -983,7 +1029,7 @@
     var suelta = function () { x0 = null; };
     lz.addEventListener("pointerup", suelta); lz.addEventListener("pointercancel", suelta);
   })();
-  $("b-personaje").onclick = function () { S.aStill = false; abrirHoja(); };
+  $("b-personaje").onclick = function () { S.aStill = false; aviso(""); abrirHoja(); };   // el aviso de antes era de otra cosa: no entra a la hoja
 
   /* ═════════ Describir: palabras → Claude → paneles (o solo lo que cambia) ═════════ */
   /* Para guardar, un personaje aprobado va solo con su hoja (id y versión): al abrir, el Hub lo trae de ella. */
@@ -1014,6 +1060,7 @@
     var f = S.escena.fase || "storyboard", abierta = !$("lamina").hidden && !S.verGuardadas && pjActual(), hoja = S.escena.paneles.length ? abierta : null;   // sin paneles, lo que se dice es la escena nueva
     if (abierta && L.apruebaHoja(texto, abierta.nombre)) { oido("Dijiste", texto); fijarHoja(); return; }
     if (hoja) return describir(texto, hoja);   // con la hoja abierta, lo que se dice es de ese personaje, en cualquier fase
+    if (ARTISTA && S.paso === 1) return contarIdea(texto);
     if (f === "still") return fichaPorVoz(texto);
     if (f === "creacion") return notaPorVoz(texto);
     return describir(texto);
@@ -1076,6 +1123,7 @@
       var av = (x.avisos || []).concat(t.avisos), resumen = x.r.salida && x.r.salida.resumen;
       aviso([resumen].concat(av).filter(Boolean).join(" "), !!av.length, 6000);
       guardar();
+      if (ARTISTA && S.paso === 1 && !hoja) irPaso(2); else pintarNarra();   // con la idea contada, a narrar cada escena; un cambio de personaje no mueve el paso
     }).catch(function (err) { ocupado(""); aviso(String((err && err.message) || err), true, 6000); });
   }
   function guardar(callado) { if (!S.escena.id) return Promise.resolve({ ok: false }); return pedir("creadorGuardar", { escena: escenaParaHub(true) }).then(function (r) { if (r && !r.ok && r.error && !callado) aviso(r.error, true); return r; }); }
@@ -1094,11 +1142,57 @@
       alTerminar: function (err) { var seguia = S.oyendo; S.oyendo = null; b.setAttribute("aria-pressed", "false"); if (err && seguia) aviso(/not-allowed|permiso/.test(err) ? "Sin permiso del micrófono: escríbelo." : "No te oí bien; toca Describir otra vez.", true); } });
   };
 
-  /* ═════════ Video de artista: canción y formato, y directo al tablero (Juan eligió B · Tablero primero, 17-dic-2026) ═════════ */
+  /* ═════════ Video de artista: el estudio por pasos (Juan eligió A · Del perfil al estudio, 25-dic-2026) ═════════
+     Hoy se hacen 3 de los 7 pasos: Concepto (canción, formato e idea), Narra (cada escena con su voz) y Tablero (el corcho
+     de siempre, con sus fases). Los demás se ven en la raya y dicen «pronto»: llegan con T3 a T7 (tareas.md). */
+  var PASOS = [["Concepto", "Elige tu canción y cuenta tu idea, con tu voz o escrita."], ["Narra", "Toca una escena y di qué pasa y qué se ve."], ["Tablero", "En cada escena dices si sales tú o tu avatar."],
+    ["Graba o avatar"], ["Mundo"], ["Edita"], ["Publica"]], HECHOS = 3;
+  function irPaso(n) {
+    n = Math.max(1, Math.min(HECHOS, n)); var nuevo = S.paso !== n; S.paso = n;
+    document.querySelector(".app").dataset.paso = n; $("estudio").hidden = $("pie-e").hidden = false;
+    $("e-n").textContent = n; $("e-t").textContent = PASOS[n - 1][0]; $("e-s").textContent = PASOS[n - 1][1];
+    $("e-raya").innerHTML = PASOS.map(function (x, i) { return '<i class="' + (i + 1 < n ? "hecho" : i + 1 === n ? "ahora" : "") + '"></i>'; }).join("");
+    verMaterial(false); $("tuvideo").hidden = n !== 1; $("narra").hidden = n !== 2;
+    if (n < 3 && (S.escena.fase || "storyboard") !== "storyboard") { S.escena.fase = "storyboard"; S.campo = ""; }   // lo que se dice en Concepto y Narra cambia las escenas
+    if (n === 2 && !S.foco) S.foco = 1;
+    pintarFase(); pintarNarra(); pintarConcepto(); pintarTablero([]);
+    if (n < 3) $("b-describir").lastChild.textContent = n === 1 ? "Contar" : "Narrar";
+    $("e-atras").hidden = n === 1; $("e-sigue").hidden = n === HECHOS; $("e-pronto").hidden = n !== HECHOS;
+    $("e-pronto").textContent = "Sigue: " + PASOS[HECHOS][0] + " · pronto";
+    if (nuevo) try { $("e-t").focus({ preventScroll: true }); } catch (e) {}   // VoiceOver lee en qué paso está
+  }
+  function pintarConcepto() {
+    var hay = !!S.escena.paneles.length, idea = $("v-idea");
+    idea.textContent = ""; idea.appendChild(el("small", "", "Tu idea"));
+    idea.appendChild(document.createTextNode(S.idea ? "«" + S.idea + "»" : hay ? "Ya está en " + S.escena.paneles.length + " escenas. Para cambiarla, dilo abajo." : "Toca Contar y di quién sale, dónde y qué pasa. La armo en escenas del largo de tu canción."));
+    $("v-otro").hidden = !hay; $("v-nombre").disabled = hay;   // con escenas ya hechas, la canción y el largo no cambian: se empieza otro
+    Array.prototype.forEach.call(document.querySelectorAll("#v-formato button, #v-largo button"), function (b) { b.disabled = hay; });
+  }
+  function pintarNarra() {
+    if (!ARTISTA || S.paso !== 2) return;
+    var ol = $("narra-l"), ini = inicios(S.escena.paneles); ol.textContent = "";
+    S.escena.paneles.forEach(function (p, i) {
+      var li = el("li"), b = el("button"), t = el("span"); b.type = "button"; b.setAttribute("aria-pressed", S.foco === p.n ? "true" : "false");
+      t.appendChild(el("b", "", L.mmss(ini[i]) + "–" + L.mmss(ini[i] + (Number(p.seg) || 0)) + (p.quien ? " · " + (p.quien === "avatar" ? "Avatar" : "Tú") : ""))); t.appendChild(el("span", "", p.nota || "Sin narrar"));
+      b.appendChild(el("em", "", String(p.n))); b.appendChild(t); b.onclick = function () { enfocar(p.n); }; li.appendChild(b); ol.appendChild(li);
+    });
+  }
+  function contarIdea(texto) {
+    texto = String(texto || "").trim(); if (!texto || S.ocupado) return;
+    if (!S.escena.paneles.length) empezarVideo();
+    S.foco = 0; S.idea = S.idea && S.escena.paneles.length ? S.idea + " · " + texto : texto; pintarConcepto(); describir(texto);
+  }
+  $("e-atras").onclick = function () { irPaso(S.paso - 1); };
+  $("e-sigue").onclick = function () {
+    if (S.ocupado) return;
+    if (!S.escena.paneles.length) { aviso("Primero cuenta tu idea: toca Contar o escríbela."); $("i-texto").focus(); return; }
+    irPaso(S.paso + 1);
+  };
+  $("e-x").onclick = function () { location.href = "musica-estudio.html" + (EN_APP ? "?app=1" : ""); };
+  $("v-nuevo").onclick = function () { S.escena = { id: "", titulo: "", seq: 1, fase: "storyboard", personajes: [], material: [], paneles: [] }; S.foco = 0; S.idea = ""; pintarMaterial(); $("v-nombre").value = cancionDeJam(); irPaso(1); };
   var LARGOS = { redes: [30, 45, 60, 90, 120], musical: [120, 150, 180, 210, 240] };
   var TV = { formato: "redes", seg: 45 };
   function sinPermiso(r) { return ARTISTA && r && /solo para el administrador principal/.test(r.error || "") ? "Crea tu video llega pronto para todos los artistas; hoy lo prueba el equipo de Spacio AM." : ""; }
-  function verTuVideo(si) { $("tuvideo").hidden = !si; if (si) verMaterial(false); }
   /* Lo que Jam Studio guardó en este aparato (alma_estudio_v2): el estilo y el tempo dan un nombre de partida. */
   function cancionDeJam() {
     try { var o = JSON.parse(localStorage.getItem("alma_estudio_v2") || "null"); if (o && o.estilo) return "Mi canción · " + String(o.estilo).slice(0, 16) + (o.bpm ? " " + Math.round(o.bpm) + " bpm" : ""); } catch (e) {}
@@ -1114,7 +1208,7 @@
   $("v-largo").addEventListener("click", function (ev) { var b = ev.target.closest(".ficha-op"); if (!b) return; TV.seg = Number(b.dataset.seg); pintarLargos(); });
   function iniciarArtista() {
     var modo = document.querySelector(".modo.on"); if (modo) modo.textContent = "♪ TU VIDEO";
-    $("v-nombre").value = cancionDeJam(); pintarLargos(); verTuVideo(true);
+    $("v-nombre").value = cancionDeJam(); pintarLargos(); irPaso(1);
   }
   /* El tablero en modo artista: el título del vacío y la pista hablan de la canción. */
   function pintarArtista() {
@@ -1123,17 +1217,17 @@
     vac.querySelector("p").textContent = "Di o escribe tu idea para «" + (v.cancion.nombre || "tu canción") + "» (" + L.mmss(v.cancion.seg) + "). La armo en escenas del largo de tu canción; en cada una dices si sales tú o tu avatar.";
     pintarCuenta();
   }
-  $("v-seguir").onclick = function () {
+  function empezarVideo() {
     var nombre = $("v-nombre").value.trim() || "Mi canción";
-    S.escena = { id: "", titulo: nombre, seq: 1, fase: "storyboard", personajes: [], material: [], paneles: [], video: L.normVideo({ formato: TV.formato, cancion: { nombre: nombre, seg: TV.seg } }) };
-    S.foco = 0; verTuVideo(false); pintarMaterial(); pintarTablero([]); pintarFase(); pintarArtista(); $("i-texto").focus();
-  };
+    S.escena = { id: "", titulo: nombre, seq: 1, fase: "storyboard", personajes: S.escena.personajes || [], material: S.escena.material || [], paneles: [], video: L.normVideo({ formato: TV.formato, cancion: { nombre: nombre, seg: TV.seg } }) };
+    S.foco = 0; pintarMaterial(); pintarArtista();
+  }
 
   /* ═════════ Al abrir: la última escena (o empezar por Tu material) ═════════ */
   pintarMaterial(); pintarTablero([]);
   if (ARTISTA) iniciarArtista();
   pedir("creador", {}).then(function (r) {
-    if (ARTISTA && r && !r.ok) { verTuVideo(false); aviso(sinPermiso(r) || r.error || "No salió.", true, 9000); return null; }
+    if (ARTISTA && r && !r.ok) { aviso(sinPermiso(r) || r.error || "No salió.", true, 9000); return null; }
     if (S.desdeApp || !r || !r.ok || !r.ultima || /[?&]nueva=1\b/.test(location.search)) return null;
     return pedir("creador", { id: r.ultima });
   }).then(function (r) {
@@ -1144,7 +1238,8 @@
     var e = L.normalizar(r.escena); e.id = r.escena.id;
     e.material = (r.escena.material || []).map(function (m) { return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: (m.fotos || []).map(function (c) { return { s: c.s, id: c.id }; }) }; });
     e.paneles = L.tope(e.paneles, e.material, L.limites(e)).paneles; S.escena = e;
-    verMaterial(false); S.fichaCerrada = S.escena.fase === "still"; verTuVideo(false); pintarMaterial(); pintarTablero([]); pintarFase(); pintarArtista();
+    verMaterial(false); S.fichaCerrada = S.escena.fase === "still"; pintarMaterial(); pintarTablero([]); pintarFase(); pintarArtista();
+    if (ARTISTA) { TV = { formato: e.video.formato, seg: e.video.cancion.seg }; $("v-nombre").value = e.video.cancion.nombre || ""; pintarLargos(); irPaso(3); }   // retoma en el Tablero
     if (r.escena.sinHoja) aviso("No encontré la hoja de " + r.escena.sinHoja.join(", ") + ". Descríbelo otra vez.", true, 8000);
   });
 })();

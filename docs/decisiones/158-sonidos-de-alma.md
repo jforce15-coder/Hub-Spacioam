@@ -1,6 +1,6 @@
 # 158 · Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada
 **Estado:** vigente
-**Fecha:** 22-dic-2026 · **Quién decidió:** Juan (qué: la familia C · Madera tibia, más grave, elegida en su banco el 18-dic-2026) · Claude (técnica: cómo; pedido por Alma)
+**Fecha:** 22-dic-2026 · **Quién decidió:** Juan (qué: la familia **B · Cristal**, más aire y más corta, elegida en su banco el 30-dic-2026; antes, el 18-dic, la C · Madera tibia) · Claude (técnica: cómo; pedido por Alma)
 
 ## Contexto
 Juan, 18-dic-2026: un efecto para «cuando inicia una llamada y cuando finaliza», y que la isla, la barra de arriba y la de
@@ -28,6 +28,9 @@ momentos y las reglas de calma están en `specs/2026-12-18-sonidos-de-alma/spec.
   La barra de abajo suena solo donde está (el inicio) y nunca al levantar la roca.
 - **Los golpes del motor propio** (Decisión 244) no son archivos: se calculan. Pasan por esta misma puerta, que les presta su audio con
   `SANav.sonidoMotor()` o devuelve null cuando calla. Apagados de fábrica; en la app, callan.
+- **La familia es B · Cristal** (30-dic-2026, su última elección en el mismo banco): tres notitas de cristal que suben al empezar y dos que
+  bajan al terminar, casi sin vaivén; la goma, la gota, el vidrio y la piedra, más agudos y cortos. La receta es la del banco, nota por nota.
+  Los picos (qué tan fuerte suena cada uno) y las reglas de calma no cambiaron.
 - **Los archivos** los hace `tools/sonidos-de-alma.py` (solo biblioteca estándar, semilla fija); nada sale de un video ni de
   ElevenLabs (spec R-04).
 
@@ -39,6 +42,7 @@ momentos y las reglas de calma están en `specs/2026-12-18-sonidos-de-alma/spec.
 
 ## Lo que no se toca
 - Sonar al cambiar de pestaña, al desplazar, con cada botón común, el Gesto de la roca o el Aviso del halo.
+- Volver a Madera tibia: fue la elección anterior.
 - Tocar `alma-trabaja.wav` ni la música de espera.
 
 ## Dónde vive

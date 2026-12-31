@@ -9,7 +9,7 @@
 <title>Modo creador · Alma</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
 <!-- Modo creador de la Cámara · paso 0 «Escena» (Juan, 14-dic-2026; registro pjmxnc57n8715). Se abre desde la Cámara
      (Foto · Video · Moments · Creador). Primero «Tu material»: videos y fotos propios (del carrete o, si se abrió desde un
      rollo, sus tomas: la app los pasa con CreadorMaterialApp). De cada video salen aquí cuadros clave chicos con su segundo;
@@ -27,7 +27,7 @@
   :root { color-scheme: dark;
     --negro: #121211; --cuerpo: #2E2D2C; --boton: #3A3937; --papel: #F3E7D0; --ambar: #F0A64A; --tinta: #EDE8E1;
     --gris: #A39E96; --grafito: #34302C; --azul: #7FA2DE; --corcho: #6b4a30; --postit: #f6e7a6; --falta: #b5432f; --rotulo: #8a5a2b; --listo: #3f6b3a; --tenue: #6b645b;
-    --display: "Cormorant Garamond", Cormorant, Garamond, Georgia, serif;
+    --display: var(--letra-alma);
     --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
     --mano: "Bradley Hand", Noteworthy, "Marker Felt", "Segoe Print", Georgia, serif;
     --ease: cubic-bezier(.23,1,.32,1); }
@@ -75,7 +75,7 @@
   .tj.dibuja svg [class] { animation: trazo .9s ease-out both; }
   @keyframes trazo { from { opacity: 0; } }
   .vacio { display: grid; place-items: center; align-content: center; gap: 8px; min-height: 100%; padding: 22px; text-align: center; color: var(--papel); }
-  .vacio h2 { margin: 0; font: 600 1.6rem/1.1 var(--display); }
+  .vacio h2 { margin: 0; font: 500 1.41rem/1.16 var(--display); letter-spacing: -.01em; }
   .vacio p { margin: 0; max-width: 30ch; color: #d9cbb2; font: 600 .95rem/1.3 var(--mano); }
 
   /* El tablero de Movie stills (A · Pasos, 31-dic-2026): cada still con su número y su segundo encima, y debajo el plano y la cámara, lo que pasa y sus efectos */
@@ -120,7 +120,7 @@
 
   /* Tu material */
   .material { position: absolute; inset: 0; overflow-y: auto; padding: 16px 14px; background: var(--cuerpo); }
-  .material h2 { margin: 0 0 2px; font: 600 1.55rem/1.1 var(--display); }
+  .material h2 { margin: 0 0 2px; font: 500 1.36rem/1.16 var(--display); letter-spacing: -.01em; }
   .material p.sub { margin: 0 0 12px; color: var(--gris); font-size: .8rem; }
   .mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .mat { position: relative; border-radius: 10px; overflow: hidden; background: #1b1a19; border: 1px solid #3a3937; }
@@ -134,7 +134,7 @@
   .agregar em { font-style: normal; font-weight: 500; color: var(--gris); font-size: .7rem; }
   .seguir { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
   /* Video de artista: la canción y el formato antes del tablero (B · Tablero primero; specs/2026-12-17-videos-artista) */
-  .tuvideo label.campo { display: block; margin: 12px 0 6px; font: 600 .62rem var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
+  .tuvideo label.campo { display: block; margin: 12px 0 6px; font: 600 .62rem var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
   .tuvideo input[type="text"] { width: 100%; border: 1px solid #4a4743; border-radius: 12px; background: var(--negro); color: var(--tinta); padding: 11px 12px; font-size: 1rem; }
   .fichas { display: flex; flex-wrap: wrap; gap: 8px; }
   .ficha-op { min-height: 44px; min-width: 44px; border: 1px solid #4a4743; background: var(--negro); color: var(--tinta); border-radius: 999px; padding: 9px 14px; font-weight: 600; font-size: .85rem; }
@@ -204,9 +204,9 @@
   .tiempo b.lleno { color: var(--ambar); }
   .tiempo span { font-size: .8rem; color: var(--gris); }
   .tiempo small { display: block; font-size: .64rem; color: #7d776f; }
-  .oido { min-height: 0; font: 500 1.02rem/1.22 var(--display); color: var(--tinta); }
+  .oido { min-height: 0; font: 500 .94rem/1.32 var(--display); color: var(--tinta); }
   .oido:empty { display: none; }
-  .oido .etiq { display: block; font: 600 .56rem var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--ambar); }
+  .oido .etiq { display: block; font: 600 .56rem var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--ambar); }
   .botones { display: flex; gap: 8px; align-items: center; }
   .describir { flex: none; display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 999px; padding: 11px 16px; background: var(--ambar); color: #1a1310; font-weight: 700; }
   .describir[aria-pressed="true"] { background: #fff; animation: late 1.2s ease-in-out infinite; }
@@ -239,18 +239,18 @@
   .ficha .mini svg { width: 100%; height: auto; display: block; }
   .ficha .tit { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; cursor: pointer; }
   .ficha .tit b { display: block; font: 700 .9rem var(--body); }
-  .ficha .tit small { font: 700 .68rem var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
+  .ficha .tit small { font: 700 .68rem var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
   .ficha .cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
   .ficha .estado { margin: 0 0 6px; font: 600 .74rem var(--body); color: var(--tenue); }
   .ficha .estado.ok { color: var(--listo); }
   .ficha .fila { display: grid; grid-template-columns: 96px 1fr; min-height: 44px; gap: 8px; width: 100%; align-items: baseline; border: 0; border-top: 1px solid rgba(52,48,44,.12); padding: 7px 4px; background: none; text-align: left; color: var(--grafito); }
-  .ficha .fila small { font: 700 .68rem var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+  .ficha .fila small { font: 700 .68rem var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
   .ficha .fila span { font: 600 .9rem/1.25 var(--mano); }
   .ficha .fila.falta span { color: var(--falta); }
   .ficha .fila[aria-pressed="true"] { background: rgba(240,166,74,.22); border-radius: 6px; }
   .ficha .resumen { width: 100%; border: 0; border-radius: 8px; padding: 7px 10px; margin: 0 0 8px; background: rgba(52,48,44,.08); text-align: left; font: 600 .78rem var(--body); color: var(--listo); min-height: 44px; }
   .ficha .resumen.falta { color: var(--falta); }
-  .ficha h4 { margin: 4px 0 6px; font: 700 .68rem var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
+  .ficha h4 { margin: 4px 0 6px; font: 700 .68rem var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
   .ficha .papeles { display: flex; flex-direction: column; gap: 6px; width: 100%; border: 0; padding: 2px; background: none; text-align: left; border-radius: 6px; }
   .ficha .papeles[aria-pressed="true"] { outline: 2px solid var(--ambar); outline-offset: 2px; }
   .ficha .postit { display: block; padding: 7px 10px; background: var(--postit); color: var(--grafito); font: 600 .9rem/1.25 var(--mano); box-shadow: 0 3px 6px -3px rgba(0,0,0,.4); transform: rotate(var(--r, -1deg)); }
@@ -275,7 +275,7 @@
      arriba lo que se ve y abajo los ajustes, que se combinan. La luz viva (la de toda la escena, 31-dic-2026) se arrastra por el piso (de lado y al fondo) y sube o baja con el riel. */
   .luzv { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 10px; background: var(--negro); animation: entra .3s var(--ease) both; }
   .luzv .cab { flex: none; display: flex; align-items: center; gap: 8px; }
-  .luzv .cab h2 { flex: 1; margin: 0; font: 600 1.15rem var(--display); color: var(--tinta); }
+  .luzv .cab h2 { flex: 1; margin: 0; font: 500 1.06rem var(--display); color: var(--tinta); }
   .luzv .cab button { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid #3f3d3a; background: var(--cuerpo); padding: 0 14px; font-weight: 600; }
   .luzv .cab .listo { background: var(--ambar); color: #1a1310; border-color: var(--ambar); }
   .luzv .esc { position: relative; flex: none; width: 100%; max-width: calc(46vh * 16 / 9); aspect-ratio: 16 / 9; align-self: center; border-radius: 6px; overflow: hidden; background: #1d1b19; touch-action: none; }
@@ -286,12 +286,12 @@
   .luzv .riel { position: absolute; top: 8px; bottom: 8px; right: 4px; width: 44px; touch-action: none; }
   .luzv .riel::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: rgba(243,231,208,.35); }
   .luzv .riel i { position: absolute; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--papel); box-shadow: 0 2px 6px rgba(0,0,0,.5); display: grid; place-items: center; font: 700 .62rem var(--body); font-style: normal; color: var(--grafito); }
-  .luzv .riel small { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 700 .55rem var(--body); letter-spacing: .1em; color: var(--papel); text-transform: uppercase; text-shadow: 0 1px 2px #000; }
+  .luzv .riel small { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 700 .55rem var(--letra-rotulo); letter-spacing: .1em; color: var(--papel); text-transform: uppercase; text-shadow: 0 1px 2px #000; }
   .luzv .pie { flex: none; margin: 0; min-height: 2.6em; font: 600 .9rem/1.3 var(--mano); color: var(--papel); }
   .luzv .ajustes { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
   .luzv .grupo { flex: none; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .luzv .grupo::-webkit-scrollbar { display: none; }
-  .luzv .grupo > b { flex: none; width: 42px; font: 700 .58rem var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--gris); }
+  .luzv .grupo > b { flex: none; width: 42px; font: 700 .58rem var(--letra-rotulo); letter-spacing: .05em; text-transform: uppercase; color: var(--gris); }
   .luzv .grupo button { flex: none; min-height: 44px; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 0 10px; font-size: .78rem; font-weight: 600; color: var(--tinta); }
   .luzv .grupo button[aria-pressed="true"] { background: var(--tinta); color: var(--negro); border-color: var(--tinta); }
   .ficha .pildora.luzb { margin-top: 8px; }

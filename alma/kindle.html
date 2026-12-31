@@ -29,26 +29,26 @@
   body { margin: 0; background: var(--crema); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
   main { max-width: 760px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .barra { display: flex; align-items: center; gap: 12px; }
-  .barra .t { flex: 1; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+  .barra .t { flex: 1; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
   .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); cursor: pointer; }
   .redondo svg { width: 20px; height: 20px; }
   .portada { margin: 34px 0 18px; }
-  .portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
-  .portada h1 { margin: 10px 0 12px; font: 400 clamp(34px, 8.5vw, 52px)/1.04 Valky, Georgia, serif; letter-spacing: -.01em; text-wrap: balance; }
+  .portada small { display: block; font: 600 10.5px var(--letra-rotulo); letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
+  .portada h1 { margin: 10px 0 12px; font: 500 clamp(30px, 7.5vw, 46px)/1.08 var(--letra-alma); letter-spacing: -.01em; text-wrap: balance; }
   .portada p { margin: 0; max-width: 58ch; font: 400 16px/1.6 Montserrat, sans-serif; color: #5A5856; }
   .cifras { display: flex; flex-wrap: wrap; gap: 18px 28px; margin: 22px 0 6px; }
   .cifra b { display: block; font: 300 34px/1 Montserrat, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .cifra span { display: block; margin-top: 6px; font: 500 12.5px/1.35 Montserrat, sans-serif; color: var(--suave); }
   .sec { margin: 38px 0 14px; border-top: 1px solid var(--linea); padding-top: 18px; }
-  .sec h2 { margin: 0; font: 400 26px/1.1 Valky, Georgia, serif; }
+  .sec h2 { margin: 0; font: 500 23px/1.16 var(--letra-alma); letter-spacing: -.01em; }
   .sec p { margin: 6px 0 0; font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); }
   .lista { display: grid; gap: 10px; }
   .item { background: var(--papel); border-radius: 20px; padding: 14px 14px 14px 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; overflow: hidden; }
   .item .q { font: 600 14.5px/1.35 Montserrat, sans-serif; min-width: 0; overflow-wrap: anywhere; }
   .item .q i { font-style: normal; color: var(--durazno-t); }
   .item .d { grid-column: 1; font: 500 12.5px/1.45 Montserrat, sans-serif; color: #5A5856; min-width: 0; overflow-wrap: anywhere; }
-  .item .chip { display: inline-block; margin-left: 6px; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #FBEDE8; color: var(--durazno-t); vertical-align: 2px; }
-  .item button { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .item .chip { display: inline-block; margin-left: 6px; font: 600 9.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #FBEDE8; color: var(--durazno-t); vertical-align: 2px; }
+  .item button { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .item button:active { transform: scale(.96); }
   .item.se-va { transition: opacity .2s var(--ease), height .28s var(--ease), padding .28s var(--ease), margin .28s var(--ease); opacity: 0; }
   .vacio { padding: 18px 16px; border-radius: 20px; background: rgba(255,255,255,.6); font: 500 13.5px/1.5 Montserrat, sans-serif; color: var(--suave); }
@@ -65,12 +65,12 @@
   .seg { display: inline-flex; background: var(--arena); border-radius: 999px; padding: 3px; gap: 3px; justify-self: start; }
   .seg button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--suave); font: 600 12px Montserrat, sans-serif; letter-spacing: .06em; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--papel); color: var(--tinta); box-shadow: 0 4px 12px -6px rgba(70,50,40,.4); }
-  .forma label { display: grid; gap: 6px; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
+  .forma label { display: grid; gap: 6px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
   .forma input[type=text], .forma textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 14px; background: var(--crema); color: var(--tinta); font: 500 15px/1.45 Montserrat, sans-serif; text-transform: none; letter-spacing: 0; }
   .forma textarea { min-height: 140px; resize: vertical; font-size: 13.5px; }
   .forma input:focus, .forma textarea:focus { outline: 2px solid var(--durazno); outline-offset: 1px; }
   .fuente { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .fuente .boton, .principal { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .fuente .boton, .principal { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11.5px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .principal { background: var(--durazno); color: #fff; justify-self: stretch; font-size: 12px; }
   .principal[disabled] { opacity: .55; cursor: default; }
   .fuente .elegido { font: 500 13px/1.4 Montserrat, sans-serif; color: #5A5856; overflow-wrap: anywhere; }
@@ -94,7 +94,7 @@
   .forma label.conf input { width: 22px; height: 22px; flex: none; accent-color: var(--rojo); }
   .item .chip.debil { background: #F8E3DE; color: var(--rojo); }
   .pants { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-  .pants span { font: 600 10px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); margin-right: 4px; }
+  .pants span { font: 600 10px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); margin-right: 4px; }
   .item .pants button { grid-column: auto; grid-row: auto; min-height: 36px; padding: 0 12px; background: transparent; border: 1px solid var(--linea); color: var(--suave); letter-spacing: .04em; text-transform: none; font-size: 12px; }
   .item .pants button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 
@@ -109,12 +109,12 @@
   #kp-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .pant { min-width: 0; grid-template-columns: minmax(0, 1fr); }
   .pant > * { min-width: 0; }
-  .pant .rotulo { font: 600 10px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); margin-bottom: -4px; }
+  .pant .rotulo { font: 600 10px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); margin-bottom: -4px; }
   .elegir { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--linea); background: var(--arena); color: var(--tinta); text-align: left; cursor: pointer; font: inherit; transition: transform .12s var(--ease, ease); }
   .elegir > svg, .hoja .op > svg { width: 36px; height: 48px; display: block; }
   .elegir b, .hoja .op b { display: block; font: 600 14.5px/1.3 Montserrat, sans-serif; }
   .elegir small, .hoja .op small { display: block; margin-top: 2px; font: 500 12px/1.35 Montserrat, sans-serif; color: var(--suave); }
-  .elegir .cambiar { font: 600 11px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--durazno-t); display: flex; align-items: center; gap: 2px; }
+  .elegir .cambiar { font: 600 11px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; color: var(--durazno-t); display: flex; align-items: center; gap: 2px; }
   .elegir:active { transform: scale(.985); }
   .guarda { font: 500 12px/1.4 Montserrat, sans-serif; color: var(--suave); margin-top: -4px; }
   .guarda:empty { display: none; }
@@ -124,22 +124,22 @@
   .hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 760px; margin: 0 auto; max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; background: var(--crema); border-radius: 24px 24px 0 0; padding: 8px 16px max(20px, env(safe-area-inset-bottom)); transform: translateY(105%); visibility: hidden; transition: transform .32s cubic-bezier(.22,.61,.36,1), visibility 0s .32s; box-shadow: 0 -20px 40px -20px rgba(70,50,40,.35); }
   .hoja.on { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.22,.61,.36,1); }
   .hoja .asa { width: 40px; height: 5px; border-radius: 3px; background: #D9D2CA; margin: 2px auto 12px; }
-  .hoja h3 { margin: 0; font: 400 24px/1.15 Valky, Georgia, serif; overflow-wrap: anywhere; }
+  .hoja h3 { margin: 0; font: 500 21px/1.16 var(--letra-alma); letter-spacing: -.01em; overflow-wrap: anywhere; }
   .hoja .sub { margin: 4px 0 14px; font: 500 12.5px/1.45 Montserrat, sans-serif; color: var(--suave); }
   .hoja .op { display: grid; grid-template-columns: 36px minmax(0, 1fr) 24px; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px; margin-bottom: 6px; border-radius: 16px; border: 1px solid transparent; background: var(--papel); color: var(--tinta); text-align: left; cursor: pointer; font: inherit; }
   .hoja .op i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; }
   .hoja .op[aria-checked="true"] { border-color: var(--durazno); background: #FFF8F5; }
   .hoja .op[aria-checked="true"] b { color: var(--durazno-t); }
   .hoja .op[aria-checked="true"] i { background: var(--durazno-t); }
-  .hoja .cerrar { width: 100%; min-height: 48px; margin-top: 6px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 12px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .hoja .cerrar { width: 100%; min-height: 48px; margin-top: 6px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 12px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .pant .fila button.rev { background: transparent; border: 1px solid var(--linea); color: var(--rojo); }
   @media (prefers-reduced-motion: reduce) { .hoja, .velo, .elegir { transition: none; } }
   .pant .fila { display: flex; gap: 8px; flex-wrap: wrap; }
-  .pant .fila button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
-  .pant .chip { display: inline-block; margin-left: 8px; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #FBEDE8; color: var(--durazno-t); vertical-align: 2px; }
+  .pant .fila button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .pant .chip { display: inline-block; margin-left: 8px; font: 600 9.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #FBEDE8; color: var(--durazno-t); vertical-align: 2px; }
   .mano summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 600 12px Montserrat, sans-serif; color: var(--suave); }
   .mano[open] { display: grid; gap: 10px; }
-  .mano .boton { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; justify-self: start; }
+  .mano .boton { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11.5px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; justify-self: start; }
   .muestra { width: 100%; max-width: 280px; aspect-ratio: 758 / 1024; border-radius: 12px; background: var(--arena); display: block; }
   .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }   /* Inicio (la casita): igual en todas las páginas, .github/boton-inicio.js */
   .sa-fija { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 6px; background: var(--sa-fondo, #FAF8F6); box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--sa-fondo, #FAF8F6); }   /* la casita se queda a la vista al deslizar, .github/boton-inicio.js */

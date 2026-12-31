@@ -5,3 +5,14 @@
 @font-face{font-family:"Valky";src:url("../fonts/Valky-Regular.otf") format("opentype");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Valky";src:url("../fonts/Valky-Semibold.otf") format("opentype");font-weight:600;font-style:normal;font-display:swap}
 @font-face{font-family:"Valky";src:url("../fonts/Valky-Bold.otf") format("opentype");font-weight:700;font-style:normal;font-display:swap}
+
+/* LA LETRA DE ALMA (Juan, 31-dic-2026: «la misma que utilizamos para el logo de Alma, en donde modificamos la A sin el puente
+   del medio» y «Deja la Λ solo en los rótulos»). Se cambia aquí y cambia en Alma, Cocina, Health, Sala y Los 4:
+     --letra-alma    todo título (peso 500) y número grande (400): Montserrat, con la A de siempre, también en una sigla (IA, AM)
+     --letra-rotulo  todo rótulo en mayúsculas: Montserrat con la Λ del logo. La fuente la pone sola y el texto sigue diciendo «A»: se
+                     busca, se copia y se lee en voz alta igual. Si hay minúsculas al lado («Spacio AM») deja la A. Pesos 400, 500 y 600
+   Valky y Cormorant son de Spacio AM (Hub, recibos, tutoriales). Decisión 266 (docs/decisiones/266-la-letra-de-alma.md) */
+@font-face{font-family:"Alma Rotulos";src:url("../fonts/AlmaRotulos-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Alma Rotulos";src:url("../fonts/AlmaRotulos-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Alma Rotulos";src:url("../fonts/AlmaRotulos-SemiBold.woff2") format("woff2");font-weight:600 900;font-style:normal;font-display:swap}
+:root{--letra-alma:Montserrat,-apple-system,system-ui,sans-serif;--letra-rotulo:"Alma Rotulos",var(--letra-alma)}

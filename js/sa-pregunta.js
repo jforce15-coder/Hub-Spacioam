@@ -20,7 +20,7 @@
   var ETIQUETA = "Pregúntame lo que quieras de esto";
   var CSS = [
     ".sap{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;box-sizing:border-box}",
-    ".sap-etq{min-height:1.25em;text-align:center;font:600 10px/1.25 Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--sap-etq,rgba(255,253,251,.82))}",
+    ".sap-etq{min-height:1.25em;text-align:center;font:600 10px/1.25 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--sap-etq,rgba(255,253,251,.82))}",
     ".sap-fila{display:flex;gap:10px;align-items:center;width:100%;max-width:520px}",
     ".sap-mic{flex:none;width:50px;height:50px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--sap-tinta,#3E3F3F);background:var(--sap-campo,rgba(250,248,246,.95));-webkit-tap-highlight-color:transparent}",
     ".sap-mic.rec{color:#FFFDFB;background:var(--sap-acento,#E9826A);animation:sap-oye 1.6s ease-out infinite}",

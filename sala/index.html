@@ -57,7 +57,7 @@
   --tinta: #EDE8E1; --gris: #8E8983; --tenue: #5C5955;
   --ambar: #F0A64A; --verde: #7FD6A2; --lila: #B79CE8; --rojo: #FF4D3D;
   --oye: #E9826A;   /* el punto de «te escucho», el mismo de la isla de la app (i4-oye) */
-  --display: Valky, Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
+  --display: var(--letra-alma); --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace; --sis: -apple-system, "SF Pro Text", system-ui, "Helvetica Neue", Arial, sans-serif;
   --resorte: cubic-bezier(.3, 1.25, .55, 1); --resorte-s: .9s;   /* los de la roca (roca.json › resortes.boton), al llegar SANav.tokens */
   color-scheme: dark;
@@ -78,13 +78,13 @@ input { font: inherit; }
 .led.late { animation: latido 1s ease-in-out infinite; }
 @keyframes latido { 50% { opacity: .3; } }
 .tecla { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--tinta);
-  background: linear-gradient(180deg, #2A2927, #1C1B1A); border: 1px solid #000; box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 2px 0 #000, 0 3px 6px rgba(0,0,0,.5); text-transform: uppercase; }
+  background: linear-gradient(180deg, #2A2927, #1C1B1A); border: 1px solid #000; box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 2px 0 #000, 0 3px 6px rgba(0,0,0,.5); text-transform: uppercase; font-family: var(--letra-rotulo); }
 .tecla:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 1px 0 #000; }
 .tecla[aria-pressed="true"] { color: var(--ambar); }
 .tecla.roja { color: #fff; background: linear-gradient(180deg, #C8463C, #8E2C25); }
 .tecla.ambar { color: #1A1206; background: linear-gradient(180deg, #F6BC6E, #D98D31); }
 .tecla svg { width: 18px; height: 18px; flex: none; }
-.etq { font-size: 9px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--gris); }
+.etq { font-size: 9px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; font-family: var(--letra-rotulo); color: var(--gris); }
 .lcd { font: 600 12px/1 var(--mono); color: var(--ambar); background: var(--hundido); border-radius: 6px; padding: 5px 7px; box-shadow: inset 0 1px 3px #000; letter-spacing: .04em; white-space: nowrap; }
 .caja { background: linear-gradient(180deg, #1B1B1A, #141413); border: 1px solid var(--borde); border-radius: 16px; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 6px 16px rgba(0,0,0,.4); padding: 12px; }
 .campo { width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid #000; background: var(--hundido); color: var(--tinta); font-size: 16px; box-shadow: inset 0 1px 3px #000; }
@@ -134,7 +134,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
 /* ── Entrada ── */
 #entrada { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
 .entrada { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
-.entrada h1 { font: 400 34px/1 var(--display); margin: 4px 0 0; letter-spacing: -.01em; }
+.entrada h1 { font: 500 30px/1.08 var(--display); margin: 4px 0 0; letter-spacing: -.01em; }
 .entrada p { color: var(--gris); margin: 0; line-height: 1.45; font-size: 14px; }
 .entrada .tecla { min-height: 54px; font-size: 12px; width: 100%; }
 .entrada .err { color: var(--rojo); min-height: 18px; }
@@ -148,7 +148,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
 #diapo { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.05); background: #000; }
 #canva { position: absolute; inset: 34px 8px 8px; width: calc(100% - 16px); height: calc(100% - 42px); border: 0; border-radius: 8px; background: #000; }
 #sinSenal { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--tenue); padding: 20px; }
-#sinSenal b { display: block; font: 400 20px var(--display); color: var(--gris); margin-bottom: 4px; }
+#sinSenal b { display: block; font: 500 18px var(--display); color: var(--gris); margin-bottom: 4px; }
 .marcador { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; align-items: center; gap: 8px; z-index: 3; pointer-events: none; }
 .marcador .lcd { font-size: 11px; }
 .marcador .der { margin-left: auto; }
@@ -173,8 +173,8 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
   box-shadow: 0 0 0 2.5px #0B0B0A, 0 0 0 4.5px var(--c), 0 8px 22px rgba(0,0,0,.7); }
 .persona video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .persona.yo video { transform: scaleX(-1); }
-.persona .inicial { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--dp) * .42)/1 var(--display); color: var(--c); background: radial-gradient(circle at 50% 40%, #222120, #0B0B0A); }
-.persona.mirilla .inicial { font-size: calc(var(--d) * .42); }
+.persona .inicial { position: absolute; inset: 0; display: grid; place-items: center; font: 500 calc(var(--dp) * .37)/1.08 var(--display); letter-spacing: -.01em; color: var(--c); background: radial-gradient(circle at 50% 40%, #222120, #0B0B0A); }
+.persona.mirilla .inicial { font-size: calc(var(--d) * .37); }
 .persona.convideo .inicial { display: none; }
 .persona .nombre { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-size: 10px; max-width: 130%; overflow: hidden; text-overflow: ellipsis; color: var(--c); padding: 4px 6px; }
 .persona .mudo { position: absolute; right: -2px; top: -2px; width: 20px; height: 20px; border-radius: 50%; background: #1A1A19; border: 1px solid #000; display: none; place-items: center; color: var(--rojo); }
@@ -230,7 +230,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
 .hoja .dentro { width: min(640px, 100%); max-height: 84%; overflow-y: auto; background: #161615; border: 1px solid var(--borde2); border-radius: 20px 20px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   transform: translateY(24px); transition: transform .35s var(--resorte); }
 .hoja.on .dentro { transform: none; }
-.hoja h2 { margin: 0 0 6px; font: 400 22px var(--display); }
+.hoja h2 { margin: 0 0 6px; font: 500 19px var(--display); letter-spacing: -.01em; }
 .hoja p { margin: 0 0 10px; color: var(--gris); font-size: 12.5px; line-height: 1.45; }
 .hoja .cerrar { float: right; min-height: 36px; }
 .hoja .seccion { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--borde); }
@@ -1930,6 +1930,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
     return { estado: estado, partes: partes.length, subidas: subidas, bytes: bytes };
   }
   /* Una persona en el lienzo: su halo (su color, con la luz y el tamaño de ahora), su anillo y su video */
+  var LETRA_ALMA = getComputedStyle(document.documentElement).getPropertyValue('--letra-alma').trim() || 'Montserrat, sans-serif';   // el lienzo no lee var()
   function personaEn(c, V, x, y, d, espejo) {
     var luz = Number(V.w.o || 0.4), es = Number(V.w.s || 1), r = d / 2, col = V.color || '#F0A64A';
     if (!$('escena').classList.contains('sola') || !V.mira) {
@@ -1945,7 +1946,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
       var k = Math.max(d / v.videoWidth, d / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k;
       if (espejo) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
       c.drawImage(v, x - w / 2, y - h / 2, w, h);
-    } else { c.fillStyle = col; c.font = Math.round(d * 0.42) + 'px Georgia, serif'; c.textAlign = 'center'; c.fillText(V.ini.textContent, x, y + d * 0.15); c.textAlign = 'left'; }
+    } else { c.fillStyle = col; c.font = '500 ' + Math.round(d * 0.37) + 'px ' + LETRA_ALMA; c.textAlign = 'center'; c.fillText(V.ini.textContent, x, y + d * 0.15); c.textAlign = 'left'; }
     c.restore();
     var nombre = V.nom.textContent;
     if (nombre) { c.font = '600 15px ui-monospace, Menlo, monospace'; var tw = c.measureText(nombre).width; c.fillStyle = '#0A0907'; c.fillRect(x - tw / 2 - 7, y + r - 2, tw + 14, 22); c.fillStyle = col; c.textAlign = 'center'; c.fillText(nombre, x, y + r + 14); c.textAlign = 'left'; }
@@ -1958,7 +1959,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
       var k = Math.min((W - 40) / img.naturalWidth, (H - arriba - 20) / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
       c.drawImage(img, (W - w) / 2, arriba + (H - arriba - 10 - h) / 2, w, h);
     } else if (canvaUrl) {
-      c.fillStyle = '#5C5955'; c.font = '28px Georgia, serif'; c.textAlign = 'center'; c.fillText('Presentación en Canva', W / 2, H / 2); c.textAlign = 'left';
+      c.fillStyle = '#5C5955'; c.font = '500 25px ' + LETRA_ALMA; c.textAlign = 'center'; c.fillText('Presentación en Canva', W / 2, H / 2); c.textAlign = 'left';
     }
     var esc = escenarioDev(), M = esc && vis[esc];
     if (sola && M && M.video.videoWidth) {   // sin presentación, la cámara del escenario llena la escena (como en pantalla)

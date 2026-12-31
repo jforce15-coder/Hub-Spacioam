@@ -87,6 +87,8 @@ if (typeof window === "undefined") globalThis.window = globalThis;
   }
   /* izquierda = círculo · derecha = rombo: se distinguen sin ver el color */
   function cabeza(x, h, cx, cy, r) { x.beginPath(); if (h === 'D') { r *= 1.22; x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.closePath(); } else x.arc(cx, cy, r, 0, 7); }
+  let _letra = '';   // el lienzo no lee var(): se pide una vez, al dibujar
+  const letraAlma = () => _letra || (_letra = getComputedStyle(document.documentElement).getPropertyValue('--letra-alma').trim() || 'Montserrat, sans-serif');
   const letra = (px, peso) => (peso || 700) + ' ' + px + 'px Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif';
   function panel(x, E, p, ahora) {
     const S = X.S, R = X.R, c = X.c, g = geo(p), alto = p.yt - p.y0, u = E.u, dentro = !E.pared && g.w >= 38, r = E.pared ? Math.min(20 * u, g.w * .62) : dentro ? Math.min(17, g.w * .4) : Math.max(7, Math.min(13, g.w * .42)), ppb = alto / E.ver, y = t => p.yt - r * 1.5 - (t - R.pos) * ppb, sig = X.objetivo(), enc = {};
@@ -113,7 +115,7 @@ if (typeof window === "undefined") globalThis.window = globalThis;
       if (sig) sig.notas.forEach(n => { if (mia(n.h)) enc[n.m] = n.h; });
     } else {
       /* Ahora sin luces: solo el compás y una marca por cada cosa que toca en él */
-      if (p === E.paneles[0]) { const b = X.compas(), gs = R.grupos.filter(q => q.b === b), s = E.pared ? 22 * u : 8, cx = (p.x0 + p.x1) / 2, cy = p.y0 + alto * .5; x.globalAlpha = .9; x.fillStyle = '#F5F2EE'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '300 ' + (E.pared ? 190 * u : Math.min(84, alto * .3)) + 'px Valky, Georgia, serif'; x.fillText(b + 1, cx, cy - s * 2.4); gs.forEach((q, i) => { cabeza(x, q.notas[0].h, cx + (i - (gs.length - 1) / 2) * s * 3.4, cy + (E.pared ? s * 5 : Math.min(84, alto * .3) * .62), s); x.lineWidth = Math.max(1.5, 2 * u); x.strokeStyle = COL[q.notas[0].h]; x.stroke(); if (q.ok) { x.fillStyle = COL[q.notas[0].h]; x.fill(); } }); }
+      if (p === E.paneles[0]) { const b = X.compas(), gs = R.grupos.filter(q => q.b === b), s = E.pared ? 22 * u : 8, cx = (p.x0 + p.x1) / 2, cy = p.y0 + alto * .5; x.globalAlpha = .9; x.fillStyle = '#F5F2EE'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '400 ' + (E.pared ? 163 * u : Math.min(72, alto * .26)) + 'px ' + letraAlma(); x.fillText(b + 1, cx, cy - s * 2.4); gs.forEach((q, i) => { cabeza(x, q.notas[0].h, cx + (i - (gs.length - 1) / 2) * s * 3.4, cy + (E.pared ? s * 5 : Math.min(84, alto * .3) * .62), s); x.lineWidth = Math.max(1.5, 2 * u); x.strokeStyle = COL[q.notas[0].h]; x.stroke(); if (q.ok) { x.fillStyle = COL[q.notas[0].h]; x.fill(); } }); }
       if (sig && ahora < R.pista) sig.notas.forEach(n => { if (mia(n.h)) enc[n.m] = n.h; });
     }
     R.fx = R.fx.filter(f => ahora - f.t < 1300);
@@ -166,7 +168,7 @@ if (typeof window === "undefined") globalThis.window = globalThis;
   function rotulos(x, E, texto) {
     const u = E.u, c = X.c, R = X.R, m = 40 * u; x.globalAlpha = 1; x.fillStyle = grad(x, 0, 0, 0, 190 * u, [[0, 'rgba(8,8,12,.94)'], [.6, 'rgba(8,8,12,.7)'], [1, 'rgba(8,8,12,0)']]); x.fillRect(0, 0, E.W, 190 * u); x.textBaseline = 'top'; x.lineJoin = 'round';
     const di = (t, px, py, al, f, col) => { x.font = f; x.textAlign = al; x.lineWidth = 6 * u; x.strokeStyle = 'rgba(8,8,12,.55)'; x.strokeText(t, px, py); x.fillStyle = col; x.fillText(t, px, py); };
-    di(c.t, m, 30 * u, 'left', '300 ' + 46 * u + 'px Valky, Georgia, serif', '#F5F2EE'); di('Compás ' + (X.compas() + 1) + ' de ' + c.compases + (R.vueltas ? ' · vuelta ' + (R.vueltas + 1) : ''), m, 88 * u, 'left', letra(24 * u, 600), '#D9D2CC');
+    di(c.t, m, 30 * u, 'left', '500 ' + 40 * u + 'px ' + letraAlma(), '#F5F2EE'); di('Compás ' + (X.compas() + 1) + ' de ' + c.compases + (R.vueltas ? ' · vuelta ' + (R.vueltas + 1) : ''), m, 88 * u, 'left', letra(24 * u, 600), '#D9D2CC');
     [['I', 'Izquierda'], ['D', 'Derecha']].forEach((q, i) => { const px = E.W - m - (1 - i) * 200 * u; x.font = letra(24 * u, 600); const w = x.measureText(q[1]).width; di(q[1], px, 38 * u, 'right', letra(24 * u, 600), '#D9D2CC'); cabeza(x, q[0], px - w - 22 * u, 50 * u, 10 * u); x.fillStyle = COL[q[0]]; x.fill(); });
     if (texto) { x.font = letra(34 * u, 700); const w = x.measureText(texto).width + 64 * u, px = E.W / 2 - w / 2; x.fillStyle = 'rgba(10,9,10,.72)'; x.beginPath(); x.roundRect(px, 112 * u, w, 66 * u, 33 * u); x.fill(); x.fillStyle = '#F5F2EE'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(texto, E.W / 2, 146 * u); }
   }

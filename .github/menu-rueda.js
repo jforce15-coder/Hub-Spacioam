@@ -80,7 +80,7 @@ const pagina = (n) => '<!doctype html><meta name="viewport" content="width=devic
     await p.fin('teclado');
   }
   {
-    const p = await abre({ rm: true, sinVib: true }); await p.gira(-108, 12); await p.mouse.up(); await p.waitForTimeout(60); const e = await p.est(); ok(e.sel > 2 && e.quieto && cerca(e.x, Math.round(e.x), .001) && !e.A.length, '8 · con «reducir movimiento» queda en su lugar al soltar, sin inercia; sin vibración no falla'); await p.fin('reducir movimiento');
+    const p = await abre({ rm: true, sinVib: true }); await p.gira(-108, 12); await p.mouse.up(); const s0 = (await p.est()).sel; await p.quieta(); const e = await p.est(); ok(e.sel > 2 && e.sel === s0 && cerca(e.x, Math.round(e.x), .001) && !e.A.length, '8 · con «reducir movimiento» queda en su lugar al soltar, sin inercia; sin vibración no falla'); await p.fin('reducir movimiento');
   }
   {
     const p = await abre({ W: 820, H: 1180 }); await p.evaluate(() => M.solo([M.botones()[5], M.botones()[6]], 52)); await p.quieta(); let e = await p.est(); ok(e.k === 'Health' && e.opciones === 2, '9 · con Health y Body, solo esas dos'); await p.gira(160, 16); await p.waitForTimeout(140); await p.mouse.up(); await p.quieta(); e = await p.est(); ok(e.k === 'Health' && e.x === 0, '9 · con dos hay tope: vuelve a la primera'); const q = await p.caja(6); await p.touchscreen.tap(q.x, q.y); await p.quieta(); e = await p.est(); ok(e.k === 'Body' && e.A.join() === 'Body', '9 · se toca la otra y se abre');

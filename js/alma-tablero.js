@@ -527,7 +527,9 @@
     ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
     ".tbo-rail .tbo-volver:active{transform:scale(.9)}",
     ".tbo-rail .tbo-volver svg{width:17px;height:17px}",
-    ".tbo-hueco{flex:none;height:88px;width:100%}",
+    /* el lugar de Alma no recibe el dedo (el riel va encima de las pantallas: taparía a Alma) ni se anima: con «reducir movimiento», la
+       regla de toda la página le da una transición de un instante y rocaAbajo leía su medida de antes: Alma quedaba en medio del menú */
+    ".tbo-hueco{flex:none;height:88px;width:100%}.tbo-rail>.tbo-hueco{pointer-events:none;transition:none!important}",
     "html.tbo-morf .tbo-rail{opacity:0;transition:none}",
     ".tbo-rail.tbo-llega button{animation:tbo-izq .5s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i,0) * 32ms)}",
     "@keyframes tbo-izq{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}",

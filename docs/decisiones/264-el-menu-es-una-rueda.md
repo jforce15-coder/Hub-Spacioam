@@ -3,7 +3,7 @@
 **Fecha:** 31-dic-2026 · **Quién decidió:** Juan (la rueda, la perilla, el salto, la lupa y qué crece) · Claude (técnica: cómo se toca, acostado, y sin sonido)
 
 ## Contexto
-El menú de abajo era una fila que se arrastraba: en un iPhone de 390 se veían dos opciones de trece y no se sentía cuál pasaba. Juan
+El menú de abajo era una fila que se arrastraba: en un iPhone de 390, con la Cámara elegida, se veían cuatro opciones de trece y no se sentía cuál pasaba. Juan
 pidió una rueda como la de la hora del iPhone, de lado, y la afinó en dos rondas de prototipos. Ronda 1: de la A, los íconos que «van
 saltando y van tomando el escenario»; de la C, la perilla; de la B, el escenario como una lupa que hace zoom. Ronda 2, la que manda:
 «Me gusta la de crece al tocarla, pero la perilla se mantiene igual. Lo único que crece debería ser la lupa, con el ícono. Todo lo

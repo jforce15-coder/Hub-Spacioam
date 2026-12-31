@@ -1,7 +1,7 @@
 # Aclaraciones: sonidos-de-alma
 | Rama | Tinta o niebla | Respuesta | Fuente o fecha del sí de Juan |
 |---|---|---|---|
-| Qué familia de sonido (A Campana viva · B Cristal · C Madera tibia) | tinta | **C · Madera tibia (más grave)** | Juan la eligió escuchando en su banco (pv:17X-SAShvdMYolx2lPcWI0jRopeiv6jmV), 18-dic-2026 |
+| Qué familia de sonido (A Campana viva · B Cristal · C Madera tibia) | tinta | **B · Cristal (más aire, más corta)** | Juan volvió a elegir en el mismo banco (pv:17X-SAShvdMYolx2lPcWI0jRopeiv6jmV), 30-dic-2026; antes, el 18-dic-2026, la C · Madera tibia |
 | Qué momentos suenan | tinta | Solo los nueve del mapa de spec.md; «sólo para algunos momentos importantes» | Juan, 18-dic-2026 |
 | Cada barra con su material | tinta | Isla = goma, arriba = gota (líquido duro, Decisión 040), abajo = vidrio, botón clave = piedra | Juan, 18-dic-2026: «pesos distintos, materiales distintos» |
 | Modo calma, conferencia y silencio | tinta (supuesto) | Calma: solo la llamada, más bajo; conferencia: la isla y las barras callan, inicio y fin como hoy (Decisión 158); silencio del iPhone: las barras callan | Pedido de la sesión (18-dic-2026); Juan puede cambiarlo al probar el banco (pestaña Modo) |

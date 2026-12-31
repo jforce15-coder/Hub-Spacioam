@@ -34,6 +34,8 @@
       el inicio del iPhone con Dynamic Island y con datos de la app (sin datos, nada cambia); Los 4 caben a su derecha en
       toda pantalla con isla y, si no cupieran, la pila se pasa a la izquierda; con ella la hora de iOS se esconde; con el
       texto de un aviso, tapada o la isla grande, no se ve. Decisión 211 (docs/decisiones/211-la-barra-real-del-iphone.md): reemplazó a la 157, que ya no se pinta en el iPhone de pie
+   16. La línea del trámite (Juan, 29-dic-2026: «B · Línea de pasos»): en reposo la isla se ensancha con un punto por paso, sin
+      tapar la cámara, la hora ni la pila; con muesca o sin isla, no. Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md)
    Uso: node .github/isla-reglas.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -90,10 +92,10 @@ ok(REG.adjuntoDe({ tipo: 'imagen', url: 'data:image/png;base64,AAAA' }) && !REG.
 /* 3 · la página no pone altos por su cuenta */
 const ISLA = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
 const asign = [...ISLA.matchAll(/\.style\.height = ([^;]+);/g)].map((m) => m[1]);
-ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b|\brc\.d\b|\bfi\.toque\.h\b|\bp\.toque\.h\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h), del alto de la isla (I.h), del diámetro de la roca de Alma (rocaEn, rc.d) o de la zona del toque de la fila (fila().toque, 44 pt o más; Decisión 087): ' + asign.join(' · '));
+ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b|\brc\.d\b|\bfi\.toque\.h\b|\bp\.toque\.h\b|\bli\.toque\.h\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h), del alto de la isla (I.h), del diámetro de la roca de Alma (rocaEn, rc.d) o de la zona del toque de la fila (fila().toque, 44 pt o más; Decisión 087) o de la línea del trámite (lineaTramite().toque; Decisión 124): ' + asign.join(' · '));
 ok(!/\.i4-f \{[^}]*\bheight:/.test(ISLA) && !/\.i4-f[^{]*\{[^}]*min-height/.test(ISLA), '3 · el CSS no le da alto a la forma (.i4-f): lo pone forma()');
 ok([...ISLA.matchAll(/(?<!function )ponerForma\(([^;]+)\);/g)].every((m) => /^(REG\.forma\(|REG\.formaReposo\(|reposoForma\(\)|llenarLinea\()/.test(m[1]) || /^S\.actual \? REG\.forma\([^:]+ : (REG\.formaReposo\(|reposoForma\(\))/.test(m[1])), '3 · ponerForma solo recibe lo que devuelve REG.forma (o la forma de reposo: REG.formaReposo, la isla grande de Los 4 al terminar, Decisión 062, o REG.fila, Decisión 077)');
-ok(/function reposoForma\(\) \{ var an = anchaAhora\(\); if \(an\) return an\.forma; var f = filaAhora\(\); return f \? f\.forma : REG\.formaReposo\(S\.rep\.estado, S\.ap\); \}/.test(ISLA) && /function anchaAhora\(\) \{ return [^;]*\? REG\.aparatoAncho\(S\.ap, S\.dat, [^;]*\) : null; \}/.test(ISLA) && /function filaAhora\(\) \{\s*if \(!S\.fila \|\| !S\.ap\) return null;\s*if \([^\n]*\) return REG\.filaJunto\(S\.ap, S\.fo\);\s*var an = S\.actual \? null : anchaAhora\(\);[^\n]*\s*return an \? REG\.filaJunto\(S\.ap, an\.forma\) : REG\.fila\(S\.ap\);\s*\}/.test(ISLA), '3 · la forma de reposo sale de REG.aparatoAncho (la isla con señal y batería, Decisión 157), de REG.fila (Los 4 a la vista, Decisión 077) o de REG.formaReposo: nada más');
+ok(/function reposoForma\(\) \{ var an = anchaAhora\(\) \|\| lineaAhora\(\); if \(an\) return an\.forma; var f = filaAhora\(\); return f \? f\.forma : REG\.formaReposo\(S\.rep\.estado, S\.ap\); \}/.test(ISLA) && /function anchaAhora\(\) \{ return [^;]*\? REG\.aparatoAncho\(S\.ap, S\.dat, [^;]*\) : null; \}/.test(ISLA) && /function lineaAhora\(\) \{ return [^;]*\? REG\.lineaTramite\(S\.ap, S\.linea\.pasos\) : null; \}/.test(ISLA) && /function filaAhora\(\) \{\s*if \(!S\.fila \|\| !S\.ap\) return null;\s*if \([^\n]*\) return REG\.filaJunto\(S\.ap, S\.fo\);\s*var an = S\.actual \? null : anchaAhora\(\) \|\| lineaAhora\(\);[^\n]*\s*return an \? REG\.filaJunto\(S\.ap, an\.forma\) : REG\.fila\(S\.ap\);\s*\}/.test(ISLA), '3 · la forma de reposo sale de REG.aparatoAncho (la isla con señal y batería, Decisión 157), de REG.lineaTramite (los pasos del trámite, Decisión 124), de REG.fila (Los 4 a la vista, Decisión 077) o de REG.formaReposo: nada más');
 ok(/accion: "isla", hora: visible/.test(ISLA) && /hora\(REG\.horaVisible\(\{/.test(ISLA) && /R\.horaVisible = function[\s\S]{0,400}R\.escondeHora\(o\.aviso, ap\)/.test(fs.readFileSync(path.join(R, 'js/alma-isla-reglas.js'), 'utf8')), '3 · en el iPhone la app esconde la hora de iOS mientras la isla crece (Puente «isla»), nunca en el iPad');
 ok(/SANav\.rocaMs/.test(ISLA) && /prefers-reduced-motion: reduce/.test(ISLA), '3 · los tiempos pasan por el ritmo de Alma y con «reducir movimiento» no hay transiciones');
 ok(!/requestAnimationFrame|setInterval/.test(ISLA), '3 · sin bucles propios: el movimiento es CSS');
@@ -378,6 +380,27 @@ if (fs.existsSync(SW)) {
   const chicos = aps.filter((ap) => { const fo = REG.forma({ quien: 'Recepción', texto: 'Llegó la limpieza' }, ap, { izq: 60, der: 80, linea: 140 }); const t = REG.toqueAviso(fo).toque; return !(t.h >= 44 && t.y >= 0 && t.w === fo.w && t.x === fo.x && t.y <= fo.y && t.y + t.h >= fo.y + fo.h); });
   ok(aps.length === 4 && chicos.length === 0, '15 · toqueAviso: la zona del toque del aviso es la forma a lo ancho, con 44 pt o más de alto, sin salirse por arriba (' + aps.length + ' aparatos, ' + chicos.length + ' chicos)');
   ok(/class="i4-dedo" aria-hidden="true"/.test(ISLA15) && /\.isla4\.avisa \.i4-dedo \{ display: block; \}/.test(ISLA15) && /REG\.toqueAviso\(fo\)/.test(ISLA15) && /!dd\.contains\(ev\.target\)/.test(ISLA15), '15 · js/alma-isla.js pinta .i4-dedo con toqueAviso en ponerForma y su toque no cierra la tarjeta por fuera');
+}
+
+/* 16 · la línea del trámite: la isla se ensancha (Juan, 29-dic-2026, banco «Trámite en la isla», B · Línea de pasos). Decisión 124 */
+{
+  const RG = fs.readFileSync(path.join(R, 'js/alma-isla-reglas.js'), 'utf8'), I16 = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
+  const cinco = ['l', 'l', 'w', '4', 't'].map((e) => ({ e, r: 'navegador' })), diez = Array.from({ length: 10 }, (_, i) => ({ e: i < 6 ? 'l' : i === 6 ? 'w' : '4', r: 'revisor' }));
+  const isla = (ancho, alto, arriba) => REG.isla({ ancho, alto, arriba, app: true, casa: true, pantalla: { ancho, alto } });
+  const cel = [[393, 852], [402, 874], [430, 932], [440, 956]].map((p) => isla(p[0], p[1], 59));
+  /* que quepa y no toque las esquinas de iOS: la hora acaba hacia los 89 pt y la señal empieza a unos 105 pt de la derecha */
+  const mal = cel.filter((ap) => [cinco, diez, cinco.slice(0, 2)].some((ps) => {
+    const li = REG.lineaTramite(ap, ps); if (!li) return true;
+    const f = li.forma, a = ap.isla, cam = li.puntos.some((q) => q.x + q.d / 2 > a.x && q.x - q.d / 2 < a.x + a.w), fuera = li.puntos.some((q) => q.x - q.d / 2 < f.x || q.x + q.d / 2 > f.x + f.w);
+    return cam || fuera || f.h !== a.h || f.y !== a.y || f.w <= a.w || f.x < 90 || f.x + f.w > ap.ancho - 105 || li.toque.h < 44 || li.puntos.length > 5;
+  }));
+  ok(mal.length === 0, '16 · en el iPhone con isla (393 a 440) la isla se ensancha con los pasos: del mismo alto, ningún punto en la cámara, sin llegar a la hora ni a la señal de iOS y con 44 pt de toque (' + mal.length + ' mal)');
+  ok(cel.every((ap) => REG.lineaTramite(ap, diez).puntos.some((q) => q.e === 'w')) && REG.lineaTramite(isla(820, 1180, 24), diez).puntos.length === 8, '16 · con más pasos de los que caben, el de ahora siempre se ve; en el iPad caben 8');
+  const li = REG.lineaTramite(cel[0], cinco), d = (e) => li.puntos.filter((q) => q.e === e)[0].d;
+  ok(d('w') > d('l') && d('t') > d('4') && li.puntos.map((q) => q.e).join('') === 'llw4t', '16 · los pasos en su orden y con el estado del Hub; el de ahora y el que te toca, más grandes');
+  ok(REG.lineaTramite(isla(390, 844, 47), cinco) === null && REG.lineaTramite(isla(375, 667, 20), cinco) === null && REG.lineaTramite(cel[0], []) === null && REG.lineaTramite(null, cinco) === null, '16 · con muesca o sin isla, de pie, no se ensancha (taparía la hora); sin pasos, tampoco');
+  ok(/S\.casa && S\.fila && S\.ap && !S\.virt && !S\.actual/.test(I16) && /linea:not\(\.avisa\):not\(\.crece\) \.i4-pasos/.test(I16) && /<button type="button" class="i4-pasos">/.test(I16) && /setAttribute\("aria-label", S\.linea\.quien/.test(I16),
+    '16 · solo en reposo en el inicio (con un aviso o la isla grande se va) y es un botón que VoiceOver lee: su nombre y en qué paso va');
 }
 
 if (fallo) process.exit(1);

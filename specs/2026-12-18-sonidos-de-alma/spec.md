@@ -74,7 +74,7 @@ Como administrador principal, oigo un golpecito cuando confirmo algo que no se d
 - **R-02**: Los sonidos de barra duran menos de 0,3 s y quedan de 10 a 17 dB por debajo del inicio de la llamada.
 - **R-03**: Se respetan Modo calma, Modo conferencia, Solo texto y el modo silencio como dice el mapa.
 - **R-04**: Ningún audio sale de un video ni de ElevenLabs: todo se sintetiza aquí.
-- **R-05**: Familia C · Madera tibia (más grave), elegida por Juan en su banco el 18-dic-2026. Los archivos los hace
+- **R-05**: Familia B · Cristal (más aire, más corta), elegida por Juan en su banco el 30-dic-2026 (antes, C · Madera tibia). Los archivos los hace
   `tools/sonidos-de-alma.py` (Decisión 158).
 
 ## Éxito medible

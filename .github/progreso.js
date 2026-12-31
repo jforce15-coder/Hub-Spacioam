@@ -211,7 +211,7 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   delete c.motionAtorados_; delete c.motionOtraVez_;
 }
 
-/* 5e. Un trámite de Los 4 en la isla (Decisión 124; Juan, 18-dic-2026: la píldora A con su línea al estilo de Progreso):
+/* 5e. Un trámite de Los 4 en la isla (Decisión 124; Juan, 29-dic-2026: «B · Línea de pasos», al estilo de Progreso):
    su fijado lleva sus pasos (como mucho 8, una letra por estado) y sus hechos y total reales; un pedido normal no. */
 {
   Object.keys(PROPS).forEach(k => delete PROPS[k]);

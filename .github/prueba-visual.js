@@ -85,4 +85,25 @@ ok(/f\.srcdoc = conAdaptador\(r\.html\)/.test(ui) && /quiero = x\.visual \|\| S\
 ok(/ev\.source !== f\.contentWindow/.test(ui) && /m\.tipo !== "alma-voz"/.test(ui), 'la voz: solo se oyen mensajes del iframe de la prueba');
 ok(/narrar\(String\(m\.texto \|\| ""\)\.slice\(0, 400\), \{ quien: m\.voz/.test(ui) && /que: "empieza"/.test(ui) && /que: "listo"/.test(ui), 'la voz: dice la frase (hasta 400 letras) con la voz local que pide la línea, avisa cuando empieza a sonar (Decisión 019) y cuando terminó');
 ok(/removeEventListener\("message", oir\); voz\.callar\(\)/.test(ui), 'la voz: al volver a la prueba se calla y deja de escuchar');
+
+/* 5. La vibración que pide el banco (js/sa-prueba.js, tactilFreno y oir): corre el código de verdad con una app de mentira */
+{
+  const corta = (desde, hasta) => { const i = ui.indexOf(desde), j = ui.indexOf(hasta, i); return i < 0 || j < 0 ? '' : ui.slice(i, j); };
+  const golpes = corta('  function tactil(fuerte) {', '  /* La narración Media'), oirSrc = corta('        function oir(ev) {', '        w.addEventListener("message", oir);');
+  const arma = (app) => {
+    const v = { app: [], resp: [], t: 1000, marco: {} };
+    const c = { w: app ? { webkit: { messageHandlers: { alma: { postMessage: m => v.app.push(m.accion + ':' + m.golpe) } } } } : {}, navigator: { vibrate: () => v.app.push('navegador') }, d: { hidden: false }, Date: { now: () => v.t }, VOCES: [], resp: o => v.resp.push(o), String, Object };
+    vm.createContext(c); c.f = { contentWindow: v.marco };
+    vm.runInContext(golpes + '\nvar freno = tactilFreno();\n' + oirSrc, c);
+    v.c = c; v.pide = (m, de) => c.oir({ source: de || v.marco, data: Object.assign({ tipo: 'alma-voz' }, m) }); return v;
+  };
+  ok(golpes && oirSrc, 'vibración: encuentro tactil, tactilFreno y oir en js/sa-prueba.js');
+  let v = arma(true); v.pide({ que: 'hola' }); ok(v.resp[0].tactil === true, 'vibración: en la app, «hola» contesta que la vibración la da la app (el banco no usa otra: nunca un golpe doble)');
+  v.pide({ que: 'tactil' }); v.t += 50; v.pide({ que: 'tactil', fuerte: true }); ok(v.app.join() === 'isla:vuelve,isla:aviso', 'vibración: suave al pasar y firme al elegir, un golpe cada una');
+  v = arma(true); for (let i = 0; i < 1000; i++) { v.t = 1000 + i; v.pide({ que: 'tactil' }); } ok(v.app.length <= 24 && v.app.length >= 20, 'vibración: mil pedidos en un segundo dan como mucho 24 golpes (' + v.app.length + ')');
+  v = arma(true); for (let i = 0; i < 1000; i++) { v.t = 1000 + i; v.pide({ que: 'tactil', fuerte: true }); } ok(v.app.length <= 9, 'vibración: las firmes también tienen freno (' + v.app.length + ')');
+  v = arma(true); v.pide({ que: 'tactil' }, {}); ok(!v.app.length, 'vibración: solo la pide el marco de la prueba abierta');
+  v.c.d.hidden = true; v.pide({ que: 'tactil' }); ok(!v.app.length, 'vibración: con la app escondida, nada');
+  v = arma(false); v.pide({ que: 'hola' }); v.pide({ que: 'tactil' }); ok(v.resp[0].tactil === false && !v.app.length, 'vibración: fuera de la app no la da esta pantalla (la da el banco)');
+}
 process.exit(fallo);

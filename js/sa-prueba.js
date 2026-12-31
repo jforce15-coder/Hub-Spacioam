@@ -428,6 +428,14 @@
     try { if (w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) { w.webkit.messageHandlers.alma.postMessage({ accion: "isla", golpe: fuerte ? "aviso" : "vuelve" }); return; } } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate(fuerte ? 14 : 8); } catch (e) {}
   }
+  /* La vibración que pide un banco (la perilla del menú, Juan 31-dic-2026: «se tiene que sentir el tic, tic, tic»): va aislado y
+     la app no acepta sus mensajes, así que se la pasa esta pantalla. Solo dentro de la app; fuera, el banco vibra por su cuenta.
+     tactilFreno: como mucho una suave cada 42 ms (unas 24 por segundo) y una firme cada 120 ms; una suave no pisa a la firme. */
+  function tactilApp() { return !!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma); }
+  function tactilFreno() {
+    var suave = -1e9, firme = -1e9;
+    return function (fuerte, t) { if (t - firme < 120 || (!fuerte && t - suave < 42)) return false; if (fuerte) firme = t; else suave = t; return true; };
+  }
   /* La narración Media (Juan, 16-dic-2026, «Medio»): al abrir, Alma cuenta de qué va (guion.intro), orienta en dos frases
      (cuántas opciones hay y sus nombres, día y noche si el banco los tiene) y se despide con una frase que cambia cada vez.
      Nunca lee el «Debería…» (está escrito). */
@@ -2008,7 +2016,7 @@
          no ve la sesión de la app. La voz local en la página (Juan, 3-dic-2026: «que también se escuche»): la página aislada no
          ve la app; le pide a esta pantalla que diga una frase con postMessage y esta la dice con la voz local (en la app, el
          puente; fuera, el navegador), con la voz que pida la línea (alma · claudio · maricarmen). Solo se aceptan mensajes de
-         ESE iframe: con tipo «alma-voz» solo «hola», «decir» (hasta 400 letras), «callar» y «elegir» (una opción del guion, que
+         ESE iframe: con tipo «alma-voz» solo «hola», «decir» (hasta 400 letras), «callar», «tactil» (un golpe del iPhone, con freno) y «elegir» (una opción del guion, que
          solo se MUESTRA) y «tono» (el oído del afinador, abajo); con tipo «alma-armazon», lo que manda su adaptador
          (pestañas, botones, acercamiento), que solo se pinta como texto. → { quitar(), parar(), elegir(), armazon() } */
       function montarPagina(caja, id, espera) {
@@ -2023,7 +2031,7 @@
         /* El oído y el puente del micrófono son UNA pieza (js/sa-microfono.js, Juan 12-dic-2026): aquí solo se conectan.
            «tono» sigue igual para el banco (solo la nota y la fuerza); el resto (getUserMedia y SpeechRecognition dentro del
            banco) va por SAMicrofono.servir, más abajo, al crear el iframe. */
-        var oido = null, puenteMic = null;
+        var oido = null, puenteMic = null, freno = tactilFreno();
         function botonDormido(despertar) {
           if (oido && oido.boton) return;
           var bt = el("button", "sap-oido", "Toca para escuchar el instrumento"); bt.type = "button"; bt.style.cssText = "position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);z-index:2147483000;border:0;border-radius:999px;padding:12px 18px;background:#F3EEE7;color:#0B0A09;font:600 14px/1 Montserrat,system-ui,sans-serif";
@@ -2052,7 +2060,8 @@
           if (!f || ev.source !== f.contentWindow) return;
           var m = ev.data; if (m && m.tipo === "alma-armazon") { delBanco(m); return; }
           if (!m || m.tipo !== "alma-voz") return;
-          if (m.que === "hola") resp({ que: "hola", ok: true, voces: VOCES, empieza: true });
+          if (m.que === "hola") resp({ que: "hola", ok: true, voces: VOCES, empieza: true, tactil: tactilApp() });   // tactil: la vibración la da la app, el banco no usa otra
+          else if (m.que === "tactil") { if (tactilApp() && !d.hidden && freno(m.fuerte === true, Date.now())) tactil(m.fuerte === true); }
           else if (m.que === "callar") voz.callar();
           else if (m.que === "tono") { if (m.on === false) oidoApagar(); else oidoPrender(); }
           else if (m.que === "elegir") {   // Juan tocó una opción DENTRO del banco: se muestra y queda lista para «Elegir» (#1220)

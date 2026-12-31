@@ -14,11 +14,12 @@ Sinan Can; texto en `LICENSE`). Los campos y el validador son nuestros.
    hacer: nadie posa ni mira a la cámara, salvo que sea un retrato.
 3. **Marketing lo revisa.** Lanza `consejo-miembro` con la ficha `marketing` de `consejo/miembros.json`: que venda, que no sea
    cliché, que la gente se reconozca. Una serie se revisa entera, no foto por foto.
-4. **Valida:** `node .claude/skills/foto-json/validar.js <archivo.json>`. No se genera nada con un error.
+4. **Valida:** `node .claude/skills/foto-json/validar.js <archivo.json>`. No se genera nada con un error. Con gente, el
+   validador exige la **Receta de piel** (`piel.md`, punto 4): es la misma de los videos y del motor propio.
 5. **Genera** por la puerta única: robot `generar_imagen` con `texto` = el JSON en una línea (tope 4,000 letras), `aspecto`,
    `tamano` y `para`. Gastar pide el sí de Juan, con un tope.
 6. **Mira cada foto** a tamaño completo: manos, dientes, ojos, texto inventado, objetos dobles o fundidos (las tabletas fallan: mejor un teléfono), paredes sucias, piel de plástico. La que falla
-   se repite cambiando un solo campo. Dos fallas seguidas = cambia la escena.
+   se repite cambiando un solo campo. Con gente, pasa además la prueba de 6 puntos de `piel.md`. Dos fallas seguidas = cambia la escena.
 
 ## Campos
 | Campo | Qué lleva |
@@ -31,8 +32,8 @@ Sinan Can; texto en `LICENSE`). Los campos y el validador son nuestros.
 | `scene` | `place`, `details` (de 3 a 5 objetos con uso), `imperfection` (algo real: harina, un rayón) |
 | `light` | `source`, `direction`, `quality`, `time` |
 | `color` | paleta y, si es de una marca, su acento en **un solo** objeto que tenga sentido ahí |
-| `realism` | poros, asimetría, arrugas de ropa, grano; sin retoque |
-| `avoid` | texto y letreros legibles, logos, piel de plástico, sonrisa de catálogo, manos raras, fondo falso |
+| `realism` | con gente, las cláusulas de `piel.md`; además asimetría, arrugas de ropa, grano |
+| `avoid` | texto y letreros legibles, logos, retoque de piel (cláusula de `piel.md`), sonrisa de catálogo, manos raras, fondo falso |
 
 ## Lentes y luz que sirven
 - Gente trabajando en su lugar: 35 mm f/2.8 a la altura de los ojos o del pecho. Retrato: 85 mm f/2. Manos u oficio: 50 mm f/2.8

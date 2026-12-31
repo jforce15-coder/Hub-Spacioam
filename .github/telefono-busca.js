@@ -29,7 +29,7 @@ function caja(op) {
     norm_: t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(),
     esAdminPrincipal_: a => !!(a && a.principal), vozWebAdmin_: s => !s ? JUAN : s.email === 'juan@x' ? JUAN : s.email === 'otra@x' ? OTRA : null,
     vivoClave_: e => 'k' + e.length + e[0], vivoLeerCache_: k => { const x = c.CacheService.getScriptCache().get(k); return x ? JSON.parse(x) : null; },
-    candadoTomar_: () => op.ocupado ? null : () => {}, sinVoseo_: t => t,
+    candadoTomar_: () => op.ocupado ? null : () => {}, sinVoseo_: t => t, almaIdentidad_: () => 'Alma.',
     AGENTE_CANAL_: 'app', AGENTE_PERMITIDAS_: null, JUAN_TURNO_: null, ENVIO_FONDO_: false, ENVIO_TURNO_: '', envioAjenoTurno_: () => op.ajeno || '', envioPalabrasTurno_: () => op.voz || '',
     vozAvisoPoner_: (a, t, id, o) => { m.avisos.push({ t, id, o }); return {}; }, waEnviar_: (n, t, o) => m.wa.push({ n, t, o }),
     opGuardar_: (a, de, canal, texto, acciones) => { m.chat.push({ de, canal, texto, acciones }); return {}; },

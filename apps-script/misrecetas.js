@@ -275,8 +275,13 @@ var RMI_QUITA_RX_ = /\bquit|\bsin\b|\bsac[aoe]|elimin|borr|en vez|en lugar|reemp
 var RMI_FOTO_RX_ = /\b(?:cambi|pon|usa|reemplaz|actualiz|agreg|sube)\w* (?:(?:le|la|el|esta|otra|una|mi|su|nueva|como) )*(?:foto|imagen|portada)\b/;   // pide la foto; «la salsa de la foto» no
 /* Pregunta o supone («¿y si le quito…?», «si le quito…»): no pide nada todavía. */
 function rmiDuda_(t) { return !String(t || '').trim() || /[¿?]|\bsi (?:le|la|lo|se|no|yo)\b|\bqu[eé] (?:tal|pasa)\b|\b(?:puedo|podr[ií]a|deber[ií]a|crees)\b/i.test(t); }
-function rmiNiega_(t) { return (rmiNorm_(t).match(/\b(?:no|ni|nunca|tampoco)\b/g) || []).length; }
+function rmiNiega_(t) { return (rmiNorm_(t).match(/\b(?:no|ni|nunca|tampoco|jamas|para nada|olvida(?:te|lo|la)?)\b/g) || []).length; }
 var RMI_BORRA_RX_ = /\b(?:borr|elimin|quit|bot[ae]|sac[ao])/, RMI_VUELVE_RX_ = /deshaz|deshac|deshice|como (?:estaba|antes)|version anterior/;
+/* ¿Pide volver atrás y nada más? Con otro pedido al lado («ponle el queso como antes y agrégale tomate») no: se pregunta. */
+function rmiSoloVuelve_(t, nombre) {
+  return RMI_VUELVE_RX_.test(t) && !(' ' + t + ' ').replace(' ' + rmiNorm_(nombre) + ' ', ' ').trim().split(' ').some(function (p) {
+    return !/^(?:si|ok|bueno|mejor|alma|por|favor|porfa|gracias|ya|quiero|que|quede|dej(?:a|ar|es?)(?:la|lo)?|vuelv[ae](?:la|lo)?|volver|regres[ae](?:la|lo)?|pon(?:la|lo)?|des?ha[zc]\w*|las?|los?|el|a|de|eso|esto|todo|como|estaba|antes|tal|cual|ultimo|cambio|version|anterior|receta)?$/.test(p); });
+}
 function rmiBorr_(email, v) {
   var c = CacheService.getScriptCache(), k = 'rmi_b_' + email;
   if (v === undefined) { try { return JSON.parse(c.get(k) || 'null'); } catch (e) { return null; } }
@@ -395,11 +400,11 @@ function rmiHerramienta_(adm, inp, ctx) {
       }
       var s = rmiCual_(rmiLeer_(email), inp.cual); if (!s.r) return { ok: false, error: s.error, opciones: s.opciones };
       var f2 = rmiFuente_(adm, inp.fotos); if (f2.error) return { ok: false, error: f2.error };
-      var viejo = rmiLimpia_(s.r), x = viejo, vuelve = !f2.id && RMI_VUELVE_RX_.test(rmiNorm_(D.dijo));
+      var viejo = rmiLimpia_(s.r), x = viejo, nd = rmiNorm_(D.dijo), vuelve = !f2.id && rmiSoloVuelve_(nd, s.r.nombre);
       if (vuelve) { if (!s.r.antes) return { ok: false, error: 'No tengo una versión anterior de esa receta.' }; x = rmiLimpia_(s.r.antes); }   // sin pasar por el modelo
       else if (!f2.id || String(inp.palabras || '').trim().length > 3) { var a2 = rmiArmar_(inp.palabras, s.r, rmiDicho_(adm, inp.palabras)); if (a2.ok) x = a2.receta; else if (!f2.id) return a2; }
       var c2 = rmiCambios_(viejo, x).lista, v2 = { que: 'cambiar', receta: x, id: s.r.id, rev: s.r.rev || 1, fuente: f2.id || '', volver: vuelve };
-      var pidio = vuelve ? !rmiDuda_(D.dijo) && !rmiNiega_(D.dijo) : !(c2.length && rmiSinPedir_(viejo, x, D.dijo)) && (!f2.id || rmiPideFoto_(D.dijo));
+      var pidio = vuelve ? !rmiDuda_(D.dijo) : !RMI_VUELVE_RX_.test(nd) && !(c2.length && rmiSinPedir_(viejo, x, D.dijo)) && (!f2.id || rmiPideFoto_(D.dijo));
       if (f2.id) c2.push('Foto nueva del plato'); else if (vuelve && (s.r.antes.foto || '') !== (s.r.foto || '')) c2.push(s.r.antes.foto ? 'Vuelve la foto de antes' : 'Se quita la foto');
       if (!c2.length) return { ok: false, error: 'No vi ningún cambio en «' + s.r.nombre + '». Pregunta qué quiere cambiar.' };
       if (!pidio) return espera(v2, 'Hay algo que no le oí pedir. Todavía no cambié nada: enséñale los cambios.', { de: s.r.nombre, cambios: c2 });

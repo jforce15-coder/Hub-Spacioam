@@ -50,6 +50,10 @@ intacto('Reserva HM4XK2PQ9 del 14 al 21 de enero, US$36 por noche', 'reserva, fe
 intacto('Llámale al +502 5555 1234', 'teléfono NO se tacha');
 intacto('1234567890123', '13 dígitos que no empiezan como tarjeta NO se tachan');
 intacto('sk-corto', 'texto corto con sk- NO se tacha');
+tachaA('voz ' + fake('sk_', 36) + ' guárdala', 'llave', 'llave sk_ de 32 o más'); tachaA('robot ' + fake('dsbot-', 12), 'llave', 'llave dsbot-');
+ok(t('a ' + fake('sk_', 36) + ', b').texto === 'a [llave quitada], b' && t('(' + fake('dsBot-', 20) + ')').texto === '([llave quitada])', 'tacha la llave entera y deja lo de al lado');
+intacto('usa sk_' + 'nombre_largo_de_una_funcion_del_codigo_sin_numeros', 'un nombre largo de código con sk_ NO se tacha');
+intacto('sk_abc123, task_' + 'a1b2'.repeat(10) + ' y el dsBot:1 o dsbot-corto', 'sk_ corto, una palabra que solo termina en sk_ y dsBot suelto NO se tachan');
 intacto('', 'vacío');
 const mismo = 'hola, ¿qué tal?'; ok(t(mismo).texto === mismo, 'sin secretos devuelve el mismo texto');
 const bloques = [{ type: 'text', text: 'código de verificación 123456' }, { type: 'image', source: { data: 'x' } }, { type: 'tool_result', tool_use_id: 'a', content: [{ type: 'text', text: 'tarjeta 4111111111111111' }] }, { type: 'tool_use', id: 'b', input: { q: '4111111111111111' } }];

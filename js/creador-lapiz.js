@@ -52,7 +52,7 @@
     perro: ['parado', 'corre', 'ladra', 'sentado'],
     giro: ['frente', 'tres_cuartos', 'perfil', 'espalda'],
     mira: ['der', 'izq'],
-    expresion: ['neutro', 'sonrie', 'enojado', 'sorprendido', 'triste'],
+    expresion: ['neutro', 'sonrie', 'enojado', 'sorprendido', 'triste', 'risa', 'curioso', 'confundido', 'nervioso', 'llora', 'decidido', 'con_sueno'],
     fuente: ['lapiz', 'por_generar', 'propio'],
     clase: ['b-roll', 'toma'],
     edad: ['adulto', 'nino', 'mayor'],
@@ -218,10 +218,12 @@
       if (c < -0.5) h.gf += crv([[-5, -85.6], [0, -84.7], [5, -85.6]], 1, 0.15);
     }
     if (pelo === 'calvo' && !tapado) h.gf += crv([[-6.5, -95], [0, -100.5], [6.5, -95]], 1, 0.2);
-    var B = { neutro: [-93.3, -93.0], sonrie: [-93.9, -93.6], enojado: [-91.9, -94.1], sorprendido: [-95.3, -95.0], triste: [-94.6, -92.4] }[ex] || [-93.3, -93.0];
+    var B = { neutro: [-93.3, -93.0], sonrie: [-93.9, -93.6], enojado: [-91.9, -94.1], sorprendido: [-95.3, -95.0], triste: [-94.6, -92.4],
+      risa: [-94.4, -94.0], curioso: [-93.6, -93.2], confundido: [-93.0, -93.4], nervioso: [-95.0, -93.0], llora: [-95.2, -92.2], decidido: [-92.3, -93.9], con_sueno: [-93.2, -92.8] }[ex] || [-93.3, -93.0];
     [-1, 1].forEach(function (sg) {   // las cejas
+      var sube = sg > 0 && (ex === 'curioso' || ex === 'confundido') ? -1.7 : 0;   // una sola ceja en alto
       var p = [], ths = [sg * 0.13, sg * 0.38, sg * 0.63];
-      ths.forEach(function (t4, i) { if (C(t4) > 0.03) p.push([X(t4), i === 0 ? B[0] : i === 2 ? B[1] : (B[0] + B[1]) / 2 - (ex === 'sorprendido' ? 0.55 : 0.18)]); });
+      ths.forEach(function (t4, i) { if (C(t4) > 0.03) p.push([X(t4), i === 0 ? B[0] : i === 2 ? B[1] : (B[0] + B[1]) / 2 - (ex === 'sorprendido' ? 0.55 : 0.18) + sube]); });
       if (p.length > 1) h.gr += crv(p, 1, 0.1);
     });
     var ojo = nino ? 1.3 : 1;
@@ -229,9 +231,17 @@
       var cc = C(t5); if (cc < 0.12) return;
       var x = X(t5), w = 1.05 * cc * ojo, y = -90.2, inner = t5 < 0 ? 1 : -1;
       if (ex === 'sonrie') h.gr += crv([[x - w, y + 0.15], [x, y - 0.75], [x + w, y + 0.15]], 1, 0.06);
+      else if (ex === 'risa') h.gr += crv([[x - w * 1.15, y + 0.45], [x, y - 1], [x + w * 1.15, y + 0.45]], 2, 0.05);
+      else if (ex === 'con_sueno') { h.gr += crv([[x - w, y - 0.1], [x, y + 0.55], [x + w, y - 0.1]], 1, 0.05); h.gf += crv([[x - w, y + 1.4], [x, y + 1.8], [x + w, y + 1.4]], 1, 0.05); }
+      else if (ex === 'llora') {   // ojos cerrados y su lágrima
+        h.gr += crv([[x - w, y - 0.1], [x, y + 0.5], [x + w, y - 0.1]], 2, 0.05);
+        h.az += crv([[x, y + 1.1], [x - 0.75, y + 3.2], [x, y + 4.1], [x + 0.75, y + 3.2], [x, y + 1.1]], 2, 0.05);
+      }
+      else if (ex === 'nervioso' || ex === 'curioso') { h.gf += eli(x, y, w * 1.1, 1.05 * ojo, 1); h.os += circ(x + (ex === 'curioso' ? 0.3 : 0.1) * cc, y - (ex === 'curioso' ? 0.25 : 0), (ex === 'nervioso' ? 0.28 : 0.45) * ojo); }
       else if (ex === 'sorprendido') { h.gf += eli(x, y, w * 1.15, 1.3 * ojo, 1); h.os += circ(x + 0.15 * s, y, 0.42 * ojo); }
       else {
         h.gf += eli(x, y, w, 0.62 * ojo, 1); h.os += circ(x + 0.25 * s, y + 0.05, 0.4 * ojo);
+        if (ex === 'decidido') h.gr += lin(x - w * 1.1, y - (inner > 0 ? 0.85 : 0.5), x + w * 1.1, y - (inner > 0 ? 0.5 : 0.85), 1, 0.05);
         if (ex === 'enojado') h.gr += lin(x - w * 1.1, y - (inner > 0 ? 1.05 : 0.4), x + w * 1.1, y - (inner > 0 ? 0.4 : 1.05), 1, 0.05);
         if (ex === 'triste') h.gr += lin(x - w * 1.1, y - (inner > 0 ? 0.45 : 1.0), x + w * 1.1, y - (inner > 0 ? 1.0 : 0.45), 1, 0.05);
       }
@@ -250,7 +260,21 @@
       var bb = []; for (var t7b = -1.4; t7b <= 1.41; t7b += 0.2) if (C(t7b) > -0.1) bb.push([X(t7b) * 1.02, -88 + (1 - Math.abs(t7b) / 1.4) * 8.6]);
       if (bb.length > 2) { h.v2 += mancha(bb.concat([[X(0) * 0.5, -84]]), 0.15); h.gf += crv(bb, 1, 0.15); }
     }
-    if (ex === 'sorprendido') { if (C(0) > 0.1) h.gr += eli(X(0) + 0.6 * s, -81.6 - (o.bigote ? 0 : 1), 1.0 * Math.max(0.35, C(0)), 1.35, 1); }
+    /* Las caras nuevas de la hoja completa (Juan, 31-dic-2026: «con diferentes expresiones»): su boca y su seña. */
+    var bx = X(0) + 0.6 * s, by = -82.6 - (o.bigote ? 0 : 0.9), bw = 2.3 * Math.max(0.3, C(0));
+    if (ex === 'risa' || ex === 'llora') {
+      if (C(0) > 0.1) { var bh = ex === 'risa' ? 2.5 : -1.9, dy0 = ex === 'risa' ? -0.7 : 1; h.v3 += mancha([[bx - bw, by + dy0], [bx, by + dy0 + bh * 0.1], [bx + bw, by + dy0], [bx + bw * 0.6, by + dy0 + bh * 0.8], [bx, by + dy0 + bh], [bx - bw * 0.6, by + dy0 + bh * 0.8]], 0.04); h.gr += crv([[bx - bw, by + dy0], [bx - bw * 0.6, by + dy0 + bh * 0.8], [bx, by + dy0 + bh], [bx + bw * 0.6, by + dy0 + bh * 0.8], [bx + bw, by + dy0], [bx, by + dy0 + bh * 0.1], [bx - bw, by + dy0]], 1, 0.05); }
+    } else if (ex === 'con_sueno') {
+      if (C(0) > 0.1) { h.v3 += manchaEli(bx, by + 0.5, bw * 0.55, 1.5); h.gr += eli(bx, by + 0.5, bw * 0.6, 1.6, 1); }
+      h.gf += crv([[8.8, -101], [11, -101], [8.8, -98.6], [11, -98.6]], 1, 0.05) + crv([[11.4, -105], [13, -105], [11.4, -103.3], [13, -103.3]], 1, 0.05);
+    } else if (ex === 'nervioso') {
+      if (C(0) > 0.1) { h.gr += rect(bx - bw, by - 0.6, bw * 2, 1.5, 1); [-0.5, 0, 0.5].forEach(function (k) { h.gf += lin(bx + bw * k, by - 0.5, bx + bw * k, by + 0.8, 1, 0.03); }); }
+      h.az += crv([[8.3, -97.4], [7.4, -95], [8.3, -94], [9.2, -95], [8.3, -97.4]], 2, 0.05);
+    } else if (ex === 'confundido') {
+      if (C(0) > 0.1) h.gr += crv([[bx - bw, by + 0.3], [bx - bw * 0.45, by - 0.5], [bx + bw * 0.1, by + 0.4], [bx + bw * 0.6, by - 0.3], [bx + bw, by + 0.3]], 1, 0.05);
+    } else if (ex === 'curioso') {
+      if (C(0) > 0.1) h.gr += crv([[bx - bw * 0.6, by], [bx + bw * 0.2, by + 0.2], [bx + bw * 0.9, by - 0.9]], 1, 0.05);
+    } else if (ex === 'sorprendido') { if (C(0) > 0.1) h.gr += eli(X(0) + 0.6 * s, -81.6 - (o.bigote ? 0 : 1), 1.0 * Math.max(0.35, C(0)), 1.35, 1); }
     else {
       var mo = [];
       for (var t7 = -0.34; t7 <= 0.35; t7 += 0.17) {
@@ -607,19 +631,67 @@
   /* ═════════ Normalizar y validar (lo que Claude manda mal se rechaza con un mensaje que dice qué hacer) ═════════ */
   function uno(v, lista, def) { return lista.indexOf(v) >= 0 ? v : def; }
   function num(v, a, b, def) { var n = Number(v); return isFinite(n) ? Math.max(a, Math.min(b, n)) : def; }
+  function limpio(v, n) { return String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }   // igual que creadorHojaLimpia_ del Hub: así la firma de una hoja no cambia al guardarla
   function normPersonaje(p) {
     p = p || {};
     var edad = uno(p.edad, ESQUEMA.edad, 'adulto');
-    var atu = (Array.isArray(p.atuendos) ? p.atuendos : []).filter(function (a) { return ESQUEMA.atuendo.indexOf(a) >= 0; });
+    var atu = (Array.isArray(p.atuendos) ? p.atuendos : []).filter(function (a, i, l) { return ESQUEMA.atuendo.indexOf(a) >= 0 && l.indexOf(a) === i; });
     if (!atu.length) atu = ['diario'];
     return {
-      id: String(p.id || '').toLowerCase(), nombre: String(p.nombre || p.id || ''), edad: edad,
+      id: String(p.id || '').toLowerCase(), nombre: limpio(p.nombre || p.id, 40), edad: edad,
       alto: num(p.alto, 3, 8, edad === 'nino' ? 4 : edad === 'mayor' ? 5.3 : 5.6), complexion: uno(p.complexion, ESQUEMA.complexion, 'normal'),
       pelo: uno(p.pelo, ESQUEMA.pelo, 'corto'), bigote: !!p.bigote, barba: !!p.barba,
       accesorios: (Array.isArray(p.accesorios) ? p.accesorios : []).filter(function (a, i, l) { return ESQUEMA.accesorio.indexOf(a) >= 0 && l.indexOf(a) === i; }),
       atuendos: atu, atuendo: uno(p.atuendo, atu, atu[0]),
-      notas: (Array.isArray(p.notas) ? p.notas : []).map(String).slice(0, 4)
+      notas: (Array.isArray(p.notas) ? p.notas : []).slice(0, 4).map(function (n) { return limpio(n, 160); }),
+      colores: (Array.isArray(p.colores) ? p.colores : []).filter(function (c) { return c && limpio(c.que, 24) && /^#[0-9a-f]{6}$/i.test(String(c.hex || '')); }).slice(0, 6).map(function (c) { return { que: limpio(c.que, 24), nombre: limpio(c.nombre, 24), hex: String(c.hex).toUpperCase() }; }),
+      hoja: normHoja(p.hoja)
     };
+  }
+
+  /* ═════════ La hoja que manda (Juan eligió A · Pasos, 31-dic-2026; specs/2026-12-31-creador-hojas-animacion, T1) ═════════
+     Cada personaje tiene una sola hoja, guardada aparte de la escena. Aprobada = lo que se ve es igual a lo que se aprobó
+     (su firma); si algo cambia, vuelve a «cambió» y hay que aprobarla otra vez. Decisión 264 (docs/decisiones/264-la-hoja-que-manda.md). */
+  function normHoja(h) { return h && /^ho[a-z0-9]{6,16}$/.test(String(h.id || '')) ? { id: String(h.id), version: Math.round(num(h.version, 1, 9999, 1)), firma: String(h.firma || '').slice(0, 16) } : null; }
+  function sinHoja(p) { var q = normPersonaje(p); delete q.hoja; return q; }
+  function firmaHoja(p) {   // no cuenta el id: el mismo personaje puede llamarse distinto en otra escena
+    var q = sinHoja(p); delete q.id; return corta36(JSON.stringify(q));
+  }
+  function corta36(t) {
+    var a = 5381, b = 52711;
+    for (var i = 0; i < t.length; i++) { a = (Math.imul(a, 33) ^ t.charCodeAt(i)) >>> 0; b = (Math.imul(b, 31) + t.charCodeAt(i)) >>> 0; }
+    return a.toString(36) + b.toString(36).slice(0, 6);
+  }
+  function estadoHoja(p) { var h = p && normHoja(p.hoja); return !h ? 'lapiz' : h.firma === firmaHoja(p) ? 'aprobada' : 'cambio'; }
+  /* Los personajes que salen en la escena y todavía no tienen su hoja aprobada. En un Video de artista no se pide: el artista es la persona. */
+  function hojasFaltan(e) {
+    if (!e || normVideo(e.video)) return [];
+    var salen = {}; (e.paneles || []).forEach(function (p) { (p.figuras || []).forEach(function (g) { if (g && g.tipo === 'persona' && g.personaje) salen[String(g.personaje).toLowerCase()] = 1; }); });
+    return (e.personajes || []).filter(function (p) { return salen[String(p.id).toLowerCase()] && estadoHoja(p) !== 'aprobada'; });
+  }
+  /* Traer una hoja guardada: si la escena ya tiene a alguien con ese nombre, toma su lugar (y sus paneles); si no, entra como nuevo. */
+  function mismoNombre(a, b) { function n(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); } return !!n(a) && n(a) === n(b); }
+  function traerHoja(e, g, donde) {
+    e = JSON.parse(JSON.stringify(e || {})); e.personajes = e.personajes || [];
+    var i = e.personajes.map(function (p) { return donde ? p.id === donde : (p.hoja && p.hoja.id === g.id) || mismoNombre(p.nombre, g.personaje.nombre); }).indexOf(true);
+    var id = i >= 0 ? e.personajes[i].id : String(g.personaje.id || 'pj').toLowerCase(), base = id, k = 2;
+    if (i < 0) while (e.personajes.some(function (p) { return p.id === id; })) id = base.slice(0, 20) + '_' + k++;
+    var p = normPersonaje(Object.assign({}, g.personaje, { id: id })); p.hoja = { id: g.id, version: g.version, firma: firmaHoja(p) };
+    if (i >= 0) e.personajes[i] = p; else e.personajes.push(p);
+    return { escena: e, id: id };
+  }
+  /* Una escena nueva de Claude no toca a los que ya tienen hoja: se quedan como están y se suman los demás. */
+  function conHojas(nuevos, actuales) {
+    var fijos = (actuales || []).filter(function (p) { return p && normHoja(p.hoja); }), ids = fijos.map(function (p) { return p.id; });
+    return fijos.concat((nuevos || []).filter(function (p) { return p && ids.indexOf(String(p.id || '').toLowerCase()) < 0; }));
+  }
+  /* «Así se queda» aprueba la hoja abierta; después solo cabe el nombre del personaje. Una pregunta, un «pero» o un cambio no aprueban. */
+  function apruebaHoja(texto, nombre) {
+    if (/[¿?]/.test(String(texto || ''))) return false;
+    function llano(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,;:!¡]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+    var t = llano(texto), n = llano(nombre);
+    [n, n.split(' ')[0]].some(function (x) { if (!x || t.slice(-x.length - 1) !== ' ' + x) return false; t = t.slice(0, -x.length - 1); return true; });
+    return /^((si|ok|listo|perfecto) )?(asi (se|me la|lo|la) (queda|quedo|dejo|deja|dejamos)|asi esta (bien|perfecto|perfecta)|(la )?aprueb(o|a|ala|alo)( la hoja)?|queda aprobad[oa])$/.test(t);
   }
   function normPanel(p, i) {
     p = p || {};
@@ -654,9 +726,27 @@
     o.acabado = uno(st.acabado, ESQUEMA.acabado, 'cine');
     o.imagen = fotoOk(st.imagen) && !/^data:/.test(st.imagen) ? st.imagen : '';
     var CL = raiz.CreadorLuz || (typeof require === 'function' ? (function () { try { return require('./creador-luz.js'); } catch (er) { return null; } })() : null);
+    var h = normHecho(st.hecho); if (h) o.hecho = h;
     if (st.luz && CL) o.luz = CL.normLuz(st.luz);   // la Profundidad de escena del panel (js/creador-luz.js), para volver a editarla
     return o;
   }
+  /* ═════════ De qué está hecho un still (T3 de specs/2026-12-31-creador-hojas-animacion; R-03) ═════════
+     Un still guarda la versión de cada hoja con la que se hizo y la firma de su panel. Así se rehacen solo los viejos: el que
+     cambió, o el que lleva la hoja anterior de alguien que sale en él. Quien lo escribe es el Hub, nunca Claude. */
+  function normHecho(h) {
+    if (!h || !/^st[a-z0-9]{6,16}$/.test(String(h.id || ''))) return null;
+    var v = {}; Object.keys(h.hojas || {}).slice(0, 5).forEach(function (k) { if (/^ho[a-z0-9]{6,16}$/.test(k)) v[k] = Math.round(num(h.hojas[k], 1, 9999, 1)); });
+    return { id: String(h.id), hojas: v, firma: String(h.firma || '').slice(0, 16) };
+  }
+  function salenEn(p, e) { return ((e && e.personajes) || []).filter(function (x) { return ((p && p.figuras) || []).some(function (g) { return g && g.tipo === 'persona' && String(g.personaje || '').toLowerCase() === x.id; }); }); }
+  /* La firma de un still: lo que se ve en él. Ni su número, ni los segundos, ni las notas lo vuelven viejo. */
+  function firmaStill(p) { var q = normPanel(p, 0), s = q.still; return corta36(JSON.stringify([q.encuadre, q.camara, q.fondo, q.figuras, q.palabra, ESQUEMA.ficha.map(function (k) { return s[k]; }), s.acabado, s.luz || 0])); }
+  function estadoStill(p, e) {
+    var h = normHecho(p && p.still && p.still.hecho); if (!h) return 'lapiz';
+    if (h.firma !== firmaStill(p)) return 'cambio';
+    return salenEn(p, e).every(function (x) { return estadoHoja(x) === 'aprobada' && h.hojas[x.hoja.id] === x.hoja.version; }) ? 'hecho' : 'hoja';
+  }
+  function stillsPorHacer(e) { return ((e && e.paneles) || []).filter(function (p) { return estadoStill(p, e) !== 'hecho'; }).map(function (p) { return p.n; }); }
   function normNotas(l) {
     return (Array.isArray(l) ? l : []).filter(function (x) { return x && String(x.texto || '').trim(); }).slice(-20).map(function (x) {
       return { texto: String(x.texto).replace(/\s+/g, ' ').trim().slice(0, 600), voz: x.voz !== false, ts: num(x.ts, 0, 4102444800000, 0) };
@@ -795,6 +885,8 @@
     res.forEach(function (q, i) { q.n = i + 1; });
     return { paneles: res, total: total, avisos: av };
   }
+  /* Un still hecho solo lo anota el Hub: lo que diga Claude de eso no cuenta. */
+  function hechoDe(p, v) { if (!p.still) return; p.still = Object.assign({}, p.still); delete p.still.hecho; if (v && v.still && v.still.hecho) p.still.hecho = v.still.hecho; }
   /* Los cambios por voz: Claude manda solo lo que cambia (personajes y paneles enteros, y los que se quitan). Lo que usa a un
      personaje que cambió se redibuja; el storyboard va primero, la hoja después (Juan, 14-dic-2026). */
   function aplicarCambios(e, cb) {
@@ -802,7 +894,7 @@
     var tocP = [], tocN = [];
     (cb.personajes || []).forEach(function (p) {
       var id = String(p.id || '').toLowerCase(), i = (e.personajes || []).map(function (x) { return x.id; }).indexOf(id);
-      var nuevo = normPersonaje(Object.assign({}, i >= 0 ? e.personajes[i] : {}, p, { id: id }));
+      var nuevo = normPersonaje(Object.assign({}, i >= 0 ? e.personajes[i] : {}, p, { id: id, hoja: i >= 0 ? e.personajes[i].hoja : null }));
       if (i >= 0) e.personajes[i] = nuevo; else (e.personajes = e.personajes || []).push(nuevo);
       tocP.push(id);
     });
@@ -810,7 +902,7 @@
     e.paneles = (e.paneles || []).filter(function (p) { return quitar.indexOf(Number(p.n)) < 0; });
     (cb.paneles || []).forEach(function (p) {
       var n = Number(p.n), i = e.paneles.map(function (x) { return Number(x.n); }).indexOf(n);
-      if (i >= 0) { var v = e.paneles[i]; e.paneles[i] = Object.assign({ still: v.still, notas: v.notas, transicion: v.transicion }, p); } else e.paneles.push(p);   // el movie still y las notas no se pierden al redibujar
+      if (i >= 0) { var v = e.paneles[i]; e.paneles[i] = Object.assign({ still: v.still, notas: v.notas, transicion: v.transicion }, p); hechoDe(e.paneles[i], v); } else { hechoDe(p, null); e.paneles.push(p); }   // el movie still y las notas no se pierden al redibujar
       tocN.push(n);
     });
     e.paneles.sort(function (a, b) { return (Number(a.n) || 0) - (Number(b.n) || 0); });
@@ -855,7 +947,10 @@
     if (ESQUEMA.fase.indexOf(fase) < 0) return { ok: false, falta: ['Esa fase no existe; usa una de: ' + lista(ESQUEMA.fase) + '.'] };
     if (fase !== 'storyboard' && !ps.length) falta.push('Primero el storyboard: describe la escena.');
     if (fase === 'creacion') ps.forEach(function (p) { var f = fichaFalta(p); if (f.length) falta.push('Movie still del panel ' + p.n + ': falta ' + f.map(function (k) { return NOMBRE_FICHA[k]; }).join(', ') + '.'); });
-    return { ok: !falta.length, falta: falta };
+    /* La hoja manda: del storyboard al movie still se pasa con las hojas aprobadas (una escena que ya iba adelante no se frena). */
+    var hojas = fase === 'still' && ps.length && uno(e.fase, ESQUEMA.fase, 'storyboard') === 'storyboard' ? hojasFaltan(e) : [];
+    hojas.forEach(function (p) { falta.push('Aprueba la hoja de ' + (p.nombre || p.id) + '.'); });
+    return { ok: !falta.length, falta: falta, hojas: hojas.map(function (p) { return p.id; }) };
   }
   /* «Fundido a negro», «que se funda», «corte», «barrido»… → el tipo de transición (sin Claude, sin costo). */
   function transicionDe(texto) {
@@ -966,6 +1061,7 @@
     });
     if (soloFig) return fig;
     var hc = H(); sem(9100 + p.n * 31 + 99); marcasCamara(hc, cam, cerca);
+    if (o && o.limpio) return capas + fig;   // el tablero y Ver corrido: sin las flechas ni las palabras rojas (la cámara se dice o se mueve de verdad)
     return capas + fig + out(hc, 1);
   }
   /* capas(panel, escena) → { hz, figuras: [{ x0, x1, y0, y1, pie }] } en el viewBox 160 × 90, de atrás para adelante. */
@@ -988,6 +1084,7 @@
   function fotoOk(u) { return typeof u === 'string' && /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+|blob:https?:\/\/[^"'<>\s]+|https:\/\/[^"'<>\s]+)$/.test(u); }
   var CAMN = { fija: 'Fija', paneo: 'Paneo', tilt: 'Tilt', travelling: 'Travelling', grua: 'Grúa', zoom_in: 'Zoom in', zoom_out: 'Zoom out' };
   var ENCN = { general: 'Plano general', conjunto: 'Plano conjunto', medio: 'Plano medio', primer_plano: 'Primer plano', detalle: 'Detalle' };
+  function rotulo(p) { return ENCN[p.encuadre] + ' · ' + (CAMN[p.camara.mov] || CAMN.fija).toLowerCase(); }
   function tarjeta(pIn, e, o) {
     o = o || {};
     var p = pIn && pIn.fondo && pIn.camara && pIn.n ? pIn : normPanel(pIn, 0);
@@ -1043,48 +1140,53 @@
     return s + '</svg>';
   }
 
-  /* ═════════ La hoja del personaje: giro, expresiones, atuendos y notas (Model sheet) ═════════ */
+  /* ═════════ La hoja del personaje: una pose de pie, vista desde donde se pida ═════════ */
   function poseHoja(pj, T, s, sem0, o) { sem(sem0); var fg = figura(pj, 'parado', T, o || {}); return '<g transform="scale(' + f2(s) + ')">' + figuraSVG(fg, s) + '</g>'; }
-  function giroGrande(pjIn, T) { var pj = pjIn && pjIn.atuendos ? pjIn : normPersonaje(pjIn), M = medidas(pj), sc = Math.min(2.1, 176 / (M.pierna + M.torso + 27)); return '<g transform="translate(64 214)">' + poseHoja(pj, Number(T) || 0, sc, 4100, { expr: 'neutro' }) + '</g>'; }
-  function hoja(pjIn, o) {
-    o = o || {}; var pj = pjIn && pjIn.atuendos ? pjIn : normPersonaje(pjIn);
-    var az = H(); sem(4000);
-    var guias = [[52, 'cabeza'], [80, 'barbilla'], [126, 'cintura'], [170, 'rodilla'], [214, 'pies']];
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" data-hoja="' + esc(pj.id) + '" stroke-linecap="round" stroke-linejoin="round">';
-    s += '<defs><pattern id="gh-' + esc(pj.id) + '" width="120" height="120" patternUnits="userSpaceOnUse"><image href="' + GRANO + '" width="120" height="120"/></pattern></defs>';
-    s += '<rect x="0" y="0" width="360" height="330" fill="#F3E7D0"/><rect x="0" y="0" width="360" height="330" fill="url(#gh-' + esc(pj.id) + ')"/>';
-    guias.forEach(function (g) { az.az += lin(6, g[0], 122, g[0], 1, 0.15); });
-    [26, 66, 116].forEach(function (y) { az.az += lin(132, y, 352, y, 1, 0.15); });
-    az.az += lin(126, 22, 126, 222, 1, 0.2) + lin(6, 224, 352, 224, 1, 0.15) + lin(132, 128, 352, 128, 1, 0.15) + lin(222, 228, 222, 324, 1, 0.2);
-    s += out(az, 1);
-    s += texto(12, 15, 'MODEL SHEET · ' + String(pj.nombre || pj.id).toUpperCase(), '#34302C', 8.5) + texto(200, 15, 'SEQ ' + ('0' + (Number(o.seq) || 1)).slice(-2), ROJO, 8.5);
-    // el grande, que gira con el dedo
-    s += '<g data-k="grande">' + giroGrande(pj, o.giro || 0) + '</g>' + texto(46, 221, 'gira: arrastra', '#34302C', 6.5);
-    // GIRO
-    s += texto(134, 33, 'GIRO', AZUL, 7);
-    [['frente', 0], ['3/4', 0.7], ['perfil', PI / 2], ['espalda', PI]].forEach(function (g, i) { s += '<g data-k="giro-' + i + '" transform="translate(' + (160 + i * 52) + ' 112)">' + poseHoja(pj, g[1], 0.52, 4200 + i) + '</g>' + texto(146 + i * 52, 124, g[0], '#34302C', 7); });
-    // EXPRESIONES
-    s += texto(134, 138, 'EXPRESIONES', AZUL, 7);
-    var lent = pj.accesorios.indexOf('lentes_aviador') >= 0 ? 'aviador' : pj.accesorios.indexOf('lentes') >= 0 ? 'normal' : '';
-    ['sonrie', 'enojado', 'sorprendido', 'triste'].forEach(function (ex, i) {
-      var hc = H(); sem(4300 + i);
-      cabeza(hc, 0.35, { expr: ex, lentes: lent, casco: pj.accesorios.indexOf('casco') >= 0, sombrero: pj.accesorios.indexOf('sombrero') >= 0, gorra: pj.accesorios.indexOf('gorra') >= 0, bigote: pj.bigote, barba: pj.barba, pelo: pj.pelo, nino: pj.edad === 'nino' });
-      s += '<g data-k="expr-' + i + '" transform="translate(' + (166 + i * 52) + ' 166) scale(1.7) translate(0 90.5)">' + out(hc, kDe(1.7)) + '</g>' + texto(148 + i * 52, 200, { sonrie: 'sonríe', enojado: 'enojado', sorprendido: 'sorprendido', triste: 'triste' }[ex], '#34302C', 7);
+
+  /* ═════════ La hoja completa, por partes (A · Pasos): Giro (6 vistas), Caras (12), Acciones con sus objetos (8) y la ropa ═════════
+     Cada parte es una lista de casillas { k, nombre, svg }: la página las acomoda. El dibujo sale de las mismas piezas del panel. */
+  var VISTAS = [['Frente', 0], ['3/4', 0.7], ['Derecho', PI / 2], ['3/4 atrás', 2.4], ['Espalda', PI], ['Izquierdo', -PI / 2]];
+  var CARAS = [['neutro', 'Tranquilo'], ['sonrie', 'Feliz'], ['risa', 'Se ríe'], ['sorprendido', 'Sorprendido'], ['curioso', 'Curioso'], ['confundido', 'Confundido'], ['nervioso', 'Nervioso'], ['triste', 'Triste'], ['llora', 'Llora'], ['decidido', 'Decidido'], ['enojado', 'Enojado'], ['con_sueno', 'Con sueño']];
+  var ACCIONES = [
+    { n: 'Lleva su maleta', p: { pose: 'camina', giro: 'perfil' }, con: { tipo: 'maleta', x: 0.52, y: 0.67, tam: 0.8 } }, { n: 'Corre', p: { pose: 'corre', giro: 'perfil', expresion: 'decidido' } },
+    { n: 'Salta', p: { pose: 'salta', expresion: 'risa' } }, { n: 'Se sienta', p: { pose: 'sentado', expresion: 'curioso' } },
+    { n: 'Señala', p: { pose: 'senala', expresion: 'sorprendido' } }, { n: 'Saluda a un perro', p: { pose: 'saluda', expresion: 'sonrie' }, con: { tipo: 'perro', x: 0.68, pose: 'sentado', mira: 'izq' } },
+    { n: 'Va en bici', p: { pose: 'ciclista', en: 'bici' } }, { n: 'Persigue una pelota', p: { pose: 'corre', giro: 'perfil', expresion: 'sonrie' }, con: { tipo: 'pelota', x: 0.66 } }
+  ];
+  function svgCaja(vb, d) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+  function lentesDe(pj) { return pj.accesorios.indexOf('lentes_aviador') >= 0 ? 'aviador' : pj.accesorios.indexOf('lentes') >= 0 ? 'normal' : ''; }
+  function tiene(pj, a) { return pj.accesorios.indexOf(a) >= 0; }
+  function hojaCara(pj, ex, i, T) {
+    var hc = H(); sem(4300 + i);
+    cabeza(hc, T == null ? 0.3 : T, { expr: ex, lentes: lentesDe(pj), casco: tiene(pj, 'casco'), sombrero: tiene(pj, 'sombrero'), gorra: tiene(pj, 'gorra'), bigote: pj.bigote, barba: pj.barba, pelo: pj.pelo, nino: pj.edad === 'nino' });
+    return svgCaja('-25 -31 50 52', '<g transform="scale(1.7) translate(0 90.5)">' + out(hc, kDe(1.7)) + '</g>');
+  }
+  function hojaParte(pjIn, parte) {
+    var pj = pjIn && pjIn.atuendos ? pjIn : normPersonaje(pjIn), M = medidas(pj), alto = M.pierna + M.torso + 34;
+    if (parte === 'caras') return CARAS.map(function (c, i) { return { k: 'cara-' + c[0], nombre: c[1], svg: hojaCara(pj, c[0], i) }; });
+    if (parte === 'acciones') return ACCIONES.map(function (a, i) {
+      var figs = [Object.assign({ tipo: 'persona', personaje: pj.id, x: a.con ? 0.42 : 0.5 }, a.p)]; if (a.con) figs.push(a.con);
+      var esc = { personajes: [pj], paneles: [] }, q = normPanel({ n: 1, seg: 5, encuadre: 'conjunto', fondo: { lugar: 'liso', horizonte: 0.5 }, figuras: figs }, i);
+      return { k: 'accion-' + i, nombre: a.n, svg: panel(q, esc, { solo: 'figuras' }).replace('viewBox="0 0 160 90"', 'viewBox="33 -5 94 95" aria-hidden="true"') };
     });
-    // ATUENDOS
-    s += texto(12, 236, 'ATUENDOS', AZUL, 7);
-    pj.atuendos.slice(0, 3).forEach(function (a, i) { var pa = Object.assign({}, pj, { atuendo: a }); s += '<g data-k="atuendo-' + i + '" transform="translate(' + (44 + i * 66) + ' 312)">' + poseHoja(pa, 0.45, 0.6, 4400 + i) + '</g>' + texto(30 + i * 66, 323, a, '#34302C', 6.5); });
-    // las notas del dibujante (lo que no cambia nunca) y lo que se agregó, en rojo
-    var yN = 238, notas = [['alto: ' + String(pj.alto).replace('.', ',') + ' cabezas', '#34302C']];
-    pj.notas.forEach(function (n) { notas.push([n, '#34302C']); });
-    if (pj.accesorios.length) notas.push(['+ ' + pj.accesorios.map(function (a) { return a.replace('_', ' de '); }).join(', ') + ' en TODAS las poses', ROJO]);
-    notas.slice(0, 6).forEach(function (n) { partir(n[0], 26, 2).forEach(function (l) { yN += 9; if (yN < 326) s += texto(230, yN, l, n[1], 6.8); }); });
-    return s + '</svg>';
+    if (parte === 'ropa') return pj.atuendos.map(function (a, i) { return { k: 'ropa-' + a, nombre: dato(a), svg: svgCaja('-34 ' + f(-alto - 6) + ' 68 ' + f(alto + 12), poseHoja(Object.assign({}, pj, { atuendo: a }), 0.45, 1, 4400 + i)) }; });
+    return VISTAS.map(function (g, i) { return { k: 'giro-' + i, nombre: g[0], svg: svgCaja('-34 ' + f(-alto - 6) + ' 68 ' + f(alto + 12), poseHoja(pj, g[1], 1, 4200 + i)) }; });
+  }
+  /* La figura grande de Giro, sola, para darle vuelta con el dedo. */
+  function hojaGrande(pjIn, T) { var pj = pjIn && pjIn.atuendos ? pjIn : normPersonaje(pjIn), M = medidas(pj), alto = M.pierna + M.torso + 34; return svgCaja('-44 ' + f(-alto - 6) + ' 88 ' + f(alto + 12), poseHoja(pj, Number(T) || 0, 1, 4100, { expr: 'neutro' })); }
+  var DATO = { adulto: 'Adulto', nino: 'Niño', mayor: 'Mayor', normal: 'Normal', robusto: 'Robusto', delgado: 'Delgado', corto: 'Corto', largo: 'Largo', calvo: 'Calvo', chongos: 'Chongos', coleta: 'Coleta', rizado: 'Rizado', lentes_aviador: 'Lentes de aviador', diario: 'De diario' };
+  function dato(v) { return DATO[v] || String(v).charAt(0).toUpperCase() + String(v).slice(1).replace(/_/g, ' '); }
+  function hojaDatos(pjIn) {
+    var pj = pjIn && pjIn.atuendos ? pjIn : normPersonaje(pjIn);
+    return [['Edad', dato(pj.edad)], ['Alto', String(pj.alto).replace('.', ',') + ' cabezas'], ['Cuerpo', dato(pj.complexion)], ['Pelo', dato(pj.pelo) + (pj.bigote ? ', con bigote' : '') + (pj.barba ? ', con barba' : '')],
+      ['Ropa', pj.atuendos.map(function (a) { return dato(a) + (a === pj.atuendo && pj.atuendos.length > 1 ? ' (la que lleva)' : ''); }).join(' · ')], ['Siempre lleva', pj.accesorios.map(dato).join(' · ') || 'Nada más']]
+      .concat(pj.notas.length ? [['Nunca cambia', pj.notas.join(' · ')]] : []);
   }
 
-  var API = { panel: panel, capas: capas, tarjeta: tarjeta, hoja: hoja, giroGrande: giroGrande, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
+  var API = { panel: panel, capas: capas, tarjeta: tarjeta, hojaParte: hojaParte, hojaGrande: hojaGrande, hojaDatos: hojaDatos, hojaCara: hojaCara,
+    rotulo: rotulo, firmaStill: firmaStill, estadoStill: estadoStill, stillsPorHacer: stillsPorHacer, salenEn: salenEn, firmaHoja: firmaHoja, estadoHoja: estadoHoja, hojasFaltan: hojasFaltan, traerHoja: traerHoja, conHojas: conHojas, apruebaHoja: apruebaHoja, mismoNombre: mismoNombre, sinHoja: sinHoja, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
     tope: tope, limites: limites, normVideo: normVideo, aplicarCambios: aplicarCambios, normalizar: normalizar, normPanel: normPanel, normPersonaje: normPersonaje, mmss: mmss, fotoOk: fotoOk,
     fichaFalta: fichaFalta, fichaDeStoryboard: fichaDeStoryboard, puedeFase: puedeFase, transicionDe: transicionDe, agregarNota: agregarNota, aplicarFicha: aplicarFicha,
-    ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, VIDEO_TOPE: VIDEO_TOPE, version: '2026-12-23' };
+    ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, VIDEO_TOPE: VIDEO_TOPE, version: '2026-12-31' };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.CreadorLapiz = API;
 })(typeof window !== 'undefined' ? window : this);

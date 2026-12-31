@@ -8,6 +8,7 @@
     "pruebaab",
     "pruebaguiada",
     "pruebahistorial",
+    "pruebaelecciones",
     "pruebas",
     "pruebavisual"
   ],
@@ -36,6 +37,7 @@
     "claudioAccTieneLlave_",
     "costoIA_",
     "cupoPermite_",
+    "eleccionesMarcar_",
     "esAdminPrincipal_",
     "hojaCrear_",
     "hoja_",
@@ -65,6 +67,7 @@
     "regUpsert_",
     "regVista_",
     "retClave_",
+    "secretosTexto_",
     "ssAlma_",
     "transcribirDiag_",
     "varaComa_",
@@ -78,6 +81,8 @@
   "al_hub": [
     "PRUEBA_OTRA_",
     "TITULO_FORMA_",
+    "eleccionesBanco_",
+    "eleccionesLista_",
     "notasVozDiag_",
     "pabHora_",
     "pabRobot_",

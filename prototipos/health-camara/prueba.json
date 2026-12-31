@@ -1,0 +1,25 @@
+{
+  "titulo": "Cámara baja a Health",
+  "proyecto": {
+    "nombre": "Health: la cámara baja desde el inicio de Alma",
+    "proyecto": "App de Alma",
+    "subproyecto": "Health",
+    "guion": {
+      "intro": "El inicio y Health son el mismo cuarto: uno arriba y otro abajo. Elige cómo baja la cámara. Recomiendo la B. La figura es la estándar de la app y los datos son inventados.",
+      "minutos": 3,
+      "opciones": [
+        { "grupo": "camara", "titulo": "Cómo baja la cámara", "opciones": [
+          { "k": "A", "t": "Baja recta" },
+          { "k": "B", "t": "Baja y se acerca" },
+          { "k": "C", "t": "Alma se vuelve neblina" }
+        ] }
+      ],
+      "pasos": [
+        { "haces": "Toca A, B y C, y mira bajar la cámara en cada una", "deberia": "Debería salir Alma por arriba, llegar la neblina, subir la figura y al final asentarse los datos, sin ningún corte", "donde": "app" },
+        { "haces": "En el menú de abajo toca Body y después Health", "deberia": "Debería acercarse la cámara a la figura y volver, con la píldora viajando entre las dos", "donde": "app" },
+        { "haces": "Toca la Alma chica del menú y, a medio camino, toca Health", "deberia": "Debería cambiar de rumbo sin saltar ni volver a empezar", "donde": "app" },
+        { "haces": "En Ver, prueba la velocidad lenta y el movimiento reducido", "deberia": "Debería verse cada paso en la lenta y, en el reducido, un cambio corto sin viaje", "donde": "app" }
+      ]
+    }
+  }
+}

@@ -191,22 +191,22 @@
       "@media (max-width:699px){.cv-arriba[data-modo='llamada']:has(.cv-expande){grid-template-columns:auto 1fr auto}}",
       ".cv-izq,.cv-der{display:flex;gap:8px;min-width:0}.cv-izq{justify-self:start}.cv-der{justify-self:end}",
       ".cv-cab{min-width:0;display:flex;justify-content:center}",
-      ".cv-pt{position:relative;max-width:210px;min-height:36px;border:0;border-radius:18px;display:flex;align-items:center;gap:9px;padding:0 15px;overflow:hidden;color:#FFFDFB;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6);font:inherit;" +
+      ".cv-pt{position:relative;max-width:210px;min-height:44px;border:0;border-radius:22px;display:flex;align-items:center;gap:9px;padding:0 14px;overflow:hidden;color:#FFFDFB;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6);font:inherit;" +
         "transition:max-width .6s cubic-bezier(.3,1.15,.5,1),min-height .6s cubic-bezier(.3,1.15,.5,1)}",
       ".cv-pulso{flex:none;width:9px;height:9px;border-radius:50%;background:" + TONO.acento + "}",
       ".cv-pt.cv-late .cv-pulso{animation:cv-ahora 1.6s ease-out infinite}",
       "@keyframes cv-ahora{0%{box-shadow:0 0 0 0 rgba(233,130,106,.6)}100%{box-shadow:0 0 0 9px rgba(233,130,106,0)}}",
-      ".cv-c{min-width:0;font:600 12.5px Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-      /* en voz la isla tiene menos ancho (tres círculos a su derecha): lo que no cabe en un renglón va en dos, nunca cortado */
-      ".cv-arriba[data-modo='llamada'] .cv-pt{min-height:44px;border-radius:22px;padding:0 14px}.cv-arriba[data-modo='llamada'] .cv-c{white-space:normal;line-height:1.2;text-wrap:balance}",
+      /* en voz hay menos ancho (tres círculos a su derecha): lo que no cabe en un renglón va en dos, nunca cortado */
+      ".cv-c{min-width:0;font:600 12.5px/1.2 Montserrat,system-ui,sans-serif;text-wrap:balance;overflow:hidden;text-overflow:ellipsis}",
       ".cv-di{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}",
-      /* el Tema fijo (el encabezado de A): siempre a la vista en voz, alineado con el hilo. Su letra es la de los títulos (--font-serif) */
-      ".cv-fijo{display:none;grid-column:1/-1;box-sizing:border-box;width:100%;max-width:612px;min-height:48px;margin:0 auto;padding:0 4px;flex-direction:column;justify-content:center;text-align:left;color:#FFFDFB}",
-      ".cv-arriba[data-modo='llamada'] .cv-fijo{display:flex}",
+      /* el Tema fijo (el encabezado de A): siempre a la vista, en voz y en texto, alineado con el hilo. Su letra es la de los títulos
+         (--font-serif). En un tema de la lista de Chats no va: la isla ya dice quién y de qué */
+      ".cv-fijo{display:flex;grid-column:1/-1;box-sizing:border-box;width:100%;max-width:612px;min-height:48px;margin:0 auto;padding:0 4px;flex-direction:column;justify-content:center;text-align:left;color:#FFFDFB}",
+      ".cv-fijo[hidden]{display:none}",
       ".cv-fijo b{font:400 24px/1.15 var(--font-serif,Georgia,serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-fijo small{margin-top:3px;font:500 13px/1.3 Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cv-fijo small:empty{display:none}",
       ".cv-fijo.cv-cambia>*{animation:cv-linea .5s ease both}",
-      "@media (max-width:350px){.cv-arriba[data-modo='llamada'] .cv-cab{grid-row:2;grid-column:1/-1}.cv-arriba[data-modo='llamada'] .cv-der{grid-column:3}}",
+      "@media (max-width:350px){.cv-cab{grid-row:2;grid-column:1/-1}.cv-der{grid-column:3}}",
       ".cv-g{display:none;min-width:0;text-align:left}",
       ".cv-g b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-g small{display:block;margin-top:3px;font:500 11.5px Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -572,7 +572,8 @@
   function esconder() {
     deTema();
     var de = { a: caja(".cv-pt", S.c), b: caja(".cv-pil", S.c) };   // el encabezado y la píldora, antes de irse
-    S.on = S.voz = false; d.documentElement.classList.remove("cv-on", "cvt-on"); S.c.classList.remove("cv-ve");
+    S.on = S.voz = false; if (!S.llamada) S.tema = null;   // al volver a abrirlo empieza sin tema
+    d.documentElement.classList.remove("cv-on", "cvt-on"); S.c.classList.remove("cv-ve");
     requestAnimationFrame(function () { if (!S.on) viaja([[d.querySelector(".ini-arriba"), de.a && de.a.b], [d.querySelector(".tb-barra"), de.b && de.b.b]]); });
     if (!S.llamada) roca(false);   // con Alma minimizada, la roca la pone sa-nav; al colgar, vuelve con su viaje
   }
@@ -621,13 +622,13 @@
     if (ct) { pt.querySelector(".cv-g b").textContent = ct.quien; pt.querySelector(".cv-g small").textContent = ct.titulo || ""; }
     pt.classList.toggle("cv-late", k.late);
     var di = S.cab.querySelector(".cv-di"); if (di.textContent !== hace) di.textContent = hace;
-    if (ll) temaFijo();
+    S.cab.querySelector(".cv-fijo").hidden = !!ct; temaFijo();
     var s = S.cab.querySelector(".cv-silencio"), mu = !!S.e.silencio;
     if (s.getAttribute("aria-pressed") !== String(mu)) { s.setAttribute("aria-pressed", String(mu)); s.innerHTML = mu ? IC.callada : IC.voz; s.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "En silencio: Alma te oye y contesta escrito"); }
     var m = S.pil.querySelector(".cv-mic"), mudo = ll && !!(S.e.mudo || S.mudo);
     m.classList.toggle("cv-mudo", mudo); if (ll) m.setAttribute("aria-pressed", String(!mudo)); else m.removeAttribute("aria-pressed");
   }
-  /* solo se toca cuando el tema cambia: entra el nuevo y se queda */
+  /* solo se toca cuando el tema cambia: entra el nuevo y se queda, también al colgar (la conversación sigue por escrito) */
   function temaFijo() {
     var f = S.cab.querySelector(".cv-fijo"), t = REGLAS.fijo(S.tema, S.quien), k = t.titulo + "\n" + t.sub; if (S.fijo === k) return;
     S.fijo = k; f.querySelector("b").textContent = t.titulo; f.querySelector("small").textContent = t.sub;
@@ -728,7 +729,7 @@
     S.llamada = true; S.desde = Date.now(); S.tema = null; haceNada(); S.tarjetaId = ""; S.manual = false; S.mudo = false; S.dice = "";
     terminarEscribe();   // el hilo sigue: es el mismo (Decisión 230)
   }
-  function termina() { if (!S.llamada) return; S.llamada = false; S.tema = null; haceNada(); S.dice = ""; terminarEscribe(); evaluar(); pintaEstado(); }
+  function termina() { if (!S.llamada) return; S.llamada = false; haceNada(); S.dice = ""; terminarEscribe(); evaluar(); pintaEstado(); }
   function status(x) {
     x = String(x || "");
     if (/^Conectando/.test(x)) S.quien = /Claudio/.test(x) ? "claudio" : "alma";

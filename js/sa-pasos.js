@@ -19,7 +19,7 @@
     ".sa-pasos{box-sizing:border-box;width:400px;max-width:100%;padding:4px 14px 12px;border-radius:20px;text-align:left;color:#3E3F3F;background:#FAF8F6;box-shadow:0 14px 30px -22px rgba(50,30,30,.55),inset 0 0 0 1px rgba(62,63,63,.07);font-family:Montserrat,system-ui,sans-serif}",
     ".sa-pasos button{font-family:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}.sa-pasos button:focus-visible{outline:2px solid #3E3F3F;outline-offset:2px}",
     ".sa-pasos-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}",
-    ".sa-pasos-lbl{font:600 10px/1.3 Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}",
+    ".sa-pasos-lbl{font:600 10px/1.3 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:#6F6867}",
     ".sa-pasos-ver{border:0;background:none;padding:0 2px;margin:0;min-height:44px;font-weight:600;font-size:12.5px;color:var(--attention-text,#B54D36)}",
     ".sa-pasos-linea{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}",
     ".sa-pasos-linea::before{content:'';position:absolute;top:13px;left:calc(50%/var(--n));right:calc(50%/var(--n));height:2px;background:var(--color-warm-grey,#D8D4CE)}",

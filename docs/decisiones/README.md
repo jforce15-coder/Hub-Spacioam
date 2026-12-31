@@ -284,4 +284,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 257 | [Oferta: Alma la calcula y la sigue, Juan da un solo sí, una persona toca «Enviar» en Airbnb, y el precio en el calendario nace apagado](257-oferta-con-si-de-juan.md) (parte de la 013 y la 057) | vigente |
 | 258 | [Reportes y Pruebas son partes aparte del Hub: nacen apagadas y, encendidas, le devuelven más de 200 KB](258-reportes-y-pruebas-aparte.md) (completa la 021 y la 207) | vigente |
 | 259 | [Los 4 guían dentro de la página: la instrucción se lee completa, se señala el campo correcto, al entrar lo llevan a la página del encargo y ningún pedido vago le llega a Juan](259-los-4-guian-dentro-de-la-pagina.md) (completa la 116, la 124, la 200 y la 217) | vigente |
+| 266 | [Los títulos de Alma van en la letra de su logo, la Λ solo en los rótulos, y Valky queda para Spacio AM](266-la-letra-de-alma.md) | vigente |
 | 264 | [La hoja que manda: un personaje tiene una sola hoja aprobada, fuera de la escena](264-la-hoja-que-manda.md) | vigente |
+| 268 | [Lo que pasa en el chat no va en el pedido a Desarrollo](268-lo-del-chat-no-va-en-el-pedido.md) | vigente |

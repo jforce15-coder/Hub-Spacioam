@@ -148,7 +148,7 @@
       "@keyframes cv-ahora{0%{box-shadow:0 0 0 0 rgba(233,130,106,.6)}100%{box-shadow:0 0 0 9px rgba(233,130,106,0)}}",
       ".cv-c{min-width:0;font:600 12.5px Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-g{display:none;min-width:0;text-align:left}",
-      ".cv-g b{display:block;font:400 19px/1.15 Valky,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".cv-g b{display:block;font:500 17px/1.25 var(--letra-alma,Montserrat,sans-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-g small{display:block;margin-top:3px;font:500 11.5px Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-pt.cv-crece{max-width:330px;min-height:70px;border-radius:28px;padding:0 20px}",
       ".cv-pt.cv-crece .cv-c{display:none}.cv-pt.cv-crece .cv-g{display:block;animation:cv-linea .5s ease both .15s}",
@@ -193,7 +193,7 @@
       ".cv-ricas .tvb-t{position:relative;inset:auto;width:auto;height:auto;margin:0;border-radius:22px;flex:none;box-sizing:border-box;box-shadow:0 24px 50px -28px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7)}",
       ".cv-ricas .tvb-t.tvb-foto,.cv-ricas .tvb-t.tvb-galeria,.cv-ricas .tvb-t.tvb-mapa,.cv-ricas .tvb-t.bv-marca{aspect-ratio:16/9;min-height:150px}",
       ".cv-ricas{display:flex;flex-direction:column;gap:10px;width:100%}.cv-ricas .cv-rica{color:#3E3F3F}",
-      ".cv-ricas .bv-pie b{font-size:22px}.cv-ricas .bv-pie{padding:34px 14px 12px}.cv-ricas .bv-pie.con-av{padding-left:84px}",
+      ".cv-ricas .bv-pie b{font-size:19px}.cv-ricas .bv-pie{padding:34px 14px 12px}.cv-ricas .bv-pie.con-av{padding-left:84px}",
       /* abajo: la píldora del chat, con lugar para Alma a su derecha (.san-send: su lugar y su zona de toque en texto) */
       "#sa-nav-root .san-chat.cvt>form.san-pie{flex:none;display:flex;justify-content:flex-end;align-items:flex-end;gap:10px;background:transparent;border:0;padding:0 12px 12px 14px;margin:0}",
       "#sa-nav-root .san-chat.cvt .san-send{flex:none;width:var(--cv-r);height:var(--cv-r)}",

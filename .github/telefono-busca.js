@@ -124,7 +124,7 @@ const COSA = { clase: 'captura', fecha: '2026-12-03', imagen: IMG, texto: SECRET
 }
 /* ── 7 · Enganches ── */
 { const AG = leer('agente.js'), CO = leer('Código.js'), VI = leer('vivo.js'), TD = leer('tarjetadatos.js');
-  ok(/T\('buscar_iphone',/.test(AG) && /case 'buscar_iphone': return telbHerramienta_\(adm, inp, ctx\);/.test(AG) && /mensajes y datos \(no su iPhone\)/.test(AG), '7 · la herramienta existe y buscar_todo dice que no ve el iPhone');
+  ok(/T\('buscar_iphone',/.test(AG) && /case 'buscar_iphone': return telbHerramienta_\(adm, inp, ctx\);/.test(AG) && /mensajes y datos \(no iPhone\)/.test(AG), '7 · la herramienta existe y buscar_todo dice que no ve el iPhone');
   ok(/case 'telefonoBusca': return json_\(telbApi_\(ses, body\)\);/.test(CO) && /telefonoBusca/.test(leer('cupo.js')) && /busca = telbEspera_\(ses, adm, b\)/.test(VI) && /busca: busca \}/.test(VI), '7 · la acción de la app y el latido');
   ok(!/HERR_LEE_ = \[[^\]]*buscar_iphone/.test(leer('envioconfirma.js')) && !/VOZ_RAPIDO_HERR_ = \[[^\]]*buscar_iphone/.test(leer('rapido.js')), '7 · un pedido tardío o el modelo rápido no la corren');
   ok(/r\.sin_mirar = [^\n]*usa buscar_iphone antes de decirle que no está/.test(leer('buscartodo.js')), '7 · buscar_todo dice que no miró el teléfono');

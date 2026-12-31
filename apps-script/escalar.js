@@ -117,6 +117,7 @@ function escalarCerrarTurno_(adm, pedido, ag, o) {
   if (!adm || !esAdminPrincipal_(adm) || o.sinEscalar || !String(pedido || '').trim()) return null;
   var hechas = (ag && ag.hechas) || [];
   if (hechas.some(function (h) { return h && (h.tipo === 'pedido_desarrollo' || h.tipo === 'borrador_claude'); })) return null;   // ya salió en este turno
+  if (telbTurnoSuyo_(adm, ag && ag.respuesta, hechas)) return null;   // ese turno no sale de su chat. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
   if (ESCALAR_ESTADO_RE_.test(escalarNorm_(pedido))) return null;
   var motivo = escalarNoPudo_(ag && ag.respuesta, ag); if (!motivo) return null;
   if (typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_()) return { texto: 'Eso todavía no lo puedo hacer yo sola. ' + chatDesarrolloGuardado_(adm, pedido, {}).texto, motivo: motivo };   // Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)

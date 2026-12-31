@@ -60,7 +60,7 @@ function spSalida_(adm, o) {
   o = o || {};
   if (o.pedido && typeof envioSinMarca_ === 'function') o = Object.assign({}, o, { pedido: envioSinMarca_(o.pedido) });   // la marca de un pedido guardado o de una opción armada no se le muestra
   /* Lo que se busca en su iPhone todavía no está: el aviso solo le pide abrir la app. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
-  var enTel = !!(o.r && (o.r.hechas || []).some(function (h) { return h && h.tipo === 'telefono'; }));
+  var enTel = !!(o.r && (o.r.hechas || []).some(function (h) { return h && h.tipo === 'telefono' && !h.sin_app; }));
   if (enTel && !o.r.fallo) {
     o = Object.assign({}, o, { pedido: TELB_TITULO_, r: { privado: true, respuesta: TELB_ABRE_, hechas: [], fallo: '', avisado: o.r.avisado, sin_si: o.r.sin_si } });
     if (SP_SALIDA_) SP_SALIDA_.texto = '';

@@ -115,12 +115,12 @@ function telbHerramienta_(adm, inp, ctx) {
   var pal = telbPalabras_([inp.que, inp.tambien].join(' ')), desde = telbDia_(inp.desde), hasta = telbDia_(inp.hasta);
   if (desde && hasta && desde > hasta) { var x = desde; desde = hasta; hasta = x; }
   if (!pal.length && !desde) return { ok: false, error: 'Falta qué buscar: una palabra, un monto o desde qué día. Pregúntaselo.' };
-  if (!telbAppSabe_(adm.email)) return { ok: false, error: 'La app de Alma de su iPhone todavía no sabe buscar en el teléfono: necesita la versión nueva (TestFlight) y abrirla una vez. Dilo así; no digas que no existe lo que busca.' };
+  ctx.hechas = ctx.hechas || [];
+  if (!telbAppSabe_(adm.email)) { ctx.hechas.push({ tipo: 'telefono', interno: true, sin_app: true, resumen: TELB_TITULO_ }); return { ok: false, error: 'La app de Alma de su iPhone todavía no sabe buscar en el teléfono: necesita la versión nueva (TestFlight) y abrirla una vez. Dilo así; no digas que no existe lo que busca.' }; }
   var canal = String(AGENTE_CANAL_), w = telbTurno_(), tels = adm.tels || [];
   var p = { id: 'b' + Utilities.getUuid().replace(/-/g, ''), t: Date.now(), que: pal, desde: desde, hasta: hasta, tipo: TELB_TIPOS_.indexOf(inp.donde) >= 0 ? inp.donde : 'todo',
     canal: canal === 'segundo_plano' ? 'app' : canal, tel: Math.max(0, tels.indexOf(adm.wa)), pregunta: w.texto.slice(0, 600), se: String(inp.lo_que_ya_se || '').slice(0, 1200) };
   var g = telbCandado_(function () { telbGuardar_(adm.email, p); return { ok: true }; }); if (!g.ok) return { ok: false, error: 'No pude dejar el pedido ahora. Intenta otra vez.' };
-  ctx.hechas = ctx.hechas || [];
   ctx.hechas.push({ tipo: 'telefono', resumen: TELB_TITULO_ }, { tipo: 'temporizador', interno: true, resumen: 'La app pregunta ya' });   // la segunda es solo la señal que la página ya le pasa a la app (js/sa-chat.js)
   var abierta = !!vivoLeerCache_('vivo_tel_' + vivoClave_(adm.email)) && canal !== 'whatsapp';
   if (!abierta && canal !== 'segundo_plano') {   // por detrás, el aviso lo da spSalida_ (segundoplano.js)
@@ -150,7 +150,7 @@ function telbSinHallado_(filas) {
 }
 /* Las huellas de lo hallado: de la respuesta quedan solo códigos de sus números y de sus nombres, nunca el texto. f = fuerte (un
    monto o un número largo: con uno basta) · d = débil (un nombre, un número corto: dos en un día, o uno en 2 h). */
-var TELB_HUELLA_DIAS_ = 45, TELB_HUELLAS_ = 10, TELB_COMUN_ = ' juan alma iphone fotos foto archivos archivo icloud ajustes whatsapp drive spacio hub ';
+var TELB_HUELLA_DIAS_ = 45, TELB_HUELLAS_ = 60, TELB_COMUN_ = ' juan alma iphone fotos foto archivos archivo icloud ajustes whatsapp drive spacio hub ';
 function telbDatos_(t) {
   var out = { f: {}, d: {} }; t = String(t || '');
   t.replace(/((?:\bQ|\$|€)\s?)?(\d[\d.,]*\d|\d)/g, function (x, moneda, n) {
@@ -174,7 +174,9 @@ function telbHuellasPoner_(email, texto, fuera) {
   var x = telbDatos_(texto), ya = norm_(fuera), h = function (o, n) { return Object.keys(o).slice(0, n).map(function (w) { return telbHuella_(email, w); }); };
   Object.keys(x.d).forEach(function (w) { if (ya.indexOf(w) >= 0) delete x.d[w]; });
   var y = { t: Date.now(), f: h(x.f, 20), d: h(x.d, 20) }; if (!y.f.length && !y.d.length) return;
-  var k = 'TELB_HUELLAS_' + vivoClave_(email), l = [y].concat(telbHuellasLeer_(email)).slice(0, TELB_HUELLAS_);
+  /* Las débiles solo cuentan un día: de las viejas quedan las fuertes. Una propiedad guarda ~9 KB: si no cabe, sale la más vieja. */
+  var k = 'TELB_HUELLAS_' + vivoClave_(email), l = [y].concat(telbHuellasLeer_(email).map(function (x) { return y.t - x.t < 86400000 ? x : { t: x.t, f: x.f, d: [] }; }).filter(function (x) { return x.f.length || x.d.length; })).slice(0, TELB_HUELLAS_);
+  while (l.length > 1 && JSON.stringify(l).length > 8500) l.pop();
   PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(l)); TELB_HUELLAS_MEMO_[k] = l;
 }
 /* ¿Este texto repite algo de lo hallado? */

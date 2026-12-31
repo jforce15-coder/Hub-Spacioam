@@ -83,11 +83,6 @@ M.responder([{ cod: 404, cuerpo: '{"error":{"message":"models/modelo-que-no-exis
 let r = M.ctx.generarImagen_({ texto: 'Calle del casco viejo de Madrid, luz de tarde', para: 'trips · ciudad', aspecto: '4:3', tamano: '2K', devolver: true });
 const lista = vm.runInContext('GEN_IMAGEN_MODELOS_', M.ctx);
 ok(r.ok && r.modelo === lista[0] && M.pedidos.length === 2 && /modelo-que-no-existe:generateContent/.test(M.pedidos[0].url), 'Un modelo que no existe (404) pasa al anterior conocido');
-/* El Modo creador aprueba un precio con su modelo: ese o ninguno. */
-M = mundo({ GEMINI_KEY: 'k-prueba' }); M.responder([{ cod: 404, cuerpo: '{"error":{"message":"models/x is not found"}}' }, { cod: 200, cuerpo: okImagen }]);
-r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: lista[0] });
-ok(!r.ok && r.clase === 'modelo' && M.pedidos.length === 1, 'Con el modelo fijo, si no existe se detiene: nunca pasa solo al siguiente');
-r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: 'uno-inventado' }); ok(!r.ok && M.pedidos.length === 1, 'Y un modelo fuera de la lista no se llama');
 const cuerpo = JSON.parse(M.pedidos[1].op.payload);
 ok(cuerpo.generationConfig.responseModalities[0] === 'IMAGE' && cuerpo.generationConfig.imageConfig.aspectRatio === '4:3' && cuerpo.generationConfig.imageConfig.imageSize === '2K', 'Pide imagen con el aspecto y el tamaño');
 ok(M.pedidos[1].op.headers['x-goog-api-key'] === 'k-prueba' && !/key=/.test(M.pedidos[1].url), 'La llave va en la cabecera, nunca en la URL');
@@ -95,6 +90,11 @@ ok(M.archivos.length === 1 && /^img-.*trips-ciudad\.png$/.test(M.archivos[0].nom
 ok(M.filas.length === 1 && M.filas[0].funcion === 'Generación · imagen · google' && M.filas[0].modelo === lista[0] && Math.abs(M.filas[0].usd - 0.0504) < 1e-9 && /trips · ciudad/.test(M.filas[0].detalle),
   'Anota el gasto en IA_USO: «Generación · imagen · google», el modelo y el costo estimado (Nano Banana 3 a 2K = US$0,0504)');
 ok(/^\d{4}-\d\d-\d\d$/.test(M.P.GEN_DESDE || '') || M.P.GEN_DESDE === '20261217-120000', 'La primera generación deja la fecha de inicio (GEN_DESDE) para la comparación de 30 días');
+/* El Modo creador aprueba un precio con su modelo: ese o ninguno. */
+M = mundo({ GEMINI_KEY: 'k-prueba' }); M.responder([{ cod: 404, cuerpo: '{"error":{"message":"models/x is not found"}}' }, { cod: 200, cuerpo: okImagen }]);
+r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: lista[0] });
+ok(!r.ok && r.clase === 'modelo' && M.pedidos.length === 1, 'Con el modelo fijo, si no existe se detiene: nunca pasa solo al siguiente');
+r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: 'uno-inventado' }); ok(!r.ok && M.pedidos.length === 1, 'Y un modelo fuera de la lista no se llama');
 M = mundo({ GEMINI_KEY: 'k-prueba' });
 M.responder([{ cod: 429, cuerpo: '{"error":{"code":429,"message":"Quota exceeded for metric generate_content_free_tier_requests, limit: 0","status":"RESOURCE_EXHAUSTED"}}' }]);
 r = M.ctx.generarImagen_({ texto: 'x', para: 'prueba' });

@@ -57,11 +57,15 @@ H.disco['stills-' + ID + '.json'] = JSON.stringify({ 1: hecho(0, 0), 2: hecho(1,
 // 5. Lo de la revisión de seguridad
 const s1 = precio('still', [1, 2, 3]); ok(s1.ns.join() === '3' && s1.partidas[0].precio === 'US$0,05' && /ya están hechos/.test(precio('still', [1, 2]).falta[0]), 'Un still ya hecho se salta y no se vuelve a pagar');
 const a1 = precio('still', [3]), b1 = precio('still', [3]); ok(/venció/.test(si(a1).error) && si(b1).apagado, 'Dos pestañas no dan dos sellos que sirvan: vale solo el último precio');
-const hacer = H.ctx.creadorHacer_; let adentro = null, otra = null;
-H.ctx.creadorHacer_ = R => { adentro = H.dentro; otra = precio('still', [3, 4]); return { ok: true, modelo: R.modelo, ns: R.ns }; };
-const g1 = si(precio('still', [3])); ok(g1.ok && adentro === false, 'Se aparta dentro del candado y se genera afuera');
-ok(!otra.sello && otra.falta.join() === 'El still 3 ya se está haciendo.', 'Mientras se hace, otra pestaña no recibe sello para ese panel, ni junto con otros');
-ok(precio('still', [3]).sello, 'Al terminar queda libre');
+const hacer = H.ctx.creadorHacer_; let adentro = null, otra = null, mismo = null, libre = null; const stills = H.disco['stills-' + ID + '.json'];
+H.ctx.creadorHacer_ = R => { adentro = H.dentro; otra = precio('still', [3, 4]); mismo = precio('still', [1]); libre = precio('still', [4]); return { ok: true, modelo: R.modelo, ns: R.ns }; };
+const s3 = precio('still', [3]); H.disco['stills-' + ID + '.json'] = '{}'; const g1 = si(s3); ok(g1.ok && adentro === false, 'Se aparta dentro del candado y se genera afuera');
+ok(!otra.sello && otra.falta[0] === 'El still 3 ya se está haciendo.', 'Mientras se hace, otra pestaña no recibe sello para ese panel, ni junto con otros');
+ok(!mismo.sello && mismo.falta.join() === 'La hoja a color de Tilo ya se está haciendo: espera a que termine.' && libre.sello, 'Otro still del mismo personaje espera su hoja a color y no la paga dos veces; uno sin él sí puede');
+H.disco['stills-' + ID + '.json'] = stills; ok(precio('still', [3]).sello, 'Al terminar queda libre');
+const hj = JSON.parse(H.disco['hojas.json']), hT = Object.values(hj.hojas).filter(h => h.personaje.nombre === 'Tilo')[0]; H.props.CREADOR_EN_CURSO = JSON.stringify({ ['hoja:' + hT.id + ':' + hT.version]: Date.now() + 60000 });
+const antesHojas = H.disco['hojas.json']; ok(!precio('still', [3]).sello, 'También si la está haciendo otra escena'); hT.color = hT.version; H.disco['hojas.json'] = JSON.stringify(hj);
+ok(precio('still', [3]).sello && precio('still', [3]).partidas.length === 1, 'Con la hoja a color ya hecha no se cobra ni se espera'); H.disco['hojas.json'] = antesHojas; H.props.CREADOR_EN_CURSO = '';
 H.ctx.creadorHacer_ = () => { throw new Error('se cortó'); }; ok(/No supe si terminó/.test(si(precio('still', [3])).error) && !precio('still', [3]).sello, 'Si se corta a medias sigue apartado: no se paga dos veces sin saber');
 H.props.CREADOR_EN_CURSO = JSON.stringify({ ['still:' + ID + ':3']: Date.now() - 1 }); ok(precio('still', [3]).sello, 'Y se suelta solo cuando vence'); H.ctx.creadorHacer_ = hacer;
 const m1 = precio('still', [3]); ok(H.ctx.creadorModeloFalta_('gemini-nano-banana-3').otro_precio && /cambió/.test(si(m1).error), 'Si el modelo aprobado ya no existe, ese sí no sirve para otro');

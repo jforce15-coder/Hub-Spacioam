@@ -61,6 +61,11 @@ function creadorCuenta_(que, id, ns) {
     });
   }
   var claves = ns.map(function (n) { var k = que + ':' + id + ':' + n; if (curso[k]) pide((que === 'paso' ? 'El paso del ' : 'El still ') + n + ' ya se está haciendo.'); return k; });
+  /* La hoja a color se aparta también: dos stills del mismo personaje a la vez, aunque sean de otra escena, no la pagan dos veces. */
+  if (que === 'still') Object.keys(usa).forEach(function (h) {
+    if (usa[h].color === usa[h].version) return;
+    var k = 'hoja:' + h + ':' + usa[h].version; if (curso[k]) pide('La hoja a color de ' + usa[h].personaje.nombre + ' ya se está haciendo: espera a que termine.'); claves.push(k);
+  });
   var ata = JSON.stringify([que, id, ns, modelo, ns.map(panel), que === 'paso' ? ns.map(function (n) { return panel(n + 1); }) : 0, Object.keys(usa).sort().map(function (k) { return [k, usa[k].version]; }), usd]);
   return { usd: usd, precio: creadorDolar_(usd), partidas: partidas, falta: falta, ns: ns, modelo: modelo, claves: claves,
     huella: Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, ata, Utilities.Charset.UTF_8)) };
@@ -110,7 +115,7 @@ function creadorSiApi_(ses, b) {
    termina después, así que se suelta cuando termine su tarea). Hoy no llama a nadie. */
 function creadorHacer_(R) { return { ok: false, apagado: true, error: 'Todavía no está encendido: no se hizo nada y no se cobró nada.' }; }
 
-/* Lo que se está haciendo ahora, por panel: { 'still:<escena>:<n>': hasta cuándo }. Lo vencido se borra solo. */
+/* Lo que se está haciendo ahora, por panel y por hoja a color: { 'still:<escena>:<n>' | 'hoja:<hoja>:<versión>': hasta cuándo }. Lo vencido se borra solo. */
 function creadorEnCurso_() {
   var m = JSON.parse(PropertiesService.getScriptProperties().getProperty('CREADOR_EN_CURSO') || '{}') || {}, ya = Date.now();
   Object.keys(m).forEach(function (k) { if (!(m[k] > ya)) delete m[k]; });

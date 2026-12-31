@@ -18,17 +18,17 @@
   body { margin: 0; background: var(--crema); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
   main { max-width: 760px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
   .barra { display: flex; align-items: center; gap: 12px; }
-  .barra .t { flex: 1; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+  .barra .t { flex: 1; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
   .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
   .redondo svg { width: 20px; height: 20px; }
   select { font: 500 13px Montserrat, sans-serif; color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-radius: 999px; padding: 8px 12px; max-width: 52vw; }
   .portada { margin: 34px 0 30px; }
-  .portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
-  .portada h1 { margin: 10px 0 14px; font: 400 clamp(38px, 9vw, 58px)/1.02 Valky, Georgia, serif; letter-spacing: -.01em; text-wrap: balance; }
+  .portada small { display: block; font: 600 10.5px var(--letra-rotulo); letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
+  .portada h1 { margin: 10px 0 14px; font: 500 clamp(33px, 7.9vw, 51px)/1.08 var(--letra-alma); letter-spacing: -.01em; text-wrap: balance; }
   .portada p { margin: 0; max-width: 58ch; font: 400 17px/1.6 Montserrat, sans-serif; color: #5A5856; }
   .sec { margin: 44px 0 16px; display: flex; align-items: baseline; gap: 12px; border-top: 1px solid var(--linea); padding-top: 18px; }
-  .sec h2 { margin: 0; font: 400 28px/1.1 Valky, Georgia, serif; }
-  .sec span { margin-left: auto; font: 600 10px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); }
+  .sec h2 { margin: 0; font: 500 25px/1.16 var(--letra-alma); letter-spacing: -.01em; }
+  .sec span { margin-left: auto; font: 600 10px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); }
   .nota { font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); margin: 10px 0 0; }
   .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 18px; }
   .cifra b { display: block; font: 300 40px/1 Montserrat, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -38,8 +38,8 @@
   .modo { background: var(--papel); border-radius: 24px; padding: 18px 20px; box-shadow: 0 26px 56px -32px rgba(70,50,40,.34); display: grid; gap: 12px; }
   .modos { display: grid; gap: 14px; }
   .modo .cab { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  .modo h3 { margin: 0; font: 400 22px/1.15 Valky, Georgia, serif; flex: 1; min-width: 0; }
-  .chip { font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 5px 9px; border-radius: 999px; background: var(--arena); color: var(--suave); white-space: nowrap; }
+  .modo h3 { margin: 0; font: 500 19px/1.16 var(--letra-alma); letter-spacing: -.01em; flex: 1; min-width: 0; }
+  .chip { font: 600 9.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; padding: 5px 9px; border-radius: 999px; background: var(--arena); color: var(--suave); white-space: nowrap; }
   .chip.bueno { background: #E6F2EA; color: var(--verde); } .chip.regular { background: #FBF3E2; color: #9A6B12; } .chip.malo { background: #FBEAE6; color: var(--rojo); }
   .datos { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 500 12.5px Montserrat, sans-serif; color: var(--suave); font-variant-numeric: tabular-nums; }
   .datos b { color: var(--tinta); font-weight: 600; }
@@ -59,15 +59,15 @@
   .props { display: grid; gap: 14px; }
   .prop { background: var(--papel); border-radius: 24px; padding: 20px; box-shadow: 0 26px 56px -32px rgba(70,50,40,.34); display: grid; gap: 10px; }
   .prop .num { font: 300 30px/1 Montserrat, sans-serif; color: var(--durazno); }
-  .prop h3 { margin: 0; font: 400 21px/1.2 Valky, Georgia, serif; }
+  .prop h3 { margin: 0; font: 500 18px/1.24 var(--letra-alma); }
   .prop p { margin: 0; font: 500 13.5px/1.55 Montserrat, sans-serif; color: #5A5856; }
   .prop .ef { font: 600 12px Montserrat, sans-serif; color: var(--durazno-t); }
   .prop .bt { display: flex; gap: 8px; flex-wrap: wrap; }
-  .prop button { border: 0; cursor: pointer; padding: 11px 16px; border-radius: 999px; font: 600 11px Montserrat, sans-serif; letter-spacing: .1em; text-transform: uppercase; background: var(--tinta); color: var(--crema); }
+  .prop button { border: 0; cursor: pointer; padding: 11px 16px; border-radius: 999px; font: 600 11px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase; background: var(--tinta); color: var(--crema); }
   .prop button.no { background: var(--arena); color: var(--tinta); }
   .prop button:disabled { opacity: .5; }
   .fines { display: grid; gap: 8px; }
-  .vacio { margin: 60px 0; text-align: center; font: 400 24px/1.3 Valky, Georgia, serif; color: var(--suave); }
+  .vacio { margin: 60px 0; text-align: center; font: 400 22px/1.32 var(--letra-alma); color: var(--suave); }
   .vacio p { font: 500 14px Montserrat, sans-serif; margin: 12px 0 0; }
   .esq { display: grid; gap: 14px; margin-top: 34px; }
   .esq i { display: block; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #EFEBE6 0%, #F7F4F1 50%, #EFEBE6 100%); background-size: 200% 100%; animation: esq 1.6s ease-in-out infinite; }
@@ -125,7 +125,7 @@
     var C = $("cuerpo"); C.innerHTML = "";
     if (!R || !R.reporte) {
       var v = el("div", "vacio", "Todavía no hay reportes."); v.appendChild(el("p", "", "El equipo de Mejora de llamadas arma el primero el lunes a primera hora."));
-      var b = el("button", "", "Armarlo ahora"); b.style.cssText = "margin-top:18px;border:0;cursor:pointer;padding:12px 18px;border-radius:999px;font:600 11px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6";
+      var b = el("button", "", "Armarlo ahora"); b.style.cssText = "margin-top:18px;border:0;cursor:pointer;padding:12px 18px;border-radius:999px;font:600 11px var(--letra-rotulo);letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6";
       /* tarda uno o dos minutos (nivel 3): barra que arranca lento y termina rápido, y el trabajo real a la vista
          (ds/velocidad.md, reglas 4 y 6). La página vuelve a mirar sola aunque la petición se corte antes. */
       b.onclick = function () {
@@ -241,7 +241,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-29-solecito"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-letra"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

@@ -15,6 +15,11 @@ estar compartiendo información… quiero que sea una sola conversación, un sol
   descartes. Elegir solo pone una marca; la vuelta de cada minuto lo arma entero desde el registro. Así el Drive nunca frena ni rompe una elección.
   También se rehace con un guion nuevo, un prototipo reemplazado o una nota vuelta a transcribir. Si la carpeta o el archivo dejan de ser privados, el Hub vacía
   el suyo y se lo dice a Juan una vez; al volver a ser privados, sale todo otra vez.
+- **Y el prototipo que eligió** (31-dic-2026): la página de un prototipo solo vive en otra carpeta de alma@ que la sesión no puede abrir. El Hub deja en
+  «Hilo de Claudio» una copia de cada uno que sale en la lista (`banco-<id>.html`, una por prototipo; si cambia, se actualiza la misma) y en la lista, su nombre,
+  su id y el nombre de la opción si el botón lo dice. La lista sale primero; las copias, de 5 en 5 en las vueltas siguientes, con 3 intentos. La copia de uno
+  que ya salió de la lista va a la papelera; el original no se toca. Si la carpeta deja de ser privada, las copias también se vacían.
+  Si alguien comparte una sola copia, esa va a la papelera, vacía, y se hace otra.
 - Para unir, manda lo que Juan dijo o escribió en ese turno, no lo que el modelo dice que dijo.
 
 ## Por qué

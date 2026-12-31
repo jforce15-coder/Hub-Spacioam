@@ -20,5 +20,5 @@ Un pedido a Desarrollo tiene dos salidas: el issue de GitHub, que es público, y
 - Nada escribe un pedido en GitHub sin `pedidoPublico_`. Lo cuida `.github/escalar-sola.js`.
 
 ## Dónde vive
-- `apps-script/escalar.js` (`escalarPrivado_`) y `apps-script/paraclaude.js` (`pedidoPublico_`).
+- `apps-script/escalar.js` (la parte privada) · `apps-script/paraclaude.js` (el filtro de lo que sale a GitHub).
 - `.github/escalar-sola.js` (la prueba).

@@ -79,7 +79,7 @@ const cerrar = (c, adm, pedido, respuesta, extra, o) => c.ctx.chatTurnoCerrar_(a
   const e = c.entregas()[0];
   ok(e && e.pedido_por === 'principal' && e.para_entregar === PEDIDO && e.canal === 'whatsapp' && e.estado === 'pedido', 'queda su entrega: pedido_por principal y para_entregar (para unir y entregar sola)');
 }
-/* ── 1b · lo público (Decisión 268): datos inventados ── */
+/* ── 1b · lo público, con datos inventados. Decisión 268 (docs/decisiones/268-lo-del-chat-no-va-en-el-pedido.md) ── */
 {
   const c = caja(), RESP = 'El comprobante de Ana Prueba dice Q1,234.50, pero no puedo sacar el total desde aquí.';
   cerrar(c, JUAN, PEDIDO, RESP, { hechas: [{ tipo: 'consulta', resumen: 'Leyó el recibo de Ana Prueba' }] });

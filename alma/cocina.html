@@ -86,6 +86,8 @@
   .valor b.chico { font-size: 40px; }
   .valor span { display: block; margin-top: 6px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
   .atajos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .atajos button:first-child { grid-column: 1 / -1; }
+  @media (min-width: 700px) { .atajos { grid-template-columns: repeat(3, 1fr); } .atajos button:first-child { grid-column: auto; } }
   .atajos button { min-height: 58px; padding: 8px 12px; border-radius: 16px; border: 1px solid var(--linea); background: var(--crema); color: var(--tinta); text-align: left; cursor: pointer; display: grid; gap: 2px; }
   .atajos button b { font: 600 15px/1.2 Montserrat, sans-serif; font-variant-numeric: tabular-nums; }
   .atajos button small { font: 500 11.5px/1.3 Montserrat, sans-serif; color: var(--suave); }
@@ -273,6 +275,16 @@
   .rc .escenaC .sub .mas { margin-top: 10px; }
   .rc .escenaC .sub .fin { margin-top: 8px; color: var(--ambar); }
   .rc .term-ctl { display: flex; flex-direction: column; gap: 8px; }
+  .rc .escenaC .rc-seg, .rc .escenaC .sub .rc-seg { margin: 0; font: 500 .78rem/1.4 var(--cue); color: #CFC6BB; }
+  .rc .rc-seg button { min-height: 44px; margin: -14px 0; padding: 0 6px; font: 600 .78rem/1 var(--cue); color: var(--ambar); text-decoration: underline; text-underline-offset: 3px; }
+  .rc .joule .rc-poca { color: var(--ambar); font-weight: 600; }
+  .rc .rc-quees { width: min(92vw, 420px); max-height: 86vh; overflow-y: auto; margin: auto; padding: 22px 20px 18px; border: 0; border-radius: 22px; background: #1A1714; color: var(--tin); font: 400 .92rem/1.5 var(--cue); }
+  .rc .rc-quees::backdrop { background: rgba(0,0,0,.6); }
+  .rc .rc-quees h3 { margin: 0 0 8px; font: 500 1.32rem/1.2 var(--dis); }
+  .rc .rc-quees p { margin: 0 0 12px; color: #DDD5CB; }
+  .rc .rc-quees ul { list-style: none; margin: 0 0 12px; padding: 0; }
+  .rc .rc-quees li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(243,238,231,.14); font-variant-numeric: tabular-nums; }
+  .rc .rc-quees .fu { font-size: .78rem; } .rc .rc-quees a { display: inline-block; padding: 13px 0; color: var(--ambar); }
   .rc .term-ctl q { font: 400 .87rem/1.32 var(--dis); color: #DDD5CB; }
   .rc .linea { flex: none; position: relative; padding: 8px calc(var(--sr) + 6px) 12px calc(var(--sl) + 6px); }
   .rc .linea::before { content: ""; position: absolute; left: 24px; right: 24px; top: 21px; height: 1px; background: rgba(243,238,231,.2); }
@@ -301,6 +313,7 @@
     .rc .nodo i { width: 46px; height: 46px; font-size: 1.2rem; }
   }
   .rc .mosaico { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; padding-top: calc(var(--st) + 4px); }
+  .rc .tile:first-child { grid-column: 1 / -1; }
   .rc .tile { position: relative; overflow: hidden; text-align: left; }
   .rc .tile img, .rc .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .rc .tile img { filter: saturate(.7) brightness(.6); }
@@ -331,12 +344,14 @@
   .rc[data-vista="A"] .escenaC:not(.termino):not(.joulev) .sub { align-self: center; text-align: left; padding: 24px calc(var(--sr) + 40px) 24px 36px; max-width: 640px; }
   .rc[data-vista="A"] .escenaC .sub h3 { font-size: clamp(1.32rem, 3vw, 2.29rem); }
   .rc[data-vista="A"] .escenaC .sub p { font-size: 1.05rem; }
-  .rc[data-vista="A"] .mosaico { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; }
+  .rc[data-vista="A"] .mosaico { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; }
+  .rc[data-vista="A"] .tile:first-child { grid-column: auto; }
   .rc[data-vista="A"] .termino .term-ctl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 22px; align-items: center; text-align: left; width: 100%; max-width: 980px; margin: 0 auto; }
   .rc[data-vista="A"] .termino .term-ctl .cap { grid-column: 1; grid-row: 1; }
   .rc[data-vista="A"] .termino .term-ctl q { grid-column: 1; grid-row: 2; }
   .rc[data-vista="A"] .termino .term-ctl .tiempo { grid-column: 2; grid-row: 1; }
   .rc[data-vista="A"] .termino .term-ctl .btn { grid-column: 2; grid-row: 2; }
+  .rc[data-vista="A"] .termino .term-ctl .rc-seg { grid-column: 1 / -1; grid-row: 3; }
   .rc[data-vista="A"] .joule { padding-top: calc(var(--st) + 24px); }
   /* Chef del día (H7): el renglón en A, su círculo en B y su ficha, que sube por el documental */
   /* el fondo del chef: su color y su monograma, debajo del clip o de la foto (si tardan o fallan, se ve esto) */
@@ -704,6 +719,114 @@
     .hi-txt { position: relative; } .hi-falta { position: absolute; right: calc(var(--sr) + 22px); top: -4px; }
   }
   @media (prefers-reduced-motion: reduce) { .fm-velo, .fm-hoja { animation: none; } }
+  /* misrecetas:inicio — Mis recetas (js/alma-cocina-misrecetas.js): la lista sobre arena, la hoja y el ambiente «calle».
+     Decisión 262 (docs/decisiones/262-mis-recetas.md) */
+  .cm.papel.mias { background: #F4EFE8; }
+  .cm.mias .cm-cab h2 { font-size: 1.5rem; white-space: nowrap; }
+  .cm.papel .cap { color: #8A5A22; }
+  .mr-mas { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px !important; border-radius: 999px; background: #2B2A28 !important; color: #fff !important; font-size: .82rem !important; font-weight: 600 !important; }
+  .fi-top .mr-mas { background: #F1EEEA !important; color: #2B2A28 !important; }
+  .mr-mas[hidden], .mr-hoja [hidden] { display: none !important; }
+  .cm-scroll.mr > * { max-width: 1040px; }
+  .mr-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+  .mr-c { display: flex !important; flex-direction: column; min-width: 0; padding: 0 !important; text-align: left; color: #2B2A28; border-radius: 18px; }
+  .mr-f { display: grid; place-items: center; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: #E6DCCF; }
+  .mr-f img { width: 100%; height: 100%; object-fit: cover; }
+  .mr-f i { font: 400 clamp(4rem, 20vw, 7rem)/1 var(--dis); color: #A08C74; }
+  .mr-t { display: grid; gap: 4px; padding: 10px 4px 4px; }
+  .mr-t b { font: 500 1.1rem/1.18 var(--dis); letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .mr-t small { color: #6C6760; font-size: .74rem; font-weight: 500; }
+  .mr-c:active { transform: scale(.98); }
+  .mr-c.calle { background: #14100C !important; color: #FFD98A; padding-bottom: 8px !important; }
+  .mr-c.calle .mr-t { padding: 12px 12px 6px; }
+  .mr-c.calle .mr-t b { text-shadow: 0 0 12px rgba(255,184,70,.5); }
+  .mr-c.calle .mr-t small { color: #C9BEB6; }
+  .mr-esp .mr-f { opacity: .6; }
+  .mr-v { max-width: 460px; margin: 12vh auto 0; text-align: center; }
+  .mr-v h3 { margin: 0 0 10px; font: 500 1.9rem/1.08 var(--dis); letter-spacing: -.02em; }
+  .mr-v p { margin: 0 0 20px; color: #5F5A53; font-size: .95rem; line-height: 1.5; }
+  .mr-velo .mr-hoja { width: min(100%, 620px); background: #FBF8F4; color: #2B2A28; }
+  .mr-hoja label, .mr-amb legend { color: #5F5A53; }
+  .mr-hoja input, .mr-hoja textarea { min-width: 0; width: 100%; background: #EFE9E1; color: #2B2A28; }
+  .mr-hoja textarea { box-sizing: border-box; padding: 12px; border: 0; border-radius: 12px; font: 400 1rem/1.45 var(--cue); resize: vertical; }
+  .mr-hoja ::placeholder { color: #756C62; opacity: 1; }
+  .mr-hoja input:focus-visible, .mr-hoja textarea:focus-visible, .mr-hoja button:focus-visible, .cm.papel .mr-c:focus-visible, .cm.papel .mr-mas:focus-visible { outline: 2px solid #A8512F; outline-offset: 2px; }
+  .mr-cuenta { display: flex; align-items: flex-end; gap: 8px; }
+  .mr-cuenta .cm-mic { background: #2B2A28 !important; color: #fff; }
+  .mr-cuenta .cm-mic.on { background: var(--coral) !important; color: #200C08; }
+  .mr-campos { display: grid; gap: 12px; }
+  .mr-hoja .btn.suave, .mr-hoja .btn.borde { background: #E9E0D5; color: #2B2A28; box-shadow: none; }
+  .mr-hoja .btn.borde { font-size: .88rem; }
+  .mr-hoja .btn.peligro { background: #9C3A22; color: #fff; }
+  .mr-hoja .cm-link { min-height: 44px; color: #8A4A1E !important; font-size: .85rem !important; }
+  .mr-hoja .cm-link.peligro { margin-left: auto; color: #9C3A22 !important; }
+  .mr-dif:empty { display: none; }
+  .mr-dif { padding: 12px 14px; border-radius: 14px; background: #F3E4D3; color: #4A3520; font-size: .88rem; line-height: 1.45; }
+  .mr-dif ul { margin: 6px 0; padding-left: 18px; } .mr-dif p { margin: 4px 0 0; }
+  .mr-hoja .cm-est { color: #7A3B1C; font-size: .86rem; }
+  .mr-amb { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+  .mr-amb legend { margin-bottom: 5px; padding: 0; font-size: .74rem; font-weight: 600; }
+  .mr-amb label { position: relative; display: block; }
+  .mr-amb input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; }
+  .mr-amb span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #EFE9E1; color: #2B2A28; font-size: .85rem; }
+  .mr-amb input:checked + span { background: #2B2A28; color: #fff; }
+  .mr-amb input:focus-visible + span { outline: 2px solid #A8512F; outline-offset: 2px; }
+  .mr-foto { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .mr-foto img { width: 64px; height: 80px; object-fit: cover; border-radius: 10px; }
+  .mr-hoja .cm-foto-btn { background: #F3E4D3; color: #7A4415 !important; }
+  .mr-seguro p { margin: 0; font-size: .86rem; color: #5F5A53; }
+  .mr-seguro p { flex: 1 0 100%; color: #2B2A28; }
+  .fi-foto { position: relative; }
+  .fi-foto small { position: absolute; left: 10px; bottom: 10px; padding: 5px 9px; border-radius: 999px; background: rgba(20,17,15,.74); color: #F3EEE7; font-size: .68rem; }
+  .fi-segura { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #8A3D1C !important; }
+  /* El ambiente «calle» (Juan, 31-dic-2026: «como unas luces neón… manteniendo la misma línea»; «vibe para la portada»): una
+     hamburguesería de noche. Negro cálido con brillo de acero, el nombre como letrero encendido en amarillo cálido, los
+     ingredientes en un panel de menú con luz por dentro y rojo profundo solo en el dato clave (la temperatura segura y el paso
+     en curso). Misma letra, estructura y botones de siempre. */
+  .cm.calle { --letrero: #FFD98A; --rojo-calle: #A3201B; color: var(--tin); background: linear-gradient(103deg, transparent 18%, rgba(214,205,194,.05) 30%, transparent 41%, transparent 58%, rgba(214,205,194,.07) 70%, transparent 82%), radial-gradient(90% 42% at 50% 0%, rgba(255,190,92,.13), transparent 70%), #100D0A; }
+  .cm.papel.calle .cm-atras, .cm.calle .fi-top .mr-mas { background: #282420 !important; color: var(--tin) !important; }
+  .cm.calle .fi-cab h2, .cm.calle .hi-txt h2, .cm.calle .hi-fin h2 { color: var(--letrero); text-shadow: 0 0 1px #FFF1CC, 0 0 14px rgba(255,184,70,.5), 0 0 40px rgba(255,160,40,.26); }
+  .cm.calle .fi-datos { color: #CDC2B5; }
+  .cm.calle .fi-foto { background: #1D1A17; }
+  .cm.calle .fi-t { color: var(--letrero); }
+  .cm.calle .fi-menu { padding: 16px 14px 18px; margin-top: 22px; border-radius: 16px; background: #FCF4E3; color: #241C14; box-shadow: 0 0 0 1px rgba(255,246,225,.5), 0 0 34px rgba(255,214,140,.2); }
+  .cm.calle .fi-menu .fi-t { margin-top: 0; color: #7A4A12; }
+  .cm.calle .fi-menu .dib { background: #EADBC2; color: #5B4731; }
+  .cm.calle .fi-menu small { color: #5F5243; }
+  .cm.calle .fi-pasos li { border-top-color: rgba(243,238,231,.13); }
+  .cm.calle .fi-n { background: transparent; box-shadow: inset 0 0 0 1.5px var(--letrero); color: var(--letrero); }
+  .cm.calle .fi-cuerpo p { color: #E8DED3; }
+  .cm.calle .fi-cuerpo .fi-segura, .cm.calle .hi-seg { padding: 9px 12px; border-radius: 10px; background: var(--rojo-calle); color: #FFF3E4 !important; }
+  .cm.calle .fi-herr, .cm.calle .fi-acc, .cm.calle .fi-chip { background: #282420; color: #F1E2CC; }
+  .cm.calle .fi-notas { background: #201D19; color: #EADFD2; }
+  .cm.calle .fi-pie { background: linear-gradient(0deg, #100D0A 60%, rgba(16,13,10,0)); }
+  .cm.papel.calle .btn.fuerte { background: #F6E9D2; color: #17110B; }
+  .cm.calle .hi-dib { background: #211A13; color: #F6DDAF; }
+  .cm.calle .sp-segs, .cm.calle .sp-segs i.on { overflow: visible; }
+  .cm.calle .sp-segs i.ya::after { background: var(--letrero); }
+  .cm.calle .sp-segs i.on::after { background: #E2463C; box-shadow: 0 0 10px rgba(226,70,60,.7); }
+  /* El nombre en el panel de luz de la foto: el letrero del local. La foto se ve entera para que el panel no se mueva de su lugar;
+     con el aparato acostado, la foto queda a la izquierda y la receta a la derecha. */
+  .fi-hoja.con-letrero { display: flex; flex-direction: column; }
+  .con-letrero .fi-foto { order: -1; container-type: inline-size; aspect-ratio: auto; margin: 0; }
+  .con-letrero .fi-foto img { display: block; height: auto; }
+  .cm .fi-letrero { position: absolute; margin: 0; display: grid; place-items: center; transform: translate(-50%, -50%) rotate(var(--giro)); font-family: var(--dis); font-weight: 400; line-height: 1; letter-spacing: -.01em; white-space: nowrap; color: #1B120A; }
+  .cm .fi-letrero::before { content: ""; position: absolute; inset: 0; background: #0E0B08; opacity: 0; filter: blur(3px); }
+  .cm .fi-letrero span { position: relative; }
+  .cm.prende .fi-letrero::before { animation: mrPanel .7s linear both; }
+  @keyframes mrPanel { 0% { opacity: .62; } 22% { opacity: .12; } 36% { opacity: .5; } 62% { opacity: .06; } 74% { opacity: .28; } 100% { opacity: 0; } }
+  @media (orientation: landscape) {
+    .fi-hoja.con-letrero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; max-width: 1040px; }
+    .con-letrero > * { grid-column: 2; }
+    .con-letrero .fi-foto { grid-column: 1; grid-row: 1 / span 9; position: sticky; top: 0; }
+  }
+  /* El letrero prende una vez al abrirla: dos parpadeos suaves en 0,7 s y se queda quieto. Con «reducir movimiento», ya encendido. */
+  .cm.calle.prende .fi-cab h2 { animation: mrPrende .7s linear both; }
+  @keyframes mrPrende { 0% { opacity: .45; } 22% { opacity: .9; } 36% { opacity: .55; } 62% { opacity: .95; } 74% { opacity: .75; } 100% { opacity: 1; } }
+  @media (min-width: 700px) { .mr-g { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 16px; } .mr-velo { align-items: center; } .mr-velo .mr-hoja { border-radius: 22px; } .mr-f i { font-size: 6rem; } }
+  @media (orientation: landscape) and (max-height: 520px) { .mr-v { margin-top: 2vh; } }
+  @media (prefers-reduced-motion: reduce) { .cm.calle.prende .fi-cab h2, .cm.prende .fi-letrero::before { animation: none; } .mr-c:active { transform: none; } }
+  /* misrecetas:fin */
   /* cocinamia:fin */
   /* coccion:inicio — la Pantalla de cocción y el Pan de oro (js/alma-coccion.js). La roca es la de sa-nav (SANav.roca):
      aquí solo se pone en su lugar y se mueve con transform. */
@@ -813,12 +936,8 @@
         <button type="button" id="k-mas" aria-label="Medio grado más">+</button>
       </div>
       <div class="et-forma">Hamburguesa</div>
-      <div class="atajos" id="k-atajos">
-        <button type="button" data-t="52" aria-pressed="false"><b>52 °C</b><small>Muy jugosa</small></button>
-        <button type="button" data-t="56" aria-pressed="true"><b>56 °C</b><small>Rosada y jugosa · la favorita de ChefSteps</small></button>
-        <button type="button" data-t="58" aria-pressed="false"><b>58 °C</b><small>Término medio</small></button>
-        <button type="button" data-t="60" aria-pressed="false"><b>60 °C</b><small>Bien cocida, segura</small></button>
-      </div>
+      <div class="atajos" id="k-atajos"></div>   <!-- los pinta el guion con Recetario.TERM: la única tabla (Decisión 261 (docs/decisiones/261-carne-molida-segura.md)) -->
+      <p class="estado" id="k-segura" role="status" aria-live="polite"></p>
       <div class="ajuste">
         <button type="button" id="k-tmenos" aria-label="15 minutos menos">−</button>
         <div class="valor"><b class="chico" id="k-tiempo">1 h</b><span>Tiempo</span></div>
@@ -844,8 +963,8 @@
 <script src="../ds/movimiento.js?v=2026-12-28-micro" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
 <script src="../js/alma-cocina-formas.js?v=2026-12-31"></script>
-<script src="../js/alma-recetario.js?v=2026-12-31-formas"></script>
-<script src="../js/alma-cocina.js?v=2026-12-29-entrada"></script>
+<script src="../js/alma-recetario.js?v=2026-12-31-formas2"></script>
+<script src="../js/alma-cocina.js?v=2026-12-31-segura"></script>
 <script src="../js/alma-cocina-libro.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-cocina-gif.js?v=2026-12-18-jam"></script>
@@ -853,9 +972,10 @@
 <script src="../js/sa-logros.js?v=2026-12-31-letra"></script>
 <script src="../js/alma-cocina-recetas.js?v=2026-12-29-poche"></script>
 <script src="../js/sa-perfil-oficio.js?v=2026-12-31-letra-pie"></script>
-<script src="../js/alma-cocina-mia.js?v=2026-12-31-formas"></script>
+<script src="../js/alma-cocina-misrecetas.js?v=2026-12-31"></script>
+<script src="../js/alma-cocina-mia.js?v=2026-12-31-formas2"></script>
 <script src="../js/alma-cocina-jam.js?v=2026-12-31-formas"></script>
-<script src="../js/alma-cocina-entrada.js?v=2026-12-31-letra"></script>
+<script src="../js/alma-cocina-entrada.js?v=2026-12-31-letra-recetas"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {
@@ -886,7 +1006,7 @@
     if (window.CocinaEntrada && CocinaEntrada.abierta()) return { pagina: "entrada", paso: CocinaEntrada.estado().paso };   // la Entrada de Cocina va encima de todo
     if (!jl.hidden) return { pagina: "joule", receta: recJoule };
     if (window.CocinaMia && CocinaMia.abierta()) {   // Mi cocina va sobre el Libro: Alma lo cuenta como una página del Libro
-      var m = CocinaMia.estado(), nom = { disenador: "Diseñador de cocina", ficha: "Ficha", historia: "Historias", mia: "Mi cocina", desayunos: "Desayunos rápidos" }[m.vista] || "Mi cocina";
+      var m = CocinaMia.estado(), nom = { mias: "Mis recetas", disenador: "Diseñador de cocina", ficha: "Ficha", historia: "Historias", mia: "Mi cocina", desayunos: "Desayunos rápidos" }[m.vista] || "Mi cocina";
       return { pagina: "libro", hoja: "portada", titulo: nom + (m.receta ? " · " + m.receta : "") + (m.paso ? " · paso " + m.paso : "") };
     }
     if (window.PantallaCoccion && PantallaCoccion.abierta()) return { pagina: "coccion" };
@@ -895,7 +1015,7 @@
     var P = Recetario.PASOS || [], n = typeof s.pant === "number" ? s.pant : 0;
     var t = (Recetario.TERM || []).filter(function (x) { return x.c === s.term; })[0];
     return { pagina: "recetario", pant: s.pant, term: Recetario.forma() === "sousvide" ? s.term : undefined, dia: s.dia, receta: Recetario.nombre(),
-      paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t && Recetario.forma() === "sousvide" ? t.n : "", jam: window.CocinaJam ? CocinaJam.linea() : "" };
+      paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t && Recetario.forma() === "sousvide" ? t.n : "", minimo: t && Recetario.forma() === "sousvide" ? Recetario.minimoDe(t.c) : 0, jam: window.CocinaJam ? CocinaJam.linea() : "" };
   }
   /* contar: cada cambio de la Cocina. Lo guarda Alma (AlmaCocina) y lo mira el GIF de la cocina (js/alma-cocina-gif.js:
      solo mientras se cocina, en sus 4 momentos y nunca seguidos). */
@@ -936,6 +1056,7 @@
     hub: hub,
     joule: function (r) { verJoule(true, r); },
     aviso: function (t) { Recetario.aviso(t); },
+    entrada: function () { if (window.CocinaEntrada) CocinaEntrada.abrir("entrada"); },
     cambio: function () { contar(); }
   });
   var docAntes = false;   // cuenta un video visto una vez por apertura del documental (suma al Nivel de cocina)
@@ -964,6 +1085,7 @@
     ajustes: function () { verJoule(true); },
     receta: Mia ? function (id) { Mia.receta(id); } : null,
     disenar: Mia ? function (k) { Mia.comida(k); } : null,
+    mias: Mia && window.CocinaMisRecetas ? function () { Mia.misRecetas("", "entrada"); } : null,
     libro: function () { if (window.CocinaLibro) CocinaLibro.ir("portada"); },
     tema: function (claro) { Recetario.quieto(claro); if (tema) tema.setAttribute("content", claro ? "#FAFAFA" : (jl.hidden ? "#0B0A09" : "#FAF8F6")); },
     cambio: function () { contar(); }
@@ -979,6 +1101,9 @@
     if (!window.AlmaCocina || !AlmaCocina.donde(c)) verJoule(false);
   } else {
     verJoule(location.hash === "#joule");
+    /* Mis recetas (Decisión 262 (docs/decisiones/262-mis-recetas.md)): #mis-recetas abre la lista y #receta=<id>, esa receta (el enlace que da Alma en el chat). */
+    var mr = /^#(?:mis-recetas|receta=(mia-[a-z0-9]{8}))$/.exec(location.hash);
+    if (mr && Mia) Mia.misRecetas(mr[1] || "", "entrada");
     if (!location.hash && !/[?&]jam=/.test(location.search) && window.CocinaEntrada) CocinaEntrada.abrir("entrada");   // abrir Cocina: primero la Entrada
   }
   if (volviendo) contar(true);   // la llamada sigue abierta: Alma sabe que volvió aquí y su pantalla se baja
@@ -1007,21 +1132,40 @@
   $("k-todo").hidden = false;
 
   var MIN = 20, MAX = 99, PASO_T = 0.5, PASO_M = 15;
-  var temp = 56, minutos = 60, E = {}, contesto = false, tTemp = null, tTiempo = null, receta = null, tReg = null, yendo = false;
+  /* La hamburguesa: sus atajos y sus tiempos salen de la única tabla, Recetario.TERM (js/alma-recetario.js). Con la receta de la
+     hamburguesa, ni la temperatura ni el tiempo bajan de lo seguro; con un atajo se avisa en rojo y se pregunta al iniciar.
+     Decisión 261 (docs/decisiones/261-carne-molida-segura.md) */
+  var RT = window.Recetario && window.Recetario.minimoDe ? window.Recetario : null, HAMB = RT ? RT.RECETA.nombre : "", BAJA = RT ? RT.TERM[0].c : 0, atajo = false;
+  var temp = 56, minutos = RT ? RT.minimoDe(56) : 60, E = {}, contesto = false, tTemp = null, tTiempo = null, receta = null, tReg = null, yendo = false;
   function joule(m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
   function msg(id, t, cl) { var e = $(id); e.textContent = t || ""; e.className = "estado" + (cl ? " " + cl : ""); }
   function grados(t) { var m = Math.round(t * 2) / 2; return m % 1 ? Math.floor(m) + ",5" : String(m); }
   function decimal(t) { return (Math.round(t * 10) / 10).toFixed(1).replace(".", ","); }   // el agua, con su décima
   function tiempoTxt(m) { if (m <= 0) return "Sin tiempo"; var h = Math.floor(m / 60), r = m % 60; return h ? h + " h" + (r ? " " + (r < 10 ? "0" : "") + r + " min" : "") : r + " min"; }
 
+  function esHamb() { var c = E.coccion && E.coccion.activa ? E.coccion : null; return !!RT && (c ? c.receta === HAMB : !!receta && receta.nombre === HAMB); }
+  function minimo(t) { return RT ? RT.minimoDe(t, !!(receta && receta.congelada)) : null; }
+  function poco() { var m = minimo(temp); return m == null || minutos < m; }
+  function pintarSegura() {
+    if (!RT) return;
+    var m = minimo(temp), t = "", mal = (esHamb() || atajo) && poco() && (!hayQueParar() || !!E.temporizador || m == null);
+    if (mal) t = (m == null ? "Menos de " + BAJA + " °C es poco para carne molida." : "Carne molida a " + grados(temp) + " °C: mínimo " + tiempoTxt(m) + ".") + (hayQueParar() ? " Termínala en la sartén hasta 71 °C en el centro." : "");
+    else if (esHamb() || atajo) t = "Tortas de hasta 2,5 cm. " + (receta && receta.congelada ? "Ya suma 1 h por congelada." : "Congeladas, 1 h más.");
+    if (!mal || !hayQueParar()) t = (t ? t + " " : "") + RT.RIESGO;
+    if ($("k-segura").textContent !== t) $("k-segura").textContent = t;
+    $("k-segura").className = "estado" + (mal ? " mal" : "");
+  }
+
   function pintarAjustes() {
+    if (esHamb() && !hayQueParar()) { temp = Math.max(temp, BAJA); minutos = Math.max(minutos, minimo(temp)); }   // lo que diga el Joule de antes no baja la receta
     $("k-temp").innerHTML = ""; $("k-temp").appendChild(document.createTextNode(grados(temp)));
     var s = document.createElement("small"); s.textContent = "°C"; $("k-temp").appendChild(s);
-    $("k-menos").disabled = temp <= MIN; $("k-mas").disabled = temp >= MAX;
-    [].forEach.call($("k-atajos").children, function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.t) === temp)); });
+    $("k-menos").disabled = temp <= (esHamb() ? BAJA : MIN); $("k-mas").disabled = temp >= MAX;
+    [].forEach.call($("k-atajos").children, function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.t) === temp && minutos >= minimo(temp))); });
+    pintarSegura();
     $("k-tiempo").textContent = tiempoTxt(minutos);
     var corre = !!E.temporizador;
-    $("k-tmenos").disabled = corre || minutos <= 0; $("k-tmas").disabled = corre || minutos >= 72 * 60;
+    $("k-tmenos").disabled = corre || minutos <= (esHamb() ? minimo(temp) || 0 : 0); $("k-tmas").disabled = corre || minutos >= 72 * 60;
   }
 
   /* Arriba, qué estamos cocinando: la cocción en curso que cuida la app (E.coccion) o la receta elegida en el Recetario
@@ -1042,7 +1186,8 @@
   }
   window.AjustesJoule = {
     receta: function (r) {
-      receta = r && typeof r.nombre === "string" && r.nombre ? { nombre: r.nombre.slice(0, 60), temp: Number(r.temp), minutos: Number(r.minutos) } : null;
+      receta = r && typeof r.nombre === "string" && r.nombre ? { nombre: r.nombre.slice(0, 60), temp: Number(r.temp), minutos: Number(r.minutos), congelada: r.congelada === true } : null;
+      atajo = false;
       if (receta && !E.activo) {
         if (receta.temp >= MIN && receta.temp <= MAX) temp = Math.round(receta.temp * 2) / 2;
         if (receta.minutos >= 0 && receta.minutos <= 72 * 60) minutos = Math.round(receta.minutos);
@@ -1165,17 +1310,24 @@
   };
 
   function ponerTemp(t) {
-    temp = Math.min(MAX, Math.max(MIN, Math.round(t * 2) / 2)); pintarAjustes();
+    temp = Math.min(MAX, Math.max(esHamb() ? BAJA : MIN, Math.round(t * 2) / 2));
+    if (esHamb() && !E.temporizador && minutos < minimo(temp)) ponerTiempo(minimo(temp));   // más baja, más rato
+    pintarAjustes();
     clearTimeout(tTemp); tTemp = setTimeout(function () { tTemp = null; joule({ que: "temperatura", temp_c: temp }); }, 700);
   }
   function ponerTiempo(m) {
-    minutos = Math.min(72 * 60, Math.max(0, m)); pintarAjustes();
+    minutos = Math.min(72 * 60, Math.max(esHamb() ? minimo(temp) || 0 : 0, m)); pintarAjustes();
     clearTimeout(tTiempo); tTiempo = setTimeout(function () { tTiempo = null; joule({ que: "tiempo", minutos: minutos }); }, 700);
   }
 
   $("k-menos").onclick = function () { ponerTemp(temp - PASO_T); };
   $("k-mas").onclick = function () { ponerTemp(temp + PASO_T); };
-  [].forEach.call($("k-atajos").children, function (b) { b.onclick = function () { ponerTemp(Number(b.dataset.t)); }; });
+  if (RT) RT.TERM.forEach(function (t) {
+    var b = document.createElement("button"), n = document.createElement("b"), s = document.createElement("small");
+    b.type = "button"; b.dataset.t = String(t.c); n.textContent = t.c + " °C · " + tiempoTxt(t.min); s.textContent = t.n + (t.fav ? " · la favorita" : "");
+    b.appendChild(n); b.appendChild(s); $("k-atajos").appendChild(b);
+    b.onclick = function () { atajo = true; ponerTemp(t.c); if (!E.temporizador) ponerTiempo(minimo(t.c)); };   // el atajo pone la temperatura Y su tiempo
+  });
   $("k-tmenos").onclick = function () { ponerTiempo(minutos - PASO_M); };
   $("k-tmas").onclick = function () { ponerTiempo(minutos + PASO_M); };
   $("k-emparejar").onclick = function () { msg("k-msg", "Buscando tu Joule…"); joule({ que: "emparejar" }); };
@@ -1183,6 +1335,7 @@
   $("k-soltar").onclick = function () { if (confirm("¿Soltar el Joule? Se desconecta de este aparato para que lo tome el otro. Sigue cocinando.")) { msg("k-msg", "Soltándolo…"); joule({ que: "soltar" }); } };
   $("k-iniciar").onclick = function () {
     if (hayQueParar()) { if (confirm("¿Parar el Joule? Deja de calentar el agua.")) { msg("k-msg", "Parando…"); joule({ que: "parar" }); } return; }
+    if (atajo && poco() && !confirm("Así es poco para carne molida. ¿Es otra comida? Iniciar de todos modos.")) return;
     clearTimeout(tTemp); tTemp = null; clearTimeout(tTiempo); tTiempo = null;
     msg("k-msg", "Iniciando a " + grados(temp) + " °C…");
     var m = { que: "iniciar", temp_c: temp, minutos: minutos };

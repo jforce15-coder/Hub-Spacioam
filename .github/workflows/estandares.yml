@@ -274,6 +274,9 @@ jobs:
       - name: Formas de hacer una receta, cada forma nueva con su fuente y su tiempo, 71 °C en carne molida y huevo y 74 °C en ave, cambiar de forma sin repetir pasos, el reemplazo de lo que falta y nada al Hub (dobles)
         # 31-dic-2026: Juan eligió «B · Tarjetas de formas» en el banco de Cocina (Decisión 265).
         run: node .github/cocina-formas.js
+      - name: Mis recetas, lo que la persona no dijo no aparece, la temperatura segura va siempre, nada se guarda ni se borra sin su sí en otro mensaje y cada quien ve solo lo suyo (dobles)
+        # 31-dic-2026: Juan quiso guardar sus recetas contándolas y corregirlas con «le faltó…» (Decisión 262).
+        run: node .github/mis-recetas.js
 
       - name: Entrada de Cocina y Rueda del Joule, la pregunta según la hora, la rueda A de 20 a 99 con sus atajos, encender sin tiempo y apagar siempre sin irse al inicio (dobles)
         # 29-dic-2026: Juan eligió la rueda A · Perilla en el banco «Cocina y Joule» (Decisión 245).
@@ -1320,6 +1323,9 @@ jobs:
         # 12-dic-2026: «Quería el A en modo horizontal (iPad). En modo vertical quería el modo historias, B. Y el C lo
         # utilizáramos cada vez que en el B se presione el botón Cocinar esta: que se abra hacia arriba con estilo documental».
         run: node .github/recetario.js apps-script
+      - name: La hamburguesa segura, ningún término ni tiempo por debajo de la tabla, y los atajos del Joule con su tiempo (dobles)
+        # 31-dic-2026: la receta ofrecía 52 °C y 1 h a 58 °C, que no dejan segura la carne molida.
+        run: node .github/hamburguesa-segura.js
       - name: Chef del día, la rotación desde Massimo Bottura, el día privado en el Hub, el clip solo aceptado y los demás clips solo al tocar Cocinar esta (dobles)
         # 12-dic-2026: «cada día una receta de un chef de Chef's Table con 2 o 3 líneas de historia y 1 clip principal a 720p;
         # los demás clips solo al tocar Cocinar esta».

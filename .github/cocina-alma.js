@@ -34,7 +34,7 @@ function caja(o) {
   const correr = () => { const r = relojes.splice(0); r.forEach(x => x.f && x.f()); };
   return { A, w, guardado, mensajes, idas, correr };
 }
-const PASO6 = { pagina: 'recetario', pant: 6, term: 56, receta: 'Hamburguesa sous vide', paso: 'Espera', de: 8, termino: 'Rosada pareja' };
+const PASO6 = { pagina: 'recetario', pant: 6, term: 56, receta: 'Hamburguesa sous vide', paso: 'Espera', de: 8, termino: 'Rosada pareja', minimo: 135 };
 const COCINANDO = { activa: true, fase: 'cocinando', receta: 'Hamburguesa sous vide', objetivo: 56, fin: Date.now() / 1000 + 80 * 60 };
 
 /* 1 · dónde quedó */
@@ -71,7 +71,7 @@ const COCINANDO = { activa: true, fase: 'cocinando', receta: 'Hamburguesa sous v
 {
   const A = caja().A, ahora = Date.now();
   const t = A.contexto(A.limpio(PASO6), COCINANDO, ahora);
-  ok(/^COCINA \(/.test(t) && /«Hamburguesa sous vide», paso 6 de 8: «Espera»/.test(t) && /término 56 °C \(Rosada pareja\)/.test(t), '3 · en la Cocina: la receta, el paso y el término');
+  ok(/^COCINA \(/.test(t) && /«Hamburguesa sous vide», paso 6 de 8: «Espera»/.test(t) && /término 56 °C \(Rosada pareja\), mínimo 2 h 15 min en el agua \(congelada, 1 h más\)/.test(t), '3 · en la Cocina: la receta, el paso y el término');
   ok(/El Joule: «Hamburguesa sous vide» a 56 °C, cocinando, faltan 1 h 20 min/.test(t), '3 · y la cocción con lo que falta');
   ok(/tema_cocina con cocina=false/.test(t) && /tema_cocina con cocina=true/.test(t), '3 · dice cuándo llamar tema_cocina (las reglas van en el contexto, no en el prompt)');
   ok(/Ajustes del Joule \(para «Huevo»\)/.test(A.contexto(A.limpio({ pagina: 'joule', receta: 'Huevo' }), null)), '3 · en Ajustes del Joule lo dice');

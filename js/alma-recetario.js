@@ -7,7 +7,7 @@
      · Pantalla vertical → la biblioteca B (historias): círculos de categorías, el feed a pantalla completa que se sube con el
        dedo y la rueda del término.
      · «Cocinar esta» (B) y «Cocinar» (A) → el documental C sube desde abajo: «Capítulo · La hamburguesa» sobre el video, los
-       pasos como escenas en una línea de tiempo y el término en un mosaico de 4 con solo el elegido corriendo.
+       pasos como escenas en una línea de tiempo y el término en un mosaico de 3 con solo el elegido corriendo.
    Video solo en los pasos de acción (meter la bolsa, sellar) y uno por término; los demás pasos con foto. Las recetas usan
    solo DATOS de otras fuentes (temperaturas, tiempos, orden) con palabras de Alma; nunca su texto, fotos ni videos.
    «Cocinar con el Joule» usa el mismo puente que Ajustes del Joule (webkit.messageHandlers.alma, accion "joule"); sin la app
@@ -39,13 +39,20 @@
   'use strict';
   var d = w.document;
 
-  /* ── La receta de muestra (la única con pasos en esta rebanada) ── */
+  /* ── LA ÚNICA TABLA de temperatura y tiempo de la carne molida (31-dic-2026, por seguridad). min: los minutos desde que la bolsa entra
+     al agua ya caliente, para una torta de hasta 2,5 cm que sale de la refri (Baldwin, Sous Vide, Tabla 5.1, fila de 25 mm:
+     https://douglasbaldwin.com/sous-vide.html). Nunca menos de 56 °C ni menos minutos que esa fila: 52 °C queda
+     fuera de su tabla (con su modelo, casi 8 h) y 1 h a 58 °C es poco. La fuente no trae tiempos desde congelada: con su mismo
+     modelo salen de 16 a 25 min más, y aquí se suma 1 h (CONGELADA). Todo lo demás (los chips, el Joule, los atajos de Ajustes del
+     Joule y lo que sabe Alma) lee de aquí. Lo cuida .github/hamburguesa-segura.js.
+     Decisión 261 (docs/decisiones/261-carne-molida-segura.md) ── */
+  var CONGELADA = 60;
   var TERM = [
-    { c: 52, n: 'Muy jugosa', d: 'Casi cruda al centro. Para los que la quieren roja.', clip: 'termino_52' },
-    { c: 56, n: 'Rosada pareja', d: 'Rosada de orilla a orilla y muy jugosa.', clip: 'termino_56', fav: true },
-    { c: 58, n: 'Término medio', d: 'Apenas rosada al centro.', clip: 'termino_58' },
-    { c: 60, n: 'Bien cocida', d: 'Sin rosado, pero sigue jugosa.', clip: 'termino_60' }
+    { c: 56, min: 135, n: 'Rosada pareja', d: 'Rosada de orilla a orilla y muy jugosa.', clip: 'termino_56', fav: true },
+    { c: 58, min: 105, n: 'Término medio', d: 'Apenas rosada al centro.', clip: 'termino_58' },
+    { c: 60, min: 90, n: 'Bien cocida', d: 'Sin rosado, pero sigue jugosa.', clip: 'termino_60' }
   ];
+  var RIESGO = 'Niños, embarazadas, mayores o defensas bajas: 71 °C en el centro.';
   var PASOS = [
     null,
     { t: 'Forma las tortas', c: 'Formar', d: 'Tortas de 2 cm de alto, sin apretar la carne. Un hoyito al centro con el pulgar para que no se inflen.', img: 'f1' },
@@ -68,7 +75,6 @@
   function nombreForma() { var f = formaDe(); return (f && f.nombre) || RECETA.nombre; }
   /* Los videos (públicos, por su dirección; no van al repo). Para cambiar uno, cambia solo su url. */
   var CLIPS = {
-    termino_52: { url: 'https://d8j0ntlcm91z4.cloudfront.net/user_3Ea6vBfkJfUdpC9fvMdek39SfGS/hf_20261212_123857_925c4818-3723-4133-9ad3-1083cabde99b.mp4', poster: 'p52' },
     termino_56: { url: 'https://d8j0ntlcm91z4.cloudfront.net/user_3Ea6vBfkJfUdpC9fvMdek39SfGS/hf_20261212_123856_65808ba6-efa7-4c8b-b3b0-208858e2597d.mp4', poster: 'p56' },
     termino_58: { url: 'https://d8j0ntlcm91z4.cloudfront.net/user_3Ea6vBfkJfUdpC9fvMdek39SfGS/hf_20261212_123857_ce11d189-7a77-45ec-a2ee-5731270c3cfc.mp4', poster: 'p58' },
     termino_60: { url: 'https://d8j0ntlcm91z4.cloudfront.net/user_3Ea6vBfkJfUdpC9fvMdek39SfGS/hf_20261212_123859_ce6b3516-b715-48e8-9123-7607b6bd503b.mp4', poster: 'p60' },
@@ -96,10 +102,25 @@
   var vistaBib = '', mq = null, ioBib = null, quitarBib = [], quitarDoc = [], tt = 0;
 
   /* ── Ayudas ── */
-  function tDe(c) { for (var i = 0; i < TERM.length; i++) if (TERM[i].c === c) return TERM[i]; return TERM[1]; }
-  function iDe(c) { for (var i = 0; i < TERM.length; i++) if (TERM[i].c === c) return i; return 1; }
-  function horas() { return (E.term < 58 ? 2 : 1) + (E.cong ? 1 : 0); }
-  function nota() { return (E.term < 58 ? 'Carne molida bajo 58 °C: mínimo 2 h por seguridad.' : 'Hasta 2,5 cm de grosor: 1 h basta.') + (E.cong ? ' Congelada: 1 h más.' : ''); }
+  function iFav() { for (var i = 0; i < TERM.length; i++) if (TERM[i].fav) return i; return 0; }
+  function iDe(c) { for (var i = 0; i < TERM.length; i++) if (TERM[i].c === c) return i; return iFav(); }
+  function tDe(c) { return TERM[iDe(c)]; }
+  /* Los minutos mínimos de la carne molida a esa temperatura (la fila de TERM de esa o de la de abajo); null si es menos que el
+     término más bajo: eso ya queda fuera de la tabla. */
+  function minimoDe(t, cong) {
+    var m = null; TERM.forEach(function (x) { if (x.c <= t) m = x.min; });
+    return m == null ? null : m + (cong ? CONGELADA : 0);
+  }
+  function minutos() { return minimoDe(E.term, E.cong); }
+  function nota() { return 'Tortas de hasta 2,5 cm, desde que entran al agua.' + (E.cong ? ' Ya suma 1 h por congelada.' : ''); }
+  /* La hamburguesa que ya está en el Joule (de esta página, de Ajustes o del otro aparato) con menos temperatura o menos tiempo
+     del seguro, p. ej. una que empezó a 52 °C antes del 31-dic-2026: dice cómo terminarla. '' si va bien o si no es la hamburguesa. */
+  function poca() {
+    var c = Jn.coccion, t = J.obj || (c && c.objetivo) || 0; if (J.st === 'apagado' || J.sim || !c || !c.activa || c.receta !== RECETA.nombre || !t) return '';
+    var m = minimoDe(t), va = +c.minutos || 0;
+    if (m != null && (!va || va >= m)) return '';
+    return (m == null ? gr(t) + ' °C es poco para carne molida.' : fmt(va) + ' a ' + gr(t) + ' °C es poco para carne molida.') + ' Termínala en la sartén hasta 71 °C en el centro.';
+  }
   function fmt(min) { min = Math.max(0, Math.round(min)); var h = Math.floor(min / 60), m = min % 60; return (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m || !h ? m + ' min' : ''); }
   /* «Lista a las 7:40 p. m.»: en 12 horas con SAHora (js/sa-hora.js: Cocina lo carga en <head> y el banco de prueba lo trae adentro). */
   function aLas(min) { var x = new Date(Date.now() + min * 60000); return w.SAHora ? w.SAHora.texto(x) : ''; }
@@ -133,7 +154,7 @@
   }
   /* Las recetas con pasos que todavía no tienen foto final (se ven con su dibujo): quedan anotadas aquí y en el check. */
   function sinFotoFinal() { return [RECETA].filter(function (r) { return !fotoFinal(r); }).map(function (r) { return r.id; }); }
-  function chips() { return '<div class="chips"><span class="chip" data-t="hchip">' + horas() + ' h</span><span class="chip" data-t="gchip">' + E.term + ' °C</span><span class="chip">' + (BASE.length - 1) + ' pasos</span></div>'; }
+  function chips() { return '<div class="chips"><span class="chip" data-t="hchip">' + fmt(minutos()) + '</span><span class="chip" data-t="gchip">' + E.term + ' °C</span><span class="chip">' + (BASE.length - 1) + ' pasos</span></div>'; }
   function tarj(nom, col) {
     if (nom === '*') return '<button type="button" class="tarj con" data-acc="receta">' + portada(RECETA) + '<span>' + RECETA.nombre + '</span></button>';
     return '<button type="button" class="tarj" data-acc="relleno" style="background:linear-gradient(160deg,' + col + ',#141110)"><em>Pronto</em><span>' + nom + '</span></button>';
@@ -208,7 +229,7 @@
     return Jn.listo ? 'Joule conectado' : 'Joule';
   }
   function tiempoCtl() {
-    return '<div class="tiempo"><div><b data-t="horas">' + horas() + ' h</b> <span data-t="grados">a ' + E.term + ' °C</span><small data-t="nota">' + nota() + '</small></div>' +
+    return '<div class="tiempo"><div><b data-t="horas">' + fmt(minutos()) + '</b> <span data-t="grados">a ' + E.term + ' °C</span><small data-t="nota">' + nota() + '</small></div>' +
       '<button type="button" class="sw" data-acc="cong" aria-pressed="' + E.cong + '"><i></i>Congelada</button></div>';
   }
   function cocinarBtn() {
@@ -239,7 +260,7 @@
     else if (J.st === 'listo') { h = 'El agua está lista'; p = 'Mete la bolsa y toca el botón.'; b = '<button type="button" class="btn ambar" data-acc="meti">Ya metí la comida</button>'; }
     else if (J.st === 'cocinando') { h = 'Cocinando'; p = 'Lista a las <span data-j="hora">' + aLas(J.rest) + '</span>. Puedes dejar el teléfono: el Joule sigue solo.'; }
     else { h = '¡Lista!'; p = 'Puede quedarse hasta 1 h más en el agua sin pasarse.'; b = '<button type="button" class="btn ambar" data-acc="ir" data-v="7">Siguiente: secar</button>'; }
-    return '<div class="joule"><span class="cap">Joule' + (J.sim ? ' simulado' : '') + ' · ' + gr(meta()) + ' °C · ' + tDe(E.term).n + '</span>' + anilloHtml() + '<h3>' + h + '</h3><p>' + p + '</p>' + b +
+    return '<div class="joule"><span class="cap">Joule' + (J.sim ? ' simulado' : '') + ' · ' + gr(meta()) + ' °C' + (tDe(E.term).c === Math.round(meta()) ? ' · ' + tDe(E.term).n : '') + '</span>' + anilloHtml() + '<h3>' + h + '</h3><p>' + p + '</p>' + (poca() ? '<p class="rc-poca" role="alert">' + poca() + '</p>' : '') + b +
       (J.st !== 'apagado' && J.st !== 'terminado' ? '<button type="button" class="detener" data-acc="detener">Detener el Joule</button>' : '') + '</div>';
   }
   function arriba() {
@@ -251,7 +272,7 @@
   /* La receta destacada como tarjeta ancha del estante (cuando la portada es del Chef del día). */
   function tarjDestacada() {
     return '<button type="button" class="tarj con ancha" data-acc="receta">' + portada(RECETA) + '<em>Destacada · ' + RECETA.cat + '</em>' +
-      '<span><b>' + RECETA.nombre + '</b><small><small data-t="hchip">' + horas() + ' h</small> · <small data-t="gchip">' + E.term + ' °C</small> · ' + N + ' pasos</small><i class="ir">▶ Cocinar</i></span></button>';
+      '<span><b>' + RECETA.nombre + '</b><small><small data-t="hchip">' + fmt(minutos()) + '</small> · <small data-t="gchip">' + E.term + ' °C</small> · ' + N + ' pasos</small><i class="ir">▶ Cocinar</i></span></button>';
   }
   /* A: la portada llena la pantalla (el Chef del día, o la receta destacada si no hay chef) con el estante abajo, que se
      desliza de lado; lo demás (los chefs anteriores, Tus favoritas, las categorías) sigue bajando. */
@@ -314,7 +335,7 @@
     var C = CF(), f = formaDe(), dt = C ? C.mazo(RECETA.id, forma) + C.dato(RECETA.id, forma) : '';
     return '<div class="dportada' + (dt ? ' con-formas' : '') + '"><div class="dvid">' + portada(RECETA, 'foto') + '</div><div class="dvelo"></div>' + cerrar() +
       '<div class="txt"><span class="cap">Capítulo · ' + RECETA.cat + '</span><h2>' + RECETA.capitulo + '</h2><q>' + ((f && f.lema) || RECETA.lema) + '</q>' + dt +
-      '<div class="chips"><span class="chip">' + N + ' escenas</span>' + (f ? '<span class="chip">' + f.tiempo + '</span>' : '<span class="chip" data-t="hchip">' + horas() + ' h</span><span class="chip" data-t="gchip">' + E.term + ' °C</span>') + '</div>' +
+      '<div class="chips"><span class="chip">' + N + ' escenas</span>' + (f ? '<span class="chip">' + f.tiempo + '</span>' : '<span class="chip" data-t="hchip">' + fmt(minutos()) + '</span><span class="chip" data-t="gchip">' + E.term + ' °C</span>') + '</div>' +
       '<div class="fila-b"><button type="button" class="btn" data-acc="empezar">▶ Empezar el capítulo</button>' + corazon() + '</div>' + (C ? C.renglon(RECETA.id, forma) : '') + '</div></div>' + jbarDoc();
   }
   /* La ficha del Chef del día: sube por el mismo documental. */
@@ -366,7 +387,8 @@
         var on = t.c === E.term;
         return '<button type="button" class="tile" data-acc="term" data-v="' + t.c + '" aria-pressed="' + on + '">' + (on ? vid(t.clip) : '<img alt="" src="' + img(CLIPS[t.clip].poster) + '">') + '<span class="lbl">' + t.c + '°<small>' + t.n + (t.fav ? ' · la favorita' : '') + '</small></span></button>';
       }).join('') + '</div>' + jchip() + cerrar() + '</div>';
-      aba = '<div class="sub term-ctl"><span class="cap">Escena 4 · Elige el término</span><q>' + tDe(E.term).d + '</q>' + tiempoCtl() + cocinarBtn() + faltaBtn() + '</div>';
+      aba = '<div class="sub term-ctl"><span class="cap">Escena 4 · Elige el término</span><q>' + tDe(E.term).d + '</q>' + tiempoCtl() + cocinarBtn() + faltaBtn() +
+        '<p class="rc-seg">' + RIESGO + ' <button type="button" data-acc="quees">Qué es</button></p></div>';
       return '<div class="escenaC termino">' + arr + aba + linea(n) + '</div>';
     }
     if (p.tipo === 'joule') return '<div class="escenaC joulev"><div class="media">' + jouleHtml() + cerrar() + '</div>' + faltaBtn() + linea(n) + '</div>';
@@ -377,6 +399,16 @@
   }
   /* «Me falta algo»: en cualquier escena, con qué se reemplaza o de qué otra forma se termina (js/alma-cocina-formas.js). */
   function faltaBtn() { return CF() ? '<div class="fm-pasa">' + CF().boton(RECETA.id) + '</div>' : ''; }
+  /* «Qué es», en la pantalla del término: por qué estos tiempos y de dónde salen. */
+  function queEs() {
+    var f = function (u, t) { return '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>'; }, q = raiz.querySelector('.rc-quees');
+    q.innerHTML = '<h3>Por qué estos tiempos</h3><p>La carne molida puede traer bacterias también por dentro. Las matan la temperatura y el tiempo juntos: con el agua más baja, más rato.</p>' +
+      '<ul>' + TERM.map(function (t) { return '<li><b>' + t.c + ' °C</b><span>' + fmt(t.min) + '</span></li>'; }).join('') + '<li><b>Congelada</b><span>1 h más</span></li></ul>' +
+      '<p>Es para tortas de hasta 2,5 cm. Para niños, embarazadas, personas de 65 o más o con defensas bajas, después del agua termínala en la sartén hasta 71 °C en el centro, medido con termómetro. Es lo que la CDC pide para la carne molida.</p>' +
+      '<p class="fu">Fuentes: ' + f('https://douglasbaldwin.com/sous-vide.html', 'Baldwin, Sous Vide, Tabla 5.1') + ' · ' + f('https://www.cdc.gov/restaurant-food-safety/php/practices/ground-beef-handling.html', 'CDC, carne molida') + ' · ' + f('https://www.cdc.gov/food-safety/risk-factors/index.html', 'CDC, quién se cuida más') + '</p>' +
+      '<button type="button" class="btn ancho" autofocus data-acc="queescierra">Entendido</button>';
+    if (q.showModal) q.showModal(); else q.setAttribute('open', '');
+  }
   function linea(n) {
     var l = '<div class="linea"><div class="filaH">';
     for (var i = 1; i <= N; i++) l += '<button type="button" class="nodo' + (i === n ? ' on' : i < n ? ' ya' : '') + (PASOS[i].clip || PASOS[i].tipo === 'termino' ? ' vid' : '') + '" data-acc="ir" data-v="' + i + '" aria-label="Escena ' + i + ': ' + PASOS[i].c + '"' + (i === n ? ' aria-current="step"' : '') + '><i>' + i + '</i>' + PASOS[i].c + '</button>';
@@ -457,8 +489,8 @@
   }
   function tiempoTxt() {
     var q = function (s, f) { Array.prototype.forEach.call(raiz.querySelectorAll(s), f); };
-    q('[data-t="horas"]', function (x) { x.textContent = horas() + ' h'; });
-    q('[data-t="hchip"]', function (x) { x.textContent = horas() + ' h'; });
+    q('[data-t="horas"]', function (x) { x.textContent = fmt(minutos()); });
+    q('[data-t="hchip"]', function (x) { x.textContent = fmt(minutos()); });
     q('[data-t="gchip"]', function (x) { x.textContent = E.term + ' °C'; });
     q('[data-t="grados"]', function (x) { x.textContent = 'a ' + E.term + ' °C'; });
     q('[data-t="nota"]', function (x) { x.textContent = nota(); });
@@ -517,7 +549,7 @@
     else if (e.tipo === 'sin_conexion') toast('El Joule no está conectado.');
   }
   /* La receta elegida, para el encabezado de Ajustes del Joule («qué estamos cocinando») y la cocción que cuida la app. */
-  function elegida() { return { nombre: RECETA.nombre, temp: E.term, minutos: horas() * 60 }; }
+  function elegida() { return { nombre: RECETA.nombre, temp: E.term, minutos: minutos(), congelada: E.cong }; }
   /* Lo del Joule es del sous vide: sus escenas, sin cambiar la forma que se recuerda. */
   function abrirJoule(n) { ponForma(SV); abrirDoc(n); }
   /* Otra forma: la misma pantalla, o la escena que sigue sin repetir lo ya hecho. sinDecir: la puso la Jam. */
@@ -535,17 +567,17 @@
     if (o.nativo) {
       if (!Jn.listo) { toast('Primero conecta el Joule.'); if (o.ajustes) setTimeout(function () { o.ajustes(elegida()); }, 600); return; }
       J.sim = false; J.obj = E.term; J.t0 = Math.min(typeof Jn.agua === 'number' ? Jn.agua : 20, E.term - 1); J.temp = typeof Jn.agua === 'number' ? Jn.agua : J.t0;
-      J.total = horas() * 60; J.rest = J.total;
+      J.total = minutos(); J.rest = J.total;
       J.ignora = { apagado: Date.now() + 8000 };
-      mandar({ que: 'iniciar', temp_c: E.term, minutos: horas() * 60, receta: RECETA.nombre });
+      mandar({ que: 'iniciar', temp_c: E.term, minutos: minutos(), receta: RECETA.nombre });
     } else {
-      J.sim = true; J.obj = E.term; J.t0 = 38; J.temp = 38; J.total = horas() * 60; J.rest = J.total;
+      J.sim = true; J.obj = E.term; J.t0 = 38; J.temp = 38; J.total = minutos(); J.rest = J.total;
       toast('Joule simulado: en la app de Alma esto prende tu Joule.');
     }
     J.st = 'apagado'; ponerJ('calentando'); abrirJoule(5);
   }
   function meti() {
-    if (o.nativo) { J.ignora = { listo: Date.now() + 8000 }; mandar({ que: 'comida' }); } else { J.total = horas() * 60; J.rest = J.total; }
+    if (o.nativo) { J.ignora = { listo: Date.now() + 8000 }; mandar({ que: 'comida' }); } else { J.total = minutos(); J.rest = J.total; }
     ponerJ('cocinando'); abrirJoule(6);
   }
   function detener() {
@@ -611,6 +643,8 @@
       else { var r = bib.querySelector('#rc-rueda'); if (r) { try { r.scrollTo({ top: iDe(E.term) * 44, behavior: 'smooth' }); } catch (e) { r.scrollTop = iDe(E.term) * 44; } } refrescarTerm(); }
     }
     else if (a === 'cong') { E.cong = !E.cong; tiempoTxt(); }
+    else if (a === 'quees') queEs();
+    else if (a === 'queescierra') { var qe = raiz.querySelector('.rc-quees'); if (qe.close) qe.close(); else qe.removeAttribute('open'); }
     else if (a === 'cocinar') cocinar();
     else if (a === 'meti') meti();
     else if (a === 'detener') detener();
@@ -645,7 +679,7 @@
   function montar(el, op) {
     o = op || {}; raiz = el;
     raiz.classList.add('rc');
-    raiz.innerHTML = '<div class="rc-bib"></div><div class="rc-doc" role="dialog" aria-modal="true" aria-label="La receta" aria-hidden="true" inert></div><div class="rc-toast" role="status" aria-live="polite"></div>';
+    raiz.innerHTML = '<div class="rc-bib"></div><div class="rc-doc" role="dialog" aria-modal="true" aria-label="La receta" aria-hidden="true" inert></div><dialog class="rc-quees" aria-label="Por qué estos tiempos"></dialog><div class="rc-toast" role="status" aria-live="polite"></div>';
     bib = raiz.querySelector('.rc-bib'); doc = raiz.querySelector('.rc-doc'); toastEl = raiz.querySelector('.rc-toast');
     favPoner(favLocal());
     if (w.CocinaFormas) {
@@ -660,7 +694,7 @@
       var g = function () { if ((horizontal() ? 'A' : 'B') !== vistaBib) pintarBib(); };
       if (mq.addEventListener) mq.addEventListener('change', g); else if (mq.addListener) mq.addListener(g);
     }
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && E.abierto) cerrarDoc(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && E.abierto && !raiz.querySelector('.rc-quees[open]')) cerrarDoc(); });
     /* El video que no se ve no corre: si la página se esconde, todo en pausa. */
     d.addEventListener('visibilitychange', function () {
       if (d.hidden) { videos(raiz).forEach(pause); return; }
@@ -685,7 +719,7 @@
     if (si) { if (ioBib) { ioBib.disconnect(); ioBib = null; } videos(raiz).forEach(pause); return; }
     if (E.abierto) videos(doc).forEach(play); else pintarBib();
   }
-  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, elegida: elegida, RECETA: RECETA, TERM: TERM, get PASOS() { return PASOS; },
+  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, elegida: elegida, RECETA: RECETA, TERM: TERM, CONGELADA: CONGELADA, RIESGO: RIESGO, minimoDe: minimoDe, get PASOS() { return PASOS; },
     /* Las formas: la de ahora, su nombre («Hamburguesa en sartén»), ponerla por su nombre (la Jam) y lo que lleva el sous vide. */
     forma: function () { return forma; }, nombre: nombreForma, sousvide: function () { var e = elegida(); return { temp: e.temp, minutos: e.minutos }; },
     formaDeNombre: function (t) { var C = w.CocinaFormas; (C ? C.de(RECETA.id) : []).forEach(function (f) { if (f.nombre === t) cambiarForma(f.k, true); }); }, fotoFinal: fotoFinal, portada: portada, CATS: CATS, DIBUJO: DIBUJO, sinFotoFinal: sinFotoFinal, chef: function () { return CH; }, chefCorto: chefCorto, iniciales: iniciales };

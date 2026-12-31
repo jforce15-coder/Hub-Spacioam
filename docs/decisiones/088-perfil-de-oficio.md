@@ -12,7 +12,8 @@ pestañas con la línea que marca la elegida y carruseles de tarjetas. Sin feed 
 1. **Una sola pieza del Núcleo común pinta todos los perfiles de oficio**: `js/sa-perfil-oficio.js` (`SAPerfilOficio`).
    Cada módulo le pasa su configuración (portada, retrato, datos, pestañas con grupos de tarjetas) y nada más. Las
    pestañas son siempre **Skills · Herramientas · Logros**. Body Skills la usa el día que se construya, con su línea
-   `bodyskills` (cueros y cremas), sin copiarla.
+   `bodyskills` (cueros y cremas), sin copiarla. Un módulo puede poner un botón grande abajo, siempre a la vista (`cfg.pie`):
+   en Música es «Crea tu video» (Juan, 25-dic-2026: «A · Del perfil al estudio»).
 2. **La línea visual es una constante**: `ELEGIDA` en `js/sa-perfil-oficio.js` (A · Cada una su línea, B · Cueros y
    cremas, C · Papel de Alma). Juan la eligió en la prueba «Línea del perfil» (registro pjmxrpulnv649) el 17-dic-2026:
    **la C**, con un cambio. Su versión: «Me gustaría que fuera la opción C. Sin embargo, hoy me lo estás mostrando blanco,

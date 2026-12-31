@@ -76,7 +76,7 @@ const medir = (p) => p.evaluate(() => {
   const todos = (k, s) => [...document.querySelectorAll(s)].flatMap((e, i) => uno(k + (i ? i + 1 : ''), e));
   const vivo = (e) => e && getComputedStyle(e).pointerEvents !== 'none';
   const isla = document.querySelector('.isla4'), ve = isla && !isla.hidden;
-  const toca = ve ? ['.i4-toque', '.i4-num'].flatMap((s) => { const e = isla.querySelector(s); return vivo(e) ? uno('toque ' + s, e) : []; }) : [];
+  const toca = ve ? ['.i4-toque', '.i4-num', '.i4-pasos'].flatMap((s) => { const e = isla.querySelector(s); return vivo(e) ? uno('toque ' + s, e) : []; }) : [];
   const piezas = [...document.querySelectorAll('#tb-hora .th-p')].filter((e) => op(e) > 0.05 && e.getBoundingClientRect().width);
   const barra = piezas.flatMap((e) => uno(e.getAttribute('data-th') || 'cocina', e)).concat(uno('saludo', document.querySelector('#hola.on')), todos('aviso', '.sa-destino-banner:not(.sale)'));
   return { los4: ve ? todos('los4-', '.isla4 .i4-u') : [], nums: ve ? todos('número', '.isla4 .i4-num b') : [], toca, barra,
@@ -123,6 +123,11 @@ async function foto(p, nombre) { if (!FOTOS) return; fs.mkdirSync(FOTOS, { recur
       const dePie = /^iphone-\d/.test(nom); ok(ks.includes('clima') !== dePie && ks.includes('guate') !== dePie, `${nom} · Guatemala y el clima, ${dePie ? 'fuera de la barra (salen al abrirla)' : 'en la barra: caben'} (${ks.join(', ')})`);
       ok(ks.includes('fecha') && ks.includes('valencia') === !nativo, `${nom} · ${nativo ? 'sin nuestra hora (la del aparato ya está arriba), con la fecha' : 'el aparato no enseña su reloj: la hora se queda'} (${m.texto.join(' · ')})`);
       ctx._cuatro = CUATRO(TRABAJA); await p.evaluate((v) => AlmaCuatro.barra(v), ctx._cuatro); await p.waitForTimeout(2200); await mira('trabajando');
+      /* la línea del trámite (Decisión 124, B · Línea de pasos): la isla se ensancha y nada de la barra queda debajo */
+      await p.evaluate(() => AlmaIsla.estado({ id: 'prueba-tramite', avance: [{ rol: 'navegador' }], dicho: 'Trámite', linea: { quien: 'Trámite de ejemplo', texto: 'Paso 3 de 5 · Navegador', pasos: [{ e: 'l', r: 'buscador' }, { e: 'l', r: 'navegador' }, { e: 'w', r: 'navegador' }, { e: 't', r: 'coordinador' }, { e: '4', r: 'coordinador' }] } }));
+      await p.waitForTimeout(1500); const tr = await mira('con el trámite'), muesca = ['iphone-390x844', 'iphone-375x812', 'iphone-375x667'].includes(nom);
+      ok(tr.toca.some((x) => x.k === 'toque .i4-pasos') !== muesca, `${nom} · con un trámite, la isla ${muesca ? 'no se ensancha (taparía la hora de iOS)' : 'enseña sus pasos'}`);
+      await p.evaluate(() => AlmaIsla.quitar('prueba-tramite')); await p.waitForTimeout(1200);
       await p.evaluate(() => { for (let i = 0; i < 3; i++) AlmaIsla.estado({ id: 'prueba-' + i, quien: 'Alma', texto: 'Algo de ejemplo ' + i, decide: true }); });
       await p.waitForTimeout(1500); await mira('palabra corta');
       await p.waitForFunction(() => !document.querySelector('.isla4.avisa'), null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(1500);

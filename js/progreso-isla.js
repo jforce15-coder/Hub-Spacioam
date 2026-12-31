@@ -3,6 +3,9 @@
    notificación»). Lo pone el inicio (alma/inicio.html), donde vive la isla de la página (js/alma-isla.js); con la app
    cerrada lo sigue la Actividad en vivo de la app (alma-app ProgresoReglas.swift · IslaActividades.swift).
    · El que se mueve no escribe nada: quien de Los 4 lo lleva (etapa.rol) se ve trabajando; atorado, con su aro ámbar.
+   · Un trámite se ve además con su línea de pasos, y la isla se ensancha (Juan, 29-dic-2026, «B · Línea de pasos»): primero el
+     que te toca, luego el fijado, luego el que se mueve solo. Son puntos; tocarlos dice su nombre y en qué paso va.
+     Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md)
    · El que espera tu decisión entra con «Decide» y queda en el número junto a Los 4; el atorado y el fijado que ya llegó a
      tu app suman al número callados. Tocar el número abre su texto completo y de ahí su línea de tiempo.
      Decisión 198 (docs/decisiones/198-los-4-primero.md)
@@ -38,14 +41,24 @@
     Object.keys(S.piden).forEach(function (k) { I.quitar(k); }); S.piden = {};
   }
 
+  /* El trámite que va en la línea de la isla (uno), o null. «Paso 3 de 5 · Navegador» o «Te toca a ti: pagar la tasa»: las
+     palabras las manda el Hub (etapa.t, etapa.quien y etapa.frase). */
+  function lineaDe(l) {
+    var t = l.filter(function (f) { return (f.pasos || []).length && !(f.etapa || {}).hecho; });
+    function peso(f) { return pideDe(f) === "decision" ? 0 : f.auto ? 2 : 1; }
+    var f = t.sort(function (a, b) { return peso(a) - peso(b); })[0]; if (!f) return null;
+    var e = f.etapa || {}, q = pideDe(f);
+    return { quien: f.corto || "Trámite", texto: q ? (e.t || "") + (e.frase ? ": " + e.frase : "") : [e.t, e.quien].filter(Boolean).join(" · "), pasos: f.pasos, tocar: function () { tocar(f); } };
+  }
   function pintar() {
     var I = isla(), l = vivos(), C4 = w.AlmaCuatroColores;
     if (!I || !l.length) { quitar(); return; }
     var mueven = l.filter(function (f) { return !(f.etapa || {}).hecho && pideDe(f) !== "decision"; });
-    var clave = mueven.map(function (f) { var e = f.etapa || {}; return f.id + e.rol + e.t + e.tono; }).join("|") || "nadie";
+    var clave = mueven.map(function (f) { var e = f.etapa || {}; return f.id + e.rol + e.t + e.tono; }).join("|") || "nadie", li = lineaDe(l);
+    if (li) clave += "#" + li.quien + li.texto + li.pasos.map(function (p) { return p.e + p.r; }).join("");
     if (clave !== S.puesto) {
       var r = I.estado({ id: ID, avance: mueven.map(function (f) { return { rol: (f.etapa || {}).rol, atorado: pideDe(f) === "atorado" }; }),
-        dicho: mueven.map(function (f) { return (f.corto || "Pedido") + ": " + ((f.etapa || {}).t || "en camino"); }).join(". ") });
+        dicho: mueven.map(function (f) { return (f.corto || "Pedido") + ": " + ((f.etapa || {}).t || "en camino"); }).join(". "), linea: li });
       S.puesto = r ? clave : "";
     }
     var hay = {};

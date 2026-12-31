@@ -1,0 +1,56 @@
+{
+  "titulo": "Menú como rueda",
+  "proyecto": {
+    "id": "pjmybx1oyq701",
+    "nombre": "El menú de navegación como una rueda",
+    "proyecto": "App de Alma",
+    "subproyecto": "Navegación",
+    "guion": {
+      "intro": "Tu mezcla de las tres. Es una perilla con una lupa arriba. La opción que llega salta y toma el escenario, y la lupa la agranda. Girar no abre nada; un toque en la lupa abre. Falta una cosa: qué tan grande. Recomiendo la A.",
+      "minutos": 3,
+      "opciones": [
+        {
+          "grupo": "tamano",
+          "titulo": "Qué tan grande",
+          "opciones": [
+            {
+              "k": "A",
+              "t": "Crece al tocarla"
+            },
+            {
+              "k": "B",
+              "t": "Siempre grande"
+            }
+          ]
+        }
+      ],
+      "pasos": [
+        {
+          "haces": "En A, pon el dedo en la perilla de abajo y gírala despacio",
+          "deberia": "Debería crecer bajo el dedo, y cada opción saltar hasta la lupa mientras la anterior baja a su lugar",
+          "donde": "app"
+        },
+        {
+          "haces": "Mira la lupa mientras giras despacio",
+          "deberia": "Debería agrandarse el ícono poco a poco al entrar, curvarse en el borde y leerse grande su nombre",
+          "donde": "app"
+        },
+        {
+          "haces": "Dale un impulso rápido y suelta",
+          "deberia": "Debería girar sola sin tantos saltos, frenar con unos cuantos y quedar justo en una opción",
+          "donde": "app"
+        },
+        {
+          "haces": "Toca una de los lados y después la lupa",
+          "deberia": "Debería venir a la lupa sin abrirse y, al tocarla ahí, abrirse en pantalla y achicarse la perilla",
+          "donde": "app"
+        },
+        {
+          "haces": "Repite lo mismo en B y quédate con la que mejor se sienta",
+          "deberia": "Debería quedarse grande todo el tiempo, con Alma un poco más arriba o más chica para hacerle lugar",
+          "donde": "app"
+        }
+      ]
+    }
+  }
+}

@@ -54,7 +54,7 @@ function encargoProgramar_(adm, nombre) {
   var mal = salidaSueltaMal_(e.texto); if (mal) return { ok: false, error: 'el primer mensaje ' + mal };
   var ya = progLista_(adm, false).filter(function (p) { return p.para === e.persona && p.texto === e.texto.slice(0, 160); });
   if (ya.length) return { ok: false, error: 'ese encargo ya estaba programado' };
-  var r = progCrear_(adm, { persona: e.persona, tel: e.tel, texto: e.texto, cuando: e.cuando, zona: e.zona, tipo: 'personal', extra: { objetivo: e.objetivo, laminas: e.laminas } });
+  var r = progCrear_(adm, { persona: e.persona, tel: e.tel, texto: e.texto, cuando: e.cuando, zona: e.zona, tipo: 'personal', encargo: nombre, extra: { objetivo: e.objetivo, laminas: e.laminas } });
   return r.ok ? { ok: true, id: r.id, para: e.persona, cuando: r.cuando, laminas: e.laminas.length } : { ok: false, error: r.error };
 }
 

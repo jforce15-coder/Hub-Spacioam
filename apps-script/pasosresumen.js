@@ -110,6 +110,7 @@ var PASOS_FRASES_ = {
   'temporizador:quito': ['Quité un temporizador', 'Quise quitar un temporizador'],
   casa: ['Moví algo de la casa', 'Quise mover algo de la casa'],
   musica: ['Puse música', 'Quise poner música'],
+  oferta: ['Preparé una oferta', 'Quise preparar una oferta'],   // sin huésped ni monto (oferta.js)
   agente: ['Ajusté cómo trabaja un agente', 'Quise ajustar cómo trabaja un agente'],
   familia: ['Guardé a alguien como familia', 'Quise guardar a alguien como familia'],
   personalidad: ['Cambié mi forma de hablar', 'Quise cambiar mi forma de hablar'],

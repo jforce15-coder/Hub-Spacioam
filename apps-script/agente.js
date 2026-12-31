@@ -217,7 +217,7 @@ var AG_PISTAS_ = { kit: 'pedido de varios pasos' };
 function agHerrLista_(tools) {
   var nom = function (l) { return l.map(function (t) { return t.name && (t.name + (AG_PISTAS_[t.name] ? ' (' + AG_PISTAS_[t.name] + ')' : '')); }).filter(Boolean).join(', '); };
   if (!agTieneBuscaHerr_(tools)) return nom(tools);
-  return 'cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de negarte): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
+  return 'cargadas; a demanda (búscala con tool_search_tool_bm25 antes de negarte): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
 }
 function agTieneBuscaHerr_(tools) { return (tools || []).some(function (t) { return t && t.type && /^tool_search_tool_/.test(t.type); }); }
 function agHerrCompletas_(tools) {
@@ -247,7 +247,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista', 'hacer_video', 'usar_computadora', 'conectar', 'investigar', 'navegar_en_casa'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista', 'hacer_video', 'usar_computadora', 'conectar', 'oferta', 'investigar', 'navegar_en_casa'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -400,6 +400,12 @@ function agHerramientas_() {
       { propiedad: s('«Mónaco», «Z7»…; con «ensayo» es opcional: su nombre o parte'), que: s('vacío: el precio por noche · «ensayo»: Precios del día · «senal»: anotar una señal de demanda'),
         fecha: s('señal: AAAA-MM-DD, la noche'), zona: s('señal: zona como la dicen («Z10», «Antigua») o TODO'), fuerza: { type: 'integer', description: 'señal: -1 menos de lo normal, 0 no cuenta, 1, 2, 3 lo más alto' },
         fuente: s('señal: de dónde salió el dato: quién lo dijo o la dirección'), nota: s('señal: el porqué, en una línea'), probable: { type: 'boolean', description: 'señal: true si no está confirmado' }, confirmado: CAL_SI_ }, []),
+    /* Oferta (oferta.js, Juan, 30-dic-2026): arma y sigue; mandar es otra herramienta (oferta_enviar) que no está aquí: solo corre por la propuesta aprobada. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md) */
+    T('oferta', 'Oferta especial de Airbnb para un huésped: mandarle o hacerle un precio, descuento, tarifa pactada o cambio de reserva. Calcula total, IVA y comisión, revisa que las noches estén libres y deja UNA propuesta para el sí de Juan; con su sí le escribe al huésped, pasa el encargo a quien la envía en Airbnb y la sigue. Solo con el precio que Juan dijo: nunca lo inventes, ni lo saques de lo que pide el huésped. También: ver cómo van, anotar que ya se envió, cancelar. Solo principal.',
+      { accion: { type: 'string', enum: ['armar', 'ver', 'enviada', 'misma_persona', 'cancelar', 'calendario_prender', 'calendario_apagar'], description: 'vacío = armar · enviada: la persona dijo que ya la mandó en Airbnb · misma_persona: Juan confirmó que la consulta que entró es de ese huésped' }, codigo: s('Código de reserva o conv_id de la consulta'), huesped: s('Su nombre, si no hay código'),
+        propiedad: s('El anuncio que se ofrece, si no es el de su consulta'), checkin: s('AAAA-MM-DD; vacío = las de su consulta'), checkout: s('AAAA-MM-DD'), precio_noche: { type: 'number', description: 'Sin limpieza ni impuestos' }, total: { type: 'number', description: 'En vez de precio_noche: toda la estadía con limpieza, sin impuestos' },
+        limpieza: { type: 'number', description: '0 = ya incluida' }, moneda: s('USD o GTQ, si la dijo'), iva: { type: 'string', enum: ['aparte', 'no'], description: 'Solo si Juan lo dijo; vacío = lo averiguo' }, responsable: s('Quién la manda en Airbnb, si lo dijo'), texto: s('Solo si Juan dictó el mensaje al huésped'), idioma: { type: 'string', enum: ['es', 'en'], description: 'El del huésped' },
+        camino: { type: 'string', enum: ['calendario'], description: 'Solo si Juan pide ponerle el precio al calendario' }, id: s('Id de la oferta (ver, enviada, cancelar)') }, []),
     T('grow_proyectos', 'Grow (captación y montaje de apartamentos nuevos): busca proyectos por edificio, apartamento, zona o dueño, o lista los de una etapa. Sin filtros da el conteo por etapa. Devuelve id, etapa, dueño y visita.',
       { buscar: s('Edificio, apartamento, zona o nombre del dueño'), etapa: { type: 'string', enum: GROW_ETAPAS_, description: 'Solo los de esta etapa' } }),
     T('grow_crear_proyecto', 'Grow: da de alta un apartamento nuevo (prospecto) con su dueño. Con correo del dueño, entra ya a Grow. Si ese edificio + apartamento existe, devuelve el existente.',
@@ -803,6 +809,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
   if (typeof iaColaActua_ === 'function') iaColaActua_(nombre, inp);   // un pedido de la cola va a hacer algo: queda anotado antes, para no repetirlo si se corta (ia.js)
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
   switch (nombre) {
+    case 'oferta': return ofertaHerramienta_(adm, inp, ctx);   // oferta.js
+    case 'oferta_enviar': return ofertaEnviar_(adm, inp, ctx);   // solo por propuesta aprobada; no está en las herramientas de Alma. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
     case 'bloquear_calendario': return bcalEjecutar_(adm, inp, ctx);   // solo por propuesta aprobada (Decisión 057, bloqueocal.js); no está en las herramientas de Alma
     case 'buscar_reservas': {
       if (AG_MS_) AG_MS_.br_n = (AG_MS_.br_n || 0) + 1;   // cuántas veces la pidió este turno (voz_traza br_n)
@@ -1293,8 +1301,9 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'propuestas_agentes': return { ok: true, propuestas: agPropuestas_() };
     case 'decidir_propuestas': {
       var P = agPropuestas_(), nums = String(inp.numeros || '').toLowerCase();
-      var ids = /tod/.test(nums) ? 'todas' : nums.split(/[^0-9]+/).filter(String).map(function (k) { var p = P[Number(k) - 1]; return p ? p.id : ''; }).filter(String);
-      var rd = agDecidir_(adm, ids, inp.aprobar !== false); if (rd.ok) ctx.hechas.push({ tipo: 'agente', resumen: (inp.aprobar !== false ? 'Aprobado' : 'Rechazado') + ' · ' + (rd.decididas || []).length + ' propuesta(s)' });
+      var pO = P.filter(function (p) { return p.oferta && nums.indexOf(p.oferta) >= 0; }).map(function (p) { return p.id; }), ids = pO.length ? pO : /tod/.test(nums) ? 'todas' : nums.split(/[^0-9]+/).filter(String).map(function (k) { var p = P[Number(k) - 1]; return p ? p.id : ''; }).filter(String);
+      var frO = inp.aprobar !== false ? ofertaDecidir_(ids, ctx, inp.aprobar) : null; if (frO) return frO;   // una Oferta pide un sí escrito de Juan, después de verla (ofertapuerta.js)
+      var rd = agDecidir_(adm, ids, inp.aprobar !== false); if (rd.ok && rd.decididas.length) ctx.hechas.push({ tipo: 'agente', resumen: (inp.aprobar !== false ? 'Aprobado' : 'Rechazado') + ' · ' + rd.decididas.length + ' propuesta(s)' });
       /* Tu equipo en esferas (#990): la pantalla sigue en esa área sin lo ya decidido, y la voz sabe qué sigue. */
       if (rd.ok && ids !== 'todas' && ids.length) { try { var fila = agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.id === ids[0]; })[0], ar = eqAreaDe_(fila && fila.agente);
         var de = eqEsferasDatos_(), ea = de.equipos.filter(function (e) { return e.k === ar; })[0], sg = eqSiguiente_(de, ar); eqMostrar_(ar, de);

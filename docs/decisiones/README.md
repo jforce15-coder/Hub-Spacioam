@@ -281,3 +281,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 253 | [Chispas y polvo: la cuarta reacción del mismo golpe del motor propio, pocas, cortas y apagadas de fábrica](253-chispas-y-polvo.md) (completa la 244 y la 252) | vigente |
 | 255 | [Profundidad de escena: la luz por distancia del Movie still, con luz viva que también sube y baja y ajustes por zona](255-profundidad-de-escena.md) | vigente |
 | 256 | [Arriba de Alma, en el inicio, no hay ningún widget: la Pantalla de Alma queda apagada](256-sin-widget-arriba-de-alma.md) (cambia la 121 y la 167) | vigente |
+| 257 | [Oferta: Alma la calcula y la sigue, Juan da un solo sí, una persona toca «Enviar» en Airbnb, y el precio en el calendario nace apagado](257-oferta-con-si-de-juan.md) (parte de la 013 y la 057) | vigente |

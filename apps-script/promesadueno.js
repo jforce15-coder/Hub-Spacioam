@@ -112,7 +112,7 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
   var conf = promdConfirmada_(conv, res), privados = [];
   if (!conf) { privados = tokensPrivados_(prop, ficha, ''); kb = conocimientoPublico_(kb, prop, privados); if (ficha) ficha = fichaSinConfirmar_(prop, ficha); }
   var hiloTxt = (hilo || []).slice(-16).map(function (m) { return '[' + (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'SPACIO AM · automático' : 'SPACIO AM') + '] ' + String(m.texto || '').slice(0, 600); }).join('\n');
-  var disp = Math.max(0, Number(pres && pres.disponible) || 0);
+  var ofN = ofertaAviso_(conv), disp = ofN ? 0 : Math.max(0, Number(pres && pres.disponible) || 0);   // con una Oferta viva, ni cortesía ni otro precio (ofertapuerta.js)
   var sys = almaIdentidad_() + ' Spacio AM: apartamentos de estadía corta en Guatemala. Le dijimos a este huésped que el equipo le escribía y nadie lo hizo. ' +
     'Ahora contestas TÚ todas sus preguntas pendientes, en un solo mensaje, usando SOLO la FICHA, la BASE DE CONOCIMIENTO (reglas de la casa y estado de las amenidades del edificio) y estas políticas base: ' +
     PROMD_POLITICAS_ + '\n' +
@@ -123,7 +123,7 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
     (disp > 0 ? '· Puedes ofrecer, solo si fue un error nuestro (algo que se ofrecía y no estuvo, una respuesta que nunca llegó), una cortesía de hasta ' + disp + ' US$ (descuento, reembolso parcial o cortesía). Si la ofreces, pon el monto en cortesia_usd y di en el mensaje que el equipo la aplica. Nunca más de eso.\n'
       : '· No ofrezcas dinero, descuentos, reembolsos ni compensaciones.\n') +
     '· Voz de Spacio AM: cálida, humana, «tú», gratitud antes que disculpa («gracias por tu paciencia»), sin markdown ni firma, corto, en el idioma del huésped.\n' +
-    'Devuelve SOLO JSON: {"mensaje":"…","resuelve":"todo|parte|nada","falta_dato":"pregunta para Juan o vacío","cortesia_usd":0,"cortesia_tipo":"descuento|reembolso_parcial|cortesia|","por_que":"una frase"}' + (typeof estilo_ === 'function' ? estilo_() : '');
+    'Devuelve SOLO JSON: {"mensaje":"…","resuelve":"todo|parte|nada","falta_dato":"pregunta para Juan o vacío","cortesia_usd":0,"cortesia_tipo":"descuento|reembolso_parcial|cortesia|","por_que":"una frase"}' + (typeof estilo_ === 'function' ? estilo_() : '') + ofN;
   var usr = 'HUÉSPED: ' + (f0.huesped || 'Huésped') + '\nPROPIEDAD: ' + (prop ? conf ? prop : propiedadPublica_(prop) : '-') + '\nFECHAS DE LA RESERVA (valen estas aunque la conversación diga otras): ' + (res && res.checkin || '?') + ' → ' + (res && res.checkout || '?') + (res && res.tipo === 'consulta' ? ' (consulta, todavía sin reserva)' : '') +
     '\nLO QUE LE PROMETIMOS: ' + venc.map(function (f) { return f.que; }).join(' · ') + '\n\nFICHA:\n' + String(ficha).slice(0, 4000) + '\n\nBASE DE CONOCIMIENTO:\n' + String(kb).slice(0, 5000) + '\n\nCONVERSACIÓN:\n' + hiloTxt;
   USO_REF_ = s_(conv);
@@ -133,14 +133,14 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
   var v = promdValidar_(raw, base, disp, res);
   if (raw && !memo.raw) memo.guardar(raw, v.ok ? PROMD_MEMO_OK_S_ : PROMD_MEMO_NO_S_);
   /* Las fuentes que tuvo quien escribió, para el revisor de promdGestionar_; no van a la tarjeta. Decisión 190 (docs/decisiones/190-respuestas-revisadas-fuera-de-la-cola.md) */
-  v.fuentes = { hilo: hiloTxt + '\n[LO QUE LE PROMETIMOS, resumido de la conversación] ' + venc.map(function (f) { return f.que; }).join(' · '), propiedad: prop, ficha: String(ficha).slice(0, 4000), kb: String(kb).slice(0, 5000), checkin: res && res.checkin || '', checkout: res && res.checkout || '', consulta: !conf, privados: privados,
+  v.fuentes = { conv: conv, hilo: hiloTxt + '\n[LO QUE LE PROMETIMOS, resumido de la conversación] ' + venc.map(function (f) { return f.que; }).join(' · '), propiedad: prop, ficha: String(ficha).slice(0, 4000), kb: String(kb).slice(0, 5000), checkin: res && res.checkin || '', checkout: res && res.checkout || '', consulta: !conf, privados: privados,
     avisos: 'POLÍTICAS BASE DE LA CASA: ' + PROMD_POLITICAS_ + (v.cortesia_usd ? '\nCORTESÍA: hasta ' + disp + ' US$ del presupuesto de Alma; el equipo la aplica.' : '') };
   return v;
 }
 /* Antes de que la gestión mande sola: el revisor de la cola con las mismas fuentes (revisarFuera_, Código.js). → el red de revisado_. */
 function promdRevisar_(prop) {
   var f = prop.fuentes || {};
-  return revisarFuera_({ texto: prop.mensaje, hilo: f.hilo, ficha: f.ficha, conocimiento: f.kb, avisos: f.avisos, checkin: f.checkin, checkout: f.checkout, confirmada: !f.consulta, privados: f.privados, propiedad: f.propiedad });
+  return revisarFuera_({ texto: prop.mensaje, hilo: f.hilo, ficha: f.ficha, conocimiento: f.kb, avisos: f.avisos, checkin: f.checkin, checkout: f.checkout, confirmada: !f.consulta, privados: f.privados, propiedad: f.propiedad, resId: f.conv });
 }
 /* ¿La conversación es de una reserva confirmada? Sin conversación de reserva o sin estado, no. */
 function promdConfirmada_(conv, res) {

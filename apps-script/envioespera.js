@@ -22,7 +22,7 @@
    Check con dobles: .github/envio-espera.js. */
 
 var ENVIO_ESPERA_MIN_ = 2;   // Decisión 013 (ventana para deshacer): lo que Alma envía por orden de Juan sale a los 2 minutos
-var ENVIO_ESPERA_HERR_ = ['enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal', 'responder_correo', 'enviar_correo'];
+var ENVIO_ESPERA_HERR_ = ['enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal', 'responder_correo', 'enviar_correo', 'oferta_enviar'];
 var ENVIO_ESPERA_CAB_ = ['id', 'creado', 'email', 'sale', 'estado', 'fn', 'args', 'para', 'resumen', 'canal', 'resultado', 'meta', 'terminado'];
 var ENVIO_ESPERA_FRASE_ = 'Sale en ' + ENVIO_ESPERA_MIN_ + ' minutos; si cambias de idea, dime «no lo mandes».';
 var ENVIO_ESPERA_NO_ = 'No lo mandes', ENVIO_ESPERA_YA_ = 'Mándalo ya';   // los botones del chat
@@ -99,6 +99,12 @@ function envioEsperaPara_(fn, a) {
 }
 function envioEsperaCanal_(fn) { return fn === 'hubResponder_' ? 'plataforma' : /^correo/.test(fn) ? 'correo' : 'whatsapp'; }
 /* La herramienta anota lo que hay que olvidar si se deshace (las claves de su freno de duplicado). */
+/* Justo antes de mandar algo que esperaba, si es de una Oferta (oferta.js): '' = sigue; si no, por qué no sale. */
+function ofertaParada_(m) {
+  var id = m && (m.oferta || m.oferta_enc); if (!id) return '';
+  try { var v = ofertaViva_(String(id)); return v === true ? '' : v === false ? 'cancelada' : 'no pude revisar su oferta'; } catch (e) { console.error('ofertaParada_: ' + e); return 'no pude revisar su oferta'; }
+}
+function envioEsperaSoltar_(ids) { ENVIO_ESPERA_TOMADOS_ = ENVIO_ESPERA_TOMADOS_.filter(function (t) { return ids.indexOf(t.id) < 0; }); }   // lo guardado que ya no va (oferta.js)
 function envioEsperaMeta_(id, m) {
   ENVIO_ESPERA_TOMADOS_.forEach(function (t) { if (t.id === id) Object.keys(m || {}).forEach(function (k) { t.meta[k] = m[k]; }); });
 }
@@ -121,7 +127,7 @@ function envioEsperaEnvolver_(adm, nombre, inp, ctx) {
   if (!envioEsperaGuardar_(adm, tom)) {
     /* Sin la hoja no hay cómo deshacer ni cómo mandarlo después: sale ya, como antes. */
     console.error('envioEsperaEnvolver_: no se pudo guardar; sale en el momento');
-    var fallo = tom.map(function (t) { var x = envioEsperaMandar_(t.fn, t.args); return x && x.ok ? '' : (t.para + ': ' + ((x && x.error) || 'no salió')); }).filter(Boolean);
+    var fallo = tom.map(function (t) { var x = ofertaParada_(t.meta) ? null : envioEsperaMandar_(t.fn, t.args); return x && x.ok ? '' : (t.para + ': ' + ((x && x.error) || 'no salió')); }).filter(Boolean);
     if (r && typeof r === 'object' && fallo.length) { r.ok = false; r.error = 'NO SE ENVIÓ: ' + fallo.join('; '); }
     return r;
   }
@@ -210,6 +216,9 @@ function envioEsperaProcesar_(soloIds) {
   var hechas = [];
   tomadas.forEach(function (f) {
     var args = []; try { args = JSON.parse(f.args || '[]'); } catch (e) {}
+    var mo = {}; try { mo = JSON.parse(f.meta || '{}') || {}; } catch (e) {}
+    var pa = ofertaParada_(mo);   // la Oferta se canceló mientras esperaba: no sale. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
+    if (pa) { envioEsperaMarcar_(d.sh, f, { estado: pa === 'cancelada' ? 'deshecho' : 'retenido', resultado: 'oferta ' + pa, terminado: new Date().toISOString() }); if (pa !== 'cancelada') envioEsperaFallo_(f, args, pa); return; }
     /* Segunda mirada limpia. Decisión 028 (docs/decisiones/028-segunda-mirada.md). Si frena, no sale; vuelve a borrador con aviso. */
     var sm = { ok: true };
     try {
@@ -285,6 +294,7 @@ function envioEsperaOlvidar_(f) {
   var m = {}; try { m = JSON.parse(f.meta || '{}') || {}; } catch (e) {}
   var c = CacheService.getScriptCache();
   (m.cache || []).forEach(function (k) { try { c.remove(String(k)); } catch (e) {} });
+  if (m.oferta) ofertaAlDeshacer_(String(m.oferta), String(f.estado));   // la Oferta se para con su mensaje (oferta.js). Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
   if (m.dup_rid && typeof huespedEnviadosLeer_ === 'function') {
     var l = huespedEnviadosLeer_(), k = huespedEnvioClave_(m.dup_rid, m.dup_txt || '');
     if (l[k]) { delete l[k]; PropertiesService.getScriptProperties().setProperty(HUESPED_DUP_PROP_, JSON.stringify(l)); }

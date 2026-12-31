@@ -248,7 +248,7 @@
     ALMA.agentes({ decidir: { ids: ids, aprobar: aprobar } }).then(function (r) {
       if (!r || !r.ok) { aviso(claro(r, "No se pudo. Intenta otra vez.")); return; }
       var err = (r.decididas || []).filter(function (d) { return d.estado === "error"; });
-      aviso(err.length ? "No se pudo hacer: " + err[0].titulo : aprobar ? "Hecho" : "Descartado"); cargar();
+      aviso(err.length ? "No se pudo hacer: " + err[0].titulo : r.espera ? r.espera : aprobar ? "Hecho" : "Descartado"); cargar();
     });
   }
   /* Si no carga: el porqué en simple y «Intentar otra vez» (antes quedaba el error solo, sin salida, y «Esperan tu sí»

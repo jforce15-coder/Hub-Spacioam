@@ -48,6 +48,7 @@ function envioTurnoTexto_() {
    «¿Qué le escribo…?», «¿Qué quieres que le diga?») y lo que Juan dijo justo antes era la orden de enviar, su respuesta
    (sin pregunta, sin «no» ni «espera») completa esa orden: envioTurnoTexto_ lee las dos juntas, así el freno, el envío
    directo (enviodirecto.js) y lo que pasa a segundo plano (envioPalabrasTurno_) ven la orden. opProcesar_ la pone. */
+var JUAN_TURNO_ = null;   // lo que Juan escribió en este turno: { texto, canal, nota, alma }. Lo pone solo opProcesar_; sin él no hay sí para una Oferta (oferta.js)
 var ENVIO_ORDEN_ANTES_ = '';          // la orden de Juan de hace un momento, si este mensaje contesta «¿Qué le digo?» (opProcesar_)
 var ENVIO_ORDEN_ANTES_MIN_ = 10;
 var ENVIO_PIDE_TEXTO_RE_ = /¿\s*(?:y\s+)?(?:qu[eé]\s+(?:le|les)\s+(?:digo|escribo|respondo|contesto|mando|env[ií]o|pongo|decimos|escribimos|respondemos|contestamos)|qu[eé]\s+(?:quieres|necesitas|deseas)\s+que\s+(?:le|les)\s+(?:diga|escriba|responda|conteste|mande|env[ií]e|ponga)|qu[eé]\s+(?:texto|mensaje)\s+(?:le|les)\s+(?:mando|env[ií]o|escribo|pongo))\b[^?]*\?/i;
@@ -259,7 +260,7 @@ var ENVIO_TARDE_CORRE_ = { explicar_en_pagina: 1 };   // la página o el reporte
 /* El freno del turno que no trae las palabras de Juan: tardío, una opción armada o una nota. '' si son sus palabras. */
 function envioAjenoTurno_() { return ENVIO_TARDE_ || (envioArmadaTurno_() ? ENVIO_POR_ARMADA_ : envioEsNotaTurno_() ? ENVIO_POR_NOTA_ : ''); }
 var ENVIO_NOTA_CON_FRENO_ = { enviar_a_huesped: 1, escribir_a_equipo: 1, responder_correo: 1, enviar_correo: 1, encargar_conversacion: 1 };   // su freno guarda el borrador (envioFreno_, envioFrenoPregunta_)
-var ENVIO_NOTA_ESCRIBEN_ = { mensaje_personal: 1, programar_mensaje: 1, avisar_aterrizaje: 1, cerrar_encargo: 1, grow_agendar_visita: 1, dar_acceso_mi_ayudante: 1, decidir_propuestas: 1, unir_cambio: 1, agendar_en_epi: 1 };   // una herramienta nueva que le escriba a alguien va aquí
+var ENVIO_NOTA_ESCRIBEN_ = { mensaje_personal: 1, programar_mensaje: 1, avisar_aterrizaje: 1, cerrar_encargo: 1, grow_agendar_visita: 1, dar_acceso_mi_ayudante: 1, decidir_propuestas: 1, unir_cambio: 1, agendar_en_epi: 1, oferta_enviar: 1 };   // una herramienta nueva que le escriba a alguien va aquí
 var ENVIO_NOTA_MENSAJE_ = { mensaje_personal: 1, programar_mensaje: 1, avisar_aterrizaje: 1 };
 function envioNotaFreno_(nombre, inp) {
   if (envioGuardadoTurno_() && !guardadoCorre_(nombre, inp)) {   // antes que la aprobación; lo que corre sigue por los frenos de abajo. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)

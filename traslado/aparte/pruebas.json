@@ -8,6 +8,7 @@
     "pruebaab",
     "pruebaguiada",
     "pruebahistorial",
+    "pruebaelecciones",
     "pruebas",
     "pruebavisual"
   ],
@@ -65,6 +66,7 @@
     "regUpsert_",
     "regVista_",
     "retClave_",
+    "secretosTexto_",
     "ssAlma_",
     "transcribirDiag_",
     "varaComa_",
@@ -78,6 +80,7 @@
   "al_hub": [
     "PRUEBA_OTRA_",
     "TITULO_FORMA_",
+    "eleccionesLista_",
     "notasVozDiag_",
     "pabHora_",
     "pabRobot_",

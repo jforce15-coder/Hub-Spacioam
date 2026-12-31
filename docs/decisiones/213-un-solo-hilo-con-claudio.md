@@ -11,6 +11,8 @@ estar compartiendo información… quiero que sea una sola conversación, un sol
 - El puente es la carpeta «Hilo de Claudio» del Drive, que ven solo Juan y alma@. Cada 5 minutos el Hub pasa lo que dejó la sesión (lo
   decidido, a la Memoria privada; lo hecho, al hilo de Claudio en la app) y deja lo último de la app para la sesión.
 - La ficha del Claudio de la app, por escrito y por la voz del iPhone, trae lo último de la Memoria. En la llamada por ElevenLabs no: es privada.
+- **Lo que Juan elige en Pruebas** (31-dic-2026): el Hub deja en esa carpeta `elecciones-de-pruebas.json` con sus últimas elecciones, versiones, notas y
+  descartes. Elegir solo pone una marca; la vuelta de cada minuto lo arma entero desde el registro. Así el Drive nunca frena ni rompe una elección.
 - Para unir, manda lo que Juan dijo o escribió en ese turno, no lo que el modelo dice que dijo.
 
 ## Por qué
@@ -23,6 +25,7 @@ La sesión ya entra al Drive de Juan con su permiso: no hace falta poner una lla
 
 ## Dónde vive
 - `apps-script/hilounico.js`
+- `apps-script/eleccionessesion.js` y `apps-script/pruebaelecciones.js`
 - `apps-script/claudio.js` (claudioUnir_, claudioPedido_)
 - `apps-script/tarjetadatos.js` (historialSinPrivado_)
 - `apps-script/claudiorelevo.js` (claudioMemoria_)

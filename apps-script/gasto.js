@@ -507,7 +507,7 @@ function gastoAhorroSincronizar_(aplicar) {
           else { est = 'en revisión'; dec = ''; mot = 'GitHub no lo dejó unir (' + u.codigo + ')'; }
         }
         if (r.cerrar) {
-          unirGh_('post', '/repos/' + mm[1] + '/issues/' + mm[2] + '/comments', { body: 'Descartado por el equipo de ahorro: ' + r.motivo + '. Regla de Juan (21-nov-2026): solo se aplica lo que pasa la compuerta de calidad.' });
+          unirGh_('post', '/repos/' + mm[1] + '/issues/' + mm[2] + '/comments', { body: 'Descartado por el equipo de ahorro: ' + pedidoPublico_(r.motivo) + '. Regla de Juan (21-nov-2026): solo se aplica lo que pasa la compuerta de calidad.' });
           unirGh_('patch', '/repos/' + mm[1] + '/pulls/' + mm[2], { state: 'closed' });
           hechos.push({ lugar: String(x.lugar), descartado: true });
         }

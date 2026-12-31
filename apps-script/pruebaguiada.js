@@ -487,7 +487,8 @@ function pruebaRegistro_(adm, desde, hasta) {
   out.voz_traza = pruebaEnVentana_(js(cache.voz_traza, []), desde, hasta);
   out.segundo_plano = pruebaEnVentana_(js(cache.sp_traza, []), desde, hasta);
   try {
-    out.chat = opFilas_(adm.email, 80).filter(function (m) { var t = Date.parse(m.ts); return t >= desde - 60000 && t <= hasta + 60000; })
+    /* Sin lo de su iPhone. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+    out.chat = telbSinHallado_(opFilas_(adm.email, 80)).filter(function (m) { var t = Date.parse(m.ts); return t >= desde - 60000 && t <= hasta + 60000; })
       .map(function (m) { return { ts: m.ts, de: m.de === 'yo' ? 'Juan' : 'Alma', canal: m.canal, texto: String(m.texto || '').slice(0, 600) }; });
   } catch (e) { out.chat = []; }
   try {

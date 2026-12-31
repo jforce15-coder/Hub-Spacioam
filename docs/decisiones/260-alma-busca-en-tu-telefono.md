@@ -27,6 +27,11 @@ La app ya tenía el permiso, pero para Ordenar el teléfono, que promete que nad
 - **Archivos: solo las carpetas que él elige**, una vez, en «Dónde busca Alma» (hasta 6, más la de Ordenar). Así lo manda iOS.
 - **El canal es el de siempre:** el latido del teléfono (`vivoTelefono`) y la señal que la página ya le pasa a la app.
 
+- **Lo que encontró se queda en su chat.** Esa respuesta y su pedido llevan una marca. Quien lee el chat para otra cosa (el índice del
+  cerebro, las Áreas, la Conversación del día, la ficha de una llamada, un reporte, el robot) pasa por una sola función,
+  `telbSinHallado_`. Una respuesta posterior que repite ese monto o ese nombre hereda la marca: se reconoce con huellas, sin guardar
+  el texto. Quien lee el chat sin el filtro está en una lista con su razón, en la prueba; una lectura nueva la hace fallar.
+
 ## Por qué
 El permiso que dio Juan era para esto, pero el carrete tiene mucho más que lo que pide. Buscar en el teléfono y mandar solo lo que
 encaja le contesta igual y deja lo demás donde está.
@@ -35,9 +40,9 @@ encaja le contesta igual y deja lo demás donde está.
 - Aquí solo se lee: no se borra, no se mueve ni se edita nada (Decisiones 126 y 130).
 - Ordenar el teléfono sigue sin mandar nada: su revisión en testflight.yml queda igual. La única salida nueva es `BuscarTelefonoHub`.
 - No guardes lo leído ni los números largos en el índice, no bajes fotos de iCloud y no agregues una subida que no venga de un pedido.
-- No quites `ctx.privado` ni el filtro de `historialSinPrivado_` (Decisiones 131 y 146).
+- No quites `ctx.privado` ni el filtro de `historialSinPrivado_` (Decisiones 131 y 146), y no copies `telbSinHallado_`: llámala.
 
 ## Dónde vive
-`apps-script/telefonobusca.js`, `apps-script/vivo.js`, `apps-script/segundoplano.js`, `apps-script/tarjetadatos.js`,
-`apps-script/buscartodo.js`, `apps-script/chatbuscar.js`, `apps-script/contacto.js` y la prueba `.github/telefono-busca.js`. En alma-app: BuscarTelefono, BuscarTelefonoReglas,
+`apps-script/telefonobusca.js`, `apps-script/vivo.js`, `apps-script/segundoplano.js`, `apps-script/tarjetadatos.js`, `apps-script/buscartodo.js`, `apps-script/chatbuscar.js`, `apps-script/contacto.js`, `apps-script/Código.js`, `apps-script/voz.js`, `apps-script/vozfluida.js`, `apps-script/jornada.js`, `apps-script/areas.js`, `apps-script/cerebro.js`, `apps-script/cerebro_fuentes.js`, `apps-script/vigilantesolicitudes.js`, `apps-script/pruebaguiada.js`, `apps-script/archivos.js`, `apps-script/chat.js`, `apps-script/temas.js`, `apps-script/recibos.js` y la prueba
+`.github/telefono-busca.js`. En alma-app: BuscarTelefono, BuscarTelefonoReglas,
 BuscarTelefonoHub y BuscarTelefonoVista, con «Probar Buscar en mi teléfono» en su testflight.yml.

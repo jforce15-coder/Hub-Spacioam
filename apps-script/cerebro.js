@@ -609,7 +609,7 @@ function cerSqlBuscar_(tabla) {
     "    LOWER(REGEXP_REPLACE(NORMALIZE(CONCAT(IFNULL(titulo, ''), ' ', IFNULL(texto, '')), NFD), r'\\p{M}', '')) AS plano",
     '  FROM ' + tabla,
     '  WHERE vigente AND @audiencia IN UNNEST(audiencia)',
-    "    AND (@fuente = '' OR fuente = @fuente) AND (@propiedad = '' OR propiedad = @propiedad) AND (@area = '' OR area = @area)",
+    "    AND (@fuente = '' OR fuente = @fuente) AND (@propiedad = '' OR propiedad = @propiedad) AND (@area = '' OR area = @area) AND (@sin = '' OR NOT STARTS_WITH(doc_id, @sin))",
     '), sem AS (',
     '  SELECT id, distancia, ROW_NUMBER() OVER (ORDER BY distancia, id) AS r FROM (',
     "    SELECT id, IF(ARRAY_LENGTH(@vector) > 0 AND ARRAY_LENGTH(embedding) = ARRAY_LENGTH(@vector), ML.DISTANCE(embedding, @vector, 'COSINE'), NULL) AS distancia FROM base)",
@@ -626,7 +626,7 @@ function cerSqlBuscar_(tabla) {
     'ORDER BY rrf DESC LIMIT 8'].join('\n');
 }
 function cerParamsBuscar_(audiencia, filtros, vector, terminos) {
-  return [cerParam_('audiencia', audiencia), cerParam_('fuente', filtros.fuente || ''), cerParam_('propiedad', filtros.propiedad || ''), cerParam_('area', filtros.area || ''),
+  return [cerParam_('audiencia', audiencia), cerParam_('fuente', filtros.fuente || ''), cerParam_('propiedad', filtros.propiedad || ''), cerParam_('area', filtros.area || ''), cerParam_('sin', filtros.sin || ''),
     cerParam_('vector', vector || [], 'FLOAT64'), cerParam_('terminos', terminos || [], 'STRING')];
 }
 /* ¿Es prueba? Cerca en significado o con la mayoría de las palabras de la pregunta. Ajustable: CER_DISTANCIA_MAX. */
@@ -646,7 +646,7 @@ function cerebroBuscar_(pregunta, audiencia, filtros, o) {
   var c = cerConfig_(); if (!c) return { ok: false, apagado: true, pedazos: [] };
   audiencia = CER_AUDIENCIAS_.indexOf(audiencia) >= 0 ? audiencia : 'externo';   // lo desconocido se trata como lo más cerrado
   filtros = filtros || {};
-  var f0 = { fuente: CER_FUENTES_.indexOf(filtros.fuente) >= 0 ? filtros.fuente : '', propiedad: String(filtros.propiedad || '').slice(0, 120), area: String(filtros.area || '').slice(0, 40) };
+  var f0 = { fuente: CER_FUENTES_.indexOf(filtros.fuente) >= 0 ? filtros.fuente : '', propiedad: String(filtros.propiedad || '').slice(0, 120), area: String(filtros.area || '').slice(0, 40), sin: String(filtros.sin || '') };   // sin: el comienzo del doc_id que no va
   pregunta = String(pregunta || '').trim().slice(0, 1000);
   if (!pregunta) return { ok: false, error: 'Falta la pregunta.', pedazos: [] };
   var t0 = Date.now(), vector = [], tokens = Math.ceil(pregunta.length / 4), terminos = cerTerminos_(pregunta);
@@ -662,7 +662,7 @@ function cerebroBuscar_(pregunta, audiencia, filtros, o) {
   }
   /* Segunda llave (además del WHERE del SQL): nada sale si su audiencia no incluye a quien pregunta. */
   var nSql = filas.length;
-  filas = filas.filter(function (f) { return (f.audiencia || []).indexOf(audiencia) >= 0; });
+  filas = filas.filter(function (f) { return (f.audiencia || []).indexOf(audiencia) >= 0 && !(f0.sin && String(f.doc_id || '').indexOf(f0.sin) === 0); });
   var vistos = {}, pedazos = filas.filter(function (f) { return cerEsPrueba_(f, terminos.length); }).filter(function (f) { var k = cerHash_(f.texto); return !vistos[k] && (vistos[k] = 1); })
     .map(function (f) { var p = { titulo: f.titulo, ruta: f.ruta, fuente: f.fuente, texto: f.texto };
       if (o.detalle) { p.doc_id = f.doc_id; p.audiencia = f.audiencia; p.distancia = f.distancia; p.aciertos = f.aciertos; } return p; });
@@ -701,6 +701,8 @@ function cerebroHerramientas_(T, s) {
 function cerebroHerramienta_(adm, inp) {
   var aud = 'externo'; try { aud = audienciaDe_({ adm: adm }); } catch (e) {}
   var filtros = { fuente: inp && inp.fuente };
+  /* En el canal que contesta en un issue no van sus conversaciones con Alma. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+  if (AGENTE_CANAL_ === PARA_ALMA_CANAL_) filtros.sin = 'conversacion:alma:';
   if (inp && inp.propiedad) {
     try { var c0 = cerCtx_(), pn = c0.nombres.filter(function (x) { return cerNorm_(x) === cerNorm_(inp.propiedad); })[0] || bqMejor_(inp.propiedad, c0.nombres); if (pn) filtros.propiedad = pn; } catch (e) {}
   }

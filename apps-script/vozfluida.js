@@ -456,7 +456,7 @@ function fluidaHistoriaClave_(email) { return 'fh_' + Utilities.base64EncodeWebS
 function fluidaHistoriaFila_(m) { return { ts: String(m.ts || ''), de: m.de === 'yo' ? 'yo' : 'alma', texto: String(m.texto || '').slice(0, 600) }; }
 function fluidaHistoria_(adm) {
   var c = null, k = ''; try { c = CacheService.getScriptCache(); k = fluidaHistoriaClave_(adm.email); var h = c.get(k); if (h) return JSON.parse(h); } catch (e) {}
-  var filas = (opFilas_(adm.email, FLUIDA_HISTORIA_ * 2) || []).slice(-FLUIDA_HISTORIA_ * 2).map(fluidaHistoriaFila_);
+  var filas = telbSinHallado_(opFilas_(adm.email, FLUIDA_HISTORIA_ * 2) || []).slice(-FLUIDA_HISTORIA_ * 2).map(fluidaHistoriaFila_);
   try { if (c && k) c.put(k, JSON.stringify(filas), FLUIDA_HIST_TTL_); } catch (e) {}
   return filas;
 }
@@ -464,7 +464,7 @@ function fluidaHistoria_(adm) {
 function fluidaHistoriaSumar_(email, fila) {
   try {
     var c = CacheService.getScriptCache(), k = fluidaHistoriaClave_(email), h = c.get(k); if (!h) return;
-    var l = JSON.parse(h) || []; l.push(fluidaHistoriaFila_(fila));
+    var l = telbSinHallado_((JSON.parse(h) || []).concat([{ ts: fila.ts, de: fila.de, texto: fila.texto, acciones: fila.acciones }])).map(fluidaHistoriaFila_);   // Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
     c.put(k, JSON.stringify(l.slice(-FLUIDA_HISTORIA_ * 2)), FLUIDA_HIST_TTL_);
   } catch (e) {}
 }

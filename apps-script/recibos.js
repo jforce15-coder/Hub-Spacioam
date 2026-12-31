@@ -21,7 +21,7 @@ var RECIBOS_LUGARES_ = 30, RECIBOS_MIN_ = 10;
 
 /* Al empezar un pedido. Un pedido dentro de otro (segundo plano desde una llamada) guarda el de afuera y lo devuelve al cerrar. */
 function reciboEmpezar_(adm, texto, canal) {
-  var r = { t0: Date.now(), canal: String(canal || ''), quien: String((adm && adm.nombre) || ''), pedido: String(texto || ''), nivel: 0, paso: '', salida: null, usd: 0, modelos: {}, antes: RECIBO_ };
+  var r = { t0: Date.now(), canal: String(canal || ''), quien: String((adm && adm.nombre) || ''), adm: adm || null, pedido: String(texto || ''), nivel: 0, paso: '', salida: null, usd: 0, modelos: {}, antes: RECIBO_ };
   RECIBO_ = r;
   return r;
 }
@@ -56,8 +56,9 @@ function reciboCerrar_(r, error) {
     var s = r.salida || {}, hechas = Array.isArray(s.hechas) ? s.hechas : [];
     var herr = hechas.map(function (h) { return String((h && h.tipo) || '') + (h && h.error ? ' (falló)' : ''); }).filter(Boolean);   // lo que quedó hecho (ctx.hechas)
     var resultado = error ? 'error' : s.seguira ? 'sigue en segundo plano' : String(s.respuesta || '').trim() ? 'contestó' : 'sin respuesta';
+    var suyo = telbTurnoSuyo_(r.adm, s.respuesta, hechas);   // lo de su iPhone: el recibo cuenta el turno, sin su texto. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
     var fila = [new Date(r.t0).toISOString(), r.canal, r.quien.slice(0, 40), r.nivel || (error ? '' : 3), r.paso || (r.nivel === 2 ? 'rapido' : r.nivel === 1 ? 'atajo' : 'completo'),
-      reciboLimpio_(r.pedido, 300), resultado, herr.slice(0, 8).join(', '), herr.length, Date.now() - r.t0, reciboLimpio_(s.respuesta, 200),
+      suyo ? '' : reciboLimpio_(r.pedido, 300), resultado, herr.slice(0, 8).join(', '), herr.length, Date.now() - r.t0, suyo ? '' : reciboLimpio_(s.respuesta, 200),
       reciboCerebro_(r), Math.round((Number(r.usd) || 0) * 1e6) / 1e6];
     reciboGuardar_(fila);
   } catch (e) { console.error('reciboCerrar_: ' + e); }

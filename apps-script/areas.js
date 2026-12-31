@@ -88,8 +88,9 @@ function areasSesiones_(adm) {
   filas.forEach(function (m) {
     var ms = areasMs_(m.ts); if (ms < desde || !String(m.texto || '').trim()) return;
     if (!cur || ms - cur.fin > 45 * 60000) { cur = { id: m.id || String(ms), ini: ms, fin: ms, canales: {}, msgs: [] }; L.push(cur); }
-    cur.fin = ms; cur.canales[m.canal] = 1; cur.msgs.push({ de: m.de, t: String(m.texto) });
+    cur.fin = ms; cur.canales[m.canal] = 1; cur.msgs.push({ de: m.de, t: String(m.texto), acciones: m.acciones });
   });
+  L.forEach(function (c) { c.msgs = telbSinHallado_(c.msgs); });   // después de agrupar: la clave de la conversación no cambia. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
   return L.filter(function (c) { return c.msgs.some(function (x) { return x.de === 'yo'; }); }).map(function (c) {
     var k = Object.keys(c.canales), ult = c.msgs[c.msgs.length - 1];
     return { clave: 'alma:' + c.id, ts: new Date(c.fin).toISOString(), creado: new Date(c.ini).toISOString(), n: c.msgs.length,

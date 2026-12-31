@@ -1662,7 +1662,7 @@ function vozWebFicha_(adm, nom) {
   if ((typeof jornadaOn_ === 'function' && jornadaOn_()) || contextoReciente_(adm)) return t;   // vozInicio_ ya agrega la Conversación del día (jornada.js) o el contexto reciente
   try {
     var corte = Date.now() - 24 * 3600000;
-    var ult = opFilas_(adm.email, 12).filter(function (m) { return new Date(m.ts).getTime() >= corte && String(m.texto || '').trim(); }).slice(-6);
+    var ult = telbSinHallado_(opFilas_(adm.email, 12)).filter(function (m) { return new Date(m.ts).getTime() >= corte && String(m.texto || '').trim(); }).slice(-6);
     if (ult.length) t += '\nLO ÚLTIMO QUE HABLARON (WhatsApp / Hub):\n' + ult.map(function (m) { return ctxLinea_(m, nom); }).join('\n') + '\n' + CTX_SIN_VERIFICAR_;
   } catch (e) {}
   return t;
@@ -1994,7 +1994,7 @@ function contextoReciente_(adm, fresco) {
 }
 function contextoRecienteCalc_(adm) {
   var corte = Date.now() - ctxRecienteMin_() * 60000, nom = String(adm.nombre || '').trim().split(/\s+/)[0] || 'Él';
-  var filas = ctxFilas_(opFilas_(adm.email, 120).filter(function (m) { return new Date(m.ts).getTime() >= corte && String(m.texto || '').trim(); }));
+  var filas = ctxFilas_(telbSinHallado_(opFilas_(adm.email, 120)).filter(function (m) { return new Date(m.ts).getTime() >= corte && String(m.texto || '').trim(); }));
   if (!filas.length) return null;
   var CAN = { whatsapp: 'WhatsApp', hub: 'Hub', llamada: 'llamada', app: 'app' };
   var lineas = filas.map(function (m) { return '[' + (CAN[m.canal] || m.canal) + ' · ' + Utilities.formatDate(new Date(m.ts), CFG.TZ, 'HH:mm') + '] ' + ctxLinea_(m, nom); });
@@ -2041,8 +2041,11 @@ function opLlamadaGuardar_(adm, d, t0, dur, canal, motivo, resumen) {
     var t = s_(m.message).trim(); if (m.role === 'agent') t = vozSinNotas_(t); if (!t) return;
     filas.push([new Date(t0 + Number(m.time_in_call_secs || 0) * 1000).toISOString(), adm.email, adm.nombre, m.role === 'agent' ? 'alma' : 'yo', 'llamada', tx(t), '', id(i + 1), clas.esfera, clas.esfera ? clas.subcategoria : '']);
   });
+  /* Lo de su iPhone lleva su marca también en la llamada (telefonobusca.js). Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+  var suyas = telbLlamada_(adm, filas.map(function (f) { return { de: f[3], texto: f[5] }; })), algo = suyas.some(Boolean);
+  suyas.forEach(function (h, i) { if (h) filas[i][6] = JSON.stringify(telbHereda_(adm, '', [], true)); });
   filas.push([new Date(t0 + dur * 1000).toISOString(), adm.email, adm.nombre, 'alma', 'llamada', tx('📞 Llamada por ' + canal + ' · ' + mmss + (titulo ? ' · ' + titulo : '') + (resumen ? '\n' + resumen : '')),
-    JSON.stringify([{ tipo: 'llamada', resumen: titulo || 'Llamada', tema: titulo ? titulo.charAt(0).toLowerCase() + titulo.slice(1) : '' }]), id(0), clas.esfera, clas.esfera ? clas.subcategoria : '']);
+    JSON.stringify(telbHereda_(adm, titulo + '\n' + resumen, [{ tipo: 'llamada', resumen: titulo || 'Llamada', tema: titulo ? titulo.charAt(0).toLowerCase() + titulo.slice(1) : '' }], algo)), id(0), clas.esfera, clas.esfera ? clas.subcategoria : '']);
   if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(celdaSegura_(filas));
   try { SpreadsheetApp.flush(); if (typeof jornadaResumir_ === 'function' && jornadaOn_()) { JORNADA_MEMO_ = {}; jornadaResumir_(adm); } else contextoReciente_(adm, true); } catch (e) {}   // el resumen vivo del día (a lo mucho 1 vez por hora, jornada.js)
 }

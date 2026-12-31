@@ -70,8 +70,8 @@ function vigSolNuevo_(dias) {
    respuesta de Alma, o null). Pura sobre las filas (vigSolDeFilas_) para que el check la pruebe sin hojas. */
 function vigSolLeer_(email, desde, hasta, cursor) {
   var sh = hojaOp_(), n = sh.getLastRow(); if (n < 2) return [];
-  var v = sh.getRange(2, 1, n - 1, 6).getValues();   // ts, usuario, nombre, de, canal, texto
-  return vigSolDeFilas_(v.map(function (r) { return { ts: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), usuario: String(r[1]), de: String(r[3]), canal: String(r[4]), texto: String(r[5] || '') }; }), email, desde, hasta, cursor);
+  var v = sh.getRange(2, 1, n - 1, 7).getValues();   // ts, usuario, nombre, de, canal, texto, acciones
+  return vigSolDeFilas_(telbSinHallado_(v.map(function (r) { return { ts: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), usuario: String(r[1]), de: String(r[3]), canal: String(r[4]), texto: String(r[5] || ''), acciones: String(r[6] || '') }; })), email, desde, hasta, cursor);   // Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
 }
 function vigSolDeFilas_(filas, email, desde, hasta, cursor) {
   var d = Date.parse(desde), h = Date.parse(hasta), c = cursor ? Date.parse(cursor) : 0, out = [], abierta = null;

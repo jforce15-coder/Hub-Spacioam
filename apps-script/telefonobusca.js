@@ -10,8 +10,11 @@
       app cuando un pedido del chat la toca (la señal de los temporizadores, js/sa-chat.js). La app toma el pedido y lo entrega
       con la acción telefonoBusca { que: tomar | entregar | soltar }.
    3. LO QUE LLEGA NO SE GUARDA: las imágenes y los textos viven en la memoria de esa sola respuesta. Ni Drive, ni hojas, ni
-      caché, ni propiedades, ni registros. Queda la respuesta de Alma en el chat, como cualquier otra. El pedido (qué buscar)
+      caché, ni propiedades, ni registros. Queda la respuesta de Alma en el chat, con su marca, y las huellas (sin texto) de sus
+      números y nombres, para que otra respuesta que los repita lleve la misma marca (telbHereda_). El pedido (qué buscar)
       vive en la caché como mucho TELB_VIVE_S_ y se borra al entregarse, antes de leer nada.
+   3b. SU CHAT ES EL ÚNICO LUGAR DE ESA RESPUESTA: quien lee la hoja del chat para otra cosa (índice, resumen, ficha, archivo,
+      issue, robot) pasa por telbSinHallado_. Quien no pasa está en la lista con su razón de .github/telefono-busca.js.
    4. NUNCA «NO EXISTE» SI NO PUDO MIRAR: lo que el teléfono no pudo ver (iCloud sin bajar, acceso limitado, sin carpeta…) lo
       agrega el código a la respuesta (TELB_NO_PUDE_), no el modelo.
    La lectura es una sola llamada al modelo, sin herramientas: lo que diga una foto o un archivo no puede hacer nada.
@@ -128,6 +131,81 @@ function telbHerramienta_(adm, inp, ctx) {
     nota: 'Todavía NO hay resultado. Di en una frase: ' + (abierta ? 'lo estás buscando en su iPhone y la respuesta sale ahí mismo y en el chat.' : 'que abra Alma en su iPhone: el teléfono no deja buscar con la app cerrada; al abrirla lo buscas y le contestas.') + ' No digas que lo encontraste ni que no existe. Si ya contestaste algo más de su pregunta, dilo.' };
 }
 
+/* ── Lo encontrado se queda en su chat ── */
+/* La marca de una fila del chat: acciones como lista o como el texto de la hoja. */
+function telbEsHallado_(f) {
+  var a = f && f.acciones; if (typeof a === 'string') { try { a = JSON.parse(a || '[]'); } catch (e) { return /"tipo":\s*"telefono"/.test(a); } }
+  return Array.isArray(a) && a.some(function (x) { return !!x && x.tipo === 'telefono'; });
+}
+/* LA ÚNICA PUERTA: filas del chat con Alma, en orden → las mismas sin la respuesta con lo hallado en el teléfono y sin su
+   pedido (la fila de la persona, solo si la siguiente suya es esa respuesta). */
+function telbSinHallado_(filas) {
+  var sig = {}, out = []; filas = filas || [];
+  for (var i = filas.length - 1; i >= 0; i--) {
+    var f = filas[i], u = String((f && f.usuario) || '').toLowerCase(), h = telbEsHallado_(f);
+    if (!h && !(f && f.de === 'yo' && sig[u])) out.push(f);
+    sig[u] = h;
+  }
+  return out.reverse();
+}
+/* Las huellas de lo hallado: de la respuesta quedan solo códigos de sus números y de sus nombres, nunca el texto. f = fuerte (un
+   monto o un número largo: con uno basta) · d = débil (un nombre, un número corto: dos en un día, o uno en 2 h). */
+var TELB_HUELLA_DIAS_ = 45, TELB_HUELLAS_ = 10, TELB_COMUN_ = ' juan alma iphone fotos foto archivos archivo icloud ajustes whatsapp drive spacio hub ';
+function telbDatos_(t) {
+  var out = { f: {}, d: {} }; t = String(t || '');
+  t.replace(/((?:\bQ|\$|€)\s?)?(\d[\d.,]*\d|\d)/g, function (x, moneda, n) {
+    var m = /^(.*\d)[.,](\d{2})$/.exec(n), ent = (m ? m[1] : n).replace(/\D/g, ''), dec = m && m[2] !== '00' ? '.' + m[2] : '', sep = /[.,]/.test(n);
+    if (!moneda && !sep && /^(?:19|20)\d\d$/.test(ent)) return x;   // un año
+    if (dec ? ent.length >= 2 : ent.length >= 5 || (ent.length === 4 && (moneda || sep))) out.f[ent + dec] = 1; else if (ent.length >= 3) out.d[ent + dec] = 1;
+    return x;
+  });
+  t.replace(/(^|[.!?:¿¡\n]\s*)?([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ]{3,})/g, function (x, ini, w) { w = norm_(w); if (ini === undefined && TELB_COMUN_.indexOf(' ' + w + ' ') < 0) out.d[w] = 1; return x; });
+  return out;
+}
+function telbHuella_(email, w) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(email).toLowerCase() + '|' + w)).slice(0, 10); }
+var TELB_HUELLAS_MEMO_ = {};   // una lectura por ejecución
+function telbHuellasLeer_(email) {
+  var k = 'TELB_HUELLAS_' + vivoClave_(email), l = TELB_HUELLAS_MEMO_[k];
+  if (!l) { try { l = JSON.parse(PropertiesService.getScriptProperties().getProperty(k) || '[]'); } catch (e) { l = []; } TELB_HUELLAS_MEMO_[k] = l; }
+  return l.filter(function (x) { return x && Date.now() - x.t < TELB_HUELLA_DIAS_ * 86400000; });
+}
+/* fuera: lo que él ya había dicho al pedirlo no es un hallazgo (salvo un monto, que vale igual). */
+function telbHuellasPoner_(email, texto, fuera) {
+  var x = telbDatos_(texto), ya = norm_(fuera), h = function (o, n) { return Object.keys(o).slice(0, n).map(function (w) { return telbHuella_(email, w); }); };
+  Object.keys(x.d).forEach(function (w) { if (ya.indexOf(w) >= 0) delete x.d[w]; });
+  var y = { t: Date.now(), f: h(x.f, 20), d: h(x.d, 20) }; if (!y.f.length && !y.d.length) return;
+  var k = 'TELB_HUELLAS_' + vivoClave_(email), l = [y].concat(telbHuellasLeer_(email)).slice(0, TELB_HUELLAS_);
+  PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(l)); TELB_HUELLAS_MEMO_[k] = l;
+}
+/* ¿Este texto repite algo de lo hallado? */
+function telbRepite_(email, texto) {
+  var l = telbHuellasLeer_(email); if (!l.length) return false;
+  var x = telbDatos_(texto), f = Object.keys(x.f).map(function (w) { return telbHuella_(email, w); }), d = Object.keys(x.d).map(function (w) { return telbHuella_(email, w); });
+  return l.some(function (y) {
+    if (y.f.some(function (h) { return f.indexOf(h) >= 0 || d.indexOf(h) >= 0; })) return true;
+    var n = y.d.filter(function (h) { return d.indexOf(h) >= 0 || f.indexOf(h) >= 0; }).length, edad = Date.now() - y.t;
+    return (n >= 2 && edad < 86400000) || (n >= 1 && edad < TELB_VIVE_S_ * 1000);
+  });
+}
+/* Cada respuesta que se guarda en su chat pasa por aquí (opGuardar_, opLlamadaGuardar_): si repite lo hallado, hereda la marca.
+   La marca va al final y es interna: en el chat no se ve. */
+function telbHereda_(adm, texto, acciones, siempre) {
+  if (!adm || !esAdminPrincipal_(adm) || telbEsHallado_({ acciones: acciones })) return acciones;
+  try { if (!siempre && !telbRepite_(adm.email, texto)) return acciones; } catch (e) { console.error('telbHereda_: ' + (e && e.name)); return acciones; }
+  return (acciones || []).concat([{ tipo: 'telefono', interno: true, resumen: TELB_TITULO_ }]);
+}
+/* ¿El turno pidió buscar en su iPhone o repitió lo hallado? Su texto no se copia a un recibo ni al hilo de un tema. */
+function telbTurnoSuyo_(adm, texto, hechas) { return telbEsHallado_({ acciones: telbHereda_(adm, texto, hechas) }); }
+/* La transcripción de una llamada → qué turnos de Alma llevan la marca: todos desde que él pidió buscar (al oído los números van
+   en palabras) y el que repite. */
+function telbLlamada_(adm, filas) {
+  var pidio = false, alma = '';
+  return filas.map(function (f) {
+    if (f.de === 'yo') { pidio = pidio || telbLoPidio_(f.texto, alma); return false; }
+    var h = telbEsHallado_({ acciones: telbHereda_(adm, f.texto, [], pidio) }); alma = f.texto; return h;
+  });
+}
+
 /* ── Lo que habla con la app ── */
 /* Para el latido (vivo.js): el id del pedido que espera, o ''. */
 function telbEspera_(ses, adm, b) {
@@ -176,7 +254,7 @@ function telbNum_(x) { var n = Math.floor(Number(x)); return n > 0 && n < 1e6 ? 
 
 function telbContestar_(adm, p, cosas, b) {
   var no = telbNoPude_(b), conPersonas = telbNum_(b.con_personas), r = { respuesta: '', usadas: [] };
-  if (cosas.length) r = telbMirar_(p, cosas);
+  if (cosas.length) { r = telbMirar_(p, cosas); try { telbHuellasPoner_(adm.email, r.respuesta, p.que.join(' ') + ' ' + (p.pregunta || '')); } catch (e) { console.error('telbHuellasPoner_: ' + (e && e.name)); } }
   else r.respuesta = no ? 'No lo encontré en lo que pude mirar de tu iPhone, así que no te digo que no exista.' : 'Miré tus fotos y tus archivos y no encontré nada que encaje. Dame otra palabra, el monto o el día y lo busco otra vez.';
   var txt = [r.respuesta, conPersonas ? (conPersonas === 1 ? 'Una foto que puede ser tiene personas: no la vi, se quedó en tu teléfono y te la muestro ahí.' : conPersonas + ' fotos que pueden ser tienen personas: no las vi, se quedaron en tu teléfono y te las muestro ahí.') : '', no].filter(Boolean).join('\n\n');
   try { opGuardar_(adm, 'alma', p.canal, txt, [{ tipo: 'telefono', resumen: TELB_TITULO_ }]); } catch (e) { console.error('telbContestar_ chat: ' + (e && e.name)); }

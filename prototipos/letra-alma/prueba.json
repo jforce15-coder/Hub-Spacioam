@@ -1,0 +1,52 @@
+{
+  "titulo": "Letra de Alma",
+  "proyecto": {
+    "id": "pjmyc1djb9545",
+    "nombre": "La letra de los títulos de Alma",
+    "proyecto": "Alma App",
+    "subproyecto": "Diseño",
+    "guion": {
+      "titulo": "Letra de Alma",
+      "intro": "Los títulos y números de Alma ya llevan la letra del logo. Falta decidir dónde va la A sin puente: solo en los rótulos en mayúsculas o en toda A mayúscula. Recomiendo la A. Los datos son inventados.",
+      "minutos": 2,
+      "opciones": [
+        {
+          "grupo": "letra",
+          "titulo": "La A sin puente",
+          "opciones": [
+            {
+              "k": "A",
+              "t": "Solo en rótulos"
+            },
+            {
+              "k": "B",
+              "t": "En toda A"
+            }
+          ]
+        }
+      ],
+      "pasos": [
+        {
+          "haces": "En Health, toca A y B y mira el título «Ayer, en calma»",
+          "deberia": "Debería cambiar solo la primera letra: con puente en A, sin puente en B",
+          "donde": "app"
+        },
+        {
+          "haces": "Pasa a Cocina y a Body",
+          "deberia": "Debería verse el rótulo en mayúsculas con la A del logo en las dos opciones, sin títulos cortados",
+          "donde": "app"
+        },
+        {
+          "haces": "Toca Antes, dentro de la pantalla, y tócalo otra vez",
+          "deberia": "Debería verse la letra de Spacio AM y volver a la que mirabas",
+          "donde": "app"
+        },
+        {
+          "haces": "Elige la que más te guste",
+          "deberia": "Debería quedar guardada tu elección",
+          "donde": "app"
+        }
+      ]
+    }
+  }
+}

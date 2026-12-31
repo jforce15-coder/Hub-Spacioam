@@ -153,7 +153,7 @@ function rmiCambios_(a, b) {
 
 /* ── Armarla con lo que contó: una llamada al modelo rápido, por la escalera de siempre (claude_ → ia.js) ── */
 var RMI_ARMAR_SYS_ = JSON.stringify({
-  rol: 'Eres Alma y ordenas la receta de cocina que una persona te cuenta con sus palabras.',
+  rol: 'Ordenas la receta de cocina que una persona cuenta con sus palabras.',
   tarea: 'Devuelve la receta en JSON. Si hay receta_actual, devuélvela entera con solo el cambio que pide.',
   reglas: [
     'Solo lo que la persona dijo. Nunca inventes tiempos, cantidades, temperaturas, porciones, ingredientes ni pasos. Si no dijo la cantidad, "c" va vacío; si no dijo las porciones, 0; si no dijo el tiempo, el paso no lo menciona.',

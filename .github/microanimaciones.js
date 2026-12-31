@@ -48,7 +48,7 @@ function cargar(quieto) {
   return { M: w.SAMov, d };
 }
 let M = null, D = null; try { const c = cargar(true); M = c.M; D = c.d; } catch (e) { console.log('::error::ds/movimiento.js no carga: ' + e.message); }
-const PIEZAS = ['letras', 'texto', 'icono', 'odometro', 'traga', 'casilla'];
+const PIEZAS = ['letras', 'texto', 'icono', 'odometro', 'traga', 'casilla', 'nace'];
 ok(!!M && PIEZAS.every((p) => typeof M[p] === 'function'), '0 · ds/movimiento.js define SAMov.' + PIEZAS.join(', SAMov.') + ' (si falta una, agrégala ahí, no en la página)');
 if (!M) process.exit(1);
 
@@ -76,6 +76,8 @@ let listos = 0; const tg = M.traga(D.createElement('div'), D.createElement('butt
 ok(listos === 1, '2 · reducir movimiento: SAMov.traga llama a listo() en el acto y una sola vez (aunque se pida terminar otra vez)');
 let sinBoton = 0; M.traga(D.createElement('div'), null, () => { sinBoton++; });
 ok(sinBoton === 1, '2 · sin botón a dónde volver, SAMov.traga igual llama a listo() (la tarjeta nunca se queda abierta)');
+const hj = D.createElement('div'); hj.textContent = 'menú'; const nc = M.nace(hj, D.createElement('button')); nc.fin(); nc.fin(); let vuelto = 0; M.nace(hj, D.createElement('button'), { vuelve: true, listo: () => { vuelto++; } }).fin();
+ok(vuelto === 1 && hj.textContent === 'menú' && !D.body.childNodes.length, '2 · reducir movimiento: SAMov.nace deja el menú puesto, sin íconos sueltos y al volver avisa una sola vez');
 const cas = D.createElement('span'); M.casilla(cas, 'carga');
 const partes = cas.children.map((x) => x.className).join(' | ');
 ok(cas.classList.contains('sa-casilla') && cas.getAttribute('data-estado') === 'carga' && cas.getAttribute('aria-hidden') === 'true' && cas.children.length === 5 && cas.children.every((x) => x.nodeName === 'sa-i'), '2 · SAMov.casilla arma el anillo, el tramo, la casilla y los dos trazos (' + partes + '), fuera del lector de pantalla');
@@ -84,7 +86,7 @@ ok(h1 === 'hecho5' && cas.getAttribute('data-estado') === 'espera', '2 · SAMov.
 M.casilla(cas, 'hecho', { ya: true }); ok(cas.classList.contains('sa-cas-ya'), '2 · { ya: true } la pinta hecha sin el dibujo (lo que ya estaba hecho al abrir)');
 
 /* 3 · los números: el token y su valor de respaldo, iguales */
-const TOKENS = ['--micro-d', '--micro-escalon', '--odometro-d', '--odometro-viaje', '--aplasta-x', '--aplasta-y', '--traga-d', '--traga-arco', '--casilla-d', '--casilla-gira'];
+const TOKENS = ['--micro-d', '--micro-escalon', '--odometro-d', '--odometro-viaje', '--aplasta-x', '--aplasta-y', '--traga-d', '--traga-arco', '--nace-d', '--casilla-d', '--casilla-gira'];
 const num = (t) => String(t).trim().replace(/^0\./, '.').replace(/ms$/, '');
 const TOKS = TOK.replace(/\/\*[\s\S]*?\*\//g, '');   // sin los comentarios: ahí se nombran los tokens, no se definen
 for (const t of TOKENS) {

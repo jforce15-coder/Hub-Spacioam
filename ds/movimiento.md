@@ -10,7 +10,7 @@ Principio del design system de Spacio AM (ver `readme.md` → Principios). Viene
 |---|---|---|---|---|
 | 1 | **Un resorte, no un deslizar** | Lo que mueves con el dedo (un interruptor, la roca, una esfera) llega, se pasa un poquito y se asienta, como algo real. | Interruptores de Ajustes, la roca y las esferas. | `--resorte` y `.sa-interruptor` |
 | 2 | **El toque se siente** | Al tocar algo que importa, un «pop» corto confirma que llegó. | «Ya está», «Ya lo hice», Unir y «Me gusta». | `.sa-pop` |
-| 3 | **Sale de donde tocaste** | Un menú o una hoja crece desde el botón que lo abrió, no aparece del centro. | El abanico de la roca, los menús «Más» y las tarjetas que se abren. | `--origen` y `.sa-desde` |
+| 3 | **Sale de donde tocaste** | Un menú o una hoja crece desde el botón que lo abrió, no aparece del centro. | El abanico de la roca, los menús «Más» y las tarjetas que se abren. El menú del «+» del chat es el botón mismo que se estira, y al cerrar vuelve a él (31-dic-2026). | `--origen` y `.sa-desde`; `SAMov.nace(hoja, boton)` y `--nace-d` |
 | 4 | **El no se ve antes de leerlo** | Un error sacude el campo y lo pinta de rojo; la sacudida dice «no» antes del texto. | Contraseña mala, código vencido y un campo obligatorio vacío. | `.sa-sacude` y `SAMov.sacudir(el)` |
 | 5 | **La píldora viaja** | Al cambiar de pestaña o de filtro, el marcador viaja de una a otra con el Motion Insignia (regla 7), y el ojo lo sigue. | Pestañas de Hoy (Programa · Registros) y los filtros por esfera. | `.sa-pildora` y `SAMov.pildora(barra, activo)` |
 | 6 | **Nada salta** | Al quitar una fila, el hueco se cierra suave; lo de abajo sube sin brincar y no pierdes tu lugar. | Pendientes al marcar «Ya está», correos y listas de reservas. | `SAMov.quitar(el, listo)` |

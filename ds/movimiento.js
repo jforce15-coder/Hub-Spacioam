@@ -138,6 +138,36 @@
       }
       return { fin: fin };
     },
+    /* 3 · la hoja nace de su botón (Juan, 31-dic-2026: «casi que todas estas me gustan, deberíamos implementarlo»): el menú
+       del «+» no aparece encima, el botón mismo se estira hasta ser el menú, y su ícono gira y se apaga. Con
+       opts.vuelve hace el viaje al revés: la hoja se recoge hasta ser el botón otra vez (no se aplasta: el texto nunca se
+       deforma) y opts.listo() la quita. La hoja ya está puesta, en su lugar y tapando al botón: aquí solo se recorta (clip-path) desde donde está
+       el botón, así que se puede tocar desde el primer momento. Sin rebote propio: la curva es --ease y cuánto tarda,
+       --nace-d. Con «reducir movimiento», sin verse o sin tapar al botón, no hace nada: la hoja ya está
+       (o listo() en el acto, una sola vez). → { fin } */
+    nace: function (hoja, boton, opts) {
+      opts = opts || {}; var vuelve = !!opts.vuelve, anims = [], ic = null, hecho = false, fin = function () {
+        if (hecho) return; hecho = true; if (opts.listo) opts.listo();
+        anims.forEach(function (a) { a.onfinish = null; try { a.cancel(); } catch (e) {} });
+        if (ic && ic.parentNode) ic.parentNode.removeChild(ic);
+      };
+      if (!hoja || !boton || quieto() || !hoja.animate) { fin(); return { fin: fin }; }
+      var H = hoja.getBoundingClientRect(), B = boton.getBoundingClientRect(), t = B.top - H.top, r = H.right - B.right, b = H.bottom - B.bottom, l = B.left - H.left;
+      if (!B.width || !H.width || Math.min(t, r, b, l) < -2) { fin(); return { fin: fin }; }
+      var en = getComputedStyle(hoja), curva = "cubic-bezier(.22,.61,.36,1)", dur = token("--nace-d", 320) * (vuelve ? .75 : 1), gira = vuelve ? "reverse" : "normal", px = function (v) { return Math.max(0, v).toFixed(1) + "px"; };
+      var sv = boton.querySelector("svg"), S = sv && sv.getBoundingClientRect();
+      if (S && S.width) {
+        ic = d.createElement("span"); ic.setAttribute("aria-hidden", "true");
+        ic.style.cssText = "position:fixed;left:" + S.left + "px;top:" + S.top + "px;width:" + S.width + "px;height:" + S.height + "px;pointer-events:none;color:" + getComputedStyle(sv).color + ";z-index:" + ((parseInt(en.zIndex, 10) || 1) + 1);
+        var c = sv.cloneNode(true); c.setAttribute("width", S.width); c.setAttribute("height", S.height); ic.appendChild(c); d.body.appendChild(ic);
+        anims.push(ic.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "rotate(90deg) scale(.7)" }], { duration: dur * .5, delay: vuelve ? dur * .5 : 0, direction: gira, easing: curva, fill: "both" }));
+      }
+      [].forEach.call(hoja.children, function (h) { anims.push(h.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1 }], { duration: dur * .8, direction: gira, easing: "linear", fill: vuelve ? "forwards" : "none" })); });
+      var a = hoja.animate([{ clipPath: "inset(" + [t, r, b, l].map(px).join(" ") + " round " + px(B.width / 2) + ")" }, { clipPath: "inset(0px 0px 0px 0px round " + (en.borderTopLeftRadius || "16px") + ")" }][vuelve ? "reverse" : "slice"](), { duration: dur, easing: curva, fill: vuelve ? "forwards" : "none" });
+      anims.push(a);
+      a.onfinish = function () { fin(); if (!vuelve && en.boxShadow !== "none") hoja.animate([{ boxShadow: "0 0 0 rgba(62,63,63,0)" }, { boxShadow: en.boxShadow }], { duration: token("--micro-d", 260), easing: curva }); };
+      return { fin: fin };
+    },
     /* 7 · Motion Insignia en acordeón (el Giro, Juan 11-dic-2026: «la roca guarda el menú, se lo lleva y lo despliega»;
        Decisión 034 (docs/decisiones/034-giro-del-menu.md)): un menú se guarda en su botón uno tras otro, el más cercano
        primero, y se despliega al revés, la punta primero, como cuando se jala. Cada uno con el resorte calmado (--resorte-d y

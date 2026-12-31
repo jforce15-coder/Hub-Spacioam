@@ -171,7 +171,17 @@
     o = o || {};
     var velo = d.createElement("div"); velo.className = "sac-mas-velo";
     var hoja = d.createElement("div"); hoja.className = "sac-mas"; hoja.setAttribute("role", "menu");
-    function cerrar() { if (velo.parentNode) velo.parentNode.removeChild(velo); if (hoja.parentNode) hoja.parentNode.removeChild(hoja); d.removeEventListener("keydown", tecla, true); }
+    /* El menú nace del «+» y al cerrar vuelve a él (ds/movimiento.md, regla 3). En una página sin SAMov, o si no cabe
+       hacia arriba, sale encima como siempre. Cerrar suelta el toque en el acto: lo que se ve volver ya no se puede tocar. */
+    var MOV = w.SAMov && w.SAMov.nace ? w.SAMov : null, nacio = null, cerrado = false, tapa = false;
+    function cerrar() {
+      if (cerrado) return; cerrado = true;
+      if (velo.parentNode) velo.parentNode.removeChild(velo); d.removeEventListener("keydown", tecla, true);
+      var quita = function () { if (hoja.parentNode) hoja.parentNode.removeChild(hoja); };
+      if (nacio) nacio.fin();
+      if (!MOV || !tapa) { quita(); return; }
+      hoja.style.pointerEvents = "none"; hoja.setAttribute("aria-hidden", "true"); MOV.nace(hoja, o.ancla, { vuelve: true, listo: quita });
+    }
     function tecla(e) { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } }
     velo.onclick = cerrar; d.addEventListener("keydown", tecla, true);
     var api = w.ALMA && w.ALMA.plantillas && (!w.ALMA.hasApi || w.ALMA.hasApi());
@@ -180,9 +190,10 @@
       var b = d.createElement("button"); b.type = "button"; b.className = "it"; b.setAttribute("role", "menuitem");
       b.innerHTML = icono + '<div style="min-width:0;flex:1"><span></span>' + (sub != null ? "<small></small>" : "") + "</div>";
       b.querySelector("span").textContent = txt; if (sub != null) b.querySelector("small").textContent = sub;
-      b.onclick = fn; return b;
+      b.onclick = function () { if (!cerrado) fn(); }; return b;   // mientras vuelve al «+» ya no corre nada (Enter repetido)
     }
     function pintar(lista, cargando) {
+      if (cerrado) return;   // las plantillas llegaron tarde: el menú ya va de vuelta a su botón
       hoja.innerHTML = "";
       (o.extras || []).forEach(function (x) { hoja.appendChild(item(x.icono || "", x.txt, function () { cerrar(); x.fn(); })); });
       if ((o.extras || []).length) hoja.appendChild(d.createElement("hr"));
@@ -212,12 +223,15 @@
     function colocar() {
       var r = o.ancla ? o.ancla.getBoundingClientRect() : { left: 12, top: w.innerHeight - 80, bottom: w.innerHeight - 40 };
       var W = hoja.offsetWidth, H = hoja.offsetHeight;
-      hoja.style.left = Math.max(12, Math.min(r.left, w.innerWidth - W - 12)) + "px";
-      var arriba = r.top - H - 8;
+      tapa = !!(MOV && o.ancla && r.width && r.bottom - H >= 12 && r.left + r.width <= w.innerWidth - 12);
+      hoja.style.left = (tapa ? Math.max(0, Math.min(r.left, w.innerWidth - W - 12)) : Math.max(12, Math.min(r.left, w.innerWidth - W - 12))) + "px";
+      var arriba = tapa ? r.bottom - H : r.top - H - 8;
       hoja.style.top = (arriba >= 12 ? arriba : Math.min(r.bottom + 8, w.innerHeight - H - 12)) + "px";
     }
     d.body.appendChild(velo); d.body.appendChild(hoja);
+    if (MOV) hoja.style.animation = "none";
     pintar(cache || [], !cache);
+    if (tapa) nacio = MOV.nace(hoja, o.ancla);
     pedir({ que: "listar" });
     return { cerrar: cerrar };
   }

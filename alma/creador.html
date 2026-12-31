@@ -901,7 +901,7 @@
      creación (la nota se pega al panel, sin Claude). */
   function decir(texto) {
     var f = S.escena.fase || "storyboard", abierta = !$("lamina").hidden && !S.verGuardadas && pjActual(), hoja = S.escena.paneles.length ? abierta : null;   // sin paneles, lo que se dice es la escena nueva
-    if (abierta && L.apruebaHoja(texto)) { oido("Dijiste", texto); fijarHoja(); return; }
+    if (abierta && L.apruebaHoja(texto, abierta.nombre)) { oido("Dijiste", texto); fijarHoja(); return; }
     if (hoja) return describir(texto, hoja);   // con la hoja abierta, lo que se dice es de ese personaje, en cualquier fase
     if (f === "still") return fichaPorVoz(texto);
     if (f === "creacion") return notaPorVoz(texto);

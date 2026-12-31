@@ -682,10 +682,13 @@
     var fijos = (actuales || []).filter(function (p) { return p && normHoja(p.hoja); }), ids = fijos.map(function (p) { return p.id; });
     return fijos.concat((nuevos || []).filter(function (p) { return p && ids.indexOf(String(p.id || '').toLowerCase()) < 0; }));
   }
-  /* «Así se queda» aprueba la hoja abierta; con un «pero» o un cambio, no: eso es un cambio. */
-  function apruebaHoja(texto) {
-    var t = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,;:!¡¿?]+/g, ' ').replace(/\s+/g, ' ').trim();
-    return /^((si|ok|listo|perfecto) )?(asi (se|me la|lo|la) (queda|quedo|dejo|deja|dejamos)|asi esta (bien|perfecto|perfecta)|(la )?aprueb(o|a|ala|alo)( la hoja)?|queda aprobad[oa])( [a-z]+)?$/.test(t) && !/ (no|pero|sin|con)$/.test(t);
+  /* «Así se queda» aprueba la hoja abierta; después solo cabe el nombre del personaje. Una pregunta, un «pero» o un cambio no aprueban. */
+  function apruebaHoja(texto, nombre) {
+    if (/[¿?]/.test(String(texto || ''))) return false;
+    function llano(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,;:!¡]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+    var t = llano(texto), n = llano(nombre);
+    [n, n.split(' ')[0]].some(function (x) { if (!x || t.slice(-x.length - 1) !== ' ' + x) return false; t = t.slice(0, -x.length - 1); return true; });
+    return /^((si|ok|listo|perfecto) )?(asi (se|me la|lo|la) (queda|quedo|dejo|deja|dejamos)|asi esta (bien|perfecto|perfecta)|(la )?aprueb(o|a|ala|alo)( la hoja)?|queda aprobad[oa])$/.test(t);
   }
   function normPanel(p, i) {
     p = p || {};

@@ -18,14 +18,14 @@ function hub(o) {
   const archivo = k => ({ getId: () => k, getName: () => k, getLastUpdated: () => new Date(0), setContent: t => { disco[k] = t; }, getBlob: () => ({ getDataAsString: () => { if (caja.roto) throw new Error('Drive'); return disco[k]; } }) });
   const lista = ks => { let i = 0; return { hasNext: () => i < ks.length, next: () => archivo(ks[i++]) }; };
   const carpeta = { getId: () => 'c', getFilesByName: k => lista(k in disco ? [k] : []), getFiles: () => lista(Object.keys(disco)), createFile: (k, t) => { disco[k] = t; return archivo(k); } };
-  const ctx = { console, Date, JSON, PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'c', setProperty() {} }) }, DriveApp: { getFolderById: () => carpeta, createFolder: () => carpeta }, MimeType: { PLAIN_TEXT: 't' },
+  const ctx = { console, Date, JSON, PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'c', setProperty() {} }) }, DriveApp: { getFolderById: () => { if (caja.sinDrive) throw new Error('Drive'); return carpeta; }, createFolder: () => { caja.carpetas++; return carpeta; } }, MimeType: { PLAIN_TEXT: 't' },
     Utilities: { getUuid: () => ('0000000000' + (++n)).slice(-10) + '-aaaa-bbbb' }, paraClaudePrincipalSes_: s => s === 'principal' ? 'x' : null, conCandado_: (f, op) => caja.ocupado ? op.ocupado : f(),
     storyboardRolClaude_: () => 'rol', STORYBOARD_ESTILO_: { referencia: '' }, costoIA_: () => 0, registrarUso_() {},
     iaMensajes_: c => { fuera.push('claude'); pedido.push(JSON.stringify(c.messages)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(caja.claude ? caja.claude(c) : { paneles: [] }) }] }) }; },
     generarImagen_: () => fuera.push('imagen'), generarVideo_: () => fuera.push('video'), UrlFetchApp: { fetch: () => fuera.push('red') } };
   vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(RAIZ, 'apps-script/creador.js'), 'utf8'), ctx);
   const A = { creador: 'creadorApi_', creadorGuardar: 'creadorGuardarApi_', creadorDescribir: 'creadorDescribirApi_', creadorHojas: 'creadorHojasApi_', creadorHojaAprobar: 'creadorHojaAprobarApi_' };
-  const caja = { disco, fuera, pedido, roto: false, ocupado: false, claude: o.claude, pedir: (a, b, ses) => JSON.parse(JSON.stringify(ctx[A[a]](ses || 'principal', JSON.parse(JSON.stringify(b || {}))))) };
+  const caja = { disco, fuera, pedido, roto: false, ocupado: false, sinDrive: false, carpetas: 0, claude: o.claude, pedir: (a, b, ses) => JSON.parse(JSON.stringify(ctx[A[a]](ses || 'principal', JSON.parse(JSON.stringify(b || {}))))) };
   return caja;
 }
 module.exports = { hub };
@@ -86,6 +86,9 @@ ok(mezcla.length === 2 && mezcla[0].pelo === 'corto' && mezcla[1].id === 'ana', 
 const antes = H.disco['hojas.json']; H.roto = true;
 const rr = aprobar(luna); H.roto = false;
 ok(!rr.ok && /no guardé nada/.test(rr.error) && H.disco['hojas.json'] === antes, 'Si las hojas no se pueden leer, lo dice y no guarda encima');
+H.sinDrive = true; let cayo = false; try { H.pedir('creador', { id: 'esprueba01' }); } catch (e) { cayo = true; }
+const sd = [H.pedir('creadorHojas'), aprobar(luna)]; H.sinDrive = false;
+ok(cayo && sd.every(r => !r.ok && r.error) && H.carpetas === 0 && H.disco['hojas.json'] === antes, 'Si Drive falla con la carpeta ya guardada, falla: nunca crea otra vacía');
 H.ocupado = true; ok(!aprobar(cb).ok, 'Con el Hub ocupado lo dice'); H.ocupado = false;
 ok(['creadorHojas', 'creadorHojaAprobar'].every(a => /solo para el administrador principal/.test(H.pedir(a, { personaje: pj, firma: 'abcd1' }, 'equipo').error)), 'Solo el administrador principal ve o aprueba hojas');
 ok(!H.pedir('creadorHojaAprobar', { personaje: { id: 'x' }, firma: 'abcd1' }).ok && !H.pedir('creadorHojaAprobar', { personaje: pj, firma: '../x' }).ok, 'Sin nombre o con una firma rara, no se guarda');
@@ -98,8 +101,8 @@ H.pedir('creadorDescribir', { id: 'esprueba02', texto: 'Tilo camina', escena: { 
 ok(/personajes_con_hoja/.test(H.pedido[0]) && !/suelto/i.test(H.pedido[0].split('personajes_con_hoja')[1]) && !H.pedido[0].includes(r1.hoja.id), 'Al describir una escena nueva, Claude sabe quién ya tiene hoja y solo esos (sin su número interno)');
 
 // 6. «Así se queda» por voz: igual de casos de sí y de no
-['Así se queda', 'así se queda Tilo.', 'Apruébala', 'aprueba la hoja', 'listo, así lo dejamos', 'queda aprobado'].forEach(t => ok(L.apruebaHoja(t), 'Aprueba: «' + t + '»'));
-['así se queda pero con lentes', '¿así se ve de espaldas?', 'me parece bien, pero con lentes de aviador', 'que se quede sentado', 'no la apruebes', 'así se queda sin bufanda'].forEach(t => ok(!L.apruebaHoja(t), 'No aprueba: «' + t + '»'));
+['Así se queda', 'así se queda Tilo.', 'así se queda Tilo Paz', 'sí, así está bien', 'Apruébala', 'aprueba la hoja', 'listo, así lo dejamos', 'queda aprobado'].forEach(t => ok(L.apruebaHoja(t, 'Tilo Paz'), 'Aprueba: «' + t + '»'));
+['así se queda pero con lentes', '¿así se ve de espaldas?', 'me parece bien, pero con lentes de aviador', 'que se quede sentado', 'no la apruebes', 'así se queda sin bufanda', '¿Así se queda?', 'así se queda mal', 'así se queda Luna'].forEach(t => ok(!L.apruebaHoja(t, 'Tilo Paz'), 'No aprueba: «' + t + '»'));
 
 // 7. La página: el precio no aparece porque no cuesta, y el dibujo lo hace solo el lápiz
 const html = fs.readFileSync(path.join(RAIZ, 'alma/creador.html'), 'utf8'), cod = fs.readFileSync(path.join(RAIZ, 'apps-script/Código.js'), 'utf8');

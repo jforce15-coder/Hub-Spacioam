@@ -109,10 +109,11 @@ function creadorPrompt_() {
 
 function creadorModelo_() { return PropertiesService.getScriptProperties().getProperty('CREADOR_MODELO') || 'claude-sonnet-5-5'; }
 
-/* La carpeta privada del Modo creador en el Drive de alma@ (se crea una vez; su id queda en CREADOR_CARPETA). */
+/* La carpeta privada del Modo creador en el Drive de alma@ (se crea una vez; su id queda en CREADOR_CARPETA).
+   Con id guardado y Drive fallando, falla: crear otra dejaría atrás las escenas y las hojas, y la app se vería vacía. */
 function creadorCarpeta_() {
   var p = PropertiesService.getScriptProperties(), id = p.getProperty('CREADOR_CARPETA');
-  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  if (id) return DriveApp.getFolderById(id);
   var f = DriveApp.createFolder(CREADOR_RAIZ_); p.setProperty('CREADOR_CARPETA', f.getId());
   return f;
 }

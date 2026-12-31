@@ -1,0 +1,50 @@
+{
+  "titulo": "De hoja a película",
+  "proyecto": {
+    "nombre": "Hojas, stills y animación del Modo creador",
+    "proyecto": "Alma App",
+    "subproyecto": "Modo creador",
+    "guion": {
+      "intro": "Una historia de 30 segundos en tres pasos: los personajes, los stills y lo que pasa entre un still y otro. Es la misma historia en tres formas. El lápiz es gratis y cada botón que cuesta dice su precio; aquí no se cobra nada.",
+      "minutos": 5,
+      "opciones": [
+        {
+          "grupo": "forma",
+          "titulo": "¿Cómo prefieres hacer tu historia?",
+          "opciones": [
+            { "k": "A", "t": "Pasos" },
+            { "k": "B", "t": "Tira" },
+            { "k": "C", "t": "Cine" }
+          ]
+        }
+      ],
+      "pasos": [
+        {
+          "haces": "En A, mira a Tilo en Giro, Caras y Acciones, arrástralo para darle vuelta y toca «Así se queda Tilo».",
+          "deberia": "Debería dar la vuelta completa con la misma ropa en todas las poses, y abrirse el tablero con los 8 stills en lápiz.",
+          "donde": "app"
+        },
+        {
+          "haces": "Toca «Pasar los 8 a still» y sigue a la animación. Ve al hueco del 4 al 5.",
+          "deberia": "Debería ponerse todo a color, y en ese hueco avisarte que Tilo cambia de lado, con un botón para voltear solo el 5.",
+          "donde": "app"
+        },
+        {
+          "haces": "Toca el micrófono y «Ponle lentes a Tilo». Haz la hoja y vuelve a los stills.",
+          "deberia": "Debería ponerle lentes en todas sus poses y marcar los 7 stills que llevan la hoja anterior. El de la carta no se toca.",
+          "donde": "app"
+        },
+        {
+          "haces": "Toca B y mueve la tira de abajo con el dedo.",
+          "deberia": "Debería verse arriba lo que está bajo la línea: los personajes, cada still y lo que pasa en medio.",
+          "donde": "app"
+        },
+        {
+          "haces": "Toca C y deja que corra. Contesta cada vez que se pare.",
+          "deberia": "Debería pararse sola en la hoja, antes de cada gasto y en los dos saltos que no se entienden, y al final verse animada.",
+          "donde": "app"
+        }
+      ]
+    }
+  }
+}

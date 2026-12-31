@@ -730,7 +730,7 @@ function sesPideEntrar_(url, elementos) {
   return L.some(function (x) { return SES_ENTRAR_CAMPO_.test(x); }) ? 'si' : L.length <= 12 ? 'quizas' : '';
 }
 /* ¿Podría seguir en la entrada? Para soltar la pestaña: mira toda la ruta (contraseña, código, verificación, recuperar). Ante la duda, sí. */
-var SES_ENTRADA_RE_ = /(^|[-_.])(log-?in|log-?on|sign-?in|iniciar|inicio-?sesion|acceder|acceso|ingres|entrar|password|passwd|passkey|contrase|clave|mfa|2fa|two-?(factor|step)|2-?step|dos-?pasos|otp|totp|challenge|checkpoint|captcha|verif|forgot|recover|recuper|reset|codigo|security-?code|sso(?![a-z])|oauth|auth(?!or)|identifier)/i;
+var SES_ENTRADA_RE_ = /(^|[-_.])(log-?in|log-?on|sign-?in|iniciar|inicio-?sesion|acceder|acceso|ingres|entrar|password|passwd|passkey|contrase|clave|mfa|2fa|two-?(factor|step)|2-?step|dos-?pasos|otp|totp|challenge|checkpoint|captcha|verif|forgot|recover|recuper|reset|codigo|security-?code|sso(?![a-z])|oauth|auth(?!or)|identifier|approve(?![a-z])|authori[sz](?:e(?!d)|ation)|device(?=$|[-_.](?:auth|code|login|activat|confirm|link|verif)))/i;
 function sesSigueEntrada_(url) {
   var x = String(url || '').replace(/^https?:\/\//i, ''), ruta = x.split('?')[0] + (x.indexOf('#') >= 0 ? '/' + x.slice(x.indexOf('#') + 1).split('?')[0] : '');
   try { ruta = decodeURIComponent(ruta); } catch (e) { return true; }

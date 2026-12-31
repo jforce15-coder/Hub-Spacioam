@@ -11,8 +11,7 @@ var PIDE_DETALLE_MAX_ = 420;
 var PIDE_VERBO_ = { copiar: 'Copia', tocar: 'Toca', elegir: 'Elige', llenar: 'Llena' };
 /* Palabras que solas no dicen cuál: con puras de estas no hay nombre. */
 var PIDE_VAGO_ = /^(a|al|el|la|los|las|un|una|tu|tus|mi|su|de|del|en|the|your|esa?|ese|eso|esta?|esto|aqui|ahi|alli|abajo|arriba|pagina|sitio|web|pantalla|llaves?|claves?|keys?|tokens?|ids?|codigos?|identificador(es)?|botones|boton|button|enlaces?|link|campos?|opcion(es)?|datos?|valor(es)?|numeros?|credencial(es)?|secretos?|secret|cosas?|cuenta|nuevo|nueva|correcto|correcta|necesario|necesaria|servicio)$/;
-/* Lo que va con pedir_permiso, no como «toca este botón». PIDE_ACCION_ es la misma lista de la app (alma-app DelicadoReglas.accion):
-   si cambia una, cambia la otra. PIDE_MAS_ suma dar permisos, administradores y otras formas de pagar. Se busca en todo el nombre. */
+/* Lo que va con pedir_permiso, no como «toca este botón». PIDE_ACCION_ es la misma lista de la app (alma-app DelicadoReglas.accion). PIDE_MAS_ suma dar permisos, administradores y otras formas de pagar. Se busca en todo el nombre. */
 var PIDE_ACCION_ = [
   'salir|sair|exit|log ?out|log ?off|sign ?out|sign ?off|se deconnecter|deconnexion|desconectar(?:me|se)?',
   '(?:cerrar|cierra|encerrar|close|terminar|terminate|end) ?(?:(?:las?|los|mis?|tus?|sus?|my|your|the|a|all|tod[ao]s?|other|otras?|demas|every|activas?|active|abiertas?|open) ){0,5}(?:sesion|sesiones|sessao|sessoes|cuentas?|accounts?|sessions?)|(?:cuenta|account) (?:cerrar|close)',
@@ -24,7 +23,18 @@ var PIDE_ACCION_ = [
   'transferir|transfiere|transfer|reembolsar|reembolso|refund|withdraw|donar|donate',
   'unsubscribe|unsuscribe|desuscribir\\w*|desuscribe|dar(?:me|se|te)? de baja',
   'desactivar\\w*|desactiva|deactivate|disable|desativar',
-  'aceptar|acepta|accept|approve|aprobar|aprueba|autorizar|authorize|rechazar|rechaza|reject|decline'
+  'aceptar|acepta|accept|approve|aprobar|aprueba|autorizar|authorize|rechazar|rechaza|reject|decline',
+  '(?:connect|link|conectar?|conecta|vincular?|vincule) (?:(?:la|el|tu|mi|your|my|a|the|un|una|with|con) ){0,2}(?:crypto )?(?:wallets?|billeteras?|monederos?|metamask|walletconnect)',
+  'sign (?:(?:the|this|a|in with) )?(?:messages?|transactions?|requests?|typed data)|signature request|firma (?:(?:el|la|este|esta|un|una) )?(?:mensaje|transaccion)',
+  '(?:vincular?|vincule|link|pair|emparejar?|enlazar?|asociar?|conectar?|connect|registrar?|register|add|agregar?|anadir|anade|trust) (?:(?:la|el|un|una|tu|mi|your|my|a|an|this|the|new|este|otro|another|nuevo) ){0,3}(?:dispositivos?|devices?)',
+  '(?:instalar?|instale|install) (?:(?:la|el|un|una|tu|mi|your|my|a|the|this|este|new|nuevo|config\\w*|mdm|de) ){0,3}(?:perfil|perfiles|profiles?|certificados?|certificates?)'
+];
+/* Los campos que nadie más llena (alma-app DelicadoReglas.campo). El primer renglón solo cuenta al llenar: una «clave» o un «token» también
+   es una llave de API que se copia. .github/pide-claro.js y la app guardan la huella de las tres listas (con SES_ENTRADA_RE_). */
+var PIDE_CAMPO_ = [
+  'claves?|tokens?',
+  'nips?|e ?pin|cvv ?2?|cvc ?2?|clave (?:dinamica|digital|bancaria|unica|temporal|telefonica|del banco|de la tarjeta)|token (?:digital|dinamico|bancario|movil|fisico|del? (?:mi |tu )?banco)|(?:bank|banking|hardware|soft|digital) token',
+  'codigos? (?:(?:de|del|para|la|el|tu|su) ){0,3}(?:activ|vincul|autori[zc]|emparej|enla[zc]|asoci|conect|conex)\\w*|(?:activation|activate|linking|link|pairing|pair|authori[sz]\\w+|device|user|enrol?lment) (?:codes?|pins?)|codes? (?:to|for) (?:activat|link|pair|authori|verif|confirm|sign|log)\\w*'
 ];
 var PIDE_MAS_ = [
   '(?:elimin|borrar|delet|remov|autoriz|authoriz|transfer|desactiv|deactivat|revoc|revok|suscrib|subscri|reembols)\\w*',
@@ -44,7 +54,10 @@ var PIDE_CODIGO_ = new RegExp('\\b(?:' + [
   '(?:verification|verify|security|log ?in|sign ?in|access|authentication|auth|confirmation|recovery|backup|reset|temporary|device|text(?:ed)?|emailed) (?:codes?|pins?)|(?:recovery|backup|reset) keys?|(?:llaves?|claves?) de (?:recuperacion|respaldo)|magic link|enlace magico',
   '(?:[4-9]|cuatro|seis|ocho|four|six|eight) (?:digitos?|cifras?|numeros|digits?)|mensaje de texto|text message',
   '(?:seed|recovery|secret|backup|mnemonic|wallet) (?:phrases?|words?)|mnemonics?|mnemonic[oa]s?|passphrases?|semillas?|seeds?|frases? (?:de |tu )?(?:semilla|secreta|recuperacion|respaldo|seguridad|billetera)|palabras? (?:de )?(?:recuperacion|secretas?|respaldo|semilla|seguridad)|(?:12|24|doce|veinticuatro|twelve) (?:palabras|words)'
-].join('|') + ')\\b');
+].concat(PIDE_CAMPO_.slice(1)).join('|') + ')\\b');
+var PIDE_LLENAR_ = new RegExp('\\b(?:' + PIDE_CAMPO_[0] + ')\\b|^(?:(?:el|tu|your|the|enter|ingresa|escribe|introduce) )*(?:codigo|code)$');
+/* Ponerle nombre a un token o llenar «Palabras clave» no es escribir uno. */
+var PIDE_NOMBRE_ = /^((nombre|descripcion) (del?|de la) (token|clave)|token (name|description)|palabras? claves?)$/;
 /* A dónde va lo que Juan copia lo escribe el Hub, nunca el agente: ni en «luego» ni metido en otro campo. */
 var PIDE_DESTINO_ = 'Pégalo en Ajustes › Llaves';
 var PIDE_LLEVA_ = /\b(peg(a|alo|ala|alos|alas|ar|arlo|arla|arlos|ue|uelo|uela|ues)|past(e|es|ed|ing)|mand(a|as|e|es|ar)(me|le|lo|la|selo|sela|melo|mela|noslo)?|envi(a|as|e|es|ar)(me|le|lo|la|selo|sela|melo|mela|noslo)?|reenvi\w*|send(s|ing)?|forward\w*|submit\w*|pas(a|ar|e)(me|le|lo|la|selo|sela|melo|mela)|comparte\w*|compartir\w*|comparta\w*|shar(e|ing)|escrib(e|es|a|ir)(me|le|lo|la|selo|sela|melo|mela)?|writ(e|ing)|typ(e|ing)|teclea\w*|digita\w*|dict(a|ar|e)(me|le|lo|la|selo|melo)?|di(me|le|melo|selo|ctalo)|da(me|melo|selo|le)|tell|sub(e|elo|ela|irlo|irla)|upload\w*|llev(a|alo|ala|ar|arlo)|pon(lo|la|er|erlo|erla|gas|ga)|coloca\w*|introduc\w*|ingres(a|alo|ala|ar|arlo)|inserta\w*|insert|enter|deposit\w*|entreg(a|alo|ala|ar|arlo|ue)|responde\w*|repl(y|ies)|contesta\w*|public(a|alo|ala|ar)|publish|post|guardal[oa]|copi(a|alo|ala|ar|arlo)|copy)\b/;
@@ -72,7 +85,8 @@ function pideClaro_(p, delHub) {
   var verbo = Object.prototype.hasOwnProperty.call(PIDE_VERBO_, String(p.hacer)) ? PIDE_VERBO_[p.hacer] : '';
   var nombre = limpio(p.nombre).replace(/^[«"“']+|[»"”']+$/g, '').trim(), donde = limpio(p.donde), es = limpio(p.como_es), noEs = limpio(p.no_es), luego = limpio(p.luego);
   if (!verbo) return no('hacer: ' + Object.keys(PIDE_VERBO_).join(', ') + '. Una sola cosa a la vez.');
-  if (pideHay_(PIDE_ENTRAR_, nombre + ' · ' + es) || pideHay_(PIDE_CODIGO_, nombre + ' · ' + es + ' · ' + donde)) return no('Entrar, un código o una tarjeta no se piden aquí: abre la página y la app le muestra a Juan el campo, sin que nadie lo vea.');
+  if (pideHay_(PIDE_ENTRAR_, nombre + ' · ' + es) || pideHay_(PIDE_CODIGO_, nombre + ' · ' + es + ' · ' + donde)
+    || p.hacer === 'llenar' && (pideHay_(PIDE_LLENAR_, es) || !PIDE_NOMBRE_.test(pideVoces_(nombre)) && pideHay_(PIDE_LLENAR_, nombre))) return no('Entrar, un código o una tarjeta no se piden aquí: abre la página y la app le muestra a Juan el campo, sin que nadie lo vea.');
   if (pideVago_(nombre)) return no('nombre: cópialo tal como sale en la página, ej. App ID. «' + (nombre || 'vacío') + '» no dice cuál: lee la página y mira cómo se llama.');
   if (p.hacer !== 'copiar' && (pideHay_(PIDE_DELICADO_, nombre) || PIDE_RESPONDE_.test(pideVoces_(nombre)) && pideHay_(PIDE_DELICADO_, donde + ' · ' + es + ' · ' + noEs))) return no('Borrar, pagar, comprar, aprobar, transferir, dar permisos o cerrar la cuenta no se piden aquí: usa pedir_permiso, que se lo pregunta a Juan con todo claro.');
   if (/:\/\/|www\.|@|[a-z0-9-]\.[a-z]{2,}/i.test([nombre, donde, es, noEs, luego].join(' ').normalize('NFKC').replace(PIDE_OCULTAS_, ''))) return no('Sin enlaces ni direcciones: la página ya está abierta y lo que copie se pega en Ajustes › Llaves.');

@@ -207,8 +207,8 @@ function wa(filas, inp) {
   ok(D('No publiques nada. Abre ' + A)[0] === A && D('Abre ' + A + ' y ' + B).length === 2 && D('1. No envíes nada\n2. Abre ' + A)[0] === A && D('No abras ' + A + ', abre ' + B).join() === B && D(PEDIDO)[0] === FICHA, '8 · un «no» de otra frase no la frena'); }
 /* Soltar en cualquier parte de una entrada no es su «Listo». */
 { const S = url => { const c = caja(); late(c); lanza(c, PEDIDO); const [p] = late(c); da(c, p, { ok: false, te_toca: { motivo: 'clave', sitio: 'www.example.com' }, url: ENTRA }); mano(c, true); mano(c, false, url); return !c.sesLeer_().roles.navegador.pausa; }, W = 'https://www.example.com';
-  ['/u/login/password', '/mfa', '/two-factor', '/forgot-password', '/login/2fa/sms', '/session/verify-code', '/app#/otp', '/checkpoint/challenge/', '/iniciar-sesi%C3%B3n/clave'].forEach(r => ok(!S(W + r), '8 · soltar en ' + r + ' no cuenta como «Listo»'));
-  ok(!S('https://auth.example.com/x') && S(CASA) && S(W + '/authors/lista') && S(W + '/'), '8 · y ya adentro sí cuenta'); }
+  ['/u/login/password', '/mfa', '/two-factor', '/forgot-password', '/login/2fa/sms', '/session/verify-code', '/app#/otp', '/checkpoint/challenge/', '/iniciar-sesi%C3%B3n/clave', '/approve', '/oauth2/authorize', '/authorize/x', '/device', '/device/code'].forEach(r => ok(!S(W + r), '8 · soltar en ' + r + ' no cuenta como «Listo»'));
+  ok(!S('https://auth.example.com/x') && S(CASA) && S(W + '/authors/lista') && S(W + '/devices') && S(W + '/approved') && S(W + '/authorized-apps') && S(W + '/'), '8 · y ya adentro sí cuenta'); }
 /* La clave se busca en el texto entero, antes de recortar, en cada entrada. El recorte se prueba cayendo en cada letra de la palabra. */
 { const CLAVE = 'Zx81-ejemplo', INI = 'Pon a los 4 a crear la ficha de la app de prueba', limpia = c => JSON.stringify(c.props).indexOf(CLAVE) < 0;
   const largo = n => 'mira esto primero que es importante, ' + 'contraseña ' + CLAVE + ' ' + 'x'.repeat(n) + ' ' + INI + ' ' + 'con cuidado '.repeat(8);

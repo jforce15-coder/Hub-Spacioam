@@ -270,7 +270,7 @@ function microRespuesta_(id, b, texto) {
     m.ultima_pregunta = ''; m.opciones = [];
     m.estado = m.pr && !microPrTermino_(m) ? MICRO_ESTADOS_.listo : m.pr ? MICRO_ESTADOS_.unido : MICRO_ESTADOS_.cerrado;
   }
-  microGuardar_(m);
+  microGuardar_(m); if (b.guion) eleccionesMarcar_();   // con otro guion, lo elegido antes ya no vale (eleccionessesion.js)
   return m;
 }
 /* Se unió un PR («Unir», unir_cambio o la revisión de fondo): su microproyecto queda «unido». */

@@ -10217,6 +10217,7 @@
      · La lupa crece desde el primer toque y vuelve 0,9 s después de quedar quieta, al abrir o al tocar fuera.
      · Vibra: un tic por opción que cruza el centro y un golpe firme al elegir. No suena (Decisión 158).
      · Para quien no ve la pantalla, todas las opciones siguen siendo botones con su nombre, también las que no se ven.
+     · La elegida va al centro de la pantalla, no del marco. Decisión 064 (docs/decisiones/064-camara-al-centro.md)
      · Quieta no trabaja: un bucle, solo mientras algo se mueve. Decisión 264 (docs/decisiones/264-el-menu-es-una-rueda.md) ── */
   var RU = { R: 121, alto: 90, aro: 92, sube: [99, 119], lupa: [28, 44], ico: 21, zona: 44, nombre: 55, letra: 13.5, paso: 28 * Math.PI / 180, vueltas: 6,   // medidas a escala 1; [quieta, en uso]
     freno: 3.1, tope: 42, impulso: 2.8, tiembla: .06, salto: 27, aire: .3, vuelve_ms: 900 };

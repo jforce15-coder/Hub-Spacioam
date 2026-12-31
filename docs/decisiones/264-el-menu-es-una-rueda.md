@@ -36,6 +36,6 @@ mueve lo que el dedo ya iba a tocar.
 - No agregues sonido al girar: la 158 lo prohíbe y Juan pidió vibración.
 
 ## Dónde vive
-- `js/sa-nav.js` (rueda, vibra y RU, con sus medidas; `--vid-lupa` en SAVidrio)
+- `js/sa-nav.js` (rueda, vibra y RU, con sus medidas; el color de la lupa sale de SAVidrio)
 - `js/alma-tablero.js` (biArranca, T.menu y las fotos del Giro) · `alma/inicio.html` (.tb-barra y data-tactil)
 - `.github/menu-rueda.js` y `.github/menu-unico.js`

@@ -360,6 +360,10 @@ const REGLAS = [
     aplica: (f) => LETRA_ARCHIVOS(f) && !ROTULO_FUERA.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return (x.match(/[^{}]*text-transform:\s*uppercase[^{}]*/g) || []).some((b) => /\bfont(?:-family)?:[^;}]*(?:\bMontserrat\b|--letra-alma\b)/.test(b) && !/--letra-rotulo|-apple-system,'Helvetica Neue'/.test(b)); },
     mensaje: 'Montserrat y --letra-alma ponen la A con puente, la de los títulos. Un rótulo (text-transform: uppercase) de Alma se escribe font: 600 10px var(--letra-rotulo), y en un js/, var(--letra-rotulo,Montserrat,sans-serif): la fuente cambia sola la A por la Λ.' },
+  { id: 'prueba-con-anio-fijo', regla: 'Una prueba no compara el año del reloj de la máquina con un año escrito: caduca sola (31-dic-2026)',
+    aplica: (f) => /^\.github\/[^/]+\.js$/.test(f) && f !== '.github/correcciones.js',
+    mira: (l) => /\bget(UTC)?FullYear\(\)\s*[!=]==?\s*20\d\d\b/.test(l),
+    mensaje: 'En Madrid el año cambia antes que en la máquina de GitHub, y esta prueba se pondría en rojo sin que nada esté roto. Fija el reloj del doble, o mira el año en la zona del caso (toLocaleDateString con timeZone), como en .github/hora-alma.js.' },
   { id: 'opcion-borrada', regla: 'Un prompt no nombra lo que se quitó («ya no usamos X», «reemplaza lo anterior»): se borra (Juan, 18-dic-2026; ESTANDARES.md, Cómo se escribe un prompt)',
     aplica: (f) => /(^|\/)(CLAUDE|AGENTS|ESTANDARES)\.md$|^\.claude\/(agents|skills\/(?!mercadeo\/biblioteca\/))[^]*\.md$|^kits\/.+\.md$/.test(f),
     mira: (l) => OPCION_BORRADA.test(l.replace(OPCION_CITADA, '')),
@@ -586,6 +590,8 @@ function prueba() {
   ok(!cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Gruñón**: avanza de mala gana'), 'personaje · el invitado de temporada con nombre neutro pasa');
   ok(!cae('personaje-de-cine', 'apps-script/weebo.js', 'como Weebo en Flubber'), 'personaje · el prompt de Alma (apps-script) no se revisa');
   ok(cae('mapa-clay', 'alma/nueva.html', '  .mi-mapa { background: #EFE8DF; }'), 'mapa-clay · un mapa beige escrito a mano cae');
+  ok(cae('prueba-con-anio-fijo', '.github/x.js', "const a = new Date().getFullYear() === 2026 ? '' : ' 2026';"), 'prueba-con-anio-fijo · comparar el año de la máquina con uno escrito cae');
+  ok(!cae('prueba-con-anio-fijo', '.github/x.js', "const a = d.toLocaleDateString('en-US', { timeZone: z, year: 'numeric' }) === '2026';") && !cae('prueba-con-anio-fijo', 'js/x.js', 'if (d.getFullYear() === 2026) x();'), 'prueba-con-anio-fijo · el año en la zona del caso y lo que no es una prueba pasan');
   ok(cae('mapa-clay', 'js/x.js', '    mk("rect", { id: "mapa", fill: "#F1EBE3" });'), 'mapa-clay · un color a mano en el SVG del mapa cae');
   ok(cae('mapa-clay', 'alma/nueva.html', ':root { --mapa-base: #EFE8DF; }'), 'mapa-clay · declarar --mapa-* fuera de los bloques generados cae');
   ok(!cae('mapa-clay', 'alma/inicio.html', ':root { --mapa-base: #2E2D2C; --mapa-fondo: #F2F1EF; }'), 'mapa-clay · el bloque MAPA generado pasa');

@@ -29,7 +29,7 @@
 /* fin MAPA */
 :root {
   --bg: #FAF8F6; --fg: #2E2D2C; --muted: #77716C; --line: #E6E0D9; --panel: #FFFFFF; --suave: #F3EFEA;
-  --acento: #B3553E; --display: Valky, Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
+  --acento: #B3553E; --display: var(--letra-alma, Montserrat, system-ui, sans-serif); --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 .dock { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
 .tabs { display: flex; gap: 4px; }
-.tabs button { border: 0; background: none; padding: 4px 10px; min-height: 32px; border-radius: 999px; font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tabs button { border: 0; background: none; padding: 4px 10px; min-height: 32px; border-radius: 999px; font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-family: var(--letra-rotulo,Montserrat,sans-serif); color: var(--muted); }
 .tabs button[aria-selected="true"] { background: var(--suave); color: var(--fg); }
 .fila { display: none; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 2px 10px; margin: 0 -10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-height: 46px; align-items: center; }
 .fila::-webkit-scrollbar { display: none; }

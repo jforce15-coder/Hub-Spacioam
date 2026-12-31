@@ -39,7 +39,7 @@
     ".pedal[data-estado=cuenta] .prog{stroke:var(--pedal-ambar," + K.ambar + ")}",
     ".pedal[data-estado=tocando] .punto{background:var(--pedal-verde," + K.verde + ");box-shadow:0 0 10px var(--pedal-verde," + K.verde + ")}",
     "@keyframes pedalLatir{from{opacity:.55}to{opacity:1}}",
-    ".pestado{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--pedal-gris," + K.gris + ");text-align:center;min-height:14px}",
+    ".pestado{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-family:var(--letra-rotulo,Montserrat,sans-serif);color:var(--pedal-gris," + K.gris + ");text-align:center;min-height:14px}",
     ".pedal[data-estado=grabando] .pestado{color:var(--pedal-rojo," + K.rojo + ")}",
     "[data-pedal=B] .pboton{width:120px;height:140px;border-radius:18px;background:linear-gradient(180deg,#24231F,#121210);box-shadow:0 6px 14px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.07)}",
     "[data-pedal=B] .pboton svg{inset:auto 10px 8px;width:auto;height:34px}",

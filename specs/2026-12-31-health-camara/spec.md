@@ -1,6 +1,6 @@
 # Spec: health-camara
 
-Estado: Juan eligió la cámara **A · Baja recta** (31-dic-2026, en la prueba «Cámara baja a Health»). Prototipo en la rama `prototipos/health-camara` (issue #2459). Construido y apagado de fábrica, sin Body (ticket 5).
+Estado: Juan eligió la cámara **A · Baja recta** (31-dic-2026, en la prueba «Cámara baja a Health»). Prototipo en la rama `prototipos/health-camara` (issue #2459). Construido y apagado de fábrica.
 
 ## Problema
 - Health no está en el menú de abajo: ni en `APPS` ni en `ORDEN_MENU` (`js/alma-tablero.js`).
@@ -60,16 +60,16 @@ La figura nunca pasa por la página: el escaneo no sale de la app (Decisión 247
 - Con una app vieja o en un navegador no salen. La entrada de hoy a Health sigue igual.
 
 ### Lo que hay que decidir o escribir
-- **Un solo lugar (Decisión 247):** hoy la silueta solo puede verse en la portada de Health. Body con la figura pide otra decisión y la revisión de privacidad.
+- **Un solo lugar (Decisión 247):** resuelto en la 263. Body es la misma vista de la portada, más cerca, con las mismas protecciones.
 - **El orden del menú:** Health y Body van después de Navegación y Chats (Decisión 226). En el iPhone hay que deslizar el menú para verlos.
 
 ## Tickets, en orden
 1. **App y Hub · El mismo viaje.** Hecho en código: la fórmula en los dos lados, comparada con la misma tabla. Falta grabarlo en un iPhone y un iPad
    de verdad, a 60 cuadros: se prende con `alma://salud-escena`.
-2. **App · Una sola escena.** Hecho para Health: `SaludVista` es el estado 1 dentro del inicio, sin hoja. Body sigue siendo su pantalla (ticket 5). Va encima de los PR #540 y #543 de alma-app.
+2. **App · Una sola escena.** Hecho para Health: `SaludVista` es el estado 1 dentro del inicio, sin hoja. Va encima de los PR #540 y #543 de alma-app.
 3. **Hub · El menú.** Hecho: Health y Body en `APPS` y en los dos órdenes, solo con `saludEnEscena`; la píldora guarda las demás (`SAMenu.solo`).
 4. **Hub · El inicio baja.** Hecho en `js/alma-salud-escena.js`. Con una llamada o el chat abierto no baja, y si Alma se ocupa a medio camino, vuelve.
-5. **App y Hub · Body.** Sin empezar. Acercarse, girar y cambiar los datos en las mismas tarjetas. Necesita la decisión sobre la silueta en Body.
+5. **App y Hub · Body.** Hecho en código: la misma figura más cerca, los datos de Mi cuerpo en las mismas tarjetas y la vuelta por el mismo camino. La figura propia gira sola; que gire la silueta del escaneo necesita un cambio en `EscaneoVista.swift`, que hoy tiene el PR #542 de alma-app.
 6. **App y Hub · Calma y bordes.** Hecho: Reducir movimiento, girar a medio viaje, recargar la página. Falta en un aparato: VoiceOver, ventana partida, volver del segundo plano y batería baja.
 
 Orden para unir: la app, apagada de fábrica; luego el Hub (sin una app que avise `saludEnEscena` nada cambia). Se prende para todos cuando esté probado en un iPhone y un iPad.

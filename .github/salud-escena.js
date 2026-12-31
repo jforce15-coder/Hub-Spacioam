@@ -27,5 +27,7 @@ ok(!/requestAnimationFrame|setInterval/.test(codigo) && /\.animate\(/.test(codig
 ok(!/d\.body\.animate|body\.style\.transform/.test(codigo) && /composite: "add"/.test(codigo), '3 · se mueve cada pieza del inicio y no el cuerpo de la página: el menú de verdad se queda quieto');
 ok(/t\.n < S\.n/.test(codigo) && /ESPERA_MS\)/.test(codigo) && /accion: "health"/.test(codigo), '4 · un mensaje viejo no manda, y si la app no contesta Health abre como siempre');
 ok(/data-salud-calma/.test(codigo) && E.dura({ s0: 0, v0: 0, g0: 1, meta: 1, reducido: true }) <= .3, '4 · con «Reducir movimiento», un cruce corto sin viaje');
+/* Body (s = 2): el inicio ya está arriba y no se mueve más; el menú marca la opción que toca */
+ok(/Math\.min\(1, i === pasos \? t\.meta : punto\(t, D \* i \/ pasos\)\.s\)/.test(codigo) && /opcion\(meta === 2 \? "cuerpo" : "salud"\)/.test(codigo) && !/S\.meta === 1/.test(codigo), '4 · en Body el inicio se queda arriba, el menú marca Body y se vuelve igual que desde Health');
 ok(!/escaneo|malla|figura/i.test(codigo) && !/fetch\(|XMLHttpRequest|localStorage/.test(codigo), '5 · ni la figura ni los datos pasan por la página, y no guarda ni manda nada');
 process.exit(fallo);

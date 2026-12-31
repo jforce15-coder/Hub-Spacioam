@@ -8,7 +8,7 @@ es nuestro escenario… hacer un zoom down hacia abajo y se va a ver Health… E
 En el banco eligió la A: baja derecho, sin retroceder, sin inclinarse y sin acercarse.
 
 ## Decisión
-- **Una sola línea, s** (0 el inicio, 1 Health). El inicio sube entero, el fondo un poco más lento, y debajo vienen la neblina y la figura.
+- **Una sola línea, s** (0 el inicio, 1 Health, 2 Body). El inicio sube entero, el fondo un poco más lento, y debajo vienen la neblina y la figura.
   Volver es el mismo camino al revés, y cambiar de rumbo a medio camino sigue del mismo lugar y a la misma velocidad.
 - **La app pone Health encima de la página**, no detrás: su capa sube desde abajo de la pantalla y termina donde empieza el menú.
 - **La página mueve lo suyo** y el menú de verdad se queda quieto: la misma píldora guarda sus íconos y deja Health y Body, con Alma chica
@@ -16,6 +16,19 @@ En el banco eligió la A: baja derecho, sin retroceder, sin inclinarse y sin ace
 - **No se mandan los cuadros.** La app dice de dónde sale, a dónde va y a qué hora; cada lado resuelve la misma fórmula para esa hora.
 - **Health y Body salen en el menú solo si la app avisa `saludEnEscena`.** Sin eso, todo queda como antes.
 - Con «Reducir movimiento», un cruce de 260 ms, sin viaje.
+
+## Body: la misma figura, más cerca (amplía la 247 y no le quita nada)
+La 247 pide otra decisión para enseñar el cuerpo fuera de la portada de Health. Juan pidió Health y Body juntos en el menú y eligió la A, y en
+ese prototipo Body es la misma figura con la cámara más cerca; la sesión principal lo tomó como decidido (31-dic-2026).
+- **Es la misma vista en el mismo lugar**, no otra: de 1 a 2 la cámara se acerca un 22 % hacia la cabeza y los hombros, y la neblina sube hasta los
+  datos. Sigue habiendo una sola silueta, una sola figura propia y una sola tapa que cuidar.
+- **La figura propia gira** un poco al llegar y vuelve al salir. La silueta del escaneo y la del avatar estándar se giran con el dedo.
+- **En las mismas tarjetas**, los signos dan paso a los datos de Mi cuerpo: fuerza, flexibilidad, cardio, metabolismo, edad biológica y VO2 máx.
+  Se leen solo si la persona va a Body y se sueltan al salir. «Ver mi cuerpo» abre su pantalla completa.
+- **Se mantiene, igual que en la 247:** la figura nunca sale del teléfono ni pasa al Hub, a la página, a registros ni a capturas automáticas;
+  se tapa cuando la ventana no está al frente o la pantalla se graba; no tiene compartir. Lo mismo vale para las medidas de las tarjetas.
+- **El peso y la masa magra nunca salen en las tarjetas:** junto a la figura no hay «Mostrar».
+- **Encuadres neutros:** él siempre con short; ella siempre con short y top; la cámara nunca se acerca a zonas íntimas y los genitales no se modelan.
 
 ## Por qué
 - El plan primero ponía la escena de la app detrás de una página transparente: había que volver transparente la vista web y que los dos lados
@@ -26,8 +39,9 @@ En el banco eligió la A: baja derecho, sin retroceder, sin inclinarse y sin ace
 - La figura y los datos nunca pasan por la página (Decisión 247).
 - No le pongas al viaje otro reloj ni otro resorte en un solo lado: la fórmula vive en `js/alma-salud-escena.js` y en `EscenaSaludReglas.swift`
   (alma-app), y las dos se comparan con la misma tabla.
+- En Body no se dibuja otra figura ni se cambia hacia dónde se acerca la cámara: la cabeza y los hombros.
+- Las medidas del cuerpo no salen de `MiCuerpoVista.swift` y su modelo (alma-app): la portada solo dice dónde van sus tarjetas.
 - No quites la salida de siempre: si la app no contesta en 300 ms o el inicio está ocupado, Health abre como antes.
-- Body con la figura todavía no está decidido (la Decisión 247 deja la silueta solo en la portada de Health): por ahora abre Mi cuerpo.
 
 ## Dónde vive
 - `js/alma-salud-escena.js`
@@ -35,4 +49,4 @@ En el banco eligió la A: baja derecho, sin retroceder, sin inclinarse y sin ace
 - `js/sa-nav.js` (el menú que guarda opciones y el vidrio del día)
 - `alma/inicio.html`
 - `.github/salud-escena.js`, con su tabla al lado (la misma que en alma-app)
-- En alma-app: EscenaSalud y EscenaSaludReglas, con la prueba EscenaSalud
+- En alma-app: EscenaSalud y EscenaSaludReglas, con la prueba EscenaSalud; MiCuerpoTarjetas (en MiCuerpoVista) y BodySkillsReglas, con la prueba BodySkills

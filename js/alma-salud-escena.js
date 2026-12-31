@@ -1,7 +1,7 @@
 /* LA CÁMARA BAJA A HEALTH (Juan, 31-dic-2026: «el cuadro que dibujamos para Alma es nuestro escenario… hacer un zoom down hacia
    abajo y se va a ver Health… Esas transiciones tienen que ser seamless, como with ease»; en el banco «Cámara baja a Health» eligió
    la A · Baja recta). Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md)
-   Una sola línea, s: 0 es el inicio y 1 es Health. El inicio sube derecho y entero, el fondo un poco más lento (parallax), y debajo
+   Una sola línea, s: 0 es el inicio, 1 es Health y 2 es Body (la misma figura, más cerca: la página ya no mueve nada). El inicio sube derecho y entero, el fondo un poco más lento (parallax), y debajo
    viene el papel de Health con su neblina. El menú se queda en su lugar: la misma píldora guarda sus íconos y deja Health y Body,
    con Alma chica para volver. La figura y los datos los pone la app encima (alma-app Health/EscenaSalud.swift): el escaneo nunca
    pasa por la página (Decisión 247).
@@ -32,7 +32,7 @@
     for (var x = .1; x < 5; x += .05) { var p = punto(t, x); if (Math.abs(p.s - t.meta) < CERCA && Math.abs(p.v) < CERCA * 4) return x; }
     return 5;
   }
-  function bueno(t) { return !!t && ["s0", "v0", "g0", "meta", "t0", "n"].every(function (k) { return typeof t[k] === "number" && isFinite(t[k]); }) && (t.meta === 0 || t.meta === 1); }
+  function bueno(t) { return !!t && ["s0", "v0", "g0", "meta", "t0", "n"].every(function (k) { return typeof t[k] === "number" && isFinite(t[k]); }) && (t.meta === 0 || t.meta === 1 || t.meta === 2); }
 
   /* ── Las piezas ── */
   function hoja() {
@@ -69,9 +69,10 @@
   }
   function menu() { var fr = $("#tb-apps"); return fr && fr.__saMenu; }
   function opcion(k) { return $('#tb-apps button[data-app="' + k + '"]'); }
-  function guarda(si) {
-    var m = menu(), nav = $("#tb-menu"); if (!m || !m.solo) return;
-    if (si) { if (!S.antes) S.antes = m.sel(); m.solo([opcion("salud"), opcion("cuerpo")].filter(function (b) { return b && !b.hidden; }), lugarAlma()); if (m.sel() !== opcion("salud")) m.elegir(opcion("salud"), { animar: true }); }
+  /* meta: 0, 1 (Health) o 2 (Body): la opción que queda elegida */
+  function guarda(meta) {
+    var m = menu(), nav = $("#tb-menu"), si = meta > 0, va = opcion(meta === 2 ? "cuerpo" : "salud"); if (!m || !m.solo) return;
+    if (si) { if (!S.antes) S.antes = m.sel(); m.solo([opcion("salud"), opcion("cuerpo")].filter(function (b) { return b && !b.hidden; }), lugarAlma()); if (va && m.sel() !== va) m.elegir(va, { animar: true }); }
     /* al volver, queda elegida la que estaba; si era Health o Body, la de fábrica de la barra */
     else { var a = S.antes; S.antes = null; if (a === opcion("salud") || a === opcion("cuerpo")) a = opcion("camara") && !opcion("camara").hidden ? opcion("camara") : $("#tb-b-tablero"); m.solo(null, 0, a); }
     if (nav) nav.classList.toggle("vid-dia", !!si);   // sobre el papel de Health, el vidrio del día en cualquier fase
@@ -104,7 +105,7 @@
     var H = w.innerHeight, D = dura(t), pasos = t.reducido ? 1 : Math.max(2, Math.ceil(D * 60)), A = [], C = [], O = [], i;
     h.toggleAttribute("data-salud-calma", !!t.reducido);
     for (i = 0; i <= pasos; i++) {
-      var s = i === pasos ? t.meta : punto(t, D * i / pasos).s, q = Math.max(0, Math.min(1, t.reducido ? s : s / .35)), y = function (k) { return { translate: "0 " + (-s * H * k).toFixed(2) + "px" }; };
+      var s = Math.min(1, i === pasos ? t.meta : punto(t, D * i / pasos).s), q = Math.max(0, Math.min(1, t.reducido ? s : s / .35)), y = function (k) { return { translate: "0 " + (-s * H * k).toFixed(2) + "px" }; };
       A.push(y(1)); C.push(y(1 - FONDO)); O.push({ opacity: q * q * (3 - 2 * q) });
     }
     var viejas = S.an, o = { duration: D * 1000, delay: t.t0 - Date.now(), fill: "both", easing: "linear" }, suma = Object.assign({ composite: "add" }, o);
@@ -116,7 +117,7 @@
     clearTimeout(S.fin); S.fin = setTimeout(llega, Math.max(0, o.delay + o.duration) + 20);
   }
   function llega() {
-    if (S.meta === 1) { h.setAttribute("data-salud-va", "on"); calla(true); return; }
+    if (S.meta > 0) { h.setAttribute("data-salud-va", "on"); calla(true); return; }
     limpia();
     var f = S.luego; S.luego = null; if (f) f();
   }
@@ -124,7 +125,7 @@
     clearTimeout(S.fin); S.an.forEach(function (a) { a.cancel(); }); S.an = []; S.que = []; S.t = null; S.meta = 0;
     calla(false); h.removeAttribute("data-salud-va"); h.removeAttribute("data-salud-calma");
     if (S.piso) S.piso.remove();
-    if (S.antes) guarda(false);
+    if (S.antes) guarda(0);
     /* se giró en Health: Alma y sus botones se acomodan con el inicio ya en su lugar */
     if (S.girado) { S.girado = false; w.dispatchEvent(new Event("resize")); }
   }
@@ -133,9 +134,10 @@
     clearTimeout(S.pedido); S.pedido = 0;
     if (t.n === S.n && S.t) return;
     S.n = t.n; S.t = t;
-    var va = t.meta === 1, antes = S.meta; S.meta = t.meta;
+    var va = t.meta > 0, antes = S.meta; S.meta = t.meta;
+    if (va && antes && h.getAttribute("data-salud-va") === "on") { guarda(t.meta); return; }   // entre Health y Body el inicio ya está arriba: no se mueve nada
     h.setAttribute("data-salud-va", va ? "va" : "vuelve"); calla(false);
-    mueve(); if (va || antes) guarda(va);
+    mueve(); if (va || antes) guarda(t.meta);
   }
 
   /* ── Pedir el viaje ── */
@@ -153,8 +155,6 @@
     var b = banda(); clearTimeout(S.pedido);
     S.pedido = setTimeout(meta ? comoSiempre : limpia, ESPERA_MS);
     nativa({ accion: "camara_salud", meta: meta, banda: b.banda, lado: b.lado });
-    /* Body todavía es su pantalla: al cerrarla, se está en Health */
-    if (meta === 2) setTimeout(function () { var m = menu(); if (S.meta === 1 && m) m.elegir(opcion("salud"), { animar: false }); }, 2600);
   }
   /* El Tablero se cierra antes de bajar: se espera a que Alma llegue a su lugar */
   function cuandoLibre(si, no) { var n = 0; (function mira() { if (libre()) return si(); if (++n > 15) return no(); setTimeout(mira, 60); })(); }
@@ -162,20 +162,20 @@
 
   /* El Centro de mando se abre en el inicio: primero se vuelve, y al llegar se abre */
   d.addEventListener("click", function (e) {
-    if (S.meta !== 1 || !e.target.closest || !e.target.closest("#tb-b-pend")) return;
+    if (!S.meta || !e.target.closest || !e.target.closest("#tb-b-pend")) return;
     e.preventDefault(); e.stopImmediatePropagation(); vuelveY(function () { if (w.SANav && SANav.pendientes) SANav.pendientes(); });
   }, true);
-  ["pointerdown", "pointerup"].forEach(function (k) { d.addEventListener(k, function (e) { if (S.meta === 1 && e.target.closest && e.target.closest("#tb-b-pend")) e.stopImmediatePropagation(); }, true); });
+  ["pointerdown", "pointerup"].forEach(function (k) { d.addEventListener(k, function (e) { if (S.meta > 0 && e.target.closest && e.target.closest("#tb-b-pend")) e.stopImmediatePropagation(); }, true); });
   function vuelveY(f) { S.luego = f; ir(0); }
   /* Alma se ocupa (una llamada, el chat): la cámara vuelve con ella */
-  if (w.MutationObserver) new MutationObserver(function () { if (S.meta === 1 && h.classList.contains("san-ocupada")) ir(0); }).observe(h, { attributes: true, attributeFilter: ["class"] });
+  if (w.MutationObserver) new MutationObserver(function () { if (S.meta > 0 && h.classList.contains("san-ocupada")) ir(0); }).observe(h, { attributes: true, attributeFilter: ["class"] });
   var luego = 0;
   w.addEventListener("resize", function () {
     if (!S.t) return; S.girado = true; clearTimeout(luego);
-    luego = setTimeout(function () { if (!S.t) return; mueve(); var m = menu(); if (S.meta === 1) { if (m) guarda(true); ir(1); } }, 120);
+    luego = setTimeout(function () { if (!S.t) return; mueve(); var m = menu(); if (S.meta > 0) { if (m) guarda(S.meta); ir(S.meta); } }, 120);
   });
   w.addEventListener("alma:volver-inicio", function () { if (S.t) limpia(); });
-  d.addEventListener("keydown", function (e) { if (e.key === "Escape" && S.meta === 1) ir(0); });
+  d.addEventListener("keydown", function (e) { if (e.key === "Escape" && S.meta > 0) ir(0); });
 
   w.AlmaSaludEscena = {
     /* la app dice si sabe hacerlo (saludEnEscena en su estado): Health y Body salen en el menú (js/alma-tablero.js, solo: "salud") */

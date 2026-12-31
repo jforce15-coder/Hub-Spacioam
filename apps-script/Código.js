@@ -4058,6 +4058,10 @@ function hubApi_(body) {
       case 'creadorDescribir': return json_(creadorDescribirApi_(ses, body));               // { id?, texto, escena?, material?, foco?, corregir? } → paneles de Claude (o solo lo que cambia)
       case 'creadorGuardar': return json_(creadorGuardarApi_(ses, body));                   // { escena } → Drive privado de alma@
       case 'creadorFicha': return json_(creadorFichaApi_(ses, body));                       // { id, n, texto, escena } → cambios del movie still por voz
+      case 'creadorHojas': return json_(creadorHojasApi_(ses));                             // las Hojas de personaje aprobadas; solo el principal
+      case 'creadorHojaAprobar': return json_(creadorHojaAprobarApi_(ses, body));           // { personaje, firma, hoja? } → queda fija con su versión (no genera ni gasta)
+      case 'creadorPrecio': return json_(creadorPrecioApi_(ses, body));                     // { id, que: 'still'|'paso', ns } → precio, qué falta y el sello del sí (creadorprecio.js); no genera ni cobra
+      case 'creadorSi': return json_(creadorSiApi_(ses, body));                             // { sello, precio, si: true } → el Hub revisa todo otra vez; hoy responde «apagado»
       case 'creadorPrompts': return json_(creadorPromptsApi_(ses, body));                   // { escena } → prompts del cuadro y del still (estilo único; no genera)
       case 'estudio': return json_(estudioEstadoApi_(ses));                                 // Mini estudio (alma/estudio.html): lo guardado por sesión para retomar; solo el principal y sus invitados (estudio.js)
       case 'estudioSubir': return json_(estudioSubirApi_(ses, body));                       // { sesion, toma, intento, n, total, bytes, data, meta } → un trozo del WAV al Drive privado de alma@

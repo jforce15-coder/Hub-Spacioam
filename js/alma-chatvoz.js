@@ -202,17 +202,17 @@
       ".cv-c{min-width:0;font:600 12.5px/1.2 Montserrat,system-ui,sans-serif;text-wrap:balance;overflow:hidden;text-overflow:ellipsis}",
       ".cv-di{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}",
       /* el Tema fijo (el encabezado de A): siempre a la vista, en voz y en texto, alineado con el hilo. Su letra es la de los títulos
-         (--font-serif). En un tema de la lista de Chats no va: la isla ya dice quién y de qué */
+         (--letra-alma), y su renglón chico la de los rótulos. En un tema de la lista de Chats no va: la isla ya dice quién y de qué */
       ".cv-fijo{display:flex;grid-column:1/-1;box-sizing:border-box;width:100%;max-width:612px;min-height:64px;margin:0 auto;padding:0 4px;flex-direction:column;justify-content:center;text-align:left;color:#FFFDFB}",
       ".cv-fijo[hidden]{display:none}",
-      ".cv-fijo .cv-ll{margin-bottom:5px;font:600 10.5px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;font-variant-numeric:tabular-nums;color:rgba(255,253,251,.88)}",
+      ".cv-fijo .cv-ll{margin-bottom:5px;font:600 10.5px/1.2 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.18em;text-transform:uppercase;font-variant-numeric:tabular-nums;color:rgba(255,253,251,.88)}",
       "@media (max-height:480px){.cv-fijo{min-height:48px}.cv-fijo .cv-ll{display:none}}",
-      ".cv-fijo b{font:400 25px/1.15 var(--font-serif,Georgia,serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".cv-fijo b{font:500 22px/1.2 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-fijo small{margin-top:3px;font:500 13px/1.3 Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cv-fijo small:empty{display:none}",
       ".cv-fijo.cv-cambia>:not(.cv-ll){animation:cv-linea .5s ease both}",
       "@media (max-width:350px){.cv-cab{grid-row:2;grid-column:1/-1}.cv-der{grid-column:3}}",
       ".cv-g{display:none;min-width:0;text-align:left}",
-      ".cv-g b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".cv-g b{display:block;font:500 17px/1.25 var(--letra-alma,Montserrat,sans-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-g small{display:block;margin-top:3px;font:500 11.5px Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-pt.cv-tm{min-height:44px;border-radius:22px;max-width:240px}.cv-pt.cv-tm .cv-g{display:block}.cv-pt.cv-tm .cv-c{display:none}.cv-pt.cv-tm .cv-g b{font:600 13px/1.2 Montserrat,system-ui,sans-serif}.cv-pt.cv-tm .cv-g small:empty{display:none}",
       /* el hilo de un tema: el mismo sitio y la misma piel; lo del chat de siempre espera debajo, y ahí solo se escribe */
@@ -255,7 +255,7 @@
       ".cv-ricas .tvb-t{position:relative;inset:auto;width:auto;height:auto;margin:0;border-radius:22px;flex:none;box-sizing:border-box;box-shadow:0 24px 50px -28px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7)}",
       ".cv-ricas .tvb-t.tvb-foto,.cv-ricas .tvb-t.tvb-galeria,.cv-ricas .tvb-t.tvb-mapa,.cv-ricas .tvb-t.bv-marca{aspect-ratio:16/9;min-height:150px}",
       ".cv-ricas{display:flex;flex-direction:column;gap:10px;width:100%}.cv-ricas .cv-rica{color:#3E3F3F}",
-      ".cv-ricas .bv-pie b{font-size:22px}.cv-ricas .bv-pie{padding:34px 14px 12px}.cv-ricas .bv-pie.con-av{padding-left:84px}",
+      ".cv-ricas .bv-pie b{font-size:19px}.cv-ricas .bv-pie{padding:34px 14px 12px}.cv-ricas .bv-pie.con-av{padding-left:84px}",
       /* abajo: la píldora del chat, con lugar para Alma a su derecha (.san-send: su lugar y su zona de toque en texto) */
       "#sa-nav-root .san-chat.cvt>form.san-pie{flex:none;display:flex;justify-content:flex-end;align-items:flex-end;gap:10px;background:transparent;border:0;padding:0 12px 12px 14px;margin:0}",
       "#sa-nav-root .san-chat.cvt .san-send{flex:none;width:var(--cv-r);height:var(--cv-r)}",

@@ -187,7 +187,7 @@
     ".esc-busca kbd{flex:none;font:600 11px Montserrat,system-ui,sans-serif;padding:3px 7px;border-radius:7px;background:rgba(255,255,255,.22);color:inherit;opacity:.85}.esc-busca .campo:focus-within kbd{background:#F1EEEA}",
     ".esc-busca .res{position:absolute;left:0;right:0;top:calc(100% + 8px);max-height:min(52vh,420px);overflow:auto;padding:6px;border-radius:20px;background:rgba(255,253,251,.97);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 2px 6px rgba(0,0,0,.05),0 24px 60px -18px rgba(50,30,40,.5);text-align:left}",
     ".esc-busca .res[hidden]{display:none}",
-    ".esc-busca .gr{padding:10px 12px 4px;font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9A938E}",
+    ".esc-busca .gr{padding:10px 12px 4px;font:600 10.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:#9A938E}",
     ".esc-busca .fila{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border-radius:13px;cursor:pointer}",
     ".esc-busca .fila.sel{background:#F3EFEB}.esc-busca .fila.preguntar.sel{background:#FCEDE8}",
     ".esc-busca .fila .ic{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--c,#F1EEEA);color:#5A5555}.esc-busca .fila .ic[style] {color:#fff}.esc-busca .fila .ic svg{width:18px;height:18px}",

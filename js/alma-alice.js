@@ -77,13 +77,13 @@
     "#alice .al-fondo{position:absolute;left:0;top:0;touch-action:pan-x}" +
     "#alice .al-tit{font:600 calc(var(--al-s)*19px)/1 Montserrat,system-ui,sans-serif;color:var(--al-cielo);text-shadow:var(--al-sombra)}" +
     "#alice .al-mas{color:var(--vid-tx,#2A2652)}#alice .al-mas svg{width:calc(var(--al-s)*20px);height:calc(var(--al-s)*20px)}" +
-    "#alice .al-etq{font:600 calc(var(--al-s)*10.5px)/1 Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--al-cielo);opacity:.86;text-shadow:var(--al-sombra)}" +
+    "#alice .al-etq{font:600 calc(var(--al-s)*10.5px)/1 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--al-cielo);opacity:.86;text-shadow:var(--al-sombra)}" +
     "#alice .al-fichas{position:absolute;left:0;right:0;overflow:visible;scrollbar-width:none;-webkit-overflow-scrolling:touch}#alice .al-fichas::-webkit-scrollbar{display:none}" +
     "#alice .al-fichas.al-quieta{overflow-x:auto;overflow-y:hidden}" +
     "#alice .al-fichas-in{position:relative;height:100%}" +
     "#alice .al-ficha .al-c{font:500 calc(var(--al-s)*15px)/1 Montserrat,system-ui,sans-serif;color:var(--vid-tx,#2A2652)}" +
     "#alice .al-ficha.al-sel .al-c{color:var(--al-sobre)}" +
-    "#alice .al-estado .al-c{flex-direction:column;gap:calc(var(--al-s)*5px);font:600 calc(var(--al-s)*11px)/1 Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--al-cielo);text-shadow:var(--al-sombra)}" +
+    "#alice .al-estado .al-c{flex-direction:column;gap:calc(var(--al-s)*5px);font:600 calc(var(--al-s)*11px)/1 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--al-cielo);text-shadow:var(--al-sombra)}" +
     "#alice .al-estado svg{width:calc(var(--al-s)*22px);height:calc(var(--al-s)*22px)}#alice .al-estado.al-habla svg{color:var(--vid-accion,#E9826A)}" +
     "#alice .al-oyo .al-c,#alice .al-trad .al-c{white-space:normal;text-align:center;align-items:flex-start;color:var(--al-cielo);text-shadow:var(--al-sombra);text-wrap:balance}" +
     "#alice .al-oyo .al-c{font:400 calc(var(--al-s)*14px)/1.3 Montserrat,system-ui,sans-serif;opacity:.86;align-items:flex-end;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +

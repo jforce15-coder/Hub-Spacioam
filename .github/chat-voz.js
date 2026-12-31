@@ -132,5 +132,5 @@ ok(G.haciendo('skip_turn') === '' && G.haciendo('mostrar_gif') === '' && G.hacie
   ok(/onAgentToolRequest: function \(r\) \{[^\n]*avisoHerr\(r, true\)/.test(VOZ) && /onAgentToolResponse: function \(r\) \{[^\n]*avisoHerr\(r\)/.test(VOZ) && /onInterruption: function \(\) \{[^\n]*avisoHerr\(\)/.test(VOZ) && /e\.tipo === "herramienta"[^\n]*"sa-voz-herramienta"/.test(INICIO) && /addEventListener\("sa-voz-herramienta"/.test(CV),
     '6 · la voz de la página y la de la app avisan por la misma puerta (sa-voz-herramienta)'); }
 ok(!/S\.tema/.test((CV.match(/estado: REGLAS\.pildora\([^\n]*/) || ['S.tema'])[0]), '6 · el tema (que puede llevar un nombre) nunca va en la isla');
-ok(/\.cv-fijo b\{font:[^}]*var\(--font-serif/.test(css) && !/Valky/.test(CV) && /tokens\/typography\.css/.test(INICIO), '6 · el título usa la letra de los títulos (--font-serif), no una escrita a mano');
+ok(/\.cv-fijo b\{font:[^}]*var\(--letra-alma/.test(css) && !/Valky/.test(CV), '6 · el título usa la letra de los títulos (--letra-alma), no una escrita a mano');
 process.exit(fallo);

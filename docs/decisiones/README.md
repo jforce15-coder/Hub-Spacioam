@@ -286,3 +286,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 266 | [Los títulos de Alma van en la letra de su logo, la Λ solo en los rótulos, y Valky queda para Spacio AM](266-la-letra-de-alma.md) | vigente |
 | 264 | [La hoja que manda: un personaje tiene una sola hoja aprobada, fuera de la escena](264-la-hoja-que-manda.md) | vigente |
 | 262 | [Mis recetas: las que cada persona cuenta, privadas, sin nada inventado](262-mis-recetas.md) | vigente |
+| 268 | [Lo que pasa en el chat no va en el pedido a Desarrollo](268-lo-del-chat-no-va-en-el-pedido.md) | vigente |

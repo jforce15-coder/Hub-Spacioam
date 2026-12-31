@@ -20,7 +20,7 @@ vm.createContext(ctx);
 vm.runInContext(leer('calendario.js'), ctx, { filename: 'calendario.js' });
 vm.runInContext(leer('horaalma.js'), ctx, { filename: 'horaalma.js' });
 const H = ctx.horaParaAlma_;
-const anio = (s, tz) => (new Date().toLocaleString('en', { timeZone: tz || 'America/Guatemala', year: 'numeric' }) === '2026' ? '' : ' 2026') + s;   // fuera de 2026, en esa zona, la hora lleva el año
+const anio = (s) => (new Date().getFullYear() === 2026 ? '' : ' 2026') + s;   // fuera de 2026 la hora lleva el año
 
 /* 1 · el caso real: 17:50 UTC es 11:50 a.m. en Guatemala, nunca «5:50 p.m.» */
 ok(H('2026-12-04T17:50:00Z') === 'vie 4 dic' + anio(', 11:50 a.m. hora de Guatemala'), '1 · 17:50 UTC → «vie 4 dic, 11:50 a.m. hora de Guatemala» (salió «' + H('2026-12-04T17:50:00Z') + '»)');
@@ -34,7 +34,7 @@ ok(H('2026-12-05T04:00:00Z') === 'vie 4 dic' + anio(', 10:00 p.m. hora de Guatem
 ok(H('2026-12-04T18:00:00Z') === 'vie 4 dic' + anio(', 12:00 p.m. hora de Guatemala'), '2 · mediodía es 12:00 p.m.');
 
 /* 3 · otra zona conocida se pasa como segundo argumento y se nombra */
-ok(H('2026-12-04T17:50:00Z', 'Europe/Madrid') === 'vie 4 dic' + anio(', 6:50 p.m. hora de España', 'Europe/Madrid'), '3 · en Europe/Madrid → «6:50 p.m. hora de España»');
+ok(H('2026-12-04T17:50:00Z', 'Europe/Madrid') === 'vie 4 dic' + anio(', 6:50 p.m. hora de España'), '3 · en Europe/Madrid → «6:50 p.m. hora de España»');
 
 /* 4 · lo que no es una hora */
 ok(H('') === '' && H(null) === '' && H(undefined) === '', '4 · vacío → vacío');

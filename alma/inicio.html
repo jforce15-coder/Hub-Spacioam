@@ -58,7 +58,7 @@
   @media (prefers-reduced-motion: reduce) { body.abre > #sa-nav-root > * { animation-duration: .25s; } }
   /* Saludo arriba: «Hola, Juan» */
   .hola { position: fixed; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 34px)); z-index: 2147482000; text-align: center; pointer-events: none;
-    font: 400 34px/1.1 Valky, Georgia, serif; color: #FFFDFB; text-shadow: 0 2px 16px rgba(60,40,40,.28);
+    font: 500 30px/1.16 var(--letra-alma); letter-spacing: -.01em; color: #FFFDFB; text-shadow: 0 2px 16px rgba(60,40,40,.28);
     opacity: 0; transform: translateY(8px); transition: opacity 1.1s cubic-bezier(.45,0,.55,1), transform 1.3s cubic-bezier(.22,.61,.36,1); }
   .hola.on { opacity: 1; transform: none; }
   .hola.sale { transition: opacity 1.8s cubic-bezier(.45,0,.55,1), transform 1.8s cubic-bezier(.45,0,.55,1); transform: translateY(-6px); }
@@ -128,7 +128,7 @@
   /* Ordenar todo (Juan eligió B el 14-dic-2026, banco «Carpeta de archivos › Ordenar»): una tarjeta con Fotos · Archivos ·
      Correos, su ritmo y un botón; abajo En órbita como siempre. La hoja Ritmo reemplaza lo de la Carpeta mientras está abierta. */
   .ord-tarj { background: #fff; border-radius: 22px; padding: 15px 15px 14px; margin-bottom: 14px; }
-  .ord-tarj h3 { margin: 0; font: 400 22px/1.1 Valky, Georgia, serif; color: #2E2D2C; }
+  .ord-tarj h3 { margin: 0; font: 500 19px/1.16 var(--letra-alma); letter-spacing: -.01em; color: #2E2D2C; }
   .ord-ritmo { display: flex; align-items: center; gap: 6px; margin: 5px 0 10px; padding: 0; min-height: 30px; border: 0; background: none; font: 500 13px Montserrat, system-ui, sans-serif; color: #3F68C9; cursor: pointer; text-align: left; }
   .ord-ritmo svg { width: 15px; height: 15px; flex: none; }
   .ord-f { display: flex; align-items: center; gap: 11px; padding: 9px 0; border-top: .5px solid rgba(62,63,63,.12); }
@@ -147,7 +147,7 @@
   .ord-cta { display: block; width: 100%; min-height: 50px; margin-top: 10px; border: 0; border-radius: 99px; background: #2E2D2C; color: #fff; font: 600 16px Montserrat, system-ui, sans-serif; cursor: pointer; }
   .ord-cta.sec { background: rgba(62,63,63,.08); color: #2E2D2C; }
   .ord-cta[disabled] { opacity: .5; cursor: default; }
-  .ord-etq { margin: 0 6px 7px; font: 600 11px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8A8580; }
+  .ord-etq { margin: 0 6px 7px; font: 600 11px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   #arch-panel.ritmo-on > :not(.asa):not(#ord-pag) { display: none !important; }
   #ord [hidden], #ord-pag [hidden] { display: none !important; }   /* hidden gana a display:flex/grid/block */
   .ord-vuelve { min-height: 44px; padding: 0 4px; border: 0; background: none; font: 600 14px Montserrat, system-ui, sans-serif; color: #3F68C9; cursor: pointer; }
@@ -247,7 +247,7 @@
   .panel.on { transform: translate(-50%, 0); }
   .panel:not(.on) { visibility: hidden; transition: transform .55s cubic-bezier(.3,1.1,.5,1), visibility 0s linear .55s; }
   .panel .asa { width: 36px; height: 5px; border-radius: 3px; background: rgba(62,63,63,.2); margin: 0 auto 14px; }
-  .panel h2 { margin: 0 0 14px; font: 400 26px Valky, Georgia, serif; text-align: center; }
+  .panel h2 { margin: 0 0 14px; font: 500 23px var(--letra-alma); letter-spacing: -.01em; text-align: center; }
   .grupo { background: rgba(255,255,255,.75); border-radius: 18px; overflow: hidden; margin-bottom: 14px; }
   .fila { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; box-sizing: border-box; font-size: 15px; }
   .fila + .fila { border-top: .5px solid rgba(62,63,63,.12); }
@@ -255,7 +255,7 @@
   .fila .et { flex: 1; min-width: 0; }
   .fila .va { color: #8A8580; font-size: 14px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
   .yo { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
-  .yo .av { width: 48px; height: 48px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 400 22px Valky, Georgia, serif; color: #fff;
+  .yo .av { width: 48px; height: 48px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 500 19px var(--letra-alma); letter-spacing: -.01em; color: #fff;
     background: linear-gradient(160deg, #8FA5C8, #E9826A 60%, #A98C93); background-size: cover; background-position: center; }
   .yo b { display: block; font-size: 16px; font-weight: 600; }
   .yo small { display: block; color: #8A8580; font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
@@ -276,7 +276,7 @@
   .fila.boton { cursor: pointer; justify-content: center; font-weight: 600; }
   .fila.boton.rojo { color: #D9583A; }
   .fila a { color: inherit; text-decoration: none; flex: 1; }
-  .tit-g { margin: 18px 4px 8px; font: 600 10.5px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8A8580; }
+  .tit-g { margin: 18px 4px 8px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   /* Notificaciones: el nivel con un selector nativo (en el iPhone abre la rueda) y, si baja de «Todo», por cuánto tiempo */
   .fila .et.n { white-space: nowrap; }
   .fila .sel { position: relative; flex: 0 1 auto; min-width: 0; max-width: 62%; }
@@ -372,7 +372,7 @@
   #panel .aj-pag:not(.aj-raiz) .aj-listo { visibility: hidden; }
   #panel .aj-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box;
     padding: calc(env(safe-area-inset-top) + 52px) max(16px, env(safe-area-inset-right), calc((100% - var(--aj-ancho)) / 2)) max(36px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left), calc((100% - var(--aj-ancho)) / 2)); }
-  #panel h2, #panel .aj-titulo { margin: 2px 4px 16px; font: 400 36px/1.05 Valky, Georgia, serif; letter-spacing: -.01em; text-align: left; }
+  #panel h2, #panel .aj-titulo { margin: 2px 4px 16px; font: 500 32px/1.08 var(--letra-alma); letter-spacing: -.01em; text-align: left; }
   #panel .aj-bajada { margin: -8px 4px 18px; font-size: 13.5px; line-height: 1.45; color: var(--aj-suave); }
   /* los componentes de siempre, con los colores de Ajustes (claro u oscuro) */
   #panel .grupo { background: var(--aj-tarjeta); border-radius: 16px; margin-bottom: 26px; }
@@ -437,7 +437,7 @@
   #panel .aj-perfil { display: block; width: 100%; padding: 0; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   #panel .aj-perfil:active { background: var(--aj-toque); }
   #panel .aj-perfil .yo { padding: 14px 14px 14px 14px; gap: 14px; }
-  #panel .aj-perfil .av { width: 60px; height: 60px; font-size: 26px; }
+  #panel .aj-perfil .av { width: 60px; height: 60px; font-size: 23px; }
   #panel .aj-yo-t { flex: 1; min-width: 0; }
   #panel .aj-yo-t b { font-size: 19px; font-weight: 600; }
   #panel .aj-rolito { margin-top: 3px !important; font-size: 12.5px !important; }
@@ -455,7 +455,7 @@
   #panel .aj-wt.bajo .aro .nivel { stroke: #D9583A; }
   #panel .aj-wt .aro .dib { position: absolute; inset: 15px; color: var(--aj-tinta); }
   #panel .aj-wt b { display: block; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  #panel .aj-wt .pct { font: 400 30px/1 Valky, Georgia, serif; font-variant-numeric: tabular-nums; }
+  #panel .aj-wt .pct { font: 400 26px/1 var(--letra-alma); font-variant-numeric: tabular-nums; }
   #panel .aj-wt .pct.sin { font: 500 13px Montserrat, system-ui, sans-serif; color: var(--aj-suave); }
   #panel .aj-wt small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--aj-suave); }
   #panel .aj-wt small i { width: 7px; height: 7px; border-radius: 50%; background: var(--aj-suave); opacity: .45; flex: none; }
@@ -544,8 +544,8 @@
   /* Su propia clase (aj-velo): con «velo» heredaba el opacity:0 del velo de las ventanas y la foto clara dejaba el texto sin leer (13-dic). */
   #panel .aj-velo { position: absolute; pointer-events: none; inset: 0; background: linear-gradient(180deg, rgba(22,17,16,.3) 0, rgba(22,17,16,0) 20%, rgba(22,17,16,0) 36%, rgba(22,17,16,.5) 58%, rgba(22,17,16,.86) 100%); }
   #panel .aj-hoja .txt, #panel .aj-tapa .txt { position: absolute; left: 18px; right: 18px; bottom: 18px; text-align: left; text-shadow: 0 1px 14px rgba(22,17,16,.35); }
-  #panel .aj-etiq { display: block; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #FFD3C5; }
-  #panel .aj-hoja h3, #panel .aj-tapa h3 { margin: 7px 0 6px; font: 400 34px/1.02 Valky, Georgia, serif; letter-spacing: -.01em; color: #FFFDFB; }
+  #panel .aj-etiq { display: block; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: #FFD3C5; }
+  #panel .aj-hoja h3, #panel .aj-tapa h3 { margin: 7px 0 6px; font: 500 30px/1.08 var(--letra-alma); letter-spacing: -.01em; color: #FFFDFB; }
   #panel .aj-hoja .est { display: flex; align-items: center; gap: 7px; font-size: 13px; }
   #panel .aj-hoja .est i { width: 7px; height: 7px; border-radius: 50%; background: #CFC7C1; flex: none; }
   #panel .aj-hoja .est.con i { background: #A6DAB4; }
@@ -574,7 +574,7 @@
   #panel .aj-volver span { width: 9px; height: 9px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); margin: 0 2px 0 4px; }
   #panel .aj-tapa { position: relative; display: block; width: 100%; height: 300px; margin: 0 0 20px; padding: 0; border: 0; border-radius: 26px; overflow: hidden; background: #2F3030; color: #FFFDFB; cursor: pointer; font: inherit; }
   #panel .aj-estante { margin: 0 0 18px; }
-  #panel .aj-estante h4 { display: flex; justify-content: space-between; margin: 0 4px 9px; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #B5624E; }
+  #panel .aj-estante h4 { display: flex; justify-content: space-between; margin: 0 4px 9px; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: #B5624E; }
   #panel .aj-estante h4 span { color: var(--aj-suave); letter-spacing: 0; }
   #panel .aj-fila-r { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 1px; }
   #panel .aj-fila-r::-webkit-scrollbar { display: none; }
@@ -614,7 +614,7 @@
   /* grabado en la piedra, como el destello de Alma: gris cálido, luz abajo y sombra arriba */
   .esf svg { width: 36%; height: 36%; color: #CBC4BC; filter: drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 -.8px 0 rgba(80,70,60,.32)); }
   .esf .nom { position: absolute; left: 50%; top: calc(100% + 11px); transform: translateX(-50%); white-space: nowrap; opacity: var(--lq, 0);
-    font: 600 10.5px Montserrat, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #FFFDFB; text-shadow: 0 1px 10px rgba(40,25,25,.5); }
+    font: 600 10.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: #FFFDFB; text-shadow: 0 1px 10px rgba(40,25,25,.5); }
   @keyframes esf-quieta { 0%, 100% { transform: scale(1); } 50% { transform: scale(.97); } }
   @keyframes esf-halo { 0%, 100% { transform: scale(1); opacity: .42; } 50% { transform: scale(1.12); opacity: .8; } }
   /* UNA ROCA, UN PULSO (Juan, 16-nov-2026: «el pulse de la roca es súper importante […] sin ningún conflicto con las
@@ -641,7 +641,7 @@
      (o su foto, o sus iniciales en el color de su esfera) y su halo; el ícono anterior se va con un fundido cruzado. */
   #sa-nav-root .san-st-spark .esf-ico { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: scale(.5); transition: opacity .25s ease, transform .5s cubic-bezier(.3,1.5,.5,1); }
   #sa-nav-root .san-st-spark .esf-ico svg { width: 36%; height: 36%; filter: drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 -.8px 0 rgba(80,70,60,.32)); }
-  #sa-nav-root .san-st-spark .esf-ico .nv-ini { font: 400 calc(var(--nv-d, 110px) * .3)/1 Valky, Georgia, serif; color: var(--nv-c, #B9B1A8); text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+  #sa-nav-root .san-st-spark .esf-ico .nv-ini { font: 500 calc(var(--nv-d, 110px) * .26)/1.08 var(--letra-alma); letter-spacing: -.01em; color: var(--nv-c, #B9B1A8); text-shadow: 0 1px 0 rgba(255,255,255,.7); }
   #sa-nav-root .san-st-spark .esf-ico img { width: 86%; height: 86%; border-radius: 50%; object-fit: cover; }
   #sa-nav-root .san-st-spark > svg { transition: opacity .2s ease; }
   #sa-nav-root .san-rock[data-esfera] .san-st-spark > svg { opacity: 0; }
@@ -650,7 +650,7 @@
   #sa-nav-root .san-rock .san-st-spark .esf-ico.sale { opacity: 0; transform: scale(.85); transition: opacity .18s cubic-bezier(.23,1,.32,1), transform .25s cubic-bezier(.23,1,.32,1); }
   /* El halo del color de la esfera que se comió la roca: lo pone sa-nav desde los tokens (ROCA.halo.esferas). */
   /* Los círculos del nivel (proyectos y pendientes) son piedras como las esferas, en la misma capa detrás de la roca */
-  .orbita.nivel .esf .piedra .nv-ini { font: 400 calc(var(--d, 60px) * .36)/1 Valky, Georgia, serif; color: var(--c3); }
+  .orbita.nivel .esf .piedra .nv-ini { font: 500 calc(var(--d, 60px) * .32)/1.08 var(--letra-alma); letter-spacing: -.01em; color: var(--c3); }
   .orbita.nivel .esf .piedra img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
   .orbita.nivel .esf .nom { max-width: 104px; white-space: normal; text-align: center; line-height: 1.25; }
   .esf.nv-luna .halo { display: none; }
@@ -670,7 +670,7 @@
   /* Arriba: dónde estás y cómo volver (atrás). Abajo: la ficha de lo que tocaste, sin tapar la roca. */
   .nv-miga { position: fixed; left: 50%; top: 0; z-index: 2147482300; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; min-height: 44px; max-width: calc(100% - 32px);
     padding: 0 18px 0 10px; border: 0; border-radius: 999px; cursor: pointer; color: #FFFDFB; background: rgba(255,255,255,.26); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
-    font: 600 11px Montserrat, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,25,25,.35); white-space: nowrap;
+    font: 600 11px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,25,25,.35); white-space: nowrap;
     opacity: 0; pointer-events: none; transition: opacity .2s cubic-bezier(.23,1,.32,1); -webkit-tap-highlight-color: transparent; }
   .nv-miga.on { opacity: 1; pointer-events: auto; }
   .nv-miga:not(.on) { visibility: hidden; transition: opacity .2s cubic-bezier(.23,1,.32,1), visibility 0s linear .2s; }
@@ -699,7 +699,7 @@
   .av-pil .p { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c, #E9826A); box-shadow: 0 0 10px var(--c, #E9826A); }
   .av-pil .t { flex: 1; min-width: 0; transition: opacity .25s ease; }
   .aviso.cambia .av-pil .t { opacity: 0; }
-  .av-pil small { display: block; font: 700 9.5px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
+  .av-pil small { display: block; font: 700 9.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   .av-pil b { display: block; margin-top: 3px; font: 500 14px/1.35 Montserrat, system-ui, sans-serif; white-space: normal; overflow-wrap: anywhere; }   /* el título se lee entero, nunca cortado a mitad de frase */
   .av-pil .n { flex: none; font: 600 11px Montserrat, system-ui, sans-serif; color: #6F6867; font-variant-numeric: tabular-nums; }
   .av-cu { display: none; max-height: min(60vh, 520px); overflow: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
@@ -722,8 +722,8 @@
   .areas.on { opacity: 1; transform: none; pointer-events: auto; }
   .areas header { display: flex; align-items: center; gap: 10px; padding: 18px 18px 10px; }
   .areas header .t { flex: 1; min-width: 0; }
-  .areas header b { display: block; font: 400 30px/1.05 Valky, Georgia, serif; }
-  .areas header small { display: block; margin-top: 6px; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #A39B93; }
+  .areas header b { display: block; font: 500 26px/1.08 var(--letra-alma); letter-spacing: -.01em; }
+  .areas header small { display: block; margin-top: 6px; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: #6F6867; }
   .areas .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: #3E3F3F;
     background: #fff; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
   .areas .redondo svg { width: 20px; height: 20px; }
@@ -733,7 +733,7 @@
   .area { position: relative; min-height: 132px; border: 0; border-radius: 26px; padding: 16px; text-align: left; cursor: pointer; overflow: hidden; color: #fff;
     display: flex; flex-direction: column; justify-content: flex-end; box-shadow: 0 22px 40px -24px rgba(70,50,40,.55); transition: transform .35s cubic-bezier(.3,1.35,.55,1); }
   .area:active { transform: scale(.97); transition-duration: .08s; }
-  .area b { font: 400 23px/1.05 Valky, Georgia, serif; text-shadow: 0 1px 10px rgba(40,30,30,.2); }
+  .area b { font: 500 20px/1.08 var(--letra-alma); letter-spacing: -.01em; text-shadow: 0 1px 10px rgba(40,30,30,.2); }
   .area span { margin-top: 5px; font: 500 11.5px/1.35 Montserrat, system-ui, sans-serif; opacity: .92; }
   .area em { position: absolute; top: 12px; right: 12px; min-width: 24px; height: 24px; padding: 0 8px; box-sizing: border-box; border-radius: 12px; font: 700 11px/24px Montserrat, system-ui, sans-serif; font-style: normal; text-align: center; background: rgba(255,255,255,.28); }
   .area.proposito { background: linear-gradient(150deg, #E9826A, #C9705E); }
@@ -751,7 +751,7 @@
   .area.ideas { background: linear-gradient(150deg, #F3E3D3, #E8CDB5); }
   .area.interes { background: linear-gradient(150deg, #EFE9DF, #DCD3C4); }
   .area.ocio { background: linear-gradient(150deg, #EDE6E4, #D9CCC8); }
-  .sec-t { margin: 22px 4px 10px; font: 600 10.5px Montserrat, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #A39B93; }
+  .sec-t { margin: 22px 4px 10px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: #6F6867; }
   .tarjeta { background: #fff; border-radius: 22px; padding: 16px; margin-bottom: 10px; box-shadow: 0 22px 44px -30px rgba(70,50,40,.45); }
   .tarjeta h4 { margin: 0; font: 600 16px Montserrat, system-ui, sans-serif; }
   .tarjeta p { margin: 5px 0 0; font: 500 13px/1.45 Montserrat, system-ui, sans-serif; color: #8A8580; }
@@ -763,7 +763,7 @@
   .conv .arr { display: flex; gap: 8px; align-items: baseline; }
   .conv .arr h4 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
   .conv .arr small { flex: none; font: 600 10.5px Montserrat, system-ui, sans-serif; color: #A39B93; }
-  .conv .de { margin-top: 3px; font: 600 10.5px Montserrat, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #C9705E; }
+  .conv .de { margin-top: 3px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase; color: #C9705E; }
   .conv p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .mover { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
   .mover button { padding: 7px 11px; border-radius: 12px; border: 0; cursor: pointer; background: #F3EFEA; color: #3E3F3F; font: 600 11.5px Montserrat, system-ui, sans-serif; }
@@ -781,7 +781,7 @@
   .grupo.abierta .gr-cu { display: block; }
   .grupo .gr-cu .san-pc { margin: 0 0 10px; }
   .grupo .nt { padding: 12px; margin-bottom: 10px; border-radius: 16px; background: #F6F3F0; }
-  .grupo .nt small { display: block; font: 700 9.5px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #A39B93; }
+  .grupo .nt small { display: block; font: 700 9.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   .grupo .nt b { display: block; margin-top: 4px; font: 600 14px/1.35 Montserrat, system-ui, sans-serif; overflow-wrap: anywhere; }
   .grupo .nt p { white-space: pre-wrap; }
   .grupo .ir { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
@@ -811,10 +811,10 @@
   .eo-it.sel .eo-cuerpo { transform: scale(1.22); }
   /* proyecto: una piedra como la esfera, con sus iniciales y su nombre debajo */
   .eo-it.proy .eo-cuerpo { background: radial-gradient(circle at 40% 34%, #FFFFFF 0%, #F3EFEB 55%, #E2DCD5 100%); box-shadow: 0 10px 18px -10px rgba(40,28,24,.45), inset 0 -4px 7px rgba(110,90,80,.12);
-    font: 400 calc(var(--d) * .36)/1 Valky, Georgia, serif; color: var(--c3); }
+    font: 500 calc(var(--d) * .32)/1.08 var(--letra-alma); letter-spacing: -.01em; color: var(--c3); }
   .eo-it.proy .eo-cuerpo::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 1.5px solid var(--c); opacity: .8; }
   .eo-nom { position: absolute; left: 50%; top: calc(50% + var(--d) / 2 + 4px); transform: translateX(-50%); max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    padding: 1px 5px; border-radius: 6px; background: rgba(250,248,246,.86); font: 600 9.5px Montserrat, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #6E6862; pointer-events: none; }
+    padding: 1px 5px; border-radius: 6px; background: rgba(250,248,246,.86); font: 600 9.5px var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase; color: #6E6862; pointer-events: none; }
   /* lo que pide atención: una luna de su color (pendiente con «!», aviso con campana) */
   .eo-it.luna .eo-cuerpo { background: radial-gradient(circle at 38% 32%, var(--c2), var(--c) 70%, var(--c3)); color: #fff; box-shadow: 0 8px 16px -8px var(--c3); }
   .eo-it.luna.aviso .eo-cuerpo { background: #fff; color: var(--c3); box-shadow: 0 8px 16px -10px rgba(40,28,24,.4), inset 0 0 0 1.5px var(--c); }
@@ -832,7 +832,7 @@
   .eo-ley i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
   .eo-det { margin-top: 10px; }
   .eo-det .tarjeta { position: relative; }
-  .eo-det .tag { margin-bottom: 6px; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--c3); }
+  .eo-det .tag { margin-bottom: 6px; font: 600 10px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--c3); }
   .eo-det .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; cursor: pointer; color: #A39B93; font: 400 20px/1 Montserrat, system-ui, sans-serif; }
   .eo-det .ir { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .eo-det .ir button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; background: #3E3F3F; color: #fff; font: 600 12.5px Montserrat, system-ui, sans-serif; }
@@ -847,7 +847,7 @@
     display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: center; }
   .entrar.fuera { transform: translate(-50%, 110%); opacity: 0; pointer-events: none; visibility: hidden;
     transition: transform .7s cubic-bezier(.3,1.1,.5,1), opacity .5s ease, visibility 0s linear .7s; }
-  .entrar h1 { margin: 0; font: 400 40px/1 Valky, Georgia, serif; color: #FFFDFB; text-shadow: 0 2px 14px rgba(60,40,40,.3); }
+  .entrar h1 { margin: 0; font: 500 35px/1.08 var(--letra-alma); letter-spacing: -.01em; color: #FFFDFB; text-shadow: 0 2px 14px rgba(60,40,40,.3); }
   .entrar p { margin: 2px 0 12px; font-size: 13px; color: rgba(255,253,251,.88); text-shadow: 0 1px 8px rgba(60,40,40,.35); }
   .entrar button, .entrar input { font: 600 15px Montserrat, system-ui, sans-serif; height: 52px; border-radius: 999px; border: 0; box-sizing: border-box; width: 100%; }
   .entrar button { display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; color: #3E3F3F;
@@ -905,22 +905,22 @@
     border-right: 1.5px dashed rgba(62,63,63,.16); }
   .vj-vivo .num { display: block; font: 600 21px/1 Montserrat, system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; }
   .vj-vivo .por { display: block; margin-top: 4px; font: 500 10px/1.25 Montserrat, system-ui, sans-serif; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .vj-vivo .meta { display: flex; align-items: center; gap: 5px; font: 600 9.5px Montserrat, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #938B8A; white-space: nowrap; overflow: hidden; }
+  .vj-vivo .meta { display: flex; align-items: center; gap: 5px; font: 600 9.5px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase; color: #6F6867; white-space: nowrap; overflow: hidden; }
   .vj-vivo .meta .p { flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
   .vj-vivo .meta .e { overflow: hidden; text-overflow: ellipsis; }
   .vj-vivo .meta .e.ok { color: #3d6b52; } .vj-vivo .meta .e.tarde, .vj-vivo .meta .e.mal { color: #B54D36; }
   .vj-vivo .der { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; padding: 14px 0 12px; }
   .vj-vivo .cel { padding: 0 8px; display: flex; flex-direction: column; min-width: 0; }
   .vj-vivo .cel + .cel { border-left: .5px solid rgba(62,63,63,.12); }
-  .vj-vivo .et { font: 600 9px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #938B8A; white-space: nowrap; }
-  .vj-vivo .val { margin-top: 5px; font: 400 30px/1 Valky, Georgia, serif; letter-spacing: .01em; white-space: nowrap; }
+  .vj-vivo .et { font: 600 9px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; white-space: nowrap; }
+  .vj-vivo .val { margin-top: 5px; font: 400 26px/1 var(--letra-alma); letter-spacing: .01em; white-space: nowrap; }
   .vj-vivo .val.h { margin-top: 3px; font: 500 25px/1.2 Montserrat, system-ui, sans-serif; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
   .vj-vivo .val.pend { margin-top: 7px; font: 500 13px/1.3 Montserrat, system-ui, sans-serif; color: #6F6867; white-space: normal; }
   .vj-vivo .nota { margin-top: auto; display: flex; align-items: center; gap: 4px; font: 500 9px/1.2 Montserrat, system-ui, sans-serif; color: #938B8A; white-space: nowrap; overflow: hidden; }
   .vj-vivo .nota.cambio { color: #B54D36; }
   .vj-vivo .nota.cambio::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: #E9826A; }
   .vj-vivo .nota s { color: #938B8A; }
-  @media (max-width: 380px) { .vj-vivo .val.h { font-size: 23px; } .vj-vivo .val { font-size: 28px; } .vj-vivo .nota { font-size: 8.5px; } }
+  @media (max-width: 380px) { .vj-vivo .val.h { font-size: 20px; } .vj-vivo .val { font-size: 24px; } .vj-vivo .nota { font-size: 8.5px; } }
   @media (prefers-reduced-motion: reduce) { .vj-vivo { transition: opacity .2s ease; transform: none; } }
   /* ── Salas Priority Pass (apps-script/salas.js, #446): una pestaña chica colgando de la tarjeta, «Salas · Terminal 2E · 2».
      Tocarla abre la lista (1 a 3 salas de esa terminal: nombre, horario, si es después de seguridad, dónde). Sin salas, no hay pestaña. ── */
@@ -931,7 +931,7 @@
   body.orbita-on .vj-salas, body.san-hoja .vj-salas { opacity: 0 !important; pointer-events: none !important; }
   body.orbita-on .vj-salas *, body.san-hoja .vj-salas * { pointer-events: none !important; }
   .vj-salas .tab { pointer-events: auto; position: relative; margin-left: 18px; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px 1px; border: 0; cursor: pointer;
-    border-radius: 0 0 12px 12px; background: rgba(250,250,250,.96); color: #6F6867; font: 600 9.5px Montserrat, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase;
+    border-radius: 0 0 12px 12px; background: rgba(250,250,250,.96); color: #6F6867; font: 600 9.5px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase;
     box-shadow: 0 12px 22px -16px rgba(70,50,40,.55); -webkit-tap-highlight-color: transparent; }
   .vj-salas .tab::before { content: ""; position: absolute; inset: -6px -4px -12px; }   /* 44 px para el dedo */
   .vj-salas .tab .p { flex: none; width: 5px; height: 5px; border-radius: 50%; background: #E9826A; }
@@ -954,13 +954,13 @@
   .panel.viaje h2 { margin-bottom: 10px; }
   #vj-velo { z-index: 2147483240; }
   .vj-card { background: #fff; border-radius: 24px; padding: 16px 16px 14px; margin-bottom: 12px; box-shadow: 0 22px 44px -30px rgba(70,50,40,.45); }
-  .vj-tag { display: flex; align-items: center; gap: 8px; font: 700 10px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #A39B93; }
+  .vj-tag { display: flex; align-items: center; gap: 8px; font: 700 10px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   .vj-tag .p { width: 8px; height: 8px; border-radius: 50%; background: #E9826A; flex: none; }
   .vj-tag.foco { color: #C9705E; }
   .vj-ruta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
   .vj-ruta .a { min-width: 0; }
   .vj-ruta .a:last-child { text-align: right; }
-  .vj-ruta b { display: block; font: 400 40px/1 Valky, Georgia, serif; color: #3E3F3F; letter-spacing: .01em; }
+  .vj-ruta b { display: block; font: 500 35px/1.08 var(--letra-alma); color: #3E3F3F; letter-spacing: .01em; }
   .vj-ruta small { display: block; margin-top: 4px; font: 500 12px Montserrat, system-ui, sans-serif; color: #8A8580; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vj-ruta .h { display: block; margin-top: 6px; font: 600 22px Montserrat, system-ui, sans-serif; color: #3E3F3F; font-variant-numeric: tabular-nums; }
   .vj-ruta svg { flex: none; width: 26px; height: 26px; color: #E9826A; }
@@ -969,7 +969,7 @@
   .vj-vuelo small { display: block; margin-top: 2px; font: 500 12px Montserrat, system-ui, sans-serif; color: #8A8580; }
   .vj-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
   .vj-datos div { background: #F6F2EE; border-radius: 14px; padding: 9px 8px; min-width: 0; }
-  .vj-datos small { display: block; font: 700 9px Montserrat, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #A39B93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vj-datos small { display: block; font: 700 9px var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vj-datos i { display: block; margin-top: 2px; font: 500 10px Montserrat, system-ui, sans-serif; font-style: normal; color: #8A8580; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vj-datos i.cambio { color: #B54D36; }
   .vj-datos b { display: block; margin-top: 3px; font: 600 17px Montserrat, system-ui, sans-serif; color: #3E3F3F; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -998,7 +998,7 @@
   .vj-tray summary small { display: block; font: 500 12px Montserrat, system-ui, sans-serif; color: #8A8580; margin-top: 2px; }
   .vj-tray summary::after { content: ""; width: 8px; height: 8px; border: solid #A39B93; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .3s ease; flex: none; }
   .vj-tray[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
-  .vj-dia { padding: 4px 14px 2px; font: 700 9.5px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #A39B93; }
+  .vj-dia { padding: 4px 14px 2px; font: 700 9.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   .vj-tr { display: grid; grid-template-columns: 56px 1fr auto; gap: 4px 10px; align-items: baseline; padding: 10px 14px; border-top: .5px solid rgba(62,63,63,.1); }
   .vj-tr .hs { font: 600 15px Montserrat, system-ui, sans-serif; color: #3E3F3F; font-variant-numeric: tabular-nums; }
   .vj-tr .hs small { display: block; font: 500 12px Montserrat, system-ui, sans-serif; color: #8A8580; }
@@ -1062,7 +1062,7 @@
   .pr-b small { font: 500 11.5px/1.3 Montserrat, system-ui, sans-serif; color: #8A8580; }
   .pr-b .pr-n { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .pr-b svg { flex: none; width: 26px; height: 15px; }
-  .pr-b .hoy { flex: none; font: 700 9.5px Montserrat, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #C25F45; }
+  .pr-b .hoy { flex: none; font: 700 9.5px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #C25F45; }
   .pr-b[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #E9826A; }
   .pr-b:active { transform: scale(.97); }
   .pr-b:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
@@ -1083,14 +1083,14 @@
   .tv-asa { display: block; width: 100%; height: 22px; border: 0; padding: 0; background: none; cursor: pointer; }
   .tv-asa::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: #D8D4CE; margin: 0 auto; }
   .tv-cuerpo { cursor: pointer; max-height: max(170px, calc(100dvh - 420px)); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .tv-eti { font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #6F6867; }
+  .tv-eti { font: 600 10px var(--letra-rotulo); letter-spacing: .26em; text-transform: uppercase; color: #6F6867; }
   .tv-eti i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #E9826A; margin-right: 7px; vertical-align: 1px; }
   .tv-cab { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
   .tv-av { flex: none; width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #C9B8A8, #8F7F74); color: #fff; font: 600 15px Montserrat, system-ui, sans-serif;
     display: grid; place-items: center; overflow: hidden; }
   .tv-av img { width: 100%; height: 100%; object-fit: cover; }
   .tv-cab .t { flex: 1; min-width: 0; }
-  .tv-nom { display: block; font: 400 23px/1.1 Valky, "Cormorant Garamond", Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tv-nom { display: block; font: 500 20px/1.25 var(--letra-alma); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tv-sub { display: block; font-size: 12px; color: #6F6867; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tv-chip { flex: none; font: 600 11px Montserrat, system-ui, sans-serif; padding: 5px 10px; border-radius: 999px; white-space: nowrap; background: #E8EDF3; color: #3B6691; }
   .tv-chip[data-tono="aviso"] { background: #F5E6BF; color: #6F5210; }
@@ -1099,7 +1099,7 @@
   .tv-fechas { display: grid; grid-template-columns: 1fr 1fr .72fr; border: 1px solid #D8D4CE; border-radius: 14px; overflow: hidden; margin-top: 12px; }
   .tv-fechas div { padding: 8px 11px; min-width: 0; }
   .tv-fechas div + div { border-left: 1px solid #D8D4CE; }
-  .tv-fechas small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
+  .tv-fechas small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-rotulo); color: #6F6867; }
   .tv-fechas b { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; white-space: nowrap; }
   .tv-fechas em { font-style: normal; font-size: 11px; color: #6F6867; }
   .tv-datos { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 12px; }
@@ -1111,7 +1111,7 @@
   .tv-msg small { display: block; font-size: 10px; color: #6F6867; margin-top: 2px; }
   .tv-prom { margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: #F5E6BF; color: #6F5210; font-size: 12px; }
   .tv-sem { margin-top: 12px; }
-  .tv-sem > small { display: block; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: #6F6867; margin-bottom: 5px; }
+  .tv-sem > small { display: block; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-rotulo); color: #6F6867; margin-bottom: 5px; }
   .tv-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .tv-dia { border-radius: 8px; padding: 4px 0 5px; text-align: center; font: 600 11px/1.2 Montserrat, system-ui, sans-serif; background: #E1EEE5; color: #2F5B43; }
   .tv-dia small { display: block; font-size: 9px; font-weight: 500; opacity: .8; }
@@ -1149,7 +1149,7 @@
   .tv-pest svg { flex: none; width: 14px; height: 14px; }
   @media (prefers-reduced-motion: reduce) { .tv-card { transform: none; transition: opacity .2s ease; } .tv-pest { transform: translate(-50%, 0); transition: opacity .2s ease; } .tv-btn:active { transform: none; } }
   /* ── Tablero bento (#508 T1): cuando la tarjeta trae cuadros, Alma se minimiza abajo a la derecha (~74 px, con su halo) y el
-     tablero ocupa la pantalla sobre el atardecer, sin oscurecerlo: «Alma encontró», el título en Valky y una cuadrícula de 6
+     tablero ocupa la pantalla sobre el atardecer, sin oscurecerlo: «Alma encontró», el título en la letra de Alma y una cuadrícula de 6
      columnas. «Terminar» y lo que dice Alma quedan abajo a la izquierda. Tocar a Alma la regresa al centro y lo oculta. ── */
   html.tvb-on #sa-nav-root .san-ov-ui { left: max(16px, env(safe-area-inset-left)); right: auto; top: auto; transform: none;
     bottom: calc(max(34px, env(safe-area-inset-bottom) + 14px) + 9px); width: calc(100% - 140px); align-items: flex-start; gap: 10px; }
@@ -1174,9 +1174,9 @@
   #sa-nav-root .san-ov.ending .tvb { opacity: .25; }
   .tvb.sale { opacity: 0; pointer-events: none; }
   .tvb-cab { padding: 0 4px 14px; color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.22); }
-  .tvb-eti { display: block; font: 600 11px Montserrat, system-ui, sans-serif; letter-spacing: .26em; text-transform: uppercase; }
+  .tvb-eti { display: block; font: 600 11px var(--letra-rotulo); letter-spacing: .26em; text-transform: uppercase; }
   .tvb-eti i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #E9826A; margin-right: 7px; vertical-align: 1px; }
-  .tvb-tit { display: block; margin-top: 10px; font: 400 clamp(32px, 9.4vw, 40px)/1.02 Valky, "Cormorant Garamond", Georgia, serif; overflow-wrap: anywhere; }
+  .tvb-tit { display: block; margin-top: 10px; font: 500 clamp(28px, 8.3vw, 35px)/1.08 var(--letra-alma); letter-spacing: -.01em; overflow-wrap: anywhere; }
   .tvb-sub { display: block; margin-top: 4px; font-size: 15px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tvb-g { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(var(--r), auto); gap: var(--g); }
   /* Bento real en el teléfono: 2 columnas; la celda del GIF (.tvb-gif) siempre en 1 columna y 2 filas, y solo mientras se ve */
@@ -1193,8 +1193,8 @@
   .tvb-pila { display: flex; flex-direction: column; gap: var(--g); min-width: 0; }
   .tvb-pila > .tvb-t { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px; }
   .tvb-pila.tres .tvb-d { display: none; }   /* tres datos apilados: sin la línea chica, para que quepan junto a la foto */
-  .tvb-k { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tvb-v { display: block; margin-top: 3px; font: 400 clamp(24px, 7vw, 30px)/1.05 Valky, "Cormorant Garamond", Georgia, serif; color: #3E3F3F; overflow-wrap: anywhere; }
+  .tvb-k { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-rotulo); color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tvb-v { display: block; margin-top: 3px; font: 400 clamp(21px, 6vw, 26px)/1.05 var(--letra-alma); color: #3E3F3F; overflow-wrap: anywhere; }
   .tvb-d { display: block; margin-top: 3px; font-size: 12.5px; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tvb-p { margin: 4px 0 0; font-size: 16px; line-height: 1.45; }
   .tvb-chip { display: inline-block; font: 600 10px Montserrat, system-ui, sans-serif; padding: 4px 9px; border-radius: 999px; background: #F5E6BF; color: #6F5210; white-space: nowrap; }
@@ -1205,7 +1205,7 @@
   .tvb-foto[data-esfera="proposito"] { background: linear-gradient(150deg, #E9826A, #C9705E); }   /* socio sin foto: sus iniciales sobre el color de su esfera (#508 Fase 2) */
   .tvb-foto[data-esfera="finanzas"] { background: linear-gradient(150deg, #9DB59A, #6F8E6E); }
   .tvb-foto .tvb-chip { position: absolute; top: 10px; left: 10px; box-shadow: 0 4px 12px -6px rgba(40,30,25,.4); }
-  .tvb-ini { position: absolute; inset: 0; display: grid; place-items: center; font: 400 clamp(34px, 11vw, 46px)/1 Valky, "Cormorant Garamond", Georgia, serif; color: #fff; letter-spacing: .04em; text-shadow: 0 2px 14px rgba(110,70,55,.35); }
+  .tvb-ini { position: absolute; inset: 0; display: grid; place-items: center; font: 500 clamp(30px, 9.7vw, 40px)/1.08 var(--letra-alma); color: #fff; letter-spacing: .04em; text-shadow: 0 2px 14px rgba(110,70,55,.35); }
   .tvb-av { position: absolute; left: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; box-sizing: border-box;
     border: 2px solid #fff; background: linear-gradient(135deg, #C9B8A8, #8F7F74); color: #fff; font: 600 15px Montserrat, system-ui, sans-serif; }
   .tvb-av img { width: 100%; height: 100%; object-fit: cover; }
@@ -1214,14 +1214,14 @@
   .tvb-msg q { quotes: none; font-size: 16px; line-height: 1.45; }
   /* Pantalla editorial (Juan, 12-dic-2026; Decisión 055): la portada en vez de un GIF grande, la charla en burbujas y las
      Sugerencias de Alma cuando no hay tema claro. Sin backdrop-filter nuevo (Liviano, Hub #1367). */
-  .tvb-portada { position: absolute; left: 16px; right: 16px; bottom: 16px; font: 400 clamp(30px, 9vw, 44px)/1 Valky, "Cormorant Garamond", Georgia, serif; color: #fff; letter-spacing: -.01em; text-shadow: 0 2px 16px rgba(110,70,55,.35); overflow-wrap: anywhere; }
+  .tvb-portada { position: absolute; left: 16px; right: 16px; bottom: 16px; font: 500 clamp(26px, 7.9vw, 39px)/1.08 var(--letra-alma); color: #fff; letter-spacing: -.01em; text-shadow: 0 2px 16px rgba(110,70,55,.35); overflow-wrap: anywhere; }
   .tvb-t.tvb-burbujas { display: flex; flex-direction: column; gap: 8px; background: transparent; box-shadow: none; padding: 2px 0; overflow: visible; }
   .tvb-burbujas > .tvb-k { color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.3); margin: 0 4px 2px; }
   .tvb-bu { max-width: 86%; box-sizing: border-box; padding: 10px 14px; border-radius: 22px; font: 500 16px/1.4 Montserrat, system-ui, sans-serif; box-shadow: 0 14px 30px -22px rgba(40,30,25,.55); overflow-wrap: anywhere; }
-  .tvb-bu small { display: block; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 3px; }
+  .tvb-bu small { display: block; font: 600 10px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 3px; }
   .tvb-bu.de-yo, .tvb-bu.de-equipo, .tvb-bu.de-auto { align-self: flex-end; background: #E9826A; color: #fff; border-bottom-right-radius: 8px; }
   .tvb-bu.de-alma, .tvb-bu.de-huesped { align-self: flex-start; background: rgba(255,255,255,.96); color: #3E3F3F; border-bottom-left-radius: 8px; }
-  .tvb-bu.de-alma { font: 400 20px/1.3 Valky, "Cormorant Garamond", Georgia, serif; }
+  .tvb-bu.de-alma { font: 400 18px/1.32 var(--letra-alma); }
   .tvb-t.tvb-sugerencias { background: transparent; box-shadow: none; padding: 0; overflow: visible; }
   .tvb-sugerencias > .tvb-k { color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.3); margin: 0 4px 8px; font-size: 11px; }
   .tvb-sg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -1229,7 +1229,7 @@
   .tvb-sg button:active { transform: scale(.97); }
   .tvb-sg button:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
   .tvb-sg button:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 64px; }   /* «¿Cómo te vas?» trae 5: la última va a lo ancho (Decisión 111) */
-  .tvb-sg b { font: 400 21px/1.1 Valky, "Cormorant Garamond", Georgia, serif; }
+  .tvb-sg b { font: 500 18px/1.16 var(--letra-alma); }
   .tvb-sg small { font: 500 12px Montserrat, system-ui, sans-serif; color: #6F6867; }
   .tvb-sg i { width: 28px; height: 28px; border-radius: 50%; background: #FDEFEB; color: #B54D36; display: grid; place-items: center; font: 600 13px Montserrat, system-ui, sans-serif; font-style: normal; }
   .tvb-sg button[aria-pressed="true"] { box-shadow: 0 0 0 3px rgba(233,130,106,.6); }
@@ -1288,9 +1288,9 @@
   .bv-c > .tvb-t, .bv-c > section { flex: 1; min-height: 0; border-radius: 22px; padding: 16px 18px; background: rgba(255,253,251,.94); box-shadow: 0 22px 46px -30px rgba(40,30,25,.55); overflow: hidden; }
   .bv-c > .tvb-foto, .bv-c > .tvb-mapa, .bv-c > .tvb-galeria { padding: 0; }
   .bv .tvb-k { font-size: 11px; letter-spacing: .2em; }
-  .bv .tvb-v { font-size: 38px; }
+  .bv .tvb-v { font-size: 33px; }
   .bv .tvb-p, .bv .tvb-msg q, .bv .tvb-l li, .bv .tvb-bur { font-size: 17px; }
-  .bv .tvb-bu { font-size: 17px; } .bv .tvb-bu.de-alma { font-size: 22px; } .bv .tvb-sg b { font-size: 23px; }
+  .bv .tvb-bu { font-size: 17px; } .bv .tvb-bu.de-alma { font-size: 20px; } .bv .tvb-sg b { font-size: 20px; }
   .bv .tvb-galeria { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
   .bv .tvb-galeria img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bv .tvb-av { width: 64px; height: 64px; left: 18px; bottom: 18px; border-width: 3px; font-size: 20px; }
@@ -1298,7 +1298,7 @@
   /* el nombre sobre la foto, con su velo (nunca texto directo sobre la foto) */
   .bv-pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 18px 18px; color: #FFFDFB; background: linear-gradient(to top, rgba(30,22,20,.72), rgba(30,22,20,0)); }
   .bv-pie.con-av { padding-left: 96px; min-height: 64px; }
-  .bv-pie b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font: 400 30px/1.05 Valky, "Cormorant Garamond", Georgia, serif; overflow: hidden; text-wrap: balance; }
+  .bv-pie b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font: 500 26px/1.25 var(--letra-alma); letter-spacing: -.01em; overflow: hidden; text-wrap: balance; }
   .bv-pie small { display: block; margin-top: 4px; font-size: 13px; opacity: .92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bv-marca { background: #B9A493; }
   .bv-marca > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -1328,7 +1328,7 @@
   .bv-fila { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid rgba(62,63,63,.08); }
   .bv-fila:last-child { border-bottom: 0; }
   .bv-fila > span { font-size: 13px; color: #6F6867; }
-  .bv-fila > b { font: 400 21px/1.1 Valky, "Cormorant Garamond", Georgia, serif; text-align: right; }
+  .bv-fila > b { font: 400 18px/1.1 var(--letra-alma); text-align: right; }
   .bv-fila > small { grid-column: 1 / -1; font-size: 11.5px; color: #6F6867; }
   .bv-c > section.tvc, .bv-c > section { padding: 14px; }
   /* el tema arriba, en el hueco: «● Huésped · Valeria Ríos» */
@@ -1373,7 +1373,7 @@
   /* Tablero de datos (#607, apps-script/tablero.js): número grande, barras y línea de tiempo, en el mismo bento. Un solo
      color (el coral de Alma) para las barras; el valor va escrito al lado (sin leyenda ni eje). */
   .tvb-numero { display: flex; flex-direction: column; justify-content: center; }
-  .tvb-numero .tvb-v { font-size: clamp(26px, 8vw, 34px); }
+  .tvb-numero .tvb-v { font-size: clamp(22px, 6.9vw, 29px); }
   .tvb-numero[data-tono="alerta"] .tvb-v { color: #9E3326; }
   .tvb-numero[data-tono="aviso"] .tvb-v { color: #6F5210; }
   .tvb-br { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(56px, max-content) 1fr max-content; gap: 6px 8px; align-items: center; font-size: 12px; }
@@ -1401,7 +1401,7 @@
   .tvb-dest svg { flex: none; width: 15px; height: 15px; margin-top: 2px; color: #FFE3D9; filter: drop-shadow(0 0 6px rgba(255,214,196,.8)); }
   .tvb-dest[data-tono="alerta"] { background: linear-gradient(120deg, rgba(158,51,38,.42), rgba(233,130,106,.28)); }
   .tvb-dest[data-tono="aviso"] { background: linear-gradient(120deg, rgba(201,154,46,.34), rgba(255,255,255,.14)); }
-  .tvb-termometro .tvb-v { font-size: clamp(22px, 6.4vw, 27px); }
+  .tvb-termometro .tvb-v { font-size: clamp(19px, 5.5vw, 23px); }
   .tvb-termometro .tvb-v[data-tono="alerta"] { color: #9E3326; }
   .tvb-termometro .tvb-v[data-tono="aviso"] { color: #8A6413; }
   .tvb-termometro .tvb-v[data-tono="libre"] { color: #2F5B43; }
@@ -1419,13 +1419,13 @@
   .tvb-an.molesta li::before { background: #E36A55; box-shadow: 0 0 0 3px rgba(227,106,85,.18); }
   .tvb-an.feliz li::before { background: #6FA37F; box-shadow: 0 0 0 3px rgba(111,163,127,.2); }
   .tvb-an.molesta .tvb-k { color: #9E3326; } .tvb-an.feliz .tvb-k { color: #2F5B43; }
-  .tvb-prob { display: block; margin-top: 4px; font: 400 clamp(18px, 5vw, 21px)/1.2 Valky, "Cormorant Garamond", Georgia, serif; color: #3E3F3F; overflow-wrap: anywhere; text-wrap: pretty; }
+  .tvb-prob { display: block; margin-top: 4px; font: 400 clamp(16px, 4.5vw, 19px)/1.24 var(--letra-alma); color: #3E3F3F; overflow-wrap: anywhere; text-wrap: pretty; }
   .tvb-k2 { margin-top: 10px; }
   .tvb-cifras { display: grid; grid-template-columns: repeat(var(--c, 3), minmax(0, 1fr)); gap: 0; padding: 12px 4px; }
   .tvb-cif { min-width: 0; padding: 0 10px; }
   .tvb-cif + .tvb-cif { border-left: 1px solid #ECEAE7; }
-  .tvb-cif .tvb-v { font-size: clamp(24px, 7.4vw, 32px); font-variant-numeric: tabular-nums; }
-  .tvb-cif .tvb-v.txt { font-size: clamp(18px, 5.2vw, 22px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 8px; }
+  .tvb-cif .tvb-v { font-size: clamp(21px, 6.4vw, 28px); font-variant-numeric: tabular-nums; }
+  .tvb-cif .tvb-v.txt { font-size: clamp(16px, 4.6vw, 19px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 8px; }
   .tvb .tvb-cif { opacity: 0; transform: translateY(6px); transition: opacity .4s ease, transform .55s var(--ease, cubic-bezier(.22,.61,.36,1)); transition-delay: calc(var(--i, 0) * 45ms + var(--j, 0) * 70ms + 120ms); }
   .tvb.on .tvb-cif { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) { .tvb-term i, .tvb-term b { transition: none; } .tvb .tvb-cif { transform: none; transition: opacity .2s ease; transition-delay: 0s; } }
@@ -1433,7 +1433,7 @@
   .comp { position: fixed; inset: 0; z-index: 2147482450; display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity .35s ease;
     background: linear-gradient(180deg, rgba(40,30,32,.10), rgba(40,30,32,.30)), #B9ABAE url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat; color: #fff; }
   .comp.on { opacity: 1; pointer-events: auto; }
-  .comp-cab { display: flex; align-items: center; gap: 10px; padding: max(18px, calc(env(safe-area-inset-top) + 10px)) 80px 0 max(18px, env(safe-area-inset-left)); font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,30,25,.25); }
+  .comp-cab { display: flex; align-items: center; gap: 10px; padding: max(18px, calc(env(safe-area-inset-top) + 10px)) 80px 0 max(18px, env(safe-area-inset-left)); font: 600 10px var(--letra-rotulo); letter-spacing: .24em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,30,25,.25); }
   .comp-cab i { width: 8px; height: 8px; border-radius: 50%; background: #E9826A; box-shadow: 0 0 0 4px rgba(233,130,106,.3); animation: compLate 1.8s ease-in-out infinite; }
   /* La voz del otro, al momento (red de cerca, --comp-nivel de 0 a 1): el punto de «En vivo» crece con lo que suena */
   .comp-cab i { transform: scale(calc(1 + var(--comp-nivel, 0) * .9)); transition: transform .09s linear; }
@@ -1443,7 +1443,7 @@
   .comp-est { flex: none; white-space: nowrap; margin-left: auto; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.22); letter-spacing: .08em; }
   /* «Terminar» (Juan, 19-nov-2026): cuelga la llamada del otro dispositivo; el mismo «Terminar» de la app (piedra oscura con la ✕ coral) */
   .comp-colgar { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; cursor: pointer;
-    font: 600 10.5px Montserrat, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #FAFAFA;
+    font: 600 10.5px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase; color: #FAFAFA;
     background: radial-gradient(120% 120% at 50% 20%, #4A4B4B 0%, #2E3030 60%, #252626 100%); box-shadow: 0 8px 14px -6px rgba(40,30,25,.45), 0 2px 4px rgba(40,30,25,.2), inset 0 1px 2px rgba(255,255,255,.14); transition: transform .3s cubic-bezier(.3,1.35,.55,1), opacity .2s ease; }
   .comp-colgar svg { width: 16px; height: 16px; color: #E9826A; }
   .comp-colgar:active { transform: scale(.94); transition-duration: .1s; }
@@ -1455,11 +1455,11 @@
   .comp-x:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
   .comp-tab { position: relative; flex: 1; min-height: 0; }
   .comp .tvb { top: 18px; bottom: 0; left: 0; right: 0; max-width: 760px; margin: 0 auto; }
-  .comp-vacio { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 24px; text-align: center; font: 400 clamp(22px, 4vw, 30px)/1.25 Valky, "Cormorant Garamond", Georgia, serif; opacity: .9; }
+  .comp-vacio { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 24px; text-align: center; font: 400 clamp(20px, 3.6vw, 27px)/1.32 var(--letra-alma); opacity: .9; }
   .comp-subs { flex: none; max-width: 760px; width: 100%; margin: 0 auto; box-sizing: border-box; padding: 12px max(18px, env(safe-area-inset-right)) max(22px, calc(env(safe-area-inset-bottom) + 12px)) max(18px, env(safe-area-inset-left));
     display: flex; flex-direction: column; gap: 6px; min-height: 96px; justify-content: flex-end; }
   .comp-subs p { margin: 0; text-shadow: 0 1px 10px rgba(40,30,25,.35); animation: compSub .35s ease both; }
-  .comp-subs p.alma { font: 400 clamp(19px, 3vw, 24px)/1.3 Valky, "Cormorant Garamond", Georgia, serif; }
+  .comp-subs p.alma { font: 400 clamp(17px, 2.7vw, 22px)/1.32 var(--letra-alma); }
   .comp-subs p.yo { font: 500 13px/1.35 Montserrat, system-ui, sans-serif; opacity: .82; }
   .comp-subs p.yo::before { content: "Tú · "; font-weight: 600; }
   .comp p.yo { display: block; padding: 0; }   /* no la fila «.yo» de Ajustes (la misma clase) */
@@ -1476,7 +1476,7 @@
     .comp-centro .comp-subs { display: none; }
     .comp .tvb { max-width: 900px; }
     .comp-lado { display: flex; flex-direction: column; gap: 14px; flex: none; width: clamp(300px, 30vw, 380px); min-height: 0; margin-top: 18px; }
-    .comp-lado h3 { margin: 0 0 8px; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase; opacity: .85; }
+    .comp-lado h3 { margin: 0 0 8px; font: 600 10px var(--letra-rotulo); letter-spacing: .24em; text-transform: uppercase; opacity: .85; }
     .comp-caja { padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
     .comp-datos dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font: 500 13px/1.3 Montserrat, system-ui, sans-serif; }
     .comp-datos dt { opacity: .75; }
@@ -1489,7 +1489,7 @@
     .comp-conv { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .comp-lineas { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
     .comp-lineas p { margin: 0; }
-    .comp-lineas p.alma { font: 400 18px/1.3 Valky, "Cormorant Garamond", Georgia, serif; }
+    .comp-lineas p.alma { font: 400 17px/1.32 var(--letra-alma); }
     .comp-lineas p.yo { font: 500 13px/1.35 Montserrat, system-ui, sans-serif; opacity: .85; }
     .comp-lineas p.yo::before { content: "Tú · "; font-weight: 600; }
   }
@@ -1558,7 +1558,7 @@
   .tvc-st[data-e="espera"] > i { background: #FFB25E; border-color: #FFB25E; }
   .tvc-st[data-e="fallo"] { color: #9E3326; font-weight: 600; }
   .tvc-st[data-e="fallo"] > i { background: #C9584A; border-color: #C9584A; }
-  .tvc-big { display: block; margin-top: 4px; font: 400 30px/1 Valky, "Cormorant Garamond", Georgia, serif; color: #3E3F3F; }
+  .tvc-big { display: block; margin-top: 4px; font: 400 26px/1 var(--letra-alma); color: #3E3F3F; }
   .tvc-preg { border: 1.5px solid #E66A0E; }
   /* Acciones de Claudio (apps-script/claudioacciones.js): lo que Juan tiene que hacer él, arriba del panel, con su botón. */
   .tvc-acc { border: 1.5px solid #E66A0E; }
@@ -1653,7 +1653,7 @@
   .pob-s .et { position: absolute; left: 0; top: 0; width: max-content; max-width: 132px; text-align: center; color: #FFFDFB; text-shadow: 0 1px 8px rgba(40,25,25,.5);
     transition: opacity .45s ease, transform .5s ease; will-change: transform, opacity; }
   .pob-s .et b { display: block; font: 600 11px/1.25 Montserrat, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pob-s .et small { display: block; margin-top: 2px; font: 600 8.5px/1.2 Montserrat, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; opacity: .82; white-space: nowrap; }
+  .pob-s .et small { display: block; margin-top: 2px; font: 600 8.5px/1.2 var(--letra-rotulo); letter-spacing: .2em; text-transform: uppercase; opacity: .82; white-space: nowrap; }
   .pob-s .et small:empty { display: none; }
   /* con el tablero abierto: un contador junto a la roca minimizada */
   .pob-n { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 7px; border-radius: 999px; box-sizing: border-box;
@@ -1810,7 +1810,7 @@
   #tb-hora .th-pila { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; line-height: 1.1; }
   #tb-hora .th-pila b { font: 600 11px Montserrat, system-ui, sans-serif; }
   #tb-hora .th-s { font: 500 9.5px/1.25 Montserrat, system-ui, sans-serif; color: var(--tbo-sub, rgba(47,46,46,.6)); }
-  #tb-hora .th-t { font: 600 9px Montserrat, system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--tbo-sub, rgba(47,46,46,.6)); }
+  #tb-hora .th-t { font: 600 9px var(--letra-rotulo); letter-spacing: .18em; text-transform: uppercase; color: var(--tbo-sub, rgba(47,46,46,.6)); }
   #tb-hora .th-raya { flex: none; width: 1px; height: 28px; background: var(--tbo-linea, rgba(47,46,46,.12)); }
   /* el clima */
   #tb-hora .th-clima { gap: 6px; }
@@ -2015,7 +2015,7 @@
   @media (prefers-reduced-motion: reduce) { html.arriba-lugar[data-arriba] #tb-hora .th .th-p:not([hidden]) { transition: none; } }
   /* el saludo, en el centro de la barra (el mismo lugar de la hora) */
   html .hola { top: calc(var(--arr-centro) - 22px * var(--ini-k)); left: var(--arr-izq); right: var(--arr-der); height: calc(44px * var(--ini-k)); display: flex; align-items: center; justify-content: center;
-    z-index: 892; font: 400 calc(24px * var(--ini-k))/1 Valky, Georgia, serif; color: var(--vid-tx); text-shadow: none; white-space: nowrap; overflow: hidden;
+    z-index: 892; font: 500 calc(21px * var(--ini-k))/1.08 var(--letra-alma); letter-spacing: -.01em; color: var(--vid-tx); text-shadow: none; white-space: nowrap; overflow: hidden;
     transform: translateY(6px) scale(.94); transition: opacity .5s ease, transform .75s cubic-bezier(.3,1.45,.5,1); }
   html .hola.on { pointer-events: auto; cursor: pointer; }
   html .hola.sale { transform: translateY(-4px) scale(.82); transition: opacity .3s ease, transform .45s cubic-bezier(.4,0,.6,1); }
@@ -2030,7 +2030,7 @@
     opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, transform .4s cubic-bezier(.22,1,.36,1), visibility 0s linear .4s; }
   .alma-guia.ag-on { opacity: 1; visibility: visible; transform: translateX(-50%); transition: opacity .4s ease, transform .4s cubic-bezier(.22,1,.36,1), visibility 0s; }
   .alma-guia[hidden] { display: none; }
-  .alma-guia .ag-frase { margin: 0 0 10px; font: 400 22px/1.15 Valky, "Cormorant Garamond", Georgia, serif; color: var(--sa-tinta, #fff); }   /* la tinta la decide SATinta.aplicar (fondo que cambia) */
+  .alma-guia .ag-frase { margin: 0 0 10px; font: 400 20px/1.16 var(--letra-alma); color: var(--sa-tinta, #fff); }   /* la tinta la decide SATinta.aplicar (fondo que cambia) */
   .alma-guia:not([data-sa-sobre="claro"]) .ag-frase { text-shadow: 0 1px 8px rgba(40,30,25,.3); }
   .alma-guia .ag-fila { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
   .alma-guia .ag-b { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; max-width: 100%; padding: 8px 16px; border: 0; border-radius: 999px;
@@ -2640,37 +2640,37 @@ window.AlmaLatido = (function () {
 <script src="../ds/movimiento.js?v=2026-12-28-micro"></script>
 <script src="../js/sa-copia.js?v=2026-12-30-vivo"></script>
 <script src="../js/alma-paginas.js?v=2026-12-28-guia"></script>
-<script src="../js/sa-nav.js?v=2026-12-29-solecito"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-letra-guia"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-28-leido"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
-<script src="../js/alma-alice.js?v=2026-12-22-notas"></script>
+<script src="../js/alma-alice.js?v=2026-12-31-letra"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-record.js?v=2026-12-25-record"></script>
-<script src="../js/sa-prueba.js?v=2026-12-31-armazon-tactil"></script>
+<script src="../js/sa-prueba.js?v=2026-12-31-letra-armazon"></script>
 <script src="../js/sa-novedades.js?v=2026-12-22-elegir"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-22-notas"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
-<script src="../js/alma-tablero.js?v=2026-12-29-holo"></script>
-<script src="../js/alma-notas.js?v=2026-12-22-notas2"></script>
-<script src="../js/alma-tudia.js?v=2026-12-28-micro"></script>
+<script src="../js/alma-tablero.js?v=2026-12-31-letra"></script>
+<script src="../js/alma-notas.js?v=2026-12-31-letra"></script>
+<script src="../js/alma-tudia.js?v=2026-12-31-letra"></script>
 <script src="../js/notas-reunion.js?v=2026-12-27-notas"></script>
-<script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
+<script src="../js/alma-escritorio.js?v=2026-12-31-letra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
-<script src="../js/alma-equipo.js?v=2026-12-12-gestos"></script>
-<script src="../js/sa-niveles.js?v=2026-12-12-gestos"></script>
+<script src="../js/alma-equipo.js?v=2026-12-31-letra"></script>
+<script src="../js/sa-niveles.js?v=2026-12-31-letra"></script>
 <script src="../js/sa-gestos-reglas.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
-<script src="../js/sa-pregunta.js?v=2026-12-29-estantes"></script>
-<script src="../js/sa-pasos.js?v=2026-12-22-limite2"></script>
-<script src="../js/alma-pantalla.js?v=2026-12-22-pantalla4"></script>
-<script src="../js/alma-piensa.js?v=2026-12-22-pantalla4"></script>
-<script src="../js/alma-chatvoz.js?v=2026-12-28-un-chat2"></script>
+<script src="../js/sa-pregunta.js?v=2026-12-31-letra"></script>
+<script src="../js/sa-pasos.js?v=2026-12-31-letra"></script>
+<script src="../js/alma-pantalla.js?v=2026-12-31-letra"></script>
+<script src="../js/alma-piensa.js?v=2026-12-31-letra"></script>
+<script src="../js/alma-chatvoz.js?v=2026-12-31-letra"></script>
 <script src="../js/alma-chat.js?v=2026-12-28-un-chat"></script>
 <script src="../js/alma-chat-tema.js?v=2026-12-28-leido"></script>
-<script src="../js/sa-chats.js?v=2026-12-28-leido"></script>
+<script src="../js/sa-chats.js?v=2026-12-31-letra"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-transporte.js?v=2026-12-28-sequeda"></script>
 <script src="../js/alma-widgets.js?v=2026-12-22-widgets"></script>
@@ -2684,8 +2684,8 @@ window.AlmaLatido = (function () {
 <!-- El Resumen de la isla: dos veces al día, callado (js/resumen-isla.js). Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) -->
 <script src="../js/resumen-isla.js?v=2026-12-24-los4-primero"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
-<script src="../js/sa-pedal.js?v=2026-12-22-piezas3"></script>
-<script src="../js/sa-esfera.js?v=2026-12-24-permiso"></script>
+<script src="../js/sa-pedal.js?v=2026-12-31-letra"></script>
+<script src="../js/sa-esfera.js?v=2026-12-31-letra"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese

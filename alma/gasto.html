@@ -25,13 +25,13 @@
   body { margin: 0; background: var(--crema); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
   main { max-width: 760px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .barra { display: flex; align-items: center; gap: 12px; }
-  .barra .t { flex: 1; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+  .barra .t { flex: 1; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
   .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); cursor: pointer; }
   .redondo svg { width: 20px; height: 20px; }
   /* El número grande */
   .portada { margin: 34px 0 10px; }
-  .portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
-  .portada .grande { margin: 12px 0 4px; font: 400 clamp(56px, 16vw, 92px)/.95 Valky, Georgia, serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .portada small { display: block; font: 600 10.5px var(--letra-rotulo); letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
+  .portada .grande { margin: 12px 0 4px; font: 400 clamp(48px, 13.8vw, 79px)/0.95 var(--letra-alma); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .portada .grande span { font-size: .42em; letter-spacing: 0; color: var(--suave); margin-right: .12em; vertical-align: .55em; }
   .portada p { margin: 10px 0 0; max-width: 56ch; font: 400 16.5px/1.55 Montserrat, sans-serif; color: #5A5856; }
   .portada p b { font-weight: 600; color: var(--tinta); font-variant-numeric: tabular-nums; }
@@ -50,12 +50,12 @@
   .modo:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
   .tile .sube { color: var(--rojo); } .tile .baja { color: var(--verde); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; font: 600 10px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--arena); color: var(--suave); white-space: nowrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font: 600 10px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--arena); color: var(--suave); white-space: nowrap; }
   .chip.medido { background: var(--verde-f); color: var(--verde); } .chip.estimado, .chip.incompleto { background: var(--ambar-f); color: var(--ambar); } .chip.falta, .chip.falta_usd, .chip.peor, .chip.descartado { background: var(--rojo-f); color: var(--rojo); }
   .chip.igual, .chip.mejor, .chip.unido { background: var(--verde-f); color: var(--verde); }
   .chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .sec { margin: 44px 0 14px; display: flex; align-items: baseline; gap: 12px; border-top: 1px solid var(--linea); padding-top: 18px; flex-wrap: wrap; }
-  .sec h2 { margin: 0; font: 400 28px/1.1 Valky, Georgia, serif; flex: 1; min-width: 0; }
+  .sec h2 { margin: 0; font: 500 25px/1.16 var(--letra-alma); letter-spacing: -.01em; flex: 1; min-width: 0; }
   .sec em { font-style: normal; font: 500 12.5px Montserrat, sans-serif; color: var(--suave); }
   .nota { font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); margin: 12px 0 0; }
   /* Proveedores: de mayor a menor, toca uno para ver su detalle */
@@ -77,7 +77,7 @@
   .det { display: none; padding: 4px 18px 20px; border-top: 1px solid var(--linea); }
   .prov[aria-expanded="true"] .det { display: block; animation: abre .32s var(--ease); }
   @keyframes abre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-  .det h3 { margin: 20px 0 10px; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+  .det h3 { margin: 20px 0 10px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
   .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 16px 14px; margin-top: 14px; }
   .cifra b { display: block; font: 300 26px/1 Montserrat, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .cifra span { display: block; margin-top: 6px; font: 500 12px/1.35 Montserrat, sans-serif; color: var(--suave); }
@@ -96,12 +96,12 @@
   .linea b { font: 600 13.5px Montserrat, sans-serif; } .linea b small { font-weight: 500; color: var(--suave); margin-left: 6px; }
   .linea .m { font: 500 14px Montserrat, sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
   .linea p { grid-column: 1 / -1; margin: 0; font: 500 12px/1.4 Montserrat, sans-serif; color: var(--suave); }
-  .btn { all: unset; cursor: pointer; font: 600 11px Montserrat, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--durazno-t); padding: 10px 0; min-height: 24px; }
+  .btn { all: unset; cursor: pointer; font: 600 11px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase; color: var(--durazno-t); padding: 10px 0; min-height: 24px; }
   .btn:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; border-radius: 6px; }
   .form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
   .form input, .form select { font: 500 15px Montserrat, sans-serif; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--linea); background: var(--crema); color: var(--tinta); min-width: 0; }
   .form .ancho { grid-column: 1 / -1; }
-  .form button { grid-column: 1 / -1; border: 0; border-radius: 999px; background: var(--tinta); color: #fff; font: 600 12px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 13px; cursor: pointer; }
+  .form button { grid-column: 1 / -1; border: 0; border-radius: 999px; background: var(--tinta); color: #fff; font: 600 12px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; padding: 13px; cursor: pointer; }
   .ir { display: inline-flex; gap: 6px; align-items: center; margin-top: 14px; font: 600 12.5px Montserrat, sans-serif; color: var(--durazno-t); text-decoration: none; min-height: 44px; }
   .caras { display: grid; gap: 0; }
   .cara { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--linea); font: 500 13px Montserrat, sans-serif; }
@@ -119,20 +119,20 @@
   .regla b { color: var(--tinta); }
   /* Gastos de Spacio AM (empresa): su propia caja, con otro fondo, para que nunca se lea como parte de Alma */
   .empresa { margin: 52px 0 0; background: var(--arena); border-radius: 28px; padding: 22px 16px 18px; border: 1.5px dashed rgba(62,63,63,.22); }
-  .empresa .aparte { display: inline-block; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); background: var(--papel); border-radius: 999px; padding: 6px 10px; }
-  .empresa h2 { margin: 14px 2px 4px; font: 400 28px/1.1 Valky, Georgia, serif; }
+  .empresa .aparte { display: inline-block; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--suave); background: var(--papel); border-radius: 999px; padding: 6px 10px; }
+  .empresa h2 { margin: 14px 2px 4px; font: 500 25px/1.16 var(--letra-alma); letter-spacing: -.01em; }
   .empresa .tot { margin: 8px 2px 16px; font: 300 34px/1.1 Montserrat, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .empresa .tot small { display: block; margin-top: 6px; font: 500 13px/1.45 Montserrat, sans-serif; letter-spacing: 0; color: var(--suave); }
   .empresa .tot .eur { color: var(--rojo); font-weight: 600; }
   .empresa .parte { margin: 22px 2px 10px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
-  .empresa .parte h3 { margin: 0; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tinta); }
+  .empresa .parte h3 { margin: 0; font: 600 10.5px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--tinta); }
   .empresa .parte b { font: 500 15px Montserrat, sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
   .empresa .parte p { grid-column: 1 / -1; margin: 2px 0 0; font: 500 12px/1.4 Montserrat, sans-serif; color: var(--suave); }
   .empresa .prov { box-shadow: 0 16px 36px -30px rgba(70,50,40,.38); }
   .general { margin: 22px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: baseline; padding: 16px 18px; border-radius: 22px; border: 1px solid var(--linea); }
   .general b { font: 600 13.5px Montserrat, sans-serif; } .general .m { font: 400 20px Montserrat, sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
   .general p { grid-column: 1 / -1; margin: 0; font: 500 12px/1.45 Montserrat, sans-serif; color: var(--suave); }
-  .vacio { margin: 60px 0; text-align: center; font: 400 24px/1.3 Valky, Georgia, serif; color: var(--suave); }
+  .vacio { margin: 60px 0; text-align: center; font: 400 22px/1.32 var(--letra-alma); color: var(--suave); }
   .vacio p { font: 500 14px Montserrat, sans-serif; margin: 12px 0 0; }
   .esq { display: grid; gap: 14px; margin-top: 34px; }
   .esq i { display: block; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #EFEBE6 0%, #F7F4F1 50%, #EFEBE6 100%); background-size: 200% 100%; animation: esq 1.6s ease-in-out infinite; }
@@ -456,7 +456,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-29-solecito"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-letra-guia"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

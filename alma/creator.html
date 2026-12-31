@@ -45,7 +45,7 @@
   .tit b { display: block; font: 600 15px/1.2 Montserrat, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tit small { display: block; font: 500 11.5px/1.3 Montserrat, sans-serif; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* El sello: BORRADOR o EN VIVO, siempre a la vista */
-  .sello { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px; border-radius: 999px; font: 700 11px/1 Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+  .sello { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px; border-radius: 999px; font: 700 11px/1 var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; }
   .sello i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
   .sello.borrador { color: var(--c-t); background: repeating-linear-gradient(-45deg, #FFE9D3 0 8px, #FFF4EA 8px 16px); box-shadow: inset 0 0 0 1.5px rgba(230,106,14,.55); }
   .sello.vivo { color: var(--vivo); background: var(--vivo-f); box-shadow: inset 0 0 0 1.5px rgba(47,107,76,.4); }
@@ -59,7 +59,7 @@
   .marco { position: relative; min-width: 0; min-height: 0; border-radius: 22px; overflow: hidden; background: #fff; }
   .marco.borrador { box-shadow: 0 0 0 2px rgba(230,106,14,.75), 0 24px 48px -32px rgba(60,40,35,.5); }
   .marco.vivo { box-shadow: 0 0 0 2px rgba(47,107,76,.55), 0 24px 48px -32px rgba(60,40,35,.5); }
-  .cinta { position: absolute; z-index: 4; left: 14px; bottom: 14px; padding: 6px 12px; border-radius: 999px; font: 700 10px/1 Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; pointer-events: none; }
+  .cinta { position: absolute; z-index: 4; left: 14px; bottom: 14px; padding: 6px 12px; border-radius: 999px; font: 700 10px/1 var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; pointer-events: none; }
   .marco.borrador .cinta { color: #fff; background: var(--c2); }
   .marco.vivo .cinta { color: #fff; background: var(--vivo); }
   .marcos { position: absolute; inset: 0; }
@@ -107,7 +107,7 @@
   .ver.vivo::after { background: var(--vivo); box-shadow: 0 0 0 3px rgba(47,107,76,.2); }
   .ver q { display: block; font: 600 13px/1.4 Montserrat, sans-serif; quotes: "«" "»"; }
   .ver p { margin: 3px 0 0; font-size: 12.5px; color: var(--suave); }
-  .ver small { display: block; margin-top: 4px; font: 600 10px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+  .ver small { display: block; margin-top: 4px; font: 600 10px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
   .ver.nueva { animation: aparece 380ms var(--ease); }
   @keyframes aparece { from { opacity: 0; transform: translateY(6px); } }
   .pie { padding: 10px 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--linea); display: grid; gap: 8px; }
@@ -123,7 +123,7 @@
   .botones { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
   .aviso { margin: 0; font-size: 12.5px; color: var(--suave); }
   .aviso.mal { color: var(--mal); }
-  .lectura { margin: 0 16px 6px; display: inline-flex; align-items: center; gap: 6px; font: 600 10.5px/1.3 Montserrat, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--vivo); }
+  .lectura { margin: 0 16px 6px; display: inline-flex; align-items: center; gap: 6px; font: 600 10.5px/1.3 var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase; color: var(--vivo); }
   .lectura i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
   /* La tarjeta «¿apruebas?»: lo que escribiría datos reales se detiene aquí */
@@ -412,7 +412,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-29-solecito"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-letra-guia"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

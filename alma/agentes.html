@@ -18,8 +18,8 @@
   main { max-width: 680px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) 18px max(40px, env(safe-area-inset-bottom)); }
   header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
   header .t { flex: 1; }
-  h1 { margin: 0; font: 400 32px/1.05 Valky, Georgia, serif; }
-  header small { display: block; margin-top: 6px; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); }
+  h1 { margin: 0; font: 500 28px/1.08 var(--letra-alma); letter-spacing: -.01em; }
+  header small { display: block; margin-top: 6px; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--suave); }
   .redondo { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; color: var(--tinta); text-decoration: none;
     box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
   .redondo svg { width: 20px; height: 20px; }
@@ -35,11 +35,11 @@
   .ov-ver::after { content: ""; position: absolute; inset: -4px 0; }   /* se ve de 36 px, se toca en 44 px */
   /* dónde estás: la ruta de niveles (toca uno para volver a él) */
   .ov-ruta { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px; }
-  .ov-paso { border: 0; background: none; color: rgba(232,236,249,.62); padding: 8px 4px; min-height: 36px; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+  .ov-paso { border: 0; background: none; color: rgba(232,236,249,.62); padding: 8px 4px; min-height: 36px; font: 600 9.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
   .ov-paso.aqui { color: #FFFDFB; }
   .ov-sep { color: rgba(232,236,249,.4); font: 500 11px Montserrat, sans-serif; }
-  .ov-cuentas { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: rgba(232,236,249,.62); }
-  .ov-cuentas b { font: 400 16px/1 Valky, Georgia, serif; color: #FFFDFB; margin-right: 4px; letter-spacing: 0; }
+  .ov-cuentas { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font: 600 9.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: rgba(232,236,249,.62); }
+  .ov-cuentas b { font: 400 15px/1 var(--letra-alma); color: #FFFDFB; margin-right: 4px; letter-spacing: 0; }
   .ov-cuentas .at b { color: #F2B08F; }
   .ov-lienzo { position: relative; height: clamp(360px, 104vw, 540px); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .ov-capa { position: absolute; inset: 0; }
@@ -53,9 +53,9 @@
     box-shadow: 0 9px 13px -6px rgba(0,0,0,.5), inset 0 -3px 5px rgba(110,90,80,.12), inset 0 2px 4px rgba(255,255,255,.8); }
   .ov-cuerpo::after { content: ""; position: absolute; inset: -1.6px; border-radius: 50%; border: 1.2px solid var(--c); opacity: .78; }
   .ov-cuerpo svg { width: 46%; height: 46%; }
-  .ov-ini { font: 400 11px/1 Valky, Georgia, serif; color: #A39B94; }
+  .ov-ini { font: 500 11px/1.08 var(--letra-alma); color: #A39B94; }
   .ov-halo { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, var(--c) 0%, transparent 62%); opacity: .5; z-index: 1; pointer-events: none; }
-  .ov-nom { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; white-space: nowrap; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #FFFDFB; text-shadow: 0 1px 8px rgba(14,20,48,.85); }
+  .ov-nom { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; white-space: nowrap; font: 600 9.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: #FFFDFB; text-shadow: 0 1px 8px rgba(14,20,48,.85); }
   .ov-alma { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; padding: 0; border: 0; background: none; z-index: 3; cursor: pointer; }
   .ov-alma-luz { position: absolute; inset: -26px; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, rgba(255,253,251,.95) 0%, rgba(220,226,246,.7) 16%, rgba(188,198,232,.32) 38%, rgba(158,171,217,0) 68%); }
@@ -74,8 +74,8 @@
   .ov-vista { position: absolute; inset: 0; overflow: auto; padding: 14px 10px 10px 10px; }
   .ov-vista[hidden] { display: none; }
   .ov-vista.entra { animation: ov-entra .45s cubic-bezier(.2,.8,.2,1); }
-  .ov-vista small { display: block; font: 700 9.5px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: rgba(232,236,249,.62); }
-  .ov-vista h3 { margin: 2px 0 10px; font: 400 24px/1.1 Valky, Georgia, serif; }
+  .ov-vista small { display: block; font: 700 9.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: rgba(232,236,249,.62); }
+  .ov-vista h3 { margin: 2px 0 10px; font: 500 21px/1.16 var(--letra-alma); letter-spacing: -.01em; }
   .ov-vista p { margin: 0 0 10px; font: 500 13px/1.45 Montserrat, sans-serif; color: rgba(255,253,251,.84); }
   .ov-lista { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
   .ov-lista li { padding: 9px 12px; border-radius: 14px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
@@ -83,7 +83,7 @@
   .ov-lista span { display: block; font: 500 12px/1.4 Montserrat, sans-serif; color: rgba(232,236,249,.72); }
   .ov-lista.pasos { counter-reset: paso; }
   .ov-lista.pasos li { counter-increment: paso; display: flex; gap: 10px; align-items: baseline; }
-  .ov-lista.pasos li::before { content: counter(paso); font: 400 16px/1 Valky, Georgia, serif; color: #F2B08F; }
+  .ov-lista.pasos li::before { content: counter(paso); font: 400 15px/1 var(--letra-alma); color: #F2B08F; }
   .ov-abrir { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #FFFDFB; color: #3E3F3F; text-decoration: none; font: 600 13px Montserrat, sans-serif; }
   .ov-pie { margin-top: 12px !important; font-size: 11px !important; color: rgba(232,236,249,.55) !important; }
   /* Alma siempre se ve: más adentro, su luz va en la esquina (tócala para volver a Tu equipo) */
@@ -96,9 +96,9 @@
     font: 500 11.5px/1.35 Montserrat, sans-serif; color: #FFFDFB; opacity: 0; transition: opacity .6s; pointer-events: none; }
   .ov-pista.on { opacity: 1; }
   .ov-ficha { min-height: 88px; margin-top: 4px; padding: 9px 13px; border-radius: 16px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
-  .ov-ficha small { display: block; font: 700 9.5px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: rgba(232,236,249,.62); }
+  .ov-ficha small { display: block; font: 700 9.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: rgba(232,236,249,.62); }
   .ov-ficha small.at { color: #F2B08F; }
-  .ov-ficha b { display: block; font: 400 17px/1.2 Valky, Georgia, serif; margin: 2px 0; }
+  .ov-ficha b { display: block; font: 500 16px/1.24 var(--letra-alma); margin: 2px 0; }
   .ov-ficha p { margin: 0; font: 500 12.5px/1.4 Montserrat, sans-serif; color: rgba(255,253,251,.84); }
   .ov-ficha p.de { margin-top: 3px; font-size: 11.5px; color: rgba(232,236,249,.62); }
   .ov-ficha p.lista b { display: inline; font: 600 12.5px Montserrat, sans-serif; }
@@ -109,9 +109,9 @@
   .ag { background: #fff; border-radius: 22px; padding: 16px; box-shadow: 0 22px 44px -30px rgba(70,50,40,.45); display: flex; flex-direction: column; gap: 8px; }
   .ag.pausado { opacity: .6; }
   .ag .arr { display: flex; align-items: center; gap: 8px; }
-  .ag h3 { margin: 0; flex: 1; font: 400 21px/1.1 Valky, Georgia, serif; }
+  .ag h3 { margin: 0; flex: 1; font: 500 18px/1.16 var(--letra-alma); }
   .ag .rol { font: 500 12px Montserrat, sans-serif; color: var(--suave); margin-top: -4px; }
-  .chip { font: 600 10px Montserrat, sans-serif; letter-spacing: .1em; text-transform: uppercase; padding: 9px 12px; min-height: 32px; border-radius: 999px; border: 0; cursor: pointer; position: relative; }
+  .chip { font: 600 10px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase; padding: 9px 12px; min-height: 32px; border-radius: 999px; border: 0; cursor: pointer; position: relative; }
   .chip::after { content: ""; position: absolute; inset: -6px 0; }   /* se ve de 32 px, se toca en 44 px */
   .chip.on { background: #E6EFE3; color: #3D6B52; } .chip.off { background: #EFEBE6; color: var(--suave); }
   .meta { font: 500 12px Montserrat, sans-serif; color: var(--suave); }
@@ -121,13 +121,13 @@
   .btn { align-self: flex-start; font: 600 12.5px Montserrat, sans-serif; padding: 9px 14px; min-height: 44px; border-radius: 14px; border: 0; cursor: pointer; background: #F3EFEA; color: var(--tinta); }
   .btn:disabled { opacity: .55; }
   .btn.si { background: rgba(233,130,106,.22); box-shadow: inset 0 0 0 1px var(--durazno); color: var(--tinta); } .btn.no { background: #F3EFEA; }
-  .sec { margin: 28px 4px 10px; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); display: flex; align-items: center; gap: 10px; }
+  .sec { margin: 28px 4px 10px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--suave); display: flex; align-items: center; gap: 10px; }
   .sec .btn { margin-left: auto; }
   .sec[hidden], .decisiones[hidden] { display: none; }   /* «Esperan tu sí» sale cuando llegan los datos, no antes */
   .decisiones.urgente .sec { margin-top: 14px; color: var(--durazno-t); }
   .decisiones.urgente .prop { box-shadow: inset 3px 0 0 var(--durazno), 0 18px 36px -28px rgba(70,50,40,.45); }
   .prop { background: #fff; border-radius: 20px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 18px 36px -28px rgba(70,50,40,.45); }
-  .prop .de { font: 600 10.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--durazno-t); }
+  .prop .de { font: 600 10.5px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; color: var(--durazno-t); }
   .prop h4 { margin: 4px 0 4px; font: 600 15px/1.4 Montserrat, sans-serif; }
   .prop p { margin: 0 0 10px; font: 500 13px/1.5 Montserrat, sans-serif; color: var(--suave); }
   .prop .bt { display: flex; gap: 8px; }
@@ -137,7 +137,7 @@
   .pb { font: 500 12.5px/1.5 Montserrat, sans-serif; color: #5A5856; }
   .pb summary { cursor: pointer; font-weight: 600; color: var(--durazno-t); list-style: none; min-height: 44px; display: flex; align-items: center; }
   .pb summary::-webkit-details-marker { display: none; }
-  .pb-f { margin: 6px 0 2px; } .pb-f b { display: block; font: 600 10px Montserrat, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); } .pb-f span { white-space: pre-line; }
+  .pb-f { margin: 6px 0 2px; } .pb-f b { display: block; font: 600 10px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase; color: var(--suave); } .pb-f span { white-space: pre-line; }
   .msg { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: #3E3F3F; color: #FAF8F6; padding: 10px 16px; border-radius: 999px;
     font: 500 13px Montserrat, sans-serif; opacity: 0; transition: opacity .3s; pointer-events: none; max-width: calc(100% - 32px); }
   .msg.on { opacity: 1; }
@@ -168,7 +168,7 @@
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/alma-client.js?v=2026-12-28-chats"></script>
 <!-- Los gestos de la mano (Decisión 051): SANiveles es el contrato; el organigrama se registra ahí al montarse. -->
-<script src="../js/sa-niveles.js?v=2026-12-12-gestos"></script>
+<script src="../js/sa-niveles.js?v=2026-12-31-letra"></script>
 <script src="../js/sa-gestos-reglas.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
@@ -282,7 +282,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-29-solecito"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-letra-guia"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

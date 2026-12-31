@@ -31,4 +31,7 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
 ## Dónde vive
 - `js/creador-lapiz.js` (la hoja, la firma y el paso al movie still) · `apps-script/creador.js` (dónde se guarda) · `alma/creador.html`
 - `.github/creador-corrido.js` revisa qué stills se rehacen.
+- `apps-script/creadorprecio.js` pone la puerta de lo que cuesta: relee la escena y las hojas del Drive, exige la hoja aprobada de quienes
+  salen y un sí que vale una vez para ese precio exacto. El último precio visto es el único que vale, lo que se está haciendo
+  queda apartado por panel, y el modelo aprobado se usa o no se usa ninguno. Todavía no genera. Lo revisa `.github/creador-precio.js`.
 - `.github/creador-hoja.js` corre el lápiz y las funciones del Hub con un Drive de mentira.

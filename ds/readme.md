@@ -126,6 +126,10 @@ con área degradada, tooltip al pasar el cursor, y la barra del mes en curso en 
 **Capa de dominio (solo EPI):** 9 categorías de trabajo con su par bg/fg, todas AA ≥4.5. Viven en `tokens/domain.css`, no en el core.
 
 ### Tipografía
+**La letra de Alma** (`--letra-alma`, `tokens/fonts.css`): Montserrat, para todo título (peso 500, `letter-spacing` de −0.01
+a −0.025em) y número grande (400, 1 de interlínea) de Alma, Cocina, Health, Body, Sala y Los 4. Sin itálica. Un rótulo en
+mayúsculas usa `--letra-rotulo`, que le pone la Λ del logo (Decisión 266). Lo de abajo, con Valky, es de **Spacio AM**: el Hub, los recibos y los tutoriales.
+
 **Valky** (serif, self-hosted, 4 caras) para titulares y prosa editorial — **nunca para números**.
 **Montserrat** para cuerpo, UI y **siempre** números, con tracking `0.14em` (esto es lo que le da el aire editorial).
 **Cormorant Garamond** es el fallback visible de Valky, cargado en todas las apps. Playfair quedó fuera.
@@ -143,7 +147,7 @@ No es otro estilo: son los colores, letras y vidrios de arriba, usados siempre d
 
 | Paso | Token | Tamaño | Letra | Para qué |
 |---|---|---|---|---|
-| Título | `--sa-t-titulo` | `clamp(22px, 6.2vw, 34px)` | Valky, 1.12 | el título grande de una pantalla (`.sa-titulo-pantalla`): en 390 px cabe en 2 líneas |
+| Título | `--sa-t-titulo` | `clamp(20px, 5.5vw, 30px)` | `--letra-alma` 500, 1.16 | el título grande de una pantalla (`.sa-titulo-pantalla`): en 390 px cabe en 2 líneas |
 | Subtítulo | `--sa-t-subtitulo` | 18px | Montserrat 600 | el nombre de un bloque o tarjeta |
 | Cuerpo | `--sa-t-cuerpo` | 15px | Montserrat | lo que se lee |
 | Nota | `--sa-t-nota` | 13px | Montserrat | ayudas y detalles, en la tinta suave |
@@ -288,7 +292,7 @@ selector global. Fechas en español corto (`14 ago 2026`).
 | `github.md` | Asociación con los repos fuente y registro de sincronización. |
 | `thumbnail.html` | Tile de marca del sistema. |
 | `tokens/` | `fonts` · `colors` · `typography` · `spacing` · `radius-shadow` · `motion` · `domain` · `base` |
-| `fonts/` | Valky Light / Regular / Semibold / Bold (OTF, self-hosted). |
+| `fonts/` | Valky Light / Regular / Semibold / Bold (OTF) y la letra de Alma (`AlmaRotulos`, 400, 500 y 600, WOFF2, licencia OFL), self-hosted. |
 | `assets/` | Logos (SVG/JPEG/PNG), `brushstroke.svg`, `star.svg`, `glyphs/`, `photos/`, `brand/`, fotografía lifestyle y merch. |
 | `guidelines/` | 21 tarjetas specimen de fundamentos (Colors, Type, Spacing, Brand). |
 

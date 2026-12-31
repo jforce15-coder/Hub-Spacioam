@@ -77,7 +77,7 @@
     /* la píldora: una sola pieza que se estira (morph de ancho, no de lugar) */
     '.apa .apa-pil{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;max-width:100%;box-sizing:border-box;padding:6px 8px 6px 18px;border-radius:999px;border:0;font:inherit;text-align:left;transition:max-width .45s cubic-bezier(.22,1,.36,1),border-radius .45s cubic-bezier(.22,1,.36,1)}',
     '.apa .apa-pil.solo{padding-right:18px}',
-    '.apa .apa-pil .ag-frase{margin:0;font:400 17px/1.12 Valky,"Cormorant Garamond",Georgia,serif;color:inherit;text-shadow:none;overflow:hidden;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}',
+    '.apa .apa-pil .ag-frase{margin:0;font:400 16px/1.25 var(--letra-alma,Montserrat,sans-serif);color:inherit;text-shadow:none;overflow:hidden;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}',
     '.apa .ag-b{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:4px 14px;border:0;border-radius:999px;font:600 13px/1.15 Montserrat,system-ui,sans-serif;flex:none;cursor:pointer}',
     '.apa .ag-b small{font-size:10px;font-weight:600;opacity:.8}',
     '.apa .ag-lleno{background:var(--color-peach,#E9826A);color:var(--color-ink,#3E3F3F)}'   /* tinta oscura sobre durazno, como Alma guía (5:1) */,

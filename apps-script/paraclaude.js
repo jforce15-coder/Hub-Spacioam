@@ -161,12 +161,18 @@ function paraClaudeCrear_(adm, inp) {
   return { ok: true, id: id, issue: issue || undefined, claude: disparo.ok, nivel: nivel, nivelNota: disparo.ok ? (disparo.nota || '') : '', micro: { id: m.id, nombre: m.nombre, ajuste: ajuste, segunda: segunda, parte: m.parte, nivel: nivel, unido: uni ? uni.por : '' },
     nota: disparo.ok ? 'Listo, quedó pedido.' : paraClaudeNotaFallo_(disparo, issue) };
 }
+/* Todo texto que el Hub escribe en GitHub pasa por aquí: sin correos, teléfonos ni códigos (avisoSinDatos_), línea por línea para
+   no romper la sangría. La instrucción de Claudio va completa aparte. Decisión 268 (docs/decisiones/268-lo-del-chat-no-va-en-el-pedido.md) */
+function pedidoPublico_(t) {
+  return String(t == null ? '' : t).replace(/"(dijo|seguimiento_de|resumen_de_alma)": "(?:[^"\\]|\\.)*"/g, '"$1": "(en privado)"')   // un pedido viejo que sale tarde
+    .split(/(\n|\\n)/).map(function (l, i) { return i % 2 ? l : /^\s*/.exec(l)[0] + avisoSinDatos_(l); }).join('');   // en el JSON el salto va escrito: \\n
+}
 /* El issue del pedido en GitHub. Devuelve su enlace o '' (sin cupo de Google, GitHub caído…): nunca rompe el pedido. */
 function paraClaudeIssue_(tok, app, titulo, cuerpo, tipo, prioridad) {
   try {
     var r = uf_('https://api.github.com/repos/' + PARA_CLAUDE_REPO_ + '/issues', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      payload: JSON.stringify({ title: '[' + (app || 'Otro') + '] ' + titulo, body: cuerpo, labels: ['alma-mejora', String(tipo || 'mejora'), 'prioridad-' + (prioridad || 'normal')] }) });
+      payload: JSON.stringify({ title: '[' + (app || 'Otro') + '] ' + pedidoPublico_(titulo), body: pedidoPublico_(cuerpo), labels: ['alma-mejora', String(tipo || 'mejora'), 'prioridad-' + (prioridad || 'normal')] }) });
     if (r.getResponseCode() < 300) return JSON.parse(r.getContentText()).html_url || '';
     console.error('GitHub issue ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
   } catch (e) { console.error('paraClaude GitHub: ' + e); }

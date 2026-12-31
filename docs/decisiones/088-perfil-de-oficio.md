@@ -28,8 +28,8 @@ pestañas con la línea que marca la elegida y carruseles de tarjetas. Sin feed 
    - **Diseña el tuyo**: describe en palabras (o con la voz, `SAMicrofono`) y Alma devuelve un tema
      (`perfil_oficio` `que: "estilo_disenar"`; el modelo rápido de Cocina, prompt en JSON, respuesta solo JSON; si el
      tema no pasa, lo intenta una vez más diciendo por qué; como mucho 12 al día por persona, contados antes de llamar).
-   Lo que se ve es siempre lo mismo: solo cambian colores (#RRGGBB), la letra (lista cerrada: Valky, Cormorant,
-   Montserrat o la del sistema, las que el Hub ya carga), la forma (suave o recta), un detalle (ninguno, pespunte o luz)
+   Lo que se ve es siempre lo mismo: solo cambian colores (#RRGGBB), la letra (lista cerrada: la de Alma o la del
+   sistema; Decisión 266), la forma (suave o recta), un detalle (ninguno, pespunte o luz)
    y dos textos propios (cap, máximo 40; nota, máximo 140), escapados. **Un tema es solo datos**: lo valida
    `poTemaValidar_` (bloque TEMA), que se niega a lo que no sea hex, letra de la lista o texto corto, tira lo demás y
    ajusta el texto suave y el del acento hasta 4.5:1. El bloque está igual en `js/sa-perfil-oficio.js` y en

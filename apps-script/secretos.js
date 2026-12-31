@@ -8,7 +8,8 @@
    (directo y Vertex); y al guardar cada fila del chat (texto y acciones), para que tampoco lleguen a las sesiones de Claude
    que leen el historial (op_rango, op_ultimos). Nadie más arma su propio tachado: .github/secretos-tachar.js lo revisa.
    Qué se tacha (y qué NO, a propósito):
-     · llaves con prefijo conocido (sk-ant-, sk-, nvapi-, ghp_/gho_/github_pat_, AIza, xox?-, AKIA, rk_/pk_live_, whsec_);
+     · llaves con prefijo conocido (sk-ant-, sk-, nvapi-, ghp_/gho_/github_pat_, AIza, xox?-, AKIA, rk_/pk_live_, whsec_,
+       dsbot-, y sk_ con 32 o más, si trae algún número: un nombre largo de código no es una llave);
      · encabezados «Bearer …» y JWT (tres trozos base64url que empiezan con eyJ);
      · tarjetas: 13 a 19 dígitos (con espacios o guiones) que pasan Luhn y empiezan como una tarjeta (3, 4, 5, 6 o, con 16, 2221 a 2720);
      · códigos de verificación: 4 a 8 dígitos SOLO junto a «código de verificación», «verification code», «OTP», «código de
@@ -17,7 +18,7 @@
      · NO se tachan cuentas bancarias, teléfonos ni correos: son datos de la operación (la página Pagar, los huéspedes).
    Lo tachado queda como «[llave quitada]», «[tarjeta quitada]», «[código quitado]» para que el modelo sepa que había algo. */
 
-var SECRETOS_LLAVE_RE_ = /\b(?:sk-ant-[A-Za-z0-9_\-]{16,}|sk-(?:proj-)?[A-Za-z0-9_\-]{20,}|nvapi-[A-Za-z0-9_\-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_\-]{30,}|xox[abpsr]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}|(?:rk|sk|pk)_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,})/g;
+var SECRETOS_LLAVE_RE_ = /\b(?:sk-ant-[A-Za-z0-9_\-]{16,}|sk-(?:proj-)?[A-Za-z0-9_\-]{20,}|nvapi-[A-Za-z0-9_\-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_\-]{30,}|xox[abpsr]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}|(?:rk|sk|pk)_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,}|sk_(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{32,}|ds[bB]ot-[A-Za-z0-9_\-]{8,})/g;
 var SECRETOS_BEARER_RE_ = /\b(Bearer)\s+[A-Za-z0-9._~+\/=\-]{20,}/g;
 var SECRETOS_JWT_RE_ = /\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}/g;
 var SECRETOS_TARJETA_RE_ = /(?:^|[^\d])((?:2[2-7]|[3-6]\d)\d\d(?:[ \u00a0\-]?\d){9,15})(?!\d)/g;

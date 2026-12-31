@@ -30,7 +30,7 @@
       '.slg{position:fixed;z-index:9000;left:50%;font:14px/1.35 Montserrat,-apple-system,system-ui,sans-serif;color:#2E2D2C;-webkit-font-smoothing:antialiased}' +
       '.slg svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}' +
       '.slg i{display:grid;place-items:center;flex:none;border-radius:50%;background:#F7ECE7;color:#B3553E}' +
-      '.slg small{display:block;font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-family:var(--letra-alma,Montserrat,sans-serif);color:#B3553E}' +
+      '.slg small{display:block;font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-family:var(--letra-rotulo,Montserrat,sans-serif);color:#B3553E}' +
       '.slg b{display:block;font:500 .99rem/1.16 var(--letra-alma,Montserrat,sans-serif)}' +
       '.slg span{display:block;color:#77716C;font-size:.8rem}' +
       /* A · insignia */
@@ -39,7 +39,7 @@
       /* B · tarjeta */
       '.slg.tarjeta{top:50%;width:min(86vw,340px);padding:26px 22px 18px;border-radius:24px;background:#fff;text-align:center;box-shadow:0 30px 80px -20px rgba(20,14,10,.7);transform:translate(-50%,-46%) scale(.94);opacity:0;transition:transform .4s cubic-bezier(.22,.61,.36,1),opacity .3s}' +
       '.slg.tarjeta.on{transform:translate(-50%,-50%);opacity:1}.slg.tarjeta i{width:84px;height:84px;padding:20px;margin:0 auto 12px}.slg.tarjeta b{font-size:1.23rem;margin:4px 0}' +
-      '.slg.tarjeta button{margin-top:14px;min-height:44px;width:100%;border:0;border-radius:999px;background:#2E2D2C;color:#fff;font:600 .82rem var(--letra-alma,Montserrat,sans-serif);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}' +
+      '.slg.tarjeta button{margin-top:14px;min-height:44px;width:100%;border:0;border-radius:999px;background:#2E2D2C;color:#fff;font:600 .82rem var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}' +
       '.slg-velo{position:fixed;inset:0;z-index:8999;background:rgba(11,10,9,.45);opacity:0;transition:opacity .3s}.slg-velo.on{opacity:1}' +
       /* C · sello */
       '.slg.sello{bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:14px;width:min(92vw,440px);padding:14px 16px;border-radius:22px;background:#fff;box-shadow:0 20px 50px -18px rgba(40,28,22,.6);transform:translate(-50%,150%);transition:transform .5s cubic-bezier(.22,.61,.36,1)}' +

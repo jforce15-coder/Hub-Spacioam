@@ -31,7 +31,7 @@
 
 /* ── Cabecera: volver · la etiqueta corta · Modo calma; abajo, el progreso en segmentos ── */
 :root .sp-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--sp-fg); }
-:root .sp-cabeza .sp-et { flex: 1; min-width: 0; font: 600 11px/1.2 var(--letra-alma,Montserrat,sans-serif); letter-spacing: .14em; text-transform: uppercase;
+:root .sp-cabeza .sp-et { flex: 1; min-width: 0; font: 600 11px/1.2 var(--letra-rotulo,Montserrat,sans-serif); letter-spacing: .14em; text-transform: uppercase;
   color: var(--sp-fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root .sp-cabeza .sp-et b { color: var(--sp-fg); font-weight: 600; }
 :root .sp-cabeza .sp-segs { flex: 0 0 100%; }

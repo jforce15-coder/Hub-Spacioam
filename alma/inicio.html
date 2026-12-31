@@ -147,7 +147,7 @@
   .ord-cta { display: block; width: 100%; min-height: 50px; margin-top: 10px; border: 0; border-radius: 99px; background: #2E2D2C; color: #fff; font: 600 16px Montserrat, system-ui, sans-serif; cursor: pointer; }
   .ord-cta.sec { background: rgba(62,63,63,.08); color: #2E2D2C; }
   .ord-cta[disabled] { opacity: .5; cursor: default; }
-  .ord-etq { margin: 0 6px 7px; font: 600 11px var(--letra-alma); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
+  .ord-etq { margin: 0 6px 7px; font: 600 11px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   #arch-panel.ritmo-on > :not(.asa):not(#ord-pag) { display: none !important; }
   #ord [hidden], #ord-pag [hidden] { display: none !important; }   /* hidden gana a display:flex/grid/block */
   .ord-vuelve { min-height: 44px; padding: 0 4px; border: 0; background: none; font: 600 14px Montserrat, system-ui, sans-serif; color: #3F68C9; cursor: pointer; }
@@ -276,7 +276,7 @@
   .fila.boton { cursor: pointer; justify-content: center; font-weight: 600; }
   .fila.boton.rojo { color: #D9583A; }
   .fila a { color: inherit; text-decoration: none; flex: 1; }
-  .tit-g { margin: 18px 4px 8px; font: 600 10.5px var(--letra-alma); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
+  .tit-g { margin: 18px 4px 8px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   /* Notificaciones: el nivel con un selector nativo (en el iPhone abre la rueda) y, si baja de «Todo», por cuánto tiempo */
   .fila .et.n { white-space: nowrap; }
   .fila .sel { position: relative; flex: 0 1 auto; min-width: 0; max-width: 62%; }
@@ -544,7 +544,7 @@
   /* Su propia clase (aj-velo): con «velo» heredaba el opacity:0 del velo de las ventanas y la foto clara dejaba el texto sin leer (13-dic). */
   #panel .aj-velo { position: absolute; pointer-events: none; inset: 0; background: linear-gradient(180deg, rgba(22,17,16,.3) 0, rgba(22,17,16,0) 20%, rgba(22,17,16,0) 36%, rgba(22,17,16,.5) 58%, rgba(22,17,16,.86) 100%); }
   #panel .aj-hoja .txt, #panel .aj-tapa .txt { position: absolute; left: 18px; right: 18px; bottom: 18px; text-align: left; text-shadow: 0 1px 14px rgba(22,17,16,.35); }
-  #panel .aj-etiq { display: block; font: 600 10px var(--letra-alma); letter-spacing: .16em; text-transform: uppercase; color: #FFD3C5; }
+  #panel .aj-etiq { display: block; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: #FFD3C5; }
   #panel .aj-hoja h3, #panel .aj-tapa h3 { margin: 7px 0 6px; font: 500 30px/1.08 var(--letra-alma); letter-spacing: -.01em; color: #FFFDFB; }
   #panel .aj-hoja .est { display: flex; align-items: center; gap: 7px; font-size: 13px; }
   #panel .aj-hoja .est i { width: 7px; height: 7px; border-radius: 50%; background: #CFC7C1; flex: none; }
@@ -574,7 +574,7 @@
   #panel .aj-volver span { width: 9px; height: 9px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); margin: 0 2px 0 4px; }
   #panel .aj-tapa { position: relative; display: block; width: 100%; height: 300px; margin: 0 0 20px; padding: 0; border: 0; border-radius: 26px; overflow: hidden; background: #2F3030; color: #FFFDFB; cursor: pointer; font: inherit; }
   #panel .aj-estante { margin: 0 0 18px; }
-  #panel .aj-estante h4 { display: flex; justify-content: space-between; margin: 0 4px 9px; font: 600 10px var(--letra-alma); letter-spacing: .16em; text-transform: uppercase; color: #B5624E; }
+  #panel .aj-estante h4 { display: flex; justify-content: space-between; margin: 0 4px 9px; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: #B5624E; }
   #panel .aj-estante h4 span { color: var(--aj-suave); letter-spacing: 0; }
   #panel .aj-fila-r { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 1px; }
   #panel .aj-fila-r::-webkit-scrollbar { display: none; }
@@ -614,7 +614,7 @@
   /* grabado en la piedra, como el destello de Alma: gris cálido, luz abajo y sombra arriba */
   .esf svg { width: 36%; height: 36%; color: #CBC4BC; filter: drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 -.8px 0 rgba(80,70,60,.32)); }
   .esf .nom { position: absolute; left: 50%; top: calc(100% + 11px); transform: translateX(-50%); white-space: nowrap; opacity: var(--lq, 0);
-    font: 600 10.5px var(--letra-alma); letter-spacing: .12em; text-transform: uppercase; color: #FFFDFB; text-shadow: 0 1px 10px rgba(40,25,25,.5); }
+    font: 600 10.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: #FFFDFB; text-shadow: 0 1px 10px rgba(40,25,25,.5); }
   @keyframes esf-quieta { 0%, 100% { transform: scale(1); } 50% { transform: scale(.97); } }
   @keyframes esf-halo { 0%, 100% { transform: scale(1); opacity: .42; } 50% { transform: scale(1.12); opacity: .8; } }
   /* UNA ROCA, UN PULSO (Juan, 16-nov-2026: «el pulse de la roca es súper importante […] sin ningún conflicto con las
@@ -670,7 +670,7 @@
   /* Arriba: dónde estás y cómo volver (atrás). Abajo: la ficha de lo que tocaste, sin tapar la roca. */
   .nv-miga { position: fixed; left: 50%; top: 0; z-index: 2147482300; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; min-height: 44px; max-width: calc(100% - 32px);
     padding: 0 18px 0 10px; border: 0; border-radius: 999px; cursor: pointer; color: #FFFDFB; background: rgba(255,255,255,.26); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
-    font: 600 11px var(--letra-alma); letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,25,25,.35); white-space: nowrap;
+    font: 600 11px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,25,25,.35); white-space: nowrap;
     opacity: 0; pointer-events: none; transition: opacity .2s cubic-bezier(.23,1,.32,1); -webkit-tap-highlight-color: transparent; }
   .nv-miga.on { opacity: 1; pointer-events: auto; }
   .nv-miga:not(.on) { visibility: hidden; transition: opacity .2s cubic-bezier(.23,1,.32,1), visibility 0s linear .2s; }
@@ -699,7 +699,7 @@
   .av-pil .p { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c, #E9826A); box-shadow: 0 0 10px var(--c, #E9826A); }
   .av-pil .t { flex: 1; min-width: 0; transition: opacity .25s ease; }
   .aviso.cambia .av-pil .t { opacity: 0; }
-  .av-pil small { display: block; font: 700 9.5px var(--letra-alma); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
+  .av-pil small { display: block; font: 700 9.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   .av-pil b { display: block; margin-top: 3px; font: 500 14px/1.35 Montserrat, system-ui, sans-serif; white-space: normal; overflow-wrap: anywhere; }   /* el título se lee entero, nunca cortado a mitad de frase */
   .av-pil .n { flex: none; font: 600 11px Montserrat, system-ui, sans-serif; color: #6F6867; font-variant-numeric: tabular-nums; }
   .av-cu { display: none; max-height: min(60vh, 520px); overflow: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
@@ -723,7 +723,7 @@
   .areas header { display: flex; align-items: center; gap: 10px; padding: 18px 18px 10px; }
   .areas header .t { flex: 1; min-width: 0; }
   .areas header b { display: block; font: 500 26px/1.08 var(--letra-alma); letter-spacing: -.01em; }
-  .areas header small { display: block; margin-top: 6px; font: 600 10px var(--letra-alma); letter-spacing: .16em; text-transform: uppercase; color: #6F6867; }
+  .areas header small { display: block; margin-top: 6px; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: #6F6867; }
   .areas .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: #3E3F3F;
     background: #fff; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
   .areas .redondo svg { width: 20px; height: 20px; }
@@ -751,7 +751,7 @@
   .area.ideas { background: linear-gradient(150deg, #F3E3D3, #E8CDB5); }
   .area.interes { background: linear-gradient(150deg, #EFE9DF, #DCD3C4); }
   .area.ocio { background: linear-gradient(150deg, #EDE6E4, #D9CCC8); }
-  .sec-t { margin: 22px 4px 10px; font: 600 10.5px var(--letra-alma); letter-spacing: .16em; text-transform: uppercase; color: #6F6867; }
+  .sec-t { margin: 22px 4px 10px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: #6F6867; }
   .tarjeta { background: #fff; border-radius: 22px; padding: 16px; margin-bottom: 10px; box-shadow: 0 22px 44px -30px rgba(70,50,40,.45); }
   .tarjeta h4 { margin: 0; font: 600 16px Montserrat, system-ui, sans-serif; }
   .tarjeta p { margin: 5px 0 0; font: 500 13px/1.45 Montserrat, system-ui, sans-serif; color: #8A8580; }
@@ -763,7 +763,7 @@
   .conv .arr { display: flex; gap: 8px; align-items: baseline; }
   .conv .arr h4 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
   .conv .arr small { flex: none; font: 600 10.5px Montserrat, system-ui, sans-serif; color: #A39B93; }
-  .conv .de { margin-top: 3px; font: 600 10.5px var(--letra-alma); letter-spacing: .06em; text-transform: uppercase; color: #C9705E; }
+  .conv .de { margin-top: 3px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase; color: #C9705E; }
   .conv p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .mover { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
   .mover button { padding: 7px 11px; border-radius: 12px; border: 0; cursor: pointer; background: #F3EFEA; color: #3E3F3F; font: 600 11.5px Montserrat, system-ui, sans-serif; }
@@ -781,7 +781,7 @@
   .grupo.abierta .gr-cu { display: block; }
   .grupo .gr-cu .san-pc { margin: 0 0 10px; }
   .grupo .nt { padding: 12px; margin-bottom: 10px; border-radius: 16px; background: #F6F3F0; }
-  .grupo .nt small { display: block; font: 700 9.5px var(--letra-alma); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
+  .grupo .nt small { display: block; font: 700 9.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   .grupo .nt b { display: block; margin-top: 4px; font: 600 14px/1.35 Montserrat, system-ui, sans-serif; overflow-wrap: anywhere; }
   .grupo .nt p { white-space: pre-wrap; }
   .grupo .ir { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
@@ -814,7 +814,7 @@
     font: 500 calc(var(--d) * .32)/1.08 var(--letra-alma); letter-spacing: -.01em; color: var(--c3); }
   .eo-it.proy .eo-cuerpo::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 1.5px solid var(--c); opacity: .8; }
   .eo-nom { position: absolute; left: 50%; top: calc(50% + var(--d) / 2 + 4px); transform: translateX(-50%); max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    padding: 1px 5px; border-radius: 6px; background: rgba(250,248,246,.86); font: 600 9.5px var(--letra-alma); letter-spacing: .06em; text-transform: uppercase; color: #6E6862; pointer-events: none; }
+    padding: 1px 5px; border-radius: 6px; background: rgba(250,248,246,.86); font: 600 9.5px var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase; color: #6E6862; pointer-events: none; }
   /* lo que pide atención: una luna de su color (pendiente con «!», aviso con campana) */
   .eo-it.luna .eo-cuerpo { background: radial-gradient(circle at 38% 32%, var(--c2), var(--c) 70%, var(--c3)); color: #fff; box-shadow: 0 8px 16px -8px var(--c3); }
   .eo-it.luna.aviso .eo-cuerpo { background: #fff; color: var(--c3); box-shadow: 0 8px 16px -10px rgba(40,28,24,.4), inset 0 0 0 1.5px var(--c); }
@@ -832,7 +832,7 @@
   .eo-ley i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
   .eo-det { margin-top: 10px; }
   .eo-det .tarjeta { position: relative; }
-  .eo-det .tag { margin-bottom: 6px; font: 600 10px var(--letra-alma); letter-spacing: .14em; text-transform: uppercase; color: var(--c3); }
+  .eo-det .tag { margin-bottom: 6px; font: 600 10px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--c3); }
   .eo-det .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; cursor: pointer; color: #A39B93; font: 400 20px/1 Montserrat, system-ui, sans-serif; }
   .eo-det .ir { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .eo-det .ir button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; background: #3E3F3F; color: #fff; font: 600 12.5px Montserrat, system-ui, sans-serif; }
@@ -905,14 +905,14 @@
     border-right: 1.5px dashed rgba(62,63,63,.16); }
   .vj-vivo .num { display: block; font: 600 21px/1 Montserrat, system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; }
   .vj-vivo .por { display: block; margin-top: 4px; font: 500 10px/1.25 Montserrat, system-ui, sans-serif; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .vj-vivo .meta { display: flex; align-items: center; gap: 5px; font: 600 9.5px var(--letra-alma); letter-spacing: .1em; text-transform: uppercase; color: #6F6867; white-space: nowrap; overflow: hidden; }
+  .vj-vivo .meta { display: flex; align-items: center; gap: 5px; font: 600 9.5px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase; color: #6F6867; white-space: nowrap; overflow: hidden; }
   .vj-vivo .meta .p { flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
   .vj-vivo .meta .e { overflow: hidden; text-overflow: ellipsis; }
   .vj-vivo .meta .e.ok { color: #3d6b52; } .vj-vivo .meta .e.tarde, .vj-vivo .meta .e.mal { color: #B54D36; }
   .vj-vivo .der { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; padding: 14px 0 12px; }
   .vj-vivo .cel { padding: 0 8px; display: flex; flex-direction: column; min-width: 0; }
   .vj-vivo .cel + .cel { border-left: .5px solid rgba(62,63,63,.12); }
-  .vj-vivo .et { font: 600 9px var(--letra-alma); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; white-space: nowrap; }
+  .vj-vivo .et { font: 600 9px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; white-space: nowrap; }
   .vj-vivo .val { margin-top: 5px; font: 400 26px/1 var(--letra-alma); letter-spacing: .01em; white-space: nowrap; }
   .vj-vivo .val.h { margin-top: 3px; font: 500 25px/1.2 Montserrat, system-ui, sans-serif; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
   .vj-vivo .val.pend { margin-top: 7px; font: 500 13px/1.3 Montserrat, system-ui, sans-serif; color: #6F6867; white-space: normal; }
@@ -931,7 +931,7 @@
   body.orbita-on .vj-salas, body.san-hoja .vj-salas { opacity: 0 !important; pointer-events: none !important; }
   body.orbita-on .vj-salas *, body.san-hoja .vj-salas * { pointer-events: none !important; }
   .vj-salas .tab { pointer-events: auto; position: relative; margin-left: 18px; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px 1px; border: 0; cursor: pointer;
-    border-radius: 0 0 12px 12px; background: rgba(250,250,250,.96); color: #6F6867; font: 600 9.5px var(--letra-alma); letter-spacing: .1em; text-transform: uppercase;
+    border-radius: 0 0 12px 12px; background: rgba(250,250,250,.96); color: #6F6867; font: 600 9.5px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase;
     box-shadow: 0 12px 22px -16px rgba(70,50,40,.55); -webkit-tap-highlight-color: transparent; }
   .vj-salas .tab::before { content: ""; position: absolute; inset: -6px -4px -12px; }   /* 44 px para el dedo */
   .vj-salas .tab .p { flex: none; width: 5px; height: 5px; border-radius: 50%; background: #E9826A; }
@@ -954,7 +954,7 @@
   .panel.viaje h2 { margin-bottom: 10px; }
   #vj-velo { z-index: 2147483240; }
   .vj-card { background: #fff; border-radius: 24px; padding: 16px 16px 14px; margin-bottom: 12px; box-shadow: 0 22px 44px -30px rgba(70,50,40,.45); }
-  .vj-tag { display: flex; align-items: center; gap: 8px; font: 700 10px var(--letra-alma); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
+  .vj-tag { display: flex; align-items: center; gap: 8px; font: 700 10px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   .vj-tag .p { width: 8px; height: 8px; border-radius: 50%; background: #E9826A; flex: none; }
   .vj-tag.foco { color: #C9705E; }
   .vj-ruta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
@@ -969,7 +969,7 @@
   .vj-vuelo small { display: block; margin-top: 2px; font: 500 12px Montserrat, system-ui, sans-serif; color: #8A8580; }
   .vj-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
   .vj-datos div { background: #F6F2EE; border-radius: 14px; padding: 9px 8px; min-width: 0; }
-  .vj-datos small { display: block; font: 700 9px var(--letra-alma); letter-spacing: .06em; text-transform: uppercase; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vj-datos small { display: block; font: 700 9px var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vj-datos i { display: block; margin-top: 2px; font: 500 10px Montserrat, system-ui, sans-serif; font-style: normal; color: #8A8580; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vj-datos i.cambio { color: #B54D36; }
   .vj-datos b { display: block; margin-top: 3px; font: 600 17px Montserrat, system-ui, sans-serif; color: #3E3F3F; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -998,7 +998,7 @@
   .vj-tray summary small { display: block; font: 500 12px Montserrat, system-ui, sans-serif; color: #8A8580; margin-top: 2px; }
   .vj-tray summary::after { content: ""; width: 8px; height: 8px; border: solid #A39B93; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .3s ease; flex: none; }
   .vj-tray[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
-  .vj-dia { padding: 4px 14px 2px; font: 700 9.5px var(--letra-alma); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
+  .vj-dia { padding: 4px 14px 2px; font: 700 9.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #6F6867; }
   .vj-tr { display: grid; grid-template-columns: 56px 1fr auto; gap: 4px 10px; align-items: baseline; padding: 10px 14px; border-top: .5px solid rgba(62,63,63,.1); }
   .vj-tr .hs { font: 600 15px Montserrat, system-ui, sans-serif; color: #3E3F3F; font-variant-numeric: tabular-nums; }
   .vj-tr .hs small { display: block; font: 500 12px Montserrat, system-ui, sans-serif; color: #8A8580; }
@@ -1062,7 +1062,7 @@
   .pr-b small { font: 500 11.5px/1.3 Montserrat, system-ui, sans-serif; color: #8A8580; }
   .pr-b .pr-n { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .pr-b svg { flex: none; width: 26px; height: 15px; }
-  .pr-b .hoy { flex: none; font: 700 9.5px var(--letra-alma); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #C25F45; }
+  .pr-b .hoy { flex: none; font: 700 9.5px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #C25F45; }
   .pr-b[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #E9826A; }
   .pr-b:active { transform: scale(.97); }
   .pr-b:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
@@ -1083,7 +1083,7 @@
   .tv-asa { display: block; width: 100%; height: 22px; border: 0; padding: 0; background: none; cursor: pointer; }
   .tv-asa::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: #D8D4CE; margin: 0 auto; }
   .tv-cuerpo { cursor: pointer; max-height: max(170px, calc(100dvh - 420px)); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .tv-eti { font: 600 10px var(--letra-alma); letter-spacing: .26em; text-transform: uppercase; color: #6F6867; }
+  .tv-eti { font: 600 10px var(--letra-rotulo); letter-spacing: .26em; text-transform: uppercase; color: #6F6867; }
   .tv-eti i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #E9826A; margin-right: 7px; vertical-align: 1px; }
   .tv-cab { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
   .tv-av { flex: none; width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #C9B8A8, #8F7F74); color: #fff; font: 600 15px Montserrat, system-ui, sans-serif;
@@ -1099,7 +1099,7 @@
   .tv-fechas { display: grid; grid-template-columns: 1fr 1fr .72fr; border: 1px solid #D8D4CE; border-radius: 14px; overflow: hidden; margin-top: 12px; }
   .tv-fechas div { padding: 8px 11px; min-width: 0; }
   .tv-fechas div + div { border-left: 1px solid #D8D4CE; }
-  .tv-fechas small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-alma); color: #6F6867; }
+  .tv-fechas small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-rotulo); color: #6F6867; }
   .tv-fechas b { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; white-space: nowrap; }
   .tv-fechas em { font-style: normal; font-size: 11px; color: #6F6867; }
   .tv-datos { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 12px; }
@@ -1111,7 +1111,7 @@
   .tv-msg small { display: block; font-size: 10px; color: #6F6867; margin-top: 2px; }
   .tv-prom { margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: #F5E6BF; color: #6F5210; font-size: 12px; }
   .tv-sem { margin-top: 12px; }
-  .tv-sem > small { display: block; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-alma); color: #6F6867; margin-bottom: 5px; }
+  .tv-sem > small { display: block; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-rotulo); color: #6F6867; margin-bottom: 5px; }
   .tv-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .tv-dia { border-radius: 8px; padding: 4px 0 5px; text-align: center; font: 600 11px/1.2 Montserrat, system-ui, sans-serif; background: #E1EEE5; color: #2F5B43; }
   .tv-dia small { display: block; font-size: 9px; font-weight: 500; opacity: .8; }
@@ -1174,7 +1174,7 @@
   #sa-nav-root .san-ov.ending .tvb { opacity: .25; }
   .tvb.sale { opacity: 0; pointer-events: none; }
   .tvb-cab { padding: 0 4px 14px; color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.22); }
-  .tvb-eti { display: block; font: 600 11px var(--letra-alma); letter-spacing: .26em; text-transform: uppercase; }
+  .tvb-eti { display: block; font: 600 11px var(--letra-rotulo); letter-spacing: .26em; text-transform: uppercase; }
   .tvb-eti i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #E9826A; margin-right: 7px; vertical-align: 1px; }
   .tvb-tit { display: block; margin-top: 10px; font: 500 clamp(28px, 8.3vw, 35px)/1.08 var(--letra-alma); letter-spacing: -.01em; overflow-wrap: anywhere; }
   .tvb-sub { display: block; margin-top: 4px; font-size: 15px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1193,7 +1193,7 @@
   .tvb-pila { display: flex; flex-direction: column; gap: var(--g); min-width: 0; }
   .tvb-pila > .tvb-t { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px; }
   .tvb-pila.tres .tvb-d { display: none; }   /* tres datos apilados: sin la línea chica, para que quepan junto a la foto */
-  .tvb-k { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-alma); color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tvb-k { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-rotulo); color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tvb-v { display: block; margin-top: 3px; font: 400 clamp(21px, 6vw, 26px)/1.05 var(--letra-alma); color: #3E3F3F; overflow-wrap: anywhere; }
   .tvb-d { display: block; margin-top: 3px; font-size: 12.5px; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tvb-p { margin: 4px 0 0; font-size: 16px; line-height: 1.45; }
@@ -1218,7 +1218,7 @@
   .tvb-t.tvb-burbujas { display: flex; flex-direction: column; gap: 8px; background: transparent; box-shadow: none; padding: 2px 0; overflow: visible; }
   .tvb-burbujas > .tvb-k { color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.3); margin: 0 4px 2px; }
   .tvb-bu { max-width: 86%; box-sizing: border-box; padding: 10px 14px; border-radius: 22px; font: 500 16px/1.4 Montserrat, system-ui, sans-serif; box-shadow: 0 14px 30px -22px rgba(40,30,25,.55); overflow-wrap: anywhere; }
-  .tvb-bu small { display: block; font: 600 10px var(--letra-alma); letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 3px; }
+  .tvb-bu small { display: block; font: 600 10px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 3px; }
   .tvb-bu.de-yo, .tvb-bu.de-equipo, .tvb-bu.de-auto { align-self: flex-end; background: #E9826A; color: #fff; border-bottom-right-radius: 8px; }
   .tvb-bu.de-alma, .tvb-bu.de-huesped { align-self: flex-start; background: rgba(255,255,255,.96); color: #3E3F3F; border-bottom-left-radius: 8px; }
   .tvb-bu.de-alma { font: 400 18px/1.32 var(--letra-alma); }
@@ -1433,7 +1433,7 @@
   .comp { position: fixed; inset: 0; z-index: 2147482450; display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity .35s ease;
     background: linear-gradient(180deg, rgba(40,30,32,.10), rgba(40,30,32,.30)), #B9ABAE url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat; color: #fff; }
   .comp.on { opacity: 1; pointer-events: auto; }
-  .comp-cab { display: flex; align-items: center; gap: 10px; padding: max(18px, calc(env(safe-area-inset-top) + 10px)) 80px 0 max(18px, env(safe-area-inset-left)); font: 600 10px var(--letra-alma); letter-spacing: .24em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,30,25,.25); }
+  .comp-cab { display: flex; align-items: center; gap: 10px; padding: max(18px, calc(env(safe-area-inset-top) + 10px)) 80px 0 max(18px, env(safe-area-inset-left)); font: 600 10px var(--letra-rotulo); letter-spacing: .24em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,30,25,.25); }
   .comp-cab i { width: 8px; height: 8px; border-radius: 50%; background: #E9826A; box-shadow: 0 0 0 4px rgba(233,130,106,.3); animation: compLate 1.8s ease-in-out infinite; }
   /* La voz del otro, al momento (red de cerca, --comp-nivel de 0 a 1): el punto de «En vivo» crece con lo que suena */
   .comp-cab i { transform: scale(calc(1 + var(--comp-nivel, 0) * .9)); transition: transform .09s linear; }
@@ -1443,7 +1443,7 @@
   .comp-est { flex: none; white-space: nowrap; margin-left: auto; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.22); letter-spacing: .08em; }
   /* «Terminar» (Juan, 19-nov-2026): cuelga la llamada del otro dispositivo; el mismo «Terminar» de la app (piedra oscura con la ✕ coral) */
   .comp-colgar { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; cursor: pointer;
-    font: 600 10.5px var(--letra-alma); letter-spacing: .1em; text-transform: uppercase; color: #FAFAFA;
+    font: 600 10.5px var(--letra-rotulo); letter-spacing: .1em; text-transform: uppercase; color: #FAFAFA;
     background: radial-gradient(120% 120% at 50% 20%, #4A4B4B 0%, #2E3030 60%, #252626 100%); box-shadow: 0 8px 14px -6px rgba(40,30,25,.45), 0 2px 4px rgba(40,30,25,.2), inset 0 1px 2px rgba(255,255,255,.14); transition: transform .3s cubic-bezier(.3,1.35,.55,1), opacity .2s ease; }
   .comp-colgar svg { width: 16px; height: 16px; color: #E9826A; }
   .comp-colgar:active { transform: scale(.94); transition-duration: .1s; }
@@ -1476,7 +1476,7 @@
     .comp-centro .comp-subs { display: none; }
     .comp .tvb { max-width: 900px; }
     .comp-lado { display: flex; flex-direction: column; gap: 14px; flex: none; width: clamp(300px, 30vw, 380px); min-height: 0; margin-top: 18px; }
-    .comp-lado h3 { margin: 0 0 8px; font: 600 10px var(--letra-alma); letter-spacing: .24em; text-transform: uppercase; opacity: .85; }
+    .comp-lado h3 { margin: 0 0 8px; font: 600 10px var(--letra-rotulo); letter-spacing: .24em; text-transform: uppercase; opacity: .85; }
     .comp-caja { padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
     .comp-datos dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font: 500 13px/1.3 Montserrat, system-ui, sans-serif; }
     .comp-datos dt { opacity: .75; }
@@ -1653,7 +1653,7 @@
   .pob-s .et { position: absolute; left: 0; top: 0; width: max-content; max-width: 132px; text-align: center; color: #FFFDFB; text-shadow: 0 1px 8px rgba(40,25,25,.5);
     transition: opacity .45s ease, transform .5s ease; will-change: transform, opacity; }
   .pob-s .et b { display: block; font: 600 11px/1.25 Montserrat, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pob-s .et small { display: block; margin-top: 2px; font: 600 8.5px/1.2 var(--letra-alma); letter-spacing: .2em; text-transform: uppercase; opacity: .82; white-space: nowrap; }
+  .pob-s .et small { display: block; margin-top: 2px; font: 600 8.5px/1.2 var(--letra-rotulo); letter-spacing: .2em; text-transform: uppercase; opacity: .82; white-space: nowrap; }
   .pob-s .et small:empty { display: none; }
   /* con el tablero abierto: un contador junto a la roca minimizada */
   .pob-n { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 7px; border-radius: 999px; box-sizing: border-box;
@@ -1810,7 +1810,7 @@
   #tb-hora .th-pila { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; line-height: 1.1; }
   #tb-hora .th-pila b { font: 600 11px Montserrat, system-ui, sans-serif; }
   #tb-hora .th-s { font: 500 9.5px/1.25 Montserrat, system-ui, sans-serif; color: var(--tbo-sub, rgba(47,46,46,.6)); }
-  #tb-hora .th-t { font: 600 9px var(--letra-alma); letter-spacing: .18em; text-transform: uppercase; color: var(--tbo-sub, rgba(47,46,46,.6)); }
+  #tb-hora .th-t { font: 600 9px var(--letra-rotulo); letter-spacing: .18em; text-transform: uppercase; color: var(--tbo-sub, rgba(47,46,46,.6)); }
   #tb-hora .th-raya { flex: none; width: 1px; height: 28px; background: var(--tbo-linea, rgba(47,46,46,.12)); }
   /* el clima */
   #tb-hora .th-clima { gap: 6px; }

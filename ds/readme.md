@@ -126,9 +126,9 @@ con área degradada, tooltip al pasar el cursor, y la barra del mes en curso en 
 **Capa de dominio (solo EPI):** 9 categorías de trabajo con su par bg/fg, todas AA ≥4.5. Viven en `tokens/domain.css`, no en el core.
 
 ### Tipografía
-**La letra de Alma** (`--letra-alma`, `tokens/fonts.css`): Montserrat con la Λ del logo, para todo título (peso 500, `letter-spacing` de −0.01
-a −0.025em) y número grande (400, 1 de interlínea) de Alma, Cocina, Health, Body, Sala y Los 4. Sin itálica. Se cambia en esa sola línea
-(Decisión 266). Lo de abajo, con Valky, es de **Spacio AM**: el Hub, los recibos y los tutoriales.
+**La letra de Alma** (`--letra-alma`, `tokens/fonts.css`): Montserrat, para todo título (peso 500, `letter-spacing` de −0.01
+a −0.025em) y número grande (400, 1 de interlínea) de Alma, Cocina, Health, Body, Sala y Los 4. Sin itálica. Un rótulo en
+mayúsculas usa `--letra-rotulo`, que le pone la Λ del logo (Decisión 266). Lo de abajo, con Valky, es de **Spacio AM**: el Hub, los recibos y los tutoriales.
 
 **Valky** (serif, self-hosted, 4 caras) para titulares y prosa editorial — **nunca para números**.
 **Montserrat** para cuerpo, UI y **siempre** números, con tracking `0.14em` (esto es lo que le da el aire editorial).

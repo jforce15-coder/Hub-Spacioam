@@ -52,9 +52,9 @@
     '.ce-medio{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}.ce-medio b{font:500 17px/1.08 var(--letra-alma,Montserrat,sans-serif)}' +
     '.ce-atras{border:0;background:none;display:inline-flex;align-items:center;gap:3px;min-height:44px;padding:0 8px 0 0;font:600 12px Montserrat,sans-serif;color:var(--fg-muted);justify-self:start}' +
     '.ce-atras svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
-    '.ce-ceja{margin:14px 0 0;font:600 10.5px/1.3 var(--letra-alma,Montserrat,sans-serif);letter-spacing:.18em;text-transform:uppercase;color:var(--attention-text)}' +
+    '.ce-ceja{margin:14px 0 0;font:600 10.5px/1.3 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.18em;text-transform:uppercase;color:var(--attention-text)}' +
     '.ce-preg{margin:8px 0 0;font:500 clamp(26px,8.1vw,35px)/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;text-wrap:balance}' +
-    '.ce-rot{margin:20px 0 8px;font:600 10.5px/1.3 var(--letra-alma,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--fg-muted)}' +
+    '.ce-rot{margin:20px 0 8px;font:600 10.5px/1.3 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--fg-muted)}' +
     '.ce-hta{display:flex;align-items:center;gap:14px;min-height:84px;padding:12px 16px;text-align:left;border:0;border-radius:20px;background:var(--fg);color:var(--fg-inverse);box-shadow:0 10px 22px -16px rgba(62,63,63,.6);transition:transform .18s cubic-bezier(.22,.61,.36,1)}' +
     '.ce-hta svg{flex:none;width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}' +
     '.ce-hta span{display:grid;min-width:0}.ce-hta b{font:500 19px/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}' +

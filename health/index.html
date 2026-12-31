@@ -37,7 +37,7 @@
   .firma { position: fixed; z-index: 40; top: 0; left: 0; right: 0; pointer-events: none;
     padding: max(16px, env(safe-area-inset-top)) var(--m) 0; display: flex; justify-content: space-between; align-items: center;
     max-width: 560px; margin: 0 auto; color: var(--tinta); transition: color .6s var(--ease); }
-  .firma a, .firma span { pointer-events: auto; font-size: 11px; font-weight: 500; letter-spacing: .32em; text-transform: uppercase; font-family: var(--letra-alma); color: inherit; text-decoration: none; }
+  .firma a, .firma span { pointer-events: auto; font-size: 11px; font-weight: 500; letter-spacing: .32em; text-transform: uppercase; font-family: var(--letra-rotulo); color: inherit; text-decoration: none; }
   .firma .redondo { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -8px; border-radius: 50%; background: var(--vidrio); border: 1px solid var(--vidrio-borde); }
   body.oscuro .firma .redondo { background: rgba(47,48,48,.42); border-color: rgba(255,255,255,.22); }
   .firma span { transition: opacity .35s var(--ease); }
@@ -71,7 +71,7 @@
     transition: transform .18s var(--ease), background .3s var(--ease), opacity .9s var(--ease); }
   button.v:active { transform: scale(.97); }
   .oscuro-cap .v { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); color: #F7F1EA; }
-  .et { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; font-family: var(--letra-alma); color: var(--suave); }
+  .et { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; font-family: var(--letra-rotulo); color: var(--suave); }
   .oscuro-cap .et { color: rgba(247,241,234,.72); }
   .et i { width: 6px; height: 6px; border-radius: 50%; background: var(--peach); }
   .cifra { display: block; margin-top: 4px; font: 400 29px/1.05 var(--serif); letter-spacing: -.01em; }
@@ -126,7 +126,7 @@
 
   /* Botón del deck: píldora tinta con el punto peach */
   .pildora { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 26px 0 22px; border-radius: 999px; background: var(--tinta); color: #F7F1EA;
-    font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; font-family: var(--letra-alma); transition: transform .18s var(--ease), background .3s; }
+    font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; font-family: var(--letra-rotulo); transition: transform .18s var(--ease), background .3s; }
   .pildora::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--peach); }
   .pildora:active { transform: scale(.97); }
   .pildora.clara { background: rgba(255,255,255,.62); color: var(--tinta); border: 1px solid var(--vidrio-borde); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -137,7 +137,7 @@
   .fila .t { flex: 1; min-width: 0; }
   .fila b { display: block; font: 500 21px/1.16 var(--serif); letter-spacing: -.01em; }
   .fila .pie { margin-top: 2px; }
-  .chip { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 16px; border-radius: 999px; background: var(--tinta); color: #F7F1EA; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-alma); }
+  .chip { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 16px; border-radius: 999px; background: var(--tinta); color: #F7F1EA; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-rotulo); }
   .chip.ok { background: rgba(47,48,48,.08); color: var(--suave); }
   .pila { display: inline-flex; align-items: center; gap: 7px; margin-top: 6px; font-size: 12px; color: var(--suave); }
   .pila i { width: 24px; height: 11px; border-radius: 3px; border: 1.2px solid rgba(47,48,48,.35); position: relative; }
@@ -169,7 +169,7 @@
   .zonas .z i { grid-column: 1 / 3; height: 4px; border-radius: 2px; background: rgba(47,48,48,.08); overflow: hidden; }
   .zonas .z i::after { content: ""; display: block; height: 100%; width: var(--p, 0%); background: var(--col, var(--tinta)); border-radius: 2px; transition: width 1.2s var(--ease); }
   .accion { display: flex; gap: 10px; margin-top: 16px; }
-  .boton { flex: 1; height: 52px; border-radius: 999px; background: var(--tinta); color: #F7F1EA; font-weight: 600; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-family: var(--letra-alma); display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .15s; }
+  .boton { flex: 1; height: 52px; border-radius: 999px; background: var(--tinta); color: #F7F1EA; font-weight: 600; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-family: var(--letra-rotulo); display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .15s; }
   .boton:active { transform: scale(.97); }
   .boton.claro { background: #fff; color: var(--tinta); }
   .boton:disabled { opacity: .5; }
@@ -227,7 +227,7 @@
   .respira > * { position: relative; }
   .respira .esfera { width: 150px; height: 150px; margin: 0 auto 36px; transition: transform 4s cubic-bezier(.45,0,.55,1); }
   .respira h3 { margin: 0; font: 500 39px/1.08 var(--serif); letter-spacing: -.01em; }
-  .respira p { margin: 10px 0 0; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; font-family: var(--letra-alma); opacity: .85; }
+  .respira p { margin: 10px 0 0; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; font-family: var(--letra-rotulo); opacity: .85; }
   .respira .cerrar { position: absolute; top: max(18px, env(safe-area-inset-top)); left: 18px; background: rgba(255,255,255,.16); color: #fff; }
 
   @media (prefers-reduced-motion: reduce) {

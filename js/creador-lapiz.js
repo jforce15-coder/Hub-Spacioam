@@ -655,7 +655,10 @@
   function normHoja(h) { return h && /^ho[a-z0-9]{6,16}$/.test(String(h.id || '')) ? { id: String(h.id), version: Math.round(num(h.version, 1, 9999, 1)), firma: String(h.firma || '').slice(0, 16) } : null; }
   function sinHoja(p) { var q = normPersonaje(p); delete q.hoja; return q; }
   function firmaHoja(p) {   // no cuenta el id: el mismo personaje puede llamarse distinto en otra escena
-    var q = sinHoja(p); delete q.id; var t = JSON.stringify(q), a = 5381, b = 52711;
+    var q = sinHoja(p); delete q.id; return corta36(JSON.stringify(q));
+  }
+  function corta36(t) {
+    var a = 5381, b = 52711;
     for (var i = 0; i < t.length; i++) { a = (Math.imul(a, 33) ^ t.charCodeAt(i)) >>> 0; b = (Math.imul(b, 31) + t.charCodeAt(i)) >>> 0; }
     return a.toString(36) + b.toString(36).slice(0, 6);
   }
@@ -723,9 +726,27 @@
     o.acabado = uno(st.acabado, ESQUEMA.acabado, 'cine');
     o.imagen = fotoOk(st.imagen) && !/^data:/.test(st.imagen) ? st.imagen : '';
     var CL = raiz.CreadorLuz || (typeof require === 'function' ? (function () { try { return require('./creador-luz.js'); } catch (er) { return null; } })() : null);
+    var h = normHecho(st.hecho); if (h) o.hecho = h;
     if (st.luz && CL) o.luz = CL.normLuz(st.luz);   // la Profundidad de escena del panel (js/creador-luz.js), para volver a editarla
     return o;
   }
+  /* ═════════ De qué está hecho un still (T3 de specs/2026-12-31-creador-hojas-animacion; R-03) ═════════
+     Un still guarda la versión de cada hoja con la que se hizo y la firma de su panel. Así se rehacen solo los viejos: el que
+     cambió, o el que lleva la hoja anterior de alguien que sale en él. Quien lo escribe es el Hub, nunca Claude. */
+  function normHecho(h) {
+    if (!h || !/^st[a-z0-9]{6,16}$/.test(String(h.id || ''))) return null;
+    var v = {}; Object.keys(h.hojas || {}).slice(0, 5).forEach(function (k) { if (/^ho[a-z0-9]{6,16}$/.test(k)) v[k] = Math.round(num(h.hojas[k], 1, 9999, 1)); });
+    return { id: String(h.id), hojas: v, firma: String(h.firma || '').slice(0, 16) };
+  }
+  function salenEn(p, e) { return ((e && e.personajes) || []).filter(function (x) { return ((p && p.figuras) || []).some(function (g) { return g && g.tipo === 'persona' && String(g.personaje || '').toLowerCase() === x.id; }); }); }
+  /* La firma de un still: lo que se ve en él. Ni su número, ni los segundos, ni las notas lo vuelven viejo. */
+  function firmaStill(p) { var q = normPanel(p, 0), s = q.still; return corta36(JSON.stringify([q.encuadre, q.camara, q.fondo, q.figuras, q.palabra, ESQUEMA.ficha.map(function (k) { return s[k]; }), s.acabado, s.luz || 0])); }
+  function estadoStill(p, e) {
+    var h = normHecho(p && p.still && p.still.hecho); if (!h) return 'lapiz';
+    if (h.firma !== firmaStill(p)) return 'cambio';
+    return salenEn(p, e).every(function (x) { return estadoHoja(x) === 'aprobada' && h.hojas[x.hoja.id] === x.hoja.version; }) ? 'hecho' : 'hoja';
+  }
+  function stillsPorHacer(e) { return ((e && e.paneles) || []).filter(function (p) { return estadoStill(p, e) !== 'hecho'; }).map(function (p) { return p.n; }); }
   function normNotas(l) {
     return (Array.isArray(l) ? l : []).filter(function (x) { return x && String(x.texto || '').trim(); }).slice(-20).map(function (x) {
       return { texto: String(x.texto).replace(/\s+/g, ' ').trim().slice(0, 600), voz: x.voz !== false, ts: num(x.ts, 0, 4102444800000, 0) };
@@ -864,6 +885,8 @@
     res.forEach(function (q, i) { q.n = i + 1; });
     return { paneles: res, total: total, avisos: av };
   }
+  /* Un still hecho solo lo anota el Hub: lo que diga Claude de eso no cuenta. */
+  function hechoDe(p, v) { if (!p.still) return; p.still = Object.assign({}, p.still); delete p.still.hecho; if (v && v.still && v.still.hecho) p.still.hecho = v.still.hecho; }
   /* Los cambios por voz: Claude manda solo lo que cambia (personajes y paneles enteros, y los que se quitan). Lo que usa a un
      personaje que cambió se redibuja; el storyboard va primero, la hoja después (Juan, 14-dic-2026). */
   function aplicarCambios(e, cb) {
@@ -879,7 +902,7 @@
     e.paneles = (e.paneles || []).filter(function (p) { return quitar.indexOf(Number(p.n)) < 0; });
     (cb.paneles || []).forEach(function (p) {
       var n = Number(p.n), i = e.paneles.map(function (x) { return Number(x.n); }).indexOf(n);
-      if (i >= 0) { var v = e.paneles[i]; e.paneles[i] = Object.assign({ still: v.still, notas: v.notas, transicion: v.transicion }, p); } else e.paneles.push(p);   // el movie still y las notas no se pierden al redibujar
+      if (i >= 0) { var v = e.paneles[i]; e.paneles[i] = Object.assign({ still: v.still, notas: v.notas, transicion: v.transicion }, p); hechoDe(e.paneles[i], v); } else { hechoDe(p, null); e.paneles.push(p); }   // el movie still y las notas no se pierden al redibujar
       tocN.push(n);
     });
     e.paneles.sort(function (a, b) { return (Number(a.n) || 0) - (Number(b.n) || 0); });
@@ -1038,6 +1061,7 @@
     });
     if (soloFig) return fig;
     var hc = H(); sem(9100 + p.n * 31 + 99); marcasCamara(hc, cam, cerca);
+    if (o && o.limpio) return capas + fig;   // el tablero y Ver corrido: sin las flechas ni las palabras rojas (la cámara se dice o se mueve de verdad)
     return capas + fig + out(hc, 1);
   }
   /* capas(panel, escena) → { hz, figuras: [{ x0, x1, y0, y1, pie }] } en el viewBox 160 × 90, de atrás para adelante. */
@@ -1060,6 +1084,7 @@
   function fotoOk(u) { return typeof u === 'string' && /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+|blob:https?:\/\/[^"'<>\s]+|https:\/\/[^"'<>\s]+)$/.test(u); }
   var CAMN = { fija: 'Fija', paneo: 'Paneo', tilt: 'Tilt', travelling: 'Travelling', grua: 'Grúa', zoom_in: 'Zoom in', zoom_out: 'Zoom out' };
   var ENCN = { general: 'Plano general', conjunto: 'Plano conjunto', medio: 'Plano medio', primer_plano: 'Primer plano', detalle: 'Detalle' };
+  function rotulo(p) { return ENCN[p.encuadre] + ' · ' + (CAMN[p.camara.mov] || CAMN.fija).toLowerCase(); }
   function tarjeta(pIn, e, o) {
     o = o || {};
     var p = pIn && pIn.fondo && pIn.camara && pIn.n ? pIn : normPanel(pIn, 0);
@@ -1159,7 +1184,7 @@
   }
 
   var API = { panel: panel, capas: capas, tarjeta: tarjeta, hojaParte: hojaParte, hojaGrande: hojaGrande, hojaDatos: hojaDatos, hojaCara: hojaCara,
-    firmaHoja: firmaHoja, estadoHoja: estadoHoja, hojasFaltan: hojasFaltan, traerHoja: traerHoja, conHojas: conHojas, apruebaHoja: apruebaHoja, mismoNombre: mismoNombre, sinHoja: sinHoja, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
+    rotulo: rotulo, firmaStill: firmaStill, estadoStill: estadoStill, stillsPorHacer: stillsPorHacer, salenEn: salenEn, firmaHoja: firmaHoja, estadoHoja: estadoHoja, hojasFaltan: hojasFaltan, traerHoja: traerHoja, conHojas: conHojas, apruebaHoja: apruebaHoja, mismoNombre: mismoNombre, sinHoja: sinHoja, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
     tope: tope, limites: limites, normVideo: normVideo, aplicarCambios: aplicarCambios, normalizar: normalizar, normPanel: normPanel, normPersonaje: normPersonaje, mmss: mmss, fotoOk: fotoOk,
     fichaFalta: fichaFalta, fichaDeStoryboard: fichaDeStoryboard, puedeFase: puedeFase, transicionDe: transicionDe, agregarNota: agregarNota, aplicarFicha: aplicarFicha,
     ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, VIDEO_TOPE: VIDEO_TOPE, version: '2026-12-31' };

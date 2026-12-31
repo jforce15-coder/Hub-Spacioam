@@ -102,9 +102,9 @@
   .corrido .escena .negro { background: #000; opacity: 0; pointer-events: none; }
   .corrido .raya { flex: none; display: flex; gap: 3px; } .corrido .raya i { height: 4px; border-radius: 2px; background: #3a3937; overflow: hidden; } .corrido .raya b { display: block; height: 100%; background: var(--ambar); transform: scaleX(0); transform-origin: left; }
   .corrido .lee { flex: none; min-height: 66px; } .corrido .lee small { display: block; color: var(--gris); font-size: .8rem; } .corrido .lee p { margin: 2px 0 0; font-size: 1rem; line-height: 1.35; }
-  .corrido .mandos { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; } .corrido .mandos span { margin-right: auto; color: var(--gris); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .corrido .mandos { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; } .corrido .mandos span { margin-right: auto; white-space: nowrap; color: var(--gris); font-size: .85rem; font-variant-numeric: tabular-nums; }
   .corrido .mandos button { min-width: 48px; min-height: 48px; border: 1px solid #5a5650; border-radius: 999px; background: none; font-size: 1.1rem; } .corrido .mandos button:disabled { opacity: .35; }
-  .corrido .mandos .va { min-width: 108px; border: 0; background: var(--ambar); color: #1a1310; font-weight: 700; font-size: .95rem; }
+  .corrido .mandos .va { min-width: 98px; border: 0; background: var(--ambar); color: #1a1310; font-weight: 700; font-size: .95rem; }
   @media (orientation: landscape) and (max-height: 500px) { .corrido { gap: 6px; } .corrido .escena { width: min(100%, calc((100dvh - 142px) * 16 / 9)); } .corrido .lee { min-height: 40px; text-align: center; } .corrido .lee p { font-size: .9rem; margin: 0; } }
 
   /* Tu material */
@@ -788,7 +788,7 @@
   /* Un panel como dibujo suelto (o el cuadro real, si es de Tu material): el del tablero de stills y el de Ver corrido. */
   function dibujoDe(p) {
     var f = fotoPanel(p), d = el("span"); if (L.fotoOk(f)) { d = el("img"); d.alt = ""; d.src = f; return d; }
-    d.innerHTML = L.panel(p, S.escena); return d.firstChild;   // el SVG lo escribe solo el lápiz
+    d.innerHTML = L.panel(p, S.escena, { limpio: true }); return d.firstChild;   // el SVG lo escribe solo el lápiz
   }
   var VIEJO = { hoja: "Lleva la hoja anterior", cambio: "Cambió" };
   function stillDe(b, p, ini) {

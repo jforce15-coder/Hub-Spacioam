@@ -47,6 +47,8 @@ const cb = L.aplicarCambios(e, { paneles: [{ n: 1, seg: 5, nota: 'otra', figuras
 ok(cb.paneles[0].still.hecho.id === 'stprueba00' && !(cb.paneles[4].still || {}).hecho, 'Claude no puede decir que un still ya está hecho');
 
 // 4. Gratis, y en la página
+const zoom = L.normPanel({ encuadre: 'medio', camara: { mov: 'zoom_in', altura: 'baja' }, figuras: [{ tipo: 'persona', personaje: 'tilo' }] }, 0);
+ok(/ZOOM IN/.test(L.panel(zoom, e)) && !/ZOOM IN|CÁMARA BAJA/.test(L.panel(zoom, e, { limpio: true })) && L.panel(zoom, e).startsWith(L.panel(zoom, e, { limpio: true }).replace('</svg>', '')), 'El dibujo limpio es el mismo, sin las flechas ni las palabras de cámara');
 const js = fs.readFileSync(path.join(RAIZ, 'js/creador-corrido.js'), 'utf8'), html = fs.readFileSync(path.join(RAIZ, 'alma/creador.html'), 'utf8');
 ok(!/fetch|XMLHttpRequest|ALMA_CREADOR|pedir\(|sendBeacon|setInterval/.test(js), 'Ver corrido no llama a nadie: es gratis');
 const ver = html.slice(html.indexOf('$("b-ver").onclick'), html.indexOf('$("b-ver").onclick') + 700);

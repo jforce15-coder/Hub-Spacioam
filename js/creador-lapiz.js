@@ -1061,6 +1061,7 @@
     });
     if (soloFig) return fig;
     var hc = H(); sem(9100 + p.n * 31 + 99); marcasCamara(hc, cam, cerca);
+    if (o && o.limpio) return capas + fig;   // el tablero y Ver corrido: sin las flechas ni las palabras rojas (la cámara se dice o se mueve de verdad)
     return capas + fig + out(hc, 1);
   }
   /* capas(panel, escena) → { hz, figuras: [{ x0, x1, y0, y1, pie }] } en el viewBox 160 × 90, de atrás para adelante. */

@@ -963,6 +963,30 @@
     if (/corte|corta|cortar|directo/.test(t)) return 'corte';
     return '';
   }
+  /* ═════════ El salto entre un panel y el siguiente (T4 de specs/2026-12-31-creador-hojas-animacion; R-08) ═════════
+     Lo que cambia sin razón en un corte: la ropa de alguien, el lado al que va o la luz del mismo lugar. Sale de los datos del panel,
+     sin pagar. Si el paso dice que pasó tiempo (fundido, encadenado o por negro), no es un salto. */
+  var PASA_TIEMPO = ['fundido', 'encadenado', 'fundido_negro'], VA = ['camina', 'corre', 'ciclista'], LADO = { der: 'la derecha', izq: 'la izquierda' };
+  function va(g) { return (VA.indexOf(g.pose) >= 0 || g.en === 'bici') && g.giro !== 'frente' && g.giro !== 'espalda'; }
+  function saltos(e, n) {
+    var a = ((e && e.paneles) || [])[n - 1], b = ((e && e.paneles) || [])[n], r = []; if (!a || !b || PASA_TIEMPO.indexOf(a.transicion.tipo) >= 0) return r;
+    var lugar = a.fondo.lugar === b.fondo.lugar;
+    b.figuras.forEach(function (g) {
+      if (g.tipo !== 'persona' || !g.personaje) return;
+      var f = a.figuras.filter(function (x) { return x.tipo === 'persona' && x.personaje === g.personaje; })[0], pj = personajeDe(e, g.personaje); if (!f || !pj) return;
+      var ra = f.atuendo || pj.atuendo, rb = g.atuendo || pj.atuendo, nom = pj.nombre || pj.id;
+      if (ra !== rb) r.push({ que: 'ropa', quien: g.personaje, valor: ra, texto: nom + ' cambia de ropa: ' + ra + ' y luego ' + rb + '.', arreglo: 'Dejarle la misma ropa' });
+      if (lugar && va(f) && va(g) && f.mira !== g.mira) r.push({ que: 'lado', quien: g.personaje, valor: f.mira, texto: nom + ' iba hacia ' + LADO[f.mira] + ' y ahora va hacia ' + LADO[g.mira] + '.', arreglo: 'Que siga hacia ' + LADO[f.mira] });
+    });
+    if (lugar && a.fondo.luz !== b.fondo.luz) r.push({ que: 'luz', quien: '', valor: a.fondo.luz, texto: 'La luz cambia de golpe en el mismo lugar.', arreglo: 'Dejar la misma luz' });
+    return r;
+  }
+  /* Arreglar un salto toca solo el panel que sigue, a lápiz: no cuesta. */
+  function arreglaSalto(e, n, s) {
+    var b = e.paneles[n]; if (s.que === 'luz') { b.fondo.luz = s.valor; return b; }
+    b.figuras.forEach(function (g) { if (g.tipo === 'persona' && g.personaje === s.quien) g[s.que === 'ropa' ? 'atuendo' : 'mira'] = s.valor; });
+    return b;
+  }
   /* Una nota dictada se pega a su cuadro: donde = 'escena' (qué pasa) o 'transicion' (cómo pasa al siguiente). */
   function agregarNota(e, n, donde, texto, voz) {
     e = JSON.parse(JSON.stringify(e || {}));
@@ -1186,7 +1210,7 @@
   var API = { panel: panel, capas: capas, tarjeta: tarjeta, hojaParte: hojaParte, hojaGrande: hojaGrande, hojaDatos: hojaDatos, hojaCara: hojaCara,
     rotulo: rotulo, firmaStill: firmaStill, estadoStill: estadoStill, stillsPorHacer: stillsPorHacer, salenEn: salenEn, firmaHoja: firmaHoja, estadoHoja: estadoHoja, hojasFaltan: hojasFaltan, traerHoja: traerHoja, conHojas: conHojas, apruebaHoja: apruebaHoja, mismoNombre: mismoNombre, sinHoja: sinHoja, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
     tope: tope, limites: limites, normVideo: normVideo, aplicarCambios: aplicarCambios, normalizar: normalizar, normPanel: normPanel, normPersonaje: normPersonaje, mmss: mmss, fotoOk: fotoOk,
-    fichaFalta: fichaFalta, fichaDeStoryboard: fichaDeStoryboard, puedeFase: puedeFase, transicionDe: transicionDe, agregarNota: agregarNota, aplicarFicha: aplicarFicha,
+    fichaFalta: fichaFalta, fichaDeStoryboard: fichaDeStoryboard, puedeFase: puedeFase, transicionDe: transicionDe, saltos: saltos, arreglaSalto: arreglaSalto, agregarNota: agregarNota, aplicarFicha: aplicarFicha,
     ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, VIDEO_TOPE: VIDEO_TOPE, version: '2026-12-31' };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.CreadorLapiz = API;
 })(typeof window !== 'undefined' ? window : this);

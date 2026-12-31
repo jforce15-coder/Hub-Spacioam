@@ -10,7 +10,7 @@ a través de eso. Ella no está revisando las fotos.» Y: «con eso me refiero a
 La app ya tenía el permiso, pero para Ordenar el teléfono, que promete que nada sale. El Hub no sabía que el teléfono existe.
 
 ## Decisión
-- **La búsqueda ocurre en el teléfono.** Alma usa `buscar_en_mi_telefono`; el Hub deja un solo pedido (palabras, fechas y tipo); la
+- **La búsqueda ocurre en el teléfono.** Alma usa `buscar_iphone`; el Hub deja un solo pedido (palabras, fechas y tipo); la
   app lo toma, busca en Fotos y en las carpetas que él eligió, y vuelve a leer en grande, con números, solo las candidatas.
 - **Sale solo lo que encaja con ese pedido:** como mucho 4 fotos o archivos, reducidos (1,600 px) y sin ubicación, con el texto leído.
   Nunca el carrete, ni el índice de Ordenar, ni una lista de nombres, ni una subida de fondo.

@@ -3,7 +3,7 @@
    el teléfono: deja UN pedido, la app lo toma, busca ahí mismo y manda solo lo poco que encaja; Alma lo lee y le contesta.
    Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) · contrato: specs/2026-12-31-alma-busca-fotos/spec.md
 
-   1. LA HERRAMIENTA buscar_en_mi_telefono (telbHerramienta_): solo el administrador principal, solo en sus canales privados
+   1. LA HERRAMIENTA buscar_iphone (telbHerramienta_): solo el administrador principal, solo en sus canales privados
       (TELB_CANALES_, lista cerrada: un canal nuevo no entra solo) y solo si él lo pidió en este turno con sus palabras
       (telbLoPidio_): un correo, un documento o una rutina no abren sus fotos.
    2. EL CANAL es el de siempre: la app ya le pregunta al Hub en su latido (vivoTelefono, vivo.js) y la página ya le avisa a la
@@ -106,8 +106,8 @@ function telbHerramienta_(adm, inp, ctx) {
   ctx.hechas.push({ tipo: 'telefono', resumen: TELB_TITULO_ }, { tipo: 'temporizador', interno: true, resumen: 'La app pregunta ya' });   // la segunda es solo la señal que la página ya le pasa a la app (js/sa-chat.js)
   var abierta = !!vivoLeerCache_('vivo_tel_' + vivoClave_(adm.email)) && canal !== 'whatsapp';
   if (!abierta && canal !== 'segundo_plano') {   // por detrás, el aviso lo da spSalida_ (segundoplano.js)
-    try { vozAvisoPoner_(adm, TELB_ABRE_, 'telb' + p.id.slice(0, 12), { privado: true, nivel: 2, tipo: 'telefono', origen: 'segundo_plano', historial: false,
-      contexto: { pasaba: 'Me pediste buscar algo en tu iPhone y Alma está cerrada.', porque: 'El teléfono solo me deja buscar con Alma abierta.', opciones: [{ texto: 'Abrir Alma', recomendada: true }] } }); } catch (e) { console.error('telbHerramienta_ aviso: ' + e); }
+    var porque = { pasaba: 'Me pediste buscar algo en tu iPhone y Alma está cerrada.', porque: 'El teléfono solo me deja buscar con Alma abierta.', opciones: [{ texto: 'Abrir Alma', recomendada: true }] };
+    try { vozAvisoPoner_(adm, TELB_ABRE_, 'telb' + p.id.slice(0, 12), { contexto: porque, privado: true, nivel: 2, tipo: 'telefono', origen: 'segundo_plano', historial: false }); } catch (e) { console.error('telbHerramienta_ aviso: ' + e); }
   }
   return { ok: true, en_proceso: true, app_abierta: abierta,
     nota: 'Todavía NO hay resultado. Di en una frase: ' + (abierta ? 'lo estás buscando en su iPhone y la respuesta sale ahí mismo y en el chat.' : 'que abra Alma en su iPhone: el teléfono no deja buscar con la app cerrada; al abrirla lo buscas y le contestas.') + ' No digas que lo encontraste ni que no existe. Si ya contestaste algo más de su pregunta, dilo.' };

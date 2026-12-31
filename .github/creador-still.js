@@ -48,7 +48,7 @@ const H = hub();
 const e = L.normalizar({ id: 'esprueba01', titulo: 'Una', fase: 'still', personajes: [tilo], paneles: [panel('tilo', 'Camina'), panel('tilo', 'Saluda')] }); e.id = 'esprueba01';
 const pj = e.personajes[0];
 const lam = { giro: 'Z2lybw==', caras: 'Y2FyYXM=', acciones: 'YWNj' };
-const pedido = (o) => Object.assign({ id: e.id, n: 1, escena: e, precio: 0.0504, pedido: 'pedido0001', ficha: L.firmaFicha(e.paneles[0].still) }, o);
+const pedido = (o) => Object.assign({ id: e.id, n: 1, escena: e, precio: 0.0504, pedido: 'pedido0001', firma: L.firmaStill(e.paneles[0]) }, o);
 
 // 1. Quién y cuánto
 ok(!H.pedir('still', pedido(), 'otro').ok && !H.pedir('ver', { id: e.id, n: 1 }, 'otro').ok, 'Solo el administrador principal hace o ve un still');
@@ -72,7 +72,7 @@ H.props.CREADOR_GASTO = JSON.stringify({ mes: '2026-11', usd: 9.99 });   // el m
 H.pedir('guardar', { escena: e });
 const r = H.pedir('still', pedido({ laminas: { [pj.hoja.id]: lam } }));
 const g = H.gen[0] || {};
-ok(r.ok && H.gen.length === 1 && r.hecho.hojas[pj.hoja.id] === 1 && r.hecho.ficha === L.firmaFicha(e.paneles[0].still), 'Hace el still y guarda la versión de la hoja y la ficha con que se hizo');
+ok(r.ok && H.gen.length === 1 && r.hecho.hojas[pj.hoja.id] === 1 && /^st[a-z0-9]{6,16}$/.test(r.hecho.id) && r.hecho.firma === L.firmaStill(e.paneles[0]), 'Hace el still y guarda la versión de la hoja y la firma del panel con que se hizo');
 ok(g.modelo === 'gemini-nano-banana-3', 'Genera solo con el modelo que dio el precio del botón (no pasa a otro que cueste distinto)');
 ok(g.imagenes.length === 3 && g.imagenes.every(x => x.mime === 'image/jpeg') && g.tamano === '2K' && g.para === 'creador · still', 'Lleva las 3 láminas de la hoja como referencia (un personaje)');
 ok(/Tilo/.test(g.texto) && /#6B4A2F/.test(g.texto) && g.texto.indexOf(ESTILO.STORYBOARD_ESTILO_.still.acabados.cine) === 0, 'El prompt empieza con el estilo único y dice quién es según su hoja, con sus colores');
@@ -100,11 +100,11 @@ ok(!H.pedir('ver', { id: e.id, n: 1 }).ok, 'Si la escena apunta a un archivo que
 // 7. El lápiz
 const p1 = Object.assign({}, e.paneles[0], { still: Object.assign({}, e.paneles[0].still, { hecho: r.hecho }) });
 const n1 = L.normPanel(p1, 0);
-ok(n1.still.hecho && n1.still.hecho.archivo === r.hecho.archivo && L.stillEstado(n1, e) === 'listo', 'El lápiz conserva el still hecho y lo da por listo');
+ok(n1.still.hecho && n1.still.hecho.archivo === r.hecho.archivo && L.estadoStill(n1, e) === 'hecho', 'El lápiz conserva el still hecho y lo da por listo');
 const cf = L.aplicarFicha(Object.assign({}, e, { paneles: [n1, e.paneles[1]] }), 1, { iluminacion: 'noche con faroles' }), cambiada = cf.escena || cf;
-ok(L.stillEstado(cambiada.paneles[0], e) === 'ficha', 'Si la ficha cambia después, dice que hay que rehacerlo');
+ok(L.estadoStill(cambiada.paneles[0], e) === 'cambio', 'Si la ficha cambia después, dice que hay que rehacerlo');
 const e2 = JSON.parse(JSON.stringify(e)); e2.personajes[0].hoja.version = 2;
-ok(L.stillEstado(n1, e2) === 'hoja' && L.stillEstado(L.normPanel(e.paneles[1], 1), e) === 'sin', 'Con una hoja nueva dice «Lleva la hoja anterior»; sin still, «sin»');
+ok(L.estadoStill(n1, e2) === 'hoja' && L.estadoStill(L.normPanel(e.paneles[1], 1), e) === 'lapiz', 'Con una hoja nueva dice «Lleva la hoja anterior»; sin still, a lápiz');
 const pag = fs.readFileSync(path.join(RAIZ, 'alma/creador.html'), 'utf8');
 ok(/creadorStill/.test(pag) && /Hacer este still · /.test(pag) && /cotizar: true/.test(pag), 'La página pide el precio y el botón lo dice antes de tocarlo');
 

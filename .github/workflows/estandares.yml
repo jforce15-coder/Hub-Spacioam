@@ -1833,6 +1833,9 @@ jobs:
       - name: Hoja de personaje, seis vistas, doce caras y ocho acciones a lápiz; Así se queda la deja fija con su versión aparte de la escena, un cambio pide aprobarla otra vez, y sin hoja aprobada no se pasa al movie still
         # 31-dic-2026: Juan eligio A · Pasos; la hoja manda sobre los stills y el video (Decision 264).
         run: node .github/creador-hoja.js
+      - name: Tablero de stills y Ver corrido, los paneles pasan con sus segundos, su camara y su paso sin llamar a nadie, y solo se rehace el still que cambio o lleva la hoja anterior
+        # 31-dic-2026: T3 de specs/2026-12-31-creador-hojas-animacion.
+        run: node .github/creador-corrido.js
       - name: Still con la hoja, cobra solo con el precio del botón y bajo el tope del mes, lleva las láminas de la hoja aprobada, guarda su versión, no cobra dos veces y no toca los otros stills
         # 31-dic-2026: T2 de las hojas, stills y animación (Juan eligió A · Pasos; Decision 264).
         run: node .github/creador-still.js

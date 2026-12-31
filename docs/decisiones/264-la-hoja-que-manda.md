@@ -14,7 +14,9 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
   «Cambió», y ese borrador vive en la escena hasta aprobarlo; ahí sube la versión de la misma hoja.
 - Del storyboard al movie still se pasa con la hoja aprobada de quienes salen. No se pide en un Video de artista (el artista es la
   persona) ni a una escena que ya iba adelante.
-- Claude puede cambiar un personaje cuando se lo piden, pero nunca aprobarlo: la aprobación que mande se ignora.
+- Cada still guarda con qué versión de cada hoja se hizo y la firma de su panel (`estadoStill`): se rehacen solo los que cambiaron o
+  llevan la hoja anterior de alguien que sale en ellos. Los segundos y las notas no lo vuelven viejo.
+- Claude puede cambiar un personaje cuando se lo piden, pero nunca aprobarlo ni decir que un still está hecho: lo que mande de eso se ignora.
 - Si `hojas.json` no se puede leer, no se guarda encima y se dice.
 
 ## Por qué
@@ -32,9 +34,10 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
   como `lamina-<hoja>-v<n>-<parte>.jpg` y desde ahí mandan las guardadas.
 - El toque en «Hacer este still · US$…» es el sí. El Hub vuelve a calcular el precio y se niega si no es el del botón o si pasa el tope
   del mes del Modo creador (`CREADOR_TOPE_MES`, de fábrica US$10; solo lo cambia Juan). Dos toques con el mismo pedido cobran una vez.
-- El still guarda con qué versión de cada hoja y de la ficha se hizo: si después cambian, dice «Lleva la hoja anterior» o «La ficha cambió».
+- El still guarda con qué versión de cada hoja y de la ficha se hizo: si después cambian, dice «Lleva la hoja anterior» o «Cambió».
 - La imagen se ve por su escena y su panel, y solo si el archivo está en la carpeta del generador: nunca un id que mande la página.
 
 ## Dónde vive
 - `js/creador-lapiz.js` (la hoja, la firma y el paso al movie still) · `apps-script/creador.js` (dónde se guarda) · `alma/creador.html`
-- `.github/creador-hoja.js` corre el lápiz y las funciones del Hub con un Drive de mentira; `.github/creador-still.js`, el still con la hoja.
+- `.github/creador-corrido.js` revisa qué stills se rehacen; `.github/creador-still.js`, el still con la hoja.
+- `.github/creador-hoja.js` corre el lápiz y las funciones del Hub con un Drive de mentira.

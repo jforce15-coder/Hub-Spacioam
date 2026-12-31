@@ -441,8 +441,8 @@ function creadorLaminas_(h, partes, mandadas) {
   });
   return fuera;
 }
-/* creadorStill { id, n, escena, precio, pedido, ficha?, laminas?: { <hoja>: { giro, caras, acciones } }, cotizar? }
-   → cotizar: { ok, usd, gastado, tope } · si no: { ok, n, hecho: { archivo, hojas, usd, modelo, ts }, base64, usd } */
+/* creadorStill { id, n, escena, precio, pedido, firma?, laminas?: { <hoja>: { giro, caras, acciones } }, cotizar? }
+   → cotizar: { ok, usd, gastado, tope } · si no: { ok, n, hecho: { id, hojas, firma, archivo, usd, modelo, ts }, base64, usd } */
 function creadorStillApi_(ses, b) {
   if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
   var precio = creadorPrecioStill_(), tope = creadorTope_();
@@ -485,7 +485,8 @@ function creadorStillHacer_(b, n, id, precio) {
   var r = generarImagen_({ texto: pr.texto, aspecto: vert ? '9:16' : '16:9', tamano: '2K', para: 'creador · still', imagenes: imagenes.slice(0, 4), devolver: true, modelo: precio.modelo });
   if (!r || !r.ok) return { ok: false, error: (r && (r.error || r.mensaje)) || 'No se pudo hacer el still.' };
   var hojas = {}; hp.pjs.forEach(function (x) { hojas[x.hoja.id] = x.hoja.version; });
-  var hecho = { archivo: r.archivo.id, hojas: hojas, usd: r.usd, modelo: r.modelo, ts: new Date().toISOString(), ficha: /^[a-z0-9]{1,16}$/.test(String(b.ficha || '')) ? String(b.ficha) : '' };
+  /* La forma de un still hecho es la de normHecho del lápiz (T3): id, hojas y la firma de su panel (L.firmaStill), más su imagen. */
+  var hecho = { id: 'st' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toLowerCase(), hojas: hojas, firma: /^[a-z0-9]{4,16}$/.test(String(b.firma || '')) ? String(b.firma) : '', archivo: r.archivo.id, usd: r.usd, modelo: r.modelo, ts: new Date().toISOString() };
   creadorPonerStill_(id, n, hecho);
   return { ok: true, sale: { ok: true, n: n, hecho: hecho, usd: precio.usd }, base64: r.base64 || '', mime: (r.archivo && r.archivo.mime) || 'image/png' };
 }

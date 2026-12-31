@@ -61,8 +61,9 @@ var LLAVES_PERMITIDAS_ = [
 function llaveOneSignal_(app, cual) {
   var id = cual === 'App ID';
   return { url: 'https://dashboard.onesignal.com/apps', pasos: 'Abre ' + app + ', «Settings» (engranaje, abajo a la izquierda) y «API keys and IDs».',
-    pide: id ? { hacer: 'copiar', nombre: 'App ID', donde: 'arriba, en «API keys and IDs»', como_es: 'el código largo con guiones', no_es: 'la Organization ID', luego: 'pégalo en Ajustes › Llaves' }
-      : { hacer: 'tocar', nombre: 'Add Key', donde: 'en «API keys and IDs», en las llaves de esa app', luego: 'Ponle un nombre, toca «Create» y copia la llave que sale: empieza con os_v2_app_ y se ve una sola vez. No es la Organization API key. Pégala en Ajustes › Llaves' },
+    pide: id ? { hacer: 'copiar', nombre: 'App ID', donde: 'arriba, en «API keys and IDs»', como_es: 'el código largo con guiones', no_es: 'la Organization ID' }
+      : { hacer: 'tocar', nombre: 'Add Key', donde: 'en «API keys and IDs», en las llaves de esa app' },
+    luego: id ? '' : 'Ponle un nombre, toca «Create» y copia la llave que sale: empieza con os_v2_app_ y se ve una sola vez. No es la Organization API key. Pégala en Ajustes › Llaves',
     forma: id ? /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i : /^os_v2_app_[a-z0-9_]{20,}$/i };
 }
 /* «Conseguir la llave» (Juan, 24-dic-2026): la página del propio servicio donde se crea y qué tocar ahí. Solo direcciones https de
@@ -123,7 +124,7 @@ function llaveResumen_(p, meta, l) {
   var r = { nombre: l.nombre, para: l.para, guardada: !!v, termina_en: v ? v.slice(-4) : '', guardada_el: v ? llaveFecha_(m.t) : '' };
   var c = LLAVES_CONSEGUIR_[l.nombre];
   /* Con «pide», lo que se busca en esa página lo dice pideClaro_ (pideclaro.js): la app de Alma lo muestra arriba de ella y lo señala. */
-  var q = c && c.pide ? pideClaro_(c.pide) : null;
+  var q = c && c.pide ? pideClaro_(c.pide, c.luego) : null;
   if (c) r.conseguir = q && q.ok ? { url: c.url, pasos: c.pasos + ' ' + q.corto + '. ' + q.detalle, que: q.corto, nombre: q.nombre, detalle: c.pasos + ' ' + q.detalle } : { url: c.url, pasos: c.pasos };
   if (l.nombre in LLAVES_INTERRUPTOR_) { r.interruptor = true; r.encendido = llaveEncendida_(l.nombre, v); r.termina_en = ''; }
   return r;

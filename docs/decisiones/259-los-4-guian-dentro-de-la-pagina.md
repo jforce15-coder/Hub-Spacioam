@@ -15,7 +15,7 @@ un montón de keys… era muy difícil saber para mí cuál era exactamente el q
 - **La instrucción se lee completa ahí mismo.** La frase principal tiene menos de 60 letras; un toque abre todo el texto encima de la
   página, sin encogerla ni salir de ella, y otro toque lo cierra. Una sola pieza en la app (alma-app `InstruccionLos4`).
 - **Un pedido vago no le llega a Juan.** Una sola función, `pideClaro_` (`apps-script/pideclaro.js`): qué hacer, su nombre tal como sale en
-  la página, dónde está, cómo es, qué parecido no es y qué hacer con ella. La usan la herramienta nueva `pedir_a_juan` de Los 4, «Conseguir la
+  la página, dónde está, cómo es y qué parecido no es; qué hacer con ella lo escribe el Hub. La usan la herramienta nueva `pedir_a_juan` de Los 4, «Conseguir la
   llave» de Ajustes y, para el texto suelto, el «necesito» de terminar. Lo vago vuelve al agente con lo que le falta. Una cosa a la vez, y
   nunca en la página de entrar. Un «entra a tu cuenta» suelto también vuelve: la sesión de la pestaña de un agente es suya (entrar en el
   navegador de Juan ahí no sirve, salvo en la pestaña prestada), así que se le muestra esa pestaña o se le dice cuál es. Las sesiones no se juntan.

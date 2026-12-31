@@ -21,8 +21,8 @@ su frontera cambiaría según el Kindle esté encendido o no (y la Decisión 207
 - **Reportes** (operación, día, mes, llamadas, navegación, Reporte vivo y la pestaña Reportes: 7 archivos) y **Pruebas** (Prueba
   guiada, historial, prueba visual, registro de pruebas y Prueba A/B: 5 archivos) son **partes aparte**, con el mecanismo del Kindle
   (Decisión 207): su frontera en `traslado/aparte/reportes.json` y `traslado/aparte/pruebas.json`, y su proyecto en
-  `traslado/proyectos.json`. Son las dos familias frías (corren una vez al día, o cuando Juan prueba algo), sin dinero, llaves,
-  sesiones ni mensajes a terceros adentro: todo eso lo siguen haciendo funciones del Hub, que les llegan por el puente.
+  `traslado/proyectos.json`. Son las dos familias frías (corren una vez al día, o cuando Juan prueba algo), sin dinero,
+  sesiones ni mensajes a terceros adentro, y no guardan ninguna llave: todo eso lo siguen haciendo funciones del Hub, que les llegan por el puente.
 - **Nacen apagadas:** `"reportes": false, "pruebas": false` en `aparte` del proyecto `hub`, con `sincronizar: false`. Unir no crea
   nada en Google y el Hub publica lo mismo que antes. **El peso baja al encenderlas, no al unir.**
 - **Encendidas, el Hub baja unos 225 KB** (Reportes, unos 106; Pruebas, unos 119): de 6 KB de margen a unos 230.

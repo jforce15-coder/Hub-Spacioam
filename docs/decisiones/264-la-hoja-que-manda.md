@@ -33,5 +33,11 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
 - `.github/creador-corrido.js` revisa qué stills se rehacen.
 - `apps-script/creadorprecio.js` pone la puerta de lo que cuesta: relee la escena y las hojas del Drive, exige la hoja aprobada de quienes
   salen y un sí que vale una vez para ese precio exacto. El último precio visto es el único que vale, lo que se está haciendo
-  queda apartado por panel, y el modelo aprobado se usa o no se usa ninguno. Todavía no genera. Lo revisa `.github/creador-precio.js`.
+  queda apartado por panel, y el modelo aprobado se usa o no se usa ninguno. Lo revisa `.github/creador-precio.js`.
+- `apps-script/creadorstill.js` hace el still, y solo lo llama esa puerta con la copia exacta de lo aprobado. **Apagado de fábrica**: hacen
+  falta dos propiedades que pone Juan, `CREADOR_TOPE_MES` (US$ al mes, uno solo para todo el Modo creador) y `CREADOR_ENCENDIDO` = `si`.
+  Sin tope no enciende, y ningún código las escribe. Lo revisa `.github/creador-still.js`.
+- Las referencias del still son las láminas **a lápiz** de la hoja aprobada (entre todos los que salen, 4): no cuestan, así que el still
+  vale solo su imagen. Se guardan una vez por versión de la hoja y desde ahí mandan las guardadas.
+- `stills-<escena>.json` dice qué stills hizo el Hub, con qué hoja y versión de cada personaje. Manda sobre lo que diga la escena.
 - `.github/creador-hoja.js` corre el lápiz y las funciones del Hub con un Drive de mentira.

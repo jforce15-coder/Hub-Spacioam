@@ -736,7 +736,9 @@
   function normHecho(h) {
     if (!h || !/^st[a-z0-9]{6,16}$/.test(String(h.id || ''))) return null;
     var v = {}; Object.keys(h.hojas || {}).slice(0, 5).forEach(function (k) { if (/^ho[a-z0-9]{6,16}$/.test(k)) v[k] = Math.round(num(h.hojas[k], 1, 9999, 1)); });
-    return { id: String(h.id), hojas: v, firma: String(h.firma || '').slice(0, 16) };
+    var o = { id: String(h.id), hojas: v, firma: String(h.firma || '').slice(0, 16) };
+    if (h.quien && typeof h.quien === 'object') { o.quien = {}; Object.keys(h.quien).slice(0, 5).forEach(function (k) { if (/^[a-z0-9_]{1,24}$/.test(k) && /^ho[a-z0-9]{6,16}$/.test(h.quien[k])) o.quien[k] = h.quien[k]; }); }   // qué hoja llevó cada personaje
+    return o;
   }
   function salenEn(p, e) { return ((e && e.personajes) || []).filter(function (x) { return ((p && p.figuras) || []).some(function (g) { return g && g.tipo === 'persona' && String(g.personaje || '').toLowerCase() === x.id; }); }); }
   /* La firma de un still: lo que se ve en él. Ni su número, ni los segundos, ni las notas lo vuelven viejo. */
@@ -744,7 +746,7 @@
   function estadoStill(p, e) {
     var h = normHecho(p && p.still && p.still.hecho); if (!h) return 'lapiz';
     if (h.firma !== firmaStill(p)) return 'cambio';
-    return salenEn(p, e).every(function (x) { return estadoHoja(x) === 'aprobada' && h.hojas[x.hoja.id] === x.hoja.version; }) ? 'hecho' : 'hoja';
+    return salenEn(p, e).every(function (x) { return estadoHoja(x) === 'aprobada' && h.hojas[x.hoja.id] === x.hoja.version && (!h.quien || h.quien[x.id] === x.hoja.id); }) ? 'hecho' : 'hoja';
   }
   function stillsPorHacer(e) { return ((e && e.paneles) || []).filter(function (p) { return estadoStill(p, e) !== 'hecho'; }).map(function (p) { return p.n; }); }
   function normNotas(l) {
@@ -1128,8 +1130,9 @@
     // la cabecera: SEQ · tiempo · cámara
     s += texto(x0, 15.5, seq, '#34302C', 7.4, ' letter-spacing=".5"') + '<text x="' + (x0 + w) + '" y="15.5" text-anchor="end" fill="#6b645b" font-family="Montserrat, -apple-system, system-ui, sans-serif" font-size="5.4">' + mmss(ini) + '–' + mmss(ini + p.seg) + '  ' + esc(cam) + '</text>';
     // el cuadro
-    if (p.fuente.tipo === 'propio' && fotoOk(o.foto)) {
-      s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" fill="#1d1b19"/><image href="' + esc(o.foto) + '" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#c' + u + ')"/>' +
+    var cuadro = fotoOk(o.still) ? o.still : p.fuente.tipo === 'propio' && fotoOk(o.foto) ? o.foto : '';   // el still hecho manda sobre el lápiz y tu material
+    if (cuadro) {
+      s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" fill="#1d1b19"/><image href="' + esc(cuadro) + '" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#c' + u + ')"/>' +
         '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" fill="#F3E7D0" opacity=".07"/>';
       var hc = H(); sem(7700 + p.n); marcasCamara(hc, p.camara, false);
       s += '<svg x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" viewBox="0 0 160 90">' + out(hc, 1) + '</svg>';

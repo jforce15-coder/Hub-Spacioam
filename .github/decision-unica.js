@@ -51,6 +51,7 @@ function caja() {
     adminPorTel_: () => null, adminsOp_: () => [], chatPrincipal_: () => null,
     claude_: (modelo) => { if (modelo !== 'redactor') return '{"caso": false}'; ia++; if (ctx._mientras) { const f = ctx._mientras; ctx._mientras = null; f(); } return ctx._sinOpciones ? '' : opsJson(ia); },
     hiloConv_: () => ({ code: 404 }),
+    ofertaAviso_: () => '', ofertaNoSale_: () => '',   // sin Oferta: con una, lo prueba .github/ofertas.js
     formatearMensaje_: t => t, limpiarSalida_: t => ({ texto: t }), estilo_: () => ''
   };
   ctx.celdaSegura_ = x => x; vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)

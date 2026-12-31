@@ -2388,6 +2388,11 @@ window.AlmaLatido = (function () {
     <div class="grupo" id="g-vozid" hidden>
       <div class="fila boton" id="b-vozid" role="button" tabindex="0">Grabar mi voz</div>
     </div>
+    <p class="tit-g" id="t-mivoz" hidden>Mi voz</p>
+    <div class="grupo" id="g-mivoz" hidden>
+      <div class="fila boton" id="b-mivoz" role="button" tabindex="0">Mi voz</div>
+      <p class="nota-g">Graba tu voz, frase por frase. Se queda en tu iPhone.</p>
+    </div>
     <p class="tit-g" id="t-voces" hidden>Voces locales</p>
     <div class="grupo" id="g-voces" hidden>
       <div class="fila boton" id="b-voces" role="button" tabindex="0">Voces de Claudio y Maricarmen</div>
@@ -4139,6 +4144,7 @@ window.SAPulso = {
     /* Health (anillo, ritmo cardíaco, pasos): solo el administrador principal. */
     $("p-health-f").hidden = !Object.keys(p.apps).some(function (k) { return p.apps[k] === "admin_principal"; });
     estabFila();   // el perfil puede llegar después que el estado de la app
+    miVozFila();
     /* Reportes (7-dic-2026): lleva a Centro de mando › Reportes (Gasto de Alma, Cupos, llamadas…); solo el principal, el Hub lo vuelve a comprobar. */
     $("p-reportes-f").hidden = $("p-health-f").hidden;
     $("g-gafas").hidden = $("p-health-f").hidden;   // Pruébate unas gafas (alma/wearables.html): solo el principal
@@ -4344,6 +4350,7 @@ window.SAPulso = {
         $("b-dispositivos").hidden = !e.dispositivos;
         $("g-wear").hidden = !e.dispositivos; if (e.dispositivos) AlmaAjustes.wear(e.wearables || null);   // Wearables: una tarjeta por dispositivo (alma-app Wearables.swift)
         $("t-vozid").hidden = $("g-vozid").hidden = !e.vozId;   // solo una app que sabe grabar la huella de voz (alma-app VozID.swift). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
+        miVozApp = !!e.miVoz; miVozFila();   // solo una app que sabe abrir Mi voz (alma-app MiVoz.swift) y solo el principal
         $("t-voces").hidden = $("g-voces").hidden = !e.vocesLocales;   // solo una app que sabe abrir Voces locales (alma-app VocesLocalesVista.swift)
         $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
         document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la app sabe abrir Spotify (Ajustes → Música); Música del menú abre siempre su pantalla completa del Tablero (Decisión 047)
@@ -4907,6 +4914,13 @@ window.SAPulso = {
   $("b-camara").onclick = function () { nativa({ accion: "camara" }); };
   $("b-vozid").onclick = function () { nativa({ accion: "vozId" }); };
   $("b-vozid").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "vozId" }); } };
+  /* Mi voz: el administrador principal graba su voz frase por frase en la app (pantalla nativa, alma-app MiVoz.swift); el Archivo
+     de voz se queda en el aparato, nada pasa por el Hub. La fila sale con una app que la sabe abrir (estado.miVoz) y solo con
+     el principal; se revisa al llegar cualquiera de los dos. En el navegador o en una app de antes no aparece. */
+  var miVozApp = false;
+  function miVozFila() { $("t-mivoz").hidden = $("g-mivoz").hidden = !(miVozApp && esPrincipalYa()); }
+  $("b-mivoz").onclick = function () { nativa({ accion: "miVoz" }); };
+  $("b-mivoz").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "miVoz" }); } };
   $("b-voces").onclick = function () { nativa({ accion: "vocesLocales" }); };
   $("b-spotify").onclick = function () { nativa({ accion: "spotify" }); };   // Spotify en la app (SpotifyAlma.swift)
   $("b-spotify").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "spotify" }); } };

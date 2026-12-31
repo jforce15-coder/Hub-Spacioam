@@ -85,5 +85,25 @@ const adm = { email: JUAN };
   for (let i = 0; i < 16; i++) c.ctx.personalNotar_(TEL, 'ella', i + ' ' + 'á'.repeat(698));
   const r = JSON.parse(c.props.WA_RELAY)[TEL.slice(-8)];
   ok(Buffer.byteLength(c.props.WA_RELAY) <= 9000 && /^15 /.test(r.h[r.h.length - 1].t), '7 · 16 mensajes largos caben y queda el último'); }
+/* 8 · Qué pasó con un encargo que ya salió: por su nombre o su id, sin IA y sin decir a quién, de qué ni el texto (30-dic-2026). */
+{ const c = caja(), T0 = Date.parse('2026-12-28T06:30:00Z'), P = leer('programados.js'), Q = leer('paraalma.js'), E = leer('entrega.js'); let F = [], W = [], modo = { ok: true, modo: 'texto' };
+  const hoja = l => ({ getLastRow: () => l.length + 1, getLastColumn: () => 14, appendRow: r => l.push(r.slice()), getRange: (f, k, n, m) => ({ getValues: () => l.slice(f - 2, f - 2 + (n || 1)).map(x => x.slice(k - 1, k - 1 + (m || 1))), setValues: v => v.forEach((x, i) => x.forEach((y, z) => { if (f > 1) l[f - 2 + i][k - 1 + z] = y; })), setValue: v => { l[f - 2][k - 1] = v; },
+    createTextFinder: t => ({ matchEntireCell: () => ({ findAll: () => l.map((x, i) => ({ x, i })).filter(o => o.x[1] === t).map(o => ({ getRow: () => o.i + 2 })) }) }) }) });
+  class Reloj extends Date { constructor(...a) { if (a.length) super(...a); else super(T0); } static now() { return T0; } }
+  Object.assign(c.ctx, { Date: Reloj, PARA_ALMA_VIGENCIA_: 864e5, hojaCrear_: () => hoja(F), hojaWA_: () => hoja(W), celdaSegura_: x => x, adminPorEmail_: () => adm, opGuardar_() {}, pendAvisar_: () => true, Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 16).replace('T', ' ') }, personalEnviar_: () => modo, waEnviarAlguien_: () => modo });
+  vm.runInContext(P + '\n' + ['waEntregaMapa_', 'waEntrega_', 'waLlegada_', 'waPendDe_', 'waHistorialDe_'].map(n => sacar(E, n)).join('\n') + '\n' + ['paraAlmaLeer_', 'paraAlmaEjecutar_'].map(n => sacar(Q, n)).join('\n'), c.ctx); c.ctx.progFecha_ = () => new Date(T0);
+  const pide = q => { const l = c.ctx.paraAlmaLeer_(JSON.stringify({ encargo_estado: q }), new Date(T0).toISOString()); return l.ok ? c.ctx.paraAlmaEjecutar_(adm, l) : l; }, iso = d => new Date(T0 + d).toISOString();
+  const nuevo = (m, meta, pend, resp) => { F = []; W = resp ? [[iso(resp), TEL, 'Tienda', 'in', 'El precio es 250', '', '', '', '']] : []; modo = m; c.props.WA_ENTREGA = JSON.stringify(meta ? { [TEL.slice(-8)]: { estado: meta, ts: T0 + 1000 } } : {}); c.props.WA_PEND = JSON.stringify(pend ? { [TEL.slice(-8)]: [{ texto: BASE.texto, ts: T0 }] } : {});
+    c.ctx.progCrear_(adm, { persona: BASE.persona, tel: TEL, texto: BASE.texto, cuando: '2026-12-28 00:30', tipo: 'personal', encargo: 'mi-encargo', extra: { objetivo: BASE.objetivo } }); const antes = pide('mi-encargo').texto; c.ctx.progProcesar_(); return antes; };
+  const PRIV = new RegExp([BASE.persona, BASE.texto, BASE.objetivo, TEL, '250', 'Error crudo'].join('|')), dichos = [];
+  ok(/todavía no sale/.test(nuevo({ ok: true, modo: 'texto' })) , '8 · antes de la hora: todavía no sale');
+  [[{ ok: true, modo: 'texto' }, 'delivered', 0, 0, /salió completo y le llegó/], [{ ok: true, modo: 'texto' }, 'read', 0, 0, /lo leyó/], [{ ok: true, modo: 'texto' }, '', 0, 0, /todavía no confirma/], [{ ok: true, modo: 'plantilla' }, 'delivered', 1, 0, /salió la plantilla; el texto espera/], [{ ok: true, modo: 'guardado' }, '', 1, 0, /el texto espera/],
+    [{ ok: true, modo: 'texto' }, 'failed', 0, 0, /WhatsApp no lo entregó/], [{ ok: true, modo: 'texto' }, 'read', 0, 36e5, /ya respondió/], [{ ok: false, error: 'Meta rechazó la plantilla: Error crudo ' + TEL }, '', 0, 0, /falló: la plantilla no se pudo usar/], [{ ok: false, error: 'Error crudo ' + BASE.persona }, '', 0, 0, /falló: por otra causa/]]
+    .forEach(([m, meta, pend, resp, rx]) => { nuevo(m, meta, pend, resp); const r = pide('mi-encargo'), i = pide(F[0][0]); dichos.push(r.texto, r.resp); ok(r.ok && rx.test(r.texto) && i.texto === r.texto, '8 · ' + rx + ', por su nombre y por su id: ' + JSON.stringify(r)); });
+  ok(dichos.every(t => t && !PRIV.test(t)), '8 · la respuesta nunca dice a quién, de qué, el texto ni el error tal cual');
+  nuevo({ ok: true, modo: 'guardado' }, '', 1, 0); ok(/el mensaje sale cuando responda/.test(F[0][10]), '8 · uno que quedó guardado no se anota como enviado completo');
+  nuevo({ ok: true, modo: 'texto' }, 'read', 0, -36e5); ok(!/respondió/.test(pide('mi-encargo').texto), '8 · lo que escribió antes no cuenta como respuesta');
+  ok(!pide('otro-encargo').ok && !pide('../x').ok && !c.ctx.paraAlmaLeer_(JSON.stringify({ encargo_estado: 'mi-encargo', instruccion: 'y además…' }), new Date(T0).toISOString()).ok, '8 · uno que no existe, un nombre raro o con otra orden: no');
+  ok(/encargo: nombre/.test(sacar(leer('encargos.js'), 'encargoProgramar_')), '8 · el programado guarda el nombre de su encargo'); }
 if (malas) process.exit(1);
 console.log('Encargo preparado y láminas: OK');

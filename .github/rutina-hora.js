@@ -56,6 +56,7 @@ function caja(o) {
     adminPorTel_: () => null,
     claude_: (modelo, max, sys, usr) => { llamadas.push(usr); return typeof o.modelo === 'function' ? o.modelo(usr) : JSON.stringify({ responder: true, mensaje: o.mensaje || BUENA, por_que: 'regla general' }); },
     promdConfirmada_: () => true,   // la reserva está confirmada: lo demás, en .github/refuerzos-privacidad.js (Decisión 220)
+    ofertaAviso_: () => o.oferta || '',   // su Oferta, si tiene (ofertapuerta.js)
     revisarFuera_: () => ({ ok: true }),   // el revisor aprueba: lo que pasa cuando no, lo prueba .github/fuera-revisado.js (Decisión 190)
     hubResponder_: (conv, texto, quien) => { enviados.push({ conv, texto, quien }); ctx.promesasCumplir_(conv, quien); return { ok: true }; },
     decFilas_: () => ({ filas: o.decisiones || [] }),

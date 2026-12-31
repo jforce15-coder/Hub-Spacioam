@@ -6,6 +6,7 @@
      la etiqueta «para-alma» y en el cuerpo un bloque JSON:
        { "instruccion": "lo que Juan diría, en español simple", "responder_a": "whatsapp" | "chat", "hasta": "ISO opcional" }
      o el nombre de un encargo preparado, sin su detalle (encargos.js): { "encargo": "nombre", "hasta": "ISO opcional" }
+     o cómo va uno que ya se programó, por su nombre o su id (progEstado_, sin IA): { "encargo_estado": "nombre" }
      o un prototipo para que Juan elija en Pruebas (pruebavisual.js, pvPreparada_): { "prueba": { "commit": "<40>", "carpeta": "prototipos/<nombre>" } }
      Decisión 241 (docs/decisiones/241-prototipos-siempre-en-pruebas.md)
    · Cada 2 min (procesarCola, paraAlmaRevisar_) el Hub lee los issues abiertos con esa etiqueta. Solo ejecuta los que abrió
@@ -199,10 +200,12 @@ function paraAlmaLeer_(cuerpo, creado) {
   /* Un encargo preparado (encargos.js): aquí solo viaja su nombre; el detalle está en la carpeta privada. */
   var enc = typeof j.encargo === 'string' ? j.encargo.trim() : '';
   if (enc && (ins || !ENCARGO_NOMBRE_RE_.test(enc))) return { ok: false, error: '«encargo» es solo el nombre del archivo (minúsculas, números y guiones) y va sin «instruccion»' };
+  var est = typeof j.encargo_estado === 'string' ? j.encargo_estado.trim() : '';
+  if (est && (ins || enc || j.prueba || !ENCARGO_NOMBRE_RE_.test(est))) return { ok: false, error: '«encargo_estado» es solo el nombre o el id del encargo, y va solo' };
   /* Un prototipo para Pruebas: el commit exacto y su carpeta, nada más (pvPreparada_). */
   var pru = j.prueba && typeof j.prueba === 'object' ? { commit: String(j.prueba.commit || ''), carpeta: String(j.prueba.carpeta || '') } : null;
   if (pru && (ins || enc || !/^[0-9a-f]{40}$/.test(pru.commit) || !/^prototipos\/[a-z0-9][a-z0-9-]{2,60}$/.test(pru.carpeta))) return { ok: false, error: '«prueba» lleva solo su commit completo y su carpeta (prototipos/nombre), sin «instruccion» ni «encargo»' };
-  if (!ins && !enc && !pru) return { ok: false, error: 'falta «instruccion» (texto)' };
+  if (!ins && !enc && !pru && !est) return { ok: false, error: 'falta «instruccion» (texto)' };
   if (ins.length > 4000) return { ok: false, error: '«instruccion» pasa de 4000 caracteres' };
   var resp = j.responder_a == null || j.responder_a === '' ? 'chat' : String(j.responder_a).trim().toLowerCase();
   if (resp !== 'chat' && resp !== 'whatsapp') return { ok: false, error: '«responder_a» tiene que ser «whatsapp» o «chat»' };
@@ -213,7 +216,7 @@ function paraAlmaLeer_(cuerpo, creado) {
     hasta = new Date(h).getTime();
     if (!hasta) return { ok: false, error: '«hasta» no es una fecha ISO (p. ej. 2026-11-12T08:55:00-06:00)' };
   } else hasta = new Date(creado).getTime() + PARA_ALMA_VIGENCIA_;
-  return { ok: true, instruccion: ins, encargo: enc, prueba: pru, responder_a: resp, hasta: hasta, conHasta: j.hasta != null && j.hasta !== '' };
+  return { ok: true, instruccion: ins, encargo: enc, encargo_estado: est, prueba: pru, responder_a: resp, hasta: hasta, conHasta: j.hasta != null && j.hasta !== '' };
 }
 
 /* ¿Lo abrió el dueño y nadie más lo editó? GitHub da el historial de ediciones solo por GraphQL.
@@ -262,6 +265,7 @@ function paraAlmaFecha_(ms) { return Utilities.formatDate(new Date(ms), CFG.TZ, 
 /* Hace la instrucción con Alma, como el administrador principal. Devuelve { ok, texto (para el issue), resumen, error }. */
 function paraAlmaEjecutar_(adm, inst) {
   if (inst.encargo) return paraAlmaEncargo_(adm, inst.encargo);
+  if (inst.encargo_estado) { var pe = progEstado_(inst.encargo_estado); return pe.ok ? { ok: true, resp: 'El encargo ' + pe.texto + '.', texto: 'El encargo ' + pe.texto + '.' } : { ok: false, error: pe.error }; }
   if (inst.prueba) return pvPreparada_(inst.prueba);
   if (!opAgenteActivo_()) return { ok: false, error: 'Alma tiene el agente apagado (OP_AGENTE = 0): no tengo herramientas' };
   var pedido = PARA_ALMA_NOTA_ + inst.instruccion;

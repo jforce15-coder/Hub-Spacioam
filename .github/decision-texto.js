@@ -64,6 +64,7 @@ function caja(clasificaSi) {
     preContexto_: () => ({ codigo: 'HM1' }), textosAlma_: () => ['Texto que mandó Alma'],
     hubRedactar_: (resId, t) => ({ ok: true, texto: 'Pulido: ' + t }),
     hubResponder_: () => ({ ok: true }),
+    ofertaAviso_: () => '', ofertaNoSale_: () => '',   // sin Oferta: con una, lo prueba .github/ofertas.js
     formatearMensaje_: t => t, limpiarSalida_: t => ({ texto: t }), estilo_: () => ''
   };
   vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)

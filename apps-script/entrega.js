@@ -220,12 +220,25 @@ function waEstadoResumen_(h, e, pend) {
 }
 function waEstadoContacto_(wa) {
   wa = normTel_(wa); if (!wa) return { error: 'número inválido' };
+  return waEstadoResumen_(waHistorialDe_(wa), waEntrega_(wa), waPendDe_(wa));
+}
+/* Qué pasó con lo que se le mandó a ese número desde ese momento (ms), en una palabra: respondio | fallo | espera (le salió la
+   plantilla y el texto sale cuando responda) | entregado | leido | salio (sin confirmar). Es el único estado de llegada: lo usan los
+   mensajes programados (progEstado_) y la Oferta. */
+function waLlegada_(wa, desde) {
+  wa = normTel_(wa); var e = waEntrega_(wa), h = waHistorialDe_(wa).filter(function (x) { return Date.parse(x.ts) >= desde; }), mio = e && e.ts >= desde - 120000 ? e.estado : '';
+  if (h.some(function (x) { return x.de === 'Contacto'; })) return 'respondio';
+  if (mio === 'failed' || h.some(function (x) { return x.de === 'Sistema' && /No se entreg/.test(x.texto); })) return 'fallo';
+  if (waPendDe_(wa).some(function (m) { return m.ts >= desde - 120000; })) return 'espera';
+  return mio === 'read' ? 'leido' : mio === 'delivered' ? 'entregado' : 'salio';
+}
+function waPendDe_(wa) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('WA_PEND') || '{}')[fin8_(wa)] || []; } catch (e) { return []; } }
+function waHistorialDe_(wa) {
   var sh = hojaWA_(), last = sh.getLastRow(), h = [];
   if (last >= 2) {
     var hits = sh.getRange(2, 2, last - 1, 1).createTextFinder(wa).matchEntireCell(true).findAll().map(function (r) { return r.getRow(); }).slice(-40);
     h = hits.map(function (f) { var v = sh.getRange(f, 1, 1, 9).getValues()[0]; return { ts: v[0] instanceof Date ? v[0].toISOString() : String(v[0]), propio: v[3] === 'out' && v[8] !== 'sistema', de: v[8] === 'sistema' ? 'Sistema' : v[3] === 'in' ? 'Contacto' : 'Alma', texto: String(v[4] || ''), conv: String(v[6] || '') }; })
       .filter(function (x) { return !/^(op|dec|relevo):/.test(x.conv); });
   }
-  var pend = []; try { pend = JSON.parse(PropertiesService.getScriptProperties().getProperty('WA_PEND') || '{}')[fin8_(wa)] || []; } catch (e) {}
-  return waEstadoResumen_(h, waEntrega_(wa), pend);
+  return h;
 }

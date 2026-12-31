@@ -1527,6 +1527,9 @@ jobs:
       - name: Kits - recetas válidas, catálogo al día, trabajos en specs/ sin datos personales y «probado» calculado (dobles)
         # Juan, 3-dic-2026: la idea de spec-kit, con kits que nacen según las necesidades (kits/README.md).
         run: node tools/kits.js --revisar && node .github/kits.js
+      - name: Receta de piel - una foto con gente no se valida sin ella, y fotos y videos mandan a la misma (dobles)
+        # Juan, 30-dic-2026: lo aprendido de piel, poros y luz se usa en fotos, videos y el motor; no se reaprende.
+        run: node .github/foto-json.js
       - name: Alma usa los kits, elige, abre, avanza fase por fase y cierra en el registro, sin datos personales y solo el principal (dobles)
         # 4-dic-2026: Juan aprobó que Alma también use los kits para pedidos de operación («Kits: sí»).
         run: node .github/kits-alma.js apps-script
@@ -1662,6 +1665,9 @@ jobs:
       - name: Bloqueo de calendario - solo noches libres, solo con el sí de Juan, se detiene si Hospitable no acepta, queda anotado (dobles)
         # 13-dic-2026 (pedido pc1797192138474): Juan pidió que Los 4 bloqueen Mónaco por la transición de venta. Decisión 057.
         run: node .github/bloqueo-calendario.js apps-script
+      - name: Oferta - calcula con y sin IVA, solo noches libres, solo con el sí de Juan (uno, claro y en otro mensaje), dice quién la envía en Airbnb, vence a las 24 h, devuelve los precios aunque se corte y el huésped nunca cambia un número (dobles)
+        # 30-dic-2026: Juan pidió que Alma pueda mandar ofertas a los huéspedes. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
+        run: node .github/ofertas.js apps-script
       - name: Precios del día - la pila de estrategias respeta piso, techo y el paso del día, no mueve en la zona plana, corre una vez al día, solo lee Hospitable y los robots no dan montos (dobles)
         # 29-dic-2026: Juan pidió el análisis de precios para todas las propiedades, a diario. Rebanadas 1 y 2: ensayo. Decisión 248.
         run: node .github/precios-dia.js apps-script

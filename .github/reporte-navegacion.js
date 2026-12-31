@@ -90,4 +90,7 @@ ok(m.vencidos_por_motivo.sin_heartbeat === 1 && m.vencidos_por_motivo.sin_dato =
 m = ctx.rnvAnalizar_([Object.assign(F(0, 'navegador', '', 'cancelado', 'tocar #3', 'aparato desconocido'), { motivo: 'aparato_desconocido' }), Object.assign(F(2, 'navegador', 'iphone', 'ttl_extendido', '', 'reconexión reciente: +60 s'), { id: 'h', ttl_s: 150 }),
   Object.assign(F(5, 'navegador', 'iphone', 'devuelta', '', 'x'), { id: 'h', motivo: 'sin_heartbeat', ttl_s: 90 }), Object.assign(F(6, 'buscador', 'ipad', 'ttl_extendido', '', 'reconexión reciente: +60 s'), { id: 'k', ttl_s: 150 })]);
 ok(m.cancelados === 1 && m.cancelados_por_aparato_desconocido === 1 && m.ttl_extendidos === 2 && m.ttl_vencio_igual === 1 && m.errores === 0 && m.reencola_por_reconexion === 0 && m.frenos.filter(f => f.ttl_extendido === true).length === 1, '12 · cancelado por aparato desconocido y plazo extendido, contados aparte (no son errores)');
+/* 13 · Sesión sin trabajo (31-dic-2026): la fila de sesiones.js se cuenta aparte y no cambia los pasos ni los turnos */
+m = ctx.rnvAnalizar_([F(0, '', 'ipad', 'turno', 'iPhone → iPad', 'x'), F(1200, '', 'ipad', 'sesion_sin_trabajo', '1 cambios de turno', 'sin pasos en 60 min')]);
+ok(m.sesiones_sin_trabajo === 1 && m.cambios_turno === 1 && m.pasos === 0 && m.errores === 0, '13 · la sesión sin trabajo se cuenta aparte (no es paso ni error)');
 process.exit(fallo);

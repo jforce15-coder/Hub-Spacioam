@@ -1337,3 +1337,39 @@ function sesionesRobot_(b) {
   }
   return { ok: false, error: 'accion' };
 }
+
+/* ═══ Sesión sin trabajo (Mejora de navegación, 31-dic-2026; pedido de Alma pc1798727453262) ═══
+   El reporte del día siguiente mostró dos días con cambios de turno y cero pasos: Los 4 tenían pestañas abiertas y nadie
+   les mandó trabajo, y se supo hasta el otro día. Cada 20 min (desde procesarCola, Código.js) se mira la bitácora de la
+   última hora: un aparato que late ahora, con cambios de turno y sin ningún paso en 60 min, deja UNA fila
+   «sesion_sin_trabajo» en ALMA_SESIONES (la misma bitácora que lee reporte_navegacion.js) y una línea en el registro.
+   Solo mira y anota: no toca la cola, ni los turnos, ni avisa a Juan (invisible). Un aparato se anota como mucho una vez
+   por hora. Los pasos sin aparato todavía (aparato vacío) cuentan para todos: podían ir a cualquiera. */
+var SES_SIN_TRABAJO_PROP_ = 'SESIONES_SIN_TRABAJO', SES_SIN_TRABAJO_CADA_MS_ = 20 * 60000, SES_SIN_TRABAJO_VENTANA_MS_ = 60 * 60000, SES_SIN_TRABAJO_FILAS_ = 1500;
+/* Puro: filas { ts, aparato, tipo } de la última hora, aparatos que laten → [{ ap, turnos }] de los que están sin trabajo. */
+function sesSinTrabajo_(filas, ahora, vivos) {
+  var desde = ahora - SES_SIN_TRABAJO_VENTANA_MS_, turnos = {}, pasos = {}, sinAp = 0;
+  (filas || []).forEach(function (f) {
+    var t = Number(f.ts) || 0; if (t < desde || t > ahora) return;
+    var ap = String(f.aparato || '');
+    if (f.tipo === 'turno' && ap) turnos[ap] = (turnos[ap] || 0) + 1;
+    else if (f.tipo === 'paso' || f.tipo === 'entregado') { if (ap) pasos[ap] = (pasos[ap] || 0) + 1; else sinAp++; }
+  });
+  return (vivos || []).filter(function (ap) { return turnos[ap] > 0 && !pasos[ap] && !sinAp; }).map(function (ap) { return { ap: ap, turnos: turnos[ap] }; });
+}
+function sesSinTrabajoRevisar_() {
+  var sp = sesProps_(), ahora = Date.now(), m = {};
+  try { m = JSON.parse(sp.getProperty(SES_SIN_TRABAJO_PROP_) || '{}') || {}; } catch (e) { m = {}; }
+  if (ahora - (Number(m.ult) || 0) < SES_SIN_TRABAJO_CADA_MS_) return null;   // fuera de turno: solo leyó una propiedad
+  m.ult = ahora; m.ap = m.ap || {};
+  var lat = sesLatidos_(), vivos = SES_APARATOS_.filter(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_); }), out = [];
+  if (vivos.length) {
+    var sh = hojaCrear_(SES_HOJA_, SES_CAB_), u = sh.getLastRow(), F = [];
+    if (u > 1) { var k = Math.min(SES_SIN_TRABAJO_FILAS_, u - 1); F = sh.getRange(u - k + 1, 1, k, 4).getValues().map(function (v) { return { ts: new Date(v[0]).getTime(), aparato: v[2], tipo: v[3] }; }); }
+    out = sesSinTrabajo_(F, ahora, vivos).filter(function (x) { return ahora - (Number(m.ap[x.ap]) || 0) >= SES_SIN_TRABAJO_VENTANA_MS_; });
+    out.forEach(function (x) { m.ap[x.ap] = ahora; console.warn('sesion_sin_trabajo: ' + SES_NOMBRE_AP_[x.ap] + ' con ' + x.turnos + ' cambios de turno y 0 pasos en 60 min'); });
+    sesBitacora_(out.map(function (x) { return sesFila_(ahora, '', x.ap, 'sesion_sin_trabajo', x.turnos + ' cambios de turno', 'sin pasos en 60 min'); }));
+  }
+  sp.setProperty(SES_SIN_TRABAJO_PROP_, JSON.stringify(m));
+  return out;
+}

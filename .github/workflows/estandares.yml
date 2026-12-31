@@ -663,6 +663,10 @@ jobs:
         # 30-dic-2026, Decisión 251: Precios del día y las Señales de demanda no caben en el Hub (tope de 5 MB, Decisión 021); mismo camino que el Kindle.
         run: node .github/precios-aparte.js
 
+      - name: Reportes y Pruebas como partes aparte, nacen apagadas sin crear nada en Google, la frontera está al día, los activadores viven en el Hub, separado responde igual que junto y encendidas bajan el Hub más de 200 KB (dobles)
+        # 31-dic-2026, Decisión 258: el Hub quedó a 6 KB de su tope de 5 MB (Decisión 021) y el tope no se sube; mismo camino que el Kindle.
+        run: node .github/partes-aparte.js
+
       - name: Vigía de ALMA en Cloudflare, un aviso por caída y uno al volver, correo desde un script aparte con llave y tope, WhatsApp solo si sigue siendo cierto (dobles)
         # 30-nov-2026, Juan eligió «A: correo + WhatsApp»: GitHub no corre sus horarios y el Vigía de GitHub dejó de vigilar.
         run: node .github/vigia-alma.js

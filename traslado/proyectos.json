@@ -20,11 +20,21 @@
     "copiar": [], "excluir": [], "al_traer": [], "sincronizar": false, "acortar": true,
     "biblioteca": true, "crear": true, "parte": "oferta", "biblioteca_id": ""
   },
+  "reportes": {
+    "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "Reportes · Spacio AM",
+    "copiar": [], "excluir": [], "al_traer": [], "sincronizar": false, "acortar": true,
+    "biblioteca": true, "crear": true, "parte": "reportes", "biblioteca_id": ""
+  },
+  "pruebas": {
+    "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "Pruebas · Spacio AM",
+    "copiar": [], "excluir": [], "al_traer": [], "sincronizar": false, "acortar": true,
+    "biblioteca": true, "crear": true, "parte": "pruebas", "biblioteca_id": ""
+  },
   "hub": {
     "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "ALMA · Hub · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbzTdkEpRPgnwaUIHWbQmrysPEqGYqTqDKYwMaQlnun-OT7B2hIa6KdSNS-aedWN-I0cZQ/exec",
     "copiar": "todas", "excluir": ["CUPO_*", "TRASLADO_APAGADO"], "al_traer": [], "sincronizar": true, "acortar": true,
-    "aparte": { "kindle": true, "precios": "fuera", "oferta": "fuera" }
+    "aparte": { "kindle": true, "precios": "fuera", "oferta": "fuera", "reportes": false, "pruebas": false }
   },
   "hub-vivo": {
     "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "ALMA · Código vivo del Hub",

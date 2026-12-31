@@ -1808,26 +1808,6 @@ function epiSnapSiToca_() { var c = CacheService.getScriptCache(); if (c.get('ep
 
 /* «El socio de Narama 633»: { nombre, tel, propiedad, fuente } o { error } desde Mi (sociosmi.js); null si no aplica. */
 function agSocio_(persona, propiedad) { try { return socioParaEscribir_(persona || '', propiedad || ''); } catch (e) { console.error('socioParaEscribir_: ' + e); return null; } }
-/* Persona del equipo por nombre (administradores, técnicos de Epi, escalamiento). */
-function agPersona_(nombre, ctx) {
-  var personas = [];
-  adminsOp_().forEach(function (a) { personas.push({ nombre: a.nombre, tel: a.tels[0] || '' }); });
-  try { ctx.cfg().vendors.forEach(function (v) { personas.push({ nombre: vendNombre_(v), tel: String(v.phone || v.telefono || '') }); }); } catch (e) {}
-  try { escalamiento_().forEach(function (p) { personas.push({ nombre: p.nombre, tel: p.telefono }); }); } catch (e) {}
-  /* También las recepciones de los edificios (números que Hola tiene por propiedad) y los contactos con ficha
-     (proveedores, técnicos, socios): así «escríbele a la recepción de Ignacio» o «a Liliana» no termina en pedir el número. */
-  try { var rn = recepcionNumeros_(); Object.keys(rn).forEach(function (k) { if (rn[k] && rn[k].prop) personas.push({ nombre: 'Recepción ' + rn[k].prop, tel: rn[k].n }); }); } catch (e) {}
-  try { contactosTodos_().forEach(function (o) { if (o.nombre && normTel_(o.tel)) personas.push({ nombre: o.nombre + (o.rol ? ' (' + o.rol + ')' : ''), tel: o.tel }); }); } catch (e) {}
-  /* Los socios y propietarios del Control de usuarios, aunque todavía no tengan ficha de contacto. */
-  try { (accesosPorRol_().socios || []).forEach(function (o) { if (o.nombre) personas.push({ nombre: o.nombre + ' (socio' + (o.propiedad ? ' · ' + o.propiedad : '') + ')', tel: o.tel }); }); } catch (e) {}
-  var m = opMatch_(nombre, personas.map(function (p) { return p.nombre; }));
-  if (!m) { var b = bqMejor_(nombre, personas.map(function (p) { return p.nombre; })); if (b) m = b; }
-  /* «el socio de Narama 633» nunca es el socio de Narama 623: si los dos nombran un apartamento, el número manda (13-nov). */
-  var nq = String(nombre || '').match(/\b\d{3,4}\b/g) || [], nm = String(m || '').match(/\b\d{3,4}\b/g) || [];
-  if (m && nq.length && nm.length && !nq.some(function (x) { return nm.indexOf(x) >= 0; })) m = '';
-  return personas.filter(function (x) { return x.nombre === m && normTel_(x.tel); })[0] || null;
-}
-
 /* ═══ ENCARGOS: conversaciones que un administrador le delega a ALMA («habla con Gabriel y explícale…»).
    ALMA le escribe a la persona pidiéndole que llame; cuando llama, el encargo entra en la ficha de la llamada y,
    al colgar, ALMA resume la conversación y se la envía a quien la pidió. ═══ */

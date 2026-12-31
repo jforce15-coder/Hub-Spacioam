@@ -31,6 +31,7 @@ const ctx = { console, JSON, Object, Array, String, Number, Date, RegExp, isNaN,
   cupoPermite_: () => true };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'pruebaab.js'), 'utf8'), ctx, { filename: 'pruebaab.js' });
+vm.runInContext(fs.readFileSync(path.join(DIR, 'pruebaspuerta.js'), 'utf8'), ctx, { filename: 'pruebaspuerta.js' });   // el activador y su disparador viven en la puerta (Decisión 258)
 vm.runInContext(fs.readFileSync(path.join(DIR, 'vara.js'), 'utf8'), ctx, { filename: 'vara.js' });   // el veredicto lo da la vara (Decisión 020)
 vm.runInContext(fs.readFileSync(path.join(DIR, 'caminoc.js'), 'utf8'), ctx, { filename: 'caminoc.js' });   // el camino C de las rutas reales (Decisión 022)
 const CALENTAR = vm.runInContext('CAMINOC_CALENTAR_SYSTEM_', ctx), calienta = s => s === CALENTAR;

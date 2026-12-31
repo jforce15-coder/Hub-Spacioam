@@ -39,7 +39,7 @@ function rddDiasMes_(mes) { return new Date(Date.UTC(Number(mes.slice(0, 4)), Nu
 function rddDiaCelda_(v) {
   var s = String(v == null ? '' : v);
   if (/^\d{4}-\d\d-\d\d$/.test(s)) return s;
-  var t = v instanceof Date ? v.getTime() : Date.parse(s);
+  var t = Object.prototype.toString.call(v) === '[object Date]' ? v.getTime() : Date.parse(s);
   return isNaN(t) ? '' : ropDiaDe_(t);
 }
 /* Los días de desde a hasta (incluidos), como mucho 400. */
@@ -338,16 +338,12 @@ function rddSiToca_(ahora) {
   ahora = ahora || Date.now();
   var hoy = ropDiaDe_(ahora), est = rddEstado_();
   if (!ropToca_(hoy, Math.floor(ropHoraDe_(ahora)), est, ahora)) return false;   // las mismas reglas que el Reporte de la operación (desde las 7, RDD_HORA_ = ROP_HORA_; una vez; reintento cada hora)
-  try {
-    ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'reporteDia'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
-    ScriptApp.newTrigger('reporteDia').timeBased().after(90000).create();
-  } catch (e) { console.error('rddSiToca_: ' + e); return false; }
+  try { repProgramar_('reporteDia'); } catch (e) { console.error('rddSiToca_: ' + e); return false; }   // el activador vive en el Hub (reportespuerta.js)
   est.prog = ahora; rddEstadoPoner_(est);
   return true;
 }
-/* El disparador: ayer y los días que falten. Lo que ya está hecho no se repite. */
-function reporteDia() {
-  try { ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'reporteDia'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {}
+/* La corrida del disparador reporteDia (reportespuerta.js): ayer y los días que falten. Lo que ya está hecho no se repite. */
+function rddCorrida_() {
   cupoCanal_('Mejoras y fondo'); cupoFuncion_('reporteDia');
   var hoy = ropDiaDe_(Date.now()), ayer = ropMasDias_(hoy, -1);
   var faltan = rddPorArmar_(rddFilas_().map(function (r) { return r.dia; }), ayer);

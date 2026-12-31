@@ -28,10 +28,7 @@ function pruebasEmpezar_(horas) {
   var nv = { desde: desde, hasta: hasta, cerrado: false, id: sigue && v.id ? v.id : 'pr' + ahora.getTime() };
   PropertiesService.getScriptProperties().setProperty('PRUEBAS_REGISTRO', JSON.stringify(nv));
   hojaCrear_(PRUEBAS_HOJA_, PRUEBAS_CAB_);
-  try {
-    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'pruebasCerrar') ScriptApp.deleteTrigger(t); });
-    ScriptApp.newTrigger('pruebasCerrar').timeBased().at(new Date(Date.parse(hasta) + 60000)).create();
-  } catch (e) { console.warn('pruebasEmpezar_ activador: ' + e); }
+  try { pruebasCerrarQuitar_(); pruebasCerrarEn_(Date.parse(hasta) + 60000); } catch (e) { console.warn('pruebasEmpezar_ activador: ' + e); }   // el activador vive en el Hub (pruebaspuerta.js)
   return nv;
 }
 
@@ -65,7 +62,7 @@ function pruebasResumen_(v) {
   v = v || pruebasVentana_(); if (!v) return { ok: true, hay: false, nota: 'Todavía no hay registro de pruebas. Ábrelo con registro_de_pruebas (que: empezar).' };
   var sh = hoja_(PRUEBAS_HOJA_), filas = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, PRUEBAS_CAB_.length).getValues() : [];
   var ev = filas.filter(function (f) { return String(f[4]) === String(v.id || ''); }).map(function (f) {
-    return { t: Date.parse(f[0] instanceof Date ? f[0].toISOString() : String(f[0])), que: String(f[1]), det: String(f[2] || ''), ms: Number(f[3]) || 0 };
+    return { t: Date.parse(Object.prototype.toString.call(f[0]) === '[object Date]' ? f[0].toISOString() : String(f[0])), que: String(f[1]), det: String(f[2] || ''), ms: Number(f[3]) || 0 };
   }).sort(function (a, b) { return a.t - b.t; });
   var cuenta = function (q) { return ev.filter(function (e) { return e.que === q; }).length; };
   var conecto = ev.filter(function (e) { return e.que === 'voz_hablando'; }), sin = ev.filter(function (e) { return e.que === 'voz_fin' && e.det === 'sin_conectar'; });
@@ -102,10 +99,10 @@ function pruebasResumenTexto_(r) {
 }
 
 /* Activador de una sola vez al terminar la ventana: la cierra y deja el resumen en Notificaciones. */
-function pruebasCerrar() {
-  try { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'pruebasCerrar') ScriptApp.deleteTrigger(t); }); } catch (e) {}
+function pruebasCierre_() {
+  try { pruebasCerrarQuitar_(); } catch (e) {}
   var v = pruebasVentana_(); if (!v || v.cerrado) return;
-  if (Date.now() < Date.parse(v.hasta)) { try { ScriptApp.newTrigger('pruebasCerrar').timeBased().at(new Date(Date.parse(v.hasta) + 60000)).create(); } catch (e) {} return; }   // la alargaron
+  if (Date.now() < Date.parse(v.hasta)) { try { pruebasCerrarEn_(Date.parse(v.hasta) + 60000); } catch (e) {} return; }   // la alargaron
   v.cerrado = true; PropertiesService.getScriptProperties().setProperty('PRUEBAS_REGISTRO', JSON.stringify(v));
   var texto = pruebasResumenTexto_(pruebasResumen_(v));
   try {
@@ -127,7 +124,7 @@ function pruebasParaAlma_(adm, inp) {
   if (que === 'parar') {
     var w = pruebasVentana_(); if (!w || w.cerrado) return { ok: true, abierto: false, nota: 'No había registro abierto.' };
     w.hasta = new Date().toISOString(); PropertiesService.getScriptProperties().setProperty('PRUEBAS_REGISTRO', JSON.stringify(w));
-    pruebasCerrar();
+    pruebasCierre_();
     return Object.assign(pruebasResumen_(pruebasVentana_()), { texto: pruebasResumenTexto_(pruebasResumen_(pruebasVentana_())) });
   }
   var r = pruebasResumen_(); r.texto = pruebasResumenTexto_(r);

@@ -52,6 +52,8 @@ function microDe_(r, fila) {
    fuera lo de las sesiones: esas filas no son pedidos para Claudio y nunca reciben ajustes de la app. Todas: (true). */
 /* Una lectura por ejecución (Pendientes arma el registro y las pruebas con la misma hoja): microGuardar_ la invalida. */
 var MICRO_LEIDAS_ = null;
+/* Deja vieja la lectura de esta ejecución sin abrir la hoja. Para quien vive en otro proyecto (Pruebas: no puede cambiar un valor de este). */
+function microOlvidar_() { MICRO_LEIDAS_ = null; }
 function microFilas_(todas) {
   if (!MICRO_LEIDAS_) {
     var sh = microHojaAbrir_(), n = sh.getLastRow(); if (n < 2) return [];

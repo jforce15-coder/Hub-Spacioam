@@ -1100,8 +1100,9 @@
     // la cabecera: SEQ · tiempo · cámara
     s += texto(x0, 15.5, seq, '#34302C', 7.4, ' letter-spacing=".5"') + '<text x="' + (x0 + w) + '" y="15.5" text-anchor="end" fill="#6b645b" font-family="Montserrat, -apple-system, system-ui, sans-serif" font-size="5.4">' + mmss(ini) + '–' + mmss(ini + p.seg) + '  ' + esc(cam) + '</text>';
     // el cuadro
-    if (p.fuente.tipo === 'propio' && fotoOk(o.foto)) {
-      s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" fill="#1d1b19"/><image href="' + esc(o.foto) + '" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#c' + u + ')"/>' +
+    var cuadro = fotoOk(o.still) ? o.still : p.fuente.tipo === 'propio' && fotoOk(o.foto) ? o.foto : '';   // el still hecho (T2) manda sobre el lápiz y el material
+    if (cuadro) {
+      s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" fill="#1d1b19"/><image href="' + esc(cuadro) + '" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#c' + u + ')"/>' +
         '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" fill="#F3E7D0" opacity=".07"/>';
       var hc = H(); sem(7700 + p.n); marcasCamara(hc, p.camara, false);
       s += '<svg x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" viewBox="0 0 160 90">' + out(hc, 1) + '</svg>';

@@ -722,8 +722,8 @@
 
   /* ═════════ El Tablero de corcho ═════════ */
   function inicios(paneles) { var t = 0; return paneles.map(function (p) { var a = t; t += Number(p.seg) || 0; return a; }); }
+  function stillPanel(p) { return (S.escena.fase || "storyboard") !== "storyboard" && S.stills[p.n] && L.stillEstado(p, S.escena) !== "sin" ? S.stills[p.n] : ""; }   // el still hecho (T2)
   function fotoPanel(p) {
-    if ((S.escena.fase || "storyboard") !== "storyboard" && S.stills[p.n] && L.stillEstado(p, S.escena) !== "sin") return S.stills[p.n];   // el still hecho (T2)
     if (!p.fuente || p.fuente.tipo !== "propio") return "";
     var m = S.escena.material.filter(function (x) { return x.id === p.fuente.material; })[0]; if (!m || !m.fotos.length) return "";
     var d = Number(p.fuente.desde) || 0, mejor = m.fotos[0];
@@ -742,7 +742,7 @@
       if (!b) {
         b = el("button", "tj"); b.type = "button"; b.dataset.n = p.n; b.dataset.v = firma(p, ini[i]);
         b.style.setProperty("--r", giroDe(p.n) + "deg");
-        b.innerHTML = L.tarjeta(p, e, { seq: e.seq, inicio: ini[i], foto: fotoPanel(p) });   // el SVG lo escribe solo el lápiz (con todo el texto escapado)
+        b.innerHTML = L.tarjeta(p, e, { seq: e.seq, inicio: ini[i], foto: fotoPanel(p), still: stillPanel(p) });   // el SVG lo escribe solo el lápiz (con todo el texto escapado)
         b.setAttribute("aria-label", "Panel " + p.n + ": " + (p.nota || ""));
         if (nuevos.indexOf(p.n) >= 0 && !QUIETO) { b.classList.add("dibuja"); b.style.animationDelay = (nuevos.indexOf(p.n) * 0.14) + "s"; }
       }
@@ -809,7 +809,7 @@
     return Promise.all(cas.map(function (c, i) {
       return new Promise(function (ok) {
         var im = new Image(); im.onload = function () { cx.drawImage(im, (i % cols) * W + 8, Math.floor(i / cols) * H + 8, W - 16, H - 16); ok(); }; im.onerror = function () { ok(); };
-        im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c.svg.replace("<svg ", '<svg width="' + (W - 16) + '" height="' + (H - 16) + '" preserveAspectRatio="xMidYMid meet" '));
+        im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c.svg.replace("<svg ", '<svg width="' + (W - 16) + '" height="' + (H - 16) + '" '));
       });
     })).then(function () { return cv.toDataURL("image/jpeg", 0.8).replace(/^data:image\/jpeg;base64,/, ""); });
   }

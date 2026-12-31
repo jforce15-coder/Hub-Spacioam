@@ -29,6 +29,11 @@ function rmiEscribir_(email, lista) {
   if (id) { DriveApp.getFileById(id).setContent(txt); return; }
   p.setProperty(RMI_PROP_ + email, cmiCarpeta_(RMI_CARPETA_).createFile('recetas-' + Utilities.getUuid().slice(0, 8) + '.json', txt, 'application/json').getId());
 }
+/* La búsqueda en todo el Drive (buscartodo.js) no entra en esta carpeta: las recetas se ven solo por su puerta. No la crea. */
+function rmiFueraDeBusqueda_() {
+  for (var q = '', it = DriveApp.getFoldersByName(RMI_CARPETA_); it.hasNext();) q += " and not '" + it.next().getId() + "' in parents";
+  return q;
+}
 function rmiCandado_() { return typeof candadoTomar_ === 'function' ? candadoTomar_(15000, { lanzar: true }) : function () {}; }
 function rmiNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 
@@ -204,7 +209,7 @@ function rmiFotoPoner_(f, nombre) {
   return { foto: id, mini: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(mini) && mini.length <= RMI_MINI_MAX_ ? mini : '' };
 }
 
-/* ── Guardar: la única puerta que agrega o cambia. o: { id, rev, foto, mini, fuente, generada, letrero, sinFoto, porNombre } ── */
+/* ── Guardar: la única puerta que agrega o cambia. o: { id, rev, foto, mini, fuente, generada, letrero, sinFoto, porNombre, sinPisar } ── */
 function rmiPoner_(email, x, o) {
   o = o || {}; var r = rmiLimpia_(x);
   if (!r.nombre) throw new Error('Ponle un nombre.');
@@ -216,6 +221,7 @@ function rmiPoner_(email, x, o) {
     var l = rmiLeer_(email), i = -1, k = rmiNorm_(r.nombre);
     l.forEach(function (y, j) { if ((o.id && y.id === o.id) || (!o.id && o.porNombre && rmiNorm_(y.nombre) === k)) i = j; });
     var ant = i >= 0 ? l[i] : null, ahora = new Date().toISOString();
+    if (ant && o.sinPisar) throw new Error('Ya hay una receta con ese nombre: con reemplaza: true se cambia.');
     if (ant && o.rev && Number(o.rev) !== (ant.rev || 1) && rmiCambios_(ant, r).lista.length) throw new Error('Esta receta cambió en otro aparato. Ciérrala y ábrela otra vez para ver lo nuevo.');
     if (!ant && l.length >= RMI_MAX_) throw new Error('Ya tienes ' + RMI_MAX_ + ' recetas: borra una para guardar otra.');
     if (!ant && o.id && o.rev) throw new Error('Esa receta ya no está.');
@@ -259,13 +265,23 @@ function misRecetasApi_(email, b) {
 
 /* ── Alma (chat, WhatsApp y voz por secretaria): la herramienta mis_recetas ──
    contar arma y espera el sí; cambiar aplica y enseña qué cambió (si algo desaparece sin que lo pidiera, pregunta antes);
-   borrar siempre pregunta. El sí vale solo en un mensaje distinto al que lo pidió. */
+   borrar siempre pregunta. El sí vale solo en un mensaje distinto al que lo pidió y solo para lo que está esperando; para
+   borrar, además, tiene que estar en las palabras de la persona. */
 var RMI_QUITA_RX_ = /\bquit|\bsin\b|\bsac[aoé]|elimin|borr|ya no|no (?:lleva|llevaba|le puse|va\b)|en vez|en lugar|cambi|reemplaz|no era|no eran/i;
 function rmiBorr_(email, v) {
   var c = CacheService.getScriptCache(), k = 'rmi_b_' + email;
   if (v === undefined) { try { return JSON.parse(c.get(k) || 'null'); } catch (e) { return null; } }
   if (v) c.put(k, JSON.stringify(v), RMI_BORR_S_); else c.remove(k);
   return v;
+}
+/* Lo que la persona dijo en este turno: en la llamada, la transcripción (envioconfirma.js), nunca lo que escribió la voz. */
+function rmiSusPalabras_() { return typeof envioPalabrasTurno_ === 'function' ? String(envioPalabrasTurno_() || '') : ''; }
+/* ¿Es un sí claro a borrar «nombre»? Corto, sin pregunta y sin nada más que el sí, el pedido de borrar y el nombre. En la duda, no. */
+var RMI_SI_RX_ = /^(?:si+|sip|ok|okay|okey|va|vale|claro|dale|adelante|confirmo|correcto|hazlo|borra(?:la|lo|r|rla)?|elimina(?:la|lo|r|rla)?)$/;
+var RMI_SI_MAS_RX_ = /^(?:por|favor|porfa|gracias|alma|ya|las?|esa|mis?|receta|de|que|estoy|segur[oa])$/;
+function rmiSiBorrar_(t, nombre) {
+  var p = rmiNorm_(t).split(' '), n = rmiNorm_(nombre).split(' ').filter(function (w) { return w !== 'no'; });
+  return !/[¿?]/.test(t) && p.length <= 14 && p.some(function (w) { return RMI_SI_RX_.test(w); }) && p.every(function (w) { return RMI_SI_RX_.test(w) || RMI_SI_MAS_RX_.test(w) || n.indexOf(w) >= 0; });
 }
 function rmiTurno_() { return String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || ''); }
 /* Lo que la persona dijo de verdad, para comprobar los números: este mensaje y los suyos de hace poco. En la llamada, lo que
@@ -301,8 +317,18 @@ function rmiHerramienta_(adm, inp, ctx) {
   try {
     if (inp.confirmado === true) {
       if (!b) return { ok: false, error: 'No hay nada esperando su sí. Si es una receta nueva, usa que = contar con sus palabras.' };
+      if (que !== b.que) {   // el sí era para otra cosa: no toca lo que estaba esperando, y un borrado pendiente se olvida
+        if (b.que === 'borrar') { rmiBorr_(email, null); b = null; }
+        else if (!String(inp.palabras || '').trim()) return { ok: true, falta_confirmar: true, nota: 'No guardé nada. Lo que espera su sí es que = ' + b.que + '. Si pide otra cosa, sin confirmado.' };
+      }
+    }
+    if (inp.confirmado === true && b && que === b.que) {
       if (b.turno && b.turno === turno) return { ok: true, falta_confirmar: true, nota: 'Todavía no: enséñaselo y espera su sí en otro mensaje.' };
-      if (b.que === 'borrar') { var q = rmiQuitar_(email, b.id); rmiBorr_(email, null); if (!q) return { ok: false, error: 'Esa receta ya no está.' }; anota('Receta borrada · ' + q.nombre); return { ok: true, borrada: q.nombre }; }
+      if (b.que === 'borrar') {
+        var dijo = rmiSusPalabras_();
+        if (dijo === b.dicho || !rmiSiBorrar_(dijo, b.nombre)) return { ok: true, falta_confirmar: true, nota: 'No la borré: no le oí un sí claro. Pregunta otra vez «¿Borro ' + b.nombre + '?». También puede borrarla en Cocina › Mis recetas.' };
+        var q = rmiQuitar_(email, b.id); rmiBorr_(email, null); if (!q) return { ok: false, error: 'Esa receta ya no está.' }; anota('Receta borrada · ' + q.nombre); return { ok: true, borrada: q.nombre };
+      }
       return guardada(rmiPoner_(email, b.receta, { id: b.id, rev: b.rev, fuente: b.fuente }), b.rev ? 'Receta cambiada' : 'Receta guardada');
     }
     if (que === 'contar') {
@@ -314,8 +340,8 @@ function rmiHerramienta_(adm, inp, ctx) {
     if (que === 'cambiar') {
       if (b && b.receta && !String(inp.cual || '').trim()) {   // todavía no la había guardado: se corrige la que está esperando
         var a1 = rmiArmar_(inp.palabras, b.receta, rmiDicho_(adm, inp.palabras)); if (!a1.ok) return a1;
-        var c1 = rmiCambios_(rmiLimpia_(b.receta), a1.receta).lista; b.receta = a1.receta; b.turno = turno; var f1 = rmiFuente_(adm, inp.fotos); if (f1.id) b.fuente = f1.id; rmiBorr_(email, b);
-        return { ok: true, falta_confirmar: true, cambios: c1, receta: rmiTexto_(a1.receta), nota: 'Enséñale qué cambió y pregunta «¿La guardo así?».' };
+        var c1 = rmiCambios_(rmiLimpia_(b.receta), a1.receta).lista; b.receta = a1.receta; b.que = 'cambiar'; b.turno = turno; var f1 = rmiFuente_(adm, inp.fotos); if (f1.id) b.fuente = f1.id; rmiBorr_(email, b);
+        return { ok: true, falta_confirmar: true, cambios: c1, receta: rmiTexto_(a1.receta), nota: 'Enséñale qué cambió y pregunta «¿La guardo así?». Con su sí, que = cambiar y confirmado = true.' };
       }
       var s = rmiCual_(rmiLeer_(email), inp.cual); if (!s.r) return { ok: false, error: s.error, opciones: s.opciones };
       var f2 = rmiFuente_(adm, inp.fotos); if (f2.error) return { ok: false, error: f2.error };
@@ -331,7 +357,7 @@ function rmiHerramienta_(adm, inp, ctx) {
     }
     if (que === 'borrar') {
       var d = rmiCual_(rmiLeer_(email), inp.cual); if (!d.r) return { ok: false, error: d.error, opciones: d.opciones };
-      rmiBorr_(email, { que: 'borrar', id: d.r.id, turno: turno });
+      rmiBorr_(email, { que: 'borrar', id: d.r.id, nombre: d.r.nombre, turno: turno, dicho: rmiSusPalabras_() });
       return { ok: true, falta_confirmar: true, nota: 'Todavía no la borré. Pregunta: «¿Borro ' + d.r.nombre + '? No se puede deshacer».' };
     }
     var l = rmiLeer_(email); if (!l.length) return { ok: true, recetas: [], nota: 'Todavía no tiene recetas. Puede contarte una y la guardas.' };
@@ -340,11 +366,11 @@ function rmiHerramienta_(adm, inp, ctx) {
   } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 160) }; }
 }
 
-/* ── Robot (dsBot), del administrador principal: cocina_receta_sembrar { receta, foto?, mini?, generada?, letrero? } (con el mismo nombre
-   la cambia, no la duplica; el nombre no vuelve en la respuesta) y cocina_recetas_ver (cuántas y de cuándo, sin lo que dicen) ── */
+/* ── Robot (dsBot), del administrador principal: cocina_receta_sembrar { receta, foto?, mini?, generada?, letrero?, reemplaza? } (si ya
+   hay una con ese nombre se niega, salvo reemplaza: true, que la cambia; el nombre no vuelve en la respuesta) y cocina_recetas_ver (cuántas y de cuándo, sin lo que dicen) ── */
 function cocinaRecetaSembrarRobot_(b) {
   var email = cmiPrincipalEmail_(); if (!email) return { ok: false, error: 'sin administrador principal' };
-  try { var g = rmiPoner_(email, b.receta, { porNombre: true, foto: b.foto, mini: b.mini, generada: b.generada === true, letrero: b.letrero }); return { ok: true, id: g.receta.id, nueva: g.nueva, foto: !!g.receta.foto, enlace: RMI_ENLACE_ + g.receta.id }; }
+  try { var g = rmiPoner_(email, b.receta, { porNombre: true, sinPisar: b.reemplaza !== true, foto: b.foto, mini: b.mini, generada: b.generada === true, letrero: b.letrero }); return { ok: true, id: g.receta.id, nueva: g.nueva, foto: !!g.receta.foto, enlace: RMI_ENLACE_ + g.receta.id }; }
   catch (e) { return { ok: false, error: String(e.message || e).slice(0, 160) }; }
 }
 function cocinaRecetasVerRobot_() {

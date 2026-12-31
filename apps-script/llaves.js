@@ -32,6 +32,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'CHICO_RED', min: 1, para: 'Si la IA no contesta: avisa a una persona de todo mensaje de huésped que Alma no pudo leer, e insiste si nadie contesta (de fábrica, encendido)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
   { nombre: 'CHICO_AVISO', min: 1, para: 'Con la IA sana: seguridad y «no puedo entrar» avisan a quien está de turno al llegar el mensaje, sin esperar a la IA (de fábrica, apagado)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
   { nombre: 'CHICO_SOMBRA', min: 1, para: 'Agente chico en sombra: anota qué habría contestado, sin mandar nada ni guardar textos (de fábrica, apagado)' },   // agentechico.js; Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md)
+  { nombre: 'SALIDA_REAL', min: 1, para: 'Salida real: si el huésped escribe que ya salió, el día de su salida, Alma se lo cuenta a Epi. No le escribe a nadie (de fábrica, apagado)' },   // salidareal.js
   { nombre: 'CHICO_SOMBRA_IA', min: 1, para: 'Cerebro chico en la nube, en sombra: un modelo abierto en Google Cloud también dice qué habría contestado, sin mandar nada ni guardar textos. Necesita CHICO_SOMBRA encendido (de fábrica, apagado)' },   // chiconube.js; Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
   { nombre: 'IA_ABIERTO', min: 1, para: 'Modelos abiertos en Google Cloud: si las rutas de siempre no contestan, uno responde tus consultas del reporte del mes, el gasto y los procesos, revisado por supervisores y sin nada de huéspedes (de fábrica, apagado)' },   // 23-dic-2026 (cerebroabierto.js). Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md)
   { nombre: 'MODELO_ALMA_EXAMEN', min: 1, para: 'Examen propio del Modelo Alma: Claudio puede examinar a los modelos conectados con casos inventados de Spacio AM, con tope fijo de US$5 en total; no cambia qué modelo contesta (de fábrica, apagado)' },   // 24-dic-2026 (examenpropio.js). Decisión 193 (docs/decisiones/193-examen-propio.md)
@@ -79,7 +80,7 @@ var LLAVES_CONSEGUIR_ = {
 };
 /* Los que son un interruptor y no una llave: con 1 está encendido y con 0 apagado. El valor es el de fábrica (el que usa el código
    de cada uno cuando nadie lo ha tocado), para que Ajustes diga la verdad y no «falta». */
-var LLAVES_INTERRUPTOR_ = { ESCRITORIO_ENCENDIDO: 0, RED_DISPOSITIVOS_ENCENDIDA: 0, CHICO_RED: 1, CHICO_AVISO: 0, CHICO_SOMBRA: 0, CHICO_SOMBRA_IA: 0,
+var LLAVES_INTERRUPTOR_ = { ESCRITORIO_ENCENDIDO: 0, RED_DISPOSITIVOS_ENCENDIDA: 0, CHICO_RED: 1, CHICO_AVISO: 0, CHICO_SOMBRA: 0, CHICO_SOMBRA_IA: 0, SALIDA_REAL: 0,
   IA_ABIERTO: 0, MODELO_ALMA_EXAMEN: 0, IA_MAC: 0, BUSCADOR_PARALELO: 0, CONECTAR: 0, COLA_SESION_ENCENDIDA: 1, HOJITA_SIN_INTERNET: 0, HOJITA_RESUMEN: 0, HOJITA_ACCESOS: 0, NUBE_IA_ENCENDIDO: 1 };
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor
 

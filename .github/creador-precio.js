@@ -51,9 +51,28 @@ ok(p1.precio === 'US$0,18' && p1.falta.join() === 'Haz primero el still 1.,Haz p
 e.paneles.slice(0, 2).forEach((p, i) => { p.still.hecho = { id: 'stfalso000' + i, firma: L.firmaStill(p), hojas: {} }; }); guardar();
 ok(precio('paso', [1]).falta.length === 2, 'Que la escena diga que el still está hecho no alcanza: cuenta lo que hizo el Hub');
 ok(precio('paso', [4]).falta.some(x => /no tiene siguiente/.test(x)), 'El último panel no tiene paso');
-H.disco['stills-' + ID + '.json'] = JSON.stringify({ 1: {}, 2: {} }); const p2 = precio('paso', [1]); ok(p2.sello && si(p2).apagado, 'Con los dos stills hechos llega al sí, y tampoco genera');
+const hojaDe = q => e.personajes[q].hoja, hecho = (i, q) => ({ firma: H.ctx.creadorFirmaPanel_(JSON.parse(H.disco[arch]).paneles[i]), hojas: { [hojaDe(q).id]: hojaDe(q).version } });
+H.disco['stills-' + ID + '.json'] = JSON.stringify({ 1: hecho(0, 0), 2: hecho(1, 1) }); const p2 = precio('paso', [1]); ok(p2.sello && si(p2).apagado, 'Con los dos stills hechos llega al sí, y tampoco genera');
 
-// 5. Otras puertas
+// 5. Lo de la revisión de seguridad
+const s1 = precio('still', [1, 2, 3]); ok(s1.ns.join() === '3' && s1.partidas[0].precio === 'US$0,05' && /ya están hechos/.test(precio('still', [1, 2]).falta[0]), 'Un still ya hecho se salta y no se vuelve a pagar');
+const a1 = precio('still', [3]), b1 = precio('still', [3]); ok(/venció/.test(si(a1).error) && si(b1).apagado, 'Dos pestañas no dan dos sellos que sirvan: vale solo el último precio');
+const hacer = H.ctx.creadorHacer_; let adentro = null, otra = null;
+H.ctx.creadorHacer_ = R => { adentro = H.dentro; otra = precio('still', [3, 4]); return { ok: true, modelo: R.modelo, ns: R.ns }; };
+const g1 = si(precio('still', [3])); ok(g1.ok && adentro === false, 'Se aparta dentro del candado y se genera afuera');
+ok(!otra.sello && otra.falta.join() === 'El still 3 ya se está haciendo.', 'Mientras se hace, otra pestaña no recibe sello para ese panel, ni junto con otros');
+ok(precio('still', [3]).sello, 'Al terminar queda libre');
+H.ctx.creadorHacer_ = () => { throw new Error('se cortó'); }; ok(/No supe si terminó/.test(si(precio('still', [3])).error) && !precio('still', [3]).sello, 'Si se corta a medias sigue apartado: no se paga dos veces sin saber');
+H.props.CREADOR_EN_CURSO = JSON.stringify({ ['still:' + ID + ':3']: Date.now() - 1 }); ok(precio('still', [3]).sello, 'Y se suelta solo cuando vence'); H.ctx.creadorHacer_ = hacer;
+const m1 = precio('still', [3]); ok(H.ctx.creadorModeloFalta_('gemini-nano-banana-3').otro_precio && /cambió/.test(si(m1).error), 'Si el modelo aprobado ya no existe, ese sí no sirve para otro');
+ok(precio('still', [4]).precio === 'US$0,13' && g1.modelo === 'gemini-nano-banana-3', 'El precio siguiente ya sale con el modelo nuevo'); H.cache = {};
+const guardada = H.disco[arch], cambia = f => { const x = JSON.parse(guardada); f(x); H.disco[arch] = JSON.stringify(x); return precio('still', [3]); };
+ok(cambia(x => { delete x.paneles[2].figuras[0].personaje; }).falta.join() === 'Di quién sale en el panel 3.', 'Una persona sin nombre pide quién es');
+ok([h => { h.hoja.version++; }, h => { h.hoja.firma = 'otra1'; }, h => { h.nombre = 'Otro'; }].every(f => { const r = cambia(x => f(x.personajes[0])); return !r.sello && /La hoja de Tilo cambió/.test(r.falta[0]); }), 'Nombre, firma y versión tienen que ser los de la hoja guardada');
+H.disco[arch] = guardada; const tr = L.traerHoja({ id: ID, paneles: [] }, H.pedir('creadorHojas').hojas.filter(h => h.personaje.nombre === 'Tilo')[0]).escena.personajes[0];
+ok(cambia(x => { x.personajes[0] = { id: 'tilo', nombre: tr.nombre, ref: true, hoja: tr.hoja }; }).sello, 'Y al traerla de «Mis personajes» vuelve a servir'); H.disco[arch] = guardada;
+
+// 6. Otras puertas
 ok([precio('still', [1], 'equipo'), si(t6, {}, 'equipo')].every(r => /solo para el administrador principal/.test(r.error)), 'Solo el administrador principal ve precios y dice que sí');
 H.roto = true; ok(!precio('still', [1]).ok, 'Si el Drive no se puede leer, no hay precio'); H.roto = false;
 e.fase = 'storyboard'; guardar(); ok(/Movie still/.test(precio('still', [4]).falta[0]), 'En Storyboard pide pasar primero a Movie still');

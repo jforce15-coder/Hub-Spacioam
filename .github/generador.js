@@ -83,6 +83,11 @@ M.responder([{ cod: 404, cuerpo: '{"error":{"message":"models/modelo-que-no-exis
 let r = M.ctx.generarImagen_({ texto: 'Calle del casco viejo de Madrid, luz de tarde', para: 'trips · ciudad', aspecto: '4:3', tamano: '2K', devolver: true });
 const lista = vm.runInContext('GEN_IMAGEN_MODELOS_', M.ctx);
 ok(r.ok && r.modelo === lista[0] && M.pedidos.length === 2 && /modelo-que-no-existe:generateContent/.test(M.pedidos[0].url), 'Un modelo que no existe (404) pasa al anterior conocido');
+/* El Modo creador aprueba un precio con su modelo: ese o ninguno. */
+M = mundo({ GEMINI_KEY: 'k-prueba' }); M.responder([{ cod: 404, cuerpo: '{"error":{"message":"models/x is not found"}}' }, { cod: 200, cuerpo: okImagen }]);
+r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: lista[0] });
+ok(!r.ok && r.clase === 'modelo' && M.pedidos.length === 1, 'Con el modelo fijo, si no existe se detiene: nunca pasa solo al siguiente');
+r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: 'uno-inventado' }); ok(!r.ok && M.pedidos.length === 1, 'Y un modelo fuera de la lista no se llama');
 const cuerpo = JSON.parse(M.pedidos[1].op.payload);
 ok(cuerpo.generationConfig.responseModalities[0] === 'IMAGE' && cuerpo.generationConfig.imageConfig.aspectRatio === '4:3' && cuerpo.generationConfig.imageConfig.imageSize === '2K', 'Pide imagen con el aspecto y el tamaño');
 ok(M.pedidos[1].op.headers['x-goog-api-key'] === 'k-prueba' && !/key=/.test(M.pedidos[1].url), 'La llave va en la cabecera, nunca en la URL');

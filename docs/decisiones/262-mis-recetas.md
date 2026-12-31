@@ -16,7 +16,8 @@ contarla otra vez. Las herramientas de cocina viven en las Propiedades del scrip
 - **Carne molida 71 °C, ave 74 °C y huevo 71 °C**, en una línea, aunque no lo diga. Lo decide `rmiSegura_` por los ingredientes y se
   calcula al leer: no se puede borrar de una receta.
 - **«Le faltó…» cambia y enseña qué cambió**, en el momento. Lo que cambie sin que se le haya oído pedirlo, lo pregunta antes
-  (`rmiSinPedir_`). Queda guardada la versión anterior: «déjala como estaba» la trae de vuelta, sin la foto.
+  (`rmiSinPedir_`): una pregunta o un «no le quites» no quitan nada, y una foto que solo acompaña no cambia la del plato. Queda guardada
+  una versión anterior, foto incluida: «déjala como estaba» deshace el último cambio entero.
 - **Un archivo privado por persona** en el Drive de Alma; la Propiedad guarda solo su id. Si no se puede leer, da error y no escribe.
   Buscar en todo no entra en esa carpeta, y el robot no cambia una receta que ya existe sin `reemplaza: true`.
 - **Al modelo va lo que la persona contó**, con sus marcas si las dijo: es ella quien las dice, para eso. Es distinto de sus Herramientas,

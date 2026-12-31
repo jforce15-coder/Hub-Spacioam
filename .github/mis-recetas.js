@@ -15,13 +15,13 @@ const J = (x) => JSON.parse(JSON.stringify(x)), FOTO = 'data:image/jpeg;base64,Q
 
 function caja() {
   const props = {}, arch = {}, cache = {}; let n = 0;
-  const f = (id) => ({ getId: () => id, getBlob: () => { if (!arch[id] || arch[id].roto) throw new Error('Drive no contesta'); return { getDataAsString: () => arch[id].txt, getContentType: () => 'image/jpeg', getBytes: () => [65] }; },
+  const f = (id) => ({ getId: () => id, getName: () => arch[id].nom, getBlob: () => { if (!arch[id] || arch[id].roto) throw new Error('Drive no contesta'); return { getDataAsString: () => arch[id].txt, getContentType: () => 'image/jpeg', getBytes: () => [65] }; },
     setContent: (t) => { arch[id].txt = t; arch[id].veces++; }, setTrashed: () => { arch[id].basura = true; } });
   const c = { console: { error() {}, log() {} }, JSON, Math, Date, String, Number, Object, Array, RegExp, Error, isNaN, isFinite, AGENTE_TEXTO_: '', AGENTE_CANAL_: 'chat', AGENTE_FOTOS_: [], PARA_ALMA_CANAL_: 'para_alma',
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = v; } }) },
     CacheService: { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: (k) => { delete cache[k]; } }) },
     Utilities: { getUuid: () => ('0000000' + (++n)).slice(-8) + '-0000', newBlob: (b, t, nom) => ({ foto: 1, nom }), base64Decode: () => [65], base64Encode: () => 'QUJD' },
-    DriveApp: { getFoldersByName: () => { let k = 0; return { hasNext: () => k < 1, next: () => { k++; return { getId: () => 'carpetaRec' }; } }; }, getRootFolder: () => ({ getFoldersByName: () => ({ hasNext: () => true, next: () => ({ createFile: (a, t) => { const id = 'f' + (++n); arch[id] = { txt: t || '', nom: a.nom || a, veces: 0 }; return f(id); } }) }) }), getFileById: (id) => { if (!arch[id]) throw new Error('no está'); return f(id); } },
+    DriveApp: { getFoldersByName: () => { let k = 0; return { hasNext: () => k < 1, next: () => { k++; return { getId: () => 'carpetaRec' }; } }; }, getRootFolder: () => ({ getFoldersByName: () => ({ hasNext: () => true, next: () => ({ createFile: (a, t) => { const id = 'f' + (++n); arch[id] = { txt: t || '', nom: a.nom || a, veces: 0 }; return f(id); } }) }) }), getFileById: (id) => { if (!arch[id] || arch[id].perdida) throw new Error('no está'); return f(id); } },
     candadoTomar_: () => () => {}, dicho: null, envioPalabrasTurno_: () => (c.dicho === null ? c.AGENTE_TEXTO_ : c.dicho), pagarPrincipal_: () => ({ email: 'ana@prueba.test' }), opFilas_: () => c.filas, filas: [], modelo: null, pedidos: [],
     claude_: (m, max, sys, user) => { c.pedidos.push(user); return typeof c.modelo === 'string' ? c.modelo : JSON.stringify(c.modelo); } };
   vm.createContext(c); ['cocinamia', 'misrecetas'].forEach((a) => vm.runInContext(leer('apps-script/' + a + '.js'), c));
@@ -57,6 +57,7 @@ ok(vista.pasos[0].herr === 'horno' && vista.pasos[2].acc === '' && vista.minutos
 /* 3, 4 y 5 · Por el chat */
 c = caja(); /* Un turno del chat como de verdad: lo que Alma preguntó en el turno anterior queda escrito antes de lo que la persona dice ahora. */
 let reloj = 0, porDecir = ''; const alma = (t) => c.filas.push({ de: 'alma', texto: t, ts: 't' + (++reloj) });
+const otroMensaje = () => { c.AGENTE_TEXTO_ = '(otro)'; };   // el que sigue es un mensaje nuevo aunque diga lo mismo
 const ctx = { hechas: [] }, chat = (adm, texto, inp) => {
   if (texto !== c.AGENTE_TEXTO_) { if (porDecir) alma(porDecir); porDecir = ''; c.filas.push({ de: 'yo', texto, ts: 't' + (++reloj) }); }
   c.AGENTE_TEXTO_ = texto; const x = c.rmiHerramienta_(adm, inp, ctx), m = /«(¿[^»]*)»/.exec(x.nota || ''); porDecir = !x.falta_confirmar ? 'Listo.' : m ? m[1] : porDecir; return x; };
@@ -76,6 +77,22 @@ ok(r.falta_confirmar && c.rmiLeer_(ANA.email)[0].ingredientes.length === 4, 'si 
 r = chat(ANA, 'Borra esa receta', { que: 'borrar', cual: 'quesadillas' });
 ok(r.falta_confirmar && chat(ANA, 'Borra esa receta', { que: 'borrar', confirmado: true }).falta_confirmar && c.rmiLeer_(ANA.email).length === 1, 'borrar pregunta y no acepta el sí del mismo mensaje');
 ok(chat(ANA, 'Sí, bórrala', { que: 'borrar', confirmado: true }).borrada && c.rmiLeer_(ANA.email).length === 0, 'con su sí, se borra');
+/* La foto del plato, y volver atrás de verdad: el último cambio entero, foto incluida */
+const conFoto = () => { vacia(); c.cocinaApi_(ANA, { que: 'receta_guardar', id: 'mia-abcd1234', receta: BASE, foto: FOTO, mini: FOTO }); return primera().foto; }, llega = (t, inp) => { const f = 'fotofotofotofotofoto1'; c.arch[f] = { txt: '', veces: 0 }; c.AGENTE_FOTOS_ = ['https://drive.google.com/uc?id=' + f]; const x = chat(ANA, t, Object.assign({ que: 'cambiar', cual: 'quesadillas', palabras: t }, inp)); c.AGENTE_FOTOS_ = []; return x; };
+const salsa = J(BASE); salsa.ingredientes.push({ n: 'Salsa', c: '' }); const basura = (f) => !!c.arch[f].basura;
+const FOTOS = () => {
+  ['Le faltó esta salsa', 'Ponle la salsa de la foto', 'No cambies la foto, solo ponle salsa', '¿Le cambio la foto?', 'Mira'].forEach((t) => { const f = conFoto(); c.modelo = salsa; r = llega(t); ok(r.falta_confirmar && /con esta foto/.test(r.nota) && primera().foto === f && !basura(f), 'una foto que solo acompaña no cambia la del plato, pregunta: «' + t + '»'); });
+  let f = conFoto(); c.modelo = salsa; llega('Le faltó esta salsa'); ok(si('Sí', 'cambiar').guardada && primera().foto !== f && !basura(f), 'con su sí a «¿La guardo así, con esta foto?», cambia, y la de antes se guarda');
+  c.modelo = J(BASE); f = conFoto(); c.modelo = con(sin('Queso')); chat(ANA, 'Quítale el queso', { que: 'cambiar', palabras: 'quítale el queso' }); c.modelo = con(sin('Queso'));
+  r = llega('Cámbiale la foto'); const nueva = primera().foto; ok(r.guardada && nueva !== f && r.cambios.join() === 'Foto nueva del plato', 'si pide cambiar la foto, la cambia');
+  r = chat(ANA, 'Déjala como estaba', { que: 'cambiar', palabras: 'déjala como estaba' }); ok(r.guardada && primera().foto === f && primera().ingredientes.length === 2 && /Vuelve la foto/.test(r.cambios.join()), '«déjala como estaba» deshace la foto, que fue lo último, y no toca el cambio de texto anterior');
+  llega('Cámbiale la foto'); c.arch[f].perdida = true; const ya = primera().foto; r = chat(ANA, 'Deshaz eso', { que: 'cambiar', palabras: 'deshaz eso' }); ok(!r.ok && /foto de antes/.test(r.error) && primera().foto === ya && primera().ingredientes.length === 2, 'si no puede traer la foto de antes, lo dice y no cambia nada');
+  pone(); r = chat(ANA, 'Déjala como estaba', { que: 'cambiar', palabras: 'déjala como estaba' }); ok(!r.ok && /versión anterior/.test(r.error), 'sin versión anterior, no la promete');
+  ['¿La dejo como estaba?', 'No la dejes como estaba'].forEach((t) => { pasa('Quítale el queso', sin('Queso')); r = chat(ANA, t, { que: 'cambiar', palabras: t }); ok(r.falta_confirmar && primera().ingredientes.length === 2, 'no pide volver atrás, pregunta: «' + t + '»'); });
+  c.arch.fotodelplatofotodelpla = { txt: '', veces: 0 }; c.modelo = J(BASE); vacia(); c.AGENTE_FOTOS_ = ['https://drive.google.com/uc?id=fotodelplatofotodelpla']; chat(ANA, 'Hice quesadillas', { que: 'contar', palabras: 'seis tortillas, queso, aceite' }); c.modelo = salsa; llega('Le faltó esta salsa', { cual: '' });
+  ok(c.rmiBorr_(ANA.email).fuente === 'fotodelplatofotodelpla', 'al corregir la que espera, tampoco cambia su foto');
+  f = conFoto(); c.modelo = J(BASE); llega('Cámbiale la foto'); const g2 = primera().foto; llega('Ponle esta foto'); ok(basura(f) && !basura(g2), 'solo se guarda una foto de antes'); const g3 = primera().foto; vacia(); ok(basura(g2) && basura(g3), 'y al borrar la receta se van las dos');
+};
 /* El sí: de sus palabras, después de la pregunta, y solo para lo que está esperando */
 const hay = () => c.rmiLeer_(ANA.email).length, primera = () => c.rmiLeer_(ANA.email)[0], vacia = () => c.rmiLeer_(ANA.email).forEach((x) => c.cocinaApi_(ANA, { que: 'receta_borrar', id: x.id })), pone = () => { vacia(); return c.cocinaApi_(ANA, { que: 'receta_guardar', id: 'mia-abcd1234', receta: BASE }); };
 const otra = () => { pone(); chat(ANA, 'Hola', { que: 'ver' }); return chat(ANA, 'Borra mis quesadillas', { que: 'borrar', cual: 'quesadillas' }); }, si = (t, que) => chat(ANA, t, { que: que || 'borrar', confirmado: true });
@@ -128,6 +145,13 @@ const con = (f) => { const x = J(BASE); f(x); return x; }, pasa = (dijo, f) => {
   ok(t.length > 2 ? r.guardada : r.falta_confirmar && !r.guardada, 'la foto se cambia solo si lo pidió: «' + t + '»'); });
 pasa('Quítale el queso', sin('Queso')); c.cocinaApi_(ANA, { que: 'receta_guardar', id: 'mia-abcd1234', rev: primera().rev, receta: primera() }); r = chat(ANA, 'Déjala como estaba', { que: 'cambiar', palabras: 'déjala como estaba' });
 ok(r.guardada && JSON.stringify(primera().ingredientes) === JSON.stringify(BASE.ingredientes) && /Agregué: Queso/.test(r.cambios[0]) && !/antes/.test(Object.keys(c.rmiVista_(primera())).join()), '«déjala como estaba» trae de vuelta la versión anterior');
+FOTOS();
+[['No le quites el queso', 'Queso'], ['Nunca le quites el queso', 'Queso'], ['Ya no le quites el queso', 'Queso'], ['¿Y si le quito el queso?', 'Queso'], ['Y si le quito el queso', 'Queso'], ['¿No lleva queso?', 'Queso'], ['No la dejes sin queso', 'Queso'], ['Qué tal sin queso', 'Queso']].forEach(([t, n]) => ok(!pasa(t, sin(n)) && primera().ingredientes.length === 3, 'no pide quitarlo, pregunta: «' + t + '»'));
+['Quítale el queso', 'Si, quítale el queso', 'Ya no lleva queso', 'La hice sin queso', 'No le puse queso'].forEach((t) => ok(pasa(t, sin('Queso')), 'sí pide quitarlo: «' + t + '»'));
+['¿Te gusta así?', '¿Guardo también el video?', '¿La guardo?', '¿La guardo así, con esta foto?'].forEach((t) => { c.modelo = J(BASE); cuenta(); porDecir = t; ok(si('Sí', 'contar').falta_confirmar && hay() === 0, 'solo guarda un sí a «¿La guardo así?», no a: «' + t + '»'); });
+c.modelo = J(BASE); vacia(); chat(ANA, 'Hola', { que: 'ver' }); porDecir = '¿Quieres guardar una receta?'; chat(ANA, 'Sí', { que: 'contar', palabras: 'seis tortillas, queso, aceite' }); otroMensaje(); ok(si('Sí', 'contar').guardada && hay() === 1, 'dos «Sí» seguidos con el mismo texto: el segundo, a la pregunta, guarda');
+cuenta(); porDecir = '¿La guardo?'; si('Sí', 'contar'); otroMensaje(); ok(si('Sí', 'contar').guardada && hay() === 1, '«¿La guardo?» Sí, «¿La guardo así?» Sí: queda guardada, no se traba');
+c.modelo = J(BASE); cuenta(); chat(ANA, 'Sí', { que: 'contar', palabras: 'seis tortillas, queso, aceite' }); ok(si('Sí', 'contar').falta_confirmar && hay() === 0, 'si en ese mismo turno se armó otra, el sí era para la anterior');
 ok(c.rmiFueraDeBusqueda_() === " and not 'carpetaRec' in parents", 'buscar en todo el Drive no entra en la carpeta de las recetas');
 c.AGENTE_CANAL_ = 'para_alma'; ok(chat(ANA, 'ver', { que: 'ver' }).ok === false, 'en un issue público no se cuentan recetas'); c.AGENTE_CANAL_ = 'chat';
 ok(!c.rmiHerramienta_({}, { que: 'ver' }, ctx).ok, 'sin cuenta no hay recetas');

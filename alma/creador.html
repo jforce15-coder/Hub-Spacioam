@@ -195,7 +195,7 @@
     .centro.con-ficha .aviso { bottom: 12px; left: calc(50% - min(180px, 22.5%)); } }
   @media (prefers-reduced-motion: reduce) { .tj.dibuja, .tj.dibuja svg [class], .lamina, .ficha, .lapizA, .describir[aria-pressed="true"] { animation: none; } .ficha { transition: none; } }
   /* Profundidad de escena (Juan eligió C · Luz viva, 30-dic-2026; registro pjmya161lb556): el panel con su luz por distancia,
-     arriba lo que se ve y abajo los ajustes. La luz viva se arrastra por el piso (de lado y al fondo) y sube o baja con el riel. */
+     arriba lo que se ve y abajo los ajustes, que se combinan. La luz viva (la de toda la escena, 31-dic-2026) se arrastra por el piso (de lado y al fondo) y sube o baja con el riel. */
   .luzv { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 10px; background: var(--negro); animation: entra .3s var(--ease) both; }
   .luzv .cab { flex: none; display: flex; align-items: center; gap: 8px; }
   .luzv .cab h2 { flex: 1; margin: 0; font: 600 1.15rem var(--display); color: var(--tinta); }
@@ -212,7 +212,7 @@
   .luzv .riel small { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 700 .55rem var(--body); letter-spacing: .1em; color: var(--papel); text-transform: uppercase; text-shadow: 0 1px 2px #000; }
   .luzv .pie { flex: none; margin: 0; min-height: 2.6em; font: 600 .9rem/1.3 var(--mano); color: var(--papel); }
   .luzv .ajustes { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-  .luzv .grupo { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .luzv .grupo { flex: none; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .luzv .grupo::-webkit-scrollbar { display: none; }
   .luzv .grupo > b { flex: none; width: 42px; font: 700 .58rem var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--gris); }
   .luzv .grupo button { flex: none; min-height: 44px; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 0 10px; font-size: .78rem; font-weight: 600; color: var(--tinta); }
@@ -312,7 +312,7 @@
 </div>
 
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
-<script src="../js/creador-luz.js?v=2026-12-30-profundidad"></script>
+<script src="../js/creador-luz.js?v=2026-12-31-escena"></script>
 <script src="../js/creador-lapiz.js?v=2026-12-30-profundidad"></script>
 <script>
 (function () {
@@ -430,7 +430,7 @@
       cu.appendChild(el("p", "estado" + (falta.length ? "" : " ok"), listos + " de " + total + " listos" + (falta.length ? "" : " ✓")));
       L.ESQUEMA.ficha.forEach(function (k) { cu.appendChild(fila(k, st, falta)); });
       var bl = el("button", "pildora luzb", "◐ Profundidad de escena"); bl.type = "button";
-      bl.appendChild(el("em", "", st.luz && !LUZ.esOriginal(st.luz) ? resumenLuz(st.luz) : "Alumbra por separado lo cercano, el medio y el fondo."));
+      bl.appendChild(el("em", "", st.luz && !LUZ.esOriginal(st.luz) ? resumenLuz(st.luz) : "Di de dónde viene la luz y combina estilo, fondo y frente."));
       bl.onclick = function () { abrirLuz(p); };
       cu.appendChild(bl);
     } else {
@@ -458,13 +458,15 @@
     medirFicha();
   }
   /* ═════════ Profundidad de escena (Juan eligió C · Luz viva, 30-dic-2026; registro pjmya161lb556) ═════════
-     El panel en foco a pantalla, con su mapa de distancia (CreadorLapiz.capas → CreadorLuz.mapa). La luz viva se arrastra por el
-     piso (de lado y al fondo) y sube o baja con el riel «Altura»; los ajustes oscurecen o aclaran solo el fondo o el frente,
+     El panel en foco a pantalla, con su mapa de distancia (CreadorLapiz.capas → CreadorLuz.mapa). La luz viva es la luz principal
+     de toda la escena y se combina con todo (Juan, 31-dic-2026): se arrastra por el piso (de lado y al fondo) y sube o baja con el
+     riel «Altura»; los ajustes oscurecen o aclaran solo el fondo o el frente,
      ponen luces de estudio o de cine y niebla atrás o adelante. Con «Listo» la frase va a la iluminación de la ficha (de ahí
      sale el prompt del movie still). Todo se calcula aquí: no llama a nadie. Decisión 255 (docs/decisiones/255-profundidad-de-escena.md). */
   var LUZ = window.CreadorLuz, LZ = null, LZW = 480, LZH = 270;
   function resumenLuz(l) {
-    l = LUZ.normLuz(l); var N = LUZ.NOMBRE, r = [N.luz[l.luz]];
+    l = LUZ.normLuz(l); var N = LUZ.NOMBRE, r = l.viva === "apagada" ? [] : ["Luz viva " + N.viva[l.viva].toLowerCase()];
+    if (l.luz !== "natural" || !r.length) r.push(N.luz[l.luz]);
     if (l.fondo !== "normal") r.push("fondo: " + N.fondo[l.fondo].toLowerCase());
     if (l.frente !== "normal") r.push("frente: " + N.frente[l.frente].toLowerCase());
     return r.join(" · ");
@@ -484,14 +486,14 @@
       var masc = ctx.getImageData(0, 0, LZW, LZH).data;
       ctx.fillStyle = "#F3E7D0"; ctx.fillRect(0, 0, LZW, LZH); ctx.drawImage(im[0], 0, 0, LZW, LZH);
       LZ.base = ctx.getImageData(0, 0, LZW, LZH); LZ.sale = ctx.createImageData(LZW, LZH);
-      LZ.M = LUZ.mapa(capas, LZW, LZH, masc); pintaLuz();
+      LZ.M = LUZ.mapa(capas, LZW, LZH, masc); LZ.luz.sujeto = LZ.M.sujeto; pintaLuz();   // así la frase dice si va delante o detrás del personaje
     }, function () { if (LZ === yo) { cerrarLuz(); aviso("No pude dibujar este panel. Prueba otra vez.", true); } });
     setTimeout(function () { $("luz-listo").focus(); }, 0);
   }
   function cerrarLuz() { if (LZ && LZ.raf) cancelAnimationFrame(LZ.raf); LZ = null; $("luzv").hidden = true; }
   function pintaLuz() { if (LZ && !LZ.raf) LZ.raf = requestAnimationFrame(function () { if (!LZ) return; LZ.raf = 0; dibujaLuz(); }); }
   function dibujaLuz() {
-    var l = LZ.luz, viva = l.luz === "viva";
+    var l = LZ.luz, viva = l.viva !== "apagada";
     if (!LZ.M) return;   // todavía se revela el panel
     if (LZ.base) { LUZ.iluminar(LZ.base.data, LZ.M, l, LZ.sale.data); LZ.ctx.putImageData(LZ.sale, 0, 0); }
     ["luz-foco", "luz-piso", "luz-hilo", "luz-riel"].forEach(function (id) { $(id).hidden = !viva; });
@@ -503,14 +505,14 @@
       $("luz-perilla").style.top = (1 - l.alto) * 100 + "%"; $("luz-riel").setAttribute("aria-valuenow", String(Math.round(l.alto * 100)));
       $("luz-riel").setAttribute("aria-valuetext", l.alto < 0.34 ? "baja" : l.alto > 0.66 ? "alta" : "media");
     }
-    var t = (LUZ.describir(l) || "Luz original del panel, sin cambios.") + (viva && !LZ.movio ? " Arrástrala por el piso; súbela o bájala con el riel." : "");
+    var t = LUZ.corta(l) + (viva && !LZ.movio ? " Arrástrala por el piso; súbela con el riel." : "");
     var pie = $("luz-pie"); if (pie.textContent !== t) pie.textContent = t;   // solo cambia con lo que dice: arrastrar no repite el anuncio
   }
   function pintarAjustes() {
-    var box = $("luz-ajustes"), l = LZ.luz, N = LUZ.NOMBRE, TIT = { luz: "Luz", fondo: "Fondo", frente: "Frente", tono: "Tono" };
+    var box = $("luz-ajustes"), l = LZ.luz, N = LUZ.NOMBRE, TIT = { viva: "Luz viva", luz: "Estilo", fondo: "Fondo", frente: "Frente", tono: "Tono" };
     box.textContent = "";
-    ["luz", "fondo", "frente", "tono"].forEach(function (g) {
-      if (g === "tono" && l.luz === "original") return;
+    ["viva", "luz", "fondo", "frente", "tono"].forEach(function (g) {
+      if (g === "tono" && l.viva === "apagada" && l.luz === "natural") return;   // sin luz que teñir
       var fila = el("div", "grupo"); fila.setAttribute("role", "group"); fila.setAttribute("aria-label", TIT[g]);
       fila.appendChild(el("b", "", TIT[g]));
       LUZ.AJUSTES[g].forEach(function (k) {
@@ -526,7 +528,7 @@
     function uv(e) { var r = esc.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
     function alto(e) { var r = riel.getBoundingClientRect(); LZ.luz.alto = Math.round(Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)) * 100) / 100; }
     esc.addEventListener("pointerdown", function (e) {
-      if (!LZ || LZ.luz.luz !== "viva") { if (LZ) $("luz-pie").textContent = "Para moverla, elige Luz viva abajo."; return; }
+      if (!LZ || LZ.luz.viva === "apagada") { if (LZ) $("luz-pie").textContent = "Para mover la luz, préndela abajo: Suave, Media o Fuerte."; return; }
       dedo = { id: e.pointerId, riel: !!(e.target.closest && e.target.closest(".riel")) }; LZ.movio = true;
       try { esc.setPointerCapture(e.pointerId); } catch (er) {}
       mueve(e);
@@ -549,8 +551,8 @@
       var p = S.escena.paneles.filter(function (x) { return x.n === LZ.n; })[0], l = LUZ.normLuz(LZ.luz);
       if (!p) { cerrarLuz(); return; }
       p.still = p.still || {};
-      var antes = p.still.luz ? LUZ.describir(p.still.luz) : "";
-      if (LUZ.esOriginal(l)) { delete p.still.luz; if (antes && p.still.iluminacion === antes) p.still.iluminacion = ""; }
+      var suya = LUZ.esSuya(p.still.iluminacion, p.still.luz);
+      if (LUZ.esOriginal(l)) { delete p.still.luz; if (suya) p.still.iluminacion = ""; }
       else { p.still.luz = l; p.still.iluminacion = LUZ.describir(l); }
       cerrarLuz(); pintarFicha(); guardar();
       aviso(LUZ.esOriginal(l) ? "El panel " + p.n + " vuelve a su luz original." : "Listo: la iluminación del panel " + p.n + " cambió en la ficha.");

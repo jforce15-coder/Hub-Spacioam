@@ -1198,6 +1198,9 @@ jobs:
         run: node .github/un-solo-claudio.js apps-script
       - name: Un solo hilo entre la sesión y el Claudio de la app, por el Drive (dobles, Decisión 213)
         run: node .github/hilo-unico.js apps-script
+      - name: Lo que Juan elige en Pruebas llega solo a la sesión de Claude, privado, una escritura por elección y sin frenar el guardado (dobles, Decisión 213)
+        # 31-dic: Juan elegía o escribía su versión y tenía que repetirlo en el chat; la sesión no lee el registro sin la llave del robot.
+        run: node .github/elecciones-a-la-sesion.js apps-script
       - name: Lo alcanzado no se pierde, si Claudio por la API se corta lo no subido va a su rama claude/ sin llaves ni datos personales y queda en el relevo (repos de mentira)
         # 24-dic: Juan quiere cambiar de cerebro sin perder el trabajo; al cortarse, la máquina de GitHub se borraba con lo no subido. Decisión 191 (docs/decisiones/191-lo-alcanzado-no-se-pierde.md)
         run: python3 -I .github/claudio-guardar.py
@@ -1678,6 +1681,9 @@ jobs:
       - name: Los 4 por voz - «los 40» es Los 4, «Listo, sigue» directo sin el bucle, la corrección que sobra no abre otro encargo y «estoy bien» no cuelga con un encargo en espera (dobles)
         # 13-dic-2026 (guardia, #1660).
         run: node .github/cuatro-oido.js apps-script
+      - name: Encargo en espera sin inventar - si Juan reclama el silencio Alma dice que todavía no llega, y el resumen de una llamada que colgó esperando no guarda el resultado como hecho (dobles)
+        # 31-dic-2026 (guardia, #2452). Decisión 054 (encargo en espera).
+        run: node .github/encargo-sin-inventar.js apps-script
       - name: La esfera de encargo - nace de Alma con un deslizar antes de la rueda, hasta 3 a la vez, cada una un pedido con el tope de hoy, pregunta antes de pasarlo, decide en la esfera y solo el principal (dobles)
         # 13-dic-2026 (specs/2026-12-13-esfera-pestana; Juan eligió B · Imán, borde y mesa).
         run: node .github/esfera.js

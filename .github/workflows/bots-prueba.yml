@@ -141,6 +141,11 @@ jobs:
         if: always()
         run: node .github/armazon-prueba-navegador.js
 
+      - name: La receta abierta directo en un paso se ve, 390 × 844, 1180 × 820 y 320 × 568 (Cocina; nunca la pantalla negra)
+        # 31-dic-2026: al retomar una receta la página se corría una pantalla. Si falla, el arreglo va en .rc y .rc-doc de alma/cocina.html.
+        if: always()
+        run: node .github/cocina-paso-directo-navegador.js
+
   inicio:
     name: Navegador · el inicio y sus avisos
     runs-on: ubuntu-latest

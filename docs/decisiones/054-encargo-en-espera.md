@@ -26,6 +26,11 @@ cuanto esté» era falso.
 - 13-dic-2026 (#1660): con un encargo en espera, una frase corta y ambigua («estoy bien») no cuenta como despedida:
   Alma pregunta «¿Cuelgo o esperas el resultado?». Es una regla de VOZ_ESPERA_REGLA_; la herramienta end_call no cambia.
 
+- 31-dic-2026 (#2452): Juan reclamó el silencio («ya no me dijiste nada») y Alma dijo un resultado que nunca le llegó.
+  VOZ_ESPERA_REGLA_ y la nota de la app dicen ahora «todavía no llega»: el resultado solo vale con un AVISO DE LA APP. Si la
+  llamada colgó esperando el encargo, su resumen lleva una advertencia fija (vozResumenConEncargo_, vozSigueHubo_). Lo cuida
+  `.github/encargo-sin-inventar.js`.
+
 ## Dónde vive
 - `apps-script/seccortada.js` (vozSigueMarcar_, vozSigueApi_, rescate en cualquier llamada)
 - `apps-script/voz.js` (VOZ_ESPERA_REGLA_ y la marca en vozSecretaria_)

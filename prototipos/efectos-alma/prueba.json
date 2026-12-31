@@ -1,0 +1,25 @@
+{
+  "titulo": "Efectos para Alma",
+  "nueva": true,
+  "proyecto": {
+    "nombre": "Ocho movimientos nuevos para Alma",
+    "proyecto": "Alma App",
+    "subproyecto": "Movimiento",
+    "guion": {
+      "titulo": "Efectos para Alma",
+      "intro": "Los ocho que te gustaron, puestos en pantallas de Alma y con sus colores. Quedaron fuera el brillo que sube y el aro de la voz. Falta una cosa: cuánta presencia tienen. Recomiendo la A: se notan sin distraer. Los textos son inventados.",
+      "minutos": 4,
+      "opciones": [
+        { "grupo": "presencia", "titulo": "Cuánta presencia", "opciones": [ { "k": "A", "t": "Sutil" }, { "k": "B", "t": "Con todo" } ] }
+      ],
+      "pasos": [
+        { "haces": "En A, arrastra una foto hasta la otra y suéltala encima", "deberia": "Deberían fundirse en una sola, y separarse cuando la jalas", "donde": "app" },
+        { "haces": "Pasa con la flecha hasta el chat y toca enviar", "deberia": "Debería dar vueltas una luz en la caja y apagarse cuando Alma contesta", "donde": "app" },
+        { "haces": "En «Filo de metal», pasa el dedo cerca del botón de enviar", "deberia": "Debería doblarse apenas un filo muy fino. Si no te gusta, toca «Con efecto» y queda en «Como hoy»", "donde": "app" },
+        { "haces": "En «Llega después», mueve la línea rápido y suelta; luego desliza las tarjetas", "deberia": "Debería doblarse la línea, y las etiquetas y tarjetas llegar un poco después", "donde": "app" },
+        { "haces": "En «Onda del Sí», toca «Sí, envíalo»", "deberia": "Debería salir una onda del botón y dejar la tarjeta en «Enviado»", "donde": "app" },
+        { "haces": "Repite los que quieras en B y elige", "deberia": "Debería verse todo más grande y con más rebote; el filo queda igual", "donde": "app" }
+      ]
+    }
+  }
+}

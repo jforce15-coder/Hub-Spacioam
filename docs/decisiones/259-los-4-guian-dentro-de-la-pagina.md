@@ -39,8 +39,8 @@ de la pirámide) es más barata que pedirle a cada agente que se acuerde.
 - `EnfoqueReglas.script` cambió: el userscript de Safari (repo navegador) lleva la copia nueva cuando se vuelva a armar.
 
 ## Dónde vive
-`apps-script/pideclaro.js` (`pideClaro_`, `pideClaroTexto_`), `apps-script/cuatrolanzar.js` (`pedir_a_juan`), `apps-script/sesiones.js`
-(`sesPideJuan_`) y `apps-script/llaves.js` (`llaveOneSignal_`); en Ajustes, el botón «Conseguir la llave» del inicio.
+`apps-script/pideclaro.js` (pideClaro_, pideClaroTexto_), `apps-script/cuatrolanzar.js` (pedir_a_juan), `apps-script/sesiones.js`
+(sesPideJuan_) y `apps-script/llaves.js` (llaveOneSignal_); en Ajustes, el botón «Conseguir la llave» del inicio.
 En alma-app: InstruccionLos4, Los4EntradaReglas, EntrarReglas y GuiaPagina.
 Lo cuidan `.github/pide-claro.js`, `.github/sesiones.js` y `.github/llaves.js` en el Hub, y en alma-app las pruebas Instruccion, Entrar,
 Los4Senalan y Enfoque, con el paso «Probar la instrucción completa de Los 4».

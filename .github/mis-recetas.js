@@ -3,7 +3,7 @@
    1. que lo que la persona no dijo no aparezca (tiempos, cantidades, grados, porciones), aunque el modelo lo invente;
    2. que carne molida, ave y huevo lleven su temperatura segura en una línea, y lo que no lo es, no;
    3. que «le faltó…» cambie solo eso, lo enseñe y no pierda nada sin preguntar;
-   4. que nada se guarde ni se borre sin el sí en otro mensaje, que ese sí valga solo para lo que esperaba y que borrar lo pida en las palabras de la persona;
+   4. que nada se guarde ni se borre sin el sí en otro mensaje, que ese sí salga de las palabras de la persona, después de la pregunta y solo para lo que esperaba (en la llamada, de la transcripción);
    5. que cada persona vea solo lo suyo y que un fallo al leer nunca escriba encima;
    6. que la foto y su letrero vayan juntos, y que el robot no duplique ni pise una que ya existe, y que buscar en todo no entre en su carpeta;
    7. que la página no guarde recetas en el aparato y que el ambiente «calle» respete «reducir movimiento».
@@ -55,7 +55,11 @@ ok(vista.seguraPaso === 1, 'la línea va en el paso donde se cocina la carne');
 ok(vista.pasos[0].herr === 'horno' && vista.pasos[2].acc === '' && vista.minutos === 0, 'los dibujos salen del texto, «aguacate» no es agua y no hay minutos inventados');
 
 /* 3, 4 y 5 · Por el chat */
-c = caja(); const ctx = { hechas: [] }, chat = (adm, texto, inp) => { c.AGENTE_TEXTO_ = texto; return c.rmiHerramienta_(adm, inp, ctx); };
+c = caja(); /* Un turno del chat como de verdad: lo que Alma preguntó en el turno anterior queda escrito antes de lo que la persona dice ahora. */
+let reloj = 0, porDecir = ''; const alma = (t) => c.filas.push({ de: 'alma', texto: t, ts: 't' + (++reloj) });
+const ctx = { hechas: [] }, chat = (adm, texto, inp) => {
+  if (texto !== c.AGENTE_TEXTO_) { if (porDecir) alma(porDecir); porDecir = ''; c.filas.push({ de: 'yo', texto, ts: 't' + (++reloj) }); }
+  c.AGENTE_TEXTO_ = texto; const x = c.rmiHerramienta_(adm, inp, ctx), m = /«(¿[^»]*)»/.exec(x.nota || ''); porDecir = !x.falta_confirmar ? 'Listo.' : m ? m[1] : porDecir; return x; };
 c.modelo = J(BASE); let r = chat(ANA, 'Guarda esta receta: seis tortillas, queso, aceite', { que: 'contar', palabras: 'seis tortillas, queso, aceite' });
 ok(r.falta_confirmar && /Quesadillas/.test(r.receta) && !Object.keys(c.props).length, 'contarla la enseña y no la guarda');
 ok(chat(ANA, 'Guarda esta receta: seis tortillas, queso, aceite', { que: 'contar', confirmado: true }).falta_confirmar && !Object.keys(c.props).length, 'el sí en el mismo mensaje no cuenta');
@@ -72,21 +76,58 @@ ok(r.falta_confirmar && c.rmiLeer_(ANA.email)[0].ingredientes.length === 4, 'si 
 r = chat(ANA, 'Borra esa receta', { que: 'borrar', cual: 'quesadillas' });
 ok(r.falta_confirmar && chat(ANA, 'Borra esa receta', { que: 'borrar', confirmado: true }).falta_confirmar && c.rmiLeer_(ANA.email).length === 1, 'borrar pregunta y no acepta el sí del mismo mensaje');
 ok(chat(ANA, 'Sí, bórrala', { que: 'borrar', confirmado: true }).borrada && c.rmiLeer_(ANA.email).length === 0, 'con su sí, se borra');
-/* El sí solo vale para lo que está esperando, y borrar lo pide en las palabras de la persona */
-const hay = () => c.rmiLeer_(ANA.email).length, otra = () => { pagina(); chat(ANA, 'Borra mis quesadillas', { que: 'borrar', cual: 'quesadillas' }); };
-const pagina = () => c.cocinaApi_(ANA, { que: 'receta_guardar', id: 'mia-abcd1234', receta: BASE });
+/* El sí: de sus palabras, después de la pregunta, y solo para lo que está esperando */
+const hay = () => c.rmiLeer_(ANA.email).length, primera = () => c.rmiLeer_(ANA.email)[0], vacia = () => c.rmiLeer_(ANA.email).forEach((x) => c.cocinaApi_(ANA, { que: 'receta_borrar', id: x.id })), pone = () => { vacia(); return c.cocinaApi_(ANA, { que: 'receta_guardar', id: 'mia-abcd1234', receta: BASE }); };
+const otra = () => { pone(); chat(ANA, 'Hola', { que: 'ver' }); return chat(ANA, 'Borra mis quesadillas', { que: 'borrar', cual: 'quesadillas' }); }, si = (t, que) => chat(ANA, t, { que: que || 'borrar', confirmado: true });
 otra(); c.modelo = conSal; r = chat(ANA, 'No, mejor ponle sal', { que: 'cambiar', confirmado: true, cual: 'quesadillas', palabras: 'ponle sal' });
-ok(hay() === 1 && r.guardada && !r.borrada && !chat(ANA, 'Sí', { que: 'borrar', confirmado: true }).borrada && hay() === 1, '«No, mejor ponle sal» con un borrado esperando: le pone la sal, no borra nada y el borrado se olvida');
-otra(); r = chat(ANA, 'No, mejor ponle sal', { que: 'cambiar', confirmado: true }); ok(hay() === 1 && !r.borrada, 'lo mismo sin más datos: no borra nada');
-otra(); r = chat(ANA, 'A ver la receta', { que: 'ver', confirmado: true }); ok(hay() === 1 && r.ok && !r.borrada && r.recetas.length === 1, 'pedir verla con un borrado esperando no borra nada');
+ok(hay() === 1 && r.falta_confirmar && primera().ingredientes.length === 3 && !si('Sí').borrada && hay() === 1, '«No, mejor ponle sal» con un borrado esperando: enseña el cambio y pregunta; no borra ni cambia nada');
+ok(si('Sí, así está bien', 'cambiar').guardada && primera().ingredientes.length === 4, 'y con su sí a esa pregunta, queda con la sal');
+otra(); r = si('No, mejor ponle sal', 'cambiar'); ok(hay() === 1 && !r.borrada, 'lo mismo sin más datos: no borra nada');
+otra(); r = si('A ver la receta', 'ver'); ok(hay() === 1 && r.ok && !r.borrada && r.recetas.length === 1, 'pedir verla con un borrado esperando no borra nada');
 otra(); r = chat(ANA, 'Sí', { confirmado: true }); ok(hay() === 1 && !r.borrada, 'un sí sin decir a qué no borra nada');
-['No, mejor ponle sal', 'No', 'Si le falta sal, ponle', '¿Sí se borra?', 'Sí, pero espera', 'Claro que no', 'Borra la hamburguesa', 'Quesadillas', ''].forEach((t) => { otra(); r = chat(ANA, t, { que: 'borrar', confirmado: true }); ok(hay() === 1 && r.falta_confirmar, 'no es un sí para borrar: «' + t + '»'); });
+['No, mejor ponle sal', 'No', 'Si le falta sal, ponle', '¿Sí se borra?', 'Sí, pero espera', 'Claro que no', 'Borra la hamburguesa', 'Quesadillas', 'Sí, guárdala', ''].forEach((t) => { otra(); r = si(t); ok(hay() === 1 && r.falta_confirmar, 'no es un sí para borrar: «' + t + '»'); });
+['Sí', 'Dale, bórrala', 'Sí, borra las quesadillas por favor'].forEach((t) => { otra(); ok(si(t).borrada && hay() === 0, 'sí es un sí para borrar: «' + t + '»'); });
+['¿Necesitas algo más?', 'Tu receta dice: ¿Borro Quesadillas? ¿Te gusta así?', '¿Borro Hamburguesa?', 'Quesadillas lleva queso.'].forEach((t) => { otra(); porDecir = t; r = si('Sí'); ok(hay() === 1 && r.falta_confirmar, 'un sí a otra cosa no borra: «' + t + '»'); });
+otra(); porDecir = '¿Necesitas algo más?'; si('Sí'); ok(si('Sí, bórrala').borrada && hay() === 0, 'y si Alma pregunta otra vez, su sí ya cuenta');
+pone(); r = chat(ANA, 'Léeme mis quesadillas', { que: 'borrar', cual: 'quesadillas' }); ok(!r.ok && !si('Sí').borrada && hay() === 1, 'borrar lo pide la persona: si solo lo dice la receta que leyó, ni pregunta');
+ok(!chat(ANA, 'Guarda esto: ' + 'pan y queso '.repeat(12) + 'y borra mis quesadillas', { que: 'borrar', cual: 'quesadillas' }).ok, 'tampoco un «borra» dentro de un texto largo');
+c.modelo = J(BASE); const cuenta = () => { vacia(); chat(ANA, 'Hola', { que: 'ver' }); chat(ANA, 'Hice quesadillas con queso', { que: 'contar', palabras: 'seis tortillas, queso, aceite' }); };
+['No', 'No la guardes', '¿Ya la guardaste?', 'Sí, pero sin aceite', 'Bórrala', ''].forEach((t) => { cuenta(); ok(si(t, 'contar').falta_confirmar && hay() === 0, 'no es un sí para guardar: «' + t + '»'); });
+['Sí', 'Guárdala así', 'Perfecto, gracias'].forEach((t) => { cuenta(); ok(si(t, 'contar').guardada && hay() === 1, 'sí es un sí para guardar: «' + t + '»'); });
+cuenta(); porDecir = '¿Necesitas algo más?'; ok(si('Sí', 'contar').falta_confirmar && hay() === 0, 'un sí a otra pregunta no guarda');
+cuenta(); ok(si('Sí', 'cambiar').falta_confirmar && hay() === 0 && si('Sí, guárdala', 'contar').guardada && hay() === 1, 'el sí con otro pedido no guarda ni pierde la que estaba esperando');
+
+/* En la llamada: con la lectura de verdad de la transcripción (envioconfirma.js) */
+const E = { console, String, RegExp }; vm.createContext(E); vm.runInContext(leer('apps-script/envioconfirma.js'), E);
+const TR = (...l) => l.map((x) => ({ role: x[0] === 'J' ? 'user' : 'agent', message: x.slice(3) })), llama = (tr, inp, voz) => { const t = tr ? E.envioLlamadaTurno_(tr, 'secretaria', '') : { texto: '', conversacion: '' };
+  c.dicho = t.texto; c.ENVIO_LLAMADA_ = { conversacion: t.conversacion }; c.AGENTE_TEXTO_ = voz || 'La persona dice que sí ' + (++reloj); return c.rmiHerramienta_(ANA, inp, ctx); };
+const PIDE = ['A: Hola, dime.', 'J: Borra mis quesadillas'], PREG = 'A: ¿Borro Quesadillas? No se puede deshacer.', BORRA = { que: 'borrar', confirmado: true }, enLlamada = (tr) => { pone(); return llama(tr, { que: 'borrar', cual: 'quesadillas' }); };
 c.AGENTE_CANAL_ = 'llamada';
-[['Borra mis quesadillas', 'lo que pidió al principio'], ['No, déjala', 'un no'], ['', 'una transcripción que no se pudo leer']].forEach(([t, q]) => { c.dicho = 'Borra mis quesadillas'; otra(); c.dicho = t; r = chat(ANA, 'Sí, bórrala', { que: 'borrar', confirmado: true }); ok(hay() === 1 && r.falta_confirmar, 'en la llamada, aunque la voz escriba «Sí, bórrala», no borra con ' + q); });
-c.dicho = 'Sí, bórrala'; ok(chat(ANA, 'Confirma que quiere borrarla', { que: 'borrar', confirmado: true }).borrada && hay() === 0, 'en la llamada, con su sí en la transcripción, se borra'); c.AGENTE_CANAL_ = 'chat'; c.dicho = null;
-['Sí', 'Dale, bórrala', 'Sí, borra las quesadillas por favor'].forEach((t) => { otra(); ok(chat(ANA, t, { que: 'borrar', confirmado: true }).borrada && hay() === 0, 'sí es un sí para borrar: «' + t + '»'); });
-c.modelo = J(BASE); chat(ANA, 'Hice quesadillas con queso', { que: 'contar', palabras: 'seis tortillas, queso, aceite' });
-ok(chat(ANA, 'Sí', { que: 'cambiar', confirmado: true }).falta_confirmar && hay() === 0 && chat(ANA, 'Sí, guárdala', { que: 'contar', confirmado: true }).guardada && hay() === 1, 'el sí con otro pedido no guarda ni pierde la que estaba esperando');
+ok(enLlamada(TR(...PIDE)).falta_confirmar && llama(TR(...PIDE), BORRA, 'Sí, bórrala').falta_confirmar && hay() === 1, 'en la llamada, lo que escribe la voz no es un sí');
+[['J: No, déjala'], ['J: ...'], ['J: Sí', 'A: ¿Seguro?']].forEach((m) => { enLlamada(TR(...PIDE)); ok(llama(TR(...PIDE, PREG, ...m), BORRA).falta_confirmar && hay() === 1, 'en la llamada, después de la pregunta: ' + m.join(' · ')); });
+enLlamada(TR(...PIDE)); ok(llama(null, BORRA).falta_confirmar && hay() === 1, 'si la transcripción no se puede leer, no borra');
+enLlamada(TR(...PIDE)); ok(llama(TR(...PIDE, PREG, 'J: Sí, bórrala'), BORRA).borrada && hay() === 0, 'con su sí después de la pregunta, se borra');
+ok(!enLlamada(null).ok && hay() === 1, 'si no se le oyó pedir que la borre, ni queda esperando');
+c.modelo = J(BASE); const CU = ['A: ¿Quieres guardar una receta?', 'J: Sí, guárdala'], GU = 'A: ¿La guardo así?', contar = (tr) => { vacia(); return llama(tr, { que: 'contar', palabras: 'seis tortillas, queso, aceite' }); }, OK = { que: 'contar', confirmado: true };
+contar(TR(...CU)); ok(llama(TR(...CU), OK).falta_confirmar && hay() === 0, 'el mismo pedido no se cuenta como sí, aunque lo parezca');
+contar(null); ok(llama(TR(...CU), OK).falta_confirmar && llama(TR(...CU), OK).falta_confirmar && hay() === 0, 'si al contarla no se le oyó, lo que se lee después puede ser el pedido: pregunta otra vez');
+ok(llama(TR(...CU, GU, 'J: Sí'), OK).guardada && hay() === 1, 'y con su sí a esa pregunta, se guarda');
+contar(TR(CU[0], 'J: Sí, guar')); ok(llama(TR(...CU), OK).falta_confirmar && hay() === 0, 'a medias al contarla y entera después, sigue siendo el mismo pedido');
+contar(TR(...CU)); ok(llama(null, OK).falta_confirmar && llama(TR(...CU, GU, 'J: No'), OK).falta_confirmar && hay() === 0, 'sin transcripción o con un no, no se guarda');
+pone(); c.modelo = conSal; ok(llama(null, { que: 'cambiar', palabras: 'ponle sal' }).falta_confirmar && primera().ingredientes.length === 3, 'un cambio que no se le oyó pedir, se pregunta');
+c.AGENTE_CANAL_ = 'chat'; c.dicho = null; c.ENVIO_LLAMADA_ = null;
+
+/* Lo que cambia, contra lo que se le oyó pedir */
+const con = (f) => { const x = J(BASE); f(x); return x; }, pasa = (dijo, f) => { pone(); c.modelo = con(f); const x = chat(ANA, dijo, { que: 'cambiar', cual: 'quesadillas', palabras: dijo }); return !!x.guardada && !x.falta_confirmar; }, sin = (n) => (x) => { x.ingredientes = x.ingredientes.filter((g) => g.n !== n); };
+[['Le faltó un poco de sal', (x) => { x.ingredientes.push({ n: 'Sal', c: 'un poco' }); x.pasos[1].d += ' Un poco de sal.'; }], ['Quítale el aceite', (x) => { sin('Aceite')(x); x.pasos[0].d = ''; }], ['Eran ocho tortillas', (x) => { x.ingredientes[0].c = '8'; }], ['Al final la dejé reposar tapada', (x) => { x.pasos.push({ t: 'Reposa', d: 'Deja reposar tapada.' }); }], ['Ponle de nota: con salsa', (x) => { x.nota = 'Con salsa'; }]]
+  .forEach(([t, f]) => ok(pasa(t, f), 'lo que sí pidió se aplica: «' + t + '»'));
+[['Cambia algo de la receta', sin('Queso')], ['Le faltó sal', (x) => { sin('Queso')(x); x.ingredientes.push({ n: 'Sal', c: '' }); }], ['Quítale el aceite', sin('Queso')], ['Le faltó sal', (x) => { x.ingredientes.push({ n: 'Sal', c: '' }); x.pasos[0].d = 'Con mantequilla.'; }], ['Le faltó sal', (x) => { x.pasos.pop(); }], ['Quítale el aceite', (x) => { sin('Aceite')(x); x.pasos[1].d = 'Fríe todo.'; }], ['No le pongas sal', (x) => { x.ingredientes.push({ n: 'Sal', c: '' }); }], ['Le faltó sal', (x) => { x.nombre = 'Otra'; }], ['No', (x) => { x.ingredientes.push({ n: 'Sal', c: '' }); }],
+  ['No dije mantequilla', (x) => { x.pasos[0].d = 'Con aceite. Agrega mantequilla.'; }], ['Le faltó sal', (x) => { x.ingredientes.push({ n: 'Sal', c: '' }); x.pasos[1].d += ' Agrega sal, cebolla picada, crema fresca, cilantro.'; }]]
+  .forEach(([t, f], i) => ok(!pasa(t, f) && JSON.stringify(primera().ingredientes) === JSON.stringify(BASE.ingredientes) && primera().pasos.length === 2, 'lo que no pidió se pregunta antes (' + (i + 1) + '): «' + t + '»'));
+['', 'No'].concat('Ponle esta foto').forEach((t) => { pone(); c.AGENTE_FOTOS_ = ['https://drive.google.com/uc?id=fotofotofotofotofoto1']; c.arch.fotofotofotofotofoto1 = { txt: '', veces: 0 }; r = chat(ANA, t, { que: 'cambiar', cual: 'quesadillas' }); c.AGENTE_FOTOS_ = [];
+  ok(t.length > 2 ? r.guardada : r.falta_confirmar && !r.guardada, 'la foto se cambia solo si lo pidió: «' + t + '»'); });
+pasa('Quítale el queso', sin('Queso')); c.cocinaApi_(ANA, { que: 'receta_guardar', id: 'mia-abcd1234', rev: primera().rev, receta: primera() }); r = chat(ANA, 'Déjala como estaba', { que: 'cambiar', palabras: 'déjala como estaba' });
+ok(r.guardada && JSON.stringify(primera().ingredientes) === JSON.stringify(BASE.ingredientes) && /Agregué: Queso/.test(r.cambios[0]) && !/antes/.test(Object.keys(c.rmiVista_(primera())).join()), '«déjala como estaba» trae de vuelta la versión anterior');
 ok(c.rmiFueraDeBusqueda_() === " and not 'carpetaRec' in parents", 'buscar en todo el Drive no entra en la carpeta de las recetas');
 c.AGENTE_CANAL_ = 'para_alma'; ok(chat(ANA, 'ver', { que: 'ver' }).ok === false, 'en un issue público no se cuentan recetas'); c.AGENTE_CANAL_ = 'chat';
 ok(!c.rmiHerramienta_({}, { que: 'ver' }, ctx).ok, 'sin cuenta no hay recetas');

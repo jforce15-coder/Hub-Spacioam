@@ -1,6 +1,6 @@
 # Spec: health-camara
 
-Estado: la cámara (A, B o C) espera la elección de Juan. Prototipo en la rama `prototipos/health-camara` (issue #2459). Nada de esto está construido.
+Estado: Juan eligió la cámara **A · Baja recta** (31-dic-2026, en la prueba «Cámara baja a Health»). Prototipo en la rama `prototipos/health-camara` (issue #2459). Nada de esto está construido.
 
 ## Problema
 - Health no está en el menú de abajo: ni en `APPS` ni en `ORDEN_MENU` (`js/alma-tablero.js`).
@@ -19,10 +19,7 @@ Una sola línea, `s`: 0 es el inicio, 1 es Health y 2 es Body. El cuarto, la neb
 
 **El movimiento:** un resorte amortiguado que no se pasa, con arranque suave: 1,6 s por tramo en el prototipo. Al construir, los números van en `ds/tokens` y pasan por `rocaMs`. Con «Reducir movimiento», un cruce de 260 ms sin viaje.
 
-**Las tres cámaras** cambian solo el viaje; la llegada es la misma:
-- **A · Baja recta:** como una grúa.
-- **B · Baja y se acerca (recomendada):** retrocede un poco, mira hacia abajo y entra hacia la figura. Alma va saliendo cuando la cabeza ya entra: siempre hay algo que mirar.
-- **C · Alma se vuelve neblina:** Alma se deshace y esa neblina forma la figura. Choca con «la roca siempre se ve»: si Juan la elige, hace falta una excepción escrita a esa regla.
+**La cámara: A · Baja recta** (Juan, 31-dic-2026). Baja como una grúa: derecho, sin retroceder, sin inclinarse y sin acercarse a la figura. Arranca y llega suave, sin ningún corte («Esas transiciones tienen que ser seamless, como with ease»). El único acercamiento es el de Health a Body (tramo 1 → 2). Alma sale por arriba entera: no se deshace. Se descartaron B (se acercaba al bajar) y C (Alma se volvía neblina).
 
 ## Historias
 1. Como administrador principal, puedo tocar Health en el menú de abajo y ver bajar la cámara hasta mi figura, sin cortes.
@@ -69,7 +66,7 @@ La figura nunca pasa por la página: el escaneo no sale de la app (Decisión 247
 1. **App y Hub · Prueba de sincronía.** Página transparente sobre una escena nativa con una figura de relleno, y la fórmula en los dos lados. Listo: en un iPhone y un iPad de verdad, grabados a 60 cuadros, la página y la figura no se separan más de un cuadro. Si no se logra, la app dibuja todo el viaje sobre una foto del inicio y el plan se corrige aquí.
 2. **App · Una sola escena.** `SaludVista` y `MiCuerpoVista` pasan a ser los estados 1 y 2 de una vista, sin los dos `fullScreenCover`. Con su tapa, la figura en pausa cuando no se ve y su prueba de reglas. Espera a que se unan los PR #540, #542 y #543 de alma-app, que tocan Health.
 3. **Hub · El menú.** Health y Body en `APPS` y en los dos órdenes, solo con `saludEnEscena`; la píldora se transforma en Health y Body. Amplía `SAMenu`; no crea otro menú. Con `.github/menu-unico.js` y `.github/una-disposicion.js`.
-4. **Hub · El inicio baja.** Alma, las barras y el cuarto cuelgan de `s`, con la cámara que elija Juan. Respeta el **Inicio libre**: en una llamada o con el chat abierto, no baja.
+4. **Hub · El inicio baja.** Alma, las barras y el cuarto cuelgan de `s`, en bajada recta: solo se mueven de arriba hacia abajo. Respeta el **Inicio libre**: en una llamada o con el chat abierto, no baja.
 5. **App y Hub · Body.** Acercarse, girar y cambiar los datos en las mismas tarjetas. Necesita la decisión sobre la silueta en Body.
 6. **App y Hub · Calma y bordes.** Reducir movimiento, VoiceOver, girar el aparato a medio viaje, ventana partida, volver del segundo plano y batería baja.
 

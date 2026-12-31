@@ -117,7 +117,7 @@ const cargar = (l, ctx) => { vm.createContext(ctx); l.filter(a => a.type === 'SE
 const nuevoM = () => ({ hojas: { ALMA_PRECIOS_CONFIG: Object.assign(new Hoja(), { d: CONFIG() }) }, props: { PRECIOS_DIA_MODO: 'ensayo' }, reservas: [], disparadores: [], gets: [], escrituras: [], red: [], tarjetas: [], fallas: [], trampa: [], modelos: 0, cupo: true, reloj: 0 });
 
 /* 3 · «Fuera»: como nace. */
-const HOY_ = { kindle: (P.kindle || {}).biblioteca_id || '' }, deHoy = A.fuera(P.hub).includes('precios');
+const HOY_ = Object.fromEntries(A.encendidas(P.hub).map(p => [p, (P[p] || {}).biblioteca_id || ''])), deHoy = A.fuera(P.hub).includes('precios');
 const hubFuera = A.repartir('hub', lista, Object.assign({}, P, { hub: Object.assign({}, P.hub, { aparte: Object.assign({}, P.hub.aparte, { precios: 'fuera' }) }) }), HOY_);
 const manF = JSON.parse(hubFuera.find(x => x.name === 'appsscript').source), libsF = ((manF.dependencies || {}).libraries || []).map(l => l.userSymbol);
 ok(!hubFuera.some(x => cfg.archivos.includes(x.name)) && hubFuera.some(x => x.name === 'preciospuerta') && hubFuera.some(x => x.name === 'aparte_precios') && !libsF.includes('PreciosAparte'),
@@ -210,8 +210,9 @@ ok(pp.parte === 'precios' && pp.biblioteca === true && pp.crear === true && pp.a
   '5 · hoy, traslado/proyectos.json: Precios ' + (hoyEnc ? 'encendido, con su biblioteca y sincronizando' : '«fuera»' + (pp.sincronizar === true ? ', con su proyecto ya creado' : ' y sin sincronizar: unir no crea nada en Google')));
 
 /* 6 · El peso. */
-/* «Junto» = el Hub como sube hoy (con el Kindle en su proyecto) y Precios adentro: lo que pasaría con "precios": false. */
-const kb = l => Math.round(bytes_(l) / 1000), junto = empacado(A.repartir('hub', lista, con(false, {}, true), HOY_)), sinP = empacado(hubFuera), bib = parteL;
+/* «Junto» = el Hub como sube hoy (las demás partes, como estén: Kindle, Reportes…) y Precios adentro: lo que pasaría con "precios": false. */
+const conHoy = JSON.parse(J(P)); conHoy.hub.aparte.precios = false;
+const kb = l => Math.round(bytes_(l) / 1000), junto = empacado(A.repartir('hub', lista, conHoy, HOY_)), sinP = empacado(hubFuera), bib = parteL;
 console.log('  6 · con Precios adentro el Hub subiría ' + (bytes_(junto) / 1e6).toFixed(3) + ' MB; con Precios fuera sube ' + (bytes_(sinP) / 1e6).toFixed(3) + ' MB (' + kb(junto.filter(x => cfg.archivos.includes(x.name))) + ' KB de Precios no suben); la biblioteca, ' + kb(bib) + ' KB');
 ok(bytes_(sinP) <= 5000000 && bytes_(sinP) < bytes_(junto) - 60000, '6 · con Precios fuera el Hub cabe en el tope de 5 MB y sube más de 60 KB menos que con Precios adentro');
 const resto = l => J(l.filter(x => x.name !== 'appsscript' && x.name !== 'aparte_precios').map(x => [x.name, x.source.length])), fueraSolo = A.repartir('hub', lista, con('fuera'));

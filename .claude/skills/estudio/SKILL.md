@@ -44,6 +44,8 @@ Reglas del guion (las del Hub, para no rebotar):
 - `texto` en pantalla corto (hasta 80 letras; mejor de 2 a 5 palabras). La voz dice más que la pantalla, nunca lo mismo letra por letra.
 - `arte`: describe la escena (lugar, luz, objetos), **sin texto ni logos**; el Hub le suma el estilo de Spacio AM (editorial
   cálido, alabastro, beige, madera clara, un toque durazno). Para fotos reales de un apartamento usa `imagen_drive`.
+  Si en la escena sale una persona, el `arte` lleva las cláusulas de la **Receta de piel**
+  (`.claude/skills/foto-json/piel.md`, punto 4) y el video pasa su prueba de 6 puntos.
 - Escritura clara: frases cortas, voz activa, palabras del glosario. Nada de datos de huéspedes, precios reales ni
   direcciones en un guion de prueba.
 

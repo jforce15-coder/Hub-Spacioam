@@ -16,3 +16,6 @@ Fotos, íconos, video y arte: de calidad, de la marca y livianos.
 5. **Con texto alternativo, y el texto encima se lee.**
    Bien: alt que dice qué es, y tinta con SATinta. Mal: blanco sobre cielo claro.
    Pieza: `SATinta` (`js/sa-nav.js`).
+6. **La gente tiene piel de verdad.** Foto, video o modelo 3D usan la misma Receta de piel y pasan su prueba de 6 puntos.
+   Bien: poros, brillo de grasa y tono que varía. Mal: piel lisa de filtro, o una receta distinta en cada lugar.
+   Pieza: `.claude/skills/foto-json/piel.md` y `.claude/skills/foto-json/validar.js`.

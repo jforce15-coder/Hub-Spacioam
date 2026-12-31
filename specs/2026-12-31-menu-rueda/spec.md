@@ -1,6 +1,6 @@
 # Spec: menu-rueda
 
-Estado: cómo es la rueda (A, B o C) espera la elección de Juan. Prototipo en la rama `prototipos/menu-rueda`. Nada de esto está construido.
+Estado: Juan eligió su propia versión, una mezcla de las tres (ronda 2, abajo). Falta que elija qué tan grande: A crece al tocarla o B siempre grande. Prototipo en la rama `prototipos/menu-rueda`. Nada de esto está construido.
 
 ## Problema
 - El menú de abajo es una fila que se arrastra. En un iPhone de 390 con el Tablero elegido se ven dos opciones de trece y la mitad izquierda queda vacía.
@@ -24,10 +24,21 @@ La ventana del centro no se mueve y las opciones pasan por ella sobre un cilindr
 
 **Rápido, los tics se aligeran:** el sonido baja y se acorta. La vibración no pasa de unas 24 por segundo, así que en un giro fuerte hay menos golpes que tics.
 
-**Las tres ruedas** usan el mismo motor:
-- **A · Rueda en la píldora (recomendada):** del tamaño de hoy. No tapa nada y es la misma en el inicio y en cada pantalla.
-- **B · Rueda grande:** crece al moverla y vuelve a ser píldora. Se lee mejor, pero mientras se usa tapa parte de los botones de Alma en un iPhone bajo o con el iPad acostado.
-- **C · Perilla:** un arco con muescas. Es la que más se siente como objeto, pero ocupa el doble de alto en todas las pantallas. Al girar, el nombre sube arriba del pulgar.
+## Lo que eligió Juan (31-dic-2026, ronda 1)
+> «De la versión A me gusta cómo está como uno, uno de los íconos cuando va pasando, como que van saltando y van tomando el escenario. Eh, eso me gusta. Pero quisiera esa versión A con el estilo de perilla de la C. Me gusta mucho el tema de la perilla. Lo que no me gusta es de que aquí no se ve ninguna animación como que está saltando. Y la perilla, eh, como que le hace falta como que tamaño, porque se siente muy pequeño para hacer la navegación. Y de la B me gustaría, eh, que tuviésemos el-- donde es el escenario, que fuera también como una especie como de lupa. Entonces, al-- similar a como lo tenemos en la B, eh, deberíamos hacer un "zoom" o una lupa de el, el ícono o la opción que está en el escenario o que está seleccionada. Entonces, en resumen, necesito una mezcla de todos. Estilo perilla, pero con sus matices.»
+
+### Ronda 2: la perilla con lupa
+- **La perilla.** Un arco con muescas que gira. La luz se queda quieta y las muescas pasan. Grande mide 214 de alto y 480 de diámetro en un iPhone (la C de la ronda 1 medía 113 y 242).
+- **El salto.** Al cruzar, el que llega salta por encima del borde y cae en el centro: 0,3 s en el aire, se aplasta un poco al caer y da un rebote muy corto. El que sale da un brinquito y vuelve a su lugar. Pasa también girando despacio, porque la opción que espera se queda en el borde hasta que le toca. Desde unas 6 opciones por segundo el salto baja y en 14 ya no hay: los íconos pasan de corrido.
+- **La lupa.** El escenario es una lente. Lo que está a una distancia del centro se dibuja donde la lente lo pondría: en el centro crece casi el doble y contra el borde se aplasta y se curva. Es continuo, sin desenfoque en vivo: solo `transform`.
+- **El nombre** se lee grande debajo de la lupa, en el centro de la perilla.
+- **Los de los lados** (Alma chica y el Centro de mando) viajan por el borde: al crecer, la perilla los empuja hacia arriba.
+- **Reducir movimiento:** sin salto ni lente móvil. Cambia el ícono y el nombre, y todo lo demás hace lo mismo.
+
+| Falta elegir | En reposo | Al usarla |
+|---|---|---|
+| **A · Crece al tocarla (recomendada)** | 90 de alto. Cabe bajo los botones de Alma de hoy | Crece desde el primer toque y baja 0,9 s después de quedar quieta, o al abrir |
+| **B · Siempre grande** | 214 de alto. Alma y sus botones tienen que subir o achicarse, y cada pantalla pierde ese alto | Igual |
 
 ## Historias
 1. Como persona que usa Alma, puedo mover el menú y sentir cada opción que pasa, sin abrir nada.

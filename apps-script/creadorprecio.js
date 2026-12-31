@@ -46,7 +46,7 @@ function creadorCuenta_(que, id, ns) {
     if (!e.fase || e.fase === 'storyboard') pide('Pasa primero a Movie still.');
     ns = ns.filter(function (n) { return !vale(n); }); if (!ns.length) pide('Esos stills ya están hechos.');   // lo hecho no se paga otra vez
     ns.forEach(function (n) { var p = panel(n); if (!p) pide('No está el panel ' + n + '.'); else exigeHojas(p); });
-    modelo = creadorModelo_(); var una = genPrecioImagen_(modelo, '2K', genPreciosProp_());
+    modelo = creadorModeloImagen_(); var una = genPrecioImagen_(modelo, '2K', genPreciosProp_());
     if (ns.length) suma(ns.length === 1 ? 'El still ' + ns[0] : ns.length + ' stills', una * ns.length);
     /* También la de quien todavía no la tiene aprobada: el precio que se ve primero es el completo. */
     Object.keys(usa).filter(function (k) { return usa[k].color !== usa[k].version; }).map(function (k) { return usa[k].personaje.nombre; }).concat(Object.keys(sin))
@@ -121,7 +121,7 @@ function creadorApartar_(claves, si) {   // siempre dentro de conCandado_
   PropertiesService.getScriptProperties().setProperty('CREADOR_EN_CURSO', JSON.stringify(m));
 }
 /* El modelo que se aprueba es el que se usa. Si Google dice que no existe, se anota 6 horas y el precio siguiente ya sale con el que sigue. */
-function creadorModelo_() {
+function creadorModeloImagen_() {
   var no = CacheService.getScriptCache().get('creador_sin_modelo') || '', l = genImagenModelos_(PropertiesService.getScriptProperties().getProperty('GEN_IMAGEN_MODELO'));
   return l.filter(function (m) { return no.split(',').indexOf(m) < 0; })[0] || l[0];
 }

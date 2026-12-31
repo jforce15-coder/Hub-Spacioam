@@ -18,14 +18,18 @@ function hub(o) {
   const archivo = k => ({ getId: () => k, getName: () => k, getLastUpdated: () => new Date(0), setContent: t => { disco[k] = t; }, getBlob: () => ({ getDataAsString: () => { if (caja.roto) throw new Error('Drive'); return disco[k]; } }) });
   const lista = ks => { let i = 0; return { hasNext: () => i < ks.length, next: () => archivo(ks[i++]) }; };
   const carpeta = { getId: () => 'c', getFilesByName: k => lista(k in disco ? [k] : []), getFiles: () => lista(Object.keys(disco)), createFile: (k, t) => { disco[k] = t; return archivo(k); } };
-  const ctx = { console, Date, JSON, PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'c', setProperty() {} }) }, DriveApp: { getFolderById: () => { if (caja.sinDrive) throw new Error('Drive'); return carpeta; }, createFolder: () => { caja.carpetas++; return carpeta; } }, MimeType: { PLAIN_TEXT: 't' },
-    Utilities: { getUuid: () => ('0000000000' + (++n)).slice(-10) + '-aaaa-bbbb' }, paraClaudePrincipalSes_: s => s === 'principal' ? 'x' : null, conCandado_: (f, op) => caja.ocupado ? op.ocupado : f(),
+  const ctx = { console, Date, JSON, PropertiesService: { getScriptProperties: () => ({ getProperty: k => k === 'CREADOR_CARPETA' ? 'c' : caja.props[k] || null, setProperty: (k, v) => { caja.props[k] = v; } }) }, DriveApp: { getFolderById: () => { if (caja.sinDrive) throw new Error('Drive'); return carpeta; }, createFolder: () => { caja.carpetas++; return carpeta; } }, MimeType: { PLAIN_TEXT: 't' },
+    Utilities: { getUuid: () => ('0000000000' + (++n)).slice(-10) + '-aaaa-bbbb' }, paraClaudePrincipalSes_: s => s === 'principal' ? 'x' : null, conCandado_: (f, op) => { if (caja.ocupado) return op.ocupado; caja.dentro = true; try { return f(); } finally { caja.dentro = false; } },
     storyboardRolClaude_: () => 'rol', STORYBOARD_ESTILO_: { referencia: '' }, costoIA_: () => 0, registrarUso_() {},
     iaMensajes_: c => { fuera.push('claude'); pedido.push(JSON.stringify(c.messages)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(caja.claude ? caja.claude(c) : { paneles: [] }) }] }) }; },
     generarImagen_: () => fuera.push('imagen'), generarVideo_: () => fuera.push('video'), UrlFetchApp: { fetch: () => fuera.push('red') } };
-  vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(RAIZ, 'apps-script/creador.js'), 'utf8'), ctx);
-  const A = { creador: 'creadorApi_', creadorGuardar: 'creadorGuardarApi_', creadorDescribir: 'creadorDescribirApi_', creadorHojas: 'creadorHojasApi_', creadorHojaAprobar: 'creadorHojaAprobarApi_' };
-  const caja = { disco, fuera, pedido, roto: false, ocupado: false, sinDrive: false, carpetas: 0, claude: o.claude, pedir: (a, b, ses) => JSON.parse(JSON.stringify(ctx[A[a]](ses || 'principal', JSON.parse(JSON.stringify(b || {}))))) };
+  Object.assign(ctx, { CacheService: { getScriptCache: () => ({ get: k => caja.cache[k] || null, put: (k, v) => { caja.cache[k] = v; }, remove: k => { delete caja.cache[k]; } }) } });
+  Object.assign(ctx.Utilities, { DigestAlgorithm: {}, Charset: {}, computeDigest: (a, t) => require('crypto').createHash('sha256').update(t).digest(), base64EncodeWebSafe: b => Buffer.from(b).toString('base64url') });
+  Object.assign(ctx, { genPreciosProp_: () => ({}), genImagenModelos_: () => ['gemini-nano-banana-3', 'otro'], genPrecioImagen_: m => m === 'otro' ? 0.134 : 0.0504 });
+  vm.createContext(ctx); vm.runInContext(['creador', 'creadorprecio'].map(x => fs.readFileSync(path.join(RAIZ, 'apps-script/' + x + '.js'), 'utf8')).join('\n'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, 'apps-script/generador.js'), 'utf8').match(/^(var GEN_PRECIO_SEG_ .*|var GEN_VIDEO_USD_SEG_ .*|function genPrecioVideo_[\s\S]*?\n})/gm).join('\n'), ctx);   // el precio del video es el de verdad
+  const A = { creador: 'creadorApi_', creadorGuardar: 'creadorGuardarApi_', creadorDescribir: 'creadorDescribirApi_', creadorHojas: 'creadorHojasApi_', creadorHojaAprobar: 'creadorHojaAprobarApi_', creadorPrecio: 'creadorPrecioApi_', creadorSi: 'creadorSiApi_' };
+  const caja = { disco, fuera, pedido, roto: false, ocupado: false, sinDrive: false, carpetas: 0, cache: {}, props: {}, dentro: false, ctx, claude: o.claude, pedir: (a, b, ses) => JSON.parse(JSON.stringify(ctx[A[a]](ses || 'principal', JSON.parse(JSON.stringify(b || {}))))) };
   return caja;
 }
 module.exports = { hub };

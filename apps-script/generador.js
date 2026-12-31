@@ -45,7 +45,7 @@ var GEN_IMAGEN_USD_ = 0.05;   // sin precio conocido para ese modelo: el de Nano
 var GEN_WAN_HOST_ = 'https://dashscope-intl.aliyuncs.com';
 var GEN_WAN_T2V_ = 'wan2.2-t2v-plus', GEN_WAN_I2V_ = 'wan2.2-i2v-flash';
 var GEN_WAN_TAMANOS_ = { '16:9': '832*480', '9:16': '480*832', '1:1': '624*624' };
-var GEN_PRECIO_SEG_ = [{ re: /i2v-flash/, usd: 0.036 }, { re: /t2v-plus/, usd: 0.02 }, { re: /wan2\.[5-9]|wan3/, usd: 0.10 }];
+var GEN_PRECIO_SEG_ = [{ re: /(i2v|kf2v)-flash/, usd: 0.036 }, { re: /t2v-plus/, usd: 0.02 }, { re: /wan2\.[5-9]|wan3/, usd: 0.10 }];
 var GEN_VIDEO_USD_SEG_ = 0.10;
 var GEN_USD_CREDITO_ = 0.053;   // un crédito de Higgsfield en USD (tabla de planes del Hub, 17-dic-2026); propiedad GEN_USD_CREDITO
 var GEN_COMPARAR_DIAS_ = 30, GEN_COMPARAR_VENTANA_ = 14;   // la comparación sale en el Reporte del día del día 30 al 44
@@ -142,8 +142,10 @@ function generarImagen_(o) {
   var aspecto = GEN_ASPECTOS_.indexOf(o.aspecto) >= 0 ? o.aspecto : '4:3', tamano = GEN_TAMANOS_.indexOf(o.tamano) >= 0 ? o.tamano : '2K';
   var V = genImagenVia_();
   if (V.error) return { ok: false, ruta: 'google', error: V.error };
-  var P = PropertiesService.getScriptProperties(), modelos = genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')), intentos = [], precios = genPreciosProp_();
+  var P = PropertiesService.getScriptProperties(), modelos = genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')), fijo = String(o.modelo || ''), intentos = [], precios = genPreciosProp_();
   var partes = [{ text: texto.slice(0, 4000) }].concat((o.imagenes || []).slice(0, 4).map(function (x) { return { inline_data: { mime_type: String(x.mime || 'image/jpeg'), data: String(x.base64 || '') } }; }));
+  /* o.modelo: el que se aprobó con su precio (Modo creador). Se usa ese o ninguno: nunca pasa solo al siguiente. */
+  if (fijo) { if (modelos.indexOf(fijo) < 0) return { ok: false, ruta: 'google', clase: 'modelo', error: GEN_ERROR_TEXTO_.modelo }; modelos = [fijo]; }
   for (var i = 0; i < modelos.length; i++) {
     var modelo = modelos[i], t0 = Date.now();
     /* Nano Banana (2.5 Flash Image) no acepta imageSize: solo los nuevos. */

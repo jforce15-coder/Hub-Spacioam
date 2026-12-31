@@ -4060,6 +4060,8 @@ function hubApi_(body) {
       case 'creadorFicha': return json_(creadorFichaApi_(ses, body));                       // { id, n, texto, escena } → cambios del movie still por voz
       case 'creadorHojas': return json_(creadorHojasApi_(ses));                             // las Hojas de personaje aprobadas; solo el principal
       case 'creadorHojaAprobar': return json_(creadorHojaAprobarApi_(ses, body));           // { personaje, firma, hoja? } → queda fija con su versión (no genera ni gasta)
+      case 'creadorStill': return json_(creadorStillApi_(ses, body));                       // { id, n, escena, precio, pedido, laminas? } → el still con la hoja aprobada; cobra solo con el precio del botón y bajo el tope del mes (cotizar: solo el precio)
+      case 'creadorStillVer': return json_(creadorStillVerApi_(ses, body));                 // { id, n } → la imagen del still de ese panel de la escena guardada
       case 'creadorPrompts': return json_(creadorPromptsApi_(ses, body));                   // { escena } → prompts del cuadro y del still (estilo único; no genera)
       case 'estudio': return json_(estudioEstadoApi_(ses));                                 // Mini estudio (alma/estudio.html): lo guardado por sesión para retomar; solo el principal y sus invitados (estudio.js)
       case 'estudioSubir': return json_(estudioSubirApi_(ses, body));                       // { sesion, toma, intento, n, total, bytes, data, meta } → un trozo del WAV al Drive privado de alma@

@@ -130,7 +130,7 @@ function genAnotar_(o) {
 function genUltimo_(o) { try { CacheService.getScriptCache().put('gen_ultimo', JSON.stringify(Object.assign({ ts: new Date().toISOString() }, o)), 21600); } catch (e) {} }
 
 /* ── generarImagen_: la ÚNICA que genera imágenes. o = { texto, aspecto ('4:3'), tamano ('2K'), para (quién la pide, p. ej.
-   «trips · ciudad»), imagenes?: [{ mime, base64 }] (referencias), ruta?: 'higgsfield' (lo complejo), devolver? } ── */
+   «trips · ciudad»), imagenes?: [{ mime, base64 }] (referencias), ruta?: 'higgsfield' (lo complejo), devolver?, modelo? (solo ese) } ── */
 function generarImagen_(o) {
   o = o || {};
   var texto = String(o.texto || '').trim(), para = String(o.para || '').trim();
@@ -142,7 +142,7 @@ function generarImagen_(o) {
   var aspecto = GEN_ASPECTOS_.indexOf(o.aspecto) >= 0 ? o.aspecto : '4:3', tamano = GEN_TAMANOS_.indexOf(o.tamano) >= 0 ? o.tamano : '2K';
   var V = genImagenVia_();
   if (V.error) return { ok: false, ruta: 'google', error: V.error };
-  var P = PropertiesService.getScriptProperties(), modelos = genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')), intentos = [], precios = genPreciosProp_();
+  var P = PropertiesService.getScriptProperties(), modelos = o.modelo ? [String(o.modelo)] : genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')), intentos = [], precios = genPreciosProp_();   // o.modelo: solo ese (el que dio el precio del botón; no pasa a otro que cueste distinto)
   var partes = [{ text: texto.slice(0, 4000) }].concat((o.imagenes || []).slice(0, 4).map(function (x) { return { inline_data: { mime_type: String(x.mime || 'image/jpeg'), data: String(x.base64 || '') } }; }));
   for (var i = 0; i < modelos.length; i++) {
     var modelo = modelos[i], t0 = Date.now();

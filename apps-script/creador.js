@@ -8,13 +8,13 @@
    página redibuja con eso, primero el storyboard y después la hoja (CreadorLapiz.aplicarCambios).
    Video de artista (T1, 23-dic-2026): con video { formato, cancion } la misma escena es el video de una canción (creadorVideo_).
    Quién: solo el administrador principal. Acciones: creador, creadorDescribir, creadorGuardar, creadorFicha, creadorPrompts,
-   creadorHojas, creadorHojaAprobar;
+   creadorHojas, creadorHojaAprobar, creadorStill, creadorStillVer;
    robot: creador_probar.
    El proceso (Juan, 18-dic-2026): Storyboard → Movie still → Creación. La fase va en la escena (fase); el movie still de
    cada panel (personajes, escena, iluminación, escenario, efectos) se cambia por voz con creadorFicha; las notas de la
    Creación (qué pasa y la transición al siguiente) las pega la página al panel (CreadorLapiz.agregarNota) y se guardan con
    la escena. Los prompts de imagen del cuadro y del still salen solo de apps-script/storyboardestilo.js (creadorPrompts);
-   aquí no se genera ninguna imagen: generar espera el sí de Juan al costo.
+   la única imagen que se genera aquí es el still con la hoja (creadorStill, T2), y solo con el toque en el botón que dice su precio.
    La llamada a Claude va por la escalera (iaMensajes_, ia.js) y su costo queda en IA_USO como «Modo creador». */
 var CREADOR_RAIZ_ = 'Modo creador';
 var CREADOR_MAX_CUADROS_ = 48;            // 8 materiales x 6 cuadros
@@ -375,4 +375,143 @@ function creadorPromptsApi_(ses, b) {
       still: storyboardPromptStill_(p.still || {}) };
   });
   return { ok: true, estilo: STORYBOARD_ESTILO_.version, referencia: STORYBOARD_ESTILO_.referencia, cuadros: cuadros };
+}
+
+/* ═══ El still con la hoja (specs/2026-12-31-creador-hojas-animacion, T2; Decisión 264 (docs/decisiones/264-la-hoja-que-manda.md)) ═══
+   Un still de verdad desde su panel: la ficha del movie still más la hoja APROBADA de cada personaje que sale. El lápiz es gratis; el
+   color solo con el toque en el botón que dice su precio, y ese toque es el sí. Aquí: 1) se comprueba que cada personaje del panel
+   lleva la última versión aprobada de su hoja (hojas.json; si no, se niega); 2) se vuelve a calcular el precio y se niega si no es
+   el del botón o si pasa el tope del mes del Modo creador; 3) las láminas a lápiz de esa versión de la hoja van como imágenes de
+   referencia (hasta 4) a generarImagen_ (la única que genera); 4) el still queda con la versión de la hoja que usó.
+   Las láminas se guardan una vez por versión (lamina-<hoja>-v<n>-<parte>.jpg): la segunda vez manda lo guardado, no lo que mande
+   la página. Nunca se lee un archivo cuyo id manda la página: el still se ve por su escena y su panel (creadorStillVer).
+   Dos toques con el mismo «pedido» no cobran dos veces. */
+var CREADOR_TOPE_DEF_ = 10;                       // US$ al mes de fábrica; propiedad CREADOR_TOPE_MES para otro (solo lo cambia Juan)
+var CREADOR_PARTES_ = ['giro', 'caras', 'acciones'];
+var CREADOR_LAMINA_MAX_ = 400000;                 // base64 de una lámina JPEG
+function creadorTope_() { var t = Number(PropertiesService.getScriptProperties().getProperty('CREADOR_TOPE_MES')); return t > 0 ? t : CREADOR_TOPE_DEF_; }
+function creadorMes_() { return Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM'); }
+/* Lo gastado este mes vive en UNA propiedad ({ mes, usd }): al cambiar de mes vuelve a cero sola y no crece. */
+function creadorGastado_() { var g = {}; try { g = JSON.parse(PropertiesService.getScriptProperties().getProperty('CREADOR_GASTO') || '{}') || {}; } catch (e) {} return g.mes === creadorMes_() ? Number(g.usd) || 0 : 0; }
+function creadorSumarGasto_(usd) { PropertiesService.getScriptProperties().setProperty('CREADOR_GASTO', JSON.stringify({ mes: creadorMes_(), usd: Math.round((creadorGastado_() + (Number(usd) || 0)) * 1e4) / 1e4 })); }
+/* El precio de un still: el del primer modelo de imagen, en 2K (igual que cobra generarImagen_ si ese modelo responde). */
+function creadorPrecioStill_() {
+  var m = genImagenModelos_(PropertiesService.getScriptProperties().getProperty('GEN_IMAGEN_MODELO'))[0];
+  return { modelo: m, usd: genPrecioImagen_(m, '2K', genPreciosProp_()) };
+}
+/* Cuántas láminas lleva cada personaje: entre todos, como mucho 4 (las que caben como referencia). */
+function creadorPartesPara_(n) { return CREADOR_PARTES_.slice(0, Math.max(1, Math.min(CREADOR_PARTES_.length, Math.floor(4 / Math.max(1, n))))); }
+/* Los personajes del panel con su hoja aprobada (de hojas.json, no de la página). → { pjs: [{ id, hoja }], falta: [nombres], viejas: [nombres] } */
+function creadorHojasDelPanel_(e, p, H) {
+  var porId = {}; (e.personajes || []).forEach(function (x) { if (x && x.id) porId[String(x.id).toLowerCase()] = x; });
+  var vistos = {}, pjs = [], falta = [], viejas = [];
+  (p.figuras || []).forEach(function (g) {
+    if (!g || g.tipo !== 'persona' || !g.personaje) return;
+    var id = String(g.personaje).toLowerCase(); if (vistos[id]) return; vistos[id] = 1;
+    var x = porId[id], nom = String((x && (x.nombre || x.id)) || id).slice(0, 40), h = x && x.hoja && CREADOR_HOJA_RE_.test(String(x.hoja.id)) ? H[x.hoja.id] : null;
+    if (!h) { falta.push(nom); return; }
+    if (Number(x.hoja.version) !== h.version || String(x.hoja.firma) !== h.firma) { viejas.push(nom); return; }
+    pjs.push({ id: id, hoja: h });
+  });
+  return { pjs: pjs, falta: falta, viejas: viejas };
+}
+/* El prompt: el del movie still (estilo único, storyboardestilo.js) más quién es cada personaje según su hoja. */
+function creadorPromptStillConHoja_(p, pjs) {
+  var base = storyboardPromptStill_(p.still || {}), ENC = { general: 'wide shot', conjunto: 'full shot', medio: 'medium shot', primer_plano: 'close-up', detalle: 'extreme close-up' };
+  var gente = pjs.map(function (x) {
+    var q = x.hoja.personaje, col = (q.colores || []).map(function (c) { return c.que + ' ' + c.hex; }).join(', ');
+    return q.nombre + ': ' + [q.edad, q.complexion, 'hair ' + q.pelo, q.bigote ? 'mustache' : '', q.barba ? 'beard' : '', (q.accesorios || []).join(' '), 'wears ' + q.atuendo, col ? 'colors ' + col : '', (q.notas || []).join('; ')].filter(Boolean).join(', ');
+  });
+  var texto = base.prompt + ' Framing: ' + (ENC[p.encuadre] || 'full shot') + '.' +
+    (gente.length ? ' The attached pencil sheets are the approved character designs, one set per character, in this order: ' + gente.join(' | ') + '. Keep each face, hair, outfit, colors and accessories exactly as in their sheet; the sheets are only for design, never draw pencil lines or the sheet itself.' : '') +
+    ' Avoid: ' + base.negativo;
+  return { texto: texto.slice(0, 4000), base: base };
+}
+/* Las láminas de una versión de la hoja: las guardadas mandan; si faltan, las que mandó la página (y se guardan). */
+function creadorLaminas_(h, partes, mandadas) {
+  var fuera = [];
+  partes.forEach(function (parte) {
+    var nombre = 'lamina-' + h.id + '-v' + h.version + '-' + parte + '.jpg', a = creadorArchivo_(nombre), data = '';
+    if (a) { try { data = Utilities.base64Encode(a.getBlob().getBytes()); } catch (e) { data = ''; } }
+    if (!data) {
+      var m = mandadas && mandadas[h.id] && mandadas[h.id][parte], d = String(m || '').replace(/^data:image\/jpeg;base64,/, '');
+      if (d && d.length <= CREADOR_LAMINA_MAX_ && /^[A-Za-z0-9+/=]+$/.test(d)) { creadorCarpeta_().createFile(Utilities.newBlob(Utilities.base64Decode(d), 'image/jpeg', nombre)); data = d; }
+    }
+    if (data) fuera.push({ mime: 'image/jpeg', base64: data });
+  });
+  return fuera;
+}
+/* creadorStill { id, n, escena, precio, pedido, firma?, laminas?: { <hoja>: { giro, caras, acciones } }, cotizar? }
+   → cotizar: { ok, usd, gastado, tope } · si no: { ok, n, hecho: { id, hojas, firma, archivo, usd, modelo, ts }, base64, usd } */
+function creadorStillApi_(ses, b) {
+  if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
+  var precio = creadorPrecioStill_(), tope = creadorTope_();
+  if (b.cotizar) return { ok: true, usd: precio.usd, gastado: Math.round(creadorGastado_() * 100) / 100, tope: tope };
+  var id = String(b.id || ''), n = Number(b.n) || 0, pedido = String(b.pedido || '');
+  if (!CREADOR_ID_RE_.test(id)) return { ok: false, error: 'Falta el id de la escena.' };
+  if (!/^[a-z0-9]{8,24}$/.test(pedido)) return { ok: false, error: 'No se pudo pedir el still. Cierra el creador y ábrelo otra vez.' };
+  var cache = CacheService.getScriptCache(), ck = 'creador_still_' + pedido;
+  if (Math.abs((Number(b.precio) || 0) - precio.usd) > 1e-6) return { ok: false, precio: true, usd: precio.usd, error: 'El precio cambió: ahora es US$' + precio.usd.toFixed(2) + '. Tócalo otra vez si te parece.' };
+  /* De una sola vez, bajo el candado: el mismo pedido, el tope y apartar lo que cuesta. Dos llamadas a la vez no pasan las dos. */
+  var turno = conCandado_(function () {
+    var antes = cache.get(ck);
+    if (antes === 'curso') return { ok: false, curso: true, error: 'Ya lo estoy haciendo: espera unos segundos.' };
+    if (antes) { var y = JSON.parse(antes); y.repetido = true; return y; }   // la respuesta se perdió y se tocó otra vez: el mismo, sin cobrar
+    var g = creadorGastado_();
+    if (g + precio.usd > tope + 1e-9) return { ok: false, tope: true, usd: precio.usd, gastado: g, error: 'Llegaste al tope del Modo creador de este mes (US$' + tope + '). Gastado: US$' + g.toFixed(2) + '.' };
+    cache.put(ck, 'curso', 360); creadorSumarGasto_(precio.usd);   // apartado; si no sale, se devuelve
+    return null;
+  }, { ocupado: { ok: false, curso: true, error: 'El Hub está ocupado: vuelve a tocarlo en un momento.' } });
+  if (turno) return turno;
+  var r = creadorStillHacer_(b, n, id, precio);
+  if (!r.ok) { creadorSumarGasto_(-precio.usd); cache.remove(ck); return r; }
+  cache.put(ck, JSON.stringify(r.sale), 3600);
+  r.sale.base64 = r.base64; r.sale.mime = r.mime;
+  return r.sale;
+}
+/* Ya con el gasto apartado: comprobar la hoja, juntar las láminas y generar con el modelo que dio el precio. */
+function creadorStillHacer_(b, n, id, precio) {
+  var e = b.escena && typeof b.escena === 'object' ? b.escena : null;
+  var p = e && (e.paneles || []).filter(function (x) { return Number(x.n) === n; })[0];
+  if (!p) return { ok: false, error: 'Toca primero el panel del still.' };
+  var H; try { H = creadorLeerHojas_(); } catch (er) { return { ok: false, error: 'No pude leer tus hojas, así que no hice nada. Intenta otra vez en un momento.' }; }
+  var hp = creadorHojasDelPanel_(e, p, H);
+  if (hp.falta.length) return { ok: false, hoja: true, error: 'Aprueba primero la hoja de ' + hp.falta.join(' y ') + '.' };
+  if (hp.viejas.length) return { ok: false, hoja: true, error: 'La hoja de ' + hp.viejas.join(' y ') + ' cambió después de aprobarla: apruébala otra vez.' };
+  var partes = creadorPartesPara_(hp.pjs.length), imagenes = [];
+  hp.pjs.forEach(function (x) { imagenes = imagenes.concat(creadorLaminas_(x.hoja, partes, b.laminas)); });
+  if (imagenes.length < hp.pjs.length) return { ok: false, laminas: true, error: 'Faltan las láminas de la hoja: vuelve a tocar el botón.' };
+  var pr = creadorPromptStillConHoja_(p, hp.pjs), vert = e.video && e.video.formato === 'redes';
+  var r = generarImagen_({ texto: pr.texto, aspecto: vert ? '9:16' : '16:9', tamano: '2K', para: 'creador · still', imagenes: imagenes.slice(0, 4), devolver: true, modelo: precio.modelo });
+  if (!r || !r.ok) return { ok: false, error: (r && (r.error || r.mensaje)) || 'No se pudo hacer el still.' };
+  var hojas = {}; hp.pjs.forEach(function (x) { hojas[x.hoja.id] = x.hoja.version; });
+  /* La forma de un still hecho es la de normHecho del lápiz (T3): id, hojas y la firma de su panel (L.firmaStill), más su imagen. */
+  var hecho = { id: 'st' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toLowerCase(), hojas: hojas, firma: /^[a-z0-9]{4,16}$/.test(String(b.firma || '')) ? String(b.firma) : '', archivo: r.archivo.id, usd: r.usd, modelo: r.modelo, ts: new Date().toISOString() };
+  creadorPonerStill_(id, n, hecho);
+  return { ok: true, sale: { ok: true, n: n, hecho: hecho, usd: precio.usd }, base64: r.base64 || '', mime: (r.archivo && r.archivo.mime) || 'image/png' };
+}
+/* El still hecho queda también en la escena guardada (si la página se cierra antes de guardar, no se pierde lo pagado). */
+function creadorPonerStill_(id, n, hecho) {
+  try {
+    conCandado_(function () {
+      var a = creadorArchivo_('escena-' + id + '.json'); if (!a) return;
+      var e = JSON.parse(a.getBlob().getDataAsString()), p = (e.paneles || []).filter(function (x) { return Number(x.n) === n; })[0]; if (!p) return;
+      p.still = p.still || {}; p.still.hecho = hecho; a.setContent(JSON.stringify(e));
+    }, { ocupado: null });
+  } catch (er) { console.error('creador still sin guardar en la escena: ' + er); }
+}
+/* creadorStillVer { id, n } → { ok, base64, mime }: el still de ese panel de la escena GUARDADA (nunca un id que manda la página). */
+function creadorStillVerApi_(ses, b) {
+  if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
+  var a = CREADOR_ID_RE_.test(String(b.id || '')) && creadorArchivo_('escena-' + b.id + '.json'); if (!a) return { ok: false, error: 'No está esa escena.' };
+  var e; try { e = JSON.parse(a.getBlob().getDataAsString()); } catch (er) { return { ok: false, error: 'No pude leer la escena.' }; }
+  var p = (e.paneles || []).filter(function (x) { return Number(x.n) === Number(b.n); })[0], h = p && p.still && p.still.hecho;
+  if (!h || !/^[A-Za-z0-9_-]{10,80}$/.test(String(h.archivo || ''))) return { ok: false, error: 'Ese panel todavía no tiene still.' };
+  try {
+    var f = DriveApp.getFileById(h.archivo), dentro = false, gen = genCarpeta_().getId(), ps = f.getParents();
+    while (ps.hasNext()) if (ps.next().getId() === gen) dentro = true;
+    if (!dentro) return { ok: false, error: 'Ese still no es del Modo creador.' };   // solo lo que generó el Hub, aunque la escena diga otro archivo
+    var bl = f.getBlob(); return { ok: true, n: Number(b.n), base64: Utilities.base64Encode(bl.getBytes()), mime: bl.getContentType() };
+  }
+  catch (er) { return { ok: false, error: 'No encontré la imagen de ese still.' }; }
 }

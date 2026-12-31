@@ -28,7 +28,16 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
   aprobada aparecería como «Cambió».
 - Un dato nuevo en el personaje cambia la firma de las hojas ya aprobadas: se agrega con su valor vacío fuera de la firma.
 
+## El still con la hoja (T2, 31-dic-2026)
+- Un still solo se hace con la última versión aprobada de la hoja de cada personaje que sale (la de `hojas.json`, no la que diga la página).
+- Sus referencias son las láminas a lápiz de esa versión (giro, caras y acciones; entre todos, como mucho 4). Se guardan la primera vez
+  como `lamina-<hoja>-v<n>-<parte>.jpg` y desde ahí mandan las guardadas.
+- El toque en «Hacer este still · US$…» es el sí. El Hub vuelve a calcular el precio y se niega si no es el del botón o si pasa el tope
+  del mes del Modo creador (`CREADOR_TOPE_MES`, de fábrica US$10; solo lo cambia Juan). Dos toques con el mismo pedido cobran una vez.
+- El still guarda con qué versión de cada hoja y de la ficha se hizo: si después cambian, dice «Lleva la hoja anterior» o «Cambió».
+- La imagen se ve por su escena y su panel, y solo si el archivo está en la carpeta del generador: nunca un id que mande la página.
+
 ## Dónde vive
 - `js/creador-lapiz.js` (la hoja, la firma y el paso al movie still) · `apps-script/creador.js` (dónde se guarda) · `alma/creador.html`
-- `.github/creador-corrido.js` revisa qué stills se rehacen.
+- `.github/creador-corrido.js` revisa qué stills se rehacen; `.github/creador-still.js`, el still con la hoja.
 - `.github/creador-hoja.js` corre el lápiz y las funciones del Hub con un Drive de mentira.

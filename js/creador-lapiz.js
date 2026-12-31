@@ -725,7 +725,6 @@
     ESQUEMA.ficha.forEach(function (k) { o[k] = String(st[k] == null ? '' : st[k]).replace(/\s+/g, ' ').trim().slice(0, 400); });
     o.acabado = uno(st.acabado, ESQUEMA.acabado, 'cine');
     o.imagen = fotoOk(st.imagen) && !/^data:/.test(st.imagen) ? st.imagen : '';
-    var CL = raiz.CreadorLuz || (typeof require === 'function' ? (function () { try { return require('./creador-luz.js'); } catch (er) { return null; } })() : null);
     var h = normHecho(st.hecho); if (h) o.hecho = h;
     if (st.luz && CL) o.luz = CL.normLuz(st.luz);   // la Profundidad de escena del panel (js/creador-luz.js), para volver a editarla
     return o;
@@ -736,7 +735,9 @@
   function normHecho(h) {
     if (!h || !/^st[a-z0-9]{6,16}$/.test(String(h.id || ''))) return null;
     var v = {}; Object.keys(h.hojas || {}).slice(0, 5).forEach(function (k) { if (/^ho[a-z0-9]{6,16}$/.test(k)) v[k] = Math.round(num(h.hojas[k], 1, 9999, 1)); });
-    return { id: String(h.id), hojas: v, firma: String(h.firma || '').slice(0, 16) };
+    var o = { id: String(h.id), hojas: v, firma: String(h.firma || '').slice(0, 16) };
+    if (/^[A-Za-z0-9_-]{10,80}$/.test(String(h.archivo || ''))) { o.archivo = String(h.archivo); o.usd = num(h.usd, 0, 5, 0); o.modelo = String(h.modelo || '').slice(0, 60); o.ts = String(h.ts || '').slice(0, 30); }   // T2: la imagen en el Hub y lo que costó
+    return o;
   }
   function salenEn(p, e) { return ((e && e.personajes) || []).filter(function (x) { return ((p && p.figuras) || []).some(function (g) { return g && g.tipo === 'persona' && String(g.personaje || '').toLowerCase() === x.id; }); }); }
   /* La firma de un still: lo que se ve en él. Ni su número, ni los segundos, ni las notas lo vuelven viejo. */
@@ -1104,8 +1105,9 @@
     // la cabecera: SEQ · tiempo · cámara
     s += texto(x0, 15.5, seq, '#34302C', 7.4, ' letter-spacing=".5"') + '<text x="' + (x0 + w) + '" y="15.5" text-anchor="end" fill="#6b645b" font-family="Montserrat, -apple-system, system-ui, sans-serif" font-size="5.4">' + mmss(ini) + '–' + mmss(ini + p.seg) + '  ' + esc(cam) + '</text>';
     // el cuadro
-    if (p.fuente.tipo === 'propio' && fotoOk(o.foto)) {
-      s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" fill="#1d1b19"/><image href="' + esc(o.foto) + '" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#c' + u + ')"/>' +
+    var cuadro = fotoOk(o.still) ? o.still : p.fuente.tipo === 'propio' && fotoOk(o.foto) ? o.foto : '';   // el still hecho (T2) manda sobre el lápiz y el material
+    if (cuadro) {
+      s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" fill="#1d1b19"/><image href="' + esc(cuadro) + '" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#c' + u + ')"/>' +
         '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" fill="#F3E7D0" opacity=".07"/>';
       var hc = H(); sem(7700 + p.n); marcasCamara(hc, p.camara, false);
       s += '<svg x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hF + '" viewBox="0 0 160 90">' + out(hc, 1) + '</svg>';

@@ -86,7 +86,15 @@ const fn = nombre => (new RegExp('function ' + nombre + '\\([^)]*\\)\\s*\\{[\\s\
 ok(dec('position') === 'absolute' && dec('left') === '0' && dec('right') === '0' && dec('bottom') === '0' && /var\(--ficha-h/.test(dec('height')) && /\.corcho\s*\{[^}]*padding-bottom:\s*calc\(var\(--ficha-h/.test(css)
   && /--ficha-h/.test(fn('medirFicha')) && /medirFicha\(/.test(fn('pintarFicha')) && /scrollIntoView\(/.test(fn('alVista')) && /alVista\(/.test(fn('enfocar')),
   'La ficha del movie still va anclada abajo (Juan eligió A, Decisión 125): no la pongas flotando sobre el corcho. La regla .ficha lleva left: 0, right: 0, bottom: 0 y height: var(--ficha-h); el corcho deja ese alto libre y enfocar() lleva el panel a la vista (alVista)');
-ok(!/generate_image|generarImagen_|higgsfield/i.test(gas + leer('apps-script/storyboardestilo.js')), 'Aquí no se genera ninguna imagen: generar espera el sí de Juan al costo');
+/* Generar espera el sí de Juan al costo. Desde el T2 (31-dic-2026, Decisión 264) ese sí es el toque en el botón con su precio: el creador
+   genera en UN solo lugar, creadorStillHacer_, que solo llama creadorStillApi_ después de comprobar el precio del botón y apartar el
+   gasto bajo el tope del mes; y genera con el modelo que dio el precio. */
+const llamadas = (gas.match(/generarImagen_\(/g) || []).length, stillFn = (/function creadorStillApi_\([\s\S]*?\n\}/.exec(gas) || [''])[0], hacerFn = (/function creadorStillHacer_\([\s\S]*?\n\}/.exec(gas) || [''])[0];
+ok(!/generate_image|higgsfield|generarVideo_\(/i.test(gas) && !/generarImagen_|generate_image|higgsfield/i.test(leer('apps-script/storyboardestilo.js'))
+  && llamadas === 1 && /generarImagen_\(\{[^}]*modelo: precio\.modelo/.test(hacerFn) && (gas.match(/creadorStillHacer_\(/g) || []).length === 2
+  && stillFn.indexOf('b.precio') >= 0 && stillFn.indexOf('b.precio') < stillFn.indexOf('creadorStillHacer_(')
+  && stillFn.indexOf('+ precio.usd > tope') >= 0 && stillFn.indexOf('+ precio.usd > tope') < stillFn.indexOf('creadorStillHacer_('),
+  'Aquí no se genera ninguna imagen sin el sí de Juan al costo: solo creadorStillHacer_ llama a generarImagen_ (con el modelo del precio), y solo desde creadorStillApi_ después de comprobar el precio del botón y el tope del mes');
 
 if (fallas) { console.log('::error::Storyboards: ' + fallas + ' revisión(es) fallaron. El estilo vive solo en apps-script/storyboardestilo.js; arma los prompts con storyboardPromptCuadro_ y storyboardPromptStill_.'); process.exit(1); }
 console.log('Storyboards: todo bien.');

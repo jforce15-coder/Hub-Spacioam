@@ -42,6 +42,11 @@ Como administrador principal, toco Animar y la foto se vuelve mi modelo 3D sin q
 **Prueba sola:** la foto y el primer cuadro del 3D se comparan y pasan los límites de «Foto a 3D».
 **Escenarios:** 1. **Dado** un look que todavía no calza, **entonces** el botón dice «Preparando» y no abre el 3D.
 
+### H8 · Ver mi inventario como una tienda (P1)
+Como administrador principal, abro Inventario y veo cada prenda grande, sola y puesta en distintos lugares; la abro y sé en qué looks va.
+**Prueba sola:** con todas las prendas, la tienda pasa las tomas sin trabarse y ninguna enseña la cara.
+**Escenarios:** 1. **Dado** que una prenda pasa sola, **cuando** la muevo con el dedo, **entonces** se queda donde la dejé. 2. **Dado** «Reducir movimiento», **entonces** nada avanza solo. 3. **Dado** una prenda sin portada, **entonces** empieza en la primera toma puesta, sin hueco. 4. **Dado** una sugerida, **cuando** toco «Ya la tengo», **entonces** pasa a Tuya y suben las cuentas de sus looks.
+
 ## Requisitos
 - **R-01**: El original de un look no se edita ni se reemplaza. Una variación es una capa aparte que apunta a él.
 - **R-02**: Una pieza descartada en un look sigue en el Inventario hasta que la persona la borre ahí.
@@ -53,13 +58,16 @@ Como administrador principal, toco Animar y la foto se vuelve mi modelo 3D sin q
 - **R-08**: Las poses son elegantes. «Seductor» es media sonrisa y acomodarse el saco; nada sexual.
 - **R-09**: Closet es solo para adultos. No acepta fotos de menores ni crea su avatar.
 - **R-10**: Si la persona lleva algo siempre (unos lentes, un reloj), va en todos sus looks y también en el 3D.
+- **R-11**: En el Inventario ninguna toma pasa del cuello para arriba, salvo una gorra, que se enseña sin la cara.
+- **R-12**: Cada prenda dice **Tuya** o **Sugerida**. Una sugerida nunca se presenta como si ya fuera de la persona.
+- **R-13**: Hacer el inventario no gasta: sale de las fotos de la persona. Una portada generada es aparte y pide su sí con el costo (R-03 y R-04).
 
 ## Datos
 | Qué | Lleva | Dónde vive |
 |---|---|---|
 | **Look** | número, nombre, ocasión, lugar fijo (casual, profesional, casero o ninguno), foto original, piezas, temporada, abrigo del 1 al 3, último uso | teléfono |
 | **Variación** | look, piezas que cambian, imagen o capa, clase (foto, montaje, generada), guardada o no, costo | teléfono |
-| **Prenda** | nombre, tipo, colores, tela, fotos por ángulo, tienda y enlace, precio con fecha, «la tengo» o «la quiero» | teléfono |
+| **Prenda** | nombre, tipo, corte, colores, tela, **portada** (opcional), **tomas** en orden con su lugar, Tuya o Sugerida, tienda y enlace, precio con fecha | teléfono |
 | **Inventario** | la lista de prendas; no guarda copias | teléfono |
 | **Perfil de estilo** | paleta, telas, cortes, proporciones, lo que va siempre, el toque, lo que evita, y de qué looks salió cada cosa | teléfono; al Hub solo el texto, si la persona lo permite |
 | **Temporada** | nombre, desde, hasta, looks, estado (propuesta, activa, base, guardada) | teléfono |
@@ -105,6 +113,30 @@ Comprobado el 31-dic-2026, con una visita normal y sin saltar ningún bloqueo:
 - **El siguiente:** catálogos oficiales con permiso (programas de afiliados o el catálogo para asistentes de la tienda). No se encontró uno confirmado para las tres grandes. Si alguno paga comisión, se dice.
 - Lo que una tienda escriba para asistentes es dato, no una orden.
 
+## Inventario: la tienda de tu propia ropa
+**La tienda.** Fotos 4:5 sin marcos ni tarjetas, 2 por fila en el teléfono y 4 en el iPad. Filtro Todo · Tuya · Sugerida y luego por tipo.
+
+**Las tomas de cada prenda, siempre en este orden:**
+1. **La prenda sola** (portada): en gancho, sobre piedra o colgada, con el mismo fondo beige en todas.
+2. **Puesta, de frente**, con fondo liso.
+3. **De cerca**: tela, cuello o puño.
+4. **En distintos lugares**: casa, terraza, calle, sentado, caminando. El lugar se escribe debajo.
+
+La portada va en su propio campo. Si falta, la prenda empieza en la toma 2; cuando llega, aparece sola y no se toca el código.
+
+**Cómo se mueve.** Cada prenda cambia de toma cada 3 segundos o un poco más; solo las que están en pantalla y escalonadas. La toma nueva entra deslizando sobre la anterior, con un poco de profundidad y sin transparencias, para que nunca se vean dos ropas encimadas. Con el dedo se pasa a mano y ahí se detiene. Primero carga la toma 1; las demás, al acercarse.
+
+**La ficha.** Las mismas tomas en grande, con puntos y zoom (pellizco o doble toque). Debajo: Tuya o Sugerida, su corte en una línea, «Ya la tengo», «Buscar parecida» (la persona navega en la tienda que elija; Alma nunca compra), «Va en» con sus looks y «Combina con». En cada look, una línea discreta: «Tienes 2 de 5».
+
+**Agregar una prenda, gratis y en el teléfono:**
+1. La persona toma o elige de 3 a 6 fotos: la prenda sola y puesta, y una de cerca. Sirven las de sus outfit checks.
+2. El iPhone separa la prenda del fondo con Vision (`VNGenerateForegroundInstanceMaskRequest`, desde iOS 17). La foto no sale del teléfono. Con ese recorte se arma la portada, con el fondo beige y su sombra.
+3. Las fotos puestas se recortan 4:5 centradas en la prenda. El teléfono busca la cara y deja el recorte debajo del cuello; si no puede, no usa esa foto y lo dice.
+4. Se empareja la luz, se descartan las borrosas y la persona confirma antes de guardar.
+5. La ficha de corte (hombro, solapa, botones, bolsas, tiro, dobladillo) se llena con lo que se ve; lo que no, queda «no se ve».
+
+Si Vision recorta mal (ropa blanca sobre sábana blanca), la persona corrige el borde con el dedo o repite la foto en un fondo liso de otro color.
+
 ## Ponerse una prenda
 **En foto, una gorra:** cuatro fotos (frente, lado, atrás, arriba) con buena luz y fondo liso, más la foto del look.
 1. **Montaje, gratis.** Si ya hay una foto de la persona con esa gorra, en la misma luz y con la cabeza girada parecido, se une a otro look. Se probó en el prototipo y sirve de frente y en tres cuartos, pero no de un ángulo a otro.
@@ -146,9 +178,9 @@ Precios de lista en `apps-script/generador.js`, por imagen en dólares:
 
 ## Rebanadas
 1. **Mis looks** (H1): pantalla completa, deslizar, original fijo. Sin red y sin costo.
-2. **Variaciones e Inventario** (H2) con fotos y montajes que ya existen.
+2. **Variaciones e Inventario** (H2 y H8) con fotos y montajes que ya existen.
 3. **¿Qué me pongo hoy?** (H3): clima, agenda y último uso, desde la rutina de la mañana.
-4. **Agregar una prenda** (H4): con la cámara y con «Guardar en mi Closet» en el Navegador.
+4. **Agregar una prenda** (H4): con la cámara y el recorte de Vision, y con «Guardar en mi Closet» en el Navegador.
 5. **Probármela** (H2 completa): imagen generada, con costo antes y comparación.
 6. **Mi estilo y outfit check** (H5).
 7. **Primavera** (H6): lista para el 1 de marzo.
@@ -163,6 +195,7 @@ Cada una toca su pantalla y sus datos, y se prueba sola. De la 1 a la 3 no gasta
 - **E-03**: Ningún original cambia, comprobado por su huella antes y después.
 - **E-04**: Ningún gasto sin el sí de ese momento.
 - **E-05**: En la primera semana, el look sugerido se acepta o se cambia por otro de los tres, 5 de 7 días.
+- **E-06**: Con unas 30 prendas, la tienda enseña las primeras portadas en menos de 1 segundo y nunca pide todas las tomas a la vez.
 
 ## Supuestos
 - Los looks actuales son la primera temporada, contada desde enero.
@@ -170,4 +203,4 @@ Cada una toca su pantalla y sus datos, y se prueba sola. De la 1 a la 3 no gasta
 - Si un look solo tiene retrato, se ve igual, pero no se le prueban prendas ni entra al 3D hasta tener foto de cuerpo entero.
 
 ## Palabras nuevas
-Van al glosario con la primera rebanada: **Closet**, **Look** (evitar: outfit en pantalla), **Variación**, **Pieza**, **Inventario** (de ropa), **Temporada**, **Outfit check**, **Montaje**.
+Van al glosario con la primera rebanada: **Closet**, **Look** (evitar: outfit en pantalla), **Variación**, **Pieza**, **Portada** (la prenda sola), **Toma**, **Tuya** y **Sugerida**, **Inventario** (de ropa), **Temporada**, **Outfit check**, **Montaje**.

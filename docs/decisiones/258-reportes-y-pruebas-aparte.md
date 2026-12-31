@@ -1,6 +1,6 @@
 # 258 · Reportes y Pruebas son partes aparte del Hub: nacen apagadas y, encendidas, le devuelven más de 200 KB
 **Estado:** vigente
-**Fecha:** 31-dic-2026 · **Quién decidió:** Juan (separar las funciones del Hub, 25-dic-2026; el tope de 5 MB no se sube) · Claude (técnica: cuáles y cómo) · crear sus proyectos y encenderlas esperan el sí de Juan
+**Fecha:** 31-dic-2026 · **Quién decidió:** Juan (separar las funciones del Hub, 25-dic-2026; el tope de 5 MB no se sube) · Claude (técnica: cuáles y cómo) · crear el proyecto de Reportes y encenderla: Juan, 31-dic-2026 («Hazlo tú»); Pruebas espera su sí
 
 ## Contexto
 El Hub sube 4,99 MB y su tope son 5 (Decisión 021): quedaban 6 KB, y cualquier cambio en `apps-script/` ponía roja la revisión de
@@ -41,8 +41,10 @@ su frontera cambiaría según el Kindle esté encendido o no (y la Decisión 207
 1. **Antes, medir:** 10 GET vacíos al Hub, espaciados, y la mediana.
 2. **Crear el proyecto:** workflow «Traslado a Workspace», `proyecto` = `reportes`, con `crear` marcado. Debería decir `creado` y
    `subido`, sin `version`. En Google, en Compartir, comprobar que **solo alma@ es editor** y que el acceso es «Restringido».
-3. **PR corto** en `traslado/proyectos.json`: su id en `reportes.biblioteca_id` y `sincronizar: true`. El Hub sigue igual.
-4. **PR de encendido:** `"reportes": true` en `aparte` de `hub`. Al unir sube la biblioteca y después el Hub.
+3. **Un solo PR de encendido** en `traslado/proyectos.json`: su id en `reportes.biblioteca_id`, `sincronizar: true` y `"reportes": true`
+   en `aparte` de `hub`, los tres juntos. Al unir sube la biblioteca y después el Hub; si la biblioteca no sube, el Hub no se publica y
+   sigue el de antes. (Eran dos PR; la revisión no acepta «apagada y sincronizando», y juntos es igual de seguro.)
+4. **Mirar el workflow:** «Traslado a Workspace» en verde, primero `reportes` y después `hub`.
 5. **Probar enseguida:** el robot `reporte_dia` y `reporte_operacion` con `ver`, la pestaña Reportes del Centro de mando, que al
    día siguiente lleguen los dos reportes de la mañana, y otra vez los 10 GET vacíos.
 6. **Si algo falla o el Hub va más lento:** `"reportes": false` y unir. Solo cabe mientras el Hub no haya gastado el espacio
@@ -54,6 +56,7 @@ su frontera cambiaría según el Kindle esté encendido o no (y la Decisión 207
 - **Biblioteca y no otro servidor:** entre las dos leen 120 cosas del Hub (hojas, el registro, el cupo, quién es el principal).
   Así no se muda ningún dato ni se pide un permiso nuevo.
 - **Dos partes y no una grande:** cada una se enciende, se mide y se apaga sola. Si una da problemas, la otra no se entera.
+- **Medido el 31-dic-2026, antes de encender Reportes:** 10 GET vacíos, mediana 5,2 s (de 4,5 a 7,0).
 - **Lo que no se sabe todavía:** lo mismo que con el Kindle: cuánto le cuesta a Google cargar una biblioteca más. Se mide en el paso 5.
 
 ## Lo que no se toca

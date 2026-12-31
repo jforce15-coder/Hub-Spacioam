@@ -46,6 +46,14 @@ const falso = { id: 'stfalso0001', firma: L.firmaStill(e.paneles[0]), hojas: {} 
 const cb = L.aplicarCambios(e, { paneles: [{ n: 1, seg: 5, nota: 'otra', figuras: [], still: { hecho: falso } }, { n: 9, seg: 5, nota: 'nuevo', figuras: [], still: { hecho: falso } }] }).escena;
 ok(cb.paneles[0].still.hecho.id === 'stprueba00' && !(cb.paneles[4].still || {}).hecho, 'Claude no puede decir que un still ya está hecho');
 
+// El aviso del salto (T4, R-08): sale de los datos del panel, sin pagar
+const dos = (a, b, tr) => { const P = o => ({ seg: 5, nota: 'x', transicion: { tipo: tr || 'corte' }, fondo: { lugar: 'calle', luz: (o && o.luz) || 'dia' }, figuras: [Object.assign({ tipo: 'persona', personaje: 'tilo', pose: 'camina', giro: 'perfil', mira: 'der' }, o)] }); return L.normalizar({ id: 'essalto0001', personajes: [{ id: 'tilo', nombre: 'Tilo', atuendos: ['diario', 'traje'], atuendo: 'diario' }], paneles: [P(a), P(b)] }); };
+const ques = x => L.saltos(x, 1).map(s => s.que).join();
+ok(ques(dos({}, {})) === '' && ques(dos({}, { atuendo: 'traje' })) === 'ropa' && ques(dos({}, { mira: 'izq' })) === 'lado' && ques(dos({}, { luz: 'noche' })) === 'luz', 'Avisa si en un corte cambia la ropa, el lado al que va o la luz, y si nada cambia no dice nada');
+ok(ques(dos({ pose: 'parado' }, { pose: 'parado', mira: 'izq' })) === '' && ques(dos({}, { atuendo: 'traje', luz: 'noche' }, 'fundido_negro')) === '' && L.saltos(dos({}, {}), 2).length === 0, 'Quien está quieto puede voltear, si pasa por negro no es un salto y el último panel no tiene');
+const roto = dos({}, { atuendo: 'traje', mira: 'izq', luz: 'noche' }), primero = JSON.stringify(roto.paneles[0]), tres = L.saltos(roto, 1); tres.forEach(s => L.arreglaSalto(roto, 1, s));
+ok(tres.length === 3 && !L.saltos(roto, 1).length && JSON.stringify(roto.paneles[0]) === primero, 'Cada arreglo quita su salto y toca solo el panel que sigue');
+
 // 4. Gratis, y en la página
 const zoom = L.normPanel({ encuadre: 'medio', camara: { mov: 'zoom_in', altura: 'baja' }, figuras: [{ tipo: 'persona', personaje: 'tilo' }] }, 0);
 ok(/ZOOM IN/.test(L.panel(zoom, e)) && !/ZOOM IN|CÁMARA BAJA/.test(L.panel(zoom, e, { limpio: true })) && L.panel(zoom, e).startsWith(L.panel(zoom, e, { limpio: true }).replace('</svg>', '')), 'El dibujo limpio es el mismo, sin las flechas ni las palabras de cámara');

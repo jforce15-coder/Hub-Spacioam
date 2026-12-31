@@ -18,6 +18,7 @@
       cola, posición n»), caben 5, cede quien espera a Juan o calla 120 s y vuelve al frente cuando Juan responde.
    24. Plazo extra y aparato desconocido (29-dic-2026): el TTL crece una vez 60 s tras una reconexión reciente (fila
       «ttl_extendido»); un aparato que no es de Alma sale cancelado sin entrar a la cola.
+   25. Sesión sin trabajo (31-dic-2026): cada 20 min, el aparato que late con turnos y 0 pasos en 1 h deja una fila en la bitácora.
    node .github/sesiones.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -967,6 +968,32 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(!rb.ok && quedan.length === 1 && quedan[0].id === ag.pid, 'una prueba del robot no borra el paso de un agente de Los 4: espera su resultado');
   const rb2 = c2.sesionesRobot_({ action: 'sesiones_probar', rol: 'navegador', accion: 'leer', aparato: 'ipad' });
   ok(rb2.ok, 'en la otra pestaña sí corre'); }
+
+/* 25 · Sesión sin trabajo (Mejora de navegación, 31-dic-2026): cada 20 min, un aparato que late con cambios de turno y 0 pasos
+   en la última hora deja UNA fila «sesion_sin_trabajo»; no toca la cola ni el estado, y no se repite en la hora. */
+{ const T = 1800000000000, f = (min, ap, tipo) => ({ ts: T - min * 60000, aparato: ap, tipo });
+  const c0 = caja();
+  ok(c0.sesSinTrabajo_([f(50, 'ipad', 'turno'), f(10, 'ipad', 'turno')], T, ['ipad']).length === 1 && c0.sesSinTrabajo_([f(50, 'ipad', 'turno')], T, ['ipad'])[0].turnos === 1, '25 · turnos sin pasos en la hora: sin trabajo');
+  ok(c0.sesSinTrabajo_([f(50, 'ipad', 'turno'), f(20, 'ipad', 'paso')], T, ['ipad']).length === 0, '25 · con un paso suyo en la hora, no');
+  ok(c0.sesSinTrabajo_([f(50, 'ipad', 'turno'), f(20, '', 'paso')], T, ['ipad']).length === 0, '25 · un paso sin aparato todavía cuenta para todos');
+  ok(c0.sesSinTrabajo_([f(50, 'ipad', 'turno'), f(20, 'ipad', 'entregado')], T, ['ipad']).length === 0, '25 · un paso entregado a ese aparato también cuenta');
+  ok(c0.sesSinTrabajo_([f(70, 'ipad', 'turno')], T, ['ipad']).length === 0, '25 · un turno de hace más de una hora no cuenta');
+  ok(c0.sesSinTrabajo_([f(50, 'iphone', 'turno')], T, ['ipad']).length === 0, '25 · un aparato que no late ahora no es una sesión activa');
+  ok(c0.sesSinTrabajo_([f(30, 'iphone', 'paso'), f(40, 'ipad', 'turno')], T, ['ipad', 'iphone']).map(x => x.ap).join() === 'ipad', '25 · se mira cada aparato por separado');
+  const c = caja(), ahora = Date.now(), iso = m => new Date(ahora - m * 60000).toISOString();
+  c._hojas.ALMA_SESIONES = [c.SES_CAB_.slice(), [iso(45), '', 'ipad', 'turno', 'iPhone → iPad', 'x'], [iso(15), '', 'ipad', 'turno', 'iPad → iPad', 'y']];
+  c._cache.ses_lat_ipad = JSON.stringify({ ts: ahora });
+  c._props.SESIONES_ESTADO = 'sin tocar';
+  const avisos = []; c.console = Object.assign({}, c.console, { warn: m => avisos.push(m) });
+  const r1 = c.sesSinTrabajoRevisar_(), filas = bitacora(c).filter(x => x[3] === 'sesion_sin_trabajo');
+  ok(r1 && r1.length === 1 && filas.length === 1 && filas[0][2] === 'ipad' && filas[0][1] === '', '25 · deja una fila «sesion_sin_trabajo» del iPad en la bitácora');
+  ok(avisos.length === 1 && /sesion_sin_trabajo/.test(avisos[0]), '25 · y una línea en el registro');
+  ok(c._props.SESIONES_ESTADO === 'sin tocar' && bitacora(c).length === 3, '25 · no toca la cola ni el estado de las sesiones');
+  ok(c.sesSinTrabajoRevisar_() === null, '25 · antes de 20 min ni lee la bitácora');
+  const m = JSON.parse(c._props.SESIONES_SIN_TRABAJO); m.ult -= 21 * 60000; c._props.SESIONES_SIN_TRABAJO = JSON.stringify(m);
+  ok(c.sesSinTrabajoRevisar_().length === 0 && bitacora(c).filter(x => x[3] === 'sesion_sin_trabajo').length === 1, '25 · a los 20 min mira otra vez, pero el mismo aparato no se repite en la hora');
+  ok(/sesSinTrabajoRevisar_\(\)/.test(fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8')), '25 · procesarCola lo llama (Código.js)');
+}
 
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }
 console.log('Sesiones de los 4: cumplen.');

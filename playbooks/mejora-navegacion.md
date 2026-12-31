@@ -13,6 +13,7 @@ Que Los 4 terminen sus tareas en las pestañas de la app (iPad, iPhone y Safari 
 - Reintentos: el mismo paso 3 veces seguidas.
 - Errores que más se repiten y en qué sitio.
 - Reentregas, cancelados y tarde: frenos que no eran de la página (desde el 13-dic la bitácora trae el id de cada paso).
+- Sesiones sin trabajo: horas en que un aparato latía y cambiaba de turno sin recibir ni un paso (desde el 31-dic el Hub lo anota cada 20 min en la bitácora: `sesSinTrabajoRevisar_` en `sesiones.js`).
 
 ## Pasos de cada ronda
 1. Lee la bitácora de ayer (hoja ALMA_SESIONES: solo sitio, paso y resultado corto) y la compara con el día anterior. Sin navegación, termina sin gastar ni avisar.

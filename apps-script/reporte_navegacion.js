@@ -22,7 +22,7 @@ function rnvTop_(o, n) { return Object.keys(o).sort(function (a, b) { return o[b
 function rnvAnalizar_(F) {
   F = (F || []).slice().sort(function (a, b) { return a.ts - b.ts; });
   var m = { filas: F.length, pasos: 0, resultados: 0, ok: 0, errores: 0, tapado: 0, sin_motivo: 0, necesita_permiso: 0, permiso_pide: 0, permiso_si: 0, permiso_no: 0,
-    pide_otra_vez: 0, te_toca: 0, vencidos: 0, devueltas: 0, cambios_turno: 0, reintentos: 0, lentos: 0, reentregas: 0, reencolados: 0, reencola_por_reconexion: 0, cancelados: 0, cancelados_por_aparato_desconocido: 0, ttl_extendidos: 0, ttl_vencio_igual: 0, tarde: 0, por_aparato: {}, por_accion: {}, vencidos_por_motivo: {} };
+    pide_otra_vez: 0, te_toca: 0, vencidos: 0, devueltas: 0, cambios_turno: 0, reintentos: 0, lentos: 0, reentregas: 0, reencolados: 0, reencola_por_reconexion: 0, cancelados: 0, cancelados_por_aparato_desconocido: 0, ttl_extendidos: 0, ttl_vencio_igual: 0, tarde: 0, sesiones_sin_trabajo: 0, por_aparato: {}, por_accion: {}, vencidos_por_motivo: {} };
   var Q = {}, sitio = {}, ultSi = {}, ultPaso = {}, racha = {}, pideDesde = {}, tocaDesde = {}, err = {}, errSitio = {}, cola = [], corre = [], humano = [], frenos = [];
   var q = function (k) { return Q[k] = Q[k] || { cola: [], corre: [] }; };
   /* Desde el 13-dic-2026 la fila trae el id del paso: se empareja por id (un paso cancelado, una re-entrega o un resultado
@@ -97,6 +97,8 @@ function rnvAnalizar_(F) {
     else if (f.tipo === 'permiso_si' || f.tipo === 'permiso_no') { m[f.tipo]++; if (f.tipo === 'permiso_si') ultSi[f.rol] = t; if (pideDesde[f.rol] != null) { humano.push((t - pideDesde[f.rol]) / 1000); delete pideDesde[f.rol]; } }
     else if (f.tipo === 'listo' && tocaDesde[f.rol] != null) { humano.push((t - tocaDesde[f.rol]) / 1000); delete tocaDesde[f.rol]; }
     else if (f.tipo === 'turno') m.cambios_turno++;
+    /* 31-dic-2026: una hora con cambios de turno y sin pasos en un aparato que latía (sesiones.js sesSinTrabajoRevisar_). */
+    else if (f.tipo === 'sesion_sin_trabajo') m.sesiones_sin_trabajo++;
   });
   m.pct_ok = m.resultados ? Math.round(100 * m.ok / m.resultados) : null;
   m.espera_entrega_s = { mediana: rnvPct_(cola, 0.5), p90: rnvPct_(cola, 0.9) };
@@ -123,7 +125,7 @@ function rnvProponer_(m, previa) {
     'pide_otra_vez, permisos que se volvieron a pedir porque el sí venció; reintentos, el mismo paso 3 veces seguidas. ' +
     'El Hub no carga páginas ni manda headers ni código: solo encola pasos de una lista cerrada que la app corre; «tardó en entregarse» es que ningún aparato recogió el paso (app cerrada o al fondo), no la carga del sitio. ' +
     'espera_siguiente_s son los segundos entre el resultado de un paso y el paso siguiente del mismo agente (arrancar su turno y pensar). ' +
-    'reentregas, reencolados (aparato dormido o al fondo), reencola_por_reconexion (iba a vencer y su aparato volvió a tiempo: no es un reintento), cancelados (cancelados_por_aparato_desconocido: el paso no se encoló), ttl_extendidos (pasos cuyo plazo creció 60 s tras una reconexión; ttl_vencio_igual: los que vencieron aun así) y tarde explican frenos falsos. Nunca propongas cambiar el User-Agent ni reintentar toques solos. Cada una: titulo (máx. 8 palabras), porque (1 frase con la cifra), ' +
+    'reentregas, reencolados (aparato dormido o al fondo), reencola_por_reconexion (iba a vencer y su aparato volvió a tiempo: no es un reintento), cancelados (cancelados_por_aparato_desconocido: el paso no se encoló), ttl_extendidos (pasos cuyo plazo creció 60 s tras una reconexión; ttl_vencio_igual: los que vencieron aun así) y tarde explican frenos falsos. sesiones_sin_trabajo son las horas en que un aparato latía con cambios de turno y sin ningún paso (nadie le dio trabajo a Los 4). Nunca propongas cambiar el User-Agent ni reintentar toques solos. Cada una: titulo (máx. 8 palabras), porque (1 frase con la cifra), ' +
     'efecto (qué indicador mueve y cuánto), tipo ("invisible" si Juan no nota nada: tiempos de espera, reintentos, cómo se lee la página, avisos que la app cierra sola; "visible" si cambia lo que Juan ve o hace: ' +
     'cuánto dura su permiso, qué se le pide, la pantalla de Los 4) y para_claude (instrucción técnica, 2 a 4 frases, diciendo el repo: Hub-Spacioam sesiones.js/cuatro.js, alma-app SesionesReglas.swift, o navegador). ' +
     'Si no hubo frenos, dilo y propone menos. Responde SOLO JSON: {"lectura":"2 frases: cómo estuvo el día","propuestas":[…]}.';

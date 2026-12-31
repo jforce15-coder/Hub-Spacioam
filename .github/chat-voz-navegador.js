@@ -7,6 +7,8 @@
       abajo a la derecha; el estado, los subtítulos y los botones de la llamada de siempre no se ven.
    2. Lo que dices empieza un turno (burbuja oscura); Alma contesta en su burbuja clara; la tarjeta del tema entra como
       burbujas ricas, una por pieza, y el tablero de la llamada no se pinta.
+   2b. La isla dice lo que Alma hace (Juan, 26-dic-2026): con la secretaria, «Trabajando en eso…» y luego lo que diga el Hub; al
+      terminar vuelve a lo de siempre. El Tema fijo sigue a la vista, la isla no lleva su nombre y nada se encima.
    3. El hilo frena por pedido (scroll-snap-type y mandatory) y lo viejo sube: el último pedido queda arriba del hilo.
    4. Lo que escribes en la píldora va a la misma llamada (la app recibe «texto») y su eco no se pinta dos veces.
    5. El botón de colgar cuelga (la app recibe «colgar») y la misma pantalla queda en texto (Decisión 230): la cabeza en modo
@@ -52,7 +54,7 @@ async function pagina(browser, base, W, H) {
     const q = route.request(), u = q.url(), m = q.method();
     if (/script\.google(usercontent)?\.com/.test(u)) {
       let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (e) {}
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(b.action === 'verify' ? { ok: true, profile: PERFIL } : { ok: true, prueba: true }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(b.action === 'verify' ? { ok: true, profile: PERFIL } : b.action === 'vozTarjeta' ? { ok: true, tarjeta: null, hace: ctx._hace || null } : { ok: true, prueba: true }) });
     }
     if (/^https:\/\/hub\.spacioam\.com\//.test(u)) {
       let f = path.join(R, decodeURIComponent(new URL(u).pathname));
@@ -69,6 +71,10 @@ async function pagina(browser, base, W, H) {
   await p.waitForTimeout(4000);
   return { p, ctx };
 }
+/* la cabeza en voz: qué dice cada parte, y si algo se corta o se encima */
+const cabeza = (p) => p.evaluate(() => { const q = (s) => document.querySelector('.cv-arriba ' + s), c = (s) => q(s).getBoundingClientRect(), vis = [...document.querySelectorAll('.cv-arriba .cv-redondo')].filter((x) => x.getBoundingClientRect().width).map((x) => x.getBoundingClientRect());
+  const pt = c('.cv-pt'), f = c('.cv-fijo'), t = q('.cv-c'), h = document.querySelector('#sa-nav-root .san-msgs').getBoundingClientRect(), choca = (a, b) => a.left < b.right - .5 && b.left < a.right - .5 && a.top < b.bottom - .5 && b.top < a.bottom - .5;
+  return { isla: t.textContent, dicho: q('.cv-di').textContent, titulo: q('.cv-fijo b').textContent, sub: q('.cv-fijo small').textContent, fijo: f.height > 0, corta: t.scrollWidth > t.clientWidth + 1 || t.getBoundingClientRect().height > pt.height, choca: vis.some((r) => choca(r, pt) || choca(r, f)) || choca(pt, f) || f.bottom > h.top + 1 || pt.left < 0 || pt.right > innerWidth, letra: getComputedStyle(q('.cv-fijo b')).fontFamily }; });
 const MAX = T.viajes.colgar.max_px_cuadro;
 const llamar = (p) => p.evaluate(() => { AlmaVoz.evento({ tipo: 'estado', estado: 'conectando', pausada: false, karaoke: true }); setTimeout(() => AlmaVoz.evento({ tipo: 'estado', estado: 'hablando', pausada: false, karaoke: true }), 300); });
 const ev = (p, e) => p.evaluate((e) => AlmaVoz.evento(e), e);
@@ -109,7 +115,19 @@ function salto(f) {
           tablero: /(^|\s)(tv-on|tvb-on|bv-on)(\s|$)/.test(document.documentElement.className), pt: document.querySelector('.cv-pt .cv-c').textContent }; });
       ok(h.turnos === 2 && h.yo === 1 && h.alma >= 1, `${n} 2 · lo que dices empieza un turno y Alma contesta en él (${h.turnos} turnos)`);
       ok(h.ricas >= 3 && !h.tablero, `${n} 2 · la tarjeta entra como burbujas ricas (${h.ricas}) y el tablero de la llamada no se pinta`);
-      ok(/Reserva · Huésped de Prueba/.test(h.pt) || /Huésped de Prueba/.test(await p.evaluate(() => document.querySelector('.cv-g b').textContent)), `${n} 2 · el encabezado dice el tema`);
+      const c0 = await cabeza(p);
+      ok(c0.fijo && c0.titulo === 'Huésped de Prueba' && /Apartamento de prueba/.test(c0.sub) && !/Huésped|Reserva/.test(c0.isla), `${n} 2 · el Tema fijo dice de qué hablan y la isla no lleva el nombre (${c0.isla})`);
+      /* 2b */
+      const her = (on, id, nombre) => ev(p, { tipo: 'herramienta', id, nombre, on, conv: 'conv-prueba' });
+      await her(true, 'h1', 'secretaria'); await p.waitForTimeout(200); const c1 = await cabeza(p);
+      ctx._hace = { n: 'ver_conversacion', ms: 100 }; await p.waitForTimeout(1600); const c2 = await cabeza(p); if (process.env.CAPTURAS) await p.screenshot({ path: path.join(process.env.CAPTURAS, n + '-leyendo.png') });
+      ctx._hace = { n: 'buscar_reservas', ms: 100 }; await p.waitForTimeout(2200); const c3 = await cabeza(p); if (process.env.CAPTURAS) await p.screenshot({ path: path.join(process.env.CAPTURAS, n + '-buscando.png') });
+      await her(false, 'h1', 'secretaria'); await p.waitForTimeout(1200); const c4 = await cabeza(p); ctx._hace = null; if (process.env.CAPTURAS) await p.screenshot({ path: path.join(process.env.CAPTURAS, n + '-escucho.png') });
+      ok(c1.isla === 'Trabajando en eso…' && c2.isla === 'Leyendo mensajes…' && c3.isla === 'Buscando la reserva…' && c3.dicho === c3.isla, `${n} 2b · la isla dice lo que Alma hace: ${[c1, c2, c3].map((x) => x.isla).join(' → ')}`);
+      ok(/^(Te escucho|Alma habla)$/.test(c4.isla) && !c4.dicho, `${n} 2b · al terminar vuelve a lo de siempre (${c4.isla})`);
+      ok([c1, c2, c3, c4].every((x) => x.fijo && x.titulo === 'Huésped de Prueba' && !x.corta && !x.choca), `${n} 2b · el Tema fijo sigue y nada se corta ni se encima` + ([c1, c2, c3, c4].some((x) => x.corta || x.choca) ? ' ' + JSON.stringify([c1, c2, c3, c4]) : ''));
+      await her(true, 'h2', 'property_info'); await p.waitForTimeout(100); const c5 = await cabeza(p); await ev(p, { tipo: 'herramienta', on: false }); await p.waitForTimeout(100); const c6 = await cabeza(p);
+      ok(c5.isla === 'Viendo la propiedad…' && !/…$/.test(c6.isla), `${n} 2b · si la interrumpes, deja de decirlo enseguida (${c5.isla} → ${c6.isla})`);
       /* 3 */
       await ev(p, { tipo: 'yo', texto: '¿Qué necesita la huésped?' }); await p.waitForTimeout(300);
       await ev(p, { tipo: 'alma', texto: 'Una cuna. Ya está lista.' }); await p.waitForTimeout(2600);
@@ -153,6 +171,16 @@ function salto(f) {
       const sem = await p.evaluate(() => ({ on: AlmaChatVoz.estado().modo === 'voz', cuna: /Una cuna\. Ya está lista\./.test(document.querySelector('#sa-nav-root .san-msgs').textContent) }));
       ok(sem.on && sem.cuna, `${n} 7 · un solo hilo: la llamada nueva sigue en el mismo hilo`);
       ok(!p._errores.length, `${n} · sin errores en la página` + (p._errores.length ? ': ' + p._errores[0] : ''));
+      await ctx.close();
+    }
+    /* 2c · en las pantallas chicas y acostadas, la frase más larga cabe y la cabeza no se encima */
+    for (const [W, H, n] of [[320, 568, '320'], [375, 667, 'iPhone SE'], [844, 390, 'iPhone acostado']]) {
+      const { p, ctx } = await pagina(b, base, W, H);
+      await llamar(p); await p.waitForTimeout(1500); const a = await cabeza(p);
+      await ev(p, { tipo: 'alma', texto: 'Hola. Te escucho.' }); await ev(p, { tipo: 'tarjeta', tarjeta: Object.assign({}, TARJETA, { titulo: 'Un huésped de prueba con un nombre muy largo' }), vista: 'abierta' }); await p.waitForTimeout(1200);
+      const malas = []; for (const h of ['crear_tarea', 'crear_evento', 'secretaria']) { await ev(p, { tipo: 'herramienta', id: h, nombre: h, on: true }); await p.waitForTimeout(150); const x = await cabeza(p); if (x.corta || x.choca || !x.fijo) malas.push(x); }
+      if (process.env.CAPTURAS) await p.screenshot({ path: path.join(process.env.CAPTURAS, 'chica-' + W + '.png') });
+      ok(a.titulo === 'Hablando con Alma' && !a.choca && !malas.length, `${n} 2c · antes del tema dice con quién hablas, y nada se corta ni se encima` + (malas.length || a.choca ? ' ' + JSON.stringify([a].concat(malas)) : ''));
       await ctx.close();
     }
     /* 8 · Enviar nunca bajo la roca. Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) */

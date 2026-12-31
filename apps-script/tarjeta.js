@@ -122,7 +122,17 @@ function vozTarjetaApi_(ses, b) {
   if (!adm || !conv) return { ok: false, error: 'session' };
   if (!tvDeLaLlamada_(adm, conv)) return { ok: false, error: 'Esa llamada no es tuya.' };
   var t = null; try { t = JSON.parse(CacheService.getScriptCache().get('voztarjeta_' + conv) || 'null'); } catch (e) {}
-  return { ok: true, tarjeta: t };
+  return { ok: true, tarjeta: t, hace: tvHaceLee_(conv) };
+}
+/* Qué hace Alma en este momento de la llamada (la isla del chat de voz, js/alma-chatvoz.js; Juan, 26-dic-2026): agEjecutar_ anota la
+   herramienta que empieza y vozTarjeta la da con hace cuántos ms. Solo su nombre, 2 min, nunca lo que buscó; la frase la pone la
+   pantalla. Decisión 106 (docs/decisiones/106-chat-de-voz.md) */
+function tvHaceAnota_(nombre) {
+  if (!AGENTE_CONV_) return;
+  try { CacheService.getScriptCache().put('vozhace_' + AGENTE_CONV_, JSON.stringify({ n: String(nombre || ''), t: Date.now() }), 120); } catch (e) {}
+}
+function tvHaceLee_(conv) {
+  try { var h = JSON.parse(CacheService.getScriptCache().get('vozhace_' + conv) || 'null'); return h && h.n ? { n: h.n, ms: Math.max(0, Date.now() - h.t) } : null; } catch (e) { return null; }
 }
 /* Acción vozPantalla { conv_id, visible }: la app avisa si Juan ve la pantalla (bloqueó el teléfono o volvió). */
 function vozPantallaApi_(ses, b) {

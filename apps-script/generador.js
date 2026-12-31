@@ -45,7 +45,7 @@ var GEN_IMAGEN_USD_ = 0.05;   // sin precio conocido para ese modelo: el de Nano
 var GEN_WAN_HOST_ = 'https://dashscope-intl.aliyuncs.com';
 var GEN_WAN_T2V_ = 'wan2.2-t2v-plus', GEN_WAN_I2V_ = 'wan2.2-i2v-flash';
 var GEN_WAN_TAMANOS_ = { '16:9': '832*480', '9:16': '480*832', '1:1': '624*624' };
-var GEN_PRECIO_SEG_ = [{ re: /i2v-flash/, usd: 0.036 }, { re: /t2v-plus/, usd: 0.02 }, { re: /wan2\.[5-9]|wan3/, usd: 0.10 }];
+var GEN_PRECIO_SEG_ = [{ re: /(i2v|kf2v)-flash/, usd: 0.036 }, { re: /t2v-plus/, usd: 0.02 }, { re: /wan2\.[5-9]|wan3/, usd: 0.10 }];
 var GEN_VIDEO_USD_SEG_ = 0.10;
 var GEN_USD_CREDITO_ = 0.053;   // un crédito de Higgsfield en USD (tabla de planes del Hub, 17-dic-2026); propiedad GEN_USD_CREDITO
 var GEN_COMPARAR_DIAS_ = 30, GEN_COMPARAR_VENTANA_ = 14;   // la comparación sale en el Reporte del día del día 30 al 44

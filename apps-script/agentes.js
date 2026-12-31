@@ -666,7 +666,7 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
      y, si es para entregarle algo, Alma une y entrega sola (Juan, 12-nov-2026). */
   var lit = pedido ? literalDeJuan_() : '';   // sus palabras tal cual (literal.js): en la llamada, la transcripción
   if (!obj && pedido) {
-    var re = escalarPedir_(adm, { pedido: lit.length > 15 ? lit : pedido, literal: lit.length > 15 ? lit : undefined, tarea: pedido, canal: typeof AGENTE_CANAL_ !== 'undefined' ? AGENTE_CANAL_ : '', motivo: 'alma' });
+    var re = escalarPedir_(adm, { pedido: lit.length > 15 ? lit : pedido, literal: lit.length > 15 ? lit : undefined, tarea: lit.length > 15 ? '' : pedido, entendio: pedido, canal: typeof AGENTE_CANAL_ !== 'undefined' ? AGENTE_CANAL_ : '', motivo: 'alma' });
     a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
     agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido, estado: re.ok ? 'con Claudio' : 'error',
       informe: re.ok ? 'Pedido enviado a Claudio en JSON.' : 'No se pudo enviar: ' + (re.texto || ''), costo_usd: 0, terminado: a.ultima });
@@ -681,7 +681,7 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
     contexto: { app: obj.app + ': ' + obj.que, meta: a.mision || '', playbook: pb ? 'playbooks/' + pb + '.md en jforce15-coder/Hub-Spacioam (meta, pasos, reglas, caja de herramientas y «listo significa»): síguelo en orden.' : '',
       reglas_nuevas_de_juan: a.reglas ? a.reglas + ' (cúmplelas y, en el mismo PR, pásalas a tu playbook)' : '', pedido_por: pedido ? 'Juan (administrador principal), por medio de Alma' : 'rutina',
       palabras_de_juan: lit || undefined },
-    pasos: (lit ? [LITERAL_REGLA_.replace(' contexto.resumen_de_alma', ' La tarea')] : []).concat(obj.pasos || [
+    pasos: (lit ? [LITERAL_REGLA_.replace('«Entendió», al final,', 'La tarea')] : []).concat(obj.pasos || [
       'Además de CLAUDE.md: ábrelo de verdad, sírvelo localmente y míralo con Playwright en iPhone SE (375×667), iPhone 15 (390×844), iPhone Pro Max (430×932), iPad (820×1180) y computadora (1280×800). Donde haga falta sesión, usa datos de prueba, nunca datos reales de huéspedes.',
       'Revisa con los skills de diseño: web-design-guidelines, apple-design, emil-design-eng, improve-animations y find-animation-opportunities, design-taste-frontend; para la app, ios-liquid-glass y write-swift. Respeta el sistema de diseño (ds/).',
       'Busca: textos cortados o que se salen, contraste bajo, botones que no se ven o miden menos de 44 px, cosas tapadas por la barra o el teclado, áreas seguras, cargas sin transición, animaciones bruscas, funciones que fallan y textos confusos.',

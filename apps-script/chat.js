@@ -191,10 +191,11 @@ function claudeBorradorMandar_(adm, b, ajusteVoz) {
   var juan = b.partes.join('\n\nY además: ');
   var lit = (b.literal || []).join('\n\n');   // sus palabras tal cual (literal.js); un borrador viejo sin ellas usa las partes
   var tJ = Date.now(), json = escalarJson_(adm, { pedido: juan, literal: lit || juan, entrega: false, canal: typeof AGENTE_CANAL_ !== 'undefined' ? AGENTE_CANAL_ : '', motivo: 'pidió un cambio del sistema',
-    tarea: 'Haz el cambio del sistema que pidió ' + (adm.nombre || 'Juan') + ' (contexto.palabras_de_juan).', seguimiento: b.ult && !b.micro ? 'Puede ser un seguimiento de tu última respuesta en su chat con Alma: ' + b.ult : '' });
+    tarea: 'Haz el cambio del sistema que pidió ' + (adm.nombre || 'Juan') + ' (contexto.palabras_de_juan).' });
   pcMs_('json', tJ);
   var r = paraClaudeCrear_(adm, { titulo: claudeBorradorTitulo_(b), app: 'Otro', tipo: 'mejora', prioridad: 'normal', sinChat: true, micro: b.micro || '', nombre: b.nombreNuevo || '', nivel: b.nivel || 'complejo',
-    que_quiere: JSON.stringify(json, null, 2), resumen: juan, literal: lit || juan, unificar: !b.micro && !b.nuevo });   // sin microproyecto y sin «Es nuevo» de Juan: busca uno abierto de lo mismo (unificar.js)
+    que_quiere: JSON.stringify(json, null, 2), resumen: juan, literal: lit || juan, unificar: !b.micro && !b.nuevo,
+    privado: escalarPrivado_({ pedido: juan, literal: lit, seguimiento: b.ult && !b.micro ? 'Puede ser un seguimiento de tu última respuesta en su chat con Alma: ' + b.ult : '' }) });   // sin microproyecto y sin «Es nuevo» de Juan: busca uno abierto de lo mismo (unificar.js)
   if (!r.ok) {
     return { accion: 'mandar', claude: { ok: false }, texto: 'No se pudo pedir: ' + (r.error || 'error') + '. Quedó guardado; dime «mándalo» para intentarlo otra vez.',
       voz: (ajusteVoz ? 'AJUSTE GUARDADO (' + ajusteVoz + ') PERO ' : '') + 'NO SALIÓ: ' + (r.error || 'error') + '. Díselo en una frase; quedó guardado.' };

@@ -72,11 +72,27 @@ const cerrar = (c, adm, pedido, respuesta, extra, o) => c.ctx.chatTurnoCerrar_(a
   ok(j && LLAVES.every(k => k in j), 'el pedido es JSON válido con rol, tarea, contexto, pasos, restricciones y formato_de_respuesta');
   ok(j && j.contexto.palabras_de_juan === PEDIDO && j.contexto.pedido_por.principal === true && j.contexto.pedido_por.nombre === 'Juan Ovalle' && j.contexto.canal === 'WhatsApp',
     'contexto: el pedido exacto de Juan, quién lo pidió (administrador principal) y por qué canal');
-  ok(j && /pedírselo a Claudio/.test(j.contexto.intento_de_alma.dijo) && j.contexto.intento_de_alma.por_que_escalo && j.contexto.para_entregar === PEDIDO, 'contexto: qué intentó Alma, por qué escaló y para_entregar');
+  ok(j && j.contexto.intento_de_alma.por_que_escalo && j.contexto.para_entregar === PEDIDO, 'contexto: por qué escaló y para_entregar');
+  ok(/pedírselo a Claudio/.test(c.log.claude[0].inp.privado) && !/pedírselo a Claudio/.test(c.log.claude[0].inp.que_quiere), 'lo que contestó Alma va solo en la parte privada, nunca en el pedido público (Decisión 268)');
   ok(/ya quedó pedido/.test(out.texto) && /enlace/.test(out.texto) && !/[¿?]/.test(out.texto) && !/claud/i.test(out.texto), 'a Juan: una frase, ya pedido y que le avisa con el enlace; sin preguntar ni nombrar a Claudio');
   ok(c.log.claude[0] && c.log.claude[0].inp.sinChat === true && c.log.claude[0].inp.resumen === PEDIDO, 'el JSON no entra al chat de Juan (sinChat) y el historial lo guarda en simple');
   const e = c.entregas()[0];
   ok(e && e.pedido_por === 'principal' && e.para_entregar === PEDIDO && e.canal === 'whatsapp' && e.estado === 'pedido', 'queda su entrega: pedido_por principal y para_entregar (para unir y entregar sola)');
+}
+/* ── 1b · lo público (Decisión 268): datos inventados ── */
+{
+  const c = caja(), RESP = 'El comprobante de Ana Prueba dice Q1,234.50, pero no puedo sacar el total desde aquí.';
+  cerrar(c, JUAN, PEDIDO, RESP, { hechas: [{ tipo: 'consulta', resumen: 'Leyó el recibo de Ana Prueba' }] });
+  const i = c.log.claude[0] && c.log.claude[0].inp;
+  ok(i && !/Ana Prueba|1,234/.test(JSON.stringify(Object.assign({}, i, { privado: '' }))) && /Q1,234\.50/.test(i.privado) && /recibo de Ana/.test(i.privado), 'el monto, el nombre y lo que leyó no salen del chat; Claudio los recibe en privado');
+  const p = c.ctx.pedidoPublico_('  "tel": "+502 5555 0000",\n  «mp1795924113707» · 2026-12-31 · ana@ejemplo.com\n    código 4821');
+  ok(!/5555|ana@|4821/.test(p) && /mp1795924113707/.test(p) && /2026-12-31/.test(p) && /^  "tel"/.test(p) && p.split('\n').length === 3, 'pedidoPublico_ quita teléfonos, correos y códigos; deja ids, fechas y sangría');
+  const q = c.ctx.pedidoPublico_(JSON.stringify({ a: 'hola\n5555 0000 es de Ana', b: 'uno\nana@ejemplo.com', contexto: { dijo: 'debe Q500 "ya"', x: 1 } }, null, 2)), qj = (() => { try { return JSON.parse(q); } catch (e) { return null; } })();
+  ok(qj && !/5555|ana@|Q500/.test(q) && qj.contexto.x === 1, 'dentro del JSON también, al inicio de cada renglón, y el JSON se sigue leyendo; un pedido viejo sale sin lo que Alma dijo');
+  const e2 = caja(); e2.ctx.escalarPedir_(JUAN, { pedido: 'Alma redactó: cobrarle a Ana Prueba Q900', literal: 'arregla lo de los cobros', motivo: 'alma' }); const i2 = e2.log.claude[0].inp;
+  ok(!/Ana Prueba/.test(i2.que_quiere + i2.titulo) && /Entendió: .*Ana Prueba/.test(i2.privado), 'lo que Alma entendió va en privado; en público, las palabras de Juan');
+  const src = f => fs.readFileSync(path.join(DIR, f), 'utf8');
+  ok(/body: pedidoPublico_\(cuerpo\)/.test(src('paraclaude.js')) && /body: pedidoPublico_\(cuerpo\)/.test(src('microproyectos.js')) && !/\/issues\/' \+ [\w.[\]]+ \+ '\/comments', \{ body: (?!paraAlmaPublico_|'Descartado por el equipo de ahorro: ' \+ pedidoPublico_)/.test(src('gasto.js')), 'el pedido y sus comentarios salen por pedidoPublico_');
 }
 /* ── 2 ── */
 {

@@ -104,7 +104,7 @@ function pruebaTituloRobot_(b) {
   }
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
-    MICRO_LEIDAS_ = null;
+    microOlvidar_();
     var pid = id.replace(/^pr:/, ''), m = microFilasTodas_().filter(function (x) { return x.id === pid; })[0];
     if (!m) return { ok: false, error: 'No existe ese id.' };
     if (!m.guion) return { ok: false, error: 'Ese proyecto no tiene prueba (guion): el título es solo de las pruebas.' };
@@ -225,7 +225,7 @@ function pruebaHoja_() {
   return sh;
 }
 function pruebaDe_(r, fila) {
-  var o = { fila: fila }; PRUEBA_CAB_.forEach(function (k, j) { o[k] = r[j] instanceof Date ? r[j].toISOString() : String(r[j] == null ? '' : r[j]); });
+  var o = { fila: fila }; PRUEBA_CAB_.forEach(function (k, j) { o[k] = Object.prototype.toString.call(r[j]) === '[object Date]' ? r[j].toISOString() : String(r[j] == null ? '' : r[j]); });
   try { o.pasos = JSON.parse(o.pasos || '[]') || []; } catch (e) { o.pasos = []; }
   return o;
 }
@@ -493,7 +493,7 @@ function pruebaRegistro_(adm, desde, hasta) {
   try {
     var sh = ssAlma_().getSheetByName(PRUEBAS_HOJA_), n = sh ? sh.getLastRow() : 0;
     out.modo_inicio = n < 2 ? [] : sh.getRange(Math.max(2, n - 199), 1, Math.min(200, n - 1), PRUEBAS_CAB_.length).getValues()
-      .map(function (f) { return { ts: f[0] instanceof Date ? f[0].toISOString() : String(f[0]), que: String(f[1]), detalle: String(f[2] || ''), ms: Number(f[3]) || 0 }; })
+      .map(function (f) { return { ts: Object.prototype.toString.call(f[0]) === '[object Date]' ? f[0].toISOString() : String(f[0]), que: String(f[1]), detalle: String(f[2] || ''), ms: Number(f[3]) || 0 }; })
       .filter(function (e) { var t = Date.parse(e.ts); return t >= desde - 60000 && t <= hasta + 60000; });
   } catch (e) { out.modo_inicio = []; }
   return out;
@@ -689,7 +689,7 @@ function pruebaParaSesion_(m, a) {
 }
 function pruebaProyecto_(id) {
   id = String(id || '').replace(/^pr:/, ''); if (!id) return null;
-  MICRO_LEIDAS_ = null;   // lectura fresca: se escribe con el candado
+  microOlvidar_();   // lectura fresca: se escribe con el candado
   return microFilasTodas_().filter(function (x) { return x.id === id; })[0] || null;
 }
 /* La foto o el audio de una nota: en una carpeta PRIVADA del Drive de alma@ (no se comparte con enlace: puede traer

@@ -156,9 +156,12 @@ ok(nombresFn(h.archivos) === nombresFn(compactarArchivos(lista).archivos), '3 ·
 ok(!h.detalle.leen_texto.length, '3 · nadie lee el texto de una función' + (h.detalle.leen_texto.length ? ' (el Hub sube acortado: guarda ese texto aparte): ' + h.detalle.leen_texto.join(', ') : ''));
 const QUE_HACER_ = 'Saca datos grandes (como kindle/letras.json o agencia/: servidos de hub.spacioam.com) a Drive o a un Apps Script ' +
   'aparte como voz-chico, o borra código que ya nadie llama; no subas el tope.';
+/* Las partes ya declaradas y todavía adentro (false en "aparte"): encenderlas es lo primero que da margen. Decisión 258 (docs/decisiones/258-reportes-y-pruebas-aparte.md) */
+const APAGADAS_ = Object.keys(cfgHub.aparte || {}).filter(p => cfgHub.aparte[p] === false);
+const ENCIENDE_ = APAGADAS_.length ? ' Lo primero: encender ' + APAGADAS_.join(' y ') + ', que ya ' + (APAGADAS_.length > 1 ? 'son partes aparte' : 'es una parte aparte') + ' y siguen adentro (pasos en la Decisión 258; cuánto baja cada una, en node .github/partes-aparte.js).' : '';
 ok(sub <= TOPE_, '3 · el Hub sube ' + (sub / 1e6).toFixed(2) + ' MB (repo ' + (repo / 1e6).toFixed(2) + ' MB, tope ' + TOPE_ / 1e6 + ' MB)' +
-  (sub > TOPE_ ? '. Pasó el tope: cada ejecución carga el proyecto entero y Google corta con DEADLINE_EXCEEDED. ' + QUE_HACER_ : ''));
+  (sub > TOPE_ ? '. Pasó el tope: cada ejecución carga el proyecto entero y Google corta con DEADLINE_EXCEEDED.' + ENCIENDE_ + ' ' + QUE_HACER_ : ''));
 if (sub <= TOPE_ && TOPE_ - sub < AVISO_) console.log('::warning::3 · quedan ' + Math.round((TOPE_ - sub) / 1000) + ' KB para el tope de ' +
-  TOPE_ / 1e6 + ' MB (aviso bajo ' + AVISO_ / 1000 + ' KB): el próximo cambio grande lo pasa. ' + QUE_HACER_);
+  TOPE_ / 1e6 + ' MB (aviso bajo ' + AVISO_ / 1000 + ' KB): el próximo cambio grande lo pasa.' + ENCIENDE_ + ' ' + QUE_HACER_);
 
 process.exit(fallo);

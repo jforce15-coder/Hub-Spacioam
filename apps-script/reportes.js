@@ -76,7 +76,7 @@ function repPaginaFija_(pagId) {
   if (f && String(f.vence) !== REP_NUNCA_) pagPoner_(f, { vence: REP_NUNCA_ });
   return !!f;
 }
-function repEsFija_(vence) { return String(vence || '').indexOf('9999-') === 0 || (vence instanceof Date && vence.getUTCFullYear() === 9999); }
+function repEsFija_(vence) { return String(vence || '').indexOf('9999-') === 0 || (Object.prototype.toString.call(vence) === '[object Date]' && vence.getUTCFullYear() === 9999); }
 
 /* Agrega una entrega (la página pag) a un reporte; si no existe, lo crea como único. o: { id?, titulo, proyecto, tema,
    pedido, origen, nombre? (el de la entrega; otra con el mismo nombre se reemplaza), periodo? (el día o mes que cubre: ordena) }. La página queda para siempre. → la fila. */

@@ -194,7 +194,7 @@ ok(paginas.pgC.vence === rctx.REP_NUNCA_ && rctx.repRecurrente_('operacion-dia',
 const apr = (COD.match(/function aprender\(\) \{[\s\S]*?\n\}/) || [''])[0];
 ok(/ropSiToca_\(\)/.test(apr) && /case 'reporte_operacion': return json_\(ropRobot_\(body\)\)/.test(COD) && /ropAnalisis_: 'Reporte de la operación · análisis'/.test(COD),
   '8 · aprender lo programa, el robot reporte_operacion lo arma ya y el Gasto de Alma cuenta su análisis');
-ok(/function reporteOperacion\(\)/.test(ROP) && /newTrigger\('reporteOperacion'\)/.test(ROP) && !/\b(notificar_|enviar[A-Z]\w*_|pushApp\w*_|waEnviar\w*_|hospEnviar\w*_|correo_|pendCrear_|sendEmail|send-reservation-message)\s*\(/.test(ROP),
+ok(/function reporteOperacion\(\)/.test(leer('apps-script/reportespuerta.js')) && /newTrigger\('reporteOperacion'\)/.test(leer('apps-script/reportespuerta.js')) && /function ropCorrida_\(\)/.test(ROP) && !/\b(notificar_|enviar[A-Z]\w*_|pushApp\w*_|waEnviar\w*_|hospEnviar\w*_|correo_|pendCrear_|sendEmail|send-reservation-message)\s*\(/.test(ROP),
   '8 · corre en su propio disparador y no le escribe a nadie (sin mensajes, avisos ni tarjetas)');
 ok(/claude_\(/.test(ROP) && (ROP.match(/claude_\(/g) || []).length === 1, '8 · una sola llamada a la IA por reporte');
 

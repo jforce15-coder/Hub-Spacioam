@@ -127,7 +127,7 @@ ok(/id: 'gasto-dia'[^\n]*hoja: true/.test(REPJS) && /try \{ rddEntregar_\(ayer\)
 /* 8 */
 const apr = (COD.match(/function aprender\(\) \{[\s\S]*?\n\}/) || [''])[0];
 ok(/rddSiToca_\(\)/.test(apr) && /case 'reporte_dia': return json_\(rddRobot_\(body\)\)/.test(COD), '8 · aprender lo programa y el robot reporte_dia lo arma o lo lee');
-ok(/function reporteDia\(\)/.test(RDD) && /newTrigger\('reporteDia'\)/.test(RDD) && C.RDD_HORA_ === C.ROP_HORA_ && !/\b(notificar_|enviar[A-Z]\w*_|pushApp\w*_|waEnviar\w*_|hospEnviar\w*_|correo_|pendCrear_|sendEmail|claude_|claudeChat_)\s*\(/.test(RDD),
+ok(/function reporteDia\(\)/.test(leer('apps-script/reportespuerta.js')) && /newTrigger\('reporteDia'\)/.test(leer('apps-script/reportespuerta.js')) && /function rddCorrida_\(\)/.test(RDD) && C.RDD_HORA_ === C.ROP_HORA_ && !/\b(notificar_|enviar[A-Z]\w*_|pushApp\w*_|waEnviar\w*_|hospEnviar\w*_|correo_|pendCrear_|sendEmail|claude_|claudeChat_)\s*\(/.test(RDD),
   '8 · corre en su propio disparador a las 7 y no le escribe a nadie ni llama a la IA');
 ok(/claudioApiDiaSumar_\(usd\)/.test(CAPI) && /CLAUDIO_API_DIAS/.test(CAPI) && /uf_\(/.test(RDD) && !/UrlFetchApp/.test(RDD), '8 · Claudio por la API anota lo de cada día; ElevenLabs se pide con uf_ (cuenta en el cupo)');
 ok(!/\b\d{2,}(?:[.,]\d+)?\s*(US\$|USD|EUR|€)/i.test(RDD) && !/usd\s*:\s*\d{2,}/.test(RDD), '8 · ningún monto en el código (los montos viven en GASTO_PLANES)');

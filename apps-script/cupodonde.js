@@ -62,7 +62,7 @@ var CUPO_TAREAS_ = {
   buzonRevisar_: ['fondo', '', 'sin red'], ctriProgramado_: ['fondo', '', 'sin red'],
   /* procesarCola, dentro de la pausa del 60 % */
   correoCopiasRevisar_: ['fondo', ''], vozRecoger_: ['fondo', ''], archivoSiToca_: ['fondo', ''], bandejaCodigosReparar_: ['fondo', ''], vozSyncSiToca_: ['fondo', ''],
-  contactosProcesar_: ['fondo', ''], contactosConocidosSiToca_: ['fondo', ''], usoMensualSiToca_: ['fondo', ''], microRevisar_: ['fondo', ''],
+  contactosProcesar_: ['fondo', ''], contactosConocidosSiToca_: ['fondo', ''], usoMensualSiToca_: ['fondo', ''], microRevisar_: ['fondo', ''], sesSinTrabajoRevisar_: ['fondo', '', 'sin red'],
   mcDirectaSiToca_: ['fondo', ''], socioPlantillaAsegurar_: ['fondo', ''], seguimPlantillaAsegurar_: ['fondo', ''], kmtNotasSiToca_: ['fondo', ''],
   /* Las partes de promesasRevisar_, cada una con su nombre en «Uso» (para medir cuál gasta: era el 1.º el 18-dic, 2 880 al día).
      promesasEscalar_ es de huéspedes: escala lo que se le prometió a un huésped y no se cumplió. */

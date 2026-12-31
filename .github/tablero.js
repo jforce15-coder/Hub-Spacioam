@@ -121,7 +121,7 @@ for (const k of ['a', 'b', 'c']) {
     '2b · la franja no trae botones escritos en el HTML: los arma menuBotones() desde la tabla única (los mismos que el menú del Tablero)');
   ok(/\.tb-apps \{ display: none; \}/.test(INI) && /\n  html\[data-tb="b"\] \.tb-apps \{ display: block; \}/.test(INI) && !/\.tb-barra \.tb-apps button \{/.test(INI),
     '2b · el menú en todos los tamaños; los botones los acomoda SAMenu (si no caben, el menú se desliza), sin reglas propias');
-  ok(/\.tb-barra #tb-b-pend \{ flex: none; width: calc\(52px \* var\(--ini-k\)\); height: calc\(52px \* var\(--ini-k\)\);/.test(INI),
+  ok(/\.tb-barra #tb-b-pend \{ flex: none; margin-left: auto; width: calc\(52px \* var\(--ini-k\)\); height: calc\(52px \* var\(--ini-k\)\);/.test(INI),
     '2b · el Centro de mando es un círculo de 52 px (× --ini-k) fijo en su esquina, fuera del menú');
   ok(/html\.tbo-on :is\([^)]*\.tb-apps[^)]*\) \{ visibility: hidden !important;/.test(INI), '2b · con el Tablero abierto la franja también se va');
   ok(/menuBotones\(false\)\.forEach\(function \(b\) \{ fr\.appendChild\(b\); toque\(b, /.test(TAB), '2b · los botones de la franja abren con toque(): deslizar no abre nada');

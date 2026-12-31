@@ -1,6 +1,6 @@
 # Spec: menu-rueda
 
-Estado: Juan eligió su propia versión, una mezcla de las tres (ronda 2, abajo). Falta que elija qué tan grande: A crece al tocarla o B siempre grande. Prototipo en la rama `prototipos/menu-rueda`. Nada de esto está construido.
+Estado: construida (Decisión 264). Juan eligió la A con un cambio (ronda 3, abajo): solo crece la lupa con su ícono. Donde este spec y la Decisión 264 digan distinto, manda la Decisión.
 
 ## Problema
 - El menú de abajo es una fila que se arrastra. En un iPhone de 390 con el Tablero elegido se ven dos opciones de trece y la mitad izquierda queda vacía.
@@ -39,6 +39,11 @@ La ventana del centro no se mueve y las opciones pasan por ella sobre un cilindr
 |---|---|---|
 | **A · Crece al tocarla (recomendada)** | 90 de alto. Cabe bajo los botones de Alma de hoy | Crece desde el primer toque y baja 0,9 s después de quedar quieta, o al abrir |
 | **B · Siempre grande** | 214 de alto. Alma y sus botones tienen que subir o achicarse, y cada pantalla pierde ese alto | Igual |
+
+### Ronda 3: la que se construyó
+> «Me gusta la de crece al tocarla, pero la perilla se mantiene igual. Lo único que crece debería ser la lupa, con el ícono. Todo lo demás permanece del mismo tamaño.»
+
+Lo que cambió frente a este plan: tocar un ícono de los lados lo abre y acostado se abre al quedar quieta (Decisión 082, sin cambiarla); no suena (Decisión 158, sin cambiarla); los tickets 3 y 4 van juntos, para que el inicio y el Tablero no queden distintos; acostado, la rueda va de pie a la izquierda.
 
 ## Historias
 1. Como persona que usa Alma, puedo mover el menú y sentir cada opción que pasa, sin abrir nada.

@@ -28,7 +28,7 @@ function caja(o) {
     claudeTools_: (m, sys, msgs, tools) => { x.api.push({ enc: JSON.parse(msgs[0].content), sys, tools, n: msgs.length }); x.t += 2000; const p = x.guion.shift(); return p ? { usage: {}, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't' + x.api.length, name: p[0], input: p[1] }] } : null; },
     agHerramientas_: () => [], pendCrear_: () => ({ ok: true }), avisoPoner_: (a, tipo, d) => x.avisos.push([tipo, d.por]), consejoEntregar_: () => null, consejoAplicarTarjeta_: t => t, navdepHerramienta_: () => ({ ok: true }) };
   vm.createContext(ctx);
-  ['cuatro.js', 'cuatrobase.js', 'cuatrolanzar.js', 'cuatrocerebro.js', 'secretos.js', 'sesiones.js', 'caminos.js', 'sitioseguro.js', 'tramiteplan.js', 'cuatrooido.js', 'esfera.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['cuatro.js', 'cuatrobase.js', 'cuatrolanzar.js', 'pideclaro.js', 'cuatrocerebro.js', 'secretos.js', 'sesiones.js', 'caminos.js', 'sitioseguro.js', 'tramiteplan.js', 'cuatrooido.js', 'esfera.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   vm.runInContext(leer('paraclaude.js').match(/^function claudioRutinaLanzar_[\s\S]*?^\}/m)[0], ctx);
   return Object.assign(ctx, { x, props });
 }

@@ -134,7 +134,7 @@ function cuatroAjustesValidar_(b, actuales) {
 
 /* El VALOR de una llave o token (Juan, 17-dic-2026, pedido pc1797550473825): sk-… (DashScope, OpenAI, Anthropic), AIza…
    (Google), gh?_… (GitHub), xox?-… (Slack) y un JWT. Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md). */
-var CUATRO_LLAVE_RE_ = /\b(sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[A-Za-z0-9-]{20,}|eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g;
+var CUATRO_LLAVE_RE_ = /\b(sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|os_v2_[a-z]{2,8}_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[A-Za-z0-9-]{20,}|eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g;
 function cuatroPareceLlave_(t) { CUATRO_LLAVE_RE_.lastIndex = 0; return CUATRO_LLAVE_RE_.test(String(t || '')); }
 /* Tapa cualquier valor de llave en un texto, lista u objeto (lo que vuelve de una pestaña nunca guarda una llave). */
 function cuatroTaparLlaves_(v) {

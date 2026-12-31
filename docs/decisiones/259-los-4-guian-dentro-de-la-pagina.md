@@ -1,0 +1,37 @@
+# 259 · Los 4 guían dentro de la página
+**Estado:** vigente
+**Fecha:** 31-dic-2026 · **Quién decidió:** Juan (qué: que se lea completo, que señalen lo correcto y que lo lleven) · Claude (técnica: cómo)
+**Completa:** la 116 (el valor de una llave nunca pasa por un agente), la 124, la 200 (el aspecto de Los 4 no cambia) y la 217 (mientras
+le toca a Juan, la página es de Juan).
+
+## Contexto
+Juan, consiguiendo las llaves de OneSignal: «arriba los 4 fantásticos me daban una instrucción que no se lograba terminar de leer porque
+aparecía cortada. No podía hacer tap en eso… tenía que regresar al homepage para ver qué era lo que me estaban pidiendo». «Una vez que ya
+hice login, los 4 fantásticos deberían tomar el mando y llevarme específicamente a la página que se necesita.» «Aparecía App ID, aparecían
+un montón de keys… era muy difícil saber para mí cuál era exactamente el que necesitaban.» Y en otra página de entrar le señalaron
+«olvidé mi contraseña» en vez del campo.
+
+## Decisión
+- **La instrucción se lee completa ahí mismo.** La frase principal tiene menos de 60 letras; un toque abre todo el texto encima de la
+  página, sin encogerla ni salir de ella, y otro toque lo cierra. Una sola pieza en la app (alma-app `InstruccionLos4`).
+- **Un pedido vago no le llega a Juan.** Una sola función, `pideClaro_` (`apps-script/pideclaro.js`): qué hacer, su nombre tal como sale en
+  la página, dónde está, cómo es, qué parecido no es y qué hacer con ella. La usan la herramienta nueva `pedir_a_juan` de Los 4, «Conseguir la
+  llave» de Ajustes y, para el texto suelto, el «necesito» de terminar. Lo vago vuelve al agente con lo que le falta. Una cosa a la vez, y
+  nunca en la página de entrar.
+- **Al entrar, lo llevan.** Cuando la entrada ya quedó atrás, sin segunda verificación pendiente y con Juan sin escribir, la app dice
+  «Listo, ya entraste. Te llevo», abre la última página que el agente había pedido y la suelta: el agente sigue. No espera su «Listo, sigue».
+  Solo dentro del mismo sitio, nunca a una dirección que hace algo con solo abrirse, y una vez por entrada.
+- **Se señala el paso que falta.** En una página de entrar: el usuario si está vacío, luego la contraseña, luego el botón. Nunca recuperar la
+  contraseña, crear cuenta, ayuda ni entrar con otra red. Si no se sabe cuál es, nada. Se quita solo, o en cuanto Juan toca el campo.
+- **OneSignal es el primer caso.** La guía de sus llaves sigue el menú de hoy. Las de Epi (`ONESIGNAL_EPI_APP_ID` y `ONESIGNAL_EPI_KEY`) son de
+  una app de OneSignal aparte: crearla es de Juan, o de un agente con su sí expreso.
+
+## Consecuencias
+- Un agente que quiere algo de Juan en una página abre antes la página exacta: `pedir_a_juan` se niega sin ella.
+- De los campos solo se mira si están vacíos; ni lo escrito ni cuánto. El valor de una llave nunca va en un pedido.
+- La app vieja ignora lo nuevo (`pausa.nombre`, `pausa.detalle`, el mensaje «guia») y sigue como antes. El Hub viejo, también.
+- `EnfoqueReglas.script` cambió: el userscript de Safari (repo navegador) lleva la copia nueva cuando se vuelva a armar.
+
+## Cómo se cuida
+`.github/pide-claro.js`, `.github/sesiones.js` y `.github/llaves.js` en el Hub; `Pruebas/Instruccion`, `Pruebas/Entrar`, `Pruebas/Los4Senalan`,
+`Pruebas/Enfoque` y el paso «Probar la instrucción completa de Los 4» en alma-app.

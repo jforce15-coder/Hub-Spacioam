@@ -25,7 +25,7 @@ function caja() {
     claudeTools_: (m, sys, msgs, tools) => { const enc = JSON.parse(msgs[0].content); x.llamadas.push(enc); const p = x.guion.shift(); return p ? { usage: {}, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't' + x.llamadas.length, name: p[0], input: Object.assign({ paso: 'Sigo los pasos de la ficha', porque: 'Es el pedido de la ficha', progreso: 20 }, p[1]) }] } : null; },
     agHerramientas_: () => [], pendCrear_: (a, c) => { x.avisos.push(c); return { ok: true }; }, consejoEntregar_: () => null, consejoAplicarTarjeta_: t => t, navdepHerramienta_: () => ({ ok: true }) };
   vm.createContext(ctx);
-  ['cuatro.js', 'cuatrobase.js', 'cuatrolanzar.js', 'secretos.js', 'sesiones.js', 'caminos.js', 'sitiosoficiales.js', 'sitioseguro.js', 'tramiteplan.js', 'cuatrooido.js', 'esfera.js', 'envioconfirma.js'].filter(f => fs.existsSync(path.join(DIR, f))).forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
+  ['cuatro.js', 'cuatrobase.js', 'cuatrolanzar.js', 'pideclaro.js', 'secretos.js', 'sesiones.js', 'caminos.js', 'sitiosoficiales.js', 'sitioseguro.js', 'tramiteplan.js', 'cuatrooido.js', 'esfera.js', 'envioconfirma.js'].filter(f => fs.existsSync(path.join(DIR, f))).forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
   ctx.AGENTE_TEXTO_ = ''; ctx.AGENTE_CANAL_ = 'app'; ctx.PARA_ALMA_CANAL_ = 'instruccion'; ctx.LITERAL_LLAMADA_ = null; ctx.agenciaBuscar_ = () => []; ctx.agenciaDe_ = () => null;
   return Object.assign(ctx, { x, props });
 }

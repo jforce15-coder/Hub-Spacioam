@@ -23,6 +23,26 @@ function vozSigueMarcar_(convId, id) {
   convId = String(convId || '').trim(); if (!convId) return;
   try { CacheService.getScriptCache().put('vozsigue_' + convId, JSON.stringify({ t: Date.now(), id: String(id || '') }), VOZ_SIGUE_TTL_S_); } catch (e) { console.error('vozSigueMarcar_: ' + e); }
 }
+/* Guardia 31-dic-2026 (#2452): con un encargo todavía por detrás, Juan reclamó el silencio y Alma dijo un resultado que nunca le
+   llegó («ya me llegó: sí aparece»); el resumen de ElevenLabs lo guardó como hecho. Si la llamada colgó esperando el encargo
+   (su marca sigue, o el resultado llegó en los últimos VOZ_SIGUE_FIN_MARGEN_MS_ o ya colgada), el resumen lleva la advertencia:
+   lo que vale es el resultado que llega al chat. Decisión 054 (encargo en espera). */
+var VOZ_SIGUE_FIN_MARGEN_MS_ = 20000;
+var VOZ_SIGUE_OJO_ = 'Ojo: esta llamada colgó con un encargo todavía por detrás; lo que Alma haya dicho de su resultado no cuenta como hecho: el resultado que vale es el que llega al chat.';
+function vozSigueHubo_(convId, finMs) {
+  convId = String(convId || '').trim(); if (!convId) return false;
+  try {
+    var c = CacheService.getScriptCache();
+    if (c.get('vozsigue_' + convId)) return true;
+    var f = Number(c.get('vozsigue_fin_' + convId) || 0);
+    return !!f && f > Number(finMs || 0) - VOZ_SIGUE_FIN_MARGEN_MS_;
+  } catch (e) { console.error('vozSigueHubo_: ' + e); return false; }
+}
+function vozResumenConEncargo_(resumen, hubo) {
+  resumen = String(resumen || '');
+  if (!hubo || !resumen || resumen.indexOf(VOZ_SIGUE_OJO_) >= 0) return resumen;
+  return resumen + '\n' + VOZ_SIGUE_OJO_;
+}
 /* La app: ¿esta llamada espera un encargo por detrás? */
 function vozSigueApi_(ses, b) {
   var adm = vozWebAdmin_(ses), conv = String((b && b.conv_id) || '').trim();

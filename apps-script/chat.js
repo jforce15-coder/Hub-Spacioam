@@ -313,7 +313,7 @@ function claudeBorradorLiteral_(b, lit) {
   if (!b.literal.length) b.literal = [lit.slice(0, CLAUDE_BORR_MAX_)];   // literalCortar_ ya lo dejó en LITERAL_ESCRITO_MAX_
   return b;
 }
-function claudeBorradorTitulo_(b) { return String(b.partes[0] || '').replace(/\s+/g, ' ').split(/[.!?]\s/)[0].slice(0, 80); }
+function claudeBorradorTitulo_(b) { return String((b.literal || [])[0] || b.partes[0] || '').replace(/\s+/g, ' ').split(/[.!?]\s/)[0].slice(0, 80); }
 function claudeBorradorCorto_(b, n) {
   var t = b.partes.join(' · Y además: ').replace(/\s+/g, ' ').trim();
   return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t;

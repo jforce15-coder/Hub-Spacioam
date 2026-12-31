@@ -4,7 +4,10 @@
    Es más estricto que la despedida: RE_DESPEDIDA_ también acepta «gracias por todo» o un «ok», y eso no prueba que salió.
    · salidaRealDice_(texto): 'salio' solo si lo dice en pasado y en primera persona, y TODO lo demás del mensaje está en la lista
      de lo permitido (saludo, gracias, llaves, luces y puerta, hora, elogio corto; SALIDA_REAL_VALE_). Una palabra fuera de la
-     lista y no cuenta: así no hay que adivinar quién se queda. 'adentro' si dice que él u otra persona sigue ahí. '' en lo demás.
+     lista y no cuenta: así no hay que adivinar quién se queda. Una hora escrita tiene que haber pasado ya. 'adentro' si dice que
+     él u otra persona sigue ahí. '' en lo demás.
+   · Si el turno trae varios mensajes, «ya salió» necesita además que el texto junto lo diga; «adentro» manda en cada mensaje.
+   · salidaRealDesdice_: si después de contar llega algo que lo desmiente («volvemos en una hora»), va como «sigo adentro».
    · salidaRealNotar_: en el turno del huésped solo apunta (sin internet), aunque Alma no le vaya a contestar.
    · salidaRealProcesar_: después, en la pasada de cada minuto, mira que la reserva salga hoy y le avisa a Epi. Si Epi no
      contesta, «ya salió» se intenta 5 veces; «sigo adentro», todo el día y cada vez más espaciado (hasta cada 30 min).
@@ -16,7 +19,7 @@
    Apagado de fábrica: SALIDA_REAL = 1 en Ajustes › Diagnóstico. Con Epi apagado, solo lo anota aquí.
    Robot salida_real: si está encendido, lo último que anotó y cómo lo ve Epi, sin mensajes ni reservas. Check con dobles: .github/salida-real.js. */
 
-var SALIDA_REAL_DIA_ = 'SALIDA_REAL_DIA';       // solo lo de hoy: { f, q: [{ r, que, t, n, v }], s: { <reserva>: { que, t } } }
+var SALIDA_REAL_DIA_ = 'SALIDA_REAL_DIA';       // solo lo de hoy (al cambiar el día o al apagarla se borra): { f, q: [{ r, que, t, n, v }], s: { <reserva>: { que, t } } }
 var SALIDA_REAL_NOTAS_ = 'SALIDA_REAL_NOTAS';   // las últimas 40: [{ t, apto, que, como }]
 var SALIDA_REAL_SUELTAS_ = 'SALIDA_REAL_SUELTAS';   // «1»: hay algo apuntado con el candado ocupado
 var SALIDA_REAL_SUELTA_ = 'SALIDA_REAL_S|';          // cada mensaje suelto en su propia propiedad, <esto><reserva>|<ms>|<que>: dos a la vez no se pisan
@@ -49,7 +52,7 @@ var SALIDA_REAL_SALIO_ = [], SALIDA_REAL_VALE_ = [];
     'checkout (?:done|complete|completed|hecho|listo|realizado)', '(?:ya |acabamos de |acabo de )?(?:entregamos|entregue|entregar) ' + L + ' ' + ENTREGA + COLA,
     '(?:ya )?(?:entregamos|entregue) ' + LLAVES + '(?: ' + ENTREGA + ')?' + COLA, '(?:ya )?(?:dejamos|deje) ' + LLAVES + ' ' + ENTREGA + COLA,
     '(?:we|i) (?:just |already |have )?(?:left|dropped|dropped off|returned) ' + LLAVES + '(?: off)? ' + ENTREGA + COLA,
-    NOS + '(?:ya )?(?:hicimos|hice|hemos hecho|he hecho) (?:el |nuestro |mi )?checkout' + DEL + COLA, '(?:ya )?estamos fuera (?:de|del) ' + L + COLA,
+    NOS + '(?:ya )?(?:hicimos|hice|hemos hecho|he hecho) (?:el |nuestro |mi )?checkout' + DEL + COLA,
     WE + '(?:(?:just|already|now|all|officially) ){0,2}(?:checkedout(?: (?:of|from) ' + L + ')?|vacated(?: ' + L + ')?|departed(?: ' + L + ')?|moved out(?: of ' + L + ')?)' + COLA,
     '(?:we all|we both|we|i|my [a-z]+ and i) (?:have )?(?:(?:just|already|now|all) ){0,2}left' + DEL + COLA, 'just left' + DEL + COLA,
     '(?:we|i) (?:are|am) (?:(?:just|already|now|all) ){0,2}out of ' + L + COLA,
@@ -58,7 +61,7 @@ var SALIDA_REAL_SALIO_ = [], SALIDA_REAL_VALE_ = [];
   SALIDA_REAL_VALE_ = [
     /* saludo y despedida */
     'hola|holaa+|hello|hi|hey|ola|oi|buenas tardes|buenas noches|buenas|buen(?:os)? dias?|feliz (?:dia|tarde|noche|ano nuevo|ano|navidad)|good (?:morning|afternoon|evening|day)|bom dia|boa tarde|boa noite|happy new year|merry christmas',
-    '(?:hola|hello|hi|hey) (?!ya\\b|we\\b|i\\b|si\\b|no\\b)[a-z]+', 'alma|equipo|team|there|everyone|a todos|spacio am|spacio|que tal|estimad[oa]s?',
+    '(?:hola|buenas(?: tardes| noches)?|buen(?:os)? dias?),? que tal', 'alma|equipo|team|there|everyone|a todos|spacio am|spacio|que tal|estimad[oa]s?',
     'saludos|bendiciones|exitos|(?:un )?abrazos?|un fuerte abrazo|adios|bye bye|bye|goodbye|hasta (?:luego|pronto|la proxima|siempre)|nos vemos(?: pronto)?|cuidense|take care|cheers|best(?: regards)?|regards|tchau|see you(?: soon| next time| again)?|safe travels|god bless(?: you)?',
     '(?:que )?(?:tengan?|tenga usted|pasen?)(?: un| una)? (?:muy |super )?(?:buen|buena|lindo|linda|bonito|bonita|excelente|feliz|gran) (?:dia|tarde|noche|semana|fin de semana|ano)', 'que (?:esten|este) (?:muy )?bien', '(?:have|hope you have) (?:a|an) (?:very )?(?:great|good|nice|wonderful|lovely|amazing|awesome|blessed) (?:day|one|week|weekend|year|afternoon|evening|night)',
     /* aviso */
@@ -88,14 +91,9 @@ var SALIDA_REAL_SIGUE_ = /^(?:muchas|muchisimas|mil|infinitas|many|gracias|thank
 var SALIDA_REAL_UNE_ = /(?:[ ,]+(?:(?:y|and|e|pero|but|que|so|tambien|also)(?![a-z0-9]))?)+/y;
 
 /* ¿El mensaje entero se arma con lo permitido y algún pedazo dice que salió? Un signo de pregunta, otra escritura o una palabra de más: no. */
-function salidaRealTodo_(texto) {
-  var t = String(texto || '').toLowerCase().normalize('NFC').replace(/ahora s[ií](?![a-zà-ÿ])/g, ' ').replace(/(^|[^a-zà-ÿ])sí(?![a-zà-ÿ])/g, '$1').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (t.length > 600) return false;
-  t = t.replace(/['’`´](ve|re|m|s|ll)(?![a-z])/g, function (x, a) { return { ve: ' have', re: ' are', m: ' am', s: ' is', ll: ' will' }[a]; }).replace(/['’`´]/g, '').replace(/check[\s-]*out/g, 'checkout').replace(/checked[\s-]*out/g, 'checkedout')
-    .replace(/(^|[.!\n] *)si,/g, '$1').replace(/(\d)[:.](\d\d)(?!\d)/g, '$1:$2').replace(/(\d)(am|pm|h|hrs|min)(?![a-z])/g, '$1 $2')
-    .replace(/[.,;!¡…\n\r()"“”«»\/*_~–—-]|:(?!\d)|(?:🙏|👍|👋|❤|😊|🙂|😀|😁|😃|😄|😍|🥰|😘|🤗|✨|🎉|💕|🙌|👏|✌|🔑|🧡|💛|💚|💙|💜|🤍|😉|☺|🫶|💯|✅|✈|[\u200d\ufe0f]|\ud83c[\udffb-\udfff])/g, ',')
-    .replace(/[\s,]*,[\s,]*/g, ', ').replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, '');
-  if (!t || /[^a-z0-9 ,:]/.test(t)) return false;
+function salidaRealTodo_(texto, ms) {
+  var t = salidaRealLimpio_(texto);
+  if (!t || t.length > 600 || /[^a-z0-9 ,:]/.test(t) || !salidaRealHoraPasada_(t, ms)) return false;
   /* Se avanza por todos los cortes posibles: llega[i] = 1 se llega a i sin decir que salió, 2 diciéndolo. Nunca vuelve atrás.
      Después de «ya salimos» va una coma, un «y» o algo de SIGUE: «we left the keys inside» no son dos pedazos. */
   var llega = { 0: 1 };
@@ -111,6 +109,32 @@ function salidaRealTodo_(texto) {
     });
   }
   return llega[t.length] === 2;
+}
+/* Minúsculas, sin acentos ni emojis de cortesía, y toda la puntuación como coma. */
+function salidaRealLimpio_(texto) {
+  var t = String(texto || '').toLowerCase().normalize('NFC').replace(/ahora s[ií](?![a-zà-ÿ])/g, ' ').replace(/(^|[^a-zà-ÿ])sí(?![a-zà-ÿ])/g, '$1').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return t.replace(/['’`´](ve|re|m|s|ll)(?![a-z])/g, function (x, a) { return { ve: ' have', re: ' are', m: ' am', s: ' is', ll: ' will' }[a]; }).replace(/['’`´]/g, '').replace(/check[\s-]*out/g, 'checkout').replace(/checked[\s-]*out/g, 'checkedout')
+    .replace(/(^|[.!\n] *)si,/g, '$1').replace(/(\d)[:.](\d\d)(?!\d)/g, '$1:$2').replace(/(\d) ?([ap])\.? ?m(?![a-z])/g, '$1 $2m').replace(/(\d)(am|pm|h|hrs|min)(?![a-z])/g, '$1 $2')
+    .replace(/[.,;!¡…\n\r()"“”«»\/*_~–—-]|:(?!\d)|(?:🙏|👍|👋|❤|😊|🙂|😀|😁|😃|😄|😍|🥰|😘|🤗|✨|🎉|💕|🙌|👏|✌|🔑|🧡|💛|💚|💙|💜|🤍|😉|☺|🫶|💯|✅|✈|[\u200d\ufe0f]|\ud83c[\udffb-\udfff])/g, ',')
+    .replace(/[\s,]*,[\s,]*/g, ', ').replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, '');
+}
+/* «Ya salimos a las 11» escrito a las 8:00 es un plan. Toda hora escrita tiene que haber pasado cuando llegó el mensaje (hora de
+   Guatemala). Sin a. m. ni p. m. se lee la más cercana, y solo si pasó hace 4 horas o menos: ante la duda, no pasó. «Hace 10 minutos» no es una hora. */
+var SALIDA_REAL_RELOJ_ = '\\b(a las?|at|around|about) (\\d{1,2})(?::(\\d\\d))?(?![\\d:])((?: (?:am|pm|a m|p m|min|mins|minutos?|minutes?|horas?|hours?|hrs?|h|ago|oclock|en punto|de la manana|in the morning)\\b)*)';
+function salidaRealHoraPasada_(t, ms) {
+  var re = new RegExp(SALIDA_REAL_RELOJ_, 'g'), manana = /\b(?:this morning|esta manana)\b/.test(t), m;
+  while ((m = re.exec(t))) if (!salidaRealPaso_(m, manana, ms)) return false;
+  return true;
+}
+function salidaRealPaso_(m, manana, ms) {
+  var u = m[4] || '', h = Number(m[2]), min = Number(m[3] || 0);
+  if (/^a(?:round|bout)$/.test(m[1]) && / (?:ago|min|mins|minutos?|minutes?)\b/.test(u)) return true;
+  if (!(ms > 0) || h > 23 || min > 59) return false;
+  var hm = salidaRealHora_(ms).slice(11).split(':'), ya = Number(hm[0]) * 60 + Number(hm[1]);
+  var pm = / p ?m\b/.test(u), am = manana || / (?:a ?m|de la manana|in the morning)\b/.test(u);
+  if (pm || am || h === 0 || h > 12) return (h > 12 ? h : h % 12 + (pm ? 12 : 0)) * 60 + min <= ya;
+  var hace = (ya - (h % 12 * 60 + min) + 1440) % 720;
+  return hace <= 240 && hace <= ya;
 }
 var SALIDA_REAL_ADENTRO_ = new RegExp('\\b(?:sigo|seguimos|sigue|siguen|(?:todavia|aun) (?:estoy|estamos|esta|estan)|(?:estoy|estamos) (?:todavia|aun)) (?:aqui|ahi|adentro|dentro|en ' + SALIDA_REAL_LUGAR_ + ')(?! en (?!' + SALIDA_REAL_LUGAR_ + '))' +
   '|\\b(?:todavia|aun) no (?:salimos|salgo|he salido|hemos salido|nos vamos|nos hemos ido|me voy)\\b|\\bno (?:hemos|he) salido\\b' +
@@ -152,7 +176,8 @@ var SALIDA_REAL_ALGUIEN_ = [
 ].map(function (x) { return new RegExp(x); });
 var SALIDA_REAL_COSA_ = /\b(?:maletas?|equipaje|cargador|cosas|llaves?|llavero|control|bolsas?|bags?|luggage|charger|stuff|things|keys?|remote|trash|towels?|doors?|lights?|everything|carro|car|puerta|luz|luces|ventanas?|aire|basura|toallas?|comida|todo|flight|vuelo|bus|shuttle|taxi|uber)\b/;
 
-function salidaRealDice_(texto) {
+/* t: cuándo llegó el mensaje (ms). Sin ella, un mensaje con una hora escrita no cuenta. */
+function salidaRealDice_(texto, t0) {
   var t = String(texto || '').slice(0, 1500).toLowerCase().normalize('NFC').replace(/(^|[^a-zà-ÿ])sí(?![a-zà-ÿ])/g, '$1').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/\b(he|she)['’]s\b/g, '$1 is').replace(/\b(we|they)['’]re\b/g, '$1 are').replace(/\bi['’]m\b/g, 'i am').replace(/\b(wife|husband|mom|dad|son|daughter|friend|brother|sister|partner|boyfriend|girlfriend)['’]s (?=still|asleep|sleeping|in |inside|there|here|upstairs|packing)/g, '$1 is ')
     .replace(/[’'`´]/g, '').replace(/check[\s-]+out/g, 'checkout')
@@ -165,20 +190,53 @@ function salidaRealDice_(texto) {
     if (ahi && (!SALIDA_REAL_COSA_.test(f) || /\b(?:sigo|seguimos|estoy|estamos|we|i|no|regres[a-z]+|volvi[a-z]*)\b/.test(ahi[0]))) return 'adentro';   // la duda siempre cae del lado de «hay alguien»
     if (SALIDA_REAL_ALGUIEN_.some(function (r) { return r.test(f); })) return 'adentro';
   }
-  return salidaRealTodo_(texto) ? 'salio' : '';
+  return salidaRealTodo_(texto, t0) ? 'salio' : '';
+}
+/* Después de contar «ya salió»: ¿este mensaje lo desmiente? Que vuelve hoy, que fue una vuelta, que todavía no, que le falta un rato o que sale a una
+   hora que no ha llegado. Solo se usa si esa reserva ya había contado: entonces va como «sigo adentro». */
+var SALIDA_REAL_DESDICE_ = (function () {
+  var L = SALIDA_REAL_LUGAR_, LEJOS = '(?! (?:anos?|mes(?:es)?|semanas?|dias?|(?:few |couple of )?(?:years?|months?|weeks?|days?)))', FUERA = '(?! (?:de|del|hacia|para|al?) (?!' + L + '))';
+  var VUELVE = '(?:volvemos|vuelvo|regresamos|regreso|volveremos|volvere|regresaremos|regresare|venimos|vengo|(?:vamos|voy) a (?:volver|regresar)|(?:tenemos|tengo) que (?:volver|regresar)|(?<!to |definitely )(?:be|come|coming|go|going) back|returning)\\b(?! (?:home|(?:a|para|to) (?!las? \\d|' + L + ')))';
+  var EN = '(?:en|in) (?:como |about |like )?(?:una?|unos|unas|a|an|\\d+)\\b' + LEJOS;
+  var LUEGO = '(?:' + EN + '|al rato|ahorita|mas tarde|luego|despues|en la (?:tarde|noche)|later|soon|tonight|this (?:afternoon|evening))';
+  var VUELTA = '(?:(?:a|to|for|por) (?:desayunar|desayuno|almorzar|comer|cenar|caminar|pasear|comprar|correr|dar una vuelta|un cafe|(?:get )?(?:breakfast|brunch|lunch|dinner|coffee)|a (?:walk|coffee|run))|(?:a la|al|to the) (?:piscina|gimnasio|gym|rooftop|terraza|pool|super|supermercado|tienda|store))';
+  return [
+    '\\b' + VUELVE + '(?:[a-z ,]{0,20}[ ,])? ?(?:' + LUEGO + '|a las? \\d+|at \\d+|(?:por|for) (?:la|las|el|los|una?|unas|mis?|nuestr[oa]s?|algo|the|our|my|some)|(?:a|al|to) ' + L + ')\\b',
+    '\\b(?:' + LUEGO + '(?: [a-z]+)?|a las? \\d{1,2}(?::\\d\\d)?),? (?:ya )?' + VUELVE, '\\b(?:be right back|brb)\\b',
+    '^(?:(?:solo|solamente|nada mas|only|just) )?' + VUELTA + '\\b', '\\b(?:salimos|sali|fuimos|fui|vamos|voy|left|went|going|out) (?:solo |nada mas |just |only |out )?' + VUELTA + '\\b',
+    '\\b(?:solo|just|only) (?:por |for )?(?:un rato|un momento|a (?:bit|while|moment))\\b',
+    '\\b(?:todavia|aun) no(?:$|,| (?:hemos|he|salimos|salgo|estamos|terminamos|termino|desocupamos|entregamos|hacemos|listos?|nos vamos|me voy)\\b)', '\\bnot yet\\b|\\b(?:falsa alarma|false alarm|me equivoque|nos equivocamos)\\b',
+    '\\b(?:casi salimos|casi listos?|(?:estamos|estoy) por salir|a punto de salir|about to (?:leave|checkout)|(?:vamos|voy) a salir|saldremos|saldre|will (?:leave|checkout|be out))\\b', '\\b(?:vamos|voy|estamos|estoy) saliendo\\b' + FUERA,
+    '\\b(?:salimos|salgo|nos vamos|me voy|leaving|(?:we|i) leave|checking out)(?: ' + L + ')? (?:' + EN + '|now|soon|ahorita|al rato|mas tarde)\\b',
+    '\\b(?:minutos?|minutes?|min|rato|momento|hora|hour) (?:mas|more)\\b(?! tarde)|\\b(?:mas tiempo|more (?:time|minutes))\\b',
+    '\\b(?:estamos|estoy) de (?:vuelta|regreso)\\b(?! (?:a|en) (?!' + L + '))|\\bya (?:volvimos|volvi)\\b(?! a (?!' + L + '))|\\b(?:we|i) (?:are|am) back(?:$|,)'
+  ].map(function (x) { return new RegExp(x); });
+})();
+var SALIDA_REAL_SALE_ = new RegExp('\\b(?:salimos|salgo|sali|nos vamos|nos fuimos|me voy|me fui|desocupamos|entregamos|leave|leaving|left|checkout|checkedout|checking out)(?: (?:de |del )?' + SALIDA_REAL_LUGAR_ + ')?(?: (?:hoy|today|como|mas o menos))* ' + SALIDA_REAL_RELOJ_.slice(2));
+function salidaRealDesdice_(texto, ms) {
+  var t = salidaRealLimpio_(String(texto || '').slice(0, 600));
+  if (SALIDA_REAL_DESDICE_.some(function (r) { return r.test(t); })) return true;
+  var m = SALIDA_REAL_SALE_.exec(t);
+  return !!m && !salidaRealPaso_(m, /\b(?:this morning|esta manana)\b/.test(t), ms);
 }
 
 /* ── Apuntar, en el turno del huésped: sin internet ── */
 function salidaRealHoy_(d) { return Utilities.formatDate(d || ahora_(), CFG.TZ, 'yyyy-MM-dd'); }
 function salidaRealLeer_(P, hoy) {
   var d = null; try { d = JSON.parse(P.getProperty(SALIDA_REAL_DIA_) || 'null'); } catch (e) {}
-  return d && d.f === hoy && Array.isArray(d.q) && d.s ? d : { f: hoy, q: [], s: {} };   // lo de ayer se suelta
+  return d && d.f === hoy && Array.isArray(d.q) && d.s ? d : { f: hoy, q: [], s: {} };   // lo de ayer no se usa; lo borra salidaRealBorrar_
 }
 /* mensajes: [{ texto, t (ms) }], del más viejo al más nuevo. */
 function salidaRealNotar_(resId, mensajes) {
   resId = String(resId || '');
   if (!resId || /^[a-z]+:/.test(resId) || !salidaRealOn_()) return 0;   // consultas y números sin reserva no tienen salida
-  var hoy = salidaRealHoy_(), dicen = (mensajes || []).map(function (m) { return { t: Number(m.t), que: salidaRealDice_(m.texto) }; })
+  mensajes = mensajes || [];
+  var hoy = salidaRealHoy_(), varios = mensajes.length > 1 && salidaRealDice_(mensajes.map(function (m) { return m.texto; }).join('\n'), Math.max.apply(null, mensajes.map(function (m) { return Number(m.t); })));
+  var dicen = mensajes.map(function (m) {
+    var t = Number(m.t), que = salidaRealDice_(m.texto, t);
+    if (que === 'salio' && varios !== false && varios !== 'salio') que = '';   // «Ya salimos» y «a desayunar, volvemos en una hora»: el turno completo no dice que salió
+    return { t: t, que: que || (salidaRealDesdice_(m.texto, t) ? 'desdice' : '') };
+  })
     .filter(function (m) { return m.que && m.t > 0 && salidaRealHoy_(new Date(m.t)) === hoy; });
   if (!dicen.length) return 0;
   var P = PropertiesService.getScriptProperties();
@@ -194,13 +252,21 @@ function salidaRealSuelta_(P, resId, dicen) {
   dicen.forEach(function (m) { if (!ult[m.que] || m.t > ult[m.que]) ult[m.que] = m.t; });
   Object.keys(ult).forEach(function (que) { P.setProperty(pre + ult[que] + '|' + que, '1'); });
   var hay = salidaRealSueltas_(P), quita = function (l, tope) { l.slice(0, Math.max(0, l.length - tope)).forEach(function (x) { P.deleteProperty(x.clave); x.fuera = true; }); };
-  ['salio', 'adentro'].forEach(function (que) { quita(hay.filter(function (x) { return x.r === resId && x.que === que; }), SALIDA_REAL_TOPE_.porReserva / 2); });   // de cada reserva, la última de cada señal
-  quita(hay.filter(function (x) { return !x.fuera; }).sort(function (a, b) { return (a.que === 'adentro') - (b.que === 'adentro') || a.t - b.t; }), SALIDA_REAL_TOPE_.sueltas);   // en total, lo último en soltarse es «sigo adentro»
+  ['salio', 'desdice', 'adentro'].forEach(function (que) { quita(hay.filter(function (x) { return x.r === resId && x.que === que; }), SALIDA_REAL_TOPE_.porReserva / 2); });   // de cada reserva, la última de cada señal
+  quita(hay.filter(function (x) { return !x.fuera; }).sort(function (a, b) { return (a.que !== 'salio') - (b.que !== 'salio') || a.t - b.t; }), SALIDA_REAL_TOPE_.sueltas);   // en total, lo último en soltarse es «sigo adentro»
   P.setProperty(SALIDA_REAL_SUELTAS_, '1');
 }
 function salidaRealSueltas_(P) {
   return P.getKeys().filter(function (k) { return k.indexOf(SALIDA_REAL_SUELTA_) === 0; }).map(function (k) { var x = k.slice(SALIDA_REAL_SUELTA_.length).split('|'); return { clave: k, r: x[0], t: Number(x[1]), que: x[2] }; })
     .sort(function (a, b) { return a.t - b.t; });
+}
+/* Borra lo apuntado que no es de hoy; sin «hoy» (apagada), todo. Con el candado puesto. */
+function salidaRealBorrar_(P, hoy) {
+  var f = null; try { f = (JSON.parse(P.getProperty(SALIDA_REAL_DIA_) || 'null') || {}).f; } catch (e) {}
+  if (hoy && f === hoy) return;
+  P.deleteProperty(SALIDA_REAL_DIA_);
+  salidaRealSueltas_(P).forEach(function (x) { if (!hoy || !(x.t > 0) || salidaRealHoy_(new Date(x.t)) !== hoy) P.deleteProperty(x.clave); });
+  if (!hoy) P.deleteProperty(SALIDA_REAL_SUELTAS_);
 }
 /* Guarda la cola con sus topes: si no cabe, sale primero el «ya salió» más viejo; las vistas que se sueltan son las más viejas que ya no esperan. */
 function salidaRealGuardar_(P, d) {
@@ -221,6 +287,7 @@ function salidaRealApuntar_(d, resId, dicen) {
   var n = 0;
   dicen.forEach(function (m) {
     var u = d.s[resId];
+    if (m.que === 'desdice') { if (!u || u.que === 'adentro') return; m = { t: m.t, que: 'adentro' }; }   // solo corrige lo que ya se contó
     if (u && (m.t <= u.t || (m.que === u.que && m.que === 'salio'))) return;   // «ya salió», una vez; «sigo adentro», cada vez que lo escribe
     d.q = d.q.filter(function (x) { return !(x.r === resId && x.que === m.que); });   // la nueva toma el lugar de la que esperaba y sale ya: dos por reserva como mucho
     d.s[resId] = { que: m.que, t: m.t }; d.q.push({ r: resId, que: m.que, t: m.t, n: 0 }); n++;
@@ -232,9 +299,11 @@ function salidaRealLista_(P, clave) { var l = []; try { l = JSON.parse(P.getProp
 /* ── Contárselo a Epi, fuera del turno ── */
 function salidaRealProcesar_() {
   var P = PropertiesService.getScriptProperties();
-  if (!(P.getProperty(SALIDA_REAL_DIA_) || P.getProperty(SALIDA_REAL_SUELTAS_)) || !salidaRealOn_()) return 0;
+  if (!(P.getProperty(SALIDA_REAL_DIA_) || P.getProperty(SALIDA_REAL_SUELTAS_))) return 0;
+  if (!salidaRealOn_()) { conCandado_(function () { salidaRealBorrar_(P); }, { espera: 2000, ocupado: null }); return 0; }   // apagada no guarda nada
   var hoy = salidaRealHoy_(), clave = function (x) { return x.r + '|' + x.t; };
   var mias = conCandado_(function () {
+    salidaRealBorrar_(P, hoy);
     var d = salidaRealLeer_(P, hoy), ahora = Date.now(), sueltas = [], cambio = false, notas = [];
     if (P.getProperty(SALIDA_REAL_SUELTAS_)) {
       P.deleteProperty(SALIDA_REAL_SUELTAS_);   // primero la marca: lo que se apunte mientras tanto la vuelve a poner

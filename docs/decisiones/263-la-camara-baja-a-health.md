@@ -30,6 +30,9 @@ En el banco eligió la A: baja derecho, sin retroceder, sin inclinarse y sin ace
 - Body con la figura todavía no está decidido (la Decisión 247 deja la silueta solo en la portada de Health): por ahora abre Mi cuerpo.
 
 ## Dónde vive
-- `js/alma-salud-escena.js`, `js/alma-tablero.js` (APPS, ORDEN_MENU), `js/sa-nav.js` (`SAMenu.solo`, `.vid-dia`), `alma/inicio.html`
-- alma-app: `Alma/Health/EscenaSalud.swift`, `EscenaSaludReglas.swift`
-- `.github/salud-escena.js` con `.github/salud-escena.tabla.json`; en alma-app, `Pruebas/EscenaSalud`
+- `js/alma-salud-escena.js`
+- `js/alma-tablero.js` (la tabla del menú)
+- `js/sa-nav.js` (el menú que guarda opciones y el vidrio del día)
+- `alma/inicio.html`
+- `.github/salud-escena.js`, con su tabla al lado (la misma que en alma-app)
+- En alma-app: EscenaSalud y EscenaSaludReglas, con la prueba EscenaSalud

@@ -4357,7 +4357,7 @@ window.SAPulso = {
         $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
         document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la app sabe abrir Spotify (Ajustes → Música); Música del menú abre siempre su pantalla completa del Tablero (Decisión 047)
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
-        if (window.AlmaSaludEscena) AlmaSaludEscena.bandera(!!e.saludEnEscena);   // Health y Body en el menú, y la cámara baja (js/alma-salud-escena.js)
+        if (window.AlmaSaludEscena) AlmaSaludEscena.bandera(!!e.saludEnEscena);   // Health y Body en el menú, y la cámara baja (js/alma-salud-escena.js). Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md)
         if (window.AlmaAlice) AlmaAlice.bandera(!!e.aliceEnLinea);   // la app sabe mostrarlo EN el inicio: Traducción lo transforma (js/alma-alice.js)
         $("g-ordenar").hidden = !e.ordenar;   // solo una app que sabe abrir Ordenar el teléfono (alma-app OrdenarVista.swift)
         document.documentElement.toggleAttribute("data-ordenar-carpeta", !!e.ordenarCarpeta);   // la app pinta Ordenar todo en la Carpeta de archivos (alma-app OrdenarRitmo.swift); una vieja abriría Ordenar con cualquier pedido

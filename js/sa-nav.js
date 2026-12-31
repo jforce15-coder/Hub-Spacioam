@@ -10231,7 +10231,7 @@
       b.addEventListener("click", function () { elegir(i, { animar: true }); });
     });
     M.sel = Math.max(0, o.sel != null ? +o.sel : 0);
-    /* Solo (la cámara baja a Health, js/alma-salud-escena.js; Decisión 263): mientras dura, la misma píldora guarda las demás opciones y
+    /* Solo (la cámara baja a Health, js/alma-salud-escena.js). Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md). Mientras dura, la misma píldora guarda las demás opciones y
        las que quedan llevan su nombre si caben. No toca su «hidden»: quién sale lo sigue diciendo la tabla del menú. */
     function fuera(b) { return b.hidden || !!(M.solo && M.solo.L.indexOf(b) < 0); }
     function nombra(i) { return i === M.sel || !!(M.solo && M.solo.nombres && !fuera(M.bs[i])); }

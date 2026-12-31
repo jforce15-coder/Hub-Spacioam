@@ -42,7 +42,7 @@ La elegida al centro es la forma del selector de modos de la cámara del iPhone:
 Cámara primero porque Moments es lo que Juan quiere a mano al abrir. Mantener es la única «presión fuerte» que todos los
 iPhone de ahora le dan a la página; deslizar hacia arriba no choca con deslizar de lado, que sigue siendo elegir.
 
-- **Nota (31-dic-2026):** la Barra del inicio es una rueda (Decisión 264 (docs/decisiones/264-el-menu-es-una-rueda.md)). Lo de aquí sigue: la elegida al centro de la pantalla,
+- **Nota (31-dic-2026):** la Barra del inicio es una rueda (Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md)). Lo de aquí sigue: la elegida al centro de la pantalla,
   la Cámara primero y Moments al mantenerla o deslizarla hacia afuera (hacia arriba de pie, a la derecha acostado).
 
 ## Lo que no se toca

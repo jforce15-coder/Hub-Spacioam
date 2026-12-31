@@ -522,7 +522,7 @@
     ".tbo-rail .tbo-volver svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     /* Motion Insignia (Decisión 029): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
     /* El Menú único (SAMenu, js/sa-nav.js): la tira es el menú, la rueda. Va en la orilla y no ocupa lugar en el riel: la roca queda
-       al principio y «‹ Alma» al final. Decisión 264 (docs/decisiones/264-el-menu-es-una-rueda.md) */
+       al principio y «‹ Alma» al final. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md) */
     ".tbo .tbo-rail .tbo-tira.sa-menu{display:block;gap:0;padding:0}.tbo-rail .tbo-tira .sa-menu-op svg{color:inherit}.tbo-rail .tbo-tira .sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,var(--tbo-sel-ico))}",
     ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
     ".tbo-rail .tbo-volver:active{transform:scale(.9)}",

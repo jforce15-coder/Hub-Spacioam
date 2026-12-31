@@ -10155,7 +10155,7 @@
    Estirada (Juan, 12-dic-2026, banco de Ajustes): en la columna, con estira: "der" (o "izq" si el menú va a la derecha), la
    elegida no pone su nombre debajo del icono: el botón se estira hacia ese lado y muestra el nombre, como en la fila.
    Con rueda: true (los dos menús de navegación: el del inicio y el del Tablero), la forma es una rueda con lupa (rueda(), abajo):
-   la elegida queda al centro de la PANTALLA, justo debajo del obturador de Moments. Decisiones 064 y 264.
+   la elegida queda al centro de la PANTALLA, justo debajo del obturador de Moments. Decisiones 064 y 269.
    SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, rueda, abreAlRecorrer }) → { elegir(i|el, {animar}),
    sel(), medir(), eje(e, invertido, estira), escala(k), estado() } y, en la rueda, solo(botones, deja, vuelve). Lo revisa .github/menu-unico.js. */
 (function (w, d) {
@@ -10218,7 +10218,7 @@
      · Vibra: un tic por opción que cruza el centro y un golpe firme al elegir. No suena (Decisión 158).
      · Para quien no ve la pantalla, todas las opciones siguen siendo botones con su nombre, también las que no se ven.
      · La elegida va al centro de la pantalla, no del marco. Decisión 064 (docs/decisiones/064-camara-al-centro.md)
-     · Quieta no trabaja: un bucle, solo mientras algo se mueve. Decisión 264 (docs/decisiones/264-el-menu-es-una-rueda.md) ── */
+     · Quieta no trabaja: un bucle, solo mientras algo se mueve. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md) ── */
   var RU = { R: 121, alto: 90, aro: 92, sube: [99, 119], lupa: [28, 44], ico: 21, zona: 44, nombre: 55, letra: 13.5, paso: 28 * Math.PI / 180, vueltas: 6,   // medidas a escala 1; [quieta, en uso]
     freno: 3.1, tope: 42, impulso: 2.8, tiembla: .06, salto: 27, aire: .3, vuelve_ms: 900 };
   CSS += ".sa-menu.sa-menu-rueda{left:calc(50% - var(--ru-r));bottom:calc(-1*var(--ru-b,max(18px,env(safe-area-inset-bottom,0px) + 8px)));}" +

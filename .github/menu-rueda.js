@@ -1,5 +1,5 @@
 /* LA RUEDA DEL MENÚ (Juan, 31-dic-2026: «Me gusta la de crece al tocarla, pero la perilla se mantiene igual. Lo único que crece
-   debería ser la lupa, con el ícono. Todo lo demás permanece del mismo tamaño»). Decisión 264 (docs/decisiones/264-el-menu-es-una-rueda.md)
+   debería ser la lupa, con el ícono. Todo lo demás permanece del mismo tamaño»). Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md)
    Corre SAMenu (js/sa-nav.js, con rueda: true) de verdad, en un navegador, en una página vacía con botones de prueba, y mira:
     1. al tocar solo crece la lupa con su ícono: la perilla, los demás íconos y el nombre no cambian de tamaño ni de lugar;
     2. tocar la lupa, un ícono de los lados o el hueco entre dos abre una sola vez (ningún toque muere);
@@ -13,7 +13,7 @@
    Los bots de prueba o a mano: node .github/menu-rueda.js (necesita playwright). Sin navegador (estandares.yml): node .github/menu-rueda.js --estatico */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), NAV = fs.readFileSync(path.join(R, 'js/sa-nav.js'), 'utf8'), TAB = fs.readFileSync(path.join(R, 'js/alma-tablero.js'), 'utf8');
-let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m + '. Decisión 264 (docs/decisiones/264-el-menu-es-una-rueda.md)'); fallo = 1; } };
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m + '. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md)'); fallo = 1; } };
 const i0 = NAV.indexOf('(function (w, d) {\n  if (w.SAMenu) return;'), i1 = NAV.indexOf('\n})(window, document);', i0), PIEZA = NAV.slice(i0, i1 + 22);
 const RU = PIEZA.slice(PIEZA.indexOf('  /* ── LA RUEDA'), PIEZA.indexOf('\n  function crear(marco, o)'));
 ok(i0 > 0 && RU.length > 5000, 'la rueda vive en SAMenu (js/sa-nav.js)');

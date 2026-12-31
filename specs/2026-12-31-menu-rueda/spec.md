@@ -1,6 +1,6 @@
 # Spec: menu-rueda
 
-Estado: construida (Decisión 264). Juan eligió la A con un cambio (ronda 3, abajo): solo crece la lupa con su ícono. Donde este spec y la Decisión 264 digan distinto, manda la Decisión.
+Estado: construida (Decisión 269). Juan eligió la A con un cambio (ronda 3, abajo): solo crece la lupa con su ícono. Donde este spec y la Decisión 269 digan distinto, manda la Decisión.
 
 ## Problema
 - El menú de abajo es una fila que se arrastra. En un iPhone de 390 con el Tablero elegido se ven dos opciones de trece y la mitad izquierda queda vacía.

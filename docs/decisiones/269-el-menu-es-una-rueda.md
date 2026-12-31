@@ -1,4 +1,4 @@
-# 264 · El menú de navegación es una rueda: gira igual de grande y solo crece la lupa con su ícono
+# 269 · El menú de navegación es una rueda: gira igual de grande y solo crece la lupa con su ícono
 **Estado:** vigente
 **Fecha:** 31-dic-2026 · **Quién decidió:** Juan (la rueda, la perilla, el salto, la lupa y qué crece) · Claude (técnica: cómo se toca, acostado, y sin sonido)
 

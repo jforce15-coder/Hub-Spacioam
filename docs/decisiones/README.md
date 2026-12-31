@@ -284,4 +284,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 257 | [Oferta: Alma la calcula y la sigue, Juan da un solo sí, una persona toca «Enviar» en Airbnb, y el precio en el calendario nace apagado](257-oferta-con-si-de-juan.md) (parte de la 013 y la 057) | vigente |
 | 258 | [Reportes y Pruebas son partes aparte del Hub: nacen apagadas y, encendidas, le devuelven más de 200 KB](258-reportes-y-pruebas-aparte.md) (completa la 021 y la 207) | vigente |
 | 264 | [La hoja que manda: un personaje tiene una sola hoja aprobada, fuera de la escena](264-la-hoja-que-manda.md) | vigente |
-| 264 | [El menú de navegación es una rueda: gira igual de grande y solo crece la lupa con su ícono](264-el-menu-es-una-rueda.md) (cambia la forma de la 034, la 047 y la 064) | vigente |
+| 269 | [El menú de navegación es una rueda: gira igual de grande y solo crece la lupa con su ícono](269-el-menu-es-una-rueda.md) (cambia la forma de la 034, la 047 y la 064) | vigente |

@@ -45,7 +45,7 @@ function revisarCss(tab) {
   if (!/(^|;)left:/.test(base) || !/flex-direction:column/.test(base) || /(^|;)right:/.test(base)) err.push('.tbo-rail (pantalla grande acostada): una columna a la izquierda (left y flex-direction:column, sin right). ' + QUE);
   if (!telLado || !/(^|;)left:/.test(telLado) || !/right:auto/.test(telLado) || !/flex-direction:column-reverse/.test(telLado) || !/width:64px/.test(telLado))
     err.push('.tbo-tel.tbo-lado .tbo-rail (teléfono acostado): una columna de 64 a la izquierda (left, right:auto, flex-direction:column-reverse: la roca abajo, «‹ Alma» arriba). ' + QUE);
-  if (!/--ru-i:/.test(base) || !/--ru-i:/.test(telLado)) err.push('.tbo-rail y .tbo-tel.tbo-lado .tbo-rail dicen a qué distancia de la orilla están (--ru-i): acostada, la rueda va pegada a la orilla izquierda (Decisión 264). ' + QUE);
+  if (!/--ru-i:/.test(base) || !/--ru-i:/.test(telLado)) err.push('.tbo-rail y .tbo-tel.tbo-lado .tbo-rail dicen a qué distancia de la orilla están (--ru-i): acostada, la rueda va pegada a la orilla izquierda (Decisión 269). ' + QUE);
   if (!/top:auto/.test(telAbajo) || !/flex-direction:row/.test(telAbajo)) err.push('.tbo-tel .tbo-rail (teléfono de pie): la barra abajo, en fila. ' + QUE);
   if (!granAbajo || !/top:auto/.test(granAbajo) || !/flex-direction:row/.test(granAbajo)) err.push('.tbo.tbo-abajo:not(.tbo-tel) .tbo-rail (pantalla grande de pie): la barra abajo, en fila, como en el teléfono. ' + QUE);
   if (!/"html\.tbo-girando \.tbo-rail,html\.tbo-inclina \.tbo-rail\{visibility:hidden\}"/.test(tab)) err.push('mientras gira, el menú de verdad no se ve (html.tbo-girando .tbo-rail{visibility:hidden}): lo dibuja el títere. ' + QUE);

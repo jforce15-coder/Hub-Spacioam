@@ -19,7 +19,7 @@
       registrar falla.
    7. La elegida al centro y la Cámara primero (Juan, 16-dic-2026, T8 de specs/2026-12-16-moments-v3; Decisión 064): los dos menús de
       navegación son la rueda (rueda: true, 31-dic-2026; la revisa .github/menu-rueda.js).
-      Decisión 264 (docs/decisiones/264-el-menu-es-una-rueda.md). La elegida va al centro de la PANTALLA (justo debajo del obturador de Moments), no del marco. En el inicio la Cámara es la elegida al empezar
+      Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md). La elegida va al centro de la PANTALLA (justo debajo del obturador de Moments), no del marco. En el inicio la Cámara es la elegida al empezar
       (biSelInicio) o cuando llega tarde (biCamaraPrimero); mantenerla o deslizarla hacia arriba manda
       nativa({ accion: "camara", tipo: "moments", desde }) y el toque sigue mandando nativa({ accion: "camara" }).
    8. Abrir con un toque (Juan, 17-dic-2026; Decisión 082): una sola regla, ABRE_AL_RECORRER = { vertical: false, horizontal:

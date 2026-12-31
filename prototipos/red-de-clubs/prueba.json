@@ -1,0 +1,65 @@
+{
+  "titulo": "Clubs, la red",
+  "proyecto": {
+    "nombre": "Clubs: Descubre, Moments y varios perfiles por persona",
+    "proyecto": "Alma App",
+    "subproyecto": "Clubs",
+    "guion": {
+      "titulo": "Clubs, la red",
+      "intro": "Clubs con tus Moments, publicaciones, Descubre para deslizar y varios perfiles por persona. Elige cómo se ven las categorías. Personas y lugares inventados; la música es de ejemplo.",
+      "minutos": 5,
+      "opciones": [
+        {
+          "grupo": "categorias",
+          "titulo": "¿Cómo se ven las categorías?",
+          "opciones": [
+            {
+              "k": "A",
+              "t": "Capítulos"
+            },
+            {
+              "k": "B",
+              "t": "Órbita"
+            },
+            {
+              "k": "C",
+              "t": "Revista"
+            }
+          ]
+        }
+      ],
+      "pasos": [
+        {
+          "haces": "En el inicio, toca el círculo de Ema, desliza de lado y luego hacia abajo",
+          "deberia": "Debería abrirse desde su círculo, pasar a Nico y volver a su círculo al cerrar",
+          "donde": "app"
+        },
+        {
+          "haces": "Mira una publicación, mantén el dedo encima y desliza hacia atrás",
+          "deberia": "Debería avanzar sola, frenar con tu dedo, regresar a la foto anterior y seguir al soltar",
+          "donde": "app"
+        },
+        {
+          "haces": "Entra a «Descubre», desliza hacia arriba y en «Mis intereses» suma «Guitarra»",
+          "deberia": "Debería decir por qué aparece cada pieza, traerte guitarra y acabarse la tanda",
+          "donde": "app"
+        },
+        {
+          "haces": "En el perfil cambia entre A, B y C, y abre una categoría en cada una",
+          "deberia": "Debería cambiar cómo se ven las categorías y llevarte a sus publicaciones",
+          "donde": "app"
+        },
+        {
+          "haces": "Toca «Personal», pasa a «Familia» y luego usa «Ver como»",
+          "deberia": "Debería ser un perfil aparte que un desconocido no encuentra",
+          "donde": "app"
+        },
+        {
+          "haces": "Toca «Publicar», cambia el título que propone Alma y elige otro perfil",
+          "deberia": "Debería decirte quién lo va a ver antes de publicar",
+          "donde": "app"
+        }
+      ]
+    }
+  }
+}

@@ -3726,7 +3726,9 @@
   /* ================= guía de primera vez ================= */
   function hideHint() { if (E.hint && E.hint.classList.contains("on")) { E.hint.classList.remove("on"); setCk("sa_nav_hint", "1"); } }
   function showHint() {
-    if (!root || root.hidden || AL.esc || getCk("sa_nav_hint")) return;
+    /* Donde la página le da su lugar arriba (posFija), la guía caería sobre el título: ahí no sale ni se gasta; sale, una sola
+       vez, en la próxima pantalla donde la roca está suelta (Juan, 31-dic-2026). */
+    if (!root || root.hidden || AL.esc || cfg.posFija || getCk("sa_nav_hint")) return;
     var dt = E.hint.children[1]; if (dt && !spacio()) dt.lastChild.textContent = " · atrás (inicio)";   /* app que no es de Spacio AM: no sube al Hub */
     var v = inward(st.anchor); E.hint.style.left = (px.t + v[0] * 76) + "px"; E.hint.style.top = (py.t + v[1] * 76) + "px";
     E.hint.dataset.side = v[1] < 0 ? "up" : v[1] > 0 ? "down" : v[0] > 0 ? "right" : "left";
@@ -8544,8 +8546,8 @@
        llamada, al levantar la roca o mientras Alma se acomoda calla (no es un momento importante). */
     if (!AL.on && !AL.min && !stoneDrag && h.getAttribute("data-tb") === "b" && d.querySelector(".tb-barra")) sonidoAlma(o ? "abajo-cierra" : "abajo-abre");
   }
-  /* Sonidos de Alma: una sola puerta (spec R-01; Hub specs/2026-12-18-sonidos-de-alma, familia C · Madera tibia que eligió
-     Juan el 18-dic-2026); nadie toca un sonido suelto. SANav.sonido(momento): isla-abre, isla-cierra, arriba-crece,
+  /* Sonidos de Alma: una sola puerta (spec R-01; Hub specs/2026-12-18-sonidos-de-alma, familia B · Cristal que eligió
+     Juan el 30-dic-2026); nadie toca un sonido suelto. SANav.sonido(momento): isla-abre, isla-cierra, arriba-crece,
      arriba-encoge, abajo-abre, abajo-cierra, clave. El inicio y el fin de la llamada siguen en js/alma-voz.js (sonido()).
      Decisión 158 (docs/decisiones/158-sonidos-de-alma.md): callan con la página al fondo, con
      una llamada en la página, en Modo calma, si el mismo sonó hace menos de 2,5 s o si otro de barra sonó hace menos de

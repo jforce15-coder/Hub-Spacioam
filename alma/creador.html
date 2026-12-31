@@ -295,7 +295,7 @@
   .luzv .grupo button { flex: none; min-height: 44px; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 0 10px; font-size: .78rem; font-weight: 600; color: var(--tinta); }
   .luzv .grupo button[aria-pressed="true"] { background: var(--tinta); color: var(--negro); border-color: var(--tinta); }
   .ficha .pildora.luzb { margin-top: 8px; }
-  .ficha .salto { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(181,67,47,.12); color: var(--grafito); font-size: .84rem; } .ficha .salto b { display: block; } .ficha .salto .pildora { margin-top: 8px; }
+  .ficha .salto { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(181,67,47,.12); color: var(--grafito); font-size: .84rem; } .ficha .salto b, .ficha .salto span { display: block; } .ficha .salto span { margin-top: 8px; } .ficha .salto .pildora { margin-top: 8px; }
   /* Teléfono acostado: el centro es muy bajo; la Profundidad toma la pantalla, la escena a la izquierda y los ajustes a la derecha
      (con lugar para la roca arriba a la izquierda). */
   @media (orientation: landscape) and (max-height: 500px) {
@@ -547,6 +547,8 @@
       rs.type = "button"; rs.setAttribute("aria-expanded", S.stillAbierto ? "true" : "false"); rs.onclick = function () { S.stillAbierto = !S.stillAbierto; pintarFicha(); };
       cu.appendChild(rs);
       if (S.stillAbierto) L.ESQUEMA.ficha.forEach(function (k) { var r = fila(k, st, falta); r.disabled = true; cu.appendChild(r); });
+      var ns = S.escena.video ? 0 : L.saltos(S.escena, p.n).length;   // arriba, para que se vea sin bajar; tocarla lleva al aviso
+      if (ns) { var av = el("button", "resumen falta", (ns === 1 ? "Hay un salto" : "Hay " + ns + " saltos") + " al pasar al " + (p.n + 1) + " ▾"); av.type = "button"; av.onclick = function () { var d = cu.querySelector(".salto"); cu.scrollTop = d.offsetTop - cu.offsetTop; }; cu.appendChild(av); }
       cu.appendChild(el("h4", "", "Qué pasa"));
       var pp = el("button", "papeles"); pp.type = "button"; pp.setAttribute("aria-pressed", S.destino === "escena" ? "true" : "false"); pp.setAttribute("aria-label", "Notas del panel " + p.n + ": dicta aquí");
       if (p.notas.length) {

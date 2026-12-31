@@ -3,7 +3,7 @@
    principal de lo que se le está pidiendo. Tú siempre haces un resumen de lo que entendiste, pero a veces ese resumen no
    es exactamente lo que yo estoy pidiendo.»
    Todo pedido a Claudio o a un agente lleva sus palabras exactas (palabras_de_juan) como la referencia principal; lo que
-   entendió Alma va aparte (resumen_de_alma) y solo ayuda: si no coinciden, mandan sus palabras.
+   entendió Alma va aparte, en la parte privada («Entendió»), y solo ayuda: si no coinciden, mandan sus palabras.
    · Chat del Hub, Chat con Alma, Pendientes, WhatsApp (también la nota de voz transcrita) y Modo calle: su mensaje tal
      cual (el texto del turno, AGENTE_TEXTO_).
    · Llamada (secretaria con «Mejora para Claude» y claudio_pedido): lo que la llamada transcribió de él (ElevenLabs, sus
@@ -77,7 +77,7 @@ function literalDeJuan_(texto) {
 }
 
 /* La regla que va en cada pedido (pasos del JSON). */
-var LITERAL_REGLA_ = 'La referencia principal es contexto.palabras_de_juan: lo que Juan dijo o escribió, tal cual. contexto.resumen_de_alma es solo lo que Alma entendió; si no coinciden, mandan las palabras de Juan.';
+var LITERAL_REGLA_ = 'La referencia principal es contexto.palabras_de_juan: lo que Juan dijo o escribió, tal cual. «Entendió», al final, es solo lo que Alma entendió; si no coinciden, mandan las palabras de Juan.';
 
 /* En el cuerpo del pedido (paraclaude.js): sus palabras arriba, como cita. */
 function literalBloque_(lit) {

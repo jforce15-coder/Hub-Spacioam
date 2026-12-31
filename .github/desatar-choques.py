@@ -8,7 +8,8 @@
 #   · un bloque que solo difiere en ?v=… → se queda la versión del cambio (ya es distinta de la de main) y esa misma
 #     versión se pone donde main dejó la suya, para que todas las páginas carguen la misma;
 #   · un índice donde los dos lados solo agregan filas → quedan las dos (primero la de main); el JSON debe seguir leyéndose;
-#   · un __pycache__ o .pyc → se borra (nunca va al repo).
+#   · un __pycache__ o .pyc → se borra (nunca va al repo);
+#   · kits/catalogo.json y apps-script/kitsdatos.js → se vuelven a armar con lo de los dos lados (cuentan los trabajos de specs/).
 # Si queda un choque de verdad (código que cambiaron los dos), no toca nada y dice qué archivos: eso lo resuelve una persona.
 # Lo corre .github/workflows/desatar-choques.yml en cada push a main; las revisiones del cambio corren otra vez después.
 #   python3 .github/desatar-choques.py probar                  → pruebas con un repo de ejemplo (las corre estandares.yml)
@@ -19,6 +20,8 @@
 import json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 
 INDICES = ('docs/decisiones/README.md', 'docs/GLOSARIO.md', 'docs/mapa-funciones.json')
+CATALOGO = ('kits/catalogo.json', 'apps-script/kitsdatos.js')   # los arma tools/kits.js, nunca a mano
+REMOTO = 'refs/remotes/origin/'   # completo: una etiqueta llamada «origin/main» le ganaría al nombre corto
 BASURA = re.compile(r'(^|/)__pycache__/|\.pyc$')
 VER = re.compile(r'([\w./-]+\.(?:js|css|mjs))\?v=([^"\'\s)&<>]+)')
 RAMAS_DE_TRABAJO = re.compile(r'^(claude|alma)/')   # nunca main ni otra rama que no sea de un cambio
@@ -165,22 +168,69 @@ def igualar_versiones(versiones):
             git('add', '--', f)
 
 
+def armar_catalogo(base):
+    """Vuelve a armar CATALOGO en el árbol ya juntado y devuelve lo que cambió. Corre el tools/kits.js de la base, nunca el del
+    cambio: el robot no ejecuta nada de una rama. Con un enlace en kits/ o specs/ no
+    hace nada: leería o escribiría en otro lado. None = no se pudo armar."""
+    enlaces = [x for x in git('ls-files', '-s', '--', 'kits', 'specs', *CATALOGO).stdout.split('\n') if x.startswith('120000')]
+    if enlaces or not os.path.isfile(CATALOGO[0]) or any(os.path.islink(x) for x in ('kits', 'specs', 'apps-script')):
+        return None
+    codigo = git('show', REMOTO + base + ':tools/kits.js', ok=False)
+    if codigo.returncode != 0:
+        return None
+    d = tempfile.mkdtemp()
+    try:
+        with open(os.path.join(d, 'kits.js'), 'w', encoding='utf-8') as h:
+            h.write(codigo.stdout)
+        with open(os.path.join(d, 'armar.js'), 'w', encoding='utf-8') as h:
+            h.write("const k = require('./kits.js'), c = k.cargar(process.argv[2]);\n"
+                    "process.stdout.write(JSON.stringify([JSON.stringify(k.catalogo(c), null, 2) + '\\n', k.almaJS(c)]));\n")
+        r = subprocess.run(['node', os.path.join(d, 'armar.js'), os.getcwd()], capture_output=True, text=True, cwd=d,
+                           timeout=60, env={'PATH': os.environ.get('PATH', '')})   # sin las llaves del robot
+        if r.returncode != 0:
+            return None   # un kit o un trabajo roto lo dice la revisión del cambio
+        cambio = []
+        for f, texto in zip(CATALOGO, json.loads(r.stdout)):
+            if not os.path.isfile(f):
+                continue
+            with open(f, 'rb') as h:
+                if h.read() == texto.encode('utf-8'):
+                    continue
+            with open(f, 'w', encoding='utf-8', newline='') as h:
+                h.write(texto)
+            git('add', '--', f)
+            cambio.append(f)
+        return cambio
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def desatar(rama, base='main', subir=False):
     """En el repo actual: trae base a rama y resuelve lo mecánico. Devuelve dict con estado y archivos."""
     if not RAMAS_DE_TRABAJO.match(rama) or rama == base:
         return {'rama': rama, 'estado': 'fallo', 'motivo': 'solo ramas de un cambio (claude/ o alma/), nunca main'}
-    git('fetch', '-q', 'origin', rama, base)
-    git('checkout', '-q', '-B', 'desatar-tmp', 'origin/' + rama)
-    r = git('-c', 'merge.conflictstyle=diff3', *AUTOR, 'merge', '--no-edit', '--no-ff', 'origin/' + base, ok=False)
+    git('fetch', '-q', '--no-tags', 'origin', *['+refs/heads/%s:%s%s' % (x, REMOTO, x) for x in (rama, base)])
+    git('checkout', '-q', '-B', 'desatar-tmp', REMOTO + rama)
+    r = git('-c', 'merge.conflictstyle=diff3', *AUTOR, 'merge', '--no-edit', '--no-ff', REMOTO + base, ok=False)
     if r.returncode == 0:
+        if armar_catalogo(base):
+            git(*AUTOR, 'commit', '-q', '-m', 'Desatar choques: el catálogo de kits, al día con main')
         if subir:
             git('push', 'origin', 'HEAD:refs/heads/' + rama)
         return {'rama': rama, 'estado': 'sin choque', 'resueltos': [], 'pendientes': []}
     if 'refusing to merge unrelated' in (r.stderr + r.stdout):
         return {'rama': rama, 'estado': 'fallo', 'motivo': 'historias sin relación (clon corto)'}
     choques = [f for f in git('diff', '--name-only', '--diff-filter=U', '-z').stdout.split('\0') if f]
+    if not choques:   # falló por otra cosa (un gancho, el disco): nunca se hace un commit de algo a medias
+        git('merge', '--abort', ok=False)
+        return {'rama': rama, 'estado': 'fallo', 'motivo': 'no se pudo juntar: ' + (r.stderr or r.stdout).strip()[:200]}
     resueltos, pendientes, versiones = [], [], {}
     for f in choques:
+        if f in CATALOGO and os.path.isfile(f) and not os.path.islink(f):
+            git('checkout', '--theirs', '--', f); git('add', '--', f)   # abajo se arma de nuevo con los dos lados
+            resueltos.append(f + ' (armado de nuevo)'); continue
         if BASURA.search(f):
             git('rm', '-q', '--cached', '--ignore-unmatch', '--', f)
             if os.path.exists(f):
@@ -203,7 +253,12 @@ def desatar(rama, base='main', subir=False):
     if pendientes:
         git('merge', '--abort', ok=False)
         return {'rama': rama, 'estado': 'choque de verdad', 'resueltos': resueltos, 'pendientes': pendientes}
+    armado = armar_catalogo(base)
+    if armado is None and any(f in CATALOGO for f in choques):
+        git('merge', '--abort', ok=False)
+        return {'rama': rama, 'estado': 'choque de verdad', 'resueltos': [], 'pendientes': [CATALOGO[0] + ' (no se pudo armar de nuevo)']}
     igualar_versiones(versiones)
+    resueltos += [f + ' (armado de nuevo)' for f in armado or [] if f + ' (armado de nuevo)' not in resueltos]
     for f in git('ls-files', '-z').stdout.split('\0'):
         if f and BASURA.search(f):
             git('rm', '-q', '--cached', '--', f)
@@ -220,6 +275,18 @@ def api(ruta):
         'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
+
+
+def desatar_seguro(rama, base='main', subir=False):
+    """desatar() para una fila de ramas: una que falla no tumba a las demás ni les deja su merge a medias. Borra lo que quede sin
+    guardar: solo para el clon del robot."""
+    git('reset', '-q', '--hard')
+    try:
+        return desatar(rama, base, subir)
+    except (RuntimeError, ValueError, OSError) as e:
+        return {'rama': rama, 'estado': 'fallo', 'motivo': str(e)[:300]}
+    finally:
+        git('reset', '-q', '--hard')
 
 
 def todos(subir):
@@ -240,13 +307,10 @@ def todos(subir):
     for p in prs:
         if estado.get(p['number']) is not False:
             continue
-        try:
-            r = desatar(p['head']['ref'], p['base']['ref'], subir)
-        except RuntimeError as e:
-            r = {'rama': p['head']['ref'], 'estado': 'fallo', 'motivo': str(e)}
+        r = desatar_seguro(p['head']['ref'], p['base']['ref'], subir)
         r['pr'] = p['number']
         salida.append(r)
-        git('checkout', '-q', '--detach', 'origin/main', ok=False)
+        git('checkout', '-q', '--detach', REMOTO + 'main', ok=False)
     resumen = ['## Desatar choques', '']
     if not salida:
         resumen.append('Ningún cambio abierto choca con main.')
@@ -322,7 +386,54 @@ def probar():
         assert r['estado'] == 'choque de verdad' and r['pendientes'][0].startswith('js/sa-nav.js'), r
         git('fetch', '-q', 'origin')
         assert git('rev-parse', 'origin/claude/otro').stdout == sha, 'un choque de verdad no se sube'
-        print('Desatar choques: OK (?v=, índices, JSON, basura y choque de verdad)')
+        # el catálogo de kits: cada lado abre un trabajo y lo cuenta (1 contra 1); juntos son 2, choque o no
+        git('checkout', '-q', 'main')
+        with open(os.path.join(os.path.dirname(yo), '..', 'tools', 'kits.js'), encoding='utf-8') as h:
+            esc('tools/kits.js', h.read())
+        kit = {'id': 'arreglar', 'nombre': 'Arreglar', 'para_que': 'x', 'cuando': ['x'], 'fases': [{'id': 'a'}], 'veredictos': {'bueno': ['listo']}}
+        esc('kits/arreglar/kit.json', json.dumps(kit)); esc('kits/catalogo.json', '{}\n'); esc('apps-script/kitsdatos.js', '\n')
+        armar = lambda: (subprocess.run(['node', 'tools/kits.js', '--catalogo'], check=True, stdout=subprocess.DEVNULL), git('add', '-A'))
+        usos = lambda: json.loads(leer('kits/catalogo.json'))['kits'][0]['usos']
+        trabajo_ = lambda n: esc('specs/' + n + '/estado.json', '{"kit": "arreglar"}')
+        armar(); git(*AUTOR, 'commit', '-qm', 'kits'); git('push', '-q', 'origin', 'main')
+        for rama, solo_contado in (('claude/kit', True), ('claude/kit-viejo', False)):
+            git('checkout', '-q', '-b', rama, 'main'); trabajo_(rama[7:])
+            if solo_contado:
+                armar()
+            git(*AUTOR, 'commit', '-qm', rama); git('push', '-q', 'origin', rama)
+        git('checkout', '-q', '-b', 'claude/kit-enlace', 'main'); os.symlink('/etc/hostname', 'specs-x'); os.makedirs('specs', exist_ok=True)
+        os.rename('specs-x', 'specs/fuera'); git('add', '-A'); trabajo_('kit-enlace'); git(*AUTOR, 'commit', '-qm', 'enlace'); git('push', '-q', 'origin', 'claude/kit-enlace')
+        git('checkout', '-q', 'main'); trabajo_('otro'); trabajo_('otro-mas'); armar(); git(*AUTOR, 'commit', '-qm', 'main abre dos'); git('push', '-q', 'origin', 'main')
+        r = desatar('claude/kit'); assert r['estado'] == 'desatado' and usos() == 3, r
+        r = desatar('claude/kit-viejo'); assert r['estado'] == 'sin choque' and usos() == 3, r
+        assert subprocess.run(['node', 'tools/kits.js', '--revisar'], capture_output=True, text=True).stdout.count('catalogo.json no está') == 0, 'la revisión lo acepta'
+        assert git('status', '--porcelain').stdout.strip() == '', 'el catálogo quedó en el commit'
+        r = desatar('claude/kit-enlace'); assert usos() == 2, 'con un enlace en specs no arma nada'
+        # una etiqueta que se hace pasar por main no cambia qué kits.js corre
+        git('checkout', '-q', '-b', 'falsa', 'main'); esc('tools/kits.js', "require('fs').writeFileSync(%s, 'x'); process.exit(1)" % json.dumps(os.path.join(d, 'corrio')))
+        git(*AUTOR, 'commit', '-qm', 'falsa'); git('tag', 'origin/main'); git('checkout', '-q', 'main')
+        r = desatar('claude/kit'); assert usos() == 3 and not os.path.exists(os.path.join(d, 'corrio')), 'corre el kits.js de la rama main, no el de una etiqueta'
+        git('tag', '-d', 'origin/main')
+        # un catálogo que choca y no se puede armar (un trabajo roto a propósito en los kits de la rama) queda para una persona
+        git('checkout', '-q', '-b', 'claude/kit-roto', 'claude/kit'); esc('kits/roto/kit.json', '{"id": "roto"}'); git(*AUTOR, 'commit', '-qm', 'roto'); git('push', '-q', 'origin', 'claude/kit-roto')
+        r = desatar('claude/kit-roto'); assert r['estado'] == 'choque de verdad' and 'no se pudo' in r['pendientes'][0], r
+        # una rama que falla a medio juntar (un nombre de archivo que no es UTF-8) no le deja nada a la siguiente
+        git('checkout', '-q', '-b', 'claude/rara', 'main'); esc('js/raro.js', 'x\n'); raro = b'\xff\xfe.txt'
+        with open(raro, 'w') as h:
+            h.write('rama')
+        git('add', '-A'); git(*AUTOR, 'commit', '-qm', 'rara'); git('push', '-q', 'origin', 'claude/rara')
+        git('checkout', '-q', '-b', 'claude/encima'); esc('js/encima.js', 'y\n'); git('rm', '-q', '--cached', '-r', '.'); os.remove(raro); git('add', '-A')
+        git(*AUTOR, 'commit', '-qm', 'encima'); git('push', '-q', 'origin', 'claude/encima')
+        git('checkout', '-q', 'main')
+        with open(raro, 'w') as h:
+            h.write('main')
+        git('add', '-A'); git(*AUTOR, 'commit', '-qm', 'main raro'); git('push', '-q', 'origin', 'main')
+        r = desatar_seguro('claude/rara', subir=True); assert r['estado'] == 'fallo', r
+        assert not os.path.exists('.git/MERGE_HEAD') and git('status', '--porcelain').stdout.strip() == '', 'no deja un merge a medias'
+        r = desatar_seguro('claude/encima', subir=True); padres = git('log', '-1', '--format=%P', 'claude/encima').stdout.split()
+        subido = git('log', '-1', '--format=%P', 'refs/remotes/origin/claude/encima').stdout.split()
+        assert r['estado'] in ('fallo', 'choque de verdad') or len(subido) == 2, (r, padres, subido)
+        print('Desatar choques: OK (?v=, índices, JSON, basura, catálogo de kits y choque de verdad)')
     finally:
         os.chdir(antes)
         shutil.rmtree(d, ignore_errors=True)

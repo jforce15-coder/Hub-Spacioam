@@ -24,8 +24,8 @@ ok(!p({ como_es: 'es 12345678-1234-4123-8123-123456789abc' }).ok && !p({ como_es
 ok(['Copia', 'Toca', 'Elige', 'Llena'].every((v, i) => p({ hacer: ['copiar', 'tocar', 'elegir', 'llenar'][i] }).corto === v + ' «App ID»') && p({ nombre: 'N'.repeat(50) }).corto.length < 60, 'la frase corta siempre tiene menos de 60 letras');
 
 const t = x => c.pideClaroTexto_(x);
-for (const v of ['Copia la API key de OneSignal', 'busca la llave', 'Necesito el App ID y la llave', 'crea un token', 'Pásame las credenciales']) ok(t(v) !== '', 'suelto y vago, vuelve: ' + v);
-for (const v of ['', 'Que inicies sesión en Airbnb', 'Elige cuál reservo: A o B', 'La llave del apartamento 4', 'Copia «App ID» en Settings y pégalo en Ajustes › Llaves', 'Tu contraseña de Airbnb', 'Confirma si seguimos con el plan']) ok(t(v) === '', 'pasa como siempre: ' + (v || '(vacío)'));
+for (const v of ['Copia la API key de OneSignal', 'busca la llave', 'Necesito el App ID y la llave', 'crea un token', 'Pásame las credenciales', 'Que inicies sesión en Airbnb', 'Tu contraseña de Airbnb', 'Entra a tu cuenta de OneSignal']) ok(t(v) !== '', 'suelto y vago, vuelve: ' + v);
+for (const v of ['', 'Que inicies sesión en Airbnb, en Sesiones de los 4, pestaña del Navegador', 'Elige cuál reservo: A o B', 'La llave del apartamento 4', 'Copia «App ID» en Settings y pégalo en Ajustes › Llaves', 'Confirma si seguimos con el plan']) ok(t(v) === '', 'pasa como siempre: ' + (v || '(vacío)'));
 
 /* Una sola función: nadie más arma un pedido para Juan. */
 const L = leer('cuatrolanzar.js'), S = leer('sesiones.js');

@@ -46,9 +46,12 @@ function pideClaro_(p) {
   return { ok: true, corto: corto, nombre: nombre, detalle: detalle };
 }
 /* Lo que el Coordinador escribe suelto en «necesito»: si pide una llave, un ID o un token sin decir cuál («Copia la API key de
-   OneSignal»), vuelve. Lo demás (entrar, elegir, una duda) pasa como siempre. → el error, o '' */
+   OneSignal»), vuelve. Si pide entrar a un sitio sin decir en qué pestaña, también. Lo demás (elegir, una duda) pasa como siempre. → el error, o '' */
 function pideClaroTexto_(t) {
   var n = pideLlano_(t); if (!n) return '';
+  /* Entrar: la sesión de la pestaña de un agente es suya. Si Juan entra en su propio navegador, ahí no sirve: hay que decirle dónde. */
+  if (/\b(inici\w* (la |tu )?sesion|log ?in|sign ?in|loguea\w*|(entres|entra|entrar) (a|en) tu cuenta|tu contrasena)\b/.test(n) && !/\b(sesiones de los 4|pestana)\b/.test(n))
+    return 'necesito: dile dónde entrar para que sirva. Lo mejor: que el Navegador abra esa página en su pestaña; la app se la muestra a Juan ahí mismo y, al entrar, lo lleva a la página del encargo. Si hoy no se puede, escribe que entre en Sesiones de los 4, en la pestaña del Navegador: entrar en otra parte no sirve.';
   var pide = /\b(api ?keys?|rest api|app ?ids?|tokens?|credencial(es)?|(llaves?|claves?) (de|del) (la )?(api|app|servicio|cuenta))\b/.test(n)
     || /\b(busc|copi|consig|consegu|cre|dam|pasam|peg|trae|necesit)\w*\s+(\S+\s+){0,2}(llaves?|keys?|ids?)\b(?!\s+(del?|para el) (apart|edific|puert|carro|cas))/.test(n);
   if (!pide || /«[^»]{2,40}»|"[^"]{2,40}"/.test(String(t))) return '';

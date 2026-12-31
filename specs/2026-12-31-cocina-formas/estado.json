@@ -1,0 +1,17 @@
+{
+  "kit": "construir",
+  "nombre": "cocina-formas",
+  "abierto": "2026-12-31",
+  "fase": "converger",
+  "hechas": {
+    "recibir": "2026-12-31",
+    "especificar": "2026-12-31",
+    "aclarar": "2026-12-31",
+    "planear": "2026-12-31",
+    "tareas": "2026-12-31",
+    "construir": "2026-12-31"
+  },
+  "veredicto": null,
+  "prs": [],
+  "registro": null
+}

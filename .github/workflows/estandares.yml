@@ -271,6 +271,10 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Formas de hacer una receta, cada forma nueva con su fuente y su tiempo, 71 °C en carne molida y huevo y 74 °C en ave, cambiar de forma sin repetir pasos, el reemplazo de lo que falta y nada al Hub (dobles)
+        # 31-dic-2026: Juan eligió «B · Tarjetas de formas» en el banco de Cocina (Decisión 264).
+        run: node .github/cocina-formas.js
+
       - name: Entrada de Cocina y Rueda del Joule, la pregunta según la hora, la rueda A de 20 a 99 con sus atajos, encender sin tiempo y apagar siempre sin irse al inicio (dobles)
         # 29-dic-2026: Juan eligió la rueda A · Perilla en el banco «Cocina y Joule» (Decisión 245).
         run: node .github/cocina-entrada.js

@@ -159,7 +159,9 @@ function vivoTelefonoApi_(ses, b) {
   if (b.activo === false) c.remove('vivo_tel_' + h); else vivoTelPoner_(c, h, b.red);
   /* Temporizadores (temporizador.js): la huella de la lista, para que la app la pida solo si cambió (un pedido por chat). */
   var tempo = ''; try { tempo = tempoHuellaDe_(adm.email); } catch (e) {}
-  return { ok: true, telefono: b.activo !== false, tempo: tempo };
+  /* Buscar en mi teléfono (telefonobusca.js): el id del pedido que espera a la app, o ''. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+  var busca = ''; try { busca = telbEspera_(ses, adm, b); } catch (e) { console.error('telbEspera_: ' + e); }
+  return { ok: true, telefono: b.activo !== false, tempo: tempo, busca: busca };
 }
 /* La huella de la red: 16 cifras hex o nada (lo demás no se guarda) */
 function vivoRed_(r) { r = String(r || '').toLowerCase(); return /^[0-9a-f]{16}$/.test(r) ? r : ''; }

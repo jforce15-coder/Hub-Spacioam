@@ -125,7 +125,7 @@ function historialSinPrivado_(filas) {
     var c = f && f.ui && f.ui.createSurface && f.ui.createSurface.components, t = String(f && f.texto || '');
     if (c && c[0] && c[0].component === 'TarjetaDatos') return false;
     if (typeof chatEsDesarrollo_ === 'function' && chatEsDesarrollo_(f)) return false;   // el hilo de Claudio es solo de Juan. Decisión 213 (docs/decisiones/213-un-solo-hilo-con-claudio.md)
-    if ((Array.isArray(f && f.acciones) ? f.acciones : []).some(function (a) { return a && a.tipo === 'tarjetas'; })) return false;
+    if ((Array.isArray(f && f.acciones) ? f.acciones : []).some(function (a) { return a && (a.tipo === 'tarjetas' || a.tipo === 'telefono'); })) return false;   // y lo que encontró en su iPhone. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
     if (/revisi[oó]n de permisos|entradas? cambiar[ií]an?/i.test(t)) return false;   // sombrapermisos.js, temporal
     if (/l[ií]mite/i.test(t) && /tarjeta|\bbac\b|prom[eé]rica/i.test(t)) return false;
     return !(/tarjeta|estado de cuenta|contado|m[ií]nimo|l[ií]mite|\bbac\b|promerica/i.test(t) && /\d[\d,]*\.\d{2}|\b\d{4,}\b|\d[.,]\d{3}\b|\d\s*mil\b|(?:\bQ|\$)\s?\d|\d\s*(?:quetzal|d[oó]lar)/i.test(t));

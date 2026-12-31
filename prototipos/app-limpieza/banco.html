@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App de limpieza</title>
+<style>
+:root{--bg:#F6F3EE;--fg:#2E2D2C;--muted:#6B6560;--line:#E3DCD3;--panel:#fff;--suave:#EFEAE3;
+--az:#2B6796;--az-t:#E1ECF5;--az-v:#7FB4DA;--am:#8F5600;--am-t:#FCEBC8;--am-v:#F2A93B;--ve:#23704B;--ve-t:#DDF0E5;--ve-v:#5DBB8A;--ro:#AE3B2A;--ro-t:#F9E3DE;--ro-v:#E3705C;
+--display:Valky,Georgia,"Times New Roman",serif;--body:Montserrat,-apple-system,system-ui,"Segoe UI",sans-serif;--ease:cubic-bezier(.22,.61,.36,1);color-scheme:light}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--fg)}
+body{font:15px/1.4 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+main.banco{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);padding:6px 12px 10px}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 6px}.cab h1{margin:0;font:400 1.08rem/1.15 var(--display)}
+.escena{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.pant{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:4px 2px 8px;overflow-y:auto;scrollbar-width:none}.pant::-webkit-scrollbar{display:none}
+.hola{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.hola h2{margin:0;font:400 1.55rem/1.1 var(--display)}.hola p{margin:2px 0 0;color:var(--muted);font-size:.88rem}
+.cuenta{flex:none;font-weight:700;font-size:.86rem;background:var(--panel);border-radius:999px;padding:7px 12px}
+.tar{background:var(--panel);border-radius:22px;padding:16px;display:grid;gap:12px}
+.tar h3{margin:0;font:400 2.5rem/1 var(--display);letter-spacing:-.01em}.tar .sub{margin:3px 0 0;color:var(--muted);font-size:.92rem}
+.fil{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.est{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:7px 12px 7px 9px;font-weight:700;font-size:.84rem;white-space:nowrap}
+.est svg{width:17px;height:17px;flex:none}
+.dentro{background:var(--az-t);color:var(--az)}.salio,.limpia{background:var(--am-t);color:var(--am)}.listo{background:var(--ve-t);color:var(--ve)}.falta{background:var(--ro-t);color:var(--ro)}
+.porque{display:flex;gap:9px;align-items:center;font-size:.92rem;line-height:1.35;margin:0}.porque svg{width:22px;height:22px;flex:none;color:var(--muted)}
+.gran{border:0;border-radius:18px;min-height:58px;width:100%;font-weight:700;font-size:1.08rem;background:var(--fg);color:#fff;transition:transform .12s var(--ease)}
+.gran:active{transform:scale(.98)}.gran.ve{background:var(--ve)}.gran.sec{background:var(--suave);color:var(--fg);min-height:50px;font-size:.96rem}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0;padding:0;list-style:none;font-size:.74rem;font-weight:600;color:var(--muted);text-align:center}
+.pasos li:before{content:"";display:block;height:6px;border-radius:6px;background:var(--line);margin-bottom:5px;transition:background .3s}
+.pasos li.ya{color:var(--fg)}.pasos li.ya:before{background:var(--am-v)}
+.lis{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.lis button{width:100%;border:0;background:var(--panel);border-radius:16px;min-height:58px;padding:8px 12px;display:flex;align-items:center;gap:12px;text-align:left}
+.lis b{font:400 1.3rem/1 var(--display);min-width:50px}.lis span.d{flex:1;min-width:0;font-size:.84rem;color:var(--muted);line-height:1.3}
+.lis button[aria-current="true"]{box-shadow:0 0 0 2px var(--fg)}
+.ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}.ic svg{width:19px;height:19px}
+/* B: el edificio */
+.edi{flex:1 1 200px;min-height:200px;display:grid}.edi svg{width:100%;height:100%;display:block}
+.cu{cursor:pointer}.cu .p{transition:fill .5s,stroke .5s}.cu .m{transition:stroke .5s}.cu text{font:600 13px var(--body);fill:var(--fg)}
+.cu.mia .p{stroke-width:3}.cu .fig{transition:transform 1.5s var(--ease),opacity .5s 1.1s}.cu.sale .fig{transform:translate(-46px,16px);opacity:0}.cu.fuera .fig{opacity:0;transition:none}
+.ley{display:flex;gap:12px;flex-wrap:wrap;font-size:.78rem;font-weight:600;color:var(--muted);justify-content:center}.ley i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+/* C: la ruta */
+.rut{position:relative;margin:0;padding:0;list-style:none;display:grid;gap:0}
+.rut>li{display:grid;grid-template-columns:52px 34px minmax(0,1fr);gap:9px;position:relative;padding-bottom:14px}
+.rut>li:not(:last-child):after{content:"";position:absolute;left:76px;top:32px;bottom:-2px;width:4px;border-radius:4px;background:var(--line)}
+.rut>li.ya:after{background:var(--ve-v)!important}
+.rut time{font-weight:700;font-size:.9rem;padding-top:7px;text-align:right}.rut .cj{background:var(--panel);border-radius:18px;padding:11px 14px;min-width:0}
+.rut .cj h3{margin:0;font:400 1.4rem/1.1 var(--display)}.rut .cj p{margin:2px 0 0;font-size:.86rem;color:var(--muted)}.rut .cj .pasos{margin-top:12px}.rut .cj .gran{margin-top:10px;min-height:52px}
+.rut .mini{border:0;background:none;padding:0;text-align:left;width:100%;min-height:36px}
+/* aviso */
+.avi{position:absolute;left:4px;right:4px;top:2px;z-index:5;background:var(--fg);color:#fff;border-radius:24px;padding:15px;display:grid;gap:12px;transform:translateY(-115%);visibility:hidden;transition:transform .5s var(--ease),visibility 0s .5s}
+.avi.on{transform:none;visibility:visible;transition:transform .55s cubic-bezier(.2,1.15,.4,1)}
+.avi .t{display:flex;gap:13px;align-items:center}.avi h3{margin:0;font:400 1.45rem/1.12 var(--display)}.avi p{margin:3px 0 0;font-size:.9rem;opacity:.86}
+.rel{flex:none;width:58px;height:58px;position:relative;display:grid;place-items:center;font-weight:700;font-size:.92rem}.rel svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.rel circle{fill:none;stroke-width:5}.rel .c2{stroke:var(--am-v);stroke-dasharray:157;stroke-linecap:round}.avi.on .c2{animation:reloj 30s linear forwards}@keyframes reloj{to{stroke-dashoffset:157}}
+.avi .gran{background:var(--am-v);color:#2B1B00}.avi .gran.sec{background:rgba(255,255,255,.15);color:#fff}
+.foto{border-radius:16px;overflow:hidden;background:#E9E2D8;position:relative}.foto svg{display:block;width:100%;height:auto;max-height:180px}
+/* semana */
+.gr{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:132px}.gr div{display:grid;gap:5px;text-align:center;font-size:.8rem;font-weight:600;color:var(--muted);align-content:end;height:100%}
+.gr i{display:block;border-radius:9px 9px 4px 4px;background:var(--az-v)}.gr .mx i{background:var(--am-v)}.gr .mx{color:var(--fg)}.gr em{font-style:normal;color:var(--fg)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nums div{background:var(--panel);border-radius:18px;padding:12px 10px}.nums b{display:block;font:400 1.75rem/1 var(--display)}.nums span{font-size:.78rem;color:var(--muted);line-height:1.25;display:block;margin-top:5px}
+.tar h4{margin:0;font-size:1rem}
+/* recepción */
+.rec{background:var(--panel);border-radius:20px;padding:13px;display:grid;gap:10px}.rec .fil{align-items:center}.rec h3{margin:0;font:400 1.6rem/1 var(--display)}
+.nav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--panel);border-radius:22px;padding:5px;margin-bottom:8px}
+.nav button{border:0;background:none;border-radius:18px;min-height:52px;display:grid;place-items:center;align-content:center;gap:2px;font-size:.78rem;font-weight:700;color:var(--muted)}.nav svg{width:22px;height:22px}.nav button[aria-current="page"]{background:var(--suave);color:var(--fg)}
+[hidden]{display:none!important}
+/* dock */
+.dock{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line);min-width:0}
+.tabs{display:flex;gap:4px}.tabs button{border:0;background:none;padding:4px 10px;min-height:32px;border-radius:999px;font-size:.76rem;font-weight:600;color:var(--muted)}.tabs button[aria-selected="true"]{background:var(--suave);color:var(--fg)}
+.fila{display:none;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none;min-height:46px;align-items:center}.fila.on{display:flex}.fila>*{flex:none}
+.op{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:7px 12px;font-size:.82rem;font-weight:600;min-height:42px;text-align:left}.op[aria-pressed="true"]{background:var(--fg);color:#fff;border-color:var(--fg)}
+@media(min-width:900px){main.banco{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);column-gap:24px}.cab{grid-column:1/-1}.dock{border-top:0;border-left:1px solid var(--line);padding:0 0 0 20px;align-content:start}.fila{display:flex;flex-wrap:wrap}.tabs{display:none}.escena{max-width:430px;width:100%;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="banco" data-una-pantalla data-sin-mapa>
+<header class="cab"><h1>App de limpieza</h1></header>
+<section class="escena" id="escena" aria-label="La app">
+  <div class="avi" id="avi" role="alertdialog" aria-label="Un apartamento quedó libre" inert></div>
+  <div class="pant" id="pant"></div>
+  <nav class="nav" id="nav" aria-label="Menú">
+    <button type="button" data-v="hoy"><svg viewBox="0 0 24 24"><use href="#i-casa"/></svg>Hoy</button>
+    <button type="button" data-v="semana"><svg viewBox="0 0 24 24"><use href="#i-barras"/></svg>Mi semana</button>
+    <button type="button" data-v="ayuda"><svg viewBox="0 0 24 24"><use href="#i-ayuda"/></svg>Ayuda</button>
+  </nav>
+</section>
+<section class="dock" aria-label="Opciones">
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab="opciones">Cómo se ve</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="pasa">Qué pasa</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="quien">Quién mira</button>
+  </div>
+  <div class="fila on" id="opciones" role="tabpanel">
+    <button type="button" class="op" data-op="A" aria-pressed="true">A · La siguiente</button>
+    <button type="button" class="op" data-op="B" aria-pressed="false">B · El edificio</button>
+    <button type="button" class="op" data-op="C" aria-pressed="false">C · La ruta</button>
+  </div>
+  <div class="fila" id="pasa" role="tabpanel">
+    <button type="button" class="op" data-pasa="huesped">El huésped avisa que salió</button>
+    <button type="button" class="op" data-pasa="once">Dan las 11:00</button>
+    <button type="button" class="op" data-pasa="cero">Empezar de nuevo</button>
+  </div>
+  <div class="fila" id="quien" role="tabpanel">
+    <button type="button" class="op" data-quien="ella" aria-pressed="true">Limpieza</button>
+    <button type="button" class="op" data-quien="rec" aria-pressed="false">Recepción</button>
+  </div>
+</section>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="i-casa" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></g>
+<g id="i-barras" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 19v-6M12 19V6M19 19v-9"/></g>
+<g id="i-ayuda" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v11h-7l-4 4v-4H5z"/><path d="M9 10.5h6"/></g>
+<g id="i-dentro" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-8M3 15h18v3M21 15v-1a3 3 0 0 0-3-3H9v4"/><circle cx="6" cy="12" r="1"/></g>
+<g id="i-salio" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9h10v11H7zM10 9V5h4v4M10 13v3M14 13v3"/></g>
+<g id="i-limpia" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 11 13M8 13h7l1 7H6z"/></g>
+<g id="i-listo" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></g>
+<g id="i-falta" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 6v7M12 17.5v.1"/></g>
+<g id="i-tel" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-4 4v-4H4z"/></g>
+<g id="i-reloj" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></g>
+</defs></svg>
+<script>
+(function(){'use strict';
+var $=function(i){return document.getElementById(i)},T={dentro:'Hay huésped',salio:'Ya salió',limpia:'Limpiando',listo:'Listo',falta:'Falta algo'};
+var PASOS=['Voy','Llegué','Limpio','Foto'],BOT=['Voy para allá','Ya llegué','Terminé de limpiar','Tomar la foto'];
+var E,AP,sig=null;
+function cero(){E={op:E?E.op:'A',v:'hoy',quien:'ella',hora:'8:05',sel:'303',sale:null};
+ AP={'302':{e:'listo',h:'8:00',p:'Lo terminaste a las 7:50',i:'i-listo',k:4,entra:'Entra alguien a las 15:00'},
+ '303':{e:'dentro',h:'11:00',p:'Sale a las 11:00',i:'i-reloj',k:0,entra:'Entra alguien a las 15:00'},
+ '401':{e:'dentro',h:'11:00',p:'Sale a las 11:00',i:'i-reloj',k:0,entra:'Nadie entra hoy'},
+ '203':{e:'dentro',h:'12:00',p:'Pidió salir a las 12:00',i:'i-reloj',k:0,entra:'Entra alguien a las 16:00'}}}
+var MIAS=['302','303','401','203'];
+function ico(i){return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#'+i+'"/></svg>'}
+function tx(n){var a=AP[n];return a.duda&&a.e==='salio'?'Debió salir':T[a.e]}
+function est(n){var e=AP[n].e;return '<span class="est '+e+'">'+ico('i-'+e)+tx(n)+'</span>'}
+function boton(n){var a=AP[n];if(a.e==='listo')return '';
+ if(a.e==='dentro')return '<button type="button" class="gran sec" data-a="espera">Te avisamos cuando salga</button>';
+ if(a.e==='falta')return '<button type="button" class="gran ve" data-a="puse" data-n="'+n+'">Ya la puse</button>';
+ return '<button type="button" class="gran" data-a="paso" data-n="'+n+'">'+BOT[a.k]+'</button>'}
+function pasos(n){var a=AP[n];if(a.e==='dentro')return '';return '<ol class="pasos">'+PASOS.map(function(p,k){return '<li'+(k<a.k||a.e==='listo'?' class="ya"':'')+'>'+p+'</li>'}).join('')+'</ol>'}
+function cuarto(){return '<div class="foto"><svg viewBox="0 0 320 150" role="img" aria-label="Foto de ejemplo: falta una toalla"><rect width="320" height="150" fill="#EFE8DD"/><rect y="104" width="320" height="46" fill="#D9CDBC"/><rect x="34" y="42" width="150" height="34" rx="8" fill="#C9B79F"/><path d="M28 74h162l16 44H16z" fill="#FBF8F3"/><path d="M34 88h160l12 30H16z" fill="#BFCBD3"/><rect x="50" y="62" width="50" height="17" rx="8" fill="#fff"/><rect x="116" y="62" width="50" height="17" rx="8" fill="#fff"/><rect x="236" y="62" width="58" height="56" rx="6" fill="#B79F82"/><rect x="243" y="52" width="20" height="10" rx="3" fill="#fff"/><rect x="265" y="40" width="28" height="22" rx="5" fill="none" stroke="#AE3B2A" stroke-width="2.5" stroke-dasharray="5 4"/></svg></div>'}
+function tarjeta(n){var a=AP[n];return '<article class="tar"><div class="fil"><div><h3>'+n+'</h3><p class="sub">Edificio de ejemplo · '+a.entra+'</p></div>'+est(n)+'</div>'+
+ (a.e==='falta'?cuarto()+'<p class="porque">'+ico('i-falta')+'<span>En la foto falta <b>una toalla</b>. Ponla y listo.</span></p>':'<p class="porque">'+ico(a.i)+'<span>'+a.p+'</span></p>')+pasos(n)+boton(n)+'</article>'}
+function lista(quita){return '<ul class="lis">'+MIAS.filter(function(n){return n!==quita}).map(function(n){var a=AP[n];return '<li><button type="button" data-sel="'+n+'"><span class="ic '+a.e+'">'+ico('i-'+a.e)+'</span><b>'+n+'</b><span class="d">'+tx(n)+'<br>'+a.p+'</span></button></li>'}).join('')+'</ul>'}
+function hola(){var h=MIAS.filter(function(n){return AP[n].e==='listo'}).length,l=MIAS.filter(function(n){return AP[n].e==='salio'}).length;
+ return '<div class="hola"><div><h2>Hola, Ana</h2><p>'+(h===4?'Terminaste por hoy. ¡Gracias!':l?(l===1?'Hay uno libre para limpiar':'Hay '+l+' libres para limpiar'):'Son las '+E.hora)+'</p></div><span class="cuenta">'+h+' de 4 listos</span></div>'}
+/* El edificio: cuartos dibujados en perspectiva; el color y la figura dicen lo mismo que el texto */
+var OTROS={'402':'dentro','403':'listo','202':'listo','201':'dentro','301':'listo'},COL={dentro:['#E1ECF5','#5E9CC9'],salio:['#FCEBC8','#E79A22'],limpia:['#FCEBC8','#E79A22'],listo:['#DDF0E5','#4BAA79'],falta:['#F9E3DE','#DB624D']};
+function P(u,v,z){return (150+u*.93-v*.86).toFixed(1)+','+(u*.27+v*.33-z).toFixed(1)}
+function edificio(){var s='<svg viewBox="55 -42 365 318" role="group" aria-label="El edificio">',w=88,d=104,g=6;
+ [2,3,4].forEach(function(f,fi){var y=160-fi*80;s+='<g transform="translate(0,'+y+')">';
+  [3,2,1].reverse().forEach(function(c){var n=''+f+'0'+c,mia=MIAS.indexOf(n)>=0,e=mia?AP[n].e:OTROS[n],k=COL[e],u=(c-1)*(w+g),q=function(a,b,z){return P(u+a,b,z||0)};
+   s+='<g class="cu'+(mia?' mia':'')+(e!=='dentro'?(E.sale===n?' sale':' fuera'):'')+'"'+(mia?' data-sel="'+n+'" role="button" tabindex="0"':'')+' aria-label="'+n+': '+T[e]+'" opacity="'+(mia?1:.62)+'">'+
+   '<polygon class="p" points="'+[q(0,0),q(w,0),q(w,d),q(0,d)].join(' ')+'" fill="'+k[0]+'" stroke="'+k[1]+'" stroke-width="1.6" stroke-linejoin="round"/>'+
+   '<polyline class="m" points="'+[q(0,d,36),q(0,0,36),q(w,0,36),q(w,0)].join(' ')+'" fill="none" stroke="'+k[1]+'" stroke-width="1.2" opacity=".75"/><line x1="'+q(0,0).split(',')[0]+'" y1="'+q(0,0).split(',')[1]+'" x2="'+q(0,0,36).split(',')[0]+'" y2="'+q(0,0,36).split(',')[1]+'" stroke="'+k[1]+'" stroke-width="1.2" opacity=".75"/>'+
+   '<polygon points="'+[q(24,12,9),q(74,12,9),q(74,62,9),q(24,62,9)].join(' ')+'" fill="#fff" stroke="#CFC6BA"/><polygon points="'+[q(24,62,9),q(74,62,9),q(74,62),q(24,62)].join(' ')+'" fill="#E4DCD1"/><polygon points="'+[q(24,34,10),q(74,34,10),q(74,62,10),q(24,62,10)].join(' ')+'" fill="'+k[1]+'" opacity=".45"/>';
+   var o=q(26,82).split(',');s+='<g class="fig"><circle cx="'+o[0]+'" cy="'+(o[1]-25)+'" r="5.5" fill="#3E4A66"/><rect x="'+(o[0]-6)+'" y="'+(o[1]-19)+'" width="12" height="19" rx="6" fill="#3E4A66"/><rect x="'+(+o[0]+9)+'" y="'+(o[1]-11)+'" width="9" height="11" rx="2" fill="#B3553E"/></g>';
+   var t=q(60,90).split(',');s+='<text x="'+t[0]+'" y="'+t[1]+'" text-anchor="middle">'+n+'</text></g>'});
+  s+='</g>'});return s+'</svg>'}
+function ruta(){return '<ol class="rut">'+MIAS.map(function(n){var a=AP[n],on=n===E.sel&&a.e!=='listo';return '<li class="'+(a.e==='listo'?'ya':'')+'"><time>'+a.h+'</time><span class="ic '+a.e+'">'+ico('i-'+a.e)+'</span><div class="cj"><button type="button" class="mini" data-sel="'+n+'"><h3>'+n+'</h3><p><b>'+tx(n)+'.</b> '+(a.e==='falta'?'En la foto falta una toalla':a.p)+'</p></button>'+(on?pasos(n)+boton(n):'')+'</div></li>'}).join('')+'</ol>'}
+function semana(){var H=[['7',1],['8',3],['9',4],['10',6],['11',9],['12',2]];return '<div class="hola"><div><h2>Mi semana</h2><p>Datos de ejemplo</p></div></div><div class="nums"><div><b>18</b><span>limpiezas</span></div><div><b>7</b><span>empezaste antes de las 11</span></div><div><b>16</b><span>listas a la primera foto</span></div></div><article class="tar"><h4>A qué hora quedan libres</h4><div class="gr">'+H.map(function(x){return '<div'+(x[1]===9?' class="mx"':'')+'><em>'+x[1]+'</em><i style="height:'+x[1]*8.5+'px"></i>'+x[0]+'</div>'}).join('')+'</div><p class="porque">'+ico('i-reloj')+'<span>Más de la mitad ya está libre a las 10. Mañana, el primero será el <b>302</b>.</span></p></article>'}
+function ayuda(){return '<div class="hola"><div><h2>¿Qué pasó?</h2><p>Toca una y el equipo lo ve al momento</p></div></div>'+['No puedo entrar','Todavía hay alguien','Falta o se rompió algo','No puedo ir'].map(function(t){return '<button type="button" class="gran sec" data-a="aviso" style="min-height:66px;background:#fff">'+t+'</button>'}).join('')}
+function recep(){return '<div class="hola"><div><h2>Salidas de hoy</h2><p>Toca cuando entreguen el apartamento</p></div></div>'+['303','401','203'].map(function(n){var a=AP[n],f=a.e!=='dentro';return '<article class="rec"><div class="fil"><div><h3>'+n+'</h3><p class="sub" style="margin:3px 0 0;color:var(--muted);font-size:.88rem">'+a.p+'</p></div>'+est(n)+'</div>'+(f?(a.mal?'<p class="porque">'+ico('i-salio')+'<span>Maletas guardadas en recepción</span></p>':'<button type="button" class="gran sec" data-a="mal" data-n="'+n+'">Dejó maletas</button>'):'<button type="button" class="gran" data-a="entrego" data-n="'+n+'">Ya salió</button>')+'</article>'}).join('')}
+function foco(){if(AP[E.sel]&&AP[E.sel].e!=='listo')return E.sel;var l=MIAS.filter(function(n){return AP[n].e!=='listo'});l.sort(function(a,b){return (AP[a].e==='dentro')-(AP[b].e==='dentro')});return E.sel=l[0]||'302'}
+function pinta(){var h='',rec=E.quien==='rec',n=foco();$('nav').hidden=rec;
+ if(rec)h=recep();else if(E.v==='semana')h=semana();else if(E.v==='ayuda')h=ayuda();
+ else if(E.op==='A')h=hola()+tarjeta(n)+lista(n);
+ else if(E.op==='B')h=hola()+'<div class="edi">'+edificio()+'</div><div class="ley"><span><i style="background:var(--az-v)"></i>Hay huésped</span><span><i style="background:var(--am-v)"></i>Libre</span><span><i style="background:var(--ve-v)"></i>Listo</span></div>'+tarjeta(n);
+ else h=hola()+ruta();
+ $('pant').innerHTML=h;
+ [].forEach.call(document.querySelectorAll('#nav button'),function(b){if(b.dataset.v===E.v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ [].forEach.call(document.querySelectorAll('[data-op]'),function(b){b.setAttribute('aria-pressed',b.dataset.op===E.op)});[].forEach.call(document.querySelectorAll('[data-quien]'),function(b){b.setAttribute('aria-pressed',b.dataset.quien===E.quien)})}
+function cierra(){$('avi').classList.remove('on');$('avi').inert=true}
+function sale(n,p,i,hora){if(AP[n].e!=='dentro')return;var a=AP[n];a.p=p;a.i=i;E.hora=hora;E.sel=n;E.sale=null;pinta();
+ a.e='salio';a.duda=i==='i-reloj';if(E.quien==='ella'){E.sale=n;if(E.op==='B'&&E.v==='hoy'){var g=document.querySelector('.cu[data-sel="'+n+'"]');if(g){g.classList.add('sale');clearTimeout(sig);sig=setTimeout(function(){E.sale=null;pinta()},1500)}else pinta()}else pinta();avisa(n,p)}else pinta()}
+function avisa(n,p){$('avi').innerHTML='<div class="t"><span class="rel"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="25" stroke="rgba(255,255,255,.2)"/><circle class="c2" cx="29" cy="29" r="25"/></svg>'+ico('i-salio').replace('<svg','<svg style="position:static;transform:none;width:24px;height:24px"')+'</span><div><h3>El '+n+(AP[n].duda?' ya debió salir':' ya está libre')+'</h3><p>'+p+'.'+(AP[n].duda?'':' Ganas casi 3 horas.')+'</p></div></div><div class="dos"><button type="button" class="gran sec" data-a="luego">Más tarde</button><button type="button" class="gran" data-a="voy" data-n="'+n+'">Voy</button></div>';
+ var x=$('avi');x.classList.remove('on');void x.offsetWidth;x.classList.add('on');x.inert=false}
+function accion(b){var a=b.dataset.a,n=b.dataset.n,p=AP[n];
+ if(a==='voy'){p.k=1;p.e='salio';p.p='Vas en camino';E.v='hoy';E.sel=n;cierra()}
+ else if(a==='luego')cierra();
+ else if(a==='paso'){p.k++;if(p.k===1)p.p='Vas en camino';if(p.k===2){p.e='limpia';p.p='Empezaste a las '+E.hora}if(p.k===3)p.p='Una foto desde la puerta y listo';if(p.k===4){if(n==='303')p.e='falta';else{p.e='listo';p.p='Listo a la primera foto'}}}
+ else if(a==='puse'){p.e='listo';p.p='Corregido antes de que llegue el huésped'}
+ else if(a==='entrego'){sale(n,'Lo avisó recepción a las '+E.hora,'i-tel',E.hora);return}
+ else if(a==='mal')p.mal=true;
+ else if(a==='aviso'){b.textContent='Avisado ✓';b.style.background='var(--ve-t)';return}
+ else return;pinta()}
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a],[data-sel],[data-v],[data-op],[data-pasa],[data-quien],[data-tab]');if(!b)return;var d=b.dataset;
+ if(d.a)return accion(b);
+ if(d.tab){[].forEach.call(document.querySelectorAll('[data-tab]'),function(t){t.setAttribute('aria-selected',t===b);$(t.dataset.tab).classList.toggle('on',t===b)});return}
+ if(d.sel){E.sel=d.sel;if(AP[d.sel].e==='listo'){return}}
+ else if(d.v){E.v=d.v;cierra()}else if(d.op){E.op=d.op;E.v='hoy';E.quien='ella'}else if(d.quien){E.quien=d.quien;cierra()}
+ else if(d.pasa==='cero'){cierra();cero()}
+ else if(d.pasa==='huesped'){E.quien='ella';E.v='hoy';if(AP['303'].e!=='dentro'){cierra();cero()}sale('303','El huésped escribió que ya salió','i-tel','8:05');return}
+ else if(d.pasa==='once'){E.quien='ella';E.v='hoy';if(AP['401'].e!=='dentro'){cierra();cero()}sale('401','Ya pasó la hora de salida: toca antes de entrar','i-reloj','11:00');return}
+ pinta()});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.cu')){e.preventDefault();E.sel=e.target.closest('.cu').dataset.sel;pinta()}});
+cero();pinta()})();
+</script>
+</body>
+</html>

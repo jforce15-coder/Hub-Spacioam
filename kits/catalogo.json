@@ -24,9 +24,9 @@
         "consejo",
         "cierre"
       ],
-      "estado": "probado",
-      "usos": 13,
-      "abiertos": 9
+      "estado": "nuevo",
+      "usos": 0,
+      "abiertos": 0
     },
     {
       "id": "construir",
@@ -57,9 +57,9 @@
         "consejo",
         "cierre"
       ],
-      "estado": "probado",
-      "usos": 90,
-      "abiertos": 80
+      "estado": "nuevo",
+      "usos": 2,
+      "abiertos": 2
     },
     {
       "id": "evaluar-idea",
@@ -85,9 +85,9 @@
         "decidir",
         "cierre"
       ],
-      "estado": "probado",
-      "usos": 9,
-      "abiertos": 2
+      "estado": "nuevo",
+      "usos": 0,
+      "abiertos": 0
     },
     {
       "id": "operacion",

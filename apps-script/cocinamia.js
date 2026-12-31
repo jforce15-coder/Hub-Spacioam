@@ -59,16 +59,17 @@ function cmiHerr_(email) { var l = cmiLeer_(CMI_HERR_PROP_, email, []); return A
 function cmiHecho_(email) { var h = cmiLeer_(CMI_HECHO_PROP_, email, {}); h.recetas = h.recetas && typeof h.recetas === 'object' ? h.recetas : {}; h.videos = Number(h.videos) || 0; return h; }
 
 /* ── La foto de una herramienta: privada, en el Drive de Alma ── */
-function cmiCarpeta_() {
-  var raiz = DriveApp.getRootFolder(), it = raiz.getFoldersByName(CMI_CARPETA_);
-  return it.hasNext() ? it.next() : raiz.createFolder(CMI_CARPETA_);
+function cmiCarpeta_(nombre) {   // sin nombre, la de las herramientas; las recetas propias (misrecetas.js) tienen la suya
+  nombre = nombre || CMI_CARPETA_;
+  var raiz = DriveApp.getRootFolder(), it = raiz.getFoldersByName(nombre);
+  return it.hasNext() ? it.next() : raiz.createFolder(nombre);
 }
 /* foto: data:image/jpeg;base64,… (la página la achica antes). → id del archivo o ''. */
-function cmiFotoGuardar_(foto, nombre) {
+function cmiFotoGuardar_(foto, nombre, carpeta, tope) {
   var m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(foto || ''));
-  if (!m || m[2].length > CMI_FOTO_MAX_) return '';
+  if (!m || m[2].length > (tope || CMI_FOTO_MAX_)) return '';
   var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), 'image/' + m[1], cmiTxt_(nombre, 40).replace(/[^\w\- ]/g, '') + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1]));
-  return cmiCarpeta_().createFile(blob).getId();
+  return cmiCarpeta_(carpeta).createFile(blob).getId();
 }
 function cmiFotoUrl_(id) {
   if (!id) return '';
@@ -222,6 +223,7 @@ function cocinaApi_(ses, b) {
   b = b || {};
   var que = String(b.que || 'herramientas');
   if (que === 'herramientas') return { ok: true, herramientas: cmiListar_(email), tipos: cmiTiposPublicos_(), nivel: cmiNivel_(email) };
+  if (/^(mis_recetas|receta_(foto|contar|guardar|borrar))$/.test(que)) return misRecetasApi_(email, b);   // las recetas propias (misrecetas.js)
   if (que === 'reconocer') return cmiReconocer_(b.foto);
   if (que === 'disenar') return cmiDisenar_(email, b);
   var soltar = typeof candadoTomar_ === 'function' ? candadoTomar_(15000, { lanzar: true }) : function () {};

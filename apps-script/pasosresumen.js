@@ -119,6 +119,9 @@ var PASOS_FRASES_ = {
   busqueda: ['Abrí varias páginas para buscar', 'Quise abrir varias páginas para buscar'],
   pagina: ['Preparé una página', 'Quise preparar una página'],
   libro: ['Anoté un libro', 'Quise anotar un libro'],
+  receta: ['Guardé tu receta', 'Quise guardar tu receta'],
+  'receta:cambio': ['Cambié tu receta', 'Quise cambiar tu receta'],
+  'receta:quito': ['Borré tu receta', 'Quise borrar tu receta'],
   biblioteca: ['Le pasé tu correo', 'Quise pasarle tu correo']
 };
 /* Un detalle para la pantalla: nunca los datos de acceso ni los montos. Pura. */
@@ -186,6 +189,7 @@ function pasoDeHecha_(h, tsMsg) {
     case 'resuelta': if (/reabierta/.test(r)) v = 'reabrio'; break;
     case 'vigilancia': v = /^Dejé de vigilar/.test(r) ? 'quito' : /^Sin aviso/.test(r) ? 'sinvuelo' : /^Aviso de aterrizaje/.test(r) ? 'vuelo' : ''; d = cola; break;
     case 'temporizador': if (/quitado/.test(r)) v = 'quito'; break;
+    case 'receta': v = /cambiada/.test(r) ? 'cambio' : /borrada/.test(r) ? 'quito' : ''; d = cola; break;
   }
   var f = (Object.prototype.hasOwnProperty.call(PASOS_FRASES_, h.tipo) && PASOS_FRASES_[v ? h.tipo + ':' + v : h.tipo]) || PASOS_FRASES_.otro;
   var o = { t: f[h.error ? 1 : 0], a: pasosCorto_(a, 24), ts: pasosMs_(h.ts) || pasosMs_(tsMsg) };

@@ -14,7 +14,7 @@ var KITS_DATOS_ = {
    "no_cuando": [
     "Juan ya dijo que se hace (construir)"
    ],
-   "estado": "probado",
+   "estado": "nuevo",
    "veredictos": {
     "bueno": [
      "va",

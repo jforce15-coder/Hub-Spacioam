@@ -1,0 +1,105 @@
+/* Mis recetas (Juan, 31-dic-2026; specs/2026-12-31-mis-recetas). Decisión 262 (docs/decisiones/262-mis-recetas.md).
+   Corre apps-script/misrecetas.js con dobles de Google y del modelo, y los textos de js/alma-cocina-misrecetas.js. Cuida:
+   1. que lo que la persona no dijo no aparezca (tiempos, cantidades, grados, porciones), aunque el modelo lo invente;
+   2. que carne molida, ave y huevo lleven su temperatura segura en una línea, y lo que no lo es, no;
+   3. que «le faltó…» cambie solo eso, lo enseñe y no pierda nada sin preguntar;
+   4. que nada se guarde ni se borre sin el sí en otro mensaje;
+   5. que cada persona vea solo lo suyo y que un fallo al leer nunca escriba encima;
+   6. que la foto y su letrero vayan juntos, y que el robot no duplique;
+   7. que la página no guarde recetas en el aparato y que el ambiente «calle» respete «reducir movimiento».
+   node .github/mis-recetas.js [raíz] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const RAIZ = process.argv[2] || path.join(__dirname, '..'), leer = (f) => fs.readFileSync(path.join(RAIZ, f), 'utf8');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const J = (x) => JSON.parse(JSON.stringify(x)), FOTO = 'data:image/jpeg;base64,QUJD';
+
+function caja() {
+  const props = {}, arch = {}, cache = {}; let n = 0;
+  const f = (id) => ({ getId: () => id, getBlob: () => { if (!arch[id] || arch[id].roto) throw new Error('Drive no contesta'); return { getDataAsString: () => arch[id].txt, getContentType: () => 'image/jpeg', getBytes: () => [65] }; },
+    setContent: (t) => { arch[id].txt = t; arch[id].veces++; }, setTrashed: () => { arch[id].basura = true; } });
+  const c = { console: { error() {}, log() {} }, JSON, Math, Date, String, Number, Object, Array, RegExp, Error, isNaN, isFinite, AGENTE_TEXTO_: '', AGENTE_CANAL_: 'chat', AGENTE_FOTOS_: [], PARA_ALMA_CANAL_: 'para_alma',
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = v; } }) },
+    CacheService: { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: (k) => { delete cache[k]; } }) },
+    Utilities: { getUuid: () => ('0000000' + (++n)).slice(-8) + '-0000', newBlob: (b, t, nom) => ({ foto: 1, nom }), base64Decode: () => [65], base64Encode: () => 'QUJD' },
+    DriveApp: { getRootFolder: () => ({ getFoldersByName: () => ({ hasNext: () => true, next: () => ({ createFile: (a, t) => { const id = 'f' + (++n); arch[id] = { txt: t || '', nom: a.nom || a, veces: 0 }; return f(id); } }) }) }), getFileById: (id) => { if (!arch[id]) throw new Error('no está'); return f(id); } },
+    candadoTomar_: () => () => {}, pagarPrincipal_: () => ({ email: 'ana@prueba.test' }), opFilas_: () => c.filas, filas: [], modelo: null, pedidos: [],
+    claude_: (m, max, sys, user) => { c.pedidos.push(user); return typeof c.modelo === 'string' ? c.modelo : JSON.stringify(c.modelo); } };
+  vm.createContext(c); ['cocinamia', 'misrecetas'].forEach((a) => vm.runInContext(leer('apps-script/' + a + '.js'), c));
+  c.props = props; c.arch = arch; c.cache = cache; return c;
+}
+const ANA = { email: 'ana@prueba.test' }, LUIS = { email: 'luis@prueba.test' };
+const BASE = { nombre: 'Quesadillas', porciones: 0, ingredientes: [{ n: 'Tortillas', c: '6' }, { n: 'Queso', c: '' }, { n: 'Aceite', c: '' }], pasos: [{ t: 'Calienta la sartén', d: 'Con aceite.' }, { t: 'Dora', d: 'Dora las tortillas con queso.' }], nota: '' };
+
+/* 1 · Nada inventado */
+let c = caja(); c.modelo = { nombre: 'Quesadillas', porciones: 4, ingredientes: [{ n: 'Tortillas', c: '6' }, { n: 'Queso', c: '200 g' }, { n: 'Aceite', c: '2 cucharadas' }],
+  pasos: [{ t: 'Calienta', d: 'Calienta la sartén a 180 °C durante 5 minutos.' }, { t: 'Dora', d: 'Dora 3 minutos por lado, hasta que el queso se derrita.' }], nota: '' };
+let a = c.rmiArmar_('Hice quesadillas con seis tortillas, queso y aceite. Las doré tres minutos por lado.');
+ok(a.ok && a.receta.porciones === 0 && a.receta.ingredientes[1].c === '' && a.receta.ingredientes[2].c === '', 'las cantidades y porciones que no dijo quedan sin decir');
+ok(a.receta.ingredientes[0].c === '6' && /3 minutos por lado/.test(a.receta.pasos[1].d), 'lo que sí dijo («seis», «tres minutos») se conserva');
+ok(!/180|5 min|°/.test(a.receta.pasos[0].d) && /^Calienta la sartén/.test(a.receta.pasos[0].d), 'el tiempo y los grados inventados se quitan sin romper la frase: «' + a.receta.pasos[0].d + '»');
+ok(c.rmiDuracion_('Hornea treinta y cinco minutos') === '35′' && c.rmiDuracion_('Deja hora y media') === '1 h 30′' && c.rmiDuracion_('2 min y luego 3 min') === '' && c.rmiDuracion_('Dora bien') === '', 'el tiempo del paso sale del texto y solo si es uno');
+c.modelo = { nombre: 'X', porciones: 3, ingredientes: [{ n: 'Arroz', c: '' }], pasos: [{ t: 'Hierve', d: 'Hierve el arroz.' }] };
+ok(c.rmiArmar_('Arroz hervido para tres personas').receta.porciones === 3 && c.rmiArmar_('Arroz hervido tres minutos').receta.porciones === 0, 'las porciones valen solo si habló de porciones');
+c.modelo = '{"no":true}'; ok(!c.rmiArmar_('¿Qué tiempo hace hoy?').ok, 'lo que no es una receta no se guarda como receta');
+c.modelo = ''; ok(!c.rmiArmar_('Unos huevos con jamón').ok, 'si el modelo no contesta, lo dice');
+
+/* 2 · Temperatura segura */
+const seg = (n, ...i) => c.rmiSegura_(c.rmiLimpia_({ nombre: n, ingredientes: i.map((x) => ({ n: x })), pasos: [{ t: 'Cocina', d: 'Cocina en la sartén' }] }));
+[['Hamburguesa', 'Tortas de carne', /molida 71/], ['Burger de la casa', 'Carne', /molida 71/], ['Tacos', 'Carne molida de res', /molida 71/], ['Pasta', 'Albóndigas', /molida 71/], ['Guiso', 'Pechuga de pollo', /ave 74/], ['Cena', 'Muslos de pavo', /ave 74/], ['Desayuno', '2 huevos', /huevo 71/]]
+  .forEach(([n, i, rx]) => ok(rx.test(seg(n, i)) && !/\n/.test(seg(n, i)), 'lleva su temperatura: ' + n + ' con ' + i.toLowerCase()));
+[['Sopa', 'Caldo de pollo'], ['Hamburguesa vegetariana', 'Lentejas'], ['Hamburguesa de salmón', 'Salmón'], ['Sándwich', 'Jamón de pavo'], ['Pastel', 'Torta de chocolate'], ['Tostadas', 'Pan para hamburguesa'], ['Bistec', 'Lomo de res']]
+  .forEach(([n, i]) => ok(seg(n, i) === '', 'no la lleva: ' + n + ' con ' + i.toLowerCase()));
+ok(/ave 74/.test(seg('Hamburguesa de pollo', 'Pollo molido')) , 'la hamburguesa de pollo lleva la del ave');
+const vista = c.rmiVista_(Object.assign(c.rmiLimpia_({ nombre: 'Hamburguesa', ingredientes: [{ n: 'Carne molida' }], pasos: [{ t: 'Tuesta', d: 'El pan al horno.' }, { t: 'Cocina la carne', d: 'En la sartén.' }, { t: 'Lo fresco', d: 'Con aguacate.' }] }), { id: 'mia-aaaaaaaa' }));
+ok(vista.seguraPaso === 1, 'la línea va en el paso donde se cocina la carne');
+ok(vista.pasos[0].herr === 'horno' && vista.pasos[2].acc === '' && vista.minutos === 0, 'los dibujos salen del texto, «aguacate» no es agua y no hay minutos inventados');
+
+/* 3, 4 y 5 · Por el chat */
+c = caja(); const ctx = { hechas: [] }, chat = (adm, texto, inp) => { c.AGENTE_TEXTO_ = texto; return c.rmiHerramienta_(adm, inp, ctx); };
+c.modelo = J(BASE); let r = chat(ANA, 'Guarda esta receta: seis tortillas, queso, aceite', { que: 'contar', palabras: 'seis tortillas, queso, aceite' });
+ok(r.falta_confirmar && /Quesadillas/.test(r.receta) && !Object.keys(c.props).length, 'contarla la enseña y no la guarda');
+ok(chat(ANA, 'Guarda esta receta: seis tortillas, queso, aceite', { que: 'contar', confirmado: true }).falta_confirmar && !Object.keys(c.props).length, 'el sí en el mismo mensaje no cuenta');
+r = chat(ANA, 'Sí', { que: 'contar', confirmado: true });
+ok(r.guardada && /#receta=mia-/.test(r.enlace) && ctx.hechas[0].tipo === 'receta', 'con su sí queda guardada, con su enlace');
+ok(c.rmiLeer_(ANA.email).length === 1 && c.rmiLeer_(LUIS.email).length === 0 && !/ana@/.test(c.arch[c.props['COCINA_RECETAS:ana@prueba.test']].nom), 'es solo de quien la contó, y el archivo no lleva su correo');
+const conSal = J(BASE); conSal.ingredientes.push({ n: 'Sal', c: 'un poco' }); conSal.pasos[1].d += ' Un poco de sal.';
+c.modelo = conSal; r = chat(ANA, 'A mi receta le faltó un poco de sal', { que: 'cambiar', palabras: 'le faltó un poco de sal' });
+ok(r.guardada && r.cambios.length === 2 && /Agregué: Sal/.test(r.cambios[0]) && c.rmiLeer_(ANA.email)[0].ingredientes.length === 4, 'le faltó…: se corrige sin contarla otra vez y dice qué cambió');
+ok(/receta_actual/.test(c.pedidos[c.pedidos.length - 1]), 'el modelo recibe la receta que ya estaba');
+const perdida = J(conSal); perdida.ingredientes.shift(); perdida.nota = 'Con salsa';
+c.modelo = perdida; r = chat(ANA, 'Ponle de nota: con salsa', { que: 'cambiar', palabras: 'ponle de nota: con salsa' });
+ok(r.falta_confirmar && c.rmiLeer_(ANA.email)[0].ingredientes.length === 4, 'si el cambio perdería algo que no pidió, pregunta antes');
+r = chat(ANA, 'Borra esa receta', { que: 'borrar', cual: 'quesadillas' });
+ok(r.falta_confirmar && chat(ANA, 'Borra esa receta', { que: 'borrar', confirmado: true }).falta_confirmar && c.rmiLeer_(ANA.email).length === 1, 'borrar pregunta y no acepta el sí del mismo mensaje');
+ok(chat(ANA, 'Sí, bórrala', { que: 'borrar', confirmado: true }).borrada && c.rmiLeer_(ANA.email).length === 0, 'con su sí, se borra');
+c.AGENTE_CANAL_ = 'para_alma'; ok(chat(ANA, 'ver', { que: 'ver' }).ok === false, 'en un issue público no se cuentan recetas'); c.AGENTE_CANAL_ = 'chat';
+ok(!c.rmiHerramienta_({}, { que: 'ver' }, ctx).ok, 'sin cuenta no hay recetas');
+
+/* 5 y 6 · Por la página y el robot */
+c = caja(); const pag = (adm, b) => c.cocinaApi_(adm, b);
+r = pag(ANA, { que: 'receta_guardar', id: 'mia-abcd1234', receta: BASE, foto: FOTO, mini: FOTO });
+ok(r.ok && r.receta.id === 'mia-abcd1234' && r.receta.conFoto && !JSON.stringify(r).includes('"foto"'), 'la página guarda y no recibe el id de Drive de la foto');
+pag(ANA, { que: 'receta_guardar', id: 'mia-abcd1234', receta: BASE }); ok(c.rmiLeer_(ANA.email).length === 1, 'reintentar el mismo guardado no la duplica');
+ok(!pag(LUIS, { que: 'receta_guardar', id: 'mia-abcd1234', rev: 1, receta: BASE }).ok && !pag(LUIS, { que: 'receta_foto', id: 'mia-abcd1234' }).ok && !pag(LUIS, { que: 'receta_borrar', id: 'mia-abcd1234' }).ok, 'otra persona no la ve, no la cambia ni la borra aunque sepa su id');
+ok(/otro aparato/.test(pag(ANA, { que: 'receta_guardar', id: 'mia-abcd1234', rev: 1, receta: Object.assign({}, BASE, { nombre: 'Otra' }) }).error || ''), 'no pisa un cambio hecho en otro aparato');
+const id = c.props['COCINA_RECETAS:ana@prueba.test'], antes = c.arch[id].txt; c.arch[id].roto = true;
+r = pag(ANA, { que: 'receta_guardar', id: 'mia-zzzz1234', receta: BASE }); ok(!r.ok && c.arch[id].txt === antes, 'si no se pudo leer, da error y no escribe encima'); c.arch[id].roto = false;
+ok(!pag({}, { que: 'mis_recetas' }).ok, 'sin sesión no abre');
+c.modelo = conSal; r = pag(ANA, { que: 'receta_contar', palabras: 'le faltó un poco de sal', receta: BASE }); ok(r.ok && r.cambios.length === 2 && c.arch[id].txt === antes, 'en la página, corregir enseña el cambio y espera a «Guardar»');
+const L = { x: 40, y: 22, w: 60, h: 16, a: -6 }, sem = { receta: Object.assign({}, BASE, { ambiente: 'calle' }), foto: FOTO, mini: FOTO, generada: true, letrero: L };
+r = c.cocinaRecetaSembrarRobot_(sem); const r2 = c.cocinaRecetaSembrarRobot_(sem);
+ok(r.ok && r2.ok && r2.id === r.id && !r2.nueva && !JSON.stringify(r).includes(BASE.nombre), 'sembrar dos veces deja una sola, y la respuesta no trae el nombre');
+let g = c.rmiLeer_(ANA.email)[0]; ok(g.ambiente === 'calle' && g.generada && g.letrero.x === 40, 'la siembra lleva su ambiente, su letrero y la marca de foto generada');
+pag(ANA, { que: 'receta_guardar', id: g.id, rev: g.rev, receta: Object.assign({}, BASE, { nota: 'x' }) }); g = c.rmiLeer_(ANA.email)[0]; ok(g.letrero && g.generada, 'cambiar el texto deja la foto y su letrero');
+pag(ANA, { que: 'receta_guardar', id: g.id, rev: g.rev, receta: BASE, foto: FOTO, mini: FOTO }); g = c.rmiLeer_(ANA.email)[0]; ok(!g.letrero && !g.generada, 'con una foto suya, el letrero y la marca de generada se van');
+ok(c.rmiLetrero_({ x: 1, y: 1, w: '50" onx', h: 10, a: 0 }) === null && c.rmiLimpia_({ ambiente: 'constructor' }).ambiente === '', 'el letrero solo acepta números y el ambiente, los que existen');
+ok(!JSON.stringify(c.cocinaRecetasVerRobot_()).includes(BASE.nombre), 'el robot cuenta cuántas hay sin decir cuáles');
+
+/* 7 · La página */
+const w = { document: {} }; w.window = w; vm.createContext(w); vm.runInContext(leer('js/alma-cocina-misrecetas.js'), w); const T = w.CocinaMisRecetas.texto;
+ok(JSON.stringify(T.pasoLista(T.pasoTexto(BASE.pasos))) === JSON.stringify(BASE.pasos) && JSON.stringify(T.ingLista(T.ingTexto(BASE.ingredientes))) === JSON.stringify(BASE.ingredientes), 'abrir y guardar sin tocar nada no cambia la receta');
+const MR = leer('js/alma-cocina-misrecetas.js'), CO = leer('alma/cocina.html'), MIA = leer('js/alma-cocina-mia.js');
+ok(!/localStorage|sessionStorage|indexedDB/.test(MR), 'las recetas no se guardan en el aparato');
+ok(/@media \(prefers-reduced-motion: reduce\)[^\n]*\.cm\.prende \.fi-letrero::before \{ animation: none; \}/.test(CO) && !/animation: mr(Prende|Panel)[^;]*infinite/.test(CO), 'el letrero prende una vez y, con «reducir movimiento», ya está encendido');
+ok(/r\.generada \? '<small>Foto de referencia hecha con IA/.test(MIA), 'una foto generada lo dice en la Ficha');
+process.exit(fallo);

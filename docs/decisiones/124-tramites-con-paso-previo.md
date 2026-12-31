@@ -50,9 +50,17 @@ espera a que termine la investigación, se pierden días. Con el previo primero 
 el plan termina. Con un estado por paso, Juan ve dónde va y solo lo interrumpen cuando le toca; fijarlo es la forma de
 tenerlo siempre a la vista sin abrir la app.
 
-## Cómo se ve (Juan, 18-dic-2026, banco «Trámite en la isla»)
-- **A · píldora**: el trámite fijo en la isla es la píldora de siempre (el mini universo del que trabaja y su anillo de
-  pasos). Si se atoró, se ve roja.
+## Cómo se ve (Juan, 29-dic-2026, banco «Trámite en la isla»)
+- **B · Línea de pasos: la isla se ensancha** (Juan volvió a votar el 29-dic-2026; el 18-dic había elegido A · píldora, que
+  ya no se usa). En reposo, la isla del inicio crece hacia los lados y enseña un punto por paso: relleno = listo, grande del
+  color de quien lo hace = va en ese, lila = te toca, rojo = atorado, aro = por venir (`AlmaIslaReglas.lineaTramite`). Son
+  puntos, no texto: Los 4 siguen a la vista (Decisión 198). Tocarla dice «Paso 3 de 5 · Navegador» y «Abrir».
+  En el iPhone con isla de verdad van 5 puntos a los lados de la cámara, sin llegar a la hora ni a la señal de iOS
+  (Decisión 211); con muesca o sin isla, de pie, no hay lugar y no se ensancha. Con varios trámites, uno: el que te toca,
+  luego el fijado, luego el que se mueve.
+- **En la pantalla bloqueada**: su nombre, «Fijo», «Paso 3 de 5 · Navegador» y la lista de sus pasos con palabras, sin barra
+  (`ProgresoReglas.renglonesTramite`: caben 4, o 2 con el botón «Abrir» cuando te toca). Fuera de la app la isla sigue corta:
+  el mini universo del que trabaja y «3/5».
 - **Tocarla muestra más**: abre la hoja de ese trámite con **todos sus pasos** (Progreso en el Hub, la hoja del pedido en
   la app): cada paso con su estado, «Paso previo» si lo es y, en «Te toca a ti» o «Atorado», el porqué.
 - **La línea del trámite** usa el mismo estilo de la línea de Progreso (Decisión 100): un punto por paso (no los 7 de un
@@ -60,7 +68,7 @@ tenerlo siempre a la vista sin abrir la app.
   lila = te toca a ti, rojo con aro = atorado, aro tenue = por venir. Tras un «te toca» o un atorado nadie trabaja: lo que
   sigue espera.
 - El Hub decide todo (`tramiteVista_` el estado, `tramitePasoRol_` el rol, `progresoPasosIsla_` la línea corta para la isla y
-  la Actividad en vivo: como mucho 8 puntos, una letra por estado). La página y la app solo dibujan.
+  la Actividad en vivo: como mucho 8 pasos, una letra por estado y 34 letras de texto). La página y la app solo dibujan.
 
 ## Lo que no se toca
 - Los 4 nunca manejan contraseñas ni tarjetas, nunca pagan, envían ni firman sin el sí de Juan: «ejecutar» es investigar,

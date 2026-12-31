@@ -60,10 +60,20 @@
     if (nav && S.alma.parentNode !== nav) nav.appendChild(S.alma);
     lugarAlma();
   }
-  /* Alma chica va dentro de la píldora, al principio (de pie a la izquierda; acostado abajo, donde el menú empieza) */
+  /* La rueda del menú (Decisión 269): su centro y su radio, en puntos de #tb-menu; null si el menú no es la rueda */
+  function perilla(fr) { var q = fr.querySelector(".sa-menu-dial"), R = q && parseFloat(fr.style.getPropertyValue("--ru-r")); return R ? { x: fr.offsetLeft + parseFloat(q.style.left) + R, y: fr.offsetTop + parseFloat(q.style.top) + R, R: R } : null; }
+  /* Alma chica: con la rueda, por fuera de la perilla (de pie a la izquierda, frente al Centro de mando; acostado debajo, sin salirse de la
+     pantalla). Sin la rueda, dentro de la píldora, al principio. Devuelve lo que la píldora le deja. */
   function lugarAlma() {
     var nav = $("#tb-menu"), fr = $("#tb-apps"); if (!nav || !fr || !S.alma) return 0;
-    var m = 6, lado = h.hasAttribute("data-ini-lado"), x = fr.offsetLeft, y = fr.offsetTop;
+    var m = 6, lado = h.hasAttribute("data-ini-lado"), P = perilla(fr), pend = $("#tb-b-pend"), x, y;
+    if (P) {
+      var D = P.R + 23 + m;   // de centro a centro, lo menos para que no se toquen
+      if (lado) { y = Math.min(P.y + D, w.innerHeight - nav.getBoundingClientRect().top - 23 - m); x = Math.max(23, P.x + Math.sqrt(Math.max(0, D * D - (y - P.y) * (y - P.y)))); }
+      else { x = 26; y = pend && pend.offsetHeight ? pend.offsetTop + pend.offsetHeight / 2 : P.y - 60; }
+      S.alma.style.left = x - 23 + "px"; S.alma.style.top = y - 23 + "px"; return 0;
+    }
+    x = fr.offsetLeft; y = fr.offsetTop;
     S.alma.style.left = (lado ? x + (fr.offsetWidth - 46) / 2 : x + m) + "px"; S.alma.style.top = (lado ? y + fr.offsetHeight - 46 - m : y + (fr.offsetHeight - 46) / 2) + "px";
     return 46 + m;
   }
@@ -143,9 +153,9 @@
   /* ── Pedir el viaje ── */
   function banda() {
     var n = $("#tb-menu"), H = w.innerHeight, W = w.innerWidth, fr = $("#tb-apps"); if (!n || !fr) return { banda: 96, lado: "abajo" };
-    var r = fr.getBoundingClientRect();   // el menú está quieto en la pantalla durante todo el viaje
-    if (h.hasAttribute("data-ini-lado")) return r.left < W / 2 ? { banda: Math.round(r.right + 10), lado: "izquierda" } : { banda: Math.round(W - r.left + 10), lado: "derecha" };
-    return { banda: Math.round(H - r.top + 10), lado: "abajo" };
+    var r = fr.getBoundingClientRect(), P = perilla(fr), mas = P ? Math.ceil(P.R * .3) : 10;   // el menú está quieto en la pantalla durante todo el viaje; la lupa de la rueda, en uso, se asoma .3 de su radio
+    if (h.hasAttribute("data-ini-lado")) return r.left < W / 2 ? { banda: Math.round(r.right + mas), lado: "izquierda" } : { banda: Math.round(W - r.left + mas), lado: "derecha" };
+    return { banda: Math.round(H - r.top + mas), lado: "abajo" };
   }
   function ir(meta) {
     if (meta > 0 && !S.sabe) return comoSiempre();

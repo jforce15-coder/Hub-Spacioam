@@ -30,7 +30,19 @@ Mirando la imagen al 100 %, o tres cuadros del video:
 5. La luz cambia con el ángulo de la cara. 6. Hay imperfecciones a propósito.
 La que falla se repite cambiando una sola cosa.
 
-## 6. Quién la usa
+## 6. Persona viva (video y motor en vivo)
+Aprendido en la primera prueba de video con una persona (30-dic-2026): piel bien hecha y aun así «no se siente vivo».
+- **Respira.** El pecho y los hombros suben y bajan todo el clip, también cuando está quieto.
+- **Nada está quieto del todo.** La tela y el pelo se mueven un poco, con retraso; los ojos hacen saltos chicos y parpadea.
+- **La piel no está seca.** Si se ve mate, se sube el brillo de grasa y se dice `slightly dewy, moisturized skin`.
+- **Fondo con profundidad.** Sombra suave de la persona sobre el fondo y el fondo un poco fuera de foco; nunca pegada a la pared.
+- **Los lentes van arriba,** en el puente de la nariz y cerca de la ceja: `glasses sit high on the nose bridge`.
+- **La cara se pierde si sale chica.** En cuerpo entero o caminando se dan dos o tres retratos de cerca como referencia
+  además de la foto de cuerpo, y se revisa el parecido en tres cuadros, no solo en el primero.
+- Cláusula de video: `visible breathing, tiny natural movements of fabric and hair, occasional blink, soft contact shadow
+  on the background, shallow depth of field`.
+
+## 7. Quién la usa
 | Salida | Dónde entra |
 |---|---|
 | Foto con gente | `validar.js` se niega si `realism` y `avoid` no traen la receta |

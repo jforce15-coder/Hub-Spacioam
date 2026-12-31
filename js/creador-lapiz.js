@@ -725,6 +725,7 @@
     ESQUEMA.ficha.forEach(function (k) { o[k] = String(st[k] == null ? '' : st[k]).replace(/\s+/g, ' ').trim().slice(0, 400); });
     o.acabado = uno(st.acabado, ESQUEMA.acabado, 'cine');
     o.imagen = fotoOk(st.imagen) && !/^data:/.test(st.imagen) ? st.imagen : '';
+    var CL = raiz.CreadorLuz || (typeof require === 'function' ? (function () { try { return require('./creador-luz.js'); } catch (er) { return null; } })() : null);
     var h = normHecho(st.hecho); if (h) o.hecho = h;
     if (st.luz && CL) o.luz = CL.normLuz(st.luz);   // la Profundidad de escena del panel (js/creador-luz.js), para volver a editarla
     return o;

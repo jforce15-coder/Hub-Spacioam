@@ -17,10 +17,10 @@ function hoja(n, cab) {
 const avisos = [], JUAN = { email: 'juan@prueba.test', principal: true, tels: [] }, HUB = 'hub@prueba.test', OTRO = 'otro@prueba.test', mem = {}, cache = {}, errores = [];
 const it = l => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, us = e => ({ getEmail: () => e });
 /* El Drive: escrituras cuenta setContent y createFile; caido y acceso se cambian en cada caso. */
-let escrituras = 0, caido = false, acceso = 'PRIVATE', ajeno = [], alEscribir = null, archivos = [], audio = 0;
-const archivo = (n, t, duena) => { const f = { n, t, acceso: 'PRIVATE', getId: () => 'f-' + n, isTrashed: () => false, getOwner: () => us(duena), getEditors: () => [us(JUAN.email), us(HUB)], getViewers: () => [], getSharingAccess: () => f.acceso,
+let sinLista = false, escrituras = 0, caido = false, acceso = 'PRIVATE', ajeno = [], alEscribir = null, archivos = [], audio = 0;
+const archivo = (n, t, duena) => { const f = { n, t, acceso: 'PRIVATE', d: '', papelera: false, getId: () => 'f-' + n, getName: () => n, isTrashed: () => f.papelera, setTrashed: x => { f.papelera = x; }, getDescription: () => f.d, setDescription: x => { f.d = x; }, getOwner: () => us(duena), getEditors: () => [us(JUAN.email), us(HUB)], getViewers: () => [], getSharingAccess: () => f.acceso,
   setContent: x => { escrituras++; f.t = x; if (alEscribir) alEscribir(); } }; return f; };
-const carpeta = { getSharingAccess: () => acceso, getOwner: () => us(HUB), getEditors: () => [us(JUAN.email)].concat(ajeno.map(us)), getViewers: () => [], getFilesByName: n => it(archivos.filter(f => f.n === n)),
+const carpeta = { getSharingAccess: () => acceso, getOwner: () => us(HUB), getEditors: () => [us(JUAN.email)].concat(ajeno.map(us)), getViewers: () => [], getFilesByName: n => it(archivos.filter(f => f.n === n)), searchFiles: () => { if (sinLista) throw new Error('Drive lento'); return it(archivos.filter(f => /^banco-/.test(f.n))); },
   createFile: (n, t) => { escrituras++; const f = archivo(n, t, HUB); archivos.push(f); return f; } };
 Object.assign(ctx, {
   console: { log() {}, warn() {}, error: e => errores.push(String(e)) }, SpreadsheetApp: { flush() {} }, Session: { getEffectiveUser: () => us(HUB) },
@@ -122,6 +122,54 @@ filas.ALMA_MICROPROYECTOS ? filas.ALMA_MICROPROYECTOS.splice(1) : Object.values(
 const muchas = (id, c, d) => proyecto(id, { ajustes: Array.from({ length: c }, (_, i) => Object.assign(nota(d, id + ' ' + i), { ts: dia(d) - i * 1000 })) }), otra = () => { mem.ELECCIONES_MARCA = 'k' + Math.random(); vuelta(); return leer(); };
 muchas('viejas', 60, 20); ok(otra().length === 40, '11 · lo viejo: las últimas 40'); muchas('semana', 55, 3); ok(otra().length === 55 && leer().every(x => x.id === 'pr:semana'), '11 · lo de la semana sale todo aunque pase de 40');
 muchas('mas', 90, 2); ok(otra().length === 120, '11 · con un tope de 120'); proyecto('robot', { area: 'Hub › Pruebas del robot', ajustes: [nota(0, 'del robot')] }); ok(!otra().some(x => x.id === 'pr:robot'), '11 · las pruebas simuladas del robot no salen');
+/* 13 · la copia del prototipo de cada elección «pv:», con la lista primero y pocas por vuelta */
+Object.values(filas).forEach(f => f.splice(1)); archivos.splice(0); R('microOlvidar_()');
+const PV = {}, leidos = [], T0 = Date.now() - 5e6, fid = i => 'protoDePrueba' + String(i).padStart(3, '0');
+const pagina = t => '<html><button class="x"><b>A</b> · Azul</button><button>B · ' + t + '</button><button>C</button><button>D · Uno</button><button>D · Dos</button></html>';
+const poner = (i, x) => { PV[fid(i)] = Object.assign({ html: pagina('Verde ' + i), ts: T0 }, x); };
+ctx.pvArchivo_ = id => { const p = PV[id]; leidos.push(id); if (!p || p.falla) return null; return { isTrashed: () => false, getSize: () => p.pesa || p.html.length, getBlob: () => ({ getDataAsString: () => p.html }) }; };
+ctx.phPvLista_ = () => Object.keys(PV).map(id => ({ id, n: 'Proto ' + id, ts: PV[id].ts }));
+const elige = (i, k) => { esperar(); return API('elegir', { prueba_id: 'pv:' + fid(i), grupo: 'prototipo', opcion: k, cid: 'b' + i + k + Math.random() }); };
+const de = i => leer().find(x => x.id === 'pv:' + fid(i)), copia = i => archivos.filter(f => f.n === 'banco-' + fid(i) + '.html' && !f.papelera), pasa5 = () => { const p = mem.ELECCIONES_LISTA.split('|'); if (p[1]) { p[1] = String(Date.now() - 1); mem.ELECCIONES_LISTA = p.join('|'); } };
+for (let i = 0; i < 7; i++) { poner(i); elige(i, 'B'); }
+vuelta(); ok(leer().length === 7 && de(6).banco.estado === 'en camino' && !leidos.length, '13 · la elección sale primero y sin esperar a las copias');
+vuelta(); ok(copia(6).length === 1 && copia(2).length === 1 && !copia(1).length && leidos.length === 5 && de(1).banco.estado === 'en camino', '13 · 5 copias por vuelta, las más nuevas primero');
+vuelta(); let q = de(0); ok(q.banco.archivo_id === copia(0)[0].getId() && q.banco.archivo === 'banco-' + fid(0) + '.html' && copia(0)[0].t === PV[fid(0)].html && q.opcion_nombre === 'Verde 0' && q.opcion === 'B', '13 · y las demás en la siguiente: con el nombre y el id de la copia, la página entera y el nombre de la opción');
+n = escrituras; ok(vuelta() === false && escrituras === n && leidos.length === 7, '13 · con todas copiadas no vuelve a correr');
+elige(0, 'C'); vuelta(); vuelta(); ok(de(0).opcion === 'C' && !('opcion_nombre' in de(0)) && de(0).banco.archivo_id && !vuelta() && leidos.length === 7, '13 · otra elección no copia lo que ya está; un botón de una sola letra no inventa nombre');
+elige(0, 'D'); vuelta(); ok(!('opcion_nombre' in de(0)), '13 · una letra con dos nombres distintos tampoco');
+elige(0, 'A'); vuelta(); ok(de(0).opcion_nombre === 'Azul', '13 · el nombre sale aunque la letra vaya en su etiqueta');
+esperar(); poner(0, { html: pagina('Nuevo'), ts: Date.now() }); mem.ELECCIONES_MARCA = 'cambio'; vuelta(); vuelta(); q = de(0);
+ok(copia(0).length === 1 && copia(0)[0].t === pagina('Nuevo') && q.banco.cambio_despues === true && !q.opcion_nombre && q.vale === false && leidos.length === 8, '13 · si el prototipo cambia, la misma copia se actualiza, sin duplicar, y dice que cambió después de elegir');
+/* una que falla no frena a las demás, se dice, y no queda en bucle */
+poner(20, { falla: true }); poner(21, { pesa: 9e6 }); poner(22); elige(22, 'B'); elige(21, 'A'); elige(20, 'A'); vuelta(); vuelta();
+ok(copia(22).length === 1 && /pesa demasiado/.test(de(21).banco.error) && !copia(21).length && de(20).banco.estado === 'en camino' && de(20).opcion === 'A', '13 · una que falla y una muy pesada no frenan a la otra, y el archivo lo dice');
+ok(vuelta() === false, '13 · para insistir espera 5 minutos'); pasa5(); vuelta(); pasa5(); vuelta(); pasa5(); n = escrituras;
+ok(/ya no está/.test(de(20).banco.error) && vuelta() === false && escrituras === n && leidos.filter(x => x === fid(20)).length === 3, '13 · a los 3 intentos se deja y lo dice: no queda en bucle');
+PV[fid(20)].falla = false; elige(22, 'A'); vuelta(); vuelta(); ok(copia(20).length === 1 && de(20).banco.archivo_id, '13 · con la próxima elección se intenta otra vez y llega');
+/* a medias, repetida, ajena y con el Drive lento */
+copia(22)[0].d = ''; archivos.push(archivo('banco-' + fid(22) + '.html', 'repetida', HUB)); const ajena = archivo('banco-' + fid(3) + '.html', 'de otro', JUAN.email); archivos.unshift(ajena);
+mem.ELECCIONES_MARCA = 'medias'; vuelta(); vuelta(); ok(copia(22).length === 1 && copia(22)[0].t === PV[fid(22)].html && copia(22)[0].d, '13 · una copia que quedó a medias se completa y una repetida se quita');
+ok(ajena.t === 'de otro' && !ajena.papelera && de(3).banco.archivo_id !== undefined && copia(3).length === 2, '13 · un archivo de otra cuenta con ese nombre no se toca');
+sinLista = true; elige(1, 'A'); ok(vuelta() && de(1).opcion === 'A' && vuelta() === false, '13 · si el Drive no deja ver las copias, la elección llega igual'); sinLista = false; pasa5(); vuelta(); pasa5(); vuelta(); ok(de(1).banco.archivo_id, '13 · y al volver, su copia también');
+/* privacidad */
+copia(22)[0].acceso = 'ANYONE_WITH_LINK'; PV[fid(22)] = { html: pagina('Secreta'), ts: Date.now() + 5 }; const com = copia(22)[0]; mem.ELECCIONES_MARCA = 'priv'; vuelta(); vuelta();
+ok(com.papelera && !/Verde|Secreta/.test(com.t) && copia(22).length === 1 && copia(22)[0].t === pagina('Secreta') && copia(22)[0].acceso === 'PRIVATE', '13 · una copia que alguien compartió no recibe lo nuevo: va a la papelera, vacía, y se hace otra');
+/* 14 · la que ya está al día también se mira (la 21, muy pesada, se vuelve a leer en cada elección); y si la nueva tampoco sale privada, 3 intentos y ya */
+const dia1 = copia(1)[0], l14 = leidos.length; dia1.acceso = 'ANYONE_WITH_LINK'; elige(22, 'B'); vuelta(); ok(!dia1.papelera && leer()[0].opcion === 'B', '14 · la lista sale primero, sin esperar a mirar las copias'); vuelta();
+ok(dia1.papelera && /^Vacío/.test(dia1.t) && copia(1).length === 1 && copia(1)[0] !== dia1 && copia(1)[0].t === PV[fid(1)].html && de(1).banco.archivo_id && leidos.slice(l14).filter(x => x !== fid(21)).join() === fid(1) && vuelta() === false, '14 · una al día que alguien compartió va a la papelera y se rehace en la carpeta privada; las demás ni se tocan');
+copia(1)[0].acceso = 'ANYONE_WITH_LINK'; const crear = carpeta.createFile, hechas = []; carpeta.createFile = (a, b) => { const f = crear(a, b); f.acceso = 'ANYONE_WITH_LINK'; hechas.push(f); return f; };
+elige(22, 'A'); vuelta(); for (let i = 0; i < 6; i++) { pasa5(); vuelta(); } ok(hechas.length === 3 && hechas.every(f => f.papelera && /^Vacío/.test(f.t)) && !copia(1).length && de(1).banco.error && vuelta() === false, '14 · si la nueva tampoco es privada, 3 intentos y lo dice'); carpeta.createFile = crear;
+/* 15 · Google corta la ejecución a mitad de una copia: el intento ya contó */
+const corte = { corta: true }; let cortes = 0; ctx.eleccionesCopiar_ = (o => (k, f, v, c) => { if (f === fid(1) && corte.corta) { cortes++; throw new Error('corte'); } return o(k, f, v, c); })(ctx.eleccionesCopiar_);
+elige(22, 'B'); vuelta(); for (let i = 0; i < 8; i++) { pasa5(); try { vuelta(); } catch (x) {} }
+ok(cortes === 3 && /3 veces/.test(de(1).banco.error) && de(22).opcion === 'B' && vuelta() === false, '15 · si Google corta la ejecución al copiar, los intentos cuentan igual: a los 3 se deja');
+corte.corta = false; elige(22, 'A'); vuelta(); vuelta(); ok(copia(1).length === 1 && copia(1)[0].t === PV[fid(1)].html, '15 · y con la próxima elección llega');
+copia(4)[0].d = ''; acceso = 'ANYONE_WITH_LINK'; cuidar(); const mias = archivos.filter(f => /^banco-/.test(f.n) && f !== ajena && !f.papelera); n = escrituras; cuidar();
+ok(mias.length > 8 && mias.every(f => /^Vacío/.test(f.t)) && ajena.t === 'de otro' && escrituras === n, '13 · si la carpeta deja de ser privada, las copias también se vacían, una sola vez'); acceso = 'PRIVATE';
+for (let i = 0; i < 4; i++) vuelta(); ok(copia(1).length === 1 && copia(1)[0].t === PV[fid(1)].html, '13 · y al volver a ser privada, se llenan otra vez');
+const orig = JSON.stringify(PV); delete mem['pv_notas_' + fid(5)]; mem.ELECCIONES_MARCA = 'sale'; vuelta(); ok(!copia(5).length && copia(4).length === 1 && JSON.stringify(PV) === orig, '13 · la copia de un prototipo que ya no está en la lista va a la papelera; el original no se toca');
+ok(JSON.parse(suyo().t).elecciones.every(x => !x.banco || !('v' in x.banco)) && /el prototipo, tampoco/.test(JSON.parse(suyo().t).aviso), '13 · el archivo no trae datos internos y dice que el prototipo tampoco se publica');
 /* 12 · conectado, sin red, IA ni envíos */
 const S = ['eleccionessesion.js', 'pruebaelecciones.js'].map(f => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n'), COD = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
 ok(/eleccionesSalir_\(\)/.test(String(ctx.procesarCola || '') || COD.slice(COD.indexOf('function procesarCola()'))) && !/waEnviar_|MailApp|GmailApp|UrlFetchApp|\buf_\(|iaMensajes_|addEditor|addViewer|setSharing/.test(S), '12 · corre cada minuto y no manda nada, no usa IA ni comparte el archivo');

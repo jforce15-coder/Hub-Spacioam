@@ -19,7 +19,7 @@ function eleccionesLista_(adm, ahora) {
   ids.forEach(function (x) {
     var fid = x.slice(PV_NOTAS_.length), f = pvs[fid] || {}, n = []; try { n = JSON.parse(props[x]) || []; } catch (e) { console.error('eleccionesLista_: no pude leer las notas de ' + fid); }
     n = n.filter(function (a) { return a && !vistas[a.ts + (a.tipo || 'nota')]; });
-    eleccionesDePrueba_(l, n, { id: 'pv:' + fid, prueba: f.n || 'Prototipo', grupos: [], desde: Number(f.ts) || 0, tope: 600 });   // 600: lo que cabe de cada nota ahí (pvNotaGuardar_)
+    eleccionesDePrueba_(l, n, { id: 'pv:' + fid, prueba: f.n || 'Prototipo', grupos: [], desde: Number(f.ts) || 0, tope: 600, solo: true });   // 600: lo que cabe de cada nota ahí (pvNotaGuardar_)
   });
   l.sort(function (a, b) { return b.ts - a.ts; });
   return l.filter(function (e, i) { return i < ELEC_ULTIMAS_ || e.ts >= ahora - ELEC_DIAS_ * 86400000; }).slice(0, ELEC_TOPE_)
@@ -40,6 +40,19 @@ function eleccionesDePrueba_(l, ajustes, p) {
     o.texto = secretosTexto_(texto); o.audio = !!mime && !/^image\//.test(mime); o.foto = /^image\//.test(mime);
     if (regPersonal_(texto)) o.personal = true;   // el texto va entero; la marca dice que no se copia a ningún lado público
     if (p.tope && texto.length >= p.tope) o.cortado = true;
+    if (p.solo) o.banco = { v: p.desde, despues: ts < p.desde };   // qué versión del prototipo hay que copiar; lo termina eleccionesBancos_ (eleccionessesion.js)
     l.push({ ts: ts, o: o });
   });
+}
+/* La página de un prototipo solo, para dejarle su copia a la sesión: solo lee, y solo de la carpeta de pruebas visuales (pvArchivo_).
+   nombres: lo que dice el botón de cada letra («C · Tinta» → C: Tinta); si una letra sale con dos nombres distintos, ninguno. */
+function eleccionesBanco_(fid, max) {
+  var f = pvArchivo_(fid); if (!f || f.isTrashed()) return { ok: false, error: '' };
+  if (f.getSize() > max) return { ok: false, error: 'pesa' };
+  var html = f.getBlob().getDataAsString('UTF-8'), n = {}, re = /<button\b[^>]*>([\s\S]{0,600}?)<\/button>/gi, m;
+  while ((m = re.exec(html))) {
+    var x = /^([A-F])\s*[·.:)–—-]\s+(.+)$/.exec(m[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); if (!x) continue;
+    var t = secretosTexto_(x[2]).slice(0, 80); n[x[1]] = x[1] in n && n[x[1]] !== t ? '' : t;
+  }
+  return { ok: true, html: html, nombres: n };
 }

@@ -40,18 +40,33 @@ var TELB_NO_PUDE_ = {
 };
 
 /* ── Quién y desde dónde ── */
-var TELB_PIDE_RX_ = /\b(fotos?|fotografias?|carrete|galeria|imagen(?:es)?|capturas?|pantallazos?|screenshots?|comprobantes?|recibos?|vouchers?|facturas?|documentos?|archivos?|files?|pdfs?|iphone|(?:mi|este|en el) (?:telefono|celular|movil))\b/;   // «el teléfono del plomero» no es esto
+/* Dónde: sus fotos, capturas, archivos o su iPhone. «El teléfono del plomero» no es esto. */
+var TELB_COSA_ = '(?:fotos?|fotografias?|carrete|galeria|imagen(?:es)?|capturas?|pantallazos?|screenshots?|archivos?|files?|iphone|(?:mi|este|en el) (?:telefono|celular|movil))';
+var TELB_BUSCA_ = 'busc(?:a|ar|as|ame|alo|ala|alos|alas|amelo|amela|arlo|arla|arme)|busques?|encuentr(?:a|as|ame|es|alo|ala)|encontrar(?:me|lo|la)?|localiza(?:r|me|lo|la)?|rastrea(?:r|me)?';
+var TELB_MIRA_ = 'mira(?:r|me)?|mires|revis(?:a|ar|es|ame)|chec(?:a|ar|ame)|cheque(?:a|ar|ame)|fijate|fijarte|ve|ver|veas';
+/* Buscar y qué, en la misma frase; «mira» y «revisa» piden además que sea lo suyo («mira esta foto» no lo es). */
+var TELB_SUYO_ = '(?:mis? ' + TELB_COSA_ + '|(?:mi|este|en el) (?:telefono|celular|movil)|el (?:iphone|carrete)|la galeria)';
+var TELB_PIDE_RX_ = ['(?:' + TELB_BUSCA_ + ')\\b.*\\b' + TELB_COSA_, TELB_SUYO_ + '\\b.*\\b(?:' + TELB_BUSCA_ + ')', '(?:' + TELB_MIRA_ + ')\\b (?:\\S+ ){0,4}?' + TELB_SUYO_,
+  '(?:' + TELB_MIRA_ + ')\\b si (?:tengo|hay|esta|guarde) .*\\b' + TELB_COSA_].map(function (x) { return new RegExp('\\b' + x + '\\b'); });
+var TELB_NO_RX_ = /\bno (?:me |lo |la |los |las )?(?:busques|mires|revises|veas|cheques|abras)\b/;
 var TELB_SI_RX_ = /^\s*(?:si|sip|dale|ok|okay|claro|hazlo|buscal[oa]|bueno|por favor|adelante|va|perfecto)\b/;
-/* ¿Lo pidió él, con sus palabras, en este turno? O contestó que sí a Alma, que le acababa de proponer buscar en su iPhone. */
-function telbLoPidio_(palabras, alma) {
-  var t = norm_(palabras), a = norm_(alma); if (!t) return false;
-  return TELB_PIDE_RX_.test(t) || (TELB_SI_RX_.test(t) && t.length < 60 && /\b(iphone|telefono|celular|carrete|tus fotos|tus archivos)\b/.test(a) && /\?/.test(String(alma || '')));
+/* ¿Lo pidió él, con sus palabras, en este turno? O contestó que sí a Alma, que le acababa de proponer buscar en su iPhone.
+   toque: tocó una opción que escribió Alma; solo vale como ese sí. */
+function telbLoPidio_(palabras, alma, toque) {
+  var t = norm_(palabras), a = norm_(alma); if (!t || TELB_NO_RX_.test(t)) return false;
+  if (!toque && String(palabras).split(/[.;!?\n]+/).some(function (f) { f = norm_(f); return TELB_PIDE_RX_.some(function (r) { return r.test(f); }); })) return true;
+  return TELB_SI_RX_.test(t) && t.length < 60 && /\b(iphone|telefono|celular|carrete|tus fotos|tus archivos)\b/.test(a) && /\?/.test(String(alma || ''));
 }
+/* Sus palabras: sin lo reenviado, lo citado ni la descripción de una foto (cuatrolanzar.js). Lo que no se puede separar, fuera. */
+function telbSuyo_(t) { t = String(t || ''); return /\[(?:reenviado|respondiendo a:|envi[oó] )/i.test(t) ? '' : cuatroLPropio_(t); }
+/* En la app, el Hub, la calle y WhatsApp solo cuenta el turno que abrió opProcesar_ con su mensaje; la transcripción, solo en la llamada. */
 function telbTurno_() {
-  var j = typeof JUAN_TURNO_ !== 'undefined' && JUAN_TURNO_ ? JUAN_TURNO_ : null;
-  if (j) return { texto: String(j.texto || ''), alma: String(j.alma || '') };
-  if (typeof ENVIO_FONDO_ !== 'undefined' && ENVIO_FONDO_) return { texto: String(ENVIO_TURNO_ || ''), alma: '' };   // por detrás: solo con lo que él dijo en ese pedido
-  return { texto: AGENTE_CANAL_ === 'segundo_plano' ? '' : envioPalabrasTurno_(), alma: '' };
+  var canal = String(AGENTE_CANAL_ || '');
+  if (canal === 'llamada') return { texto: envioPalabrasTurno_(), alma: '' };
+  if (canal === 'segundo_plano') return { texto: ENVIO_FONDO_ ? telbSuyo_(ENVIO_TURNO_) : '', alma: '' };   // por detrás: solo con lo que él dijo en ese pedido
+  var j = JUAN_TURNO_; if (!j || j.ajeno) return { texto: '', alma: '' };
+  var wa = canal === 'whatsapp', suyo = CUATRO_SUYO_TURNO_;   // en WhatsApp ya viene separado (cuatroLDeWa_)
+  return { texto: wa ? String(suyo || '') : telbSuyo_(j.texto), alma: String(j.alma || ''), toque: !wa && suyo === '' };
 }
 /* '' = puede; si no, por qué no. */
 function telbFreno_(adm) {
@@ -59,7 +74,7 @@ function telbFreno_(adm) {
   if (TELB_CANALES_.indexOf(String(AGENTE_CANAL_ || '')) < 0) return 'Lo del teléfono de Juan no sale por este canal. Que lo pida en su chat.';
   if (typeof envioAjenoTurno_ === 'function' && envioAjenoTurno_()) return 'Esto tiene que pedirlo Juan en el momento. Pregúntale si lo busco en su iPhone.';
   var w = telbTurno_();
-  return telbLoPidio_(w.texto, w.alma) ? '' : 'Juan no me ha pedido mirar en su teléfono. Pregúntale: «¿Lo busco en las fotos y los archivos de tu iPhone?».';
+  return telbLoPidio_(w.texto, w.alma, w.toque) ? '' : 'Juan no me ha pedido mirar en su teléfono. Pregúntale: «¿Lo busco en las fotos y los archivos de tu iPhone?».';
 }
 
 /* ── El pedido (uno a la vez por persona, en la caché) ── */
@@ -166,7 +181,7 @@ function telbContestar_(adm, p, cosas, b) {
   var txt = [r.respuesta, conPersonas ? (conPersonas === 1 ? 'Una foto que puede ser tiene personas: no la vi, se quedó en tu teléfono y te la muestro ahí.' : conPersonas + ' fotos que pueden ser tienen personas: no las vi, se quedaron en tu teléfono y te las muestro ahí.') : '', no].filter(Boolean).join('\n\n');
   try { opGuardar_(adm, 'alma', p.canal, txt, [{ tipo: 'telefono', resumen: TELB_TITULO_ }]); } catch (e) { console.error('telbContestar_ chat: ' + (e && e.name)); }
   var tel = (adm.tels || [])[p.tel || 0];
-  if (p.canal === 'whatsapp' && tel) { try { waEnviar_(tel, txt, { conversa: true }); } catch (e) { console.error('telbContestar_ wa: ' + (e && e.name)); } }   // lo preguntó ahí: su mismo número
+  if (p.canal === 'whatsapp' && tel) { try { waEnviar_(tel, txt, { conversa: true, sin_copia: true }); } catch (e) { console.error('telbContestar_ wa: ' + (e && e.name)); } }   // lo preguntó ahí: su mismo número
   return { ok: true, respuesta: txt, usadas: r.usadas };
 }
 /* La única lectura: una llamada al modelo, sin herramientas. Las imágenes van en el pedido y no se guardan. */

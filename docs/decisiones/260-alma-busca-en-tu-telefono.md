@@ -39,5 +39,5 @@ encaja le contesta igual y deja lo demás donde está.
 
 ## Dónde vive
 `apps-script/telefonobusca.js`, `apps-script/vivo.js`, `apps-script/segundoplano.js`, `apps-script/tarjetadatos.js`,
-`apps-script/buscartodo.js` y la prueba `.github/telefono-busca.js`. En alma-app: BuscarTelefono, BuscarTelefonoReglas,
+`apps-script/buscartodo.js`, `apps-script/chatbuscar.js`, `apps-script/contacto.js` y la prueba `.github/telefono-busca.js`. En alma-app: BuscarTelefono, BuscarTelefonoReglas,
 BuscarTelefonoHub y BuscarTelefonoVista, con «Probar Buscar en mi teléfono» en su testflight.yml.

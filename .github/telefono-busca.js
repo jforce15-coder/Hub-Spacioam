@@ -30,13 +30,14 @@ function caja(op) {
     esAdminPrincipal_: a => !!(a && a.principal), vozWebAdmin_: s => !s ? JUAN : s.email === 'juan@x' ? JUAN : s.email === 'otra@x' ? OTRA : null,
     vivoClave_: e => 'k' + e.length + e[0], vivoLeerCache_: k => { const x = c.CacheService.getScriptCache().get(k); return x ? JSON.parse(x) : null; },
     candadoTomar_: () => op.ocupado ? null : () => {}, sinVoseo_: t => t, almaIdentidad_: () => 'Alma.',
-    AGENTE_CANAL_: 'app', AGENTE_PERMITIDAS_: null, JUAN_TURNO_: null, ENVIO_FONDO_: false, ENVIO_TURNO_: '', envioAjenoTurno_: () => op.ajeno || '', envioPalabrasTurno_: () => op.voz || '',
+    AGENTE_CANAL_: 'app', AGENTE_PERMITIDAS_: null, JUAN_TURNO_: null, CUATRO_SUYO_TURNO_: null, ENVIO_FONDO_: false, ENVIO_TURNO_: '', envioAjenoTurno_: () => op.ajeno || '', envioPalabrasTurno_: () => op.voz || '',
     vozAvisoPoner_: (a, t, id, o) => { m.avisos.push({ t, id, o }); return {}; }, waEnviar_: (n, t, o) => m.wa.push({ n, t, o }),
     opGuardar_: (a, de, canal, texto, acciones) => { m.chat.push({ de, canal, texto, acciones }); return {}; },
     claude_: (...a) => { m.ia.push(a); if (op.iaCae) throw new Error('caída ' + a[3]); return op.ia === undefined ? '{"respuesta":"Sí: hay un comprobante por Q 111.11 del 3 de diciembre.","usadas":[1,9,1]}' : op.ia; }
   };
-  vm.createContext(c); vm.runInContext(leer('telefonobusca.js'), c);
-  const dice = (texto, canal, alma) => { c.AGENTE_CANAL_ = canal || 'app'; c.JUAN_TURNO_ = { texto, alma: alma || '' }; };
+  vm.createContext(c); vm.runInContext(leer('telefonobusca.js') + sacar(leer('cuatrolanzar.js'), 'cuatroLPropio_') + sacar(leer('cuatrolanzar.js'), 'cuatroLDeWa_'), c);
+  /* Como opProcesar_ y opWaProcesar_: en WhatsApp, lo suyo viene separado de lo reenviado, lo citado y las fotos. */
+  const dice = (texto, canal, alma, filas) => { c.AGENTE_CANAL_ = canal || 'app'; c.JUAN_TURNO_ = { texto, alma: alma || '' }; c.CUATRO_SUYO_TURNO_ = canal === 'whatsapp' ? c.cuatroLDeWa_(filas || [{ texto, tipo: 'text' }]) : null; };
   const S = { email: 'juan@x' }, api = (q, x, s) => plano(c.telbApi_(s === undefined ? S : s, Object.assign({ que: q, dispositivo: 'iPhone' }, x)));
   const latido = (b, s) => c.telbEspera_(s === undefined ? S : s, JUAN, b || { busca: 1 });
   return { c, m, cache, props, dice, api, latido, pasa: s => { ahora += s * 1000; }, abierta: () => c.CacheService.getScriptCache().put('vivo_tel_' + c.vivoClave_('juan@x'), '{"ts":1}', 120),
@@ -74,6 +75,25 @@ const COSA = { clase: 'captura', fecha: '2026-12-03', imagen: IMG, texto: SECRET
   { const k = caja(); k.latido(); k.dice('Mira en mi celular si tengo el contrato'); ok(k.pide().ok, '2 · «en mi celular» también vale'); }
   { const k = caja({ voz: 'busca el recibo en mis fotos' }); k.latido(); k.c.AGENTE_CANAL_ = 'llamada'; ok(k.pide().ok, '2 · en una llamada, con sus palabras'); }
   { const k = caja(); k.latido(); k.c.AGENTE_CANAL_ = 'segundo_plano'; k.c.ENVIO_FONDO_ = true; k.c.ENVIO_TURNO_ = 'busca la captura del recibo'; ok(k.pide().ok && !k.m.avisos.length && JSON.parse(k.cache['telb_k6j'].v).canal === 'app', '2 · por detrás, con lo que dijo en la llamada; el aviso lo da la salida de siempre'); }
+  /* El agente también corre sin un mensaje suyo (un texto programado, la entrega de un cambio publicado): ahí no hay pedido. */
+  ['app', 'hub', 'calle', 'whatsapp', 'segundo_plano'].forEach(q => no('un turno sin su mensaje en ' + q, { op: { voz: p }, hace: k => { k.c.AGENTE_CANAL_ = q; } }));
+  no('un texto que llega por la bandeja', { op: { voz: p }, hace: k => { k.dice(p, 'hub'); k.c.JUAN_TURNO_ = { ajeno: true }; } });
+  ok(/JUAN_TURNO_ = \{ ajeno: true \}; const r = opProcesar_\(adm, texto, 'hub'/.test(leer('Código.js')) && /JUAN_TURNO_ = ajenoT \? null :/.test(leer('Código.js')) && !/JUAN_TURNO_ *=[^=]/.test(leer('escalar.js')) && /opAgente_\(adm, pedido, canal/.test(leer('escalar.js')), '2 · y así entran de verdad esos dos turnos');
+  const frase = (t, alma) => { const k = caja(); k.latido(); k.dice(t, 'app', alma); return k.pide().ok; };
+  ['busca en mis fotos el comprobante del banco', 'mira en mis archivos si está la factura', 'Búscame la captura del recibo', '¿Puedes buscar en mi iPhone el contrato?', 'Revisa mis fotos y dime si está el voucher', 'En mi teléfono tengo el recibo, búscalo', 'Fíjate en el carrete si está', 'quiero que busques el pdf en mis archivos', '¿Me ayudas a encontrar una foto del medidor?', 'Mira si tengo una foto del contrato'].forEach(t => ok(frase(t), '2 · es un pedido: «' + t + '»'));
+  ['Mira esta foto', 'Te mandé la foto del comprobante', '¿Ya pagaste la factura?', 'Mándale el comprobante a la clínica', 'Revisa la foto que te mandé', 'Busca el correo de la factura', 'Necesito un documento nuevo', 'No busques en mis fotos', 'Busca el correo. Ya te mandé las fotos', 'La captura salió bien'].forEach(t => ok(!frase(t), '2 · no es un pedido: «' + t + '»'));
+  /* Lo que no escribió él. */
+  const wa = (n, filas, si) => { const k = caja(); k.latido(); k.dice(filas.map(f => f.texto).join('\n\n'), 'whatsapp', '', filas); ok(k.pide().ok === si, '2 · WhatsApp, ' + n); };
+  wa('su nota de voz: vale', [{ texto: '[nota de voz] Busca en mis fotos el recibo', tipo: 'audio' }], true);
+  wa('un reenviado: no', [{ texto: '[reenviado] ' + p, tipo: 'text' }], false);
+  wa('lo que cita: no', [{ texto: '[respondiendo a: «' + p + '»] ¿Qué es esto?', tipo: 'text' }], false);
+  wa('lo que él contesta a una cita: vale', [{ texto: '[respondiendo a: «Hola»] ' + p, tipo: 'text' }], true);
+  wa('la descripción de una foto: no', [{ texto: '[envió una foto: un letrero que dice ' + p + ']', tipo: 'image' }], false);
+  wa('un reenviado con otra pregunta suya: no', [{ texto: '[reenviado] ' + p, tipo: 'text' }, { texto: '¿Qué opinas?', tipo: 'text' }], false);
+  ok(!frase('¿Qué le contesto?\n> ' + p) && !frase('Resume esto\nDe: alguien\n' + p) && !frase('[envió una foto: dice ' + p + ']') && !frase('[reenviado] ' + p), '2 · en la app tampoco cuenta lo pegado, lo citado ni la descripción de una foto');
+  { const t = (texto, alma) => { const k = caja(); k.latido(); k.dice(texto, 'app', alma); k.c.CUATRO_SUYO_TURNO_ = ''; return k.pide().ok; };
+    ok(!t(p) && t('Sí, búscalo', '¿Lo busco en tu iPhone?'), '2 · una opción que tocó la escribió Alma: solo vale como un sí a su pregunta'); }
+  { const k = caja(); k.latido(); k.c.AGENTE_CANAL_ = 'segundo_plano'; k.c.ENVIO_FONDO_ = true; k.c.ENVIO_TURNO_ = '[reenviado] ' + p; ok(!k.pide().ok, '2 · por detrás, lo reenviado tampoco'); }
   const k = caja(); k.latido(); k.dice(p); k.pide(); const id = k.latido();
   ok(!k.api('tomar', {}, null).ok && !k.api('tomar', {}, { email: 'otra@x' }).ok && !k.api('tomar', {}, { email: 'nadie@x' }).ok && !k.api('tomar', { dispositivo: 'iPad' }).ok, '2 · sin sesión, con otra persona o en otro aparato, la acción no da nada');
   ok(k.latido({}, null) === '' && k.c.telbEspera_({ email: 'otra@x' }, OTRA, {}) === '' && k.latido() === id, '2 · ni el latido lo cuenta');
@@ -93,7 +113,7 @@ const COSA = { clase: 'captura', fecha: '2026-12-03', imagen: IMG, texto: SECRET
   k.pasa(3600); const t = k.api('tomar').pedido; ok(t && t.que.join() === 'comprobante,clinica', '4 · una hora después abre Alma y se termina la búsqueda');
   ok(k.latido() === '' && k.api('tomar').pedido === null, '4 · mientras la app lo tiene, no se da dos veces');
   k.pasa(91); ok(k.latido() === t.id && k.api('tomar').pedido.id === t.id, '4 · la app se cerró a medias: al volver, se retoma');
-  const e = k.api('entregar', { id: t.id, cosas: [COSA] }); ok(k.m.wa.length === 1 && k.m.wa[0].n === JUAN.tels[0] && k.m.wa[0].t === e.respuesta && k.m.wa[0].o.conversa, '4 · y contesta por WhatsApp, a su mismo número');
+  const e = k.api('entregar', { id: t.id, cosas: [COSA] }); ok(k.m.wa.length === 1 && k.m.wa[0].n === JUAN.tels[0] && k.m.wa[0].t === e.respuesta && k.m.wa[0].o.conversa && k.m.wa[0].o.sin_copia, '4 · y contesta por WhatsApp, a su mismo número');
   const z = caja(); z.latido(); z.dice('busca la foto del recibo'); z.pide(); z.pasa(7201); ok(z.latido() === '' && z.api('tomar').pedido === null, '4 · a las 2 horas el pedido se olvida');
   const y = caja(); y.latido(); y.dice('busca la foto del recibo'); y.pide(); const iy = y.api('tomar').pedido.id; ok(y.api('soltar', { id: iy }).ok && y.latido() === '' && !y.m.chat.length, '4 · «No buscar» lo quita');
 }
@@ -129,4 +149,15 @@ const COSA = { clase: 'captura', fecha: '2026-12-03', imagen: IMG, texto: SECRET
   ok(!/HERR_LEE_ = \[[^\]]*buscar_iphone/.test(leer('envioconfirma.js')) && !/VOZ_RAPIDO_HERR_ = \[[^\]]*buscar_iphone/.test(leer('rapido.js')), '7 · un pedido tardío o el modelo rápido no la corren');
   ok(/r\.sin_mirar = [^\n]*usa buscar_iphone antes de decirle que no está/.test(leer('buscartodo.js')), '7 · buscar_todo dice que no miró el teléfono');
   const c = vm.createContext({}); vm.runInContext(sacar(TD, 'historialSinPrivado_'), c); ok(c.historialSinPrivado_([{ texto: 'Lo encontré', acciones: [{ tipo: 'telefono' }] }, { texto: 'Hola', acciones: [] }]).length === 1, '7 · lo que encontró en su teléfono no va a la llamada de su familia ni al canal público'); }
+/* 7 · el canal que contesta en un issue: buscar en el chat (y buscar_todo, que lo usa) no trae esta búsqueda. */
+{ const fila = (min, de, texto, tipo) => ({ ts: Date.parse('2026-12-31T16:00:00Z') + min * 60000, usuario: 'juan@x', de, canal: 'app', texto, id: 'm' + min, acciones: tipo ? JSON.stringify([{ tipo, resumen: 'x' }]) : '' });
+  const filas = [fila(0, 'alma', 'Hola, el recibo de la luz ya está'), fila(1, 'yo', 'Busca la foto del recibo inventado'), fila(2, 'alma', 'Busco el recibo inventado', 'telefono'), fila(3, 'alma', 'El recibo inventado es de Q 111.11', 'telefono'), fila(4, 'yo', 'El recibo de agua también')];
+  const c = vm.createContext({ console, CFG: {}, PARA_ALMA_CANAL_: 'instruccion', AGENTE_CANAL_: 'app', cerFilasConArchivo_: () => filas, cerMs_: t => t, Utilities: { formatDate: () => '2026-12-31' }, norm_: t => String(t || '').toLowerCase(), esAdminPrincipal_: () => true, btodoGuardados_: () => [], btodoDrive_: () => [], btodoCorreos_: () => [], buscadorBuscar_: () => ({}) });
+  vm.runInContext(leer('chatbuscar.js') + leer('buscartodo.js').replace(/function btodo(Guardados|Drive|Correos)_\(/g, 'function otro$1_('), c);
+  const ve = q => { c.AGENTE_CANAL_ = q; return JSON.stringify([c.chatBuscar_(JUAN, { texto: 'recibo' }), c.buscarTodo_(JUAN, { texto: 'recibo' })]); };
+  const suyo = ve('app'), issue = ve('instruccion'); ok((suyo.match(/Q 111\.11/g) || []).length >= 2 && !/inventado/.test(issue) && (issue.match(/recibo de agua/g) || []).length >= 2, '7 · en su chat encuentra esa respuesta; en el canal de los issues no sale por buscar_en_mi_chat ni por buscar_todo, y lo demás sí'); }
+/* 7 · la respuesta por WhatsApp no deja otra copia; las demás siguen igual. */
+{ const p = {}, c = vm.createContext({ fin8_: t => String(t).slice(-8), PropertiesService: { getScriptProperties: () => ({ getProperty: k => p[k] || null, setProperty: (k, v) => { p[k] = v; } }) } }); vm.runInContext(sacar(leer('contacto.js'), 'waUltimoGuardar_'), c);
+  c.waUltimoGuardar_('50200000001', 'a', SECRETO, { conversa: true, sin_copia: true }); const nada = !p.WA_ULTIMO; c.waUltimoGuardar_('50200000001', 'b', 'Hola', { conversa: true });
+  ok(nada && /Hola/.test(p.WA_ULTIMO) && /waUltimoGuardar_\(wa, id, texto, o\)/.test(leer('Código.js')), '7 · lo encontrado no se guarda para reintentar un WhatsApp'); }
 console.log(fallo ? 'Con fallas.' : 'Buscar en mi teléfono: OK.'); process.exit(fallo);

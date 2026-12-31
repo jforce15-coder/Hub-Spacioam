@@ -146,6 +146,11 @@ if (pintar) {
   const finSE = px('--c4-fin'), pilaSE = 2.5 + Math.min(4 + 6 + px('--c4-vx'), 150 + px('--c4-fx'));
   ok(html.classList.contains('c4-apila') && !html.classList.contains('c4-trabaja'), '2 · en espera, si los puntitos no caben antes de la hora, la hora y la fecha se apilan (c4-apila, sin trabajar)');
   ok(finSE >= 36 && finSE < pilaSE, '2 · apiladas en espera, los 4 puntitos caben enteros antes de la pila (fin ' + finSE.toFixed(1) + ' entre 36 y ' + pilaSE.toFixed(1) + ')');
+  /* trabajando en el iPhone SE: las 4 chispas (14 px y su aire) no cabían en --c4-fin y se salían por la izquierda: el naranja
+     caía encima del botón de Archivos (ronda del Equipo Los 4, 31-dic-2026). barraMedir achica el aire (--c4-aire). */
+  pintar.barraPintar({ ok: true, encendido: true, vence_en_min: 40, agentes: AG(['trabajando', 'trabajando', 'trabajando', 'trabajando']) });
+  const finT = px('--c4-fin'), aireT = px('--c4-aire'), anchoT = 4 * (14 + 2 * aireT);
+  ok(/margin: 0 var\(--c4-aire/.test(INI) && aireT >= 2 && aireT <= 10 && anchoT <= finT + 0.5, '2 · trabajando en el iPhone SE, las 4 chispas caben enteras antes de la pila, sin tapar Archivos (' + anchoT.toFixed(1) + ' ≤ ' + finT.toFixed(1) + ', aire ' + aireT.toFixed(1) + ')');
   caja({ getBoundingClientRect: () => ({ left: 64, top: 12, width: 262, height: 44 }) }, tb);
   caja({ offsetWidth: 180, getBoundingClientRect: () => ({ left: 64 + 41, top: 12, width: 180, height: 44 }) }, cj);
   pintar.barraPintar({ ok: true, encendido: false, agentes: AG(['libre', 'libre', 'libre', 'libre']) });

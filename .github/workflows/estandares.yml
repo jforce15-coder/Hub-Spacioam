@@ -1527,6 +1527,9 @@ jobs:
       - name: Kits - recetas válidas, catálogo al día, trabajos en specs/ sin datos personales y «probado» calculado (dobles)
         # Juan, 3-dic-2026: la idea de spec-kit, con kits que nacen según las necesidades (kits/README.md).
         run: node tools/kits.js --revisar && node .github/kits.js
+      - name: Receta de piel - una foto con gente no se valida sin ella, y fotos y videos mandan a la misma (dobles)
+        # Juan, 30-dic-2026: lo aprendido de piel, poros y luz se usa en fotos, videos y el motor; no se reaprende.
+        run: node .github/foto-json.js
       - name: Alma usa los kits, elige, abre, avanza fase por fase y cierra en el registro, sin datos personales y solo el principal (dobles)
         # 4-dic-2026: Juan aprobó que Alma también use los kits para pedidos de operación («Kits: sí»).
         run: node .github/kits-alma.js apps-script

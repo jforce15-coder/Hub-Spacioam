@@ -61,7 +61,7 @@ Todas empiezan con «Forma las tortas» y «Sal y pimienta» y terminan con «Ar
 
 | Forma | Pasos propios | En total | Cómo sale | Usa |
 |---|---|---|---|---|
-| Sous vide | embolsar · agua a 60 °C, 1 h 15 min · secar · dorar 1 min por lado | 1 h 30 min | Jugosa de orilla a orilla, apenas rosada | sous vide, olla, bolsas, papel, sartén |
+| Sous vide | embolsar · agua a 60 °C, 1 h 30 min · secar · dorar 1 min por lado | 1 h 45 min | Jugosa de orilla a orilla, apenas rosada | sous vide, olla, bolsas, papel, sartén |
 | Sartén | calentar 3 min a fuego medio alto · 5 min por lado, una sola vuelta · medir | 23 min | Más costra, centro bien cocido | sartén, espátula, termómetro |
 | Plancha | calentar 5 min · 5 min por lado · medir | 25 min | Con rayas; caben muchas | plancha, espátula, termómetro |
 | Freidora de aire | 190 °C, 3 min · 5 min por lado, sin encimar · medir | 23 min | Doradita, poca costra | freidora, espátula, termómetro |
@@ -86,11 +86,11 @@ Le sigue la Avena cremosa (hoy, solo olla a presión; se suma olla común). Las 
 vide con su tiempo completo. El color no sirve. Sin termómetro no hay Reemplazo: la receta lo dice y no la recomienda para niños.
 
 **Hallazgo:** la receta publicada ofrece 52 °C con 2 h, y desde 58 °C da 1 h para tortas de hasta 2,5 cm.
-- 52 °C queda debajo de 54,4 °C, la temperatura más baja que recomienda Baldwin para sous vide y la primera fila de la tabla del USDA: más tiempo no lo arregla.
+- 52 °C queda debajo de 54,4 °C, la temperatura más baja que recomienda Baldwin para sous vide y la primera fila de la tabla del USDA. Está fuera de sus tablas: con su modelo haría falta casi 8 h.
 - Para carne de 5 °C, Baldwin pide 1 h 30 min a 58 °C y 1 h 15 min a 60 °C con 20 mm; con 25 mm, 1 h 45 min y 1 h 30 min. **1 h es poco.**
 - 56 °C con 2 h alcanza solo hasta 20 mm (25 mm: 2 h 15 min).
 
-Por eso el prototipo usa 60 °C por 1 h 15 min y tortas de 2 cm. El arreglo de lo publicado es el ticket 1. El Reino Unido va más allá: en casa,
+Por eso el prototipo usa 60 °C por 1 h 30 min. El arreglo de lo publicado es el ticket 1 (PR #2469). El Reino Unido va más allá: en casa,
 ninguna hamburguesa rosada.
 
 | Dato | Fuente |
@@ -108,22 +108,25 @@ Foto 4:5 que manda, sin bordes; beige cálido; nombres en Cormorant y datos en M
 deslizador con parallax; filtros con raya de óxido; ficha con la foto grande y dos botones. De las fotos del Closet, ninguna: son privadas.
 
 ## Portadas que faltan
-Los 15 utensilios del prototipo son **dibujos propios en 3D hechos con código** (`dibujos/`), sin IA y sin gasto. Sirven de «Sugerido» para todos; las fotos
-de lo que cada quien tiene salen de su teléfono y viven en su Drive privado. Faltan:
-1. **Foto final de la hamburguesa armada** (la del prototipo es dibujo; la de hoy es la torta sola, cortada).
-2. Foto final por forma: en plancha (con rayas), en freidora y en horno.
-3. En uso, con comida real: sartén, plancha, freidora abierta, bandeja al salir del horno, termómetro de lado.
-4. Utensilios sin dibujo todavía: microondas, olla a presión, cafetera, cocedor de huevos, separador, escalfador, carbón, palillos.
+**La regla (Juan, 31-dic-2026):** «Ojo con las imágenes que me estás mandando de la cocina. […] tenemos que mantener la misma línea gráfica que
+venimos trabajando». Los dibujos en 3D quedaron descartados: ninguno llega a la app. La vara es la **foto de producto del Closet**:
+- fotografía creíble, con materiales reales; luz natural suave y sombra larga y suave;
+- fondo arena o piedra; encuadre 4:5; un solo objeto, sin marcas.
+- Nada de dibujos ni de mezclarlos con fotos. Si a algo le falta su foto, esa toma no se muestra; «De cerca» es un recorte de la misma foto.
 
-Se hacen con `/foto-json` cuando Juan lo apruebe: cuestan créditos. Con los dibujos se puede publicar sin esperarlas.
+**Ya hechas y puestas en el prototipo (20):** la hamburguesa armada, los 15 utensilios (las bolsas, con la torta adentro) y cuatro con comida:
+sartén, plancha, freidora y bandeja. Las otras recetas usan las fotos que ya tenía la app.
+
+**Faltan:** microondas, olla a presión, cafetera, cocedor de huevos, separador, escalfador, carbón y palillos. Se hacen con `/foto-json`, con la misma
+vara y solo cuando Juan apruebe el gasto.
 
 ## Tickets, en orden (cada uno se prueba solo)
-1. **Término seguro en la hamburguesa.** Quitar 52 °C (o subirlo a 55 °C con su tiempo) y que `horas()` use la tabla por temperatura y grosor. Cambia
+1. **Término seguro en la hamburguesa (PR #2469, sin unir).** Sin 52 °C y con una sola tabla: 56 °C 2 h 15 min, 58 °C 1 h 45 min y 60 °C 1 h 30 min; congelada, 1 h más. Cambia
    `js/alma-recetario.js`, la entrada «Término» del glosario y su check. Va primero y solo: ya está publicado. **Pide el sí de Juan**, porque cambia sus términos.
 2. **Hamburguesas en sartén.** `js/alma-cocina-formas.js` con su prueba, la hamburguesa con dos formas (sous vide y sartén) y «No tengo bolsas» con la
    opción que Juan elija. Resuelve el caso que lo trajo aquí.
 3. **Consumibles.** Los tipos nuevos, `hay` en el Hub (`que: 'hay'`), «Hay» o «Se acabó» en la receta, recordado entre aparatos, y el gancho del Diseñador.
-4. **Utensilios como tienda.** La pantalla con filtros, deslizador, ficha y «Sugerido», con los dibujos. Reemplaza la lista de Herramientas de «Mi cocina».
+4. **Utensilios como tienda.** La pantalla con filtros, deslizador, ficha y «Sugerido», con las fotos. Reemplaza la lista de Herramientas de «Mi cocina».
 5. **Tus fotos en los utensilios.** Varias tomas por utensilio desde «Agregar con una foto», sin fondo.
 6. **Las otras tres formas de la hamburguesa** (plancha, freidora y horno), cocinadas y medidas una vez, y «También comen niños».
 7. **Las otras 5 recetas con sus formas**, y el Diseñador proponiendo «esta, pero en sartén».
@@ -131,7 +134,7 @@ Se hacen con `/foto-json` cuando Juan lo apruebe: cuestan créditos. Con los dib
 
 ## Lo que decide Juan
 - Cómo cambia la receta: A · B · C, en Pruebas.
-- Ticket 1: quitar 52 °C o cambiarlo por 55 °C. Recomendado: quitarlo.
+- Ticket 1: 52 °C se quitó en el PR #2469. Falta el sí de Juan para unirlo.
 
 ## Lo que no se toca
 - Nada de marcas ni de lo que cada quien tiene en el repo (Decisión 086). El prototipo es una cocina de ejemplo.

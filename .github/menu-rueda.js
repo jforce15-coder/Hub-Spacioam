@@ -9,6 +9,7 @@
     6. teclado y lector de pantalla: flechas, Inicio, Fin, Enter; todas las opciones son botones con su nombre;
     7. la vibración: el puente «tactil», una app de antes (golpes de la isla), un navegador sin vibración;
     8. «reducir movimiento»: cambia en su lugar; 9. con dos opciones (Health y Body) tiene topes y al volver están todas;
+   12. en una pantalla baja la lupa crece solo hasta 8 px antes del texto de arriba, y en una alta, entera;
    10. quieta no trabaja: ni un cuadro; 11. la lupa vuelve sola, al tocar fuera y con Escape.
    Los bots de prueba o a mano: node .github/menu-rueda.js (necesita playwright). Sin navegador (estandares.yml): node .github/menu-rueda.js --estatico */
 const fs = require('fs'), path = require('path');
@@ -19,6 +20,7 @@ const RU = PIEZA.slice(PIEZA.indexOf('  /* ── LA RUEDA'), PIEZA.indexOf('\n 
 ok(i0 > 0 && RU.length > 5000, 'la rueda vive en SAMenu (js/sa-nav.js)');
 ok((TAB.match(/SAMenu\.crear\([^\n]*rueda: true/g) || []).length === 2, 'los dos menús de navegación (el inicio y el Tablero) son la rueda');
 ok((RU.match(/requestAnimationFrame\(/g) || []).length === 2 && !/setInterval/.test(RU), 'un solo bucle: lo pide despertar() y lo sigue tic()');
+ok(/, arriba: biArriba \}\);/.test(TAB) && /function biArriba\(\) \{ return d\.querySelectorAll\("#sa-nav-root \.san-ov-btns \.san-ob span"\)/.test(TAB), 'el inicio le dice a la rueda qué tiene arriba: los nombres de los botones de Alma');
 ok(!/font-family|Valky|AudioContext|sonidoAlma/.test(RU), 'la rueda no fija una letra (la hereda) ni suena (Decisión 158)');
 if (process.argv.includes('--estatico')) process.exit(fallo);
 
@@ -37,7 +39,7 @@ const pagina = (n) => '<!doctype html><meta name="viewport" content="width=devic
       try { Object.defineProperty(navigator, 'vibrate', { value: o.sinVib ? undefined : (x) => { V.push(x); return true; }, configurable: true }); } catch (e) {}
     }, o);
     await p.evaluate(PIEZA + ';null');
-    await p.evaluate((o) => { const m = document.getElementById('m'); window.M = SAMenu.crear(m, { eje: 'x', sel: 2, vidrio: true, rueda: true, abreAlRecorrer: () => o.W > o.H }); if (o.W > o.H) M.eje('y', true); m.querySelectorAll('button').forEach((x) => x.addEventListener('click', () => A.push(x.dataset.k))); }, o);
+    await p.evaluate((o) => { const m = document.getElementById('m'); window.M = SAMenu.crear(m, { eje: 'x', sel: 2, vidrio: true, rueda: true, abreAlRecorrer: () => o.W > o.H, arriba: () => document.querySelectorAll('.rotulo') }); if (o.W > o.H) M.eje('y', true); m.querySelectorAll('button').forEach((x) => x.addEventListener('click', () => A.push(x.dataset.k))); }, o);
     p.caja = (q) => p.evaluate((q) => { const r = (typeof q === 'number' ? M.botones()[q].querySelector('svg') : document.querySelector(q)).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }, q);
     p.est = () => p.evaluate(() => Object.assign(M.estado(), { A: A.slice(), V: V.slice(), k: M.sel().dataset.k })); p.quieta = () => p.waitForFunction(() => M.estado().quieto, null, { timeout: 6000 }); p.borra = () => p.evaluate(() => { A.length = V.length = 0; });
     p.gira = async (dx, pasos, dy) => { const l = await p.caja('.sa-menu-pil'); await p.mouse.move(l.x, l.y); await p.mouse.down(); for (let i = 1; i <= pasos; i++) { await p.mouse.move(l.x + dx * i / pasos, l.y + (dy || 0) * i / pasos); await p.waitForTimeout(14); } };
@@ -81,6 +83,16 @@ const pagina = (n) => '<!doctype html><meta name="viewport" content="width=devic
   }
   {
     const p = await abre({ rm: true, sinVib: true }); await p.gira(-108, 12); await p.mouse.up(); const s0 = (await p.est()).sel; await p.quieta(); const e = await p.est(); ok(e.sel > 2 && e.sel === s0 && cerca(e.x, Math.round(e.x), .001) && !e.A.length, '8 · con «reducir movimiento» queda en su lugar al soltar, sin inercia; sin vibración no falla'); await p.fin('reducir movimiento');
+  }
+  /* los rótulos, donde los tiene el inicio: en 375 × 667, a unos 18 px de la lupa quieta; en 390 × 844, lejos */
+  for (const [W, H, aire] of [[375, 667, 18], [375, 667, 4], [390, 844, 84]]) {
+    const p = await abre({ W, H }), l0 = await p.caja('.sa-menu-pil');
+    await p.evaluate((y) => { document.body.insertAdjacentHTML('beforeend', '<span class="rotulo" style="position:fixed;left:50%;transform:translateX(-50%);height:12px;width:82px;top:' + (y - 12) + 'px"></span><span class="rotulo" style="display:none">x</span>'); }, l0.y - l0.h / 2 - aire);
+    const d0 = await p.caja('.sa-menu-dial'); await p.mouse.move(l0.x, l0.y); await p.mouse.down(); let junto = 1e3, l1; const r = await p.caja('.rotulo');
+    for (let i = 0; i < 45; i++) { l1 = await p.caja('.sa-menu-pil'); junto = Math.min(junto, l1.y - l1.h / 2 - r.y - r.h / 2); await p.waitForTimeout(16); }
+    const d1 = await p.caja('.sa-menu-dial'), que = W + ' × ' + H + ' con el texto a ' + aire + ' px: la lupa ' + Math.round(l0.w) + ' → ' + Math.round(l1.w) + ', lo más cerca a ' + junto.toFixed(1) + ' px';
+    if (H > 800) ok(l1.w > 87, '12 · ' + que + ' (crece entera)'); else ok(aire < 8 ? Math.abs(l1.w - l0.w) < 1 : junto > 7 && l1.w > l0.w + 5, '12 · ' + que + ' (no lo tapa)');
+    await p.mouse.up(); const e = await p.est(); ok(cerca(d0.w, d1.w, .6) && cerca(d0.y, d1.y, .6) && e.A.join() === 'Cámara', '12 · ' + W + ' × ' + H + ': la perilla no cambia y el toque abre'); await p.fin(W + ' × ' + H);
   }
   {
     const p = await abre({ W: 820, H: 1180 }); await p.evaluate(() => M.solo([M.botones()[5], M.botones()[6]], 52)); await p.quieta(); let e = await p.est(); ok(e.k === 'Health' && e.opciones === 2, '9 · con Health y Body, solo esas dos'); await p.gira(160, 16); await p.waitForTimeout(140); await p.mouse.up(); await p.quieta(); e = await p.est(); ok(e.k === 'Health' && e.x === 0, '9 · con dos hay tope: vuelve a la primera'); const q = await p.caja(6); await p.touchscreen.tap(q.x, q.y); await p.quieta(); e = await p.est(); ok(e.k === 'Body' && e.A.join() === 'Body', '9 · se toca la otra y se abre');

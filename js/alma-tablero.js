@@ -2130,6 +2130,8 @@
      Decisión 064 (docs/decisiones/064-camara-al-centro.md) ── */
   var MOMENTS_MANTENER_MS = 500, MOMENTS_SUBE_PX = 24, MOMENTS_QUIETO_PX = 8, MOMENTS_FUERZA = .6;
   function biSelInicio(fr) { var bs = [].slice.call(fr.querySelectorAll("button")), c = fr.querySelector('button[data-app="camara"]'); return c && !c.hidden ? Math.max(0, bs.indexOf(c)) : 0; }
+  /* lo que la rueda tiene arriba en el inicio: los nombres de los botones de Alma. En una pantalla baja la lupa crece solo hasta donde no los tapa */
+  function biArriba() { return d.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob span"); }
   function biCamaraPrimero() { var c = BI.menu && !BI.tocado && BI.menu.el.querySelector('button[data-app="camara"]'); if (c && !c.hidden && BI.menu.sel() !== c) BI.menu.elegir(c); }
   function biMoments(b) {
     var p = null;
@@ -2174,7 +2176,7 @@
     menuBotones(false).forEach(function (b) { fr.appendChild(b); toque(b, function () { var k = b.getAttribute("data-app"); if (k === "camara" && Date.now() - (b._moments || 0) < 900) return; abrirApp(k); });
       if (b.getAttribute("data-app") === "camara") biMoments(b);
     });
-    BI.menu = SAMenu.crear(fr, { eje: "x", sel: biSelInicio(fr), vidrio: true, rueda: true, escala: biEscala(), abreAlRecorrer: function () { return abreAlRecorrer(BI.lado); } });
+    BI.menu = SAMenu.crear(fr, { eje: "x", sel: biSelInicio(fr), vidrio: true, rueda: true, escala: biEscala(), abreAlRecorrer: function () { return abreAlRecorrer(BI.lado); }, arriba: biArriba });
     fr.addEventListener("pointerdown", function () { BI.tocado = true; });   // ya eligió alguien: la Cámara que llega tarde no le cambia la elegida
     nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en el menú
     if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biCamaraPrimero(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });

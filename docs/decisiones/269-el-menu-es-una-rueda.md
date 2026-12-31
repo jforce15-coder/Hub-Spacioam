@@ -14,6 +14,8 @@ demás permanece del mismo tamaño».
   navegación, el inicio y el Tablero. Ajustes y el Centro de mando siguen con la píldora. Mismos botones, misma tabla, mismo orden (047).
 - **Solo crece la lupa, con su ícono**, desde el primer toque. La perilla, los demás íconos y el nombre no cambian de tamaño ni de
   lugar. Vuelve 0,9 s después de quedar quieta, al abrir, con Escape o al tocar fuera.
+- **En una pantalla baja la lupa crece hasta donde cabe:** se queda a unos 8 px del nombre de los botones de Alma, sin mover nada más. En
+  375 × 667 pasa de 56 a 68 px; en 390 × 844 y más grandes crece entera (56 a 88).
 - **Girar solo resalta.** Va pegada al dedo; con impulso sigue, frena y queda justo en una opción. Tocarla mientras gira la para.
 - **Tocar un ícono lo abre**, también uno de los lados: viene a la lupa y se abre, de un solo toque (082). Un toque entre dos cuenta para
   el más cercano: ninguno muere. En el prototipo el de los lados venía sin abrirse; aquí manda lo que Juan ya había decidido en la 082.

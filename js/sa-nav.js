@@ -9692,11 +9692,10 @@
      se pone a las sin_sol[1] en la hora del aparato (la noche, de 19:00 a 6:00, como antes). */
   var FASE = { amanecer_min: 30, atardecer_antes: 20, anochecer_min: 45, fundido_min: 12, sin_sol: [6, 18.5] };
   /* los valores son los del prototipo elegido (bancos de prueba: vidrio.html), uno por momento */
-  /* .vid-dia: el del día en un solo elemento, en cualquier fase (el menú sobre el papel de Health, js/alma-salud-escena.js) */
   /* el día: el vidrio líquido claro sobre el fondo de siempre (el más claro): más cuerpo, una orilla oscura finita y más sombra
      para que resalte; el amanecer, el atardecer y el anochecer, el mismo vidrio con el tinte de su cielo (el del anochecer,
      lavanda pálido: entre el del atardecer y el de la noche, con el texto oscuro); la noche, claro con tinte lunar */
-  var CSS = ":root,.vid-dia{--vid-barra:rgba(255,255,255,.34);--vid-filtro:blur(12px) saturate(1.5) brightness(1.08);--vid-luz:rgba(255,255,255,.9);--vid-sombra:0 0 0 .5px rgba(28,22,58,.18),0 14px 30px -16px rgba(20,14,40,.52);" +
+  var CSS = ":root{--vid-barra:rgba(255,255,255,.34);--vid-filtro:blur(12px) saturate(1.5) brightness(1.08);--vid-luz:rgba(255,255,255,.9);--vid-sombra:0 0 0 .5px rgba(28,22,58,.18),0 14px 30px -16px rgba(20,14,40,.52);" +
     "--vid-tono:rgba(255,255,255,.5);--vid-pil:#FFFFFF;--vid-ico:rgba(46,42,85,.78);--vid-tx:#2A2652;--vid-ico-on:#E9826A;--vid-nom-on:#B3553E;--vid-accion:#E9826A;--vid-accion-ico:#FFFFFF;--vid-salida:cubic-bezier(.16,1,.3,1)}" +
     ":root[data-vidrio=amanecer]{--vid-barra:rgba(255,246,242,.3);--vid-filtro:blur(10px) saturate(1.45) brightness(1.06);--vid-luz:rgba(255,255,255,.92);--vid-sombra:0 0 0 .5px rgba(28,22,58,.14),0 14px 30px -16px rgba(30,24,70,.46);" +
     "--vid-tono:rgba(255,255,255,.46);--vid-pil:rgba(255,255,255,.92);--vid-ico:rgba(38,48,106,.8);--vid-tx:#1D2550}" +
@@ -9708,6 +9707,9 @@
     "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#FFFFFF}" +   // el nombre elegido de noche, blanco (el ícono lleva el coral): el #F6B5A2 daba 2.9:1 sobre la píldora (Tema insignia); el #FFF6F2, 4.45:1 con la píldora bajo el centro de la pantalla, donde el cielo de la noche es más claro (16-dic-2026)
     ":root[data-vidrio=basico]{--vid-barra:rgba(255,255,255,.38);--vid-filtro:blur(22px) saturate(1.7);--vid-luz:rgba(255,255,255,.8);--vid-sombra:0 14px 32px -18px rgba(46,36,30,.42);" +
     "--vid-tono:rgba(255,255,255,.34);--vid-pil:rgba(255,255,255,.9)}";
+  /* .vid-dia: el vidrio del día en un solo elemento, en cualquier fase (el menú sobre el papel de Health, js/alma-salud-escena.js):
+     sale de la primera regla, no es otra copia */
+  CSS += ".vid-dia" + CSS.slice(CSS.indexOf("{"), CSS.indexOf("}") + 1);
   function fijo() { try { var m = /[?&]vidrio=([a-z]+)/.exec(w.location.search || ""); return m && MODOS.test(m[1]) ? m[1] : ""; } catch (e) { return ""; } }
   function kindle() { return /Kindle|Silk\/|KFAPWI|KFTRWI|KFSUWI/.test((w.navigator && w.navigator.userAgent) || ""); }
   function ahorro() { return h.getAttribute("data-ahorro") === "1" || !!(BAT && BAT.level <= .2 && !BAT.charging); }

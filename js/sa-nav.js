@@ -9692,10 +9692,11 @@
      se pone a las sin_sol[1] en la hora del aparato (la noche, de 19:00 a 6:00, como antes). */
   var FASE = { amanecer_min: 30, atardecer_antes: 20, anochecer_min: 45, fundido_min: 12, sin_sol: [6, 18.5] };
   /* los valores son los del prototipo elegido (bancos de prueba: vidrio.html), uno por momento */
+  /* .vid-dia: el del día en un solo elemento, en cualquier fase (el menú sobre el papel de Health, js/alma-salud-escena.js) */
   /* el día: el vidrio líquido claro sobre el fondo de siempre (el más claro): más cuerpo, una orilla oscura finita y más sombra
      para que resalte; el amanecer, el atardecer y el anochecer, el mismo vidrio con el tinte de su cielo (el del anochecer,
      lavanda pálido: entre el del atardecer y el de la noche, con el texto oscuro); la noche, claro con tinte lunar */
-  var CSS = ":root{--vid-barra:rgba(255,255,255,.34);--vid-filtro:blur(12px) saturate(1.5) brightness(1.08);--vid-luz:rgba(255,255,255,.9);--vid-sombra:0 0 0 .5px rgba(28,22,58,.18),0 14px 30px -16px rgba(20,14,40,.52);" +
+  var CSS = ":root,.vid-dia{--vid-barra:rgba(255,255,255,.34);--vid-filtro:blur(12px) saturate(1.5) brightness(1.08);--vid-luz:rgba(255,255,255,.9);--vid-sombra:0 0 0 .5px rgba(28,22,58,.18),0 14px 30px -16px rgba(20,14,40,.52);" +
     "--vid-tono:rgba(255,255,255,.5);--vid-pil:#FFFFFF;--vid-ico:rgba(46,42,85,.78);--vid-tx:#2A2652;--vid-ico-on:#E9826A;--vid-nom-on:#B3553E;--vid-accion:#E9826A;--vid-accion-ico:#FFFFFF;--vid-salida:cubic-bezier(.16,1,.3,1)}" +
     ":root[data-vidrio=amanecer]{--vid-barra:rgba(255,246,242,.3);--vid-filtro:blur(10px) saturate(1.45) brightness(1.06);--vid-luz:rgba(255,255,255,.92);--vid-sombra:0 0 0 .5px rgba(28,22,58,.14),0 14px 30px -16px rgba(30,24,70,.46);" +
     "--vid-tono:rgba(255,255,255,.46);--vid-pil:rgba(255,255,255,.92);--vid-ico:rgba(38,48,106,.8);--vid-tx:#1D2550}" +
@@ -10162,7 +10163,7 @@
    lado arrastra la fila y elige la que pasa por el centro (al soltar se abre); deslizar de arriba abajo no es del menú (lo
    deja a los botones). Decisión 064 (docs/decisiones/064-camara-al-centro.md)
    SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, nv, centrada, abreAlRecorrer }) → { elegir(i|el, {animar, aviso}),
-   sel(), medir(), eje(e, invertido, estira), escala(k), estado() }. Lo revisa .github/menu-unico.js. */
+   sel(), medir(), eje(e, invertido, estira), escala(k), solo(botones, deja, vuelve), estado() }. Lo revisa .github/menu-unico.js. */
 (function (w, d) {
   if (w.SAMenu) return;
   var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -10188,7 +10189,7 @@
     ".sa-menu>.sa-menu-op{position:absolute;left:0;top:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--vid-ico,rgba(46,42,85,.78));cursor:pointer;overflow:hidden;z-index:1;transform-origin:50% 50%;flex:none;display:block;min-width:0;min-height:0;border-radius:22px;font-size:0;letter-spacing:-.01em;transition:color .3s ease}" +
     ".sa-menu>.sa-menu-op[hidden]{display:none}.sa-menu>.sa-menu-op[aria-selected=true]{color:var(--vid-nom-on,#B3553E)}.sa-menu>.sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,#E9826A)}" +
     ".sa-menu>.sa-menu-op svg{position:absolute;left:0;top:0;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 50%}" +
-    ".sa-menu>.sa-menu-op .sa-menu-nom{position:absolute;left:0;top:0;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:600;line-height:1;pointer-events:none}" +
+    ".sa-menu>.sa-menu-op .sa-menu-nom{position:absolute;left:0;top:0;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-bottom:.2em;font-weight:600;line-height:1;pointer-events:none}" +
     ".sa-menu>.sa-menu-op:focus-visible{outline:2px solid #E9826A;outline-offset:-2px}" +
     ".sa-menu>.sa-menu-pil,.sa-menu>.sa-menu-fant{position:absolute;left:0;top:0;border-radius:999px;background:var(--vid-pil,#FFFFFF);box-shadow:0 2px 10px -2px rgba(0,0,0,.18),inset 0 0 0 .5px rgba(0,0,0,.04);pointer-events:none;z-index:0}" +
     ".sa-menu>.sa-menu-fant{opacity:0}";
@@ -10230,7 +10231,22 @@
       b.addEventListener("click", function () { elegir(i, { animar: true }); });
     });
     M.sel = Math.max(0, o.sel != null ? +o.sel : 0);
-    function vis() { var L = []; M.bs.forEach(function (b, i) { if (!b.hidden) L.push(i); }); return L; }
+    /* Solo (la cámara baja a Health, js/alma-salud-escena.js; Decisión 263): mientras dura, la misma píldora guarda las demás opciones y
+       las que quedan llevan su nombre si caben. No toca su «hidden»: quién sale lo sigue diciendo la tabla del menú. */
+    function fuera(b) { return b.hidden || !!(M.solo && M.solo.L.indexOf(b) < 0); }
+    function nombra(i) { return i === M.sel || !!(M.solo && M.solo.nombres && !fuera(M.bs[i])); }
+    function paso1(i) { var b = M.bs[i]; return b.hidden ? 0 : M.w[i] + M.g.hueco * (fuera(b) ? cl(M.w[i] / M.g.ranura) : 1); }
+    function solo(L, deja, vuelve) {
+      if (!M.g) M.g = geo();
+      M.solo = L && L.length ? { L: L.slice(), deja: +deja || 0, nombres: true } : null;
+      if (M.solo) { if (fuera(M.bs[M.sel])) M.sel = Math.max(0, M.bs.indexOf(M.solo.L[0])); if (objetivo(M.g, M.sel).fin > M.lf - M.solo.deja) M.solo.nombres = false; }
+      else if (vuelve && !vuelve.hidden && M.bs.indexOf(vuelve) >= 0) M.sel = M.bs.indexOf(vuelve);
+      M.largo = objetivo(M.g, M.sel).fin;
+      M.bs.forEach(function (b, i) { b.inert = !!M.solo && fuera(b); b.setAttribute("aria-selected", String(i === M.sel)); });
+      M.I.ef = "desliza"; M.I.aterriza = true; M.I.fant = null; M.I.op = 1;
+      if (RM || !M.w.length) asentar(); else despertar();
+    }
+    function vis() { var L = []; M.bs.forEach(function (b, i) { if (!fuera(b)) L.push(i); }); return L; }
     /* La geometría: el largo de cada opción (la elegida con su nombre) y la ranura de las demás */
     function geo() {
       var k = M.k, V = vis(), vert = M.eje === "y", g = { vert: vert, V: V, k: k, est: vert ? M.est : "" };
@@ -10241,7 +10257,7 @@
     }
     function objetivo(g, sel) {
       var u = g.pad, st = [], wd = [];
-      M.bs.forEach(function (b, i) { var w0 = b.hidden ? 0 : i === sel ? g.pl[i] : g.ranura; st.push(u); wd.push(w0); if (!b.hidden) u += w0 + g.hueco; });
+      M.bs.forEach(function (b, i) { var f = fuera(b), w0 = f ? 0 : i === sel || nombra(i) ? g.pl[i] : g.ranura; st.push(u); wd.push(w0); if (!f) u += w0 + g.hueco; });
       return { st: st, wd: wd, fin: u - g.hueco + g.pad };
     }
     /* ¿cabe? si no, el menú se desliza (y deslizar ya no elige) */
@@ -10269,7 +10285,7 @@
     }
     function metaDe(g, sel, T) { var m = T.wd[sel] / 2 + g.pad; return M.lf < 2 * m ? M.lf / 2 : cl(M.mid, m, M.lf - m); }
     /* centrada: el traslado que deja a la elegida en la meta (con el largo final de cada opción) */
-    function offMeta(g, sel) { if (!M.cen) return 0; var T = objetivo(g, sel); return metaDe(g, sel, T) - (T.st[sel] + T.wd[sel] / 2); }
+    function offMeta(g, sel) { if (!M.cen) return 0; var T = objetivo(g, sel); if (M.solo) return Math.max(M.solo.deja, M.solo.deja + (M.lf - M.solo.deja - T.fin) / 2); return metaDe(g, sel, T) - (T.st[sel] + T.wd[sel] / 2); }
     /* y los topes al arrastrar: la primera o la última en la meta, ni un poco más (más allá cuesta: resiste) */
     function offTopes(g) { var T = objetivo(g, M.sel), V = vis(); if (!V.length) return [0, 0]; var p = V[0], u = V[V.length - 1]; return [M.mid - (T.st[u] + T.wd[u] / 2), M.mid - (T.st[p] + T.wd[p] / 2)]; }
     /* todo en su lugar, sin movimiento (al abrir, al cambiar de tamaño, con «reducir movimiento») */
@@ -10277,7 +10293,7 @@
       if (!M.g) M.g = geo();
       var g = M.g, T = objetivo(g, M.sel), I = M.I;
       M.w = T.wd.slice(); M.vw = T.wd.map(function () { return 0; });
-      M.lab = T.wd.map(function (x, i) { return i === M.sel ? 1 : 0; }); M.lsc = T.wd.map(function () { return 1; }); M.vlsc = T.wd.map(function () { return 0; });
+      M.lab = T.wd.map(function (x, i) { return nombra(i) ? 1 : 0; }); M.lsc = T.wd.map(function () { return 1; }); M.vlsc = T.wd.map(function () { return 0; });
       I.a = T.st[M.sel]; I.b = T.st[M.sel] + T.wd[M.sel]; I.va = I.vb = 0; I.n = 0; I.sq = I.vsq = 0; I.op = 1; I.fant = null; I.t = 1; I.aterriza = true;
       if (!(M.dedo && M.dedo.lejos)) { M.off = offMeta(g, M.sel); M.voff = 0; }   // centrada: la elegida al centro (el dedo arrastrando manda)
       M.bs.forEach(function (b, i) { b.setAttribute("aria-selected", String(i === M.sel)); });
@@ -10292,7 +10308,7 @@
     }
     /* Elegir: i (o el botón). o.animar: con el movimiento sorteado; sin él, en su lugar. Repetir la elegida: un brinquito. */
     function elegir(i, op) {
-      op = op || {}; if (typeof i !== "number") i = M.bs.indexOf(i); if (i < 0 || i >= M.bs.length || M.bs[i].hidden) return;
+      op = op || {}; if (typeof i !== "number") i = M.bs.indexOf(i); if (i < 0 || i >= M.bs.length || fuera(M.bs[i])) return;
       if (!M.g) M.g = geo();
       var I = M.I;
       if (i === M.sel) { if (op.animar && !RM) { M.lsc[i] = .82; I.vsq = 1.4; despertar(); } return; }
@@ -10310,7 +10326,7 @@
       var g = M.g, sel = M.sel, T = objetivo(g, sel), I = M.I, ef = EF[I.ef] || {}, i, r, quieto = true, n = M.bs.length;
       var gel = I.ef === "gelatina" && I.t < 1.2, kI = gel ? EF.gelatina.items_k : RES.k, zI = gel ? EF.gelatina.items_z : RES.z;
       for (i = 0; i < n; i++) { r = muelle(M.w[i], M.vw[i], T.wd[i], kI, zI, h); M.w[i] = r[0]; M.vw[i] = r[1]; if (Math.abs(r[1]) > .5 || Math.abs(r[0] - T.wd[i]) > .3) quieto = false; }
-      var st = g.pad; for (i = 0; i < sel; i++) if (!M.bs[i].hidden) st += M.w[i] + g.hueco;
+      var st = g.pad; for (i = 0; i < sel; i++) st += paso1(i);
       var A = st, B = st + M.w[sel], C = (A + B) / 2, W = B - A, ra, rb;
       I.t += h;
       if (I.ef === "salta" && !I.aterriza) {
@@ -10343,7 +10359,7 @@
       if (!(I.ef === "salta" && !I.aterriza) && Math.abs(I.n) > .01) { I.n *= Math.max(0, 1 - h * 14); quieto = false; }
       /* el nombre aparece cuando la píldora llega (en Salta, al caer; en Gota, cuando llega la punta; en Se rellena, al llenarse) */
       for (i = 0; i < n; i++) {
-        var listo = i !== sel ? false : I.ef === "salta" ? I.aterriza : I.ef === "gota" ? Math.abs(I[I.dir > 0 ? "b" : "a"] - (I.dir > 0 ? B : A)) < 6 : I.ef === "rellena" ? I.op > .55 : true;
+        var listo = i !== sel ? nombra(i) : I.ef === "salta" ? I.aterriza : I.ef === "gota" ? Math.abs(I[I.dir > 0 ? "b" : "a"] - (I.dir > 0 ? B : A)) < 6 : I.ef === "rellena" ? I.op > .55 : true;
         var tgt = listo ? 1 : 0, rate = tgt > M.lab[i] ? ETQ.entra : ETQ.sale;
         M.lab[i] += (tgt - M.lab[i]) * Math.min(1, h * rate); if (Math.abs(tgt - M.lab[i]) > .004) quieto = false; else M.lab[i] = tgt;
         var ls = muelle(M.lsc[i], M.vlsc[i], 1, ETQ.pop_k, ETQ.pop_z, h); M.lsc[i] = ls[0]; M.vlsc[i] = ls[1];
@@ -10395,9 +10411,9 @@
         var rb = caja(u, u + M.w[i], g.cross); if (g.est) estirar(rb, anchoEst(i));
         poner(b, rb);
         /* centrada: lo que llega a la orilla del marco se desvanece (lo de afuera ya lo corta el vidrio) */
-        if (M.cen) { var pc = u + M.w[i] / 2 + M.off, orilla = Math.min(pc, M.lf - pc); b.style.opacity = i === sel ? "" : sm(orilla / g.ranura).toFixed(3); }
+        if (M.cen) { var pc = u + M.w[i] / 2 + M.off, orilla = Math.min(pc, M.lf - pc); b.style.opacity = i === sel ? "" : (sm(orilla / g.ranura) * (fuera(b) ? sm(M.w[i] / g.ranura) : 1)).toFixed(3); }
         interior(b, i, cl((M.w[i] - g.ranura) / Math.max(1, g.pl[i] - g.ranura)), M.lab[i], M.lsc[i], rb.w);
-        u += M.w[i] + g.hueco;
+        u += paso1(i);
       }
       var thin = 1, ancho = Math.max(1, I.b - I.a);
       if (I.ef === "gota") thin = cl(Math.sqrt(Math.max(1, M.w[sel]) / ancho), 1 - EF.gota.adelgaza, 1);
@@ -10426,7 +10442,7 @@
       var r = marco.getBoundingClientRect(), g = M.g; if (!g) return -1;
       var u = (g.vert ? (M.inv ? (M.cen ? M.lf : M.largo) - (e.clientY - r.top + marco.scrollTop) : e.clientY - r.top + marco.scrollTop) : e.clientX - r.left + marco.scrollLeft) - M.off;
       var T = objetivo(g, M.sel), mejor = -1, dist = 1e9;
-      M.bs.forEach(function (b, i) { if (b.hidden) return; var c = T.st[i] + M.w[i] / 2, dd = Math.abs(u - c); if (dd < dist) { dist = dd; mejor = i; } });
+      M.bs.forEach(function (b, i) { if (fuera(b)) return; var c = T.st[i] + M.w[i] / 2, dd = Math.abs(u - c); if (dd < dist) { dist = dd; mejor = i; } });
       return mejor;
     }
     marco.addEventListener("pointerdown", function (e) { if (e.button > 0) return; M.dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, de: M.sel, lejos: false, off0: M.off }; });
@@ -10445,7 +10461,8 @@
       if (!D.lejos && Math.hypot(e.clientX - D.x, e.clientY - D.y) > DEDO_PX) {
         /* centrada: un desliz a lo ancho del menú no es del menú (deslizar hacia arriba sobre la Cámara abre Moments) */
         if (M.cen) { var dx = Math.abs(e.clientX - D.x), dy = Math.abs(e.clientY - D.y); if (M.eje === "y" ? dx > dy : dy > dx) { M.dedo = null; return; } }
-        D.lejos = true; if (marco.classList.contains("sa-menu-larga")) { M.dedo = null; return; }   // si no cabe, deslizar es desplazar
+        D.lejos = true; if (M.solo) { M.dedo = null; return; }   // con dos opciones a la vista no hay fila que recorrer: se toca
+        if (marco.classList.contains("sa-menu-larga")) { M.dedo = null; return; }   // si no cabe, deslizar es desplazar
         try { marco.setPointerCapture(e.pointerId); } catch (x) {}
       }
       if (D.lejos && M.cen) { arrastrar(e); return; }
@@ -10476,11 +10493,12 @@
       medir: function () { medir(); return api; },
       eje: function (e, inv, est) { M.eje = e === "y" ? "y" : "x"; M.inv = !!inv; if (est !== undefined) M.est = est === "izq" ? "izq" : est ? "der" : ""; marco.style.width = marco.style.height = ""; medir(); return api; },
       escala: function (k) { M.k = +k || 1; medir(); return api; },
+      solo: function (L, deja, vuelve) { solo(L, deja, vuelve); return api; },   // solo estos botones, dejando ese largo libre al principio; null: todos, con «vuelve» elegida
       botones: function () { return M.bs.slice(); },
       estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, estira: M.est, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo), centrada: M.cen, desvio: desvio(), meta: Math.round(M.mid * 10) / 10 }; }
     };
     /* centrada: cuánto le falta a la elegida para estar en la meta (en la fila, el centro de la pantalla), en px (0 = justo ahí) */
-    function desvio() { if (!M.cen || !M.g) return 0; var u = M.g.pad; for (var i = 0; i < M.sel; i++) if (!M.bs[i].hidden) u += M.w[i] + M.g.hueco; return Math.round((u + M.w[M.sel] / 2 + M.off - metaDe(M.g, M.sel, objetivo(M.g, M.sel))) * 10) / 10; }
+    function desvio() { if (!M.cen || !M.g || M.solo) return 0; var u = M.g.pad; for (var i = 0; i < M.sel; i++) if (!M.bs[i].hidden) u += M.w[i] + M.g.hueco; return Math.round((u + M.w[M.sel] / 2 + M.off - metaDe(M.g, M.sel, objetivo(M.g, M.sel))) * 10) / 10; }
     marco.__saMenu = api;
     medir();
     return api;

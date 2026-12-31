@@ -387,6 +387,10 @@ jobs:
         # 12-dic-2026: Juan pidió que Traducción transforme el inicio en el Modo Alice (banco, opción A).
         run: node .github/alice-inicio.js
 
+      - name: "La cámara baja a Health: el mismo viaje en la página y en la app, sin pasarse ni saltar, y la figura nunca pasa por la página"
+        # 31-dic-2026: Juan eligió la A · Baja recta («Esas transiciones tienen que ser seamless, como with ease»). Decisión 263.
+        run: node .github/salud-escena.js
+
       - name: Escritorio de Alma (Dock editable que se guarda, Buscador que manda la pregunta al chat, sin botón «Chat») y Chat con Alma estilo messenger (dobles)
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.
         run: node .github/escritorio.js apps-script

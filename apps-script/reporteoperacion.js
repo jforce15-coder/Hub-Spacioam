@@ -53,7 +53,7 @@ function ropMasDias_(dia, n) { return new Date(Date.parse(String(dia).slice(0, 1
 function ropEnDia_(ms, dia) { var a = ropDiaIni_(dia); return ms >= a && ms < a + 864e5; }
 /* Una hora como la guardan las hojas: Date, ms, ISO o «AAAA-MM-DD HH:mm» de Guatemala (ALMA_LOG). → ms o 0. */
 function ropTs_(v) {
-  if (v instanceof Date) return v.getTime();
+  if (Object.prototype.toString.call(v) === '[object Date]') return v.getTime();
   if (typeof v === 'number') return isNaN(v) ? 0 : (v < 1e11 ? 0 : v);
   var x = String(v == null ? '' : v).trim(); if (!x) return 0;
   if (/^\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d)?$/.test(x)) x = x.replace(' ', 'T') + (x.length === 16 ? ':00' : '') + '-06:00';
@@ -595,16 +595,12 @@ function ropSiToca_(ahora) {
   ahora = ahora || Date.now();
   var hoy = ropDiaDe_(ahora), est = ropEstado_();
   if (!ropToca_(hoy, Math.floor(ropHoraDe_(ahora)), est, ahora)) return false;
-  try {
-    ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'reporteOperacion'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
-    ScriptApp.newTrigger('reporteOperacion').timeBased().after(60000).create();
-  } catch (e) { console.error('ropSiToca_: ' + e); return false; }
+  try { repProgramar_('reporteOperacion'); } catch (e) { console.error('ropSiToca_: ' + e); return false; }   // el activador vive en el Hub (reportespuerta.js)
   est.prog = ahora; ropEstadoPoner_(est);
   return true;
 }
-/* El disparador: el de ayer y, el día 1, el del mes que cerró. Lo que ya está hecho no se repite. */
-function reporteOperacion() {
-  try { ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'reporteOperacion'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {}
+/* La corrida del disparador reporteOperacion (reportespuerta.js): el de ayer y, el día 1, el del mes que cerró. Lo que ya está hecho no se repite. */
+function ropCorrida_() {
   cupoCanal_('Mejoras y fondo'); cupoFuncion_('reporteOperacion');
   var ahora = Date.now(), hoy = ropDiaDe_(ahora), ayer = ropMasDias_(hoy, -1), F = ropFilas_();
   var ya = function (p, t) { return F.some(function (r) { return r.periodo === p && r.tipo === t; }); };

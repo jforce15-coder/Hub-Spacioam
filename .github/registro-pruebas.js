@@ -34,7 +34,7 @@ function caja(principal) {
     agPrincipal_: () => ({ email: 'p@x' }), pendAvisar_: (a, t) => avisos.push(t), pushA_() {}
   };
   vm.createContext(ctx);
-  vm.runInContext(CANDADO_ + sacar(CALLE, 'vozCaidaLimpiar_') + '\n' + PR, ctx);
+  vm.runInContext(CANDADO_ + sacar(CALLE, 'vozCaidaLimpiar_') + '\n' + PR + '\n' + leer('pruebaspuerta.js'), ctx);   // el activador pruebasCerrar vive en la puerta (Decisión 258)
   return { ctx, props, filas, avisos, triggers, mover: ms => { ahora += ms; }, ahora: () => ahora };
 }
 const SES = { t: 'ses' };

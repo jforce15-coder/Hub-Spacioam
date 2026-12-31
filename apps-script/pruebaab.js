@@ -432,13 +432,10 @@ function pabCorto_(r) {
 /* ── El estado, el disparador y el cierre ── */
 function pabEstado_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(PAB_PROP_) || 'null'); } catch (e) { return null; } }
 function pabGuardar_(e) { PropertiesService.getScriptProperties().setProperty(PAB_PROP_, JSON.stringify(e)); }
-function pabDisparador_(crear) {
-  ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'pruebaAbHora'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  if (crear) ScriptApp.newTrigger('pruebaAbHora').timeBased().everyHours(1).create();
-}
+/* El disparador (pabDisparador_, pabDisparadorHay_) y el activador pruebaAbHora viven en el Hub: pruebaspuerta.js. */
 /* ¿Cabe un par más sin pasar el tope? */
 function pabCabe_(e) { return (Number(e.gasto_usd) || 0) + PAB_PAR_MAX_USD_ <= PAB_TOPE_USD_; }
-function pruebaAbHora() {
+function pabHora_() {
   var e = pabEstado_();
   if (!e || e.terminado) { pabDisparador_(false); return; }
   if (Date.now() >= Date.parse(e.fin)) { pabCerrar_(e, 'pasaron las ' + PAB_HORAS_ + ' h'); return; }
@@ -558,5 +555,5 @@ function pabRobot_(b) {
   if (acc === 'tanda') return pabTanda_(e, b);
   if (acc === 'parar') return e && !e.terminado ? pabCerrar_(e, 'parada a mano') : { ok: false, error: 'No hay una prueba corriendo.' };
   if (acc === 'comparativo') return pabComparativo_(!!b.escribir);
-  return { ok: true, estado: e, tope_usd: PAB_TOPE_USD_, disparador: ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'pruebaAbHora'; }) };
+  return { ok: true, estado: e, tope_usd: PAB_TOPE_USD_, disparador: pabDisparadorHay_() };
 }

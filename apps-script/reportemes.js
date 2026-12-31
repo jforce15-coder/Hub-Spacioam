@@ -38,7 +38,7 @@ function rmesFraccion_(v) {
 }
 /* «octubre de 2026», «Octubre 2026», «2026-10» o una fecha de la hoja → «2026-10». */
 function rmesClaveMes_(v) {
-  if (v instanceof Date) return Utilities.formatDate(new Date(v.getTime() + 43200000), CFG.TZ, 'yyyy-MM');   // +12 h: el día 1 a medianoche no cae en el mes anterior por la zona
+  if (Object.prototype.toString.call(v) === '[object Date]') return Utilities.formatDate(new Date(v.getTime() + 43200000), CFG.TZ, 'yyyy-MM');   // +12 h: el día 1 a medianoche no cae en el mes anterior por la zona
   var t = rmesNorm_(v), m = t.match(/^(\d{4})-(\d{1,2})/);
   if (m) return m[1] + '-' + ('0' + m[2]).slice(-2);
   m = t.match(/([a-z]+)\s+(?:de\s+|del\s+)?(\d{4})/);

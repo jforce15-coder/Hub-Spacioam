@@ -295,6 +295,7 @@
   .luzv .grupo button { flex: none; min-height: 44px; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 0 10px; font-size: .78rem; font-weight: 600; color: var(--tinta); }
   .luzv .grupo button[aria-pressed="true"] { background: var(--tinta); color: var(--negro); border-color: var(--tinta); }
   .ficha .pildora.luzb { margin-top: 8px; }
+  .ficha .salto { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(181,67,47,.12); color: var(--grafito); font-size: .84rem; } .ficha .salto b, .ficha .salto span { display: block; } .ficha .salto span { margin-top: 8px; } .ficha .salto .pildora { margin-top: 8px; }
   /* Teléfono acostado: el centro es muy bajo; la Profundidad toma la pantalla, la escena a la izquierda y los ajustes a la derecha
      (con lugar para la roca arriba a la izquierda). */
   @media (orientation: landscape) and (max-height: 500px) {
@@ -411,7 +412,7 @@
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/creador-corrido.js?v=2026-12-31"></script>
 <script src="../js/creador-luz.js?v=2026-12-31-escena"></script>
-<script src="../js/creador-lapiz.js?v=2026-12-31-tablero"></script>
+<script src="../js/creador-lapiz.js?v=2026-12-31-salto"></script>
 <script>
 (function () {
   "use strict";
@@ -546,6 +547,8 @@
       rs.type = "button"; rs.setAttribute("aria-expanded", S.stillAbierto ? "true" : "false"); rs.onclick = function () { S.stillAbierto = !S.stillAbierto; pintarFicha(); };
       cu.appendChild(rs);
       if (S.stillAbierto) L.ESQUEMA.ficha.forEach(function (k) { var r = fila(k, st, falta); r.disabled = true; cu.appendChild(r); });
+      var ns = S.escena.video ? 0 : L.saltos(S.escena, p.n).length;   // arriba, para que se vea sin bajar; tocarla lleva al aviso
+      if (ns) { var av = el("button", "resumen falta", (ns === 1 ? "Hay un salto" : "Hay " + ns + " saltos") + " al pasar al " + (p.n + 1) + " ▾"); av.type = "button"; av.onclick = function () { var d = cu.querySelector(".salto"); cu.scrollTop = d.offsetTop - cu.offsetTop; }; cu.appendChild(av); }
       cu.appendChild(el("h4", "", "Qué pasa"));
       var pp = el("button", "papeles"); pp.type = "button"; pp.setAttribute("aria-pressed", S.destino === "escena" ? "true" : "false"); pp.setAttribute("aria-label", "Notas del panel " + p.n + ": dicta aquí");
       if (p.notas.length) {
@@ -560,11 +563,21 @@
         var tn = p.transicion.notas; pl.appendChild(el("em", "", tn.length ? tn[tn.length - 1].texto + (tn.length > 1 ? " (y " + (tn.length - 1) + " más)" : "") : "Tócala y di cómo pasa al siguiente."));
         pl.onclick = function () { ponerDestino("transicion"); };
         cu.appendChild(pl);
+        if (!S.escena.video) pintarSaltos(cu, p.n);
         if (!S.escena.video) { var an = el("button", "pildora", "Animar del " + p.n + " al " + (p.n + 1)); an.type = "button"; an.appendChild(el("em", "", "Primero ves cuánto cuesta.")); an.onclick = function () { verPrecio("paso", [p.n]); }; cu.appendChild(an); }
       }
     }
     box.appendChild(cu); cu.scrollTop = arriba;
     medirFicha();
+  }
+  /* El aviso del salto (CreadorLapiz.saltos): lo que cambia sin razón al pasar al siguiente y cómo dejarlo bien. Es a lápiz: gratis. */
+  function pintarSaltos(cu, n) {
+    var l = L.saltos(S.escena, n); if (!l.length) return;
+    var d = el("div", "salto"); d.appendChild(el("b", "", l.length === 1 ? "Aquí hay un salto" : "Aquí hay " + l.length + " saltos"));
+    function boton(t, f) { var b = el("button", "pildora", t); b.type = "button"; b.onclick = function () { f(); pintarTablero([]); pintarFicha(); guardar(); }; d.appendChild(b); }
+    l.forEach(function (s) { d.appendChild(el("span", "", s.texto)); boton(s.arreglo, function () { L.arreglaSalto(S.escena, n, s); aviso("Listo: arreglé el panel " + (n + 1) + "."); }); });
+    boton("Es a propósito: pasa por negro", function () { S.escena.paneles[n - 1].transicion.tipo = "fundido_negro"; aviso("Listo: del " + n + " al " + (n + 1) + " pasa por negro."); });
+    cu.appendChild(d);
   }
   /* ═════════ Profundidad de escena (Juan eligió C · Luz viva, 30-dic-2026; registro pjmya161lb556) ═════════
      El panel en foco a pantalla, con su mapa de distancia (CreadorLapiz.capas → CreadorLuz.mapa). La luz viva es la luz principal

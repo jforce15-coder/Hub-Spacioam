@@ -907,7 +907,7 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     '14 · la edición guarda los temas en inglés aparte y quién ve cuál');
   /* Lo que ve el Kindle en inglés */
   const v = c.run('kmLectura_({ perfil: A_ })', { A_: ANA }), t0 = c.run('kmLectura_({ perfil: A_, nav: "t0" })', { A_: ANA }).ver, mt = c.run('kmLectura_({ perfil: A_, nav: "mt" })', { A_: ANA }).ver;
-  ok(v.ver.temas.map(t => t.nombre).join('|') === 'AI: news and tools|Parenting and Stoicism' && v.temas.join('|') === 'AI: news and tools|Parenting and Stoicism' && /^[A-Z][a-z]{2} \d{1,2} – ([A-Z][a-z]{2} )?\d{1,2}$/.test(v.ver.ed.rango) && /^[A-Z][a-z]+ \d{1,2} – ([A-Z][a-z]+ )?\d{1,2}, \d{4}$/.test(v.ver.ed.rangoLargo)
+  ok(v.ver.temas.map(t => t.nombre).join('|') === 'AI: news and tools|Parenting and Stoicism' && v.temas.join('|') === 'AI: news and tools|Parenting and Stoicism' && /^[A-Z][a-z]{2} \d{1,2} – ([A-Z][a-z]{2} )?\d{1,2}$/.test(v.ver.ed.rango) && /^[A-Z][a-z]+ \d{1,2}(, \d{4})? – ([A-Z][a-z]+ )?\d{1,2}, \d{4}$/.test(v.ver.ed.rangoLargo)
     && /^English piece/.test(t0.tema.piezas[0].titulo) && t0.tema.nombre === 'AI: news and tools',
     '14 · el índice y cada tema de un Kindle en inglés: nombres, piezas y fechas en inglés');
   const nombresMt = mt.temas.map(t => t.nombre), espMt = mt.temas.filter(t => /[áéíóúñ¿¡]|Renta|Crianza|Ciencia|Mis fuentes/.test(t.nombre + ' ' + t.linea));

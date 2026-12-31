@@ -7,5 +7,6 @@ Juan eligió **A · Pasos** (31-dic-2026).
 - [x] T3 Tablero y ver corrido: el tablero de stills, «▶ Ver» a lápiz y gratis, y la cuenta de cuáles se rehacen (se verá cuando haya stills de T2) · prueba: `node .github/creador-corrido.js`.
 - [ ] T4 El hueco: la ficha, el aviso del salto y el video entre dos stills, con su precio y su sí.
   - [x] La puerta: la misma, y pide los dos stills hechos por el Hub.
-  - [ ] La ficha del hueco, el aviso del salto y encenderlo.
+  - [x] El aviso del salto (R-08): ropa, lado y luz, con su arreglo a lápiz y gratis · prueba: `node .github/creador-corrido.js`.
+  - [ ] Los segundos, el sonido y la firma de los dos stills en el hueco, y encenderlo (espera el sí de Juan).
 - [ ] T5 Sonido y archivo final.

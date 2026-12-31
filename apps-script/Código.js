@@ -938,6 +938,7 @@ function procesarCola() {
   cupoFuncion_('avlProcesar_'); try { avlProcesar_(); } catch (e) { console.error('avlProcesar_: ' + e); }   // avisos de aterrizaje a quien Juan eligió por viaje (avisovuelo.js); su vuelo: nunca se pausa
   cupoFuncion_('escalarRevisar_'); try { escalarRevisar_(); } catch (e) { console.error('escalarRevisar_: ' + e); }   // lo que Alma pidió porque no podía: une en verde, espera publicar y entrega (escalar.js); Juan espera: no se pausa
   cupoFuncion_('hiloUnicoRevisar_'); try { hiloUnicoRevisar_(); } catch (e) { console.error('hiloUnicoRevisar_: ' + e); }   // un solo hilo con Claudio: lo de la sesión y lo de la app, cada 5 min por el Drive (hilounico.js)
+  cupoFuncion_('eleccionesSalir_'); try { eleccionesSalir_(); } catch (e) { console.error('eleccionesSalir_: ' + e); }   // lo que Juan eligió en Pruebas, al Drive para la sesión de Claude (eleccionessesion.js); sin nada nuevo solo lee dos propiedades
   cupoFuncion_('paraAlmaRevisar_'); try { paraAlmaRevisar_(inicioCola); } catch (e) { console.error('paraAlmaRevisar_: ' + e); }   // instrucción a Alma desde una sesión de Claude (issue «para-alma», paraalma.js); es Juan pidiendo: no se pausa
   cupoFuncion_('avisoWaRespaldo_'); try { avisoWaRespaldo_(); } catch (e) { console.error('avisoWaRespaldo_: ' + e); }   // notificación que la app no recogió en 10 min → WhatsApp al principal (avisowa.js); Juan espera: no se pausa
   cupoFuncion_('vigProcesar_'); try { vigProcesar_(); } catch (e) { console.error('vigProcesar_: ' + e); }   // vigilancias: solo código, sin IA; lo que va a internet cuida el cupo adentro (vigilancias.js)   // opciones A/B/C de los casos que esperan al equipo (decisiones.js); de huéspedes: nunca se pausa
@@ -4076,8 +4077,8 @@ function hubApi_(body) {
       case 'pruebaEmpezar': return json_(pruebaApi_(ses, 'empezar', body));                 // Pruebas guiadas (#1063): «Probar» en la pestaña Pruebas → el guion y lo que dice Alma (pruebaguiada.js)
       case 'pruebaPaso': return json_(pruebaApi_(ses, 'paso', body));                       // { prueba_id, i, respuesta | dicho, nota } → el siguiente paso
       case 'pruebaTerminar': return json_(pruebaApi_(ses, 'terminar', body));               // { prueba_id, salir? } → el registro de la prueba y a Claudio
-      case 'pruebaNota': return json_(pruebaApi_(ses, 'nota', body));                       // Pruebas v2 (#1220): { proyecto_id, texto, adjunto?, voz? } → ajuste de Juan
-      case 'pruebaElegir': return json_(pruebaApi_(ses, 'elegir', body));                   // Pruebas v2 (#1220): { proyecto_id, grupo, opcion } → ajuste de Juan
+      case 'pruebaNota': return json_(eleccionesDe_(pruebaApi_(ses, 'nota', body)));                       // Pruebas v2 (#1220): { proyecto_id, texto, adjunto?, voz? } → ajuste de Juan
+      case 'pruebaElegir': return json_(eleccionesDe_(pruebaApi_(ses, 'elegir', body)));                   // Pruebas v2 (#1220): { proyecto_id, grupo, opcion } → ajuste de Juan
       case 'pruebaVisual': return json_(pruebaApi_(ses, 'visual', body));                   // { id } → la prueba visual de un paso, solo el principal (pruebavisual.js)
       case 'pruebaDetalle': return json_(pruebaApi_(ses, 'detalle', body));                 // Plataforma de pruebas (4-dic-2026): { id: pr:… | pv:… } → su página, opciones y notas, sin empezar (pruebahistorial.js)
       case 'mapasBorradores': return json_(mapasApi_(ses, 'borradores', body));          // Mapas en Alma (6-dic-2026): los borradores de Juan, privados en el Drive de alma@ (mapas.js)
@@ -6893,7 +6894,7 @@ function dsBotApi_(body) {
       case 'contacto_reenviar': return json_(contactoReenviar_(String(body.tel || ''), String(body.nombre || ''), String(body.texto || ''), String(body.plantilla || 'contacto')));
       case 'wa_diag': return json_(waDiag_());
       case 'stt_estado': { let u = null; try { u = JSON.parse(CacheService.getScriptCache().get('stt_ultimo') || 'null'); } catch (e) {} const pp = PropertiesService.getScriptProperties(); return json_({ ok: true, ultimo: u, llaves: { gemini: !!pp.getProperty('GEMINI_KEY'), openai: !!pp.getProperty('OPENAI_KEY'), elevenlabs: !!pp.getProperty('ELEVENLABS_KEY') }, modelos: sttGeminiModelos_(pp.getProperty('GEMINI_MODELO')) }); }   // notas de voz: el último intento de transcribir (sin audio ni texto)
-      case 'prueba_version_recuperar': return json_(pruebaVersionRecuperar_(body));   // { proyecto_id, grupo?, restaurar? } → la última «Tu versión» de Juan (texto y audio), y con restaurar la vuelve a dejar como su elección (pruebaguiada.js)
+      case 'prueba_version_recuperar': return json_(eleccionesDe_(pruebaVersionRecuperar_(body)));   // { proyecto_id, grupo?, restaurar? } → la última «Tu versión» de Juan (texto y audio), y con restaurar la vuelve a dejar como su elección (pruebaguiada.js)
       case 'prueba_nota_retranscribir': return json_(pruebaNotaRetranscribir_(body));   // { adjunto_id, proyecto_id } → vuelve a transcribir una nota de voz de Pruebas en español y la deja entera donde estaba (pruebaguiada.js)
       case 'notas_voz_diag': return json_(notasVozDiag_(body.n));   // notas de voz de las pruebas: rastro de cada intento y los últimos audios en Drive (pruebaguiada.js)
       case 'stt_probar': return json_(sttProbar_(body.n));   // vuelve a transcribir las últimas notas de voz de WhatsApp y dice qué vía falló (no envía nada)

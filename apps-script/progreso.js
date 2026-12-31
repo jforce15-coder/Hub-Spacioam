@@ -549,12 +549,13 @@ function progresoLista_(adm, b) {
 function progresoEspera_() {
   try { return typeof claudioEsperaLinea_ === 'function' ? claudioEsperaLinea_(claudioDondeEstado_('pedido', null), claudioPlanEnDuda_()) : ''; } catch (e) { console.error('progresoEspera_: ' + e); return ''; }
 }
-/* Puro. La línea del trámite para la isla y la Actividad en vivo (Juan, 18-dic-2026: la píldora A con los pasos al estilo
-   de Progreso). v: la vista de tramiteVista_ (la única que decide el estado de cada paso). → [{ e, r }] como mucho
+/* Puro. La línea del trámite para la isla y la Actividad en vivo (Juan, 29-dic-2026: «B · Línea de pasos», la isla se
+   ensancha; antes, la píldora A). v: la vista de tramiteVista_ (la única que decide el estado de cada paso). → [{ e, r, t }] como mucho
    PROGRESO_PASOS_ISLA_MAX_: e es el estado en una letra (l listo · w trabaja ahora · 4 Los 4 por venir · t te toca ·
-   a atorado) y r el rol de Los 4. Con más pasos, los que rodean al de ahora. Sin texto: la Actividad en vivo pesa poco.
+   a atorado), r el rol de Los 4 y t el paso en pocas palabras (la pantalla bloqueada los lista). Con más pasos, los que
+   rodean al de ahora. t va corto: la Actividad en vivo pesa poco (4 KB) y la app solo lleva los del trámite que se ve.
    Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
-var PROGRESO_PASOS_ISLA_MAX_ = 8, PROGRESO_PASOS_ISLA_LETRA_ = { listo: 'l', los4: '4', te_toca: 't', atorado: 'a' };
+var PROGRESO_PASOS_ISLA_MAX_ = 8, PROGRESO_PASO_CORTO_ = 34, PROGRESO_PASOS_ISLA_LETRA_ = { listo: 'l', los4: '4', te_toca: 't', atorado: 'a' };
 /* Puro y ÚNICO: cuál paso trabaja ahora (el punto grande que se mueve). El primero que tienen Los 4, salvo que antes haya
    un «te toca» o un atorado: entonces nadie trabaja y lo que sigue espera. -1 si nadie. La página y la app solo lo dibujan. */
 function progresoTramiteTrabaja_(pasos) {
@@ -569,7 +570,7 @@ function progresoPasosIsla_(v) {
   var l = (v && v.pasos) || [], n = l.length, max = PROGRESO_PASOS_ISLA_MAX_, w = progresoTramiteTrabaja_(l);
   var desde = n > max ? Math.max(0, Math.min(n - max, (Number(v.ahora) || 0) - Math.floor(max / 2) + 1)) : 0;
   return l.slice(desde, desde + max).map(function (p, k) {
-    return { e: desde + k === w ? 'w' : PROGRESO_PASOS_ISLA_LETRA_[p.estado] || '4', r: PROGRESO_ROLES_[p.rol] ? p.rol : 'coordinador' };
+    return { e: desde + k === w ? 'w' : PROGRESO_PASOS_ISLA_LETRA_[p.estado] || '4', r: PROGRESO_ROLES_[p.rol] ? p.rol : 'coordinador', t: progresoCorto_(p.t || '', PROGRESO_PASO_CORTO_) };
   });
 }
 /* Puro: cuántos lugares están ocupados (los que tienen lugar). La página y la app solo lo leen (Decisión 143). */

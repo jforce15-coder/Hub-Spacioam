@@ -581,6 +581,40 @@
     if (fo.x < R.MARGEN || fo.x + fo.w > num(ap.ancho) - R.MARGEN) return null;
     return { forma: fo, izq: I.x - fo.x, der: fo.x + fo.w - I.x - I.w, juntas: juntas };
   };
+  /* ── LA LÍNEA DEL TRÁMITE EN LA ISLA (Juan eligió «B · Línea de pasos: la isla se ensancha» el 29-dic-2026 en el banco
+     «Trámite en la isla»; antes, el 18-dic, la píldora). Con un trámite en la isla, en reposo la isla crece un poco hacia los
+     lados y lleva un punto por paso: relleno = listo, grande del color de quien lo hace = va en ese, lila = te toca, rojo =
+     atorado, aro = por venir. Son puntos, no texto: Los 4 siguen a la vista en su fila (Decisión 198) y el alto no cambia.
+     pasos: [{ e, r }] tal cual los manda el Hub (progresoPasosIsla_); aquí no se decide ningún estado.
+     · iPhone con isla de verdad: 3 puntos antes de la cámara y 2 después, sin llegar a la hora ni a la señal, que son las de
+       iOS (Decisión 211). Con más pasos, los que rodean al de ahora.
+     · iPad, iPhone acostado y computadora: hasta 8 puntos en fila, al centro.
+     · iPhone con muesca o sin isla, de pie: no hay lugar sin tapar la barra de iOS; null (lo cuentan Los 4, como siempre).
+     Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
+  R.LINEA = { real: { punto: 5, ahora: 8, hueco: 3, orilla: 5, camara: 2, antes: 3, despues: 2 }, libre: { punto: 7, ahora: 11, hueco: 5, orilla: 11, max: 8 } };
+  R.lineaTramite = function (ap, pasos) {
+    var l = (pasos || []).filter(function (p) { return p && /^[lw4ta]$/.test(p.e); });
+    if (!ap || !ap.isla || !l.length || ap.muesca || (ap.virtual && R.barraDeIos(ap))) return null;
+    var I = ap.isla, real = ap.tipo === "iphone" && !ap.virtual, L = real ? R.LINEA.real : R.LINEA.libre, max = real ? L.antes + L.despues : L.max, k = l.length - 1;
+    for (var i = 0; i < l.length; i++) if (l[i].e !== "l") { k = i; break; }
+    var desde = Math.max(0, Math.min(l.length - max, k - Math.floor(max / 2)));
+    l = l.slice(desde, desde + max);
+    function d(p) { return p.e === "l" || p.e === "4" ? L.punto : L.ahora; }
+    function mide(g) { return g.reduce(function (a, p) { return a + d(p); }, 0) + Math.max(0, g.length - 1) * L.hueco; }
+    function poner(g, x) { return g.map(function (p) { var q = { x: x + d(p) / 2, y: I.y + I.h / 2, d: d(p), e: p.e, r: p.r }; x += d(p) + L.hueco; return q; }); }
+    var fo, puntos;
+    if (real) {
+      var a = l.slice(0, L.antes), b = l.slice(L.antes), izq = mide(a) + L.camara + L.orilla, der = b.length ? mide(b) + L.camara + L.orilla : 0;
+      fo = { x: I.x - izq, w: I.w + izq + der };
+      puntos = poner(a, fo.x + L.orilla).concat(poner(b, I.x + I.w + L.camara));
+    } else {
+      var w = Math.max(I.w, mide(l) + 2 * L.orilla), cx = I.x + I.w / 2;
+      fo = { x: cx - w / 2, w: w }; puntos = poner(l, cx - mide(l) / 2);
+    }
+    if (fo.x < R.MARGEN || fo.x + fo.w > num(ap.ancho) - R.MARGEN) return null;
+    fo = { x: fo.x, y: I.y, w: fo.w, h: I.h, r: I.h / 2, adjunto: null };
+    return { forma: fo, puntos: puntos, toque: R.toqueAviso(fo).toque };
+  };
   /* Señal y batería se ven solo con la isla en reposo con Los 4 (o sin ellos): no con el texto de un aviso, ni tapada,
      ni con la isla grande. */
   R.aparatoSeVe = function (o) { o = o || {}; return !o.tapada && !o.grande && !o.aviso && o.ve !== "texto" && o.ve !== "nada"; };

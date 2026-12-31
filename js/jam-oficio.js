@@ -34,8 +34,8 @@
     nota: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
     video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/>'
   };
-  /* «Crea tu video» (Video de artista, T1; specs/2026-12-17-videos-artista): abre el Modo creador en modo artista, directo
-     al Tablero de corcho (Juan eligió B · Tablero primero, 17-dic-2026). */
+  /* «Crea tu video» (Video de artista, T1; specs/2026-12-17-videos-artista): el botón de abajo del perfil abre el
+     estudio por pasos (Juan eligió A · Del perfil al estudio, 25-dic-2026; antes, el 17-dic, B · Tablero primero). */
   var VIDEO_URL = '/alma/creador.html?modo=artista';
   /* LA lista de logros de música (con sesión, el Hub acepta solo estas claves: PO_MUSICA_CLAVE_). */
   var LOGROS = [
@@ -138,13 +138,13 @@
       nota: n.nombre + (tocados[0] ? '. Lo que más tocas: ' + (nombres[tocados[0][0]] || tocados[0][1]).toLowerCase() + '.' : '. Toca algo y aquí aparece.'),
       beneficio: { titulo: 'Nivel ' + n.n + ' · ' + n.nombre, pct: pct, texto: n.faltan ? 'Te faltan ' + n.faltan + ' puntos para el siguiente. Graba una pista o prueba otro instrumento.' : 'El nivel más alto. ¡Productor de casa!' },
       inicial: 'skills',
+      pie: { titulo: 'Crea tu video', sub: 'De tu idea a un video, con tu canción', icono: svg('video'), attrs: { 'data-jo': 'video' } },
       pestanas: [
         { id: 'skills', t: 'Skills', grupos: [
           { titulo: 'Técnicas', sub: 'Se aprenden tocando.', tarjetas: tec.map(function (t) { return { titulo: t.t, sub: t.s, icono: svg(t.i), falta: !t.ok }; }) },
           { titulo: 'Lo que más tocas', sub: 'Con 30 notas ya suena; con 300, fluye.', vacio: 'Toca un instrumento y aparece aquí.', tarjetas: tocados.map(function (i) { var c = x.notas[i[0]] || 0; return { titulo: nombres[i[0]] || i[1], sub: punto(c) + ' · ' + c + (i[0] === 'rit' ? ' ritmos' : ' notas'), icono: svg(i[0]), attrs: { 'data-jo': 'inst', 'data-v': i[0] } }; }) }
         ] },
         { id: 'herramientas', t: 'Herramientas', grupos: [
-          { titulo: 'Tu video', sub: 'Tu canción en escenas: tú o tu avatar, con un mundo hecho con IA.', tarjetas: [{ titulo: 'Crea tu video', sub: 'Cuenta tu idea en el tablero', icono: svg('video'), attrs: { 'data-jo': 'video' } }] },
           { titulo: 'En Jam Studio', sub: 'Toca uno para tocarlo ahora.', tarjetas: INSTR.map(function (i) { var c = x.notas[i[0]] || 0; return { titulo: nombres[i[0]] || i[1], sub: c ? punto(c) : 'Sin tocar todavía', icono: svg(i[0]), attrs: { 'data-jo': 'inst', 'data-v': i[0] } }; }) }
         ] },
         { id: 'logros', t: 'Logros', grupos: [

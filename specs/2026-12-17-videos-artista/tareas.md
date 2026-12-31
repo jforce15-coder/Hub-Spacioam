@@ -7,6 +7,9 @@ su pregunta (aclaraciones.md).
   `js/creador-lapiz.js`) · reusa: Tablero de corcho, lápiz, escalera de la IA · prueba: .github/creador-lapiz.js con la plantilla
   «video de canción» y Playwright 390×844 · Cómo probarlo: 1. Perfil de Música → «Crea tu video». Debería abrir el estudio con
   tus canciones. 2. Cuenta una idea. Debería armar paneles que suman el largo de la canción.
+- [x] T1b [H1,H2] Del perfil al estudio (31-dic-2026): el botón de abajo del perfil y los pasos Concepto → Narra → Tablero; lo
+  que falta (Graba o avatar, Mundo, Edita, Publica) se ve en la raya y dice «pronto». Narra ya cambia la escena tocada con la
+  voz o el teclado (el mismo camino del tablero); de T2 queda guardar la narración aparte de la nota.
 - [ ] T2 [H3] Narrar cada escena: dictado por panel que redibuja su dibujo y su nota (`alma/creador.html`,
   `apps-script/creador.js`) · reusa: dictado y cambios por voz del Modo creador · prueba: dobles de la escalera ·
   Cómo probarlo: 1. Narra el panel 2. Debería cambiar su nota y su dibujo.

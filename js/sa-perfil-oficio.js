@@ -29,7 +29,7 @@
    cfg = { modulo, linea?, marca, atras: fn?, portada: { foto | arte }, retrato: { foto | icono }, cap, nombre,
            datos: [{ icono, t }], nota, beneficio: { titulo, texto, pct }, inicial,
            pestanas: [{ id, t, grupos: [{ titulo, sub, vacio, tarjetas: [{ titulo, sub, foto | icono, falta, attrs }] }] }],
-           alPestana(id),
+           alPestana(id), pie?: { titulo, sub, icono, attrs } (el botón grande de abajo, siempre a la vista),
            estilo?: lo que dijo el Hub (undefined = todavía no sabe: usa la copia del aparato; null = el de fábrica),
            temaPropio?: el último tema que diseñó, hub?: fn(action, body) → Promise (sin ella, sin sesión) }
    icono, arte y attrs los pone el módulo (no son datos de la persona); todo lo demás se escapa aquí.
@@ -168,6 +168,10 @@
       '.spo-t small{color:var(--spo-suave);font-size:.74rem;line-height:1.3}' +
       '.spo-t.falta .spo-t-f{opacity:.45;filter:grayscale(1)}.spo-t.falta b{color:var(--spo-suave)}' +
       '.spo-t-c{position:absolute;right:6px;top:6px;width:24px;height:24px;padding:4px;border-radius:50%;background:var(--spo-tarjeta);color:var(--spo-suave);opacity:1 !important;filter:none !important}' +
+      /* El pie (cfg.pie): el botón grande de ese módulo, siempre a la vista abajo; al final del perfil no tapa nada. */
+      '.spo-pie{position:sticky;bottom:0;z-index:4;padding:10px var(--spo-r) calc(env(safe-area-inset-bottom,0px) + 12px) var(--spo-l);background:var(--spo-fondo);border-top:1px solid var(--spo-borde);text-align:center}' +
+      '.spo .spo-pie-b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:460px;min-height:50px;margin:0 auto;padding:0 18px;border-radius:999px;background:var(--spo-tinta);color:var(--spo-fondo);font-weight:700}.spo .spo-pie-b svg{flex:none;width:22px;height:22px}.spo-pie small{display:block;margin-top:6px;color:var(--spo-suave);font-size:.78rem}.spo-pie-b:active{transform:scale(.98)}' +
+      '@media (orientation:landscape) and (max-height:500px){.spo-pie{padding-top:6px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}.spo .spo-pie-b{min-height:44px}.spo-pie small{display:none}}' +
       '.spo-vacio{margin-top:10px;padding:14px 16px;border-radius:14px;background:var(--spo-tarjeta);color:var(--spo-suave);font-size:.88rem}' +
       '.spo-recta .spo-t,.spo-recta .spo-beneficio,.spo-recta .spo-vacio,.spo-recta .spo-marca{border-radius:6px}.spo-recta .spo-t-f{border-radius:3px}.spo-recta .spo-barra,.spo-recta .spo-barra em{border-radius:0}' +
       /* Tu estilo: la hoja desde abajo (vidrio no; un solo plano, como las hojas de Apple) */
@@ -246,7 +250,7 @@
         '<nav class="spo-tabs"><div class="spo-tabs-in" role="tablist">' + pes.map(function (x) { return '<button type="button" class="spo-tab" role="tab" data-spo-tab="' + esc(x.id) + '" aria-selected="' + (x.id === ini) + '">' + esc(x.t) + '</button>'; }).join('') +
         '<span class="spo-linea" aria-hidden="true"></span></div></nav>' +
         pes.map(function (x) { return '<div class="spo-panel" role="tabpanel" data-spo-panel="' + esc(x.id) + '"' + (x.id === ini ? '' : ' hidden') + '>' + (x.grupos || []).map(grupo).join('') + '</div>'; }).join('') +
-      '</div></div>';
+      '</div>' + (cfg.pie ? '<div class="spo-pie"><button type="button" class="spo-pie-b"' + attrs(cfg.pie.attrs) + '>' + icono(cfg.pie.icono) + '<span>' + esc(cfg.pie.titulo) + '</span></button>' + (cfg.pie.sub ? '<small>' + esc(cfg.pie.sub) + '</small>' : '') + '</div>' : '') + '</div>';
   }
 
   /* ── Lo guardado en el aparato (copia para pintar al instante; la verdad está en el Hub) ── */

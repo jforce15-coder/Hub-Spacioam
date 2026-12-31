@@ -119,7 +119,7 @@ const resumen = (L) => { const q = {}; L.filter((c) => c.d.length).forEach((c) =
 const ponerHoja = (page) => page.evaluate(() => {
   const h = document.createElement('div'); h.id = 'prueba-hoja'; h.setAttribute('role', 'dialog');
   h.style.cssText = 'position:fixed;inset:0;z-index:var(--sa-capa-tope);background:#F3EFEA;display:flex;flex-direction:column;justify-content:space-between;padding:60px 20px 40px;font:500 15px Montserrat,system-ui';
-  h.innerHTML = '<b style="font:400 30px Valky,Georgia,serif">Hoja de prueba</b><p>Una hoja de pantalla completa con el z-index más alto que puede usar una página.</p><div style="display:flex;justify-content:center"><button style="width:160px;height:48px;border-radius:24px;border:0;background:#3E3F3F;color:#fff">Listo</button></div>';
+  h.innerHTML = '<b style="font:500 26px Montserrat,system-ui">Hoja de prueba</b><p>Una hoja de pantalla completa con el z-index más alto que puede usar una página.</p><div style="display:flex;justify-content:center"><button style="width:160px;height:48px;border-radius:24px;border:0;background:#3E3F3F;color:#fff">Listo</button></div>';
   document.body.appendChild(h);
 });
 const quitarHoja = (page) => page.evaluate(() => { const h = document.getElementById('prueba-hoja'); if (h) h.remove(); });

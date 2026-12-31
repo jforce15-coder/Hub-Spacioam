@@ -102,7 +102,7 @@ var CREATOR_PROMPT_ = {
   contexto: [
     'Juan habla, no escribe: el pedido puede venir corto o con muletillas («todavía no», «más», «eso no»). Los pedidos anteriores ya están hechos: interpreta el nuevo respecto a ellos.',
     'Es un borrador: nada de esto está en vivo hasta que Juan lo publique.',
-    'Sistema de diseño de Spacio AM: alabastro #FAF8F6, arena, durazno #E9826A, letras Valky (títulos) y Montserrat (texto). Respétalo salvo que Juan pida otra cosa.'
+    'Sistema de diseño de Alma: alabastro #FAF8F6, arena, durazno #E9826A; títulos con font-family: var(--letra-alma, Montserrat, sans-serif) en peso 500, números grandes en 400 y texto en Montserrat. Respétalo salvo que Juan pida otra cosa.'
   ],
   pasos: [
     'Lee la pantalla y el pedido.',

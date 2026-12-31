@@ -15,6 +15,8 @@
 (function (w) {
   'use strict';
   if (w.JamVivo) return;
+  var _letra = '';   // el lienzo no lee var(): se pide una vez, al dibujar
+  function letraAlma() { return _letra || (_letra = getComputedStyle(document.documentElement).getPropertyValue('--letra-alma').trim() || 'Montserrat, sans-serif'); }
   var R = w.JamVivoReglas;
   var HUB = 'https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec';
   var HUB_TOKEN = 'SpacioAM2026!';   // la llave pública del cliente web (la misma de js/alma-client.js); lo que vale es la sesión
@@ -600,7 +602,7 @@
       var k = Math.max(d / v.videoWidth, d / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k;
       if (el.classList.contains('yo')) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
       c.drawImage(v, x - vw / 2, y - vh / 2, vw, vh);
-    } else { c.fillStyle = col; c.font = Math.round(d * 0.42) + 'px Georgia, serif'; c.textAlign = 'center'; c.fillText(el.querySelector('.ini').textContent, x, y + d * 0.15); }
+    } else { c.fillStyle = col; c.font = '500 ' + Math.round(d * 0.37) + 'px ' + letraAlma(); c.textAlign = 'center'; c.fillText(el.querySelector('.ini').textContent, x, y + d * 0.15); }
     c.restore();
     if (!conNombre) return;
     var n = el.querySelector('.tx').textContent + ' ' + el.querySelector('.ins').textContent;
@@ -631,7 +633,7 @@
     var seg = Math.floor((Date.now() - G.desde) / 1000), tt = 'GRABANDO ' + ('0' + Math.floor(seg / 60)).slice(-2) + ':' + ('0' + seg % 60).slice(-2);
     c.font = '700 16px ui-monospace, Menlo, monospace'; var tw = c.measureText(tt).width;
     c.fillStyle = '#8E2C25'; c.fillRect(W - tw - 36, 18, tw + 24, 30); c.fillStyle = '#fff'; c.fillText(tt, W - tw - 24, 39);
-    c.fillStyle = '#EDE8E1'; c.font = '600 18px Georgia, serif'; c.fillText('Jam Studio · En vivo', 24, 40);
+    c.fillStyle = '#EDE8E1'; c.font = '500 17px ' + letraAlma(); c.fillText('Jam Studio · En vivo', 24, 40);
   }
   function bucle(ts) { G.raf = 0; if (!G.rec) return; if (!G.ult || ts - G.ult >= 40) { G.ult = ts; dibujar(); } G.raf = requestAnimationFrame(bucle); }   // a 24 cuadros (lo que graba el lienzo), no a 60   // el único bucle de animación del En vivo
   function nuevaParte() {

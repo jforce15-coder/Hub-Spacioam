@@ -86,9 +86,10 @@ ok(!P.estiloValidar({ linea: 'neon' }).ok && P.estiloValidar({ linea: 'crema' })
 const lineasT = (PO.match(/PO_TEMA_LINEAS_ = \[([^\]]+)\]/) || [])[1] || '';
 ok(lineasT.split(',').map((x) => x.trim().replace(/'/g, '')).sort().join() === Object.keys(P.LINEAS).sort().join(), '6 · las líneas que acepta el tema son las de LINEAS');
 const hT = P.html({ modulo: 'cocina', nombre: 'Ana', cap: 'Cocina', estilo: { tema: Object.assign({}, bueno, { nota: '<img src=x onerror=alert(1)>' }) }, pestanas: [] });
-ok(/--spo-fondo:#F4F6F1/.test(hT) && /Cormorant/.test(hT) && /spo-recta/.test(hT) && /spo-pes/.test(hT) && /COCINERA DE DOMINGO|Cocinera de domingo/.test(hT), '6 · un tema propio pinta sus colores, su letra, su forma, su detalle y su texto');
+ok(/--spo-fondo:#F4F6F1/.test(hT) && /--spo-serif:var\(--letra-alma,/.test(hT) && /spo-recta/.test(hT) && /spo-pes/.test(hT) && /COCINERA DE DOMINGO|Cocinera de domingo/.test(hT), '6 · un tema propio pinta sus colores, su letra, su forma, su detalle y su texto');
 ok(!/<img src=x/.test(hT), '6 · los textos del tema se escapan');
-ok(/style="[^"]*--spo-serif:&quot;Cormorant Garamond&quot;[^"]*color-scheme:light"/.test(hT), '6 · la letra con comillas no rompe el atributo style (se escapa)');
+ok(/style="[^"]*--spo-serif:var\(--letra-alma,Montserrat,sans-serif\)[^"]*color-scheme:light"/.test(hT), '6 · la letra va entera en el atributo style');
+ok(['valky', 'cormorant', 'montserrat', '', undefined].every((x) => { const r = V(Object.assign({}, bueno, { letra: x })); return r.ok && r.tema.letra === 'alma' && r.tema.fondo === bueno.fondo; }) && V(Object.assign({}, bueno, { letra: 'sistema' })).tema.letra === 'sistema', '6 · un estilo guardado con una letra de antes se lee con la letra de Alma y conserva sus colores (Decisión 266)');
 const hMal = P.html({ modulo: 'cocina', nombre: 'Ana', estilo: { tema: { fondo: '#000;}*{x:1', tinta: '#FFF', acento: '#F00', tarjeta: '#111' } }, pestanas: [] });
 ok(/data-linea="papel"/.test(hMal) && !/x:1/.test(hMal), '6 · un tema roto no se pinta: queda el de fábrica');
 ok(/data-spo="estilo"/.test(P.html({ modulo: 'musica', pestanas: [] })) && /aria-label="Tu estilo"/.test(PO), '6 · el perfil tiene el botón «Tu estilo»');

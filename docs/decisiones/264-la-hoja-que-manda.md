@@ -21,6 +21,11 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
 - **Una copia en cada escena:** es lo que había; dos copias terminan distintas.
 - **Aprobar solo al generar el still:** se gastaría antes de haber dicho «así es».
 
+## Lo que no se toca
+- La limpieza de `normPersonaje` (lápiz) y la de `creadorHojaLimpia_` (Hub) dan lo mismo: si una cambia y la otra no, una hoja recién
+  aprobada aparecería como «Cambió».
+- Un dato nuevo en el personaje cambia la firma de las hojas ya aprobadas: se agrega con su valor vacío fuera de la firma.
+
 ## Dónde vive
 - `js/creador-lapiz.js` (la hoja, la firma y el paso al movie still) · `apps-script/creador.js` (dónde se guarda) · `alma/creador.html`
 - `.github/creador-hoja.js` corre el lápiz y las funciones del Hub con un Drive de mentira.

@@ -5,7 +5,7 @@
      1. abrir directo cada paso, la portada o lo de antes (volver) deja la receta en su lugar, a la vista y tocable;
      2. el número del paso sigue centrado en su línea (320 px, donde no caben todos);
      3. cerrar la receta deja la biblioteca en su lugar;
-     4. lo mismo con otra forma recordada (Decisión 264 (docs/decisiones/264-formas-de-hacer-una-receta.md)): el paso de esa forma, y tocar una tarjeta o «Me falta algo» cambia pasos y utensilios.
+     4. lo mismo con otra forma recordada (Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md)): el paso de esa forma, y tocar una tarjeta o «Me falta algo» cambia pasos y utensilios.
    La corren los bots al unir (bots-prueba.yml) y a mano: node .github/cocina-paso-directo-navegador.js [webkit] */
 const fs = require('fs'), path = require('path'), http = require('http');
 const MOTOR = process.argv[2] === 'webkit' ? 'webkit' : 'chromium';

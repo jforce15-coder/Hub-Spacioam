@@ -90,7 +90,7 @@
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function comidaN(k) { for (var i = 0; i < COMIDAS.length; i++) if (COMIDAS[i][0] === k) return COMIDAS[i][1]; return 'Cocina'; }
   function aviso(t) { if (o.aviso) o.aviso(t); }
-  /* Las formas de hacer una receta (js/alma-cocina-formas.js, Decisión 264 (docs/decisiones/264-formas-de-hacer-una-receta.md)): la receta que se ve es siempre la de su forma. */
+  /* Las formas de hacer una receta (js/alma-cocina-formas.js, Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md)): la receta que se ve es siempre la de su forma. */
   function CF(r) { return w.CocinaFormas && r && w.CocinaFormas.de(r.id).length ? w.CocinaFormas : null; }
   function conForma(r) { return CF(r) ? CF(r).aplicar(r) : r; }
   function hub(extra) {

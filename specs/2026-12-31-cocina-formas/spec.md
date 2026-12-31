@@ -1,6 +1,6 @@
 # Cocina con lo que tengas a mano: las Formas de hacer una receta
 
-Kit: construir · Alma App › Cocina · Decisión 264 · Parte de las Decisiones 043 (Foto final), 086 (Herramientas y Diseñador) y 123 (Jam)
+Kit: construir · Alma App › Cocina · Decisión 265 · Parte de las Decisiones 043 (Foto final), 086 (Herramientas y Diseñador) y 123 (Jam)
 Prototipo: rama `prototipos/cocina-formas` (A · B · C). **Juan eligió B · Tarjetas de formas (31-dic-2026).** El prototipo no se une.
 
 ## Problema

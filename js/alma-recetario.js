@@ -30,7 +30,7 @@
    tarjeta, el círculo, la portada de A, la de la historia en B y la del documental C) se pinta con portada(). Sin foto final
    se ve el dibujo de su categoría y la receta queda en sinFotoFinal(); nunca la foto de un paso a medias. El Chef del día usa
    su foto_final (chefFinal) cuando la tiene. Decisión 043 (docs/decisiones/043-portada-foto-final.md).
-   LAS FORMAS DE HACERLA (Juan, 31-dic-2026; Decisión 264 (docs/decisiones/264-formas-de-hacer-una-receta.md)): en la portada del
+   LAS FORMAS DE HACERLA (Juan, 31-dic-2026; Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md)): en la portada del
    documental, una tarjeta por forma (sous vide, sartén, plancha, freidora de aire); al tocarla cambian las escenas, los utensilios
    y el tiempo. Los datos y las tarjetas son de js/alma-cocina-formas.js; aquí solo cambia PASOS (ponForma). Término y Joule son del
    sous vide: cualquier botón del Joule vuelve a esa forma sin cambiar la que se recuerda.

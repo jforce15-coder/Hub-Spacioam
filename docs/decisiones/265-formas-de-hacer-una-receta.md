@@ -1,4 +1,4 @@
-# 264 · Una receta se hace de varias formas: tarjetas (B), con su fuente y recordadas en el aparato
+# 265 · Una receta se hace de varias formas: tarjetas (B), con su fuente y recordadas en el aparato
 **Estado:** vigente
 **Fecha:** 31-dic-2026 · **Quién decidió:** Juan (eligió «B · Tarjetas de formas» en el banco) · Claude (técnica: dónde viven, qué se guarda y qué no se ofrece)
 

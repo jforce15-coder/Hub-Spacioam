@@ -54,7 +54,7 @@
   function hub(a, x) { return V.o && V.o.hub ? V.o.hub(a, x) : Promise.resolve({ ok: false }); }
   function aviso(t) { try { if (w.Recetario) Recetario.aviso(t); } catch (e) {} }
   function receta() { try { var r = (Recetario.elegida && Recetario.elegida()) || Recetario.RECETA; return (r && r.nombre) || ""; } catch (e) { return ""; } }
-  /* La receta con su forma («Hamburguesa en sartén»): la Jam se abre con ella y el invitado la pone, para que el paso 4 sea el mismo. Decisión 264 (docs/decisiones/264-formas-de-hacer-una-receta.md). */
+  /* La receta con su forma («Hamburguesa en sartén»): la Jam se abre con ella y el invitado la pone, para que el paso 4 sea el mismo. Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md). */
   function conForma() { try { return Recetario.nombre() || receta(); } catch (e) { return receta(); } }
   function nPasos() { try { return Math.max(0, (Recetario.PASOS || []).length - 1); } catch (e) { return 0; } }
   function pantNum(s) { return s && s.abierto ? (typeof s.pant === "number" ? s.pant : s.pant === "portada" ? 0 : null) : null; }

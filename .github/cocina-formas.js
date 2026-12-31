@@ -1,4 +1,4 @@
-/* Formas de hacer una receta (Juan, 31-dic-2026: eligió «B · Tarjetas de formas»; Decisión 264 (docs/decisiones/264-formas-de-hacer-una-receta.md)). Sin navegador, con dobles:
+/* Formas de hacer una receta (Juan, 31-dic-2026: eligió «B · Tarjetas de formas»; Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md)). Sin navegador, con dobles:
    1. Seguridad: SEGURO es la única tabla del centro (molida 71, ave 74, huevo 71); ningún paso la escribe suelta; toda forma nueva
       lleva su fuente (https); la que lleva carne molida pasa por el termómetro; la que no llega a la temperatura lo avisa; ninguna
       forma de hamburguesa al horno (sin fuente para tortas sueltas) y el sous vide se lee del Recetario, sin copiarlo.

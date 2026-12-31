@@ -1,5 +1,5 @@
 /* ═══ FORMAS · Cocina con lo que tengas a mano (Juan, 31-dic-2026: eligió «B · Tarjetas de formas» mirando el banco) ═══════════
-   Decisión 264 (docs/decisiones/264-formas-de-hacer-una-receta.md); specs/2026-12-31-cocina-formas.
+   Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md); specs/2026-12-31-cocina-formas.
    Una receta se puede hacer de varias FORMAS (sous vide, en sartén, en plancha, en freidora de aire, al horno, en olla). Cada
    forma es una tarjeta; al tocarla cambian los pasos, los utensilios y los tiempos. La que se elige se recuerda en este aparato.
    Si falta un utensilio, dice con qué se reemplaza; si nada lo reemplaza, propone otra forma.

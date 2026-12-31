@@ -1,0 +1,66 @@
+{
+ "titulo": "Formas de cocinar",
+ "proyecto": {
+  "id": "pjmybxgur0761",
+  "nombre": "Cocina con lo que tengas a mano",
+  "proyecto": "Alma App",
+  "subproyecto": "Cocina",
+  "guion": {
+   "titulo": "Formas de cocinar",
+   "intro": "Ahora con fotos, en la misma línea del Closet. Cada receta se puede hacer de varias formas. Si no hay bolsas para el sous vide, la hamburguesa pasa a sartén sin perder lo que ya hiciste. Los utensilios se ven como las prendas del Closet. Falta que elijas cómo cambia la receta. Te recomiendo la A, que cambia sola: con las manos en la carne, un toque alcanza.",
+   "minutos": 4,
+   "opciones": [
+    {
+     "grupo": "cambio",
+     "titulo": "Cómo cambia",
+     "opciones": [
+      {
+       "k": "A",
+       "t": "Se cambia sola"
+      },
+      {
+       "k": "B",
+       "t": "Tarjetas de formas"
+      },
+      {
+       "k": "C",
+       "t": "Eliges primero"
+      }
+     ]
+    }
+   ],
+   "pasos": [
+    {
+     "haces": "En Hamburguesas toca «Empezar a cocinar» y luego «Listo» dos veces, hasta «Embolsa sin aire»",
+     "deberia": "Debería ir un paso por pantalla, con su foto y un botón para lo que no tienes",
+     "donde": "app"
+    },
+    {
+     "haces": "Toca «No tengo bolsas»",
+     "deberia": "Debería pasar a sartén, decirte cuánto te queda, cómo va a salir y que las tortas y la sal ya están hechas",
+     "donde": "app"
+    },
+    {
+     "haces": "Prueba lo mismo en B y en C",
+     "deberia": "Debería enseñarte tarjetas para deslizar en B, y en C preguntarte con qué cocinas",
+     "donde": "app"
+    },
+    {
+     "haces": "Vuelve a Recetas y toca «Utensilios»",
+     "deberia": "Debería verse como el inventario del Closet: fotos que se deslizan, filtros y Lo tengo o Sugerido",
+     "donde": "app"
+    },
+    {
+     "haces": "Toca la sartén y baja",
+     "deberia": "Debería decirte qué puedes cocinar con ella y qué pasa si no la tienes",
+     "donde": "app"
+    },
+    {
+     "haces": "Elige la que más te guste: A, B o C",
+     "deberia": "Debería quedar guardada tu elección",
+     "donde": "app"
+    }
+   ]
+  }
+ }
+}

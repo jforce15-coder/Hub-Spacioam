@@ -59,7 +59,7 @@ const PARTES = {
   },
   pruebas: {
     nombre: 'Pruebas', simbolo: 'PruebasAparte', puerta: 'pruebaspuerta', activadores: ['pruebaAbHora', 'pruebasCerrar'], baja_kb: 100,
-    archivos: ['pruebaab', 'pruebaguiada', 'pruebahistorial', 'pruebas', 'pruebavisual'],
+    archivos: ['pruebaab', 'pruebaguiada', 'pruebahistorial', 'pruebaelecciones', 'pruebas', 'pruebavisual'],
     props: {},
     /* El registro de pruebas (abre, anota, lee, cierra), la Prueba guiada, el historial, la prueba visual y la Prueba A/B. */
     recorrido: (c, paso, enHub) => {

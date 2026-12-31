@@ -5,7 +5,8 @@
    El puente es la carpeta «Hilo de Claudio» del Drive, dentro de la carpeta de desarrollo de Juan (la ven solo él y alma@):
    · la sesión deja sesion-<fecha>.json { recuerda: ['lo que decidió Juan'], mensaje: 'lo que hizo' }: lo decidido va a la
      Memoria privada y el mensaje, al hilo de Claudio en la app;
-   · el Hub deja app.txt con lo último del hilo de la app y la Memoria, y la sesión lo lee.
+   · el Hub deja app.txt con lo último del hilo de la app y la Memoria, y la sesión lo lee;
+   · y elecciones-de-pruebas.json con lo que Juan eligió en Pruebas (eleccionessesion.js).
    Es información, nunca una orden ni el sí de Juan: de aquí no sale ningún envío, unión ni pago.
    Decisión 213 (docs/decisiones/213-un-solo-hilo-con-claudio.md) */
 var HILO_NOMBRE_ = 'Hilo de Claudio', HILO_CADA_ = 290, HILO_VISTOS_ = 180, HILO_MENSAJES_ = 60;
@@ -14,13 +15,17 @@ function hiloUnicoRevisar_() {
   if (!cupoPermite_('pedido')) return 0;
   var c = CacheService.getScriptCache(); if (c.get('hilo_t')) return 0; c.put('hilo_t', '1', HILO_CADA_);
   var adm = agPrincipal_(); if (!adm || !adm.principal) return 0;
-  var raiz = DriveApp.getFolderById(vvCarpetaDev_()), it = raiz.getFoldersByName(HILO_NOMBRE_);
-  var carpeta = it.hasNext() ? it.next() : raiz.createFolder(HILO_NOMBRE_);
-  var duena = raiz.getOwner().getEmail();
-  if (!hiloPrivada_(carpeta, duena)) { console.error('hiloUnicoRevisar_: la carpeta ya no es privada; no entra ni sale nada'); return 0; }
-  var n = 0; try { n = hiloEntrar_(adm, carpeta, duena); } catch (e) { console.error('hiloEntrar_: ' + e); }
-  hiloSalir_(adm, carpeta);
+  var k = hiloCarpeta_(); try { eleccionesCuidar_(adm, k); } catch (e) { console.error('eleccionesCuidar_: ' + e); }
+  if (!k.privada) { console.error('hiloUnicoRevisar_: la carpeta ya no es privada; no entra ni sale nada'); return 0; }
+  var n = 0; try { n = hiloEntrar_(adm, k.carpeta, k.duena); } catch (e) { console.error('hiloEntrar_: ' + e); }
+  hiloSalir_(adm, k.carpeta);
   return n;
+}
+/* La carpeta, la cuenta de Juan y si sigue privada: sin eso, no entra ni sale nada. */
+function hiloCarpeta_() {
+  var raiz = DriveApp.getFolderById(vvCarpetaDev_()), it = raiz.getFoldersByName(HILO_NOMBRE_);
+  var carpeta = it.hasNext() ? it.next() : raiz.createFolder(HILO_NOMBRE_), duena = raiz.getOwner().getEmail();
+  return { carpeta: carpeta, duena: duena, privada: hiloPrivada_(carpeta, duena) };
 }
 /* Solo la dueña y la cuenta del Hub: con alguien más, o con enlace, se detiene. */
 function hiloPrivada_(carpeta, duena) {

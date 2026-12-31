@@ -7,7 +7,7 @@ El Hub sube 4,99 MB y su tope son 5 (Decisión 021): quedaban 6 KB, y cualquier 
 tamaño. Hacían falta al menos 150 KB de margen sin subir el tope. Se midió antes de elegir, con lo que de verdad sube (compactado y
 acortado):
 - **Código que nadie llama:** 23 funciones y valores privados sin ningún uso, 5,7 KB en el repo (unos 3 KB subidos). No alcanza.
-  Se borraron las cuatro mayores que ninguna prueba usa (`agPersona_`, `agSocio_`, `relevoNumeroDe_`, `accionCrear_`).
+  Se borró `accionCrear_`; casi todas las demás las usa alguna prueba, y lo que pesan no cambia nada.
 - **Datos grandes sueltos:** no hay; la línea más larga mide 10 KB.
 - **Funciones apagadas:** Precios y la Oferta ya están fuera (Decisiones 251 y 257); no queda otra grande.
 - **Familias vivas** (KB subidos · cosas que usa del Hub · cosas que el Hub usa de ella): Los 4, 181 · 116 · 66; Claudio, 159 · 157 · 90;

@@ -17,6 +17,9 @@ podían unir. Casi nunca era código:
   (todas las páginas cargan la misma; sigue siendo distinta de la de main, así la revisión del `?v=` pasa); en un índice,
   si los dos lados solo agregan filas, quedan todas (primero las de main) y el JSON tiene que seguir leyéndose; la basura
   (`__pycache__`, `.pyc`) sale.
+- El catálogo de kits (`kits/catalogo.json`, `apps-script/kitsdatos.js`) cuenta los trabajos de `specs/`: al juntar dos cambios
+  que abren uno cada uno, la cuenta queda vieja aunque no choque nada. El robot lo arma de nuevo después de juntar, con el
+  `tools/kits.js` de main (nunca corre código de la rama) y solo si no hay enlaces en `kits/` ni `specs/` (31-dic-2026).
 - Si queda un choque de código, no toca nada ni sube nada: deja sus archivos en el resumen. Ese lo resuelve una persona.
 - `.github/workflows/desatar-choques.yml` lo corre en cada push a main (y a mano), solo con ramas de este repo que no sean
   borrador ni tengan la etiqueta `sin-desatar`. Sube con `CLAUDIO_GH_TOKEN` para que las revisiones corran otra vez.

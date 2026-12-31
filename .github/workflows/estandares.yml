@@ -1828,6 +1828,7 @@ jobs:
         run: node .github/creador-lapiz.js
       - name: Profundidad de escena del Modo creador, la luz viva se mueve de lado, al fondo y en vertical, y cada ajuste (oscurecer el fondo, aclarar el frente, estudio, cine, niebla atras o adelante) toca solo su zona
         # 30-dic-2026 (registro pjmya161lb556): Juan eligio la C · Luz viva y pidio que tambien suba y baje, y ajustes por zona.
+        # 31-dic-2026: la luz viva es la de toda la escena y se combina con cada estilo.
         run: node .github/creador-luz.js
       - name: Storyboards, el estilo vive en una sola pieza (Disney 80 y 90 y Pixar; sin monigotes) y el Modo creador va Storyboard, Movie still y Creación con notas por voz pegadas al cuadro
         run: node .github/storyboard-estilo.js

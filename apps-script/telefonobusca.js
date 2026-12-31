@@ -151,15 +151,16 @@ function telbSinHallado_(filas) {
 /* Las huellas de lo hallado: de la respuesta quedan solo códigos de sus números y de sus nombres, nunca el texto. f = fuerte (un
    monto o un número largo: con uno basta) · d = débil (un nombre, un número corto: dos en un día, o uno en 2 h). */
 var TELB_HUELLA_DIAS_ = 45, TELB_HUELLAS_ = 60, TELB_COMUN_ = ' juan alma iphone fotos foto archivos archivo icloud ajustes whatsapp drive spacio hub ';
-function telbDatos_(t) {
-  var out = { f: {}, d: {} }; t = String(t || '');
-  t.replace(/((?:\bQ|\$|€)\s?)?(\d[\d.,]*\d|\d)/g, function (x, moneda, n) {
+/* con: (código, pedazo) → lo que queda en su lugar; el texto cambiado sale en out.t. */
+function telbDatos_(t, con) {
+  var out = { f: {}, d: {} }; con = con || function (k, x) { return x; };
+  t = String(t || '').replace(/((?:\bQ|\$|€)\s?)?(\d[\d.,]*\d|\d)/g, function (x, moneda, n) {
     var m = /^(.*\d)[.,](\d{2})$/.exec(n), ent = (m ? m[1] : n).replace(/\D/g, ''), dec = m && m[2] !== '00' ? '.' + m[2] : '', sep = /[.,]/.test(n);
     if (!moneda && !sep && /^(?:19|20)\d\d$/.test(ent)) return x;   // un año
     if (dec ? ent.length >= 2 : ent.length >= 5 || (ent.length === 4 && (moneda || sep))) out.f[ent + dec] = 1; else if (ent.length >= 3) out.d[ent + dec] = 1;
-    return x;
+    return con(ent + dec, x);
   });
-  t.replace(/(^|[.!?:¿¡\n]\s*)?([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ]{3,})/g, function (x, ini, w) { w = norm_(w); if (ini === undefined && TELB_COMUN_.indexOf(' ' + w + ' ') < 0) out.d[w] = 1; return x; });
+  out.t = t.replace(/(^|[.!?:¿¡\n]\s*)?([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ]{3,})/g, function (x, ini, w) { var k = norm_(w); if (ini === undefined && TELB_COMUN_.indexOf(' ' + k + ' ') < 0) out.d[k] = 1; return (ini || '') + con(k, w); });
   return out;
 }
 function telbHuella_(email, w) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(email).toLowerCase() + '|' + w)).slice(0, 10); }
@@ -188,6 +189,12 @@ function telbRepite_(email, texto) {
     var n = y.d.filter(function (h) { return d.indexOf(h) >= 0 || f.indexOf(h) >= 0; }).length, edad = Date.now() - y.t;
     return (n >= 2 && edad < 86400000) || (n >= 1 && edad < TELB_VIVE_S_ * 1000);
   });
+}
+/* Un texto que se vuelve público (pedidoPublico_, paraclaude.js): sin los montos ni los nombres de lo hallado, los diga quien los diga. */
+function telbTachar_(t) {
+  var jefe = chatPrincipal_(), l = jefe ? telbHuellasLeer_(jefe.email) : [], ya = {}; if (!l.length) return t;
+  l.forEach(function (y) { y.f.concat(Date.now() - y.t < 86400000 ? y.d : []).forEach(function (h) { ya[h] = 1; }); });
+  return telbDatos_(t, function (k, x) { return ya[telbHuella_(jefe.email, k)] ? '(…)' : x; }).t;
 }
 /* Cada respuesta que se guarda en su chat pasa por aquí (opGuardar_, opLlamadaGuardar_): si repite lo hallado, hereda la marca.
    La marca va al final y es interna: en el chat no se ve. */

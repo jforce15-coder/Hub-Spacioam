@@ -30,7 +30,8 @@ La app ya tenía el permiso, pero para Ordenar el teléfono, que promete que nad
 - **Lo que encontró se queda en su chat.** Esa respuesta y su pedido llevan una marca. Quien lee el chat para otra cosa (el índice del
   cerebro, las Áreas, la Conversación del día, la ficha de una llamada, un reporte, el robot) pasa por una sola función,
   `telbSinHallado_`. Una respuesta posterior que repite ese monto o ese nombre hereda la marca: se reconoce con huellas, sin guardar
-  el texto: hasta 60 respuestas y 45 días para un monto; un día para un nombre. Ese turno no sale de su chat. Quien lee el chat sin el filtro está en una lista con su razón, en la prueba; una lectura nueva,
+  el texto: hasta 60 respuestas y 45 días para un monto; un día para un nombre. Ese turno no sale de su chat, y
+  lo que se publica en GitHub (`pedidoPublico_`, Decisión 268) va sin esos montos ni nombres. Quien lee el chat sin el filtro está en una lista con su razón, en la prueba; una lectura nueva,
   directa o por otra función, o quien copie la respuesta de un turno, la hace fallar.
 
 ## Por qué
@@ -44,6 +45,6 @@ encaja le contesta igual y deja lo demás donde está.
 - No quites `ctx.privado` ni el filtro de `historialSinPrivado_` (Decisiones 131 y 146), y no copies `telbSinHallado_`: llámala.
 
 ## Dónde vive
-`apps-script/telefonobusca.js`, `apps-script/vivo.js`, `apps-script/segundoplano.js`, `apps-script/tarjetadatos.js`, `apps-script/buscartodo.js`, `apps-script/chatbuscar.js`, `apps-script/contacto.js`, `apps-script/Código.js`, `apps-script/voz.js`, `apps-script/vozfluida.js`, `apps-script/jornada.js`, `apps-script/areas.js`, `apps-script/cerebro.js`, `apps-script/cerebro_fuentes.js`, `apps-script/vigilantesolicitudes.js`, `apps-script/pruebaguiada.js`, `apps-script/archivos.js`, `apps-script/chat.js`, `apps-script/temas.js`, `apps-script/recibos.js`, `apps-script/escalar.js` y la prueba
+`apps-script/telefonobusca.js`, `apps-script/vivo.js`, `apps-script/segundoplano.js`, `apps-script/tarjetadatos.js`, `apps-script/buscartodo.js`, `apps-script/chatbuscar.js`, `apps-script/contacto.js`, `apps-script/Código.js`, `apps-script/voz.js`, `apps-script/vozfluida.js`, `apps-script/jornada.js`, `apps-script/areas.js`, `apps-script/cerebro.js`, `apps-script/cerebro_fuentes.js`, `apps-script/vigilantesolicitudes.js`, `apps-script/pruebaguiada.js`, `apps-script/archivos.js`, `apps-script/chat.js`, `apps-script/temas.js`, `apps-script/recibos.js`, `apps-script/escalar.js`, `apps-script/paraclaude.js` y la prueba
 `.github/telefono-busca.js`. En alma-app: BuscarTelefono, BuscarTelefonoReglas,
 BuscarTelefonoHub y BuscarTelefonoVista, con «Probar Buscar en mi teléfono» en su testflight.yml.

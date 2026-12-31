@@ -162,9 +162,10 @@ function paraClaudeCrear_(adm, inp) {
     nota: disparo.ok ? 'Listo, quedó pedido.' : paraClaudeNotaFallo_(disparo, issue) };
 }
 /* Todo texto que el Hub escribe en GitHub pasa por aquí: sin correos, teléfonos ni códigos (avisoSinDatos_), línea por línea para
-   no romper la sangría. La instrucción de Claudio va completa aparte. Decisión 268 (docs/decisiones/268-lo-del-chat-no-va-en-el-pedido.md) */
+   no romper la sangría. La instrucción de Claudio va completa aparte. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) ·
+   Decisión 268 (docs/decisiones/268-lo-del-chat-no-va-en-el-pedido.md) */
 function pedidoPublico_(t) {
-  return String(t == null ? '' : t).replace(/"(dijo|seguimiento_de|resumen_de_alma)": "(?:[^"\\]|\\.)*"/g, '"$1": "(en privado)"')   // un pedido viejo que sale tarde
+  return telbTachar_(String(t == null ? '' : t)).replace(/"(dijo|seguimiento_de|resumen_de_alma)": "(?:[^"\\]|\\.)*"/g, '"$1": "(en privado)"')   // un pedido viejo que sale tarde
     .split(/(\n|\\n)/).map(function (l, i) { return i % 2 ? l : /^\s*/.exec(l)[0] + avisoSinDatos_(l); }).join('');   // en el JSON el salto va escrito: \\n
 }
 /* El issue del pedido en GitHub. Devuelve su enlace o '' (sin cupo de Google, GitHub caído…): nunca rompe el pedido. */

@@ -42,6 +42,7 @@ function caja() {
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) }
   };
   ctx.celdaSegura_ = x => x; vm.createContext(ctx);
+  ctx.vivoClave_ = e => 'k' + e;
   ['telefonobusca.js', 'candado.js', 'avisotexto.js', 'literal.js', 'paraclaude.js', 'chat.js', 'agentes.js', 'escalar.js', 'equipos.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
   Object.assign(ctx, {
     adminsOp_: () => [JUAN, GABY], adminPorEmail_: e => [JUAN, GABY].filter(a => a.email === e)[0] || null, opMarcar_: () => 0, chatMarcarLuego_: () => {},

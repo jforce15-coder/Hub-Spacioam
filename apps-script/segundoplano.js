@@ -82,7 +82,7 @@ function spSalida_(adm, o) {
   if (r.avisado) { paso('ya avisado (el envío no salió)'); return spTraza_(tr, t0); }   // vozEnvioFallo_ ya dejó su tarjeta
   /* Decisión 054 (docs/decisiones/054-encargo-en-espera.md): si la llamada de donde salió todavía lo espera, el resultado se dice dentro de ella
      aunque no sea conferencia (la app lo deja pasar solo con encargo en espera; si ya colgó, queda la notificación). */
-  var enLlamada = false; try { enLlamada = !!(o.conv && CacheService.getScriptCache().get('vozsigue_' + o.conv)); if (o.conv) CacheService.getScriptCache().remove('vozsigue_' + o.conv); } catch (e) {}
+  var enLlamada = false; try { enLlamada = !!(o.conv && CacheService.getScriptCache().get('vozsigue_' + o.conv)); if (o.conv) { CacheService.getScriptCache().remove('vozsigue_' + o.conv); CacheService.getScriptCache().put('vozsigue_fin_' + o.conv, String(Date.now()), VOZ_SIGUE_TTL_S_); } } catch (e) {}   // vozsigue_fin_: el resumen de la llamada sabe si colgó esperándolo (vozSigueHubo_, #2452)
   if (enLlamada) paso('en la llamada');
   if (enLlamada && o.t_guardado) tr.en_llamada_s = Math.round((Date.now() - o.t_guardado) / 1000);   // del corte a que el resultado quedó listo para decirse en la llamada (luego la app espera un silencio)
   var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf || enLlamada, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id), privado: !!r.privado });

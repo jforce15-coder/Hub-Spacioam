@@ -445,16 +445,32 @@ function creadorLaminas_(h, partes, mandadas) {
    → cotizar: { ok, usd, gastado, tope } · si no: { ok, n, hecho: { archivo, hojas, usd, modelo, ts }, base64, usd } */
 function creadorStillApi_(ses, b) {
   if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
-  var precio = creadorPrecioStill_(), tope = creadorTope_(), gastado = creadorGastado_();
-  if (b.cotizar) return { ok: true, usd: precio.usd, gastado: Math.round(gastado * 100) / 100, tope: tope };
+  var precio = creadorPrecioStill_(), tope = creadorTope_();
+  if (b.cotizar) return { ok: true, usd: precio.usd, gastado: Math.round(creadorGastado_() * 100) / 100, tope: tope };
   var id = String(b.id || ''), n = Number(b.n) || 0, pedido = String(b.pedido || '');
   if (!CREADOR_ID_RE_.test(id)) return { ok: false, error: 'Falta el id de la escena.' };
   if (!/^[a-z0-9]{8,24}$/.test(pedido)) return { ok: false, error: 'No se pudo pedir el still. Cierra el creador y ábrelo otra vez.' };
-  var cache = CacheService.getScriptCache(), ck = 'creador_still_' + pedido, antes = cache.get(ck);
-  if (antes === 'curso') return { ok: false, curso: true, error: 'Ya lo estoy haciendo: espera unos segundos.' };
-  if (antes) { var y = JSON.parse(antes); y.repetido = true; return y; }   // la respuesta se perdió y se tocó otra vez: el mismo, sin cobrar
+  var cache = CacheService.getScriptCache(), ck = 'creador_still_' + pedido;
   if (Math.abs((Number(b.precio) || 0) - precio.usd) > 1e-6) return { ok: false, precio: true, usd: precio.usd, error: 'El precio cambió: ahora es US$' + precio.usd.toFixed(2) + '. Tócalo otra vez si te parece.' };
-  if (gastado + precio.usd > tope + 1e-9) return { ok: false, tope: true, usd: precio.usd, gastado: gastado, error: 'Llegaste al tope del Modo creador de este mes (US$' + tope + '). Gastado: US$' + gastado.toFixed(2) + '.' };
+  /* De una sola vez, bajo el candado: el mismo pedido, el tope y apartar lo que cuesta. Dos llamadas a la vez no pasan las dos. */
+  var turno = conCandado_(function () {
+    var antes = cache.get(ck);
+    if (antes === 'curso') return { ok: false, curso: true, error: 'Ya lo estoy haciendo: espera unos segundos.' };
+    if (antes) { var y = JSON.parse(antes); y.repetido = true; return y; }   // la respuesta se perdió y se tocó otra vez: el mismo, sin cobrar
+    var g = creadorGastado_();
+    if (g + precio.usd > tope + 1e-9) return { ok: false, tope: true, usd: precio.usd, gastado: g, error: 'Llegaste al tope del Modo creador de este mes (US$' + tope + '). Gastado: US$' + g.toFixed(2) + '.' };
+    cache.put(ck, 'curso', 360); creadorSumarGasto_(precio.usd);   // apartado; si no sale, se devuelve
+    return null;
+  }, { ocupado: { ok: false, curso: true, error: 'El Hub está ocupado: vuelve a tocarlo en un momento.' } });
+  if (turno) return turno;
+  var r = creadorStillHacer_(b, n, id, precio);
+  if (!r.ok) { creadorSumarGasto_(-precio.usd); cache.remove(ck); return r; }
+  cache.put(ck, JSON.stringify(r.sale), 3600);
+  r.sale.base64 = r.base64; r.sale.mime = r.mime;
+  return r.sale;
+}
+/* Ya con el gasto apartado: comprobar la hoja, juntar las láminas y generar con el modelo que dio el precio. */
+function creadorStillHacer_(b, n, id, precio) {
   var e = b.escena && typeof b.escena === 'object' ? b.escena : null;
   var p = e && (e.paneles || []).filter(function (x) { return Number(x.n) === n; })[0];
   if (!p) return { ok: false, error: 'Toca primero el panel del still.' };
@@ -466,17 +482,12 @@ function creadorStillApi_(ses, b) {
   hp.pjs.forEach(function (x) { imagenes = imagenes.concat(creadorLaminas_(x.hoja, partes, b.laminas)); });
   if (imagenes.length < hp.pjs.length) return { ok: false, laminas: true, error: 'Faltan las láminas de la hoja: vuelve a tocar el botón.' };
   var pr = creadorPromptStillConHoja_(p, hp.pjs), vert = e.video && e.video.formato === 'redes';
-  cache.put(ck, 'curso', 300);
-  var r = generarImagen_({ texto: pr.texto, aspecto: vert ? '9:16' : '16:9', tamano: '2K', para: 'creador · still', imagenes: imagenes.slice(0, 4), devolver: true });
-  if (!r || !r.ok) { cache.remove(ck); return { ok: false, error: (r && (r.error || r.mensaje)) || 'No se pudo hacer el still.' }; }
-  creadorSumarGasto_(r.usd);
+  var r = generarImagen_({ texto: pr.texto, aspecto: vert ? '9:16' : '16:9', tamano: '2K', para: 'creador · still', imagenes: imagenes.slice(0, 4), devolver: true, modelo: precio.modelo });
+  if (!r || !r.ok) return { ok: false, error: (r && (r.error || r.mensaje)) || 'No se pudo hacer el still.' };
   var hojas = {}; hp.pjs.forEach(function (x) { hojas[x.hoja.id] = x.hoja.version; });
   var hecho = { archivo: r.archivo.id, hojas: hojas, usd: r.usd, modelo: r.modelo, ts: new Date().toISOString(), ficha: /^[a-z0-9]{1,16}$/.test(String(b.ficha || '')) ? String(b.ficha) : '' };
   creadorPonerStill_(id, n, hecho);
-  var sale = { ok: true, n: n, hecho: hecho, usd: r.usd };
-  cache.put(ck, JSON.stringify(sale), 3600);
-  sale.base64 = r.base64 || ''; sale.mime = (r.archivo && r.archivo.mime) || 'image/png';
-  return sale;
+  return { ok: true, sale: { ok: true, n: n, hecho: hecho, usd: precio.usd }, base64: r.base64 || '', mime: (r.archivo && r.archivo.mime) || 'image/png' };
 }
 /* El still hecho queda también en la escena guardada (si la página se cierra antes de guardar, no se pierde lo pagado). */
 function creadorPonerStill_(id, n, hecho) {

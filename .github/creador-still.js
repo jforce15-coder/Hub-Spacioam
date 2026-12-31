@@ -73,12 +73,18 @@ H.pedir('guardar', { escena: e });
 const r = H.pedir('still', pedido({ laminas: { [pj.hoja.id]: lam } }));
 const g = H.gen[0] || {};
 ok(r.ok && H.gen.length === 1 && r.hecho.hojas[pj.hoja.id] === 1 && r.hecho.ficha === L.firmaFicha(e.paneles[0].still), 'Hace el still y guarda la versión de la hoja y la ficha con que se hizo');
+ok(g.modelo === 'gemini-nano-banana-3', 'Genera solo con el modelo que dio el precio del botón (no pasa a otro que cueste distinto)');
 ok(g.imagenes.length === 3 && g.imagenes.every(x => x.mime === 'image/jpeg') && g.tamano === '2K' && g.para === 'creador · still', 'Lleva las 3 láminas de la hoja como referencia (un personaje)');
 ok(/Tilo/.test(g.texto) && /#6B4A2F/.test(g.texto) && g.texto.indexOf(ESTILO.STORYBOARD_ESTILO_.still.acabados.cine) === 0, 'El prompt empieza con el estilo único y dice quién es según su hoja, con sus colores');
 ok(JSON.parse(H.props.CREADOR_GASTO).usd === 0.0504, 'Lo cobrado se suma al gasto del mes');
 const guardada = JSON.parse(H.disco['escena-esprueba01.json']);
 ok(guardada.paneles[0].still.hecho.archivo === r.hecho.archivo && !guardada.paneles[1].still.hecho, 'Queda en la escena guardada; el otro panel no se toca');
 
+const antesFalla = JSON.parse(H.props.CREADOR_GASTO).usd;
+H.pedir('still', pedido({ n: 9, pedido: 'pedido0009' }));
+ok(JSON.parse(H.props.CREADOR_GASTO).usd === antesFalla && !H.cache.creador_still_pedido0009, 'Si no sale, lo apartado se devuelve y el pedido queda libre');
+H.cache.creador_still_pedido0007 = 'curso';
+ok(H.pedir('still', pedido({ pedido: 'pedido0007' })).curso && H.gen.length === 1, 'Mientras uno se hace, el mismo pedido no genera otro');
 // 5. Dos toques y la segunda vez
 const r2 = H.pedir('still', pedido({ laminas: { [pj.hoja.id]: lam } }));
 ok(r2.ok && r2.repetido && H.gen.length === 1 && JSON.parse(H.props.CREADOR_GASTO).usd === 0.0504, 'El mismo pedido otra vez no cobra dos veces');

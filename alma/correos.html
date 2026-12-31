@@ -18,14 +18,14 @@
   main { max-width: 680px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) 18px max(40px, env(safe-area-inset-bottom)); }
   header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
   header .t { flex: 1; }
-  h1 { margin: 0; font: 400 32px/1.05 Valky, Georgia, serif; }
-  header small { display: block; margin-top: 6px; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); text-wrap: balance; }
+  h1 { margin: 0; font: 500 28px/1.08 var(--letra-alma); letter-spacing: -.01em; }
+  header small { display: block; margin-top: 6px; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--suave); text-wrap: balance; }
   .redondo { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
   .redondo svg { width: 20px; height: 20px; }
-  .sec { margin: 26px 4px 10px; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); display: flex; align-items: center; gap: 8px; }
+  .sec { margin: 26px 4px 10px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--suave); display: flex; align-items: center; gap: 8px; }
   .sec em { font-style: normal; background: #EFEBE6; color: var(--suave); border-radius: 999px; padding: 2px 8px; letter-spacing: 0; }
   .card { background: #fff; border-radius: 20px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 18px 36px -28px rgba(70,50,40,.45); }
-  .card .de { font: 600 10.5px Montserrat, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--durazno-t); display: flex; gap: 8px; }
+  .card .de { font: 600 10.5px var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase; color: var(--durazno-t); display: flex; gap: 8px; }
   .card .de span { margin-left: auto; color: var(--suave); letter-spacing: 0; text-transform: none; font-weight: 500; }
   .card h4 { margin: 4px 0 2px; font: 600 14.5px/1.4 Montserrat, sans-serif; }
   .card p { margin: 0; font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -43,7 +43,7 @@
   .rem .det small { display: block; color: var(--suave); }
   .riesgo { display: inline-block; font: 700 10px Montserrat, sans-serif; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; background: #F7E1DA; color: #96432F; }
   details.grupo { background: #fff; border-radius: 20px; margin-bottom: 10px; box-shadow: 0 18px 36px -28px rgba(70,50,40,.45); }
-  details.grupo summary { list-style: none; padding: 14px 16px; display: flex; gap: 10px; align-items: center; cursor: pointer; font: 400 19px Valky, Georgia, serif; }
+  details.grupo summary { list-style: none; padding: 14px 16px; display: flex; gap: 10px; align-items: center; cursor: pointer; font: 500 17px var(--letra-alma); }
   details.grupo summary::-webkit-details-marker { display: none; }
   details.grupo summary em { margin-left: auto; font: 600 11px Montserrat, sans-serif; font-style: normal; color: var(--suave); }
   details.grupo .lista { padding: 0 16px 10px; }
@@ -59,7 +59,7 @@
   .hilo textarea { min-height: 150px; margin-top: 8px; }
   .forma label { display: flex; align-items: center; gap: 8px; margin-top: 8px; font: 500 12.5px Montserrat, sans-serif; color: #5A5856; }
   .forma label input { width: 18px; height: 18px; accent-color: var(--durazno); }
-  .estado { font: 600 10px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #EFEBE6; color: var(--suave); }
+  .estado { font: 600 10px var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #EFEBE6; color: var(--suave); }
   .hilo .estado { margin-right: 6px; }   /* «Enviada · sigue el hilo» y «Sin respuesta hace días» no se pegan (y si bajan de línea, no quedan corridas) */
   .estado.listo { background: #FBE3DA; color: #96432F; } .estado.env { background: #E6EFE3; color: #3D6B52; }
   .resumen { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
@@ -76,7 +76,7 @@
   /* Revisar deslizando (Juan, 16-dic-2026): a la derecha Listo (también en Gmail), a la izquierda Después, hacia arriba Responder */
   .vista { height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: #fff; color: var(--tinta); font: 600 13px Montserrat, sans-serif; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); cursor: pointer; }
   .vista svg { width: 18px; height: 18px; }
-  .pila-tit { display: flex; align-items: baseline; gap: 10px; margin: 14px 4px 12px; font: 400 30px/1 Valky, Georgia, serif; }
+  .pila-tit { display: flex; align-items: baseline; gap: 10px; margin: 14px 4px 12px; font: 500 26px/1.08 var(--letra-alma); letter-spacing: -.01em; }
   .pila-tit em { font: 600 14px Montserrat, sans-serif; font-style: normal; color: var(--suave); }
   .pila { position: relative; height: min(52vh, 440px); margin: 0 2px; touch-action: none; user-select: none; -webkit-user-select: none; }
   .ficha { position: absolute; inset: 0; background: #fff; border-radius: 28px; padding: 20px 20px 18px; box-shadow: 0 24px 44px -30px rgba(70,50,40,.55); display: flex; flex-direction: column; gap: 10px; overflow: hidden; will-change: transform; }
@@ -84,7 +84,7 @@
   .ficha .quien { display: flex; align-items: center; gap: 12px; }
   .ficha .ini { width: 46px; height: 46px; border-radius: 50%; background: #F3EFEA; display: grid; place-items: center; font: 600 15px Montserrat, sans-serif; flex: none; }
   .ficha .quien b { display: block; font: 600 15px/1.3 Montserrat, sans-serif; } .ficha .quien small { color: var(--suave); font: 500 12.5px Montserrat, sans-serif; }
-  .ficha h3 { margin: 4px 0 0; font: 400 25px/1.15 Valky, Georgia, serif; overflow-wrap: anywhere; }
+  .ficha h3 { margin: 4px 0 0; font: 500 22px/1.16 var(--letra-alma); letter-spacing: -.01em; overflow-wrap: anywhere; }
   .ficha p { margin: 0; color: #5A5856; font: 500 14px/1.55 Montserrat, sans-serif; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
   .ficha .tipo { align-self: flex-start; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .06em; padding: 4px 10px; border-radius: 999px; background: #EFEBE6; color: var(--suave); }
   .ficha .tipo.urg { background: #F7E1DA; color: #96432F; }
@@ -98,13 +98,13 @@
   .acciones .a-resp { background: #F7E1DA; box-shadow: inset 0 0 0 1px var(--durazno); }
   .acciones button.on { transform: scale(1.06); transition: transform .15s; }
   .pista { text-align: center; color: var(--suave); font: 500 12.5px Montserrat, sans-serif; margin: 4px 0 18px; }
-  .hecho { text-align: center; padding: 34px 16px; } .hecho h3 { margin: 0 0 6px; font: 400 30px/1.1 Valky, Georgia, serif; } .hecho p { margin: 0; color: var(--suave); }
+  .hecho { text-align: center; padding: 34px 16px; } .hecho h3 { margin: 0 0 6px; font: 500 26px/1.16 var(--letra-alma); letter-spacing: -.01em; } .hecho p { margin: 0; color: var(--suave); }
   .velo { position: fixed; inset: 0; background: rgba(40,32,28,.38); z-index: 40; opacity: 0; transition: opacity .25s; }
   .velo.on { opacity: 1; }
   .hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: #FAF8F6; border-radius: 28px 28px 0 0; padding: 12px 18px max(18px, env(safe-area-inset-bottom)); max-width: 680px; margin: 0 auto; transform: translateY(105%); transition: transform .35s cubic-bezier(.3,1.15,.55,1); max-height: 88vh; overflow-y: auto; }
   .hoja.on { transform: none; }
   .hoja .asa { width: 42px; height: 5px; border-radius: 3px; background: #DDD6CF; margin: 0 auto 12px; }
-  .hoja h3 { margin: 0; font: 400 24px/1.15 Valky, Georgia, serif; } .hoja .para { margin-top: 4px; }
+  .hoja h3 { margin: 0; font: 500 21px/1.16 var(--letra-alma); letter-spacing: -.01em; } .hoja .para { margin-top: 4px; }
   .hoja textarea { width: 100%; min-height: 170px; margin-top: 12px; font: 500 15px/1.5 Montserrat, sans-serif; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--linea); background: #fff; resize: vertical; }
   .hoja .bt { justify-content: flex-start; } .hoja .deshacer { background: none; border: 0; color: var(--durazno-t); font: 600 12.5px Montserrat, sans-serif; padding: 8px 2px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .hoja, .velo { transition: none; } }
@@ -510,7 +510,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-29-solecito"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-letra"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

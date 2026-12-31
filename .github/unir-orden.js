@@ -48,7 +48,7 @@ function caja(o) {
     microAbiertos_: () => [{ id: 'mp1', nombre: 'Cuando estemos en el chat', pr: U(562) + '\nhttps://github.com/jforce15-coder/alma-app/pull/76' }, { id: 'mp2', nombre: 'Tanto en la app de', pr: '' }],
     /* El camino del pedido a Desarrollo, con dobles: si se llega aquí, salió un pedido. */
     claudeBorradorLeer_: () => null, microElegir_: () => ({ nuevo: true }), chatUltimaDeClaude_: () => '', claudeNivelPedido_: () => '', claudeNivel_: n => n || 'complejo', microLeer_: () => null,
-    escalarJson_: (adm, x) => x, claudeBorradorTitulo_: b => b.partes[0].slice(0, 40), pendCerrar_: () => {},
+    escalarJson_: (adm, x) => x, escalarPrivado_: x => x.seguimiento, claudeBorradorTitulo_: b => b.partes[0].slice(0, 40), pendCerrar_: () => {},
     paraClaudeCrear_: (adm, inp) => { log.claude.push(inp.resumen); return { ok: true, id: 'pc1', claude: true, micro: { id: 'mpN', nombre: 'x' } }; }
   });
   return { ctx, log, mandar: (t, adm, op) => ctx.claudeMandarYa_(adm || JUAN, t, op || {}) };

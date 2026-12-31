@@ -113,10 +113,10 @@
   .rc { --neg: #0B0A09; --tin: #F3EEE7; --gris: #A39C94; --ambar: #E3A65C; --coral: #E9826A;
     --dis: Valky, "Iowan Old Style", Georgia, serif; --cue: Montserrat, -apple-system, system-ui, sans-serif;
     --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
-    position: fixed; inset: 0; overflow: hidden; background: var(--neg); color: var(--tin); font: 14px/1.4 var(--cue); isolation: isolate; -webkit-font-smoothing: antialiased; }
+    position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var(--neg); color: var(--tin); font: 14px/1.4 var(--cue); isolation: isolate; -webkit-font-smoothing: antialiased; }
   .rc button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .rc button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
-  .rc-bib, .rc-doc { position: absolute; inset: 0; overflow: hidden; }
+  .rc-bib, .rc-doc { position: absolute; inset: 0; overflow: hidden; overflow: clip; }   /* clip: ni el código los corre (scrollIntoView, foco). Con hidden, abrir la receta directo en un paso dejaba la pantalla negra: .github/cocina-paso-directo-navegador.js */
   .rc-doc { z-index: 20; background: #080706; transform: translateY(100%); visibility: hidden; transition: transform .52s cubic-bezier(.22,.61,.36,1), visibility 0s linear .52s; }
   .rc.doc-on .rc-doc { transform: none; visibility: visible; transition: transform .52s cubic-bezier(.22,.61,.36,1), visibility 0s; }
   .rc video, .rc img.foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #15110E; }

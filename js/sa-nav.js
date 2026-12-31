@@ -10378,7 +10378,7 @@
     /* ── La lupa crece al tocar y vuelve sola; al tocar fuera, ya ── */
     function fuera(e) { if (!marco.contains(e.target)) crece(false); }
     function crece(on) {
-      clearTimeout(reloj); if (on) espera(); if (M.on === !!on) return; M.on = !!on; if (on) M.cabe = cabe(); M.G.meta = on ? M.cabe : 0; medidaBoton(); despertar();
+      clearTimeout(reloj); if (on) espera(); if (M.on === !!on) return; M.on = !!on; if (on) M.cabe = creceHasta(); M.G.meta = on ? M.cabe : 0; medidaBoton(); despertar();
       if (on) d.addEventListener("pointerdown", fuera, true); else d.removeEventListener("pointerdown", fuera, true);
     }
     function espera() { clearTimeout(reloj); reloj = setTimeout(function () { if (M.dedo || M.modo !== "quieto") espera(); else crece(false); }, RU.vuelve_ms); }
@@ -10387,7 +10387,7 @@
     function lugar(e) { var r = marco.getBoundingClientRect(), z = r.width / marco.offsetWidth || 1, x = (e.clientX - r.left) / z - M.cx, y = (e.clientY - r.top) / z - M.cy; return M.eje === "y" ? { x: y / M.k, y: -x / M.k } : { x: x / M.k, y: y / M.k }; }   // en la cuenta de pie
     /* Cuánto puede crecer la lupa (1: todo). En una pantalla baja (375 × 667) crecida tapaba «Iniciar llamada»: crece hasta quedar a RU.libre px de
        lo que la página dice que tiene arriba (o.arriba). Se mide solo al tocarla. */
-    function cabe() {
+    function creceHasta() {
       if (!o.arriba || M.eje === "y") return 1; var k = M.k, q = marco.getBoundingClientRect(), x = q.left + M.cx, y = q.top + M.cy, L = [].map.call(o.arriba() || [], function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width && r.height; });
       for (var t = 1; t > 0; t -= .02) { var cy = y - lerp(RU.sube[0], RU.sube[1], t) * k, l = lerp(RU.lupa[0], RU.lupa[1], t) * k + RU.libre; if (!L.some(function (r) { return Math.hypot(x - cl(x, r.left, r.right), cy - cl(cy, r.top, r.bottom)) < l; })) return t; }
       return 0;

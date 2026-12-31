@@ -389,9 +389,9 @@ function agPendientesTexto_(id) {
 /* ── Aprobar o no: se hace con el administrador principal (lo que el agente propuso, tal cual) ── */
 function agDecidir_(adm, ids, aprobar) {
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal aprueba lo que proponen los agentes.' };
-  var sh = hojaAgP_(), L = agFilas_(sh, AGP_CAB_), out = [];
+  var sh = hojaAgP_(), L = agFilas_(sh, AGP_CAB_), out = [], esp = 0;
   var lista = ids === 'todas' ? L.filter(function (p) { return p.estado === 'pendiente'; }) : L.filter(function (p) { return [].concat(ids).indexOf(p.id) >= 0 && p.estado === 'pendiente'; });
-  if (ids === 'todas' || [].concat(ids).length !== 1) lista = lista.filter(function (p) { if (p.herramienta !== 'oferta_enviar') return true; out.push({ id: p.id, titulo: p.titulo, estado: 'pendiente', error: 'Una oferta se decide aparte.' }); return false; });   // una Oferta se decide sola, nunca con «todas». Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
+  if (ids === 'todas' || [].concat(ids).length !== 1) lista = lista.filter(function (p) { return p.herramienta !== 'oferta_enviar' || !++esp; });   // una Oferta se decide sola, nunca con «todas». Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
   var fueraS = aprobar ? lista.filter(agPropSocioFuera_) : [];   // contactar a un socio por lo operativo no se aprueba (Decisión 160); rechazar sí
   if (fueraS.length) { lista = lista.filter(function (p) { return fueraS.indexOf(p) < 0; }); if (ids !== 'todas') fueraS.forEach(function (p) { out.push({ id: p.id, titulo: p.titulo, estado: 'error', error: AG_SOCIO_FUERA_.replace('No propuesta: ', '') }); }); }
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
@@ -407,7 +407,7 @@ function agDecidir_(adm, ids, aprobar) {
     out.push({ id: p.id, titulo: p.titulo, estado: p.estado, error: ok ? '' : (r && r.error) || 'no salió' });
   });
   if (lista.length) eqRefrescarSuave_();   // el estado de los equipos, al día (equipos.js)
-  return { ok: true, decididas: out };
+  return { ok: true, decididas: out, espera: esp ? (esp > 1 ? esp + ' ofertas siguen esperando: se deciden' : 'Una oferta sigue esperando: se decide') + ' aparte.' : undefined };
 }
 
 /* ── Para Alma (herramientas de la secretaria) y para la página de agentes ── */

@@ -18,13 +18,15 @@ Alma podía conversar un precio, pero para entregarlo dependía de que alguien a
 - Si no hay evidencia de que ese anuncio cobre IVA aparte, lo dice: nunca lo supone.
 - **Un solo sí**, del administrador principal, escrito y en un mensaje después de verla (o en Decidir). Por voz no se aprueba. Una
   Oferta no se edita: cambiar un número es otra Oferta con su propio sí.
-- **El sí queda atado a la Oferta mostrada.** El Hub, no el modelo, pone al final de la respuesta el total y el texto exactos y anota
-  cuál fue. Vale un sí corto o «aprueba la oferta…», escrito por él en su chat, a lo último que vio; si no, el Hub se la muestra otra
-  vez y el sí siguiente ya vale. Las ofertas se deciden una por una: «Aprobar todas» no las incluye.
+- **El sí queda atado a la Oferta mostrada.** El Hub, no el modelo, pone al final de la respuesta el total, el texto exacto y quién la
+  manda en Airbnb con su número, y anota cuál fue. Vale un sí de una lista cerrada (`OFE_SI_`), escrito por él en su chat, a lo último que
+  vio; lo único que puede agregar es el total exacto. Con cualquier otra cosa el Hub se la muestra otra vez y el sí siguiente ya vale. Las
+  ofertas se deciden una por una: «Aprobar todas» no las incluye ni las cuenta, y avisa que esperan.
+- **Quién la manda** es alguien de la lista del equipo, o un número que Juan escribió en ese mensaje.
 - **Cancelar siempre alcanza.** Justo antes de cada envío se vuelve a mirar si sigue en pie, también al terminar los 2 minutos.
 - **Caminos:** A, consulta abierta en ese anuncio → encargo a la persona que toca «Enviar». B, sin consulta ahí → Alma le pide al
   huésped que escriba desde ese anuncio; cuando entra una consulta que se parece, le pregunta a Juan si es la misma persona y, con su
-  sí, sigue como A. Hasta entonces, en esa consulta no se dice nada de la oferta. C, reserva activa → encargo del cambio de reserva.
+  sí a esa pregunta (otra lista cerrada, `OFE_MISMA_`), sigue como A. Hasta entonces, en esa consulta no se dice nada de la oferta. C, reserva activa → encargo del cambio de reserva.
   D, precio en el calendario → Alma lo pone solo en esas noches y lo devuelve al reservar o a las 24 horas.
 - **D nace apagado.** Lo prende solo el administrador principal, escribiéndolo. Mientras el precio está puesto, cualquiera puede
   reservar a ese precio, y la propuesta lo dice. Respeta la hoja de Precios (`no_tocar` y el modo de cada anuncio), al armarla y al
@@ -33,8 +35,10 @@ Alma podía conversar un precio, pero para entregarlo dependía de que alguien a
   de los mensajes programados: waLlegada_, en entrega.js); si le llegó, a la hora sin noticias, un recordatorio a la persona y después uno a Juan; si reserva, la cierra y lo
   cuenta; a las 24 horas vence.
 - Lo que escriba un huésped no cambia un número ni aprueba nada: quien le contesta sabe que no se negocia y el código detiene la
-  respuesta que diga otro monto (en cifras o en letras), ofrezca un descuento o diga que la oferta ya se envió sin saberlo. Un servicio con
-  su precio en la ficha sí se puede decir. Lo mismo en las promesas vencidas y en la rutina de cada hora, donde tampoco hay cortesía.
+  respuesta que traiga un número de dos cifras o más (en cifras o en letras) que no sea de la oferta, una fecha, una hora, una cantidad con su
+  unidad o un dato de la ficha; que ceda en el precio; o que diga que la oferta ya se envió sin saberlo. Lo mismo en las promesas
+  vencidas y en la rutina de cada hora, donde tampoco hay cortesía, y en las respuestas para elegir de `apps-script/decisiones.js`,
+  al armarlas y otra vez antes de mandarlas.
 - Si esa revisión falla, espera solo la respuesta del huésped de la oferta y Juan se entera enseguida; a los demás se les contesta igual.
 
 - **Vive en su propio proyecto y nace «fuera»**, igual que Precios (Decisión 251): unir no crea nada en Google y, si Juan pide una,
@@ -73,6 +77,7 @@ Alma dice quién lo dijo en vez de darlo por hecho.
 
 ## Lo que no se toca
 - La marca del turno de Juan (JUAN_TURNO_) la pone solo opProcesar_: ningún otro camino la prende.
+- No agregues a `OFE_SI_` frases con condiciones, nombres ni otros datos: si no es un sí corto, se vuelve a mostrar.
 - No agregues `oferta_enviar` a las herramientas de Alma ni a las de los agentes: solo corre por propuesta aprobada.
 - No llames a oferta.js directo desde el Hub: pasa por la puerta. Con la parte «fuera» cada función responde un objeto, y tomarlo por
   un freno detendría todas las respuestas a huéspedes.

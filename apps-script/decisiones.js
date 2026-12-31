@@ -179,11 +179,11 @@ function decisionGenerar_(f) {
     '· mensaje: el mensaje completo para el huésped, en su idioma (IDIOMA DE RESPUESTA), listo para enviar, con la voz de Spacio AM: cálida, humana, siempre «tú», gratitud antes que disculpa, sin markdown ni firma.\n' +
     '· accion: "tarea" si elegirla obliga a que alguien del equipo haga algo (mantenimiento, limpieza, llevar algo); "devolucion" si implica devolver o compensar dinero; si no, "ninguna".\n' +
     'Nunca inventes datos (montos, códigos, horarios, números) que no estén en la conversación: si hace falta un monto, el mensaje dice que el equipo se lo confirma. Si preguntan si eres una persona: eres Alma, la asistente virtual de Spacio AM, y coordinas todas las comunicaciones.\n' +
-    'Responde SOLO JSON: {"opciones":[{"titulo":"…","detalle":"…","mensaje":"…","accion":"ninguna"},{…},{…}]}' + estilo_();
+    'Responde SOLO JSON: {"opciones":[{"titulo":"…","detalle":"…","mensaje":"…","accion":"ninguna"},{…},{…}]}' + estilo_() + ofertaAviso_(f.resId);
   var usr = 'HUÉSPED: ' + (c.huesped || 'Huésped') + '\nPROPIEDAD: ' + (c.propiedad || '-') + '\nIDIOMA DE RESPUESTA: ' + (c.idioma || 'ES') +
     '\nQUÉ ESPERA DEL EQUIPO: ' + (f.motivo || 'una decisión') + (c.fuentes ? '\nLO QUE ALMA YA REVISÓ: ' + c.fuentes : '') + '\n\nÚLTIMO MENSAJE DEL HUÉSPED:\n' + (c.texto || '(no disponible)') + '\n\nCONVERSACIÓN:\n' + (hilo || '(no disponible)');
   var raw = String(claude_(CFG.MODELO_REDACTOR, 1400, sys, usr, 0.4) || '');
-  return decLimpiarOpciones_(raw);
+  var ops = decLimpiarOpciones_(raw); return ops && ops.some(function (o) { return ofertaNoSale_(f.resId, o.mensaje); }) ? null : ops;   // con una Oferta viva, ningún otro precio. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
 }
 /* Del texto del modelo a 3 opciones válidas (o null). Separada para probarla sin Apps Script. */
 function decLimpiarOpciones_(raw) {
@@ -527,8 +527,8 @@ function decSalidaTomar_(id, vence) {
 }
 /* Manda lo tomado con decSalidaTomar_ y deja el resultado en la hoja. Devuelve la respuesta de hubResponder_. */
 function decSalidaMandar_(f, quien) {
-  var r = null, msg = decTexto_(f);
-  try { r = msg ? hubResponder_(f.resId, msg, quien || f.quien || 'Equipo', '', null) : { ok: false, error: 'sin texto' }; }   // cierra la decisión (decisionAlResponder_) y hace la acción
+  var r = null, msg = decTexto_(f), no = msg && ofertaNoSale_(f.resId, msg);
+  try { r = no ? { ok: false, error: no } : msg ? hubResponder_(f.resId, msg, quien || f.quien || 'Equipo', '', null) : { ok: false, error: 'sin texto' }; }   // cierra la decisión (decisionAlResponder_) y hace la acción
   catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
   var soltar = decCandado_() || function () {};
   try { var d = decFila_(f.id); if (d.f) decGuardar_(d.sh, d.f, { sale_estado: r && r.ok ? 'enviado' : 'error' }); } finally { soltar(); }

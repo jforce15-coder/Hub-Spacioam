@@ -23,7 +23,7 @@ function ofertaMostrar_(resp, hechas) {
   try { var a = (hechas || []).filter(function (h) { return h && h.oferta; }).pop(), b = a ? ofertaTexto_(ofertaMostrada_(a.oferta)) : ''; return b ? resp + '\n\n' + b : resp; } catch (e) { console.error('ofertaMostrar_: ' + e); return resp; }
 }
 /* Decidir por chat: solo si lo que se aprueba es una Oferta («todas» no la incluye, agDecidir_). null = sigue. */
-function ofertaDecidir_(ids, ctx) {
-  return ids !== 'todas' && ids.length === 1 && agFilas_(hojaAgP_(), AGP_CAB_).some(function (p) { return p.id === ids[0] && p.herramienta === 'oferta_enviar' && p.estado === 'pendiente'; }) ? ofertaDecidirFreno_(ids, ctx) : null;
+function ofertaDecidir_(ids, ctx, si) {
+  return ids !== 'todas' && ids.length === 1 && agFilas_(hojaAgP_(), AGP_CAB_).some(function (p) { return p.id === ids[0] && p.herramienta === 'oferta_enviar' && p.estado === 'pendiente'; }) ? ofertaDecidirFreno_(ids, ctx, si) : null;
 }
 function ofertaCadaHora_() { try { if (ofeHay_()) ofertaRevisar_(); } catch (e) { console.error('ofertaCadaHora_: ' + e); } }

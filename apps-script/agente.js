@@ -1302,8 +1302,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'decidir_propuestas': {
       var P = agPropuestas_(), nums = String(inp.numeros || '').toLowerCase();
       var pO = P.filter(function (p) { return p.oferta && nums.indexOf(p.oferta) >= 0; }).map(function (p) { return p.id; }), ids = pO.length ? pO : /tod/.test(nums) ? 'todas' : nums.split(/[^0-9]+/).filter(String).map(function (k) { var p = P[Number(k) - 1]; return p ? p.id : ''; }).filter(String);
-      var frO = inp.aprobar !== false ? ofertaDecidir_(ids, ctx) : null; if (frO) return frO;   // una Oferta pide un sí escrito de Juan, después de verla (ofertapuerta.js)
-      var rd = agDecidir_(adm, ids, inp.aprobar !== false); if (rd.ok) ctx.hechas.push({ tipo: 'agente', resumen: (inp.aprobar !== false ? 'Aprobado' : 'Rechazado') + ' · ' + (rd.decididas || []).length + ' propuesta(s)' });
+      var frO = inp.aprobar !== false ? ofertaDecidir_(ids, ctx, inp.aprobar) : null; if (frO) return frO;   // una Oferta pide un sí escrito de Juan, después de verla (ofertapuerta.js)
+      var rd = agDecidir_(adm, ids, inp.aprobar !== false); if (rd.ok && rd.decididas.length) ctx.hechas.push({ tipo: 'agente', resumen: (inp.aprobar !== false ? 'Aprobado' : 'Rechazado') + ' · ' + rd.decididas.length + ' propuesta(s)' });
       /* Tu equipo en esferas (#990): la pantalla sigue en esa área sin lo ya decidido, y la voz sabe qué sigue. */
       if (rd.ok && ids !== 'todas' && ids.length) { try { var fila = agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.id === ids[0]; })[0], ar = eqAreaDe_(fila && fila.agente);
         var de = eqEsferasDatos_(), ea = de.equipos.filter(function (e) { return e.k === ar; })[0], sg = eqSiguiente_(de, ar); eqMostrar_(ar, de);

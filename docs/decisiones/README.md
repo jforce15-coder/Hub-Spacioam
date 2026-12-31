@@ -285,3 +285,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 258 | [Reportes y Pruebas son partes aparte del Hub: nacen apagadas y, encendidas, le devuelven más de 200 KB](258-reportes-y-pruebas-aparte.md) (completa la 021 y la 207) | vigente |
 | 263 | [La cámara baja del inicio a Health: un solo escenario, con Health y Body en el menú de abajo](263-la-camara-baja-a-health.md) (completa la 034 y la 047, y amplía la 247) | vigente |
 | 264 | [La hoja que manda: un personaje tiene una sola hoja aprobada, fuera de la escena](264-la-hoja-que-manda.md) | vigente |
+| 266 | [Los títulos de Alma van en la letra de su logo, la Λ solo en los rótulos, y Valky queda para Spacio AM](266-la-letra-de-alma.md) | vigente |
+| 268 | [Lo que pasa en el chat no va en el pedido a Desarrollo](268-lo-del-chat-no-va-en-el-pedido.md) | vigente |

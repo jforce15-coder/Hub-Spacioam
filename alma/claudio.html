@@ -52,7 +52,7 @@
 
   /* El hilo */
   main { position: relative; max-width: var(--ancho); margin: 0 auto; padding: calc(max(10px, env(safe-area-inset-top)) + 84px) max(16px, env(safe-area-inset-right)) 150px max(16px, env(safe-area-inset-left)); }
-  .dia { margin: 18px 0 10px; text-align: center; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: rgba(62,63,63,.6); }
+  .dia { margin: 18px 0 10px; text-align: center; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: rgba(62,63,63,.6); }
   .it { margin: 10px 0; opacity: 1; transform: none; transition: opacity 260ms var(--ease), transform 320ms var(--ease); }
   .it.entra { opacity: 0; transform: translateY(8px); }
   @media (prefers-reduced-motion: reduce) { .it { transition: opacity 200ms ease; } .it.entra { transform: none; } }
@@ -62,7 +62,7 @@
   .burbuja { max-width: min(560px, 84%); padding: 11px 14px; border-radius: 22px 22px 22px 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.5; }
   .msg.juan { justify-content: flex-end; }
   .msg.juan .burbuja { border-radius: 22px 22px 8px 22px; background: linear-gradient(160deg, #F4A35B, #E2752A); color: #fff; box-shadow: 0 14px 30px -22px rgba(150,70,20,.8); }
-  .burbuja .de { display: block; margin-bottom: 2px; font: 600 10px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--c-t); }
+  .burbuja .de { display: block; margin-bottom: 2px; font: 600 10px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--c-t); }
   .burbuja .de i { font-style: normal; color: var(--tenue); letter-spacing: .06em; text-transform: none; font-weight: 500; }
 
   /* Tarjeta de acción: lo que Juan tiene que hacer él, con su botón */
@@ -71,7 +71,7 @@
   .acc-ic { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--c-f); color: var(--c2); }
   .acc-ic svg { width: 18px; height: 18px; }
   .acc-tx { flex: 1; min-width: 0; }
-  .acc-k { display: block; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--c-t); }
+  .acc-k { display: block; font: 600 9.5px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--c-t); }
   .acc-t { display: block; margin-top: 2px; font: 600 15px/1.35 Montserrat, sans-serif; overflow-wrap: anywhere; }
   .acc-d { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--suave); overflow-wrap: anywhere; }
   .acc-txt { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #F6F2EE; font: 500 12.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; }
@@ -127,7 +127,7 @@
   @media (prefers-reduced-motion: reduce) { .barra i, .esc i { animation: none !important; } .esc i { opacity: .7; } .b:active, .op:active, .redondo:active { transform: none; } }
 
   .vacio { margin: 30px 0; padding: 22px; border-radius: 24px; text-align: center; }
-  .vacio h1 { margin: 0 0 6px; font: 400 32px/1.08 Valky, Georgia, serif; letter-spacing: -.01em; }
+  .vacio h1 { margin: 0 0 6px; font: 500 28px/1.16 var(--letra-alma); letter-spacing: -.01em; }
   .vacio p { margin: 0 auto; max-width: 46ch; font-size: 14px; color: var(--suave); }
   .aviso { margin: 10px 0; padding: 10px 14px; border-radius: 16px; font-size: 12.5px; color: var(--mal); background: rgba(255,255,255,.85); }
 
@@ -429,7 +429,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-31-baja"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-baja2"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

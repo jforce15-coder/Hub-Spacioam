@@ -21,13 +21,13 @@
   body { margin: 0; background: var(--fondo); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; display: flex; flex-direction: column; }
   header { display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); border-bottom: 1px solid var(--linea); background: var(--fondo); }
   header .t { flex: 1; min-width: 0; }
-  header small { display: block; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); }
-  header b { display: block; font: 400 17px/1.3 Valky, Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header small { display: block; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--suave); }
+  header b { display: block; font: 500 16px/1.32 var(--letra-alma); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   header em { font-style: normal; font-size: 12px; color: var(--suave); white-space: nowrap; }
   #marco { flex: 1; width: 100%; border: 0; background: #fff; display: none; }
   .aviso { flex: 1; display: grid; place-items: center; padding: 32px 20px; text-align: center; }
   .aviso p { max-width: 34ch; margin: 12px auto 0; color: var(--suave); }
-  .aviso h1 { margin: 0; font: 400 26px/1.2 Valky, Georgia, serif; }
+  .aviso h1 { margin: 0; font: 400 23px/1.24 var(--letra-alma); }
   .punto { width: 14px; height: 14px; margin: 0 auto 16px; border-radius: 50%; background: var(--durazno); animation: latir 1.6s var(--ease, cubic-bezier(.22,.61,.36,1)) infinite; }
   @keyframes latir { 50% { transform: scale(1.5); opacity: .45; } }
   @media (prefers-reduced-motion: reduce) { .punto { animation: none; } }
@@ -86,7 +86,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-31-baja"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-baja2"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

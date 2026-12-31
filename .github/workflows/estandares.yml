@@ -1840,6 +1840,9 @@ jobs:
       - name: Tablero de stills y Ver corrido, los paneles pasan con sus segundos, su camara y su paso sin llamar a nadie, y solo se rehace el still que cambio o lleva la hoja anterior
         # 31-dic-2026: T3 de specs/2026-12-31-creador-hojas-animacion.
         run: node .github/creador-corrido.js
+      - name: El precio y el si del Modo creador, sin la hoja aprobada y sin el si a ese precio exacto el Hub se niega, y hoy ningun camino genera ni cobra
+        # 31-dic-2026: la puerta de T2 y T4 de specs/2026-12-31-creador-hojas-animacion (R-02 y R-05).
+        run: node .github/creador-precio.js
       - name: Storyboards, el estilo vive en una sola pieza (Disney 80 y 90 y Pixar; sin monigotes) y el Modo creador va Storyboard, Movie still y Creación con notas por voz pegadas al cuadro
         run: node .github/storyboard-estilo.js
       - name: Modo director, mundo 3D en el orden de un director (Maqueta, Ensayo, Rodaje, Revisión sin saltarse un paso), topes de cada toma y la voz entiende lo que debe y NO lo que no (una pregunta no mueve nada)

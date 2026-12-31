@@ -18,12 +18,12 @@
   body { margin: 0; background: var(--crema); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
   main { max-width: 760px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
   .barra { display: flex; align-items: center; gap: 12px; }
-  .barra .t { flex: 1; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+  .barra .t { flex: 1; font: 600 10px var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
   .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); cursor: pointer; }
   .redondo svg { width: 20px; height: 20px; }
   .portada { margin: 34px 0 22px; }
-  .portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
-  .portada h1 { margin: 10px 0 12px; font: 400 clamp(38px, 9vw, 58px)/1.02 Valky, Georgia, serif; letter-spacing: -.01em; text-wrap: balance; }
+  .portada small { display: block; font: 600 10.5px var(--letra-rotulo); letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
+  .portada h1 { margin: 10px 0 12px; font: 500 clamp(33px, 7.9vw, 51px)/1.08 var(--letra-alma); letter-spacing: -.01em; text-wrap: balance; }
   .portada p { margin: 0; max-width: 58ch; font: 400 17px/1.6 Montserrat, sans-serif; color: #5A5856; }
   /* La batería: lo que queda del cupo de hoy */
   .bateria { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; }
@@ -33,17 +33,17 @@
   .bateria .carga.poca { justify-content: flex-start; } .bateria .carga.poca b { color: var(--tinta); transform: translateX(calc(100% + 16px)); }
   .bateria .polo { width: 10px; height: 34px; border-radius: 0 6px 6px 0; background: var(--papel); box-shadow: inset 0 0 0 1px var(--linea); }
   .bateria.fondo .carga { background: var(--ambar-c); } .bateria.critico .carga, .bateria.agotado .carga { background: var(--rojo); }
-  .estado { display: inline-block; font: 600 10px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; padding: 6px 11px; border-radius: 999px; background: #E6F2EA; color: var(--verde); }
+  .estado { display: inline-block; font: 600 10px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; padding: 6px 11px; border-radius: 999px; background: #E6F2EA; color: var(--verde); }
   .estado.fondo { background: #FBF3E2; color: var(--ambar); } .estado.critico, .estado.agotado { background: #FBEAE6; color: var(--rojo); }
   .lin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font: 500 12.5px Montserrat, sans-serif; color: var(--suave); font-variant-numeric: tabular-nums; }
   .sec { margin: 44px 0 16px; display: flex; align-items: baseline; gap: 12px; border-top: 1px solid var(--linea); padding-top: 18px; flex-wrap: wrap; }
-  .sec h2 { margin: 0; font: 400 28px/1.1 Valky, Georgia, serif; flex: 1; min-width: 0; }
+  .sec h2 { margin: 0; font: 500 25px/1.16 var(--letra-alma); letter-spacing: -.01em; flex: 1; min-width: 0; }
   .nota { font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); margin: 12px 0 0; }
   .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 18px; margin-top: 26px; }
   .cifra b { display: block; font: 300 36px/1 Montserrat, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .cifra span { display: block; margin-top: 8px; font: 500 12.5px/1.35 Montserrat, sans-serif; color: var(--suave); }
   .tabs { display: inline-flex; background: var(--arena); border-radius: 999px; padding: 3px; }
-  .tabs button { border: 0; background: transparent; cursor: pointer; min-height: 38px; padding: 0 14px; border-radius: 999px; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
+  .tabs button { border: 0; background: transparent; cursor: pointer; min-height: 38px; padding: 0 14px; border-radius: 999px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
   .tabs button[aria-pressed="true"] { background: var(--papel); color: var(--tinta); box-shadow: 0 6px 14px -8px rgba(70,50,40,.4); }
   .barras { display: grid; gap: 10px; }
   .bar { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 4.6rem; align-items: center; gap: 12px; font: 500 13px Montserrat, sans-serif; color: var(--tinta); }
@@ -60,7 +60,7 @@
   .nivel b { font: 600 13.5px Montserrat, sans-serif; } .nivel b small { font-weight: 500; color: var(--suave); margin-left: 6px; }
   .nivel p { grid-column: 2; margin: 0; font: 500 13px/1.5 Montserrat, sans-serif; color: #5A5856; }
   .nivel.ahora { background: var(--papel); box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); }
-  .vacio { margin: 60px 0; text-align: center; font: 400 24px/1.3 Valky, Georgia, serif; color: var(--suave); }
+  .vacio { margin: 60px 0; text-align: center; font: 400 22px/1.32 var(--letra-alma); color: var(--suave); }
   .vacio p { font: 500 14px Montserrat, sans-serif; margin: 12px 0 0; }
   .esq { display: grid; gap: 14px; margin-top: 34px; }
   .esq i { display: block; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #EFEBE6 0%, #F7F4F1 50%, #EFEBE6 100%); background-size: 200% 100%; animation: esq 1.6s ease-in-out infinite; }
@@ -209,7 +209,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-31-baja"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-baja2"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

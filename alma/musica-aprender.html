@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
-<script src="../js/aprender-escena.js?v=2026-12-28-aprender"></script>
+<script src="../js/aprender-escena.js?v=2026-12-31-letra"></script>
 <script src="../js/aprender-canciones.js?v=2026-12-28-aprender"></script>
 <script src="../js/aprender-reglas.js?v=2026-12-28-aprender"></script>
 <script src="../js/aprender-oido.js?v=2026-12-28-aprender"></script>
@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/tokens/colors.css">
 <link rel="stylesheet" href="../ds/tokens/radius-shadow.css">
-<link rel="stylesheet" href="../ds/publico.css?v=2026-12-22-publico">
+<link rel="stylesheet" href="../ds/publico.css?v=2026-12-31-letra">
 <!--
   APRENDER, DENTRO DE JAM STUDIO (Juan, 28-dic-2026; Decisión 229 (docs/decisiones/229-aprender-piano.md)). Lo que es tinta:
   «se fueran pudiendo aprender algunas canciones que estén libres de derechos ahí mismo» · «conectarlo con un proyector… tiene que
@@ -29,7 +29,7 @@
   (la práctica), aprender-oido.js (el oído) y aprender.js (esta pantalla). -->
 <script>if (/[?&]pared=1/.test(location.search)) document.documentElement.classList.add('es-pared');</script>
 <style>
-:root { --borde: rgba(255, 255, 255, .1); --acento: var(--accent); --display: Valky, Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif; color-scheme: dark; }
+:root { --borde: rgba(255, 255, 255, .1); --acento: var(--accent); --display: var(--letra-alma); --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: var(--sp-fondo); color: var(--sp-fg); }
 body { font: 14px/1.4 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
@@ -52,7 +52,7 @@ main.banco, #escena { height: 100%; }
 .red:active, .bot:active, .seg button:active, .lugares button:active { transform: scale(.96); }
 .sa-inicio { flex: none; min-width: 44px; min-height: 44px; } .sa-inicio:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .cancion { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; display: flex; flex-direction: column; justify-content: center; padding: 0 4px; }
-.cancion b { font: 300 21px/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cancion b { font: 500 18px/1.25 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cancion small { font-size: 12px; color: var(--sp-fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oido { position: relative; }
 .oido::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--borde); }
@@ -77,7 +77,7 @@ main.banco, #escena { height: 100%; }
 
 /* la tarjeta del centro: empezar, y el resumen al terminar */
 .carta { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(372px, calc(100% - 24px)); max-height: calc(100% - 12px); overflow: auto; padding: 20px 20px 18px; border-radius: 26px; background: rgba(20, 18, 18, .95); box-shadow: inset 0 0 0 1px var(--borde), 0 24px 60px -20px #000; display: grid; gap: 12px; text-align: center; }
-.carta h2 { margin: 0; font: 300 30px/1.1 var(--display); text-wrap: balance; }
+.carta h2 { margin: 0; font: 500 26px/1.16 var(--display); letter-spacing: -.01em; text-wrap: balance; }
 .carta p { margin: 0; font-size: 14px; color: var(--sp-fg2); text-wrap: pretty; }
 .carta p b { color: var(--sp-fg); }
 .carta .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -135,7 +135,7 @@ main.banco, #escena { height: 100%; }
 .ajuste { display: flex; align-items: center; gap: 2px; min-width: 0; } .ajuste span { font-size: 12px; font-weight: 600; text-align: center; min-width: 58px; line-height: 1.2; } .ajuste button { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--borde); display: grid; place-items: center; font-size: 18px; flex: none; }
 .pianito { position: absolute; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); display: grid; gap: 16px; text-align: center; justify-items: center; }
 .pianito canvas { width: 100%; height: 92px; }
-.pianito h2 { margin: 0; font: 300 28px/1.1 var(--display); text-wrap: balance; } .pianito p { margin: 0; font-size: 14px; color: var(--sp-fg2); max-width: 44ch; min-height: 40px; text-wrap: pretty; }
+.pianito h2 { margin: 0; font: 500 25px/1.16 var(--display); letter-spacing: -.01em; text-wrap: balance; } .pianito p { margin: 0; font-size: 14px; color: var(--sp-fg2); max-width: 44ch; min-height: 40px; text-wrap: pretty; }
 
 .pie { position: absolute; left: 20px; right: 20px; margin: 0; text-align: center; font-size: 14px; color: var(--sp-fg2); text-wrap: balance; }
 
@@ -148,15 +148,15 @@ main.banco, #escena { height: 100%; }
 /* la hoja: canciones y ajustes */
 dialog.hoja { position: fixed; inset: auto 0 0; z-index: 41; overflow: auto; border: 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); margin: 0 auto; width: min(560px, 100%); max-width: 100%; max-height: 92%; border-radius: 26px 26px 0 0; background: #1B1918; color: var(--sp-fg); }
 .velo { position: fixed; inset: 0; z-index: 40; background: rgba(6, 5, 5, .6); }
-.hoja h2 { margin: 0 0 8px; font: 300 24px/1.1 var(--display); display: flex; justify-content: space-between; align-items: center; }
+.hoja h2 { margin: 0 0 8px; font: 500 21px/1.16 var(--display); letter-spacing: -.01em; display: flex; justify-content: space-between; align-items: center; }
 .hoja .op { width: 100%; min-height: 62px; padding: 8px 14px; border-radius: 16px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.hoja .op[aria-pressed="true"] { background: rgba(255, 255, 255, .09); } .hoja .op b { display: block; font: 300 20px/1.2 var(--display); } .hoja .op small { font-size: 12.5px; color: var(--sp-fg2); }
+.hoja .op[aria-pressed="true"] { background: rgba(255, 255, 255, .09); } .hoja .op b { display: block; font: 500 18px/1.24 var(--display); } .hoja .op small { font-size: 12.5px; color: var(--sp-fg2); }
 .hoja .linea { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; font-size: 14px; } .hoja .linea > span { min-width: 0; } .hoja .linea small { display: block; color: var(--sp-fg2); font-size: 12.5px; text-wrap: pretty; }
 
 @media (min-width: 760px) {
   .bajo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 18px; min-height: 76px; }
   .bajo.columna { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.3fr); } #controles { min-height: 64px; display: flex; align-items: center; justify-content: flex-end; gap: 14px; } #controles .fila { flex: 0 1 auto; } #controles .nota-p { text-align: right; } #cual-pared { max-width: 420px; } #bajo-pared .fila:first-child { justify-content: flex-start; } #controles .bot { min-width: 120px; }
-  .toca { width: 72px; } .cancion b { font-size: 24px; } .voz p { font-size: 18px; } .lugares { justify-content: center; } .lugares button { flex: 0 0 160px; }
+  .toca { width: 72px; } .cancion b { font-size: 21px; } .voz p { font-size: 18px; } .lugares { justify-content: center; } .lugares button { flex: 0 0 160px; }
 }
 /* el teléfono acostado: los lugares pasan a la izquierda y lo de abajo en un renglón */
 @media (max-height: 480px) and (min-width: 560px) {
@@ -164,12 +164,12 @@ dialog.hoja { position: fixed; inset: auto 0 0; z-index: 41; overflow: auto; bor
   .alto { min-height: 46px; padding-top: 0; padding-bottom: 0; } .cancion { flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; }
   .lugares { flex-direction: column; justify-content: center; padding: 0 2px; } .lugares button { flex: 0 0 60px; flex-direction: column; font-size: 12px; gap: 2px; }
   .bajo { min-height: 52px; padding: 4px 8px; grid-template-columns: minmax(0, 1fr) auto; } .bajo.columna { grid-template-columns: minmax(0, 1fr); gap: 2px; } #controles { min-height: 44px; } #controles .bot { min-width: 0; flex: none; } #controles .seg.ancho { width: auto; } #controles .seg button { min-width: 44px; padding: 0; } #controles .ajuste ~ .nota-p, #controles .ajuste ~ * .nota-p { display: none; }
-  .voz { top: 8px; } .carta { padding: 10px 16px; gap: 6px; width: min(560px, calc(100% - 24px)); } .carta h2 { font-size: 22px; } .barras { height: 40px; } .toca { height: 44px; }
-  .pianito { gap: 6px; } .pianito canvas { height: 56px; } .pianito h2 { font-size: 20px; } .pianito p { min-height: 0; }
+  .voz { top: 8px; } .carta { padding: 10px 16px; gap: 6px; width: min(560px, calc(100% - 24px)); } .carta h2 { font-size: 19px; } .barras { height: 40px; } .toca { height: 44px; }
+  .pianito { gap: 6px; } .pianito canvas { height: 56px; } .pianito h2 { font-size: 18px; } .pianito p { min-height: 0; }
 }
 /* un cuadro muy bajo (la prueba guiada sin agrandar): lo primero es tocar */
 @media (max-height: 420px) and (max-width: 559px) { .alto { min-height: 44px; padding-top: 0; padding-bottom: 0; } #bajo-practicar .fila:first-child, .lugares svg, .pie { display: none; } .bajo { min-height: 0; } .lugares { padding-bottom: 2px; } .lugares button { min-height: 44px; } }
-@media (max-height: 420px) and (max-width: 559px), (max-height: 300px) { .carta { padding: 8px 12px; gap: 6px; } .carta p { display: none; } .carta h2 { font-size: 20px; } .hud { display: none; } }
+@media (max-height: 420px) and (max-width: 559px), (max-height: 300px) { .carta { padding: 8px 12px; gap: 6px; } .carta p { display: none; } .carta h2 { font-size: 18px; } .hud { display: none; } }
 @media (max-width: 559px) { .alto .ancho-si { display: none; } }
 @media (max-width: 480px) { .alto { gap: 0; padding: 6px 94px 6px 2px; } .cancion b { font-size: 16.5px; } .cancion { padding: 0 2px; } }
 @media (max-width: 380px) { .cancion b { font-size: 15.5px; } .corto-no { display: none; } #controles .seg button { padding: 0; } .seg button { padding: 0 7px; min-width: 44px; } .bajo { padding-left: 8px; padding-right: 8px; } .fila { gap: 5px; } .cuadro { min-width: 44px; } .toca { width: 52px; } .ajuste span { min-width: 48px; } }
@@ -244,7 +244,7 @@ dialog.hoja { position: fixed; inset: auto 0 0; z-index: 41; overflow: auto; bor
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
 <script src="../js/aprender.js?v=2026-12-28-aprender"></script>
 <script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
-<script src="../js/sa-nav.js?v=2026-12-31-baja"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-baja2"></script>
 <script>if (window.SANav && !document.documentElement.classList.contains('es-pared')) SANav.pagina({ posFija: "tr", libre: false });</script>
 </body>
 </html>

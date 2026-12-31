@@ -55,7 +55,7 @@
      js/sa-perfil-oficio.js y en apps-script/perfiloficio.js (el cliente y el Hub); .github/perfil-oficio.js las compara.
      Un tema es solo datos: colores #RRGGBB, una letra de la lista, una forma, un detalle y textos cortos. Lo demás se tira. ── */
   var PO_TEMA_LINEAS_ = ['papel', 'crema', 'cuero', 'cocina-noche', 'jam-negro'];
-  var PO_TEMA_LETRAS_ = { valky: 'Valky,Georgia,serif', cormorant: '"Cormorant Garamond",Georgia,serif', montserrat: 'Montserrat,-apple-system,system-ui,sans-serif', sistema: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif' };
+  var PO_TEMA_LETRAS_ = { alma: 'var(--letra-alma,Montserrat,sans-serif)', sistema: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif' };
   var PO_TEMA_FORMAS_ = ['suave', 'recta'], PO_TEMA_DETALLES_ = ['ninguno', 'pespunte', 'led'];
   var PO_TEMA_TEXTOS_ = { nombre: 24, cap: 40, nota: 140 };
   function poTemaRgb_(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
@@ -82,7 +82,7 @@
     o.acentoTexto = poTemaHondo_(o.acentoTexto || o.acento, o.tinta, o.fondo, 4.5);
     if (poTemaContraste_(o.acento, o.fondo) < 1.4) o.acento = poTemaHondo_(o.acento, o.tinta, o.fondo, 1.4);
     o.borde = o.borde || poTemaMezcla_(o.fondo, o.tinta, 0.14);
-    x = poTemaUno_(t.letra, Object.keys(PO_TEMA_LETRAS_), 'valky', 'tipo de letra'); if (x.error) return { ok: false, error: x.error }; o.letra = x.v;
+    x = poTemaUno_(/^(valky|cormorant|montserrat)$/.test(t.letra) ? 'alma' : t.letra, Object.keys(PO_TEMA_LETRAS_), 'alma', 'tipo de letra'); if (x.error) return { ok: false, error: x.error }; o.letra = x.v;
     x = poTemaUno_(t.forma, PO_TEMA_FORMAS_, 'suave', 'tipo de forma'); if (x.error) return { ok: false, error: x.error }; o.forma = x.v;
     x = poTemaUno_(t.detalle, PO_TEMA_DETALLES_, 'ninguno', 'detalle'); if (x.error) return { ok: false, error: x.error }; o.detalle = x.v;
     for (k in PO_TEMA_TEXTOS_) {
@@ -135,21 +135,21 @@
       /* el botón de Tu estilo va junto a la foto (arriba a la derecha está la esfera de navegación) */
       '.spo-estilo-b{margin-left:auto;margin-bottom:6px;min-height:40px;display:inline-flex !important;align-items:center;gap:7px;padding:0 14px 0 11px !important;border-radius:999px !important;background:var(--spo-tarjeta) !important;color:var(--spo-suave) !important;box-shadow:inset 0 0 0 1px var(--spo-borde);font-size:.8rem !important;font-weight:600 !important}' +
       '.spo-estilo-b svg{width:18px;height:18px;color:var(--spo-acento-t)}' +
-      '.spo-marca{height:36px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;background:var(--spo-fondo);font:italic 400 1rem/1 var(--spo-serif)}' +
+      '.spo-marca{height:36px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;background:var(--spo-fondo);font:500 .92rem/1.08 var(--spo-serif)}' +
       '.spo-cuerpo{position:relative;z-index:2;max-width:760px;margin:-64px auto 0;padding:0 var(--spo-r) calc(env(safe-area-inset-bottom,0px) + 48px) var(--spo-l)}' +
       '.spo-quien{display:flex;align-items:flex-end;gap:16px}' +
       '.spo-retrato{flex:none;width:104px;height:104px;border-radius:50%;overflow:hidden;background:var(--spo-tarjeta);box-shadow:0 0 0 4px var(--spo-fondo),0 0 0 6px var(--spo-acento);display:grid;place-items:center;color:var(--spo-acento-t)}' +
       '.spo-retrato img{width:100%;height:100%;object-fit:cover}.spo-retrato>svg{width:46%;height:46%}' +
       '.spo-pes .spo-retrato{box-shadow:0 0 0 4px var(--spo-fondo),0 0 0 6px var(--spo-acento),0 0 0 9px var(--spo-fondo);outline:1.5px dashed var(--spo-acento);outline-offset:9px}' +
-      '.spo-cap{display:block;font:700 .68rem/1.2 Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--spo-acento-t)}' +
+      '.spo-cap{display:block;font:700 .68rem/1.2 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--spo-acento-t)}' +
       '.spo-led .spo-cap::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;border-radius:50%;background:var(--spo-acento);box-shadow:0 0 8px var(--spo-acento)}' +
-      '.spo-nombre{margin:4px 0 0;font:400 clamp(2.3rem,10vw,3.3rem)/1 var(--spo-serif);letter-spacing:-.01em;overflow-wrap:anywhere}' +
+      '.spo-nombre{margin:4px 0 0;font:500 clamp(2.02rem,8.8vw,2.9rem)/1.08 var(--spo-serif);letter-spacing:-.01em;overflow-wrap:anywhere}' +
       '.spo-datos{display:flex;flex-wrap:wrap;gap:4px 14px;margin:14px 0 0;color:var(--spo-suave);font-size:.9rem}' +
       '.spo-datos span{display:inline-flex;align-items:center;gap:6px}.spo-datos i{display:inline-flex;width:18px;height:18px;color:var(--spo-acento-t)}' +
-      '.spo-nota{margin:12px 0 0;font:italic 400 1.2rem/1.35 var(--spo-serif);color:var(--spo-tinta)}' +
+      '.spo-nota{margin:12px 0 0;font:400 1.1rem/1.35 var(--spo-serif);color:var(--spo-tinta)}' +
       '.spo-beneficio{margin:18px 0 0;padding:14px 16px;border-radius:18px;background:var(--spo-tarjeta);box-shadow:var(--spo-sombra);display:grid;gap:6px}' +
       '.spo-pes .spo-beneficio,.spo-pes .spo-t{outline:1.5px dashed var(--spo-borde-fuerte);outline-offset:-6px}' +
-      '.spo-beneficio b{font:400 1.25rem/1.15 var(--spo-serif)}.spo-beneficio small{color:var(--spo-suave);font-size:.82rem}' +
+      '.spo-beneficio b{font:500 1.15rem/1.16 var(--spo-serif)}.spo-beneficio small{color:var(--spo-suave);font-size:.82rem}' +
       '.spo-barra{height:6px;border-radius:9px;background:var(--spo-borde);overflow:hidden}.spo-barra em{display:block;height:100%;border-radius:9px;background:var(--spo-acento)}' +
       '.spo-tabs{position:sticky;top:0;z-index:3;margin:22px calc(-1 * var(--spo-l)) 0;padding:calc(env(safe-area-inset-top,0px) + 6px) var(--spo-l) 0;background:var(--spo-fondo)}' +
       '.spo-tabs-in{position:relative;display:flex;border-bottom:1px solid var(--spo-borde)}' +
@@ -157,7 +157,7 @@
       '.spo-linea{position:absolute;left:0;bottom:-1px;height:3px;border-radius:3px;background:var(--spo-acento);transition:transform .32s cubic-bezier(.22,.61,.36,1),width .32s cubic-bezier(.22,.61,.36,1)}' +
       '.spo-led .spo-linea{box-shadow:0 0 10px var(--spo-acento)}' +
       '.spo-panel{padding-top:6px}.spo-panel[hidden]{display:none}' +
-      '.spo-grupo{margin-top:22px}.spo-grupo h3{margin:0;font:400 1.35rem/1.15 var(--spo-serif)}.spo-grupo p{margin:2px 0 0;color:var(--spo-suave);font-size:.84rem}' +
+      '.spo-grupo{margin-top:22px}.spo-grupo h3{margin:0;font:500 1.19rem/1.16 var(--spo-serif)}.spo-grupo p{margin:2px 0 0;color:var(--spo-suave);font-size:.84rem}' +
       '.spo-fila{display:flex;gap:12px;margin:12px calc(-1 * var(--spo-r)) 0 calc(-1 * var(--spo-l));padding:2px var(--spo-r) 6px var(--spo-l);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--spo-l);-webkit-overflow-scrolling:touch;scrollbar-width:none}' +
       '.spo-fila::-webkit-scrollbar{display:none}' +
       '.spo-t{flex:none;width:148px;scroll-snap-align:start;display:flex !important;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:8px !important;border-radius:16px;background:var(--spo-tarjeta) !important;box-shadow:var(--spo-sombra)}' +
@@ -175,7 +175,7 @@
       '.spo-hoja{position:absolute;z-index:21;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:88%;overflow-y:auto;overscroll-behavior:contain;padding:8px max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 22px) max(18px,env(safe-area-inset-left));border-radius:22px 22px 0 0;background:var(--spo-tarjeta);color:var(--spo-tinta);font:15px/1.45 Montserrat,-apple-system,system-ui,sans-serif;box-shadow:0 -12px 40px -20px rgba(0,0,0,.4);transform:translateY(102%);transition:transform .34s cubic-bezier(.22,.61,.36,1)}' +
       '.spo-hoja.on{transform:none}.spo-velo.on{opacity:1}' +
       '.spo-asa{display:block;width:36px;height:5px;margin:0 auto 12px;border-radius:3px;background:var(--spo-borde-fuerte)}' +
-      '.spo-hoja h3{margin:0;font:400 1.6rem/1.1 var(--spo-serif)}.spo-hoja h4{margin:20px 0 0;font:600 .95rem/1.2 Montserrat,sans-serif}' +
+      '.spo-hoja h3{margin:0;font:500 1.41rem/1.16 var(--spo-serif);letter-spacing:-.01em}.spo-hoja h4{margin:20px 0 0;font:600 .95rem/1.2 Montserrat,sans-serif}' +
       '.spo-hoja p{margin:4px 0 0;color:var(--spo-suave);font-size:.86rem}' +
       '.spo-fichas{display:flex;gap:12px;margin:14px -18px 0;padding:2px 18px 4px;overflow-x:auto;scrollbar-width:none}.spo-fichas::-webkit-scrollbar{display:none}' +
       '.spo-ficha{flex:none;width:84px;display:grid !important;justify-items:center;gap:6px;text-align:center}' +
@@ -213,7 +213,7 @@
   function vars(L) {
     return '--spo-fondo:' + L.fondo + ';--spo-tinta:' + L.tinta + ';--spo-suave:' + L.suave + ';--spo-acento:' + L.acento + ';--spo-acento-t:' + (L.acentoTexto || L.acento) +
       ';--spo-tarjeta:' + L.tarjeta + ';--spo-borde:' + L.borde + ';--spo-borde-fuerte:' + (L.bordeFuerte || (L.oscura ? 'rgba(212,163,115,.45)' : 'rgba(154,91,51,.38)')) +
-      ';--spo-sombra:' + L.sombra + ';--spo-serif:' + (PO_TEMA_LETRAS_[L.letra] || PO_TEMA_LETRAS_.valky) + ';color-scheme:' + (L.oscura ? 'dark' : 'light');
+      ';--spo-sombra:' + L.sombra + ';--spo-serif:' + (PO_TEMA_LETRAS_[L.letra] || PO_TEMA_LETRAS_.alma) + ';color-scheme:' + (L.oscura ? 'dark' : 'light');
   }
   function clases(L) { return 'spo' + (L.pespunte ? ' spo-pes' : '') + (L.led ? ' spo-led' : '') + (L.recta ? ' spo-recta' : ''); }
 
@@ -254,7 +254,7 @@
   function copiaLeer(modulo) { try { var o = JSON.parse(localStorage.getItem(COPIA) || '{}'); return o && o[modulo] ? o[modulo] : null; } catch (e) { return null; } }
   function copiaGuardar(modulo, x) { try { var o = JSON.parse(localStorage.getItem(COPIA) || '{}') || {}; o[modulo] = x; localStorage.setItem(COPIA, JSON.stringify(o)); } catch (e) {} }
 
-  var IDEAS = ['Beige y blanco, muy limpio', 'Verde salvia, letras finas', 'Negro con dorado', 'Azul de mar, tarjetas rectas'];
+  var IDEAS = ['Beige y blanco, muy limpio', 'Verde salvia, muy sereno', 'Negro con dorado', 'Azul de mar, tarjetas rectas'];
   function miniatura(L) {
     return '<span class="spo-ficha-m" style="background:' + L.fondo + ';color:' + (L.acento) + '"><i style="background:' + L.tarjeta + '"></i><u style="background:' + L.tinta + '"></u><s style="background:' + (L.acentoTexto || L.acento) + '"></s>' +
       '<span class="spo-ficha-ok">' + svg('listo') + '</span></span>';

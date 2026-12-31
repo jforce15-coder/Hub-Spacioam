@@ -23,7 +23,7 @@ var PO_MUSICA_CLAVE_ = /^(primera-pista|pistas-\d+|inst:[a-z]{3}|oido|con-alma|e
    js/sa-perfil-oficio.js y en apps-script/perfiloficio.js (el cliente y el Hub); .github/perfil-oficio.js las compara.
    Un tema es solo datos: colores #RRGGBB, una letra de la lista, una forma, un detalle y textos cortos. Lo demás se tira. ── */
 var PO_TEMA_LINEAS_ = ['papel', 'crema', 'cuero', 'cocina-noche', 'jam-negro'];
-var PO_TEMA_LETRAS_ = { valky: 'Valky,Georgia,serif', cormorant: '"Cormorant Garamond",Georgia,serif', montserrat: 'Montserrat,-apple-system,system-ui,sans-serif', sistema: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif' };
+var PO_TEMA_LETRAS_ = { alma: 'var(--letra-alma,Montserrat,sans-serif)', sistema: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif' };
 var PO_TEMA_FORMAS_ = ['suave', 'recta'], PO_TEMA_DETALLES_ = ['ninguno', 'pespunte', 'led'];
 var PO_TEMA_TEXTOS_ = { nombre: 24, cap: 40, nota: 140 };
 function poTemaRgb_(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
@@ -50,7 +50,7 @@ function poTemaValidar_(t) {
   o.acentoTexto = poTemaHondo_(o.acentoTexto || o.acento, o.tinta, o.fondo, 4.5);
   if (poTemaContraste_(o.acento, o.fondo) < 1.4) o.acento = poTemaHondo_(o.acento, o.tinta, o.fondo, 1.4);
   o.borde = o.borde || poTemaMezcla_(o.fondo, o.tinta, 0.14);
-  x = poTemaUno_(t.letra, Object.keys(PO_TEMA_LETRAS_), 'valky', 'tipo de letra'); if (x.error) return { ok: false, error: x.error }; o.letra = x.v;
+  x = poTemaUno_(/^(valky|cormorant|montserrat)$/.test(t.letra) ? 'alma' : t.letra, Object.keys(PO_TEMA_LETRAS_), 'alma', 'tipo de letra'); if (x.error) return { ok: false, error: x.error }; o.letra = x.v;
   x = poTemaUno_(t.forma, PO_TEMA_FORMAS_, 'suave', 'tipo de forma'); if (x.error) return { ok: false, error: x.error }; o.forma = x.v;
   x = poTemaUno_(t.detalle, PO_TEMA_DETALLES_, 'ninguno', 'detalle'); if (x.error) return { ok: false, error: x.error }; o.detalle = x.v;
   for (k in PO_TEMA_TEXTOS_) {
@@ -99,14 +99,14 @@ var PO_ESTILO_SYS_ = JSON.stringify({
   tarea: 'Devuelve UN tema para el perfil que la persona describe. El perfil siempre muestra lo mismo (portada, foto redonda, nombre, nota, nivel, pestañas y tarjetas): tú solo eliges colores, letra, forma, un detalle y, si la persona lo pide, dos textos.',
   contexto: {
     campos: { fondo: 'el fondo de toda la página', tinta: 'el texto principal', suave: 'el texto secundario', acento: 'la línea de la pestaña, el anillo de la foto y la barra del nivel', acentoTexto: 'el color del acento cuando es texto pequeño (más hondo que acento si hace falta)', tarjeta: 'el fondo de las tarjetas', borde: 'las líneas finas' },
-    letras: { valky: 'serif editorial, elegante', cormorant: 'serif clásica y fina, de libro', montserrat: 'sans geométrica, moderna', sistema: 'la del iPhone, limpia y neutra' },
+    letras: { alma: 'la de los títulos de Alma, geométrica y serena (de fábrica)', sistema: 'la del iPhone, limpia y neutra' },
     formas: { suave: 'tarjetas redondeadas (de fábrica)', recta: 'tarjetas casi rectas, más sobrias' },
     detalles: { ninguno: 'limpio', pespunte: 'una costura punteada, como cuero o libreta', led: 'un punto de luz junto al título, como un aparato de música' },
-    ejemplo_de_la_casa: { nombre: 'Papel', fondo: '#FAF8F5', tinta: '#2C2C2E', suave: '#6E6E73', acento: '#D9C7AE', acentoTexto: '#7A6548', tarjeta: '#FFFFFF', borde: '#EAE7E2', letra: 'valky', forma: 'suave', detalle: 'ninguno' }
+    ejemplo_de_la_casa: { nombre: 'Papel', fondo: '#FAF8F5', tinta: '#2C2C2E', suave: '#6E6E73', acento: '#D9C7AE', acentoTexto: '#7A6548', tarjeta: '#FFFFFF', borde: '#EAE7E2', letra: 'alma', forma: 'suave', detalle: 'ninguno' }
   },
   pasos: ['Lee lo que pide la persona y el oficio.', 'Elige un fondo y una tinta que se lean muy bien (contraste de 4.5 a 1 o más, también sobre la tarjeta).', 'Elige el acento con el carácter que pidió; si es claro, pon un acentoTexto más hondo que se lea sobre el fondo.', 'Elige letra, forma y detalle de las listas.', 'Si la persona pidió un texto que se vea (una frase, un título), ponlo en cap (corto, va arriba del nombre en mayúsculas) o en nota (una frase debajo del nombre). Si no lo pidió, déjalos vacíos.', 'Ponle al tema un nombre corto y bonito.'],
   restricciones: ['Responde SOLO el JSON, sin texto antes ni después.', 'Cada color es #RRGGBB (seis dígitos hexadecimales). Nada de rgb(), nombres de colores ni transparencias.', 'letra, forma y detalle: solo de las listas del contexto.', 'Nunca CSS, HTML, enlaces ni código.', 'nombre: máximo 24 letras; cap: máximo 40; nota: máximo 140.', 'Nada de datos de otras personas ni marcas.'],
-  formato_de_respuesta: { nombre: 'texto', fondo: '#RRGGBB', tinta: '#RRGGBB', suave: '#RRGGBB', acento: '#RRGGBB', acentoTexto: '#RRGGBB', tarjeta: '#RRGGBB', borde: '#RRGGBB', letra: 'valky|cormorant|montserrat|sistema', forma: 'suave|recta', detalle: 'ninguno|pespunte|led', cap: 'texto o vacío', nota: 'texto o vacío' }
+  formato_de_respuesta: { nombre: 'texto', fondo: '#RRGGBB', tinta: '#RRGGBB', suave: '#RRGGBB', acento: '#RRGGBB', acentoTexto: '#RRGGBB', tarjeta: '#RRGGBB', borde: '#RRGGBB', letra: 'alma|sistema', forma: 'suave|recta', detalle: 'ninguno|pespunte|led', cap: 'texto o vacío', nota: 'texto o vacío' }
 });
 function poEstiloJson_(r) { var m = String(r || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (e) { return null; } }
 function poEstiloDisenar_(email, modulo, b) {

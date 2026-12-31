@@ -556,8 +556,8 @@ function pendResponder_(ses, b) {
   var c = v.filter(function (r) { return String(r[0]) === id; })[0]; if (!c) return { ok: false, error: 'Ya no encuentro esa tarjeta.' };
   if (c[15]) { var rm = microResponder_(adm, String(c[15]), texto); if (rm.ok) paraClaudeMarcar_(id, 'hecho', 'Juan respondió en el Centro de mando'); return rm; }
   var rc = paraClaudeCrear_(adm, { titulo: tituloCorto_('Respuesta: ' + c[6], 100), app: c[3] || 'Otro', tipo: c[4] || 'mejora', prioridad: c[5] || 'normal',
-    que_quiere: texto + '\n\nEs la respuesta de Juan (desde el Centro de mando) a lo que le dijiste sobre «' + c[6] + '».\nLO QUE PIDIÓ: ' + String(c[7] || '').slice(0, 2500) +
-      '\nLO QUE RESPONDISTE: ' + String(c[11] || '').slice(0, 3000) });
+    que_quiere: texto + '\n\nEs la respuesta de Juan (desde el Centro de mando) a lo que le dijiste sobre «' + c[6] + '».\nLO QUE PIDIÓ: ' + String(c[7] || '').slice(0, 2500),
+    privado: 'LO QUE RESPONDISTE: ' + String(c[11] || '').slice(0, 3000) });
   if (!rc.ok) return rc;
   paraClaudeMarcar_(id, 'hecho', 'Juan respondió en el Centro de mando');
   return { ok: true, a: 'claude', respuesta: rc.claude ? 'Listo, quedó tu respuesta.' : rc.nota || '' };

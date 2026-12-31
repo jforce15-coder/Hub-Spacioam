@@ -125,6 +125,10 @@ ok(/EXACTAMENTE 45 s/.test(vctx) && /quien/.test(vctx) && /mundo/.test(vctx) && 
   'El Video de artista le pide a Claude la plantilla «video de canción» (los paneles suman el largo, quien y mundo); lo raro se acota');
 ok(/\?modo=artista/.test(fs.readFileSync(path.join(RAIZ, 'js/jam-oficio.js'), 'utf8')) && /data-jo': 'video'/.test(fs.readFileSync(path.join(RAIZ, 'js/jam-oficio.js'), 'utf8')) && /ARTISTA = \/\[\?&\]modo=artista/.test(pag) && /L\.limites\(/.test(pag),
   '«Crea tu video» del perfil de Música abre el Modo creador en modo artista y la página cuenta con los límites del video');
+ok(/pie: \{ titulo: 'Crea tu video'/.test(fs.readFileSync(path.join(RAIZ, 'js/jam-oficio.js'), 'utf8')) && /class="spo-pie"/.test(fs.readFileSync(path.join(RAIZ, 'js/sa-perfil-oficio.js'), 'utf8')) && /\["Concepto"[^\n]*\["Narra"[^\n]*\["Tablero"/.test(pag) && /if \(ARTISTA && S\.paso === 1\) return contarIdea/.test(pag) && !/Al tablero<\/button>/.test(pag),
+  'Del perfil al estudio (Juan, 25-dic-2026): el botón grande está abajo del perfil y abre los pasos Concepto → Narra → Tablero, no directo al tablero');
+ok(/cfg\.posFija \|\| getCk\("sa_nav_hint"\)/.test(fs.readFileSync(path.join(RAIZ, 'js/sa-nav.js'), 'utf8')) && /:has\(> \.aviso:not\(\[hidden\]\)\)/.test(pag) && /\.lamina:has\(~ \.aviso/.test(pag),
+  'Nada tapa los títulos del estudio (Juan, 31-dic-2026): la guía de la roca no sale donde la página le da su lugar (cfg.posFija en showHint, js/sa-nav.js) y el aviso se abre su hueco (.centro:has(> .aviso) y .lamina:has(~ .aviso), alma/creador.html)');
 const pr = vm.runInContext('creadorPrompt_()', ctx);
 ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => pr[k]) && /exagerad/.test(JSON.stringify(pr)) && /línea de acción/.test(JSON.stringify(pr)) && /80 y 90/.test(JSON.stringify(pr)),
   'El prompt va en JSON (rol, tarea, contexto, pasos, restricciones, formato_de_respuesta) y pide poses exageradas, línea de acción y encuadres de los 80 y 90');

@@ -31,15 +31,15 @@ const v = L.validarEscena(escena);
 ok(v.ok && !v.errores.length, 'La escena de ejemplo es válida (' + v.errores.join(' | ') + ')');
 const e = L.normalizar(escena);
 const t1 = L.tarjeta(e.paneles[0], e, { seq: 3, inicio: 0 }), t1b = L.tarjeta(e.paneles[0], e, { seq: 3, inicio: 0 });
-ok(t1 === t1b && L.panel(e.paneles[2], e) === L.panel(e.paneles[2], e) && L.hoja(e.personajes[0]) === L.hoja(e.personajes[0]), 'El mismo JSON da el mismo SVG (tarjeta, panel y hoja)');
+ok(t1 === t1b && L.panel(e.paneles[2], e) === L.panel(e.paneles[2], e) && JSON.stringify(L.hojaParte(e.personajes[0], 'giro')) === JSON.stringify(L.hojaParte(e.personajes[0], 'giro')), 'El mismo JSON da el mismo SVG (tarjeta, panel y hoja)');
 const p3 = L.tarjeta(e.paneles[2], e, { seq: 3, inicio: 11 });
 ok(/#7FA2DE/i.test(p3), 'El dibujo lleva el lápiz azul de construcción (#7FA2DE)');
 ok(/#A99F90/i.test(t1) && /#7E766B/i.test(t1 + p3) && /#3C3834/i.test(t1 + p3), 'El dibujo lleva los tres grises de marcador');
 ok(/class="papel"/.test(t1) && /#F3E7D0/i.test(t1) && /<pattern id="g/.test(t1), 'La tarjeta es de papel crema con grano');
 ok(/SEQ 03 · 01/.test(t1) && /0:00–0:06/.test(t1), 'La tarjeta lleva «SEQ 03 · 01» y su tiempo');
 ok(/#B5432F/i.test(t1), 'Las flechas y palabras de cámara van en rojo');
-const h = L.hoja(e.personajes[0], { giro: 'perfil' });
-ok(/GIRO/.test(h) && /EXPRESIONES/.test(h) && /ATUENDOS/.test(h) && /data-k="grande"/.test(h), 'La Hoja de personaje trae giro, expresiones, atuendos y la figura grande que gira');
+const parte = q => L.hojaParte(e.personajes[0], q);
+ok(parte('giro').length >= 4 && parte('caras').length >= 4 && parte('ropa').length === e.personajes[0].atuendos.length && L.hojaGrande(e.personajes[0], 1) !== L.hojaGrande(e.personajes[0], 0), 'La Hoja de personaje trae giro, caras, cada atuendo y la figura grande que gira');
 
 // 2) Tarjeta mixta y cuadros seguros
 const foto = 'data:image/jpeg;base64,' + Buffer.alloc(30, 7).toString('base64');
@@ -108,7 +108,7 @@ ok(cb2.escena.paneles.length === 2 && cb2.escena.paneles[1].fuente.tipo === 'pro
 const pag = fs.readFileSync(path.join(RAIZ, 'alma/creador.html'), 'utf8');
 const gas = fs.readFileSync(path.join(RAIZ, 'apps-script/creador.js'), 'utf8');
 ok(!/<path\b|<ellipse\b|<polyline\b/.test(pag.replace(/<svg class="ic"[\s\S]*?<\/svg>/g, '').replace(/<a class="[^"]*\bsa-inicio"[\s\S]*?<\/a>/, '')) && !/<svg|<path/.test(gas), 'Solo js/creador-lapiz.js dibuja: ni la página ni el Apps Script escriben trazos');
-ok(/js\/creador-lapiz\.js/.test(pag) && /var L = window\.CreadorLapiz;/.test(pag) && ['tarjeta', 'hoja', 'giroGrande', 'aplicarCambios', 'tope', 'validarEscena'].every(f => pag.includes('L.' + f + '(')), 'La página dibuja con CreadorLapiz (tarjeta, hoja, aplicarCambios y tope)');
+ok(/js\/creador-lapiz\.js/.test(pag) && /var L = window\.CreadorLapiz;/.test(pag) && ['tarjeta', 'hojaParte', 'hojaGrande', 'aplicarCambios', 'tope', 'validarEscena'].every(f => pag.includes('L.' + f + '(')), 'La página dibuja con CreadorLapiz (tarjeta, hoja, aplicarCambios y tope)');
 ok(/js\/sa-microfono\.js/.test(pag) && /SAMicrofono\.oir/.test(pag), 'El micrófono de Describir va por SAMicrofono');
 ok(/data-una-pantalla/.test(pag) || /name="viewport"/.test(pag), 'La página tiene su etiqueta viewport');
 ok(/Storyboard/.test(pag) && /Movie still/.test(pag) && /Creación/.test(pag) && /Video <small>pronto/.test(pag), 'Las fases: Storyboard · Movie still · Creación; Video dice «pronto» (Juan, 18-dic-2026; lo revisa a fondo .github/storyboard-estilo.js)');

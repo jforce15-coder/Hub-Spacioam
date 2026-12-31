@@ -722,6 +722,11 @@
     ESQUEMA.ficha.forEach(function (k) { o[k] = String(st[k] == null ? '' : st[k]).replace(/\s+/g, ' ').trim().slice(0, 400); });
     o.acabado = uno(st.acabado, ESQUEMA.acabado, 'cine');
     o.imagen = fotoOk(st.imagen) && !/^data:/.test(st.imagen) ? st.imagen : '';
+    var h = st.hecho;   // el still ya hecho (T2): su archivo en el Hub y con qué versión de cada hoja se hizo
+    if (h && /^[A-Za-z0-9_-]{10,80}$/.test(String(h.archivo || ''))) {
+      var hv = {}; Object.keys(h.hojas || {}).slice(0, 5).forEach(function (k) { if (/^ho[a-z0-9]{6,16}$/.test(k)) hv[k] = Math.round(num(h.hojas[k], 1, 9999, 1)); });
+      o.hecho = { archivo: String(h.archivo), hojas: hv, usd: num(h.usd, 0, 5, 0), modelo: String(h.modelo || '').slice(0, 60), ts: String(h.ts || '').slice(0, 30), ficha: String(h.ficha || '').slice(0, 16) };
+    }
     var CL = raiz.CreadorLuz || (typeof require === 'function' ? (function () { try { return require('./creador-luz.js'); } catch (er) { return null; } })() : null);
     if (st.luz && CL) o.luz = CL.normLuz(st.luz);   // la Profundidad de escena del panel (js/creador-luz.js), para volver a editarla
     return o;
@@ -918,6 +923,22 @@
     if (!st.iluminacion && p && p.fondo) st.iluminacion = LUZ_TXT[p.fondo.luz] || '';
     if (!st.escenario && p && p.fondo) st.escenario = LUGAR_TXT[p.fondo.lugar] || '';
     return st;
+  }
+  /* El still hecho (T2): «listo», «ficha» (la ficha cambió después), «hoja» (lleva una hoja anterior de alguien que sale) o «sin». */
+  function firmaFicha(st) {
+    var q = normStill(st), t = JSON.stringify([ESQUEMA.ficha.map(function (k) { return q[k]; }), q.acabado, q.luz || null]), a = 5381;
+    for (var i = 0; i < t.length; i++) a = (Math.imul(a, 33) ^ t.charCodeAt(i)) >>> 0;
+    return a.toString(36);
+  }
+  function stillEstado(p, e) {
+    var st = normStill(p && p.still), h = st.hecho; if (!h) return 'sin';
+    var porId = {}; ((e && e.personajes) || []).forEach(function (x) { if (x) porId[String(x.id).toLowerCase()] = x; });
+    var vieja = ((p && p.figuras) || []).some(function (g) {
+      var x = g && g.tipo === 'persona' && porId[String(g.personaje || '').toLowerCase()], hj = x && normHoja(x.hoja);
+      return hj && h.hojas[hj.id] != null && h.hojas[hj.id] !== hj.version;
+    });
+    if (vieja) return 'hoja';
+    return h.ficha && h.ficha !== firmaFicha(st) ? 'ficha' : 'listo';
   }
   function puedeFase(e, fase) {
     var falta = [], ps = (e && e.paneles) || [];
@@ -1161,7 +1182,7 @@
   var API = { panel: panel, capas: capas, tarjeta: tarjeta, hojaParte: hojaParte, hojaGrande: hojaGrande, hojaDatos: hojaDatos, hojaCara: hojaCara,
     firmaHoja: firmaHoja, estadoHoja: estadoHoja, hojasFaltan: hojasFaltan, traerHoja: traerHoja, conHojas: conHojas, apruebaHoja: apruebaHoja, mismoNombre: mismoNombre, sinHoja: sinHoja, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
     tope: tope, limites: limites, normVideo: normVideo, aplicarCambios: aplicarCambios, normalizar: normalizar, normPanel: normPanel, normPersonaje: normPersonaje, mmss: mmss, fotoOk: fotoOk,
-    fichaFalta: fichaFalta, fichaDeStoryboard: fichaDeStoryboard, puedeFase: puedeFase, transicionDe: transicionDe, agregarNota: agregarNota, aplicarFicha: aplicarFicha,
+    fichaFalta: fichaFalta, fichaDeStoryboard: fichaDeStoryboard, firmaFicha: firmaFicha, stillEstado: stillEstado, puedeFase: puedeFase, transicionDe: transicionDe, agregarNota: agregarNota, aplicarFicha: aplicarFicha,
     ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, VIDEO_TOPE: VIDEO_TOPE, version: '2026-12-31' };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.CreadorLapiz = API;
 })(typeof window !== 'undefined' ? window : this);

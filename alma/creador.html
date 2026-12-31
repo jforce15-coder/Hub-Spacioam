@@ -255,6 +255,10 @@
   .luzv .grupo button { flex: none; min-height: 44px; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 0 10px; font-size: .78rem; font-weight: 600; color: var(--tinta); }
   .luzv .grupo button[aria-pressed="true"] { background: var(--tinta); color: var(--negro); border-color: var(--tinta); }
   .ficha .pildora.luzb { margin-top: 8px; }
+  .ficha .still { margin-top: 12px; }
+  .ficha .still .hacer { display: block; width: 100%; min-height: 44px; border: 0; border-radius: 999px; padding: 10px 16px; background: var(--grafito); color: var(--papel); font: 700 .86rem var(--body); }
+  .ficha .still .hacer:disabled { opacity: .45; }
+  .ficha .still small { display: block; margin-top: 6px; font: 600 .72rem/1.3 var(--body); color: var(--tenue); }
   /* Teléfono acostado: el centro es muy bajo; la Profundidad toma la pantalla, la escena a la izquierda y los ajustes a la derecha
      (con lugar para la roca arriba a la izquierda). */
   @media (orientation: landscape) and (max-height: 500px) {
@@ -356,7 +360,7 @@
 
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/creador-luz.js?v=2026-12-31-escena"></script>
-<script src="../js/creador-lapiz.js?v=2026-12-31-hoja"></script>
+<script src="../js/creador-lapiz.js?v=2026-12-31-still"></script>
 <script>
 (function () {
   "use strict";
@@ -369,7 +373,8 @@
   var LADO = 384, CALIDAD = 0.6, MAX_CUADROS = 6, MAX_MAT = 8;
   var S = { escena: { id: "", titulo: "", seq: 1, fase: "storyboard", personajes: [], material: [], paneles: [] }, cuadros: {}, foco: 0, ocupado: false, oyendo: null, pj: "", giro: 0.7, desdeApp: false, destino: "escena",
     fichaAlta: false, fichaCerrada: false, campo: "", stillAbierto: false,
-    parte: "giro", hojas: null, hojasMal: "", verGuardadas: false, aStill: false, fijando: false };   // la hoja: su parte abierta, las guardadas (null: sin pedir), y si al aprobar sigue al movie still
+    parte: "giro", hojas: null, hojasMal: "", verGuardadas: false, aStill: false, fijando: false,
+    precio: null, stills: {}, haciendo: 0 };   // el still (T2): su precio y tope (null: sin pedir), las imágenes por panel y el panel que se está haciendo   // la hoja: su parte abierta, las guardadas (null: sin pedir), y si al aprobar sigue al movie still
   // La Ficha del movie still: alta o baja, cerrada con ×, el campo que se dicta y si el resumen está abierto
   function $(id) { return document.getElementById(id); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -416,6 +421,7 @@
     $("lamina").hidden = true;
     if (f === "still") S.escena.paneles.forEach(function (p) { p.still = L.fichaDeStoryboard(p, S.escena); });   // arranca con lo que dice el storyboard
     S.escena.fase = f; S.campo = ""; S.fichaAlta = false; S.fichaCerrada = false; pintarFase(); pintarTablero([]); guardar();
+    if (f !== "storyboard") { pedirPrecio(); traerStills(); }
   }
   function ponerDestino(d) { S.destino = d === "transicion" ? "transicion" : "escena"; $("b-destino").setAttribute("aria-pressed", S.destino === "transicion" ? "true" : "false"); pintarFase(); }
   $("b-destino").onclick = function () { ponerDestino(S.destino === "transicion" ? "escena" : "transicion"); };
@@ -483,6 +489,7 @@
       bl.appendChild(el("em", "", st.luz && !LUZ.esOriginal(st.luz) ? resumenLuz(st.luz) : "Di de dónde viene la luz y combina estilo, fondo y frente."));
       bl.onclick = function () { abrirLuz(p); };
       cu.appendChild(bl);
+      cu.appendChild(botonStill(p, falta));
     } else {
       var rs = el("button", "resumen" + (falta.length ? " falta" : ""), falta.length ? "Movie still: " + listos + " de " + total + " listos ▾" : "Movie still listo ✓ ▾");
       rs.type = "button"; rs.setAttribute("aria-expanded", S.stillAbierto ? "true" : "false"); rs.onclick = function () { S.stillAbierto = !S.stillAbierto; pintarFicha(); };
@@ -716,6 +723,7 @@
   /* ═════════ El Tablero de corcho ═════════ */
   function inicios(paneles) { var t = 0; return paneles.map(function (p) { var a = t; t += Number(p.seg) || 0; return a; }); }
   function fotoPanel(p) {
+    if ((S.escena.fase || "storyboard") !== "storyboard" && S.stills[p.n] && L.stillEstado(p, S.escena) !== "sin") return S.stills[p.n];   // el still hecho (T2)
     if (!p.fuente || p.fuente.tipo !== "propio") return "";
     var m = S.escena.material.filter(function (x) { return x.id === p.fuente.material; })[0]; if (!m || !m.fotos.length) return "";
     var d = Number(p.fuente.desde) || 0, mejor = m.fotos[0];
@@ -743,7 +751,7 @@
     });
     pintarCuenta();
   }
-  function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo); }
+  function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo) + ":" + (S.escena.fase || "") + ":" + (S.stills[p.n] ? S.stills[p.n].length : 0); }   // con el still (T2): llega su imagen y se repinta
   $("rejilla").addEventListener("click", function (ev) {
     var b = ev.target.closest(".tj"); if (!b) return;
     var n = Number(b.dataset.n); enfocar(S.foco === n && !S.fichaCerrada ? 0 : n);   // con la ficha cerrada, tocar su panel la abre otra vez
@@ -761,6 +769,80 @@
     var propios = ps.filter(function (p) { return p.fuente && p.fuente.tipo === "propio"; }).length;
     var tomas = "tomas de " + lim.tomaMin + " a " + lim.tomaMax + " s", tuyas = ps.filter(function (p) { return p.quien === "tu"; }).length, avatar = ps.filter(function (p) { return p.quien === "avatar"; }).length;
     $("t-queda").textContent = ps.length ? (resto ? "quedan " + L.mmss(resto) : (lim.video ? "llegó al largo de tu canción" : "llegó a 2:00")) + " · " + ps.length + " tomas" + (propios ? " · " + propios + " tuyas" : "") + (lim.video && (tuyas || avatar) ? " · " + tuyas + " tú · " + avatar + " avatar" : "") : tomas;
+  }
+
+  /* ═════════ El still con la hoja (A · Pasos, T2; specs/2026-12-31-creador-hojas-animacion; Decisión 264 (docs/decisiones/264-la-hoja-que-manda.md)) ═════════
+     En la ficha del Movie still, un botón que dice su precio: tocarlo es el sí. El Hub vuelve a calcular el precio, mira el tope
+     del mes y la hoja aprobada de cada personaje del panel, y manda sus láminas a lápiz como referencia. Hacer uno no toca los demás. */
+  function dinero(u) { return "US$" + (Number(u) || 0).toFixed(2).replace(".", ","); }
+  function pedirPrecio() {
+    if (S.precio) return;
+    pedir("creadorStill", { cotizar: true }).then(function (r) { if (r && r.ok) { S.precio = { usd: r.usd, gastado: r.gastado, tope: r.tope }; pintarFicha(); } });
+  }
+  /* Las imágenes de los stills ya hechos, una por una (cada una pesa): solo las que no están en este aparato. */
+  function traerStills() {
+    var faltan = S.escena.paneles.filter(function (p) { return p.still && p.still.hecho && !S.stills[p.n]; }).map(function (p) { return p.n; });
+    (function sig() {
+      var n = faltan.shift(); if (!n || !S.escena.id) return;
+      pedir("creadorStillVer", { id: S.escena.id, n: n }).then(function (r) { if (r && r.ok && r.base64) { S.stills[n] = "data:" + (r.mime || "image/png") + ";base64," + r.base64; pintarTablero([]); } sig(); });
+    })();
+  }
+  var ESTADO_STILL = { listo: "Still listo ✓", ficha: "La ficha cambió: rehazlo para verlo así", hoja: "Lleva la hoja anterior: rehazlo con la nueva" };
+  function botonStill(p, falta) {
+    var caja = el("div", "still"), est = L.stillEstado(p, S.escena), pr = S.precio, sinHoja = L.hojasFaltan(S.escena).filter(function (x) { return (p.figuras || []).some(function (g) { return g.tipo === "persona" && g.personaje === x.id; }); });
+    if (est !== "sin") caja.appendChild(el("p", "estado" + (est === "listo" ? " ok" : ""), ESTADO_STILL[est]));
+    var b = el("button", "hacer"); b.type = "button";
+    var lleno = pr && pr.gastado + pr.usd > pr.tope + 1e-9;
+    b.disabled = !pr || !!falta.length || !!sinHoja.length || !!S.haciendo || lleno;
+    b.textContent = S.haciendo === p.n ? "Haciendo el still…" : !pr ? "Viendo el precio…" : (est === "sin" ? "Hacer este still · " : "Rehacer este still · ") + dinero(pr.usd);
+    caja.appendChild(b);
+    caja.appendChild(el("small", "", falta.length ? "Completa la ficha para hacerlo." : sinHoja.length ? "Aprueba primero la hoja de " + sinHoja.map(function (x) { return x.nombre || x.id; }).join(" y ") + "." :
+      lleno ? "Llegaste al tope del mes (" + dinero(pr.tope) + ")." : pr ? "Con la hoja aprobada de quien sale. Llevas " + dinero(pr.gastado) + " de " + dinero(pr.tope) + " este mes." : ""));
+    b.onclick = function () { hacerStill(p.n); };
+    return caja;
+  }
+  /* Una lámina: las casillas de una parte de la hoja en una sola imagen (JPEG chico), para que el still copie al personaje. */
+  function laminaJPEG(pj, parte) {
+    var cas = L.hojaParte(pj, parte), cols = parte === "acciones" ? 4 : parte === "caras" ? 4 : 6, W = 192, H = parte === "caras" ? 192 : 288, filas = Math.ceil(cas.length / cols);
+    var cv = document.createElement("canvas"); cv.width = cols * W; cv.height = filas * H;
+    var cx = cv.getContext("2d"); cx.fillStyle = "#fbf6ec"; cx.fillRect(0, 0, cv.width, cv.height);
+    return Promise.all(cas.map(function (c, i) {
+      return new Promise(function (ok) {
+        var im = new Image(); im.onload = function () { cx.drawImage(im, (i % cols) * W + 8, Math.floor(i / cols) * H + 8, W - 16, H - 16); ok(); }; im.onerror = function () { ok(); };
+        im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c.svg.replace("<svg ", '<svg width="' + (W - 16) + '" height="' + (H - 16) + '" preserveAspectRatio="xMidYMid meet" '));
+      });
+    })).then(function () { return cv.toDataURL("image/jpeg", 0.8).replace(/^data:image\/jpeg;base64,/, ""); });
+  }
+  function laminasDe(p) {
+    var ids = [], pjs = []; (p.figuras || []).forEach(function (g) { if (g.tipo === "persona" && g.personaje && ids.indexOf(g.personaje) < 0) ids.push(g.personaje); });
+    ids.forEach(function (id) { var x = S.escena.personajes.filter(function (q) { return q.id === id; })[0]; if (x && x.hoja) pjs.push(x); });
+    var partes = ["giro", "caras", "acciones"].slice(0, Math.max(1, Math.min(3, Math.floor(4 / Math.max(1, pjs.length))))), out = {};   // = creadorPartesPara_ del Hub
+    return Promise.all(pjs.map(function (x) {
+      out[x.hoja.id] = {};
+      return Promise.all(partes.map(function (q) { return laminaJPEG(x, q).then(function (d) { out[x.hoja.id][q] = d; }); }));
+    })).then(function () { return out; });
+  }
+  function nuevoPedido() { return (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20); }
+  function hacerStill(n) {
+    var p = S.escena.paneles.filter(function (x) { return x.n === n; })[0]; if (!p || S.haciendo || !S.precio) return;
+    S.haciendo = n; pintarFicha(); ocupado("Haciendo el still del panel " + n + "… tarda unos segundos");
+    var pedido = nuevoPedido(), ficha = L.firmaFicha(p.still);
+    laminasDe(p).then(function (laminas) {
+      var extra = { id: S.escena.id, n: n, escena: escenaParaHub(), precio: S.precio.usd, pedido: pedido, ficha: ficha, laminas: laminas };
+      return pedir("creadorStill", extra).then(function (r) { return r && r.curso ? new Promise(function (ok) { setTimeout(function () { ok(pedir("creadorStill", extra)); }, 8000); }) : r; });
+    }).then(function (r) {
+      S.haciendo = 0; ocupado("");
+      if (!r || !r.ok) {
+        if (r && (r.precio || r.tope)) { S.precio = null; pedirPrecio(); }
+        aviso((r && r.error) || "No salió el still.", true, 7000); pintarFicha(); return;
+      }
+      var q = S.escena.paneles.filter(function (x) { return x.n === n; })[0]; if (!q) return;
+      q.still = q.still || {}; q.still.hecho = r.hecho;
+      if (r.base64) S.stills[n] = "data:" + (r.mime || "image/png") + ";base64," + r.base64; else { delete S.stills[n]; traerStills(); }
+      if (S.precio && !r.repetido) S.precio.gastado = Math.round((S.precio.gastado + (Number(r.usd) || 0)) * 100) / 100;
+      pintarTablero([]); pintarFicha(); guardar();
+      aviso("Listo el still del panel " + n + (r.repetido ? "." : " · " + dinero(r.usd) + "."), false, 4200);
+    }).catch(function (err) { S.haciendo = 0; ocupado(""); pintarFicha(); aviso(String((err && err.message) || err), true, 6000); });
   }
 
   /* ═════════ La Hoja de personaje (A · Pasos, 31-dic-2026; specs/2026-12-31-creador-hojas-animacion, T1) ═════════
@@ -1036,6 +1118,7 @@
     e.material = (r.escena.material || []).map(function (m) { return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: (m.fotos || []).map(function (c) { return { s: c.s, id: c.id }; }) }; });
     e.paneles = L.tope(e.paneles, e.material, L.limites(e)).paneles; S.escena = e;
     verMaterial(false); verTuVideo(false); pintarMaterial(); pintarTablero([]); pintarFase(); pintarArtista();
+    if ((e.fase || "storyboard") !== "storyboard") { pedirPrecio(); traerStills(); }
     if (r.escena.sinHoja) aviso("No encontré la hoja de " + r.escena.sinHoja.join(", ") + ". Descríbelo otra vez.", true, 8000);
   });
 })();

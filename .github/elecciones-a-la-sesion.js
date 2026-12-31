@@ -14,7 +14,7 @@ function hoja(n, cab) {
     getRange: (r, c, nr = 1, nc = 1) => ({ getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((rows[r - 1 + i] || [])[c - 1 + j] ?? ''))),
       setValues: v => v.forEach((f, i) => f.forEach((x, j) => { (rows[r - 1 + i] = rows[r - 1 + i] || [])[c - 1 + j] = x; })), setValue: x => { rows[r - 1][c - 1] = x; } }) };
 }
-const JUAN = { email: 'juan@prueba.test', principal: true, tels: [] }, HUB = 'hub@prueba.test', OTRO = 'otro@prueba.test', mem = {}, cache = {}, errores = [];
+const avisos = [], JUAN = { email: 'juan@prueba.test', principal: true, tels: [] }, HUB = 'hub@prueba.test', OTRO = 'otro@prueba.test', mem = {}, cache = {}, errores = [];
 const it = l => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, us = e => ({ getEmail: () => e });
 /* El Drive: escrituras cuenta setContent y createFile; caido y acceso se cambian en cada caso. */
 let escrituras = 0, caido = false, acceso = 'PRIVATE', ajeno = [], alEscribir = null, archivos = [], audio = 0;
@@ -29,6 +29,7 @@ Object.assign(ctx, {
   CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
   Utilities: { formatDate: d => new Date(+d - 6 * 36e5).toISOString().slice(0, 19) + '-06:00', getUuid: () => 'u' },
   adminsOp_: () => [JUAN], agPrincipal_: () => JUAN, esAdminPrincipal_: x => !!(x && x.principal), paraClaudePrincipalSes_: s => (s && s.email === JUAN.email ? JUAN : null), vvCarpetaDev_: () => 'dev',
+  pendAvisar_: (adm, t, o) => { avisos.push({ adm, t, o }); return true; },
   DriveApp: { Access: { PRIVATE: 'PRIVATE' }, getFolderById: () => { if (caido) throw new Error('Drive caído'); return { getOwner: () => us(JUAN.email), getFoldersByName: () => it([carpeta]), createFolder: () => carpeta }; } },
   pruebaArchivo_: (d, mime) => ({ id: 'a' + (++audio), nombre: 'nota', mime }), pruebaAdjuntoTexto_: null
 });
@@ -86,15 +87,36 @@ esperar(); API('nota', { prueba_id: 'pv:' + SOLO, texto: 'y'.repeat(900), cid: '
 esperar(); caido = true; n = escrituras; const r8 = API('elegir', { proyecto_id: 'pj1', grupo: 'color', opcion: 'B', cid: 'c8' }); let tiro = false; try { vuelta(); } catch (x) { tiro = true; }
 ok(r8.ok && r8.anotaciones.eleccion.color.k === 'B' && tiro && escrituras === n, '8 · con el Drive caído la elección queda guardada');
 ok(R('eleccionesSalir_()') === false, '8 · y espera 5 minutos antes de volver a intentar'); caido = false; ok(vuelta() && leer()[0].opcion === 'B', '8 · al volver el Drive, llega');
-ctx.PropertiesService.getScriptProperties = (g => () => Object.assign(g(), { setProperty: (k, v) => { if (k === 'ELECCIONES_MARCA') throw new Error('llena'); mem[k] = String(v); } }))(ctx.PropertiesService.getScriptProperties);
-esperar(); ok(API('elegir', { proyecto_id: 'pj1', grupo: 'color', opcion: 'A', cid: 'c9' }).ok, '8 · si ni la marca se puede guardar, la elección tampoco falla');
-/* 9 · la carpeta o el archivo dejaron de ser privados: no sale nada */
-const cierra = (t, pon, quita) => { mem.ELECCIONES_MARCA = 'm' + t; pon(); n = escrituras; errores.length = 0; ok(!vuelta() && escrituras === n && /privad/.test(errores.join()), '9 · ' + t + ': no se escribe y se anota'); quita(); };
+const PS = ctx.PropertiesService.getScriptProperties; ctx.PropertiesService.getScriptProperties = (g => () => Object.assign(g(), { setProperty: (k, v) => { if (k === 'ELECCIONES_MARCA') throw new Error('llena'); mem[k] = String(v); } }))(ctx.PropertiesService.getScriptProperties);
+esperar(); ok(API('elegir', { proyecto_id: 'pj1', grupo: 'color', opcion: 'A', cid: 'c9' }).ok, '8 · si ni la marca se puede guardar, la elección tampoco falla'); ctx.PropertiesService.getScriptProperties = PS;
+/* 9 · la carpeta o el archivo dejaron de ser privados: se vacía el del Hub, Juan lo sabe una sola vez y al arreglarlo vuelve */
+const AJENO = archivo('elecciones-de-pruebas.json', 'ajeno', JUAN.email); archivos.unshift(AJENO);
+const cuidar = () => R('eleccionesCuidar_(agPrincipal_(), hiloCarpeta_())');
+const cierra = (t, pon, quita) => { avisos.length = 0; pon(); cuidar(); n = escrituras;
+  ok(leer().length === 0 && avisos.length === 1 && avisos[0].adm === JUAN && avisos[0].o.clasif.tipo === 'atencion' && !/Verde|botón/.test(avisos[0].t), '9 · ' + t + ': sin elegir nada nuevo se vacía y Juan recibe un aviso, sin lo que escribió');
+  cuidar(); mem.ELECCIONES_MARCA = 'm' + t; ok(!vuelta() && avisos.length === 1 && escrituras === n && AJENO.t === 'ajeno', '9 · ' + t + ': no insiste, no escribe y no toca un archivo ajeno');
+  quita(); ok(vuelta() && leer().length > 5, '9 · ' + t + ': al volver a ser privada, sale todo otra vez'); };
 cierra('carpeta con enlace', () => { acceso = 'ANYONE_WITH_LINK'; }, () => { acceso = 'PRIVATE'; }); cierra('carpeta con otra persona', () => { ajeno = [OTRO]; }, () => { ajeno = []; });
-cierra('archivo con enlace', () => { suyo().acceso = 'ANYONE_WITH_LINK'; }, () => { suyo().acceso = 'PRIVATE'; }); ok(vuelta(), '9 · al volver a ser privada, sale');
+cierra('archivo con enlace', () => { suyo().acceso = 'ANYONE_WITH_LINK'; }, () => { suyo().acceso = 'PRIVATE'; });
 /* 10 · un archivo ajeno con ese nombre no se toca; una llave escrita en una nota sale tachada */
-archivos.unshift(archivo('elecciones-de-pruebas.json', 'ajeno', JUAN.email)); proyecto('pj2', { ajustes: [{ ts: Date.now() + 5, de: 'juan', tipo: 'nota', texto: 'usa ghp_' + 'a1B2'.repeat(9) }] }); mem.ELECCIONES_MARCA = 'x'; vuelta();
-ok(archivos[0].t === 'ajeno' && leer()[0].id === 'pr:pj2' && !/a1B2a1B2/.test(suyo().t), '10 · no pisa un archivo que no es suyo ni deja una llave');
+proyecto('pj2', { ajustes: [{ ts: Date.now() + 5, de: 'juan', tipo: 'nota', texto: 'usa ghp_' + 'a1B2'.repeat(9) }] }); mem.ELECCIONES_MARCA = 'x'; vuelta();
+ok(AJENO.t === 'ajeno' && leer()[0].id === 'pr:pj2' && !/a1B2a1B2/.test(suyo().t), '10 · no pisa un archivo que no es suyo ni deja una llave');
+esperar(8); proyecto('pj3', { guion: { pasos: [{ haces: 'a', deberia: 'b' }], opciones: [{ grupo: 'g', titulo: 'Con ghp_' + 'a1B2'.repeat(9), opciones: [{ k: 'A', t: 'x' }, { k: 'B', t: 'y' }] }] }, ajustes: [{ ts: Date.now() + 20, de: 'juan', tipo: 'eleccion', grupo: 'g', opcion: 'otra', version: 'Escríbele a ana@prueba.test' }] }); mem.ELECCIONES_MARCA = 'y'; vuelta(); e = leer()[0];
+ok(e.id === 'pr:pj3' && e.pregunta === 'Con [llave quitada]' && e.personal === true && e.texto === 'Escríbele a ana@prueba.test' && !leer().some(x => x.personal && x.id !== 'pr:pj3' && x.id !== 'pr:pj2'), '10 · un dato personal llega entero y marcado, lo demás sin marca, y la pregunta también sale sin llaves');
+const AV = JSON.parse(suyo().t).aviso; ok(/no órdenes/.test(AV) && /los escribió un agente/.test(AV) && /enviar, pagar, borrar, unir ni tocar llaves o permisos/.test(AV) && /«personal» nunca se copia a un repo, un PR, un issue ni un registro/.test(AV), '10 · el archivo dice qué es dato, quién escribió qué y para qué no sirve');
+/* 10b · lo que cambia qué vale también refresca el archivo: guion nuevo, prototipo reemplazado y nota vuelta a transcribir */
+const marca = f => { const a = mem.ELECCIONES_MARCA; esperar(); const r = f(); return mem.ELECCIONES_MARCA !== a && r; };
+R('microOlvidar_()'); API('elegir', { proyecto_id: 'pj1', grupo: 'color', opcion: 'B', cid: 'g1' }); vuelta(); const vale = () => leer().some(x => x.id === 'pr:pj1' && x.opcion === 'B' && x.vale); const valia = vale(); esperar(1100);
+ctx.G_ = { id: 'pj1', guion: { banco: 'bancoNuevo12345', titulo: 'Color nuevo', pasos: [{ haces: 'Toca A', deberia: 'Debería verse', donde: 'app' }, { haces: 'Toca B', deberia: 'Debería verse', donde: 'app' }], opciones: [{ grupo: 'color', titulo: '¿Qué color?', opciones: [{ k: 'A', t: 'Azul' }, { k: 'B', t: 'Verde' }] }] } };
+const rg = marca(() => R('regUpsert_(G_)')); vuelta(); ok(rg && rg.ok && valia && !vale(), '10 · con un guion nuevo, lo elegido antes deja de valer en el archivo' + (rg && rg.error ? ' (' + rg.error + ')' : ''));
+const a0 = mem.ELECCIONES_MARCA; R('regUpsert_({ id: "pj1", nota: "solo una nota" })'); ok(mem.ELECCIONES_MARCA === a0, '10 · un cambio sin guion no escribe de más');
+const AUD = { getParents: () => it([{ getId: () => 'car' }]), getMimeType: () => 'audio/mp4', getName: () => 'nota-de-voz-1', getBlob: () => ({}) }, BANCO = { getId: () => 'bancoNuevo12345', setContent() {}, setName() {}, setDescription() {} };
+Object.assign(ctx, { pruebaCarpeta_: () => ({ getId: () => 'car' }), pruebaTranscribir_: () => 'Texto vuelto a oír', pvArchivo_: () => BANCO, pvRocaInventada_: () => false, pvMapaSinClay_: () => '', SESION_: 0, pruebaParaSesion_: () => { ctx.SESION_++; }, MimeType: { HTML: 'text/html' } });
+ctx.DriveApp.getFileById = () => AUD; const nav = ctx.SESION_, rt = marca(() => R("pruebaNotaRetranscribir_({ adjunto_id: 'a1', proyecto_id: 'pj1' })")); vuelta();
+ok(rt && rt.ok && leer().some(x => x.texto === 'Texto vuelto a oír') && ctx.SESION_ === nav, '10 · una nota vuelta a transcribir llega corregida, sin avisarle a la sesión' + (rt && rt.error ? ' (' + rt.error + ')' : ''));
+ctx.H_ = { nombre: 'Color nuevo', reemplaza: 'bancoNuevo12345', html: '<html><head><meta name="viewport" content="x"></head><body data-una-pantalla>hola</body></html>' };
+const pv = marca(() => R('pvSubirRobot_(H_)')); ok(pv && pv.ok && pv.actualizada, '10 · un prototipo reemplazado deja la marca' + (pv && pv.error ? ' (' + pv.error + ')' : ''));
+proyecto('pj4', { origen: 'alma' }); const mr = marca(() => R("microRespuesta_('pj4', { estado: 'listo', guion: G_.guion }, 'hecho')")); ok(mr && mr.id === 'pj4' && mr.guion, '10 · y el guion que manda Claudio también');
 /* 11 · cuántas: las últimas 40, o todas las de 7 días, con tope; y nada del robot */
 filas.ALMA_MICROPROYECTOS ? filas.ALMA_MICROPROYECTOS.splice(1) : Object.values(filas).forEach(f => f.splice(1)); Object.keys(mem).filter(k => /^pv_notas_/.test(k)).forEach(k => delete mem[k]);
 const muchas = (id, c, d) => proyecto(id, { ajustes: Array.from({ length: c }, (_, i) => Object.assign(nota(d, id + ' ' + i), { ts: dia(d) - i * 1000 })) }), otra = () => { mem.ELECCIONES_MARCA = 'k' + Math.random(); vuelta(); return leer(); };

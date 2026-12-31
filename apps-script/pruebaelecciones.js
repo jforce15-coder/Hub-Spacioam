@@ -35,9 +35,10 @@ function eleccionesDePrueba_(l, ajustes, p) {
     var o = { cuando: '', id: p.id, prueba: secretosTexto_(String(p.prueba || '')), tipo: !el ? (a.descarta ? 'descarte' : 'nota') : otra ? 'su versión' : a.opcion ? 'elección' : 'deshizo' };
     if (el) {
       var g = p.grupos.filter(function (x) { return x.grupo === a.grupo; })[0];
-      o.pregunta = String((g && g.titulo) || a.grupo || ''); o.opcion = otra ? 'Tu versión' : String(a.opcion || ''); o.vale = !!a.opcion && ultima[a.grupo] === a && ts >= p.desde;
+      o.pregunta = secretosTexto_(String((g && g.titulo) || a.grupo || '')); o.opcion = otra ? 'Tu versión' : String(a.opcion || ''); o.vale = !!a.opcion && ultima[a.grupo] === a && ts >= p.desde;
     }
     o.texto = secretosTexto_(texto); o.audio = !!mime && !/^image\//.test(mime); o.foto = /^image\//.test(mime);
+    if (regPersonal_(texto)) o.personal = true;   // el texto va entero; la marca dice que no se copia a ningún lado público
     if (p.tope && texto.length >= p.tope) o.cortado = true;
     l.push({ ts: ts, o: o });
   });

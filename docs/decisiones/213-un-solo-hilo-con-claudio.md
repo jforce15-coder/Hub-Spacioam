@@ -13,6 +13,8 @@ estar compartiendo información… quiero que sea una sola conversación, un sol
 - La ficha del Claudio de la app, por escrito y por la voz del iPhone, trae lo último de la Memoria. En la llamada por ElevenLabs no: es privada.
 - **Lo que Juan elige en Pruebas** (31-dic-2026): el Hub deja en esa carpeta `elecciones-de-pruebas.json` con sus últimas elecciones, versiones, notas y
   descartes. Elegir solo pone una marca; la vuelta de cada minuto lo arma entero desde el registro. Así el Drive nunca frena ni rompe una elección.
+  También se rehace con un guion nuevo, un prototipo reemplazado o una nota vuelta a transcribir. Si la carpeta o el archivo dejan de ser privados, el Hub vacía
+  el suyo y se lo dice a Juan una vez; al volver a ser privados, sale todo otra vez.
 - Para unir, manda lo que Juan dijo o escribió en ese turno, no lo que el modelo dice que dijo.
 
 ## Por qué

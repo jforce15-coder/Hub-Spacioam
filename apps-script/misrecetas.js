@@ -309,7 +309,7 @@ function rmiHerramienta_(adm, inp, ctx) {
       var a = rmiArmar_(inp.palabras, null, rmiDicho_(adm, inp.palabras)); if (!a.ok) return a;
       var f = rmiFuente_(adm, inp.fotos);
       rmiBorr_(email, { que: 'contar', receta: a.receta, id: 'mia-' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), rev: 0, fuente: f.id || '', turno: turno });
-      return { ok: true, falta_confirmar: true, receta: rmiTexto_(a.receta), foto: f.error || (f.id ? 'Va con la foto que mandó.' : ''), nota: 'Todavía NO está guardada. Enséñasela tal cual y pregunta «¿La guardo así?». No agregues tiempos ni cantidades. Con su sí en otro mensaje, confirmado = true.' };
+      return { ok: true, falta_confirmar: true, receta: rmiTexto_(a.receta), foto: f.error || (f.id ? 'Queda con la foto que mandó.' : ''), nota: 'Todavía NO está guardada. Enséñasela tal cual y pregunta «¿La guardo así?». No agregues tiempos ni cantidades. Con su sí en otro mensaje, confirmado = true.' };
     }
     if (que === 'cambiar') {
       if (b && b.receta && !String(inp.cual || '').trim()) {   // todavía no la había guardado: se corrige la que está esperando

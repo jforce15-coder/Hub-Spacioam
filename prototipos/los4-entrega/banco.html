@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Los 4 entregan</title>
+<!-- Banco de prueba (docs/plantillas/banco-prueba.html): cómo celebra uno de Los 4 al terminar su encargo. Ronda del Equipo Los 4. -->
+<style>
+:root { --bg: #FAF8F6; --fg: #2E2D2C; --muted: #77716C; --line: #E6E0D9; --panel: #FFFFFF; --suave: #F3EFEA; --alma: #B3553E;
+  --display: Valky, Georgia, serif; --body: Montserrat, -apple-system, system-ui, sans-serif; --r: 1.6667; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 14px/1.45 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; }
+main.banco { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 6px 12px 10px; }
+.cab h1 { margin: 0; padding: 4px 2px 6px; font: 400 1.08rem/1.15 var(--display); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--alma); outline-offset: 2px; }
+.escena { min-height: 0; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.cambio { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; font-size: .82rem; color: var(--muted); }
+.cambio small { display: block; font-size: .6rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--alma); }
+/* la barra de arriba, simplificada: Archivos · Los 4 · la hora · Ajustes */
+.barra { position: relative; height: 56px; border-radius: 28px; background: linear-gradient(180deg, #8C8F98, #6F727B); display: flex; align-items: center; padding: 0 8px; gap: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.redondo { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); }
+.cuatro { flex: 1; display: flex; justify-content: center; gap: 12px; }
+.u { position: relative; width: 14px; height: 30px; display: grid; place-items: center; }
+.u i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px 2px var(--c); display: block; }
+.u .ray { position: absolute; bottom: 2px; left: 0; width: 14px; height: 1.6px; border-radius: 1px; background: rgba(255,255,255,.25); overflow: hidden; }
+.u .ray b { display: block; height: 100%; width: 100%; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--p, .4)); transition: transform .8s cubic-bezier(.3,1.2,.5,1); }
+.u .chis { position: absolute; inset: -6px; pointer-events: none; opacity: 0; }
+.u .chis::before, .u .chis::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; background: var(--c); box-shadow: 0 -9px 0 var(--c), 0 9px 0 var(--c), 9px 0 0 var(--c), -9px 0 0 var(--c); }
+.u .chis::after { transform: rotate(45deg) scale(.8); }
+.u[data-e="trabajando"] i { animation: paso calc(1.4s * var(--r)) ease-in-out infinite; }
+.u[data-e="terminado"] { --p: 1; }
+.hora { flex: none; font: 700 20px/1 var(--body); color: #fff; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+@keyframes paso { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px) translateY(-2px); } }
+/* A · Saltito y destello: sube, cae con un rebote y suelta 8 chispitas una sola vez */
+.escena[data-g="A"] .u.entrega i { animation: a-salto calc(.7s * var(--r)) cubic-bezier(.3,.7,.4,1) 1; }
+.escena[data-g="A"] .u.entrega .chis { animation: a-chis calc(.6s * var(--r)) ease-out calc(.25s * var(--r)) 1; }
+@keyframes a-salto { 0% { transform: none; } 35% { transform: translateY(-7px) scale(1.15); } 70% { transform: translateY(0) scale(1.1, .85); } 100% { transform: none; } }
+@keyframes a-chis { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.5); } }
+/* B · Reverencia: se inclina hacia la hora (hacia Juan), vuelve, y su rayita se llena y se apaga */
+.escena[data-g="B"] .u.entrega i { animation: b-rev calc(1s * var(--r)) cubic-bezier(.45,0,.2,1) 1; }
+.escena[data-g="B"] .u.entrega .ray { animation: b-ray calc(1.2s * var(--r)) ease 1 forwards; }
+@keyframes b-rev { 0% { transform: none; } 40% { transform: translate(3px, 3px) scale(.85); } 60% { transform: translate(3px, 3px) scale(.85); } 100% { transform: none; } }
+@keyframes b-ray { 0%, 50% { opacity: 1; } 100% { opacity: .2; } }
+/* C · Choca los cinco: el vecino se acerca, se tocan con un destello y cada uno vuelve a su sitio */
+.escena[data-g="C"] .u.entrega i { animation: c-choca-a calc(.8s * var(--r)) cubic-bezier(.3,.7,.4,1) 1; }
+.escena[data-g="C"] .u.vecino i { animation: c-choca-b calc(.8s * var(--r)) cubic-bezier(.3,.7,.4,1) 1; }
+.escena[data-g="C"] .u.entrega .chis { animation: a-chis calc(.4s * var(--r)) ease-out calc(.3s * var(--r)) 1; left: 13px; }
+@keyframes c-choca-a { 0% { transform: none; } 40% { transform: translateX(7px) translateY(-3px); } 100% { transform: none; } }
+@keyframes c-choca-b { 0% { transform: none; } 40% { transform: translateX(-7px) translateY(-3px); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .u i, .u .chis, .u .ray { animation: none !important; } .u.entrega i { box-shadow: 0 0 0 2px #fff, 0 0 8px 2px var(--c); } }
+.dock { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; }
+.tabs button { border: 0; background: none; padding: 4px 10px; min-height: 32px; border-radius: 999px; font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--suave); color: var(--fg); }
+.fila { display: none; gap: 6px; overflow-x: auto; min-height: 46px; align-items: center; scrollbar-width: none; }
+.fila.on { display: flex; }
+.op { flex: none; border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 7px 12px; font-size: .8rem; font-weight: 500; white-space: nowrap; min-height: 44px; text-align: left; }
+.op small { display: block; font-size: .64rem; color: var(--muted); }
+.op[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.op[aria-pressed="true"] small { color: inherit; opacity: .7; }
+</style>
+</head>
+<body>
+<main class="banco" data-una-pantalla>
+  <header class="cab"><h1>Cómo entregan Los 4</h1></header>
+  <section class="escena" id="escena" data-g="A" aria-label="Escena">
+    <div class="cambio"><small>Lo que cambia</small>Hoy, cuando uno de Los 4 termina su encargo, se queda quieto y nada lo cuenta. Con esto celebra una sola vez, a su manera, y vuelve a su sitio.</div>
+    <div class="barra" aria-hidden="true">
+      <span class="redondo"></span>
+      <div class="cuatro">
+        <span class="u" data-r="coordinador" data-e="trabajando" style="--c:#FF9A5C;--p:.6"><i></i><span class="chis"></span><span class="ray"><b></b></span></span>
+        <span class="u" data-r="buscador" data-e="trabajando" style="--c:#4FE08A;--p:.3"><i></i><span class="chis"></span><span class="ray"><b></b></span></span>
+        <span class="u" data-r="navegador" data-e="trabajando" style="--c:#5C9BFF;--p:.8"><i></i><span class="chis"></span><span class="ray"><b></b></span></span>
+        <span class="u" data-r="revisor" data-e="trabajando" style="--c:#FFD35C;--p:.5"><i></i><span class="chis"></span><span class="ray"><b></b></span></span>
+      </div>
+      <span class="hora">7:30</span>
+      <span class="redondo"></span>
+    </div>
+  </section>
+  <section class="dock" aria-label="Opciones">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-tab="opciones">Opciones</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="quien">Quién termina</button>
+    </div>
+    <div class="fila on" id="opciones" role="tabpanel">
+      <button type="button" class="op" data-g="A" aria-pressed="true">A · Saltito y destello<small>sube, rebota y suelta chispitas</small></button>
+      <button type="button" class="op" data-g="B" aria-pressed="false">B · Reverencia<small>se inclina hacia ti y su rayita se llena</small></button>
+      <button type="button" class="op" data-g="C" aria-pressed="false">C · Choca los cinco<small>su vecino se acerca y se tocan</small></button>
+    </div>
+    <div class="fila" id="quien" role="tabpanel">
+      <button type="button" class="op" data-q="coordinador" aria-pressed="false">Naranja termina</button>
+      <button type="button" class="op" data-q="buscador" aria-pressed="false">Verde termina</button>
+      <button type="button" class="op" data-q="navegador" aria-pressed="true">Azul termina</button>
+      <button type="button" class="op" data-q="revisor" aria-pressed="false">Amarillo termina</button>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  var esc = document.getElementById("escena"), quien = "navegador";
+  function us() { return [].slice.call(esc.querySelectorAll(".u")); }
+  /* repite la entrega: todos trabajando, y quien termina pasa a «terminado» con su gesto una sola vez */
+  function entregar() {
+    us().forEach(function (u) { u.classList.remove("entrega", "vecino"); u.setAttribute("data-e", "trabajando"); });
+    void esc.offsetWidth;
+    var l = us(), i = l.findIndex(function (u) { return u.getAttribute("data-r") === quien; }), u = l[i];
+    u.setAttribute("data-e", "terminado"); u.classList.add("entrega");
+    var v = l[i + 1] || l[i - 1]; if (v && esc.getAttribute("data-g") === "C") v.classList.add("vecino");
+  }
+  function marcar(fila, b) { [].forEach.call(fila.querySelectorAll(".op"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); }
+  document.getElementById("opciones").addEventListener("click", function (e) { var b = e.target.closest(".op"); if (!b) return; esc.setAttribute("data-g", b.getAttribute("data-g")); marcar(this, b); entregar(); });
+  document.getElementById("quien").addEventListener("click", function (e) { var b = e.target.closest(".op"); if (!b) return; quien = b.getAttribute("data-q"); marcar(this, b); entregar(); });
+  [].forEach.call(document.querySelectorAll(".tabs button"), function (t) { t.addEventListener("click", function () {
+    [].forEach.call(document.querySelectorAll(".tabs button"), function (x) { x.setAttribute("aria-selected", x === t ? "true" : "false"); });
+    [].forEach.call(document.querySelectorAll(".fila"), function (f) { f.classList.toggle("on", f.id === t.getAttribute("data-tab")); }); }); });
+  esc.addEventListener("click", entregar);
+  setTimeout(entregar, 900);
+})();
+</script>
+</body>
+</html>

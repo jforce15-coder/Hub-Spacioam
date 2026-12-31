@@ -1,0 +1,6 @@
+{ "titulo": "Los 4 entregan", "nueva": true,
+  "proyecto": { "nombre": "Equipo Los 4 · cómo entregan", "proyecto": "Alma App", "subproyecto": "Los 4 Fantásticos",
+    "guion": { "intro": "Cuando uno de Los 4 termina su encargo, hoy se queda quieto. Elige cómo celebra: una sola vez y vuelve a su sitio.", "minutos": 2,
+      "opciones": [ { "grupo": "gesto", "titulo": "¿Cómo celebra al terminar?", "opciones": [ { "k": "A", "t": "Saltito y destello" }, { "k": "B", "t": "Reverencia" }, { "k": "C", "t": "Choca los cinco" } ] } ],
+      "pasos": [ { "haces": "Toca A, B y C abajo", "deberia": "El azul termina y celebra una sola vez con ese gesto; los demás siguen trabajando", "donde": "app" },
+                 { "haces": "En «Quién termina», toca otro color y toca la barra para repetir", "deberia": "Ese color celebra igual, sin tapar la hora ni los botones", "donde": "app" } ] } } }

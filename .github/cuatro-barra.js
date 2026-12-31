@@ -151,6 +151,12 @@ if (pintar) {
   pintar.barraPintar({ ok: true, encendido: true, vence_en_min: 40, agentes: AG(['trabajando', 'trabajando', 'trabajando', 'trabajando']) });
   const finT = px('--c4-fin'), aireT = px('--c4-aire'), anchoT = 4 * (14 + 2 * aireT);
   ok(/margin: 0 var\(--c4-aire/.test(INI) && aireT >= 2 && aireT <= 10 && anchoT <= finT + 0.5, '2 · trabajando en el iPhone SE, las 4 chispas caben enteras antes de la pila, sin tapar Archivos (' + anchoT.toFixed(1) + ' ≤ ' + finT.toFixed(1) + ', aire ' + aireT.toFixed(1) + ')');
+  /* en 320 px ni con el aire mínimo caben: se achican juntos hacia la hora (--c4-esc), sin pasar de la mitad */
+  caja({ getBoundingClientRect: () => ({ left: 64, top: 12, width: 150, height: 44 }) }, tb);
+  caja({ offsetWidth: 146, getBoundingClientRect: () => ({ left: 64 + 2, top: 12, width: 146, height: 44 }) }, cj);
+  pintar.barraPintar({ ok: true, encendido: true, vence_en_min: 40, agentes: AG(['trabajando', 'trabajando', 'trabajando', 'trabajando']) });
+  const fin3 = px('--c4-fin'), esc3 = parseFloat(tb.style.p['--c4-esc']), ancho3 = 4 * (14 + 2 * px('--c4-aire')) * esc3;
+  ok(/transform: scale\(var\(--c4-esc/.test(INI) && esc3 >= 0.5 && esc3 < 1 && (ancho3 <= fin3 + 0.5 || esc3 === 0.5), '2 · trabajando en 320 px, las 4 chispas se achican juntas y caben antes de la pila (' + ancho3.toFixed(1) + ' ≤ ' + fin3.toFixed(1) + ', escala ' + esc3 + ')');
   caja({ getBoundingClientRect: () => ({ left: 64, top: 12, width: 262, height: 44 }) }, tb);
   caja({ offsetWidth: 180, getBoundingClientRect: () => ({ left: 64 + 41, top: 12, width: 180, height: 44 }) }, cj);
   pintar.barraPintar({ ok: true, encendido: false, agentes: AG(['libre', 'libre', 'libre', 'libre']) });

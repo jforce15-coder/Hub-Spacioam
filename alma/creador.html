@@ -78,6 +78,46 @@
   .vacio h2 { margin: 0; font: 600 1.6rem/1.1 var(--display); }
   .vacio p { margin: 0; max-width: 30ch; color: #d9cbb2; font: 600 .95rem/1.3 var(--mano); }
 
+  /* El tablero de Movie stills (A · Pasos, 31-dic-2026): cada still con su número y su segundo encima, y debajo el plano y la cámara, lo que pasa y sus efectos */
+  .corcho.stills { background: var(--negro); padding: 4px 2px 18px; }
+  .stills .rejilla { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 16px 10px; }
+  .stills .tj { transform: none; filter: none; color: var(--tinta); font-size: .8rem; line-height: 1.32; padding: 3px; }
+  .stills .tj[aria-pressed="true"]::after { inset: 0; border-radius: 13px; }
+  .stills .dib { position: relative; display: block; margin-bottom: 6px; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--papel); }
+  .stills .dib img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .stills .dib b { position: absolute; top: 0; left: 0; padding: 4px 9px; border-radius: 0 0 9px 0; background: rgba(18,18,17,.86); font-size: .78rem; }
+  .stills .dib b + b { left: auto; right: 0; border-radius: 0 0 0 9px; }
+  .stills .dib em { position: absolute; left: 6px; bottom: 6px; padding: 3px 8px; border-radius: 8px; background: var(--ambar); color: #1a1310; font-style: normal; font-weight: 700; font-size: .7rem; }
+  .stills .tj strong, .stills .tj span, .stills .tj small { display: block; overflow-wrap: anywhere; }
+  .stills .tj small { margin-top: 2px; color: var(--gris); font-size: .74rem; }
+  @media (min-width: 700px) { .stills .rejilla { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } .stills .tj { font-size: .88rem; } }
+
+  /* El precio y el sí (specs/2026-12-31-creador-hojas-animacion, T2 y T4): lo que cuesta se ve antes, y el botón que lo dice es el sí */
+  .hacer { position: sticky; bottom: 0; margin-top: 16px; display: grid; }
+  .hacer .grande { min-height: 50px; border-radius: 16px; box-shadow: 0 -10px 22px 8px var(--negro); } .hacer small { display: block; font-weight: 500; font-size: .74rem; }
+  .pago { position: fixed; inset: 0; z-index: 30; display: grid; align-items: end; justify-items: center; background: rgba(11,10,10,.72); }
+  .pago > div { width: min(100%, 520px); max-height: 88dvh; overflow-y: auto; display: grid; gap: 12px; padding: 20px 18px max(18px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--cuerpo); }
+  .pago h2 { margin: 0; font: 600 1.5rem/1.15 var(--display); } .pago p { margin: 0; color: var(--papel); font-size: .88rem; } .pago ul { list-style: none; margin: 0; padding: 0; }
+  .pago li { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid #45423f; font-size: .9rem; } .pago li b { flex: none; } .pago li.total { border: 0; font-weight: 700; font-size: 1.05rem; } .pago li.falta { color: var(--ambar); }
+  .pago .grande { min-height: 50px; border-radius: 16px; font-size: 1rem; } .pago .grande:disabled { opacity: .6; }
+  @media (min-width: 700px) { .pago { align-items: center; } .pago > div { border-radius: 22px; } }
+  @media (max-height: 500px) and (orientation: landscape) { .pago > div { width: min(100%, 760px); grid-template-columns: 1fr 230px; align-content: start; } .pago h2 { grid-column: 1 / -1; } .pago ul { grid-row: 2 / span 4; } }   /* acostado: la cuenta a un lado y los botones al otro, sin bajar */
+
+  /* Ver corrido (js/creador-corrido.js): la historia en movimiento, a pantalla y gratis */
+  .ver { flex: none; min-height: 44px; border: 1px solid #5a5650; border-radius: 999px; background: none; padding: 0 14px; font-weight: 700; font-size: .82rem; }
+  .corrido { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: center; gap: 12px; background: #0b0a0a;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .corrido .escena { position: relative; flex: none; width: min(100%, calc((100dvh - 230px) * 16 / 9)); align-self: center; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--papel); }
+  .corrido .escena > span { position: absolute; inset: 0; will-change: transform; }
+  .corrido .escena svg, .corrido .escena img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .corrido .escena .negro { background: #000; opacity: 0; pointer-events: none; }
+  .corrido .raya { flex: none; display: flex; gap: 3px; } .corrido .raya i { height: 4px; border-radius: 2px; background: #3a3937; overflow: hidden; } .corrido .raya b { display: block; height: 100%; background: var(--ambar); transform: scaleX(0); transform-origin: left; }
+  .corrido .lee { flex: none; min-height: 66px; } .corrido .lee small { display: block; color: var(--gris); font-size: .8rem; } .corrido .lee p { margin: 2px 0 0; font-size: 1rem; line-height: 1.35; }
+  .corrido .mandos { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; } .corrido .mandos span { margin-right: auto; white-space: nowrap; color: var(--gris); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .corrido .mandos button { min-width: 48px; min-height: 48px; border: 1px solid #5a5650; border-radius: 999px; background: none; font-size: 1.1rem; } .corrido .mandos button:disabled { opacity: .35; }
+  .corrido .mandos .va { min-width: 98px; border: 0; background: var(--ambar); color: #1a1310; font-weight: 700; font-size: .95rem; }
+  @media (orientation: landscape) and (max-height: 500px) { .corrido { gap: 6px; } .corrido .escena { width: min(100%, calc((100dvh - 142px) * 16 / 9)); } .corrido .lee { min-height: 40px; text-align: center; } .corrido .lee p { font-size: .9rem; margin: 0; } }
+
   /* Tu material */
   .material { position: absolute; inset: 0; overflow-y: auto; padding: 16px 14px; background: var(--cuerpo); }
   .material h2 { margin: 0 0 2px; font: 600 1.55rem/1.1 var(--display); }
@@ -290,6 +330,7 @@
     <div class="corcho" id="corcho">
       <div class="vacio" id="vacio"><h2>Describe la escena</h2><p>Di o escribe qué pasa: quién, dónde y qué hace. Yo la dibujo en tarjetas.</p></div>
       <div class="rejilla" id="rejilla"></div>
+      <div class="hacer" id="hacer" hidden><button class="grande" id="b-hacer" type="button"></button></div>
     </div>
     <section class="material" id="material" aria-label="Tu material">
       <h2>Tu material</h2>
@@ -341,6 +382,7 @@
 
   <div class="abajo">
     <div class="cuenta">
+      <button class="ver" id="b-ver" type="button" aria-label="Ver corrido" hidden>▶ Ver</button>
       <div class="barraT" id="barraT" aria-hidden="true"></div>
       <div class="tiempo"><b id="t-total">0:00</b> <span id="t-tope">/ 2:00</span><small id="t-queda">tomas de 3 a 8 s</small></div>
     </div>
@@ -354,9 +396,22 @@
   </div>
 </div>
 
+<div class="pago" id="pago" hidden role="dialog" aria-modal="true" aria-labelledby="pago-tit">
+  <div><h2 id="pago-tit"></h2><ul id="pago-lista"></ul><p id="pago-nota" aria-live="polite"></p>
+    <button class="grande" id="pago-si" type="button"></button><button class="grande sec" id="pago-no" type="button">Ahora no</button></div>
+</div>
+
+<div class="corrido" id="corrido" hidden role="dialog" aria-modal="true" aria-label="Ver corrido">
+  <button class="escena" data-c="escena" type="button" aria-label="Pausar o seguir"><span data-c="a"></span><span data-c="b"></span><span class="negro" data-c="negro"></span></button>
+  <div class="raya" data-c="raya" aria-hidden="true"></div>
+  <div class="lee" aria-live="polite"><small data-c="rotulo"></small><p data-c="texto"></p></div>
+  <div class="mandos"><span data-c="tiempo"></span><button data-c="ant" type="button" aria-label="Panel anterior">‹</button><button class="va" data-c="va" type="button">Pausa</button><button data-c="sig" type="button" aria-label="Panel siguiente">›</button><button data-c="x" type="button" aria-label="Cerrar">×</button></div>
+</div>
+
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
+<script src="../js/creador-corrido.js?v=2026-12-31"></script>
 <script src="../js/creador-luz.js?v=2026-12-31-escena"></script>
-<script src="../js/creador-lapiz.js?v=2026-12-31-hoja"></script>
+<script src="../js/creador-lapiz.js?v=2026-12-31-tablero"></script>
 <script>
 (function () {
   "use strict";
@@ -415,7 +470,9 @@
   function irAFase(f) {
     $("lamina").hidden = true;
     if (f === "still") S.escena.paneles.forEach(function (p) { p.still = L.fichaDeStoryboard(p, S.escena); });   // arranca con lo que dice el storyboard
-    S.escena.fase = f; S.campo = ""; S.fichaAlta = false; S.fichaCerrada = false; pintarFase(); pintarTablero([]); guardar();
+    S.escena.fase = f; S.campo = ""; S.fichaAlta = false; S.fichaCerrada = f === "still"; pintarFase();   // en los stills se ve primero el tablero; tocar uno abre su ficha
+    pintarTablero([]); guardar();
+    if (f === "still") aviso("Toca un still para ver su ficha, o ▶ Ver para verla corrida.", false, 5000);
   }
   function ponerDestino(d) { S.destino = d === "transicion" ? "transicion" : "escena"; $("b-destino").setAttribute("aria-pressed", S.destino === "transicion" ? "true" : "false"); pintarFase(); }
   $("b-destino").onclick = function () { ponerDestino(S.destino === "transicion" ? "escena" : "transicion"); };
@@ -483,6 +540,7 @@
       bl.appendChild(el("em", "", st.luz && !LUZ.esOriginal(st.luz) ? resumenLuz(st.luz) : "Di de dónde viene la luz y combina estilo, fondo y frente."));
       bl.onclick = function () { abrirLuz(p); };
       cu.appendChild(bl);
+      if (!S.escena.video && L.estadoStill(p, S.escena) !== "hecho") { var us = el("button", "pildora", "Hacer solo este still"); us.type = "button"; us.appendChild(el("em", "", "Primero ves cuánto cuesta.")); us.onclick = function () { verPrecio("still", [p.n]); }; cu.appendChild(us); }
     } else {
       var rs = el("button", "resumen" + (falta.length ? " falta" : ""), falta.length ? "Movie still: " + listos + " de " + total + " listos ▾" : "Movie still listo ✓ ▾");
       rs.type = "button"; rs.setAttribute("aria-expanded", S.stillAbierto ? "true" : "false"); rs.onclick = function () { S.stillAbierto = !S.stillAbierto; pintarFicha(); };
@@ -502,6 +560,7 @@
         var tn = p.transicion.notas; pl.appendChild(el("em", "", tn.length ? tn[tn.length - 1].texto + (tn.length > 1 ? " (y " + (tn.length - 1) + " más)" : "") : "Tócala y di cómo pasa al siguiente."));
         pl.onclick = function () { ponerDestino("transicion"); };
         cu.appendChild(pl);
+        if (!S.escena.video) { var an = el("button", "pildora", "Animar del " + p.n + " al " + (p.n + 1)); an.type = "button"; an.appendChild(el("em", "", "Primero ves cuánto cuesta.")); an.onclick = function () { verPrecio("paso", [p.n]); }; cu.appendChild(an); }
       }
     }
     box.appendChild(cu); cu.scrollTop = arriba;
@@ -604,7 +663,7 @@
       var suya = LUZ.esSuya(p.still.iluminacion, p.still.luz);
       if (LUZ.esOriginal(l)) { delete p.still.luz; if (suya) p.still.iluminacion = ""; }
       else { p.still.luz = l; p.still.iluminacion = LUZ.describir(l); }
-      cerrarLuz(); pintarFicha(); guardar();
+      cerrarLuz(); pintarTablero([]); pintarFicha(); guardar();
       aviso(LUZ.esOriginal(l) ? "El panel " + p.n + " vuelve a su luz original." : "Listo: la iluminación del panel " + p.n + " cambió en la ficha.");
     };
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && LZ) cerrarLuz(); });
@@ -725,7 +784,8 @@
   function giroDe(n) { var r = Math.sin(n * 12.9898) * 43758.5453; return ((r - Math.floor(r)) * 3 - 1.5).toFixed(2); }
   /* Redibuja el tablero; los paneles en «nuevos» entran dibujándose (uno tras otro). */
   function pintarTablero(nuevos) {
-    var e = S.escena, rj = $("rejilla"), ini = inicios(e.paneles);
+    var e = S.escena, rj = $("rejilla"), ini = inicios(e.paneles), stills = e.fase === "still";
+    $("corcho").classList.toggle("stills", stills && !!e.paneles.length); $("b-ver").hidden = !e.paneles.length;
     $("vacio").hidden = !!e.paneles.length;
     var viejas = {}; Array.prototype.forEach.call(rj.children, function (c) { viejas[c.dataset.n] = c; });
     rj.textContent = "";
@@ -734,16 +794,65 @@
       if (!b) {
         b = el("button", "tj"); b.type = "button"; b.dataset.n = p.n; b.dataset.v = firma(p, ini[i]);
         b.style.setProperty("--r", giroDe(p.n) + "deg");
-        b.innerHTML = L.tarjeta(p, e, { seq: e.seq, inicio: ini[i], foto: fotoPanel(p) });   // el SVG lo escribe solo el lápiz (con todo el texto escapado)
+        if (stills) stillDe(b, p, ini[i]); else b.innerHTML = L.tarjeta(p, e, { seq: e.seq, inicio: ini[i], foto: fotoPanel(p) });   // el SVG lo escribe solo el lápiz (con todo el texto escapado)
         b.setAttribute("aria-label", "Panel " + p.n + ": " + (p.nota || ""));
         if (nuevos.indexOf(p.n) >= 0 && !QUIETO) { b.classList.add("dibuja"); b.style.animationDelay = (nuevos.indexOf(p.n) * 0.14) + "s"; }
       }
       b.setAttribute("aria-pressed", S.foco === p.n ? "true" : "false");
       rj.appendChild(b);
     });
-    pintarCuenta();
+    pintarCuenta(); pintarHacer();
   }
-  function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo); }
+  function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo) + (S.escena.fase === "still" ? ":still:" + L.firmaStill(p) + L.estadoStill(p, S.escena) : ""); }
+  /* Un panel como dibujo suelto (o el cuadro real, si es de Tu material): el del tablero de stills y el de Ver corrido. */
+  function dibujoDe(p) {
+    var f = fotoPanel(p), d = el("span"); if (L.fotoOk(f)) { d = el("img"); d.alt = ""; d.src = f; return d; }
+    d.innerHTML = L.panel(p, S.escena, { limpio: true }); return d.firstChild;   // el SVG lo escribe solo el lápiz
+  }
+  var VIEJO = { hoja: "Lleva la hoja anterior", cambio: "Cambió" };
+  function stillDe(b, p, ini) {
+    var d = el("span", "dib"), v = VIEJO[L.estadoStill(p, S.escena)], st = p.still || {};
+    d.appendChild(dibujoDe(p)); d.appendChild(el("b", "", p.n)); d.appendChild(el("b", "", L.mmss(ini))); if (v) d.appendChild(el("em", "", v));
+    b.appendChild(d); b.appendChild(el("strong", "", L.rotulo(p))); b.appendChild(el("span", "", st.escena || p.nota)); if (st.efectos) b.appendChild(el("small", "", st.efectos));
+  }
+  /* ═════════ El precio y el sí ═════════
+     La cuenta la hace el Hub con la escena guardada (creadorPrecio); la página la muestra y el botón que dice el precio es el sí
+     (creadorSi). El Hub lo revisa todo otra vez. Todavía no genera ni cobra: lo dice aquí mismo. */
+  var PG = null;
+  function pintarHacer() { var l = S.escena.fase === "still" && !S.escena.video ? L.stillsPorHacer(S.escena) : [], b = $("b-hacer"); $("hacer").hidden = !l.length; b.textContent = l.length === 1 ? "Pasar 1 a still" : "Pasar los " + l.length + " a still"; b.appendChild(el("small", "", "Primero ves cuánto cuesta")); }
+  $("b-hacer").onclick = function () { verPrecio("still", L.stillsPorHacer(S.escena)); };
+  function verPrecio(que, ns) {
+    var yo = PG = { que: que, ns: ns, volver: document.activeElement }, li = $("pago-lista"), si = $("pago-si"), nota = $("pago-nota");
+    $("pago-tit").textContent = que === "paso" ? "Animar del " + ns[0] + " al " + (ns[0] + 1) : ns.length === 1 ? "Pasar el " + ns[0] + " a still" : "Pasar " + ns.length + " a still";
+    li.textContent = ""; nota.textContent = "Sacando la cuenta…"; si.hidden = true; $("pago").hidden = false; $("pago-no").focus({ preventScroll: true });
+    guardar(true).then(function (g) { return g && g.ok ? pedir("creadorPrecio", { id: S.escena.id, que: que, ns: ns }) : { ok: false, error: "No pude guardar la escena, así que no hay precio todavía." }; }).then(function (r) {
+      if (PG !== yo) return;   // se cerró o se pidió otro
+      if (!r || !r.ok) { nota.textContent = (r && r.error) || "No pude sacar la cuenta."; botonPago("Reintentar", function () { verPrecio(que, ns); }); return; }
+      r.partidas.concat([{ texto: "Total", precio: r.precio, total: true }]).forEach(function (x) { var f = el("li", x.total ? "total" : "", x.texto); f.appendChild(el("b", "", x.precio)); li.appendChild(f); });
+      r.falta.forEach(function (t) { li.appendChild(el("li", "falta", t)); });
+      if (r.falta.length) {
+        nota.textContent = "Antes falta eso. No se ha cobrado nada.";
+        var h = L.hojasFaltan(S.escena)[0]; if (h && /hoja/.test(r.falta[0])) botonPago("Ver la hoja de " + (h.nombre || h.id), function () { cerrarPago(); abrirHoja(h.id); });
+        return;
+      }
+      nota.textContent = r.encendido ? "Al tocar el botón se hace y se cobra." : "Todavía no está encendido: hoy no hace ni cobra nada.";
+      botonPago("Sí, hazlo · " + r.precio, function () {
+        si.disabled = true; $("pago-no").focus({ preventScroll: true }); pedir("creadorSi", { sello: r.sello, precio: r.precio, si: true }).then(function (z) { if (PG === yo) { si.hidden = true; nota.textContent = (z && (z.error || z.resumen)) || "No supe si se hizo. No lo toques otra vez sin revisar."; $("pago-no").textContent = "Listo"; } });
+      });
+    });
+  }
+  function botonPago(t, f) { var b = $("pago-si"); b.textContent = t; b.onclick = f; b.disabled = false; b.hidden = false; }
+  function cerrarPago() { var v = PG && PG.volver; PG = null; $("pago").hidden = true; $("pago-no").textContent = "Ahora no"; if (v && v.isConnected && v.focus) v.focus({ preventScroll: true }); }
+  $("pago-no").onclick = cerrarPago; $("pago").addEventListener("click", function (e) { if (e.target === this) cerrarPago(); });
+  $("pago").addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { e.stopPropagation(); cerrarPago(); } else if (e.key === "Tab") { var a = $("pago-si"), o = $("pago-no"); e.preventDefault(); (document.activeElement === o && !a.hidden && !a.disabled ? a : o).focus(); }
+  });
+  /* Ver corrido: la historia con sus tiempos, su cámara y sus pasos, gratis (js/creador-corrido.js). Al cerrar, queda en foco el panel donde ibas. */
+  $("b-ver").onclick = function () {
+    if (!S.escena.paneles.length) return;
+    window.CreadorCorrido.abrir({ caja: $("corrido"), paneles: S.escena.paneles, quieto: QUIETO, dibuja: dibujoDe,
+      pie: function (p) { return { rotulo: p.n + " de " + S.escena.paneles.length + " · " + L.rotulo(p), texto: (p.dialogo ? p.dialogo + " " : "") + ((p.still && p.still.escena) || p.nota) }; } });
+  };
   $("rejilla").addEventListener("click", function (ev) {
     var b = ev.target.closest(".tj"); if (!b) return;
     var n = Number(b.dataset.n); enfocar(S.foco === n && !S.fichaCerrada ? 0 : n);   // con la ficha cerrada, tocar su panel la abre otra vez
@@ -916,7 +1025,7 @@
     if (!r.ok) { aviso(r.error, true); return; }
     oido(S.destino === "transicion" ? "Transición del " + S.foco : "Nota del " + S.foco, texto);
     S.escena.paneles = L.normalizar(r.escena).paneles;
-    pintarFicha(); guardar();
+    pintarTablero([]); pintarFicha(); guardar();
   }
   function fichaPorVoz(texto) {
     texto = String(texto || "").trim(); if (!texto || S.ocupado) return;
@@ -932,7 +1041,7 @@
       if (campo) { var solo = {}; if (cambios[campo] != null) solo[campo] = cambios[campo]; cambios = solo;
         if (cambios[campo] == null) { aviso("No cambió " + NOMBRES[campo].toLowerCase() + ". Dilo de otra forma.", true, 5000); return; } }   // con una fila tocada, cambia solo ese campo
       var a = L.aplicarFicha(S.escena, n, cambios); if (!a.ok) { aviso(a.error, true); return; }
-      S.escena.paneles = a.escena.paneles; if (S.campo === campo) S.campo = ""; pintarFase(); aviso(campo ? "Cambié " + NOMBRES[campo].toLowerCase() + "." : r.resumen || "Listo.", false, 4000); guardar();
+      S.escena.paneles = a.escena.paneles; if (S.campo === campo) S.campo = ""; pintarTablero([]); pintarFase(); aviso(campo ? "Cambié " + NOMBRES[campo].toLowerCase() + "." : r.resumen || "Listo.", false, 4000); guardar();
     });
   }
   function describir(texto, hoja) {
@@ -969,7 +1078,7 @@
       guardar();
     }).catch(function (err) { ocupado(""); aviso(String((err && err.message) || err), true, 6000); });
   }
-  function guardar() { if (!S.escena.id) return; pedir("creadorGuardar", { escena: escenaParaHub(true) }).then(function (r) { if (r && !r.ok && r.error) aviso(r.error, true); }); }
+  function guardar(callado) { if (!S.escena.id) return Promise.resolve({ ok: false }); return pedir("creadorGuardar", { escena: escenaParaHub(true) }).then(function (r) { if (r && !r.ok && r.error && !callado) aviso(r.error, true); return r; }); }
   $("f-texto").addEventListener("submit", function (ev) { ev.preventDefault(); var i = $("i-texto"), t = i.value; i.value = ""; i.blur(); if ((S.escena.fase || "storyboard") === "creacion" && $("lamina").hidden) notaPorVoz(t, true); else decir(t); });
 
   /* El micrófono único (js/sa-microfono.js): en la app, el reconocimiento del teléfono; fuera, el del navegador. */
@@ -1035,7 +1144,7 @@
     var e = L.normalizar(r.escena); e.id = r.escena.id;
     e.material = (r.escena.material || []).map(function (m) { return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: (m.fotos || []).map(function (c) { return { s: c.s, id: c.id }; }) }; });
     e.paneles = L.tope(e.paneles, e.material, L.limites(e)).paneles; S.escena = e;
-    verMaterial(false); verTuVideo(false); pintarMaterial(); pintarTablero([]); pintarFase(); pintarArtista();
+    verMaterial(false); S.fichaCerrada = S.escena.fase === "still"; verTuVideo(false); pintarMaterial(); pintarTablero([]); pintarFase(); pintarArtista();
     if (r.escena.sinHoja) aviso("No encontré la hoja de " + r.escena.sinHoja.join(", ") + ". Descríbelo otra vez.", true, 8000);
   });
 })();

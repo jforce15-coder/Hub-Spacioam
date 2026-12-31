@@ -56,13 +56,13 @@ var CUPO_TAREAS_ = {
   avlProcesar_: ['alma', ''], avisoWaRespaldo_: ['alma', ''], epiSnapSiToca_: ['alma', ''], amlsSiToca_: ['alma', ''],
   amanoPrepararSiToca_: ['alma', ''], vozChicoSiToca_: ['alma', ''],
   claudioRespaldoRevisar_: ['pedido', ''], claudioRelevoRevisar_: ['pedido', ''], claudioRelevoPedido_: ['pedido', ''], claudioMemoriaPedido_: ['pedido', ''], paraClaudeVozProcesar_: ['pedido', ''], escalarRevisar_: ['pedido', ''],
-  paraAlmaRevisar_: ['pedido', ''], hiloUnicoRevisar_: ['pedido', ''], pagProcesar_: ['pedido', ''],
+  paraAlmaRevisar_: ['pedido', ''], hiloUnicoRevisar_: ['pedido', ''], eleccionesSalir_: ['pedido', '', 'sin red'], pagProcesar_: ['pedido', ''],
   pendLimpiar_: ['fondo', '', 'pregunta en pendContexto_'], promesasRevisar_: ['fondo', ''], vigProcesar_: ['fondo', ''], pubSoloRevisar_: ['fondo', ''],
   lecturaRespaldo_: ['fondo', ''], temasMigrar_: ['fondo', '', 'sin red'], temasRenombrar_: ['fondo', '', 'sin red'],
   buzonRevisar_: ['fondo', '', 'sin red'], ctriProgramado_: ['fondo', '', 'sin red'],
   /* procesarCola, dentro de la pausa del 60 % */
   correoCopiasRevisar_: ['fondo', ''], vozRecoger_: ['fondo', ''], archivoSiToca_: ['fondo', ''], bandejaCodigosReparar_: ['fondo', ''], vozSyncSiToca_: ['fondo', ''],
-  contactosProcesar_: ['fondo', ''], contactosConocidosSiToca_: ['fondo', ''], usoMensualSiToca_: ['fondo', ''], microRevisar_: ['fondo', ''],
+  contactosProcesar_: ['fondo', ''], contactosConocidosSiToca_: ['fondo', ''], usoMensualSiToca_: ['fondo', ''], microRevisar_: ['fondo', ''], sesSinTrabajoRevisar_: ['fondo', '', 'sin red'],
   mcDirectaSiToca_: ['fondo', ''], socioPlantillaAsegurar_: ['fondo', ''], seguimPlantillaAsegurar_: ['fondo', ''], kmtNotasSiToca_: ['fondo', ''],
   /* Las partes de promesasRevisar_, cada una con su nombre en «Uso» (para medir cuál gasta: era el 1.º el 18-dic, 2 880 al día).
      promesasEscalar_ es de huéspedes: escala lo que se le prometió a un huésped y no se cumplió. */

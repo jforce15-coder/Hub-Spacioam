@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const dir = process.argv[2] || path.join(__dirname, '..', 'apps-script'), lee = f => fs.readFileSync(path.join(dir, f), 'utf8');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
-let P = {}, cache = {}, mem = '', chat = [], ocupada = false, reloj = 0;
+let cuidadas = 0, P = {}, cache = {}, mem = '', chat = [], ocupada = false, reloj = 0;
 const JUAN = 'juan@prueba', adm = { email: JUAN, principal: true };
 const it = l => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; };
 let editores = []; const quien = e => ({ getEmail: () => e });
@@ -15,7 +15,7 @@ const ctx = vm.createContext({ console, JSON, Date, String, Array, Math,
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => k in P ? P[k] : null, setProperty: (k, v) => { P[k] = String(v); } }) },
   CacheService: { getScriptCache: () => ({ get: k => k in cache ? cache[k] : null, put: (k, v) => { cache[k] = String(v); } }) },
   Session: { getEffectiveUser: () => quien('alma@prueba') }, secretosTexto_: t => String(t).replace(/Bearer \w+/g, '[tachado]'), literalNorm_: t => String(t).toLowerCase(),
-  DriveApp: { Access: { PRIVATE: 'PRIVADO' }, getFolderById: () => raiz }, vvCarpetaDev_: () => 'dev', cupoPermite_: () => true, agPrincipal_: () => adm, CHAT_DESARROLLO_: {}, chatEsDesarrollo_: m => m.des,
+  DriveApp: { Access: { PRIVATE: 'PRIVADO' }, getFolderById: () => raiz }, vvCarpetaDev_: () => 'dev', cupoPermite_: () => true, eleccionesCuidar_: () => { cuidadas++; throw new Error('Drive lento'); }, agPrincipal_: () => adm, CHAT_DESARROLLO_: {}, chatEsDesarrollo_: m => m.des,
   claudioMemoria_: b => { if (!b.linea) return { ok: true, texto: mem }; if (ocupada) return { ok: false, reintenta: true }; if (mem.indexOf(b.linea) < 0) mem += b.linea + '\n'; return { ok: true }; },
   claudioMemoriaLlave_: t => /sk-/.test(t), paraClaudeHuella_: t => String(t), opGuardar_: (a, de, canal, texto) => chat.push({ ts: 't' + chat.length, de, canal, texto, des: true }), opFilas_: () => chat });
 vm.runInContext(lee('hilounico.js'), ctx);
@@ -44,4 +44,5 @@ ok(ctx.hiloCopiaMemoria_('Haz esto: el alquiler de la casa nueva lo paga el soci
 ok(/Juan eligió A/.test(ctx.hiloMemoriaBloque_()) && /nunca su sí/.test(ctx.hiloMemoriaBloque_()), 'la ficha de Claudio trae la Memoria como dato, no como permiso');
 ok(/hiloMemoriaBloque_\(\)/.test(lee('claudiolocal.js')) && /hiloMemoriaBloque_\(\)/.test(lee('claudioacciones.js')) && !/hiloMemoriaBloque_/.test(lee('claudio.js')) && /'hilo_mem'/.test(lee('claudiorelevo.js')) && /hiloUnicoRevisar_\(\)/.test(lee('Código.js')), 'está conectado: la ficha, la Memoria y la cola');
 ok(!/waEnviar_|MailApp|GmailApp|unirCambio_|UrlFetchApp|\buf_\(/.test(lee('hilounico.js')), 'de aquí no sale ningún envío ni unión');
+ok(cuidadas > 3, 'cada vuelta cuida que el archivo de las elecciones siga privado (eleccionessesion.js), y si eso falla el hilo sigue');
 process.exit(fallo);

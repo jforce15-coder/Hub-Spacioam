@@ -283,4 +283,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 256 | [Arriba de Alma, en el inicio, no hay ningún widget: la Pantalla de Alma queda apagada](256-sin-widget-arriba-de-alma.md) (cambia la 121 y la 167) | vigente |
 | 257 | [Oferta: Alma la calcula y la sigue, Juan da un solo sí, una persona toca «Enviar» en Airbnb, y el precio en el calendario nace apagado](257-oferta-con-si-de-juan.md) (parte de la 013 y la 057) | vigente |
 | 258 | [Reportes y Pruebas son partes aparte del Hub: nacen apagadas y, encendidas, le devuelven más de 200 KB](258-reportes-y-pruebas-aparte.md) (completa la 021 y la 207) | vigente |
+| 264 | [La hoja que manda: un personaje tiene una sola hoja aprobada, fuera de la escena](264-la-hoja-que-manda.md) | vigente |
 | 254 | [Tres rutas de video y dos de imagen: cada una con la API oficial de su proveedor, y quien pide nombra el motor](254-tres-rutas-de-video.md) (completa la 102) | vigente |

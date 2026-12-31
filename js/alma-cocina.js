@@ -44,6 +44,7 @@
     if (typeof d.term === "number" && d.term >= 40 && d.term <= 99) o.term = d.term;
     ["receta", "paso", "termino", "dia", "titulo", "jam"].forEach(function (k) { if (d[k]) o[k] = corto(d[k], 80); });
     if (+d.de >= 1) o.de = Math.round(+d.de);
+    if (+d.minimo >= 1) o.minimo = Math.round(+d.minimo);   // los minutos mínimos del término (Recetario.TERM, la única tabla)
     return o;
   }
   /* Guarda dónde quedó la Cocina (la única que escribe CLAVE). */
@@ -90,12 +91,13 @@
     return " El Joule: " + (c.receta ? "«" + corto(c.receta, 60) + "»" : "cocción libre") + (typeof c.objetivo === "number" ? " a " + gr(c.objetivo) + " °C" : "") + ", " + e + ".";
   }
   function termino(o) {
-    if (!o || o.pagina !== "recetario" || PANT[o.pant] || !o.term) return "";
-    return ", término " + gr(o.term) + " °C" + (o.termino ? " (" + o.termino + ")" : "");
+    if (!o || o.pagina !== "recetario" || PANT[o.pant] || !o.term || !o.minimo) return "";   // sin mínimo: uno guardado de antes, que quizá ya no existe (52 °C). Decisión 261 (docs/decisiones/261-carne-molida-segura.md)
+    return ", término " + gr(o.term) + " °C" + (o.termino ? " (" + o.termino + ")" : "") + ", mínimo " + tiempo(o.minimo * 60) + " en el agua (congelada, 1 h más)";
   }
   /* Lo que Alma sabe en la Cocina (contextual_update de la llamada). */
   function contexto(o, c, ahora) {
     return "COCINA (lo que Juan ve ahora en la app de Alma): " + lugar(o) + termino(o) + "." + (o && o.jam ? " " + o.jam + " (el anfitrión marca el paso; Decisión 123 (docs/decisiones/123-jam-session-cocina.md))." : "") + coccion(c, ahora) +
+      (termino(o) ? " Carne molida: nunca sugieras menos temperatura ni menos tiempo que ese mínimo, ni menos de 56 °C; para niños, embarazadas, mayores o defensas bajas, 71 °C en el centro." : "") +
       " Habla de esto: la receta, el paso, el término, el Joule o lo que está cocinando. Si Juan cambia a un tema que no es la cocina, llama a " +
       HERRAMIENTA + " con cocina=false, en silencio, y sigue con lo que pidió: la app se va al inicio. Si después vuelve a la cocina o a lo que cocina, llama a " +
       HERRAMIENTA + " con cocina=true: la app regresa a esa pantalla.";

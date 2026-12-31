@@ -24,12 +24,12 @@
   body { margin: 0; background: var(--fondo); color: var(--tinta); font: 500 14px/1.45 Montserrat, system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; }
   [hidden] { display: none !important; }
-  .serif { font-family: Valky, "Cormorant Garamond", Georgia, serif; font-weight: 400; }
+  .serif { font-family: var(--letra-alma); font-weight: 500; letter-spacing: -.01em; }
   .app { display: grid; grid-template-columns: minmax(330px, 400px) 1fr; height: 100vh; height: 100dvh; }
   .izq { display: flex; flex-direction: column; min-height: 0; background: linear-gradient(180deg, #EFE6E2 0%, #FAF8F6 220px); border-right: 1px solid var(--linea); }
   .der { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--fondo); }
   .cab { display: flex; align-items: center; gap: 12px; padding: max(18px, env(safe-area-inset-top)) 16px 10px; }
-  .cab h1 { font-size: 29px; line-height: 1; margin: 0; flex: 1; min-width: 0; }
+  .cab h1 { font-size: 26px; line-height: 1; margin: 0; flex: 1; min-width: 0; }
   /* La ranura de la roca (Una sola roca, Juan 27-nov-2026: A): aquí se encaja la roca de siempre, con su menú (SANav.pagina). */
   .ranura-roca { width: 9px; height: 76px; flex: none; }   /* alto de la roca: no se encima con la búsqueda */
   .cerrar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.8); text-decoration: none; color: var(--tinta); flex: none; font-size: 18px; box-shadow: 0 6px 14px -10px rgba(70,50,40,.5); }
@@ -52,7 +52,7 @@
   .esf.on { color: var(--tinta); } .esf.on .pz { background: var(--c); color: #fff; }
   .esf.vacia { opacity: .45; }
   .lista { flex: 1; overflow-y: auto; padding: 0 16px 120px; min-height: 0; }
-  .grupo { display: flex; align-items: center; gap: 8px; margin: 14px 2px 8px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
+  .grupo { display: flex; align-items: center; gap: 8px; margin: 14px 2px 8px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; font-family: var(--letra-rotulo); font-weight: 700; }
   .grupo .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
   .grupo .n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #B8B2AE; color: #fff; display: inline-grid; place-items: center; letter-spacing: 0; font-size: 11px; }
   .grupo .n.rojo { background: var(--rojo); }
@@ -100,7 +100,7 @@
   .msg.nos { align-self: flex-end; background: #1F1F1F; color: #fff; }
   .msg .meta { font-size: 11px; color: var(--tenue); margin-top: 4px; } .msg.nos .meta { color: #BDB6B2; }
   .propone { align-self: flex-end; max-width: 84%; border-radius: 18px; padding: 14px 16px; background: linear-gradient(#fff,#fff) padding-box, linear-gradient(100deg,#E64E37,#EE7552 45%,#F59D68) border-box; border: 1.5px solid transparent; }
-  .propone .k { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #D9583A; font-weight: 700; margin-bottom: 6px; }
+  .propone .k { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-family: var(--letra-rotulo); color: #D9583A; font-weight: 700; margin-bottom: 6px; }
   .btn { border: 0; border-radius: 999px; padding: 0 18px; min-height: 44px; font-weight: 600; background: #1F1F1F; color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
   .btn.claro { background: #F1EDE9; color: var(--tinta); }
   .der .vacio { margin: auto; }
@@ -111,7 +111,7 @@
     .app { display: flex; flex-direction: column; }
     .izq { flex: 1; border-right: 0; }
     .der { display: none; }
-    .cab h1 { font-size: clamp(22px, 7vw, 29px); }
+    .cab h1 { font-size: clamp(19px, 6.2vw, 26px); }
     body.t-tema .izq .lista { display: none; }
   }
   @media (min-width: 900px) { .solo-tel { display: none !important; } }
@@ -140,13 +140,13 @@
 
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-copia.js?v=2026-12-30-vivo"></script>
-<script src="../js/sa-nav.js?v=2026-12-29-solecito"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-letra"></script>
 <script src="../js/alma-client.js?v=2026-12-28-chats"></script>
 <script src="../js/sa-compositor.js?v=2026-12-25-record"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-12-24-al-instante"></script>
 <script src="../js/sa-ui.js?v=2026-12-22-limite2"></script>
-<script src="../js/sa-pasos.js?v=2026-12-22-limite2"></script>
+<script src="../js/sa-pasos.js?v=2026-12-31-letra"></script>
 <script src="../js/sa-chat.js?v=2026-12-24-al-instante"></script>
 <script>
 (function () {

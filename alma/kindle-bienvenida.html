@@ -22,6 +22,7 @@
      diccionario EN de la página, por texto exacto) y lo que arma el script pasa por t(). Lo que manda el Hub (errores,
      temas, Alma, el texto para su Claude) ya llega en inglés (kiT_, apps-script/kindleidioma_celular.js). Antes de saber
      de qué Kindle es, el idioma del celular. Revisión: .github/kindle-celular-ingles.js. -->
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
 <style>
 :root{--papel:#f6f3ee;--tarjeta:#fffdf9;--tinta:#1d1b18;--suave:#6b655c;--linea:#e4ded4;--marca:#2f4a3a;--marca-suave:#e3ebe5;--aviso:#9a3b2e;--ok:#2f6b45;--sombra:0 1px 2px rgba(30,25,15,.06),0 8px 24px rgba(30,25,15,.06)}
 @media (prefers-color-scheme:dark){:root{--papel:#141311;--tarjeta:#1e1c19;--tinta:#f1ece4;--suave:#a39c90;--linea:#34302a;--marca:#9cc3a8;--marca-suave:#22302a;--aviso:#e08c7c;--ok:#8fcaa2;--sombra:none}}
@@ -31,8 +32,8 @@ html,body{margin:0;background:var(--papel);color:var(--tinta);font:17px/1.45 -ap
 .puntos{display:flex;gap:6px;justify-content:center;margin:4px 0 22px}
 .puntos i{width:28px;height:4px;border-radius:2px;background:var(--linea)}
 .puntos i.ya{background:var(--marca)}
-.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--suave);margin:0 0 6px}
-h1{font:600 30px/1.15 "New York","Iowan Old Style",Georgia,serif;margin:0 0 10px;letter-spacing:-.01em}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-family:var(--letra-rotulo);color:var(--suave);margin:0 0 6px}
+h1{font:500 26px/1.16 var(--letra-alma);margin:0 0 10px;letter-spacing:-.01em}
 h2{font-size:18px;margin:26px 0 8px}
 p{margin:0 0 12px}
 .suave{color:var(--suave)}
@@ -87,7 +88,7 @@ p{margin:0 0 12px}
 .globo.alma{align-self:flex-start;background:var(--tarjeta);border:1px solid var(--linea);border-bottom-left-radius:6px;box-shadow:var(--sombra)}
 .globo.ella{align-self:flex-end;background:var(--marca);color:var(--papel);border-bottom-right-radius:6px}
 .globo.pensando{color:var(--suave);font-style:italic}
-.quien{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin:0 0 2px 4px}
+.quien{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-family:var(--letra-rotulo);color:var(--suave);margin:0 0 2px 4px}
 .escribir{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
 .escribir textarea{flex:1;font:inherit;font-size:16px;color:var(--tinta);background:var(--tarjeta);border:1.5px solid var(--linea);border-radius:14px;padding:12px 14px;min-height:52px;resize:none}
 .escribir textarea:focus{outline:none;border-color:var(--marca)}
@@ -96,7 +97,7 @@ p{margin:0 0 12px}
 .kindle{background:#c9c6c0;border-radius:14px;padding:8px;aspect-ratio:1024/758;display:grid;gap:6px;margin-top:10px;box-shadow:inset 0 0 0 6px #2b2a28}
 .kindle div{background:#fbfaf7;color:#1b1b1b;border-radius:8px;padding:8px 9px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .kindle strong{font-size:12px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kindle small{font-size:9px;color:#777;text-transform:uppercase;letter-spacing:.06em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kindle small{font-size:9px;color:#777;text-transform:uppercase;font-family:var(--letra-rotulo);letter-spacing:.06em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kindle em{font-style:normal;font-weight:700;font-size:22px;color:#bbb;margin-top:auto}
 .kindle i{display:block;height:7px;border:1.5px solid #333;border-radius:4px;margin-top:auto}
 .kindle u{display:flex;gap:3px;margin-top:auto;text-decoration:none}
@@ -105,7 +106,7 @@ p{margin:0 0 12px}
 .bloques li{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:11px 13px;margin-bottom:8px}
 .bloques li strong{display:block;font-size:15px}
 .bloques li span{display:block;font-size:13px;color:var(--suave);margin-top:2px}
-.bloques li .etiqueta,.etiqueta{display:inline-block;margin-top:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--marca);background:var(--marca-suave);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.bloques li .etiqueta,.etiqueta{display:inline-block;margin-top:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-family:var(--letra-rotulo);color:var(--marca);background:var(--marca-suave);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
 .copiar{background:var(--tarjeta);border:1px solid var(--linea);border-radius:16px;margin-top:16px;overflow:hidden}
 .copiar pre{margin:0;padding:14px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-wrap:break-word;max-height:280px;overflow:auto;color:var(--tinta)}
 .copiar .boton{border-radius:0}

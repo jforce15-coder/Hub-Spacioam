@@ -4,9 +4,9 @@
    2. qué frases dicen que sigue adentro;
    3. apagado de fábrica: ni apunta ni llama;
    4. el turno solo apunta, sin internet; a Epi va una vez por reserva, solo el apartamento, la fecha, la señal y la hora;
-   5. si después escribe que sigue adentro, se corrige; y si luego sale, se vuelve a contar;
+   5. si después escribe que sigue adentro, se corrige; y si luego sale, se vuelve a contar; «sigo adentro» se reintenta todo el día;
    6. otra fecha de salida, una reserva sin confirmar o un número sin reserva no cuentan;
-   7. si Epi no contesta, reintenta hasta 5 veces y no lanza; con Epi apagado, no insiste;
+   7. si Epi no contesta, «ya salió» se intenta hasta 5 veces y no lanza; con Epi apagado, no insiste;
    8. el gancho en Código.js: antes de mirar si el equipo ya contestó, y con su try/catch.
    node .github/salida-real.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -22,8 +22,8 @@ function caja(o) {
     console: { log() {}, warn() {}, error() {} }, JSON, Date: D, Math, String, Number, Object, Array, RegExp,
     CFG: { TZ: 'America/Guatemala' }, ahora_: () => new D(), s_: v => (v === undefined || v === null ? '' : String(v)),
     Utilities: { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * 3600000).toISOString(); return f === 'yyyy-MM-dd' ? g.slice(0, 10) : g.slice(0, 10) + ' ' + g.slice(11, 16); } },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in S.props ? S.props[k] : null), setProperty: (k, v) => { S.props[k] = String(v); } }) },
-    conCandado_: fn => { S.candado++; try { return fn(); } finally { S.candado--; } },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in S.props ? S.props[k] : null), setProperty: (k, v) => { S.props[k] = String(v); }, deleteProperty: k => { delete S.props[k]; } }) },
+    conCandado_: (fn, op) => { if (S.ocupado) return typeof op.ocupado === 'function' ? op.ocupado() : op.ocupado; S.candado++; try { return fn(); } finally { S.candado--; } },
     cupoCanal_() {}, reservaEstadoOk_: e => e === 'accepted',
     hosp_: () => { S.hosp++; if (S.candado) S.redConCandado++; return S.reserva || { code: 200, json: { data: { status: 'accepted', check_out: '2026-12-30T11:00:00-06:00', guest: { first_name: 'Prueba' }, code: 'PRUEBA', properties: [{ name: 'Z10 - Ejemplo - 101' }] } } }; },
     epiPost_: (accion, p) => { if (S.candado) S.redConCandado++; S.epi.push({ accion, p }); if (S.epiFalla) throw new Error('Epi HTTP 500'); return { ok: true, data: S.epiDice || { ok: true, modo: 'ensayo' } }; }
@@ -39,7 +39,9 @@ const SI = ['Ya salimos', 'Hola, ya salimos. Muchas gracias por todo!', 'Buenos 
   'Ya entregamos', 'Ya entregamos las llaves en recepción', 'Ya entregamos el apartamento', 'Dejamos las llaves en la garita', 'Ya hicimos el check-out', 'Hicimos check out, gracias por todo', 'Ya desocupamos',
   'Ya dejamos el apto. Las toallas están en el baño.', 'ya salimos al aeropuerto', 'Ya salimos, esperamos volver pronto!', 'Ya salimos a las 8', 'Todo excelente, ya salimos y dejamos todo en orden',
   'We just checked out', "We've checked out, thank you!", 'Hi! We already left the apartment. Thanks for everything', 'We left, thanks', "I've just left for the airport", 'We are out of the apartment', 'Just wanted to say we checked out at 9',
-  'Sí, ya salimos', 'Si, ya salimos', 'Ahora si ya salimos', 'Já saímos, obrigado', 'Ya salimos. ¿Me pueden mandar la factura?'];
+  'Sí, ya salimos', 'Si, ya salimos', 'Ahora si ya salimos', 'Já saímos, obrigado', 'Ya salimos. ¿Me pueden mandar la factura?',
+  'Mi esposa y yo ya salimos', 'My wife and I just left', 'Ya salimos, no queda nadie', 'We checked out, nobody is inside', 'Ya salimos, a mi familia le encantó', 'We just checked out, my family loved the place!', 'We left, hope to come back soon',
+  'We left at 9:30 am, thank you', 'Ya salimos a las 9:15 am, gracias', 'Ya salimos, nos regresamos a casa', 'Ya salimos hace 10 min para el aeropuerto', 'Ya salimos. Se quedó el cargador en el cuarto', 'We left, our bags are still in the apartment', 'Ya salimos, estamos aquí en el lobby', 'Ya salimos todos, gracias'];
 SI.forEach(t => ok(dice(t) === 'salio', 'cuenta: «' + t + '»'));
 const NO = ['Vamos saliendo', 'Ya vamos saliendo', 'Gracias por todo', 'Ok', 'Muchas gracias, todo excelente', 'Ya casi salimos', 'Salimos en 10 minutos', 'Ya salimos en 10 minutos', 'Ya salimos en un rato', '¿Ya salimos en el sistema?',
   '¿A qué hora salimos?', 'Les aviso cuando ya salimos', 'Cuando ya salimos les escribo', 'Ya salimos a desayunar', 'Ya salimos a caminar un rato', 'Ya salimos de Antigua, llegamos en una hora', 'Ya salimos por un café',
@@ -47,12 +49,25 @@ const NO = ['Vamos saliendo', 'Ya vamos saliendo', 'Gracias por todo', 'Ok', 'Mu
   'Ya salimos pero regresamos por una maleta', 'Ya salimos, volvemos en una hora', 'Ya salimos, pero queda mi hermano', 'Todavía no hacemos check out', 'No hemos hecho el check out', 'Nos vamos mañana',
   "We're leaving now", 'We are checking out', 'On our way out', 'We will let you know when we checked out', 'We left a charger in the apartment', 'We left our bags at reception', 'We left the keys inside', 'We checked out the pool, it is great',
   "We haven't checked out yet", 'Has the previous guest checked out?', 'We are out of towels', "We're out", 'We left for dinner', 'We just left, coming back for our bags', 'Thanks for everything, bye!', 'Thank you for the stay', '¿Cómo hacemos el check out?', '',
-  'Hasta pronto, feliz año', 'Ya salimos todos menos mi papá', 'Ya salimos, los demás salen a las 11', 'Avísenme si ya salimos bien del sistema', 'Si ya salimos, ¿podemos dejar las maletas?', '¿Ya salimos?', 'Ya entregamos el apartamento?', 'We checked out?'];
+  'Hasta pronto, feliz año', 'Ya salimos todos menos mi papá', 'Ya salimos, los demás salen a las 11', 'Avísenme si ya salimos bien del sistema', 'Si ya salimos, ¿podemos dejar las maletas?', '¿Ya salimos?', 'Ya entregamos el apartamento?', 'We checked out?',
+  'We left at 9 for breakfast', 'Ya salimos a las 9 a desayunar', 'Ya salimos, vamos por un café', 'Ya salimos, vamos a almorzar y regresamos', 'We left, going for a walk', 'We just left, be back soon', 'Ya salimos, ahorita volvemos', 'Ya salí un rato',
+  'Ya salí, mi esposa no', 'Ya salí, falta mi hermano', 'Ya salí. Los demás salen después', 'I left. My friends will drop the keys', 'Ya salí yo solo', 'We checked out, my wife is in the lobby', 'Ya salimos. Mi papá entrega las llaves',
+  'Ya salí. Ana está en el apartamento', 'Ya salí. Ana sale a las 11', 'I left. Sarah is upstairs', 'I left. Sarah leaves at 11', "We're out of the apartment, but not everyone", 'Ya salimos, menos mi tío', 'Half of us left', 'Ya hicimos check out pero necesitamos 10 minutos más',
+  "We've checked out but still need a few minutes", 'Ya hicimos check out, bajamos en un momento', 'Ya salimos a las 9 para Antigua', 'We left at 9 for a hike', 'We just left to get breakfast'];
 NO.forEach(t => ok(dice(t) !== 'salio', 'no cuenta: «' + t + '»'));
 const ADENTRO = ['Perdón, todavía estamos aquí', 'Seguimos en el apartamento', 'Aún no hemos salido', 'Todavía no salimos', 'Estamos todavía adentro', 'Seguimos adentro, salimos en 20 minutos', 'Sorry, we are still here', "We're still in the apartment",
-  "We haven't left yet", 'Regresamos al apartamento por algo', 'Ya salimos, pero mi hermano sigue adentro', 'Todavía estamos en el apto 302', 'Ainda estamos aqui', 'Ya salimos. Mi papá todavía está en el apartamento', 'We left, my wife is still there'];
+  "We haven't left yet", 'Regresamos al apartamento por algo', 'Ya salimos, pero mi hermano sigue adentro', 'Todavía estamos en el apto 302', 'Ainda estamos aqui', 'Ya salimos. Mi papá todavía está en el apartamento', 'We left, my wife is still there',
+  'Ya salí, mi esposa sigue durmiendo', 'Ya salí. Mis papás se quedan hasta las 11', 'I left. My wife is in the apartment', 'We just left, the kids are upstairs', 'Ya salimos, mi hermana está en el baño', 'Ya salí, mis amigos están empacando',
+  'Ya salí. Queda mi mamá', 'Ya salimos, se queda un amigo', 'I just left, my parents are staying until 11', 'I left, my friend is still sleeping', 'We checked out but two of us are still packing', 'Ya salí. Carlos sigue durmiendo', 'Ya salí, ella se queda ahí',
+  'Ya nos fuimos, los niños todavía están adentro', 'I left, the others leave at 11', "I left, my husband hasn't left yet", 'Ya salí; mis papás salen a las 11', 'I checked out. Someone is inside', 'Mi esposa sigue en el cuarto', 'Estamos empacando', "We're packing", 'Ya salí, mi perro está adentro',
+  'Ya salí, mi esposo se quedó dormido', 'Ya salí, mi esposa se está bañando', 'Ya hicimos check out en la app, estamos terminando de empacar', 'I just left. She will leave at noon', 'We left, there are two people inside', "I left, wife's asleep", 'Ya salí. Ana se queda hasta las 11', 'Mi esposa y yo seguimos durmiendo', 'Já saí, minha esposa ainda está dormindo'];
 ADENTRO.forEach(t => ok(dice(t) === 'adentro', 'sigue adentro: «' + t + '»'));
-['Mi maleta sigue ahí', 'Our bags are still there', 'Seguimos aquí en Guatemala hasta el lunes', 'We are still in Guatemala', 'Estamos en el lobby', 'Ya salimos', 'Gracias', '¿Todavía estamos a tiempo de pedir la factura?'].forEach(t => ok(dice(t) !== 'adentro', 'no es «sigue adentro»: «' + t + '»'));
+['Mi maleta sigue ahí', 'Our bags are still there', 'Seguimos aquí en Guatemala hasta el lunes', 'We are still in Guatemala', 'Estamos en el lobby', 'Ya salimos, mi mamá se queda en Guatemala', 'My wife is at the airport', 'Mi hermano se quedó en otro hotel', 'Ya no queda nadie adentro', 'Mis papás se quedaron encantados', 'Ya salimos, no hay nadie en el apartamento', 'Ya salimos', 'Gracias', '¿Todavía estamos a tiempo de pedir la factura?'].forEach(t => ok(dice(t) !== 'adentro', 'no es «sigue adentro»: «' + t + '»'));
+
+(() => {
+  const t0 = Date.now(); ['ya salimos ', 'mi esposa y ', 'mi mi mi ', 'my wife is ', 'se queda ', 'esperamos a a ', 'los otros dos ', 'a la ', '2 '].forEach(u => dice(u.repeat(1500)));
+  ok(Date.now() - t0 < 3000, 'un mensaje larguísimo no la vuelve lenta');
+})();
 
 /* 3 · apagado */
 (() => {
@@ -84,18 +99,30 @@ ADENTRO.forEach(t => ok(dice(t) === 'adentro', 'sigue adentro: «' + t + '»'));
 /* 5 · la corrección */
 (() => {
   const c = caja();
-  const r = caja(); r.dice('Seguimos en el apartamento', '08:00'); r.dice('Seguimos en el apartamento', '08:09'); r.pasa(); r.pasa();
-  ok(r.S.epi.map(x => x.p.senal).join() === 'adentro', '«sigo adentro» se cuenta aunque no haya escrito antes que salió (quizá lo dijo recepción), una sola vez');
-  r.S.ahora = gt('2026-12-30T11:21:00'); r.dice('Todavía estamos aquí', '11:20'); r.pasa();
-  ok(r.S.epi.length === 2, 'y otra vez si lo repite más tarde, que ya puede ser después de su hora');
-  c.dice('Ya salimos', '08:05'); c.dice('Perdón, todavía estamos adentro', '08:09');
-  c.pasa(); c.pasa();
-  ok(c.S.epi.map(x => x.p.senal).join() === 'salio,adentro', 'si después escribe que sigue adentro, Epi recibe la corrección, en orden');
-  c.dice('Ahora sí, ya salimos', '08:40'); c.pasa();
-  ok(c.S.epi.map(x => x.p.senal).join() === 'salio,adentro,salio', 'y cuando ahora sí sale, se vuelve a contar');
-  const d = caja(); d.ctx.salidaRealNotar_('uuid-1', [{ texto: 'Ya salimos', t: gt('2026-12-30T08:01:00') }, { texto: 'mentira, seguimos aquí', t: gt('2026-12-30T08:02:00') }]);
-  d.S.epiFalla = true; d.pasa(); d.S.epiFalla = false; d.pasa(); d.pasa();
-  ok(d.S.epi.map(x => x.p.senal).join() === 'salio,salio,adentro', 'con un fallo en medio, la corrección espera su turno');
+  const van = x => x.S.epi.map(e => e.p.senal).join(), min = (x, m) => { x.S.ahora += m * 60000; };
+  const r = caja(); r.dice('Seguimos en el apartamento', '08:00'); r.pasa(); r.dice('Seguimos en el apartamento', '08:00'); r.pasa();
+  ok(van(r) === 'adentro', '«sigo adentro» se cuenta aunque no haya escrito antes que salió (quizá lo dijo recepción), y el mismo mensaje no se repite');
+  r.dice('Todavía estamos aquí', '08:09'); r.pasa();
+  ok(van(r) === 'adentro,adentro', 'y otra vez cada vez que lo vuelve a escribir');
+  c.dice('Ya salimos', '08:05'); c.dice('Perdón, todavía estamos adentro', '08:09'); c.pasa();
+  ok(van(c) === 'adentro,salio' && c.S.epi[0].p.ts > c.S.epi[1].p.ts, 'si después escribe que sigue adentro, la corrección sale primero, y cada señal lleva la hora de su mensaje');
+  min(c, 31); c.dice('Ahora sí, ya salimos', '08:40'); c.pasa(); c.pasa();
+  ok(van(c) === 'adentro,salio,salio', 'y cuando ahora sí sale, se vuelve a contar');
+
+  const d = caja(); d.S.epiFalla = true; d.dice('Seguimos adentro', '08:05');
+  const horas = []; for (let i = 0; i < 600; i++) { const n = d.S.epi.length; d.pasa(); if (d.S.epi.length > n) horas.push(i); min(d, 1); }
+  const pasos = horas.slice(1).map((h, i) => h - horas[i]);
+  ok(pasos.slice(0, 6).join() === '1,2,4,8,16,30' && pasos.slice(5).every(x => x === 30) && horas[horas.length - 1] > 560, 'si Epi no contesta, «sigo adentro» se reintenta todo el día, cada vez más espaciado y hasta cada 30 minutos');
+  d.S.epiFalla = false; min(d, 30); d.pasa(); min(d, 31); const n = d.S.epi.length; d.pasa();
+  ok(JSON.parse(d.S.props.SALIDA_REAL_DIA).q.length === 0 && d.S.epi.length === n, 'y cuando Epi contesta, llega y ya no se repite');
+  const e = caja(); e.S.epiFalla = true; e.dice('Seguimos adentro', '08:05'); e.pasa(); min(e, 1); e.pasa(); e.dice('Seguimos adentro', '08:10'); e.S.epiFalla = false; e.pasa(); min(e, 40); e.pasa();
+  ok(e.S.epi.length === 3 && e.S.epi[2].p.ts === gt('2026-12-30T08:10:00'), 'si lo repite mientras espera, sale en la siguiente pasada, con la hora nueva y una sola vez');
+  const f = caja(); f.S.epiDice = { ok: false, error: 'sin_salida' }; f.dice('Seguimos adentro'); f.pasa(); min(f, 2); f.S.epiDice = null; f.pasa();
+  ok(f.S.epi.length === 2, 'si a Epi le falta la reserva, «sigo adentro» se intenta otra vez');
+  const g = caja(); g.S.ocupado = true; g.dice('Seguimos adentro', '08:05'); g.dice('Ya salimos', '08:06', 'uuid-2'); g.S.ocupado = false; g.pasa(); g.pasa();
+  ok(van(g) === 'adentro,salio' && !('SALIDA_REAL_SUELTAS' in g.S.props), 'con el candado ocupado tampoco se pierde: la pasada lo junta');
+  const h = caja(); ['1', '2', '3', '4', '5', '6'].forEach(k => h.dice('Ya salimos', '08:01', 'uuid-' + k)); h.dice('Seguimos adentro', '08:05', 'uuid-9'); h.pasa();
+  ok(h.S.epi.length === 5 && h.S.epi[0].p.senal === 'adentro', 'con muchas en espera, «sigo adentro» va primero');
 })();
 
 /* 6 · lo que no es su salida de hoy */
@@ -117,6 +144,10 @@ ADENTRO.forEach(t => ok(dice(t) === 'adentro', 'sigue adentro: «' + t + '»'));
   let lanzo = false; try { for (let i = 0; i < 9; i++) c.pasa(); } catch (e) { lanzo = true; }
   ok(!lanzo && c.S.epi.length === 5, 'si Epi no contesta, reintenta 5 veces y se detiene, sin lanzar');
   ok(c.ctx.salidaRealRobot_().notas[0].resultado === 'sin respuesta', 'y queda anotado que no hubo respuesta');
+  c.S.epiFalla = false; c.dice('Ya salimos', '08:09'); c.pasa();
+  ok(c.S.epi.filter(x => x.accion === 'salidaRealAnotar').length === 6, 'si lo vuelve a escribir después de agotar los intentos, cuenta otra vez');
+  const k = caja(); k.dice('Ya salimos'); const q = JSON.parse(k.S.props.SALIDA_REAL_DIA); q.q[0].n = 5; q.q[0].v = 1; k.S.props.SALIDA_REAL_DIA = JSON.stringify(q);
+  ok(k.pasa() === 0 && !k.S.epi.length && !k.S.hosp && k.ctx.salidaRealRobot_().notas[0].resultado === 'sin respuesta', 'el tope se mira antes de mandar: con 5 intentos hechos no sale otra vez, aunque la pasada anterior se haya cortado');
   const a = caja(); a.S.epiDice = { ok: false, error: 'apagado' }; a.dice('Ya salimos'); a.pasa(); a.pasa();
   ok(a.S.epi.length === 1 && a.ctx.salidaRealRobot_().notas[0].resultado === 'Epi: apagado', 'con Epi apagado no insiste: solo lo anota');
   const b = caja(); b.S.epiDice = { ok: false, error: 'ocupado' }; b.dice('Ya salimos'); b.pasa(); b.S.epiDice = null; b.pasa();

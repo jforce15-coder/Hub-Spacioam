@@ -18,16 +18,24 @@ Alma podía conversar un precio, pero para entregarlo dependía de que alguien a
 - Si no hay evidencia de que ese anuncio cobre IVA aparte, lo dice: nunca lo supone.
 - **Un solo sí**, del administrador principal, escrito y en un mensaje después de verla (o en Decidir). Por voz no se aprueba. Una
   Oferta no se edita: cambiar un número es otra Oferta con su propio sí.
+- **El sí queda atado a la Oferta mostrada.** El Hub, no el modelo, pone al final de la respuesta el total y el texto exactos y anota
+  cuál fue. Vale un sí corto o «aprueba la oferta…», escrito por él en su chat, a lo último que vio; si no, el Hub se la muestra otra
+  vez y el sí siguiente ya vale. Las ofertas se deciden una por una: «Aprobar todas» no las incluye.
+- **Cancelar siempre alcanza.** Justo antes de cada envío se vuelve a mirar si sigue en pie, también al terminar los 2 minutos.
 - **Caminos:** A, consulta abierta en ese anuncio → encargo a la persona que toca «Enviar». B, sin consulta ahí → Alma le pide al
-  huésped que escriba desde ese anuncio y, cuando escribe, sigue como A. C, reserva activa → encargo del cambio de reserva.
+  huésped que escriba desde ese anuncio; cuando entra una consulta que se parece, le pregunta a Juan si es la misma persona y, con su
+  sí, sigue como A. Hasta entonces, en esa consulta no se dice nada de la oferta. C, reserva activa → encargo del cambio de reserva.
   D, precio en el calendario → Alma lo pone solo en esas noches y lo devuelve al reservar o a las 24 horas.
 - **D nace apagado.** Lo prende solo el administrador principal, escribiéndolo. Mientras el precio está puesto, cualquiera puede
-  reservar a ese precio, y la propuesta lo dice.
+  reservar a ese precio, y la propuesta lo dice. Respeta la hoja de Precios (`no_tocar` y el modo de cada anuncio), al armarla y al
+  aprobarla; si no la puede leer, no se arma.
 - **Seguimiento** cada hora: si el encargo no le llegó a la persona o espera a que responda, se lo dice a Juan (el mismo estado de llegada
   de los mensajes programados: waLlegada_, en entrega.js); si le llegó, a la hora sin noticias, un recordatorio a la persona y después uno a Juan; si reserva, la cierra y lo
   cuenta; a las 24 horas vence.
 - Lo que escriba un huésped no cambia un número ni aprueba nada: quien le contesta sabe que no se negocia y el código detiene la
-  respuesta que diga otro monto, ofrezca un descuento o diga que la oferta ya se envió sin saberlo.
+  respuesta que diga otro monto (en cifras o en letras), ofrezca un descuento o diga que la oferta ya se envió sin saberlo. Un servicio con
+  su precio en la ficha sí se puede decir. Lo mismo en las promesas vencidas y en la rutina de cada hora, donde tampoco hay cortesía.
+- Si esa revisión falla, espera solo la respuesta del huésped de la oferta y Juan se entera enseguida; a los demás se les contesta igual.
 
 - **Vive en su propio proyecto y nace «fuera»**, igual que Precios (Decisión 251): unir no crea nada en Google y, si Juan pide una,
   Alma contesta que todavía no está encendida. En el Hub queda solo una puerta chica, que no toca la biblioteca si no hay ofertas.
@@ -44,8 +52,9 @@ El precio en el calendario es otro interruptor: sigue apagado.
 - `apps-script/ofertapuerta.js` (lo que se queda en el Hub)
 - la frontera: oferta.json, en la carpeta traslado/aparte/
 - `apps-script/agente.js` (las herramientas y el freno al decidir)
-- `apps-script/envioespera.js` (los 2 minutos para deshacer)
-- `apps-script/Código.js` (la nota y el freno al responder, y la revisión de cada hora)
+- `apps-script/agentes.js` (una por una)
+- `apps-script/envioespera.js` (los 2 minutos para deshacer y la última mirada antes de salir)
+- `apps-script/Código.js` (la nota y el freno al responder, el turno de Juan y la revisión de cada hora)
 - `.github/ofertas.js`
 
 ## Por qué
@@ -63,6 +72,7 @@ Alma dice quién lo dijo en vez de darlo por hecho.
 - El enlace del encargo abre la conversación en el Hub y la bandeja de Airbnb; Hospitable no da el enlace del hilo en Airbnb.
 
 ## Lo que no se toca
+- La marca del turno de Juan (JUAN_TURNO_) la pone solo opProcesar_: ningún otro camino la prende.
 - No agregues `oferta_enviar` a las herramientas de Alma ni a las de los agentes: solo corre por propuesta aprobada.
 - No llames a oferta.js directo desde el Hub: pasa por la puerta. Con la parte «fuera» cada función responde un objeto, y tomarlo por
   un freno detendría todas las respuestas a huéspedes.

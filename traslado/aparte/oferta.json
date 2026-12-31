@@ -18,6 +18,7 @@
     "AGP_CAB_",
     "CFG",
     "CONSULTA_APROBADA_",
+    "JUAN_TURNO_",
     "OFE_PROP_VIVAS_",
     "PARA_ALMA_CANAL_",
     "adminPorEmail_",
@@ -25,7 +26,6 @@
     "agFilas_",
     "agGuardar_",
     "agPropEntrada_",
-    "agPropuestas_",
     "agResId_",
     "bcalDias_",
     "bcalFecha_",
@@ -47,6 +47,7 @@
     "envioEsperaDeshacer_",
     "envioEsperaFilas_",
     "envioEsperaMeta_",
+    "envioEsperaSoltar_",
     "envioTurnoConfirma_",
     "envioTurnoTexto_",
     "esAdminPrincipal_",
@@ -59,8 +60,10 @@
     "hosp_",
     "hubInbox_",
     "hubResponder_",
+    "leerTablaHoja_",
     "leerTabla_",
     "normTel_",
+    "ofeCola_",
     "ofeHay_",
     "pagarMontoBonito_",
     "pagarMontoTexto_",
@@ -72,6 +75,7 @@
     "reservaFila_",
     "reservaSoloSolicitud_",
     "s_",
+    "ssAlma_",
     "unidadDe_",
     "waEnviarAlguien_",
     "waLlegada_"
@@ -82,8 +86,10 @@
     "ofertaEnviar_",
     "ofertaFreno_",
     "ofertaHerramienta_",
+    "ofertaMostrada_",
     "ofertaNota_",
-    "ofertaRevisar_"
+    "ofertaRevisar_",
+    "ofertaViva_"
   ],
   "servicios": [
     "PropertiesService.getScriptProperties"

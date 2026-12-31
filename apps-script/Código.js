@@ -2481,7 +2481,7 @@ function avisarSeguimiento_(c) {
 const PROMPT_VERIFICADOR = 'Eres el control de calidad de las respuestas de Spacio AM a huéspedes. Recibes el CONTEXTO (reglas de Alma, avisos internos, ficha de la propiedad, hilo, nivel) y un BORRADOR. Marca error SOLO en estos casos graves:\n(1) El borrador menciona un horario, cifra, precio, dato de acceso, WiFi, dirección o regla que NO aparece en el contexto o que lo contradice.\n(2) El nivel es AMARILLO o ROJO y el borrador concede lo que el huésped pide: dice que sí se puede, que está aprobado, confirmado o garantizado, o que "no hay problema".\n(3) Comparte un código de cerradura que no está en CÓDIGOS YA ENVIADOS ni en el HILO, o lo da con RESERVA_CONFIRMADA=false.\n(4) Promete una visita, reparación o acción para esta misma noche.\nNO es error: agradecer, decir "con gusto", decir que se pasa o traslada al equipo, pedir datos para que el equipo revise, ni decir que el equipo confirmará por este canal. Eso es acoger sin resolver, que es justo lo correcto en AMARILLO.\nAnte la duda, aprueba. Devuelve SOLO JSON: {"ok":true} o {"ok":false,"categoria":<1, 2, 3 o 4>,"problema":"<qué está mal, en una frase>"}.';
 
 function verificar_(ctx, borrador) {
-  const of = typeof ofertaNoSale_ === 'function' ? ofertaNoSale_(ctx.resId, borrador, { huesped: ctx.huesped, propiedad: ctx.propiedad }) : ''; if (of) return { ok: false, problema: of, categoria: 1 };   // un huésped con una Oferta: ningún otro precio. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
+  const of = typeof ofertaNoSale_ === 'function' ? ofertaNoSale_(ctx.resId, borrador, { ficha: s_(ctx.propiedadInfo) + '\n' + s_(ctx.conocimiento) }) : ''; if (of) return { ok: false, problema: of, categoria: 1 };   // un huésped con una Oferta: ningún otro precio. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
   /* El verificador ve las MISMAS reglas que el redactor (incluidas las fijas y la disponibilidad); antes solo veía el prompt base
      y frenaba respuestas correctas que seguían reglas que él no conocía (early check-in, guardar maletas, noche adicional). */
   /* Las REGLAS DE ALMA son iguales en cada llamada: van primero, en su propio bloque con la marca de caché (Mejora
@@ -4880,7 +4880,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   /* Una consulta no tiene reserva: quien escribe y quien revisa ven solo lo público; la ficha entera queda aquí, para reconocer lo privado. Decisión 220 (docs/decisiones/220-refuerzos-de-privacidad.md) */
   const fichaT = infoPropiedad_(inf.propiedad, inf.idioma) || '', privados = tokensPrivados_(inf.propiedad, fichaT, ''), ficha = fichaSinConfirmar_(inf.propiedad, fichaT + fichaPublicaLineas_(fichaT, inf.propiedad)),
     kb = conocimientoPublico_((conocimiento_(inf.propiedad) || '') + distanciaBloque_(inf.propiedad, pregunta), inf.propiedad, privados);
-  const ofN = ofertaAviso_('inq:' + inf.uuid, { huesped: base.huesped, propiedad: inf.propiedad });   // su Oferta, si tiene (ofertapuerta.js)
+  const ofN = ofertaAviso_('inq:' + inf.uuid);   // su Oferta, si tiene (ofertapuerta.js)
   const evalTxt = hor ? '' : claude_(CFG.MODELO_CLASIFICADOR || CFG.MODELO_REDACTOR, 500, prompt_('INQUIRY_EVALUAR') + REGLAS_FIJAS_INQ_ + (occ.libre === true ? REGLA_INQ_LIBRE_ : ''),
     'HOY (Guatemala): ' + diaSemana_(Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd')) + '\nPROPIEDAD: ' + (inf.propiedad ? propiedadPublica_(inf.propiedad) : 'sin dato') + '\nFECHAS: ' + inf.checkin + ' → ' + inf.checkout +
     (occ.libre === true ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.' : occ.libre === false ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches YA ESTÁN RESERVADAS (ya se le avisó). Nunca digas que se revisará la disponibilidad.' : '') +
@@ -5200,7 +5200,7 @@ function hubResponder_(resId, texto, quien, canal, adj) {
   if (!resId || (!texto && !items.length)) return { ok: false, error: 'faltan datos' };
   if (items.length && String(resId).indexOf('op:') === 0) return { ok: false, error: 'Aquí no se mandan archivos: usa la foto del chat de la roca.' };
   /* Chat operativo: el administrador escribe a ALMA desde la misma interfaz de conversaciones. */
-  if (String(resId).indexOf('op:') === 0) { const adm = adminPorEmail_(String(resId).slice(3)); const r = opProcesar_(adm, texto, 'hub', []); return r.ok ? chatRespVista_({ ok: true, alma: r.alma }) : r; }
+  if (String(resId).indexOf('op:') === 0) { const adm = adminPorEmail_(String(resId).slice(3)); JUAN_TURNO_ = { ajeno: true }; const r = opProcesar_(adm, texto, 'hub', []); return r.ok ? chatRespVista_({ ok: true, alma: r.alma }) : r; }
   /* Instagram y Messenger (redesmeta.js, #888 T5): por la red donde escribió, con su ventana de 24 h (7 días con la etiqueta de agente humano). */
   if (/^(ig|fb):/.test(String(resId))) {
     if (items.length) return { ok: false, error: 'Por ' + (String(resId).indexOf('ig:') === 0 ? 'Instagram' : 'Messenger') + ' todavía solo sale texto.' };
@@ -6434,6 +6434,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   /* Hay un borrador para Claude esperando su sí y este mensaje lo responde («mándalo», «agrégale…», «no lo envíes»):
      se resuelve aquí, sin la IA, en cualquier canal (chat.js). */
   const guardadoT = typeof ENVIO_GUARDADO_ !== 'undefined' && ENVIO_GUARDADO_;   // un «sí» guardado sin internet no confirma ningún borrador. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
+  const ajenoT = guardadoT || !!(JUAN_TURNO_ && JUAN_TURNO_.ajeno); JUAN_TURNO_ = null;   // por la bandeja o programado: puede no ser él
   if (!guardadoT) try { const bc = agPrep_('borrador', () => chatBorradorTurno_(adm, yo, texto, canal)); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }
   /* En vivo (turnovivo.js): «¿qué pasó con X?», «¿le escribiste?» con los hechos, y el «sí» al único borrador que Alma acaba
      de preguntar, sin el modelo ni el segundo plano. */
@@ -6477,12 +6478,14 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
     /* ALMA secretaria: herramientas reales con permisos por rol (agente.js). Su respuesta trae la esfera del turno. */
     TEMA_PISTA_ = o && o.tema ? { tema: o.tema, por: o.por || 'tarjeta' } : null;
     EQ_MOSTRAR_ = null;   // tu equipo en esferas (equipos.js, #990): este turno lo marca si habló del equipo
+    JUAN_TURNO_ = ajenoT ? null : { texto: texto, canal: canal, nota: nota || '', alma: (previos.filter(m => m.de !== 'yo').pop() || {}).texto || '' };   // el sí a una Oferta sale solo de aquí (ofertapuerta.js)
     ENVIO_TURNO_ = texto;   // un envío a terceros sale solo con el sí o la orden de ESTE mensaje, sin las notas (envioconfirma.js)
     try { ENVIO_ORDEN_ANTES_ = envioOrdenAntes_(previos, texto); } catch (e) { ENVIO_ORDEN_ANTES_ = ''; console.error('envioOrdenAntes_: ' + e); }   // contesta «¿Qué le digo?»: su orden de antes sigue viva
     try { ENVIO_PREVIO_ = envioPrevio_(previos); } catch (e) { ENVIO_PREVIO_ = ''; }   // lo que lee el juez de envíos (entregable.js)
     try { ag = opAgente_(adm, pedido, canal, fotos || [], previos); r = { respuesta: opSinMarcas_(ag.respuesta) }; hechas = ag.hechas; }
     catch (e) { console.error('opAgente_: ' + (e.stack || e)); r = { respuesta: 'Tuve un problema procesando tu mensaje. Intenta de nuevo.', fallo: true }; }
     finally { ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; ENVIO_PREVIO_ = ''; }
+    JUAN_TURNO_ = null;
   } else {
     const raw = claude_(CFG.MODELO_REDACTOR, 900, prompt_('OPERATIVO'), user, 0.2, fotos || []);
     try { r = JSON.parse(String(raw).match(/\{[\s\S]*\}/)[0]); } catch (e) { r = { respuesta: s_(raw) || 'No pude procesarlo. Intenta de nuevo.', acciones: [] }; }
@@ -6517,6 +6520,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   /* WhatsApp no pinta la Tarjeta de datos: allá sus filas van en el texto; en el Hub y la app el mensaje sigue siendo la frase. */
   const uiT = (ag && ag.ui) || null;
   if (uiT && canal === 'whatsapp') { uiT.createSurface.dataModel.texto = uiSinBloque_(resp); resp += '\n\n' + datosTexto_(uiT); }
+  if (canal !== 'calle') resp = ofertaMostrar_(resp, hechas);   // con una Oferta por aprobar, su total y su texto exacto van al final
   const alma = medirPost('guardar_alma', () => opGuardar_(adm, 'alma', canal, resp, hechas, turno.clas, '', uiT));
   if (canal === 'whatsapp' && adm.tels.length) waEnviar_(adm.wa || adm.tels[0], resp, { tema: turno.clas.tema || '', conversa: true });   // la respuesta a lo que escribió (Decisión 025)
   const out = { ok: true, yo: yo, alma: alma, tema: turno.clas.tema || '' };

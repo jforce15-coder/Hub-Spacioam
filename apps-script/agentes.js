@@ -319,7 +319,7 @@ function agEsNombreDeSocio_(texto) {
 }
 function agPropSocioFuera_(p) { var inp = {}; try { inp = JSON.parse(p.entrada || '{}'); } catch (e) {} return !!agSocioFuera_(p.herramienta, inp); }
 /* Lo que espera el sí de Juan: pendiente y sin contactar socios. Una sola regla para la lista, las esferas y el número. */
-function agPropVigente_(p) { return p.estado === 'pendiente' && !agPropSocioFuera_(p); }
+function agPropVigente_(p) { return p.estado === 'pendiente' && !agPropSocioFuera_(p) && !(p.herramienta === 'oferta_enviar' && AGENTE_CANAL_ === PARA_ALMA_CANAL_); }   // una Oferta no se cuenta en un issue público
 /* Lo que se sale del alcance de la revisión (el texto es la respuesta para el agente; vacío = está bien). */
 function agOpFuera_(alc, herramienta, inp) {
   var f = String(inp.fecha || inp.vence || '').slice(0, 10);
@@ -391,6 +391,7 @@ function agDecidir_(adm, ids, aprobar) {
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal aprueba lo que proponen los agentes.' };
   var sh = hojaAgP_(), L = agFilas_(sh, AGP_CAB_), out = [];
   var lista = ids === 'todas' ? L.filter(function (p) { return p.estado === 'pendiente'; }) : L.filter(function (p) { return [].concat(ids).indexOf(p.id) >= 0 && p.estado === 'pendiente'; });
+  if (ids === 'todas' || [].concat(ids).length !== 1) lista = lista.filter(function (p) { if (p.herramienta !== 'oferta_enviar') return true; out.push({ id: p.id, titulo: p.titulo, estado: 'pendiente', error: 'Una oferta se decide aparte.' }); return false; });   // una Oferta se decide sola, nunca con «todas». Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
   var fueraS = aprobar ? lista.filter(agPropSocioFuera_) : [];   // contactar a un socio por lo operativo no se aprueba (Decisión 160); rechazar sí
   if (fueraS.length) { lista = lista.filter(function (p) { return fueraS.indexOf(p) < 0; }); if (ids !== 'todas') fueraS.forEach(function (p) { out.push({ id: p.id, titulo: p.titulo, estado: 'error', error: AG_SOCIO_FUERA_.replace('No propuesta: ', '') }); }); }
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
@@ -413,7 +414,7 @@ function agDecidir_(adm, ids, aprobar) {
 function agPropuestas_() {
   var A = {}; agentes_().forEach(function (a) { A[a.id] = a.nombre; });
   return agFilas_(hojaAgP_(), AGP_CAB_).filter(agPropVigente_)   // sin las de contactar socios (Decisión 160)
-    .map(function (p, i) { return { n: i + 1, id: p.id, agente: A[p.agente] || p.agente, titulo: p.titulo, porque: p.porque, creado: p.creado }; });
+    .map(function (p, i) { return { n: i + 1, id: p.id, agente: A[p.agente] || p.agente, titulo: p.titulo, porque: p.porque, creado: p.creado, oferta: p.herramienta === 'oferta_enviar' ? agPropEntrada_(p).id : undefined }; });
 }
 /* ── Las propuestas vencen solas (Juan, 12-dic-2026: 315 esperaban su sí desde el 30-oct; casi todas ya no tenían sentido) ──
    · Con fecha (agendar en Epi, una visita de Grow, un mensaje programado con fecha): vence al pasar ese día. El «vence» de

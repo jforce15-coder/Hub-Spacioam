@@ -48,6 +48,7 @@ function envioTurnoTexto_() {
    «¿Qué le escribo…?», «¿Qué quieres que le diga?») y lo que Juan dijo justo antes era la orden de enviar, su respuesta
    (sin pregunta, sin «no» ni «espera») completa esa orden: envioTurnoTexto_ lee las dos juntas, así el freno, el envío
    directo (enviodirecto.js) y lo que pasa a segundo plano (envioPalabrasTurno_) ven la orden. opProcesar_ la pone. */
+var JUAN_TURNO_ = null;   // lo que Juan escribió en este turno: { texto, canal, nota, alma }. Lo pone solo opProcesar_; sin él no hay sí para una Oferta (oferta.js)
 var ENVIO_ORDEN_ANTES_ = '';          // la orden de Juan de hace un momento, si este mensaje contesta «¿Qué le digo?» (opProcesar_)
 var ENVIO_ORDEN_ANTES_MIN_ = 10;
 var ENVIO_PIDE_TEXTO_RE_ = /¿\s*(?:y\s+)?(?:qu[eé]\s+(?:le|les)\s+(?:digo|escribo|respondo|contesto|mando|env[ií]o|pongo|decimos|escribimos|respondemos|contestamos)|qu[eé]\s+(?:quieres|necesitas|deseas)\s+que\s+(?:le|les)\s+(?:diga|escriba|responda|conteste|mande|env[ií]e|ponga)|qu[eé]\s+(?:texto|mensaje)\s+(?:le|les)\s+(?:mando|env[ií]o|escribo|pongo))\b[^?]*\?/i;

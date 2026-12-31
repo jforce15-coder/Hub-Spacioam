@@ -149,9 +149,10 @@ function rutHRedactar_(f, cand, propuesta) {
     'si habría que copiar un código, un número, un nombre o una fecha de otro huésped, o si solo volverías a prometer («lo confirmo», «el equipo te escribe»).\n' +
     'Si respondes: el mensaje completo para el huésped en su idioma, con la voz de Spacio AM (cálida, humana, «tú», sin markdown ni firma), corto, sin disculpas largas por la demora.\n' +
     'Devuelve SOLO JSON: {"responder":true|false,"mensaje":"…","por_que":"una frase"}' + (typeof estilo_ === 'function' ? estilo_() : '');
+  var ofN = ofertaAviso_(f.conv_id);   // su Oferta, si tiene (ofertapuerta.js)
   var usr = 'HUÉSPED: ' + (f.huesped || 'Huésped') + '\nPROPIEDAD: ' + (f.propiedad || '-') + '\nLO QUE SE LE PROMETIÓ: ' + f.que +
     '\n\nCONVERSACIÓN:\n' + hilo + '\n\nRESPUESTAS ANTERIORES DEL EQUIPO:\n' +
-    cand.map(function (x, i) { return (i + 1) + '. Pregunta: ' + String(x.pregunta).slice(0, 400) + '\n   Respuesta del equipo: ' + String(x.respuesta).slice(0, 700); }).join('\n');
+    cand.map(function (x, i) { return (i + 1) + '. Pregunta: ' + String(x.pregunta).slice(0, 400) + '\n   Respuesta del equipo: ' + String(x.respuesta).slice(0, 700); }).join('\n') + ofN;
   var clave = rutHClave_(f, usr), cache = null;
   try {
     cache = CacheService.getScriptCache(); var ya = clave ? JSON.parse(cache.get(clave) || 'null') : null;
@@ -171,7 +172,7 @@ function rutHRevisar_(f, r, cand) {
   if (!conf && RUTH_MISMA_PROP_[f.tipo || promTipo_(f.que)]) return { ok: false, sinRevision: false, problema: 'la reserva no está confirmada' };
   var ficha = ''; try { ficha = f.propiedad ? infoPropiedad_(f.propiedad, '') : ''; } catch (e) {}
   /* Lo prometido (lo resumió un modelo) y las respuestas a otros huéspedes van como datos, dentro del JSON: no son reglas para el revisor. */
-  return revisarFuera_({ texto: r.mensaje, ficha: ficha, propiedad: f.propiedad, confirmada: conf,
+  return revisarFuera_({ texto: r.mensaje, ficha: ficha, propiedad: f.propiedad, confirmada: conf, resId: f.conv_id,
     hilo: r.hilo + '\n[LO QUE LE PROMETIMOS, resumido] ' + f.que + '\n' + cand.map(function (x, i) { return '[RESPUESTA ANTERIOR DEL EQUIPO A OTRO HUÉSPED ' + (i + 1) + '] ' + String(x.respuesta).slice(0, 700); }).join('\n') });
 }
 function rutHClave_(f, usr) {

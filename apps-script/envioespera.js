@@ -99,6 +99,12 @@ function envioEsperaPara_(fn, a) {
 }
 function envioEsperaCanal_(fn) { return fn === 'hubResponder_' ? 'plataforma' : /^correo/.test(fn) ? 'correo' : 'whatsapp'; }
 /* La herramienta anota lo que hay que olvidar si se deshace (las claves de su freno de duplicado). */
+/* Justo antes de mandar algo que esperaba, si es de una Oferta (oferta.js): '' = sigue; si no, por qué no sale. */
+function ofertaParada_(m) {
+  var id = m && (m.oferta || m.oferta_enc); if (!id) return '';
+  try { var v = ofertaViva_(String(id)); return v === true ? '' : v === false ? 'cancelada' : 'no pude revisar su oferta'; } catch (e) { console.error('ofertaParada_: ' + e); return 'no pude revisar su oferta'; }
+}
+function envioEsperaSoltar_(ids) { ENVIO_ESPERA_TOMADOS_ = ENVIO_ESPERA_TOMADOS_.filter(function (t) { return ids.indexOf(t.id) < 0; }); }   // lo guardado que ya no va (oferta.js)
 function envioEsperaMeta_(id, m) {
   ENVIO_ESPERA_TOMADOS_.forEach(function (t) { if (t.id === id) Object.keys(m || {}).forEach(function (k) { t.meta[k] = m[k]; }); });
 }
@@ -121,7 +127,7 @@ function envioEsperaEnvolver_(adm, nombre, inp, ctx) {
   if (!envioEsperaGuardar_(adm, tom)) {
     /* Sin la hoja no hay cómo deshacer ni cómo mandarlo después: sale ya, como antes. */
     console.error('envioEsperaEnvolver_: no se pudo guardar; sale en el momento');
-    var fallo = tom.map(function (t) { var x = envioEsperaMandar_(t.fn, t.args); return x && x.ok ? '' : (t.para + ': ' + ((x && x.error) || 'no salió')); }).filter(Boolean);
+    var fallo = tom.map(function (t) { var x = ofertaParada_(t.meta) ? null : envioEsperaMandar_(t.fn, t.args); return x && x.ok ? '' : (t.para + ': ' + ((x && x.error) || 'no salió')); }).filter(Boolean);
     if (r && typeof r === 'object' && fallo.length) { r.ok = false; r.error = 'NO SE ENVIÓ: ' + fallo.join('; '); }
     return r;
   }
@@ -210,6 +216,9 @@ function envioEsperaProcesar_(soloIds) {
   var hechas = [];
   tomadas.forEach(function (f) {
     var args = []; try { args = JSON.parse(f.args || '[]'); } catch (e) {}
+    var mo = {}; try { mo = JSON.parse(f.meta || '{}') || {}; } catch (e) {}
+    var pa = ofertaParada_(mo);   // la Oferta se canceló mientras esperaba: no sale. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md)
+    if (pa) { envioEsperaMarcar_(d.sh, f, { estado: pa === 'cancelada' ? 'deshecho' : 'retenido', resultado: 'oferta ' + pa, terminado: new Date().toISOString() }); if (pa !== 'cancelada') envioEsperaFallo_(f, args, pa); return; }
     /* Segunda mirada limpia. Decisión 028 (docs/decisiones/028-segunda-mirada.md). Si frena, no sale; vuelve a borrador con aviso. */
     var sm = { ok: true };
     try {

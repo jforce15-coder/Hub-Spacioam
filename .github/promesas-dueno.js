@@ -49,6 +49,7 @@ function caja(o) {
     hojaCrear_: (n, cab) => (hojas[n] = hojas[n] || hoja(cab)),
     claude_: (m, n, sys, usr) => { modelo.push({ sys, usr }); const r = o.modelo ? o.modelo(sys, usr) : ''; if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); },
     reservaConfirmadaYa_: () => true, tokensPrivados_: () => [], conocimientoPublico_: k => k, fichaSinConfirmar_: (p, f) => f, propiedadPublica_: p => p,   // la reserva está confirmada: lo demás, en .github/refuerzos-privacidad.js (Decisión 220)
+    ofertaAviso_: () => o.oferta || '',   // su Oferta, si tiene (ofertapuerta.js)
     revisarFuera_: () => ({ ok: true }),   // el revisor aprueba: lo que pasa cuando no, lo prueba .github/fuera-revisado.js (Decisión 190)
     inboxUpsert_() {}, decisionCrear_() {},
     hiloConv_: id => ({ code: 200, hilo: (o.hilos || {})[id] || [] }),
@@ -429,6 +430,12 @@ function conViejas(n, o) {
   ok(/promUnaSiguiente_\(/.test(pr) && !/PROM_ULT_AVISO|'promesa_vencida', \{ n:/.test(pr), 'promesasRevisar_ manda UNA promesa (promUnaSiguiente_), ya no el resumen con el número');
   const k = conVencida(); const v = k.ctx.promesasVer_({ todas: true });
   ok(v.ok && v.vencidas_sin_respuesta === 2 && v.vencidas.every(x => !('texto' in x)), 'promesas_ver cuenta las vencidas sin traer los textos del huésped');
+}
+/* Con una Oferta viva: ni cortesía ni otro precio, y el revisor sabe de qué conversación es. Decisión 257 (docs/decisiones/257-oferta-con-si-de-juan.md) */
+{
+  const pide = oferta => { const k = caja({ oferta }); const v = k.ctx.promdPropuesta_('res-9', [{ que: 'x' }], [{ tipo: 'host', texto: 'Hola' }], {}, { disponible: 30 }); let r = null; k.ctx.revisarFuera_ = q => (r = q, { ok: true }); k.ctx.promdRevisar_({ mensaje: 'Hola', fuentes: v.fuentes }); return { sys: k.modelo[0].sys, r }; };
+  const con = pide('\n\nOFERTA APROBADA'), sin = pide('');
+  ok(/hasta 30 US\$/.test(sin.sys) && !/hasta 30 US\$/.test(con.sys) && /No ofrezcas dinero/.test(con.sys) && /OFERTA APROBADA$/.test(con.sys) && con.r.resId === 'res-9', 'con una Oferta viva: cortesía en 0, la nota de la Oferta y su conversación para el revisor');
 }
 if (fallo) { console.log('::error::promesas con dueño: hay fallas'); process.exit(1); }
 console.log('OK promesas con dueño');

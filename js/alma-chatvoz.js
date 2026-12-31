@@ -76,7 +76,7 @@
       x = String(x == null ? "" : x).replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
       return /^[\s.…]*$/.test(x) ? "" : x;
     },
-    /* el tema de una tarjeta, para el encabezado: título, línea y la versión corta de la píldora */
+    /* el tema de una tarjeta, para el encabezado: título, línea y el título del Tema fijo («Reserva · Lucía F.») */
     tema: function (t) {
       if (!t) return null;
       var tit = String(t.titulo || t.cabeza || "").trim(), sub = String(t.sub || t.chip || "").trim(), n = NOMBRE[t.tipo] || "";
@@ -102,8 +102,10 @@
       if (x.n !== "secretaria") return REGLAS.haciendo(x.n);
       return (hub && hub.n && hub.t >= x.t - 800 && ahora - hub.t <= 12000 && REGLAS.haciendo(hub.n)) || NOSE;
     },
-    /* el Tema fijo: de qué hablan; antes del primer tema, con quién */
-    fijo: function (tema, quien) { return tema ? { titulo: tema.titulo, sub: tema.sub || "" } : { titulo: "Hablando con " + (quien === "claudio" ? "Claudio" : "Alma"), sub: "" }; },
+    /* el Tema fijo, con los textos del encabezado de A: de qué hablan; antes del primer tema, con quién */
+    fijo: function (tema, quien, llamada) { return tema ? { titulo: tema.corto || tema.titulo, sub: tema.sub || "" } : { titulo: (llamada ? "Llamada" : "Chat") + " con " + (quien === "claudio" ? "Claudio" : "Alma"), sub: "Háblame o escríbeme" }; },
+    /* su renglón chico: «En llamada · 1:05» (ms: cuánto lleva; null = esta página no la vio empezar, y no se inventa) */
+    renglon: function (llamada, ms) { if (!llamada) return "Por escrito"; if (ms == null) return "En llamada"; var s = Math.max(0, Math.floor(ms / 1000)); return "En llamada · " + Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); },
     /* lo que pasa en la llamada, igual si empezó en el inicio o desde el chat: el silencio que dice sa-nav, tu micrófono o lo último de la llamada */
     dice: function (e, estado, mudo) {
       e = e || {}; if (/en silencio$/.test(String(e.estado || ""))) return e.estado;
@@ -201,11 +203,13 @@
       ".cv-di{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}",
       /* el Tema fijo (el encabezado de A): siempre a la vista, en voz y en texto, alineado con el hilo. Su letra es la de los títulos
          (--font-serif). En un tema de la lista de Chats no va: la isla ya dice quién y de qué */
-      ".cv-fijo{display:flex;grid-column:1/-1;box-sizing:border-box;width:100%;max-width:612px;min-height:48px;margin:0 auto;padding:0 4px;flex-direction:column;justify-content:center;text-align:left;color:#FFFDFB}",
+      ".cv-fijo{display:flex;grid-column:1/-1;box-sizing:border-box;width:100%;max-width:612px;min-height:64px;margin:0 auto;padding:0 4px;flex-direction:column;justify-content:center;text-align:left;color:#FFFDFB}",
       ".cv-fijo[hidden]{display:none}",
-      ".cv-fijo b{font:400 24px/1.15 var(--font-serif,Georgia,serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".cv-fijo .cv-ll{margin-bottom:5px;font:600 10.5px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;font-variant-numeric:tabular-nums;color:rgba(255,253,251,.88)}",
+      "@media (max-height:480px){.cv-fijo{min-height:48px}.cv-fijo .cv-ll{display:none}}",
+      ".cv-fijo b{font:400 25px/1.15 var(--font-serif,Georgia,serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-fijo small{margin-top:3px;font:500 13px/1.3 Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cv-fijo small:empty{display:none}",
-      ".cv-fijo.cv-cambia>*{animation:cv-linea .5s ease both}",
+      ".cv-fijo.cv-cambia>:not(.cv-ll){animation:cv-linea .5s ease both}",
       "@media (max-width:350px){.cv-cab{grid-row:2;grid-column:1/-1}.cv-der{grid-column:3}}",
       ".cv-g{display:none;min-width:0;text-align:left}",
       ".cv-g b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -337,7 +341,7 @@
     callada: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
   };
 
-  var S = { cfg: {}, c: null, msgs: null, base: null, cabTema: null, soltar: null, cab: null, pil: null, ov: null, mo: null, on: false, voz: false, llamada: false, estado: "", quien: "alma", e: {}, tema: null, fijo: "",
+  var S = { cfg: {}, c: null, msgs: null, base: null, cabTema: null, soltar: null, cab: null, pil: null, ov: null, mo: null, on: false, voz: false, llamada: false, estado: "", quien: "alma", e: {}, tema: null, fijo: "", con: 0, relojT: 0,
     hace: [], hub: null, haceVis: null, haceT: 0, pideT: 0, pideN: 0,
     manual: false, toca: 0, tarjetaId: "", ricas: [], dice: "", escribe: null, mudo: false, tecl: 0, rocaPuesta: false, desde: 0, frenos: "", raf: 0 };
   function el(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -368,7 +372,7 @@
       '<div class="cv-der"><button type="button" class="cv-redondo cv-silencio" aria-pressed="false" aria-label="En silencio: Alma te oye y contesta escrito">' + IC.voz + '</button>' +
       '<button type="button" class="cv-redondo cv-llamar" aria-label="Llamar a Alma">' + IC.llamar + '</button>' +
       '<button type="button" class="cv-redondo cv-mas3" aria-label="Más opciones del chat" aria-haspopup="menu">' + IC.mas + '</button>' +
-      '<button type="button" class="cv-redondo cv-colgar" aria-label="Colgar">' + IC.colgar + '</button></div><div class="cv-fijo"><b></b><small></small></div>';
+      '<button type="button" class="cv-redondo cv-colgar" aria-label="Colgar">' + IC.colgar + '</button></div><div class="cv-fijo"><span class="cv-ll"></span><b></b><small></small></div>';
     ponModo(c, modo); return c;
   }
   /* la píldora: cámara, el campo, emoji, imagen y, junto a Enviar, el micrófono (Nota de voz) y Mejorar (Decisión 162; la
@@ -622,15 +626,21 @@
     if (ct) { pt.querySelector(".cv-g b").textContent = ct.quien; pt.querySelector(".cv-g small").textContent = ct.titulo || ""; }
     pt.classList.toggle("cv-late", k.late);
     var di = S.cab.querySelector(".cv-di"); if (di.textContent !== hace) di.textContent = hace;
-    S.cab.querySelector(".cv-fijo").hidden = !!ct; temaFijo();
+    S.cab.querySelector(".cv-fijo").hidden = !!ct; temaFijo(); reloj();
     var s = S.cab.querySelector(".cv-silencio"), mu = !!S.e.silencio;
     if (s.getAttribute("aria-pressed") !== String(mu)) { s.setAttribute("aria-pressed", String(mu)); s.innerHTML = mu ? IC.callada : IC.voz; s.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "En silencio: Alma te oye y contesta escrito"); }
     var m = S.pil.querySelector(".cv-mic"), mudo = ll && !!(S.e.mudo || S.mudo);
     m.classList.toggle("cv-mudo", mudo); if (ll) m.setAttribute("aria-pressed", String(!mudo)); else m.removeAttribute("aria-pressed");
   }
+  /* cuánto lleva la llamada (el encabezado de A): camina solo en llamada y con el chat a la vista */
+  function reloj() {
+    clearTimeout(S.relojT); var ll = hablando(), x = S.cab.querySelector(".cv-ll"), ms = S.con > 0 ? Date.now() - S.con : null, t = REGLAS.renglon(ll, ms);
+    if (!d.hidden && x.textContent !== t) x.textContent = t;
+    if (ll && S.on && ms != null) S.relojT = setTimeout(reloj, 1000 - ms % 1000);
+  }
   /* solo se toca cuando el tema cambia: entra el nuevo y se queda, también al colgar (la conversación sigue por escrito) */
   function temaFijo() {
-    var f = S.cab.querySelector(".cv-fijo"), t = REGLAS.fijo(S.tema, S.quien), k = t.titulo + "\n" + t.sub; if (S.fijo === k) return;
+    var f = S.cab.querySelector(".cv-fijo"), t = REGLAS.fijo(S.tema, S.quien, hablando()), k = t.titulo + "\n" + t.sub; if (S.fijo === k) return;
     S.fijo = k; f.querySelector("b").textContent = t.titulo; f.querySelector("small").textContent = t.sub;
     f.classList.remove("cv-cambia"); void f.offsetWidth; f.classList.add("cv-cambia");
   }
@@ -726,7 +736,7 @@
   /* ── La llamada ── */
   function empieza() {
     if (S.llamada) return;
-    S.llamada = true; S.desde = Date.now(); S.tema = null; haceNada(); S.tarjetaId = ""; S.manual = false; S.mudo = false; S.dice = "";
+    S.llamada = true; S.desde = Date.now(); S.con = 0; S.tema = null; haceNada(); S.tarjetaId = ""; S.manual = false; S.mudo = false; S.dice = "";
     terminarEscribe();   // el hilo sigue: es el mismo (Decisión 230)
   }
   function termina() { if (!S.llamada) return; S.llamada = false; haceNada(); S.dice = ""; terminarEscribe(); evaluar(); pintaEstado(); }
@@ -735,7 +745,9 @@
     if (/^Conectando/.test(x)) S.quien = /Claudio/.test(x) ? "claudio" : "alma";
     if (/Claudio habla/.test(x)) S.quien = "claudio"; else if (/Alma habla/.test(x)) S.quien = "alma";
     if (/^Llamada terminada$/.test(x)) { S.estado = x; pintaEstado(); return; }
-    empieza(); S.estado = x; pintaEstado(); evaluar();
+    empieza(); S.estado = x;
+    if (/^Conectando/.test(x)) S.con = S.con || -1; else if (S.con < 0) S.con = Date.now();   // el reloj empieza al contestar, y solo si la vio conectar
+    pintaEstado(); evaluar();
   }
   /* Envuelve los avisos de la llamada (alma/inicio.html, vozNativa().start): sa-nav los recibe igual y el chat de voz los ve */
   function envolver(h) {

@@ -39,7 +39,7 @@ const t = G.tema({ tipo: 'reserva', titulo: 'Lucía F.', sub: 'Casa Olivo 2B · 
 ok(t && t.titulo === 'Lucía F.' && t.corto === 'Reserva · Lucía F.' && t.sub.indexOf('Casa Olivo') === 0 && G.tema(null) === null && G.tema({}) === null, '1 · el tema sale de la tarjeta: título y línea');
 ok(G.pildora('Conectando…', 'Leyendo mensajes…') === 'Conectando…' && G.pildora('En pausa', 'Leyendo mensajes…') === 'En pausa' && G.pildora('Alma habla', 'Leyendo mensajes…') === 'Leyendo mensajes…' && G.pildora('Te escucho', '') === 'Te escucho' && G.pildora('', '') === 'En llamada',
   '1 · la isla: conectando y en pausa mandan; si no, lo que Alma hace; si no hace nada, lo que pasa');
-ok(G.fijo(t).titulo === 'Lucía F.' && G.fijo(t).sub === t.sub && G.fijo(null, 'alma').titulo === 'Hablando con Alma' && G.fijo(null, 'claudio').titulo === 'Hablando con Claudio', '1 · el Tema fijo: de qué hablan; antes del primer tema, con quién');
+ok(G.fijo(t, 'alma', true).titulo === 'Reserva · Lucía F.' && G.fijo(t).sub === t.sub && G.fijo(null, 'alma', true).titulo === 'Llamada con Alma' && G.fijo(null, 'claudio', true).titulo === 'Llamada con Claudio' && G.fijo(null, 'alma', false).titulo === 'Chat con Alma', '1 · el Tema fijo: de qué hablan; antes del primer tema, con quién');
 ok(G.late('Alma habla') && G.late('Claudio habla') && G.late('Conectando…') && G.late('Buscando la reserva…') && !G.late('Te escucho'), '1 · el pulso late cuando Alma o Claudio hablan, trabajan o se conecta');
 ok(G.alto(700) === 636 && G.alto(100) === 200, '1 · el último turno llena el hilo (menos un respiro): lo viejo sube y se esconde');
 ok(G.duracion('') === 1400 && G.duracion('x'.repeat(50)) === 3100 && G.duracion('x'.repeat(900)) === 12000, '1 · Alma se escribe al ritmo de su voz (62 ms por letra, de 1,4 a 12 s)');
@@ -110,6 +110,8 @@ ok(!/chatUltimos/.test(CV) && /S\.base = msgs/.test(CV), '5 · un solo hilo: la 
 ok(/\.san-chat\.cvt:not\(\.cv-ve\) \.cv-nube\{animation:none\}/.test(css) && /visibility:hidden;pointer-events:none/.test(regla('#sa-nav-root .san-chat.cvt')), '5 · con la pantalla cerrada (sin .cv-ve) no se ve, no se toca y las nubes no gastan');
 ok(/function llamadaCierra\(\)/.test(NAV) && /function almaEnd\(remote\) \{\n    llamadaCierra\(\);/.test(NAV) && /llamadaCierra\(\); chatColgar\(\)/.test(NAV), '5 · almaEnd y colgarAlChat cierran la llamada con el mismo llamadaCierra');
 ok(/sa-chat-estado/.test(NAV) && /addEventListener\("sa-chat-estado"/.test(CV), '5 · el estado del chat (llamada, Escribiendo, silencio) llega a las piezas por «sa-chat-estado»');
+
+ok(G.renglon(true, 65000) === 'En llamada · 1:05' && G.renglon(true, 0) === 'En llamada · 0:00' && G.renglon(true, null) === 'En llamada' && G.renglon(false, 5000) === 'Por escrito', '1 · su renglón chico: cuánto lleva la llamada, y sin inventarlo si no la vio empezar');
 
 /* 6 · la isla dice lo que Alma hace de verdad */
 const NOSE = 'Trabajando en eso…', T0 = 1e6, sec = [{ n: 'secretaria', t: T0 }];

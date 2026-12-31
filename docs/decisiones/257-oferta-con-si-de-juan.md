@@ -39,6 +39,10 @@ Alma podía conversar un precio, pero para entregarlo dependía de que alguien a
   unidad o un dato de la ficha; que ceda en el precio; o que diga que la oferta ya se envió sin saberlo. Lo mismo en las promesas
   vencidas y en la rutina de cada hora, donde tampoco hay cortesía, y en las respuestas para elegir de `apps-script/decisiones.js`,
   al armarlas y otra vez antes de mandarlas.
+- **Si el huésped habla del precio, contesta una persona.** Con una oferta viva, si lo último que escribió toca el precio, una rebaja, noches
+  de más o gratis, o trae un número suelto, una imagen o una escritura que la lista no lee, en ese turno no sale ningún texto escrito por el
+  modelo: queda el borrador y se avisa al equipo (`ofePide_`). Cuenta todo lo que escribió desde nuestra respuesta anterior y, si es muy corto
+  («¿entonces sí?»), también lo de antes; la oferta misma corta la cuenta. Si no se puede leer la conversación, también espera.
 - Si esa revisión falla, espera solo la respuesta del huésped de la oferta y Juan se entera enseguida; a los demás se les contesta igual.
 
 - **Vive en su propio proyecto y nace «fuera»**, igual que Precios (Decisión 251): unir no crea nada en Google y, si Juan pide una,
@@ -74,6 +78,15 @@ Alma dice quién lo dijo en vez de darlo por hecho.
 - Sin `OFERTA_RESPONSABLE` ni una persona nombrada, el encargo le queda a Juan en una tarjeta.
 - Un cambio de reserva que solo cambia el precio no se ve desde aquí: se cierra cuando alguien lo dice o al vencer.
 - El enlace del encargo abre la conversación en el Hub y la bandeja de Airbnb; Hospitable no da el enlace del hilo en Airbnb.
+
+## El riesgo que queda
+- `ofePide_` reconoce temas, no intenciones: un pedido de precio sin ninguna de esas palabras ni un número («¿me ayudas un poquito con eso?»),
+  o en otro idioma que use nuestro alfabeto, puede pasar. Ahí quedan la nota a quien redacta, el freno de los números y el de ceder en el
+  precio, que para ceder sin decir un número es una lista de frases.
+- Se detiene de más a propósito: preguntar cuánto cuesta el parqueo también espera a una persona mientras la oferta esté viva.
+- La respuesta que una persona elige en una tarjeta también espera en ese turno: se contesta desde la conversación en el Hub.
+- Las respuestas fijas del código y las llamadas de voz no pasan por este freno; el sí y los números de la oferta no cambian por ellas.
+- Nada de esto cambia una oferta: el total solo sale del sí de Juan, y en Airbnb lo escribe una persona con esos números.
 
 ## Lo que no se toca
 - La marca del turno de Juan (JUAN_TURNO_) la pone solo opProcesar_: ningún otro camino la prende.

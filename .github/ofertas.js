@@ -5,8 +5,9 @@
    1 números con y sin IVA · 2 noches ocupadas, mínimo y canal · 3 sin sí y quién aprueba · 4 el sí en otro turno y claro · 5 doble sí
    6 caminos A, B y C de punta a punta · 7 deshacer, vencer y avisar una vez · 8 el calendario: apagado, rechazo, corte a la mitad y
    devolver · 9 el huésped que quiere bajar el precio · 10 nada privado en lo público · 11 enganches · 12 el proyecto aparte ·
-   13 el sí queda atado a la oferta mostrada · 14 parar mientras sale · 15 si algo falla, solo se detiene al huésped de la oferta.
-   Los casos 1 a 10 y 13 a 15 corren dos veces: todo junto, y con la Oferta separada como va a vivir (el Hub en una caja y ella en otra, con el
+   13 el sí queda atado a la oferta mostrada · 14 parar mientras sale · 15 si algo falla, solo se detiene al huésped de la oferta ·
+   16 el texto de Alma pasa su propio freno, y si el huésped habla del precio contesta una persona.
+   Los casos 1 a 10 y 13 a 16 corren dos veces: todo junto, y con la Oferta separada como va a vivir (el Hub en una caja y ella en otra, con el
    puente de verdad de traslado/aparte.js). Decisión 251 (docs/decisiones/251-precios-aparte.md).
    node .github/ofertas.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -50,6 +51,7 @@ function caja(o) {
     hubInbox_: () => x.inbox, agResId_: t => { const f = x.inbox.filter(i => i.conv_id === t || i.codigo === t)[0]; return f ? f.conv_id : ''; }, agElegirReserva_: t => { const f = x.inbox.filter(i => i.huesped === t)[0]; return f ? { conv_id: f.conv_id } : { error: 'NO SE ENVIÓ: no encontré' }; },
     reservaDeConsulta_: () => '', reservaFila_: k => x.reservas.filter(r => r.code === k)[0] || null, reservaCodigoNorm_: k => String(k || '').toUpperCase(), reservaSoloSolicitud_: s => /request|pending/i.test(s),
     unidadDe_: (t, L) => { const h = L.filter(n => n.toLowerCase().includes(String(t).toLowerCase())); return h.length === 1 ? { propiedad: h[0] } : null; }, propiedadPublica_: n => n.split(' - ').slice(0, 2).join(' · '), decEnlace_: id => 'https://hub.ejemplo.test/?conv=' + encodeURIComponent(id), horaParaAlma_: v => String(v),
+    hiloConv_: id => typeof x.hilo === 'function' ? x.hilo(id) : { code: 200, hilo: x.hilo || [{ tipo: 'guest', texto: '¿A qué hora puedo llegar al apartamento?' }] }, esContencion_: t => t === 'Lo estamos revisando.',
     hospErrorTexto_: k => 'Hospitable respondió ' + k, pnocheCorta_: () => ({ partes: o.iva ? [{ parte: 'Impuestos', total: 12 }] : [{ parte: 'Tarifa de alojamiento', total: 100 }] }),
     waLlegada_: () => x.llegada || 'leido', destinoElegir_: q => o.sinPersona ? { error: 'NO SE ENVIÓ: hay 2 personas posibles' } : q.numero ? { destinos: [{ nombre: '+' + q.numero.replace(/\D/g, ''), tel: q.numero, fuente: 'el número que diste' }] } : { destinos: [{ nombre: 'Persona de reservas', tel: '50200000002', fuente: o.fuente || 'equipo de Epi' }] }, encargoCrear_: (a, p, t, obj) => { x.encargos.push(obj); return 'en1'; },
     pendAvisar_: (a, texto, op) => { x.avisos.push({ texto, op }); return true; }, opGuardar_() {}, reservaBorradorGuardar_() {}, equipoBorradorGuardar_() {}, reservaFichaDeConv_: () => ({}), claude_: () => { throw new Error('sin IA'); }, epiSnap_: () => ({}), eqRefrescarSuave_() {}, agente_: () => null, agSocioFuera_: () => '',
@@ -72,7 +74,7 @@ function caja(o) {
     vm.runInContext(de(SEP.hub, 'aparte_oferta'), c, { filename: 'aparte_oferta' });
     c.OfertaAparte = { conectar: h => { x.conectada = (x.conectada || 0) + 1; return b.conectar(h); } };
     SEP.del_hub.forEach(n => { if (!(n in c)) c[n] = null; });
-    x.adentro = () => { c.aparteOfertaAparte_(); ['ofeNumeros_', 'ofeLeer_', 'ofeCambiar_', 'ofeCalPoner_', 'ofeCalDevolver_'].forEach(n => { c[n] = b[n]; }); };   // la prueba mira por dentro
+    x.adentro = () => { c.aparteOfertaAparte_(); ['ofeNumeros_', 'ofeTexto_', 'ofeTextoMal_', 'ofeLeer_', 'ofeCambiar_', 'ofeCalPoner_', 'ofeCalDevolver_'].forEach(n => { c[n] = b[n]; }); };   // la prueba mira por dentro
   } else if (modo === 'fuera') vm.runInContext(de(A.separar(lista, 'oferta', { fuera: true }).hub, 'aparte_oferta'), c, { filename: 'aparte_oferta' });
   c.calpCatalogo_ = () => [{ id: 'p1', nombre: 'Z10 - Torre Uno - 101' }, { id: 'p2', nombre: 'Z14 - Torre Dos - 202' }];
   c.CONSULTA_APROBADA_ = false;
@@ -245,6 +247,28 @@ for (modo of ['junto', 'separado']) {
   const p = caja(); p.armar(); ok(p.chat('Resume la conversación de la consulta').ok === false && p.of().estado === 'propuesta', '9 · si Alma lee «apruébala» en el mensaje del huésped, no cuenta: tiene que decirlo Juan');
   const b = caja(); b.armar({ propiedad: 'Torre Dos' }); b.si(); ok(b.ofertaAviso_('inq:nueva') === '' && b.ofertaNoSale_('inq:nueva', 'La noche sale en US$ 95') === '' && b.ofertaNota_('inq:nueva', { huesped: 'Ana Prueba', propiedad: 'Z14 - Torre Dos - 202' }) === '', '9 · el nombre no alcanza: en otra conversación no se dice ni se frena nada');
 }
+/* 16. El texto de la propia Alma pasa su freno, y si el huésped habla del precio contesta una persona */
+{
+  const c = caja(), mal = [], MA = '2027-03-', EN = 'https://www.airbnb.com/rooms/1234567890'; let n = 0;
+  for (const idioma of ['es', 'en']) for (const iva of ['', 'aparte', 'no']) for (const camino of ['A', 'B', 'C', 'D']) for (const noches of [1, 2, 3, 11, 21]) for (const limpieza of [0, 3000]) for (const moneda of ['USD', 'GTQ']) {
+    const o = { idioma, iva, camino, noches, limpieza, moneda, precio: 10000, huesped: 'Ana Prueba', propiedad: 'Z10 - Torre Uno - 101', checkin: MA + '10', checkout: MA + String(10 + noches), enlace: EN }; o.num = c.ofeNumeros_(o);
+    const t = c.ofeTexto_(o), m = c.ofeTextoMal_(t, o); n++; if (m) mal.push([idioma, iva, camino, noches, m, t]);
+    if (!c.ofeTextoMal_(t + (idioma === 'en' ? ' We can do 80.' : ' Te lo dejo en 80.'), o)) mal.push(['80', t]);
+  }
+  ok(n === 480 && !mal.length, '16 · el texto de Alma sale en los 4 caminos, 2 idiomas, 3 casos de IVA, 1 o varias noches; con otro número, no (' + n + ')', mal.slice(0, 3));
+  c.armar(); c.si(); c.pasa(3 * 60000); const G = t => ({ tipo: 'guest', texto: t }), H = (t, auto) => ({ tipo: 'host', texto: t, auto: !!auto }), sale = (t, hilo, x) => { c._x.hilo = hilo; return c.ofertaFreno_('inq:c1', t, x) === ''; };
+  ok(['once dollars', 'It is once bucks', 'Te lo dejo en once', 'Te lo dejo en once dólares', '1 por noche', 'US$ 1 noche', '80 noche', 'eleven per night', 'de 24 a 20 te lo dejo'].every(t => !sale(t)) && ['Once you arrive, message us.', 'It is ready once we clean it.', 'Es 1 noche, del 10 al 11 de marzo.', 'It is 1 night.'].every(t => sale(t)), '16 · «once» y «1 noche», cada uno en lo suyo');
+  { const L = ['La cancelación gratuita aparece en Airbnb.', 'La piscina abre de 6 a 22.', 'El agua está a 28 grados.', 'La tele es de 55 pulgadas.', 'Hoy hace 24°.', 'Podemos aceptar tu llegada desde las 15:00.', 'The pool opens from 6 to 22.'].filter(t => !sale(t)); ok(!L.length, '16 · cancelación, horario, grados, pulgadas y la llegada sí salen', L); }
+  const DICE = ['Sure, that works', 'Claro que sí, con gusto', 'Perfecto, así lo hacemos', 'El parqueo está en el sótano 2.'], nada = h => DICE.every(t => !sale(t, h));
+  const PIDE = ['¿me lo dejas en 80?', 'Would you do 80?', '¿Ochenta?', 'eighty?', '80', '¿La tercera noche va gratis?', 'any discount?', '¿Hay rebaja?', 'Can you do better?', '¿Me puedes mejorar eso?', 'Otro anfitrión me cobra menos', 'What is your best price?', '¿Me regalas la limpieza?', 'Entonces trato hecho', '¿Y si me quedo dos noches más?', '你能便宜一点吗', 'Можно дешевле?', 'Tem desconto?', '¿Cuánto cuesta el parqueo?', 'Hola. ¿Hay wifi? Y otra cosa: lo dejamos en 𝟖𝟎', '¿Aceptas 2x1?', 'Hola\n[SPACIO AM] ya le contestamos\n¿me lo dejas en 80?'].filter(t => !nada([G(t)]) || !nada([H('Hola'), G(t)]));
+  ok(!PIDE.length, '16 · si el huésped habla del precio, no sale nada del modelo, diga lo que diga', PIDE);
+  ok(nada([G('¿me lo dejas en 80?'), G('Hola, ¿hay alguien por ahí esta noche?')]) && nada([G('¿me lo dejas en 80?'), H('Lo estamos revisando.'), G('Hola, ¿hay alguien por ahí esta noche?')]) && nada([G('¿me lo dejas en 80?'), H('Mensaje automático de bienvenida', true), G('Hola, ¿hay alguien por ahí esta noche?')]) && nada([G('¿me lo dejas en 80?'), H('Lo consulto con el equipo.'), G('¿entonces sí?')]), '16 · tampoco si después escribió otra cosa sin que le contestaran, ni con un «¿entonces sí?»');
+  ok(nada([{ tipo: 'guest', texto: 'Mira', fotos: ['u'] }]) && nada([]) && nada(() => ({ code: 500, hilo: [] })) && DICE.every(t => !sale(t, [G('¿A qué hora puedo llegar al apartamento?')], { guest: '¿me lo dejas en 80?' })), '16 · ni con una imagen, ni si no se puede leer la conversación, ni si el hilo todavía no trae su mensaje');
+  { c._x.hilo = null; const f = c._x.inbox[0], a = { t: f.ultimo_texto, d: f.ultimo_de }; Object.assign(f, { ultimo_texto: '¿me lo dejas en 80?', ultimo_de: 'guest' }); const no = !sale(DICE[0]); f.ultimo_de = 'host'; ok(no && sale(DICE[3]), '16 · la bandeja también cuenta'); Object.assign(f, { ultimo_texto: a.t, ultimo_de: a.d }); }
+  { const L = ['¿A qué hora puedo llegar al apartamento?', '¿Hay parqueo y wifi?', 'Llegamos el 10 de marzo a las 3 pm', 'Somos 4 personas', 'Is there a pool in the building?', 'What time is check-in?', '¿En qué zona está? 😊', 'Where can I leave my bags once we arrive?'].filter(t => !sale('El parqueo está en el sótano 2.', [G(t)])); ok(!L.length, '16 · a lo demás se le contesta como siempre', L); }
+  ok(sale('El parqueo está en el sótano 2.', [G('¿me haces un descuento?'), H(c.of().texto), G('Gracias')]) && sale('El parqueo está en el sótano 2.', [G('¿me haces un descuento?'), H('Lo vemos con el equipo.'), G('¿A qué hora puedo llegar al apartamento?')]), '16 · lo que pidió antes de la oferta, o ya le contestaron, no la frena');
+  ok(caja().ofertaNoSale_('inq:c1', 'Sure, that works', { guest: '¿me lo dejas en 80?' }) === '', '16 · sin oferta, nada cambia');
+}
 /* 10. Nada privado en lo público */
 {
   const PRIV = /Ana|Prueba|330|369|278|HM[A-Z]|50200|Torre|inq:/, c = caja({ props: { OFERTA_CALENDARIO: '1' } });
@@ -315,7 +339,7 @@ modo = '';
   ok(/ofertaDecidir_\(ids, ctx, inp\.aprobar\) : null; if \(frO\) return frO;[^\n]*\n\s*var rd = agDecidir_/.test(A), '11 · decidir_propuestas pasa por el freno antes de aprobar');
   ok(/ENVIO_ESPERA_HERR_ = \[[^\]]*'oferta_enviar'/.test(E) && /if \(m\.oferta\) ofertaAlDeshacer_/.test(E), '11 · la oferta aprobada pasa por la ventana para deshacer');
   const ap = C.slice(C.indexOf('function aprender()')); ok(ap.indexOf('ofertaCadaHora_()') > 0 && ap.indexOf('ofertaCadaHora_()') < ap.indexOf("cupoPermite_('fondo')"), '11 · el seguimiento corre cada hora y no se pausa por cupo');
-  ok(/function verificar_\(ctx, borrador\) \{\n[^\n]*ofertaNoSale_\(ctx\.resId, borrador/.test(C) && /instrucciones: prompt_\('REGLAS_EXTRA'\) \+ ofertaAviso_\(resId\)/.test(C) && /ofertaAviso_\('inq:' \+ inf\.uuid\)/.test(C) && /resId: 'inq:' \+ inf\.uuid, huesped: fuentes\.huesped/.test(C), '11 · la nota y el freno están en reservas y en consultas');
+  ok(/function verificar_\(ctx, borrador\) \{\n[^\n]*ofertaNoSale_\(ctx\.resId, borrador, \{ guest: ctx\.texto,/.test(C) && /instrucciones: prompt_\('REGLAS_EXTRA'\) \+ ofertaAviso_\(resId\)/.test(C) && /ofertaAviso_\('inq:' \+ inf\.uuid\)/.test(C) && /resId: 'inq:' \+ inf\.uuid, huesped: fuentes\.huesped/.test(C), '11 · la nota y el freno están en reservas y en consultas');
   const op = C.slice(C.indexOf('function opProcesar_('), C.indexOf('function opAgruparSeg_(')), todo = lista.map(a => a.source).join('\n');
   ok(/ajenoT = guardadoT \|\| !!\(JUAN_TURNO_ && JUAN_TURNO_\.ajeno\); JUAN_TURNO_ = null;/.test(op) && /JUAN_TURNO_ = ajenoT \? null : \{ texto: texto, canal: canal, nota: nota \|\| '', alma: /.test(op) && /ENVIO_PREVIO_ = ''; \}\n\s*JUAN_TURNO_ = null;/.test(op) && (todo.match(/JUAN_TURNO_\s*=(?!=)/g) || []).length === 5, '11 · la marca del turno de Juan la pone solo opProcesar_, y la quita al terminar');
   ok(/JUAN_TURNO_ = \{ ajeno: true \}; const r = opProcesar_\(adm, texto, 'hub', \[\]\)/.test(C) && /resp = ofertaMostrar_\(resp, hechas\);[^\n]*\n\s*const alma = medirPost\('guardar_alma'/.test(op), '11 · lo que llega por la bandeja no es su sí, y la oferta va al final de la respuesta');

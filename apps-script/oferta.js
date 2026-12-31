@@ -62,7 +62,9 @@ function ofeTexto_(o) {
     D: en ? 'The price is on the listing for the next 24 hours, book here: ' + o.enlace : 'El precio está puesto en el anuncio por 24 horas; reserva aquí: ' + o.enlace }[o.camino];
   return ini + '\n\n' + fin;
 }
-/* Los números escritos con letras, en cifras («ochenta dólares», «diez por ciento», «two hundred»). Un «uno» suelto no cuenta. */
+/* Los números escritos con letras, en cifras («ochenta dólares», «diez por ciento», «two hundred»). Un «uno» suelto no cuenta, y «once» en
+   un texto en inglés («once it arrives») solo es 11 si le sigue la moneda o la noche. */
+var OFE_UNIDAD_RX_ = /^(?:dolar|dollar|buck|quetzal|usd|gtq|euro|noche|night)/;
 var OFE_LETRAS_ = (function () {
   var L = {}, pon = function (t, base, paso) { t.split(' ').forEach(function (w, i) { L[w] = base + i * paso; }); };
   pon('dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve', 2, 1);
@@ -71,11 +73,12 @@ var OFE_LETRAS_ = (function () {
   return L;
 })();
 function ofeCifras_(t) {
+  var ing = /\b(?:the|you|your|we|it|is|and|to)\b/i.test(t) && !/\b(?:el|la|los|las|de|que|en|te|por|lo|es)\b/i.test(t);
   var P = String(t || '').normalize('NFKC').replace(/\b(?:por\s?ciento|percent)\b/gi, '%').split(/([^A-Za-zÀ-ÿ]+)/), out = '', suma = 0, cur = 0, hay = false, sep = '', cierra = function () { if (hay) { out += (suma + cur) + sep; suma = cur = 0; hay = false; sep = ''; } };
   for (var i = 0; i < P.length; i++) {
     var w = i % 2 ? '' : bcalNorm_(P[i]).replace(/entit[ao]s?$/, 'enta'), pega = hay && (i % 2 ? /^[\s-]+$/.test(P[i]) : /^(?:y|and)$/.test(w) && OFE_LETRAS_[bcalNorm_(P[i + 2] || '')] < 100);
     if (pega) { sep += P[i]; continue; }
-    var n = w && OFE_LETRAS_.hasOwnProperty(w) ? OFE_LETRAS_[w] : hay && cur >= 20 && cur % 10 === 0 && /^(?:un|uno|una|one)$/.test(w) ? 1 : 0, mil = /^(?:mil|thousand)$/.test(w), cien = /^hundred$/.test(w);
+    var n = w && OFE_LETRAS_.hasOwnProperty(w) && !(ing && w === 'once' && !OFE_UNIDAD_RX_.test(bcalNorm_(P[i + 2] || '')) && !/[$€%]/.test(P[i + 1] || '')) ? OFE_LETRAS_[w] : hay && cur >= 20 && cur % 10 === 0 && /^(?:un|uno|una|one)$/.test(w) ? 1 : 0, mil = /^(?:mil|thousand)$/.test(w), cien = /^hundred$/.test(w);
     if (cien || mil) { cur = (cur || 1) * (cien ? 100 : 1000); if (mil) { suma += cur; cur = 0; } hay = true; sep = ''; continue; }
     if (n) { if (hay && !(n < 100 ? (cur >= 100 && cur % 100 === 0) || (n < 10 && cur >= 20 && cur % 10 === 0) || (!cur && suma) : !cur && suma)) cierra(); cur += n; hay = true; sep = ''; continue; }
     cierra(); out += P[i];
@@ -91,13 +94,14 @@ var OFE_TAPA_ = (function () {
   return ['\\b' + D + '(?: ?(?:al?|y|to|and|-|–) ?(?:el )?' + D + ')? (?:de |of )?' + M + '\\b(?:,? ?(?:del? )?20\\d\\d)?', '\\b' + M + ' ' + D + '(?: ?(?:to|and|al|-|–) ?(?:' + M + ' )?' + D + ')?\\b(?:,? 20\\d\\d)?',
     '\\bdel ' + D + ' al ' + D + '\\b', '\\bthe ' + D + ' to the ' + D + '\\b', '\\b24 ?/ ?7\\b', '\\b(?:0?[1-9]|[12]\\d|3[01])/(?:0?[1-9]|1[0-2])(?:/(?:20)?\\d\\d)?\\b',
     '\\ba las? ' + H + '(?::[0-5]\\d| y [1-5]\\d)?\\b', '\\b' + H + ':[0-5]\\d\\b', '\\b' + H + ' ?(?:a\\.? ?m|p\\.? ?m|hrs?)\\b', '\\b\\d{1,2} ?(?:-|a|o|to|or) ?\\d{1,2} (?:minutos|minutes|mins|horas|hours)\\b',
-    '\\b\\d{1,4} (?:noches|nights|dias|days|horas|hours|minutos|minutes|mins|semanas|weeks|meses|months|personas|people|huespedes|guests|adultos|adults|ninos|kids|children|camas|beds|habitaciones|bedrooms|banos|bathrooms|metros|mts|m2|km|mbps|megas|cuadras|blocks|pisos|niveles|floors|toallas|towels|veces|times|anos|years|gracias|fotos|maletas)\\b',
+    '\\b\\d{1,4} (?:noches|nights|dias|days|horas|hours|minutos|minutes|mins|semanas|weeks|meses|months|personas|people|huespedes|guests|adultos|adults|ninos|kids|children|camas|beds|habitaciones|bedrooms|banos|bathrooms|metros|mts|m2|km|mbps|megas|cuadras|blocks|pisos|niveles|floors|toallas|towels|veces|times|anos|years|gracias|fotos|maletas|grados|degrees|pulgadas|inch|inches)\\b', '\\b\\d{1,3} ?°',
     '\\b\\d{1,2}(?:th)? (?:calle|avenida|street|avenue)\\b(?: \\d{1,2}-\\d{1,3}\\b)?', '\\b(?:apartamento|apto\\.?|apt\\.?|unidad|unit|torre|tower|nivel|piso|floor|zona|calle|avenida|habitacion|room|edificio|numero)(?: es)?(?: el)? #?\\d{1,4}(?:-\\d{1,3})?\\b', '#\\d{1,4}\\b',
     '\\b(?:llaves?|keys?)(?: estan?| quedan?| is| are)? (?:en|in|at)(?: el| la)? \\d{2,4}\\b', '\\b(?:codigo|clave|contrasena|password|pin|code)\\b[^\\d.!?;]{0,30}\\d{4,}\\b', '\\b100 ?%', '\\b\\d+ ?%(?: de| of)? (?:iva|impuest\\w*|tax\\w*|vat)\\b', '\\b(?:iva|tax|vat) (?:del? |of )?\\d+ ?%'].map(function (x) { return new RegExp(x, 'g'); });
 })();
-function ofeTapar_(f) { return OFE_TAPA_.reduce(function (s, rx) { return s.replace(rx, ' _ '); }, f); }
+var OFE_HORARIO_RX_ = /\b(?:de|from) (?:[01]?\d|2[0-4]) (?:a|to) (?:[01]?\d|2[0-4])\b/g;   // «de 6 a 22», si la frase no habla de precio
+function ofeTapar_(f) { var s = OFE_TAPA_.reduce(function (s, rx) { return s.replace(rx, ' _ '); }, f); return OFE_TRATO_RX_.test(f) ? s : s.replace(OFE_HORARIO_RX_, ' _ '); }
 function ofeFrases_(t) { return ofePlano_(ofeCifras_(t)).split(/[!?;\n¿¡]+|\.(?=\s|$)/); }
-/* → [{ c: centavos, f: la frase, d: va con moneda o por noche, k: las palabras de al lado }] */
+/* → [{ c: centavos, f: la frase, d: va con moneda o por noche, k: las palabras de al lado }]. «1 noche» es una cantidad; «1 por noche», no. */
 function ofeMontos_(t) {
   var out = [];
   ofeFrases_(t).forEach(function (f) {
@@ -105,7 +109,7 @@ function ofeMontos_(t) {
       x = x.replace(/[.,]+$/, ''); var q = x.match(/[.,](\d{1,2})$/), e = (q ? x.slice(0, -q[0].length) : x).replace(/[.,]/g, '');
       out.push({ c: Number(e) * 100 + (q ? Number((q[1] + '0').slice(0, 2)) : 0), f: f, d: d, k: ((s.slice(0, a).match(/[a-z]+/g) || []).slice(-3)).concat((s.slice(b).match(/[a-z]+/g) || []).slice(0, 3)).filter(function (w) { return w.length > 3; }), a: s.slice(0, a) });
     };
-    [/(?:us\$|\busd|\bgtq|\$|€|\bq)\s*(\d[\d.,]*)/g, /(\d(?:[\d.,]*\d)?)\s*(?:usd|gtq|eur|dolar\w*|quetzal\w*|euros?|dollars?|bucks|\$|€|(?:(?:por|la|cada|per|a|\/)\s*)?(?:noche|night)\b)/g].forEach(function (rx) { while ((m = rx.exec(f))) pon(m[1], true, f, m.index, m.index + m[0].length); });
+    [/(?:us\$|\busd|\bgtq|\$|€|\bq)\s*(\d[\d.,]*)/g, /(\d(?:[\d.,]*\d)?)\s*(?:usd|gtq|eur|dolar\w*|quetzal\w*|euros?|dollars?|bucks|\$|€|(?:(?:por|la|cada|per|a|\/)\s*)?(?:noche|night)\b)/g].forEach(function (rx) { while ((m = rx.exec(f))) if (!/^1 ?(?:noche|night)$/.test(m[0])) pon(m[1], true, f, m.index, m.index + m[0].length); });
     var s = ofeTapar_(f), rx = /\d[\d.,]*/g;
     while ((m = rx.exec(s))) if (parseFloat(m[0].replace(/,/g, '')) >= 10 && !/^\s?%/.test(s.slice(m.index + m[0].length))) pon(m[0], false, s, m.index, m.index + m[0].length);
   });
@@ -138,12 +142,12 @@ var OFE_NO_RX_ = /\b(?:no|nunca|tampoco) (?:(?:te|le|les|nos|me|se) )?(?:puedo|p
 var OFE_GRATIS_RX_ = /\bgratis\b|gratuit|\bfree\b|\bregal|cortesia|complimentary|on the house|\bsin (?:ningun )?(?:costo|cargo|cobro)|no (?:extra )?charge/;
 var OFE_CEDE_RX_ = [/\d ?%|\bmitad del? precio|\bhalf (?:off|price|the price)|precio de una?\b|todo incluido|all included|(?:por|corre\w* por) nuestra cuenta|\bon us\b|sin limpieza|invitamos|\d ?x ?\d|descuent|rebaj|discount/,
   /\b(?:quit|elimin|descont|exoner|condon|waiv|remov|omit|skip)\w*\b.*\b(?:limpieza|cargos?|tarifa|cobro|iva|impuest\w*|cleaning|fees?|charges?|tax\w*)\b/,
-  /\b(?:acepto|aceptamos|aceptare\w*|(?:puedo|podemos|vamos a) aceptar|aceptad[oa]|accepted|(?:i|we)(?:'ll| can| will| do)? accept|trato hecho|deal)\b(?! (?:hasta|mascotas|tarjetas?|pets|cards?|up to))/,
+  /\b(?:acepto|aceptamos|aceptare\w*|(?:puedo|podemos|vamos a) aceptar|aceptad[oa]|accepted|(?:i|we)(?:'ll| can| will| do)? accept|trato hecho|deal)\b(?! (?:hasta|mascotas|tarjetas?|pets|cards?|up to|(?:tu|su|your) (?:llegada|check-?in|arrival)))/,
   /\b(?:propuesta|oferta|precio|monto|tarifa|offer|price|proposal|rate|que (?:propones|pides|ofreces))\b.{0,30}\b(?:(?:esta|parece|va) (?:muy )?(?:bien|perfect\w*)|de acuerdo|funciona|nos sirve|works|(?:is|sounds) (?:fine|good|great|ok))/,
   /\b(?:de acuerdo con|parece (?:muy )?bien|agree (?:to|with)|fine with|bien con|ok con)\b.{0,20}\b(?:propuesta|oferta|precio|monto|tarifa|offer|price|proposal|rate)\b/,
   /\b(?:igual(?:o|amos)|respet(?:o|amos)|baj(?:o|amos|arte\w*)|reduc\w+|mejor(?:o|amos)|match|lower)\b.{0,25}\b(?:precio|tarifa|monto|total|price|rate|offer)\b/];
 function ofeCede_(t, ficha) {
-  var partes = function (x) { var L = []; ofeFrases_(x).forEach(function (f) { L = L.concat(ofeTapar_(f.replace(/feel free/g, ' ')).split(/,(?!\d)|:(?!\d)|\bpero\b|\bbut\b/)); }); return L; }, F = null;
+  var partes = function (x) { var L = []; ofeFrases_(x).forEach(function (f) { L = L.concat(ofeTapar_(f.replace(/feel free|cancelaci\w+ (?:es )?grat\w+|free cancel\w+/g, ' ')).split(/,(?!\d)|:(?!\d)|\bpero\b|\bbut\b/)); }); return L; }, F = null;
   return partes(t).some(function (p) {
     if (/\b(?:no|nunca) (?:(?:te|se|les?) )?(?:(?:vamos|voy) a )?(?:cobr|cuesta|costar)|\b(?:won't|will not|not) charge/.test(p)) return true;
     if (OFE_NO_RX_.test(p)) return false;
@@ -558,9 +562,29 @@ function ofertaNota_(conv) {
   if (o.estado === 'propuesta') return '\n\nOFERTA EN REVISIÓN para este huésped: todavía no está aprobada. No menciones ningún precio, descuento ni que hay una oferta.' + fijo;
   return '\n\nOFERTA APROBADA para este huésped: ' + propiedadPublica_(o.propiedad) + ', del ' + o.checkin + ' al ' + o.checkout + ', ' + ofeTotalTxt_(o) + '. Puedes repetir esos datos tal cual.' + fijo + (o.estado === 'enviada' ? ' Si no la ve en Airbnb, dile que lo revisas con el equipo.' : ' No digas que la oferta ya se envió: no está comprobado.');
 }
+/* ¿De qué habla el huésped? Del precio, de un trato o con un número suelto: en ese turno no sale nada escrito por el modelo, contesta una
+   persona. Aquí frenar de más solo cuesta que conteste una persona, por eso son temas amplios y no frases. */
+var OFE_PIDE_RX_ = new RegExp('[$€%]|prec[io]|pric|tarifa|\\brates?\\b|cost|cuest|\\bval(?:e|en|or)\\b|cobr|charg|\\bfees?\\b|\\bpag|\\bpay|\\bpaid|descuent|descont|discount|rebaj|ofert|\\boffer|propuest|propos|\\bdeal|\\btrato|negoci|negot|regate|barat|\\bcar[oa]s?\\b|cheap|expensive|budget|presupuest|' +
+  'noches? mas\\b|\\bmas noche|\\botras? noche|(?:more|another) night|gratis|gratuit|\\bfree\\b|regal|cortesia|complimentary|promo|cupon|coupon|\\bbaj|lower|menos|\\bless\\b|mejor|better|\\bbest\\b|igual[ae]|match|\\bdej|ajust|adjust|flexib|\\btotal|\\biva\\b|impuest|\\btax|limpieza|cleaning|\\bextra|adicional|acept|accept|\\bcerr|de acuerdo|agree|dolar|dollar|quetzal|\\busd|\\bgtq|money|dinero|plata|canje|intercambi|exchange|collab|colabor|\\bprix|remise|preis|rabatt|sconto|prezz|reduc|reduz');
+/* Lo último que escribió: todo desde nuestra respuesta anterior y, si es muy corto («¿entonces sí?»), también lo de antes. La Oferta misma
+   corta: lo que pidió antes de recibirla ya está contestado. null = no se pudo leer. */
+function ofeUltimo_(conv, o, guest) {
+  var r = hiloConv_(conv), L = (r && r.code === 200 && r.hilo) || [], T = [], n = 0, f = hubInbox_().filter(function (x) { return String(x.conv_id) === conv; })[0];
+  for (var i = L.length - 1; i >= 0; i--) {
+    var m = L[i], t = String(m.texto || '');
+    if (m.tipo === 'guest') { T.push(t + ((m.fotos || []).length ? '\n[foto]' : '')); n += t.length; }
+    else if (!m.auto && t && (ofeIg_(t) === ofeIg_(o.texto) || (n >= 25 && !esContencion_(t)))) break;
+  }
+  return T.length || guest ? T.concat(guest || '', f && f.ultimo_de === 'guest' ? f.ultimo_texto : '').join('\n') : null;
+}
+function ofePide_(t) {
+  if (/\[foto\]/.test(t) || /[^\u0000-\u024f\u0300-\u036f\u2000-\u2bff\ufe0f\ud83c-\ud83e\udc00-\udfff]/.test(String(t).normalize('NFKC'))) return true;   // una imagen, o una escritura que esta lista no lee
+  return ofeFrases_(t).some(function (f) { return OFE_PIDE_RX_.test(f) || /\d/.test(ofeTapar_(f)); });
+}
 /* Antes de que salga lo que escribió la IA (verificar_, Código.js): '' = puede; si no, por qué no. Si falla, la puerta la detiene y avisa. */
 function ofertaFreno_(conv, texto, x) {
   var o = ofeDeConv_(conv); if (!o) return '';
+  var u = ofeUltimo_(conv, o, s_(x && x.guest)); if (u == null || ofePide_(u)) return u == null ? 'no pude leer lo último que escribió este huésped, que tiene una oferta' : 'este huésped tiene una oferta y habla del precio: le contesta una persona';
   if (ofeCede_(texto, x && x.ficha)) return 'ofrece o acepta otro trato y el precio solo lo cambia Juan';
   if (ofeMontoAjeno_(texto, o, String((x && x.ficha) || ''), o.estado === 'propuesta')) return 'dice un número que Juan no aprobó en la oferta de este huésped';
   return o.estado !== 'enviada' && OFE_YA_RX_.test(texto) ? 'dice que la oferta ya se envió y no está comprobado' : '';

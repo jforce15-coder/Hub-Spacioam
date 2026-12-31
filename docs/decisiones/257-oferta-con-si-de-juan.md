@@ -80,13 +80,11 @@ Alma dice quién lo dijo en vez de darlo por hecho.
 - El enlace del encargo abre la conversación en el Hub y la bandeja de Airbnb; Hospitable no da el enlace del hilo en Airbnb.
 
 ## El riesgo que queda
-- `ofePide_` reconoce temas, no intenciones: un pedido de precio sin ninguna de esas palabras ni un número («¿me ayudas un poquito con eso?»),
-  o en otro idioma que use nuestro alfabeto, puede pasar. Ahí quedan la nota a quien redacta, el freno de los números y el de ceder en el
-  precio, que para ceder sin decir un número es una lista de frases.
-- Se detiene de más a propósito: preguntar cuánto cuesta el parqueo también espera a una persona mientras la oferta esté viva.
-- La respuesta que una persona elige en una tarjeta también espera en ese turno: se contesta desde la conversación en el Hub.
-- Las respuestas fijas del código y las llamadas de voz no pasan por este freno; el sí y los números de la oferta no cambian por ellas.
+- El freno del precio reconoce temas, no intenciones: no es la única defensa. Lo demás lo cuidan la nota a quien redacta, el freno de los
+  números y la revisión de cada respuesta. El detalle de lo que queda vive en la Memoria privada, no aquí.
+- Se detiene de más a propósito: con una oferta viva, lo que toca el precio espera a una persona.
 - Nada de esto cambia una oferta: el total solo sale del sí de Juan, y en Airbnb lo escribe una persona con esos números.
+- Antes de encenderla: cerrar lo que la revisión de seguridad dejó anotado para ese momento y tener el sí de Juan a lo que quede.
 
 ## Lo que no se toca
 - La marca del turno de Juan (JUAN_TURNO_) la pone solo opProcesar_: ningún otro camino la prende.

@@ -27,12 +27,20 @@ un montón de keys… era muy difícil saber para mí cuál era exactamente el q
 - **OneSignal es el primer caso.** La guía de sus llaves sigue el menú de hoy. Las de Epi (`ONESIGNAL_EPI_APP_ID` y `ONESIGNAL_EPI_KEY`) son de
   una app de OneSignal aparte: crearla es de Juan, o de un agente con su sí expreso.
 
-## Consecuencias
+## Por qué
+Los agentes escribían el pedido a su manera y la app lo mostraba como llegaba: nadie revisaba que dijera cuál. Y al entrar, la página era
+de Juan hasta que él dijera «Listo, sigue», así que nadie volvía a la que el agente había pedido. Una sola función que se niega (escalón 1
+de la pirámide) es más barata que pedirle a cada agente que se acuerde.
+
+## Lo que no se toca
 - Un agente que quiere algo de Juan en una página abre antes la página exacta: `pedir_a_juan` se niega sin ella.
 - De los campos solo se mira si están vacíos; ni lo escrito ni cuánto. El valor de una llave nunca va en un pedido.
 - La app vieja ignora lo nuevo (`pausa.nombre`, `pausa.detalle`, el mensaje «guia») y sigue como antes. El Hub viejo, también.
 - `EnfoqueReglas.script` cambió: el userscript de Safari (repo navegador) lleva la copia nueva cuando se vuelva a armar.
 
-## Cómo se cuida
-`.github/pide-claro.js`, `.github/sesiones.js` y `.github/llaves.js` en el Hub; `Pruebas/Instruccion`, `Pruebas/Entrar`, `Pruebas/Los4Senalan`,
-`Pruebas/Enfoque` y el paso «Probar la instrucción completa de Los 4» en alma-app.
+## Dónde vive
+`apps-script/pideclaro.js` (`pideClaro_`, `pideClaroTexto_`), `apps-script/cuatrolanzar.js` (`pedir_a_juan`), `apps-script/sesiones.js`
+(`sesPideJuan_`) y `apps-script/llaves.js` (`llaveOneSignal_`); en Ajustes, el botón «Conseguir la llave» del inicio.
+En alma-app: InstruccionLos4, Los4EntradaReglas, EntrarReglas y GuiaPagina.
+Lo cuidan `.github/pide-claro.js`, `.github/sesiones.js` y `.github/llaves.js` en el Hub, y en alma-app las pruebas Instruccion, Entrar,
+Los4Senalan y Enfoque, con el paso «Probar la instrucción completa de Los 4».

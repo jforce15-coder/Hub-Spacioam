@@ -93,7 +93,7 @@ const VALOR = 'jev_PRUEBA_0123456789abcdefZ9q7';
 { const c = caja([JUAN, ANA]); c.SES_ = { email: 'juan@x' };
   const K = vm.runInContext('LLAVES_CONSEGUIR_', c), I = vm.runInContext('LLAVES_INTERRUPTOR_', c), P = vm.runInContext('LLAVES_PERMITIDAS_', c), nom = P.map(l => l.nombre);
   ok(Object.keys(K).every(n => nom.includes(n) && /^https:\/\/[a-z0-9.-]+\//.test(K[n].url) && K[n].pasos && K[n].pasos.length <= 110), '«Conseguir la llave» lleva a una dirección https con un paso corto, solo para llaves de la lista');
-  /* Lo que hay que buscar en esa página sale de pideClaro_ (Decisión 259): con su nombre, dónde está y qué no es. Las de Epi son de otra app. */
+  /* Lo que hay que buscar en esa página sale de pideClaro_ (Decisión 259 (docs/decisiones/259-los-4-guian-dentro-de-la-pagina.md)): con su nombre, dónde está y qué no es. Las de Epi son de otra app. */
   const V = vm.runInContext('llaveEstadoApi_(SES_)', c).llaves, con = n => (V.find(l => l.nombre === n) || {}).conseguir || {};
   ok(Object.keys(K).filter(n => K[n].pide).every(n => con(n).que && con(n).que.length < 60 && con(n).nombre), 'cada llave con «pide» pasa pideClaro_: una frase corta y su nombre en la página');
   ok(con('ONESIGNAL_IOS_APP_ID').que === 'Copia «App ID»' && /No es la Organization ID/.test(con('ONESIGNAL_IOS_APP_ID').detalle) && /API keys and IDs/.test(con('ONESIGNAL_IOS_APP_ID').pasos), 'OneSignal: «Copia «App ID»», dónde está y que no es la Organization ID');

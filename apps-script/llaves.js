@@ -57,7 +57,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'CUATRO_RUTINA_ID', min: 10, para: 'Los 4 con Claude Code: el ID de esa misma rutina (empieza con trig_)' },
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
-/* Las dos llaves de una app de OneSignal: su App ID y su App API key. */
+/* Las dos llaves de una app de OneSignal: su App ID y su App API key. Decisión 259 (docs/decisiones/259-los-4-guian-dentro-de-la-pagina.md) */
 function llaveOneSignal_(app, cual) {
   var id = cual === 'App ID';
   return { url: 'https://dashboard.onesignal.com/apps', pasos: 'Abre ' + app + ', «Settings» (engranaje, abajo a la izquierda) y «API keys and IDs».',

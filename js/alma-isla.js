@@ -65,8 +65,9 @@
     busca: null,
     /* Los 4 primero (Decisión 198): pend, lo que pide algo y no se ha resuelto; avance, { rol: «mueve» | «atorado» } */
     pend: [], avance: {}, dicho: "",
-    /* quién entregó y todavía no choca los cinco; estaba, el transform de cada uno al terminar (Decisión 270) */
-    falta: [], estaba: {},
+    /* quién entregó y todavía no choca los cinco; estaba, el transform de cada uno al terminar; lee, a
+       media lectura del Hub (primero se sabe si trae un aviso) (Decisión 270) */
+    falta: [], estaba: {}, lee: false,
     /* linea, el trámite que la isla enseña con sus pasos: { quien, texto, pasos, tocar } (Decisión 124) */
     linea: null,
     /* la isla con señal y batería (Decisión 157): dat, lo último que mandó la app { bateria, cargando, senal }; juntas, de qué lado quedó la pila */
@@ -627,7 +628,7 @@
   function chocar(retraso) {
     if (!S.falta.length) return;
     var e = S.el, fi = filaAhora(), us = ROLES.map(function (r) { return $q('.i4-u[data-r="' + r + '"]'); });
-    if (!e || !fi || e.hidden || d.hidden || S.mira || S.busca || e.getAttribute("data-ve") !== "los4" || us.some(function (u) { return !u || u.classList.contains("dentro"); })) return;
+    if (!e || !fi || e.hidden || d.hidden || S.lee || S.cola.length || S.mira || S.busca || e.getAttribute("data-ve") !== "los4" || us.some(function (u) { return !u || u.classList.contains("dentro"); })) return;
     var plan = REG.chocaPlan(S.falta, S.v), ahora = w.performance ? performance.now() : Date.now(), C = w.AlmaCuatroColores, claro = e.getAttribute("data-fondo") === "claro";
     S.falta = [];
     us.forEach(function (u) { if (u._v) retraso = Math.max(retraso || 0, u._v.desde + u._v.dura - ahora); });   // primero llegan a su sitio
@@ -1068,7 +1069,7 @@
     S.el.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
     S.el.style.setProperty("--c4-r", (ms(1000) / 1000).toFixed(3));
     S.el.classList.toggle("llena", !on());
-    S.falta = REG.porChocar(S.falta, antes, v); S.estaba = {};
+    S.falta = REG.porChocar(S.falta, antes, v); S.estaba = {}; S.lee = true;
     S.falta.forEach(function (r) { var a = $q('.i4-u[data-r="' + r + '"] .i4-a'); try { S.estaba[r] = getComputedStyle(a).transform; } catch (x) {} });   // antes de vestir: de ahí sale, sin saltar
     vestir();
     esperar();
@@ -1084,7 +1085,7 @@
     if (!S.actual) { ponerForma(reposoForma()); sentar(false, !antes); var f = $q(".i4-f"); f.tabIndex = ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos"); }
     /* solo entra lo que pide algo: el paso, el «terminó» y el «se trabó» los cuentan Los 4 con su movimiento y su aro (Decisión 198) */
     encolar(REG.avisosDe(antes, v).filter(function (a) { return a.fijo; }).map(function (a) { a.de = "cuatro"; a.quien = NOMBRE[a.rol]; return a; }));
-    chocar(); S.estaba = {};
+    S.lee = false; chocar(); S.estaba = {};
     return true;
   }
 

@@ -14,6 +14,9 @@
       detalle de la Tarjeta de la hora (se lo traga su pieza), el botón «En silencio / Con voz» de la llamada (ícono y
       texto), «Avísame 10 min antes» de Tu día y los pasos de la Prueba guiada (anillo a casilla), los interruptores de
       Ajustes y el pop de sa-nav (aplastar y estirar, con los mismos números).
+   6. Los efectos de Alma (Juan, 1-ene-2027: A · Sutil; reglas 15 a 20; Decisión 272 (docs/decisiones/272-efectos-sutiles.md)): cada uno
+      en su pantalla y con su verdad (la onda solo después del «sí» del Hub, los puntos solo con señal de verdad), un solo reloj
+      que se apaga, y nada con «reducir movimiento». Con navegador: .github/efectos-alma-navegador.js
    Con navegador (a mano): node .github/microanimaciones-navegador.js [--capturas <carpeta>]
    node .github/microanimaciones.js */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -48,7 +51,7 @@ function cargar(quieto) {
   return { M: w.SAMov, d };
 }
 let M = null, D = null; try { const c = cargar(true); M = c.M; D = c.d; } catch (e) { console.log('::error::ds/movimiento.js no carga: ' + e.message); }
-const PIEZAS = ['letras', 'texto', 'icono', 'odometro', 'traga', 'casilla'];
+const PIEZAS = ['letras', 'texto', 'icono', 'odometro', 'traga', 'casilla', 'nace', 'luz', 'puntos', 'cadena', 'lugar', 'onda'];
 ok(!!M && PIEZAS.every((p) => typeof M[p] === 'function'), '0 · ds/movimiento.js define SAMov.' + PIEZAS.join(', SAMov.') + ' (si falta una, agrégala ahí, no en la página)');
 if (!M) process.exit(1);
 
@@ -76,6 +79,8 @@ let listos = 0; const tg = M.traga(D.createElement('div'), D.createElement('butt
 ok(listos === 1, '2 · reducir movimiento: SAMov.traga llama a listo() en el acto y una sola vez (aunque se pida terminar otra vez)');
 let sinBoton = 0; M.traga(D.createElement('div'), null, () => { sinBoton++; });
 ok(sinBoton === 1, '2 · sin botón a dónde volver, SAMov.traga igual llama a listo() (la tarjeta nunca se queda abierta)');
+const hj = D.createElement('div'); hj.textContent = 'menú'; const nc = M.nace(hj, D.createElement('button')); nc.fin(); nc.fin(); let vuelto = 0; M.nace(hj, D.createElement('button'), { vuelve: true, listo: () => { vuelto++; } }).fin();
+ok(vuelto === 1 && hj.textContent === 'menú' && !D.body.childNodes.length, '2 · reducir movimiento: SAMov.nace deja el menú puesto, sin íconos sueltos y al volver avisa una sola vez');
 const cas = D.createElement('span'); M.casilla(cas, 'carga');
 const partes = cas.children.map((x) => x.className).join(' | ');
 ok(cas.classList.contains('sa-casilla') && cas.getAttribute('data-estado') === 'carga' && cas.getAttribute('aria-hidden') === 'true' && cas.children.length === 5 && cas.children.every((x) => x.nodeName === 'sa-i'), '2 · SAMov.casilla arma el anillo, el tramo, la casilla y los dos trazos (' + partes + '), fuera del lector de pantalla');
@@ -84,7 +89,7 @@ ok(h1 === 'hecho5' && cas.getAttribute('data-estado') === 'espera', '2 · SAMov.
 M.casilla(cas, 'hecho', { ya: true }); ok(cas.classList.contains('sa-cas-ya'), '2 · { ya: true } la pinta hecha sin el dibujo (lo que ya estaba hecho al abrir)');
 
 /* 3 · los números: el token y su valor de respaldo, iguales */
-const TOKENS = ['--micro-d', '--micro-escalon', '--odometro-d', '--odometro-viaje', '--aplasta-x', '--aplasta-y', '--traga-d', '--traga-arco', '--casilla-d', '--casilla-gira'];
+const TOKENS = ['--micro-d', '--micro-escalon', '--odometro-d', '--odometro-viaje', '--aplasta-x', '--aplasta-y', '--traga-d', '--traga-arco', '--nace-d', '--casilla-d', '--casilla-gira', '--luz-d', '--luz-cola', '--puntos-lado', '--cadena-px', '--onda-d', '--onda-px', '--onda-cresta'];
 const num = (t) => String(t).trim().replace(/^0\./, '.').replace(/ms$/, '');
 const TOKS = TOK.replace(/\/\*[\s\S]*?\*\//g, '');   // sin los comentarios: ahí se nombran los tokens, no se definen
 for (const t of TOKENS) {
@@ -131,6 +136,25 @@ ok(/M\.casilla\(el\("span"\), "carga"\)/.test(TUD) && /M\.casilla\(cas, "hecho"\
 ok(/if \(es === "funciono"\) pasoCirculo\(k, "carga"\);/.test(PRU) && /if \(r\.respuesta === "funciono"\) pasoCirculo\(k, "hecho"\);/.test(PRU) && /if \(S\.resp\[k\] !== "funciono"\) pasoCirculo\(k, ""\);/.test(PRU) && /setAttribute\("aria-label", estado === "hecho" \? "Funcionó" : "Guardando"\)/.test(PRU),
   '5 · los pasos de la Prueba guiada: anillo mientras se guarda, casilla al guardarse, su número de vuelta si falla, y lo dice a quien escucha la pantalla');
 ok(/SAMov\.texto\(b, t\)/.test(INI) && /SAMov\.texto\(x, "Copiado"\)/.test(INI), '5 · «Copiar» → «Copiado» (Ajustes y el panel de Claudio) cambia con SAMov.texto');
+
+/* 6 · los efectos de Alma (reglas 15 a 20) */
+const CHAT = leer('js/sa-chat.js'), COMP = leer('js/sa-compositor.js'), FOR = leer('js/alma-cocina-formas.js'), LIB = leer('js/alma-cocina-libro.js'), COC = leer('alma/cocina.html');
+const EF = MJS.slice(MJS.indexOf('/* ── Efectos de Alma'), MJS.indexOf('/* 7 · Motion Insignia en acordeón')), RELOJ = MJS.slice(MJS.indexOf('/* ── El reloj de los efectos'), MJS.indexOf('w.SAMov = {'));
+ok(/HALO\.length/.test(RELOJ) && JSON.parse(leer('ds/tokens/roca.json')) && (RELOJ.match(/requestAnimationFrame\(tic\)/g) || []).length === 1 && /if \(vivos\.length\) anda\(\); else ult = 0;/.test(RELOJ) && !/requestAnimationFrame\((?!function \(\) \{ el\.classList\.add\("on"\); \}\))/.test(EF) && !/setInterval|will-change|willChange|\bfilter\s*:|backdrop/.test(EF),
+  '6 · los efectos comparten un solo reloj, que se apaga cuando nada se mueve; sin filter, backdrop-filter ni will-change');
+const caja = D.createElement('div'); M.luz(caja, true); M.luz(caja, true);
+ok(caja.children.length === 1 && caja.firstChild.classList.contains('quieta') && !caja.firstChild.children.length, '6 · reducir movimiento: SAMov.luz solo tiñe la orilla (sin luz que corra) y pedirla dos veces no la repite');
+M.luz(caja, false); ok(!caja._saLuz && !caja.firstChild.classList.contains('on'), '6 · SAMov.luz(caja, false) la apaga');
+const pv = D.createElement('div'); pv.textContent = '...'; ok(M.puntos(pv, 'escribe') === false && pv.textContent === '...', '6 · SAMov.puntos dice false si no puede dibujar y deja los tres puntos');
+ok(M.lugar(D.createElement('button'), null) === undefined && M.onda(D.createElement('div'), D.createElement('button')) === undefined, '6 · reducir movimiento: SAMov.lugar y SAMov.onda no hacen nada');
+ok(/<div class="sa-chat-puntos"><i><\/i><i><\/i><i><\/i><\/div>/.test(CHAT) && /q && M\.puntos\(q, que\)/.test(CHAT) && /a\.estado === "leyendo" \? "trabaja" : ""/.test(NAV) && /M\.puntos\(v, "escucha"\)/.test(COMP),
+  '6 · los puntos vivos: «escribe» en la burbuja (sin SAMov, los tres puntos), «trabaja» solo mientras lee tu archivo y «escucha» solo mientras pasa tu Nota de voz a texto');
+ok(/querySelectorAll\("\.cv-pil,\.san-pil"\), function \(x\) \{ SAMov\.luz\(x, !!on && x\.getClientRects\(\)\.length > 0\); \}/.test(NAV), '6 · la luz va en el cuadro de escribir que se ve, mientras Alma prepara su respuesta');
+const mandaSi = NAV.slice(NAV.indexOf('var manda = function (b, t) {'), NAV.indexOf('if (!opsEl) { [["Sí", "si"]'));
+ok(mandaSi.indexOf('if (!r || !r.ok)') > 0 && mandaSi.indexOf('if (!r || !r.ok)') < mandaSi.indexOf('SAMov.onda(c, b)') && /t === "Sí" && w\.SAMov && SAMov\.onda/.test(mandaSi) && (NAV.match(/SAMov\.onda\(/g) || []).length === 1, '6 · la onda del Sí sale solo cuando el Hub ya lo recibió, nunca antes');
+ok(/button\.sa-env\[aria-disabled=true\]::after,button\.sa-env:disabled::after\{opacity:0\}/.test(NAV) && /button\.sa-env,button\.sa-env::after\{transition:none\}/.test(NAV), '6 · el filo de Enviar se ve solo con algo escrito y con «reducir movimiento» no gira');
+ok(/SAMov\.cadena\(todasEl, '\.lb-fila > \.filaH'\)/.test(LIB) && /scrollSnapType \|\| "none"\) !== "none"\) return;/.test(EF) && !/\.lb-fila[^{]*\{[^}]*scroll-snap/.test(COC), '6 · llega después: las filas de «Todas las recetas»; nunca una con scroll-snap');
+ok(/M\.lugar\(m\.querySelector\('\[aria-pressed="true"\]'\)/.test(FOR) && /op\.forma\(v\); abrirFoto\(el, antes\);/.test(FOR) && /\.rc \.fm-t\[aria-pressed="true"\] \{ flex-basis: \d+px;/.test(COC), '6 · la foto que se abre: la tarjeta de la forma elegida');
 
 console.log(fallo ? '\nLas microanimaciones fallan: revisa las líneas ::error.' : '\nOK: las microanimaciones usan sus piezas únicas, con sus tokens, solo transform y opacity, y quietas con «reducir movimiento».');
 process.exit(fallo);

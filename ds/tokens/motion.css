@@ -12,13 +12,19 @@
   /* Microanimaciones (Juan, 28-dic-2026; ds/movimiento.md, reglas 9 a 14): lo chico que contesta un toque o un cambio.
      --micro-d: cambio de ícono y de texto · --micro-escalon: entre una letra o un dígito y el siguiente · --odometro-d y
      --odometro-viaje: cuánto tarda y cuánto rueda un dígito · --aplasta-x / --aplasta-y: cuánto se estira y se aplasta lo
-     que se aprieta · --traga-d y --traga-arco: la tarjeta que vuelve a su botón (0 = en línea recta, 1 = por la esquina) ·
+     que se aprieta · --traga-d y --traga-arco: la tarjeta que vuelve a su botón (0 = en línea recta, 1 = por la esquina) · --nace-d: el menú que nace de su botón (regla 3) ·
      --casilla-d: del anillo a la casilla con su palomita · --casilla-gira: una vuelta del anillo mientras carga */
   --micro-d:260ms; /* @kind other */ --micro-escalon:28ms; /* @kind other */
   --odometro-d:420ms; /* @kind other */ --odometro-viaje:.75em; /* @kind other */
   --aplasta-x:1.18; /* @kind other */ --aplasta-y:.9; /* @kind other */
-  --traga-d:300ms; /* @kind other */ --traga-arco:.6; /* @kind other */
+  --nace-d:320ms; /* @kind other */ --traga-d:300ms; /* @kind other */ --traga-arco:.6; /* @kind other */
   --casilla-d:420ms; /* @kind other */ --casilla-gira:900ms; /* @kind other */
+  /* Efectos de Alma (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, reglas 15 a 19; Decisión 272 (docs/decisiones/272-efectos-sutiles.md)). --luz-d: una vuelta de la luz por el cuadro ·
+     --luz-cola: qué parte de la orilla ocupa · --puntos-lado (px): el cuadro de los puntos vivos · --cadena-px: lo más que se
+     separa una tarjeta de la que sigue · --onda-d, --onda-px y --onda-cresta: cuánto tarda, cuánto corre y cuánto se ve la onda del Sí */
+  --luz-d:3400ms; /* @kind other */ --luz-cola:.34; /* @kind other */ --puntos-lado:34; /* @kind other */
+  --cadena-px:4; /* @kind other */
+  --onda-d:950ms; /* @kind other */ --onda-px:5; /* @kind other */ --onda-cresta:.34; /* @kind other */
 }
 @keyframes sa-fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes sa-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}

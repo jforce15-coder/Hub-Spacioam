@@ -291,4 +291,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 265 | [Una receta se hace de varias formas: tarjetas, con su fuente oficial y recordadas en el aparato](265-formas-de-hacer-una-receta.md) (parte de la 043, la 086 y la 123) | vigente |
 | 269 | [El menú de navegación es una rueda: gira igual de grande y solo crece la lupa con su ícono](269-el-menu-es-una-rueda.md) (cambia la forma de la 034, la 047 y la 064) | vigente |
 | 270 | [Los 4 celebran chocando los cinco, una vez por entrega de verdad](270-choca-los-cinco.md) | vigente |
+| 272 | [Los efectos de Alma: sutiles, en cadena y con su verdad; cada uno en una sola pieza](272-efectos-sutiles.md) (completa la 132 y la 136) | vigente |
 | 254 | [Tres rutas de video y dos de imagen: cada una con la API oficial de su proveedor, y quien pide nombra el motor](254-tres-rutas-de-video.md) (completa la 102) | vigente |

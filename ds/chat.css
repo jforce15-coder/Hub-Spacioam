@@ -258,6 +258,7 @@
 .sa-chat-puntos{ display:flex; align-items:center; gap:5px; height:42px; padding:0 17px; border-radius:22px; background:var(--msn-alma,#F1EEEA); box-sizing:border-box; }
 .sa-chat-puntos i{ width:8px; height:8px; border-radius:50%; background:#A9A29C; animation:sa-chat-punto 1.2s ease-in-out infinite; }
 .sa-chat-puntos i:nth-child(2){ animation-delay:.16s; } .sa-chat-puntos i:nth-child(3){ animation-delay:.32s; }
+.sa-chat-puntos.vivos{ padding:0 14px; gap:0; } .sa-chat-puntos canvas{ display:block; }
 @keyframes sa-chat-punto{ 0%,60%,100%{ opacity:.45; transform:none; } 30%{ opacity:1; transform:translateY(-3px); } }
 @media (prefers-reduced-motion: reduce){ .sa-chat-puntos i{ animation:none; opacity:.7; } .sa-chat-visto{ animation:none; } }
 

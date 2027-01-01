@@ -289,3 +289,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 261 | [La carne molida en el Joule: nunca menos de 56 °C, con el tiempo de una sola tabla](261-carne-molida-segura.md) | vigente |
 | 260 | [Alma busca en las Fotos y los Archivos del iPhone cuando Juan se lo pide, y del teléfono sale solo lo que encaja](260-alma-busca-en-tu-telefono.md) (parte de la 126, la 130 y la 131) | vigente |
 | 268 | [Lo que pasa en el chat no va en el pedido a Desarrollo](268-lo-del-chat-no-va-en-el-pedido.md) | vigente |
+| 269 | [El menú de navegación es una rueda: gira igual de grande y solo crece la lupa con su ícono](269-el-menu-es-una-rueda.md) (cambia la forma de la 034, la 047 y la 064) | vigente |

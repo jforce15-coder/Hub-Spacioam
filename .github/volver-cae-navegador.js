@@ -94,7 +94,9 @@ const cerca = (a, b, d) => !!a && !!b && Math.abs(a.x - b.x) <= d && Math.abs(a.
     const oc = [...new Set(C.flatMap((c) => c.oc))], de = [...new Set(C.map((c) => c.de).filter(Boolean))];
     ok(m.botones >= 3 && !oc.length, nom + ' · los ' + m.botones + ' botones del inicio siguen a la vista mientras la roca camina' + (oc.length ? ': se escondieron ' + oc.join(', ') : ''));
     ok(!de.length, nom + ' · nada tapa a la roca en el camino' + (de.length ? ': ' + de.join(' · ') : ''));
-    const dos = await medir(p, det, true); let atras = 0; dos.C.forEach((c, i) => { if (i && c.t > 380 && c.t < 520 && Math.hypot(c.x - dos.C[i - 1].x, c.y - dos.C[i - 1].y) > 60) atras++; }); ok(!atras, nom + ' · un segundo aviso mientras camina no la vuelve a empezar');
+    const dos = await medir(p, det, true); let atras = 0; dos.C.forEach((c, i) => { if (i) atras = Math.max(atras, Math.hypot(c.x - cs.x, c.y - cs.y) - Math.hypot(dos.C[i - 1].x - cs.x, dos.C[i - 1].y - cs.y)); });
+    /* volver a empezar es alejarse de su casa; lo que avanza en un cuadro no lo dice: en una máquina ocupada un cuadro dura más y avanza más */
+    ok(atras < 6, nom + ' · un segundo aviso mientras camina no la vuelve a empezar (retrocede ' + Math.round(atras) + ' px)');
     const nada = await medir(p, { desde: '', ms: 220, cae: true }); ok(Math.hypot(nada.C[0].x - cs.x, nada.C[0].y - cs.y) > 60 && Math.hypot(nada.C[nada.C.length - 1].x - cs.x, nada.C[nada.C.length - 1].y - cs.y) < .6, nom + ' · sin dato de la página de encima sale de la esquina donde vive el botón, y llega');
     /* con el dedo de verdad, a media vuelta: la barra de abajo responde */
     const cdp = await ctx.newCDPSession(p), pt = await p.evaluate(() => { window.__tocado = ''; document.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-barra=abajo]'); if (b) window.__tocado = 'si'; }, { capture: true, once: true }); const r = document.querySelector('[data-barra=abajo]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });

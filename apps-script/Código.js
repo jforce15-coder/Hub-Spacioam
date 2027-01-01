@@ -2754,7 +2754,9 @@ function precioIA_(modelo) {
   const m = String(modelo || '').toLowerCase();
   try { const x = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_PRECIOS') || '{}'); const k = Object.keys(x).find(k => m.indexOf(k.toLowerCase()) >= 0); if (k) return x[k]; } catch (e) {}
   const deRuta = typeof iaPrecioDe_ === 'function' && iaPrecioDe_(modelo); if (deRuta) return deRuta;   // un modelo abierto: su precio está en la tabla de rutas (ia.js)
-  if (/fable/.test(m)) return [15, 75];   // Consejero (consejero.js): estimado alto hasta que IA_PRECIOS diga el real
+  if (/(fable|mythos)-5-2/.test(m)) return [8, 40];   // Claude: platform.claude.com/docs/en/about-claude/pricing, leído el 1-ene-2027; lo cuida .github/precio-ia.js
+  if (/fable|mythos/.test(m)) return [10, 50];
+  if (/opus-5-[56]/.test(m)) return [4, 20];
   if (/opus-4-[5-9]|opus-[5-9]/.test(m)) return [5, 25];
   if (/opus/.test(m)) return [15, 75];
   if (/sonnet-5/.test(m)) return [2, 10];   // Sonnet 5 y 5.5 (el Modo Creator, creator.js)
@@ -2772,11 +2774,13 @@ function costoIA_(modelo, u, extra) {
   u = u || {}; extra = extra || {};
   if (/scribe/i.test(modelo)) return (Number(extra.minutos) || 0) * 0.0067;
   if (/whisper/i.test(modelo)) return (Number(extra.minutos) || 0) * 0.006;
-  const p = precioIA_(modelo), pin = extra.audio ? Math.max(p[0], 0.7) : p[0];
+  /* Haiku 5.5 con más de 100 mil tokens de entrada cuesta cinco veces más (por llamada: en la suma de un día, `suma`, no se sabe y va el precio normal). */
+  const largo = !extra.suma && /haiku-5-5/i.test(modelo) && ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'].reduce((n, k) => n + (Number(u[k]) || 0), 0) > 1e5 ? 5 : 1;
+  const p = precioIA_(modelo).map(x => x * largo), pin = extra.audio ? Math.max(p[0], 0.7) : p[0];
   /* La caché de una hora (CACHE_1H_) se escribe al 200 %; la de 5 minutos, al 125 % (usage.cache_creation las separa). */
   const cw = (Number(u.cache_creation_input_tokens) || 0), cr = Number(u.cache_read_input_tokens) || 0;
   const cw1h = Math.min(cw, Number((u.cache_creation || {}).ephemeral_1h_input_tokens) || 0);
-  const lee = /(sonnet|opus)-5-[56]/i.test(modelo) ? 0.05 : 0.1;   // leer de la caché: 10 % del precio; 5 % en estos
+  const lee = /(fable|mythos)-5-[12]/i.test(modelo) ? 0.025 : /(sonnet|opus)-5-[56]/i.test(modelo) ? 0.05 : 0.1;   // leer de la caché: 10 % del precio; 5 % o 2,5 % en estos
   return ((Number(u.input_tokens) || 0) * pin + (cw - cw1h) * pin * 1.25 + cw1h * pin * 2 + cr * pin * lee + (Number(u.output_tokens) || 0) * p[1]) / 1e6;
 }
 function registrarUso_(o) {
@@ -2853,8 +2857,8 @@ function usoAnthropic_(desdeMs) {
     (u.data || []).forEach(b => (b.results || []).forEach(x => {
       const id = x.api_key_id || 'consola', L = llaves[id] = llaves[id] || { id: id, nombre: id === 'consola' ? 'Consola / playground' : (nombres[id] || id), inp: 0, out: 0, est: 0, modelos: {} };
       const cc = x.cache_creation || {}, cw = (cc.ephemeral_5m_input_tokens || 0) + (cc.ephemeral_1h_input_tokens || 0);
-      const usage = { input_tokens: x.uncached_input_tokens || 0, output_tokens: x.output_tokens || 0, cache_read_input_tokens: x.cache_read_input_tokens || 0, cache_creation_input_tokens: cw };
-      L.inp += usage.input_tokens + usage.cache_read_input_tokens + cw; L.out += usage.output_tokens; L.est += costoIA_(x.model, usage);
+      const usage = { input_tokens: x.uncached_input_tokens || 0, output_tokens: x.output_tokens || 0, cache_read_input_tokens: x.cache_read_input_tokens || 0, cache_creation_input_tokens: cw, cache_creation: cc };
+      L.inp += usage.input_tokens + usage.cache_read_input_tokens + cw; L.out += usage.output_tokens; L.est += costoIA_(x.model, usage, { suma: 1 });
       L.modelos[x.model || '?'] = (L.modelos[x.model || '?'] || 0) + usage.input_tokens + usage.output_tokens;
     }));
     page = u.has_more ? u.next_page : ''; g++;

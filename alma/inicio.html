@@ -2634,7 +2634,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-20a"></script>
 <script src="../js/alma-client.js?v=2026-12-28-chats"></script>
-<script src="../js/alma-voz.js?v=2026-12-23-sonidos"></script>
+<script src="../js/alma-voz.js?v=2026-12-31-herramienta"></script>
 <script src="../js/alma-cocina.js?v=2026-12-31-segura"></script>
 <script src="../ds/movimiento.js?v=2026-12-28-micro"></script>
 <script src="../js/sa-copia.js?v=2026-12-30-vivo"></script>
@@ -2666,7 +2666,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-pasos.js?v=2026-12-31-letra"></script>
 <script src="../js/alma-pantalla.js?v=2026-12-31-letra"></script>
 <script src="../js/alma-piensa.js?v=2026-12-31-letra"></script>
-<script src="../js/alma-chatvoz.js?v=2026-12-31-letra"></script>
+<script src="../js/alma-chatvoz.js?v=2026-12-31-un-renglon"></script>
 <script src="../js/alma-chat.js?v=2026-12-28-un-chat"></script>
 <script src="../js/alma-chat-tema.js?v=2026-12-28-leido"></script>
 <script src="../js/sa-chats.js?v=2026-12-31-letra"></script>
@@ -4243,7 +4243,8 @@ window.SAPulso = {
   /* El chat en voz: su micrófono silencia la llamada, la de la app o la de la página (lo escrito entra por sa-nav, chatEnviar).
      Decisión 230 (docs/decisiones/230-un-solo-chat.md) */
   if (window.AlmaChatVoz) AlmaChatVoz.iniciar({
-    mudo: function (on) { if (NATIVA && VN.soporta && VN.activa) nativa({ accion: "voz", que: "mudo", on: !!on, motivo: "chat de voz" }); else if (VZ.ses && VZ.ses.mute) VZ.ses.mute(!!on); }
+    mudo: function (on) { if (NATIVA && VN.soporta && VN.activa) nativa({ accion: "voz", que: "mudo", on: !!on, motivo: "chat de voz" }); else if (VZ.ses && VZ.ses.mute) VZ.ses.mute(!!on); },
+    hace: function (conv) { return window.SAAlmaVoz && SAAlmaVoz.haciendo ? SAAlmaVoz.haciendo(conv) : null; }   // qué está haciendo Alma por dentro (lo que dice la isla)
   });
   function vozNativa() {
     var web = window.SAAlmaVoz;
@@ -4306,6 +4307,8 @@ window.SAPulso = {
       return;
     }
     if (!h) return;
+    /* La herramienta que Alma está usando (alma-app VozNativa, avisarHerramienta): el mismo aviso que da la voz de la página */
+    if (e.tipo === "herramienta") { try { window.dispatchEvent(new CustomEvent("sa-voz-herramienta", { detail: e })); } catch (x) {} return; }
     if (e.tipo === "nivel") {
       VN.nivel = Math.min(1, (+e.v || 0) / 2.6);
       var d = e.alma ? (VN.agente === "claudio" ? "Claudio habla" : "Alma habla") : "Te escucho"; if (d !== VN.dice) { VN.dice = d; h.status(d); }

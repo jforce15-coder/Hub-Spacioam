@@ -97,6 +97,19 @@ const INBOX = [{ conv_id: 'r-1', codigo: 'HM4K2Q9XAB', huesped: 'Mariana López'
   ok(sin === null && !cache['voztarjeta_conv-app'], '1 · un turno sin candidata borra la tarjeta anterior (la app no la vuelve a pedir)');
 }
 
+/* 1b · qué hace Alma ahora (la isla del chat de voz): agEjecutar_ lo anota en la llamada y vozTarjeta lo da, sin decir qué buscó */
+{ const { X, cache, puestos } = caja({ inbox: INBOX }), pide = (c) => X.vozTarjetaApi_({ email: 'juan@spacioam.com' }, { conv_id: c });
+  X.AGENTE_CONV_ = ''; X.tvHaceAnota_('ver_conversacion');
+  ok(!Object.keys(cache).some((k) => /^vozhace_/.test(k)) && pide('conv-app').hace === null, '1b · fuera de una llamada no anota nada');
+  X.AGENTE_CONV_ = 'conv-app'; X.tvHaceAnota_('ver_conversacion'); const h = pide('conv-app').hace;
+  ok(h && h.n === 'ver_conversacion' && h.ms >= 0 && Object.keys(h).sort().join() === 'ms,n', '1b · en la llamada: la herramienta y hace cuánto, nada más');
+  ok(puestos.some((p) => p.k === 'vozhace_conv-app' && p.s === 120), '1b · y se borra sola a los 2 minutos');
+  X.AGENTE_CONV_ = 'conv-otro'; X.tvHaceAnota_('mis_tarjetas');
+  ok(!pide('conv-otro').ok && !pide('conv-otro').hace, '1b · lo de la llamada de otra persona no se ve');
+  const src = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), ej = src.slice(src.indexOf('function agEjecutar_('));
+  ok(ej.indexOf('tvHaceAnota_(nombre)') > ej.indexOf('estadoFrenoEnvio_(adm') && ej.indexOf('tvHaceAnota_(nombre)') < ej.indexOf('switch (nombre)'), '1b · se anota después de los frenos: lo que no se hizo no se dice');
+}
+
 /* 2 · una lista no es tarjeta */
 { const { X, cache } = caja();
   X.tvCandidata_('reserva', () => X.tvReserva_(FILA, ITEM, []));

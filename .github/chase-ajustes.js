@@ -78,7 +78,7 @@ function procesar(respuesta) {
   c = caja(['consejero.js'], {}, ''); r = c.ctx.consejeroPedir_({}, { problema: 'p' }, {});
   ok(r.ok === false && /no contestó/.test(r.error), 'c · sin respuesta: sigue con su mejor plan');
   const COD = leer('Código.js');
-  ok(/if \(\/fable\/\.test\(m\)\) return \[15, 75\]/.test(COD) && /consejeroPedir_: 'Consejero'/.test(COD) && /segundaMirada_: 'Segunda mirada'/.test(COD), 'c · precio del consejero y nombres en IA_USO');
+  ok(/if \(\/\(fable\|mythos\)-5-2\/\.test\(m\)\) return \[8, 40\]/.test(COD) && /consejeroPedir_: 'Consejero'/.test(COD) && /segundaMirada_: 'Segunda mirada'/.test(COD), 'c · precio del consejero y nombres en IA_USO');
 }
 
 /* d · herramientas */

@@ -486,6 +486,11 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(S('escribe la api key en el campo') !== '' && S('copia el token y guárdalo') !== '' && S('dime la llave') !== '', 'escribir, copiar o decir una llave sigue frenado');
   ok(/parece una llave/.test(S('la llave es sk-' + 'a'.repeat(32))), 'el valor de una llave (sk-…) se frena');
   ok(S('mi contraseña es x') !== '' && S('paga con 4111 1111 1111 1111') !== '', 'contraseña y tarjeta siguen frenadas');
+  /* Un código de un solo uso dicho en una frase (números de mentira): igual de casos de sí y de no. */
+  ['El código es 482913', 'your code is 482 913', 'mi pin: 4829', 'el código de verificación 48-29-13', 'Tu código de WhatsApp:\n482-913', 'el código que me llegó por correo es «482913»', 'código de un solo uso 482913', 'el código de 6 dígitos es 482913', 'your login code: 482913', 'the code to log in is 482913', 'la clave es 4829', 'G-482913 is your Google verification code', '482913 es tu código de acceso', '482 913 es mi código']
+    .forEach(x => ok(S(x) !== '', 'código de un solo uso, no pasa: «' + x.replace('\n', ' ') + '»'));
+  ['el código postal es 01013', 'código de descuento VERANO20', 'código de producto 482913', 'reserva HMABC12345', 'son 482913 visitas', 'el apartamento 1309', 'zip code is 01013', '01013 es el código postal', '482913 es el código de producto', 'crea un código de descuento para 2027', 'Ese es el código. 1309 es el apartamento', 'las palabras clave: 2027 y viajes', 'arregla el PIN para el 1309', 'busca el código de trabajo de Guatemala, artículo 1309']
+    .forEach(x => ok(S(x) === '', 'no es un código de un solo uso, pasa: «' + x + '»'));
   const t = c.cuatroTaparLlaves_({ texto: 'Tu llave: sk-' + 'b'.repeat(32), lista: ['AIza' + 'c'.repeat(35)], n: 3 });
   ok(!/sk-b|AIzac/.test(JSON.stringify(t)) && /llave tapada/.test(t.texto) && t.n === 3, 'cuatroTaparLlaves_ tapa la llave en textos, listas y objetos'); }
 

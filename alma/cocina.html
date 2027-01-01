@@ -86,6 +86,8 @@
   .valor b.chico { font-size: 40px; }
   .valor span { display: block; margin-top: 6px; font: 600 10.5px var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
   .atajos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .atajos button:first-child { grid-column: 1 / -1; }
+  @media (min-width: 700px) { .atajos { grid-template-columns: repeat(3, 1fr); } .atajos button:first-child { grid-column: auto; } }
   .atajos button { min-height: 58px; padding: 8px 12px; border-radius: 16px; border: 1px solid var(--linea); background: var(--crema); color: var(--tinta); text-align: left; cursor: pointer; display: grid; gap: 2px; }
   .atajos button b { font: 600 15px/1.2 Montserrat, sans-serif; font-variant-numeric: tabular-nums; }
   .atajos button small { font: 500 11.5px/1.3 Montserrat, sans-serif; color: var(--suave); }
@@ -273,6 +275,16 @@
   .rc .escenaC .sub .mas { margin-top: 10px; }
   .rc .escenaC .sub .fin { margin-top: 8px; color: var(--ambar); }
   .rc .term-ctl { display: flex; flex-direction: column; gap: 8px; }
+  .rc .escenaC .rc-seg, .rc .escenaC .sub .rc-seg { margin: 0; font: 500 .78rem/1.4 var(--cue); color: #CFC6BB; }
+  .rc .rc-seg button { min-height: 44px; margin: -14px 0; padding: 0 6px; font: 600 .78rem/1 var(--cue); color: var(--ambar); text-decoration: underline; text-underline-offset: 3px; }
+  .rc .joule .rc-poca { color: var(--ambar); font-weight: 600; }
+  .rc .rc-quees { width: min(92vw, 420px); max-height: 86vh; overflow-y: auto; margin: auto; padding: 22px 20px 18px; border: 0; border-radius: 22px; background: #1A1714; color: var(--tin); font: 400 .92rem/1.5 var(--cue); }
+  .rc .rc-quees::backdrop { background: rgba(0,0,0,.6); }
+  .rc .rc-quees h3 { margin: 0 0 8px; font: 500 1.32rem/1.2 var(--dis); }
+  .rc .rc-quees p { margin: 0 0 12px; color: #DDD5CB; }
+  .rc .rc-quees ul { list-style: none; margin: 0 0 12px; padding: 0; }
+  .rc .rc-quees li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(243,238,231,.14); font-variant-numeric: tabular-nums; }
+  .rc .rc-quees .fu { font-size: .78rem; } .rc .rc-quees a { display: inline-block; padding: 13px 0; color: var(--ambar); }
   .rc .term-ctl q { font: 400 .87rem/1.32 var(--dis); color: #DDD5CB; }
   .rc .linea { flex: none; position: relative; padding: 8px calc(var(--sr) + 6px) 12px calc(var(--sl) + 6px); }
   .rc .linea::before { content: ""; position: absolute; left: 24px; right: 24px; top: 21px; height: 1px; background: rgba(243,238,231,.2); }
@@ -301,6 +313,7 @@
     .rc .nodo i { width: 46px; height: 46px; font-size: 1.2rem; }
   }
   .rc .mosaico { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; padding-top: calc(var(--st) + 4px); }
+  .rc .tile:first-child { grid-column: 1 / -1; }
   .rc .tile { position: relative; overflow: hidden; text-align: left; }
   .rc .tile img, .rc .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .rc .tile img { filter: saturate(.7) brightness(.6); }
@@ -331,12 +344,14 @@
   .rc[data-vista="A"] .escenaC:not(.termino):not(.joulev) .sub { align-self: center; text-align: left; padding: 24px calc(var(--sr) + 40px) 24px 36px; max-width: 640px; }
   .rc[data-vista="A"] .escenaC .sub h3 { font-size: clamp(1.32rem, 3vw, 2.29rem); }
   .rc[data-vista="A"] .escenaC .sub p { font-size: 1.05rem; }
-  .rc[data-vista="A"] .mosaico { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; }
+  .rc[data-vista="A"] .mosaico { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; }
+  .rc[data-vista="A"] .tile:first-child { grid-column: auto; }
   .rc[data-vista="A"] .termino .term-ctl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 22px; align-items: center; text-align: left; width: 100%; max-width: 980px; margin: 0 auto; }
   .rc[data-vista="A"] .termino .term-ctl .cap { grid-column: 1; grid-row: 1; }
   .rc[data-vista="A"] .termino .term-ctl q { grid-column: 1; grid-row: 2; }
   .rc[data-vista="A"] .termino .term-ctl .tiempo { grid-column: 2; grid-row: 1; }
   .rc[data-vista="A"] .termino .term-ctl .btn { grid-column: 2; grid-row: 2; }
+  .rc[data-vista="A"] .termino .term-ctl .rc-seg { grid-column: 1 / -1; grid-row: 3; }
   .rc[data-vista="A"] .joule { padding-top: calc(var(--st) + 24px); }
   /* Chef del día (H7): el renglón en A, su círculo en B y su ficha, que sube por el documental */
   /* el fondo del chef: su color y su monograma, debajo del clip o de la foto (si tardan o fallan, se ve esto) */
@@ -746,12 +761,8 @@
         <button type="button" id="k-mas" aria-label="Medio grado más">+</button>
       </div>
       <div class="et-forma">Hamburguesa</div>
-      <div class="atajos" id="k-atajos">
-        <button type="button" data-t="52" aria-pressed="false"><b>52 °C</b><small>Muy jugosa</small></button>
-        <button type="button" data-t="56" aria-pressed="true"><b>56 °C</b><small>Rosada y jugosa · la favorita de ChefSteps</small></button>
-        <button type="button" data-t="58" aria-pressed="false"><b>58 °C</b><small>Término medio</small></button>
-        <button type="button" data-t="60" aria-pressed="false"><b>60 °C</b><small>Bien cocida, segura</small></button>
-      </div>
+      <div class="atajos" id="k-atajos"></div>   <!-- los pinta el guion con Recetario.TERM: la única tabla (Decisión 261 (docs/decisiones/261-carne-molida-segura.md)) -->
+      <p class="estado" id="k-segura" role="status" aria-live="polite"></p>
       <div class="ajuste">
         <button type="button" id="k-tmenos" aria-label="15 minutos menos">−</button>
         <div class="valor"><b class="chico" id="k-tiempo">1 h</b><span>Tiempo</span></div>
@@ -776,8 +787,8 @@
 </div>
 <script src="../ds/movimiento.js?v=2026-12-28-micro" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
-<script src="../js/alma-recetario.js?v=2026-12-24-casita"></script>
-<script src="../js/alma-cocina.js?v=2026-12-29-entrada"></script>
+<script src="../js/alma-recetario.js?v=2026-12-31-segura"></script>
+<script src="../js/alma-cocina.js?v=2026-12-31-segura"></script>
 <script src="../js/alma-cocina-libro.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-cocina-gif.js?v=2026-12-18-jam"></script>
@@ -827,7 +838,7 @@
     var P = Recetario.PASOS || [], n = typeof s.pant === "number" ? s.pant : 0;
     var t = (Recetario.TERM || []).filter(function (x) { return x.c === s.term; })[0];
     return { pagina: "recetario", pant: s.pant, term: s.term, dia: s.dia, receta: Recetario.RECETA && Recetario.RECETA.nombre,
-      paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t ? t.n : "", jam: window.CocinaJam ? CocinaJam.linea() : "" };
+      paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t ? t.n : "", minimo: t ? Recetario.minimoDe(t.c) : 0, jam: window.CocinaJam ? CocinaJam.linea() : "" };
   }
   /* contar: cada cambio de la Cocina. Lo guarda Alma (AlmaCocina) y lo mira el GIF de la cocina (js/alma-cocina-gif.js:
      solo mientras se cocina, en sus 4 momentos y nunca seguidos). */
@@ -939,21 +950,40 @@
   $("k-todo").hidden = false;
 
   var MIN = 20, MAX = 99, PASO_T = 0.5, PASO_M = 15;
-  var temp = 56, minutos = 60, E = {}, contesto = false, tTemp = null, tTiempo = null, receta = null, tReg = null, yendo = false;
+  /* La hamburguesa: sus atajos y sus tiempos salen de la única tabla, Recetario.TERM (js/alma-recetario.js). Con la receta de la
+     hamburguesa, ni la temperatura ni el tiempo bajan de lo seguro; con un atajo se avisa en rojo y se pregunta al iniciar.
+     Decisión 261 (docs/decisiones/261-carne-molida-segura.md) */
+  var RT = window.Recetario && window.Recetario.minimoDe ? window.Recetario : null, HAMB = RT ? RT.RECETA.nombre : "", BAJA = RT ? RT.TERM[0].c : 0, atajo = false;
+  var temp = 56, minutos = RT ? RT.minimoDe(56) : 60, E = {}, contesto = false, tTemp = null, tTiempo = null, receta = null, tReg = null, yendo = false;
   function joule(m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
   function msg(id, t, cl) { var e = $(id); e.textContent = t || ""; e.className = "estado" + (cl ? " " + cl : ""); }
   function grados(t) { var m = Math.round(t * 2) / 2; return m % 1 ? Math.floor(m) + ",5" : String(m); }
   function decimal(t) { return (Math.round(t * 10) / 10).toFixed(1).replace(".", ","); }   // el agua, con su décima
   function tiempoTxt(m) { if (m <= 0) return "Sin tiempo"; var h = Math.floor(m / 60), r = m % 60; return h ? h + " h" + (r ? " " + (r < 10 ? "0" : "") + r + " min" : "") : r + " min"; }
 
+  function esHamb() { var c = E.coccion && E.coccion.activa ? E.coccion : null; return !!RT && (c ? c.receta === HAMB : !!receta && receta.nombre === HAMB); }
+  function minimo(t) { return RT ? RT.minimoDe(t, !!(receta && receta.congelada)) : null; }
+  function poco() { var m = minimo(temp); return m == null || minutos < m; }
+  function pintarSegura() {
+    if (!RT) return;
+    var m = minimo(temp), t = "", mal = (esHamb() || atajo) && poco() && (!hayQueParar() || !!E.temporizador || m == null);
+    if (mal) t = (m == null ? "Menos de " + BAJA + " °C es poco para carne molida." : "Carne molida a " + grados(temp) + " °C: mínimo " + tiempoTxt(m) + ".") + (hayQueParar() ? " Termínala en la sartén hasta 71 °C en el centro." : "");
+    else if (esHamb() || atajo) t = "Tortas de hasta 2,5 cm. " + (receta && receta.congelada ? "Ya suma 1 h por congelada." : "Congeladas, 1 h más.");
+    if (!mal || !hayQueParar()) t = (t ? t + " " : "") + RT.RIESGO;
+    if ($("k-segura").textContent !== t) $("k-segura").textContent = t;
+    $("k-segura").className = "estado" + (mal ? " mal" : "");
+  }
+
   function pintarAjustes() {
+    if (esHamb() && !hayQueParar()) { temp = Math.max(temp, BAJA); minutos = Math.max(minutos, minimo(temp)); }   // lo que diga el Joule de antes no baja la receta
     $("k-temp").innerHTML = ""; $("k-temp").appendChild(document.createTextNode(grados(temp)));
     var s = document.createElement("small"); s.textContent = "°C"; $("k-temp").appendChild(s);
-    $("k-menos").disabled = temp <= MIN; $("k-mas").disabled = temp >= MAX;
-    [].forEach.call($("k-atajos").children, function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.t) === temp)); });
+    $("k-menos").disabled = temp <= (esHamb() ? BAJA : MIN); $("k-mas").disabled = temp >= MAX;
+    [].forEach.call($("k-atajos").children, function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.t) === temp && minutos >= minimo(temp))); });
+    pintarSegura();
     $("k-tiempo").textContent = tiempoTxt(minutos);
     var corre = !!E.temporizador;
-    $("k-tmenos").disabled = corre || minutos <= 0; $("k-tmas").disabled = corre || minutos >= 72 * 60;
+    $("k-tmenos").disabled = corre || minutos <= (esHamb() ? minimo(temp) || 0 : 0); $("k-tmas").disabled = corre || minutos >= 72 * 60;
   }
 
   /* Arriba, qué estamos cocinando: la cocción en curso que cuida la app (E.coccion) o la receta elegida en el Recetario
@@ -974,7 +1004,8 @@
   }
   window.AjustesJoule = {
     receta: function (r) {
-      receta = r && typeof r.nombre === "string" && r.nombre ? { nombre: r.nombre.slice(0, 60), temp: Number(r.temp), minutos: Number(r.minutos) } : null;
+      receta = r && typeof r.nombre === "string" && r.nombre ? { nombre: r.nombre.slice(0, 60), temp: Number(r.temp), minutos: Number(r.minutos), congelada: r.congelada === true } : null;
+      atajo = false;
       if (receta && !E.activo) {
         if (receta.temp >= MIN && receta.temp <= MAX) temp = Math.round(receta.temp * 2) / 2;
         if (receta.minutos >= 0 && receta.minutos <= 72 * 60) minutos = Math.round(receta.minutos);
@@ -1097,17 +1128,24 @@
   };
 
   function ponerTemp(t) {
-    temp = Math.min(MAX, Math.max(MIN, Math.round(t * 2) / 2)); pintarAjustes();
+    temp = Math.min(MAX, Math.max(esHamb() ? BAJA : MIN, Math.round(t * 2) / 2));
+    if (esHamb() && !E.temporizador && minutos < minimo(temp)) ponerTiempo(minimo(temp));   // más baja, más rato
+    pintarAjustes();
     clearTimeout(tTemp); tTemp = setTimeout(function () { tTemp = null; joule({ que: "temperatura", temp_c: temp }); }, 700);
   }
   function ponerTiempo(m) {
-    minutos = Math.min(72 * 60, Math.max(0, m)); pintarAjustes();
+    minutos = Math.min(72 * 60, Math.max(esHamb() ? minimo(temp) || 0 : 0, m)); pintarAjustes();
     clearTimeout(tTiempo); tTiempo = setTimeout(function () { tTiempo = null; joule({ que: "tiempo", minutos: minutos }); }, 700);
   }
 
   $("k-menos").onclick = function () { ponerTemp(temp - PASO_T); };
   $("k-mas").onclick = function () { ponerTemp(temp + PASO_T); };
-  [].forEach.call($("k-atajos").children, function (b) { b.onclick = function () { ponerTemp(Number(b.dataset.t)); }; });
+  if (RT) RT.TERM.forEach(function (t) {
+    var b = document.createElement("button"), n = document.createElement("b"), s = document.createElement("small");
+    b.type = "button"; b.dataset.t = String(t.c); n.textContent = t.c + " °C · " + tiempoTxt(t.min); s.textContent = t.n + (t.fav ? " · la favorita" : "");
+    b.appendChild(n); b.appendChild(s); $("k-atajos").appendChild(b);
+    b.onclick = function () { atajo = true; ponerTemp(t.c); if (!E.temporizador) ponerTiempo(minimo(t.c)); };   // el atajo pone la temperatura Y su tiempo
+  });
   $("k-tmenos").onclick = function () { ponerTiempo(minutos - PASO_M); };
   $("k-tmas").onclick = function () { ponerTiempo(minutos + PASO_M); };
   $("k-emparejar").onclick = function () { msg("k-msg", "Buscando tu Joule…"); joule({ que: "emparejar" }); };
@@ -1115,6 +1153,7 @@
   $("k-soltar").onclick = function () { if (confirm("¿Soltar el Joule? Se desconecta de este aparato para que lo tome el otro. Sigue cocinando.")) { msg("k-msg", "Soltándolo…"); joule({ que: "soltar" }); } };
   $("k-iniciar").onclick = function () {
     if (hayQueParar()) { if (confirm("¿Parar el Joule? Deja de calentar el agua.")) { msg("k-msg", "Parando…"); joule({ que: "parar" }); } return; }
+    if (atajo && poco() && !confirm("Así es poco para carne molida. ¿Es otra comida? Iniciar de todos modos.")) return;
     clearTimeout(tTemp); tTemp = null; clearTimeout(tTiempo); tTiempo = null;
     msg("k-msg", "Iniciando a " + grados(temp) + " °C…");
     var m = { que: "iniciar", temp_c: temp, minutos: minutos };
@@ -1136,7 +1175,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-31-baja3"></script>
+<script src="../js/sa-nav.js?v=2027-01-01-baja"></script>
 <script>SANav.pagina(window.KToques ? { alToques: window.KToques } : undefined);</script>
 </body>
 </html>

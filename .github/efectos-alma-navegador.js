@@ -28,6 +28,7 @@ const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', prim
     });
     const p = await c.newPage(), errores = []; p.on('pageerror', (e) => errores.push(e.message));
     const foto = async (m, sel, aire) => { if (!FOTOS) return; const r = sel && await p.evaluate((q) => { const r = [...document.querySelectorAll(q)].filter((x) => x.getClientRects().length)[0]; if (!r) return null; const c = r.getBoundingClientRect(); return [c.left, c.top, c.width, c.height]; }, sel), a = aire || 24; await p.screenshot(Object.assign({ path: path.join(FOTOS, 'ef-' + W + (quieto ? 'q' : '') + '-' + m + '.png') }, r ? { clip: { x: Math.max(0, r[0] - a), y: Math.max(0, r[1] - a), width: Math.min(W, r[2] + 2 * a), height: Math.min(H - Math.max(0, r[1] - a), r[3] + 2 * a) } } : {})); };
+    const cdp = await c.newCDPSession(p), dedo = async (L, medio) => { const P = (q) => [{ x: q[0], y: q[1] }]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: P(L[0]) }); for (let i = 1; i < L.length; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: P(L[i]) }); await p.waitForTimeout(16); if (medio && i === L.length >> 1) await medio(); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
     const calma = () => p.evaluate(async () => { await new Promise((r) => setTimeout(r, 700)); const a = window.__raf.tic || 0; await new Promise((r) => setTimeout(r, 400)); return (window.__raf.tic || 0) - a; });
 
     /* ── el chat ── */
@@ -36,7 +37,11 @@ const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', prim
     const campo = '.san-chat .cv-pil .cv-campo', env = '.san-chat .cv-pil .sa-env', filo = () => p.evaluate((q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return { o: Number(getComputedStyle(e, '::after').opacity), w: Math.round(r.width), h: Math.round(r.height) }; }, env);
     const f0 = await filo(); await p.fill(campo, '¿Qué tengo mañana?'); await p.waitForTimeout(500); const f1 = await filo(); await foto('filo', env, 14);
     ok(f0.o === 0 && f1.o === 1 && f0.w === f1.w && f1.w === f1.h, T + ' · Enviar gana su filo solo con algo escrito y mide lo mismo (' + f1.w + ')');
-    await p.click(env); await p.waitForTimeout(900);
+    const cx = await p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, env); let gira = '';
+    await dedo([[cx[0] - 60, cx[1] - 200], [cx[0] - 60, cx[1] - 130], [cx[0] - 40, cx[1] - 80], [cx[0] - 40, cx[1] - 60], [cx[0] - 40, cx[1] - 55], [cx[0] - 40, cx[1] - 50]], async () => { gira = await p.evaluate((q) => document.querySelector(q).style.getPropertyValue('--filo'), env); });
+    await p.waitForTimeout(100); const suelto = await p.evaluate((q) => document.querySelector(q).style.getPropertyValue('--filo'), env);
+    ok((quieto ? !gira || gira === '0deg' : gira && gira !== '0deg') && (!suelto || suelto === '0deg'), T + ' · el filo ' + (quieto ? 'no gira' : 'gira hacia el dedo (' + gira + ') y al soltar vuelve'));
+    await p.tap(env); await p.waitForTimeout(900);
     const luz = () => p.evaluate(() => { const L = document.querySelectorAll('sa-luz'), l = L[0], m = l && l.firstChild, c = l && l.parentNode.getBoundingClientRect(), r = m && m.getBoundingClientRect(); return { n: L.length, on: !!l && l.classList.contains('on') && Number(getComputedStyle(l).opacity) > .9, q: !!l && l.classList.contains('quieta'), an: l ? l.getAnimations({ subtree: true }).length : 0, x: r ? r.left + 32 : 0, y: r ? r.top + 32 : 0, c: c && [c.left, c.top, c.right, c.bottom] }; });
     const pix = () => p.evaluate(() => { const v = document.querySelector('.sa-chat-puntos.vivos canvas'); return v ? { d: v.toDataURL().length + v.toDataURL().slice(-400), w: v.getBoundingClientRect().width, alto: v.closest('.sa-chat-puntos').offsetHeight } : null; });
     const l1 = await luz(), x1 = await pix(); await foto('chat-1', '.san-chat .cv-pil', 90); await p.waitForTimeout(700); const l2 = await luz(), x2 = await pix(); await foto('chat-2', '.san-chat .cv-pil', 90); await foto('chat');
@@ -69,17 +74,16 @@ const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', prim
     /* ── la Cocina ── */
     await p.goto(base + 'alma/cocina.html', { waitUntil: 'load' }); await p.waitForTimeout(2500);
     await p.evaluate(() => { [...document.querySelectorAll('a, button')].filter((x) => /Ver el libro de recetas/.test(x.textContent)).slice(0, 1).forEach((x) => x.click()); }); await p.waitForTimeout(900); await p.evaluate(() => { const t = document.querySelector('[data-lb="todas"]'); if (t) t.click(); }); await p.waitForTimeout(900);
-    const fila = await p.evaluate(async () => {
-      const f = [...document.querySelectorAll('.lb-fila > .filaH')].filter((x) => x.scrollWidth > x.clientWidth + 40 && x.getClientRects().length)[0]; if (!f) return null;
-      f.scrollIntoView({ block: 'center' }); const r = f.getBoundingClientRect(); f.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 80 }));
-      let max = 0, sep = 0, mueve = 0; const mira = () => { const L = [...f.children].map((x) => parseFloat(x.style.translate) || 0); L.forEach((v, i) => { max = Math.max(max, Math.abs(v)); if (i) sep = Math.max(sep, Math.abs(v - L[i - 1])); }); if (L.some((v) => v)) mueve++; };
-      const tope = Math.min(160, f.scrollWidth - f.clientWidth); for (let i = 1; i <= 16; i++) { f.scrollLeft = tope * i / 16; await new Promise((z) => requestAnimationFrame(z)); mira(); }
-      window.__medio = [...f.children].map((x) => x.style.translate); for (let i = 0; i < 20; i++) { await new Promise((z) => requestAnimationFrame(z)); mira(); }
-      await new Promise((z) => setTimeout(z, 1200)); return { max, sep, mueve, queda: [...f.children].filter((x) => x.style.translate).length };
-    });
+    const F = await p.evaluate(() => { const f = [...document.querySelectorAll('.lb-fila > .filaH')].filter((x) => x.scrollWidth > x.clientWidth + 40 && x.getClientRects().length)[0]; if (!f) return null; f.scrollIntoView({ block: 'center' }); window.__f = f; const r = f.getBoundingClientRect(); return { x: r.left + Math.min(r.width, innerWidth) * .8, y: r.top + r.height / 2 }; });
+    let fila = null;
+    if (F) {   // con el dedo de verdad (CDP): arrastra 180 px a la izquierda y suelta
+      await p.waitForTimeout(300); await p.evaluate(() => { const o = window.__o = { max: 0, sep: 0, mueve: 0, corre: 0 }, f = window.__f, x0 = f.scrollLeft; (function mira() { const L = [...f.children].map((x) => parseFloat(x.style.translate) || 0); L.forEach((v, i) => { o.max = Math.max(o.max, Math.abs(v)); if (i) o.sep = Math.max(o.sep, Math.abs(v - L[i - 1])); }); if (L.some((v) => v)) o.mueve++; o.corre = Math.max(o.corre, Math.abs(f.scrollLeft - x0)); if (!o.ya) requestAnimationFrame(mira); })(); });
+      await dedo([[F.x, F.y], ...Array.from({ length: 18 }, (_, i) => [F.x - 10 * (i + 1), F.y])], () => foto('fila'));
+      await p.waitForTimeout(1600); fila = await p.evaluate(() => { const o = window.__o; o.ya = true; return Object.assign({}, o, { queda: [...window.__f.children].filter((x) => x.style.translate).length }); });
+      ok(fila.corre > 60, T + ' · la fila se desliza con el dedo (' + Math.round(fila.corre) + ' px)');
+    }
     if (!fila) ok(W > 700, T + ' · «Todas las recetas»: ' + (W > 700 ? 'aquí las filas caben enteras, no hay nada que deslizar' : 'no encontré una fila que se deslice'));
     else ok((quieto ? fila.mueve === 0 : fila.mueve > 3 && fila.max > .5) && fila.sep <= 4.05 && !fila.queda, T + ' · la fila ' + (quieto ? 'se desliza sin más' : 'llega en cadena (hasta ' + fila.sep.toFixed(1) + ' px entre una y otra)') + ' y queda limpia');
-    await foto('fila');
     await p.goto(base + 'alma/cocina.html#recetario', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(2500);
     const mazo = await p.evaluate(async () => {
       const vis = () => [...document.querySelectorAll('.fm-mazo')].filter((x) => x.getClientRects().length)[0];

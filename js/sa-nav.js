@@ -9293,14 +9293,16 @@
       "button.sa-env[aria-disabled=true],button.sa-env:disabled{opacity:" + ENV.apagado + ";pointer-events:none;cursor:default}" +
       "@media (prefers-reduced-motion: reduce){button.sa-env,button.sa-env::after{transition:none}button.sa-env:active{transform:none}}";
     (d.head || d.documentElement).appendChild(st);
-    d.addEventListener("pointermove", function (e) {
-      var L = d.querySelectorAll('button.sa-env[aria-disabled="false"]'), i, r, x, y, f;
+    /* hacia el dedo: al deslizar, el navegador se queda con el puntero (pointercancel) y solo siguen los toques; al soltar vuelve */
+    var filo = function (e) {
+      var q = e && e.touches ? e.touches[0] : e, L = d.querySelectorAll('button.sa-env[aria-disabled="false"]'), i, r, x, y, f;
       for (i = 0; i < L.length; i++) {
-        r = L[i].getBoundingClientRect(); if (!r.width) continue; x = e.clientX - r.left - r.width / 2; y = e.clientY - r.top - r.height / 2;
-        f = Math.hypot(x, y) < 100 && !(w.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ? Math.round(Math.max(-1, Math.min(1, x / 100)) * 38 + Math.max(-1, Math.min(1, y / 100)) * 22) : 0;
+        r = L[i].getBoundingClientRect(); if (!r.width) continue; f = 0;
+        if (q) { x = (q.clientX - r.left - r.width / 2) / 100; y = (q.clientY - r.top - r.height / 2) / 100; if (Math.hypot(x, y) < 1 && !(w.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) f = Math.round(x * 38 + y * 22); }
         if (L[i]._filo !== f) { L[i]._filo = f; L[i].style.setProperty("--filo", f + "deg"); }
       }
-    }, { passive: true });
+    };
+    ["pointermove", "touchmove", "touchend", "touchcancel"].forEach(function (n, i) { d.addEventListener(n, i < 2 ? filo : function () { filo(null); }, { passive: true }); });
   }
   function piezaEnviarHTML(clase, listo) { piezaEnviarCss(); return '<button type="submit" class="sa-env' + (clase ? " " + clase : "") + '" aria-label="Enviar" aria-disabled="' + (listo ? "false" : "true") + '">' + piezaEnviarSvg() + '</button>'; }
   SAP.enviarHTML = piezaEnviarHTML;

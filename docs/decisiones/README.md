@@ -195,7 +195,8 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 154 | [El Resumen de la isla: dos veces al día, callado, y lo urgente sigue al momento](154-el-resumen-de-la-isla.md) (cambia en parte la 117) | vigente |
 | 167 | [La Pantalla de Alma: una pieza, con píldoras y formas combinadas, y las barras que no se van](167-pantalla-de-alma.md) (cambia en parte la 056 y la 121) | vigente |
 | 155 | [El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado](155-el-progreso-dice-la-verdad.md) (cambia en parte la 143) | vigente |
-| 156 | [La caída de vuelta: al volver al inicio, las barras quietas y la roca cae a su lugar](156-volver-quietas-cae.md) (completa el punto 5 de la 138) | vigente |
+| 156 | [La caída de vuelta: al volver al inicio, las barras quietas y la roca cae a su lugar](156-volver-quietas-cae.md) (completa el punto 5 de la 138) | reemplazada por 271 |
+| 271 | [La vuelta al inicio: las barras cambian de forma y la roca camina a su casa](271-volver-morph-y-camina.md) (reemplaza la 156; completa el punto 5 de la 138) | vigente |
 | 158 | [Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada](158-sonidos-de-alma.md) | vigente |
 | 159 | [El Botón Record único: redondo, con su LED, se mueve con la voz; en las pruebas y en «Contestar con voz»](159-boton-record-unico.md) | vigente |
 | 160 | [A los socios no se les contacta por lo operativo (ni mensajes, ni tareas, ni propuestas), salvo que Juan lo pida; si escriben, se les contesta](160-socios-sin-contacto-operativo.md) | vigente |

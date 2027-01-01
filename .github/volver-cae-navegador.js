@@ -1,12 +1,12 @@
-/* VOLVER AL INICIO: LAS BARRAS QUIETAS Y LA ROCA CAE · la parte con navegador (Juan, 18-dic-2026, banco A/B/C: B «Quietas,
-   cae»; Decisión 156 (docs/decisiones/156-volver-quietas-cae.md)). La parte sin navegador va en .github/caida-con-peso.js y
-   corre en cada PR; esta abre el inicio de Alma de verdad y tarda (~30 s), así que no frena el PR (CLAUDE.md §6): se corre a
-   mano y la repiten los bots después de unir (docs/mapa-funciones.json, «volver-cae»).
-   En un iPhone (390×844) y un iPad (820×1180) abre el inicio, espera la apertura y manda «alma:volver-inicio» como la app
-   (InicioVivoReglas.jsVolvio, con cae: true). Mide la roca cuadro a cuadro: la caída de verdad empieza, baja desde arriba,
-   termina en su lugar exacto y en menos de 1,5 s, y un segundo aviso mientras cae no la vuelve a empezar. Sin cae, o con
-   reducir movimiento, nada se mueve. Las barras quietas son las nativas de la app: nadie las anima (alma-app Navegador,
-   destapar); la foto sin la roca de encima solo se ve en el iPhone (alma-app Pruebas/InicioVivo prueba el hueco).
+/* VOLVER AL INICIO: LAS BARRAS CAMBIAN DE FORMA Y LA ROCA CAMINA · la parte con navegador (Juan, 1-ene-2027, banco «Volver al
+   inicio»: A «Morph y camina»; el 18-dic-2026 había elegido B «Quietas, cae», de ahí el nombre del archivo). Decisión 271 (docs/decisiones/271-volver-morph-y-camina.md).
+   La parte sin navegador va en .github/caida-con-peso.js (punto 9) y corre en cada PR; esta abre las páginas de verdad y tarda
+   (~1 min), así que no frena el PR (CLAUDE.md §6): se corre a mano y la repiten los bots después de unir (docs/mapa-funciones.json,
+   «volver-cae»). En un iPhone (390×844) y un iPad (820×1180), como en la app: abre el inicio, abre Progreso «encima» (ahí la
+   página anota dónde están su roca y su cabecera) y manda «alma:volver-inicio» como InicioVivoReglas.jsVolvio. Mide cuadro a
+   cuadro: la roca sale de donde estaba, no cambia de tamaño mientras camina, no salta y termina en su lugar exacto en poco más de 1 s
+   (hasta 2,4 en una máquina ocupada, que dibuja menos cuadros); las barras empiezan con la forma de antes y terminan en la suya, sin nada puesto; se pueden tocar mientras se mueven; un
+   segundo aviso no la vuelve a empezar. Sin cae, o con reducir movimiento, nada se mueve.
    Uso:  node .github/volver-cae-navegador.js [--capturas <carpeta>]
    Necesita playwright (npm i playwright; npx playwright install chromium). */
 const fs = require('fs'), path = require('path');
@@ -22,6 +22,7 @@ async function pagina(browser, W, H, rm) {
   const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
   await ctx.addInitScript((s) => {
     try { localStorage.setItem('sa_auth', s); localStorage.setItem('sa_chatvoz', '0'); } catch (e) {}
+    window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } };   // como en la app
   }, ses);
   await ctx.route('**/*', (route) => {
     const q = route.request(), u = q.url(), m = q.method();
@@ -51,52 +52,55 @@ async function pagina(browser, W, H, rm) {
   return { p, ctx };
 }
 
-/* Manda la vuelta como la app y mide cada cuadro: la roca (centro y cuántas se ven) y lo demás que está fijo arriba y abajo. */
+/* Manda la vuelta como la app y mide cada cuadro: la roca (centro, tamaño y cuántas se ven) y las dos barras. */
 function medir(p, det, otra) {
   return p.evaluate(([det, otra]) => new Promise((listo) => {
-    const roca = () => { const L = [...document.querySelectorAll('.san-rock')].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 4 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .05; }); return { n: L.length, r: L[0] ? L[0].getBoundingClientRect().toJSON() : null }; };
-    const casa = roca(), C = [];
-    window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det }));
-    const t0 = performance.now(); let mandada = false;
+    const roca = () => { const L = [...document.querySelectorAll('.san-rock')].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 4 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .05; }); return { n: L.length, e: L[0] }; };
+    const caja = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+    const mira = (t) => { const q = roca(), r = q.e && q.e.getBoundingClientRect(); return { t, n: q.n, x: r ? r.left + r.width / 2 : null, y: r ? r.top + r.height / 2 : null, s: q.e ? q.e.offsetWidth * (parseFloat((/scale\(([\d.]+)\)/.exec(q.e.style.transform) || [0, 1])[1]) || 1) : 0, a: caja('[data-barra=arriba]'), b: caja('[data-barra=abajo]') }; };
+    const casa = mira(-1), C = []; window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det }));
+    const t0 = performance.now(); let mandada = false; C.push(mira(0));
     (function paso() {
-      const t = performance.now() - t0, q = roca();
-      if (otra && !mandada && t > 250) { mandada = true; window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det })); }
-      C.push({ t, n: q.n, y: q.r ? q.r.y + q.r.height / 2 - (casa.r.y + casa.r.height / 2) : null, x: q.r ? q.r.x + q.r.width / 2 - (casa.r.x + casa.r.width / 2) : null, va: window.SANav && SANav.entradaRoca ? SANav.entradaRoca() : null });
-      if (t < 1600) requestAnimationFrame(paso); else listo({ C, casa: casa.r });
+      const t = performance.now() - t0; if (otra && !mandada && t > 400) { mandada = true; window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det })); }
+      C.push(mira(t)); if (t < 3000) requestAnimationFrame(paso); else listo({ C, casa, queda: [...document.querySelectorAll('[data-barra]')].reduce((n, e) => n + (e._vuelta || []).filter((a) => a.playState !== 'finished').length, 0) });
     })();
   }), [det, !!otra]);
 }
+const cerca = (a, b, d) => !!a && !!b && Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <= d && Math.abs(a.w - b.w) <= d && Math.abs(a.h - b.h) <= d;
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(), URLP = 'https://hub.spacioam.com/alma/progreso.html';
   for (const [W, H, nom] of [[390, 844, 'iPhone'], [820, 1180, 'iPad']]) {
     const { p, ctx } = await pagina(browser, W, H, false);
     const listo = await p.evaluate(() => !!(window.SANav && SANav.entradaRoca && !SANav.entradaRoca() && document.querySelector('.san-ov>.san-rock')));
-    ok(listo, nom + ' · el inicio abre y la roca queda quieta en su casa');
-    if (!listo) { await ctx.close(); continue; }
-    const m = await medir(p, { desde: 'https://hub.spacioam.com/alma/progreso.html', ms: 220, cae: true });
-    const ys = m.C.filter((c) => c.y !== null).map((c) => c.y), arriba = Math.min.apply(null, ys), fin = m.C[m.C.length - 1];
-    const quieta = m.C.find((c, i) => i > 2 && !c.va), dur = quieta ? quieta.t : 99999;
-    ok(m.C[0].va === 'cae', nom + ' · con cae: la caída de vuelta empieza (' + m.C[0].va + ')');
-    ok(arriba < -40, nom + ' · con cae: la roca baja desde arriba (' + Math.round(arriba) + ' px)');
-    ok(Math.abs(fin.y) < .5 && Math.abs(fin.x) < .5, nom + ' · termina en su lugar exacto (' + fin.x.toFixed(2) + ', ' + fin.y.toFixed(2) + ' px)');
-    ok(dur < 1500, nom + ' · la caída dura menos de 1,5 s (' + Math.round(dur) + ' ms)');
-    ok(m.C.every((c) => c.n <= 1), nom + ' · nunca se ven dos rocas');
-    const dos = await medir(p, { desde: '', ms: 220, cae: true }, true), d1 = dos.C.findIndex((c, i) => i > 2 && !c.va);
-    ok(d1 > 0 && dos.C[d1].t < 1500 && dos.C.slice(0, d1).every((c, i, L) => !i || !(c.t > 260 && c.y < L[i - 1].y - 40)), nom + ' · un segundo aviso mientras cae no la vuelve a subir');
-    if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); }
-    const sin = await medir(p, { desde: '', ms: 220 });
-    ok(sin.C.every((c) => c.y === null || Math.abs(c.y) < .5), nom + ' · sin cae (una app vieja), la roca no se mueve');
-    if (FOTOS) {   // tres cuadros de la caída, para la Evidencia
-      await p.evaluate(() => window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: { cae: true, ms: 220, desde: '' } })));
-      for (const ms of [60, 260, 900]) { await p.waitForTimeout(ms === 60 ? 60 : ms === 260 ? 200 : 640); await p.screenshot({ path: path.join(FOTOS, nom + '-' + ms + 'ms.png') }); }
-    }
+    ok(listo, nom + ' · el inicio abre y la roca queda quieta en su casa'); if (!listo) { await ctx.close(); continue; }
+    const q = await ctx.newPage(); await q.goto(URLP, { waitUntil: 'load' }); await q.waitForTimeout(3500);
+    const G = await q.evaluate(() => { try { return JSON.parse(localStorage.getItem('sa_vuelta')); } catch (e) { return null; } }); await q.close(); await p.bringToFront(); await p.waitForTimeout(400);
+    ok(!!G && G.u === '/alma/progreso.html' && !!G.roca && !!G.arriba && Object.keys(G).sort().join() === 'abajo,arriba,h,roca,t,u', nom + ' · la página de encima anotó su roca y su cabecera, nada más (' + JSON.stringify(G) + ')');
+    const det = { desde: URLP, ms: 220, cae: true, roca: { x: W / 2, y: H / 2 } }, m = await medir(p, det), C = m.C, fin = C[C.length - 1], cs = m.casa;
+    ok(G && G.roca && Math.hypot(C[0].x - G.roca.x, C[0].y - G.roca.y) < 14, nom + ' · la roca sale de donde estaba en la página de encima');
+    let salto = 0, plano = 0; C.forEach((c, i) => { if (!i) return; const a = C[i - 1], d = Math.hypot(c.x - a.x, c.y - a.y), dt = Math.max(16, c.t - a.t); salto = Math.max(salto, d / dt * 16.7); if (d > 3 && Math.abs(c.s - a.s) > 1) plano++; });
+    ok(salto < 40 && !plano, nom + ' · camina sin saltos (' + Math.round(salto) + ' px por cuadro como mucho) y sin cambiar de tamaño mientras anda');
+    const llega = C.find((c, i) => C.slice(i).every((z) => Math.hypot(z.x - cs.x, z.y - cs.y) < 1.5 && Math.abs(z.s - cs.s) < 8));   // en casa respira: su tamaño va y viene unos px
+    ok(!!llega && llega.t < 2400 && Math.hypot(fin.x - cs.x, fin.y - cs.y) < .6, nom + ' · llega a su lugar exacto en ' + (llega ? Math.round(llega.t) : '?') + ' ms');
+    ok(cerca(C[0].a, G.arriba, 4) && !cerca(C[0].b, cs.b, 4), nom + ' · la barra de arriba empieza con la forma de la cabecera de Progreso, y la de abajo con otra');
+    ok(cerca(fin.a, cs.a, .6) && cerca(fin.b, cs.b, .6) && !m.queda, nom + ' · las dos terminan en su forma y no queda nada puesto');
+    ok(C.every((c) => c.n <= 1), nom + ' · nunca se ven dos rocas');
+    const dos = await medir(p, det, true); let atras = 0; dos.C.forEach((c, i) => { if (i && c.t > 380 && c.t < 520 && Math.hypot(c.x - dos.C[i - 1].x, c.y - dos.C[i - 1].y) > 60) atras++; }); ok(!atras, nom + ' · un segundo aviso mientras camina no la vuelve a empezar');
+    const nada = await medir(p, { desde: '', ms: 220, cae: true }); ok(Math.hypot(nada.C[0].x - cs.x, nada.C[0].y - cs.y) > 60 && Math.hypot(nada.C[nada.C.length - 1].x - cs.x, nada.C[nada.C.length - 1].y - cs.y) < .6, nom + ' · sin dato de la página de encima sale de la esquina donde vive el botón, y llega');
+    /* con el dedo de verdad, a media vuelta: la barra de abajo responde */
+    const cdp = await ctx.newCDPSession(p), pt = await p.evaluate(() => { window.__tocado = ''; document.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-barra=abajo]'); if (b) window.__tocado = 'si'; }, { capture: true, once: true }); const r = document.querySelector('[data-barra=abajo]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await p.evaluate((det) => window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det })), det); await p.waitForTimeout(180);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt[0], y: pt[1] }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    ok(await p.evaluate(() => window.__tocado) === 'si', nom + ' · la barra de abajo se puede tocar mientras cambia de forma'); await p.waitForTimeout(3000);
+    const sin = await medir(p, { desde: '', ms: 220 }); ok(sin.C.every((c) => c.x === null || Math.hypot(c.x - sin.casa.x, c.y - sin.casa.y) < .6), nom + ' · sin cae (una app vieja), nada se mueve');
+    if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); for (const ms of [30, 160, 320, 520, 800, 1150, 1700]) { await p.evaluate((det) => window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det })), det); await p.waitForTimeout(ms); await p.screenshot({ path: path.join(FOTOS, 'vm-' + nom + '-' + String(ms).padStart(4, '0') + '.png') }); await p.waitForTimeout(3000); } }
     ok(!p._errores.length, nom + ' · sin errores en la página' + (p._errores.length ? ': ' + p._errores.slice(0, 2).join(' · ') : ''));
     await ctx.close();
   }
   const { p, ctx } = await pagina(browser, 390, 844, true);
-  const rm = await medir(p, { desde: '', ms: 220, cae: true });
-  ok(rm.C.every((c) => c.y === null || Math.abs(c.y) < .5), 'iPhone · con reducir movimiento, nada se mueve');
+  const rm = await medir(p, { desde: URLP, ms: 220, cae: true, de: { roca: { x: 60, y: 780, s: 60 }, arriba: { x: 0, y: 0, w: 390, h: 90 } } });
+  ok(rm.C.every((c) => (c.x === null || Math.hypot(c.x - rm.casa.x, c.y - rm.casa.y) < .6) && cerca(c.a, rm.casa.a, .6) && cerca(c.b, rm.casa.b, .6)), 'iPhone · con reducir movimiento, nada se mueve');
   await ctx.close(); await browser.close();
   process.exit(fallo);
 })().catch((e) => { console.log('::error::' + e.message); process.exit(1); });

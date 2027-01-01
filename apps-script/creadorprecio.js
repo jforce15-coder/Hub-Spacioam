@@ -7,7 +7,8 @@
    vuelve a pedir. Si algo cambió, se niega y hay que ver el precio otra vez.
    APAGADO DE FÁBRICA: después del sí responde «apagado» y no aparta ni cobra. Se enciende con dos propiedades del script que solo pone
    Juan: CREADOR_TOPE_MES (cuántos US$ al mes; uno solo para todo el Modo creador) y CREADOR_ENCENDIDO = si. Sin tope no enciende, y el
-   código no escribe ninguna de las dos. Animar el paso (T4) sigue apagado aunque estén. Quien genera es creadorstill.js.
+   código no escribe ninguna de las dos. Un still solo empieza si en el tope cabe su precio y un margen (genMargen_), porque Google no deja
+   poner un máximo a lo que piensa. Precio y margen se apartan juntos y solo bajan a lo que costó dentro del candado: si el cierre no alcanza, sobra, no falta. Animar el paso (T4) sigue apagado aunque estén. Quien genera es creadorstill.js.
    Decisión 264 (docs/decisiones/264-la-hoja-que-manda.md). */
 var CREADOR_PASO_MODELO_ = 'wan2.2-kf2v-flash';       // empieza en un still y acaba en el otro
 var CREADOR_PASO_SEG_ = 5;                            // el modelo solo hace 5 segundos; 720P, US$0,036 cada uno (página de precios de Model Studio, International)
@@ -20,7 +21,7 @@ function creadorEncendido_(que) { return que === 'still' && creadorTope_() > 0 &
 function creadorMes_() { return Utilities.formatDate(new Date(), 'America/Guatemala', 'yyyy-MM'); }
 function creadorGastado_() { var g = JSON.parse(PropertiesService.getScriptProperties().getProperty('CREADOR_GASTO') || '{}') || {}; return g.mes === creadorMes_() ? Number(g.usd) || 0 : 0; }
 function creadorGasto_(usd, mes) {   // siempre dentro de conCandado_; lo que se devuelve de otro mes no baja el de este
-  if (mes === creadorMes_()) PropertiesService.getScriptProperties().setProperty('CREADOR_GASTO', JSON.stringify({ mes: mes, usd: Math.max(0, Math.round((creadorGastado_() + usd) * 1e4) / 1e4) }));
+  if (mes === creadorMes_()) PropertiesService.getScriptProperties().setProperty('CREADOR_GASTO', JSON.stringify({ mes: mes, usd: Math.max(0, Math.round((creadorGastado_() + usd) * 1e6) / 1e6) }));
 }
 
 /* El precio de un still, hacia arriba: la imagen y lo que Google cobra por leer (texto y láminas) y pensar. n: cuántos personajes salen. */
@@ -77,13 +78,14 @@ function creadorCuenta_(que, id, ns, mandadas) {
     });
   }
   var claves = ns.map(function (n) { var k = que + ':' + id + ':' + n; if (curso[k]) pide((que === 'paso' ? 'El paso del ' : 'El still ') + n + ' ya se está haciendo.'); return k; });
-  if (creadorEncendido_(que) && creadorGastado_() + usd > creadorTope_() + 1e-9) pide('No cabe en el tope del mes: llevas ' + creadorDolar_(creadorGastado_()) + ' de ' + creadorDolar_(creadorTope_()) + '.');
+  var margen = que === 'still' ? genMargen_(modelo) : 0;
+  if (creadorEncendido_(que) && creadorGastado_() + usd + margen > creadorTope_() + 1e-9) pide('No cabe en el tope del mes: llevas ' + creadorDolar_(creadorGastado_()) + ' de ' + creadorDolar_(creadorTope_()) + ', y hay que dejar ' + creadorDolar_(creadorArriba_(margen)) + ' libres por si Google cobra de más.');
   copia = Object.keys(copia).map(function (k) { return copia[k]; });
   /* Encendido, las láminas de la hoja aprobada tienen que estar ya en el Hub: lo que se manda a generar es parte de la cuenta. */
   var sinLaminas = creadorEncendido_(que) && !falta.length ? creadorPonerLaminas_(copia, mandadas) : [];
   if (sinLaminas.length) pide('Falta el dibujo de la hoja de ' + sinLaminas.map(function (x) { return x.nombre; }).join(' y ') + '. Toca el botón otra vez.');
   var ata = JSON.stringify([que, id, ns, modelo, usd, copia]);   // cada panel con su contenido, sus personajes, la hoja de cada uno y sus láminas
-  return { usd: usd, copia: copia, ya: ya, sinLaminas: sinLaminas, precio: creadorDolar_(usd), partidas: partidas, falta: falta, ns: ns, modelo: modelo, claves: claves,
+  return { usd: usd, margen: margen, copia: copia, ya: ya, sinLaminas: sinLaminas, precio: creadorDolar_(usd), partidas: partidas, falta: falta, ns: ns, modelo: modelo, claves: claves,
     huella: Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, ata, Utilities.Charset.UTF_8)) };
 }
 function creadorConQue_(l) { return l.map(function (x) { return [x.quien, x.hoja, x.version]; }); }
@@ -97,6 +99,7 @@ function creadorFirmaPanel_(p) {
 function creadorEsSuyo_(p, k, h) { return k === String((p.still && p.still.hecho && p.still.hecho.id) || '') || Number(h.n) === Number(p.n); }
 function creadorLeerHechos_(id) { var a = creadorArchivo_('stills-' + id + '.json'); return a ? JSON.parse(a.getBlob().getDataAsString()) || {} : {}; }
 
+function creadorCorreo_(ses) { return String((ses && ses.email) || '').trim().toLowerCase(); }   // de quién es el precio: vive solo en el sello, nunca en una respuesta ni en un registro
 function creadorPrecioApi_(ses, b) {
   if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
   var que = b.que === 'paso' ? 'paso' : b.que === 'still' ? 'still' : '', id = String(b.id || '');
@@ -108,7 +111,7 @@ function creadorPrecioApi_(ses, b) {
   var r = { ok: true, que: que, ns: c.ns, precio: c.precio, partidas: c.partidas, falta: c.falta, hechos: c.ya, encendido: creadorEncendido_(que) };   // hechos: los que ya estaban, por si la página no alcanzó a saberlo
   if (c.sinLaminas.length) r.laminas = c.sinLaminas.map(function (x) { return x.hoja; });   // la página las dibuja y pide el precio otra vez
   if (r.encendido) { r.llevas = creadorDolar_(creadorGastado_()); r.tope = creadorDolar_(creadorTope_()); }
-  if (!c.falta.length) { r.sello = Utilities.getUuid(); CacheService.getScriptCache().put('creador_si', JSON.stringify({ sello: r.sello, que: que, id: id, ns: c.ns, precio: c.precio, huella: c.huella }), 600); }
+  if (!c.falta.length) { r.sello = Utilities.getUuid(); CacheService.getScriptCache().put('creador_si', JSON.stringify({ sello: r.sello, de: creadorCorreo_(ses), que: que, id: id, ns: c.ns, precio: c.precio, huella: c.huella }), 600); }
   return r;
 }
 function creadorSiApi_(ses, b) {
@@ -118,14 +121,14 @@ function creadorSiApi_(ses, b) {
   /* Dentro del candado solo se revisa y se aparta (rápido); se genera afuera, para no dejar al Hub esperando. */
   var R = conCandado_(function () {
     var K = CacheService.getScriptCache(), v = null; try { v = JSON.parse(K.get('creador_si') || 'null'); } catch (e) {}
-    if (!v || v.sello !== sello) return { ok: false, error: 'Ese precio ya venció.' + otra };
+    if (!v || v.sello !== sello || !v.de || v.de !== creadorCorreo_(ses)) return { ok: false, error: 'Ese precio ya venció.' + otra };
     K.remove('creador_si');   // un sí vale una vez, salga bien o mal
     var c; try { c = creadorCuenta_(v.que, v.id, v.ns); } catch (e) { return { ok: false, error: 'No pude revisar la cuenta.' + otra }; }
     if (c.error || c.falta.length) return { ok: false, error: (c.error || c.falta[0]) + ' No se hizo nada ni se cobró nada.' };
     if (c.huella !== v.huella || c.precio !== v.precio || String(b.precio || '') !== c.precio) return { ok: false, error: 'La escena o el precio cambió.' + otra };
     if (!creadorEncendido_(v.que)) return { ok: false, apagado: true, error: 'Todavía no está encendido: no se hizo nada y no se cobró nada.' };
-    var mes = creadorMes_(); try { creadorApartar_(c.claves, true); creadorGasto_(c.usd, mes); } catch (e) { return { ok: false, error: 'No pude apartar el trabajo.' + otra }; }
-    return JSON.parse(JSON.stringify({ ok: true, que: v.que, id: v.id, ns: c.ns, modelo: c.modelo, claves: c.claves, copia: c.copia, usd: c.usd, mes: mes }));   // la copia exacta de lo aprobado: quien genera no vuelve a leer la escena ni las hojas
+    var mes = creadorMes_(); try { creadorApartar_(c.claves, true); creadorGasto_(c.usd + c.margen, mes); } catch (e) { return { ok: false, error: 'No pude apartar el trabajo.' + otra }; }
+    return JSON.parse(JSON.stringify({ ok: true, que: v.que, id: v.id, ns: c.ns, modelo: c.modelo, claves: c.claves, copia: c.copia, usd: c.usd, margen: c.margen, mes: mes }));   // la copia exacta de lo aprobado: quien genera no vuelve a leer la escena ni las hojas
   }, { ocupado: { ok: false, error: 'El Hub está guardando otra cosa.' + otra } });
   if (!R.ok) return R;
   /* Si se corta a medias no se suelta ni se devuelve: queda apartado hasta que venza, para que nadie lo pague dos veces sin saber si salió. */
@@ -133,7 +136,7 @@ function creadorSiApi_(ses, b) {
   conCandado_(function () {
     var duda = r.dudosos || [];
     creadorApartar_(R.claves.filter(function (k, i) { return duda.indexOf(R.ns[i]) < 0; }), false);
-    if (r.costo != null) creadorGasto_(r.costo - R.usd, R.mes);   // de lo apartado queda lo que costó de verdad; lo demás vuelve
+    if (r.costo != null) creadorGasto_(r.costo - R.usd - R.margen - (r.sumado || 0), R.mes);   // de lo apartado queda lo que costó de verdad; lo demás vuelve. sumado: lo que ya se ajustó al anotar cada still
   }, { espera: 20000, ocupado: null });
   return r;
 }

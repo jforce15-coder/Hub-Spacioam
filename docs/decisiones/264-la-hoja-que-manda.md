@@ -29,6 +29,11 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
 - El precio suma la imagen y lo que Google cobra por leer (texto y láminas) y por pensar, calculado hacia arriba y al centavo de arriba. Se aparta
   eso; después queda lo que Google dice que costó y vuelve la diferencia. Google no deja poner un máximo a lo que piensa: se le pide lo mínimo
   y, si un still sale más caro de lo calculado, se cuenta lo real y no empieza otro que pase del precio aprobado.
+- Un still solo empieza si en el tope cabe su precio y un **margen** (`genMargen_`: lo más que el modelo puede escribir y pensar en una
+  respuesta; US$0,49 con Nano Banana 3). Es un freno, no una promesa: Google no dice por escrito que ese máximo incluya lo que piensa. Precio y margen
+  se apartan juntos; lo que costó se ajusta en el mismo candado que anota el still, y el cierre suelta lo demás. Si se corta a medias, todo
+  lo apartado queda contado ese mes.
+- Gasto de Alma anota lo que Google cobró por el still, también si no dio foto. El sí solo sirve a la cuenta que vio ese precio.
 - Lo que falla se devuelve al tope; lo que no se sabe si salió, no. Una respuesta sin foto cuenta lo que Google diga que gastó o, si no lo dice,
   el precio calculado completo.
 - El respaldo no restaura nada del Modo creador: su tope y su encendido los pone Juan.

@@ -8,10 +8,10 @@ var CREADOR_PARTES_ = ['giro', 'caras', 'acciones'], CREADOR_LAMINA_MAX_ = 40000
 var CREADOR_STILL_MS_ = 200000;                       // después de esto no empieza otro: Apps Script corta a los 6 minutos
 function creadorPartesPara_(n) { return CREADOR_PARTES_.slice(0, Math.max(1, Math.min(3, Math.floor(4 / Math.max(1, n))))); }   // = laminasDe en alma/creador.html
 
-/* → { ok, hechos: [{ n, hecho }], libres: [paneles que no salieron], costo: US$ que se quedan contados en el mes, dudosos: [no se sabe: ni se devuelven ni se sueltan], error } */
+/* → { ok, hechos: [{ n, hecho }], libres: [paneles que no salieron], costo: US$ que se quedan contados en el mes, sumado: lo que de eso ya se ajustó en el mes al anotar cada still, dudosos: [no se sabe: ni se devuelven ni se sueltan], error } */
 function creadorHacer_(R, b) {
   if (!creadorEncendido_(R.que)) return { ok: false, apagado: true, costo: 0, error: 'Todavía no está encendido: no se hizo nada y no se cobró nada.' };
-  var t0 = Date.now(), firmas = (b && b.firmas) || {}, S = { ok: false, hechos: [], libres: [], dudosos: [], costo: 0, error: '' }, para = false, sinFoto = false;
+  var t0 = Date.now(), firmas = (b && b.firmas) || {}, S = { ok: false, hechos: [], libres: [], dudosos: [], costo: 0, sumado: 0, error: '' }, para = false, sinFoto = false;
   function libre(n) { S.libres.push(n); }
   function cuesta(c, r) { S.costo += r && r.cobrado != null ? r.cobrado : c.usd; }   // lo que dice Google; si no lo dice, lo que se apartó
   R.copia.forEach(function (c) {
@@ -20,12 +20,12 @@ function creadorHacer_(R, b) {
     var img = null; try { img = creadorLaminas_(c.gente); } catch (e) { console.error('creadorLaminas_: ' + e); }
     if (!img) { libre(c.n); S.error = 'Las láminas del panel ' + c.n + ' no son las que aprobaste. Mira el precio otra vez.'; return; }
     var r = null; try {
-      r = generarImagen_({ ruta: 'google', modelo: R.modelo, texto: creadorPromptStill_(c.panel, c.gente), aspecto: '16:9', tamano: '2K', pensar: 'minimal', para: 'creador · still', imagenes: img });
+      r = generarImagen_({ ruta: 'google', modelo: R.modelo, texto: creadorPromptStill_(c.panel, c.gente), aspecto: '16:9', tamano: '2K', pensar: 'minimal', calculado: c.usd, para: 'creador · still', imagenes: img });
       if (r && r.ok) {
         var h = { n: c.n, firma: creadorFirmaPanel_(c.panel), quien: creadorConQue_(c.gente), lapiz: /^[a-z0-9]{4,16}$/.test(String(firmas[c.n] || '')) ? String(firmas[c.n]) : '', archivo: r.archivo.id, usd: r.cobrado == null ? c.usd : r.cobrado, modelo: r.modelo, ts: new Date().toISOString() };
-        S.hechos.push({ n: c.n, hecho: creadorHechoVe_(creadorAnotarHecho_(R.id, h), h) }); cuesta(c, r); return;
+        S.hechos.push({ n: c.n, hecho: creadorHechoVe_(creadorAnotarHecho_(R.id, h, h.usd - c.usd, R.mes), h) }); S.sumado += h.usd - c.usd; cuesta(c, r); return;
       }
-    } catch (e) { console.error('creador · still: ' + e); r = null; }
+    } catch (e) { console.error('creador · still: ' + e); }   // r queda: trae lo que cobró
     /* Sin respuesta de Google, o hecho y sin poder anotarlo: no se sabe si se cobró. */
     if (!r || r.ok || (r.intentos || []).some(function (x) { return !x.codigo; })) { para = true; S.dudosos.push(c.n); cuesta(c, r); S.error = 'No supe si el still ' + c.n + ' salió. Espera media hora y revisa antes de volver a intentarlo.'; return; }
     if (r.sinImagen) { sinFoto = true; libre(c.n); cuesta(c, r); S.error = 'No salió la foto y puede haberse cobrado.'; return; }
@@ -81,11 +81,12 @@ function creadorPromptStill_(p, gente) {
   });
   return ('Framing: ' + enc + '. Avoid: ' + base.negativo + (quienes.length ? ' The attached pencil sheets are the approved character designs, in this order: ' + quienes.join(' | ') + '. Keep each face, hair, outfit, colors and accessories exactly as in their sheet; the sheets are only for design, never draw pencil lines or the sheet itself.' : '')).replace(/^/, base.prompt + ' ').slice(0, 4000);
 }
-/* Queda anotado en el Drive en cuanto sale: si la página se cierra, lo pagado no se pierde. Si no se puede anotar, se dice. */
-function creadorAnotarHecho_(id, h) {
+/* Queda anotado en el Drive en cuanto sale, y en el mismo candado el mes pasa a contar lo que costó: si la página se cierra o el cierre no
+   alcanza, no se pierde ni lo pagado ni el exceso. Si no se puede anotar, se dice. */
+function creadorAnotarHecho_(id, h, exceso, mes) {
   return conCandado_(function () {
     var st = 'st' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toLowerCase(), M = creadorLeerHechos_(id); M[st] = h;
-    creadorEscribir_('stills-' + id + '.json', JSON.stringify(M), 'application/json'); return st;
+    creadorEscribir_('stills-' + id + '.json', JSON.stringify(M), 'application/json'); creadorGasto_(exceso, mes); return st;
   }, { espera: 30000 });
 }
 /* Lo que la página necesita saber de un still (normHecho del lápiz): con qué hoja y versión de cada personaje y con qué dibujo se hizo. */

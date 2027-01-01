@@ -104,6 +104,15 @@ M = mundo({ GEMINI_KEY: 'k-prueba' }); const conUso = u => JSON.stringify(Object
 M.responder([{ cod: 200, cuerpo: conUso(USO) }, { cod: 200, cuerpo: conUso({ promptTokenCount: 4000 }) }]); r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: lista[0], pensar: 'minimal' });
 ok(r.ok && Math.abs(r.cobrado - 0.06015) < 1e-9 && JSON.parse(M.pedidos[0].op.payload).generationConfig.thinkingConfig.thinkingLevel === 'minimal', 'Con la imagen hecha también dice lo que costó de verdad, y pide que piense lo mínimo');
 r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: lista[0] }); ok(r.ok && r.cobrado === null && !JSON.parse(M.pedidos[1].op.payload).generationConfig.thinkingConfig, 'Si no cuenta la imagen que dio, no se le cree; y a los demás no les cambia cómo piensa');
+/* Gasto de Alma: quien trae lo calculado (Modo creador) anota lo cobrado; los demás, lo de siempre. */
+ok(M.filas.length === 2 && M.filas.every(f => f.usd === 0.0504 && f.ok === true), 'Los demás usos siguen anotando el precio de lista, aunque Google diga cuánto costó');
+const anota = (cuerpo, o, daño) => { M = mundo({ GEMINI_KEY: 'k-prueba' }); M.responder([{ cod: 200, cuerpo }]); if (daño) daño(M.ctx); let x; try { x = M.ctx.generarImagen_(Object.assign({ texto: 'una casa', para: 'prueba', modelo: lista[0] }, o)); } catch (e) { x = { tiro: true }; } return { x, f: M.filas }; }, nada = u => JSON.stringify({ candidates: [{ finishReason: 'SAFETY' }], usageMetadata: u }), SIN = { promptTokenCount: 4000, thoughtsTokenCount: 1000 }, C = { calculado: 0.0734 };
+r = anota(conUso(USO), C); ok(r.x.ok && r.f.length === 1 && Math.abs(r.f[0].usd - 0.06015) < 1e-9 && r.f[0].ok, 'Con lo calculado, el gasto anota una vez lo que Google cobró, no el precio de lista');
+ok(anota(conUso(null), C).f[0].usd === 0.0734, 'Si Google no dice cuánto, anota lo calculado');
+r = anota(nada(SIN), C); ok(r.x.sinImagen && r.f.length === 1 && Math.abs(r.f[0].usd - 0.0135) < 1e-9 && r.f[0].ok === false && anota(nada(), C).f[0].usd === 0.0734 && !anota(nada(SIN)).f.length, 'Si cobró sin dar foto también queda anotado; en los demás usos, como antes, no');
+const sinDrive = c => { c.genGuardar_ = () => { throw new Error('Drive'); }; }; r = anota(conUso(USO), C, sinDrive); ok(!r.x.ok && !r.x.tiro && Math.abs(r.x.cobrado - 0.06015) < 1e-9 && r.x.intentos.some(y => !y.codigo) && r.f.length === 1, 'Si no se pudo guardar la foto, lo cobrado queda anotado y se dice');
+r = anota(conUso(USO), {}, sinDrive); ok(r.x.tiro && !r.f.length, 'Y en los demás usos ese error sigue saliendo igual');
+ok(Math.abs(M.ctx.genMargen_(lista[0]) - 0.49152) < 1e-9, 'El margen es lo más que puede escribir y pensar en una respuesta: US$0,49');
 M = mundo({ GEMINI_KEY: 'k-prueba' });
 M.responder([{ cod: 429, cuerpo: '{"error":{"code":429,"message":"Quota exceeded for metric generate_content_free_tier_requests, limit: 0","status":"RESOURCE_EXHAUSTED"}}' }]);
 r = M.ctx.generarImagen_({ texto: 'x', para: 'prueba' });

@@ -93,13 +93,21 @@ ok(cambia(x => { x.personajes[0] = { id: 'tilo', nombre: tr.nombre, ref: true, h
 
 // 6. Lo que dijo el botón alcanza: se aparta eso, queda lo que costó y vuelve la diferencia
 H.props = { CREADOR_ENCENDIDO: 'si', CREADOR_TOPE_MES: '5' }; H.fuera.length = 0; const mes = () => JSON.parse(H.props.CREADOR_GASTO || '{}').usd || 0, IMG = { ok: true, archivo: { id: 'img-1' }, usd: 0.0504, intentos: [{ codigo: 200 }] };
-const hace = (cobrados, ns) => { H.props.CREADOR_GASTO = ''; H.disco['stills-' + ID + '.json'] = '{}'; let apartado = 0, k = 0; H.genera = o => { apartado = apartado || mes(); return Object.assign({ modelo: o.modelo, cobrado: cobrados[k++] }, IMG); }; const p = precio('still', ns), z = si(p); return { p, z, apartado, queda: mes(), hizo: k }; };
-const h1 = hace([0.0561], [1]); ok(h1.p.precio === 'US$0,08' && h1.apartado === 0.08 && h1.queda === 0.0561 && /costó US\$0,06\./.test(h1.z.resumen), 'Aparta US$0,08, Google dice 0,0561: eso queda contado y lo demás vuelve al tope');
-const h2 = hace([null], [1]); ok(h2.queda === 0.0734 && h2.queda <= h2.apartado, 'Si Google no dice cuánto, queda lo calculado, nunca más que el botón');
-const h3 = hace([0.15, 0.05, 0.05], [1, 2, 3]); ok(h3.p.precio === 'US$0,23' && h3.hizo === 2 && h3.queda === 0.2 && h3.z.libres.join() === '3' && /ya no cabía en el precio/.test(h3.z.error), 'Si uno sale más caro de lo calculado, no empieza otro que pase de lo que dijo el botón');
+const hace = (cobrados, ns) => { H.props.CREADOR_GASTO = ''; H.disco['stills-' + ID + '.json'] = '{}'; let apartado = 0, k = 0; H.genera = o => { apartado = apartado || mes(); return Object.assign({ modelo: o.modelo, cobrado: cobrados[k++] }, IMG); }; const p = precio('still', ns), z = si(p); return { p, z, apartado, queda: mes(), hizo: k }; }, MARGEN = 0.49152, cerca = (x, y) => Math.abs(x - y) < 2e-6;
+const h1 = hace([0.0561], [1]); ok(h1.p.precio === 'US$0,08' && h1.apartado === 0.08 + MARGEN && h1.queda === 0.0561 && /costó US\$0,06\./.test(h1.z.resumen), 'Aparta US$0,08 y el margen, Google dice 0,0561: eso queda contado y lo demás vuelve al tope');
+const h2 = hace([null], [1]); ok(h2.queda === 0.07344, 'Si Google no dice cuánto, queda lo calculado, nunca más que el botón');
+const h3 = hace([0.15, 0.05, 0.05], [1, 2, 3]); ok(h3.p.precio === 'US$0,23' && h3.hizo === 2 && cerca(h3.queda, 0.2) && h3.z.libres.join() === '3' && /ya no cabía en el precio/.test(h3.z.error), 'Si uno sale más caro de lo calculado, no empieza otro que pase de lo que dijo el botón');
+/* El cierre con el candado ocupado: lo que costó de más ya quedó contado al anotar cada still, o sigue apartado. */
+const cierreOcupado = (cobrados, ns, cual) => { let v = 0; H.ocupado = () => ++v === cual; const x = hace(cobrados, ns); H.ocupado = false; H.props.CREADOR_EN_CURSO = ''; return Object.assign(x, { veces: v }); };
+const c1 = cierreOcupado([0.3], [1], 3); ok(c1.veces === 3 && c1.z.hechos.length === 1 && cerca(c1.queda, 0.3 + MARGEN + 0.08 - 0.07344), 'Con el cierre ocupado, los US$0,30 que costó ya están contados y el margen sigue apartado: no se pierde el exceso');
+const c2 = cierreOcupado([0.3], [1], 2); ok(!c2.z.hechos.length && c2.z.dudosos.join() === '1' && cerca(c2.queda, 0.3), 'Si lo ocupado fue al anotar el still, el cierre cuenta lo que Google cobró, no lo calculado');
+H.ocupado = false; const c3 = hace([0.3], [1]); ok(c3.queda === 0.3 && /US\$0,30, más de lo previsto/.test(c3.z.resumen), 'Y sin nada ocupado queda justo lo que costó, una sola vez, y lo dice');
 H.props = {}; H.disco['stills-' + ID + '.json'] = stills; H.fuera.length = 0; H.disco[arch] = guardada;
 
 // 7. Otras puertas
+const mio = precio('still', [4]), ajeno = si(mio, {}, 'otra'); ok(mio.sello && /venció/.test(ajeno.error) && si(precio('still', [4])).apagado, 'El sí solo sirve a quien vio ese precio');
+const dicho = []; H.ctx.console = { log: (...x) => dicho.push(x.join(' ')), error: (...x) => dicho.push(x.join(' ')) }; const vio = precio('still', [4]), enSello = /principal@prueba/.test(H.cache.creador_si); H.roto = true; const malo = si(vio); H.roto = false; H.ctx.console = console;
+ok(enSello && !/@prueba/.test(JSON.stringify([vio, malo, ajeno, dicho, H.disco, H.props])), 'Y su correo queda solo en el sello: ni en respuestas, ni en registros, ni en el Drive');
 ok([precio('still', [1], 'equipo'), si(t6, {}, 'equipo')].every(r => /solo para el administrador principal/.test(r.error)), 'Solo el administrador principal ve precios y dice que sí');
 H.roto = true; ok(!precio('still', [1]).ok, 'Si el Drive no se puede leer, no hay precio'); H.roto = false;
 e.fase = 'storyboard'; guardar(); ok(/Movie still/.test(precio('still', [4]).falta[0]), 'En Storyboard pide pasar primero a Movie still');

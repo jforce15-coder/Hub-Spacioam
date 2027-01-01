@@ -28,11 +28,11 @@ ok(a.sello && !a.encendido && z.apagado && !H.fuera.length && !gasto() && !curso
 ok(H.ctx.creadorHacer_({ que: 'still', ns: [1], copia: [] }, {}).apagado, 'Aunque alguien llegue directo a la función que genera, sigue apagado');
 
 // 2. Encendido (lo que pondría Juan), con Google de mentira
-H.props = { CREADOR_ENCENDIDO: 'si', CREADOR_TOPE_MES: '1' };
+H.props = { CREADOR_ENCENDIDO: 'si', CREADOR_TOPE_MES: '2' };
 let adentro = null, apartado = null; H.genera = o => { adentro = H.dentro; apartado = [gasto(), curso()]; return bien(o); };
 const p1 = precio(1), r1 = si(p1);
 ok(r1.ok && r1.hechos.length === 1 && /Listo el still 1 · costó US\$0,06/.test(r1.resumen) && gasto() === 0.0561 && !curso(), 'Un sí hace un still, cuenta los US$0,0561 que dice Google en el mes y queda libre');
-ok(adentro === false && apartado[0] === 0.08 && apartado[1] === 'still:' + ID + ':1', 'El gasto y el panel se apartan antes de llamar a Google, y se genera fuera del candado');
+ok(adentro === false && apartado[0] === 0.57152 && apartado[1] === 'still:' + ID + ':1', 'El precio, el margen y el panel se apartan antes de llamar a Google, y se genera fuera del candado');
 const o1 = pedidos[0]; ok(o1.modelo === 'gemini-nano-banana-3' && o1.ruta === 'google' && o1.imagenes.length === 3 && /Tilo: .*#6B4A2F/.test(o1.texto) && /ventana 0/.test(o1.texto) && /medium shot/.test(o1.texto), 'Va con el modelo del precio, las 3 láminas de su hoja, la ficha y el encuadre');
 ok(/venció/.test(si(p1).error) && pedidos.length === 1, 'El segundo toque no hace otro');
 abrir(); ok(estado(1) === 'hecho' && estado(2) === 'lapiz', 'Si la página se cerró antes de guardar, al abrir la escena el still pagado está en su panel');
@@ -66,16 +66,16 @@ H.props.CREADOR_EN_CURSO = ''; falla({ ok: false, clase: 'modelo', error: 'x', i
 ok(f4.otro_precio && gasto() === g2 && m0.precio === 'US$0,08' && m1.precio === 'US$0,17' && /cambió/.test(si(m1, { precio: 'US$0,08' }).error), 'Si el modelo ya no existe no se cobra; el precio nuevo pide otro sí y el viejo no sirve'); H.cache = {};
 falla(new Error('Drive lleno')); const f5 = si(precio(2)); ok(/No supe/.test(f5.error) && curso(), 'Si Google respondió y no se pudo guardar, tampoco se da por gratis'); H.props.CREADOR_EN_CURSO = '';
 
-// 5. El tope
-H.genera = bien; H.props.CREADOR_GASTO = JSON.stringify({ mes: H.mes, usd: 0.96 }); const t1 = precio(2);
-ok(!t1.sello && t1.falta.join() === 'No cabe en el tope del mes: llevas US$0,96 de US$1,00.' && t1.llevas === 'US$0,96', 'Con el tope lleno no hay sello y dice cuánto llevas');
-H.props.CREADOR_GASTO = JSON.stringify({ mes: H.mes, usd: 0.9 }); const t2 = precio(2); H.props.CREADOR_GASTO = JSON.stringify({ mes: H.mes, usd: 0.96 }); const nP = pedidos.length;
-ok(t2.sello && /tope del mes/.test(si(t2).error) && pedidos.length === nP && gasto() === 0.96, 'Si se llenó entre el precio y el sí, se niega');
+// 5. El tope: cabe el precio y un margen para lo que Google piense (US$0,49), o no empieza
+H.genera = bien; H.props.CREADOR_TOPE_MES = '1'; H.props.CREADOR_GASTO = JSON.stringify({ mes: H.mes, usd: 0.43 }); const t1 = precio(2);
+ok(!t1.sello && t1.falta.join() === 'No cabe en el tope del mes: llevas US$0,43 de US$1,00, y hay que dejar US$0,50 libres por si Google cobra de más.' && t1.llevas === 'US$0,43', 'Aunque el precio quepa, sin lugar para el margen no hay sello, y dice cuánto llevas y cuánto hay que dejar');
+H.props.CREADOR_GASTO = JSON.stringify({ mes: H.mes, usd: 0.42 }); const t2 = precio(2); H.props.CREADOR_GASTO = JSON.stringify({ mes: H.mes, usd: 0.43 }); const nP = pedidos.length;
+ok(t2.sello && /tope del mes/.test(si(t2).error) && pedidos.length === nP && gasto() === 0.43, 'Si se llenó entre el precio y el sí, se niega');
 H.mes = '2027-02'; ok(precio(2).llevas === 'US$0,00' && precio(2).sello, 'En otro mes empieza en cero');
 H.genera = o => { H.mes = '2027-03'; return { ok: false, clase: 'cuota', error: 'x', intentos: [{ codigo: 429 }] }; }; si(precio(2)); ok(gasto() > 0 && JSON.parse(H.props.CREADOR_GASTO).mes === '2027-02', 'Devolver algo del mes pasado no baja el de este');
 
 // 6. Lo viejo y lo aprobado
-H.genera = bien; H.props.CREADOR_GASTO = ''; abrir(); ok([1, 3, 4].every(n => estado(n) === 'hecho'), 'Los stills hechos siguen en su panel');
+H.genera = bien; H.props.CREADOR_TOPE_MES = '5'; H.props.CREADOR_GASTO = ''; abrir(); ok([1, 3, 4].every(n => estado(n) === 'hecho'), 'Los stills hechos siguen en su panel');
 e.paneles[0].still.escena = 'Ahora sonríe'; guardar(); abrir(); ok(estado(1) === 'cambio' && precio(1).sello && estado(4) === 'hecho', 'Al cambiar la ficha, ese dice «Cambió» y se puede rehacer; los demás no se tocan');
 e.personajes[1].notas = ['con capa']; aprobar(e.personajes[1]); guardar(); abrir(); ok(estado(3) === 'hoja' && estado(4) === 'hecho' && precio(3, 4).ns.join() === '3', 'Con una versión nueva de la hoja de Luna, se rehace solo donde sale ella');
 const viejas = pedidos.length; ok(si(precio(3)).ok && /con capa/.test(pedidos[viejas].texto) && Object.keys(H.disco).some(k => /-v2-giro\.jpg$/.test(k)), 'Y se rehace con las láminas de la versión nueva');

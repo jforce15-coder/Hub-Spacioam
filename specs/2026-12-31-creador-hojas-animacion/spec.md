@@ -34,7 +34,7 @@ Como administrador principal, puedo ver la historia corrida con sus tiempos y su
 - **R-02** Todo still se genera con las láminas de la hoja aprobada como imágenes de referencia (generarImagen_, hasta 4). Sin hoja aprobada, el servidor se niega.
 - **R-03** Cada still guarda con qué versión de la hoja se hizo. Si la hoja cambia, queda marcado «Lleva la hoja anterior» solo si ese personaje sale en él.
 - **R-04** Un cambio por voz se aplica primero en lápiz y nunca gasta.
-- **R-05** Nada se genera sin un toque en un botón que dice el precio. El servidor vuelve a calcularlo y se niega si no coincide o si pasa el tope del mes.
+- **R-05** Nada se genera sin un toque en un botón que dice el precio. El servidor vuelve a calcularlo y se niega si no coincide o si, con un margen para lo que Google piense, no cabe en el tope del mes.
 - **R-06** El hueco guarda: qué pasa, cámara, segundos, paso (sigue sin corte, corte, encadenado, por negro), sonido y la firma de sus dos stills.
 - **R-07** generarVideo_ suma el primer y el último cuadro. El clip sale de 5 s y se ajusta a los segundos del hueco.
 - **R-08** El salto se calcula de los datos de la ficha (ropa, lado al que va y luz), sin pagar.

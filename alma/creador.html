@@ -889,7 +889,7 @@
         return;
       }
       if (!r.encendido) { nota.textContent = "Todavía está apagado: aquí ves la cuenta, y hoy no hace ni cobra nada."; return; }
-      nota.textContent = "Al tocar el botón se hace y se cobra. Este mes llevas " + r.llevas + " de " + r.tope + ".";
+      nota.textContent = "Al tocar el botón se hace y se cobra. Google puede cobrar un poco más si piensa de más: se cuenta y te lo digo. Este mes llevas " + r.llevas + " de " + r.tope + ".";
       botonPago("Sí, hazlo · " + r.precio, function () {
         si.disabled = true; $("pago-no").focus({ preventScroll: true }); nota.textContent = "Haciéndolo. Cada still tarda como medio minuto.";
         pedir("creadorSi", { sello: r.sello, precio: r.precio, si: true, firmas: yo.firmas }).then(function (z) {

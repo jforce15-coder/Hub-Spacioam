@@ -75,6 +75,8 @@ function genPrecioImagen_(modelo, tamano, prop) {
 var GEN_TOKENS_USD_ = [{ re: /nano-banana-3/, p: [1.5, 7.5, 30] }, { re: /3-pro-image/, p: [2, 12, 120] }, { re: /2\.5-flash-image/, p: [0.3, 2.5, 30] }];
 var GEN_LEE_IMAGEN_ = 1120, GEN_LEE_TEXTO_ = 2000;   // el texto va hasta 4000 letras: a 2 letras por token, hacia arriba
 var GEN_PIENSA_ = 2000;                              // lo que apartamos para pensar: Google no da un máximo ni deja ponerlo; en «minimal» debería sobrar
+var GEN_SALE_MAX_ = 65536;                           // lo más que puede escribir y pensar en una respuesta (https://aistudio.google.com/docs/models/gemini-nano-banana-3, leída el 1-ene-2027)
+function genMargen_(modelo) { return GEN_SALE_MAX_ * (genTarifa_(modelo) || [0, 0])[1] / 1e6; }
 function genTarifa_(modelo) { return (GEN_TOKENS_USD_.filter(function (x) { return x.re.test(modelo); })[0] || {}).p || null; }
 /* Cuánto puede costar una imagen que lee nImg de referencia, hacia arriba. null: no sabemos la tarifa de ese modelo. */
 function genEstimaImagen_(modelo, tamano, nImg, prop) {
@@ -163,6 +165,8 @@ function generarImagen_(o) {
   if (V.error) return { ok: false, ruta: 'google', error: V.error };
   var P = PropertiesService.getScriptProperties(), modelos = genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')), fijo = String(o.modelo || ''), intentos = [], precios = genPreciosProp_();
   var partes = [{ text: texto.slice(0, 4000) }].concat((o.imagenes || []).slice(0, 4).map(function (x) { return { inline_data: { mime_type: String(x.mime || 'image/jpeg'), data: String(x.base64 || '') } }; }));
+  /* o.calculado (Modo creador): US$ que se calcularon. Con él, el gasto anota lo que Google cobró, también sin foto o sin poder guardarla; los demás siguen igual. */
+  var real = o.calculado != null, anota = function (usd, bien) { genAnotar_({ tipo: 'imagen', ruta: 'google', modelo: modelo, usd: usd, ms: ms, para: para, detalle: aspecto + ' ' + tamano + ' · ' + V.via, ok: bien }); };
   /* o.modelo: el que se aprobó con su precio (Modo creador). Se usa ese o ninguno: nunca pasa solo al siguiente. */
   if (fijo) { if (modelos.indexOf(fijo) < 0) return { ok: false, ruta: 'google', clase: 'modelo', error: GEN_ERROR_TEXTO_.modelo }; modelos = [fijo]; }
   for (var i = 0; i < modelos.length; i++) {
@@ -189,20 +193,23 @@ function generarImagen_(o) {
     }
     var cand = (j.candidates || [])[0] || {}, ps = (cand.content || {}).parts || [];
     var img = ps.map(function (x) { return x.inlineData || x.inline_data; }).filter(function (x) { return x && x.data; })[0];
+    var cobrado = genCostoTokens_(modelo, j.usageMetadata, !!img);
+    if (real) try { anota(cobrado == null ? o.calculado : cobrado, !!img); } catch (e) { console.error('genAnotar_: ' + e); }   // antes de guardar: si el Drive falla, ya quedó; y si la hoja falla, la foto pagada no se pierde
     if (!img) {
       var por = (j.promptFeedback && j.promptFeedback.blockReason) || cand.finishReason || 'sin imagen';
       intentos.push({ modelo: modelo, codigo: cod, error: 'sin imagen: ' + por });
       genUltimo_({ tipo: 'imagen', ok: false, intentos: intentos });
-      return { ok: false, ruta: 'google', modelo: modelo, sinImagen: true, cobrado: genCostoTokens_(modelo, j.usageMetadata), error: 'Google no devolvió imagen (' + por + '): cambia el texto.', intentos: intentos };
+      return { ok: false, ruta: 'google', modelo: modelo, sinImagen: true, cobrado: cobrado, error: 'Google no devolvió imagen (' + por + '): cambia el texto.', intentos: intentos };
     }
     var mime = String(img.mimeType || img.mime_type || 'image/png'), ext = /jpe?g/.test(mime) ? 'jpg' : 'png';
     var blob = Utilities.newBlob(Utilities.base64Decode(img.data), mime);
     var nombre = 'img-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMdd-HHmmss') + '-' + genSlug_(para) + '.' + ext;
-    var archivo = genGuardar_(blob, nombre), usd = genPrecioImagen_(modelo, tamano, precios);
+    var archivo, usd = genPrecioImagen_(modelo, tamano, precios);
+    try { archivo = genGuardar_(blob, nombre); } catch (e) { if (!real) throw e; intentos.push({ modelo: modelo, error: 'no se pudo guardar' }); return { ok: false, ruta: 'google', modelo: modelo, cobrado: cobrado, error: 'No pude guardar la imagen.', intentos: intentos }; }
     intentos.push({ via: V.via, modelo: modelo, codigo: cod });
-    genAnotar_({ tipo: 'imagen', ruta: 'google', modelo: modelo, usd: usd, ms: ms, para: para, detalle: aspecto + ' ' + tamano + ' · ' + V.via });
+    if (!real) anota(usd);
     genUltimo_({ tipo: 'imagen', ok: true, modelo: modelo, intentos: intentos });
-    var res = { ok: true, ruta: 'google', via: V.via, modelo: modelo, usd: usd, cobrado: genCostoTokens_(modelo, j.usageMetadata, true), ms: ms, archivo: archivo, intentos: intentos };
+    var res = { ok: true, ruta: 'google', via: V.via, modelo: modelo, usd: usd, cobrado: cobrado, ms: ms, archivo: archivo, intentos: intentos };
     if (o.devolver && archivo.bytes <= GEN_BASE64_MAX_) res.base64 = img.data;
     return res;
   }

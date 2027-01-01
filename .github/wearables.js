@@ -39,6 +39,9 @@ ok(/\$\('velar'\)\.addEventListener\('click', \(\) => abre\(false\)\)/.test(COD)
 ok(/const seVa = [^\n]*setTimeout\(ya, \d+\)[^\n]*\n[^\n]*catch \(x\) \{ ya\(x\); \} \}; p\(\); \} catch \(x\) \{ ya\(x\); \}/.test(COD) && /finally \{ abriendo = false; \}/.test(COD), 'si la despedida falla, la cara igual se borra y el botón no se traba (seVa() con su catch y su reloj, entra() con finally).');
 for (const m of COD.matchAll(/import\(?\s*(?:\{[^}]*\}\s*from\s*)?['"]([^'"]+)['"]/g)) ok(/^\.\/|^three$/.test(m[1]), 'librería de fuera: ' + m[1] + '. Va en js/vendor/gafas con su huella.');
 
+// Lo que se repite se vuelve revisión (Hub #2331, #2525, #2532: tres veces el bot no vio «Pruébatelas» porque la página se trababa al abrir).
+ok(/for \(const o of piezas\) \{\s*await respira\(\);/.test(COD) && /estrena\(e, cam, rtS, esc\); await respira\(\);/.test(COD) && /if \(salen && \(n === 1/.test(COD) && /F\.filter\(f => salen && !f\.tapa/.test(COD), 'la gafa se prepara a pedacitos (respira entre piezas y estrena cada material antes del primer cuadro) y las letras miden lo que las tapa solo si pueden salir: de un tirón, en un aparato lento, la página se traba al abrir y «Pruébatelas» no responde.');
+
 // 3 · Librerías
 const hay = []; const anda = d => { for (const f of fs.readdirSync(path.join(R, d))) { const p = d + '/' + f; if (fs.statSync(path.join(R, p)).isDirectory()) anda(p); else if (!/\.(md|txt)$/.test(f)) hay.push(p.slice('js/vendor/gafas/'.length)); } }; anda('js/vendor/gafas');
 ok(hay.sort().join() === Object.keys(HUELLAS).sort().join(), 'js/vendor/gafas tiene archivos de más o de menos.');

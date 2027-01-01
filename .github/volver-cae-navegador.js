@@ -57,12 +57,17 @@ function medir(p, det, otra) {
   return p.evaluate(([det, otra]) => new Promise((listo) => {
     const roca = () => { const L = [...document.querySelectorAll('.san-rock')].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 4 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .05; }); return { n: L.length, e: L[0] }; };
     const caja = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-    const mira = (t) => { const q = roca(), r = q.e && q.e.getBoundingClientRect(); return { t, n: q.n, x: r ? r.left + r.width / 2 : null, y: r ? r.top + r.height / 2 : null, s: q.e ? q.e.offsetWidth * (parseFloat((/scale\(([\d.]+)\)/.exec(q.e.style.transform) || [0, 1])[1]) || 1) : 0, a: caja('[data-barra=arriba]'), b: caja('[data-barra=abajo]') }; };
+    /* los botones del inicio que se ven: ninguno se esconde mientras la roca pasa (los de la barra de abajo se funden a propósito) */
+    const BT = [...document.querySelectorAll('.san-ov-btns button, body > .ajustes')].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && s.visibility !== 'hidden' && +s.opacity > .5; });
+    const ocultos = () => BT.filter((e) => { const s = getComputedStyle(e); return s.visibility === 'hidden' || s.display === 'none' || +s.opacity < .5 && !(window.AlmaFisica && AlmaFisica.velado && AlmaFisica.velado(e)); }).map((e) => e.getAttribute('aria-label') || e.id);
+    /* ¿algo tapa el centro de la roca? (.i4-toque es el área de toque de la isla: no se ve) */
+    const debajo = (r) => { const L = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2), i = L.findIndex((e) => e.closest('.san-rock')); return i < 0 ? '' : L.slice(0, i).filter((e) => !e.closest('#sa-nav-root') && !e.matches('.i4-toque')).map((e) => e.id || e.className).join(); };
+    const mira = (t) => { const q = roca(), r = q.e && q.e.getBoundingClientRect(); return { t, oc: ocultos(), de: r ? debajo(r) : '', n: q.n, x: r ? r.left + r.width / 2 : null, y: r ? r.top + r.height / 2 : null, s: q.e ? q.e.offsetWidth * (parseFloat((/scale\(([\d.]+)\)/.exec(q.e.style.transform) || [0, 1])[1]) || 1) : 0, a: caja('[data-barra=arriba]'), b: caja('[data-barra=abajo]') }; };
     const casa = mira(-1), C = []; window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det }));
     const t0 = performance.now(); let mandada = false; C.push(mira(0));
     (function paso() {
       const t = performance.now() - t0; if (otra && !mandada && t > 400) { mandada = true; window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det })); }
-      C.push(mira(t)); if (t < 3000) requestAnimationFrame(paso); else listo({ C, casa, queda: [...document.querySelectorAll('[data-barra]')].reduce((n, e) => n + (e._vuelta || []).filter((a) => a.playState !== 'finished').length, 0) });
+      C.push(mira(t)); if (t < 3000) requestAnimationFrame(paso); else listo({ C, casa, botones: BT.length, queda: [...document.querySelectorAll('[data-barra]')].reduce((n, e) => n + (e._vuelta || []).filter((a) => a.playState !== 'finished').length, 0) });
     })();
   }), [det, !!otra]);
 }
@@ -86,6 +91,9 @@ const cerca = (a, b, d) => !!a && !!b && Math.abs(a.x - b.x) <= d && Math.abs(a.
     ok(cerca(C[0].a, G.arriba, 4) && !cerca(C[0].b, cs.b, 4), nom + ' · la barra de arriba empieza con la forma de la cabecera de Progreso, y la de abajo con otra');
     ok(cerca(fin.a, cs.a, .6) && cerca(fin.b, cs.b, .6) && !m.queda, nom + ' · las dos terminan en su forma y no queda nada puesto');
     ok(C.every((c) => c.n <= 1), nom + ' · nunca se ven dos rocas');
+    const oc = [...new Set(C.flatMap((c) => c.oc))], de = [...new Set(C.map((c) => c.de).filter(Boolean))];
+    ok(m.botones >= 3 && !oc.length, nom + ' · los ' + m.botones + ' botones del inicio siguen a la vista mientras la roca camina' + (oc.length ? ': se escondieron ' + oc.join(', ') : ''));
+    ok(!de.length, nom + ' · nada tapa a la roca en el camino' + (de.length ? ': ' + de.join(' · ') : ''));
     const dos = await medir(p, det, true); let atras = 0; dos.C.forEach((c, i) => { if (i && c.t > 380 && c.t < 520 && Math.hypot(c.x - dos.C[i - 1].x, c.y - dos.C[i - 1].y) > 60) atras++; }); ok(!atras, nom + ' · un segundo aviso mientras camina no la vuelve a empezar');
     const nada = await medir(p, { desde: '', ms: 220, cae: true }); ok(Math.hypot(nada.C[0].x - cs.x, nada.C[0].y - cs.y) > 60 && Math.hypot(nada.C[nada.C.length - 1].x - cs.x, nada.C[nada.C.length - 1].y - cs.y) < .6, nom + ' · sin dato de la página de encima sale de la esquina donde vive el botón, y llega');
     /* con el dedo de verdad, a media vuelta: la barra de abajo responde */

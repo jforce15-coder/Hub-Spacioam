@@ -247,6 +247,8 @@
        inicio, la llamada) solo sube la piedra: el fondo y los botones de la escena se quedan en la página y no atrapan toques */
     ".san-scope.san-encima{--san-z:" + CAPA.z + "}.san-scope.san-encima .san-scrim{opacity:0!important}",
     ".san-scope.san-encima .san-ov:not(.chat){pointer-events:none}.san-scope.san-encima .san-ov .san-rock{z-index:6}",
+    /* la vuelta al inicio (rocaVuelve): la roca camina encima de las barras, y los botones de Alma se quedan a la vista y se pueden tocar. Decisión 271 (docs/decisiones/271-volver-morph-y-camina.md) */
+    ".san-scope.san-vuelta{--san-z:" + CAPA.z + "}.san-scope.san-vuelta .san-ov:not(.chat){pointer-events:none}.san-scope.san-vuelta .san-ov:not(.chat) :is(.san-rock,.san-ov-btns){pointer-events:auto}",
     ".san-scope.san-encima .san-ov:not(.chat):not(.pend):not(.noti)>:not(.san-rock):not(.san-cola):not(.san-reac):not(.san-inv){visibility:hidden!important;pointer-events:none!important}",
     /* en el hueco de una hoja (la prueba, ver huecoDe): de la escena de debajo solo se ve la roca; ni Pendientes ni el velo suben con ella */
     ".san-scope.san-hueco>:not(.san-ov),.san-scope.san-hueco .san-ov>:not(.san-rock){visibility:hidden!important;pointer-events:none!important}.san-scope.san-hueco .san-ov{pointer-events:none}",
@@ -3084,19 +3086,18 @@
   }
   /* Al colgar (ROCA.viajes.colgar, rocaColgarViaja): la piedra va a t con su viaje de siempre (rocaViaje y rocaTrayecto, el
      tamaño quieto aparte como en ROCA.viajes.plano), nunca con el resorte rápido: sin saltos entre un cuadro y otro. */
-  function piedraViaje(t, estilo, nums) {   // estilo y nums: otro modo de andar con sus números (la vuelta al inicio, ROCA.volver); → cuánto tarda en llegar
+  function piedraViaje(t) {
     ++TP.gen;   // lo que piedraDosTiempos dejó esperando ya no se hace
     var C = VJ.colgar, A = { x: aX.x, y: aY.x }, sA = aS.x, dist = Math.hypot(t.x - A.x, t.y - A.y);
     if (dist < 2) { piedraPorLinea(t, RS.inicio, RS.inicio[2]); return; }
-    var est = estilo || (VJ[C.estilo] ? C.estilo : "flotar"), T = VJ; if (nums) { T = { energia: VJ.energia }; T[est] = nums; }
-    var plan = rocaViaje(est, dist, 1, V.energia, RM, T);
+    var est = VJ[C.estilo] ? C.estilo : "flotar", plan = rocaViaje(est, dist, 1, V.energia, RM, VJ);
     if (!plan.ms) { piedraPorLinea(t, RS.inicio, RS.inicio[2]); return; }
-    var o = { k: plan.k }, src = T[est], Ar = areaSegura(); for (var q in src) o[q] = src[q];
+    var o = { k: plan.k }, src = VJ[est], Ar = areaSegura(); for (var q in src) o[q] = src[q];
     o.cx = (Ar.l + Ar.r) / 2; o.cy = (Ar.t + Ar.b) / 2;
     var cm = Math.abs(t.s - sA) >= .5 && VJ.plano ? VJ.plano.cambio_ms || 0 : 0;
     aX.t = A.x; aY.t = A.y; aX.v = aY.v = aS.v = 0;
     V.anim = { t0: rocaAhora(), ms: plan.ms + cm, pts: [A, { x: t.x, y: t.y }], sA: sA, sB: t.s, fc: cm / (plan.ms + cm), estilo: est, o: o, va: t };   // va: a dónde va (escena no lo empieza otra vez)
-    almaLoopOn(); kick(); return plan.ms;
+    almaLoopOn(); kick();
   }
   /* El Giro (Decisión 034): la roca se lleva el menú a su nueva esquina con un movimiento de la siesta (rocaGiroCamino, al
      azar y nunca el mismo dos veces seguidas; lo dibuja rocaSiestaCamino, el de la siesta). o.desde { x, y } (fracción de la
@@ -3246,7 +3247,7 @@
     TP.a = null;
   }
   function tapaCheck() {
-    if (!root) return;
+    if (!root || VC.an && V.anim === VC.an) return;   // en la vuelta al inicio la roca cruza la barra de arriba: no es una hoja que la tapa (escondía los botones del inicio 1,5 s)
     if (E.stone && AL.vis && rocaEnHoja() && !huecoEncima()) { if (TP.on) tapaBaja(); return; }   // Pendientes y Notificaciones ya la llevan a su ranura del encabezado, encima (rocaHoja); una hoja con hueco (la prueba) se abre encima de ellas
     var el = (dragging || stoneDrag || pulling) ? null : rocaEl(), r = el && el.getBoundingClientRect();
     if (!r || !r.width) { if (TP.on && !el && !dragging && !stoneDrag && !pulling) { tapaVuelve(); tapaBaja(); } return; }
@@ -7342,7 +7343,7 @@
      esa página guardó en el aparato (vueltaGuarda). Si el aviso llega con la página todavía escondida (la vista vuelve a la
      ventana un instante después), empieza con el próximo «visible» dentro de ROCA.volver.tope_ms; más tarde, quieta.
      Decisión 271 (docs/decisiones/271-volver-morph-y-camina.md) */
-  var VC = { pide: 0, det: null, t: 0, llave: "sa_vuelta" };
+  var VC = { pide: 0, det: null, t: 0 };
   function enApp() { try { return !!w.webkit.messageHandlers.alma; } catch (e) { return false; } }
   function vueltaCaja(q, abajo) {
     var L = d.querySelectorAll(q), i, r, c;
@@ -7355,7 +7356,7 @@
     if (!root || AL.esc || d.hidden || !enApp() || Date.now() - VC.t < 400) return; VC.t = Date.now();
     var L = [].slice.call(root.querySelectorAll(".san-rock")).concat([].slice.call(d.querySelectorAll(".san-rock"))), i, r, k = null;   // la suya; si no está, la que la página lleva en su cabecera (Progreso)
     for (i = 0; i < L.length && !k; i++) { r = L[i].getBoundingClientRect(); if (r.width > 4 && getComputedStyle(L[i]).visibility !== "hidden") k = { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), s: Math.round(r.width) }; }
-    try { localStorage.setItem(VC.llave, JSON.stringify({ u: location.pathname, t: VC.t, h: VH(), roca: k, arriba: vueltaCaja("[data-barra=arriba],header", false), abajo: vueltaCaja("[data-barra=abajo],nav,footer", true) })); } catch (e) {}
+    try { localStorage.setItem("sa_vuelta", JSON.stringify({ u: location.pathname, t: VC.t, h: VH(), roca: k, arriba: vueltaCaja("[data-barra=arriba],header", false), abajo: vueltaCaja("[data-barra=abajo],nav,footer", true) })); } catch (e) {}
   }
   (function () {
     if (!enApp()) return; var t = 0, luego = function () { clearTimeout(t); t = setTimeout(vueltaGuarda, 500); };
@@ -7388,16 +7389,27 @@
     var px = (C.px || 0) * (r.top + r.height / 2 > VH() / 2 ? 1 : -1);
     if (px) pon(el, [{ translate: "0px 0px" }, { translate: "0px " + px + "px", offset: .3 }, { translate: "0px " + (-px * .3).toFixed(2) + "px", offset: .68 }, { translate: "0px 0px" }], { duration: C.ms, delay: Math.max(D, golpe), easing: "ease-in-out" });
   }
+  /* Terminó el viaje de la vuelta (o algo lo cortó: un toque, una llamada): la roca baja a su capa y se vuelve a mirar si algo la tapa. */
+  function vueltaFin() {
+    if (VC.an && V.anim === VC.an) { VC.fin = setTimeout(vueltaFin, 100); return; }
+    VC.an = null; root.classList.remove("san-vuelta"); tapaSchedule();
+  }
   function rocaVuelve(det) {
     var V0 = ROCA.volver || {};
     if (!det || det.cae !== true || RM || !root || !aX) return false;
     if (d.visibilityState === "hidden") { VC.pide = Date.now(); VC.det = det; return false; }
     VC.pide = 0;
     if (!AL.esc || !AL.vis || AL.on || AL.chat || AL.min || AL.aIsla || ES.on || TP.pt || rocaEnHoja() || viajePt() || stoneDrag || dragging || V.anim || ER.estilo || !rocaEl()) return false;
-    var g = null; try { g = JSON.parse(localStorage.getItem(VC.llave) || "null"); } catch (e) {}
+    var g = null; try { g = JSON.parse(localStorage.getItem("sa_vuelta") || "null"); } catch (e) {}
     var O = vueltaDe(det, g, Date.now(), VH(), V0.vida_ms || 0), tc = stoneTarget(), A = O.roca || anchorPt("br", true), s = O.roca && O.roca.s ? O.roca.s : RT.boton;
     aX.x = aX.t = clamp(A.x, 0, VW()); aY.x = aY.t = clamp(A.y, 0, VH()); aS.x = aS.t = clamp(s, 24, tc.s); aX.v = aY.v = aS.v = 0;
-    var ms = rocaMs(piedraViaje(tc, V0.estilo, V0.camina) || 0); stoneRender();   // en ms de verdad: el reloj de la roca lleva su ritmo
+    piedraViaje(tc); var an = V.anim, ms = 0;
+    if (an && an.va === tc) {   // el mismo viaje, caminando: los pasos de ROCA.volver.camina (el cambio de tamaño, quieto y aparte, no cambia)
+      var c = V0.camina || {}, T = { energia: VJ.energia }, cm = an.fc * an.ms, plan; T[V0.estilo] = c; plan = rocaViaje(V0.estilo, Math.hypot(tc.x - aX.x, tc.y - aY.x), 1, V.energia, RM, T);
+      for (var q in c) an.o[q] = c[q]; an.estilo = V0.estilo; an.o.k = plan.k; an.ms = plan.ms + cm; an.fc = cm / an.ms; ms = rocaMs(plan.ms);   // en ms de verdad: el reloj de la roca lleva su ritmo
+    }
+    VC.an = an; root.classList.add("san-vuelta"); clearTimeout(VC.fin); VC.fin = setTimeout(vueltaFin, 100);
+    stoneRender();
     barraMorph(d.querySelector("[data-barra=arriba]"), O.arriba, ms); barraMorph(d.querySelector("[data-barra=abajo]"), O.abajo, ms);
     return true;
   }

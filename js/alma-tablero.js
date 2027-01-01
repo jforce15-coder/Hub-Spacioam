@@ -515,26 +515,21 @@
        Decisión 033 (docs/decisiones/033-vidrio-del-momento.md) */
     /* El menú del Tablero es la misma píldora del inicio (Decisión 047): el riel solo acomoda la roca (.tbo-hueco), el menú
        (.tbo-tira, SAMenu con vidrio) y «‹ Alma»; no tiene vidrio ni forma propia (antes era un cuadrado redondeado) */
-    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:0;gap:10px;pointer-events:none;transition:opacity .22s ease}",
+    ".tbo-rail{position:absolute;z-index:2;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:0;gap:10px;pointer-events:none;--ru-i:calc(14px + env(safe-area-inset-left,0px));transition:opacity .22s ease}",
     ".tbo-rail>*{pointer-events:auto}",
     /* «‹ Alma»: aparte del menú, con el mismo vidrio (como el Centro de mando en el inicio) */
     ".tbo-rail .tbo-volver{flex:none;height:46px;width:auto;min-width:46px;box-sizing:border-box;border:0;border-radius:999px;padding:0 14px 0 10px;display:grid;grid-auto-flow:column;align-items:center;justify-content:center;gap:3px;color:var(--vid-ico,var(--tbo-sub));font:600 11px Montserrat,sans-serif;letter-spacing:-.01em;cursor:pointer;background:var(--vid-barra,var(--tbo-rail));backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));-webkit-backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));box-shadow:inset 0 0 0 1px var(--vid-luz,var(--tbo-borde)),var(--vid-sombra,0 18px 40px -22px rgba(0,0,0,.4));transition:transform .42s cubic-bezier(.3,1.3,.55,1),background .6s var(--vid-salida,ease)}",
     ".tbo-rail .tbo-volver svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     /* Motion Insignia (Decisión 029): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
-    /* El Menú único (SAMenu, js/sa-nav.js; T6 de specs/2026-12-11-menu-unico): la tira es el menú; él acomoda los botones y
-       mueve la píldora (nada de flex, imán ni máscara: solo si no cabe, se desliza con la orilla desvanecida) */
-    ".tbo .tbo-rail .tbo-tira.sa-menu{display:block;flex:0 1 auto;min-width:0;min-height:0;gap:0;padding:0;overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}",
-    /* acostado, la columna queda pegada a la roca, abajo (como la del inicio, que crece desde la esquina de abajo) */
-    ".tbo.tbo-lado:not(.tbo-tel) .tbo-rail .tbo-tira.sa-menu{margin-top:auto}",
-    ".tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op svg{color:inherit}.tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,var(--tbo-sel-ico))}",
-    ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=x]{overflow-x:auto;overflow-y:hidden;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=y]{overflow-y:auto;overflow-x:hidden;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op{animation:none;background:transparent;transition:color .3s ease;border-radius:22px}",
+    /* El Menú único (SAMenu, js/sa-nav.js): la tira es el menú, la rueda. Va en la orilla y no ocupa lugar en el riel: la roca queda
+       al principio y «‹ Alma» al final. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md) */
+    ".tbo .tbo-rail .tbo-tira.sa-menu{display:block;gap:0;padding:0}.tbo-rail .tbo-tira .sa-menu-op svg{color:inherit}.tbo-rail .tbo-tira .sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,var(--tbo-sel-ico))}",
     ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
     ".tbo-rail .tbo-volver:active{transform:scale(.9)}",
     ".tbo-rail .tbo-volver svg{width:17px;height:17px}",
-    ".tbo-hueco{flex:none;height:88px;width:100%}",
-    ".tbo-tira{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 auto;min-height:0;width:100%}",
+    /* el lugar de Alma no recibe el dedo (el riel va encima de las pantallas: taparía a Alma) ni se anima: con «reducir movimiento», la
+       regla de toda la página le da una transición de un instante y rocaAbajo leía su medida de antes: Alma quedaba en medio del menú */
+    ".tbo-hueco{flex:none;height:88px;width:100%}.tbo-rail>.tbo-hueco{pointer-events:none;transition:none!important}",
     "html.tbo-morf .tbo-rail{opacity:0;transition:none}",
     ".tbo-rail.tbo-llega button{animation:tbo-izq .5s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i,0) * 32ms)}",
     "@keyframes tbo-izq{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}",
@@ -549,10 +544,10 @@
     ".tbo-c{position:absolute;box-sizing:border-box;border-radius:26px;background:var(--tbo-card);backdrop-filter:blur(var(--tbo-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--tbo-blur)) saturate(1.35);box-shadow:inset 0 0 0 1px var(--tbo-borde),0 20px 40px -28px rgba(0,0,0,.45);padding:20px 22px;overflow:hidden;min-width:0;min-height:0;container-type:size;cursor:pointer}",
     ".tbo-c.tbo-fuera{visibility:hidden}",
     ".tbo-c.tbo-sin{display:none}",
-    ".tbo-t{font:600 11.5px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--tbo-sub)}",
+    ".tbo-t{font:600 11.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.18em;text-transform:uppercase;color:var(--tbo-sub)}",
     ".tbo-s{font:500 13px Montserrat,sans-serif;color:var(--tbo-sub)}",
     ".tbo-fila2{display:flex;align-items:center;justify-content:space-between;gap:10px}",
-    ".tbo-pill{font:700 10px Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:var(--tbo-c1);color:var(--tbo-tinta);white-space:nowrap}",
+    ".tbo-pill{font:700 10px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.12em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:var(--tbo-c1);color:var(--tbo-tinta);white-space:nowrap}",
     ".tbo-falta{margin-top:12px;font:500 14px/1.35 Montserrat,sans-serif;color:var(--tbo-sub)}",
     ".tbo-am{font-size:.72em;font-weight:inherit;letter-spacing:0;opacity:.8}b:has(>.tbo-am){white-space:nowrap}",
     ".tbo-entra .tbo-c{animation:tbo-cae .9s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i,0) * 75ms + 120ms)}",
@@ -609,7 +604,7 @@
     /* Sonando, Casa y Hoy en Spacio (la acción «tablero»): el disco quieto (Liviano: nada gira sin fin), los botones redondos */
     ".tbo-son{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:10px}.tbo-son>span{min-width:0}",
     ".tbo-disco{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.2;opacity:.75}.tbo-disco circle:first-child{fill:rgba(127,127,127,.16)}",
-    ".tbo-son em{display:block;font:400 19px/1.15 Valky,Georgia,serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".tbo-son em{display:block;font:500 17px/1.25 var(--letra-alma,Montserrat,sans-serif);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".tbo-son small{display:block;margin-top:3px;font:500 12px Montserrat,sans-serif;color:var(--tbo-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".tbo-mbs{display:flex;gap:10px;margin-top:10px}",
     ".tbo-mb{width:38px;height:38px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(127,127,127,.18);color:inherit;cursor:pointer}",
@@ -623,15 +618,15 @@
     "@container (max-height:130px){.tbo-spl,.tbo-spf{display:none}.tbo-casa{margin-top:8px;gap:5px}.tbo-casa li:nth-child(n+3){display:none}}",
     "@container (max-width:240px){.tbo-casa li>b,.tbo-casa li>span small{display:none}.tbo-casa li{font-size:13px}}",
     ".tbo-prox{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-top:10px}.tbo-prox>span{min-width:0}",
-    ".tbo-prox>b{font:400 38px/1 Valky,Georgia,serif;font-variant-numeric:tabular-nums}",
-    ".tbo-prox em{display:block;font:400 21px/1.1 Valky,Georgia,serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".tbo-prox>b{font:400 33px/1 var(--letra-alma,Montserrat,sans-serif);font-variant-numeric:tabular-nums}",
+    ".tbo-prox em{display:block;font:500 18px/1.25 var(--letra-alma,Montserrat,sans-serif);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".tbo-prox small{display:block;margin-top:3px;font:500 12px Montserrat,sans-serif;color:var(--tbo-sub)}",
     "@container (max-height:170px){.tbo-agl li:nth-child(n+2){display:none}.tbo-agl{margin-top:8px}.tbo-prox{margin-top:8px}.tbo-fam .tbo-ev{padding:6px 0;font-size:13.5px}}",
-    "@container (min-height:300px){.tbo-prox>b{font-size:54px}.tbo-prox em{font-size:26px;white-space:normal}.tbo-prox{margin-top:18px}.tbo-agl{margin-top:18px;gap:10px}}",
+    "@container (min-height:300px){.tbo-prox>b{font-size:46px}.tbo-prox em{font-size:23px;white-space:normal}.tbo-prox{margin-top:18px}.tbo-agl{margin-top:18px;gap:10px}}",
     ".tbo-ns{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}",
     ".tbo-ns li{display:flex;align-items:center;gap:7px;min-width:0;transition:opacity .5s}.tbo-ns li>span{flex:1;min-width:0}",
     ".tbo-ns em{display:block;font:500 13.5px/1.2 Montserrat,sans-serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".tbo-ns small{display:block;font:600 9.5px Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--tbo-sub)}",
+    ".tbo-ns small{display:block;font:600 9.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:var(--tbo-sub)}",
     ".tbo-ns button{flex:none;height:30px;min-width:40px;padding:0 11px;border-radius:999px;font:700 12px Montserrat,sans-serif;cursor:pointer}",
     ".tbo-si{border:0;background:var(--tbo-tx);color:var(--tbo-card2)}:root:not([data-tbo-estilo=a]) .tbo-si{color:#FFFDFB}",
     ".tbo-ver{border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit}",
@@ -641,17 +636,17 @@
     ".tbo-ar{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}",
     ".tbo-ar li{display:grid;grid-template-columns:9px 1fr auto;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(127,127,127,.16);font:500 13px Montserrat,sans-serif;min-width:0}",
     ".tbo-ar li i{width:9px;height:9px;border-radius:50%;background:var(--e);box-shadow:0 0 0 3px color-mix(in srgb,var(--e) 28%,transparent)}",
-    ".tbo-ar li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbo-ar li b{font:400 20px/1 Valky,Georgia,serif}",
-    "@container (min-width:520px) and (min-height:190px){.tbo-ar{grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.tbo-ar li{grid-template-columns:auto 1fr;gap:12px;padding:12px 14px;border:0;border-radius:18px;background:color-mix(in srgb,var(--e) 55%,transparent);color:var(--tbo-tinta)}.tbo-ar li i{display:none}.tbo-ar li b{font-size:34px;order:-1}.tbo-ar li span{font-size:13px;font-weight:600}}",
+    ".tbo-ar li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbo-ar li b{font:400 18px/1 var(--letra-alma,Montserrat,sans-serif)}",
+    "@container (min-width:520px) and (min-height:190px){.tbo-ar{grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.tbo-ar li{grid-template-columns:auto 1fr;gap:12px;padding:12px 14px;border:0;border-radius:18px;background:color-mix(in srgb,var(--e) 55%,transparent);color:var(--tbo-tinta)}.tbo-ar li i{display:none}.tbo-ar li b{font-size:29px;order:-1}.tbo-ar li span{font-size:13px;font-weight:600}}",
     ".tbo-fam .tbo-ev{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:9px 0;border-top:1px solid rgba(127,127,127,.18);font:500 14px Montserrat,sans-serif}.tbo-fam .tbo-ev:first-of-type{border-top:0}.tbo-fam .tbo-ev b{font-weight:600}",
-    ".tbo-frase{display:none;quotes:none;margin-top:10px;font:300 19px/1.25 Valky,Georgia,serif;color:var(--tbo-tx)}@container (min-height:190px){.tbo-frase{display:block}}",
+    ".tbo-frase{display:none;quotes:none;margin-top:10px;font:400 17px/1.32 var(--letra-alma,Montserrat,sans-serif);color:var(--tbo-tx)}@container (min-height:190px){.tbo-frase{display:block}}",
     /* la Imagen del día: su nombre sobre un velo, nunca directo sobre la foto */
     ".tbo-c.tbo-imagen{padding:0}",
     ".tbo-foto,.tbo-fondoDia{background:radial-gradient(circle at 50% 57%,#FFE7C2 0 6.5%,rgba(255,231,194,0) 6.8%),radial-gradient(ellipse 60% 40% at 50% 58%,rgba(255,186,140,.7),transparent 70%),linear-gradient(180deg,#F2D4BC 0%,#EBAE8E 36%,#C97C72 58%,#6E5468 59.5%,#4A4258 76%,#2F2C3C 100%);background-size:cover;background-position:center}",
     ".tbo-foto{position:absolute;inset:0}",
     ".tbo-pieFoto{position:absolute;left:0;right:0;bottom:0;padding:48px 20px 18px;color:#FFFDFB;background:linear-gradient(to top,rgba(30,22,20,.74),rgba(30,22,20,0))}",
-    ".tbo-pieFoto span{display:block;font:600 10.5px Montserrat,sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.85}",
-    ".tbo-pieFoto b{display:block;margin-top:4px;font:400 30px/1.05 Valky,Georgia,serif}",
+    ".tbo-pieFoto span{display:block;font:600 10.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.2em;text-transform:uppercase;opacity:.85}",
+    ".tbo-pieFoto b{display:block;margin-top:4px;font:500 26px/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}",
     ".tbo-pieFoto small{display:block;margin-top:4px;font:500 12.5px Montserrat,sans-serif;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     /* B · Dos pisos: la Imagen del día de fondo, difuminada, y su nombre entre los pisos */
     ".tbo-fondoDia{position:absolute;inset:-40px;filter:blur(22px) saturate(1.1);opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 0s linear 1.2s}",
@@ -668,15 +663,15 @@
     /* Ajustes del Tablero y las pantallas que todavía no llegan */
     ".tbo-pan{position:absolute;inset:0;display:grid;align-content:start;gap:14px}",
     ".tbo-pan .tbo-c{position:relative;cursor:default;container-type:normal}",
-    ".tbo-pan h2{margin:6px 0 4px;font:300 34px/1.1 Valky,Georgia,serif}",
+    ".tbo-pan h2{margin:6px 0 4px;font:500 30px/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}",
     ".tbo-aco{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}",
     ".tbo-aco button{border:0;border-radius:18px;padding:16px;text-align:left;background:rgba(127,127,127,.16);color:inherit;cursor:pointer;display:grid;gap:4px;transition:background .3s,color .3s,transform .15s}",
     ".tbo-aco button b{font:600 16px Montserrat,sans-serif}.tbo-aco button small{font:500 12.5px/1.35 Montserrat,sans-serif;opacity:.75}",
     ".tbo-aco button[aria-pressed=true]{background:var(--tbo-activo);color:var(--tbo-activo-tx)}.tbo-aco button:active{transform:scale(.97)}",
-    ".tbo-otra{display:grid;place-content:center;text-align:center;min-height:260px;color:var(--tbo-sub)}.tbo-otra b{font:300 34px Valky,Georgia,serif;color:var(--tbo-tx);margin-bottom:6px}",
+    ".tbo-otra{display:grid;place-content:center;text-align:center;min-height:260px;color:var(--tbo-sub)}.tbo-otra b{font:500 30px var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;color:var(--tbo-tx);margin-bottom:6px}",
     /* Casa: los botones de Ajustes → Casa por sala, grandes para el dedo */
     ".tbo-casaP{display:grid;align-content:start;gap:6px}.tbo-casaP h2{margin:6px 0 4px}.tbo-cAj{font:600 12px Montserrat,sans-serif;color:var(--tbo-sub);text-decoration:none;padding:6px 10px;border-radius:999px;background:rgba(127,127,127,.14)}",
-    ".tbo-cSalas{display:grid;gap:18px;margin-top:6px}.tbo-cSala h3{margin:0 0 10px;font:600 11.5px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--tbo-sub)}",
+    ".tbo-cSalas{display:grid;gap:18px;margin-top:6px}.tbo-cSala h3{margin:0 0 10px;font:600 11.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.18em;text-transform:uppercase;color:var(--tbo-sub)}",
     ".tbo-cBtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}",
     ".tbo-cBtn{min-height:64px;border:0;border-radius:20px;padding:12px 16px;text-align:left;font:600 15px/1.25 Montserrat,sans-serif;color:var(--tbo-tx);background:rgba(127,127,127,.16);cursor:pointer;transition:transform .15s,background .3s,opacity .3s}",
     ".tbo-cBtn:active{transform:scale(.97)}.tbo-cBtn.tbo-manda{opacity:.55}",
@@ -686,24 +681,19 @@
        se deslizan de lado y «‹ Alma» al final; los bloques en 2 columnas que se deslizan hacia abajo ── */
     /* de pie, el menú queda a la misma altura que el del inicio (bottom de .tb-barra en alma/inicio.html) */
     ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px));width:auto;height:auto;flex-direction:row;padding:0;gap:8px}",
-    ".tbo-tel .tbo-tira{order:1;display:flex;flex-direction:row;flex:1 1 auto;min-width:0;width:auto;height:100%;align-items:center;gap:2px;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo-tel .tbo-tira::-webkit-scrollbar{display:none}",
     ".tbo-gotita{position:absolute;top:34px;left:0;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--tbo-sel);opacity:0}",
     ".tbo-tel .tbo-rail .tbo-volver{order:2;width:50px;min-width:0;height:50px;padding:0;margin:0;font-size:9px;grid-auto-flow:row;gap:1px}.tbo-tel .tbo-rail .tbo-volver svg{width:16px;height:16px}",
     /* la roca va primera en el riel: Alma es el primer ícono de todo menú de navegación. Decisión 048 (docs/decisiones/048-alma-primero-en-el-menu.md) */
     ".tbo-tel .tbo-hueco{order:0;width:46px;height:46px;margin:0}",
     ".tbo-tel .tbo-rail.tbo-llega button{animation-name:tbo-arr}@keyframes tbo-arr{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
-    ".tbo-tel .tbo-pantallas{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px))}",
+    ".tbo-tel .tbo-pantallas{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(6px + 90px * var(--ini-k,1) + env(safe-area-inset-bottom,0px))}",
     /* ── El Giro (Juan, 11-dic-2026; Decisión 034): de pie la barra abajo, acostado una columna a la izquierda con la roca abajo
        («‹ Alma» arriba). Lo decide disposicion() (alto contra ancho), igual en el teléfono, el iPad y la computadora; en
        pantalla grande el menú es el del iPad (más grande y con nombres). ── */
-    ".tbo-tel.tbo-lado .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:64px;height:auto;flex-direction:column-reverse;padding:0}",
-    ".tbo-tel.tbo-lado .tbo-rail .tbo-volver{margin-bottom:auto}",
-    ".tbo-tel.tbo-lado .tbo-tira{flex-direction:column-reverse;width:100%;height:auto;min-height:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo-tel.tbo-lado .tbo-pantallas{left:calc(80px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}",
+    ".tbo-tel.tbo-lado .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:64px;height:auto;flex-direction:column-reverse;padding:0;--ru-i:calc(8px + env(safe-area-inset-left,0px))}",
+    ".tbo-tel.tbo-lado .tbo-pantallas{left:calc(6px + 90px * var(--ini-k,1) + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail{top:auto;right:calc(14px + env(safe-area-inset-right,0px));bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px));width:auto;height:auto;flex-direction:row;padding:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-hueco{order:0;width:74px;height:74px;margin:0}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-tira{order:1;flex-direction:row;width:auto;height:100%;min-width:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail .tbo-volver{order:2;height:52px;margin:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-pantallas{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(120px + env(safe-area-inset-bottom,0px))}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail.tbo-llega button{animation-name:tbo-arr}",
@@ -729,9 +719,9 @@
     ".tbo-tel .tbo-val>.tbo-gua.tbo-dentro{left:0;right:0;top:auto;bottom:0;width:auto;height:92px;border-left:0;border-top:1px solid var(--tbo-linea);padding:12px 16px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:12px;align-items:center}",
     ".tbo-tel .tbo-gua.tbo-dentro>.tbo-t{grid-column:1}.tbo-tel .tbo-gua.tbo-dentro>.tbo-fila2{grid-column:1;margin-top:6px}",
     ".tbo-tel .tbo-gua.tbo-dentro>.tbo-climaL{grid-column:2;grid-row:1 / 3;justify-self:end;min-width:0}.tbo-tel .tbo-gua.tbo-dentro .tbo-clima{margin-top:0}.tbo-tel .tbo-gua.tbo-dentro .tbo-falta{margin-top:0;text-align:right}",
-    ".tbo-tel .tbo-pan h2{font-size:28px}.tbo-tel .tbo-aco{grid-template-columns:1fr}.tbo-tel .tbo-pan{overflow-y:auto}",
+    ".tbo-tel .tbo-pan h2{font-size:25px}.tbo-tel .tbo-aco{grid-template-columns:1fr}.tbo-tel .tbo-pan{overflow-y:auto}",
     /* ── Música (Juan, 12-dic-2026): a pantalla completa, oscura como la web app de Cocina (alma/cocina.html, .rc) y editorial:
-       la portada grande, el título en Valky, los textos chicos en mayúsculas espaciadas y filetes finos. El fondo negro tapa
+       la portada grande, el título en la letra de Alma, los textos chicos en mayúsculas espaciadas y filetes finos. El fondo negro tapa
        todo el Tablero (no es una ventana encima) y el menú sigue a mano. ── */
     ".tbo-musFondo{position:absolute;inset:0;background:#0B0A09;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s}",
     ".tbo[data-pantalla=musica] .tbo-musFondo,.tbo[data-pantalla=lectura] .tbo-musFondo,.tbo[data-pantalla=entretenimiento] .tbo-musFondo{opacity:1;visibility:visible;transition-delay:0s}",
@@ -749,8 +739,8 @@
     ".tbo-ent-t svg{position:absolute;top:14px;left:16px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}",
     ".tbo-ent-t b{display:block;font:600 clamp(15px,1.9cqi,21px)/1.1 Montserrat,sans-serif}.tbo-ent-t small{display:block;font-size:12px;color:rgba(243,238,231,.6)}",
     ".tbo-ent-t[data-ent=xbox]{grid-column:span 2;grid-row:span 2;background:radial-gradient(120% 90% at 20% 0%,rgba(140,190,120,.26),rgba(243,238,231,.05) 60%)}",
-    ".tbo-ent-t[data-ent=xbox] b{font:300 clamp(34px,6cqi,72px)/.9 Valky,Georgia,serif}",
-    ".tbo-ent-t em{position:absolute;top:14px;right:14px;font:600 10px/1 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;font-style:normal;padding:5px 9px;border-radius:999px;background:rgba(243,238,231,.14);white-space:nowrap}",
+    ".tbo-ent-t[data-ent=xbox] b{font:500 clamp(30px,5.3cqi,63px)/1.02 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}",
+    ".tbo-ent-t em{position:absolute;top:14px;right:14px;font:600 10px/1 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.14em;text-transform:uppercase;font-style:normal;padding:5px 9px;border-radius:999px;background:rgba(243,238,231,.14);white-space:nowrap}",
     ".tbo-ent-t[data-ent=netflix]{grid-column:span 2;background:#3A0D10}.tbo-ent-t[data-ent=disneyplus]{background:#0B1E6B}.tbo-ent-t[data-ent=youtube]{background:#B00D13}.tbo-ent-t[data-ent=xbox]{background-color:#0E5A0E}",
     /* El buscador con Alma (Estantes, 28-dic-2026): la roca, el campo y el micrófono en una píldora; grabando, el micrófono se enciende */
     ".tbo-ent-bus{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:6px 7px;border:1px solid rgba(243,238,231,.14);border-radius:32px;background:#1A1816;color:inherit}",
@@ -769,24 +759,24 @@
     ".ee-foto{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;display:block;animation:ee-foto .3s ease both}@keyframes ee-foto{from{opacity:0}}",
     ".ee-cartel .ee-n{display:none}.ee-cre{margin:0;font:500 12px/1.45 Montserrat,sans-serif;color:rgba(243,238,231,.62)}.ee-cre[hidden]{display:none}",
     ".ee-h:empty{display:none}.tbo-ent-est{display:grid;gap:clamp(22px,3.4cqi,38px);min-width:0}.tbo-ent-est>*{min-width:0}",
-    ".tbo-ent-h2,.ee-sec h2{margin:0 0 12px;font:400 clamp(23px,3cqi,31px)/1.1 Valky,Georgia,serif;letter-spacing:0}",
+    ".tbo-ent-h2,.ee-sec h2{margin:0 0 12px;font:500 clamp(20px,2.6cqi,27px)/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:0}",
     ".ee-fila,.tbo-ent-esq{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(138px,19cqi,200px);gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 6px;scrollbar-width:none}.ee-fila::-webkit-scrollbar{display:none}",
     ".tbo-ent-esq{overflow:hidden}.tbo-ent-esq i{aspect-ratio:2/3;border-radius:22px;background:rgba(243,238,231,.07)}",
     ".ee-cv,.ee-sigue{position:relative;isolation:isolate;display:block;overflow:hidden;border:0;padding:0;margin:0;border-radius:22px;background:#171514;color:#fff;text-align:left;font:inherit;cursor:pointer;transition:scale .18s ease}",
     ".ee-cv{aspect-ratio:2/3;scroll-snap-align:start}.ee-cv:active,.ee-sigue:active{scale:.98}",
     ".ee-cv::after,.ee-sigue::after{content:\"\";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}",
     ".ee-mundo{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}",
-    ".ee-n{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:46px 14px 13px;font:400 clamp(20px,2.6cqi,26px)/1.02 Valky,Georgia,serif;background:linear-gradient(0deg,rgba(0,0,0,.72),transparent);overflow-wrap:anywhere}",
+    ".ee-n{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:46px 14px 13px;font:500 clamp(18px,2.3cqi,23px)/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;background:linear-gradient(0deg,rgba(0,0,0,.72),transparent);overflow-wrap:anywhere}",
     ".ee-sv{position:absolute;z-index:2;top:11px;left:11px;padding:6px 9px;border-radius:10px;background:rgba(0,0,0,.66);font:600 11px/1 Montserrat,sans-serif;letter-spacing:.02em}.ee-sv.ee-falta{background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}",
     ".ee-sigue{width:100%;height:clamp(230px,34cqi,380px)}",
     ".ee-t{position:absolute;z-index:2;left:0;right:0;bottom:0;display:grid;justify-items:start;gap:6px;padding:80px clamp(18px,3cqi,32px) clamp(18px,2.6cqi,26px);background:linear-gradient(0deg,rgba(9,12,22,.88),transparent)}",
-    ".ee-t small{font:600 10.5px/1.3 Montserrat,sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.85}.ee-t b{font:300 clamp(42px,7.4cqi,86px)/.9 Valky,Georgia,serif;letter-spacing:-.02em}.ee-t span{font-size:15px}",
+    ".ee-t small{font:600 10.5px/1.3 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.2em;text-transform:uppercase;opacity:.85}.ee-t b{font:500 clamp(37px,6.5cqi,76px)/1.02 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.02em}.ee-t span{font-size:15px}",
     ".ee-t em{margin-top:8px;display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:99px;background:#F5F2EE;color:#0B0A09;font:700 14px/1 Montserrat,sans-serif;font-style:normal}",
     "@media (prefers-reduced-motion:reduce){.ee-cv,.ee-sigue,.tbo-ent-roca,.tbo-ent-mic{transition:none}.ee-foto{animation:none}}",
     ".tbo-ent-res{grid-column:1/-1;display:none;flex-direction:column;gap:10px;padding:4px 10px 6px}.tbo-ent-bus.tbo-con .tbo-ent-res{display:flex}",
     ".tbo-ent-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 0;border-top:1px solid rgba(243,238,231,.12)}",
     ".tbo-ent-r p{margin:0;min-width:0}.tbo-ent-r p b{display:block;font:600 15px/1.25 Montserrat,sans-serif}.tbo-ent-r small,.tbo-ent-no,.tbo-ent-fte,.tbo-ent-aviso{font-size:12px;opacity:.65;margin:0}",
-    ".tbo-ent-en,.tbo-ent-otros{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tbo-ent-otros span{font:600 10px/1 Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.6;margin-right:4px}",
+    ".tbo-ent-en,.tbo-ent-otros{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tbo-ent-otros span{font:600 10px/1 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;opacity:.6;margin-right:4px}",
     ".tbo-ent-ir{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid rgba(243,238,231,.22);border-radius:14px;padding:8px 14px;background:rgba(243,238,231,.08);color:inherit;font:600 13px/1.1 Montserrat,sans-serif;cursor:pointer}",
     ".tbo-ent-ir small{font:500 11px/1.2 Montserrat,sans-serif;opacity:.65}.tbo-ent-ir.tbo-falta{border-style:dashed;cursor:default;opacity:.75}",
     ".tbo-ent-t[data-ent=moments]{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-left:56px}.tbo-ent-t[data-ent=moments] svg{top:50%;margin-top:-12px}",
@@ -800,15 +790,15 @@
     "@media (prefers-reduced-motion:reduce){.tbo-ent-t{transition:none}}",
     ".tbo-mus-in{max-width:1180px;margin:0 auto;padding:6px 6px 48px;display:grid;gap:clamp(26px,4vw,46px)}",
     ".tbo-mus-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;border-bottom:1px solid rgba(243,238,231,.18);padding-bottom:12px}",
-    ".tbo-mus-cab h1{margin:0;font:300 clamp(46px,8cqi,104px)/.86 Valky,Georgia,serif;letter-spacing:-.025em}",
-    ".tbo-mus-k,.tbo-mus-cab span,.tbo-mus-sec{font:600 10.5px/1.3 Montserrat,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#A39C94}.tbo-mus-k{color:#E3A65C}",
+    ".tbo-mus-cab h1{margin:0;font:500 clamp(40px,7cqi,92px)/1.02 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.025em}",
+    ".tbo-mus-k,.tbo-mus-cab span,.tbo-mus-sec{font:600 10.5px/1.3 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.2em;text-transform:uppercase;color:#A39C94}.tbo-mus-k{color:#E3A65C}",
     ".tbo-mus-cab span{text-align:right;padding-bottom:6px}",
     ".tbo-mus-son{display:grid;grid-template-columns:minmax(0,clamp(220px,36cqi,420px)) minmax(0,1fr);gap:clamp(22px,4cqi,56px);align-items:end}",
     ".tbo-mus-por{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;background:linear-gradient(150deg,#2B221B,#0B0A09);box-shadow:0 34px 70px -34px #000}",
     ".tbo-mus-por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
     ".tbo-mus-por svg{position:absolute;inset:18%;width:64%;height:64%;fill:none;stroke:rgba(243,238,231,.28);stroke-width:.6}",
-    ".tbo-mus-tit{margin:14px 0 10px;font:300 clamp(36px,6.4cqi,82px)/1 Valky,Georgia,serif;letter-spacing:-.018em;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
-    ".tbo-mus-art{margin:0;font:italic 400 clamp(17px,2.2cqi,24px)/1.3 Valky,Georgia,serif;color:#D4CBC0}",
+    ".tbo-mus-tit{margin:14px 0 10px;font:500 clamp(32px,5.6cqi,72px)/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.018em;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
+    ".tbo-mus-art{margin:0;font:400 clamp(15px,2cqi,22px)/1.32 var(--letra-alma,Montserrat,sans-serif);color:#D4CBC0}",
     ".tbo-mus-aviso{margin:0;max-width:52ch;font:500 14px/1.55 Montserrat,sans-serif;color:#A39C94}",
     ".tbo-mus-ctl{display:flex;gap:14px;align-items:center;margin-top:26px}",
     ".tbo-mus-ctl button{width:54px;height:54px;flex:none;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(243,238,231,.07);box-shadow:inset 0 0 0 1px rgba(243,238,231,.24);color:#F3EEE7;cursor:pointer;transition:transform .15s}",
@@ -816,17 +806,17 @@
     ".tbo-mus-ctl svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tbo-mus-ctl .tbo-mus-pp svg{width:26px;height:26px}",
     ".tbo-mus-msg{min-height:1.4em;margin-top:12px;font:500 12.5px Montserrat,sans-serif;color:#E9826A}",
     ".tbo-mus-ult{margin-top:22px;border-top:1px solid rgba(243,238,231,.14);padding-top:12px}",
-    ".tbo-mus-ult ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.tbo-mus-ult li{display:flex;gap:10px;align-items:baseline;min-width:0;font:400 16px/1.3 Valky,Georgia,serif}",
+    ".tbo-mus-ult ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.tbo-mus-ult li{display:flex;gap:10px;align-items:baseline;min-width:0;font:500 15px/1.32 var(--letra-alma,Montserrat,sans-serif)}",
     ".tbo-mus-ult li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbo-mus-ult li small{flex:none;font:500 11.5px Montserrat,sans-serif;color:#A39C94}",
-    ".tbo-mus-ult li i{flex:none;font:300 13px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
+    ".tbo-mus-ult li i{flex:none;font:400 13px var(--letra-alma,Montserrat,sans-serif);font-style:normal;color:#E3A65C}",
     ".tbo-mus-sec{display:flex;align-items:center;gap:14px}.tbo-mus-sec::after{content:'';flex:1;height:1px;background:rgba(243,238,231,.18)}",
     ".tbo-mus-ents{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.9fr);align-items:stretch;margin-top:-12px}",
     ".tbo-mus-ent{position:relative;min-height:200px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:20px 22px 22px 0;margin-right:22px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(243,238,231,.12);transition:transform .15s}",
     ".tbo-mus-ent:active{transform:scale(.98)}.tbo-mus-ent:focus-visible{outline:2px solid #E9826A;outline-offset:4px}",
-    ".tbo-mus-ent i{font:300 15px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
-    ".tbo-mus-ent b{font:300 clamp(26px,3.2cqi,36px)/1.02 Valky,Georgia,serif;letter-spacing:-.01em}",
+    ".tbo-mus-ent i{font:400 14px var(--letra-alma,Montserrat,sans-serif);font-style:normal;color:#E3A65C}",
+    ".tbo-mus-ent b{font:500 clamp(23px,2.8cqi,32px)/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}",
     ".tbo-mus-ent small{font:500 13px/1.5 Montserrat,sans-serif;color:#A39C94;max-width:30ch}",
-    ".tbo-mus-ent em{margin-top:auto;padding-top:10px;font:700 10px Montserrat,sans-serif;font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
+    ".tbo-mus-ent em{margin-top:auto;padding-top:10px;font:700 10px var(--letra-rotulo,Montserrat,sans-serif);font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
     /* Aprender · Afinar · Jam Studio: en la computadora una fila con Jam Studio más ancho; en el iPad y el teléfono Aprender
        y Afinar lado a lado y Jam Studio a todo el ancho debajo (el mismo orden de lectura) */
     "@container (max-width:900px){.tbo-mus-ents{grid-template-columns:repeat(2,minmax(0,1fr))}.tbo-mus-ent{min-height:170px}}",
@@ -843,18 +833,19 @@
     ".tbo-jam-velo{z-index:-1;background:linear-gradient(90deg,rgba(8,8,10,.94) 0%,rgba(8,8,10,.86) 34%,rgba(8,8,10,.34) 62%,rgba(8,8,10,.04) 86%)}",
     ".tbo-jam-aro{padding:1.6px;background:conic-gradient(from calc(var(--hx) * 150deg + 30deg),#d9dde3,#ff9ad5 40deg,#ffe27a 75deg,#fff 95deg,#a6ffb8 120deg,#8fe3ff 170deg,#c7ccd4 200deg,#b6a2ff 250deg,#fff 280deg,#ff9ad5 320deg,#d9dde3);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}",
     ".tbo-jam-chip{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);font:700 10px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#fff}",
+    ".tbo-jam-chip{font-family:var(--letra-rotulo,Montserrat,sans-serif)}",
     ".tbo-jam-chip i{width:7px;height:7px;border-radius:50%;background:#FF6B5E;box-shadow:0 0 8px #FF6B5E}",
-    ".tbo-jam b{margin-top:16px;font:300 clamp(44px,6.4cqi,78px)/.92 Valky,Georgia,serif;letter-spacing:-.025em;background:linear-gradient(100deg,#fff 0%,#fff 38%,#ffe27a 52%,#8fe3ff 66%,#ff9ad5 80%,#fff 96%);background-size:220% 100%;background-position:calc(50% - var(--hx) * 50%) 0;-webkit-background-clip:text;background-clip:text;color:transparent}",
-    ".tbo-jam-inv{margin-top:10px;font:italic 400 clamp(19px,2.3cqi,26px)/1.25 Valky,Georgia,serif;color:#F5F2EE}",
+    ".tbo-jam b{margin-top:16px;font:500 clamp(39px,5.6cqi,69px)/1.14 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.025em;background:linear-gradient(100deg,#fff 0%,#fff 38%,#ffe27a 52%,#8fe3ff 66%,#ff9ad5 80%,#fff 96%);background-size:220% 100%;background-position:calc(50% - var(--hx) * 50%) 0;-webkit-background-clip:text;background-clip:text;color:transparent}",
+    ".tbo-jam-inv{margin-top:10px;font:400 clamp(17px,2.1cqi,23px)/1.32 var(--letra-alma,Montserrat,sans-serif);color:#F5F2EE}",
     ".tbo-jam small{margin-top:6px;max-width:36ch;font:500 13px/1.5 Montserrat,sans-serif;color:rgba(245,242,238,.72)}",
-    ".tbo-jam em{align-self:flex-start;margin-top:18px;padding:12px 22px;border-radius:999px;background:#F5F2EE;color:#0B0A09;font:700 11px Montserrat,sans-serif;font-style:normal;letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 26px -10px rgba(143,227,255,.7)}",
+    ".tbo-jam em{align-self:flex-start;margin-top:18px;padding:12px 22px;border-radius:999px;background:#F5F2EE;color:#0B0A09;font:700 11px var(--letra-rotulo,Montserrat,sans-serif);font-style:normal;letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 26px -10px rgba(143,227,255,.7)}",
     "@container (max-width:900px){.tbo-jam{grid-column:1 / -1;margin-top:22px;min-height:250px}}",
     "@container (max-width:620px){.tbo-jam{min-height:300px;padding:22px}.tbo-jam-velo{background:linear-gradient(180deg,rgba(8,8,10,.06) 0%,rgba(8,8,10,.5) 34%,rgba(8,8,10,.88) 62%,rgba(8,8,10,.95) 100%)}.tbo-jam small{font-size:12.5px}}",
     /* en la computadora (Juan: «sobre todo en desktop») todo cabe en una pantalla: la portada un poco más chica */
-    "@container (min-width:901px){.tbo-mus-son{grid-template-columns:minmax(0,clamp(220px,26cqi,320px)) minmax(0,1fr)}.tbo-jam{min-height:clamp(250px,24cqi,300px);margin-top:0;padding:28px 30px}.tbo-jam b{margin-top:12px;font-size:clamp(44px,5.4cqi,68px)}.tbo-jam em{margin-top:14px}}",
+    "@container (min-width:901px){.tbo-mus-son{grid-template-columns:minmax(0,clamp(220px,26cqi,320px)) minmax(0,1fr)}.tbo-jam{min-height:clamp(250px,24cqi,300px);margin-top:0;padding:28px 30px}.tbo-jam b{margin-top:12px;font-size:clamp(39px,4.8cqi,60px)}.tbo-jam em{margin-top:14px}}",
     /* «Sugerida» (nada suena): la portada es de colores cálidos con el disco, y «Ponerla» la pone en Spotify */
     ".tbo-mus-sugP{background:radial-gradient(circle at 70% 30%,#F0A445,transparent 45%),radial-gradient(circle at 25% 80%,#3E4A66,transparent 55%),linear-gradient(135deg,#B3553E,#2A1B2E)}.tbo-mus-sugP svg{stroke:rgba(243,238,231,.55)}",
-    ".tbo-mus-ctl .tbo-mus-poner,.tbo-mus-ctl .tbo-mus-otra{width:auto;height:54px;padding:0 24px;border-radius:999px;gap:10px;display:inline-flex;font:700 11px Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase}",
+    ".tbo-mus-ctl .tbo-mus-poner,.tbo-mus-ctl .tbo-mus-otra{width:auto;height:54px;padding:0 24px;border-radius:999px;gap:10px;display:inline-flex;font:700 11px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase}",
     ".tbo-mus-ctl .tbo-mus-poner{background:#F3EEE7;color:#0B0A09;box-shadow:none}.tbo-mus-ctl .tbo-mus-poner svg{width:16px;height:16px}.tbo-mus-ctl button[disabled]{opacity:.55;cursor:default}",
     "@container (max-width:620px){.tbo-mus-son{grid-template-columns:1fr;align-items:start}.tbo-mus-por{width:min(100%,340px)}.tbo-mus-tit{-webkit-line-clamp:4}.tbo-mus-ent{margin-right:14px;padding-right:6px;min-height:156px}.tbo-mus-ent small{font-size:12.5px}.tbo-mus-cab span{font-size:9.5px}}",
     /* ── Lectura (Juan, 12-dic-2026: «sí» a su pantalla en el Tablero): la Lectura de la semana del Kindle, como revista, en el
@@ -867,23 +858,23 @@
     ".tbo-lec-des.tbo-sin{grid-template-columns:1fr}",
     ".tbo-lec-foto{position:relative;aspect-ratio:4/3;border-radius:4px;overflow:hidden;background:linear-gradient(150deg,#2B221B,#0B0A09);box-shadow:0 34px 70px -34px #000}",
     ".tbo-lec-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85) contrast(.95)}",
-    ".tbo-lec-des h2,.tbo-lec-art h2{margin:12px 0 12px;font:300 clamp(32px,5.2cqi,68px)/1.02 Valky,Georgia,serif;letter-spacing:-.018em;overflow-wrap:anywhere;text-wrap:balance}",
-    ".tbo-lec-baj{margin:0;font:italic 400 clamp(16px,2cqi,22px)/1.38 Valky,Georgia,serif;color:#D4CBC0;max-width:48ch}",
-    ".tbo-lec-mas{display:inline-block;margin-top:18px;font:700 10px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
+    ".tbo-lec-des h2,.tbo-lec-art h2{margin:12px 0 12px;font:500 clamp(28px,4.6cqi,60px)/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.018em;overflow-wrap:anywhere;text-wrap:balance}",
+    ".tbo-lec-baj{margin:0;font:400 clamp(14px,1.8cqi,20px)/1.38 var(--letra-alma,Montserrat,sans-serif);color:#D4CBC0;max-width:48ch}",
+    ".tbo-lec-mas{display:inline-block;margin-top:18px;font:700 10px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
     ".tbo-lec-tema{display:grid;gap:0;margin-top:-12px}",
     ".tbo-lec-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}",
     ".tbo-lec-p{border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:20px 22px 22px 0;margin-right:22px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(243,238,231,.12);min-width:0;transition:transform .15s}",
     ".tbo-lec-p:active,.tbo-lec-des:active{transform:scale(.985)}.tbo-lec-p:focus-visible,.tbo-lec-des:focus-visible,.tbo-lec-volver:focus-visible,.tbo-lec-leer:focus-visible{outline:2px solid #E9826A;outline-offset:4px}",
     ".tbo-lec-p .tbo-lec-foto{aspect-ratio:16/10;box-shadow:none;margin-bottom:4px}",
-    ".tbo-lec-p b{font:300 clamp(21px,2.4cqi,27px)/1.12 Valky,Georgia,serif;letter-spacing:-.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}",
+    ".tbo-lec-p b{font:500 clamp(18px,2.1cqi,24px)/1.25 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}",
     ".tbo-lec-p small{font:500 13px/1.5 Montserrat,sans-serif;color:#A39C94;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
-    ".tbo-lec-de{font:600 10px/1.3 Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39C94}",
+    ".tbo-lec-de{font:600 10px/1.3 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:#A39C94}",
     ".tbo-lec-art{max-width:760px;width:100%;margin:0 auto;display:grid;gap:18px}",
     ".tbo-lec-volver{justify-self:start;height:44px;border:0;border-radius:999px;padding:0 18px 0 14px;display:inline-flex;align-items:center;gap:6px;font:600 12px Montserrat,sans-serif;color:#F3EEE7;background:rgba(243,238,231,.08);box-shadow:inset 0 0 0 1px rgba(243,238,231,.22);cursor:pointer}",
     ".tbo-lec-art .tbo-lec-foto{aspect-ratio:16/10}",
-    ".tbo-lec-txt{display:grid;gap:14px}.tbo-lec-txt p{margin:0;font:400 clamp(17px,1.9cqi,19px)/1.65 Georgia,serif;color:#E9E2D9}",
+    ".tbo-lec-txt{display:grid;gap:14px}.tbo-lec-txt p{margin:0;font:400 clamp(16px,1.7cqi,17px)/1.65 var(--letra-alma,Montserrat,sans-serif);color:#E9E2D9}",
     ".tbo-lec-txt p.tbo-lec-res{font-size:clamp(18px,2.1cqi,21px);color:#F3EEE7}",
-    ".tbo-lec-leer{justify-self:start;height:48px;border:0;border-radius:999px;padding:0 22px;font:700 10.5px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;background:#F3EEE7;color:#0B0A09;cursor:pointer}",
+    ".tbo-lec-leer{justify-self:start;height:48px;border:0;border-radius:999px;padding:0 22px;font:700 10.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.18em;text-transform:uppercase;background:#F3EEE7;color:#0B0A09;cursor:pointer}",
     ".tbo-lec-leer[disabled]{opacity:.55;cursor:default}",
     ".tbo-lec-nota{margin:0;font:500 13px/1.55 Montserrat,sans-serif;color:#A39C94}",
     "@container (max-width:900px){.tbo-lec-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}",
@@ -950,7 +941,7 @@
     /* el Menú único (SAMenu): los botones de la tabla del menú (menuBotones, los mismos del inicio y en el mismo orden), la
        misma píldora de vidrio a la misma escala; primero el menú (su píldora), después lo que abre cada opción (abrirApp) */
     menuBotones(true).forEach(function (b) { $(".tbo-tira").appendChild(b); });
-    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: true, escala: biEscala(), abreAlRecorrer: function () { return abreAlRecorrer(T.lado); } });
+    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: true, rueda: true, escala: biEscala(), abreAlRecorrer: function () { return abreAlRecorrer(T.lado); } });
     $$(".tbo-tira [data-app]").forEach(function (b) { b.addEventListener("click", function () { abrirApp(b.getAttribute("data-app"), true); }); });
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
@@ -1745,7 +1736,7 @@
     var op = el.classList.contains("sa-menu-op");   // un botón de SAMenu: el icono y el nombre van sueltos (sin sus lugares del menú)
     if (op) { st.gridAutoFlow = x.fila ? "column" : "row"; st.gap = x.fila ? "7px" : "2px"; st.alignItems = "center"; st.justifyContent = "center"; }
     for (var i = 0; i < cv.length; i++) { var q = sv[i].getBoundingClientRect(); if (op) cv[i].style.cssText = ""; cv[i].style.width = q.width + "px"; cv[i].style.height = q.height + "px"; cv[i].style.color = getComputedStyle(sv[i]).color; }
-    for (var k = 0; k < cp.length; k++) { var qs = getComputedStyle(sp[k]); if (op) cp[k].style.cssText = ""; cp[k].className = ""; cp[k].style.display = op && +qs.opacity < .05 ? "none" : qs.display; cp[k].style.fontSize = qs.fontSize; cp[k].style.opacity = qs.opacity; if (op) cp[k].style.whiteSpace = "nowrap"; }
+    for (var k = 0; k < cp.length; k++) { var qs = getComputedStyle(sp[k]); if (op) cp[k].style.cssText = ""; cp[k].className = ""; cp[k].style.display = op && (el.parentNode.classList.contains("sa-menu-rueda") || +qs.opacity < .05) ? "none" : qs.display; cp[k].style.fontSize = qs.fontSize; cp[k].style.opacity = qs.opacity; if (op) cp[k].style.whiteSpace = "nowrap"; }
     return c;
   }
   /* La foto del menú: dónde está la roca (c), hacia dónde crece (d) y su lado (n), el vidrio (de u0 a u1 a lo largo y de v0 a
@@ -1757,7 +1748,7 @@
     var c = { x: hu.x + hu.w / 2, y: hu.y + hu.h / 2 }, dd = T.lado ? { x: 0, y: -1 } : { x: 1, y: 0 }, nn = { x: -dd.y, y: dd.x };
     var U = function (x, y) { return (x - c.x) * dd.x + (y - c.y) * dd.y; }, V = function (x, y) { return (x - c.x) * nn.x + (y - c.y) * nn.y; };
     var us = [U(rr.x, rr.y), U(rr.x + rr.w, rr.y + rr.h)], vs = [V(rr.x, rr.y), V(rr.x + rr.w, rr.y + rr.h)];
-    var cr = getComputedStyle(rail), ins = $(".tbo-tira .sa-menu-pil"), ci = ins && getComputedStyle(ins), it = [];
+    var pe = $(".tbo-tira .sa-menu-dial"), rp = rect(pe), cr = getComputedStyle(pe), ins = $(".tbo-tira .sa-menu-pil"), ci = ins && getComputedStyle(ins), it = [];
     var pon = function (el, r, x) { if (!el || !r) return; var px = r.x + r.w / 2, py = r.y + r.h / 2; it.push({ u: U(px, py), v: V(px, py), w: r.w, h: r.h, op: x && x.op != null ? x.op : 1, el: calco(el, r, x) }); };
     $$(".tbo-tira>button").forEach(function (b) {
       var r = rect(b), o = +getComputedStyle(b).opacity, px = r && r.x + r.w / 2, py = r && r.y + r.h / 2;
@@ -1768,6 +1759,7 @@
     pon($(".tbo-volver"), rect($(".tbo-volver")));
     it.sort(function (a, b) { return a.u - b.u; });
     return { W: m.W, H: m.H, ang: angulo(), c: c, d: dd, n: nn, u0: Math.min(us[0], us[1]), u1: Math.max(us[0], us[1]), v0: Math.min(vs[0], vs[1]), v1: Math.max(vs[0], vs[1]),
+      bc: { u: U(rp.x + rp.w / 2, rp.y + rp.h / 2), v: V(rp.x + rp.w / 2, rp.y + rp.h / 2) }, bw: rp.w, bh: rp.h, bd: { x: 1, y: 0 },   // la perilla se encoge hacia la roca
       s: T.tel ? 46 : 74, vidrio: { fondo: cr.backgroundColor, filtro: cr.backdropFilter || cr.webkitBackdropFilter || "", sombra: cr.boxShadow }, it: it };
   }
   /* La foto de antes, puesta en la pantalla de ahora como giró el aparato (dir: −1 contra el reloj, +1 con el reloj, 0 la
@@ -2072,9 +2064,9 @@
     var A = biAlma(m), c = { x: A.x, y: A.y }, mc = { x: rf.x + rf.w / 2, y: rf.y + rf.h / 2 }, L = Math.hypot(mc.x - c.x, mc.y - c.y) || 1;
     var dd = { x: (mc.x - c.x) / L, y: (mc.y - c.y) / L }, nn = { x: -dd.y, y: dd.x };
     var U = function (x, y) { return (x - c.x) * dd.x + (y - c.y) * dd.y; }, V = function (x, y) { return (x - c.x) * nn.x + (y - c.y) * nn.y; };
-    var ins = fr.querySelector(".sa-menu-pil"), ci = ins && getComputedStyle(ins), cr = getComputedStyle(fr), it = [];
+    var ins = fr.querySelector(".sa-menu-pil"), ci = ins && getComputedStyle(ins), pe = fr.querySelector(".sa-menu-dial"), cr = getComputedStyle(pe), rp = rect(pe), it = [];
     BI.menu.botones().forEach(function (b) {
-      var r = rect(b); if (!r || b.hidden) return; var px = r.x + r.w / 2, py = r.y + r.h / 2;
+      var r = rect(b); if (!r || b.hidden || +getComputedStyle(b).opacity < .05) return; var px = r.x + r.w / 2, py = r.y + r.h / 2;
       if (px < rf.x || px > rf.x + rf.w || py < rf.y || py > rf.y + rf.h) return;   // lo que el menú corta (si se desliza), no se ve
       var on = !!ci && b.getAttribute("aria-selected") === "true";
       it.push({ u: Math.max(1, U(px, py)), v: V(px, py), w: r.w, h: r.h, op: 1, el: calco(b, r, { fondo: on ? ci.backgroundColor : "", sombra: on ? ci.boxShadow : "", fila: !BI.lado }) });
@@ -2082,7 +2074,7 @@
     it.sort(function (a, b) { return a.u - b.u; });
     var us = it.map(function (x) { return x.u; });
     return { W: m.W, H: m.H, ang: angulo(), c: c, d: dd, n: nn, u0: Math.min.apply(null, us.concat([0])), u1: Math.max.apply(null, us.concat([0])), v0: 0, v1: 0, s: 2 * A.r, R: A.r,
-      bc: { u: U(mc.x, mc.y), v: V(mc.x, mc.y) }, bw: rf.w, bh: rf.h, bd: BI.lado ? { x: 0, y: 1 } : { x: 1, y: 0 },
+      bc: { u: U(rp.x + rp.w / 2, rp.y + rp.h / 2), v: V(rp.x + rp.w / 2, rp.y + rp.h / 2) }, bw: rp.w, bh: rp.h, bd: { x: 1, y: 0 },
       vidrio: { fondo: cr.backgroundColor, filtro: cr.backdropFilter || cr.webkitBackdropFilter || "", sombra: cr.boxShadow }, it: it, capa: biCapa() };
   }
   function biGiroFin() {
@@ -2138,6 +2130,8 @@
      Decisión 064 (docs/decisiones/064-camara-al-centro.md) ── */
   var MOMENTS_MANTENER_MS = 500, MOMENTS_SUBE_PX = 24, MOMENTS_QUIETO_PX = 8, MOMENTS_FUERZA = .6;
   function biSelInicio(fr) { var bs = [].slice.call(fr.querySelectorAll("button")), c = fr.querySelector('button[data-app="camara"]'); return c && !c.hidden ? Math.max(0, bs.indexOf(c)) : 0; }
+  /* lo que la rueda tiene arriba en el inicio: los nombres de los botones de Alma. En una pantalla baja la lupa crece solo hasta donde no los tapa */
+  function biArriba() { return d.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob span"); }
   function biCamaraPrimero() { var c = BI.menu && !BI.tocado && BI.menu.el.querySelector('button[data-app="camara"]'); if (c && !c.hidden && BI.menu.sel() !== c) BI.menu.elegir(c); }
   function biMoments(b) {
     var p = null;
@@ -2155,7 +2149,7 @@
     }
     function mueve(e) {
       if (!p || p.id !== e.pointerId) return;
-      var dx = e.clientX - p.x, dy = e.clientY - p.y;
+      var dx = e.clientX - p.x, dy = e.clientY - p.y; if (BI.lado) { var ax = dx; dx = dy; dy = -ax; }   // acostado, la rueda gira de arriba abajo: «hacia afuera» es a la derecha
       if (-dy >= MOMENTS_SUBE_PX && -dy > Math.abs(dx) * 1.2) { va(); return; }   // deslizar hacia arriba sosteniendo
       if (e.pointerType === "touch" && e.pressure >= MOMENTS_FUERZA && e.pressure < 1 && Math.hypot(dx, dy) <= MOMENTS_QUIETO_PX) { va(); return; }   // con fuerza del dedo (3D Touch)
       if (Math.hypot(dx, dy) <= MOMENTS_QUIETO_PX) return;
@@ -2182,7 +2176,7 @@
     menuBotones(false).forEach(function (b) { fr.appendChild(b); toque(b, function () { var k = b.getAttribute("data-app"); if (k === "camara" && Date.now() - (b._moments || 0) < 900) return; abrirApp(k); });
       if (b.getAttribute("data-app") === "camara") biMoments(b);
     });
-    BI.menu = SAMenu.crear(fr, { eje: "x", sel: biSelInicio(fr), vidrio: true, escala: biEscala(), centrada: true, abreAlRecorrer: function () { return abreAlRecorrer(BI.lado); } });
+    BI.menu = SAMenu.crear(fr, { eje: "x", sel: biSelInicio(fr), vidrio: true, rueda: true, escala: biEscala(), abreAlRecorrer: function () { return abreAlRecorrer(BI.lado); }, arriba: biArriba });
     fr.addEventListener("pointerdown", function () { BI.tocado = true; });   // ya eligió alguien: la Cámara que llega tarde no le cambia la elegida
     nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en el menú
     if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biCamaraPrimero(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });

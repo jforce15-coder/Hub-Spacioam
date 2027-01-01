@@ -6,7 +6,7 @@
    (vozchico.js). Cada ejecución lee el proyecto entero: a más bytes, más lenta y más expuesta a ese corte.
    Lo que se sube ya no lleva comentarios ni sangría (casi un tercio de los bytes): el repo los conserva todos. Desde el
    17-dic-2026 tampoco los espacios entre tokens que no hacen falta («a = b» sube «a=b»; ~485 KB menos).
-   Desde el 22-dic-2026 el Hub además sube con los nombres de adentro de cada función acortados (acortar.js; ~450 KB menos):
+   Desde el 22-dic-2026 el Hub además sube con los nombres de adentro de cada función acortados (acortar.js; ~540 KB menos desde el 1-ene-2027):
    solo el proyecto que lo pide en proyectos.json ("acortar": true). Un archivo que no se pueda acortar sube solo compactado.
      · Se usa el analizador de JavaScript que trae Node (acorn, con --expose-internals): nunca una expresión regular que
        confunda un «//» de una URL o de una regex con un comentario.
@@ -17,7 +17,7 @@
    Decisión 021 (docs/decisiones/021-codigo-compactado.md).
    Como módulo: compactarArchivos([{ name, type, source }], { acortar }) devuelve la misma lista, con source compactado en SERVER_JS. */
 const cp = require('child_process'), fs = require('fs'), path = require('path');
-const { acortar } = require('./acortar.js');
+const { acortar, cortasDe_ } = require('./acortar.js');
 
 function acorn_() {
   try { return require('internal/deps/acorn/acorn/dist/acorn'); } catch (e) { return null; }
@@ -34,7 +34,7 @@ function firma_(t) { return t.type.label + '\u0001' + (t.value === undefined ? '
 
 /* ¿Hace falta un espacio entre dos tokens de la misma línea? Solo si sin él se pegarían en otro token (17-dic-2026: el Hub
    llegó a 5,00 MB y el espacio entre «a = b» era ~10 % de lo que se sube): dos palabras o números («return x», «in o»),
-   «+ +» y «- -» (no son «++» ni «--»), todo junto a «/» (no se vuelve «//», «/*» ni una regex), un número antes de «.»
+   «+ +» y «- -» (no son «++» ni «--»), «/» junto a otra «/», a «*» o a «<», y una regex antes de una palabra (serían sus letras; 1-ene-2027), un número antes de «.»
    («1 .x» no es «1.x») y los comentarios HTML que V8 todavía entiende («<!--», «-->»). Si algo se escapara, la revisión de
    tokens de compactar() lo atrapa y ese archivo sube tal cual.
    Después de «%» siempre queda el espacio: «n%900000» viaja como «%90», que un POST con forma de formulario (curl --data) lee
@@ -42,8 +42,8 @@ function firma_(t) { return t.type.label + '\u0001' + (t.value === undefined ? '
 const PALABRA_ = /[\w$\\\u0080-\uffff]/;
 function pegan_(a, b) {
   const x = a.slice(-1), y = b.charAt(0);
-  return (PALABRA_.test(x) && PALABRA_.test(y)) || ((x === '+' || x === '-') && x === y) || x === '/' || y === '/' ||
-    (y === '.' && /\d$/.test(a)) || (x === '<' && y === '!') || (x === '-' && y === '>') || x === '%';
+  return (PALABRA_.test(x) && PALABRA_.test(y)) || ((x === '+' || x === '-') && x === y) || (x === '/' && (/[/*<]/.test(y) || (a.length > 1 && PALABRA_.test(y)))) ||
+    (y === '/' && /[/*<]/.test(x)) || (y === '.' && /\d$/.test(a)) || (x === '<' && y === '!') || (x === '-' && y === '>') || x === '%';
 }
 
 /* Rearma el archivo con sus tokens: entre dos tokens solo quedan los saltos de línea que había (o un espacio, si hace falta). */
@@ -76,11 +76,12 @@ function compactarAqui_(lista, op) {
   const acorn = acorn_();
   const detalle = { compactados: 0, tal_cual: [], acortados: 0, sin_acortar: [], leen_texto: [] };
   const globales = new Set(op && op.acortar ? lista.flatMap(a => [...a.source.matchAll(/^(?:async )?function\*? ([\w$]+)/gm)].map(m => m[1])) : []);
+  const cortas = cortasDe_(lista);
   const archivos = lista.map(a => {
     if (a.type !== 'SERVER_JS' || !acorn) { if (a.type === 'SERVER_JS') detalle.tal_cual.push(a.name + ' (sin acorn)'); return a; }
     if (op && op.acortar) {
       const lee = [];
-      try { const s = compactar(acorn, acortar(leer_(acorn), a.source, { globales, lee })); lee.forEach(l => detalle.leen_texto.push(a.name + ':' + l)); detalle.compactados++; detalle.acortados++; return Object.assign({}, a, { source: s }); }
+      try { const s = compactar(acorn, acortar(leer_(acorn), a.source, { globales, lee, cortas })); lee.forEach(l => detalle.leen_texto.push(a.name + ':' + l)); detalle.compactados++; detalle.acortados++; return Object.assign({}, a, { source: s }); }
       catch (e) { detalle.sin_acortar.push(a.name + ' (' + String(e.message || e).slice(0, 80) + ')'); }
     }
     try { const s = compactar(acorn, a.source); detalle.compactados++; return Object.assign({}, a, { source: s }); }

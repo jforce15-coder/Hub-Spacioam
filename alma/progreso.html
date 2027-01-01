@@ -51,7 +51,7 @@
   .redondo.gira svg { animation: gira 1s linear infinite; }
   @keyframes gira { to { transform: rotate(360deg); } }
   .tit { flex: 1; min-width: 0; }
-  .tit b { display: block; font: 400 1.25rem/1.15 Valky, Georgia, serif; }
+  .tit b { display: block; font: 500 1.15rem/1.16 var(--letra-alma); }
   /* «Todas» siempre a la vista: se queda a la izquierda al deslizar los filtros */
   .fil[data-g="todas"] { position: sticky; left: 0; z-index: 1; box-shadow: 8px 0 8px -4px var(--fondo); }
   /* Los filtros: filtran de verdad (uno a la vez), sin repintar: main[data-filtro] y CSS */
@@ -78,7 +78,7 @@
   main[data-filtro="todas"] .sec.vacia:not([data-g="trabajando"]) { display: none; }
 
   /* Cada sección con su cabecera que se queda arriba */
-  .sec-h { position: sticky; top: var(--cab); z-index: 3; background: var(--fondo); display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; padding: 14px 2px 8px; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
+  .sec-h { position: sticky; top: var(--cab); z-index: 3; background: var(--fondo); display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; padding: 14px 2px 8px; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-family: var(--letra-rotulo); color: var(--suave); }
   .sec-h em { font-style: normal; letter-spacing: 0; text-transform: none; font-weight: 500; font-size: .74rem; }
   .sec[data-g="trabajando"] .sec-h { color: var(--tinta); } .sec[data-g="decision"] .sec-h { color: var(--lila); } .sec[data-g="frenada"] .sec-h { color: var(--mal); } .sec[data-g="lista"] .sec-h { color: var(--ok); }
   .fila { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--fondo); border: 1px solid var(--linea); border-radius: var(--r-lg); padding: 10px 12px; margin: 0 0 8px; min-height: 60px; transition: transform 140ms var(--ease); }
@@ -100,7 +100,7 @@
   .turno { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--alt); color: var(--suave); font-size: .76rem; font-weight: 700; display: grid; place-items: center; }
   .libre { border: 1px dashed var(--gris); border-radius: var(--r-lg); padding: 12px; margin: 0 0 8px; color: var(--suave); font-size: .8rem; text-align: center; }
   .vacio { text-align: center; color: var(--suave); padding: 36px 12px; }
-  .vacio b { display: block; font: 400 1.2rem Valky, Georgia, serif; color: var(--tinta); margin-bottom: 4px; }
+  .vacio b { display: block; font: 500 1.1rem var(--letra-alma); color: var(--tinta); margin-bottom: 4px; }
   .vacio .boton { margin-top: 12px; }
   .sa-esq { margin-top: 16px; }
 
@@ -157,14 +157,14 @@
   /* Lo que avisa al elegir nunca queda debajo del pie de la hoja */
   .hoja .hc { scroll-padding-bottom: 16px; }
   .hoja .ruta { color: var(--suave); font-size: .74rem; }
-  .hoja h2 { margin: 2px 0 6px; font: 400 1.2rem/1.2 Valky, Georgia, serif; }
+  .hoja h2 { margin: 2px 0 6px; font: 500 1.1rem/1.24 var(--letra-alma); }
   .estado { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; border-radius: var(--r-pill); padding: 3px 10px 3px 6px; background: var(--alt); color: var(--suave); }
   .estado .ch { width: 20px; height: 20px; }
   .estado[data-g="decision"] { background: var(--lila-f); color: var(--lila); } .estado[data-g="frenada"] { background: var(--mal-f); color: var(--mal); } .estado[data-g="lista"] { background: var(--ok-f); color: var(--ok); } .estado[data-g="trabajando"] { background: var(--acento-f); color: var(--acento); }
   .pide { font-size: 1rem; font-weight: 600; margin: 12px 0 4px; }
   .porque { font-size: .84rem; color: var(--suave); margin: 0 0 10px; }
   .ops { display: grid; gap: 8px; margin: 6px 0 4px; }
-  .ops h3 { margin: 6px 0 0; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+  .ops h3 { margin: 6px 0 0; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-family: var(--letra-rotulo); color: var(--suave); }
   .opc { text-align: left; border: 1.5px solid var(--linea); background: var(--fondo); border-radius: var(--r-md); padding: 10px 12px; min-height: 48px; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: .88rem; }
   .opc .l { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--alt); display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
   .opc small { display: block; font-weight: 500; font-size: .74rem; color: var(--suave); }
@@ -318,7 +318,7 @@
     });
     return h;
   }
-  /* La línea del trámite (Decisión 124; Juan, 18-dic-2026, banco «Trámite en la isla»: la píldora A y sus pasos con el
+  /* La línea del trámite (Decisión 124; Juan, 29-dic-2026, banco «Trámite en la isla»: B · Línea de pasos, y sus pasos con el
      mismo estilo de esta línea). Un punto por paso, no los 7 de un pedido. El estado de cada paso lo decide el Hub
      (tramiteVista_) y el rol de Los 4 también (tramitePasoRol_): aquí solo se dibuja. El que trabaja (lo marca el Hub, progresoTramiteTrabaja_)
      es grande y se mueve; lila = te toca a ti; rojo = atorado; aro tenue = por venir. */
@@ -632,7 +632,7 @@
   cargar(); encender();
 })();
 </script>
-<script src="../js/sa-nav.js?v=2026-12-29-solecito"></script>
+<script src="../js/sa-nav.js?v=2028-01-01-un-viaje"></script>
 <script>SANav.pagina({ posFija: "tr", libre: false });</script>
 </body>
 </html>

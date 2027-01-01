@@ -36,7 +36,7 @@ async function pagina(b, base, W, H, rm) {
 }
 async function entra(p, base) {
   await p.goto(base + 'alma/inicio.html', { waitUntil: 'load', timeout: 120000 });
-  await p.waitForFunction(() => window.AlmaChat && window.AlmaChatVoz && window.SANav && document.querySelector('#sa-nav-root .san-chat .san-in') && document.querySelector('#sa-nav-root .san-ov .san-rock'));
+  await p.waitForFunction(() => window.AlmaChat && window.AlmaChatVoz && window.SANav && document.querySelector('#sa-nav-root .san-chat .san-in') && document.querySelector('#sa-nav-root .san-ov>.san-rock'));
   await p.waitForTimeout(4000);
   /* lo que sube, de mentira: una foto «mal» falla como falla el Hub */
   await p.evaluate(() => { window.__sube = []; window.__falla = false; const r = (x) => new Promise((k) => setTimeout(() => { window.__sube.push(x); k(window.__falla ? { ok: false } : { ok: true, drive_id: 'prueba', nombre: 'prueba.pdf', texto: 'algo de prueba' }); }, 300)); ALMA.almaFoto = (d) => r({ foto: d.length }); ALMA.almaArchivo = (d) => r({ doc: d.nombre }); });
@@ -44,10 +44,10 @@ async function entra(p, base) {
 const ev = (p, e) => p.evaluate((e) => AlmaVoz.evento(e), e);
 const llamar = async (p) => { await ev(p, { tipo: 'estado', estado: 'conectando', pausada: false, karaoke: true }); await p.waitForTimeout(300); await ev(p, { tipo: 'estado', estado: 'hablando', pausada: false, karaoke: true }); };
 const modo = (p, m) => p.waitForFunction((m) => AlmaChatVoz.estado().modo === m, m, { timeout: 30000 }).then(() => true, () => false);
-const quieta = (p) => p.waitForFunction(() => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(), k = r.left.toFixed(1) + r.top.toFixed(1), i = window.__q === k; window.__q = k; return i && r.left > innerWidth - 130; }, null, { polling: 400, timeout: 30000 }).catch(() => {});
+const quieta = (p) => p.waitForFunction(() => { const r = document.querySelector('#sa-nav-root .san-ov>.san-rock').getBoundingClientRect(), k = r.left.toFixed(1) + r.top.toFixed(1), i = window.__q === k; window.__q = k; return i && r.left > innerWidth - 130; }, null, { polling: 400, timeout: 30000 }).catch(() => {});
 
 /* ── 1 · las partes, y todo lo que el navegador calculó de cada una ── */
-const PARTES = { pantalla: '.san-chat', velo: '.cv-velo', nube: '.cv-nube', cabeza: '.cv-arriba', atras: '.cv-atras', pildora_de_arriba: '.cv-pt', pulso: '.cv-pulso', letra_de_arriba: '.cv-c', hilo: '.san-msgs', tuya: '.sa-chat-burbuja--mia', 'tuya::before': 1, 'tuya::after': 1, de_alma: '.sa-chat-burbuja--otro', 'de_alma::before': 1, 'de_alma::after': 1, pie: 'form.san-pie', cuadro: '.cv-pil', campo: '.cv-campo', camara: '.cv-cam', emoji: '.cv-emo', imagen: '.cv-img', microfono: '.cv-mic', mejorar: '.cv-mejorar', enviar: '.cv-env', lugar_de_alma: '.san-send', circulo1: ['.cv-silencio', '.cv-llamar'], circulo2: ['.cv-colgar', '.cv-mas3'] };
+const PARTES = { pantalla: '.san-chat', velo: '.cv-velo', nube: '.cv-nube', cabeza: '.cv-arriba', atras: '.cv-atras', pildora_de_arriba: '.cv-pt', pulso: '.cv-pulso', letra_de_arriba: '.cv-c', tema_fijo: '.cv-fijo', hilo: '.san-msgs', tuya: '.sa-chat-burbuja--mia', 'tuya::before': 1, 'tuya::after': 1, de_alma: '.sa-chat-burbuja--otro', 'de_alma::before': 1, 'de_alma::after': 1, pie: 'form.san-pie', cuadro: '.cv-pil', campo: '.cv-campo', camara: '.cv-cam', emoji: '.cv-emo', imagen: '.cv-img', microfono: '.cv-mic', mejorar: '.cv-mejorar', enviar: '.cv-env', lugar_de_alma: '.san-send', circulo1: ['.cv-silencio', '.cv-llamar'], circulo2: ['.cv-colgar', '.cv-mas3'] };
 /* lo único que puede cambiar, y por qué */
 const PUEDE = {
   cabeza: /^grid-template-columns$/,   // las orillas se reparten lo que deja la píldora de arriba
@@ -59,7 +59,7 @@ const mide = (p, i) => p.evaluate(([PARTES, i]) => {
   const c = document.querySelector('#sa-nav-root .san-chat'), out = {}, ult = (s) => { const L = c.matches(s) ? [c] : c.querySelectorAll(s); return L[L.length - 1]; };
   const lee = (n, ps) => { const s = getComputedStyle(n, ps || null), o = {}; for (const k of s) if (!/^(--|transition)/.test(k)) o[k] = s.getPropertyValue(k); if (!ps) { const b = n.getBoundingClientRect(); o.rect = [b.left, b.top, b.width, b.height].map((x) => Math.round(x)).join(' '); } return o; };
   for (const k in PARTES) { const [a, ps] = k.split('::'), sel = ps ? PARTES[a] : PARTES[k], n = ult(Array.isArray(sel) ? sel[i] : sel); out[k] = n ? lee(n, ps && '::' + ps) : null; }
-  const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(); out.roca = { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width };
+  const r = document.querySelector('#sa-nav-root .san-ov>.san-rock').getBoundingClientRect(); out.roca = { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width };
   return out;
 }, [PARTES, i]);
 function distintas(a, b) {

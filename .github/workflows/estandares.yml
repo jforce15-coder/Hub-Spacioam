@@ -50,6 +50,7 @@ jobs:
           git fetch -q origin "$BASE"
           node .github/correcciones.js
           node .github/correcciones.js --prueba
+          node .github/pruebas-que-tocan.js --prueba   # la línea de revisar-local.js que nombra las pruebas de navegador del cambio
 
       - name: Sin marcas de choque de git (<<<<<<<, =======, >>>>>>>) en ningún archivo
         # 18-dic-2026: un choque mal resuelto en docs/GLOSARIO.md llegó a main dentro de una unión con squash.
@@ -109,7 +110,7 @@ jobs:
 
       - name: La roca siempre visible - toda pantalla la carga, nada fijo pasa su capa y al tapar una hoja la roca se sube sin cambiar de tamaño
         # 4-dic-2026: Juan pidió una ley para toda pantalla: la roca siempre presente y visible; ninguna notificación la tapa.
-        # La parte del navegador (Playwright a 390x844) es .github/roca-siempre-navegador.js: se corre a mano y la prueban los bots al unir.
+        # La parte del navegador (Playwright a 390x844) es .github/roca-siempre-navegador.js: la corren los bots al unir (bots-prueba.yml).
         run: node .github/roca-siempre.js .
 
       - name: La nube «Escucha lo que pienso» se puede tocar - en su capa, dibujos propios y en su lugar sin tapar nada
@@ -271,6 +272,13 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Formas de hacer una receta, cada forma nueva con su fuente y su tiempo, 71 °C en carne molida y huevo y 74 °C en ave, cambiar de forma sin repetir pasos, el reemplazo de lo que falta y nada al Hub (dobles)
+        # 31-dic-2026: Juan eligió «B · Tarjetas de formas» en el banco de Cocina (Decisión 265).
+        run: node .github/cocina-formas.js
+      - name: Mis recetas, lo que la persona no dijo no aparece, la temperatura segura va siempre, nada se guarda ni se borra sin su sí en otro mensaje y cada quien ve solo lo suyo (dobles)
+        # 31-dic-2026: Juan quiso guardar sus recetas contándolas y corregirlas con «le faltó…» (Decisión 262).
+        run: node .github/mis-recetas.js
+
       - name: Entrada de Cocina y Rueda del Joule, la pregunta según la hora, la rueda A de 20 a 99 con sus atajos, encender sin tiempo y apagar siempre sin irse al inicio (dobles)
         # 29-dic-2026: Juan eligió la rueda A · Perilla en el banco «Cocina y Joule» (Decisión 245).
         run: node .github/cocina-entrada.js
@@ -336,6 +344,7 @@ jobs:
         run: |
           node .github/menu-unico.js --prueba
           node .github/menu-unico.js .
+          node .github/menu-rueda.js --estatico
 
       - name: "Modo tableta o Modo escritorio por el teclado, nunca por el ancho; el anillo solo en el teléfono (Decisiones 030 y 031)"
         # 11-dic-2026: en el iPad de Juan los toques no funcionaban; el modo escritorio va solo con teclado conectado.
@@ -1294,7 +1303,7 @@ jobs:
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».
         run: node .github/armazon-prueba.js
-      - name: Sonidos de Alma, una sola puerta, sus reglas de calma y los 9 sonidos de Madera tibia
+      - name: Sonidos de Alma, una sola puerta, sus reglas de calma y los 9 sonidos de Cristal
         # 18-dic-2026: «minimalistas, no intrusivos, sutiles… sólo para algunos momentos importantes» (Decisión 158).
         run: node .github/sonidos-alma.js
       - name: Elegir es instantáneo y nunca se pierde, la cola sin pérdidas del aparato y el Hub sin duplicar
@@ -1316,6 +1325,9 @@ jobs:
         # 12-dic-2026: «Quería el A en modo horizontal (iPad). En modo vertical quería el modo historias, B. Y el C lo
         # utilizáramos cada vez que en el B se presione el botón Cocinar esta: que se abra hacia arriba con estilo documental».
         run: node .github/recetario.js apps-script
+      - name: La hamburguesa segura, ningún término ni tiempo por debajo de la tabla, y los atajos del Joule con su tiempo (dobles)
+        # 31-dic-2026: la receta ofrecía 52 °C y 1 h a 58 °C, que no dejan segura la carne molida.
+        run: node .github/hamburguesa-segura.js
       - name: Chef del día, la rotación desde Massimo Bottura, el día privado en el Hub, el clip solo aceptado y los demás clips solo al tocar Cocinar esta (dobles)
         # 12-dic-2026: «cada día una receta de un chef de Chef's Table con 2 o 3 líneas de historia y 1 clip principal a 720p;
         # los demás clips solo al tocar Cocinar esta».
@@ -1549,6 +1561,8 @@ jobs:
       - name: Dialecto medido, cuenta tokens con count_tokens, prueba de calidad con tope fijo de US$5 y la caché por función (dobles)
         # Juan, 5-dic-2026: el idioma entre agentes solo cambia si se mide primero y ahorra al menos 25 % sin bajar la calidad.
         run: node .github/dialecto.js apps-script
+      - name: Lo que el Hub anota de cada uso de Claude es lo que Claude cobra (precioIA_ y costoIA_)
+        run: node .github/precio-ia.js
       - name: Lo guardado en la caché es idéntico entre dos huéspedes, la base general va primero y nada se pierde (dobles)
         # 23-dic-2026: la mitad de lo que lee el redactor se pagaba completo, porque iba detrás de la hora y el nivel.
         run: node .github/cache-prefijo.js apps-script
@@ -1836,6 +1850,9 @@ jobs:
       - name: Tablero de stills y Ver corrido, los paneles pasan con sus segundos, su camara y su paso sin llamar a nadie, y solo se rehace el still que cambio o lleva la hoja anterior
         # 31-dic-2026: T3 de specs/2026-12-31-creador-hojas-animacion.
         run: node .github/creador-corrido.js
+      - name: El precio y el si del Modo creador, sin la hoja aprobada y sin el si a ese precio exacto el Hub se niega, y hoy ningun camino genera ni cobra
+        # 31-dic-2026: la puerta de T2 y T4 de specs/2026-12-31-creador-hojas-animacion (R-02 y R-05).
+        run: node .github/creador-precio.js
       - name: Storyboards, el estilo vive en una sola pieza (Disney 80 y 90 y Pixar; sin monigotes) y el Modo creador va Storyboard, Movie still y Creación con notas por voz pegadas al cuadro
         run: node .github/storyboard-estilo.js
       - name: Modo director, mundo 3D en el orden de un director (Maqueta, Ensayo, Rodaje, Revisión sin saltarse un paso), topes de cada toma y la voz entiende lo que debe y NO lo que no (una pregunta no mueve nada)

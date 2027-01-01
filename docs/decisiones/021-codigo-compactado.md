@@ -28,13 +28,24 @@ función, funciones sin nombre que recibe un método de lista o de texto (lista 
 sean el mismo programa (nodo por nodo, línea por línea, cada nombre a su misma variable); si no, ese archivo sube solo compactado.
 La huella que recibe el Mudador lleva la marca del acortador (`huella` en `traslado/empacar.js`): poner, quitar o cambiar el
 acortado publica una vez, aunque `apps-script/` no cambie. Las otras apps mandan la huella de su carpeta, como siempre.
+**1-ene-2027:** el Hub estaba en 4,94 MB. Se midió otra vez: textos largos repetidos en los prompts, 9 KB repartidos en decenas de
+frases (juntarlos tocaba los prompts por casi nada); funciones sin ningún uso, unos 3 KB. Lo que pesa es la forma de escribir, así que
+el acortador hace cuatro cosas más, con el repo igual:
+- los `var` seguidos suben como uno solo, y un número en su forma más corta (`60000` sube `6e4`);
+- la función de adentro que solo se llama sube como flecha (nadie la recibe: no hay quien le haga `new`);
+- **formas cortas**: `PropertiesService.getScriptProperties()`, `CacheService.getScriptCache()` y `Utilities.formatDate(a, b, c)` suben
+  como `Pr_()`, `Ca_()` y `Fd_(a,b,c)`, tres funciones de `apps-script/cortas.js`. En el código se sigue escribiendo la larga;
+- la división sube sin espacios (`a/b`); junto a otra `/`, a `*` o a `<`, y en una regex antes de una palabra, se queda el espacio.
+
+Bajó a 4,86 MB (87 KB menos). Los números de línea siguen iguales. La misma revisión (`mismoPrograma_`) lo cuida, y el check carga
+además el Hub entero, archivo por archivo y en su orden, y falla si algo pide Propiedades, caché o fechas al cargar.
 
 ### Si el Hub acortado falla en Google: cómo volver atrás
 1. En `traslado/proyectos.json`, pon `"acortar": false` en `hub` y une ese cambio. El check avisa (no se pone rojo) y la huella
    cambia: «Traslado a Workspace» publica solo el Hub sin acortar. No hace falta tocar nada más.
 2. Mira en esa corrida que `hub` diga «version» y no «sin_cambios». Si dice «sin_cambios», corre «Traslado a Workspace» a mano
    con `proyecto` = `hub` y `forzar` marcado (con `sincronizar` no se puede forzar: gastaría una versión de cada app).
-3. El tope de 5 MB no cambia. Sin acortar, el Hub pesa unos 450 KB más: si pasa de 5 MB, el check sale rojo. Entonces, antes de
+3. El tope de 5 MB no cambia. Sin acortar, el Hub pesa unos 540 KB más: si pasa de 5 MB, el check sale rojo. Entonces, antes de
    unir, saca o revierte lo último que sumó peso.
 4. Para volver a acortar: arregla `traslado/acortar.js` con el caso que falló en `.github/tamano-apps-script.js` y pon `true`.
 
@@ -51,6 +62,11 @@ se borran a ciegas); solo la copia que corre en Google va sin ellos.
 - No acortes nombres globales, propiedades ni nombres de función: activadores, el robot y `google.script.run` llaman por nombre, y
   `funcionIA_` lee el nombre de la función en `new Error().stack` para saber qué tarea gastó.
 - No hagas flecha una función que recibe otra cosa que esos métodos: quien la recibe podría usarla con `new` o con su `prototype`.
+- No uses `Pr_()`, `Ca_()` ni `Fd_()` en `apps-script/`: las pone el acortador. No cambies las líneas de `apps-script/cortas.js`: así las
+  reconoce (si no están, el Hub sube con la llamada larga y pesa unos 55 KB más).
+- No pidas Propiedades, caché ni fechas arriba de un archivo (al cargar): Google lee los archivos uno por uno y la forma corta puede no
+  existir todavía. Hazlo dentro de una función.
+- No agregues a `CORTAS_` algo que se use al cargar (`JSON`, `String`).
 - No leas el texto de una función del Hub (`fn.toString()`): lo publicado tiene los nombres cortos (hay un check).
 - Un error de Google puede decir «a is not a function»: `a` es el nombre corto; la línea es la misma del repo, míralo ahí.
 - No reemplaces acorn por una expresión regular: confunde el «//» de una URL o de una regex con un comentario.
@@ -58,6 +74,7 @@ se borran a ciegas); solo la copia que corre en Google va sin ellos.
 ## Dónde vive
 - `traslado/compactar.js`
 - `traslado/acortar.js`
+- `apps-script/cortas.js`
 - `traslado/empacar.js`
 - `.github/workflows/traslado.yml`
 - `.github/tamano-apps-script.js`

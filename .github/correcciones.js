@@ -177,6 +177,11 @@ const OPCION_BORRADA = /\bya no (usamos|se usan?|uses|se manda)\b|\bdejamos de u
 /* La regla que lo prohíbe puede citarlo, solo así: «nunca «ya no usamos X»». */
 const OPCION_CITADA = /\bnunca\s+«[^»]*»(\s+ni\s+«[^»]*»)*/gi;
 
+/* La letra de Alma (Juan, 31-dic-2026; Decisión 266 (docs/decisiones/266-la-letra-de-alma.md)): Valky y Cormorant son de Spacio AM. */
+const LETRA_ARCHIVOS = (f) => /^(?:alma|health|sala|anillo)\/.*\.html$|^js\/(?!hub-|sa-tutoriales|sa-registro-pdf|vendor\/)[\w-]+\.js$|^ds\/(?:publico|reporte-vivo)\.css$|^docs\/plantillas\/banco-[\w-]+\.html$|^apps-script\/(?:perfiloficio|creator)\.js$/.test(f);
+const ROTULO_FUERA = /^anillo\/|^js\/(?:support|sa-novedades|sa-compositor)\.js$/;   // no cargan la letra o también son del Hub
+const LETRA_AJENA = /\bValky\b|\bCormorant\b|--font-serif\b|\bIowan Old Style\b|\bfont(?:-family)?\s*[:=][^;}]*\b(?:Georgia|Times New Roman)\b/;
+
 const REGLAS = [
   { id: 'llave', regla: 'Ninguna llave ni token en el repo (es público)',
     aplica: (f) => f !== YO,
@@ -347,6 +352,22 @@ const REGLAS = [
     aplica: (f) => /^infra\/cloudflare\/[^/]+\/.+\.html$/.test(f),
     mira: (l) => /\b(?:src|srcset|href)=["']\/(?![\/#])|\bsrcset=["'][^"']*,\s*\/(?!\/)/.test(l),
     mensaje: 'En hub.spacioam.com esta página vive en /infra/cloudflare/<nombre>/ y «/f/foto.webp» pide la raíz del Hub (404, los bots la marcan rota). Escribe la ruta sin la barra del principio («f/foto.webp»): en su dominio la página se sirve en «/», así que resuelve igual.' },
+  { id: 'letra-de-alma', regla: 'Los títulos y números grandes de Alma van en la letra de su logo, nunca en Valky ni otra con serifas (Juan, 31-dic-2026; Decisión 266)',
+    aplica: (f) => LETRA_ARCHIVOS(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return LETRA_AJENA.test(x); },
+    mensaje: 'Valky y Cormorant son de Spacio AM. En una página de Alma escribe font: 500 24px/1.16 var(--letra-alma) para un título y font: 400 24px/1 var(--letra-alma) para un número grande, sin itálica, y carga ds/tokens/fonts.css; en un js/, var(--letra-alma,Montserrat,sans-serif). La letra se cambia solo en ds/tokens/fonts.css.' },
+  { id: 'rotulo-de-alma', regla: 'Un rótulo en mayúsculas de Alma va en la letra de su logo, que le pone la Λ (Juan, 31-dic-2026: «Deja la Λ solo en los rótulos»; Decisión 266)',
+    aplica: (f) => LETRA_ARCHIVOS(f) && !ROTULO_FUERA.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return (x.match(/[^{}]*text-transform:\s*uppercase[^{}]*/g) || []).some((b) => /\bfont(?:-family)?:[^;}]*(?:\bMontserrat\b|--letra-alma\b)/.test(b) && !/--letra-rotulo|-apple-system,'Helvetica Neue'/.test(b)); },
+    mensaje: 'Montserrat y --letra-alma ponen la A con puente, la de los títulos. Un rótulo (text-transform: uppercase) de Alma se escribe font: 600 10px var(--letra-rotulo), y en un js/, var(--letra-rotulo,Montserrat,sans-serif): la fuente cambia sola la A por la Λ.' },
+  { id: 'prueba-con-anio-fijo', regla: 'Una prueba no compara el año del reloj de la máquina con un año escrito: caduca sola (31-dic-2026)',
+    aplica: (f) => /^\.github\/[^/]+\.js$/.test(f) && f !== '.github/correcciones.js',
+    mira: (l) => /\bget(UTC)?FullYear\(\)\s*[!=]==?\s*20\d\d\b/.test(l),
+    mensaje: 'En Madrid el año cambia antes que en la máquina de GitHub, y esta prueba se pondría en rojo sin que nada esté roto. Fija el reloj del doble, o mira el año en la zona del caso (toLocaleDateString con timeZone), como en .github/hora-alma.js.' },
+  { id: 'roca-viva', regla: 'La roca viva se busca con «.san-ov>.san-rock»: adentro de .san-ov puede haber otras, quietas y guardadas (1-ene-2027)',
+    aplica: (f) => /\.(js|html)$/.test(f) && f !== YO,
+    mira: (l) => /(querySelector(All)?|closest|matches|caja|locator)\(\s*["'`][^"'`]*\.san-ov \.san-rock/.test(l),
+    mensaje: 'Con «.san-ov .san-rock» sale la primera: después de abrir el Tablero es la roquita escondida del buscador de Entretenimiento, arriba a la izquierda. Usa «#sa-nav-root .san-ov>.san-rock» o pregunta su lugar con SANav.tapada().roca.' },
   { id: 'opcion-borrada', regla: 'Un prompt no nombra lo que se quitó («ya no usamos X», «reemplaza lo anterior»): se borra (Juan, 18-dic-2026; ESTANDARES.md, Cómo se escribe un prompt)',
     aplica: (f) => /(^|\/)(CLAUDE|AGENTS|ESTANDARES)\.md$|^\.claude\/(agents|skills\/(?!mercadeo\/biblioteca\/))[^]*\.md$|^kits\/.+\.md$/.test(f),
     mira: (l) => OPCION_BORRADA.test(l.replace(OPCION_CITADA, '')),
@@ -459,6 +480,12 @@ function prueba() {
   ok(['.caja input + label { font-size: 13px }', 'textarea ~ .nota { font: 500 12px var(--f); }', '.x select > option { font-size: 13px }', '<input style="font-size:12px" type="checkbox">', "<input style='font-size:12px' type=range>"].every(l => !cae('campo-16px', 'alma/x.html', l)), 'campo-16px · si el campo no es lo último del selector, o el type va después del style, no cae');
   ok(['.nota, .caja input { font-size: 13px }', '.x > input[type=text]:focus { font-size: 14px }', '<input style="font-size:12px" type="text">', 'label + textarea.grande { font: 500 15px var(--f) }'].every(l => cae('campo-16px', 'alma/x.html', l)), 'campo-16px · el campo al final del selector, o con el type de texto después, cae');
   ok(!cae('campo-16px', 'alma/x.html', '.caja textarea { font: 500 16px var(--f); }') && !cae('campo-16px', 'alma/x.html', '<input type="range" style="font-size:12px">') && !cae('campo-16px', 'alma/x.html', '.caja input::placeholder { font-size: 13px }') && !cae('campo-16px', 'alma/x.html', '.input-nota { font-size: 13px }'), 'campo-16px · 16 px, una barra, el texto de ejemplo y otra clase pasan');
+  ok(['h1 { font: 400 30px/1.1 Valky, Georgia, serif; }', 'h1 { font-family: var(--font-serif); }', "c.font = '28px Georgia, serif';"].every((l) => cae('letra-de-alma', 'alma/x.html', l)) && cae('letra-de-alma', 'js/sa-nav.js', "'.x{font:500 21px \"Cormorant Garamond\",serif}'"), 'letra-de-alma · Valky, Cormorant, --font-serif o Georgia en Alma cae');
+  ok(!cae('letra-de-alma', 'alma/x.html', 'h1 { font: 500 26px/1.16 var(--letra-alma); }') && !cae('letra-de-alma', 'index.html', 'h1 { font: 400 30px Valky, serif; }') && !cae('letra-de-alma', 'js/sa-tutoriales.js', '.sat-h1{font-family:Valky}') && !cae('letra-de-alma', 'alma/x.html', '/* Valky es de Spacio AM */'), 'letra-de-alma · --letra-alma, lo de Spacio AM y un comentario pasan');
+  ok(cae('rotulo-de-alma', 'alma/x.html', '.et { font: 600 10px Montserrat, sans-serif; letter-spacing: .1em; text-transform: uppercase; }') && cae('rotulo-de-alma', 'alma/x.html', '.et { font: 600 10px var(--letra-alma); text-transform: uppercase; }') && !cae('rotulo-de-alma', 'alma/x.html', '.et { font: 600 10px var(--letra-rotulo); text-transform: uppercase; } p { font: 400 14px Montserrat; }') && !cae('rotulo-de-alma', 'index.html', '.et { font: 600 10px Montserrat; text-transform: uppercase; }'), 'rotulo-de-alma · un rótulo en Montserrat o en --letra-alma cae; con --letra-rotulo, un texto normal y lo de Spacio AM pasan');
+  const conOtra = ['alma', 'health', 'sala', 'anillo', 'js', 'ds', 'docs/plantillas', 'apps-script'].flatMap((d) => fs.readdirSync(path.join(RAIZ, d)).map((n) => d + '/' + n)).filter(LETRA_ARCHIVOS)
+    .flatMap((f) => fs.readFileSync(path.join(RAIZ, f), 'utf8').split('\n').map((l, i) => (cae('letra-de-alma', f, l) ? f + ':' + (i + 1) : '')).filter(Boolean));
+  ok(!conOtra.length, 'letra-de-alma · ningún archivo de Alma tiene otra letra' + (conOtra.length ? ': ' + conOtra.slice(0, 8).join(' · ') : ''));
   ok(cae('push-sin-destino', 'apps-script/x.js', "try { pushA_(null, 'Hola', txt, '', { origen: 'huesped' }); } catch (x) {}"), 'push-sin-destino · url vacía y sin destino cae');
   ok(cae('push-sin-destino', 'apps-script/x.js', "return pushA_([email], 'Prueba', 'Si ves esto, funciona.') || {};"), 'push-sin-destino · sin url ni destino cae');
   ok(!cae('push-sin-destino', 'apps-script/x.js', "pushA_(null, t, b, '', { origen: 'huesped', conv: e.resId, pend: e.pend });"), 'push-sin-destino · con la conversación o la tarjeta pasa');
@@ -567,6 +594,8 @@ function prueba() {
   ok(!cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Gruñón**: avanza de mala gana'), 'personaje · el invitado de temporada con nombre neutro pasa');
   ok(!cae('personaje-de-cine', 'apps-script/weebo.js', 'como Weebo en Flubber'), 'personaje · el prompt de Alma (apps-script) no se revisa');
   ok(cae('mapa-clay', 'alma/nueva.html', '  .mi-mapa { background: #EFE8DF; }'), 'mapa-clay · un mapa beige escrito a mano cae');
+  ok(cae('prueba-con-anio-fijo', '.github/x.js', "const a = new Date().getFullYear() === 2026 ? '' : ' 2026';"), 'prueba-con-anio-fijo · comparar el año de la máquina con uno escrito cae');
+  ok(!cae('prueba-con-anio-fijo', '.github/x.js', "const a = d.toLocaleDateString('en-US', { timeZone: z, year: 'numeric' }) === '2026';") && !cae('prueba-con-anio-fijo', 'js/x.js', 'if (d.getFullYear() === 2026) x();'), 'prueba-con-anio-fijo · el año en la zona del caso y lo que no es una prueba pasan');
   ok(cae('mapa-clay', 'js/x.js', '    mk("rect", { id: "mapa", fill: "#F1EBE3" });'), 'mapa-clay · un color a mano en el SVG del mapa cae');
   ok(cae('mapa-clay', 'alma/nueva.html', ':root { --mapa-base: #EFE8DF; }'), 'mapa-clay · declarar --mapa-* fuera de los bloques generados cae');
   ok(!cae('mapa-clay', 'alma/inicio.html', ':root { --mapa-base: #2E2D2C; --mapa-fondo: #F2F1EF; }'), 'mapa-clay · el bloque MAPA generado pasa');
@@ -629,6 +658,7 @@ function prueba() {
   ok(cae('aviso-video-visto', 'apps-script/vervideo.js', "  avisoPoner_(adm, 'video_visto', d, null, { nivel: 3 });"), 'aviso-video-visto · volver a poner «Ya vi el video» como aviso cae');
   ok(!cae('aviso-video-visto', 'apps-script/voz.js', "var AVISO_TIPOS_FUERA_ = ['video_visto'];"), 'aviso-video-visto · la lista que lo niega pasa');
   ok(!cae('aviso-video-visto', 'apps-script/vervideo.js', "  if (d && d.fallo) avisoPoner_(adm, 'video_fallo', d, null, { nivel: 3 });"), 'aviso-video-visto · «no pude verlo» pasa');
+  ok(cae('roca-viva', 'js/x.js', '    var r = d.querySelector("#sa-nav-root .san-ov .san-rock");') && !cae('roca-viva', 'js/x.js', '    var r = d.querySelector("#sa-nav-root .san-ov>.san-rock");'), 'roca-viva · buscar cualquier roca de la escena cae; su hija directa pasa');
   ok(cae('isla-solo-pide', 'apps-script/x.js', "  vozAvisoPoner_(adm, 'Tu pedido quedó pedido y ya está en proceso.', null, { nivel: 3 });"), 'isla-solo-pide · un aviso de «quedó pedido / en proceso» cae');
   ok(cae('isla-solo-pide', 'js/sa-destino.js', '    zr.appendChild(boton("Entendido", "listo", function () { leido(m); }));'), 'isla-solo-pide · un «Entendido» solo en la isla cae');
   ok(!cae('isla-solo-pide', 'apps-script/x.js', "  avisoPoner_(jefe, 'huesped_espera', { propiedad: p }, '', { nivel: 1, conv: c });"), 'isla-solo-pide · un aviso que pide algo pasa');

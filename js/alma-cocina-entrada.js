@@ -49,15 +49,15 @@
     '.ce[data-p="entrada"] .ce-pan[data-pan="entrada"],.ce[data-p="preparar"] .ce-pan[data-pan="preparar"],.ce[data-p="rueda"] .ce-pan[data-pan="rueda"]{display:flex;animation:ce-entra .36s cubic-bezier(.22,.61,.36,1)}' +
     '@keyframes ce-entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
     '.ce-barra{display:flex;align-items:center;gap:8px;min-height:44px;padding-left:56px}' +
-    '.ce-medio{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}.ce-medio b{font:400 19px/1 Valky,Georgia,serif}' +
+    '.ce-medio{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}.ce-medio b{font:500 17px/1.08 var(--letra-alma,Montserrat,sans-serif)}' +
     '.ce-atras{border:0;background:none;display:inline-flex;align-items:center;gap:3px;min-height:44px;padding:0 8px 0 0;font:600 12px Montserrat,sans-serif;color:var(--fg-muted);justify-self:start}' +
     '.ce-atras svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
-    '.ce-ceja{margin:14px 0 0;font:600 10.5px/1.3 Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--attention-text)}' +
-    '.ce-preg{margin:8px 0 0;font:400 clamp(30px,9.2vw,40px)/1.05 Valky,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}' +
-    '.ce-rot{margin:20px 0 8px;font:600 10.5px/1.3 Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--fg-muted)}' +
+    '.ce-ceja{margin:14px 0 0;font:600 10.5px/1.3 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.18em;text-transform:uppercase;color:var(--attention-text)}' +
+    '.ce-preg{margin:8px 0 0;font:500 clamp(26px,8.1vw,35px)/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;text-wrap:balance}' +
+    '.ce-rot{margin:20px 0 8px;font:600 10.5px/1.3 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--fg-muted)}' +
     '.ce-hta{display:flex;align-items:center;gap:14px;min-height:84px;padding:12px 16px;text-align:left;border:0;border-radius:20px;background:var(--fg);color:var(--fg-inverse);box-shadow:0 10px 22px -16px rgba(62,63,63,.6);transition:transform .18s cubic-bezier(.22,.61,.36,1)}' +
     '.ce-hta svg{flex:none;width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}' +
-    '.ce-hta span{display:grid;min-width:0}.ce-hta b{font:400 22px/1.1 Valky,Georgia,serif}' +
+    '.ce-hta span{display:grid;min-width:0}.ce-hta b{font:500 19px/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}' +
     '.ce-hta small{font:500 11px/1.3 Montserrat,sans-serif;opacity:.78}' +
     '.ce-hta small i{display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--fg-subtle);vertical-align:1px}' +
     '.ce-hta small i.si{background:var(--color-success-tint)}.ce-hta small i.on{background:var(--accent-neon)}' +
@@ -67,7 +67,7 @@
     '.ce-rec{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;text-align:left;border:1px solid var(--divider);border-radius:18px;background:var(--surface);transition:transform .18s cubic-bezier(.22,.61,.36,1)}' +
     '.ce-plato{flex:none;width:44px;height:44px;border-radius:50%;background:var(--bg-alt) center/cover no-repeat;box-shadow:0 1px 3px rgba(62,63,63,.2)}' +
     '.ce-plato.alma{display:grid;place-items:center;background:var(--accent-tint);color:var(--attention-text)}.ce-plato.alma svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}' +
-    '.ce-rec span{display:grid;min-width:0}.ce-rec b{font:400 18px/1.15 Valky,Georgia,serif}.ce-rec small{font:500 11px/1.3 Montserrat,sans-serif;color:var(--fg-muted)}' +
+    '.ce-rec span{display:grid;min-width:0}.ce-rec b{font:500 17px/1.16 var(--letra-alma,Montserrat,sans-serif)}.ce-rec small{font:500 11px/1.3 Montserrat,sans-serif;color:var(--fg-muted)}' +
     '.ce-rec::after{content:"";margin-left:auto;flex:none;width:7px;height:7px;border-right:1.5px solid var(--fg-muted);border-top:1.5px solid var(--fg-muted);transform:rotate(45deg);opacity:.6}' +
     '.ce-libro{margin:14px auto 0;width:auto!important;border:0;background:none;min-height:44px;padding:0 12px;font:600 12.5px Montserrat,sans-serif;color:var(--fg-muted);text-decoration:underline;text-underline-offset:3px}' +
     '.ce-uts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}' +
@@ -78,7 +78,7 @@
     '.ce-ut span{display:grid;min-width:0}.ce-ut b{font:600 12.5px/1.2 Montserrat,sans-serif}.ce-ut small{font:500 10.5px/1.25 Montserrat,sans-serif;color:var(--fg-muted)}' +
     '.ce-pasos{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px;counter-reset:p}' +
     '.ce-pasos li{position:relative;padding-left:34px;font:500 13px/1.45 Montserrat,sans-serif;color:var(--fg-muted);counter-increment:p}' +
-    '.ce-pasos li::before{content:counter(p);position:absolute;left:0;top:-1px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--bg-alt);font:400 15px/1 Valky,Georgia,serif;color:var(--fg)}' +
+    '.ce-pasos li::before{content:counter(p);position:absolute;left:0;top:-1px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--bg-alt);font:400 14px/1 var(--letra-alma,Montserrat,sans-serif);color:var(--fg)}' +
     '.ce-pasos b{color:var(--fg);font-weight:600}' +
     '.ce-hueco{flex:1 1 14px!important;min-height:14px}' +
     '.ce-cta{min-height:52px;border:0;border-radius:999px;background:var(--fg);color:var(--fg-inverse);font:600 13px Montserrat,sans-serif;letter-spacing:.04em;transition:transform .18s cubic-bezier(.22,.61,.36,1)}' +
@@ -90,8 +90,8 @@
     '.ce.calienta .ce-pan[data-pan="rueda"]{background:linear-gradient(180deg,var(--accent-tint) 0,var(--bg) 52%)}' +
     '.ce-ctl{flex:1 1 0!important;min-height:0;container-type:size;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none}' +
     '.ce-va{display:flex;flex-direction:column;align-items:center;gap:4px;--s:min(92cqw,calc(100cqh - 100px),400px)}' +
-    '.ce-num{text-align:center;pointer-events:none;font-size:calc(var(--s) * .25)}' +
-    '.ce-cifra{display:inline-flex;align-items:flex-start;justify-content:center;font:400 1em/1.1 Valky,Georgia,serif;letter-spacing:-.02em}' +
+    '.ce-num{text-align:center;pointer-events:none;font-size:calc(var(--s) * .22)}' +
+    '.ce-cifra{display:inline-flex;align-items:flex-start;justify-content:center;font:400 1em/1.1 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.02em}' +
     '.ce-dig{display:inline-block;height:1.1em;width:.56em;overflow:hidden}' +
     '.ce-tira{display:block;transition:transform .26s cubic-bezier(.22,.61,.36,1)}.ce-tira span{display:block;height:1.1em;line-height:1.1em;text-align:center}' +
     '.ce-dec{display:none}.ce-dec.on{display:inline-flex}.ce-dec>b{font-weight:400;width:.24em;text-align:center}' +
@@ -115,7 +115,7 @@
     '.ce.calienta .ce-cara{background:var(--fg);color:var(--fg-inverse)}' +
     '.ce-atajos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}' +
     '.ce-atj{display:grid;justify-items:center;align-content:center;gap:1px;min-height:54px;padding:5px 3px;border:1px solid var(--divider);border-radius:15px;background:var(--surface);transition:transform .18s cubic-bezier(.22,.61,.36,1),background-color .2s,color .2s}' +
-    '.ce-atj b{font:400 19px/1 Valky,Georgia,serif}.ce-atj small{font:500 9.5px/1.15 Montserrat,sans-serif;color:var(--fg-muted);text-align:center;text-wrap:balance}' +
+    '.ce-atj b{font:400 17px/1 var(--letra-alma,Montserrat,sans-serif)}.ce-atj small{font:500 9.5px/1.15 Montserrat,sans-serif;color:var(--fg-muted);text-align:center;text-wrap:balance}' +
     '.ce-atj[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--fg-inverse)}.ce-atj[aria-pressed="true"] small{color:inherit;opacity:.75}' +
     '.ce-mas{margin:6px auto 0;width:auto!important;border:0;background:none;min-height:44px;padding:0 10px;font:600 11.5px Montserrat,sans-serif;color:var(--fg-muted);text-decoration:underline;text-underline-offset:3px}' +
     '.ce-nota{position:absolute;left:14px;right:96px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:6;margin:0 auto;max-width:420px;padding:11px 14px;border-radius:16px;background:var(--fg);color:var(--fg-inverse);font:500 12.5px/1.35 Montserrat,sans-serif;text-align:center;box-shadow:0 12px 24px -12px rgba(62,63,63,.6);animation:ce-sube .3s cubic-bezier(.22,.61,.36,1)}' +
@@ -132,7 +132,7 @@
       '.ce-pan[data-pan="rueda"]>.ce-atajos{grid-column:2;grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr))}' +
       '.ce-pan[data-pan="rueda"]>.ce-mas{grid-column:2;grid-row:4;align-self:start}' +
       '.ce-va{flex-direction:row;gap:16px;--s:min(56cqw,calc(100cqh - 8px),400px)}' +
-      '.ce-num{font-size:calc(var(--s) * .3)}' +
+      '.ce-num{font-size:calc(var(--s) * .26)}' +
     '}' +
     '@media (prefers-reduced-motion:reduce){.ce *,.ce *::before,.ce *::after{animation:none!important;transition:none!important}}';
 
@@ -423,6 +423,7 @@
       h += '<button type="button" class="ce-rec" data-ce="receta" data-id="' + esc(r.id) + '"><i class="ce-plato"' + (r.foto ? ' style="background-image:url(\'' + (o.img ? esc(o.img(r.foto)) : '../assets/cocina/' + esc(r.foto) + '.jpg') + '\')"' : '') + '></i><span><b>' + esc(r.nombre) + '</b><small>' + esc(det) + '</small></span></button>';
     });
     if (o.disenar) h += '<button type="button" class="ce-rec" data-ce="disenar"><i class="ce-plato alma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></i><span><b>Que Alma te proponga</b><small>' + esc(lista.length ? 'Otra idea con tus herramientas' : 'Una idea para el ' + COMIDA_N[k].toLowerCase() + ' con tus herramientas') + '</small></span></button>';
+    if (o.mias) h += '<button type="button" class="ce-rec" data-ce="mias"><i class="ce-plato alma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h11.5V20.5H6a2 2 0 0 1 0-4h11.5"/><path d="M4 18.5v-13a2 2 0 0 1 2-2"/><path d="M9 8h5"/></svg></i><span><b>Mis recetas</b><small>Las tuyas, contadas a tu manera</small></span></button>';   // Decisión 262 (docs/decisiones/262-mis-recetas.md)
     $('ce-recs').innerHTML = h;
   }
 
@@ -469,6 +470,7 @@
     var a = b.dataset.ce;
     if (PASOS[a]) ir(a);
     else if (a === 'ajustes') { cerrar(); if (o.ajustes) o.ajustes(); }
+    else if (a === 'mias') { cerrar(); if (o.mias) o.mias(); }
     else if (a === 'libro') { cerrar(); if (o.libro) o.libro(); }
     else if (a === 'receta') { var id = b.dataset.id; cerrar(); if (o.receta) o.receta(id); }
     else if (a === 'disenar') { var k = S.comida; cerrar(); if (o.disenar) o.disenar(k); }

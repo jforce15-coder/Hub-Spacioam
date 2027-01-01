@@ -52,7 +52,7 @@ var CREADOR_LISTAS_ = {
 };
 
 /* ═══ Video de artista (Juan, 17-dic-2026; specs/2026-12-17-videos-artista, T1) ═══
-   El artista entra directo al Tablero de corcho (Juan eligió B · Tablero primero) con su canción y el formato (Video para redes
+   El artista entra desde su perfil a un estudio por pasos (Juan eligió A · Del perfil al estudio, 25-dic-2026): su canción y el formato (Video para redes
    o Video musical). Es un modo del Modo creador, no una copia: mismo prompt, mismo lápiz, mismo JSON, más este bloque.
    Los topes son los de js/creador-lapiz.js (limites): redes hasta 2:00, musical hasta 4:00 con escenas de 3 a 15 s. */
 var CREADOR_VIDEO_TOPE_ = { redes: 120, musical: 240 }, CREADOR_VIDEO_TOMA_ = { redes: 8, musical: 15 };   // = VIDEO_TOPE y VIDEO_TOMA_MAX del lápiz (lo revisa .github/creador-lapiz.js)

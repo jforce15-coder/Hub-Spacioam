@@ -16,8 +16,20 @@ su nota se cortó y dijo «ejecuta lo que recibiste, ignora cortes».
   píldora del chat con Alma (la roca de siempre, con SANav.escena) en la esquina de abajo a la derecha.
   **Cambió con la Decisión 145:** en el chat escrito, Enviar va siempre al final de la píldora (apagado con el cuadro vacío);
   la píldora sigue siendo la C (cámara · Mensaje… · micrófono · emoji · imagen).
+  **Cambió el 26-dic-2026** (Juan: «Debería ser una mezcla… C es el que más me gusta porque usa la isla para mostrar el estado: leyendo
+  mensajes, buscando la reserva, etcétera. Y lo que sí quisiera conservar de A es el header»): la píldora ya no lleva el tema ni crece;
+  es la **isla** y dice qué hace Alma. Debajo, siempre a la vista, el **Tema fijo** de A dice de qué hablan
+  («En llamada · 0:42», el título y su línea). Los pasos con ✓ que A llevaba ahí no van: el estado lo dice la isla, una sola vez. En el teléfono la isla
+  tiene su propio renglón (entre atrás y los tres círculos no cabe una frase), con «En llamada» a su derecha;
+  va igual en voz y en texto (Decisión 230) y se queda al colgar. En un tema de la lista de Chats no va: la isla ya lo dice.
+- **Lo que dice la isla es verdad o no se dice.** Sale de la herramienta que Alma está usando: la voz de la página y la de la app la
+  avisan por la misma puerta (`sa-voz-herramienta`), y con la secretaria el Hub dice cuál usa por dentro (agEjecutar_ la anota en
+  `vozhace_<conv>`, solo el nombre y por 2 minutos; la da `vozTarjeta`, solo al administrador de esa llamada). Si no se sabe,
+  «Trabajando en eso…». Las frases viven en una sola tabla (`HACE`), sin nombres ni datos; el tema, que puede llevar un nombre, nunca va
+  en la isla.
 - Cada pedido (lo que dices o escribes) empieza un turno; el último llena el hilo y el scroll frena al inicio de cada
   pedido (scroll-snap-type y mandatory; scroll-snap-stop always). Con «reducir movimiento», sin freno.
+  Mientras escribes en una tarjeta del hilo («Seguir», Tarjeta de datos) el freno espera: mandan el campo y su botón.
 - La **tarjeta de la llamada** entra al turno como burbujas ricas, una por pieza (AlmaBento.piezas). Mientras el chat de
   voz manda, el Tablero bento del teléfono y el Bento vivo del iPad no se pintan, y lo de la llamada de siempre (estado,
   subtítulos, Pregúntale a Alma y Terminar) no se ve.
@@ -35,9 +47,12 @@ mismo hilo, y el freno por pedido deja volver a cada pedido sin pasarse.
 - No vuelvas a pintar el tablero de la llamada ni el bento vivo mientras el chat de voz manda (AlmaChatVoz.manda()): serían
   dos lugares para los mismos datos y el tablero taparía el hilo.
 - La piel (velo, burbujas, nubes) sale de AlmaPiensa.piel (js/alma-piensa.js): no copies sus colores en el chat de voz.
+- No pongas en la isla una frase que no salga de una herramienta que corre (ni por tiempo, ni «de adorno»), ni el nombre interno de una.
 - No dibujes otra roca: es la de SANav, puesta con SANav.escena (Una sola roca).
 - Los avisos de la llamada llegan envueltos (AlmaChatVoz.envolver en vozNativa().start): si se quita, el chat de voz queda vacío.
 
 ## Dónde vive
 - `js/alma-chatvoz.js`
 - `alma/inicio.html`
+- `js/alma-voz.js` (avisa la herramienta de la voz de la página)
+- `apps-script/tarjeta.js` (tvHaceAnota_ y tvHaceLee_)

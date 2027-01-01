@@ -64,7 +64,7 @@ var GEN_IMAGEN_USD_ = 0.05;   // sin precio conocido para ese modelo: el de Nano
 var GEN_WAN_HOST_ = 'https://dashscope-intl.aliyuncs.com';
 var GEN_WAN_T2V_ = 'wan2.2-t2v-plus', GEN_WAN_I2V_ = 'wan2.2-i2v-flash';
 var GEN_WAN_TAMANOS_ = { '16:9': '832*480', '9:16': '480*832', '1:1': '624*624' };
-var GEN_PRECIO_SEG_ = [{ re: /i2v-flash/, usd: 0.036 }, { re: /t2v-plus/, usd: 0.02 }, { re: /wan2\.[5-9]|wan3/, usd: 0.10 },
+var GEN_PRECIO_SEG_ = [{ re: /(i2v|kf2v)-flash/, usd: 0.036 }, { re: /t2v-plus/, usd: 0.02 }, { re: /wan2\.[5-9]|wan3/, usd: 0.10 },
   { re: /muse-video/, usd: 0.08 }];   // Meta: US$0.08 por segundo generado, con sonido (dev.meta.ai/docs/pricing-rate-limits, 30-dic-2026)
 var GEN_VIDEO_USD_SEG_ = 0.10;
 /* Seedance por BytePlus ModelArk (la plataforma internacional de ByteDance, región ap-southeast). Cobra por tokens:
@@ -274,9 +274,11 @@ function generarImagen_(o) {
   if (motor === 'meta') return genImagenMeta_(o, texto, para, aspecto, tamano);
   var V = genImagenVia_();
   if (V.error) return { ok: false, ruta: 'google', error: V.error };
-  var P = PropertiesService.getScriptProperties(), modelos = genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')), intentos = [];
-  if (o.cotizar) return { ok: true, cotizacion: true, ruta: 'google', modelo: modelos[0], usd_estimado: genPrecioImagen_(modelos[0], tamano, genPreciosProp_()) };
+  var P = PropertiesService.getScriptProperties(), modelos = genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')), fijo = String(o.modelo || ''), intentos = [], precios = genPreciosProp_();
   var partes = [{ text: texto.slice(0, 4000) }].concat((o.imagenes || []).slice(0, 4).map(function (x) { return { inline_data: { mime_type: String(x.mime || 'image/jpeg'), data: String(x.base64 || '') } }; }));
+  /* o.modelo: el que se aprobó con su precio (Modo creador). Se usa ese o ninguno: nunca pasa solo al siguiente. */
+  if (fijo) { if (modelos.indexOf(fijo) < 0) return { ok: false, ruta: 'google', clase: 'modelo', error: GEN_ERROR_TEXTO_.modelo }; modelos = [fijo]; }
+  if (o.cotizar) return { ok: true, cotizacion: true, ruta: 'google', modelo: modelos[0], usd_estimado: genPrecioImagen_(modelos[0], tamano, precios) };
   for (var i = 0; i < modelos.length; i++) {
     var modelo = modelos[i], t0 = Date.now();
     /* Nano Banana (2.5 Flash Image) no acepta imageSize: solo los nuevos. */

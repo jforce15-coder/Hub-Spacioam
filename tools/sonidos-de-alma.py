@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Sonidos de Alma: genera los 9 WAV de la familia C · Madera tibia (más grave).
+"""Sonidos de Alma: genera los 9 WAV de la familia B · Cristal (más aire, más corta).
 
-Hub specs/2026-12-18-sonidos-de-alma (Juan, 18-dic-2026; familia C · Madera tibia, elegida en su banco).
+Hub specs/2026-12-18-sonidos-de-alma (Juan volvió a elegir en su banco el 30-dic-2026: B · Cristal; antes, C · Madera tibia).
+La receta es la del banco, nota por nota (campana, goma, gota y golpe de Web Audio), pasada a Python.
 Todo se sintetiza aquí (spec R-04): nada sale de un video ni de ElevenLabs.
 Decisión 158 (docs/decisiones/158-sonidos-de-alma.md).
 Solo biblioteca estándar y semilla fija: el mismo resultado siempre.
@@ -19,137 +20,153 @@ import sys
 import wave
 
 SR = 48000
+DOS_PI = 2 * math.pi
 AQUI = os.path.dirname(os.path.abspath(__file__))
 DESTINO = os.path.join(AQUI, "..", "assets", "alma", "sonidos")
-BARRA_MAX = 0.30
-GOLPE_MAZO = 10 ** (-20 / 20) * 3  # el ruido del mazo, unos −20 dB bajo el parcial 1 (el ruido filtrado sale ~3 veces más bajo)  # spec R-02: los sonidos de barra duran menos de 0,3 s
+BARRA_MAX = 0.30   # spec R-02: los sonidos de barra duran menos de 0,3 s
 
-G3, D4, E4, A4 = 196.0, 293.66, 329.63, 440.0
-
-
-def ceros(dur):
-    return [0.0] * int(round(dur * SR))
+MI5, SI5, MI6 = 659.26, 987.77, 1318.5
+SI6, LA7, DO8 = 1975.5, 3520.0, 4186.0
+R = 7   # la razón de la campana: el parcial 7 es el que la hace de cristal
 
 
-def paso_bajo(x, fc):
-    a = math.exp(-2 * math.pi * fc / SR)
-    y, s = [], 0.0
-    for v in x:
-        s = (1 - a) * v + a * s
-        y.append(s)
-    return y
+def curva(v0, v1, dur, t):
+    """exponentialRampToValueAtTime de Web Audio: de v0 a v1 en dur, y ahí se queda."""
+    return v1 if t >= dur else v0 * (v1 / v0) ** (t / dur)
 
 
-def nota(buf, t0, frec, dur, razones=(1, 3.93, 9.24), amps=(1, 0.30, 0.08),
-         taus=(0.42, 0.11, 0.045), escala_tau=None, mazo=True, desliza=None,
-         vaiven=None, rnd=None):
-    """Un golpe de madera tibia sumado a buf desde t0.
+def sobre(t, a, g, dec):
+    """El volumen de un golpe: sube derecho a g en a y cae hasta 0.0001 en dec."""
+    if t < a:
+        return 0.0001 + (g - 0.0001) * t / a
+    return curva(g, 0.0001, dec, t - a)
 
-    frec: número o función t -> Hz (para la goma y la gota).
-    desliza: cents de entrada (−80 → 0 en 60 ms), la idea del video.
-    vaiven: (hz_inicio, hz_fin): vibrato ±4 cents + trémolo 12 % que se acelera o se frena solo.
-    """
-    k = escala_tau if escala_tau is not None else 1.0
+
+def sumar(buf, t0, dur, muestra):
     n0 = int(round(t0 * SR))
-    n = int(round(dur * SR))
-    fases = [0.0] * len(razones)
-    fase_v = 0.0
-    for i in range(n):
-        if n0 + i >= len(buf):
-            break
-        t = i / SR
-        f = frec(t) if callable(frec) else frec
-        cents = 0.0
-        trem = 1.0
-        if desliza and t < 0.06:
-            cents += desliza * (1 - t / 0.06)
+    falta = n0 + int(round(dur * SR)) - len(buf)
+    if falta > 0:
+        buf.extend([0.0] * falta)
+    for i in range(int(round(dur * SR))):
+        buf[n0 + i] += muestra(i / SR)
+
+
+def campana(buf, t0, f, i, dec, g, vaiven=None, a=0.004):
+    """Campana FM: el brillo (i) se apaga antes que el volumen. vaiven: (de Hz, a Hz, en cuánto, qué tan hondo)."""
+    fase = {"p": 0.0, "m": 0.0, "v": 0.0}
+    hondo = f * i if f * R < SR / 2 else 0.0   # por encima de lo que cabe a 48 kHz el navegador calla la moduladora
+
+    def muestra(t):
+        s = math.sin(fase["p"]) * sobre(t, a, g, dec)
         if vaiven:
-            vh = vaiven[0] + (vaiven[1] - vaiven[0]) * min(1.0, t / dur)
-            fase_v += 2 * math.pi * vh / SR
-            cents += 4 * math.sin(fase_v)
-            trem = 1 - 0.12 * (0.5 + 0.5 * math.sin(fase_v))
-        f *= 2 ** (cents / 1200)
-        s = 0.0
-        for j, r in enumerate(razones):
-            fases[j] += 2 * math.pi * f * r / SR
-            s += amps[j] * math.exp(-t / (taus[j] * k)) * math.sin(fases[j])
-        buf[n0 + i] += s * trem
-    if mazo and rnd is not None:
-        m = int(0.004 * SR)
-        ruido = paso_bajo([rnd.uniform(-1, 1) for _ in range(m)], 2200)
-        g = GOLPE_MAZO
-        for i in range(m):
-            if n0 + i < len(buf):
-                buf[n0 + i] += ruido[i] * g * (1 - i / m)
+            s *= 1 - vaiven[3] + vaiven[3] * math.sin(fase["v"])
+            fase["v"] += DOS_PI * curva(vaiven[0], vaiven[1], vaiven[2], t) / SR
+        m = math.sin(fase["m"]) * curva(hondo, max(0.5, hondo * 0.03), dec * 0.45, t) if hondo else 0.0
+        fase["p"] += DOS_PI * (f + m) / SR
+        fase["m"] += DOS_PI * f * R / SR
+        return s
+    sumar(buf, t0, a + dec, muestra)
+
+
+def gota(buf, f0, f1, dur, dec, g):
+    """La gota: un seno que sube (o baja) de golpe."""
+    fase = [0.0]
+
+    def muestra(t):
+        s = math.sin(fase[0]) * sobre(t, 0.003, g, dec)
+        fase[0] += DOS_PI * curva(f0, f1, dur, t) / SR
+        return s
+    sumar(buf, 0.0, 0.003 + dec, muestra)
+
+
+def filtro(tipo, fc, q):
+    """El biquad de Web Audio: paso bajo (q en dB) o paso banda."""
+    w = DOS_PI * fc / SR
+    c, s = math.cos(w), math.sin(w)
+    if tipo == "bajo":
+        al = s / (2 * 10 ** (q / 20))
+        b = ((1 - c) / 2, 1 - c, (1 - c) / 2)
+    else:
+        al = s / (2 * q)
+        b = (al, 0.0, -al)
+    a0, a1, a2 = 1 + al, -2 * c, 1 - al
+    z = [0.0, 0.0, 0.0, 0.0]
+
+    def pasa(x):
+        y = (b[0] * x + b[1] * z[0] + b[2] * z[1] - a1 * z[2] - a2 * z[3]) / a0
+        z[1], z[0], z[3], z[2] = z[0], x, z[2], y
+        return y
+    return pasa
+
+
+def goma(buf, f, f1, temb, hz, dec, g, estira=0.09):
+    """La goma: un tono redondo que se estira de f a f1 y tiembla como un resorte que se asienta."""
+    fase, bajo = [0.0], filtro("bajo", f1 * 3, 0.7)
+
+    def muestra(t):
+        s = bajo(2 / math.pi * math.asin(math.sin(fase[0]))) * sobre(t, 0.006, g, dec)
+        tiembla = curva(f1 * temb, 0.01, dec * 0.8, t) * math.sin(DOS_PI * hz * t)
+        fase[0] += DOS_PI * (curva(f, f1, estira, t) + tiembla) / SR
+        return s
+    sumar(buf, 0.0, 0.006 + dec, muestra)
+
+
+def golpe(buf, fc, dec, g, rnd, q=1.4):
+    """El golpecito: un poco de ruido filtrado, cortísimo."""
+    banda = filtro("banda", fc, q)
+    sumar(buf, 0.0, 0.001 + dec, lambda t: banda(rnd.uniform(-1, 1)) * sobre(t, 0.001, g, dec))
 
 
 def terminar(buf, pico_db):
-    x = paso_bajo(buf, 3200)  # lo «tibio»
-    x = [math.tanh(1.3 * v) / math.tanh(1.3) for v in x]
-    n = len(x)
-    fi, fo = int(0.003 * SR), int(0.015 * SR)
-    for i in range(min(fi, n)):
-        x[i] *= i / fi
+    """Los últimos 5 ms hasta cero (sin clic) y su pico."""
+    x, n, fo = list(buf), len(buf), int(0.005 * SR)
     for i in range(min(fo, n)):
         x[n - 1 - i] *= i / fo
-    m = max(abs(v) for v in x) or 1.0
-    g = 10 ** (pico_db / 20) / m
+    g = 10 ** (pico_db / 20) / (max(abs(v) for v in x) or 1.0)
     return [v * g for v in x]
-
-
-def exp_curva(f0, f1, dur):
-    return lambda t: f0 * (f1 / f0) ** min(1.0, t / dur)
-
-
-def tembleque(base, hz=9.0, cents=15.0, apaga=0.15):
-    def f(t):
-        amp = cents * math.exp(-t / (apaga / 3))
-        return base(t) * 2 ** (amp * math.sin(2 * math.pi * hz * t) / 1200)
-    return f
 
 
 def generar():
     rnd = random.Random(7)
     s = {}
-    # Inicio: G3 y D4 (sube), vaivén que se acelera.
-    b = ceros(0.90)
-    nota(b, 0.0, G3, 0.90, desliza=-80, vaiven=(3, 7), rnd=rnd)
-    nota(b, 0.11, D4, 0.79, desliza=-80, vaiven=(3, 7), rnd=rnd)
+    # Inicio: tres notitas de cristal que suben, casi sin vaivén.
+    b = []
+    campana(b, 0.0, MI5, 0.9, 0.7, 0.12, vaiven=(9, 18, 0.6, 0.12))
+    campana(b, 0.075, SI5, 0.8, 0.7, 0.11, vaiven=(10, 19, 0.6, 0.12))
+    campana(b, 0.15, MI6, 0.7, 0.9, 0.10, vaiven=(11, 20, 0.8, 0.12))
     s["alma-inicio"] = (terminar(b, -10), -10, False)
-    # Fin: D4 y luego G3 (baja), vaivén que se frena.
-    b = ceros(0.75)
-    nota(b, 0.0, D4, 0.75, escala_tau=0.75 / 0.9, desliza=-80, vaiven=(7, 2.5), rnd=rnd)
-    nota(b, 0.11, G3, 0.64, escala_tau=0.75 / 0.9, desliza=-80, vaiven=(7, 2.5), rnd=rnd)
+    # Fin: dos que bajan, y el vaivén se frena.
+    b = []
+    campana(b, 0.0, SI5, 0.8, 0.5, 0.10, vaiven=(16, 7, 0.5, 0.12))
+    campana(b, 0.11, MI5, 0.7, 0.7, 0.11, vaiven=(14, 5, 0.7, 0.12))
     s["alma-fin"] = (terminar(b, -15), -15, False)
-    # Isla (goma): se estira y tiembla como resorte; solo parciales 1 y 2 (redondo).
-    redondo = dict(razones=(1, 3.93), amps=(1, 0.22), taus=(0.42, 0.11))
-    b = ceros(0.28)
-    nota(b, 0.0, tembleque(exp_curva(175, 235, 0.12)), 0.28, escala_tau=0.28 / 0.9, rnd=rnd, **redondo)
+    # Isla (goma): se estira y tiembla como resorte.
+    b = []
+    goma(b, 262, 349, 0.04, 11, 0.20, 0.13)
     s["alma-isla-abre"] = (terminar(b, -20), -20, True)
-    b = ceros(0.22)
-    nota(b, 0.0, tembleque(exp_curva(235, 165, 0.10)), 0.22, escala_tau=0.22 / 0.9, rnd=rnd, **redondo)
+    b = []
+    goma(b, 330, 233, 0.03, 12, 0.15, 0.10)
     s["alma-isla-cierra"] = (terminar(b, -22), -22, True)
-    # Arriba (gota): barrido rápido y nota de madera.
-    b = ceros(0.18)
-    nota(b, 0.0, exp_curva(300, 520, 0.035), 0.18, escala_tau=0.18 / 0.9, rnd=rnd)
+    # Arriba (gota): sube al crecer y baja al encoger.
+    b = []
+    gota(b, 900, 1500, 0.035, 0.09, 0.06)
     s["alma-arriba-crece"] = (terminar(b, -25), -25, True)
-    b = ceros(0.16)
-    nota(b, 0.0, exp_curva(520, 290, 0.035), 0.16, escala_tau=0.16 / 0.9, rnd=rnd)
+    b = []
+    gota(b, 1400, 880, 0.04, 0.08, 0.05)
     s["alma-arriba-encoge"] = (terminar(b, -27), -27, True)
-    # Abajo (vidrio cálido): dos golpecitos.
-    vidrio = dict(razones=(1, 2.76, 5.40), amps=(1, 0.30, 0.08), taus=(0.07, 0.04, 0.02))
-    b = ceros(0.22)
-    nota(b, 0.0, E4, 0.22, rnd=rnd, **vidrio)
-    nota(b, 0.06, A4, 0.16, rnd=rnd, **vidrio)
+    # Abajo (vidrio): dos toquecitos finos.
+    b = []
+    campana(b, 0.0, LA7, 0.7, 0.07, 0.035)
+    campana(b, 0.045, DO8, 0.6, 0.08, 0.025)
     s["alma-abajo-abre"] = (terminar(b, -26), -26, True)
-    b = ceros(0.22)
-    nota(b, 0.0, A4, 0.22, rnd=rnd, **vidrio)
-    nota(b, 0.06, E4, 0.16, rnd=rnd, **vidrio)
+    b = []
+    campana(b, 0.0, DO8, 0.6, 0.06, 0.025)
+    campana(b, 0.04, LA7, 0.7, 0.07, 0.03)
     s["alma-abajo-cierra"] = (terminar(b, -26), -26, True)
-    # Botón clave (piedra): golpe grave y campanita.
-    b = ceros(0.28)
-    nota(b, 0.0, 110, 0.28, razones=(1,), amps=(1,), taus=(0.05,), rnd=rnd)
-    nota(b, 0.03, 660, 0.25, razones=(1, 2.4), amps=(0.5, 0.15), taus=(0.14, 0.07), mazo=False)
+    # Botón clave (piedra): un golpecito y su campanita.
+    b = []
+    golpe(b, 2600, 0.01, 0.04, rnd)
+    campana(b, 0.008, SI6, 0.6, 0.2, 0.04)
     s["alma-clave"] = (terminar(b, -25), -25, True)
     return s
 

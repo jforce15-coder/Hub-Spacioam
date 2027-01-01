@@ -118,6 +118,11 @@ ok(M.archivos.length === 1 && /^img-.*trips-ciudad\.png$/.test(M.archivos[0].nom
 ok(M.filas.length === 1 && M.filas[0].funcion === 'Generación · imagen · google' && M.filas[0].modelo === lista[0] && Math.abs(M.filas[0].usd - 0.0504) < 1e-9 && /trips · ciudad/.test(M.filas[0].detalle),
   'Anota el gasto en IA_USO: «Generación · imagen · google», el modelo y el costo estimado (Nano Banana 3 a 2K = US$0,0504)');
 ok(/^\d{4}-\d\d-\d\d$/.test(M.P.GEN_DESDE || '') || M.P.GEN_DESDE === '20261217-120000', 'La primera generación deja la fecha de inicio (GEN_DESDE) para la comparación de 30 días');
+/* El Modo creador aprueba un precio con su modelo: ese o ninguno. */
+M = mundo({ GEMINI_KEY: 'k-prueba' }); M.responder([{ cod: 404, cuerpo: '{"error":{"message":"models/x is not found"}}' }, { cod: 200, cuerpo: okImagen }]);
+r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: lista[0] });
+ok(!r.ok && r.clase === 'modelo' && M.pedidos.length === 1, 'Con el modelo fijo, si no existe se detiene: nunca pasa solo al siguiente');
+r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: 'uno-inventado' }); ok(!r.ok && M.pedidos.length === 1, 'Y un modelo fuera de la lista no se llama');
 M = mundo({ GEMINI_KEY: 'k-prueba' });
 M.responder([{ cod: 429, cuerpo: '{"error":{"code":429,"message":"Quota exceeded for metric generate_content_free_tier_requests, limit: 0","status":"RESOURCE_EXHAUSTED"}}' }]);
 r = M.ctx.generarImagen_({ texto: 'x', para: 'prueba' });

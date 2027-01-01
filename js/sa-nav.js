@@ -3093,7 +3093,7 @@
     o.cx = (Ar.l + Ar.r) / 2; o.cy = (Ar.t + Ar.b) / 2;
     var cm = Math.abs(t.s - sA) >= .5 && VJ.plano ? VJ.plano.cambio_ms || 0 : 0;
     aX.t = A.x; aY.t = A.y; aX.v = aY.v = aS.v = 0;
-    V.anim = { t0: rocaAhora(), ms: plan.ms + cm, pts: [A, { x: t.x, y: t.y }], sA: sA, sB: t.s, fc: cm / (plan.ms + cm), estilo: est, o: o };
+    V.anim = { t0: rocaAhora(), ms: plan.ms + cm, pts: [A, { x: t.x, y: t.y }], sA: sA, sB: t.s, fc: cm / (plan.ms + cm), estilo: est, o: o, va: t };   // va: a dónde va (escena no lo empieza otra vez)
     almaLoopOn(); kick();
   }
   /* El Giro (Decisión 034): la roca se lleva el menú a su nueva esquina con un movimiento de la siesta (rocaGiroCamino, al
@@ -8508,6 +8508,9 @@
     var enLlamada = AL.on && AL.esc && o && o.libres, temaAntes = AL.escO && AL.escO.tema, sigue = enLlamada && V.pos && V.pos !== "cc" && !V.casaVa && o.libres.indexOf(V.pos) >= 0;
     if (enLlamada && o.tema && temaAntes && o.tema !== temaAntes) setTimeout(viajeTema, rocaMs(VJ.pausa_tema_ms));   // otro tablero de tema: un viaje
     if (sigue) { AL.escO = o; AL.escPos = null; var ts = stoneTarget(); if (!V.anim) piedraPorLinea(ts, RS.inicio, RS.inicio[2]); return { x: ts.x, y: ts.y, s: ts.s / PB }; }
+    /* El mismo lugar otra vez y la roca ya va para allá (en la llamada, al llegar una tarjeta): su viaje sigue.
+       Antes empezaba de nuevo: frenaba a medio camino y, en el iPhone acostado, seguía encima de «Enviar» cuando ya debía haber llegado. */
+    if (!og && AL.esc && o && V.anim && V.anim.va) { var oa = AL.escO; AL.escO = o; var tv = stoneTarget(); if (rocaDestinoSigue(V.anim.va, tv)) return { x: tv.x, y: tv.y, s: tv.s / PB }; AL.escO = oa; }
     viajeReset();   // la página pone la piedra en su lugar
     if (AL.esc) {
       escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget();

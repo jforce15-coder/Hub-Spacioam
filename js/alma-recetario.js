@@ -411,8 +411,19 @@
   }
   function linea(n) {
     var l = '<div class="linea"><div class="filaH">';
-    for (var i = 1; i <= N; i++) l += '<button type="button" class="nodo' + (i === n ? ' on' : i < n ? ' ya' : '') + (PASOS[i].clip || PASOS[i].tipo === 'termino' ? ' vid' : '') + '" data-acc="ir" data-v="' + i + '" aria-label="Escena ' + i + ': ' + PASOS[i].c + '"' + (i === n ? ' aria-current="step"' : '') + '><i>' + i + '</i>' + PASOS[i].c + '</button>';
+    for (var i = 1; i <= N; i++) l += '<button type="button" class="nodo' + (i === n ? ' on' : i < n ? ' ya' : '') + (PASOS[i].clip || PASOS[i].tipo === 'termino' ? ' vid' : '') + '" data-acc="ir" data-v="' + i + '" aria-label="Escena ' + i + ': ' + PASOS[i].c + '"' + (i === n ? ' aria-current="step"' : '') + '><i>' + i + '</i><span class="nom">' + PASOS[i].c + '</span></button>';
     return l + '</div></div>';
+  }
+  /* Los nombres bajo los números, solo si caben todos sin tocarse; si no, el del paso de ahora (los demás lo dicen en su
+     aria-label). El de ahora nunca se sale de la línea: en las puntas se corre hacia adentro. Se mide de nuevo al girar. */
+  function nombres() {
+    var L = doc && doc.querySelector('.linea'); if (!L) return;
+    L.classList.remove('solo');
+    var b = L.getBoundingClientRect(), R = [].map.call(L.querySelectorAll('.nom'), function (e) { e.style.translate = ''; return e.getBoundingClientRect(); });
+    L.classList.toggle('solo', R.some(function (r, i) { return r.width && (r.left < b.left || r.right > b.right || (R[i + 1] && R[i + 1].width && r.right + 4 > R[i + 1].left)); }));
+    var n = L.querySelector('.nodo.on .nom'); if (!n) return;
+    var r = n.getBoundingClientRect(), x = Math.max(b.left + 6 - r.left, Math.min(0, b.right - 6 - r.right));
+    if (Math.abs(x) > .5) n.style.translate = Math.round(x) + 'px 0';
   }
 
   /* ── Pintar: solo existe la pantalla de ahora; los videos de antes se sueltan ── */
@@ -453,6 +464,7 @@
     doc.innerHTML = (E.dpant === 'portada' ? docPortada() : E.dpant === 'chef' ? docChef() : docPaso());
     doc.setAttribute('data-pant', E.dpant === 'paso' ? String(E.paso) : E.dpant);
     if (E.abierto) videos(doc).forEach(play);
+    nombres();
     var n = doc.querySelector('.nodo.on'); if (n && n.scrollIntoView) { try { n.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
     if (o.cambio) o.cambio(estadoPublico());
   }
@@ -664,6 +676,7 @@
   /* Deslizar de lado en el documental: escena anterior o siguiente. */
   function gestos() {
     var x0 = 0, y0 = 0, on = false;
+    w.addEventListener('resize', nombres); if (d.fonts && d.fonts.ready) d.fonts.ready.then(nombres);
     doc.addEventListener('touchstart', function (e) { if (E.dpant === 'chef' || e.target.closest('.linea, .rueda, .tile, .fm-mazo')) { on = false; return; } on = true; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     doc.addEventListener('touchend', function (e) {
       if (!on) return; on = false;

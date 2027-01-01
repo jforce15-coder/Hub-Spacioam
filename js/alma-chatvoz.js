@@ -240,6 +240,9 @@
          miden (frenos) y no tocan los mensajes de SAChat; el último llena la pantalla (--cv-hueco) */
       ".cv-frenos{position:absolute;left:0;top:0;width:1px;height:0;pointer-events:none}",
       ".cv-freno{position:absolute;left:0;width:1px;scroll-snap-align:start;scroll-snap-stop:always}",
+      /* escribiendo en una tarjeta del hilo, el freno espera: mandan el campo y su botón. Los tramos se miden un cuadro después, y al
+         ampliar la lista de pasos el freno devolvía el hilo a la medida vieja y dejaba el campo debajo del teclado */
+      H + ":has(:is(input,textarea,select):focus){scroll-snap-type:none}",
       H + "::after{content:'';flex:none;height:var(--cv-hueco,0px);margin-top:-10px}",
       /* las burbujas de Escucha lo que pienso, a todo lo ancho del hilo; las tuyas, un poco a la derecha */
       B + "{" + p.texto + ";" + p.burbuja + ";" + p.claroLiviano + ";margin:0;min-height:0;position:relative;display:block;width:100%;max-width:none;white-space:pre-wrap;overflow-wrap:anywhere}",

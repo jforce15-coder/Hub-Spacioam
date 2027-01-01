@@ -4299,11 +4299,11 @@
   function conComp(cb) {
     if (w.SAComp) { cb(); return; }
     var yo = d.querySelector('script[src*="sa-nav.js"]'), base = yo ? yo.src.replace(/sa-nav\.js.*$/, "") : "js/";
-    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-25-record"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
+    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2027-01-01-sutil"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-12-24-al-instante", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2027-01-01-sutil", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }
@@ -4355,6 +4355,8 @@
   function chatEscribe(on) {
     var c = E.ov && E.ov.querySelector(".san-chat"), e = c && c.querySelector(".san-estado"); if (!c) return;
     c.classList.toggle("escribe", !!on); if (e) e.textContent = on ? "Escribiendo…" : "En línea";
+    /* la luz que recorre (SAMov.luz, regla 15): en el cuadro donde escribes, el que se ve (el del chat de voz o el de siempre) */
+    if (w.SAMov && SAMov.luz) Array.prototype.forEach.call(c.querySelectorAll(".cv-pil,.san-pil"), function (x) { SAMov.luz(x, !!on && x.getClientRects().length > 0); });
     if (!on) chatLlamadaPinta(); else chatAviso();
   }
   /* La llamada dentro del chat (Juan, 17-dic-2026: «cuando estoy en el chat, si yo pongo iniciar una llamada, debería
@@ -4492,9 +4494,9 @@
   }
   /* «Pensando» (#317): desde que mandas hasta que llega la respuesta de Alma (o 45 s, por si no llega). */
   var pensT = 0;
-  function chatPensando(on) {
+  function chatPensando(on, que) {
     clearTimeout(pensT); if (on) pensT = setTimeout(function () { chatPensando(false); }, 45000); hace("pensando", on);
-    chatPintar(function (p) { if (p) p.pensando(on); });
+    chatPintar(function (p) { if (p) p.pensando(on, que); });
   }
   /* El enlace a una conversación: la ÚNICA forma de armarlo (Juan, 6-dic-2026: abrió una conversación en el iPhone, la raíz
      del Hub se recargó y WebKit mostró «A problem repeatedly occurred on …/?conv=…»). La raíz (~1,2 MB) con una conversación
@@ -4611,7 +4613,7 @@
     var srv = AL.chat && chatServidor() && !enLlamada(), ver = (a.foto ? "" : "📎 " + a.nombre + "\n") + v, m = null;
     if (a.foto) chatPintar(function (p) { if (E.u && srv) E.u.foto(a.foto); else if (p) p.foto(a.foto); });
     if (srv && E.u) m = E.u.yo(a.foto ? v : ver); else addMsg(a.foto ? v : ver, "u", a.texto + " " + v);   // lo que la llamada devolverá como tuyo
-    chatQuieto(); chatPensando(true);
+    chatQuieto(); chatPensando(true, a.estado === "leyendo" ? "trabaja" : "");   // mientras lee tu foto o archivo, los puntos vivos trabajan
     var ir = function () {
       if (a.estado !== "listo") { chatPensando(false); if (E.u) E.u.pensando(false); adjNota("No pude leer «" + a.nombre + "». Mándalo otra vez."); return; }
       var t = a.texto + " " + v;
@@ -5823,6 +5825,7 @@
         Promise.resolve(cfg.pendientes.responder(p.id, t)).then(function (r) {
           if (!r || !r.ok) { Array.prototype.forEach.call(sn.querySelectorAll("button"), function (z) { z.disabled = false; }); msg.className = "san-pv-msg er"; msg.textContent = (r && r.error) || "No se pudo enviar. Inténtalo otra vez."; msg.hidden = false; return; }
           msg.className = "san-pv-msg ok"; msg.textContent = "✓ " + t + " · " + (r.respuesta || "Listo, se lo pasé a " + nom + "."); msg.hidden = false;
+          if (t === "Sí" && w.SAMov && SAMov.onda) SAMov.onda(c, b);   // ya lo recibió el Hub: la onda del Sí (regla 19)
           setTimeout(function () { quita(); setTimeout(pendCargar, 1500); }, 2400);
         }, function () { Array.prototype.forEach.call(sn.querySelectorAll("button"), function (z) { z.disabled = false; }); });
       };
@@ -9274,18 +9277,32 @@
   function piezaEnviarSvg() { return '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'; }
   function piezaEnviarCss() {
     if (d.getElementById("sap-enviar-css")) return;
-    var ENV = PIEZAS.enviar, st = d.createElement("style"); st.id = "sap-enviar-css";
+    var ENV = PIEZAS.enviar, FILO = "#FFFDFB 7%,#B8B0AC 16%,#E8E3DD 27%,#F6BE9A 38%,#FFF6E8 44%,#938B8A 55%,#EFEAE5 68%,#A79F9B 80%,#FFFDFB 93%", st = d.createElement("style"); st.id = "sap-enviar-css";
     st.textContent = "button.sa-env{position:relative;width:" + ENV.lado + "px;height:" + ENV.lado + "px;flex:none;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:" + ENV.fondo + ";color:" + ENV.flecha + ";-webkit-tap-highlight-color:transparent;transition:opacity .18s cubic-bezier(.22,.61,.36,1),transform .12s cubic-bezier(.22,.61,.36,1)}" +
       /* el toque siempre mide «toque», aunque una pantalla achique el círculo */
       "button.sa-env::before{content:'';position:absolute;left:50%;top:50%;width:" + ENV.toque + "px;height:" + ENV.toque + "px;transform:translate(-50%,-50%)}" +
       /* .sa-env-tema: solo donde el fondo de Enviar sigue el día y la noche de la página (la barra de Mapas); los chats son
          siempre de día y ahí la pieza no cambia */
+      /* el filo de metal (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, regla 20; Decisión 272 (docs/decisiones/272-efectos-sutiles.md)): solo con algo escrito, un aro finísimo; quieto
+         si nadie lo toca, gira hacia el dedo o el cursor cuando pasa cerca. El círculo, su color y su tamaño no cambian. */
+      "button.sa-env::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from 210deg," + FILO + ");-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;rotate:var(--filo,0deg);transition:opacity .3s,rotate .5s cubic-bezier(.34,1.18,.64,1)}" +
+      "button.sa-env[aria-disabled=true]::after,button.sa-env:disabled::after{opacity:0}" +
       "button.sa-env.sa-env-tema{background:light-dark(" + ENV.fondo + "," + ENV.oscuro.fondo + ");color:light-dark(" + ENV.flecha + "," + ENV.oscuro.flecha + ")}" +
       "button.sa-env svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
       "button.sa-env:active{transform:scale(.92)}" +
       "button.sa-env[aria-disabled=true],button.sa-env:disabled{opacity:" + ENV.apagado + ";pointer-events:none;cursor:default}" +
-      "@media (prefers-reduced-motion: reduce){button.sa-env{transition:none}button.sa-env:active{transform:none}}";
+      "@media (prefers-reduced-motion: reduce){button.sa-env,button.sa-env::after{transition:none}button.sa-env:active{transform:none}}";
     (d.head || d.documentElement).appendChild(st);
+    /* hacia el dedo: al deslizar, el navegador se queda con el puntero (pointercancel) y solo siguen los toques; al soltar vuelve */
+    var filo = function (e) {
+      var q = e && e.touches ? e.touches[0] : e, L = d.querySelectorAll('button.sa-env[aria-disabled="false"]'), i, r, x, y, f;
+      for (i = 0; i < L.length; i++) {
+        r = L[i].getBoundingClientRect(); if (!r.width) continue; f = 0;
+        if (q) { x = (q.clientX - r.left - r.width / 2) / 100; y = (q.clientY - r.top - r.height / 2) / 100; if (Math.hypot(x, y) < 1 && !(w.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) f = Math.round(x * 38 + y * 22); }
+        if (L[i]._filo !== f) { L[i]._filo = f; L[i].style.setProperty("--filo", f + "deg"); }
+      }
+    };
+    ["pointermove", "touchmove", "touchend", "touchcancel"].forEach(function (n, i) { d.addEventListener(n, i < 2 ? filo : function () { filo(null); }, { passive: true }); });
   }
   function piezaEnviarHTML(clase, listo) { piezaEnviarCss(); return '<button type="submit" class="sa-env' + (clase ? " " + clase : "") + '" aria-label="Enviar" aria-disabled="' + (listo ? "false" : "true") + '">' + piezaEnviarSvg() + '</button>'; }
   SAP.enviarHTML = piezaEnviarHTML;

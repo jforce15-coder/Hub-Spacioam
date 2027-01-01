@@ -222,13 +222,27 @@ const ET = (NAVc.match(/function entradaTf\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(/AF\.entradaRoca\(ER\.estilo, \(rocaAhora\(\) - ER\.t0\) \/ 1000\)/.test(ET) && /\+ entradaTf\(\) \+ viajeTf\(\)/.test(NAVc) && /ER\.estilo = !RM && !B && AF && AF\.entradaRoca && !op\.aterriza \? es : null; ER\.t0 = rocaAhora\(\);/.test(NAVc) && !/opacity/.test(ET),
   '8 · conectado: aperturaEmpieza le da a la roca el mismo estilo (no en la juguetona, con reducir movimiento ni cuando el portal de la app aterriza en ella: op.aterriza, Decisión 105) y stoneRender la dibuja con el reloj de la roca (entradaTf), sin esconderla nunca');
 
-/* Volver al inicio vivo (Juan, 18-dic-2026, banco A/B/C: B «Quietas, cae»; Decisión 156): la roca cae con la misma entrada,
-   solo si la app lo pide (detail.cae) y nunca con reducir movimiento; primero en su casa exacta (sin resorte) y nada más se
-   mueve. La parte con navegador es .github/volver-cae-navegador.js (la corren los bots al unir).
-   Decisión 156 (docs/decisiones/156-volver-quietas-cae.md) */
-const VC = (NAVc.match(/function rocaVuelveCae\(det\) \{[\s\S]*?\n  \}/) || [''])[0];
-ok(RT.volver && RT.volver.estilo === 'cae' && ROC.cae && /det\.cae !== true \|\| RM/.test(VC) && /aX\.x = aX\.t = tc\.x; aY\.x = aY\.t = tc\.y; aS\.x = aS\.t = tc\.s;/.test(VC)
-  && /ER\.estilo = V0\.estilo \|\| "cae"; ER\.t0 = rocaAhora\(\);/.test(VC) && /"alma:volver-inicio", function \(ev\) \{ rocaVuelveCae\(ev && ev\.detail\); \}/.test(NAVc),
-  '9 · al volver al inicio vivo la roca cae con la entrada «cae» (ROCA.volver), solo con detail.cae y sin reducir movimiento, desde su casa exacta (Decisión 156)', 'js/sa-nav.js');
+/* Volver al inicio vivo (Juan, 1-ene-2027, banco «Volver al inicio»: A «Morph y camina»; antes, B «Quietas, cae»): la roca sale de
+   donde estaba en la página de encima y camina a su casa con piedraViaje (sin cambiar de tamaño mientras anda), y las barras
+   nacen con la forma de las de esa página. Solo si la app lo pide (detail.cae) y nunca con reducir movimiento. La parte con
+   navegador es .github/volver-cae-navegador.js (la corren los bots al unir).
+   Decisión 271 (docs/decisiones/271-volver-morph-y-camina.md) */
+const VC = (NAVc.match(/function rocaVuelve\(det\) \{[\s\S]*?\n  \}/) || [''])[0], BM = (NAVc.match(/function barraMorph\(el, de, golpe\) \{[\s\S]*?\n  \}/) || [''])[0], VG = (NAVc.match(/function vueltaGuarda\(\) \{[\s\S]*?\n  \}/) || [''])[0], PV = (NAVc.match(/function piedraViaje\([\s\S]*?\n  \}/) || [''])[0], V9 = RT.volver || {};
+ok(V9.estilo === 'zancada' && V9.camina && V9.camina.ms_extra + V9.camina.ms_paso * V9.camina.pasos_max <= 1000 && V9.camina.inclina <= 6 && V9.camina.alto <= 12 && V9.cadena.px <= 5 && /det\.cae !== true \|\| RM/.test(VC) && /viajePt\(\) \|\| stoneDrag \|\| dragging \|\| V\.anim \|\| ER\.estilo/.test(VC)
+  && /tc = stoneTarget\(\)/.test(VC) && /piedraViaje\(tc\); var an = V\.anim/.test(VC) && /T\[V0\.estilo\] = c; plan = rocaViaje\(V0\.estilo,/.test(VC) && /"alma:volver-inicio", function \(ev\) \{ rocaVuelve\(ev && ev\.detail\); \}/.test(NAVc) && !/function rocaVuelveCae/.test(NAVc),
+  '9 · al volver al inicio vivo la roca camina a su casa exacta (ROCA.volver.camina, menos de 1 s y con pasos chicos), solo con detail.cae, sin reducir movimiento y sin cortar otro viaje (Decisión 271)', 'js/sa-nav.js');
+ok(/cm = Math\.abs\(t\.s - sA\) >= \.5 && VJ\.plano/.test(PV) && /fc: cm \/ \(plan\.ms \+ cm\)/.test(PV) && /cm = an\.fc \* an\.ms/.test(VC) && /an\.ms = plan\.ms \+ cm; an\.fc = cm \/ an\.ms;/.test(VC), '9 · al caminar no cambia de tamaño: crece en casa, aparte (ROCA.viajes.plano)', 'js/sa-nav.js');
+const INI9 = fs.readFileSync(path.join(__dirname, '..', 'alma/inicio.html'), 'utf8');
+ok(/translate: /.test(BM) && /scale: /.test(BM) && !/\b(width|height|left|top|filter|clipPath)\s*:/.test(BM.replace(/de = \{[^}]*\}/, '')) && /SAMov\.acordeon\(1\)/.test(BM) && (VC.match(/barraMorph\(d\.querySelector/g) || []).length === 2 && /id="ini-arriba" data-barra="arriba"/.test(INI9) && /id="tb-apps" data-barra="abajo"/.test(INI9),
+  '9 · las dos barras del inicio toman la forma de las de la página de encima con translate y scale (el resorte de SAMov.acordeon), sin tocar su ancho ni su alto', 'js/sa-nav.js');
+ok(/!root \|\| AL\.esc \|\| d\.hidden \|\| !enApp\(\)/.test(VG) && /u: location\.pathname,/.test(VG) && !/href|search|title|textContent/.test(VG), '9 · lo que se guarda de la página de encima: su ruta y sus medidas, solo en la app y solo en el aparato', 'js/sa-nav.js');
+{ let F = null; try { F = new Function('return ' + (NAVc.match(/function vueltaDe\(det, g, ahora, alto, vida\) \{[\s\S]*?\n  \}/) || [''])[0])(); } catch (e) {}
+  const G = { u: '/alma/progreso.html', t: 1000, h: 750, roca: { x: 340, y: 700, s: 60 }, arriba: { x: 0, y: 0, w: 390, h: 90 }, abajo: null }, D9 = { desde: 'https://hub.spacioam.com/alma/progreso.html?x=1', cae: true };
+  const a = F && F(D9, G, 2000, 844, 5000), b = F && F(D9, G, 9000, 844, 5000), c = F && F({ desde: 'https://hub.spacioam.com/alma/lista.html' }, G, 2000, 844, 5000), e = F && F(Object.assign({ de: { roca: { x: 10, y: 20 }, arriba: { x: 0, y: 0, w: 'no', h: 3 } } }, D9), G, 2000, 844, 5000), h = F && F({}, null, 1, 844, 5000);
+  ok(!!F && a.roca.y === 794 && a.arriba.y === 94 && a.abajo === null && !b.roca && !c.roca && !c.arriba && e.roca.x === 10 && e.roca.y === 20 && e.arriba === null && !h.roca,
+    '9 · de dónde sale: lo guardado de esa página y reciente, corrido lo que empieza más abajo; lo de la app (detail.de) manda; otra página, lo viejo o lo que no es número no cuenta', 'js/sa-nav.js'); }
+
+ok(/function tapaCheck\(\) \{\s*if \(!root \|\| VC\.an && V\.anim === VC\.an\) return;/.test(NAVc) && /VC\.an = an; root\.classList\.add\("san-vuelta"\)/.test(VC) && /VC\.an = null; root\.classList\.remove\("san-vuelta"\); tapaSchedule\(\);/.test(NAVc) && !/san-vuelta[^"]*\{[^}]*visibility:hidden/.test(NAVc),
+  '9 · mientras la roca vuelve, cruzar la barra de arriba no cuenta como una hoja encima: los botones del inicio no se esconden, y al llegar se vuelve a mirar', 'js/sa-nav.js');
 
 process.exit(fallo);

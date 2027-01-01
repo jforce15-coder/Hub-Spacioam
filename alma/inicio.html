@@ -4332,6 +4332,7 @@ window.SAPulso = {
     try { if (window.SAAlmaVoz && SAAlmaVoz.agente) SAAlmaVoz.agente(a); } catch (x) {}
     if (VN.h) VN.h.status(a === "claudio" ? "Conectando con Claudio…" : "Conectando…");
   }
+  var VOZ_PANTALLAS = ["entretenimiento", "musica", "lectura", "notas", "casa", "cocina", "tablero"];   // la misma lista de apps-script/manos.js (VOZ_PANTALLAS_)
   window.AlmaVoz = {
     evento: function (e) {
       if (!e) return;
@@ -4343,6 +4344,9 @@ window.SAPulso = {
       try { if (window.AlmaGif) AlmaGif.evento(e); } catch (x) {}   // el GIF de la broma: un cuadro del tablero o el chat (js/alma-gif.js)
       try { if (window.AlmaTransporte && e.tipo === "transporte") AlmaTransporte.evento(e); } catch (x) {}   // «llévame a casa»: las opciones y la Pantalla del transporte (js/alma-transporte.js). Decisión 111 (docs/decisiones/111-mandado-transporte.md)
       try { if (window.AlmaCocina) AlmaCocina.evento(e); } catch (x) {}   // de vuelta a la cocina (tema_cocina): la Cocina donde quedó (js/alma-cocina.js)
+      /* «Abre Entretenimiento» en una llamada (Juan, 1-ene-2027): la herramienta abrir_pantalla (apps-script/manos.js, VOZ_PANTALLAS_),
+         que la app pasa aquí. Solo las de la lista; «tablero» es su inicio. La llamada sigue encima. */
+      try { if (e.tipo === "abrir_pantalla" && VOZ_PANTALLAS.indexOf(e.pantalla) >= 0 && window.AlmaTablero) { if (typeof cerrarAjustes === "function") cerrarAjustes(); AlmaTablero.pantalla(e.pantalla === "tablero" ? "inicio" : e.pantalla); } } catch (x) {}
       try { if (window.AlmaGuia) AlmaGuia.llamada(e.tipo === "estado" ? (e.estado === "conectando" || e.estado === "hablando") : null); } catch (x) {}   // en una llamada, Alma guía se esconde (js/alma-guia.js, Decisión 121)
       if (e.tipo === "estado") {
         document.documentElement.toggleAttribute("data-contexto", !!e.contexto);   // la app sabe dar el Contexto del momento (alma-app ContextoMomento.swift)

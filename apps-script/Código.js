@@ -2774,8 +2774,8 @@ function costoIA_(modelo, u, extra) {
   u = u || {}; extra = extra || {};
   if (/scribe/i.test(modelo)) return (Number(extra.minutos) || 0) * 0.0067;
   if (/whisper/i.test(modelo)) return (Number(extra.minutos) || 0) * 0.006;
-  /* Haiku 5.5 con más de 100 mil tokens de entrada cuesta cinco veces más. */
-  const largo = /haiku-5-5/i.test(modelo) && ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'].reduce((n, k) => n + (Number(u[k]) || 0), 0) > 1e5 ? 5 : 1;
+  /* Haiku 5.5 con más de 100 mil tokens de entrada cuesta cinco veces más (por llamada: en la suma de un día, `suma`, no se sabe y va el precio normal). */
+  const largo = !extra.suma && /haiku-5-5/i.test(modelo) && ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'].reduce((n, k) => n + (Number(u[k]) || 0), 0) > 1e5 ? 5 : 1;
   const p = precioIA_(modelo).map(x => x * largo), pin = extra.audio ? Math.max(p[0], 0.7) : p[0];
   /* La caché de una hora (CACHE_1H_) se escribe al 200 %; la de 5 minutos, al 125 % (usage.cache_creation las separa). */
   const cw = (Number(u.cache_creation_input_tokens) || 0), cr = Number(u.cache_read_input_tokens) || 0;
@@ -2857,8 +2857,8 @@ function usoAnthropic_(desdeMs) {
     (u.data || []).forEach(b => (b.results || []).forEach(x => {
       const id = x.api_key_id || 'consola', L = llaves[id] = llaves[id] || { id: id, nombre: id === 'consola' ? 'Consola / playground' : (nombres[id] || id), inp: 0, out: 0, est: 0, modelos: {} };
       const cc = x.cache_creation || {}, cw = (cc.ephemeral_5m_input_tokens || 0) + (cc.ephemeral_1h_input_tokens || 0);
-      const usage = { input_tokens: x.uncached_input_tokens || 0, output_tokens: x.output_tokens || 0, cache_read_input_tokens: x.cache_read_input_tokens || 0, cache_creation_input_tokens: cw };
-      L.inp += usage.input_tokens + usage.cache_read_input_tokens + cw; L.out += usage.output_tokens; L.est += costoIA_(x.model, usage);
+      const usage = { input_tokens: x.uncached_input_tokens || 0, output_tokens: x.output_tokens || 0, cache_read_input_tokens: x.cache_read_input_tokens || 0, cache_creation_input_tokens: cw, cache_creation: cc };
+      L.inp += usage.input_tokens + usage.cache_read_input_tokens + cw; L.out += usage.output_tokens; L.est += costoIA_(x.model, usage, { suma: 1 });
       L.modelos[x.model || '?'] = (L.modelos[x.model || '?'] || 0) + usage.input_tokens + usage.output_tokens;
     }));
     page = u.has_more ? u.next_page : ''; g++;

@@ -22,6 +22,7 @@ Object.keys(TABLA).forEach(m => {
 const h = 'claude-haiku-5-5';
 ok(cerca(C.costoIA_(h, { input_tokens: 1e5, output_tokens: 1000 }), .01 + .0005), h + ': hasta 100 mil tokens, 0.1 y 0.5');
 ok(cerca(C.costoIA_(h, { input_tokens: 1e5, cache_read_input_tokens: 1e5, output_tokens: 1000 }), .05 + .005 + .0025), h + ': con más de 100 mil (lo leído de la caché cuenta), 0.5 y 2.5');
+ok(cerca(C.costoIA_(h, { input_tokens: 3e5 }, { suma: 1 }), .03) && /costoIA_\(x\.model, usage, \{ suma: 1 \}\)/.test(JS) && /cache_creation: cc \}/.test(JS), 'el reporte del día suma muchas llamadas: sin el recargo, y con la caché de una hora a su precio');
 ok(caja('{"opus":[1,2]}').precioIA_('claude-opus-5-6').join() === '1,2', 'IA_PRECIOS sigue mandando sobre la tabla');
 if (fallo) process.exit(1);
 console.log('Precio de la IA OK');

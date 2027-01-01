@@ -60,7 +60,7 @@ const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', prim
       const o = await p.evaluate(() => { const o = document.querySelector('sa-onda'); if (!o) return null; const a = o.getBoundingClientRect(), c = o.parentNode.getBoundingClientRect(); return { dentro: Math.abs(a.width - c.width) < 3 && Math.abs(a.top - c.top) < 3, alto: o.parentNode.offsetHeight }; });
       if (quieto) ok(!o, T + ' · con «reducir movimiento» no hay onda'); else {
         ok(!!o && o.dentro, T + ' · la onda sale dentro de la tarjeta cuando el Hub dijo que sí');
-        for (const t of [200, 400, 600]) { await p.evaluate((t) => document.querySelectorAll('.san-pv-dec').forEach((z) => z.getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = t; })), t); await foto('onda-' + t, '.san-pv-dec', 12); }
+        for (const t of [200, 400, 600]) { await p.evaluate((t) => document.querySelectorAll('.san-pv-dec').forEach((z) => z.getAnimations({ subtree: true }).filter((a) => a.effect.target.closest('sa-onda') || 'translate' in a.effect.getKeyframes()[0]).forEach((a) => { a.pause(); a.currentTime = t; })), t); await foto('onda-' + t, '.san-pv-dec', 12); }
         await p.evaluate(() => document.querySelectorAll('.san-pv-dec').forEach((z) => z.getAnimations({ subtree: true }).forEach((a) => a.play())));
       }
       await p.waitForTimeout(1300); ok(await p.evaluate(() => !document.querySelector('sa-onda')), T + ' · y no deja nada en la tarjeta');
@@ -68,7 +68,7 @@ const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', prim
 
     /* ── la Cocina ── */
     await p.goto(base + 'alma/cocina.html', { waitUntil: 'load' }); await p.waitForTimeout(2500);
-    await p.evaluate(() => { const t = document.querySelector('[data-lb="todas"]'); if (t) t.click(); }); await p.waitForTimeout(900);
+    await p.evaluate(() => { [...document.querySelectorAll('a, button')].filter((x) => /Ver el libro de recetas/.test(x.textContent)).slice(0, 1).forEach((x) => x.click()); }); await p.waitForTimeout(900); await p.evaluate(() => { const t = document.querySelector('[data-lb="todas"]'); if (t) t.click(); }); await p.waitForTimeout(900);
     const fila = await p.evaluate(async () => {
       const f = [...document.querySelectorAll('.lb-fila > .filaH')].filter((x) => x.scrollWidth > x.clientWidth + 40 && x.getClientRects().length)[0]; if (!f) return null;
       f.scrollIntoView({ block: 'center' }); const r = f.getBoundingClientRect(); f.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 80 }));

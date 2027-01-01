@@ -413,17 +413,18 @@
       /* Una línea al centro (avisos: «No pude mandar la foto»). */
       nota: function (texto) { var n = el("div", "sa-chat-nota"); n.textContent = texto; poner(n); ult = null; listo(); return n; },
       /* «Pensando»: la burbuja con las 2 barras que brillan, mientras Alma responde (sin avatar: la roca del pie lleva el destello). */
-      pensando: function (on) {
+      pensando: function (on, que) {
         if (!on) {
           if (pens) { if (pens.parentNode) pens.parentNode.removeChild(pens); pens = null; if (o.alPensando) o.alPensando(false); }
           return;
         }
-        if (pens && pens.parentNode === cont) return;
+        var M = raiz.SAMov, vivos = function () { var q = msn && M && M.puntos && pens.querySelector(".sa-chat-puntos"); if (q && M.puntos(q, que)) q.classList.add("vivos"); };
+        if (pens && pens.parentNode === cont) { vivos(); return; }
         var junto = !!ult && ult.de === "alma" && ult.el.parentNode === cont && Date.now() - ult.t < 300000;
         pens = el("div", "sa-chat-msg sa-chat-msg--otro" + (junto ? " sa-chat-msg--sigue" : ""), '<div class="sa-chat-fila">' +
           (msn ? '<div class="sa-chat-puntos"><i></i><i></i><i></i></div>' : '<div class="sa-chat-pensando"><span class="sa-chat-barra"></span><span class="sa-chat-barra"></span></div>') + '</div>');
         pens.setAttribute("role", "status"); pens.setAttribute("aria-label", msn ? "Alma está escribiendo" : "Alma está pensando");
-        cont.appendChild(pens); listo(); if (o.alPensando) o.alPensando(true);
+        vivos(); cont.appendChild(pens); listo(); if (o.alPensando) o.alPensando(true);   // los puntos vivos (SAMov.puntos); sin SAMov, los tres puntos. Decisión 272 (docs/decisiones/272-efectos-sutiles.md)
       },
       /* Un repintado: on antes de los mensajes (salen todos en una línea); al final, la última tarjeta completa. */
       lote: function (on) { lote = on; var t = on ? null : tarjetas().pop(); if (t) raiz.SAPasos.encoger(t, false); },
@@ -739,7 +740,7 @@
       sugerida: function (t) { if (t) sugPoner(t); else sugQuitar(); },
       foto: function (du) { agregar({ de: "yo", foto: du, ts: Date.now(), local: true }, true, true); },
       nota: function (t) { return pt.nota(t); },
-      pensando: function (on) { if (!on) esperando = 0; pt.pensando(on); },
+      pensando: function (on, que) { if (!on) esperando = 0; pt.pensando(on, que); },
       /* Empieza limpio (al abrir de nuevo el chat): saludo y «Cargar historial». */
       vaciar: function () { reiniciar(); pintar(); },
       pintor: pt

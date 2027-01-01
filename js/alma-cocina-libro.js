@@ -178,6 +178,7 @@
   function todas(si) {
     L.todas = !!si;
     if (si) pintarTodas();
+    if (si && w.SAMov && w.SAMov.cadena) w.SAMov.cadena(todasEl, '.lb-fila > .filaH');   // las tarjetas de cada fila llegan en cadena (ds/movimiento.md, regla 17; Decisión 272 (docs/decisiones/272-efectos-sutiles.md))
     lb.classList.toggle('lb-todas-on', L.todas);
     todasEl.setAttribute('aria-hidden', String(!L.todas));
     if (L.todas) todasEl.removeAttribute('inert'); else todasEl.setAttribute('inert', '');

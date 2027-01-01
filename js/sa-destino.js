@@ -511,7 +511,7 @@
   function conComp(cb) {
     if (w.SAComp && w.SAComp.guarda) { cb(); return; }
     var yo = d.querySelector('script[src*="sa-destino.js"]'), base = yo ? yo.src.replace(/sa-destino\.js.*$/, "") : "/js/";
-    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-25-record"; s.onload = function () { if (w.SAComp) cb(); }; (d.head || d.documentElement).appendChild(s);
+    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2027-01-01-sutil"; s.onload = function () { if (w.SAComp) cb(); }; (d.head || d.documentElement).appendChild(s);
   }
   /* Tu propia versión, escrita: el mismo camino que la voz (mensaje_responder con texto). Un segundo toque la recoge.
      Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */

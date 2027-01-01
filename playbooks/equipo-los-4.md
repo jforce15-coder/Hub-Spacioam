@@ -12,7 +12,7 @@ lo que Juan ve de ellos.
 |---|---|
 | Hub | **Los 4 en la barra** en `alma/inicio.html` (`window.AlmaCuatro`, `barraPintar`, `barraMedir`, las animaciones `c4-*`), sus colores en `js/alma-cuatro-colores.js` (la única fuente), la **Esfera de encargo** (`js/sa-esfera.js`) y la **Mesa de trabajo** |
 | alma-app | **Te toca a ti** (`TeTocaReglas.swift`) |
-| Reglas | `.github/cuatro-barra.js`, `.github/esfera.js` |
+| Reglas | `.github/cuatro-barra.js`, `.github/los4-choca.js`, `.github/esfera.js` |
 | Solo propone | El motor (`apps-script/cuatro.js`, `cuatrolanzar.js`): encargo, foco, Modo descanso, topes, Hora loca |
 
 En la isla, Los 4 son el primer usuario de `AlmaIsla`: la isla es del Equipo Isla.
@@ -24,7 +24,8 @@ espera a Juan, y en cada ronda tienen un gesto o un comportamiento nuevo que val
 ## Qué cuida
 Cada uno con su movimiento (naranja **pasitos**, verde **carrito**, azul **picada**, blanco **péndulo**; durmiendo,
 **siesta**; en espera, el rebote) · sus estados (trabajando, durmiendo, trabado, terminado) · el brillo de los que trabajan y
-el arcoíris con los 4 · cómo avisan · cómo piden «Te toca a ti» · cómo entregan y celebran.
+el arcoíris con los 4 · cómo avisan · cómo piden «Te toca a ti» · cómo entregan y celebran: **Choca los cinco**, una vez por entrega
+completa (Juan, 1-ene-2027; Decisión 270).
 
 ## Pasos de la ronda (en orden)
 1. Mira lo que cambió en sus partes desde la última ronda (los dos repos).

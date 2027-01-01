@@ -65,6 +65,8 @@
     busca: null,
     /* Los 4 primero (Decisión 198): pend, lo que pide algo y no se ha resuelto; avance, { rol: «mueve» | «atorado» } */
     pend: [], avance: {}, dicho: "",
+    /* quién entregó y todavía no choca los cinco; estaba, el transform de cada uno al terminar (Decisión 270) */
+    falta: [], estaba: {},
     /* linea, el trámite que la isla enseña con sus pasos: { quien, texto, pasos, tocar } (Decisión 124) */
     linea: null,
     /* la isla con señal y batería (Decisión 157): dat, lo último que mandó la app { bateria, cargando, senal }; juntas, de qué lado quedó la pila */
@@ -616,6 +618,23 @@
     horaPoner(); lineaPintar();   // y los pasos del trámite (Decisión 124)   // AlmaIslaReglas.horaVisible (Decisión 142): la fila pasa por donde iOS pone la señal y la batería (Decisión 087)   // la fila no llega a la hora: cuelga hacia abajo   // la isla grande del iPhone llega a la hora de iOS
     numeroPoner(fi); esperar();   // el número junto a Los 4 (Decisión 198)
     acomodar();   // la fecha, a un lado de donde quedaron Los 4 (Decisión 231)
+    chocar();
+  }
+  /* CHOCA LOS CINCO (Juan, 1-ene-2027): quien entrega choca con su vecino, una vez por entrega. Cuándo, con quién y cómo lo
+     dice AlmaIslaReglas (porChocar, chocaPlan, chocar). Si aquí no se ven (un aviso, una pantalla encima, la página
+     escondida), espera: se llama al pintar, al sentarse y cuando vuelven a verse. Mueve .i4-k (translate y scale, aparte del vuelo y de
+     su movimiento de siempre). Decisión 270 (docs/decisiones/270-choca-los-cinco.md) */
+  function chocar(retraso) {
+    if (!S.falta.length) return;
+    var e = S.el, fi = filaAhora(), us = ROLES.map(function (r) { return $q('.i4-u[data-r="' + r + '"]'); });
+    if (!e || !fi || e.hidden || d.hidden || S.mira || S.busca || e.getAttribute("data-ve") !== "los4" || us.some(function (u) { return !u || u.classList.contains("dentro"); })) return;
+    var plan = REG.chocaPlan(S.falta, S.v), ahora = w.performance ? performance.now() : Date.now(), C = w.AlmaCuatroColores, claro = e.getAttribute("data-fondo") === "claro";
+    S.falta = [];
+    us.forEach(function (u) { if (u._v) retraso = Math.max(retraso || 0, u._v.desde + u._v.dura - ahora); });   // primero llegan a su sitio
+    REG.chocar(us.map(function (u, i) { return { mueve: u.querySelector(".i4-k"), calma: u.querySelector(".i4-a"), desde: S.estaba[ROLES[i]], x: fi.puntos[i].x }; }), plan, {
+      ms: ms, cara: fi.cara, salto: fi.debajo ? 0 : Math.max(2, fi.puntos[0].y - fi.cara / 2 - 1), retraso: retraso || 0,   // junto a la isla, sin salirse por arriba
+      caja: e, y: fi.puntos[0].y, colores: ROLES.map(function (r) { return claro && C && C.claro ? C.claro(r) : col(r); })
+    });
   }
   /* la Espera viva: solo los que descansan en su casa (apagados, libres, durmiendo o que terminaron; no adentro de la isla
      con un aviso ni trabajando). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
@@ -655,7 +674,7 @@
   function verQue() {
     var e = S.el; if (!e) return;
     var v = REG.queSeVe({ linea: !!S.actual && !S.mira, escucha: !!S.actual && REG.tamanoDe(S.actual) === "escucha", tapada: S.tapada, barra: !!S.ap && REG.barraDeIos(S.ap) && S.casa && enBarra() });
-    if (e.getAttribute("data-ve") !== v) e.setAttribute("data-ve", v);
+    if (e.getAttribute("data-ve") !== v) { e.setAttribute("data-ve", v); if (v === "los4") chocar(ms(350)); }   // ya se ven: lo que esperaba
     e.classList.toggle("cede", enBarra());   // el toque de Los 4 no tapa el saludo ni el aviso de la barra (en el iPad su zona baja hasta ella)
   }
   function claseDe(a) { if (a.de !== "cuatro") return "otro"; return a.tipo === "pide" || a.tipo === "apagados" ? "pide" : a.tipo === "termino" ? "ok" : a.tipo === "trabado" ? "mal" : ""; }
@@ -1031,7 +1050,7 @@
     if (!v || !v.ok) {
       /* sin Los 4: se van sus avisos; los de los demás (y el estado) siguen */
       S.v = null; S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; }); S.pend = S.pend.filter(function (x) { return x.de !== "cuatro"; });
-      S.trabajaba = false; S.termino = null; reposo();
+      S.trabajaba = false; S.termino = null; S.falta = []; reposo();
       if (S.actual && S.actual.de === "cuatro") { limpiarT(); S.actual = null; cerrarTarjeta(true); S.el.classList.remove("avisa", "lleno"); verQue(); ponerForma(REG.forma(null, ap)); horaPoner(); despues(siguiente, ms(300)); }
       sentar(false, false);
       /* la Isla simulada se ve siempre, aunque no haya Los 4 (la barrita); la de verdad no necesita nada (la pinta iOS) */
@@ -1049,6 +1068,8 @@
     S.el.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
     S.el.style.setProperty("--c4-r", (ms(1000) / 1000).toFixed(3));
     S.el.classList.toggle("llena", !on());
+    S.falta = REG.porChocar(S.falta, antes, v); S.estaba = {};
+    S.falta.forEach(function (r) { var a = $q('.i4-u[data-r="' + r + '"] .i4-a'); try { S.estaba[r] = getComputedStyle(a).transform; } catch (x) {} });   // antes de vestir: de ahí sale, sin saltar
     vestir();
     esperar();
     Object.keys(S.respondido).forEach(function (r) { if (!REG.pide(agente(r))) delete S.respondido[r]; });
@@ -1063,6 +1084,7 @@
     if (!S.actual) { ponerForma(reposoForma()); sentar(false, !antes); var f = $q(".i4-f"); f.tabIndex = ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos"); }
     /* solo entra lo que pide algo: el paso, el «terminó» y el «se trabó» los cuentan Los 4 con su movimiento y su aro (Decisión 198) */
     encolar(REG.avisosDe(antes, v).filter(function (a) { return a.fijo; }).map(function (a) { a.de = "cuatro"; a.quien = NOMBRE[a.rol]; return a; }));
+    chocar(); S.estaba = {};
     return true;
   }
 

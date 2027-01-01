@@ -53,17 +53,18 @@ const TIPOS = { html: 'text/html; charset=utf-8', js: 'application/javascript; c
   jsx: 'application/javascript; charset=utf-8', jpeg: 'image/jpeg', gif: 'image/gif', ico: 'image/x-icon', otf: 'font/otf', ttf: 'font/ttf',
   pdf: 'application/pdf', txt: 'text/plain; charset=utf-8', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', wasm: 'application/wasm', v: 'text/plain; charset=utf-8' };
 const AASA = '/.well-known/apple-app-site-association';
-const FUERA = /^\/(\.github|apps-script|tools|kits|specs|docs|trabajos|playbooks|node_modules)\//;
+const FUERA = /^\/(\.github|apps-script|tools|kits|specs|docs|trabajos|playbooks)\//;
+const PUBLICA = /\.(html|js|css|json|svg|png|jpg|webp|mp4|woff2?|wav|mp3|m4a|wasm)$/;   // como servido_hub (.github/cupo_kv.py)
 function tipoDe(ruta) {
   if (ruta === AASA) return 'application/json';
-  if (FUERA.test(ruta) || /(^|\/)\./.test(ruta)) return '';
+  if (/\/\/|\\/.test(ruta) || FUERA.test(ruta) || /(^|\/)\./.test(ruta) || !PUBLICA.test(ruta)) return '';   // «//» se saltaba FUERA
   const m = /\.([a-z0-9]+)$/i.exec(ruta);
   return (m && TIPOS[m[1].toLowerCase()]) || '';
 }
 async function deGithub(ruta) {
   const ct = tipoDe(ruta);
   if (!ct) return null;
-  const r = await fetch('https://raw.githubusercontent.com/jforce15-coder/Hub-Spacioam/main' + ruta.split('/').map(encodeURIComponent).join('/'), { cf: { cacheEverything: true, cacheTtl: 300 } });
+  const r = await fetch('https://raw.githubusercontent.com/jforce15-coder/Hub-Spacioam/main' + ruta.split('/').map(encodeURIComponent).join('/'), { redirect: 'manual', cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '404': 30, '429': 0, '500-599': 0 } } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('GitHub ' + r.status);
   return { value: await r.arrayBuffer(), metadata: { ct } };

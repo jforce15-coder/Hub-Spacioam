@@ -958,10 +958,13 @@
           casa: el._fiCasa || { x: r.left + r.width / 2, y: r.top + r.height / 2 }, agarrado: !!f.ag };
       });
     },
-    /* ¿Lo tiene escondido el velo del vidrio (veloVidrio) por un momento? Para la página sigue en escena: quien mide si un
-       botón «se ve» por su opacidad lo cuenta como visible (inicio.html, visible; si no, la Carpeta y el Navegador se
-       esconden mientras la escena cruza la barra). Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md) */
-    velado: function (el) { var f = el && el._fi; return !!(f && f.vk != null && f.vk < 1); },
+    /* ¿Lo esconde la física por un momento? El velo del vidrio (veloVidrio) o la entrada: espera su turno, lo saca una escena
+       (oculto) o está apareciendo (ent). Para la página sigue en escena: quien mide si un botón «se ve» por su opacidad lo
+       cuenta como visible (inicio.html, AlmaApertura.seVe). Si no, a media apertura la página creía que no estaban «Pregúntale»
+       ni «Iniciar llamada» y escondía la Carpeta, que ya se veía: un objeto blanco, por un momento, arriba a la izquierda
+       (Juan, 18-dic-2026; en Globo y Flotan; .github/esquina-limpia-navegador.js, 3).
+       Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md) */
+    velado: function (el) { var f = el && el._fi; return !!(f && (f.espera > 0 || f.oculto || f.ent || (f.vk != null && f.vk < 1))); },
     agarrar: function (el) {
       if (!el || !F.corre) return false; var f = fis(el), r = el.getBoundingClientRect();
       f.ag = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; f.lev = false; f.caida = false; f.lleva = null; return true;

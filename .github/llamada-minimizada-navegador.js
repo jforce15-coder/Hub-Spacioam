@@ -29,7 +29,7 @@ function servir() {
   });
 }
 const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
-const tel = (W) => W < 700;
+const tel = (W) => W < 700 || W === 844;   // 844 × 390: el iPhone acostado
 const UA = (W) => 'Mozilla/5.0 (' + (tel(W) ? 'iPhone; CPU iPhone OS 18_0' : 'iPad; CPU OS 18_0') + ' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 async function pagina(browser, base, W, H) {
   const ctx = await browser.newContext({ userAgent: UA(W), viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
@@ -49,7 +49,7 @@ async function pagina(browser, base, W, H) {
     return route.continue();
   });
   const p = await ctx.newPage(), cd = await ctx.newCDPSession(p);
-  await cd.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: H > 800 && tel(W) ? 59 : 20, bottom: H > 800 ? 34 : 0, left: 0, right: 0 } });   // el área segura de ese aparato (390: con isla)
+  await cd.send('Emulation.setSafeAreaInsetsOverride', { insets: W === 844 ? { top: 0, bottom: 21, left: 59, right: 59 } : { top: H > 800 && tel(W) ? 59 : 20, bottom: H > 800 ? 34 : 0, left: 0, right: 0 } });   // el área segura de ese aparato (390: con isla)
   p._errores = []; p.on('pageerror', (e) => p._errores.push(e.message));
   await p.goto(base + 'alma/inicio.html', { waitUntil: 'load' });
   await p.waitForTimeout(3500);
@@ -93,12 +93,30 @@ const medir = (p, ms) => p.evaluate((ms) => new Promise((fin) => {
     if (t < ms) requestAnimationFrame(paso); else fin({ vistos, cuadros, peor: Math.round(peor), fuera, coral });
   })();
 }), ms);
+/* La caja y la fila de arriba (Los 4, la barra y Ajustes): en cada cuadro, lo que se enciman y por dónde va la caja */
+const fila = (p, ms) => p.evaluate((ms) => new Promise((fin) => {
+  const m = document.querySelector('#sa-nav-root .san-mcap'), t0 = performance.now(), ys = []; let peor = 0, con = '', cuadros = 0, n = 0;
+  (function paso() {
+    if (+getComputedStyle(m).opacity > .5) {
+      cuadros++; const c = m.getBoundingClientRect(); ys.push(Math.round(c.top)); n = 0;
+      document.querySelectorAll('.isla4 .i4-u, .isla4 .i4-num, #b-ajustes, #b-notas, #b-arch, #ini-arriba, #tb-hora .th-p').forEach((e) => {
+        const q = e.getBoundingClientRect(); if (!q.width || !q.height || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+        n++; const x = Math.min(c.right, q.right) - Math.max(c.left, q.left), y = Math.min(c.bottom, q.bottom) - Math.max(c.top, q.top);
+        if (x > 1 && y > 1 && Math.min(x, y) > peor) { peor = Math.round(Math.min(x, y)); con = e.id || e.className; }
+      });
+    }
+    if (performance.now() - t0 < ms) return requestAnimationFrame(paso);
+    const c = m.getBoundingClientRect(), a = document.getElementById('b-ajustes'), q = a.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2), b = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+    fin({ peor, con, cuadros, piezas: n, y: ys[ys.length - 1], pasos: new Set(ys).size, ajustes: !!(e && a.contains(e)), pasa: !(b && m.contains(b)) });
+  })();
+}), ms);
+const habla = (p, txt, cada) => p.evaluate(([txt, cada]) => { const pal = txt.split(' '), t0 = Date.now() + 100; AlmaVoz.evento({ tipo: 'karaoke', palabras: pal.map((t, i) => ({ t, a: t0 + i * cada, b: t0 + i * cada + cada - 10 })) }); }, [txt, cada]);
 const FRASES = ['Hola, Juan.', 'Claro, revisé las llegadas de hoy y todo está listo para la tarde, sin pendientes de limpieza.'];
 (async () => {
   const { s, base } = await servir();
   const browser = await chromium.launch();
   try {
-    for (const [W, H] of [[390, 844], [375, 667], [820, 1180]]) {
+    for (const [W, H] of [[390, 844], [375, 667], [844, 390], [820, 1180]]) {
       const { p, ctx } = await pagina(browser, base, W, H);
       await p.evaluate(DONDE);
       if (tel(W)) { await llama(p); await p.waitForTimeout(5000); }
@@ -120,6 +138,17 @@ const FRASES = ['Hola, Juan.', 'Claro, revisé las llegadas de hoy y todo está 
         const se = await p.evaluate(() => +getComputedStyle(document.querySelector('#sa-nav-root .san-mcap')).opacity);
         ok(se < .05, `${W}×${H}: cuando Alma calla, la caja se va (opacidad ${se})`);
       }
+      /* Lo que dice Alma no se encima con Los 4 ni con Ajustes (1-ene-2027): baja justo debajo de la fila, y si la fila se va o vuelve, va y viene
+         con su curva, sin brinco. La fila no se mueve: su lugar solo lo cambia Juan (Decisión 200). */
+      await habla(p, FRASES[1], 600); await p.waitForTimeout(700);
+      const f1 = await fila(p, 1200);
+      if (FOTOS) await p.screenshot({ path: path.join(FOTOS, `fila-${W}x${H}.png`) });
+      ok(f1.cuadros > 5 && f1.piezas > 4 && f1.peor === 0, `${W}×${H}: la caja no se encima con Los 4, la barra ni Ajustes (${f1.peor ? f1.peor + ' px con ' + f1.con : f1.piezas + ' piezas, la caja en ' + f1.y})`);
+      ok(f1.ajustes && f1.pasa, `${W}×${H}: Ajustes se toca y la caja deja pasar los toques`);
+      await p.addStyleTag({ content: 'html.sin-fila :is([data-fisica-grupo=arriba], .isla4 .i4-u, .isla4 .i4-num) { visibility: hidden !important; }' });
+      const va = async (q) => { await p.evaluate((q) => document.documentElement.classList.toggle('sin-fila', q), q); return fila(p, 1500); }, f2 = await va(true), f3 = await va(false);
+      ok(f2.y <= f1.y && (W === 844 ? f2.y === f1.y : f1.y - f2.y > 20 && f2.pasos > 3 && f3.pasos > 3) && Math.abs(f3.y - f1.y) <= 6, `${W}×${H}: sin fila queda en su lugar y con ella vuelve, sin brinco (${f1.y} → ${f2.y} → ${f3.y}; ${f2.pasos} y ${f3.pasos} pasos)`);
+      await p.waitForTimeout(6000);
       await p.evaluate(() => AlmaIsla.tocar()); await p.waitForTimeout(6000); const v = await roca(p);
       if (FOTOS) await p.screenshot({ path: path.join(FOTOS, `vuelve-${W}x${H}.png`) });
       ok(v.voz && v.d > 60 && v.d < 90 && v.x > W / 2 && v.y > H / 2 && (!antes || Math.hypot(v.x - antes.x, v.y - antes.y) < 14), `${W}×${H}: al tocar la isla vuelve la llamada con su chat de voz y la roca junto al cuadro (${v.d} px en ${v.x}, ${v.y}${antes ? '; antes ' + antes.x + ', ' + antes.y : ''})`);

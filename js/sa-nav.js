@@ -431,7 +431,8 @@
        pantalla»): la misma caja, más chica y en vidrio oscuro (va sobre cualquier página), junto al botón y hacia el centro de
        la pantalla, sin tocarlo nunca (mcapLugar). Es un espejo de .san-ov-cap: lo que sale ahí sale aquí. */
     ".san-scope .san-mcap{position:fixed;left:50%;top:0;z-index:calc(var(--san-z) + 11);width:min(360px,calc(100% - 32px));box-sizing:border-box;pointer-events:none;padding:9px 15px;border-radius:16px;background:rgba(46,42,40,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 24px -12px rgba(40,30,25,.45);color:#FFFDFB;font:500 14px/1.42 Montserrat,system-ui,sans-serif;text-align:center;opacity:0;transform:translate(-50%,6px);transition:opacity .35s cubic-bezier(.45,0,.55,1),transform .45s cubic-bezier(.22,.61,.36,1)}",
-    ".san-scope .san-mcap.on{opacity:1;transform:translate(-50%,0)}",
+    ".san-scope .san-mcap:not(.on){transform:translate(-50%,calc(var(--mcap-baja,0px) + 6px))}",   // --mcap-baja: cuánto baja por la fila de arriba (mcapAparta)
+    ".san-scope .san-mcap.on{opacity:1;transform:translate(-50%,var(--mcap-baja,0px))}",
     ".san-scope .san-mcap:not(.kar){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance}",
     ".san-scope .san-mcap.kar{text-align:left;font:400 17px/1.36 var(--letra-alma,Montserrat,sans-serif)}",
     ".san-scope .san-mcap .ka{opacity:.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-mask-image:linear-gradient(180deg,transparent,#000 75%);mask-image:linear-gradient(180deg,transparent,#000 75%)}",
@@ -8317,8 +8318,33 @@
     var c = anchorPt(st.anchor, true), r = RT.boton * K() / 2, H = VH(), h = m.offsetHeight || 60, il = AL.enIsla ? islaLugar() : null;
     if (il) { c = { x: il.x, y: il.y }; r = il.d / 2 + 6; }   // Alma en la isla (Decisión 059): la nota va debajo de la isla, sin agrandarla
     var arriba = c.y > H / 2;
-    var y = arriba ? c.y - r - MCAP_HUECO - h : c.y + r + MCAP_HUECO;
-    m.style.top = Math.round(clamp(y, 16, Math.max(16, H - 16 - h))) + "px";
+    var y = Math.round(clamp(arriba ? c.y - r - MCAP_HUECO - h : c.y + r + MCAP_HUECO, 16, Math.max(16, H - 16 - h)));
+    m.style.top = y + "px";
+    mcapAparta(m, y, h, arriba, H);
+  }
+  /* La caja no se encima con la fila de arriba (Los 4, la barra y Ajustes): mide la de verdad y baja justo debajo; sin fila, o si no
+     la toca, se queda en su lugar. Se mueve la caja, nunca la fila (Decisión 200, docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md).
+     Baja con su misma curva (--mcap-baja va en su transform); escondida, ya está en su lugar antes de entrar. Los botones levitan
+     unos px: un cambio de menos de 6 no la mueve. */
+  var MCAP_FILA = "[data-fisica-grupo='arriba'],.isla4 .i4-u,.isla4 .i4-num", mcB = 0, mcT = 0;
+  function mcapAparta(m, y, h, arriba, H) {
+    var on = m.classList.contains("on"), t = performance.now(); if (on && t - mcT < 120) return; mcT = t;
+    var b = 0;
+    if (!arriba) {
+      var fila = [], L = (VW() - m.offsetWidth) / 2;
+      Array.prototype.forEach.call(d.querySelectorAll(MCAP_FILA), function (e) { var q = e.getBoundingClientRect(); if (q.width && q.height && (!e.checkVisibility || e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) fila.push(q); });   // sin controlVisible: el vidrio de la barra va aria-hidden y también cuenta
+      b = Math.min(mcapBaja({ left: L, right: L + m.offsetWidth, top: y, alto: h }, fila, MCAP_HUECO), Math.max(0, H - 16 - h - y));
+    }
+    if (Math.abs(b - mcB) < 6 && (b > 0) === (mcB > 0)) return;
+    mcB = b; if (!on) m.style.transition = "none";
+    m.style.setProperty("--mcap-baja", b + "px");
+    if (!on) { void m.offsetWidth; m.style.transition = ""; }
+  }
+  /* Pura: cuánto baja la caja c { left, right, top, alto } para quedar con su aire debajo de lo que toca; 0 si no toca nada */
+  function mcapBaja(c, fila, aire) {
+    var y = c.top, otra = true, n = 0;
+    while (otra && n++ < 8) { otra = false; for (var i = 0; i < fila.length; i++) { var q = fila[i]; if (q.left < c.right && q.right > c.left && q.top < y + c.alto && q.bottom + aire > y) { y = Math.ceil(q.bottom + aire); otra = true; } } }
+    return y - c.top;
   }
   function mcapPinta() {
     var m = E.mcap; if (!m) return;
@@ -10416,8 +10442,8 @@
       var D = M.dedo; if (!D || D.id !== e.pointerId) return; var p = lugar(e);
       if (!D.lejos) {
         var dx = Math.abs(p.x - D.p.x), dy = D.p.y - p.y; if (Math.hypot(e.clientX - D.x, e.clientY - D.y) <= DEDO_PX) return;
-        if (cual(D.p) === 0 && dy > dx) { suelta({ pointerId: D.id, type: "pointercancel" }); return; }   // de la lupa hacia afuera no es girar: es del botón (la Cámara abre Moments, Decisión 064)
-        D.lejos = true; D.m = [[Math.max(D.t, e.timeStamp - 40), D.x0]]; M.mudo = false; try { marco.setPointerCapture(e.pointerId); } catch (x) {}
+        if (cual(D.p) === 0 && dy > dx) { D.sube = true; return; }   // de la lupa hacia afuera todavía no es girar: es del botón (la Cámara abre Moments, Decisión 064). No se suelta: un pulgar que arranca en diagonal gira en cuanto va de lado
+        if (D.sube) D.u = p; D.lejos = true; D.m = [[Math.max(D.t, e.timeStamp - 40), D.x0]]; M.mudo = false; try { marco.setPointerCapture(e.pointerId); } catch (x) {}
       }
       D.x0 -= avance(D.u, p); D.u = p; var x = D.x0; if (!M.sin) x = x < 0 ? x * .35 : x > M.n - 1 ? M.n - 1 + (x - M.n + 1) * .35 : x;
       D.m.push([e.timeStamp, D.x0]); while (D.m.length > 2 && e.timeStamp - D.m[0][0] > 90) D.m.shift();
@@ -10432,10 +10458,10 @@
       }
       if (M.modo === "dedo") iman(Math.round(M.x), 13);
       if (no) return; if (D.giraba) { M.arr = Date.now(); if (e.stopPropagation) e.stopPropagation(); return; }   // tocarla mientras gira la para: no abre
-      vibra("elige");
+      if (!D.sube) vibra("elige");
     }
     function abreAlRecorrer() { var a = o.abreAlRecorrer; return typeof a === "function" ? !!a() : a !== false; }
-    marco.addEventListener("pointerdown", baja); marco.addEventListener("pointermove", sigue); marco.addEventListener("pointerup", suelta, true); marco.addEventListener("pointercancel", suelta, true); marco.addEventListener("lostpointercapture", suelta);
+    marco.addEventListener("pointerdown", baja); marco.addEventListener("pointermove", sigue); marco.addEventListener("pointerup", suelta, true); marco.addEventListener("pointercancel", suelta, true); marco.addEventListener("lostpointercapture", function (e) { if (e.target === marco) suelta(e); });   // en un teléfono el dedo nace del botón: cuando la rueda lo toma, el botón avisa que lo perdió y eso no es soltar. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md)
     d.addEventListener("visibilitychange", function () { if (d.hidden && M.dedo) suelta({ pointerId: M.dedo.id, type: "pointercancel" }); });
     /* el click que llega después de girar no abre; el que cae entre dos botones es del más cercano: ningún toque muere */
     marco.addEventListener("click", function (e) {

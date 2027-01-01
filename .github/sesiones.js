@@ -993,6 +993,15 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const m = JSON.parse(c._props.SESIONES_SIN_TRABAJO); m.ult -= 21 * 60000; c._props.SESIONES_SIN_TRABAJO = JSON.stringify(m);
   ok(c.sesSinTrabajoRevisar_().length === 0 && bitacora(c).filter(x => x[3] === 'sesion_sin_trabajo').length === 1, '25 · a los 20 min mira otra vez, pero el mismo aparato no se repite en la hora');
   ok(/sesSinTrabajoRevisar_\(\)/.test(fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8')), '25 · procesarCola lo llama (Código.js)');
+  ok(/aparatos activos: 1/.test(avisos[0]) && /\d{4}-\d\d-\d\dT.* a \d{4}-/.test(avisos[0]), '25 · la línea dice cuántos aparatos están activos y el intervalo sin trabajo');
+  ok(c0.sesSinTrabajoVivos_({}, { iphone: T - 40 * 60000 }, T).join() === 'iphone', '25 · un aparato que latió en la hora y ya se cerró cuenta (el 31-dic marcó 0 por esto)');
+  ok(c0.sesSinTrabajoVivos_({}, { iphone: T - 70 * 60000 }, T).length === 0, '25 · uno que dejó de latir hace más de una hora no');
+  ok(c0.sesSinTrabajoVivos_({ safari: { ts: T - 5000 } }, {}, T).join() === 'safari', '25 · Safari cuenta si late ahora');
+  const k = caja(), h = Date.now(), isoK = mm => new Date(h - mm * 60000).toISOString();
+  k._hojas.ALMA_SESIONES = [k.SES_CAB_.slice(), [isoK(40), '', 'iphone', 'turno', 'iPad → iPhone', 'x']];
+  k._cache.ses_ult_iphone = String(h - 35 * 60000);   // tomó el turno, latió 5 min y se cerró: ya no late al revisar
+  k.console = Object.assign({}, k.console, { warn: () => {} });
+  ok((k.sesSinTrabajoRevisar_() || []).map(x => x.ap).join() === 'iphone', '25 · el iPhone que tomó el turno y se cerró antes de revisar deja su fila');
 }
 
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }

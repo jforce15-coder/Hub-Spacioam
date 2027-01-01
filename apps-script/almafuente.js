@@ -477,6 +477,12 @@ var ALMA_FUENTE_ = {
     ],
     "linea": "En la app: abre Apple Pay."
    },
+   "abrir_pantalla": {
+    "canales": [
+     "voz"
+    ],
+    "linea": "En la app: abre una pantalla de Alma (Entretenimiento, Música, Lectura…)."
+   },
    "guiar_camino": {
     "canales": [
      "voz"

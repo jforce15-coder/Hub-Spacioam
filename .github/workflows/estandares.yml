@@ -86,6 +86,10 @@ jobs:
         # 2-dic-2026: la redirección de .html abría el inicio de la app como una página más y la pantalla «Conectando…».
         run: node .github/hub-kv.mjs
 
+      - name: El Hub y las web apps siguen abriendo cuando Cloudflare KV no responde (salen de GitHub)
+        # 1-ene-2027: se acabaron las lecturas del día y se cayeron las seis páginas a la vez (error 1101). Decisión 273.
+        run: node .github/hub-sin-kv.mjs
+
       - name: La entrega privada de una versión especial de Alma solo le contesta a su boleto y al robot de alma-app
         # 26-dic-2026 (Juan): la app firmada y el identificador del iPhone nunca pasan por un lugar público.
         run: node .github/alma-entrega.mjs

@@ -1,0 +1,38 @@
+/* LAS PÁGINAS NO SE CAEN SIN KV (Juan, 1-ene-2027: «No están funcionando las plataformas»). Con un KV que falla como cuando se
+   agota el cupo del día, el Hub y las web apps tienen que salir de GitHub; si GitHub tampoco responde, una página de pausa, nunca
+   una excepción (error 1101). Decisión 273 (docs/decisiones/273-las-paginas-no-se-caen-sin-kv.md). node .github/hub-sin-kv.mjs */
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+const yo = path.dirname(fileURLToPath(import.meta.url));
+const trae = async (f) => (await import(pathToFileURL(path.join(yo, '..', 'infra', 'cloudflare', f)).href)).default;
+const hub = await trae('hub-spacioam-kv.js'), web = await trae('web-app-kv.js');
+let fallo = 0, pedidos = [], github = 'bien', lecturas = 0;
+const ok = (c, m) => { console.log((c ? '✓ ' : '::error::') + m); if (!c) fallo = 1; };
+const ARCHIVOS = { 'Hub-Spacioam/main/alma/inicio.html': 'inicio', 'Hub-Spacioam/main/404.html': 'no está', 'Hola-spacioam/main/index.html': 'hola', 'Epi-spacioam/main/index.html': 'epi', 'mi-spacioam/main/index.html': 'mi', 'Grow-spacioam/main/index.html': 'grow', 'Docs-spacioam/main/index.html': 'docs' };
+globalThis.fetch = async (u) => {
+  pedidos.push(u);
+  if (github === 'caido') return new Response('x', { status: 503 });
+  const k = String(u).replace('https://raw.githubusercontent.com/jforce15-coder/', '');
+  return k in ARCHIVOS ? new Response(ARCHIVOS[k]) : new Response('404', { status: 404 });
+};
+const roto = { getWithMetadata: async () => { throw new Error('KV get() limit exceeded for the day.'); } };
+const pide = async (w, u, env) => { const r = await w.fetch(new Request(u), env); return { s: r.status, t: await r.text(), ct: r.headers.get('content-type') || '' }; };
+let r = await pide(hub, 'https://hub.spacioam.com/alma/inicio.html', { P: roto });
+ok(r.s === 200 && r.t === 'inicio' && /^text\/html/.test(r.ct), 'sin KV, el Hub sale de GitHub y con su tipo');
+for (const v of ['hola', 'epi', 'mi', 'grow', 'docs']) { r = await pide(web, 'https://' + v + '.spacioam.com/', { P: roto, V: v + '1' }); ok(r.s === 200 && r.t === v, 'sin KV, ' + v + ' sale de su propio repositorio'); }
+r = await pide(hub, 'https://hub.spacioam.com/no/existe.html', { P: roto }); ok(r.s === 404 && r.t === 'no está', 'sin KV, lo que no existe sigue dando 404');
+pedidos = []; r = await pide(hub, 'https://hub.spacioam.com/apps-script/doPost.js', { P: roto });
+ok(r.s === 404 && !pedidos.some(u => /apps-script/.test(u)), 'sin KV no se sirve lo que el Hub no publica');
+github = 'caido';
+for (const [w, u, e] of [[hub, 'https://hub.spacioam.com/alma/inicio.html', { P: roto }], [web, 'https://hola.spacioam.com/', { P: roto, V: 'hola1' }]]) { r = await pide(w, u, e); ok(r.s === 503 && /Volvemos en un momento/.test(r.t), 'sin KV ni GitHub, ' + new URL(u).host + ' muestra la pausa, no un error'); }
+r = await pide(web, 'https://hola.spacioam.com/%E0%A4%A', { P: roto, V: 'hola1' }); ok(r.s === 400, 'una dirección mal escrita da 400 en las web apps');
+const guardado = new Map(); globalThis.caches = { default: { match: async (k) => { const c = guardado.get(k); return c && c.clone(); }, put: async (k, v) => { guardado.set(k, v); } } };
+const bueno = { getWithMetadata: async (k) => { lecturas++; return k === 'hola1:/index.html' ? { value: new TextEncoder().encode('kv').buffer, metadata: { ct: 'text/html; charset=utf-8' } } : null; } };
+for (let i = 0; i < 5; i++) { r = await pide(web, 'https://hola.spacioam.com/', { P: bueno, V: 'hola1' }); if (r.t !== 'kv') ok(false, 'la memoria cambió la página'); }
+ok(lecturas === 1, 'cinco visitas seguidas gastan una sola lectura (' + lecturas + ')');
+// Los tipos de respaldo son los mismos con que se publica: sin «jsx» y «v», Epi y Docs abrían vacías.
+const fuente = fs.readFileSync(path.join(yo, '..', 'apps-script', 'publicarkv.js'), 'utf8');
+const tipos = (t, n) => { const m = new RegExp(n + ' = (\\{[\\s\\S]*?\\});').exec(t); return m ? JSON.stringify(Object.entries((0, eval)('(' + m[1] + ')')).sort()) : n; };
+for (const f of ['hub-spacioam-kv.js', 'web-app-kv.js']) ok(tipos(fs.readFileSync(path.join(yo, '..', 'infra', 'cloudflare', f), 'utf8'), 'TIPOS') === tipos(fuente, 'PUBLICAR_KV_TIPOS_'), f + ': los tipos de respaldo son los de PUBLICAR_KV_TIPOS_');
+process.exit(fallo);

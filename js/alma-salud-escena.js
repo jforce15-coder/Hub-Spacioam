@@ -2,7 +2,7 @@
    abajo y se va a ver Health… Esas transiciones tienen que ser seamless, como with ease»; en el banco «Cámara baja a Health» eligió
    la A · Baja recta). Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md)
    Una sola línea, s: 0 es el inicio, 1 es Health y 2 es Body (la misma figura, más cerca: la página ya no mueve nada). El inicio sube derecho y entero, el fondo un poco más lento (parallax), y debajo
-   viene el papel de Health con su neblina. El menú se queda en su lugar: la misma píldora guarda sus íconos y deja Health y Body,
+   viene el papel de Health con su neblina. El menú se queda en su lugar: la misma rueda guarda sus íconos y deja Health y Body,
    con Alma chica para volver. La figura y los datos los pone la app encima (alma-app Health/EscenaSalud.swift): el escaneo nunca
    pasa por la página (Decisión 247).
      página → app: { accion: "camara_salud", meta: 0 | 1 | 2, banda, lado } (banda: lo que ocupa el menú desde su orilla, en puntos)
@@ -62,27 +62,21 @@
   }
   /* La rueda del menú (Decisión 269): su centro y su radio, en puntos de #tb-menu; null si el menú no es la rueda */
   function perilla(fr) { var q = fr.querySelector(".sa-menu-dial"), R = q && parseFloat(fr.style.getPropertyValue("--ru-r")); return R ? { x: fr.offsetLeft + parseFloat(q.style.left) + R, y: fr.offsetTop + parseFloat(q.style.top) + R, R: R } : null; }
-  /* Alma chica: con la rueda, por fuera de la perilla (de pie a la izquierda, frente al Centro de mando; acostado debajo, sin salirse de la
-     pantalla). Sin la rueda, dentro de la píldora, al principio. Devuelve lo que la píldora le deja. */
+  /* Alma chica va por fuera de la perilla: de pie a la izquierda, frente al Centro de mando; acostado debajo, sin salirse de la pantalla */
   function lugarAlma() {
-    var nav = $("#tb-menu"), fr = $("#tb-apps"); if (!nav || !fr || !S.alma) return 0;
-    var m = 6, lado = h.hasAttribute("data-ini-lado"), P = perilla(fr), pend = $("#tb-b-pend"), x, y;
-    if (P) {
-      var D = P.R + 23 + m;   // de centro a centro, lo menos para que no se toquen
-      if (lado) { y = Math.min(P.y + D, w.innerHeight - nav.getBoundingClientRect().top - 23 - m); x = Math.max(23, P.x + Math.sqrt(Math.max(0, D * D - (y - P.y) * (y - P.y)))); }
-      else { x = 26; y = pend && pend.offsetHeight ? pend.offsetTop + pend.offsetHeight / 2 : P.y - 60; }
-      S.alma.style.left = x - 23 + "px"; S.alma.style.top = y - 23 + "px"; return 0;
-    }
-    x = fr.offsetLeft; y = fr.offsetTop;
-    S.alma.style.left = (lado ? x + (fr.offsetWidth - 46) / 2 : x + m) + "px"; S.alma.style.top = (lado ? y + fr.offsetHeight - 46 - m : y + (fr.offsetHeight - 46) / 2) + "px";
-    return 46 + m;
+    var nav = $("#tb-menu"), fr = $("#tb-apps"), P = nav && fr && S.alma && perilla(fr), pend = $("#tb-b-pend"), x = 26, y; if (!P) return;
+    if (h.hasAttribute("data-ini-lado")) {
+      var D = P.R + 29;   // de centro a centro, lo menos para que no se toquen: sus 23 y 6 de aire
+      y = Math.min(P.y + D, w.innerHeight - nav.getBoundingClientRect().top - 29); x = Math.max(23, P.x + Math.sqrt(Math.max(0, D * D - (y - P.y) * (y - P.y))));
+    } else y = pend && pend.offsetHeight ? pend.offsetTop + pend.offsetHeight / 2 : P.y - 60;
+    S.alma.style.left = x - 23 + "px"; S.alma.style.top = y - 23 + "px";
   }
   function menu() { var fr = $("#tb-apps"); return fr && fr.__saMenu; }
   function opcion(k) { return $('#tb-apps button[data-app="' + k + '"]'); }
   /* meta: 0, 1 (Health) o 2 (Body): la opción que queda elegida */
   function guarda(meta) {
     var m = menu(), nav = $("#tb-menu"), si = meta > 0, va = opcion(meta === 2 ? "cuerpo" : "salud"); if (!m || !m.solo) return;
-    if (si) { if (!S.antes) S.antes = m.sel(); m.solo([opcion("salud"), opcion("cuerpo")].filter(function (b) { return b && !b.hidden; }), lugarAlma()); if (va && m.sel() !== va) m.elegir(va, { animar: true }); }
+    if (si) { if (!S.antes) S.antes = m.sel(); m.solo([opcion("salud"), opcion("cuerpo")].filter(function (b) { return b && !b.hidden; })); lugarAlma(); if (va && m.sel() !== va) m.elegir(va, { animar: true }); }
     /* al volver, queda elegida la que estaba; si era Health o Body, la de fábrica de la barra */
     else { var a = S.antes; S.antes = null; if (a === opcion("salud") || a === opcion("cuerpo")) a = opcion("camara") && !opcion("camara").hidden ? opcion("camara") : $("#tb-b-tablero"); m.solo(null, 0, a); }
     if (nav) nav.classList.toggle("vid-dia", !!si);   // sobre el papel de Health, el vidrio del día en cualquier fase

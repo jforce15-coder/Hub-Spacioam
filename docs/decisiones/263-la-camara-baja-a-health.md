@@ -11,8 +11,8 @@ En el banco eligió la A: baja derecho, sin retroceder, sin inclinarse y sin ace
 - **Una sola línea, s** (0 el inicio, 1 Health, 2 Body). El inicio sube entero, el fondo un poco más lento, y debajo vienen la neblina y la figura.
   Volver es el mismo camino al revés, y cambiar de rumbo a medio camino sigue del mismo lugar y a la misma velocidad.
 - **La app pone Health encima de la página**, no detrás: su capa sube desde abajo de la pantalla y termina donde empieza el menú.
-- **La página mueve lo suyo** y el menú de verdad se queda quieto: la misma píldora guarda sus íconos y deja Health y Body, con Alma chica
-  para volver (`SAMenu.solo`).
+- **La página mueve lo suyo** y el menú de verdad se queda quieto: la misma rueda guarda sus íconos y deja Health y Body, con Alma chica
+  para volver (su `solo`).
 - **No se mandan los cuadros.** La app dice de dónde sale, a dónde va y a qué hora; cada lado resuelve la misma fórmula para esa hora.
 - **Health y Body salen en el menú solo si la app avisa `saludEnEscena`.** Sin eso, todo queda como antes.
 - Con «Reducir movimiento», un cruce de 260 ms, sin viaje.

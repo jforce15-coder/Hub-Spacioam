@@ -174,14 +174,18 @@ const mezcla = (a, b, t) => 'rgb(' + a.map((x, i) => Math.round(mez(x, b[i], t))
 const astro = () => { const y = yAstro() - caja().y, h = v.h, a = $('astro'); a.style.top = $('hora').style.top = y + 'px'; a.style.setProperty('--as', h > .3 ? mezcla([255, 176, 104], [255, 249, 236], paso(.3, .75, h)) : mezcla([205, 219, 240], [255, 176, 104], paso(.1, .3, h))); a.style.setProperty('--br', mez(.28, 1, paso(.12, .5, h))); };
 
 // ——— Letras ———
-let animan = false; const S = 'http://www.w3.org/2000/svg';
+let animan = false, medidas = false; const S = 'http://www.w3.org/2000/svg';
 for (const f of F) { f.l = document.createElementNS(S, 'line'); f.o = document.createElementNS(S, 'circle'); f.o.setAttribute('r', 2.4); $('hilos').append(f.l, f.o); f.b = document.createElement('button'); f.b.innerHTML = `<b>${f.t}</b><span>${f.d}</span>`; $('letras').append(f.b); f.k = 0; f.v = false; f.b.tabIndex = -1;
   f.b.onclick = () => { const [x, y, z] = f.n, q = Math.hypot(x, z); vuela({giro: q > .3 ? -Math.atan2(x, z) + (x > 0 ? .32 : -.32) * (Math.abs(x) < .3 ? 1 : .4) : v.giro, alto: lim(-1.1, 1.1, Math.atan2(y, q) * .75 + .1), z: 3.4, m: f.p}); uso(); }; }
 const letras = dt => {
   const cab = ancha() ? 3 : 2, ini1 = ini >= 0 && ini < .85, cerca = paso(1.25, 2, v.z);
   for (const f of F) { f.q = e3.proyecta(f.p, f.n); f.x = (f.q.x + 1) / 2 * an; f.y = (1 - f.q.y) / 2 * al; f.pt = f.q.c - Math.hypot(f.q.x, f.q.y) * mez(.10, .75, cerca) + (f.v ? .12 : 0); }
-  if (n === 1 || (n === 0 && (quietud === 0 && Math.random() < .12))) for (const f of F) if (f.q.c > .2) f.tapa = e3.tapado(f.p);
-  const buenas = F.filter(f => !ini1 && !puestas && !rec && !abierto && !f.tapa && f.q.c > (f.v ? .30 : .42) && Math.abs(f.q.x) < .97 && f.y > 70 && f.y < al - (v.z > 1.35 ? 90 : 150)).sort((a, b) => b.pt - a.pt), si = [], ocupa = [];
+  /* Lo que tapa cada letra se mide solo si alguna puede salir: con la entrada, el recorrido, la cámara o los colores no sale ninguna, y
+     medirlo (un rayo contra cada triángulo de la gafa) trababa medio segundo un aparato lento (Hub #2532). La primera vez que pueden
+     salir se mide siempre, para no enseñar una tapada. */
+  const salen = !ini1 && !puestas && !rec && !abierto;
+  if (salen && (n === 1 || (n === 0 && quietud === 0 && (Math.random() < .12 || !medidas)))) { medidas = true; for (const f of F) if (f.q.c > .2) f.tapa = e3.tapado(f.p); }
+  const buenas = F.filter(f => salen && !f.tapa && f.q.c > (f.v ? .30 : .42) && Math.abs(f.q.x) < .97 && f.y > 70 && f.y < al - (v.z > 1.35 ? 90 : 150)).sort((a, b) => b.pt - a.pt), si = [], ocupa = [];
   for (const f of buenas) { if (si.length >= cab) break; const w = f.b.offsetWidth || 150, h = f.b.offsetHeight || 40, der = f.lado === undefined || !f.v ? f.x > an / 2 : f.lado; let hecho = null;
     for (const sg of f.y < al * .5 ? [-1, 1] : [1, -1]) for (const sep of [58, 92, 130]) { if (hecho) break; const x = lim(sg && an < 600 ? 14 : 80, an - w - 14, der ? f.x + 16 - (an < 600 ? w * .7 : 0) : f.x - 16 - w * (an < 600 ? .3 : 1)), y = f.y + sg * sep - (sg < 0 ? h : 0); if (y < 84 || y + h > al - (v.z > 1.35 ? 88 : 150)) continue; if (x < 66 && y + h > al * .19 && y < al * .63 && an >= 600) continue; if (ocupa.some(p => x < p.x + p.w + 10 && x + w + 10 > p.x && y < p.y + p.h + 10 && y + h + 10 > p.y)) continue; hecho = {x, y, w, h, sg}; }
     if (!hecho) continue; ocupa.push(hecho); f.lado = der; f.r = hecho; si.push(f); }
@@ -218,7 +222,7 @@ for (const k of ['pointerdown', 'keydown', 'wheel']) addEventListener(k, e => { 
 document.addEventListener('visibilitychange', () => { if (document.hidden) para(); else { antes = performance.now(); hueco = 0; if (!puestas) reposa(9000); } });
 pinta(); diHora();
 try {
-  const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-29a');
+  const {crear, TOMAS} = await import('./wearables-escena.js?v=2027-01-01c');
   e3 = await crear(cv, p => { $('carga').textContent = 'Preparando el estudio ' + Math.round(p * 100) + ' %'; }); e3.tomas = matchMedia('(pointer:coarse)').matches ? 40 : TOMAS; e3.vec = m => new e3.T.Vector3(...m);
   pinta(); mide(); new ResizeObserver(mide).observe(cv); if (ini < 0) ini = 0; reposa(location.hash === '#probar' ? 20000 : 6500); pide(); cv.classList.add('on'); $('carga').style.opacity = 0; cv.addEventListener('webglcontextrestored', pide); if (location.hash === '#probar') { invita(); motor().catch(() => {}); }   // un enlace nunca enciende la cámara: la enciende tu toque
 } catch (x) { console.error(x); $('carga').textContent = 'La vista 3D no abrió. Revisa el internet y vuelve a entrar.'; $('pista').style.opacity = 0; }

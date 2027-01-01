@@ -766,6 +766,10 @@ jobs:
         # se volvía un pedido de texto en vez de abrir la llamada con Claudio.
         run: node .github/calle-rapida.js apps-script
 
+      - name: En la llamada, la primera vuelta de la secretaria empieza solo si cabe lo que suele tardar (dobles)
+        # Guardia 1-ene-2027: la primera vuelta arrancó con 1,7 s de plazo, tardó 9,4 s y la secretaria contestó a los 20,7 s.
+        run: node .github/llamada-primera-vuelta.js apps-script
+
       - name: Modo calle táctico con comandos cortos («Copiado», «Listo», una sola confirmación, solo el dato en 12 palabras como mucho)
         # 17-nov: Juan pidió que en Modo calle Alma conteste como comando corto («listo Llorens»).
         run: node .github/calle-comandos.js apps-script

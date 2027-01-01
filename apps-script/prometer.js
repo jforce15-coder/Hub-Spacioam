@@ -87,13 +87,23 @@ function prometerResultadoEnvio_(tr) {
 /* transcript de ElevenLabs: [{ role, message, time_in_call_secs, tool_calls, tool_results }]. Lo dicho en un turno cuenta
    solo con un resultado de turnos anteriores (el de su mismo turno llegó después de hablar). Devuelve lo sin respaldo. */
 function prometerSinRespaldo_(transcript) {
-  var respaldo = false, sin = [];
+  var respaldo = false, pantalla = false, sin = [];
   (transcript || []).forEach(function (m) {
     var txt = String((m && m.message) || '');
     if (m && m.role === 'agent' && txt && PROMETER_DICHO_RE_.test(txt) && !respaldo) sin.push({ seg: Number(m.time_in_call_secs || 0), dicho: txt.replace(/\s+/g, ' ').slice(0, 160) });
-    ((m && m.tool_results) || []).forEach(function (tr) { if (prometerResultadoEnvio_(tr)) respaldo = true; });
+    else if (m && m.role === 'agent' && txt && !pantalla && typeof PROMETER_PANTALLA_RE_ !== 'undefined' && PROMETER_PANTALLA_RE_.test(txt)) sin.push({ seg: Number(m.time_in_call_secs || 0), dicho: txt.replace(/\s+/g, ' ').slice(0, 160), pantalla: true });
+    ((m && m.tool_results) || []).forEach(function (tr) { if (prometerResultadoEnvio_(tr)) respaldo = true; if (typeof prometerPantallaAbierta_ === 'function' && prometerPantallaAbierta_(tr)) pantalla = true; });
   });
   return sin;
+}
+/* Guardia 1-ene-2027 (conv_0301mb8rv7ksf3q9men19q7rgzss): Juan pidió abrir Entretenimiento y la voz dijo «Ya te dejé la
+   pantalla lista» sin una sola herramienta. Decir que abrió una pantalla de Alma cuenta solo con un abrir_pantalla que
+   contestó abierta (manos.js; la app: alma-app PantallaAlmaReglas). Check: .github/prometer.js (parte 6). */
+var PROMETER_PANTALLA_RE_ = /\b(?:te|se|la|lo)\s+(?:dej[ée]|abr[íi])\s+(?:(?:la|el|tu|tus)\s+)?(?:pantalla|[áa]rea|entretenimiento|lectura|cocina|tablero)\b|\bpantalla\s+(?:ya\s+)?(?:est[áa]\s+|qued[óo]\s+)?(?:lista|abierta)\b/i;
+function prometerPantallaAbierta_(tr) {
+  if (!tr || String(tr.tool_name || '') !== 'abrir_pantalla') return false;
+  var j = null; try { j = typeof tr.result_value === 'string' ? JSON.parse(tr.result_value) : tr.result_value; } catch (e) { return false; }
+  return !!(j && j.abierta === true);
 }
 /* Antes del Pendiente, la verdad (envioverdad.js; Juan, 5-dic-2026): la frase sin respaldo en ESTA llamada puede contar un
    envío que salió antes (el de fondo de otra llamada, que la app abrió para contarlo). Si el registro de envíos o la
@@ -106,6 +116,7 @@ function prometerAuditarLlamada_(adm, transcript, convId) {
   var sin = prometerSinRespaldo_(transcript); if (!sin.length || !adm) return false;
   var desde = Date.now() - PROMETER_AUDITA_H_ * 3600000;
   sin = sin.filter(function (x) {
+    if (x.pantalla) return true;   // una pantalla no deja registro de envíos: sin su abrir_pantalla, no se abrió
     var v = envioVerdad_(adm, x.dicho, { desde: desde, min: 2 });
     if (v.estado === 'en_espera') return false;   // en la ventana para deshacer: sale en 2 min (envioespera.js). Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md)
     if (v.estado !== 'salio') return true;
@@ -113,6 +124,10 @@ function prometerAuditarLlamada_(adm, transcript, convId) {
     return false;
   });
   if (!sin.length) return false;
+  if (sin[0].pantalla) {
+    var tp = 'En una llamada dije «' + sin[0].dicho + '» (al segundo ' + Math.round(sin[0].seg) + ') y no abrí ninguna pantalla: no usé abrir_pantalla. Si la quieres, pídemela otra vez.';
+    try { return !!pendAvisar_(adm, tp, { origen: 'entrega', tipo: 'atencion', fallo: 'dijo que abrió una pantalla sin abrir_pantalla', pedido: 'llamada ' + String(convId || '') }); } catch (e) { console.error('prometerAuditarLlamada_: ' + e); return false; }
+  }
   var txt = 'En una llamada dije «' + sin[0].dicho + '» (al segundo ' + Math.round(sin[0].seg) + ') y no encuentro ese envío en el registro de envíos ni en la plataforma. Revísalo: ¿lo mando?';
   try { return !!pendAvisar_(adm, txt, { origen: 'entrega', tipo: 'atencion', fallo: 'dijo que salió y el envío no está en el registro ni en la plataforma', pedido: 'llamada ' + String(convId || '') }); } catch (e) { console.error('prometerAuditarLlamada_: ' + e); return false; }
 }

@@ -1,8 +1,8 @@
 /* LA ROCA SIEMPRE VISIBLE · la parte con navegador (Juan, 4-dic-2026: «en cualquier pantalla siempre tiene que estar el
    botón roca de Alma presente, visible. Si se pone una notificación, nunca tapa al botón roca»). La parte sin navegador
    (cada página la carga, ningún z-index pasa el tope) es .github/roca-siempre.js y corre en cada PR; esta abre las
-   pantallas de verdad y tarda (~1 min), así que no frena el PR (CLAUDE.md §6): se corre a mano y la repiten los bots
-   después de unir (docs/mapa-funciones.json, «roca-siempre»).
+   pantallas de verdad y tarda (unos minutos), así que no frena el PR (CLAUDE.md §6): la corren los bots después de unir
+   (.github/workflows/bots-prueba.yml, trabajo «armazon»; docs/mapa-funciones.json, «roca-siempre»).
    A 390 × 844 abre el inicio de Alma y cada hoja que encuentra (Ajustes, Pendientes, el Tablero, el chat, una hoja de
    pantalla completa y un aviso puestos encima a propósito) y comprueba con elementFromPoint, en el centro de la roca,
    que lo de arriba es la roca. Con una hoja encima, además, que la roca se fue a una esquina y no cambió de tamaño
@@ -11,13 +11,16 @@
    Antes, la apertura cuadro a cuadro (a 390 × 844 y a 1024 × 1366) y unas escenas de la siesta que llevan botones: en cada
    cuadro, en el centro de la roca y en cuatro puntos de su borde, ningún botón con física (lo que cae, lo que la roca lleva)
    está antes que la roca en elementsFromPoint (la capa de vuelo de js/alma-fisica.js y el orden de la escena de sa-nav).
-   Uso:  node .github/roca-siempre-navegador.js [--capturas <carpeta>]
+   Uso:  node .github/roca-siempre-navegador.js [--capturas <carpeta>] [--partes 1,2b]   (sin partes, todas: 0 la apertura ·
+   1 el inicio, sus hojas y su chat · 2 otras páginas · 2b los botones de una hoja · 2c las órbitas · 3 las de antes sin roca · 4 el Kindle)
    Necesita playwright (npm i playwright; npx playwright install chromium). Todo lo que iría al servidor se contesta aquí
    con datos de prueba: nada sale a internet salvo las fuentes. */
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const R = path.join(__dirname, '..');
 const ARG = process.argv.slice(2), FOTOS = ARG.includes('--capturas') ? ARG[ARG.indexOf('--capturas') + 1] : '';
+const PARTES = ARG.includes('--partes') ? ARG[ARG.indexOf('--partes') + 1].split(',') : [], va = (n) => !PARTES.length || PARTES.includes(n);
+if (PARTES.some((n) => !['0', '1', '2', '2b', '2c', '3', '4'].includes(n))) { console.log('::error::--partes: 0, 1, 2, 2b, 2c, 3 o 4'); process.exit(1); }
 const { EXCEPCIONES } = require('./roca-siempre.js');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 
@@ -146,7 +149,7 @@ const avisoFuera = (page) => page.evaluate(() => {
   consola(page, '');
 
   /* 0 · la apertura cuadro a cuadro: lo que cae pasa por debajo de la roca (la capa de vuelo), en el iPhone y en el iPad */
-  for (const vp of [{ width: 390, height: 844 }, { width: 1024, height: 1366 }]) {
+  for (const vp of va('0') ? [{ width: 390, height: 844 }, { width: 1024, height: 1366 }] : []) {
     const c0 = await contexto(browser, vp); await c0.addInitScript(grabarApertura, { ms: 7000, porDelanteTxt: porDelante.toString() });
     const p0 = await c0.newPage(); p0.on('pageerror', (e) => errores.push('apertura: ' + e.message)); consola(p0, 'apertura: ' + '');
     await p0.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(p0, 7500);
@@ -175,6 +178,7 @@ const avisoFuera = (page) => page.evaluate(() => {
   }
 
   /* 1 · el inicio de Alma */
+  if (va('1')) {
   await page.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(page, 4500);
   let a = await arriba(page);
   ok(a.es, 'inicio: la roca se ve y nada la tapa (arriba: ' + a.top + ')');
@@ -220,14 +224,21 @@ const avisoFuera = (page) => page.evaluate(() => {
   /* El chat de Alma: la roca va al pie, junto al cuadro */
   try {
     await page.locator('#sa-nav-root [data-a=chat]').first().click({ timeout: 3000 }); await espera(page, 1400);
-    const chat = await page.evaluate(() => { const s = document.querySelector('#sa-nav-root .san-ov .san-rock'), r = s && s.getBoundingClientRect(); if (!r || !r.width) return null; const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { es: !!(e && (s === e || s.contains(e) || e.closest('.san-send'))), top: e ? e.tagName + '.' + e.className : '' }; });
-    ok(chat && chat.es, 'inicio · chat: la roca del pie se ve' + (chat ? ' (arriba: ' + chat.top + ')' : ''));
+    /* La roca viva es la hija directa de .san-ov. Desde el 29-dic-2026 (#2354) el Tablero deja guardada ahí adentro otra, quieta y sin
+       verse (.tbo-ent-roca, el buscador de Entretenimiento): con «.san-ov .san-rock» se medía esa y no la del pie. */
+    const chat = await page.evaluate(() => {
+      const s = document.querySelector('#sa-nav-root .san-ov>.san-rock'), r = s && s.getBoundingClientRect(); if (!r || !r.width) return null;
+      const x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y);
+      return { es: !!(e && (s === e || s.contains(e) || e.closest('.san-send'))), top: e ? e.tagName + '.' + e.className : '', ve: s.checkVisibility({ opacityProperty: true, visibilityProperty: true }), pie: y > innerHeight * .8 && x > innerWidth / 2, x: Math.round(x), y: Math.round(y) };
+    });
+    ok(chat && chat.es && chat.ve && chat.pie, 'inicio · chat: la roca del pie se ve' + (chat ? ' (en ' + chat.x + ', ' + chat.y + '; arriba: ' + chat.top + ')' : ''));
     await foto(page, '4-inicio-chat');
   } catch (e) { ok(false, 'inicio · chat: no se pudo abrir (' + e.message.split('\n')[0] + ')'); }
+  }
   await ctx.close();
 
   /* 2 · otras páginas con la roca de siempre: una hoja y un aviso encima */
-  for (const pag of ['alma/proyectos.html', 'alma/claudio.html', 'usuarios.html']) {
+  for (const pag of va('2') ? ['alma/proyectos.html', 'alma/claudio.html', 'usuarios.html'] : []) {
     const c2 = await contexto(browser), p2 = await c2.newPage(); p2.on('pageerror', (e) => errores.push(pag + ': ' + e.message)); consola(p2, pag + ': ' + '');
     await p2.goto(srv.base + pag, { waitUntil: 'load' }); await espera(p2, 2500);
     let b = await arriba(p2);
@@ -245,7 +256,7 @@ const avisoFuera = (page) => page.evaluate(() => {
   /* 2b · La roca no tapa los botones de una hoja (Juan, 18-dic-2026, captura de Progreso de cada pedido; Decisión 140):
      la hoja de la página queda debajo de la roca (z-index más bajo) y la roca se aparta de sus botones; al cerrarla, vuelve.
      Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md) */
-  {
+  if (va('2b')) {
     const c5 = await contexto(browser);
     await c5.addInitScript(() => {
       window.ALMA_PROGRESO = (a) => a !== 'progreso_lista' ? { ok: true } : { ok: true, max: 5, fijados: [], linea: ['recibido', 'analizando', 'construyendo', 'probando', 'unido', 'publicado', 'en_app'], etapas: [], roles: {},
@@ -311,7 +322,7 @@ const avisoFuera = (page) => page.evaluate(() => {
   }
   /* 2c · Las órbitas sin la roca a la vista (una escena, la apertura): el cuadro sigue y los nombres no se congelan encima
      de lo que nace después (Juan, 18-dic-2026: «Moment» debajo de «Imagen de cabañas»; Decisión 140). */
-  {
+  if (va('2c')) {
     const c6 = await contexto(browser), p6 = await c6.newPage(); p6.on('pageerror', (e) => errores.push('órbitas sin roca: ' + e.message)); consola(p6, 'órbitas sin roca: ' + '');
     await p6.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(p6, 4500);
     await p6.evaluate(() => window.AlmaOrbita && AlmaOrbita.probar([{ id: 'mp1', nombre: 'Pedido de prueba', paso: 'En desarrollo', fuente: 'desarrollo', estado: 'en_curso', fase: 'plan', desde: Date.now() }]));
@@ -333,13 +344,14 @@ const avisoFuera = (page) => page.evaluate(() => {
       const letras = (e) => { if (e.tagName === 'BUTTON') return e.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
       const toca = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
       const desde = {}, malos = [], t0 = performance.now(); let puesto = false;
-      (function paso() {
+      (function paso() { try {
         const t = performance.now() - t0, g = document.getElementById('alma-guia');
+        /* El botón va en #alma-guia: por dentro hoy es la Pantalla de Alma (Decisión 167, docs/decisiones/167-pantalla-de-alma.md), ya sin .ag-fila */
         /* a los 6 s, un botón de Alma guía nace justo encima del primer nombre que se vea */
         if (!puesto && t > 6000 && g && g.classList.contains('ag-on')) {
           const et = [...document.querySelectorAll('.pob-s .et')].find((e) => +getComputedStyle(e).opacity > .5);
           if (et) { const a = et.getBoundingClientRect(), G = g.getBoundingClientRect(), b = document.createElement('button'); b.className = 'ag-b ag-vidrio'; b.textContent = 'Moment';
-            b.style.cssText = 'position:absolute;left:' + (a.left - 10 - G.left) + 'px;top:' + (a.top - 6 - G.top) + 'px;width:100px;height:44px'; g.querySelector('.ag-fila').appendChild(b); puesto = true; }
+            b.style.cssText = 'position:absolute;left:' + (a.left - 10 - G.left) + 'px;top:' + (a.top - 6 - G.top) + 'px;width:100px;height:44px'; g.appendChild(b); puesto = true; }
         }
         const vis = g && g.classList.contains('ag-on') && getComputedStyle(g).visibility !== 'hidden';
         document.querySelectorAll('.pob-s .et').forEach((et, i) => {
@@ -349,6 +361,7 @@ const avisoFuera = (page) => page.evaluate(() => {
           if (desde[i] == null) desde[i] = t; else if (t - desde[i] > 800 && malos.length < 3) { malos.push(Math.round(t) + ' ms: ' + et.textContent.slice(0, 30)); desde[i] = t; }
         });
         if (t < 16000) requestAnimationFrame(paso); else fin({ malos, puesto });
+        } catch (e) { fin({ malos: ['la prueba tropezó: ' + e.message], puesto }); }   // sin esto, un tropiezo la dejaba esperando para siempre
       })();
     }));
     ok(choques.puesto && !choques.malos.length, 'inicio · órbitas y Alma guía: ningún nombre se queda encima de su frase o sus botones' + (choques.puesto ? '' : ' (no se pudo poner el botón encima)') + (choques.malos.length ? ' — ' + choques.malos.join(' · ') : ''));
@@ -356,7 +369,7 @@ const avisoFuera = (page) => page.evaluate(() => {
   }
 
   /* 3 · las páginas que antes no tenían roca */
-  for (const pag of ['404.html', 'privacidad.html', 'diagnostico.html', 'design-system.html', 'alma/instalar.html', 'anillo/index.html', 'alma/creator-prueba.html']) {
+  for (const pag of va('3') ? ['404.html', 'privacidad.html', 'diagnostico.html', 'design-system.html', 'alma/instalar.html', 'anillo/index.html', 'alma/creator-prueba.html'] : []) {
     if (EXCEPCIONES[pag]) continue;
     const c3 = await contexto(browser), p3 = await c3.newPage(); p3.on('pageerror', (e) => errores.push(pag + ': ' + e.message)); consola(p3, pag + ': ' + '');
     try { await p3.goto(srv.base + pag, { waitUntil: 'load', timeout: 20000 }); } catch (e) {}
@@ -367,7 +380,7 @@ const avisoFuera = (page) => page.evaluate(() => {
     await c3.close();
   }
   /* 4 · el Kindle de tinta: la roca quieta dibujada */
-  { const c4 = await contexto(browser), p4 = await c4.newPage(); await p4.goto(srv.base + 'kindle/', { waitUntil: 'load' }); await espera(p4, 800);
+  if (va('4')) { const c4 = await contexto(browser), p4 = await c4.newPage(); await p4.goto(srv.base + 'kindle/', { waitUntil: 'load' }); await espera(p4, 800);
     const k = await p4.evaluate(() => { const i = document.querySelector('.k-roca'); if (!i) return null; const r = i.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { w: r.width, es: !!(e && (e === i || i.contains(e))), anim: getComputedStyle(i).animationName }; });
     ok(k && k.w > 20 && k.es && (!k.anim || k.anim === 'none'), 'kindle: la roca quieta (gris, sin pulso) se ve' + (k ? ' (' + Math.round(k.w) + ' px)' : ''));
     await foto(p4, '7-kindle'); await c4.close(); }

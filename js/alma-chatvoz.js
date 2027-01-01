@@ -136,10 +136,11 @@
       return { x: (W - margen - s / 2) / W, y: (H - (+abajo || 0) - margen - s / 2) / H, s: s };
     },
     /* ¿se ve el chat de voz? con la llamada en curso y su pantalla a la vista (sin chat escrito, minimizada ni hojas) */
-    /* ¿la página colgó? la roca quedó quieta en su escena (o la llamada se apagó), pasado el arranque (1,5 s) */
-    colgo: function (clase, ms) {
+    /* ¿la página colgó? la roca quedó quieta en su escena (o la llamada se apagó), pasado el arranque (1,5 s). Minimizada también
+       pierde su «on» y no colgó: viva (SANav.enLlamada) lo dice; sin eso, al volver a la llamada ya no se veía el chat de voz */
+    colgo: function (clase, ms, viva) {
       clase = " " + String(clase || "") + " ";
-      return ms > 1500 && (clase.indexOf(" quieta ") >= 0 || clase.indexOf(" on ") < 0);
+      return !viva && ms > 1500 && (clase.indexOf(" quieta ") >= 0 || clase.indexOf(" on ") < 0);
     },
     /* ¿El chat escrito está a la vista? la .san-ov en el chat, sin hojas encima (Pendientes, Notificaciones) */
     chatEscrito: function (clase) {
@@ -545,10 +546,11 @@
     var o = vigilar();
     /* Colgó la página (el botón de colgar, tocar la roca o deslizar: sa-nav almaEnd) sin aviso de la llamada: la roca quedó
        quieta en su escena. Pasado el arranque, eso es el fin de la llamada para el chat de voz. */
-    if (S.llamada && o && REGLAS.colgo(o.className, Date.now() - S.desde)) { S.llamada = false; terminarEscribe(); }
+    if (S.llamada && o && REGLAS.colgo(o.className, Date.now() - S.desde, llamadaViva())) { S.llamada = false; terminarEscribe(); }
     var enc = !apagado() && !!o, voz = enc && REGLAS.aLaVista(o.className, S.llamada), txt = enc && REGLAS.chatEscrito(o.className);
     if (voz || txt) mostrar(o, voz); else if (S.on) esconder();
   }
+  function llamadaViva() { try { return !!w.SANav.enLlamada(); } catch (e) { return false; } }
   w.addEventListener("sa-chat-estado", function (e) { estado((e && e.detail) || {}, true); });
   /* El estado (sa-nav): si la llamada del chat terminó, la pantalla queda en texto. */
   function estado(e, aviso) {
@@ -593,7 +595,7 @@
     S.on = S.voz = false; if (!S.llamada) S.tema = null;   // al volver a abrirlo empieza sin tema
     d.documentElement.classList.remove("cv-on", "cvt-on"); S.c.classList.remove("cv-ve");
     requestAnimationFrame(function () { if (!S.on) viaja([[d.querySelector(".ini-arriba"), de.a && de.a.b], [d.querySelector(".tb-barra"), de.b && de.b.b]]); });
-    if (!S.llamada) roca(false);   // con Alma minimizada, la roca la pone sa-nav; al colgar, vuelve con su viaje
+    roca(false);   // el lugar vuelve a ser el del inicio; con Alma minimizada la roca no se mueve (escena de sa-nav), al colgar vuelve con su viaje
   }
 
   /* ── Lo que Alma hace ahora (la isla) ── La herramienta que empieza o termina: { id, nombre, on, conv }. on false sin id: todas

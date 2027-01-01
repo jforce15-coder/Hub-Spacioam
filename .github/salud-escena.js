@@ -30,4 +30,17 @@ ok(/data-salud-calma/.test(codigo) && E.dura({ s0: 0, v0: 0, g0: 1, meta: 1, red
 /* Body (s = 2): el inicio ya está arriba y no se mueve más; el menú marca la opción que toca */
 ok(/Math\.min\(1, i === pasos \? t\.meta : punto\(t, D \* i \/ pasos\)\.s\)/.test(codigo) && /opcion\(meta === 2 \? "cuerpo" : "salud"\)/.test(codigo) && !/S\.meta === 1/.test(codigo), '4 · en Body el inicio se queda arriba, el menú marca Body y se vuelve igual que desde Health');
 ok(!/escaneo|malla|figura/i.test(codigo) && !/fetch\(|XMLHttpRequest|localStorage/.test(codigo), '5 · ni la figura ni los datos pasan por la página, y no guarda ni manda nada');
+/* Health es solo de Juan: sale() y abrirApp() de verdad, con cada cuenta y cada app */
+const trozo = (de, a) => { const i = TAB.indexOf(de), j = TAB.indexOf(a, i); return i < 0 || j < 0 ? "" : TAB.slice(i, j); };
+function cuenta(principal, app, sabe) {
+  const hechos = [], AlmaAreas = { puede: () => principal }, caja = { AlmaAreas, w: { AlmaAreas, webkit: app ? { messageHandlers: { alma: {} } } : null }, d: { documentElement: { hasAttribute: (x) => x === 'data-salud' && sabe } },
+    APPS: Object.fromEntries(['salud', 'cuerpo'].map((k) => [k, { abre: { hace: k }, solo: (TAB.match(new RegExp(k + ': \\{ nombre: "[^"]+", abre: \\{ hace: "' + k + '" \\}, solo: "(\\w+)"')) || [])[1] }])),
+    HACE: { salud: () => hechos.push('salud'), cuerpo: () => hechos.push('cuerpo') }, T: { abierto: false } };
+  vm.runInNewContext(trozo('  function enApp()', '  /* ¿Sale en el menú?') + trozo('  function sale(k)', '  function ordenMenu()') + trozo('  function abrirApp(', '  /* ── Entretenimiento') +
+    ';sale_ = ["salud", "cuerpo"].filter(sale); abre_ = ["salud", "cuerpo"].filter(function (k) { return abrirApp(k); });', caja);
+  return [caja.sale_.length, caja.abre_.length, hechos.length].join();
+}
+ok(cuenta(true, true, true) === '2,2,2', '6 · Juan, en una app que sabe: Health y Body salen y abren');
+ok(cuenta(false, true, true) === '0,0,0', '6 · otra cuenta no lo ve: ni sale en el menú ni abre');
+ok(cuenta(true, false, true) === '0,0,0' && cuenta(true, true, false) === '0,0,0', '6 · sin la app, o con una que no sabe, tampoco');
 process.exit(fallo);

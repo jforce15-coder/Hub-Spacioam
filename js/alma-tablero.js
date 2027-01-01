@@ -152,7 +152,8 @@
   /* ¿Sale en el menú? Solo si abre algo de verdad y esta persona en este aparato puede abrirlo */
   function sale(k) {
     var a = APPS[k]; if (!a || !a.abre) return false;
-    return a.solo === "principal" ? esPrincipal() : a.solo === "app" ? enApp() : a.solo === "camara" || a.solo === "clubs" || a.solo === "salud" ? enApp() && d.documentElement.hasAttribute("data-" + a.solo) : true;
+    if (a.solo === "salud") return esPrincipal() && enApp() && d.documentElement.hasAttribute("data-salud");   // Health es solo de Juan, también en la app. Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md)
+    return a.solo === "principal" ? esPrincipal() : a.solo === "app" ? enApp() : a.solo === "camara" || a.solo === "clubs" ? enApp() && d.documentElement.hasAttribute("data-" + a.solo) : true;
   }
   function ordenMenu() { return (ORDEN_MENU[papel()] || ORDEN_MENU.casa).filter(function (k) { return APPS[k] && APPS[k].abre; }); }
   /* Los botones del menú, los mismos para los dos menús: en el Tablero, primero el suyo (data-p="inicio", «Tablero»); en el

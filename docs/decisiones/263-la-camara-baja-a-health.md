@@ -15,6 +15,8 @@ En el banco eligió la A: baja derecho, sin retroceder, sin inclinarse y sin ace
   para volver (su `solo`).
 - **No se mandan los cuadros.** La app dice de dónde sale, a dónde va y a qué hora; cada lado resuelve la misma fórmula para esa hora.
 - **Health y Body salen en el menú solo si la app avisa `saludEnEscena`.** Sin eso, todo queda como antes.
+- **Health es solo de Juan, también en la app.** Health y Body salen y abren solo con su cuenta (`sale()` en `js/alma-tablero.js`), y la app lo
+  comprueba por su lado con una sola regla para todas las entradas (`SaludCuentaReglas.swift`). Si la cuenta cambia con Health abierto, se cierra.
 - Con «Reducir movimiento», un cruce de 260 ms, sin viaje.
 
 ## Body: la misma figura, más cerca (amplía la 247 y no le quita nada)

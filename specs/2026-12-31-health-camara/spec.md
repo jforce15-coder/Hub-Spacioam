@@ -57,6 +57,7 @@ La figura nunca pasa por la página: el escaneo no sale de la app (Decisión 247
 
 ### Sin la app, o con una app vieja
 - Health y Body salen en el menú solo si la app avisa `saludEnEscena` en su estado, como `aliceEnLinea`.
+- Health es solo de Juan, también en la app: la página y la app comprueban la cuenta, cada una por su lado.
 - Con una app vieja o en un navegador no salen. La entrada de hoy a Health sigue igual.
 
 ### Lo que hay que decidir o escribir

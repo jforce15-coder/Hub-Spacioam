@@ -64,6 +64,7 @@ const HILO = '#sa-nav-root .san-chat.cvt .san-msgs';
 ok(/scroll-snap-type:y mandatory/.test(regla(HILO)), '2 · el hilo frena por pedido: scroll-snap-type y mandatory');
 ok(/scroll-snap-align:start/.test(regla('.cv-freno')) && /scroll-snap-stop:always/.test(regla('.cv-freno')), '2 · cada tramo (cada pedido) se detiene: scroll-snap-align start y scroll-snap-stop always');
 ok(css.split('\n').some((l) => l.indexOf('@media (prefers-reduced-motion:reduce){') === 0 && l.indexOf(HILO + '{scroll-snap-type:none}') > 0), '2 · con «reducir movimiento», sin freno ni animaciones');
+ok(/^scroll-snap-type:none$/.test(regla(HILO + ':has(:is(input,textarea,select):focus)')), '2 · escribiendo en una tarjeta del hilo el freno espera: si no, devuelve el hilo a la medida vieja y el campo queda debajo del teclado');
 const tr = G.tramos([{ y: 40, a: 60 }, { yo: true, y: 110, a: 50 }, { y: 170, a: 80 }, { yo: true, y: 260, a: 50 }, { yo: true, y: 320, a: 50 }, { y: 380, a: 100 }], 700);
 ok(tr.tramos.map((x) => x.y).join() === '40,110,260' && tr.tramos[1].a === 150 && tr.hueco === G.alto(700) - (480 - 260) && tr.tramos[2].a === G.alto(700), '2 · un tramo por pedido (los tuyos seguidos son uno), lo de antes aparte, y el último llena la pantalla del hilo');
 ok(G.tramos([], 700).tramos.length === 0 && G.tramos([{ y: 40, a: 60 }], 700).hueco === 0 && G.tramos([{ yo: true, y: 40, a: 900 }], 700).hueco === 0, '2 · sin pedidos, o con uno más alto que la pantalla, no sobra espacio');

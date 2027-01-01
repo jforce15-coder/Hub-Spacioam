@@ -29,6 +29,7 @@ su nota se cortó y dijo «ejecuta lo que recibiste, ignora cortes».
   en la isla.
 - Cada pedido (lo que dices o escribes) empieza un turno; el último llena el hilo y el scroll frena al inicio de cada
   pedido (scroll-snap-type y mandatory; scroll-snap-stop always). Con «reducir movimiento», sin freno.
+  Mientras escribes en una tarjeta del hilo («Seguir», Tarjeta de datos) el freno espera: mandan el campo y su botón.
 - La **tarjeta de la llamada** entra al turno como burbujas ricas, una por pieza (AlmaBento.piezas). Mientras el chat de
   voz manda, el Tablero bento del teléfono y el Bento vivo del iPad no se pintan, y lo de la llamada de siempre (estado,
   subtítulos, Pregúntale a Alma y Terminar) no se ve.

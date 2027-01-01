@@ -48,7 +48,7 @@ const zona = (W, H) => W > H ? { top: 0, left: 59, right: 59, bottom: 21 } : W >
 /* la roca (con su anillo) nunca queda encima de un botón de la barra: los que toca, por su nombre */
 const ANILLO = 1 + T.halo.anillo.afuera + T.halo.anillo.banda;
 const roza = (p) => p.evaluate((ANILLO) => {
-  const s = document.querySelector('#sa-nav-root .san-ov .san-rock'), L = [...document.querySelectorAll('#sa-nav-root .san-chat form .cv-pil button')].filter((x) => x.getBoundingClientRect().width && getComputedStyle(x).visibility !== 'hidden');
+  const s = document.querySelector('#sa-nav-root .san-ov>.san-rock'), L = [...document.querySelectorAll('#sa-nav-root .san-chat form .cv-pil button')].filter((x) => x.getBoundingClientRect().width && getComputedStyle(x).visibility !== 'hidden');
   if (!s || !L.length) return ['sin roca o sin botones'];
   const q = s.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
   return L.filter((e) => { const r = e.getBoundingClientRect(); return Math.hypot(x - Math.max(r.left, Math.min(x, r.right)), y - Math.max(r.top, Math.min(y, r.bottom))) < q.width / 2 * ANILLO; }).map((e) => e.getAttribute('aria-label') || e.className);
@@ -98,7 +98,7 @@ const TARJETA = { id: 'prueba-1', tipo: 'reserva', titulo: 'Huésped de Prueba',
   { id: 'sale', tipo: 'dato', tam: 's', prioridad: 3, k: 'Sale', v: 'Dom 21', d: '11:00' },
   { id: 'pend', tipo: 'lista', prioridad: 5, k: 'Lo que pidió', items: [{ t: 'Cuna', v: 'Lista en la bodega' }] }
 ] };
-const grabar = (p, ms) => p.evaluate((ms) => new Promise((fin) => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock'), out = [], t0 = performance.now();
+const grabar = (p, ms) => p.evaluate((ms) => new Promise((fin) => { const r = document.querySelector('#sa-nav-root .san-ov>.san-rock'), out = [], t0 = performance.now();
   (function paso() { const b = r.getBoundingClientRect(); out.push([performance.now() - t0, b.left + b.width / 2, b.top + b.height / 2]); if (performance.now() - t0 < ms) requestAnimationFrame(paso); else fin(out); })(); }), ms);
 function salto(f) {
   let peor = 0;
@@ -112,9 +112,9 @@ function salto(f) {
       const { p, ctx } = await pagina(b, base, W, H);
       await llamar(p); await p.waitForTimeout(1500);
       /* la roca baja a su esquina con su viaje (sin saltos): se espera a que llegue */
-      await p.waitForFunction(([W, H]) => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(); return r.left + r.width / 2 > W - 70 && r.top + r.height / 2 > H - 110; }, [W, H], { timeout: 8000 }).catch(() => {});
+      await p.waitForFunction(([W, H]) => { const r = document.querySelector('#sa-nav-root .san-ov>.san-rock').getBoundingClientRect(); return r.left + r.width / 2 > W - 70 && r.top + r.height / 2 > H - 110; }, [W, H], { timeout: 8000 }).catch(() => {});
       /* 1 */
-      const v = await p.evaluate(() => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(), cv = document.querySelector('#sa-nav-root .san-chat'), ui = document.querySelector('#sa-nav-root .san-ov-ui');
+      const v = await p.evaluate(() => { const r = document.querySelector('#sa-nav-root .san-ov>.san-rock').getBoundingClientRect(), cv = document.querySelector('#sa-nav-root .san-chat'), ui = document.querySelector('#sa-nav-root .san-ov-ui');
         return { on: !!(cv && cv.classList.contains('cv-ve') && getComputedStyle(cv).visibility === 'visible' && AlmaChatVoz.estado().modo === 'voz'), x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, ui: ui ? +getComputedStyle(ui).opacity : 1, pil: !!document.querySelector('.cv-pil .cv-campo'), cab: !!document.querySelector('.cv-pt') }; });
       ok(v.on && v.pil && v.cab, `${n} 1 · en la llamada se ve el chat de voz: la píldora del tema arriba y la del chat abajo`);
       ok(v.x > W - 70 && v.y > H - 110 && v.x + v.d / 2 <= W && v.y + v.d / 2 <= H, `${n} 1 · Alma (la roca de siempre) está abajo a la derecha y entera (${Math.round(v.x)}, ${Math.round(v.y)})`);
@@ -206,7 +206,7 @@ function salto(f) {
       const { p, ctx } = await pagina(b, base, W, H);
       await p.locator('#sa-nav-root [data-a=chat]').first().click({ timeout: 4000 }); await p.waitForTimeout(1500);
       const enviar = () => p.evaluate((ANILLO) => {
-        const e = [...document.querySelectorAll('#sa-nav-root .san-chat form .cv-env, #sa-nav-root .san-chat form .san-env')].find((x) => x.getBoundingClientRect().width), s = document.querySelector('#sa-nav-root .san-ov .san-rock');
+        const e = [...document.querySelectorAll('#sa-nav-root .san-chat form .cv-env, #sa-nav-root .san-chat form .san-env')].find((x) => x.getBoundingClientRect().width), s = document.querySelector('#sa-nav-root .san-ov>.san-rock');
         if (!e || !s) return { sin: !e ? 'Enviar' : 'roca' };
         const r = e.getBoundingClientRect(), q = s.getBoundingClientRect(), c = { x: q.left + q.width / 2, y: q.top + q.height / 2 }, R = q.width / 2 * ANILLO;
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), nx = Math.max(r.left, Math.min(c.x, r.right)), ny = Math.max(r.top, Math.min(c.y, r.bottom));

@@ -8,6 +8,7 @@
                                               si algo falla, sale con 2 y el resumen va a stderr (bloquea el push).
    Se salta lo que no tiene sentido sin PR: los pasos que leen el cuerpo del PR ($CUERPO) y los «uses:». Los «git fetch»
    se quitan y FETCH_HEAD se vuelve origin/$BASE (se intenta un fetch rápido al inicio; sin red usa el origin/main local).
+   Al final dice en una línea qué pruebas de navegador toca el cambio (.github/pruebas-que-tocan.js): no las corre y nunca frena.
    Emergencia: SALTAR_REVISION=1 delante del push lo deja pasar (no lo uses para esquivar un rojo). */
 const fs = require('fs'), path = require('path'), cp = require('child_process'), os = require('os');
 
@@ -84,6 +85,9 @@ function raizDe(dir) {
   catch (e) { return null; }
 }
 
+/* Una línea, sin correr nada y sin frenar: ver .github/pruebas-que-tocan.js */
+function avisoNavegador(raiz) { try { return require('./pruebas-que-tocan.js').aviso(raiz); } catch (e) { return ''; } }
+
 async function modoHook() {
   let entrada = ''; for await (const c of process.stdin) entrada += c;
   let j = {}; try { j = JSON.parse(entrada); } catch (e) { return 0; }
@@ -98,7 +102,7 @@ async function modoHook() {
   const raiz = raizDe(dir);
   if (!raiz || !fs.existsSync(path.join(raiz, YMLS[0]))) return 0;   // otro repo: no se toca
   const r = await correr(raiz);
-  if (r.ok) return 0;
+  if (r.ok) { const a = avisoNavegador(raiz); if (a) process.stdout.write(JSON.stringify({ systemMessage: a }) + '\n'); return 0; }
   process.stderr.write(r.texto + '\nArregla esto y vuelve a subir (node .github/revisar-local.js para repetir).\n');
   return 2;
 }
@@ -108,5 +112,6 @@ async function modoHook() {
   const raiz = raizDe(process.argv[2] || process.cwd()) || path.join(__dirname, '..');
   const r = await correr(raiz);
   console.log(r.texto);
+  const a = avisoNavegador(raiz); if (a) console.log(a);
   process.exitCode = r.ok ? 0 : 1;
 })();

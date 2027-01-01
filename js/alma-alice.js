@@ -123,7 +123,7 @@
   function medir() {
     var W = w.innerWidth, H = w.innerHeight, s = Math.max(.85, Math.min(1.2, W / 390, H / 844));
     var top = caja("#ini-arriba") || { x: 10, y: 8, w: W - 20, h: 52 };
-    var roca = caja("#sa-nav-root .san-ov .san-rock"); if (!roca) { var dd = Math.min(W * .64, H * .32); roca = { x: W / 2 - dd / 2, y: H * .42 - dd / 2, w: dd, h: dd }; }
+    var roca = caja("#sa-nav-root .san-ov>.san-rock"); if (!roca) { var dd = Math.min(W * .64, H * .32); roca = { x: W / 2 - dd / 2, y: H * .42 - dd / 2, w: dd, h: dd }; }
     var apps = caja("#tb-apps") || { x: 16, y: H - 76, w: W - 32 - 62, h: 58 }, coral = caja("#tb-b-pend") || { x: W - 16 - 52, y: apps.y + 3, w: 52, h: 52 };
     var L0 = { top: top, roca: roca, apps: apps, coral: coral, hora: caja("#tb-hora"), ajustes: caja("#b-ajustes"), arch: caja("#b-arch"),
       b1: caja("#sa-nav-root .san-ov .san-ob[data-a=chat]"), b2: caja("#sa-nav-root .san-ov .san-ob.start"), st: caja("#sa-nav-root .san-ov .san-ov-st") };
@@ -410,7 +410,7 @@
 
   /* Tocar la roca pausa o sigue (como en la app). La roca es de js/sa-nav.js y nada de esta capa la tapa: su toque se toma
      antes que nadie (captura en window) y no sigue a sus gestos de siempre mientras el Modo Alice está. */
-  function deLaPiedra(ev) { var t = ev.target; return !!(A.abierto && t && t.closest && t.closest("#sa-nav-root .san-ov .san-rock")); }
+  function deLaPiedra(ev) { var t = ev.target; return !!(A.abierto && t && t.closest && t.closest("#sa-nav-root .san-ov>.san-rock")); }
   ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend"].forEach(function (n) {
     w.addEventListener(n, function (ev) { if (deLaPiedra(ev)) ev.stopPropagation(); }, true);
   });

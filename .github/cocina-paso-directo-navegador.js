@@ -30,6 +30,27 @@ const quieta = p => p.waitForFunction(() => {
   const rc = document.querySelector('.rc'), t = rc.querySelector('.rc-doc').getBoundingClientRect().top + rc.scrollTop;
   return Math.abs(t - (rc.classList.contains('doc-on') ? 0 : innerHeight)) < 1;
 }, null, { timeout: 8000 }).catch(() => {}).then(() => p.waitForTimeout(150));
+/* 6. Los nombres bajo los números nunca se enciman ni se salen: si no caben todos, solo el del paso de ahora, también con uno largo.
+   Los demás conservan el suyo para VoiceOver (aria-label). */
+async function nombres(b, base) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }), p = await ctx.newPage(), mal = [];
+  await ctx.route(u => !u.href.startsWith(base), r => r.abort());
+  await p.goto(base + '/alma/cocina.html#recetario', { waitUntil: 'load' });
+  await p.waitForFunction(() => window.Recetario && document.querySelector('.rc .rc-bib').children.length);
+  await p.evaluate(() => Recetario.ir(1)); await quieta(p);
+  for (const largo of ['', 'Precalentar la plancha']) for (const [w, h] of [[390, 844], [320, 568], [844, 390], [820, 1180], [1180, 820]]) {
+    await p.setViewportSize({ width: w, height: h });
+    for (const k of [1, 3, 4, 5, 8]) mal.push(...await p.evaluate(([k, largo]) => {
+      const c = Recetario.PASOS[k].c; if (largo) Recetario.PASOS[k].c = largo; Recetario.ir(k); Recetario.PASOS[k].c = c;
+      const R = [...document.querySelectorAll('.rc-doc .nodo')].map(e => { const n = e.querySelector('.nom').getBoundingClientRect(); return { l: n.left, r: n.right, w: n.width, on: e.classList.contains('on'), a: e.getAttribute('aria-label') }; }), V = R.filter(x => x.w), q = innerWidth + ' px, paso ' + k + (largo ? ' largo' : '') + ': ', o = [];
+      V.forEach((x, i) => { if (V[i + 1] && x.r > V[i + 1].l) o.push(q + 'se enciman'); if (x.l < 0 || x.r > innerWidth) o.push(q + 'se sale'); });
+      if (!V.some(x => x.on)) o.push(q + 'falta el nombre de ahora'); if (R.some(x => !/Escena \d+: \S/.test(x.a || ''))) o.push(q + 'falta un aria-label');
+      return o;
+    }, [k, largo]));
+  }
+  ok(!mal.length, MOTOR + ' · los nombres de los pasos no se enciman ni se salen' + (mal.length ? ': ' + mal.slice(0, 5).join(' · ') : ''));
+  await ctx.close();
+}
 /* 5. Alma chica no cae sobre el título de la receta ni sobre «Escena N de 8» y el título del paso (data-sa-libre, Decisión 140
    (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md)), y la oferta de Jam no tapa el título ni a Alma, tampoco al girar. */
 const encima = p => p.evaluate(() => {
@@ -96,6 +117,7 @@ async function alma(ctx, base, T) {
     ok(!errores.length, T + 'sin errores' + (errores.length ? ': ' + errores[0] : ''));
     await ctx.close();
   }
+  await nombres(b, base);
   await b.close(); srv.close();
   if (fallo) process.exit(1);
   console.log('Paso directo OK (' + MOTOR + ')');

@@ -279,7 +279,7 @@
     function aqui() { return location.host.replace(/\.spacioam\.com$/, '') + ruta(location.pathname); }
     var lugar = '';
     function version() {
-      try { var s = document.querySelector('script[src*="sa-nav.js?v=2027-01-01-efectos"]'); if (s) return (s.getAttribute('src').match(/[?&]v=([^&]+)/) || [])[1] || ''; } catch (e) {}
+      try { var s = document.querySelector('script[src*="sa-nav.js?v="]'); if (s) return (s.getAttribute('src').match(/[?&]v=([^&]+)/) || [])[1] || ''; } catch (e) {}
       return '';
     }
     /* Intervalos vivos: un contador (setInterval sin su clearInterval se acumula al navegar dentro de una página). */

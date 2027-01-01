@@ -19,6 +19,12 @@
   --aplasta-x:1.18; /* @kind other */ --aplasta-y:.9; /* @kind other */
   --nace-d:320ms; /* @kind other */ --traga-d:300ms; /* @kind other */ --traga-arco:.6; /* @kind other */
   --casilla-d:420ms; /* @kind other */ --casilla-gira:900ms; /* @kind other */
+  /* Efectos de Alma (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, reglas 15 a 19; Decisión 270). --luz-d: una vuelta de la luz por el cuadro ·
+     --luz-cola: qué parte de la orilla ocupa · --puntos-lado (px): el cuadro de los puntos vivos · --cadena-px: lo más que se
+     separa una tarjeta de la que sigue · --onda-d, --onda-px y --onda-cresta: cuánto tarda, cuánto corre y cuánto se ve la onda del Sí */
+  --luz-d:3400ms; /* @kind other */ --luz-cola:.34; /* @kind other */ --puntos-lado:34; /* @kind other */
+  --cadena-px:4; /* @kind other */
+  --onda-d:950ms; /* @kind other */ --onda-px:5; /* @kind other */ --onda-cresta:.34; /* @kind other */
 }
 @keyframes sa-fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes sa-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}

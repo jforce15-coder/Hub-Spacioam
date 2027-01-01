@@ -56,6 +56,17 @@
 @keyframes sa-crece-asienta { 0% { opacity: 0; transform: scale(.94); } 55% { opacity: 1; transform: scale(1.012, .992); } 80% { transform: scale(.998, 1.002); } 100% { opacity: 1; transform: none; } }
 /* 6 · nada salta: SAMov.quitar() cierra el hueco */
 .sa-se-va { overflow: hidden; transition: height 240ms var(--ease, ease), opacity 160ms ease, margin 240ms var(--ease, ease), padding 240ms var(--ease, ease); }
+/* ── Efectos de Alma (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, reglas 15 a 19; Decisión 270 (docs/decisiones/270-efectos-sutiles.md)) ── */
+/* 15 · la luz que recorre (SAMov.luz): la máscara deja ver la orilla (1.7px) entera y, adentro, apenas un reflejo */
+sa-luz { position: absolute; inset: 0; z-index: 0; display: block; box-sizing: border-box; padding: 1.7px; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .4s var(--ease, ease);
+  -webkit-mask: linear-gradient(rgba(0,0,0,.88) 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(rgba(0,0,0,.88) 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+sa-luz.on { opacity: 1; }
+sa-luz > sa-i { position: absolute; left: -32px; top: -32px; display: block; width: 64px; height: 64px; }
+sa-luz.quieta { background: rgba(233,130,106,.6); transition: none; }
+/* 19 · la onda del Sí (SAMov.onda) */
+sa-onda { position: absolute; inset: 0; z-index: 3; display: block; border-radius: inherit; overflow: hidden; pointer-events: none; }
+sa-onda > sa-i { position: absolute; display: block; border-radius: 50%; }
 /* ── Microanimaciones (Juan, 28-dic-2026; ds/movimiento.md, reglas 9 a 14). Solo transform y opacity; los números, de
    ds/tokens/motion.css (aquí va el mismo valor de respaldo: el inicio no carga esa hoja; lo compara .github/microanimaciones.js). ── */
 /* 10 · el texto que se transforma (SAMov.texto): cada letra es una pieza que se puede mover. Etiquetas propias (<sa-tx>, <sa-l>,

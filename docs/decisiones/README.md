@@ -290,3 +290,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 268 | [Lo que pasa en el chat no va en el pedido a Desarrollo](268-lo-del-chat-no-va-en-el-pedido.md) | vigente |
 | 265 | [Una receta se hace de varias formas: tarjetas, con su fuente oficial y recordadas en el aparato](265-formas-de-hacer-una-receta.md) (parte de la 043, la 086 y la 123) | vigente |
 | 269 | [El menú de navegación es una rueda: gira igual de grande y solo crece la lupa con su ícono](269-el-menu-es-una-rueda.md) (cambia la forma de la 034, la 047 y la 064) | vigente |
+| 270 | [Los efectos de Alma: sutiles, en cadena y con su verdad; cada uno en una sola pieza](270-efectos-sutiles.md) (completa la 132 y la 136) | vigente |

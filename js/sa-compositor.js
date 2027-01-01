@@ -31,6 +31,7 @@
     ".sac-rec .tm{flex-shrink:0;font-size:12px;color:#6F6867;font-variant-numeric:tabular-nums;min-width:32px}",
     ".sac-rec .onda{flex:1;min-width:0;height:28px;display:flex;align-items:center;justify-content:flex-end;gap:2px;overflow:hidden}",
     ".sac-rec .onda i{flex:0 0 3px;height:4px;border-radius:2px;background:#3E3F3F;opacity:.75;transition:height .09s linear}",
+    ".sac-rec .pts{flex:none;display:block;width:34px;height:34px}",
     ".sac-rec .msg{flex:1;min-width:0;font-size:13px;color:#6F6867;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".sac-mas-velo{position:fixed;inset:0;z-index:2147483000}",
     ".sac-mas{position:fixed;z-index:2147483001;width:min(320px,calc(100vw - 24px));max-height:min(60vh,440px);overflow:auto;padding:6px;background:#FFFFFF;border:1px solid rgba(62,63,63,.08);border-radius:16px;box-shadow:0 12px 40px rgba(62,63,63,.12),0 1px 2px rgba(62,63,63,.06);font-family:Montserrat,system-ui,sans-serif;animation:sac-in .18s cubic-bezier(.22,.61,.36,1)}",
@@ -107,6 +108,8 @@
     function mostrar(txt, quedarse) {
       pt.remove(); tm.remove(); onda.remove(); bok.disabled = true;
       var m = ui.querySelector(".msg") || d.createElement("span"); m.className = "msg"; m.textContent = txt; ui.insertBefore(m, bok);
+      var M = w.SAMov, v = ui.querySelector(".pts"); if (v) v.remove();
+      if (quedarse && M && M.puntos) { v = d.createElement("span"); v.className = "pts"; if (M.puntos(v, "escucha")) ui.insertBefore(v, m); }   // oye tu Nota de voz y la pasa a texto
       if (!quedarse) setTimeout(cerrar, 2600);
     }
     var yo = { boton: o.boton || null, parar: function () { if (rec && rec.state !== "inactive") { bok.disabled = true; rec.stop(); } }, cancelar: function () { cancelado = true; try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {} cerrar(); } };

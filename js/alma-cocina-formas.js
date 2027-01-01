@@ -273,6 +273,8 @@
   }
   function enfocar(x) { if (x) { try { x.focus({ preventScroll: true }); } catch (e) {} } }
   function centrar(el) { Array.prototype.forEach.call(el.querySelectorAll('.fm-mazo'), function (m) { var t = m.querySelector('[aria-pressed="true"]'); if (t) m.scrollLeft = t.offsetLeft - (m.clientWidth - t.offsetWidth) / 2; }); }
+  /* La foto que se abre (SAMov.lugar; ds/movimiento.md, regla 18): la elegida se ensancha y la de antes le deja su lugar. */
+  function abrirFoto(el, antes) { var M = w.SAMov; if (M && M.lugar) Array.prototype.forEach.call(el.querySelectorAll('.fm-mazo'), function (m) { M.lugar(m.querySelector('[aria-pressed="true"]'), m.querySelector('[data-v="' + antes + '"]')); }); }
   function cerrar(el, volver) {
     var v = el.querySelector('.fm-velo'); if (!v) return false;
     v.remove(); Array.prototype.forEach.call(el.children, function (x) { if (x._fmInert) { x.removeAttribute('inert'); x._fmInert = false; } });
@@ -304,7 +306,7 @@
       else if (a === 'forma') {
         if (v === op.k()) { cerrar(el, true); return; }
         if (op.puede && !op.puede()) return;
-        elegir(op.id(), v); cerrar(el); op.forma(v);
+        var antes = op.k(); elegir(op.id(), v); cerrar(el); op.forma(v); abrirFoto(el, antes);
       }
     });
   }

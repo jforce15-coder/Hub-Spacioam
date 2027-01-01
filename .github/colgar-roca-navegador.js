@@ -61,11 +61,11 @@ async function pagina(browser, base, W, H) {
 }
 const C = T.viajes.colgar, MAX = C.max_px_cuadro;
 const llamar = (p) => p.evaluate(() => { AlmaVoz.evento({ tipo: 'estado', estado: 'conectando', pausada: false, karaoke: true }); setTimeout(() => AlmaVoz.evento({ tipo: 'estado', estado: 'hablando', pausada: false, karaoke: true }), 300); });
-const centro = (p) => p.evaluate(() => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock'); if (!r) return null; const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+const centro = (p) => p.evaluate(() => { const r = document.querySelector('#sa-nav-root .san-ov>.san-rock'); if (!r) return null; const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
 /* El tablero de la llamada (alma/inicio.html, roca("esquina")): la roca abajo a la derecha, 74 px; tocarla lo pliega. */
 const tablero = (p) => p.evaluate(() => { const W = innerWidth, H = innerHeight; SANav.escena({ x: (W - 18 - 37) / W, y: (H - 48 - 37) / H, s: 74, libres: ['bl', 'br'], tema: 'prueba', tocar: function () { SANav.escena(null); } }); });
 /* El centro de la roca cuadro a cuadro durante ms: [t, x, y]. */
-const grabar = (p, ms) => p.evaluate((ms) => new Promise((fin) => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock'), out = [], t0 = performance.now();
+const grabar = (p, ms) => p.evaluate((ms) => new Promise((fin) => { const r = document.querySelector('#sa-nav-root .san-ov>.san-rock'), out = [], t0 = performance.now();
   (function paso() { const b = r.getBoundingClientRect(); out.push([performance.now() - t0, b.left + b.width / 2, b.top + b.height / 2]); if (performance.now() - t0 < ms) requestAnimationFrame(paso); else fin(out); })(); }), ms);
 /* El salto más grande entre dos cuadros, llevado a un cuadro de 60 por segundo (medido en tramos de 2 cuadros o más, para
    que un cuadro que el navegador tardó en pintar no cuente doble); y cuánto se movió en total. */

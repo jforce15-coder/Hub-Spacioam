@@ -51,6 +51,8 @@ ok(G.aLaVista('san-ov on escena', true) && !G.aLaVista('san-ov on escena', false
 
 ok(G.colgo('san-ov on escena quieta', 4000) && G.colgo('san-ov escena', 4000) && !G.colgo('san-ov on escena quieta', 600) && !G.colgo('san-ov on escena', 4000) && !G.colgo('san-ov on escena min', 4000),
   '1 · si la página cuelga (la roca quieta en su escena), el chat de voz termina; no en el arranque ni minimizada');
+ok(!G.colgo('san-ov escena', 4000, true) && !G.colgo('san-ov on escena quieta', 4000, true) && G.colgo('san-ov escena', 4000, false) && /REGLAS\.colgo\(o\.className, Date\.now\(\) - S\.desde, llamadaViva\(\)\)/.test(CV),
+  '1 · con la llamada viva en la isla (Decisión 059) el chat de voz no termina: al volver sigue ahí');
 
 ok(G.dice({}, 'Alma habla', false) === 'Alma habla' && G.dice({ estado: 'Alma habla · en silencio' }, 'Alma habla') === 'Alma habla · en silencio' && G.dice({ silencio: true }, 'Te escucho') === 'En llamada · en silencio' &&
   G.dice({}, 'Te escucho', true) === 'Micrófono en silencio' && G.dice({ estado: 'Conectando…' }, '') === 'Conectando…', '1 · lo que pasa en la llamada se dice igual si empezó en el inicio o desde el chat');
@@ -91,6 +93,8 @@ ok(/AlmaBento\.piezas\(t, r\)/.test(CV) && /piezas: function \(t, r\) \{ return 
 
 /* 5 · el chat escrito es la réplica (Decisión 135) */
 const NAV = leer('js/sa-nav.js');
+ok(/if \(AL\.esc && AL\.min && !AL\.on\) \{ AL\.escO = o \|\| null;[^\n]*return \{/.test(NAV) && /enLlamada: function \(\) \{ return enLlamada\(\); \}/.test(NAV) && /function almaOpen\(\)[\s\S]{0,400}classList\.remove\("chat", "quieta"\)/.test(NAV),
+  '5 · minimizada, un cambio de lugar de la página no trae otra Alma grande al centro, y al volver el inicio no queda «quieto» a media llamada');
 const P = A.piezas || {};
 ok(['fondo', 'cabeza', 'pildora', 'modo'].every((k) => typeof P[k] === 'function'), '5 · AlmaChatVoz.piezas da fondo, cabeza, píldora y modo');
 const una = (re) => (CV.match(re) || []).length === 1;

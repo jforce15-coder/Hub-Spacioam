@@ -364,6 +364,10 @@ const REGLAS = [
     aplica: (f) => /^\.github\/[^/]+\.js$/.test(f) && f !== '.github/correcciones.js',
     mira: (l) => /\bget(UTC)?FullYear\(\)\s*[!=]==?\s*20\d\d\b/.test(l),
     mensaje: 'En Madrid el año cambia antes que en la máquina de GitHub, y esta prueba se pondría en rojo sin que nada esté roto. Fija el reloj del doble, o mira el año en la zona del caso (toLocaleDateString con timeZone), como en .github/hora-alma.js.' },
+  { id: 'roca-viva', regla: 'La roca viva se busca con «.san-ov>.san-rock»: adentro de .san-ov puede haber otras, quietas y guardadas (1-ene-2027)',
+    aplica: (f) => /\.(js|html)$/.test(f) && f !== YO,
+    mira: (l) => /(querySelector(All)?|closest|matches|caja|locator)\(\s*["'`][^"'`]*\.san-ov \.san-rock/.test(l),
+    mensaje: 'Con «.san-ov .san-rock» sale la primera: después de abrir el Tablero es la roquita escondida del buscador de Entretenimiento, arriba a la izquierda. Usa «#sa-nav-root .san-ov>.san-rock» o pregunta su lugar con SANav.tapada().roca.' },
   { id: 'opcion-borrada', regla: 'Un prompt no nombra lo que se quitó («ya no usamos X», «reemplaza lo anterior»): se borra (Juan, 18-dic-2026; ESTANDARES.md, Cómo se escribe un prompt)',
     aplica: (f) => /(^|\/)(CLAUDE|AGENTS|ESTANDARES)\.md$|^\.claude\/(agents|skills\/(?!mercadeo\/biblioteca\/))[^]*\.md$|^kits\/.+\.md$/.test(f),
     mira: (l) => OPCION_BORRADA.test(l.replace(OPCION_CITADA, '')),
@@ -654,6 +658,7 @@ function prueba() {
   ok(cae('aviso-video-visto', 'apps-script/vervideo.js', "  avisoPoner_(adm, 'video_visto', d, null, { nivel: 3 });"), 'aviso-video-visto · volver a poner «Ya vi el video» como aviso cae');
   ok(!cae('aviso-video-visto', 'apps-script/voz.js', "var AVISO_TIPOS_FUERA_ = ['video_visto'];"), 'aviso-video-visto · la lista que lo niega pasa');
   ok(!cae('aviso-video-visto', 'apps-script/vervideo.js', "  if (d && d.fallo) avisoPoner_(adm, 'video_fallo', d, null, { nivel: 3 });"), 'aviso-video-visto · «no pude verlo» pasa');
+  ok(cae('roca-viva', 'js/x.js', '    var r = d.querySelector("#sa-nav-root .san-ov .san-rock");') && !cae('roca-viva', 'js/x.js', '    var r = d.querySelector("#sa-nav-root .san-ov>.san-rock");'), 'roca-viva · buscar cualquier roca de la escena cae; su hija directa pasa');
   ok(cae('isla-solo-pide', 'apps-script/x.js', "  vozAvisoPoner_(adm, 'Tu pedido quedó pedido y ya está en proceso.', null, { nivel: 3 });"), 'isla-solo-pide · un aviso de «quedó pedido / en proceso» cae');
   ok(cae('isla-solo-pide', 'js/sa-destino.js', '    zr.appendChild(boton("Entendido", "listo", function () { leido(m); }));'), 'isla-solo-pide · un «Entendido» solo en la isla cae');
   ok(!cae('isla-solo-pide', 'apps-script/x.js', "  avisoPoner_(jefe, 'huesped_espera', { propiedad: p }, '', { nivel: 1, conv: c });"), 'isla-solo-pide · un aviso que pide algo pasa');

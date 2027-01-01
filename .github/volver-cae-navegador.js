@@ -44,7 +44,7 @@ async function pagina(browser, W, H, rm) {
   /* La apertura terminó: 1,5 s SEGUIDOS sin entrada. entradaRoca() da null también antes de que empiece: con una espera fija
      después del primer null, a veces se medía a media entrada (las hay de más de 3 s). */
   await p.waitForFunction(() => {
-    const quieta = window.SANav && SANav.entradaRoca && !SANav.entradaRoca() && document.querySelector('.san-ov .san-rock'), t = performance.now();
+    const quieta = window.SANav && SANav.entradaRoca && !SANav.entradaRoca() && document.querySelector('.san-ov>.san-rock'), t = performance.now();
     if (!quieta) { window.__quieta = 0; return false; }
     window.__quieta = window.__quieta || t; return t - window.__quieta >= 1500;
   }, null, { timeout: 20000 }).catch(() => {});
@@ -71,7 +71,7 @@ function medir(p, det, otra) {
   const browser = await chromium.launch();
   for (const [W, H, nom] of [[390, 844, 'iPhone'], [820, 1180, 'iPad']]) {
     const { p, ctx } = await pagina(browser, W, H, false);
-    const listo = await p.evaluate(() => !!(window.SANav && SANav.entradaRoca && !SANav.entradaRoca() && document.querySelector('.san-ov .san-rock')));
+    const listo = await p.evaluate(() => !!(window.SANav && SANav.entradaRoca && !SANav.entradaRoca() && document.querySelector('.san-ov>.san-rock')));
     ok(listo, nom + ' · el inicio abre y la roca queda quieta en su casa');
     if (!listo) { await ctx.close(); continue; }
     const m = await medir(p, { desde: 'https://hub.spacioam.com/alma/progreso.html', ms: 220, cae: true });

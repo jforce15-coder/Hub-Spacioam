@@ -39,7 +39,7 @@ ok(/cuadro: function \(f\) \{ if \(typeof f === "function"\) \{ CU\.push\(f\); a
 
 /* 4 · una roca, un plano: nada de la capa tapa la roca (si la tapara, la roca se va a una esquina) y su toque pausa */
 ok(!/al-roca|\.al-fondo\{[^}]*inset:0/.test(codigo), '4 · la capa del Modo Alice no pone nada encima de la roca (la franja para deslizar va debajo de ella)');
-ok(/t\.closest\("#sa-nav-root \.san-ov \.san-rock"\)/.test(codigo) && /nativa\(\{ que: "pausa" \}\)/.test(codigo), '4 · tocar la roca manda pausa (la roca de sa-nav, tomada en captura)');
+ok(/t\.closest\("#sa-nav-root \.san-ov>\.san-rock"\)/.test(codigo) && /nativa\(\{ que: "pausa" \}\)/.test(codigo), '4 · tocar la roca manda pausa (la roca de sa-nav, tomada en captura)');
 
 /* 5 · reducir movimiento y la vuelta exacta */
 ok((codigo.match(/quieto\(\)/g) || []).length >= 2 && /--d-fast/.test(codigo), '5 · con «reducir movimiento», sin morph: un fundido corto (--d-fast)');

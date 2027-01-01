@@ -62,7 +62,7 @@ async function pagina(browser, base, W, H) {
 const llamar = (p) => p.evaluate(() => { AlmaVoz.evento({ tipo: 'estado', estado: 'conectando', pausada: false, karaoke: true }); setTimeout(() => AlmaVoz.evento({ tipo: 'estado', estado: 'hablando', pausada: false, karaoke: true }), 300); });
 /* La cara de la roca de la llamada: los ojos, las letras y si hay un destello a la vista. */
 const cara = (p) => p.evaluate(() => {
-  const roca = document.querySelector('#sa-nav-root .san-ov .san-rock'); if (!roca) return null;
+  const roca = document.querySelector('#sa-nav-root .san-ov>.san-rock'); if (!roca) return null;
   const op = (e) => +(e.getAttribute('opacity') == null ? 1 : e.getAttribute('opacity')) * +getComputedStyle(e).opacity;
   const lg = roca.querySelector('.san-lg-a');
   return { ojos: [...roca.querySelectorAll('.san-ojo')].map((e) => Math.round(op(e) * 100) / 100), logo: lg ? +getComputedStyle(lg).opacity : 0,
@@ -70,7 +70,7 @@ const cara = (p) => p.evaluate(() => {
 });
 /* Cuadro a cuadro durante ms, con la voz de Alma subiendo y bajando: la caja más cerca de la roca y si el estado se vio con ella. */
 const medir = (p, ms, KA) => p.evaluate(([ms, KA]) => new Promise((fin) => {
-  const cap = document.querySelector('#sa-nav-root .san-ov-cap'), st = document.querySelector('#sa-nav-root .san-ov-st'), roca = document.querySelector('#sa-nav-root .san-ov .san-rock');
+  const cap = document.querySelector('#sa-nav-root .san-ov-cap'), st = document.querySelector('#sa-nav-root .san-ov-st'), roca = document.querySelector('#sa-nav-root .san-ov>.san-rock');
   const visible = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > .05 && r.height > 0 && !!e.textContent.trim(); };
   let peor = Infinity, juntos = 0, cuadros = 0, h = 0; const t0 = performance.now();
   (function paso() {

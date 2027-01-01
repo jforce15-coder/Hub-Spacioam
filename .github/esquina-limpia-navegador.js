@@ -13,6 +13,8 @@
         (first-paint). Desde ahí cuenta todo, también un destello blanco de pantalla entera.
       · El ícono de la Carpeta (#b-arch svg), que cae a su lugar en la apertura y vive en la esquina: su trazo blanco de
         1,6 px da entre 0 y 60 puntos según cómo caiga en los píxeles. Aquí se pinta de azul: lo blanco que quede es de otro.
+        Su borde de vidrio también (1-ene-2027): de noche no llega a blanco, pero de día, con el cielo claro, sí, y la prueba
+        fallaba solo a ciertas horas.
    3. Como la Carpeta no cuenta en 2, se revisa su recorrido: entra una sola vez, por su columna y solo acercándose a
       su lugar (desde arriba o desde abajo, según la apertura; REBOTE deja el rebote), y la página no la esconde. Así se encontró el objeto
       blanco de verdad: en Globo y Flotan la Carpeta empezaba a verse, la página la escondía y volvía después, porque «Pregúntale»
@@ -51,7 +53,7 @@ async function cargar(browser, base, W, H, app, apertura) {
     try { localStorage.setItem('sa_auth', s); } catch (e) {}
     if (app) window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } };   // la app (sin nada que salga a internet)
     const t0 = performance.now(); window.__esq = []; window.__quien = []; window.__carpeta = [];
-    const azul = new CSSStyleSheet(); azul.replaceSync('#b-arch svg { stroke: #0000FF !important; }'); document.adoptedStyleSheets = [azul];   // el ícono de la Carpeta, reconocible (2)
+    const azul = new CSSStyleSheet(); azul.replaceSync('#b-arch svg { stroke: #0000FF !important; } #b-arch { box-shadow: inset 0 0 0 1px #0000FF !important; }'); document.adoptedStyleSheets = [azul];   // el ícono y el borde de la Carpeta, reconocibles (2)
     const pinta = (e, c) => {
       if (/^(img|svg|canvas|video|picture)$/i.test(e.tagName)) return true;
       if (c.backgroundImage !== 'none') return true;

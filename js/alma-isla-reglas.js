@@ -1177,6 +1177,134 @@
     };
   };
 
+  /* ── CHOCA LOS CINCO: cómo celebran Los 4 al entregar (Juan, 1-ene-2027, eligió «C · Choca los cinco» en la prueba
+     «Equipo Los 4 · cómo entregan»). El que entrega se agacha, salta hacia su vecino, se tocan en lo alto con un destello y
+     cada uno rebota a su sitio. Es la ÚNICA cuenta y la usan la barra (alma/inicio.html) y la isla (js/alma-isla.js).
+     · Cuándo (entregaron): solo entre dos lecturas del Hub, cuando quien tenía un encargo pasa a «terminado» con el 100 %.
+       El tope, lo trabado, lo devuelto, la Base y una entrega con algo pendiente no llegan al 100: eso no se celebra. Al
+       abrir no hay lectura anterior, así que nunca se repite.
+     · Si no se ven, espera (porChocar): la entrega queda guardada mientras siga en «terminado» y sale una vez, al verse.
+     · Con quién (chocaPlan): su vecino, primero el de la derecha y mejor uno despierto; nunca quien está trabado o espera a
+       Juan. Dos vecinos que terminan a la vez chocan entre ellos; si son más, dos choques, uno tras otro. Sin vecino libre,
+       salta solo.
+     · Cómo (choca): física de verdad, calculada cuadro a cuadro. Salto con gravedad, choque con rebote (el golpeado sale más
+       rápido), resorte que se pasa un poco y vuelve, y la cadena: el hueco, el rebote y la caída mueven apenas a los demás.
+     · Quieto con «reducir movimiento». Solo translate y scale: el dibujo de Los 4 no cambia (Decisión 200).
+     Ms del reloj de la roca (pásalos por SANav.rocaMs) y pt con la cara de 12 (escala con ella).
+     Decisión 270 (docs/decisiones/270-choca-los-cinco.md) */
+  R.CHOCA = { agacha_ms: 130, responde_ms: 45, vuela_ms: 150, asienta_ms: 320, escalon_ms: 260, chispa_ms: 260, paso_ms: 10,
+    salto: 4.6, atras: 1.1, agacha: 0.13, toca: 0.94, parte: 0.6, rebota: 0.6, bota: 0.35,
+    resorte_w: 24, resorte_z: 0.34, cadena: 0.42, blando_w: 34, blando_z: 0.42, golpe: 4.4, cae: 0.05, suelo_ms: 30, suelo: 0.45 };
+  var ACTIVO = { trabajando: 1, durmiendo: 1, trabado: 1 };
+  function porRol(v) { var o = {}; ((v && v.ok && v.encendido && v.agentes) || []).forEach(function (a) { if (a) o[a.rol] = a; }); return o; }
+  function entrego(a) { return !!a && a.estado === "terminado" && num(a.progreso) >= 100; }
+  R.entregaron = function (antes, ahora) {
+    var p = porRol(antes), a = porRol(ahora);
+    return R.ROLES.filter(function (r) { return entrego(a[r]) && !!p[r] && !!ACTIVO[p[r].estado]; });
+  };
+  R.porChocar = function (faltan, antes, ahora) {
+    var a = porRol(ahora), nuevas = R.entregaron(antes, ahora);
+    return R.ROLES.filter(function (r) { return nuevas.indexOf(r) >= 0 || ((faltan || []).indexOf(r) >= 0 && entrego(a[r])); });
+  };
+  /* [{ a, b, juntos }]: a entrega y choca con b (b: -1, salta solo); juntos, los dos entregaron. fuera(rol): no está a la vista */
+  R.chocaPlan = function (roles, v, fuera) {
+    var ag = porRol(v), ent = R.ROLES.map(function (r) { return (roles || []).indexOf(r) >= 0 && !(fuera && fuera(r)); });
+    var puede = R.ROLES.map(function (r, i) { var a = ag[r]; return ent[i] || (!(fuera && fuera(r)) && !!a && a.estado !== "trabado" && !pideDe(a)); });
+    var mejor = [], punto = 0;
+    [[0, 2], [0], [1], [2]].forEach(function (choques) {   // los choques posibles: k es el de k con k + 1
+      var ps = choques.map(function (k) { return [k, k + 1]; }).filter(function (p) { return (ent[p[0]] || ent[p[1]]) && puede[p[0]] && puede[p[1]]; });
+      var n = ps.reduce(function (s, p) {
+        var juntos = ent[p[0]] && ent[p[1]], otro = ent[p[0]] ? p[1] : p[0];
+        return s + (juntos ? 200 : 100) - 10 - (!juntos && (ag[R.ROLES[otro]] || {}).estado === "durmiendo" ? 4 : 0) - (!juntos && otro === p[0] ? 1 : 0);
+      }, 0);
+      if (n > punto) { punto = n; mejor = ps; }
+    });
+    var out = mejor.map(function (p) { return ent[p[0]] ? { a: p[0], b: p[1], juntos: ent[p[1]] } : { a: p[1], b: p[0], juntos: false }; });
+    ent.forEach(function (e, i) { if (e && !out.some(function (c) { return c.a === i || c.b === i; })) out.push({ a: i, b: -1, juntos: false }); });
+    return out.sort(function (x, y) { return x.a - y.a; });
+  };
+  /* El movimiento entero: { ms, calma: [desde, hasta], toques: [{ ms, x, y, a, b }], cuadros: [4 listas de { offset, x, y, sx,
+     sy }] } alrededor de su sitio. xs: el centro de cada uno (px); o: { cara, salto (lo más que puede subir) } */
+  R.choca = function (plan, xs, o) {
+    o = o || {};
+    var C = R.CHOCA, cara = num(o.cara) || R.SEMAFORO.punto, u = cara / 12, W = C.resorte_w, K = C.blando_w, dt = 0.001;
+    var alto = Math.min(C.salto * u, num(o.salto) > 0 ? num(o.salto) : Infinity), T = C.vuela_ms, g = 2 * alto / Math.pow(T / 1000, 2);
+    var total = C.agacha_ms + 2 * T + C.asienta_ms + Math.max(0, plan.length - 1) * C.escalon_ms;
+    var B = [0, 1, 2, 3].map(function () { return { x: 0, vx: 0, y: 0, vy: 0, w: 0, vw: 0, aire: false, ido: false, atras: 0, baja: 0 }; });
+    var toques = [], suelo = [], cuadros = [[], [], [], []], n, i;
+    var L = plan.map(function (c, k) {
+      var sep = c.b < 0 ? 0 : xs[c.b] - xs[c.a], dir = sep < 0 ? -1 : 1, falta = Math.max(0, Math.abs(sep) - cara * C.toca) * dir, t0 = k * C.escalon_ms, pa = c.juntos ? 0.5 : C.parte;
+      return { c: c, dir: dir, t0: t0, sale: t0 + C.agacha_ms, toca: t0 + C.agacha_ms + T, xa: falta * pa, xb: -falta * (1 - pa) };
+    });
+    function agacha(b, hacia) { b.atras = -hacia * C.atras * u; b.baja = C.agacha; }
+    function salta(b, a) { b.aire = true; b.ido = true; b.atras = 0; b.baja = 0; b.vx = (a - b.x) / (T / 1000); b.vy = -2 * alto / (T / 1000); }
+    for (n = 0; n <= total; n++) {
+      if (n % C.paso_ms === 0) {
+        var fin = Math.min(1, (total - n) / 120), q = fin * fin * (3 - 2 * fin);   // termina justo en su sitio
+        for (i = 0; i < 4; i++) { var b = B[i], w = b.w * q; cuadros[i].push({ offset: n / total, x: b.x * q, y: b.y * q, sx: 1 + w, sy: 1 / (1 + w) }); }
+      }
+      L.forEach(function (l) {
+        var A = B[l.c.a], V = l.c.b < 0 ? null : B[l.c.b];
+        if (n === l.t0) agacha(A, V ? l.dir : 0);
+        if (V && n === l.t0 + (l.c.juntos ? 0 : C.responde_ms)) agacha(V, -l.dir);
+        if (n === l.sale) { salta(A, l.xa); if (V) salta(V, l.xb); }
+        if (n !== l.toca) return;
+        if (V) {   // el choque: misma masa, se reparten el impulso y pierden un poco (rebota)
+          var m = (A.vx + V.vx) / 2, r = C.rebota * (A.vx - V.vx) / 2;
+          A.vx = m - r; V.vx = m + r; A.vw -= C.golpe; V.vw -= C.golpe; A.ido = V.ido = false;
+        } else { A.ido = false; A.vw -= C.golpe / 2; }
+        toques.push({ ms: n, x: V ? (xs[l.c.a] + A.x + xs[l.c.b] + V.x) / 2 : xs[l.c.a], y: A.y, a: l.c.a, b: l.c.b });
+      });
+      suelo.forEach(function (s) { if (s.ms === n) for (i = 0; i < 4; i++) if (i !== s.i && Math.abs(i - s.i) === s.lejos && !B[i].aire) B[i].vw += s.v; });
+      var xs0 = B.map(function (b) { return b.x; });
+      for (i = 0; i < 4; i++) {
+        var z = B[i];
+        if (!z.ido) {   // al ir, vuela derecho; si no, el resorte de su sitio y el tirón de sus vecinos
+          var tira = 0; [i - 1, i + 1].forEach(function (j) { if (j >= 0 && j < 4) tira += C.cadena * xs0[j] / (1 + Math.abs(xs0[j]) / (4 * u)); });
+          z.vx += (-W * W * (z.x - z.atras - tira) - 2 * C.resorte_z * W * z.vx) * dt;
+        }
+        z.x += z.vx * dt;
+        if (z.aire) {
+          z.vy += g * dt; z.y += z.vy * dt;
+          if (z.y >= 0 && z.vy > 0) {   // cae: se aplasta, rebota una vez y el piso lo cuenta a los demás
+            var v = z.vy; z.y = 0; z.vw += C.cae * v / u;
+            [1, 2, 3].forEach(function (l) { suelo.push({ ms: n + l * C.suelo_ms, i: i, lejos: l, v: C.cae * v / u * Math.pow(C.suelo, l) }); });
+            z.vy = -C.bota * v; if (v < 12 * u) { z.aire = false; z.vy = 0; }
+          }
+        }
+        z.vw += (-K * K * (z.w - z.baja) - 2 * C.blando_z * K * z.vw) * dt; z.w += z.vw * dt;
+      }
+    }
+    return { ms: total, calma: [C.agacha_ms, total - 120], toques: toques, cuadros: cuadros };
+  };
+  /* El único que lo pone en la página. els: los 4 de la fila, en orden: { mueve (translate y scale), calma (lo que lleva su
+     movimiento de siempre: se aquieta mientras choca), desde (su transform al terminar, para no saltar), x (su centro) }.
+     o: { ms, cara, salto, retraso, caja y y (dónde va el destello), colores, fin }. Animaciones del navegador: sin relojes propios. Devuelve
+     cuánto dura (ms de verdad) o 0 si no se mueve. */
+  R.chocar = function (els, plan, o) {
+    try { if (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) return 0; } catch (e) {}
+    if (!plan.length || els.some(function (e) { return !e || !e.mueve || !e.mueve.animate; })) return 0;
+    var C = R.CHOCA, M = R.choca(plan, els.map(function (e) { return e.x; }), o), dura = o.ms(M.ms), espera = num(o.retraso);
+    els.forEach(function (e, i) {
+      var an = e.mueve.animate(M.cuadros[i].map(function (c) { return { offset: c.offset, translate: c.x.toFixed(2) + "px " + c.y.toFixed(2) + "px", scale: c.sx.toFixed(4) + " " + c.sy.toFixed(4) }; }), { duration: dura, delay: espera, easing: "linear" });
+      if (!i && o.fin) an.onfinish = an.oncancel = o.fin;
+      if (!e.calma || !plan.some(function (c) { return c.a === i || c.b === i; })) return;
+      /* sin cuadro al principio ni al final: sale de su movimiento de siempre y vuelve a él, esté donde esté */
+      var k = [{ offset: M.calma[0] / M.ms, transform: "none" }, { offset: M.calma[1] / M.ms, transform: "none" }];
+      if (e.desde && e.desde !== "none") k.unshift({ offset: 0, transform: e.desde });
+      e.calma.animate(k, { duration: dura, delay: espera, easing: "linear", fill: "backwards" });
+    });
+    M.toques.forEach(function (t) {
+      var s = document.createElement("span"), col = o.colores;
+      s.className = "los4-choca"; s.setAttribute("aria-hidden", "true");
+      s.style.cssText = "left:" + t.x.toFixed(1) + "px;top:" + (num(o.y) + t.y).toFixed(1) + "px;--u:" + Math.max(0.5, (num(o.cara) || 12) / 12).toFixed(3) + ";--a:" + col[t.a] + ";--b:" + col[t.b < 0 ? t.a : t.b] + ";--l:" + (t.b >= 0 && els[t.b].x < els[t.a].x ? 1 : -1);
+      o.caja.insertBefore(s, o.caja.firstChild);   // detrás de Los 4
+      var an = s.animate([{ opacity: 0, scale: "0.35" }, { opacity: 1, scale: "0.55", offset: 0.08 }, { opacity: 1, scale: "1.15", offset: 0.5 }, { opacity: 0, scale: "1.4" }], { duration: o.ms(C.chispa_ms), delay: espera + o.ms(t.ms), easing: "cubic-bezier(.15,.7,.35,1)", fill: "both" });
+      an.onfinish = an.oncancel = function () { s.remove(); };
+    });
+    return espera + dura;
+  };
+
   if (typeof module !== "undefined" && module.exports) module.exports = R;
   else raiz.AlmaIslaReglas = R;
 })(typeof window !== "undefined" ? window : this);

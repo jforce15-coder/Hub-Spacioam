@@ -1849,7 +1849,7 @@
        se deslizan a la derecha y quedan apiladas (la hora arriba, la fecha abajo) junto al botón de Ajustes, que se lean.
        Cada uno es independiente: trabajando se mueve con su carácter (naranja a pasitos, verde rueda y da saltitos, azul
        flota y pica girando, amarillo en péndulo: «B · Péndulo»), durmiendo queda tenue y respira, trabado intenta subir y
-       resbala, terminado queda quieto. Debajo, la rayita de su color es su progreso.
+       resbala, terminado choca los cinco con su vecino una vez y queda quieto. Debajo, la rayita de su color es su progreso.
      · Lo que se mueve entre los dos es una transición suave: los puntitos crecen y el texto se desliza (transform y width con
        la misma curva); nada salta. Dónde queda cada cosa lo mide barraMedir (alma/inicio.html, T3) y lo pone en variables
        (--c4-fin, --c4-pd, --c4-vx…): el CSS solo las usa.
@@ -1928,6 +1928,13 @@
   @keyframes c4-trabado {   /* quiere subir: tres pasitos, resbala a donde estaba y espera */
     0% { transform: translate(-2px, 0); } 10% { transform: translate(-1px, -1.8px); } 20% { transform: translate(0, 0); } 30% { transform: translate(1px, -1.8px); } 40% { transform: translate(2px, 0); } 50% { transform: translate(3px, -1.8px); }
     60% { transform: translate(4px, 0); } 70% { transform: translate(-2px, 0); } 100% { transform: translate(-2px, 0); } }
+  /* Choca los cinco (Juan, 1-ene-2027): el destello del choque, en la barra y en la isla: seis gotitas que saltan hacia arriba y
+     hacia abajo por detrás de los dos (nunca encima de su estrella), las de su lado con su color (--l: de qué lado está el que
+     entrega). El movimiento lo pone AlmaIslaReglas.chocar. Decisión 270 (docs/decisiones/270-choca-los-cinco.md) */
+  .los4-choca { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  .los4-choca::before, .los4-choca::after { content: ""; position: absolute; left: calc(-1px * var(--u)); top: calc(-1px * var(--u)); width: calc(2px * var(--u)); height: calc(2px * var(--u)); border-radius: 50%;
+    --d: calc(9px * var(--u)); --h: calc(var(--d) * var(--l)); color: var(--a); box-shadow: calc(.25 * var(--h)) calc(-1 * var(--d)), calc(.72 * var(--h)) calc(-.72 * var(--d)), calc(.4 * var(--h)) calc(.9 * var(--d)); }
+  .los4-choca::after { color: var(--b); --h: calc(-1 * var(--d) * var(--l)); }
   /* trabajando: la hora y la fecha se deslizan a la derecha y se apilan (la hora arriba, la fecha abajo), junto a Ajustes.
      Mientras la barra crece (el teléfono, al tocar la hora) o un detalle está abierto, vuelven a su lugar y los puntitos se van.
      En espera, si los puntitos no caben a la izquierda de la hora (iPhone SE, o de 390 px sin isla: tapaban el botón de
@@ -2676,8 +2683,8 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-expandida.js?v=2026-12-28-sequeda"></script>
 <script src="../js/alma-guia.js?v=2026-12-30-sin-widget"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
-<script src="../js/alma-isla-reglas.js?v=2026-12-31-linea-pasos"></script>
-<script src="../js/alma-isla.js?v=2026-12-31-linea-pasos"></script>
+<script src="../js/alma-isla-reglas.js?v=2027-01-01-choca"></script>
+<script src="../js/alma-isla.js?v=2027-01-01-choca"></script>
 <!-- Fijar en la Isla (Decisión 100): los pedidos fijados rotan en la isla; la etapa la manda el Hub (apps-script/progreso.js) -->
 <script src="../js/progreso-isla.js?v=2026-12-31-linea-pasos"></script>
 <!-- El Resumen de la isla: dos veces al día, callado (js/resumen-isla.js). Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) -->
@@ -4343,6 +4350,9 @@ window.SAPulso = {
       try { if (window.AlmaGif) AlmaGif.evento(e); } catch (x) {}   // el GIF de la broma: un cuadro del tablero o el chat (js/alma-gif.js)
       try { if (window.AlmaTransporte && e.tipo === "transporte") AlmaTransporte.evento(e); } catch (x) {}   // «llévame a casa»: las opciones y la Pantalla del transporte (js/alma-transporte.js). Decisión 111 (docs/decisiones/111-mandado-transporte.md)
       try { if (window.AlmaCocina) AlmaCocina.evento(e); } catch (x) {}   // de vuelta a la cocina (tema_cocina): la Cocina donde quedó (js/alma-cocina.js)
+      /* «Abre Entretenimiento» en una llamada (Juan, 1-ene-2027): la herramienta abrir_pantalla (apps-script/manos.js, VOZ_PANTALLAS_),
+         que la app pasa aquí ya revisada (alma-app PantallaAlmaReglas: solo las de VOZ_PANTALLAS_); «tablero» es su inicio. La llamada sigue encima. */
+      try { if (e.tipo === "abrir_pantalla" && /^[a-z]{3,20}$/.test(e.pantalla || "") && window.AlmaTablero) { if (typeof cerrarAjustes === "function") cerrarAjustes(); AlmaTablero.pantalla(e.pantalla === "tablero" ? "inicio" : e.pantalla); } } catch (x) {}
       try { if (window.AlmaGuia) AlmaGuia.llamada(e.tipo === "estado" ? (e.estado === "conectando" || e.estado === "hablando") : null); } catch (x) {}   // en una llamada, Alma guía se esconde (js/alma-guia.js, Decisión 121)
       if (e.tipo === "estado") {
         document.documentElement.toggleAttribute("data-contexto", !!e.contexto);   // la app sabe dar el Contexto del momento (alma-app ContextoMomento.swift)
@@ -5951,7 +5961,7 @@ window.SAPulso = {
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var C4 = { v: null, ruta: null, ocupado: false, cambio: false };
+  var C4 = { v: null, ruta: null, ocupado: false, cambio: false, pide: 0, ultima: 0 };
   function ses() { try { return window.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) { return null; } }
   function principal() {
     try { var s = ses(); if (!s) return false; var c = s.slice(0, s.lastIndexOf(".")).replace(/-/g, "+").replace(/_/g, "/");
@@ -5979,9 +5989,10 @@ window.SAPulso = {
     if (v.encendido && trab) t += " · " + trab + " trabajando";
     return t + " · hoy " + usd(v.gasto_dia_usd) + " de " + usd(v.tope_dia_usd);
   }
-  function pintar(r) {
+  /* n: el número del pedido. Una lectura vieja que llega tarde no vuelve a pintar a Los 4 (celebrarían dos veces lo mismo) */
+  function pintar(r, n) {
     if (!r || !r.ok) return;
-    C4.v = r; if (r.ruta) C4.ruta = r.ruta;
+    var nueva = !(n < C4.ultima); if (nueva) { C4.ultima = n || C4.pide; C4.v = r; } if (r.ruta) C4.ruta = r.ruta;
     /* El primer turno ya (Juan, 17-dic-2026: «que se ponga a trabajar muy rápido»): un pedido recién llegado que nadie corre
        lo arranca esta página sin esperar el disparador (cuatroArrancarToca_). Una vez por minuto, sin esperar.
        Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md) */
@@ -5994,7 +6005,7 @@ window.SAPulso = {
       ? "Hora loca encendida · se apaga sola en " + r.hora_loca.vence_en_min + " min. Cada mensaje pasa por la guardia de envíos y queda en el informe."
       : "Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.";
     var sub = $("aj-sub-cuatro"); if (sub) sub.textContent = r.encendido ? "Encendidos · " + r.vence_en_min + " min" : "Apagados";
-    barraPintar(r);
+    if (nueva) barraPintar(r);
     if (r.tarjeta) tjaPintar(r.tarjeta);
     if (r.cerebro) cerebroPintar(r.cerebro);
     if (r.ajustes && !C4.cambio) {
@@ -6009,8 +6020,9 @@ window.SAPulso = {
   function botonGuardar() { var b = $("b-c4-guardar"); b.setAttribute("aria-disabled", C4.cambio && !C4.ocupado ? "false" : "true"); b.style.opacity = C4.cambio && !C4.ocupado ? "" : ".45"; }
   function cargar(conAjustes) {
     if (!principal()) { mostrar(false); C4.v = null; barraPintar(null); return Promise.resolve(null); }
+    var n = ++C4.pide;
     return hub(conAjustes ? { ajustes: 1, tarjeta: { ver: 1 } } : {}).then(function (r) {
-      if (r && r.ok) { mostrar(true); pintar(r); }
+      if (r && r.ok) { mostrar(true); pintar(r, n); }
       else if (r && r.error !== "red" && r.error !== "no_url") { mostrar(false); C4.v = null; barraPintar(null); }   // el Hub dice que no es el principal
       return r;
     });
@@ -6018,9 +6030,10 @@ window.SAPulso = {
   function hacer(extra, espera) {
     if (C4.ocupado || !principal()) return;
     C4.ocupado = true; botonGuardar(); $("c4-estado").textContent = espera;
+    var n = ++C4.pide;
     hub(Object.assign({ ajustes: 1 }, extra)).then(function (r) {
       C4.ocupado = false;
-      if (r && r.ok) { if (extra.guardar) C4.cambio = false; pintar(r); if (r.hecho && r.hecho.que) nota(r.hecho.que, r.hecho.ok === false); }
+      if (r && r.ok) { if (extra.guardar) C4.cambio = false; pintar(r, n); if (r.hecho && r.hecho.que) nota(r.hecho.que, r.hecho.ok === false); }
       else { nota(r && r.error === "red" ? "Sin conexión: no se hizo. Prueba otra vez." : (r && r.error) || "No se pudo.", true); if (C4.v) pintar(C4.v); }
       botonGuardar();
     });
@@ -6112,7 +6125,7 @@ window.SAPulso = {
   var COL = window.AlmaCuatroColores.roles, ARCOIRIS = window.AlmaCuatroColores.arcoiris;
   var NOMBRE = { coordinador: "el Coordinador", buscador: "el Buscador", navegador: "el Navegador", revisor: "el Revisor" };
   var ESTADO = { libre: "libre", trabajando: "trabajando", durmiendo: "durmiendo", trabado: "trabado", terminado: "terminó" };
-  var BAR = { el: null, br: null };
+  var BAR = { el: null, br: null, v: null, falta: [], choca: 0 };
   function ritmo() { try { var k = window.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return k > 0.2 && k < 6 ? k : 1 / 0.6; } catch (e) { return 1 / 0.6; } }   /* el ritmo de Alma (rocaRitmo, base 0,6) */
   /* la chispa del sol de Alma (astroSvg): la estrella de 4 puntas casi punto, sobre el resplandor de su color */
   function chispa(rol) { return window.AlmaCuatroColores.chispa(rol, "c4g-"); }   /* una sola fuente: js/alma-cuatro-colores.js */
@@ -6179,10 +6192,14 @@ window.SAPulso = {
   }
   function barraPintar(v) {
     var h = document.documentElement;
-    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja", "c4-apila", "c4-isla"); if (window.AlmaIsla) AlmaIsla.pintar(null); if (BAR.esp) BAR.esp.activos(false); return; }
+    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja", "c4-apila", "c4-isla"); if (window.AlmaIsla) AlmaIsla.pintar(null); if (BAR.esp) BAR.esp.activos(false); BAR.v = null; BAR.falta = []; return; }
     var c = barraArmar(), br = brilloArmar(); if (!c) return;
     var on = !!v.encendido, ag = v.agentes || [], k = ritmo().toFixed(3), trab = [], partes = [];
     c.style.setProperty("--c4-r", k); if (br) br.style.setProperty("--c4-r", k);
+    /* choca los cinco: quién entregó desde la lectura anterior, y dónde iba su movimiento (de ahí sale, sin saltar) */
+    var estaba = {}, crecidos = h.classList.contains("c4-trabaja");
+    BAR.falta = window.AlmaIslaReglas && window.AlmaIslaReglas.porChocar ? window.AlmaIslaReglas.porChocar(BAR.falta, BAR.v, v) : []; BAR.v = v;
+    if (crecidos) BAR.falta.forEach(function (r) { try { estaba[r] = getComputedStyle(c.querySelector('[data-r="' + r + '"] .c4-a')).transform; } catch (e) {} });
     ag.forEach(function (a) {
       var u = c.querySelector('[data-r="' + a.rol + '"]'); if (!u) return;
       var e = on ? (ESTADO[a.estado] ? a.estado : "libre") : "apagado";
@@ -6191,11 +6208,12 @@ window.SAPulso = {
       if (on && a.estado === "trabajando") trab.push(a.rol);
       partes.push(NOMBRE[a.rol] + " " + (ESTADO[a.estado] || "libre") + (a.estado === "trabajando" || a.estado === "durmiendo" ? " (" + (Number(a.progreso) || 0) + " %)" : ""));
     });
-    var trabaja = trab.length > 0;
+    /* si el último entregó, los puntitos siguen crecidos hasta que choca; luego la barra se acomoda (barraChocar) */
+    var brilla = trab.length > 0, celebra = crecidos && (BAR.falta.length > 0 && barraChoca() || BAR.choca > performance.now()), trabaja = brilla || celebra;
     var apila = barraMedir(trabaja);   // primero las medidas, luego las clases: la transición sale de donde está hacia donde va
     h.classList.add("c4-puntos");
     h.classList.toggle("c4-on", on); h.classList.toggle("c4-duerme", !on);
-    h.classList.toggle("c4-trabaja", trabaja); h.classList.toggle("c4-brilla", trabaja);
+    h.classList.toggle("c4-trabaja", trabaja); h.classList.toggle("c4-brilla", brilla);
     /* B · Isla anfitriona (Juan, 14-dic-2026; js/alma-isla.js): en el iPhone con isla y en el iPad, los 4 viven en la isla de
        arriba y la barra de la app queda con la hora sola (sin puntitos ni la hora apilada); el brillo del borde se queda.
        En Safari, la computadora o un iPhone sin isla, AlmaIsla.pintar dice que no y todo sigue como arriba.
@@ -6205,11 +6223,30 @@ window.SAPulso = {
     if (enIsla) h.classList.remove("c4-puntos", "c4-trabaja");
     h.classList.toggle("c4-apila", apila && !enIsla);   // con la isla no hay puntitos en la barra: nada que apilar
     if (BAR.esp) BAR.esp.activos(!enIsla && !trabaja);   // en espera (nadie trabaja) y en la barra: la Espera viva
-    if (br && trabaja) br.style.setProperty("--c4g", degradado(trab.length >= 4 ? ARCOIRIS : trab.map(function (r) { return COL[r][3]; })));
+    if (enIsla) { BAR.falta = []; BAR.choca = 0; } else if (crecidos === trabaja) barraChocar(c, v, trabaja, estaba);   // si la barra está cambiando de forma, a la siguiente lectura
+    if (br && brilla) br.style.setProperty("--c4g", degradado(trab.length >= 4 ? ARCOIRIS : trab.map(function (r) { return COL[r][3]; })));
     var b = c.firstChild;
     b.tabIndex = on ? 0 : -1;
     b.setAttribute("aria-label", on ? "Los 4 Fantásticos, encendidos " + v.vence_en_min + " min: " + partes.join(", ") + ". Toca para ver sus pestañas" : "Los 4 Fantásticos, apagados");
     b.setAttribute("aria-hidden", on ? "false" : "true");
+  }
+  /* CHOCA LOS CINCO en la barra (Safari, la computadora y donde no hay isla): cuándo, con quién y cómo lo dice AlmaIslaReglas.
+     Mueve .c4-u (translate y scale) y aquieta el movimiento de siempre (.c4-a crecidos; .c4-u en espera). Sin relojes: al
+     terminar la animación, la barra se vuelve a acomodar. Decisión 270 (docs/decisiones/270-choca-los-cinco.md) */
+  function barraChoca() { try { return !document.hidden && !document.documentElement.classList.contains("arriba-crece"); } catch (e) { return false; } }
+  function barraChocar(c, v, crecidos, estaba) {
+    if (!BAR.falta.length || !barraChoca()) return;
+    try {
+      var REG = window.AlmaIslaReglas, C = window.AlmaCuatroColores, b = c.firstChild, k = parseFloat(getComputedStyle(c).height) / 44 || 1, dia = document.documentElement.getAttribute("data-tbo-estilo") !== "a";
+      var cara = crecidos ? 26 * k * C.universo.R / C.universo.lado : 4 * REG.LOS4.tamano, plan = REG.chocaPlan(BAR.falta, v);
+      BAR.falta = [];
+      var dura = REG.chocar(ROLES.map(function (r) {
+        var u = c.querySelector('[data-r="' + r + '"]');
+        return { mueve: u, calma: crecidos ? u.querySelector(".c4-a") : u, desde: estaba[r], x: u.offsetLeft + u.offsetWidth / 2 };
+      }), plan, { ms: function (x) { return x * ritmo(); }, cara: cara, caja: b, y: b.offsetHeight / 2, colores: ROLES.map(function (r) { return dia ? C.claro(r) : COL[r][3]; }), fin: function () { BAR.choca = 0; if (BAR.v) barraPintar(BAR.v); } });
+      BAR.choca = dura ? performance.now() + dura + 400 : 0;
+      if (!dura) barraPintar(v);
+    } catch (e) { BAR.falta = []; BAR.choca = 0; barraPintar(v); }
   }
   function barraOtraVez() { if (C4.v) barraPintar(C4.v); }
   /* la Tarjeta de la hora rearma #tb-hora una vez (alma-tablero.js, thArmar): al pasar, los 4 vuelven a su lugar */

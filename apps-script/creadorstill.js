@@ -8,10 +8,10 @@ var CREADOR_PARTES_ = ['giro', 'caras', 'acciones'], CREADOR_LAMINA_MAX_ = 40000
 var CREADOR_STILL_MS_ = 200000;                       // después de esto no empieza otro: Apps Script corta a los 6 minutos
 function creadorPartesPara_(n) { return CREADOR_PARTES_.slice(0, Math.max(1, Math.min(3, Math.floor(4 / Math.max(1, n))))); }   // = laminasDe en alma/creador.html
 
-/* → { ok, hechos: [{ n, hecho }], libres: [paneles que no salieron], costo: US$ que se quedan contados en el mes, sumado: lo que de eso ya se ajustó en el mes al anotar cada still, dudosos: [no se sabe: ni se devuelven ni se sueltan], error } */
+/* → { ok, hechos: [{ n, hecho }], libres: [paneles que no salieron], costo: US$ que se quedan contados en el mes, sumado: lo que de eso ya se ajustó en el mes al anotar cada still, margen: lo que no se devuelve porque no se sabe cuánto cobró Google, dudosos: [no se sabe: ni se devuelven ni se sueltan], error } */
 function creadorHacer_(R, b) {
   if (!creadorEncendido_(R.que)) return { ok: false, apagado: true, costo: 0, error: 'Todavía no está encendido: no se hizo nada y no se cobró nada.' };
-  var t0 = Date.now(), firmas = (b && b.firmas) || {}, S = { ok: false, hechos: [], libres: [], dudosos: [], costo: 0, sumado: 0, error: '' }, para = false, sinFoto = false;
+  var t0 = Date.now(), firmas = (b && b.firmas) || {}, S = { ok: false, hechos: [], libres: [], dudosos: [], costo: 0, sumado: 0, margen: 0, error: '' }, para = false, sinFoto = false;
   function libre(n) { S.libres.push(n); }
   function cuesta(c, r) { S.costo += r && r.cobrado != null ? r.cobrado : c.usd; }   // lo que dice Google; si no lo dice, lo que se apartó
   R.copia.forEach(function (c) {
@@ -27,7 +27,7 @@ function creadorHacer_(R, b) {
       }
     } catch (e) { console.error('creador · still: ' + e); }   // r queda: trae lo que cobró
     /* Sin respuesta de Google, o hecho y sin poder anotarlo: no se sabe si se cobró. */
-    if (!r || r.ok || (r.intentos || []).some(function (x) { return !x.codigo; })) { para = true; S.dudosos.push(c.n); cuesta(c, r); S.error = 'No supe si el still ' + c.n + ' salió. Espera media hora y revisa antes de volver a intentarlo.'; return; }
+    if (!r || r.ok || (r.intentos || []).some(function (x) { return !x.codigo; })) { para = true; S.dudosos.push(c.n); cuesta(c, r); if (!r || r.cobrado == null) S.margen = R.margen; S.error = 'No supe si el still ' + c.n + ' salió. Espera media hora y revisa antes de volver a intentarlo.'; return; }
     if (r.sinImagen) { sinFoto = true; libre(c.n); cuesta(c, r); S.error = 'No salió la foto y puede haberse cobrado.'; return; }
     libre(c.n); S.error = r.error || 'No salió el still ' + c.n + '.';
     if (r.clase) para = true;                           // la llave, la cuota o el modelo: los demás tampoco saldrían

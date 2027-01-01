@@ -32,7 +32,7 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
 - Un still solo empieza si en el tope cabe su precio y un **margen** (`genMargen_`: lo más que el modelo puede escribir y pensar en una
   respuesta; US$0,49 con Nano Banana 3). Es un freno, no una promesa: Google no dice por escrito que ese máximo incluya lo que piensa. Precio y margen
   se apartan juntos; lo que costó se ajusta en el mismo candado que anota el still, y el cierre suelta lo demás. Si se corta a medias, todo
-  lo apartado queda contado ese mes.
+  lo apartado queda contado ese mes; si Google no contesta, el precio y el margen también, y Gasto de Alma lo anota como dudoso.
 - Gasto de Alma anota lo que Google cobró por el still, también si no dio foto. El sí solo sirve a la cuenta que vio ese precio.
 - Lo que falla se devuelve al tope; lo que no se sabe si salió, no. Una respuesta sin foto cuenta lo que Google diga que gastó o, si no lo dice,
   el precio calculado completo.

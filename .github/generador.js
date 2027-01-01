@@ -111,6 +111,7 @@ r = anota(conUso(USO), C); ok(r.x.ok && r.f.length === 1 && Math.abs(r.f[0].usd 
 ok(anota(conUso(null), C).f[0].usd === 0.0734, 'Si Google no dice cuánto, anota lo calculado');
 r = anota(nada(SIN), C); ok(r.x.sinImagen && r.f.length === 1 && Math.abs(r.f[0].usd - 0.0135) < 1e-9 && r.f[0].ok === false && anota(nada(), C).f[0].usd === 0.0734 && !anota(nada(SIN)).f.length, 'Si cobró sin dar foto también queda anotado; en los demás usos, como antes, no');
 const sinDrive = c => { c.genGuardar_ = () => { throw new Error('Drive'); }; }; r = anota(conUso(USO), C, sinDrive); ok(!r.x.ok && !r.x.tiro && Math.abs(r.x.cobrado - 0.06015) < 1e-9 && r.x.intentos.some(y => !y.codigo) && r.f.length === 1, 'Si no se pudo guardar la foto, lo cobrado queda anotado y se dice');
+const sinRed = c => { c.uf_ = () => { throw new Error('tiempo'); }; }; r = anota('', C, sinRed); ok(!r.x.ok && r.x.cobrado == null && r.f.length === 1 && r.f[0].usd === 0.0734 && r.f[0].ok === false && /dudoso/.test(r.f[0].detalle) && !anota('', {}, sinRed).f.length, 'Si Google no contesta a tiempo, anota lo calculado como dudoso; en los demás usos, como antes, nada');
 r = anota(conUso(USO), {}, sinDrive); ok(r.x.tiro && !r.f.length, 'Y en los demás usos ese error sigue saliendo igual');
 ok(Math.abs(M.ctx.genMargen_(lista[0]) - 0.49152) < 1e-9, 'El margen es lo más que puede escribir y pensar en una respuesta: US$0,49');
 M = mundo({ GEMINI_KEY: 'k-prueba' });

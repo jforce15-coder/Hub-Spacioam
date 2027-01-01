@@ -166,7 +166,7 @@ function generarImagen_(o) {
   var P = PropertiesService.getScriptProperties(), modelos = genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')), fijo = String(o.modelo || ''), intentos = [], precios = genPreciosProp_();
   var partes = [{ text: texto.slice(0, 4000) }].concat((o.imagenes || []).slice(0, 4).map(function (x) { return { inline_data: { mime_type: String(x.mime || 'image/jpeg'), data: String(x.base64 || '') } }; }));
   /* o.calculado (Modo creador): US$ que se calcularon. Con él, el gasto anota lo que Google cobró, también sin foto o sin poder guardarla; los demás siguen igual. */
-  var real = o.calculado != null, anota = function (usd, bien) { genAnotar_({ tipo: 'imagen', ruta: 'google', modelo: modelo, usd: usd, ms: ms, para: para, detalle: aspecto + ' ' + tamano + ' · ' + V.via, ok: bien }); };
+  var real = o.calculado != null, anota = function (usd, bien, nota) { genAnotar_({ tipo: 'imagen', ruta: 'google', modelo: modelo, usd: usd, ms: ms, para: para, detalle: aspecto + ' ' + tamano + ' · ' + V.via + (nota || ''), ok: bien }); };
   /* o.modelo: el que se aprobó con su precio (Modo creador). Se usa ese o ninguno: nunca pasa solo al siguiente. */
   if (fijo) { if (modelos.indexOf(fijo) < 0) return { ok: false, ruta: 'google', clase: 'modelo', error: GEN_ERROR_TEXTO_.modelo }; modelos = [fijo]; }
   for (var i = 0; i < modelos.length; i++) {
@@ -181,8 +181,9 @@ function generarImagen_(o) {
         payload: JSON.stringify({ contents: [{ role: 'user', parts: partes }], generationConfig: gc })
       });
       cod = r.getResponseCode(); cuerpo = r.getContentText() || ''; j = {}; try { j = JSON.parse(cuerpo); } catch (e) {}
-    } catch (e) { intentos.push({ modelo: modelo, error: String(e).slice(0, 160) }); genUltimo_({ tipo: 'imagen', ok: false, intentos: intentos }); return { ok: false, ruta: 'google', error: 'No pude llamar a Google: ' + String(e).slice(0, 120), intentos: intentos }; }
-    var ms = Date.now() - t0;
+    } catch (e) { var ms = Date.now() - t0; if (real) try { anota(o.calculado, false, ' · dudoso'); } catch (x) { console.error('genAnotar_: ' + x); }   // no contestó: pudo cobrarse
+      intentos.push({ modelo: modelo, error: String(e).slice(0, 160) }); genUltimo_({ tipo: 'imagen', ok: false, intentos: intentos }); return { ok: false, ruta: 'google', error: 'No pude llamar a Google: ' + String(e).slice(0, 120), intentos: intentos }; }
+    ms = Date.now() - t0;
     if (cod >= 300) {
       var msg = String((j.error && j.error.message) || cuerpo).slice(0, 200), clase = genErrorGoogle_(cod, msg);
       intentos.push({ via: V.via, modelo: modelo, codigo: cod, clase: clase, error: msg.slice(0, 160) });

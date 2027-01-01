@@ -136,7 +136,7 @@ function creadorSiApi_(ses, b) {
   conCandado_(function () {
     var duda = r.dudosos || [];
     creadorApartar_(R.claves.filter(function (k, i) { return duda.indexOf(R.ns[i]) < 0; }), false);
-    if (r.costo != null) creadorGasto_(r.costo - R.usd - R.margen - (r.sumado || 0), R.mes);   // de lo apartado queda lo que costó de verdad; lo demás vuelve. sumado: lo que ya se ajustó al anotar cada still
+    if (r.costo != null) creadorGasto_(r.costo + (r.margen || 0) - R.usd - R.margen - (r.sumado || 0), R.mes);   // de lo apartado queda lo que costó de verdad; lo demás vuelve. sumado: lo que ya se ajustó al anotar cada still
   }, { espera: 20000, ocupado: null });
   return r;
 }

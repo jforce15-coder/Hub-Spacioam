@@ -242,4 +242,7 @@ ok(/!root \|\| AL\.esc \|\| d\.hidden \|\| !enApp\(\)/.test(VG) && /u: location\
   ok(!!F && a.roca.y === 794 && a.arriba.y === 94 && a.abajo === null && !b.roca && !c.roca && !c.arriba && e.roca.x === 10 && e.roca.y === 20 && e.arriba === null && !h.roca,
     '9 · de dónde sale: lo guardado de esa página y reciente, corrido lo que empieza más abajo; lo de la app (detail.de) manda; otra página, lo viejo o lo que no es número no cuenta', 'js/sa-nav.js'); }
 
+ok(/function tapaCheck\(\) \{\s*if \(!root \|\| VC\.an && V\.anim === VC\.an\) return;/.test(NAVc) && /VC\.an = an; root\.classList\.add\("san-vuelta"\)/.test(VC) && /VC\.an = null; root\.classList\.remove\("san-vuelta"\); tapaSchedule\(\);/.test(NAVc) && !/san-vuelta[^"]*\{[^}]*visibility:hidden/.test(NAVc),
+  '9 · mientras la roca vuelve, cruzar la barra de arriba no cuenta como una hoja encima: los botones del inicio no se esconden, y al llegar se vuelve a mirar', 'js/sa-nav.js');
+
 process.exit(fallo);

@@ -20,6 +20,8 @@ have a chain effect and a recoil. Very subtle but present» · «Esas transicion
    movimiento, una escena, la conversación, la isla, una hoja encima o un viaje. Si el aviso llega con la página todavía
    escondida, empieza al volver a verse dentro de `volver.tope_ms`; más tarde, quieta.
 6. **Nunca frena**: las barras y la roca se pueden tocar desde el primer cuadro.
+7. **Nada se esconde ni tapa a la roca.** Mientras camina va en su capa de encima (`san-vuelta`) y la revisión de hojas (`tapaCheck`) espera:
+   cruzar la barra de arriba no es tener una hoja encima, y los botones del inicio siguen a la vista.
 
 ## Por qué
 Ver la misma roca salir de donde la dejaste y las mismas barras acomodarse dice «es el mismo lugar», sin un corte entre dos

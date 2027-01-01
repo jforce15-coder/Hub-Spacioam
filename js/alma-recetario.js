@@ -679,7 +679,7 @@
   function montar(el, op) {
     o = op || {}; raiz = el;
     raiz.classList.add('rc');
-    raiz.innerHTML = '<div class="rc-bib"></div><div class="rc-doc" role="dialog" aria-modal="true" aria-label="La receta" aria-hidden="true" inert></div><dialog class="rc-quees" aria-label="Por qué estos tiempos"></dialog><div class="rc-toast" role="status" aria-live="polite"></div>';
+    raiz.innerHTML = '<div class="rc-bib"></div><div class="rc-doc" role="dialog" data-sa-libre="h2, h3, .cap" aria-modal="true" aria-label="La receta" aria-hidden="true" inert></div><dialog class="rc-quees" aria-label="Por qué estos tiempos"></dialog><div class="rc-toast" role="status" aria-live="polite"></div>';
     bib = raiz.querySelector('.rc-bib'); doc = raiz.querySelector('.rc-doc'); toastEl = raiz.querySelector('.rc-toast');
     favPoner(favLocal());
     if (w.CocinaFormas) {

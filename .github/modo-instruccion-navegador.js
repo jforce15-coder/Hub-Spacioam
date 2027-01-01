@@ -53,7 +53,7 @@ const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', prim
   ok(await p.evaluate(() => SANav.modoVoz()) === 'instruccion' && await p.$eval('#s-modo-voz', s => s.value) === 'instruccion', '1 · el modo llega del Hub a la roca y a Ajustes');
   await p.evaluate(() => SANav.alma()); await p.waitForTimeout(1300);
   let c = await cara(p), esc = new Set();
-  for (let i = 0; i < 20; i++) { esc.add(await p.evaluate(() => { const x = document.querySelector('.san-ov .san-rock'); return x ? (x.style.transform.match(/rotate\(/g) || []).length : 0; })); await p.waitForTimeout(60); }
+  for (let i = 0; i < 20; i++) { esc.add(await p.evaluate(() => { const x = document.querySelector('.san-ov>.san-rock'); return x ? (x.style.transform.match(/rotate\(/g) || []).length : 0; })); await p.waitForTimeout(60); }
   ok(await p.evaluate(() => window.LLAMO) === 0, '2 · despertar a Alma no abre la llamada');
   ok(sonidos.indexOf('alma-inicio.wav') >= 0, '2 · suena el inicio de Alma (' + sonidos.join(', ') + ')');
   ok(c.instr && c.para && c.mi > 0.9 && c.lg < 0.1, '2 · la roca pierde la cara y muestra el cuadrado de detener (' + JSON.stringify(c) + ')');

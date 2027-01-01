@@ -37,6 +37,9 @@ la hace imposible de romper sin que falle `.github/isla-reglas.js` o la prueba `
 - No hagas alta a Alma en la isla (ni con texto largo ni con imagen): siempre una línea.
 - No dibujes la roca encima de la isla de la cámara del iPhone: va a su lado (`rocaEn`).
 - No dejes dos rocas a la vez: con Alma en la isla, el botón de sa-nav y la roca del navegador no se ven.
+- Con la llamada minimizada, un cambio de lugar de la página (`SANav.escena`) solo se anota: la roca no va para allá. El 1-ene-2027 el chat de voz
+  lo pedía al guardarse y salía otra Alma grande en el centro; y al volver, la llamada ya no traía su chat (lo mide
+  `.github/llamada-minimizada-navegador.js`).
 - No hagas otra isla para Alma: es un estado de la misma entrada (`AlmaIsla.estado` con `alma`).
 - No toques la Actividad en vivo (con la app cerrada sigue como está).
 

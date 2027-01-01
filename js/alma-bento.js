@@ -163,7 +163,7 @@
   }
   function gifTema(t) { var n = t ? temaGif(t) : "reposo"; if (n === V.tema) return; V.tema = n; if (n !== "reposo") asomar(); }
   function rocaRect() {
-    var r = d.querySelector("#sa-nav-root .san-ov .san-rock"); if (!r) return null;
+    var r = d.querySelector("#sa-nav-root .san-ov>.san-rock"); if (!r) return null;
     var b = r.getBoundingClientRect(); return b.width > 20 && b.height > 20 ? b : null;
   }
   function visto(e) {

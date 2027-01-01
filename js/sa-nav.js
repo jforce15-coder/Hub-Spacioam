@@ -8370,7 +8370,7 @@
     if (AL.on) return;
     if (almaInstruccion()) return;
     almaBuild(); var resume = AL.min, deIsla = AL.enIsla ? islaLugar() : null; viajeReset();
-    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; clearTimeout(RING.pausaT); RING.pausaT = null; E.ov.classList.remove("chat"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();
+    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; clearTimeout(RING.pausaT); RING.pausaT = null; E.ov.classList.remove("chat", "quieta"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();   // sin «quieta»: desde «En silencio» volvía con «Iniciar llamada» a media llamada
     pullClear(); E.body.style.scale = ""; pullS.x = pullS.t = 0;
     var r = E.face.getBoundingClientRect();
     if (deIsla) r = { left: deIsla.x - deIsla.d / 2, top: deIsla.y - deIsla.d / 2, width: deIsla.d, height: deIsla.d };   // Decisión 059: sale de su lugar en la isla
@@ -8511,6 +8511,10 @@
     /* El mismo lugar otra vez y la roca ya va para allá (en la llamada, al llegar una tarjeta): su viaje sigue.
        Antes empezaba de nuevo: frenaba a medio camino y, en el iPhone acostado, seguía encima de «Enviar» cuando ya debía haber llegado. */
     if (!og && AL.esc && o && V.anim && V.anim.va) { var oa = AL.escO; AL.escO = o; var tv = stoneTarget(); if (rocaDestinoSigue(V.anim.va, tv)) return { x: tv.x, y: tv.y, s: tv.s / PB }; AL.escO = oa; }
+    /* Con la llamada minimizada Alma está en la isla (o en el botón): la página cambia el lugar de la escena, pero la roca no va
+       para allá. Si no, aparecía otra Alma, grande, en el centro del inicio (dos Almas). Al volver o al colgar, va a este lugar.
+       Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md) */
+    if (AL.esc && AL.min && !AL.on) { AL.escO = o || null; AL.escPos = null; var tm = stoneTarget(); return { x: tm.x, y: tm.y, s: tm.s / PB }; }
     viajeReset();   // la página pone la piedra en su lugar
     if (AL.esc) {
       escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget();
@@ -9280,6 +9284,7 @@
     comp: conComp,   // el compositor compartido (js/sa-compositor.js), cargado una vez (alma-chatvoz: Mejorar en la llamada)
     chatAccion: function (n, ancla) { var f = E.acc && E.acc[n]; return f ? f(ancla) === true : false; },
     chatEstado: function () { return chatEstado(); },
+    enLlamada: function () { return enLlamada(); },   // hay una llamada viva, grande o minimizada (también en la isla)
     chatUltimos: function (n) { return chatUltimos(n); },
     /* Un archivo para Alma (Juan, 18-nov-2026): abre el chat y lo deja cargado hasta el próximo mensaje. archivo: un File
        (soltarlo, elegirlo) o { nombre, mime, data } en base64 (la app: «Compartir» o «Abrir en Alma»). Con { texto, archivo }

@@ -146,6 +146,12 @@ jobs:
         if: always()
         run: node .github/cocina-paso-directo-navegador.js
 
+      - name: La roca siempre visible en el navegador, el inicio, sus hojas, su chat y las otras páginas, 390 × 844 (y la apertura a 1024 × 1366)
+        # 4-dic-2026: Juan, «en cualquier pantalla siempre tiene que estar el botón roca de Alma presente, visible». Si falla,
+        # corre solo su parte (--partes); el arreglo va en js/sa-nav.js. Va aquí porque es el trabajo con más tiempo libre.
+        if: always()
+        run: node .github/roca-siempre-navegador.js
+
   inicio:
     name: Navegador · el inicio y sus avisos
     runs-on: ubuntu-latest
@@ -263,3 +269,9 @@ jobs:
         # Decisión 147. Si falla, el arreglo va en js/sa-pasos.js (aLaVista, conTeclado) o en js/alma-piensa.js.
         if: always()
         run: node .github/resumen-pasos-navegador.js
+
+      - name: La llamada minimizada en el navegador, 390 × 844, 375 × 667 y 820 × 1180 (una sola Alma en la isla, el karaoke se ve y la llamada vuelve)
+        # 4-dic-2026 y Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md). Si falla, el arreglo va en js/sa-nav.js
+        # (minimizarEn, escena, mcapLugar) o en js/alma-chatvoz.js (colgo).
+        if: always()
+        run: node .github/llamada-minimizada-navegador.js

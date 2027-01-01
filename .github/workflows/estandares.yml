@@ -50,6 +50,7 @@ jobs:
           git fetch -q origin "$BASE"
           node .github/correcciones.js
           node .github/correcciones.js --prueba
+          node .github/pruebas-que-tocan.js --prueba   # la línea de revisar-local.js que nombra las pruebas de navegador del cambio
 
       - name: Sin marcas de choque de git (<<<<<<<, =======, >>>>>>>) en ningún archivo
         # 18-dic-2026: un choque mal resuelto en docs/GLOSARIO.md llegó a main dentro de una unión con squash.
@@ -109,7 +110,7 @@ jobs:
 
       - name: La roca siempre visible - toda pantalla la carga, nada fijo pasa su capa y al tapar una hoja la roca se sube sin cambiar de tamaño
         # 4-dic-2026: Juan pidió una ley para toda pantalla: la roca siempre presente y visible; ninguna notificación la tapa.
-        # La parte del navegador (Playwright a 390x844) es .github/roca-siempre-navegador.js: se corre a mano y la prueban los bots al unir.
+        # La parte del navegador (Playwright a 390x844) es .github/roca-siempre-navegador.js: la corren los bots al unir (bots-prueba.yml).
         run: node .github/roca-siempre.js .
 
       - name: La nube «Escucha lo que pienso» se puede tocar - en su capa, dibujos propios y en su lugar sin tapar nada

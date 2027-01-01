@@ -9,8 +9,16 @@
      2. Una función sin nombre que recibe un método de lista o de texto (METODOS_: map, filter, sort…) sube como flecha:
         «function(x){return x.id}» → «x=>x.id», solo si adentro no dice this, arguments, super ni new.target. Ninguna otra: el que la
         recibe podría usarla con new o con su prototype, y una flecha no tiene.
+        Tampoco la recibe nadie si vive en una variable de adentro que solo se llama («var f=function(x){…}» y después «f(1)», o
+        se la pasa a uno de esos métodos): esa también sube como flecha, y en el stack se sigue llamando «f» (1-ene-2027).
      3. «true» y «false» suben «!0» y «!1», y se va el «;» que el idioma ya pone solo (antes de «}» o de una línea nueva que
         empieza con una palabra).
+     4. Dos «var» seguidos suben como uno («var a=1;var b=2» → «var a=1,b=2») y un número, en su forma más corta
+        («60000» → «6e4», «0.5» → «.5») (1-ene-2027).
+     5. CORTAS_: la llamada larga a las Propiedades, a la caché y a la fecha con formato, escrita cientos de veces, sube como
+        «Pr_()», «Ca_()» y «Fd_(…)»: las funciones de apps-script/cortas.js. Solo si ese archivo sube en el mismo proyecto,
+        nunca adentro de ellas mismas, y solo dentro de una función: al cargar, Google lee los archivos uno por uno y la forma corta puede no existir todavía
+        (.github/tamano-apps-script.js carga el Hub entero y mira que nadie las pida en ese momento).
    Una función con algo que no se puede seguir con certeza (eval, with, una clase, un parámetro con valor por defecto, una
    función declarada dentro de un bloque, un «var» que pisa el nombre de un catch) sube con sus nombres.
    Se revisa solo (mismoPrograma_): el árbol de antes y el de después tienen que ser iguales nodo por nodo, línea por línea, y
@@ -192,14 +200,57 @@ function recorrer_(n, padre, llave, ver) {
 const METODOS_ = new Set(['map', 'filter', 'forEach', 'some', 'every', 'sort', 'reduce', 'replace', 'find', 'findIndex']);
 const aMetodo_ = n => n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && !n.callee.computed && METODOS_.has(n.callee.property.name);
 
-/* ¿Esta función puede ser flecha? Solo un argumento de METODOS_, sin nombre, que no mira this ni arguments, con parámetros simples. */
-function flechable_(n, padre, llave, src) {
-  return n.type === 'FunctionExpression' && !n.id && !n.async && !n.generator && llave === 'arguments' && aMetodo_(padre) &&
+/* ¿Esta función puede ser flecha? Solo un argumento de METODOS_ o una que solo se llama, sin nombre, que no mira this ni arguments, con parámetros simples. */
+function flechable_(n, padre, llave, src, usos, padres) {
+  return n.type === 'FunctionExpression' && !n.id && !n.async && !n.generator && ((llave === 'arguments' && aMetodo_(padre)) || soloSeLlama_(n, padre, llave, usos, padres)) &&
     n.params.every((p, i) => p.type === 'Identifier' && n.params.findIndex(q => q.name === p.name) === i) &&
     !/\b(?:this|arguments|eval|super|new\s*\.\s*target)\b/.test(src.slice(n.start, n.end));
 }
+/* ¿La guarda una variable de adentro que solo se llama (o va a uno de METODOS_)? Entonces nadie le hace new ni mira su prototype. */
+function soloSeLlama_(n, padre, llave, usos, padres) {
+  if (padre.type !== 'VariableDeclarator' || llave !== 'init' || padre.id.type !== 'Identifier') return false;
+  const v = usos.get(padre.id);
+  return !!v && !!v.ambito.padre && v.usos.every(u => {
+    const p = padres.get(u);
+    return u === padre.id || (p.type === 'CallExpression' && (p.callee === u || (aMetodo_(p) && p.arguments[0] === u)));
+  });
+}
+function padres_(ast) { const m = new Map(); recorrer_(ast, null, '', (n, p) => { if (n.type === 'Identifier') m.set(n, p); }); return m; }
 const soloDevuelve_ = n => n.body.body.length === 1 && n.body.body[0].type === 'ReturnStatement' && !!n.body.body[0].argument;
 const TERMINA_ = { VariableDeclaration: 1, ExpressionStatement: 1, ReturnStatement: 1, ThrowStatement: 1, BreakStatement: 1, ContinueStatement: 1, DoWhileStatement: 1 };
+
+/* Lo que se escribe cientos de veces y su forma corta (apps-script/cortas.js). */
+const CORTAS_ = { 'PropertiesService.getScriptProperties': 'Pr_', 'CacheService.getScriptCache': 'Ca_', 'Utilities.formatDate': 'Fd_' };
+const DATOS_ = { 'Utilities.formatDate': 'a, b, c' };   // los datos que lleva cada una: con otros, se queda la llamada larga
+/* Las que de verdad suben en este proyecto: declaradas arriba de un archivo y haciendo justo eso. */
+function cortasDe_(lista) {
+  return new Set(Object.keys(CORTAS_).filter(k => lista.some(a => a.type === 'SERVER_JS' && a.source.split('\n').includes('function ' + CORTAS_[k] + '(' + (DATOS_[k] || '') + ') { return ' + k + '(' + (DATOS_[k] || '') + '); }'))));
+}
+const esCorta_ = nombre => Object.keys(CORTAS_).some(k => CORTAS_[k] === nombre);
+/* ¿Es una de esas llamadas, con sus datos justos y con el servicio de Google (no una variable que se llame igual)? Devuelve su texto. */
+function larga_(n, usos) {
+  const c = n.type === 'CallExpression' && !n.optional && !n.arguments.some(x => x.type === 'SpreadElement') ? n.callee : null;
+  if (!c || c.type !== 'MemberExpression' || c.computed || c.optional || c.object.type !== 'Identifier' || !usos.has(c.object) || usos.get(c.object)) return '';
+  const k = c.object.name + '.' + c.property.name;
+  return Object.prototype.hasOwnProperty.call(CORTAS_, k) && n.arguments.length === (DATOS_[k] ? DATOS_[k].split(',').length : 0) ? k : '';
+}
+
+/* «var a=1;var b=2» y «var a=1,b=2» son lo mismo: junta las declaraciones seguidas de la misma clase. */
+function juntar_(lista) {
+  const out = [];
+  lista.forEach(n => {
+    const u = out[out.length - 1];
+    if (n && u && n.type === 'VariableDeclaration' && u.type === n.type && u.kind === n.kind) out[out.length - 1] = Object.assign({}, u, { declarations: u.declarations.concat(n.declarations) });
+    else out.push(n);
+  });
+  return out;
+}
+/* El mismo número, escrito más corto (o igual): «60000» → «6e4», «0.5» → «.5». Solo números simples en base diez. */
+function numero_(t) {
+  if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(t)) return t;
+  const c = t.replace(/^0\./, '.').replace(/^(\d*[1-9])(0{3,})$/, (x, a, b) => a + 'e' + b.length);
+  return c.length < t.length && Number(c) === Number(t) ? c : t;
+}
 
 /* Dónde se lee el texto de una función (daría los nombres cortos): f.toString(), String(f), f + '' y `${f}`. Devuelve las líneas. */
 function leenTexto_(ast, usos, globales) {
@@ -219,24 +270,33 @@ function leenTexto_(ast, usos, globales) {
 }
 
 /* leer(src, piezas) → el árbol de acorn, y en piezas sus tokens. Devuelve el código acortado.
-   op.globales: los nombres de función de todo el proyecto; op.lee (lista) recibe las líneas donde se lee el texto de una. */
+   op.globales: los nombres de función de todo el proyecto; op.lee (lista) recibe las líneas donde se lee el texto de una;
+   op.cortas: las que suben en este proyecto (cortasDe_). */
 function acortar(leer, src, op) {
-  const toks = [], ast = leer(src, toks), lig = ligar_(ast), flechas = new Set();
+  const toks = [], ast = leer(src, toks), lig = ligar_(ast), flechas = new Set(), cambiadas = new Set(), padres = padres_(ast);
   if (op && op.lee) op.lee.push(...leenTexto_(ast, lig.usos, op.globales || new Set()));
   nombrar_(lig);
   const en = new Map(), hasta = new Map(); toks.forEach((t, i) => { en.set(t.start, i); if (t.end > t.start) hasta.set(t.end, i); });
   const txt = toks.map(t => src.slice(t.start, t.end)), pre = {}, nuevo = {}, post = {};
-  const linea = i => toks[i].loc.start.line, atajos = new Set();
+  const linea = i => toks[i].loc.start.line, atajos = new Set(), adentro = [];
+  ast.body.forEach(s => recorrer_(s, ast, 'body', n => { if (FUNCION_[n.type] && !(s.type === 'FunctionDeclaration' && esCorta_(s.id.name))) adentro.push(n); }));
+  const enFuncion = n => adentro.some(f => f.start < n.start && n.end <= f.end);
   recorrer_(ast, null, '', (n, padre, llave) => {
     if (n.type === 'Property' && n.shorthand) atajos.add(n.value.type === 'AssignmentPattern' ? n.value.left : n.value);   // { x } es { x: x }
     else if (n.type === 'Literal' && typeof n.value === 'boolean') {
       if (!(padre.type === 'MemberExpression' && llave === 'object') && !(padre.type === 'BinaryExpression' && padre.operator === '**') &&
         llave !== 'key' && llave !== 'callee' && llave !== 'tag') nuevo[en.get(n.start)] = n.value ? '!0' : '!1';
+    } else if (n.type === 'Literal' && typeof n.value === 'number') {
+      const i = en.get(n.start); nuevo[i] = numero_(txt[i]);
+    } else if (op && op.cortas && op.cortas.has(larga_(n, lig.usos)) && enFuncion(n)) {
+      const i = en.get(n.start);
+      if (txt[i + 3] !== '(' || linea(i) !== linea(i + 3)) return;   // «Servicio.metodo(» en una línea, sin paréntesis de más
+      cambiadas.add(n); nuevo[i] = CORTAS_[larga_(n, lig.usos)]; nuevo[i + 1] = nuevo[i + 2] = '';
     } else if (TERMINA_[n.type] && !(n.type === 'VariableDeclaration' && /^For/.test(padre.type) && llave !== 'body')) {
       const i = hasta.get(n.end), s = toks[i + 1];
       if (txt[i] === ';' && s && (txt[i + 1] === '}' ||
         (linea(i + 1) > linea(i) && /^[A-Za-z_$]/.test(txt[i + 1]) && !/^(?:in|instanceof)$/.test(txt[i + 1])))) nuevo[i] = '';
-    } else if (flechable_(n, padre, llave, src)) {
+    } else if (flechable_(n, padre, llave, src, lig.usos, padres)) {
       const f = en.get(n.start), abre = f + 1, llaveA = en.get(n.body.start), cierra = llaveA - 1, fin = hasta.get(n.end);
       if (linea(f) !== linea(llaveA)) return;
       flechas.add(n); nuevo[f] = '';
@@ -245,23 +305,32 @@ function acortar(leer, src, op) {
       if (!soloDevuelve_(n)) return;
       const ult = txt[fin - 1] === ';' ? fin - 2 : fin - 1, arg = llaveA + 2;
       [llaveA, llaveA + 1, fin, ult + 1].forEach(i => { nuevo[i] = ''; });
-      if (txt[arg] === '{' || n.body.body[0].argument.type === 'SequenceExpression') { pre[arg] = '('; post[ult] = ')'; }
+      if (txt[arg] === '{' || n.body.body[0].argument.type === 'SequenceExpression') { pre[arg] = '('; post[ult] = ')' + (post[ult] || ''); }
     }
   });
+  /* Los «var» seguidos, de último: su «;» pasa a «,» aunque ya se hubiera ido. */
+  recorrer_(ast, null, '', n => [n.type === 'SwitchCase' ? n.consequent : n.body].filter(Array.isArray).forEach(l => l.forEach((s, j) => {
+    const a = l[j - 1]; if (!a || s.type !== 'VariableDeclaration' || a.type !== s.type || a.kind !== s.kind) return;
+    const i = hasta.get(a.end);
+    if (txt[i] === ';') nuevo[i] = ','; else post[i] = (post[i] || '') + ',';
+    nuevo[en.get(s.start)] = '';
+  })));
   lig.usos.forEach((v, id) => { if (v && v.nuevo) nuevo[en.get(id.start)] = (atajos.has(id) ? id.name + ':' : '') + v.nuevo; });
   let out = '', fin = 0;
   toks.forEach((t, i) => { out += src.slice(fin, t.start) + (pre[i] || '') + (i in nuevo ? nuevo[i] : txt[i]) + (post[i] || ''); fin = t.end; });
   out += src.slice(fin);
-  mismoPrograma_(ast, lig.usos, flechas, leer(out));
+  mismoPrograma_(ast, lig.usos, flechas, leer(out), cambiadas);
   return out;
 }
 
 /* ¿Es el mismo programa? Mismo árbol, cada cosa en su misma línea y cada nombre apunta a la misma variable. Solo se
-   acepta de distinto: el nombre de una variable de adentro, !0 y !1 por true y false, y la flecha de las que estaban en «flechas». */
-function mismoPrograma_(a, usosA, flechas, b) {
-  const usosB = ligar_(b).usos, pareja = new Map(), vuelta = new Map();
+   acepta de distinto: el nombre de una variable de adentro, !0 y !1 por true y false, la flecha de las que estaban en «flechas», los
+   «var» seguidos juntos, un número del mismo valor y la forma corta (CORTAS_) de una llamada de «cambiadas». */
+function mismoPrograma_(a, usosA, flechas, b, cambiadas) {
+  const usosB = ligar_(b).usos, padres = padres_(a), pareja = new Map(), vuelta = new Map();
   const mal = (n, m) => { throw new Error('no es el mismo programa (línea ' + ((n && n.loc && n.loc.start.line) || '?') + ': ' + m + ')'); };
   (function comparar(x, y, padre) {
+    if (Array.isArray(x) && Array.isArray(y)) { x = juntar_(x); y = juntar_(y); }
     if (Array.isArray(x)) { if (!Array.isArray(y) || x.length !== y.length) mal(padre, 'lista'); x.forEach((v, i) => comparar(v, y[i], padre)); return; }
     if (x === null || typeof x !== 'object' || x instanceof RegExp) { if (String(x) !== String(y) || typeof x !== typeof y) mal(padre, 'valor'); return; }
     if (!y) mal(x, 'nodo');
@@ -270,8 +339,15 @@ function mismoPrograma_(a, usosA, flechas, b) {
       if (y.operator !== '!' || y.argument.type !== 'Literal' || y.argument.value !== (x.value ? 0 : 1)) mal(x, 'sí o no');
       return;
     }
+    if (x.type === 'Literal' && typeof x.value === 'number' && y.type === 'Literal') { if (!Object.is(x.value, y.value)) mal(x, 'número'); return; }
+    if (cambiadas && cambiadas.has(x) && y.type === 'CallExpression' && y.callee.type === 'Identifier') {
+      const k = larga_(x, usosA);
+      if (!k || y.callee.name !== CORTAS_[k] || usosB.get(y.callee) || y.optional) mal(x, 'forma corta');
+      comparar(x.arguments, y.arguments, x);
+      return;
+    }
     if (flechas.has(x) && y.type === 'ArrowFunctionExpression' && !y.async) {
-      if (!padre || !aMetodo_(padre) || !padre.arguments.includes(x)) mal(x, 'flecha fuera de la lista');
+      if (!padre || !((aMetodo_(padre) && padre.arguments.includes(x)) || soloSeLlama_(x, padre, 'init', usosA, padres))) mal(x, 'flecha fuera de la lista');
       comparar(x.params, y.params, x);
       if (y.expression) { if (!soloDevuelve_(x)) mal(x, 'flecha'); comparar(x.body.body[0].argument, y.body, x); } else comparar(x.body, y.body, x);
       return;
@@ -291,4 +367,4 @@ function mismoPrograma_(a, usosA, flechas, b) {
   })(a, b, null);
 }
 
-module.exports = { acortar, ligar_, mismoPrograma_ };
+module.exports = { acortar, cortasDe_, CORTAS_, ligar_, mismoPrograma_ };

@@ -103,5 +103,20 @@ const js = fs.readFileSync(path.join(RAIZ, 'js', 'alma-cocina-jam.js'), 'utf8');
 ok(!/(window\.)?\bconfirm\(/.test(js), '3 · el aviso de que se graba es propio (isla o panel), nunca window.confirm');
 ok(/acepto: true/.test(js) && /visibilityState/.test(js), '3 · entra con acepto:true y el latido solo con la página a la vista');
 
+/* 4 · el aviso no tapa el título, los botones ni a Alma chica (lugarAviso, con las medidas de la portada de una receta) */
+{
+  const L = R.lugarAviso, S0 = { t: 0, r: 0, b: 0, l: 0 }, toca = (p, w, h, q) => p.x < q.x + q.w && p.x + w > q.x && p.y < q.y + q.h && p.y + h > q.y;
+  const libre = (W, H, s, tapa, w, h) => { const p = L(W, H, s, tapa, w, h); return !!p && p.x >= s.l && p.x + w <= W - s.r && p.y >= s.t && p.y + h <= H - s.b && !tapa.some(q => toca(p, w, h, q)); };
+  const parado = [{ x: 64, y: 12, w: 44, h: 44 }, { x: 20, y: 350, w: 350, h: 470 }], acostado = [{ x: 64, y: 12, w: 44, h: 44 }, { x: 32, y: 76, w: 348, h: 296 }], alma = { x: 388, y: 21, w: 67, h: 67 };
+  ok(libre(390, 844, S0, parado, 366, 153), '4 · parado, el aviso queda entre los botones de arriba y el título');
+  ok(libre(844, 390, S0, acostado, 420, 153), '4 · acostado, el aviso queda a la derecha y no tapa el título');
+  ok(libre(844, 390, S0, acostado.concat(alma), 420, 153), '4 · con Alma chica ahí, el aviso le deja su lugar');
+  ok(libre(844, 390, { t: 0, r: 59, b: 21, l: 59 }, acostado.map(q => ({ ...q, x: q.x + 59 })), 300, 171), '4 · acostado en un teléfono con isla, no se sale de la zona segura');
+  ok(L(320, 568, S0, [{ x: 0, y: 0, w: 320, h: 568 }], 296, 90) === null, '4 · si no cabe, lo dice (y el aviso se queda arriba)');
+  ok(/acomodar\(x\)/.test(js) && /SANav\.tapada\(\)/.test(js), '4 · el panel se acomoda al abrirse y cuando Alma se mueve');
+}
+/* 5 · los botones del Recetario toman el relleno y la letra de su clase: «Mi cocina» y «Joule» tocaban el borde */
+ok(/:where\(\.rc\) button \{/.test(html) && !/(^|\n)\s*\.rc button \{/.test(html), '5 · la regla general de los botones de .rc va con :where (no le gana a la clase de cada botón)');
+
 if (fallo) process.exit(1);
 console.log('OK · Jam session en la Cocina');

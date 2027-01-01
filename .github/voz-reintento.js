@@ -98,7 +98,8 @@ const tr = (err, val) => ({ role: 'agent', tool_results: [{ tool_name: 'secretar
   ok(X.vozSecVentanaSumar_({ transcript: [tr(1)] }, 'conferencia', Date.now() - 2 * 3600000) === null, '3 · una llamada que llega horas tarde no entra a la ventana de ahora');
   ok(JSON.parse(mem.VOZ_SEC_VENTANA).length === 1, '3 · la ventana es de 1 hora: lo viejo sale');
   const v = X.vozSecVentanaSumar_({ transcript: [tr(1, 'status 504 de Ana Inventada en Torre A 501, clave 482, reserva HMABCDEFGH')] }, 'conferencia', t0 + 2 * 3600000 + 1000);
-  ok(v && v[v.length - 1].x === 'http_5xx' && !/Ana|Torre|482|HMABC/.test(JSON.stringify(v)), '3 · la ventana guarda solo el tipo del error: ni nombres, ni apartamentos, ni claves, ni reservas');
+  /* La hora (t) va aparte: es un número y sus milisegundos traen «482» 1 de cada 100 veces, y eso no es la clave. */
+  ok(v && v[v.length - 1].x === 'http_5xx' && v.every((u) => typeof u.t === 'number') && !/Ana|Torre|482|HMABC/.test(JSON.stringify(v.map((u) => Object.assign({}, u, { t: 0 })))), '3 · la ventana guarda solo el tipo del error: ni nombres, ni apartamentos, ni claves, ni reservas');
   ok(X.vozSecUsoError_({ tool_name: 'secretaria', is_error: false, result_value: '{"ok":false,"error":"interno"}' }) && !X.vozSecUsoError_({ is_error: false, result_value: '{"ok":false,"error":"Falta el pedido."}' }), '3 · cuenta como error lo que marcó ElevenLabs o el «interno» del Hub; un «no» de negocio no');
   ok(X.vozSecVentanaSumar_({ transcript: [] }, 'conferencia', t0) === null, '3 · una llamada sin secretaria no toca la ventana');
 }

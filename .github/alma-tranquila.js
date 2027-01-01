@@ -113,6 +113,18 @@ ok(/var qt = rocaColgarToque\(/.test(up) && /if \(qt === "colgar"\) almaEnd\(fal
 ok(/AL\.finT = Date\.now\(\)/.test(fuente('almaEnd') || '') || (/^\s*function almaEnd\(remote\) \{\s*llamadaCierra\(\);/.test(fuente('almaEnd') || '') && /AL\.finT = Date\.now\(\)/.test(fuente('llamadaCierra') || '')), '6 · almaEnd anota cuándo colgó (o su cierre común, llamadaCierra; Decisión 135)');
 const pv = fuente('piedraViaje') || '';
 ok(/rocaViaje\(est, dist, 1, V\.energia, RM, VJ\)/.test(pv) && /V\.anim = \{ t0: rocaAhora\(\)/.test(pv) && /\+\+TP\.gen/.test(pv), '6 · piedraViaje usa el viaje de siempre (rocaViaje, V.anim con rocaTrayecto) y cancela lo que el resorte dejó esperando');
+/* El mismo lugar pedido otra vez a medio camino (llega la tarjeta de la llamada): un solo viaje. Corre escena con dobles de la página. */
+try {
+  const n = new Function(fuente('rocaDestinoSigue') + `
+    var root = {}, RM = false, stoneDrag = false, dragging = false, PB = 74, n = 0, V = { anim: null, pos: null }, VJ = { colgar: {} }, RS = {}, E = { ov: { classList: { remove: function () {} } } }, AL = { on: true, esc: true, escO: null };
+    function stoneTarget() { return { x: 844 * AL.escO.x, y: 390 * AL.escO.y, s: AL.escO.s }; } function viajeReset() { V.anim = null; } function escPiedra() {} function colgarDesde() { return Infinity; } function rocaColgarViaja() { return true; }
+    function rocaMs(x) { return x; } function setTimeout() {} function viajeTema() {} function piedraDosTiempos() {} function piedraPorLinea() {} function piedraGiro() {}
+    function piedraViaje(t) { n++; V.anim = { va: t }; }
+    ${fuente('escena')}
+    var br = function (tema, x) { escena({ x: x || .867, y: .81, s: 74, libres: ['br'], tema: tema }); return n; };
+    return [br(''), br('t1'), AL.escO.tema, br('t1', .5), (V.anim = null, br('t1', .5))];`)();
+  ok(n.join() === '1,1,t1,2,3' && /, va: t \}/.test(pv), '6 · el mismo lugar pedido otra vez no empieza de nuevo el viaje de la roca (y otro lugar, o sin viaje, sí)' + (n.join() === '1,1,t1,2,3' ? '' : ' → ' + n.join()), 'js/sa-nav.js');
+} catch (e) { ok(false, '6 · escena no corrió con los dobles: ' + e.message, 'js/sa-nav.js'); }
 
 /* 7 · quieta en su lugar del inicio (Decisión 015) */
 const INI = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8');

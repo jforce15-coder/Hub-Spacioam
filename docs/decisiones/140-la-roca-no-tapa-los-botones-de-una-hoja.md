@@ -18,6 +18,8 @@ pedido en órbita («Imagen de cabañas · En desarrollo»): los textos se pisab
   que marcarla como diálogo. Mientras la hoja sigue abierta la roca se queda apartada (`TP.porControl`), aunque la hoja
   no la tape (una hoja de abajo a media pantalla): así no va y viene. La misma pieza (`botonBajo`) dice si hay un botón
   bajo la roca para la hoja y para el resto de la página, y salta los ocultos (`aria-hidden`, `inert`, invisibles).
+- **El texto que tampoco se tapa lo dice la hoja** (1-ene-2027): `data-sa-libre` con un selector (`h2, h3, .cap` en la receta de
+  Cocina) hace que `controlDeHoja` cuente esos textos igual que un botón. Sin el atributo, nada cambia.
 - **Los nombres de la órbita siguen vivos sin la roca a la vista.** El cuadro de las órbitas (`alma/inicio.html`) tiraba un
   error cuando la roca no estaba a la vista (una escena de la siesta, la apertura) y el bucle se moría: los nombres se
   quedaban congelados donde estaban y Alma guía nacía debajo. Ahora el cuadro sigue y, sin roca, no dibuja la órbita.

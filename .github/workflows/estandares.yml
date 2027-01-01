@@ -50,6 +50,7 @@ jobs:
           git fetch -q origin "$BASE"
           node .github/correcciones.js
           node .github/correcciones.js --prueba
+          node .github/pruebas-que-tocan.js --prueba   # la línea de revisar-local.js que nombra las pruebas de navegador del cambio
 
       - name: Sin marcas de choque de git (<<<<<<<, =======, >>>>>>>) en ningún archivo
         # 18-dic-2026: un choque mal resuelto en docs/GLOSARIO.md llegó a main dentro de una unión con squash.
@@ -109,7 +110,7 @@ jobs:
 
       - name: La roca siempre visible - toda pantalla la carga, nada fijo pasa su capa y al tapar una hoja la roca se sube sin cambiar de tamaño
         # 4-dic-2026: Juan pidió una ley para toda pantalla: la roca siempre presente y visible; ninguna notificación la tapa.
-        # La parte del navegador (Playwright a 390x844) es .github/roca-siempre-navegador.js: se corre a mano y la prueban los bots al unir.
+        # La parte del navegador (Playwright a 390x844) es .github/roca-siempre-navegador.js: la corren los bots al unir (bots-prueba.yml).
         run: node .github/roca-siempre.js .
 
       - name: La nube «Escucha lo que pienso» se puede tocar - en su capa, dibujos propios y en su lugar sin tapar nada
@@ -271,6 +272,9 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Formas de hacer una receta, cada forma nueva con su fuente y su tiempo, 71 °C en carne molida y huevo y 74 °C en ave, cambiar de forma sin repetir pasos, el reemplazo de lo que falta y nada al Hub (dobles)
+        # 31-dic-2026: Juan eligió «B · Tarjetas de formas» en el banco de Cocina (Decisión 265).
+        run: node .github/cocina-formas.js
       - name: Mis recetas, lo que la persona no dijo no aparece, la temperatura segura va siempre, nada se guarda ni se borra sin su sí en otro mensaje y cada quien ve solo lo suyo (dobles)
         # 31-dic-2026: Juan quiso guardar sus recetas contándolas y corregirlas con «le faltó…» (Decisión 262).
         run: node .github/mis-recetas.js
@@ -1560,6 +1564,8 @@ jobs:
       - name: Dialecto medido, cuenta tokens con count_tokens, prueba de calidad con tope fijo de US$5 y la caché por función (dobles)
         # Juan, 5-dic-2026: el idioma entre agentes solo cambia si se mide primero y ahorra al menos 25 % sin bajar la calidad.
         run: node .github/dialecto.js apps-script
+      - name: Lo que el Hub anota de cada uso de Claude es lo que Claude cobra (precioIA_ y costoIA_)
+        run: node .github/precio-ia.js
       - name: Lo guardado en la caché es idéntico entre dos huéspedes, la base general va primero y nada se pierde (dobles)
         # 23-dic-2026: la mitad de lo que lee el redactor se pagaba completo, porque iba detrás de la hora y el nivel.
         run: node .github/cache-prefijo.js apps-script
@@ -1722,6 +1728,9 @@ jobs:
       - name: Los 4 grandes y a la vista en la isla - adentro de lo negro, de al menos 32 pt en el iPhone y 40 en el iPad, con su estado, una sola capa por encima de toda barra y tocarlos abre sus pestañas
         # 17-dic-2026 (Decisión 077; Juan): «no se mira porque el fondo se mira borroso… me los estás poniendo atrás de la barra de navegación» y «tienen que ser un poco más grandes… apenas si se miran».
         run: node .github/los4-fila.js
+      - name: Los 4 chocan los cinco al entregar - una vez por entrega completa (el motor dice cual), con un vecino libre, se tocan, rebotan y los demas lo sienten, nada cambia su dibujo y quieto con reducir movimiento (dobles)
+        # 1-ene-2027 (Decisión 270; Juan eligió C · Choca los cinco): «every bounce jump and movement should have a chain effect and a recoil».
+        run: node .github/los4-choca.js
       - name: Banner de Los 4 - cuatro ejemplos segun la ciudad y los temas de cada persona, sin sacar del Hub ningun texto suyo, con la coleccion de fotos de Alma y sin mandar nada solo (dobles)
         # 24-dic-2026 (Decisión 201; Juan eligió A · Producto): «los banners tienen que adaptarse al usuario, ubicación… gustos, intereses, proyectos».
         run: node .github/banner-los-4.js

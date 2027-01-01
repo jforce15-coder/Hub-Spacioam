@@ -17,6 +17,8 @@ muestra la llave nueva, nada la tapaba; un «leer» la habría mandado al Hub, a
   sí se puede.
 - Sí frena el **valor** de una llave (`CUATRO_LLAVE_RE_`: sk-…, AIza…, gh?_…, xox?-… y un JWT) y pedir que el agente
   la escriba, pegue, copie, guarde, lea, diga o mande.
+- También frena un código de un solo uso dicho en una frase («el código es…», «mi pin…», «your code is…»); un código postal,
+  de producto o de descuento sí pasa (1-ene-2027).
 - Todo lo que vuelve de una pestaña pasa por `cuatroTaparLlaves_` en `sesResultado_` (`apps-script/sesiones.js`): una
   llave nunca se guarda ni llega al modelo; queda «llave tapada».
 - La pausa nueva «llave» (`SES_MOTIVOS_.llave`: «Guarda tu llave nueva de…»): en la app, con una llave a la vista la

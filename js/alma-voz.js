@@ -311,6 +311,11 @@
       tvUltima = t.id; tvAvisar({ tarjeta: t });
     });
   }
+  /* Qué herramienta usa Alma ahora mismo, para la isla del chat de voz (js/alma-chatvoz.js): el mismo aviso que da la app. Sin id y
+     sin on: ninguna. Con la secretaria, cuál usa por dentro lo dice el Hub (haciendo → vozTarjeta, hace: { n, ms }).
+     Decisión 106 (docs/decisiones/106-chat-de-voz.md) */
+  function avisoHerr(r, on) { try { w.dispatchEvent(new CustomEvent("sa-voz-herramienta", { detail: { id: (r && r.tool_call_id) || "", nombre: String((r && r.tool_name) || ""), on: !!on, conv: tvConv } })); } catch (e) {} }
+  function haciendo(conv) { return hubPost("vozTarjeta", { conv_id: conv }).then(function (j) { return (j && j.ok && j.hace) || null; }); }
   /* Tarjeta de cada turno (apps-script/tarjetaturno.js; Juan, 24-nov-2026: «mostrar información SIEMPRE, relevante a la
      conversación»): con cada respuesta de Alma se pide vozTurno con lo que dijo y lo último que dijiste; el Hub arma, sin IA,
      el tablero de lo que se habla (o deja el que está) y la página lo pinta igual que el de la secretaria. */
@@ -414,9 +419,9 @@
         signedUrl: u, connectionType: "websocket", dynamicVariables: claudio ? (f.dynamic_variables || {}) : conCtx(f.dynamic_variables || {}),
         onConnect: function (x) { if (yo !== serie) return; wpPaso("Llamada web conectada"); clearInterval(wp.cada); wp.cada = setInterval(wpMic, 1000); h.status("Te escucho"); if (!claudio && x && x.conversationId) { tvConv = convAqui = x.conversationId; vincular(x.conversationId, 0); vigilar(); }
           if (claudio && x && x.conversationId) { convClaudio = x.conversationId; avisoClaudio("entra", convClaudio); } },   // Panel de Claudio: la lista al entrar
-        onAgentToolRequest: function (r) { if (yo !== serie || !r) return; coro.empieza(r.tool_call_id, String(r.tool_name || "")); },
-        onInterruption: function () { if (yo !== serie) return; coro.corta(); },
-        onAgentToolResponse: function (r) { if (yo !== serie || !r) return; coro.termina(r.tool_call_id);
+        onAgentToolRequest: function (r) { if (yo !== serie || !r) return; coro.empieza(r.tool_call_id, String(r.tool_name || "")); avisoHerr(r, true); },
+        onInterruption: function () { if (yo !== serie) return; coro.corta(); avisoHerr(); },
+        onAgentToolResponse: function (r) { if (yo !== serie || !r) return; coro.termina(r.tool_call_id); avisoHerr(r);
           if (!claudio && String(r.tool_name || "") === "secretaria") tvPedir();
           if (!claudio || !convClaudio || !/^claudio_/.test(String(r.tool_name || ""))) return; avisoClaudio("herramienta", convClaudio); },
         onMessage: function (x) { if (!x || yo !== serie) return; if (x.source === "ai") { textoAlma = Date.now(); finTexto = Math.max(finTexto, textoAlma) + coroReglas.duraTexto(x.message); } var t = x.source === "ai" ? limpiar(x.message) : x.message; if (t) { if (!claudio) { if (x.source === "ai") tvTurno(t); else tvYo = String(t); } h.message(x.source, t); if (o.alMensaje) { try { o.alMensaje(x.source, t); } catch (e) {} } } },
@@ -512,7 +517,7 @@
   }
   /* Solo el Hub (sin ficha propia) abre a Claudio: con la acción vozClaudio, que el Hub da solo al principal. */
   function puedeClaudio() { return !o.ficha && !!(w.ALMA && w.ALMA.vozClaudio); }
-  return { prepare: prepare, start: start, limpiar: limpiar, setContexto: setContexto, agente: agenteHalo, coroReglas: coroReglas };
+  return { prepare: prepare, start: start, limpiar: limpiar, setContexto: setContexto, agente: agenteHalo, coroReglas: coroReglas, haciendo: haciendo };
   }
   w.SAAlmaVoz = crear({});
   w.SAAlmaVoz.crear = crear;

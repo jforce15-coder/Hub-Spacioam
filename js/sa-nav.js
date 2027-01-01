@@ -431,7 +431,8 @@
        pantalla»): la misma caja, más chica y en vidrio oscuro (va sobre cualquier página), junto al botón y hacia el centro de
        la pantalla, sin tocarlo nunca (mcapLugar). Es un espejo de .san-ov-cap: lo que sale ahí sale aquí. */
     ".san-scope .san-mcap{position:fixed;left:50%;top:0;z-index:calc(var(--san-z) + 11);width:min(360px,calc(100% - 32px));box-sizing:border-box;pointer-events:none;padding:9px 15px;border-radius:16px;background:rgba(46,42,40,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 24px -12px rgba(40,30,25,.45);color:#FFFDFB;font:500 14px/1.42 Montserrat,system-ui,sans-serif;text-align:center;opacity:0;transform:translate(-50%,6px);transition:opacity .35s cubic-bezier(.45,0,.55,1),transform .45s cubic-bezier(.22,.61,.36,1)}",
-    ".san-scope .san-mcap.on{opacity:1;transform:translate(-50%,0)}",
+    ".san-scope .san-mcap:not(.on){transform:translate(-50%,calc(var(--mcap-baja,0px) + 6px))}",   // --mcap-baja: cuánto baja por la fila de arriba (mcapAparta)
+    ".san-scope .san-mcap.on{opacity:1;transform:translate(-50%,var(--mcap-baja,0px))}",
     ".san-scope .san-mcap:not(.kar){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance}",
     ".san-scope .san-mcap.kar{text-align:left;font:400 17px/1.36 var(--letra-alma,Montserrat,sans-serif)}",
     ".san-scope .san-mcap .ka{opacity:.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-mask-image:linear-gradient(180deg,transparent,#000 75%);mask-image:linear-gradient(180deg,transparent,#000 75%)}",
@@ -3049,7 +3050,8 @@
      p (más HOJA_AIRE) y que se ve (nada encima en su centro); null si ninguno. rocaLibreEn la usa (ninguna esquina con un control de la hoja debajo) y tapaCheck
      aparta la roca como con una hoja encima (tapaEmpieza, con TP.porControl): se queda apartada mientras la hoja siga
      abierta y su lugar tenga un botón debajo (aunque la hoja no cubra la esquina: no va y viene), y vuelve al cerrarse la
-     hoja o al quedar libre su lugar (tapaPorControl). Lo revisa
+     hoja o al quedar libre su lugar (tapaPorControl). Si la hoja tiene texto que tampoco se tapa (un título), lo dice ella misma
+     con un selector: data-sa-libre="h2, h3" (la receta de Cocina); cuenta igual que un botón. Lo revisa
      .github/roca-siempre-navegador.js (Progreso de cada pedido). ── */
   var HOJA_SEL = "[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open],[data-sa-hoja]", HOJA_AIRE = 8;   // aire entre la roca (con su halo) y el botón
   function controlDeHoja(p, r) {
@@ -3058,7 +3060,7 @@
       var h = H[k]; if ((root && root.contains(h)) || (h.querySelector && h.querySelector("[data-sa-hueco]"))) continue;   // la hoja con hueco ya le da su lugar a la roca (huecoSigue)
       if (!hojaAbierta(h)) continue;   // escondida, transparente o sin toques: nada que mirar (lo barato primero)
       if (!capaDe(h).fija) continue;   // una hoja de cualquier tamaño, pero fija (lo que corre con la página no es hoja)
-      var b = botonBajo(p, r + HOJA_AIRE, h.querySelectorAll(LIBRE_SEL), true); if (b) return b;
+      var tx = h.getAttribute("data-sa-libre"), b = botonBajo(p, r + HOJA_AIRE, h.querySelectorAll(LIBRE_SEL + (tx ? "," + tx : "")), true); if (b) return b;
     }
     return null;
   }
@@ -3092,7 +3094,7 @@
     o.cx = (Ar.l + Ar.r) / 2; o.cy = (Ar.t + Ar.b) / 2;
     var cm = Math.abs(t.s - sA) >= .5 && VJ.plano ? VJ.plano.cambio_ms || 0 : 0;
     aX.t = A.x; aY.t = A.y; aX.v = aY.v = aS.v = 0;
-    V.anim = { t0: rocaAhora(), ms: plan.ms + cm, pts: [A, { x: t.x, y: t.y }], sA: sA, sB: t.s, fc: cm / (plan.ms + cm), estilo: est, o: o };
+    V.anim = { t0: rocaAhora(), ms: plan.ms + cm, pts: [A, { x: t.x, y: t.y }], sA: sA, sB: t.s, fc: cm / (plan.ms + cm), estilo: est, o: o, va: t };   // va: a dónde va (escena no lo empieza otra vez)
     almaLoopOn(); kick();
   }
   /* El Giro (Decisión 034): la roca se lleva el menú a su nueva esquina con un movimiento de la siesta (rocaGiroCamino, al
@@ -4297,11 +4299,11 @@
   function conComp(cb) {
     if (w.SAComp) { cb(); return; }
     var yo = d.querySelector('script[src*="sa-nav.js"]'), base = yo ? yo.src.replace(/sa-nav\.js.*$/, "") : "js/";
-    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-25-record"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
+    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2027-01-01-sutil"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-12-24-al-instante", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2027-01-01-sutil", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }
@@ -4353,6 +4355,8 @@
   function chatEscribe(on) {
     var c = E.ov && E.ov.querySelector(".san-chat"), e = c && c.querySelector(".san-estado"); if (!c) return;
     c.classList.toggle("escribe", !!on); if (e) e.textContent = on ? "Escribiendo…" : "En línea";
+    /* la luz que recorre (SAMov.luz, regla 15): en el cuadro donde escribes, el que se ve (el del chat de voz o el de siempre) */
+    if (w.SAMov && SAMov.luz) Array.prototype.forEach.call(c.querySelectorAll(".cv-pil,.san-pil"), function (x) { SAMov.luz(x, !!on && x.getClientRects().length > 0); });
     if (!on) chatLlamadaPinta(); else chatAviso();
   }
   /* La llamada dentro del chat (Juan, 17-dic-2026: «cuando estoy en el chat, si yo pongo iniciar una llamada, debería
@@ -4490,9 +4494,9 @@
   }
   /* «Pensando» (#317): desde que mandas hasta que llega la respuesta de Alma (o 45 s, por si no llega). */
   var pensT = 0;
-  function chatPensando(on) {
+  function chatPensando(on, que) {
     clearTimeout(pensT); if (on) pensT = setTimeout(function () { chatPensando(false); }, 45000); hace("pensando", on);
-    chatPintar(function (p) { if (p) p.pensando(on); });
+    chatPintar(function (p) { if (p) p.pensando(on, que); });
   }
   /* El enlace a una conversación: la ÚNICA forma de armarlo (Juan, 6-dic-2026: abrió una conversación en el iPhone, la raíz
      del Hub se recargó y WebKit mostró «A problem repeatedly occurred on …/?conv=…»). La raíz (~1,2 MB) con una conversación
@@ -4609,7 +4613,7 @@
     var srv = AL.chat && chatServidor() && !enLlamada(), ver = (a.foto ? "" : "📎 " + a.nombre + "\n") + v, m = null;
     if (a.foto) chatPintar(function (p) { if (E.u && srv) E.u.foto(a.foto); else if (p) p.foto(a.foto); });
     if (srv && E.u) m = E.u.yo(a.foto ? v : ver); else addMsg(a.foto ? v : ver, "u", a.texto + " " + v);   // lo que la llamada devolverá como tuyo
-    chatQuieto(); chatPensando(true);
+    chatQuieto(); chatPensando(true, a.estado === "leyendo" ? "trabaja" : "");   // mientras lee tu foto o archivo, los puntos vivos trabajan
     var ir = function () {
       if (a.estado !== "listo") { chatPensando(false); if (E.u) E.u.pensando(false); adjNota("No pude leer «" + a.nombre + "». Mándalo otra vez."); return; }
       var t = a.texto + " " + v;
@@ -5821,6 +5825,7 @@
         Promise.resolve(cfg.pendientes.responder(p.id, t)).then(function (r) {
           if (!r || !r.ok) { Array.prototype.forEach.call(sn.querySelectorAll("button"), function (z) { z.disabled = false; }); msg.className = "san-pv-msg er"; msg.textContent = (r && r.error) || "No se pudo enviar. Inténtalo otra vez."; msg.hidden = false; return; }
           msg.className = "san-pv-msg ok"; msg.textContent = "✓ " + t + " · " + (r.respuesta || "Listo, se lo pasé a " + nom + "."); msg.hidden = false;
+          if (t === "Sí" && w.SAMov && SAMov.onda) SAMov.onda(c, b);   // ya lo recibió el Hub: la onda del Sí (regla 19)
           setTimeout(function () { quita(); setTimeout(pendCargar, 1500); }, 2400);
         }, function () { Array.prototype.forEach.call(sn.querySelectorAll("button"), function (z) { z.disabled = false; }); });
       };
@@ -8316,8 +8321,33 @@
     var c = anchorPt(st.anchor, true), r = RT.boton * K() / 2, H = VH(), h = m.offsetHeight || 60, il = AL.enIsla ? islaLugar() : null;
     if (il) { c = { x: il.x, y: il.y }; r = il.d / 2 + 6; }   // Alma en la isla (Decisión 059): la nota va debajo de la isla, sin agrandarla
     var arriba = c.y > H / 2;
-    var y = arriba ? c.y - r - MCAP_HUECO - h : c.y + r + MCAP_HUECO;
-    m.style.top = Math.round(clamp(y, 16, Math.max(16, H - 16 - h))) + "px";
+    var y = Math.round(clamp(arriba ? c.y - r - MCAP_HUECO - h : c.y + r + MCAP_HUECO, 16, Math.max(16, H - 16 - h)));
+    m.style.top = y + "px";
+    mcapAparta(m, y, h, arriba, H);
+  }
+  /* La caja no se encima con la fila de arriba (Los 4, la barra y Ajustes): mide la de verdad y baja justo debajo; sin fila, o si no
+     la toca, se queda en su lugar. Se mueve la caja, nunca la fila (Decisión 200, docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md).
+     Baja con su misma curva (--mcap-baja va en su transform); escondida, ya está en su lugar antes de entrar. Los botones levitan
+     unos px: un cambio de menos de 6 no la mueve. */
+  var MCAP_FILA = "[data-fisica-grupo='arriba'],.isla4 .i4-u,.isla4 .i4-num", mcB = 0, mcT = 0;
+  function mcapAparta(m, y, h, arriba, H) {
+    var on = m.classList.contains("on"), t = performance.now(); if (on && t - mcT < 120) return; mcT = t;
+    var b = 0;
+    if (!arriba) {
+      var fila = [], L = (VW() - m.offsetWidth) / 2;
+      Array.prototype.forEach.call(d.querySelectorAll(MCAP_FILA), function (e) { var q = e.getBoundingClientRect(); if (q.width && q.height && (!e.checkVisibility || e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) fila.push(q); });   // sin controlVisible: el vidrio de la barra va aria-hidden y también cuenta
+      b = Math.min(mcapBaja({ left: L, right: L + m.offsetWidth, top: y, alto: h }, fila, MCAP_HUECO), Math.max(0, H - 16 - h - y));
+    }
+    if (Math.abs(b - mcB) < 6 && (b > 0) === (mcB > 0)) return;
+    mcB = b; if (!on) m.style.transition = "none";
+    m.style.setProperty("--mcap-baja", b + "px");
+    if (!on) { void m.offsetWidth; m.style.transition = ""; }
+  }
+  /* Pura: cuánto baja la caja c { left, right, top, alto } para quedar con su aire debajo de lo que toca; 0 si no toca nada */
+  function mcapBaja(c, fila, aire) {
+    var y = c.top, otra = true, n = 0;
+    while (otra && n++ < 8) { otra = false; for (var i = 0; i < fila.length; i++) { var q = fila[i]; if (q.left < c.right && q.right > c.left && q.top < y + c.alto && q.bottom + aire > y) { y = Math.ceil(q.bottom + aire); otra = true; } } }
+    return y - c.top;
   }
   function mcapPinta() {
     var m = E.mcap; if (!m) return;
@@ -8369,7 +8399,7 @@
     if (AL.on) return;
     if (almaInstruccion()) return;
     almaBuild(); var resume = AL.min, deIsla = AL.enIsla ? islaLugar() : null; viajeReset();
-    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; clearTimeout(RING.pausaT); RING.pausaT = null; E.ov.classList.remove("chat"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();
+    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; clearTimeout(RING.pausaT); RING.pausaT = null; E.ov.classList.remove("chat", "quieta"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();   // sin «quieta»: desde «En silencio» volvía con «Iniciar llamada» a media llamada
     pullClear(); E.body.style.scale = ""; pullS.x = pullS.t = 0;
     var r = E.face.getBoundingClientRect();
     if (deIsla) r = { left: deIsla.x - deIsla.d / 2, top: deIsla.y - deIsla.d / 2, width: deIsla.d, height: deIsla.d };   // Decisión 059: sale de su lugar en la isla
@@ -8507,6 +8537,13 @@
     var enLlamada = AL.on && AL.esc && o && o.libres, temaAntes = AL.escO && AL.escO.tema, sigue = enLlamada && V.pos && V.pos !== "cc" && !V.casaVa && o.libres.indexOf(V.pos) >= 0;
     if (enLlamada && o.tema && temaAntes && o.tema !== temaAntes) setTimeout(viajeTema, rocaMs(VJ.pausa_tema_ms));   // otro tablero de tema: un viaje
     if (sigue) { AL.escO = o; AL.escPos = null; var ts = stoneTarget(); if (!V.anim) piedraPorLinea(ts, RS.inicio, RS.inicio[2]); return { x: ts.x, y: ts.y, s: ts.s / PB }; }
+    /* El mismo lugar otra vez y la roca ya va para allá (en la llamada, al llegar una tarjeta): su viaje sigue.
+       Antes empezaba de nuevo: frenaba a medio camino y, en el iPhone acostado, seguía encima de «Enviar» cuando ya debía haber llegado. */
+    if (!og && AL.esc && o && V.anim && V.anim.va) { var oa = AL.escO; AL.escO = o; var tv = stoneTarget(); if (rocaDestinoSigue(V.anim.va, tv)) return { x: tv.x, y: tv.y, s: tv.s / PB }; AL.escO = oa; }
+    /* Con la llamada minimizada Alma está en la isla (o en el botón): la página cambia el lugar de la escena, pero la roca no va
+       para allá. Si no, aparecía otra Alma, grande, en el centro del inicio (dos Almas). Al volver o al colgar, va a este lugar.
+       Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md) */
+    if (AL.esc && AL.min && !AL.on) { AL.escO = o || null; AL.escPos = null; var tm = stoneTarget(); return { x: tm.x, y: tm.y, s: tm.s / PB }; }
     viajeReset();   // la página pone la piedra en su lugar
     if (AL.esc) {
       escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget();
@@ -9240,18 +9277,32 @@
   function piezaEnviarSvg() { return '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'; }
   function piezaEnviarCss() {
     if (d.getElementById("sap-enviar-css")) return;
-    var ENV = PIEZAS.enviar, st = d.createElement("style"); st.id = "sap-enviar-css";
+    var ENV = PIEZAS.enviar, FILO = "#FFFDFB 7%,#B8B0AC 16%,#E8E3DD 27%,#F6BE9A 38%,#FFF6E8 44%,#938B8A 55%,#EFEAE5 68%,#A79F9B 80%,#FFFDFB 93%", st = d.createElement("style"); st.id = "sap-enviar-css";
     st.textContent = "button.sa-env{position:relative;width:" + ENV.lado + "px;height:" + ENV.lado + "px;flex:none;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:" + ENV.fondo + ";color:" + ENV.flecha + ";-webkit-tap-highlight-color:transparent;transition:opacity .18s cubic-bezier(.22,.61,.36,1),transform .12s cubic-bezier(.22,.61,.36,1)}" +
       /* el toque siempre mide «toque», aunque una pantalla achique el círculo */
       "button.sa-env::before{content:'';position:absolute;left:50%;top:50%;width:" + ENV.toque + "px;height:" + ENV.toque + "px;transform:translate(-50%,-50%)}" +
       /* .sa-env-tema: solo donde el fondo de Enviar sigue el día y la noche de la página (la barra de Mapas); los chats son
          siempre de día y ahí la pieza no cambia */
+      /* el filo de metal (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, regla 20; Decisión 272 (docs/decisiones/272-efectos-sutiles.md)): solo con algo escrito, un aro finísimo; quieto
+         si nadie lo toca, gira hacia el dedo o el cursor cuando pasa cerca. El círculo, su color y su tamaño no cambian. */
+      "button.sa-env::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from 210deg," + FILO + ");-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;rotate:var(--filo,0deg);transition:opacity .3s,rotate .5s cubic-bezier(.34,1.18,.64,1)}" +
+      "button.sa-env[aria-disabled=true]::after,button.sa-env:disabled::after{opacity:0}" +
       "button.sa-env.sa-env-tema{background:light-dark(" + ENV.fondo + "," + ENV.oscuro.fondo + ");color:light-dark(" + ENV.flecha + "," + ENV.oscuro.flecha + ")}" +
       "button.sa-env svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
       "button.sa-env:active{transform:scale(.92)}" +
       "button.sa-env[aria-disabled=true],button.sa-env:disabled{opacity:" + ENV.apagado + ";pointer-events:none;cursor:default}" +
-      "@media (prefers-reduced-motion: reduce){button.sa-env{transition:none}button.sa-env:active{transform:none}}";
+      "@media (prefers-reduced-motion: reduce){button.sa-env,button.sa-env::after{transition:none}button.sa-env:active{transform:none}}";
     (d.head || d.documentElement).appendChild(st);
+    /* hacia el dedo: al deslizar, el navegador se queda con el puntero (pointercancel) y solo siguen los toques; al soltar vuelve */
+    var filo = function (e) {
+      var q = e && e.touches ? e.touches[0] : e, L = d.querySelectorAll('button.sa-env[aria-disabled="false"]'), i, r, x, y, f;
+      for (i = 0; i < L.length; i++) {
+        r = L[i].getBoundingClientRect(); if (!r.width) continue; f = 0;
+        if (q) { x = (q.clientX - r.left - r.width / 2) / 100; y = (q.clientY - r.top - r.height / 2) / 100; if (Math.hypot(x, y) < 1 && !(w.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) f = Math.round(x * 38 + y * 22); }
+        if (L[i]._filo !== f) { L[i]._filo = f; L[i].style.setProperty("--filo", f + "deg"); }
+      }
+    };
+    ["pointermove", "touchmove", "touchend", "touchcancel"].forEach(function (n, i) { d.addEventListener(n, i < 2 ? filo : function () { filo(null); }, { passive: true }); });
   }
   function piezaEnviarHTML(clase, listo) { piezaEnviarCss(); return '<button type="submit" class="sa-env' + (clase ? " " + clase : "") + '" aria-label="Enviar" aria-disabled="' + (listo ? "false" : "true") + '">' + piezaEnviarSvg() + '</button>'; }
   SAP.enviarHTML = piezaEnviarHTML;
@@ -9276,6 +9327,7 @@
     comp: conComp,   // el compositor compartido (js/sa-compositor.js), cargado una vez (alma-chatvoz: Mejorar en la llamada)
     chatAccion: function (n, ancla) { var f = E.acc && E.acc[n]; return f ? f(ancla) === true : false; },
     chatEstado: function () { return chatEstado(); },
+    enLlamada: function () { return enLlamada(); },   // hay una llamada viva, grande o minimizada (también en la isla)
     chatUltimos: function (n) { return chatUltimos(n); },
     /* Un archivo para Alma (Juan, 18-nov-2026): abre el chat y lo deja cargado hasta el próximo mensaje. archivo: un File
        (soltarlo, elegirlo) o { nombre, mime, data } en base64 (la app: «Compartir» o «Abrir en Alma»). Con { texto, archivo }
@@ -10407,8 +10459,8 @@
       var D = M.dedo; if (!D || D.id !== e.pointerId) return; var p = lugar(e);
       if (!D.lejos) {
         var dx = Math.abs(p.x - D.p.x), dy = D.p.y - p.y; if (Math.hypot(e.clientX - D.x, e.clientY - D.y) <= DEDO_PX) return;
-        if (cual(D.p) === 0 && dy > dx) { suelta({ pointerId: D.id, type: "pointercancel" }); return; }   // de la lupa hacia afuera no es girar: es del botón (la Cámara abre Moments, Decisión 064)
-        D.lejos = true; D.m = [[Math.max(D.t, e.timeStamp - 40), D.x0]]; M.mudo = false; try { marco.setPointerCapture(e.pointerId); } catch (x) {}
+        if (cual(D.p) === 0 && dy > dx) { D.sube = true; return; }   // de la lupa hacia afuera todavía no es girar: es del botón (la Cámara abre Moments, Decisión 064). No se suelta: un pulgar que arranca en diagonal gira en cuanto va de lado
+        if (D.sube) D.u = p; D.lejos = true; D.m = [[Math.max(D.t, e.timeStamp - 40), D.x0]]; M.mudo = false; try { marco.setPointerCapture(e.pointerId); } catch (x) {}
       }
       D.x0 -= avance(D.u, p); D.u = p; var x = D.x0; if (!M.sin) x = x < 0 ? x * .35 : x > M.n - 1 ? M.n - 1 + (x - M.n + 1) * .35 : x;
       D.m.push([e.timeStamp, D.x0]); while (D.m.length > 2 && e.timeStamp - D.m[0][0] > 90) D.m.shift();
@@ -10423,10 +10475,10 @@
       }
       if (M.modo === "dedo") iman(Math.round(M.x), 13);
       if (no) return; if (D.giraba) { M.arr = Date.now(); if (e.stopPropagation) e.stopPropagation(); return; }   // tocarla mientras gira la para: no abre
-      vibra("elige");
+      if (!D.sube) vibra("elige");
     }
     function abreAlRecorrer() { var a = o.abreAlRecorrer; return typeof a === "function" ? !!a() : a !== false; }
-    marco.addEventListener("pointerdown", baja); marco.addEventListener("pointermove", sigue); marco.addEventListener("pointerup", suelta, true); marco.addEventListener("pointercancel", suelta, true); marco.addEventListener("lostpointercapture", suelta);
+    marco.addEventListener("pointerdown", baja); marco.addEventListener("pointermove", sigue); marco.addEventListener("pointerup", suelta, true); marco.addEventListener("pointercancel", suelta, true); marco.addEventListener("lostpointercapture", function (e) { if (e.target === marco) suelta(e); });   // en un teléfono el dedo nace del botón: cuando la rueda lo toma, el botón avisa que lo perdió y eso no es soltar. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md)
     d.addEventListener("visibilitychange", function () { if (d.hidden && M.dedo) suelta({ pointerId: M.dedo.id, type: "pointercancel" }); });
     /* el click que llega después de girar no abre; el que cae entre dos botones es del más cercano: ningún toque muere */
     marco.addEventListener("click", function (e) {

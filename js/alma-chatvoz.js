@@ -12,8 +12,12 @@
    · Freno por pedido (el scroll de Shorts que pidió Juan con su reel): cada pedido y sus respuestas son un tramo; el último
      llena la pantalla, así lo viejo sube y se esconde. Los tramos se miden (medir, REGLAS.tramos) en áreas aparte y no tocan los
      mensajes. Dentro de un tramo largo se desliza libre. Con «reducir movimiento», sin freno ni animaciones.
-   · Arriba, el encabezado C: una píldora chica («Te escucho», «Alma habla», el tema o «Alma · En línea») que crece al cambiar de
-     tema y se vuelve a encoger; tocarla la vuelve a abrir.
+   · Arriba, la mezcla que pidió Juan (26-dic-2026: «C… usa la isla para mostrar el estado: leyendo mensajes, buscando la reserva…
+     lo que sí quisiera conservar de A es el header»): la ISLA (.cv-pt) dice qué hace Alma ahora y el TEMA FIJO de A (.cv-fijo),
+     debajo, dice de qué hablan y no se va. El tema (que puede llevar un nombre) nunca va en la isla.
+   · Lo que dice la isla es verdad o no se dice: sale de la herramienta que Alma está usando (herramienta(); el aviso
+     «sa-voz-herramienta» de js/alma-voz.js y de la app). Con «secretaria» el detalle lo sabe el Hub (cfg.hace → vozTarjeta, hace:
+     { n, ms }). Si no se sabe cuál es, «Trabajando en eso…». Las frases viven solo aquí (HACE).
    · Lo que Alma dice en voz se escribe a su ritmo. El bento de la llamada entra como burbujas ricas (AlmaBento.piezas), una por
      una; mientras tanto, el tablero y el bento vivo no se pintan (alma/inicio.html, AlmaTarjeta).
    · Un tema de la lista de Chats se ve aquí mismo con su propio hilo (ponHilo; js/alma-chat-tema.js).
@@ -22,7 +26,7 @@
    Decisión 106 (docs/decisiones/106-chat-de-voz.md)
    Decisión 135 (docs/decisiones/135-el-chat-escrito-es-replica-del-chat-de-voz.md)
    Decisión 230 (docs/decisiones/230-un-solo-chat.md)
-   API: AlmaChatVoz.iniciar(cfg) (cfg se suma: { mudo(on), cuadro(c, t), claudio(t) }) · envolver(h) (los avisos de la llamada:
+   API: AlmaChatVoz.iniciar(cfg) (cfg se suma: { mudo(on), cuadro(c, t), claudio(t), hace(conv) }) · envolver(h) (los avisos de la llamada:
         status, message, ended, error) · evento(e) (AlmaVoz.evento de la app) · tarjeta(t) → bool (true: se pinta aquí) · manda()
         · activo() · aVoz() · colgar() · notaDeVoz() · hilo(nodo, cab, alSoltar) · cabeza(cab) · estado() · reglas (las puras, para
         .github/chat-voz.js) · estilos() · piezas { fondo(), cabeza(modo), pildora(modo, campo), modo(nodo, modo) } */
@@ -33,6 +37,38 @@
   var NOMBRE = { reserva: "Reserva", conversacion: "Conversación", apartamento: "Apartamento", consulta: "Consulta", edificio: "Edificio", claudio: "Claudio",
     socio: "Socio", recepcion: "Recepción", proyecto: "Proyecto", datos: "Datos", limpieza: "Limpieza" };
 
+  /* LO QUE ALMA HACE, por la herramienta que usa: la única tabla de frases de la isla. La primera que coincide gana; '' es una que
+     no se cuenta (no es trabajo); lo que no está aquí es «Trabajando en eso…». Sin nombres ni datos: solo la frase, de 24 letras o
+     menos. Que cada herramienta exista lo cuida .github/chat-voz.js. */
+  var NOSE = "Trabajando en eso…", HACE = [
+    [/^(skip_turn|end_call|language_detection|voicemail_detection|nivel_weebo|mostrar_\w+|tema_cocina|hablar_con_claudio|volver_con_alma|pasar_a_maricarmen)$/, ""],
+    [/^(ver_conversacion|ver_conversacion_personal|buscar_en_conversaciones|mensajes_programados|programados_reserva)$/, "Leyendo mensajes…"],
+    [/^buscar_en_mi_chat$/, "Leyendo nuestro chat…"],
+    [/^(buscar_reservas|lookup_reservation|historial_reserva|cancelaciones)$/, "Buscando la reserva…"],
+    [/^(leer_correo|resumen_correos)$/, "Leyendo tu correo…"],
+    [/^(ver_agenda|buscar_reuniones)$/, "Viendo tu agenda…"],
+    [/^(crear_evento|mover_evento|cancelar_evento)$/, "Actualizando la agenda…"],
+    [/^(enviar_a_huesped|enviar_confirmado|enviar_correo|responder_correo|escribir_a_equipo|mensaje_personal|programar_mensaje|encargar_conversacion)$/, "Preparando el mensaje…"],
+    [/^enviar_archivo$/, "Preparando el archivo…"],
+    [/^codigo_acceso$/, "Buscando el acceso…"],
+    [/^buscar_contacto$/, "Buscando el contacto…"],
+    [/^(ver_propiedad|property_info|memoria_propiedad)$/, "Viendo la propiedad…"],
+    [/^ver_resenas$/, "Leyendo las reseñas…"],
+    [/^(ver_imagenes|grow_fotos_visita)$/, "Mirando las fotos…"],
+    [/^tareas_abiertas$/, "Revisando las tareas…"],
+    [/^(crear_tarea|cerrar_tarea)$/, "Actualizando las tareas…"],
+    [/^(ruta_del_dia|calcular_distancia)$/, "Calculando la ruta…"],
+    [/^ver_vuelos$/, "Buscando el vuelo…"],
+    [/^precio_por_noche$/, "Revisando los precios…"],
+    [/^(reporte_mes|reporte_operacion)$/, "Armando el reporte…"],
+    [/^pagos_epi$/, "Revisando los pagos…"],
+    [/^(proyectos_personales|ver_proyecto|grow_proyectos)$/, "Revisando los proyectos…"],
+    [/^(pedidos_en_orbita|estado_equipos|promesas_abiertas)$/, "Revisando tus pedidos…"],
+    [/^(buscar_todo|buscar_en_cerebro|consultas_tema|a_mano)$/, "Buscando en mis notas…"],
+    [/^guardar_nota$/, "Guardando la nota…"],
+    [/^investigar$/, "Investigando…"]
+  ];
+
   /* ── Las reglas (puras: las prueba .github/chat-voz.js sin navegador) ── */
   var REGLAS = {
     /* lo que llega de la llamada, limpio: sin las marcas [risa] del agente ni la señal de silencio «…» */
@@ -40,20 +76,36 @@
       x = String(x == null ? "" : x).replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
       return /^[\s.…]*$/.test(x) ? "" : x;
     },
-    /* el tema de una tarjeta, para el encabezado: título, línea y la versión corta de la píldora */
+    /* el tema de una tarjeta, para el encabezado: título, línea y el título del Tema fijo («Reserva · Lucía F.») */
     tema: function (t) {
       if (!t) return null;
       var tit = String(t.titulo || t.cabeza || "").trim(), sub = String(t.sub || t.chip || "").trim(), n = NOMBRE[t.tipo] || "";
       if (!tit && !n) return null;
       return { titulo: tit || n, sub: sub, corto: n && tit ? n + " · " + tit : tit || n };
     },
-    /* la píldora chica: conectando, en pausa o en silencio mandan; si no, el tema; sin tema, lo que pasa («Te escucho», «Alma habla») */
-    pildora: function (estado, tema) {
+    /* la isla: conectando, en pausa o terminada mandan; si no, lo que Alma está haciendo; si no hace nada, «Te escucho», «Alma habla»
+       o el silencio. El tema va aparte (el Tema fijo). */
+    pildora: function (estado, hace) {
       estado = String(estado || "");
-      if (/^Conectando|^En pausa|en silencio$|^Llamada terminada|^No pude/.test(estado)) return estado;
-      if (tema && tema.corto) return tema.corto;
-      return estado || "En llamada";
+      return /^Conectando|^En pausa|^Llamada terminada|^No pude/.test(estado) ? estado : hace || estado || "En llamada";
     },
+    /* la frase de una herramienta ('' si no se cuenta) */
+    haciendo: function (nombre) {
+      nombre = String(nombre || "");
+      for (var i = 0; i < HACE.length; i++) if (HACE[i][0].test(nombre)) return HACE[i][1];
+      return NOSE;
+    },
+    /* qué dice la isla: L = las herramientas que corren { n, t } · hub = lo que el Hub dice que usa la secretaria { n, t: cuándo empezó }.
+       Lo del Hub vale si es de ESTE pedido y de hace poco (12 s: después ya está en otra cosa). Una que nunca contestó sale a los 60 s. */
+    hace: function (L, hub, ahora) {
+      L = (L || []).filter(function (x) { return ahora - x.t < 60000; }); var x = L[L.length - 1]; if (!x) return "";
+      if (x.n !== "secretaria") return REGLAS.haciendo(x.n);
+      return (hub && hub.n && hub.t >= x.t - 800 && ahora - hub.t <= 12000 && REGLAS.haciendo(hub.n)) || NOSE;
+    },
+    /* el Tema fijo, con los textos del encabezado de A: de qué hablan; antes del primer tema, con quién */
+    fijo: function (tema, quien, llamada) { return tema ? { titulo: tema.corto || tema.titulo, sub: tema.sub || "" } : { titulo: (llamada ? "Llamada" : "Chat") + " con " + (quien === "claudio" ? "Claudio" : "Alma"), sub: "Háblame o escríbeme" }; },
+    /* su renglón chico: «En llamada · 1:05» (ms: cuánto lleva; null = esta página no la vio empezar, y no se inventa) */
+    renglon: function (llamada, ms) { if (!llamada) return "Por escrito"; if (ms == null) return "En llamada"; var s = Math.max(0, Math.floor(ms / 1000)); return "En llamada · " + Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); },
     /* lo que pasa en la llamada, igual si empezó en el inicio o desde el chat: el silencio que dice sa-nav, tu micrófono o lo último de la llamada */
     dice: function (e, estado, mudo) {
       e = e || {}; if (/en silencio$/.test(String(e.estado || ""))) return e.estado;
@@ -72,8 +124,8 @@
       T.forEach(function (t, i) { t.a = (i + 1 < T.length ? T[i + 1].y : fin + hueco) - t.y; });
       return { tramos: T, hueco: hueco };
     },
-    /* ¿el pulso late? cuando Alma (o Claudio) habla o se conecta */
-    late: function (estado) { return /habla|^Conectando/.test(String(estado || "")); },
+    /* ¿el pulso late? cuando Alma (o Claudio) habla, se conecta o trabaja (esas frases terminan en «…») */
+    late: function (estado) { return /habla|…$/.test(String(estado || "")); },
     /* el alto mínimo del último turno: la pantalla del hilo menos un respiro (así lo viejo sube y se esconde) */
     alto: function (hiloH) { return Math.max(200, Math.round((+hiloH || 0) - 64)); },
     /* cuánto tarda en escribirse lo que dice Alma (al ritmo de su voz, como el banco): 62 ms por letra, entre 1,4 y 12 s */
@@ -84,10 +136,11 @@
       return { x: (W - margen - s / 2) / W, y: (H - (+abajo || 0) - margen - s / 2) / H, s: s };
     },
     /* ¿se ve el chat de voz? con la llamada en curso y su pantalla a la vista (sin chat escrito, minimizada ni hojas) */
-    /* ¿la página colgó? la roca quedó quieta en su escena (o la llamada se apagó), pasado el arranque (1,5 s) */
-    colgo: function (clase, ms) {
+    /* ¿la página colgó? la roca quedó quieta en su escena (o la llamada se apagó), pasado el arranque (1,5 s). Minimizada también
+       pierde su «on» y no colgó: viva (SANav.enLlamada) lo dice; sin eso, al volver a la llamada ya no se veía el chat de voz */
+    colgo: function (clase, ms, viva) {
       clase = " " + String(clase || "") + " ";
-      return ms > 1500 && (clase.indexOf(" quieta ") >= 0 || clase.indexOf(" on ") < 0);
+      return !viva && ms > 1500 && (clase.indexOf(" quieta ") >= 0 || clase.indexOf(" on ") < 0);
     },
     /* ¿El chat escrito está a la vista? la .san-ov en el chat, sin hojas encima (Pendientes, Notificaciones) */
     chatEscrito: function (clase) {
@@ -125,7 +178,8 @@
       /* UNA PANTALLA, DOS ESTADOS (Decisión 230): la pantalla es el .san-chat de sa-nav, vestido una vez (.cvt) y a la vista con
          .cv-ve, en voz y en texto. No hay otra capa ni otro hilo: lo que cambia entre los dos es data-modo de las piezas. */
       "#sa-nav-root .san-chat.cvt{--cv-tecl:0px;--cv-r:74px;background:transparent;color:#FFFDFB;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;isolation:isolate;transform:none;opacity:0;visibility:hidden;pointer-events:none;" +
-        "padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl));transition:opacity .45s ease,visibility 0s linear .45s}",
+        /* los lados seguros del aparato, una sola regla: acostado, la roca se queda dentro de ellos y la barra seguía de largo por debajo */
+        "padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl));transition:opacity .45s ease,visibility 0s linear .45s}",
       "#sa-nav-root .san-chat.cvt.cv-ve{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .45s ease,visibility 0s}",
       "#sa-nav-root .san-chat.cvt:not(.cv-ve) .cv-nube{animation:none}",
       /* LAS PIEZAS (AlmaChatVoz.piezas): una sola regla para cada una, en las dos pantallas */
@@ -138,20 +192,35 @@
          colgar (llamada). Las dos orillas miden lo mismo: la píldora queda al centro. */
       ".cv-arriba{position:relative;z-index:6;flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:10px;padding:12px 14px 4px;box-sizing:border-box}",
       /* con el botón de Expandir son tres círculos: la píldora se queda con lo que sobra, sin apretarse */
-      ".cv-arriba[data-modo='llamada']:has(.cv-expande){grid-template-columns:auto 1fr auto}",
+      "@media (max-width:699px){.cv-arriba[data-modo='llamada']:has(.cv-expande){grid-template-columns:auto 1fr auto}}",
       ".cv-izq,.cv-der{display:flex;gap:8px;min-width:0}.cv-izq{justify-self:start}.cv-der{justify-self:end}",
       ".cv-cab{min-width:0;display:flex;justify-content:center}",
-      ".cv-pt{position:relative;max-width:210px;min-height:36px;border:0;border-radius:18px;display:flex;align-items:center;gap:9px;padding:0 15px;overflow:hidden;cursor:pointer;color:#FFFDFB;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6);font:inherit;" +
-        "transition:max-width .6s cubic-bezier(.3,1.15,.5,1),min-height .6s cubic-bezier(.3,1.15,.5,1),border-radius .6s ease,padding .6s ease}",
+      ".cv-pt{position:relative;max-width:240px;min-height:44px;border:0;border-radius:22px;display:flex;align-items:center;gap:9px;padding:0 14px;overflow:hidden;color:#FFFDFB;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6);font:inherit;" +
+        "transition:max-width .6s cubic-bezier(.3,1.15,.5,1),min-height .6s cubic-bezier(.3,1.15,.5,1)}",
       ".cv-pulso{flex:none;width:9px;height:9px;border-radius:50%;background:" + TONO.acento + "}",
       ".cv-pt.cv-late .cv-pulso{animation:cv-ahora 1.6s ease-out infinite}",
       "@keyframes cv-ahora{0%{box-shadow:0 0 0 0 rgba(233,130,106,.6)}100%{box-shadow:0 0 0 9px rgba(233,130,106,0)}}",
-      ".cv-c{min-width:0;font:600 12.5px Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".cv-c{min-width:0;font:600 12.5px/1.2 Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".cv-di{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}",
+      /* el Tema fijo (el encabezado de A): siempre a la vista, en voz y en texto, alineado con el hilo. Su letra es la de los títulos
+         (--letra-alma), y su renglón chico la de los rótulos. En un tema de la lista de Chats no va: la isla ya dice quién y de qué */
+      ".cv-fijo{display:flex;grid-column:1/-1;box-sizing:border-box;width:100%;max-width:612px;min-height:64px;margin:0 auto;padding:0 4px;flex-direction:column;justify-content:center;text-align:left;color:#FFFDFB}",
+      ".cv-fijo[hidden]{display:none}",
+      ".cv-fijo .cv-ll{margin-bottom:5px;font:600 10.5px/1.2 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.18em;text-transform:uppercase;font-variant-numeric:tabular-nums;color:rgba(255,253,251,.88)}",
+      "@media (max-height:480px){.cv-fijo{min-height:48px}.cv-fijo .cv-ll{display:none}}",
+      ".cv-fijo b{font:500 22px/1.2 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".cv-fijo small{margin-top:3px;font:500 13px/1.3 Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cv-fijo small:empty{display:none}",
+      ".cv-fijo.cv-cambia>:not(.cv-ll){animation:cv-linea .5s ease both}",
+      /* en el teléfono, entre atrás y los tres círculos no cabe una frase: la isla baja a su renglón, siempre en una línea y fuera de la
+         isla negra del aparato, con «En llamada» a su derecha. Los círculos no se mueven */
+      "@media (max-width:560px){.cv-arriba:not(:has(.cv-tm)) .cv-cab{grid-row:2;grid-column:1/-1;justify-content:flex-start}.cv-arriba .cv-der{grid-column:3}.cv-pt:not(.cv-tm){min-height:32px;border-radius:16px}" +
+        ".cv-fijo{position:relative;min-height:46px}.cv-fijo .cv-ll{position:absolute;right:4px;bottom:calc(100% + 10px);margin:0;line-height:32px;letter-spacing:.14em}}",
+      "@media (max-width:374px){.cv-fijo .cv-ll{display:none}}",
+      /* sin barra de estado (el iPhone acostado) la isla de la página ocupa ese lugar: la cabeza empieza debajo */
+      "html.isla-libre .cv-arriba{padding-top:calc(12px + var(--isla-banda,0px))}",
       ".cv-g{display:none;min-width:0;text-align:left}",
       ".cv-g b{display:block;font:500 17px/1.25 var(--letra-alma,Montserrat,sans-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-g small{display:block;margin-top:3px;font:500 11.5px Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-      ".cv-pt.cv-crece{max-width:330px;min-height:70px;border-radius:28px;padding:0 20px}",
-      ".cv-pt.cv-crece .cv-c{display:none}.cv-pt.cv-crece .cv-g{display:block;animation:cv-linea .5s ease both .15s}",
       ".cv-pt.cv-tm{min-height:44px;border-radius:22px;max-width:240px}.cv-pt.cv-tm .cv-g{display:block}.cv-pt.cv-tm .cv-c{display:none}.cv-pt.cv-tm .cv-g b{font:600 13px/1.2 Montserrat,system-ui,sans-serif}.cv-pt.cv-tm .cv-g small:empty{display:none}",
       /* el hilo de un tema: el mismo sitio y la misma piel; lo del chat de siempre espera debajo, y ahí solo se escribe */
       "#sa-nav-root .san-chat.cvt.con-tema>.san-msgs:not(.cv-hilo-tema),#sa-nav-root .san-chat.cvt.con-tema>.san-esferas,#sa-nav-root .san-chat.cvt.con-tema>.san-fijado,#sa-nav-root .san-chat.cvt.con-tema>.san-vacio,#sa-nav-root .san-chat.cvt.con-tema>.san-adj,#sa-nav-root .san-chat.cvt.con-tema .cv-mas3,#sa-nav-root .san-chat.cvt.con-tema .cv-cam,#sa-nav-root .san-chat.cvt.con-tema .cv-img{display:none!important}",
@@ -172,6 +241,9 @@
          miden (frenos) y no tocan los mensajes de SAChat; el último llena la pantalla (--cv-hueco) */
       ".cv-frenos{position:absolute;left:0;top:0;width:1px;height:0;pointer-events:none}",
       ".cv-freno{position:absolute;left:0;width:1px;scroll-snap-align:start;scroll-snap-stop:always}",
+      /* escribiendo en una tarjeta del hilo, el freno espera: mandan el campo y su botón. Los tramos se miden un cuadro después, y al
+         ampliar la lista de pasos el freno devolvía el hilo a la medida vieja y dejaba el campo debajo del teclado */
+      H + ":has(:is(input,textarea,select):focus){scroll-snap-type:none}",
       H + "::after{content:'';flex:none;height:var(--cv-hueco,0px);margin-top:-10px}",
       /* las burbujas de Escucha lo que pienso, a todo lo ancho del hilo; las tuyas, un poco a la derecha */
       B + "{" + p.texto + ";" + p.burbuja + ";" + p.claroLiviano + ";margin:0;min-height:0;position:relative;display:block;width:100%;max-width:none;white-space:pre-wrap;overflow-wrap:anywhere}",
@@ -255,12 +327,17 @@
       H + " .sa-chat-sep," + H + " .sa-chat-hora{color:rgba(255,253,251,.82)}",
       "#sa-nav-root .san-chat.cvt .sa-chat-puntos{" + p.claroLiviano + "}",
       "#sa-nav-root .san-chat.cvt .sa-chat-pildora{color:#FFFDFB;background:rgba(40,42,42,.86)}",
+      /* «¿En qué te ayudo?» es para el chat vacío: con un mensaje de cualquiera de los dos, o los datos del tema, ya no va */
+      "#sa-nav-root .san-chat.cvt:has(.san-msgs .sa-chat-msg) .san-vacio{display:none}",
+      /* con el teclado abierto el saludo cede su lugar: si no, empujaba el cuadro y «Enviar» debajo del teclado. En la app la ventana
+         baja (max-height); en Safari solo se corre (cv-tec, lo pone teclado()) */
+      "#sa-nav-root .san-chat.cvt .san-vacio{flex:0 1 auto;min-height:0;overflow:hidden}#sa-nav-root .san-chat.cvt.cv-tec .san-vacio>:not(h3){display:none}@media (max-height:560px){#sa-nav-root .san-chat.cvt .san-vacio>:not(h3){display:none}}",
       "#sa-nav-root .san-chat.cvt .san-vacio h3{color:#FFFDFB}#sa-nav-root .san-chat.cvt .san-vacio p{color:rgba(255,253,251,.82)}",
       /* el menú «⋯» y los emojis de sa-nav viven dentro de las piezas (los mueve vestir) */
       "#sa-nav-root .san-chat.cvt .cv-arriba .san-menu3{top:calc(100% - 2px);right:12px}",
       "#sa-nav-root .san-chat.cvt .cv-pil .san-emojis{right:0;bottom:calc(100% + 10px)}",
       /* reducir movimiento: sin nubes, entradas ni pulsos; el freno por pedido se apaga */
-      "@media (prefers-reduced-motion:reduce){.cv-nube,.cv-entra," + H + ">.sa-chat-msg,.cv-pt.cv-late .cv-pulso,.cv-cur{animation:none!important}.cv-pt,.cv-nuevo,#sa-nav-root .san-chat.cvt{transition-duration:.01s!important}" + H + "{scroll-snap-type:none}}"
+      "@media (prefers-reduced-motion:reduce){.cv-nube,.cv-entra," + H + ">.sa-chat-msg,.cv-pt.cv-late .cv-pulso,.cv-fijo>*,.cv-cur{animation:none!important}.cv-pt,.cv-nuevo,#sa-nav-root .san-chat.cvt{transition-duration:.01s!important}" + H + "{scroll-snap-type:none}}"
     ].join("\n");
   }
 
@@ -279,8 +356,9 @@
     callada: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
   };
 
-  var S = { cfg: {}, c: null, msgs: null, base: null, cabTema: null, soltar: null, cab: null, pil: null, ov: null, mo: null, on: false, voz: false, llamada: false, estado: "", quien: "alma", e: {}, tema: null, temaNuevo: false,
-    manual: false, toca: 0, tarjetaId: "", ricas: [], dice: "", escribe: null, mudo: false, tecl: 0, rocaPuesta: false, creceT: 0, desde: 0, frenos: "", raf: 0 };
+  var S = { cfg: {}, c: null, msgs: null, base: null, cabTema: null, soltar: null, cab: null, pil: null, ov: null, mo: null, on: false, voz: false, llamada: false, estado: "", quien: "alma", e: {}, tema: null, fijo: "", con: 0, relojT: 0,
+    hace: [], hub: null, haceVis: null, haceT: 0, pideT: 0, pideN: 0,
+    manual: false, toca: 0, tarjetaId: "", ricas: [], dice: "", escribe: null, mudo: false, tecl: 0, rocaPuesta: false, desde: 0, frenos: "", raf: 0 };
   function el(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function apagado() { try { return w.localStorage && w.localStorage.getItem("sa_chatvoz") === "0"; } catch (e) { return false; } }
   function ov() { return d.querySelector("#sa-nav-root .san-ov") || d.querySelector(".san-ov"); }
@@ -300,16 +378,16 @@
     });
     return f;
   }
-  /* la cabeza: modo «texto» (atrás · Alma y su estado · llamar · «⋯») o «llamada» (atrás · la píldora del tema · silencio ·
-     colgar). Los mismos lugares en los dos: solo cambia el dibujo de los dos círculos de la derecha */
+  /* la cabeza: modo «texto» (atrás · Alma y su estado · llamar · «⋯») o «llamada» (atrás · la isla · silencio · colgar y, debajo, el
+     Tema fijo). Los mismos lugares en los dos. .cv-di: lo que hace Alma, para quien escucha la pantalla (un nodo que no se rehace) */
   function cabeza(modo) {
     css(); var c = el("div", "cv-arriba");
     c.innerHTML = '<div class="cv-izq"><button type="button" class="cv-redondo cv-atras" aria-label="Volver al inicio">' + IC.atras + '</button></div>' +
-      '<div class="cv-cab"><button type="button" class="cv-pt" aria-label="De qué estamos hablando"><i class="cv-pulso"></i><span class="cv-c"></span><span class="cv-g"><b></b><small></small></span></button></div>' +
+      '<div class="cv-cab"><div class="cv-pt"><i class="cv-pulso"></i><span class="cv-c"></span><span class="cv-g"><b></b><small></small></span></div><span class="cv-di" role="status"></span></div>' +
       '<div class="cv-der"><button type="button" class="cv-redondo cv-silencio" aria-pressed="false" aria-label="En silencio: Alma te oye y contesta escrito">' + IC.voz + '</button>' +
       '<button type="button" class="cv-redondo cv-llamar" aria-label="Llamar a Alma">' + IC.llamar + '</button>' +
       '<button type="button" class="cv-redondo cv-mas3" aria-label="Más opciones del chat" aria-haspopup="menu">' + IC.mas + '</button>' +
-      '<button type="button" class="cv-redondo cv-colgar" aria-label="Colgar">' + IC.colgar + '</button></div>';
+      '<button type="button" class="cv-redondo cv-colgar" aria-label="Colgar">' + IC.colgar + '</button></div><div class="cv-fijo"><span class="cv-ll"></span><b></b><small></small></div>';
     ponModo(c, modo); return c;
   }
   /* la píldora: cámara, el campo, emoji, imagen y, junto a Enviar, el micrófono (Nota de voz) y Mejorar (Decisión 162; la
@@ -377,7 +455,6 @@
     b(".cv-cam", function () { accion("cam"); }); b(".cv-emo", function () { accion("emo"); }); b(".cv-mejorar", function () { accion("mejorar"); });
     b(".cv-img", function (x) { if (!(w.AlmaChat && w.AlmaChat.caja && w.AlmaChat.caja({}))) accion("mas", x); });
     microfono(pil.querySelector(".cv-mic"));
-    cab.querySelector(".cv-pt").addEventListener("click", function () { if (S.tema && hablando()) crecer(S.tema, 2600); });
     nuevo.addEventListener("click", function () { S.manual = false; nuevo.classList.remove("on"); seguir(); });
     escucha(msgs);
     w.addEventListener("resize", function () { medirYa(); if (S.voz) roca(true); });
@@ -406,7 +483,7 @@
     if (!S.c) return false; var tema = !!(n && n !== S.base);
     terminarEscribe(); S.msgs = n || S.base; S.cabTema = tema ? cab || {} : null; S.frenos = ""; S.manual = false; S.c.querySelector(".cv-nuevo").classList.remove("on");
     if (tema && !n._cv) { n._cv = true; escucha(n); }
-    S.c.classList.toggle("con-tema", tema); pintaEstado(false); medirYa(); return true;
+    S.c.classList.toggle("con-tema", tema); pintaEstado(); medirYa(); return true;
   }
   /* El micrófono: en texto, un toque empieza la voz aquí mismo y mantenerlo graba una nota de voz (Decisión 162); en voz,
      silencia el micrófono de la llamada. */
@@ -421,7 +498,7 @@
       if (enChat() && S.e.llamada) { accion("mic"); return; }
       if (typeof S.cfg.mudo !== "function") return;
       S.mudo = !S.mudo; try { S.cfg.mudo(S.mudo); } catch (x) {}
-      pintaEstado(false);
+      pintaEstado();
     });
   }
   function notaDeVoz() { return !hablando() && accion("mic"); }
@@ -440,7 +517,7 @@
     var vv = w.visualViewport; if (!vv || !S.c) return;
     var t = Math.max(0, Math.round(w.innerHeight - vv.height - (vv.offsetTop || 0)));
     if (Math.abs(t - S.tecl) < 4) return;
-    S.tecl = t; S.c.style.setProperty("--cv-tecl", t + "px"); medirYa(); if (S.voz) roca(true);
+    S.tecl = t; S.c.style.setProperty("--cv-tecl", t + "px"); S.c.classList.toggle("cv-tec", t > 120); medirYa(); if (S.voz) roca(true);
     /* escribiendo la acomoda sa-nav (onResize): si Safari solo corrió la página, no se enteraba y la roca tapaba «Enviar» */
     else requestAnimationFrame(function () { try { w.dispatchEvent(new Event("resize")); } catch (e) {} });
   }
@@ -469,19 +546,20 @@
     var o = vigilar();
     /* Colgó la página (el botón de colgar, tocar la roca o deslizar: sa-nav almaEnd) sin aviso de la llamada: la roca quedó
        quieta en su escena. Pasado el arranque, eso es el fin de la llamada para el chat de voz. */
-    if (S.llamada && o && REGLAS.colgo(o.className, Date.now() - S.desde)) { S.llamada = false; terminarEscribe(); }
+    if (S.llamada && o && REGLAS.colgo(o.className, Date.now() - S.desde, llamadaViva())) { S.llamada = false; terminarEscribe(); }
     var enc = !apagado() && !!o, voz = enc && REGLAS.aLaVista(o.className, S.llamada), txt = enc && REGLAS.chatEscrito(o.className);
     if (voz || txt) mostrar(o, voz); else if (S.on) esconder();
   }
+  function llamadaViva() { try { return !!w.SANav.enLlamada(); } catch (e) { return false; } }
   w.addEventListener("sa-chat-estado", function (e) { estado((e && e.detail) || {}, true); });
   /* El estado (sa-nav): si la llamada del chat terminó, la pantalla queda en texto. */
   function estado(e, aviso) {
     S.e = e || {};
     if (aviso && S.llamada && enChat() && !S.e.llamada && Date.now() - S.desde > 1500) { termina(); return; }
-    pintaEstado(false);
+    pintaEstado();
   }
   /* LAS BARRAS QUE NO SE VAN (Juan eligió A en el banco «Inicio con widgets», #1970). Decisión 167 (docs/decisiones/167-pantalla-de-alma.md): al entrar al chat de
-     voz, la barra de arriba del inicio (.ini-arriba) se vuelve el encabezado C (.cv-pt) y la de abajo (.tb-barra) la píldora
+     voz, la barra de arriba del inicio (.ini-arriba) se vuelve la isla (.cv-pt) y la de abajo (.tb-barra) la píldora
      del chat (.cv-pil) en su mismo sitio: cada pieza nueva nace con la caja de la vieja y viaja a la suya (FLIP, 420 ms, Web Animations);
      al colgar, el viaje inverso. Con reducir movimiento, solo el fundido de siempre. Sin las barras (otra página), nada. */
   function caja(sel, raiz) { var e = (raiz || d).querySelector(sel), b = e && e.getBoundingClientRect(); return b && b.width && b.height ? { e: e, b: b } : null; }
@@ -509,35 +587,78 @@
       S.manual = false; medirYa();
     }
     if (voz && !(antes && eraVoz)) roca(true);
-    pintaEstado(false);
+    pintaEstado();
   }
   function esconder() {
     deTema();
     var de = { a: caja(".cv-pt", S.c), b: caja(".cv-pil", S.c) };   // el encabezado y la píldora, antes de irse
-    S.on = S.voz = false; d.documentElement.classList.remove("cv-on", "cvt-on"); S.c.classList.remove("cv-ve");
+    S.on = S.voz = false; if (!S.llamada) S.tema = null;   // al volver a abrirlo empieza sin tema
+    d.documentElement.classList.remove("cv-on", "cvt-on"); S.c.classList.remove("cv-ve");
     requestAnimationFrame(function () { if (!S.on) viaja([[d.querySelector(".ini-arriba"), de.a && de.a.b], [d.querySelector(".tb-barra"), de.b && de.b.b]]); });
-    if (!S.llamada) roca(false);   // con Alma minimizada, la roca la pone sa-nav; al colgar, vuelve con su viaje
+    roca(false);   // el lugar vuelve a ser el del inicio; con Alma minimizada la roca no se mueve (escena de sa-nav), al colgar vuelve con su viaje
   }
 
-  /* ── El encabezado C y el estado de las piezas: una sola función para voz y texto ── */
-  function pintaEstado(anim) {
+  /* ── Lo que Alma hace ahora (la isla) ── La herramienta que empieza o termina: { id, nombre, on, conv }. on false sin id: todas
+     (Juan la interrumpió o la llamada cambió). Mientras corre la secretaria y se ve la pantalla, se le pregunta al Hub cuál usa. */
+  function herramienta(x) {
+    x = x || {}; var id = String(x.id || ""), n = String(x.nombre || "");
+    if (x.on) { if (!REGLAS.haciendo(n)) return; S.hace = S.hace.filter(function (y) { return y.id !== id; }).concat([{ id: id, n: n, t: Date.now(), conv: String(x.conv || "") }]).slice(-8); }
+    else if (id) S.hace = S.hace.filter(function (y) { return y.id !== id; });
+    else { S.hace = []; S.haceVis = null; }
+    haceMira(); pintaEstado();
+  }
+  function haceMira() {
+    clearTimeout(S.pideT); var n = ++S.pideN, x = S.hace[S.hace.length - 1];
+    if (!x || x.n !== "secretaria" || !x.conv || typeof S.cfg.hace !== "function") { S.hub = null; return; }
+    (function otra(ms) {
+      S.pideT = setTimeout(function () {
+        if (n !== S.pideN || Date.now() - x.t > 60000) return;
+        if (!S.on || d.hidden) { otra(1500); return; }
+        Promise.resolve().then(function () { return S.cfg.hace(x.conv); }).catch(function () { return null; }).then(function (r) {
+          if (n !== S.pideN) return;   // ya terminó, o empezó otra
+          if (r && r.n) S.hub = { n: String(r.n), t: Date.now() - (+r.ms || 0) };
+          pintaEstado(); otra(1500);
+        });
+      }, ms);
+    })(900);
+  }
+  /* la frase de ahora. Una que duró un parpadeo se queda 0,9 s, para que se alcance a leer; la que no contestó sale sola. */
+  function haceTexto() {
+    var a = Date.now(), t = REGLAS.hace(S.hace, S.hub, a), v = S.haceVis;
+    clearTimeout(S.haceT);
+    if (t) { if (!v || v.t !== t) S.haceVis = { t: t, d: a }; S.haceT = setTimeout(pintaEstado, 5000); return t; }
+    if (v && a - v.d < 900) { S.haceT = setTimeout(pintaEstado, 900 - (a - v.d)); return v.t; }
+    S.haceVis = null; return "";
+  }
+  function haceNada() { S.hace = []; S.hub = S.haceVis = null; S.pideN++; clearTimeout(S.pideT); clearTimeout(S.haceT); }
+
+  /* ── La isla, el Tema fijo y el estado de las piezas: una sola función para voz y texto ── */
+  function pintaEstado() {
     if (!S.cab) return;
-    var ll = hablando(), k = REGLAS.cabezaChat({ llamada: ll, escribe: S.e.escribe, estado: REGLAS.pildora(REGLAS.dice(S.e, S.estado, S.mudo), S.tema) }), pt = S.cab.querySelector(".cv-pt");
+    var ll = hablando(), hace = ll ? haceTexto() : "", k = REGLAS.cabezaChat({ llamada: ll, escribe: S.e.escribe, estado: REGLAS.pildora(REGLAS.dice(S.e, S.estado, S.mudo), hace) }), pt = S.cab.querySelector(".cv-pt");
     ponModo(S.cab, k.modo); ponModo(S.pil, k.modo);
     var ct = !ll && S.cabTema;   // un tema: quién y, debajo, su título
     pt.classList.toggle("cv-tm", !!ct); pt.querySelector(".cv-c").textContent = ct ? ct.quien + (S.e.escribe || ct.escribe ? " · Escribiendo…" : "") : k.texto;
-    if (ct) { pt.querySelector(".cv-g b").textContent = ct.quien; pt.querySelector(".cv-g small").textContent = ct.titulo || ""; pt.setAttribute("aria-label", ct.quien + (ct.titulo ? ". " + ct.titulo : "")); } else pt.setAttribute("aria-label", "De qué estamos hablando");
-    pt.classList.toggle("cv-late", ll ? REGLAS.late(S.estado) : k.late);
+    if (ct) { pt.querySelector(".cv-g b").textContent = ct.quien; pt.querySelector(".cv-g small").textContent = ct.titulo || ""; }
+    pt.classList.toggle("cv-late", k.late);
+    var di = S.cab.querySelector(".cv-di"); if (di.textContent !== hace) di.textContent = hace;
+    S.cab.querySelector(".cv-fijo").hidden = !!ct; temaFijo(); reloj();
     var s = S.cab.querySelector(".cv-silencio"), mu = !!S.e.silencio;
     if (s.getAttribute("aria-pressed") !== String(mu)) { s.setAttribute("aria-pressed", String(mu)); s.innerHTML = mu ? IC.callada : IC.voz; s.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "En silencio: Alma te oye y contesta escrito"); }
     var m = S.pil.querySelector(".cv-mic"), mudo = ll && !!(S.e.mudo || S.mudo);
     m.classList.toggle("cv-mudo", mudo); if (ll) m.setAttribute("aria-pressed", String(!mudo)); else m.removeAttribute("aria-pressed");
-    if (S.temaNuevo && S.tema) { S.temaNuevo = false; if (anim) crecer(S.tema, RM ? 1800 : 3200); }
   }
-  function crecer(t, ms) {
-    var pt = S.cab && S.cab.querySelector(".cv-pt"); if (!pt) return;
-    pt.querySelector(".cv-g b").textContent = t.titulo; pt.querySelector(".cv-g small").textContent = t.sub || "";
-    pt.classList.add("cv-crece"); clearTimeout(S.creceT); S.creceT = setTimeout(function () { pt.classList.remove("cv-crece"); }, ms);
+  /* cuánto lleva la llamada (el encabezado de A): camina solo en llamada y con el chat a la vista */
+  function reloj() {
+    clearTimeout(S.relojT); var ll = hablando(), x = S.cab.querySelector(".cv-ll"), ms = S.con > 0 ? Date.now() - S.con : null, t = REGLAS.renglon(ll, ms);
+    if (!d.hidden && x.textContent !== t) x.textContent = t;
+    if (ll && S.on && ms != null) S.relojT = setTimeout(reloj, 1000 - ms % 1000);
+  }
+  /* solo se toca cuando el tema cambia: entra el nuevo y se queda, también al colgar (la conversación sigue por escrito) */
+  function temaFijo() {
+    var f = S.cab.querySelector(".cv-fijo"), t = REGLAS.fijo(S.tema, S.quien, hablando()), k = t.titulo + "\n" + t.sub; if (S.fijo === k) return;
+    S.fijo = k; f.querySelector("b").textContent = t.titulo; f.querySelector("small").textContent = t.sub;
+    f.classList.remove("cv-cambia"); void f.offsetWidth; f.classList.add("cv-cambia");
   }
 
   /* ── El hilo (el de SAChat) ── */
@@ -607,7 +728,7 @@
     S.tarjetaId = String(t.id);
     var L = piezas(t), i = 0, g = el("div", "sa-chat-msg cv-ricas"), M = S.base.querySelectorAll(":scope>[data-mid]");
     S.ricas.push({ g: g, tras: M.length ? M[M.length - 1].getAttribute("data-mid") : "" }); S.ricas = S.ricas.slice(-12);
-    S.tema = REGLAS.tema(t); S.temaNuevo = !!S.tema; pintaEstado(true); ricasVuelven();
+    S.tema = REGLAS.tema(t); pintaEstado(); ricasVuelven();
     (function sig() {
       if (i >= L.length) return;
       var n = L[i++]; n.classList.add("cv-rica"); if (!RM) n.classList.add("cv-entra"); g.appendChild(n); medirYa(); seguir();
@@ -631,16 +752,18 @@
   /* ── La llamada ── */
   function empieza() {
     if (S.llamada) return;
-    S.llamada = true; S.desde = Date.now(); S.tema = null; S.temaNuevo = false; S.tarjetaId = ""; S.manual = false; S.mudo = false; S.dice = "";
+    S.llamada = true; S.desde = Date.now(); S.con = 0; S.tema = null; haceNada(); S.tarjetaId = ""; S.manual = false; S.mudo = false; S.dice = "";
     terminarEscribe();   // el hilo sigue: es el mismo (Decisión 230)
   }
-  function termina() { if (!S.llamada) return; S.llamada = false; S.tema = null; S.dice = ""; terminarEscribe(); evaluar(); pintaEstado(false); }
+  function termina() { if (!S.llamada) return; S.llamada = false; haceNada(); S.dice = ""; terminarEscribe(); evaluar(); pintaEstado(); }
   function status(x) {
     x = String(x || "");
     if (/^Conectando/.test(x)) S.quien = /Claudio/.test(x) ? "claudio" : "alma";
     if (/Claudio habla/.test(x)) S.quien = "claudio"; else if (/Alma habla/.test(x)) S.quien = "alma";
-    if (/^Llamada terminada$/.test(x)) { S.estado = x; pintaEstado(false); return; }
-    empieza(); S.estado = x; pintaEstado(true); evaluar();
+    if (/^Llamada terminada$/.test(x)) { S.estado = x; pintaEstado(); return; }
+    empieza(); S.estado = x;
+    if (/^Conectando/.test(x)) S.con = S.con || -1; else if (S.con < 0) S.con = Date.now();   // el reloj empieza al contestar, y solo si la vio conectar
+    pintaEstado(); evaluar();
   }
   /* Envuelve los avisos de la llamada (alma/inicio.html, vozNativa().start): sa-nav los recibe igual y el chat de voz los ve */
   function envolver(h) {
@@ -674,7 +797,7 @@
     aVoz: aVoz, colgar: colgar, notaDeVoz: notaDeVoz,
     /* el hilo de un tema (js/alma-chat-tema.js): hilo(nodo, { quien, titulo, escribe }, alSoltar) · hilo() vuelve al de siempre */
     hilo: function (n, cab, alSoltar) { var o = d.querySelector("#sa-nav-root .san-ov"); if (!vestir(o)) return null; S.soltar = n ? alSoltar || null : null; return ponHilo(n, cab) ? S.c : null; },
-    cabeza: function (cab) { if (S.cabTema) { S.cabTema = Object.assign(S.cabTema, cab); pintaEstado(false); } }, bajar: seguir,
+    cabeza: function (cab) { if (S.cabTema) { S.cabTema = Object.assign(S.cabTema, cab); pintaEstado(); } }, bajar: seguir,
     reglas: REGLAS,
     estilos: estilos,
     /* las piezas (Decisión 135): una vez cada una */
@@ -682,5 +805,6 @@
     /* el estado: on (se ve) · modo («voz», «texto» o "") · llamada · tema · turnos (los tramos del hilo) */
     estado: function () { return { on: S.on, modo: S.on ? (hablando() ? "voz" : "texto") : "", llamada: hablando(), estado: S.estado, tema: S.tema, turnos: S.msgs ? S.msgs.querySelectorAll(":scope>.sa-chat-msg--mia").length : 0 }; }
   };
+  w.addEventListener("sa-voz-herramienta", function (e) { herramienta(e && e.detail); });
   w.addEventListener("sa-voz-tarjeta", function (e) { var x = (e && e.detail) || {}; if (x.tarjeta && S.llamada) tarjeta(x.tarjeta); });
 })(window, document);

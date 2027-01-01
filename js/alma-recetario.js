@@ -30,7 +30,11 @@
    tarjeta, el círculo, la portada de A, la de la historia en B y la del documental C) se pinta con portada(). Sin foto final
    se ve el dibujo de su categoría y la receta queda en sinFotoFinal(); nunca la foto de un paso a medias. El Chef del día usa
    su foto_final (chefFinal) cuando la tiene. Decisión 043 (docs/decisiones/043-portada-foto-final.md).
-   Check: .github/recetario.js y .github/recetario-chef.js. */
+   LAS FORMAS DE HACERLA (Juan, 31-dic-2026; Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md)): en la portada del
+   documental, una tarjeta por forma (sous vide, sartén, plancha, freidora de aire); al tocarla cambian las escenas, los utensilios
+   y el tiempo. Los datos y las tarjetas son de js/alma-cocina-formas.js; aquí solo cambia PASOS (ponForma). Término y Joule son del
+   sous vide: cualquier botón del Joule vuelve a esa forma sin cambiar la que se recuerda.
+   Check: .github/recetario.js, .github/recetario-chef.js y .github/cocina-formas.js. */
 (function (w) {
   'use strict';
   var d = w.document;
@@ -63,6 +67,12 @@
   var N = PASOS.length - 1;
   var RECETA = { id: 'hamburguesa-sous-vide', nombre: 'Hamburguesa sous vide', cat: 'Hamburguesas', k: 'hamb', pasos: PASOS, capitulo: 'La hamburguesa',
     desc: 'Jugosa de orilla a orilla. El agua hace el trabajo; la sartén pone la costra.', lema: 'El agua hace el trabajo. La sartén pone la costra.' };
+  /* La forma de ahora: PASOS y N son los de esa forma. Sin js/alma-cocina-formas.js, el sous vide de siempre. */
+  var SV = 'sousvide', forma = SV, BASE = PASOS;
+  function CF() { return w.CocinaFormas && w.CocinaFormas.forma(RECETA.id, forma) ? w.CocinaFormas : null; }
+  function ponForma(k) { var C = w.CocinaFormas; forma = C && C.forma(RECETA.id, k) ? k : SV; PASOS = forma === SV ? BASE : [null].concat(C.pasos(RECETA.id, forma, BASE)); N = PASOS.length - 1; }
+  function formaDe() { return forma === SV ? null : w.CocinaFormas.forma(RECETA.id, forma); }
+  function nombreForma() { var f = formaDe(); return (f && f.nombre) || RECETA.nombre; }
   /* Los videos (públicos, por su dirección; no van al repo). Para cambiar uno, cambia solo su url. */
   var CLIPS = {
     termino_56: { url: 'https://d8j0ntlcm91z4.cloudfront.net/user_3Ea6vBfkJfUdpC9fvMdek39SfGS/hf_20261212_123856_65808ba6-efa7-4c8b-b3b0-208858e2597d.mp4', poster: 'p56' },
@@ -126,7 +136,7 @@
     return '<video muted playsinline loop preload="metadata" poster="' + img(c.poster) + '" data-src="' + c.url + '" data-clip="' + k + '"' + (extra || '') + '></video>';
   }
   function foto(k) { return '<img class="foto" alt="" src="' + img(k) + '">'; }
-  function media(p) { return p.clip ? vid(p.clip) : foto(p.img); }
+  function media(p) { return p.clip ? vid(p.clip) : p.src ? '<img class="foto" alt="" src="' + p.src + '">' : foto(p.img); }
   /* ── La portada: la foto del platillo terminado (Decisión 043) ──
      fotoFinal(r): la foto del ÚLTIMO paso de la receta (su foto, o la portada de su video); si el último paso no tiene, ''
      (nunca la de un paso anterior: un paso a medias no es el platillo). portada(r, clase): esa foto, o el dibujo de su
@@ -144,7 +154,7 @@
   }
   /* Las recetas con pasos que todavía no tienen foto final (se ven con su dibujo): quedan anotadas aquí y en el check. */
   function sinFotoFinal() { return [RECETA].filter(function (r) { return !fotoFinal(r); }).map(function (r) { return r.id; }); }
-  function chips() { return '<div class="chips"><span class="chip" data-t="hchip">' + fmt(minutos()) + '</span><span class="chip" data-t="gchip">' + E.term + ' °C</span><span class="chip">' + N + ' pasos</span></div>'; }
+  function chips() { return '<div class="chips"><span class="chip" data-t="hchip">' + fmt(minutos()) + '</span><span class="chip" data-t="gchip">' + E.term + ' °C</span><span class="chip">' + (BASE.length - 1) + ' pasos</span></div>'; }
   function tarj(nom, col) {
     if (nom === '*') return '<button type="button" class="tarj con" data-acc="receta">' + portada(RECETA) + '<span>' + RECETA.nombre + '</span></button>';
     return '<button type="button" class="tarj" data-acc="relleno" style="background:linear-gradient(160deg,' + col + ',#141110)"><em>Pronto</em><span>' + nom + '</span></button>';
@@ -212,7 +222,7 @@
   }
   function jbar() { return J.st === 'apagado' ? '' : '<button type="button" class="jbar" data-acc="joule"><i></i><span>Joule' + (J.sim ? ' simulado' : '') + ' · <span data-j="bar">' + jTxt() + '</span></span></button>'; }
   function jchipTxt() { return J.st === 'calentando' ? agua(J.temp) + ' °C de ' + gr(meta()) + ' °C' : J.st === 'listo' ? 'agua lista' : J.st === 'cocinando' ? 'faltan ' + fmt(J.rest) : '¡lista!'; }
-  function jchip() { return J.st === 'apagado' || E.paso === 6 ? '' : '<button type="button" class="jchip" data-acc="joule"><i></i>Joule · <span data-j="chip">' + jchipTxt() + '</span></button>'; }
+  function jchip() { return J.st === 'apagado' || (E.paso === 6 && forma === SV) ? '' : '<button type="button" class="jchip" data-acc="joule"><i></i>Joule · <span data-j="chip">' + jchipTxt() + '</span></button>'; }
   function pildora() {
     if (J.st !== 'apagado') return jchipTxt();
     if (!o.nativo) return 'Joule';
@@ -322,10 +332,11 @@
 
   /* ── C · el documental (sube desde abajo) ── */
   function docPortada() {
-    return '<div class="dportada"><div class="dvid">' + portada(RECETA, 'foto') + '</div><div class="dvelo"></div>' + cerrar() +
-      '<div class="txt"><span class="cap">Capítulo · ' + RECETA.cat + '</span><h2>' + RECETA.capitulo + '</h2><q>' + RECETA.lema + '</q>' +
-      '<div class="chips"><span class="chip">' + N + ' escenas</span><span class="chip" data-t="hchip">' + fmt(minutos()) + '</span><span class="chip" data-t="gchip">' + E.term + ' °C</span></div>' +
-      '<div class="fila-b"><button type="button" class="btn" data-acc="empezar">▶ Empezar el capítulo</button>' + corazon() + '</div></div></div>' + jbarDoc();
+    var C = CF(), f = formaDe(), dt = C ? C.mazo(RECETA.id, forma) + C.dato(RECETA.id, forma) : '';
+    return '<div class="dportada' + (dt ? ' con-formas' : '') + '"><div class="dvid">' + portada(RECETA, 'foto') + '</div><div class="dvelo"></div>' + cerrar() +
+      '<div class="txt"><span class="cap">Capítulo · ' + RECETA.cat + '</span><h2>' + RECETA.capitulo + '</h2><q>' + ((f && f.lema) || RECETA.lema) + '</q>' + dt +
+      '<div class="chips"><span class="chip">' + N + ' escenas</span>' + (f ? '<span class="chip">' + f.tiempo + '</span>' : '<span class="chip" data-t="hchip">' + fmt(minutos()) + '</span><span class="chip" data-t="gchip">' + E.term + ' °C</span>') + '</div>' +
+      '<div class="fila-b"><button type="button" class="btn" data-acc="empezar">▶ Empezar el capítulo</button>' + corazon() + '</div>' + (C ? C.renglon(RECETA.id, forma) : '') + '</div></div>' + jbarDoc();
   }
   /* La ficha del Chef del día: sube por el mismo documental. */
   function docChef() {
@@ -376,16 +387,18 @@
         var on = t.c === E.term;
         return '<button type="button" class="tile" data-acc="term" data-v="' + t.c + '" aria-pressed="' + on + '">' + (on ? vid(t.clip) : '<img alt="" src="' + img(CLIPS[t.clip].poster) + '">') + '<span class="lbl">' + t.c + '°<small>' + t.n + (t.fav ? ' · la favorita' : '') + '</small></span></button>';
       }).join('') + '</div>' + jchip() + cerrar() + '</div>';
-      aba = '<div class="sub term-ctl"><span class="cap">Escena 4 · Elige el término</span><q>' + tDe(E.term).d + '</q>' + tiempoCtl() + cocinarBtn() +
+      aba = '<div class="sub term-ctl"><span class="cap">Escena 4 · Elige el término</span><q>' + tDe(E.term).d + '</q>' + tiempoCtl() + cocinarBtn() + faltaBtn() +
         '<p class="rc-seg">' + RIESGO + ' <button type="button" data-acc="quees">Qué es</button></p></div>';
       return '<div class="escenaC termino">' + arr + aba + linea(n) + '</div>';
     }
-    if (p.tipo === 'joule') return '<div class="escenaC joulev"><div class="media">' + jouleHtml() + cerrar() + '</div>' + linea(n) + '</div>';
+    if (p.tipo === 'joule') return '<div class="escenaC joulev"><div class="media">' + jouleHtml() + cerrar() + '</div>' + faltaBtn() + linea(n) + '</div>';
     arr = '<div class="media">' + media(p) + jchip() + cerrar() + '</div>';
-    aba = '<div class="sub"><span class="cap">Escena ' + n + ' de ' + N + '</span><h3>' + p.t + '</h3><p>' + p.d + '</p>' + (p.tipo === 'bolsa' ? '<div class="mas">' + bolsaBtn() + '</div>' : '') +
-      (n === N ? '<p class="fin">¡Buen provecho!</p>' : '') + '</div>';
+    aba = '<div class="sub"><span class="cap">Escena ' + n + ' de ' + N + '</span><h3>' + p.t + '</h3><p>' + p.d + '</p>' + (CF() ? CF().nota(RECETA.id, forma, n - 1) : '') + (p.tipo === 'bolsa' ? '<div class="mas">' + bolsaBtn() + '</div>' : '') +
+      faltaBtn() + (n === N ? '<p class="fin">¡Buen provecho!</p>' : '') + '</div>';
     return '<div class="escenaC">' + arr + aba + linea(n) + '</div>';
   }
+  /* «Me falta algo»: en cualquier escena, con qué se reemplaza o de qué otra forma se termina (js/alma-cocina-formas.js). */
+  function faltaBtn() { return CF() ? '<div class="fm-pasa">' + CF().boton(RECETA.id) + '</div>' : ''; }
   /* «Qué es», en la pantalla del término: por qué estos tiempos y de dónde salen. */
   function queEs() {
     var f = function (u, t) { return '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>'; }, q = raiz.querySelector('.rc-quees');
@@ -398,8 +411,19 @@
   }
   function linea(n) {
     var l = '<div class="linea"><div class="filaH">';
-    for (var i = 1; i <= N; i++) l += '<button type="button" class="nodo' + (i === n ? ' on' : i < n ? ' ya' : '') + (PASOS[i].clip || PASOS[i].tipo === 'termino' ? ' vid' : '') + '" data-acc="ir" data-v="' + i + '" aria-label="Escena ' + i + ': ' + PASOS[i].c + '"' + (i === n ? ' aria-current="step"' : '') + '><i>' + i + '</i>' + PASOS[i].c + '</button>';
+    for (var i = 1; i <= N; i++) l += '<button type="button" class="nodo' + (i === n ? ' on' : i < n ? ' ya' : '') + (PASOS[i].clip || PASOS[i].tipo === 'termino' ? ' vid' : '') + '" data-acc="ir" data-v="' + i + '" aria-label="Escena ' + i + ': ' + PASOS[i].c + '"' + (i === n ? ' aria-current="step"' : '') + '><i>' + i + '</i><span class="nom">' + PASOS[i].c + '</span></button>';
     return l + '</div></div>';
+  }
+  /* Los nombres bajo los números, solo si caben todos sin tocarse; si no, el del paso de ahora (los demás lo dicen en su
+     aria-label). El de ahora nunca se sale de la línea: en las puntas se corre hacia adentro. Se mide de nuevo al girar. */
+  function nombres() {
+    var L = doc && doc.querySelector('.linea'); if (!L) return;
+    L.classList.remove('solo');
+    var b = L.getBoundingClientRect(), R = [].map.call(L.querySelectorAll('.nom'), function (e) { e.style.translate = ''; return e.getBoundingClientRect(); });
+    L.classList.toggle('solo', R.some(function (r, i) { return r.width && (r.left < b.left || r.right > b.right || (R[i + 1] && R[i + 1].width && r.right + 4 > R[i + 1].left)); }));
+    var n = L.querySelector('.nodo.on .nom'); if (!n) return;
+    var r = n.getBoundingClientRect(), x = Math.max(b.left + 6 - r.left, Math.min(0, b.right - 6 - r.right));
+    if (Math.abs(x) > .5) n.style.translate = Math.round(x) + 'px 0';
   }
 
   /* ── Pintar: solo existe la pantalla de ahora; los videos de antes se sueltan ── */
@@ -440,11 +464,13 @@
     doc.innerHTML = (E.dpant === 'portada' ? docPortada() : E.dpant === 'chef' ? docChef() : docPaso());
     doc.setAttribute('data-pant', E.dpant === 'paso' ? String(E.paso) : E.dpant);
     if (E.abierto) videos(doc).forEach(play);
+    nombres();
     var n = doc.querySelector('.nodo.on'); if (n && n.scrollIntoView) { try { n.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
     if (o.cambio) o.cambio(estadoPublico());
   }
   function abrirDoc(n) {
-    if (n === 'chef') E.dpant = 'chef'; else if (n) { E.dpant = 'paso'; E.paso = n; } else E.dpant = 'portada';
+    if (n === 'chef') E.dpant = 'chef'; else if (n) { E.dpant = 'paso'; E.paso = Math.max(1, Math.min(N, n)); }   // cada forma tiene sus escenas: una que no existe es la última
+    else E.dpant = 'portada';
     var ya = E.abierto;
     E.abierto = true;
     if (!ya) { if (ioBib) { ioBib.disconnect(); ioBib = null; } videos(bib).forEach(pause); }
@@ -536,6 +562,19 @@
   }
   /* La receta elegida, para el encabezado de Ajustes del Joule («qué estamos cocinando») y la cocción que cuida la app. */
   function elegida() { return { nombre: RECETA.nombre, temp: E.term, minutos: minutos(), congelada: E.cong }; }
+  /* Lo del Joule es del sous vide: sus escenas, sin cambiar la forma que se recuerda. */
+  function abrirJoule(n) { ponForma(SV); abrirDoc(n); }
+  /* Otra forma: la misma pantalla, o la escena que sigue sin repetir lo ya hecho. sinDecir: la puso la Jam. */
+  function cambiarForma(k, sinDecir) {
+    var antes = forma, C = w.CocinaFormas, m; ponForma(k); if (forma === antes || !C) return;
+    if (!E.abierto) return;
+    if (E.dpant === 'paso') E.paso = C.mover(RECETA.id, antes, E.paso - 1, forma) + 1;
+    m = doc.querySelector('.fm-mazo'); m = m ? m.scrollLeft : 0;
+    pintarDoc();
+    var m2 = doc.querySelector('.fm-mazo'); if (m2) { m2.scrollLeft = m; C.enfocar(m2.querySelector('[aria-pressed="true"]')); } else C.enfocar(doc.querySelector('[data-fm="abrir"]'));
+    if (!sinDecir && E.dpant === 'paso') toast(C.forma(RECETA.id, forma).n + ': sigue en «' + PASOS[E.paso].t + '»');   // en la portada ya se ve
+  }
+  function jamViva() { try { var j = w.CocinaJam && w.CocinaJam.estado(); return !!(j && j.estado === 'viva'); } catch (e) { return false; } }
   function cocinar() {
     if (o.nativo) {
       if (!Jn.listo) { toast('Primero conecta el Joule.'); if (o.ajustes) setTimeout(function () { o.ajustes(elegida()); }, 600); return; }
@@ -547,11 +586,11 @@
       J.sim = true; J.obj = E.term; J.t0 = 38; J.temp = 38; J.total = minutos(); J.rest = J.total;
       toast('Joule simulado: en la app de Alma esto prende tu Joule.');
     }
-    J.st = 'apagado'; ponerJ('calentando'); abrirDoc(5);
+    J.st = 'apagado'; ponerJ('calentando'); abrirJoule(5);
   }
   function meti() {
     if (o.nativo) { J.ignora = { listo: Date.now() + 8000 }; mandar({ que: 'comida' }); } else { J.total = minutos(); J.rest = J.total; }
-    ponerJ('cocinando'); abrirDoc(6);
+    ponerJ('cocinando'); abrirJoule(6);
   }
   function detener() {
     if (w.confirm && !w.confirm('¿Detener el Joule? Deja de calentar el agua.')) return;
@@ -621,7 +660,7 @@
     else if (a === 'cocinar') cocinar();
     else if (a === 'meti') meti();
     else if (a === 'detener') detener();
-    else if (a === 'joule') abrirDoc(J.st === 'calentando' || J.st === 'listo' ? 5 : 6);
+    else if (a === 'joule') abrirJoule(J.st === 'calentando' || J.st === 'listo' ? 5 : 6);
     else if (a === 'fav') favCambiar();
     else if (a === 'chef') { E.chefDia = v || (CH.hoy && CH.hoy.dia) || ''; abrirDoc('chef'); }
     else if (a === 'chefCocinar') chefCocinar(v);
@@ -637,7 +676,8 @@
   /* Deslizar de lado en el documental: escena anterior o siguiente. */
   function gestos() {
     var x0 = 0, y0 = 0, on = false;
-    doc.addEventListener('touchstart', function (e) { if (E.dpant === 'chef' || e.target.closest('.linea, .rueda, .tile')) { on = false; return; } on = true; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    w.addEventListener('resize', nombres); if (d.fonts && d.fonts.ready) d.fonts.ready.then(nombres);
+    doc.addEventListener('touchstart', function (e) { if (E.dpant === 'chef' || e.target.closest('.linea, .rueda, .tile, .fm-mazo')) { on = false; return; } on = true; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     doc.addEventListener('touchend', function (e) {
       if (!on) return; on = false;
       var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
@@ -652,9 +692,14 @@
   function montar(el, op) {
     o = op || {}; raiz = el;
     raiz.classList.add('rc');
-    raiz.innerHTML = '<div class="rc-bib"></div><div class="rc-doc" role="dialog" aria-modal="true" aria-label="La receta" aria-hidden="true" inert></div><dialog class="rc-quees" aria-label="Por qué estos tiempos"></dialog><div class="rc-toast" role="status" aria-live="polite"></div>';
+    raiz.innerHTML = '<div class="rc-bib"></div><div class="rc-doc" role="dialog" data-sa-libre="h2, h3, .cap" aria-modal="true" aria-label="La receta" aria-hidden="true" inert></div><dialog class="rc-quees" aria-label="Por qué estos tiempos"></dialog><div class="rc-toast" role="status" aria-live="polite"></div>';
     bib = raiz.querySelector('.rc-bib'); doc = raiz.querySelector('.rc-doc'); toastEl = raiz.querySelector('.rc-toast');
     favPoner(favLocal());
+    if (w.CocinaFormas) {
+      ponForma(w.CocinaFormas.elegida(RECETA.id).k);
+      w.CocinaFormas.conectar(raiz, { id: function () { return E.abierto && E.dpant !== 'chef' ? RECETA.id : ''; }, k: function () { return forma; }, forma: function (k) { cambiarForma(k); },
+        puede: function () { if (!jamViva()) return true; toast('En una Jam todos van con la misma forma.'); return false; } });
+    }
     raiz.addEventListener('click', tocar);
     gestos();
     if (w.matchMedia) {
@@ -687,5 +732,8 @@
     if (si) { if (ioBib) { ioBib.disconnect(); ioBib = null; } videos(raiz).forEach(pause); return; }
     if (E.abierto) videos(doc).forEach(play); else pintarBib();
   }
-  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, elegida: elegida, RECETA: RECETA, TERM: TERM, CONGELADA: CONGELADA, RIESGO: RIESGO, minimoDe: minimoDe, PASOS: PASOS, fotoFinal: fotoFinal, portada: portada, CATS: CATS, DIBUJO: DIBUJO, sinFotoFinal: sinFotoFinal, chef: function () { return CH; }, chefCorto: chefCorto, iniciales: iniciales };
+  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, elegida: elegida, RECETA: RECETA, TERM: TERM, CONGELADA: CONGELADA, RIESGO: RIESGO, minimoDe: minimoDe, get PASOS() { return PASOS; },
+    /* Las formas: la de ahora, su nombre («Hamburguesa en sartén»), ponerla por su nombre (la Jam) y lo que lleva el sous vide. */
+    forma: function () { return forma; }, nombre: nombreForma, sousvide: function () { var e = elegida(); return { temp: e.temp, minutos: e.minutos }; },
+    formaDeNombre: function (t) { var C = w.CocinaFormas; (C ? C.de(RECETA.id) : []).forEach(function (f) { if (f.nombre === t) cambiarForma(f.k, true); }); }, fotoFinal: fotoFinal, portada: portada, CATS: CATS, DIBUJO: DIBUJO, sinFotoFinal: sinFotoFinal, chef: function () { return CH; }, chefCorto: chefCorto, iniciales: iniciales };
 })(window);

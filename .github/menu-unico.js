@@ -115,7 +115,7 @@ function revisarCentrada(nav, tab) {
   const err = [], op = (re) => (re.exec(tab) || ['', ''])[1];
   if (!/if \(o\.rueda\) return rueda\(marco, o\);/.test(nav) || !/\n  function rueda\(marco, o\) \{/.test(nav)) err.push('SAMenu: falta la rueda (crear() le pasa el menú a rueda(marco, o) con rueda: true). ' + CENTRO);
   if (!/\.sa-menu\.sa-menu-rueda\{left:calc\(50% - var\(--ru-r\)\)/.test(nav)) err.push('la rueda: de pie va al centro de la PANTALLA (left: calc(50% - var(--ru-r)) en una barra pareja a los dos lados): la Cámara queda justo debajo del obturador (Juan, 16-dic-2026). ' + CENTRO);
-  if (!/if \(cual\(D\.p\) === 0 && dy > dx\) \{ suelta\(/.test(nav)) err.push('la rueda: deslizar desde la lupa hacia afuera no es girar; lo deja al botón (deslizar la Cámara hacia arriba abre Moments). ' + CENTRO);
+  if (!/if \(cual\(D\.p\) === 0 && dy > dx\) \{ D\.sube = true; return; \}[^\n]*\n[^\n]*D\.lejos = true;[^\n]*setPointerCapture/.test(nav)) err.push('la rueda: deslizar desde la lupa hacia afuera no es girar (ni toma el dedo); lo deja al botón (deslizar la Cámara hacia arriba abre Moments). ' + CENTRO);
   const oi = op(/BI\.menu = SAMenu\.crear\(fr, \{([^}]*)\}/), ot = op(/T\.menu = SAMenu\.crear\(\$\("\.tbo-tira"\), \{([^}]*)\}/);
   if (!/rueda: true/.test(oi) || !/sel: biSelInicio\(fr\)/.test(oi)) err.push('el inicio: BI.menu = SAMenu.crear(fr, { …, sel: biSelInicio(fr), rueda: true }) (hoy: «' + oi.trim() + '»). ' + CENTRO);
   if (!/rueda: true/.test(ot) || /rueda: true/.test(fn(nav, 'pvMenu'))) err.push('la rueda es de los dos menús de navegación (el inicio y el Tablero, Decisión 047); el Centro de mando no la usa: son pestañas. ' + CENTRO);

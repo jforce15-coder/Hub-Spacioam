@@ -64,8 +64,7 @@ var GEN_IMAGEN_USD_ = 0.05;   // sin precio conocido para ese modelo: el de Nano
 var GEN_WAN_HOST_ = 'https://dashscope-intl.aliyuncs.com';
 var GEN_WAN_T2V_ = 'wan2.2-t2v-plus', GEN_WAN_I2V_ = 'wan2.2-i2v-flash';
 var GEN_WAN_TAMANOS_ = { '16:9': '832*480', '9:16': '480*832', '1:1': '624*624' };
-var GEN_PRECIO_SEG_ = [{ re: /(i2v|kf2v)-flash/, usd: 0.036 }, { re: /t2v-plus/, usd: 0.02 }, { re: /wan2\.[5-9]|wan3/, usd: 0.10 },
-  { re: /muse-video/, usd: 0.08 }];   // Meta: US$0.08 por segundo generado, con sonido (dev.meta.ai/docs/pricing-rate-limits, 30-dic-2026)
+var GEN_PRECIO_SEG_ = [{ re: /(i2v|kf2v)-flash/, usd: 0.036 }, { re: /t2v-plus/, usd: 0.02 }, { re: /wan2\.[5-9]|wan3/, usd: 0.10 }, { re: /muse-video/, usd: 0.08 }];   // Meta: US$0.08 por segundo generado, con sonido (dev.meta.ai/docs/pricing-rate-limits, 30-dic-2026)
 var GEN_VIDEO_USD_SEG_ = 0.10;
 /* Seedance por BytePlus ModelArk (la plataforma internacional de ByteDance, región ap-southeast). Cobra por tokens:
    tokens = ancho x alto x 24 cuadros x segundos / 1024, y la tarea terminada dice los que usó (usage.completion_tokens).
@@ -106,7 +105,7 @@ function genPrecioVideo_(modelo, segundos, prop, x) {
   var m = String(modelo || ''), s = Math.max(1, Number(segundos) || 5);
   var k = Object.keys(prop || {}).filter(function (y) { return m.indexOf(y) >= 0; })[0];
   if (k && typeof prop[k] === 'number') return Math.round(prop[k] * s * 1e4) / 1e4;
-  var S = /seedance/.test(m) && GEN_SEEDANCE_MTOK_.filter(function (y) { return y.re.test(m); })[0], i = Math.max(0, GEN_SEEDANCE_RES_.indexOf(String((x || {}).res || '720p').toLowerCase()));
+  var S = /seedance/.test(m) && GEN_SEEDANCE_MTOK_.filter(function (y) { return y.re.test(m); })[0], i = S ? Math.max(0, GEN_SEEDANCE_RES_.indexOf(String((x || {}).res || '720p').toLowerCase())) : 0;
   if (S && S.p[i]) return Math.round(((x || {}).tokens || s * GEN_SEEDANCE_TOK_SEG_[i]) * S.p[i] / 100) / 1e4;
   var P = GEN_PRECIO_SEG_.filter(function (y) { return y.re.test(m); })[0];
   return Math.round((P ? P.usd : GEN_VIDEO_USD_SEG_) * s * 1e4) / 1e4;

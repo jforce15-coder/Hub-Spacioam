@@ -1,4 +1,4 @@
-/* La app de Alma se entera de todo cierre de sesión (31-dic-2026): salir desde el Hub o desde Alma, una sesión vencida o rechazada, y
+/* La app de Alma se entera de todo cierre de sesión (31-dic-2026): salir desde el Hub o desde Alma (en esta pestaña, en otra o en un marco), una sesión vencida o rechazada, y
    abrir el inicio sin sesión. Un solo aviso ({accion:"voz",que:"salir"}) y una sola función, avisarApp en js/sa-sesion.js. Corre los
    archivos de verdad con dobles del navegador.   node .github/sesion-app.js */
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
@@ -22,7 +22,7 @@ function pagina({ ses = null, ruta = '/alma/inicio.html', host = 'hub.spacioam.c
   vm.createContext(w); vm.runInContext(lee('js/sa-sesion.js'), w);
   if (cliente) { vm.runInContext(lee('js/sa-auth-client.js'), w); vm.runInContext(lee('js/sa-session.js'), w); }
   (oyen.DOMContentLoaded || []).forEach((f) => f());
-  return { w, salidas: () => dijo.filter((m) => m === AVISO).length, otros: () => dijo.filter((m) => m !== AVISO).length };
+  return { w, oyen, salidas: () => dijo.filter((m) => m === AVISO).length, otros: () => dijo.filter((m) => m !== AVISO).length };
 }
 const espera = (ms) => new Promise((f) => setTimeout(f, ms));
 const HUB = 'https://script.google.com/macros/s/x/exec', pide = (p) => p.w.fetch(HUB, { method: 'POST', body: '{"action":"algo"}' });
@@ -49,6 +49,21 @@ const HUB = 'https://script.google.com/macros/s/x/exec', pide = (p) => p.w.fetch
   ok(p.salidas() === 1, '3 · una cuenta suspendida al abrir: avisa');
   p = pagina({ viejas: { 'sa-session': '1' }, ruta: '/alma/gasto.html' }); await pide(p); await espera(30);
   ok(p.salidas() === 1, '3 · una sesión de antes, sin la firmada: avisa');
+  p = pagina({ ruta: '/alma/gasto.html' }); await pide(p); await espera(30);
+  ok(p.salidas() === 1, '3 · el servidor pide sesión y aquí no queda nada guardado: avisa');
+  p = pagina({ viejas: { 'sa-session': '1' }, ruta: '/alma/gasto.html' }); p.w.sessionStorage.setItem('sa_sin_pulsera', String(Date.now())); await pide(p); await espera(30);
+  ok(p.salidas() === 1, '3 · y también si ya se recargó por eso hace un momento');
+
+  /* Otra pestaña o un marco cerró la sesión: la cookie y lo guardado se borran allá, y aquí solo llega «storage». */
+  const llega = (x, e) => (x.oyen.storage || []).forEach((f) => f(e)), quita = { key: 'sa_auth', oldValue: BUENA, newValue: null };
+  for (const ruta of ['/alma/inicio.html', '/alma/gasto.html', '/alma/proyectos.html']) {
+    p = pagina({ ses: BUENA, ruta }); p.w.localStorage.removeItem('sa_auth'); llega(p, quita);
+    ok(p.salidas() === 1, '3 · con ' + ruta + ' abierta, otra pestaña o un marco cierra la sesión: avisa');
+  }
+  p = pagina({ ses: BUENA }); p.w.localStorage.removeItem('sa_auth'); llega(p, { key: null, newValue: null }); ok(p.salidas() === 1, '3 · si se borra todo lo guardado: avisa');
+  p = pagina({ ses: BUENA }); p.w.document.cookie = 'sa_auth=' + BUENA; p.w.localStorage.removeItem('sa_auth'); llega(p, quita); ok(p.salidas() === 0, '3 · si la sesión sigue en la cookie, no avisa');
+  p = pagina({ ses: BUENA }); llega(p, { key: 'sa_auth', newValue: BUENA }); llega(p, { key: 'otra', newValue: null }); ok(p.salidas() === 0, '3 · si se renueva, o cambia otra cosa, no avisa');
+  p = pagina({ ses: BUENA, marco: true }); p.w.localStorage.removeItem('sa_auth'); llega(p, quita); ok(p.salidas() === 0, '3 · un marco no avisa por su cuenta: lo hace la principal');
 
   for (const ruta of ['/', '/index.html', '/alma/', '/alma/index.html', '/alma/inicio.html']) {
     ok(pagina({ ruta, cliente: false }).salidas() === 1 && pagina({ ruta, ses: VENCIDA, cliente: false }).salidas() === 1, '4 · abrir ' + ruta + ' sin sesión, o con una vencida: avisa');

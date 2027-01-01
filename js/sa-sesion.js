@@ -14,7 +14,7 @@
    · Si un Apps Script responde { ok:false, error:"session" }, borra la sesión y
      recarga para volver al login.
    · Al cerrar sesión (SA.logout / SAAuth.clearSession) la borra, con las copias de la última vez (sa_foto:*).
-   · Dentro de la app de Alma, todo cierre (tocado o vencido) y abrir el inicio sin sesión se lo dicen a la app (avisarApp).
+   · Dentro de la app de Alma, todo cierre (tocado, vencido o hecho en otra pestaña o marco) y abrir el inicio sin sesión se lo dicen a la app (avisarApp).
    · SASesion.verificar() → perfil vigente para la sesión única entre apps.
    · Lecturas de hojas (docs.google.com/…/gviz/tq) → lector seguro del login (hojas privadas).
    --------------------------------------------------------------------------- */
@@ -46,7 +46,8 @@
   }
   function salidas() { try { return JSON.parse(localStorage.getItem('sa_salidas') || '[]'); } catch (e) { return []; } }
   /* La app de Alma (alma-app Puente.swift, voz › salir): la sesión terminó, y la app cierra y borra lo que es de esa persona (Lo de hoy,
-     Health, el Progreso). El ÚNICO aviso de salida del Hub: sale de borrar(), de sinPulsera() y de abrir el inicio sin sesión; ninguna
+     Health, el Progreso). El ÚNICO aviso de salida del Hub: sale de borrar(), de un servidor que pide sesión cuando aquí no hay, de
+     la página principal al enterarse de que otra pestaña o un marco la borró y de abrir el inicio sin sesión; ninguna
      página lo manda por su cuenta (.github/sesion-app.js). Fuera de la app no hace nada; repetirlo tampoco. */
   function avisarApp() { try { w.webkit.messageHandlers.alma.postMessage({ accion: 'voz', que: 'salir' }); } catch (e) {} }
   function borrar() {
@@ -107,6 +108,10 @@
     if (!s || (d && d.exp && d.exp < Date.now())) avisarApp();
   }
   document.addEventListener('DOMContentLoaded', inicioSinSesion);
+  /* La borró otra pestaña o un marco de esta página, en la página que sea: la principal también se lo dice a la app. */
+  w.addEventListener('storage', function (e) {
+    if (w.top === w && e && (e.key === KEY || e.key === null) && !e.newValue && !leer()) avisarApp();
+  });
   /* Comprueba en segundo plano un ingreso instantáneo. Si la firma no vale o el perfil perdió el
      acceso a appKey, borra la sesión y llama a alFallar (por ejemplo, cerrar sesión y recargar). */
   function confirmar(appKey, alFallar) {
@@ -157,7 +162,6 @@
       VIEJAS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
       [dominio(), ''].forEach(function (d) { try { document.cookie = 'sa_session=' + d + '; path=/; max-age=0'; } catch (e) {} });
       try { w.dispatchEvent(new Event('sa-sesion-vencida')); } catch (e) {}
-      avisarApp();
       setTimeout(function () { w.SARecarga.recargar('sesion: sin pulsera'); }, 50);
     } catch (e) {}
   }
@@ -208,7 +212,7 @@
                 verif = null;
                 verificar().then(function (p) { if (!p && verif && verif.estado() === 'invalida') { anotar('el servidor dijo «session» y el login lo confirmó', accion); borrar(); w.SARecarga.recargar('sesion: el login la confirmó vencida'); } });
               }
-              else if (j.ok === false && j.error === 'session') sinPulsera(accion);
+              else if (j.ok === false && j.error === 'session') { avisarApp(); sinPulsera(accion); }   // avisa aunque sinPulsera no tenga nada que borrar
             }
           } catch (e) {}
           var h = { 'Content-Type': res.headers.get('Content-Type') || 'application/json; charset=utf-8' };   // solo el tipo: copiar longitud/compresión del original confunde a Safari

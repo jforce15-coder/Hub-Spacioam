@@ -31,6 +31,7 @@
     ".sac-rec .tm{flex-shrink:0;font-size:12px;color:#6F6867;font-variant-numeric:tabular-nums;min-width:32px}",
     ".sac-rec .onda{flex:1;min-width:0;height:28px;display:flex;align-items:center;justify-content:flex-end;gap:2px;overflow:hidden}",
     ".sac-rec .onda i{flex:0 0 3px;height:4px;border-radius:2px;background:#3E3F3F;opacity:.75;transition:height .09s linear}",
+    ".sac-rec .pts{flex:none;display:block;width:34px;height:34px}",
     ".sac-rec .msg{flex:1;min-width:0;font-size:13px;color:#6F6867;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".sac-mas-velo{position:fixed;inset:0;z-index:2147483000}",
     ".sac-mas{position:fixed;z-index:2147483001;width:min(320px,calc(100vw - 24px));max-height:min(60vh,440px);overflow:auto;padding:6px;background:#FFFFFF;border:1px solid rgba(62,63,63,.08);border-radius:16px;box-shadow:0 12px 40px rgba(62,63,63,.12),0 1px 2px rgba(62,63,63,.06);font-family:Montserrat,system-ui,sans-serif;animation:sac-in .18s cubic-bezier(.22,.61,.36,1)}",
@@ -107,6 +108,8 @@
     function mostrar(txt, quedarse) {
       pt.remove(); tm.remove(); onda.remove(); bok.disabled = true;
       var m = ui.querySelector(".msg") || d.createElement("span"); m.className = "msg"; m.textContent = txt; ui.insertBefore(m, bok);
+      var M = w.SAMov, v = ui.querySelector(".pts"); if (v) v.remove();
+      if (quedarse && M && M.puntos) { v = d.createElement("span"); v.className = "pts"; if (M.puntos(v, "escucha")) ui.insertBefore(v, m); }   // oye tu Nota de voz y la pasa a texto. Decisión 272 (docs/decisiones/272-efectos-sutiles.md)
       if (!quedarse) setTimeout(cerrar, 2600);
     }
     var yo = { boton: o.boton || null, parar: function () { if (rec && rec.state !== "inactive") { bok.disabled = true; rec.stop(); } }, cancelar: function () { cancelado = true; try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {} cerrar(); } };
@@ -171,7 +174,17 @@
     o = o || {};
     var velo = d.createElement("div"); velo.className = "sac-mas-velo";
     var hoja = d.createElement("div"); hoja.className = "sac-mas"; hoja.setAttribute("role", "menu");
-    function cerrar() { if (velo.parentNode) velo.parentNode.removeChild(velo); if (hoja.parentNode) hoja.parentNode.removeChild(hoja); d.removeEventListener("keydown", tecla, true); }
+    /* El menú nace del «+» y al cerrar vuelve a él (ds/movimiento.md, regla 3). En una página sin SAMov, o si no cabe
+       hacia arriba, sale encima como siempre. Cerrar suelta el toque en el acto: lo que se ve volver ya no se puede tocar. */
+    var MOV = w.SAMov && w.SAMov.nace ? w.SAMov : null, nacio = null, cerrado = false, tapa = false;
+    function cerrar() {
+      if (cerrado) return; cerrado = true;
+      if (velo.parentNode) velo.parentNode.removeChild(velo); d.removeEventListener("keydown", tecla, true);
+      var quita = function () { if (hoja.parentNode) hoja.parentNode.removeChild(hoja); };
+      if (nacio) nacio.fin();
+      if (!MOV || !tapa) { quita(); return; }
+      hoja.style.pointerEvents = "none"; hoja.setAttribute("aria-hidden", "true"); MOV.nace(hoja, o.ancla, { vuelve: true, listo: quita });
+    }
     function tecla(e) { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } }
     velo.onclick = cerrar; d.addEventListener("keydown", tecla, true);
     var api = w.ALMA && w.ALMA.plantillas && (!w.ALMA.hasApi || w.ALMA.hasApi());
@@ -180,9 +193,10 @@
       var b = d.createElement("button"); b.type = "button"; b.className = "it"; b.setAttribute("role", "menuitem");
       b.innerHTML = icono + '<div style="min-width:0;flex:1"><span></span>' + (sub != null ? "<small></small>" : "") + "</div>";
       b.querySelector("span").textContent = txt; if (sub != null) b.querySelector("small").textContent = sub;
-      b.onclick = fn; return b;
+      b.onclick = function () { if (!cerrado) fn(); }; return b;   // mientras vuelve al «+» ya no corre nada (Enter repetido)
     }
     function pintar(lista, cargando) {
+      if (cerrado) return;   // las plantillas llegaron tarde: el menú ya va de vuelta a su botón
       hoja.innerHTML = "";
       (o.extras || []).forEach(function (x) { hoja.appendChild(item(x.icono || "", x.txt, function () { cerrar(); x.fn(); })); });
       if ((o.extras || []).length) hoja.appendChild(d.createElement("hr"));
@@ -212,12 +226,15 @@
     function colocar() {
       var r = o.ancla ? o.ancla.getBoundingClientRect() : { left: 12, top: w.innerHeight - 80, bottom: w.innerHeight - 40 };
       var W = hoja.offsetWidth, H = hoja.offsetHeight;
-      hoja.style.left = Math.max(12, Math.min(r.left, w.innerWidth - W - 12)) + "px";
-      var arriba = r.top - H - 8;
+      tapa = !!(MOV && o.ancla && r.width && r.bottom - H >= 12 && r.left + r.width <= w.innerWidth - 12);
+      hoja.style.left = (tapa ? Math.max(0, Math.min(r.left, w.innerWidth - W - 12)) : Math.max(12, Math.min(r.left, w.innerWidth - W - 12))) + "px";
+      var arriba = tapa ? r.bottom - H : r.top - H - 8;
       hoja.style.top = (arriba >= 12 ? arriba : Math.min(r.bottom + 8, w.innerHeight - H - 12)) + "px";
     }
     d.body.appendChild(velo); d.body.appendChild(hoja);
+    if (MOV) hoja.style.animation = "none";
     pintar(cache || [], !cache);
+    if (tapa) nacio = MOV.nace(hoja, o.ancla);
     pedir({ que: "listar" });
     return { cerrar: cerrar };
   }

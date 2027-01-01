@@ -11,6 +11,21 @@
   /* cuánto agranda la pantalla a el (un padre con scale, como --ini-k en el iPad): lo medido se pasa a sus propios px */
   function escalaDe(el, caja) { var a = el.offsetWidth, k = a ? caja.width / a : 1; return k > 0 && isFinite(k) ? k : 1; }
   var EASE = "cubic-bezier(.22,.61,.36,1)", PAR = /[\uD800-\uDFFF]/;
+  /* ── El reloj de los efectos: uno solo para los que necesitan cuadro a cuadro (SAMov.puntos y SAMov.cadena). Corre mientras algo
+     se mueve y se apaga solo; con la página escondida no corre. f(segundos) → true si quiere otro cuadro. ── */
+  var vivos = [], raf = 0, ult = 0;
+  function tic(t) {
+    raf = 0; var dt = ult ? Math.min(.034, (t - ult) / 1000) : 1 / 60; ult = t;
+    var L = vivos; vivos = []; var sigue = L.filter(function (f) { try { return f(dt); } catch (e) { return false; } });
+    vivos = sigue.concat(vivos.filter(function (f) { return sigue.indexOf(f) < 0; })); if (vivos.length) anda(); else ult = 0;
+  }
+  function anda() { if (!raf && !d.hidden && w.requestAnimationFrame) raf = w.requestAnimationFrame(tic); }
+  function late(f) { if (vivos.indexOf(f) < 0) vivos.push(f); anda(); }
+  if (d.addEventListener) d.addEventListener("visibilitychange", function () { if (!d.hidden && vivos.length) { ult = 0; anda(); } });
+  /* la luz de Alma: los colores de su halo (ds/tokens/roca.json); nunca otro juego */
+  var HALO = [[143, 165, 200], [184, 182, 200], [233, 130, 106], [227, 164, 127], [169, 140, 147]];
+  function luzEn(u) { u = ((u % 1) + 1) % 1 * HALO.length; var i = Math.floor(u), f = u - i, a = HALO[i], b = HALO[(i + 1) % HALO.length]; return a.map(function (x, j) { return Math.round(x + (b[j] - x) * f); }).join(","); }
+
   w.SAMov = {
     /* 4 · error: sacude (si se puede) y deja el borde rojo hasta que la persona vuelva a escribir */
     sacudir: function (el) {
@@ -137,6 +152,164 @@
         var a = div.animate(k, { duration: dur, delay: 120, fill: "both" }); anims.push(a); a.onfinish = fin;
       }
       return { fin: fin };
+    },
+    /* 3 · la hoja nace de su botón (Juan, 31-dic-2026: «casi que todas estas me gustan, deberíamos implementarlo»): el menú
+       del «+» no aparece encima, el botón mismo se estira hasta ser el menú, y su ícono gira y se apaga. Con
+       opts.vuelve hace el viaje al revés: la hoja se recoge hasta ser el botón otra vez (no se aplasta: el texto nunca se
+       deforma) y opts.listo() la quita. La hoja ya está puesta, en su lugar y tapando al botón: aquí solo se recorta (clip-path) desde donde está
+       el botón, así que se puede tocar desde el primer momento. Sin rebote propio: la curva es --ease y cuánto tarda,
+       --nace-d. Con «reducir movimiento», sin verse o sin tapar al botón, no hace nada: la hoja ya está
+       (o listo() en el acto, una sola vez). → { fin } */
+    nace: function (hoja, boton, opts) {
+      opts = opts || {}; var vuelve = !!opts.vuelve, anims = [], ic = null, hecho = false, fin = function () {
+        if (hecho) return; hecho = true; if (opts.listo) opts.listo();
+        anims.forEach(function (a) { a.onfinish = null; try { a.cancel(); } catch (e) {} });
+        if (ic && ic.parentNode) ic.parentNode.removeChild(ic);
+      };
+      if (!hoja || !boton || quieto() || !hoja.animate) { fin(); return { fin: fin }; }
+      var H = hoja.getBoundingClientRect(), B = boton.getBoundingClientRect(), t = B.top - H.top, r = H.right - B.right, b = H.bottom - B.bottom, l = B.left - H.left;
+      if (!B.width || !H.width || Math.min(t, r, b, l) < -2) { fin(); return { fin: fin }; }
+      var en = getComputedStyle(hoja), curva = "cubic-bezier(.22,.61,.36,1)", dur = token("--nace-d", 320) * (vuelve ? .75 : 1), gira = vuelve ? "reverse" : "normal", px = function (v) { return Math.max(0, v).toFixed(1) + "px"; };
+      var sv = boton.querySelector("svg"), S = sv && sv.getBoundingClientRect();
+      if (S && S.width) {
+        ic = d.createElement("span"); ic.setAttribute("aria-hidden", "true");
+        ic.style.cssText = "position:fixed;left:" + S.left + "px;top:" + S.top + "px;width:" + S.width + "px;height:" + S.height + "px;pointer-events:none;color:" + getComputedStyle(sv).color + ";z-index:" + ((parseInt(en.zIndex, 10) || 1) + 1);
+        var c = sv.cloneNode(true); c.setAttribute("width", S.width); c.setAttribute("height", S.height); ic.appendChild(c); d.body.appendChild(ic);
+        anims.push(ic.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "rotate(90deg) scale(.7)" }], { duration: dur * .5, delay: vuelve ? dur * .5 : 0, direction: gira, easing: curva, fill: "both" }));
+      }
+      /* en cadena: los renglones llegan uno tras otro, el más cercano al botón primero, con un retroceso de 1 px */
+      var hs = [].slice.call(hoja.children), n = hs.length, esc = Math.min(token("--micro-escalon", 28), 110 / Math.max(1, n));
+      hs.forEach(function (h, i) {
+        anims.push(h.animate(vuelve ? [{ opacity: 1 }, { opacity: 0, offset: .6 }, { opacity: 0 }]
+          : [{ opacity: 0, transform: "translateY(9px)" }, { opacity: 0, transform: "translateY(9px)", offset: .2 }, { opacity: 1, transform: "translateY(-1px)", offset: .78 }, { opacity: 1, transform: "none" }],
+        { duration: dur * .8, delay: vuelve ? 0 : (n - 1 - i) * esc, easing: vuelve ? "linear" : curva, fill: vuelve ? "forwards" : "backwards" }));
+      });
+      var a = hoja.animate([{ clipPath: "inset(" + [t, r, b, l].map(px).join(" ") + " round " + px(B.width / 2) + ")" }, { clipPath: "inset(0px 0px 0px 0px round " + (en.borderTopLeftRadius || "16px") + ")" }][vuelve ? "reverse" : "slice"](), { duration: dur, easing: curva, fill: vuelve ? "forwards" : "none" });
+      anims.push(a);
+      a.onfinish = function () { fin(); if (!vuelve && en.boxShadow !== "none") hoja.animate([{ boxShadow: "0 0 0 rgba(62,63,63,0)" }, { boxShadow: en.boxShadow }], { duration: token("--micro-d", 260), easing: curva }); };
+      return { fin: fin };
+    },
+    /* ── Efectos de Alma (Juan, 1-ene-2027, banco «Ocho movimientos nuevos para Alma»: **A · Sutil**; Decisión 272 (docs/decisiones/272-efectos-sutiles.md); ds/movimiento.md, reglas 15 a 19). «Every movement should have a chain effect and a
+       recoil. Very subtle but present»: lo que se mueve arrastra a lo de al lado y retrocede una vez, apenas. ── */
+
+    /* 15 · la luz que recorre: mientras Alma prepara su respuesta, una luz con los colores de su halo da vueltas por la orilla
+       del cuadro de escribir, a paso parejo. on: true la prende (dos veces no la repite); false la apaga suave y la quita. Una cadena de manchas que
+       se siguen (--luz-cola de la orilla), movidas con Web Animations; si el cuadro cambia de tamaño, el camino se vuelve a
+       medir. caja: con position y border-radius en píldora. Con «reducir movimiento», la orilla se tiñe y no se mueve. */
+    luz: function (caja, on) {
+      if (!caja) return; var L = caja._saLuz;
+      if (!on) {
+        if (!L) return; caja._saLuz = null; if (L.ro) L.ro.disconnect(); L.el.classList.remove("on");
+        setTimeout(function () { L.an.forEach(function (a) { try { a.cancel(); } catch (e) {} }); if (L.el.parentNode) L.el.parentNode.removeChild(L.el); }, quieto() ? 0 : 420);
+        return;
+      }
+      if (L) return;
+      var el = d.createElement("sa-luz"), N = 9, g = [], i; el.setAttribute("aria-hidden", "true"); L = caja._saLuz = { el: el, an: [], ro: null };
+      caja.appendChild(el);
+      if (quieto() || !el.animate) { el.classList.add("quieta", "on"); return; }
+      for (i = 0; i < N; i++) { var m = d.createElement("sa-i"), q = (i + .5) / N, f = Math.sin(Math.PI * Math.pow(q, .62)).toFixed(3), c = luzEn(.42 + q * .5); m.style.background = "radial-gradient(closest-side,rgba(" + c + "," + f + "),rgba(" + c + "," + (f * .5).toFixed(3) + ") 52%,rgba(" + c + ",0))"; el.appendChild(m); g.push(m); }
+      var W0 = 0, H0 = 0, camino = function () {
+        var W = el.offsetWidth, H = el.offsetHeight; if (!W || !H || (W === W0 && H === H0)) return; W0 = W; H0 = H;
+        var r = Math.min(H / 2, 26, W / 2), LX = W - 2 * r, LY = H - 2 * r, A = Math.PI * r / 2, T = 2 * (LX + LY) + 4 * A, K = 56, ks = [], D = token("--luz-d", 3400), cola = token("--luz-cola", .34);
+        var punto = function (s) {   // la orilla del cuadro redondeado, desde arriba a la izquierda y en el sentido del reloj
+          var t = [[LX, r, 0, 1, 0], [A, W - r, r, -90], [LY, W, r, 0, 1], [A, W - r, H - r, 0], [LX, W - r, H, -1, 0], [A, r, H - r, 90], [LY, 0, H - r, 0, -1], [A, r, r, 180]];
+          for (var k = 0; k < 8; k++) { var z = t[k]; if (s <= z[0] || k === 7) { if (k % 2) { var a = (z[3] + 90 * (z[0] ? s / z[0] : 0)) * Math.PI / 180; return [z[1] + Math.cos(a) * r, z[2] + Math.sin(a) * r]; } return [z[1] + z[3] * s, z[2] + z[4] * s]; } s -= z[0]; }
+        };
+        for (var k = 0; k <= K; k++) { var p = punto(T * k / K % T); ks.push({ transform: tr(p[0].toFixed(1), p[1].toFixed(1)) }); }
+        var t0 = L.an[0] && L.an[0].currentTime; L.an.forEach(function (a) { a.cancel(); });
+        L.an = g.map(function (x, j) { var a = x.animate(ks, { duration: D, iterations: Infinity, easing: "linear" }); a.currentTime = (t0 || D * 4.4) - D * cola * j / N; return a; });
+      };
+      camino(); if (w.ResizeObserver) { L.ro = new w.ResizeObserver(camino); L.ro.observe(el); }
+      w.requestAnimationFrame(function () { el.classList.add("on"); });
+    },
+    /* 16 · los puntos vivos: en vez de los tres puntos, una nube de puntos del color de la letra que se acomoda según lo que
+       Alma hace: "escribe" (tres renglones que se escriben),
+       "escucha" (aros que laten) y "trabaja" (dos ruedas que giran al revés). Planos y grises: nunca se confunden con Los 4.
+       el: un elemento vacío; que: el estado. Llamarla otra vez con otro estado los lleva de una forma a la otra. Se apaga sola al
+       quitar el elemento. Con «reducir movimiento», la forma queda dibujada y quieta. → false si no se pudo (queda lo de antes). */
+    puntos: function (el, que) {
+      if (!el || !d.createElement("canvas").getContext) return false; que = /^(escucha|trabaja)$/.test(que) ? que : "escribe";
+      var S = el._saPuntos; if (S) { S.que = que; if (S.quieta) S.pinta(.9); return true; }
+      var M = 36, l = token("--puntos-lado", 34), cv = d.createElement("canvas"), g = cv.getContext("2d"), k = Math.min(2, w.devicePixelRatio || 1), p = [], i;
+      if (!g) return false;
+      cv.width = cv.height = Math.round(l * k); cv.style.width = cv.style.height = l + "px"; cv.setAttribute("aria-hidden", "true"); g.setTransform(k, 0, 0, k, 0, 0);
+      el.textContent = ""; el.appendChild(cv);
+      for (i = 0; i < M; i++) p.push({ x: 0, y: 0, a: 0, s: 1 });
+      var suave = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+      var meta = function (i, t) {   // → [x, y, cuánto se ve, tamaño]
+        var a, v;
+        if (S.que === "trabaja") { var de = i % 2, m = Math.floor(i / 2) / (M / 2) * 6.283; a = m + t * (de ? -.9 : 1.2); var ra = (de ? .4 : .78) + (de ? .12 : .16) * Math.sin(m * (de ? 2 : 3) + t * 3.1); return [Math.cos(a) * ra, Math.sin(a) * ra, .38 + .55 * (.5 + .5 * Math.sin(m - t * 2.4)), .95]; }
+        if (S.que === "escucha") { var n = Math.floor(i / M * 4), q = M / 4; a = (i - n * q) / q * 6.283 + n * .4; v = .5 + .5 * Math.sin(t * 5.2 - n * 1.25) * (.6 + .4 * Math.sin(t * 1.7)); var ro = .16 + n * .235 + .07 * v; return [Math.cos(a) * ro, Math.sin(a) * ro, .3 + .65 * v, .75 + .4 * v]; }
+        var fi = i % 3, c = Math.floor(i / 3) / (M / 3), av = ((t * .75) % 1.5) * 1.2; return [-.92 + c * 1.84 * (fi === 2 ? .62 : 1), -.5 + fi * .5 + .09 * Math.sin(t * 5 - c * 7), .22 + .75 * suave((av - (c + fi * .25)) / .12 + .5), .85];
+      };
+      var pinta = function () { var c = l / 2, R = l * .46; g.clearRect(0, 0, l, l); p.forEach(function (o) { g.fillStyle = "rgba(62,63,63," + Math.max(0, Math.min(1, o.a)).toFixed(3) + ")"; g.beginPath(); g.arc(c + o.x * R, c + o.y * R, Math.max(.3, o.s * l / 34), 0, 7); g.fill(); }); };
+      S = el._saPuntos = { que: que, t: 0, quieta: quieto(), pinta: function (t) { p.forEach(function (o, i) { var m = meta(i, t); o.x = m[0]; o.y = m[1]; o.a = m[2]; o.s = m[3]; }); pinta(); } };
+      if (S.quieta) { S.pinta(.9); return true; }
+      var antes = false; late(function (dt) {
+        if (!el.isConnected) { if (antes || S.t > 2) return false; } else antes = true;   // recién armado puede entrar a la página un momento después
+        S.t += dt; if (!antes || !el.getClientRects().length) return true;
+        var e = 1 - Math.exp(-dt * 9); p.forEach(function (o, i) { var m = meta(i, S.t); o.x += (m[0] - o.x) * e; o.y += (m[1] - o.y) * e; o.a += (m[2] - o.a) * e; o.s += (m[3] - o.s) * e; }); pinta(); return true;
+      });
+      return true;
+    },
+    /* 17 · llega después: al deslizar una fila de tarjetas, la que toca el dedo va con él y las de al lado la siguen en
+       cadena, cada una un momento después, y se asientan con un retroceso. zona: donde viven las filas (se escucha una vez; las
+       filas se pueden repintar) · cual: el selector de la fila. Entre una y otra nunca más de --cadena-px: no se enciman. Solo la
+       propiedad translate (no pisa el transform de nadie) y nada al asentarse. Una fila con freno (scroll-snap) no lo lleva: el
+       navegador frenaría contra la tarjeta corrida. Con «reducir movimiento», nada. */
+    cadena: function (zona, cual) {
+      if (!zona || zona._saCadena) return; zona._saCadena = true; var dedo = null;
+      zona.addEventListener("pointerdown", function (e) { dedo = e.clientX; }, { capture: true, passive: true });
+      zona.addEventListener("scroll", function (e) {
+        var f = e.target; if (!f || !f.matches || !f.matches(cual) || quieto()) return;
+        var S = f._saCad, x = f.scrollLeft;
+        if (!S) {
+          if ((getComputedStyle(f).scrollSnapType || "none") !== "none") return;
+          S = f._saCad = { x: f._saCadX != null ? f._saCadX : x, L: [].map.call(f.children, function (c) { return { el: c, x: 0, v: 0, l: c.offsetLeft, w: c.offsetWidth }; }) };
+          var F = f.getBoundingClientRect(), px = (dedo == null ? F.width / 2 : dedo - F.left) + x - (S.L[0] ? S.L[0].l - f.clientLeft - (parseFloat(getComputedStyle(f).paddingLeft) || 0) : 0);
+          S.g = 0; S.L.forEach(function (c, i) { if (c.l - S.L[0].l + (parseFloat(getComputedStyle(f).paddingLeft) || 0) <= px) S.g = i; });
+          late(function (dt) { return paso(f, S, dt); });
+        }
+        var dx = x - S.x; S.x = x; if (Math.abs(dx) < 200) S.L.forEach(function (c, i) { if (i !== S.g) c.x += dx; });
+      }, { capture: true, passive: true });
+      zona.addEventListener("scroll", function (e) { var f = e.target; if (f && f.matches && f.matches(cual) && !f._saCad) f._saCadX = f.scrollLeft; }, { capture: true, passive: true });
+      function paso(f, S, dt) {
+        var K = 816, C = 42, tope = token("--cadena-px", 4), n = Math.max(1, Math.ceil(dt * 240)), h = dt / n, mov = false, g = S.g, L = S.L;
+        var uno = function (i, j) { var c = L[i], t = L[j].x; c.v += (K * (t - c.x) - C * c.v) * h; c.x += c.v * h; var z = c.x - t; if (Math.abs(z) > tope) { c.x = t + (z > 0 ? tope : -tope); c.v *= .7; } };
+        while (n--) { for (var i = g + 1; i < L.length; i++) uno(i, i - 1); for (i = g - 1; i >= 0; i--) uno(i, i + 1); }
+        L.forEach(function (c) { if (Math.abs(c.x) > .05 || Math.abs(c.v) > .6) mov = true; });
+        if (!mov || !f.isConnected) { L.forEach(function (c) { c.el.style.translate = ""; }); f._saCad = null; f._saCadX = S.x; return false; }
+        L.forEach(function (c) { c.el.style.translate = c.x.toFixed(2) + "px 0"; }); return true;
+      }
+    },
+    /* 18 · la foto que se abre: al elegir una tarjeta con foto, se ensancha y las de al lado le hacen lugar; la que estaba
+       abierta se cierra al mismo tiempo. Las dos ya están puestas con su ancho final (el CSS de la página): aquí solo se dibuja el
+       viaje, con el resorte calmado del acordeón. cierra puede faltar. Con «reducir movimiento», ya están. */
+    lugar: function (abre, cierra) {
+      if (!abre || quieto() || !abre.animate || !seVe(abre)) return;
+      var A = w.SAMov.acordeon(1), D = Math.max(1, A.asienta), N = 20, a = abre.offsetWidth, c = cierra && cierra !== abre && seVe(cierra) ? cierra.offsetWidth : 0, chica = c || Math.round(a * .8);
+      var viaje = function (el, de, va) { if (!va || Math.abs(de - va) < 1) return; var ks = []; for (var i = 0; i <= N; i++) { var v = A.en("despliega", i / N * D).p[0], x = (de + (va - de) * v).toFixed(2) + "px"; ks.push({ width: x, flexBasis: x }); } try { el.animate(ks, { duration: D, easing: "linear" }); } catch (e) {} };
+      viaje(abre, chica, a); viaje(cierra, a, c);
+      var f = abre.querySelector("img"); if (f) f.animate([{ transform: "scale(1.08)" }, { transform: "none" }], { duration: D, easing: EASE });
+    },
+    /* 19 · la onda del Sí: cuando el Hub ya recibió tu «Sí», una onda con la luz de Alma sale del botón y cruza la tarjeta; cada
+       renglón se corre al pasar y retrocede a su lugar. tarjeta: con position y border-radius; boton: de dónde sale. Nunca frena nada: es solo el
+       dibujo. Con «reducir movimiento», nada. */
+    onda: function (tarjeta, boton) {
+      if (!tarjeta || !boton || quieto() || !tarjeta.animate || !seVe(tarjeta) || !seVe(boton)) return;
+      var T = tarjeta.getBoundingClientRect(), B = boton.getBoundingClientRect(), k = escalaDe(tarjeta, T), x = (B.left + B.width / 2 - T.left) / k, y = (B.top + B.height / 2 - T.top) / k, W = T.width / k, H = T.height / k;
+      var R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 90, D = token("--onda-d", 950), mueve = token("--onda-px", 5), cresta = token("--onda-cresta", .34);
+      var capa = d.createElement("sa-onda"), o = d.createElement("sa-i"), u = function (px) { return Math.max(0, 100 - px / R * 100).toFixed(1) + "%"; }; capa.setAttribute("aria-hidden", "true");
+      o.style.cssText = "left:" + (x - R).toFixed(1) + "px;top:" + (y - R).toFixed(1) + "px;width:" + (2 * R).toFixed(1) + "px;height:" + (2 * R).toFixed(1) + "px;background:radial-gradient(closest-side,rgba(184,182,200,0) " + u(92) + ",rgba(184,182,200,.16) " + u(62) + ",rgba(240,196,170,.42) " + u(35) + ",rgba(233,130,106,.9) " + u(17) + ",rgba(255,232,214,.7) " + u(9) + ",rgba(255,244,228,0) 100%)";
+      capa.appendChild(o); tarjeta.appendChild(capa);
+      var quita = function () { if (capa.parentNode) capa.parentNode.removeChild(capa); };
+      var a = o.animate([{ transform: "scale(.06)", opacity: 0 }, { opacity: cresta, offset: .12 }, { opacity: cresta, offset: .7 }, { transform: "scale(1)", opacity: 0 }], { duration: D, easing: "linear", fill: "both" }); a.onfinish = a.oncancel = quita;
+      /* los renglones: los que se ven y solo llevan texto (ninguno dentro de otro), 40 como mucho */
+      [].slice.call(tarjeta.querySelectorAll("h2,p,b,small,span,li,dt,dd,button")).filter(function (e) { return !capa.contains(e) && e.firstChild && !e.parentNode.closest("h2,p,b,small,span,li,dt,dd,button") && e.getClientRects().length; }).slice(0, 40).forEach(function (e) {
+        var r = e.getBoundingClientRect(), dx = (r.left + r.width / 2 - T.left) / k - x, dy = (r.top + r.height / 2 - T.top) / k - y, q = Math.hypot(dx, dy); if (q < 24) return;
+        var en = function (m) { return (dx / q * m).toFixed(2) + "px " + (dy / q * m).toFixed(2) + "px"; };
+        e.animate([{ translate: "0px 0px" }, { translate: en(mueve), offset: .34, easing: "ease-in-out" }, { translate: en(-mueve * .24), offset: .7, easing: "ease-out" }, { translate: "0px 0px" }], { duration: 420, delay: Math.max(0, q / R * D - 90), easing: EASE });
+      });
     },
     /* 7 · Motion Insignia en acordeón (el Giro, Juan 11-dic-2026: «la roca guarda el menú, se lo lleva y lo despliega»;
        Decisión 034 (docs/decisiones/034-giro-del-menu.md)): un menú se guarda en su botón uno tras otro, el más cercano

@@ -17,6 +17,9 @@ demás permanece del mismo tamaño».
 - **En una pantalla baja la lupa crece hasta donde cabe:** se queda a unos 8 px del nombre de los botones de Alma, sin mover nada más. En
   375 × 667 pasa de 56 a 68 px; en 390 × 844 y más grandes crece entera (56 a 88).
 - **Girar solo resalta.** Va pegada al dedo; con impulso sigue, frena y queda justo en una opción. Tocarla mientras gira la para.
+- **Gira con el dedo desde cualquier parte** (1-ene-2027): en un teléfono el dedo nace del botón que toca; cuando la rueda lo toma, el botón
+  avisa que lo perdió (`lostpointercapture`) y eso **no es soltar**. Solo cuenta el aviso de la rueda misma. Y un pulgar que arranca en
+  diagonal desde la lupa gira en cuanto va de lado; hacia arriba sigue siendo de la Cámara (Moments, 064).
 - **Tocar un ícono lo abre**, también uno de los lados: viene a la lupa y se abre, de un solo toque (082). Un toque entre dos cuenta para
   el más cercano: ninguno muere. En el prototipo el de los lados venía sin abrirse; aquí manda lo que Juan ya había decidido en la 082.
 - **Acostado** la misma rueda va de pie en la orilla izquierda, entre el Centro de mando y el piso, y al quedar quieta se abre la elegida

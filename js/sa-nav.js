@@ -10442,8 +10442,8 @@
       var D = M.dedo; if (!D || D.id !== e.pointerId) return; var p = lugar(e);
       if (!D.lejos) {
         var dx = Math.abs(p.x - D.p.x), dy = D.p.y - p.y; if (Math.hypot(e.clientX - D.x, e.clientY - D.y) <= DEDO_PX) return;
-        if (cual(D.p) === 0 && dy > dx) { suelta({ pointerId: D.id, type: "pointercancel" }); return; }   // de la lupa hacia afuera no es girar: es del botón (la Cámara abre Moments, Decisión 064)
-        D.lejos = true; D.m = [[Math.max(D.t, e.timeStamp - 40), D.x0]]; M.mudo = false; try { marco.setPointerCapture(e.pointerId); } catch (x) {}
+        if (cual(D.p) === 0 && dy > dx) { D.sube = true; return; }   // de la lupa hacia afuera todavía no es girar: es del botón (la Cámara abre Moments, Decisión 064). No se suelta: un pulgar que arranca en diagonal gira en cuanto va de lado
+        if (D.sube) D.u = p; D.lejos = true; D.m = [[Math.max(D.t, e.timeStamp - 40), D.x0]]; M.mudo = false; try { marco.setPointerCapture(e.pointerId); } catch (x) {}
       }
       D.x0 -= avance(D.u, p); D.u = p; var x = D.x0; if (!M.sin) x = x < 0 ? x * .35 : x > M.n - 1 ? M.n - 1 + (x - M.n + 1) * .35 : x;
       D.m.push([e.timeStamp, D.x0]); while (D.m.length > 2 && e.timeStamp - D.m[0][0] > 90) D.m.shift();
@@ -10458,10 +10458,10 @@
       }
       if (M.modo === "dedo") iman(Math.round(M.x), 13);
       if (no) return; if (D.giraba) { M.arr = Date.now(); if (e.stopPropagation) e.stopPropagation(); return; }   // tocarla mientras gira la para: no abre
-      vibra("elige");
+      if (!D.sube) vibra("elige");
     }
     function abreAlRecorrer() { var a = o.abreAlRecorrer; return typeof a === "function" ? !!a() : a !== false; }
-    marco.addEventListener("pointerdown", baja); marco.addEventListener("pointermove", sigue); marco.addEventListener("pointerup", suelta, true); marco.addEventListener("pointercancel", suelta, true); marco.addEventListener("lostpointercapture", suelta);
+    marco.addEventListener("pointerdown", baja); marco.addEventListener("pointermove", sigue); marco.addEventListener("pointerup", suelta, true); marco.addEventListener("pointercancel", suelta, true); marco.addEventListener("lostpointercapture", function (e) { if (e.target === marco) suelta(e); });   // en un teléfono el dedo nace del botón: cuando la rueda lo toma, el botón avisa que lo perdió y eso no es soltar. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md)
     d.addEventListener("visibilitychange", function () { if (d.hidden && M.dedo) suelta({ pointerId: M.dedo.id, type: "pointercancel" }); });
     /* el click que llega después de girar no abre; el que cae entre dos botones es del más cercano: ningún toque muere */
     marco.addEventListener("click", function (e) {

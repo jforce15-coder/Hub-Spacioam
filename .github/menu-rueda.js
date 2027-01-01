@@ -10,6 +10,8 @@
     7. la vibración: el puente «tactil», una app de antes (golpes de la isla), un navegador sin vibración;
     8. «reducir movimiento»: cambia en su lugar; 9. con dos opciones (Health y Body) tiene topes y al volver están todas;
    12. en una pantalla baja la lupa crece solo hasta 8 px antes del texto de arriba, y en una alta, entera;
+   13. con el DEDO (toques de verdad, no el mouse) gira desde la lupa, desde un ícono y desde el borde, también si el pulgar arranca en
+       diagonal; hacia arriba no gira. Juan, 1-ene-2027: «no está girando»: la prueba giraba solo con el mouse, y con el dedo daba 0;
    10. quieta no trabaja: ni un cuadro; 11. la lupa vuelve sola, al tocar fuera y con Escape.
    Los bots de prueba o a mano: node .github/menu-rueda.js (necesita playwright). Sin navegador (estandares.yml): node .github/menu-rueda.js --estatico */
 const fs = require('fs'), path = require('path');
@@ -68,6 +70,16 @@ const pagina = (n) => '<!doctype html><meta name="viewport" content="width=devic
     await p.evaluate(() => { const m = document.getElementById('m'), r = document.querySelector('.sa-menu-pil').getBoundingClientRect(); m.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, isPrimary: true, clientX: r.left + 9, clientY: r.top + 9, bubbles: true })); }); await p.waitForTimeout(80); const ab = (await p.est()).abierta; await p.evaluate(() => { const m = document.getElementById('m'); m.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, bubbles: true })); document.getElementById('fuera').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); ok(ab && !(await p.est()).abierta, '11 · tocar fuera la devuelve ya');
     await p.waitForTimeout(900); await p.quieta(); const c0 = await p.evaluate(() => C); await p.waitForTimeout(600); ok(await p.evaluate(() => C) === c0, '10 · quieta no pide ni un cuadro');
     await p.fin('iPhone de pie');
+  }
+  {
+    const p = await abre({ app: 'nueva' }), s = await p.context().newCDPSession(p), toca = (type, x, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    /* arrastra un dedo: n pasos de 4 px, los primeros 5 con esa inclinación hacia arriba */
+    const dedo = async (x, y, grados, n, todo) => { await toca('touchStart', x, y); for (let i = 0; i < n; i++) { const a = (i < 5 || todo ? grados : 0) * Math.PI / 180; x -= 4 * Math.cos(a); y -= 4 * Math.sin(a); await toca('touchMove', x, y); await p.waitForTimeout(12); } const e = await p.est(); await p.waitForTimeout(140); await toca('touchEnd'); await p.quieta(); return e.x - 2; };
+    const limpia = async () => { await p.evaluate(() => { M.elegir(2, { animar: false }); document.body.click(); }); await p.waitForTimeout(1100); await p.borra(); }, l = await p.caja('.sa-menu-pil'), ic = await p.caja(3), di = await p.caja('.sa-menu-dial');
+    for (const [que, x, y, g] of [['la lupa', l.x, l.y, 0], ['un ícono de los lados', ic.x, ic.y, 0], ['el borde de la perilla', di.x + 62, di.y - 94, 0], ['la lupa, arrancando en diagonal', l.x, l.y, 62]]) {
+      await limpia(); const giro = await dedo(x, y, g, 27), e = await p.est(); ok(giro > 1.3 && !e.A.length && cerca(e.x, Math.round(e.x), .001) && e.sel > 2, '13 · con el dedo desde ' + que + ' gira ' + giro.toFixed(2) + ' opciones, queda justo en una y no abre');
+    }
+    await limpia(); const arriba = await dedo(l.x, l.y, 88, 20, true); ok(Math.abs(arriba) < .01, '13 · con el dedo hacia arriba no gira (es de la Cámara: Moments, Decisión 064)'); await p.fin('con el dedo');
   }
   {
     const p = await abre({ W: 844, H: 390 }), l = await p.caja('.sa-menu-pil'); await p.gira(0, 40, -96); await p.waitForTimeout(140); await p.mouse.up(); await p.quieta(); await p.waitForTimeout(60); const e = await p.est();

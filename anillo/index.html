@@ -26,6 +26,7 @@ button.on{border-color:var(--acc);color:var(--acc)}
 button:disabled{opacity:.4}
 .aviso{background:var(--card);border-radius:16px;padding:14px 16px;color:var(--ink)}
 .aviso b{display:block;margin-bottom:4px}
+.aviso .ir{display:flex;align-items:center;width:max-content;min-height:44px;color:inherit;font-weight:600}
 .vivo{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .vivo div{background:var(--card);border-radius:14px;padding:10px 12px}
 .vivo span{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
@@ -43,7 +44,7 @@ input{font:13px var(--mono);border:1px solid var(--line);border-radius:12px;padd
 <main>
   <h1>Anillo · prueba de sensores</h1>
   <div class="aviso" id="sinbt" hidden><b>Esta página necesita Bluefy</b>Safari no deja usar Bluetooth. Instala «Bluefy – Web BLE Browser» desde la App Store y abre ahí esta misma dirección: <span style="font-family:var(--mono)">hub.spacioam.com/anillo/</span></div>
-  <div class="aviso" id="entrar" hidden><b id="entrar-t"></b><span id="entrar-d"></span> <a href="../" style="color:inherit;font-weight:600">Ir al Hub</a></div>
+  <div class="aviso" id="entrar" hidden><b id="entrar-t"></b><span id="entrar-d"></span><a class="ir" href="../">Ir al Hub</a></div>
   <p>Antes de conectar: cierra la app QRing (desliza hacia arriba para cerrarla), porque el anillo solo se conecta a una app a la vez.</p>
   <div class="fila">
     <button class="pri" id="conectar" type="button" disabled>Conectar anillo</button>

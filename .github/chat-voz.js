@@ -93,6 +93,9 @@ ok(/AlmaBento\.piezas\(t, r\)/.test(CV) && /piezas: function \(t, r\) \{ return 
 
 /* 5 · el chat escrito es la réplica (Decisión 135) */
 const NAV = leer('js/sa-nav.js');
+const baja = new Function((NAV.match(/function mcapBaja\(c, fila, aire\) \{[\s\S]*?\n  \}/) || [''])[0] + '\nreturn typeof mcapBaja === "function" ? mcapBaja : function () {};')(), CAJA = { left: 16, right: 374, top: 62, alto: 64 };
+ok(baja(CAJA, [{ left: 159, right: 171, top: 79, bottom: 91 }, { left: 334, right: 374, top: 65, bottom: 106 }], 14) === 58 && baja(CAJA, [], 14) === 0 && baja(CAJA, [{ left: 380, right: 420, top: 65, bottom: 106 }], 14) === 0,
+  '5 · minimizada, la caja de lo que dice Alma baja justo debajo de Los 4 y Ajustes; sin fila o sin tocarla, se queda en su lugar');
 ok(/if \(AL\.esc && AL\.min && !AL\.on\) \{ AL\.escO = o \|\| null;[^\n]*return \{/.test(NAV) && /enLlamada: function \(\) \{ return enLlamada\(\); \}/.test(NAV) && /function almaOpen\(\)[\s\S]{0,400}classList\.remove\("chat", "quieta"\)/.test(NAV),
   '5 · minimizada, un cambio de lugar de la página no trae otra Alma grande al centro, y al volver el inicio no queda «quieto» a media llamada');
 const P = A.piezas || {};

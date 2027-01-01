@@ -207,7 +207,7 @@ const cerrar = (c, adm, pedido, respuesta, extra, o) => c.ctx.chatTurnoCerrar_(a
   [[c.ctx.ESCALAR_ENTREGA_ + 'Hazlo ahora: ' + ALMA, 'hub', 'la entrega de Alma'], [ALMA, 'segundo_plano', 'un pedido en segundo plano']].forEach(([dijo, canal, n]) =>
     [DEV, DES].forEach(a => ok(!/Ana Prueba|Q900/.test(fuera(pedir(a, dijo, canal).log.claude[0].inp)), n + ' no cuenta como palabras de Juan (' + a.id + ')')));
   const M = f => fs.readFileSync(path.join(DIR, f), 'utf8');
-  ok(['mejora.js', 'reporte_llamadas.js', 'reporte_navegacion.js'].every(f => !/QUÉ PIDIÓ JUAN: ' \+ pedido/.test(M(f)) && /privado: dA\.privado/.test(M(f))), 'los equipos de mejora usan la misma función');
+  ok(['mejora.js', 'reporte_llamadas.js', 'reporte_navegacion.js'].every(f => !/QUÉ PIDIÓ JUAN: ' \+ pedido/.test(M(f)) && /privado: dA(?: \?|\.privado)/.test(M(f))), 'los equipos de mejora usan la misma función');
   ok(/escalarPrivadoDeFila_\(id\)/.test(M('paraclaude.js')), 'el reenvío de un pedido lleva lo privado');
 }
 /* ── 9: la respuesta de Claude (paraClaudeRespuesta_) con una hoja de dobles ── */

@@ -452,6 +452,7 @@
     soltar(doc);
     doc.innerHTML = (E.dpant === 'portada' ? docPortada() : E.dpant === 'chef' ? docChef() : docPaso());
     doc.setAttribute('data-pant', E.dpant === 'paso' ? String(E.paso) : E.dpant);
+    if (E.dpant === 'portada') raiz.setAttribute('data-sa-esquina', 'tr'); else raiz.removeAttribute('data-sa-esquina');   // en la portada, Alma chica va arriba a la derecha: no tapa el título (js/sa-nav.js, tapaLugar)
     if (E.abierto) videos(doc).forEach(play);
     var n = doc.querySelector('.nodo.on'); if (n && n.scrollIntoView) { try { n.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
     if (o.cambio) o.cambio(estadoPublico());
@@ -470,7 +471,7 @@
   function cerrarDoc() {
     if (!E.abierto) return;
     E.abierto = false;
-    raiz.classList.remove('doc-on');
+    raiz.classList.remove('doc-on'); raiz.removeAttribute('data-sa-esquina');
     doc.setAttribute('aria-hidden', 'true'); doc.setAttribute('inert', ''); bib.removeAttribute('aria-hidden');
     videos(doc).forEach(pause);
     setTimeout(function () { if (!E.abierto) { soltar(doc); doc.innerHTML = ''; } }, 520);

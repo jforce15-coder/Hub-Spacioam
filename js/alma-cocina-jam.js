@@ -37,6 +37,16 @@
       function ultima(l) { if (!Array.isArray(l)) return null; for (var i = l.length - 1; i >= 0; i--) { var n = l[i] && String(l[i].nombre || "").trim(); if (n) return n.slice(0, 40); } return null; }
       return ultima(o.escenas) || ultima(o.pistas) || null;
     },
+    /* Dónde va el aviso (w × h) sin tapar nada: el primer lugar libre de arriba abajo, al centro, a la derecha o a la izquierda,
+       con 8 px de aire; null si no cabe. s: la zona segura { t, r, b, l }; tapa: los rectángulos { x, y, w, h } que no se tapan. */
+    lugarAviso: function (W, H, s, tapa, w, h) {
+      var x = [Math.round((W - w) / 2), W - s.r - 12 - w, s.l + 12];
+      for (var y = s.t + 10; y + h <= H - s.b - 10; y += 6) for (var i = 0; i < 3; i++) {
+        if (x[i] < s.l + 8 || x[i] + w > W - s.r - 8) continue;
+        if (!tapa.some(function (q) { return x[i] < q.x + q.w + 8 && x[i] + w + 8 > q.x && y < q.y + q.h + 8 && y + h + 8 > q.y; })) return { x: x[i], y: y };
+      }
+      return null;
+    },
     /* Lo que la llamada de Alma sabe de la Jam (contexto de la Cocina). */
     contexto: function (jam, de) {
       if (!jam || jam.estado !== "viva") return "";
@@ -75,8 +85,8 @@
       ".cjam button,.cjam-panel button{min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;border:0;font:inherit;color:var(--sa-sobre-oscuro,#fff);background:#2E2A26;cursor:pointer}" +
       ".cjam button.pri,.cjam-panel button.pri{background:var(--durazno,#E9826A);color:#1a1310}" +
       ".cjam .cj-m{display:flex;flex-wrap:wrap;gap:4px;width:100%;justify-content:center;padding:2px 0 4px}" +
-      ".cjam-panel{top:calc(env(safe-area-inset-top) + 10px);width:min(420px,calc(100vw - 24px));border-radius:22px;padding:12px 14px}" +
-      ".cjam-panel b{display:block;font-size:13px;color:var(--durazno,#E9826A);margin-bottom:2px}.cjam-panel p{margin:0 0 10px;font-weight:500}" +
+      ".cjam-panel{top:calc(env(safe-area-inset-top) + 10px);width:min(420px,calc(100vw - 24px));box-sizing:border-box;border-radius:22px;padding:12px 14px;scroll-margin:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}" +
+      ".cjam-panel b{font-size:13px;color:var(--durazno,#E9826A);margin-bottom:2px}.cjam-panel b:not([hidden]){display:block}.cjam-panel p{margin:0 0 10px;font-weight:500}" +
       ".cjam-panel .cj-b{display:flex;gap:8px;justify-content:flex-end}" +
       "@media (prefers-reduced-motion:no-preference){.cjam,.cjam-panel{animation:cjamEntra .28s cubic-bezier(.22,.61,.36,1)}}" +
       "@keyframes cjamEntra{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}";
@@ -98,9 +108,32 @@
     p.innerHTML = "<b>" + esc(x.quien) + "</b><p>" + esc(x.largo || x.texto) + '</p><div class="cj-b">' +
       x.botones.map(function (b, i) { return '<button type="button" data-v="' + esc(b.valor) + '"' + (i === 0 ? ' class="pri"' : "") + ' aria-label="' + esc(b.texto) + '">' + esc(b.texto) + "</button>"; }).reverse().join("") + "</div>";
     p.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button"); if (!b) return; cerrarPanel(); x.responder(b.getAttribute("data-v")); });
-    d.body.appendChild(p); V.panel = p;
+    d.body.appendChild(p); V.panel = p; acomodar(x); V.acomoda = setInterval(function () { acomodar(x); }, 400);
   }
-  function cerrarPanel() { if (V.panel && V.panel.parentNode) V.panel.parentNode.removeChild(V.panel); V.panel = null; }
+  /* El aviso busca un lugar donde no tape el título, el texto ni los botones de la pantalla, y donde Alma chica no lo tape a él. Si no
+     cabe entero, prueba más angosto y con la frase corta; si ni así, se queda arriba. Ya puesto, solo se mueve si algo le queda debajo
+     (Alma se fue a otra esquina, giró el aparato). */
+  function acomodar(x) {
+    var p = V.panel, W = w.innerWidth, H = w.innerHeight, cs = getComputedStyle(p), z = function (k) { return parseFloat(cs.getPropertyValue("scroll-margin-" + k)) || 0; }, s = { t: z("top"), r: z("right"), b: z("bottom"), l: z("left") };
+    var tapa = [].filter.call(d.querySelectorAll(".rc h1, .rc h2, .rc h3, .rc .cap, .rc button, .rc .dportada .txt > *, .rc .escenaC .sub > *, .sa-inicio, #joule h1, #joule button"), function (e) {
+      var r = e.getBoundingClientRect(), v = r.width > 0 && r.bottom > 0 && r.top < H && r.right > 0 && r.left < W && (!e.checkVisibility || e.checkVisibility());
+      if (!v) return false;
+      var L = d.elementsFromPoint(Math.max(1, Math.min(W - 1, r.left + r.width / 2)), Math.max(1, Math.min(H - 1, r.top + r.height / 2))).filter(function (q) { return !p.contains(q) && !q.closest("#sa-nav-root"); })[0];
+      return !!L && (e.contains(L) || L.contains(e));   // lo que otra pantalla tapa no cuenta
+    }).map(function (e) { var r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    var a = null, k = null; try { k = SANav.tapada().roca; } catch (e) {}
+    if (k) tapa.push({ x: k.x - k.d / 2, y: k.y - k.d / 2, w: k.d, h: k.d });
+    var b = p.getBoundingClientRect();
+    if (V.lugar === W + "x" + H && !tapa.some(function (q) { return b.left < q.x + q.w && b.right > q.x && b.top < q.y + q.h && b.bottom > q.y; })) return;
+    [x.largo || x.texto, x.texto].some(function (t) {
+      p.querySelector("p").textContent = t; p.querySelector("b").hidden = t !== (x.largo || x.texto);   // la frase corta ya dice «Jam»
+      return [420, 360, 300, 264].some(function (n) { n = Math.min(n, W - 24); p.style.width = n + "px"; a = R.lugarAviso(W, H, s, tapa, n, p.offsetHeight); return a; });
+    });
+    V.lugar = W + "x" + H;
+    if (!a) { p.querySelector("p").textContent = x.largo || x.texto; p.querySelector("b").hidden = false; p.style.width = p.style.left = p.style.top = ""; return; }
+    p.style.left = a.x + p.offsetWidth / 2 + "px"; p.style.top = a.y + "px";
+  }
+  function cerrarPanel() { clearInterval(V.acomoda); V.lugar = ""; if (V.panel && V.panel.parentNode) V.panel.parentNode.removeChild(V.panel); V.panel = null; }
 
   /* ── Nace en la isla: al empezar una receta ── */
   function ofrecer(r) {

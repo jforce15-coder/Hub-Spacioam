@@ -114,7 +114,7 @@
     --dis: var(--letra-alma); --cue: Montserrat, -apple-system, system-ui, sans-serif;
     --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
     position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var(--neg); color: var(--tin); font: 14px/1.4 var(--cue); isolation: isolate; -webkit-font-smoothing: antialiased; }
-  .rc button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  :where(.rc) button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .rc button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
   .rc-bib, .rc-doc { position: absolute; inset: 0; overflow: hidden; overflow: clip; }   /* clip: ni el código los corre (scrollIntoView, foco). Con hidden, abrir la receta directo en un paso dejaba la pantalla negra: .github/cocina-paso-directo-navegador.js */
   .rc-doc { z-index: 20; background: #080706; transform: translateY(100%); visibility: hidden; transition: transform .52s cubic-bezier(.22,.61,.36,1), visibility 0s linear .52s; }
@@ -437,6 +437,10 @@
   .lb-pie { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(var(--pie) + var(--sb)); padding: 0 var(--lado) var(--sb) var(--alma); display: flex; align-items: center; justify-content: flex-end; gap: 14px; background: var(--neg); box-shadow: 0 -1px 0 rgba(243,238,231,.08); }
   .lb-volver { min-height: 44px; padding: 0 6px; font-size: .9rem; font-weight: 600; color: rgba(243,238,231,.82); }
   .lb .lb-vertodas { min-height: 44px; }
+  .lb-cab button, .lb-pie button { white-space: nowrap; }
+  @media (max-width: 430px) { .lb-pie { gap: 8px; } }
+  @media (max-width: 380px) { .lb-pie { gap: 4px; } .lb-volver { padding: 0 2px; } .lb .lb-vertodas { padding: 0 12px; } .lb-cab button { padding: 0 10px; } }
+  @media (max-width: 350px) { .lb-marca small { display: none; } .lb .lb-vertodas { padding: 0 8px; font-size: .74rem; } .lb-volver { font-size: .74rem; } }
   .lb-todas { position: absolute; inset: 0; z-index: 8; background: #0E0C0B; transform: translateY(100%); visibility: hidden; transition: transform .5s cubic-bezier(.22,.61,.36,1), visibility 0s linear .5s; }
   .lb.lb-todas-on .lb-todas { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.22,.61,.36,1), visibility 0s; }
   .lb-tscroll { position: absolute; inset: 0; padding: calc(var(--st) + 8px) 0 calc(var(--sb) + 96px); }
@@ -963,7 +967,7 @@
 <script src="../ds/movimiento.js?v=2026-12-28-micro" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
 <script src="../js/alma-cocina-formas.js?v=2026-12-31"></script>
-<script src="../js/alma-recetario.js?v=2026-12-31-formas2"></script>
+<script src="../js/alma-recetario.js?v=2027-01-01-jam"></script>
 <script src="../js/alma-cocina.js?v=2026-12-31-segura"></script>
 <script src="../js/alma-cocina-libro.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
@@ -974,7 +978,7 @@
 <script src="../js/sa-perfil-oficio.js?v=2026-12-31-letra-pie"></script>
 <script src="../js/alma-cocina-misrecetas.js?v=2026-12-31"></script>
 <script src="../js/alma-cocina-mia.js?v=2026-12-31-formas2"></script>
-<script src="../js/alma-cocina-jam.js?v=2026-12-31-formas"></script>
+<script src="../js/alma-cocina-jam.js?v=2027-01-01-jam"></script>
 <script src="../js/alma-cocina-entrada.js?v=2026-12-31-letra-recetas"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */

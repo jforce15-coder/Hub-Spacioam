@@ -4,13 +4,14 @@
    no se puede correr de ninguna forma. En un navegador de verdad, en los tres tamaños:
      1. abrir directo cada paso, la portada o lo de antes (volver) deja la receta en su lugar, a la vista y tocable;
      2. el número del paso sigue centrado en su línea (320 px, donde no caben todos);
-     3. cerrar la receta deja la biblioteca en su lugar.
+     3. cerrar la receta deja la biblioteca en su lugar;
+     4. lo mismo con otra forma recordada (Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md)): el paso de esa forma, y tocar una tarjeta o «Me falta algo» cambia pasos y utensilios.
    La corren los bots al unir (bots-prueba.yml) y a mano: node .github/cocina-paso-directo-navegador.js [webkit] */
 const fs = require('fs'), path = require('path'), http = require('http');
 const MOTOR = process.argv[2] === 'webkit' ? 'webkit' : 'chromium';
 let pw; for (const m of ['playwright', path.join(__dirname, '..', 'pruebas', 'node_modules', 'playwright')]) { try { pw = pw || require(m); } catch (e) {} }
 if (!pw) { console.log('::error::Falta playwright: npm i playwright; npx playwright install ' + MOTOR); process.exit(1); }
-const RAIZ = path.join(__dirname, '..'), TIPO = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg' };
+const RAIZ = path.join(__dirname, '..'), TIPO = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m + ' (.rc y .rc-doc de alma/cocina.html van con overflow: clip)'); fallo = 1; } };
 const srv = http.createServer((q, r) => {
   const f = path.join(RAIZ, path.normalize(decodeURIComponent(q.url.split('?')[0])));
@@ -47,6 +48,19 @@ const quieta = p => p.waitForFunction(() => {
       await p.evaluate(() => window.Recetario.ir('biblioteca')); await quieta(p); await mide('cerrar desde ' + k);
       await p.close();
     }
+    /* Otra forma, recordada en el aparato */
+    p = await ctx.newPage(); p.on('pageerror', e => errores.push(e.message));
+    await p.addInitScript(() => { localStorage.setItem('cocina_formas', '{"hamburguesa-sous-vide":"freidora"}'); localStorage.setItem('cocina_sin', '["termometro"]'); });
+    await p.goto(base + '/alma/cocina.html#recetario', { waitUntil: 'load' });
+    await p.waitForFunction(() => window.Recetario && document.querySelector('.rc .rc-bib').children.length);
+    const F = []; for (const k of [3, 4, 8]) { await p.evaluate(k => window.Recetario.ir(k), k); await quieta(p); await mide('en freidora, abrir en ' + k); F.push(await p.evaluate(() => document.querySelector('.rc-doc .sub').textContent)); }
+    await p.evaluate(() => document.querySelector('.rc-doc [data-fm="abrir"]').click()); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelector('.fm-hoja [data-fm="forma"][data-v="sarten"]').click()); await p.waitForTimeout(200);
+    const cambio = await p.evaluate(() => ({ t: document.querySelector('.rc-doc h3').textContent, hoja: !!document.querySelector('.fm-velo'), tapado: document.querySelector('.rc-doc').hasAttribute('inert'), g: localStorage.getItem('cocina_formas') }));
+    const dibuja = await p.evaluate(() => { window.CocinaMia.receta('tostadas-francesas'); const a = document.querySelector('.fi-pasos').textContent; document.querySelector('.cm [data-fm="forma"][data-v="horno"]').click(); const b = document.querySelector('.fi-pasos').textContent; return a !== b && /190 °C/.test(b) && document.activeElement.getAttribute('data-v') === 'horno'; });
+    await p.close();
+    ok(/A la freidora/.test(F[0]) && /Te falta el termómetro/.test(F[1]) && /Sirve/.test(F[2]), MOTOR + ' · ' + w + ' × ' + h + ' · con la freidora recordada, abrir directo un paso da el suyo y dice qué falta');
+    ok(/Calienta la sartén|Sirve/.test(cambio.t) && !cambio.hoja && !cambio.tapado && /sarten/.test(cambio.g) && dibuja, MOTOR + ' · ' + w + ' × ' + h + ' · tocar otra forma cambia los pasos en el Recetario y en la Ficha ' + JSON.stringify(cambio));
     const T = MOTOR + ' · ' + w + ' × ' + h + ' · ';
     ok(!mal.length, T + 'abrir directo en la portada o en un paso, y cerrar, deja todo a la vista' + (mal.length ? ': ' + mal.slice(0, 3).join(' · ') : ''));
     if (w === 320) ok(centrado, T + 'el número del paso sigue centrado en su línea');

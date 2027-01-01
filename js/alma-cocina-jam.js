@@ -54,6 +54,8 @@
   function hub(a, x) { return V.o && V.o.hub ? V.o.hub(a, x) : Promise.resolve({ ok: false }); }
   function aviso(t) { try { if (w.Recetario) Recetario.aviso(t); } catch (e) {} }
   function receta() { try { var r = (Recetario.elegida && Recetario.elegida()) || Recetario.RECETA; return (r && r.nombre) || ""; } catch (e) { return ""; } }
+  /* La receta con su forma («Hamburguesa en sartén»): la Jam se abre con ella y el invitado la pone, para que el paso 4 sea el mismo. Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md). */
+  function conForma() { try { return Recetario.nombre() || receta(); } catch (e) { return receta(); } }
   function nPasos() { try { return Math.max(0, (Recetario.PASOS || []).length - 1); } catch (e) { return 0; } }
   function pantNum(s) { return s && s.abierto ? (typeof s.pant === "number" ? s.pant : s.pant === "portada" ? 0 : null) : null; }
   function rechazada(r) { try { return w.sessionStorage.getItem(NO_KEY + r) === "1"; } catch (e) { return !!V.ofrecida["no:" + r]; } }
@@ -110,7 +112,7 @@
   }
   function abrir() {
     var s = V.s || (w.Recetario ? Recetario.estado() : null), n = pantNum(s);
-    return hub("jamCocinaAbrir", { receta: receta(), paso: n == null ? 0 : n }).then(function (j) {
+    return hub("jamCocinaAbrir", { receta: conForma(), paso: n == null ? 0 : n }).then(function (j) {
       if (j && j.sinSesion) { aviso("Entra a Alma para abrir una Jam"); return; }
       if (!j || !j.ok || !j.jam) { aviso((j && typeof j.error === "string" && j.error.length > 12 && j.error) || "No pude abrir la Jam. Intenta otra vez."); return; }
       V.codigo = j.jam.codigo; V.pasoVisto = j.jam.paso; aplicar(j.jam); latir(); compartir();
@@ -172,6 +174,7 @@
     /* lo que Alma sabe en la Cocina cambia con la gente y el paso (alma/cocina.html, CocinaCambio) */
     if (!antes || antes.paso !== jam.paso || antes.personas.length !== jam.personas.length || antes.estado !== jam.estado) { try { if (w.CocinaCambio) w.CocinaCambio(); } catch (e) {} }
     if (jam.estado === "fin") { terminada(); return; }
+    if (!jam.soyAnfitrion && jam.receta) { try { Recetario.formaDeNombre(jam.receta); } catch (e) {} }
     if (!jam.soyAnfitrion && jam.paso !== V.pasoVisto) {   // el anfitrión cambió el paso: el invitado lo sigue solo
       V.pasoVisto = jam.paso;
       var aqui = pantNum(w.Recetario ? Recetario.estado() : null);

@@ -339,7 +339,7 @@ function paraClaudeArmarFila_(r, C, hubUrl, sh, fila, tok) {
   var como = !m ? '' : sp ? microComoSeguir_(m, true, sp.pr) : segunda && viejo ? viejo : microComoSeguir_(m, segunda, '');
   if (como) cuerpo = cuerpo.replace(COMO, function (_, a) { return a + como; });
   var biblio = ''; try { biblio = bibliotecaParaClaude_(hubUrl); } catch (e) {}
-  var privado = paraClaudePrivado_(String(r[C.micro] || ''), cuerpo);
+  var privado = paraClaudePrivado_(String(r[C.micro] || ''), cuerpo) || escalarPrivadoDeFila_(id);
   var instruccion = cuerpo + (privado ? '\n\n' + privado : '') + (m && m.ajustes.length > 1 ? '\n\n### Historial del microproyecto (lo más viejo primero)\n' + microHistorialTexto_(m).slice(-40000) : '') + (biblio ? '\n\n' + biblio : '') + '\n\n' + MICRO_RESPONDER_;
   var llave = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''), lector = biblio ? Utilities.getUuid().replace(/-/g, '') : '';
   var titulo = String(r[C.titulo]) + (ajuste ? ' · ajuste' : '');

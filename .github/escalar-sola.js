@@ -186,6 +186,30 @@ const cerrar = (c, adm, pedido, respuesta, extra, o) => c.ctx.chatTurnoCerrar_(a
   const jr = json(c.log.claude[1].inp);
   ok(jr && LLAVES.every(k => k in jr) && /Playwright/.test(jr.pasos.join(' ')) && c.entregas().length === 1, 'la ronda de una app también va en JSON (con sus pasos) y no se une sola');
 }
+/* ── 8b · pedir_a_agente: en público solo las palabras de Juan o un texto fijo; lo que redactó Alma, en privado. Decisión 268 (docs/decisiones/268-lo-del-chat-no-va-en-el-pedido.md) ── */
+{
+  const ALMA = 'Revisar el cobro de Ana Prueba por Q900 en el Banco Inventado', DEV = { id: 'dev_hub', nombre: 'Desarrollo · Hub', app: 'Hub' }, DES = { id: 'desarrollo', nombre: 'Desarrollo' };
+  const pedir = (a, dijo, canal, c) => { c = c || caja(); c.filas = c.filas || [];
+    Object.assign(c.ctx, { agGuardar_: (sh, cab, o) => { if (o.pedido !== undefined) c.filas.push(o); return o; }, agFilas_: () => c.filas, hojaAg_: () => null, hojaAgT_: () => null, AGENTE_TEXTO_: dijo, AGENTE_CANAL_: canal || 'hub', AG_DEV_OBJETIVOS_: [{ app: 'Hub', que: 'el Hub' }] });
+    c.ctx.agDesarrolloRonda_(a, JUAN, 'pedido', ALMA); return c; };
+  const fuera = i => JSON.stringify(Object.assign({}, i, { privado: '' })), LARGO = 'Arregla el botón de guardar del Hub, que no responde';
+  [[DEV, 'una app (dev_…)'], [DES, 'Desarrollo']].forEach(([a, n]) => {
+    [[LARGO, true], ['Sí, pídelo', false], ['', false]].forEach(([dijo, suyo]) => {
+      const c = pedir(a, dijo), i = c.log.claude[0] && c.log.claude[0].inp, j = i && json(i);
+      ok(j && !/Ana Prueba|Q900|Inventado/.test(fuera(i)) && /Entendió: Revisar el cobro de Ana Prueba por Q900/.test(i.privado), n + ', Juan dijo «' + dijo + '»: lo que redactó Alma va solo en privado, y Claudio lo recibe');
+      ok(j && (suyo ? j.contexto.palabras_de_juan === LARGO && i.literal === LARGO : !i.literal && !j.contexto.palabras_de_juan && /«Entendió»/.test(j.tarea) && !fuera(i).includes('pídelo')), n + ': ' + (suyo ? 'en público, sus palabras' : 'sin un pedido suyo, un texto fijo que dice dónde leerlo'));
+      const deFila = c.ctx.escalarPrivadoDeFila_ || (() => '');
+      ok(/Entendió: .*Q900/.test(deFila('pc1')) && !deFila('pc99'), n + ': si sale después, lo privado vuelve de su tarea');
+    });
+  });
+  const c = pedir(DES, 'Sí, pídelo'); c.mover(1000); c.ctx.agDesarrolloRonda_(DES, JUAN, 'pedido', 'Otra cosa distinta'); c.mover(1000); c.ctx.agDesarrolloRonda_(DES, JUAN, 'pedido', ALMA);
+  ok(c.log.claude.length === 2 && c.log.claude[0].inp.unificar === false && c.entregas().some(e => e.para_entregar === ALMA), 'dos pedidos distintos con el mismo texto fijo no se confunden, el repetido no sale y la entrega sabe qué entregar');
+  [[c.ctx.ESCALAR_ENTREGA_ + 'Hazlo ahora: ' + ALMA, 'hub', 'la entrega de Alma'], [ALMA, 'segundo_plano', 'un pedido en segundo plano']].forEach(([dijo, canal, n]) =>
+    [DEV, DES].forEach(a => ok(!/Ana Prueba|Q900/.test(fuera(pedir(a, dijo, canal).log.claude[0].inp)), n + ' no cuenta como palabras de Juan (' + a.id + ')')));
+  const M = f => fs.readFileSync(path.join(DIR, f), 'utf8');
+  ok(['mejora.js', 'reporte_llamadas.js', 'reporte_navegacion.js'].every(f => !/QUÉ PIDIÓ JUAN: ' \+ pedido/.test(M(f)) && /privado: dA\.privado/.test(M(f))), 'los equipos de mejora usan la misma función');
+  ok(/escalarPrivadoDeFila_\(id\)/.test(M('paraclaude.js')), 'el reenvío de un pedido lleva lo privado');
+}
 /* ── 9: la respuesta de Claude (paraClaudeRespuesta_) con una hoja de dobles ── */
 {
   const respuesta = (c, micro, enlaces) => {

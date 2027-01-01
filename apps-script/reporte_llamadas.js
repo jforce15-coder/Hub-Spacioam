@@ -236,11 +236,12 @@ function rllGenerar_(adm, pedido) {
   datos.previa = datPrevia ? rllResumen_(datPrevia) : null;
   /* lo invisible: un solo pedido a Claude; su PR llega a Pendientes para unir */
   var inv = prop.propuestas.filter(function (x) { return x.tipo === 'invisible'; });
+  var rc = null;
   if (inv.length && adm) {
-    var rc = paraClaudeCrear_(adm, { titulo: 'Mejora de llamadas · semana ' + sem.semana, app: 'Alma voz', tipo: 'mejora', prioridad: 'normal',
+    var dA = escalarDeAlma_(pedido); rc = paraClaudeCrear_(adm, { titulo: 'Mejora de llamadas · semana ' + sem.semana, app: 'Alma voz', tipo: 'mejora', prioridad: 'normal',
       que_quiere: 'Eres el equipo «Mejora de llamadas». Lee playbooks/mejora-llamadas.md y síguelo. Implementa en UN PR estas mejoras que no cambian nada de lo que Juan oye o ve; mide antes y después:\n' +
         inv.map(function (x) { return x.n + ') ' + x.titulo + ' — ' + x.para_claude + ' (efecto esperado: ' + x.efecto + ')'; }).join('\n') +
-        (pedido ? '\n\nQUÉ PIDIÓ JUAN: ' + pedido : '') + '\n\nNúmeros de la semana (resumen): ' + JSON.stringify(rllResumen_(datos)).slice(0, 5000) });
+        (pedido ? '\n\nQUÉ PIDIÓ JUAN: ' + (dA.lit || dA.tarea) : '') + '\n\nNúmeros de la semana (resumen): ' + JSON.stringify(rllResumen_(datos)).slice(0, 5000), privado: dA.privado });
     inv.forEach(function (x) { x.estado = rc.ok ? 'con Claudio' : 'no se pudo enviar'; });
   }
   var sh = hojaRll_(), ya = rllReportes_().filter(function (r) { return r.id === sem.id; })[0];
@@ -257,12 +258,12 @@ function rllGenerar_(adm, pedido) {
     if (vis) { try { pendCrear_(adm, { tipo: 'atencion', area: 'proposito', proyecto: 'Mejora de llamadas', titulo: 'Propuestas de mejora de llamadas', resumen: vis + (vis === 1 ? ' propuesta espera' : ' propuestas esperan') + ' tu sí en el reporte de la semana.',
       acciones: [{ texto: 'Decidir', url: url + '#propuestas' }], importancia: 2 }, { origen: 'mejora_llamadas', push: false }); } catch (e) { console.error('rll pendiente: ' + e); } }
   }
-  return { ok: true, id: sem.id, semana: sem.semana, propuestas: prop.propuestas.length, lectura: prop.lectura };
+  return { ok: true, id: sem.id, semana: sem.semana, propuestas: prop.propuestas.length, lectura: prop.lectura, pc: rc && rc.id };
 }
 function agMejoraLlamadasRonda_(a, adm, origen, pedido) {
   var r = rllGenerar_(adm, pedido);
   a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
-  agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'listo' : 'error',
+  agGuardar_(hojaAgT_(), AGT_CAB_, { id: agTareaId_(r.pc), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'listo' : 'error',
     informe: r.ok ? 'Reporte de llamadas · ' + r.semana + ': ' + (r.lectura || '') + ' (' + r.propuestas + ' propuestas)' : String(r.error || ''), costo_usd: 0, terminado: new Date().toISOString() });
   return { ok: !!r.ok, agente: a.nombre, informe: r.ok ? 'Listo el reporte de llamadas de la semana ' + r.semana + '. ' + (r.lectura || '') : r.error, propuestas: [], costo_usd: 0 };
 }

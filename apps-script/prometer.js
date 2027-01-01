@@ -116,7 +116,7 @@ function prometerAuditarLlamada_(adm, transcript, convId) {
   var sin = prometerSinRespaldo_(transcript); if (!sin.length || !adm) return false;
   var desde = Date.now() - PROMETER_AUDITA_H_ * 3600000;
   sin = sin.filter(function (x) {
-    if (x.pantalla) return true;   // una pantalla no deja registro de envíos: sin su abrir_pantalla, no se abrió
+    if (x.pantalla) return true;   // una pantalla se abre solo con abrir_pantalla: sin ella, no se abrió
     var v = envioVerdad_(adm, x.dicho, { desde: desde, min: 2 });
     if (v.estado === 'en_espera') return false;   // en la ventana para deshacer: sale en 2 min (envioespera.js). Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md)
     if (v.estado !== 'salio') return true;

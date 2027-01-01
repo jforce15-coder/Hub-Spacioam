@@ -270,7 +270,7 @@ jobs:
         if: always()
         run: node .github/resumen-pasos-navegador.js
 
-      - name: La llamada minimizada en el navegador, 390 × 844, 375 × 667 y 820 × 1180 (una sola Alma en la isla, el karaoke se ve y la llamada vuelve)
+      - name: La llamada minimizada en el navegador, 390 × 844, 375 × 667, 844 × 390 y 820 × 1180 (una sola Alma en la isla, el karaoke se ve debajo de Los 4 y la llamada vuelve)
         # 4-dic-2026 y Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md). Si falla, el arreglo va en js/sa-nav.js
         # (minimizarEn, escena, mcapLugar) o en js/alma-chatvoz.js (colgo).
         if: always()

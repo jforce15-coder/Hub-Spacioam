@@ -214,7 +214,8 @@ const escena = () => {
   luegoRec(() => { rec.i++; escena(); }, x.s);
 };
 for (const k of ['pointerdown', 'keydown', 'wheel']) addEventListener(k, e => { const iba = !!rec, cta = e.target.closest && e.target.closest('header'); para(); if (iba && !cta && !puestas) vuela({giro: -.55, alto: .17, z: 1, m: [0, 0, 0]}); if (!puestas) reposa(16000); }, {capture: true, passive: true});
-document.addEventListener('visibilitychange', () => { if (document.hidden) para(); else if (!puestas) reposa(9000); });
+// Al volver de otra app, el tiempo de afuera no es un cuadro lento: sin esto, la gafa dejaba huecos de 1,2 s por unos 12 s.
+document.addEventListener('visibilitychange', () => { if (document.hidden) para(); else { antes = performance.now(); hueco = 0; if (!puestas) reposa(9000); } });
 pinta(); diHora();
 try {
   const {crear, TOMAS} = await import('./wearables-escena.js?v=2026-12-29a');

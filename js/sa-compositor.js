@@ -109,7 +109,7 @@
       pt.remove(); tm.remove(); onda.remove(); bok.disabled = true;
       var m = ui.querySelector(".msg") || d.createElement("span"); m.className = "msg"; m.textContent = txt; ui.insertBefore(m, bok);
       var M = w.SAMov, v = ui.querySelector(".pts"); if (v) v.remove();
-      if (quedarse && M && M.puntos) { v = d.createElement("span"); v.className = "pts"; if (M.puntos(v, "escucha")) ui.insertBefore(v, m); }   // oye tu Nota de voz y la pasa a texto
+      if (quedarse && M && M.puntos) { v = d.createElement("span"); v.className = "pts"; if (M.puntos(v, "escucha")) ui.insertBefore(v, m); }   // oye tu Nota de voz y la pasa a texto. Decisión 270 (docs/decisiones/270-efectos-sutiles.md)
       if (!quedarse) setTimeout(cerrar, 2600);
     }
     var yo = { boton: o.boton || null, parar: function () { if (rec && rec.state !== "inactive") { bok.disabled = true; rec.stop(); } }, cancelar: function () { cancelado = true; try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {} cerrar(); } };

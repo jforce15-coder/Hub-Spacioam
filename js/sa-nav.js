@@ -9283,7 +9283,7 @@
       "button.sa-env::before{content:'';position:absolute;left:50%;top:50%;width:" + ENV.toque + "px;height:" + ENV.toque + "px;transform:translate(-50%,-50%)}" +
       /* .sa-env-tema: solo donde el fondo de Enviar sigue el día y la noche de la página (la barra de Mapas); los chats son
          siempre de día y ahí la pieza no cambia */
-      /* el filo de metal (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, regla 20): solo con algo escrito, un aro finísimo; quieto
+      /* el filo de metal (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, regla 20; Decisión 270 (docs/decisiones/270-efectos-sutiles.md)): solo con algo escrito, un aro finísimo; quieto
          si nadie lo toca, gira hacia el dedo o el cursor cuando pasa cerca. El círculo, su color y su tamaño no cambian. */
       "button.sa-env::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from 210deg," + FILO + ");-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;rotate:var(--filo,0deg);transition:opacity .3s,rotate .5s cubic-bezier(.34,1.18,.64,1)}" +
       "button.sa-env[aria-disabled=true]::after,button.sa-env:disabled::after{opacity:0}" +

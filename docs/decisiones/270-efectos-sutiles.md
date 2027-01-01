@@ -30,6 +30,7 @@ El banco «Ocho movimientos nuevos para Alma» traía ocho ideas con tres fuerza
 - No muevas la onda antes de la respuesta del Hub.
 
 ## Dónde vive
-ds/movimiento.js (SAMov.luz, puntos, cadena, lugar y onda), ds/movimiento.css, ds/tokens/motion.css, js/sa-nav.js (piezaEnviarCss,
-chatEscribe, pvDecidir), js/sa-chat.js, js/sa-compositor.js, js/alma-cocina-formas.js y js/alma-cocina-libro.js. Lo revisan
-.github/microanimaciones.js (parte 6) y .github/efectos-alma-navegador.js.
+- `ds/movimiento.js` (SAMov.luz, puntos, cadena, lugar y onda), `ds/movimiento.css` y `ds/tokens/motion.css`.
+- `js/sa-nav.js` (piezaEnviarCss, chatEscribe y pvDecidir), `js/sa-chat.js`, `js/sa-compositor.js`, `js/alma-cocina-formas.js` y
+  `js/alma-cocina-libro.js`.
+- Lo revisan `.github/microanimaciones.js` (parte 6, en cada PR) y `.github/efectos-alma-navegador.js` (a mano).

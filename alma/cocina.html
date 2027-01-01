@@ -652,6 +652,73 @@
   }
   @media (orientation: landscape) and (min-width: 900px) { .fi-foto { aspect-ratio: 16 / 7; } .lb .lb-foto.lb-blanco img { left: 70%; top: 42%; width: min(36vw, 52vh); height: min(36vw, 52vh); } }
   @media (prefers-reduced-motion: reduce) { .cm.on, .cm-mic.on, .cm-pensando i { animation: none; } }
+  /* Las formas de hacer una receta (js/alma-cocina-formas.js; Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md)): tarjetas, «Lo que usas» y la hoja «Me falta algo».
+     Un juego de colores (--fm-*) para la noche del Recetario y otro para el papel de la Ficha; la letra, la de la página (--dis, --cue). */
+  .rc { --fm-fondo: rgba(243,238,231,.09); --fm-tinta: var(--tin); --fm-suave: #CFC6BB; --fm-marca: var(--ambar); --fm-falta: #F3C9BC; --fm-foto: #D9D2C8; }
+  .cm.papel { --fm-fondo: #F5F2EE; --fm-tinta: #2B2A28; --fm-suave: #6C6760; --fm-marca: #A06A2C; --fm-falta: #8A3D1C; }
+  .fm-hoja { --fm-fondo: rgba(243,238,231,.09); --fm-tinta: var(--tin); --fm-suave: #CFC6BB; --fm-marca: var(--ambar); --fm-falta: #F3C9BC; }
+  .fm-mazo { position: relative; display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 -20px; padding: 3px 20px; -webkit-overflow-scrolling: touch; }
+  .fm-mazo::-webkit-scrollbar { display: none; }
+  .rc .fm-t { flex: 0 0 132px; scroll-snap-align: center; display: flex; flex-direction: column; gap: 3px; padding: 6px 6px 10px; border-radius: 16px; background: var(--fm-fondo); color: var(--fm-tinta); text-align: left; }
+  .rc .fm-t b { padding: 4px 5px 0; font: 600 .84rem/1.2 var(--cue); }
+  .rc .fm-t small { padding: 0 5px; color: var(--fm-suave); font-size: .74rem; line-height: 1.3; }
+  .rc .fm-t.no small { color: var(--fm-falta); }
+  .rc .fm-t[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--fm-marca); }
+  .fm-f { display: grid; grid-template: 100% / 100%; place-items: center; height: 104px; border-radius: 11px; overflow: hidden; background: var(--fm-foto, #D9D2C8); color: #5B5148; }
+  .fm-f img, .fm-uf img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; display: block; }
+  .fm-f svg, .fm-uf svg { width: 46px; height: 46px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  .fm-uf svg { width: 26px; height: 26px; }
+  .fm-t.no .fm-f img { filter: grayscale(1) opacity(.55); }
+  .fm-dato { margin: 10px 0 0; color: var(--fm-suave); font-size: .8rem; line-height: 1.4; }
+  .rc .dportada .fm-dato { margin: 0; }
+  .fm-dato b { color: var(--fm-tinta); }
+  .fm-dato a { display: inline-block; padding: 4px 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .fm-dato em { display: block; margin-top: 6px; color: var(--fm-falta); font-style: normal; font-weight: 600; }
+  .fm-uso { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .fm-uso li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 0; color: var(--fm-tinta); }
+  .fm-uf { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; overflow: hidden; background: #D9D2C8; color: #5B5148; }
+  .fm-letra { font: 400 1.2rem/1 var(--dis); }
+  .fm-un { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .fm-un b { font-size: .88rem; font-weight: 600; }
+  .fm-un small { color: var(--fm-falta); font-size: .8rem; line-height: 1.35; }
+  .rc .fm-si, .rc .fm-otra { flex: none; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--fm-tinta); font-size: .78rem; font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fm-tinta) 26%, transparent); }
+  .rc .fm-otra { margin: 4px 0; background: var(--fm-fondo); box-shadow: none; color: var(--fm-marca); }
+  .rc .fm-renglon { min-height: 44px; margin: -4px 0 -8px; color: var(--fm-suave); font-size: .8rem; line-height: 1.35; text-align: left; }
+  .rc .fm-abre { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: #24201C; color: var(--tin); font-size: .78rem; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(243,238,231,.2); }
+  .rc .fm-pasa { flex: none; margin-top: 8px; text-align: center; }
+  .fm-nota { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: #FFF6EA; color: #6B4A22; font-size: .82rem; line-height: 1.4; }
+  .fm-nota[hidden] { display: none; }
+  .cm.noche .fm-nota, .rc .escenaC .sub .fm-nota { background: #2A1E12; color: #F2D6AE; font: 500 .82rem/1.4 var(--cue); }
+  .rc .escenaC .sub .fm-nota { margin-top: 10px; }
+  .fm-velo { position: absolute; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(5,4,3,.62); animation: fmVelo .2s ease-out both; }
+  .fm-hoja { width: min(100%, 560px); max-height: calc(100% - var(--st) - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 8px calc(var(--sr) + 20px) calc(var(--sb) + 22px) calc(var(--sl) + 20px); border-radius: 22px 22px 0 0; background: #1A1613; color: var(--tin); animation: fmSube .3s cubic-bezier(.22,.61,.36,1) both; }
+  .fm-hoja header { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; padding: 8px 0 4px; background: #1A1613; }
+  .fm-hoja h3 { margin: 0; font: 400 1.4rem/1.1 var(--dis); }
+  .fm-hoja h4 { margin: 16px 0 8px; font: 600 .8rem/1.2 var(--cue); color: var(--fm-suave); }
+  .rc .fm-x { width: 44px; height: 44px; margin-right: -8px; border-radius: 50%; font-size: 1.6rem; line-height: 1; color: var(--tin); }
+  @keyframes fmVelo { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fmSube { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* La portada del documental con tarjetas: más texto que foto, y en una pantalla baja se desliza. */
+  .rc .dportada.con-formas .txt { bottom: 0; max-height: calc(100% - var(--st) - 58px); padding-bottom: calc(var(--sb) + 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
+  .rc .dportada.con-formas .txt > * { flex: none; }
+  .rc .dportada.con-formas .dvelo { background: linear-gradient(180deg, #080706 0, #080706 6%, rgba(8,7,6,0) 18%, rgba(8,7,6,0) 26%, rgba(8,7,6,.9) 52%, #080706 72%); }
+  .rc .dportada.con-formas ~ .jbar { bottom: calc(var(--sb) + 6px); }
+  .rc .dportada.con-formas:has(~ .jbar) .txt { padding-bottom: calc(var(--sb) + 70px); }
+  .rc[data-vista="A"] .dportada.con-formas .dvelo { background: linear-gradient(90deg, #080706 48%, rgba(8,7,6,.5) 62%, rgba(8,7,6,0) 80%); }
+  .rc[data-vista="A"] .dportada.con-formas .txt { bottom: 0; }
+  .rc[data-vista="A"] .dportada.con-formas .fm-mazo { margin: 0; padding: 3px; }
+  @media (max-height: 700px) { .fm-f { height: 72px; } .rc .dportada.con-formas h2 { font-size: 2.3rem; } }
+  @media (max-height: 520px) {
+    /* el teléfono acostado: la tarjeta va de lado, con la foto chica */
+    .rc .dportada .fm-t { flex: 0 0 176px; display: grid; grid-template-columns: 52px 1fr; column-gap: 6px; align-content: center; padding: 6px; }
+    .rc .dportada .fm-f { grid-row: 1 / span 2; width: 52px; height: 52px; }
+    .rc .dportada .fm-t b { align-self: end; } .rc .dportada .fm-t small { align-self: start; }
+    .rc .dportada.con-formas q { display: none; }
+    .rc .dportada.con-formas .txt { gap: 7px; }
+    /* en las Historias, «Me falta algo» va al lado del título: así no le quita alto a los ingredientes */
+    .hi-txt { position: relative; } .hi-falta { position: absolute; right: calc(var(--sr) + 22px); top: -4px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fm-velo, .fm-hoja { animation: none; } }
   /* misrecetas:inicio — Mis recetas (js/alma-cocina-misrecetas.js): la lista sobre arena, la hoja y el ambiente «calle».
      Decisión 262 (docs/decisiones/262-mis-recetas.md) */
   .cm.papel.mias { background: #F4EFE8; }
@@ -895,7 +962,8 @@
 </div>
 <script src="../ds/movimiento.js?v=2026-12-28-micro" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
-<script src="../js/alma-recetario.js?v=2026-12-31-segura"></script>
+<script src="../js/alma-cocina-formas.js?v=2026-12-31"></script>
+<script src="../js/alma-recetario.js?v=2026-12-31-formas2"></script>
 <script src="../js/alma-cocina.js?v=2026-12-31-segura"></script>
 <script src="../js/alma-cocina-libro.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
@@ -905,8 +973,8 @@
 <script src="../js/alma-cocina-recetas.js?v=2026-12-29-poche"></script>
 <script src="../js/sa-perfil-oficio.js?v=2026-12-31-letra-pie"></script>
 <script src="../js/alma-cocina-misrecetas.js?v=2026-12-31"></script>
-<script src="../js/alma-cocina-mia.js?v=2026-12-31-mis-recetas"></script>
-<script src="../js/alma-cocina-jam.js?v=2026-12-18-jam"></script>
+<script src="../js/alma-cocina-mia.js?v=2026-12-31-formas2"></script>
+<script src="../js/alma-cocina-jam.js?v=2026-12-31-formas"></script>
 <script src="../js/alma-cocina-entrada.js?v=2026-12-31-letra-recetas"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
@@ -946,8 +1014,8 @@
     if (!s.abierto && window.CocinaLibro) { var l = CocinaLibro.estado(); return { pagina: "libro", hoja: l.hoja, titulo: l.titulo }; }
     var P = Recetario.PASOS || [], n = typeof s.pant === "number" ? s.pant : 0;
     var t = (Recetario.TERM || []).filter(function (x) { return x.c === s.term; })[0];
-    return { pagina: "recetario", pant: s.pant, term: s.term, dia: s.dia, receta: Recetario.RECETA && Recetario.RECETA.nombre,
-      paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t ? t.n : "", minimo: t ? Recetario.minimoDe(t.c) : 0, jam: window.CocinaJam ? CocinaJam.linea() : "" };
+    return { pagina: "recetario", pant: s.pant, term: Recetario.forma() === "sousvide" ? s.term : undefined, dia: s.dia, receta: Recetario.nombre(),
+      paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t && Recetario.forma() === "sousvide" ? t.n : "", minimo: t && Recetario.forma() === "sousvide" ? Recetario.minimoDe(t.c) : 0, jam: window.CocinaJam ? CocinaJam.linea() : "" };
   }
   /* contar: cada cambio de la Cocina. Lo guarda Alma (AlmaCocina) y lo mira el GIF de la cocina (js/alma-cocina-gif.js:
      solo mientras se cocina, en sus 4 momentos y nunca seguidos). */

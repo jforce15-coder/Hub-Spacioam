@@ -271,6 +271,9 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Formas de hacer una receta, cada forma nueva con su fuente y su tiempo, 71 °C en carne molida y huevo y 74 °C en ave, cambiar de forma sin repetir pasos, el reemplazo de lo que falta y nada al Hub (dobles)
+        # 31-dic-2026: Juan eligió «B · Tarjetas de formas» en el banco de Cocina (Decisión 265).
+        run: node .github/cocina-formas.js
       - name: Mis recetas, lo que la persona no dijo no aparece, la temperatura segura va siempre, nada se guarda ni se borra sin su sí en otro mensaje y cada quien ve solo lo suyo (dobles)
         # 31-dic-2026: Juan quiso guardar sus recetas contándolas y corregirlas con «le faltó…» (Decisión 262).
         run: node .github/mis-recetas.js

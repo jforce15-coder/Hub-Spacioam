@@ -4367,7 +4367,7 @@ window.SAPulso = {
         if (document.documentElement.hasAttribute("data-clubs") !== !!e.clubs) { document.documentElement.toggleAttribute("data-clubs", !!e.clubs); if (window.AlmaTablero && AlmaTablero.menuVer) AlmaTablero.menuVer(); }   // Clubs en el menú (js/alma-tablero.js, solo «clubs»). Decisión 067 (docs/decisiones/067-clubs-grupo-privado.md)
         document.documentElement.toggleAttribute("data-entretenimiento", !!e.entretenimiento);   // la app abre los cuadros de Entretenimiento (alma-app EntretenimientoReglas, XboxVista con Better xCloud); sin ella, cada cuadro abre su página (js/alma-tablero.js, entAbrir)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
-        $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
+        diagApp = !!e.diagBle;   // una app que sabe abrir el diagnóstico del anillo (DiagnosticoAnillo.swift); su fila, en estabFila
         estabApp = !!e.estabilizador; estabWear = !!e.estabWear; estabFila();   // el estabilizador en Wearables (alma-app Wearables.swift): solo el principal
         $("b-probar").textContent = e.estado === "hablando" || e.estado === "conectando" ? "Pausar" : "Probar ahora";
         /* Diagnóstico: qué pasó la última vez (sirve para ver dónde se queda con el teléfono bloqueado) */
@@ -4902,8 +4902,9 @@ window.SAPulso = {
      al llegar cualquiera de los dos. Una app que ya lo tiene en Wearables (estado.estabWear) abre su detalle (calibrar con la
      roca, el servicio y el explorador como Avanzado); una de antes, el explorador. Con su tarjeta ya en Wearables, la fila
      se esconde (la tarjeta abre lo mismo). vozConfig deja lista la sesión para «Mandar al Hub». */
-  var estabApp = false, estabWear = false;
+  var estabApp = false, estabWear = false, diagApp = false;
   function estabFila() {
+    $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !(diagApp && esPrincipalYa());   // el diagnóstico del anillo: la misma regla
     var tarjeta = (AJ.wear || []).some(function (w) { return w && w.id === "estabilizador"; });
     $("b-estab").hidden = $("n-estab").hidden = $("g-estab").hidden = !(estabApp && esPrincipalYa() && !tarjeta);
     ajResumir();

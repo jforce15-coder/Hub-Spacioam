@@ -118,12 +118,18 @@ function anilloCortesLeer_() {
    Hoy el anillo llega a la app como control de música y otra app de audio (Spotify) se lo quita. Juan aprobó leerlo directo
    por Bluetooth; antes hay que saber qué manda. En la app, Ajustes → Alma con el anillo → «Diagnóstico del anillo
    (Bluetooth)» (DiagnosticoAnillo.swift) se conecta, se suscribe a todo y anota lo que llega con las marcas de Juan
-   («1 toque», «2 toques», «largo»). «Mandar al Hub» llega aquí (action anilloBle, con la sesión) y se guarda SOLO el último
-   diagnóstico por usuario en la propiedad ANILLO_BLE_<clave> (la clave no es el correo), recortado para que quepa (una
+   («1 toque», «2 toques», «largo»). «Mandar al Hub» llega aquí (action anilloBle, con la sesión del administrador
+   principal) y se guarda SOLO el último diagnóstico por usuario en la propiedad ANILLO_BLE_<clave> (la clave no es el correo), recortado para que quepa (una
    propiedad aguanta ~9 KB). El robot lo lee con «anillo» (anilloLeer_, campo ble) para mapear los toques (paso 2).
    Sin datos personales: solo los campos conocidos, sin correos, enlaces ni teléfonos, y el nombre del aparato se quita si
    lleva «de …» o «'s» (la app ya quita los que parecen de persona). */
 var ANILLO_BLE_MAX_ = 8500;
+/* Lo que la app manda del anillo y del estabilizador entra solo con la sesión del administrador principal. Devuelve null si
+   puede, o lo que se contesta. Sin sesión se contesta antes de vozWebAdmin_, que con la llave del Hub toma al principal. */
+function anilloSoloPrincipal_(ses) {
+  if (!ses || !ses.email) return { ok: false, error: 'Entra a Alma con tu sesión y vuelve a intentar.', codigo: 'sin_sesion' };
+  return esAdminPrincipal_(vozWebAdmin_(ses)) ? null : { ok: false, error: 'Solo el administrador principal.', codigo: 'no_principal' };
+}
 function anilloBleTexto_(t, n) {
   return String(t == null ? '' : t).replace(/[\w.%+-]+@[\w.-]+\.[a-z]{2,}/gi, '(correo)').replace(/https?:\/\/\S+/g, '(enlace)')
     .replace(/\+?\d[\d \-]{6,}\d/g, '(número)').replace(/\s+/g, ' ').trim().slice(0, n || 60);
@@ -168,14 +174,13 @@ function anilloBleRecortar_(r, max) {
   while (largo() > max && r.servicios.length) r.servicios.pop();
   return largo() > max ? null : r;
 }
-function anilloBleGuardar_(ses, body) { return bleDiagGuardar_(ses, body, 'ANILLO_BLE_', false); }
+function anilloBleGuardar_(ses, body) { return bleDiagGuardar_(ses, body, 'ANILLO_BLE_'); }
 /* Guarda un diagnóstico por Bluetooth (el del anillo o el del estabilizador: el mismo formato) bajo <prefijo><clave>.
-   soloPrincipal: el Explorador del estabilizador es solo del administrador principal. */
-function bleDiagGuardar_(ses, body, prefijo, soloPrincipal, tope) {
+   Los dos son solo del administrador principal (anilloSoloPrincipal_). */
+function bleDiagGuardar_(ses, body, prefijo, tope) {
   tope = tope || { hex: 64, max: ANILLO_BLE_MAX_ };
-  var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
-  if (soloPrincipal && !esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal.', codigo: 'no_principal' };
-  var d = body && body.diagnostico; if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, error: 'vacio' };
+  var no = anilloSoloPrincipal_(ses); if (no) return no;
+  var adm = vozWebAdmin_(ses), d = body && body.diagnostico; if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, error: 'vacio' };
   var c = CacheService.getScriptCache(), k = prefijo.toLowerCase() + Math.floor(Date.now() / 60000), n = Number(c.get(k) || 0);
   if (n > 10) return { ok: false, error: 'demasiados' };
   c.put(k, String(n + 1), 120);
@@ -219,11 +224,13 @@ function anilloBleLeer_(prefijo) {
    ya manda sin repetidos y con ±3 s alrededor de cada marca (EstabilizadorReglas.swift, Estab.registro); aquí cabe hasta
    ESTAB_BLE_MAX_ (en partes) con el hex hasta 128 (la actitud entera). */
 var ESTAB_BLE_MAX_ = 30500;
-function estabBleGuardar_(ses, body) { return bleDiagGuardar_(ses, body, 'ESTAB_BLE_', true, { hex: 128, max: ESTAB_BLE_MAX_ }); }
+function estabBleGuardar_(ses, body) { return bleDiagGuardar_(ses, body, 'ESTAB_BLE_', { hex: 128, max: ESTAB_BLE_MAX_ }); }
 
 /* ── Lectura del anillo (Juan, 16-nov-2026, rebanada 2 del anillo) ──────────────────────────────────────────────────────
    La app de iPhone lee el anillo QRing por Bluetooth (AnilloAlma.swift: batería, pasos, ritmo, oxígeno, ajustes) y, como
-   mucho cada 10 min, manda aquí lo último que leyó con su hora (action anilloResumen, con la sesión). Se guarda SOLO lo
+   mucho cada 10 min, manda aquí lo último que leyó con su hora (action anilloResumen). Entra solo con la sesión del
+   administrador principal, el mismo que la lee (anilloSoloPrincipal_); lo demás se contesta claro y la app conserva lo leído
+   en el teléfono. Se guarda SOLO lo
    último por usuario en ANILLO_RES_<clave> (la clave no es el correo): números con su hora, sin nombres ni aparatos.
    Así Alma lo dice también por WhatsApp, en el chat o por teléfono cuando el iPhone no está (herramienta «anillo» del chat,
    agente.js): «80 % de batería, leída hace 2 h». En la app, la voz lo lee en vivo con sus herramientas de cliente
@@ -260,8 +267,8 @@ function anilloResOrdenar_(r, base, ahora) {
 }
 function anilloResClave_(adm) { return 'ANILLO_RES_' + retClave_(adm).slice(8); }
 function anilloResumenGuardar_(ses, body) {
-  var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
-  var r = body && body.resumen; if (!r || typeof r !== 'object' || Array.isArray(r)) return { ok: false, error: 'vacio' };
+  var no = anilloSoloPrincipal_(ses); if (no) return no;
+  var adm = vozWebAdmin_(ses), r = body && body.resumen; if (!r || typeof r !== 'object' || Array.isArray(r)) return { ok: false, error: 'vacio' };
   var c = CacheService.getScriptCache(), k = 'anillo_res_' + Math.floor(Date.now() / 60000), n = Number(c.get(k) || 0);
   if (n > 10) return { ok: false, error: 'demasiados' };
   c.put(k, String(n + 1), 120);

@@ -242,7 +242,7 @@
   .ficha .tit small { font: 700 .68rem var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
   .ficha .cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
   .ficha .estado { margin: 0 0 6px; font: 600 .74rem var(--body); color: var(--tenue); }
-  .ficha .estado.ok { color: var(--listo); }
+  .ficha .estado.ok { color: var(--listo); } .ficha .pildora + .estado { margin: 10px 0 6px; }
   .ficha .fila { display: grid; grid-template-columns: 96px 1fr; min-height: 44px; gap: 8px; width: 100%; align-items: baseline; border: 0; border-top: 1px solid rgba(52,48,44,.12); padding: 7px 4px; background: none; text-align: left; color: var(--grafito); }
   .ficha .fila small { font: 700 .68rem var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
   .ficha .fila span { font: 600 .9rem/1.25 var(--mano); }
@@ -842,6 +842,7 @@
     guardar(true).then(function (g) { return g && g.ok ? pedir("creadorPrecio", { id: S.escena.id, que: que, ns: ns }) : { ok: false, error: "No pude guardar la escena, así que no hay precio todavía." }; }).then(function (r) {
       if (PG !== yo) return;   // se cerró o se pidió otro
       if (!r || !r.ok) { nota.textContent = (r && r.error) || "No pude sacar la cuenta."; botonPago("Reintentar", function () { verPrecio(que, ns); }); return; }
+      if (que === "still" && S.uno && S.uno.encendido !== r.encendido) { S.uno.encendido = r.encendido; pintarFicha(); pintarHacer(); }
       if (r.hechos && r.hechos.length) ponerHechos(r.hechos, yo.firmas);   // ya estaban hechos y aquí no se sabía
       r.partidas.concat([{ texto: "Total", precio: r.precio, total: true }]).forEach(function (x) { var f = el("li", x.total ? "total" : "", x.texto); f.appendChild(el("b", "", x.precio)); li.appendChild(f); });
       r.falta.forEach(function (t) { li.appendChild(el("li", "falta", t)); });

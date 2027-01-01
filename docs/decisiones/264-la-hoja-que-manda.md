@@ -19,6 +19,15 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
 - Claude puede cambiar un personaje cuando se lo piden, pero nunca aprobarlo ni decir que un still está hecho: lo que mande de eso se ignora.
 - Si `hojas.json` no se puede leer, no se guarda encima y se dice.
 
+## El still de cada panel (T2)
+- **Apagado de fábrica.** Hacen falta dos propiedades que pone Juan: `CREADOR_TOPE_MES` (US$ al mes, uno solo para todo el Modo creador)
+  y `CREADOR_ENCENDIDO` = `si`. Sin tope no enciende, y ningún código las escribe.
+- Quien genera recibe la copia exacta de lo que se aprobó: no vuelve a leer la escena ni las hojas.
+- Las referencias son las láminas **a lápiz** de la hoja aprobada (entre todos los que salen, 4): no cuestan, así que el still vale solo
+  su imagen. Se guardan una vez por versión de la hoja y desde ahí mandan las guardadas.
+- `stills-<escena>.json` dice qué stills hizo el Hub, con qué hoja y versión de cada personaje. Manda sobre lo que diga la escena.
+- Lo que falla se devuelve al tope; lo que no se sabe si salió, no.
+
 ## Por qué
 - **Una copia en cada escena:** es lo que había; dos copias terminan distintas.
 - **Aprobar solo al generar el still:** se gastaría antes de haber dicho «así es».
@@ -34,10 +43,5 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
 - `apps-script/creadorprecio.js` pone la puerta de lo que cuesta: relee la escena y las hojas del Drive, exige la hoja aprobada de quienes
   salen y un sí que vale una vez para ese precio exacto. El último precio visto es el único que vale, lo que se está haciendo
   queda apartado por panel, y el modelo aprobado se usa o no se usa ninguno. Lo revisa `.github/creador-precio.js`.
-- `apps-script/creadorstill.js` hace el still, y solo lo llama esa puerta con la copia exacta de lo aprobado. **Apagado de fábrica**: hacen
-  falta dos propiedades que pone Juan, `CREADOR_TOPE_MES` (US$ al mes, uno solo para todo el Modo creador) y `CREADOR_ENCENDIDO` = `si`.
-  Sin tope no enciende, y ningún código las escribe. Lo revisa `.github/creador-still.js`.
-- Las referencias del still son las láminas **a lápiz** de la hoja aprobada (entre todos los que salen, 4): no cuestan, así que el still
-  vale solo su imagen. Se guardan una vez por versión de la hoja y desde ahí mandan las guardadas.
-- `stills-<escena>.json` dice qué stills hizo el Hub, con qué hoja y versión de cada personaje. Manda sobre lo que diga la escena.
+- `apps-script/creadorstill.js` hace el still, y solo lo llama esa puerta. Lo revisa `.github/creador-still.js`.
 - `.github/creador-hoja.js` corre el lápiz y las funciones del Hub con un Drive de mentira.

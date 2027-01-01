@@ -1,4 +1,4 @@
-/* LOS EFECTOS DE ALMA, en un navegador (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, reglas 15 a 20; Decisión 270 (docs/decisiones/270-efectos-sutiles.md)). La parte sin navegador es la 6 de .github/microanimaciones.js y corre en cada PR.
+/* LOS EFECTOS DE ALMA, en un navegador (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, reglas 15 a 20; Decisión 272 (docs/decisiones/272-efectos-sutiles.md)). La parte sin navegador es la 6 de .github/microanimaciones.js y corre en cada PR.
    Abre el inicio y la Cocina de verdad (sesión y Hub de mentira) en el iPhone (390 x 844) y el iPad (820 x 1180), normal y con
    «reducir movimiento», y revisa que:
    1. mientras Alma prepara su respuesta, la luz recorre la orilla del cuadro de escribir y los puntos vivos se mueven; al

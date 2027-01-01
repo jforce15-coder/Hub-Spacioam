@@ -273,7 +273,7 @@
   }
   function enfocar(x) { if (x) { try { x.focus({ preventScroll: true }); } catch (e) {} } }
   function centrar(el) { Array.prototype.forEach.call(el.querySelectorAll('.fm-mazo'), function (m) { var t = m.querySelector('[aria-pressed="true"]'); if (t) m.scrollLeft = t.offsetLeft - (m.clientWidth - t.offsetWidth) / 2; }); }
-  /* La foto que se abre (SAMov.lugar; ds/movimiento.md, regla 18; Decisión 270 (docs/decisiones/270-efectos-sutiles.md)): la elegida se ensancha y la de antes le deja su lugar. */
+  /* La foto que se abre (SAMov.lugar; ds/movimiento.md, regla 18; Decisión 272 (docs/decisiones/272-efectos-sutiles.md)): la elegida se ensancha y la de antes le deja su lugar. */
   function abrirFoto(el, antes) { var M = w.SAMov; if (M && M.lugar) Array.prototype.forEach.call(el.querySelectorAll('.fm-mazo'), function (m) { M.lugar(m.querySelector('[aria-pressed="true"]'), m.querySelector('[data-v="' + antes + '"]')); }); }
   function cerrar(el, volver) {
     var v = el.querySelector('.fm-velo'); if (!v) return false;

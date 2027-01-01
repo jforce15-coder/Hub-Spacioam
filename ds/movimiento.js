@@ -189,7 +189,7 @@
       a.onfinish = function () { fin(); if (!vuelve && en.boxShadow !== "none") hoja.animate([{ boxShadow: "0 0 0 rgba(62,63,63,0)" }, { boxShadow: en.boxShadow }], { duration: token("--micro-d", 260), easing: curva }); };
       return { fin: fin };
     },
-    /* ── Efectos de Alma (Juan, 1-ene-2027, banco «Ocho movimientos nuevos para Alma»: **A · Sutil**; Decisión 270 (docs/decisiones/270-efectos-sutiles.md); ds/movimiento.md, reglas 15 a 19). «Every movement should have a chain effect and a
+    /* ── Efectos de Alma (Juan, 1-ene-2027, banco «Ocho movimientos nuevos para Alma»: **A · Sutil**; Decisión 272 (docs/decisiones/272-efectos-sutiles.md); ds/movimiento.md, reglas 15 a 19). «Every movement should have a chain effect and a
        recoil. Very subtle but present»: lo que se mueve arrastra a lo de al lado y retrocede una vez, apenas. ── */
 
     /* 15 · la luz que recorre: mientras Alma prepara su respuesta, una luz con los colores de su halo da vueltas por la orilla

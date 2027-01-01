@@ -14,7 +14,7 @@
       detalle de la Tarjeta de la hora (se lo traga su pieza), el botón «En silencio / Con voz» de la llamada (ícono y
       texto), «Avísame 10 min antes» de Tu día y los pasos de la Prueba guiada (anillo a casilla), los interruptores de
       Ajustes y el pop de sa-nav (aplastar y estirar, con los mismos números).
-   6. Los efectos de Alma (Juan, 1-ene-2027: A · Sutil; reglas 15 a 20; Decisión 270 (docs/decisiones/270-efectos-sutiles.md)): cada uno
+   6. Los efectos de Alma (Juan, 1-ene-2027: A · Sutil; reglas 15 a 20; Decisión 272 (docs/decisiones/272-efectos-sutiles.md)): cada uno
       en su pantalla y con su verdad (la onda solo después del «sí» del Hub, los puntos solo con señal de verdad), un solo reloj
       que se apaga, y nada con «reducir movimiento». Con navegador: .github/efectos-alma-navegador.js
    Con navegador (a mano): node .github/microanimaciones-navegador.js [--capturas <carpeta>]

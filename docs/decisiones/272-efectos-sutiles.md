@@ -1,4 +1,4 @@
-# 270 · Los efectos de Alma: sutiles, en cadena y con su verdad
+# 272 · Los efectos de Alma: sutiles, en cadena y con su verdad
 **Estado:** vigente
 **Fecha:** 1-ene-2027 · **Quién decidió:** Juan
 

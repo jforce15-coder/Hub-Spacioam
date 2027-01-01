@@ -424,7 +424,7 @@
         pens = el("div", "sa-chat-msg sa-chat-msg--otro" + (junto ? " sa-chat-msg--sigue" : ""), '<div class="sa-chat-fila">' +
           (msn ? '<div class="sa-chat-puntos"><i></i><i></i><i></i></div>' : '<div class="sa-chat-pensando"><span class="sa-chat-barra"></span><span class="sa-chat-barra"></span></div>') + '</div>');
         pens.setAttribute("role", "status"); pens.setAttribute("aria-label", msn ? "Alma está escribiendo" : "Alma está pensando");
-        vivos(); cont.appendChild(pens); listo(); if (o.alPensando) o.alPensando(true);   // los puntos vivos (SAMov.puntos); sin SAMov, los tres puntos. Decisión 270 (docs/decisiones/270-efectos-sutiles.md)
+        vivos(); cont.appendChild(pens); listo(); if (o.alPensando) o.alPensando(true);   // los puntos vivos (SAMov.puntos); sin SAMov, los tres puntos. Decisión 272 (docs/decisiones/272-efectos-sutiles.md)
       },
       /* Un repintado: on antes de los mensajes (salen todos en una línea); al final, la última tarjeta completa. */
       lote: function (on) { lote = on; var t = on ? null : tarjetas().pop(); if (t) raiz.SAPasos.encoger(t, false); },

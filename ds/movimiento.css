@@ -56,7 +56,7 @@
 @keyframes sa-crece-asienta { 0% { opacity: 0; transform: scale(.94); } 55% { opacity: 1; transform: scale(1.012, .992); } 80% { transform: scale(.998, 1.002); } 100% { opacity: 1; transform: none; } }
 /* 6 · nada salta: SAMov.quitar() cierra el hueco */
 .sa-se-va { overflow: hidden; transition: height 240ms var(--ease, ease), opacity 160ms ease, margin 240ms var(--ease, ease), padding 240ms var(--ease, ease); }
-/* ── Efectos de Alma (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, reglas 15 a 19; Decisión 270 (docs/decisiones/270-efectos-sutiles.md)) ── */
+/* ── Efectos de Alma (Juan, 1-ene-2027: A · Sutil; ds/movimiento.md, reglas 15 a 19; Decisión 272 (docs/decisiones/272-efectos-sutiles.md)) ── */
 /* 15 · la luz que recorre (SAMov.luz): la máscara deja ver la orilla (1.7px) entera y, adentro, apenas un reflejo */
 sa-luz { position: absolute; inset: 0; z-index: 0; display: block; box-sizing: border-box; padding: 1.7px; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .4s var(--ease, ease);
   -webkit-mask: linear-gradient(rgba(0,0,0,.88) 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;

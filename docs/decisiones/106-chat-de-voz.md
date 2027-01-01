@@ -19,7 +19,8 @@ su nota se cortó y dijo «ejecuta lo que recibiste, ignora cortes».
   **Cambió el 26-dic-2026** (Juan: «Debería ser una mezcla… C es el que más me gusta porque usa la isla para mostrar el estado: leyendo
   mensajes, buscando la reserva, etcétera. Y lo que sí quisiera conservar de A es el header»): la píldora ya no lleva el tema ni crece;
   es la **isla** y dice qué hace Alma. Debajo, siempre a la vista, el **Tema fijo** de A dice de qué hablan
-  («En llamada · 0:42», el título y su línea). Los pasos con ✓ que A llevaba ahí no van: el estado lo dice la isla, una sola vez;
+  («En llamada · 0:42», el título y su línea). Los pasos con ✓ que A llevaba ahí no van: el estado lo dice la isla, una sola vez. En el teléfono la isla
+  tiene su propio renglón (entre atrás y los tres círculos no cabe una frase), con «En llamada» a su derecha;
   va igual en voz y en texto (Decisión 230) y se queda al colgar. En un tema de la lista de Chats no va: la isla ya lo dice.
 - **Lo que dice la isla es verdad o no se dice.** Sale de la herramienta que Alma está usando: la voz de la página y la de la app la
   avisan por la misma puerta (`sa-voz-herramienta`), y con la secretaria el Hub dice cuál usa por dentro (agEjecutar_ la anota en

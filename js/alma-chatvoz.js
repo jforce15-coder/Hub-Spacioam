@@ -193,13 +193,12 @@
       "@media (max-width:699px){.cv-arriba[data-modo='llamada']:has(.cv-expande){grid-template-columns:auto 1fr auto}}",
       ".cv-izq,.cv-der{display:flex;gap:8px;min-width:0}.cv-izq{justify-self:start}.cv-der{justify-self:end}",
       ".cv-cab{min-width:0;display:flex;justify-content:center}",
-      ".cv-pt{position:relative;max-width:210px;min-height:44px;border:0;border-radius:22px;display:flex;align-items:center;gap:9px;padding:0 14px;overflow:hidden;color:#FFFDFB;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6);font:inherit;" +
+      ".cv-pt{position:relative;max-width:240px;min-height:44px;border:0;border-radius:22px;display:flex;align-items:center;gap:9px;padding:0 14px;overflow:hidden;color:#FFFDFB;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6);font:inherit;" +
         "transition:max-width .6s cubic-bezier(.3,1.15,.5,1),min-height .6s cubic-bezier(.3,1.15,.5,1)}",
       ".cv-pulso{flex:none;width:9px;height:9px;border-radius:50%;background:" + TONO.acento + "}",
       ".cv-pt.cv-late .cv-pulso{animation:cv-ahora 1.6s ease-out infinite}",
       "@keyframes cv-ahora{0%{box-shadow:0 0 0 0 rgba(233,130,106,.6)}100%{box-shadow:0 0 0 9px rgba(233,130,106,0)}}",
-      /* en voz hay menos ancho (tres círculos a su derecha): lo que no cabe en un renglón va en dos, nunca cortado */
-      ".cv-c{min-width:0;font:600 12.5px/1.2 Montserrat,system-ui,sans-serif;text-wrap:balance;overflow:hidden;text-overflow:ellipsis}",
+      ".cv-c{min-width:0;font:600 12.5px/1.2 Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-di{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}",
       /* el Tema fijo (el encabezado de A): siempre a la vista, en voz y en texto, alineado con el hilo. Su letra es la de los títulos
          (--letra-alma), y su renglón chico la de los rótulos. En un tema de la lista de Chats no va: la isla ya dice quién y de qué */
@@ -210,7 +209,13 @@
       ".cv-fijo b{font:500 22px/1.2 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-fijo small{margin-top:3px;font:500 13px/1.3 Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cv-fijo small:empty{display:none}",
       ".cv-fijo.cv-cambia>:not(.cv-ll){animation:cv-linea .5s ease both}",
-      "@media (max-width:350px){.cv-cab{grid-row:2;grid-column:1/-1}.cv-der{grid-column:3}}",
+      /* en el teléfono, entre atrás y los tres círculos no cabe una frase: la isla baja a su renglón, siempre en una línea y fuera de la
+         isla negra del aparato, con «En llamada» a su derecha. Los círculos no se mueven */
+      "@media (max-width:560px){.cv-arriba:not(:has(.cv-tm)) .cv-cab{grid-row:2;grid-column:1/-1;justify-content:flex-start}.cv-arriba .cv-der{grid-column:3}.cv-pt:not(.cv-tm){min-height:32px;border-radius:16px}" +
+        ".cv-fijo{position:relative;min-height:46px}.cv-fijo .cv-ll{position:absolute;right:4px;bottom:calc(100% + 10px);margin:0;line-height:32px;letter-spacing:.14em}}",
+      "@media (max-width:374px){.cv-fijo .cv-ll{display:none}}",
+      /* sin barra de estado (el iPhone acostado) la isla de la página ocupa ese lugar: la cabeza empieza debajo */
+      "html.isla-libre .cv-arriba{padding-top:calc(12px + var(--isla-banda,0px))}",
       ".cv-g{display:none;min-width:0;text-align:left}",
       ".cv-g b{display:block;font:500 17px/1.25 var(--letra-alma,Montserrat,sans-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".cv-g small{display:block;margin-top:3px;font:500 11.5px Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -317,6 +322,11 @@
       H + " .sa-chat-sep," + H + " .sa-chat-hora{color:rgba(255,253,251,.82)}",
       "#sa-nav-root .san-chat.cvt .sa-chat-puntos{" + p.claroLiviano + "}",
       "#sa-nav-root .san-chat.cvt .sa-chat-pildora{color:#FFFDFB;background:rgba(40,42,42,.86)}",
+      /* «¿En qué te ayudo?» es para el chat vacío: con un mensaje de cualquiera de los dos, o los datos del tema, ya no va */
+      "#sa-nav-root .san-chat.cvt:has(.san-msgs .sa-chat-msg) .san-vacio{display:none}",
+      /* con el teclado abierto el saludo cede su lugar: si no, empujaba el cuadro y «Enviar» debajo del teclado. En la app la ventana
+         baja (max-height); en Safari solo se corre (cv-tec, lo pone teclado()) */
+      "#sa-nav-root .san-chat.cvt .san-vacio{flex:0 1 auto;min-height:0;overflow:hidden}#sa-nav-root .san-chat.cvt.cv-tec .san-vacio>:not(h3){display:none}@media (max-height:560px){#sa-nav-root .san-chat.cvt .san-vacio>:not(h3){display:none}}",
       "#sa-nav-root .san-chat.cvt .san-vacio h3{color:#FFFDFB}#sa-nav-root .san-chat.cvt .san-vacio p{color:rgba(255,253,251,.82)}",
       /* el menú «⋯» y los emojis de sa-nav viven dentro de las piezas (los mueve vestir) */
       "#sa-nav-root .san-chat.cvt .cv-arriba .san-menu3{top:calc(100% - 2px);right:12px}",
@@ -502,7 +512,7 @@
     var vv = w.visualViewport; if (!vv || !S.c) return;
     var t = Math.max(0, Math.round(w.innerHeight - vv.height - (vv.offsetTop || 0)));
     if (Math.abs(t - S.tecl) < 4) return;
-    S.tecl = t; S.c.style.setProperty("--cv-tecl", t + "px"); medirYa(); if (S.voz) roca(true);
+    S.tecl = t; S.c.style.setProperty("--cv-tecl", t + "px"); S.c.classList.toggle("cv-tec", t > 120); medirYa(); if (S.voz) roca(true);
     /* escribiendo la acomoda sa-nav (onResize): si Safari solo corrió la página, no se enteraba y la roca tapaba «Enviar» */
     else requestAnimationFrame(function () { try { w.dispatchEvent(new Event("resize")); } catch (e) {} });
   }

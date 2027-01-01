@@ -26,6 +26,7 @@ function caja(op) {
     console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, String, Number, Object, Array, RegExp, Error,
     CFG: { TZ: 'America/Guatemala' },
     Utilities: { formatDate: (d) => new Date(d).toISOString().slice(0, 10) },
+    rmiFueraDeBusqueda_: () => " and not 'recetas1' in parents",
     norm_: t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(),
     esAdminPrincipal_: a => !!(a && a.principal),
     DriveApp: { searchFiles: q => { if (op.sinDrive) throw new Error('Drive caído'); consultas.drive.push(q); let i = 0; return { hasNext: () => i < drive.length, next: () => drive[i++] }; } },
@@ -58,7 +59,7 @@ const JUAN = { email: 'p@x', principal: true };
   ok(!r.fotos.concat(r.archivos).some(a => a.drive_id === 'd5'), '3 · lo que no habla del tema no sale (factura de luz)');
   ok(!r.archivos.some(a => /\.txt$/.test(a.nombre)), '3 · el texto sacado de la Biblioteca no se repite junto a su original');
   const q = c.consultas.drive[0] || '';
-  ok(/trashed = false/.test(q) && /mimeType != 'application\/vnd\.google-apps\.spreadsheet'/.test(q) && /mimeType != 'application\/vnd\.google-apps\.folder'/.test(q) && /fullText contains 'keyboard'/.test(q), '4 · Drive: sin la hoja del sistema ni carpetas, por lo que dice');
+  ok(/trashed = false/.test(q) && /mimeType != 'application\/vnd\.google-apps\.spreadsheet'/.test(q) && /mimeType != 'application\/vnd\.google-apps\.folder'/.test(q) && /fullText contains 'keyboard'/.test(q) && / and not 'recetas1' in parents$/.test(q), '4 · Drive: sin la hoja del sistema ni carpetas, por lo que dice');
   c.ctx.buscarTodo_(JUAN, { texto: "teclado' or name contains 'x" });
   ok(!/contains 'x'|' or /.test(c.consultas.drive[1] || ''), '4 · no se le pueden meter comillas a la consulta de Drive');
   ok(/^keyboard newer_than:\d+d$/.test(c.consultas.gmail[0] || ''), '4 · Gmail: la palabra, del último año');

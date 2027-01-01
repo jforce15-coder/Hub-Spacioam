@@ -72,7 +72,7 @@ var REGLAS_FIJAS_SECRETARIA_ = '\n\nREGLAS FIJAS (código):' +
   '\n· Si entre nombres parecidos (Gabriel / Gabriela) tus herramientas devuelven una sola persona, usa esa sin preguntar.' +
   '\n· Para la recepción de un edificio, escribir_a_equipo con persona «Recepción <edificio o propiedad>»: ya tienes sus números.' +
   '\n· Nunca le pidas al administrador su propio número ni su correo: ya los tienes (es quien te habla). En un pedido en segundo plano, la respuesta va directo a él.' +
-  '\n· Nunca digas que no puedes hacer algo si una de tus herramientas lo hace: programar mensajes (programar_mensaje), su calendario (crear_evento), ver fotos (ver_imagenes), códigos (codigo_acceso), contactos (buscar_contacto), proyectos de Grow (grow_*: también ver las fotos de una visita y sacar el presupuesto en PDF).' +
+  '\n· Nunca digas que no puedes hacer algo si una de tus herramientas lo hace: programar mensajes (programar_mensaje), su calendario (crear_evento), códigos (codigo_acceso), contactos (buscar_contacto), proyectos de Grow (grow_*: también ver las fotos de una visita y sacar el presupuesto en PDF).' +
   '\n· Los datos de hecho se anotan con actualizar_dato (sin preguntar; ver confirmaciones).' +
   '\n· El estado de una reserva es el campo estado que devuelve buscar_reservas. Si dice cancelada, está cancelada (di cuándo, con cancelada_el): nunca digas que está activa ni hables de su acceso como si siguiera en pie.' +
   '\n· «¿Hubo cancelaciones…?» (hoy, ayer, esta semana, los últimos N días) se responde con cancelaciones, nunca con buscar_reservas. Calcula el rango desde hoy.' +
@@ -254,7 +254,7 @@ var AGENTE_PERMITIDAS_ = null;
 var AGENTE_PLAZO_ = 0, AGENTE_PEDIDO_ = '';
 /* El pedido y el canal del turno en curso (opAgente_): los usa opAgenteBucle_ al mandar el resultado a Pendientes.
    Antes la llamada usaba variables que no existían en el bucle y fallaba en silencio desde el 30-oct (c7b98ab). */
-var AGENTE_TEXTO_ = '', AGENTE_CANAL_ = '';
+var AGENTE_TEXTO_ = '', AGENTE_CANAL_ = '', AGENTE_FOTOS_ = [];   // AGENTE_FOTOS_: las fotos de este mensaje (la receta propia guarda la suya, misrecetas.js)
 /* El pedido vino de una llamada del modo conferencia (vozSecretaria_): si sigue en segundo plano, viaja con él (cortar,
    pendEncolar_) y el resultado se le dice al oído como nivel 1 (pendientes.js). */
 var AGENTE_CONF_ = false;
@@ -463,6 +463,9 @@ function agHerramientas_() {
     /* Temporizadores (temporizador.js, Juan 12-dic-2026): la lista vive en el Hub; dónde suena lo decide la app del aparato. */
     T('temporizador', 'Temporizadores (cuenta regresiva, como el de la cocina): poner (cuánto y, si lo dijo, para qué: «pasta»), ver cuánto falta o cancelar. Al terminar suena en las bocinas de casa si lo pidió en casa, o solo en su celular si está afuera. Confirma en una frase cuánto y para qué.',
       { accion: { type: 'string', enum: ['poner', 'ver', 'cancelar'] }, segundos: { type: 'integer', description: 'Cuánto, todo en segundos (10 min = 600)' }, nombre: s('Para qué, corto, si lo dijo («pasta»)'), cual: s('Al cancelar: su nombre o «todos»') }, ['accion']),
+    /* Recetas propias (misrecetas.js, Juan 31-dic-2026): se cuentan y Alma las arma; lo que no dijo queda sin decir. */
+    T('mis_recetas', 'Las recetas de cocina propias de la persona, en Cocina › Mis recetas («guarda esta receta», «hoy hice unas quesadillas», «a mi receta le faltó la sal»): contar (nueva: la arma y espera su sí), cambiar (corregir una sin contarla otra vez, o ponerle foto), ver o borrar. Nunca agregues tiempos ni cantidades que no dijo.',
+      { que: { type: 'string', enum: ['contar', 'cambiar', 'ver', 'borrar'] }, palabras: s('Contar o cambiar: lo que dijo, completo y con sus palabras, sin resumir ni agregar'), cual: s('Cambiar, ver o borrar: cuál, por su nombre o lo que lleva. Vacío = la última, o la que está por guardar'), fotos: s('drive_id de la foto que mandó, si la hay'), confirmado: { type: 'boolean', description: 'true solo cuando ya vio la receta y dijo que sí en otro mensaje' } }, ['que']),
     /* Departamento de Navegación (navegacion.js): una tarea para el Safari de Juan; lo sensible lo confirma él en el iPad. */
     T('safari', 'Tarea para el Safari de Juan (Departamento de Navegación): buscar o leer en una web. Tarda; si sigue, mírala con ver. Solo Juan.',
       { accion: { type: 'string', enum: ['pedir', 'ver', 'lista', 'cancelar', 'estado'] }, tarea: s('Con las palabras de Juan. Sin sitio dicho = la página abierta; no inventes uno'), id: s('Vacío = la última') }),
@@ -1286,6 +1289,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'los_4': { var r4 = cuatroHerramienta_(adm, inp); if (r4.ok && r4.pedido) ctx.hechas.push({ tipo: 'cuatro', resumen: 'Los 4 Fantásticos · ' + String(inp.objetivo || '').slice(0, 80) }); return r4; }   // cuatrolanzar.js
     case 'safari': { var rNv = navdepHerramienta_(adm, inp); if (rNv.ok && rNv.tarea && String(inp.accion || 'pedir') === 'pedir') ctx.hechas.push({ tipo: 'navegacion', resumen: 'Navegación · ' + rNv.tarea.estado + ' · ' + rNv.tarea.tarea.slice(0, 80) }); return rNv; }   // navegacion.js
     case 'temporizador': { var rTm = tempoHerramienta_(adm, inp); if (rTm.ok && (rTm.puesto || rTm.quitados)) ctx.hechas.push({ tipo: 'temporizador', resumen: rTm.puesto ? 'Temporizador · ' + rTm.puesto.de + (rTm.puesto.nombre ? ' · ' + rTm.puesto.nombre : '') : 'Temporizador quitado · ' + rTm.quitados.join(', ') }); return rTm; }   // temporizador.js
+    case 'mis_recetas': return rmiHerramienta_(adm, inp, ctx);   // recetas propias (misrecetas.js)
     case 'casa_comando': { var rCa = casaHerramienta_(adm, inp); if (rCa.ok && rCa.resultado) ctx.hechas.push({ tipo: 'casa', resumen: 'Casa · ' + rCa.etiqueta + ' · ' + rCa.texto }); return rCa; }   // casa.js
     case 'suena': return musicaSonandoHerr_(adm);   // kindlewidgets.js: kmMusica_
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }
@@ -1504,7 +1508,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
      «pásame con Alma» solos se contestan al instante, sin la IA. */
   var mc = null; try { mc = typeof maricarmenTurno_ === 'function' ? agPrep_('mc', function () { return maricarmenTurno_(adm, texto, canal); }) : null; } catch (e) { console.error('maricarmenTurno_: ' + (e.stack || e)); }
   if (mc && mc.salida) return agPrepFin_(mc.salida);
-  AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = String(canal || ''); if (typeof vozIdTurno_ === 'function') vozIdTurno_(adm, AGENTE_CANAL_); try { if (typeof socioPedidoAnotar_ === 'function' && adm && adm.principal) socioPedidoAnotar_(AGENTE_TEXTO_); } catch (e) {} MF_ADM_ = AGENTE_PERMITIDAS_ ? null : adm;   // memoria fresca (memoriafresca.js)
+  AGENTE_FOTOS_ = Array.isArray(fotos) ? fotos : []; AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = String(canal || ''); if (typeof vozIdTurno_ === 'function') vozIdTurno_(adm, AGENTE_CANAL_); try { if (typeof socioPedidoAnotar_ === 'function' && adm && adm.principal) socioPedidoAnotar_(AGENTE_TEXTO_); } catch (e) {} MF_ADM_ = AGENTE_PERMITIDAS_ ? null : adm;   // memoria fresca (memoriafresca.js)
   var deCola = typeof IA_COLA_ACTUAL_ !== 'undefined' && !!IA_COLA_ACTUAL_ || typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_();   // un pedido de la cola (ia.js) llega horas después: sin los atajos que hacen cosas sin pasar por agEjecutar_
   /* Ventana para deshacer (envioespera.js): «no lo mandes», «espera», «cancela» o un botón, solos, con algo esperando: sin IA. */
   if (!deCola && !AGENTE_PERMITIDAS_ && typeof envioEsperaAtajo_ === 'function') { var eeA = null; try { eeA = envioEsperaAtajo_(adm, texto, canal); } catch (e) { console.error('envioEsperaAtajo_: ' + (e.stack || e)); } if (eeA) return agPrepFin_(eeA); }

@@ -399,6 +399,10 @@ jobs:
         # 31-dic-2026: Juan eligió la A · Baja recta («Esas transiciones tienen que ser seamless, como with ease»). Decisión 263.
         run: node .github/salud-escena.js
 
+      - name: "Todo cierre de sesión, tocado o vencido, y abrir el inicio sin sesión se lo dicen a la app de Alma, por una sola función"
+        # 31-dic-2026: la app cierra y borra lo que es de esa persona cuando la sesión termina, sin importar cómo terminó.
+        run: node .github/sesion-app.js
+
       - name: Escritorio de Alma (Dock editable que se guarda, Buscador que manda la pregunta al chat, sin botón «Chat») y Chat con Alma estilo messenger (dobles)
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.
         run: node .github/escritorio.js apps-script

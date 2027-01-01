@@ -14,6 +14,7 @@
    · Si un Apps Script responde { ok:false, error:"session" }, borra la sesión y
      recarga para volver al login.
    · Al cerrar sesión (SA.logout / SAAuth.clearSession) la borra, con las copias de la última vez (sa_foto:*).
+   · Dentro de la app de Alma, todo cierre (tocado o vencido) y abrir el inicio sin sesión se lo dicen a la app (avisarApp).
    · SASesion.verificar() → perfil vigente para la sesión única entre apps.
    · Lecturas de hojas (docs.google.com/…/gviz/tq) → lector seguro del login (hojas privadas).
    --------------------------------------------------------------------------- */
@@ -44,10 +45,15 @@
     } catch (e) {}
   }
   function salidas() { try { return JSON.parse(localStorage.getItem('sa_salidas') || '[]'); } catch (e) { return []; } }
+  /* La app de Alma (alma-app Puente.swift, voz › salir): la sesión terminó, y la app cierra y borra lo que es de esa persona (Lo de hoy,
+     Health, el Progreso). El ÚNICO aviso de salida del Hub: sale de borrar(), de sinPulsera() y de abrir el inicio sin sesión; ninguna
+     página lo manda por su cuenta (.github/sesion-app.js). Fuera de la app no hace nada; repetirlo tampoco. */
+  function avisarApp() { try { w.webkit.messageHandlers.alma.postMessage({ accion: 'voz', que: 'salir' }); } catch (e) {} }
   function borrar() {
     [dominio(), ''].forEach(function (d) { try { document.cookie = KEY + '=' + d + '; path=/; max-age=0'; } catch (e) {} });
     try { localStorage.removeItem(KEY); } catch (e) {}
     borrarCopias();
+    avisarApp();
   }
   /* Las copias de la última vez de TODAS las apps (sa_foto:<app>:…, js/sa-copia.js) y la de Hoy y la bandeja del Hub (IndexedDB
      «sa_hub»), y las conversaciones, reviews y borradores del Hub (una por correo) se van con la sesión: la única función de cierre, la misma para el Hub y la app de Alma (cerrar en una borra también la otra). */
@@ -82,15 +88,25 @@
      verificar() en segundo plano; si la firma no vale, la app cierra la sesión. Igual de seguro que el
      inicio de sesión recordado que ya usa cada app, y la seguridad real la ponen los backends. */
   function perfilRapido() {
-    var s = leer(); if (!s) return null;
+    var d = dentro(leer());
+    return !d || !d.p || !d.p.email || !d.exp || d.exp < Date.now() ? null : d.p;
+  }
+  /* Lo que dice la sesión por dentro, sin comprobar la firma; null si no hay o no se entiende. */
+  function dentro(s) {
     try {
       var c = s.slice(0, s.lastIndexOf('.')).replace(/-/g, '+').replace(/_/g, '/');
       while (c.length % 4) c += '=';
-      var d = JSON.parse(decodeURIComponent(escape(atob(c))));
-      if (!d || !d.p || !d.p.email || !d.exp || d.exp < Date.now()) return null;
-      return d.p;
+      return JSON.parse(decodeURIComponent(escape(atob(c))));
     } catch (e) { return null; }
   }
+  /* El inicio (del Hub o de Alma) se abrió sin sesión, o con una que ya pasó su fecha: la app se entera aunque nadie tocara «salir».
+     Una que no se entiende no cuenta: esa la decide el login. */
+  function inicioSinSesion() {
+    if (w.top !== w || !/^hub\.spacioam\.com$/i.test(location.hostname) || !/^\/(index\.html|alma\/(index\.html|inicio\.html)?)?$/.test(location.pathname)) return;
+    var s = leer(), d = dentro(s);
+    if (!s || (d && d.exp && d.exp < Date.now())) avisarApp();
+  }
+  document.addEventListener('DOMContentLoaded', inicioSinSesion);
   /* Comprueba en segundo plano un ingreso instantáneo. Si la firma no vale o el perfil perdió el
      acceso a appKey, borra la sesión y llama a alFallar (por ejemplo, cerrar sesión y recargar). */
   function confirmar(appKey, alFallar) {
@@ -141,6 +157,7 @@
       VIEJAS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
       [dominio(), ''].forEach(function (d) { try { document.cookie = 'sa_session=' + d + '; path=/; max-age=0'; } catch (e) {} });
       try { w.dispatchEvent(new Event('sa-sesion-vencida')); } catch (e) {}
+      avisarApp();
       setTimeout(function () { w.SARecarga.recargar('sesion: sin pulsera'); }, 50);
     } catch (e) {}
   }

@@ -31,6 +31,10 @@ ese prototipo Body es la misma figura con la cámara más cerca; la sesión prin
   se tapa cuando la ventana no está al frente o la pantalla se graba; no tiene compartir. Lo mismo vale para las medidas de las tarjetas.
 - **El peso y la masa magra nunca salen en las tarjetas:** junto a la figura no hay «Mostrar».
 - **Encuadres neutros:** él siempre con short; ella siempre con short y top; la cámara nunca se acerca a zonas íntimas y los genitales no se modelan.
+  Lo decide la app y nunca el archivo de la figura: sin el short y la parte de arriba comprobados, Health enseña solo el busto
+  (`CuerpoPropioReglas.cuida` en la foto, `cuerpo-visor.js` en el 3D).
+- **Health se cierra con la sesión:** todo cierre, tocado o vencido, y abrir el inicio sin sesión se lo dicen a la app por una sola función
+  (`avisarApp` en `js/sa-sesion.js`); la app baja Health y suelta la figura, también la que se estaba trayendo.
 
 ## Por qué
 - El plan primero ponía la escena de la app detrás de una página transparente: había que volver transparente la vista web y que los dos lados

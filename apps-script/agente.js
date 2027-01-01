@@ -809,6 +809,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
   if (!AGENTE_PERMITIDAS_ && typeof amanoHerramienta_ === 'function') amanoHerramienta_(adm, nombre, inp);   // A la mano (amano.js): la herramienta acerca su tema
   /* Una pregunta de estado (o el texto que arma una notificación) no envía ni confirma nada (estadonoconfirma.js, 25-nov-2026). */
   if (typeof estadoFrenoEnvio_ === 'function') { var frenoE = estadoFrenoEnvio_(adm, nombre, inp, ctx); if (frenoE) return frenoE; }
+  if (typeof tvHaceAnota_ === 'function') tvHaceAnota_(nombre);   // en una llamada, la isla dice lo que Alma está haciendo (tarjeta.js)
   if (typeof iaColaActua_ === 'function') iaColaActua_(nombre, inp);   // un pedido de la cola va a hacer algo: queda anotado antes, para no repetirlo si se corta (ia.js)
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
   switch (nombre) {

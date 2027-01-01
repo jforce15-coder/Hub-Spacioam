@@ -52,7 +52,7 @@ function btodoDe_(de) {
 /* Drive: por nombre y por lo que dice (fullText), sin la hoja del sistema ni carpetas. */
 function btodoDrive_(crudas) {
   var q = 'trashed = false and ' + BTODO_MIME_FUERA_.map(function (m) { return "mimeType != '" + m + "'"; }).join(' and ') + ' and ' +
-    crudas.map(function (w) { return "fullText contains '" + w + "'"; }).join(' and ');
+    crudas.map(function (w) { return "fullText contains '" + w + "'"; }).join(' and ') + rmiFueraDeBusqueda_();   // sin las recetas propias (misrecetas.js)
   var out = [], it = DriveApp.searchFiles(q), vistos = 0, tope = BTODO_MAX_.archivos + BTODO_MAX_.fotos + 6;
   while (it.hasNext() && vistos < tope) {
     var f = it.next(); vistos++;

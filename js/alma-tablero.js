@@ -515,26 +515,21 @@
        Decisión 033 (docs/decisiones/033-vidrio-del-momento.md) */
     /* El menú del Tablero es la misma píldora del inicio (Decisión 047): el riel solo acomoda la roca (.tbo-hueco), el menú
        (.tbo-tira, SAMenu con vidrio) y «‹ Alma»; no tiene vidrio ni forma propia (antes era un cuadrado redondeado) */
-    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:0;gap:10px;pointer-events:none;transition:opacity .22s ease}",
+    ".tbo-rail{position:absolute;z-index:2;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:0;gap:10px;pointer-events:none;--ru-i:calc(14px + env(safe-area-inset-left,0px));transition:opacity .22s ease}",
     ".tbo-rail>*{pointer-events:auto}",
     /* «‹ Alma»: aparte del menú, con el mismo vidrio (como el Centro de mando en el inicio) */
     ".tbo-rail .tbo-volver{flex:none;height:46px;width:auto;min-width:46px;box-sizing:border-box;border:0;border-radius:999px;padding:0 14px 0 10px;display:grid;grid-auto-flow:column;align-items:center;justify-content:center;gap:3px;color:var(--vid-ico,var(--tbo-sub));font:600 11px Montserrat,sans-serif;letter-spacing:-.01em;cursor:pointer;background:var(--vid-barra,var(--tbo-rail));backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));-webkit-backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));box-shadow:inset 0 0 0 1px var(--vid-luz,var(--tbo-borde)),var(--vid-sombra,0 18px 40px -22px rgba(0,0,0,.4));transition:transform .42s cubic-bezier(.3,1.3,.55,1),background .6s var(--vid-salida,ease)}",
     ".tbo-rail .tbo-volver svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     /* Motion Insignia (Decisión 029): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
-    /* El Menú único (SAMenu, js/sa-nav.js; T6 de specs/2026-12-11-menu-unico): la tira es el menú; él acomoda los botones y
-       mueve la píldora (nada de flex, imán ni máscara: solo si no cabe, se desliza con la orilla desvanecida) */
-    ".tbo .tbo-rail .tbo-tira.sa-menu{display:block;flex:0 1 auto;min-width:0;min-height:0;gap:0;padding:0;overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}",
-    /* acostado, la columna queda pegada a la roca, abajo (como la del inicio, que crece desde la esquina de abajo) */
-    ".tbo.tbo-lado:not(.tbo-tel) .tbo-rail .tbo-tira.sa-menu{margin-top:auto}",
-    ".tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op svg{color:inherit}.tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,var(--tbo-sel-ico))}",
-    ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=x]{overflow-x:auto;overflow-y:hidden;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=y]{overflow-y:auto;overflow-x:hidden;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op{animation:none;background:transparent;transition:color .3s ease;border-radius:22px}",
+    /* El Menú único (SAMenu, js/sa-nav.js): la tira es el menú, la rueda. Va en la orilla y no ocupa lugar en el riel: la roca queda
+       al principio y «‹ Alma» al final. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md) */
+    ".tbo .tbo-rail .tbo-tira.sa-menu{display:block;gap:0;padding:0}.tbo-rail .tbo-tira .sa-menu-op svg{color:inherit}.tbo-rail .tbo-tira .sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,var(--tbo-sel-ico))}",
     ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
     ".tbo-rail .tbo-volver:active{transform:scale(.9)}",
     ".tbo-rail .tbo-volver svg{width:17px;height:17px}",
-    ".tbo-hueco{flex:none;height:88px;width:100%}",
-    ".tbo-tira{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 auto;min-height:0;width:100%}",
+    /* el lugar de Alma no recibe el dedo (el riel va encima de las pantallas: taparía a Alma) ni se anima: con «reducir movimiento», la
+       regla de toda la página le da una transición de un instante y rocaAbajo leía su medida de antes: Alma quedaba en medio del menú */
+    ".tbo-hueco{flex:none;height:88px;width:100%}.tbo-rail>.tbo-hueco{pointer-events:none;transition:none!important}",
     "html.tbo-morf .tbo-rail{opacity:0;transition:none}",
     ".tbo-rail.tbo-llega button{animation:tbo-izq .5s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i,0) * 32ms)}",
     "@keyframes tbo-izq{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}",
@@ -686,24 +681,19 @@
        se deslizan de lado y «‹ Alma» al final; los bloques en 2 columnas que se deslizan hacia abajo ── */
     /* de pie, el menú queda a la misma altura que el del inicio (bottom de .tb-barra en alma/inicio.html) */
     ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px));width:auto;height:auto;flex-direction:row;padding:0;gap:8px}",
-    ".tbo-tel .tbo-tira{order:1;display:flex;flex-direction:row;flex:1 1 auto;min-width:0;width:auto;height:100%;align-items:center;gap:2px;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo-tel .tbo-tira::-webkit-scrollbar{display:none}",
     ".tbo-gotita{position:absolute;top:34px;left:0;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--tbo-sel);opacity:0}",
     ".tbo-tel .tbo-rail .tbo-volver{order:2;width:50px;min-width:0;height:50px;padding:0;margin:0;font-size:9px;grid-auto-flow:row;gap:1px}.tbo-tel .tbo-rail .tbo-volver svg{width:16px;height:16px}",
     /* la roca va primera en el riel: Alma es el primer ícono de todo menú de navegación. Decisión 048 (docs/decisiones/048-alma-primero-en-el-menu.md) */
     ".tbo-tel .tbo-hueco{order:0;width:46px;height:46px;margin:0}",
     ".tbo-tel .tbo-rail.tbo-llega button{animation-name:tbo-arr}@keyframes tbo-arr{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
-    ".tbo-tel .tbo-pantallas{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px))}",
+    ".tbo-tel .tbo-pantallas{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(6px + 90px * var(--ini-k,1) + env(safe-area-inset-bottom,0px))}",
     /* ── El Giro (Juan, 11-dic-2026; Decisión 034): de pie la barra abajo, acostado una columna a la izquierda con la roca abajo
        («‹ Alma» arriba). Lo decide disposicion() (alto contra ancho), igual en el teléfono, el iPad y la computadora; en
        pantalla grande el menú es el del iPad (más grande y con nombres). ── */
-    ".tbo-tel.tbo-lado .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:64px;height:auto;flex-direction:column-reverse;padding:0}",
-    ".tbo-tel.tbo-lado .tbo-rail .tbo-volver{margin-bottom:auto}",
-    ".tbo-tel.tbo-lado .tbo-tira{flex-direction:column-reverse;width:100%;height:auto;min-height:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo-tel.tbo-lado .tbo-pantallas{left:calc(80px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}",
+    ".tbo-tel.tbo-lado .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:64px;height:auto;flex-direction:column-reverse;padding:0;--ru-i:calc(8px + env(safe-area-inset-left,0px))}",
+    ".tbo-tel.tbo-lado .tbo-pantallas{left:calc(6px + 90px * var(--ini-k,1) + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail{top:auto;right:calc(14px + env(safe-area-inset-right,0px));bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px));width:auto;height:auto;flex-direction:row;padding:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-hueco{order:0;width:74px;height:74px;margin:0}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-tira{order:1;flex-direction:row;width:auto;height:100%;min-width:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail .tbo-volver{order:2;height:52px;margin:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-pantallas{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(120px + env(safe-area-inset-bottom,0px))}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail.tbo-llega button{animation-name:tbo-arr}",
@@ -951,7 +941,7 @@
     /* el Menú único (SAMenu): los botones de la tabla del menú (menuBotones, los mismos del inicio y en el mismo orden), la
        misma píldora de vidrio a la misma escala; primero el menú (su píldora), después lo que abre cada opción (abrirApp) */
     menuBotones(true).forEach(function (b) { $(".tbo-tira").appendChild(b); });
-    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: true, escala: biEscala(), abreAlRecorrer: function () { return abreAlRecorrer(T.lado); } });
+    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: true, rueda: true, escala: biEscala(), abreAlRecorrer: function () { return abreAlRecorrer(T.lado); } });
     $$(".tbo-tira [data-app]").forEach(function (b) { b.addEventListener("click", function () { abrirApp(b.getAttribute("data-app"), true); }); });
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
@@ -1746,7 +1736,7 @@
     var op = el.classList.contains("sa-menu-op");   // un botón de SAMenu: el icono y el nombre van sueltos (sin sus lugares del menú)
     if (op) { st.gridAutoFlow = x.fila ? "column" : "row"; st.gap = x.fila ? "7px" : "2px"; st.alignItems = "center"; st.justifyContent = "center"; }
     for (var i = 0; i < cv.length; i++) { var q = sv[i].getBoundingClientRect(); if (op) cv[i].style.cssText = ""; cv[i].style.width = q.width + "px"; cv[i].style.height = q.height + "px"; cv[i].style.color = getComputedStyle(sv[i]).color; }
-    for (var k = 0; k < cp.length; k++) { var qs = getComputedStyle(sp[k]); if (op) cp[k].style.cssText = ""; cp[k].className = ""; cp[k].style.display = op && +qs.opacity < .05 ? "none" : qs.display; cp[k].style.fontSize = qs.fontSize; cp[k].style.opacity = qs.opacity; if (op) cp[k].style.whiteSpace = "nowrap"; }
+    for (var k = 0; k < cp.length; k++) { var qs = getComputedStyle(sp[k]); if (op) cp[k].style.cssText = ""; cp[k].className = ""; cp[k].style.display = op && (el.parentNode.classList.contains("sa-menu-rueda") || +qs.opacity < .05) ? "none" : qs.display; cp[k].style.fontSize = qs.fontSize; cp[k].style.opacity = qs.opacity; if (op) cp[k].style.whiteSpace = "nowrap"; }
     return c;
   }
   /* La foto del menú: dónde está la roca (c), hacia dónde crece (d) y su lado (n), el vidrio (de u0 a u1 a lo largo y de v0 a
@@ -1758,7 +1748,7 @@
     var c = { x: hu.x + hu.w / 2, y: hu.y + hu.h / 2 }, dd = T.lado ? { x: 0, y: -1 } : { x: 1, y: 0 }, nn = { x: -dd.y, y: dd.x };
     var U = function (x, y) { return (x - c.x) * dd.x + (y - c.y) * dd.y; }, V = function (x, y) { return (x - c.x) * nn.x + (y - c.y) * nn.y; };
     var us = [U(rr.x, rr.y), U(rr.x + rr.w, rr.y + rr.h)], vs = [V(rr.x, rr.y), V(rr.x + rr.w, rr.y + rr.h)];
-    var cr = getComputedStyle(rail), ins = $(".tbo-tira .sa-menu-pil"), ci = ins && getComputedStyle(ins), it = [];
+    var pe = $(".tbo-tira .sa-menu-dial"), rp = rect(pe), cr = getComputedStyle(pe), ins = $(".tbo-tira .sa-menu-pil"), ci = ins && getComputedStyle(ins), it = [];
     var pon = function (el, r, x) { if (!el || !r) return; var px = r.x + r.w / 2, py = r.y + r.h / 2; it.push({ u: U(px, py), v: V(px, py), w: r.w, h: r.h, op: x && x.op != null ? x.op : 1, el: calco(el, r, x) }); };
     $$(".tbo-tira>button").forEach(function (b) {
       var r = rect(b), o = +getComputedStyle(b).opacity, px = r && r.x + r.w / 2, py = r && r.y + r.h / 2;
@@ -1769,6 +1759,7 @@
     pon($(".tbo-volver"), rect($(".tbo-volver")));
     it.sort(function (a, b) { return a.u - b.u; });
     return { W: m.W, H: m.H, ang: angulo(), c: c, d: dd, n: nn, u0: Math.min(us[0], us[1]), u1: Math.max(us[0], us[1]), v0: Math.min(vs[0], vs[1]), v1: Math.max(vs[0], vs[1]),
+      bc: { u: U(rp.x + rp.w / 2, rp.y + rp.h / 2), v: V(rp.x + rp.w / 2, rp.y + rp.h / 2) }, bw: rp.w, bh: rp.h, bd: { x: 1, y: 0 },   // la perilla se encoge hacia la roca
       s: T.tel ? 46 : 74, vidrio: { fondo: cr.backgroundColor, filtro: cr.backdropFilter || cr.webkitBackdropFilter || "", sombra: cr.boxShadow }, it: it };
   }
   /* La foto de antes, puesta en la pantalla de ahora como giró el aparato (dir: −1 contra el reloj, +1 con el reloj, 0 la
@@ -2073,9 +2064,9 @@
     var A = biAlma(m), c = { x: A.x, y: A.y }, mc = { x: rf.x + rf.w / 2, y: rf.y + rf.h / 2 }, L = Math.hypot(mc.x - c.x, mc.y - c.y) || 1;
     var dd = { x: (mc.x - c.x) / L, y: (mc.y - c.y) / L }, nn = { x: -dd.y, y: dd.x };
     var U = function (x, y) { return (x - c.x) * dd.x + (y - c.y) * dd.y; }, V = function (x, y) { return (x - c.x) * nn.x + (y - c.y) * nn.y; };
-    var ins = fr.querySelector(".sa-menu-pil"), ci = ins && getComputedStyle(ins), cr = getComputedStyle(fr), it = [];
+    var ins = fr.querySelector(".sa-menu-pil"), ci = ins && getComputedStyle(ins), pe = fr.querySelector(".sa-menu-dial"), cr = getComputedStyle(pe), rp = rect(pe), it = [];
     BI.menu.botones().forEach(function (b) {
-      var r = rect(b); if (!r || b.hidden) return; var px = r.x + r.w / 2, py = r.y + r.h / 2;
+      var r = rect(b); if (!r || b.hidden || +getComputedStyle(b).opacity < .05) return; var px = r.x + r.w / 2, py = r.y + r.h / 2;
       if (px < rf.x || px > rf.x + rf.w || py < rf.y || py > rf.y + rf.h) return;   // lo que el menú corta (si se desliza), no se ve
       var on = !!ci && b.getAttribute("aria-selected") === "true";
       it.push({ u: Math.max(1, U(px, py)), v: V(px, py), w: r.w, h: r.h, op: 1, el: calco(b, r, { fondo: on ? ci.backgroundColor : "", sombra: on ? ci.boxShadow : "", fila: !BI.lado }) });
@@ -2083,7 +2074,7 @@
     it.sort(function (a, b) { return a.u - b.u; });
     var us = it.map(function (x) { return x.u; });
     return { W: m.W, H: m.H, ang: angulo(), c: c, d: dd, n: nn, u0: Math.min.apply(null, us.concat([0])), u1: Math.max.apply(null, us.concat([0])), v0: 0, v1: 0, s: 2 * A.r, R: A.r,
-      bc: { u: U(mc.x, mc.y), v: V(mc.x, mc.y) }, bw: rf.w, bh: rf.h, bd: BI.lado ? { x: 0, y: 1 } : { x: 1, y: 0 },
+      bc: { u: U(rp.x + rp.w / 2, rp.y + rp.h / 2), v: V(rp.x + rp.w / 2, rp.y + rp.h / 2) }, bw: rp.w, bh: rp.h, bd: { x: 1, y: 0 },
       vidrio: { fondo: cr.backgroundColor, filtro: cr.backdropFilter || cr.webkitBackdropFilter || "", sombra: cr.boxShadow }, it: it, capa: biCapa() };
   }
   function biGiroFin() {
@@ -2139,6 +2130,8 @@
      Decisión 064 (docs/decisiones/064-camara-al-centro.md) ── */
   var MOMENTS_MANTENER_MS = 500, MOMENTS_SUBE_PX = 24, MOMENTS_QUIETO_PX = 8, MOMENTS_FUERZA = .6;
   function biSelInicio(fr) { var bs = [].slice.call(fr.querySelectorAll("button")), c = fr.querySelector('button[data-app="camara"]'); return c && !c.hidden ? Math.max(0, bs.indexOf(c)) : 0; }
+  /* lo que la rueda tiene arriba en el inicio: los nombres de los botones de Alma. En una pantalla baja la lupa crece solo hasta donde no los tapa */
+  function biArriba() { return d.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob span"); }
   function biCamaraPrimero() { var c = BI.menu && !BI.tocado && BI.menu.el.querySelector('button[data-app="camara"]'); if (c && !c.hidden && BI.menu.sel() !== c) BI.menu.elegir(c); }
   function biMoments(b) {
     var p = null;
@@ -2156,7 +2149,7 @@
     }
     function mueve(e) {
       if (!p || p.id !== e.pointerId) return;
-      var dx = e.clientX - p.x, dy = e.clientY - p.y;
+      var dx = e.clientX - p.x, dy = e.clientY - p.y; if (BI.lado) { var ax = dx; dx = dy; dy = -ax; }   // acostado, la rueda gira de arriba abajo: «hacia afuera» es a la derecha
       if (-dy >= MOMENTS_SUBE_PX && -dy > Math.abs(dx) * 1.2) { va(); return; }   // deslizar hacia arriba sosteniendo
       if (e.pointerType === "touch" && e.pressure >= MOMENTS_FUERZA && e.pressure < 1 && Math.hypot(dx, dy) <= MOMENTS_QUIETO_PX) { va(); return; }   // con fuerza del dedo (3D Touch)
       if (Math.hypot(dx, dy) <= MOMENTS_QUIETO_PX) return;
@@ -2183,7 +2176,7 @@
     menuBotones(false).forEach(function (b) { fr.appendChild(b); toque(b, function () { var k = b.getAttribute("data-app"); if (k === "camara" && Date.now() - (b._moments || 0) < 900) return; abrirApp(k); });
       if (b.getAttribute("data-app") === "camara") biMoments(b);
     });
-    BI.menu = SAMenu.crear(fr, { eje: "x", sel: biSelInicio(fr), vidrio: true, escala: biEscala(), centrada: true, abreAlRecorrer: function () { return abreAlRecorrer(BI.lado); } });
+    BI.menu = SAMenu.crear(fr, { eje: "x", sel: biSelInicio(fr), vidrio: true, rueda: true, escala: biEscala(), abreAlRecorrer: function () { return abreAlRecorrer(BI.lado); }, arriba: biArriba });
     fr.addEventListener("pointerdown", function () { BI.tocado = true; });   // ya eligió alguien: la Cámara que llega tarde no le cambia la elegida
     nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en el menú
     if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biCamaraPrimero(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });

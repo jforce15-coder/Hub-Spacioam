@@ -39,4 +39,5 @@ se decide en un toque. Proteger en el código (y no en un texto) hace imposible 
 - alma-app: Alma/LiberarEspacioReglas.swift (grupos, aBorrar, el segundo candado), Alma/OrdenarReglas.swift
   (protegida(f, motivo), tomadaPorLaPersona, bajaCalidad, carpeta(a, forma:)), Alma/OrdenarFotos.swift (moverAEliminados) y
   Alma/OrdenarVista.swift (Liberar espacio y la confirmación del grupo); pruebas en Pruebas/LiberarEspacio.
-- docs/GLOSARIO.md, entrada **Liberar espacio**.
+- docs/GLOSARIO.md, entrada **Liberar espacio**. Cómo se ve: un mosaico de carpetas, como Fotos › Álbumes (Juan, 31-dic-2026,
+  opción C): cada celda es una carpeta con su muestra, su «Eliminar» y el mismo segundo candado.

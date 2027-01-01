@@ -104,7 +104,7 @@ function tramiteVista_(tr, ped, ag) {
     cancelado: est === 'cancelado',
     te_toca: tt ? { i: tt.i, t: tt.t, toca: tt.toca, rol: rolAg, porque: tt.porque, abrir: tt.sitio && tt.nivel !== 'no_seguro' ? 'https://' + tt.sitio : ped && ped.sitio ? 'https://' + ped.sitio : TRAMITE_ABRIR_LOS4_ } : null };
 }
-/* LA LÍNEA DEL TRÁMITE (Juan, 18-dic-2026, banco «Trámite en la isla»: la píldora A y, al tocarla, los pasos con el mismo
+/* LA LÍNEA DEL TRÁMITE (Juan, 29-dic-2026, banco «Trámite en la isla»: B · Línea de pasos; al tocarla, los pasos con el mismo
    estilo de la línea de Progreso, para ver dónde va y cuál se quedó atorado). Cada punto es el mini universo del de Los 4
    que hace ese paso: ÚNICA función que lo decide. Orden: el agente que lo espera (p.ag) · la parte del plan que lo hace
    (previo) · un paso en una página oficial (sitio) o que es de Juan (toca) → Navegador · un previo sin página → Buscador ·

@@ -6778,6 +6778,8 @@ function dsBotApi_(body) {
       case 'anillo': return json_(anilloLeer_(body.n));
       case 'pago_enlace': return json_(pagoEnlaceCrear_({ concepto: body.concepto, monto: body.monto, moneda: body.moneda }));   // Enlace de pago de Pagar a Spacio AM (pagar.js)
       case 'cocina_herramientas_sembrar': return json_(cocinaHerrSembrarRobot_(body));   // { herramientas: [{ nombre, tipo, permite, foto? }] } → al inventario privado del principal (cocinamia.js)
+      case 'cocina_receta_sembrar': return json_(cocinaRecetaSembrarRobot_(body));   // { receta, foto?, mini?, generada?, letrero?, reemplaza? } → a las recetas propias del principal (misrecetas.js)
+      case 'cocina_recetas_ver': return json_(cocinaRecetasVerRobot_());   // cuántas recetas propias tiene el principal, sin lo que dicen
       case 'cocina_herramientas_ver': return json_(cocinaHerrVerRobot_());   // el inventario de herramientas del principal, sin fotos
       case 'joule_registro_ver': return json_(jouleRegistroVer_(body));   // { ultimos: n } → los últimos registros del Joule que mandó la app (joule.js), privados
       case 'foto_estado': return json_(fotoEstado_());

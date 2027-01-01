@@ -1560,6 +1560,8 @@ jobs:
       - name: Dialecto medido, cuenta tokens con count_tokens, prueba de calidad con tope fijo de US$5 y la caché por función (dobles)
         # Juan, 5-dic-2026: el idioma entre agentes solo cambia si se mide primero y ahorra al menos 25 % sin bajar la calidad.
         run: node .github/dialecto.js apps-script
+      - name: Lo que el Hub anota de cada uso de Claude es lo que Claude cobra (precioIA_ y costoIA_)
+        run: node .github/precio-ia.js
       - name: Lo guardado en la caché es idéntico entre dos huéspedes, la base general va primero y nada se pierde (dobles)
         # 23-dic-2026: la mitad de lo que lee el redactor se pagaba completo, porque iba detrás de la hora y el nivel.
         run: node .github/cache-prefijo.js apps-script

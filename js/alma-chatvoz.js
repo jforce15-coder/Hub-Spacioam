@@ -177,7 +177,8 @@
       /* UNA PANTALLA, DOS ESTADOS (Decisión 230): la pantalla es el .san-chat de sa-nav, vestido una vez (.cvt) y a la vista con
          .cv-ve, en voz y en texto. No hay otra capa ni otro hilo: lo que cambia entre los dos es data-modo de las piezas. */
       "#sa-nav-root .san-chat.cvt{--cv-tecl:0px;--cv-r:74px;background:transparent;color:#FFFDFB;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;isolation:isolate;transform:none;opacity:0;visibility:hidden;pointer-events:none;" +
-        "padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl));transition:opacity .45s ease,visibility 0s linear .45s}",
+        /* los lados seguros del aparato, una sola regla: acostado, la roca se queda dentro de ellos y la barra seguía de largo por debajo */
+        "padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl));transition:opacity .45s ease,visibility 0s linear .45s}",
       "#sa-nav-root .san-chat.cvt.cv-ve{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .45s ease,visibility 0s}",
       "#sa-nav-root .san-chat.cvt:not(.cv-ve) .cv-nube{animation:none}",
       /* LAS PIEZAS (AlmaChatVoz.piezas): una sola regla para cada una, en las dos pantallas */

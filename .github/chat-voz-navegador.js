@@ -19,7 +19,7 @@
       el cuadro vacío y con texto, sin teclado y con el teclado abierto (la ventana baja como en la app), en el iPhone de
       390×844 (teclado: 508) y el iPad de 820×1180 (teclado: 700), Enviar se ve dentro del cuadro (apagado si está vacío),
       lo de arriba en su centro es Enviar (o su píldora, si está apagado) y ni el borde visible de la roca (anillo incluido)
-      lo toca; «Mensaje…» va en un renglón.
+      lo toca, ni a ningún otro botón de la barra; «Mensaje…» va en un renglón. También acostado (844×390), y en voz en 2c.
    Decisión 230 (docs/decisiones/230-un-solo-chat.md)
    Uso:  node .github/chat-voz-navegador.js
    Necesita playwright (npm i playwright; npx playwright install chromium). */
@@ -45,6 +45,14 @@ function servir() {
 const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
 /* la zona segura de verdad de cada aparato: sin ella la cabeza sale pegada arriba, debajo de la isla negra, y eso no pasa en la calle */
 const zona = (W, H) => W > H ? { top: 0, left: 59, right: 59, bottom: 21 } : W >= 700 ? { top: 24, bottom: 20 } : H >= 800 ? { top: 59, bottom: 34 } : { top: 20 };
+/* la roca (con su anillo) nunca queda encima de un botón de la barra: los que toca, por su nombre */
+const ANILLO = 1 + T.halo.anillo.afuera + T.halo.anillo.banda;
+const roza = (p) => p.evaluate((ANILLO) => {
+  const s = document.querySelector('#sa-nav-root .san-ov .san-rock'), L = [...document.querySelectorAll('#sa-nav-root .san-chat form .cv-pil button')].filter((x) => x.getBoundingClientRect().width && getComputedStyle(x).visibility !== 'hidden');
+  if (!s || !L.length) return ['sin roca o sin botones'];
+  const q = s.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
+  return L.filter((e) => { const r = e.getBoundingClientRect(); return Math.hypot(x - Math.max(r.left, Math.min(x, r.right)), y - Math.max(r.top, Math.min(y, r.bottom))) < q.width / 2 * ANILLO; }).map((e) => e.getAttribute('aria-label') || e.className);
+}, ANILLO);
 async function pagina(browser, base, W, H) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, screen: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
   const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
@@ -189,12 +197,12 @@ function salto(f) {
       const malas = []; for (const h of ['ver_proyecto', 'crear_evento', 'ver_conversacion']) { await ev(p, { tipo: 'herramienta', id: h, nombre: h, on: true }); await p.waitForTimeout(150); const x = await cabeza(p); if (x.corta || x.choca || !x.fijo || x.tapa || !x.una || x.saluda) malas.push(x); }
       if (process.env.CAPTURAS && W === 402) await p.evaluate(() => { const i = document.createElement('i'); i.style.cssText = 'position:fixed;z-index:99999;left:138px;top:11px;width:126px;height:37px;border-radius:19px;background:#000'; document.body.appendChild(i); });   // la isla del aparato, para la captura
       if (process.env.CAPTURAS) await p.screenshot({ path: path.join(process.env.CAPTURAS, 'chica-' + W + '.png') });
+      const rz = await roza(p); ok(!rz.length, `${n} 2c · la roca nunca queda encima de un botón de la barra` + (rz.length ? ': ' + rz.join(', ') : ''));
       ok(a.titulo === 'Llamada con Alma' && !a.choca && !malas.length, `${n} 2c · antes del tema dice con quién hablas, y nada se corta, se encima ni queda bajo la isla negra` + (malas.length || a.choca ? ' ' + JSON.stringify([a].concat(malas)) : ''));
       await ctx.close();
     }
     /* 8 · Enviar nunca bajo la roca. Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) */
-    const ANILLO = 1 + T.halo.anillo.afuera + T.halo.anillo.banda;
-    for (const [W, H, TEC, n] of [[390, 844, 508, 'iPhone'], [820, 1180, 700, 'iPad']]) {
+    for (const [W, H, TEC, n] of [[390, 844, 508, 'iPhone'], [820, 1180, 700, 'iPad'], [844, 390, 0, 'iPhone acostado']]) {
       const { p, ctx } = await pagina(b, base, W, H);
       await p.locator('#sa-nav-root [data-a=chat]').first().click({ timeout: 4000 }); await p.waitForTimeout(1500);
       const enviar = () => p.evaluate((ANILLO) => {
@@ -207,11 +215,11 @@ function salto(f) {
           toca: Math.hypot(c.x - nx, c.y - ny) < R, apagado: e.getAttribute('aria-disabled') === 'true', renglon: !cp || cp.value || cp.scrollHeight <= lh * 1.5 + 24, top: top ? top.tagName + '.' + top.className : '' };
       }, ANILLO);
       const campo = p.locator('#sa-nav-root .san-chat form .san-in');
-      for (const [teclado, alto] of [['sin teclado', H], ['con teclado', TEC]]) {
+      for (const [teclado, alto] of [['sin teclado', H], ['con teclado', TEC]].filter((x) => x[1])) {
         await p.setViewportSize({ width: W, height: alto }); await p.waitForTimeout(900);
         for (const [cn, t] of [['vacío', ''], ['con texto', 'Hola Alma, ¿qué hay hoy?']]) {
           await campo.fill(t); await campo.dispatchEvent('input'); await p.waitForTimeout(900);
-          const v = await enviar(), bien = !v.sin && v.arriba && !v.toca && v.apagado === !t && v.renglon;
+          const v = await enviar(), bien = !v.sin && v.arriba && !v.toca && v.apagado === !t && v.renglon && !(v.roza = await roza(p)).length;
           ok(bien, `${n} 8 · cuadro ${cn}, ${teclado}: Enviar se ve${t ? '' : ' (apagado)'}, la roca no lo tapa${t ? '' : ' y «Mensaje…» va en un renglón'}` + (bien ? '' : ' (' + JSON.stringify(v) + ')'));
         }
       }

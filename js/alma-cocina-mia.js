@@ -83,7 +83,7 @@
     aceite: ['aceite'], canela: ['canela'], avena: ['avena'], platano: ['platano', 'plátano', 'banano', 'banana'], requeson: ['requeson', 'requesón', 'ricotta', 'cottage'],
     cacao: ['cacao', 'chocolate'], polvo: ['polvo de hornear', 'levadura'], tomate: ['tomate', 'tomates'] };
 
-  var o = {}, raiz = null, cm = null, E = { vista: '', comida: '', herr: null, nivel: null, logros: [], opciones: null, nota: '', origen: '', receta: null, modo: 'ficha', paso: 0, pensando: false, antojo: '', oido: null, editar: null, foto: '' };
+  var o = {}, raiz = null, cm = null, E = { base: null, vista: '', comida: '', herr: null, nivel: null, logros: [], opciones: null, nota: '', origen: '', receta: null, modo: 'ficha', paso: 0, pensando: false, antojo: '', oido: null, editar: null, foto: '' };
   var MR = null;   // Mis recetas (js/alma-cocina-misrecetas.js)
   var timer = { iv: 0, fin: 0, el: null, aro: null };
 
@@ -93,6 +93,9 @@
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function comidaN(k) { for (var i = 0; i < COMIDAS.length; i++) if (COMIDAS[i][0] === k) return COMIDAS[i][1]; return 'Cocina'; }
   function aviso(t) { if (o.aviso) o.aviso(t); }
+  /* Las formas de hacer una receta (js/alma-cocina-formas.js, Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md)): la receta que se ve es siempre la de su forma. */
+  function CF(r) { return w.CocinaFormas && r && w.CocinaFormas.de(r.id).length ? w.CocinaFormas : null; }
+  function conForma(r) { return CF(r) ? CF(r).aplicar(r) : r; }
   function hub(extra) {
     if (!o.hub) return Promise.resolve({ ok: false, sinSesion: true });
     return o.hub('cocina', extra).then(function (r) { return r || { ok: false }; }, function () { return { ok: false, error: 'red' }; });
@@ -174,6 +177,7 @@
   }
   function pintarHerrLinea() { var p = cm.querySelector('#cm-herrlinea'); if (p) p.innerHTML = herrLinea(); }
   function tarjetaReceta(r, i, conBadge) {
+    r = conForma(r);
     return '<button type="button" class="cm-op" data-cm="' + (i == null ? 'receta' : 'op') + '" data-v="' + (i == null ? esc(r.id) : i) + '">' +
       '<span class="cm-op-f">' + (r.foto ? '<img alt="" loading="lazy" src="../assets/cocina/' + esc(r.foto) + '.jpg">' : '<span class="cm-op-ic">' + (r.herramientas || []).slice(0, 2).map(function (t) { return ico(t); }).join('') + '</span>') + '</span>' +
       '<span class="cm-op-t">' + (conBadge && r.mas_sana ? '<em class="sana">' + ico('hoja') + 'Más sana</em>' : '') + '<b>' + esc(r.nombre || r.titulo) + '</b>' +
@@ -211,7 +215,7 @@
   function disenarLocal(k, antojo) {
     var tipos = tiposPersona(), no = noQuiere(antojo), quiere = norm(antojo).split(/[^a-z]+/).filter(function (x) { return x.length > 3; });
     var recs = R().RECETAS.filter(function (r) { return r.comida.indexOf(k) >= 0; });
-    if (tipos.length) recs = recs.filter(function (r) { return r.herramientas.every(function (t) { return t === 'utensilios' || tipos.indexOf(t) >= 0; }); });
+    if (tipos.length) recs = recs.filter(function (r) { return r.herramientas.every(function (t) { return t === 'utensilios' || tipos.indexOf(t) >= 0; }) || (CF(r) && CF(r).de(r.id).some(function (f) { return CF(r).cuadra(f, tipos); })); });   // basta con una de sus formas
     recs = recs.filter(function (r) { var tx = norm(r.nombre + ' ' + r.ingredientes.map(function (i) { return i.n; }).join(' ')); return !no.some(function (x) { return tx.indexOf(x) >= 0; }); });
     var pts = function (r) { var tx = norm(r.nombre + ' ' + r.ingredientes.map(function (i) { return i.n; }).join(' ')); return quiere.filter(function (x) { return tx.indexOf(x.replace(/(es|s)$/, '')) >= 0; }).length; };
     recs = recs.slice().sort(function (a, b) { return pts(b) - pts(a) || b.salud - a.salud; }).slice(0, 4).map(function (r) { return Object.assign({}, r, { mas_sana: false }); });
@@ -272,9 +276,17 @@
     if (typeof r === 'string') r = R().de(r);
     if (!r) return;
     E.prende = true;
-    E.receta = r; E.volver = volverA || E.vista || 'cerrar'; E.paso = 0;
+    E.base = r; E.receta = conForma(r); E.volver = volverA || E.vista || 'cerrar'; E.paso = 0;
     E.modo = modoInicial();
     if (E.modo === 'historia') historia(0); else ficha();
+  }
+  /* Otra forma: la Ficha se queda donde estaba (el dedo y el foco también); en las Historias, el paso que sigue sin repetir lo hecho. */
+  function cambiarForma() {
+    var antes = E.receta.forma, C = CF(E.base), s = cm.querySelector('.cm-scroll'), m = cm.querySelector('.fm-mazo'), y = s ? s.scrollTop : 0, x = m ? m.scrollLeft : 0;
+    E.receta = conForma(E.base);
+    if (E.vista === 'historia') { historia(E.paso >= C.forma(E.base.id, antes).pasos.length ? 0 : C.mover(E.base.id, antes, E.paso, E.receta.forma)); C.enfocar(cm.querySelector('[data-fm="abrir"]')); }
+    else { ficha(); s = cm.querySelector('.cm-scroll'); m = cm.querySelector('.fm-mazo'); if (s) s.scrollTop = y; if (m) { m.scrollLeft = x; C.enfocar(m.querySelector('[aria-pressed="true"]')); } }
+    if (E.vista === 'historia') aviso(C.forma(E.base.id, E.receta.forma).n + ': sigue en «' + E.receta.pasos[E.paso].t + '»');
   }
   function cambiaModo() {
     if (MODO_RECETA === 'B') return '';
@@ -289,16 +301,18 @@
     return h;
   }
   function ficha() {
-    var r = E.receta; E.vista = 'ficha'; E.modo = 'ficha';
+    var r = E.receta, C = CF(E.base); E.vista = 'ficha'; E.modo = 'ficha';
     var herrs = (r.herramientas || []).map(function (t) { return '<i title="' + esc(TIPOS[t] || t) + '">' + ico(t) + '</i>'; }).join('');
     var let_ = letrero(r);
     pantalla('<header class="fi-top"><button type="button" class="cm-atras" data-cm="volverReceta" aria-label="Volver">‹</button>' + cambiaModo() + (r.mia ? '<button type="button" class="mr-mas" data-mr="cambiar">Cambiar</button>' : '') + '</header>' +
       '<div class="cm-scroll fi"><div class="fi-hoja' + (let_ ? ' con-letrero' : '') + '">' +
       '<div class="fi-cab">' + (let_ ? '' : '<h2>' + esc(r.nombre) + '</h2>') + '<div class="fi-datos">' + (r.minutos || !r.mia ? '<span>' + ico('reloj') + r.minutos + ' min</span>' : '') + (r.porciones || !r.mia ? '<span>' + ico('personas') + (r.porciones || 1) + (r.mia ? (r.porciones === 1 ? ' porción' : ' porciones') : '') + '</span>' : '') + herrs + (r.mas_sana ? '<em class="sana">' + ico('hoja') + 'Más sana</em>' : '') + '</div></div>' +
       (r.foto ? '<div class="fi-foto"><img alt="' + esc(r.nombre) + ', ' + (r.generada ? 'foto de referencia' : 'terminado') + '"' + (r.mia ? ' data-foto-propia' : '') + ' src="' + fotoDe(r) + '">' + let_ + (r.generada ? '<small>Foto de referencia hecha con IA</small>' : '') + '</div>' : '') +
+      (C ? '<h3 class="fi-t">Cómo hacerla</h3>' + C.mazo(r.id, r.forma) + C.dato(r.id, r.forma) : '') +
       '<div class="fi-menu"><h3 class="fi-t">Ingredientes</h3><ul class="fi-ings">' + r.ingredientes.map(function (g) { return '<li><i>' + ingFoto(g.k, g.n) + '</i><span><b>' + esc(g.n) + '</b><small>' + esc(g.c) + '</small></span></li>'; }).join('') + '</ul></div>' +
+      (C ? '<h3 class="fi-t">Lo que usas</h3>' + C.uso(r.id, r.forma) : '') +
       '<h3 class="fi-t">Pasos</h3><ol class="fi-pasos">' + r.pasos.map(function (p, i) {
-        return '<li><span class="fi-n" aria-hidden="true">' + (i + 1) + '</span><div class="fi-cuerpo"><div class="fi-fila">' + filaPaso(p) + '</div><p><b>' + esc(p.t) + '.</b> ' + esc(p.d) + '</p>' + (r.segura && i === r.seguraPaso ? '<p class="fi-segura">' + ico('calentar') + esc(r.segura) + '</p>' : '') + '</div>' + (p.acc ? '<span class="fi-acc">' + ico(p.acc) + '</span>' : '') + '</li>';
+        return '<li><span class="fi-n" aria-hidden="true">' + (i + 1) + '</span><div class="fi-cuerpo"><div class="fi-fila">' + filaPaso(p) + '</div><p><b>' + esc(p.t) + '.</b> ' + esc(p.d) + '</p>' + (r.segura && i === r.seguraPaso ? '<p class="fi-segura">' + ico('calentar') + esc(r.segura) + '</p>' : '') + (C ? C.nota(r.id, r.forma, i) : '') + '</div>' + (p.acc ? '<span class="fi-acc">' + ico(p.acc) + '</span>' : '') + '</li>';
       }).join('') + '</ol>' +
       ((r.nota || r.seguridad) ? '<div class="fi-notas">' + (r.seguridad && r.ninos ? '<p>' + esc(r.seguridad) + '</p>' : '') + (r.nota ? '<p>' + esc(r.nota) + '</p>' : '') + '</div>' : '') +
       '</div></div><div class="fi-pie"><button type="button" class="btn ancho fuerte" data-cm="empezar" data-foco>' + ico('play') + 'Empezar a cocinar</button></div>', 'papel' + ambiente(r));
@@ -317,7 +331,7 @@
      el Aro cronómetro: al tocarlo empieza a correr y se vacía; otro toque pausa. Modo calma deja solo el paso y el aro
      ([data-calma-oculta] esconde las fotos, las etiquetas y el cambio de vista). Sin SAPublico (no cargó), lo de antes. */
   function historia(n) {
-    var r = E.receta, N = r.pasos.length, P = window.SAPublico; E.vista = 'historia'; E.modo = 'historia'; E.paso = n = Math.max(0, Math.min(N, n));
+    var r = E.receta, C = CF(E.base), N = r.pasos.length, P = window.SAPublico; E.vista = 'historia'; E.modo = 'historia'; E.paso = n = Math.max(0, Math.min(N, n));
     var volver = { attrs: 'data-cm="volverReceta"', label: 'Volver a la receta' }, modo = cambiaModo();
     var cab = P ? '<div class="hi-cab">' + P.cabeza({ volver: volver, n: n, total: N, etiqueta: n === N ? 'Listo' : null, extra: modo ? '<span data-calma-oculta>' + modo + '</span>' : '' }) + '</div>'
       : '<div class="hi-barras" aria-hidden="true">' + r.pasos.map(function (p, i) { return '<i class="' + (i < n ? 'ya' : i === n ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
@@ -337,9 +351,10 @@
     var joule = p.herr === 'sous-vide' && r.joule ? '<button type="button" class="' + vidrio + (P ? ' sp-chico' : '') + '" data-cm="joule">Abrir el Joule · ' + r.joule.temp + ' °C</button>' : '';
     var timerViejo = !P && s ? '<button type="button" class="btn borde hi-timer" data-cm="timer" data-v="' + s + '">' + ico('reloj') + 'Empezar ' + esc(p.tiempo) + '</button>' : '';
     pantalla(cab + media +
-      '<div class="hi-txt">' + (P ? '' : '<span class="cap">Paso ' + (n + 1) + ' de ' + N + '</span>') + '<h2 data-esencial>' + esc(p.t) + '</h2><p data-esencial>' + esc(p.d) + '</p>' +
+      '<div class="hi-txt">' + (P ? '' : '<span class="cap">Paso ' + (n + 1) + ' de ' + N + '</span>') + '<h2 data-esencial>' + esc(p.t) + '</h2><p data-esencial>' + esc(p.d) + '</p>' + (C ? C.nota(r.id, r.forma, n) : '') +
       (chips ? '<div class="hi-chips" data-calma-oculta>' + chips + '</div>' : '') +
       (timerViejo || joule ? '<div class="hi-acc"' + (P ? ' data-esencial' : ' data-calma-oculta') + '>' + timerViejo + joule + '</div>' : '') +
+      (C ? '<div class="hi-falta" data-calma-oculta>' + C.boton(r.id, 'fm-abre') + '</div>' : '') +
       (r.segura && n === r.seguraPaso ? '<p class="hi-seg" data-esencial>' + esc(r.segura) + '</p>' : '') +
       (n === 0 && r.seguridad && r.ninos ? '<p class="hi-seg">' + esc(r.seguridad) + '</p>' : '') + '</div>' +
       '<nav class="hi-nav"><button type="button" class="' + (P ? 'sp-redondo hi-ant' : 'btn borde') + '" data-cm="ir" data-v="' + (n - 1) + '"' + (n ? '' : ' disabled') + ' aria-label="Paso anterior">‹</button><button type="button" class="' + lleno + ' ' + (P ? 'sp-ancho' : 'ancho') + '" data-cm="ir" data-v="' + (n + 1) + '" data-foco>' + (n === N - 1 ? 'Terminar' : 'Siguiente') + '</button></nav>', 'noche' + ambiente(r));
@@ -582,6 +597,7 @@
     cm = d.createElement('div'); cm.className = 'cm'; cm.setAttribute('role', 'region'); cm.setAttribute('aria-label', 'Mi cocina'); cm.setAttribute('aria-hidden', 'true'); cm.setAttribute('inert', '');
     raiz.appendChild(cm);
     cm.addEventListener('click', tocar);
+    if (w.CocinaFormas) w.CocinaFormas.conectar(cm, { id: function () { return E.base && /ficha|historia/.test(E.vista) ? E.base.id : ''; }, k: function () { return E.receta.forma; }, forma: cambiarForma });
     if (w.CocinaMisRecetas) {
       MR = w.CocinaMisRecetas({ E: E, cm: function () { return cm; }, pantalla: pantalla, hub: hub, esc: esc, ico: ico, aviso: aviso, achicar: achicar, foto: fotoDe, ingKey: ingKey, receta: receta, ficha: ficha, mia: mia, cerrar: cerrar, entrada: o.entrada });
       cm.addEventListener('click', MR.tocar);

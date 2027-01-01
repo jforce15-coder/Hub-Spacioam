@@ -9713,7 +9713,7 @@
     ":root[data-vidrio=basico]{--vid-barra:rgba(255,255,255,.38);--vid-filtro:blur(22px) saturate(1.7);--vid-luz:rgba(255,255,255,.8);--vid-sombra:0 14px 32px -18px rgba(46,36,30,.42);" +
     "--vid-tono:rgba(255,255,255,.34);--vid-pil:rgba(255,255,255,.9)}";
   /* .vid-dia: el vidrio del día en un solo elemento, en cualquier fase (el menú sobre el papel de Health, js/alma-salud-escena.js):
-     sale de la primera regla, no es otra copia */
+     sale de la primera regla, no es otra copia. Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md) */
   CSS += ".vid-dia" + CSS.slice(CSS.indexOf("{"), CSS.indexOf("}") + 1);
   function fijo() { try { var m = /[?&]vidrio=([a-z]+)/.exec(w.location.search || ""); return m && MODOS.test(m[1]) ? m[1] : ""; } catch (e) { return ""; } }
   function kindle() { return /Kindle|Silk\/|KFAPWI|KFTRWI|KFSUWI/.test((w.navigator && w.navigator.userAgent) || ""); }

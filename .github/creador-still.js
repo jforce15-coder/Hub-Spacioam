@@ -19,7 +19,7 @@ const conLaminas = (l, ...ns) => H.pedir('creadorPrecio', { id: ID, que: 'still'
 const gasto = () => (JSON.parse(H.props.CREADOR_GASTO || '{}').usd || 0), curso = () => Object.keys(JSON.parse(H.props.CREADOR_EN_CURSO || '{}')).join();
 const abrir = () => { e = L.normalizar(H.pedir('creador', { id: ID }).escena); e.id = ID; };
 const estado = n => L.estadoStill(e.paneles[n - 1], e);
-let pedidos = [], nImg = 0; const bien = o => { pedidos.push(o); const id = 'img-de-prueba-' + (++nImg); H.disco[id] = 'imagen ' + nImg; return { ok: true, modelo: o.modelo, usd: 0.0504, archivo: { id, mime: 'image/png' }, intentos: [{ modelo: o.modelo, codigo: 200 }] }; };
+let pedidos = [], nImg = 0; const bien = o => { pedidos.push(o); const id = 'img-de-prueba-' + (++nImg); H.disco[id] = 'imagen ' + nImg; return { ok: true, modelo: o.modelo, usd: 0.0504, cobrado: 0.0561, archivo: { id, mime: 'image/png' }, intentos: [{ modelo: o.modelo, codigo: 200 }] }; };
 e.personajes.forEach(aprobar); guardar();
 
 // 1. Apagado
@@ -31,8 +31,8 @@ ok(H.ctx.creadorHacer_({ que: 'still', ns: [1], copia: [] }, {}).apagado, 'Aunqu
 H.props = { CREADOR_ENCENDIDO: 'si', CREADOR_TOPE_MES: '1' };
 let adentro = null, apartado = null; H.genera = o => { adentro = H.dentro; apartado = [gasto(), curso()]; return bien(o); };
 const p1 = precio(1), r1 = si(p1);
-ok(r1.ok && r1.hechos.length === 1 && /Listo el still 1 · US\$0,05/.test(r1.resumen) && gasto() === 0.0504 && !curso(), 'Un sí hace un still, cuenta US$0,0504 en el mes y queda libre');
-ok(adentro === false && apartado[0] === 0.0504 && apartado[1] === 'still:' + ID + ':1', 'El gasto y el panel se apartan antes de llamar a Google, y se genera fuera del candado');
+ok(r1.ok && r1.hechos.length === 1 && /Listo el still 1 · costó US\$0,06/.test(r1.resumen) && gasto() === 0.0561 && !curso(), 'Un sí hace un still, cuenta los US$0,0561 que dice Google en el mes y queda libre');
+ok(adentro === false && apartado[0] === 0.08 && apartado[1] === 'still:' + ID + ':1', 'El gasto y el panel se apartan antes de llamar a Google, y se genera fuera del candado');
 const o1 = pedidos[0]; ok(o1.modelo === 'gemini-nano-banana-3' && o1.ruta === 'google' && o1.imagenes.length === 3 && /Tilo: .*#6B4A2F/.test(o1.texto) && /ventana 0/.test(o1.texto) && /medium shot/.test(o1.texto), 'Va con el modelo del precio, las 3 láminas de su hoja, la ficha y el encuadre');
 ok(/venció/.test(si(p1).error) && pedidos.length === 1, 'El segundo toque no hace otro');
 abrir(); ok(estado(1) === 'hecho' && estado(2) === 'lapiz', 'Si la página se cerró antes de guardar, al abrir la escena el still pagado está en su panel');
@@ -48,7 +48,7 @@ ok(!Object.keys(H.disco).some(k => k === 'lamina-' + hL.id + '-v1-giro.jpg'), 'Y
 const otraLam = '/9j/' + Buffer.from('otro dibujo').toString('base64').replace(/=/g, ''), kG = 'lamina-' + hL.id + '-v1-giro.jpg';
 const l2 = precio(2), buena = H.disco[kG]; H.disco[kG] = Buffer.from(otraLam, 'base64'); ok(l2.sello && /cambió/.test(si(l2).error) && pedidos.length === 1, 'Si una lámina cambia entre el precio y el sí, se niega: va atada a la cuenta');
 H.disco[kG] = buena; const l3 = precio(2), leer = H.ctx.creadorHacer_; H.ctx.creadorHacer_ = (R, b) => { H.disco[kG] = Buffer.from(otraLam, 'base64'); return leer(R, b); }; const l4 = si(l3); H.ctx.creadorHacer_ = leer; H.disco[kG] = buena;
-ok(!l4.ok && /no son las que aprobaste.*No se cobró nada/.test(l4.error) && gasto() === 0.0504 && !curso() && pedidos.length === 1, 'Y si cambia justo después del sí, no se genera y se devuelve lo apartado');
+ok(!l4.ok && /no son las que aprobaste.*No se cobró nada/.test(l4.error) && gasto() === 0.0561 && !curso() && pedidos.length === 1, 'Y si cambia justo después del sí, no se genera y se devuelve lo apartado');
 const r3 = si(conLaminas(Object.assign(laminas(), { [e.personajes[0].hoja.id]: { firma: e.personajes[0].hoja.firma, giro: otraLam, caras: otraLam } }), 3)), o3 = pedidos[1];
 ok(r3.ok && o3.imagenes.length === 4 && o3.imagenes.every(x => x.base64 !== otraLam) && o3.texto.indexOf('Tilo:') < o3.texto.indexOf('Luna:'), 'Con dos personajes van 2 láminas de cada uno, en orden, y mandan las que ya estaban guardadas');
 
@@ -57,13 +57,13 @@ const falla = r => { H.genera = o => { pedidos.push(o); if (r instanceof Error) 
 falla({ ok: false, clase: 'cuota', error: 'Google dice que se acabó la cuota.', intentos: [{ codigo: 429, clase: 'cuota' }] }); const antes = pedidos.length, f1 = si(precio(2, 4));
 ok(!f1.ok && /cuota.*No se cobró nada/.test(f1.error) && gasto() === g0 && !curso() && pedidos.length === antes + 1 && precio(2, 4).sello, 'Si Google falla se devuelve lo apartado, no insiste con los demás y se puede volver a pedir');
 H.genera = o => /ventana 1/.test(o.texto) ? { ok: false, error: 'Google respondió 400.', intentos: [{ codigo: 400 }] } : bien(o); const f2 = si(precio(2, 4));
-ok(f2.ok && f2.hechos.map(x => x.n).join() === '4' && /Listo el still 4.*Lo demás no se cobró/.test(f2.resumen) && Math.abs(gasto() - g0 - 0.0504) < 1e-9 && !curso(), 'Si de dos sale uno, se cobra uno');
+ok(f2.ok && f2.hechos.map(x => x.n).join() === '4' && /Listo el still 4.*Lo demás no se cobró/.test(f2.resumen) && Math.abs(gasto() - g0 - 0.0561) < 1e-9 && !curso(), 'Si de dos sale uno, se cobra uno');
 const sinFoto = c => { const g = gasto(); falla({ ok: false, sinImagen: true, cobrado: c, error: 'Google no devolvió imagen.', intentos: [{ codigo: 200 }] }); const x = si(precio(2)); return x.error === 'No salió la foto y puede haberse cobrado.' && !/No se cobró/.test(JSON.stringify(x)) && !curso() && Math.round((gasto() - g) * 1e4) / 1e4; };
-ok(sinFoto(null) === 0.0504 && sinFoto(0.0123) === 0.0123, 'Si Google responde sin foto, cuenta lo que dijo que gastó y, si no lo dice, el precio completo; se puede volver a pedir');
+ok(sinFoto(null) === 0.0734 && sinFoto(0.0123) === 0.0123, 'Si Google responde sin foto, cuenta lo que dijo que gastó y, si no lo dice, el precio calculado completo; se puede volver a pedir');
 falla({ ok: false, error: 'No pude llamar a Google', intentos: [{ modelo: 'x', error: 'se cortó' }] }); const g1 = gasto(), f3 = si(precio(2));
 ok(!f3.ok && /No supe/.test(f3.error) && gasto() > g1 && curso() === 'still:' + ID + ':2' && !precio(2).sello, 'Si se corta sin saber si salió, no se devuelve ni deja pagarlo otra vez por media hora');
 H.props.CREADOR_EN_CURSO = ''; falla({ ok: false, clase: 'modelo', error: 'x', intentos: [] }); const g2 = gasto(), m0 = precio(2), f4 = si(m0), m1 = precio(2);
-ok(f4.otro_precio && gasto() === g2 && m0.precio === 'US$0,05' && m1.precio === 'US$0,13' && /cambió/.test(si(m1, { precio: 'US$0,05' }).error), 'Si el modelo ya no existe no se cobra; el precio nuevo pide otro sí y el viejo no sirve'); H.cache = {};
+ok(f4.otro_precio && gasto() === g2 && m0.precio === 'US$0,08' && m1.precio === 'US$0,17' && /cambió/.test(si(m1, { precio: 'US$0,08' }).error), 'Si el modelo ya no existe no se cobra; el precio nuevo pide otro sí y el viejo no sirve'); H.cache = {};
 falla(new Error('Drive lleno')); const f5 = si(precio(2)); ok(/No supe/.test(f5.error) && curso(), 'Si Google respondió y no se pudo guardar, tampoco se da por gratis'); H.props.CREADOR_EN_CURSO = '';
 
 // 5. El tope

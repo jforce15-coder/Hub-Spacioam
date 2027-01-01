@@ -1,6 +1,6 @@
 /* El precio y el sí del Modo creador (T2 y T4 de specs/2026-12-31-creador-hojas-animacion; R-02 y R-05).
    Pasar un panel a still o animar el paso entre dos stills cuesta. Aquí se decide si se puede y cuánto sale; la página solo lo muestra.
-     creadorPrecio { id, que: 'still'|'paso', ns, laminas } → { precio, partidas, falta, sello, encendido }   gratis: cuenta con la escena guardada ({ uno: true }: cuánto vale un still)
+     creadorPrecio { id, que: 'still'|'paso', ns, laminas } → { precio, partidas, falta, sello, encendido }   gratis: cuenta con la escena guardada ({ uno: true }: cuánto vale un still con 0, 1, 2, 3 o 4 personajes)
      creadorSi { sello, precio, si: true, firmas } → el toque de Juan en el botón que dice ese precio
    El Hub no le cree a la página: vuelve a leer la escena y las hojas del Drive, exige la hoja aprobada de quienes salen, y el sí vale
    una sola vez, por 10 minutos, para esa cuenta exacta; el último precio visto es el único que vale, y lo que ya se está haciendo no se
@@ -23,10 +23,14 @@ function creadorGasto_(usd, mes) {   // siempre dentro de conCandado_; lo que se
   if (mes === creadorMes_()) PropertiesService.getScriptProperties().setProperty('CREADOR_GASTO', JSON.stringify({ mes: mes, usd: Math.max(0, Math.round((creadorGastado_() + usd) * 1e4) / 1e4) }));
 }
 
+/* El precio de un still, hacia arriba: la imagen y lo que Google cobra por leer (texto y láminas) y pensar. n: cuántos personajes salen. */
+function creadorUno_(modelo, n) { return genEstimaImagen_(modelo, '2K', n ? n * creadorPartesPara_(n).length : 0, genPreciosProp_()) || 0; }
+function creadorArriba_(usd) { return Math.ceil(usd * 100 - 1e-6) / 100; }   // al centavo de arriba: lo que dice el botón alcanza
+
 /* La cuenta, con lo que hay en el Drive ahora. falta: lo que hay que hacer antes (con algo ahí, no hay sello y no hay sí). */
 function creadorCuenta_(que, id, ns, mandadas) {
   var a = CREADOR_ID_RE_.test(id) ? creadorArchivo_('escena-' + id + '.json') : null; if (!a) return { error: 'No está esa escena.' };
-  var e = JSON.parse(a.getBlob().getDataAsString()), H = creadorLeerHojas_(), falta = [], partidas = [], usd = 0, una = 0, copia = {}, ya = [], paneles = e.paneles || [], hechos = creadorLeerHechos_(id), curso = creadorEnCurso_(), modelo = CREADOR_PASO_MODELO_;
+  var e = JSON.parse(a.getBlob().getDataAsString()), H = creadorLeerHojas_(), falta = [], partidas = [], usd = 0, copia = {}, ya = [], paneles = e.paneles || [], hechos = creadorLeerHechos_(id), curso = creadorEnCurso_(), modelo = CREADOR_PASO_MODELO_;
   function pide(t) { if (falta.indexOf(t) < 0) falta.push(t); }
   function suma(t, u) { usd += u; partidas.push({ texto: t, precio: creadorDolar_(u) }); }
   function panel(n) { return paneles.filter(function (p) { return Number(p.n) === n; })[0]; }
@@ -57,8 +61,12 @@ function creadorCuenta_(que, id, ns, mandadas) {
     if (!e.fase || e.fase === 'storyboard') pide('Pasa primero a Movie still.');
     ns = ns.filter(function (n) { var k = vale(n); if (k) ya.push({ n: n, hecho: creadorHechoVe_(k, hechos[k]) }); return !k; }); if (!ns.length) pide('Esos stills ya están hechos.');   // lo hecho no se paga otra vez
     ns.forEach(function (n) { var p = panel(n); if (!p) pide('No está el panel ' + n + '.'); else anota(n); });
-    modelo = creadorModeloImagen_(); una = genPrecioImagen_(modelo, '2K', genPreciosProp_());
-    if (ns.length) suma(ns.length === 1 ? 'El still ' + ns[0] : ns.length + ' stills', una * ns.length);
+    modelo = creadorModeloImagen_(); if (!modelo) pide('No sé cuánto cuesta el modelo de imagen que está puesto.');
+    var todos = 0; ns.forEach(function (n) {
+      var van = {}, p = panel(n); ((p && p.figuras) || []).forEach(function (g) { if (g && g.tipo === 'persona' && g.personaje) van[String(g.personaje).toLowerCase()] = 1; });
+      var u = creadorUno_(modelo, Math.min(4, Object.keys(van).length)); todos += u; if (copia[n]) copia[n].usd = u;   // también quien no tiene su hoja aprobada: el primer precio ya es el completo
+    });
+    if (ns.length) suma(ns.length === 1 ? 'El still ' + ns[0] : ns.length + ' stills', creadorArriba_(todos));
   } else {
     ns.forEach(function (n) {
       [n, n + 1].forEach(function (k) {
@@ -75,7 +83,7 @@ function creadorCuenta_(que, id, ns, mandadas) {
   var sinLaminas = creadorEncendido_(que) && !falta.length ? creadorPonerLaminas_(copia, mandadas) : [];
   if (sinLaminas.length) pide('Falta el dibujo de la hoja de ' + sinLaminas.map(function (x) { return x.nombre; }).join(' y ') + '. Toca el botón otra vez.');
   var ata = JSON.stringify([que, id, ns, modelo, usd, copia]);   // cada panel con su contenido, sus personajes, la hoja de cada uno y sus láminas
-  return { usd: usd, una: una, copia: copia, ya: ya, sinLaminas: sinLaminas, precio: creadorDolar_(usd), partidas: partidas, falta: falta, ns: ns, modelo: modelo, claves: claves,
+  return { usd: usd, copia: copia, ya: ya, sinLaminas: sinLaminas, precio: creadorDolar_(usd), partidas: partidas, falta: falta, ns: ns, modelo: modelo, claves: claves,
     huella: Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, ata, Utilities.Charset.UTF_8)) };
 }
 function creadorConQue_(l) { return l.map(function (x) { return [x.quien, x.hoja, x.version]; }); }
@@ -93,7 +101,7 @@ function creadorPrecioApi_(ses, b) {
   if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
   var que = b.que === 'paso' ? 'paso' : b.que === 'still' ? 'still' : '', id = String(b.id || '');
   var ns = (Array.isArray(b.ns) ? b.ns : []).map(Number).filter(function (n, i, l) { return n >= 1 && n <= 40 && n === Math.floor(n) && l.indexOf(n) === i; }).sort(function (x, y) { return x - y; });
-  if (b.uno === true) return { ok: true, precio: creadorDolar_(genPrecioImagen_(creadorModeloImagen_(), '2K', genPreciosProp_())), encendido: creadorEncendido_('still') };   // lo que dice el botón de cada panel
+  if (b.uno === true) return { ok: true, precios: [0, 1, 2, 3, 4].map(function (n) { return creadorDolar_(creadorArriba_(creadorUno_(creadorModeloImagen_(), n))); }), encendido: creadorEncendido_('still') };   // lo que dice el botón de cada panel, según cuántos personajes salen
   if (!que || !ns.length) return { ok: false, error: 'Toca primero qué quieres hacer.' };
   var c; try { c = creadorCuenta_(que, id, ns, b.laminas); } catch (e) { return { ok: false, error: 'No pude sacar la cuenta. Intenta otra vez en un momento.' }; }
   if (c.error) return { ok: false, error: c.error };
@@ -117,7 +125,7 @@ function creadorSiApi_(ses, b) {
     if (c.huella !== v.huella || c.precio !== v.precio || String(b.precio || '') !== c.precio) return { ok: false, error: 'La escena o el precio cambió.' + otra };
     if (!creadorEncendido_(v.que)) return { ok: false, apagado: true, error: 'Todavía no está encendido: no se hizo nada y no se cobró nada.' };
     var mes = creadorMes_(); try { creadorApartar_(c.claves, true); creadorGasto_(c.usd, mes); } catch (e) { return { ok: false, error: 'No pude apartar el trabajo.' + otra }; }
-    return JSON.parse(JSON.stringify({ ok: true, que: v.que, id: v.id, ns: c.ns, modelo: c.modelo, claves: c.claves, copia: c.copia, una: c.una, mes: mes }));   // la copia exacta de lo aprobado: quien genera no vuelve a leer la escena ni las hojas
+    return JSON.parse(JSON.stringify({ ok: true, que: v.que, id: v.id, ns: c.ns, modelo: c.modelo, claves: c.claves, copia: c.copia, usd: c.usd, mes: mes }));   // la copia exacta de lo aprobado: quien genera no vuelve a leer la escena ni las hojas
   }, { ocupado: { ok: false, error: 'El Hub está guardando otra cosa.' + otra } });
   if (!R.ok) return R;
   /* Si se corta a medias no se suelta ni se devuelve: queda apartado hasta que venza, para que nadie lo pague dos veces sin saber si salió. */
@@ -125,7 +133,7 @@ function creadorSiApi_(ses, b) {
   conCandado_(function () {
     var duda = r.dudosos || [];
     creadorApartar_(R.claves.filter(function (k, i) { return duda.indexOf(R.ns[i]) < 0; }), false);
-    if (r.vuelve) creadorGasto_(-r.vuelve, R.mes);   // lo que no se hizo se devuelve; una respuesta sin foto también cuesta
+    if (r.costo != null) creadorGasto_(r.costo - R.usd, R.mes);   // de lo apartado queda lo que costó de verdad; lo demás vuelve
   }, { espera: 20000, ocupado: null });
   return r;
 }
@@ -142,8 +150,8 @@ function creadorApartar_(claves, si) {   // siempre dentro de conCandado_
 }
 /* El modelo que se aprueba es el que se usa. Si Google dice que no existe, se anota 6 horas y el precio siguiente ya sale con el que sigue. */
 function creadorModeloImagen_() {
-  var no = CacheService.getScriptCache().get('creador_sin_modelo') || '', l = genImagenModelos_(PropertiesService.getScriptProperties().getProperty('GEN_IMAGEN_MODELO'));
-  return l.filter(function (m) { return no.split(',').indexOf(m) < 0; })[0] || l[0];
+  var no = (CacheService.getScriptCache().get('creador_sin_modelo') || '').split(',');
+  return genImagenModelos_(PropertiesService.getScriptProperties().getProperty('GEN_IMAGEN_MODELO')).filter(function (m) { return no.indexOf(m) < 0 && genTarifa_(m); })[0] || '';   // solo uno con tarifa conocida
 }
 function creadorModeloFalta_(modelo) {
   var K = CacheService.getScriptCache(), no = K.get('creador_sin_modelo'); K.put('creador_sin_modelo', (no ? no + ',' : '') + modelo, 21600);

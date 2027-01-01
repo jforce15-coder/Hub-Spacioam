@@ -8,32 +8,34 @@ var CREADOR_PARTES_ = ['giro', 'caras', 'acciones'], CREADOR_LAMINA_MAX_ = 40000
 var CREADOR_STILL_MS_ = 200000;                       // después de esto no empieza otro: Apps Script corta a los 6 minutos
 function creadorPartesPara_(n) { return CREADOR_PARTES_.slice(0, Math.max(1, Math.min(3, Math.floor(4 / Math.max(1, n))))); }   // = laminasDe en alma/creador.html
 
-/* → { ok, hechos: [{ n, hecho }], libres: [paneles que no salieron], vuelve: US$ que regresan al tope, dudosos: [no se sabe: ni se devuelven ni se sueltan], error } */
+/* → { ok, hechos: [{ n, hecho }], libres: [paneles que no salieron], costo: US$ que se quedan contados en el mes, dudosos: [no se sabe: ni se devuelven ni se sueltan], error } */
 function creadorHacer_(R, b) {
-  if (!creadorEncendido_(R.que)) return { ok: false, apagado: true, error: 'Todavía no está encendido: no se hizo nada y no se cobró nada.' };
-  var t0 = Date.now(), firmas = (b && b.firmas) || {}, S = { ok: false, hechos: [], libres: [], dudosos: [], vuelve: 0, error: '' }, para = false, sinFoto = false;
-  function libre(n, costo) { S.libres.push(n); S.vuelve += R.una - (costo || 0); }
+  if (!creadorEncendido_(R.que)) return { ok: false, apagado: true, costo: 0, error: 'Todavía no está encendido: no se hizo nada y no se cobró nada.' };
+  var t0 = Date.now(), firmas = (b && b.firmas) || {}, S = { ok: false, hechos: [], libres: [], dudosos: [], costo: 0, error: '' }, para = false, sinFoto = false;
+  function libre(n) { S.libres.push(n); }
+  function cuesta(c, r) { S.costo += r && r.cobrado != null ? r.cobrado : c.usd; }   // lo que dice Google; si no lo dice, lo que se apartó
   R.copia.forEach(function (c) {
     if (para || Date.now() - t0 > CREADOR_STILL_MS_) { libre(c.n); S.error = S.error || 'No me alcanzó el tiempo para todos.'; return; }
+    if (S.costo + c.usd > R.usd + 1e-9) { libre(c.n); S.error = 'Lo que faltaba ya no cabía en el precio que aprobaste.'; return; }
     var img = null; try { img = creadorLaminas_(c.gente); } catch (e) { console.error('creadorLaminas_: ' + e); }
     if (!img) { libre(c.n); S.error = 'Las láminas del panel ' + c.n + ' no son las que aprobaste. Mira el precio otra vez.'; return; }
     var r = null; try {
-      r = generarImagen_({ ruta: 'google', modelo: R.modelo, texto: creadorPromptStill_(c.panel, c.gente), aspecto: '16:9', tamano: '2K', para: 'creador · still', imagenes: img });
+      r = generarImagen_({ ruta: 'google', modelo: R.modelo, texto: creadorPromptStill_(c.panel, c.gente), aspecto: '16:9', tamano: '2K', pensar: 'minimal', para: 'creador · still', imagenes: img });
       if (r && r.ok) {
-        var h = { n: c.n, firma: creadorFirmaPanel_(c.panel), quien: creadorConQue_(c.gente), lapiz: /^[a-z0-9]{4,16}$/.test(String(firmas[c.n] || '')) ? String(firmas[c.n]) : '', archivo: r.archivo.id, usd: r.usd, modelo: r.modelo, ts: new Date().toISOString() };
-        S.hechos.push({ n: c.n, hecho: creadorHechoVe_(creadorAnotarHecho_(R.id, h), h) }); return;
+        var h = { n: c.n, firma: creadorFirmaPanel_(c.panel), quien: creadorConQue_(c.gente), lapiz: /^[a-z0-9]{4,16}$/.test(String(firmas[c.n] || '')) ? String(firmas[c.n]) : '', archivo: r.archivo.id, usd: r.cobrado == null ? c.usd : r.cobrado, modelo: r.modelo, ts: new Date().toISOString() };
+        S.hechos.push({ n: c.n, hecho: creadorHechoVe_(creadorAnotarHecho_(R.id, h), h) }); cuesta(c, r); return;
       }
     } catch (e) { console.error('creador · still: ' + e); r = null; }
     /* Sin respuesta de Google, o hecho y sin poder anotarlo: no se sabe si se cobró. */
-    if (!r || r.ok || (r.intentos || []).some(function (x) { return !x.codigo; })) { para = true; S.dudosos.push(c.n); S.error = 'No supe si el still ' + c.n + ' salió. Espera media hora y revisa antes de volver a intentarlo.'; return; }
-    if (r.sinImagen) { sinFoto = true; libre(c.n, r.cobrado == null ? R.una : r.cobrado); S.error = 'No salió la foto y puede haberse cobrado.'; return; }
+    if (!r || r.ok || (r.intentos || []).some(function (x) { return !x.codigo; })) { para = true; S.dudosos.push(c.n); cuesta(c, r); S.error = 'No supe si el still ' + c.n + ' salió. Espera media hora y revisa antes de volver a intentarlo.'; return; }
+    if (r.sinImagen) { sinFoto = true; libre(c.n); cuesta(c, r); S.error = 'No salió la foto y puede haberse cobrado.'; return; }
     libre(c.n); S.error = r.error || 'No salió el still ' + c.n + '.';
     if (r.clase) para = true;                           // la llave, la cuota o el modelo: los demás tampoco saldrían
     if (r.clase === 'modelo') { var m = creadorModeloFalta_(R.modelo); S.otro_precio = true; S.error = m.error; }
   });
   S.ok = !!S.hechos.length;
   var n = S.hechos.length;
-  if (n) S.resumen = (n === 1 ? 'Listo el still ' + S.hechos[0].n : 'Listos ' + n + ' stills') + ' · ' + creadorDolar_(R.una * n) + '.' + (S.libres.length && !sinFoto ? ' Lo demás no se cobró.' : '');
+  if (n) S.resumen = (n === 1 ? 'Listo el still ' + S.hechos[0].n : 'Listos ' + n + ' stills') + ' · costó ' + creadorDolar_(creadorArriba_(S.costo)) + (S.costo > R.usd + 1e-9 ? ', más de lo previsto' : '') + '.' + (S.libres.length && !sinFoto ? ' Lo demás no se cobró.' : '');
   else if (S.libres.length && !sinFoto && !S.dudosos.length && !S.otro_precio) S.error += ' No se cobró nada.';
   return S;
 }

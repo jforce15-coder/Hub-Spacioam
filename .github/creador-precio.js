@@ -30,9 +30,14 @@ const antes = a.precio; aprobar(e.personajes[1]); guardar();
 
 // 2. La cuenta
 const t = precio('still', [1, 2, 3, 4]), n = x => Number(x.replace('US$', '').replace(',', '.'));
-ok(t.ok && !t.falta.length && t.sello && t.partidas.length === 1 && t.precio === 'US$0,20' && t.encendido === false && Math.abs(n(t.precio) - t.partidas.reduce((s, x) => s + n(x.precio), 0)) < 0.02, 'El total es la suma: 4 stills a US$0,05; las láminas a lápiz de la hoja no cuestan');
+ok(t.ok && !t.falta.length && t.sello && t.partidas.length === 1 && t.precio === 'US$0,29' && t.encendido === false && Math.abs(n(t.precio) - t.partidas.reduce((s, x) => s + n(x.precio), 0)) < 0.02, 'El total es la suma: 4 stills, tres con un personaje y uno sin nadie');
 ok(antes === t.precio, 'Y el precio era el mismo antes de aprobar las hojas: el primero que se ve ya es el completo');
-ok(precio('still', [1]).precio === 'US$0,05' && H.pedir('creadorPrecio', { uno: true }).precio === 'US$0,05', 'Un still cuesta su imagen, lo mismo que dice el botón de cada panel');
+const uno = H.pedir('creadorPrecio', { uno: true }).precios, aCentavo = x => 'US$' + (Math.ceil(x * 100 - 1e-6) / 100).toFixed(2).replace('.', ',');
+/* A mano, con la tarifa de Google: la imagen 0,0504; leer 1120 por lámina y 2000 de texto a 1,50 el millón; pensar 2000 a 7,50. */
+const aMano = lam => aCentavo(0.0504 + (2000 + 1120 * lam) * 1.5 / 1e6 + 2000 * 7.5 / 1e6);
+ok(uno.join() === [0, 3, 4, 3, 4].map(aMano).join() && uno[1] === 'US$0,08' && uno[2] === 'US$0,08' && uno[0] === 'US$0,07', 'El precio suma la imagen y lo que Google cobra por leer y pensar, al centavo de arriba: US$0,08 con 1 o con 2 personajes');
+ok(precio('still', [1]).precio === uno[1] && precio('still', [4]).precio === uno[0], 'Y la cuenta de un panel es lo mismo que dice su botón');
+H.modelos = ['modelo-sin-tarifa']; ok(!precio('still', [1]).sello && /No sé cuánto cuesta/.test(precio('still', [1]).falta.join()), 'Con un modelo sin tarifa conocida no hay precio ni sello'); H.modelos = ['gemini-nano-banana-3', 'gemini-3-pro-image-preview'];
 ok(precio('still', [3, 1, 1, 'x', 0, -2, 1.5]).ns.join() === '1,3' && !precio('still', []).ok && !precio('otra', [1]).ok && precio('still', [39]).falta.length === 1, 'Paneles repetidos, raros o que no existen no entran en la cuenta');
 
 // 3. El sí
@@ -59,7 +64,7 @@ H.disco['stills-' + ID + '.json'] = JSON.stringify({ stprueba0001: hecho(0, 0), 
 ok([{ CREADOR_ENCENDIDO: 'si' }, { CREADOR_TOPE_MES: '5' }, { CREADOR_ENCENDIDO: 'si', CREADOR_TOPE_MES: '0' }, { CREADOR_ENCENDIDO: 'si', CREADOR_TOPE_MES: 'mucho' }].every(p => { H.props = p; const x = precio('still', [3]); return !x.encendido && si(x).apagado && !H.props.CREADOR_EN_CURSO && !H.props.CREADOR_GASTO; }), 'Sin tope no enciende, y con tope pero sin encender tampoco: no aparta ni cobra');
 H.props = { CREADOR_ENCENDIDO: 'si', CREADOR_TOPE_MES: '5' };
 const p3 = precio('paso', [1]); ok(!p3.encendido && si(p3).apagado, 'Animar un paso sigue apagado aunque los stills estén encendidos');
-const s1 = precio('still', [1, 2, 3]); ok(s1.ns.join() === '3' && s1.partidas[0].precio === 'US$0,05' && /ya están hechos/.test(precio('still', [1, 2]).falta[0]), 'Un still ya hecho se salta y no se vuelve a pagar');
+const s1 = precio('still', [1, 2, 3]); ok(s1.ns.join() === '3' && s1.partidas[0].precio === 'US$0,08' && /ya están hechos/.test(precio('still', [1, 2]).falta[0]), 'Un still ya hecho se salta y no se vuelve a pagar');
 const a1 = precio('still', [3]), b1 = precio('still', [3]); ok(/venció/.test(si(a1).error) && !/venció|cambió/.test(si(b1).error) && H.fuera.length === 1, 'Dos pestañas no dan dos sellos que sirvan: vale solo el último precio'); H.fuera.length = 0; H.props.CREADOR_EN_CURSO = '';
 const hacer = H.ctx.creadorHacer_; let adentro = null, otra = null, mismo = null, libre = null; const stills = H.disco['stills-' + ID + '.json'];
 H.ctx.creadorHacer_ = R => { adentro = H.dentro; otra = precio('still', [3, 4]); mismo = precio('still', [1]); libre = precio('still', [4]); return { ok: true, modelo: R.modelo, ns: R.ns }; };
@@ -70,7 +75,7 @@ H.disco['stills-' + ID + '.json'] = stills; ok(precio('still', [3]).sello, 'Al t
 H.ctx.creadorHacer_ = () => { throw new Error('se cortó'); }; ok(/No supe si terminó/.test(si(precio('still', [3])).error) && !precio('still', [3]).sello, 'Si se corta a medias sigue apartado: no se paga dos veces sin saber');
 H.props.CREADOR_EN_CURSO = JSON.stringify({ ['still:' + ID + ':3']: Date.now() - 1 }); ok(precio('still', [3]).sello, 'Y se suelta solo cuando vence'); H.ctx.creadorHacer_ = hacer;
 H.props = {}; const m1 = precio('still', [3]); ok(H.ctx.creadorModeloFalta_('gemini-nano-banana-3').otro_precio && /cambió/.test(si(m1).error), 'Si el modelo aprobado ya no existe, ese sí no sirve para otro');
-ok(precio('still', [4]).precio === 'US$0,13' && g1.modelo === 'gemini-nano-banana-3', 'El precio siguiente ya sale con el modelo nuevo'); H.cache = {};
+ok(precio('still', [4]).precio === 'US$0,17' && g1.modelo === 'gemini-nano-banana-3', 'El precio siguiente ya sale con el modelo nuevo'); H.cache = {};
 /* Las hojas de dos personajes, intercambiadas: ni el sí de antes ni el still de antes sirven. */
 e.paneles[3].figuras = [{ tipo: 'persona', personaje: 'tilo' }, { tipo: 'persona', personaje: 'luna' }]; const juntos = L.normalizar(Object.assign({}, e)); e.paneles = juntos.paneles; guardar();
 const x1 = precio('still', [4]), cruza = JSON.parse(H.disco[arch]), dos = cruza.personajes; H.disco['stills-' + ID + '.json'] = JSON.stringify({ stprueba0004: { n: 4, firma: H.ctx.creadorFirmaPanel_(cruza.paneles[3]), quien: dos.map(q => [q.id, q.hoja.id, q.hoja.version]) } });
@@ -86,7 +91,15 @@ ok([h => { h.hoja.version++; }, h => { h.hoja.firma = 'otra1'; }, h => { h.nombr
 H.disco[arch] = guardada; const tr = L.traerHoja({ id: ID, paneles: [] }, H.pedir('creadorHojas').hojas.filter(h => h.personaje.nombre === 'Tilo')[0]).escena.personajes[0];
 ok(cambia(x => { x.personajes[0] = { id: 'tilo', nombre: tr.nombre, ref: true, hoja: tr.hoja }; }).sello, 'Y al traerla de «Mis personajes» vuelve a servir'); H.disco[arch] = guardada;
 
-// 6. Otras puertas
+// 6. Lo que dijo el botón alcanza: se aparta eso, queda lo que costó y vuelve la diferencia
+H.props = { CREADOR_ENCENDIDO: 'si', CREADOR_TOPE_MES: '5' }; H.fuera.length = 0; const mes = () => JSON.parse(H.props.CREADOR_GASTO || '{}').usd || 0, IMG = { ok: true, archivo: { id: 'img-1' }, usd: 0.0504, intentos: [{ codigo: 200 }] };
+const hace = (cobrados, ns) => { H.props.CREADOR_GASTO = ''; H.disco['stills-' + ID + '.json'] = '{}'; let apartado = 0, k = 0; H.genera = o => { apartado = apartado || mes(); return Object.assign({ modelo: o.modelo, cobrado: cobrados[k++] }, IMG); }; const p = precio('still', ns), z = si(p); return { p, z, apartado, queda: mes(), hizo: k }; };
+const h1 = hace([0.0561], [1]); ok(h1.p.precio === 'US$0,08' && h1.apartado === 0.08 && h1.queda === 0.0561 && /costó US\$0,06\./.test(h1.z.resumen), 'Aparta US$0,08, Google dice 0,0561: eso queda contado y lo demás vuelve al tope');
+const h2 = hace([null], [1]); ok(h2.queda === 0.0734 && h2.queda <= h2.apartado, 'Si Google no dice cuánto, queda lo calculado, nunca más que el botón');
+const h3 = hace([0.15, 0.05, 0.05], [1, 2, 3]); ok(h3.p.precio === 'US$0,23' && h3.hizo === 2 && h3.queda === 0.2 && h3.z.libres.join() === '3' && /ya no cabía en el precio/.test(h3.z.error), 'Si uno sale más caro de lo calculado, no empieza otro que pase de lo que dijo el botón');
+H.props = {}; H.disco['stills-' + ID + '.json'] = stills; H.fuera.length = 0; H.disco[arch] = guardada;
+
+// 7. Otras puertas
 ok([precio('still', [1], 'equipo'), si(t6, {}, 'equipo')].every(r => /solo para el administrador principal/.test(r.error)), 'Solo el administrador principal ve precios y dice que sí');
 H.roto = true; ok(!precio('still', [1]).ok, 'Si el Drive no se puede leer, no hay precio'); H.roto = false;
 e.fase = 'storyboard'; guardar(); ok(/Movie still/.test(precio('still', [4]).falta[0]), 'En Storyboard pide pasar primero a Movie still');

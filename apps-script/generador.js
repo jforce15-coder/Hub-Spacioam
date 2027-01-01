@@ -69,13 +69,24 @@ function genPrecioImagen_(modelo, tamano, prop) {
   var P = GEN_PRECIO_IMAGEN_.filter(function (x) { return x.re.test(m); })[0];
   return P ? P.p[t] : GEN_IMAGEN_USD_;
 }
-/* Lo que cuesta una respuesta de Google sin imagen, por sus tokens (usageMetadata): igual cobra lo que leyó y lo que pensó. null: no lo dice o
-   no sabemos la tarifa. US$ por millón de Nano Banana 3, de la página de precios de la API de Gemini (1-ene-2027): entrada 1,50 · texto 7,50 · imagen 30. */
-function genCostoTokens_(modelo, u) {
-  if (!/nano-banana-3/.test(modelo) || !u || !(Number(u.promptTokenCount) > 0)) return null;
+/* Google cobra por separado lo que lee (texto e imágenes), lo que piensa y la imagen. US$ por millón de tokens: [entrada, texto y pensar, imagen].
+   https://ai.google.dev/gemini-api/docs/pricing (leída el 1-ene-2027, tarifa Standard). Cada imagen que lee: 1120 tokens en los Gemini 3
+   (https://ai.google.dev/gemini-api/docs/media-resolution, el mismo día). */
+var GEN_TOKENS_USD_ = [{ re: /nano-banana-3/, p: [1.5, 7.5, 30] }, { re: /3-pro-image/, p: [2, 12, 120] }, { re: /2\.5-flash-image/, p: [0.3, 2.5, 30] }];
+var GEN_LEE_IMAGEN_ = 1120, GEN_LEE_TEXTO_ = 2000;   // el texto va hasta 4000 letras: a 2 letras por token, hacia arriba
+var GEN_PIENSA_ = 2000;                              // lo que apartamos para pensar: Google no da un máximo ni deja ponerlo; en «minimal» debería sobrar
+function genTarifa_(modelo) { return (GEN_TOKENS_USD_.filter(function (x) { return x.re.test(modelo); })[0] || {}).p || null; }
+/* Cuánto puede costar una imagen que lee nImg de referencia, hacia arriba. null: no sabemos la tarifa de ese modelo. */
+function genEstimaImagen_(modelo, tamano, nImg, prop) {
+  var t = genTarifa_(modelo); return t && genPrecioImagen_(modelo, tamano, prop) + ((GEN_LEE_TEXTO_ + GEN_LEE_IMAGEN_ * nImg) * t[0] + GEN_PIENSA_ * t[1]) / 1e6;
+}
+/* Lo que costó de verdad, por los tokens que dice Google (usageMetadata). null: no lo dice completo o no sabemos la tarifa. */
+function genCostoTokens_(modelo, u, salio) {
+  var t = genTarifa_(modelo); if (!t || !u || !(Number(u.promptTokenCount) > 0)) return null;
   var sale = Number(u.candidatesTokenCount) || 0, det = u.candidatesTokensDetails, img = Array.isArray(det) ? 0 : sale;
   if (Array.isArray(det)) det.forEach(function (x) { if (x && x.modality === 'IMAGE') img += Number(x.tokenCount) || 0; });
-  return (Number(u.promptTokenCount) * 1.5 + Math.max(0, sale - img) * 7.5 + img * 30 + (Number(u.thoughtsTokenCount) || 0) * 7.5) / 1e6;
+  if (salio && !img) return null;
+  return (Number(u.promptTokenCount) * t[0] + (Math.max(0, sale - img) + (Number(u.thoughtsTokenCount) || 0)) * t[1] + img * t[2]) / 1e6;
 }
 function genPrecioVideo_(modelo, segundos, prop) {
   var m = String(modelo || ''), s = Math.max(1, Number(segundos) || 5);
@@ -158,11 +169,12 @@ function generarImagen_(o) {
     var modelo = modelos[i], t0 = Date.now();
     /* Nano Banana (2.5 Flash Image) no acepta imageSize: solo los nuevos. */
     var conf = { aspectRatio: aspecto }; if (!/2\.5-flash-image/.test(modelo)) conf.imageSize = tamano;
+    var gc = { responseModalities: ['IMAGE'], imageConfig: conf }; if (o.pensar && /nano-banana-3/.test(modelo)) gc.thinkingConfig = { thinkingLevel: o.pensar };   // lo que piensa también se cobra
     var r, cod, cuerpo, j;
     try {
       r = uf_(V.url + encodeURIComponent(modelo) + ':generateContent', {
         method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: V.headers,
-        payload: JSON.stringify({ contents: [{ role: 'user', parts: partes }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: conf } })
+        payload: JSON.stringify({ contents: [{ role: 'user', parts: partes }], generationConfig: gc })
       });
       cod = r.getResponseCode(); cuerpo = r.getContentText() || ''; j = {}; try { j = JSON.parse(cuerpo); } catch (e) {}
     } catch (e) { intentos.push({ modelo: modelo, error: String(e).slice(0, 160) }); genUltimo_({ tipo: 'imagen', ok: false, intentos: intentos }); return { ok: false, ruta: 'google', error: 'No pude llamar a Google: ' + String(e).slice(0, 120), intentos: intentos }; }
@@ -190,7 +202,7 @@ function generarImagen_(o) {
     intentos.push({ via: V.via, modelo: modelo, codigo: cod });
     genAnotar_({ tipo: 'imagen', ruta: 'google', modelo: modelo, usd: usd, ms: ms, para: para, detalle: aspecto + ' ' + tamano + ' · ' + V.via });
     genUltimo_({ tipo: 'imagen', ok: true, modelo: modelo, intentos: intentos });
-    var res = { ok: true, ruta: 'google', via: V.via, modelo: modelo, usd: usd, ms: ms, archivo: archivo, intentos: intentos };
+    var res = { ok: true, ruta: 'google', via: V.via, modelo: modelo, usd: usd, cobrado: genCostoTokens_(modelo, j.usageMetadata, true), ms: ms, archivo: archivo, intentos: intentos };
     if (o.devolver && archivo.bytes <= GEN_BASE64_MAX_) res.base64 = img.data;
     return res;
   }

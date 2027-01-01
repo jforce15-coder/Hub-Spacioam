@@ -912,7 +912,7 @@
     var e = L.estadoStill(p, S.escena), u = S.uno;
     if (ESTADO[e]) cu.appendChild(el("p", "estado" + (e === "hecho" ? " ok" : ""), ESTADO[e]));
     if (e === "hecho") return;
-    var b = el("button", "pildora", (e === "lapiz" ? "Hacer este still" : "Rehacer este still") + (u ? " · " + u.precio : "")); b.type = "button";
+    var b = el("button", "pildora", (e === "lapiz" ? "Hacer este still" : "Rehacer este still") + (u ? " · " + u.precios[Math.min(4, L.salenEn(p, S.escena).length)] : "")); b.type = "button";
     b.appendChild(el("em", "", u && !u.encendido ? "Apagado por ahora: solo ves la cuenta, no hace ni cobra nada." : "Primero ves la cuenta y dices que sí."));
     b.onclick = function () { verPrecio("still", [p.n]); }; cu.appendChild(b);
   }

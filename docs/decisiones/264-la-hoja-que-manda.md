@@ -23,12 +23,14 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
 - **Apagado de fábrica.** Hacen falta dos propiedades que pone Juan: `CREADOR_TOPE_MES` (US$ al mes, uno solo para todo el Modo creador)
   y `CREADOR_ENCENDIDO` = `si`. Sin tope no enciende, y ningún código las escribe.
 - Quien genera recibe la copia exacta de lo que se aprobó: no vuelve a leer la escena ni las hojas.
-- Las referencias son las láminas **a lápiz** de la hoja aprobada (entre todos los que salen, 4): no cuestan, así que el still vale solo
-  su imagen. Entran al pedir el precio, solo si se dibujaron con la hoja aprobada, y son parte de lo que se aprueba. Se guardan una vez por
+- Las referencias son las láminas **a lápiz** de la hoja aprobada (entre todos los que salen, 4): dibujarlas no cuesta. Entran al pedir el precio, solo si se dibujaron con la hoja aprobada, y son parte de lo que se aprueba. Se guardan una vez por
   versión de la hoja y desde ahí mandan las guardadas.
 - `stills-<escena>.json` dice qué stills hizo el Hub, con qué hoja y versión de cada personaje. Manda sobre lo que diga la escena.
+- El precio suma la imagen y lo que Google cobra por leer (texto y láminas) y por pensar, calculado hacia arriba y al centavo de arriba. Se aparta
+  eso; después queda lo que Google dice que costó y vuelve la diferencia. Google no deja poner un máximo a lo que piensa: se le pide lo mínimo
+  y, si un still sale más caro de lo calculado, se cuenta lo real y no empieza otro que pase del precio aprobado.
 - Lo que falla se devuelve al tope; lo que no se sabe si salió, no. Una respuesta sin foto cuenta lo que Google diga que gastó o, si no lo dice,
-  el precio completo.
+  el precio calculado completo.
 - El respaldo no restaura nada del Modo creador: su tope y su encendido los pone Juan.
 
 ## Por qué

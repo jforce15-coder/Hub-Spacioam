@@ -26,7 +26,7 @@ const varilla = (lista, k) => lista.map((x, i) => { const [r0, r1] = ANILLO[k], 
   return `<g class="va" data-v="${x[0]}" role="button" tabindex="-1" aria-label="${x[1]}" style="--a:${(m - 180).toFixed(1)}deg;--r:${(i * 26 + k * 50)}ms;--x:${(Math.cos(m * Math.PI / 180) * 13).toFixed(1)}px;--y:${(Math.sin(m * Math.PI / 180) * 13).toFixed(1)}px"><path fill="url(#${id})" stroke="url(#${id})" d="M${punto(r0, a)}A${r0} ${r0} 0 0 1 ${punto(r0, b)}L${punto(r1, b)}A${r1} ${r1} 0 0 0 ${punto(r1, a)}Z"/></g>`; }).join('');
 $('mont').innerHTML = varilla(M, 0); $('cris').innerHTML = varilla(C, 1);
 let e3 = null, sucio = true, corre = false;
-const pide = () => { sucio = true; if (!corre && e3 && !puestas) { corre = true; antes = performance.now(); requestAnimationFrame(cuadro); } };
+const pide = () => { sucio = true; if (!corre && e3 && !puestas) { corre = true; antes = performance.now(); hueco = 0; requestAnimationFrame(cuadro); } };
 const pinta = () => {
   const m = M.find(x => x[0] === s.m), c = C.find(x => x[0] === s.c), t = m[1] + ' con ' + c[1].toLowerCase();
   $('cual').textContent = $('nombre').textContent = t; $('paleta').style.setProperty('--m', m[3]); $('paleta').style.setProperty('--c', c[2]); $('paleta').setAttribute('aria-label', 'Colores: ' + t);
@@ -46,7 +46,7 @@ for (const [i, k] of [['mont', 'm'], ['cris', 'c']]) { const f = e => { const b 
 
 // ——— Vista ———
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, cv = $('c');
-let an = 1, al = 1, dpr = Math.min(devicePixelRatio || 1, 2), antes = 0, n = 0, lentos = 0, base = .6;
+let an = 1, al = 1, dpr = Math.min(devicePixelRatio || 1, 2), antes = 0, n = 0, lentos = 0, base = .6, hueco = 0, costo = 0, pesados = 0;
 const v = {giro: -.55, alto: .17, z: 1, m: [0, 0, 0], h: quieto ? s.h : 0, uv: 0, foco: .5}, ve = {g: 0, a: 0}; let vuelo = null, ini = quieto ? 0 : -1;
 let puestas = false;
 const MIN = 1, MAX = 6.5, ancha = () => an / al > 1.05;
@@ -54,7 +54,7 @@ const estado = () => { const k = paso(1, 1.7, v.z); return {giro: v.giro, alto: 
 const caja = () => ({y: al * .19, a: al * .44}), yAstro = () => { const c = caja(); return c.y + 14 + (1 - v.h) * (c.a - 28); };
 const cuadro = ahora => {
   if (puestas) { corre = false; return; }
-  const real = lim(.001, .3, (ahora - antes) / 1000), dt = Math.min(.05, real); antes = ahora; let mueve = sucio; sucio = false;
+  const bruto = (ahora - antes) / 1000 - hueco, real = lim(.001, .3, bruto), dt = Math.min(.05, real); antes = ahora; let mueve = sucio; sucio = false;
   if (ini >= 0 && ini < 1) { ini = Math.min(1, ini + dt / 2.6); const t = 1 - Math.pow(1 - ini, 3); v.h = s.h * t; if (!vuelo && !dedos.size) v.giro = mez(-1.15, -.55, t); mueve = true; }
   else if (Math.abs(v.h - s.h) > .0015) { v.h += (s.h - v.h) * (1 - Math.exp(-dt * 11)); mueve = true; } else if (v.h !== s.h) { v.h = s.h; mueve = true; }
   const uv = paso(.14, .55, v.h); if (Math.abs(uv - v.uv) > .004) { v.uv += (uv - v.uv) * (1 - Math.exp(-dt * 2.4)); mueve = true; } else if (v.uv !== uv) { v.uv = uv; mueve = true; }
@@ -66,12 +66,17 @@ const cuadro = ahora => {
     n = 0; e3.pinta(estado(), 0); quietud = 0;
   } else { if (n === 0) { const q = e3.golpe(0, estado().y) || e3.golpe(.0, -.1); v.foco = q ? q.d : base / v.z; } n++; e3.pinta(estado(), n); quietud += dt; }
   letras(dt); astro(); if (rec && rec.p) { const q = e3.proyecta(rec.p, [0, 0, 1]); $('ondas').style.transform = `translate(${((q.x + 1) / 2 * an).toFixed(1)}px,${((1 - q.y) / 2 * al).toFixed(1)}px)`; }
-  corre = mueve || n < e3.tomas || animan; if (corre) sigue(real);
+  corre = mueve || n < e3.tomas || animan; if (corre) sigue(bruto);
 };
 /* En un aparato lento (un cuadro de más de 0,1 s) la gafa deja respirar a la página entre cuadro y cuadro: sin ese hueco, los
    cuadros iban uno tras otro y un toque en «Pruébatelas» tardaba segundos en responder (Hub #2331: el bot no alcanzaba a verlo).
-   En uno rápido sigue cuadro a cuadro, igual que antes. */
-const sigue = real => { if (real <= .1) return requestAnimationFrame(cuadro); e3.lento = true; setTimeout(() => requestAnimationFrame(cuadro), Math.round(real * 500)); };
+   En uno rápido sigue cuadro a cuadro, igual que antes. El hueco dura lo mismo que tardó el cuadro (hasta 1,2 s), medido sin tope:
+   con medio cuadro de hueco y el tope de 0,3 s, un cuadro de 0,65 s dejaba solo 0,15 s libres y el bot seguía sin ver «Pruébatelas»
+   en 5 s (Hub #2525). Así la página tiene al menos la mitad del tiempo para responder. El hueco anterior se resta al medir el
+   cuadro; si no, el hueco se medía como cuadro y crecía solo. El costo baja poco a poco (no de golpe) para que una medida corta no
+   quite el hueco. Con 3 cuadros seguidos de más de 0,25 s pinta a 1 píxel por punto
+   (el primero siempre tarda: compila). */
+const sigue = bruto => { hueco = 0; costo = Math.max(bruto, costo * .6); if (costo <= .1) return requestAnimationFrame(cuadro); e3.lento = true; pesados = bruto > .25 ? pesados + 1 : 0; if (pesados > 2 && dpr > 1) { dpr = 1; e3.talla(an, al, dpr); } hueco = Math.min(1.2, costo); setTimeout(() => requestAnimationFrame(cuadro), Math.round(hueco * 1000)); };
 let quietud = 0;
 // ——— Probármelas: la cámara en vivo, todo en el aparato ———
 const VEN = new URL('./vendor/gafas/', import.meta.url).href, MOTOR = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm/vision_wasm_internal.wasm', CARA = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';

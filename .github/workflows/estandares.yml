@@ -271,6 +271,10 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Mis recetas, lo que la persona no dijo no aparece, la temperatura segura va siempre, nada se guarda ni se borra sin su sí en otro mensaje y cada quien ve solo lo suyo (dobles)
+        # 31-dic-2026: Juan quiso guardar sus recetas contándolas y corregirlas con «le faltó…» (Decisión 262).
+        run: node .github/mis-recetas.js
+
       - name: Entrada de Cocina y Rueda del Joule, la pregunta según la hora, la rueda A de 20 a 99 con sus atajos, encender sin tiempo y apagar siempre sin irse al inicio (dobles)
         # 29-dic-2026: Juan eligió la rueda A · Perilla en el banco «Cocina y Joule» (Decisión 245).
         run: node .github/cocina-entrada.js
@@ -336,6 +340,7 @@ jobs:
         run: |
           node .github/menu-unico.js --prueba
           node .github/menu-unico.js .
+          node .github/menu-rueda.js --estatico
 
       - name: "Modo tableta o Modo escritorio por el teclado, nunca por el ancho; el anillo solo en el teléfono (Decisiones 030 y 031)"
         # 11-dic-2026: en el iPad de Juan los toques no funcionaban; el modo escritorio va solo con teclado conectado.

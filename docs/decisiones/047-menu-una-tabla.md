@@ -34,6 +34,9 @@ Tablero que aparecía debajo (en el iPad, Casa abría Spacio y Música abría Li
   a la par de Música». La Cámara (solo en una app que sabe abrirla) va justo después de Música en los dos órdenes: «casa»
   Cocina, Música, Cámara, Lectura…; «calle» Música, Cámara, Navegación, Traducción… Lo revisa .github/una-disposicion.js (3b).
 
+- **Nota (31-dic-2026):** los dos menús siguen siendo uno solo y ahora su forma es una rueda (Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md)),
+  no la píldora.
+
 ## Por qué
 Con dos listas, cada cambio dejaba una distinta (otro orden, otra forma). Con una tabla, los dos menús no pueden diferir.
 

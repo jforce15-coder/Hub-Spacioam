@@ -34,6 +34,8 @@ que no es suyo pasa siempre detrás de su vidrio; la roca, encima de todo.** Una
   turno, lo que una escena va a sacar y lo que está apareciendo. Antes solo contaba el velo del vidrio: si la página revisaba
   sus botones a media apertura, creía que «Pregúntale» e «Iniciar llamada» no estaban y escondía la Carpeta, que en Globo y
   Flotan ya se empezaba a ver; volvía hasta un segundo después. Lo cuida `.github/esquina-limpia-navegador.js` (3).
+  Esa prueba busca también manchas blancas en la esquina y pinta de azul el ícono y el borde de la Carpeta: de día, con el
+  cielo claro, el borde llega a blanco y parecía una mancha.
 - **En Decidido, lo de un grupo con vidrio** (`data-vidrio`) entra derecho desde arriba, no desde la orilla del lado.
 - La capa de cada cuerpo y su z de siempre se leen al escanear (una vez por segundo); en cada cuadro capaVuelo solo
   compara y escribe. Lejos de su lugar, con histéresis (entra a más de 3 px, sale a menos de 1,5 px).

@@ -174,11 +174,20 @@ jobs:
         if: always()
         run: node .github/volver-cae-navegador.js
 
-      - name: La esquina limpia al cargar el inicio, 390 × 844 y 820 × 1180, en la app y en el navegador (nada en (0, 0), ninguna mancha blanca de un momento)
+      - name: La esquina limpia al cargar el inicio, 390 × 844 y 820 × 1180, con cada apertura (nada en (0, 0), ninguna mancha blanca de un momento, la Carpeta no se ve y se va)
         # 18-dic-2026: Juan, «en la esquina de arriba a la izquierda, al cargar la pantalla de inicio, aparece por un momento
         # un objeto blanco». Si falla, el mensaje dice qué elemento y en qué milisegundo: dale su lugar antes de mostrarlo.
         if: always()
         run: node .github/esquina-limpia-navegador.js
+
+      - name: Guardar los cuadros de la esquina (solo si falló)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: esquina-limpia
+          path: pruebas/salida/esquina/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: El aviso del inicio va dentro de la Tarjeta de la hora, 390 × 844, 844 × 390, 320 × 568 y 820 × 1180 (botones quietos, la hora vuelve, se muda con la barra)
         # 18-dic-2026: Juan, «el botón de archivo, settings y browser se quedan fijos… ahí se va a desplegar la notificación… y

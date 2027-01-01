@@ -112,7 +112,8 @@
   }
   /* El aviso busca un lugar donde no tape el título, el texto ni los botones de la pantalla, y donde Alma chica no lo tape a él. Si no
      cabe entero, prueba más angosto y con la frase corta; si ni así, se queda arriba. Ya puesto, solo se mueve si algo le queda debajo
-     (Alma se fue a otra esquina, giró el aparato). */
+     (Alma se fue a otra esquina, giró el aparato), y una sola vez: mientras Alma va de camino espera a que llegue (1,6 s como mucho).
+     Al girar se esconde en esa espera, para no verse a medias fuera de la pantalla. */
   function acomodar(x) {
     var p = V.panel, W = w.innerWidth, H = w.innerHeight, cs = getComputedStyle(p), z = function (k) { return parseFloat(cs.getPropertyValue("scroll-margin-" + k)) || 0; }, s = { t: z("top"), r: z("right"), b: z("bottom"), l: z("left") };
     var tapa = [].filter.call(d.querySelectorAll(".rc h1, .rc h2, .rc h3, .rc .cap, .rc button, .rc .dportada .txt > *, .rc .escenaC .sub > *, .sa-inicio, #joule h1, #joule button"), function (e) {
@@ -122,9 +123,12 @@
       return !!L && (e.contains(L) || L.contains(e));   // lo que otra pantalla tapa no cuenta
     }).map(function (e) { var r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
     var a = null, k = null; try { k = SANav.tapada().roca; } catch (e) {}
+    var v0 = V.roca, viaja = !!k && !!v0 && Math.hypot(k.x - v0.x, k.y - v0.y) > 4, giro = !!V.lugar && V.lugar !== W + "x" + H; V.roca = k;
     if (k) tapa.push({ x: k.x - k.d / 2, y: k.y - k.d / 2, w: k.d, h: k.d });
     var b = p.getBoundingClientRect();
-    if (V.lugar === W + "x" + H && !tapa.some(function (q) { return b.left < q.x + q.w && b.right > q.x && b.top < q.y + q.h && b.bottom > q.y; })) return;
+    if (V.lugar && !giro && !tapa.some(function (q) { return b.left < q.x + q.w && b.right > q.x && b.top < q.y + q.h && b.bottom > q.y; })) { V.espera = 0; return; }
+    if (V.lugar && viaja && (V.espera = (V.espera || 0) + 1) <= 4) { if (giro) p.style.visibility = "hidden"; return; }
+    V.espera = 0; p.style.visibility = "";
     [x.largo || x.texto, x.texto].some(function (t) {
       p.querySelector("p").textContent = t; p.querySelector("b").hidden = t !== (x.largo || x.texto);   // la frase corta ya dice «Jam»
       return [420, 360, 300, 264].some(function (n) { n = Math.min(n, W - 24); p.style.width = n + "px"; a = R.lugarAviso(W, H, s, tapa, n, p.offsetHeight); return a; });

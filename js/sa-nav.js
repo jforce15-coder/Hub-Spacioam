@@ -3049,7 +3049,8 @@
      p (más HOJA_AIRE) y que se ve (nada encima en su centro); null si ninguno. rocaLibreEn la usa (ninguna esquina con un control de la hoja debajo) y tapaCheck
      aparta la roca como con una hoja encima (tapaEmpieza, con TP.porControl): se queda apartada mientras la hoja siga
      abierta y su lugar tenga un botón debajo (aunque la hoja no cubra la esquina: no va y viene), y vuelve al cerrarse la
-     hoja o al quedar libre su lugar (tapaPorControl). Lo revisa
+     hoja o al quedar libre su lugar (tapaPorControl). Si la hoja tiene texto que tampoco se tapa (un título), lo dice ella misma
+     con un selector: data-sa-libre="h2, h3" (la receta de Cocina); cuenta igual que un botón. Lo revisa
      .github/roca-siempre-navegador.js (Progreso de cada pedido). ── */
   var HOJA_SEL = "[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open],[data-sa-hoja]", HOJA_AIRE = 8;   // aire entre la roca (con su halo) y el botón
   function controlDeHoja(p, r) {
@@ -3058,7 +3059,7 @@
       var h = H[k]; if ((root && root.contains(h)) || (h.querySelector && h.querySelector("[data-sa-hueco]"))) continue;   // la hoja con hueco ya le da su lugar a la roca (huecoSigue)
       if (!hojaAbierta(h)) continue;   // escondida, transparente o sin toques: nada que mirar (lo barato primero)
       if (!capaDe(h).fija) continue;   // una hoja de cualquier tamaño, pero fija (lo que corre con la página no es hoja)
-      var b = botonBajo(p, r + HOJA_AIRE, h.querySelectorAll(LIBRE_SEL), true); if (b) return b;
+      var tx = h.getAttribute("data-sa-libre"), b = botonBajo(p, r + HOJA_AIRE, h.querySelectorAll(LIBRE_SEL + (tx ? "," + tx : "")), true); if (b) return b;
     }
     return null;
   }

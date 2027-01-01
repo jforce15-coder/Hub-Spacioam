@@ -30,6 +30,34 @@ const quieta = p => p.waitForFunction(() => {
   const rc = document.querySelector('.rc'), t = rc.querySelector('.rc-doc').getBoundingClientRect().top + rc.scrollTop;
   return Math.abs(t - (rc.classList.contains('doc-on') ? 0 : innerHeight)) < 1;
 }, null, { timeout: 8000 }).catch(() => {}).then(() => p.waitForTimeout(150));
+/* 5. Alma chica no cae sobre el título de la receta ni sobre «Escena N de 8» y el título del paso (data-sa-libre, Decisión 140
+   (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md)), y la oferta de Jam no tapa el título ni a Alma, tampoco al girar. */
+const encima = p => p.evaluate(() => {
+  const k = SANav.tapada().roca, c = document.querySelector('.cjam-panel'), b = c && c.getBoundingClientRect(), mal = [];
+  document.querySelectorAll('.rc-doc h2, .rc-doc h3, .rc-doc .sub .cap, .rc-doc .txt .cap').forEach(e => {
+    if (e.checkVisibility && !e.checkVisibility()) return;
+    const g = document.createRange(); g.selectNodeContents(e);
+    for (const r of g.getClientRects()) {
+      if (k && Math.hypot(Math.max(r.left, Math.min(k.x, r.right)) - k.x, Math.max(r.top, Math.min(k.y, r.bottom)) - k.y) < k.d / 2) mal.push('Alma sobre «' + e.textContent.trim().slice(0, 24) + '»');
+      if (b && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) mal.push('la oferta sobre «' + e.textContent.trim().slice(0, 24) + '»');
+    }
+  });
+  if (b && k && Math.hypot(Math.max(b.left, Math.min(k.x, b.right)) - k.x, Math.max(b.top, Math.min(k.y, b.bottom)) - k.y) < k.d / 2) mal.push('Alma sobre la oferta');
+  if (b && (b.left < 0 || b.right > innerWidth || b.bottom > innerHeight)) mal.push('la oferta se sale');
+  return [...new Set(mal)];
+});
+async function alma(ctx, base, T) {
+  const p = await ctx.newPage(), v = p.viewportSize(), mal = [], anota = async q => { await p.waitForTimeout(3200); for (const m of await encima(p)) mal.push(q + ': ' + m); };
+  await p.goto(base + '/alma/cocina.html#recetario', { waitUntil: 'load' });
+  await p.waitForFunction(() => window.Recetario && window.SANav && SANav.tapada().roca);
+  for (const k of ['portada', 1, 2, 5]) { await p.evaluate(k => window.Recetario.ir(k), k); await quieta(p); if (v.width > 320) await anota('en ' + k); }
+  if (v.width > 320) {
+    await p.evaluate(() => window.Recetario.ir('portada')); await quieta(p);
+    for (const [q, t] of [['al girar', { width: v.height, height: v.width }], ['de vuelta', v]]) { await p.setViewportSize(t); await anota(q); }
+    ok(!mal.length, T + 'Alma chica y la oferta de Jam no tapan el título, tampoco al girar' + (mal.length ? ': ' + mal.slice(0, 4).join(' · ') : ''));
+  }
+  await p.close();
+}
 (async () => {
   await new Promise(s => srv.listen(0, '127.0.0.1', s));
   const base = 'http://127.0.0.1:' + srv.address().port, b = await pw[MOTOR].launch();
@@ -62,6 +90,7 @@ const quieta = p => p.waitForFunction(() => {
     ok(/A la freidora/.test(F[0]) && /Te falta el termómetro/.test(F[1]) && /Sirve/.test(F[2]), MOTOR + ' · ' + w + ' × ' + h + ' · con la freidora recordada, abrir directo un paso da el suyo y dice qué falta');
     ok(/Calienta la sartén|Sirve/.test(cambio.t) && !cambio.hoja && !cambio.tapado && /sarten/.test(cambio.g) && dibuja, MOTOR + ' · ' + w + ' × ' + h + ' · tocar otra forma cambia los pasos en el Recetario y en la Ficha ' + JSON.stringify(cambio));
     const T = MOTOR + ' · ' + w + ' × ' + h + ' · ';
+    await alma(ctx, base, T);
     ok(!mal.length, T + 'abrir directo en la portada o en un paso, y cerrar, deja todo a la vista' + (mal.length ? ': ' + mal.slice(0, 3).join(' · ') : ''));
     if (w === 320) ok(centrado, T + 'el número del paso sigue centrado en su línea');
     ok(!errores.length, T + 'sin errores' + (errores.length ? ': ' + errores[0] : ''));

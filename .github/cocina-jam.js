@@ -115,6 +115,7 @@ ok(/acepto: true/.test(js) && /visibilityState/.test(js), '3 · entra con acepto
   ok(L(320, 568, S0, [{ x: 0, y: 0, w: 320, h: 568 }], 296, 90) === null, '4 · si no cabe, lo dice (y el aviso se queda arriba)');
   ok(/acomodar\(x\)/.test(js) && /SANav\.tapada\(\)/.test(js), '4 · el panel se acomoda al abrirse y cuando Alma se mueve');
 }
+ok(/viaja && \(V\.espera/.test(js) && /data-sa-libre="h2, h3, \.cap"/.test(fs.readFileSync(path.join(RAIZ, 'js', 'alma-recetario.js'), 'utf8')), '4 · el aviso espera a que Alma llegue y la receta le dice a Alma qué texto no tapar (data-sa-libre)');
 /* 5 · los botones del Recetario toman el relleno y la letra de su clase: «Mi cocina» y «Joule» tocaban el borde */
 ok(/:where\(\.rc\) button \{/.test(html) && !/(^|\n)\s*\.rc button \{/.test(html), '5 · la regla general de los botones de .rc va con :where (no le gana a la clase de cada botón)');
 

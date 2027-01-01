@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -42,9 +43,10 @@ input{font:13px var(--mono);border:1px solid var(--line);border-radius:12px;padd
 <main>
   <h1>Anillo · prueba de sensores</h1>
   <div class="aviso" id="sinbt" hidden><b>Esta página necesita Bluefy</b>Safari no deja usar Bluetooth. Instala «Bluefy – Web BLE Browser» desde la App Store y abre ahí esta misma dirección: <span style="font-family:var(--mono)">hub.spacioam.com/anillo/</span></div>
+  <div class="aviso" id="entrar" hidden><b id="entrar-t"></b><span id="entrar-d"></span> <a href="../" style="color:inherit;font-weight:600">Ir al Hub</a></div>
   <p>Antes de conectar: cierra la app QRing (desliza hacia arriba para cerrarla), porque el anillo solo se conecta a una app a la vez.</p>
   <div class="fila">
-    <button class="pri" id="conectar" type="button">Conectar anillo</button>
+    <button class="pri" id="conectar" type="button" disabled>Conectar anillo</button>
     <button id="sensores" type="button" disabled>Activar acelerómetro</button>
     <button id="parar" type="button" disabled>Detener</button>
     <button id="bateria" type="button" disabled>Batería</button>
@@ -85,6 +87,18 @@ input{font:13px var(--mono);border:1px solid var(--line);border-radius:12px;padd
   var sesion = 's' + Date.now().toString(36), t0 = Date.now(), gesto = '', pend = [], dev = null, writers = {}, nAcc = 0, hzT = Date.now();
   if (!navigator.bluetooth) $('sinbt').hidden = false;
 
+  /* Lo que se prueba aquí se guarda con la cuenta del administrador principal; el Hub lo vuelve a comprobar con la sesión. */
+  var puede = false;
+  function cuenta() {
+    var p = window.SASesion && SASesion.perfilRapido(), ap = (p && p.apps) || {};
+    puede = Object.keys(ap).some(function (k) { return ap[k] === 'admin_principal'; });
+    $('conectar').disabled = !puede; $('entrar').hidden = puede;
+    $('entrar-t').textContent = p ? 'Esta prueba es del administrador principal' : 'Entra con tu cuenta';
+    $('entrar-d').textContent = p ? 'Entra al Hub con esa cuenta y vuelve a esta página.' : 'Entra al Hub con tu usuario en este mismo navegador y vuelve a esta página.';
+  }
+  cuenta();
+  window.addEventListener('pageshow', cuenta); window.addEventListener('focus', cuenta);
+
   function hex(dv) { var a = []; for (var i = 0; i < dv.byteLength; i++) a.push(('0' + dv.getUint8(i).toString(16)).slice(-2)); return a.join(''); }
   function seg() { return ((Date.now() - t0) / 1000).toFixed(2); }
   function anota(tipo, det, guardar) {
@@ -120,8 +134,8 @@ input{font:13px var(--mono);border:1px solid var(--line);border-radius:12px;padd
   setInterval(function () { var n = Date.now(), d = (n - hzT) / 1000; $('hz').textContent = (nAcc / d).toFixed(1); nAcc = 0; hzT = n; }, 2000);
 
   function guardar() {
-    if (!pend.length) return; var lote = pend.splice(0, 400);
-    fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ anilloPrueba: 1, sesion: sesion, equipo: navigator.userAgent, eventos: lote }) })
+    if (!puede || !pend.length) return; var lote = pend.splice(0, 400);
+    fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ anilloPrueba: 1, session: SASesion.leer(), sesion: sesion, equipo: navigator.userAgent, eventos: lote }) })
       .then(function (r) { return r.json(); }).then(function (j) { $('guardado').textContent = j && j.ok ? 'Guardado en el Hub · ' + SAHora.texto(Date.now()) : 'No se guardó (' + ((j && j.error) || '?') + ')'; if (!(j && j.ok)) pend = lote.concat(pend); })
       .catch(function () { pend = lote.concat(pend); $('guardado').textContent = 'Sin conexión con el Hub, reintento…'; });
   }

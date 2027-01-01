@@ -93,8 +93,8 @@ function caja(o) {
   libre = true;
   ok(ctx.hubSetPrompt_('REDACTOR', 'nuevo', 'n', m).ok && H.I.f[1][1] === 'nuevo' && mejoras.length === 1, '4. libre, se guarda y queda una vez en el historial');
   const an = hoja([['cab']]); for (let i = 0; i < 1199; i++) an.f.push([i]);
-  const ca = vm.createContext({ console, celdaSegura_: x => x, CacheService: { getScriptCache: () => ({ get: () => null, put() {} }) }, hojaCrear_: () => an }); vm.runInContext(fs.readFileSync(path.join(DIR, 'anillo.js'), 'utf8'), ca);
-  ca.anilloGuardar_({ eventos: [{ x: 1 }], sesion: 'ultima' });
+  const ca = vm.createContext({ console, celdaSegura_: x => x, vozWebAdmin_: s => s, esAdminPrincipal_: a => !!a.principal, CacheService: { getScriptCache: () => ({ get: () => null, put() {} }) }, hojaCrear_: () => an }); vm.runInContext(fs.readFileSync(path.join(DIR, 'anillo.js'), 'utf8'), ca);
+  ca.anilloGuardar_({ email: 'p@x.com', principal: true }, { eventos: [{ x: 1 }], sesion: 'ultima' });
   ok(an.f[0][0] === 'cab' && an.f.length === 1001 && an.f[1000][1] === 'ultima', '4. el tope quita lo más viejo; la cabecera y lo último quedan');
 }
 

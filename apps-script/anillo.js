@@ -1,11 +1,12 @@
 /* ═══ 21 · PRUEBA DEL ANILLO (QRing / Colmi) ═══════════════════════════════════════════════════════════════
    La página hub.spacioam.com/anillo/ (abierta en Bluefy, que sí deja usar Bluetooth en el iPhone) se conecta al anillo
    de Juan, lee su acelerómetro y lo que manda al tocarlo o girarlo, y guarda aquí lo que pasó para que Claude lo lea
-   sin capturas. Solo es diagnóstico: no hay datos de nadie más, se limita el tamaño y la frecuencia, y se guarda en la
-   hoja ALMA_ANILLO. Claude lo lee con el robot (dsBot · action «anillo»). */
+   sin capturas. Solo es diagnóstico: entra con la sesión del administrador principal (anilloSoloPrincipal_), se limita el
+   tamaño y la frecuencia, y se guarda en la hoja ALMA_ANILLO. Claude lo lee con el robot (dsBot · action «anillo»). */
 
 var ANILLO_CAB_ = ['fecha', 'sesion', 'equipo', 'eventos'];
-function anilloGuardar_(body) {
+function anilloGuardar_(ses, body) {
+  var no = anilloSoloPrincipal_(ses); if (no) return no;
   var c = CacheService.getScriptCache(), k = 'anillo_rate_' + Math.floor(Date.now() / 60000), n = Number(c.get(k) || 0);
   if (n > 40) return { ok: false, error: 'demasiados' };
   c.put(k, String(n + 1), 120);

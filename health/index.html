@@ -764,8 +764,8 @@
     registro: function (lista) {
       var n = $("h-nota");
       if (!lista || !lista.length) { if (n) n.textContent = "No hay avisos nuevos del anillo."; return; }
-      fetch(HUB, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ anilloPrueba: 1, sesion: "app" + Date.now().toString(36), equipo: "Alma app · " + navigator.userAgent, eventos: lista }) })
-        .then(function (r) { return r.json(); }).then(function (j) { if (n) n.textContent = j && j.ok ? "Listo: " + lista.length + " avisos enviados." : "No se pudo enviar."; }, function () { if (n) n.textContent = "Sin conexión."; });
+      fetch(HUB, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ anilloPrueba: 1, session: SAAuth.session(), sesion: "app" + Date.now().toString(36), equipo: "Alma app · " + navigator.userAgent, eventos: lista }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (n) n.textContent = j && j.ok ? "Listo: " + lista.length + " avisos enviados." : (j && j.codigo && j.error) || "No se pudo enviar."; }, function () { if (n) n.textContent = "Sin conexión."; });
     }
   };
 

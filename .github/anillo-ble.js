@@ -6,6 +6,7 @@
       «anillo» (campo ble), aunque la hoja ALMA_ANILLO esté vacía.
    3. Sin datos personales: solo los campos conocidos, nombre «de …» fuera, sin correos ni teléfonos, hex y UUID limpios.
    4. El recorte: cabe en una propiedad (8500), se van los datos más viejos y las marcas se quedan.
+   1b. La prueba de sensores (hub.spacioam.com/anillo/ y Health; anilloPrueba): la misma regla, y la página pide entrar.
    5. El gancho en Código.js y la fila en Ajustes (alma/inicio.html), solo con una app que lo sabe abrir y con el principal.
    6. Explorador del estabilizador (Juan, 11-dic-2026, su DJI Osmo Mobile 3; action estabilizadorBle): solo el
       administrador principal, se guarda aparte en ESTAB_BLE_<clave> sin tocar el del anillo, y el robot lo lee con
@@ -58,6 +59,18 @@ const diag = n => ({
   ok([ANA.email, 'otra@x.com'].every(e => { const r = manda({ email: e }); return r.ok === false && r.codigo === 'no_principal'; }) && !Object.keys(props).length, '1 · con la sesión de otra persona lo dice claro y no se guarda nada');
   const r2 = ctx.anilloBleGuardar_({ email: JUAN.email }, {});
   ok(!r2.ok && r2.error === 'vacio', '1 · sin diagnóstico, nada');
+}
+
+/* ── 1b. La prueba de sensores (hoja ALMA_ANILLO) ── */
+{
+  const { ctx } = caja(), filas = []; ctx.hojaCrear_ = () => ({ appendRow: f => filas.push(f), getLastRow: () => filas.length + 1 }); ctx.celdaSegura_ = x => x;
+  const lote = { anilloPrueba: 1, sesion: 's1', equipo: 'Bluefy', eventos: [{ t: '0.1', tipo: 'acc', det: '1,2,3' }] };
+  ok([[null, 'sin_sesion'], [{}, 'sin_sesion'], [{ email: ANA.email }, 'no_principal'], [{ email: 'otra@x.com' }, 'no_principal']].every(([s, cod]) => { const r = ctx.anilloGuardar_(s, lote); return r.ok === false && r.codigo === cod; }) && !filas.length, '1b · la prueba de sensores entra solo con la sesión del principal');
+  ok(ctx.anilloGuardar_({ email: JUAN.email }, lote).ok && filas.length === 1 && filas[0][1] === 's1' && /1,2,3/.test(filas[0][3]), '1b · con la sesión del principal queda su fila, como siempre');
+  ok(/if \(body\.anilloPrueba\) \{[^\n]*anilloGuardar_\(sesionLogin_\(body\.session\), body\)/.test(leer('Código.js')), '1b · Código.js comprueba la sesión antes de guardar');
+  const pag = f => fs.readFileSync(path.join(RAIZ, f), 'utf8'), pa = pag('anillo/index.html');
+  ok(/anilloPrueba: 1, session: SASesion\.leer\(\)/.test(pa) && /anilloPrueba: 1, session: SAAuth\.session\(\)/.test(pag('health/index.html')), '1b · las dos páginas mandan la sesión');
+  ok(/js\/sa-sesion\.js/.test(pa) && /id="entrar" hidden/.test(pa) && /SASesion\.perfilRapido\(\)/.test(pa) && /\$\('conectar'\)\.disabled = !puede/.test(pa), '1b · la página del anillo pide entrar y Conectar espera a la cuenta');
 }
 
 /* ── 2. Guardar y leer ── */

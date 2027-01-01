@@ -132,7 +132,7 @@ const ENTRAN = [
   ok(!c.v.correos.length, '5. ' + n + ', ninguna de esas entradas dispara el aviso');
 });
 /* Quién le habla al /exec del Hub en este repo: con hub:1 o dsBot pasa solo; lo demás se anota con la palabra que lo lleva a su puerta. */
-const QUIEN = { '404.html': /action: "enlace"/, 'alma/avisos.html': /hub: ?1/, 'anillo/index.html': /anilloPrueba: 1/, 'health/index.html': /anilloPrueba: 1/, 'pagar/index.html': /pagar: 1/, 'js/sa-tutoriales.js': /tutorial: 1/,
+const QUIEN = { '404.html': /action: "enlace"/, 'alma/avisos.html': /hub: ?1/, 'anillo/index.html': /anilloPrueba: 1, session:/, 'health/index.html': /anilloPrueba: 1, session:/, 'pagar/index.html': /pagar: 1/, 'js/sa-tutoriales.js': /tutorial: 1/,
   'alma/kindle-bienvenida.html': /kindleBienvenida = 1/, 'kindle/index.html': /<form id="k-form"/, 'kindle/worker/pantalla-puente.js': /kpant: '1'/, 'voz-chico/chico.js': /vozChico: 'enlazar'/,
   'infra/cloudflare/alma-puente.js': /searchParams\.get\('voz'\)/, 'infra/cloudflare/los4-puerta.js': /mejora: 1/, 'infra/cloudflare/meta-puerta.js': /puertaMeta: 1/, 'infra/cloudflare/vigia-alma.js': /"salud":1/,
   '.github/workflows/buscador-paralelo.yml': /buscador\.py/, '.github/workflows/claudio-respaldo.yml': /'claudio': 'trabados'/, '.github/workflows/claudio.yml': /claudio\.py/, '.github/workflows/hacer-video.yml': /hacer_video\.py/,

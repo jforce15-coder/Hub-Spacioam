@@ -162,7 +162,7 @@ function doPost(e) {
     if (body.hub) return hubApi_(body);                       // llamadas del hub (token propio, sección 10)
     if (body.object === 'whatsapp_business_account') { cupoCanal_('WhatsApp'); return waWebhook_(body); }   // WhatsApp Cloud API (sección 11)
     if (body.object === 'instagram' || body.object === 'page') { cupoCanal_('Huéspedes'); cupoFuncion_('redesWebhook_'); return redesWebhook_(body); }   // Instagram y Messenger, la misma app de Meta (redesmeta.js, #888 T5)
-    if (body.anilloPrueba) return json_(anilloGuardar_(body));   // prueba del anillo desde hub.spacioam.com/anillo/ (anillo.js)
+    if (body.anilloPrueba) { cupoCanal_('Otros'); cupoFuncion_('anilloGuardar_'); return json_(anilloGuardar_(sesionLogin_(body.session), body)); }   // prueba del anillo desde hub.spacioam.com/anillo/ y Health, con la sesión del principal (anillo.js)
     if (body.tutorial) return json_(tutorialApi_(body));   // tutoriales: avance de cada persona (tutoriales.js)
     if (body.kindleBienvenida && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('kindleBienvenidaApi_'); return json_(kindleBienvenidaApi_(body)); }   // la configuración en el celular de un Kindle de familia: solo con su boleto, sin sesión del Hub (kindlebienvenida.js, #1170 T4)
     if (body.recepcionEstado) return json_(recepcionEstados_(body.codes));   // Hola: estado del envío a recepción por código

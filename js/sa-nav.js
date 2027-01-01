@@ -9701,7 +9701,7 @@
      para que resalte; el amanecer, el atardecer y el anochecer, el mismo vidrio con el tinte de su cielo (el del anochecer,
      lavanda pálido: entre el del atardecer y el de la noche, con el texto oscuro); la noche, claro con tinte lunar */
   var CSS = ":root{--vid-barra:rgba(255,255,255,.34);--vid-filtro:blur(12px) saturate(1.5) brightness(1.08);--vid-luz:rgba(255,255,255,.9);--vid-sombra:0 0 0 .5px rgba(28,22,58,.18),0 14px 30px -16px rgba(20,14,40,.52);" +
-    "--vid-tono:rgba(255,255,255,.5);--vid-pil:#FFFFFF;--vid-ico:rgba(46,42,85,.78);--vid-tx:#2A2652;--vid-ico-on:#E9826A;--vid-nom-on:#B3553E;--vid-accion:#E9826A;--vid-accion-ico:#FFFFFF;--vid-salida:cubic-bezier(.16,1,.3,1)}" +
+    "--vid-tono:rgba(255,255,255,.5);--vid-pil:#FFFFFF;--vid-lupa:#FFFFFF;--vid-ico:rgba(46,42,85,.78);--vid-tx:#2A2652;--vid-ico-on:#E9826A;--vid-nom-on:#B3553E;--vid-accion:#E9826A;--vid-accion-ico:#FFFFFF;--vid-salida:cubic-bezier(.16,1,.3,1)}" +
     ":root[data-vidrio=amanecer]{--vid-barra:rgba(255,246,242,.3);--vid-filtro:blur(10px) saturate(1.45) brightness(1.06);--vid-luz:rgba(255,255,255,.92);--vid-sombra:0 0 0 .5px rgba(28,22,58,.14),0 14px 30px -16px rgba(30,24,70,.46);" +
     "--vid-tono:rgba(255,255,255,.46);--vid-pil:rgba(255,255,255,.92);--vid-ico:rgba(38,48,106,.8);--vid-tx:#1D2550}" +
     ":root[data-vidrio=atardecer]{--vid-barra:rgba(255,232,239,.26);--vid-filtro:blur(10px) saturate(1.4) brightness(1.04);--vid-luz:rgba(255,255,255,.85);--vid-sombra:0 0 0 .5px rgba(58,22,50,.12),0 14px 30px -16px rgba(60,20,50,.46);" +
@@ -9709,7 +9709,7 @@
     ":root[data-vidrio=anochecer]{--vid-barra:rgba(236,232,250,.36);--vid-filtro:blur(10px) saturate(1.3) brightness(1.08);--vid-luz:rgba(255,255,255,.82);--vid-sombra:0 0 0 .5px rgba(30,30,72,.14),0 14px 30px -16px rgba(26,26,66,.5);" +
     "--vid-tono:rgba(255,255,255,.42);--vid-pil:rgba(246,243,252,.95);--vid-ico:rgba(40,42,90,.8);--vid-tx:#242647}" +
     ":root[data-vidrio=noche]{--vid-barra:rgba(201,209,242,.14);--vid-filtro:blur(12px) saturate(1.3);--vid-luz:rgba(255,255,255,.3);--vid-sombra:0 16px 34px -18px rgba(0,0,0,.7);" +
-    "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#FFFFFF}" +   // el nombre elegido de noche, blanco (el ícono lleva el coral): el #F6B5A2 daba 2.9:1 sobre la píldora (Tema insignia); el #FFF6F2, 4.45:1 con la píldora bajo el centro de la pantalla, donde el cielo de la noche es más claro (16-dic-2026)
+    "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-lupa:#4A4E74;--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#FFFFFF}" +   // el nombre elegido de noche, blanco (el ícono lleva el coral): el #F6B5A2 daba 2.9:1 sobre la píldora (Tema insignia); el #FFF6F2, 4.45:1 con la píldora bajo el centro de la pantalla, donde el cielo de la noche es más claro (16-dic-2026)
     ":root[data-vidrio=basico]{--vid-barra:rgba(255,255,255,.38);--vid-filtro:blur(22px) saturate(1.7);--vid-luz:rgba(255,255,255,.8);--vid-sombra:0 14px 32px -18px rgba(46,36,30,.42);" +
     "--vid-tono:rgba(255,255,255,.34);--vid-pil:rgba(255,255,255,.9)}";
   function fijo() { try { var m = /[?&]vidrio=([a-z]+)/.exec(w.location.search || ""); return m && MODOS.test(m[1]) ? m[1] : ""; } catch (e) { return ""; } }
@@ -10159,15 +10159,10 @@
    elegir al deslizar). Con «reducir movimiento», todo en su lugar sin resortes.
    Estirada (Juan, 12-dic-2026, banco de Ajustes): en la columna, con estira: "der" (o "izq" si el menú va a la derecha), la
    elegida no pone su nombre debajo del icono: el botón se estira hacia ese lado y muestra el nombre, como en la fila.
-   Centrada (Juan, 16-dic-2026, T8 de specs/2026-12-16-moments-v3: «la opción seleccionada tiene que estar centrada justo
-   en el centro del menú»): con centrada: true (solo la Barra del inicio), la fila se traslada para que la elegida quede al
-   centro del marco, con el resorte calmado; lo que cae fuera se corta en la orilla del vidrio y se desvanece. En la fila, ese
-   centro es el de la PANTALLA, no el del marco (Juan, 16-dic-2026: «el botón de la cámara del menú de navegación debe estar
-   justo debajo del botón del obturador»): la Cámara queda en el mismo x que el obturador de Moments. Deslizar de
-   lado arrastra la fila y elige la que pasa por el centro (al soltar se abre); deslizar de arriba abajo no es del menú (lo
-   deja a los botones). Decisión 064 (docs/decisiones/064-camara-al-centro.md)
-   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, nv, centrada, abreAlRecorrer }) → { elegir(i|el, {animar, aviso}),
-   sel(), medir(), eje(e, invertido, estira), escala(k), estado() }. Lo revisa .github/menu-unico.js. */
+   Con rueda: true (los dos menús de navegación: el del inicio y el del Tablero), la forma es una rueda con lupa (rueda(), abajo):
+   la elegida queda al centro de la PANTALLA, justo debajo del obturador de Moments. Decisiones 064 y 269.
+   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, rueda, abreAlRecorrer }) → { elegir(i|el, {animar}),
+   sel(), medir(), eje(e, invertido, estira), escala(k), estado() } y, en la rueda, solo(botones, deja, vuelve). Lo revisa .github/menu-unico.js. */
 (function (w, d) {
   if (w.SAMenu) return;
   var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -10188,7 +10183,6 @@
   var CSS = ".sa-menu{position:relative;display:block;box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;scrollbar-width:none;overscroll-behavior:contain}" +
     ".sa-menu::-webkit-scrollbar{display:none}.sa-menu[data-eje=x]{max-width:100%;overflow:visible}.sa-menu[data-eje=y]{max-height:100%;overflow:visible}" +
     ".sa-menu.sa-menu-larga[data-eje=x]{overflow-x:auto;overflow-y:hidden;touch-action:pan-x}.sa-menu.sa-menu-larga[data-eje=y]{overflow-y:auto;overflow-x:hidden;touch-action:pan-y}" +
-    ".sa-menu.sa-menu-centrada{overflow:hidden}" +
     ".sa-menu.sa-menu-vidrio{border-radius:999px;background:var(--vid-barra);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz),var(--vid-sombra)}" +
     ".sa-menu>.sa-menu-op{position:absolute;left:0;top:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--vid-ico,rgba(46,42,85,.78));cursor:pointer;overflow:hidden;z-index:1;transform-origin:50% 50%;flex:none;display:block;min-width:0;min-height:0;border-radius:22px;font-size:0;letter-spacing:-.01em;transition:color .3s ease}" +
     ".sa-menu>.sa-menu-op[hidden]{display:none}.sa-menu>.sa-menu-op[aria-selected=true]{color:var(--vid-nom-on,#B3553E)}.sa-menu>.sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,#E9826A)}" +
@@ -10220,12 +10214,258 @@
     var sv = b.querySelector("svg"); if (sv) sv.setAttribute("aria-hidden", "true");
   }
 
+  /* ── LA RUEDA (Juan, 31-dic-2026, banco «El menú como perilla»: «Me gusta la de crece al tocarla, pero la perilla se mantiene igual. Lo único
+     que crece debería ser la lupa, con el ícono. Todo lo demás permanece del mismo tamaño»). La forma de los dos menús de navegación
+     (rueda: true): una perilla en la orilla, abajo de pie y a la izquierda acostado, con los mismos botones de la tabla. El que llega
+     al centro salta a la lupa; el que sale baja a su lugar. Con más de seis opciones da vueltas sin fin; con menos tiene topes.
+     · Girar: pegada al dedo; con impulso sigue, frena y queda justo en una opción. Tocar un ícono lo abre; tocarla mientras gira la para.
+     · La lupa crece desde el primer toque y vuelve 0,9 s después de quedar quieta, al abrir o al tocar fuera.
+     · Vibra: un tic por opción que cruza el centro y un golpe firme al elegir. No suena (Decisión 158).
+     · Para quien no ve la pantalla, todas las opciones siguen siendo botones con su nombre, también las que no se ven.
+     · La elegida va al centro de la pantalla, no del marco. Decisión 064 (docs/decisiones/064-camara-al-centro.md)
+     · Quieta no trabaja: un bucle, solo mientras algo se mueve. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md) ── */
+  var RU = { R: 121, alto: 90, aro: 92, sube: [99, 119], lupa: [28, 44], ico: 21, zona: 44, nombre: 55, letra: 13.5, paso: 28 * Math.PI / 180, vueltas: 6,   // medidas a escala 1; [quieta, en uso]
+    freno: 3.1, tope: 42, impulso: 2.8, tiembla: .06, salto: 27, aire: .3, vuelve_ms: 900, libre: 8 };
+  CSS += ".sa-menu.sa-menu-rueda{left:calc(50% - var(--ru-r));bottom:calc(-1*var(--ru-b,max(18px,env(safe-area-inset-bottom,0px) + 8px)));}" +
+    ".sa-menu.sa-menu-rueda[data-eje=y]{left:calc(-1*var(--ru-i,0px));bottom:auto;top:calc(var(--ru-y,50%) - var(--ru-r))}" +
+    ".sa-menu-rueda>.sa-menu-dial{position:absolute;pointer-events:var(--ru-dedo,auto);cursor:grab;padding:0 0 max(0px,env(safe-area-inset-bottom,0px) - 14px) max(0px,env(safe-area-inset-left,0px) - 14px)}.sa-menu-dial>i{position:absolute;inset:0;border-radius:50%}.sa-menu-dial>i:first-child{inset:-16px}" +
+    ".sa-menu-dial>.sa-menu-hoyo{inset:21.5%;background:linear-gradient(180deg,rgba(20,20,45,.13),rgba(255,255,255,.1) 62%);box-shadow:inset 0 9px 16px -9px rgba(20,20,45,.5),0 0 0 1px var(--vid-luz)}.sa-menu-dial svg{display:block;width:100%;height:100%;color:var(--vid-ico)}" +
+    ".sa-menu-rueda>.sa-menu-pil{pointer-events:var(--ru-dedo,auto);cursor:pointer;background-color:var(--vid-lupa,#FFFFFF);background-image:radial-gradient(circle at 50% 104%,rgba(233,130,106,.34),rgba(233,130,106,0) 44%),radial-gradient(circle,rgba(255,255,255,0) 60%,rgba(255,255,255,.42) 96%);box-shadow:0 10px 24px -8px rgba(20,20,45,.55),0 0 0 1px rgba(46,42,85,.14),inset 0 0 0 2px var(--vid-luz)}" +
+    ".sa-menu-rueda>.sa-menu-op{overflow:visible;border-radius:50%;z-index:2;pointer-events:var(--ru-dedo,auto)}.sa-menu-rueda>.sa-menu-op.sa-menu-lejos{pointer-events:none}.sa-menu-rueda>.sa-menu-op[aria-selected=true]{z-index:1}.sa-menu-rueda>.sa-menu-op svg{left:50%;top:50%}" +
+    ".sa-menu-rueda>.sa-menu-op .sa-menu-nom{opacity:0;color:var(--vid-tx,#2A2652);line-height:1.3}.sa-menu-rueda[data-eje=y]>.sa-menu-op .sa-menu-nom{padding:.3em .75em;border-radius:99px;background:rgba(38,35,58,.94);color:#fff}" +
+    ".sa-menu-rueda>.sa-menu-op:focus-visible{outline-offset:2px}";
+  function mod(a, n) { return ((a % n) + n) % n; }
+  function tramo(a, b, x) { return sm((x - a) / (b - a)); }
+  /* La vibración: en la app, el puente «tactil» si la app lo avisa (html[data-tactil]); una app de antes, los golpes de la isla
+     (Decisión 069); fuera de la app, la del navegador si la tiene. Como mucho 24 suaves por segundo; ninguna pisa a la firme. */
+  var VIB = { suave: -1e9, firme: -1e9 };
+  function vibra(que) {
+    var t = performance.now(), f = que === "elige", app = w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma, sabe = d.documentElement.hasAttribute("data-tactil");
+    if (d.hidden || (que === "prepara" && !(app && sabe))) return;
+    if (que !== "prepara") { if (t - VIB.firme < 120 || (!f && t - VIB.suave < 42)) return; if (f) VIB.firme = t; else VIB.suave = t; }
+    try { if (app) app.postMessage(sabe ? { accion: "tactil", que: que } : { accion: "isla", golpe: f ? "aviso" : "vuelve" }); else if (w.navigator.vibrate) w.navigator.vibrate(f ? 16 : 5); } catch (e) {}
+  }
+  /* Las muescas del borde: se repiten en cada paso, así que basta girar una fracción */
+  function muescas() {
+    var p = ["", "", ""], n = [[97.4, 99.4], [92.6, 95.4], [90, 95.4]];
+    for (var i = -80; i <= 80; i++) [0, mod(i, 16) === 8 ? 2 : i % 4 ? -1 : 1].forEach(function (t) { if (t < 0) return; var a = i * RU.paso / 16, s = Math.sin(a), c = -Math.cos(a); p[t] += "M" + (s * n[t][0]).toFixed(1) + " " + (c * n[t][0]).toFixed(1) + "L" + (s * n[t][1]).toFixed(1) + " " + (c * n[t][1]).toFixed(1); });
+    return '<svg viewBox="-100 -100 200 200" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="' + p[0] + '" stroke-width=".8" opacity=".45"/><path d="' + p[1] + '" stroke-width=".6" opacity=".6"/><path d="' + p[2] + '" stroke-width="1.1"/></svg>';
+  }
+
+  function rueda(marco, o) {
+    var M = { bs: [], V: [], n: 0, sin: false, ele: 0, sel: 0, ant: 0, x: 0, v: 0, vv: 0, modo: "quieto", meta: 0, om: 11, z: 1, eje: "x", kp: +o.escala || 1, k: 1, solo: null, raf: 0, t: 0, dedo: null, arr: 0, abre: null, mudo: true,
+      on: false, cabe: 1, G: { x: 0, v: 0, meta: 0 }, P: { x: 1, v: 0, meta: 1 }, ve: 1 }, it = [], reloj = 0, rt = 0;
+    function mk(c, p) { var e = d.createElement("i"); e.className = c; e.setAttribute("aria-hidden", "true"); p.appendChild(e); return e; }
+    marco.classList.add("sa-menu", "sa-menu-rueda"); marco.setAttribute("role", "tablist"); marco.style.position = "absolute"; marco.style.pointerEvents = "none"; marco.style.maxWidth = marco.style.maxHeight = "none";
+    var dial = mk("sa-menu sa-menu-dial" + (o.vidrio ? " sa-menu-vidrio" : ""), marco); mk("", dial); mk("sa-menu-hoyo", dial); var gira = mk("", dial), pil = mk("sa-menu-pil", marco); gira.innerHTML = muescas();
+    marco.insertBefore(pil, marco.firstChild); marco.insertBefore(dial, pil);
+    M.bs = [].slice.call(o.botones || marco.querySelectorAll("button"));
+    M.bs.forEach(function (b, i) {
+      preparar(b); if (b.parentNode !== marco) marco.appendChild(b);
+      b.addEventListener("click", function () { if (i === M.ele && !RM) { M.P.v = -2.6; despertar(); } va(i, true); crece(false); });
+      b.addEventListener("focus", function () { if (!M.dedo && i !== M.ele && !b.hidden) va(i, true); });   // un lector de pantalla llegó a esta opción: viene a la lupa, sin abrirse
+    });
+    M.ele = Math.max(0, o.sel != null ? +o.sel : 0);
+
+    /* ── Quién está y dónde ── */
+    function sale(b) { return !b.hidden && !(M.solo && M.solo.indexOf(b) < 0); }
+    function de(p) { return M.V[mod(p, M.n)]; }                       // la opción que está en un lugar de la rueda
+    function marca() { M.bs.forEach(function (b, i) { var on = i === M.ele; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; b.inert = !!(M.solo && !sale(b)); }); medidaBoton(); }
+    function medidaBoton() { M.V.forEach(function (i) { var o = it[i], q = (i === M.ele ? 2 * lerp(RU.lupa[0], RU.lupa[1], M.G.meta) : RU.zona) * M.k; if (o.d !== q) { o.d = q; M.bs[i].style.width = M.bs[i].style.height = q + "px"; } }); }
+    function medir() {
+      var V = []; M.bs.forEach(function (b, i) { if (sale(b)) V.push(i); });
+      var cambio = V.join() !== M.V.join(), vert = M.eje === "y", W = d.documentElement.clientWidth || w.innerWidth, H = w.innerHeight, k = M.k = M.kp * Math.min(1, Math.min(W, H) / 375), cs;
+      M.V = V; M.n = V.length; M.sin = M.n > RU.vueltas;
+      marco.setAttribute("data-eje", M.eje); marco.style.setProperty("--ru-r", RU.R * k + "px"); cs = getComputedStyle(dial); M.s = parseFloat(vert ? cs.paddingLeft : cs.paddingBottom) || 0;
+      marco.style[vert ? "height" : "width"] = 2 * RU.R * k + "px"; marco.style[vert ? "width" : "height"] = RU.alto * k + M.s + "px";
+      var c = (RU.sube[0] + RU.lupa[0]) * k; M.cx = vert ? RU.alto * k + M.s - c : RU.R * k; M.cy = vert ? RU.R * k : c;   // el centro de la perilla, en el marco (queda pasada la orilla)
+      dial.style.width = dial.style.height = 2 * RU.R * k + "px"; dial.style.left = M.cx - RU.R * k + "px"; dial.style.top = M.cy - RU.R * k + "px"; pil.style.width = pil.style.height = 2 * RU.lupa[1] * k + "px";
+      M.bs.forEach(function (b, i) {
+        var o = it[i] || (it[i] = { s: 0, sv: 0, j: 0, jv: 0, q: 0, qv: 0 }), l = 2 * RU.lupa[1] * k * .68; o.svg = b.querySelector("svg"); o.nom = b.querySelector(".sa-menu-nom"); o.ve = null;
+        if (o.svg) { o.svg.style.width = o.svg.style.height = l + "px"; o.svg.style.margin = -l / 2 + "px"; } o.nom.style.fontSize = RU.letra * k * (vert ? .85 : 1) + "px"; o.nom.style.width = vert ? "" : 200 * k + "px"; o.nom.style.textAlign = vert ? "" : "center"; o.nom.style.transformOrigin = vert ? "0 50%" : "50% 50%";
+      });
+      if (cambio || M.modo === "quieto") asentar(); else pintar(); return api;
+    }
+    /* todo en su lugar, sin movimiento */
+    function asentar() {
+      if (!M.n) return; var p = M.V.indexOf(M.ele); if (p < 0) { p = 0; M.ele = M.V[0]; }
+      M.x = M.meta = M.sel = p; M.v = M.vv = 0; M.modo = "quieto"; M.abre = null;
+      it.forEach(function (o, i) { o.s = i === M.ele ? 1 : 0; o.sv = o.j = o.jv = o.q = o.qv = 0; }); marca(); pintar();
+    }
+
+    /* ── El motor: x = dónde está la rueda, en opciones; v = opciones por segundo; sel = la del centro ── */
+    function tope(x) { return M.sin ? x : cl(x, 0, M.n - 1); }
+    function cruza() {
+      while (Math.abs(M.x - M.sel) > .5 + RU.tiembla) {
+        var s = M.x > M.sel ? 1 : -1; if (tope(M.sel + s) !== M.sel + s) break; M.ant = M.sel; M.sel += s;
+        if (!M.mudo) { M.ele = de(M.sel); marca(); vibra("muesca"); } salta();
+      }
+    }
+    function iman(meta, om, z) { M.modo = "iman"; M.meta = tope(meta); M.om = om || 11; M.z = z || 1; if (RM) { M.x = M.meta; cruza(); reposa(); } despertar(); }
+    /* con impulso gira y frena justo en una opción (nunca más de una vuelta); sin él, la más cercana */
+    function lanza(v) {
+      var t = M.sin ? Math.min(RU.tope, RU.freno * (M.n - 1) * .8) : RU.tope; v = cl(v, -t, t);
+      if (RM || Math.abs(v) < RU.impulso) { M.v = v; return iman(Math.round(M.x + (RM ? 0 : v * .12)), 13, .86); }
+      var s = v > 0 ? 1 : -1, m = Math.round(M.x + v / RU.freno); if ((m - M.x) * s < .35) m += s;
+      M.modo = "gira"; M.meta = tope(m); M.v = (M.meta - M.x) * RU.freno; despertar();
+    }
+    function reposa() { M.x = M.meta; M.v = 0; M.modo = "quieto"; M.mudo = true; var b = M.abre; M.abre = null; if (b && M.bs[M.ele] === b) b.click(); }
+    function mueve(h) {
+      if (M.modo === "gira") { var r = (M.meta - M.x) * Math.exp(-RU.freno * h); M.x = M.meta - r; M.v = r * RU.freno; if (Math.abs(r) < .62) { M.modo = "iman"; M.om = 9; M.z = 1; } }
+      else if (M.modo === "iman") { var q = muelle(M.x, M.v, M.meta, M.om * M.om, M.z, h); M.x = q[0]; M.v = q[1]; }
+      cruza(); if (M.modo === "iman" && Math.abs(M.x - M.meta) < .003 && Math.abs(M.v) < .03) reposa();
+    }
+    /* Ir a una opción por el camino más corto (tocarla, el teclado o la página): la elegida es ella desde ya */
+    function va(i, animar) {
+      var p = M.V.indexOf(i); if (p < 0) { if (M.bs[i] && !M.bs[i].hidden) M.ele = i; return; } if (i === M.ele && M.modo === "quieto") return;
+      M.ele = i; M.mudo = true; M.abre = null; marca(); if (RM || !animar) return asentar();
+      var u = p - mod(M.sel, M.n); if (M.sin) u = mod(u + M.n / 2, M.n) - M.n / 2; iman(M.sel + Math.round(u), 12, 1);
+    }
+
+    /* ── El salto: s = cuánto tiene de la lupa; j = qué tan alto va; q = cuánto se aplasta. Girando rápido no hay salto ── */
+    function salta() {
+      if (RM) return; var k = 1 - tramo(6, 14, Math.max(M.vv, Math.abs(M.v))), v0 = 4 * RU.salto / RU.aire * Math.sqrt(k), b = it[de(M.ant)]; if (k < .05) return;
+      it[de(M.sel)].jv = v0; if (b.s > .4) b.jv = v0 * .62;
+    }
+    function brinca(h, rp) {
+      var viva = false, g = 8 * RU.salto / (RU.aire * RU.aire), en = de(M.sel);
+      M.V.forEach(function (i) {
+        var o = it[i], m = i === en ? 1 : 0, r; if (o.s === m && !o.sv && !o.j && !o.jv && !o.q && !o.qv) return; viva = true;
+        r = muelle(o.s, o.sv, m, Math.pow(lerp(17, 40, rp), 2), m ? .74 : .95, h); o.s = r[0]; o.sv = r[1];
+        if (o.j > 0 || o.jv > 0) { o.jv -= g * h; o.j += o.jv * h; if (o.j <= 0) { o.j = 0; o.qv += o.jv * .021; if (m) M.P.v += o.jv * .0022; o.jv = o.jv < -190 ? -o.jv * .26 : 0; } }
+        r = muelle(o.q, o.qv, 0, 900, .43, h); o.q = r[0]; o.qv = r[1];
+        if (Math.abs(m - o.s) < .002 && Math.abs(o.sv) < .03) { o.s = m; o.sv = 0; } if (Math.abs(o.q) < .002 && Math.abs(o.qv) < .05) o.q = o.qv = 0;
+      });
+      return viva;
+    }
+
+    /* ── Pintar. La cuenta va de pie, desde el centro de la perilla; acostada es la misma girada un cuarto. Solo cambia de tamaño la lupa, con su ícono ── */
+    function pintar() {
+      if (!M.n) return; var k = M.k, g = M.cabe < 1 ? Math.min(M.G.x, M.cabe) : M.G.x, vert = M.eje === "y", x = RM ? M.sel : M.x, l = lerp(RU.lupa[0], RU.lupa[1], g), S = lerp(RU.sube[0], RU.sube[1], g), rp = RM ? 0 : tramo(5, 15, M.vv), n0 = Math.round(x), r0 = x - n0;
+      function lug(X, Y) { return vert ? [M.cx - Y * k, M.cy + X * k] : [M.cx + X * k, M.cy + Y * k]; }
+      var xm = n0 + (r0 < 0 ? -1 : 1) * .5 * Math.pow(Math.abs(r0) * 2, 1 + .28 * (1 - tramo(1.5, 7, M.vv))), c = lug(0, -S), z1 = RU.lupa[1] * k;   // entre dos opciones se resiste un poquito
+      gira.style.transform = "rotate(" + ((vert ? 90 : 0) - (xm - Math.floor(xm)) * RU.paso * 180 / Math.PI).toFixed(2) + "deg)";
+      pil.style.transform = "translate(" + (c[0] - z1).toFixed(2) + "px," + (c[1] - z1).toFixed(2) + "px) scale(" + (l / RU.lupa[1] * M.P.x).toFixed(4) + ")";
+      M.V.forEach(function (i, p) {
+        var o = it[i], b = M.bs[i], u = p - x; if (M.sin) u = mod(u + M.n / 2, M.n) - M.n / 2; var a = Math.abs(u), sg = u < 0 ? -1 : 1;
+        var s = RM ? +(a < .5) : lerp(o.s, tramo(.62, .1, a), rp), sc = cl(s), ud = RM ? u : sg * lerp(lerp(a < 1 ? a + (1 - a) * .38 : a, a * .24, s), a, rp), an = ud * RU.paso, co = Math.cos(an);   // la que espera se queda junto a la lupa hasta que le toca
+        var ve = Math.abs(an) < 1.5; if (ve !== o.ve) { o.ve = ve; b.classList.toggle("sa-menu-lejos", !ve); if (!ve) { b.style.opacity = "0"; c = lug(0, -RU.aro); b.style.transform = "translate(" + (c[0] - o.d / 2).toFixed(1) + "px," + (c[1] - o.d / 2).toFixed(1) + "px)"; } } if (!ve) return;
+        var ra = lerp(RU.aro, S, s) + o.j * l / 58, X = Math.sin(an) * ra, Y = -co * ra, q = Math.hypot(X, Y + S) / l, ab = q < 1 ? 1 + .35 * (1 - q) * sc : 1; X *= ab; Y = -S + (Y + S) * ab;
+        var t = lug(X, Y), bx = t[0] - o.d / 2, by = t[1] - o.d / 2, dn = tramo(1.25, .15, q), zi = lerp(RU.ico / (2 * RU.lupa[1] * .68), l / RU.lupa[1], dn);
+        var es = 1 + cl(o.jv * .00042, -.09, .13) + o.q, ex = (1 - (es - 1) * .72) * (1 - .22 * tramo(.45, .85, q) * tramo(1.25, .95, q));   // contra el borde del vidrio se aplasta
+        b.style.transform = "translate(" + bx.toFixed(2) + "px," + by.toFixed(2) + "px)"; b.style.opacity = (tramo(0, .5, co) * M.ve).toFixed(3);
+        if (o.svg) o.svg.style.transform = "scale(" + (zi * (vert ? es : ex)).toFixed(4) + "," + (zi * (vert ? ex : es)).toFixed(4) + ")";
+        var no = lerp(tramo(.42, .92, sc), tramo(.57, .4, a), rp) * (vert ? g : 1); if (no < .01) { if (o.no) o.nom.style.opacity = o.no = 0; return; } o.no = 1;
+        var nn = vert ? lug(l + 17, -RU.sube[0]) : lug(RM ? 0 : sg * (1 - sc) * 20, -RU.nombre), al = RU.letra * k * (vert ? .8 : .65);   // acostada, el nombre va en su pastilla debajo de la lupa, solo en uso
+        o.nom.style.opacity = no.toFixed(3); o.nom.style.transform = "translate(" + (nn[0] - bx - (vert ? 0 : 100 * k)).toFixed(2) + "px," + (nn[1] - by - al).toFixed(2) + "px)";
+      });
+    }
+
+    /* ── Un solo bucle, solo mientras algo se mueve ── */
+    function res(r, om, z, h) { if (Math.abs(r.meta - r.x) < .0015 && Math.abs(r.v) < .02) { r.x = r.meta; r.v = 0; return false; } var q = muelle(r.x, r.v, r.meta, om * om, z, h); r.x = q[0]; r.v = q[1]; return true; }
+    function despertar() { if (!M.raf) { M.t = 0; M.raf = requestAnimationFrame(tic); } }
+    function tic(now) {
+      M.raf = 0; var H = M.t ? cl((now - M.t) / 1000, .001, .05) : 1 / 60, viva = false, m = Math.ceil(H / .004), h = H / m; M.t = now;
+      var vm = M.modo === "dedo" && now - M.dedoT > 70 ? 0 : Math.abs(M.v); M.vv += (vm - M.vv) * Math.min(1, H * 18); if (M.vv < .04 && !vm) M.vv = 0; else viva = true;
+      if (RM) { M.G.x = M.G.meta; M.P.x = M.ve = 1; } else for (var i = 0; i < m; i++) {
+        if (M.modo === "gira" || M.modo === "iman") mueve(h);
+        var r = tramo(5, 15, M.vv); viva = false; if (brinca(h, r)) viva = true; if (res(M.G, M.G.meta ? 19 : 14, M.G.meta ? .72 : .95, h)) viva = true; if (res(M.P, 24, .62, h)) viva = true; if (M.ve < 1) { M.ve = Math.min(1, M.ve + h / .18); viva = true; }
+      }
+      if (M.vv || M.modo === "gira" || M.modo === "iman") viva = true;
+      pintar(); if (viva && !M.raf) M.raf = requestAnimationFrame(tic);
+    }
+
+    /* ── La lupa crece al tocar y vuelve sola; al tocar fuera, ya ── */
+    function fuera(e) { if (!marco.contains(e.target)) crece(false); }
+    function crece(on) {
+      clearTimeout(reloj); if (on) espera(); if (M.on === !!on) return; M.on = !!on; if (on) M.cabe = creceHasta(); M.G.meta = on ? M.cabe : 0; medidaBoton(); despertar();
+      if (on) d.addEventListener("pointerdown", fuera, true); else d.removeEventListener("pointerdown", fuera, true);
+    }
+    function espera() { clearTimeout(reloj); reloj = setTimeout(function () { if (M.dedo || M.modo !== "quieto") espera(); else crece(false); }, RU.vuelve_ms); }
+
+    /* ── El dedo ── */
+    function lugar(e) { var r = marco.getBoundingClientRect(), z = r.width / marco.offsetWidth || 1, x = (e.clientX - r.left) / z - M.cx, y = (e.clientY - r.top) / z - M.cy; return M.eje === "y" ? { x: y / M.k, y: -x / M.k } : { x: x / M.k, y: y / M.k }; }   // en la cuenta de pie
+    /* Cuánto puede crecer la lupa (1: todo). En una pantalla baja (375 × 667) crecida tapaba «Iniciar llamada»: crece hasta quedar a RU.libre px de
+       lo que la página dice que tiene arriba (o.arriba). Se mide solo al tocarla. */
+    function creceHasta() {
+      if (!o.arriba || M.eje === "y") return 1; var k = M.k, q = marco.getBoundingClientRect(), x = q.left + M.cx, y = q.top + M.cy, L = [].map.call(o.arriba() || [], function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width && r.height; });
+      for (var t = 1; t > 0; t -= .02) { var cy = y - lerp(RU.sube[0], RU.sube[1], t) * k, l = lerp(RU.lupa[0], RU.lupa[1], t) * k + RU.libre; if (!L.some(function (r) { return Math.hypot(x - cl(x, r.left, r.right), cy - cl(cy, r.top, r.bottom)) < l; })) return t; }
+      return 0;
+    }
+    /* cuánto gira la perilla con lo que se movió el dedo, en opciones: lo que avanzó a lo largo del borde (de lado, casi todo cuenta: no se frena en las orillas) */
+    function avance(a, p) { var t = cl(Math.atan2(p.x, Math.max(60, -p.y)), -.8, .8); return ((p.x - a.x) * Math.cos(t) + (p.y - a.y) * Math.sin(t)) / (RU.sube[0] * RU.paso); }
+    function cual(p) {   // cuántas opciones hay del centro a la que tocó (0: la de la lupa)
+      if (Math.hypot(p.x, p.y + lerp(RU.sube[0], RU.sube[1], M.G.meta)) <= lerp(RU.lupa[0], RU.lupa[1], M.G.meta) + 5 || (Math.abs(p.x) < 40 && p.y > -RU.sube[0])) return 0;
+      var r = Math.round(Math.atan2(p.x, Math.max(8, -p.y)) / RU.paso) || (p.x < 0 ? -1 : 1); return tope(M.sel + cl(r, -3, 3)) - M.sel;
+    }
+    function baja(e) {
+      if (e.button > 0 || M.dedo || e.isPrimary === false || !M.n) return; var p = lugar(e);
+      M.dedo = { id: e.pointerId, p: p, x: e.clientX, y: e.clientY, t: e.timeStamp, u: p, de: M.ele, lejos: false, giraba: M.modo !== "quieto" && Math.abs(M.v) > .9, x0: M.x, m: [[e.timeStamp, M.x]] };
+      M.arr = 0; M.abre = null; if (M.modo !== "quieto") { M.modo = "dedo"; M.v = 0; } vibra("prepara"); crece(true);
+    }
+    function sigue(e) {
+      var D = M.dedo; if (!D || D.id !== e.pointerId) return; var p = lugar(e);
+      if (!D.lejos) {
+        var dx = Math.abs(p.x - D.p.x), dy = D.p.y - p.y; if (Math.hypot(e.clientX - D.x, e.clientY - D.y) <= DEDO_PX) return;
+        if (cual(D.p) === 0 && dy > dx) { suelta({ pointerId: D.id, type: "pointercancel" }); return; }   // de la lupa hacia afuera no es girar: es del botón (la Cámara abre Moments, Decisión 064)
+        D.lejos = true; D.m = [[Math.max(D.t, e.timeStamp - 40), D.x0]]; M.mudo = false; try { marco.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      D.x0 -= avance(D.u, p); D.u = p; var x = D.x0; if (!M.sin) x = x < 0 ? x * .35 : x > M.n - 1 ? M.n - 1 + (x - M.n + 1) * .35 : x;
+      D.m.push([e.timeStamp, D.x0]); while (D.m.length > 2 && e.timeStamp - D.m[0][0] > 90) D.m.shift();
+      var A = D.m[0]; M.v = e.timeStamp > A[0] ? (D.x0 - A[1]) / (e.timeStamp - A[0]) * 1000 : 0; M.modo = "dedo"; M.dedoT = performance.now(); M.x = x; cruza(); if (RM) pintar(); else despertar();
+    }
+    function suelta(e) {
+      var D = M.dedo; if (!D || D.id !== e.pointerId) return; M.dedo = null; try { marco.releasePointerCapture(e.pointerId); } catch (x) {} espera();
+      var no = e.type !== "pointerup";
+      if (D.lejos) {
+        M.arr = Date.now(); if (e.stopPropagation) e.stopPropagation(); var u = D.m[D.m.length - 1], v = no ? 0 : M.v * (1 - tramo(45, 95, e.timeStamp - u[0]));
+        lanza(v); var b = M.bs[de(M.meta)]; if (!no && b !== M.bs[D.de] && abreAlRecorrer()) { if (M.modo === "quieto") b.click(); else M.abre = b; } return;   // acostado, al quedar quieta se abre (Decisión 082)
+      }
+      if (M.modo === "dedo") iman(Math.round(M.x), 13);
+      if (no) return; if (D.giraba) { M.arr = Date.now(); if (e.stopPropagation) e.stopPropagation(); return; }   // tocarla mientras gira la para: no abre
+      vibra("elige");
+    }
+    function abreAlRecorrer() { var a = o.abreAlRecorrer; return typeof a === "function" ? !!a() : a !== false; }
+    marco.addEventListener("pointerdown", baja); marco.addEventListener("pointermove", sigue); marco.addEventListener("pointerup", suelta, true); marco.addEventListener("pointercancel", suelta, true); marco.addEventListener("lostpointercapture", suelta);
+    d.addEventListener("visibilitychange", function () { if (d.hidden && M.dedo) suelta({ pointerId: M.dedo.id, type: "pointercancel" }); });
+    /* el click que llega después de girar no abre; el que cae entre dos botones es del más cercano: ningún toque muere */
+    marco.addEventListener("click", function (e) {
+      if (e.isTrusted && e.detail && Date.now() - M.arr < 500) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (!e.target.closest("button") && M.n) { var b = M.bs[de(M.sel + cual(lugar(e)))]; if (b) b.click(); }
+    }, true);
+    marco.addEventListener("keydown", function (e) {
+      var n = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, PageDown: 3, PageUp: -3 }[e.key], p = M.V.indexOf(M.ele), q = e.key === "Home" ? 0 : e.key === "End" ? M.n - 1 : n ? (M.sin ? mod(p + n, M.n) : cl(p + n, 0, M.n - 1)) : -1;
+      if (e.key === "Escape") crece(false); if (q < 0 || !M.n || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); e.stopPropagation(); crece(true); vibra("muesca"); va(M.V[q], true); M.bs[M.V[q]].focus({ preventScroll: true });
+    });
+    /* la rueda del mouse: un paso, una opción; con dos dedos en el trackpad, pegada a ellos */
+    marco.addEventListener("wheel", function (e) {
+      e.preventDefault(); if (M.dedo || !M.n) return; var q = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; crece(true); M.mudo = false; M.abre = null;
+      if (e.deltaMode || (Math.abs(q) >= 80 && !e.deltaX)) return iman(Math.round(M.modo === "quieto" ? M.x : M.meta) + (q > 0 ? 1 : -1), 12);
+      M.modo = "dedo"; M.v = 0; M.meta = Math.round(M.x = tope(M.x + cl(q, -90, 90) / 78)); cruza(); despertar(); clearTimeout(rt); rt = setTimeout(function () { if (!M.dedo && M.modo === "dedo") iman(Math.round(M.x), 13); }, 90);
+    }, { passive: false });
+    w.addEventListener("resize", function () { if (marco.isConnected) medir(); });
+
+    var api = {
+      el: marco, medir: medir,
+      elegir: function (i, op) { if (typeof i === "string") { var s = i; i = M.bs.filter(function (b) { return b.getAttribute("data-k") === s || b.id === s; })[0]; } if (typeof i !== "number") i = M.bs.indexOf(i); if (M.bs[i] && !M.bs[i].hidden) va(i, !!(op && op.animar)); return api; },
+      sel: function () { return M.bs[M.ele] || null; }, botones: function () { return M.bs.slice(); },
+      eje: function (e) { M.eje = e === "y" ? "y" : "x"; marco.style.width = marco.style.height = ""; return medir(); },
+      escala: function (k) { M.kp = +k || 1; return medir(); },
+      /* solo estas opciones (Health y Body, Decisión 263); sin lista, todas otra vez, con «vuelve» elegida. No toca su «hidden» */
+      solo: function (L, deja, vuelve) { M.solo = L && L.length ? L.slice() : null; if (M.solo ? M.solo.indexOf(M.bs[M.ele]) < 0 : vuelve) M.ele = Math.max(0, M.bs.indexOf(M.solo ? M.solo[0] : vuelve)); M.modo = "quieto"; M.ve = RM ? 1 : 0; medir(); despertar(); return api; },
+      estado: function () {
+        var r = pil.getBoundingClientRect(), vert = M.eje === "y", q = marco.getBoundingClientRect();
+        return { rueda: true, sel: M.ele, eje: M.eje, inv: false, estira: "", ef: "rueda", quieto: M.modo === "quieto" && !M.raf, larga: false, largo: Math.round(2 * RU.R * M.k), centrada: true, abierta: !!M.on, opciones: M.n, x: M.x, desvio: Math.round((vert ? r.top + r.height / 2 - q.top - q.height / 2 : r.left + r.width / 2 - (d.documentElement.clientWidth || w.innerWidth) / 2) * 10) / 10 };
+      }
+    };
+    marco.__saMenu = api; medir(); return api;
+  }
+
   function crear(marco, o) {
-    o = o || {}; hoja();
+    o = o || {}; hoja(); if (o.rueda) return rueda(marco, o);
     var M = { marco: marco, eje: o.eje === "y" ? "y" : "x", inv: !!o.invertido, est: o.estira === "izq" ? "izq" : o.estira ? "der" : "", k: +o.escala || 1, bs: [], sel: 0, w: [], vw: [], lab: [], lsc: [], vlsc: [], raf: 0, tPrev: 0, quieto: true,
-      I: { a: 0, b: 0, va: 0, vb: 0, n: 0, sq: 0, vsq: 0, op: 1, ef: "desliza", t: 1, c0: 0, w0: 0, n0: 0, dir: 1, aterriza: true, fant: null }, dedo: null, largo: 0, g: null, alSoltar: o.alSoltar || null, alRec: o.abreAlRecorrer,
-      cen: !!o.centrada, off: 0, voff: 0, lf: 0, mid: 0 };   // centrada: off = cuánto se traslada la fila; lf = el largo del marco; mid = dónde cae el centro de la pantalla en el marco
-    marco.classList.add("sa-menu"); if (o.vidrio) marco.classList.add("sa-menu-vidrio"); if (M.cen) marco.classList.add("sa-menu-centrada"); marco.setAttribute("role", "tablist"); marco.setAttribute("data-eje", M.eje);
+      I: { a: 0, b: 0, va: 0, vb: 0, n: 0, sq: 0, vsq: 0, op: 1, ef: "desliza", t: 1, c0: 0, w0: 0, n0: 0, dir: 1, aterriza: true, fant: null }, dedo: null, largo: 0, g: null, alSoltar: o.alSoltar || null, alRec: o.abreAlRecorrer };
+    marco.classList.add("sa-menu"); if (o.vidrio) marco.classList.add("sa-menu-vidrio"); marco.setAttribute("role", "tablist"); marco.setAttribute("data-eje", M.eje);
     var pil = d.createElement("i"), fant = d.createElement("i"); pil.className = "sa-menu-pil"; fant.className = "sa-menu-fant"; pil.setAttribute("aria-hidden", "true"); fant.setAttribute("aria-hidden", "true");
     marco.insertBefore(fant, marco.firstChild); marco.insertBefore(pil, marco.firstChild);
     M.bs = [].slice.call(o.botones || marco.querySelectorAll("button"));
@@ -10257,26 +10497,9 @@
       marco.style[vert ? "height" : "width"] = T.fin.toFixed(1) + "px"; marco.style[vert ? "width" : "height"] = M.g.grueso.toFixed(1) + "px";
       marco.style[vert ? "maxWidth" : "maxHeight"] = "";
       var lf = vert ? marco.clientHeight : marco.clientWidth, cabe = lf >= T.fin - 1;
-      /* centrada: nunca se desliza como lista; la fila se traslada dentro del marco (su largo de verdad, lf) */
-      M.lf = M.cen ? (lf > 0 ? lf : T.fin) : T.fin; centroPantalla();
-      marco.classList.toggle("sa-menu-larga", !cabe && !M.cen);
+      marco.classList.toggle("sa-menu-larga", !cabe);
       asentar(); return M;
     }
-    /* centrada: en la fila, la meta es el centro de la PANTALLA (justo debajo del obturador de Moments), medido en el marco;
-       las demás se cortan en la orilla del vidrio, pero la elegida nunca: si el marco no llega tan lejos (pocas opciones en
-       una pantalla ancha), queda lo más cerca que cabe entera (metaDe). En la columna (acostado, el obturador va a la
-       derecha), el centro del marco. Decisión 064 (docs/decisiones/064-camara-al-centro.md) */
-    function centroPantalla() {
-      M.mid = M.lf / 2; if (!M.cen || M.eje === "y") return M.mid;
-      var r = marco.getBoundingClientRect(), vw = d.documentElement.clientWidth || w.innerWidth, s = marco.offsetWidth ? r.width / marco.offsetWidth : 1;
-      if (r.width > 0 && vw > 0 && s > 0) M.mid = cl((vw / 2 - r.left) / s - marco.clientLeft, 0, M.lf);
-      return M.mid;
-    }
-    function metaDe(g, sel, T) { var m = T.wd[sel] / 2 + g.pad; return M.lf < 2 * m ? M.lf / 2 : cl(M.mid, m, M.lf - m); }
-    /* centrada: el traslado que deja a la elegida en la meta (con el largo final de cada opción) */
-    function offMeta(g, sel) { if (!M.cen) return 0; var T = objetivo(g, sel); return metaDe(g, sel, T) - (T.st[sel] + T.wd[sel] / 2); }
-    /* y los topes al arrastrar: la primera o la última en la meta, ni un poco más (más allá cuesta: resiste) */
-    function offTopes(g) { var T = objetivo(g, M.sel), V = vis(); if (!V.length) return [0, 0]; var p = V[0], u = V[V.length - 1]; return [M.mid - (T.st[u] + T.wd[u] / 2), M.mid - (T.st[p] + T.wd[p] / 2)]; }
     /* todo en su lugar, sin movimiento (al abrir, al cambiar de tamaño, con «reducir movimiento») */
     function asentar() {
       if (!M.g) M.g = geo();
@@ -10284,7 +10507,6 @@
       M.w = T.wd.slice(); M.vw = T.wd.map(function () { return 0; });
       M.lab = T.wd.map(function (x, i) { return i === M.sel ? 1 : 0; }); M.lsc = T.wd.map(function () { return 1; }); M.vlsc = T.wd.map(function () { return 0; });
       I.a = T.st[M.sel]; I.b = T.st[M.sel] + T.wd[M.sel]; I.va = I.vb = 0; I.n = 0; I.sq = I.vsq = 0; I.op = 1; I.fant = null; I.t = 1; I.aterriza = true;
-      if (!(M.dedo && M.dedo.lejos)) { M.off = offMeta(g, M.sel); M.voff = 0; }   // centrada: la elegida al centro (el dedo arrastrando manda)
       M.bs.forEach(function (b, i) { b.setAttribute("aria-selected", String(i === M.sel)); });
       pintar(); verSel();
     }
@@ -10343,8 +10565,6 @@
       if (I.fant) { I.fant.t += h; if (I.fant.t >= EF.rellena.vacia_ms / 1000) I.fant = null; else quieto = false; }
       if (I.aterriza !== false) { var sq = muelle(I.sq, I.vsq, 0, EF.salta.k, EF.salta.z, h); I.sq = sq[0]; I.vsq = sq[1]; }
       if (Math.abs(I.a - A) > .3 || Math.abs(I.b - B) > .3 || Math.abs(I.va) > .5 || Math.abs(I.vb) > .5 || Math.abs(I.sq) > .002 || Math.abs(I.vsq) > .02) quieto = false;
-      /* centrada: la fila va con el resorte calmado hasta dejar a la elegida al centro (mientras el dedo arrastra, la lleva el dedo) */
-      if (M.cen && !(M.dedo && M.dedo.lejos)) { var om = muelle(M.off, M.voff, offMeta(g, sel), RES.k, EF.desliza.z, h); M.off = om[0]; M.voff = om[1]; if (Math.abs(om[0] - offMeta(g, sel)) > .3 || Math.abs(om[1]) > .5) quieto = false; }
       if (!(I.ef === "salta" && !I.aterriza) && Math.abs(I.n) > .01) { I.n *= Math.max(0, 1 - h * 14); quieto = false; }
       /* el nombre aparece cuando la píldora llega (en Salta, al caer; en Gota, cuando llega la punta; en Se rellena, al llenarse) */
       for (i = 0; i < n; i++) {
@@ -10358,8 +10578,8 @@
     }
     /* Pintar: u (a lo largo) → x o y; en la columna invertida (crece hacia arriba), u se cuenta desde abajo */
     function caja(a, b, th, nOff) {
-      var g = M.g, L = Math.max(0, b - a), c = (a + b) / 2 + M.off, cx, cy;   // M.off: el traslado de la fila (0 si no es centrada)
-      if (g.vert) { cy = M.inv ? (M.cen ? M.lf : M.largo) - c : c; cx = g.grueso / 2 + (nOff || 0); return { x: cx - th / 2, y: cy - L / 2, w: th, h: L }; }
+      var g = M.g, L = Math.max(0, b - a), c = (a + b) / 2, cx, cy;
+      if (g.vert) { cy = M.inv ? M.largo - c : c; cx = g.grueso / 2 + (nOff || 0); return { x: cx - th / 2, y: cy - L / 2, w: th, h: L }; }
       cx = c; cy = g.grueso / 2 - (nOff || 0); return { x: cx - L / 2, y: cy - th / 2, w: L, h: th };
     }
     /* Estirada: la caja de la columna crece de lado (hacia la derecha, o hacia la izquierda con "izq") hasta W */
@@ -10399,8 +10619,6 @@
         var b = M.bs[i]; if (b.hidden) continue;
         var rb = caja(u, u + M.w[i], g.cross); if (g.est) estirar(rb, anchoEst(i));
         poner(b, rb);
-        /* centrada: lo que llega a la orilla del marco se desvanece (lo de afuera ya lo corta el vidrio) */
-        if (M.cen) { var pc = u + M.w[i] / 2 + M.off, orilla = Math.min(pc, M.lf - pc); b.style.opacity = i === sel ? "" : sm(orilla / g.ranura).toFixed(3); }
         interior(b, i, cl((M.w[i] - g.ranura) / Math.max(1, g.pl[i] - g.ranura)), M.lab[i], M.lsc[i], rb.w);
         u += M.w[i] + g.hueco;
       }
@@ -10429,37 +10647,23 @@
     /* El dedo: deslizar sobre el menú (si cabe) mueve la píldora opción por opción; al soltar, se abre la última */
     function debajo(e) {
       var r = marco.getBoundingClientRect(), g = M.g; if (!g) return -1;
-      var u = (g.vert ? (M.inv ? (M.cen ? M.lf : M.largo) - (e.clientY - r.top + marco.scrollTop) : e.clientY - r.top + marco.scrollTop) : e.clientX - r.left + marco.scrollLeft) - M.off;
+      var u = (g.vert ? (M.inv ? M.largo - (e.clientY - r.top + marco.scrollTop) : e.clientY - r.top + marco.scrollTop) : e.clientX - r.left + marco.scrollLeft);
       var T = objetivo(g, M.sel), mejor = -1, dist = 1e9;
       M.bs.forEach(function (b, i) { if (b.hidden) return; var c = T.st[i] + M.w[i] / 2, dd = Math.abs(u - c); if (dd < dist) { dist = dd; mejor = i; } });
       return mejor;
     }
-    marco.addEventListener("pointerdown", function (e) { if (e.button > 0) return; M.dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, de: M.sel, lejos: false, off0: M.off }; });
-    /* centrada: arrastrar lleva la fila con el dedo y elige la que pasa por el centro (con un margen, para no temblar entre dos) */
-    function arrastrar(e) {
-      var D = M.dedo, g = M.g, du = g.vert ? (M.inv ? D.y - e.clientY : e.clientY - D.y) : e.clientX - D.x, tp = offTopes(g), o = D.off0 + du;
-      if (o < tp[0]) o = tp[0] - (tp[0] - o) * .35; else if (o > tp[1]) o = tp[1] + (o - tp[1]) * .35;
-      M.off = o; M.voff = 0;
-      var u = g.pad, mejor = -1, dist = 1e9, dSel = 1e9;
-      M.bs.forEach(function (b, i) { if (b.hidden) return; var dd = Math.abs(u + M.w[i] / 2 + o - M.mid); if (dd < dist) { dist = dd; mejor = i; } if (i === M.sel) dSel = dd; u += M.w[i] + g.hueco; });
-      if (mejor >= 0 && mejor !== M.sel && dist < dSel - 4 * g.k) elegir(mejor, { animar: true });
-      if (RM) pintar(); else despertar();
-    }
+    marco.addEventListener("pointerdown", function (e) { if (e.button > 0) return; M.dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, de: M.sel, lejos: false }; });
     marco.addEventListener("pointermove", function (e) {
       var D = M.dedo; if (!D || D.id !== e.pointerId) return;
       if (!D.lejos && Math.hypot(e.clientX - D.x, e.clientY - D.y) > DEDO_PX) {
-        /* centrada: un desliz a lo ancho del menú no es del menú (deslizar hacia arriba sobre la Cámara abre Moments) */
-        if (M.cen) { var dx = Math.abs(e.clientX - D.x), dy = Math.abs(e.clientY - D.y); if (M.eje === "y" ? dx > dy : dy > dx) { M.dedo = null; return; } }
         D.lejos = true; if (marco.classList.contains("sa-menu-larga")) { M.dedo = null; return; }   // si no cabe, deslizar es desplazar
         try { marco.setPointerCapture(e.pointerId); } catch (x) {}
       }
-      if (D.lejos && M.cen) { arrastrar(e); return; }
       if (D.lejos) { var i = debajo(e); if (i >= 0 && i !== M.sel) elegir(i, { animar: true }); }
     });
     function suelta(e) {
       var D = M.dedo; if (!D || D.id !== e.pointerId) return; M.dedo = null;
       try { marco.releasePointerCapture(e.pointerId); } catch (x) {}
-      if (D.lejos && M.cen) { if (RM) asentar(); else despertar(); }   // la fila vuelve a dejar a la elegida al centro
       if (!D.lejos || e.type === "pointercancel" || M.sel === D.de || !abreAlRecorrer()) return;
       /* deslizó y soltó en otra: se abre como si la hubiera tocado (sus propios oyentes), si la página lo quiere (abreAlRecorrer) */
       var b = M.bs[M.sel]; if (M.alSoltar) M.alSoltar(b, M.sel); else if (b) b.click();
@@ -10469,10 +10673,7 @@
        dedo y soltar abre la que quedó elegida? Sin la opción, sí (como siempre); false o una función que diga false: solo se
        resalta y se abre con un toque. La pregunta se hace al soltar, así sirve el estado de ese momento (de pie o acostado). */
     function abreAlRecorrer() { var a = M.alRec; return typeof a === "function" ? !!a() : a !== false; }
-    /* centrada: si cambia el marco o la pantalla, la meta se vuelve a medir (el centro de la pantalla puede caer en otro lugar del marco) */
-    function recentrar() { if (!marco.isConnected) return; var lf = M.eje === "y" ? marco.clientHeight : marco.clientWidth, m0 = M.mid, l0 = M.lf; if (lf > 0) M.lf = lf; if (Math.abs(centroPantalla() - m0) > .5 || Math.abs(M.lf - l0) > .5) { if (RM) asentar(); else despertar(); } }
-    if (M.cen) w.addEventListener("resize", recentrar);
-    if (w.ResizeObserver) new ResizeObserver(function () { if (M.cen) { recentrar(); return; } if (marco.isConnected) { var c = (M.eje === "y" ? marco.clientHeight : marco.clientWidth) >= M.largo - 1; if (c === marco.classList.contains("sa-menu-larga")) marco.classList.toggle("sa-menu-larga", !c); } }).observe(marco);
+    if (w.ResizeObserver) new ResizeObserver(function () { if (marco.isConnected) { var c = (M.eje === "y" ? marco.clientHeight : marco.clientWidth) >= M.largo - 1; if (c === marco.classList.contains("sa-menu-larga")) marco.classList.toggle("sa-menu-larga", !c); } }).observe(marco);
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (marco.isConnected) medir(); });
     var api = {
       el: marco,
@@ -10482,10 +10683,8 @@
       eje: function (e, inv, est) { M.eje = e === "y" ? "y" : "x"; M.inv = !!inv; if (est !== undefined) M.est = est === "izq" ? "izq" : est ? "der" : ""; marco.style.width = marco.style.height = ""; medir(); return api; },
       escala: function (k) { M.k = +k || 1; medir(); return api; },
       botones: function () { return M.bs.slice(); },
-      estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, estira: M.est, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo), centrada: M.cen, desvio: desvio(), meta: Math.round(M.mid * 10) / 10 }; }
+      estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, estira: M.est, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo) }; }
     };
-    /* centrada: cuánto le falta a la elegida para estar en la meta (en la fila, el centro de la pantalla), en px (0 = justo ahí) */
-    function desvio() { if (!M.cen || !M.g) return 0; var u = M.g.pad; for (var i = 0; i < M.sel; i++) if (!M.bs[i].hidden) u += M.w[i] + M.g.hueco; return Math.round((u + M.w[M.sel] / 2 + M.off - metaDe(M.g, M.sel, objetivo(M.g, M.sel))) * 10) / 10; }
     marco.__saMenu = api;
     medir();
     return api;

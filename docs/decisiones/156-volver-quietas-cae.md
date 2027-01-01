@@ -1,5 +1,5 @@
 # 156 · La caída de vuelta: al volver al inicio, las barras quietas y la roca cae a su lugar
-**Estado:** vigente
+**Estado:** reemplazada por 271
 **Fecha:** 22-dic-2026 · **Quién decidió:** Juan (qué: B en el banco A/B/C del 18-dic) · Claude (técnica: cómo)
 
 ## Contexto

@@ -423,6 +423,7 @@
       h += '<button type="button" class="ce-rec" data-ce="receta" data-id="' + esc(r.id) + '"><i class="ce-plato"' + (r.foto ? ' style="background-image:url(\'' + (o.img ? esc(o.img(r.foto)) : '../assets/cocina/' + esc(r.foto) + '.jpg') + '\')"' : '') + '></i><span><b>' + esc(r.nombre) + '</b><small>' + esc(det) + '</small></span></button>';
     });
     if (o.disenar) h += '<button type="button" class="ce-rec" data-ce="disenar"><i class="ce-plato alma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></i><span><b>Que Alma te proponga</b><small>' + esc(lista.length ? 'Otra idea con tus herramientas' : 'Una idea para el ' + COMIDA_N[k].toLowerCase() + ' con tus herramientas') + '</small></span></button>';
+    if (o.mias) h += '<button type="button" class="ce-rec" data-ce="mias"><i class="ce-plato alma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h11.5V20.5H6a2 2 0 0 1 0-4h11.5"/><path d="M4 18.5v-13a2 2 0 0 1 2-2"/><path d="M9 8h5"/></svg></i><span><b>Mis recetas</b><small>Las tuyas, contadas a tu manera</small></span></button>';   // Decisión 262 (docs/decisiones/262-mis-recetas.md)
     $('ce-recs').innerHTML = h;
   }
 
@@ -469,6 +470,7 @@
     var a = b.dataset.ce;
     if (PASOS[a]) ir(a);
     else if (a === 'ajustes') { cerrar(); if (o.ajustes) o.ajustes(); }
+    else if (a === 'mias') { cerrar(); if (o.mias) o.mias(); }
     else if (a === 'libro') { cerrar(); if (o.libro) o.libro(); }
     else if (a === 'receta') { var id = b.dataset.id; cerrar(); if (o.receta) o.receta(id); }
     else if (a === 'disenar') { var k = S.comida; cerrar(); if (o.disenar) o.disenar(k); }

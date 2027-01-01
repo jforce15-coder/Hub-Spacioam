@@ -121,7 +121,7 @@ for (const k of ['a', 'b', 'c']) {
     '2b · la franja no trae botones escritos en el HTML: los arma menuBotones() desde la tabla única (los mismos que el menú del Tablero)');
   ok(/\.tb-apps \{ display: none; \}/.test(INI) && /\n  html\[data-tb="b"\] \.tb-apps \{ display: block; \}/.test(INI) && !/\.tb-barra \.tb-apps button \{/.test(INI),
     '2b · el menú en todos los tamaños; los botones los acomoda SAMenu (si no caben, el menú se desliza), sin reglas propias');
-  ok(/\.tb-barra #tb-b-pend \{ flex: none; width: calc\(52px \* var\(--ini-k\)\); height: calc\(52px \* var\(--ini-k\)\);/.test(INI),
+  ok(/\.tb-barra #tb-b-pend \{ flex: none; margin-left: auto; width: calc\(52px \* var\(--ini-k\)\); height: calc\(52px \* var\(--ini-k\)\);/.test(INI),
     '2b · el Centro de mando es un círculo de 52 px (× --ini-k) fijo en su esquina, fuera del menú');
   ok(/html\.tbo-on :is\([^)]*\.tb-apps[^)]*\) \{ visibility: hidden !important;/.test(INI), '2b · con el Tablero abierto la franja también se va');
   ok(/menuBotones\(false\)\.forEach\(function \(b\) \{ fr\.appendChild\(b\); toque\(b, /.test(TAB), '2b · los botones de la franja abren con toque(): deslizar no abre nada');
@@ -351,6 +351,9 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     const r1 = await roca();
     ok(ab.abierto && ab.on && ab.tel === (vp.width < 900), `${n} · el botón redondo abre el Tablero (${ab.tel ? 'barra abajo' : 'menú a la izquierda'})`);
     ok(r1.es && r1.dentro && Math.abs(r1.d - (ab.tel ? 46 : 74)) < 8, `${n} · con el Tablero abierto la roca sigue a la vista, chica (${Math.round(r1.d)} px) y nada la tapa (arriba: ${r1.arriba})`);
+    const lejos = () => page.evaluate(() => { const r = SANav.tapada().roca, h = document.querySelector('.tbo-hueco').getBoundingClientRect(); return r ? Math.round(Math.hypot(r.x - h.left - h.width / 2, r.y - h.top - h.height / 2)) : 999; });
+    let le = await lejos(); for (let i = 0; i < 25 && le >= 14; i++) { await page.waitForTimeout(200); le = await lejos(); }   // ya llegó de su viaje
+    ok(le < 14, `${n} · Alma queda en su lugar del menú, no encima de las opciones (a ${le} px)`);
     const vis = Object.keys(ab.e.bloques).filter((k) => ab.e.bloques[k].visible);
     ok(vis.length >= 9, `${n} · los bloques del Inicio del tablero a la vista: ${vis.join(', ')}`);
     if (ab.tel) {

@@ -1752,10 +1752,8 @@
      Decisión 034 (docs/decisiones/034-giro-del-menu.md) */
   html[data-tb="b"] .tb-barra { align-items: center; gap: 10px; }
   html[data-tb="b"] .tb-barra .tb-apps { flex: 0 1 auto; min-width: 0; min-height: 0; pointer-events: auto; }
-  /* Centrada, la fila se traslada para dejar a la elegida en el centro (Decisión 064) y lo que pasa la orilla se corta: el
-     menú toma todo el largo de la barra hasta el Centro de mando. Con su largo natural, en el iPad y la computadora quedaban
-     escondidas cinco apps y un hueco vacío de ~200 px junto al Centro de mando (ronda del Equipo Barra de abajo, 25-dic-2026). */
-  html[data-tb="b"] .tb-barra .tb-apps.sa-menu-centrada { flex-grow: 1; }
+  /* Los dos menús de navegación son la rueda (SAMenu con rueda: true): va en la orilla, al centro de la pantalla (acostado, a la izquierda,
+     entre el Centro de mando y el piso) y no ocupa lugar en la fila. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md) */
   html[data-tb="b"] .tb-barra .sa-menu-op svg { color: inherit; }
   html[data-tb="b"] .tb-barra .sa-menu-op[aria-selected="true"] svg { color: var(--vid-ico-on); }
   html[data-tb="b"] .tb-barra .sa-menu-op:active { background: transparent; }
@@ -1764,13 +1762,14 @@
   /* Cuando la barra se aparta (llamada, chat, roca suelta, esferas, entrando), el menú tampoco recibe el dedo */
   html[data-tb="b"].san-ocupada .tb-apps,
   html[data-tb="b"]:is(.tv-on, .tvb-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) .tb-apps,
-  html[data-tb="b"]:has(body.orbita-on) .tb-apps, html[data-tb="b"]:has(body.entrando) .tb-apps { pointer-events: none; }
+  html[data-tb="b"]:has(body.orbita-on) .tb-apps, html[data-tb="b"]:has(body.entrando) .tb-apps { pointer-events: none; --ru-dedo: none; }
   /* El Centro de mando: un círculo de la acción (coral) con su número, fijo en su esquina; nunca viaja con el menú */
-  .tb-barra #tb-b-pend { flex: none; width: calc(52px * var(--ini-k)); height: calc(52px * var(--ini-k)); padding: 0; border-radius: 50%; justify-content: center; gap: 0; font-size: 0; box-shadow: var(--vid-sombra); }
+  .tb-barra #tb-b-pend { flex: none; margin-left: auto; width: calc(52px * var(--ini-k)); height: calc(52px * var(--ini-k)); padding: 0; border-radius: 50%; justify-content: center; gap: 0; font-size: 0; box-shadow: var(--vid-sombra); }
   .tb-barra #tb-b-pend svg { width: calc(24px * var(--ini-k)); height: calc(24px * var(--ini-k)); }
   .tb-barra #tb-b-pend .tb-n { position: absolute; top: -3px; right: -3px; font-size: 11px; }
   /* acostado: la columna a la izquierda, el menú desde la esquina de abajo y el Centro de mando arriba, bajo la barra de arriba */
-  html[data-ini-lado][data-tb="b"] .tb-barra { flex-direction: column-reverse; right: auto; top: calc(var(--arr-top) + var(--arr-alto) + 10px); }
+  html[data-ini-lado][data-tb="b"] .tb-barra { flex-direction: column-reverse; right: auto; top: calc(var(--arr-top) + var(--arr-alto) + 10px); --ru-i: max(16px, env(safe-area-inset-left)); --ru-y: max(calc(50% + 31px * var(--ini-k)), calc(157px * var(--ini-k))); }
+  html[data-ini-lado] .tb-barra #tb-b-pend { margin: 0 0 auto; }
   /* mientras gira o se inclina, el menú de verdad no se ve: lo dibuja el títere del Giro (el Centro de mando se queda) */
   html:is(.ini-girando, .ini-inclina) .tb-barra .tb-apps { visibility: hidden; }
   /* ── La Tarjeta de la hora (Juan, 11-dic-2026, banco «Tarjeta de la hora», B · Una fila: «una píldora delgada con todo.
@@ -2636,11 +2635,11 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-session.js?v=2026-10-20a"></script>
 <script src="../js/alma-client.js?v=2026-12-28-chats"></script>
 <script src="../js/alma-voz.js?v=2026-12-31-herramienta"></script>
-<script src="../js/alma-cocina.js?v=2026-12-29-entrada"></script>
+<script src="../js/alma-cocina.js?v=2026-12-31-segura"></script>
 <script src="../ds/movimiento.js?v=2026-12-28-micro"></script>
 <script src="../js/sa-copia.js?v=2026-12-30-vivo"></script>
 <script src="../js/alma-paginas.js?v=2026-12-28-guia"></script>
-<script src="../js/sa-nav.js?v=2026-12-31-letra-guia"></script>
+<script src="../js/sa-nav.js?v=2026-12-31-rueda"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-28-leido"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
@@ -2653,7 +2652,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-22-notas"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
-<script src="../js/alma-tablero.js?v=2026-12-31-letra"></script>
+<script src="../js/alma-tablero.js?v=2026-12-31-rueda"></script>
 <script src="../js/alma-notas.js?v=2026-12-31-letra"></script>
 <script src="../js/alma-tudia.js?v=2026-12-31-letra"></script>
 <script src="../js/notas-reunion.js?v=2026-12-27-notas"></script>
@@ -4364,6 +4363,7 @@ window.SAPulso = {
         document.documentElement.toggleAttribute("data-ordenar-carpeta", !!e.ordenarCarpeta);   // la app pinta Ordenar todo en la Carpeta de archivos (alma-app OrdenarRitmo.swift); una vieja abriría Ordenar con cualquier pedido
         $("g-camara").hidden = !e.camara;   // solo una app que sabe abrir la Cámara (alma-app CamaraVista.swift)
         if (document.documentElement.hasAttribute("data-camara") !== !!e.camara) { document.documentElement.toggleAttribute("data-camara", !!e.camara); if (window.AlmaTablero && AlmaTablero.menuVer) AlmaTablero.menuVer(); }   // Cámara en el menú (js/alma-tablero.js, solo «camara»)
+        document.documentElement.toggleAttribute("data-tactil", !!e.tactil);   // la app da la vibración del menú (js/sa-nav.js, la rueda de SAMenu); una app de antes, los golpes de la isla
         if (document.documentElement.hasAttribute("data-clubs") !== !!e.clubs) { document.documentElement.toggleAttribute("data-clubs", !!e.clubs); if (window.AlmaTablero && AlmaTablero.menuVer) AlmaTablero.menuVer(); }   // Clubs en el menú (js/alma-tablero.js, solo «clubs»). Decisión 067 (docs/decisiones/067-clubs-grupo-privado.md)
         document.documentElement.toggleAttribute("data-entretenimiento", !!e.entretenimiento);   // la app abre los cuadros de Entretenimiento (alma-app EntretenimientoReglas, XboxVista con Better xCloud); sin ella, cada cuadro abre su página (js/alma-tablero.js, entAbrir)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)

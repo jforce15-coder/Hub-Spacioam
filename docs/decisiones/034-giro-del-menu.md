@@ -58,6 +58,9 @@ de los movimientos de la siesta.
     el menú del inicio en Alma (`biInclinable() ? FU_INI`), ahora en todos los aparatos.
   - Con «reducir movimiento», con Alma ocupada, el Tablero abierto o las esferas: cambia de lugar y listo.
 
+- **Nota (31-dic-2026):** el menú es una rueda (Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md)): de pie abajo al centro, acostado en la orilla
+  izquierda, en vez de la fila y la columna. El Giro no cambia: la roca o Alma la guardan y la vuelven a sacar.
+
 ## Por qué
 Juan lo eligió mirando el banco y pidió la variedad de la siesta. Con una sola función para la forma, el teléfono, el iPad y
 la computadora no pueden quedar distintos; con los movimientos de la siesta (y no uno nuevo), la roca se mueve en el Giro

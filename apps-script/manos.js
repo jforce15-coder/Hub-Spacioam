@@ -53,9 +53,18 @@ function vozManosHerramientas_() {
       { nombre: s('El nombre del atajo, como lo dijo Juan.') }, ['nombre']),
     /* Apple Pay por voz (#662): Alma no lee las tarjetas de Wallet (iOS no deja); abre la vista de pago. La app corre su atajo
        permitido con «Apple Pay», «Wallet» o «Cartera» en el nombre, o si no tiene, abre Wallet. No paga: Juan usa Face ID. */
-    cliente('abrir_apple_pay', 8, 'Abre Apple Pay en el iPhone de Juan para que pague (su atajo de Apple Pay si lo tiene en sus atajos permitidos, o la app Wallet con sus tarjetas). No paga ni lee las tarjetas: Juan elige la tarjeta, confirma con Face ID y acerca el teléfono. Úsala SOLO si la FICHA DE QUIEN LLAMA dice «ESTÁS EN LA APP DE ALMA».')
+    cliente('abrir_apple_pay', 8, 'Abre Apple Pay en el iPhone de Juan para que pague (su atajo de Apple Pay si lo tiene en sus atajos permitidos, o la app Wallet con sus tarjetas). No paga ni lee las tarjetas: Juan elige la tarjeta, confirma con Face ID y acerca el teléfono. Úsala SOLO si la FICHA DE QUIEN LLAMA dice «ESTÁS EN LA APP DE ALMA».'),
+    /* Abrir una pantalla de Alma (Juan, 1-ene-2027, pedido «Abrir el área de entretenimiento»: «abre el área de entretenimiento
+       en la app, en pantalla»). La app (alma-app PantallaAlmaReglas) la pasa a la página del inicio como AlmaVoz.evento
+       ({ tipo: "abrir_pantalla", pantalla }) y esta la abre con AlmaTablero.pantalla (alma/inicio.html). Solo las de la lista
+       (VOZ_PANTALLAS_): otra app del iPhone es abrir_app; una página web, abrir. La llamada sigue. */
+    cliente('abrir_pantalla', 6, 'Abre en la pantalla de Juan una pantalla de la app de Alma y la llamada sigue: «abre Entretenimiento» (para jugar Xbox y ver Netflix, Disney+, YouTube), «ponme Música», «abre Lectura», «abre mis Notas», «abre Casa», «abre la Cocina», «abre el Tablero». Solo si Juan lo pide. Di en una frase lo que responda; si responde abierta: false, di el motivo y no digas que la abriste. Úsala SOLO si la FICHA DE QUIEN LLAMA dice «ESTÁS EN LA APP DE ALMA».',
+      { pantalla: { type: 'string', enum: VOZ_PANTALLAS_, description: 'Cuál pantalla de Alma: ' + VOZ_PANTALLAS_.join(', ') + '.' } }, ['pantalla'])
   ];
 }
 /* Las reglas del prompt de voz (vozQuienBloque_, voz.js). Cortas: el prompt tiene presupuesto. */
 var VOZ_MANOS_REGLA_ = '· MANOS DE ALMA (solo con la ficha «NAVEGADOR DE ALMA», que trae sus MODOS): «¿dónde toco…?» o «¿cómo hago…?» → leer_pagina y senalar UN paso a la vez y espera su «listo»; el dato que debe poner, con mostrar_dato. «Llena…», «búscame…», «haz clic…» → hazlo tú paso a paso (tocar, escribir, bajar, abrir) y narra en corto. Antes de comprar, pagar, enviar, borrar o confirmar (⚠ o necesita_permiso) pregúntale en una frase y repite con confirmado: true solo con su sí. Contraseñas, códigos, tarjetas y «soy humano» son de Juan: con te_toca dile «te toca a ti» y espera callada con skip_turn hasta su «listo» (sin «quedo a la espera»). Di qué cambió; si no pudiste confirmarlo, dilo así.';
-var VOZ_ATAJOS_REGLA_ = '· ATAJOS DE iOS (solo con «ESTÁS EN LA APP DE ALMA»): «pon mi atajo de música» → correr_atajo con el nombre; si responde permitido: false, dile que lo agregue en Ajustes → Atajos permitidos. Pagar con Apple Pay → abrir_apple_pay.';
+/* Las pantallas de Alma que abrir_pantalla sabe abrir (las del Tablero con contenido, más la Cocina). La misma lista en
+   alma-app PantallaAlmaReglas.pantallas (su prueba la compara): si sumas una, súmala en los dos. */
+var VOZ_PANTALLAS_ = ['entretenimiento', 'musica', 'lectura', 'notas', 'casa', 'cocina', 'tablero'];
+var VOZ_ATAJOS_REGLA_ = '· ATAJOS DE iOS (solo con «ESTÁS EN LA APP DE ALMA»): «pon mi atajo de música» → correr_atajo con el nombre; si responde permitido: false, dile que lo agregue en Ajustes → Atajos permitidos. Pagar con Apple Pay → abrir_apple_pay. «Abre Entretenimiento», «ponme Música» (una pantalla de Alma) → abrir_pantalla, no abrir_app.';

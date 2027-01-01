@@ -412,7 +412,7 @@
     ".san-scope .san-ov-ui{position:absolute;left:50%;top:calc(44% + min(33vw,20vh,135px) + 34px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:16px;width:min(320px,calc(100% - 32px));opacity:0;scale:.96;transition:opacity .16s ease,scale .2s ease}",
     ".san-scope .san-ov.on .san-ov-ui{opacity:1;scale:1;transition:opacity 1.1s cubic-bezier(.45,0,.55,1) .55s,scale 1.3s cubic-bezier(.22,.61,.36,1) .55s}",
     ".san-scope .san-ov.chat .san-ov-ui,.san-scope .san-ov.min .san-ov-ui{opacity:0;pointer-events:none;transition:opacity .16s ease}.san-scope .san-ov.ending .san-ov-ui{opacity:.25;transition:opacity .2s ease}",
-    ".san-scope .san-ov-st{font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#F5F1EC;text-shadow:0 1px 6px rgba(40,30,25,.35)}",
+    ".san-scope .san-ov-st{font:600 10.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:#F5F1EC;text-shadow:0 1px 6px rgba(40,30,25,.35)}",
     ".san-scope .san-ov-cap{font:500 15px/1.45 Montserrat,system-ui,sans-serif;color:#FFFDFB;text-align:center;min-height:44px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-shadow:0 1px 8px rgba(40,30,25,.45);text-wrap:balance;transition:opacity .9s cubic-bezier(.45,0,.55,1)}",
     ".san-scope .san-ov-cap.in{opacity:0;transition:none}",
     /* El karaoke B (Juan, 2-dic-2026): la caja de vidrio con dos renglones; la palabra que suena en coral.
@@ -422,7 +422,7 @@
        (alma/inicio.html; .github/llamada-roca.js revisa que sigan iguales). Lo físico (flotar, peso al apretarlo, levitar,
        caer con gravedad) se lo da js/alma-fisica.js por su data-fisica="bloque" data-material="vidrio", como a los botones:
        por eso aquí no lleva transición de scale (la física escribe translate, rotate y scale en cada cuadro). */
-    ".san-scope .san-ov-cap.kar{display:block;-webkit-line-clamp:unset;line-clamp:unset;text-align:left;font:500 21px/1.38 'Cormorant Garamond',Georgia,serif;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);text-shadow:none;box-sizing:border-box;width:min(92vw,420px);margin-left:auto;margin-right:auto}",
+    ".san-scope .san-ov-cap.kar{display:block;-webkit-line-clamp:unset;line-clamp:unset;text-align:left;font:400 19px/1.38 var(--letra-alma,Montserrat,sans-serif);padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);text-shadow:none;box-sizing:border-box;width:min(92vw,420px);margin-left:auto;margin-right:auto}",
     ".san-scope .san-ov-cap.kar .ka{opacity:.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".san-scope .san-ov-cap.kar .kn{white-space:nowrap;overflow:hidden}",
     ".san-scope .san-ov-cap.kar .kf{opacity:.45}",
@@ -431,9 +431,10 @@
        pantalla»): la misma caja, más chica y en vidrio oscuro (va sobre cualquier página), junto al botón y hacia el centro de
        la pantalla, sin tocarlo nunca (mcapLugar). Es un espejo de .san-ov-cap: lo que sale ahí sale aquí. */
     ".san-scope .san-mcap{position:fixed;left:50%;top:0;z-index:calc(var(--san-z) + 11);width:min(360px,calc(100% - 32px));box-sizing:border-box;pointer-events:none;padding:9px 15px;border-radius:16px;background:rgba(46,42,40,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 24px -12px rgba(40,30,25,.45);color:#FFFDFB;font:500 14px/1.42 Montserrat,system-ui,sans-serif;text-align:center;opacity:0;transform:translate(-50%,6px);transition:opacity .35s cubic-bezier(.45,0,.55,1),transform .45s cubic-bezier(.22,.61,.36,1)}",
-    ".san-scope .san-mcap.on{opacity:1;transform:translate(-50%,0)}",
+    ".san-scope .san-mcap:not(.on){transform:translate(-50%,calc(var(--mcap-baja,0px) + 6px))}",   // --mcap-baja: cuánto baja por la fila de arriba (mcapAparta)
+    ".san-scope .san-mcap.on{opacity:1;transform:translate(-50%,var(--mcap-baja,0px))}",
     ".san-scope .san-mcap:not(.kar){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance}",
-    ".san-scope .san-mcap.kar{text-align:left;font:500 18px/1.36 'Cormorant Garamond',Georgia,serif}",
+    ".san-scope .san-mcap.kar{text-align:left;font:400 17px/1.36 var(--letra-alma,Montserrat,sans-serif)}",
     ".san-scope .san-mcap .ka{opacity:.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-mask-image:linear-gradient(180deg,transparent,#000 75%);mask-image:linear-gradient(180deg,transparent,#000 75%)}",
     ".san-scope .san-mcap .kn{white-space:nowrap;overflow:hidden}.san-scope .san-mcap .kf{opacity:.5}",
     ".san-scope .san-mcap .kw{background:rgba(236,122,102,.9);border-radius:6px;padding:0 4px;margin:0 -2px}",
@@ -466,12 +467,13 @@
     /* notificaciones: la misma burbuja, junto a la de pendientes; su hoja es la misma de pendientes */
     ".san-scope .san-pendb.san-notib{left:calc(max(16px,env(safe-area-inset-left)) + 50px)}.san-scope .san-notib .san-badge:empty{display:none}",
     ".san-scope .san-ov.pend .san-noti{opacity:0;transform:translateY(24px);pointer-events:none}.san-scope .san-ov.noti .san-noti{opacity:1;transform:none;pointer-events:auto}",
-    ".san-scope .san-nt{flex:none;background:#fff;border-radius:20px;padding:14px 18px;box-shadow:0 18px 40px -26px rgba(70,50,40,.32);border:0;text-align:left;cursor:pointer;width:100%;font:inherit;color:#3E3F3F}.san-scope .san-nt small{display:block;margin-bottom:4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}.san-scope .san-nt span{display:block;font:500 14px/1.5 Montserrat,system-ui,sans-serif}.san-scope .san-nt.nuevo small{color:#B54D36}",
+    ".san-scope .san-nt{flex:none;background:#fff;border-radius:20px;padding:14px 18px;box-shadow:0 18px 40px -26px rgba(70,50,40,.32);border:0;text-align:left;cursor:pointer;width:100%;font:inherit;color:#3E3F3F}.san-scope .san-nt small{display:block;margin-bottom:4px;font:600 10px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-nt span{display:block;font:500 14px/1.5 Montserrat,system-ui,sans-serif}.san-scope .san-nt.nuevo small{color:#B54D36}",
     ".san-scope .san-nt b{display:block;margin-bottom:2px;font:600 14.5px/1.35 Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-nt .det{display:none;margin:10px 0 0;font:500 13.5px/1.5 Montserrat,system-ui,sans-serif;color:#6F6867;white-space:pre-wrap;overflow-wrap:anywhere}.san-scope .san-nt.abierta .det{display:block}",
     ".san-scope .san-nt .san-nt-p{display:inline-block;margin-top:8px;font:600 9.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:rgba(233,130,106,.16);color:#B3553E}",
+    ".san-scope .san-nt .san-nt-p{font-family:var(--letra-rotulo,Montserrat,sans-serif)}",
     ".san-scope .san-pend{position:absolute;inset:0;z-index:4;background:#FAF8F6;display:flex;flex-direction:column;opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity .45s cubic-bezier(.45,0,.55,1),transform .6s cubic-bezier(.3,1.15,.55,1);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}",
     ".san-scope .san-ov.pend .san-pend{opacity:1;transform:none;pointer-events:auto}",
-    ".san-scope .san-pend header{position:relative;display:flex;align-items:center;padding:18px 18px 12px;gap:10px}.san-scope .san-pend header .t{flex:1}.san-scope .san-pend header b{display:block;font:400 30px/1 Valky,Georgia,serif;color:#3E3F3F}.san-scope .san-pend header small{display:block;margin-top:6px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39B93}",
+    ".san-scope .san-pend header{position:relative;display:flex;align-items:center;padding:18px 18px 12px;gap:10px}.san-scope .san-pend header .t{flex:1}.san-scope .san-pend header b{display:block;font:500 26px/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;color:#3E3F3F}.san-scope .san-pend header small{display:block;margin-top:6px;font:600 10px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:#6F6867}",
     ".san-scope .san-pend-l{flex:1;min-height:0;overflow:auto;padding:8px 16px 28px;display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
     /* aplastar y estirar (ds/movimiento.md, regla 9; Juan, 28-dic-2026): los mismos cuadros que sa-pop de ds/movimiento.css */
     ".san-scope .san-pop{animation:sanPop .26s cubic-bezier(.3,1.3,.55,1)}@keyframes sanPop{35%{transform:scale(.95,.87)}70%{transform:scale(.985,1.03)}100%{transform:scale(1)}}",
@@ -482,8 +484,9 @@
     ".san-scope .san-pc>button{width:100%;border:0;background:none;text-align:left;cursor:pointer;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;font:inherit;color:#3E3F3F}",
     ".san-scope .san-pc .tt{flex:1;min-width:0}.san-scope .san-pc .tt b{display:block;font:600 15px/1.35 Montserrat,system-ui,sans-serif}.san-scope .san-pc .tt em{display:block;margin-top:4px;font:500 13px/1.45 Montserrat,system-ui,sans-serif;font-style:normal;color:#8A8580}",
     ".san-scope .san-chip{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:#F3EFEA;color:#8A8580}.san-scope .san-chip.listo{background:rgba(233,130,106,.14);color:#B3553E}.san-scope .san-chip.pregunta{background:#EEF1F7;color:#55668A}.san-scope .san-chip.fallo{background:#FBEAE6;color:#B54D36}",
+    ".san-scope .san-chip{font-family:var(--letra-rotulo,Montserrat,sans-serif)}",
     ".san-scope .san-pc .cu{display:none;padding:0 18px 18px}.san-scope .san-pc.abierta .cu{display:block}.san-scope .san-pc .cu p{margin:0 0 14px;font:500 14px/1.55 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:pre-wrap;overflow-wrap:anywhere}",
-    ".san-scope .san-pc .bt{display:flex;flex-wrap:wrap;gap:8px}.san-scope .san-pc .bt button{border:0;cursor:pointer;padding:11px 16px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6}.san-scope .san-pc .bt button.sec{background:#F3EFEA;color:#3E3F3F}",
+    ".san-scope .san-pc .bt{display:flex;flex-wrap:wrap;gap:8px}.san-scope .san-pc .bt button{border:0;cursor:pointer;padding:11px 16px;border-radius:999px;font:600 11px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6}.san-scope .san-pc .bt button.sec{background:#F3EFEA;color:#3E3F3F}",
     ".san-scope .san-pc .tt em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.san-scope .san-pc.abierta .tt em{display:block}",
     ".san-scope .san-pc ol{margin:0 0 16px;padding:0;list-style:none;counter-reset:p}.san-scope .san-pc ol li{counter-increment:p;position:relative;padding:2px 0 10px 36px;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
     ".san-scope .san-pc ol li::before{content:counter(p);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:rgba(233,130,106,.16);color:#B3553E;font:700 12px/24px Montserrat,system-ui,sans-serif;text-align:center}",
@@ -491,9 +494,9 @@
     /* «Responder» en la tarjeta: escribes o mandas una nota de voz (la ves en texto antes de enviarla) */
     ".san-scope .san-rp{padding:0 18px 16px}.san-scope .san-rp[hidden]{display:none}.san-scope .san-rp textarea{width:100%;box-sizing:border-box;min-height:84px;resize:none;border:1px solid #E6E1DB;border-radius:18px;padding:12px 14px;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;background:#FBFAF8;outline:none}.san-scope .san-rp textarea:focus{border-color:#E9826A;background:#fff}",
     ".san-scope .san-rp .cj{position:relative;border-radius:18px}.san-scope .san-rp .mas{flex:none;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:transparent;color:#3E3F3F}.san-scope .san-rp .mas[hidden]{display:none}.san-scope .san-rp .fi{display:flex;align-items:center;gap:10px;margin-top:10px}.san-scope .san-rp .st{flex:1;min-width:0;font:500 12.5px/1.4 Montserrat,system-ui,sans-serif;color:#8A8580}.san-scope .san-rp .mic{flex:none;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:#F3EFEA;color:#3E3F3F}.san-scope .san-rp .mic.on{background:#E9826A;color:#fff;animation:sanLate 1.2s ease-in-out infinite}",
-    ".san-scope .san-rp .ev{flex:none;border:0;cursor:pointer;padding:12px 18px;border-radius:999px;background:#3E3F3F;color:#FAF8F6;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}.san-scope .san-rp .ev:disabled{opacity:.45}.san-scope .san-rp .ok{margin:0;padding:12px 14px;border-radius:16px;background:#E6F2EA;color:#2F6B47;font:500 14px/1.5 Montserrat,system-ui,sans-serif}",
-    ".san-scope .san-pc .og .md{margin-top:10px;font-size:13px;line-height:1.45;color:#5C5650;overflow-wrap:anywhere}.san-scope .san-pc .og .md p{margin:0 0 8px}.san-scope .san-pc .og .md h4{margin:10px 0 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8A8580}.san-scope .san-pc .og .md ul,.san-scope .san-pc .og .md ol{margin:0 0 8px;padding-left:18px}.san-scope .san-pc .og .md li{margin:2px 0}.san-scope .san-pc .og .md .md-tabla{overflow-x:auto;margin:0 0 8px}.san-scope .san-pc .og .md table{border-collapse:collapse;font-size:12px}.san-scope .san-pc .og .md td,.san-scope .san-pc .og .md th{padding:4px 8px;border-bottom:1px solid #ECE6DF;text-align:left}" +
-    ".san-scope .san-pc .og{margin-top:12px}.san-scope .san-pc .og summary{cursor:pointer;font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#A39B93;list-style:none}.san-scope .san-pc .og p{margin:10px 0 0;font-size:12.5px;color:#8A8580}",
+    ".san-scope .san-rp .ev{flex:none;border:0;cursor:pointer;padding:12px 18px;border-radius:999px;background:#3E3F3F;color:#FAF8F6;font:600 11px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase}.san-scope .san-rp .ev:disabled{opacity:.45}.san-scope .san-rp .ok{margin:0;padding:12px 14px;border-radius:16px;background:#E6F2EA;color:#2F6B47;font:500 14px/1.5 Montserrat,system-ui,sans-serif}",
+    ".san-scope .san-pc .og .md{margin-top:10px;font-size:13px;line-height:1.45;color:#5C5650;overflow-wrap:anywhere}.san-scope .san-pc .og .md p{margin:0 0 8px}.san-scope .san-pc .og .md h4{margin:10px 0 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-family:var(--letra-rotulo,Montserrat,sans-serif);color:#6F6867}.san-scope .san-pc .og .md ul,.san-scope .san-pc .og .md ol{margin:0 0 8px;padding-left:18px}.san-scope .san-pc .og .md li{margin:2px 0}.san-scope .san-pc .og .md .md-tabla{overflow-x:auto;margin:0 0 8px}.san-scope .san-pc .og .md table{border-collapse:collapse;font-size:12px}.san-scope .san-pc .og .md td,.san-scope .san-pc .og .md th{padding:4px 8px;border-bottom:1px solid #ECE6DF;text-align:left}" +
+    ".san-scope .san-pc .og{margin-top:12px}.san-scope .san-pc .og summary{cursor:pointer;font:600 10.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:#6F6867;list-style:none}.san-scope .san-pc .og p{margin:10px 0 0;font-size:12.5px;color:#6F6867}",
     /* Las opciones de una pregunta (de Claudio, de Alma o del borrador) como la tarjeta de acción del chat (ds/chat.css): filas con ícono y título; al tocar una se envía como respuesta (#374). */
     ".san-scope .san-ops{margin:0 14px 14px;padding:4px 0;border-radius:20px;background:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,.04),0 10px 28px rgba(0,0,0,.08)}.san-scope .san-op{width:100%;display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px;border:0;background:transparent;text-align:left;cursor:pointer;font:600 14px/1.2 Montserrat,system-ui,sans-serif;color:#222;-webkit-tap-highlight-color:transparent;transition:background .18s cubic-bezier(.22,.61,.36,1),transform .1s}",
     /* Teléfono angosto: el estado va en su propia línea arriba, así el título no queda en una columna estrecha («Claudio pregunta», «Listo para unir»). */
@@ -506,7 +509,7 @@
     ".san-scope .san-pc.publicado{box-shadow:0 28px 60px -30px rgba(47,107,71,.4),0 0 0 1.5px rgba(47,107,71,.25)}",
     ".san-scope .san-prog{height:5px;margin:0 18px 16px;border-radius:3px;background:#F3EFEA;overflow:hidden}.san-scope .san-prog i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#E9C27A,#E9826A);transition:width .8s cubic-bezier(.22,.61,.36,1)}",
     "body.san-hoja .hola,body.san-hoja .ajustes{opacity:0!important;pointer-events:none!important}",
-    ".san-scope .san-pend-v{margin:auto;text-align:center;font:400 24px/1.3 Valky,Georgia,serif;color:#8A8580;padding:40px 20px}",
+    ".san-scope .san-pend-v{margin:auto;text-align:center;font:400 22px/1.32 var(--letra-alma,Montserrat,sans-serif);color:#6F6867;padding:40px 20px}",
     /* esqueleto (ds/velocidad.md): la forma de lo que viene, con un brillo lento que se apaga con reduced-motion */
     ".san-scope .san-esq-arco{flex:none;height:150px;margin:6px 24px 0;border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(90deg,#EFEBE6 0%,#F7F4F1 50%,#EFEBE6 100%);background-size:200% 100%;animation:sanEsq 1.6s ease-in-out infinite;opacity:.8}",
     ".san-scope .san-esq{flex:none;background:#fff;border-radius:24px;padding:18px;display:grid;gap:10px;box-shadow:0 28px 60px -30px rgba(70,50,40,.24)}.san-scope .san-esq i{display:block;height:11px;border-radius:6px;background:linear-gradient(90deg,#EFEBE6 0%,#F7F4F1 50%,#EFEBE6 100%);background-size:200% 100%;animation:sanEsq 1.6s ease-in-out infinite}.san-scope .san-esq i:nth-child(1){width:38%;height:9px}.san-scope .san-esq i:nth-child(2){width:72%;height:14px}.san-scope .san-esq i:nth-child(3){width:90%}",
@@ -514,18 +517,18 @@
     /* la raya del esqueleto: lo que la copia de la última vez no guarda (js/sa-copia.js) mientras dice «actualizando…» */
     ".san-scope .san-raya{display:inline-block;vertical-align:middle;width:72%;max-width:100%;height:.72em;border-radius:6px;background:linear-gradient(90deg,#EFEBE6 0%,#F7F4F1 50%,#EFEBE6 100%);background-size:200% 100%;animation:sanEsq 1.6s ease-in-out infinite}",
     /* Pendientes por esfera: semicírculo de las esferas del inicio con su conteo, secciones por urgencia y tarjetas. Los números van en Montserrat. */
-    ".san-scope .san-arco{position:relative;flex:none;height:208px;margin:4px 0 0}.san-scope .san-arco .cn{position:absolute;left:0;right:0;text-align:center;pointer-events:none}.san-scope .san-arco .cn b{display:block;font:300 44px/1 Montserrat,system-ui,sans-serif;color:#3E3F3F;letter-spacing:-.02em}.san-scope .san-arco .cn span{display:block;margin-top:6px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}.san-scope .san-arco button{position:absolute;width:64px;margin-left:-32px;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:opacity .3s,transform .35s cubic-bezier(.3,1.3,.5,1)}",
+    ".san-scope .san-arco{position:relative;flex:none;height:208px;margin:4px 0 0}.san-scope .san-arco .cn{position:absolute;left:0;right:0;text-align:center;pointer-events:none}.san-scope .san-arco .cn b{display:block;font:300 44px/1 Montserrat,system-ui,sans-serif;color:#3E3F3F;letter-spacing:-.02em}.san-scope .san-arco .cn span{display:block;margin-top:6px;font:600 10px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:#6F6867}.san-scope .san-arco button{position:absolute;width:64px;margin-left:-32px;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:opacity .3s,transform .35s cubic-bezier(.3,1.3,.5,1)}",
     ".san-scope .san-arco .pz{position:relative;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#3E3F3F;background:radial-gradient(120% 120% at 50% 20%,#FFFFFF 0%,#F4F1EE 60%,#ECE8E3 100%);box-shadow:0 10px 18px -10px rgba(60,40,30,.45),inset 0 -3px 6px rgba(110,90,80,.12)}.san-scope .san-arco .pz svg{width:21px;height:21px}",
     ".san-scope .san-arco .nm{font:500 10.5px Montserrat,system-ui,sans-serif;color:#6F6867;white-space:nowrap}.san-scope .san-arco .ct{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#3E3F3F;color:#FAFAFA;font:600 11px/20px Montserrat,system-ui,sans-serif;text-align:center}",
     ".san-scope .san-arco .ct.at{background:#E9826A;color:#fff}.san-scope .san-arco button.vacia .pz{opacity:.55}.san-scope .san-arco.filtra button:not(.on){opacity:.4}.san-scope .san-arco button.on{transform:translateY(-4px)}.san-scope .san-arco button.on .pz{box-shadow:0 0 0 1.5px #E9826A,0 12px 20px -10px rgba(233,130,106,.6)}",
-    ".san-scope .san-pc>.bt{padding:0 18px 16px}.san-scope .san-sec{display:flex;justify-content:space-between;align-items:baseline;margin:10px 4px -4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}.san-scope .san-sec b{font-weight:600}",
+    ".san-scope .san-pc>.bt{padding:0 18px 16px}.san-scope .san-sec{display:flex;justify-content:space-between;align-items:baseline;margin:10px 4px -4px;font:600 10px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:#6F6867}.san-scope .san-sec b{font-weight:600}",
     /* Pruebas guiadas (#1063, prototipo C): las pestañas «Necesita tu sí N | Pruebas N» y las pruebas por Proyecto › Subproyecto */
     ".san-scope .san-seg{flex:none;display:flex;margin:0 0 2px;padding:4px;border-radius:999px;background:#EFEAE4}.san-scope .san-seg button{flex:1;border:0;border-radius:999px;padding:10px 0;background:transparent;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.04em;color:#6F6867;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}",
     ".san-scope .san-seg button.on{background:#fff;color:#3E3F3F;box-shadow:0 4px 12px -6px rgba(60,45,35,.35)}.san-scope .san-seg i{font-style:normal;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#E9826A;color:#fff;font:600 11px/20px Montserrat,system-ui,sans-serif}.san-scope .san-seg i.gris{background:#D8D1CA;color:#5C5650}.san-scope .san-seg i:empty{display:none}",
     /* Pendientes v2 · Todo por temas + Decidir con contexto (pendTemas, pvDecidir; Juan, 3 y 4-dic-2026). Juan, 4-dic: «igual
        al diseño que tenemos actualmente en el tablero del iPad»: la hoja es el atardecer de Alma y todo lo de adentro es el
        vidrio líquido del tablero (.san-vidrio, los mismos tokens --san-vidrio-* que usa alma/inicio.html), en bento: 2
-       columnas en el teléfono (data-col 1 o 2, como .tvb-g.dos) y 4 en el iPad; claves como .tvb-k, números en Valky. */
+       columnas en el teléfono (data-col 1 o 2, como .tvb-g.dos) y 4 en el iPad; claves como .tvb-k, números en la letra de Alma. */
     ".san-scope .san-vidrio{position:relative;box-sizing:border-box;border-radius:20px;background:var(--san-vidrio);-webkit-backdrop-filter:var(--san-vidrio-filtro);backdrop-filter:var(--san-vidrio-filtro);box-shadow:var(--san-vidrio-sombra)}",
     ".san-scope .san-vidrio::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--san-vidrio-brillo);mix-blend-mode:soft-light}",
     "@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.san-scope .san-vidrio{background:rgba(255,253,251,.95)}}",
@@ -534,16 +537,16 @@
     ".san-scope .san-pv-hoja header b,.san-scope .san-pv-hoja header small{color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.22)}.san-scope .san-pv-hoja header small{opacity:.92}.san-scope .san-pv-hoja .san-pend-l{gap:12px;padding:6px 14px 28px}",
     ".san-scope .san-pv-roca{flex:none;width:54px;height:54px}.san-scope .san-ov.pend .san-rock,.san-scope .san-ov.noti .san-rock{z-index:6}",
     ".san-scope .san-pv-hoja .san-hb{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 12px 26px -14px rgba(40,30,25,.45)}",
-    ".san-scope .san-pv-k{display:flex;align-items:center;gap:7px;min-width:0;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.san-scope .san-pv-k>i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c,#E9826A)}",
+    ".san-scope .san-pv-k{display:flex;align-items:center;gap:7px;min-width:0;font:600 9.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:#6F6867;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.san-scope .san-pv-k>i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c,#E9826A)}",
     ".san-scope .san-pv-top{flex:none;display:flex;justify-content:center;padding:2px 0 6px}.san-scope .san-pv-menu{flex:none;--vid-pil:#FFFFFF;--vid-nom-on:#B3553E;--vid-ico-on:#E9826A;--vid-ico:rgba(46,42,85,.78)}.san-scope .san-pv-seg{margin:0;background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}.san-scope .san-pv-seg button{flex:none;min-height:40px;padding:0 18px;color:#fff;text-shadow:0 1px 6px rgba(40,30,25,.25)}.san-scope .san-pv-seg button.on{color:#3E3F3F;text-shadow:none}",
-    ".san-scope .san-pv-cn{flex:none;display:grid;gap:10px}.san-scope .san-pv-cn button{min-height:70px;border:0;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;text-align:left;cursor:pointer;transition:opacity .25s,transform .18s cubic-bezier(.22,.61,.36,1);font:inherit;color:#3E3F3F}.san-scope .san-pv-cn button:active{transform:scale(.97)}.san-scope .san-pv-cn button b{font:400 28px/1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F}.san-scope .san-pv-cn button.off{opacity:.45}.san-scope .san-pv-cn button{padding:10px 10px}.san-scope .san-pv-cn .san-pv-k{letter-spacing:.05em;gap:5px;max-width:100%}@media (max-width:430px){.san-scope .san-pv-cn{gap:8px}.san-scope .san-pv-cn button{padding:10px 8px}.san-scope .san-pv-cn .san-pv-k{font-size:9px;letter-spacing:.02em;gap:4px}}",
+    ".san-scope .san-pv-cn{flex:none;display:grid;gap:10px}.san-scope .san-pv-cn button{min-height:70px;border:0;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;text-align:left;cursor:pointer;transition:opacity .25s,transform .18s cubic-bezier(.22,.61,.36,1);font:inherit;color:#3E3F3F}.san-scope .san-pv-cn button:active{transform:scale(.97)}.san-scope .san-pv-cn button b{font:400 24px/1 var(--letra-alma,Montserrat,sans-serif);color:#3E3F3F}.san-scope .san-pv-cn button.off{opacity:.45}.san-scope .san-pv-cn button{padding:10px 10px}.san-scope .san-pv-cn .san-pv-k{letter-spacing:.05em;gap:5px;max-width:100%}@media (max-width:430px){.san-scope .san-pv-cn{gap:8px}.san-scope .san-pv-cn button{padding:10px 8px}.san-scope .san-pv-cn .san-pv-k{font-size:9px;letter-spacing:.02em;gap:4px}}",
     ".san-scope .san-pv-g{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:10px}.san-scope .san-pv-g>[data-col='2']{grid-column:1 / -1}",
     /* Pruebas en dos clases: «Ya en la app» y «Prototipos», cada una con su título que cruza la cuadrícula */
     "@media (min-width:700px){.san-scope .san-pv-hoja .san-pend-l{padding:6px 24px 32px;gap:14px}.san-scope .san-pv-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.san-scope .san-pv-g>[data-col='2']{grid-column:span 2}.san-scope .san-pv-dec,.san-scope .san-pv-dec+*{width:100%;max-width:680px;margin-left:auto;margin-right:auto}.san-scope .san-pv-mig{width:100%;max-width:680px;margin:0 auto}}",
     ".san-scope .san-pv-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;width:100%;text-align:left;border:0;padding:12px 14px 14px;font:inherit;color:#3E3F3F}.san-scope button.san-pv-card{cursor:pointer;transition:transform .18s cubic-bezier(.22,.61,.36,1)}.san-scope button.san-pv-card:active{transform:scale(.985)}",
     ".san-scope .san-pv-kf{display:flex;align-items:center;gap:8px;min-width:0}.san-scope .san-pv-kf .san-pv-k{flex:1}.san-scope .san-pv-kf .n{flex:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font:700 10.5px Montserrat,system-ui,sans-serif;background:rgba(62,63,63,.08);color:#3E3F3F}",
-    ".san-scope .san-pv-card h3{margin:8px 0 0;font:400 23px/1.08 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F;overflow-wrap:anywhere}",
-    ".san-scope .san-pv-urg{display:flex;gap:8px;align-items:center;margin:10px 0 0;padding:7px 9px;border-radius:12px;background:rgba(242,218,213,.9);font:600 12px/1.35 Montserrat,system-ui,sans-serif;color:#9E3326}.san-scope .san-pv-urg>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-pv-urg .pill,.san-scope .san-pv-u{flex:none;padding:3px 8px;border-radius:999px;font:700 9px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}.san-scope .san-pv-urg .pill{color:#fff;background:#D9674F}.san-scope .san-pv-u{color:#9E3326;background:#F2DAD5}",
+    ".san-scope .san-pv-card h3{margin:8px 0 0;font:500 20px/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;color:#3E3F3F;overflow-wrap:anywhere}",
+    ".san-scope .san-pv-urg{display:flex;gap:8px;align-items:center;margin:10px 0 0;padding:7px 9px;border-radius:12px;background:rgba(242,218,213,.9);font:600 12px/1.35 Montserrat,system-ui,sans-serif;color:#9E3326}.san-scope .san-pv-urg>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-pv-urg .pill,.san-scope .san-pv-u{flex:none;padding:3px 8px;border-radius:999px;font:700 9px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase}.san-scope .san-pv-urg .pill{color:#fff;background:#D9674F}.san-scope .san-pv-u{color:#9E3326;background:#F2DAD5}",
     ".san-scope .san-pv-pr{display:flex;gap:9px;align-items:flex-start;padding:8px 0 0;min-width:0}.san-scope .san-pv-pr+.san-pv-pr{margin-top:8px;border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-pr>div{flex:1;min-width:0}.san-scope .san-pv-pr b{display:block;font:600 13px/1.35 Montserrat,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-pv-pr em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:500 12px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}",
     ".san-scope .san-pv-bd{flex:none;display:flex;gap:3px}.san-scope .san-pv-bd s{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;display:grid;place-items:center;font:700 10px Montserrat,system-ui,sans-serif;text-decoration:none;color:#fff}.san-scope .san-pv-mas{margin-top:6px;font:500 11.5px Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".san-scope .san-pv-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:10px}.san-scope .san-pv-chips s{display:inline-block;padding:4px 9px;border-radius:999px;font:600 10px Montserrat,system-ui,sans-serif;text-decoration:none;white-space:nowrap;background:#F5E6BF;color:#6F5210}",
@@ -561,52 +564,53 @@
     ".san-scope .san-prh-f em{display:block;margin-top:2px;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}.san-scope .san-prh-f small{display:block;margin-top:2px;font:600 10.5px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".san-scope .san-prh-f .pt{flex:none;width:9px;height:9px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 3px rgba(233,130,106,.18)}.san-scope .san-prh-f.rev .pt{background:transparent;box-shadow:inset 0 0 0 1.5px var(--k,#8E8A86);opacity:.55}",
     ".san-scope .san-prh-ic{flex:none;position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--k);background:var(--kf)}.san-scope .san-prh-f.rev .san-prh-ic{opacity:.62}.san-scope .san-prh-f.nuevo .san-prh-ic::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 2px rgba(255,255,255,.92)}",
-    ".san-scope .san-prh-f .ir{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-f:active{transform:scale(.99)}.san-scope div.san-prh-f{cursor:default}.san-scope div.san-prh-f:active{transform:none}",
+    ".san-scope .san-prh-f .ir{flex:none;font:600 10.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-f:active{transform:scale(.99)}.san-scope div.san-prh-f{cursor:default}.san-scope div.san-prh-f:active{transform:none}",
     ".san-scope .san-prh-g summary{display:flex;align-items:center;gap:8px;min-height:44px;list-style:none;cursor:pointer;color:#3E3F3F}.san-scope .san-prh-g summary::-webkit-details-marker{display:none}.san-scope .san-prh-g summary .san-pv-k{flex:1;font-size:10.5px;color:#3E3F3F}",
     ".san-scope .san-prh-g summary .n{flex:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font:700 10.5px Montserrat,system-ui,sans-serif;background:rgba(62,63,63,.08)}.san-scope .san-prh-g summary .nv{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-prh-g summary .nv::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#E9826A;vertical-align:0}",
     ".san-scope .san-prh-g summary svg{flex:none;transition:transform .25s cubic-bezier(.22,.61,.36,1)}.san-scope .san-prh-g[open] summary svg{transform:rotate(180deg)}.san-scope .san-prh-otra{display:block;margin:14px auto 0;border:0;border-radius:999px;padding:11px 18px;background:#fff;color:#3E3F3F;font:600 12px Montserrat,system-ui,sans-serif;text-shadow:none;cursor:pointer}",
     "@media (max-width:430px){.san-scope .san-pv-seg button{padding:0 13px}}",
     /* Reportes (7-dic-2026): con cinco pestañas, más juntas en el teléfono; si aun así no caben, la barra se desliza */
     ".san-scope .san-pv-seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.san-scope .san-pv-seg::-webkit-scrollbar{display:none}@media (max-width:430px){.san-scope .san-pv-seg[data-n='5'] button{padding:0 9px;letter-spacing:0}}",
-    ".san-scope .san-rep-tema{margin:12px 0 0;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-rep-mas{margin:0 0 4px 20px}.san-scope .san-rep-mas summary{min-height:44px;display:flex;align-items:center;list-style:none;cursor:pointer;font:600 11px Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-rep-mas summary::-webkit-details-marker{display:none}",
+    ".san-scope .san-rep-tema{margin:12px 0 0;font:600 9.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-rep-mas{margin:0 0 4px 20px}.san-scope .san-rep-mas summary{min-height:44px;display:flex;align-items:center;list-style:none;cursor:pointer;font:600 11px Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-rep-mas summary::-webkit-details-marker{display:none}",
     ".san-scope .san-rep-mas button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;border:0;border-top:1px solid rgba(62,63,63,.06);background:none;padding:0 2px;font:500 12.5px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer;text-align:left}",
     ".san-scope .san-rep-rec{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px 20px}.san-scope .san-rep-rec button{min-height:40px;border:0;border-radius:999px;padding:0 14px;background:rgba(62,63,63,.07);font:600 11px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer}.san-scope .san-rep-rec button.on{background:#3E3F3F;color:#FAF8F6}.san-scope .san-rep-rec em{flex-basis:100%;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}",
     /* Lo que elegiste (el chip) y la marca de la Muestra en la fila */
     ".san-scope .san-prh-eli{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:5px 11px 5px 8px;border-radius:999px;background:#5B3F86;color:#fff;font:700 12.5px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.01em;box-shadow:0 2px 8px rgba(91,63,134,.22)}.san-scope .san-prh-eli svg{flex:none;stroke:#fff;stroke-width:2.6}.san-scope .san-prh-elegidas .san-prh-f b{color:#3E3F3F}.san-scope .san-prh-g>.san-prh-nota,.san-scope .san-prh-elegir>.san-prh-nota{margin:2px 2px 4px;font:500 11.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".san-scope .san-prh-f .mu{display:flex;align-items:center;gap:4px;margin-top:3px;font:600 10.5px/1.4 Montserrat,system-ui,sans-serif;color:#2F6B47}.san-scope .san-prh-f .mu svg{width:12px;height:12px}",
-    ".san-scope .san-pv-fila .cu{padding:0 2px 14px 43px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#55524F}.san-scope .san-pv-fila .cu p{margin:0 0 8px}.san-scope .san-pv-fila .cu .md{font-size:12.5px;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-pv-fila .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}",
+    ".san-scope .san-pv-fila .cu{padding:0 2px 14px 43px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#55524F}.san-scope .san-pv-fila .cu p{margin:0 0 8px}.san-scope .san-pv-fila .cu .md{font-size:12.5px;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-pv-fila .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}",
     ".san-scope .san-pc.san-pv-dec{padding:16px 16px 0;overflow:visible;border-radius:22px}.san-scope .san-pv-dq{display:flex;align-items:center;gap:8px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-dq>i{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F2B08F,#E9826A 60%,#8FA5C8)}.san-scope .san-pv-dq.claudio>i{background:radial-gradient(circle at 35% 35%,#FFB25E,#E66A0E)}.san-scope .san-pv-dq .san-pv-u{margin-left:auto}",
-    ".san-scope .san-pv-dt{margin:10px 0 4px;font:400 27px/1.1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-dm{font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6F6867}",
-    ".san-scope .san-pv-ctx{margin:14px 0 4px;padding:2px 14px;border-radius:16px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}.san-scope .san-pv-ctx .r{padding:10px 0}.san-scope .san-pv-ctx .r+.r{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-ctx b{display:block;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-ctx p.poco{padding:10px 0;color:#6F6867;font-size:13px}" +
+    ".san-scope .san-pv-dq{font-family:var(--letra-rotulo,Montserrat,sans-serif)}",
+    ".san-scope .san-pv-dt{margin:10px 0 4px;font:500 24px/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-dm{font:600 9.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:#6F6867}",
+    ".san-scope .san-pv-ctx{margin:14px 0 4px;padding:2px 14px;border-radius:16px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}.san-scope .san-pv-ctx .r{padding:10px 0}.san-scope .san-pv-ctx .r+.r{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-ctx b{display:block;font:600 9.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-ctx p.poco{padding:10px 0;color:#6F6867;font-size:13px}" +
     /* La tarjeta abierta es sólida, no de vidrio: un vidrio grande dentro de la lista que se desplaza se repinta en cada
        cuadro y el scroll se atora (Juan, 17-dic-2026). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
     ".san-scope .san-pc.san-pv-dec{background:#FFFDFB;-webkit-backdrop-filter:none;backdrop-filter:none}.san-scope .san-pc.san-pv-dec::after{display:none}" +
     ".san-scope .san-pv-ctx q.frag{display:block;margin:8px 0 0;padding:8px 12px;border-radius:12px;background:#F4F2F0;font:italic 500 13.5px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F;quotes:'«' '»'}.san-scope .san-pv-ctx q.frag::before{content:open-quote}.san-scope .san-pv-ctx q.frag::after{content:close-quote}" +
     ".san-scope .san-pv-ctx .r.conv q.frag{margin:6px 0 8px;border-radius:14px 14px 14px 4px;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E4E1DE;font-style:normal}.san-scope .san-pv-ctx details.verconv summary{margin-top:6px;font:600 12.5px Montserrat,system-ui,sans-serif;color:#9E3326;cursor:pointer}" +
-    ".san-scope .san-pv-ctx .chat{margin:8px 0 2px;display:flex;flex-direction:column;gap:6px}.san-scope .san-pv-ctx .chat span{max-width:86%;padding:7px 11px;border-radius:14px;font:500 13px/1.4 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-ctx .chat .h{align-self:flex-start;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E4E1DE;border-bottom-left-radius:4px}.san-scope .san-pv-ctx .chat .n{align-self:flex-end;background:#F7ECE7;border-bottom-right-radius:4px}.san-scope .san-pv-ctx .chat small{display:block;font:600 9px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6F6867}" +
+    ".san-scope .san-pv-ctx .chat{margin:8px 0 2px;display:flex;flex-direction:column;gap:6px}.san-scope .san-pv-ctx .chat span{max-width:86%;padding:7px 11px;border-radius:14px;font:500 13px/1.4 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-ctx .chat .h{align-self:flex-start;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E4E1DE;border-bottom-left-radius:4px}.san-scope .san-pv-ctx .chat .n{align-self:flex-end;background:#F7ECE7;border-bottom-right-radius:4px}.san-scope .san-pv-ctx .chat small{display:block;font:600 9px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#6F6867}" +
     ".san-scope .san-pv-ctx p.sin{color:#6F6867;font-style:italic}.san-scope .san-pv-ctx p.fte{font-size:12px;color:#6F6867}" +
-    ".san-scope .san-pv-ctx .r.viable dl.ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}.san-scope .san-pv-ctx dl.ficha>div{padding:8px 10px;border-radius:12px;background:#F4F2F0}.san-scope .san-pv-ctx dl.ficha dt{font:600 9px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx dl.ficha dd{margin:2px 0 0;font:600 15px/1.25 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}" +
+    ".san-scope .san-pv-ctx .r.viable dl.ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}.san-scope .san-pv-ctx dl.ficha>div{padding:8px 10px;border-radius:12px;background:#F4F2F0}.san-scope .san-pv-ctx dl.ficha dt{font:600 9px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx dl.ficha dd{margin:2px 0 0;font:600 15px/1.25 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}" +
     ".san-scope .san-pv-ctx .r.viable p.conc{margin-top:8px;padding:8px 12px;border-radius:12px;font-weight:600}.san-scope .san-pv-ctx .r.viable.si p.conc{background:#E9F0EA;color:#2F5E3C}.san-scope .san-pv-ctx .r.viable.no p.conc{background:#F6EAE6;color:#8A3322}.san-scope .san-pv-ctx .r.viable.duda p.conc{background:#F9EEE3;color:#7A4A12}" +
-    ".san-scope .san-pv-ctx details.siempre{padding:10px 0;border-top:1px solid #ECE9E6}.san-scope .san-pv-ctx details.siempre summary{font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867;cursor:pointer}.san-scope .san-pv-ctx details.siempre ul{list-style:none;margin:8px 0 0;padding:0}.san-scope .san-pv-ctx details.siempre li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font:500 13.5px Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-pv-ctx details.siempre li.no{color:#6F6867}.san-scope .san-pv-ctx details.siempre button.quitar{border:0;border-radius:14px;min-height:30px;padding:0 12px;background:#F1EFED;font:600 12px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer}.san-scope .san-pv-ctx details.siempre p.ayuda{font-size:12.5px;color:#6F6867}" +
+    ".san-scope .san-pv-ctx details.siempre{padding:10px 0;border-top:1px solid #ECE9E6}.san-scope .san-pv-ctx details.siempre summary{font:600 9.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:#6F6867;cursor:pointer}.san-scope .san-pv-ctx details.siempre ul{list-style:none;margin:8px 0 0;padding:0}.san-scope .san-pv-ctx details.siempre li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font:500 13.5px Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-pv-ctx details.siempre li.no{color:#6F6867}.san-scope .san-pv-ctx details.siempre button.quitar{border:0;border-radius:14px;min-height:30px;padding:0 12px;background:#F1EFED;font:600 12px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer}.san-scope .san-pv-ctx details.siempre p.ayuda{font-size:12.5px;color:#6F6867}" +
     ".san-scope .san-pv-ctx .r.rec{padding-left:10px;border-left:3px solid #A8432E}.san-scope .san-pv-ctx .r.rec p{font-weight:600}.san-scope .san-pv-ctx .r.rec p.pq{font-weight:500;font-size:13.5px}" +
     ".san-scope .san-op.rec{background:#FBEFEB}.san-scope .san-op .rch{margin-left:auto;padding:3px 8px;border-radius:999px;background:#A8432E;color:var(--sa-sobre-oscuro,#fff);font:600 10.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.04em;flex:none}",
     ".san-scope .san-pv-dec>.cu{display:block;padding:4px 0 6px}.san-scope .san-pv-pie{position:relative;margin:8px -16px 0;padding:14px 16px 16px;border-radius:0 0 22px 22px;border-top:1px solid rgba(62,63,63,.08);background:transparent;display:flex;flex-direction:column;gap:10px}.san-scope .san-pv-pie .san-ops{margin:0}.san-scope .san-pv-pie .san-rp{padding:0}.san-scope .san-pv-pie .bt{justify-content:center}",
     ".san-scope .san-pv-sn{display:flex;gap:8px}.san-scope .san-pv-sn button{flex:1;min-height:50px;border:0;border-radius:25px;cursor:pointer;font:600 15px Montserrat,system-ui,sans-serif;background:#fff;color:#3E3F3F;box-shadow:inset 0 0 0 1px rgba(62,63,63,.12)}.san-scope .san-pv-sn button.si{background:#3E3F3F;color:#FAF8F6;box-shadow:none}.san-scope .san-pv-sn button.nt{flex:.7;font-size:13px}.san-scope .san-pv-sn button:disabled{opacity:.5}",
     ".san-scope .san-pv-msg{margin:0;padding:10px 14px;border-radius:14px;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-pv-msg.ok{background:#E6F2EA;color:#2F6B47}.san-scope .san-pv-msg.er{background:#FBEAE6;color:#B54D36}",
     ".san-scope .san-pv-habla{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:0;border-radius:25px;background:rgba(255,247,239,.9);box-shadow:inset 0 0 0 1.5px rgba(230,106,14,.4);color:#9A4A0B;font:600 14px Montserrat,system-ui,sans-serif;cursor:pointer}.san-scope .san-pv-habla.alma{background:rgba(253,241,236,.9);box-shadow:inset 0 0 0 1.5px rgba(233,130,106,.5);color:#9E3326}",
-    ".san-scope .san-pv-hoja .san-pend-v{padding:22px;text-align:center;border-radius:20px;color:#fff;font:400 22px Valky,Georgia,serif;text-shadow:0 1px 8px rgba(40,30,25,.25)}",
-    /* Para ti · «Lo que necesito de ti» (Decisión 075): el CTA en grande (Valky), qué es, el porqué chico y el control ahí mismo */
-    ".san-scope .san-pt-cab{padding:4px 4px 2px;color:#fff;text-shadow:0 1px 10px rgba(40,30,25,.28)}.san-scope .san-pt-cab h2{margin:0;font:400 29px/1.05 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em}.san-scope .san-pt-cab p{margin:6px 0 0;font:600 12.5px/1.3 Montserrat,system-ui,sans-serif;opacity:.9}",
-    ".san-scope .san-pt-g{display:flex;flex-direction:column;gap:10px}.san-scope .san-pt-gh{display:flex;align-items:center;gap:8px;margin:10px 4px 0;font:600 11px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.3)}.san-scope .san-pt-gh>i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.75)}",
+    ".san-scope .san-pv-hoja .san-pend-v{padding:22px;text-align:center;border-radius:20px;color:#fff;font:400 20px var(--letra-alma,Montserrat,sans-serif);text-shadow:0 1px 8px rgba(40,30,25,.25)}",
+    /* Para ti · «Lo que necesito de ti» (Decisión 075): el CTA en grande (la letra de Alma), qué es, el porqué chico y el control ahí mismo */
+    ".san-scope .san-pt-cab{padding:4px 4px 2px;color:#fff;text-shadow:0 1px 10px rgba(40,30,25,.28)}.san-scope .san-pt-cab h2{margin:0;font:500 26px/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}.san-scope .san-pt-cab p{margin:6px 0 0;font:600 12.5px/1.3 Montserrat,system-ui,sans-serif;opacity:.9}",
+    ".san-scope .san-pt-g{display:flex;flex-direction:column;gap:10px}.san-scope .san-pt-gh{display:flex;align-items:center;gap:8px;margin:10px 4px 0;font:600 11px/1.2 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.3)}.san-scope .san-pt-gh>i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.75)}",
     ".san-scope .san-pt{display:flex;flex-direction:column;padding:16px 18px 12px;border-radius:22px;color:#3E3F3F}.san-scope .san-pt.urgente{box-shadow:var(--san-vidrio-sombra),inset 0 0 0 1.5px rgba(217,103,79,.55)}",
     ".san-scope .san-pt-mt{display:flex;align-items:center;gap:8px;font:600 11.5px/1.3 Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-pt-mt>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-pt-u{flex:none;padding:4px 9px;border-radius:999px;background:#D9674F;color:#fff;font:700 10.5px/1 Montserrat,system-ui,sans-serif}",
-    ".san-scope .san-pt-cta{margin:8px 0 2px;font:400 30px/1.04 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em;color:#3E3F3F}.san-scope .san-pt.urgente .san-pt-cta{color:#B4513C}",
+    ".san-scope .san-pt-cta{margin:8px 0 2px;font:500 26px/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;color:#3E3F3F}.san-scope .san-pt.urgente .san-pt-cta{color:#B4513C}",
     ".san-scope .san-pt-t{margin:6px 0 0;font:600 15.5px/1.35 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}.san-scope .san-pt-p{margin:4px 0 0;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
     ".san-scope .san-pt-acc{display:flex;flex-direction:column;gap:8px;margin-top:14px}.san-scope .san-pt-acc .san-ops{margin:0}.san-scope .san-pt-acc .san-rp{padding:0}.san-scope .san-pt-acc>button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;border:0;border-radius:25px;padding:0 18px;background:#3E3F3F;color:#FAF8F6;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.22,.61,.36,1),opacity .2s}.san-scope .san-pt-acc>button:active{transform:scale(.97)}.san-scope .san-pt-acc>button:disabled{opacity:.5}.san-scope .san-pt-acc>button[hidden]{display:none}",
     ".san-scope .san-pt-acc>button.san-pt-2{background:#FFFDFB;color:var(--sa-sobre-claro,#3E3F3F);box-shadow:inset 0 0 0 1px rgba(62,63,63,.12)}.san-scope .san-op.rec{background:#FFF4EF}",
     /* Leída (Juan, 17-dic-2026: «si ya elegí, en la tarjeta debería verse muy claro… como leído»): tono apagado y sólido, la marca
        de listo, lo que eligió en grande y sin CTA ni botones. Una sola pieza (pvLeida) en Para ti y en el resto del Centro de mando. */
-    ".san-scope .san-pt-leida{background:#EFEAE6;box-shadow:inset 0 0 0 1px rgba(62,63,63,.07);color:var(--sa-sobre-claro,#3E3F3F)}.san-scope .san-pt-leida .san-pt-mt{color:#6F6867}.san-scope .san-pt-leida .san-pt-mt>.san-pt-ok{flex:none;width:22px;min-width:22px;overflow:visible}.san-scope .san-pt-ok{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#DCE7DE;color:#3F6B4B}.san-scope .san-pt-ok svg{width:13px;height:13px}.san-scope .san-pt-resp{margin:8px 0 0;font:400 24px/1.1 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.005em;color:var(--sa-sobre-claro,#3E3F3F);overflow-wrap:anywhere}.san-scope .san-pt-leida .san-pt-t{font-weight:500;color:#6F6867}",
+    ".san-scope .san-pt-leida{background:#EFEAE6;box-shadow:inset 0 0 0 1px rgba(62,63,63,.07);color:var(--sa-sobre-claro,#3E3F3F)}.san-scope .san-pt-leida .san-pt-mt{color:#6F6867}.san-scope .san-pt-leida .san-pt-mt>.san-pt-ok{flex:none;width:22px;min-width:22px;overflow:visible}.san-scope .san-pt-ok{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#DCE7DE;color:#3F6B4B}.san-scope .san-pt-ok svg{width:13px;height:13px}.san-scope .san-pt-resp{margin:8px 0 0;font:500 21px/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.005em;color:var(--sa-sobre-claro,#3E3F3F);overflow-wrap:anywhere}.san-scope .san-pt-leida .san-pt-t{font-weight:500;color:#6F6867}",
     ".san-scope .san-pt-leyendo>*{animation:san-pt-lee .32s cubic-bezier(.22,.61,.36,1) both}@keyframes san-pt-lee{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.san-scope .san-pt-leyendo>*{animation:none}}",
     /* La pieza de decisión: letra, texto exacto, porqué, dónde y las tres clases. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
     ".san-scope .san-op .ic.let{font:700 14px/1 Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-op.rec .ic.let{background:#A8432E;color:#fff}.san-scope .san-dc-pq{margin:0 4px;font:500 13px/1.45 Montserrat,system-ui,sans-serif;color:#5F5857}.san-scope .san-dc-tx{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.72);color:#3E3F3F}.san-scope .san-dc-tx b{display:block;font:600 12px/1.3 Montserrat,system-ui,sans-serif;color:#5F5857}.san-scope .san-dc-tx p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:500 14px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-pc>.san-dc-pq,.san-scope .san-pc>.san-dc-tx{margin:0 14px 12px}",
@@ -614,10 +618,10 @@
     ".san-scope .san-pt-ya{display:flex;flex-direction:column;gap:10px;margin-top:8px}.san-scope .san-pt-ya>.san-pt-gh{min-height:44px;margin:6px 4px 0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.san-scope .san-pt-ya>.san-pt-gh svg{margin-left:auto;transition:transform .2s}.san-scope .san-pt-ya.cerrada>.san-pt-gh svg{transform:rotate(-90deg)}.san-scope .san-pt-ya.cerrada>.san-pt-leida{display:none}",
     /* La tarjeta de lo que se repite (Decisión 076): la lista adentro, chica, y al abrir cada una va sólida (sin vidrio dentro del vidrio) */
     ".san-scope .san-pt-li{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}.san-scope .san-pt-li>li{display:flex;flex-direction:column;gap:1px;padding:7px 0;border-top:1px solid rgba(62,63,63,.08);min-width:0}.san-scope .san-pt-li b{font:600 13px/1.3 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:nowrap;overflow:hidden;text-overflow:clip}.san-scope .san-pt-li span{font:500 12px/1.35 Montserrat,system-ui,sans-serif;color:#6F6867;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}",
-    ".san-scope .san-pt-sub{display:flex;flex-direction:column;gap:10px;margin-top:12px}.san-scope .san-pt-sub>.san-pt{background:#FFFDFB;box-shadow:inset 0 0 0 1px rgba(62,63,63,.08);padding:14px 14px 10px}.san-scope .san-pt-sub .san-pt-cta{font-size:24px}",
+    ".san-scope .san-pt-sub{display:flex;flex-direction:column;gap:10px;margin-top:12px}.san-scope .san-pt-sub>.san-pt{background:#FFFDFB;box-shadow:inset 0 0 0 1px rgba(62,63,63,.08);padding:14px 14px 10px}.san-scope .san-pt-sub .san-pt-cta{font-size:21px}",
     ".san-scope .san-pt-mas{align-self:flex-start;min-height:44px;margin-top:2px;padding:0 2px;border:0;background:none;font:600 12.5px Montserrat,system-ui,sans-serif;color:#6F6867;cursor:pointer}",
-    ".san-scope .san-pt-vacio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 22px;text-align:center;border-radius:22px;color:#3E3F3F}.san-scope .san-pt-vacio b{font:400 32px/1.05 Valky,'Cormorant Garamond',Georgia,serif}.san-scope .san-pt-vacio span{font:500 14px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
-    "@media (min-width:700px){.san-scope .san-pt-cab,.san-scope .san-pt-g,.san-scope .san-pt-vacio{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}.san-scope .san-pt-cta{font-size:34px}}",
+    ".san-scope .san-pt-vacio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 22px;text-align:center;border-radius:22px;color:#3E3F3F}.san-scope .san-pt-vacio b{font:500 28px/1.08 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}.san-scope .san-pt-vacio span{font:500 14px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
+    "@media (min-width:700px){.san-scope .san-pt-cab,.san-scope .san-pt-g,.san-scope .san-pt-vacio{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}.san-scope .san-pt-cta{font-size:30px}}",
     /* El Buscador del Centro de mando (11-dic-2026): como el de Archivos de iOS, en el Vidrio del momento (tokens --vid-*, html[data-vidrio]); la misma disposición en todos los tamaños */
     ".san-scope .san-cmb{flex:none;padding:0 14px 8px;max-height:120px;overflow:hidden;transition:max-height .34s var(--vid-salida,cubic-bezier(.16,1,.3,1)),opacity .22s ease,padding .34s var(--vid-salida,cubic-bezier(.16,1,.3,1))}.san-scope .san-cmb.oculto{max-height:0;opacity:0;padding-bottom:0;pointer-events:none}.san-scope .san-cmb-fila{display:flex;align-items:center}",
     ".san-scope .san-cmb-campo{flex:1;min-width:0;display:flex;align-items:center;gap:7px;height:40px;padding:0 8px 0 11px;box-sizing:border-box;border-radius:12px;background:var(--vid-barra);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz),var(--vid-sombra);color:var(--vid-ico);cursor:text;transition:box-shadow .25s ease}.san-scope .san-cmb-campo>svg{flex:none}.san-scope .san-cmb-campo:focus-within{box-shadow:inset 0 0 0 1px var(--vid-luz),0 0 0 3px rgba(233,130,106,.32),var(--vid-sombra)}",
@@ -627,14 +631,14 @@
     ".san-scope .san-pv-hoja header .t{transform-origin:0 50%;transition:transform .42s var(--vid-salida,cubic-bezier(.16,1,.3,1)),opacity .24s ease}.san-scope .san-pv-hoja.cmb-on header .t{opacity:0;transform:translateY(-8px) scale(.82);pointer-events:none}",
     ".san-scope .san-cmb-alc{margin:10px 0 0;background:var(--vid-tono);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz)}.san-scope .san-cmb-alc[hidden]{display:none}.san-scope .san-cmb-alc button{min-height:34px;padding:0;color:var(--vid-tx)}.san-scope .san-cmb-alc button.on{background:var(--vid-pil);color:#3E3F3F}",
     ".san-scope .san-cmb-r{display:none;flex:1;overflow:auto;padding:6px 14px 28px;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.san-scope .san-pv-hoja.cmb-on .san-cmb-r{display:flex}.san-scope .san-pv-hoja.cmb-on .san-pend-l{display:none}",
-    ".san-scope .san-cmb-h{flex:none;display:flex;align-items:baseline;justify-content:space-between;margin:6px 4px -4px;color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.3)}.san-scope .san-cmb-h b{font:400 22px/1.1 Valky,Georgia,serif}.san-scope .san-cmb-h button{border:0;background:none;padding:6px 2px;min-height:34px;font:600 14px Montserrat,system-ui,sans-serif;color:#fff;text-shadow:inherit;cursor:pointer}",
+    ".san-scope .san-cmb-h{flex:none;display:flex;align-items:baseline;justify-content:space-between;margin:6px 4px -4px;color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.3)}.san-scope .san-cmb-h b{font:500 19px/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}.san-scope .san-cmb-h button{border:0;background:none;padding:6px 2px;min-height:34px;font:600 14px Montserrat,system-ui,sans-serif;color:#fff;text-shadow:inherit;cursor:pointer}",
     ".san-scope .san-cmb-rec{flex:none;padding:2px 6px 2px 12px}.san-scope .san-cmb-rf{display:flex;align-items:center}.san-scope .san-cmb-rf+.san-cmb-rf{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-cmb-rq{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:46px;border:0;background:none;padding:0;text-align:left;font:500 15px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer}.san-scope .san-cmb-rq svg{flex:none;color:#8E8A86}.san-scope .san-cmb-rq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-cmb-rx{flex:none;width:40px;height:40px;border:0;background:none;display:grid;place-items:center;color:#8E8A86;cursor:pointer}",
     ".san-scope .san-cmb-sug{flex:none;display:flex;flex-wrap:wrap;gap:8px}.san-scope .san-cmb-ch{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px 0 6px;border:0;border-radius:999px;background:var(--vid-barra);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz),var(--vid-sombra);font:600 13px Montserrat,system-ui,sans-serif;color:var(--vid-tx);cursor:pointer}.san-scope .san-cmb-ch .san-cmb-ic{width:28px;height:28px;border-radius:50%}",
     ".san-scope .san-cmb-ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:#fff;background:var(--k,#8E8A86)}.san-scope .san-cmb-g .san-pv-kf{margin-bottom:2px}",
     ".san-scope .san-cmb-f{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;box-sizing:border-box;padding:9px 4px;margin:0 -2px;border:0;border-top:1px solid rgba(62,63,63,.08);border-radius:0;background:none;text-align:left;cursor:pointer;font:inherit;color:#3E3F3F}.san-scope .san-pv-kf+.san-cmb-f{border-top:0}.san-scope .san-cmb-f>div{flex:1;min-width:0}.san-scope .san-cmb-f b{display:block;font:600 14px/1.35 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}.san-scope .san-cmb-f em{display:block;margin-top:2px;font:500 11.5px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-cmb-f .ir{flex:none;font:400 20px Montserrat,system-ui,sans-serif;color:#B3ABA5}.san-scope .san-cmb-f:active{background:rgba(62,63,63,.05)}.san-scope .san-cmb-f.sel{background:rgba(233,130,106,.14);border-radius:12px}",
     ".san-scope .san-pv-g[data-pv='buscar']>*{grid-column:1 / -1}.san-scope .san-cmb-f small{display:block;margin-top:3px;font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#55524F;overflow-wrap:anywhere}",
     ".san-scope .san-cmb-f mark{background:rgba(233,130,106,.24);color:inherit;border-radius:3px;padding:0 1px;margin:0 -1px;font-weight:700}",
-    ".san-scope .san-cmb-nada{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 18px}.san-scope .san-cmb-nada b{font:400 26px Valky,Georgia,serif}.san-scope .san-cmb-nada span{font:500 14px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-cmb-nota{margin:0;text-align:center;font:500 12px Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(40,30,25,.3)}",
+    ".san-scope .san-cmb-nada{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 18px}.san-scope .san-cmb-nada b{font:500 23px var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em}.san-scope .san-cmb-nada span{font:500 14px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-cmb-nota{margin:0;text-align:center;font:500 12px Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(40,30,25,.3)}",
     "@media (prefers-reduced-motion:reduce){.san-scope .san-cmb,.san-scope .san-cmb-cancela,.san-scope .san-pv-hoja header .t{transition:none}}",
     /* la entrada del bento vivo (.bv-c): de a uno, de chico, borroso y transparente a su lugar; solo al abrir o cambiar de vista */
     ".san-scope .san-pv-in{animation:sanPvIn .7s cubic-bezier(.22,.61,.36,1) both;animation-delay:calc(var(--i,0) * 60ms)}@keyframes sanPvIn{from{opacity:0;transform:scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}",
@@ -644,13 +648,13 @@
     ".san-scope .san-prg{flex:none;background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);overflow:hidden}",
     ".san-scope .san-prf{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#3E3F3F;font:inherit}.san-scope .san-prw+.san-prw{border-top:1px solid #F1ECE6}.san-scope .san-prf .cir{flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:1.5px solid #D8D1CA;display:grid;place-items:center}",
     ".san-scope .san-prf .cir.ok{border:0;background:#2F6B47;color:#fff}.san-scope .san-prf .cir.mal{border:0;background:#FBF3E2;color:#9A6B12}.san-scope .san-prf .cir.no{border:0;background:#FBEAE6;color:#B54D36}.san-scope .san-prf .tt{flex:1;min-width:0}.san-scope .san-prf .tt b{display:block;font:600 14.5px/1.35 Montserrat,system-ui,sans-serif}.san-scope .san-prf .tt em{display:block;margin-top:2px;font:500 12px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#8A8580}",
-    ".san-scope .san-prf .ir{flex:none;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#B3553E}.san-scope .san-prf .ir.ver{color:#9A6B12}.san-scope .san-prw.hecha .tt b{color:#8A8580}",
+    ".san-scope .san-prf .ir{flex:none;font:600 11px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#B3553E}.san-scope .san-prf .ir.ver{color:#9A6B12}.san-scope .san-prw.hecha .tt b{color:#6F6867}",
     ".san-scope .san-prw .cu{display:none;padding:0 16px 16px 54px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#5C5650}.san-scope .san-prw.abierta .cu{display:block}.san-scope .san-prw .cu p{margin:0 0 10px}.san-scope .san-prw .cu .bt{display:flex;flex-wrap:wrap;gap:8px}",
-    ".san-scope .san-prw .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}.san-scope .san-prw .cu button.sec{background:#F3EFEA;color:#3E3F3F}",
-    ".san-scope .san-nivel{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font:600 9px/1.5 Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}.san-scope .san-nivel.sonnet{background:#EEF1F7;color:#55668A}.san-scope .san-nivel.opus{background:#F1ECF6;color:#6E5A8C}",
+    ".san-scope .san-prw .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}.san-scope .san-prw .cu button.sec{background:#F3EFEA;color:#3E3F3F}",
+    ".san-scope .san-nivel{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font:600 9px/1.5 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}.san-scope .san-nivel.sonnet{background:#EEF1F7;color:#55668A}.san-scope .san-nivel.opus{background:#F1ECF6;color:#6E5A8C}",
     ".san-scope .san-pc .tag{display:block;margin-bottom:8px;font:500 11.5px Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-pc .tag::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#E9826A;margin-right:7px;vertical-align:1px}",
-    ".san-scope .san-vu{padding:0 18px 4px}.san-scope .san-vu .rt{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}.san-scope .san-vu .ia{font:300 34px/1 Valky,Georgia,serif;color:#3E3F3F}.san-scope .san-vu .cd{margin-top:4px;font:500 11px Montserrat,system-ui,sans-serif;color:#6F6867}",
-    ".san-scope .san-vu .md{flex:1;margin:0 4px 16px;border-top:1px dashed #D8D4CE;text-align:center}.san-scope .san-vu .md span{position:relative;top:-8px;background:#fff;padding:0 6px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#938B8A}",
+    ".san-scope .san-vu{padding:0 18px 4px}.san-scope .san-vu .rt{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}.san-scope .san-vu .ia{font:400 29px/1 var(--letra-alma,Montserrat,sans-serif);color:#3E3F3F}.san-scope .san-vu .cd{margin-top:4px;font:500 11px Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".san-scope .san-vu .md{flex:1;margin:0 4px 16px;border-top:1px dashed #D8D4CE;text-align:center}.san-scope .san-vu .md span{position:relative;top:-8px;background:#fff;padding:0 6px;font:600 9.5px var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#6F6867}",
     ".san-scope .san-pr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px 16px}.san-scope .san-pr .n{font:600 26px/1 Montserrat,system-ui,sans-serif;color:#3E3F3F;letter-spacing:-.01em}.san-scope .san-pr .n small{margin-left:6px;font:500 11.5px Montserrat,system-ui,sans-serif;color:#6F6867;letter-spacing:0}",
     ".san-scope .san-pr .ir{flex:none;border:0;cursor:pointer;padding:12px 20px;border-radius:999px;background:#3E3F3F;color:#FAFAFA;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.04em}.san-scope .san-vu .al{margin:-6px 0 0;padding:0 0 14px;font:500 12px Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".san-scope .san-ob{position:relative;width:56px;height:56px;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;color:var(--san-ink);background:radial-gradient(120% 120% at 50% 20%,#F4F1EE 0%,#ECE8E3 55%,#E3DED8 100%);box-shadow:0 12px 18px -6px rgba(40,30,25,.4),0 3px 5px rgba(40,30,25,.16),inset 0 2px 4px rgba(255,255,255,.55),inset 0 -4px 7px rgba(110,90,80,.10);transition:transform .45s cubic-bezier(.3,1.35,.55,1)}",
@@ -3046,7 +3050,8 @@
      p (más HOJA_AIRE) y que se ve (nada encima en su centro); null si ninguno. rocaLibreEn la usa (ninguna esquina con un control de la hoja debajo) y tapaCheck
      aparta la roca como con una hoja encima (tapaEmpieza, con TP.porControl): se queda apartada mientras la hoja siga
      abierta y su lugar tenga un botón debajo (aunque la hoja no cubra la esquina: no va y viene), y vuelve al cerrarse la
-     hoja o al quedar libre su lugar (tapaPorControl). Lo revisa
+     hoja o al quedar libre su lugar (tapaPorControl). Si la hoja tiene texto que tampoco se tapa (un título), lo dice ella misma
+     con un selector: data-sa-libre="h2, h3" (la receta de Cocina); cuenta igual que un botón. Lo revisa
      .github/roca-siempre-navegador.js (Progreso de cada pedido). ── */
   var HOJA_SEL = "[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open],[data-sa-hoja]", HOJA_AIRE = 8;   // aire entre la roca (con su halo) y el botón
   function controlDeHoja(p, r) {
@@ -3055,7 +3060,7 @@
       var h = H[k]; if ((root && root.contains(h)) || (h.querySelector && h.querySelector("[data-sa-hueco]"))) continue;   // la hoja con hueco ya le da su lugar a la roca (huecoSigue)
       if (!hojaAbierta(h)) continue;   // escondida, transparente o sin toques: nada que mirar (lo barato primero)
       if (!capaDe(h).fija) continue;   // una hoja de cualquier tamaño, pero fija (lo que corre con la página no es hoja)
-      var b = botonBajo(p, r + HOJA_AIRE, h.querySelectorAll(LIBRE_SEL), true); if (b) return b;
+      var tx = h.getAttribute("data-sa-libre"), b = botonBajo(p, r + HOJA_AIRE, h.querySelectorAll(LIBRE_SEL + (tx ? "," + tx : "")), true); if (b) return b;
     }
     return null;
   }
@@ -3089,7 +3094,7 @@
     o.cx = (Ar.l + Ar.r) / 2; o.cy = (Ar.t + Ar.b) / 2;
     var cm = Math.abs(t.s - sA) >= .5 && VJ.plano ? VJ.plano.cambio_ms || 0 : 0;
     aX.t = A.x; aY.t = A.y; aX.v = aY.v = aS.v = 0;
-    V.anim = { t0: rocaAhora(), ms: plan.ms + cm, pts: [A, { x: t.x, y: t.y }], sA: sA, sB: t.s, fc: cm / (plan.ms + cm), estilo: est, o: o };
+    V.anim = { t0: rocaAhora(), ms: plan.ms + cm, pts: [A, { x: t.x, y: t.y }], sA: sA, sB: t.s, fc: cm / (plan.ms + cm), estilo: est, o: o, va: t };   // va: a dónde va (escena no lo empieza otra vez)
     almaLoopOn(); kick();
   }
   /* El Giro (Decisión 034): la roca se lleva el menú a su nueva esquina con un movimiento de la siesta (rocaGiroCamino, al
@@ -3723,7 +3728,9 @@
   /* ================= guía de primera vez ================= */
   function hideHint() { if (E.hint && E.hint.classList.contains("on")) { E.hint.classList.remove("on"); setCk("sa_nav_hint", "1"); } }
   function showHint() {
-    if (!root || root.hidden || AL.esc || getCk("sa_nav_hint")) return;
+    /* Donde la página le da su lugar arriba (posFija), la guía caería sobre el título: ahí no sale ni se gasta; sale, una sola
+       vez, en la próxima pantalla donde la roca está suelta (Juan, 31-dic-2026). */
+    if (!root || root.hidden || AL.esc || cfg.posFija || getCk("sa_nav_hint")) return;
     var dt = E.hint.children[1]; if (dt && !spacio()) dt.lastChild.textContent = " · atrás (inicio)";   /* app que no es de Spacio AM: no sube al Hub */
     var v = inward(st.anchor); E.hint.style.left = (px.t + v[0] * 76) + "px"; E.hint.style.top = (py.t + v[1] * 76) + "px";
     E.hint.dataset.side = v[1] < 0 ? "up" : v[1] > 0 ? "down" : v[0] > 0 ? "right" : "left";
@@ -4292,7 +4299,7 @@
   function conComp(cb) {
     if (w.SAComp) { cb(); return; }
     var yo = d.querySelector('script[src*="sa-nav.js"]'), base = yo ? yo.src.replace(/sa-nav\.js.*$/, "") : "js/";
-    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-31-nace"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
+    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2027-01-01-efectos"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
@@ -8311,8 +8318,33 @@
     var c = anchorPt(st.anchor, true), r = RT.boton * K() / 2, H = VH(), h = m.offsetHeight || 60, il = AL.enIsla ? islaLugar() : null;
     if (il) { c = { x: il.x, y: il.y }; r = il.d / 2 + 6; }   // Alma en la isla (Decisión 059): la nota va debajo de la isla, sin agrandarla
     var arriba = c.y > H / 2;
-    var y = arriba ? c.y - r - MCAP_HUECO - h : c.y + r + MCAP_HUECO;
-    m.style.top = Math.round(clamp(y, 16, Math.max(16, H - 16 - h))) + "px";
+    var y = Math.round(clamp(arriba ? c.y - r - MCAP_HUECO - h : c.y + r + MCAP_HUECO, 16, Math.max(16, H - 16 - h)));
+    m.style.top = y + "px";
+    mcapAparta(m, y, h, arriba, H);
+  }
+  /* La caja no se encima con la fila de arriba (Los 4, la barra y Ajustes): mide la de verdad y baja justo debajo; sin fila, o si no
+     la toca, se queda en su lugar. Se mueve la caja, nunca la fila (Decisión 200, docs/decisiones/200-los-4-sin-circulos-y-a-su-progreso.md).
+     Baja con su misma curva (--mcap-baja va en su transform); escondida, ya está en su lugar antes de entrar. Los botones levitan
+     unos px: un cambio de menos de 6 no la mueve. */
+  var MCAP_FILA = "[data-fisica-grupo='arriba'],.isla4 .i4-u,.isla4 .i4-num", mcB = 0, mcT = 0;
+  function mcapAparta(m, y, h, arriba, H) {
+    var on = m.classList.contains("on"), t = performance.now(); if (on && t - mcT < 120) return; mcT = t;
+    var b = 0;
+    if (!arriba) {
+      var fila = [], L = (VW() - m.offsetWidth) / 2;
+      Array.prototype.forEach.call(d.querySelectorAll(MCAP_FILA), function (e) { var q = e.getBoundingClientRect(); if (q.width && q.height && (!e.checkVisibility || e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) fila.push(q); });   // sin controlVisible: el vidrio de la barra va aria-hidden y también cuenta
+      b = Math.min(mcapBaja({ left: L, right: L + m.offsetWidth, top: y, alto: h }, fila, MCAP_HUECO), Math.max(0, H - 16 - h - y));
+    }
+    if (Math.abs(b - mcB) < 6 && (b > 0) === (mcB > 0)) return;
+    mcB = b; if (!on) m.style.transition = "none";
+    m.style.setProperty("--mcap-baja", b + "px");
+    if (!on) { void m.offsetWidth; m.style.transition = ""; }
+  }
+  /* Pura: cuánto baja la caja c { left, right, top, alto } para quedar con su aire debajo de lo que toca; 0 si no toca nada */
+  function mcapBaja(c, fila, aire) {
+    var y = c.top, otra = true, n = 0;
+    while (otra && n++ < 8) { otra = false; for (var i = 0; i < fila.length; i++) { var q = fila[i]; if (q.left < c.right && q.right > c.left && q.top < y + c.alto && q.bottom + aire > y) { y = Math.ceil(q.bottom + aire); otra = true; } } }
+    return y - c.top;
   }
   function mcapPinta() {
     var m = E.mcap; if (!m) return;
@@ -8364,7 +8396,7 @@
     if (AL.on) return;
     if (almaInstruccion()) return;
     almaBuild(); var resume = AL.min, deIsla = AL.enIsla ? islaLugar() : null; viajeReset();
-    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; clearTimeout(RING.pausaT); RING.pausaT = null; E.ov.classList.remove("chat"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();
+    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; clearTimeout(RING.pausaT); RING.pausaT = null; E.ov.classList.remove("chat", "quieta"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();   // sin «quieta»: desde «En silencio» volvía con «Iniciar llamada» a media llamada
     pullClear(); E.body.style.scale = ""; pullS.x = pullS.t = 0;
     var r = E.face.getBoundingClientRect();
     if (deIsla) r = { left: deIsla.x - deIsla.d / 2, top: deIsla.y - deIsla.d / 2, width: deIsla.d, height: deIsla.d };   // Decisión 059: sale de su lugar en la isla
@@ -8502,6 +8534,13 @@
     var enLlamada = AL.on && AL.esc && o && o.libres, temaAntes = AL.escO && AL.escO.tema, sigue = enLlamada && V.pos && V.pos !== "cc" && !V.casaVa && o.libres.indexOf(V.pos) >= 0;
     if (enLlamada && o.tema && temaAntes && o.tema !== temaAntes) setTimeout(viajeTema, rocaMs(VJ.pausa_tema_ms));   // otro tablero de tema: un viaje
     if (sigue) { AL.escO = o; AL.escPos = null; var ts = stoneTarget(); if (!V.anim) piedraPorLinea(ts, RS.inicio, RS.inicio[2]); return { x: ts.x, y: ts.y, s: ts.s / PB }; }
+    /* El mismo lugar otra vez y la roca ya va para allá (en la llamada, al llegar una tarjeta): su viaje sigue.
+       Antes empezaba de nuevo: frenaba a medio camino y, en el iPhone acostado, seguía encima de «Enviar» cuando ya debía haber llegado. */
+    if (!og && AL.esc && o && V.anim && V.anim.va) { var oa = AL.escO; AL.escO = o; var tv = stoneTarget(); if (rocaDestinoSigue(V.anim.va, tv)) return { x: tv.x, y: tv.y, s: tv.s / PB }; AL.escO = oa; }
+    /* Con la llamada minimizada Alma está en la isla (o en el botón): la página cambia el lugar de la escena, pero la roca no va
+       para allá. Si no, aparecía otra Alma, grande, en el centro del inicio (dos Almas). Al volver o al colgar, va a este lugar.
+       Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md) */
+    if (AL.esc && AL.min && !AL.on) { AL.escO = o || null; AL.escPos = null; var tm = stoneTarget(); return { x: tm.x, y: tm.y, s: tm.s / PB }; }
     viajeReset();   // la página pone la piedra en su lugar
     if (AL.esc) {
       escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget();
@@ -8541,8 +8580,8 @@
        llamada, al levantar la roca o mientras Alma se acomoda calla (no es un momento importante). */
     if (!AL.on && !AL.min && !stoneDrag && h.getAttribute("data-tb") === "b" && d.querySelector(".tb-barra")) sonidoAlma(o ? "abajo-cierra" : "abajo-abre");
   }
-  /* Sonidos de Alma: una sola puerta (spec R-01; Hub specs/2026-12-18-sonidos-de-alma, familia C · Madera tibia que eligió
-     Juan el 18-dic-2026); nadie toca un sonido suelto. SANav.sonido(momento): isla-abre, isla-cierra, arriba-crece,
+  /* Sonidos de Alma: una sola puerta (spec R-01; Hub specs/2026-12-18-sonidos-de-alma, familia B · Cristal que eligió
+     Juan el 30-dic-2026); nadie toca un sonido suelto. SANav.sonido(momento): isla-abre, isla-cierra, arriba-crece,
      arriba-encoge, abajo-abre, abajo-cierra, clave. El inicio y el fin de la llamada siguen en js/alma-voz.js (sonido()).
      Decisión 158 (docs/decisiones/158-sonidos-de-alma.md): callan con la página al fondo, con
      una llamada en la página, en Modo calma, si el mismo sonó hace menos de 2,5 s o si otro de barra sonó hace menos de
@@ -9271,6 +9310,7 @@
     comp: conComp,   // el compositor compartido (js/sa-compositor.js), cargado una vez (alma-chatvoz: Mejorar en la llamada)
     chatAccion: function (n, ancla) { var f = E.acc && E.acc[n]; return f ? f(ancla) === true : false; },
     chatEstado: function () { return chatEstado(); },
+    enLlamada: function () { return enLlamada(); },   // hay una llamada viva, grande o minimizada (también en la isla)
     chatUltimos: function (n) { return chatUltimos(n); },
     /* Un archivo para Alma (Juan, 18-nov-2026): abre el chat y lo deja cargado hasta el próximo mensaje. archivo: un File
        (soltarlo, elegirlo) o { nombre, mime, data } en base64 (la app: «Compartir» o «Abrir en Alma»). Con { texto, archivo }
@@ -9696,7 +9736,7 @@
      para que resalte; el amanecer, el atardecer y el anochecer, el mismo vidrio con el tinte de su cielo (el del anochecer,
      lavanda pálido: entre el del atardecer y el de la noche, con el texto oscuro); la noche, claro con tinte lunar */
   var CSS = ":root{--vid-barra:rgba(255,255,255,.34);--vid-filtro:blur(12px) saturate(1.5) brightness(1.08);--vid-luz:rgba(255,255,255,.9);--vid-sombra:0 0 0 .5px rgba(28,22,58,.18),0 14px 30px -16px rgba(20,14,40,.52);" +
-    "--vid-tono:rgba(255,255,255,.5);--vid-pil:#FFFFFF;--vid-ico:rgba(46,42,85,.78);--vid-tx:#2A2652;--vid-ico-on:#E9826A;--vid-nom-on:#B3553E;--vid-accion:#E9826A;--vid-accion-ico:#FFFFFF;--vid-salida:cubic-bezier(.16,1,.3,1)}" +
+    "--vid-tono:rgba(255,255,255,.5);--vid-pil:#FFFFFF;--vid-lupa:#FFFFFF;--vid-ico:rgba(46,42,85,.78);--vid-tx:#2A2652;--vid-ico-on:#E9826A;--vid-nom-on:#B3553E;--vid-accion:#E9826A;--vid-accion-ico:#FFFFFF;--vid-salida:cubic-bezier(.16,1,.3,1)}" +
     ":root[data-vidrio=amanecer]{--vid-barra:rgba(255,246,242,.3);--vid-filtro:blur(10px) saturate(1.45) brightness(1.06);--vid-luz:rgba(255,255,255,.92);--vid-sombra:0 0 0 .5px rgba(28,22,58,.14),0 14px 30px -16px rgba(30,24,70,.46);" +
     "--vid-tono:rgba(255,255,255,.46);--vid-pil:rgba(255,255,255,.92);--vid-ico:rgba(38,48,106,.8);--vid-tx:#1D2550}" +
     ":root[data-vidrio=atardecer]{--vid-barra:rgba(255,232,239,.26);--vid-filtro:blur(10px) saturate(1.4) brightness(1.04);--vid-luz:rgba(255,255,255,.85);--vid-sombra:0 0 0 .5px rgba(58,22,50,.12),0 14px 30px -16px rgba(60,20,50,.46);" +
@@ -9704,7 +9744,7 @@
     ":root[data-vidrio=anochecer]{--vid-barra:rgba(236,232,250,.36);--vid-filtro:blur(10px) saturate(1.3) brightness(1.08);--vid-luz:rgba(255,255,255,.82);--vid-sombra:0 0 0 .5px rgba(30,30,72,.14),0 14px 30px -16px rgba(26,26,66,.5);" +
     "--vid-tono:rgba(255,255,255,.42);--vid-pil:rgba(246,243,252,.95);--vid-ico:rgba(40,42,90,.8);--vid-tx:#242647}" +
     ":root[data-vidrio=noche]{--vid-barra:rgba(201,209,242,.14);--vid-filtro:blur(12px) saturate(1.3);--vid-luz:rgba(255,255,255,.3);--vid-sombra:0 16px 34px -18px rgba(0,0,0,.7);" +
-    "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#FFFFFF}" +   // el nombre elegido de noche, blanco (el ícono lleva el coral): el #F6B5A2 daba 2.9:1 sobre la píldora (Tema insignia); el #FFF6F2, 4.45:1 con la píldora bajo el centro de la pantalla, donde el cielo de la noche es más claro (16-dic-2026)
+    "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-lupa:#4A4E74;--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#FFFFFF}" +   // el nombre elegido de noche, blanco (el ícono lleva el coral): el #F6B5A2 daba 2.9:1 sobre la píldora (Tema insignia); el #FFF6F2, 4.45:1 con la píldora bajo el centro de la pantalla, donde el cielo de la noche es más claro (16-dic-2026)
     ":root[data-vidrio=basico]{--vid-barra:rgba(255,255,255,.38);--vid-filtro:blur(22px) saturate(1.7);--vid-luz:rgba(255,255,255,.8);--vid-sombra:0 14px 32px -18px rgba(46,36,30,.42);" +
     "--vid-tono:rgba(255,255,255,.34);--vid-pil:rgba(255,255,255,.9)}";
   function fijo() { try { var m = /[?&]vidrio=([a-z]+)/.exec(w.location.search || ""); return m && MODOS.test(m[1]) ? m[1] : ""; } catch (e) { return ""; } }
@@ -9778,7 +9818,7 @@
     oscuro: { tinta: "#FFFDFB", suave: "#DDD6D0", velo: [34, 28, 30], solido: "rgba(250,248,246,.94)", solidoTx: "#3E3F3F", tenue: "rgba(255,255,255,.18)" }
   };
   var CSS = ":root{--sa-sobre-claro:#3E3F3F;--sa-sobre-claro-suave:#5E5857;--sa-sobre-oscuro:#FFFDFB;--sa-sobre-oscuro-suave:#DDD6D0;" +
-    "--sa-t-titulo:clamp(22px,6.2vw,34px);--sa-t-subtitulo:18px;--sa-t-cuerpo:15px;--sa-t-nota:13px;--sa-t-etiqueta:11px;" +
+    "--sa-t-titulo:clamp(20px,5.5vw,30px);--sa-t-subtitulo:18px;--sa-t-cuerpo:15px;--sa-t-nota:13px;--sa-t-etiqueta:11px;" +
     "--sa-aviso-bg:#FCFAF8;--sa-aviso-tx:#2E2C2B;--sa-aviso-suave:#5E5857;--sa-aviso-pide:#A8432E;--sa-aviso-ok:#2E7A4D;--sa-aviso-borde:rgba(62,63,63,.08)}" +
     "@media (prefers-color-scheme:dark){:root{--sa-aviso-bg:#23201F;--sa-aviso-tx:#F6F1EC;--sa-aviso-suave:#CFC7C0;--sa-aviso-pide:#FF9B80;--sa-aviso-ok:#6FE3A0;--sa-aviso-borde:rgba(255,255,255,.08)}}" +
     "[data-sa-sobre=claro]{--sa-tinta:var(--sa-sobre-claro);--sa-tinta-suave:var(--sa-sobre-claro-suave);--sa-solido:#3E3F3F;--sa-solido-tx:#FFFDFB;--sa-tenue-bg:rgba(62,63,63,.08);--sa-tenue-borde:rgba(62,63,63,.16);--sa-error:#A8432E}" +
@@ -9786,7 +9826,7 @@
     ".sa-aviso{background:var(--sa-aviso-bg);color:var(--sa-aviso-tx);box-shadow:0 0 0 .5px var(--sa-aviso-borde),0 22px 36px -20px rgba(30,25,40,.55)}.sa-aviso small,.sa-aviso .suave{color:var(--sa-aviso-suave)}" +
     ".sa-titulo-pildora{display:flex;align-items:center;min-width:0;box-sizing:border-box}" +
     ".sa-titulo-pildora-tx{display:block;flex:1 1 auto;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 14px/1.25 Montserrat,-apple-system,system-ui,sans-serif;color:inherit}" +
-    ".sa-titulo-pantalla{margin:0;font:400 var(--sa-t-titulo)/1.12 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}";
+    ".sa-titulo-pantalla{margin:0;font:500 var(--sa-t-titulo)/1.16 var(--letra-alma,Montserrat,sans-serif);letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}";
   if (!d.getElementById("sa-tinta-css")) { var st = d.createElement("style"); st.id = "sa-tinta-css"; st.textContent = CSS; (d.head || d.documentElement).appendChild(st); }
 
   function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
@@ -10154,15 +10194,10 @@
    elegir al deslizar). Con «reducir movimiento», todo en su lugar sin resortes.
    Estirada (Juan, 12-dic-2026, banco de Ajustes): en la columna, con estira: "der" (o "izq" si el menú va a la derecha), la
    elegida no pone su nombre debajo del icono: el botón se estira hacia ese lado y muestra el nombre, como en la fila.
-   Centrada (Juan, 16-dic-2026, T8 de specs/2026-12-16-moments-v3: «la opción seleccionada tiene que estar centrada justo
-   en el centro del menú»): con centrada: true (solo la Barra del inicio), la fila se traslada para que la elegida quede al
-   centro del marco, con el resorte calmado; lo que cae fuera se corta en la orilla del vidrio y se desvanece. En la fila, ese
-   centro es el de la PANTALLA, no el del marco (Juan, 16-dic-2026: «el botón de la cámara del menú de navegación debe estar
-   justo debajo del botón del obturador»): la Cámara queda en el mismo x que el obturador de Moments. Deslizar de
-   lado arrastra la fila y elige la que pasa por el centro (al soltar se abre); deslizar de arriba abajo no es del menú (lo
-   deja a los botones). Decisión 064 (docs/decisiones/064-camara-al-centro.md)
-   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, nv, centrada, abreAlRecorrer }) → { elegir(i|el, {animar, aviso}),
-   sel(), medir(), eje(e, invertido, estira), escala(k), estado() }. Lo revisa .github/menu-unico.js. */
+   Con rueda: true (los dos menús de navegación: el del inicio y el del Tablero), la forma es una rueda con lupa (rueda(), abajo):
+   la elegida queda al centro de la PANTALLA, justo debajo del obturador de Moments. Decisiones 064 y 269.
+   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, rueda, abreAlRecorrer }) → { elegir(i|el, {animar}),
+   sel(), medir(), eje(e, invertido, estira), escala(k), estado() } y, en la rueda, solo(botones, deja, vuelve). Lo revisa .github/menu-unico.js. */
 (function (w, d) {
   if (w.SAMenu) return;
   var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -10183,12 +10218,11 @@
   var CSS = ".sa-menu{position:relative;display:block;box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;scrollbar-width:none;overscroll-behavior:contain}" +
     ".sa-menu::-webkit-scrollbar{display:none}.sa-menu[data-eje=x]{max-width:100%;overflow:visible}.sa-menu[data-eje=y]{max-height:100%;overflow:visible}" +
     ".sa-menu.sa-menu-larga[data-eje=x]{overflow-x:auto;overflow-y:hidden;touch-action:pan-x}.sa-menu.sa-menu-larga[data-eje=y]{overflow-y:auto;overflow-x:hidden;touch-action:pan-y}" +
-    ".sa-menu.sa-menu-centrada{overflow:hidden}" +
     ".sa-menu.sa-menu-vidrio{border-radius:999px;background:var(--vid-barra);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz),var(--vid-sombra)}" +
     ".sa-menu>.sa-menu-op{position:absolute;left:0;top:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--vid-ico,rgba(46,42,85,.78));cursor:pointer;overflow:hidden;z-index:1;transform-origin:50% 50%;flex:none;display:block;min-width:0;min-height:0;border-radius:22px;font-size:0;letter-spacing:-.01em;transition:color .3s ease}" +
     ".sa-menu>.sa-menu-op[hidden]{display:none}.sa-menu>.sa-menu-op[aria-selected=true]{color:var(--vid-nom-on,#B3553E)}.sa-menu>.sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,#E9826A)}" +
     ".sa-menu>.sa-menu-op svg{position:absolute;left:0;top:0;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 50%}" +
-    ".sa-menu>.sa-menu-op .sa-menu-nom{position:absolute;left:0;top:0;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:600;line-height:1;pointer-events:none}" +
+    ".sa-menu>.sa-menu-op .sa-menu-nom{position:absolute;left:0;top:0;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-family:Montserrat,-apple-system,system-ui,sans-serif;font-weight:600;line-height:1;pointer-events:none}" +
     ".sa-menu>.sa-menu-op:focus-visible{outline:2px solid #E9826A;outline-offset:-2px}" +
     ".sa-menu>.sa-menu-pil,.sa-menu>.sa-menu-fant{position:absolute;left:0;top:0;border-radius:999px;background:var(--vid-pil,#FFFFFF);box-shadow:0 2px 10px -2px rgba(0,0,0,.18),inset 0 0 0 .5px rgba(0,0,0,.04);pointer-events:none;z-index:0}" +
     ".sa-menu>.sa-menu-fant{opacity:0}";
@@ -10215,12 +10249,258 @@
     var sv = b.querySelector("svg"); if (sv) sv.setAttribute("aria-hidden", "true");
   }
 
+  /* ── LA RUEDA (Juan, 31-dic-2026, banco «El menú como perilla»: «Me gusta la de crece al tocarla, pero la perilla se mantiene igual. Lo único
+     que crece debería ser la lupa, con el ícono. Todo lo demás permanece del mismo tamaño»). La forma de los dos menús de navegación
+     (rueda: true): una perilla en la orilla, abajo de pie y a la izquierda acostado, con los mismos botones de la tabla. El que llega
+     al centro salta a la lupa; el que sale baja a su lugar. Con más de seis opciones da vueltas sin fin; con menos tiene topes.
+     · Girar: pegada al dedo; con impulso sigue, frena y queda justo en una opción. Tocar un ícono lo abre; tocarla mientras gira la para.
+     · La lupa crece desde el primer toque y vuelve 0,9 s después de quedar quieta, al abrir o al tocar fuera.
+     · Vibra: un tic por opción que cruza el centro y un golpe firme al elegir. No suena (Decisión 158).
+     · Para quien no ve la pantalla, todas las opciones siguen siendo botones con su nombre, también las que no se ven.
+     · La elegida va al centro de la pantalla, no del marco. Decisión 064 (docs/decisiones/064-camara-al-centro.md)
+     · Quieta no trabaja: un bucle, solo mientras algo se mueve. Decisión 269 (docs/decisiones/269-el-menu-es-una-rueda.md) ── */
+  var RU = { R: 121, alto: 90, aro: 92, sube: [99, 119], lupa: [28, 44], ico: 21, zona: 44, nombre: 55, letra: 13.5, paso: 28 * Math.PI / 180, vueltas: 6,   // medidas a escala 1; [quieta, en uso]
+    freno: 3.1, tope: 42, impulso: 2.8, tiembla: .06, salto: 27, aire: .3, vuelve_ms: 900, libre: 8 };
+  CSS += ".sa-menu.sa-menu-rueda{left:calc(50% - var(--ru-r));bottom:calc(-1*var(--ru-b,max(18px,env(safe-area-inset-bottom,0px) + 8px)));}" +
+    ".sa-menu.sa-menu-rueda[data-eje=y]{left:calc(-1*var(--ru-i,0px));bottom:auto;top:calc(var(--ru-y,50%) - var(--ru-r))}" +
+    ".sa-menu-rueda>.sa-menu-dial{position:absolute;pointer-events:var(--ru-dedo,auto);cursor:grab;padding:0 0 max(0px,env(safe-area-inset-bottom,0px) - 14px) max(0px,env(safe-area-inset-left,0px) - 14px)}.sa-menu-dial>i{position:absolute;inset:0;border-radius:50%}.sa-menu-dial>i:first-child{inset:-16px}" +
+    ".sa-menu-dial>.sa-menu-hoyo{inset:21.5%;background:linear-gradient(180deg,rgba(20,20,45,.13),rgba(255,255,255,.1) 62%);box-shadow:inset 0 9px 16px -9px rgba(20,20,45,.5),0 0 0 1px var(--vid-luz)}.sa-menu-dial svg{display:block;width:100%;height:100%;color:var(--vid-ico)}" +
+    ".sa-menu-rueda>.sa-menu-pil{pointer-events:var(--ru-dedo,auto);cursor:pointer;background-color:var(--vid-lupa,#FFFFFF);background-image:radial-gradient(circle at 50% 104%,rgba(233,130,106,.34),rgba(233,130,106,0) 44%),radial-gradient(circle,rgba(255,255,255,0) 60%,rgba(255,255,255,.42) 96%);box-shadow:0 10px 24px -8px rgba(20,20,45,.55),0 0 0 1px rgba(46,42,85,.14),inset 0 0 0 2px var(--vid-luz)}" +
+    ".sa-menu-rueda>.sa-menu-op{overflow:visible;border-radius:50%;z-index:2;pointer-events:var(--ru-dedo,auto)}.sa-menu-rueda>.sa-menu-op.sa-menu-lejos{pointer-events:none}.sa-menu-rueda>.sa-menu-op[aria-selected=true]{z-index:1}.sa-menu-rueda>.sa-menu-op svg{left:50%;top:50%}" +
+    ".sa-menu-rueda>.sa-menu-op .sa-menu-nom{opacity:0;color:var(--vid-tx,#2A2652);line-height:1.3}.sa-menu-rueda[data-eje=y]>.sa-menu-op .sa-menu-nom{padding:.3em .75em;border-radius:99px;background:rgba(38,35,58,.94);color:#fff}" +
+    ".sa-menu-rueda>.sa-menu-op:focus-visible{outline-offset:2px}";
+  function mod(a, n) { return ((a % n) + n) % n; }
+  function tramo(a, b, x) { return sm((x - a) / (b - a)); }
+  /* La vibración: en la app, el puente «tactil» si la app lo avisa (html[data-tactil]); una app de antes, los golpes de la isla
+     (Decisión 069); fuera de la app, la del navegador si la tiene. Como mucho 24 suaves por segundo; ninguna pisa a la firme. */
+  var VIB = { suave: -1e9, firme: -1e9 };
+  function vibra(que) {
+    var t = performance.now(), f = que === "elige", app = w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma, sabe = d.documentElement.hasAttribute("data-tactil");
+    if (d.hidden || (que === "prepara" && !(app && sabe))) return;
+    if (que !== "prepara") { if (t - VIB.firme < 120 || (!f && t - VIB.suave < 42)) return; if (f) VIB.firme = t; else VIB.suave = t; }
+    try { if (app) app.postMessage(sabe ? { accion: "tactil", que: que } : { accion: "isla", golpe: f ? "aviso" : "vuelve" }); else if (w.navigator.vibrate) w.navigator.vibrate(f ? 16 : 5); } catch (e) {}
+  }
+  /* Las muescas del borde: se repiten en cada paso, así que basta girar una fracción */
+  function muescas() {
+    var p = ["", "", ""], n = [[97.4, 99.4], [92.6, 95.4], [90, 95.4]];
+    for (var i = -80; i <= 80; i++) [0, mod(i, 16) === 8 ? 2 : i % 4 ? -1 : 1].forEach(function (t) { if (t < 0) return; var a = i * RU.paso / 16, s = Math.sin(a), c = -Math.cos(a); p[t] += "M" + (s * n[t][0]).toFixed(1) + " " + (c * n[t][0]).toFixed(1) + "L" + (s * n[t][1]).toFixed(1) + " " + (c * n[t][1]).toFixed(1); });
+    return '<svg viewBox="-100 -100 200 200" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="' + p[0] + '" stroke-width=".8" opacity=".45"/><path d="' + p[1] + '" stroke-width=".6" opacity=".6"/><path d="' + p[2] + '" stroke-width="1.1"/></svg>';
+  }
+
+  function rueda(marco, o) {
+    var M = { bs: [], V: [], n: 0, sin: false, ele: 0, sel: 0, ant: 0, x: 0, v: 0, vv: 0, modo: "quieto", meta: 0, om: 11, z: 1, eje: "x", kp: +o.escala || 1, k: 1, solo: null, raf: 0, t: 0, dedo: null, arr: 0, abre: null, mudo: true,
+      on: false, cabe: 1, G: { x: 0, v: 0, meta: 0 }, P: { x: 1, v: 0, meta: 1 }, ve: 1 }, it = [], reloj = 0, rt = 0;
+    function mk(c, p) { var e = d.createElement("i"); e.className = c; e.setAttribute("aria-hidden", "true"); p.appendChild(e); return e; }
+    marco.classList.add("sa-menu", "sa-menu-rueda"); marco.setAttribute("role", "tablist"); marco.style.position = "absolute"; marco.style.pointerEvents = "none"; marco.style.maxWidth = marco.style.maxHeight = "none";
+    var dial = mk("sa-menu sa-menu-dial" + (o.vidrio ? " sa-menu-vidrio" : ""), marco); mk("", dial); mk("sa-menu-hoyo", dial); var gira = mk("", dial), pil = mk("sa-menu-pil", marco); gira.innerHTML = muescas();
+    marco.insertBefore(pil, marco.firstChild); marco.insertBefore(dial, pil);
+    M.bs = [].slice.call(o.botones || marco.querySelectorAll("button"));
+    M.bs.forEach(function (b, i) {
+      preparar(b); if (b.parentNode !== marco) marco.appendChild(b);
+      b.addEventListener("click", function () { if (i === M.ele && !RM) { M.P.v = -2.6; despertar(); } va(i, true); crece(false); });
+      b.addEventListener("focus", function () { if (!M.dedo && i !== M.ele && !b.hidden) va(i, true); });   // un lector de pantalla llegó a esta opción: viene a la lupa, sin abrirse
+    });
+    M.ele = Math.max(0, o.sel != null ? +o.sel : 0);
+
+    /* ── Quién está y dónde ── */
+    function sale(b) { return !b.hidden && !(M.solo && M.solo.indexOf(b) < 0); }
+    function de(p) { return M.V[mod(p, M.n)]; }                       // la opción que está en un lugar de la rueda
+    function marca() { M.bs.forEach(function (b, i) { var on = i === M.ele; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; b.inert = !!(M.solo && !sale(b)); }); medidaBoton(); }
+    function medidaBoton() { M.V.forEach(function (i) { var o = it[i], q = (i === M.ele ? 2 * lerp(RU.lupa[0], RU.lupa[1], M.G.meta) : RU.zona) * M.k; if (o.d !== q) { o.d = q; M.bs[i].style.width = M.bs[i].style.height = q + "px"; } }); }
+    function medir() {
+      var V = []; M.bs.forEach(function (b, i) { if (sale(b)) V.push(i); });
+      var cambio = V.join() !== M.V.join(), vert = M.eje === "y", W = d.documentElement.clientWidth || w.innerWidth, H = w.innerHeight, k = M.k = M.kp * Math.min(1, Math.min(W, H) / 375), cs;
+      M.V = V; M.n = V.length; M.sin = M.n > RU.vueltas;
+      marco.setAttribute("data-eje", M.eje); marco.style.setProperty("--ru-r", RU.R * k + "px"); cs = getComputedStyle(dial); M.s = parseFloat(vert ? cs.paddingLeft : cs.paddingBottom) || 0;
+      marco.style[vert ? "height" : "width"] = 2 * RU.R * k + "px"; marco.style[vert ? "width" : "height"] = RU.alto * k + M.s + "px";
+      var c = (RU.sube[0] + RU.lupa[0]) * k; M.cx = vert ? RU.alto * k + M.s - c : RU.R * k; M.cy = vert ? RU.R * k : c;   // el centro de la perilla, en el marco (queda pasada la orilla)
+      dial.style.width = dial.style.height = 2 * RU.R * k + "px"; dial.style.left = M.cx - RU.R * k + "px"; dial.style.top = M.cy - RU.R * k + "px"; pil.style.width = pil.style.height = 2 * RU.lupa[1] * k + "px";
+      M.bs.forEach(function (b, i) {
+        var o = it[i] || (it[i] = { s: 0, sv: 0, j: 0, jv: 0, q: 0, qv: 0 }), l = 2 * RU.lupa[1] * k * .68; o.svg = b.querySelector("svg"); o.nom = b.querySelector(".sa-menu-nom"); o.ve = null;
+        if (o.svg) { o.svg.style.width = o.svg.style.height = l + "px"; o.svg.style.margin = -l / 2 + "px"; } o.nom.style.fontSize = RU.letra * k * (vert ? .85 : 1) + "px"; o.nom.style.width = vert ? "" : 200 * k + "px"; o.nom.style.textAlign = vert ? "" : "center"; o.nom.style.transformOrigin = vert ? "0 50%" : "50% 50%";
+      });
+      if (cambio || M.modo === "quieto") asentar(); else pintar(); return api;
+    }
+    /* todo en su lugar, sin movimiento */
+    function asentar() {
+      if (!M.n) return; var p = M.V.indexOf(M.ele); if (p < 0) { p = 0; M.ele = M.V[0]; }
+      M.x = M.meta = M.sel = p; M.v = M.vv = 0; M.modo = "quieto"; M.abre = null;
+      it.forEach(function (o, i) { o.s = i === M.ele ? 1 : 0; o.sv = o.j = o.jv = o.q = o.qv = 0; }); marca(); pintar();
+    }
+
+    /* ── El motor: x = dónde está la rueda, en opciones; v = opciones por segundo; sel = la del centro ── */
+    function tope(x) { return M.sin ? x : cl(x, 0, M.n - 1); }
+    function cruza() {
+      while (Math.abs(M.x - M.sel) > .5 + RU.tiembla) {
+        var s = M.x > M.sel ? 1 : -1; if (tope(M.sel + s) !== M.sel + s) break; M.ant = M.sel; M.sel += s;
+        if (!M.mudo) { M.ele = de(M.sel); marca(); vibra("muesca"); } salta();
+      }
+    }
+    function iman(meta, om, z) { M.modo = "iman"; M.meta = tope(meta); M.om = om || 11; M.z = z || 1; if (RM) { M.x = M.meta; cruza(); reposa(); } despertar(); }
+    /* con impulso gira y frena justo en una opción (nunca más de una vuelta); sin él, la más cercana */
+    function lanza(v) {
+      var t = M.sin ? Math.min(RU.tope, RU.freno * (M.n - 1) * .8) : RU.tope; v = cl(v, -t, t);
+      if (RM || Math.abs(v) < RU.impulso) { M.v = v; return iman(Math.round(M.x + (RM ? 0 : v * .12)), 13, .86); }
+      var s = v > 0 ? 1 : -1, m = Math.round(M.x + v / RU.freno); if ((m - M.x) * s < .35) m += s;
+      M.modo = "gira"; M.meta = tope(m); M.v = (M.meta - M.x) * RU.freno; despertar();
+    }
+    function reposa() { M.x = M.meta; M.v = 0; M.modo = "quieto"; M.mudo = true; var b = M.abre; M.abre = null; if (b && M.bs[M.ele] === b) b.click(); }
+    function mueve(h) {
+      if (M.modo === "gira") { var r = (M.meta - M.x) * Math.exp(-RU.freno * h); M.x = M.meta - r; M.v = r * RU.freno; if (Math.abs(r) < .62) { M.modo = "iman"; M.om = 9; M.z = 1; } }
+      else if (M.modo === "iman") { var q = muelle(M.x, M.v, M.meta, M.om * M.om, M.z, h); M.x = q[0]; M.v = q[1]; }
+      cruza(); if (M.modo === "iman" && Math.abs(M.x - M.meta) < .003 && Math.abs(M.v) < .03) reposa();
+    }
+    /* Ir a una opción por el camino más corto (tocarla, el teclado o la página): la elegida es ella desde ya */
+    function va(i, animar) {
+      var p = M.V.indexOf(i); if (p < 0) { if (M.bs[i] && !M.bs[i].hidden) M.ele = i; return; } if (i === M.ele && M.modo === "quieto") return;
+      M.ele = i; M.mudo = true; M.abre = null; marca(); if (RM || !animar) return asentar();
+      var u = p - mod(M.sel, M.n); if (M.sin) u = mod(u + M.n / 2, M.n) - M.n / 2; iman(M.sel + Math.round(u), 12, 1);
+    }
+
+    /* ── El salto: s = cuánto tiene de la lupa; j = qué tan alto va; q = cuánto se aplasta. Girando rápido no hay salto ── */
+    function salta() {
+      if (RM) return; var k = 1 - tramo(6, 14, Math.max(M.vv, Math.abs(M.v))), v0 = 4 * RU.salto / RU.aire * Math.sqrt(k), b = it[de(M.ant)]; if (k < .05) return;
+      it[de(M.sel)].jv = v0; if (b.s > .4) b.jv = v0 * .62;
+    }
+    function brinca(h, rp) {
+      var viva = false, g = 8 * RU.salto / (RU.aire * RU.aire), en = de(M.sel);
+      M.V.forEach(function (i) {
+        var o = it[i], m = i === en ? 1 : 0, r; if (o.s === m && !o.sv && !o.j && !o.jv && !o.q && !o.qv) return; viva = true;
+        r = muelle(o.s, o.sv, m, Math.pow(lerp(17, 40, rp), 2), m ? .74 : .95, h); o.s = r[0]; o.sv = r[1];
+        if (o.j > 0 || o.jv > 0) { o.jv -= g * h; o.j += o.jv * h; if (o.j <= 0) { o.j = 0; o.qv += o.jv * .021; if (m) M.P.v += o.jv * .0022; o.jv = o.jv < -190 ? -o.jv * .26 : 0; } }
+        r = muelle(o.q, o.qv, 0, 900, .43, h); o.q = r[0]; o.qv = r[1];
+        if (Math.abs(m - o.s) < .002 && Math.abs(o.sv) < .03) { o.s = m; o.sv = 0; } if (Math.abs(o.q) < .002 && Math.abs(o.qv) < .05) o.q = o.qv = 0;
+      });
+      return viva;
+    }
+
+    /* ── Pintar. La cuenta va de pie, desde el centro de la perilla; acostada es la misma girada un cuarto. Solo cambia de tamaño la lupa, con su ícono ── */
+    function pintar() {
+      if (!M.n) return; var k = M.k, g = M.cabe < 1 ? Math.min(M.G.x, M.cabe) : M.G.x, vert = M.eje === "y", x = RM ? M.sel : M.x, l = lerp(RU.lupa[0], RU.lupa[1], g), S = lerp(RU.sube[0], RU.sube[1], g), rp = RM ? 0 : tramo(5, 15, M.vv), n0 = Math.round(x), r0 = x - n0;
+      function lug(X, Y) { return vert ? [M.cx - Y * k, M.cy + X * k] : [M.cx + X * k, M.cy + Y * k]; }
+      var xm = n0 + (r0 < 0 ? -1 : 1) * .5 * Math.pow(Math.abs(r0) * 2, 1 + .28 * (1 - tramo(1.5, 7, M.vv))), c = lug(0, -S), z1 = RU.lupa[1] * k;   // entre dos opciones se resiste un poquito
+      gira.style.transform = "rotate(" + ((vert ? 90 : 0) - (xm - Math.floor(xm)) * RU.paso * 180 / Math.PI).toFixed(2) + "deg)";
+      pil.style.transform = "translate(" + (c[0] - z1).toFixed(2) + "px," + (c[1] - z1).toFixed(2) + "px) scale(" + (l / RU.lupa[1] * M.P.x).toFixed(4) + ")";
+      M.V.forEach(function (i, p) {
+        var o = it[i], b = M.bs[i], u = p - x; if (M.sin) u = mod(u + M.n / 2, M.n) - M.n / 2; var a = Math.abs(u), sg = u < 0 ? -1 : 1;
+        var s = RM ? +(a < .5) : lerp(o.s, tramo(.62, .1, a), rp), sc = cl(s), ud = RM ? u : sg * lerp(lerp(a < 1 ? a + (1 - a) * .38 : a, a * .24, s), a, rp), an = ud * RU.paso, co = Math.cos(an);   // la que espera se queda junto a la lupa hasta que le toca
+        var ve = Math.abs(an) < 1.5; if (ve !== o.ve) { o.ve = ve; b.classList.toggle("sa-menu-lejos", !ve); if (!ve) { b.style.opacity = "0"; c = lug(0, -RU.aro); b.style.transform = "translate(" + (c[0] - o.d / 2).toFixed(1) + "px," + (c[1] - o.d / 2).toFixed(1) + "px)"; } } if (!ve) return;
+        var ra = lerp(RU.aro, S, s) + o.j * l / 58, X = Math.sin(an) * ra, Y = -co * ra, q = Math.hypot(X, Y + S) / l, ab = q < 1 ? 1 + .35 * (1 - q) * sc : 1; X *= ab; Y = -S + (Y + S) * ab;
+        var t = lug(X, Y), bx = t[0] - o.d / 2, by = t[1] - o.d / 2, dn = tramo(1.25, .15, q), zi = lerp(RU.ico / (2 * RU.lupa[1] * .68), l / RU.lupa[1], dn);
+        var es = 1 + cl(o.jv * .00042, -.09, .13) + o.q, ex = (1 - (es - 1) * .72) * (1 - .22 * tramo(.45, .85, q) * tramo(1.25, .95, q));   // contra el borde del vidrio se aplasta
+        b.style.transform = "translate(" + bx.toFixed(2) + "px," + by.toFixed(2) + "px)"; b.style.opacity = (tramo(0, .5, co) * M.ve).toFixed(3);
+        if (o.svg) o.svg.style.transform = "scale(" + (zi * (vert ? es : ex)).toFixed(4) + "," + (zi * (vert ? ex : es)).toFixed(4) + ")";
+        var no = lerp(tramo(.42, .92, sc), tramo(.57, .4, a), rp) * (vert ? g : 1); if (no < .01) { if (o.no) o.nom.style.opacity = o.no = 0; return; } o.no = 1;
+        var nn = vert ? lug(l + 17, -RU.sube[0]) : lug(RM ? 0 : sg * (1 - sc) * 20, -RU.nombre), al = RU.letra * k * (vert ? .8 : .65);   // acostada, el nombre va en su pastilla debajo de la lupa, solo en uso
+        o.nom.style.opacity = no.toFixed(3); o.nom.style.transform = "translate(" + (nn[0] - bx - (vert ? 0 : 100 * k)).toFixed(2) + "px," + (nn[1] - by - al).toFixed(2) + "px)";
+      });
+    }
+
+    /* ── Un solo bucle, solo mientras algo se mueve ── */
+    function res(r, om, z, h) { if (Math.abs(r.meta - r.x) < .0015 && Math.abs(r.v) < .02) { r.x = r.meta; r.v = 0; return false; } var q = muelle(r.x, r.v, r.meta, om * om, z, h); r.x = q[0]; r.v = q[1]; return true; }
+    function despertar() { if (!M.raf) { M.t = 0; M.raf = requestAnimationFrame(tic); } }
+    function tic(now) {
+      M.raf = 0; var H = M.t ? cl((now - M.t) / 1000, .001, .05) : 1 / 60, viva = false, m = Math.ceil(H / .004), h = H / m; M.t = now;
+      var vm = M.modo === "dedo" && now - M.dedoT > 70 ? 0 : Math.abs(M.v); M.vv += (vm - M.vv) * Math.min(1, H * 18); if (M.vv < .04 && !vm) M.vv = 0; else viva = true;
+      if (RM) { M.G.x = M.G.meta; M.P.x = M.ve = 1; } else for (var i = 0; i < m; i++) {
+        if (M.modo === "gira" || M.modo === "iman") mueve(h);
+        var r = tramo(5, 15, M.vv); viva = false; if (brinca(h, r)) viva = true; if (res(M.G, M.G.meta ? 19 : 14, M.G.meta ? .72 : .95, h)) viva = true; if (res(M.P, 24, .62, h)) viva = true; if (M.ve < 1) { M.ve = Math.min(1, M.ve + h / .18); viva = true; }
+      }
+      if (M.vv || M.modo === "gira" || M.modo === "iman") viva = true;
+      pintar(); if (viva && !M.raf) M.raf = requestAnimationFrame(tic);
+    }
+
+    /* ── La lupa crece al tocar y vuelve sola; al tocar fuera, ya ── */
+    function fuera(e) { if (!marco.contains(e.target)) crece(false); }
+    function crece(on) {
+      clearTimeout(reloj); if (on) espera(); if (M.on === !!on) return; M.on = !!on; if (on) M.cabe = creceHasta(); M.G.meta = on ? M.cabe : 0; medidaBoton(); despertar();
+      if (on) d.addEventListener("pointerdown", fuera, true); else d.removeEventListener("pointerdown", fuera, true);
+    }
+    function espera() { clearTimeout(reloj); reloj = setTimeout(function () { if (M.dedo || M.modo !== "quieto") espera(); else crece(false); }, RU.vuelve_ms); }
+
+    /* ── El dedo ── */
+    function lugar(e) { var r = marco.getBoundingClientRect(), z = r.width / marco.offsetWidth || 1, x = (e.clientX - r.left) / z - M.cx, y = (e.clientY - r.top) / z - M.cy; return M.eje === "y" ? { x: y / M.k, y: -x / M.k } : { x: x / M.k, y: y / M.k }; }   // en la cuenta de pie
+    /* Cuánto puede crecer la lupa (1: todo). En una pantalla baja (375 × 667) crecida tapaba «Iniciar llamada»: crece hasta quedar a RU.libre px de
+       lo que la página dice que tiene arriba (o.arriba). Se mide solo al tocarla. */
+    function creceHasta() {
+      if (!o.arriba || M.eje === "y") return 1; var k = M.k, q = marco.getBoundingClientRect(), x = q.left + M.cx, y = q.top + M.cy, L = [].map.call(o.arriba() || [], function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width && r.height; });
+      for (var t = 1; t > 0; t -= .02) { var cy = y - lerp(RU.sube[0], RU.sube[1], t) * k, l = lerp(RU.lupa[0], RU.lupa[1], t) * k + RU.libre; if (!L.some(function (r) { return Math.hypot(x - cl(x, r.left, r.right), cy - cl(cy, r.top, r.bottom)) < l; })) return t; }
+      return 0;
+    }
+    /* cuánto gira la perilla con lo que se movió el dedo, en opciones: lo que avanzó a lo largo del borde (de lado, casi todo cuenta: no se frena en las orillas) */
+    function avance(a, p) { var t = cl(Math.atan2(p.x, Math.max(60, -p.y)), -.8, .8); return ((p.x - a.x) * Math.cos(t) + (p.y - a.y) * Math.sin(t)) / (RU.sube[0] * RU.paso); }
+    function cual(p) {   // cuántas opciones hay del centro a la que tocó (0: la de la lupa)
+      if (Math.hypot(p.x, p.y + lerp(RU.sube[0], RU.sube[1], M.G.meta)) <= lerp(RU.lupa[0], RU.lupa[1], M.G.meta) + 5 || (Math.abs(p.x) < 40 && p.y > -RU.sube[0])) return 0;
+      var r = Math.round(Math.atan2(p.x, Math.max(8, -p.y)) / RU.paso) || (p.x < 0 ? -1 : 1); return tope(M.sel + cl(r, -3, 3)) - M.sel;
+    }
+    function baja(e) {
+      if (e.button > 0 || M.dedo || e.isPrimary === false || !M.n) return; var p = lugar(e);
+      M.dedo = { id: e.pointerId, p: p, x: e.clientX, y: e.clientY, t: e.timeStamp, u: p, de: M.ele, lejos: false, giraba: M.modo !== "quieto" && Math.abs(M.v) > .9, x0: M.x, m: [[e.timeStamp, M.x]] };
+      M.arr = 0; M.abre = null; if (M.modo !== "quieto") { M.modo = "dedo"; M.v = 0; } vibra("prepara"); crece(true);
+    }
+    function sigue(e) {
+      var D = M.dedo; if (!D || D.id !== e.pointerId) return; var p = lugar(e);
+      if (!D.lejos) {
+        var dx = Math.abs(p.x - D.p.x), dy = D.p.y - p.y; if (Math.hypot(e.clientX - D.x, e.clientY - D.y) <= DEDO_PX) return;
+        if (cual(D.p) === 0 && dy > dx) { suelta({ pointerId: D.id, type: "pointercancel" }); return; }   // de la lupa hacia afuera no es girar: es del botón (la Cámara abre Moments, Decisión 064)
+        D.lejos = true; D.m = [[Math.max(D.t, e.timeStamp - 40), D.x0]]; M.mudo = false; try { marco.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      D.x0 -= avance(D.u, p); D.u = p; var x = D.x0; if (!M.sin) x = x < 0 ? x * .35 : x > M.n - 1 ? M.n - 1 + (x - M.n + 1) * .35 : x;
+      D.m.push([e.timeStamp, D.x0]); while (D.m.length > 2 && e.timeStamp - D.m[0][0] > 90) D.m.shift();
+      var A = D.m[0]; M.v = e.timeStamp > A[0] ? (D.x0 - A[1]) / (e.timeStamp - A[0]) * 1000 : 0; M.modo = "dedo"; M.dedoT = performance.now(); M.x = x; cruza(); if (RM) pintar(); else despertar();
+    }
+    function suelta(e) {
+      var D = M.dedo; if (!D || D.id !== e.pointerId) return; M.dedo = null; try { marco.releasePointerCapture(e.pointerId); } catch (x) {} espera();
+      var no = e.type !== "pointerup";
+      if (D.lejos) {
+        M.arr = Date.now(); if (e.stopPropagation) e.stopPropagation(); var u = D.m[D.m.length - 1], v = no ? 0 : M.v * (1 - tramo(45, 95, e.timeStamp - u[0]));
+        lanza(v); var b = M.bs[de(M.meta)]; if (!no && b !== M.bs[D.de] && abreAlRecorrer()) { if (M.modo === "quieto") b.click(); else M.abre = b; } return;   // acostado, al quedar quieta se abre (Decisión 082)
+      }
+      if (M.modo === "dedo") iman(Math.round(M.x), 13);
+      if (no) return; if (D.giraba) { M.arr = Date.now(); if (e.stopPropagation) e.stopPropagation(); return; }   // tocarla mientras gira la para: no abre
+      vibra("elige");
+    }
+    function abreAlRecorrer() { var a = o.abreAlRecorrer; return typeof a === "function" ? !!a() : a !== false; }
+    marco.addEventListener("pointerdown", baja); marco.addEventListener("pointermove", sigue); marco.addEventListener("pointerup", suelta, true); marco.addEventListener("pointercancel", suelta, true); marco.addEventListener("lostpointercapture", suelta);
+    d.addEventListener("visibilitychange", function () { if (d.hidden && M.dedo) suelta({ pointerId: M.dedo.id, type: "pointercancel" }); });
+    /* el click que llega después de girar no abre; el que cae entre dos botones es del más cercano: ningún toque muere */
+    marco.addEventListener("click", function (e) {
+      if (e.isTrusted && e.detail && Date.now() - M.arr < 500) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (!e.target.closest("button") && M.n) { var b = M.bs[de(M.sel + cual(lugar(e)))]; if (b) b.click(); }
+    }, true);
+    marco.addEventListener("keydown", function (e) {
+      var n = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, PageDown: 3, PageUp: -3 }[e.key], p = M.V.indexOf(M.ele), q = e.key === "Home" ? 0 : e.key === "End" ? M.n - 1 : n ? (M.sin ? mod(p + n, M.n) : cl(p + n, 0, M.n - 1)) : -1;
+      if (e.key === "Escape") crece(false); if (q < 0 || !M.n || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); e.stopPropagation(); crece(true); vibra("muesca"); va(M.V[q], true); M.bs[M.V[q]].focus({ preventScroll: true });
+    });
+    /* la rueda del mouse: un paso, una opción; con dos dedos en el trackpad, pegada a ellos */
+    marco.addEventListener("wheel", function (e) {
+      e.preventDefault(); if (M.dedo || !M.n) return; var q = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; crece(true); M.mudo = false; M.abre = null;
+      if (e.deltaMode || (Math.abs(q) >= 80 && !e.deltaX)) return iman(Math.round(M.modo === "quieto" ? M.x : M.meta) + (q > 0 ? 1 : -1), 12);
+      M.modo = "dedo"; M.v = 0; M.meta = Math.round(M.x = tope(M.x + cl(q, -90, 90) / 78)); cruza(); despertar(); clearTimeout(rt); rt = setTimeout(function () { if (!M.dedo && M.modo === "dedo") iman(Math.round(M.x), 13); }, 90);
+    }, { passive: false });
+    w.addEventListener("resize", function () { if (marco.isConnected) medir(); });
+
+    var api = {
+      el: marco, medir: medir,
+      elegir: function (i, op) { if (typeof i === "string") { var s = i; i = M.bs.filter(function (b) { return b.getAttribute("data-k") === s || b.id === s; })[0]; } if (typeof i !== "number") i = M.bs.indexOf(i); if (M.bs[i] && !M.bs[i].hidden) va(i, !!(op && op.animar)); return api; },
+      sel: function () { return M.bs[M.ele] || null; }, botones: function () { return M.bs.slice(); },
+      eje: function (e) { M.eje = e === "y" ? "y" : "x"; marco.style.width = marco.style.height = ""; return medir(); },
+      escala: function (k) { M.kp = +k || 1; return medir(); },
+      /* solo estas opciones (Health y Body, Decisión 263); sin lista, todas otra vez, con «vuelve» elegida. No toca su «hidden» */
+      solo: function (L, deja, vuelve) { M.solo = L && L.length ? L.slice() : null; if (M.solo ? M.solo.indexOf(M.bs[M.ele]) < 0 : vuelve) M.ele = Math.max(0, M.bs.indexOf(M.solo ? M.solo[0] : vuelve)); M.modo = "quieto"; M.ve = RM ? 1 : 0; medir(); despertar(); return api; },
+      estado: function () {
+        var r = pil.getBoundingClientRect(), vert = M.eje === "y", q = marco.getBoundingClientRect();
+        return { rueda: true, sel: M.ele, eje: M.eje, inv: false, estira: "", ef: "rueda", quieto: M.modo === "quieto" && !M.raf, larga: false, largo: Math.round(2 * RU.R * M.k), centrada: true, abierta: !!M.on, opciones: M.n, x: M.x, desvio: Math.round((vert ? r.top + r.height / 2 - q.top - q.height / 2 : r.left + r.width / 2 - (d.documentElement.clientWidth || w.innerWidth) / 2) * 10) / 10 };
+      }
+    };
+    marco.__saMenu = api; medir(); return api;
+  }
+
   function crear(marco, o) {
-    o = o || {}; hoja();
+    o = o || {}; hoja(); if (o.rueda) return rueda(marco, o);
     var M = { marco: marco, eje: o.eje === "y" ? "y" : "x", inv: !!o.invertido, est: o.estira === "izq" ? "izq" : o.estira ? "der" : "", k: +o.escala || 1, bs: [], sel: 0, w: [], vw: [], lab: [], lsc: [], vlsc: [], raf: 0, tPrev: 0, quieto: true,
-      I: { a: 0, b: 0, va: 0, vb: 0, n: 0, sq: 0, vsq: 0, op: 1, ef: "desliza", t: 1, c0: 0, w0: 0, n0: 0, dir: 1, aterriza: true, fant: null }, dedo: null, largo: 0, g: null, alSoltar: o.alSoltar || null, alRec: o.abreAlRecorrer,
-      cen: !!o.centrada, off: 0, voff: 0, lf: 0, mid: 0 };   // centrada: off = cuánto se traslada la fila; lf = el largo del marco; mid = dónde cae el centro de la pantalla en el marco
-    marco.classList.add("sa-menu"); if (o.vidrio) marco.classList.add("sa-menu-vidrio"); if (M.cen) marco.classList.add("sa-menu-centrada"); marco.setAttribute("role", "tablist"); marco.setAttribute("data-eje", M.eje);
+      I: { a: 0, b: 0, va: 0, vb: 0, n: 0, sq: 0, vsq: 0, op: 1, ef: "desliza", t: 1, c0: 0, w0: 0, n0: 0, dir: 1, aterriza: true, fant: null }, dedo: null, largo: 0, g: null, alSoltar: o.alSoltar || null, alRec: o.abreAlRecorrer };
+    marco.classList.add("sa-menu"); if (o.vidrio) marco.classList.add("sa-menu-vidrio"); marco.setAttribute("role", "tablist"); marco.setAttribute("data-eje", M.eje);
     var pil = d.createElement("i"), fant = d.createElement("i"); pil.className = "sa-menu-pil"; fant.className = "sa-menu-fant"; pil.setAttribute("aria-hidden", "true"); fant.setAttribute("aria-hidden", "true");
     marco.insertBefore(fant, marco.firstChild); marco.insertBefore(pil, marco.firstChild);
     M.bs = [].slice.call(o.botones || marco.querySelectorAll("button"));
@@ -10252,26 +10532,9 @@
       marco.style[vert ? "height" : "width"] = T.fin.toFixed(1) + "px"; marco.style[vert ? "width" : "height"] = M.g.grueso.toFixed(1) + "px";
       marco.style[vert ? "maxWidth" : "maxHeight"] = "";
       var lf = vert ? marco.clientHeight : marco.clientWidth, cabe = lf >= T.fin - 1;
-      /* centrada: nunca se desliza como lista; la fila se traslada dentro del marco (su largo de verdad, lf) */
-      M.lf = M.cen ? (lf > 0 ? lf : T.fin) : T.fin; centroPantalla();
-      marco.classList.toggle("sa-menu-larga", !cabe && !M.cen);
+      marco.classList.toggle("sa-menu-larga", !cabe);
       asentar(); return M;
     }
-    /* centrada: en la fila, la meta es el centro de la PANTALLA (justo debajo del obturador de Moments), medido en el marco;
-       las demás se cortan en la orilla del vidrio, pero la elegida nunca: si el marco no llega tan lejos (pocas opciones en
-       una pantalla ancha), queda lo más cerca que cabe entera (metaDe). En la columna (acostado, el obturador va a la
-       derecha), el centro del marco. Decisión 064 (docs/decisiones/064-camara-al-centro.md) */
-    function centroPantalla() {
-      M.mid = M.lf / 2; if (!M.cen || M.eje === "y") return M.mid;
-      var r = marco.getBoundingClientRect(), vw = d.documentElement.clientWidth || w.innerWidth, s = marco.offsetWidth ? r.width / marco.offsetWidth : 1;
-      if (r.width > 0 && vw > 0 && s > 0) M.mid = cl((vw / 2 - r.left) / s - marco.clientLeft, 0, M.lf);
-      return M.mid;
-    }
-    function metaDe(g, sel, T) { var m = T.wd[sel] / 2 + g.pad; return M.lf < 2 * m ? M.lf / 2 : cl(M.mid, m, M.lf - m); }
-    /* centrada: el traslado que deja a la elegida en la meta (con el largo final de cada opción) */
-    function offMeta(g, sel) { if (!M.cen) return 0; var T = objetivo(g, sel); return metaDe(g, sel, T) - (T.st[sel] + T.wd[sel] / 2); }
-    /* y los topes al arrastrar: la primera o la última en la meta, ni un poco más (más allá cuesta: resiste) */
-    function offTopes(g) { var T = objetivo(g, M.sel), V = vis(); if (!V.length) return [0, 0]; var p = V[0], u = V[V.length - 1]; return [M.mid - (T.st[u] + T.wd[u] / 2), M.mid - (T.st[p] + T.wd[p] / 2)]; }
     /* todo en su lugar, sin movimiento (al abrir, al cambiar de tamaño, con «reducir movimiento») */
     function asentar() {
       if (!M.g) M.g = geo();
@@ -10279,7 +10542,6 @@
       M.w = T.wd.slice(); M.vw = T.wd.map(function () { return 0; });
       M.lab = T.wd.map(function (x, i) { return i === M.sel ? 1 : 0; }); M.lsc = T.wd.map(function () { return 1; }); M.vlsc = T.wd.map(function () { return 0; });
       I.a = T.st[M.sel]; I.b = T.st[M.sel] + T.wd[M.sel]; I.va = I.vb = 0; I.n = 0; I.sq = I.vsq = 0; I.op = 1; I.fant = null; I.t = 1; I.aterriza = true;
-      if (!(M.dedo && M.dedo.lejos)) { M.off = offMeta(g, M.sel); M.voff = 0; }   // centrada: la elegida al centro (el dedo arrastrando manda)
       M.bs.forEach(function (b, i) { b.setAttribute("aria-selected", String(i === M.sel)); });
       pintar(); verSel();
     }
@@ -10338,8 +10600,6 @@
       if (I.fant) { I.fant.t += h; if (I.fant.t >= EF.rellena.vacia_ms / 1000) I.fant = null; else quieto = false; }
       if (I.aterriza !== false) { var sq = muelle(I.sq, I.vsq, 0, EF.salta.k, EF.salta.z, h); I.sq = sq[0]; I.vsq = sq[1]; }
       if (Math.abs(I.a - A) > .3 || Math.abs(I.b - B) > .3 || Math.abs(I.va) > .5 || Math.abs(I.vb) > .5 || Math.abs(I.sq) > .002 || Math.abs(I.vsq) > .02) quieto = false;
-      /* centrada: la fila va con el resorte calmado hasta dejar a la elegida al centro (mientras el dedo arrastra, la lleva el dedo) */
-      if (M.cen && !(M.dedo && M.dedo.lejos)) { var om = muelle(M.off, M.voff, offMeta(g, sel), RES.k, EF.desliza.z, h); M.off = om[0]; M.voff = om[1]; if (Math.abs(om[0] - offMeta(g, sel)) > .3 || Math.abs(om[1]) > .5) quieto = false; }
       if (!(I.ef === "salta" && !I.aterriza) && Math.abs(I.n) > .01) { I.n *= Math.max(0, 1 - h * 14); quieto = false; }
       /* el nombre aparece cuando la píldora llega (en Salta, al caer; en Gota, cuando llega la punta; en Se rellena, al llenarse) */
       for (i = 0; i < n; i++) {
@@ -10353,8 +10613,8 @@
     }
     /* Pintar: u (a lo largo) → x o y; en la columna invertida (crece hacia arriba), u se cuenta desde abajo */
     function caja(a, b, th, nOff) {
-      var g = M.g, L = Math.max(0, b - a), c = (a + b) / 2 + M.off, cx, cy;   // M.off: el traslado de la fila (0 si no es centrada)
-      if (g.vert) { cy = M.inv ? (M.cen ? M.lf : M.largo) - c : c; cx = g.grueso / 2 + (nOff || 0); return { x: cx - th / 2, y: cy - L / 2, w: th, h: L }; }
+      var g = M.g, L = Math.max(0, b - a), c = (a + b) / 2, cx, cy;
+      if (g.vert) { cy = M.inv ? M.largo - c : c; cx = g.grueso / 2 + (nOff || 0); return { x: cx - th / 2, y: cy - L / 2, w: th, h: L }; }
       cx = c; cy = g.grueso / 2 - (nOff || 0); return { x: cx - L / 2, y: cy - th / 2, w: L, h: th };
     }
     /* Estirada: la caja de la columna crece de lado (hacia la derecha, o hacia la izquierda con "izq") hasta W */
@@ -10394,8 +10654,6 @@
         var b = M.bs[i]; if (b.hidden) continue;
         var rb = caja(u, u + M.w[i], g.cross); if (g.est) estirar(rb, anchoEst(i));
         poner(b, rb);
-        /* centrada: lo que llega a la orilla del marco se desvanece (lo de afuera ya lo corta el vidrio) */
-        if (M.cen) { var pc = u + M.w[i] / 2 + M.off, orilla = Math.min(pc, M.lf - pc); b.style.opacity = i === sel ? "" : sm(orilla / g.ranura).toFixed(3); }
         interior(b, i, cl((M.w[i] - g.ranura) / Math.max(1, g.pl[i] - g.ranura)), M.lab[i], M.lsc[i], rb.w);
         u += M.w[i] + g.hueco;
       }
@@ -10424,37 +10682,23 @@
     /* El dedo: deslizar sobre el menú (si cabe) mueve la píldora opción por opción; al soltar, se abre la última */
     function debajo(e) {
       var r = marco.getBoundingClientRect(), g = M.g; if (!g) return -1;
-      var u = (g.vert ? (M.inv ? (M.cen ? M.lf : M.largo) - (e.clientY - r.top + marco.scrollTop) : e.clientY - r.top + marco.scrollTop) : e.clientX - r.left + marco.scrollLeft) - M.off;
+      var u = (g.vert ? (M.inv ? M.largo - (e.clientY - r.top + marco.scrollTop) : e.clientY - r.top + marco.scrollTop) : e.clientX - r.left + marco.scrollLeft);
       var T = objetivo(g, M.sel), mejor = -1, dist = 1e9;
       M.bs.forEach(function (b, i) { if (b.hidden) return; var c = T.st[i] + M.w[i] / 2, dd = Math.abs(u - c); if (dd < dist) { dist = dd; mejor = i; } });
       return mejor;
     }
-    marco.addEventListener("pointerdown", function (e) { if (e.button > 0) return; M.dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, de: M.sel, lejos: false, off0: M.off }; });
-    /* centrada: arrastrar lleva la fila con el dedo y elige la que pasa por el centro (con un margen, para no temblar entre dos) */
-    function arrastrar(e) {
-      var D = M.dedo, g = M.g, du = g.vert ? (M.inv ? D.y - e.clientY : e.clientY - D.y) : e.clientX - D.x, tp = offTopes(g), o = D.off0 + du;
-      if (o < tp[0]) o = tp[0] - (tp[0] - o) * .35; else if (o > tp[1]) o = tp[1] + (o - tp[1]) * .35;
-      M.off = o; M.voff = 0;
-      var u = g.pad, mejor = -1, dist = 1e9, dSel = 1e9;
-      M.bs.forEach(function (b, i) { if (b.hidden) return; var dd = Math.abs(u + M.w[i] / 2 + o - M.mid); if (dd < dist) { dist = dd; mejor = i; } if (i === M.sel) dSel = dd; u += M.w[i] + g.hueco; });
-      if (mejor >= 0 && mejor !== M.sel && dist < dSel - 4 * g.k) elegir(mejor, { animar: true });
-      if (RM) pintar(); else despertar();
-    }
+    marco.addEventListener("pointerdown", function (e) { if (e.button > 0) return; M.dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, de: M.sel, lejos: false }; });
     marco.addEventListener("pointermove", function (e) {
       var D = M.dedo; if (!D || D.id !== e.pointerId) return;
       if (!D.lejos && Math.hypot(e.clientX - D.x, e.clientY - D.y) > DEDO_PX) {
-        /* centrada: un desliz a lo ancho del menú no es del menú (deslizar hacia arriba sobre la Cámara abre Moments) */
-        if (M.cen) { var dx = Math.abs(e.clientX - D.x), dy = Math.abs(e.clientY - D.y); if (M.eje === "y" ? dx > dy : dy > dx) { M.dedo = null; return; } }
         D.lejos = true; if (marco.classList.contains("sa-menu-larga")) { M.dedo = null; return; }   // si no cabe, deslizar es desplazar
         try { marco.setPointerCapture(e.pointerId); } catch (x) {}
       }
-      if (D.lejos && M.cen) { arrastrar(e); return; }
       if (D.lejos) { var i = debajo(e); if (i >= 0 && i !== M.sel) elegir(i, { animar: true }); }
     });
     function suelta(e) {
       var D = M.dedo; if (!D || D.id !== e.pointerId) return; M.dedo = null;
       try { marco.releasePointerCapture(e.pointerId); } catch (x) {}
-      if (D.lejos && M.cen) { if (RM) asentar(); else despertar(); }   // la fila vuelve a dejar a la elegida al centro
       if (!D.lejos || e.type === "pointercancel" || M.sel === D.de || !abreAlRecorrer()) return;
       /* deslizó y soltó en otra: se abre como si la hubiera tocado (sus propios oyentes), si la página lo quiere (abreAlRecorrer) */
       var b = M.bs[M.sel]; if (M.alSoltar) M.alSoltar(b, M.sel); else if (b) b.click();
@@ -10464,10 +10708,7 @@
        dedo y soltar abre la que quedó elegida? Sin la opción, sí (como siempre); false o una función que diga false: solo se
        resalta y se abre con un toque. La pregunta se hace al soltar, así sirve el estado de ese momento (de pie o acostado). */
     function abreAlRecorrer() { var a = M.alRec; return typeof a === "function" ? !!a() : a !== false; }
-    /* centrada: si cambia el marco o la pantalla, la meta se vuelve a medir (el centro de la pantalla puede caer en otro lugar del marco) */
-    function recentrar() { if (!marco.isConnected) return; var lf = M.eje === "y" ? marco.clientHeight : marco.clientWidth, m0 = M.mid, l0 = M.lf; if (lf > 0) M.lf = lf; if (Math.abs(centroPantalla() - m0) > .5 || Math.abs(M.lf - l0) > .5) { if (RM) asentar(); else despertar(); } }
-    if (M.cen) w.addEventListener("resize", recentrar);
-    if (w.ResizeObserver) new ResizeObserver(function () { if (M.cen) { recentrar(); return; } if (marco.isConnected) { var c = (M.eje === "y" ? marco.clientHeight : marco.clientWidth) >= M.largo - 1; if (c === marco.classList.contains("sa-menu-larga")) marco.classList.toggle("sa-menu-larga", !c); } }).observe(marco);
+    if (w.ResizeObserver) new ResizeObserver(function () { if (marco.isConnected) { var c = (M.eje === "y" ? marco.clientHeight : marco.clientWidth) >= M.largo - 1; if (c === marco.classList.contains("sa-menu-larga")) marco.classList.toggle("sa-menu-larga", !c); } }).observe(marco);
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (marco.isConnected) medir(); });
     var api = {
       el: marco,
@@ -10477,10 +10718,8 @@
       eje: function (e, inv, est) { M.eje = e === "y" ? "y" : "x"; M.inv = !!inv; if (est !== undefined) M.est = est === "izq" ? "izq" : est ? "der" : ""; marco.style.width = marco.style.height = ""; medir(); return api; },
       escala: function (k) { M.k = +k || 1; medir(); return api; },
       botones: function () { return M.bs.slice(); },
-      estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, estira: M.est, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo), centrada: M.cen, desvio: desvio(), meta: Math.round(M.mid * 10) / 10 }; }
+      estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, estira: M.est, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo) }; }
     };
-    /* centrada: cuánto le falta a la elegida para estar en la meta (en la fila, el centro de la pantalla), en px (0 = justo ahí) */
-    function desvio() { if (!M.cen || !M.g) return 0; var u = M.g.pad; for (var i = 0; i < M.sel; i++) if (!M.bs[i].hidden) u += M.w[i] + M.g.hueco; return Math.round((u + M.w[M.sel] / 2 + M.off - metaDe(M.g, M.sel, objetivo(M.g, M.sel))) * 10) / 10; }
     marco.__saMenu = api;
     medir();
     return api;

@@ -1,0 +1,37 @@
+# 264 · La hoja que manda: un personaje tiene una sola hoja aprobada, fuera de la escena
+**Estado:** vigente
+**Fecha:** 31-dic-2026 · **Quién decidió:** Juan (la forma: A · Pasos, y que la hoja mande sobre los stills y el video) · Claude (técnica: dónde vive y cómo se sabe que cambió)
+
+## Contexto
+Cada escena guardaba su propia copia del personaje: el mismo podía verse distinto en dos escenas y no había un momento de «así se
+queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animacion) necesitan una sola verdad de cómo es.
+
+## Decisión
+- La hoja tiene cuatro partes, a lápiz y sin costo: Datos, Giro (6 vistas), Caras (12) y Acciones (8); en Datos, además, cada atuendo dibujado. La dibuja solo `js/creador-lapiz.js`.
+- «Así se queda» la aprueba. Queda en `hojas.json`, en la carpeta privada del Modo creador, con su versión. La escena guarda la
+  referencia (`ref: true`) y al abrirla el personaje sale de su hoja.
+- **Aprobada** quiere decir que lo que se ve es igual a lo aprobado: se compara su firma (`firmaHoja`). Un cambio la deja en
+  «Cambió», y ese borrador vive en la escena hasta aprobarlo; ahí sube la versión de la misma hoja.
+- Del storyboard al movie still se pasa con la hoja aprobada de quienes salen. No se pide en un Video de artista (el artista es la
+  persona) ni a una escena que ya iba adelante.
+- Cada still guarda con qué versión de cada hoja se hizo y la firma de su panel (`estadoStill`): se rehacen solo los que cambiaron o
+  llevan la hoja anterior de alguien que sale en ellos. Los segundos y las notas no lo vuelven viejo.
+- Claude puede cambiar un personaje cuando se lo piden, pero nunca aprobarlo ni decir que un still está hecho: lo que mande de eso se ignora.
+- Si `hojas.json` no se puede leer, no se guarda encima y se dice.
+
+## Por qué
+- **Una copia en cada escena:** es lo que había; dos copias terminan distintas.
+- **Aprobar solo al generar el still:** se gastaría antes de haber dicho «así es».
+
+## Lo que no se toca
+- La limpieza de `normPersonaje` (lápiz) y la de `creadorHojaLimpia_` (Hub) dan lo mismo: si una cambia y la otra no, una hoja recién
+  aprobada aparecería como «Cambió».
+- Un dato nuevo en el personaje cambia la firma de las hojas ya aprobadas: se agrega con su valor vacío fuera de la firma.
+
+## Dónde vive
+- `js/creador-lapiz.js` (la hoja, la firma y el paso al movie still) · `apps-script/creador.js` (dónde se guarda) · `alma/creador.html`
+- `.github/creador-corrido.js` revisa qué stills se rehacen.
+- `apps-script/creadorprecio.js` pone la puerta de lo que cuesta: relee la escena y las hojas del Drive, exige la hoja aprobada de quienes
+  salen y un sí que vale una vez para ese precio exacto. El último precio visto es el único que vale, lo que se está haciendo
+  queda apartado por panel, y el modelo aprobado se usa o no se usa ninguno. Todavía no genera. Lo revisa `.github/creador-precio.js`.
+- `.github/creador-hoja.js` corre el lápiz y las funciones del Hub con un Drive de mentira.

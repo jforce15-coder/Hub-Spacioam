@@ -938,6 +938,7 @@ function procesarCola() {
   cupoFuncion_('avlProcesar_'); try { avlProcesar_(); } catch (e) { console.error('avlProcesar_: ' + e); }   // avisos de aterrizaje a quien Juan eligió por viaje (avisovuelo.js); su vuelo: nunca se pausa
   cupoFuncion_('escalarRevisar_'); try { escalarRevisar_(); } catch (e) { console.error('escalarRevisar_: ' + e); }   // lo que Alma pidió porque no podía: une en verde, espera publicar y entrega (escalar.js); Juan espera: no se pausa
   cupoFuncion_('hiloUnicoRevisar_'); try { hiloUnicoRevisar_(); } catch (e) { console.error('hiloUnicoRevisar_: ' + e); }   // un solo hilo con Claudio: lo de la sesión y lo de la app, cada 5 min por el Drive (hilounico.js)
+  cupoFuncion_('eleccionesSalir_'); try { eleccionesSalir_(); } catch (e) { console.error('eleccionesSalir_: ' + e); }   // lo que Juan eligió en Pruebas, al Drive para la sesión de Claude (eleccionessesion.js); sin nada nuevo solo lee dos propiedades
   cupoFuncion_('paraAlmaRevisar_'); try { paraAlmaRevisar_(inicioCola); } catch (e) { console.error('paraAlmaRevisar_: ' + e); }   // instrucción a Alma desde una sesión de Claude (issue «para-alma», paraalma.js); es Juan pidiendo: no se pausa
   cupoFuncion_('avisoWaRespaldo_'); try { avisoWaRespaldo_(); } catch (e) { console.error('avisoWaRespaldo_: ' + e); }   // notificación que la app no recogió en 10 min → WhatsApp al principal (avisowa.js); Juan espera: no se pausa
   cupoFuncion_('vigProcesar_'); try { vigProcesar_(); } catch (e) { console.error('vigProcesar_: ' + e); }   // vigilancias: solo código, sin IA; lo que va a internet cuida el cupo adentro (vigilancias.js)   // opciones A/B/C de los casos que esperan al equipo (decisiones.js); de huéspedes: nunca se pausa
@@ -2753,7 +2754,9 @@ function precioIA_(modelo) {
   const m = String(modelo || '').toLowerCase();
   try { const x = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_PRECIOS') || '{}'); const k = Object.keys(x).find(k => m.indexOf(k.toLowerCase()) >= 0); if (k) return x[k]; } catch (e) {}
   const deRuta = typeof iaPrecioDe_ === 'function' && iaPrecioDe_(modelo); if (deRuta) return deRuta;   // un modelo abierto: su precio está en la tabla de rutas (ia.js)
-  if (/fable/.test(m)) return [15, 75];   // Consejero (consejero.js): estimado alto hasta que IA_PRECIOS diga el real
+  if (/(fable|mythos)-5-2/.test(m)) return [8, 40];   // Claude: platform.claude.com/docs/en/about-claude/pricing, leído el 1-ene-2027; lo cuida .github/precio-ia.js
+  if (/fable|mythos/.test(m)) return [10, 50];
+  if (/opus-5-[56]/.test(m)) return [4, 20];
   if (/opus-4-[5-9]|opus-[5-9]/.test(m)) return [5, 25];
   if (/opus/.test(m)) return [15, 75];
   if (/sonnet-5/.test(m)) return [2, 10];   // Sonnet 5 y 5.5 (el Modo Creator, creator.js)
@@ -2771,11 +2774,13 @@ function costoIA_(modelo, u, extra) {
   u = u || {}; extra = extra || {};
   if (/scribe/i.test(modelo)) return (Number(extra.minutos) || 0) * 0.0067;
   if (/whisper/i.test(modelo)) return (Number(extra.minutos) || 0) * 0.006;
-  const p = precioIA_(modelo), pin = extra.audio ? Math.max(p[0], 0.7) : p[0];
+  /* Haiku 5.5 con más de 100 mil tokens de entrada cuesta cinco veces más (por llamada: en la suma de un día, `suma`, no se sabe y va el precio normal). */
+  const largo = !extra.suma && /haiku-5-5/i.test(modelo) && ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'].reduce((n, k) => n + (Number(u[k]) || 0), 0) > 1e5 ? 5 : 1;
+  const p = precioIA_(modelo).map(x => x * largo), pin = extra.audio ? Math.max(p[0], 0.7) : p[0];
   /* La caché de una hora (CACHE_1H_) se escribe al 200 %; la de 5 minutos, al 125 % (usage.cache_creation las separa). */
   const cw = (Number(u.cache_creation_input_tokens) || 0), cr = Number(u.cache_read_input_tokens) || 0;
   const cw1h = Math.min(cw, Number((u.cache_creation || {}).ephemeral_1h_input_tokens) || 0);
-  const lee = /(sonnet|opus)-5-[56]/i.test(modelo) ? 0.05 : 0.1;   // leer de la caché: 10 % del precio; 5 % en estos
+  const lee = /(fable|mythos)-5-[12]/i.test(modelo) ? 0.025 : /(sonnet|opus)-5-[56]/i.test(modelo) ? 0.05 : 0.1;   // leer de la caché: 10 % del precio; 5 % o 2,5 % en estos
   return ((Number(u.input_tokens) || 0) * pin + (cw - cw1h) * pin * 1.25 + cw1h * pin * 2 + cr * pin * lee + (Number(u.output_tokens) || 0) * p[1]) / 1e6;
 }
 function registrarUso_(o) {
@@ -2852,8 +2857,8 @@ function usoAnthropic_(desdeMs) {
     (u.data || []).forEach(b => (b.results || []).forEach(x => {
       const id = x.api_key_id || 'consola', L = llaves[id] = llaves[id] || { id: id, nombre: id === 'consola' ? 'Consola / playground' : (nombres[id] || id), inp: 0, out: 0, est: 0, modelos: {} };
       const cc = x.cache_creation || {}, cw = (cc.ephemeral_5m_input_tokens || 0) + (cc.ephemeral_1h_input_tokens || 0);
-      const usage = { input_tokens: x.uncached_input_tokens || 0, output_tokens: x.output_tokens || 0, cache_read_input_tokens: x.cache_read_input_tokens || 0, cache_creation_input_tokens: cw };
-      L.inp += usage.input_tokens + usage.cache_read_input_tokens + cw; L.out += usage.output_tokens; L.est += costoIA_(x.model, usage);
+      const usage = { input_tokens: x.uncached_input_tokens || 0, output_tokens: x.output_tokens || 0, cache_read_input_tokens: x.cache_read_input_tokens || 0, cache_creation_input_tokens: cw, cache_creation: cc };
+      L.inp += usage.input_tokens + usage.cache_read_input_tokens + cw; L.out += usage.output_tokens; L.est += costoIA_(x.model, usage, { suma: 1 });
       L.modelos[x.model || '?'] = (L.modelos[x.model || '?'] || 0) + usage.input_tokens + usage.output_tokens;
     }));
     page = u.has_more ? u.next_page : ''; g++;
@@ -4057,6 +4062,10 @@ function hubApi_(body) {
       case 'creadorDescribir': return json_(creadorDescribirApi_(ses, body));               // { id?, texto, escena?, material?, foco?, corregir? } → paneles de Claude (o solo lo que cambia)
       case 'creadorGuardar': return json_(creadorGuardarApi_(ses, body));                   // { escena } → Drive privado de alma@
       case 'creadorFicha': return json_(creadorFichaApi_(ses, body));                       // { id, n, texto, escena } → cambios del movie still por voz
+      case 'creadorHojas': return json_(creadorHojasApi_(ses));                             // las Hojas de personaje aprobadas; solo el principal
+      case 'creadorHojaAprobar': return json_(creadorHojaAprobarApi_(ses, body));           // { personaje, firma, hoja? } → queda fija con su versión (no genera ni gasta)
+      case 'creadorPrecio': return json_(creadorPrecioApi_(ses, body));                     // { id, que: 'still'|'paso', ns } → precio, qué falta y el sello del sí (creadorprecio.js); no genera ni cobra
+      case 'creadorSi': return json_(creadorSiApi_(ses, body));                             // { sello, precio, si: true } → el Hub revisa todo otra vez; hoy responde «apagado»
       case 'creadorPrompts': return json_(creadorPromptsApi_(ses, body));                   // { escena } → prompts del cuadro y del still (estilo único; no genera)
       case 'estudio': return json_(estudioEstadoApi_(ses));                                 // Mini estudio (alma/estudio.html): lo guardado por sesión para retomar; solo el principal y sus invitados (estudio.js)
       case 'estudioSubir': return json_(estudioSubirApi_(ses, body));                       // { sesion, toma, intento, n, total, bytes, data, meta } → un trozo del WAV al Drive privado de alma@
@@ -4076,8 +4085,8 @@ function hubApi_(body) {
       case 'pruebaEmpezar': return json_(pruebaApi_(ses, 'empezar', body));                 // Pruebas guiadas (#1063): «Probar» en la pestaña Pruebas → el guion y lo que dice Alma (pruebaguiada.js)
       case 'pruebaPaso': return json_(pruebaApi_(ses, 'paso', body));                       // { prueba_id, i, respuesta | dicho, nota } → el siguiente paso
       case 'pruebaTerminar': return json_(pruebaApi_(ses, 'terminar', body));               // { prueba_id, salir? } → el registro de la prueba y a Claudio
-      case 'pruebaNota': return json_(pruebaApi_(ses, 'nota', body));                       // Pruebas v2 (#1220): { proyecto_id, texto, adjunto?, voz? } → ajuste de Juan
-      case 'pruebaElegir': return json_(pruebaApi_(ses, 'elegir', body));                   // Pruebas v2 (#1220): { proyecto_id, grupo, opcion } → ajuste de Juan
+      case 'pruebaNota': return json_(eleccionesDe_(pruebaApi_(ses, 'nota', body)));                       // Pruebas v2 (#1220): { proyecto_id, texto, adjunto?, voz? } → ajuste de Juan
+      case 'pruebaElegir': return json_(eleccionesDe_(pruebaApi_(ses, 'elegir', body)));                   // Pruebas v2 (#1220): { proyecto_id, grupo, opcion } → ajuste de Juan
       case 'pruebaVisual': return json_(pruebaApi_(ses, 'visual', body));                   // { id } → la prueba visual de un paso, solo el principal (pruebavisual.js)
       case 'pruebaDetalle': return json_(pruebaApi_(ses, 'detalle', body));                 // Plataforma de pruebas (4-dic-2026): { id: pr:… | pv:… } → su página, opciones y notas, sin empezar (pruebahistorial.js)
       case 'mapasBorradores': return json_(mapasApi_(ses, 'borradores', body));          // Mapas en Alma (6-dic-2026): los borradores de Juan, privados en el Drive de alma@ (mapas.js)
@@ -6772,6 +6781,8 @@ function dsBotApi_(body) {
       case 'anillo': return json_(anilloLeer_(body.n));
       case 'pago_enlace': return json_(pagoEnlaceCrear_({ concepto: body.concepto, monto: body.monto, moneda: body.moneda }));   // Enlace de pago de Pagar a Spacio AM (pagar.js)
       case 'cocina_herramientas_sembrar': return json_(cocinaHerrSembrarRobot_(body));   // { herramientas: [{ nombre, tipo, permite, foto? }] } → al inventario privado del principal (cocinamia.js)
+      case 'cocina_receta_sembrar': return json_(cocinaRecetaSembrarRobot_(body));   // { receta, foto?, mini?, generada?, letrero?, reemplaza? } → a las recetas propias del principal (misrecetas.js)
+      case 'cocina_recetas_ver': return json_(cocinaRecetasVerRobot_());   // cuántas recetas propias tiene el principal, sin lo que dicen
       case 'cocina_herramientas_ver': return json_(cocinaHerrVerRobot_());   // el inventario de herramientas del principal, sin fotos
       case 'joule_registro_ver': return json_(jouleRegistroVer_(body));   // { ultimos: n } → los últimos registros del Joule que mandó la app (joule.js), privados
       case 'foto_estado': return json_(fotoEstado_());
@@ -6892,7 +6903,7 @@ function dsBotApi_(body) {
       case 'contacto_reenviar': return json_(contactoReenviar_(String(body.tel || ''), String(body.nombre || ''), String(body.texto || ''), String(body.plantilla || 'contacto')));
       case 'wa_diag': return json_(waDiag_());
       case 'stt_estado': { let u = null; try { u = JSON.parse(CacheService.getScriptCache().get('stt_ultimo') || 'null'); } catch (e) {} const pp = PropertiesService.getScriptProperties(); return json_({ ok: true, ultimo: u, llaves: { gemini: !!pp.getProperty('GEMINI_KEY'), openai: !!pp.getProperty('OPENAI_KEY'), elevenlabs: !!pp.getProperty('ELEVENLABS_KEY') }, modelos: sttGeminiModelos_(pp.getProperty('GEMINI_MODELO')) }); }   // notas de voz: el último intento de transcribir (sin audio ni texto)
-      case 'prueba_version_recuperar': return json_(pruebaVersionRecuperar_(body));   // { proyecto_id, grupo?, restaurar? } → la última «Tu versión» de Juan (texto y audio), y con restaurar la vuelve a dejar como su elección (pruebaguiada.js)
+      case 'prueba_version_recuperar': return json_(eleccionesDe_(pruebaVersionRecuperar_(body)));   // { proyecto_id, grupo?, restaurar? } → la última «Tu versión» de Juan (texto y audio), y con restaurar la vuelve a dejar como su elección (pruebaguiada.js)
       case 'prueba_nota_retranscribir': return json_(pruebaNotaRetranscribir_(body));   // { adjunto_id, proyecto_id } → vuelve a transcribir una nota de voz de Pruebas en español y la deja entera donde estaba (pruebaguiada.js)
       case 'notas_voz_diag': return json_(notasVozDiag_(body.n));   // notas de voz de las pruebas: rastro de cada intento y los últimos audios en Drive (pruebaguiada.js)
       case 'stt_probar': return json_(sttProbar_(body.n));   // vuelve a transcribir las últimas notas de voz de WhatsApp y dice qué vía falló (no envía nada)

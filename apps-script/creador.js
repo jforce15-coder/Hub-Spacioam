@@ -7,7 +7,8 @@
    Un cambio por voz («con lentes de aviador», «este hazlo con mi video de la bici») devuelve solo lo que cambia; la
    página redibuja con eso, primero el storyboard y después la hoja (CreadorLapiz.aplicarCambios).
    Video de artista (T1, 23-dic-2026): con video { formato, cancion } la misma escena es el video de una canción (creadorVideo_).
-   Quién: solo el administrador principal. Acciones: creador, creadorDescribir, creadorGuardar, creadorFicha, creadorPrompts;
+   Quién: solo el administrador principal. Acciones: creador, creadorDescribir, creadorGuardar, creadorFicha, creadorPrompts,
+   creadorHojas, creadorHojaAprobar;
    robot: creador_probar.
    El proceso (Juan, 18-dic-2026): Storyboard → Movie still → Creación. La fase va en la escena (fase); el movie still de
    cada panel (personajes, escena, iluminación, escenario, efectos) se cambia por voz con creadorFicha; las notas de la
@@ -34,7 +35,7 @@ var CREADOR_LISTAS_ = {
   perro: ['parado', 'corre', 'ladra', 'sentado'],
   giro: ['frente', 'tres_cuartos', 'perfil', 'espalda'],
   mira: ['der', 'izq'],
-  expresion: ['neutro', 'sonrie', 'enojado', 'sorprendido', 'triste'],
+  expresion: ['neutro', 'sonrie', 'enojado', 'sorprendido', 'triste', 'risa', 'curioso', 'confundido', 'nervioso', 'llora', 'decidido', 'con_sueno'],
   fuente: ['lapiz', 'por_generar', 'propio'],
   clase: ['b-roll', 'toma'],
   edad: ['adulto', 'nino', 'mayor'],
@@ -51,7 +52,7 @@ var CREADOR_LISTAS_ = {
 };
 
 /* ═══ Video de artista (Juan, 17-dic-2026; specs/2026-12-17-videos-artista, T1) ═══
-   El artista entra directo al Tablero de corcho (Juan eligió B · Tablero primero) con su canción y el formato (Video para redes
+   El artista entra desde su perfil a un estudio por pasos (Juan eligió A · Del perfil al estudio, 25-dic-2026): su canción y el formato (Video para redes
    o Video musical). Es un modo del Modo creador, no una copia: mismo prompt, mismo lápiz, mismo JSON, más este bloque.
    Los topes son los de js/creador-lapiz.js (limites): redes hasta 2:00, musical hasta 4:00 con escenas de 3 a 15 s. */
 var CREADOR_VIDEO_TOPE_ = { redes: 120, musical: 240 }, CREADOR_VIDEO_TOMA_ = { redes: 8, musical: 15 };   // = VIDEO_TOPE y VIDEO_TOMA_MAX del lápiz (lo revisa .github/creador-lapiz.js)
@@ -83,7 +84,7 @@ function creadorPrompt_() {
       'Tu material: videos y fotos de Juan. De cada video ves cuadros clave con su segundo (p. ej. «M1 · 0:12»). Si un panel se puede hacer con un tramo de ese material, úsalo: fuente {tipo:"propio", material:"M1", desde:12, hasta:18} (segundos reales del video; una foto no lleva desde ni hasta). Lo que no tenemos queda a lápiz: fuente {tipo:"por_generar", clase:"b-roll"} para ambiente o recursos, o clase "toma" para una toma con acción que falta.',
       'Listas que entiende el lápiz (usa solo estos valores): encuadre ' + j(L.encuadre) + ' · camara.mov ' + j(L.mov) + ' · camara.dir ' + j(L.dir) + ' · camara.altura ' + j(L.altura) + ' · fondo.lugar ' + j(L.lugar) + ' · fondo.luz ' + j(L.luz) + ' · fondo.cosas[].tipo ' + j(L.cosa) + ' · figuras[].tipo ' + j(L.figura) + ' · pose de persona ' + j(L.pose) + ' · pose de perro ' + j(L.perro) + ' · giro ' + j(L.giro) + ' · mira ' + j(L.mira) + ' · expresion ' + j(L.expresion) + ' · fuente.tipo ' + j(L.fuente) + ' · fuente.clase ' + j(L.clase) + ' · personaje.edad ' + j(L.edad) + ' · complexion ' + j(L.complexion) + ' · pelo ' + j(L.pelo) + ' · accesorios ' + j(L.accesorio) + ' · atuendos ' + j(L.atuendo) + '.',
       'Panel: { n, seg, encuadre, camara:{mov, dir, altura, lente:"35 mm"}, fondo:{lugar, luz, horizonte (0.2 a 0.85), cosas:[{tipo, x (0 a 1), escala}]}, figuras:[{tipo, personaje (id), x (0 izquierda a 1 derecha), tam, pose, linea (línea de acción en grados, -60 a 60), giro, mira, expresion, en:"bici" si va montado, atuendo}], nota, dialogo, palabra (una onomatopeya corta o vacío), fuente }.',
-      'Personaje: { id (minúsculas sin espacios), nombre, edad, alto (en cabezas: adulto 5.6, niño 4), complexion, pelo, bigote (true/false), barba (true/false), accesorios:[…], atuendos:[…], atuendo (el que lleva), notas:[frases cortas de modelo, p. ej. «bigote ancho, siempre»] }.'
+      'Personaje: { id (minúsculas sin espacios), nombre, edad, alto (en cabezas: adulto 5.6, niño 4), complexion, pelo, bigote (true/false), barba (true/false), accesorios:[…], atuendos:[…], atuendo (el que lleva), notas:[frases cortas de modelo, p. ej. «bigote ancho, siempre»], colores:[{que:"chumpa", nombre:"café", hex:"#6B4A2F"}] (de 2 a 5: su ropa, su pelo y sus accesorios) }.'
     ],
     pasos: [
       'Lee lo que pide Juan y, si hay, la escena actual y el panel que tocó (foco: «este» es ese panel).',
@@ -108,10 +109,11 @@ function creadorPrompt_() {
 
 function creadorModelo_() { return PropertiesService.getScriptProperties().getProperty('CREADOR_MODELO') || 'claude-sonnet-5-5'; }
 
-/* La carpeta privada del Modo creador en el Drive de alma@ (se crea una vez; su id queda en CREADOR_CARPETA). */
+/* La carpeta privada del Modo creador en el Drive de alma@ (se crea una vez; su id queda en CREADOR_CARPETA).
+   Con id guardado y Drive fallando, falla: crear otra dejaría atrás las escenas y las hojas, y la app se vería vacía. */
 function creadorCarpeta_() {
   var p = PropertiesService.getScriptProperties(), id = p.getProperty('CREADOR_CARPETA');
-  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  if (id) return DriveApp.getFolderById(id);
   var f = DriveApp.createFolder(CREADOR_RAIZ_); p.setProperty('CREADOR_CARPETA', f.getId());
   return f;
 }
@@ -127,7 +129,69 @@ function creadorEscribir_(nombre, contenido, tipo) {
 function creadorLeerEscena_(id) {
   if (!CREADOR_ID_RE_.test(String(id || ''))) return null;
   var a = creadorArchivo_('escena-' + id + '.json'); if (!a) return null;
-  try { return JSON.parse(a.getBlob().getDataAsString()); } catch (e) { return null; }
+  var e; try { e = JSON.parse(a.getBlob().getDataAsString()); } catch (er) { return null; }
+  return creadorPonerHojas_(e);   // fuera del try: si las hojas no se pueden leer, se dice; no se abre la escena con otro personaje
+}
+
+/* ═══ La hoja que manda (specs/2026-12-31-creador-hojas-animacion, T1; Decisión 264 (docs/decisiones/264-la-hoja-que-manda.md)) ═══
+   Una sola hoja por personaje, aprobada y con su versión, en un archivo aparte de las escenas (hojas.json, en la misma carpeta
+   privada). La escena guarda solo { id, nombre, hoja, ref: true } y al abrirla el personaje sale de su hoja, así cambiar la hoja
+   cambia al personaje en todas. No llama a ningún servicio y no gasta. Quién decide si algo cambió es la firma del lápiz
+   (CreadorLapiz.firmaHoja): aquí solo se guarda. */
+var CREADOR_HOJA_RE_ = /^ho[a-z0-9]{6,16}$/, CREADOR_HOJAS_MAX_ = 60;
+/* Si el archivo existe y no se puede leer, se detiene (nunca devuelve «vacío»): guardar encima borraría las hojas. */
+function creadorLeerHojas_() {
+  var a = creadorArchivo_('hojas.json'); if (!a) return {};
+  return JSON.parse(a.getBlob().getDataAsString()).hojas || {};
+}
+function creadorPonerHojas_(e) {
+  var ps = (e && e.personajes) || []; if (!ps.some(function (p) { return p && p.ref; })) return e;
+  var H = creadorLeerHojas_(), sin = [];
+  e.personajes = ps.map(function (p) {
+    if (!p || !p.ref) return p;
+    var h = p.hoja && CREADOR_HOJA_RE_.test(String(p.hoja.id)) ? H[p.hoja.id] : null;
+    if (!h) { sin.push(String(p.nombre || p.id)); return { id: p.id, nombre: p.nombre }; }
+    return Object.assign({}, h.personaje, { id: p.id, hoja: { id: h.id, version: h.version, firma: h.firma } });
+  });
+  if (sin.length) e.sinHoja = sin;
+  return e;
+}
+/* Solo entra lo que el lápiz sabe dibujar, con sus largos: nada más se guarda. */
+function creadorHojaLimpia_(p) {
+  p = p && typeof p === 'object' ? p : {}; var L = CREADOR_LISTAS_;
+  function t(v, n) { return String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
+  function de(v, l, d) { return l.indexOf(v) >= 0 ? v : d; }
+  function varios(v, l) { return (Array.isArray(v) ? v : []).filter(function (x, i, a) { return l.indexOf(x) >= 0 && a.indexOf(x) === i; }); }
+  var atu = varios(p.atuendos, L.atuendo); if (!atu.length) atu = ['diario'];
+  return { id: t(p.id, 24).toLowerCase().replace(/[^a-z0-9_]/g, ''), nombre: t(p.nombre, 40), edad: de(p.edad, L.edad, 'adulto'), alto: Math.max(3, Math.min(8, Number(p.alto) || 5.6)),
+    complexion: de(p.complexion, L.complexion, 'normal'), pelo: de(p.pelo, L.pelo, 'corto'), bigote: !!p.bigote, barba: !!p.barba, accesorios: varios(p.accesorios, L.accesorio),
+    atuendos: atu, atuendo: de(p.atuendo, atu, atu[0]), notas: (Array.isArray(p.notas) ? p.notas : []).slice(0, 4).map(function (n) { return t(n, 160); }),
+    colores: (Array.isArray(p.colores) ? p.colores : []).filter(function (c) { return c && t(c.que, 24) && /^#[0-9a-f]{6}$/i.test(String(c.hex || '')); }).slice(0, 6).map(function (c) { return { que: t(c.que, 24), nombre: t(c.nombre, 24), hex: String(c.hex).toUpperCase() }; }) };
+}
+/* creadorHojas {} → { ok, hojas: [{ id, version, ts, personaje }] }, la más nueva primero */
+function creadorHojasApi_(ses) {
+  if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
+  var H; try { H = creadorLeerHojas_(); } catch (e) { return { ok: false, error: 'No pude leer tus hojas. Intenta otra vez en un momento.' }; }
+  return { ok: true, hojas: Object.keys(H).map(function (k) { var h = H[k]; return { id: h.id, version: h.version, ts: h.ts, personaje: h.personaje }; }).sort(function (a, b) { return a.ts < b.ts ? 1 : -1; }) };
+}
+/* creadorHojaAprobar { personaje, firma, hoja? } → { ok, hoja: { id, version, firma } }. El «sí» es el toque de Juan en «Así se queda».
+   Dos toques seguidos no suben dos versiones: la misma firma devuelve la que ya está. */
+function creadorHojaAprobarApi_(ses, b) {
+  if (!creadorQuien_(ses)) return { ok: false, error: 'El Modo creador es solo para el administrador principal.' };
+  var p = creadorHojaLimpia_(b.personaje), firma = String(b.firma || ''), id = String(b.hoja || '');
+  if (!p.id || !p.nombre) return { ok: false, error: 'Falta el nombre del personaje: dilo y vuelve a tocar «Así se queda».' };
+  if (!/^[a-z0-9]{4,16}$/.test(firma)) return { ok: false, error: 'No se pudo guardar la hoja. Cierra el creador y ábrelo otra vez.' };
+  return conCandado_(function () {
+    var H; try { H = creadorLeerHojas_(); } catch (e) { return { ok: false, error: 'No pude leer tus hojas, así que no guardé nada. Intenta otra vez en un momento.' }; }
+    var h = CREADOR_HOJA_RE_.test(id) && H[id];
+    if (!h) h = Object.keys(H).map(function (k) { return H[k]; }).filter(function (x) { return !id && x.firma === firma; })[0];   // la respuesta se perdió y se tocó otra vez: es la misma
+    if (h && h.firma === firma) return { ok: true, hoja: { id: h.id, version: h.version, firma: h.firma } };
+    if (!h && Object.keys(H).length >= CREADOR_HOJAS_MAX_) return { ok: false, error: 'Ya tienes ' + CREADOR_HOJAS_MAX_ + ' personajes guardados, que es el tope.' };
+    var nueva = { id: h ? h.id : 'ho' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toLowerCase(), version: h ? h.version + 1 : 1, firma: firma, ts: new Date().toISOString(), personaje: p };
+    H[nueva.id] = nueva;
+    creadorEscribir_('hojas.json', JSON.stringify({ hojas: H }), 'application/json');
+    return { ok: true, hoja: { id: nueva.id, version: nueva.version, firma: nueva.firma } };
+  }, { ocupado: { ok: false, error: 'El Hub está guardando otra cosa. Toca «Así se queda» otra vez en un momento.' } });
 }
 function creadorNuevoId_() { return 'es' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toLowerCase(); }
 function creadorQuien_(ses) { return paraClaudePrincipalSes_(ses) || null; }
@@ -167,11 +231,13 @@ function creadorMmss_(s) { s = Math.max(0, Math.round(Number(s) || 0)); return M
 function creadorPedir_(texto, escena, mat, foco, corregir, video) {
   var modelo = creadorModelo_(), t0 = Date.now();
   var hayEscena = escena && Array.isArray(escena.paneles) && escena.paneles.length;
-  var actual = hayEscena ? JSON.stringify({ titulo: escena.titulo, personajes: escena.personajes || [], paneles: escena.paneles }) : '';
+  var todos = (escena && escena.personajes) || [], sinNum = function (p) { var q = Object.assign({}, p); delete q.hoja; return q; }, gente = todos.map(sinNum), fijos = todos.filter(function (p) { return p && p.hoja; }).map(sinNum);
+  var actual = hayEscena ? JSON.stringify({ titulo: escena.titulo, personajes: gente, paneles: escena.paneles }) : '';
   var contenido = [];
   if (mat.bloques.length) { contenido.push({ type: 'text', text: '<tu_material>' }); contenido = contenido.concat(mat.bloques); contenido.push({ type: 'text', text: '</tu_material>', cache_control: { type: 'ephemeral' } }); }
   else contenido.push({ type: 'text', text: 'Tu material: no hay (todo queda a lápiz, por generar).' });
   if (hayEscena) contenido.push({ type: 'text', text: '<escena_actual>\n' + actual + '\n</escena_actual>' });
+  else if (fijos.length) contenido.push({ type: 'text', text: '<personajes_con_hoja>\n' + JSON.stringify(fijos) + '\n</personajes_con_hoja>\nEstos personajes ya tienen su hoja aprobada: úsalos en los paneles con su mismo id y no los mandes en «personajes» (ahí solo los nuevos).' });
   if (video) contenido.push({ type: 'text', text: creadorVideoContexto_(video) });
   var pedido = (hayEscena ? (video ? 'Cambio que pide el artista' : 'Cambio que pide Juan') : (video ? 'Idea del video que cuenta el artista' : 'Escena que describe Juan')) + (foco ? ' (foco: panel ' + foco + ')' : '') + ': «' + String(texto).slice(0, 2000) + '»';
   if (corregir && corregir.length) pedido += '\nTu respuesta anterior no se pudo dibujar. Corrige esto y manda el JSON otra vez:\n- ' + corregir.slice(0, 12).map(function (x) { return String(x).slice(0, 240); }).join('\n- ');

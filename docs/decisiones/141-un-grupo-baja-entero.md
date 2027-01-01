@@ -30,6 +30,10 @@ que no es suyo pasa siempre detrás de su vidrio; la roca, encima de todo.** Una
 - **Lo que el velo del vidrio esconde un momento sigue en escena** para la página: quien mira si un botón de la escena se
   ve (para ubicar la Carpeta, el Navegador, el Silencio y Conferencia) pregunta a una sola función, AlmaApertura.seVe, que
   usa AlmaFisica.velado. Antes, al cruzar la escena la barra, la Carpeta y el Navegador se escondían casi un segundo.
+- **Lo que todavía está entrando también sigue en escena** (1-ene-2027): AlmaFisica.velado cuenta además lo que espera su
+  turno, lo que una escena va a sacar y lo que está apareciendo. Antes solo contaba el velo del vidrio: si la página revisaba
+  sus botones a media apertura, creía que «Pregúntale» e «Iniciar llamada» no estaban y escondía la Carpeta, que en Globo y
+  Flotan ya se empezaba a ver; volvía hasta un segundo después. Lo cuida `.github/esquina-limpia-navegador.js` (3).
 - **En Decidido, lo de un grupo con vidrio** (`data-vidrio`) entra derecho desde arriba, no desde la orilla del lado.
 - La capa de cada cuerpo y su z de siempre se leen al escanear (una vez por segundo); en cada cuadro capaVuelo solo
   compara y escribe. Lejos de su lugar, con histéresis (entra a más de 3 px, sale a menos de 1,5 px).

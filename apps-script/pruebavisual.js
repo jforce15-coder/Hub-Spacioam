@@ -139,7 +139,7 @@ function pvSubirRobot_(b) {
   /* Plataforma de pruebas (4-dic-2026, pruebahistorial.js): si trae opciones A · B · C aparece sola en Pruebas (Centro de
      mando), con el nombre que dijo la sesión, y tiene su enlace directo para mandárselo a Juan. */
   try { if (b.nombre) f.setDescription(String(b.nombre).replace(/\s+/g, ' ').trim().slice(0, 90)); } catch (e) {}
-  phPvRenovar_();
+  phPvRenovar_(); if (destino) eleccionesMarcar_();   // reemplazado: lo elegido antes ya no vale (eleccionessesion.js)
   var tVe = tituloEnCuatro_(b.nombre), tAviso = b.nombre && tVe !== String(b.nombre).replace(/\s+/g, ' ').trim() ? 'El nombre no cabe como título: se ve «' + tVe + '». ' + TITULO_FORMA_ + ' Cámbialo con prueba_titulo o manda "titulo".' : '';
   var bLetras = pruebaBancoBotonesDe_(html), nLetras = phLetrasN_(bLetras);
   return { ok: true, opciones: nLetras, aviso_opciones: nLetras >= PH_OPCIONES_MIN_ ? undefined : 'Sin botones A · B · C: sola no sale en Pruebas de Juan (Decisión 075: solo las de elegir). Si él tiene que escoger, pon cada opción en un botón «A · …», «B · …» o llévala en guion.opciones.',

@@ -9,7 +9,7 @@
 <title>Modo creador · Alma</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
 <!-- Modo creador de la Cámara · paso 0 «Escena» (Juan, 14-dic-2026; registro pjmxnc57n8715). Se abre desde la Cámara
      (Foto · Video · Moments · Creador). Primero «Tu material»: videos y fotos propios (del carrete o, si se abrió desde un
      rollo, sus tomas: la app los pasa con CreadorMaterialApp). De cada video salen aquí cuadros clave chicos con su segundo;
@@ -27,7 +27,7 @@
   :root { color-scheme: dark;
     --negro: #121211; --cuerpo: #2E2D2C; --boton: #3A3937; --papel: #F3E7D0; --ambar: #F0A64A; --tinta: #EDE8E1;
     --gris: #A39E96; --grafito: #34302C; --azul: #7FA2DE; --corcho: #6b4a30; --postit: #f6e7a6; --falta: #b5432f; --rotulo: #8a5a2b; --listo: #3f6b3a; --tenue: #6b645b;
-    --display: "Cormorant Garamond", Cormorant, Garamond, Georgia, serif;
+    --display: var(--letra-alma);
     --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
     --mano: "Bradley Hand", Noteworthy, "Marker Felt", "Segoe Print", Georgia, serif;
     --ease: cubic-bezier(.23,1,.32,1); }
@@ -37,7 +37,7 @@
   body { font: 14px/1.4 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; height: 100dvh; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; cursor: pointer; }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
-  .app { height: 100dvh; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .app { overflow-x: clip; height: 100dvh; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 
   /* arriba: el modo y los pasos */
   .modos { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px 6px; }
@@ -47,12 +47,14 @@
   .en-app .sa-inicio { display: none; } .en-app .modos .ranura-roca { width: 74px; }
   .modo { flex: none; font: 600 .7rem var(--body); letter-spacing: .14em; color: #6f6a63; white-space: nowrap; }
   @media (max-width: 380px) { .modos { gap: 6px; padding: 8px 8px 6px; } }
-  @media (max-width: 560px) { .modo:not(.on) { display: none; } }
+  @media (max-width: 560px) { .modo:not(.on) { display: none; }   /* en el teléfono, «3D» y las fotos con su número: caben enteros (el nombre completo lo lee VoiceOver) */
+    .modos .largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .modos .chico { position: relative; min-width: 44px; justify-content: center; padding: 6px 8px; } .modos { gap: 7px; } }
+  @media (min-width: 561px) { #b-material svg { display: none; } }
   .en-app .modos { padding-right: 70px; }   /* arriba a la derecha va la X de la app */
   .modo.on { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--ambar); color: #1a1310; }
   .esp { flex: 1; }
   .chico { flex: none; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 6px 11px; font-size: .72rem; font-weight: 600; color: var(--gris); white-space: nowrap; }
-  a.chico { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }   /* «● Mundo 3D»: abre el Modo director (zona de 44 px) */
+  .modos .chico { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-decoration: none; }   /* «● Mundo 3D» (abre el Modo director) y «Tu material»: zona de 44 px */
   .pasos { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 2px 14px 8px; scrollbar-width: none; }
   .pasos::-webkit-scrollbar { display: none; }
   .paso { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #3a3937; background: var(--cuerpo); color: #bdb6ac; border-radius: 999px; padding: 4px 10px 4px 4px; min-height: 32px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
@@ -75,12 +77,52 @@
   .tj.dibuja svg [class] { animation: trazo .9s ease-out both; }
   @keyframes trazo { from { opacity: 0; } }
   .vacio { display: grid; place-items: center; align-content: center; gap: 8px; min-height: 100%; padding: 22px; text-align: center; color: var(--papel); }
-  .vacio h2 { margin: 0; font: 600 1.6rem/1.1 var(--display); }
+  .vacio h2 { margin: 0; font: 500 1.41rem/1.16 var(--display); letter-spacing: -.01em; }
   .vacio p { margin: 0; max-width: 30ch; color: #d9cbb2; font: 600 .95rem/1.3 var(--mano); }
+
+  /* El tablero de Movie stills (A · Pasos, 31-dic-2026): cada still con su número y su segundo encima, y debajo el plano y la cámara, lo que pasa y sus efectos */
+  .corcho.stills { background: var(--negro); padding: 4px 2px 18px; }
+  .stills .rejilla { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 16px 10px; }
+  .stills .tj { transform: none; filter: none; color: var(--tinta); font-size: .8rem; line-height: 1.32; padding: 3px; }
+  .stills .tj[aria-pressed="true"]::after { inset: 0; border-radius: 13px; }
+  .stills .dib { position: relative; display: block; margin-bottom: 6px; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--papel); }
+  .stills .dib img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .stills .dib b { position: absolute; top: 0; left: 0; padding: 4px 9px; border-radius: 0 0 9px 0; background: rgba(18,18,17,.86); font-size: .78rem; }
+  .stills .dib b + b { left: auto; right: 0; border-radius: 0 0 0 9px; }
+  .stills .dib em { position: absolute; left: 6px; bottom: 6px; padding: 3px 8px; border-radius: 8px; background: var(--ambar); color: #1a1310; font-style: normal; font-weight: 700; font-size: .7rem; }
+  .stills .tj strong, .stills .tj span, .stills .tj small { display: block; overflow-wrap: anywhere; }
+  .stills .tj small { margin-top: 2px; color: var(--gris); font-size: .74rem; }
+  @media (min-width: 700px) { .stills .rejilla { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } .stills .tj { font-size: .88rem; } }
+
+  /* El precio y el sí (specs/2026-12-31-creador-hojas-animacion, T2 y T4): lo que cuesta se ve antes, y el botón que lo dice es el sí */
+  .hacer { position: sticky; bottom: 0; margin-top: 16px; display: grid; }
+  .hacer .grande { min-height: 50px; border-radius: 16px; box-shadow: 0 -10px 22px 8px var(--negro); } .hacer small { display: block; font-weight: 500; font-size: .74rem; }
+  .pago { position: fixed; inset: 0; z-index: 30; display: grid; align-items: end; justify-items: center; background: rgba(11,10,10,.72); }
+  .pago > div { width: min(100%, 520px); max-height: 88dvh; overflow-y: auto; display: grid; gap: 12px; padding: 20px 18px max(18px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--cuerpo); }
+  .pago h2 { margin: 0; font: 500 1.32rem/1.2 var(--display); letter-spacing: -.01em; } .pago p { margin: 0; color: var(--papel); font-size: .88rem; } .pago ul { list-style: none; margin: 0; padding: 0; }
+  .pago li { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid #45423f; font-size: .9rem; } .pago li b { flex: none; } .pago li.total { border: 0; font-weight: 700; font-size: 1.05rem; } .pago li.falta { color: var(--ambar); }
+  .pago .grande { min-height: 50px; border-radius: 16px; font-size: 1rem; } .pago .grande:disabled { opacity: .6; }
+  @media (min-width: 700px) { .pago { align-items: center; } .pago > div { border-radius: 22px; } }
+  @media (max-height: 500px) and (orientation: landscape) { .pago > div { width: min(100%, 760px); grid-template-columns: 1fr 230px; align-content: start; } .pago h2 { grid-column: 1 / -1; } .pago ul { grid-row: 2 / span 4; } }   /* acostado: la cuenta a un lado y los botones al otro, sin bajar */
+
+  /* Ver corrido (js/creador-corrido.js): la historia en movimiento, a pantalla y gratis */
+  .ver { flex: none; min-height: 44px; border: 1px solid #5a5650; border-radius: 999px; background: none; padding: 0 14px; font-weight: 700; font-size: .82rem; }
+  .corrido { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: center; gap: 12px; background: #0b0a0a;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .corrido .escena { position: relative; flex: none; width: min(100%, calc((100dvh - 230px) * 16 / 9)); align-self: center; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--papel); }
+  .corrido .escena > span { position: absolute; inset: 0; will-change: transform; }
+  .corrido .escena svg, .corrido .escena img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .corrido .escena .negro { background: #000; opacity: 0; pointer-events: none; }
+  .corrido .raya { flex: none; display: flex; gap: 3px; } .corrido .raya i { height: 4px; border-radius: 2px; background: #3a3937; overflow: hidden; } .corrido .raya b { display: block; height: 100%; background: var(--ambar); transform: scaleX(0); transform-origin: left; }
+  .corrido .lee { flex: none; min-height: 66px; } .corrido .lee small { display: block; color: var(--gris); font-size: .8rem; } .corrido .lee p { margin: 2px 0 0; font-size: 1rem; line-height: 1.35; }
+  .corrido .mandos { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; } .corrido .mandos span { margin-right: auto; white-space: nowrap; color: var(--gris); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .corrido .mandos button { min-width: 48px; min-height: 48px; border: 1px solid #5a5650; border-radius: 999px; background: none; font-size: 1.1rem; } .corrido .mandos button:disabled { opacity: .35; }
+  .corrido .mandos .va { min-width: 98px; border: 0; background: var(--ambar); color: #1a1310; font-weight: 700; font-size: .95rem; }
+  @media (orientation: landscape) and (max-height: 500px) { .corrido { gap: 6px; } .corrido .escena { width: min(100%, calc((100dvh - 142px) * 16 / 9)); } .corrido .lee { min-height: 40px; text-align: center; } .corrido .lee p { font-size: .9rem; margin: 0; } }
 
   /* Tu material */
   .material { position: absolute; inset: 0; overflow-y: auto; padding: 16px 14px; background: var(--cuerpo); }
-  .material h2 { margin: 0 0 2px; font: 600 1.55rem/1.1 var(--display); }
+  .material h2 { margin: 0 0 2px; font: 500 1.36rem/1.16 var(--display); letter-spacing: -.01em; }
   .material p.sub { margin: 0 0 12px; color: var(--gris); font-size: .8rem; }
   .mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .mat { position: relative; border-radius: 10px; overflow: hidden; background: #1b1a19; border: 1px solid #3a3937; }
@@ -93,8 +135,28 @@
   .agregar input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   .agregar em { font-style: normal; font-weight: 500; color: var(--gris); font-size: .7rem; }
   .seguir { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
-  /* Video de artista: la canción y el formato antes del tablero (B · Tablero primero; specs/2026-12-17-videos-artista) */
-  .tuvideo label.campo { display: block; margin: 12px 0 6px; font: 600 .62rem var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
+  /* Video de artista: el estudio por pasos (Juan, 25-dic-2026: «A · Del perfil al estudio»; specs/2026-12-17-videos-artista) */
+  .estudio { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 0 14px 8px; }
+  .estudio .cima { font: 600 .66rem var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
+  .estudio .cima b { color: var(--tinta); }
+  .estudio .x { width: 44px; height: 44px; margin: -10px -8px -10px 0; border: 0; background: none; color: var(--gris); font-size: 1.1rem; }
+  .estudio .raya { grid-column: 1 / -1; display: flex; gap: 3px; margin: 2px 0 4px; }
+  .estudio .raya i { flex: 1; height: 4px; border-radius: 2px; background: var(--boton); } .estudio .raya i.hecho { background: #8a6a3c; } .estudio .raya i.ahora { background: var(--ambar); }
+  .estudio h2 { grid-column: 1 / -1; margin: 0; outline: 0; font: 500 1.28rem/1.16 var(--display); letter-spacing: -.01em; }
+  .estudio p { grid-column: 1 / -1; margin: 0; color: var(--gris); font-size: .8rem; }
+  .pie-e { display: flex; gap: 8px; align-items: center; } .pie-e .grande { flex: 1; min-height: 44px; } .pie-e span { flex: 1; text-align: center; color: var(--gris); font-size: .78rem; }
+  .app:not([data-paso="3"])[data-paso] .pasos, .app[data-paso="1"] .cuenta { display: none; }
+  .idea { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #1b1a19; font-size: .9rem; } .idea small { display: block; margin-bottom: 3px; font: 600 .62rem var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
+  #material { z-index: 2; }   /* «Tu material» se abre encima del paso */
+  .narra ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .narra li button { width: 100%; min-height: 56px; display: flex; gap: 10px; align-items: flex-start; text-align: left; border: 1.5px solid transparent; border-radius: 14px; background: #1b1a19; padding: 10px 12px; }
+  .narra li button[aria-pressed="true"] { border-color: var(--ambar); }
+  .narra em { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--boton); display: grid; place-items: center; font: 700 .78rem var(--body); } .narra li button[aria-pressed="true"] em { background: var(--ambar); color: #1a1310; }
+  @media (orientation: landscape) and (max-height: 500px) {   /* acostado: el paso en una línea y sus botones al lado de lo que se dicta */
+    .estudio { grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: 14px; padding-bottom: 6px; } .estudio h2 { grid-column: 2; grid-row: 1; font-size: 1.15rem; } .estudio .raya { grid-column: 3; grid-row: 1; margin: 0; } .estudio .x { grid-column: 4; } .estudio p { display: none; }
+    .app[data-paso] .abajo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; } .app[data-paso] .cuenta { grid-column: 1 / -1; } .app[data-paso] .oido { display: none; } }
+  .narra b { display: block; font-size: .74rem; color: var(--gris); font-weight: 600; } .narra span span { display: block; font-size: .92rem; }
+  .tuvideo label.campo { display: block; margin: 12px 0 6px; font: 600 .62rem var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
   .tuvideo input[type="text"] { width: 100%; border: 1px solid #4a4743; border-radius: 12px; background: var(--negro); color: var(--tinta); padding: 11px 12px; font-size: 1rem; }
   .fichas { display: flex; flex-wrap: wrap; gap: 8px; }
   .ficha-op { min-height: 44px; min-width: 44px; border: 1px solid #4a4743; background: var(--negro); color: var(--tinta); border-radius: 999px; padding: 9px 14px; font-weight: 600; font-size: .85rem; }
@@ -104,17 +166,52 @@
   .grande { border: 0; border-radius: 999px; padding: 11px 18px; font-weight: 700; background: var(--ambar); color: #1a1310; }
   .grande.sec { background: transparent; border: 1px solid #5a5650; color: var(--tinta); font-weight: 600; }
 
-  /* la Hoja de personaje (lámina encima del corcho) */
-  .lamina { position: absolute; inset: 8px; z-index: 3; display: flex; flex-direction: column; padding: 10px 8px 8px; border-radius: 3px; color: var(--grafito); background: var(--papel); box-shadow: 0 14px 30px -12px rgba(0,0,0,.85); animation: entra .35s var(--ease); }
+  /* la Hoja de personaje (Juan eligió A · Pasos, 31-dic-2026): una cosa por pantalla, con Datos · Giro · Caras · Acciones y su botón */
+  .lamina { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; background: var(--negro); animation: entra .35s var(--ease); }
   .lamina[hidden] { display: none; }
   @keyframes entra { from { opacity: 0; transform: translateY(14px) scale(.98); } }
-  .lamina .barra { flex: none; display: flex; gap: 6px; align-items: center; padding: 0 4px 6px; }
-  .lamina .pj { border: 1px solid rgba(52,48,44,.25); background: transparent; border-radius: 999px; padding: 4px 10px; font: 600 .78rem var(--mano); color: var(--grafito); }
-  .lamina .pj[aria-pressed="true"] { background: var(--grafito); color: var(--papel); }
-  .lamina .cerrar { margin-left: auto; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(52,48,44,.1); color: var(--grafito); font-size: 1rem; }
-  .lamina .lienzo { flex: 1; min-height: 0; display: grid; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
-  .lamina .lienzo svg { width: 100%; height: 100%; max-height: 100%; }
-  .lamina .pista { flex: none; margin: 4px 0 0; text-align: center; font: 600 .74rem var(--mano); color: #6b645b; }
+  .lamina .cab { flex: none; display: flex; align-items: center; gap: 8px; }
+  .lamina .cab h2 { min-width: 0; margin: 0; font: 500 1.32rem/1.2 var(--display); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lamina .sello { flex: none; border-radius: 8px; padding: 4px 9px; background: var(--cuerpo); font-size: .74rem; font-weight: 600; }
+  .lamina .sello.ok { background: var(--listo); color: #fff; }
+  .lamina .sello.cambio { background: var(--ambar); color: #1a1310; }
+  .lamina .cerrar { flex: none; margin-left: auto; width: 44px; height: 44px; border: 1px solid #3f3d3a; border-radius: 50%; background: var(--cuerpo); font-size: 1.1rem; }
+  .lamina .barra { flex: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .lamina .barra::-webkit-scrollbar { display: none; }
+  .lamina .pj { flex: none; min-height: 44px; border: 1px solid #3f3d3a; background: transparent; border-radius: 999px; padding: 0 14px; font-weight: 600; font-size: .85rem; }
+  .lamina .pj[aria-pressed="true"] { background: var(--tinta); color: var(--negro); border-color: var(--tinta); }
+  .lamina .pj.guardados { border-style: dashed; }
+  .lamina .partes { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #3f3d3a; }
+  .lamina .partes button { min-height: 44px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--gris); font-weight: 600; font-size: .85rem; }
+  .lamina .partes button[aria-selected="true"] { color: var(--tinta); border-color: var(--ambar); }
+  .lamina .lienzo { flex: 1; min-height: 0; overflow-y: auto; border-radius: 14px; color: var(--grafito); background: var(--papel); }
+  .lamina .giro { height: 100%; min-height: 250px; display: flex; flex-direction: column; }
+  .lamina .grande-pj { flex: 1; min-height: 0; padding: 8px 0 0; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
+  .lamina .grande-pj svg { display: block; width: 100%; height: 100%; }
+  .lamina .giro p { margin: 0; text-align: center; font: 600 .8rem var(--mano); color: var(--tenue); }
+  .lamina .vistas { flex: none; display: grid; grid-template-columns: repeat(6, 1fr); padding: 2px 6px 8px; }
+  .lamina .casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px 6px; padding: 12px 8px; }
+  .lamina .casillas.dos { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .lamina figure { margin: 0; text-align: center; font-size: .78rem; font-weight: 600; }
+  .lamina figure svg { display: block; width: 100%; height: 92px; }
+  .lamina .vistas figure { font-size: .62rem; } .lamina .vistas svg { height: 84px; }
+  .lamina .dos svg { height: 128px; }
+  .lamina dl { margin: 0; padding: 6px 16px 14px; } .lamina dl div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(52,48,44,.16); }
+  .lamina dt { color: var(--tenue); font-size: .8rem; } .lamina dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .lamina .tonos { display: flex; flex-wrap: wrap; gap: 8px 14px; } .lamina .tonos span { display: inline-flex; align-items: center; gap: 7px; } .lamina .tonos i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(52,48,44,.35); }
+  .lamina .nada { height: 100%; min-height: 160px; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 20px; text-align: center; font-weight: 600; }
+  .lamina .guardada { display: grid; gap: 4px; justify-items: center; min-height: 44px; border: 1px solid rgba(52,48,44,.25); border-radius: 12px; padding: 8px 4px; background: none; color: inherit; font-weight: 700; font-size: .85rem; }
+  .lamina .guardada svg { width: 100%; height: 84px; } .lamina .guardada small { font-weight: 500; color: var(--tenue); }
+  .lamina .banda { flex: none; display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 6px 6px 6px 12px; background: var(--cuerpo); font-size: .82rem; } .lamina .banda span { flex: 1; }
+  .lamina .banda button { flex: none; min-height: 44px; border: 1px solid #5a5650; border-radius: 999px; background: none; padding: 0 14px; font-weight: 600; }
+  .lamina .pista { flex: none; margin: 0; min-height: 1.3em; text-align: center; font-size: .78rem; color: var(--gris); }
+  .lamina .fijar { flex: none; min-height: 50px; border: 0; border-radius: 16px; background: var(--ambar); color: #1a1310; font-weight: 700; font-size: 1rem; }
+  .lamina .fijar:disabled { opacity: .6; }
+  @media (min-width: 700px) and (min-height: 700px) { .lamina .casillas, .lamina .casillas.dos { grid-template-columns: repeat(4, 1fr); gap: 18px 10px; padding: 18px 14px; } .lamina .casillas figure svg, .lamina .guardada svg { height: 150px; } .lamina .casillas.dos figure svg { height: 210px; } .lamina .vistas svg { height: 120px; } .lamina .vistas figure { font-size: .78rem; } }
+  @media (orientation: landscape) and (max-height: 500px) {   /* teléfono acostado: el centro es muy bajo; la hoja toma la pantalla, con lugar para la roca */
+    .lamina { position: fixed; z-index: 6; display: grid; grid-template-columns: 230px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; grid-template-areas: "cab lie" "bar lie" "par lie" "ban lie" "fij lie"; column-gap: 12px;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(140px, env(safe-area-inset-left)); }
+    .lamina .cab { grid-area: cab; } .lamina .barra { grid-area: bar; } .lamina .partes { grid-area: par; } .lamina .lienzo { grid-area: lie; } .lamina .banda { grid-area: ban; align-self: end; } .lamina .fijar { grid-area: fij; } .lamina .pista { display: none; } }
 
   /* abajo: el contador, lo que se oye y los botones */
   .abajo { flex: none; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
@@ -129,9 +226,9 @@
   .tiempo b.lleno { color: var(--ambar); }
   .tiempo span { font-size: .8rem; color: var(--gris); }
   .tiempo small { display: block; font-size: .64rem; color: #7d776f; }
-  .oido { min-height: 0; font: 500 1.02rem/1.22 var(--display); color: var(--tinta); }
+  .oido { min-height: 0; font: 500 .94rem/1.32 var(--display); color: var(--tinta); }
   .oido:empty { display: none; }
-  .oido .etiq { display: block; font: 600 .56rem var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--ambar); }
+  .oido .etiq { display: block; font: 600 .56rem var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: var(--ambar); }
   .botones { display: flex; gap: 8px; align-items: center; }
   .describir { flex: none; display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 999px; padding: 11px 16px; background: var(--ambar); color: #1a1310; font-weight: 700; }
   .describir[aria-pressed="true"] { background: #fff; animation: late 1.2s ease-in-out infinite; }
@@ -141,8 +238,14 @@
   .texto input { flex: 1; min-width: 0; border: 0; border-radius: 999px; padding: 11px 14px; background: var(--boton); color: var(--tinta); font: 500 1rem var(--body); }   /* 16 px: el iPhone no agranda la página al escribir */
   .texto input::placeholder { color: #8f8981; }
   .personaje { flex: none; border: 1px solid #5a5650; background: transparent; border-radius: 999px; padding: 10px 13px; font-weight: 600; font-size: .82rem; }
-  .aviso { position: absolute; left: 50%; bottom: 12px; z-index: 5; transform: translateX(-50%); max-width: 92%; padding: 8px 14px; border-radius: 12px; background: rgba(18,18,17,.92); border: 1px solid #3a3937; color: var(--tinta); font-size: .8rem; text-align: center; }
+  .aviso { position: absolute; left: 50%; bottom: 12px; z-index: 5; transform: translateX(-50%); width: max-content; max-width: 92%; padding: 8px 14px; border-radius: 12px; background: rgba(18,18,17,.92); border: 1px solid #3a3937; color: var(--tinta); font-size: .8rem; text-align: center; }
   .aviso[hidden] { display: none; }
+  .lamina:not([hidden]) ~ .aviso { bottom: 96px; }   /* con la hoja abierta, el aviso va sobre el dibujo: nunca tapa «Así se queda» */
+  @media (min-height: 501px), (orientation: portrait) { .lamina:has(.fijar[hidden]):not([hidden]) ~ .aviso { bottom: 40px; } }
+  /* El aviso no tapa lo que se lee: mientras sale, lo de atrás le deja su alto (Juan, 31-dic-2026) */
+  .centro:not(.con-ficha):has(> .aviso:not([hidden])) > :is(.material, .corcho) { bottom: var(--aviso-h, 56px); }
+  .lamina:has(~ .aviso:not([hidden])) .lienzo { margin-bottom: calc(var(--aviso-h, 56px) - 8px); }
+  @media (orientation: landscape) and (max-height: 500px) { .lamina:not([hidden]) ~ .aviso { position: fixed; z-index: 7; bottom: 14px; left: auto; right: 24px; transform: none; max-width: 45%; } }
   .aviso.mal { border-color: #b5432f; }
   .ocupado { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center; gap: 8px; background: rgba(18,18,17,.55); color: var(--papel); font: 600 1rem var(--mano); text-align: center; padding: 20px; }
   .ocupado[hidden] { display: none; }
@@ -162,18 +265,18 @@
   .ficha .mini svg { width: 100%; height: auto; display: block; }
   .ficha .tit { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; cursor: pointer; }
   .ficha .tit b { display: block; font: 700 .9rem var(--body); }
-  .ficha .tit small { font: 700 .68rem var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
+  .ficha .tit small { font: 700 .68rem var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
   .ficha .cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
   .ficha .estado { margin: 0 0 6px; font: 600 .74rem var(--body); color: var(--tenue); }
   .ficha .estado.ok { color: var(--listo); }
   .ficha .fila { display: grid; grid-template-columns: 96px 1fr; min-height: 44px; gap: 8px; width: 100%; align-items: baseline; border: 0; border-top: 1px solid rgba(52,48,44,.12); padding: 7px 4px; background: none; text-align: left; color: var(--grafito); }
-  .ficha .fila small { font: 700 .68rem var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+  .ficha .fila small { font: 700 .68rem var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
   .ficha .fila span { font: 600 .9rem/1.25 var(--mano); }
   .ficha .fila.falta span { color: var(--falta); }
   .ficha .fila[aria-pressed="true"] { background: rgba(240,166,74,.22); border-radius: 6px; }
   .ficha .resumen { width: 100%; border: 0; border-radius: 8px; padding: 7px 10px; margin: 0 0 8px; background: rgba(52,48,44,.08); text-align: left; font: 600 .78rem var(--body); color: var(--listo); min-height: 44px; }
   .ficha .resumen.falta { color: var(--falta); }
-  .ficha h4 { margin: 4px 0 6px; font: 700 .68rem var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
+  .ficha h4 { margin: 4px 0 6px; font: 700 .68rem var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
   .ficha .papeles { display: flex; flex-direction: column; gap: 6px; width: 100%; border: 0; padding: 2px; background: none; text-align: left; border-radius: 6px; }
   .ficha .papeles[aria-pressed="true"] { outline: 2px solid var(--ambar); outline-offset: 2px; }
   .ficha .postit { display: block; padding: 7px 10px; background: var(--postit); color: var(--grafito); font: 600 .9rem/1.25 var(--mano); box-shadow: 0 3px 6px -3px rgba(0,0,0,.4); transform: rotate(var(--r, -1deg)); }
@@ -186,7 +289,7 @@
   .centro.con-ficha .aviso { bottom: calc(var(--ficha-h, 38%) + 10px); }
   .destino { flex: none; border: 1px solid #5a5650; background: transparent; border-radius: 999px; padding: 10px 13px; font-weight: 600; font-size: .82rem; }
   .destino[aria-pressed="true"] { background: var(--tinta); color: var(--negro); }
-  @media (min-width: 900px) { .rejilla { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; } .lamina { inset: 16px 18%; } }
+  @media (min-width: 900px) { .rejilla { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; } }
   /* La ficha en columna a la derecha: iPad y computadora, y el iPhone de lado (el centro es muy bajo para tenerla abajo). */
   @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
     .ficha { left: auto; top: 0; width: min(360px, 45%); height: auto; border-radius: 14px 0 0 14px; box-shadow: -10px 0 26px -12px rgba(0,0,0,.85); }
@@ -195,10 +298,10 @@
     .centro.con-ficha .aviso { bottom: 12px; left: calc(50% - min(180px, 22.5%)); } }
   @media (prefers-reduced-motion: reduce) { .tj.dibuja, .tj.dibuja svg [class], .lamina, .ficha, .lapizA, .describir[aria-pressed="true"] { animation: none; } .ficha { transition: none; } }
   /* Profundidad de escena (Juan eligió C · Luz viva, 30-dic-2026; registro pjmya161lb556): el panel con su luz por distancia,
-     arriba lo que se ve y abajo los ajustes. La luz viva se arrastra por el piso (de lado y al fondo) y sube o baja con el riel. */
+     arriba lo que se ve y abajo los ajustes, que se combinan. La luz viva (la de toda la escena, 31-dic-2026) se arrastra por el piso (de lado y al fondo) y sube o baja con el riel. */
   .luzv { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 10px; background: var(--negro); animation: entra .3s var(--ease) both; }
   .luzv .cab { flex: none; display: flex; align-items: center; gap: 8px; }
-  .luzv .cab h2 { flex: 1; margin: 0; font: 600 1.15rem var(--display); color: var(--tinta); }
+  .luzv .cab h2 { flex: 1; margin: 0; font: 500 1.06rem var(--display); color: var(--tinta); }
   .luzv .cab button { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid #3f3d3a; background: var(--cuerpo); padding: 0 14px; font-weight: 600; }
   .luzv .cab .listo { background: var(--ambar); color: #1a1310; border-color: var(--ambar); }
   .luzv .esc { position: relative; flex: none; width: 100%; max-width: calc(46vh * 16 / 9); aspect-ratio: 16 / 9; align-self: center; border-radius: 6px; overflow: hidden; background: #1d1b19; touch-action: none; }
@@ -209,15 +312,16 @@
   .luzv .riel { position: absolute; top: 8px; bottom: 8px; right: 4px; width: 44px; touch-action: none; }
   .luzv .riel::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: rgba(243,231,208,.35); }
   .luzv .riel i { position: absolute; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--papel); box-shadow: 0 2px 6px rgba(0,0,0,.5); display: grid; place-items: center; font: 700 .62rem var(--body); font-style: normal; color: var(--grafito); }
-  .luzv .riel small { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 700 .55rem var(--body); letter-spacing: .1em; color: var(--papel); text-transform: uppercase; text-shadow: 0 1px 2px #000; }
+  .luzv .riel small { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font: 700 .55rem var(--letra-rotulo); letter-spacing: .1em; color: var(--papel); text-transform: uppercase; text-shadow: 0 1px 2px #000; }
   .luzv .pie { flex: none; margin: 0; min-height: 2.6em; font: 600 .9rem/1.3 var(--mano); color: var(--papel); }
   .luzv .ajustes { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-  .luzv .grupo { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .luzv .grupo { flex: none; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .luzv .grupo::-webkit-scrollbar { display: none; }
-  .luzv .grupo > b { flex: none; width: 42px; font: 700 .58rem var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--gris); }
+  .luzv .grupo > b { flex: none; width: 42px; font: 700 .58rem var(--letra-rotulo); letter-spacing: .05em; text-transform: uppercase; color: var(--gris); }
   .luzv .grupo button { flex: none; min-height: 44px; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 0 10px; font-size: .78rem; font-weight: 600; color: var(--tinta); }
   .luzv .grupo button[aria-pressed="true"] { background: var(--tinta); color: var(--negro); border-color: var(--tinta); }
   .ficha .pildora.luzb { margin-top: 8px; }
+  .ficha .salto { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(181,67,47,.12); color: var(--grafito); font-size: .84rem; } .ficha .salto b, .ficha .salto span { display: block; } .ficha .salto span { margin-top: 8px; } .ficha .salto .pildora { margin-top: 8px; }
   /* Teléfono acostado: el centro es muy bajo; la Profundidad toma la pantalla, la escena a la izquierda y los ajustes a la derecha
      (con lugar para la roca arriba a la izquierda). */
   @media (orientation: landscape) and (max-height: 500px) {
@@ -239,9 +343,14 @@
     <span class="modo">FOTO</span><span class="modo">VIDEO</span><span class="modo">MOMENTS</span>
     <span class="modo on">✎ CREADOR</span>
     <span class="esp"></span>
-    <a class="chico" id="a-director" href="director.html" aria-label="Modo director: mundo 3D">● Mundo 3D</a>   <!-- Modo director (Juan, 24-dic-2026; registro pjmy1i0g8g95): alma/director.html -->
-    <button class="chico" id="b-material" type="button">Tu material · <span id="n-mat">0</span></button>
+    <a class="chico" id="a-director" href="director.html" aria-label="Modo director: mundo 3D">● <span class="largo">Mundo</span> 3D</a>   <!-- Modo director (Juan, 24-dic-2026; registro pjmy1i0g8g95): alma/director.html -->
+    <button class="chico" id="b-material" type="button"><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polyline points="7 3.5 20.5 3.5 20.5 17"/><rect x="3.5" y="7" width="13.5" height="13.5"/></svg><span class="largo">Tu material ·</span><span id="n-mat">0</span></button>
   </div>
+  <header class="estudio" id="estudio" hidden>
+    <span class="cima">Paso <b id="e-n">1</b> de 7</span><button type="button" class="x" id="e-x" aria-label="Volver a Jam Studio">✕</button>
+    <div class="raya" id="e-raya" aria-hidden="true"></div>
+    <h2 id="e-t" tabindex="-1"></h2><p id="e-s"></p>
+  </header>
   <div class="pasos" id="pasos" role="group" aria-label="Pasos del Modo creador">
     <button class="paso" type="button" aria-pressed="true" data-fase="storyboard"><i>1</i>Storyboard</button>
     <button class="paso" type="button" aria-pressed="false" data-fase="still"><i>2</i>Movie still</button>
@@ -253,6 +362,7 @@
     <div class="corcho" id="corcho">
       <div class="vacio" id="vacio"><h2>Describe la escena</h2><p>Di o escribe qué pasa: quién, dónde y qué hace. Yo la dibujo en tarjetas.</p></div>
       <div class="rejilla" id="rejilla"></div>
+      <div class="hacer" id="hacer" hidden><button class="grande" id="b-hacer" type="button"></button></div>
     </div>
     <section class="material" id="material" aria-label="Tu material">
       <h2>Tu material</h2>
@@ -262,9 +372,7 @@
       </div>
       <div class="seguir"><button class="grande" id="b-seguir" type="button">Seguir: describe la escena</button></div>
     </section>
-    <section class="material tuvideo" id="tuvideo" hidden aria-label="Tu video">
-      <h2>Tu video</h2>
-      <p class="sub">Elige la canción y para qué es. Después cuentas tu idea en el tablero y la armo en escenas del largo de tu canción.</p>
+    <section class="material tuvideo" id="tuvideo" hidden aria-label="Concepto">
       <label class="campo" for="v-nombre">Tu canción</label>
       <input id="v-nombre" type="text" maxlength="60" autocomplete="off" placeholder="Cómo se llama">
       <label class="campo">Para qué es</label>
@@ -274,12 +382,20 @@
       </div>
       <label class="campo">Cuánto dura</label>
       <div class="fichas" id="v-largo" role="group" aria-label="Cuánto dura"></div>
-      <div class="seguir"><button class="grande" id="v-seguir" type="button">Al tablero</button></div>
+      <div class="idea" id="v-idea"></div>
+      <div class="seguir" id="v-otro" hidden><button class="grande sec" id="v-nuevo" type="button">Empezar otro video</button></div>
     </section>
+    <section class="material narra" id="narra" hidden aria-label="Narra cada escena"><ol id="narra-l"></ol></section>
     <div class="lamina" id="lamina" hidden role="dialog" aria-label="Hoja de personaje">
-      <div class="barra" id="pjs"></div>
-      <div class="lienzo" id="lienzo"></div>
-      <p class="pista">Arrastra la figura para girarla · di «me parece bien, pero con lentes de aviador»</p>
+      <div class="cab"><h2 id="hoja-nombre"></h2><span class="sello" id="hoja-sello"></span><button class="cerrar" id="hoja-x" type="button" aria-label="Cerrar la hoja">×</button></div>
+      <div class="barra" id="pjs" role="group" aria-label="Personajes"></div>
+      <div class="partes" id="partes" role="tablist" aria-label="Partes de la hoja">
+        <button type="button" role="tab" data-parte="datos">Datos</button><button type="button" role="tab" data-parte="giro">Giro</button><button type="button" role="tab" data-parte="caras">Caras</button><button type="button" role="tab" data-parte="acciones">Acciones</button>
+      </div>
+      <div class="lienzo" id="lienzo" role="tabpanel" tabindex="0" aria-label="La hoja"></div>
+      <div class="banda" id="hoja-banda" hidden><span id="hoja-banda-t"></span><button type="button" id="hoja-usar">Usar esa</button></div>
+      <p class="pista" id="hoja-pista" aria-live="polite"></p>
+      <button class="fijar" id="hoja-fijar" type="button">Así se queda</button>
     </div>
     <div class="luzv" id="luzv" hidden role="dialog" aria-label="Profundidad de escena">
       <div class="cab"><button type="button" id="luz-x" aria-label="Cerrar sin cambiar la luz">×</button><h2 id="luz-tit">Profundidad de escena</h2><button type="button" class="listo" id="luz-listo">Listo</button></div>
@@ -298,6 +414,7 @@
 
   <div class="abajo">
     <div class="cuenta">
+      <button class="ver" id="b-ver" type="button" aria-label="Ver corrido" hidden>▶ Ver</button>
       <div class="barraT" id="barraT" aria-hidden="true"></div>
       <div class="tiempo"><b id="t-total">0:00</b> <span id="t-tope">/ 2:00</span><small id="t-queda">tomas de 3 a 8 s</small></div>
     </div>
@@ -306,26 +423,42 @@
       <button class="describir" id="b-describir" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Describir</button>
       <form class="texto" id="f-texto"><input id="i-texto" type="text" enterkeyhint="send" autocomplete="off" placeholder="Escribe aquí…" aria-label="Describe la escena o un personaje"></form>
       <button class="destino" id="b-destino" type="button" aria-pressed="false" hidden>Transición</button>
-      <button class="personaje" id="b-personaje" type="button">Personaje</button>
+      <button class="personaje" id="b-personaje" type="button">Personajes</button>
     </div>
+    <div class="pie-e" id="pie-e" hidden><button class="grande sec" id="e-atras" type="button">Atrás</button><button class="grande" id="e-sigue" type="button">Siguiente</button><span id="e-pronto" hidden></span></div>
   </div>
 </div>
 
+<div class="pago" id="pago" hidden role="dialog" aria-modal="true" aria-labelledby="pago-tit">
+  <div><h2 id="pago-tit"></h2><ul id="pago-lista"></ul><p id="pago-nota" aria-live="polite"></p>
+    <button class="grande" id="pago-si" type="button"></button><button class="grande sec" id="pago-no" type="button">Ahora no</button></div>
+</div>
+
+<div class="corrido" id="corrido" hidden role="dialog" aria-modal="true" aria-label="Ver corrido">
+  <button class="escena" data-c="escena" type="button" aria-label="Pausar o seguir"><span data-c="a"></span><span data-c="b"></span><span class="negro" data-c="negro"></span></button>
+  <div class="raya" data-c="raya" aria-hidden="true"></div>
+  <div class="lee" aria-live="polite"><small data-c="rotulo"></small><p data-c="texto"></p></div>
+  <div class="mandos"><span data-c="tiempo"></span><button data-c="ant" type="button" aria-label="Panel anterior">‹</button><button class="va" data-c="va" type="button">Pausa</button><button data-c="sig" type="button" aria-label="Panel siguiente">›</button><button data-c="x" type="button" aria-label="Cerrar">×</button></div>
+</div>
+
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
-<script src="../js/creador-luz.js?v=2026-12-30-profundidad"></script>
-<script src="../js/creador-lapiz.js?v=2026-12-30-profundidad"></script>
+<script src="../js/creador-corrido.js?v=2026-12-31"></script>
+<script src="../js/creador-luz.js?v=2026-12-31-escena"></script>
+<script src="../js/creador-lapiz.js?v=2026-12-31-salto"></script>
 <script>
 (function () {
   "use strict";
   var URL_HUB = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
   var L = window.CreadorLapiz;
   var EN_APP = /[?&]app=1\b/.test(location.search);
-  /* Video de artista (T1): «Crea tu video» del perfil de Música abre ?modo=artista: canción y formato, y directo al tablero. */
+  /* Video de artista (T1): «Crea tu video» del perfil de Música abre ?modo=artista: el estudio por pasos. */
   var ARTISTA = /[?&]modo=artista\b/.test(location.search);
   var QUIETO = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var LADO = 384, CALIDAD = 0.6, MAX_CUADROS = 6, MAX_MAT = 8;
   var S = { escena: { id: "", titulo: "", seq: 1, fase: "storyboard", personajes: [], material: [], paneles: [] }, cuadros: {}, foco: 0, ocupado: false, oyendo: null, pj: "", giro: 0.7, desdeApp: false, destino: "escena",
-    fichaAlta: false, fichaCerrada: false, campo: "", stillAbierto: false };   // la Ficha del movie still: alta o baja, cerrada con ×, el campo que se dicta y si el resumen está abierto
+    fichaAlta: false, fichaCerrada: false, campo: "", stillAbierto: false,
+    parte: "giro", hojas: null, hojasMal: "", verGuardadas: false, aStill: false, fijando: false };   // la hoja: su parte abierta, las guardadas (null: sin pedir), y si al aprobar sigue al movie still
+  // La Ficha del movie still: alta o baja, cerrada con ×, el campo que se dicta y si el resumen está abierto
   function $(id) { return document.getElementById(id); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   if (EN_APP) $("a-director").href = "director.html?app=1";
@@ -340,7 +473,7 @@
       .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet." }; });
   }
   var tAviso = 0;
-  function aviso(t, mal, ms) { var a = $("aviso"); clearTimeout(tAviso); a.textContent = t || ""; a.className = "aviso" + (mal ? " mal" : ""); a.hidden = !t; if (t) tAviso = setTimeout(function () { a.hidden = true; }, ms || 4200); }
+  function aviso(t, mal, ms) { var a = $("aviso"); clearTimeout(tAviso); a.textContent = t || ""; a.className = "aviso" + (mal ? " mal" : ""); a.hidden = !t; if (t) { $("centro").style.setProperty("--aviso-h", a.offsetHeight + 20 + "px"); tAviso = setTimeout(function () { a.hidden = true; }, ms || 4200); } }
   function ocupado(t) { S.ocupado = !!t; $("ocupado").hidden = !t; $("ocupado-t").textContent = t || ""; }
 
   /* ── Las fases (Juan, 18-dic-2026): Storyboard → Movie still → Creación; Video dice «pronto». No se salta un paso. ── */
@@ -356,6 +489,7 @@
   }
   function pintarPista() {
     var f = S.escena.fase || "storyboard";
+    if (ARTISTA && S.paso < 3) { $("i-texto").placeholder = S.paso === 2 ? "Narra la escena " + (S.foco || 1) + "…" : S.escena.paneles.length ? "Qué le cambias a tu idea…" : "Cuenta tu idea…"; return; }
     $("i-texto").placeholder = f === "still" ? (S.campo ? PISTA[S.campo] : "Di cómo es: luz, lugar, quién, efectos…") : f === "creacion" ? (S.destino === "transicion" ? "Cómo pasa al siguiente panel…" : "Qué pasa en este panel…") : "Escribe aquí…";
   }
   $("pasos").addEventListener("click", function (ev) {
@@ -363,10 +497,17 @@
     var f = b.dataset.fase;
     if (f === "video") { aviso("«Video» llega pronto. Primero: storyboard, movie still y creación."); return; }
     var pf = L.puedeFase(S.escena, f);
+    if (!pf.ok && pf.hojas.length && pf.hojas.length === pf.falta.length) { S.aStill = true; abrirHoja(pf.hojas[0]); return; }   // la hoja manda: primero se aprueba, y de ahí sigue solo
     if (!pf.ok) { aviso(pf.falta.slice(0, 2).join(" "), true, 6000); return; }
-    if (f === "still") S.escena.paneles.forEach(function (p) { p.still = L.fichaDeStoryboard(p, S.escena); });   // arranca con lo que dice el storyboard
-    S.escena.fase = f; S.campo = ""; S.fichaAlta = false; S.fichaCerrada = false; pintarFase(); pintarTablero([]); guardar();
+    irAFase(f);
   });
+  function irAFase(f) {
+    $("lamina").hidden = true;
+    if (f === "still") S.escena.paneles.forEach(function (p) { p.still = L.fichaDeStoryboard(p, S.escena); });   // arranca con lo que dice el storyboard
+    S.escena.fase = f; S.campo = ""; S.fichaAlta = false; S.fichaCerrada = f === "still"; pintarFase();   // en los stills se ve primero el tablero; tocar uno abre su ficha
+    pintarTablero([]); guardar();
+    if (f === "still") aviso("Toca un still para ver su ficha, o ▶ Ver para verla corrida.", false, 5000);
+  }
   function ponerDestino(d) { S.destino = d === "transicion" ? "transicion" : "escena"; $("b-destino").setAttribute("aria-pressed", S.destino === "transicion" ? "true" : "false"); pintarFase(); }
   $("b-destino").onclick = function () { ponerDestino(S.destino === "transicion" ? "escena" : "transicion"); };
   /* La Ficha del movie still del panel en foco (Juan eligió A · Ficha abajo, 18-dic-2026; Decisión 125): una hoja abajo
@@ -395,7 +536,7 @@
     S.foco = n; S.campo = ""; S.fichaCerrada = false;
     if (n && n >= S.escena.paneles.length && S.destino === "transicion") { ponerDestino("escena"); }   // el último panel no tiene transición
     Array.prototype.forEach.call($("rejilla").children, function (c) { c.setAttribute("aria-pressed", Number(c.dataset.n) === S.foco ? "true" : "false"); });
-    pintarCuenta(); pintarPista(); pintarFicha(); alVista();
+    pintarCuenta(); pintarPista(); pintarFicha(); alVista(); pintarNarra();
   }
   function fila(k, st, falta) {
     var b = el("button", "fila" + (falta.indexOf(k) >= 0 ? " falta" : "")); b.type = "button"; b.dataset.campo = k;
@@ -430,14 +571,17 @@
       cu.appendChild(el("p", "estado" + (falta.length ? "" : " ok"), listos + " de " + total + " listos" + (falta.length ? "" : " ✓")));
       L.ESQUEMA.ficha.forEach(function (k) { cu.appendChild(fila(k, st, falta)); });
       var bl = el("button", "pildora luzb", "◐ Profundidad de escena"); bl.type = "button";
-      bl.appendChild(el("em", "", st.luz && !LUZ.esOriginal(st.luz) ? resumenLuz(st.luz) : "Alumbra por separado lo cercano, el medio y el fondo."));
+      bl.appendChild(el("em", "", st.luz && !LUZ.esOriginal(st.luz) ? resumenLuz(st.luz) : "Di de dónde viene la luz y combina estilo, fondo y frente."));
       bl.onclick = function () { abrirLuz(p); };
       cu.appendChild(bl);
+      if (!S.escena.video && L.estadoStill(p, S.escena) !== "hecho") { var us = el("button", "pildora", "Hacer solo este still"); us.type = "button"; us.appendChild(el("em", "", "Primero ves cuánto cuesta.")); us.onclick = function () { verPrecio("still", [p.n]); }; cu.appendChild(us); }
     } else {
       var rs = el("button", "resumen" + (falta.length ? " falta" : ""), falta.length ? "Movie still: " + listos + " de " + total + " listos ▾" : "Movie still listo ✓ ▾");
       rs.type = "button"; rs.setAttribute("aria-expanded", S.stillAbierto ? "true" : "false"); rs.onclick = function () { S.stillAbierto = !S.stillAbierto; pintarFicha(); };
       cu.appendChild(rs);
       if (S.stillAbierto) L.ESQUEMA.ficha.forEach(function (k) { var r = fila(k, st, falta); r.disabled = true; cu.appendChild(r); });
+      var ns = S.escena.video ? 0 : L.saltos(S.escena, p.n).length;   // arriba, para que se vea sin bajar; tocarla lleva al aviso
+      if (ns) { var av = el("button", "resumen falta", (ns === 1 ? "Hay un salto" : "Hay " + ns + " saltos") + " al pasar al " + (p.n + 1) + " ▾"); av.type = "button"; av.onclick = function () { var d = cu.querySelector(".salto"); cu.scrollTop = d.offsetTop - cu.offsetTop; }; cu.appendChild(av); }
       cu.appendChild(el("h4", "", "Qué pasa"));
       var pp = el("button", "papeles"); pp.type = "button"; pp.setAttribute("aria-pressed", S.destino === "escena" ? "true" : "false"); pp.setAttribute("aria-label", "Notas del panel " + p.n + ": dicta aquí");
       if (p.notas.length) {
@@ -452,19 +596,32 @@
         var tn = p.transicion.notas; pl.appendChild(el("em", "", tn.length ? tn[tn.length - 1].texto + (tn.length > 1 ? " (y " + (tn.length - 1) + " más)" : "") : "Tócala y di cómo pasa al siguiente."));
         pl.onclick = function () { ponerDestino("transicion"); };
         cu.appendChild(pl);
+        if (!S.escena.video) pintarSaltos(cu, p.n);
+        if (!S.escena.video) { var an = el("button", "pildora", "Animar del " + p.n + " al " + (p.n + 1)); an.type = "button"; an.appendChild(el("em", "", "Primero ves cuánto cuesta.")); an.onclick = function () { verPrecio("paso", [p.n]); }; cu.appendChild(an); }
       }
     }
     box.appendChild(cu); cu.scrollTop = arriba;
     medirFicha();
   }
+  /* El aviso del salto (CreadorLapiz.saltos): lo que cambia sin razón al pasar al siguiente y cómo dejarlo bien. Es a lápiz: gratis. */
+  function pintarSaltos(cu, n) {
+    var l = L.saltos(S.escena, n); if (!l.length) return;
+    var d = el("div", "salto"); d.appendChild(el("b", "", l.length === 1 ? "Aquí hay un salto" : "Aquí hay " + l.length + " saltos"));
+    function boton(t, f) { var b = el("button", "pildora", t); b.type = "button"; b.onclick = function () { f(); pintarTablero([]); pintarFicha(); guardar(); }; d.appendChild(b); }
+    l.forEach(function (s) { d.appendChild(el("span", "", s.texto)); boton(s.arreglo, function () { L.arreglaSalto(S.escena, n, s); aviso("Listo: arreglé el panel " + (n + 1) + "."); }); });
+    boton("Es a propósito: pasa por negro", function () { S.escena.paneles[n - 1].transicion.tipo = "fundido_negro"; aviso("Listo: del " + n + " al " + (n + 1) + " pasa por negro."); });
+    cu.appendChild(d);
+  }
   /* ═════════ Profundidad de escena (Juan eligió C · Luz viva, 30-dic-2026; registro pjmya161lb556) ═════════
-     El panel en foco a pantalla, con su mapa de distancia (CreadorLapiz.capas → CreadorLuz.mapa). La luz viva se arrastra por el
-     piso (de lado y al fondo) y sube o baja con el riel «Altura»; los ajustes oscurecen o aclaran solo el fondo o el frente,
+     El panel en foco a pantalla, con su mapa de distancia (CreadorLapiz.capas → CreadorLuz.mapa). La luz viva es la luz principal
+     de toda la escena y se combina con todo (Juan, 31-dic-2026): se arrastra por el piso (de lado y al fondo) y sube o baja con el
+     riel «Altura»; los ajustes oscurecen o aclaran solo el fondo o el frente,
      ponen luces de estudio o de cine y niebla atrás o adelante. Con «Listo» la frase va a la iluminación de la ficha (de ahí
      sale el prompt del movie still). Todo se calcula aquí: no llama a nadie. Decisión 255 (docs/decisiones/255-profundidad-de-escena.md). */
   var LUZ = window.CreadorLuz, LZ = null, LZW = 480, LZH = 270;
   function resumenLuz(l) {
-    l = LUZ.normLuz(l); var N = LUZ.NOMBRE, r = [N.luz[l.luz]];
+    l = LUZ.normLuz(l); var N = LUZ.NOMBRE, r = l.viva === "apagada" ? [] : ["Luz viva " + N.viva[l.viva].toLowerCase()];
+    if (l.luz !== "natural" || !r.length) r.push(N.luz[l.luz]);
     if (l.fondo !== "normal") r.push("fondo: " + N.fondo[l.fondo].toLowerCase());
     if (l.frente !== "normal") r.push("frente: " + N.frente[l.frente].toLowerCase());
     return r.join(" · ");
@@ -484,14 +641,14 @@
       var masc = ctx.getImageData(0, 0, LZW, LZH).data;
       ctx.fillStyle = "#F3E7D0"; ctx.fillRect(0, 0, LZW, LZH); ctx.drawImage(im[0], 0, 0, LZW, LZH);
       LZ.base = ctx.getImageData(0, 0, LZW, LZH); LZ.sale = ctx.createImageData(LZW, LZH);
-      LZ.M = LUZ.mapa(capas, LZW, LZH, masc); pintaLuz();
+      LZ.M = LUZ.mapa(capas, LZW, LZH, masc); LZ.luz.sujeto = LZ.M.sujeto; pintaLuz();   // así la frase dice si va delante o detrás del personaje
     }, function () { if (LZ === yo) { cerrarLuz(); aviso("No pude dibujar este panel. Prueba otra vez.", true); } });
     setTimeout(function () { $("luz-listo").focus(); }, 0);
   }
   function cerrarLuz() { if (LZ && LZ.raf) cancelAnimationFrame(LZ.raf); LZ = null; $("luzv").hidden = true; }
   function pintaLuz() { if (LZ && !LZ.raf) LZ.raf = requestAnimationFrame(function () { if (!LZ) return; LZ.raf = 0; dibujaLuz(); }); }
   function dibujaLuz() {
-    var l = LZ.luz, viva = l.luz === "viva";
+    var l = LZ.luz, viva = l.viva !== "apagada";
     if (!LZ.M) return;   // todavía se revela el panel
     if (LZ.base) { LUZ.iluminar(LZ.base.data, LZ.M, l, LZ.sale.data); LZ.ctx.putImageData(LZ.sale, 0, 0); }
     ["luz-foco", "luz-piso", "luz-hilo", "luz-riel"].forEach(function (id) { $(id).hidden = !viva; });
@@ -503,14 +660,14 @@
       $("luz-perilla").style.top = (1 - l.alto) * 100 + "%"; $("luz-riel").setAttribute("aria-valuenow", String(Math.round(l.alto * 100)));
       $("luz-riel").setAttribute("aria-valuetext", l.alto < 0.34 ? "baja" : l.alto > 0.66 ? "alta" : "media");
     }
-    var t = (LUZ.describir(l) || "Luz original del panel, sin cambios.") + (viva && !LZ.movio ? " Arrástrala por el piso; súbela o bájala con el riel." : "");
+    var t = LUZ.corta(l) + (viva && !LZ.movio ? " Arrástrala por el piso; súbela con el riel." : "");
     var pie = $("luz-pie"); if (pie.textContent !== t) pie.textContent = t;   // solo cambia con lo que dice: arrastrar no repite el anuncio
   }
   function pintarAjustes() {
-    var box = $("luz-ajustes"), l = LZ.luz, N = LUZ.NOMBRE, TIT = { luz: "Luz", fondo: "Fondo", frente: "Frente", tono: "Tono" };
+    var box = $("luz-ajustes"), l = LZ.luz, N = LUZ.NOMBRE, TIT = { viva: "Luz viva", luz: "Estilo", fondo: "Fondo", frente: "Frente", tono: "Tono" };
     box.textContent = "";
-    ["luz", "fondo", "frente", "tono"].forEach(function (g) {
-      if (g === "tono" && l.luz === "original") return;
+    ["viva", "luz", "fondo", "frente", "tono"].forEach(function (g) {
+      if (g === "tono" && l.viva === "apagada" && l.luz === "natural") return;   // sin luz que teñir
       var fila = el("div", "grupo"); fila.setAttribute("role", "group"); fila.setAttribute("aria-label", TIT[g]);
       fila.appendChild(el("b", "", TIT[g]));
       LUZ.AJUSTES[g].forEach(function (k) {
@@ -526,7 +683,7 @@
     function uv(e) { var r = esc.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
     function alto(e) { var r = riel.getBoundingClientRect(); LZ.luz.alto = Math.round(Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)) * 100) / 100; }
     esc.addEventListener("pointerdown", function (e) {
-      if (!LZ || LZ.luz.luz !== "viva") { if (LZ) $("luz-pie").textContent = "Para moverla, elige Luz viva abajo."; return; }
+      if (!LZ || LZ.luz.viva === "apagada") { if (LZ) $("luz-pie").textContent = "Para mover la luz, préndela abajo: Suave, Media o Fuerte."; return; }
       dedo = { id: e.pointerId, riel: !!(e.target.closest && e.target.closest(".riel")) }; LZ.movio = true;
       try { esc.setPointerCapture(e.pointerId); } catch (er) {}
       mueve(e);
@@ -549,10 +706,10 @@
       var p = S.escena.paneles.filter(function (x) { return x.n === LZ.n; })[0], l = LUZ.normLuz(LZ.luz);
       if (!p) { cerrarLuz(); return; }
       p.still = p.still || {};
-      var antes = p.still.luz ? LUZ.describir(p.still.luz) : "";
-      if (LUZ.esOriginal(l)) { delete p.still.luz; if (antes && p.still.iluminacion === antes) p.still.iluminacion = ""; }
+      var suya = LUZ.esSuya(p.still.iluminacion, p.still.luz);
+      if (LUZ.esOriginal(l)) { delete p.still.luz; if (suya) p.still.iluminacion = ""; }
       else { p.still.luz = l; p.still.iluminacion = LUZ.describir(l); }
-      cerrarLuz(); pintarFicha(); guardar();
+      cerrarLuz(); pintarTablero([]); pintarFicha(); guardar();
       aviso(LUZ.esOriginal(l) ? "El panel " + p.n + " vuelve a su luz original." : "Listo: la iluminación del panel " + p.n + " cambió en la ficha.");
     };
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && LZ) cerrarLuz(); });
@@ -673,7 +830,8 @@
   function giroDe(n) { var r = Math.sin(n * 12.9898) * 43758.5453; return ((r - Math.floor(r)) * 3 - 1.5).toFixed(2); }
   /* Redibuja el tablero; los paneles en «nuevos» entran dibujándose (uno tras otro). */
   function pintarTablero(nuevos) {
-    var e = S.escena, rj = $("rejilla"), ini = inicios(e.paneles);
+    var e = S.escena, rj = $("rejilla"), ini = inicios(e.paneles), stills = e.fase === "still";
+    $("corcho").classList.toggle("stills", stills && !!e.paneles.length); $("b-ver").hidden = !e.paneles.length;
     $("vacio").hidden = !!e.paneles.length;
     var viejas = {}; Array.prototype.forEach.call(rj.children, function (c) { viejas[c.dataset.n] = c; });
     rj.textContent = "";
@@ -682,16 +840,65 @@
       if (!b) {
         b = el("button", "tj"); b.type = "button"; b.dataset.n = p.n; b.dataset.v = firma(p, ini[i]);
         b.style.setProperty("--r", giroDe(p.n) + "deg");
-        b.innerHTML = L.tarjeta(p, e, { seq: e.seq, inicio: ini[i], foto: fotoPanel(p) });   // el SVG lo escribe solo el lápiz (con todo el texto escapado)
+        if (stills) stillDe(b, p, ini[i]); else b.innerHTML = L.tarjeta(p, e, { seq: e.seq, inicio: ini[i], foto: fotoPanel(p) });   // el SVG lo escribe solo el lápiz (con todo el texto escapado)
         b.setAttribute("aria-label", "Panel " + p.n + ": " + (p.nota || ""));
         if (nuevos.indexOf(p.n) >= 0 && !QUIETO) { b.classList.add("dibuja"); b.style.animationDelay = (nuevos.indexOf(p.n) * 0.14) + "s"; }
       }
       b.setAttribute("aria-pressed", S.foco === p.n ? "true" : "false");
       rj.appendChild(b);
     });
-    pintarCuenta();
+    pintarCuenta(); pintarHacer();
   }
-  function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo); }
+  function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo) + (S.escena.fase === "still" ? ":still:" + L.firmaStill(p) + L.estadoStill(p, S.escena) : ""); }
+  /* Un panel como dibujo suelto (o el cuadro real, si es de Tu material): el del tablero de stills y el de Ver corrido. */
+  function dibujoDe(p) {
+    var f = fotoPanel(p), d = el("span"); if (L.fotoOk(f)) { d = el("img"); d.alt = ""; d.src = f; return d; }
+    d.innerHTML = L.panel(p, S.escena, { limpio: true }); return d.firstChild;   // el SVG lo escribe solo el lápiz
+  }
+  var VIEJO = { hoja: "Lleva la hoja anterior", cambio: "Cambió" };
+  function stillDe(b, p, ini) {
+    var d = el("span", "dib"), v = VIEJO[L.estadoStill(p, S.escena)], st = p.still || {};
+    d.appendChild(dibujoDe(p)); d.appendChild(el("b", "", p.n)); d.appendChild(el("b", "", L.mmss(ini))); if (v) d.appendChild(el("em", "", v));
+    b.appendChild(d); b.appendChild(el("strong", "", L.rotulo(p))); b.appendChild(el("span", "", st.escena || p.nota)); if (st.efectos) b.appendChild(el("small", "", st.efectos));
+  }
+  /* ═════════ El precio y el sí ═════════
+     La cuenta la hace el Hub con la escena guardada (creadorPrecio); la página la muestra y el botón que dice el precio es el sí
+     (creadorSi). El Hub lo revisa todo otra vez. Todavía no genera ni cobra: lo dice aquí mismo. */
+  var PG = null;
+  function pintarHacer() { var l = S.escena.fase === "still" && !S.escena.video ? L.stillsPorHacer(S.escena) : [], b = $("b-hacer"); $("hacer").hidden = !l.length; b.textContent = l.length === 1 ? "Pasar 1 a still" : "Pasar los " + l.length + " a still"; b.appendChild(el("small", "", "Primero ves cuánto cuesta")); }
+  $("b-hacer").onclick = function () { verPrecio("still", L.stillsPorHacer(S.escena)); };
+  function verPrecio(que, ns) {
+    var yo = PG = { que: que, ns: ns, volver: document.activeElement }, li = $("pago-lista"), si = $("pago-si"), nota = $("pago-nota");
+    $("pago-tit").textContent = que === "paso" ? "Animar del " + ns[0] + " al " + (ns[0] + 1) : ns.length === 1 ? "Pasar el " + ns[0] + " a still" : "Pasar " + ns.length + " a still";
+    li.textContent = ""; nota.textContent = "Sacando la cuenta…"; si.hidden = true; $("pago").hidden = false; $("pago-no").focus({ preventScroll: true });
+    guardar(true).then(function (g) { return g && g.ok ? pedir("creadorPrecio", { id: S.escena.id, que: que, ns: ns }) : { ok: false, error: "No pude guardar la escena, así que no hay precio todavía." }; }).then(function (r) {
+      if (PG !== yo) return;   // se cerró o se pidió otro
+      if (!r || !r.ok) { nota.textContent = (r && r.error) || "No pude sacar la cuenta."; botonPago("Reintentar", function () { verPrecio(que, ns); }); return; }
+      r.partidas.concat([{ texto: "Total", precio: r.precio, total: true }]).forEach(function (x) { var f = el("li", x.total ? "total" : "", x.texto); f.appendChild(el("b", "", x.precio)); li.appendChild(f); });
+      r.falta.forEach(function (t) { li.appendChild(el("li", "falta", t)); });
+      if (r.falta.length) {
+        nota.textContent = "Antes falta eso. No se ha cobrado nada.";
+        var h = L.hojasFaltan(S.escena)[0]; if (h && /hoja/.test(r.falta[0])) botonPago("Ver la hoja de " + (h.nombre || h.id), function () { cerrarPago(); abrirHoja(h.id); });
+        return;
+      }
+      nota.textContent = r.encendido ? "Al tocar el botón se hace y se cobra." : "Todavía no está encendido: hoy no hace ni cobra nada.";
+      botonPago("Sí, hazlo · " + r.precio, function () {
+        si.disabled = true; $("pago-no").focus({ preventScroll: true }); pedir("creadorSi", { sello: r.sello, precio: r.precio, si: true }).then(function (z) { if (PG === yo) { si.hidden = true; nota.textContent = (z && (z.error || z.resumen)) || "No supe si se hizo. No lo toques otra vez sin revisar."; $("pago-no").textContent = "Listo"; } });
+      });
+    });
+  }
+  function botonPago(t, f) { var b = $("pago-si"); b.textContent = t; b.onclick = f; b.disabled = false; b.hidden = false; }
+  function cerrarPago() { var v = PG && PG.volver; PG = null; $("pago").hidden = true; $("pago-no").textContent = "Ahora no"; if (v && v.isConnected && v.focus) v.focus({ preventScroll: true }); }
+  $("pago-no").onclick = cerrarPago; $("pago").addEventListener("click", function (e) { if (e.target === this) cerrarPago(); });
+  $("pago").addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { e.stopPropagation(); cerrarPago(); } else if (e.key === "Tab") { var a = $("pago-si"), o = $("pago-no"); e.preventDefault(); (document.activeElement === o && !a.hidden && !a.disabled ? a : o).focus(); }
+  });
+  /* Ver corrido: la historia con sus tiempos, su cámara y sus pasos, gratis (js/creador-corrido.js). Al cerrar, queda en foco el panel donde ibas. */
+  $("b-ver").onclick = function () {
+    if (!S.escena.paneles.length) return;
+    window.CreadorCorrido.abrir({ caja: $("corrido"), paneles: S.escena.paneles, quieto: QUIETO, dibuja: dibujoDe,
+      pie: function (p) { return { rotulo: p.n + " de " + S.escena.paneles.length + " · " + L.rotulo(p), texto: (p.dialogo ? p.dialogo + " " : "") + ((p.still && p.still.escena) || p.nota) }; } });
+  };
   $("rejilla").addEventListener("click", function (ev) {
     var b = ev.target.closest(".tj"); if (!b) return;
     var n = Number(b.dataset.n); enfocar(S.foco === n && !S.fichaCerrada ? 0 : n);   // con la ficha cerrada, tocar su panel la abre otra vez
@@ -711,39 +918,124 @@
     $("t-queda").textContent = ps.length ? (resto ? "quedan " + L.mmss(resto) : (lim.video ? "llegó al largo de tu canción" : "llegó a 2:00")) + " · " + ps.length + " tomas" + (propios ? " · " + propios + " tuyas" : "") + (lim.video && (tuyas || avatar) ? " · " + tuyas + " tú · " + avatar + " avatar" : "") : tomas;
   }
 
-  /* ═════════ La Hoja de personaje (se gira arrastrando) ═════════ */
+  /* ═════════ La Hoja de personaje (A · Pasos, 31-dic-2026; specs/2026-12-31-creador-hojas-animacion, T1) ═════════
+     Datos · Giro · Caras · Acciones, todo a lápiz y gratis. «Así se queda» la aprueba: queda guardada aparte de la escena, con su
+     versión, y sirve en cualquier otra. Un cambio por voz la deja en «Cambió» hasta aprobarla otra vez. Decisión 264 (docs/decisiones/264-la-hoja-que-manda.md). */
   function pjActual() { var l = S.escena.personajes; return l.filter(function (p) { return p.id === S.pj; })[0] || l[0] || null; }
+  function abrirHoja(id) { if (id) S.pj = id; S.verGuardadas = !S.escena.personajes.length; $("lamina").hidden = false; verMaterial(false); pintarHoja(); pedirHojas(); }
+  function cerrarHoja() { $("lamina").hidden = true; S.aStill = false; }
+  function pedirHojas(otra) {
+    if (S.hojas && !otra) return;
+    S.hojasMal = "";
+    pedir("creadorHojas", {}).then(function (r) {
+      if (r && r.ok) S.hojas = r.hojas || []; else S.hojasMal = (r && r.error) || "No pude traer tus personajes.";
+      if (!$("lamina").hidden) { if (S.verGuardadas) pintarHoja(); else pintarPie(); }   // sin redibujar la hoja que se está viendo
+    });
+  }
+  function boton(c, t, f) { var b = el("button", c, t); b.type = "button"; b.onclick = f; return b; }
+  function casilla(x) { var g = el("figure"); g.innerHTML = x.svg; g.appendChild(el("figcaption", "", x.nombre)); return g; }   // el SVG lo escribe solo el lápiz
   function pintarHoja() {
-    var pj = pjActual(), box = $("pjs"); if (!pj) return;
-    S.pj = pj.id; box.textContent = "";
-    S.escena.personajes.forEach(function (p) { var b = el("button", "pj", p.nombre || p.id); b.type = "button"; b.setAttribute("aria-pressed", p.id === S.pj ? "true" : "false"); b.onclick = function () { S.pj = p.id; pintarHoja(); }; box.appendChild(b); });
-    var x = el("button", "cerrar", "×"); x.type = "button"; x.setAttribute("aria-label", "Cerrar la hoja"); x.onclick = function () { $("lamina").hidden = true; }; box.appendChild(x);
-    $("lienzo").innerHTML = L.hoja(pj, { seq: S.escena.seq });
-    girar(S.giro);
+    var pj = pjActual(), box = $("pjs"), lz = $("lienzo"), lista = S.verGuardadas || !pj;
+    box.textContent = "";
+    S.escena.personajes.forEach(function (p) { var b = boton("pj", p.nombre || p.id, function () { S.pj = p.id; S.verGuardadas = false; pintarHoja(); }); b.setAttribute("aria-pressed", !lista && p.id === pj.id ? "true" : "false"); box.appendChild(b); });
+    var g = boton("pj guardados", "Mis personajes", function () { S.verGuardadas = true; pintarHoja(); pedirHojas(); }); g.setAttribute("aria-pressed", lista ? "true" : "false"); box.appendChild(g);
+    $("partes").hidden = lista; lz.textContent = ""; lz.scrollTop = 0;
+    if (lista) { $("hoja-nombre").textContent = "Mis personajes"; pintarGuardadas(lz); pintarPie(); return; }
+    S.pj = pj.id; $("hoja-nombre").textContent = pj.nombre || pj.id;
+    Array.prototype.forEach.call($("partes").children, function (b) { var si = b.dataset.parte === S.parte; b.setAttribute("aria-selected", si ? "true" : "false"); b.tabIndex = si ? 0 : -1; });
+    if (S.parte === "datos") {
+      var dl = el("dl"), par = function (k, v) { var d = el("div"), dd = el("dd"); d.appendChild(el("dt", "", k)); if (typeof v === "string") dd.textContent = v; else dd.appendChild(v); d.appendChild(dd); dl.appendChild(d); };
+      L.hojaDatos(pj).forEach(function (x) { par(x[0], x[1]); });
+      var t = el("div", "tonos"); pj.colores.forEach(function (c) { var q = el("span"), i = el("i"); i.style.background = c.hex; q.appendChild(i); q.appendChild(document.createTextNode(c.que + (c.nombre ? " " + c.nombre : ""))); t.appendChild(q); });
+      par("Colores", pj.colores.length ? t : "Sin colores todavía. Di, por ejemplo: «chumpa café y pantalón azul»."); lz.appendChild(dl);
+      if (pj.atuendos.length > 1) { var ro = el("div", "casillas"); L.hojaParte(pj, "ropa").forEach(function (x) { ro.appendChild(casilla(x)); }); lz.appendChild(ro); }
+    } else if (S.parte === "giro") {
+      var gi = el("div", "giro"), gr = el("div", "grande-pj"), v = el("div", "vistas"); gr.id = "pj-grande"; gr.innerHTML = L.hojaGrande(pj, S.giro);
+      L.hojaParte(pj, "giro").forEach(function (x) { v.appendChild(casilla(x)); });
+      gi.appendChild(gr); gi.appendChild(el("p", "", "Arrástralo para darle vuelta")); gi.appendChild(v); lz.appendChild(gi);
+    } else { var ca = el("div", "casillas" + (S.parte === "acciones" ? " dos" : "")); L.hojaParte(pj, S.parte).forEach(function (x) { ca.appendChild(casilla(x)); }); lz.appendChild(ca); }
+    pintarPie();
   }
-  function girar(T) {
-    var pj = pjActual(), g = $("lienzo").querySelector('[data-k="grande"]'); if (!pj || !g) return;
-    S.giro = T; g.innerHTML = L.giroGrande(pj, T);
+  /* Las hojas aprobadas en otras escenas: tocar una la trae a esta. Cargando, error y vacío se dicen. */
+  function pintarGuardadas(lz) {
+    if (!S.hojas || !S.hojas.length) {
+      var n = el("div", "nada", S.hojasMal || (S.hojas ? "Aquí quedan los personajes que apruebes. Describe a alguien, p. ej. «papá: bigote ancho, chumpa café», y toca «Así se queda»." : "Buscando tus personajes…"));
+      if (S.hojasMal) n.appendChild(boton("grande", "Reintentar", function () { S.hojasMal = ""; pintarHoja(); pedirHojas(true); }));
+      lz.appendChild(n); return;
+    }
+    var ca = el("div", "casillas");
+    S.hojas.forEach(function (h) {
+      var pj = L.normPersonaje(h.personaje), aqui = S.escena.personajes.some(function (p) { return p.hoja && p.hoja.id === h.id; });
+      var b = boton("guardada", "", function () { if (aqui) { S.pj = S.escena.personajes.filter(function (p) { return p.hoja && p.hoja.id === h.id; })[0].id; S.verGuardadas = false; pintarHoja(); } else traer(h); });
+      b.innerHTML = L.hojaCara(pj, "neutro", 0); b.appendChild(el("span", "", pj.nombre)); b.appendChild(el("small", "", aqui ? "Ya está aquí" : L.hojaDatos(pj)[4][1])); ca.appendChild(b);
+    });
+    lz.appendChild(ca);
   }
+  function traer(h, donde) {
+    var r = L.traerHoja(S.escena, h, donde), usan = S.escena.paneles.filter(function (p) { return p.figuras.some(function (g) { return g.personaje === r.id; }); }).map(function (p) { return p.n; });
+    S.escena.personajes = r.escena.personajes; S.pj = r.id; S.verGuardadas = false;
+    pintarHoja(); pintarTablero(usan); guardar();
+    aviso((h.personaje.nombre || "Listo") + (usan.length ? " tomó su lugar en " + usan.length + (usan.length === 1 ? " panel." : " paneles.") : S.escena.paneles.length ? " ya está en esta escena." : " ya está aquí. Ahora describe qué hace."));
+  }
+  function gemela(pj) { return !pj || pj.hoja ? null : (S.hojas || []).filter(function (h) { return L.mismoNombre(h.personaje.nombre, pj.nombre) && !S.escena.personajes.some(function (p) { return p.hoja && p.hoja.id === h.id; }); })[0] || null; }
+  /* El sello, la banda y el botón: solo dicen lo que es verdad ahora. */
+  function pintarPie() {
+    var pj = S.verGuardadas ? null : pjActual(), e = L.estadoHoja(pj), nom = pj ? pj.nombre || pj.id : "", b = $("hoja-fijar"), se = $("hoja-sello"), gm = gemela(pj), falta = L.hojasFaltan(S.escena).length;
+    se.hidden = !pj; se.textContent = { lapiz: "A lápiz", cambio: "Cambió", aprobada: "Aprobada" }[e]; se.className = "sello" + (e === "aprobada" ? " ok" : e === "cambio" ? " cambio" : "");
+    $("hoja-banda").hidden = !gm; $("hoja-banda-t").textContent = gm ? "Ya tienes una hoja de " + nom + "." : "";
+    b.hidden = !pj; b.disabled = S.fijando;
+    b.textContent = S.fijando ? "Guardando…" : e !== "aprobada" ? "Así se queda " + nom : (S.escena.fase || "storyboard") === "storyboard" && S.escena.paneles.length ? (falta ? "Ver al que falta" : "Seguir a los stills") : "Volver al tablero";
+    var t = !pj ? (S.hojas && S.hojas.length ? "Toca uno para usarlo en esta escena." : "") : e === "aprobada" ? nom + " ya está fijo. Úsalo en cualquier escena." : e === "cambio" ? "Cambió desde que lo aprobaste. Apruébalo otra vez." : "Es a lápiz y gratis. Di qué le cambias o déjalo así.";
+    if ($("hoja-pista").textContent !== t) $("hoja-pista").textContent = t;
+  }
+  /* Aprobar: se guarda en el Hub y, si faltan otros para pasar a los stills, sigue con el siguiente. */
+  function fijarHoja() {
+    var pj = pjActual(); if (!pj || S.fijando || S.verGuardadas) return;
+    if (L.estadoHoja(pj) === "aprobada") { seguirHoja(); return; }
+    var firma = L.firmaHoja(pj), id = pj.id;
+    S.fijando = true; pintarPie();
+    pedir("creadorHojaAprobar", { personaje: L.sinHoja(pj), firma: firma, hoja: pj.hoja ? pj.hoja.id : "" }).then(function (r) {
+      S.fijando = false;
+      var p = S.escena.personajes.filter(function (x) { return x.id === id; })[0];
+      if (!r || !r.ok || !r.hoja) { pintarPie(); aviso((r && r.error) || "No se guardó. Toca otra vez «Así se queda».", true, 6000); return; }
+      if (p) p.hoja = { id: r.hoja.id, version: r.hoja.version, firma: r.hoja.firma };   // si cambió mientras se guardaba, su firma ya no coincide y queda en «Cambió»
+      S.hojas = [{ id: r.hoja.id, version: r.hoja.version, personaje: L.sinHoja(pj) }].concat((S.hojas || []).filter(function (h) { return h.id !== r.hoja.id; }));
+      guardar(); if (S.aStill) seguirHoja(); else pintarPie();
+      aviso((pj.nombre || "El personaje") + " quedó fijo.");
+    });
+  }
+  function seguirHoja() {
+    var f = L.hojasFaltan(S.escena);
+    if ((S.escena.fase || "storyboard") !== "storyboard" || !S.escena.paneles.length) { cerrarHoja(); return; }
+    if (f.length) { S.aStill = true; S.pj = f[0].id; S.verGuardadas = false; pintarHoja(); return; }
+    S.aStill = false; irAFase("still");
+  }
+  $("hoja-fijar").onclick = fijarHoja; $("hoja-x").onclick = cerrarHoja;
+  $("hoja-usar").onclick = function () { var pj = pjActual(), g = gemela(pj); if (g) traer(g, pj.id); };
+  function verParte(b) { S.parte = b.dataset.parte; pintarHoja(); }
+  $("partes").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) verParte(b); });
+  $("partes").addEventListener("keydown", function (e) {
+    var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0, l = Array.prototype.slice.call(this.children), i = l.indexOf(e.target); if (!d || i < 0) return;
+    e.preventDefault(); var b = l[(i + d + l.length) % l.length]; verParte(b); b.focus();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("lamina").hidden && $("luzv").hidden) cerrarHoja(); });
   (function () {
     var x0 = null, T0 = 0, lz = $("lienzo"), pend = 0;
-    lz.addEventListener("pointerdown", function (e) { x0 = e.clientX; T0 = S.giro; try { lz.setPointerCapture(e.pointerId); } catch (er) {} });
+    lz.addEventListener("pointerdown", function (e) { if (!e.target.closest(".grande-pj")) return; x0 = e.clientX; T0 = S.giro; try { lz.setPointerCapture(e.pointerId); } catch (er) {} });
     lz.addEventListener("pointermove", function (e) {
       if (x0 == null) return; var T = T0 + (e.clientX - x0) / 70;
-      if (!pend) pend = requestAnimationFrame(function () { pend = 0; girar(T); });
+      if (!pend) pend = requestAnimationFrame(function () { pend = 0; var g = $("pj-grande"), pj = pjActual(); if (g && pj) { S.giro = T; g.innerHTML = L.hojaGrande(pj, T); } });
     });
     var suelta = function () { x0 = null; };
     lz.addEventListener("pointerup", suelta); lz.addEventListener("pointercancel", suelta);
   })();
-  $("b-personaje").onclick = function () {
-    if (!S.escena.personajes.length) { aviso("Describe primero a alguien, p. ej. «papá: bigote ancho, chumpa café»."); return; }
-    $("lamina").hidden = false; verMaterial(false); pintarHoja();
-  };
+  $("b-personaje").onclick = function () { S.aStill = false; aviso(""); abrirHoja(); };   // el aviso de antes era de otra cosa: no entra a la hoja
 
   /* ═════════ Describir: palabras → Claude → paneles (o solo lo que cambia) ═════════ */
-  function escenaParaHub() {
-    var e = S.escena;
-    return { id: e.id, titulo: e.titulo, seq: e.seq, fase: e.fase || "storyboard", personajes: e.personajes, paneles: e.paneles, video: e.video || null,
+  /* Para guardar, un personaje aprobado va solo con su hoja (id y versión): al abrir, el Hub lo trae de ella. */
+  function escenaParaHub(guarda) {
+    var e = S.escena, gente = !guarda ? e.personajes : e.personajes.map(function (p) { return L.estadoHoja(p) === "aprobada" ? { id: p.id, nombre: p.nombre, hoja: p.hoja, ref: true } : p; });
+    return { id: e.id, titulo: e.titulo, seq: e.seq, fase: e.fase || "storyboard", personajes: gente, paneles: e.paneles, video: e.video || null,
       material: e.material.map(function (m) { return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: m.fotos.map(function (c) { return { s: c.s, id: c.id || "" }; }) }; }) };
   }
   function materialParaHub() {
@@ -758,14 +1050,17 @@
   }
   function probar(base, salida, nueva) {
     salida = Object.assign({}, salida, L.reparar({ personajes: salida.personajes || [], paneles: salida.paneles || [] }));   // lo casi bien de Claude se arregla antes de validar
-    var e = nueva ? { id: base.id, titulo: salida.titulo || (base.video ? "Tu video" : "Escena"), seq: base.seq || 1, personajes: salida.personajes || [], material: base.material, paneles: salida.paneles || [], video: base.video || null } : null;
+    var e = nueva ? { id: base.id, titulo: salida.titulo || (base.video ? "Tu video" : "Escena"), seq: base.seq || 1, personajes: L.conHojas(salida.personajes, base.personajes), material: base.material, paneles: salida.paneles || [], video: base.video || null } : null;
     if (nueva) return { escena: e, paneles: null, personajes: (salida.personajes || []).map(function (p) { return String(p.id || "").toLowerCase(); }) };
     return L.aplicarCambios(base, salida);
   }
   /* Lo que se dice va a la fase en la que está: storyboard (Claude redibuja), movie still (Claude cambia la ficha) o
      creación (la nota se pega al panel, sin Claude). */
   function decir(texto) {
-    var f = S.escena.fase || "storyboard";
+    var f = S.escena.fase || "storyboard", abierta = !$("lamina").hidden && !S.verGuardadas && pjActual(), hoja = S.escena.paneles.length ? abierta : null;   // sin paneles, lo que se dice es la escena nueva
+    if (abierta && L.apruebaHoja(texto, abierta.nombre)) { oido("Dijiste", texto); fijarHoja(); return; }
+    if (hoja) return describir(texto, hoja);   // con la hoja abierta, lo que se dice es de ese personaje, en cualquier fase
+    if (ARTISTA && S.paso === 1) return contarIdea(texto);
     if (f === "still") return fichaPorVoz(texto);
     if (f === "creacion") return notaPorVoz(texto);
     return describir(texto);
@@ -777,7 +1072,7 @@
     if (!r.ok) { aviso(r.error, true); return; }
     oido(S.destino === "transicion" ? "Transición del " + S.foco : "Nota del " + S.foco, texto);
     S.escena.paneles = L.normalizar(r.escena).paneles;
-    pintarFicha(); guardar();
+    pintarTablero([]); pintarFicha(); guardar();
   }
   function fichaPorVoz(texto) {
     texto = String(texto || "").trim(); if (!texto || S.ocupado) return;
@@ -793,16 +1088,16 @@
       if (campo) { var solo = {}; if (cambios[campo] != null) solo[campo] = cambios[campo]; cambios = solo;
         if (cambios[campo] == null) { aviso("No cambió " + NOMBRES[campo].toLowerCase() + ". Dilo de otra forma.", true, 5000); return; } }   // con una fila tocada, cambia solo ese campo
       var a = L.aplicarFicha(S.escena, n, cambios); if (!a.ok) { aviso(a.error, true); return; }
-      S.escena.paneles = a.escena.paneles; if (S.campo === campo) S.campo = ""; pintarFase(); aviso(campo ? "Cambié " + NOMBRES[campo].toLowerCase() + "." : r.resumen || "Listo.", false, 4000); guardar();
+      S.escena.paneles = a.escena.paneles; if (S.campo === campo) S.campo = ""; pintarTablero([]); pintarFase(); aviso(campo ? "Cambié " + NOMBRES[campo].toLowerCase() + "." : r.resumen || "Listo.", false, 4000); guardar();
     });
   }
-  function describir(texto) {
+  function describir(texto, hoja) {
     texto = String(texto || "").trim(); if (!texto || S.ocupado) return;
     $("oido").innerHTML = ""; var et = el("span", "etiq", "Dijiste"); $("oido").appendChild(et); $("oido").appendChild(document.createTextNode("«" + texto + "»"));
     verMaterial(false);
     var nueva = !S.escena.paneles.length;
     ocupado(nueva ? "Dibujando el storyboard…" : "Cambiando…");
-    var extra = { id: S.escena.id, texto: texto, escena: escenaParaHub(), material: materialParaHub(), foco: S.foco || 0, video: S.escena.video || null };
+    var extra = { id: S.escena.id, texto: hoja ? "Sobre " + (hoja.nombre || hoja.id) + " (cambia solo a este personaje, con su mismo id): " + texto : texto, escena: escenaParaHub(), material: materialParaHub(), foco: S.foco || 0, video: S.escena.video || null };
     pedir("creadorDescribir", extra).then(function (r) {
       if (!r || !r.ok) throw new Error(sinPermiso(r) || (r && r.error) || "No salió.");
       S.escena.id = r.id || S.escena.id; anotarIds(r.material);
@@ -821,17 +1116,18 @@
       S.escena = e;
       if (S.foco > e.paneles.length) S.foco = 0;
       /* Primero el storyboard; la hoja después (Juan, 14-dic-2026). */
-      $("lamina").hidden = true; ocupado("");
-      pintarTablero(cambiados);
+      if (!hoja) cerrarHoja(); ocupado("");
+      pintarTablero(cambiados); if (hoja) pintarHoja();
       var tocados = x.res.personajes || [];
-      if (tocados.length && !nueva) setTimeout(function () { S.pj = tocados[0]; $("lamina").hidden = false; pintarHoja(); }, QUIETO ? 0 : 450 + cambiados.length * 140);
+      if (tocados.length && !nueva && !hoja) setTimeout(function () { abrirHoja(tocados[0]); }, QUIETO ? 0 : 450 + cambiados.length * 140);
       var av = (x.avisos || []).concat(t.avisos), resumen = x.r.salida && x.r.salida.resumen;
       aviso([resumen].concat(av).filter(Boolean).join(" "), !!av.length, 6000);
       guardar();
+      if (ARTISTA && S.paso === 1 && !hoja) irPaso(2); else pintarNarra();   // con la idea contada, a narrar cada escena; un cambio de personaje no mueve el paso
     }).catch(function (err) { ocupado(""); aviso(String((err && err.message) || err), true, 6000); });
   }
-  function guardar() { pedir("creadorGuardar", { escena: escenaParaHub() }).then(function (r) { if (r && !r.ok && r.error) aviso(r.error, true); }); }
-  $("f-texto").addEventListener("submit", function (ev) { ev.preventDefault(); var i = $("i-texto"), t = i.value; i.value = ""; i.blur(); if ((S.escena.fase || "storyboard") === "creacion") notaPorVoz(t, true); else decir(t); });
+  function guardar(callado) { if (!S.escena.id) return Promise.resolve({ ok: false }); return pedir("creadorGuardar", { escena: escenaParaHub(true) }).then(function (r) { if (r && !r.ok && r.error && !callado) aviso(r.error, true); return r; }); }
+  $("f-texto").addEventListener("submit", function (ev) { ev.preventDefault(); var i = $("i-texto"), t = i.value; i.value = ""; i.blur(); if ((S.escena.fase || "storyboard") === "creacion" && $("lamina").hidden) notaPorVoz(t, true); else decir(t); });
 
   /* El micrófono único (js/sa-microfono.js): en la app, el reconocimiento del teléfono; fuera, el del navegador. */
   $("b-describir").onclick = function () {
@@ -846,11 +1142,57 @@
       alTerminar: function (err) { var seguia = S.oyendo; S.oyendo = null; b.setAttribute("aria-pressed", "false"); if (err && seguia) aviso(/not-allowed|permiso/.test(err) ? "Sin permiso del micrófono: escríbelo." : "No te oí bien; toca Describir otra vez.", true); } });
   };
 
-  /* ═════════ Video de artista: canción y formato, y directo al tablero (Juan eligió B · Tablero primero, 17-dic-2026) ═════════ */
+  /* ═════════ Video de artista: el estudio por pasos (Juan eligió A · Del perfil al estudio, 25-dic-2026) ═════════
+     Hoy se hacen 3 de los 7 pasos: Concepto (canción, formato e idea), Narra (cada escena con su voz) y Tablero (el corcho
+     de siempre, con sus fases). Los demás se ven en la raya y dicen «pronto»: llegan con T3 a T7 (tareas.md). */
+  var PASOS = [["Concepto", "Elige tu canción y cuenta tu idea, con tu voz o escrita."], ["Narra", "Toca una escena y di qué pasa y qué se ve."], ["Tablero", "En cada escena dices si sales tú o tu avatar."],
+    ["Graba o avatar"], ["Mundo"], ["Edita"], ["Publica"]], HECHOS = 3;
+  function irPaso(n) {
+    n = Math.max(1, Math.min(HECHOS, n)); var nuevo = S.paso !== n; S.paso = n;
+    document.querySelector(".app").dataset.paso = n; $("estudio").hidden = $("pie-e").hidden = false;
+    $("e-n").textContent = n; $("e-t").textContent = PASOS[n - 1][0]; $("e-s").textContent = PASOS[n - 1][1];
+    $("e-raya").innerHTML = PASOS.map(function (x, i) { return '<i class="' + (i + 1 < n ? "hecho" : i + 1 === n ? "ahora" : "") + '"></i>'; }).join("");
+    verMaterial(false); $("tuvideo").hidden = n !== 1; $("narra").hidden = n !== 2;
+    if (n < 3 && (S.escena.fase || "storyboard") !== "storyboard") { S.escena.fase = "storyboard"; S.campo = ""; }   // lo que se dice en Concepto y Narra cambia las escenas
+    if (n === 2 && !S.foco) S.foco = 1;
+    pintarFase(); pintarNarra(); pintarConcepto(); pintarTablero([]);
+    if (n < 3) $("b-describir").lastChild.textContent = n === 1 ? "Contar" : "Narrar";
+    $("e-atras").hidden = n === 1; $("e-sigue").hidden = n === HECHOS; $("e-pronto").hidden = n !== HECHOS;
+    $("e-pronto").textContent = "Sigue: " + PASOS[HECHOS][0] + " · pronto";
+    if (nuevo) try { $("e-t").focus({ preventScroll: true }); } catch (e) {}   // VoiceOver lee en qué paso está
+  }
+  function pintarConcepto() {
+    var hay = !!S.escena.paneles.length, idea = $("v-idea");
+    idea.textContent = ""; idea.appendChild(el("small", "", "Tu idea"));
+    idea.appendChild(document.createTextNode(S.idea ? "«" + S.idea + "»" : hay ? "Ya está en " + S.escena.paneles.length + " escenas. Para cambiarla, dilo abajo." : "Toca Contar y di quién sale, dónde y qué pasa. La armo en escenas del largo de tu canción."));
+    $("v-otro").hidden = !hay; $("v-nombre").disabled = hay;   // con escenas ya hechas, la canción y el largo no cambian: se empieza otro
+    Array.prototype.forEach.call(document.querySelectorAll("#v-formato button, #v-largo button"), function (b) { b.disabled = hay; });
+  }
+  function pintarNarra() {
+    if (!ARTISTA || S.paso !== 2) return;
+    var ol = $("narra-l"), ini = inicios(S.escena.paneles); ol.textContent = "";
+    S.escena.paneles.forEach(function (p, i) {
+      var li = el("li"), b = el("button"), t = el("span"); b.type = "button"; b.setAttribute("aria-pressed", S.foco === p.n ? "true" : "false");
+      t.appendChild(el("b", "", L.mmss(ini[i]) + "–" + L.mmss(ini[i] + (Number(p.seg) || 0)) + (p.quien ? " · " + (p.quien === "avatar" ? "Avatar" : "Tú") : ""))); t.appendChild(el("span", "", p.nota || "Sin narrar"));
+      b.appendChild(el("em", "", String(p.n))); b.appendChild(t); b.onclick = function () { enfocar(p.n); }; li.appendChild(b); ol.appendChild(li);
+    });
+  }
+  function contarIdea(texto) {
+    texto = String(texto || "").trim(); if (!texto || S.ocupado) return;
+    if (!S.escena.paneles.length) empezarVideo();
+    S.foco = 0; S.idea = S.idea && S.escena.paneles.length ? S.idea + " · " + texto : texto; pintarConcepto(); describir(texto);
+  }
+  $("e-atras").onclick = function () { irPaso(S.paso - 1); };
+  $("e-sigue").onclick = function () {
+    if (S.ocupado) return;
+    if (!S.escena.paneles.length) { aviso("Primero cuenta tu idea: toca Contar o escríbela."); $("i-texto").focus(); return; }
+    irPaso(S.paso + 1);
+  };
+  $("e-x").onclick = function () { location.href = "musica-estudio.html" + (EN_APP ? "?app=1" : ""); };
+  $("v-nuevo").onclick = function () { S.escena = { id: "", titulo: "", seq: 1, fase: "storyboard", personajes: [], material: [], paneles: [] }; S.foco = 0; S.idea = ""; pintarMaterial(); $("v-nombre").value = cancionDeJam(); irPaso(1); };
   var LARGOS = { redes: [30, 45, 60, 90, 120], musical: [120, 150, 180, 210, 240] };
   var TV = { formato: "redes", seg: 45 };
   function sinPermiso(r) { return ARTISTA && r && /solo para el administrador principal/.test(r.error || "") ? "Crea tu video llega pronto para todos los artistas; hoy lo prueba el equipo de Spacio AM." : ""; }
-  function verTuVideo(si) { $("tuvideo").hidden = !si; if (si) verMaterial(false); }
   /* Lo que Jam Studio guardó en este aparato (alma_estudio_v2): el estilo y el tempo dan un nombre de partida. */
   function cancionDeJam() {
     try { var o = JSON.parse(localStorage.getItem("alma_estudio_v2") || "null"); if (o && o.estilo) return "Mi canción · " + String(o.estilo).slice(0, 16) + (o.bpm ? " " + Math.round(o.bpm) + " bpm" : ""); } catch (e) {}
@@ -866,7 +1208,7 @@
   $("v-largo").addEventListener("click", function (ev) { var b = ev.target.closest(".ficha-op"); if (!b) return; TV.seg = Number(b.dataset.seg); pintarLargos(); });
   function iniciarArtista() {
     var modo = document.querySelector(".modo.on"); if (modo) modo.textContent = "♪ TU VIDEO";
-    $("v-nombre").value = cancionDeJam(); pintarLargos(); verTuVideo(true);
+    $("v-nombre").value = cancionDeJam(); pintarLargos(); irPaso(1);
   }
   /* El tablero en modo artista: el título del vacío y la pista hablan de la canción. */
   function pintarArtista() {
@@ -875,17 +1217,17 @@
     vac.querySelector("p").textContent = "Di o escribe tu idea para «" + (v.cancion.nombre || "tu canción") + "» (" + L.mmss(v.cancion.seg) + "). La armo en escenas del largo de tu canción; en cada una dices si sales tú o tu avatar.";
     pintarCuenta();
   }
-  $("v-seguir").onclick = function () {
+  function empezarVideo() {
     var nombre = $("v-nombre").value.trim() || "Mi canción";
-    S.escena = { id: "", titulo: nombre, seq: 1, fase: "storyboard", personajes: [], material: [], paneles: [], video: L.normVideo({ formato: TV.formato, cancion: { nombre: nombre, seg: TV.seg } }) };
-    S.foco = 0; verTuVideo(false); pintarMaterial(); pintarTablero([]); pintarFase(); pintarArtista(); $("i-texto").focus();
-  };
+    S.escena = { id: "", titulo: nombre, seq: 1, fase: "storyboard", personajes: S.escena.personajes || [], material: S.escena.material || [], paneles: [], video: L.normVideo({ formato: TV.formato, cancion: { nombre: nombre, seg: TV.seg } }) };
+    S.foco = 0; pintarMaterial(); pintarArtista();
+  }
 
   /* ═════════ Al abrir: la última escena (o empezar por Tu material) ═════════ */
   pintarMaterial(); pintarTablero([]);
   if (ARTISTA) iniciarArtista();
   pedir("creador", {}).then(function (r) {
-    if (ARTISTA && r && !r.ok) { verTuVideo(false); aviso(sinPermiso(r) || r.error || "No salió.", true, 9000); return null; }
+    if (ARTISTA && r && !r.ok) { aviso(sinPermiso(r) || r.error || "No salió.", true, 9000); return null; }
     if (S.desdeApp || !r || !r.ok || !r.ultima || /[?&]nueva=1\b/.test(location.search)) return null;
     return pedir("creador", { id: r.ultima });
   }).then(function (r) {
@@ -896,11 +1238,13 @@
     var e = L.normalizar(r.escena); e.id = r.escena.id;
     e.material = (r.escena.material || []).map(function (m) { return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: (m.fotos || []).map(function (c) { return { s: c.s, id: c.id }; }) }; });
     e.paneles = L.tope(e.paneles, e.material, L.limites(e)).paneles; S.escena = e;
-    verMaterial(false); verTuVideo(false); pintarMaterial(); pintarTablero([]); pintarFase(); pintarArtista();
+    verMaterial(false); S.fichaCerrada = S.escena.fase === "still"; pintarMaterial(); pintarTablero([]); pintarFase(); pintarArtista();
+    if (ARTISTA) { TV = { formato: e.video.formato, seg: e.video.cancion.seg }; $("v-nombre").value = e.video.cancion.nombre || ""; pintarLargos(); irPaso(3); }   // retoma en el Tablero
+    if (r.escena.sinHoja) aviso("No encontré la hoja de " + r.escena.sinHoja.join(", ") + ". Descríbelo otra vez.", true, 8000);
   });
 })();
 </script>
-<script src="../js/sa-nav.js?v=2026-12-31-nace"></script>
+<script src="../js/sa-nav.js?v=2027-01-01-efectos"></script>
 <script>SANav.pagina({ posFija: "tl", libre: false });</script>
 </body>
 </html>

@@ -283,3 +283,10 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 256 | [Arriba de Alma, en el inicio, no hay ningún widget: la Pantalla de Alma queda apagada](256-sin-widget-arriba-de-alma.md) (cambia la 121 y la 167) | vigente |
 | 257 | [Oferta: Alma la calcula y la sigue, Juan da un solo sí, una persona toca «Enviar» en Airbnb, y el precio en el calendario nace apagado](257-oferta-con-si-de-juan.md) (parte de la 013 y la 057) | vigente |
 | 258 | [Reportes y Pruebas son partes aparte del Hub: nacen apagadas y, encendidas, le devuelven más de 200 KB](258-reportes-y-pruebas-aparte.md) (completa la 021 y la 207) | vigente |
+| 266 | [Los títulos de Alma van en la letra de su logo, la Λ solo en los rótulos, y Valky queda para Spacio AM](266-la-letra-de-alma.md) | vigente |
+| 264 | [La hoja que manda: un personaje tiene una sola hoja aprobada, fuera de la escena](264-la-hoja-que-manda.md) | vigente |
+| 262 | [Mis recetas: las que cada persona cuenta, privadas, sin nada inventado](262-mis-recetas.md) | vigente |
+| 261 | [La carne molida en el Joule: nunca menos de 56 °C, con el tiempo de una sola tabla](261-carne-molida-segura.md) | vigente |
+| 268 | [Lo que pasa en el chat no va en el pedido a Desarrollo](268-lo-del-chat-no-va-en-el-pedido.md) | vigente |
+| 265 | [Una receta se hace de varias formas: tarjetas, con su fuente oficial y recordadas en el aparato](265-formas-de-hacer-una-receta.md) (parte de la 043, la 086 y la 123) | vigente |
+| 269 | [El menú de navegación es una rueda: gira igual de grande y solo crece la lupa con su ícono](269-el-menu-es-una-rueda.md) (cambia la forma de la 034, la 047 y la 064) | vigente |

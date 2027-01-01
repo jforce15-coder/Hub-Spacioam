@@ -13,6 +13,8 @@
        Ficha primero y «Empezar a cocinar» abre las Historias · C según cómo tengas el aparato). De fábrica, B.
      · Al terminar («¡Lo cociné!»), el Hub suma al Nivel de cocina y da los Logros (apps-script/logros.js) que la pieza
        del Núcleo común muestra (js/sa-logros.js).
+     · Mis recetas: las que la persona cuenta (js/alma-cocina-misrecetas.js, Decisión 262 (docs/decisiones/262-mis-recetas.md)). Usan esta misma Ficha y
+       estas Historias: lo que no dijo (tiempo, porciones) no se pinta, y pueden llevar su ambiente ('calle', una hamburguesería de noche).
    Las recetas de la casa están en js/alma-cocina-recetas.js (los Desayunos rápidos). Nada de marcas en esta página: los
    nombres de las herramientas de la persona vienen del Hub (son su dato) y se pintan escapados (esc).
    Un solo bucle: el temporizador del paso (setInterval) y solo mientras corre. Decisión 086 (docs/decisiones/086-cocina-herramientas-y-disenador.md).
@@ -81,7 +83,8 @@
     aceite: ['aceite'], canela: ['canela'], avena: ['avena'], platano: ['platano', 'plátano', 'banano', 'banana'], requeson: ['requeson', 'requesón', 'ricotta', 'cottage'],
     cacao: ['cacao', 'chocolate'], polvo: ['polvo de hornear', 'levadura'], tomate: ['tomate', 'tomates'] };
 
-  var o = {}, raiz = null, cm = null, E = { vista: '', comida: '', herr: null, nivel: null, logros: [], opciones: null, nota: '', origen: '', receta: null, modo: 'ficha', paso: 0, pensando: false, antojo: '', oido: null, editar: null, foto: '' };
+  var o = {}, raiz = null, cm = null, E = { base: null, vista: '', comida: '', herr: null, nivel: null, logros: [], opciones: null, nota: '', origen: '', receta: null, modo: 'ficha', paso: 0, pensando: false, antojo: '', oido: null, editar: null, foto: '' };
+  var MR = null;   // Mis recetas (js/alma-cocina-misrecetas.js)
   var timer = { iv: 0, fin: 0, el: null, aro: null };
 
   function R() { return w.CocinaRecetas || { RECETAS: [], CON_FOTO: [], ING: {} }; }
@@ -90,6 +93,9 @@
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function comidaN(k) { for (var i = 0; i < COMIDAS.length; i++) if (COMIDAS[i][0] === k) return COMIDAS[i][1]; return 'Cocina'; }
   function aviso(t) { if (o.aviso) o.aviso(t); }
+  /* Las formas de hacer una receta (js/alma-cocina-formas.js, Decisión 265 (docs/decisiones/265-formas-de-hacer-una-receta.md)): la receta que se ve es siempre la de su forma. */
+  function CF(r) { return w.CocinaFormas && r && w.CocinaFormas.de(r.id).length ? w.CocinaFormas : null; }
+  function conForma(r) { return CF(r) ? CF(r).aplicar(r) : r; }
   function hub(extra) {
     if (!o.hub) return Promise.resolve({ ok: false, sinSesion: true });
     return o.hub('cocina', extra).then(function (r) { return r || { ok: false }; }, function () { return { ok: false, error: 'red' }; });
@@ -104,6 +110,17 @@
     if (k && R().CON_FOTO.indexOf(k) >= 0) return '<img alt="" loading="lazy" src="../assets/cocina/' + k + '.jpg">';
     if (k === 'agua') return '<span class="dib">' + ico('remojar') + '</span>';
     return '<span class="dib letra">' + esc(String(nombre || '?').charAt(0).toUpperCase()) + '</span>';
+  }
+  /* La foto de una receta: un archivo de la casa o, en una propia, la que trajo el Hub (dataURL). */
+  function fotoDe(r) { return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(r.foto || '') ? r.foto : '../assets/cocina/' + esc(r.foto) + '.jpg'; }
+  /* El ambiente de la receta: '' el de siempre · 'calle' (Mis recetas). Prende solo al abrirla, no en cada paso. */
+  function ambiente(r) { var p = r.ambiente === 'calle' ? ' calle' + (E.prende ? ' prende' : '') : ''; E.prende = false; return p; }
+  /* El nombre en el letrero de la foto (r.letrero, apps-script/misrecetas.js rmiLetrero_): texto de la app, no quemado en la
+     imagen. '' si la foto no trae panel o el nombre no cabe legible (menos del 5 % del ancho): entonces va en su lugar de siempre. */
+  function letrero(r) {
+    var l = r.letrero, n = String(r.nombre || '').length, t = l ? Math.min(l.h * .62, l.w * .92 / (n * .47)) : 0;
+    if (!l || !/^data:/.test(r.foto || '') || !(t >= 5)) return '';
+    return '<h2 class="fi-letrero" style="left:' + Number(l.x) + '%;top:' + Number(l.y) + '%;width:' + Number(l.w) + 'cqw;height:' + Number(l.h) + 'cqw;font-size:' + t.toFixed(2) + 'cqw;--giro:' + Number(l.a) + 'deg"><span>' + esc(r.nombre) + '</span></h2>';
   }
   function tiposPersona() { return (E.herr || []).map(function (h) { return h.tipo; }).filter(function (t, i, a) { return a.indexOf(t) === i; }); }
 
@@ -135,7 +152,7 @@
     pararTimer();
     if (E.oido) { try { E.oido.parar(); } catch (e) {} E.oido = null; }
     cm.className = 'cm on ' + (cls || '');
-    cm.setAttribute('data-sp-tono', cls === 'papel' ? 'dia' : 'noche');   // el tono del Sistema del público (ds/publico.css)
+    cm.setAttribute('data-sp-tono', /^papel(?!.* calle)/.test(cls || '') ? 'dia' : 'noche');   // el tono del Sistema del público (ds/publico.css)
     cm.innerHTML = html;
     cm.removeAttribute('aria-hidden'); cm.removeAttribute('inert');
     var f = cm.querySelector('[data-foco]') || cm.querySelector('.cm-atras'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} }
@@ -160,6 +177,7 @@
   }
   function pintarHerrLinea() { var p = cm.querySelector('#cm-herrlinea'); if (p) p.innerHTML = herrLinea(); }
   function tarjetaReceta(r, i, conBadge) {
+    r = conForma(r);
     return '<button type="button" class="cm-op" data-cm="' + (i == null ? 'receta' : 'op') + '" data-v="' + (i == null ? esc(r.id) : i) + '">' +
       '<span class="cm-op-f">' + (r.foto ? '<img alt="" loading="lazy" src="../assets/cocina/' + esc(r.foto) + '.jpg">' : '<span class="cm-op-ic">' + (r.herramientas || []).slice(0, 2).map(function (t) { return ico(t); }).join('') + '</span>') + '</span>' +
       '<span class="cm-op-t">' + (conBadge && r.mas_sana ? '<em class="sana">' + ico('hoja') + 'Más sana</em>' : '') + '<b>' + esc(r.nombre || r.titulo) + '</b>' +
@@ -197,7 +215,7 @@
   function disenarLocal(k, antojo) {
     var tipos = tiposPersona(), no = noQuiere(antojo), quiere = norm(antojo).split(/[^a-z]+/).filter(function (x) { return x.length > 3; });
     var recs = R().RECETAS.filter(function (r) { return r.comida.indexOf(k) >= 0; });
-    if (tipos.length) recs = recs.filter(function (r) { return r.herramientas.every(function (t) { return t === 'utensilios' || tipos.indexOf(t) >= 0; }); });
+    if (tipos.length) recs = recs.filter(function (r) { return r.herramientas.every(function (t) { return t === 'utensilios' || tipos.indexOf(t) >= 0; }) || (CF(r) && CF(r).de(r.id).some(function (f) { return CF(r).cuadra(f, tipos); })); });   // basta con una de sus formas
     recs = recs.filter(function (r) { var tx = norm(r.nombre + ' ' + r.ingredientes.map(function (i) { return i.n; }).join(' ')); return !no.some(function (x) { return tx.indexOf(x) >= 0; }); });
     var pts = function (r) { var tx = norm(r.nombre + ' ' + r.ingredientes.map(function (i) { return i.n; }).join(' ')); return quiere.filter(function (x) { return tx.indexOf(x.replace(/(es|s)$/, '')) >= 0; }).length; };
     recs = recs.slice().sort(function (a, b) { return pts(b) - pts(a) || b.salud - a.salud; }).slice(0, 4).map(function (r) { return Object.assign({}, r, { mas_sana: false }); });
@@ -257,9 +275,18 @@
   function receta(r, volverA) {
     if (typeof r === 'string') r = R().de(r);
     if (!r) return;
-    E.receta = r; E.volver = volverA || E.vista || 'cerrar'; E.paso = 0;
+    E.prende = true;
+    E.base = r; E.receta = conForma(r); E.volver = volverA || E.vista || 'cerrar'; E.paso = 0;
     E.modo = modoInicial();
     if (E.modo === 'historia') historia(0); else ficha();
+  }
+  /* Otra forma: la Ficha se queda donde estaba (el dedo y el foco también); en las Historias, el paso que sigue sin repetir lo hecho. */
+  function cambiarForma() {
+    var antes = E.receta.forma, C = CF(E.base), s = cm.querySelector('.cm-scroll'), m = cm.querySelector('.fm-mazo'), y = s ? s.scrollTop : 0, x = m ? m.scrollLeft : 0;
+    E.receta = conForma(E.base);
+    if (E.vista === 'historia') { historia(E.paso >= C.forma(E.base.id, antes).pasos.length ? 0 : C.mover(E.base.id, antes, E.paso, E.receta.forma)); C.enfocar(cm.querySelector('[data-fm="abrir"]')); }
+    else { ficha(); s = cm.querySelector('.cm-scroll'); m = cm.querySelector('.fm-mazo'); if (s) s.scrollTop = y; if (m) { m.scrollLeft = x; C.enfocar(m.querySelector('[aria-pressed="true"]')); } }
+    if (E.vista === 'historia') aviso(C.forma(E.base.id, E.receta.forma).n + ': sigue en «' + E.receta.pasos[E.paso].t + '»');
   }
   function cambiaModo() {
     if (MODO_RECETA === 'B') return '';
@@ -274,18 +301,21 @@
     return h;
   }
   function ficha() {
-    var r = E.receta; E.vista = 'ficha'; E.modo = 'ficha';
+    var r = E.receta, C = CF(E.base); E.vista = 'ficha'; E.modo = 'ficha';
     var herrs = (r.herramientas || []).map(function (t) { return '<i title="' + esc(TIPOS[t] || t) + '">' + ico(t) + '</i>'; }).join('');
-    pantalla('<header class="fi-top"><button type="button" class="cm-atras" data-cm="volverReceta" aria-label="Volver">‹</button>' + cambiaModo() + '</header>' +
-      '<div class="cm-scroll fi"><div class="fi-hoja">' +
-      '<div class="fi-cab"><h2>' + esc(r.nombre) + '</h2><div class="fi-datos"><span>' + ico('reloj') + r.minutos + ' min</span><span>' + ico('personas') + (r.porciones || 1) + '</span>' + herrs + (r.mas_sana ? '<em class="sana">' + ico('hoja') + 'Más sana</em>' : '') + '</div></div>' +
-      (r.foto ? '<div class="fi-foto"><img alt="' + esc(r.nombre) + ', terminado" src="../assets/cocina/' + esc(r.foto) + '.jpg"></div>' : '') +
-      '<h3 class="fi-t">Ingredientes</h3><ul class="fi-ings">' + r.ingredientes.map(function (g) { return '<li><i>' + ingFoto(g.k, g.n) + '</i><span><b>' + esc(g.n) + '</b><small>' + esc(g.c) + '</small></span></li>'; }).join('') + '</ul>' +
+    var let_ = letrero(r);
+    pantalla('<header class="fi-top"><button type="button" class="cm-atras" data-cm="volverReceta" aria-label="Volver">‹</button>' + cambiaModo() + (r.mia ? '<button type="button" class="mr-mas" data-mr="cambiar">Cambiar</button>' : '') + '</header>' +
+      '<div class="cm-scroll fi"><div class="fi-hoja' + (let_ ? ' con-letrero' : '') + '">' +
+      '<div class="fi-cab">' + (let_ ? '' : '<h2>' + esc(r.nombre) + '</h2>') + '<div class="fi-datos">' + (r.minutos || !r.mia ? '<span>' + ico('reloj') + r.minutos + ' min</span>' : '') + (r.porciones || !r.mia ? '<span>' + ico('personas') + (r.porciones || 1) + (r.mia ? (r.porciones === 1 ? ' porción' : ' porciones') : '') + '</span>' : '') + herrs + (r.mas_sana ? '<em class="sana">' + ico('hoja') + 'Más sana</em>' : '') + '</div></div>' +
+      (r.foto ? '<div class="fi-foto"><img alt="' + esc(r.nombre) + ', ' + (r.generada ? 'foto de referencia' : 'terminado') + '"' + (r.mia ? ' data-foto-propia' : '') + ' src="' + fotoDe(r) + '">' + let_ + (r.generada ? '<small>Foto de referencia hecha con IA</small>' : '') + '</div>' : '') +
+      (C ? '<h3 class="fi-t">Cómo hacerla</h3>' + C.mazo(r.id, r.forma) + C.dato(r.id, r.forma) : '') +
+      '<div class="fi-menu"><h3 class="fi-t">Ingredientes</h3><ul class="fi-ings">' + r.ingredientes.map(function (g) { return '<li><i>' + ingFoto(g.k, g.n) + '</i><span><b>' + esc(g.n) + '</b><small>' + esc(g.c) + '</small></span></li>'; }).join('') + '</ul></div>' +
+      (C ? '<h3 class="fi-t">Lo que usas</h3>' + C.uso(r.id, r.forma) : '') +
       '<h3 class="fi-t">Pasos</h3><ol class="fi-pasos">' + r.pasos.map(function (p, i) {
-        return '<li><span class="fi-n" aria-hidden="true">' + (i + 1) + '</span><div class="fi-cuerpo"><div class="fi-fila">' + filaPaso(p) + '</div><p><b>' + esc(p.t) + '.</b> ' + esc(p.d) + '</p></div>' + (p.acc ? '<span class="fi-acc">' + ico(p.acc) + '</span>' : '') + '</li>';
+        return '<li><span class="fi-n" aria-hidden="true">' + (i + 1) + '</span><div class="fi-cuerpo"><div class="fi-fila">' + filaPaso(p) + '</div><p><b>' + esc(p.t) + '.</b> ' + esc(p.d) + '</p>' + (r.segura && i === r.seguraPaso ? '<p class="fi-segura">' + ico('calentar') + esc(r.segura) + '</p>' : '') + (C ? C.nota(r.id, r.forma, i) : '') + '</div>' + (p.acc ? '<span class="fi-acc">' + ico(p.acc) + '</span>' : '') + '</li>';
       }).join('') + '</ol>' +
       ((r.nota || r.seguridad) ? '<div class="fi-notas">' + (r.seguridad && r.ninos ? '<p>' + esc(r.seguridad) + '</p>' : '') + (r.nota ? '<p>' + esc(r.nota) + '</p>' : '') + '</div>' : '') +
-      '</div></div><div class="fi-pie"><button type="button" class="btn ancho fuerte" data-cm="empezar" data-foco>' + ico('play') + 'Empezar a cocinar</button></div>', 'papel');
+      '</div></div><div class="fi-pie"><button type="button" class="btn ancho fuerte" data-cm="empezar" data-foco>' + ico('play') + 'Empezar a cocinar</button></div>', 'papel' + ambiente(r));
   }
   /* El tiempo de un paso en segundos («40″», «3′», «1 h», «2′ 30″»). */
   function segundos(t) {
@@ -301,16 +331,16 @@
      el Aro cronómetro: al tocarlo empieza a correr y se vacía; otro toque pausa. Modo calma deja solo el paso y el aro
      ([data-calma-oculta] esconde las fotos, las etiquetas y el cambio de vista). Sin SAPublico (no cargó), lo de antes. */
   function historia(n) {
-    var r = E.receta, N = r.pasos.length, P = window.SAPublico; E.vista = 'historia'; E.modo = 'historia'; E.paso = n = Math.max(0, Math.min(N, n));
+    var r = E.receta, C = CF(E.base), N = r.pasos.length, P = window.SAPublico; E.vista = 'historia'; E.modo = 'historia'; E.paso = n = Math.max(0, Math.min(N, n));
     var volver = { attrs: 'data-cm="volverReceta"', label: 'Volver a la receta' }, modo = cambiaModo();
     var cab = P ? '<div class="hi-cab">' + P.cabeza({ volver: volver, n: n, total: N, etiqueta: n === N ? 'Listo' : null, extra: modo ? '<span data-calma-oculta>' + modo + '</span>' : '' }) + '</div>'
       : '<div class="hi-barras" aria-hidden="true">' + r.pasos.map(function (p, i) { return '<i class="' + (i < n ? 'ya' : i === n ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
         '<header class="hi-top"><button type="button" class="cm-atras" data-cm="volverReceta" aria-label="Volver">‹</button>' + modo + '</header>';
     var lleno = P ? 'sp-btn' : 'btn', vidrio = P ? 'sp-btn sp-vidrio' : 'btn borde';
     if (n === N) {
-      pantalla(cab + '<div class="hi-fin">' + (r.foto ? '<img alt="" src="../assets/cocina/' + esc(r.foto) + '.jpg" data-calma-oculta>' : '<span class="hi-dib" data-calma-oculta>' + ico('servir') + '</span>') +
+      pantalla(cab + '<div class="hi-fin">' + (r.foto ? '<img alt=""' + (r.mia ? ' data-foto-propia' : '') + ' src="' + fotoDe(r) + '" data-calma-oculta>' : '<span class="hi-dib" data-calma-oculta>' + ico('servir') + '</span>') +
         '<span class="cap">Listo</span><h2>' + esc(r.nombre) + '</h2><p>¡Buen provecho!</p>' +
-        '<button type="button" class="' + lleno + '" data-cm="hecho" data-foco>¡Lo cociné!</button><button type="button" class="' + (P ? 'sp-btn sp-texto' : 'cm-link') + '" data-cm="ir" data-v="' + (N - 1) + '">Ver el último paso</button></div>', 'noche');
+        '<button type="button" class="' + lleno + '" data-cm="hecho" data-foco>¡Lo cociné!</button><button type="button" class="' + (P ? 'sp-btn sp-texto' : 'cm-link') + '" data-cm="ir" data-v="' + (N - 1) + '">Ver el último paso</button></div>', 'noche' + ambiente(r));
       return;
     }
     var p = r.pasos[n], s = segundos(p.tiempo), ings = (p.ing || []), conAro = P && s;
@@ -321,11 +351,13 @@
     var joule = p.herr === 'sous-vide' && r.joule ? '<button type="button" class="' + vidrio + (P ? ' sp-chico' : '') + '" data-cm="joule">Abrir el Joule · ' + r.joule.temp + ' °C</button>' : '';
     var timerViejo = !P && s ? '<button type="button" class="btn borde hi-timer" data-cm="timer" data-v="' + s + '">' + ico('reloj') + 'Empezar ' + esc(p.tiempo) + '</button>' : '';
     pantalla(cab + media +
-      '<div class="hi-txt">' + (P ? '' : '<span class="cap">Paso ' + (n + 1) + ' de ' + N + '</span>') + '<h2 data-esencial>' + esc(p.t) + '</h2><p data-esencial>' + esc(p.d) + '</p>' +
+      '<div class="hi-txt">' + (P ? '' : '<span class="cap">Paso ' + (n + 1) + ' de ' + N + '</span>') + '<h2 data-esencial>' + esc(p.t) + '</h2><p data-esencial>' + esc(p.d) + '</p>' + (C ? C.nota(r.id, r.forma, n) : '') +
       (chips ? '<div class="hi-chips" data-calma-oculta>' + chips + '</div>' : '') +
       (timerViejo || joule ? '<div class="hi-acc"' + (P ? ' data-esencial' : ' data-calma-oculta') + '>' + timerViejo + joule + '</div>' : '') +
+      (C ? '<div class="hi-falta" data-calma-oculta>' + C.boton(r.id, 'fm-abre') + '</div>' : '') +
+      (r.segura && n === r.seguraPaso ? '<p class="hi-seg" data-esencial>' + esc(r.segura) + '</p>' : '') +
       (n === 0 && r.seguridad && r.ninos ? '<p class="hi-seg">' + esc(r.seguridad) + '</p>' : '') + '</div>' +
-      '<nav class="hi-nav"><button type="button" class="' + (P ? 'sp-redondo hi-ant' : 'btn borde') + '" data-cm="ir" data-v="' + (n - 1) + '"' + (n ? '' : ' disabled') + ' aria-label="Paso anterior">‹</button><button type="button" class="' + lleno + ' ' + (P ? 'sp-ancho' : 'ancho') + '" data-cm="ir" data-v="' + (n + 1) + '" data-foco>' + (n === N - 1 ? 'Terminar' : 'Siguiente') + '</button></nav>', 'noche');
+      '<nav class="hi-nav"><button type="button" class="' + (P ? 'sp-redondo hi-ant' : 'btn borde') + '" data-cm="ir" data-v="' + (n - 1) + '"' + (n ? '' : ' disabled') + ' aria-label="Paso anterior">‹</button><button type="button" class="' + lleno + ' ' + (P ? 'sp-ancho' : 'ancho') + '" data-cm="ir" data-v="' + (n + 1) + '" data-foco>' + (n === N - 1 ? 'Terminar' : 'Siguiente') + '</button></nav>', 'noche' + ambiente(r));
   }
   function pararTimer() { if (timer.aro) { timer.aro.parar(); timer.aro = null; } if (timer.iv) { clearInterval(timer.iv); timer.iv = 0; } timer.el = null; }
   function tiempoListo() { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {} aviso('¡Tiempo! Sigue con el próximo paso.'); }
@@ -371,6 +403,8 @@
   }
   function svgDe(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[k] || ICON.estrella) + '</svg>'; }
   function nombreReceta(id) {
+    var m = MR && MR.de(id); if (m) return m;
+    if (/^mia-/.test(String(id || ''))) return { nombre: 'Una receta tuya' };   // propia y todavía sin traer (o ya borrada)
     var r = R().RECETAS.filter(function (x) { return x.id === id; })[0];
     if (r) return r;
     var t = String(id || '').replace(/-/g, ' '); return { nombre: t.charAt(0).toUpperCase() + t.slice(1) };
@@ -401,10 +435,11 @@
       inicial: E.pestana || 'skills', alPestana: function (id) { E.pestana = id; },
       pestanas: [
         { id: 'skills', t: 'Skills', grupos: [
+          { titulo: 'Mis recetas', sub: 'Las que tú cuentas.', tarjetas: MR ? [{ titulo: 'Abrir mis recetas', sub: 'Verlas o contar una nueva', icono: svgDe('servir'), attrs: { 'data-cm': 'mias' } }] : [] },
           { titulo: 'Técnicas', sub: 'Se aprenden cocinando las recetas que las usan.', vacio: 'Leyendo…', tarjetas: tec.map(function (x) { return { titulo: x.nombre, sub: x.aprendida ? 'Aprendida' : 'Por aprender', icono: svgDe('tecnica'), falta: !x.aprendida }; }) },
           { titulo: 'Recetas que ya cocinas', sub: 'Con tres veces, la dominas.', vacio: 'Cocina una receta y aparece aquí.', tarjetas: recetas.map(function (x) {
             var r = nombreReceta(x.id), v = Number(x.veces) || 0;
-            return { titulo: r.nombre, sub: (v >= 3 ? 'Dominada · ' : '') + v + (v === 1 ? ' vez' : ' veces'), foto: r.foto ? '../assets/cocina/' + r.foto + '.jpg' : '', icono: svgDe('servir'), attrs: r.id ? { 'data-cm': 'receta', 'data-v': r.id } : null };
+            return { titulo: r.nombre, sub: (v >= 3 ? 'Dominada · ' : '') + v + (v === 1 ? ' vez' : ' veces'), foto: r.foto ? fotoDe(r) : '', icono: svgDe('servir'), attrs: r.id ? { 'data-cm': 'receta', 'data-v': r.id } : null };
           }) }
         ] },
         { id: 'herramientas', t: 'Herramientas', grupos: [
@@ -512,6 +547,7 @@
     if (v === 'disenador') { E.vista = 'disenador'; pintarDisenador(); }
     else if (v === 'desayunos') desayunos();
     else if (v === 'mia') mia();
+    else if (v === 'mias' && MR) MR.abrir();
     else cerrar();
   }
   function tocar(ev) {
@@ -522,7 +558,8 @@
     else if (a === 'disenar') disenar();
     else if (a === 'mic') oir();
     else if (a === 'op') receta(E.opciones[Number(v)], 'disenador');
-    else if (a === 'receta') receta(v, E.vista);
+    else if (a === 'receta') { if (MR && MR.de(v)) receta(MR.de(v), E.vista); else receta(v, E.vista); }
+    else if (a === 'mias') { if (MR) MR.abrir('mia'); }
     else if (a === 'mia') mia();
     else if (a === 'agregar') hojaHerr(null);
     else if (a === 'editar') hojaHerr((E.herr || []).filter(function (h) { return h.id === v; })[0]);
@@ -547,7 +584,7 @@
     cm.addEventListener('pointercancel', function () { on = false; });
     d.addEventListener('keydown', function (e) {
       if (!E.vista) return;
-      if (e.key === 'Escape') { if (cm.querySelector('.cm-velo')) cm.querySelector('.cm-velo').remove(); else if (E.vista === 'ficha' || E.vista === 'historia') volverReceta(); else cerrar(); }
+      if (e.key === 'Escape') { if (cm.querySelector('.cm-velo')) cm.querySelector('.cm-velo').remove(); else if (E.vista === 'ficha' || E.vista === 'historia') volverReceta(); else if (E.vista === 'mias' && MR) MR.salir(); else cerrar(); }
       else if (E.vista === 'historia' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) historia(E.paso + (e.key === 'ArrowRight' ? 1 : -1));
     });
   }
@@ -560,6 +597,11 @@
     cm = d.createElement('div'); cm.className = 'cm'; cm.setAttribute('role', 'region'); cm.setAttribute('aria-label', 'Mi cocina'); cm.setAttribute('aria-hidden', 'true'); cm.setAttribute('inert', '');
     raiz.appendChild(cm);
     cm.addEventListener('click', tocar);
+    if (w.CocinaFormas) w.CocinaFormas.conectar(cm, { id: function () { return E.base && /ficha|historia/.test(E.vista) ? E.base.id : ''; }, k: function () { return E.receta.forma; }, forma: cambiarForma });
+    if (w.CocinaMisRecetas) {
+      MR = w.CocinaMisRecetas({ E: E, cm: function () { return cm; }, pantalla: pantalla, hub: hub, esc: esc, ico: ico, aviso: aviso, achicar: achicar, foto: fotoDe, ingKey: ingKey, receta: receta, ficha: ficha, mia: mia, cerrar: cerrar, entrada: o.entrada });
+      cm.addEventListener('click', MR.tocar);
+    }
     cm.addEventListener('input', function (e) { if (e.target.id === 'cm-antojo') E.antojo = e.target.value; });
     cm.addEventListener('keydown', function (e) { if (e.target.id === 'cm-antojo' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); disenar(); } });
     gestos();
@@ -567,6 +609,7 @@
     return cm;
   }
   w.CocinaMia = { montar: montar, comida: comida, mia: mia, receta: function (id) { receta(id, E.vista || 'cerrar'); }, desayunos: desayunos, cerrar: cerrar, estado: estado,
+    misRecetas: function (id, desde) { if (!MR) return; if (id) MR.abrirId(id); else MR.abrir(desde); },
     abierta: function () { return !!E.vista; }, video: video, hojaDesayunos: hojaDesayunos, disenarLocal: disenarLocal, noQuiere: noQuiere, segundos: segundos,
     COMIDAS: COMIDAS, TIPOS: TIPOS, ICON: ICON, get MODO_RECETA() { return MODO_RECETA; }, set MODO_RECETA(v) { if (/^[ABC]$/.test(v)) MODO_RECETA = v; } };
 })(window);

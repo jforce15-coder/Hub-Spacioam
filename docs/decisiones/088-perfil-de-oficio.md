@@ -12,7 +12,8 @@ pestañas con la línea que marca la elegida y carruseles de tarjetas. Sin feed 
 1. **Una sola pieza del Núcleo común pinta todos los perfiles de oficio**: `js/sa-perfil-oficio.js` (`SAPerfilOficio`).
    Cada módulo le pasa su configuración (portada, retrato, datos, pestañas con grupos de tarjetas) y nada más. Las
    pestañas son siempre **Skills · Herramientas · Logros**. Body Skills la usa el día que se construya, con su línea
-   `bodyskills` (cueros y cremas), sin copiarla.
+   `bodyskills` (cueros y cremas), sin copiarla. Un módulo puede poner un botón grande abajo, siempre a la vista (`cfg.pie`):
+   en Música es «Crea tu video» (Juan, 25-dic-2026: «A · Del perfil al estudio»).
 2. **La línea visual es una constante**: `ELEGIDA` en `js/sa-perfil-oficio.js` (A · Cada una su línea, B · Cueros y
    cremas, C · Papel de Alma). Juan la eligió en la prueba «Línea del perfil» (registro pjmxrpulnv649) el 17-dic-2026:
    **la C**, con un cambio. Su versión: «Me gustaría que fuera la opción C. Sin embargo, hoy me lo estás mostrando blanco,
@@ -27,8 +28,8 @@ pestañas con la línea que marca la elegida y carruseles de tarjetas. Sin feed 
    - **Diseña el tuyo**: describe en palabras (o con la voz, `SAMicrofono`) y Alma devuelve un tema
      (`perfil_oficio` `que: "estilo_disenar"`; el modelo rápido de Cocina, prompt en JSON, respuesta solo JSON; si el
      tema no pasa, lo intenta una vez más diciendo por qué; como mucho 12 al día por persona, contados antes de llamar).
-   Lo que se ve es siempre lo mismo: solo cambian colores (#RRGGBB), la letra (lista cerrada: Valky, Cormorant,
-   Montserrat o la del sistema, las que el Hub ya carga), la forma (suave o recta), un detalle (ninguno, pespunte o luz)
+   Lo que se ve es siempre lo mismo: solo cambian colores (#RRGGBB), la letra (lista cerrada: la de Alma o la del
+   sistema; Decisión 266), la forma (suave o recta), un detalle (ninguno, pespunte o luz)
    y dos textos propios (cap, máximo 40; nota, máximo 140), escapados. **Un tema es solo datos**: lo valida
    `poTemaValidar_` (bloque TEMA), que se niega a lo que no sea hex, letra de la lista o texto corto, tira lo demás y
    ajusta el texto suave y el del acento hasta 4.5:1. El bloque está igual en `js/sa-perfil-oficio.js` y en

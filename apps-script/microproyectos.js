@@ -227,7 +227,7 @@ function microComentar_(issueUrl, cuerpo) {
   var pg = PropertiesService.getScriptProperties(), tok = pg.getProperty('GITHUB_TOKEN') || pg.getProperty('GITHUB_PRS'); if (!tok) return false;
   try {
     var r = uf_('https://api.github.com/repos/' + mi[1] + '/issues/' + mi[2] + '/comments', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, payload: JSON.stringify({ body: String(cuerpo).slice(0, 60000) }) });
+      headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, payload: JSON.stringify({ body: pedidoPublico_(cuerpo).slice(0, 60000) }) });
     if (r.getResponseCode() < 300) return true;
     console.error('GitHub comentario ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
   } catch (e) { console.error('microComentar_: ' + e); }
@@ -270,7 +270,7 @@ function microRespuesta_(id, b, texto) {
     m.ultima_pregunta = ''; m.opciones = [];
     m.estado = m.pr && !microPrTermino_(m) ? MICRO_ESTADOS_.listo : m.pr ? MICRO_ESTADOS_.unido : MICRO_ESTADOS_.cerrado;
   }
-  microGuardar_(m);
+  microGuardar_(m); if (b.guion) eleccionesMarcar_();   // con otro guion, lo elegido antes ya no vale (eleccionessesion.js)
   return m;
 }
 /* Se unió un PR («Unir», unir_cambio o la revisión de fondo): su microproyecto queda «unido». */
@@ -331,7 +331,7 @@ function microResponder_(adm, id, texto, o) {
   /* La opción que redactó un modelo no le llega a Claudio como palabra de Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
   var armada = typeof decisionEsArmada_ === 'function' && decisionEsArmada_(decisionMicroCtx_(m), texto);
   var r = paraClaudeCrear_(adm, { micro: m.id, titulo: m.nombre, app: 'Otro', tipo: 'mejora', prioridad: 'normal', sinChat: !!o.sinChat, nivel: o.nivel || '',
-    que_quiere: (q ? 'Juan responde a tu pregunta («' + q + '»): ' : '') + texto + (armada ? MICRO_ARMADA_NOTA_ : '') });
+    que_quiere: (q ? 'Juan responde a tu pregunta: ' : '') + texto + (armada ? MICRO_ARMADA_NOTA_ : ''), privado: q ? 'Tu pregunta era: «' + q + '»' : '' });
   if (!r.ok) return r;
   return { ok: true, a: 'claude', micro: m.id, respuesta: r.claude ? 'Listo, quedó tu respuesta en «' + m.nombre + '».' : r.nota };
 }

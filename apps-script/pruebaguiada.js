@@ -803,6 +803,7 @@ function pruebaNotaRetranscribir_(b) {
       }
     }
   } finally { if (soltar) soltar(); }
+  eleccionesMarcar_();   // el archivo toma el texto nuevo; a la sesión no le avisa
   return { ok: true, proyecto_id: pid, adjunto_id: aid, largo: texto.length, donde: donde, texto: texto };
 }
 /* RECUPERAR «TU VERSIÓN» (Juan, 17-dic-2026: «había mandado una respuesta de una versión personalizada, pero después la quité

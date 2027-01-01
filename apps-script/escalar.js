@@ -51,19 +51,16 @@ function escalarJson_(adm, x) {
   x = x || {};
   var principal = esAdminPrincipal_(adm), juan = String(x.pedido || '').trim(), entrega = principal && x.entrega !== false;
   /* Sus palabras exactas son la referencia principal; lo que entendió Alma va aparte y solo si dice otra cosa (literal.js). */
-  var lit = String(x.literal !== undefined ? x.literal : literalDeJuan_(juan)).trim(), resumen = lit && !literalIgual_(lit, juan) ? juan : '';
-  var hechas = (x.hechas || []).filter(function (h) { return h && h.resumen; }).map(function (h) { return h.resumen + (h.error ? ' (falló: ' + h.error + ')' : ''); }).slice(0, 8);
+  var lit = String(x.literal !== undefined ? x.literal : literalDeJuan_(juan)).trim();
   return {
     rol: x.rol || 'Desarrollo de Spacio AM (Claude): resuelves lo que Alma no puede hacer sola.',
     tarea: x.tarea || 'Consigue lo que pidió ' + (adm.nombre || 'Juan') + ' (contexto.palabras_de_juan). Si hace falta un cambio (una herramienta de Alma, un dato, una pantalla), constrúyelo para que Alma lo pueda entregar.',
     contexto: {
       palabras_de_juan: lit || juan,
-      resumen_de_alma: resumen || undefined,
       pedido_por: { nombre: adm.nombre || '', rol: principal ? 'administrador principal' : 'administrador', principal: principal },
       canal: ESCALAR_CANALES_[x.canal] || x.canal || 'el chat con Alma',
-      intento_de_alma: { dijo: String(x.intento || '').replace(/\s+/g, ' ').slice(0, 700), herramientas: hechas, por_que_escalo: ESCALAR_MOTIVOS_[x.motivo] || x.motivo || '' },
-      para_entregar: entrega ? juan : '',
-      seguimiento_de: x.seguimiento ? String(x.seguimiento).slice(0, 1500) : undefined,
+      intento_de_alma: { por_que_escalo: ESCALAR_MOTIVOS_[x.motivo] || x.motivo || '' },   // lo que dijo e hizo va en escalarPrivado_
+      para_entregar: entrega ? lit || juan : '',
       union: entrega ? 'Si es un PR necesario para entregar este pedido, Alma lo une sola con las revisiones en verde, espera la publicación y le entrega el resultado a Juan (Juan, 12-nov-2026).' : principal ? AG_UNE_CLAUDIO_ : 'Espera el sí de Juan.'
     },
     pasos: x.pasos || [
@@ -87,19 +84,31 @@ function escalarJson_(adm, x) {
     }
   };
 }
+/* Lo que Alma contestó e hizo en el chat: solo para Claudio (paraClaudeCrear_, inp.privado), nunca en el pedido, que es público.
+   Decisión 268 (docs/decisiones/268-lo-del-chat-no-va-en-el-pedido.md) */
+function escalarPrivado_(x) {
+  var dijo = String(x.intento || '').replace(/\s+/g, ' ').trim().slice(0, 700), l = [];
+  (x.hechas || []).filter(function (h) { return h && h.resumen; }).slice(0, 8).forEach(function (h) { l.push('Usó: ' + h.resumen + (h.error ? ' (falló: ' + h.error + ')' : '')); });
+  if (dijo) l.unshift('Contestó: ' + dijo);
+  var entendio = String(x.entendio || x.pedido || '').trim();
+  if (entendio && x.literal && !literalIgual_(x.literal, entendio)) l.unshift('Entendió: ' + entendio.slice(0, 3000));
+  if (x.seguimiento) l.push(String(x.seguimiento).slice(0, 1500));
+  return l.length ? '### Lo que pasó en su chat con Alma (privado: no lo copies en el repo, un PR ni un issue)\n' + l.join('\n') : '';
+}
 function escalarTitulo_(t) { return String(t || '').replace(/^\[nota de voz\]\s*/i, '').replace(/^alma[,:]?\s*/i, '').replace(/\s+/g, ' ').trim().split(/[.!?]\s/)[0].slice(0, 80) || 'Pedido de Juan'; }
 
 /* ── Pedir a Desarrollo, ya. x: { pedido (lo que dijo Juan), tarea?, intento, canal, motivo, hechas, sinChat }.
    Devuelve { ok, texto (la frase para Juan), claude, micro, repetido? }. Un pedido igual en 2 h no sale otra vez. ── */
 function escalarPedir_(adm, x) {
-  x = x || {};
+  x = Object.assign({}, x);
   var juan = String(x.pedido || '').trim(); if (!juan) return { ok: false, texto: '', error: 'sin pedido' };
+  if (x.literal === undefined) x.literal = literalDeJuan_(juan);
   var clave = escalarNorm_(juan).slice(0, 120), canal = x.canal || (typeof AGENTE_CANAL_ !== 'undefined' && AGENTE_CANAL_) || 'hub';
   var ya = escalarEntregas_().filter(function (e) { return e.clave === clave && Date.now() - e.t < 2 * 3600000; })[0];
   if (ya) return { ok: true, repetido: true, texto: ESCALAR_FRASE_, micro: ya.micro, claude: { ok: true, micro: ya.micro } };
   var json = escalarJson_(adm, Object.assign({}, x, { canal: canal }));
-  var r = paraClaudeCrear_(adm, { titulo: escalarTitulo_(x.tarea || juan), app: 'Otro', tipo: 'mejora', prioridad: 'normal', nivel: 'complejo', sinChat: x.sinChat !== false,
-    que_quiere: JSON.stringify(json, null, 2), resumen: juan, literal: (json.contexto || {}).palabras_de_juan || juan, unificar: true, canal: canal });   // si ya hay uno abierto de lo mismo, va ahí (unificar.js)
+  var r = paraClaudeCrear_(adm, { titulo: escalarTitulo_(x.tarea || x.literal || juan), app: 'Otro', tipo: 'mejora', prioridad: 'normal', nivel: 'complejo', sinChat: x.sinChat !== false,
+    que_quiere: JSON.stringify(json, null, 2), resumen: juan, literal: (json.contexto || {}).palabras_de_juan || juan, unificar: true, privado: escalarPrivado_(x), canal: canal });   // si ya hay uno abierto de lo mismo, va ahí (unificar.js)
   if (!r || !r.ok) return { ok: false, texto: 'Eso todavía no lo puedo hacer yo sola, y el pedido no salió: ' + ((r && r.error) || 'error') + '.', claude: { ok: false } };
   var mi = r.micro || {};
   /* Ya estaba pedido y Claude sigue en eso (unificar.js): sin otra entrega. */

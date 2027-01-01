@@ -77,13 +77,13 @@
     "#alice .al-fondo{position:absolute;left:0;top:0;touch-action:pan-x}" +
     "#alice .al-tit{font:600 calc(var(--al-s)*19px)/1 Montserrat,system-ui,sans-serif;color:var(--al-cielo);text-shadow:var(--al-sombra)}" +
     "#alice .al-mas{color:var(--vid-tx,#2A2652)}#alice .al-mas svg{width:calc(var(--al-s)*20px);height:calc(var(--al-s)*20px)}" +
-    "#alice .al-etq{font:600 calc(var(--al-s)*10.5px)/1 Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--al-cielo);opacity:.86;text-shadow:var(--al-sombra)}" +
+    "#alice .al-etq{font:600 calc(var(--al-s)*10.5px)/1 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--al-cielo);opacity:.86;text-shadow:var(--al-sombra)}" +
     "#alice .al-fichas{position:absolute;left:0;right:0;overflow:visible;scrollbar-width:none;-webkit-overflow-scrolling:touch}#alice .al-fichas::-webkit-scrollbar{display:none}" +
     "#alice .al-fichas.al-quieta{overflow-x:auto;overflow-y:hidden}" +
     "#alice .al-fichas-in{position:relative;height:100%}" +
     "#alice .al-ficha .al-c{font:500 calc(var(--al-s)*15px)/1 Montserrat,system-ui,sans-serif;color:var(--vid-tx,#2A2652)}" +
     "#alice .al-ficha.al-sel .al-c{color:var(--al-sobre)}" +
-    "#alice .al-estado .al-c{flex-direction:column;gap:calc(var(--al-s)*5px);font:600 calc(var(--al-s)*11px)/1 Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--al-cielo);text-shadow:var(--al-sombra)}" +
+    "#alice .al-estado .al-c{flex-direction:column;gap:calc(var(--al-s)*5px);font:600 calc(var(--al-s)*11px)/1 var(--letra-rotulo,Montserrat,sans-serif);letter-spacing:.16em;text-transform:uppercase;color:var(--al-cielo);text-shadow:var(--al-sombra)}" +
     "#alice .al-estado svg{width:calc(var(--al-s)*22px);height:calc(var(--al-s)*22px)}#alice .al-estado.al-habla svg{color:var(--vid-accion,#E9826A)}" +
     "#alice .al-oyo .al-c,#alice .al-trad .al-c{white-space:normal;text-align:center;align-items:flex-start;color:var(--al-cielo);text-shadow:var(--al-sombra);text-wrap:balance}" +
     "#alice .al-oyo .al-c{font:400 calc(var(--al-s)*14px)/1.3 Montserrat,system-ui,sans-serif;opacity:.86;align-items:flex-end;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
@@ -123,7 +123,7 @@
   function medir() {
     var W = w.innerWidth, H = w.innerHeight, s = Math.max(.85, Math.min(1.2, W / 390, H / 844));
     var top = caja("#ini-arriba") || { x: 10, y: 8, w: W - 20, h: 52 };
-    var roca = caja("#sa-nav-root .san-ov .san-rock"); if (!roca) { var dd = Math.min(W * .64, H * .32); roca = { x: W / 2 - dd / 2, y: H * .42 - dd / 2, w: dd, h: dd }; }
+    var roca = caja("#sa-nav-root .san-ov>.san-rock"); if (!roca) { var dd = Math.min(W * .64, H * .32); roca = { x: W / 2 - dd / 2, y: H * .42 - dd / 2, w: dd, h: dd }; }
     var apps = caja("#tb-apps") || { x: 16, y: H - 76, w: W - 32 - 62, h: 58 }, coral = caja("#tb-b-pend") || { x: W - 16 - 52, y: apps.y + 3, w: 52, h: 52 };
     var L0 = { top: top, roca: roca, apps: apps, coral: coral, hora: caja("#tb-hora"), ajustes: caja("#b-ajustes"), arch: caja("#b-arch"),
       b1: caja("#sa-nav-root .san-ov .san-ob[data-a=chat]"), b2: caja("#sa-nav-root .san-ov .san-ob.start"), st: caja("#sa-nav-root .san-ov .san-ov-st") };
@@ -410,7 +410,7 @@
 
   /* Tocar la roca pausa o sigue (como en la app). La roca es de js/sa-nav.js y nada de esta capa la tapa: su toque se toma
      antes que nadie (captura en window) y no sigue a sus gestos de siempre mientras el Modo Alice está. */
-  function deLaPiedra(ev) { var t = ev.target; return !!(A.abierto && t && t.closest && t.closest("#sa-nav-root .san-ov .san-rock")); }
+  function deLaPiedra(ev) { var t = ev.target; return !!(A.abierto && t && t.closest && t.closest("#sa-nav-root .san-ov>.san-rock")); }
   ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend"].forEach(function (n) {
     w.addEventListener(n, function (ev) { if (deLaPiedra(ev)) ev.stopPropagation(); }, true);
   });

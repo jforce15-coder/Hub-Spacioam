@@ -1709,6 +1709,12 @@
   .tb-barra .tb-n { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #FFFFFF; color: #B3553E; box-shadow: 0 0 0 2px var(--vid-accion); font: 700 11px/20px Montserrat, system-ui, sans-serif; text-align: center;
     overflow: hidden; }   /* su ventanita: el dígito que rueda (SAMov.odometro) entra y sale por sus orillas, nunca por fuera */
   .tb-barra .tb-n:empty { display: none; }
+  /* El número llega, no aparece (ronda del Equipo Barra de abajo, 1-ene-2027): de nada a «1» el odómetro no rueda (no hay
+     un número de antes), y la insignia salía de golpe. Ahora nace desde su centro con el resorte calmado de ds/movimiento.css
+     (mismo reloj: --resorte-d y --resorte). Solo transform y opacity; con «reducir movimiento», en su lugar. */
+  .tb-barra .tb-n { transition: transform var(--resorte-d) var(--resorte), opacity var(--resorte-d) ease; }
+  @starting-style { .tb-barra .tb-n { transform: scale(.3); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .tb-barra .tb-n { transition: none; } }
   /* La barra va encima de la capa de Alma (z-index 892 > 890 de .san-ov en js/sa-nav.js y 891 de los satélites): con
      z-index 30 quedaba debajo de su fondo y nadie la podía tocar (bots de prueba, Hub #1264). Solo se ve con Alma quieta
      en el inicio; en la llamada (también minimizada), el chat, Pendientes, avisos o con la roca suelta se aparta para no tapar

@@ -5,7 +5,7 @@
         ids limpios, la más nueva primero, el tope RCT_FAV_MAX_ y en trozos si no caben en una propiedad; con dobles;
      2. LAS TRES VISTAS: horizontal → A, vertical → B (matchMedia de la orientación), «Cocinar esta» y «Cocinar» abren el
         documental C, que sube desde abajo; UNA función pinta la biblioteca (pintarBib) y UNA el documental (pintarDoc);
-     3. LA RECETA: video solo en los pasos de acción (meter la bolsa, sellar) y uno por término (52/56/58/60 °C); los demás
+     3. LA RECETA: video solo en los pasos de acción (meter la bolsa, sellar) y uno por término (56/58/60 °C); los demás
         con foto, y cada foto existe en assets/recetario/; nada de ChefSteps en textos, fotos ni videos;
      4. EL JOULE: «Cocinar con el Joule» usa el mismo puente que Ajustes del Joule (accion "joule": iniciar con temp_c y
         minutos, comida, parar) y AlmaJoule.evento le pasa cada evento al Recetario; sin la app se simula y lo dice;
@@ -51,26 +51,26 @@ ok(/hub\('recetarioFavoritas'\)/.test(JS) && /hub\('recetarioFavorita', \{ id: R
 ok(/matchMedia\('\(orientation: landscape\)'\)/.test(JS) && /vistaBib = horizontal\(\) \? 'A' : 'B'/.test(JS), '2 · horizontal → A (Netflix), vertical → B (historias)');
 ok(/if \(a === 'receta'\) abrirDoc\(\)/.test(JS) && /Cocinar esta<\/button>/.test(cuerpo(JS, 'bibB')) && /data-acc="receta">Cocinar esta/.test(cuerpo(JS, 'bibB')) && /data-acc="receta">▶ Cocinar/.test(cuerpo(JS, 'bibA')), '2 · «Cocinar esta» (B) y «Cocinar» (A) abren el documental C');
 ok(/\.rc-doc \{[^}]*transform: translateY\(100%\)/.test(PAG) && /\.rc\.doc-on \.rc-doc \{[^}]*transform: none/.test(PAG), '2 · el documental sube desde abajo');
-ok(/Capítulo · /.test(cuerpo(JS, 'docPortada')) && /class="mosaico"/.test(cuerpo(JS, 'docPaso')) && /on \? vid\(t\.clip\)/.test(cuerpo(JS, 'docPaso')) && /class="linea"/.test(cuerpo(JS, 'linea')), '2 · C: «Capítulo · …» sobre el video, el mosaico de 4 con solo el elegido corriendo y la línea de tiempo');
+ok(/Capítulo · /.test(cuerpo(JS, 'docPortada')) && /class="mosaico"/.test(cuerpo(JS, 'docPaso')) && /on \? vid\(t\.clip\)/.test(cuerpo(JS, 'docPaso')) && /class="linea"/.test(cuerpo(JS, 'linea')), '2 · C: «Capítulo · …» sobre el video, el mosaico de 3 con solo el elegido corriendo y la línea de tiempo');
 ok((JS.match(/bib\.innerHTML =/g) || []).length === 1 && (JS.match(/doc\.innerHTML = \(/g) || []).length === 1, '2 · una sola función pinta la biblioteca y una el documental');
 ok(/arriba\(\) \+ circulos\(\)/.test(cuerpo(JS, 'bibB')) && /class="circulos"/.test(cuerpo(JS, 'circulos')) && /id="rc-rueda"/.test(cuerpo(JS, 'bibB')) && /Nuevas esta semana/.test(cuerpo(JS, 'bibA')) && /Tus favoritas/.test(cuerpo(JS, 'bibA')), '2 · B con círculos y rueda del término; A con Nuevas esta semana y Tus favoritas');
 
 /* 3 · La receta */
 const w = { document: {} }; vm.createContext(w); w.window = w; vm.runInContext(JS, w);
 const R = w.Recetario;
-ok(R && R.PASOS.filter(Boolean).length === 8 && R.TERM.map(t => t.c).join() === '52,56,58,60' && R.TERM.filter(t => t.fav).map(t => t.c).join() === '56', '3 · 8 pasos y los términos 52, 56 (la favorita), 58 y 60 °C');
+ok(R && R.PASOS.filter(Boolean).length === 8 && R.TERM.map(t => t.c).join() === '56,58,60' && R.TERM.filter(t => t.fav).map(t => t.c).join() === '56', '3 · 8 pasos y los términos 56 (la favorita), 58 y 60 °C');
 const conVideo = R.PASOS.filter(p => p && p.clip).map(p => p.c);
 ok(conVideo.join() === 'Al agua,Sellar' && R.PASOS.filter(p => p && !p.clip && !p.tipo).every(p => p.img), '3 · video solo en meter la bolsa y sellar; los demás pasos con foto');
 const fotos = new Set((JS.match(/img\('(\w+)'\)/g) || []).map(x => x.slice(5, -2)));
 R.PASOS.forEach(p => { if (p && p.img) fotos.add(p.img); });
 (JS.match(/poster: '(\w+)'/g) || []).forEach(x => fotos.add(x.slice(9, -1)));
 const faltan = [...fotos].filter(k => !fs.existsSync(path.join(RAIZ, 'assets', 'recetario', k + '.jpg')));
-ok(fotos.size >= 10 && !faltan.length, '3 · cada foto y portada de video existe en assets/recetario/' + (faltan.length ? ' (faltan: ' + faltan.join(', ') + ')' : ''));
+ok(fotos.size >= 9 && !faltan.length, '3 · cada foto y portada de video existe en assets/recetario/' + (faltan.length ? ' (faltan: ' + faltan.join(', ') + ')' : ''));
 ok(/"\.\.\/assets\/recetario\/" \+ k \+ "\.jpg"/.test(PAG), '3 · Cocina pide las fotos a assets/recetario/');
 ok(!/chefsteps\.com|ChefSteps/i.test(JS.replace(/\/\*[\s\S]*?\*\//g, '')), '3 · nada de ChefSteps en lo que se ve (solo sus datos, con palabras de Alma)');
 
 /* 4 · El Joule */
-ok(/mandar\(\{ que: 'iniciar', temp_c: E\.term, minutos: horas\(\) \* 60, receta: RECETA\.nombre \}\)/.test(JS) && /mandar\(\{ que: 'comida' \}\)/.test(JS) && /mandar\(\{ que: 'parar' \}\)/.test(JS), '4 · iniciar con temp_c, minutos y la receta (el encabezado de la cocción), comida y parar');
+ok(/mandar\(\{ que: 'iniciar', temp_c: E\.term, minutos: minutos\(\), receta: RECETA\.nombre \}\)/.test(JS) && /mandar\(\{ que: 'comida' \}\)/.test(JS) && /mandar\(\{ que: 'parar' \}\)/.test(JS), '4 · iniciar con temp_c, minutos y la receta (el encabezado de la cocción), comida y parar');
 ok(/m\.accion = "joule"; try \{ webkit\.messageHandlers\.alma\.postMessage\(m\); \}/.test(PAG) && /if \(window\.Recetario\) Recetario\.joule\(e\);/.test(cuerpo(PAG.replace(/evento: function \(/, 'function evento('), 'evento')), '4 · el mismo puente de Ajustes del Joule y AlmaJoule.evento le pasa cada evento al Recetario');
 ok(/esperando_comida: 'listo'/.test(JS) && /precalentando: 'calentando'/.test(JS) && /cocinando: 'cocinando'/.test(JS), '4 · los pasos del Joule (JouleReglas.swift) se leen como los del Recetario');
 ok(/Joule simulado/.test(cuerpo(JS, 'cocinar')) && /if \(o\.nativo\)/.test(cuerpo(JS, 'cocinar')) && /Primero conecta el Joule/.test(cuerpo(JS, 'cocinar')), '4 · sin la app se simula y lo dice; con la app y sin Joule conectado, manda a conectarlo');

@@ -1317,6 +1317,9 @@ jobs:
         # 12-dic-2026: «Quería el A en modo horizontal (iPad). En modo vertical quería el modo historias, B. Y el C lo
         # utilizáramos cada vez que en el B se presione el botón Cocinar esta: que se abra hacia arriba con estilo documental».
         run: node .github/recetario.js apps-script
+      - name: La hamburguesa segura, ningún término ni tiempo por debajo de la tabla, y los atajos del Joule con su tiempo (dobles)
+        # 31-dic-2026: la receta ofrecía 52 °C y 1 h a 58 °C, que no dejan segura la carne molida.
+        run: node .github/hamburguesa-segura.js
       - name: Chef del día, la rotación desde Massimo Bottura, el día privado en el Hub, el clip solo aceptado y los demás clips solo al tocar Cocinar esta (dobles)
         # 12-dic-2026: «cada día una receta de un chef de Chef's Table con 2 o 3 líneas de historia y 1 clip principal a 720p;
         # los demás clips solo al tocar Cocinar esta».

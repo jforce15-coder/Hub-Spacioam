@@ -1357,17 +1357,26 @@ function sesSinTrabajo_(filas, ahora, vivos) {
   });
   return (vivos || []).filter(function (ap) { return turnos[ap] > 0 && !pasos[ap] && !sinAp; }).map(function (ap) { return { ap: ap, turnos: turnos[ap] }; });
 }
+/* 1-ene-2027 (pedido de Alma pc1798813824656): el 31-dic hubo 2 cambios de turno y el reporte marcó 0 sesiones sin trabajo,
+   porque solo contaba el aparato que latía JUSTO al revisar (cada 20 min): uno que tomó el turno y se cerró antes no salía.
+   Ahora cuenta el que latió en algún momento de la hora (su último latido, guardado 6 h en ses_ult_; Safari, solo si late ahora).
+   Puro: latidos vivos, últimos latidos { ipad: ts, iphone: ts } → aparatos activos en la ventana. */
+function sesSinTrabajoVivos_(lat, ult, ahora) {
+  var desde = ahora - SES_SIN_TRABAJO_VENTANA_MS_;
+  return SES_APARATOS_.filter(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_) || (Number((ult || {})[a]) || 0) >= desde; });
+}
 function sesSinTrabajoRevisar_() {
   var sp = sesProps_(), ahora = Date.now(), m = {};
   try { m = JSON.parse(sp.getProperty(SES_SIN_TRABAJO_PROP_) || '{}') || {}; } catch (e) { m = {}; }
   if (ahora - (Number(m.ult) || 0) < SES_SIN_TRABAJO_CADA_MS_) return null;   // fuera de turno: solo leyó una propiedad
   m.ult = ahora; m.ap = m.ap || {};
-  var lat = sesLatidos_(), vivos = SES_APARATOS_.filter(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_); }), out = [];
+  var vivos = sesSinTrabajoVivos_(sesLatidos_(), sesUltimos_(), ahora), out = [];
   if (vivos.length) {
     var sh = hojaCrear_(SES_HOJA_, SES_CAB_), u = sh.getLastRow(), F = [];
     if (u > 1) { var k = Math.min(SES_SIN_TRABAJO_FILAS_, u - 1); F = sh.getRange(u - k + 1, 1, k, 4).getValues().map(function (v) { return { ts: new Date(v[0]).getTime(), aparato: v[2], tipo: v[3] }; }); }
     out = sesSinTrabajo_(F, ahora, vivos).filter(function (x) { return ahora - (Number(m.ap[x.ap]) || 0) >= SES_SIN_TRABAJO_VENTANA_MS_; });
-    out.forEach(function (x) { m.ap[x.ap] = ahora; console.warn('sesion_sin_trabajo: ' + SES_NOMBRE_AP_[x.ap] + ' con ' + x.turnos + ' cambios de turno y 0 pasos en 60 min'); });
+    var ventana = new Date(ahora - SES_SIN_TRABAJO_VENTANA_MS_).toISOString() + ' a ' + new Date(ahora).toISOString();   // el intervalo sin trabajo, para el registro
+    out.forEach(function (x) { m.ap[x.ap] = ahora; console.warn('sesion_sin_trabajo: ' + SES_NOMBRE_AP_[x.ap] + ' con ' + x.turnos + ' cambios de turno y 0 pasos en 60 min (' + ventana + ') · aparatos activos: ' + vivos.length); });
     sesBitacora_(out.map(function (x) { return sesFila_(ahora, '', x.ap, 'sesion_sin_trabajo', x.turnos + ' cambios de turno', 'sin pasos en 60 min'); }));
   }
   sp.setProperty(SES_SIN_TRABAJO_PROP_, JSON.stringify(m));

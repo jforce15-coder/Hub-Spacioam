@@ -1,6 +1,6 @@
 /* Chat de voz (Juan eligió C · Píldora y burbujas, 17-dic-2026; prueba pjmxs2ugpw668). Sin navegador:
    1. Las reglas (js/alma-chatvoz.js, AlmaChatVoz.reglas): lo que llega de la llamada se limpia (sin [marcas] ni «…»), el
-      tema sale de la tarjeta, la píldora dice conectando/pausa, el tema o el estado, el eco de lo que escribiste no se
+      tema sale de la tarjeta, la isla dice conectando/pausa, lo que Alma hace o el estado (nunca el tema), el eco de lo que escribiste no se
       pinta dos veces, el último turno llena la pantalla, Alma va abajo a la derecha (encima del teclado) y el chat de voz se
       ve solo con la llamada a la vista (no con el chat escrito, minimizada ni hojas).
    2. El freno por pedido (el scroll de Shorts): el hilo con scroll-snap-type y mandatory, cada turno con scroll-snap-align
@@ -14,6 +14,9 @@
       hilo, ni otra burbuja, ni otro cuadro; lo que cambia es el modo de la cabeza y de la píldora. Colgar la deja en texto
       (SANav.chatAccion «colgar» → colgarAlChat → almaChat(true)) y el hilo no se borra al llamar ni al colgar.
       Que se vean iguales (los estilos ya calculados) lo mide .github/chat-unico-navegador.js.
+   6. La isla dice lo que Alma hace de verdad: la frase sale de la herramienta que usa (la que corre, o la que el Hub dice que usa
+      la secretaria en ESTE pedido y hace poco); si no se sabe, «Trabajando en eso…». Cada frase cabe y no lleva datos, cada
+      herramienta de la tabla existe en el Hub, y la voz de la página y la de la app avisan por la misma puerta.
    Decisión 230 (docs/decisiones/230-un-solo-chat.md)
    node .github/chat-voz.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -33,10 +36,11 @@ if (!G) process.exit(1);
 /* 1 · las reglas */
 ok(G.limpio('[risa] Claro,  aquí está.') === 'Claro, aquí está.' && G.limpio('…') === '' && G.limpio(' . . ') === '' && G.limpio(null) === '', '1 · lo que llega de la llamada se limpia: sin [marcas] ni la señal de silencio «…»');
 const t = G.tema({ tipo: 'reserva', titulo: 'Lucía F.', sub: 'Casa Olivo 2B · jue 18 a dom 21' });
-ok(t && t.titulo === 'Lucía F.' && t.corto === 'Reserva · Lucía F.' && t.sub.indexOf('Casa Olivo') === 0 && G.tema(null) === null && G.tema({}) === null, '1 · el tema sale de la tarjeta: título, línea y «Reserva · Lucía F.» para la píldora');
-ok(G.pildora('Conectando…', t) === 'Conectando…' && G.pildora('En pausa', t) === 'En pausa' && G.pildora('Alma habla', t) === 'Reserva · Lucía F.' && G.pildora('Te escucho', null) === 'Te escucho' && G.pildora('', null) === 'En llamada',
-  '1 · la píldora chica: conectando y en pausa mandan; si no, el tema; sin tema, lo que pasa');
-ok(G.late('Alma habla') && G.late('Claudio habla') && G.late('Conectando…') && !G.late('Te escucho'), '1 · el pulso late cuando Alma o Claudio hablan o se conecta');
+ok(t && t.titulo === 'Lucía F.' && t.corto === 'Reserva · Lucía F.' && t.sub.indexOf('Casa Olivo') === 0 && G.tema(null) === null && G.tema({}) === null, '1 · el tema sale de la tarjeta: título y línea');
+ok(G.pildora('Conectando…', 'Leyendo mensajes…') === 'Conectando…' && G.pildora('En pausa', 'Leyendo mensajes…') === 'En pausa' && G.pildora('Alma habla', 'Leyendo mensajes…') === 'Leyendo mensajes…' && G.pildora('Te escucho', '') === 'Te escucho' && G.pildora('', '') === 'En llamada',
+  '1 · la isla: conectando y en pausa mandan; si no, lo que Alma hace; si no hace nada, lo que pasa');
+ok(G.fijo(t, 'alma', true).titulo === 'Reserva · Lucía F.' && G.fijo(t).sub === t.sub && G.fijo(null, 'alma', true).titulo === 'Llamada con Alma' && G.fijo(null, 'claudio', true).titulo === 'Llamada con Claudio' && G.fijo(null, 'alma', false).titulo === 'Chat con Alma', '1 · el Tema fijo: de qué hablan; antes del primer tema, con quién');
+ok(G.late('Alma habla') && G.late('Claudio habla') && G.late('Conectando…') && G.late('Buscando la reserva…') && !G.late('Te escucho'), '1 · el pulso late cuando Alma o Claudio hablan, trabajan o se conecta');
 ok(G.alto(700) === 636 && G.alto(100) === 200, '1 · el último turno llena el hilo (menos un respiro): lo viejo sube y se esconde');
 ok(G.duracion('') === 1400 && G.duracion('x'.repeat(50)) === 3100 && G.duracion('x'.repeat(900)) === 12000, '1 · Alma se escribe al ritmo de su voz (62 ms por letra, de 1,4 a 12 s)');
 const g = G.roca(390, 844, 74, 34, 12), gt = G.roca(390, 844, 74, 34 + 300, 12);
@@ -50,7 +54,7 @@ ok(G.colgo('san-ov on escena quieta', 4000) && G.colgo('san-ov escena', 4000) &&
 
 ok(G.dice({}, 'Alma habla', false) === 'Alma habla' && G.dice({ estado: 'Alma habla · en silencio' }, 'Alma habla') === 'Alma habla · en silencio' && G.dice({ silencio: true }, 'Te escucho') === 'En llamada · en silencio' &&
   G.dice({}, 'Te escucho', true) === 'Micrófono en silencio' && G.dice({ estado: 'Conectando…' }, '') === 'Conectando…', '1 · lo que pasa en la llamada se dice igual si empezó en el inicio o desde el chat');
-ok(G.pildora('Alma habla · en silencio', t) === 'Alma habla · en silencio' && G.pildora('Micrófono en silencio', t) === 'Micrófono en silencio', '1 · con tema, el silencio se sigue diciendo');
+ok(G.pildora('Alma habla · en silencio', '') === 'Alma habla · en silencio' && G.pildora('Micrófono en silencio', '') === 'Micrófono en silencio', '1 · el silencio se sigue diciendo');
 ok(G.hablando(true, {}) && G.hablando(false, { llamada: true }) && !G.hablando(false, {}) && !G.hablando(false, null), '1 · en voz: la llamada que se vio empezar o la que dice sa-nav dentro del chat');
 
 /* 2 · el freno por pedido: los tramos se miden sobre los mensajes de SAChat, sin tocarlos */
@@ -106,4 +110,27 @@ ok(!/chatUltimos/.test(CV) && /S\.base = msgs/.test(CV), '5 · un solo hilo: la 
 ok(/\.san-chat\.cvt:not\(\.cv-ve\) \.cv-nube\{animation:none\}/.test(css) && /visibility:hidden;pointer-events:none/.test(regla('#sa-nav-root .san-chat.cvt')), '5 · con la pantalla cerrada (sin .cv-ve) no se ve, no se toca y las nubes no gastan');
 ok(/function llamadaCierra\(\)/.test(NAV) && /function almaEnd\(remote\) \{\n    llamadaCierra\(\);/.test(NAV) && /llamadaCierra\(\); chatColgar\(\)/.test(NAV), '5 · almaEnd y colgarAlChat cierran la llamada con el mismo llamadaCierra');
 ok(/sa-chat-estado/.test(NAV) && /addEventListener\("sa-chat-estado"/.test(CV), '5 · el estado del chat (llamada, Escribiendo, silencio) llega a las piezas por «sa-chat-estado»');
+
+ok(G.renglon(true, 65000) === 'En llamada · 1:05' && G.renglon(true, 0) === 'En llamada · 0:00' && G.renglon(true, null) === 'En llamada' && G.renglon(false, 5000) === 'Por escrito', '1 · su renglón chico: cuánto lleva la llamada, y sin inventarlo si no la vio empezar');
+
+/* 6 · la isla dice lo que Alma hace de verdad */
+const NOSE = 'Trabajando en eso…', T0 = 1e6, sec = [{ n: 'secretaria', t: T0 }];
+ok(G.hace([], null, T0) === '' && G.hace([{ n: 'lookup_reservation', t: T0 }], null, T0 + 100) === 'Buscando la reserva…', '6 · sin herramienta no dice nada; con una, su frase');
+ok(G.hace(sec, null, T0 + 500) === NOSE && G.hace(sec, { n: 'ver_conversacion', t: T0 + 2000 }, T0 + 3000) === 'Leyendo mensajes…', '6 · con la secretaria: «Trabajando en eso…» hasta que el Hub dice cuál usa');
+ok(G.hace(sec, { n: 'ver_conversacion', t: T0 - 5000 }, T0 + 500) === NOSE, '6 · lo del pedido anterior no se cuenta como de este');
+ok(G.hace(sec, { n: 'ver_conversacion', t: T0 + 1000 }, T0 + 14000) === NOSE, '6 · lo que usó hace más de 12 s ya no se dice: está en otra cosa');
+ok(G.hace([{ n: 'herramienta_nueva', t: T0 }], null, T0) === NOSE && G.hace(sec, { n: 'herramienta_nueva', t: T0 + 100 }, T0 + 200) === NOSE, '6 · una herramienta que no conoce: «Trabajando en eso…», nunca su nombre');
+ok(G.hace(sec, null, T0 + 61000) === '', '6 · una que nunca contestó sale sola al minuto');
+ok(G.haciendo('skip_turn') === '' && G.haciendo('mostrar_gif') === '' && G.haciendo('nivel_weebo') === '' && G.hace(sec, { n: 'mostrar_gif', t: T0 + 100 }, T0 + 200) === NOSE, '6 · lo que no es trabajo (callar, un GIF) no se cuenta');
+{ const i0 = CV.indexOf('HACE = ['), tabla = CV.slice(i0, CV.indexOf('\n  ];', i0)), filas = [...tabla.matchAll(/\[\/\^\(?([^/]*?)\)?\$\/, "([^"]*)"\]/g)].map((m) => [m[1].split('|'), m[2]]);
+  const hub = fs.readdirSync(path.join(R, 'apps-script')).filter((f) => /\.js$/.test(f)).map((f) => leer('apps-script/' + f)).join('\n');
+  const frases = filas.filter((f) => f[1]), nombres = [].concat(...frases.map((f) => f[0])), faltan = nombres.filter((n) => !hub.includes("'" + n + "'"));
+  ok(frases.length >= 20 && frases.every((f) => /^\p{Lu}\p{Ll}+ndo?\b[^\d]*…$/u.test(f[1]) && f[1].length <= 24 && f[1].replace('…', '').split(' ').every((p) => p.length <= 12)), '6 · cada frase dice una acción, cabe en la isla y no lleva cifras (' + frases.length + ')');
+  ok(!faltan.length, '6 · cada herramienta de la tabla existe en el Hub' + (faltan.length ? ': sobran ' + faltan.join(', ') : ''));
+  ok(new Set(nombres).size === nombres.length && nombres.every((n) => G.haciendo(n) === frases.find((f) => f[0].includes(n))[1]), '6 · ninguna herramienta está en dos frases'); }
+{ const VOZ = leer('js/alma-voz.js');
+  ok(/onAgentToolRequest: function \(r\) \{[^\n]*avisoHerr\(r, true\)/.test(VOZ) && /onAgentToolResponse: function \(r\) \{[^\n]*avisoHerr\(r\)/.test(VOZ) && /onInterruption: function \(\) \{[^\n]*avisoHerr\(\)/.test(VOZ) && /e\.tipo === "herramienta"[^\n]*"sa-voz-herramienta"/.test(INICIO) && /addEventListener\("sa-voz-herramienta"/.test(CV),
+    '6 · la voz de la página y la de la app avisan por la misma puerta (sa-voz-herramienta)'); }
+ok(!/S\.tema/.test((CV.match(/estado: REGLAS\.pildora\([^\n]*/) || ['S.tema'])[0]), '6 · el tema (que puede llevar un nombre) nunca va en la isla');
+ok(/\.cv-fijo b\{font:[^}]*var\(--letra-alma/.test(css) && !/Valky/.test(CV), '6 · el título usa la letra de los títulos (--letra-alma), no una escrita a mano');
 process.exit(fallo);

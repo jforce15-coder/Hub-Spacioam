@@ -4060,8 +4060,8 @@ function hubApi_(body) {
       case 'creadorFicha': return json_(creadorFichaApi_(ses, body));                       // { id, n, texto, escena } → cambios del movie still por voz
       case 'creadorHojas': return json_(creadorHojasApi_(ses));                             // las Hojas de personaje aprobadas; solo el principal
       case 'creadorHojaAprobar': return json_(creadorHojaAprobarApi_(ses, body));           // { personaje, firma, hoja? } → queda fija con su versión (no genera ni gasta)
-      case 'creadorPrecio': return json_(creadorPrecioApi_(ses, body));                     // { id, que: 'still'|'paso', ns } → precio, qué falta y el sello del sí (creadorprecio.js); no genera ni cobra
-      case 'creadorSi': return json_(creadorSiApi_(ses, body));                             // { sello, precio, si: true, laminas, firmas } → el Hub revisa todo otra vez; apagado de fábrica (creadorstill.js)
+      case 'creadorPrecio': return json_(creadorPrecioApi_(ses, body));                     // { id, que: 'still'|'paso', ns, laminas } → precio, qué falta y el sello del sí (creadorprecio.js); no genera ni cobra
+      case 'creadorSi': return json_(creadorSiApi_(ses, body));                             // { sello, precio, si: true, firmas } → el Hub revisa todo otra vez; apagado de fábrica (creadorstill.js)
       case 'creadorStillVer': return json_(creadorStillVerApi_(ses, body));                 // { id, still } → la imagen de un still que hizo el Hub
       case 'creadorPrompts': return json_(creadorPromptsApi_(ses, body));                   // { escena } → prompts del cuadro y del still (estilo único; no genera)
       case 'estudio': return json_(estudioEstadoApi_(ses));                                 // Mini estudio (alma/estudio.html): lo guardado por sesión para retomar; solo el principal y sus invitados (estudio.js)

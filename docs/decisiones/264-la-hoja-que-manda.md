@@ -24,9 +24,12 @@ queda». Los stills y el video que siguen (specs/2026-12-31-creador-hojas-animac
   y `CREADOR_ENCENDIDO` = `si`. Sin tope no enciende, y ningún código las escribe.
 - Quien genera recibe la copia exacta de lo que se aprobó: no vuelve a leer la escena ni las hojas.
 - Las referencias son las láminas **a lápiz** de la hoja aprobada (entre todos los que salen, 4): no cuestan, así que el still vale solo
-  su imagen. Se guardan una vez por versión de la hoja y desde ahí mandan las guardadas.
+  su imagen. Entran al pedir el precio, solo si se dibujaron con la hoja aprobada, y son parte de lo que se aprueba. Se guardan una vez por
+  versión de la hoja y desde ahí mandan las guardadas.
 - `stills-<escena>.json` dice qué stills hizo el Hub, con qué hoja y versión de cada personaje. Manda sobre lo que diga la escena.
-- Lo que falla se devuelve al tope; lo que no se sabe si salió, no.
+- Lo que falla se devuelve al tope; lo que no se sabe si salió, no. Una respuesta sin foto cuenta lo que Google diga que gastó o, si no lo dice,
+  el precio completo.
+- El respaldo no restaura nada del Modo creador: su tope y su encendido los pone Juan.
 
 ## Por qué
 - **Una copia en cada escena:** es lo que había; dos copias terminan distintas.

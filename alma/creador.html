@@ -868,12 +868,16 @@
   var PG = null;
   function pintarHacer() { var l = S.escena.fase === "still" && !S.escena.video ? L.stillsPorHacer(S.escena) : [], b = $("b-hacer"); $("hacer").hidden = !l.length; b.textContent = l.length === 1 ? "Pasar 1 a still" : "Pasar los " + l.length + " a still"; b.appendChild(el("small", "", S.uno && !S.uno.encendido ? "Apagado por ahora: solo ves la cuenta" : "Primero ves cuánto cuesta")); }
   $("b-hacer").onclick = function () { verPrecio("still", L.stillsPorHacer(S.escena)); };
-  function verPrecio(que, ns) {
-    var yo = PG = { que: que, ns: ns, volver: document.activeElement, firmas: firmasDe(ns) }, li = $("pago-lista"), si = $("pago-si"), nota = $("pago-nota");
+  function verPrecio(que, ns, laminas, volver) {
+    var yo = PG = { que: que, ns: ns, volver: volver || document.activeElement, firmas: firmasDe(ns) }, li = $("pago-lista"), si = $("pago-si"), nota = $("pago-nota");
     $("pago-tit").textContent = que === "paso" ? "Animar del " + ns[0] + " al " + (ns[0] + 1) : ns.length === 1 ? "Pasar el " + ns[0] + " a still" : "Pasar " + ns.length + " a still";
     li.textContent = ""; nota.textContent = "Sacando la cuenta…"; si.hidden = true; $("pago").hidden = false; $("pago-no").focus({ preventScroll: true });
-    guardar(true).then(function (g) { return g && g.ok ? pedir("creadorPrecio", { id: S.escena.id, que: que, ns: ns }) : { ok: false, error: "No pude guardar la escena, así que no hay precio todavía." }; }).then(function (r) {
+    guardar(true).then(function (g) { return g && g.ok ? pedir("creadorPrecio", { id: S.escena.id, que: que, ns: ns, laminas: laminas }) : { ok: false, error: "No pude guardar la escena, así que no hay precio todavía." }; }).then(function (r) {
       if (PG !== yo) return;   // se cerró o se pidió otro
+      if (r && r.laminas && !laminas) {   // el Hub todavía no tiene el dibujo de esas hojas: se hacen una vez y se pide el precio con ellas
+        laminasDe(r.ns, r.laminas).then(function (l) { if (PG === yo) verPrecio(que, ns, l, yo.volver); }, function () { if (PG === yo) nota.textContent = "No pude preparar la hoja. No se ha cobrado nada."; });
+        return;
+      }
       if (!r || !r.ok) { nota.textContent = (r && r.error) || "No pude sacar la cuenta."; botonPago("Reintentar", function () { verPrecio(que, ns); }); return; }
       if (que === "still" && S.uno && S.uno.encendido !== r.encendido) { S.uno.encendido = r.encendido; pintarFicha(); pintarHacer(); }
       if (r.hechos && r.hechos.length) ponerHechos(r.hechos, yo.firmas);   // ya estaban hechos y aquí no se sabía
@@ -888,7 +892,7 @@
       nota.textContent = "Al tocar el botón se hace y se cobra. Este mes llevas " + r.llevas + " de " + r.tope + ".";
       botonPago("Sí, hazlo · " + r.precio, function () {
         si.disabled = true; $("pago-no").focus({ preventScroll: true }); nota.textContent = "Haciéndolo. Cada still tarda como medio minuto.";
-        laminasDe(r.ns).then(function (l) { return pedir("creadorSi", { sello: r.sello, precio: r.precio, si: true, laminas: l, firmas: yo.firmas }); }, function () { return { ok: false, error: "No pude preparar la hoja. No se cobró nada." }; }).then(function (z) {
+        pedir("creadorSi", { sello: r.sello, precio: r.precio, si: true, firmas: yo.firmas }).then(function (z) {
           var t = z && [z.resumen, z.error].filter(Boolean).join(" ") || "No supe si se hizo. No lo toques otra vez sin revisar.";
           if (z && z.hechos && z.hechos.length) ponerHechos(z.hechos, yo.firmas);
           if (PG === yo) { si.hidden = true; nota.textContent = t; $("pago-no").textContent = "Listo"; } else aviso(t, !(z && z.ok), 7000);
@@ -926,7 +930,8 @@
     l.forEach(function (x) { var p = panelN(x.n); if (!p || L.firmaStill(p) !== firmas[x.n]) p = S.escena.paneles.filter(function (q) { return L.firmaStill(q) === firmas[x.n]; })[0] || p; if (p) { p.still = p.still || {}; p.still.hecho = x.hecho; } });
     pintarTablero([]); pintarFicha(); guardar(); traerStills();
   }
-  /* Las láminas a lápiz de la hoja de cada quien, en JPEG chico: van de referencia para que el still salga igual a su hoja. */
+  /* Las láminas a lápiz de la hoja APROBADA de cada quien, en JPEG chico y con la firma de lo que se dibujó: van de referencia para que el
+     still salga igual a su hoja. El Hub no acepta las de un dibujo sin aprobar. */
   function lamina(pj, parte) {
     var l = L.hojaParte(pj, parte), cols = parte === "giro" ? 6 : 4, W = 192, H = parte === "caras" ? 192 : 288, c = document.createElement("canvas"), x = c.getContext("2d");
     c.width = cols * W; c.height = Math.ceil(l.length / cols) * H; x.fillStyle = "#fbf6ec"; x.fillRect(0, 0, c.width, c.height);
@@ -934,11 +939,11 @@
       return imagen("data:image/svg+xml;charset=utf-8," + encodeURIComponent(q.svg.replace("<svg ", '<svg width="' + (W - 16) + '" height="' + (H - 16) + '" '))).then(function (im) { x.drawImage(im, (i % cols) * W + 8, Math.floor(i / cols) * H + 8, W - 16, H - 16); });
     })).then(function () { return c.toDataURL("image/jpeg", .8).split(",")[1]; });
   }
-  function laminasDe(ns) {
+  function laminasDe(ns, hojas) {
     var fuera = {}, tareas = [];
     ns.forEach(function (n) {
       var pjs = L.salenEn(panelN(n), S.escena), partes = ["giro", "caras", "acciones"].slice(0, Math.max(1, Math.min(3, Math.floor(4 / Math.max(1, pjs.length)))));   // = creadorPartesPara_ del Hub
-      pjs.forEach(function (pj) { if (!pj.hoja) return; var o = fuera[pj.hoja.id] = fuera[pj.hoja.id] || {}; partes.forEach(function (q) { if (!o[q]) { o[q] = "…"; tareas.push(lamina(pj, q).then(function (d) { o[q] = d; })); } }); });
+      pjs.forEach(function (pj) { if (L.estadoHoja(pj) !== "aprobada" || hojas.indexOf(pj.hoja.id) < 0) return; var o = fuera[pj.hoja.id] = fuera[pj.hoja.id] || { firma: L.firmaHoja(pj) }; partes.forEach(function (q) { if (!o[q]) { o[q] = "…"; tareas.push(lamina(pj, q).then(function (d) { o[q] = d; })); } }); });
     });
     return Promise.all(tareas).then(function () { return fuera; });
   }

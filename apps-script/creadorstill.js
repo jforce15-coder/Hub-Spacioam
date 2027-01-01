@@ -1,21 +1,22 @@
 /* El still de cada panel, con la hoja aprobada de quienes salen (T2 de specs/2026-12-31-creador-hojas-animacion; R-02 y R-05).
    Aquí solo se llega desde creadorSiApi_ (creadorprecio.js, la única puerta de precio y sí), con el gasto ya apartado, fuera del candado
    y con la copia exacta de lo que se aprobó (R.copia): no se vuelve a leer la escena ni las hojas. Apagado de fábrica.
-   Las láminas a lápiz de esa versión de la hoja van de referencia (entre todos, 4). Se guardan una vez como
-   lamina-<hoja>-v<versión>-<parte>.jpg y desde ahí mandan las guardadas.
+   Las láminas a lápiz de esa versión de la hoja van de referencia (entre todos, 4). Llegan al pedir el precio, con la firma del dibujo, y
+   solo entran si es la de la hoja aprobada. Se guardan una vez como lamina-<hoja>-v<versión>-<parte>.jpg; desde ahí mandan las guardadas.
    Decisión 264 (docs/decisiones/264-la-hoja-que-manda.md). */
 var CREADOR_PARTES_ = ['giro', 'caras', 'acciones'], CREADOR_LAMINA_MAX_ = 400000;   // base64 de una lámina JPEG
 var CREADOR_STILL_MS_ = 200000;                       // después de esto no empieza otro: Apps Script corta a los 6 minutos
 function creadorPartesPara_(n) { return CREADOR_PARTES_.slice(0, Math.max(1, Math.min(3, Math.floor(4 / Math.max(1, n))))); }   // = laminasDe en alma/creador.html
 
-/* → { ok, hechos: [{ n, hecho }], libres: [paneles que no se hicieron: se devuelven], dudosos: [no se sabe: ni se devuelven ni se sueltan], error } */
+/* → { ok, hechos: [{ n, hecho }], libres: [paneles que no salieron], vuelve: US$ que regresan al tope, dudosos: [no se sabe: ni se devuelven ni se sueltan], error } */
 function creadorHacer_(R, b) {
-  if (!creadorEncendido_(R.que)) return { ok: false, apagado: true, libres: R.ns, error: 'Todavía no está encendido: no se hizo nada y no se cobró nada.' };
-  var t0 = Date.now(), firmas = (b && b.firmas) || {}, S = { ok: false, hechos: [], libres: [], dudosos: [], error: '' }, para = false;
+  if (!creadorEncendido_(R.que)) return { ok: false, apagado: true, error: 'Todavía no está encendido: no se hizo nada y no se cobró nada.' };
+  var t0 = Date.now(), firmas = (b && b.firmas) || {}, S = { ok: false, hechos: [], libres: [], dudosos: [], vuelve: 0, error: '' }, para = false, sinFoto = false;
+  function libre(n, costo) { S.libres.push(n); S.vuelve += R.una - (costo || 0); }
   R.copia.forEach(function (c) {
-    if (para || Date.now() - t0 > CREADOR_STILL_MS_) { S.libres.push(c.n); S.error = S.error || 'No me alcanzó el tiempo para todos.'; return; }
-    var img = null; try { img = creadorLaminas_(c.gente, b && b.laminas); } catch (e) { console.error('creadorLaminas_: ' + e); }
-    if (!img) { S.libres.push(c.n); S.error = 'Faltan las láminas de la hoja en el panel ' + c.n + '. Toca el botón otra vez.'; return; }
+    if (para || Date.now() - t0 > CREADOR_STILL_MS_) { libre(c.n); S.error = S.error || 'No me alcanzó el tiempo para todos.'; return; }
+    var img = null; try { img = creadorLaminas_(c.gente); } catch (e) { console.error('creadorLaminas_: ' + e); }
+    if (!img) { libre(c.n); S.error = 'Las láminas del panel ' + c.n + ' no son las que aprobaste. Mira el precio otra vez.'; return; }
     var r = null; try {
       r = generarImagen_({ ruta: 'google', modelo: R.modelo, texto: creadorPromptStill_(c.panel, c.gente), aspecto: '16:9', tamano: '2K', para: 'creador · still', imagenes: img });
       if (r && r.ok) {
@@ -25,32 +26,49 @@ function creadorHacer_(R, b) {
     } catch (e) { console.error('creador · still: ' + e); r = null; }
     /* Sin respuesta de Google, o hecho y sin poder anotarlo: no se sabe si se cobró. */
     if (!r || r.ok || (r.intentos || []).some(function (x) { return !x.codigo; })) { para = true; S.dudosos.push(c.n); S.error = 'No supe si el still ' + c.n + ' salió. Espera media hora y revisa antes de volver a intentarlo.'; return; }
-    S.libres.push(c.n); S.error = r.error || 'No salió el still ' + c.n + '.';
+    if (r.sinImagen) { sinFoto = true; libre(c.n, r.cobrado == null ? R.una : r.cobrado); S.error = 'No salió la foto y puede haberse cobrado.'; return; }
+    libre(c.n); S.error = r.error || 'No salió el still ' + c.n + '.';
     if (r.clase) para = true;                           // la llave, la cuota o el modelo: los demás tampoco saldrían
     if (r.clase === 'modelo') { var m = creadorModeloFalta_(R.modelo); S.otro_precio = true; S.error = m.error; }
   });
   S.ok = !!S.hechos.length;
   var n = S.hechos.length;
-  if (n) S.resumen = (n === 1 ? 'Listo el still ' + S.hechos[0].n : 'Listos ' + n + ' stills') + ' · ' + creadorDolar_(R.una * n) + '.' + (S.libres.length ? ' Lo demás no se cobró.' : '');
-  else if (S.libres.length && !S.dudosos.length && !S.otro_precio) S.error += ' No se cobró nada.';
+  if (n) S.resumen = (n === 1 ? 'Listo el still ' + S.hechos[0].n : 'Listos ' + n + ' stills') + ' · ' + creadorDolar_(R.una * n) + '.' + (S.libres.length && !sinFoto ? ' Lo demás no se cobró.' : '');
+  else if (S.libres.length && !sinFoto && !S.dudosos.length && !S.otro_precio) S.error += ' No se cobró nada.';
   return S;
 }
-/* Las láminas de cada personaje, o null si falta alguna: sin ellas no se genera. */
-function creadorLaminas_(gente, mandadas) {
-  var fuera = [], falta = false;
-  gente.forEach(function (x) {
-    creadorPartesPara_(gente.length).forEach(function (parte) {
-      var nombre = 'lamina-' + x.hoja + '-v' + x.version + '-' + parte + '.jpg', a = creadorArchivo_(nombre), d;
-      if (a) d = Utilities.base64Encode(a.getBlob().getBytes());
-      else {
-        d = String((((mandadas || {})[x.hoja]) || {})[parte] || '');
-        if (d.length > CREADOR_LAMINA_MAX_ || !/^\/9j\/[A-Za-z0-9+/]+=*$/.test(d)) { falta = true; return; }   // un JPEG de verdad empieza así
-        creadorCarpeta_().createFile(Utilities.newBlob(Utilities.base64Decode(d), 'image/jpeg', nombre));
-      }
-      fuera.push({ mime: 'image/jpeg', base64: d });
+function creadorSha_(b64) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, b64, Utilities.Charset.UTF_8)); }
+/* Anota en cada personaje de la copia sus láminas guardadas, con su huella. Guarda las que manda la página solo si se dibujaron con la hoja
+   aprobada (misma firma) y son JPEG. → [{ hoja, nombre }] de quienes todavía no las tienen. */
+function creadorPonerLaminas_(copia, mandadas) {
+  var visto = {}, falta = {};
+  copia.forEach(function (c) {
+    c.gente.forEach(function (x) {
+      x.laminas = creadorPartesPara_(c.gente.length).map(function (parte) {
+        var nombre = 'lamina-' + x.hoja + '-v' + x.version + '-' + parte + '.jpg', m = (mandadas || {})[x.hoja] || {}, d = String(m[parte] || '');
+        if (visto[nombre]) return visto[nombre];
+        var a = creadorArchivo_(nombre);
+        if (a) d = Utilities.base64Encode(a.getBlob().getBytes());
+        else {
+          if (m.firma !== x.firma || d.length > CREADOR_LAMINA_MAX_ || !/^\/9j\/[A-Za-z0-9+/]+=*$/.test(d)) { falta[x.hoja] = x.personaje.nombre; return null; }   // un JPEG de verdad empieza así
+          var bytes = Utilities.base64Decode(d); creadorCarpeta_().createFile(Utilities.newBlob(bytes, 'image/jpeg', nombre)); d = Utilities.base64Encode(bytes);
+        }
+        return visto[nombre] = { nombre: nombre, sha: creadorSha_(d) };
+      });
     });
   });
-  return falta ? null : fuera;
+  return Object.keys(falta).map(function (k) { return { hoja: k, nombre: falta[k] }; });
+}
+/* Las láminas aprobadas de cada personaje, o null si alguna no es exactamente la de la cuenta: sin ellas no se genera. */
+function creadorLaminas_(gente) {
+  var fuera = [], bien = gente.every(function (x) {
+    return !!(x.laminas && x.laminas.length) && x.laminas.every(function (l) {
+      var a = l && creadorArchivo_(l.nombre), d = a && Utilities.base64Encode(a.getBlob().getBytes());
+      if (!d || creadorSha_(d) !== l.sha) return false;
+      return fuera.push({ mime: 'image/jpeg', base64: d });
+    });
+  });
+  return bien ? fuera : null;
 }
 /* El prompt: el del movie still (estilo único, storyboardestilo.js), el encuadre y quién es cada personaje según su hoja. */
 function creadorPromptStill_(p, gente) {

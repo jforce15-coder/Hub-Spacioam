@@ -55,7 +55,7 @@ function caja(props, ahoraIso) {
 }
 
 const BASE = {
-  KINDLE_PANTALLAS: '[{"id":"p1","huella":"abc"}]', VOZ_TOLERANCIA_S: '12', WA_EQUIPO: '[]',
+  KINDLE_PANTALLAS: '[{"id":"p1","huella":"abc"}]', VOZ_TOLERANCIA_S: '12', WA_EQUIPO: '[]', CREADOR_TOPE_MES: '5', CREADOR_ENCENDIDO: 'si', CREADOR_GASTO: '{"usd":0}', CREADOR_EN_CURSO: '{}',
   ANTHROPIC_KEY: 'sk-ant-xxxxxxxxxxxxxxxxxxxxxxxx', GITHUB_TOKEN: 'ghp_' + 'a'.repeat(36), LOGIN_SECRETO: 's1',
   VIGIA_LLAVE: 'v', HUB_URL: 'https://script.google.com/x/exec', SPOTIFY_REFRESH: 'r', GIPHY_KEY: 'g', KINDLE_EMAIL: 'x@kindle.com',
   NOTA_SUELTA: 'pegué sk-ant-' + 'api03-' + 'z'.repeat(20) + ' aquí por error'   // armada en partes: el check de llaves no la confunde
@@ -111,6 +111,7 @@ const BASE = {
   c.rspHacer_();
   c.mover('2026-12-03T10:00:00Z');
   c.mem.KINDLE_PANTALLAS = '[]';   // un error la vació
+  ['CREADOR_TOPE_MES', 'CREADOR_ENCENDIDO', 'CREADOR_GASTO', 'CREADOR_EN_CURSO'].forEach(k => { c.mem[k] = ''; ok(/los pone Juan/.test(c.rspRestaurar_({ fecha: '2026-12-02', clave: k }).error) && c.mem[k] === '', '5. ' + k + ' no se restaura: es de Juan'); });
   const r = c.rspRestaurar_({ fecha: '2026-12-02', clave: 'KINDLE_PANTALLAS' });
   ok(r.ok && r.cambio && c.mem.KINDLE_PANTALLAS === BASE.KINDLE_PANTALLAS, '5. vuelve la propiedad a como estaba ese día');
   const antes = c.vivos().find(a => /^antes-2026-12-03-\d{6}-KINDLE_PANTALLAS\.json$/.test(a.nombre));

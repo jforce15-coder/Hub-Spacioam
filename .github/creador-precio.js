@@ -15,7 +15,7 @@ const H = hub(), ID = 'esprueba01', arch = 'escena-' + ID + '.json';
 const e = L.normalizar({ id: ID, fase: 'still', personajes: [{ id: 'tilo', nombre: 'Tilo' }, { id: 'luna', nombre: 'Luna' }], paneles: [['tilo'], ['luna'], ['tilo'], []].map(g => ({ seg: 5, nota: 'x', figuras: g.map(q => ({ tipo: 'persona', personaje: q })) })) });
 const guardar = () => H.pedir('creadorGuardar', { escena: Object.assign({}, e, { personajes: e.personajes.map(p => L.estadoHoja(p) === 'aprobada' ? { id: p.id, nombre: p.nombre, hoja: p.hoja, ref: true } : p) }) });
 const aprobar = p => { p.hoja = H.pedir('creadorHojaAprobar', { personaje: L.sinHoja(p), firma: L.firmaHoja(p), hoja: p.hoja ? p.hoja.id : '' }).hoja; };
-const precio = (que, ns, ses) => H.pedir('creadorPrecio', { id: ID, que, ns }, ses), si = (r, o, ses) => H.pedir('creadorSi', Object.assign({ sello: r.sello, precio: r.precio, si: true }, o), ses);
+const laminas = () => Object.assign({}, ...e.personajes.filter(p => p.hoja).map(p => ({ [p.hoja.id]: { firma: p.hoja.firma, giro: '/9j/AAAA', caras: '/9j/AAAA', acciones: '/9j/AAAA' } }))), precio = (que, ns, ses) => H.pedir('creadorPrecio', { id: ID, que, ns, laminas: laminas() }, ses), si = (r, o, ses) => H.pedir('creadorSi', Object.assign({ sello: r.sello, precio: r.precio, si: true }, o), ses);
 const nada = r => !r.ok && !r.apagado;
 
 // 1. La hoja aprobada la exige el Hub
@@ -60,7 +60,7 @@ ok([{ CREADOR_ENCENDIDO: 'si' }, { CREADOR_TOPE_MES: '5' }, { CREADOR_ENCENDIDO:
 H.props = { CREADOR_ENCENDIDO: 'si', CREADOR_TOPE_MES: '5' };
 const p3 = precio('paso', [1]); ok(!p3.encendido && si(p3).apagado, 'Animar un paso sigue apagado aunque los stills estén encendidos');
 const s1 = precio('still', [1, 2, 3]); ok(s1.ns.join() === '3' && s1.partidas[0].precio === 'US$0,05' && /ya están hechos/.test(precio('still', [1, 2]).falta[0]), 'Un still ya hecho se salta y no se vuelve a pagar');
-const a1 = precio('still', [3]), b1 = precio('still', [3]); ok(/venció/.test(si(a1).error) && /Faltan las láminas.* No se cobró nada/.test(si(b1).error), 'Dos pestañas no dan dos sellos que sirvan: vale solo el último precio');
+const a1 = precio('still', [3]), b1 = precio('still', [3]); ok(/venció/.test(si(a1).error) && !/venció|cambió/.test(si(b1).error) && H.fuera.length === 1, 'Dos pestañas no dan dos sellos que sirvan: vale solo el último precio'); H.fuera.length = 0; H.props.CREADOR_EN_CURSO = '';
 const hacer = H.ctx.creadorHacer_; let adentro = null, otra = null, mismo = null, libre = null; const stills = H.disco['stills-' + ID + '.json'];
 H.ctx.creadorHacer_ = R => { adentro = H.dentro; otra = precio('still', [3, 4]); mismo = precio('still', [1]); libre = precio('still', [4]); return { ok: true, modelo: R.modelo, ns: R.ns }; };
 const s3 = precio('still', [3]); H.disco['stills-' + ID + '.json'] = '{}'; const g1 = si(s3); ok(g1.ok && adentro === false, 'Se aparta dentro del candado y se genera afuera');

@@ -69,6 +69,14 @@ function genPrecioImagen_(modelo, tamano, prop) {
   var P = GEN_PRECIO_IMAGEN_.filter(function (x) { return x.re.test(m); })[0];
   return P ? P.p[t] : GEN_IMAGEN_USD_;
 }
+/* Lo que cuesta una respuesta de Google sin imagen, por sus tokens (usageMetadata): igual cobra lo que leyó y lo que pensó. null: no lo dice o
+   no sabemos la tarifa. US$ por millón de Nano Banana 3, de la página de precios de la API de Gemini (1-ene-2027): entrada 1,50 · texto 7,50 · imagen 30. */
+function genCostoTokens_(modelo, u) {
+  if (!/nano-banana-3/.test(modelo) || !u || !(Number(u.promptTokenCount) > 0)) return null;
+  var sale = Number(u.candidatesTokenCount) || 0, det = u.candidatesTokensDetails, img = Array.isArray(det) ? 0 : sale;
+  if (Array.isArray(det)) det.forEach(function (x) { if (x && x.modality === 'IMAGE') img += Number(x.tokenCount) || 0; });
+  return (Number(u.promptTokenCount) * 1.5 + Math.max(0, sale - img) * 7.5 + img * 30 + (Number(u.thoughtsTokenCount) || 0) * 7.5) / 1e6;
+}
 function genPrecioVideo_(modelo, segundos, prop) {
   var m = String(modelo || ''), s = Math.max(1, Number(segundos) || 5);
   var k = Object.keys(prop || {}).filter(function (x) { return m.indexOf(x) >= 0; })[0];
@@ -173,7 +181,7 @@ function generarImagen_(o) {
       var por = (j.promptFeedback && j.promptFeedback.blockReason) || cand.finishReason || 'sin imagen';
       intentos.push({ modelo: modelo, codigo: cod, error: 'sin imagen: ' + por });
       genUltimo_({ tipo: 'imagen', ok: false, intentos: intentos });
-      return { ok: false, ruta: 'google', modelo: modelo, error: 'Google no devolvió imagen (' + por + '): cambia el texto.', intentos: intentos };
+      return { ok: false, ruta: 'google', modelo: modelo, sinImagen: true, cobrado: genCostoTokens_(modelo, j.usageMetadata), error: 'Google no devolvió imagen (' + por + '): cambia el texto.', intentos: intentos };
     }
     var mime = String(img.mimeType || img.mime_type || 'image/png'), ext = /jpe?g/.test(mime) ? 'jpg' : 'png';
     var blob = Utilities.newBlob(Utilities.base64Decode(img.data), mime);

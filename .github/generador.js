@@ -95,6 +95,10 @@ M = mundo({ GEMINI_KEY: 'k-prueba' }); M.responder([{ cod: 404, cuerpo: '{"error
 r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: lista[0] });
 ok(!r.ok && r.clase === 'modelo' && M.pedidos.length === 1, 'Con el modelo fijo, si no existe se detiene: nunca pasa solo al siguiente');
 r = M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: 'uno-inventado' }); ok(!r.ok && M.pedidos.length === 1, 'Y un modelo fuera de la lista no se llama');
+const sinImg = (uso, modelo) => { M = mundo({ GEMINI_KEY: 'k-prueba' }); M.responder([{ cod: 200, cuerpo: JSON.stringify(Object.assign({ candidates: [{ finishReason: 'SAFETY' }] }, uso && { usageMetadata: uso })) }]); return M.ctx.generarImagen_({ texto: 'una casa', para: 'prueba', modelo: modelo || lista[0] }); };
+r = sinImg({ promptTokenCount: 4000, candidatesTokenCount: 100, thoughtsTokenCount: 1000, candidatesTokensDetails: [{ modality: 'TEXT', tokenCount: 100 }] });
+ok(!r.ok && r.sinImagen && Math.abs(r.cobrado - 0.01425) < 1e-9 && Math.abs(sinImg({ promptTokenCount: 4000, candidatesTokenCount: 1680 }).cobrado - 0.0564) < 1e-9, 'Un 200 sin imagen dice lo que costó según sus tokens; sin detalle, lo que salió cuenta como imagen');
+ok([sinImg(), sinImg({}), sinImg({ promptTokenCount: 4000 }, lista[1])].every(x => x.sinImagen && x.cobrado === null), 'Si Google no lo dice, o no sabemos la tarifa de ese modelo, no inventa un costo');
 M = mundo({ GEMINI_KEY: 'k-prueba' });
 M.responder([{ cod: 429, cuerpo: '{"error":{"code":429,"message":"Quota exceeded for metric generate_content_free_tier_requests, limit: 0","status":"RESOURCE_EXHAUSTED"}}' }]);
 r = M.ctx.generarImagen_({ texto: 'x', para: 'prueba' });

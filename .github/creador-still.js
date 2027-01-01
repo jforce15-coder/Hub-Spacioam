@@ -13,9 +13,9 @@ let e = L.normalizar({ id: ID, fase: 'still', personajes: [{ id: 'tilo', nombre:
 e.id = ID;
 const guardar = () => H.pedir('creadorGuardar', { escena: Object.assign({}, e, { personajes: e.personajes.map(p => L.estadoHoja(p) === 'aprobada' ? { id: p.id, nombre: p.nombre, hoja: p.hoja, ref: true } : p) }) });
 const aprobar = p => { p.hoja = H.pedir('creadorHojaAprobar', { personaje: L.sinHoja(p), firma: L.firmaHoja(p), hoja: p.hoja ? p.hoja.id : '' }).hoja; };
-const laminas = () => Object.assign({}, ...e.personajes.map(p => ({ [p.hoja.id]: { giro: JPG, caras: JPG, acciones: JPG } })));
+const laminas = () => Object.assign({}, ...e.personajes.map(p => ({ [p.hoja.id]: { firma: L.firmaHoja(p), giro: JPG, caras: JPG, acciones: JPG } })));
 const firmas = () => Object.assign({}, ...e.paneles.map(p => ({ [p.n]: L.firmaStill(p) })));
-const precio = (...ns) => H.pedir('creadorPrecio', { id: ID, que: 'still', ns }), si = (r, o) => H.pedir('creadorSi', Object.assign({ sello: r.sello, precio: r.precio, si: true, laminas: laminas(), firmas: firmas() }, o));
+const conLaminas = (l, ...ns) => H.pedir('creadorPrecio', { id: ID, que: 'still', ns, laminas: l }), precio = (...ns) => conLaminas(laminas(), ...ns), si = (r, o) => H.pedir('creadorSi', Object.assign({ sello: r.sello, precio: r.precio, si: true, firmas: firmas(), laminas: laminas() }, o));   // las láminas del sí no cuentan: solo las que entraron con el precio
 const gasto = () => (JSON.parse(H.props.CREADOR_GASTO || '{}').usd || 0), curso = () => Object.keys(JSON.parse(H.props.CREADOR_EN_CURSO || '{}')).join();
 const abrir = () => { e = L.normalizar(H.pedir('creador', { id: ID }).escena); e.id = ID; };
 const estado = n => L.estadoStill(e.paneles[n - 1], e);
@@ -40,17 +40,26 @@ guardar(); ok(/ya están hechos/.test(precio(1).falta[0]) && precio(1).hechos[0]
 const v = H.pedir('creadorStillVer', { id: ID, still: e.paneles[0].still.hecho.id }); ok(v.ok && Buffer.from(v.base64, 'base64').toString() === 'imagen 1' && !H.pedir('creadorStillVer', { id: ID, still: 'img-de-prueba-1' }).ok && !H.pedir('creadorStillVer', { id: ID, still: 'constructor' }).ok && !H.pedir('creadorStillVer', { id: ID, still: e.paneles[0].still.hecho.id }, 'equipo').ok, 'La imagen se pide por su still; un archivo cualquiera del Drive no, y solo el administrador principal');
 
 // 3. Las láminas: sin ellas no se genera, y mandan las guardadas
-const l0 = si(precio(2), { laminas: {} }), l1 = si(precio(2), { laminas: { [e.personajes[1].hoja.id]: { giro: 'no soy un jpeg', caras: JPG, acciones: JPG } } });
-ok([l0, l1].every(r => !r.ok && /Faltan las láminas.*No se cobró nada/.test(r.error)) && gasto() === 0.0504 && !curso() && pedidos.length === 1, 'Sin las láminas de la hoja no se llama a Google y se devuelve lo apartado');
-const r3 = si(precio(3), { laminas: Object.assign(laminas(), { [e.personajes[0].hoja.id]: { giro: '/9j/otra', caras: '/9j/otra' } }) }), o3 = pedidos[1];
-ok(r3.ok && o3.imagenes.length === 4 && o3.imagenes.every(x => x.base64 !== '/9j/otra') && o3.texto.indexOf('Tilo:') < o3.texto.indexOf('Luna:'), 'Con dos personajes van 2 láminas de cada uno, en orden, y mandan las que ya estaban guardadas');
+const hL = e.personajes[1].hoja, suya = o => ({ [hL.id]: Object.assign({ firma: hL.firma, giro: JPG, caras: JPG, acciones: JPG }, o) });
+const l0 = conLaminas(undefined, 2); ok(!l0.sello && l0.laminas.join() === hL.id && /Falta el dibujo de la hoja de Luna/.test(l0.falta[0]), 'Sin las láminas de la hoja no hay sello, y dice de quién faltan');
+const conLentes = L.normPersonaje(Object.assign({}, e.personajes[1], { accesorios: ['lentes'] }));
+ok([suya({ giro: 'no soy un jpeg' }), suya({ firma: '' }), suya({ firma: L.firmaHoja(conLentes) })].every(l => !conLaminas(l, 2).sello) && pedidos.length === 1, 'Un dibujo que no es JPEG, sin firma o de un personaje cambiado sin aprobar no entra');
+ok(!Object.keys(H.disco).some(k => k === 'lamina-' + hL.id + '-v1-giro.jpg'), 'Y no queda guardado');
+const otraLam = '/9j/' + Buffer.from('otro dibujo').toString('base64').replace(/=/g, ''), kG = 'lamina-' + hL.id + '-v1-giro.jpg';
+const l2 = precio(2), buena = H.disco[kG]; H.disco[kG] = Buffer.from(otraLam, 'base64'); ok(l2.sello && /cambió/.test(si(l2).error) && pedidos.length === 1, 'Si una lámina cambia entre el precio y el sí, se niega: va atada a la cuenta');
+H.disco[kG] = buena; const l3 = precio(2), leer = H.ctx.creadorHacer_; H.ctx.creadorHacer_ = (R, b) => { H.disco[kG] = Buffer.from(otraLam, 'base64'); return leer(R, b); }; const l4 = si(l3); H.ctx.creadorHacer_ = leer; H.disco[kG] = buena;
+ok(!l4.ok && /no son las que aprobaste.*No se cobró nada/.test(l4.error) && gasto() === 0.0504 && !curso() && pedidos.length === 1, 'Y si cambia justo después del sí, no se genera y se devuelve lo apartado');
+const r3 = si(conLaminas(Object.assign(laminas(), { [e.personajes[0].hoja.id]: { firma: e.personajes[0].hoja.firma, giro: otraLam, caras: otraLam } }), 3)), o3 = pedidos[1];
+ok(r3.ok && o3.imagenes.length === 4 && o3.imagenes.every(x => x.base64 !== otraLam) && o3.texto.indexOf('Tilo:') < o3.texto.indexOf('Luna:'), 'Con dos personajes van 2 láminas de cada uno, en orden, y mandan las que ya estaban guardadas');
 
 // 4. Lo que falla
 const falla = r => { H.genera = o => { pedidos.push(o); if (r instanceof Error) throw r; return r; }; }, g0 = gasto();
 falla({ ok: false, clase: 'cuota', error: 'Google dice que se acabó la cuota.', intentos: [{ codigo: 429, clase: 'cuota' }] }); const antes = pedidos.length, f1 = si(precio(2, 4));
 ok(!f1.ok && /cuota.*No se cobró nada/.test(f1.error) && gasto() === g0 && !curso() && pedidos.length === antes + 1 && precio(2, 4).sello, 'Si Google falla se devuelve lo apartado, no insiste con los demás y se puede volver a pedir');
-H.genera = o => /ventana 1/.test(o.texto) ? { ok: false, error: 'Google no devolvió imagen.', intentos: [{ codigo: 200 }] } : bien(o); const f2 = si(precio(2, 4));
+H.genera = o => /ventana 1/.test(o.texto) ? { ok: false, error: 'Google respondió 400.', intentos: [{ codigo: 400 }] } : bien(o); const f2 = si(precio(2, 4));
 ok(f2.ok && f2.hechos.map(x => x.n).join() === '4' && /Listo el still 4.*Lo demás no se cobró/.test(f2.resumen) && Math.abs(gasto() - g0 - 0.0504) < 1e-9 && !curso(), 'Si de dos sale uno, se cobra uno');
+const sinFoto = c => { const g = gasto(); falla({ ok: false, sinImagen: true, cobrado: c, error: 'Google no devolvió imagen.', intentos: [{ codigo: 200 }] }); const x = si(precio(2)); return x.error === 'No salió la foto y puede haberse cobrado.' && !/No se cobró/.test(JSON.stringify(x)) && !curso() && Math.round((gasto() - g) * 1e4) / 1e4; };
+ok(sinFoto(null) === 0.0504 && sinFoto(0.0123) === 0.0123, 'Si Google responde sin foto, cuenta lo que dijo que gastó y, si no lo dice, el precio completo; se puede volver a pedir');
 falla({ ok: false, error: 'No pude llamar a Google', intentos: [{ modelo: 'x', error: 'se cortó' }] }); const g1 = gasto(), f3 = si(precio(2));
 ok(!f3.ok && /No supe/.test(f3.error) && gasto() > g1 && curso() === 'still:' + ID + ':2' && !precio(2).sello, 'Si se corta sin saber si salió, no se devuelve ni deja pagarlo otra vez por media hora');
 H.props.CREADOR_EN_CURSO = ''; falla({ ok: false, clase: 'modelo', error: 'x', intentos: [] }); const g2 = gasto(), m0 = precio(2), f4 = si(m0), m1 = precio(2);

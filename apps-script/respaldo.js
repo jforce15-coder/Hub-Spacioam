@@ -86,6 +86,7 @@ function rspRestaurar_(b) {
   if (!/^[A-Za-z0-9_]{1,100}$/.test(clave)) return { ok: false, error: 'Falta la clave (el nombre de la propiedad).' };
   if (rspEsSecreta_(clave, '')) return { ok: false, error: 'Las llaves no se respaldan ni se restauran: pégala otra vez en Ajustes → Llaves.' };
   if (clave === 'CLAUDIO_API_TOPE_JUAN') return { ok: false, error: 'El tope de Claudio lo cambia Juan en Ajustes → Gasto de Alma.' };
+  if (/^CREADOR_/.test(clave)) return { ok: false, error: 'Lo del Modo creador no se restaura: su tope y su encendido los pone Juan.' };   // Decisión 264 (docs/decisiones/264-la-hoja-que-manda.md)
   if (clave === RSP_CARPETA_PROP_ || clave === RSP_DIA_PROP_) return { ok: false, error: 'Esa propiedad es del propio respaldo.' };
   var x = rspArchivos_(rspCarpeta_()).filter(function (a) { return a.fecha === fecha; })[0];
   if (!x) return { ok: false, error: 'No hay respaldo del ' + fecha + '.' };

@@ -1072,6 +1072,8 @@ jobs:
       - name: Registro de pruebas del Modo inicio, solo dentro de su ventana y sin lo que se dijo (dobles)
         # 18-nov-2026: Juan pidió registrar sus pruebas del Modo inicio durante dos horas (#764).
         run: node .github/registro-pruebas.js apps-script
+      - name: Lo programado sale en el chat de quien lo pidió, y lo del equipo sigue igual (dobles)
+        run: node .github/programado-su-chat.js apps-script
       - name: Buscar en todo, una palabra trae fotos, archivos, correos, mensajes y datos, solo el principal y sin direcciones (dobles)
         # 21-nov-2026: Juan pidió que Alma encuentre con una palabra («keyboard») la lista de todo lo que hay sobre eso (#964).
         run: node .github/buscar-todo.js apps-script

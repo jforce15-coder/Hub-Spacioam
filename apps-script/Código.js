@@ -4252,10 +4252,10 @@ function hubApi_(body) {
       case 'calendarioVisto': return json_(calpVisto_(ses, body.propiedad, body.por));        // abriste una propiedad → sube en tus Recientes
       case 'calendarioProp': return json_(calpPropCal_(body.propiedad));                      // el calendario de Hospitable de UNA propiedad (bloqueos, estadía mínima)
       case 'programados': return json_(hubProgramados_(body.resId));
-      case 'programar': return json_(hubProgramar_(body.resId, body.texto, body.envio, body.quien));
-      case 'adelantar': return json_(hubAdelantar_(body.resId, body.id, body.texto));
-      case 'cancelarProg': return json_(hubCancelarProg_(body.resId, body.id));
-      case 'editarProg': return json_(hubEditarProg_(body.resId, body.id, body.texto, body.quien));
+      case 'programar': return json_(hubProgramar_(body.resId, body.texto, body.envio, body.quien, ses));   // en un chat con Alma, solo en el suyo (como «responder»)
+      case 'adelantar': return json_(hubAdelantar_(body.resId, body.id, body.texto, ses));
+      case 'cancelarProg': return json_(hubCancelarProg_(body.resId, body.id, ses));
+      case 'editarProg': return json_(hubEditarProg_(body.resId, body.id, body.texto, body.quien, ses));
       case 'cola': return json_(hubCola_(body.horas, body.hash, ses));
       case 'probarPush': return json_(hubProbarPush_(body.email));
       case 'pushLog': return json_(hubPushLog_(body.horas));
@@ -5020,6 +5020,31 @@ function propiosDe_(resId) {
     .map(x => ({ id: 'alma:' + x.fila, titulo: x.v[6] === 'equipo' ? 'Programado por ' + (x.v[5] || 'el equipo') : (x.v[6] || 'Mensaje programado') + ' · editado', envio: x.v[2] instanceof Date ? x.v[2].toISOString() : String(x.v[2]), texto: String(x.v[3] || ''), propio: true }));
 }
 function filaProp_(id) { const n = Number(String(id).replace('alma:', '')); return n >= 2 ? n : 0; }
+/* Lo programado en un chat con Alma (op:…) sale en el chat de quien lo pidió, igual que chatResponderOp_ (chat.js): la persona sale
+   de la sesión y queda anotada en la fila (nota), y al salir se comprueba otra vez. Las demás conversaciones son del equipo.
+   → { op, resId } o null si ese chat no es suyo. Check: .github/programado-su-chat.js. */
+const PROG_SUYO_ = 'en su chat · ';
+function progChat_(ses, resId) {
+  const id = String(resId || ''); if (!/^[\s']*op:/i.test(id)) return { op: false, resId: id };
+  const yo = chatSesAdm_(ses), de = id.replace(/^[\s']*op:/i, '').trim().toLowerCase();
+  return yo && (de === yo.email || (yo.alternos || []).indexOf(de) >= 0) ? { op: true, resId: 'op:' + yo.email } : null;
+}
+/* La fila de un programado propio («alma:N»), si está pendiente, es de esa conversación y esa conversación es de quien lo pide. → { sh, f, v, op } o { error } */
+function progFila_(ses, resId, id) {
+  const f = filaProp_(id), sh = hojaProg_(); if (!f || f > sh.getLastRow()) return { error: 'id inválido' };
+  const v = sh.getRange(f, 1, 1, PROG_CAB_.length).getValues()[0], a = progChat_(ses, resId), b = progChat_(ses, v[1]);
+  if (!resId || !a || !b || a.resId !== b.resId) return { error: 'Ese programado no es de esta conversación.' };
+  return v[4] === 'pendiente' ? { sh: sh, f: f, v: v, op: b.op } : { error: 'Ya no está pendiente' };
+}
+/* Lo que no salió en un chat con Alma: se avisa ahí, sin lo que decía y una sola vez por chat en cada tanda. */
+const PROG_NO_SALIO_ = 'Un mensaje programado aquí no salió; si era tuyo, prográmalo otra vez.';
+function progAvisar_(resId) {
+  try {
+    const de = String(resId).slice(3).trim().toLowerCase(), adm = adminsOp_().find(a => a.email === de || (a.alternos || []).indexOf(de) >= 0), c = CacheService.getScriptCache();
+    if (!adm || c.get('prog_no_' + adm.email)) return;
+    c.put('prog_no_' + adm.email, '1', 21600); opGuardar_(adm, 'alma', 'hub', PROG_NO_SALIO_);
+  } catch (e) { console.error('progAvisar_: ' + e); }
+}
 function enviarPropios_() {
   const sh = ssAlma_().getSheetByName('ALMA_PROGRAMADOS'); if (!sh || sh.getLastRow() < 2) return;
   const ahora = Date.now();
@@ -5028,9 +5053,11 @@ function enviarPropios_() {
     const t = new Date(v[2]).getTime(); if (!t || t > ahora) return;
     if (v[6] === 'equipo') {   // escrito por una persona y programado desde el hub: sale por el canal del huésped (WhatsApp o plataforma)
       sh.getRange(i + 2, 5, 1, 1).setValue('enviando');
-      let r; try { r = hubResponder_(String(v[1]), String(v[3]), String(v[5] || 'Equipo') + ' · programado'); } catch (e) { r = { ok: false, error: String(e) }; }
+      const suyo = String(v[1]).indexOf('op:') !== 0 || String(v[7]) === PROG_SUYO_ + String(v[1]);
+      let r; try { r = !suyo ? { ok: false, error: 'No quedó anotado quién lo pidió: prográmalo otra vez desde tu chat' } : hubResponder_(String(v[1]), String(v[3]), String(v[5] || 'Equipo') + ' · programado'); } catch (e) { r = { ok: false, error: String(e) }; }
       sh.getRange(i + 2, 5, 1, 1).setValue(r.ok ? 'enviado' : 'error');
       sh.getRange(i + 2, 8, 1, 1).setValue(celdaSegura_(r.ok ? 'enviado ' + Utilities.formatDate(new Date(), CFG.TZ, 'dd MMM HH:mm') : String(r.error || 'error').slice(0, 200)));
+      if (!suyo) progAvisar_(v[1]);
       return;
     }
     const env = hosp_('post', '/reservations/' + v[1] + '/messages', { body: String(v[3]) });
@@ -5039,15 +5066,16 @@ function enviarPropios_() {
   });
 }
 /* Hub: una persona escribe el mensaje y elige la hora (Guatemala). procesarCola lo envía cada minuto. */
-function hubProgramar_(resId, texto, envio, quien) {
+function hubProgramar_(resId, texto, envio, quien, ses) {
   texto = String(texto || '').trim();
   const t = new Date(envio);
   if (!resId || !texto) return { ok: false, error: 'faltan datos' };
+  const chat = progChat_(ses, resId); if (!chat) return { ok: false, error: 'Solo puedes programar en tu propio chat con Alma.' };
   if (isNaN(t.getTime())) return { ok: false, error: 'hora inválida' };
   if (t.getTime() < Date.now() - 60000) return { ok: false, error: 'La hora ya pasó' };
   if (t.getTime() > Date.now() + 14 * 86400000) return { ok: false, error: 'Máximo 14 días adelante' };
   const sh = hojaProg_();
-  sh.appendRow(celdaSegura_([new Date().toISOString(), String(resId), t.toISOString(), texto.slice(0, 4000), 'pendiente', String(quien || 'Equipo').slice(0, 80), 'equipo', 'programado desde el hub']));
+  sh.appendRow(celdaSegura_([new Date().toISOString(), chat.resId, t.toISOString(), texto.slice(0, 4000), 'pendiente', String(quien || 'Equipo').slice(0, 80), 'equipo', chat.op ? PROG_SUYO_ + chat.resId : 'programado desde el hub']));
   return { ok: true, id: 'alma:' + sh.getLastRow(), envio: t.toISOString() };
 }
 function textoListo_(t) {
@@ -5056,12 +5084,11 @@ function textoListo_(t) {
   return '';
 }
 /* Enviar ahora: manda el texto (el editado, si viene) y cancela el programado. */
-function hubAdelantar_(resId, id, texto) {
+function hubAdelantar_(resId, id, texto, ses) {
   if (String(id).indexOf('alma:') === 0) {
-    const sh = hojaProg_(), f = filaProp_(id); if (!f) return { ok: false, error: 'id inválido' };
-    const v = sh.getRange(f, 1, 1, PROG_CAB_.length).getValues()[0];
-    if (v[4] !== 'pendiente') return { ok: false, error: 'Ya no está pendiente' };
-    const t = String(texto || v[3] || '').trim(), e = textoListo_(t); if (e) return { ok: false, error: e };
+    const p = progFila_(ses, resId, id); if (p.error) return { ok: false, error: p.error };
+    if (p.op) return { ok: false, error: 'En tu chat con Alma, escríbeselo directo.' };
+    const sh = p.sh, f = p.f, v = p.v, t = String(texto || v[3] || '').trim(), e = textoListo_(t); if (e) return { ok: false, error: e };
     const env = hosp_('post', '/reservations/' + resId + '/messages', { body: t });
     if (env.code >= 300) return { ok: false, error: 'Hospitable ' + env.code };
     sh.getRange(f, 4, 1, 2).setValues(celdaSegura_([[t, 'enviado']]));
@@ -5076,19 +5103,19 @@ function hubAdelantar_(resId, id, texto) {
   const c = cancelarHosp_(id);
   return { ok: true, cancelado: c.code < 300 };
 }
-function hubCancelarProg_(resId, id) {
+function hubCancelarProg_(resId, id, ses) {
   if (String(id).indexOf('alma:') === 0) {
-    const f = filaProp_(id); if (!f) return { ok: false, error: 'id inválido' };
-    hojaProg_().getRange(f, 5, 1, 1).setValue('cancelado'); return { ok: true };
+    const p = progFila_(ses, resId, id); if (p.error) return { ok: false, error: p.error };
+    p.sh.getRange(p.f, 5, 1, 1).setValue('cancelado'); return { ok: true };
   }
   const c = cancelarHosp_(id);
   return c.code < 300 ? { ok: true } : { ok: false, error: 'Hospitable ' + c.code };
 }
-function hubEditarProg_(resId, id, texto, quien) {
+function hubEditarProg_(resId, id, texto, quien, ses) {
   texto = String(texto || '').trim(); if (!texto) return { ok: false, error: 'El mensaje está vacío' };
   if (String(id).indexOf('alma:') === 0) {
-    const f = filaProp_(id); if (!f) return { ok: false, error: 'id inválido' };
-    hojaProg_().getRange(f, 4, 1, 1).setValue(celdaSegura_(texto)); return { ok: true, id: id };
+    const p = progFila_(ses, resId, id); if (p.error) return { ok: false, error: p.error };
+    p.sh.getRange(p.f, 4, 1, 1).setValue(celdaSegura_(texto)); return { ok: true, id: id };
   }
   const r = hubProgramados_(resId); if (!r.ok) return r;
   const m = r.lista.filter(x => String(x.id) === String(id))[0];

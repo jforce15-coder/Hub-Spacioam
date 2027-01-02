@@ -642,6 +642,16 @@
       "revisiones": [".github/epi-copia.js", ".github/red-salidas.js"]
     },
     {
+      "id": "salida-real",
+      "funcion": "Salida real",
+      "app": "Hub (conversaciones de huéspedes) y Epi",
+      "para_juan": "Si un huésped escribe el día de su salida que ya salió, Alma se lo cuenta a Epi: solo el apartamento y la hora. Si después dice que sigue adentro, se corrige. No le escribe a nadie. Apagada de fábrica: «Salida real» en Ajustes. Funciones: salidaRealDice_, salidaRealNotar_ y salidaRealProcesar_ (apps-script/salidareal.js).",
+      "como_verificar": ["Enciende «Salida real» en Ajustes.", "Después de un día con salidas, pide al robot {\"action\":\"salida_real\"}: debería decir qué apartamentos avisaron y a qué hora, sin nombres ni mensajes."],
+      "bot": null,
+      "sin_bot": "Nace de un mensaje de un huésped de verdad. La lógica la cuida la revisión con dobles.",
+      "revisiones": [".github/salida-real.js"]
+    },
+    {
       "id": "hola", "funcion": "Hola", "app": "Hola (hola.spacioam.com)",
       "para_juan": "El huésped llena su registro de llegada y yo veo quién ya lo llenó.",
       "como_verificar": ["Abre hola.spacioam.com con un código de prueba.", "El registro se guarda y aparece en el Hub."],

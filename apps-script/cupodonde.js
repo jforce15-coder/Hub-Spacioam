@@ -53,7 +53,7 @@ var CUPO_TAREAS_ = {
   claudeBorradoresRevisar_: ['alma', ''], chatMarcarCola_: ['alma', ''], vrAdaptCola_: ['alma', ''], vrReservasRefrescar_: ['alma', ''],
   jornadaBandejaRefrescar_: ['alma', ''], fichaListaRenovar_: ['alma', ''], vozCierreProcesar_: ['alma', ''],
   confAudioProcesar_: ['alma', ''], confCerrarViejas_: ['alma', ''], fotoProcesar_: ['alma', ''], socioDeudasRevisar_: ['alma', ''],
-  avlProcesar_: ['alma', ''], avisoWaRespaldo_: ['alma', ''], epiSnapSiToca_: ['alma', ''], amlsSiToca_: ['alma', ''],
+  avlProcesar_: ['alma', ''], avisoWaRespaldo_: ['alma', ''], epiSnapSiToca_: ['alma', ''], salidaRealProcesar_: ['alma', ''], amlsSiToca_: ['alma', ''],
   amanoPrepararSiToca_: ['alma', ''], vozChicoSiToca_: ['alma', ''],
   claudioRespaldoRevisar_: ['pedido', ''], claudioRelevoRevisar_: ['pedido', ''], claudioRelevoPedido_: ['pedido', ''], claudioMemoriaPedido_: ['pedido', ''], paraClaudeVozProcesar_: ['pedido', ''], escalarRevisar_: ['pedido', ''],
   paraAlmaRevisar_: ['pedido', ''], hiloUnicoRevisar_: ['pedido', ''], eleccionesSalir_: ['pedido', '', 'sin red'], pagProcesar_: ['pedido', ''],

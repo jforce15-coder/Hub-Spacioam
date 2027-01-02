@@ -965,6 +965,7 @@ function procesarCola() {
     cupoFuncion_('kmtNotasSiToca_'); try { kmtNotasSiToca_(); } catch (e) { console.error('kmtNotasSiToca_: ' + e); }   // Mi tablero de un Kindle de familia: cada 10 min, las notas que su Claude dejó en su carpeta pasan a «Datos» (kindlemitablero.js); sin tableros, solo la caché
   }
   cupoCanal_('Epi');
+  cupoFuncion_('salidaRealProcesar_'); try { salidaRealProcesar_(); } catch (e) { console.error('salidaRealProcesar_: ' + e); }   // el huésped escribió que ya salió → Epi; sin nada apuntado solo lee una propiedad (salidareal.js)
   cupoFuncion_('epiSnapSiToca_'); try { epiSnapSiToca_(); } catch (e) { console.error('epiSnapSiToca_: ' + e); }   // Epi nunca se pausa; lo más lento, al final
   cupoFuncion_('amlsSiToca_'); try { amlsSiToca_(); } catch (e) { console.error('amlsSiToca_: ' + e); }   // A la mano: llegadas y salidas de hoy y mañana cada 5 min, antes de la limpieza que las usa; sin internet (amanollegadas.js)
   cupoFuncion_('amanoPrepararSiToca_'); try { amanoPrepararSiToca_(); } catch (e) { console.error('amanoPrepararSiToca_: ' + e); }   // A la mano: prepara lo cercano con la copia de Epi; sin internet para la limpieza (amano.js)
@@ -1103,6 +1104,9 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
     return log_({ resId: convInq, espera: convInq && 'inq:' + convInq.replace(/^inq:/, ''), huesped: s_(lider.v[C.huesped]) || (r && r.huesped) || '', propiedad: (r && r.propiedad) || '', nivel: r && r.nivel ? r.nivel : 'INQUIRY', promesaAsegurada: !!(r && r.promesaAsegurada),
       razon: r ? r.razon : 'Consulta sin reserva', texto: grupo.map(f => f.v[C.texto]).join('\n'), modo: ctrl.modo }, r ? r.texto : '', r ? r.accion : 'revisar manualmente');
   }
+
+  /* Salida real: si escribe que ya salió, se apunta aquí (también si Alma no le va a contestar) y Epi se entera después (salidareal.js). */
+  try { salidaRealNotar_(resId, grupo.map(f => ({ texto: s_(f.v[C.texto]), t: new Date(f.v[C.recibido]).getTime() }))); } catch (e) { console.error('salidaRealNotar_: ' + e); }
 
   const esPrueba = !!ctrl.soloReserva && String(resId).toUpperCase() === ctrl.soloReserva;
   if (ctrl.modo !== 'SOMBRA' && ctrl.horario && !ctrl.soloReserva && !enVentana_(ahora)) return marcarTodos('omitido', 'fuera de ventana');
@@ -7004,6 +7008,7 @@ function dsBotApi_(body) {
       case 'cola_errores': return json_(colaErrores_(body));   // filas de ALMA_COLA en «error», solo lectura (colareproceso.js)
       case 'cola_reprocesar': return json_(colaReprocesar_(body));   // vuelve a «pendiente» las filas pedidas; Alma decide por el camino normal (colareproceso.js)
       case 'chico_sombra': return json_(chicoSombraRobot_(body));   // { dias }: qué habría contestado o subido el agente chico y cuánto tarda cada tramo; solo números, solo lectura (agentechico.js)
+      case 'salida_real': return json_(salidaRealRobot_());   // Salida real: si está encendida, lo último que anotó y cómo lo ve Epi, sin mensajes ni reservas; solo lectura (salidareal.js)
       case 'chico_nube_probar': return json_(chicoNubeProbar_(body));   // { frase? }: una pregunta de verdad al cerebro chico en la nube, sin guardar la frase (chiconube.js). Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
       case 'cola_descartar': return json_(colaDescartar_(body));   // { filas, motivo }: filas en «error» pasan a «descartado», con registro; nunca manda nada (colareproceso.js)
       case 'op_ultimos': return json_({ ok: true, filas: opFilas_('', 12).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: m.texto.slice(0, 400), acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) });   // diagnóstico

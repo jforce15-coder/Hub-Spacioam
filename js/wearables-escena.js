@@ -23,6 +23,10 @@ const MONTURA = {
   verde: {c: '#7f9a66', m: '#7f9a66', carey: 0, t: .86, at: '#4c6a35', d: .0042},
   arena: {c: '#b89a7e', m: '#b89a7e', carey: 0, t: .66, at: '#94704f', d: .0045}
 };
+/* La gafa se prepara a pedacitos, cada uno en su propia tarea, para que la página responda mientras tanto: de un tirón, en un aparato
+   lento, copiar las piezas y compilar los materiales trababa la página unos 4 s y «Pruébatelas» no respondía (Hub #2532, después
+   de #2331 y #2525, que arreglaron los cuadros que siguen). */
+const respira = () => new Promise(q => setTimeout(q, 0));
 const CUADRO = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}';
 
 export async function crear(lienzo, alAvanzar) {
@@ -102,6 +106,7 @@ export async function crear(lienzo, alAvanzar) {
   gltf.scene.updateMatrixWorld(true);
   const tmp0 = new T.Vector3(), paraSombra = [], solidos = [], cristales = [], dentro = [], piezas = []; gltf.scene.traverse(o => o.isMesh && piezas.push(o));
   for (const o of piezas) {
+    await respira();
     const n = o.material.name, src = o.geometry, geo = new T.BufferGeometry(); if (n === 'Logo_Glass_Lenses_Grey') continue;
     for (const k of ['position', 'normal', 'uv', '_ao']) { const a = src.attributes[k]; if (!a) continue;
       const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j); geo.setAttribute(k, new T.BufferAttribute(f, a.itemSize)); }
@@ -199,5 +204,12 @@ export async function crear(lienzo, alAvanzar) {
     proyecta(p, n) { const w = tmp.set(...p).applyMatrix4(g.matrixWorld), a = X.copy(cam.position).sub(w).normalize(), c = Y.set(...n).normalize().transformDirection(g.matrixWorld).dot(a), d = cam.position.distanceTo(w); w.project(cam); return {x: w.x, y: w.y, c, d}; },
     tapado(p) { const w = new T.Vector3(...p).applyMatrix4(g.matrixWorld), d = w.distanceTo(cam.position); rayo.set(cam.position, w.sub(cam.position).normalize()); const h = rayo.intersectObjects(solidos, false)[0]; return !!h && h.distance < d - .0035; }
   };
+  // Calentar: cada material se compila y se estrena en su propia tarea, con el mismo destino, luces y reflejo que tendrá al pintar; así
+  // el primer cuadro ya no compila nada. Si algo no coincide, se compila en el primer cuadro, como antes.
+  const estrena = (e, c, rt, como = e) => { r.setRenderTarget(rt); for (const m of r.compile(e, c, como)) { const pr = r.properties.get(m).currentProgram; if (pr) pr.getUniforms(); } r.setRenderTarget(null); };
+  ambiente(0); await respira(); oSol.de(sol); oCie.de(sol); await respira();
+  const vistos = new Set();
+  for (const o of [fondo, piso, ...g.children]) { if (vistos.has(o.material)) continue; vistos.add(o.material); const x = new T.Mesh(o.geometry, o.material); x.castShadow = o.castShadow; x.receiveShadow = o.receiveShadow; const e = new T.Scene(); e.add(x); estrena(e, cam, rtS, esc); await respira(); }
+  estrena(eS, uno, rtA); estrena(eB, uno, rtB); await respira(); estrena(eR, uno, null); await respira();
   return api;
 }

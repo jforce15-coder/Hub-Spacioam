@@ -81,6 +81,8 @@
     clubs: '<circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="3.4" r="1.7"/><circle cx="19.4" cy="16.3" r="1.7"/><circle cx="4.6" cy="16.3" r="1.7"/>',
     entretenimiento: '<rect x="3" y="5" width="18" height="13" rx="3"/><path d="M10 9v5l4.2-2.5z"/><path d="M8 21h8"/>',
     chats: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.5-.3-3.6-.9L4 19.5l1.4-4.6a7.5 7.5 0 1 1 14.6-3.4z"/>',
+    salud: '<path d="M12 20s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.6C20 15.4 12 20 12 20z"/><path d="M4.6 12.5h3.9l1.5-2.8 2.3 5 1.5-2.2h5.6"/>',
+    cuerpo: '<circle cx="12" cy="4.8" r="2.2"/><path d="M6.5 10.2c1.7-.8 3.6-1.2 5.5-1.2s3.8.4 5.5 1.2M9.3 9.5v5.2L8.5 21M14.7 9.5v5.2l.8 6.3M9.3 14.7h5.4"/>',
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'
   };
   /* ── EL MENÚ: UNA SOLA TABLA (Juan, 12-dic-2026: «Si estoy en el inicio y pongo Música me aparece un pop-up, nada que ver:
@@ -92,8 +94,8 @@
      · APPS: el nombre y qué abre cada opción: { pantalla } del Tablero (pantalla completa, Alma abajo a la izquierda),
        { pagina } (otra página del Hub) o { hace } (algo del inicio). Sin «abre» no sale en el menú: una pantalla vacía no va
        en el menú hasta que tenga contenido (falta: lo que va a tener). solo: «principal» (el administrador principal),
-       «app» (dentro de la app de Alma), «camara» o «clubs» (dentro de una app que lo avisa en su estado: html[data-camara],
-       html[data-clubs]).
+       «app» (dentro de la app de Alma), «camara», «clubs» o «salud» (dentro de una app que lo avisa en su estado: html[data-camara],
+       html[data-clubs], html[data-salud]).
      · ORDEN_MENU, por papel del aparato (html[data-aparato]: papelAparato() de alma/inicio.html, Decisión 030): «casa» (el
        iPad y la computadora: Cocina, Música y Lectura; luego Finanzas y el negocio, Libros y lo demás) y «calle» (el
        teléfono: Música y Navegación primero). El Tablero va siempre primero, fuera de la lista.
@@ -128,11 +130,17 @@
        en móvil, pero es especialmente importante en la versión de iPad»): el bento con el buscador, Xbox, Netflix, Disney+ y
        Moments (ENT, más abajo; con TV en vivo y los que agrega cada quien). En el iPad y la computadora va junto a Música y la Cámara; en el teléfono, después de
        Clubs. Sale en todas partes: en la app cada cuadro lo abre la app; en un navegador, su página. */
-    entretenimiento: { nombre: "Entretenimiento", abre: { pantalla: "entretenimiento" } }
+    entretenimiento: { nombre: "Entretenimiento", abre: { pantalla: "entretenimiento" } },
+    /* Health y Body (Juan, 31-dic-2026: «la opción de Health debe estar abajo en las opciones de navegación… Y al seleccionar
+       Health o Body, deberían de aparecer ahí los dos»): la cámara baja del inicio a Health (js/alma-salud-escena.js). Solo en una app
+       que sabe hacerlo (saludEnEscena en su estado: html[data-salud]); los datos y la figura son de la app. Después de Navegación y Chats.
+       Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md) */
+    salud: { nombre: "Health", abre: { hace: "salud" }, solo: "salud" },
+    cuerpo: { nombre: "Body", abre: { hace: "cuerpo" }, solo: "salud" }
   };
   var ORDEN_MENU = {
-    casa: ["cocina", "musica", "camara", "lectura", "nav", "chats", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "clubs"],
-    calle: ["musica", "camara", "nav", "chats", "clubs", "entretenimiento", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
+    casa: ["cocina", "musica", "camara", "lectura", "nav", "chats", "salud", "cuerpo", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "clubs"],
+    calle: ["musica", "camara", "nav", "chats", "salud", "cuerpo", "clubs", "entretenimiento", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
   var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1, entretenimiento: 1, notas: 1 };
@@ -144,6 +152,7 @@
   /* ¿Sale en el menú? Solo si abre algo de verdad y esta persona en este aparato puede abrirlo */
   function sale(k) {
     var a = APPS[k]; if (!a || !a.abre) return false;
+    if (a.solo === "salud") return esPrincipal() && enApp() && d.documentElement.hasAttribute("data-salud");   // Health es solo de Juan, también en la app. Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md)
     return a.solo === "principal" ? esPrincipal() : a.solo === "app" ? enApp() : a.solo === "camara" || a.solo === "clubs" ? enApp() && d.documentElement.hasAttribute("data-" + a.solo) : true;
   }
   function ordenMenu() { return (ORDEN_MENU[papel()] || ORDEN_MENU.casa).filter(function (k) { return APPS[k] && APPS[k].abre; }); }
@@ -177,6 +186,8 @@
     alice: function () { if (w.AlmaAlice && AlmaAlice.puede()) { AlmaAlice.abrir(); return; } nativa({ accion: "alice" }); },
     nav: function () { if (w.AlmaNavegador) AlmaNavegador(); },
     camara: function () { nativa({ accion: "camara" }); },   // la app pone su Cámara a pantalla completa (alma-app Puente.swift)
+    salud: function () { if (w.AlmaSaludEscena) AlmaSaludEscena.ir(1); },   // la cámara baja a Health (js/alma-salud-escena.js)
+    cuerpo: function () { if (w.AlmaSaludEscena) AlmaSaludEscena.ir(2); },
     clubs: function () { nativa({ accion: "clubs" }); }   // la app pone Clubs a pantalla completa (alma-app Puente.swift)
   };
   /* Abrir una opción del menú, desde cualquiera de los dos menús o desde un bloque del Tablero. Una pantalla del Tablero se

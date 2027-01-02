@@ -14,7 +14,7 @@ const VIVO = (() => {
   const trae = src => new Promise(si => { const n = document.createElement('script'); n.src = src; n.onload = n.onerror = si; document.head.append(n); });
   const carga = async () => {
     if (e.listo) return pide(); e.listo = true;
-    await trae('https://hub.spacioam.com/js/sa-sesion.js'); await trae('../js/sa-auth-client.js?v=2026-12-05-sesion'); await trae('../js/alma-client.js?v=2026-12-28-chats');
+    await trae('https://hub.spacioam.com/js/sa-sesion.js'); await trae('../js/sa-auth-client.js?v=2026-12-31-cierre'); await trae('../js/alma-client.js?v=2026-12-28-chats');
     let s = null; try { s = SAAuth.session(); } catch (x) {}
     e.ses = !!s; if (!s) return;
     const tope = new Promise(si => setTimeout(si, 3500));

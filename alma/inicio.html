@@ -2645,7 +2645,7 @@ window.AlmaLatido = (function () {
   </form>
   <div class="err" id="err" role="alert"></div>
 </div>
-<script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
+<script src="../js/sa-auth-client.js?v=2026-12-31-cierre"></script>
 <script src="../js/sa-session.js?v=2026-10-20a"></script>
 <script src="../js/alma-client.js?v=2026-12-28-chats"></script>
 <script src="../js/alma-voz.js?v=2026-12-31-herramienta"></script>
@@ -2653,7 +2653,7 @@ window.AlmaLatido = (function () {
 <script src="../ds/movimiento.js?v=2027-01-01-sutil"></script>
 <script src="../js/sa-copia.js?v=2026-12-30-vivo"></script>
 <script src="../js/alma-paginas.js?v=2026-12-28-guia"></script>
-<script src="../js/sa-nav.js?v=2027-01-01-vuelta"></script>
+<script src="../js/sa-nav.js?v=2027-01-01-baja-viva"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2027-01-01-sutil"></script>
 <script src="../js/alma-fisica.js?v=2027-01-01-en-escena"></script>
@@ -2662,11 +2662,12 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-record.js?v=2026-12-25-record"></script>
 <script src="../js/sa-prueba.js?v=2026-12-31-letra-armazon"></script>
 <script src="../js/sa-novedades.js?v=2026-12-22-elegir"></script>
+<script src="../js/alma-salud-escena.js?v=2027-01-01-baja"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2027-01-01-roca-viva"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
-<script src="../js/alma-tablero.js?v=2026-12-31-rueda"></script>
+<script src="../js/alma-tablero.js?v=2027-01-01-baja"></script>
 <script src="../js/alma-notas.js?v=2026-12-31-letra"></script>
 <script src="../js/alma-tudia.js?v=2026-12-31-letra"></script>
 <script src="../js/notas-reunion.js?v=2026-12-27-notas"></script>
@@ -4375,6 +4376,7 @@ window.SAPulso = {
         $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
         document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la app sabe abrir Spotify (Ajustes → Música); Música del menú abre siempre su pantalla completa del Tablero (Decisión 047)
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
+        if (window.AlmaSaludEscena) AlmaSaludEscena.bandera(!!e.saludEnEscena);   // Health y Body en el menú, y la cámara baja (js/alma-salud-escena.js). Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md)
         if (window.AlmaAlice) AlmaAlice.bandera(!!e.aliceEnLinea);   // la app sabe mostrarlo EN el inicio: Traducción lo transforma (js/alma-alice.js)
         $("g-ordenar").hidden = !e.ordenar;   // solo una app que sabe abrir Ordenar el teléfono (alma-app OrdenarVista.swift)
         document.documentElement.toggleAttribute("data-ordenar-carpeta", !!e.ordenarCarpeta);   // la app pinta Ordenar todo en la Carpeta de archivos (alma-app OrdenarRitmo.swift); una vieja abriría Ordenar con cualquier pedido
@@ -4957,7 +4959,8 @@ window.SAPulso = {
   $("b-voces").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "vocesLocales" }); } };
   if (NATIVA && hay()) { vozConfig(); nativa({ accion: "voz", que: "estado" }); }
 
-  /* Cerrar sesión: borra la sesión de todas las apps en este equipo. Face ID queda guardado para volver a entrar. */
+  /* Cerrar sesión: borra la sesión de todas las apps en este equipo. Face ID queda guardado para volver a entrar. La app de Alma se
+     entera por el cierre mismo (js/sa-sesion.js, avisarApp) y borra Lo de hoy guardado (Decisión 173; alma-app LoDeHoy.salir). */
   function salir() {
     if (!confirm("¿Cerrar sesión en Alma?")) return;
     try { window.SAAuth && SAAuth.clearSession && SAAuth.clearSession(); } catch (e) {}
@@ -4965,7 +4968,6 @@ window.SAPulso = {
     try { localStorage.removeItem("sa_alma_voz_ficha"); } catch (e) {}
     fotoBorrar();
     if (NATIVA) nativa({ accion: "voz", que: "anillo", on: false });
-    if (NATIVA) nativa({ accion: "voz", que: "salir" });   // la app borra Lo de hoy guardado (Decisión 173; alma-app LoDeHoy.salir)
     SARecarga.recargar("salir");   // la única recarga (js/sa-sesion.js): queda en la caja negra
   }
   $("b-salir").onclick = salir;

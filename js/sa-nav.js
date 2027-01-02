@@ -9828,6 +9828,9 @@
     "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-lupa:#4A4E74;--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#FFFFFF}" +   // el nombre elegido de noche, blanco (el ícono lleva el coral): el #F6B5A2 daba 2.9:1 sobre la píldora (Tema insignia); el #FFF6F2, 4.45:1 con la píldora bajo el centro de la pantalla, donde el cielo de la noche es más claro (16-dic-2026)
     ":root[data-vidrio=basico]{--vid-barra:rgba(255,255,255,.38);--vid-filtro:blur(22px) saturate(1.7);--vid-luz:rgba(255,255,255,.8);--vid-sombra:0 14px 32px -18px rgba(46,36,30,.42);" +
     "--vid-tono:rgba(255,255,255,.34);--vid-pil:rgba(255,255,255,.9)}";
+  /* .vid-dia: el vidrio del día en un solo elemento, en cualquier fase (el menú sobre el papel de Health, js/alma-salud-escena.js):
+     sale de la primera regla, no es otra copia. Decisión 263 (docs/decisiones/263-la-camara-baja-a-health.md) */
+  CSS += ".vid-dia" + CSS.slice(CSS.indexOf("{"), CSS.indexOf("}") + 1);
   function fijo() { try { var m = /[?&]vidrio=([a-z]+)/.exec(w.location.search || ""); return m && MODOS.test(m[1]) ? m[1] : ""; } catch (e) { return ""; } }
   function kindle() { return /Kindle|Silk\/|KFAPWI|KFTRWI|KFSUWI/.test((w.navigator && w.navigator.userAgent) || ""); }
   function ahorro() { return h.getAttribute("data-ahorro") === "1" || !!(BAT && BAT.level <= .2 && !BAT.charging); }
@@ -10399,6 +10402,7 @@
       M.bs.forEach(function (b, i) {
         var o = it[i] || (it[i] = { s: 0, sv: 0, j: 0, jv: 0, q: 0, qv: 0 }), l = 2 * RU.lupa[1] * k * .68; o.svg = b.querySelector("svg"); o.nom = b.querySelector(".sa-menu-nom"); o.ve = null;
         if (o.svg) { o.svg.style.width = o.svg.style.height = l + "px"; o.svg.style.margin = -l / 2 + "px"; } o.nom.style.fontSize = RU.letra * k * (vert ? .85 : 1) + "px"; o.nom.style.width = vert ? "" : 200 * k + "px"; o.nom.style.textAlign = vert ? "" : "center"; o.nom.style.transformOrigin = vert ? "0 50%" : "50% 50%";
+        if (V.indexOf(i) < 0) { b.classList.add("sa-menu-lejos"); b.style.opacity = "0"; }   // con solo(), las que no van ni se ven ni se tocan
       });
       if (cambio || M.modo === "quieto") asentar(); else pintar(); return api;
     }

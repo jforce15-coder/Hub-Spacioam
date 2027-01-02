@@ -30,6 +30,7 @@
     try { return JSON.parse(v); } catch (e) { return v; }
   }
   function sesBorrar() {
+    if (global.SASesion && global.SASesion.borrar) return global.SASesion.borrar();   // un solo cierre: borra también las copias y avisa a la app de Alma
     [sesDominio(), ''].forEach(function (d) { try { document.cookie = SES_KEY + '=' + d + '; path=/; max-age=0'; } catch (e) {} });
     try { localStorage.removeItem(SES_KEY); } catch (e) {}
   }

@@ -16,3 +16,10 @@
 @font-face{font-family:"Alma Rotulos";src:url("../fonts/AlmaRotulos-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:"Alma Rotulos";src:url("../fonts/AlmaRotulos-SemiBold.woff2") format("woff2");font-weight:600 900;font-style:normal;font-display:swap}
 :root{--letra-alma:Montserrat,-apple-system,system-ui,sans-serif;--letra-rotulo:"Alma Rotulos",var(--letra-alma)}
+
+/* LA LETRA DE LAS PORTADAS (Juan, 2-ene-2027: «Me gustaron los títulos implementemos», «Editorial»). Solo la palabra gigante de una
+   Portada con título (js/sa-portada.js): los demás títulos siguen en --letra-alma. Libre Caslon Condensed negrita (OFL), solo las
+   mayúsculas y sus acentos: 3 KB que se bajan nada más donde hay portada.
+   Decisión 274 (docs/decisiones/274-portada-con-titulo.md) */
+@font-face{font-family:"Alma Portada";src:url("../fonts/AlmaPortada-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:block}
+:root{--letra-portada:"Alma Portada",var(--letra-alma)}

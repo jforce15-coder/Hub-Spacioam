@@ -287,6 +287,10 @@ jobs:
         # 29-dic-2026: Juan eligió la rueda A · Perilla en el banco «Cocina y Joule» (Decisión 245).
         run: node .github/cocina-entrada.js
 
+      - name: Portada con título, una sola pieza y su tabla (palabra, letra, color que se lee, foto que existe y no tapa de más; sin foto, la palabra sola) y las medidas de pie y acostado (dobles)
+        # 2-ene-2027: «Me gustaron los títulos implementemos» (Decisión 274).
+        run: node .github/portada-titulo.js
+
       - name: Sistema del público, las páginas que ven terceros usan la pieza del inicio (ds/publico.css y js/sa-publico.js) con Modo calma y sin paleta propia
         # 22-dic-2026: Juan pidió unificar Cocina y Jam Studio con el sistema del inicio (Decisión 153).
         run: node .github/sistema-publico.js

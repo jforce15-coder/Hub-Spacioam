@@ -1,7 +1,7 @@
 /* ═══ ENTRADA DE COCINA Y LA RUEDA DEL JOULE (Juan, 29-dic-2026; specs/2026-12-29-cocina-entrada; Decisión 245 (docs/decisiones/245-entrada-de-cocina-y-rueda-del-joule.md)) ═══
    Al abrir Cocina, Alma pregunta «¿Qué quieres cocinar hoy?» según la hora del aparato (desayuno, snack rápido, almuerzo,
    snack o cena: las Comidas del día de Mi cocina) y, abajo, las recetas de la casa de esa comida (js/alma-cocina-recetas.js).
-   Arriba, «Precalentar»: el Joule, sin abrir una receta. «Joule» → Preparar (utensilios y tres pasos) → la Rueda del Joule:
+   Lo primero es la Portada con título («Cocina», js/sa-portada.js). Debajo, «Precalentar»: el Joule, sin abrir una receta. «Joule» → Preparar (utensilios y tres pasos) → la Rueda del Joule:
    Juan eligió en el banco «A · Perilla» (29-dic-2026). Se gira alrededor de su centro, cada grado es una muesca con su tic,
    para en 20 y en 99, el número rueda como un odómetro y en el hueco de la perilla está «Encender» / «Apagar», ahí mismo.
    Atajos: 56 (carne rosada), 63 (huevo), 75 (huevo con cáscara) y 93 (escalfador).
@@ -80,6 +80,10 @@
     '.ce-pasos li{position:relative;padding-left:34px;font:500 13px/1.45 Montserrat,sans-serif;color:var(--fg-muted);counter-increment:p}' +
     '.ce-pasos li::before{content:counter(p);position:absolute;left:0;top:-1px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--bg-alt);font:400 14px/1 var(--letra-alma,Montserrat,sans-serif);color:var(--fg)}' +
     '.ce-pasos b{color:var(--fg);font-weight:600}' +
+    /* La Portada con título (js/sa-portada.js; Decisión 274 (docs/decisiones/274-portada-con-titulo.md)): a todo lo ancho, desde arriba; la casita y el saludo van encima. */
+    '.ce-pan[data-pan="entrada"]{padding-top:0;overflow-x:hidden}.ce-pan>.pt-portada{width:100vw;margin:0 calc(50% - 50vw)}.ce-pan>.pt-sola>div{height:auto;padding-top:calc(env(safe-area-inset-top,0px) + 62px - var(--fs)*.232)}' +
+    '.ce-pan[data-pan="entrada"]>.ce-barra{position:absolute;z-index:1;top:calc(env(safe-area-inset-top,0px) + 10px);left:0;padding-left:calc(env(safe-area-inset-left,0px) + 68px)}.ce-barra .ce-ceja{margin:0}' +
+    '.ce-pan[data-pan="entrada"]>.ce-preg{margin-top:14px}' +
     '.ce-hueco{flex:1 1 14px!important;min-height:14px}' +
     '.ce-cta{min-height:52px;border:0;border-radius:999px;background:var(--fg);color:var(--fg-inverse);font:600 13px Montserrat,sans-serif;letter-spacing:.04em;transition:transform .18s cubic-bezier(.22,.61,.36,1)}' +
     '.ce-conx{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border:0;border-radius:999px;background:var(--color-success-tint);color:var(--color-success);font:600 10.5px Montserrat,sans-serif;letter-spacing:.03em}' +
@@ -134,6 +138,10 @@
       '.ce-va{flex-direction:row;gap:16px;--s:min(56cqw,calc(100cqh - 8px),400px)}' +
       '.ce-num{font-size:calc(var(--s) * .26)}' +
     '}' +
+    /* Acostado: bajo la portada, a la izquierda la pregunta y el Joule; a la derecha las recetas. */
+    '@media (orientation:landscape){.ce[data-p="entrada"] .ce-pan[data-pan="entrada"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,max-content) 1fr;column-gap:28px;align-items:start;padding-left:max(18px,calc(50% - 480px),env(safe-area-inset-left,0px));padding-right:max(18px,calc(50% - 480px),env(safe-area-inset-right,0px))}' +
+      '.ce-pan[data-pan="entrada"]>.pt-portada{grid-column:1/-1;grid-row:1}.ce-pan[data-pan="entrada"]>.ce-preg{grid-column:1;grid-row:2;font-size:clamp(22px,2.6vw,32px)}#ce-pre{grid-column:1;grid-row:3}.ce-pan[data-pan="entrada"]>.ce-hta{grid-column:1;grid-row:4}' +
+      '#ce-para{grid-column:2;grid-row:2;align-self:end;margin:0 0 8px}#ce-recs{grid-column:2;grid-row:3/span 4;min-height:max-content}.ce-pan[data-pan="entrada"]>.ce-libro{grid-column:1;grid-row:5;justify-self:start;margin:8px 0 0;padding:0}}' +
     '@media (prefers-reduced-motion:reduce){.ce *,.ce *::before,.ce *::after{animation:none!important;transition:none!important}}';
 
   var ICO_JOULE = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="13.5" y="3" width="5" height="19" rx="2.5"/><path d="M5 14v9a4 4 0 0 0 4 4h14a4 4 0 0 0 4-4v-9"/><path d="M5 18c2.2-1.6 4.2 1.6 6.4 0M20.6 18c2.2-1.6 4.2 1.6 6.4 0"/></svg>';
@@ -146,10 +154,10 @@
     ATAJOS.forEach(function (a) { atj += '<button type="button" class="ce-atj" data-t="' + a[0] + '" aria-pressed="false"><b>' + a[0] + '°</b><small>' + esc(a[1]) + '</small></button>'; });
     return '' +
       '<div class="ce-pan" data-pan="entrada">' +
-        '<div class="ce-barra"></div>' +
-        '<p class="ce-ceja" id="ce-ceja"></p>' +
-        '<h2 class="ce-preg">¿Qué quieres cocinar hoy?</h2>' +
-        '<p class="ce-rot">Precalentar</p>' +
+        '<div class="ce-barra"><p class="ce-ceja" id="ce-ceja"></p></div>' +
+        (w.SAPortada ? w.SAPortada.html('cocina') : '') +
+        '<h3 class="ce-preg">¿Qué quieres cocinar hoy?</h3>' +
+        '<p class="ce-rot" id="ce-pre">Precalentar</p>' +
         '<button type="button" class="ce-hta" data-ce="preparar">' + ICO_JOULE + '<span><b>Joule</b><small id="ce-hta-t"><i></i>Sin conectar</small></span></button>' +
         '<p class="ce-rot" id="ce-para"></p>' +
         '<div class="ce-recs" id="ce-recs"></div>' +

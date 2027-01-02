@@ -22,4 +22,4 @@
    mayúsculas y sus acentos: 3 KB que se bajan nada más donde hay portada.
    Decisión 274 (docs/decisiones/274-portada-con-titulo.md) */
 @font-face{font-family:"Alma Portada";src:url("../fonts/AlmaPortada-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:block}
-:root{--letra-portada:"Alma Portada",var(--letra-alma)}
+:root{--letra-portada:"Alma Portada",var(--letra-rotulo)}

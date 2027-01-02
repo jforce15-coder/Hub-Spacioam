@@ -44,7 +44,7 @@
   var CSS =
     '.pt-portada{--mi:max(9px,env(safe-area-inset-left,0px));--md:max(9px,env(safe-area-inset-right,0px));--punto:4.6px;position:relative;container-type:inline-size;overflow:hidden;color:var(--c)}' +
     '.pt-portada>div{position:relative;height:100%}' +
-    '.pt-palabra{position:relative;margin:0;padding:0;width:max-content;font:700 var(--fs)/1.2 var(--letra-portada,Montserrat,sans-serif);letter-spacing:-.018em;text-transform:uppercase;white-space:nowrap;color:var(--c);' +
+    '.pt-palabra{position:relative;margin:0;padding:0;width:max-content;font:700 var(--fs)/1.2 var(--letra-portada,var(--letra-rotulo,sans-serif));letter-spacing:-.018em;text-transform:uppercase;white-space:nowrap;color:var(--c);' +
       'background:radial-gradient(circle at 25% 25%,rgba(250,250,250,.2) 0 20%,transparent 27%) 0 0/var(--punto) var(--punto),radial-gradient(circle at 75% 75%,rgba(250,250,250,.2) 0 20%,transparent 27%) 0 0/var(--punto) var(--punto),var(--c);' +
       '-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:pt-sube .9s cubic-bezier(.16,.9,.24,1) 1}' +
     '@keyframes pt-sube{from{opacity:0;transform:translate3d(0,34%,0)}30%{opacity:1}to{opacity:1;transform:none}}' +

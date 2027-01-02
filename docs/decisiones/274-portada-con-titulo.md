@@ -29,4 +29,4 @@ alma acorde al título». La quiere en todas las secciones de Alma, también en 
 - La foto lleva `alt` vacío: quien escucha la pantalla oye la palabra una vez.
 
 ## Dónde vive
-`js/sa-portada.js`, `js/alma-cocina-entrada.js`, `ds/tokens/fonts.css`, `.github/portada-titulo.js`. En la app de Alma: `PortadaSeccion`.
+`js/sa-portada.js`, `js/alma-cocina-entrada.js`, `ds/tokens/fonts.css`, `.github/portada-titulo.js`. En la app de Alma, la pieza PortadaSeccion.

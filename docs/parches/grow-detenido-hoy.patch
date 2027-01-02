@@ -1,0 +1,81 @@
+From e1500e3146bee8c70e94fc00e42542b9b2d4f814 Mon Sep 17 00:00:00 2001
+From: "Claudio (Alma)" <claudio@users.noreply.github.com>
+Date: Sat, 2 Jan 2027 16:46:08 +0000
+Subject: [PATCH] Grow: lo detenido va primero en Proyectos recientes de Hoy,
+ con su etiqueta
+
+Un proyecto detenido es el que nadie toca, asi que ordenado solo por
+tocado hace poco se caia de los 5 de Hoy. Ahora va primero, con
+Detenido N d, y los de 7 a 13 dias dicen sus dias. Ver todos mide 44 px.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+---
+ assets/app/plantilla.html | 13 +++++++++----
+ index.html                |  4 ++--
+ 2 files changed, 11 insertions(+), 6 deletions(-)
+
+diff --git a/assets/app/plantilla.html b/assets/app/plantilla.html
+index 8ba80a1..6391494 100644
+--- a/assets/app/plantilla.html
++++ b/assets/app/plantilla.html
+@@ -4611,11 +4611,12 @@ body.grow-sanav [data-screen-label="Administrador"]{padding-bottom:calc(112px +
+               <sc-for list="{{ hoyProyectos }}" as="hp" hint-placeholder-count="5">
+                 <div class="gb-row" sc-camel-on-click="{{ hp.abrir }}" style="border-bottom-color:rgba(255,255,255,.12)">
+                   <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:13.5px;font-family:var(--font-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ hp.nombre }}</span><span style="font-size:10.5px;color:var(--color-warm-grey)">{{ hp.sub }}</span></div>
++                  <sc-if value="{{ hp.detenido }}" hint-placeholder-val="{{ false }}"><span title="{{ hp.diasTitulo }}" style="flex-shrink:0;display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-family:var(--font-sans);font-size:11px;font-weight:600;letter-spacing:0.02em;white-space:nowrap;background:var(--color-attention-text);color:#FFFFFF">{{ hp.detTexto }}</span></sc-if>
+                   <x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="chevronRight" size="{{ 16 }}" color="rgba(250,250,250,.7)" hint-size="16px,16px"></x-import>
+                 </div>
+               </sc-for>
+               <sc-if value="{{ hoyProyectosVacio }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--color-warm-grey);padding:8px 2px">Aún no hay proyectos activos.</span></sc-if>
+-              <sc-if value="{{ hoyProyectosMas }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ irEmbudo }}" style="all:unset;cursor:pointer;margin-top:6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#FAFAFA;padding:6px 2px">Ver todos →</button></sc-if>
++              <sc-if value="{{ hoyProyectosMas }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ irEmbudo }}" style="all:unset;cursor:pointer;align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#FAFAFA;padding:0 2px">Ver todos →</button></sc-if>
+             </div>
+             <div id="g-agenda" class="gb-card " style="">
+               <div class="gb-card-h"><span class="t-eyebrow">Agenda</span><span class="t-num" style="font-size:11px;opacity:.7">{{ agendaCount }}</span></div>
+@@ -12277,13 +12278,17 @@ class Component extends DCLogic {
+     vals.ejecVacio = ejecPs.length === 0;
+     /* Proyectos recientes en «Hoy»: los 5 tocados más recientemente, con acceso directo. */
+     const modDe = (p) => p._mod || (p.creado ? Date.parse(p.creado) || 0 : 0);
+-    const recientes = ejecPs.slice().sort((a, b) => modDe(b) - modDe(a));
++    /* Ronda Grow (Hub #2546): lo detenido va primero y con su etiqueta. Un proyecto detenido es justo el
++       que nadie toca, así que ordenado solo por «tocado hace poco» se caía de los 5 y no se veía en Hoy. */
++    const deHoy = new Map(ejecPs.map(p => [p, this.diasEtapa(p)]));
++    const recientes = ejecPs.slice().sort((a, b) => (deHoy.get(b).detenido - deHoy.get(a).detenido) || (deHoy.get(a).detenido ? deHoy.get(b).dias - deHoy.get(a).dias : 0) || (modDe(b) - modDe(a)));
+     vals.hoyProyectosTotal = String(recientes.length);
+     vals.hoyProyectosMas = recientes.length > 5;
+     vals.hoyProyectosCount = recientes.length > 5 ? "5 de " + recientes.length : String(recientes.length);
+     vals.hoyProyectos = recientes.slice(0, 5).map(p => {
+-      const prog = this.visitaProgresoProy(p);
+-      return { nombre: p.nombre, sub: (p.edificio || p.zona || "") + " · " + this.etapaDe(p.etapa).nombre,
++      const prog = this.visitaProgresoProy(p); const de = deHoy.get(p);
++      return { nombre: p.nombre, sub: (p.edificio || p.zona || "") + " · " + this.etapaDe(p.etapa).nombre + (de.hayDias && !de.detenido ? " · " + de.dias + " días" : ""),
++        detenido: de.detenido, detTexto: "Detenido · " + de.dias + " d", diasTitulo: de.diasTitulo,
+         pct: prog.pct + "%", pctLabel: prog.pct + "% de la visita", barColor: prog.pct >= 100 ? "var(--color-success)" : "var(--accent)",
+         abrir: () => { const ac = this.misAcciones(p); const tb = rol !== "tecnico" ? "resumen" : !ac.length || ac.includes("visita") ? "visita" : "lanzamiento"; this.setState({ modal: null, adminTab: "embudo", proyId: p.id, projTab: tb }); },
+         abrirVisita: () => { this.setState({ modal: null, adminTab: "embudo", proyId: p.id, projTab: "visita" }, () => this.abrirVisita(p)); } };
+diff --git a/index.html b/index.html
+index 674c88a..19727b3 100644
+--- a/index.html
++++ b/index.html
+@@ -6,7 +6,7 @@
+   <title>Bundled Page</title>
+   <link rel="stylesheet" href="https://hub.spacioam.com/ds/esqueleto.css">
+   <!-- aligerar:precarga -->
+-  <link rel="preload" as="fetch" crossorigin="anonymous" href="assets/app/plantilla.html?v=67dfdb8f86">
++  <link rel="preload" as="fetch" crossorigin="anonymous" href="assets/app/plantilla.html?v=1fa444e59c">
+   <link rel="preload" as="script" href="assets/app/8457a575-be79-45d4-bf0a-ba05b9b965d8.js?v=8fe7df7440">
+   <link rel="preload" as="script" href="assets/app/50dca1e6-e511-4604-861f-e89a66a46175.js?v=ae9b693a3f">
+   <link rel="preload" as="script" href="assets/app/0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js?v=b4403e0dd4">
+@@ -480,7 +480,7 @@ document.addEventListener('DOMContentLoaded', async function() {
+   </script>
+ 
+   <script type="__bundler/template_src">
+-"assets/app/plantilla.html?v=67dfdb8f86"
++"assets/app/plantilla.html?v=1fa444e59c"
+   </script>
+ </body>
+ </html>
+\ No newline at end of file
+-- 
+2.56.1
+

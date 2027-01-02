@@ -1,0 +1,16 @@
+{
+  "kit": "arreglar",
+  "nombre": "grow-ronda",
+  "abierto": "2027-01-02",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2027-01-02",
+    "causa": "2027-01-02",
+    "construir": "2027-01-02",
+    "verificar": "2027-01-02",
+    "consejo": "2027-01-02"
+  },
+  "veredicto": null,
+  "prs": [],
+  "registro": null
+}

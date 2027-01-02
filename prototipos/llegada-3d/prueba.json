@@ -1,0 +1,30 @@
+{
+  "titulo": "Cómo se ve llegar",
+  "proyecto": {
+    "nombre": "La llegada en la guía 3D",
+    "proyecto": "Alma",
+    "subproyecto": "Guía de camino",
+    "guion": {
+      "intro": "Vas llegando a una cafetería inventada. Al detenerte se acaban los edificios y el fondo crece. Elige cómo se siente mejor llegar.",
+      "minutos": 3,
+      "opciones": [
+        {
+          "grupo": "llegada",
+          "titulo": "¿Cómo se ve llegar?",
+          "opciones": [
+            { "k": "A", "t": "Se abre (recomendada)" },
+            { "k": "B", "t": "Se apartan" },
+            { "k": "C", "t": "Vuelta" }
+          ]
+        }
+      ],
+      "pasos": [
+        { "haces": "Mira la llegada que corre sola y luego toca A, B y C.", "deberia": "Debería verse la calle encajonada y, al detenerte, el fondo debería crecer a media pantalla: en A se abre, en B bajan los edificios y en C la cámara te rodea.", "donde": "app" },
+        { "haces": "En Fondo, toca Volcanes, Mar y Ciudad.", "deberia": "Debería cambiar lo que aparece al final, con la misma llegada.", "donde": "app" },
+        { "haces": "En Hora, toca Día, Atardecer y Noche; en Medio, toca A pie.", "deberia": "Debería cambiar la luz y las sombras; a pie, Alma llega flotando por la banqueta.", "donde": "app" },
+        { "haces": "Toca Llegar otra vez y, a media animación, toca Terminar.", "deberia": "Debería cortarse en ese momento, sin esperar a que acabe.", "donde": "app" },
+        { "haces": "En Calma, toca Reducir movimiento.", "deberia": "Debería cambiar con un fundido corto, sin viaje de cámara.", "donde": "app" }
+      ]
+    }
+  }
+}

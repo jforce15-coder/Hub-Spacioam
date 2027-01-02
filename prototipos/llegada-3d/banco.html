@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo se ve llegar</title>
+<!-- Banco de prueba A · B · C de la llegada en la Guía de camino 3D. Parte de docs/plantillas/banco-mapa.html (estilo clay,
+     Decisión 042) y replica la cámara de la app (Guia3DReglas.swift, toma). Todo es inventado: ni el lugar ni el destino existen. -->
+<style>
+/* MAPA: GENERADO por tools/mapa-generar.js desde ds/tokens/mapa.json; no lo edites a mano. */
+:root { --mapa-base: #2E2D2C; --mapa-fondo: #F2F1EF; --mapa-calle: #2C2B2A; --mapa-linea: #4F4F4E; --mapa-vidrio: #626365; --mapa-tu: #F8F6F3; --mapa-alma: #E07A5F; --mapa-ruta: #3D6FE0; --mapa-verde: #5CC28A; --mapa-ambar: #F2B84B; --mapa-rojo: #E3675B; --mapa-spec: 0.16; --mapa-rim: 0.12; --mapa-sombra: 0.42; --mapa-filtro-google: invert(0.86) hue-rotate(180deg) saturate(0.3); }
+/* fin MAPA */
+:root { --bg: #FAF8F6; --fg: #2E2D2C; --muted: #77716C; --line: #E6E0D9; --panel: #FFFFFF; --suave: #F3EFEA; --acento: #B3553E;
+  --tinta: #3E3A37; --tinta2: #6F6862; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif; --display: var(--letra-alma, Montserrat, system-ui, sans-serif); color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 14px/1.45 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; }
+main.banco { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); padding: 6px 12px 10px; }
+main.banco > * { min-width: 0; }
+.cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 2px 6px; }
+.cab h1 { margin: 0; font: 400 1.08rem/1.15 var(--display); }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.chico { flex: none; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 0 14px; min-height: 44px; font-size: .74rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.escena { min-height: 0; display: flex; flex-direction: column; padding: 2px 0 8px; }
+.lienzo { position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; background: var(--mapa-fondo); user-select: none; -webkit-user-select: none; }
+.lienzo canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#alma { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 50% 50%; pointer-events: none; opacity: 0; }
+#alma svg { width: 100px; height: 100px; display: block; }
+#destino { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 5px 11px 5px 6px; border-radius: 999px; background: var(--panel); color: var(--tinta); font-size: .78rem; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); opacity: 0; }
+#destino i { width: 18px; height: 18px; border-radius: 50%; background: var(--mapa-alma); display: grid; place-items: center; }
+#destino svg { width: 11px; height: 11px; }
+.tarj { position: absolute; background: var(--panel); color: var(--tinta); border-radius: 22px; box-shadow: 0 8px 22px rgba(30, 20, 20, .2); }
+#giro { left: 12px; right: 12px; top: 12px; display: flex; align-items: center; gap: 14px; padding: 12px 16px; max-width: 420px; }
+#giro > span { flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--mapa-ruta); display: grid; place-items: center; }
+#giro svg { width: 26px; height: 26px; }
+#giro b { display: block; font-size: 1.38rem; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+#giro small { display: block; font-size: .88rem; font-weight: 500; color: var(--tinta2); line-height: 1.3; }
+#velocidad { position: absolute; left: 12px; top: 96px; color: #fff; background: rgba(32, 29, 32, .5); border-radius: 18px; padding: 9px 14px 10px; pointer-events: none; }
+#velocidad b { font-size: 2.5rem; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+#velocidad small { font-size: .82rem; font-weight: 600; }
+#limite { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: .78rem; font-weight: 600; }
+#limite i { font-style: normal; width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 3px solid #D9534F; color: #2E2D2C; text-shadow: none; display: grid; place-items: center; font-weight: 700; font-size: .76rem; }
+#mini { position: absolute; left: 14px; bottom: 92px; width: 104px; height: 104px; border-radius: 50%; overflow: hidden; background: var(--mapa-base); box-shadow: 0 0 0 2px rgba(255, 255, 255, .55), 0 6px 16px rgba(0, 0, 0, .25); pointer-events: none; }
+#mini svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#fondo-abajo { inset: 0; border-radius: 20px; }
+#abajo > * { z-index: 1; } #abajo > #fondo-abajo { z-index: 0; }
+#abajo { position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 20px; min-height: 68px; padding: 10px 12px 10px 18px; display: flex; align-items: center; gap: 12px; }
+#dos { position: relative; flex: 1; min-width: 0; height: 46px; }
+#datos, #llegaste { position: absolute; inset: 0; display: flex; align-items: center; }
+#datos { gap: 15px; white-space: nowrap; }
+#datos span { display: block; font-size: .7rem; font-weight: 500; color: var(--tinta2); line-height: 1.2; white-space: nowrap; }
+#datos b { display: block; font-size: 1.12rem; line-height: 1.25; font-weight: 700; color: var(--tinta); font-variant-numeric: tabular-nums; }
+#llegaste { gap: 10px; font-size: 1rem; line-height: 1.22; font-weight: 700; opacity: 0; visibility: hidden; }
+#llegaste i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--mapa-alma); display: grid; place-items: center; }
+#llegaste svg { width: 18px; height: 18px; }
+#terminar { position: relative; flex: none; border: 0; border-radius: 14px; min-height: 48px; padding: 0 20px; background: #B3553E; color: #fff; font-weight: 700; font-size: 1rem; }
+#otra { position: absolute; left: 12px; top: 12px; min-height: 44px; border: 0; border-radius: 999px; padding: 0 18px; background: rgba(255, 255, 255, .94); color: var(--tinta); font-weight: 600; font-size: .86rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); opacity: 0; visibility: hidden; }
+#fundido { position: absolute; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; }
+#terminada { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 14px; background: rgba(250, 248, 246, .94); font-weight: 600; text-align: center; }
+#terminada[hidden] { display: none; }
+.sinwebgl { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 20px; color: var(--muted); background: var(--bg); }
+.solo-voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dock { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tabs { display: flex; gap: 2px; }
+.tabs button { flex: 1; border: 0; background: none; padding: 0 4px; min-height: 44px; border-radius: 999px; font-size: .76rem; font-weight: 600; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--suave); color: var(--fg); }
+.fila { display: none; gap: 6px; overflow-x: auto; padding: 2px 10px; margin: 0 -10px; scrollbar-width: none; min-height: 50px; align-items: center; }
+.fila::-webkit-scrollbar { display: none; }
+.fila.on { display: flex; }
+.fila > * { flex: none; }
+.op { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 6px 13px; font-size: .82rem; font-weight: 500; white-space: nowrap; min-height: 46px; text-align: left; }
+.op[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+dialog#ayuda { max-width: min(520px, 92vw); border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--fg); padding: 16px 18px; }
+dialog#ayuda::backdrop { background: rgba(0, 0, 0, .4); }
+dialog#ayuda h2 { margin: 0 0 8px; font: 400 1.1rem var(--display); }
+dialog#ayuda p { margin: 0 0 8px; color: var(--muted); }
+@media (min-width: 700px) and (max-height: 480px) { #abajo { width: 330px !important; } #llegaste { font-size: .9rem !important; } #terminar { padding: 0 14px !important; } #datos > div:nth-child(2) { display: none; } }
+@media (max-height: 480px) { #velocidad { top: 90px; } #mini { display: none; } #giro { right: auto; } }
+@media (max-width: 350px) { #datos > div:nth-child(2) { display: none; } #terminar { padding: 0 14px; } }
+@media (min-width: 900px) {
+  main.banco { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
+  .cab { grid-column: 1 / -1; } .dock { border-top: 0; border-left: 1px solid var(--line); width: 320px; margin-left: 24px; padding: 0 0 0 20px; align-content: start; }
+  .fila, .fila.on { display: flex; flex-wrap: wrap; margin: 0; padding: 0; } .tabs { display: none; }
+}
+@media (min-width: 700px) { #abajo { right: auto; width: 460px; } #giro { right: auto; width: 420px; } }
+</style>
+</head>
+<body>
+<main class="banco" data-una-pantalla data-estilo-mapa="clay">
+  <header class="cab"><h1 id="titulo">Cómo se ve llegar</h1><button type="button" class="chico" id="ayuda-abrir">Cómo probar</button></header>
+  <section class="escena" id="escena" aria-label="Escena">
+    <div class="lienzo" id="lienzo">
+      <canvas id="calle" role="img" aria-label="La calle en 3D: llegas a tu destino y el fondo se abre"></canvas>
+      <div id="destino" aria-hidden="true"><i><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6v3.2A2.3 2.3 0 0 1 5.7 9.5H4.3A2.3 2.3 0 0 1 2 7.2zM8 4.8h1a1.2 1.2 0 0 1 0 2.5H8"/></svg></i>Cafetería</div>
+      <div id="alma"><svg data-roca-quieta xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" overflow="visible" style="overflow:visible" role="img" aria-label="Alma">
+<!-- GENERADO por tools/roca-generar.js desde ds/tokens/roca.json: la roca quieta de los bancos de prueba. Pégala tal cual; no la edites a mano. -->
+<defs><clipPath id="rq-c"><circle r="50"/></clipPath><pattern id="rq-g" patternUnits="userSpaceOnUse" width="66.6667" height="66.6667"><image href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .34 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E" width="66.6667" height="66.6667"/></pattern><linearGradient id="rq-halo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FA5C8"/><stop offset="0.3" stop-color="#B8B6C8"/><stop offset="0.56" stop-color="#E9826A"/><stop offset="0.74" stop-color="#E3A47F"/><stop offset="1" stop-color="#A98C93"/></linearGradient><radialGradient id="rq-bm" cx=".5" cy=".5" r=".5"><stop offset="0.4557" stop-color="#fff" stop-opacity="0"/><stop offset="0.5393" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.6856" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.8428" stop-color="#fff" stop-opacity="0.2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="rq-am" cx=".5" cy=".5" r=".5"><stop offset="0.9044" stop-color="#fff" stop-opacity="0"/><stop offset="0.9141" stop-color="#fff"/><stop offset="0.9671" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="rq-alab" cx="0.4" cy="0.34" r="0.892"><stop offset="0" stop-color="#F7F5F2"/><stop offset="0.42" stop-color="#EFECE8"/><stop offset="0.78" stop-color="#E3DFDA"/><stop offset="1" stop-color="#D3CEC8"/></radialGradient><radialGradient id="rq-borde" cx="0.36" cy="0.3" r="0.9485"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.4" stop-color="#fff" stop-opacity="0"/><stop offset="0.46" stop-color="#000" stop-opacity="0"/><stop offset="0.74" stop-color="#000" stop-opacity="0.045"/><stop offset="1" stop-color="#000" stop-opacity="0.1"/></radialGradient><filter id="rq-s0" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="11.6"/></filter><filter id="rq-s1" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3.7"/></filter><mask id="rq-mb" maskUnits="userSpaceOnUse" x="-101" y="-101" width="202" height="202"><circle r="100.5" fill="url(#rq-bm)"/></mask><mask id="rq-ma" maskUnits="userSpaceOnUse" x="-55" y="-55" width="110" height="110"><circle r="54.7" fill="url(#rq-am)"/></mask></defs>
+<circle r="100.5" fill="url(#rq-halo)" mask="url(#rq-mb)" opacity="0.5"/>
+<circle r="54.7" fill="url(#rq-halo)" mask="url(#rq-ma)"/>
+<circle cy="15.8" r="40.5" fill="#463228" fill-opacity="0.45" filter="url(#rq-s0)"/><circle cy="4.2" r="46.8" fill="#463228" fill-opacity="0.18" filter="url(#rq-s1)"/>
+<circle r="50" fill="url(#rq-alab)"/><circle r="50" fill="url(#rq-g)" opacity="0.9"/><image href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 -.07'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23m)'/%3E%3C/svg%3E" x="-50" y="-50" width="100" height="100" preserveAspectRatio="none" clip-path="url(#rq-c)"/><circle r="50" fill="url(#rq-borde)"/>
+<circle cx="-13.505" cy="-14.5698" r="4.4279" fill="#fff" fill-opacity="0.85"/><circle cx="13.505" cy="-14.5698" r="4.4279" fill="#fff" fill-opacity="0.85"/><circle cx="-13.505" cy="-16.1698" r="4.4279" fill="#50463C" fill-opacity="0.3"/><circle cx="13.505" cy="-16.1698" r="4.4279" fill="#50463C" fill-opacity="0.3"/><circle cx="-13.505" cy="-15.4698" r="4.4279" fill="#AAA198"/><circle cx="13.505" cy="-15.4698" r="4.4279" fill="#AAA198"/>
+</svg></div>
+      <div id="fundido"></div>
+      <div id="velocidad"><b id="kmh">43</b> <small>km/h</small><div id="limite">límite <i>50</i></div></div>
+      <div id="mini" aria-hidden="true"><svg viewBox="0 0 104 104"><g id="camino"><g stroke="var(--mapa-linea)" stroke-width="7" stroke-linecap="round"><path d="M52 -60V170M-10 6H114M-10 58H114M12 -60V170M93 -60V170"/></g><path d="M52 170V20" stroke="var(--mapa-ruta)" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="20" r="6" fill="var(--mapa-alma)" stroke="#fff" stroke-width="2"/></g><circle cx="52" cy="56" r="7" fill="var(--mapa-tu)" stroke="var(--mapa-alma)" stroke-width="2.5"/></svg></div>
+      <div class="tarj" id="giro"><span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></span><div><b id="faltan">En 120 m</b><small>la cafetería queda a la derecha</small></div></div>
+      <button type="button" id="otra">Llegar otra vez</button>
+      <div id="abajo"><div class="tarj" id="fondo-abajo"></div>
+        <div id="dos">
+          <div id="datos"><div><b>14:37</b><span>llegada</span></div><div><b>1 min</b><span>faltan</span></div><div><b id="restante">120 m</b><span>distancia</span></div></div>
+          <div id="llegaste"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>Llegaste a la cafetería</span></div>
+        </div>
+        <button type="button" id="terminar">Terminar</button>
+      </div>
+      <div id="terminada" hidden><span>Aquí se cierra la guía</span><button type="button" class="chico" id="otra2">Llegar otra vez</button></div>
+      <div class="sinwebgl" id="sinwebgl">Este aparato no pudo dibujar la calle en 3D. Ábrela en el iPhone o en el iPad.</div>
+      <p class="solo-voz" id="aviso" aria-live="polite"></p>
+    </div>
+  </section>
+  <section class="dock" id="dock" aria-label="Opciones">
+    <div class="tabs" role="tablist" aria-label="Pestañas">
+      <button type="button" role="tab" aria-selected="true" aria-controls="f-llegada" data-tab="llegada">Llegada</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="f-lugar" data-tab="lugar">Fondo</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="f-hora" data-tab="hora">Hora</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="f-medio" data-tab="medio">Medio</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="f-calma" data-tab="calma">Calma</button>
+    </div>
+    <div class="fila on" id="f-llegada" role="tabpanel" aria-label="Llegada">
+      <button type="button" class="op" data-pon="op:A" aria-pressed="true">A · Se abre</button>
+      <button type="button" class="op" data-pon="op:B" aria-pressed="false">B · Se apartan</button>
+      <button type="button" class="op" data-pon="op:C" aria-pressed="false">C · Vuelta</button>
+      <button type="button" class="op" id="otra3">Llegar otra vez</button>
+    </div>
+    <div class="fila" id="f-lugar" role="tabpanel" aria-label="Fondo">
+      <button type="button" class="op" data-pon="lugar:volcanes" aria-pressed="true">Volcanes</button>
+      <button type="button" class="op" data-pon="lugar:mar" aria-pressed="false">Mar</button>
+      <button type="button" class="op" data-pon="lugar:ciudad" aria-pressed="false">Ciudad</button>
+    </div>
+    <div class="fila" id="f-hora" role="tabpanel" aria-label="Hora">
+      <button type="button" class="op" data-pon="fase:dia" aria-pressed="false">Día</button>
+      <button type="button" class="op" data-pon="fase:atardecer" aria-pressed="true">Atardecer</button>
+      <button type="button" class="op" data-pon="fase:noche" aria-pressed="false">Noche</button>
+    </div>
+    <div class="fila" id="f-medio" role="tabpanel" aria-label="Medio">
+      <button type="button" class="op" data-pon="medio:carro" aria-pressed="true">Carro</button>
+      <button type="button" class="op" data-pon="medio:pie" aria-pressed="false">A pie</button>
+    </div>
+    <div class="fila" id="f-calma" role="tabpanel" aria-label="Calma">
+      <button type="button" class="op" data-pon="quieto:no" aria-pressed="true">Con movimiento</button>
+      <button type="button" class="op" data-pon="quieto:si" aria-pressed="false">Reducir movimiento</button>
+    </div>
+  </section>
+</main>
+<dialog id="ayuda">
+  <h2>Cómo probar</h2>
+  <p>Vas llegando a una cafetería inventada. Al detenerte, el fondo se abre. Toca A, B y C y mira cuál se siente mejor.</p>
+  <p>En Fondo, Hora y Medio cambias el lugar, la luz y si vas en carro o a pie. «Llegar otra vez» la repite.</p>
+  <button type="button" class="chico" id="ayuda-cerrar">Entendido</button>
+</dialog>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var rad = Math.PI / 180, lim = function (x, a, b) { return Math.max(a, Math.min(b, x)); }, mez = function (a, b, t) { return a + (b - a) * t; };
+  var suave = function (x) { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
+  function tok(n) { return getComputedStyle(document.documentElement).getPropertyValue('--mapa-' + n).trim(); }
+  function hx(s) { var n = parseInt(String(s).replace('#', ''), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+  function mc(a, b, t) { return [mez(a[0], b[0], t), mez(a[1], b[1], t), mez(a[2], b[2], t)]; }
+
+  /* ── Lo que se elige ── */
+  var QUIETO = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var E = { op: 'A', medio: 'carro', lugar: 'volcanes', fase: 'atardecer', quieto: QUIETO };
+
+  /* ── Las fases: las mismas de la app (EstiloMapaReglas.swift): base, fondo, cielo y luz; el sol es de la llegada ── */
+  var FASES = {
+    dia: { base: tok('base'), fondo: tok('fondo'), cielo: ['#9DB9EA', '#BCD0F2', '#D9E2F5', '#EDEAF0', tok('fondo')], az: -24, el: 27, sol: [1.0, 0.95, 0.86], fuerza: 1.5, amb: [0.80, 0.84, 0.94], deep: '#3E5C78', luces: 0 },
+    atardecer: { base: '#312B31', fondo: '#F8AD89', cielo: ['#2C3D9E', '#5659B5', '#AE7EBD', '#EC9CB0', '#F8AD89'], az: 2.2, el: 7.2, sol: [1.0, 0.62, 0.36], fuerza: 1.5, amb: [0.74, 0.66, 0.84], deep: '#2B2F5C', luces: 0.55 },
+    noche: { base: '#1E2029', fondo: '#2F3550', cielo: ['#0E1430', '#111834', '#151D3B', '#1E2744', '#2F3550'], az: 3, el: 17, sol: [0.62, 0.72, 1.0], fuerza: 1.0, amb: [0.72, 0.78, 1.0], deep: '#0D1226', luces: 1 }
+  };
+  var TU = hx(tok('tu')), ALMA = hx(tok('alma')), RUTA = hx(tok('ruta')), SPEC = parseFloat(tok('spec')), RIM = parseFloat(tok('rim'));
+  var K = { ciudad: 0, calle: 1, linea: 2, tu: 3, vidrio: 4, alma: 5, cafe: 6, ventana: 7, farol: 8, arbol: 9, freno: 10 };
+
+  /* ── La cámara. «hoy» = GuiaPantalla.toma(medio, vertical) de la app; «fin» = dónde se asienta cada opción ──
+     atras, alto: metros desde ti · az: grados alrededor de ti (0 = detrás, + = hacia tu izquierda) · giro: grados de más que
+     mira a la derecha · cab: cabeceo en grados (+ = levanta la mirada) · ap: apertura vertical en grados */
+  var HOY = {
+    carro: { v: [19.5, 15, 30, 62], h: [22, 14, 14, 42] },
+    pie: { v: [5.5, 3.6, 9, 66], h: [6.5, 3.8, 6, 52] }
+  };
+  var FIN = {
+    A: { carro: { v: { atras: 27, alto: 6, az: 9, giro: 2, cab: 4, ap: 51 }, h: { atras: 30, alto: 6, az: 8, giro: 0, cab: 3.5, ap: 38 } },
+         pie: { v: { atras: 8.2, alto: 1.9, az: -4, giro: -2, cab: 5, ap: 56 }, h: { atras: 9, alto: 1.9, az: -5, giro: -2, cab: 4, ap: 44 } } },
+    B: { carro: { v: { atras: 23, alto: 9, az: 5, giro: 5, cab: 0.5, ap: 60 }, h: { atras: 25, alto: 8.5, az: 5, giro: 2, cab: 1, ap: 42 } },
+         pie: { v: { atras: 6.6, alto: 2.7, az: -3, giro: -2, cab: 2.5, ap: 64 }, h: { atras: 7.5, alto: 2.7, az: -4, giro: -2, cab: 2, ap: 50 } } },
+    C: { carro: { v: { atras: 22, alto: 4.6, az: 169, giro: 0, cab: 4, ap: 56 }, h: { atras: 24, alto: 4.6, az: 169, giro: 0, cab: 3.5, ap: 40 } },
+         pie: { v: { atras: 6.8, alto: 1.8, az: 186, giro: 0, cab: 5, ap: 58 }, h: { atras: 8, alto: 1.8, az: 187, giro: 0, cab: 4, ap: 46 } } }
+  };
+  var DUR = { A: 2.2, B: 2.5, C: 2.4 }, ANTES = { carro: 1.5, pie: 0.7 };   // ANTES: segundos antes de quedar quieto en que arranca el gesto
+  /* A y B: resorte casi crítico (amortiguación 0,84 · frecuencia 4,13 rad/s) con 0,25 s de arranque suave: pasa 0,8 % y se
+     asienta. C: curva lenta-rápida-lenta, porque gira mucho. */
+  var Z = 0.84, OM = 4.13, WD = OM * Math.sqrt(1 - Z * Z);
+  function resorte(t) { if (t <= 0) return 0; t = t * t / (t + 0.25); return 1 - Math.exp(-Z * OM * t) * (Math.cos(WD * t) + Z * OM / WD * Math.sin(WD * t)); }
+  function vuelta(t) { var u = lim(t / 2.4, 0, 1); return u < 0.42 ? 0.42 * Math.pow(u / 0.42, 2.4) : 1 - 0.58 * Math.pow((1 - u) / 0.58, 2.4); }
+  var curva = function (op, t) { return op === 'C' ? vuelta(t) : resorte(t); };
+
+  /* ── WebGL 2 ── */
+  var cv = $('calle'), gl = null;
+  try { gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' }); } catch (e) {}
+  if (!gl) { $('sinwebgl').style.display = 'grid'; return; }
+  var CAB = '#version 300 es\nprecision highp float; precision highp sampler2DShadow;\n';
+  var CIELO = 'uniform vec3 ci[5]; uniform vec3 L; uniform vec3 solc; uniform float noche; uniform float T;' +
+    'float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }' +
+    'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }' +
+    'float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }' +
+    'vec3 grad(float y){ float e = clamp(asin(clamp(y, -1.0, 1.0)) / 0.66, 0.0, 1.0); float t = 1.0 - pow(e, 0.8);' +
+    ' if (t < 0.3) return mix(ci[0], ci[1], t / 0.3); if (t < 0.56) return mix(ci[1], ci[2], (t - 0.3) / 0.26); if (t < 0.8) return mix(ci[2], ci[3], (t - 0.56) / 0.24); return mix(ci[3], ci[4], (t - 0.8) / 0.2); }' +
+    'vec3 halo(vec3 d){ float s = max(dot(d, L), 0.0); return solc * (pow(s, 7.0) * 0.14 + pow(s, 60.0) * 0.22 + pow(s, 900.0) * 0.5) * mix(1.0, 0.5, noche); }' +
+    'vec3 aire(vec3 d){ return grad(0.02) + halo(normalize(vec3(d.x, max(d.y, 0.0) * 0.4 + 0.03, d.z))) * 0.9; }\n';
+  var VS = CAB + 'layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 a; uniform mat4 vp; uniform mat4 m; uniform mat4 lvp; uniform vec2 baja;' +
+    'out vec3 w; out vec3 nn; out vec4 ls; flat out float tipo; flat out float sem; out vec3 loc;' +
+    'void main(){ vec3 q = p; loc = p; float g = a.y; if (g > 0.5) { float tt = (g < 1.5 ? baja.x : baja.y) - a.z; float s = clamp(tt / 0.85, 0.0, 1.0); s = s * s * (3.0 - 2.0 * s); q.y -= s * a.w; }' +
+    ' vec4 r = m * vec4(q, 1.0); w = r.xyz; nn = mat3(m) * n; tipo = a.x; sem = a.y > 0.5 ? a.z : a.w; ls = lvp * r; gl_Position = vp * r; }';
+  var FS = CAB + CIELO + 'in vec3 w; in vec3 nn; in vec4 ls; flat in float tipo; flat in float sem; in vec3 loc; out vec4 o;' +
+    'uniform vec3 pal[11]; uniform vec3 cam; uniform vec3 amb; uniform float cerca; uniform float lejos; uniform float velo; uniform int modo; uniform float luces; uniform float spec; uniform float rim; uniform float alfa; uniform sampler2DShadow som; uniform vec3 deep; uniform vec4 onda;' +
+    'float sombra(vec3 N){ vec3 c = ls.xyz / ls.w * 0.5 + 0.5; if (any(lessThan(c.xy, vec2(0.01))) || any(greaterThan(c.xy, vec2(0.99))) || c.z > 0.999) return 1.0;' +
+    ' float s = 0.0, b = 0.0016; vec2 t = vec2(1.1 / 2048.0); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture(som, vec3(c.xy + vec2(i, j) * t, c.z - b)); s /= 9.0;' +
+    ' vec2 k = smoothstep(vec2(0.5), vec2(0.42), abs(c.xy - 0.5)); return mix(1.0, s, k.x * k.y); }' +
+    'void main(){ vec3 V = normalize(cam - w), N = normalize(nn), D = -V; float d = length(w - cam); if (modo != 3 && dot(N, V) < 0.0) N = -N; vec3 c;' +
+    ' if (modo == 3) {' +   /* el mar: reflejo del cielo, brillo del sol y bruma al horizonte */
+    '  float am = 1.0 / (1.0 + d * 0.010); vec2 u = w.xz; float t = T;' +
+    '  float a1 = vn(u * vec2(0.16, 0.42) + vec2(t * 0.25, t * 0.55)) - 0.5, a2 = vn(u * vec2(0.55, 1.25) - vec2(t * 0.5, t * 0.35)) - 0.5, a3 = vn(u * vec2(0.035, 0.11) + vec2(0.0, t * 0.16)) - 0.5;' +
+    '  float b1 = vn(u * vec2(0.3, 0.2) + 31.0 + t * 0.3) - 0.5;' +
+    '  vec3 n2 = normalize(vec3((b1 * 0.30 + a2 * 0.14) * (am + 0.12), 1.0, (a1 * 0.42 + a2 * 0.26 + a3 * 0.30) * (am + 0.16)));' +
+    '  vec3 R = reflect(D, n2); R.y = abs(R.y); float fr = 0.03 + 0.97 * pow(1.0 - max(dot(n2, V), 0.0), 4.0); c = mix(deep * (0.75 + 0.5 * a3), grad(R.y * 0.9 + 0.02) * 0.92, clamp(fr, 0.0, 0.94));' +
+    '  float gl1 = pow(max(dot(normalize(vec3(R.x, R.y, R.z)), L), 0.0), 90.0); c += solc * gl1 * 1.25; float tray = pow(max(dot(normalize(vec3(D.x, 0.0, D.z)), normalize(vec3(L.x, 0.0, L.z))), 0.0), 240.0);' +
+    '  c += solc * tray * (0.10 + 0.55 * smoothstep(0.08, 0.34, a1 + a2 * 0.7)) * 0.8; c = mix(c, aire(D), smoothstep(200.0, 3400.0, d) * 0.86); o = vec4(c, 1.0); return; }' +
+    ' if (modo == 1) {' +   /* volcanes y cerros: luz de lado, barrancos y perspectiva de aire */
+    '  float df = max(dot(N, L) * 0.75 + 0.25, 0.0); c = pal[0] * (amb * (0.8 + 0.3 * N.y) + solc * df * 1.1); c *= vec3(0.88, 0.96, 1.12) * (0.86 + 0.28 * fbm(loc.xz * 0.012 + loc.y * 0.02));' +
+    '  float hz = 1.0 - exp(-d / 2100.0); hz = mix(hz, 1.0, 0.62 * exp(-max(w.y, 0.0) / 95.0)); hz = mix(hz, 1.0, velo * 0.6); vec3 A = mix(aire(D), mix(ci[2], ci[1], 0.5), 0.5 * smoothstep(0.0, 300.0, w.y)); o = vec4(mix(c, A, clamp(hz, 0.0, 0.985)), 1.0); return; }' +
+    ' int k = int(tipo + 0.5); vec3 col = pal[k]; float suelo = step(0.9, N.y) * (1.0 - step(0.4, w.y)); float sh = sombra(N);' +
+    ' float em = 0.0; vec3 emc = vec3(1.0, 0.74, 0.44);' +
+    ' if (modo == 2 || k == 0) { if (abs(N.y) < 0.3 && loc.y > 3.4) { float u = abs(N.x) > 0.5 ? loc.z : loc.x; vec2 q = vec2(u / (modo == 2 ? 7.0 : 3.1), loc.y / (modo == 2 ? 6.0 : 3.3)), f = fract(q); vec2 aa = fwidth(q) * 1.1 + 0.01;' +
+    '   float v = smoothstep(0.26 - aa.x, 0.26 + aa.x, f.x) * smoothstep(0.74 + aa.x, 0.74 - aa.x, f.x) * smoothstep(0.24 - aa.y, 0.24 + aa.y, f.y) * smoothstep(0.78 + aa.y, 0.78 - aa.y, f.y); v *= 1.0 - smoothstep(0.35, 0.9, max(aa.x, aa.y)); if (sem < 0.0) v = 0.0;' +
+    '   float r = h21(floor(q) + floor(loc.xz * 0.02) * 7.0 + sem * 3.1); col *= 1.0 - 0.17 * v; em = v * step(1.0 - 0.34 * luces, r) * (0.45 + 0.55 * h21(floor(q) + 3.3)) * luces; if (modo == 2) em = em * 1.25 + (1.0 - smoothstep(0.35, 0.9, max(aa.x, aa.y)) < 0.5 ? 0.10 * luces : 0.0); } }' +
+    ' float nl = dot(N, L); float df = mix(max((nl + 0.22) / 1.22, 0.0), 0.62, suelo); sh = mix(sh, 1.0, 0.0);' +
+    ' float ao = mix(1.0, mix(0.68, 1.0, smoothstep(0.0, 3.4, w.y)), (1.0 - abs(N.y)) * (1.0 - step(2.5, tipo) * step(tipo, 5.5)));' +
+    ' c = col * (amb * mix(0.60, 0.88, N.y * 0.5 + 0.5) * ao + solc * df * sh * 0.92);' +
+    ' vec3 H = normalize(L + V); float nv = max(dot(N, V), 0.0); c += solc * pow(max(dot(N, H), 0.0), 22.0) * spec * sh * step(-0.1, nl) + aire(D) * pow(1.0 - nv, 3.0) * rim * mix(1.0, 0.35, suelo);' +
+    ' vec3 Rr = reflect(D, N); c += solc * suelo * sh * pow(max(dot(Rr, normalize(vec3(L.x, L.y * 0.8, L.z))), 0.0), 11.0) * 0.15;' +   /* el sol bajo que raspa el asfalto */
+    ' if (k == 7) { em = 1.0; emc = vec3(1.0, 0.80, 0.52) * (0.72 + 0.3 * luces); } if (k == 8) { em = 0.08 + 0.92 * luces; emc = vec3(1.0, 0.88, 0.68); } if (k == 10) { em = 0.8; emc = pal[5] * 1.1; }' +
+    ' c = mix(c, emc, clamp(em, 0.0, 1.0));' +
+    ' if (onda.w > 0.0 && w.y < 0.5) { float r = length(w.xz - onda.xy); float a = exp(-pow((r - onda.z) / (0.5 + onda.z * 0.10), 2.0)); c += pal[5] * a * onda.w; }' +
+    ' float f = smoothstep(cerca, lejos, d); if (modo == 2) { f = 1.0 - exp(-d / 1150.0); f = mix(f, 1.0, 0.45 * exp(-max(w.y, 0.0) / 60.0)); f = mix(f, 1.0, velo * 0.6); }' +
+    ' o = vec4(mix(c, aire(D), min(f, 0.995)), alfa); }';
+  var VSC = CAB + 'void main(){ vec2 q = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(q * 2.0 - 1.0, 0.9999, 1.0); }';
+  var FSC = CAB + CIELO + 'uniform vec2 res; uniform vec3 bx; uniform vec3 by; uniform vec3 bz; uniform vec2 tg; uniform vec4 pluma; uniform float nubes; out vec4 o;' +
+    'void main(){ vec2 q = gl_FragCoord.xy / res * 2.0 - 1.0; vec3 d = normalize(bx * q.x * tg.x + by * q.y * tg.y - bz); vec3 c = grad(max(d.y, 0.0)) + halo(d);' +
+    ' float s = dot(d, L); float R = mix(0.99972, 0.99978, noche); c = min(c, vec3(1.0)); c = mix(c, max(c, mix(vec3(1.0, 0.985, 0.92), vec3(0.93, 0.95, 1.0), noche)), smoothstep(R - 0.00006, R + 0.00006, s));' +
+    ' float az = atan(d.x, -d.z), el = asin(d.y);' +
+    ' if (d.y > 0.0) { vec2 u = d.xz / (d.y + 0.2) * vec2(2.0, 3.4) + vec2(T * 0.006, 0.0); float n1 = fbm(u * vec2(0.8, 1.0) + 4.0), n2 = fbm(u * vec2(1.7, 2.2) + 9.0 + n1);' +
+    '  float n = smoothstep(0.50, 0.80, n1 * 0.66 + n2 * 0.38) * smoothstep(0.03, 0.14, el) * smoothstep(0.75, 0.35, el) * nubes; vec3 luzn = mix(mix(ci[3], vec3(1.0), 0.35), solc, 0.30 * (1.0 - noche)) ; vec3 somn = mix(ci[1], ci[3], 0.55);' +
+    '  c = mix(c, mix(somn, luzn, clamp(0.55 + (n1 - n2) * 1.4, 0.0, 1.0)), n * mix(0.62, 0.30, noche)); }' +
+    ' if (pluma.w > 0.0) { float da = az - pluma.x; da -= 6.28318 * floor(da / 6.28318 + 0.5); vec2 v = vec2(da, el - pluma.y) / pluma.z; float y = v.y; if (y > 0.0 && y < 1.6) { float cx = 0.55 * y * y + 0.05 * sin(y * 7.0 - T * 0.2), wd = 0.05 + 0.24 * y; float e = exp(-pow((v.x - cx) / wd, 2.0) * 1.6);' +
+    '   float tx = fbm(vec2(v.x * 5.0 - T * 0.02, y * 5.0 - T * 0.07)); c = mix(c, mix(ci[2], ci[3], 0.55) * 0.97, e * smoothstep(0.22, 0.66, tx + 0.22) * smoothstep(1.6, 0.5, y) * smoothstep(0.0, 0.05, y) * pluma.w); } }' +
+    ' if (noche > 0.5) { vec2 g = vec2(az, el) * 95.0; vec2 i = floor(g), f = fract(g) - 0.5; float r = h21(i); vec2 of = vec2(h21(i + 3.1), h21(i + 7.7)) - 0.5; c += vec3(0.9, 0.93, 1.0) * step(0.90, r) * smoothstep(0.11, 0.0, length(f - of * 0.7)) * smoothstep(0.08, 0.4, el) * (r - 0.84) * 6.0; }' +
+    ' c += (h21(gl_FragCoord.xy) - 0.5) / 255.0; o = vec4(c, 1.0); }';
+  var VSQ = CAB + 'layout(location=0) in vec2 p; uniform mat4 vp; uniform mat4 m; out vec2 uv; out vec3 w; void main(){ vec4 q = m * vec4(p.x, 0.0, p.y, 1.0); w = q.xyz; uv = p * 2.0; gl_Position = vp * q; }';
+  var FSQ = CAB + 'in vec2 uv; in vec3 w; uniform vec4 tinta; uniform float radial; uniform vec3 cam; uniform float cerca; uniform float lejos; out vec4 o;' +
+    'void main(){ float a = tinta.a; if (radial > 1.5) { float ang = atan(uv.x, -uv.y), r = length(uv); a *= smoothstep(0.80, 0.35, abs(ang)) * pow(clamp(1.0 - r, 0.0, 1.0), 1.3); } else if (radial > 0.5) a *= pow(clamp(1.0 - length(uv), 0.0, 1.0), 1.6);' +
+    ' o = vec4(tinta.rgb, a * (1.0 - smoothstep(cerca, lejos, length(w - cam)))); }';
+  var VSS = CAB + 'layout(location=0) in vec3 p; layout(location=2) in vec4 a; uniform mat4 vp; uniform mat4 m; uniform vec2 baja; void main(){ vec3 q = p; if (a.y > 0.5) { float s = clamp(((a.y < 1.5 ? baja.x : baja.y) - a.z) / 0.85, 0.0, 1.0); q.y -= s * s * (3.0 - 2.0 * s) * a.w; } gl_Position = vp * m * vec4(q, 1.0); }';
+  var FSS = CAB + 'out vec4 o; void main(){ o = vec4(1.0); }';
+  function prog(v, f) {
+    function sh(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }
+    var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (var i = 0; i < n; i++) { var a = gl.getActiveUniform(p, i), nm = a.name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, a.name); }
+    return { p: p, u: u };
+  }
+  var P1 = prog(VS, FS), PC = prog(VSC, FSC), PQ = prog(VSQ, FSQ), PS = prog(VSS, FSS);
+
+  /* ── La sombra del sol (un mapa de 2048) ── */
+  var SM = window.__captura ? 1024 : 2048, somT = gl.createTexture(), somF = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, somT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SM, SM, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, somF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, somT, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  /* ── Mallas: posición, normal y (tipo, grupo, retraso o semilla, cuánto baja) ── */
+  function Malla() { this.v = []; this.i = []; this.g = [0, 0, 0]; }
+  Malla.prototype.p = function (x, y, z, nx, ny, nz, k) { this.v.push(x, y, z, nx, ny, nz, k, this.g[0], this.g[1], this.g[2]); return this.v.length / 10 - 1; };
+  Malla.prototype.cuad = function (a, b, c, d, n, k) { var o = this.p(a[0], a[1], a[2], n[0], n[1], n[2], k); this.p(b[0], b[1], b[2], n[0], n[1], n[2], k); this.p(c[0], c[1], c[2], n[0], n[1], n[2], k); this.p(d[0], d[1], d[2], n[0], n[1], n[2], k); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); return this; };
+  Malla.prototype.caja = function (cx, cy, cz, sx, sy, sz, k) {
+    var x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2;
+    return this.cuad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], k).cuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], k).cuad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], k)
+      .cuad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], k).cuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], k);
+  };
+  Malla.prototype.plano = function (x0, x1, z0, z1, y, k) { return this.cuad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, 1, 0], k); };
+  /* caja redondeada (tu carro, los carros grises, las personas) */
+  Malla.prototype.redonda = function (cx, cy, cz, sx, sy, sz, r, k, T) {
+    var h = [sx / 2, sy / 2, sz / 2], self = this; r = Math.min(r, h[0], h[1], h[2]) * 0.999; T = T || [0, 0.35, 0.7, 1];
+    function topes(hh) { var s = []; T.forEach(function (t) { s.push(-hh + r * t); }); for (var j = T.length - 1; j >= 0; j--) s.push(hh - r * T[j]); return s.filter(function (v, i, a) { return i === 0 || Math.abs(v - a[i - 1]) > 1e-6; }); }
+    var S = [topes(h[0]), topes(h[1]), topes(h[2])];
+    [[0, 1, 2, 1], [0, 1, 2, -1], [1, 2, 0, 1], [1, 2, 0, -1], [2, 0, 1, 1], [2, 0, 1, -1]].forEach(function (cara) {
+      var ax = cara[2], a = cara[0], b = cara[1], sg = cara[3], o = self.v.length / 10, A = S[a], B = S[b];
+      A.forEach(function (va) { B.forEach(function (vb) {
+        var q = [0, 0, 0]; q[ax] = sg * h[ax]; q[a] = va; q[b] = vb; var inn = [0, 0, 0], d = [0, 0, 0], l = 0;
+        for (var j = 0; j < 3; j++) { inn[j] = lim(q[j], -(h[j] - r), h[j] - r); d[j] = q[j] - inn[j]; l += d[j] * d[j]; }
+        l = Math.sqrt(l); var nv = [0, 0, 0]; if (l < 1e-6) nv[ax] = sg; else for (j = 0; j < 3; j++) nv[j] = d[j] / l;
+        self.p(cx + inn[0] + nv[0] * r, cy + inn[1] + nv[1] * r, cz + inn[2] + nv[2] * r, nv[0], nv[1], nv[2], k);
+      }); });
+      var nb = B.length; for (var ia = 0; ia < A.length - 1; ia++) for (var ib = 0; ib < nb - 1; ib++) { var v0 = o + ia * nb + ib; self.i.push(v0, v0 + 1, v0 + nb, v0 + 1, v0 + nb + 1, v0 + nb); }
+    });
+    return this;
+  };
+  /* un árbol: tronco y copa de bultos suaves */
+  Malla.prototype.arbol = function (x, y, z, e, R) {
+    this.caja(x, y + 1.0 * e, z, 0.2 * e, 2.0 * e, 0.2 * e, K.arbol); var nu = 9, nv = 6, o = this.v.length / 10, f = R() * 6;
+    for (var j = 0; j <= nv; j++) for (var i = 0; i <= nu; i++) { var a = i / nu * 2 * Math.PI, b = j / nv * Math.PI, r = e * (1.25 + 0.13 * Math.sin(a * 3 + f) * Math.sin(b) + 0.10 * Math.sin(b * 5 + f)), nx = Math.sin(b) * Math.cos(a), ny = Math.cos(b), nz = Math.sin(b) * Math.sin(a); this.p(x + nx * r, y + 3.0 * e + ny * r * 1.06, z + nz * r, nx, ny, nz, K.arbol); }
+    for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) { var v0 = o + j * (nu + 1) + i; this.i.push(v0, v0 + 1, v0 + nu + 1, v0 + 1, v0 + nu + 2, v0 + nu + 1); }
+    return this;
+  };
+  Malla.prototype.subir = function () {
+    var a = gl.createVertexArray(), b = gl.createBuffer(), c = gl.createBuffer(); gl.bindVertexArray(a);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(this.i), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
+    gl.bindVertexArray(null); return { a: a, b: b, c: c, n: this.i.length };
+  };
+  function soltar(g) { if (g) { gl.deleteVertexArray(g.a); gl.deleteBuffer(g.b); gl.deleteBuffer(g.c); } }
+  function azar(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / Math.pow(2, 32); }; }
+
+  /* ── La ciudad de cada opción: la calle corre hacia −z y tú te detienes en z = 0 ──
+     A: los edificios más allá de tu destino van aparte (bloque) y se borran en la neblina al llegar. B: los hay, y bajan en cadena (grupo 1). C: los de atrás
+     bajan mientras la cámara te rodea (grupo 2). FRENTE: a cuántos metros de ti empieza lo abierto. */
+  var FRENTE = { A: 54, B: 100, C: 92 };
+  function ciudad(op, medio) {
+    var M = new Malla(), Bq = new Malla(), R = azar(op === 'C' ? 29 : 11), lej = op === 'C' ? 260 : FRENTE[op], cer = op === 'C' ? FRENTE.C : 210, mar = FRENTE[op];
+    var z0 = -lej, z1 = cer; M.g = [0, 0, -1];
+    var gz0 = op === 'C' ? -700 : -mar, gz1 = op === 'C' ? mar : 700;
+    M.plano(-700, 700, gz0, gz1, 0, K.ciudad); M.plano(-7, 7, z0, z1, 0.03, K.calle);
+    for (var q = z0 + 2; q < z1 - 3; q += 9) { M.plano(-3.58, -3.42, q, q + 3, 0.06, K.linea); M.plano(3.42, 3.58, q, q + 3, 0.06, K.linea); }
+    M.plano(-0.28, -0.13, z0, z1, 0.06, K.linea); M.plano(0.13, 0.28, z0, z1, 0.06, K.linea); M.plano(6.7, 6.86, z0, z1, 0.06, K.linea); M.plano(-6.86, -6.7, z0, z1, 0.06, K.linea);
+    [-1, 1].forEach(function (l) { M.caja(l * 10.75, 0.07, (z0 + z1) / 2, 7.5, 0.14, z1 - z0, K.ciudad); });
+    function fila(lado, a, b, grupo, D) { D = D || M;   // edificios de z = a (lejos) a z = b (cerca)
+      var z = a; while (z < b - 5) {
+        var l = Math.min(b - z, 11 + R() * 15), al = 10 + Math.pow(R(), 1.5) * 30; if (op === 'C' && lado > 0 && z > -60 && z < 0) al = 6 + R() * 3.5; var f = 13 + R() * 12, cz = z + l / 2; if (b - z - l < 5) l = b - z;
+        cz = z + l / 2; var ret = grupo === 1 ? Math.max(0, (-cz - 4)) * 0.0105 + (lado < 0 ? 0 : 0.10) : grupo === 2 ? 0.25 + (cz - 18) * 0.0085 + (lado < 0 ? 0 : 0.12) : 0;
+        D.g = grupo ? [grupo, ret, al + 3] : [0, 0, R() * 9];
+        D.caja(lado * (14.5 + f / 2), al / 2, cz, f, al, l - 0.5, K.ciudad); if (R() > 0.45) D.caja(lado * (14.5 + f * 0.55), al + 1, cz, f * 0.4, 2, l * 0.4, K.ciudad);
+        z += l;
+      }
+      M.g = [0, 0, -1];
+    }
+    var cafe = op === 'C' ? (medio === 'pie' ? [-7, 6] : [2, 15]) : [-15, -2];
+    if (op === 'A') { fila(1, 17, 200, 0); fila(-1, 15, 200, 0); fila(1, -50, -17, 1, Bq); fila(1, 1, 17, 1, Bq); fila(-1, -50, 15, 1, Bq); }
+    if (op === 'B') { fila(1, -94, -18, 1); fila(1, 1, 17, 1); fila(1, 17, 200, 0); fila(-1, -94, 14, 1); fila(-1, 15, 200, 0); }
+    if (op === 'C') { fila(1, -250, medio === 'pie' ? -9 : 0, 0); fila(1, medio === 'pie' ? 8 : 17, 86, 2); fila(-1, -250, -27, 0); fila(-1, 27, 86, 2); M.g = [0, 0, 2.7]; for (q = -40; q < 60; q += 17) M.caja(44 + R() * 6, 5.5 + R() * 3, q, 15, 12 + R() * 7, 15.5, K.ciudad); M.g = [0, 0, -1]; }
+    /* Tu destino: la cafetería, con su toldo coral y luz adentro */
+    var c0 = cafe[0], c1 = cafe[1], cm = (c0 + c1) / 2, cl = c1 - c0; M.g = [0, 0, -1];
+    M.caja(20.5, 3.6, cm, 12, 7.2, cl, K.cafe); M.caja(20.5, 7.35, cm, 12.5, 0.3, cl + 0.5, K.cafe);
+    for (var v = c0 + 1.2; v < c1 - 2; v += 3.05) { M.caja(14.48, 1.75, v + 1.25, 0.08, 2.3, 2.5, K.ventana); M.caja(14.48, 5.1, v + 1.25, 0.08, 1.5, 1.5, K.ventana); }
+    for (v = 16.2; v < 24; v += 3.2) { var cara = op === 'C' ? c0 - 0.02 : c1 + 0.02; M.caja(v + 0.8, 1.75, cara, 2.2, 2.2, 0.08, K.ventana); }
+    for (v = 0; v < 12; v++) { var a = c0 + 0.4 + v * (cl - 0.8) / 12, b = a + (cl - 0.8) / 12, kt = v % 2 ? K.tu : K.alma; M.cuad([14.45, 3.75, a], [14.45, 3.75, b], [12.5, 2.95, b], [12.5, 2.95, a], [-0.38, 0.92, 0], kt); M.cuad([12.5, 2.95, a], [12.5, 2.95, b], [12.5, 2.66, b], [12.5, 2.66, a], [-1, 0, 0], kt); }
+    [c0 + 0.4, c1 - 0.4].forEach(function (zz) { M.cuad([14.45, 3.75, zz], [12.5, 2.95, zz], [12.5, 2.66, zz], [14.45, 2.66, zz], [0, 0, zz === c0 + 0.4 ? -1 : 1], K.alma); });
+    [c0 + 2.4, c1 - 2.6].forEach(function (zz) { M.caja(12.9, 0.85, zz, 0.9, 0.06, 0.9, K.tu); M.caja(12.9, 0.45, zz, 0.08, 0.75, 0.08, K.cafe); M.caja(12.9, 0.5, zz - 0.95, 0.42, 0.06, 0.42, K.tu); M.caja(12.9, 0.5, zz + 0.95, 0.42, 0.06, 0.42, K.tu); });
+    /* faroles y árboles de la banqueta */
+    for (v = op === 'C' ? -60 : -24; v < 120; v += 24) { if (v > z1 - 6 || v < z0) continue; [-1, 1].forEach(function (l) { if (l < 0 || v + 9 < -4 || v + 9 > 34) { M.caja(l * 7.9, 2.9, v + 9, 0.13, 5.8, 0.13, K.arbol); M.caja(l * 7.3, 5.8, v + 9, 1.3, 0.12, 0.2, K.farol); } if (l < 0 || Math.abs(v + 21 - 8) > 24) M.arbol(l * 8.6, 0.14, v + 21, 0.95, R); }); }
+    return { fijo: M.subir(), bloque: Bq.v.length ? Bq.subir() : null };
+  }
+
+  /* ── El fondo de cada lugar, en coordenadas del frente: z = 0 donde se abre, −z hacia lo lejos ── */
+  function ruido(x) { var i = Math.floor(x), f = x - i; f = f * f * (3 - 2 * f); var h = function (n) { var s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }; return mez(h(i), h(i + 1), f); }
+  function cresta(x) { return 1 - Math.abs(2 * ruido(x) - 1); }
+  function volcan(M, cx, cz, H, Rb, s, corte) {
+    var na = 220, nr = 64, o = M.v.length / 10, k = 2.35, e1 = Math.exp(-k), P = [];
+    function alt(a, r) { var b = (Math.exp(-k * r) - e1) / (1 - e1), aw = a + 1.3 * (ruido(r * 9 + s) - 0.5) + 0.5 * (ruido(r * 23 + a) - 0.5), g = cresta(aw * 1.9 + s) * 0.62 + cresta(aw * 4.3 + s * 2) * 0.28 + cresta(aw * 9 + s * 3 + r * 6) * 0.10 * Math.min(1, r * 5); var h = H * (b + (g - 0.5) * 0.135 * Math.pow(Math.min(1, r * 3.0), 1.3) * (1 - r) * (0.35 + b) + 0.03 * (ruido(a * 0.9 + s * 5) - 0.5) * b); return Math.min(h, H * corte + (r < 0.05 ? H * 0.012 * Math.sin(a * 2 + s) : 0)); }
+    for (var j = 0; j <= nr; j++) for (var i = 0; i <= na; i++) { var a = (i % na) / na * 2 * Math.PI, r = Math.pow(j / nr, 1.5), A = a * 180 / Math.PI / 20; P.push([cx + Math.cos(a) * r * Rb, alt(A, r) - 3, cz + Math.sin(a) * r * Rb]); }
+    terreno(M, P, na + 1, nr + 1, o);
+  }
+  function terreno(M, P, w, h, o) {
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+      var a = P[j * w + Math.max(0, i - 1)], b = P[j * w + Math.min(w - 1, i + 1)], c = P[Math.max(0, j - 1) * w + i], d = P[Math.min(h - 1, j + 1) * w + i];
+      var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]) || 1; if (n[1] < 0) l = -l;
+      var q = P[j * w + i]; M.p(q[0], q[1], q[2], n[0] / l, n[1] / l, n[2] / l, K.ciudad);
+    }
+    for (j = 0; j < h - 1; j++) for (i = 0; i < w - 1; i++) { var v0 = o + j * w + i; M.i.push(v0, v0 + 1, v0 + w, v0 + 1, v0 + w + 1, v0 + w); }
+  }
+  function cerros(M, z0, z1, H, s, x0, x1, perfil) {
+    var w = 240, h = 12, P = [], o = M.v.length / 10;
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) { var x = mez(x0, x1, i / (w - 1)), t = j / (h - 1), e = Math.sin(t * Math.PI * 0.5), p = perfil ? perfil(i / (w - 1)) : 1; P.push([x, H * e * p * (0.35 + 0.5 * ruido(x / (H * 5.2) + s) + 0.22 * ruido(x / (H * 1.9) + s * 2) + 0.07 * ruido(x / (H * 0.55) + s * 3)) - 2, mez(z0, z1, t)]); }
+    terreno(M, P, w, h, o);
+  }
+  function fondo(lugar) {
+    var M = new Malla(), T = new Malla(), S = new Malla(), R = azar(5), r = { vela: null }; M.g = T.g = [0, 0, -1];
+    /* la avenida que cruza y la banqueta de enfrente, iguales en los tres */
+    var fin = lugar === 'mar' ? -24 : -900;
+    M.plano(-700, 700, fin, 0, 0, K.ciudad); M.plano(-400, 400, -12, -1.5, 0.03, K.calle);
+    for (var x = -200; x < 200; x += 9) M.plano(x, x + 3, -6.83, -6.67, 0.06, K.linea);
+    M.plano(-400, 400, -1.95, -1.8, 0.06, K.linea); M.plano(-400, 400, -11.7, -11.55, 0.06, K.linea);
+    M.caja(0, 0.07, lugar === 'mar' ? -18 : -15, 800, 0.14, lugar === 'mar' ? 12 : 6, K.ciudad);
+    for (x = -6; x <= 6; x += 1.2) M.plano(x - 0.3, x + 0.3, -1.4, 1.2, 0.07, K.linea);
+    for (x = -126; x <= 126; x += 21) { M.caja(x + 4, 3, -13, 0.13, 6, 0.13, K.arbol); M.caja(x + 4, 6, -12.4, 0.2, 0.12, 1.4, K.farol); }
+    if (lugar === 'mar') {
+      M.caja(0, 1.12, -23.6, 500, 0.07, 0.07, K.tu); M.caja(0, 0.66, -23.6, 500, 0.04, 0.04, K.tu);
+      for (x = -120; x <= 120; x += 3) M.caja(x, 0.62, -23.6, 0.07, 1.05, 0.07, K.tu);
+      for (x = -112; x <= 112; x += 21) { M.caja(x, 0.55, -21.4, 2.1, 0.1, 0.5, K.linea); M.caja(x, 0.9, -21.15, 2.1, 0.45, 0.08, K.linea); M.caja(x - 0.8, 0.33, -21.4, 0.1, 0.4, 0.4, K.linea); M.caja(x + 0.8, 0.33, -21.4, 0.1, 0.4, 0.4, K.linea); }
+      [-58, -44, -23, 27, 46, 63, 92].forEach(function (a) { M.arbol(a, 0.14, -18.4, 1.25, R); });
+      cerros(T, -2300, -2900, 190, 3.3, -300, 3200, function (u) { return Math.pow(suave(u * 2.4), 1.1); }); cerros(T, -1500, -1900, 110, 8.1, 420, 2600, function (u) { return suave(u * 2.2); }); cerros(T, -3000, -3400, 120, 5.2, -3600, -500, function (u) { return suave((1 - u) * 2.2); });
+      r.mar = new Malla().plano(-3900, 3900, -3900, -23.9, -6, 0).subir();
+      var B = new Malla(); B.g = [0, 0, -1]; B.redonda(0, 0.45, 0, 7.6, 1.1, 2.1, 0.5, K.tu); B.caja(0.3, 5.9, 0, 0.11, 10, 0.11, K.tu); B.cuad([0.1, 1.6, 0], [0.1, 10.7, 0], [-3.3, 1.7, 0.35], [-3.3, 1.7, 0.35], [0, 0, 1], K.tu); B.cuad([0.6, 1.5, 0], [0.5, 9.8, 0], [3.6, 1.3, 0.2], [3.6, 1.3, 0.2], [0, 0, 1], K.tu); r.vela = B.subir();
+    } else {
+      for (var n = 0; n < 150; n++) { var a = (R() - 0.5) * 2, d = 20 + Math.pow(R(), 1.5) * 330; M.arbol(a * (34 + d * 0.9), 0, -d, 1.0 + R() * 0.75 + d * 0.0022, R); }
+      M.plano(-2.2, 2.2, -120, -18, 0.05, K.linea);
+      if (lugar === 'volcanes') {
+        for (n = 0; n < 130; n++) { d = 130 + R() * 330; x = (R() - 0.5) * 2 * (80 + d * 0.8); var hh = 4 + R() * 5; M.g = [0, 0, R() * 9]; M.caja(x, hh / 2, -d, 9 + R() * 9, hh, 9 + R() * 8, K.ciudad); } M.g = [0, 0, -1];
+        cerros(T, -430, -700, 46, 2.2, -1500, 1500); cerros(T, -760, -1150, 92, 6.4, -2200, 2200);
+        volcan(T, 440, -1720, 570, 1350, 2.3, 0.965); volcan(T, -560, -2350, 430, 1150, 7.7, 0.955); volcan(T, -980, -2500, 500, 1250, 5.1, 0.97);
+        r.cima = [-560, 410, -2350];
+      } else {
+        cerros(T, -1900, -2500, 210, 4.4, -3600, 3600);
+        for (n = 0; n < 420; n++) { d = 330 + R() * 950; x = 90 + (R() + R() + R() - 1.5) * (430 + d * 0.5); var cen = Math.exp(-Math.pow((x - 130 - (d - 330) * 0.16) / 210, 2)), al = 14 + R() * 32 + cen * Math.pow(R(), 1.3) * 215, an = 16 + R() * 20; S.g = [0, 0, R() * 9]; S.caja(x, al / 2, -d, an, al, an * (0.7 + R() * 0.5), K.ciudad); if (al > 80 && R() > 0.4) { S.caja(x, al + 5, -d, an * 0.55, 10, an * 0.5, K.ciudad); if (R() > 0.5) S.caja(x, al + 19, -d, 1.1, 20, 1.1, K.ciudad); } }
+        for (n = 0; n < 150; n++) { d = 120 + R() * 220; x = (R() - 0.5) * 2 * (90 + d); al = 6 + R() * 13; S.g = [0, 0, R() * 9]; S.caja(x, al / 2, -d, 10 + R() * 10, al, 10 + R() * 9, K.ciudad); }
+      }
+    }
+    r.cerca = M.subir(); r.lejos = T.v.length ? T.subir() : null; r.torres = S.v.length ? S.subir() : null; return r;
+  }
+  var tonto = [0, 0, -1];
+  function pieza(f) { var m = new Malla(); m.g = tonto; f(m); return m.subir(); }
+  var gTuyo = pieza(function (m) { m.redonda(0, 0.56, 0, 1.84, 0.74, 4.5, 0.22, K.tu).redonda(0, 1.15, 0.25, 1.56, 0.52, 2.5, 0.2, K.vidrio).redonda(-0.62, 0.72, 2.27, 0.42, 0.1, 0.08, 0.03, K.freno, [0, 1]).redonda(0.62, 0.72, 2.27, 0.42, 0.1, 0.08, 0.03, K.freno, [0, 1]).redonda(-0.62, 0.66, -2.24, 0.42, 0.12, 0.08, 0.03, K.farol, [0, 1]).redonda(0.62, 0.66, -2.24, 0.42, 0.12, 0.08, 0.03, K.farol, [0, 1]); [[-0.86, -1.4], [0.86, -1.4], [-0.86, 1.4], [0.86, 1.4]].forEach(function (q) { m.redonda(q[0], 0.33, q[1], 0.22, 0.66, 0.66, 0.3, K.calle, [0, 0.5, 1]); }); });
+  var gCarro = pieza(function (m) { m.redonda(0, 0.58, 0, 1.82, 0.72, 4.5, 0.26, K.linea).redonda(0, 1.12, 0.25, 1.56, 0.5, 2.5, 0.22, K.linea); [[-0.86, -1.4], [0.86, -1.4], [-0.86, 1.4], [0.86, 1.4]].forEach(function (q) { m.redonda(q[0], 0.33, q[1], 0.2, 0.62, 0.62, 0.28, K.calle, [0, 1]); }); });
+  var gPersona = pieza(function (m) { m.redonda(0, 0.72, 0, 0.42, 1.36, 0.34, 0.17, K.linea, [0, 0.5, 1]).redonda(0, 1.58, 0, 0.27, 0.3, 0.27, 0.13, K.linea, [0, 0.5, 1]); });
+  var gQ = (function () { var a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); return a; })();
+  var vacio = gl.createVertexArray();
+
+  /* ── Cuentas de matrices ── */
+  function persp(f, asp, n, l) { var t = 1 / Math.tan(f / 2), nf = 1 / (n - l); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (l + n) * nf, -1, 0, 0, 2 * l * n * nf, 0]; }
+  function orto(w, h, n, l) { return [1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / (l - n), 0, 0, 0, -(l + n) / (l - n), 1]; }
+  function ejes(d) { var z = [-d[0], -d[1], -d[2]], l = Math.hypot(z[2], z[0]), x = [z[2] / l, 0, -z[0] / l]; return { x: x, y: [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], z: z }; }
+  function vista(e, j) { var x = j.x, y = j.y, z = j.z; return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]; }
+  function mul(a, b) { var o = new Array(16); for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { var s = 0; for (var k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+  function pon(x, y, z, g, sx, sz, sy) { var c = Math.cos(g || 0), s = Math.sin(g || 0); sx = sx || 1; sz = sz || 1; return [c * sx, 0, -s * sx, 0, 0, sy || 1, 0, 0, s * sz, 0, c * sz, 0, x, y, z, 1]; }
+
+  /* ── El viaje: la misma escena corre con un solo reloj (segundos desde que empieza) ── */
+  var V = { t: 0, largo: 120, fin: false, fundido: 0, vivo: true, primera: true }, C = { ciudad: null, kCiudad: '', fondo: null, kFondo: '' };
+  var VEL = { carro: 12, pie: 1.45 }, FRENA = { carro: 4.6, pie: 1.3 }, EXP = 1.4;
+  function viaje(t) {   // dónde vas (metros que faltan) y a qué velocidad, en el segundo t
+    var m = E.medio, v0 = VEL[m], Tb = FRENA[m], db = v0 * Tb / (EXP + 1), Tc = (V.largo - db) / v0, Ta = Tc + Tb;
+    if (t <= Tc) return { s: V.largo - v0 * t, v: v0, Ta: Ta };
+    var u = lim((t - Tc) / Tb, 0, 1); return { s: db * Math.pow(1 - u, EXP + 1), v: v0 * Math.pow(1 - u, EXP), Ta: Ta };
+  }
+  function gesto(t) { return t - (viaje(t).Ta - ANTES[E.medio]); }   // segundos desde que arranca la llegada
+  function armar() {
+    var k = E.op + E.medio; if (k !== C.kCiudad) { if (C.ciudad) { soltar(C.ciudad.fijo); soltar(C.ciudad.bloque); } C.ciudad = ciudad(E.op, E.medio); C.kCiudad = k; }
+    if (E.lugar !== C.kFondo) { if (C.fondo) ['cerca', 'lejos', 'torres', 'mar', 'vela'].forEach(function (q) { soltar(C.fondo[q]); }); C.fondo = fondo(E.lugar); C.kFondo = E.lugar; }
+  }
+  var PX = { carro: 5.25, pie: 10.7 };
+  function camara(G, vertical) {
+    var h = HOY[E.medio][vertical ? 'v' : 'h'], f = FIN[E.op][E.medio][vertical ? 'v' : 'h'], e = G <= 0 ? 0 : (E.quieto ? 1 : curva(E.op, G));
+    var cab0 = -Math.atan2(h[1], h[0] + h[2]) / rad, r = { atras: mez(h[0], f.atras, e), alto: mez(h[1], f.alto, e), az: mez(0, f.az, e), giro: mez(0, f.giro, e), cab: mez(cab0, f.cab, e), ap: mez(h[3], f.ap, e), e: e };
+    if (E.op === 'C') { var b = Math.sin(lim(e, 0, 1) * Math.PI); r.atras -= b * (E.medio === 'carro' ? 6.5 : 0.6); r.cab -= b * 5; }   // a media vuelta se acerca, para no cruzar las fachadas
+    return r;
+  }
+
+  /* Si el aparato no alcanza, baja solo la resolución del dibujo (y repinta la sombra cada tercer cuadro), nunca el ritmo */
+  var TIEMPO = 0, CAL = { k: 1, n: 0, s: 0, c: 0 };
+  function calidad(ms) { if (ms > 400) return; CAL.n++; CAL.s += ms; if (CAL.n < 10) return; var m = CAL.s / CAL.n; CAL.n = CAL.s = 0; CAL.lento = CAL.k < 0.31 && m > 45; if (m > 26 && CAL.k > 0.31) CAL.k = Math.max(0.3, CAL.k * Math.max(0.55, Math.sqrt(20 / m))); }
+
+  function unif(P, F) {
+    var u = P.u, i; if (u.ci) { var a = []; for (i = 0; i < 5; i++) a = a.concat(hx(F.cielo[i])); gl.uniform3fv(u.ci, a); }
+    gl.uniform3fv(u.L, F.L); gl.uniform3fv(u.solc, F.sol.map(function (x) { return x * F.fuerza; })); gl.uniform1f(u.noche, E.fase === 'noche' ? 1 : 0); gl.uniform1f(u.T, TIEMPO);
+  }
+  var estado = {};
+  function pintar() {
+    armar();
+    var r = window.__escala || Math.min(window.devicePixelRatio || 1, 2) * CAL.k, W = Math.max(1, Math.round(cv.clientWidth * r)), H = Math.max(1, Math.round(cv.clientHeight * r)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var F = FASES[E.fase], esp = E.op === 'C' ? -1 : 1, vj = viaje(V.t), G = vj.Ta ? V.t - (vj.Ta - ANTES[E.medio]) : 0, vertical = W < H * 1.25, cm = camara(G, vertical);
+    F.L = [Math.sin(F.az * rad) * Math.cos(F.el * rad), Math.sin(F.el * rad), -Math.cos(F.az * rad) * Math.cos(F.el * rad) * esp];
+    var tx = PX[E.medio], tz = vj.s, az = cm.az * rad, CAM = [tx - Math.sin(az) * cm.atras, cm.alto, tz + Math.cos(az) * cm.atras];
+    var yaw = (cm.az + cm.giro) * rad, cb = cm.cab * rad, DIR = [Math.sin(yaw) * Math.cos(cb), Math.sin(cb), -Math.cos(yaw) * Math.cos(cb)], J = ejes(DIR), ap = cm.ap * rad;
+    var VP = mul(persp(ap, W / H, 0.5, 4200), vista(CAM, J)), e = lim(cm.e, 0, 1), pie = E.medio === 'pie';
+    var cerca = mez(pie ? 40 : 70, 150, e), lejos = mez(pie ? 200 : 300, 1500, e), velo = mez(0.75, 0.0, suave(e * 1.1));
+    var gs = E.quieto && G > 0 ? 9 : Math.max(0, G), baja = [E.op === 'B' ? gs : 0, E.op === 'C' ? gs : 0];
+    var base = hx(F.base), neg = [0, 0, 0], bl = [1, 1, 1], lin = mc(base, bl, 0.16), pal = [base, mc(base, neg, 0.05), lin, TU, mc(base, hx('#C3C6D0'), 0.35), ALMA, mc(base, TU, 0.38), [1, 0.8, 0.5], lin, mc(base, neg, 0.12), ALMA];
+    var mF = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, esp, 0, 0, 0, -FRENTE[E.op] * esp, 1], I = pon(0, 0, 0), corre = pie ? (E.lugar === 'ciudad' ? -210 : -520) : 0, mL = mF.slice(); mL[12] = corre;
+    /* lo que se mueve: carros, personas y tú (se pintan dos veces: en la sombra y en la escena) */
+    var cosas = [], n, q;
+    for (n = 0; n < 7; n++) { q = ((n * 41 + TIEMPO * 9.5 + 500) % 290) - 130; var zc = E.op === 'A' ? q - 2 : q; if (E.op === 'A' && zc < -26) continue; if (E.op === 'C' && zc > 84) continue; if (E.op === 'B' && zc < -94) continue; cosas.push([gCarro, pon(n % 2 ? -5.25 : -1.75, 0, zc, Math.PI), [n % 2 ? -5.25 : -1.75, zc, 2.9, 5.6]]); }
+    for (n = 0; n < 5; n++) { q = ((n * 53 + TIEMPO * (n % 2 ? 8.5 : -7.5) + 900) % 260) - 130; var zv = (-FRENTE[E.op] - (n % 2 ? 9.2 : 4.3)) * esp; cosas.push([gCarro, pon(q, 0, zv, Math.PI / 2), [q, zv, 5.6, 2.9]]); }
+    for (n = 0; n < 22; n++) { var lado = n % 2 ? -1 : 1, sen = n % 3 ? 1 : -1; q = ((n * 37.7 + TIEMPO * 1.25 * sen + 1000) % 210) - 90; if (E.op === 'A' && q < -26) continue; if (E.op === 'C' && q > 84) continue; var px = lado * (9.1 + (n * 7 % 5) * 0.75); if (lado > 0 && pie && Math.abs(px - tx) < 1.3) px = 13.2; cosas.push([gPersona, pon(px, 0.14 + Math.abs(Math.sin(TIEMPO * 5 + n)) * 0.035, q, sen > 0 ? 0 : Math.PI), [px, q, 0.9, 0.9]]); }
+    for (n = 0; n < 11; n++) { q = ((n * 23.3 + TIEMPO * 1.1 * (n % 2 ? 1 : -1) + 900) % 150) - 70; var zp = (-FRENTE[E.op] - 15.5 - (n * 5 % 4) * 1.1) * esp; cosas.push([gPersona, pon(q, 0.14 + Math.abs(Math.sin(TIEMPO * 5 + n)) * 0.035, zp, Math.PI / 2), [q, zp, 0.9, 0.9]]); }
+    if (!pie) cosas.push([gTuyo, pon(tx, 0, tz), null]);
+
+    /* 1 · la sombra */
+    var cx = 0, cz = E.op === 'C' ? 12 : (E.op === 'B' ? -18 : lim(tz * 0.8, 0, 60) + 8), jl = ejes([-F.L[0], -F.L[1], -F.L[2]]), LV = mul(orto(E.op === 'B' ? 88 : 74, E.op === 'B' ? 64 : 56, 1, 620), vista([cx + F.L[0] * 300, F.L[1] * 300 + 8, cz + F.L[2] * 300], jl));
+    if (CAL.k > 0.7 || CAL.c++ % 3 === 0 || !CAL.lv) { CAL.lv = LV;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, somF); gl.viewport(0, 0, SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
+    gl.useProgram(PS.p); gl.uniformMatrix4fv(PS.u.vp, false, LV); gl.uniform2fv(PS.u.baja, baja);
+    function s(g, m) { gl.uniformMatrix4fv(PS.u.m, false, m); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
+    s(C.ciudad.fijo, I); if (C.ciudad.bloque) { gl.uniform2f(PS.u.baja, gs, 0); s(C.ciudad.bloque, I); gl.uniform2fv(PS.u.baja, baja); } s(C.fondo.cerca, mF); cosas.forEach(function (o) { s(o[0], o[1]); });
+    gl.disable(gl.POLYGON_OFFSET_FILL); } LV = CAL.lv; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    /* 2 · el cielo */
+    gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.useProgram(PC.p); unif(PC, F); var ta = Math.tan(ap / 2);
+    gl.uniform2f(PC.u.res, W, H); gl.uniform3fv(PC.u.bx, J.x); gl.uniform3fv(PC.u.by, J.y); gl.uniform3fv(PC.u.bz, J.z); gl.uniform2f(PC.u.tg, ta * W / H, ta); gl.uniform1f(PC.u.nubes, E.fase === 'noche' ? 0.55 : 1);
+    var plu = [0, 0, 1, 0]; if (C.fondo.cima) { var k0 = C.fondo.cima, pp = [k0[0] + corre - CAM[0], k0[1] - CAM[1], (k0[2] - FRENTE[E.op]) * esp - CAM[2]], dl = Math.hypot(pp[0], pp[2]); plu = [Math.atan2(pp[0], -pp[2]), Math.atan2(pp[1], dl), 0.10, 0.75 * (1 - velo * 0.8)]; }
+    gl.uniform4fv(PC.u.pluma, plu); gl.bindVertexArray(vacio); gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    /* 3 · la escena */
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.useProgram(P1.p); var U = P1.u; unif(P1, F); var pl = []; pal.forEach(function (c) { pl = pl.concat(c); }); gl.uniform3fv(U.pal, pl);
+    gl.uniformMatrix4fv(U.vp, false, VP); gl.uniformMatrix4fv(U.lvp, false, LV); gl.uniform2fv(U.baja, baja); gl.uniform3fv(U.cam, CAM); gl.uniform3fv(U.amb, F.amb); gl.uniform1f(U.cerca, cerca); gl.uniform1f(U.lejos, lejos); gl.uniform1f(U.velo, velo); gl.uniform1f(U.luces, F.luces); gl.uniform1f(U.spec, SPEC); gl.uniform1f(U.rim, RIM); gl.uniform3fv(U.deep, hx(F.deep));
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, somT); gl.uniform1i(U.som, 0);
+    /* el golpe de llegada: una onda coral en el piso, una vez, cuando te detienes (sin sacudir ni destellar) */
+    var to = V.t - vj.Ta + 0.35, ond = [tx, tz, 0, 0]; if (to > 0 && to < 1.5 && !E.quieto) { var uo = to / 1.5; ond[2] = (pie ? 7 : 20) * (1 - Math.pow(1 - uo, 2.4)); ond[3] = 0.30 * Math.pow(1 - uo, 1.6) * suave(to / 0.12); }
+    gl.uniform4fv(U.onda, ond);
+    function d(g, m, modo) { if (!g) return; gl.uniform1i(U.modo, modo || 0); gl.uniformMatrix4fv(U.m, false, m); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
+    gl.uniform1f(U.alfa, 1); d(C.ciudad.fijo, I); d(C.fondo.cerca, mF); d(C.fondo.torres, mL, 2); d(C.fondo.lejos, mL, 1); d(C.fondo.mar, mF, 3); cosas.forEach(function (o) { d(o[0], o[1]); });
+    if (C.fondo.vela) [[40, -95, 0.5, 1], [-9, -165, -0.4, 1.1], [92, -260, 0.9, 1.3]].forEach(function (b, i) { var g = b[2], bal = Math.sin(TIEMPO * 0.7 + i * 2) * 0.05; var m = pon(b[0] + TIEMPO * 0.25 * (i % 2 ? -1 : 1), -6 + Math.sin(TIEMPO * 0.9 + i) * 0.12, (b[1] - FRENTE[E.op]) * esp, g, b[3], b[3], b[3]); m[4] = bal; d(C.fondo.vela, m); });
+
+    var ab = 1 - suave(G / 0.75); if (E.quieto && G > 0) ab = 0;   // A: la cuadra de adelante se borra (primero su profundidad, para que no se transparente por dentro)
+    if (C.ciudad.bloque && ab > 0.004) { gl.uniform2f(U.baja, 0, 0); if (ab < 0.999) { gl.colorMask(false, false, false, false); d(C.ciudad.bloque, I); gl.colorMask(true, true, true, true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL); gl.uniform1f(U.alfa, ab); } d(C.ciudad.bloque, I); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.uniform1f(U.alfa, 1); }
+
+    /* 4 · lo que se pinta encima del piso: sombras de contacto, tu ruta, la luz de Alma */
+    gl.useProgram(PQ.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(gQ); gl.uniformMatrix4fv(PQ.u.vp, false, VP); gl.uniform3fv(PQ.u.cam, CAM); gl.uniform1f(PQ.u.cerca, cerca); gl.uniform1f(PQ.u.lejos, lejos);
+    function c(m, t, rd) { gl.uniformMatrix4fv(PQ.u.m, false, m); gl.uniform4fv(PQ.u.tinta, t); gl.uniform1f(PQ.u.radial, rd || 0); gl.drawArrays(gl.TRIANGLES, 0, 6); }
+    var yp = pie ? 0.17 : 0.07; cosas.forEach(function (o) { if (o[2]) c(pon(o[2][0], Math.abs(o[2][0]) > 7 ? 0.16 : 0.07, o[2][1], 0, o[2][2], o[2][3]), [0, 0, 0, 0.5], 1); });
+    var ra = 1 - suave(G / 0.6), lr = Math.max(0.01, tz), zr = tz / 2; if (ra > 0.01 && tz > 0.3) {
+      if (pie) { c(pon(tx, 0.17, zr, 0, 1.2, lr), [RUTA[0], RUTA[1], RUTA[2], 0.28 * ra]); c(pon(tx, 0.18, zr, 0, 0.32, lr), [RUTA[0], RUTA[1], RUTA[2], 0.95 * ra]); }
+      else { c(pon(tx, 0.08, zr, 0, 3.1, lr), [RUTA[0], RUTA[1], RUTA[2], 0.2 * ra]); [-1.55, 1.55].forEach(function (o) { c(pon(tx + o, 0.09, zr, 0, 0.26, lr), [RUTA[0], RUTA[1], RUTA[2], 0.98 * ra]); }); }
+    }
+    c(pon(tx, yp + 0.03, tz, 0, pie ? 11 : 28, pie ? 11 : 28), [ALMA[0], ALMA[1], ALMA[2], 0.34 * ra], 2);
+    if (!pie) c(pon(tx, yp + 0.02, tz, 0, 3.4, 6), [0, 0, 0, 0.55], 1);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE); var lc = F.luces * 0.5 + 0.06, zca = E.op === 'C' ? (pie ? -0.5 : 8.5) : -8.5;
+    c(pon(12.4, 0.19, zca, 0, 10, 21), [1, 0.66, 0.36, lc * 0.9], 1); c(pon(tx, yp + 0.04, tz, 0, pie ? 3.4 : 7.5, pie ? 3.4 : 9), [ALMA[0], ALMA[1], ALMA[2], 0.34], 1);
+    if (!pie && F.luces > 0.3) c(pon(tx, 0.1, tz - 9.5, 0, 9, 17), [1, 0.9, 0.72, 0.28 * F.luces], 1);
+    if (F.luces > 0.3) for (n = -5; n <= 5; n++) c(pon(n * 21 + 4, 0.18, (-FRENTE[E.op] - 11.8) * esp, 0, 13, 11), [1, 0.82, 0.58, 0.26 * F.luces], 1);
+    gl.disable(gl.BLEND); gl.depthMask(true); gl.bindVertexArray(null);
+
+    /* 5 · Alma (la roca de siempre) y las tarjetas, con el mismo reloj */
+    function proy(x, y, z) { var w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15]; return w <= 0.1 ? null : [(VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) / w * 0.5 + 0.5, 0.5 - (VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) / w * 0.5, w]; }
+    var cw = cv.clientWidth, ch = cv.clientHeight, ya = (pie ? 1.14 : 2.25) + (E.quieto ? 0 : 0.05 * Math.sin(TIEMPO * 2 * Math.PI / 2.4)), p = proy(tx, ya, tz), al = $('alma');
+    if (p) { var tam = (pie ? 0.74 : 0.95) * ch / (2 * ta * p[2]); al.style.transform = 'translate(' + (p[0] * cw - 50).toFixed(2) + 'px,' + (p[1] * ch - 50).toFixed(2) + 'px) scale(' + (tam / 100).toFixed(4) + ')'; al.style.opacity = 1; } else al.style.opacity = 0;
+    var pc = proy(14.3, E.op === 'C' ? 8.9 : 9.0, E.op === 'C' ? (pie ? 1 : 5) : -4), et = $('destino'), oe = pc && pc[2] < 90 ? 1 - suave((pc[2] - 60) / 30) : 0; if (pc) { var mx = et.offsetWidth / 2 + 8, qx = pc[0] * cw, fu = qx < -60 || qx > cw + 90 || pc[1] < 0.06; if (fu) oe = 0; et.style.transform = 'translate(' + (lim(qx, mx, cw - mx) - et.offsetWidth / 2).toFixed(1) + 'px,' + (pc[1] * ch - 34).toFixed(1) + 'px)'; if (pc[1] < 0.2 && G < 0.2) oe = 0; } et.style.opacity = oe.toFixed(3);
+    tarjetas(vj, G, pie);
+    estado = { G: G, t: V.t, s: vj.s, v: vj.v, cam: cm, pos: CAM, horizonte: 0.5 + Math.tan(cb) / ta * 0.5 };
+  }
+
+  /* ── Las tarjetas: salen del camino al arrancar y el texto entra cuando la cámara ya se asentó ── */
+  var ult = {}; function texto(id, v) { if (ult[id] !== v) { ult[id] = v; $(id).textContent = v; } }
+  function sale(id, G, ret, dx, dy) { var x = E.quieto ? suave(G / 0.2) : suave((G - ret) / 0.34), n = $(id); n.style.opacity = (1 - x).toFixed(3); n.style.transform = E.quieto ? 'none' : 'translate(' + (dx * x).toFixed(1) + 'px,' + (dy * x).toFixed(1) + 'px)'; n.style.visibility = x >= 1 ? 'hidden' : 'visible'; }
+  function tarjetas(vj, G, pie) {
+    var m = Math.round(vj.s / 10) * 10; if (vj.s < 20) m = Math.ceil(vj.s);
+    texto('faltan', vj.s < 1.5 ? 'Aquí es' : 'En ' + m + ' m'); texto('restante', Math.max(0, m) + ' m'); texto('kmh', pie ? (vj.v * 3.6).toFixed(1).replace('.', ',') : String(Math.round(vj.v * 3.6))); $('limite').style.display = pie ? 'none' : '';
+    sale('giro', G, 0, 0, -26); sale('velocidad', G, 0.05, -26, 0); sale('mini', G, 0.08, -18, 14); sale('datos', G, 0, 0, 6);
+    var ent = E.quieto ? suave((G - 0.5) / 0.25) : suave((G - DUR[E.op] + 0.12) / 0.36), l = $('llegaste'), o = $('otra');
+    l.style.opacity = ent.toFixed(3); l.style.transform = E.quieto ? 'none' : 'translateY(' + ((1 - ent) * 8).toFixed(1) + 'px)'; l.style.visibility = ent > 0 ? 'visible' : 'hidden';
+    var cj = E.quieto ? 0 : Math.min(suave(G / 0.42), 1 - suave((G - DUR[E.op] + 0.34) / 0.42)), ab = $('abajo'), an = ab.offsetWidth - $('terminar').offsetWidth - 24; $('fondo-abajo').style.left = (an * cj).toFixed(1) + 'px';
+    o.style.opacity = ent.toFixed(3); o.style.visibility = ent > 0.02 && !V.fin ? 'visible' : 'hidden';
+    if (ent >= 1 && ult.dicho !== V.n) { ult.dicho = V.n; $('aviso').textContent = 'Llegaste a la cafetería'; }
+    $('camino').style.transform = 'translateY(' + (lim(vj.s / V.largo, 0, 1) * 30).toFixed(1) + 'px)';
+    var fd = $('fundido'), x = 0; if (E.quieto && G > -0.22) x = G < 0 ? suave((G + 0.22) / 0.2) : 1 - suave((G - 0.05) / 0.35); fd.style.opacity = x.toFixed(3); fd.style.visibility = x > 0 ? 'visible' : 'hidden'; fd.style.background = FASES[E.fase].fondo;
+  }
+
+  /* ── Un solo bucle; se apaga con la página escondida o al terminar, y ya asentada baja a la mitad de los cuadros ── */
+  var antes = 0, par = 0, pedido = 0, CAPTURA = !!window.__captura;
+  function avanza(dt) { V.t += dt; TIEMPO += dt * (E.quieto ? 0.35 : 1); pintar(); }
+  function bucle(ts) { pedido = 0; if (!V.vivo || V.fin) return; par++; if (!(estado.G > 4 && par % (CAL.k > 0.7 ? 2 : 6)) && !(CAL.lento && par % 3)) { var dt = antes ? Math.min(CAL.lento ? 0.25 : 0.1, (ts - antes) / 1000) : 1 / 60; if (antes && !(estado.G > 4)) calidad(ts - antes); antes = ts; avanza(dt); } pedir(); }
+  function pedir() { if (!pedido && !CAPTURA) pedido = requestAnimationFrame(bucle); }
+  V.n = 0;
+  function otraVez(largo) { V.t = 0; V.fin = false; V.n++; $('aviso').textContent = ''; antes = 0; estado.G = -9; V.largo = E.medio === 'pie' ? 9 : (largo || 62); $('terminada').hidden = true; if (CAPTURA) pintar(); pedir(); }
+  document.addEventListener('visibilitychange', function () { V.vivo = !document.hidden; antes = 0; if (V.vivo) pedir(); });
+  window.addEventListener('resize', function () { if (V.fin) pintar(); });
+  $('terminar').addEventListener('click', function () { V.fin = true; $('otra').style.visibility = 'hidden'; $('terminada').hidden = false; $('aviso').textContent = 'Terminaste. Toca Llegar otra vez para repetir.'; });
+  $('otra').addEventListener('click', function () { otraVez(); }); $('otra2').addEventListener('click', function () { otraVez(); }); $('otra3').addEventListener('click', function () { otraVez(); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pon]'), function (b) {
+    b.addEventListener('click', function () { var q = b.dataset.pon.split(':'); E[q[0]] = q[0] === 'quieto' ? q[1] === 'si' : q[1]; marcar(); if (q[0] === 'lugar' || q[0] === 'fase') { if (V.fin) otraVez(); else if (CAPTURA) pintar(); } else otraVez(); });
+  });
+  function marcar() { Array.prototype.forEach.call(document.querySelectorAll('[data-pon]'), function (b) { var q = b.dataset.pon.split(':'), v = E[q[0]]; if (q[0] === 'quieto') v = v ? 'si' : 'no'; b.setAttribute('aria-pressed', String(v === q[1])); }); document.body.dataset.fase = E.fase; }
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs [role=tab]'), function (t) {
+    t.addEventListener('click', function () { Array.prototype.forEach.call(document.querySelectorAll('.tabs [role=tab]'), function (x) { x.setAttribute('aria-selected', String(x === t)); $(x.getAttribute('aria-controls')).classList.toggle('on', x === t); }); });
+  });
+  var dlg = $('ayuda'); $('ayuda-abrir').addEventListener('click', function () { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }); $('ayuda-cerrar').addEventListener('click', function () { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } });
+  marcar(); if (CAPTURA) window.LLEGADA = { E: E, V: V, avanza: avanza, otraVez: otraVez, marcar: marcar, estado: function () { return estado; }, FIN: FIN };
+  otraVez(120);
+})();
+
+</script>
+</body>
+</html>

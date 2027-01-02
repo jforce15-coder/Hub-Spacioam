@@ -136,6 +136,20 @@ async function asentada(page) {
   await page.waitForFunction(() => { try { return !window.AlmaFisica || !window.AlmaFisica.estado().bajas; } catch (e) { return true; } }, null, { timeout: 8000, polling: 200 }).catch(() => {});
 }
 
+/* En vivo, cada archivo del sitio se baja UNA vez por corrida y los demás bots usan esa copia: cada corrida gastaba unas 7,000
+   lecturas de Cloudflare y el 1-ene-2027, con varias uniones, se acabaron las 100,000 del día y se cayeron todas las páginas.
+   Un archivo que falla no se guarda. Decisión 273 (docs/decisiones/273-las-paginas-no-se-caen-sin-kv.md) */
+const BAJADOS = new Map();
+async function delSitio(route, u) {
+  if (!BAJADOS.has(u)) BAJADOS.set(u, route.fetch({ maxRedirects: 0, timeout: 20000 }).then(async (r) => ({ status: r.status(), headers: r.headers(), body: await r.body() })));
+  const guardado = BAJADOS.get(u);
+  let r;
+  try { r = await guardado; } catch (e) { BAJADOS.delete(u); return route.continue().catch(() => {}); }
+  if (r.status >= 400) BAJADOS.delete(u);
+  const headers = { ...r.headers }; delete headers['content-encoding']; delete headers['content-length'];
+  return route.fulfill({ status: r.status, headers, body: r.body }).catch(() => {});
+}
+
 /* ── Un bot en una página ── */
 async function contexto(browser, bot, conSesion) {
   const ctx = await browser.newContext({ ...bot.disp, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
@@ -160,6 +174,7 @@ async function contexto(browser, bot, conSesion) {
     if (cdn && fs.existsSync(path.join(CDN_LOCAL, cdn[1], cdn[2]))) return route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(CDN_LOCAL, cdn[1], cdn[2])) });
     if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"prueba":true}' });   // ninguna escritura sale
     if (/onesignal|firebase|googletagmanager|google-analytics|facebook|hotjar/.test(u)) return route.abort();
+    if (VIVO && m === 'GET' && /^https:\/\/hub\.spacioam\.com\//.test(u) && !q.headers().range) return delSitio(route, u);
     return route.continue();
   });
   return ctx;

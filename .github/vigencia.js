@@ -148,6 +148,21 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
   ok(c2.modelo.length === c2.ctx.VIG_IA_MAX_, 'el modelo se llama a lo mucho ' + c2.ctx.VIG_IA_MAX_ + ' veces por pasada (fueron ' + c2.modelo.length + ')');
   const antes = c2.modelo.length; c2.ctx.vigenciaPasada_({});
   ok(c2.modelo.length - antes <= c2.ctx.VIG_IA_MAX_ && c2.modelo.length - antes < 12, 'lo que el modelo ya vio sin cambios no se vuelve a preguntar');
+  /* Misma entrada, misma respuesta (Mejora continua, 30-dic-2026): vencida la caché de 6 h, la misma entrada no se pregunta otra vez. */
+  Object.keys(c2.cache).filter(k => /^vig_/.test(k)).forEach(k => delete c2.cache[k]);
+  const vistos = c2.modelo.length, r3 = c2.ctx.vigenciaPasada_({});
+  ok(c2.modelo.length === vistos && r3.repetidas > 0, 'vencida la caché, la misma entrada no vuelve al modelo (repetidas: ' + r3.repetidas + ', nuevas: ' + (c2.modelo.length - vistos) + ')');
+  const c4 = caja({ hilos, reservas, modelo: () => JSON.stringify({ vigente: true }) });
+  c4.prom({ conv_id: 'c0', que: 'Confirmar si hay plancha', creada: iso(AHORA - 19 * H) });
+  c4.ctx.vigenciaPasada_({});
+  Object.keys(c4.cache).filter(k => /^vig_/.test(k)).forEach(k => delete c4.cache[k]);
+  hilos.c0 = hilo.concat([msg('guest', 1, '¿Y la plancha?')]);
+  const n4 = c4.modelo.length; c4.ctx.vigenciaPasada_({});
+  ok(c4.modelo.length === n4 + 1, 'con un mensaje nuevo, la entrada cambia y se pregunta como siempre');
+  const c5 = caja({ hilos: { c0: hilo }, reservas, modelo: () => JSON.stringify({ vigente: true }) });
+  c5.prom({ conv_id: 'c0', que: 'Confirmar si hay plancha', creada: iso(AHORA - 19 * H) });
+  c5.ctx.vigenciaPasada_({ seco: true });
+  ok(!c5.props.VIG_IA_HUELLAS, 'seco: no deja huella');
 }
 /* 6 · Avisos de la app. */
 { const c = caja({ decisiones: [dec({ resId: 'res-9', estado: 'enviada' })] });

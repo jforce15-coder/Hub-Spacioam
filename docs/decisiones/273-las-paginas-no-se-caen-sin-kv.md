@@ -18,6 +18,10 @@ era nuestro: cada corrida de los bots de prueba leía unas 7,000 veces el sitio 
 - Un respaldo sin la lista completa de tipos engaña: la portada responde, pero Epi y Docs abren vacías (pasó al probarlo). Por eso hay
   una prueba que compara las dos listas.
 
+## Dónde vive
+`infra/cloudflare/hub-spacioam-kv.js` y `infra/cloudflare/web-app-kv.js` (leer, deGithub, PAUSA), `pruebas/bots.mjs` (delSitio) y su prueba,
+`.github/hub-sin-kv.mjs`.
+
 ## Lo que no se toca
 - No quites el respaldo ni la memoria corta «porque KV ya responde»: el límite sigue ahí (`node .github/hub-sin-kv.mjs`).
 - Un tipo nuevo va en `PUBLICAR_KV_TIPOS_` y en los dos Workers a la vez.

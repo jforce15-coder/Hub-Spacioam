@@ -34,7 +34,7 @@ Como administrador principal, puedo ver la historia corrida con sus tiempos y su
 - **R-02** Todo still se genera con las láminas de la hoja aprobada como imágenes de referencia (generarImagen_, hasta 4). Sin hoja aprobada, el servidor se niega.
 - **R-03** Cada still guarda con qué versión de la hoja se hizo. Si la hoja cambia, queda marcado «Lleva la hoja anterior» solo si ese personaje sale en él.
 - **R-04** Un cambio por voz se aplica primero en lápiz y nunca gasta.
-- **R-05** Nada se genera sin un toque en un botón que dice el precio. El servidor vuelve a calcularlo y se niega si no coincide o si pasa el tope del mes.
+- **R-05** Nada se genera sin un toque en un botón que dice el precio. El servidor vuelve a calcularlo y se niega si no coincide o si, con un margen para lo que Google piense, no cabe en el tope del mes.
 - **R-06** El hueco guarda: qué pasa, cámara, segundos, paso (sigue sin corte, corte, encadenado, por negro), sonido y la firma de sus dos stills.
 - **R-07** generarVideo_ suma el primer y el último cuadro. El clip sale de 5 s y se ajusta a los segundos del hueco.
 - **R-08** El salto se calcula de los datos de la ficha (ropa, lado al que va y luz), sin pagar.
@@ -49,10 +49,10 @@ Como administrador principal, puedo ver la historia corrida con sus tiempos y su
 ## Costo (31-dic-2026)
 | Qué | Cuánto | De dónde sale |
 |---|---|---|
-| Hoja de personaje | US$0,20 (4 láminas) | US$0,0504 por imagen en 2K, apps-script/generador.js |
-| Still | US$0,05 | lo mismo |
+| Hoja de personaje | US$0: a lápiz (a color serían US$0,20; se hace solo si el primer still de verdad no sale igual a su hoja, E-01) | se dibuja en el aparato |
+| Still | US$0,08 como mucho calculado, con 1 o 2 personajes | US$0,0504 la imagen en 2K, más lo que Google cobra por leer y pensar (página de precios de la API de Gemini, 1-ene-2027); se cuenta lo que costó de verdad |
 | Hueco | US$0,18 (5 s en 720p) | US$0,036 por segundo, wan2.2-kf2v-flash, página de precios de Model Studio |
-| **Historia de 30 s** (2 hojas, 8 stills, 7 huecos) | **US$2,07**; con repeticiones, unos US$3 | la suma |
+| **Historia de 30 s** (2 hojas, 8 stills, 7 huecos) | **US$1,87**; con repeticiones, unos US$2,80 | la suma |
 | La misma con motor de cine | unos US$14 | 35 créditos por hueco en el estimador de Higgsfield, a US$0,053 |
 
 El sonido no está en la suma: el video de ese motor sale mudo.

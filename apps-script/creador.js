@@ -8,7 +8,7 @@
    página redibuja con eso, primero el storyboard y después la hoja (CreadorLapiz.aplicarCambios).
    Video de artista (T1, 23-dic-2026): con video { formato, cancion } la misma escena es el video de una canción (creadorVideo_).
    Quién: solo el administrador principal. Acciones: creador, creadorDescribir, creadorGuardar, creadorFicha, creadorPrompts,
-   creadorHojas, creadorHojaAprobar;
+   creadorHojas, creadorHojaAprobar, creadorStillVer;
    robot: creador_probar.
    El proceso (Juan, 18-dic-2026): Storyboard → Movie still → Creación. La fase va en la escena (fase); el movie still de
    cada panel (personajes, escena, iluminación, escenario, efectos) se cambia por voz con creadorFicha; las notas de la
@@ -297,6 +297,7 @@ function creadorApi_(ses, b) {
     return { ok: true, escenas: lista, ultima: lista[0] ? lista[0].id : '' };
   }
   var e = creadorLeerEscena_(id); if (!e) return { ok: false, error: 'No está esa escena.' };
+  try { creadorPonerHechos_(e, id); } catch (er) { console.error('creadorPonerHechos_: ' + er); }   // los stills que hizo el Hub (creadorstill.js)
   var cuadros = {};
   (e.material || []).forEach(function (m) { (m.fotos || []).forEach(function (c) { try { cuadros[c.id] = Utilities.base64Encode(DriveApp.getFileById(c.id).getBlob().getBytes()); } catch (er) {} }); });
   return { ok: true, escena: e, cuadros: cuadros };

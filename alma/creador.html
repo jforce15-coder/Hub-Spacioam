@@ -268,7 +268,7 @@
   .ficha .tit small { font: 700 .68rem var(--letra-rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
   .ficha .cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
   .ficha .estado { margin: 0 0 6px; font: 600 .74rem var(--body); color: var(--tenue); }
-  .ficha .estado.ok { color: var(--listo); }
+  .ficha .estado.ok { color: var(--listo); } .ficha .pildora + .estado { margin: 10px 0 6px; }
   .ficha .fila { display: grid; grid-template-columns: 96px 1fr; min-height: 44px; gap: 8px; width: 100%; align-items: baseline; border: 0; border-top: 1px solid rgba(52,48,44,.12); padding: 7px 4px; background: none; text-align: left; color: var(--grafito); }
   .ficha .fila small { font: 700 .68rem var(--letra-rotulo); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
   .ficha .fila span { font: 600 .9rem/1.25 var(--mano); }
@@ -444,7 +444,7 @@
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/creador-corrido.js?v=2026-12-31"></script>
 <script src="../js/creador-luz.js?v=2026-12-31-escena"></script>
-<script src="../js/creador-lapiz.js?v=2026-12-31-salto"></script>
+<script src="../js/creador-lapiz.js?v=2026-12-31-still"></script>
 <script>
 (function () {
   "use strict";
@@ -457,7 +457,7 @@
   var LADO = 384, CALIDAD = 0.6, MAX_CUADROS = 6, MAX_MAT = 8;
   var S = { escena: { id: "", titulo: "", seq: 1, fase: "storyboard", personajes: [], material: [], paneles: [] }, cuadros: {}, foco: 0, ocupado: false, oyendo: null, pj: "", giro: 0.7, desdeApp: false, destino: "escena",
     fichaAlta: false, fichaCerrada: false, campo: "", stillAbierto: false,
-    parte: "giro", hojas: null, hojasMal: "", verGuardadas: false, aStill: false, fijando: false };   // la hoja: su parte abierta, las guardadas (null: sin pedir), y si al aprobar sigue al movie still
+    parte: "giro", hojas: null, hojasMal: "", verGuardadas: false, aStill: false, fijando: false, uno: null, stills: {}, trayendo: false };   // la hoja: su parte abierta, las guardadas (null: sin pedir), y si al aprobar sigue al movie still
   // La Ficha del movie still: alta o baja, cerrada con ×, el campo que se dicta y si el resumen está abierto
   function $(id) { return document.getElementById(id); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -486,6 +486,7 @@
     pintarPista();
     if (f !== "storyboard" && !S.foco && S.escena.paneles.length) S.foco = 1;
     pintarFicha();
+    if (f !== "storyboard") { pedirUno(); traerStills(); }
   }
   function pintarPista() {
     var f = S.escena.fase || "storyboard";
@@ -574,7 +575,7 @@
       bl.appendChild(el("em", "", st.luz && !LUZ.esOriginal(st.luz) ? resumenLuz(st.luz) : "Di de dónde viene la luz y combina estilo, fondo y frente."));
       bl.onclick = function () { abrirLuz(p); };
       cu.appendChild(bl);
-      if (!S.escena.video && L.estadoStill(p, S.escena) !== "hecho") { var us = el("button", "pildora", "Hacer solo este still"); us.type = "button"; us.appendChild(el("em", "", "Primero ves cuánto cuesta.")); us.onclick = function () { verPrecio("still", [p.n]); }; cu.appendChild(us); }
+      if (!S.escena.video) botonStill(cu, p);
     } else {
       var rs = el("button", "resumen" + (falta.length ? " falta" : ""), falta.length ? "Movie still: " + listos + " de " + total + " listos ▾" : "Movie still listo ✓ ▾");
       rs.type = "button"; rs.setAttribute("aria-expanded", S.stillAbierto ? "true" : "false"); rs.onclick = function () { S.stillAbierto = !S.stillAbierto; pintarFicha(); };
@@ -840,7 +841,7 @@
       if (!b) {
         b = el("button", "tj"); b.type = "button"; b.dataset.n = p.n; b.dataset.v = firma(p, ini[i]);
         b.style.setProperty("--r", giroDe(p.n) + "deg");
-        if (stills) stillDe(b, p, ini[i]); else b.innerHTML = L.tarjeta(p, e, { seq: e.seq, inicio: ini[i], foto: fotoPanel(p) });   // el SVG lo escribe solo el lápiz (con todo el texto escapado)
+        if (stills) stillDe(b, p, ini[i]); else b.innerHTML = L.tarjeta(p, e, { seq: e.seq, inicio: ini[i], foto: fotoPanel(p), still: stillPanel(p) });   // el SVG lo escribe solo el lápiz (con todo el texto escapado)
         b.setAttribute("aria-label", "Panel " + p.n + ": " + (p.nota || ""));
         if (nuevos.indexOf(p.n) >= 0 && !QUIETO) { b.classList.add("dibuja"); b.style.animationDelay = (nuevos.indexOf(p.n) * 0.14) + "s"; }
       }
@@ -849,10 +850,10 @@
     });
     pintarCuenta(); pintarHacer();
   }
-  function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo) + (S.escena.fase === "still" ? ":still:" + L.firmaStill(p) + L.estadoStill(p, S.escena) : ""); }
+  function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo) + (S.escena.fase === "still" ? ":still:" + L.firmaStill(p) + L.estadoStill(p, S.escena) : "") + (stillPanel(p) ? ":img" : ""); }
   /* Un panel como dibujo suelto (o el cuadro real, si es de Tu material): el del tablero de stills y el de Ver corrido. */
   function dibujoDe(p) {
-    var f = fotoPanel(p), d = el("span"); if (L.fotoOk(f)) { d = el("img"); d.alt = ""; d.src = f; return d; }
+    var f = stillPanel(p) || fotoPanel(p), d = el("span"); if (L.fotoOk(f)) { d = el("img"); d.alt = ""; d.src = f; return d; }
     d.innerHTML = L.panel(p, S.escena, { limpio: true }); return d.firstChild;   // el SVG lo escribe solo el lápiz
   }
   var VIEJO = { hoja: "Lleva la hoja anterior", cambio: "Cambió" };
@@ -863,17 +864,23 @@
   }
   /* ═════════ El precio y el sí ═════════
      La cuenta la hace el Hub con la escena guardada (creadorPrecio); la página la muestra y el botón que dice el precio es el sí
-     (creadorSi). El Hub lo revisa todo otra vez. Todavía no genera ni cobra: lo dice aquí mismo. */
+     (creadorSi). El Hub lo revisa todo otra vez. Apagado de fábrica (creadorprecio.js): se ve la cuenta, no hay botón de sí y lo dice aquí mismo. */
   var PG = null;
-  function pintarHacer() { var l = S.escena.fase === "still" && !S.escena.video ? L.stillsPorHacer(S.escena) : [], b = $("b-hacer"); $("hacer").hidden = !l.length; b.textContent = l.length === 1 ? "Pasar 1 a still" : "Pasar los " + l.length + " a still"; b.appendChild(el("small", "", "Primero ves cuánto cuesta")); }
+  function pintarHacer() { var l = S.escena.fase === "still" && !S.escena.video ? L.stillsPorHacer(S.escena) : [], b = $("b-hacer"); $("hacer").hidden = !l.length; b.textContent = l.length === 1 ? "Pasar 1 a still" : "Pasar los " + l.length + " a still"; b.appendChild(el("small", "", S.uno && !S.uno.encendido ? "Apagado por ahora: solo ves la cuenta" : "Primero ves cuánto cuesta")); }
   $("b-hacer").onclick = function () { verPrecio("still", L.stillsPorHacer(S.escena)); };
-  function verPrecio(que, ns) {
-    var yo = PG = { que: que, ns: ns, volver: document.activeElement }, li = $("pago-lista"), si = $("pago-si"), nota = $("pago-nota");
+  function verPrecio(que, ns, laminas, volver) {
+    var yo = PG = { que: que, ns: ns, volver: volver || document.activeElement, firmas: firmasDe(ns) }, li = $("pago-lista"), si = $("pago-si"), nota = $("pago-nota");
     $("pago-tit").textContent = que === "paso" ? "Animar del " + ns[0] + " al " + (ns[0] + 1) : ns.length === 1 ? "Pasar el " + ns[0] + " a still" : "Pasar " + ns.length + " a still";
     li.textContent = ""; nota.textContent = "Sacando la cuenta…"; si.hidden = true; $("pago").hidden = false; $("pago-no").focus({ preventScroll: true });
-    guardar(true).then(function (g) { return g && g.ok ? pedir("creadorPrecio", { id: S.escena.id, que: que, ns: ns }) : { ok: false, error: "No pude guardar la escena, así que no hay precio todavía." }; }).then(function (r) {
+    guardar(true).then(function (g) { return g && g.ok ? pedir("creadorPrecio", { id: S.escena.id, que: que, ns: ns, laminas: laminas }) : { ok: false, error: "No pude guardar la escena, así que no hay precio todavía." }; }).then(function (r) {
       if (PG !== yo) return;   // se cerró o se pidió otro
+      if (r && r.laminas && !laminas) {   // el Hub todavía no tiene el dibujo de esas hojas: se hacen una vez y se pide el precio con ellas
+        laminasDe(r.ns, r.laminas).then(function (l) { if (PG === yo) verPrecio(que, ns, l, yo.volver); }, function () { if (PG === yo) nota.textContent = "No pude preparar la hoja. No se ha cobrado nada."; });
+        return;
+      }
       if (!r || !r.ok) { nota.textContent = (r && r.error) || "No pude sacar la cuenta."; botonPago("Reintentar", function () { verPrecio(que, ns); }); return; }
+      if (que === "still" && S.uno && S.uno.encendido !== r.encendido) { S.uno.encendido = r.encendido; pintarFicha(); pintarHacer(); }
+      if (r.hechos && r.hechos.length) ponerHechos(r.hechos, yo.firmas);   // ya estaban hechos y aquí no se sabía
       r.partidas.concat([{ texto: "Total", precio: r.precio, total: true }]).forEach(function (x) { var f = el("li", x.total ? "total" : "", x.texto); f.appendChild(el("b", "", x.precio)); li.appendChild(f); });
       r.falta.forEach(function (t) { li.appendChild(el("li", "falta", t)); });
       if (r.falta.length) {
@@ -881,11 +888,64 @@
         var h = L.hojasFaltan(S.escena)[0]; if (h && /hoja/.test(r.falta[0])) botonPago("Ver la hoja de " + (h.nombre || h.id), function () { cerrarPago(); abrirHoja(h.id); });
         return;
       }
-      nota.textContent = r.encendido ? "Al tocar el botón se hace y se cobra." : "Todavía no está encendido: hoy no hace ni cobra nada.";
+      if (!r.encendido) { nota.textContent = "Todavía está apagado: aquí ves la cuenta, y hoy no hace ni cobra nada."; return; }
+      nota.textContent = "Al tocar el botón se hace y se cobra. Google puede cobrar un poco más si piensa de más: se cuenta y te lo digo. Este mes llevas " + r.llevas + " de " + r.tope + ".";
       botonPago("Sí, hazlo · " + r.precio, function () {
-        si.disabled = true; $("pago-no").focus({ preventScroll: true }); pedir("creadorSi", { sello: r.sello, precio: r.precio, si: true }).then(function (z) { if (PG === yo) { si.hidden = true; nota.textContent = (z && (z.error || z.resumen)) || "No supe si se hizo. No lo toques otra vez sin revisar."; $("pago-no").textContent = "Listo"; } });
+        si.disabled = true; $("pago-no").focus({ preventScroll: true }); nota.textContent = "Haciéndolo. Cada still tarda como medio minuto.";
+        pedir("creadorSi", { sello: r.sello, precio: r.precio, si: true, firmas: yo.firmas }).then(function (z) {
+          var t = z && [z.resumen, z.error].filter(Boolean).join(" ") || "No supe si se hizo. No lo toques otra vez sin revisar.";
+          if (z && z.hechos && z.hechos.length) ponerHechos(z.hechos, yo.firmas);
+          if (PG === yo) { si.hidden = true; nota.textContent = t; $("pago-no").textContent = "Listo"; } else aviso(t, !(z && z.ok), 7000);
+        });
       });
     });
+  }
+  /* ═════════ El still de cada panel (T2) ═════════
+     Su botón dice cuánto vale y abre la cuenta de arriba. La imagen la guarda el Hub; aquí se trae una por una y se achica (S.stills, por still).
+     Decisión 264 (docs/decisiones/264-la-hoja-que-manda.md) */
+  function panelN(n) { return S.escena.paneles.filter(function (x) { return x.n === n; })[0]; }
+  function firmasDe(ns) { var f = {}; ns.forEach(function (n) { var p = panelN(n); if (p) f[n] = L.firmaStill(p); }); return f; }
+  function stillPanel(p) { var h = p.still && p.still.hecho; return (h && (S.escena.fase || "storyboard") !== "storyboard" && S.stills[h.id]) || ""; }
+  function pedirUno() { if (!S.uno && !S.escena.video) pedir("creadorPrecio", { uno: true }).then(function (r) { if (r && r.ok) { S.uno = r; pintarFicha(); pintarHacer(); } }); }
+  var ESTADO = { hecho: "Still hecho ✓", hoja: "Lleva la hoja anterior: rehazlo con la nueva.", cambio: "Cambió: rehazlo para verlo así." };
+  function botonStill(cu, p) {
+    var e = L.estadoStill(p, S.escena), u = S.uno;
+    if (ESTADO[e]) cu.appendChild(el("p", "estado" + (e === "hecho" ? " ok" : ""), ESTADO[e]));
+    if (e === "hecho") return;
+    var b = el("button", "pildora", (e === "lapiz" ? "Hacer este still" : "Rehacer este still") + (u ? " · " + u.precios[Math.min(4, L.salenEn(p, S.escena).length)] : "")); b.type = "button";
+    b.appendChild(el("em", "", u && !u.encendido ? "Apagado por ahora: solo ves la cuenta, no hace ni cobra nada." : "Primero ves la cuenta y dices que sí."));
+    b.onclick = function () { verPrecio("still", [p.n]); }; cu.appendChild(b);
+  }
+  function imagen(src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
+  function traerStills() {
+    if ((S.escena.fase || "storyboard") === "storyboard" || S.trayendo) return;
+    var id = S.escena.id, h = S.escena.paneles.map(function (p) { return p.still && p.still.hecho; }).filter(function (x) { return x && !(x.id in S.stills); })[0]; if (!id || !h) return;
+    S.trayendo = true;
+    pedir("creadorStillVer", { id: id, still: h.id }).then(function (r) { if (!r || !r.ok) throw 0; return imagen("data:" + r.mime + ";base64," + r.base64); }).then(function (i) {
+      var c = document.createElement("canvas"), k = Math.min(1, 960 / i.naturalWidth); c.width = i.naturalWidth * k; c.height = i.naturalHeight * k; c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .82);
+    }).catch(function () { return ""; }).then(function (d) { S.stills[h.id] = d; S.trayendo = false; if (d) { pintarTablero([]); pintarFicha(); } traerStills(); });
+  }
+  /* Lo hecho va a su panel: el que tiene el mismo dibujo, aunque ya esté en otro número. */
+  function ponerHechos(l, firmas) {
+    l.forEach(function (x) { var p = panelN(x.n); if (!p || L.firmaStill(p) !== firmas[x.n]) p = S.escena.paneles.filter(function (q) { return L.firmaStill(q) === firmas[x.n]; })[0] || p; if (p) { p.still = p.still || {}; p.still.hecho = x.hecho; } });
+    pintarTablero([]); pintarFicha(); guardar(); traerStills();
+  }
+  /* Las láminas a lápiz de la hoja APROBADA de cada quien, en JPEG chico y con la firma de lo que se dibujó: van de referencia para que el
+     still salga igual a su hoja. El Hub no acepta las de un dibujo sin aprobar. */
+  function lamina(pj, parte) {
+    var l = L.hojaParte(pj, parte), cols = parte === "giro" ? 6 : 4, W = 192, H = parte === "caras" ? 192 : 288, c = document.createElement("canvas"), x = c.getContext("2d");
+    c.width = cols * W; c.height = Math.ceil(l.length / cols) * H; x.fillStyle = "#fbf6ec"; x.fillRect(0, 0, c.width, c.height);
+    return Promise.all(l.map(function (q, i) {
+      return imagen("data:image/svg+xml;charset=utf-8," + encodeURIComponent(q.svg.replace("<svg ", '<svg width="' + (W - 16) + '" height="' + (H - 16) + '" '))).then(function (im) { x.drawImage(im, (i % cols) * W + 8, Math.floor(i / cols) * H + 8, W - 16, H - 16); });
+    })).then(function () { return c.toDataURL("image/jpeg", .8).split(",")[1]; });
+  }
+  function laminasDe(ns, hojas) {
+    var fuera = {}, tareas = [];
+    ns.forEach(function (n) {
+      var pjs = L.salenEn(panelN(n), S.escena), partes = ["giro", "caras", "acciones"].slice(0, Math.max(1, Math.min(3, Math.floor(4 / Math.max(1, pjs.length)))));   // = creadorPartesPara_ del Hub
+      pjs.forEach(function (pj) { if (L.estadoHoja(pj) !== "aprobada" || hojas.indexOf(pj.hoja.id) < 0) return; var o = fuera[pj.hoja.id] = fuera[pj.hoja.id] || { firma: L.firmaHoja(pj) }; partes.forEach(function (q) { if (!o[q]) { o[q] = "…"; tareas.push(lamina(pj, q).then(function (d) { o[q] = d; })); } }); });
+    });
+    return Promise.all(tareas).then(function () { return fuera; });
   }
   function botonPago(t, f) { var b = $("pago-si"); b.textContent = t; b.onclick = f; b.disabled = false; b.hidden = false; }
   function cerrarPago() { var v = PG && PG.volver; PG = null; $("pago").hidden = true; $("pago-no").textContent = "Ahora no"; if (v && v.isConnected && v.focus) v.focus({ preventScroll: true }); }

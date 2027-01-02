@@ -1,12 +1,13 @@
 /* Diagnóstico del anillo por Bluetooth (ticket #29 paso 1, apps-script/anillo.js) con dobles: sin hoja ni Google.
    Juan, 16-nov-2026: el anillo llega como control de música y Spotify se lo quita; antes de leerlo directo hay que saber
    qué manda. La app (DiagnosticoAnillo.swift) manda el registro con «Mandar al Hub» (action anilloBle).
-   1. Solo con la sesión de un administrador; sin ella no se guarda nada.
+   1. Solo con la sesión del administrador principal; sin ella no se guarda nada.
    2. Se guarda el último diagnóstico por usuario en ANILLO_BLE_<clave> (la clave no es el correo) y el robot lo lee con
       «anillo» (campo ble), aunque la hoja ALMA_ANILLO esté vacía.
    3. Sin datos personales: solo los campos conocidos, nombre «de …» fuera, sin correos ni teléfonos, hex y UUID limpios.
    4. El recorte: cabe en una propiedad (8500), se van los datos más viejos y las marcas se quedan.
-   5. El gancho en Código.js y la fila en Ajustes (alma/inicio.html), solo con una app que lo sabe abrir.
+   1b. La prueba de sensores (hub.spacioam.com/anillo/ y Health; anilloPrueba): la misma regla, y la página pide entrar.
+   5. El gancho en Código.js y la fila en Ajustes (alma/inicio.html), solo con una app que lo sabe abrir y con el principal.
    6. Explorador del estabilizador (Juan, 11-dic-2026, su DJI Osmo Mobile 3; action estabilizadorBle): solo el
       administrador principal, se guarda aparte en ESTAB_BLE_<clave> sin tocar el del anillo, y el robot lo lee con
       «anillo» (campo estabilizador). La fila de Ajustes, solo con una app que lo sabe abrir y con el principal; desde el
@@ -29,7 +30,7 @@ function caja() {
     console: { log() {}, error() {}, warn() {} }, JSON, Math, String, Number, Object, Array, RegExp, isNaN, isFinite, Date,
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; }, getProperties: () => Object.assign({}, props) }) },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); } }) },
-    vozWebAdmin_: s => (s && s.email === JUAN.email ? JUAN : s && s.email === ANA.email ? ANA : null),
+    vozWebAdmin_: s => (!s || s.email === JUAN.email ? JUAN : s.email === ANA.email ? ANA : null),   // como voz.js: sin sesión (la llave del Hub), el principal
     esAdminPrincipal_: a => !!a && !!a.principal,
     retClave_: a => 'VOZ_RET_' + Buffer.from(a.email).toString('base64url').slice(0, 16),
     ssAlma_: () => ({ getSheetByName: () => null }), hojaCrear_: () => ({ appendRow() {} })
@@ -53,10 +54,23 @@ const diag = n => ({
 /* ── 1. Solo con sesión ── */
 {
   const { ctx, props } = caja();
-  const r = ctx.anilloBleGuardar_(null, { diagnostico: diag(3) });
-  ok(!r.ok && r.error === 'usuario' && !Object.keys(props).length, '1 · sin la sesión de un administrador no se guarda nada');
+  const manda = ses => ctx.anilloBleGuardar_(ses, { diagnostico: diag(3) });
+  ok([null, undefined, {}, { email: '' }].every(s => { const r = manda(s); return r.ok === false && r.codigo === 'sin_sesion' && /sesión/.test(r.error); }) && !Object.keys(props).length, '1 · sin sesión lo dice claro y no se guarda nada');
+  ok([ANA.email, 'otra@x.com'].every(e => { const r = manda({ email: e }); return r.ok === false && r.codigo === 'no_principal'; }) && !Object.keys(props).length, '1 · con la sesión de otra persona lo dice claro y no se guarda nada');
   const r2 = ctx.anilloBleGuardar_({ email: JUAN.email }, {});
   ok(!r2.ok && r2.error === 'vacio', '1 · sin diagnóstico, nada');
+}
+
+/* ── 1b. La prueba de sensores (hoja ALMA_ANILLO) ── */
+{
+  const { ctx } = caja(), filas = []; ctx.hojaCrear_ = () => ({ appendRow: f => filas.push(f), getLastRow: () => filas.length + 1 }); ctx.celdaSegura_ = x => x;
+  const lote = { anilloPrueba: 1, sesion: 's1', equipo: 'Bluefy', eventos: [{ t: '0.1', tipo: 'acc', det: '1,2,3' }] };
+  ok([[null, 'sin_sesion'], [{}, 'sin_sesion'], [{ email: ANA.email }, 'no_principal'], [{ email: 'otra@x.com' }, 'no_principal']].every(([s, cod]) => { const r = ctx.anilloGuardar_(s, lote); return r.ok === false && r.codigo === cod; }) && !filas.length, '1b · la prueba de sensores entra solo con la sesión del principal');
+  ok(ctx.anilloGuardar_({ email: JUAN.email }, lote).ok && filas.length === 1 && filas[0][1] === 's1' && /1,2,3/.test(filas[0][3]), '1b · con la sesión del principal queda su fila, como siempre');
+  ok(/if \(body\.anilloPrueba\) \{[^\n]*anilloGuardar_\(sesionLogin_\(body\.session\), body\)/.test(leer('Código.js')), '1b · Código.js comprueba la sesión antes de guardar');
+  const pag = f => fs.readFileSync(path.join(RAIZ, f), 'utf8'), pa = pag('anillo/index.html');
+  ok(/anilloPrueba: 1, session: SASesion\.leer\(\)/.test(pa) && /anilloPrueba: 1, session: SAAuth\.session\(\)/.test(pag('health/index.html')), '1b · las dos páginas mandan la sesión');
+  ok(/js\/sa-sesion\.js/.test(pa) && /id="entrar" hidden/.test(pa) && /SASesion\.perfilRapido\(\)/.test(pa) && /\$\('conectar'\)\.disabled = !puede/.test(pa), '1b · la página del anillo pide entrar y Conectar espera a la cuenta');
 }
 
 /* ── 2. Guardar y leer ── */
@@ -109,7 +123,7 @@ const diag = n => ({
   ok(/case 'anillo': return json_\(anilloLeer_\(body\.n\)\)/.test(cod), '5 · el robot sigue leyendo con «anillo»');
   ok(/inicio: '[^']*\banilloBle\b/.test(cupo), '5 · anilloBle cuenta en el canal «Modo inicio» del cupo');
   const ini = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8');
-  ok(/id="b-anillo-ble"[^>]*hidden/.test(ini) && /\$\("b-anillo-ble"\)\.hidden = \$\("n-anillo-ble"\)\.hidden = !e\.diagBle/.test(ini), '5 · Ajustes: la fila sale solo con una app que sabe abrir el diagnóstico');
+  ok(/id="b-anillo-ble"[^>]*hidden/.test(ini) && /diagApp = !!e\.diagBle;/.test(ini) && /\$\("b-anillo-ble"\)\.hidden = \$\("n-anillo-ble"\)\.hidden = !\(diagApp && esPrincipalYa\(\)\)/.test(ini), '5 · Ajustes: la fila sale solo con una app que sabe abrir el diagnóstico y con el principal');
   ok(/nativa\(\{ accion: "anilloBle" \}\)/.test(ini), '5 · la fila le pide a la app su pantalla');
   ok(/\*\*Diagnóstico del anillo\*\*/.test(fs.readFileSync(path.join(RAIZ, 'docs', 'GLOSARIO.md'), 'utf8')), '5 · «Diagnóstico del anillo» está en el glosario');
 }
@@ -125,7 +139,7 @@ const diag = n => ({
   osmo.marcas = [{ t: 1.5, gesto: 'al revés' }];
   const na = ctx.estabBleGuardar_({ email: ANA.email }, { diagnostico: osmo });
   ok(!na.ok && na.codigo === 'no_principal' && !Object.keys(props).length, '6 · otro administrador (no el principal): no se guarda');
-  ok(!ctx.estabBleGuardar_(null, { diagnostico: osmo }).ok, '6 · sin sesión, nada');
+  ok(ctx.estabBleGuardar_(null, { diagnostico: osmo }).codigo === 'sin_sesion' && !Object.keys(props).length, '6 · sin sesión, nada');
   ctx.anilloBleGuardar_({ email: JUAN.email }, { diagnostico: diag(3) });
   const r = ctx.estabBleGuardar_({ email: JUAN.email }, { diagnostico: osmo });
   const ke = Object.keys(props).filter(x => x.indexOf('ESTAB_BLE_') === 0), ka = Object.keys(props).filter(x => x.indexOf('ANILLO_BLE_') === 0);

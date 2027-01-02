@@ -564,7 +564,7 @@
       "funcion": "Anillo (prueba de sensores)",
       "app": "Hub",
       "para_juan": "Conecto el anillo por Bluetooth y veo sus sensores y su batería.",
-      "como_verificar": ["Abre hub.spacioam.com/anillo/ en Bluefy.", "Toca Conectar.", "Se ven los gestos y la batería."],
+      "como_verificar": ["Abre hub.spacioam.com/anillo/ en Bluefy, con tu sesión del Hub.", "Toca Conectar.", "Se ven los gestos y la batería."],
       "bot": { "pagina": "anillo/index.html", "ancho": "telefono", "ver": ["#conectar", "#estado"] },
       "sin_bot": "El Bluetooth necesita el anillo: el bot solo ve la página.",
       "revisiones": [".github/anillo-ble.js", ".github/anillo-cortes.js"]

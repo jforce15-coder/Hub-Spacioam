@@ -2,7 +2,7 @@
    Juan, 16-nov-2026: «controlar desde Alma todas las funciones del anillo». En la app la voz lo lee en vivo (herramientas de
    cliente anillo_*, AnilloAlma.swift); la app manda lo último que leyó (action anilloResumen) y Alma lo dice también por
    WhatsApp, chat o teléfono (herramienta «anillo» del chat), siempre con su hora.
-   1. La Lectura del anillo se guarda solo con la sesión de un administrador, por usuario (la clave no es el correo).
+   1. La Lectura del anillo se guarda solo con la sesión del administrador principal, el mismo que la lee (la clave no es el correo).
    2. Solo números conocidos con su hora: fuera de rango, del futuro o de hace más de 30 días no entra; nada de nombres.
    3. Una lectura nueva no borra lo que no trae (la batería de ayer sigue si hoy solo llegan pasos).
    4. La herramienta del chat dice de cuándo es cada dato («hace 2 h», «ayer a las…»), avisa si es vieja y es solo del principal.
@@ -23,7 +23,7 @@ function caja() {
     console: { log() {}, error() {}, warn() {} }, JSON, Math, String, Number, Object, Array, RegExp, isNaN, isFinite, Date,
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, getProperties: () => Object.assign({}, props) }) },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); } }) },
-    vozWebAdmin_: s => (s && s.email === JUAN.email ? JUAN : s && s.email === ANA.email ? ANA : null),
+    vozWebAdmin_: s => (!s || s.email === JUAN.email ? JUAN : s.email === ANA.email ? ANA : null),   // como voz.js: sin sesión (la llave del Hub), el principal
     esAdminPrincipal_: a => !!a && !!a.principal,
     retClave_: a => 'VOZ_RET_' + Buffer.from(a.email).toString('base64url').slice(0, 16),
     ssAlma_: () => ({ getSheetByName: () => null }), hojaCrear_: () => ({ appendRow() {} })
@@ -37,12 +37,15 @@ const ahora = () => Date.now() / 1000;
 /* ── 1. Solo con sesión, por usuario ── */
 {
   const { ctx, props } = caja();
-  const r = ctx.anilloResumenGuardar_(null, { resumen: { bateria: { v: 80, t: ahora() } } });
-  ok(!r.ok && r.error === 'usuario' && !Object.keys(props).length, '1 · sin la sesión de un administrador no se guarda nada');
+  const lee = ses => ctx.anilloResumenGuardar_(ses, { resumen: { bateria: { v: 80, t: ahora() } } });
+  ok([null, undefined, {}, { email: '' }].every(s => { const r = lee(s); return r.ok === false && r.codigo === 'sin_sesion' && /sesión/.test(r.error); }) && !Object.keys(props).length, '1 · sin sesión lo dice claro y no se guarda nada');
+  ok([ANA.email, 'otra@x.com'].every(e => { const r = lee({ email: e }); return r.ok === false && r.codigo === 'no_principal'; }) && !Object.keys(props).length, '1 · con la sesión de otra persona lo dice claro y no se guarda nada');
   ok(ctx.anilloResumenGuardar_({ email: JUAN.email }, {}).error === 'vacio', '1 · sin resumen, nada');
   const r2 = ctx.anilloResumenGuardar_({ email: JUAN.email }, { resumen: { bateria: { v: 80, t: ahora(), cargando: true } } });
   const k = Object.keys(props).filter(x => x.indexOf('ANILLO_RES_') === 0);
   ok(r2.ok && k.length === 1 && !/@|juan/.test(k[0]), '1 · se guarda por usuario en ANILLO_RES_<clave> (la clave no es el correo)');
+  const antes = JSON.stringify(props); lee(null); lee({ email: ANA.email });
+  ok(JSON.stringify(props) === antes, '1 · lo guardado del principal no lo cambia nadie más');
   const leido = ctx.anilloLeer_(30);
   ok(leido.resumen && Object.values(leido.resumen)[0].bateria.v === 80, '1 · el robot la lee con «anillo» (campo resumen)');
 }

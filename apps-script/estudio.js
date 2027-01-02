@@ -16,10 +16,25 @@ var ESTUDIO_RAIZ_ = 'Voz oficial de Alma';
 
 function estudioEmails_(ses) {
   if (!ses) return [];
-  return [ses.email].concat(String(ses.email_alterno || '').split(/[\s,;]+/)).map(function (x) { return String(x || '').trim().toLowerCase(); }).filter(Boolean);
+  return [String(ses.email || '').trim().toLowerCase()].filter(Boolean);   // el correo de la sesión, como en puertaadmin.js (Decisión 222)
 }
 function estudioInvitados_() {
   try { var l = JSON.parse(PropertiesService.getScriptProperties().getProperty('ESTUDIO_INVITADOS') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+/* Robot estudio_invitados (solo lectura): cuántos invitados hay y cuántos no tienen una fila en Control de usuarios con ese
+   correo como principal. Solo números, nunca los correos. */
+function estudioInvitadosRobot_() {
+  var norm = function (x) { return String(x).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_'); }, filas = {}, n = 0;
+  try {
+    SpreadsheetApp.openById(SHEET_ACCESOS_ID).getSheets().forEach(function (sh) {
+      var v = sh.getDataRange().getDisplayValues(), cab = (v[0] || []).map(norm), ce = cab.findIndex(function (x) { return /^(email|correo|usuario|mail)/.test(x); });
+      if (ce < 0 || !cab.some(function (x) { return /^perm_|^(rol|role|perfil|tipo_usuario)$/.test(x); })) return;
+      v.slice(1).forEach(function (r) { var c = String(r[ce] || '').trim().toLowerCase(); if (c) { filas[c] = 1; n++; } });
+    });
+  } catch (e) { n = 0; }
+  if (!n) return { ok: false, error: 'No se pudo leer Control de usuarios.' };
+  var inv = estudioInvitados_();
+  return { ok: true, invitados: inv.length, sin_fila: inv.filter(function (x) { return !filas[String(x || '').trim().toLowerCase()]; }).length };
 }
 /* { email, principal } o null: el principal con su sesión verificada, o alguien que él invitó (con su propia sesión). */
 function estudioQuien_(ses) {

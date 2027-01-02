@@ -29,7 +29,7 @@ const sacar = (archivo, nombres) => { const s = leer(path.join(DIR, archivo)); r
 const vars = (archivo, nombres) => { const s = leer(path.join(DIR, archivo)); return nombres.map(n => { const m = s.match(new RegExp('var ' + n + ' = [^\\n]*')); if (!m) throw new Error('no encontré ' + n + ' en ' + archivo); return m[0]; }).join('\n'); };
 const TABLERO = sacar('tarjeta.js', ['tvTxt_', 'tvDia_', 'tvFecha_', 'tvSecreto_', 'tvTapar_', 'tvSinTel_']) + '\n' + sacar('tablero.js', ['tdTxt_']) + '\n'
   + vars('tarjeta.js', ['TV_DIAS_', 'TV_MESES_', 'TV_SECRETO_CAMPO_', 'TV_SECRETO_TEXTO_', 'TV_TEL_', 'TV_CORREO_']).replace(/, TV_LETRA_ = [^;]*;/, ';');
-const PRINCIPAL = sacar('paraclaude.js', ['esAdminPrincipal_', 'paraClaudePrincipalSes_']) + '\n' + sacar('llaves.js', ['llavesAdmin_']);
+const PRINCIPAL = sacar('paraclaude.js', ['esAdminPrincipal_', 'paraClaudePrincipalSes_']) + '\n' + sacar('llaves.js', ['llavesAdmin_']) + '\n' + leer(path.join(DIR, 'puertaadmin.js'));
 
 const JUAN = { email: 'juan@prueba.test', nombre: 'Juan', principal: true, alternos: [], tels: ['50255550101'] };
 const ANA = { email: 'ana@prueba.test', nombre: 'Ana', principal: false, alternos: [], tels: ['50255550102'] };

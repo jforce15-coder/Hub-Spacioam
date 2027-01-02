@@ -73,7 +73,7 @@ function paraClaudeHoja_() {
 function paraClaudeHuella_(t) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
 }
-function esAdminPrincipal_(adm) { return !!adm && (adm.principal || !adminsOp_().some(function (a) { return a.principal; })); }
+function esAdminPrincipal_(adm) { return !!(adm && (adm.principal || adm.por_perfil)); }   // su ficha; por_perfil: sin lista, hubAdmSes_ (puertaadmin.js, Decisión 222)
 
 function paraClaudeCrear_(adm, inp) {
   var freno = typeof envioGuardadoFrena_ === 'function' ? envioGuardadoFrena_() : '';   // un pedido en GitHub es público. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
@@ -722,7 +722,7 @@ function accionMarcar_(id) {
    un token de GitHub de solo lectura de pull requests) o cuando Juan lo marca como hecho. */
 var PEND_ABIERTOS_ = /^(con Claude|PR listo|pregunta|fallo|pendiente|publicado)/;
 function paraClaudePrincipalSes_(ses) {
-  var adm = ses && ses.email ? adminPorEmail_(ses.email) : null;
+  var adm = ses && ses.email && hubEsAdmin_(ses) ? hubAdmSes_(ses) : null;
   if (adm && !adm.principal) { try { adm = vozWebAdmin_(ses) || adm; } catch (e) {} }
   return adm && esAdminPrincipal_(adm) ? adm : null;
 }

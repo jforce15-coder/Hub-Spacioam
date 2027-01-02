@@ -105,6 +105,7 @@ function caja(o) {
   vm.createContext(ctx);
   vm.runInContext(CANDADO_ + ['s_', 'celdaTexto_', 'celdaSegura_', 'json_'].map(n => linea(COD, n)).join('\n') + '\n' + ['doPost', 'doGet', 'waEnviar_', 'hosp_'].map(n => sacar(COD, n)).join('\n'), ctx, { filename: 'Código.js (extracto)' });
   vm.runInContext(sacar(leer('agente.js'), 'correoSimple_'), ctx, { filename: 'agente.js (extracto)' });
+  vm.runInContext(leer('puertaadmin.js'), ctx, { filename: 'puertaadmin.js' });
   vm.runInContext(leer('enlaces.js'), ctx, { filename: 'enlaces.js' });
   vm.runInContext(leer('salidahuesped.js'), ctx, { filename: 'salidahuesped.js' });
   const post = body => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) }, parameter: {} }).getContent());

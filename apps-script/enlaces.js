@@ -200,7 +200,7 @@ function enlaceConContacto_(url) {
   });
 }
 
-/* ¿Esta sesión puede abrir el enlace privado? Un administrador del Hub (vozWebAdmin_ o su correo en adminsOp_) que puede ver
+/* ¿Esta sesión puede abrir el enlace privado? Un administrador del Hub (vozWebAdmin_ o su ficha, hubFichas_) que puede ver
    la conversación que nombra (privadoPuedeVer_). → 'si' | 'sesion' (sin sesión o vencida) | 'no' (no es suya). */
 function enlacePrivadoPuede_(url, session) {
   var ses = null;
@@ -209,7 +209,7 @@ function enlacePrivadoPuede_(url, session) {
   var adm = null;
   try {
     adm = vozWebAdmin_(ses);
-    if (!adm) { var em = String(ses.email || '').trim().toLowerCase(); adm = adminsOp_().filter(function (a) { return em && a.email === em; })[0] || null; }
+    if (!adm) adm = hubFichas_(ses)[0] || null;
   } catch (e) { console.error('enlacePrivadoPuede_ admin: ' + e); }
   if (!adm) return 'no';
   var m = /[?&]conv=([^&#]+)/.exec(url), conv = '';

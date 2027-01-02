@@ -17,6 +17,7 @@ Esta es la primera rebanada: la de la Cocina. La de Cámara y la de Música vien
   de la Jam». Solo él pone el **temporizador para todos** y termina la Jam (o el último que queda dentro).
 - **Quién entra:** solo cuentas de Alma con sesión y con el enlace que el anfitrión comparte él mismo (hoja de compartir o
   copiar). Alma no invita a nadie. Hasta 6 personas.
+  Acciones de los invitados (Decisión 222): `jamCocinaAbrir`, `jamCocinaPaso`, `jamCocinaTemporizador`, `jamCocinaEntrar`, `jamCocinaLatido`, `jamCocinaMoment`, `jamCocinaTerminar`.
 - **Se graba siempre y se avisa antes:** nadie entra sin tocar «Entrar» después de leer «Esta Jam se graba…» (el Hub
   exige `acepto:true`). Se graba el **Libro de la Jam** (quién, la receta, los pasos con su hora, los temporizadores y los
   Moments del plato) en la hoja privada ALMA_JAM_COCINA; sin audio ni video.

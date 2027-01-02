@@ -1632,14 +1632,10 @@ function vozUnirPruebas_() {
    trae número: queda ligada a ese administrador por su conversation_id (lo envía el Hub al conectar) y,
    mientras eso llega, por un aviso de 90 s. Así las herramientas lo reconocen igual que por teléfono. */
 function vozWebAdmin_(ses) {
-  /* Usuario unificado: la sesión trae el correo principal del Control de usuarios y sus alternos; el administrador
-     puede estar registrado con cualquiera de ellos. */
+  /* Usuario unificado: el administrador puede estar registrado en Control de usuarios con cualquiera de sus correos. */
   var adm = null;
-  if (ses) {
-    var cs = [ses.email].concat(String(ses.email_alterno || '').split(/[\s,;]+/)).map(function (x) { return String(x || '').trim().toLowerCase(); }).filter(Boolean);
-    adm = adminsOp_().filter(function (a) { return a.tels && a.tels.length && cs.some(function (c) { return c === a.email || (a.alternos || []).indexOf(c) >= 0; }); })[0] || null;
-  }
-  if (!ses) { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal) adm = ppal; }   // llave antigua del Hub: solo administradores
+  if (ses) adm = hubFichas_(ses).filter(function (a) { return a.tels && a.tels.length; })[0] || null;   // la regla, en puertaadmin.js (Decisión 222)
+  if (!ses) { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal) adm = ppal; }   // sin sesión responde por el principal; hubApi_ no llama a ninguna acción de la voz sin sesión (puertaadmin.js)
   return adm && adm.tels && adm.tels.length ? adm : null;
 }
 /* Quita las notas de actuación del modelo de voz ([warm], [softly]…) de lo que se guarda o se muestra. */

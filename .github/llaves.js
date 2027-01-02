@@ -32,7 +32,7 @@ function caja(admins) {
     vozWebAdmin_: ses => (!ses ? JUAN || null : admins.find(a => (a.alternos || []).indexOf(String(ses.email || '').toLowerCase()) >= 0) || null)
   };
   vm.createContext(ctx);
-  vm.runInContext(fn('esAdminPrincipal_') + '\n' + fn('paraClaudePrincipalSes_') + '\n' + leer(path.join(DIR, 'llaves.js')), ctx);
+  vm.runInContext(fn('esAdminPrincipal_') + '\n' + fn('paraClaudePrincipalSes_') + '\n' + leer(path.join(DIR, 'puertaadmin.js')) + '\n' + leer(path.join(DIR, 'llaves.js')), ctx);
   ctx.mem = mem; ctx.filas = filas; ctx.puestas = puestas;
   return ctx;
 }

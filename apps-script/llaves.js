@@ -83,12 +83,12 @@ var LLAVES_INTERRUPTOR_ = { ESCRITORIO_ENCENDIDO: 0, RED_DISPOSITIVOS_ENCENDIDA:
   IA_ABIERTO: 0, MODELO_ALMA_EXAMEN: 0, IA_MAC: 0, BUSCADOR_PARALELO: 0, CONECTAR: 0, COLA_SESION_ENCENDIDA: 1, HOJITA_SIN_INTERNET: 0, HOJITA_RESUMEN: 0, HOJITA_ACCESOS: 0, NUBE_IA_ENCENDIDO: 1 };
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor
 
-/* El administrador principal con sesión verificada (sesionLogin_ en hubApi_). Sin sesión no hay nadie: la llave vieja
-   del Hub llega con ses = null y vozWebAdmin_(null) devolvería al principal, por eso no se usa aquí sin correo. */
+/* El administrador principal con sesión verificada (sesionLogin_ en hubApi_). Sin sesión, o con una sesión sin correo,
+   no hay nadie: por eso aquí se pregunta por el correo de la sesión y no se usa vozWebAdmin_. */
 function llavesAdmin_(ses) {
   if (!ses || typeof ses !== 'object' || !String(ses.email || '').trim()) return null;
   var adm = paraClaudePrincipalSes_(ses);   // paraclaude.js: también con su correo alterno
-  return adm && adm.principal ? adm : null;
+  return adm && adm.principal && !adm.respaldo ? adm : null;   // con la lista leída de la hoja, no con la de respaldo (adminsOp_)
 }
 function llavePermitida_(nombre) {
   nombre = String(nombre || '').trim();

@@ -13,6 +13,7 @@ sin esperar más respuestas (regla «ejecuta y entrega»).
 ## Decisión
 1. **Quién entra: A, solo cuentas de Alma.** Pedir unirse exige la sesión de Alma (`jamVivoUnirseApi_`); sin ella, la
    tarjeta dice que se abra el enlace en la app de Alma. Por enlace sin cuenta (B) queda para después.
+   Acciones de los invitados (Decisión 222): `jamVivoUnirse`.
 2. **Quién abre: solo el administrador principal** en esta parte (`paraClaudePrincipalSes_`).
 3. **Video y audio entre aparatos con PeerJS**, igual que la Sala de Alma (Decisión 060): sin costo ni llaves nuevas.
    Cloudflare Realtime (lo que decía el spec) solo si un día no alcanza.

@@ -86,6 +86,7 @@ function rspRestaurar_(b) {
   if (!/^[A-Za-z0-9_]{1,100}$/.test(clave)) return { ok: false, error: 'Falta la clave (el nombre de la propiedad).' };
   if (rspEsSecreta_(clave, '')) return { ok: false, error: 'Las llaves no se respaldan ni se restauran: pégala otra vez en Ajustes → Llaves.' };
   if (clave === 'CLAUDIO_API_TOPE_JUAN') return { ok: false, error: 'El tope de Claudio lo cambia Juan en Ajustes → Gasto de Alma.' };
+  if (clave === 'HUB_PUERTA_ADMIN' || clave === 'HUB_PUERTA_ADMIN_FECHA') return { ok: false, error: 'La puerta de administradores solo se apaga a mano, con el robot puerta_admin.' };   // Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md)
   if (clave === RSP_CARPETA_PROP_ || clave === RSP_DIA_PROP_) return { ok: false, error: 'Esa propiedad es del propio respaldo.' };
   var x = rspArchivos_(rspCarpeta_()).filter(function (a) { return a.fecha === fecha; })[0];
   if (!x) return { ok: false, error: 'No hay respaldo del ' + fecha + '.' };

@@ -3976,17 +3976,19 @@ function adjuntos_(lista) {
 function hubApi_(body) {
   const p = PropertiesService.getScriptProperties();
   const tok = p.getProperty('HUB_TOKEN');
-  /* Fase 1b: la app envía la sesión firmada del login (body.session). Mientras todas las apps se actualizan,
-     la llave antigua (HUB_TOKEN) sigue valiendo; HUB_SOLO_SESION=1 la apaga. */
+  /* La app envía la sesión firmada del login (body.session) y toda acción la pide. Sin sesión solo sigue la reunión que
+     trae la llave de su reunión (hubPuertaConLlave_, puertaadmin.js): lo demás responde aquí o en la puerta, sin hacer nada. */
   /* Modo Creator: el borrador trae una llave de LECTURA (crlec_…), nunca la sesión: solo contesta lecturas (creator.js). */
   const lec = creatorLecturaPuerta_(body); if (lec && lec.salida) return json_(lec.salida);
   const ses = lec ? lec.ses : body.session ? (hubAjusteEs_(body.action) && !hubAjusteApaga_(body) ? sesionFresca_(body.session) : body.action === 'calleRapida' ? sesionRapida_(body.session) : sesionLogin_(body.session)) : null;   // la voz rápida no espera el candado del login (vozfluida.js); guardar un ajuste la comprueba en el momento (papelajustes.js)
+  const conCliente = !ses && !!tok && body.token === tok && p.getProperty('HUB_SOLO_SESION') !== '1';   // la llamada sin sesión que trae la llave del cliente (con el modo «solo con sesión», no cuenta)
   if (ses) marcaAcceso_('HUB_ULTIMA_SESION');
-  else {
-    if (p.getProperty('HUB_SOLO_SESION') === '1' || !tok || body.token !== tok) return json_({ ok: false, error: body.session ? 'session' : 'token' });
-    marcaAcceso_('HUB_ULTIMA_LLAVE');
-  }
+  else if (!conCliente && !hubPuertaConLlave_(body)) return json_({ ok: false, error: body.session ? 'session' : 'token' });
   if (ses && typeof sombraPermisos_ === 'function') sombraPermisos_(ses, body.action);   // solo cuenta, no decide nada (sombrapermisos.js, temporal)
+  /* Puerta de administradores (puertaadmin.js): el Hub recibe a su equipo administrador; lo de cada cuenta pasa por la lista de invitados.
+     Decisión 222 (docs/decisiones/222-una-sola-puerta-de-administradores.md) */
+  const puertaNo = hubPuertaAdmin_(ses, body); if (puertaNo) return json_(puertaNo);
+  if (conCliente) marcaAcceso_('HUB_ULTIMA_LLAVE');   // el medidor, después de la puerta: cuenta solo lo que sí siguió
   /* Cupo de Google (cupo.js): el canal de esta llamada y, en crítico, Alma (chat y voz) en pausa con un aviso amable. */
   cupoCanal_(cupoCanalAccion_(body.action)); cupoFuncion_('hub · ' + String(body.action || '').slice(0, 40));
   /* Lo privado (privado.js): una acción que nombra una conversación privada solo sigue con el principal o con quien él la compartió. */
@@ -6273,12 +6275,13 @@ function hojaOp_() {
 }
 function opActivo_() { return String(PropertiesService.getScriptProperties().getProperty('OP_ACTIVO') || '1') !== '0'; }
 function epiUrl_() { const u = PropertiesService.getScriptProperties().getProperty('EPI_URL'); return u && u !== EPI_URL_VIEJA_ ? u : EPI_URL_DEF_; }
-/* Administradores con acceso al hub, desde Control de usuarios: correo, nombre, teléfonos y si es principal. Cacheado 30 min. */
+/* Administradores con acceso al hub, desde Control de usuarios: correo, nombre, teléfonos y si es principal. Cacheado 30 min.
+   Si la hoja falla o sale vacía, la última lista buena (hasta 6 h desde que se leyó), marcada respaldo: no abre las llaves; lo que no es una lectura buena se guarda 1 min. */
 function adminsOp_() {
   if (OP_ADM_) return OP_ADM_;
   const cache = CacheService.getScriptCache(), c0 = cache.get('op_admins3');
   if (c0) { try { return (OP_ADM_ = JSON.parse(c0)); } catch (e) {} }
-  const out = [], norm = k => String(k).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let out = [], bien = true; const norm = k => String(k).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const lleno = x => { const t = norm(x); return !!t && t !== 'no' && t !== 'false' && t !== '0'; };
   try {
     SpreadsheetApp.openById(SHEET_ACCESOS_ID).getSheets().forEach(sh => {
@@ -6301,8 +6304,10 @@ function adminsOp_() {
         out.push({ email: email, alternos: cAlt >= 0 ? String(r[cAlt] || '').toLowerCase().split(/[\s,;]+/).filter(Boolean) : [], nombre: cn >= 0 ? String(r[cn]).trim() : email.split('@')[0], tels: [].concat.apply([], tels.map(i => telsDe_(r[i]))), principal: /^admin$|principal/.test(rol) || /admin_principal/.test(rol) });
       });
     });
-  } catch (e) { console.error('adminsOp_: ' + e); }
-  try { cache.put('op_admins3', JSON.stringify(out), 1800); } catch (e) {}
+  } catch (e) { bien = false; console.error('adminsOp_: ' + e); }
+  bien = bien && out.length > 0;
+  if (!bien) { try { const b = JSON.parse(cache.get('op_admins3_buena') || '[]'); if (Array.isArray(b) && b.length) out = b.map(a => Object.assign(a, { respaldo: true })); } catch (e) {} }
+  try { cache.put('op_admins3', JSON.stringify(out), bien ? 1800 : 60); if (bien) cache.put('op_admins3_buena', JSON.stringify(out), 21600); } catch (e) {}
   return (OP_ADM_ = out);
 }
 /* Texto (recortado) del mensaje de WhatsApp con ese id, entre los últimos 400. '' si no está. */
@@ -6803,6 +6808,8 @@ function dsBotApi_(body) {
         if (body.valor === '1' || body.valor === '0') pS.setProperty('HUB_SOLO_SESION', body.valor);
         return json_({ ok: true, solo_sesion: pS.getProperty('HUB_SOLO_SESION') === '1' });
       }
+      case 'estudio_invitados': return json_(estudioInvitadosRobot_());   // solo lectura: cuántos invitados del Mini estudio no tienen fila propia, sin correos (estudio.js)
+      case 'puerta_admin': return json_(puertaAdminRobot_(body));   // { valor: '0' apaga · '1' enciende · sin valor, solo dice cómo está } (puertaadmin.js, Decisión 222)
       case 'traslado_activadores': case 'traslado_apagar': case 'traslado_encender': return json_(trasladoCorte_(body.action, body));   // corte a alma@ (trasladocorte.js)
       case 'vigia_avisar': case 'vigia_config': case 'vigia_destinatario': case 'vigia_estado': return json_(vigiaRobot_(body));   // Vigía de ALMA en Cloudflare: el WhatsApp del reloj detenido y el destinatario del Vigía · correo (vigia.js)
       case 'job_estado': return json_(jobEstado_());   // el trabajo de Google Cloud de la bandeja: la bandera y su última corrida, solo números (jobhospitable.js)
@@ -7190,7 +7197,7 @@ function sesionLocal_(session) {
     return Object.assign({}, d.p && d.p.email ? d.p : { email: d.e, nombre: d.n || '', apps: d.apps || {} }, { firma_local: true });   // firma_local: el login no contestó; los accesos en el teléfono no la aceptan (hojitaaccesos.js)
   } catch (e) { console.warn('sesionLocal_: ' + e); return null; }
 }
-/* Última vez que se entró con sesión y con la llave antigua: sirve para saber cuándo se puede apagar la llave. */
+/* El medidor de hubApi_: la última vez que una llamada siguió con sesión y la última que siguió sin ella. Como mucho una vez por hora. */
 function marcaAcceso_(clave) {
   const c = CacheService.getScriptCache();
   if (c.get('m_' + clave)) return;

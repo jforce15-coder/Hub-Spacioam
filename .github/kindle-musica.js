@@ -18,7 +18,7 @@ let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { con
 const leer = f => fs.readFileSync(f, 'utf8');
 const sacar = (archivo, nombres) => { const s = leer(path.join(DIR, archivo)); return nombres.map(n => {
   const m = s.match(new RegExp('function ' + n + '\\([^)]*\\) \\{[^\\n]*\\}\\n|function ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}')); if (!m) throw new Error('no encontré ' + n + ' en ' + archivo); return m[0]; }).join('\n'); };
-const PRINCIPAL = sacar('paraclaude.js', ['esAdminPrincipal_', 'paraClaudePrincipalSes_']) + '\n' + sacar('llaves.js', ['llavesAdmin_']);
+const PRINCIPAL = sacar('paraclaude.js', ['esAdminPrincipal_', 'paraClaudePrincipalSes_']) + '\n' + sacar('llaves.js', ['llavesAdmin_']) + '\n' + leer(path.join(DIR, 'puertaadmin.js'));
 
 const JUAN = { email: 'juan@prueba.test', nombre: 'Juan', principal: true, alternos: [], tels: [] };
 const ANA = { email: 'ana@prueba.test', nombre: 'Ana', principal: false, alternos: [], tels: [] };

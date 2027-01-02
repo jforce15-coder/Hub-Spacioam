@@ -119,6 +119,18 @@ function maricarmenAlter_(b, principal) {
   return !!principal && String((b && b.alter) || '').toLowerCase() === 'maricarmen' ? 'maricarmen' : '';
 }
 
+/* ── de apps-script/puertaadmin.js ── */
+function hubFichasDe_(ses, lista) {
+  var limpio = function (x) { return String(x || '').trim().toLowerCase(); }, correo = limpio(ses && ses.email);
+  if (!correo || !Array.isArray(lista)) return [];
+  var es = function (a, c) { return limpio(a.email) === c || (a.alternos || []).indexOf(c) >= 0; };
+  var suyas = lista.filter(function (a) { return limpio(a.email) === correo; });
+  suyas = suyas.concat(lista.filter(function (a) { return suyas.indexOf(a) < 0 && es(a, correo); }));
+  if (!suyas.some(function (a) { return a.principal; })) return suyas;
+  var otros = String(ses.email_alterno || '').split(/[\s,;]+/).map(limpio).filter(Boolean);
+  return suyas.concat(lista.filter(function (a) { return suyas.indexOf(a) < 0 && a.principal && otros.some(function (c) { return es(a, c); }); }));
+}
+
 /* ── de apps-script/instantaneas.js ── */
 var INST_VOZ_MAX_ = 5, INST_CHAT_MAX_ = 10, INST_MAX_LARGO_ = 160;
 var INST_NO_NOMBRE_ = 'y|e|o|u|ni|que|si|ya|no|hoy|manana|pasado|ayer|tiene|tienen|ruta|rutas|para|de|del|la|el|los|las|con|a|al|en|le|les|lo|' +

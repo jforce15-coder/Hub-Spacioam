@@ -17,6 +17,7 @@ const LISTA = [
   ['guia.js', ['GUIA_PIDE_RX_', 'guiaPideCamino_']],
   ['escalar.js', ['ESCALAR_A_', 'ESCALAR_VERBO_', 'ESCALAR_PROMESA_RE_', 'ESCALAR_PREGUNTA_RE_', 'ESCALAR_CAPACIDAD_RE_', 'escalarNorm_', 'escalarNoPudo_']],
   ['maricarmen.js', ['maricarmenAlter_']],
+  ['puertaadmin.js', ['hubFichasDe_']],   // de quién es la sesión (chicoAdm_)
   ['instantaneas.js', ['INST_VOZ_MAX_', 'INST_NO_NOMBRE_', 'INST_V_', 'INST_DIA_', 'instNorm_', 'instRe_', 'INST_REGLAS_', 'instReglas_', 'instReconocer_']],
   ['vozfluida.js', ['FLUIDA_PALABRAS_', 'FLUIDA_HISTORIA_', 'FLUIDA_SISTEMA_', 'FLUIDA_PASAR_', 'FLUIDA_DESPEDIDAS_', 'FLUIDA_DESP_PALABRAS_RE_', 'FLUIDA_DESP_CIERRE_RE_', 'fluidaDespedida_',
     'FLUIDA_DIAS_N_', 'fluidaDias_', 'FLUIDA_NUM_', 'FLUIDA_FECHA_RE_', 'FLUIDA_FECHA_ANTES_RE_', 'FLUIDA_MES_RE_', 'fluidaMesIdx_', 'fluidaFechaPartes_', 'fluidaMesUnico_', 'fluidaFecha_',

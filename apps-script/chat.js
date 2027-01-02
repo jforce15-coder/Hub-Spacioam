@@ -82,12 +82,9 @@ function opMarcar_(ids, c) {
   return hechas;
 }
 
-/* ── Quién habla: la sesión del login (correo y correos alternos), nunca el body ── */
+/* ── Quién habla: la sesión del login, nunca el body ── */
 function chatSesAdm_(ses) {
-  if (!ses || !ses.email) return null;
-  var cs = [ses.email].concat(String(ses.email_alterno || '').split(/[\s,;]+/)).map(function (x) { return String(x || '').trim().toLowerCase(); }).filter(Boolean);
-  var a = adminsOp_().filter(function (x) { return cs.some(function (c) { return c === x.email || (x.alternos || []).indexOf(c) >= 0; }); })[0];
-  return a || adminPorEmail_(cs[0]);
+  return hubAdmSes_(ses);   // la regla, en puertaadmin.js (Decisión 222)
 }
 function chatPrincipal_() { return adminsOp_().filter(function (a) { return a.principal; })[0] || null; }
 

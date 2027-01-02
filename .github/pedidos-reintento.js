@@ -30,7 +30,7 @@ function caja(filas, disparo, props, mas) {
     paraClaudeDisparar_: (p) => { disparos.push(p); return disparo(disparos.length); }
   };
   Object.assign(ctx, { claudioPlanEnDuda_: () => false, microGuardar_: m => { celdas['micro:' + m.id] = m.estado; }, microFilasTodas_: () => [], REG_ORIGEN_SESION_: 'reg',
-    microHistorialTexto_: () => '', microParaClaude_: () => ({}), microComoSeguir_: () => '' }, mas || {});
+    microHistorialTexto_: () => '', microParaClaude_: () => ({}), microComoSeguir_: () => '', escalarPrivadoDeFila_: () => '' }, mas || {});
   ctx.celdaSegura_ = x => x; vm.createContext(ctx);
   vm.runInContext(CANDADO_ + [varDe('PC_REINTENTO_H_'), sacar('paraClaudeSinCupo_'), sacar('paraClaudeNotaFallo_'), sacar('paraClaudeReintentar_'), sacar('paraClaudeAEspera_'), sacar('paraClaudeMicroEnEspera_'), sacar('paraClaudePrivado_'), sacar('paraClaudeArmarFila_'), sacar('paraClaudeRelanzar_'), sacar('paraClaudeSirveRelanzar_'), varDe('PC_TANDAS_FABRICA_'), sacar('paraClaudeTandasEstado_'), sacar('paraClaudeTandasGuardar_'),
     sacar('paraClaudeTandaFilas_'), sacar('paraClaudeTandaCandidatos_'), sacar('paraClaudePendientesSinSalir_'), sacar('paraClaudeTandaSiToca_'), sacar('paraClaudeTandaCorrer_'), sacar('paraClaudeTandas_')].join('\n'), ctx);
@@ -105,6 +105,9 @@ c = caja([{ id: h(1), estado: 'pendiente', micro: 'z', detalle: 'Proyecto del Re
 c.ctx.paraClaudeReintentar_();
 ok(/PRIVADO pintar el botón/.test(c.disparos[0].instruccion), 'al reenviar vuelve lo que Juan eligió (solo en la instrucción)');
 ok(c.ctx.paraClaudeRelanzar_({}).ok === false, 'relanzar sin ids se niega');
+c = caja([{ id: h(1), estado: 'pendiente', detalle: 'X' }], () => ({ ok: true }), {}, { escalarPrivadoDeFila_: id => 'ENTENDIÓ ' + id });
+c.ctx.paraClaudeReintentar_();
+ok(c.disparos[0].instruccion.includes('ENTENDIÓ ' + h(1)) && !/ENTENDIÓ/.test(JSON.stringify(Object.keys(c.celdas).map(k => c.celdas[k]))), 'al reenviar vuelve lo que Alma redactó (solo en la instrucción)');
 /* 6. Tandas de relanzar (#2061): solas, 5 cada 3 h, errores primero. */
 const yaEmpezo = () => ({ PC_RELANZAR_TANDAS: JSON.stringify({ desde: ahora - 3600000 }) });
 c = caja(caidas(), () => ({ ok: true }));

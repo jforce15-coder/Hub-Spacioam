@@ -580,6 +580,7 @@ function temaSacarEtiqueta_(texto) {
    cierre. Devuelve el tema_id para las filas del turno ('' si no hay tema). */
 function temaCerrarTurno_(adm, texto, resp, ag) {
   var sel = TEMA_ACT_; if (!adm || !sel || sel.email !== adm.email) return '';
+  if (telbTurnoSuyo_(adm, resp, ag && ag.hechas)) return sel.id || '';   // lo de su iPhone queda en su chat: ni el hilo ni el título de un tema. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
   var tag = (ag && ag.tema) || null, fijo = TEMA_FIJOS_.indexOf(sel.por) >= 0, t = null, selId = sel.id || '', creado = false;
   /* Tras «es un tema nuevo» el pedido es el mensaje que lo precedió (con la aclaración), no solo «es un tema nuevo». */
   var yoTexto = sel.por === 'aclaracion' && sel.texto ? sel.texto : texto;
@@ -655,7 +656,7 @@ function temaSumarResultado_(adm, id, r) {
   var t = id ? temaLeer_(id) : null; if (!t || !adm || t.admin !== adm.email) return '';
   r = r || {};
   var hechas = r.hechas || [], bien = hechas.filter(function (h) { return h && !h.error && h.tipo !== 'consulta'; }), malas = hechas.filter(function (h) { return h && h.error; });
-  var res = String(r.respuesta || '').replace(/\s+/g, ' ').trim(), corto = function (h) { return String(h.resumen || h.tipo || '').replace(/\s+/g, ' ').slice(0, 90); };
+  var res = telbTurnoSuyo_(adm, r.respuesta, hechas) ? '' : String(r.respuesta || '').replace(/\s+/g, ' ').trim(), corto = function (h) { return String(h.resumen || h.tipo || '').replace(/\s+/g, ' ').slice(0, 90); };
   var paso = r.fallo ? 'No se pudo terminar en segundo plano (' + String(r.fallo).slice(0, 100) + ')'
     : (bien.length ? 'Ya salió: ' + bien.slice(0, 3).map(corto).join(' · ') : 'Terminado en segundo plano') + (malas.length ? ' · no salió: ' + malas.slice(0, 2).map(corto).join(' · ') : '');
   var linea = paso + (res && !r.fallo ? ' — ' + res : '');
@@ -808,10 +809,13 @@ function temaSepararRobot_(b) {
   var filas = function (sh, cab, colTexto, suya) {
     var n = sh.getLastRow(); if (n < 2) return [];
     var desde = Math.max(2, n - 399), cT = cab.indexOf('tema_id'), cM = cab.indexOf('msg_id'), out = [];
-    sh.getRange(desde, 1, n - desde + 1, cab.length).getValues().forEach(function (r, i) {
+    var v = sh.getRange(desde, 1, n - desde + 1, cab.length).getValues();
+    /* Lo de su iPhone se mueve con su tema, pero su texto no sale en el plan. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+    var ver = cab === OP_CAB_ ? telbSinHallado_(v.map(function (r, i) { return { i: i, usuario: r[1], de: r[3], acciones: r[6] }; })).reduce(function (o, x) { o[x.i] = 1; return o; }, {}) : null;
+    v.forEach(function (r, i) {
       var ms = temaTsMs_(r[0]), en = ms >= d0 && ms <= d1, tm = String(r[cT] || ''), msg = cM >= 0 ? String(r[cM] || '') : '';
       var va = (tm === t.id && es(ms, r[colTexto])) || (en && !tm && ((msg && msgsT.indexOf(msg) >= 0) || (b.sin_tema && suya(r))));
-      if (va) out.push({ fila: desde + i, msg: msg, texto: String(r[colTexto] || '').replace(/\s+/g, ' ').slice(0, 80) });
+      if (va) out.push({ fila: desde + i, msg: msg, texto: ver && !ver[i] ? '(de su iPhone)' : String(r[colTexto] || '').replace(/\s+/g, ' ').slice(0, 80) });
     });
     return out;
   };

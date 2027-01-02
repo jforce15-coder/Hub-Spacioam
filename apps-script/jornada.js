@@ -311,7 +311,7 @@ var JORNADA_MEMO_ = {};
 function jornadaHoyFilas_(adm, f) {
   var k = adm.email + '|' + f.dia; if (JORNADA_MEMO_[k]) return JORNADA_MEMO_[k];
   /* Guardia 29-dic-2026 (Hub #2357): solo las columnas que usa la jornada (ts, de, canal, texto, id), sin la superficie ui. */
-  var filas = []; try { filas = opFilas_(adm.email, 120, true); } catch (e) { console.error('jornadaHoyFilas_: ' + e); }
+  var filas = []; /* Sin lo de su iPhone. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */ try { filas = telbSinHallado_(opFilas_(adm.email, 120, true)); } catch (e) { console.error('jornadaHoyFilas_: ' + e); }
   var hoy = filas.filter(function (m) { return String(m.texto || '').trim() && Utilities.formatDate(new Date(m.ts), f.zona, 'yyyy-MM-dd') === f.dia; });
   JORNADA_MEMO_[k] = { hoy: hoy, todas: filas };
   return JORNADA_MEMO_[k];

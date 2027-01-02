@@ -48,7 +48,8 @@ function archivoEnviar_(adm, inp) {
     lineas = t.turnos.filter(function (x) { return x.m; }).map(function (x) { return (x.r === 'agent' ? 'ALMA' : 'Juan') + ' (' + Math.round(x.s || 0) + ' s): ' + x.m; });
   } else if (tipo === 'actividad') {
     var dias = Math.min(30, Math.max(1, Number(inp.dias) || 3)), desde = Date.now() - dias * 86400000;
-    var filas = opFilas_(adm.email, 3000).filter(function (m) { return new Date(m.ts).getTime() >= desde; });
+    /* Sin lo de su iPhone. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+    var filas = telbSinHallado_(opFilas_(adm.email, 3000)).filter(function (m) { return new Date(m.ts).getTime() >= desde; });
     titulo = 'Reporte de actividad de ALMA · últimos ' + dias + ' día(s) · ' + hoy; nombre = 'Actividad-' + hoy;
     lineas = filas.map(function (m) {
       var hechas = (m.acciones || []).map(function (a) { return a.resumen; }).filter(String).join('; ');

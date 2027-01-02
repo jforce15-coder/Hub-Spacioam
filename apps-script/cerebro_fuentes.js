@@ -117,7 +117,7 @@ function cerConvAlma_(ctx, desde) {
   var porUsuario = {}, out = [];
   cerFilasConArchivo_('ALMA_OPERATIVO').forEach(function (r) {
     var ms = cerMs_(r.ts), u = String(r.usuario || '').toLowerCase(); if (!ms || ms < desde || !u || !String(r.texto || '').trim()) return;
-    (porUsuario[u] = porUsuario[u] || []).push({ ms: ms, de: String(r.de || ''), texto: String(r.texto), id: String(r.id || ''), nombre: String(r.nombre || '') });
+    (porUsuario[u] = porUsuario[u] || []).push({ ms: ms, de: String(r.de || ''), texto: String(r.texto), id: String(r.id || ''), nombre: String(r.nombre || ''), acciones: String(r.acciones || '') });
   });
   var areas = {}; try { areas = areasFilas_(); } catch (e) {}
   var admins = []; try { admins = adminsOp_(); } catch (e) {}
@@ -129,6 +129,7 @@ function cerConvAlma_(ctx, desde) {
       cur.fin = m.ms; cur.msgs.push(m);
     });
     out.filter(function (c) { return c.usuario === u; }).forEach(function (c) {
+      c.msgs = telbSinHallado_(c.msgs);   // después de agrupar: el id de la conversación no cambia y el repaso saca lo que ya no va. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
       var f = areas['alma:' + c.id] || null;
       c.titulo = f && f.titulo ? String(f.titulo) : '';
       /* Quién la puede ver: lo de alguien del equipo es trabajo (interno); lo de Juan (o de quien no es del equipo) solo él,

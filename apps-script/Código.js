@@ -2738,7 +2738,7 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   hubRedactar_: 'Hub · redactar y mejorar', mejoraSinContexto_: 'Hub · redactar y mejorar', hubAjustarBorrador_: 'Hub · ajustar borrador', hubProponerMejora_: 'Mejoras · propuesta', hubMejoraVerificar_: 'Mejoras · verificar',
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
-  viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen', lecturaSemanaModelo_: 'Lectura de la semana · Nuestra semana',
+  viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', telbMirar_: 'Buscar en mi teléfono · leer', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen', lecturaSemanaModelo_: 'Lectura de la semana · Nuestra semana',
   ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', psePaginaLeer_: 'Señales de demanda · leer eventos', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero',
   tecladoMejorar_: 'Teclado de Alma · Mejora', segundaMirada_: 'Segunda mirada', consejeroPedir_: 'Consejero', poEstiloDisenar_: 'Perfil de oficio · Tu estilo' };
 function funcionIA_() {
@@ -4191,6 +4191,7 @@ function hubApi_(body) {
       case 'vivoPublicar': return json_(vivoPublicarApi_(ses, body));                     // modo compañero: el dispositivo de la llamada publica estado y subtítulos (vivo.js, #607)
       case 'vivoLeer': return json_(vivoLeerApi_(ses, body));                             // modo compañero: el otro dispositivo lee lo que pasa en la llamada (vivo.js)
       case 'vivoTelefono': return json_(vivoTelefonoApi_(ses, body));                     // una voz a la vez: el iPhone avisa que está activo (vivo.js)
+      case 'telefonoBusca': return json_(telbApi_(ses, body));                             // app de iPhone: { que: tomar | entregar | soltar } → lo que Juan pidió buscar en su teléfono; solo el principal, nada se guarda (telefonobusca.js). Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
       case 'temporizador': return json_(tempoApi_(ses, body));                              // Temporizadores con Alma: ver · poner · cancelar (temporizador.js)
       case 'vivoColgar': return json_(vivoColgarApi_(ses, body));                         // modo compañero: «Terminar» en el compañero cuelga la llamada del otro dispositivo { conv } (vivo.js)
       case 'jamCocinaAbrir': return json_(jczAbrirApi_(ses, body));                     // Jam session en la Cocina: el anfitrión la abre { receta, paso } (jamcocina.js, Decisión 123)
@@ -6363,12 +6364,13 @@ function opGuardar_(adm, de, canal, texto, acciones, clas, tarjeta, ui) {
   if (de === 'alma' && typeof pasosConTurno_ === 'function') acciones = pasosConTurno_(acciones);   // lo que revisó en este turno, para el resumen de pasos (pasosresumen.js, Decisión 147)
   /* Lo secreto no se guarda en la conversación (secretos.js). Decisión 081 (docs/decisiones/081-lo-de-ultron.md): ni en el texto ni en las acciones. */
   if (typeof secretosTachar_ === 'function') { texto = secretosTexto_(String(texto || '')); acciones = secretosDatos_(acciones); }
+  if (de === 'alma') acciones = telbHereda_(adm, String(texto || ''), acciones);   // repite lo que encontró en su iPhone: lleva la misma marca (telefonobusca.js). Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
   const tx = String(texto || '').slice(0, 4000), esf = (clas && clas.esfera) || '', sub = (clas && clas.esfera && clas.subcategoria) || '', tema = (clas && clas.tema) || '';
   let sup = ui || null;
   if (sup && typeof datosSellar_ === 'function') sup = datosSellar_(sup, id, tx);   // la Tarjeta de datos toma el id del mensaje y su frase (tarjetadatos.js)
   if (!sup && de === 'alma') { try { sup = uiDeTexto_(tx, 'chat:' + id).superficie; } catch (e) { console.error('uiDeTexto_: ' + e); } }
   hojaOp_().appendRow(celdaSegura_([ts, adm.email, adm.nombre, de, canal, celdaTexto_(tx), acciones && acciones.length ? JSON.stringify(acciones) : '', id, esf, sub, celdaTexto_(String(tarjeta || '')), tema, sup ? JSON.stringify(sup) : '']));
-  if (typeof fluidaHistoriaSumar_ === 'function') fluidaHistoriaSumar_(adm.email, { ts: ts, de: de, texto: tx });   // la conversación reciente de la voz rápida, al día (vozfluida.js)
+  if (typeof fluidaHistoriaSumar_ === 'function') fluidaHistoriaSumar_(adm.email, { ts: ts, de: de, texto: tx, acciones: acciones });   // la conversación reciente de la voz rápida, al día (vozfluida.js)
   if (typeof fichaCacheMovio_ === 'function') fichaCacheMovio_(adm.email);   // la Conversación del día guardada para la llamada ya no sirve (fichacache.js)
   return { ts: ts, id: id, de: de, canal: canal, texto: String(texto || ''), acciones: acciones || [], esfera: esf, subcategoria: sub, tarjeta: String(tarjeta || ''), tema: tema, ui: sup };
 }
@@ -6910,7 +6912,7 @@ function dsBotApi_(body) {
       case 'stt_respaldo': case 'stt_respaldo_estado': return json_(nrRobot_(body));   // manda notas guardadas por el respaldo de GitHub y lee su texto, sin entrarlas a ninguna conversación (notarespaldo.js)
       case 'calendario_estado': return json_(calendarioEstado_());
       case 'calendario_fijar': return json_(calendarioFijar_(body.calendario));   // guarda CALENDARIO_JUAN si la cuenta del Hub lo ve (calendario.js)   // a qué calendario y con qué cuenta escribe Alma (calendario.js)
-      case 'op_rango': { const n0 = Math.min(400, Number(body.n) || 80); return json_({ ok: true, filas: opFilas_('', n0).filter(m => !body.desde || String(m.ts) >= String(body.desde)).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: String(m.texto).slice(0, 600), tarjeta: m.tarjeta || '', acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) }); }
+      case 'op_rango': { const n0 = Math.min(400, Number(body.n) || 80); return json_({ ok: true, filas: telbSinHallado_(opFilas_('', n0)).filter(m => !body.desde || String(m.ts) >= String(body.desde)).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: String(m.texto).slice(0, 600), tarjeta: m.tarjeta || '', acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) }); }
       case 'contactos': return json_({ ok: true, contactos: contactosTodos_().map(c => ({ tel: '…' + String(c.tel).slice(-4), nombre: c.nombre, tipo: c.tipo, rol: c.rol, estado: c.estado, actualizado: String(c.actualizado).slice(0, 10) })) });
       case 'contactos_rellenar': return json_(contactosRellenar_());
       case 'para_claude': return json_(paraClaudeLista_(!!body.todos));
@@ -7006,7 +7008,7 @@ function dsBotApi_(body) {
       case 'chico_sombra': return json_(chicoSombraRobot_(body));   // { dias }: qué habría contestado o subido el agente chico y cuánto tarda cada tramo; solo números, solo lectura (agentechico.js)
       case 'chico_nube_probar': return json_(chicoNubeProbar_(body));   // { frase? }: una pregunta de verdad al cerebro chico en la nube, sin guardar la frase (chiconube.js). Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
       case 'cola_descartar': return json_(colaDescartar_(body));   // { filas, motivo }: filas en «error» pasan a «descartado», con registro; nunca manda nada (colareproceso.js)
-      case 'op_ultimos': return json_({ ok: true, filas: opFilas_('', 12).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: m.texto.slice(0, 400), acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) });   // diagnóstico
+      case 'op_ultimos': return json_({ ok: true, filas: telbSinHallado_(opFilas_('', 12)).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: m.texto.slice(0, 400), acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) });   // diagnóstico
       case 'inbox_contactos': return json_(inboxContactos_({ tel: body.tel, dias: body.dias, aplicar: !!body.aplicar }));   // conversaciones que abrió Alma y no están en la bandeja; con aplicar, las pone (no envía nada; contacto.js)
       case 'privado_ver': return json_(privadoRobot_(body, false));   // { conv | tel } → ¿es privada y por qué? Sin nombres ni textos (privado.js)
       case 'privado_marcar': return json_(privadoRobot_(body, true));

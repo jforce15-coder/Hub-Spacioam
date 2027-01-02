@@ -288,6 +288,7 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 264 | [La hoja que manda: un personaje tiene una sola hoja aprobada, fuera de la escena](264-la-hoja-que-manda.md) | vigente |
 | 262 | [Mis recetas: las que cada persona cuenta, privadas, sin nada inventado](262-mis-recetas.md) | vigente |
 | 261 | [La carne molida en el Joule: nunca menos de 56 °C, con el tiempo de una sola tabla](261-carne-molida-segura.md) | vigente |
+| 260 | [Alma busca en las Fotos y los Archivos del iPhone cuando Juan se lo pide, y del teléfono sale solo lo que encaja](260-alma-busca-en-tu-telefono.md) (parte de la 126, la 130 y la 131) | vigente |
 | 268 | [Lo que pasa en el chat no va en el pedido a Desarrollo](268-lo-del-chat-no-va-en-el-pedido.md) | vigente |
 | 265 | [Una receta se hace de varias formas: tarjetas, con su fuente oficial y recordadas en el aparato](265-formas-de-hacer-una-receta.md) (parte de la 043, la 086 y la 123) | vigente |
 | 269 | [El menú de navegación es una rueda: gira igual de grande y solo crece la lupa con su ícono](269-el-menu-es-una-rueda.md) (cambia la forma de la 034, la 047 y la 064) | vigente |

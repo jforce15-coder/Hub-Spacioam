@@ -143,7 +143,9 @@ function buscarTodo_(adm, inp) {
   if (!r.no_pude.length) delete r.no_pude;
   r.nota = r.total
     ? 'Entrégalo como lista por grupo (fotos, archivos, correos, mensajes, datos), con nombre y fecha. Para abrir un correo: leer_correo con su asunto.'
-    : 'No encontré nada con «' + texto + '». Prueba con otra palabra (en español o inglés) o más corta.';
+    : 'No encontré nada con «' + texto + '» en Drive, correo, chat y datos del Hub. Prueba con otra palabra (en español o inglés) o más corta.';
+  /* Aquí no entra lo de su iPhone: sin mirarlo, nunca se dice que algo no existe. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+  r.sin_mirar = 'Las Fotos y los Archivos de su iPhone: no los miré. Si busca una foto, una captura, un comprobante o un archivo, usa buscar_iphone antes de decirle que no está.';
   return r;
 }
 function btodoResumen_(texto, n) {

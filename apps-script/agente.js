@@ -213,11 +213,11 @@ var AG_BUSCA_HERR_ = { type: 'tool_search_tool_bm25_20251119', name: 'tool_searc
 /* La línea TUS HERRAMIENTAS HOY: sin el buscador, todas por nombre (como antes); con él, las cargadas ya están en sus
    definiciones y se nombran solo las de a demanda, con la regla de buscarlas (así el prompt no crece). */
 /* Una pista corta junto al nombre de una herramienta a demanda que Alma no buscaría sola (Juan, 4-dic-2026: kits). */
-var AG_PISTAS_ = { kit: 'pedido de varios pasos' };
+var AG_PISTAS_ = { kit: 'varios pasos' };
 function agHerrLista_(tools) {
   var nom = function (l) { return l.map(function (t) { return t.name && (t.name + (AG_PISTAS_[t.name] ? ' (' + AG_PISTAS_[t.name] + ')' : '')); }).filter(Boolean).join(', '); };
   if (!agTieneBuscaHerr_(tools)) return nom(tools);
-  return 'cargadas; a demanda (búscala con tool_search_tool_bm25 antes de negarte): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
+  return 'a demanda (búscala con tool_search_tool_bm25 antes de negarte): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
 }
 function agTieneBuscaHerr_(tools) { return (tools || []).some(function (t) { return t && t.type && /^tool_search_tool_/.test(t.type); }); }
 function agHerrCompletas_(tools) {
@@ -345,7 +345,9 @@ function agHerramientas_() {
     T('preparar_uber', 'Deja listo un Uber para que solo confirme. Antes busca la dirección exacta (hospedaje con leer_correo o ver_proyecto; aeropuerto con su nombre completo); si no la hallas, destino vacío y dilo. Por WhatsApp pega texto_whatsapp; en llamada o en la app, enviar = true.', { origen: s('Dirección o lugar de salida; vacío = su ubicación actual'), destino: s('Dirección o lugar de llegada'), enviar: { type: 'boolean', description: 'true = mandarlo a su WhatsApp' } }, []),
     T('buscar_en_mi_chat', 'Tu chat completo con quien te habla (también días atrás): borradores que redactaste, lo que pidió o acordaron. Úsala antes de decir que no lo tienes. Entrega el texto tal cual.',
       { texto: s('Palabras del mensaje'), desde: s('Día YYYY-MM-DD, opcional'), hasta: s('Último día, opcional'), de: { type: 'string', enum: ['alma', 'yo'], description: 'alma: tus borradores' } }, []),
-    T('buscar_todo', 'Todo sobre una palabra: fotos, archivos, correos, mensajes y datos. Solo Juan.', { texto: s('Palabra o tema') }, ['texto']),   // buscartodo.js
+    T('buscar_todo', 'Todo sobre una palabra: fotos, archivos, correos, mensajes y datos (no iPhone). Solo Juan.', { texto: s('Palabra o tema') }, ['texto']),   // buscartodo.js
+    /* Las Fotos y los Archivos de su iPhone (telefonobusca.js). Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+    T('buscar_iphone', 'Busca en las Fotos y los Archivos del iPhone de Juan (comprobante, captura, recibo, documento) cuando él lo pide. La respuesta llega después, en su app. buscar_todo no ve su teléfono.', { que: s('Palabras o monto que se leerían en la foto'), tambien: s('Otras formas de decirlo, también en inglés'), desde: s('YYYY-MM-DD'), hasta: s('YYYY-MM-DD'), donde: { type: 'string', enum: ['todo', 'capturas', 'documentos', 'fotos', 'archivos'] }, lo_que_ya_se: s('Lo que ya averiguaste, para comparar') }, ['que']),
     T('buscar_contacto', 'Ficha y TODO el historial de alguien que no es huésped: proveedores, técnicos, socios, potenciales socios, recepciones. Úsala para retomar o saber qué se habló con alguien («lo de Liliana»). Busca por nombre, empresa, servicio, apartamento o número; también a quien le escribiste en 30 días (con su número: no lo pidas).', { texto: s('Nombre, empresa, servicio, apartamento o número') }, ['texto']),
     T('ver_imagenes', 'Las imágenes recientes que mandó el huésped en la conversación de una reserva (capturas, comprobantes, fotos de un problema), para leerlas. Úsala si mencionan una imagen o ver_conversacion marca [imagen].',
       { codigo: s('Código de reserva o conv_id'), cuantas: { type: 'integer', description: 'Cuántas imágenes recientes (1 a 4, por defecto 4)' } }, ['codigo']),
@@ -909,6 +911,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'preparar_uber': { var rU = uberHerramienta_(adm, inp); if (rU.enviado) ctx.hechas.push({ tipo: 'uber', resumen: 'Uber listo por WhatsApp · ' + (rU.destino || rU.origen) }); return rU; }   // uber.js
     case 'buscar_todo': return buscarTodo_(adm, inp);   // buscartodo.js: Drive, correo, chat y datos (solo el principal)
+    case 'buscar_iphone': return telbHerramienta_(adm, inp, ctx);   // telefonobusca.js: lo busca la app en su iPhone. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
     case 'buscar_en_mi_chat': return chatBuscar_(adm, inp);   // chatbuscar.js: solo el chat de quien habla
     case 'buscar_contacto': {
       var vcM = typeof vcMedir_ === 'function' ? vcMedir_ : function (k, fn) { return fn(); };   // en voz, cada parte en voz_traza d.bc (vozcontactos.js)

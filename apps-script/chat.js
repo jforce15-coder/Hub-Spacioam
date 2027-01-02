@@ -748,7 +748,7 @@ function chatPreguntasRevisar_(ahora) {
       var desde = Math.max(2, n - 399);
       filas = sh.getRange(desde, 1, n - desde + 1, OP_CAB_.length).getValues().map(function (r) {
         var t = r[0] instanceof Date ? r[0].getTime() : new Date(r[0]).getTime();
-        return { t: isNaN(t) ? 0 : t, usuario: String(r[1]).trim().toLowerCase(), de: String(r[3]), canal: String(r[4]), texto: String(r[5]), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), ui: r[OP_CAB_.indexOf('ui')] || '' };
+        return { t: isNaN(t) ? 0 : t, usuario: String(r[1]).trim().toLowerCase(), de: String(r[3]), canal: String(r[4]), texto: String(r[5]), acciones: String(r[6] || ''), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), ui: r[OP_CAB_.indexOf('ui')] || '' };
       }).filter(function (m) { return m.usuario === jefe.email && m.t; });
     }
     var yoTs = filas.filter(function (m) { return m.de === 'yo'; }).map(function (m) { return m.t; });
@@ -761,7 +761,7 @@ function chatPreguntasRevisar_(ahora) {
       else if (v.p && !pendAbierto_(v.p)) { v.c = 1; cambio = true; }
     });
     /* 2 · Crear: una tarjeta por pregunta con opciones de más de 10 min (y menos de 2 h) que nadie respondió. */
-    filas.forEach(function (m) {
+    telbSinHallado_(filas).forEach(function (m) {   // Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
       if (m.de !== 'alma' || vistas[m.id] || m.canal === 'llamada' || m.canal === 'claude' || m.canal === 'instruccion') return;   // instruccion: la respuesta va al issue (paraalma.js)
       if (ahora - m.t < CHAT_PREG_ESPERA_ || ahora - m.t > CHAT_PREG_VENTANA_) return;
       if (claudeBorradorPreguntaEn_(m.texto)) return;   // borrador para Claude: tiene su propio Pendiente a las 24 h (claudeBorradoresRevisar_)

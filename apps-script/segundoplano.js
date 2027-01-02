@@ -59,7 +59,12 @@ var SP_PRIVADO_ = 'Ya tengo lo de tus tarjetas. Está en tu chat con Alma.', SP_
 function spSalida_(adm, o) {
   o = o || {};
   if (o.pedido && typeof envioSinMarca_ === 'function') o = Object.assign({}, o, { pedido: envioSinMarca_(o.pedido) });   // la marca de un pedido guardado o de una opción armada no se le muestra
-  if (o.r && o.r.privado) {
+  /* Lo que se busca en su iPhone todavía no está: el aviso solo le pide abrir la app. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+  var enTel = !!(o.r && (o.r.hechas || []).some(function (h) { return h && h.tipo === 'telefono' && !h.sin_app; }));
+  if (enTel && !o.r.fallo) {
+    o = Object.assign({}, o, { pedido: TELB_TITULO_, r: { privado: true, respuesta: TELB_ABRE_, hechas: [], fallo: '', avisado: o.r.avisado, sin_si: o.r.sin_si } });
+    if (SP_SALIDA_) SP_SALIDA_.texto = '';
+  } else if (o.r && o.r.privado) {
     o = Object.assign({}, o, { pedido: SP_PRIVADO_PEDIDO_, r: { privado: true, respuesta: o.r.fallo ? SP_PRIVADO_FALLO_ : SP_PRIVADO_, hechas: [], fallo: o.r.fallo ? 'no se terminó' : '', avisado: o.r.avisado, sin_si: o.r.sin_si } });
     if (SP_SALIDA_) SP_SALIDA_.texto = '';
   }
@@ -85,7 +90,7 @@ function spSalida_(adm, o) {
   var enLlamada = false; try { enLlamada = !!(o.conv && CacheService.getScriptCache().get('vozsigue_' + o.conv)); if (o.conv) { CacheService.getScriptCache().remove('vozsigue_' + o.conv); CacheService.getScriptCache().put('vozsigue_fin_' + o.conv, String(Date.now()), VOZ_SIGUE_TTL_S_); } } catch (e) {}   // vozsigue_fin_: el resumen de la llamada sabe si colgó esperándolo (vozSigueHubo_, #2452)
   if (enLlamada) paso('en la llamada');
   if (enLlamada && o.t_guardado) tr.en_llamada_s = Math.round((Date.now() - o.t_guardado) / 1000);   // del corte a que el resultado quedó listo para decirse en la llamada (luego la app espera un silencio)
-  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf || enLlamada, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id), privado: !!r.privado });
+  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf || enLlamada, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id), privado: !!r.privado, titulo: enTel && r.privado && !r.fallo ? TELB_TITULO_ : '' });
   if (o.sin_si || r.sin_si) tr.sin_si = 1;   // algo quedó como borrador: faltó su sí (envioconfirma.js)
   a.pasos.forEach(paso);
   tr.tipo = a.tipo; tr.aviso = a.aviso_id; tr.tarjeta = a.tarjeta_id; tr.hablable = a.hablable;
@@ -104,7 +109,7 @@ function spConHechas_(r) {
 function spTarjeta_(adm, pedido, texto, o) {
   o = o || {};
   var out = { tipo: '', tarjeta_id: '', aviso_id: '', texto: '', hablable: false, pasos: [] }, c = null;
-  if (o.privado) { c = { tipo: 'aviso', area: 'finanzas', proyecto: '', titulo: SP_PRIVADO_PEDIDO_, resumen: texto, aviso: texto, importancia: 2, acciones: [] }; out.pasos.push('privado'); }   // sin IA y sin lo que pidió
+  if (o.privado) { c = { tipo: 'aviso', area: 'finanzas', proyecto: '', titulo: o.titulo || SP_PRIVADO_PEDIDO_, resumen: texto, aviso: texto, importancia: 2, acciones: [] }; out.pasos.push('privado'); }   // sin IA y sin lo que pidió
   else try { c = pendClasificar_(pedido, texto, o.fallo || ''); out.pasos.push('clasificado'); } catch (e) { out.pasos.push('clasificar falló'); console.error('spTarjeta_ clasificar: ' + e); }
   if (!c) c = { tipo: o.fallo ? 'atencion' : 'aviso', area: 'proposito', proyecto: '', titulo: tituloCorto_(pedido || texto, 70), resumen: spHablable_(texto).slice(0, 160), aviso: '', importancia: 2, acciones: [] };
   if (o.fallo) c.tipo = 'atencion';

@@ -50,10 +50,10 @@ function mejoraDatos_() {
 }
 
 function agMejoraRonda_(a, adm, origen, pedido) {
-  var datos = mejoraDatos_();
+  var datos = mejoraDatos_(), dA = escalarDeAlma_(pedido);
   var que = [
     'Eres el EQUIPO DE MEJORA CONTINUA de Spacio AM, uno de los agentes que trabajan detrás de Alma. Tu meta: que todo cueste menos sin quitar funciones ni bajar la calidad (Juan no debe notar nada, salvo el ahorro).',
-    pedido ? 'QUÉ PIDIÓ JUAN: ' + pedido : '', a.mision ? 'TU META: ' + a.mision : '',
+    pedido ? 'QUÉ PIDIÓ JUAN: ' + (dA.lit || dA.tarea) : '', a.mision ? 'TU META: ' + a.mision : '',
     'TU PLAYBOOK: lee playbooks/mejora.md en jforce15-coder/Hub-Spacioam y síguelo en orden.',
     a.reglas ? 'REGLAS QUE TE DIO JUAN (cúmplelas y pásalas a tu playbook en el mismo PR): ' + a.reglas : '',
     a.caja ? 'LO QUE JUAN YA APROBÓ (reúsalo): ' + a.caja : '',
@@ -64,9 +64,9 @@ function agMejoraRonda_(a, adm, origen, pedido) {
     '3. Lo que sí cambiaría algo (otro modelo, otra voz, menos contexto que Alma sí usa) NO lo hagas: déjalo como propuesta con su ahorro estimado.',
     '4. En tu respuesta a Alma: el ahorro estimado por semana, el enlace al PR, las propuestas que necesitan el sí de Juan y la línea «Listo: ✓ …» o «Falta: ✗ …».'
   ].filter(String).join('\n');
-  var r = paraClaudeCrear_(adm, { titulo: 'Mejora continua · ronda', app: 'Otro', tipo: 'mejora', prioridad: 'normal', que_quiere: que });
+  var r = paraClaudeCrear_(adm, { titulo: 'Mejora continua · ronda', app: 'Otro', tipo: 'mejora', prioridad: 'normal', que_quiere: que, privado: dA.privado });
   a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
-  agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'con Claudio' : 'error',
+  agGuardar_(hojaAgT_(), AGT_CAB_, { id: agTareaId_(r.id), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'con Claudio' : 'error',
     informe: r.ok ? 'Ronda enviada a Claudio con los números de la semana. Su PR aparece en el Centro de mando.' : 'No se pudo enviar: ' + (r.error || ''), costo_usd: 0, terminado: '' });
   return { ok: !!r.ok, agente: a.nombre, informe: r.ok ? 'Listo, quedó pedida la ronda de mejora continua con los números de la semana.' : r.error, propuestas: [], costo_usd: 0 };
 }

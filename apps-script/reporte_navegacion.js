@@ -153,7 +153,7 @@ function rnvSubequipo_(id, pedido) {
   return id;
 }
 /* ── La ronda de cada día ── */
-function rnvGenerar_(adm, pedido) {
+function rnvGenerar_(adm, pedido, dA) {   // dA: qué va en público y qué en privado (escalarDeAlma_)
   var hoy = new Date(Utilities.formatDate(new Date(), CFG.TZ, "yyyy-MM-dd'T'00:00:00") + '-06:00'), desde = new Date(hoy.getTime() - 86400000);
   var id = 'rnv-' + Utilities.formatDate(desde, CFG.TZ, 'yyyy-MM-dd'), dia = Utilities.formatDate(desde, CFG.TZ, 'EEE d MMM yyyy');
   var m = rnvDatos_(desde.getTime(), hoy.getTime());
@@ -162,10 +162,11 @@ function rnvGenerar_(adm, pedido) {
   try { datPrevia = previa ? JSON.parse(previa.datos) : null; } catch (e) {}
   var prop = rnvProponer_(m, datPrevia); m.lectura = prop.lectura;
   var inv = prop.propuestas.filter(function (x) { return x.tipo === 'invisible'; });
+  var rc = null;
   if (inv.length && adm) {
-    var rc = paraClaudeCrear_(adm, { titulo: 'Mejora de navegación · ' + dia, app: 'Otro', tipo: 'mejora', prioridad: 'normal',
+    rc = paraClaudeCrear_(adm, { titulo: 'Mejora de navegación · ' + dia, app: 'Otro', tipo: 'mejora', prioridad: 'normal',
       que_quiere: 'Eres el equipo «Mejora de navegación». Lee playbooks/mejora-navegacion.md y síguelo. Implementa en UN PR por repo estas mejoras que no cambian nada de lo que Juan ve; mide antes y después con el reporte del día siguiente:\n' +
-        inv.map(function (x) { return x.n + ') ' + x.titulo + ' — ' + x.para_claude + ' (efecto esperado: ' + x.efecto + ')'; }).join('\n') + (pedido ? '\n\nQUÉ PIDIÓ JUAN: ' + pedido : '') + '\n\nNúmeros de ayer: ' + JSON.stringify(m).slice(0, 5000) });
+        inv.map(function (x) { return x.n + ') ' + x.titulo + ' — ' + x.para_claude + ' (efecto esperado: ' + x.efecto + ')'; }).join('\n') + (dA ? '\n\nQUÉ PIDIÓ JUAN: ' + (dA.lit || dA.tarea) : '') + '\n\nNúmeros de ayer: ' + JSON.stringify(m).slice(0, 5000), privado: dA ? dA.privado : '' });
     inv.forEach(function (x) { x.estado = rc.ok ? 'con Claudio' : 'no se pudo enviar'; });
   }
   var ya = L.filter(function (r) { return r.id === id; })[0], row = { id: id, dia: dia, desde: desde.toISOString(), hasta: hoy.toISOString(), creado: new Date().toISOString(),
@@ -175,12 +176,12 @@ function rnvGenerar_(adm, pedido) {
   var vis = prop.propuestas.length - inv.length, url = RNV_URL_ + '?id=' + encodeURIComponent(id);
   if (adm && vis) { try { pendCrear_(adm, { tipo: 'atencion', area: 'proposito', proyecto: 'Mejora de navegación', titulo: 'Navegación de ayer: ' + vis + (vis === 1 ? ' propuesta' : ' propuestas'), resumen: prop.lectura || 'Lo que frenó a Los 4 ayer y lo que propone el equipo.',
     acciones: [{ texto: 'Decidir', url: url + '#propuestas' }], importancia: 2 }, { origen: 'mejora_navegacion', push: false }); } catch (e) { console.error('rnv pendiente: ' + e); } }
-  return { ok: true, id: id, dia: dia, propuestas: prop.propuestas.length, lectura: prop.lectura, enlace: url };
+  return { ok: true, id: id, dia: dia, propuestas: prop.propuestas.length, lectura: prop.lectura, enlace: url, pc: rc && rc.id };
 }
-function agMejoraNavegacionRonda_(a, adm, origen, pedido) {
-  var r = rnvGenerar_(adm, pedido);
+function agMejoraNavegacionRonda_(a, adm, origen, pedido, dA) {
+  var r = rnvGenerar_(adm, pedido, dA);
   a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
-  if (!r.vacio) agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'listo' : 'error',
+  if (!r.vacio) agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + (String(r.pc || '').slice(2) || Date.now()), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'listo' : 'error',
     informe: 'Navegación · ' + r.dia + ': ' + (r.lectura || '') + ' (' + r.propuestas + ' propuestas)', costo_usd: 0, terminado: new Date().toISOString() });
   return { ok: !!r.ok, agente: a.nombre, informe: (r.lectura || '') + (r.enlace ? ' Reporte: ' + r.enlace : ''), propuestas: [], costo_usd: 0, enlace: r.enlace || '' };
 }

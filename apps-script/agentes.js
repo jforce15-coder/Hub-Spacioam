@@ -192,7 +192,7 @@ function agentesLatido_(solo) {
 function agenteCorrer_(a, origen, pedido) {
   var sub = pedido && typeof rnvSubequipo_ === 'function' ? rnvSubequipo_(a.id, pedido) : a.id; if (sub !== a.id) { var a2 = agente_(sub); if (a2) a = a2; }   // reporte_navegacion.js: el pedido va al subequipo que lo hace
   var adm = agPrincipal_(); if (!adm) return { ok: false, error: 'sin administrador principal' };
-  if (a.tipo === 'claude') return a.id === 'mejora' ? agMejoraRonda_(a, adm, origen, pedido) : a.id === 'mejora_llamadas' ? agMejoraLlamadasRonda_(a, adm, origen, pedido) : a.id === 'mejora_navegacion' ? agMejoraNavegacionRonda_(a, adm, origen, pedido) : agDesarrolloRonda_(a, adm, origen, pedido);   // mejora.js · reporte_llamadas.js · reporte_navegacion.js
+  if (a.tipo === 'claude') return a.id === 'mejora' ? agMejoraRonda_(a, adm, origen, pedido) : a.id === 'mejora_llamadas' ? agMejoraLlamadasRonda_(a, adm, origen, pedido, pedido ? escalarDeAlma_(pedido) : null) : a.id === 'mejora_navegacion' ? agMejoraNavegacionRonda_(a, adm, origen, pedido, pedido ? escalarDeAlma_(pedido) : null) : agDesarrolloRonda_(a, adm, origen, pedido);   // mejora.js · reporte_llamadas.js · reporte_navegacion.js
   if (a.tipo === 'archivo') return archivoRonda_(a, adm, origen, pedido);
   var mes = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM');
   if (a.mes !== mes) { a.mes = mes; a.gasto_mes = 0; }
@@ -652,6 +652,8 @@ function agDesarrolloRetro_(a, adm, origen) {
    que él diga. */
 var AG_DEV_PLAYBOOK_ = { 'Hub': 'hub', 'API': 'api', 'Alma app': 'app-alma', 'Hola': 'hola', 'Epi': 'epi', 'Grow': 'grow', 'Mi': 'mi', 'Docs': 'docs', 'Physics and Motion': 'physics-motion',
   'Equipo Isla': 'equipo-isla', 'Equipo Menú de arriba': 'equipo-menu-arriba', 'Equipo Los 4': 'equipo-los-4', 'Equipo Barra de abajo': 'equipo-barra-abajo', 'Auditoría del Consejo': 'auditoria-consejo' };
+/* La tarea de un pedido a Claudio lleva el número de su pedido: así el reenvío encuentra lo privado (escalarPrivadoDeFila_). */
+function agTareaId_(pc) { return 'agt' + (String(pc || '').replace(/^pc/, '') || Date.now()); }
 function agDesarrolloRonda_(a, adm, origen, pedido) {
   var p = PropertiesService.getScriptProperties();
   if (!a.app && !pedido) {   // el jefe: retro una semana sí y otra no
@@ -664,11 +666,11 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
   /* Un pedido de Juan a Desarrollo (sin app) es lo que Alma no puede hacer sola: sale como en escalar.js (JSON, sin
      los pasos de revisión de pantallas; el 11-nov un listado de datos llegó con «míralo con Playwright en 5 tamaños»)
      y, si es para entregarle algo, Alma une y entrega sola (Juan, 12-nov-2026). */
-  var lit = pedido ? literalDeJuan_() : '';   // sus palabras tal cual (literal.js): en la llamada, la transcripción
+  var dA = escalarDeAlma_(pedido), lit = dA.lit;   // sus palabras tal cual; lo que redactó Alma, solo en privado. Decisión 268 (docs/decisiones/268-lo-del-chat-no-va-en-el-pedido.md)
   if (!obj && pedido) {
-    var re = escalarPedir_(adm, { pedido: lit.length > 15 ? lit : pedido, literal: lit.length > 15 ? lit : undefined, tarea: lit.length > 15 ? '' : pedido, entendio: pedido, canal: typeof AGENTE_CANAL_ !== 'undefined' ? AGENTE_CANAL_ : '', motivo: 'alma' });
+    var re = escalarPedir_(adm, { pedido: lit || ESCALAR_SIN_PALABRAS_, literal: lit, tarea: lit ? '' : dA.tarea, privado: dA.privado, deAlma: lit ? '' : pedido, canal: typeof AGENTE_CANAL_ !== 'undefined' ? AGENTE_CANAL_ : '', motivo: 'alma' });
     a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
-    agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido, estado: re.ok ? 'con Claudio' : 'error',
+    agGuardar_(hojaAgT_(), AGT_CAB_, { id: agTareaId_((re.claude || {}).id), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido, estado: re.ok ? 'con Claudio' : 'error',
       informe: re.ok ? 'Pedido enviado a Claudio en JSON.' : 'No se pudo enviar: ' + (re.texto || ''), costo_usd: 0, terminado: a.ultima });
     return { ok: !!re.ok, agente: a.nombre, informe: re.ok ? 'Quedó pedido. Dile solo: «' + re.texto + '»' : re.texto, claude: re.claude, propuestas: [], costo_usd: 0 };
   }
@@ -677,11 +679,11 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
   /* La ronda (o el pedido a una app) también va en JSON: rol, tarea, contexto, pasos, restricciones, formato_de_respuesta. */
   var que = JSON.stringify({
     rol: 'Subdepartamento ' + a.nombre + ' de Spacio AM: dueño de ' + obj.app + ' y de nada más, uno de los agentes que trabajan detrás de Alma.',
-    tarea: pedido ? 'Pedido de Juan: ' + pedido : 'Tu ronda de revisión (' + origen + ').',
+    tarea: dA.tarea || 'Tu ronda de revisión (' + origen + ').',
     contexto: { app: obj.app + ': ' + obj.que, meta: a.mision || '', playbook: pb ? 'playbooks/' + pb + '.md en jforce15-coder/Hub-Spacioam (meta, pasos, reglas, caja de herramientas y «listo significa»): síguelo en orden.' : '',
       reglas_nuevas_de_juan: a.reglas ? a.reglas + ' (cúmplelas y, en el mismo PR, pásalas a tu playbook)' : '', pedido_por: pedido ? 'Juan (administrador principal), por medio de Alma' : 'rutina',
       palabras_de_juan: lit || undefined },
-    pasos: (lit ? [LITERAL_REGLA_.replace('«Entendió», al final,', 'La tarea')] : []).concat(obj.pasos || [
+    pasos: (lit ? [LITERAL_REGLA_] : []).concat(obj.pasos || [
       'Además de CLAUDE.md: ábrelo de verdad, sírvelo localmente y míralo con Playwright en iPhone SE (375×667), iPhone 15 (390×844), iPhone Pro Max (430×932), iPad (820×1180) y computadora (1280×800). Donde haga falta sesión, usa datos de prueba, nunca datos reales de huéspedes.',
       'Revisa con los skills de diseño: web-design-guidelines, apple-design, emil-design-eng, improve-animations y find-animation-opportunities, design-taste-frontend; para la app, ios-liquid-glass y write-swift. Respeta el sistema de diseño (ds/).',
       'Busca: textos cortados o que se salen, contraste bajo, botones que no se ven o miden menos de 44 px, cosas tapadas por la barra o el teclado, áreas seguras, cargas sin transición, animaciones bruscas, funciones que fallan y textos confusos.',
@@ -691,9 +693,9 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
     restricciones: obj.restricciones || ['No toques otras apps: si encuentras algo de otra, anótalo para su subdepartamento.', AG_UNE_CLAUDIO_],
     formato_de_respuesta: 'Antes de responder, revisa el «listo significa» de tu playbook punto por punto. A Alma: resumen corto con el enlace al PR, la línea «Listo: ✓ …» o «Falta: ✗ …», y lo que encontraste y no tocaste, de mayor a menor importancia.'
   }, null, 2);
-  var r = paraClaudeCrear_(adm, { titulo: (obj ? a.nombre + ' · ronda' : 'Desarrollo · ' + String(pedido).slice(0, 60)), app: obj ? obj.app : 'Otro', tipo: 'mejora', prioridad: 'normal', que_quiere: que, literal: lit });
+  var r = paraClaudeCrear_(adm, { titulo: a.nombre + (pedido ? ' · pedido de Juan' : ' · ronda'), app: obj.app, tipo: 'mejora', prioridad: 'normal', que_quiere: que, literal: lit, privado: dA.privado });
   a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
-  agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'con Claudio' : 'error',
+  agGuardar_(hojaAgT_(), AGT_CAB_, { id: agTareaId_(r.id), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'con Claudio' : 'error',
     informe: r.ok ? 'Ronda enviada a Claudio: ' + donde + '. Cuando termine, Alma te cuenta en tu chat (Propósito · Desarrollo) y su PR aparece en el Centro de mando.' : 'No se pudo enviar: ' + (r.error || ''), costo_usd: 0, terminado: a.ultima });
   return { ok: !!r.ok, agente: a.nombre, informe: r.ok ? 'Le pasé la ronda a Claudio (' + donde + '). Te cuento cuando termine.' : r.error, propuestas: [], costo_usd: 0 };
 }

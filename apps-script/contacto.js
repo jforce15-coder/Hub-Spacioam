@@ -159,6 +159,7 @@ function waRetomar_(wa, texto, o) {
 
 /* El último texto libre a cada número (para retomarlo si Meta avisa después que no llegó por las 24 h). */
 function waUltimoGuardar_(wa, id, texto, o) {
+  if (o && o.sin_copia) return;   // lo de su iPhone no deja otra copia. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
   try {
     var p = PropertiesService.getScriptProperties(), m = {}; try { m = JSON.parse(p.getProperty('WA_ULTIMO') || '{}'); } catch (e) {}
     m[fin8_(wa)] = { id: id, texto: String(texto).slice(0, 3500), ts: Date.now(), nombre: (o && o.nombre) || '' };

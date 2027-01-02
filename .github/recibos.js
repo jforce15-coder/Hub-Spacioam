@@ -21,7 +21,8 @@ const ctx = { console, JSON, Math, String, Number, Object, Array, RegExp, Date,
     put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; }, removeAll: ks => ks.forEach(k => delete cache[k]) }) },
   celdaSegura_: x => x, hojaCrear_: (n, cab) => { abrioHoja++; if (!hoja.filas.length) hoja.filas.push(cab); hoja.nombre = n; return hoja; } };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(DIR, 'recibos.js'), 'utf8'), ctx);
+ctx.esAdminPrincipal_ = () => false;   // lo de su iPhone en el recibo: .github/telefono-busca.js
+vm.runInContext(['telefonobusca.js', 'recibos.js'].map(f => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n'), ctx);
 const recibos = () => Object.keys(cache).filter(k => /^recq_\d/.test(k)).map(k => JSON.parse(cache[k]));
 const JUAN = { nombre: 'Juan', email: 'juan@x.com' };
 

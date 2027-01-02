@@ -106,6 +106,7 @@ var PASOS_FRASES_ = {
   proyecto: ['Actualicé un proyecto', 'Quise actualizar un proyecto'],
   lectura: ['Actualicé tu Lectura de la semana', 'Quise actualizar tu Lectura de la semana'],
   navegacion: ['Hice una gestión en una página web', 'Quise hacer una gestión en una página web'],
+  telefono: ['Busqué en tu iPhone', 'Quise buscar en tu iPhone'],
   temporizador: ['Puse un temporizador', 'Quise poner un temporizador'],
   'temporizador:quito': ['Quité un temporizador', 'Quise quitar un temporizador'],
   casa: ['Moví algo de la casa', 'Quise mover algo de la casa'],

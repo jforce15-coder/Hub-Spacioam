@@ -10,7 +10,10 @@ Un pedido a Desarrollo tiene dos salidas: el issue de GitHub, que es público, y
   `inp.privado`). En el issue queda lo que pidió Juan y por qué se escaló.
 - Todo texto que el Hub escribe como pedido o comentario en GitHub pasa por `pedidoPublico_`: sin correos, teléfonos ni códigos.
   Los montos se quedan: un pedido puede ser sobre un precio.
-- Si el pedido espera y sale después con el reintento, va sin esa parte: la fila guarda solo el texto público.
+- Los pedidos a Desarrollo llevan solo las palabras de Juan; sin un pedido suyo, un texto fijo. Lo que redactó Alma va en lo
+  privado, como «Entendió» (`escalarDeAlma_`).
+- Si el pedido espera y sale después con el reintento, la fila guarda solo el texto público; lo que redactó Alma vuelve de la tarea
+  del agente (`escalarPrivadoDeFila_`) y lo demás del chat no va.
 
 ## Por qué
 - Claudio necesita ese contexto para no repetir lo que Alma ya probó; quien mira el repo, no.
@@ -20,5 +23,6 @@ Un pedido a Desarrollo tiene dos salidas: el issue de GitHub, que es público, y
 - Nada escribe un pedido en GitHub sin `pedidoPublico_`. Lo cuida `.github/escalar-sola.js`.
 
 ## Dónde vive
-- `apps-script/escalar.js` (la parte privada) · `apps-script/paraclaude.js` (el filtro de lo que sale a GitHub).
+- `apps-script/escalar.js` (la parte privada) · `apps-script/paraclaude.js` (el filtro de lo que sale a GitHub) · `apps-script/agentes.js` (los
+  pedidos a los agentes).
 - `.github/escalar-sola.js` (la prueba).

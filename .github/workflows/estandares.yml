@@ -1075,6 +1075,9 @@ jobs:
       - name: Buscar en todo, una palabra trae fotos, archivos, correos, mensajes y datos, solo el principal y sin direcciones (dobles)
         # 21-nov-2026: Juan pidió que Alma encuentre con una palabra («keyboard») la lista de todo lo que hay sobre eso (#964).
         run: node .github/buscar-todo.js apps-script
+      - name: Buscar en mi teléfono, solo si Juan lo pide, sale solo lo que encaja, no se guarda y nunca dice que no existe sin mirar (dobles)
+        # 31-dic-2026: Juan pidió la foto de un comprobante y Alma no miró su iPhone. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
+        run: node .github/telefono-busca.js apps-script
       - name: Buscar en la Bandeja por teléfono en cualquier formato y la conversación que abre Alma queda en la Bandeja (dobles)
         # 27-nov-2026: Juan buscó un número español con «+» y espacios en la Bandeja del iPhone y no salió la conversación de WhatsApp de Alma con ese número.
         run: node .github/busqueda-telefono.js apps-script

@@ -70,7 +70,7 @@ ok(caja.unifEnCurso_(Object.assign({}, lista[0], { ajustes: [{ ts: ahora - 4 * H
 // 5. Conectado
 const pc = leer('paraclaude.js'), es = leer('escalar.js'), ch = leer('chat.js'), cl = leer('claudio.js');
 ok(/inp\.unificar[\s\S]{0,400}microUnificar_\(/.test(pc) && /unifEnCurso_\(m\)\)\s*return unifAnotarReintento_/.test(pc), '5. paraClaudeCrear_ busca el microproyecto y no dispara otra sesión en un reintento');
-ok(/paraClaudeCrear_\([\s\S]{0,400}unificar: true/.test(es), '5. lo que Alma escala (llamada, WhatsApp, Maricarmen, Desarrollo) se une');
+ok(/paraClaudeCrear_\([\s\S]{0,400}unificar: !x\.deAlma/.test(es), '5. lo que Alma escala (llamada, WhatsApp, Maricarmen, Desarrollo) se une, salvo con el texto fijo, que no dice de qué es (Decisión 268)');
 ok(/unificar: !b\.micro && !b\.nuevo/.test(ch), '5. el chat se une, salvo que Juan dijo «Es nuevo»');
 ok(/nuevoJuan: micro === 'nuevo'/.test(cl) && /o\.nuevoJuan\)[^\n]*b\.nuevo = true/.test(ch), '5. «es otro» en Hablar con Claudio no se une');
 process.exit(fallo);

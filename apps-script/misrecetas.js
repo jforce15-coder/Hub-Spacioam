@@ -293,16 +293,16 @@ function rmiSusPalabras_() { return typeof envioPalabrasTurno_ === 'function' ? 
 /* Lo último que preguntó Alma y lo que la persona contestó a eso. En la llamada, de la transcripción hasta la herramienta; si no se
    pudo leer, vacío: nada se confirma. marca: en qué punto de la conversación iba, para saber si Alma ya preguntó. */
 function rmiDialogo_(adm) {
-  var dijo = rmiSusPalabras_(), L = typeof ENVIO_LLAMADA_ === 'undefined' ? null : ENVIO_LLAMADA_, alma = '', antes = '';
+  var dijo = rmiSusPalabras_(), L = typeof ENVIO_LLAMADA_ === 'undefined' ? null : ENVIO_LLAMADA_, alma = '', antes = '', tel = false;   // tel: la marca se guarda un rato, sin lo de su teléfono. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
   if (String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '') === 'llamada' && L && L.conversacion) {
     var t = '\n' + L.conversacion, j = t.lastIndexOf('\nJuan: '), a = j < 0 ? -1 : t.lastIndexOf('\nAlma: ', j);
     if (a >= 0) { alma = t.slice(a + 7, j).split('\nJuan: ')[0]; antes = t.slice(Math.max(0, a - 200), a); }
   } else {
     var f = []; try { f = opFilas_(adm.email, 12, true).filter(function (m) { return m && m.de === 'alma'; }); } catch (e) { console.error('rmiDialogo_: ' + e); }
-    if (f.length) { alma = String(f[f.length - 1].texto || ''); antes = String(f[f.length - 1].ts || ''); }
+    if (f.length) { alma = String(f[f.length - 1].texto || ''); antes = String(f[f.length - 1].ts || ''); tel = typeof telbEsHallado_ === 'function' && telbEsHallado_(f[f.length - 1]); }
   }
   var preg = rmiNorm_((alma.match(/[^¿?]*\?/g) || []).pop());   // lo último que preguntó
-  return { dijo: dijo, pregunta: preg, marca: rmiNorm_(antes + ' ' + alma).slice(-400) };
+  return { dijo: dijo, pregunta: preg, marca: rmiNorm_(antes + (tel ? '' : ' ' + alma)).slice(-400) };
 }
 /* ¿Es un sí claro? Corto, sin pregunta y sin nada más que el sí, el pedido y el nombre. En la duda, no. */
 var RMI_SI_RX_ = /^(?:si+|sip|ok|okay|okey|va|vale|claro|dale|adelante|confirmo|correcto|hazlo)$/, RMI_SI_BORRA_RX_ = /^(?:borra|elimina)(?:la|lo|r|rla)?$/;

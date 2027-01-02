@@ -50,7 +50,7 @@ function caja(o) {
   const voz = leer('voz.js'), saca = n => { const i = voz.indexOf(n); if (i < 0) throw new Error('falta ' + n); return i; };
   /* Del contexto reciente (voz.js) se usan tal cual las líneas con «sin verificar» y el corte de 10 min. */
   vm.runInContext(voz.slice(saca('function ctxSaludoMin_('), saca('function contextoReciente_(')), ctx);
-  vm.runInContext(leer('jornada.js'), ctx);
+  vm.runInContext(leer('telefonobusca.js') + leer('jornada.js'), ctx);
   return { X: ctx, props, cache, modelo };
 }
 const fila = (ms, de, canal, texto, usuario, id) => ({ ts: new Date(ms).toISOString(), usuario: usuario || JUAN.email, nombre: 'Juan Prueba', de, canal, texto, acciones: [], id: id || 'op' + ms });

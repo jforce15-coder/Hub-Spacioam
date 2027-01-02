@@ -50,7 +50,7 @@ function caja(o) {
   const v = caja({ filas: null }); ok(/^Revisión/.test(v.g.sombraAjustes_()) && !v.S.puso, 'si la hoja no se puede leer, la línea sale igual');
   const h = c.S.hojas, a = c.g.sombraParaAlma_(FP); ok(a.ok && /cambiaría/.test(a.resumen) && a.principales.hay === 2 && !/@|Persona/.test(JSON.stringify(a)) && c.S.hojas === h && c.g.sombraParaAlma_(FE).ok === false && c.g.sombraParaAlma_(null).ok === false, 'Alma se lo dice solo al principal, sin leer hojas');
   c.g.AGENTE_CANAL_ = 'instruccion'; const q = c.g.sombraParaAlma_(FP); ok(q.ok === false && Object.keys(q).join() === 'ok,error' && !/\d/.test(q.error) && c.S.hojas === h, 'en un issue público se niega, sin números'); }
-{ const T = leer('apps-script/tarjetadatos.js'), i = T.indexOf('function historialSinPrivado_('), g = vm.createContext({}); vm.runInContext(T.slice(i, T.indexOf('\n}', i) + 2), g);
+{ const T = leer('apps-script/tarjetadatos.js'), i = T.indexOf('function historialSinPrivado_('), g = vm.createContext({}); vm.runInContext(leer('apps-script/telefonobusca.js') + T.slice(i, T.indexOf('\n}', i) + 2), g);
   const c = caja(); c.g.sombraPermisos_({ email: N, apps: {} }, 'opEnviar'); const f = ['¿Cómo va la revisión de permisos?', c.g.sombraAjustes_(), 'Va bien: 2 entradas cambiarían.', 'Llegan 3 mañana'].map(texto => ({ texto }));
   ok(g.historialSinPrivado_(f).map(x => x.texto).join() === 'Llegan 3 mañana', 'el historial sin lo privado tampoco la lleva'); }
 { const ll = leer('apps-script/llaves.js'), f = ll.slice(ll.indexOf('function llaveEstadoApi_'), ll.indexOf('\n}', ll.indexOf('function llaveEstadoApi_'))), H = leer('alma/inicio.html');

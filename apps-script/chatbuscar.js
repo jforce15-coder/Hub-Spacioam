@@ -22,8 +22,10 @@ function chatBuscar_(adm, inp) {
 
   /* El chat de esta persona, en orden, con la hoja viva y el archivo juntos (cerebro_fuentes.js). */
   var chat = cerFilasConArchivo_('ALMA_OPERATIVO').filter(function (r) { return String(r.usuario || '').toLowerCase() === yo && String(r.texto || '').trim(); })
-    .map(function (r) { return { ms: cerMs_(r.ts), de: String(r.de || ''), canal: String(r.canal || ''), texto: String(r.texto || ''), id: String(r.id || '') }; })
+    .map(function (r) { return { ms: cerMs_(r.ts), de: String(r.de || ''), canal: String(r.canal || ''), texto: String(r.texto || ''), id: String(r.id || ''), acciones: String(r.acciones || '') }; })
     .filter(function (m) { return m.ms; }).sort(function (a, b) { return a.ms - b.ms; });
+  /* En el canal que contesta en un issue, y en una llamada que no es suya, no va lo que se buscó en su iPhone: ni la respuesta ni el pedido. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md) */
+  if (AGENTE_CANAL_ === PARA_ALMA_CANAL_ || AGENTE_PERMITIDAS_) chat = telbSinHallado_(chat);
 
   var hits = [];
   chat.forEach(function (m, i) {

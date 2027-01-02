@@ -36,7 +36,8 @@ const ctx = { console: { log() {}, warn() {}, error(m) { ctx._err = String(m); }
   opFilas_: email => filas.filter(r => r[1] === email).map(r => ({ ts: r[0], de: r[3], canal: r[4], texto: r[5], id: r[7], ui: r[12] ? ctx.uiParse_(r[12]) : null })),
   vozAvisoPoner_: (adm, t, id, o) => { const n = { t, id, o }; puestos.push(n); return n; }, vigResueltosLeer_: () => [], callePendDeAviso_: () => null, vigConvRevisable_: () => false };
 vm.createContext(ctx);
-['candado.js', 'horapantalla.js', 'avisotexto.js', 'ui.js', 'tarjetadatos.js', 'tarjetalimite.js', 'tarjetas.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+if (!ctx.esAdminPrincipal_) ctx.esAdminPrincipal_ = a => !!(a && a.principal);
+['telefonobusca.js', 'candado.js', 'horapantalla.js', 'avisotexto.js', 'ui.js', 'tarjetadatos.js', 'tarjetalimite.js', 'tarjetas.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
 const MJ = leer('mensajes.js'), CO = leer('Código.js');
 vm.runInContext([sacar(MJ, 'mensajeLeidosK_'), sacar(MJ, 'mensajeLeidos_'), sacar(MJ, 'mensajeLeidoPoner_'), sacar(CO, 'opGuardar_'), sacar(leer('vigencia.js'), 'vigAvisos_')].join('\n'), ctx);
 const T = ctx, estado = () => JSON.parse(props.TARJETAS_PAGO), leidos = () => JSON.parse(props['LEIDOS_' + 'RETOMAR_juan@x'.slice(8)] || '[]');

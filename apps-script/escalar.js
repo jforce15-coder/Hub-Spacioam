@@ -51,21 +51,21 @@ function escalarJson_(adm, x) {
   x = x || {};
   var principal = esAdminPrincipal_(adm), juan = String(x.pedido || '').trim(), entrega = principal && x.entrega !== false;
   /* Sus palabras exactas son la referencia principal; lo que entendió Alma va aparte y solo si dice otra cosa (literal.js). */
-  var lit = String(x.literal !== undefined ? x.literal : literalDeJuan_(juan)).trim();
+  var lit = String(x.literal !== undefined ? x.literal : literalDeJuan_(juan)).trim(), dicho = x.deAlma ? '' : lit || juan;
   return {
     rol: x.rol || 'Desarrollo de Spacio AM (Claude): resuelves lo que Alma no puede hacer sola.',
     tarea: x.tarea || 'Consigue lo que pidió ' + (adm.nombre || 'Juan') + ' (contexto.palabras_de_juan). Si hace falta un cambio (una herramienta de Alma, un dato, una pantalla), constrúyelo para que Alma lo pueda entregar.',
     contexto: {
-      palabras_de_juan: lit || juan,
+      palabras_de_juan: dicho,
       pedido_por: { nombre: adm.nombre || '', rol: principal ? 'administrador principal' : 'administrador', principal: principal },
       canal: ESCALAR_CANALES_[x.canal] || x.canal || 'el chat con Alma',
       intento_de_alma: { por_que_escalo: ESCALAR_MOTIVOS_[x.motivo] || x.motivo || '' },   // lo que dijo e hizo va en escalarPrivado_
-      para_entregar: entrega ? lit || juan : '',
+      para_entregar: entrega ? dicho || 'Lo que dice «Entendió»' : '',
       union: entrega ? 'Si es un PR necesario para entregar este pedido, Alma lo une sola con las revisiones en verde, espera la publicación y le entrega el resultado a Juan (Juan, 12-nov-2026).' : principal ? AG_UNE_CLAUDIO_ : 'Espera el sí de Juan.'
     },
     pasos: x.pasos || [
       'Lee CLAUDE.md, ESTANDARES.md y docs/GLOSARIO.md.',
-      LITERAL_REGLA_,
+      x.deAlma ? ESCALAR_EN_PRIVADO_ : LITERAL_REGLA_,
       'Si el resultado sale de datos que puedes leer, devuélvelo completo en tu respuesta (detalle).',
       'Si hace falta un cambio, hazlo en un PR chico, con prueba, para que Alma entregue el resultado sola cuando se una.',
       'Lo que sea decisión de Juan, pregúntalo (estado pregunta) con tu opción recomendada.'
@@ -95,20 +95,38 @@ function escalarPrivado_(x) {
   if (x.seguimiento) l.push(String(x.seguimiento).slice(0, 1500));
   return l.length ? '### Lo que pasó en su chat con Alma (privado: no lo copies en el repo, un PR ni un issue)\n' + l.join('\n') : '';
 }
+/* Un pedido que redactó Alma (pedir_a_agente): en público van las palabras de Juan si son un pedido, o un texto fijo; lo que ella
+   escribió va solo en lo privado. Decisión 268 (docs/decisiones/268-lo-del-chat-no-va-en-el-pedido.md) */
+var ESCALAR_SIN_PALABRAS_ = 'Pedido de Juan en su chat', ESCALAR_ENTREGA_ = 'Ya está publicado el cambio que hacía falta para lo que te pedí. ';
+var ESCALAR_EN_PRIVADO_ = 'Haz lo que pidió Juan: está en «Entendió», en la parte privada de tu instrucción. No lo copies en el repo, un PR ni un issue.';
+function escalarDeAlma_(pedido) {
+  if (!pedido) return { lit: '', tarea: '', privado: '' };
+  var t = literalDeJuan_(), suyo = t.length > 15 && t.indexOf(ESCALAR_ENTREGA_) !== 0 && (!!LITERAL_LLAMADA_ || typeof AGENTE_CANAL_ === 'undefined' || AGENTE_CANAL_ !== 'segundo_plano');
+  return { lit: suyo ? t : '', tarea: suyo ? 'Haz lo que pidió Juan (contexto.palabras_de_juan).' : ESCALAR_EN_PRIVADO_,
+    privado: escalarPrivado_({ entendio: pedido, literal: suyo ? t : '-', seguimiento: !suyo && t ? 'Su mensaje: ' + t : '' }) };
+}
+/* Al reenviar: la fila solo guarda el texto público; lo que redactó Alma está en la tarea del agente (agTareaId_). */
+function escalarPrivadoDeFila_(pc) {
+  try {
+    var f = agFilas_(hojaAgT_(), AGT_CAB_).filter(function (x) { return x.id === agTareaId_(pc); })[0];
+    return f ? escalarPrivado_({ entendio: f.pedido, literal: '-' }) : '';
+  } catch (e) { console.error('escalarPrivadoDeFila_: ' + e); return ''; }
+}
 function escalarTitulo_(t) { return String(t || '').replace(/^\[nota de voz\]\s*/i, '').replace(/^alma[,:]?\s*/i, '').replace(/\s+/g, ' ').trim().split(/[.!?]\s/)[0].slice(0, 80) || 'Pedido de Juan'; }
 
-/* ── Pedir a Desarrollo, ya. x: { pedido (lo que dijo Juan), tarea?, intento, canal, motivo, hechas, sinChat }.
+/* ── Pedir a Desarrollo, ya. x: { pedido (lo que dijo Juan), tarea?, intento, canal, motivo, hechas, sinChat,
+   deAlma: lo que redactó Alma cuando no hay palabras de Juan (escalarDeAlma_); ahí pedido es un texto fijo }.
    Devuelve { ok, texto (la frase para Juan), claude, micro, repetido? }. Un pedido igual en 2 h no sale otra vez. ── */
 function escalarPedir_(adm, x) {
   x = Object.assign({}, x);
   var juan = String(x.pedido || '').trim(); if (!juan) return { ok: false, texto: '', error: 'sin pedido' };
   if (x.literal === undefined) x.literal = literalDeJuan_(juan);
-  var clave = escalarNorm_(juan).slice(0, 120), canal = x.canal || (typeof AGENTE_CANAL_ !== 'undefined' && AGENTE_CANAL_) || 'hub';
+  var clave = escalarNorm_(x.deAlma || juan).slice(0, 120), canal = x.canal || (typeof AGENTE_CANAL_ !== 'undefined' && AGENTE_CANAL_) || 'hub';
   var ya = escalarEntregas_().filter(function (e) { return e.clave === clave && Date.now() - e.t < 2 * 3600000; })[0];
   if (ya) return { ok: true, repetido: true, texto: ESCALAR_FRASE_, micro: ya.micro, claude: { ok: true, micro: ya.micro } };
   var json = escalarJson_(adm, Object.assign({}, x, { canal: canal }));
-  var r = paraClaudeCrear_(adm, { titulo: escalarTitulo_(x.tarea || x.literal || juan), app: 'Otro', tipo: 'mejora', prioridad: 'normal', nivel: 'complejo', sinChat: x.sinChat !== false,
-    que_quiere: JSON.stringify(json, null, 2), resumen: juan, literal: (json.contexto || {}).palabras_de_juan || juan, unificar: true, privado: escalarPrivado_(x), canal: canal });   // si ya hay uno abierto de lo mismo, va ahí (unificar.js)
+  var r = paraClaudeCrear_(adm, { titulo: escalarTitulo_(x.deAlma ? juan : x.tarea || x.literal || juan), app: 'Otro', tipo: 'mejora', prioridad: 'normal', nivel: 'complejo', sinChat: x.sinChat !== false,
+    que_quiere: JSON.stringify(json, null, 2), resumen: juan, literal: x.deAlma ? '' : (json.contexto || {}).palabras_de_juan || juan, unificar: !x.deAlma, privado: x.privado || escalarPrivado_(x), canal: canal });   // si ya hay uno abierto de lo mismo, va ahí (unificar.js)
   if (!r || !r.ok) return { ok: false, texto: 'Eso todavía no lo puedo hacer yo sola, y el pedido no salió: ' + ((r && r.error) || 'error') + '.', claude: { ok: false } };
   var mi = r.micro || {};
   /* Ya estaba pedido y Claude sigue en eso (unificar.js): sin otra entrega. */
@@ -116,7 +134,7 @@ function escalarPedir_(adm, x) {
   /* Solo el pedido del principal se une solo (Juan, 12-nov-2026); el de otra persona espera su sí. Un pedido que se
      sumó a un microproyecto con su entrega ya guardada no guarda otra (unificar.js). */
   if (esAdminPrincipal_(adm) && mi.id && !escalarDeMicro_(mi.id)) escalarGuardar_({ id: 'esc' + Date.now(), micro: mi.id, nombre: mi.nombre || escalarTitulo_(juan), email: adm.email, canal: canal,
-    pedido_por: 'principal', para_entregar: juan.slice(0, 700), clave: clave, t: Date.now(), estado: 'pedido', prs: [], unidos: [] });
+    pedido_por: 'principal', para_entregar: (x.deAlma || juan).slice(0, 700), clave: clave, t: Date.now(), estado: 'pedido', prs: [], unidos: [] });
   return { ok: true, texto: r.claude ? ESCALAR_FRASE_ : r.nota, micro: mi.id || '', claude: { ok: true, id: r.id || '', directo: !!r.claude, issue: r.issue || '', micro: mi.id || '', nivel: r.nivel || '' } };
 }
 
@@ -126,6 +144,7 @@ function escalarCerrarTurno_(adm, pedido, ag, o) {
   if (!adm || !esAdminPrincipal_(adm) || o.sinEscalar || !String(pedido || '').trim()) return null;
   var hechas = (ag && ag.hechas) || [];
   if (hechas.some(function (h) { return h && (h.tipo === 'pedido_desarrollo' || h.tipo === 'borrador_claude'); })) return null;   // ya salió en este turno
+  if (telbTurnoSuyo_(adm, ag && ag.respuesta, hechas)) return null;   // ese turno no sale de su chat. Decisión 260 (docs/decisiones/260-alma-busca-en-tu-telefono.md)
   if (ESCALAR_ESTADO_RE_.test(escalarNorm_(pedido))) return null;
   var motivo = escalarNoPudo_(ag && ag.respuesta, ag); if (!motivo) return null;
   if (typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_()) return { texto: 'Eso todavía no lo puedo hacer yo sola. ' + chatDesarrolloGuardado_(adm, pedido, {}).texto, motivo: motivo };   // Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
@@ -273,7 +292,7 @@ function escalarEntregar_(e) {
   } finally { soltar(); }
   var adm = adminPorEmail_(e.email); if (!adm) return 0;
   var canal = e.canal === 'whatsapp' ? 'whatsapp' : /^(llamada|calle|segundo_plano)$/.test(e.canal) ? 'segundo_plano' : 'hub';
-  var pedido = 'Ya está publicado el cambio que hacía falta para lo que te pedí. Hazlo ahora con tus herramientas y dame el resultado completo: ' + e.para_entregar;
+  var pedido = ESCALAR_ENTREGA_ + 'Hazlo ahora con tus herramientas y dame el resultado completo: ' + e.para_entregar;
   var resp = '', hechas = [];
   try {
     /* El pedido es interno: no se guarda como si Juan lo hubiera escrito; en su chat queda solo el resultado. */

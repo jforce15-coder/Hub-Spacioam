@@ -56,7 +56,7 @@ ctx.sesionLoginRemota_ = () => { loginRemoto++; return null; };
 const vh = leer('vozhibrida.js'), mVh = vh.match(/function vhContar_\([\s\S]*?\n\}/);
 ctx.vhSumar_ = m => m; ctx.vhMedLeer_ = () => ({}); ctx.vhDia_ = () => '2026-11-24';
 ctx.vozHibridaPoner_ = (adm, o) => { ctx.vhContar_('hibrida', { frases: 1 }); o.audio = 'x'; return o; };
-['candado.js', 'rapido.js', 'solicitudtipo.js', 'calle.js', 'vozsecretaria.js', 'vozfluida.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+['telefonobusca.js', 'candado.js', 'rapido.js', 'solicitudtipo.js', 'calle.js', 'vozsecretaria.js', 'vozfluida.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
 if (mVh) vm.runInContext(mVh[0], ctx, { filename: 'vozhibrida.js (vhContar_)' });
 const R = c => vm.runInContext(c, ctx);
 const llamar = b => { ctx.__b = b; return R('calleRapida_({ email: "juan@x" }, __b)'); };
@@ -95,7 +95,7 @@ cache = {}; filasLeidas = 0; respuestaIA = texto('Claro.'); ia = [];
 llamar({ texto: '¿Me repites?' }); llamar({ texto: '¿Y mañana?' });
 ok(filasLeidas === 1 && ia.length === 2, '3 · la hoja del chat se lee una vez; el turno siguiente sale de la caché');
 ok(ia[1].msgs.some(m => m.content === '¿Me repites?') && ia[1].msgs.some(m => m.role === 'assistant' && m.content === 'Claro.'), '3 · y el turno anterior ya está en la caché (opGuardar_ la deja al día)');
-ok(/fluidaHistoriaSumar_\(adm\.email, \{ ts: ts, de: de, texto: tx \}\)/.test(cod), '3 · opGuardar_ suma cada fila nueva a la caché');
+ok(/fluidaHistoriaSumar_\(adm\.email, \{ ts: ts, de: de, texto: tx, acciones: acciones \}\)/.test(cod), '3 · opGuardar_ suma cada fila nueva a la caché');
 
 /* 4. guardar_aparte */
 guardados = []; respuestaIA = texto('Todo en orden.');

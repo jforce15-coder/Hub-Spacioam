@@ -45,6 +45,9 @@ que fuera con cámara en vivo, sin necesidad de subir foto o video» · «Revisa
 - **Al quitárselas se borra todo lo de la cara**: cuadros, malla, medidas, contorno y luz (`olvida()` y `sale()`; lo exige la revisión).
 - **En un aparato lento, la página sigue respondiendo** (Hub #2331): si un cuadro de la gafa tarda más de 0,1 s, deja un hueco antes del
   siguiente y el reflejo del cielo se rehace en pasos más grandes mientras el sol se mueve. En uno rápido va cuadro a cuadro, sin cambios.
+  El hueco dura lo mismo que el cuadro (hasta 1,2 s, sin contar el hueco anterior) y con 3 cuadros seguidos de más de 0,25 s pinta a 1
+  píxel por punto (Hub #2525: con medio cuadro de hueco y tope de 0,3 s, la página solo tenía libre una cuarta parte y el bot no veía «Pruébatelas»). Al
+  volver de otra app el reloj del cuadro empieza de cero: el tiempo de afuera no es un cuadro lento.
   La política de la página no se afloja por la baliza de Cloudflare: el Worker del Hub la sirve con `no-transform`.
 - **La cámara lleva turno**: si se cierra o se esconde la página en cualquier espera, lo que llegue tarde se suelta.
 - **El modelo de la gafa se lee del servidor de Meta**, como en su tienda. No se copia al repositorio: no es nuestro y pesa 1,5 MB.

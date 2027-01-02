@@ -1624,6 +1624,22 @@ var AGENTE_MARGEN_VUELTA_ = 6000, AGENTE_MARGEN_HERR_ = 2500;
 /* Modo calle (calle.js, 16-nov-2026): el plazo se mira también antes de la PRIMERA vuelta. Lo de antes del modelo (hojas,
    temas, recetas) cuenta en los 15 s y la app deja de esperar a los 25: si ya no alcanza, sigue en segundo plano. */
 var AGENTE_PLAZO_PRIMERA_ = false;
+/* La llamada (voz.js, vozSecretaria_; guardia 1-ene-2027, conv_1501mb8rsj3xf2kamqq0857g5ntw): la primera vuelta arrancó a los
+   7,8 s con 1,7 s de plazo, tardó 9,4 s en frío y la secretaria contestó a los 20,7 s (el plazo duro es 15 s). Ahora, en la
+   llamada, antes de la primera vuelta también se mira el plazo: si no cabe lo que suele tardar una primera vuelta (aprendido
+   de las últimas, agVueltaTarda_), pasa de una vez a segundo plano, como el Modo calle. Check: .github/llamada-primera-vuelta.js. */
+var AGENTE_PLAZO_LLAMADA_ = false, AG_VUELTA_PISO_ = 3000, AG_VUELTA_MAX_ = 12000, AG_VUELTA_MEMO_ = null;
+function agVueltaTarda_() {
+  if (AG_VUELTA_MEMO_ == null) { var n = 0; try { n = Number(CacheService.getScriptCache().get('vuelta1_ms')) || 0; } catch (e) {} AG_VUELTA_MEMO_ = n; }
+  return Math.min(AG_VUELTA_MAX_, Math.max(AG_VUELTA_PISO_, AG_VUELTA_MEMO_ || AGENTE_MARGEN_VUELTA_));
+}
+function agVueltaAprender_(ms) {
+  if (!(ms > 0)) return;
+  try {
+    var c = CacheService.getScriptCache(), ant = Number(c.get('vuelta1_ms')) || 0, nuevo = Math.round(ant ? ant * 0.6 + ms * 0.4 : ms);
+    c.put('vuelta1_ms', String(nuevo), 21600); AG_VUELTA_MEMO_ = nuevo;
+  } catch (e) {}
+}
 function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) {
   var final = '', iaUltimaMs = 0, usosDe = function (m) { return m && m.role === 'assistant' && Array.isArray(m.content) ? m.content.filter(function (b) { return b.type === 'tool_use'; }) : []; };
   var vencido = function (margen) { return AGENTE_PLAZO_ && Date.now() + (margen || 0) > AGENTE_PLAZO_; };
@@ -1646,13 +1662,15 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
     if (!usos.length) {
       /* La vuelta nueva empieza solo si cabe contando lo que tardó la anterior (guardia 20-nov-2026 tras el rápido; desde la
          del 21-nov, en todo turno con plazo: una vuelta del completo tardó 8-12 s y empezaba con 6 s de margen). */
-      var margenV = Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs);
+      var margenV = Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs), primera = vuelta === (desde || 0);
       if ((vuelta > (desde || 0) || yaEspero || AGENTE_PLAZO_PRIMERA_) && vencido(margenV)) { var cv = cortar(); if (cv) return cv; }
+      if (primera && !seguir && typeof AGENTE_PLAZO_LLAMADA_ !== 'undefined' && AGENTE_PLAZO_LLAMADA_) { var mp = agVueltaTarda_(); if (vencido(mp)) { if (AG_MS_) AG_MS_.corte_primera = mp; var cp = cortar(); if (cp) return cp; } }   // la llamada: no cabe una primera vuelta (arriba)
       /* Con la voz local, después de la primera vuelta: si esta ya no termina antes del límite suave, «Sigo en eso» ahora y no
          a los 23-33 s (vozlocaltope.js, parte 4). */
       if (vuelta > (desde || 0) && typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(Math.max(iaUltimaMs, 3000))) { var cs = cortar(); if (cs) return cs; }
       try { complEntra_(msgs, ctx); } catch (e) { console.error('complEntra_: ' + e); }   // lo que agregó mientras tanto (complementos.js)
       var tIa = Date.now(), j = claudeTools_(agModelo_(), system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
+      if (primera && AGENTE_PLAZO_ && j && typeof agVueltaAprender_ === 'function') agVueltaAprender_(iaUltimaMs);   // lo que tarda una primera vuelta con plazo (llamada y Modo calle)
       if (typeof vrVuelta_ === 'function') vrVuelta_(iaUltimaMs, j && j.usage, typeof PETICION_T0_ !== 'undefined' ? PETICION_T0_ : 0);   // cada vuelta en voz_traza (d.vd)
       /* Peldaño 3 de la escalera (ia.js): ninguna IA contestó. En todo canal: lo dice y, si no alcanzó a
          hacer nada, guarda el pedido y lo termina cuando vuelva; con algo hecho guarda el turno con sus resultados y sigue

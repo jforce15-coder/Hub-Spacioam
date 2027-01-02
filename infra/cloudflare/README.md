@@ -17,6 +17,9 @@ Ninguno lleva llaves: el token de Cloudflare nunca va al repo.
 
 Al cambiar un Worker o una página publicada, sube el mismo cambio aquí en el mismo PR.
 
+**Si KV no responde** (Decisión 273), `hub-spacioam` y las web apps sacan el archivo de GitHub; lo leído queda 60 s en la memoria del
+borde y, si todo falla, sale «Volvemos en un momento». Prueba: `node .github/hub-sin-kv.mjs`.
+
 ## Vigía de ALMA (`vigia-alma`)
 
 - **Bindings y secretos** (nunca en el repo): `KV` = el namespace del Kindle (`2504d8b5b65a417698fb32e1a2051453`, clave

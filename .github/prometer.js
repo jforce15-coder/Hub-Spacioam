@@ -208,4 +208,26 @@ const RESERVAS = () => [{ code: 'HMPRUEBA01', guest_first_name: 'Huésped', gues
   ok(posts.length === 1, 'una pregunta con un pedido después tampoco se frena');
 }
 
+/* ── 6 · Guardia 1-ene-2027: «Ya te dejé la pantalla lista» sin abrir_pantalla (conv_0301mb8rv7ksf3q9men19q7rgzss) ── */
+{ const { X, pend } = caja();
+  const sinHerr = [{ role: 'user', message: 'Abrir área de entretenimiento', time_in_call_secs: 6 },
+    { role: 'agent', message: 'Me encargo de abrir el área de entretenimiento.', time_in_call_secs: 8 },
+    { role: 'user', message: 'Quiero poner Xbox Play aquí en el app', time_in_call_secs: 20 },
+    { role: 'agent', message: 'Me encargo de abrir el área de entretenimiento.', time_in_call_secs: 23 },
+    { role: 'agent', message: 'Ya te dejé la pantalla lista para que inicies tu partida.', time_in_call_secs: 41 }];
+  ok(X.prometerAuditarLlamada_(ADM, sinHerr, 'conv6a') && pend.length === 1 && /no abrí ninguna pantalla/.test(pend[0].t) && /Ya te dejé la pantalla lista/.test(pend[0].t), 'la conversación real: «Ya te dejé la pantalla lista» sin ninguna herramienta → un Pendiente que dice que no se abrió');
+  const abierta = [{ role: 'user', message: 'Abre Entretenimiento', time_in_call_secs: 5 },
+    { role: 'agent', message: null, tool_calls: [{ tool_name: 'abrir_pantalla' }], time_in_call_secs: 6 },
+    { role: 'agent', message: null, tool_results: [{ tool_name: 'abrir_pantalla', result_value: JSON.stringify({ ok: true, abierta: true, pantalla: 'entretenimiento' }) }], time_in_call_secs: 7 },
+    { role: 'agent', message: 'Listo, te abrí Entretenimiento.', time_in_call_secs: 8 }];
+  ok(!X.prometerAuditarLlamada_(ADM, abierta, 'conv6b') && pend.length === 1, 'con abrir_pantalla abierta: true antes de decirlo, nada');
+  const bloqueado = abierta.slice(0, 2).concat([{ role: 'agent', message: null, tool_results: [{ tool_name: 'abrir_pantalla', result_value: JSON.stringify({ ok: true, abierta: false, motivo: 'el teléfono está bloqueado' }) }], time_in_call_secs: 7 },
+    { role: 'agent', message: 'Ya te dejé la pantalla lista.', time_in_call_secs: 8 }]);
+  ok(X.prometerAuditarLlamada_(ADM, bloqueado, 'conv6c') && pend.length === 2, 'si abrir_pantalla contestó abierta: false y la voz dice que la dejó lista → Pendiente');
+  ok(!X.prometerAuditarLlamada_(ADM, [{ role: 'agent', message: 'Me encargo de abrir el área de entretenimiento.', time_in_call_secs: 8 }], 'conv6d'), '«Me encargo de abrir…» no dice que ya se hizo: no abre Pendiente (lo frena el prompt)');
+  const vz = leer('voz.js');
+  ok(/Nunca digas que hiciste algo sin que su herramienta lo confirme\./.test(vz) && !/si secretaria no lo confirma/.test(vz), 'el prompt de la voz: nada de «hice» sin que SU herramienta lo confirme (ya no solo secretaria: también abrir_pantalla)');
+  ok(/abrir_pantalla/.test(leer('manos.js')) && /«Abre Entretenimiento»[^']*abrir_pantalla/.test(leer('manos.js')), 'la voz tiene abrir_pantalla y su regla manda «Abre Entretenimiento» a esa herramienta');
+}
+
 process.exit(fallo);

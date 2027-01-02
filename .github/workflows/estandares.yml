@@ -86,6 +86,10 @@ jobs:
         # 2-dic-2026: la redirección de .html abría el inicio de la app como una página más y la pantalla «Conectando…».
         run: node .github/hub-kv.mjs
 
+      - name: El Hub y las web apps siguen abriendo cuando Cloudflare KV no responde (salen de GitHub)
+        # 1-ene-2027: se acabaron las lecturas del día y se cayeron las seis páginas a la vez (error 1101). Decisión 273.
+        run: node .github/hub-sin-kv.mjs
+
       - name: La entrega privada de una versión especial de Alma solo le contesta a su boleto y al robot de alma-app
         # 26-dic-2026 (Juan): la app firmada y el identificador del iPhone nunca pasan por un lugar público.
         run: node .github/alma-entrega.mjs
@@ -765,6 +769,10 @@ jobs:
         # 16-nov: «Estoy probando el modo» tardó 28 s y la app se rinde a los 25 s; «quiero hablar con Claudio» en Modo calle
         # se volvía un pedido de texto en vez de abrir la llamada con Claudio.
         run: node .github/calle-rapida.js apps-script
+
+      - name: En la llamada, la primera vuelta de la secretaria empieza solo si cabe lo que suele tardar (dobles)
+        # Guardia 1-ene-2027: la primera vuelta arrancó con 1,7 s de plazo, tardó 9,4 s y la secretaria contestó a los 20,7 s.
+        run: node .github/llamada-primera-vuelta.js apps-script
 
       - name: Modo calle táctico con comandos cortos («Copiado», «Listo», una sola confirmación, solo el dato en 12 palabras como mucho)
         # 17-nov: Juan pidió que en Modo calle Alma conteste como comando corto («listo Llorens»).

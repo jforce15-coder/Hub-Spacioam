@@ -124,6 +124,8 @@ ok(/sa-tx \{/.test(MICRO) && /createElement\("sa-tx"\)/.test(FUN) && /createElem
 /* 5 · cada lugar usa la pieza */
 ok(/function pintar\(\) \{ var n = cuenta\('\[data-a="pend"\]'\); if \(window\.SAMov && SAMov\.odometro\) SAMov\.odometro\(\$\("tb-n"\), n\); else \$\("tb-n"\)\.textContent = n; \}/.test(INI) && /\.tb-barra \.tb-n \{[^}]*overflow: hidden;/.test(INI),
   '5 · el número del Centro de mando (#tb-n) rueda con SAMov.odometro dentro de su insignia (overflow: hidden), y sin SAMov se pone directo');
+ok(/@starting-style \{ \.tb-barra \.tb-n \{ transform: scale\(\.3\); opacity: 0; \} \}/.test(INI) && /\.tb-barra \.tb-n \{ transition: transform var\(--resorte-d\) var\(--resorte\)/.test(INI) && /@media \(prefers-reduced-motion: reduce\) \{ \.tb-barra \.tb-n \{ transition: none; \} \}/.test(INI),
+  '5 · de nada a un número (el odómetro no rueda: no hay número de antes), la insignia del Centro de mando nace con el resorte de ds/movimiento.css y, con «reducir movimiento», en su lugar');
 ok(/if \(anima && w\.SAMov && SAMov\.odometro\) SAMov\.odometro\(q\("\.th-gt"\), H\.texto\(ahora, ZG\)\); else pon\(q\("\.th-gt"\), H\.texto\(ahora, ZG\)\);/.test(TAB), '5 · la hora de Guatemala de la Tarjeta de la hora rueda con SAMov.odometro solo con la tarjeta a la vista');
 ok(/M\.traga\(det, pz0\.getClientRects\(\)\.length \? pz0 : ar\.querySelector\("\.th"\), esconde, \{ desde: r0 \}\)/.test(TAB) && /if \(!pz0 \|\| !M \|\| !M\.traga\) \{ esconde\(\); return; \}/.test(TAB) && /if \(TH\.traga\) TH\.traga\.fin\(\);/.test(TAB),
   '5 · al cerrar, al detalle de la hora se lo traga la pieza que lo abrió (SAMov.traga, desde donde se veía); sin SAMov se esconde en el acto y, si se vuelve a abrir, termina ya');

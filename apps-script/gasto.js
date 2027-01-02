@@ -57,8 +57,10 @@ var GASTO_CLASES_QUE_ = { desarrollo: 'Lo que cuesta construir Alma. Un usuario 
 var GASTO_GEN_ = 'Generación · ';
 /* La IA local en la nube (nubeia.js, Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)) es la ruta «local»: la paga Google Cloud.
    Además de imagen y video anota «texto» (Ollama) y «maquina» (lo que la máquina estuvo encendida sin trabajo). */
-var GASTO_GEN_PROV_ = { google: 'google', wan: 'otros', local: 'google' };
-var GASTO_GEN_LINEA_ = { google: 'Ruta propia · imágenes (Google directo)', wan: 'Ruta propia · videos simples (Wan)', local: 'Ruta propia · IA local en la nube (GPU L4)' };
+/* Seedance (BytePlus) y Meta (Muse) son rutas propias con su API oficial: van a Otros de Alma, como Wan. Decisión 254 (docs/decisiones/254-tres-rutas-de-video.md) */
+var GASTO_GEN_PROV_ = { google: 'google', wan: 'otros', seedance: 'otros', meta: 'otros', local: 'google' };
+var GASTO_GEN_LINEA_ = { google: 'Ruta propia · imágenes (Google directo)', wan: 'Ruta propia · videos simples (Wan)', seedance: 'Ruta propia · videos (Seedance)', meta: 'Ruta propia · imágenes y videos (Meta)',
+  local: 'Ruta propia · IA local en la nube (GPU L4)' };
 var GASTO_GEN_TIPOS_ = ['imagen', 'video', 'texto', 'maquina'];
 function gastoGenFuncion_(tipo, ruta) { return GASTO_GEN_ + (GASTO_GEN_TIPOS_.indexOf(tipo) > 0 ? tipo : 'imagen') + ' · ' + String(ruta || 'google'); }
 function gastoGen_(funcion) { var m = /^Generación · (imagen|video|texto|maquina) · ([a-z_]+)/.exec(String(funcion || '')); return m ? { tipo: m[1], ruta: m[2] } : null; }

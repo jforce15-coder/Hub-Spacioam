@@ -294,3 +294,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 270 | [Los 4 celebran chocando los cinco, una vez por entrega de verdad](270-choca-los-cinco.md) | vigente |
 | 272 | [Los efectos de Alma: sutiles, en cadena y con su verdad; cada uno en una sola pieza](272-efectos-sutiles.md) (completa la 132 y la 136) | vigente |
 | 273 | [Las páginas no se caen cuando Cloudflare KV no responde: memoria corta y respaldo desde GitHub](273-las-paginas-no-se-caen-sin-kv.md) (completa la 006 y la 023) | vigente |
+| 254 | [Tres rutas de video y dos de imagen: cada una con la API oficial de su proveedor, y quien pide nombra el motor](254-tres-rutas-de-video.md) (completa la 102) | vigente |

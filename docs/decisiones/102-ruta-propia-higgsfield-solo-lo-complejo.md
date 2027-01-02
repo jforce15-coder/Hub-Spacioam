@@ -2,6 +2,9 @@
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 
+La completa la Decisión 254 (`254-tres-rutas-de-video.md`, 30-dic-2026): Seedance y Meta también por su API oficial, y quien pide nombra
+el motor. Sin motor nombrado, todo lo de aquí sigue igual.
+
 ## Contexto
 El estudio de la Ruta propia (specs/2026-12-17-generacion-propia/) comparó Higgsfield con Google directo y Wan: en fotos,
 Nano Banana 3 empata con Nano Banana Pro y cuesta un tercio; en video simple, Wan cuesta de 4 a 10 veces menos que Seedance

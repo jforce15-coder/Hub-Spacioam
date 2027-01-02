@@ -67,6 +67,7 @@ function caja(props) {
   vm.runInContext(MOTOR, ctx, { filename: 'cuatro.js' });
   vm.runInContext(BASE, ctx, { filename: 'cuatrobase.js' });   // la Base de Los 4 (Decisión 083): la guardia del correo de safari y pestana
   vm.runInContext(SRC, ctx, { filename: 'cuatrolanzar.js' });
+  vm.runInContext(leer('pideclaro.js'), ctx, { filename: 'pideclaro.js' });
   vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });
   vm.runInContext(TAREAS, ctx, { filename: 'cuatrotareas.js' });   // Tareas anteriores (la Pregunta de Los 4)
   vm.runInContext(leer('cuatrooido.js'), ctx, { filename: 'cuatrooido.js' });   // cuatroMismoPedido_: el mismo pedido no se duplica (Decisión 104)

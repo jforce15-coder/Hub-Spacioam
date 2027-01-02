@@ -1749,6 +1749,9 @@ jobs:
         # 12-dic-2026 (specs/2026-12-12-sesiones-de-los-4; Juan: «adentro de Alma App tengamos las cuatro pestañas de navegación»).
         # 13-dic-2026 (specs/2026-12-13-alma-orquestadora T2 y T5; Juan: «a todos a trabajar en lo mismo»).
         run: node .github/sesiones.js apps-script
+      - name: Pedido específico - lo que Los 4 le piden a Juan en una página dice qué, su nombre, dónde está y qué no es; un pedido vago vuelve al agente
+        # 31-dic-2026 (Decisión 259; Juan: «tiene que ser muy claro para el usuario»).
+        run: node .github/pide-claro.js apps-script
       - name: La página primero y es de Juan - un pedido con dirección la abre al recibirlo sin modelo, sus pasos numerados son el plan y viajan completos, y mientras Juan escribe su clave nada recarga la página ni al vencer (dobles)
         # 26-dic-2026 (Juan: «lo primero es llevarme inmediatamente a la página de login»; «¡pum!, se reinició la página otra vez»).
         # Decisión 217 (docs/decisiones/217-la-pagina-primero-y-es-de-juan.md)

@@ -46,6 +46,7 @@ function caja() {
   vm.runInContext(MOTOR, ctx, { filename: 'cuatro.js' });
   vm.runInContext(fs.readFileSync(path.join(DIR, 'cuatrobase.js'), 'utf8'), ctx, { filename: 'cuatrobase.js' });   // la Base de Los 4 (Decisión 083)
   vm.runInContext(LANZAR, ctx, { filename: 'cuatrolanzar.js' });
+  vm.runInContext(leer('pideclaro.js'), ctx, { filename: 'pideclaro.js' });
   vm.runInContext(fs.readFileSync(path.join(DIR, 'secretos.js'), 'utf8'), ctx, { filename: 'secretos.js' });
   vm.runInContext(SES, ctx, { filename: 'sesiones.js' });
   vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });
@@ -245,6 +246,22 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const lm = lat('iphone').pasos; ok(lm.length === 1 && lm[0].accion === 'leer', '«Listo» mira la página enseguida, sin esperar al modelo');
   c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: lm[0].id, ok: true, url: 'https://www.example.com/hosting', titulo: 'Anuncios' });
   ok(c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador.estado === 'trabajando', '«Listo» despierta al Navegador, con la página ya leída');
+
+  // Pedido específico (Decisión 259 (docs/decisiones/259-los-4-guian-dentro-de-la-pagina.md)): una cosa, con su nombre, en la página exacta
+  const est = () => c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador, vn = () => c.sesionesApi_(SES_OBJ, { op: 'ver' }).vista.agentes[2];
+  const APPID = { hacer: 'copiar', nombre: 'App ID', donde: 'arriba, en «API keys and IDs»', como_es: 'el código largo con guiones', no_es: 'la Organization ID', luego: 'pégalo en Ajustes › Llaves' };
+  const pide = d => c.cuatroLUsar_(PRINCIPAL, 'navegador', 'pedir_a_juan', Object.assign({}, P, { nota: 'Al volver reviso si ya quedó guardado y sigo' }, d), 0, 0);
+  const vago = pide(Object.assign({}, APPID, { nombre: 'la llave' }));
+  ok(vago.r.ok === false && /nombre/.test(vago.r.motivo) && est().estado === 'trabajando' && !vn().pausa, 'un pedido vago («la llave») vuelve al agente y no le llega a Juan');
+  { const s = c.sesLeer_(); const antes = JSON.stringify(s); s.roles.navegador.urls.iphone = 'https://www.example.com/login';
+    ok(c.sesPideJuan_(s, 'navegador', Date.now(), c.pideClaro_(APPID)).ok === false, 'en la página de entrar no se pide nada más: primero se entra'); c.sesGuardar_(JSON.parse(antes)); }
+  const pj = pide(APPID), zj = vn().pausa;
+  ok(pj.fin && est().estado === 'durmiendo' && est().espera.que === 'persona' && est().espera.ref === 'listo-navegador', 'uno claro: el agente duerme hasta el «Listo» de Juan');
+  ok(zj && zj.motivo === 'boton' && zj.que === 'Copia «App ID»' && zj.nombre === 'App ID' && /Organization ID/.test(zj.detalle), 'la app recibe qué hacer, su nombre en la página y qué no tocar');
+  ok(x.tarjetas.some(k => /Copia «App ID» en example\.com\. Está arriba/.test(k.c.resumen)) && bitacora(c).every(f => !/App ID/.test(f.join(' '))), 'Juan recibe el aviso completo y la bitácora no guarda qué era');
+  ok(lat('iphone').pasos.length === 0 && c.sesPideJuan_(c.sesLeer_(), 'navegador', Date.now(), c.pideClaro_(APPID)).ok === false, 'mientras le toca, nada mueve la página ni se le pide otra cosa');
+  c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
+  ok(est().estado === 'trabajando' && !vn().pausa, '«Listo» despierta al agente y el pedido se quita');
 
   // Permiso para borrar
   pasan();

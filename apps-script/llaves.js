@@ -9,7 +9,9 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'JEV_KEY', para: 'Jev (TypeSafe): el camino rápido de la voz' },   // #498 T5
   { nombre: 'PARA_ALMA_AVISO_KEY', para: 'Aviso de GitHub: las instrucciones para Alma llegan al instante' },   // #526 T5 (el mismo valor va en el secreto de GitHub)
   { nombre: 'ONESIGNAL_IOS_APP_ID', para: 'Notificaciones push de la app de Alma: el App ID de su app de OneSignal (iPhone)' },   // Ticket #28 (pushapp.js)
-  { nombre: 'ONESIGNAL_IOS_KEY', para: 'Notificaciones push de la app de Alma: la REST API Key de esa misma app de OneSignal' },   // Ticket #28 (pushapp.js)
+  { nombre: 'ONESIGNAL_IOS_KEY', para: 'Notificaciones push de la app de Alma: la App API key de esa misma app de OneSignal' },   // Ticket #28 (pushapp.js)
+  { nombre: 'ONESIGNAL_EPI_APP_ID', para: 'Avisos de la app Epi: el App ID de su propia app de OneSignal, aparte de la de Alma' },
+  { nombre: 'ONESIGNAL_EPI_KEY', para: 'Avisos de la app Epi: la App API key de esa misma app de OneSignal, la de Epi' },
   { nombre: 'GIPHY_KEY', para: 'GIFs de las bromas de Alma en la pantalla (GIPHY, solo aptos para todo público); sin ella, emojis animados' },   // 16-nov-2026 (gif.js)
   { nombre: 'WA_VERIFY_TOKEN', para: 'WhatsApp (Meta): el «Verify token» del webhook; pon el mismo texto en Meta → WhatsApp → Configuración' },
   { nombre: 'META_PAGE_TOKEN', para: 'Messenger (y el Instagram ligado a la Página): el token de acceso de la Página de Facebook de Spacio AM, de la misma app de Meta del WhatsApp' },   // #888 T5 (redesmeta.js)
@@ -55,6 +57,15 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'CUATRO_RUTINA_ID', min: 10, para: 'Los 4 con Claude Code: el ID de esa misma rutina (empieza con trig_)' },
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
+/* Las dos llaves de una app de OneSignal: su App ID y su App API key. Decisión 259 (docs/decisiones/259-los-4-guian-dentro-de-la-pagina.md) */
+function llaveOneSignal_(app, cual) {
+  var id = cual === 'App ID';
+  return { url: 'https://dashboard.onesignal.com/apps', pasos: 'Abre ' + app + ', «Settings» (engranaje, abajo a la izquierda) y «API keys and IDs».',
+    pide: id ? { hacer: 'copiar', nombre: 'App ID', donde: 'arriba, en «API keys and IDs»', como_es: 'el código largo con guiones', no_es: 'la Organization ID' }
+      : { hacer: 'tocar', nombre: 'Add Key', donde: 'en «API keys and IDs», en las llaves de esa app' },
+    luego: id ? '' : 'Ponle un nombre, toca «Create» y copia la llave que sale: empieza con os_v2_app_ y se ve una sola vez. No es la Organization API key. Pégala en Ajustes › Llaves',
+    forma: id ? /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i : /^os_v2_app_[a-z0-9_]{20,}$/i };
+}
 /* «Conseguir la llave» (Juan, 24-dic-2026): la página del propio servicio donde se crea y qué tocar ahí. Solo direcciones https de
    ese servicio; la persona entra, la crea y la copia: Alma nunca toca la llave en esa página (Decisión 116).
    «forma»: cómo empieza de verdad esa llave; una que no se parece no reemplaza a la buena. Solo formas seguras. */
@@ -63,8 +74,12 @@ var LLAVES_CONSEGUIR_ = {
   CUATRO_RUTINA_TOKEN: { url: 'https://claude.ai/code/routines', pasos: 'Abre la rutina «Los 4», «API», «Generate token» y cópialo: sale una sola vez.', forma: /^sk-ant-oat01-[\w-]{20,}$/ },
   CUATRO_RUTINA_ID: { url: 'https://claude.ai/code/routines', pasos: 'Abre la rutina «Los 4», «API», y copia lo que empieza con trig_ en la dirección.', forma: /^trig_[A-Za-z0-9]{6,}$/ },
   JEV_KEY: { url: 'https://console.typesafe.ai/', pasos: 'Entra y abre «API Keys». Crea una y cópiala.' },
-  ONESIGNAL_IOS_APP_ID: { url: 'https://dashboard.onesignal.com/apps', pasos: 'Abre la app de Alma, «Settings» y «Keys & IDs». Copia el «App ID».', forma: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i },
-  ONESIGNAL_IOS_KEY: { url: 'https://dashboard.onesignal.com/apps', pasos: 'Abre la app de Alma, «Settings» y «Keys & IDs». Crea una llave y cópiala: sale una sola vez.' },
+  /* OneSignal, según su documentación (31-dic-2026): «Settings» (el engranaje, abajo a la izquierda) › «API keys and IDs». La llave de
+     una app empieza con os_v2_app_ y sale una sola vez; la de la organización (os_v2_org_) no sirve. La de Epi es otra app. */
+  ONESIGNAL_IOS_APP_ID: llaveOneSignal_('la app de Alma', 'App ID'),
+  ONESIGNAL_IOS_KEY: llaveOneSignal_('la app de Alma', 'Add Key'),
+  ONESIGNAL_EPI_APP_ID: llaveOneSignal_('la app de Epi (aparte de la de Alma)', 'App ID'),
+  ONESIGNAL_EPI_KEY: llaveOneSignal_('la app de Epi (aparte de la de Alma)', 'Add Key'),
   GIPHY_KEY: { url: 'https://developers.giphy.com/dashboard/', pasos: 'Entra, abre tu app y copia su «API Key».' },
   META_PAGE_TOKEN: { url: 'https://developers.facebook.com/apps/', pasos: 'Abre la app del WhatsApp y su Messenger. Genera el token de la Página y cópialo.' },
   META_APP_SECRET: { url: 'https://developers.facebook.com/apps/', pasos: 'Abre la app del WhatsApp, «Configuración» y «Básica». Muestra la clave secreta y cópiala.', forma: /^[0-9a-f]{32}$/i },
@@ -108,7 +123,9 @@ function llaveResumen_(p, meta, l) {
   var v = String(p.getProperty(l.nombre) || ''), m = meta[l.nombre] || {};
   var r = { nombre: l.nombre, para: l.para, guardada: !!v, termina_en: v ? v.slice(-4) : '', guardada_el: v ? llaveFecha_(m.t) : '' };
   var c = LLAVES_CONSEGUIR_[l.nombre];
-  if (c) r.conseguir = { url: c.url, pasos: c.pasos };
+  /* Con «pide», lo que se busca en esa página lo dice pideClaro_ (pideclaro.js): la app de Alma lo muestra arriba de ella y lo señala. */
+  var q = c && c.pide ? pideClaro_(c.pide, c.luego) : null;
+  if (c) r.conseguir = q && q.ok ? { url: c.url, pasos: c.pasos + ' ' + q.corto + '. ' + q.detalle, que: q.corto, nombre: q.nombre, detalle: c.pasos + ' ' + q.detalle } : { url: c.url, pasos: c.pasos };
   if (l.nombre in LLAVES_INTERRUPTOR_) { r.interruptor = true; r.encendido = llaveEncendida_(l.nombre, v); r.termina_en = ''; }
   return r;
 }

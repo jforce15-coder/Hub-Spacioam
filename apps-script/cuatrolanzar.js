@@ -130,6 +130,7 @@ var CUATRO_L_REGLAS_ = [
 var CUATRO_L_PESTANA_ = 'pestana (tu pestaña de agente en la app de Alma, con tu propia sesión): un paso por vez (abrir, leer, tocar, escribir, bajar, esperar, atras, enlaces, descargar, adjuntar, bandeja) con una nota; duermes hasta que vuelva el resultado. '
   + 'Si lo que te llegó ya trae los elementos con su número, úsalos: no gastes un paso en leer otra vez. '
   + 'Lo que bajas queda en la bandeja del aparato (nombre y tamaño); adjuntar lo sube a un campo de archivo. Si sale «Te toca a ti» (login, código, captcha), duermes hasta que Juan diga «Listo». '
+  + 'Abre siempre la página exacta donde está lo que hace falta, nunca la de entrar ni el inicio: si el sitio pide entrar, Juan entra y la app lo lleva de vuelta a la que abriste. Lo que solo él puede hacer ahí (copiar una llave o un ID, crear algo) lo pides con pedir_a_juan, con la página ya en ese punto: una sola cosa a la vez y con el nombre tal como sale. '
   + 'Si un toque o un abrir responde necesita_permiso (borrar, enviar, cancelar, confirmar), no se hizo: pedir_permiso con qué, en qué anuncio, cuántas se borran y, al reemplazar fotos, cuántas nuevas ya quedaron. El sí es para ese botón y una vez. Nunca borres una foto antes de comprobar que su nueva quedó. En la pestaña de Juan eso lo toca él: al despertar, lee la página.';
 var CUATRO_L_PASOS_ = {
   coordinador: ['Primero planear (un llamado, sin navegar): el camino más corto de la escalera (mira plan_sugerido), una frase para la píldora y las partes. Sin plan no se reparte.',
@@ -205,7 +206,10 @@ function cuatroLPestanaHerr_(rol, T, s) {
     nota: s('Nota de descanso: qué harás con el resultado') }, ['accion', 'nota'])];
   if (pasos.indexOf('tocar') >= 0) L.push(T('pedir_permiso', 'Después de un tocar o abrir que respondió necesita_permiso: Juan ve ese botón o esa dirección y decide. Dices qué, en qué anuncio, cuántas se borran y, al reemplazar fotos, cuántas nuevas ya quedaron, y duermes hasta su respuesta. También para abrir un sitio no seguro que el Hub negó, solo si no hay otro: sitio (la dirección). Nunca para pagar.', {
     que: s('Qué vas a hacer, ej. Borrar las fotos viejas'), anuncio: s('En qué anuncio o página (como lo reconoce Juan)'), sitio: s('Solo para abrir un sitio no seguro: la dirección https'), borrar: { type: 'number', description: 'Cuántas cosas se borran' },
-    nuevas: { type: 'number', description: 'Solo al reemplazar fotos: cuántas nuevas ya quedaron (compruébalo antes de borrar)' }, nota: s('Qué harás con su sí') }, ['que', 'anuncio', 'nota']));
+    nuevas: { type: 'number', description: 'Solo al reemplazar fotos: cuántas nuevas ya quedaron (compruébalo antes de borrar)' }, nota: s('Qué harás con su sí') }, ['que', 'anuncio', 'nota']),
+    T('pedir_a_juan', 'Una sola cosa que Juan hace con su dedo en la página que ya dejaste abierta justo ahí (copiar un App ID o una llave, crear algo): la app se lo dice arriba, se la señala y duermes hasta su «Listo». El Hub niega un pedido vago («busca la llave»). A dónde va lo que copia lo escribe el Hub (Ajustes › Llaves). Nunca para entrar, un código, borrar, pagar ni dar permisos, y nunca escribes el valor.', {
+      hacer: { type: 'string', enum: Object.keys(PIDE_VERBO_) }, nombre: s('El rótulo o botón tal como sale en la página, ej. App ID'), donde: s('En qué parte de esa página, ej. arriba, en «API keys and IDs»'),
+      como_es: s('Cómo se reconoce, sin el valor, ej. un código largo con guiones'), no_es: s('Lo parecido que NO es, ej. la Organization ID'), nota: s('Qué harás cuando diga «Listo»') }, ['hacer', 'nombre', 'donde', 'nota']));
   return L;
 }
 /* Una parte del plan (o repartir) con su especialista, solo si la Agencia dio candidatos para este pedido (CUATRO_L_ESP_). */
@@ -815,6 +819,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       return t.ok ? { r: { ok: true, que: 'Duermes hasta que terminen.' }, fin: true } : { ok: false, seguir: true, error: t.error };
     }
     if (nombre === 'terminar') {
+      var vago = pideClaroTexto_(inp.necesito); if (vago) return { ok: false, seguir: true, error: vago };   // un pedido vago no le llega a Juan. Decisión 259 (docs/decisiones/259-los-4-guian-dentro-de-la-pagina.md)
       t = cuatroTerminar_(e, ahora, 'coordinador', { hecho: inp.hecho, pendiente: inp.pendiente, necesito: inp.necesito, motivo: inp.necesito ? 'Necesito: ' + inp.necesito : '' });
       if (!t.ok) return { ok: false, seguir: true, error: t.error };
       if (t.espera_juan) return { r: { ok: true, que: 'Es un trámite y falta lo de Juan: no se cierra. Duermes hasta que diga «Ya lo hice» o «Listo, sigue»; entonces revisa y cierra con terminar.' }, fin: true, afuera: { tipo: 'necesito', pedido: pedidoId, hecho: inp.hecho, necesito: inp.necesito, pendiente: inp.pendiente } };
@@ -837,11 +842,12 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
        Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
     if ((nombre === 'safari' && cuatroBasePrivado_(String(inp.tarea || '') + ' ' + String(inp.nota || ''))) || (nombre === 'pestana' && cuatroBasePrivado_(inp.paso, inp.url)))
       return { ok: false, seguir: true, error: CUATRO_L_PRIVADO_NO_ };
-    if (nombre === 'pestana' || nombre === 'pedir_permiso') {
+    if (nombre === 'pestana' || nombre === 'pedir_permiso' || nombre === 'pedir_a_juan') {
       if (typeof sesValidarPaso_ !== 'function') return { ok: false, seguir: true, error: 'Las pestañas de agente no están en este Hub.' };
       if (String(inp.nota || '').trim().length < 10) return { ok: false, seguir: true, error: 'Falta la nota de descanso: qué harás con el resultado.' };
       if (nombre === 'pestana') { var vp = sesValidarPaso_(rol, inp.accion, inp, pedidoId); if (!vp.ok) return { ok: false, seguir: true, error: vp.error }; }
       else if ((SES_ROL_PASOS_[rol] || []).indexOf('tocar') < 0) return { ok: false, seguir: true, error: 'Tu pestaña solo mira: no pides permisos.' };
+      if (nombre === 'pedir_a_juan') { var pj = pideClaro_(inp); if (!pj.ok) return { ok: false, seguir: true, error: pj.error }; }
       if (nombre === 'pestana' && como === 'navegador') cuatroTramitePagina_(ped, ahora, inp.accion === 'abrir' ? inp.url : '');
       return { r: { ok: true }, afuera: { tipo: nombre, pedido: pedidoId, parte: pt ? pt.id : '', aparato: pt ? pt.aparato : '' } };
     }
@@ -941,6 +947,15 @@ function cuatroLAfuera_(adm, rol, af, inp) {
     if (!wq.ok) { sesCon_(function (s, t) { return sesPermiso_(s, rol, t, false); }); return { r: { ok: false, error: wq.error } }; }
     sesBitacora_([pp.fila]); sesAvisar_(adm, rol, '¿Sigo? ' + pp.pedido.que, pp.aviso);
     return { r: { ok: true, que: 'Juan tiene la pregunta: duermes hasta su sí.' }, fin: true };
+  }
+  if (af.tipo === 'pedir_a_juan') {   // Decisión 259 (docs/decisiones/259-los-4-guian-dentro-de-la-pagina.md)
+    var qj = pideClaro_(inp); if (!qj.ok) return { r: { ok: false, error: qj.error } };
+    var jj = sesCon_(function (s, t) { return sesPideJuan_(s, rol, t, qj); });
+    if (!jj.ok) return { r: { ok: false, error: jj.error } };
+    var wj = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroEsperar_(e, ahora, rol, { que: 'persona', ref: 'listo-' + rol, nota: inp.nota }); });
+    if (!wj.ok) { sesCon_(function (s) { s.roles[rol].pausa = null; return {}; }); return { r: { ok: false, error: wj.error } }; }
+    sesBitacora_([jj.fila]); sesAvisar_(adm, rol, qj.corto, qj.corto + ' en ' + jj.sitio + '. ' + qj.detalle);
+    return { r: { ok: true, que: 'Juan lo ve arriba de la página: duermes hasta su «Listo».' }, fin: true };
   }
   if (af.tipo === 'safari') {
     var v; try { v = navdepHerramienta_(adm, { accion: 'pedir', tarea: String(inp.tarea || '') }); } catch (e) { v = { ok: false, error: String(e).slice(0, 200) }; }

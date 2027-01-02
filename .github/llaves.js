@@ -32,7 +32,7 @@ function caja(admins) {
     vozWebAdmin_: ses => (!ses ? JUAN || null : admins.find(a => (a.alternos || []).indexOf(String(ses.email || '').toLowerCase()) >= 0) || null)
   };
   vm.createContext(ctx);
-  vm.runInContext(fn('esAdminPrincipal_') + '\n' + fn('paraClaudePrincipalSes_') + '\n' + leer(path.join(DIR, 'llaves.js')), ctx);
+  vm.runInContext(fn('esAdminPrincipal_') + '\n' + fn('paraClaudePrincipalSes_') + '\n' + leer(path.join(DIR, 'llaves.js')) + '\n' + leer(path.join(DIR, 'pideclaro.js')), ctx);
   ctx.mem = mem; ctx.filas = filas; ctx.puestas = puestas;
   return ctx;
 }
@@ -93,6 +93,13 @@ const VALOR = 'jev_PRUEBA_0123456789abcdefZ9q7';
 { const c = caja([JUAN, ANA]); c.SES_ = { email: 'juan@x' };
   const K = vm.runInContext('LLAVES_CONSEGUIR_', c), I = vm.runInContext('LLAVES_INTERRUPTOR_', c), P = vm.runInContext('LLAVES_PERMITIDAS_', c), nom = P.map(l => l.nombre);
   ok(Object.keys(K).every(n => nom.includes(n) && /^https:\/\/[a-z0-9.-]+\//.test(K[n].url) && K[n].pasos && K[n].pasos.length <= 110), '«Conseguir la llave» lleva a una dirección https con un paso corto, solo para llaves de la lista');
+  /* Lo que hay que buscar en esa página sale de pideClaro_ (Decisión 259 (docs/decisiones/259-los-4-guian-dentro-de-la-pagina.md)): con su nombre, dónde está y qué no es. Las de Epi son de otra app. */
+  const V = vm.runInContext('llaveEstadoApi_(SES_)', c).llaves, con = n => (V.find(l => l.nombre === n) || {}).conseguir || {};
+  ok(Object.keys(K).filter(n => K[n].pide).every(n => con(n).que && con(n).que.length < 60 && con(n).nombre), 'cada llave con «pide» pasa pideClaro_: una frase corta y su nombre en la página');
+  ok(con('ONESIGNAL_IOS_APP_ID').que === 'Copia «App ID»' && /No es la Organization ID/.test(con('ONESIGNAL_IOS_APP_ID').detalle) && /API keys and IDs/.test(con('ONESIGNAL_IOS_APP_ID').pasos), 'OneSignal: «Copia «App ID»», dónde está y que no es la Organization ID');
+  ok(con('ONESIGNAL_IOS_KEY').que === 'Toca «Add Key»' && /Create/.test(con('ONESIGNAL_IOS_KEY').detalle) && /una sola vez/.test(con('ONESIGNAL_IOS_KEY').detalle), 'OneSignal: la llave se crea con «Add Key» y sale una sola vez');
+  ok(/app de Epi/.test(con('ONESIGNAL_EPI_APP_ID').pasos) && /app de Epi/.test(con('ONESIGNAL_EPI_KEY').pasos) && !/app de Epi/.test(con('ONESIGNAL_IOS_KEY').pasos), 'las de Epi dicen que son de su propia app de OneSignal');
+  ok(K.ONESIGNAL_EPI_KEY.forma.test('os_v2_app_' + 'x'.repeat(40)) && !K.ONESIGNAL_EPI_KEY.forma.test('os_v2_org_' + 'x'.repeat(40)) && !K.ONESIGNAL_EPI_APP_ID.forma.test('os_v2_app_x'), 'la llave de la organización, o el dato equivocado, no se guarda');
   const unUno = P.filter(l => l.min === 1).map(l => l.nombre).sort().join();
   ok(unUno === Object.keys(I).sort().join(), 'todo lo que se enciende con 1 y se apaga con 0 está en LLAVES_INTERRUPTOR_ con su valor de fábrica');
   const est = n => vm.runInContext('llaveEstadoApi_(SES_)', c).llaves.find(l => l.nombre === n), g = (n, v) => vm.runInContext('llaveGuardarApi_(SES_, ' + JSON.stringify(n) + ', ' + JSON.stringify(v) + ')', c);

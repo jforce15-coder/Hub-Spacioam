@@ -613,6 +613,20 @@ function sesEsperaSafari_(a, ahora, minimo) {
     ahora - Number(a.espera.desde || 0) >= (minimo || 0));
 }
 /* «Listo» de Juan en la pantalla privada. */
+/* Lo que un agente le pide a Juan dentro de la página donde ya está (herramienta pedir_a_juan): q viene de pideClaro_. Usa la misma
+   pausa «boton» de «Te toca a ti»: Juan la hace con su dedo y dice «Listo». Una a la vez, y nunca en la página de entrar (eso lo
+   pide la página). Decisión 259 (docs/decisiones/259-los-4-guian-dentro-de-la-pagina.md) */
+function sesPideJuan_(s, rol, ahora, q) {
+  var R = s.roles[rol], ap = R ? R.carril || R.aparato || '' : '', url = R ? sesUrlDe_(R, R.carril) : '';
+  if (!R) return { ok: false, error: 'rol desconocido' };
+  if (R.pausa || R.pide) return { ok: false, error: 'Juan ya tiene algo tuyo por hacer: espera a que termine.' };
+  if (!ap || !sesUrlOk_(url)) return { ok: false, error: 'Primero deja abierta en tu pestaña la página exacta donde está eso.' };
+  if (sesSigueEntrada_(url)) return { ok: false, error: 'Esa es la página de entrar: abre la página exacta donde está eso; si pide entrar, la app se lo muestra a Juan y después te despierta.' };
+  R.pausa = { motivo: 'boton', que: q.corto, nombre: q.nombre, detalle: q.detalle, sitio: sesSitio_(url), desde: ahora, ap: ap, pag: sesPagina_(url) };
+  R.visto = null; R.toco = ahora;
+  sesHist_(s, rol, 'Te toca a ti: ' + q.corto, ahora, 'te_toca');
+  return { ok: true, sitio: R.pausa.sitio, fila: sesFila_(ahora, rol, ap, 'te_toca', 'le pide algo a Juan', 'boton · ' + R.pausa.sitio) };
+}
 function sesListo_(s, rol, ahora) {
   var R = s.roles[rol]; if (!R || !R.pausa) return { ok: false, error: 'Esa pestaña no estaba en una pantalla privada.' };
   var pz = R.pausa; R.pausa = null; delete R.mano; R.toco = ahora; R.libre = pz.pag || '';   // si Juan dice «Listo» y la página sigue igual, no se le vuelve a pedir
@@ -716,7 +730,7 @@ function sesPideEntrar_(url, elementos) {
   return L.some(function (x) { return SES_ENTRAR_CAMPO_.test(x); }) ? 'si' : L.length <= 12 ? 'quizas' : '';
 }
 /* ¿Podría seguir en la entrada? Para soltar la pestaña: mira toda la ruta (contraseña, código, verificación, recuperar). Ante la duda, sí. */
-var SES_ENTRADA_RE_ = /(^|[-_.])(log-?in|log-?on|sign-?in|iniciar|inicio-?sesion|acceder|acceso|ingres|entrar|password|passwd|passkey|contrase|clave|mfa|2fa|two-?(factor|step)|2-?step|dos-?pasos|otp|totp|challenge|checkpoint|captcha|verif|forgot|recover|recuper|reset|codigo|security-?code|sso(?![a-z])|oauth|auth(?!or)|identifier)/i;
+var SES_ENTRADA_RE_ = /(^|[-_.])(log-?in|log-?on|sign-?in|iniciar|inicio-?sesion|acceder|acceso|ingres|entrar|password|passwd|passkey|contrase|clave|mfa|2fa|two-?(factor|step)|2-?step|dos-?pasos|otp|totp|challenge|checkpoint|captcha|verif|forgot|recover|recuper|reset|codigo|security-?code|sso(?![a-z])|oauth|auth(?!or)|identifier|approve(?![a-z])|authori[sz](?:e(?!d)|ation)|device(?=$|[-_.](?:auth|code|login|activat|confirm|link|verif)))/i;
 function sesSigueEntrada_(url) {
   var x = String(url || '').replace(/^https?:\/\//i, ''), ruta = x.split('?')[0] + (x.indexOf('#') >= 0 ? '/' + x.slice(x.indexOf('#') + 1).split('?')[0] : '');
   try { ruta = decodeURIComponent(ruta); } catch (e) { return true; }
@@ -840,7 +854,7 @@ function sesVista_(s, ce, lat, ahora) {
   var ag = SES_ROLES_.map(function (k) {
     var R = s.roles[k], a = ce && ce.agentes ? ce.agentes[k] || {} : {}, rr = typeof cuatroRol_ === 'function' ? cuatroRol_(k) || {} : {};
     return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: typeof cuatroPasoDe_ === 'function' ? cuatroPasoDe_(ce, a) : a.paso || '', faltan: typeof cuatroActivo_ === 'function' && cuatroActivo_(a) ? a.faltan || [] : [], espera: a.espera ? a.espera.que : '', sombrero: a.estado && a.estado !== 'libre' && a.espn ? a.espn : '',
-      url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, que: R.pausa.que, aviso: sesPausaDice_(R.pausa), puesta: R.pausa.puesta === true, medias: R.pausa.medias === true } : null,
+      url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, que: R.pausa.que, aviso: sesPausaDice_(R.pausa), puesta: R.pausa.puesta === true, medias: R.pausa.medias === true, nombre: R.pausa.nombre || '', detalle: R.pausa.detalle || '' } : null,
       pide: R.pide ? { id: R.pide.de || '', que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, compra: a.espera && a.espera.pago || null, corriendo: R.pasos.length > 0, carriles: R.pasos.map(function (p) { return p.ap; }), pestana: (SES_ROL_PASOS_[k] || []).length > 0,
       ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0, mano: sesManoViva_(R, ahora),
       espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_), sigue: sesSigueEn_(s, ce, k, viva) };

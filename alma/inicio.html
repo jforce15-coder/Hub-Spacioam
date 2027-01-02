@@ -5717,6 +5717,7 @@ window.SAPulso = {
     ["Mensajes", { WA_VERIFY_TOKEN: ["WhatsApp", "La palabra que comparten Meta y Alma."], META_PAGE_TOKEN: ["Messenger", "Los mensajes de la página de Facebook."],
       IG_TOKEN: ["Instagram", "Leer y contestar sus mensajes."], META_APP_SECRET: ["Firma de Meta", "Solo entran los mensajes que Meta firmó."] }],
     ["Avisos", { ONESIGNAL_IOS_APP_ID: ["App que recibe los avisos", "El número que la identifica."], ONESIGNAL_IOS_KEY: ["Avisos al iPhone", "Hace sonar los avisos de Alma."],
+      ONESIGNAL_EPI_APP_ID: ["App que recibe los avisos de Epi", "Es otra app de OneSignal, solo para Epi."], ONESIGNAL_EPI_KEY: ["Avisos de Epi", "Hace sonar los avisos de la app Epi."],
       PARA_ALMA_AVISO_KEY: ["Avisos de GitHub", "Los encargos para Alma llegan al instante."] }],
     ["Alma", { JEV_KEY: ["Voz rápida", "Alma contesta antes en las llamadas."], TMDB_TOKEN: ["Películas y series", "Dice en cuál app está cada una."], GIPHY_KEY: ["GIFs", "Los de sus bromas."] }],
     ["Casa y equipos", { CASA_PUENTE_URL: ["Dirección de la casa", "Por dónde Alma le habla a tu casa."], CASA_PUENTE_TOKEN: ["La casa", "Luces, enchufes, la tele y el aire."],
@@ -5817,7 +5818,10 @@ window.SAPulso = {
     if (l.guardada && !ab) { c.appendChild(boton("Cambiar", false, function () { abrir(l.nombre); })); return c; }
     if (l.conseguir && /^https:\/\//.test(l.conseguir.url)) {
       var a = document.createElement("a"); a.href = l.conseguir.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Conseguir la llave"; if (!ab || LL.fue !== l.nombre) a.className = "pri";
-      a.onclick = function () { LL.fue = l.nombre; setTimeout(function () { abrir(l.nombre); }, 0); }; c.appendChild(a);
+      a.onclick = function () { LL.fue = l.nombre;
+        /* La app de Alma muestra lo que hace falta arriba de esa página y lo señala (Decisión 259): sin volver aquí a leerlo. Una app vieja lo ignora. */
+        if (l.conseguir.que) try { webkit.messageHandlers.alma.postMessage({ accion: "guia", url: l.conseguir.url, que: l.conseguir.que, nombre: l.conseguir.nombre, detalle: l.conseguir.detalle }); } catch (e) {}
+        setTimeout(function () { abrir(l.nombre); }, 0); }; c.appendChild(a);
     }
     c.appendChild(boton("Pegar y guardar", !l.conseguir || (ab && LL.fue === l.nombre), function () { pegar(l); }));
     if (ab && l.guardada) c.appendChild(boton("Dejarla igual", false, function () { abrir(""); }));

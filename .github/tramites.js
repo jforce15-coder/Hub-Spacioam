@@ -23,7 +23,7 @@ const ctx = { console, JSON, String, Number, Object, Array, RegExp, Date, Math, 
   CacheService: { getScriptCache: () => ({ get: () => null, put: () => {}, remove: () => {} }) },
   conCandado_: fn => fn() };
 vm.createContext(ctx);
-['cuatro.js', 'sitioseguro.js', 'tramiteplan.js', 'tramitepasos.js', 'progreso.js', 'avisotexto.js', 'caminos.js', 'cuatrolanzar.js', 'cuatrooido.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+['cuatro.js', 'sitioseguro.js', 'tramiteplan.js', 'tramitepasos.js', 'progreso.js', 'avisotexto.js', 'caminos.js', 'cuatrolanzar.js', 'pideclaro.js', 'cuatrooido.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
 const c = ctx;
 
 /* 1 · El plan */

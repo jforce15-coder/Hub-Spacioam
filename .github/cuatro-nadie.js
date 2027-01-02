@@ -25,7 +25,7 @@ function caja() {
     avisoPonerPuesto_: (adm, tipo, d) => { if (x.puesto) x.avisos.push({ tipo, d }); return { puesto: x.puesto }; }, avisoPoner_: (adm, tipo, d) => { x.avisos.push({ tipo, d }); },
     navdepHerramienta_: (adm, i) => { if (i.accion === 'cancelar') { x.cancel++; return { ok: true }; } return { ok: true, tarea: ctx.navdepTarea_({ id: i.id, estado: x.tarea }) }; } };
   vm.createContext(ctx);
-  ['cuatro.js', 'cuatrobase.js', 'cuatrolanzar.js', 'secretos.js', 'sesiones.js', 'caminos.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
+  ['cuatro.js', 'cuatrobase.js', 'cuatrolanzar.js', 'pideclaro.js', 'secretos.js', 'sesiones.js', 'caminos.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
   const nd = fs.readFileSync(path.join(DIR, 'navegacion.js'), 'utf8');
   vm.runInContext(nd.match(/var NAVDEP_ESTADOS_ = .*;/)[0] + nd.match(/function navdepTarea_\([\s\S]*?\n}/)[0], ctx);
   return Object.assign(ctx, { x, props });
